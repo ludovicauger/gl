@@ -1,0 +1,160 @@
+%manual
+DESCRIPTION
+
+  convert_obsgroup - Create a "flat" ODB file from an ECMA to be archived in MARS
+
+DEPENDS ON
+
+  last ifstraj
+
+CONSOLE
+
+  In case of failure contact analyst.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# QSUB -lMM %MEM:781%Mb
+# @ user_priority = %PRIORITY%
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+%include <setup.h>
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/merge_iomap.pl  <<\_eof_merge_iomap 
+%include <merge_iomap.pl>
+_eof_merge_iomap
+
+cat  >$TMPDIR/update_ensemble_metadata  <<\_eof_update_ensemble_metadata
+%include <update_ensemble_metadata>
+_eof_update_ensemble_metadata
+
+cat  >$TMPDIR/convert_obsgroup  <<\_eof_convert_obsgroup
+%include <convert_obsgroup>
+_eof_convert_obsgroup
+
+cat  >$TMPDIR/add_fcdiagnostic_to_sql.pl  <<\_eof_add_fcdiagnostic_to_sql
+%include <add_fcdiagnostic_to_sql.pl>
+_eof_add_fcdiagnostic_to_sql
+
+cat  >$TMPDIR/add_enda_to_sql.pl  <<\_eof_add_enda_to_sql
+%include <add_enda_to_sql.pl>
+_eof_add_enda_to_sql
+
+cat  >$TMPDIR/add_surfbody_enda_to_sql.pl  <<\_eof_add_surfbody_enda_to_sql
+%include <add_surfbody_enda_to_sql.pl>
+_eof_add_surfbody_enda_to_sql
+
+cat  >$TMPDIR/add_columns_to_sql.pl  <<\_eof_add_columns_to_sql
+%include <add_columns_to_sql.pl>
+_eof_add_columns_to_sql
+
+cat  >$TMPDIR/uniquecol.pl  <<\_eof_uniquecol
+%include <uniquecol.pl>
+_eof_uniquecol
+
+#========================================================================
+#  Run ODB-compress for this task
+#========================================================================
+
+chmod u+x $TMPDIR/*
+
+ENDANENSODB=${ENDANENSODB:=0}
+ERA_POSTPROC=${ERA_POSTPROC:=false}
+if [[ $ERA_POSTPROC = true ]] ; then
+   ODBSAVE_SQLFILES_PATH=${ODBSAVE_SQLFILES_PATH:=$XDATA/$IFS_CYCLE/odb_archive_era}
+else
+   ODBSAVE_SQLFILES_PATH=${ODBSAVE_SQLFILES_PATH:=$XDATA/$IFS_CYCLE/odb_archive}
+fi
+export ALLSKY_OBSGRP=%ALLSKY_OBSGRP%
+
+export NPES=%NPES%
+export OMP_NUM_THREADS=1
+
+task=$(echo %TASK% | perl -pe 's/^convert_//;')
+
+dbname=$(echo %TASK% | perl -pe 's/^convert_//;' | awk '{print toupper($1)}')
+dbname=$(echo $dbname | perl -pe 's/_//;')
+
+nend_offset_option="-n 2"
+
+obsgroup_string=$task
+if [[ $obsgroup_string = nexrad ]] ; then
+   obsgroup_string=gbrad
+fi
+if [[ $obsgroup_string = synrg ]] ; then
+   obsgroup_string=raingg
+fi
+
+if [[ $obsgroup_string = ims ]] ; then
+   obsgroup_string=sfc_ms
+fi
+
+set -eu
+set +v
+
+cd $TMPDIR
+
+if [[ -d $WDIR/ECMA.$task ]] ; then 
+
+  if [[ $LEDA_ERRORS_OUT = true ]] || [[ $LENKF = true ]] ; then
+    update_ensemble_metadata -i $WDIR/ECMA.$task -t enda -n $ENDANENSODB
+    update_ensemble_metadata -i $WDIR/ECMA.$task -t surfbody_feedback -n $ENDANENSODB -f
+  fi
+
+  dcagen -z -N $NPES -l ECMA -i $WDIR/ECMA.$task -F -u
+
+  
+  if [[ $ENDANENSODB -eq 0 ]] && [[ $LEDA_ERRORS_OUT = false ]] ; then
+    convert_obsgroup -v $ODBSAVE_SQLFILES_PATH/ofb -i $WDIR/ECMA.$task -o $WDIR/ofb_$obsgroup_string -t OFB
+    convert_obsgroup -v $ODBSAVE_SQLFILES_PATH/mfb -i $WDIR/ECMA.$task -o $WDIR/mfb_$obsgroup_string -t MFB 
+  else
+# when running EDA or ENKF we take MFB SQL requests (for obstat) but we will take all the observations (not active observations only); 
+# will need to be reviewed...
+    convert_obsgroup -v $ODBSAVE_SQLFILES_PATH/mfb -i $WDIR/ECMA.$task -o $WDIR/ofb_$obsgroup_string -t OFB $nend_offset_option
+  fi
+fi
+
+rm -rf $TMPDIR/*.odb
+
+%include <endt.h>
+%include <step2.h>

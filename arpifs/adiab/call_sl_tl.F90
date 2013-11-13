@@ -61,6 +61,7 @@ SUBROUTINE CALL_SL_TL(YDSL,PB1,PB15,PB2,PGMVT1,PGMVT1S,PGFLT1)
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !   G.Mozdzynski (Aug 2011): support higher order interpolation
 !   G. Mozdzynski (May 2012): further cleaning
+!   F. vana    14-Aug-2012: fix for 501EVOL comms (i.e. when NSIM4D /= 0 )
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -82,6 +83,7 @@ USE YOMGMV   , ONLY : YT1
 USE YOM_YGFL , ONLY : YGFL
 USE EINT_MOD , ONLY : SL_STRUCT
 USE INTDYN_MOD,ONLY : YYTCCO, YYTSCO, YYTRSCAW, YYTLSCAW
+USE YOEPHLI  , ONLY : LTLEVOL
 
 !     ------------------------------------------------------------------
 
@@ -200,7 +202,7 @@ IF (NPROC > 1) THEN
   ENDIF
 
   IF (YDSL%LSLONDEM_ACTIVE) THEN
-    IF( NSIM4D==0 )THEN
+    IF( NSIM4D==0 .OR. LTLEVOL )THEN
       NFIXSFLD(1)=MSLB1UR0
       NFIXSFLD(2)=MSLB1WR0+NFLEVG+NFLSUL
       CALL SLCOMM(YDSL,NFIXSFLD,NFLDSLB1,LLINC,1,PB1,LDSLCOMM=YDSL%LSLCOMM(:,NSTEP))
@@ -231,7 +233,7 @@ IF (NPROC > 1) THEN
   ENDIF
 
   IF (YDSL%LSLONDEM_ACTIVE) THEN
-    IF( NSIM4D==0 )THEN
+    IF( NSIM4D==0 .OR. LTLEVOL )THEN
       NFIXSFLD(1)=MSLB1UR05
       NFIXSFLD(2)=MSLB1WR05+NFLEVG+NFLSUL
       CALL SLCOMM(YDSL,NFIXSFLD,NFLDSLB15,LLINC,1,PB15,LDSLCOMM=YDSL%LSLCOMM(:,NSTEP))
@@ -311,7 +313,7 @@ CALL GSTATS(1009,1)
 
 IF (NPROC > 1 .AND. YDSL%LSLONDEM_ACTIVE) THEN
 
-  IF( NSIM4D==0 )THEN
+  IF( NSIM4D==0 .OR. LTLEVOL )THEN
     LLINC=.FALSE.
 
     CALL GSTATS(34,2)

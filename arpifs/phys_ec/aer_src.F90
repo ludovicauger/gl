@@ -1,8 +1,8 @@
 SUBROUTINE AER_SRC &
  &( KIDIA, KFDIA, KLON , KTDIA, KLEV, KTILES, KSTART, KSTEP ,KSTGLO, & 
  &  KSW  , KTRAC, KAERO, KBINSS, KBINDD, &
- &  PALB , PALBP ,PALUVP, PAPHI , &
- &  PAERDEP, PAERLTS, PAERSCC, PAERGUST, PALTH, PDIST ,&
+ &  PALB , PALBD ,PALUVD, PAPHI , &
+ &  PAERDEP, PAERLTS, PAERSCC, PAERGUST, PALTH ,&
  &  PBCBF, PBCFF, PBCGF,POMBF  , POMFF , POMGF , PSO2L , PSO2H , PSOGF, PSOA, PVOLC, PVOLE, &
  &  PAPH , PAP  , PCI  , PGELAM, PGELAT, PGEMU , PFRTI , PHSDFOR, &
  &  PLSM , PQ   , PRHO , PSNS  , PT    , PTS   , PTSPHY, &
@@ -69,9 +69,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBINSS, KBINDD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAERO(NAERO)
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(KLON), PALBP(KLON,KSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(KLON), PALBD(KLON,KSW)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV), PALTH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERDEP(KLON), PAERLTS(KLON), PAERSCC(KLON), PALUVP(KLON), PDIST(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERDEP(KLON), PAERLTS(KLON), PAERSCC(KLON), PALUVD(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBCBF(KLON), PBCFF(KLON), PBCGF(KLON), POMBF(KLON), POMFF(KLON), POMGF(KLON)
 REAL(KIND=JPRB),   INTENT(IN)    :: PAERGUST(KLON), PHSDFOR(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSO2L(KLON), PSO2H(KLON), PSOGF(KLON), PSOA(KLON), PVOLC(KLON), PVOLE(KLON)
@@ -114,7 +114,7 @@ REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV) , ZRHCL(KLON,KLEV), ZTH(KLON,0:KLEV)
 !-- various alternate sources can be tested
 REAL(KIND=JPRB) :: ZFLX_SDUST(KLON,9,12), ZFLX_SSALT(KLON,9,3)
 REAL(KIND=JPRB) :: ZLOCALTIM   , ZDIURN(KLON)
-REAL(KIND=JPRB) :: ZSCC2(KLON) , ZDEP2(KLON) , ZLTS2(KLON)
+REAL(KIND=JPRB) :: ZSCC2(KLON) , ZDEP2(KLON) , ZLTS2(KLON), ZLTSMIN(KLON), ZLTSMAX(KLON)
 REAL(KIND=JPRB) :: ZBCGF(KLON) , ZOMGF(KLON) , ZSOGF(KLON) 
 REAL(KIND=JPRB) :: ZSO2L(KLON) , ZSO2H(KLON) , ZSO2HD(KLON)
 REAL(KIND=JPRB) :: ZWNDDU(KLON), ZWNDSS(KLON), ZWND3(KLON) 
@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZDUEMPOT(KLON,KBINDD)
 REAL(KIND=JPRB) :: ZBCSOURC, ZOMSOURC, ZSO2SOURC
 REAL(KIND=JPRB) :: ZDEGRAD , ZFSWET , ZSWETN
 REAL(KIND=JPRB) :: ZRWPWP , ZRWSAT , ZSO2MSS
-REAL(KIND=JPRB) :: ZEPSISS, ZEPSIDD, ZEPSIRA
+REAL(KIND=JPRB) :: ZEPSISS, ZEPSIDD, ZEPSIRA, ZEPSSNO, ZEPSARE
 !REAL(KIND=JPRB) :: ZHVO
 
 !-- volcano-related variables
@@ -145,7 +145,7 @@ INTEGER(KIND=JPIM) :: IFF, ITYPDU
 REAL(KIND=JPRB)    :: ZBNDA, ZBNDB, ZBNDC, ZBNDD, ZBNDE, ZBNDF, ZBNDG, ZBNDH, ZBNDI
 REAL(KIND=JPRB)    :: ZBNDJ, ZBNDK, ZBNDL, ZBNDM
 REAL(KIND=JPRB)    :: ZLAT, ZLON, ZLONE, ZLONGB, ZLONW
-REAL(KIND=JPRB)    :: ZREFRAD, ZREFSPD
+REAL(KIND=JPRB)    :: ZREFRAD, ZREFSPD, ZRADREF
 
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
@@ -176,6 +176,8 @@ ZEPSIRA=1.E-06_JPRB
 ZEPSISS=0.E+00_JPRB
 ZEPSIDD=0.E+00_JPRB
 ZEPSIRA=0.E+00_JPRB
+ZEPSSNO=1.E-03_JPRB
+ZEPSARE=1.E-03_JPRB
 
 ZSO2MSS=64.058E-03_JPRB
 
@@ -588,7 +590,7 @@ DO JL=KIDIA,KFDIA
     PAERMAP(JL,3)=RDUSRCP(NDUSRCP(iff),1)                        ! reference speed
     PAERMAP(JL,4)=RDUSRCP(NDUSRCP(iff),2)                        ! reference particule radius
     DO JAER=1,KBINDD
-      ZDUEMPOT(JL,JAER)=RDDUAER(iff)*RDDUSRC(iff,JAER)*PLSM(JL)  ! dust emission potential factor
+      ZDUEMPOT(JL,JAER)=RDDUAER(iff)*RDDUSRC(iff,JAER)*PLSM(JL)  ! dust emission potential factor (including land-sea mask)
     ENDDO
     PAERMAP(JL,2)=ZDUEMPOT(JL,1)                                 ! for diagnostics only
   ELSE
@@ -701,7 +703,7 @@ ENDIF
 !- Simplistic lifting from surface based on 10-m wind and surface albedo
 ZHDD=MAX(1.0_JPRB,8434._JPRB/1000._JPRB)
 
-PAERLIF(KIDIA:KFDIA,1:9)=-999._JPRB
+PAERLIF(KIDIA:KFDIA,1:9)=0._JPRB
 PAERFLX(KIDIA:KFDIA,1:12,1:9)=0._JPRB
 ZFLX_SDUST(KIDIA:KFDIA,1:9,1:12)=0._JPRB
 
@@ -711,23 +713,47 @@ IF (NTYPAER(2) /= 0) THEN
 ! 0.03 - 0.55 - 0.9 - 20.
 ! 0.03 - 0.06 - 0.12 - 0.24 - 0.48 - 0.96 - 1.92 - 3.84 - 7.68 - 15.36 - 30.72
 
-!-- for potential dust sources, select land points, snow-free, and zero ice, no wet skin cover
-!   with fraction of bare soil > 10%, no high vegetation, possible low vegetation < 50% but 
-!   with soil moisture below moisture corresponding to twice the wilting point (0.171), and 
-!   a flatish surface (st.dev.orog < 50) with total albedo < 50%
+!!-- for potential dust sources, select land points, snow-free, and zero ice, no wet skin cover
+!!   with fraction of bare soil > 10%, no high vegetation, possible low vegetation < 50% but 
+!!   with soil moisture below moisture corresponding to twice the wilting point (0.171), and 
+!!   a flatish surface (st.dev.orog < 50) with total albedo < 50%
+
+!-- for potential dust sources, select land points, snow-free, and zero ice, 
+!   no wet skin cover, with some fraction of bare soil, with test on soil 
+!   moisture, and a flatish surface (st.dev.orog < 50) with total albedo < 52%
 
   DO JL=KIDIA,KFDIA    
+!-- default values for non-land points
     LLPDUSTS(JL)=.FALSE.
     PAERMAP(JL,5)=0.0_JPRB
-    IF (PLSM(JL) >= 0.99_JPRB .AND. PSNS(JL) == 0.0_JPRB .AND. PWS1(JL) <= 2._JPRB * ZRWPWP .AND. &
-      & PHSDFOR(JL) <= 50._JPRB .AND. PALB(JL) < 0.50_JPRB) THEN
-      IF (PFRTI(JL,2) == 0._JPRB  .AND. PFRTI(JL,3) == 0._JPRB .AND. PFRTI(JL,5) == 0._JPRB .AND. &
-        & PFRTI(JL,6) < 0.01_JPRB .AND. PFRTI(JL,7) == 0._JPRB .AND. &
-!  DJS -  NTILES = 8 - So remove this?
-!       & PFRTI(JL,9) == 0._JPRB .AND. &
-        & PFRTI(JL,8) > 0.1_JPRB  .AND. PFRTI(JL,4) < 0.5_JPRB) THEN
+    ZSCC2(JL)=0._JPRB
+    ZDEP2(JL)=0._JPRB
+    ZLTS2(JL)=0._JPRB  
+    IF (PLSM(JL) >= 0.99_JPRB) THEN
+      ZREFSPD = PAERMAP(JL,3)
+      ZREFRAD = PAERMAP(JL,4)
+      ZRADREF = ZREFSPD * ZREFRAD**0.25_JPRB
+!-- default min and max of LTS correspond to PWS1 = ZRWPWP and PSW1 = ZRWSAT
+      ZLTSMIN(JL) = 0.6_JPRB * ZRADREF       ! ZFSWET = 0.6 
+      ZLTSMAX(JL) = 1.2_JPRB * ZRADREF       ! ZFSWET = 1.2
+      ZSWETN = MIN(1._JPRB, MAX(0.001_JPRB, (PWS1(JL)-ZRWPWP)/(ZRWSAT-ZRWPWP) ) )
+      ZFSWET = 1.2_JPRB+0.2_JPRB*LOG10(ZSWETN)
+!-- background lifting threshold speed (defined for all land points)
+      ZLTS2(JL) = MIN( ZLTSMAX(JL), MAX( ZLTSMIN(JL), ZFSWET * ZRADREF ))
+!-- replace  by simpler test on:
+!     absence of snow
+!     flatish surface
+!     total albedo < 0.52 (no permanent ice)
+!     type 8 fraction bare soil > 10%
+!     type 4 cover by dry snow-free low vegetated < 50%
+!     all other cover types < 0.1%
+      IF (PSNS(JL) < ZEPSSNO .AND. PHSDFOR(JL) <= 50._JPRB .AND. PALB(JL) < 0.52_JPRB .AND. &
+        & PFRTI(JL,2) < ZEPSARE .AND. PFRTI(JL,3) < ZEPSARE .AND. &    ! no ice, no wet skin
+        & PFRTI(JL,5) < ZEPSARE .AND. PFRTI(JL,6) < ZEPSARE .AND. &    ! no snow under bare soil-low veg, no dry high veg
+	& PFRTI(JL,7) < ZEPSARE .AND. &                                ! no snow under high veg
+        & PFRTI(JL,8) > 0.1_JPRB .AND. PFRTI(JL,4) < 0.5_JPRB ) THEN
         LLPDUSTS(JL)=.TRUE.
-        PAERMAP(JL,5)=1.0_JPRB
+        PAERMAP(JL,5)=RAERDUB * ZDUEMPOT(JL,1)                         ! for diagnostics only
       ENDIF
     ENDIF
   ENDDO   
@@ -741,12 +767,8 @@ IF (NTYPAER(2) /= 0) THEN
 !     
   DO JAER=1,KBINDD
 
-    ZSCC2(KIDIA:KFDIA)=0._JPRB
-    ZDEP2(KIDIA:KFDIA)=0._JPRB
-    ZLTS2(KIDIA:KFDIA)=999._JPRB 
-
 !-- surface source of dust is assumed if LLPTDUSTS is true, and/or UVis albedo > 0.11
-!                                        10m wind > threshold = f(soil wetness, particle radius)
+!                                        10m wind > threshold = f(soil wetness, mean particle radius)
     DO JL=KIDIA,KFDIA
       LLDUST(JL,:)=.FALSE.
       ZFLX_SDUST(JL,JAER,1:12)=0._JPRB
@@ -755,23 +777,14 @@ IF (NTYPAER(2) /= 0) THEN
 !-- ECMWF formulation
 
       IF (LLPDUSTS(JL)) THEN
-        ZDEP2(JL)= RAERDUB * PLSM(JL) * ZDUEMPOT(JL,JAER)
+        ZDEP2(JL)= RAERDUB * ZDUEMPOT(JL,JAER)
         ZSCC2(JL)= 20._JPRB
 
-!-- Original formulation in GEMS:
-!      use a formula of threshold wind velocity modified from Ginoux et al., 2001
-!      based on 1st layer soil wetness and bin particle radius
-!   
-!-- Present formulation in MACC (June'11)
+!-- Present formulation in MACC (June'11, still kept June'13)
 !      use a formula of threshold wind velocity modified from Ginoux et al., 2001
 !      based on 1st layer soil wetness and an averaged particle radius
-
-        ZSWETN = MIN(1._JPRB, MAX(0.001_JPRB, (PWS1(JL)-ZRWPWP)/(ZRWSAT-ZRWPWP) ) )
-        ZFSWET = 1.2_JPRB+0.2_JPRB*LOG10(ZSWETN)
-        ZREFSPD = PAERMAP(JL,3)
-        ZREFRAD = PAERMAP(JL,4)
-        ZLTS2(JL) = ZREFSPD * ZFSWET * ( ZREFRAD )**0.25_JPRB
-        PAERLIF(JL,JAER)=ZLTS2(JL)
+!--    All of the above limes computed above
+        PAERLIF(JL,JAER)=ZLTS2(JL)    ! for diagnostics only
 
 !- compare surface 10-m wind with threshold wind velocity
 
@@ -779,15 +792,16 @@ IF (NTYPAER(2) /= 0) THEN
 
 !- preferred approach: flux is based on MODIS-derived UVis_Alb (0.3-0.7 um)
         IF (LE4ALB) THEN
-          IF (PALBP(JL,1) >= 0.08_JPRB .AND. PALBP(JL,1) < 0.55_JPRB ) THEN
-            ZFLX_SDUST(JL,JAER,3)= ZDEP2(JL) * PALBP(JL,1) * ZWND3(JL)
+          IF (PALBD(JL,1) >= 0.08_JPRB .AND. PALBD(JL,1) < 0.55_JPRB ) THEN
+            ZFLX_SDUST(JL,JAER,3)= ZDEP2(JL) * PALBD(JL,1) * ZWND3(JL)
           ENDIF
-!-- alternate approach, if MODIS-derived albedo not available, use total albedp
+!-- alternate approach, if MODIS-derived albedo not available, use total albedo
         ELSE 
           ZFLX_SDUST(JL,JAER,3)= ZDEP2(JL) * PALB(JL) * ZWND3(JL)
         ENDIF
+
         LLDUST(JL,3)=.TRUE.
-        PAERFLX(JL,3,JAER)=ZFLX_SDUST(JL,JAER,3)
+        PAERFLX(JL,3,JAER) = ZFLX_SDUST(JL,JAER,3)
       ENDIF
     ENDDO
   ENDDO

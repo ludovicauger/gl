@@ -15,20 +15,20 @@ METAPPS
   If the model aborts due to high winds, change the VMAX2 in NAMDYN
   to a bigger value (it is in m/s.) and inform the seasonal team.
 
-  For other reproducible failures, the best procedure may be to change
-  AMAGSTOPH in namelist NAMSTOPH to a slightly different number, eg
-  0.499 instead of 0.5. This will lead to a different evolution of
-  the model run, hopefully avoiding the point of failure. If this is
-  necessary, inform the seasonal team of exactly what was done.
+  For reproducible failures affecting only a single ensemble member,
+  the best emergency procedure may be to change the amplitude of the
+  stochastic physics by a very small amount. If LSTOPH is true, then
+  set AMAGSTOPH in namelist NAMSTOPH to eg 0.499 instead of 0.5. If
+  LSPSDT is true, then set the first value of SDEV_SDT in namelist
+  NAMSPSDT to 0.5199 instead of 0.52. Such a change will lead to a
+  different evolution of the model run, hopefully avoiding the point
+  of failure. If this is necessary, inform the seasonal team of
+  exactly what was done.
 
   Changing the timestep is not recommended for the coupled model
-  without consulting the seasonal team, to ensure that everything
-  works properly.  In any case, the timestep must exactly divide the
-  interval of both coupling and output.  For the seasonal suite, this
-  means 6h; for the monthly suite, 1h.
-
-NOTE:
-
+  without consulting the seasonal team. In any case, the timestep
+  must exactly divide the interval of both coupling and output.
+  For the seasonal suite, this means 3h.
 
 %end
 %include <qsub.h>
@@ -54,6 +54,10 @@ cat >$TMPDIR/get_exe  <<\_eof_get_exe
 %include <get_exe>
 _eof_get_exe
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat >$TMPDIR/model_nemoIFS  <<\_eof_model
 %include <model_nemoIFS>
 _eof_model
@@ -78,6 +82,10 @@ cat  >$TMPDIR/run_parallel <<\_eof
 %include <run_parallel>
 _eof
 
+cat  >$TMPDIR/volcdat.txt <<\_eof_volcdat.txt
+%include <volcdat.txt>
+_eof_volcdat.txt
+
 if [[ "$WAVE" = yes ]] ; then
 if [ $FSFAMILY = "/fc" ] ; then
 cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
@@ -90,16 +98,26 @@ _eof_wave_setup
 fi
 fi
 
+cat >$TMPDIR/longrange_forcing  <<\_eof_longrange_forcing
+%include <longrange_forcing>
+_eof_longrange_forcing
+
+cat >$TMPDIR/update_namelist <<\_eof_update_namelist
+%include <update_namelist>
+_eof_update_namelist
+
+
 chmod u+x $TMPDIR/*
 
 #========================================================================
 #  Run forecast model
 #========================================================================
 
-prep_nemoIFS
+[[ $CLMSST = no ]] && prep_nemoIFS
+
 model_nemoIFS
 
-tidy_nemoIFS
+[[ $CLMSST = no ]] && tidy_nemoIFS
 
 
 %include <endt.h>

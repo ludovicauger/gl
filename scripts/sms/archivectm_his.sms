@@ -1,0 +1,83 @@
+%manual
+NAME
+
+  archivectm_his - Save mozart forecast data to ecfs
+
+DEPENDENT ON
+
+  previous analysis
+
+DESCRIPTION
+
+Save mozart forecast data to ecfs under the expid
+
+CONSOLE
+
+  DO NOT SET TASK COMPLETE 
+  Task can be rerun.
+     
+METAPPS
+  Is the data there? Is the target dir correct?
+  It leaves 2 days of data in the DATA dir unless
+  last iteration.
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 990Mb
+# QSUB -lP 1
+# @ ec_ecfs_write = yes
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Create ecfs directory unless it is there already
+#========================================================================
+
+yyyymm=$( echo $BASETIME | cut -c1-6 )
+
+if [[ $OD_MODE = true ]] ; then
+  OUT_DIR=ec:/emos/MACC/${CTM_MODEL}_out/$EXPVER/${yyyymm}/
+  WDIR=$WDIR/../fc
+else
+  OUT_DIR=ec:/ecgems/MACC/${CTM_MODEL}_out/$EXPVER/${yyyymm}/
+    WDIR=$WDIR/../fc
+fi
+
+emkdir -m 755 -p $OUT_DIR || true
+
+#========================================================================
+#  SAVE CTM output  
+#========================================================================
+
+if [[ $CTM_MODEL = mozart ]] ; then 
+  cd $WDIR/mozart_hist
+  H_FILE=h*.nc
+  echo $H_FILE
+  set -A hfiles $H_FILE
+  if [[ ${hfiles[0]} != 'h*.nc' ]] ; then
+    for dd in ${hfiles[*]} ; do
+      emv -o $dd $OUT_DIR
+      sleep 10
+      echmod 755 ${OUT_DIR}/${dd}
+    done
+  fi 
+fi 
+
+if [[ $CTM_MODEL = tm5 ]] ; then 
+  tar cfv $DATA/${CTM_MODEL}_out_${BASETIME}.tar $DATA/regions*.hdf  $DATA/budget*.hdf 
+  emv -o $DATA/${CTM_MODEL}_out_${BASETIME}.tar $OUT_DIR
+  rm -f  $DATA/${CTM_MODEL}_out_${BASETIME}.tar $DATA/regions*.hdf $DATA/save*.hdf $DATA/budget*.hdf 
+fi
+
+
+%include <endt.h>
+%include <step2.h>

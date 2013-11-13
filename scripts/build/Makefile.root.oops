@@ -1,0 +1,33 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHTRANS   := $(CCRD)/trans
+CCPATHODB     := $(CCRD)/odb
+CCPATHALGOR   := $(CCRD)/algor
+CCPATHIFSAUX := $(CCRD)/ifsaux
+CCPATHOOPS := $(CCRD)/oops
+CCXML := /usr/local/lib/xml2/bin/xml2-config
+CCBOOST := /usr/local/apps/boost/current/include
+
+CCEXCLUDE := src/test src/oops/assimilation src/oops/observations src/oops/base src/util/test
+CCEXCLUDE_FILES := README 
+
+VPATH := $(CCPATHOOPS)/src \
+           $(CCPATHOOPS)/src/test \
+             $(CCPATHOOPS)/src/test/base \
+             $(CCPATHOOPS)/src/test/observations \
+           $(CCPATHOOPS)/src/util \
+             $(CCPATHOOPS)/src/util/test \
+           $(CCPATHOOPS)/src/logger \
+           $(CCPATHOOPS)/src/oops \
+             $(CCPATHOOPS)/src/oops/base \
+             $(CCPATHOOPS)/src/oops/runs \
+             $(CCPATHOOPS)/src/oops/observations \
+             $(CCPATHOOPS)/src/oops/assimilation \
+         $(CCPATHOOPS)/ifs/model \
+	 $(CCPATHOOPS)/ifs $(CCPATHIFS)/oops $(CCPATHIFS)/module \
+         $(CCPATHODB)/interface  $(CCPATHODB)/module $(CCPATHODB)/include \
+         $(CCPATHTRANS)/interface \
+         $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
+         $(CCPATHALGOR)/module \
+	 $(CCPATHIFS)/common  $(CCPATHIFS)/ald_inc/interface $(CCPATHIFS)/namelist
+
+PRECOMVPATH := $(INCLROOT)/$(CYCLE)/ifs $(GRIB_API_INCLUDE_DIR) $(CCPATHOOPS) $(subst -I, , $(CCBOOST) , $(CCXML))

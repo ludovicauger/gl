@@ -63,19 +63,21 @@ chmod u+x archive_wave
   fi
 
 # subsequent analysis and first guess
-  if [[ $PPFRQ -gt 6 ]] ; then
-    cycle_inc=$PPFRQ
-  else
-   # Analysis only produced every 6hrs or less often
-    cycle_inc=6
-  fi
-  yyyymmddhh=$(newdate $yyyymmddhh +$cycle_inc)
+  cycle_inc_an=$PPFRQ
+  yyyymmddhh_an=$(newdate $yyyymmddhh +$cycle_inc_an)
   type=an
-  archive_wave -t $type -s $stream -d $yyyymmddhh -2 $end_an_date -c $cycle_inc
+  archive_wave -t $type -s $stream -d $yyyymmddhh_an -2 $end_an_date -c $cycle_inc_an
 
   if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    if [[ $PPFRQ -gt 6 ]] ; then
+      cycle_inc_fg=$PPFRQ
+    else
+     # FG only produced every 6hrs or less often
+      cycle_inc_fg=6
+    fi
+    yyyymmddhh_fg=$(newdate $yyyymmddhh +$cycle_inc_fg)
     type=fg
-    archive_wave -t $type -s $stream -d $yyyymmddhh -2 $end_an_date -c $cycle_inc
+    archive_wave -t $type -s $stream -d $yyyymmddhh_fg -2 $end_an_date -c $cycle_inc_fg
   fi
 
 

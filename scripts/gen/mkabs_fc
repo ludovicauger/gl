@@ -1,5 +1,5 @@
 :
-#mkabs_fc          version:  20100622
+#mkabs_fc          version:  20120305
 #=============================================
 #
 #    Script mkabs_fc                                                     
@@ -29,14 +29,31 @@ set +v
 
 # IBM OASIS3 setup.
 
-if [[ ${LCOUPLO3:-false} = true ]] ; then
-  PSMILE=$XROOT/oasis3/prism_2-5/prism/ibm_power4
-  CHAN=MPI1
-  PSMILELIBS="-L${PSMILE}/lib -lanaisg -lanaism -lclim.${CHAN} -lpsmile.${CHAN} -lfscint \
-   -lmpp_io -lscrip -L${PSMILE}/lib/oasis3 -loasis3.${CHAN} -L$LIBS -lnetcdf32"
-  oasis3libs="-loasis3 $PSMILELIBS"
-else
+PSMILE=$XROOT/oasis3/prism_2-5/prism/ibm_power4
+CHAN=MPI1
+PSMILELIBS="-L${PSMILE}/lib -lanaisg -lanaism -lclim.${CHAN} -lpsmile.${CHAN} -lfscint \
+ -lmpp_io -lscrip -L${PSMILE}/lib/oasis3 -loasis3.${CHAN} -L$LIBS -lnetcdf32"
+oasis3libs="-loasis3 $PSMILELIBS"
+
+
+if [[ ${LCOUPLO4:-false} = true ]] ; then
+#  oasis4libs="-L/rdx_dir/oasis4/jfh_bind -ljfh -L/rdx_dir/oasis4/${OASIS4VER}/PRISM_Cpl/lib/ -lpsmile_oa4.MPI1 -lcommon_oa4  -lnetcdf32 \
+#              -L/usr/local/lib/xml2/lib -lxml2"
+  oasis4libs="-L/usr/local/apps/oasis4/${OASIS4VER}/LP64/lib/ -lpsmile_oa4.MPI1 -lcommon_oa4  -lnetcdf32 \
+              -L/usr/local/apps/xml2/2.8.0/LP64/lib -lxml2 -lz -lpthread -liconv "
+ 
   oasis3libs=""
+  
+else
+  oasis4libs=""
+fi
+
+# NEMO direct coupling
+
+if [[ %LNEMOCOUP:-0% = 1 ]] ; then
+  nemolibs="-L$LIBS -lnemogribcoup -lnetcdf32"
+else
+  nemolibs=""
 fi
 
 ar -xv $LIBS/libifs.a master.o
@@ -54,10 +71,15 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
     MEMSCAPE=""
   fi
 
-  $LD $LDRFLG -o ${BINS}/ifsMASTER_$BASETIME master.o $MEMSCAPE \
+  MPIPROF=""
+  if [[ $LMPIPROF = true ]] ; then
+    MPIPROF="-L /usr/local/lib/trace -l mpiprof_omp"
+  fi
+
+  $LD $LDRFLG -o ${BINS}/ifsMASTER master.o $MEMSCAPE $MPIPROF \
       -L$LIBS -lifs -lsurf -ltrans -lwam -lsatrad \
-              $oasis3libs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
-              -laeolus \
+              $oasis3libs $nemolibs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
+              -laeolus  $oasis4libs \
               -L /usr/lib/mass -lmass -lmassvp6 \
               $GRIB_API_LIB -lemos -lessl -lnag -llapack \
               -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
@@ -65,10 +87,10 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
       -bmap:${LOGS}/load.map
 
   if [[ $PROFILE -gt 0 ]] ; then
-    $LD $LDRFLG -pg -o ${BINS}/ifsMASTER_$BASETIME.pg master.o $MEMSCAPE \
+    $LD $LDRFLG -pg -o ${BINS}/ifsMASTER.pg master.o $MEMSCAPE $MPIPROF \
       -L$LIBS -lifs -ltrans -lwam -lsatrad \
-              $oasis3libs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
-              -laeolus \
+              $oasis3libs $nemolibs -lifs -lifsaux -lalgor -lifs -lodbport -lodb \
+              -laeolus  $oasis4libs \
               -L /usr/lib/mass -lmass -lmassvp6 \
               $GRIB_API_LIB -lemos -lessl -lnag -llapack \
               -lifsio -ldummy -lblas $LIBHPM -lodbdummy \

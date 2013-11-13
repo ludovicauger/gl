@@ -1,5 +1,5 @@
 :
-#wave_getalt version:  20100512
+#wave_getalt version:  20110506
 set -euxv
 ########################################################################
 #                                                                      #
@@ -112,9 +112,9 @@ if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
 # coupled run
   if [[ $BASETIME -gt $INITIME ]] ; then
     if [[ $OD_MODE = true ]] ; then
-      satext_list="ers2 envisat jason"
+      satext_list="ers2 envisat jason jason2"
     else
-      satext_list="ers1 ers2 envisat jason"
+      satext_list="ers1 ers2 envisat jason jason2 cryosat2"
     fi
     for satext in $satext_list ; do
       if [[ ! -f $WDIR/ESF.$satext ]] ; then
@@ -220,6 +220,7 @@ if [[ -f $wdir/ralt1 ]] ; then
   ln -s $WDIR/ESF.ers1 ESF
 
   urapre  -a uraqwf -f URA$anadate
+  \rm -f URA${anadate}
   if [[ -s ESFNEW ]] ; then
     cp ESF ESF.ers1_replaced_at_${anadate}
     mv ESFNEW $WDIR/ESF.ers1
@@ -254,6 +255,7 @@ rm -f ESF
 ln -s $WDIR/ESF.ers2 ESF
 
 urapre  -a uraqwf -f URA$anadate
+\rm -f URA${anadate}
 if [[ -s ESFNEW ]] ; then
   cp ESF ESF.ers2_replaced_at_${anadate}
   mv ESFNEW $WDIR/ESF.ers2
@@ -343,6 +345,7 @@ if [[ $(substring ${anadate} 1 10) -ge ${env_proc_bug_date} ]] ; then
   echo "NEW" > ENVISAT_NEW_PROC
 fi
 urapre  -a uraqwf -f WWV${anadate}
+\rm -f WWV${anadate}
 \rm -f ENVISAT_NEW_PROC
 if [[ -s ESFNEW ]] ; then
   cp ESF ESF.envisat_replaced_at_${anadate}
@@ -424,6 +427,7 @@ rm -f ESF
 ln -s $WDIR/ESF.jason ESF
 
 urapre  -a uraqwf -f JAS${anadate}
+\rm -f JAS${anadate}
 if [[ -s ESFNEW ]] ; then
   cp ESF ESF.jason_replaced_at_${anadate}
   mv ESFNEW $WDIR/ESF.jason
@@ -503,6 +507,7 @@ rm -f ESF
 ln -s $WDIR/ESF.jason2 ESF
 
 urapre  -a uraqwf -f JA2${anadate}
+\rm -f JA2${anadate}
 if [[ -s ESFNEW ]] ; then
   cp ESF ESF.jason2_replaced_at_${anadate}
   mv ESFNEW $WDIR/ESF.jason2
@@ -514,16 +519,106 @@ mv QCP${anadate} QCP${anadate}_5
 mv AFA${anadate} AFA${anadate}_5
 
 
+# CryoSat-2
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - CRYOSAT-2
+#
+[[ -f PARQC ]] && \rm PARQC
+
+if [[ $WAMRESOL = medite10 || $WAMRESOL = medite15 ]] ; then
+# adapt for much smaller scale
+  inmax=4
+  imin=2
+else
+  inmax=11
+  imin=7
+fi
+
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (CRYOSAT-2).
+C     ---------------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  ${inmax},
+    imin     =  ${imin},
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that Jason values for inmax and imin are different than ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+if [[ -f $wdir/CST ]] ; then
+  CSB=CST
+else
+  CSB=CSB
+fi
+
+touch $wdir/$CSB
+
+# link to raw altimeter data
+rm -f $CSB${anadate}
+ln -s $wdir/$CSB $CSB${anadate}
+# link to extended statistics file
+rm -f ESF
+ln -s $WDIR/ESF.cryosat2 ESF
+
+urapre  -a uraqwf -f $CSB${anadate}
+\rm -f $CSB${anadate}
+if [[ -s ESFNEW ]] ; then
+  cp ESF ESF.cryosat2_replaced_at_${anadate}
+  mv ESFNEW $WDIR/ESF.cryosat2
+fi
+mv RAV${anadate} AC2${anadate}
+cp RFL${anadate} FC2${anadate}
+mv RFL${anadate} RFL${anadate}_6
+mv QCP${anadate} QCP${anadate}_6
+mv AFA${anadate} AFA${anadate}_6
 
 
 
-touch RFL${anadate}_1 RFL${anadate}_2 RFL${anadate}_3 RFL${anadate}_4 RFL${anadate}_5
-touch QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 QCP${anadate}_5
-touch AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 AFA${anadate}_5
+# Lets collect all altimeter data in one file
+
+[[ ! -f QCP${anadate} ]] || \rm QCP${anadate}
+[[ ! -f AFA${anadate} ]] || \rm AFA${anadate}
+
+for i in 1 2 3 4 5 6 ; do
+  touch RFL${anadate}_${i} QCP${anadate}_${i} AFA${anadate}_${i}
+  cat QCP${anadate}_${i} >> QCP${anadate}
+  cat AFA${anadate}_${i} >> AFA${anadate}
+done
 
 
-cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 QCP${anadate}_5 > QCP${anadate}
-cat AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 AFA${anadate}_5 > AFA${anadate}
 if [[ $OD_MODE = true ]] ; then
   CHECK_DIR $WDIR/wave
   cat BFL${anadate}_1 BFL${anadate}_2 > BFL${anadate}
@@ -537,6 +632,8 @@ if [[ $OD_MODE = true ]] ; then
   mv RFJ${anadate} $WDIR/wave
   mv AJ2${anadate} $WDIR/wave
   mv FJ2${anadate} $WDIR/wave
+  mv AC2${anadate} $WDIR/wave
+  mv FC2${anadate} $WDIR/wave
 fi
 
 rm  -f wave_data_blacklist
@@ -580,6 +677,8 @@ else
   rfl4wam -d ${anadate} -e 260:1.00
 fi
 cat logfile.1
+
+[[ -d $WDIR/wave ]] || mkdir $WDIR/wave
 mv rfl${anadate} $WDIR/wave/RFL${anadate}
 
 #======================================================================

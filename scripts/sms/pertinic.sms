@@ -44,37 +44,37 @@ export EPSFCLEV=%EPSFCLEV:$EPSFCLEV%
 #=====================================================
 # set SHELL variables according to SMS-variable
 #=====================================================
-EPSTROP=%EPSTROP:0%
+
 MEMBER=%MEMBER:0%
 
 if [[ $INIENDA = true ]] ; then
 
 # Modifications required to run EDA-EPS (Roberto Buizza - Oct 2008)
 #
-# The total number of ENDA-based perturbations is equal to 2*(nb-1), where nb is the number
+# The total number of ENDA-based perturbations is equal to 2*nb, where nb is the number
 # of perturbed analyses retrieved (it can be less than the expected number N_PERT_AN if 
-# eg one file was corrupted or one EDA member failed) since the perturbations are simmetric (+/-) 
+# eg one file was corrupted or one EDA member failed) since the perturbations are symmetric (+/-) 
 # Task trans_an.sms has generated the 2*nb+1 perturbed analyses.
-#
-# Here we associate to each EPS member a perturbed analysis:
-# - control fc always uses pan_000 initial conditions whereas
-# -  pert. forecasts 1,...,NPF_PER_PERTAN                  use pan_001
-# -  pert. forecasts NPF_PER_PERTAN+1, ...2*NPF_PER_PERTAN use pan_002
-#        etc.
 #
 
 # Check existing EDA members by reading file file_eda_list_ok
 
   filename_list=$WDIR/file_eda_list_ok
-  list="`cat $filename_list`"
+  list="`cat $filename_list | tr ' ' '\n' | grep -v '^0' | tr '\n' ' ' `"
   set -- $list
   nb=$#
 
   echo ">> List of retrieved EDA members = $list"
-  echo "   .. total number of EDA available = $nb "
+  echo "   .. total number of perturbed EDA available = $nb "
 
-  N_PERT_PAN=$(((nb - 1) * 2))
+  if [[ $EDAPERT_PLUSMINUS = true ]]; then
+    N_PERT_PAN=$(( nb * 2))
+  else
+    N_PERT_PAN=$nb
+  fi
 
+# comment applies if EDAPERT_PLUSMINUS = true 
+#
 # Associate one EDA-pert to each member
 # Suppose that we have a 10-member EDA and a 50-member EPS
 # - From the 10 Aj we have generated 20 EDA-based perturbations
@@ -124,27 +124,14 @@ if [[ $INIENDA = true ]] ; then
 #
 
   if [[ $N_PERT_PAN -gt 0 ]] && [[ $MEMBER -gt 0 ]]; then
-    K1=$(( ( MEMBER -1 ) / N_PERT_PAN ))
-    K2=$(( N_PERT_PAN * K1 ))
-    JAN=$(( MEMBER - K2 ))
+    JAN=$(( 1 + ((MEMBER-1) %% N_PERT_PAN ) ))
   else
     JAN=0
   fi
-  ICSUBDIR=pan_$( printf %%3.3i $JAN )/
+  ICSUBDIR=pan_$( printf %%3.3i $JAN )
 else
-  ICSUBDIR=""
+  ICSUBDIR=an_centre
 fi
-
-#=====================================================
-#  Check input files are available
-#=====================================================
-
-[ -s ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} ] || \
-   ln -s ${ICSUBDIR}shml${EPSFCRES} ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV}
-[ -s ${ICSUBDIR}ICMSH${EXPVER}INIT ] || \
-   ln -s ${ICSUBDIR}shml${EPSFCRES} ${ICSUBDIR}ICMSH${EXPVER}INIT
-[ -s ${ICSUBDIR}ICMGG${EXPVER}INIT ] || \
-   ln -s ${ICSUBDIR}ggsfc${EPSFCRES} ${ICSUBDIR}ICMGG${EXPVER}INIT
 
 #=======================================================================
 #
@@ -152,26 +139,30 @@ fi
 #
 #=======================================================================
 
+nnn=$(  printf '%%3.3i' $MEMBER  )
 
 if [[ $MEMBER -eq 0 ]]; then
   fn=pua${EXPVER}$MEMBER
   rm -f $fn
-  cp ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} $fn
+  cp ${ICSUBDIR}/ICMSH${EXPVER}L${EPSSVLEV} $fn
 else
-  add_pert -p pert_${MEMBER} -s ${ICSUBDIR}ICMSH${EXPVER}L${EPSSVLEV} \
+  add_pert -p pert_${nnn} -s ${ICSUBDIR}/ICMSH${EXPVER}INIT  \
                              -S pua${EXPVER}$MEMBER
 fi
 
+#=======================================================================
 #
-# modify grib header for surface data
+#   Modify grib header for surface data
 #
+#=======================================================================
 grib_set  -s type=pa,stream=enfo,perturbationNumber=$MEMBER,\
              numberOfForecastsInEnsemble=$EPSNENS  \
           -w localUsePresent=1 \
-          ${ICSUBDIR}ICMGG${EXPVER}INIT  psu${EXPVER}${MEMBER}
+          ${ICSUBDIR}/ICMGG${EXPVER}INIT  psu${EXPVER}${MEMBER}
 
 #=======================================================================
 #  End task.
 #=======================================================================
-%include <step2.h>
+
 %include <endt.h>
+%include <step2.h>

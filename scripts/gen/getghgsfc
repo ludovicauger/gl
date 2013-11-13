@@ -21,7 +21,9 @@ set +v
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 
@@ -44,7 +46,7 @@ if [[ $errflg -ne 0 ]] ; then
 fi
 
 if [ $resol -eq 95 -o $resol -eq 159 -o $resol -eq 255 -o $resol -eq 319 -o \
-     $resol -eq 511 -o $resol -eq 639 ] ; then
+     $resol -eq 511 -o $resol -eq 639 -o $resol -eq 1279 ] ; then
   gtype='l_2'
 fi
 
@@ -55,13 +57,18 @@ fi
 # model -
 # grib files for the diurnal cycle are given every 3 hours
 #
-# only two years (2002 and 2003 are available for the biosphere model)
 #=============================================================
 
 if [[ $FSFAMILY = /fc || $FSFAMILY = /gfc ]] ; then
   FLUXLENGTH=$FCLENGTH
 else
   FLUXLENGTH=$WINDOW_LENGTH_4D
+fi
+
+if [[ $FAMILY = */an  ]] ; then
+  LDATA=$DATA/an
+else 
+  LDATA=$DATA
 fi
 
 
@@ -84,12 +91,12 @@ bio_init_date=${beg_year}${bio_daybeg}
 beg_date_YYYYMM=`echo ${bio_init_date} | cut -c1-6`
 
 
-if [ ! -f $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype ] ; then
+if [ ! -f $LDATA/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype ] ; then
  [ -f *CO2NBF_grib* ] && /bin/rm *CO2NBF_grib*
-  ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/${beg_date_YYYYMM}_cpio_CO2NBF_gribs $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+  ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/${beg_date_YYYYMM}_cpio_CO2NBF_gribs $LDATA/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
 fi
 
-cpio -iv < $DATA/an/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+cpio -iv < $LDATA/${beg_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype}
 
 let LENGTHTOT=$FLUXLENGTH+6
 
@@ -98,28 +105,24 @@ bio_dayend=`newdate $BASETIME +$LENGTHTOT | cut -c7-8`
 
 bio_end_date=${end_date_YYYYMM}${bio_dayend}
 
-year=`echo ${end_date_YYYYMM} | cut -c1-4`
-month=`echo ${end_date_YYYYMM} | cut -c5-6`
+endyear=`echo ${end_date_YYYYMM} | cut -c1-4`
+endmonth=`echo ${end_date_YYYYMM} | cut -c5-6`
 
-if [ $year -lt $NCO2CLIMYY1 ] ; then
-  end_date_YYYYMM=${NCO2CLIMYY1}${month}
-elif [ $year -gt $NCO2CLIMYY2 ] ; then
-  end_date_YYYYMM=${NCO2CLIMYY2}${month}
+if [ $endyear -lt $NCO2CLIMYY1 ] ; then
+  end_date_YYYYMM=${NCO2CLIMYY1}${endmonth}
+elif [ $endyear -gt $NCO2CLIMYY2 ] ; then
+  end_date_YYYYMM=${NCO2CLIMYY2}${endmonth}
 fi
 
-  if [ -f 20030315_5_CO2NBF_grib ] ; then
-    rm -f 20030315_5_CO2NBF_grib
-    grib_set -s hour=13 20030315_4_CO2NBF_grib 20030315_5_CO2NBF_grib
-  fi
 if [ ${end_date_YYYYMM} -ne ${init_date_YYYYMM} ] ; then
 
   bio_end_date=${end_date_YYYYMM}${bio_dayend}
 
-  if [ ! -f $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype  ] ; then
-    ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/${end_date_YYYYMM}_cpio_CO2NBF_gribs $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype
+  if [ ! -f $LDATA/${end_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype}  ] ; then
+    ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/${end_date_YYYYMM}_cpio_CO2NBF_gribs $LDATA/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype
   fi
 
-  cpio -iv < $DATA/an/${end_date_YYYYMM}_cpio_CO2NBF_gribs_$resol$gtype 
+  cpio -iv < $LDATA/${end_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype}
 fi
 
 bio_end_date=${end_date_YYYYMM}${bio_dayend}
@@ -128,23 +131,63 @@ bio_date=${bio_init_date}
 
 [ -f CO2NBF_GRIB ] && /bin/rm CO2NBF_GRIB 
 
-if [ ${bio_date} -gt ${bio_end_date} ] ; then
-  let bio_date_mod=${bio_date}-10000 
-else 
-  bio_date_mod=${bio_date}
-fi
+ bio_date_mod=${bio_date}
+
+ if [ ${bio_date} -gt ${bio_end_date} ] ; then ## END OF YEAR IN CLIMATOLOGY
+     echo "END OF YEAR IN CLIMATOLOGY"
+     let beg_date_limit=${beg_date_YYYYMM}*100+31
+
+     while [ ${bio_date_mod} -le ${beg_date_limit} ] ; do
+
+         MMDD=`echo ${bio_date_mod} | cut -c5-8`
+         mod_date_YYYYMM=`echo ${bio_date_mod} | cut -c1-6`
+       
+
+         if [ ! -f $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype} ] ; then
+
+              ln -s /home/rd/ecgems/data/${IFS_CYCLE}/climate/${resol}${gtype}/${mod_date_YYYYMM}_cpio_CO2NBF_gribs $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype} 
+         fi
+
+         if [ ! -f ${bio_date_mod}_CO2NBF_t${resol} ] ; then
+             cpio -iv < $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype}
+         fi
+
+         cat ${bio_date_mod}_CO2NBF_*${resol} >> CO2NBF_GRIB
+
+         bio_date_mod=`newdate -D ${bio_date_mod} +1`
+
+    done
+
+    modyear=`echo ${bio_date_mod} | cut -c1-4`
+    modmonth=`echo ${bio_date_mod} | cut -c5-6`
+    modday=`echo ${bio_date_mod} | cut -c7-8`
+    if [ $modyear -lt $NCO2CLIMYY1 ] ; then
+           bio_date_mod=${NCO2CLIMYY1}${modmonth}${modday}
+    elif [ $endyear -gt $NCO2CLIMYY2 ] ; then
+           bio_date_mod=${NCO2CLIMYY2}${modmonth}${modday}
+    fi
+
+ fi
 
 while [ ${bio_date_mod} -le ${bio_end_date} ] ; do
  MMDD=`echo ${bio_date_mod} | cut -c5-8`
- cat *${MMDD}_CO2NBF_*${resol} >> CO2NBF_GRIB
- if [[ $((year %% 4)) -eq 0 && ${MMDD} -eq '0228' ]] ; then
-   cat *0229_CO2NBF_*${resol} >> CO2NBF_GRIB
-   bio_date_mod=`newdate -D ${bio_date_mod} +1`
- elif [[ $((year %% 4)) -eq 0  && ${MMDD} -eq '0229' ]] ; then
-   bio_date_mod=${beg_year}0301
- else
-   bio_date_mod=`newdate -D ${bio_date_mod} +1`
- fi
+
+mod_date_YYYYMM=`echo ${bio_date_mod} | cut -c1-6`
+
+  if [ ! -f $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype} ] ; then
+
+   ln -s /home/rd/ecgems/data/${IFS_CYCLE}/climate/${resol}${gtype}/${mod_date_YYYYMM}_cpio_CO2NBF_gribs $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype} 
+
+  fi
+
+  if [ ! -f ${bio_date_mod}_CO2NBF_t${resol} ] ; then
+     cpio -iv < $LDATA/${mod_date_YYYYMM}_cpio_CO2NBF_gribs_${resol}${gtype}
+  fi
+  cat ${bio_date_mod}_CO2NBF_*${resol} >> CO2NBF_GRIB
+ 
+
+ bio_date_mod=`newdate -D ${bio_date_mod} +1`
+
 done
 
 #===================================

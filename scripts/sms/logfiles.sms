@@ -31,16 +31,34 @@ METAPPS
 %include <trap.h>
 %include <setup.h>
 
-outdir=%LOGDIR%
-ERA_MODE=${ERA_MODE:=false}
+ECF_PORT=%ECF_PORT:0%
+if [[ $ECF_PORT != 0 ]] ; then
+  lecflow=true
+else
+  lecflow=false
+fi
 
-#========================================================================
-#  
-#========================================================================
+outdir=%LOGDIR%
+ERAFS=${ERAFS:=false}
+LOBSTATFC=${LOBSTATFC:=false}
+
 date=%YMD%
 name=%FAMILY1%
 fs=$(echo %FAMILY% | cut -d/ -f2)
-dir=$outdir$(dirname %SMSNAME% | cut -d/ -f1,2,3,4)
+dir=$outdir$(dirname $SMSNAME | cut -d/ -f1,2,3,4)
+
+lpretar=true
+longname=$name
+if [[ $lecflow = true ]] ; then
+  if [[ $name = *[0-2][0-9] ]] ; then
+     streamHour=$name
+     name=$(echo %FAMILY% | cut -d/ -f3)
+     longname=${name}.$streamHour
+     if [[ $name != wsjobs ]] ; then
+       lpretar=false
+     fi
+  fi
+fi
 
 if [[ $fs = @(coup) ]] ; then
    typeset -Z3 ocdonec ocdonea ocdonecx ocdoneax
@@ -88,42 +106,60 @@ else
   ocfs=$(dirname %FAMILY% | cut -d/ -f2-)
 fi
 
-cd $outdir$(dirname %SMSNAME%)
+cd $outdir$(dirname $SMSNAME)
 
 #  sleep necessary to ensure that explog mechanism has time to transfer the output
-if [ $ARCH != ibm_power* ] ; then
-  sleep 50
+if [[ $ARCH != ibm_power* ]] ; then
+  sleep 10
 fi
 
 #  Give eoj processing time to complete
-if [[ $name = main* ]] ; then
-  sleep 50
+if [[ $name = @(main*|stage*) ]] ; then
+  sleep 10
 fi
-
 # Create the tar file (oc type needs different strategy)
+# Miss out this step for stream/hour calls with ecflow
 
 if [[ $fs = @(oc|coup) ]] ; then
   tar -cvf - . | gzip > ../$name.$date.tar.gz
   mv ../$name.$date.tar.gz    ./$name.$date.tar.gz
   dir='.'
-elif [[ $name != plot ]] ; then
+elif [[ $lpretar = true  &&  $name != plot ]] ; then
   if [[ `pwd` = $dir ]] ; then
     tar -cvf - . | gzip > ../$name.$date.tar.gz
-    mv ../$name.$date.tar.gz $dir/$name.$date.tar.gz
+    mv ../$name.$date.tar.gz $dir/$longname.$date.tar.gz
   else
-    tar -cvf - . | gzip > $dir/$name.$date.tar.gz
+    tar -cvf - . | gzip > $dir/$longname.$date.tar.gz
+  fi
+elif [[ $lpretar = false ]] ; then
+  cd ..
+  [[ -d $dir/${date}.$streamHour ]] || mkdir $dir/${date}.$streamHour
+  rm -rf $dir/${date}.$streamHour/$name
+  mkdir $dir/${date}.$streamHour/$name
+  mv $streamHour/* $dir/${date}.$streamHour/$name
+  if [[ $name = lag ]] ; then
+    rm -f $dir/${date}.$streamHour.tar.gz
+    cd $dir/${date}.$streamHour
+    tar -cvf - . | gzip >$dir/${date}.$streamHour.tar.gz
+    ecp -o $dir/${date}.$streamHour.tar.gz \
+           ec:$FSROOT/$EXPVER/log/${fs}/${date}.$streamHour.tar.gz
+    cd ..
+    rm -f $dir/${date}.$streamHour.tar.gz
+    yesterday=$( newdate $BASETIME -24 | cut -c1-8 )
+    [[ -d $dir/${yesterday}.$streamHour ]] &&  rm -rf $dir/${yesterday}.$streamHour
   fi
 fi
 
 if [[ $name = @(make|endofmonth|wsjobs|wsjobsed) ]] && [[ $fs != @(oc|coup) ]] ; then
-  ecp -o $dir/$name.$date.tar.gz ec:$FSROOT/$EXPVER/log/${fs}/${name}.$date.tar.gz
-  if [[ $ERA_MODE = true ]] ; then
-    echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${name}.$date.tar.gz
+  ecp -o $dir/$longname.$date.tar.gz  \
+         ec:$FSROOT/$EXPVER/log/${fs}/${longname}.$date.tar.gz
+  if [[ $ERAFS = true ]] ; then
+    echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${longname}.$date.tar.gz
   fi
-  rm -f $dir/$name.$date.tar.gz
+  rm -f $dir/$longname.$date.tar.gz
 fi
 
-if [ $FSFAMILY = /an ] ; then
+if [[ $FSFAMILY = /an  &&  $lpretar = true ]] ; then
   if [[ $name = lag* ]] ; then
     if [[ $IFSMODE = early_delivery  &&  $STREAM = DA ]] ; then
       family_list="obsed mained laged"
@@ -131,53 +167,66 @@ if [ $FSFAMILY = /an ] ; then
     elif [[ ${LFSOBS:=false} = true ]] ; then
       family_list="obs inicond sgr main lag"
       stream=""
+     elif [[ $LOBSTATFC = true ]] ; then
+      family_list="stage main lag"
+       stream=""
     else
       family_list="obs main lag"
       stream=""
     fi
 
-    if [[ $ERA_MODE = true ]] && [[ $LERA40_PREODB = true ]] ; then
-       family_list="$family_list era40obs"
-    fi
-
     for fam in ${family_list} ; do
-      ecp -o $dir/$fam.$date.tar.gz ec:$FSROOT/$EXPVER/log/${fs}/$fam.$date.tar.gz
-      if [[ $ERA_MODE = true ]] ; then
+      if [[ -f $dir/$fam.$date.tar.gz ]] ; then
+        ecp -o $dir/$fam.$date.tar.gz ec:$FSROOT/$EXPVER/log/${fs}/$fam.$date.tar.gz
+      fi
+      if [[ $ERAFS = true ]] ; then
         echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/${fam}.$date.tar.gz
       fi
       rm -f $dir/$fam.$date.tar.gz
       rm -rf $dir/$fam.$date.@(00|06|12|18)
+
+      if [[ $LMACC = true ]] ; then
+# copy file with last processed date to workstation
+        if [[ $fam = lag ]] ; then
+          rm -rf last_date
+          echo $date > last_date
+          chmod 777 last_date
+          scp last_date ${WSHOSTIO}:/home/rd/${OWNER}/public/last_date_${EXPVER}
+          rm -rf last_date
+        fi
+      fi
+
     done
 
-    rm -rf $outdir$(dirname %SMSNAME%)/@(00|06|12|18)
+    rm -rf $outdir$(dirname $SMSNAME)/@(00|06|12|18)
 
   elif [[ $name != @(make|endofmonth|wsjobs|wsjobsed) ]] ; then
-    hour_list=$( ls -1 $outdir$(dirname %SMSNAME%) | grep '^[0-9][0-9]$' || : )
+    hour_list=$( ls -1 $outdir$(dirname $SMSNAME) | grep '^[0-9][0-9]$' || : )
     for hour in ${hour_list} ; do
       rm  -rf  $dir/$name.$date.$hour
-      mv  $outdir$(dirname %SMSNAME%)/$hour \
+      mv  $outdir$(dirname $SMSNAME)/$hour \
           $dir/$name.$date.$hour
     done
   fi
-else
+elif [[ $FSFAMILY != /an ]] ; then
   if [[ `echo $name | cut -c1-3` = lag ]] && [[ $fs != @(oc|coup|longrange) ]] ; then
     cd $dir
     tar -cvf - *.$date.tar.gz > new.tar
     ecp -o new.tar ec:$FSROOT/$EXPVER/log/${fs}/list.$date.tar
-    if [[ $ERA_MODE = true ]] ; then
+    if [[ $ERAFS = true ]] ; then
       echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/list.$date.tar
     fi
     /bin/rm -f *.$date.tar.gz new.tar
   fi
   if [[ `echo $name | cut -c1-5` = clean ]] && [[ $fs = @(longrange) ]] ; then
     cd $dir
-    tar -cvf - *.$date.tar.gz > new.tar
+    tar -cvf - *.$date.tar.gz > new.$date.tar   # potential race condition: ensure name is unique
     listname=$(echo $name | sed -e "s/clean/list/g")
-    ecp -o new.tar ec:$FSROOT/$EXPVER/log/${fs}/$listname.$date.tar
-    if [[ $ERA_MODE = true ]] ; then
+    ecp -o new.$date.tar ec:$FSROOT/$EXPVER/log/${fs}/$listname.$date.tar
+    if [[ $ERAFS = true ]] ; then
       echmod 644 ec:$FSROOT/$EXPVER/log/${fs}/$listname.$date.tar
     fi
-    /bin/rm -f *.$date.tar.gz new.tar
+    /bin/rm -f *.$date.tar.gz new.$date.tar
   fi
 fi
 

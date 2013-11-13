@@ -1,5 +1,5 @@
 :
-#odb2bufr       version:  20100603
+#odb2bufr       version:  20101206
 set -euxv
 
 #=======================================================================
@@ -22,6 +22,8 @@ set -euxv
 #
 #=======================================================================
 set +v 
+
+%include <cycle_times>
 
 export PBIO_BUFSIZE=4000000
 
@@ -204,10 +206,10 @@ if [[ $task = satob ]] ; then
   tables="${tables}sat/satob/"
 elif [[ $task = scatt ]] ; then
   tables="${tables}sat/scatt/scatt_body/"
-elif [[ $task = @(ssmi|ssmis|mhs|amsre|windsat|tmi) ]] ; then
+elif [[ $task = @(ssmi|ssmis|mwri|amsre|windsat|tmi) ]] ; then
   exit 0
 elif [[ $task != conv ]] ; then
-  tables="${tables}sat/atovs/atovs_pred/radiance/"
+  tables="${tables}sat/radiance/"
 fi
 
 uptraj=0
@@ -233,30 +235,9 @@ export EC_PROFILE_HEAP=0  # Disabled
 #  Loop over 6-hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-PERIOD_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]]
@@ -288,12 +269,12 @@ do
   set -x
   rm -f $task.bufr* || :
   run_parallel ${BINS}/odb2bufr.x -l $dbname -o $task.bufr -u $MXUP_TRAJ \
-              -B $yyyymmddhh -T $PERIOD $subtypes $except \
+              -B $yyyymmddhh -T $PERIOD_OBS $subtypes $except \
     >>$stdout 2>&1 || {
     rc=$?
     set +x
     echo "***Error: odb2bufr.x -l $dbname -o $task.bufr -u $MXUP_TRAJ"
-    echo "                     -B $yyyymmddhh -T $PERIOD $subtypes $except"
+    echo "                     -B $yyyymmddhh -T $PERIOD_OBS $subtypes $except"
     ls -ltr $task.bufr* || :
     print_output $stdout
     rm -f $task.bufr*
@@ -368,7 +349,7 @@ do
 #=======================================================================
 #   End of loop over time slots
 #=======================================================================
-  (( hinc += PERIOD ))
+  (( hinc += PERIOD_OBS ))
   ((i += 1))
 done # while [[ $i -le $no6htsl ]]
 

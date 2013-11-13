@@ -1,7 +1,7 @@
 %manual
 NAME
 
-  b2otools - Build bufr2odb/odb2bufr tools
+  b2otools - Build bufr2odb tools
 
 DEPENDS ON
 
@@ -9,7 +9,7 @@ DEPENDS ON
 
 DESCRIPTION
 
-  Build bufr2odb/odb2bufr tools
+  Build bufr2odb tools
 
 CONSOLE
 

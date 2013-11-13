@@ -1,24 +1,30 @@
 :
+#get_mm_black              version:  20120305
+
 #-----------------------------------------------------------------------
 #  Script - get_mm_black
 #
 #  Get the right monthly mean blacklist file for a given assimilation cycle
 #
-#  27-SEP-1996 / 31-JUL-1996 / Otto Pesonen
+#     Usage       : get_mm_black  [-d $BASETIME]  -f filename [-p blacklist_path] 
+#     ----- 
+#
+#     Parameters  : -d - date and time in form yyyymmddhh
+#     ----------    -f - output file name
+#                  [-p - filename path (where the blacklist files are located; XDATA by default]
 #
 #  Globals:  $XDATA
 #            $BASETIME
 #
-#  Origin:   getbias
-#
 #-----------------------------------------------------------------------
 
 usage() {
-  echo "usage: $0 [-d $BASETIME] -f localname"
+  echo "usage: $0 [-d $BASETIME] -f localname [-p blacklist_path]"
 }
 
 time=""
 outname=""
+blacklist_path=$XDATA
 
 set -eu
 
@@ -26,7 +32,7 @@ set -eu
 #  Parse the options
 #-----------------------------------------------------------------------
 
-while getopts f:d: option ; do
+while getopts f:d:p: option ; do
   case $option in
     f)  if [ "$outname" != "" ] ; then
           echo "$0: error: only one output name may be given"
@@ -44,6 +50,9 @@ while getopts f:d: option ; do
         fi
 
         time=$OPTARG
+        ;;
+
+   p)  blacklist_path=$OPTARG
         ;;
 
     \?) usage
@@ -68,13 +77,13 @@ fi
 
 if [[ $OBPATH = era40 ]] ; then
   first=1986090100
-  mmdir=$XDATA/era40/blackmm
+  mmdir=$blacklist_path/era40/blackmm
 elif [[ $time -ge 2003010900  &&  $time -lt 2004030900 ]] ; then
   first=2003010900                    # Temp fix for Japanese profilers
-  mmdir=$XDATA/${IFS_CYCLE}/blackmm
+  mmdir=$blacklist_path/${IFS_CYCLE}/blackmm
 else
   first=1992043018                    # First black list file available
-  mmdir=$XDATA/blackmm
+  mmdir=$blacklist_path/blackmm
 fi
 
 if [[ $time -lt $first ]] ; then

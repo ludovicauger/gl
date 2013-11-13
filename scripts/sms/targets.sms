@@ -63,7 +63,9 @@ RUNHINDCAST=%RUNHINDCAST:0%   # <--- to be moved to config.h ? (ML)
 #
 if [[ ${EPSTCBB:=0} -eq 1 ]]; then
   tctrackbb
-  [[  $OD_MODE = false ]]  &&  PUT tc_bb
+  if [[  $OD_MODE = false ]]; then
+    ecp -o tc_bb ec:$FSDIR/tc_bb || exit 1
+  fi
 fi
 
 YYYYMM=`echo ${BASETIME} | cut -c 1-6`
@@ -86,11 +88,11 @@ if [[  $OD_MODE = true  ]] && [[ $RUNHINDCAST -eq 0 ]] ; then
   #
   if [[ -r ${DA_STORMDIR}/storm ]] ; then
     cp ${DA_STORMDIR}/storm BUFRFILE1
-    smslabel da_info "local"
+    xlabel da_info "local"
   else
     # try backup machine, then ECFS
-    (ecrcp $SCHOST_BKUP:/${SCHOST_BKUP}${DA_STORMDIR}/storm BUFRFILE1 && smslabel da_info "from backup host" ) || \
-    (mars << EOF
+    (ecrcp $SCHOST_BKUP:/${SCHOST_BKUP}${DA_STORMDIR}/storm BUFRFILE1 && xlabel da_info "from backup host" ) || \
+    ($MARS_CMD <<EOF
 RETRIEVE,
     class      = od,
     stream     = DA,
@@ -112,11 +114,11 @@ EOF
   #
   if [[ -r ${DCDA_STORMDIR}/storm ]] ; then
     cp ${DCDA_STORMDIR}/storm BUFRFILE2
-    smslabel dcda_info "local"
+    xlabel dcda_info "local"
   else
     # try backup machine, then ECFS
-    (ecrcp $SCHOST_BKUP:/${SCHOST_BKUP}${DCDA_STORMDIR}/storm BUFRFILE2 && smslabel dcda_info "from backup host" ) || \
-    (mars << EOF
+    (ecrcp $SCHOST_BKUP:/${SCHOST_BKUP}${DCDA_STORMDIR}/storm BUFRFILE2 && xlabel dcda_info "from backup host" ) || \
+    ($MARS_CMD <<EOF
 RETRIEVE,
     class      = od,
     stream     = DCDA,
@@ -131,7 +133,7 @@ RETRIEVE,
     expect     = any,
     TARGET     = "BUFRFILE2" 
 EOF
-      smslabel da_info "from mars") || exit 1
+      xlabel da_info "from mars") || exit 1
   fi
   cat BUFRFILE1 BUFRFILE2 > BUFRFILE  
   #
@@ -162,7 +164,7 @@ else ### OD_MODE=false or hindcast ###
         #
         #  DA storm file, nominal time -3h to +3h
         #
-      mars <<EOF
+      $MARS_CMD <<EOF
 RETRIEVE,
     class      = od,
     stream     = DA,
@@ -181,7 +183,7 @@ EOF
         #  DCDA storm file, nominal time -9h to -3h
         #
 
-      mars <<EOF
+      $MARS_CMD <<EOF
 RETRIEVE,
     class      = od,
     stream     = DCDA,
@@ -203,7 +205,7 @@ EOF
       #
       else
 
-      mars <<EOF
+      $MARS_CMD <<EOF
 RETRIEVE,
     class      = od,
     stream     = DA,
@@ -249,7 +251,9 @@ if [[ -s BUFRFILE ]] ; then
   # creates ts_list
   bufrpr.exe
   numrep=1
-  [[ $OD_MODE = false ]]  &&  PUT ts_list
+  if [[ $OD_MODE = false ]] ; then
+    ecp -o ts_list ec:$FSDIR/ts_list || exit 1
+  fi
 else
   numrep=0
 fi
@@ -264,7 +268,9 @@ else
   find_target_area -i $numrep
 fi
 
-[[ $OD_MODE = false ]]  &&  PUT target_areas
+if [[ $OD_MODE = false ]] ; then
+  ecp -o target_areas ec:$FSDIR/target_areas || exit 1
+fi
 
 split -1 target_areas target
 arealist=`cat target_areas`
@@ -288,28 +294,15 @@ while [[ $jsv -lt 6 ]] ; do
   missing="$missing $jsv"
 done
 
-sms_prog=%SMS_PROG%
+echo "$missing" > $WDIR/sv.missing
 
-cdp << EOF
-
-define ERROR {
-  if(rc==0) then exit 1
-  endif
-}
-
-set SMS_PROG $sms_prog
-login %SMSNODE% %USER% 1 ; ERROR
-suites -s %SUITE%
-loop task ( $missing ) do
-  force -r complete /%SUITE%/%FAMILY%/tc\$task ; ERROR
-endloop
-exit
-
-EOF
+for task in $missing; do
+  xevent $task
+done
 
 if [[ $OD_MODE = true ]] ; then
   cp target_areas ${WDIR}/target_areas
-  smsevent sv
+  xevent sv
   if [[ -s BUFRFILE ]] ; then
     cp BUFRFILE $WDIR/.
     cp ts_list  $WDIR/.

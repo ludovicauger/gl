@@ -1,5 +1,7 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl -w
 
+use warnings;
 #
 # Create vmr input for display of corrected and uncorrected radiosondes.
 # Ulf Andrae, 2003

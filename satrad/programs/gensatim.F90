@@ -838,7 +838,8 @@ CALL grib_get(igrib_in,'endStep',stepRange)
 CALL grib_set(igrib_out,'endStep',stepRange)
 
 ! level information
-CALL grib_set(igrib_out,'indicatorOfTypeOfLevel',SatID) ! Satellite identifier
+CALL grib_set(igrib_out,'indicatorOfTypeOfLevel',255) ! Satellite identifier
+
 CALL grib_set(igrib_out,'level',1) ! label later on by channel
 
 ! Start with the multiple local definitions

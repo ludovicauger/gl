@@ -21,8 +21,8 @@ METAPS
 %include <qsub_parserial.h>
 # QSUB -lT 500
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes
-
+# @ ec_ecfs_read = yes
+# @ ec_ecfs_write = yes
 %include <step1.h>
 
 %include <config.h>

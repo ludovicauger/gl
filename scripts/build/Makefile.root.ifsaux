@@ -13,7 +13,8 @@ pack31.s pack41.s getcwd.c testfa.F tstlfi.F ddh_lfi2lfa.F90 ddhr.F90 ddht.F90
 VPATH         := $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
 $(CCPATHIFSAUX)/support $(CCPATHIFSAUX)/utilities $(CCPATHIFS)/common \
 $(CCPATHIFSAUX)/grib_io/include $(CCPATHIFSAUX)/utilities/include \
-$(CCPATHTRANS)/interface
+$(CCPATHIFSAUX)/lfi \
+$(CCPATHTRANS)/interface $(CCRD)/dummy/module
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(GRIB_API_INCLUDE_DIR)
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(GRIB_API_INCLUDE_DIR) $(FMODROOT)/$(CYCLE)/dummy
 

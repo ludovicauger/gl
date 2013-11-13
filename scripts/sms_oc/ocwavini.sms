@@ -53,7 +53,9 @@ if [[ $FSFAMILY = @(/mc|/assim|/control|/longrange) ]] ; then
   ext=""
 fi
 
-prep_wave $ext
+if [[ $WAVE = yes ]]; then
+  prep_wave $ext
+fi
 
 #=======================================================================
 #  End task.

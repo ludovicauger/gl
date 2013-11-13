@@ -1,0 +1,9 @@
+# HDR_ALIGNED TABLES
+hdr
+sat
+radiance
+allsky
+# BODY_ALIGNED TABLES
+body
+errstat
+allsky_body

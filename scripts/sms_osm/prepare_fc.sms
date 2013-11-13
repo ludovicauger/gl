@@ -1,0 +1,42 @@
+#!/bin/ksh
+%manual
+NAME
+
+ this task does ... 
+
+%end
+
+%include <qsub.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(%MEM%Mb)
+# @ user_priority = %PRIORITY:50%
+# @ ec_mars_read = yes
+
+%include <trap.h>
+%include <config.h>
+%include <setup.h>
+TMPDIR=$WDIR/$TASK.$SMSTRYNO/%FAMILY1%
+rm -rf $TMPDIR
+mkdir -p -m 775 $TMPDIR
+
+if [[ $SMSTRYNO -gt 1 ]] ; then
+  previous=$(($SMSTRYNO - 1))
+  rm -rf $WDIR/$TASK.$previous/%FAMILY1%
+fi
+cd $TMPDIR
+PATH=$TMPDIR:$PATH ; export PATH
+
+cat  >$TMPDIR/prepare_fc.ksh <<\_eof_prepare_fc
+%include <prepare_fc.ksh>
+_eof_prepare_fc
+
+chmod u+x $TMPDIR/*
+
+###########################################
+
+prepare_fc.ksh
+
+###########################################
+
+set -eu
+
+%include <endt.h>

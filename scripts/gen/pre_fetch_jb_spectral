@@ -1,0 +1,116 @@
+:
+#fetch_jb_fields              version:  20120306
+set  -euxv
+
+#=======================================================================
+#
+#     Script pre_fetch_jb_spectral
+#     --------------
+#
+#     Purpose     : PRE-Fetch (EDA) Spectral fields for wavelet JB Calculation
+#     -------
+#
+#     Usage       : pre_fetch_jb_spectral
+#     -----
+#
+#     Parameters  : none
+#     ----------
+
+#     Author: Massimo Bonavita  1/10/2012
+#
+#=======================================================================
+set  +v
+
+#==========================================================
+#               fetch states for JB Calculation
+#==========================================================
+
+CHECK_DIR $WDIR/vardir
+cd $WDIR/vardir
+rm -f state_m*_d*
+rm -f gpstate_m*_d*
+
+START_BGDATE=$BASETIME
+END_BGDATE=$BASETIME
+
+if [[ $LEDA_ERRORS_OUT = true ]] ; then
+  EDAEXPVER=$EXPVER
+  EDACLASS=$CLASS
+  N_EDA_BGDATES=$(( $(datediff -h $END_BGDATE $INITIME)/$N_BGSTEPBY + 1 ))
+  if [[ $N_EDA_BGDATES -lt $N_BGDATES ]] ; then
+    N_BGDATES=$N_EDA_BGDATES
+  fi 
+  echo N_BGDATES= $N_BGDATES
+fi
+
+echo N_BGDATES=  $N_BGDATES
+echo N_BGMEMBERS= $N_BGMEMBERS
+echo N_BGSTEPBY= $N_BGSTEPBY
+STEP=3  # Standard step for EDA BG Perturbations
+
+NSMAX=$RESOLINC_0
+
+HOUR_END_BGDATE=$( echo $END_BGDATE | cut -c9-10 )  
+if [[ $HOUR_END_BGDATE = '00' || $HOUR_END_BGDATE = '12' ]] then
+  END_BGDATE=$( newdate  $END_BGDATE  -6 )
+  HOUR_END_BGDATE=$( echo $END_BGDATE | cut -c9-10 )
+fi
+list_days=$( echo $START_BGDATE | cut -c1-8 )
+idate=0
+while [[ $idate -lt $N_BGDATES ]] ; do
+  current_day=$( echo $START_BGDATE | cut -c1-8 )
+  START_BGDATE=$( newdate  $START_BGDATE  -$N_BGSTEPBY )
+  new_day=$( echo $START_BGDATE | cut -c1-8 )
+  if [[ $new_day != $current_day ]] then
+    list_days=${new_day}"/"${list_days}
+  fi
+  idate=$(( idate + 1 ))
+done
+echo $START_BGDATE $END_BGDATE
+echo $list_days
+
+START_BGDAY=$( echo $START_BGDATE | cut -c1-8 )
+END_BGDAY=$( echo $END_BGDATE | cut -c1-8 )
+
+#                 1. PRE-FETCH spectral fields from fdb/mars
+
+ cat <<EOMARS1 >jobmars_spectral
+    stage,date=${list_days},time=06/18,step=$STEP,type=fc,
+       expver=$EDAEXPVER,class=$EDACLASS,stream=ELDA,
+       levtype=ml,level=1/to/$LEVELS,resol=$NSMAX,
+       repres=sh,param=vo/d/t/lnsp,anoffset=$STEP,
+       number=0/to/$N_BGMEMBERS,
+       target="ignored"
+EOMARS1
+
+  $MARS_CMD <jobmars_spectral
+ 
+#==========================================================
+#      Set up directories for EDA perturbations
+#==========================================================
+
+edir=$WORK/eda_err
+CHECK_DIR $edir
+
+
+
+MXUP_TRAJ=3  # This is forced because current EDA 4DVAR runs with MXUP_TRAJ=2
+if [[ $LEDA_READ_AV = true ]] ; then
+  MRESOL=1
+else
+  MRESOL=$MXUP_TRAJ
+fi
+i_resol=0
+while [[ $i_resol -lt $MRESOL ]] ; do
+  if [[ $LEDA_READ_AV = true ]] ; then
+    eval NSMAX='$'RESOL
+  else
+    eval NSMAX='$'RESOLINC_$(( i_resol ))
+  fi
+  i_resol=$(( i_resol + 1 ))
+
+  state_dir=${edir}/${BASETIME}/T$NSMAX
+  CHECK_DIR $state_dir
+done
+
+exit

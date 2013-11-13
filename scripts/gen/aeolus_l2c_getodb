@@ -1,0 +1,123 @@
+:
+#aeolus_l2c_getodb:
+set -euxv
+
+#===============================================================================
+#
+#     Script aeolus_l2c_getodb:
+#     -------------------------
+#
+#     Purpose     : Retrieve L2BC data from ODB, corresponding
+#     ------        to a given standalone L2B product
+#
+#     Usage       : aeolus_l2c_getodb <l2b_header_path> <odb_path> <output_path>
+#     -----
+#
+#===============================================================================
+set +v
+
+usage="$0  <l2b_header_path>  <odb_path>  <output_path>"
+
+pwd
+
+l2b_header_path=$1
+odb_path=$2
+output_path=$3
+
+if [[ "x$1" == x ]]; then
+    echo "$0: ERROR: missing Aeolus L2B header path parameter" >&2
+    echo $usage >&2
+    exit 1
+fi
+
+if [[ "x$2" == x ]]; then
+    echo "$0: ERROR: missing input Aeolus ODB path parameter" >&2
+    echo $usage >&2
+    exit 1
+fi
+
+if [[ "x$3" == x ]]; then
+    echo "$0: ERROR: missing output path parameter" >&2
+    echo $usage >&2
+    exit 1
+fi
+
+if [[ ! -f "$l2b_header_path" ]]; then
+    echo "$0: ERROR: $l2b_header_path does not exist!" >&2
+    exit 1
+fi
+
+if [[ ! -f "$odb_path" ]]; then
+    echo "$0: ERROR: $odb_path does not exist!" >&2
+    exit 1
+fi
+
+
+l1b_productname=`cat ${l2b_header_path} | grep ALD_U_N_1B | sed 's|.*>\(.*\)<.*|\1|'`
+l1b_productname_1=`print $l1b_productname | cut -c 1-8`
+l1b_productname_2=`print $l1b_productname | cut -c 9-16`
+l1b_productname_3=`print $l1b_productname | cut -c 17-24`
+l1b_productname_4=`print $l1b_productname | cut -c 25-32`
+l1b_productname_5=`print $l1b_productname | cut -c 33-40`
+l1b_productname_6=`print $l1b_productname | cut -c 41-48`
+l1b_productname_7=`print $l1b_productname | cut -c 49-56`
+l1b_productname_8=`print $l1b_productname | cut -c 57-64`
+
+
+M_Mie=`grep '<M_Mie>' ${l2b_header_path} | sed 's|.*<M_Mie>\(.*\)</M_Mie>*.|\1|'`
+M_Rayleigh=`grep '<M_Rayleigh>' ${l2b_header_path} | sed 's|.*<M_Rayleigh>\(.*\)</M_Rayleigh>*.|\1|'`
+
+
+cat << END > get_odbcontents.sql
+SELECT
+  seqno@hdr                         as seqno,
+  date@hdr                          as date,
+  time@hdr                          as time,
+  channel@aeolus_2b                 as channel,
+  degrees(cog_lat@aeolus_2b)        as lat_cog,
+  degrees(cog_lon@aeolus_2b)        as lon_cog,
+  azimuth@aeolus_2b                 as los_azimuth,
+  hlos@aeolus_2b                    as hlos,
+  hlos_err@aeolus_2b                as hlos_err,
+  bin2b@aeolus_2b                   as bin2b,
+  hlos_method@aeolus_2b             as hlos_method,
+  //
+  obsvalue@body - fg_depar@body     as bg_hlos,
+  fg_error@errstat                  as bg_hlos_error,
+  obsvalue@body - an_depar@body     as an_hlos
+WHERE
+  retrtype@hdr == 1
+  and productname_1@aeolus_hdr == '$l1b_productname_1'
+  and productname_2@aeolus_hdr == '$l1b_productname_2'
+  and productname_3@aeolus_hdr == '$l1b_productname_3'
+  and productname_4@aeolus_hdr == '$l1b_productname_4'
+  and productname_5@aeolus_hdr == '$l1b_productname_5'
+  and productname_6@aeolus_hdr == '$l1b_productname_6'
+  and productname_7@aeolus_hdr == '$l1b_productname_7'
+  and productname_8@aeolus_hdr == '$l1b_productname_8'
+  //and ((channel@aeolus_2b == 0 and hlos_method@aeolus_2b between 1 and $M_Mie) or
+  //    (channel@aeolus_2b == 1 and hlos_method@aeolus_2b between 1 and $M_Rayleigh))
+  and hlos_method is not 0
+ORDER BY
+  seqno@hdr,
+  date@hdr,
+  time@hdr,
+  channel@aeolus_2b,
+  bin2b@aeolus_2b,
+  hlos_method@aeolus_2b
+;
+END
+
+#if [[ x$ARCH == xlinux ]]; then
+#    use odb
+#else
+#    module load odb
+#fi
+
+
+
+odbsql -v get_odbcontents.sql -i "$odb_path" -o "$output_path" -% "#.10G"
+
+rm -f get_odbcontents.sql
+
+exit

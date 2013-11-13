@@ -13,8 +13,7 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
-# QSUB -lT 1500
+%include <qsub_job.h>
 
 %include <step1.h>
 %include <config.h>
@@ -45,6 +44,11 @@ cat  > wave_create_bathymetry << \++end++
 %include <wave_create_bathymetry>
 ++end++
 chmod u+x ./wave_create_bathymetry
+
+cat  > safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+chmod u+x ./safecat
 
 cat  >run_parallel <<\_eof_run_parallel
 %include <run_parallel>

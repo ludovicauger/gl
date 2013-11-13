@@ -1,5 +1,5 @@
 :
-#bufr2odb       version:  20100629
+#bufr2odb       version:  20120305
 set -euxv
 
 #=======================================================================
@@ -22,7 +22,7 @@ set -euxv
 #                   -s npools - number of pools to be created
 #                   -d thinf  - thinning factor (for satellite data)
 #                   -S sensor - sensor id (default=-1 i.e. ignore)
-#                   -r 0/1    - rebalance obs after (say) thinning (def=0)
+#                   -r 0/1    - calls load_balancing.x before bufr2odb (def=1)
 #                   -I "subtypes_include" - subtypes to be included (default="0")
 #                   -E "subtypes_exclude" - subtypes to be excluded (default="")
 #
@@ -43,7 +43,7 @@ input=
 npools=0
 thinning=1
 sensor=-1
-rebalance=0
+rebalance=1
 subtypes="%SUBTYPES_INCLUDE%"
 except="%SUBTYPES_EXCLUDE%"
 
@@ -218,31 +218,40 @@ filter_latlon_area
 
   files=""
   atovs_files=""
-  if [[ $task = @(conv|surf_conv) ]] ; then
+  if [[ $task = @(conv) ]] ; then
     files=$(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)
+  elif [[ $task = @(ims) ]] ; then
+    files=$(ls -1d $WDIR/IMSIO0? 2>/dev/null || true)
   elif [[ $task = scatt ]] ; then
     files=$(ls -1d $WDIR/SCATIO0? 2>/dev/null || true)
-  elif [[ $task = ssmi ]] ; then # new SSM/I via tovs1c route
+  elif [[ $task = ssmi ]] ; then # new SSM/I
     files=$(ls -1d $WDIR/SSMIIO0? 2>/dev/null || true)
-  elif [[ $task = ssmis ]] ; then # new SSM/IS via tovs1c route
+  elif [[ $task = ssmis ]] ; then # new SSM/IS
     files=$(ls -1d $WDIR/SMISIO0? 2>/dev/null || true)
-  elif [[ $task = amsre ]] ; then # new AMSR-E via tovs1c route
+  elif [[ $task = amsre ]] ; then # new AMSR-E
     files=$(ls -1d $WDIR/AMSRIO0? 2>/dev/null || true)
+  elif [[ $task = amsr2 ]] ; then # new AMSR2
+    files=$(ls -1d $WDIR/AMR2IO0? 2>/dev/null || true)
   elif [[ $task = mwri  ]] ; then # new MWRI
     files=$(ls -1d $WDIR/MWRIIO0? 2>/dev/null || true)
   elif [[ $task = iasi  ]] ; then # new IASI  via tovs1c route
     files=$(ls -1d $WDIR/IASIIO0* 2>/dev/null || true)
-  elif [[ $task = tmi ]] ; then # new TMI via tovs1c route
+  elif [[ $task = tmi ]] ; then # new TMI
     files=$(ls -1d $WDIR/TMIIIO0? 2>/dev/null || true)
   elif [[ $task = windsat ]] ; then # windsat data 
     files=$(ls -1d $WDIR/WINDIO0? 2>/dev/null || true)  
   elif [[ $task = satob ]] ; then
     files=$(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)
-  elif [[ $task = @(airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2) ]] ; then
+  elif [[ $task = @(airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsua_allsky|amsub|mhs|vtpr1|vtpr2) ]] ; then
     files=$(ls -1d $WDIR/ATOVIO0?.$task 2>/dev/null || true)
-  elif [[ $task = reo3 ]] ; then
+  elif [[ $task = atms ]] ; then
+    files=$(ls -1d $WDIR/ATMSIO0? 2>/dev/null || true)
+  elif [[ $task = cris ]] ; then
+  ln -s -f $DATA/sat/crischannels .
+    files=$(ls -1d $WDIR/CRISIO0? 2>/dev/null || true)
+  elif [[ $task = resat ]] ; then
     files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
-  elif [[ $task = reo3ak ]] ; then
+  elif [[ $task = resatak ]] ; then
     files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
   elif [[ $task = aeolus ]] ; then
     files=$(ls -1d $WDIR/AEOLIO0? 2>/dev/null || true)
@@ -254,6 +263,10 @@ filter_latlon_area
     files=$(ls -1d $WDIR/MERISIO0? 2>/dev/null || true)
   elif [[ $task = smos ]] ; then # SMOS TB
     files=$(ls -1d $WDIR/SMOSIO0? 2>/dev/null || true)
+  elif [[ $task = nexrad ]] ; then # NEXRAD RR
+    files=$(ls -1d $WDIR/NEXRADIO0? 2>/dev/null || true)
+  elif [[ $task = synrg ]] ; then # SYNOP rain gauges
+    files=$(ls -1d $WDIR/SYNRGIO0? 2>/dev/null || true)
   elif [[ $task = all ]] ; then
     files=""
     files="$files $(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)"
@@ -261,6 +274,7 @@ filter_latlon_area
     files="$files $(ls -1d $WDIR/SSMIIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/SMISIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/AMSRIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/AMR2IO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/TMIIIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/WINDIO0? 2>/dev/null || true)"
     atovs_files="$(ls -1d $WDIR/ATOVIO0?.* 2>/dev/null || true)"
@@ -270,6 +284,8 @@ filter_latlon_area
     files="$files $(ls -1d $WDIR/GPSRIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/MERISIO0? 2>/dev/null || true)"
     files="$files $(ls -1d $WDIR/SMOSIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/NEXRADIO0? 2>/dev/null || true)"
+    files="$files $(ls -1d $WDIR/SYNRGIO0? 2>/dev/null || true)"
   else
     echo "***Error: Unrecognized task '$task' ; Unable to figure out input BUFR-files"
     exit 1
@@ -460,7 +476,11 @@ filter_latlon_area
     cd $thisdir_psbias
   fi
 
+# if OD_MODE and full iasi data, need to keep data for archiving
 
+  if [[ $OD_MODE =  true && $task = iasi && $LFULL_IASI = true ]] ;then
+    cp $ADIR/ECMA.iasi/iasi $ADIR/iasi_screened || :
+  fi
 
 rc=0
 
@@ -549,14 +569,24 @@ if [[ $task = conv ]] ; then
 elif [[ $task = satob ]] ; then
 #  include satob data from conventional file
    echo '&INC operation=2 number_of_subtypes=20 subtypes_list=%SUBTYPES_INCLUDE% /' > $WDIR/subtype_action.$task
-elif [[ $task = surf_conv ]] ; then
-#  exclude satellite data
-   echo '&INC operation=1 number_of_subtypes=20 subtypes_list=%SUBTYPES_EXCLUDE% /' > $WDIR/subtype_action.$task
+elif [[ $task = resat ]] ; then
+   echo '&INC operation=2 number_of_subtypes=20 subtypes_list=%SUBTYPES_INCLUDE% /' > $WDIR/subtype_action.$task
+elif [[ $task = resatak ]] ; then
+   echo '&INC operation=2 number_of_subtypes=20 subtypes_list=%SUBTYPES_INCLUDE% /' > $WDIR/subtype_action.$task
 else
    echo '&INC operation=0 number_of_subtypes=20 subtypes_list=%SUBTYPES_EXCLUDE% /' > $WDIR/subtype_action.$task
 fi
 
-load_balancing.x -i $input -o $input -p $npools -t $WDIR/timeslot.input -c $npools -e $WDIR/subtype_action.$task
+if [[ $rebalance -eq 1 ]] && [[ $task != conv ]] ; then
+# do not call load_balancing for conv data (does not work properly...)
+  load_balancing.x -i $input -o $input -p $npools -t $WDIR/timeslot.input -c $npools -e $WDIR/subtype_action.$task
+elif [[ $task = conv ]] ; then
+  which split_bufr_per_subtype.x
+  split_bufr_per_subtype.x -i $input -p $npools -o $task -l $WDIR/subtype_action.$task
+else
+  which split_bufr_data.x
+  split_bufr_data.x -i $input -p $npools -o $task -c subsets_perpool.$task -l $WDIR/subtype_action.$task
+fi
 set +x
 
 rm -f $WDIR/subtype_action.$task
@@ -569,11 +599,14 @@ pwd
 export ODB_TRACE_PROC=0
 export DR_HOOK_PROFILE=$WDIR/drhook.bufr2odb.$task
 
+\rm -f $WDIR/unknown_reportype_$task
+\rm -f unknown_reportype
 
 set -x
 
 [[ "$task" = ssmi ]] && export LEVELS=0
-run_parallel ${BINS}/bufr2odb.x$PG -i $input -s $npools -d $thinning -l $dbname $new \
+[[ "$task" = amsua_allsky ]] && lallsky=.true. || lallsky=.false.
+run_parallel ${BINS}/bufr2odb.x$PG -i $input -s $npools -d $thinning -a $lallsky -l $dbname $new \
     >>$stdout 2>&1 || {
      rc=$?
      set +x
@@ -583,10 +616,95 @@ run_parallel ${BINS}/bufr2odb.x$PG -i $input -s $npools -d $thinning -l $dbname 
      exit $rc
   }
 
+if [[ -f unknown_reportype ]] ; then
+  cp unknown_reportype $WDIR/unknown_reportype_$task
+fi
+if [[ $rebalance -eq 0 ]] ; then
+# Need to create averaged values
+  if [[ $task = atms ]] ; then
+# First line is the time difference between two scanlines
+# Second line is the center (x,y) to be used to assign the averaged values
+# Third line is the mask size, folowed by the mask values (0 or 1)
+# After the mask value we specify the averaging method used; 
+# if not specified then not averaging is done (same as 0)
+    cat > mask3x3.txt <<EOF
+2.66
+2 2
+3
+1 1 1
+1 1 1
+1 1 1
+# channel_number averaging_method
+EOF
+    nb_channels=22
+    nc=1
+    while [[ $nc -le $nb_channels ]]
+    do
+      if [[ $nc -lt 3 ]] ; then
+        echo "$nc 0" >> mask3x3.txt
+      else
+        echo "$nc 1" >> mask3x3.txt
+      fi
+      ((nc=nc+1))
+    done
+
+  else
+    echo "Averaging mask not implemented for ${task}."
+    exit 1
+  fi
+
+  #-- An important thing for reproducible results when changing no. of PEs (the default is 4)
+  export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
+
+  export TO_ODB_SETACTIVE=1
+  #-- we need to make sure we keep data in memory until the end (because we update the database 
+  #-- in memory but we do not keep these changes in ECMA
+  export TO_ODB_SWAPOUT=0
+  num_tslot=`cat $WDIR/timeslot.input | wc -l | awk '{ print $1}'`
+  odbshuffle -iECMA.$task -oCCMA.$task -a$npools -b1 -T$num_tslot -n3 || {
+    echo "***Error: ODBSHUFFLE/update for database 'ECMA' has failed"
+    exit 1
+  }
+
+  cp $WDIR/ECMA.$task/ECMA.IOASSIGN $WDIR/ECMA.IOASSIGN.sav
+  cd $WDIR
+  tar cvf $WDIR/ECMA.$task.full.tar ECMA.$task
+  \rm -rf ECMA.$task
+  mv CCMA.$task ECMA.$task
+  if [[ -f ECMA.$task/CCMA.iomap ]] ; then
+    mv ECMA.$task/CCMA.iomap ECMA.$task/ECMA.iomap
+  fi
+  if [[ -f ECMA.$task/IOASSIGN.CCMA ]] ; then
+    cp ECMA.IOASSIGN.sav ECMA.$task/IOASSIGN.ECMA
+  fi
+  if [[ -f ECMA.$task/CCMA.IOASSIGN ]] ; then
+    cp ECMA.IOASSIGN.sav ECMA.$task/ECMA.IOASSIGN
+  fi
+  if [[ -f ECMA.$task/IOASSIGN ]] ; then
+    \rm -rf ECMA.$task/IOASSIGN
+    cp ECMA.IOASSIGN.sav ECMA.$task/IOASSIGN
+  fi
+  if [[ -f ECMA.$task/CCMA.sch ]] ; then
+    mv ECMA.$task/CCMA.sch ECMA.$task/ECMA.sch
+  fi
+  if [[ -f ECMA.$task/CCMA.dd ]] ; then
+    mv ECMA.$task/CCMA.dd ECMA.$task/ECMA.dd
+  fi
+  if [[ -f ECMA.$task/CCMA.flags ]] ; then
+    mv ECMA.$task/CCMA.flags ECMA.$task/ECMA.flags
+  fi
+  \rm -rf ECMA.IOASSIGN.sav
+  \rm -rf ECMA.$task/IOASSIGN.CCMA
+  \rm -rf ECMA.$task/CCMA.IOASSIGN
+  cd $dbname.$task
+fi
+
+if [[ -f unknown_reportype ]] ; then
+  cp unknown_reportype $WDIR/unknown_reportype_$task
+fi
+
 set +x
 new=""
-#  for file in ${input}* ; do rm -f $file ; done
-
 
 rm -f $request_file
 
@@ -636,32 +754,22 @@ fi
 
 #--------------- Create restart tarfile out for this ECMA ---------------
 
-if [[ $dbname = ECMA  &&  $task != surf_conv ]] ; then
+if [[ $dbname = ECMA ]] ; then
   set -xv
   cd $WDIR
   dir=$dbname.$task
-  if [[ $DOFDBK != true ]] ; then
-    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
-    find $dir -name $task.[0-9]* -type f -print | xargs rm -f
-    if [[ $OD_MODE =  true && $task = iasi && $LFULL_IASI = true ]] ;then
-      ln -s $ADIR/ECMA.iasi/iasi $ADIR/iasi_screened || :
-    else 
-       rm -f $WDIR/$dbname.$task/$task 
-    fi
-  fi
   tarfile=$dir.tar.do_not_use.just_for_restart
   tar cf $tarfile $dir
   pwd
   ls -ld $tarfile $dir
 fi
-if [[ $dbname = ECMA  &&  $task = surf_conv ]] ; then
+if [[ $dbname = ECMA ]] ; then
   set -xv
   cd $WDIR
   dir=$dbname.$task
-  if [[ $DOFDBK != true ]] ; then
-    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
-    find $dir -name $task.[0-9]* -type f -print | xargs rm -f
-  fi
+  echo "***Warning: Cleaning temporary BUFR-files used for the creation of ECMA-database"
+  rm -f $WDIR/$dbname.$task/$task 
+  find $dir -name $task.[0-9]* -type f -print | xargs rm -f
 fi
 
 #--------------------------------------------------------------------
@@ -676,4 +784,7 @@ if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
   head -100 ${DR_HOOK_PROFILE}.1-mem || :
 fi
 
+if [[ -f $WDIR/unknown_reportype_$task ]] ; then
+  exit 1
+fi
 exit $rc

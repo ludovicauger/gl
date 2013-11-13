@@ -1,0 +1,93 @@
+:
+#aeolus_l2b_tidy       version:  20120627
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_l2b_tidy     
+#     -----------------
+#                         
+#     Purpose     : Tidy up and send data to ESA after aeolus_l2b_parallel
+#               
+#                               
+#     Usage       : aeolus_l2b_tidy
+#     -----
+#                                            
+#============================================================================
+set +v 
+ 
+%include <cycle_times>
+pwd
+
+send2ESA=%SEND2ESA:FALSE%
+ECPDS=%ECPDS:"echo ecpds"%
+
+#tidy up the aeolus_l2b_parallel output
+rm -rf $WDIR/Aeolus_L2BP
+
+# location to archive AUX_MET files
+ecfs_dir_met=ec:/RDXTMP/prepIFS/$EXPVER/$BASETIME/aux_met_12
+
+#should start off in $DATA/aeolus_process
+cd L2B_proc
+set +e
+ls -1 AE*ALD_REP_2B*.EEF > rep_file_list.txt
+set -e
+for rep_file in `cat rep_file_list.txt` ; do
+   rep_file_basename=`echo $rep_file | awk -F. '{print $1}'`
+   tar cvf ${rep_file_basename}.tar ${rep_file_basename}.EEF
+   gzip ${rep_file_basename}.tar
+   mv ${rep_file_basename}.tar.gz ${rep_file_basename}.TGZ
+   rm -f ${rep_file_basename}.EEF
+done # rep_file
+cd ..
+
+if [[ ${send2ESA} = "TRUE" ]] ; then
+  cd L2B_proc
+  product_list_file=ALD_U_N_2B_${BASETIME}.LIST
+  set +e
+  ls -1 AE_????_ALD_U_N_2B*.TGZ AE_????_ALD_REP_2B*.TGZ > ${product_list_file}
+  set -e
+  num_dissemination_files=`wc -l ${product_list_file} | awk '{print $1}'`
+  if [[ ${num_dissemination_files} -gt 0 ]] ; then
+    for dissemination_file in `cat ${product_list_file}` ; do
+      ${ECPDS} -destination ESP -force -source ${dissemination_file}
+    done
+    # TODO: ${ECPDS} -destination ESP -force -source ${product_list_file}
+  fi
+  cd ..
+fi
+
+
+# Archive files in ECFS
+
+ecfs_dir=ec:/RDXTMP/prepIFS/$EXPVER/$BASETIME/ald_u_n_2b
+
+emkdir ${ecfs_dir} || true
+
+cd L2B_proc
+rm -f AE_????_ALD_U_N_1B*
+rm -f AE_????_AUX_MET_12*
+rm -f amd_file_list.txt
+rm -f l1b_file_list.txt
+# leaves AE_????_ALD_U_N_2B*.TGZ 
+#    and AE_????_ALD_REP_2B*.TGZ
+for product_file in `ls -1 AE_????_ALD_U_N_2B*.TGZ AE_????_ALD_REP_2B*.TGZ` ; do
+  ecp -o ${product_file} ${ecfs_dir}/.
+done # product_file
+
+cd ..
+
+cd aeolus_EE_data
+ecp -o AE_????_AUX_PAR_2B_*.EEF ${ecfs_dir}/.
+
+cd ..
+
+for log2b_file in `ls -1 JobOrder.*.xml testoutput.L2B_processor.*` ; do
+  ecp -o ${log2b_file} ${ecfs_dir}/.
+done
+
+echmod 755 ${ecfs_dir}/*
+
+echo "Not fully implemented"
+

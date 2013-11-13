@@ -33,7 +33,7 @@ use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
   & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
   & rsplit_obs_err, ldmwave_land, nica_number
 use parmwave, only: nmax_chan
-use yomsats,  only: satgrp_table, msensor_amsre, &
+use yomsats,  only: satgrp_table, msensor_amsre, msensor_amsr2, &
   & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
 use yomcoctp, only: nssmi
 
@@ -99,6 +99,10 @@ do isat=1,n_satsens
     ! Channels 13 and 14 are ...where?
     mwave_id (isat) % nchannels = 12 
 
+  endif
+
+  if (mwave_id(isat) % sensid == msensor_amsr2) then
+    mwave_id (isat) % nchannels = 14
   endif
 
   if (mwave_id(isat) % satseries == mseries_eos) then

@@ -1,5 +1,5 @@
 :
-#mkabs_mctools      version:  20100114
+#mkabs_mctools      version:  20111031
 #=============================================
 #
 #    Script mkabs_mctools                                                     
@@ -32,7 +32,9 @@ set +v
 for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
          find_target_area epsrdbufr decode_track \
          te_norm sv_gram_schmidt sv_poc \
-         svsp2gp svgp2sp ; do
+         svsp2gp svgp2sp \
+         adjust_pertsfc \
+         comp_mean_pert scale_pert; do
   ar xv $LIBS/libprepdata.a $image.o
 
   exe=$image
@@ -41,7 +43,7 @@ for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
   fi
 
   if [[ "$image" = @(aev_norm|svsp2gp|svgp2sp) ]] ; then
-    libtrans="  -ltrans"
+    libtrans="  -ltrans -lnag -llapack"
   else
     libtrans=""
   fi 
@@ -72,15 +74,6 @@ for image in add_pert sv_lin_combi gen_sv_coeff aev_norm \
 
   chmod 755 ${BINS}/$exe
 done
-
-#
-# Interpo
-#
-
-  ar xv $LIBS/libifsaux.a getopt.o
-  ar xv $LIBS/libprepdata.a interpo.o
-  lflags=""
-  xlf90_r $lflags interpo.o getopt.o -o ${BINS}/interpo -L$LIBS -lemos $GRIB_API_LIB
 
 exit
 

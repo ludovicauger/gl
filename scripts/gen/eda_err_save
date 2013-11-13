@@ -1,5 +1,5 @@
 :
-#eda_err_save          version:  20100614
+#eda_err_save          version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,22 +19,14 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
+
 #=======================================================================
 # Date parameters
 #=======================================================================
 
-step=$(( PERIOD / 2 ))
-fc_offset=$(( PERIOD_4D - WINDOW_OFFSET_4D - step ))
-fc_start=$( newdate $BASETIME $fc_offset )
-date_ens=$( echo $fc_start | cut -c1-8 )
-time_ens=$( echo $fc_start | cut -c9-10 )
-
-ver_date=$( newdate $fc_start $step)
-ver_time=$( echo $ver_date | cut -c9-10 )
-
-andate=$( echo $BASETIME | cut -c1-8 )
-anhour=$( echo $BASETIME | cut -c9-10 )
-fctime=$( newdate $BASETIME $PERIOD_4D )
+date_ens=$( echo $NXBGTIME | cut -c1-8 )
+time_ens=$( echo $NXBGTIME | cut -c9-10 )
 
 ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
 if [[ $GTYPE = _full ]] ; then
@@ -50,6 +42,43 @@ edir=$WORK/eda_err
 #   type=es => Ensemble Average; type=em => Ensemble StdDev 
 #   type=ses => Filtered StdDev
 #=======================================================================
+    if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+      anoffsetstr="annoffset=$WINDOW_LENGTH_4D_TOT,"
+    else
+      anoffsetstr=""
+    fi
+cat  >gen_file  << EOF
+  verb,
+    $MARS_DIRECTIVES
+    archive@disp=$MARS_DISP,
+    class=$CLASS,
+    expver=$EXPVER,
+    stream=$STREAM,
+    type=em,$anoffsetstr
+    levtype=modellevels,
+    level=1/to/$LEVELS,
+    param=lnsp/t/u/v/vo/q/o3/gh/r,
+    pass="runda",
+    date=$date_ens,
+    time=$time_ens,
+    step=$BKG_STEP
+
+  verb,
+    type=es,
+    param=t/u/v/vo/q/o3/gh/r/uctp/ucdv
+  verb,
+    type=ses,
+    param=t/u/v/vo/q/o3/gh/r/uctp/ucdv
+  verb,
+    type=es,
+    param=lnsp/ucln,level=1
+  verb,
+    type=ses,
+    param=lnsp/ucln,level=1
+EOF
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
 
 cat  >gen_file  << EOF
   verb,
@@ -58,16 +87,14 @@ cat  >gen_file  << EOF
     class=$CLASS,
     expver=$EXPVER,
     stream=$STREAM,
-    type=em,
-    levtype=modellevels,
-    level=1/to/$LEVELS,
-    param=lnsp/t/u/v/vo/q/o3/gh/r,
+    type=em,$anoffsetstr
+    levtype=sfc,
+    channel=1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47/48/49/50/51/52/53/54,
+    param=btmp,
     pass="runda",
     date=$date_ens,
     time=$time_ens,
-    step=$step
-    MARS_FROM_FDB='mars -n'
-    MARS_TO_IBM='mars -n' 
+    step=$BKG_STEP
 
   verb,
     type=es
@@ -76,43 +103,8 @@ cat  >gen_file  << EOF
     type=ses
 EOF
 
-# marsgen  $MARS_CHECK  <gen_file  >marsshell
-# . marsshell
-
-mars -n <<eor21
-  archive,
-    disp=old,
-    date=${date_ens},time=${time_ens},step=${step},
-    stream=${STREAM},type=em,class=$CLASS,expver=${EXPVER},
-    levtype=ml,levelist=1/to/${LEVELS},
-    repres=gg,grid=${ngrid},
-    param=LNSP/T/U/V/VO/Q/O3/GH/R,
-    resol=${RESOL_ENS_ERRORS},
-    source="$edir/ENS_EM_${EXPVER}_${date_ens}_${ver_time}"
-eor21
-
-mars -n <<eor22
-  archive,
-    disp=old,
-    date=${date_ens},time=${time_ens},step=${step},
-    stream=${STREAM},type=es,class=$CLASS,expver=${EXPVER},
-    levtype=ml,levelist=1/to/${LEVELS},
-    repres=gg,grid=${ngrid},
-    param=LNSP/T/U/V/VO/Q/O3/GH/R,
-    resol=${RESOL_ENS_ERRORS},
-    source="$edir/ENS_ES_${EXPVER}_${date_ens}_${ver_time}"
-eor22
-
-mars -n <<eor23
-     archive,
-     date=${date_ens},time=${time_ens},step=${step},
-     stream=${STREAM},type=ses,class=$CLASS,expver=${EXPVER},
-     levtype=ml,levelist=1/to/${LEVELS},
-     repres=gg,grid=${ngrid},
-     param=LNSP/T/U/V/VO/Q/O3/GH/R,
-     resol=${RESOL_ENS_ERRORS},
-     source="$edir/out_ua_ens_$fctime"
-eor23
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
 
 #=======================================================================
 #   Save Calibration Coefficients to ECFS
@@ -120,15 +112,39 @@ eor23
 
 tarfile=$edir/ENS_${EXPVER}_SPREAD_SKILL_${BASETIME}.tar
 ecfs_dir=$FSODB/$EXPVER/$BASETIME
-ecp -o $tarfile ec:$ecfs_dir/$tarfile
+ecp -o $tarfile ec:$ecfs_dir/ENS_${EXPVER}_SPREAD_SKILL_${BASETIME}.tar
+
+if [[ -f $edir/ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat ]] ; then
+  emv -o $edir/ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat ec:$FSBDIR/
+fi
+#=======================================================================
+#   Save wavelet JBs to ECFS
+#=======================================================================
+
+JB_DIR=${edir}/JB
+ecfs_dir=$FSODB/$EXPVER/$BASETIME
+uptraj=0
+while [[ $uptraj -le $MXUP_TRAJ ]] ; do 
+  eval resjob='$'RESOLINC_$uptraj
+  echo 'resjob=', $resjob
+  if [[ -f "$JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${BASETIME}.cv" ]] ; then
+   ecp -b -o ${JB_DIR}/wavelet_out_T${resjob}_L${LEVELS}_${BASETIME}.cv  ec:$ecfs_dir/
+   echo "Wavelet JB: " $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${BASETIME}.cv
+   echo "saved in: " ec:$ecfs_dir/wavelet_out_T${resjob}_L${LEVELS}_${BASETIME}.cv
+  fi
+  uptraj=$((uptraj + 1))
+done
+
 
 #=======================================================================
 #   Clean up work directory
 #=======================================================================
 
-ilag=5
+ilag=$N_BGDATES
 ilagp1=$(( ilag + 1 ))
+andate=$( echo $BASETIME | cut -c1-8 )
 cleandate=$( dateincr -d $andate -$ilagp1 )
-rm -f $edir/*${cleandate}*
+rm -rf $edir/*${cleandate}*
+rm -rf $JB_DIR/*${cleandate}*
 
 exit

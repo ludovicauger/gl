@@ -1,0 +1,71 @@
+:
+#preascii         version:  20110902
+set -euxv
+
+#=======================================================================
+#
+#     Script preascii
+#     ---------------    
+#                         
+#     Purpose     : Preprocess observations as fetched from marsodb
+#     -------              
+#                               
+#     Usage       : preascii
+#     -----                    
+#                                            
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#                                                                
+#=======================================================================
+set +v 
+%include <cycle_times>
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+half_period=$(( PERIOD_OBS / 2 ))
+
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
+yyyymmddhh=$( newdate $BASETIME $hinc )
+
+i=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+
+#=======================================================================
+#   Fetch marsodb observation files
+#=======================================================================
+
+  for obsgrp in $OBSGROUPS ; do
+
+  #-Clean up
+    files=$(ls -1d $WDIR/$obsgrp/asci_*IO0${i} || true)
+    for file in $files ; do
+        echo remove file: $file
+        rm $file
+    done
+
+  #-Copy
+    files=$(ls -1d $wdir/$obsgrp/asci_* || true)
+    for file in $files ; do
+     bfile=$(basename ${file})
+     if [[ $(echo $bfile | grep IO0) == "" ]] ; then
+        cp $file $WDIR/$obsgrp/${bfile}IO0${i}
+     fi
+     xevent $obsgrp
+    done
+  done
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD_OBS`
+  hinc=$(( hinc + PERIOD_OBS ))
+done
+
+exit

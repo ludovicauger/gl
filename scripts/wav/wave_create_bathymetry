@@ -1,5 +1,5 @@
 :
-#wave_create_bathymetry        version:  20090429
+#wave_create_bathymetry        version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -40,38 +40,53 @@ cat > input_to_wam_bathymetry <<EOF
 %include <input_to_wam_bathymetry>
 EOF
 
-if [[ $WAMRESOL = global25 ]] ; then
-cwamresol=0025
+if [[ $WAMRESOL = global5 ]] ; then
+cwamresol=00050
+cat > reference_levels <<EOF
+%include <wam_reference_levels_global>
+EOF
+elif [[ $WAMRESOL = global12.5 ]] ; then
+cwamresol=00125
+cat > reference_levels <<EOF
+%include <wam_reference_levels_global>
+EOF
+elif [[ $WAMRESOL = global10 ]] ; then
+cwamresol=00100
+cat > reference_levels <<EOF
+%include <wam_reference_levels_global>
+EOF
+elif [[ $WAMRESOL = global25 ]] ; then
+cwamresol=00250
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global36 ]] ; then
-cwamresol=0036
+cwamresol=00360
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global50 ]] ; then
-cwamresol=0050
+cwamresol=00500
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global100 ]] ; then
-cwamresol=0100
+cwamresol=01000
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global150 ]] ; then
-cwamresol=0150
+cwamresol=01500
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global300 ]] ; then
-cwamresol=0300
+cwamresol=03000
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
 elif [[ $WAMRESOL = global511 ]] ; then
-cwamresol=0511
+cwamresol=00511
 cat > reference_levels <<EOF
 %include <wam_reference_levels_global>
 EOF
@@ -79,17 +94,17 @@ cat > grid_description <<EOF
 %include <wam_grid_description_global511>
 EOF
 elif [[ $WAMRESOL = medite25 ]] ; then
-cwamresol=0025
+cwamresol=00250
 cat > reference_levels <<EOF
 %include <wam_reference_levels_medite25>
 EOF
 elif [[ $WAMRESOL = medite15 ]] ; then
-cwamresol=0015
+cwamresol=00150
 cat > reference_levels <<EOF
 %include <wam_reference_levels_medite15>
 EOF
 elif [[ $WAMRESOL = medite10 ]] ; then
-cwamresol=0010
+cwamresol=00100
 cat > reference_levels <<EOF
 %include <wam_reference_levels_medite10>
 EOF
@@ -115,7 +130,7 @@ fi
 rm -f etopo2_2006apr.dat
 gunzip etopo2_2006apr.dat.gz
 
-create_wam_bathymetry < input_to_wam_bathymetry >stdo.lst  2>stderr.lst  ||  {
+run_parallel create_wam_bathymetry < input_to_wam_bathymetry >stdo.lst  2>stderr.lst  ||  {
   set  +e
   cat  stdo.lst
   cat  stderr.lst

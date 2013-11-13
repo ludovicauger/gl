@@ -1,0 +1,165 @@
+%manual
+NAME
+
+  inidata - Get the initial data for a test suite (serial component).
+            Currently used by fc.def, an.def only to speed up high 
+            resolution testing. Remaining defs use old inidata task.
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Get the initial data for a test suites form mars
+
+  run makedb to put the data into FDB
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(12000Mb)
+%include <grib_def.h>
+
+LFPART1=%LFPART1:0%
+LFPART2=%LFPART2:1%
+
+#
+# VAREPS Definitions
+#
+EPSFCRES=${EPSFCRES:-0}
+EPSFCLEV=${EPSFCLEV:-0}
+export EPSFCRES=%EPSFCRES:$EPSFCRES%
+export EPSFCLEV=%EPSFCLEV:$EPSFCLEV%
+export INITYPE=%INITYPE:${INITYPE:=an}%
+export INISTREAM=%INISTREAM:${INISTREAM:=oper}%
+
+if [[ $INISTREAM = enda ]] ; then
+  if [[ $WAVEENDA = true ]] ; then
+    wave=yes
+  else
+    wave=no
+  fi
+  export WAVE=%WAVE:$wave%
+fi
+ 
+set -a
+
+FSFAMILY=%FSFAMILY%
+
+set +a
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+if [[ %FSFAMILY% = @(mc|refc) ]] || \
+   [[ %FSFAMILY% = @(ocean|assim|control|longrange) && %TASK% = inidata_sv ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+%include <mkidta_eps>
+_eof_mkidta
+
+elif [[ %FSFAMILY% = sens ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+%include <mkidta_sens>
+_eof_mkidta
+
+elif [[ %FSFAMILY% = @(ocean|assim|control|longrange) ]] && \
+     [[ %TASK% != inidata_sv ]] ; then
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+%include <mkidta_ocean>
+_eof_mkidta
+
+else
+  cat  >$TMPDIR/mkidta  <<\_eof_mkidta
+%include <mkidta>
+_eof_mkidta
+
+fi
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+
+cat  >$TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat  >$TMPDIR/inter_fp  <<\_eof_inter_fp
+%include <inter_fp>
+_eof_inter_fp
+
+cat  >$TMPDIR/mknam_fp  <<\_eof_mknam_fp
+%include <mknam_fp>
+_eof_mknam_fp
+
+cat  >$TMPDIR/run_fp  <<\_eof_run_fp
+%include <run_fp>
+_eof_run_fp
+
+cat  >$TMPDIR/getino3 <<\_eof_getino3
+%include <getino3>
+_eof_getino3
+ 
+cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
+%include <getgrbe>
+_eof_getgrbe
+
+cat  >$TMPDIR/ma_init <<\_eof_ma_init
+%include <ma_init>
+_eof_ma_init
+
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+fi
+
+cat  >$TMPDIR/longrange_forcing  <<\_eof_longrange_forcing
+%include <longrange_forcing>
+_eof_longrange_forcing
+
+cat  >$TMPDIR/update_namelist  <<\_eof_update_namelist
+%include <update_namelist>
+_eof_update_namelist
+
+cat  >$TMPDIR/smrescale  <<\_eof_smrescale
+%include <smrescale>
+_eof_smrescale
+
+chmod u+x $TMPDIR/*
+
+%include <tmpdir.h>
+
+if [[ $OD_MODE = true ]] ; then
+  export NPES=%ININPES:0%
+else
+  export NPES=%NPES:0%
+fi
+export NUPTRA_RANGE=%nuptra_range:0%
+
+mkidta
+
+%include <endt.h>
+%include <step2.h>

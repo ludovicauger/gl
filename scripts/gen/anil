@@ -1,5 +1,5 @@
 :
-#anil                 version:  20100512
+#anil                 version:  20120305
 set -euxv
 #=======================================================================
 #
@@ -18,13 +18,19 @@ set -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
+
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
+
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 
 if [[ $ENDANENS -gt 0 ]] ; then
   numstr="number=0/to/$ENDANENS,"
@@ -40,24 +46,37 @@ if [[ $LOZONE = true ]] ; then
 else
   o3=""
 fi
+if [[ $LMACC = true || $OD_MODE = true || $ERA_POSTPROC = true ]] ; then
+  o3fc=$o3
+else
+  o3fc=""
+fi
 
-if [[ $LGHG = true ]] ; then
-  ghgil=${ghg_ml}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    ghgil=${ghg_ml}
+  else
+    ghgil=""
+  fi
+
+  if [[ $LGRG = true ]] ; then
+    grgil=${grg_ml}
+  else
+    grgil=""
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    aeroil=${aero_ml}
+    aeroil_extra=${aeroml_extra}
+    uvil_extra=${uvml_extra}
+  else
+    aeroil=""
+    aeroil_extra=""
+    uvil_extra=""
+  fi
 else
   ghgil=""
-fi
-
-if [[ $LGRG = true ]] ; then
-  grgil=${grg_ml}
-else
   grgil=""
-fi
-
-if [[ $LAERO = true ]] ; then
-  aeroil=${aero_ml}
-  aeroil_extra=${aeroml_extra}
-  uvil_extra=${uvml_extra}
-else
   aeroil=""
   aeroil_extra=""
   uvil_extra=""
@@ -68,29 +87,30 @@ fi
 #========================================================================
 
 if [[ $LANONLY != true ]] ; then
-  archive_period=$(( PERIOD / 2 ))
-  analincr=0
-  length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 
-  while [[ $length2end -gt $PERIOD ]] ; do
-    analincr=$(( analincr + PERIOD ))
-    length2end=$(( length2end - PERIOD ))
-  done
+  datefc=$( substring  $NXBGTIME  1  8 )
+  timefc=$( substring  $NXBGTIME  9 10 )
 
-  fcdate=$(newdate $BASETIME $analincr)
-  datefc=$( substring  $fcdate  1  8 )
-  timefc=$( substring  $fcdate  9 10 )
+  range=$WINDOW_LENGTH_4D
+  if [[ $STREAM = LWDA ]] ; then
+    eval fcrange='$'FC${timefc}_HR
+    [[ $fcrange -gt $range ]] && range=$fcrange
+  fi
 
-  range=$PERIOD_4D
-  [[ $STREAM = DCDA  &&  $FCDCDA -gt $range ]] && range=$FCDCDA
-
-  if [[ $ERA_MODE = false ]] ; then
+  if [[ $ERA_POSTPROC = false ]] ; then
+    archive_period=$(( PERIOD / 2 ))
     fstep=$archive_period
     step=$archive_period
     while [[ $step -lt $range ]] ; do
       step=$(( step + archive_period ))
       fstep=$fstep/$step
     done
+    if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+      anoffsetfc=$( datediff -h  $WINDOW_END $NXBGTIME )
+      anoffsetstr_fc="anoffset=$anoffsetfc,"
+    else
+      anoffsetstr_fc=""
+    fi
 
     cat  >gen_file  << EOF
 *
@@ -101,7 +121,7 @@ if [[ $LANONLY != true ]] ; then
         class=$CLASS,
         expver=$EXPVER,
         stream=$STREAM,
-        type=forecast,$numstr
+        type=forecast,$numstr$anoffsetstr_fc
         repres=sh,
         levtype=pt,
         level=300/315/330/350/370/395/475/600/850,
@@ -120,7 +140,7 @@ if [[ $LANONLY != true ]] ; then
         levtype=pv,
         level=2000,
         repres=gg,
-        param=3/54/129/131/132/133${o3}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
+        param=3/54/129/131/132/133${o3fc}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
 EOF
 
   fi
@@ -130,17 +150,16 @@ fi
 # Type = analysis
 #========================================================================
 
-window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-hour_inc=0
-while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
-    hour_inc=$((hour_inc-PERIOD))
-done
-
-while [[ $hour_inc -lt $window_end_4d ]] ; do
-  an_cycle=$( newdate $BASETIME $hour_inc )
+an_cycle=$FIRST_AN
+while [[ $an_cycle -le $LAST_AN ]] ; do
   an_date=$( substring $an_cycle 1 8 )
   an_time=$( substring $an_cycle 9 10 )
-
+  anoffsetan=$( datediff -h  $WINDOW_END $an_cycle )
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffsetstr_an="anoffset=$anoffsetan,"
+  else
+    anoffsetstr_an=""
+  fi
   cat  >>gen_file  << EOF
 *
 *     Analysis
@@ -150,7 +169,7 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
       class=$CLASS,
       expver=$EXPVER,
       stream=$STREAM,
-      type=analysis,$numstr
+      type=analysis,$numstr$anoffsetstr_an
       repres=sh,
       levtype=pt,
       level=265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
@@ -176,7 +195,7 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
       param=3/54/129/131/132/133${o3}${ghgil}${grgil}${aeroil}${aeroil_extra}${uvil_extra}
 EOF
 
-  hour_inc=$(( hour_inc + PERIOD ))
+  an_cycle=$( newdate $an_cycle $PERIOD_AN )
 done
 
 #========================================================================

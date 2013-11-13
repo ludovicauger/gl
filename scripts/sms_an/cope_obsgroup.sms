@@ -1,0 +1,74 @@
+%manual
+DESCRIPTION
+
+  cope - Do observation preprocessing using COPE.
+
+DEPENDS ON
+
+  odb1odb2
+
+CONSOLE
+
+  Do not set this task to complete.
+     
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+# @ total_tasks = %NPES%
+# @ class = np
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+#========================================================================
+#  Pre-process observations in ODB2 files.
+#========================================================================
+
+saved_TMPDIR=$TMPDIR
+
+%include <tmpdir.h>
+
+set -eu
+set +v
+
+cd $saved_TMPDIR
+
+obsgroup=$(echo %TASK% | perl -pe 's/^cope_//;')
+export COPE_ERROR_STATISTICS=/home/rd/datk/data/error_statistics.txt
+export COPE_WHITELIST=/home/rd/datk/data/whitelist.txt
+
+total_tasks=%NPES%
+total_files=$(ls $WDIR/conv.[0-9]*.odb | wc -w)
+
+if [[ $((total_files %% total_tasks)) != 0 ]]; then
+    echo "Total files count needs to be a multiple of total tasks!"
+    exit 1
+fi
+total_file_sets=$((total_files / total_tasks))
+
+for file_set in $(seq 0 $((total_file_sets -1))); do
+    rm -f cmdfile
+    for task in $(seq $total_tasks); do
+        pool=$((file_set * total_tasks + task))
+        file=$WDIR/conv.$pool.odb
+        cat >> cmdfile << _eof_cmdfile
+ksh -c "set -e; export COPE_ERROR_STATISTICS=$COPE_ERROR_STATISTICS; export COPE_WHITELIST=$COPE_WHITELIST; $BINS/cope preprocessing conv $file $file.new && mv $file.new $file"
+_eof_cmdfile
+    done
+    time poe -pgmmodel mpmd -cmdfile cmdfile -labelio yes
+done
+
+%include <endt.h>
+%include <step2.h>

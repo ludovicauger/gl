@@ -1,0 +1,105 @@
+:get_nearest_infile_date       version:  20130304
+
+#=======================================================================
+#
+#     Script get_nearest_infile_date
+#     -------------------------------
+#
+#     Purpose     : Generic script that gets the right input file for a given 
+#                   assimilation cycle
+#
+#     Usage       : get_nearest_infile_date  [-d $BASETIME] [-i $prefix]  [-p blacklist_path]
+#     ----- 
+#
+#     Parameters  : -d - date and time in form yyyymmddhh
+#     ----------    -f - output file name
+#                  [-p - filename path (where the blacklist files are located; XDATA by default]
+#
+#               $BASETIME
+#
+#  Origin:   Adaptation of get_ds_black by P de Rosnay, G Radnoti and K Salonen
+#==============================================================================
+
+USAGE="$0  [-d $BASETIME] [-i $prefix] [-p blacklist_path]"
+
+# ./get_nearest_infile_date  -d 2013030100 -i blacklist_snow -p /home/rd/rdx/data/38r2/an
+
+
+
+while getopts d:i:p: option
+do
+  case $option in
+    d) basetime=$OPTARG;;
+    i) prefix=$OPTARG;;
+    p) blacklist_path=$OPTARG;;
+  esac
+done
+
+
+echo $basetime
+echo $prefix
+echo $blacklist_path
+
+
+
+#-----------------------------------------------------------------------
+#  First date available for prefix* files
+#-----------------------------------------------------------------------
+
+if [[ ${prefix} = "blacklist_snow" ]] ; then
+  first=2013021900       # First data selection file available for snow
+  outname=blacklist_snow
+fi
+
+if [[ ${prefix} = "amv_p_and_tracking_error" ]] ; then
+  first=2006010900       # First data selection file available for amv height and tracking errors
+  outname=amv_p_and_tracking_error
+fi
+
+echo 'first file available for ' ${prefix} ' : ' ${first}
+
+
+#-----------------------------------------------------------------------
+#  Check the current date
+#-----------------------------------------------------------------------
+if [[ $basetime -lt $first ]] ; then
+  echo "$0: no data selection files before date $first"
+  set -x
+  cp $blacklist_path/$prefix $outname
+  chmod u+w $outname
+  exit 0
+fi
+
+
+
+#-----------------------------------------------------------------------
+#  Ok get the right file
+#-----------------------------------------------------------------------
+
+
+
+for i in $( ls -1 $blacklist_path | grep $prefix ) ; do
+  if [[ $i = $prefix'_'$basetime ]] ; then
+    set -x
+    cp $blacklist_path/$i $outname
+    chmod u+w $outname
+    exit 0
+  fi
+
+  if [[ $i > $prefix'_'$basetime ]] ; then
+    set -x
+    cp $blacklist_path/$last $outname
+    chmod u+w $outname
+    exit 0
+  fi
+
+  last=$i
+done
+
+echo "Using latest file: $last"
+echo $i
+set -x
+cp $blacklist_path/$last $outname
+chmod u+w $outname
+
+exit 0

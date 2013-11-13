@@ -1,5 +1,5 @@
 :
-#anml                 version:  20100525
+#anml                 version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,25 +19,27 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi
+fi
 
 #=======================================================================
-
+NUMINI=${NUMINI:=0}
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 LANONLY=${LANONLY:=false}
 LAR_4V_EF=${LAR_4V_EF:=true}
 
 ifstype=$( substring $IFSMODE 1 2 )
-archive_period=$(( PERIOD / 2 ))
-base_date=$( substring $BASETIME 1 8 )
-base_time=$( substring $BASETIME 9 10 )
-
-[[ $NSUBWIN4D -gt 1 ]] && LAR_4V_EF=false
 
 if [[ $ENDANENS -gt 0 ]] ; then
   numstr="number=0/to/$ENDANENS,"
@@ -49,42 +51,62 @@ fi
 
 if [[ $LOZONE = true ]] ; then
   o3ml="/203.128"
+  o3mli="/200203"
 else
   o3ml=""
+  o3mli=""
 fi
 
-if [[ $LGHG = true ]] ; then
-  ghgml=${ghg_ml}
-else
-  ghgml=""
-fi
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    ghgml=${ghg_ml}
+  else
+    ghgml=""
+  fi
 
-if [[ $LGRG = true ]] ; then
-  grgml=${grg_ml}
-else
-  grgml=""
-fi
+  if [[ $LGRG = true ]] ; then
+    grgml=${grg_ml}
+  else
+    grgml=""
+  fi
 
-if [[ $LTRAC = true ]] ; then
-  tracml=${trac_ml}
-else
-  tracml=""
-fi
+  if [[ $LCHEM = true ]] ; then
+    chemml=${chem_ml_mars}
+  else
+    chemml=""
+  fi
 
-if [[ $LDIA_GRG = true && $LGRG = true ]] ; then
-  grg_extrml="/101/102/103/104/105"
-  if [[ $LNOX2NO2 = true ]] ; then
-   grg_extrml=${grg_extrml}"/116/117"
+  if [[ $LTRAC = true ]] ; then
+    tracml=${trac_ml}
+  else
+    tracml=""
+  fi
+
+  if [[ $LDIA_GRG = true && $LGRG = true ]] ; then
+    grg_extrml="/101/102/103/104/105"
+    if [[ $LNOX2NO2 = true ]] ; then
+      grg_extrml=${grg_extrml}"/116/117"
+    fi
+  else
+    grg_extrml="" 
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    aeroml=${aero_ml}
+    aeroml_extra=${aeroml_extra}
+    uvml_extra=${uvml_extra}
+  else
+    aeroml_extra=""
+    aeroml=""
+    uvml_extra=""
   fi
 else
+  ghgml=""
+  lrch4_ml=""
+  grgml=""
+  chemml=""
+  tracml=""
   grg_extrml="" 
-fi
-
-if [[ $LAERO = true ]] ; then
-  aeroml=${aero_ml}
-  aeroml_extra=${aeroml_extra}
-  uvml_extra=${uvml_extra}
-else
   aeroml_extra=""
   aeroml=""
   uvml_extra=""
@@ -96,7 +118,7 @@ else
   eaq=""
 fi
 
-if [[ $ERA_MODE = true  ]] ; then
+if [[ $ERA_POSTPROC = true  ]] ; then
   phys="100.162/101.162/102.162/103.162/104.162/105.162/106.162/107.162/108.162/109.162/110.162/111.162/112.162/113.162/"
   orog="129/"
 else
@@ -105,7 +127,7 @@ else
 fi
 
 aetadot=""
-if [[ $OD_MODE = true || $ERA_MODE = true ]] ; then
+if [[ $OD_MODE = true || $ERA_POSTPROC = true ]] ; then
   aetadot="/077"
 fi
 
@@ -114,41 +136,28 @@ fi
 #=======================================================================
 
 if [[ $LANONLY != true && $LSKIPSFCAN != true ]] ; then
-  analincr=0
-  length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 
-  while [[ $length2end -gt $PERIOD ]] ; do
-    analincr=$(( analincr + PERIOD ))
-    length2end=$(( length2end - PERIOD ))
-  done
-  fcdate=$(newdate $BASETIME $analincr)
-  datefc=$( substring  $fcdate  1  8 )
-  timefc=$( substring  $fcdate  9 10 )
-
-  if [[ $STREAM = DCDA || $LVAR_ONE_OBS = true ]] ; then
-    range=$(( PERIOD_4D + archive_period ))
+  datefc=$( substring  $NXBGTIME  1  8 )
+  timefc=$( substring  $NXBGTIME  9 10 )
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffsetfc=$( datediff -h  $WINDOW_END $NXBGTIME )
+    anoffsetstr_fc="anoffset=$anoffsetfc,"
   else
-    range=$PERIOD_4D
-  fi
+    anoffsetstr_fc=""
+  fi  
+  range=$WINDOW_LENGTH_4D
+  [[ $STREAM = LWDA || $STREAM = ELDA || $LVAR_ONE_OBS = true ]] && range=$(( range + BKG_STEP ))
 
-  fstep=$archive_period
+  archive_period=$(( PERIOD / 2 ))
+  fstep=0
   step=$archive_period
-  while [[ $step -lt $range ]] ; do
-    step=$(( step + archive_period ))
+  while [[ $step -le $range ]] ; do
     fstep=$fstep/$step
+    step=$(( step + archive_period ))
   done
-
-  if [[ $STREAM = DCDA  &&  $FCDCDA -gt $range ]] ; then
-    step=$(( step + archive_period ))
-    fstep=$fstep/$step
-    while [[ $step -lt $FCDCDA ]] ; do
-      step=$(( step + PERIOD ))
-      fstep=$fstep/$step
-    done
-  fi
-
+  [[ $STREAM = ELDA ]] && fstep=0/1/2/3/4/5/6/7/8/9/12/15 
   shlist="${orog}130/135/138/152/155"
-  gglist="75/76/${phys}133${o3ml}${ghgml}${lrch4_ml}${grgml}${grg_extrml}${aeroml}${aeroml_extra}${tracml}${uvml_extra}/246/247/248"
+  gglist="75/76/${phys}133${o3ml}${ghgml}${lrch4_ml}${grgml}${grg_extrml}${chemml}${aeroml}${aeroml_extra}${tracml}${uvml_extra}/246/247/248"
 
   cat  >gen_file  << EOF
     verb,
@@ -156,7 +165,7 @@ if [[ $LANONLY != true && $LSKIPSFCAN != true ]] ; then
       archive@disp=$MARS_DISP,
       class=$CLASS,
       stream=$STREAM,
-      type=forecast,$numstr
+      type=forecast,$numstr$anoffsetstr_fc
       levtype=modellevels,
       expver=$EXPVER,
       level=1/to/$LEVELS,
@@ -174,38 +183,23 @@ fi
 #========================================================================
 
 if [[ $FAMILY = */make/* || $FAMILY = */inicond/*  ]] ; then
-  hour_inc=0
-  window_end_4d=0
   alist=129/152/130/138/155
+  gglist="75/76/133${o3ml}/246/247/248"
 else
-  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-  hour_inc=0
-  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
-      hour_inc=$((hour_inc-PERIOD))
-  done
   alist=129/152/130/135/138/155$aetadot
+  gglist="75/76/133${o3ml}${ghgml}${lrch4_ml}${grgml}${chemml}${aeroml}${aeroml_extra}${uvml_extra}/246/247/248"
 fi
-gglist="75/76/133${o3ml}${ghgml}${lrch4_ml}${grgml}${aeroml}${aeroml_extra}${uvml_extra}/246/247/248"
 
-while [[ $hour_inc -lt $window_end_4d ]] ; do
-  an_cycle=$( newdate $BASETIME $hour_inc )
+an_cycle=$FIRST_AN
+while [[ $an_cycle -le $LAST_AN ]] ; do
   an_date=$( substring $an_cycle 1 8 )
   an_time=$( substring $an_cycle 9 10 )
-  hour_list=$an_time
-
-  hour_inc=$(( hour_inc + PERIOD ))
-  while [[ $hour_inc -lt $window_end_4d ]] ; do
-    an_cycle2=$( newdate $BASETIME $hour_inc )
-    an_date2=$( substring $an_cycle2 1 8 )
-    if [[ $an_date2 -eq $an_date ]] ; then
-      an_time2=$( substring $an_cycle2 9 10 )
-      hour_list=${hour_list}/$an_time2
-      hour_inc=$(( hour_inc + PERIOD ))
-    else
-      break
-    fi
-  done
-
+  anoffsetan=$( datediff -h  $WINDOW_END $an_cycle )
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffsetstr_an="anoffset=$anoffsetan,"
+  else
+    anoffsetstr_an=""
+  fi
   cat  >>gen_file  << EOF
 *
 *     Analysis
@@ -216,40 +210,47 @@ while [[ $hour_inc -lt $window_end_4d ]] ; do
       class=$CLASS,
       stream=$STREAM,
       expver=$EXPVER,
-      type=analysis,$numstr
+      type=analysis,$numstr$anoffsetstr_an
       param=${alist}/$gglist,
       levtype=modellevels,
       level=1/to/$LEVELS,
       pass="runda",
       date=$an_date,
-      time=$hour_list,
+      time=$an_time,
       step=00
 EOF
-
-  hour_inc=$(( hour_inc + PERIOD ))
+    an_cycle=$( newdate $an_cycle $PERIOD_AN )
 done
 
 #========================================================================
 # Type = 4v
 # OD: archive every PERIOD/2 hours
 # RD short-window: only archive step 0
-# RD long-window: archive steps 0 and $WINDOW_LENGTH_4D
 #========================================================================
+
+base4v=$WINDOW_START
+
+if [[ $NSUBWIN4D -gt 1 ]] ; then
+  hoff=$(( (NSUBWIN4D-1) * WINDOW_LENGTH_4D ))
+  base4v=$( newdate $base4v -$hoff )
+fi
+base_err=$base4v
+
+date_4v=$( substring $base4v 1 8 )
+time_4v=$( substring $base4v 9 10 )
+if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+  anoffsetstr_4v="anoffset=$WINDOW_LENGTH_4D_TOT,"
+else
+  anoffsetstr_4v=""
+fi
 
 if [[ $LAR_4V_EF = true ]] ; then
   if [[ $ifstype = @(4d|ea) ]] ; then
-    base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
-    date_4v=$( substring $base_4v 1 8 )
-    time_4v=$( substring $base_4v 9 10 )
-    if [[ $WINDOW_LENGTH_4D -gt $PERIOD_4D ]] ; then
-      step_4v="0/$WINDOW_LENGTH_4D"
-    else
       step_4v=0
-    fi
 
     if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
       if [[ $OD_MODE = true || $LVAR_ONE_OBS = true ]] ; then
-        half_period=$(( PERIOD /2 ))
+        half_period=$(( PERIOD_AN /2 ))
         step_slot=$half_period
         while [[ $step_slot -le $WINDOW_LENGTH_4D ]] ; do
           step_4v=${step_4v}/${step_slot}
@@ -257,14 +258,14 @@ if [[ $LAR_4V_EF = true ]] ; then
         done
       fi
       shlist="129/152/130/135/138/155"
-      gglist="75/76/133${o3ml}${ghgml}${grgml}${aeroml}${aeroml_extra}${tracml}${uvml_extra}/246/247/248"
+      gglist="75/76/133${o3ml}${ghgml}${grgml}${chemml}${aeroml}${aeroml_extra}${tracml}${uvml_extra}/246/247/248"
 
       cat  >>gen_file  << EOF
 *
 *     4v
 *
         verb,
-          type=4v,$numstr
+          type=4v,$numstr$anoffsetstr_4v
           param=${shlist}/$gglist,
           date=$date_4v,
           time=$time_4v,
@@ -282,14 +283,10 @@ EOF
     date_err=$( substring $base_fgat 1 8 )
     time_err=$( substring $base_fgat 9 10 )
     step_err=$PERIOD
-  elif [[ $ifstype = 3d ]] ; then
-    date_err=$base_date
-    time_err=$base_time
-    step_err=$PERIOD
   else
-    date_err=$date_4v
-    time_err=$time_4v
-    step_err=$WINDOW_LENGTH_4D
+    date_err=$( substring $base_err 1 8 )
+    time_err=$( substring $base_err 9 10 )
+    step_err=$PERIOD_4D
   fi
 
   if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
@@ -298,7 +295,7 @@ EOF
 *     Analysis errors
 *
       verb,
-        type=ea,$numstr0
+        type=ea,$numstr0$anoffsetstr_4v
         repres=gg,
         param=152/130/131/132${eaq}/138/156${ghgml}${grgml},
         date=$date_err,
@@ -311,40 +308,46 @@ EOF
 # Type = forecast errors
 #========================================================================
 
-  rh="/157"
-  if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
-    [[ $INIOZONE = false ]] && o3ml=""
+  do_fe=true
+  [[ $LEDA_ERRORS_IN = true && $FAMILY = @(*/make/*|*/inicond/*) ]] && \
+    do_fe=false
+  [[ $NUMINI -gt 0 ]] && do_fe=false  
+  if [[ $do_fe = true ]] ; then
+    rh="/157"
+    if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
+      [[ $INIOZONE = false ]] && o3ml=""
 
-    if [[ $FAMILY = */make/* ]] ; then
-      ghgml=""
-      grgml=""
-      aeroml=""
-      [[ -f $WDIR/ini_rh ]]  ||  rh=""
+      if [[ $FAMILY = */make/* ]] ; then
+        ghgml=""
+        grgml=""
+        aeroml=""
+        [[ -f $WDIR/ini_rh ]]  ||  rh=""
+      fi
     fi
-  fi
 
 # Forecast errors for aerosol is not archived yet
-  param_list=152/130/131/132/133${o3ml}${ghgml}${grgml}/138/156$rh
-  levtype=modellevels
-  repres=gg
+    param_list=152/130/131/132/133${o3ml}${ghgml}${grgml}/138/156$rh
+    levtype=modellevels
+    repres=gg
 
-  if [[ $FAMILY = */make/*  ||  $FAMILY = */inicond/* ]] ; then
-    level_list="1/to/$INILEVELS"
-  else
-    level_list="1/to/$LEVELS"
-  fi
+    if [[ ($FAMILY = */make/*  ||  $FAMILY = */inicond/*) && $NUMINI = 0 ]] ; then
+      level_list="1/to/$INILEVELS"
+    else
+      level_list="1/to/$LEVELS"
+    fi
 
-  cat  >>gen_file  << EOF
-    verb,
-      level=$level_list,
-      levtype=$levtype,
-      repres=$repres,
-      param=${param_list},
-      type=ef,$numstr0
-      date=$date_err,
-      time=$time_err,
-      step=$step_err
+    cat  >>gen_file  << EOF
+      verb,
+        level=$level_list,
+        levtype=$levtype,
+        repres=$repres,
+        param=${param_list},
+        type=ef,$numstr0$anoffsetstr_4v
+        date=$date_err,
+        time=$time_err,
+        step=$step_err
 EOF
+  fi
 
 #========================================================================
 # Analysis increments
@@ -354,7 +357,7 @@ EOF
     if [[ $LGPINNER = true ]] ; then
       qo3sh=""
     else
-      qo3sh="/133${o3ml}${ghgml}${grgml}${aeroml}"
+      qo3sh="/200133${o3mli}${ghgml}${grgml}${aeroml}"
     fi
 
     cat  >>gen_file  << EOF
@@ -370,8 +373,9 @@ EOF
           type=4i,
           repres=sh,
           levtype=ml,
+          $anoffsetstr_4v
           level=1/to/$LEVELS,
-          param=130${qo3sh}/138/152/155,
+          param=200130${qo3sh}/200138/200152/200155,
           date=$date_4v,
           time=$time_4v,
           step=0,
@@ -379,7 +383,7 @@ EOF
 EOF
 
       if [[ $LGPINNER = true ]] ; then
-        param_4i=133${o3ml}${ghgml}${grgml}${aeroml}
+        param_4i=200133${o3mli}${ghgml}${grgml}${aeroml}
         param_4i=$( echo $param_4i | sed -e "s/.128/.200/g" )
 
         cat  >>gen_file  << EOF
@@ -397,47 +401,69 @@ EOF
 #=======================================================================
 #  Model Error
 #=======================================================================
-  if [[ $LWEAK4DVAR = true &&  $LEDFAMILY != true ]] ; then
-    if [[ $NTYPE_MODERR = @(1|4|5) && $LINITCV = true ]] ; then
-      estep=$WINDOW_MODERR
-    else
-      estep=0
-    fi
+
+  if [[ $LWEAK4DVAR = true && $NUMINI = 0 ]] && \
+     [[ ( $FAMILY != */make/*  && $FAMILY != */inicond/* ) || $LBGMODERR = true ]]
+  then
     [[ $LOZONE = true ]] && o3ml="/203"
-    while [[ $estep -lt $WINDOW_LENGTH_4D ]] ; do
-      cat  >>gen_file  << EOF
-        verb,
-          type=me,
-          repres=sh,
-          levtype=ml,
-          level=1/to/$LEVELS,
-          param=130/138/155/${ggme}152,
-          date=$date_4v,
-          time=$time_4v,
-          step=$estep,
-          number=1/to/$NCOMP_MODERR,
-          iteration=off
+    cat  >>gen_file  << EOF
+      verb,
+        type=me,
+        repres=sh,
+        levtype=ml,
+        level=1/to/$LEVELS,
+        param=200130/200138/200155/${ggme}200152,
+        $anoffsetstr_4v
+        date=$date_err,
+        time=$time_err,
+        step=0,
+        number=1/to/$NCOMP_MODERR,
+        iteration=off
 EOF
-      estep=$(( estep + WINDOW_MODERR ))
-    done
-    if [[ $NTYPE_MODERR = 5 ]] ; then
-      estep=$PERIOD_4D
-      cat  >>gen_file  << EOF
-        verb,
-          type=me,
-          repres=sh,
-          levtype=ml,
-          level=1/to/$LEVELS,
-          param=130/138/155/${ggme}152,
-          date=$date_4v,
-          time=$time_4v,
-          step=$estep,
-          number=1/to/$NCOMP_MODERR,
-          iteration=off
+  fi
+fi
+
+#========================================================================
+# Archive CIFS initial condition or restart data
+#========================================================================
+if [[ $LMACC = true ]] ; then
+ if [[ $LCHEM = true ]] ; then
+  if [[ $FAMILY = */make/* || $FAMILY = */12/* ]] ; then
+    steps='0/3'
+    hour=18
+    # Get the grib IDs of all the chemical species to be archived
+    all_grib_nos=`get_tablecol $tablefile grib | perl -pe 's{ }{/}g'`
+    if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+      
+      anoffsetfc=$( datediff -h  $WINDOW_END $datefc$hour )
+      anoffsetstr_fc="anoffset=$anoffsetfc,"
+    else
+      anoffsetstr_fc=""
+    fi
+    cat  >>gen_file  << EOF
+    verb,
+      $MARS_DIRECTIVES
+      archive@disp=$MARS_DISP,
+      class=$CLASS,
+      stream=$STREAM,
+      expver=$EXPVER,
+      $anoffsetstr_fc
+      type=forecast,
+      levtype=modellevels,
+      level=1/to/$LEVELS,
+      param=${all_grib_nos},
+      pass="runda",
+      date=$datefc,
+      time=$hour,
+      step=$steps
 EOF
 
-    fi
   fi
+  # Archive the table file, just for reference.
+  if [[ $FAMILY = */make/* ]] ; then
+    ecp -o $tablefile ec:$FDBASE/log/`basename ${tablefile}`_`date +%%Y%%m%%d%%H%%M`
+  fi
+ fi
 fi
 
 #========================================================================

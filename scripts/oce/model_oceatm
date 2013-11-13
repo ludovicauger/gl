@@ -1,5 +1,5 @@
 :
-#model_oceatm            version:  20100526
+#model_oceatm            version:  20110509
 set  -euxv
 #=======================================================================
 #
@@ -724,6 +724,8 @@ cat >> namelistfc << EOF
     CFCLASS = '$CLASS',
     CTYPE   = "fc",
     LSMSSIG  = $lsmssig,
+	${CMETER:=}
+	${CEVENT:=}
     NSTOP=$chunkstopstep,
     NFRDHP =240,
     NFRCO=$nfrcoatmos,
@@ -751,6 +753,8 @@ cat >> namelistfc << EOF
     CFCLASS = '$CLASS',
     CTYPE   = "fc",
     LSMSSIG  = $lsmssig,
+	${CMETER:=}
+	${CEVENT:=}
     NSTOP=$chunkstopstep,
     NFRDHP =240,
     NFRCO=$nfrcoatmos,
@@ -910,35 +914,6 @@ else
 fi
 
 if [[ "$WAVE" = "yes" ]] ; then
-  if [[ $WAMRESOL = global36 ]] ; then
-     rsoutw="-78.12"
-     rnortw="81.00"
-     rdegrew="0.36"
-  elif [[ $WAMRESOL = global50 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="0.5"
-  elif [[ $WAMRESOL = global100 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="1.0"
-  elif [[ $WAMRESOL = global150 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="1.5"
-  elif [[ $WAMRESOL = global300 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="3.0"
-  elif [[ $WAMRESOL = global511 ]] ; then
-     rsoutw="-89.731"
-     rnortw="89.731"
-     rdegrew="0.3514"
-  else
-     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
-     print - "$0: ERROR -  EXIT"
-     exit 1
-  fi
 
   if [[ "$WAM2WAY" = "no" ]] ; then
     lwcou2w="false"
@@ -951,9 +926,6 @@ if [[ "$WAVE" = "yes" ]] ; then
      LWCOU=true,
      LWCOU2W=${lwcou2w},
      NSTPW=${WAMNSTPW},
-     RSOUTW=${rsoutw},
-     RNORTW=${rnortw},
-     RDEGREW=${rdegrew},
      LEO3CH=$LOZONECH,
      $lecurr
   /
@@ -1261,6 +1233,15 @@ ln -s $XDATA/ocoasis/$OCRES/gw${OCRES}${numpts}_$ocfcresol gweights
 rm -f rtable*
 ln -s $DATA/ifs/rtable* .
 
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 # Set up links to executables, needed for "launch" of coupled model.
 # Choose non-parallel IFS if available.
 
@@ -1337,13 +1318,13 @@ run_parallel -F ifsMASTER_cp -v ecmwf -e $EXPVER > ifs.log 2> ifs.err || failfla
 if [[ $failflag = true ]] ; then
   banner "FC failed"
   set +e
-    cat NODE.*
-    cat ifs.stat
-    cat ifs.log
-    cat cplout
-    cat oceout
+    safecat NODE.*
+    safecat ifs.stat
+    safecat ifs.log
+    safecat cplout
+    safecat oceout
     [ -f outlst ] && tail -100 outlst
-    cat *.err
+    safecat *.err
     pwd ; ls -l
   set -e
   exit 1
@@ -1365,13 +1346,13 @@ pwd
 ls -la .
 
 set +e
-cat NODE.001_01
-cat ifs.stat
-cat ifs.log
-cat cplout
-cat oceout
+safecat NODE.001_01
+safecat ifs.stat
+safecat ifs.log
+safecat cplout
+safecat oceout
 [ -f outlst ] && tail -100 outlst
-cat *.err
+safecat *.err
 set -e
 
 #-----------------------------------------------------------------------

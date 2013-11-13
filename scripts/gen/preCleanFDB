@@ -1,5 +1,5 @@
 :
-#preCleanFDB              version:  20090908
+#preCleanFDB              version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,10 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
+
+NUPTRA_RANGE=${NUPTRA_RANGE:=0}
+LOBSTATFC=${LOBSTATFC:=false}
 #=======================================================================
 #  Ensemble data assimilation
 #=======================================================================
@@ -29,30 +33,59 @@ if [[ $ENDANENS -gt 0 ]] ; then
 else
   fdbnumber=""
 fi
-
+fdb_stream=$FDB_STREAM
+fdb_wstream=$FDB_WSTREAM
+if [[ $LOBSTATFC = true ]] ; then
+  fdbnumber="-N $NUPTRA_RANGE"
+  fdb_stream=elda
+  fdb_wstream=ewla
+fi
 #=======================================================================
 #  Remove fields from fields data base
 #=======================================================================
 
-window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-hour_inc=0
-while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
-  hour_inc=$((hour_inc-PERIOD))
-done
-
-while [[ $hour_inc -lt $window_end_4d ]] ; do
-  an_cycle=$(newdate $BASETIME $hour_inc)
+an_cycle=$FIRST_AN
+while [[ $an_cycle -le $LAST_AN ]] ; do
   an_date=$(substring $an_cycle 1 8)
   an_hour=$(substring $an_cycle 9 10)
-
-  rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-            -D $an_date  -T ${an_hour}00 $fdbnumber -t an
-
-  if [[ $WAVE = yes ]] ; then
-    rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-              -D $an_date  -T ${an_hour}00 $fdbnumber -t an
+  anoffset=$( datediff -h $WINDOW_END $an_cycle )
+  if [[ $fdb_stream = @(elda|lwwv|lwda|ewla) ]] ; then
+    anoffsetstr="-w $anoffset"
+  else
+    anoffsetstr=""
   fi
-  hour_inc=$(( hour_inc + PERIOD ))
+  rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+            -D $an_date  -T ${an_hour}00 $fdbnumber -t an $anoffsetstr
+  if [[ $fdb_wstream = @(elda|lwwv|lwda|ewla) ]] ; then
+    anoffsetstr="-w $anoffset"
+  else
+    anoffsetstr=""
+  fi
+  if [[ $WAVE = yes ]] ; then
+    rmfdb.sh  -f 0  -c $CLASS  -s $fdb_wstream  -v $EXPVER  \
+              -D $an_date  -T ${an_hour}00 $fdbnumber -t an $anoffsetstr
+  fi
+  an_cycle=$( newdate $an_cycle $PERIOD_AN )
 done
+
+#if [[ $NSUBWIN4D -gt 1 ]] ; then
+#  isubwin=1
+#  while [[ $isubwin -lt $NSUBWIN4D ]] ; do
+#    stepsub=$(( $WINDOW_LENGTH_4D*$isubwin ))
+#    prevtim=$( newdate $BASETIME -$stepsub )
+#    cycle_4v=$( newdate $prevtim -$WINDOW_OFFSET_4D )
+#    date_4v=$(substring $cycle_4v 1 8)
+#    hour_4v=$(substring $cycle_4v 9 10)
+#
+#    rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+#              -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+#    if [[ $WAVE = yes ]] ; then
+#      rmfdb.sh  -f 0  -c $CLASS  -s $fdb_wstream  -v $EXPVER  \
+#                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+#    fi
+#
+#    isubwin=$((isubwin + 1))
+#  done
+#fi
 
 exit

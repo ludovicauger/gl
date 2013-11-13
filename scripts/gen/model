@@ -1,5 +1,5 @@
 :
-#model                version:  20100514
+#model                version:  20111107
 set  -exv
 
 #=======================================================================
@@ -16,14 +16,15 @@ set  -exv
 #     Parameters  : none
 #     ----------
 #
-#     Externals   : getmars  - fetch variable fields from MARS
+#     Externals   :
 #     ---------     
 #
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
-
+INIWINOFFSET=${INIWINOFFSET:=0}
 #=======================================================================
 #  Turn off FDB signal handling
 #=======================================================================
@@ -37,7 +38,7 @@ export FDB_SIGNALS=no
 export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
 export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
-if [[ $EC_FILL_NANS = true ]] ; then
+if [[ $F90_DEBUG -eq 2 || $F90_DEBUG -eq 3 ]] ; then
   nundef="NUNDEFLD=1,"
 else
   nundef=""
@@ -53,27 +54,28 @@ betavalue=""
 timestep=$TSTEP
 date=$(substring $BASETIME 1  8)
 hour=$(substring $BASETIME 9 10)
-
 run_gfc=${RUN_GFC:-no}
-if [[ $OD_MODE = true ]] ; then
+
+if [[ $OD_MODE = true ]] && [[ $LMACC != true ]]; then
   restarts="-3,-48,-120,-192"
 else
   restarts="-1,-9999"
 fi
+if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) && $LOBSTATFC = false && $LFSOBS = false ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $BASETIME )
+else
+    anoffset=$INIWINOFFSET
+fi
 LSATIMSIM=${LSATIMSIM:=false}
 EPSTYPE=${EPSTYPE:=an}
-
+LCOUPLO4=${LCOUPLO4:=false}
 PERSST=${PERSST:=true}
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 
 LMODERR=false
-if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true  \
-                          && $STREAM != SCDA ]] ; then
-  if [[ $LMODERRFC = true || $FAMILY != */fclong ]] ; then
-    if [[ $NTYPE_MODERR -eq 2 ]] ; then
-      LMODERR=true
-    fi
-  fi
-  if [[ $FAMILY = */make/*  &&  $INIMODERR = false ]] ; then
+if [[ $LWEAK4DVAR = true && $LMODERRFC = true ]] ; then
+  LMODERR=true
+  if [[ $FAMILY = */make/* && $INIMODERR = false ]] ; then
     LMODERR=false
   fi
 fi
@@ -103,7 +105,25 @@ INIECURR=${INIECURR:=false}
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi  
+
+
+else
+  LNEE_ONLINE=false
+  lco2diu=false
+  gems_co2_flux_setup=""
+  lfire=false
+  gems_ghg=""
+  gems_grg=""
+  gems_aero=""
+  gems_trac=""
+  chem_list=""
+fi
 
 #=======================================================================
 # Generate post-processing namelist
@@ -122,6 +142,17 @@ else
 fi
 
 if [[ $OD_MODE = true ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
+
+# Extra 6 hourly parameters
+  accum6="121,122,123,228026,228027,228028,"
+  naccum6=6
+# Extra 6 hourly parameters post step 144 (where only have 6 hourly params)
+  accum6b="121,122,123,"
+  naccum6b=3
+# Extra 3 hourly parameters
+  accum3="228026,228027,228028,"
+  naccum3=3
+
   if [[ $LOZONE = true ]] ; then
     o3gg=1
     o3ml="203,"
@@ -132,99 +163,103 @@ if [[ $OD_MODE = true ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     o3sfc=""
   fi
 
-  if [[ $LGHG = true ]] ; then
-    ghggg=nghg
-    if [[ $LLCH4 = true ]] ; then
-      ghggg=$(( ghggg + nch4 ))
+# Set-up of MACC variables
+  ghggg=0
+  ghgsfcgg=0
+  ghgtcgg=0
+  ghgml=""
+  ghgsfc=""
+  ghgtc=""
+  grgtcgg=0
+  chemtc=""
+  chemtcgg=0
+  grggg=0
+  grgml=""
+  grgtc=""
+  chemgg=0
+  chemtcgg=0
+  chemml=""
+  chemtc=""
+  aerogg=0
+  aerosfcgg=0
+  aeroml=""
+  aerosfc=""
+  aeroml_extragg=0
+  aeromlextra=""
+  naerosfcextra=0
+  aerosfcextra=""
+  uvml_extragg=0
+  uvmlextra=""
+  tractcgg=0
+  tracgg=0
+  tracml=""
+  tractc=""
+  luvproc=false
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGHG = true ]] ; then
+      ghggg=$nghg
+      if [[ $LLCH4 = true ]] ; then
+        ghggg=$(( ghggg + nch4 ))
+      fi
+      ghgsfcgg=$nghgsfc
+      ghgtcgg=$nghgtc
+      ghgml=${ghg_nam}${lrch4_nam}
+      ghgsfc=${ghg_sfc_nam}
+      ghgtc=${ghg_tc_nam}
     fi
-    ghgsfcgg=nghgsfc
-    ghgtcgg=nghgtc
-    ghgml=${ghg_nam}${lrch4_nam}
-    ghgsfc=${ghg_sfc_nam}
-    ghgtc=${ghg_tc_nam}
-  else
-    ghggg=0
-    ghgsfcgg=0
-    ghgtcgg=0
-    ghgml=""
-    ghgsfc=""
-    ghgtc=""
-  fi
 
-  if [[ $LGRG = true ]] ; then
-    grggg=$ngrg
-    grgtcgg=$ngrgtc
-    grgml=${grg_nam}
-    grgtc=${grg_tc_nam}
-  else
-    grgtcgg=0
-    grggg=0
-    grgml=""
-    grgtc=""
-  fi
+    if [[ $LGRG = true ]] ; then
+      grggg=$ngrg
+      grgtcgg=$ngrgtc
+      grgml=${grg_nam}
+      grgtc=${grg_tc_nam}
+    fi
 
-  if [[ $LAERO = true ]] ; then
-    aerogg=$naero
-    aeroml=${aero_nam}
-    aerosfcgg=${naerosfc}
-    aerosfc=${aero_sfc_nam}
-    naeroml_extra=${naeroml_extra}
-    aeroml_extra=${aeroml_extra_nam}
-    nuvml_extra=${nuvml_extra}
-    uvml_extra=${uvml_extra_nam}
-    naerosfcextra=0
-    aerosfcextra=""
-  else
-    aerogg=0
-    aerosfcgg=0
-    aeroml=""
-    aerosfc=""
-    naeroml_extra=0
-    aeroml_extra=""
-    naerosfcextra=0
-    aerosfcextra=""
-    nuvml_extra=0
-    uvml_extra=""
-  fi
+    if [[ $LCHEM = true ]] ; then
+      chemgg=$nchem
+      chemtcgg=$nchemsfc
+      chemml=${chem_nam}
+      chemtc=${chem_tc_nam}
+    fi
 
-  if [[ $LTRAC = true ]] ; then
-    tracgg=$ntrac
-    tractcgg=$ntractc
-    tracml=${trac_nam}
-    tractc=${trac_tc_nam}
-  else
-    tractcgg=0
-    tracgg=0
-    tracml=""
-    tractc=""
-  fi
+    if [[ $LAERO = true ]] ; then
+      aerogg=$naero
+      aeroml=${aero_nam}
+      aerosfcgg=$(( naerosfc + naeroaod + naeropm ))
+      aerosfc=${aero_sfc_nam}${aero_aod_nam}${aero_pm_nam}
+      aeroml_extragg=${naeroml_extra}
+      aeromlextra=${aeroml_extra_nam}
+      uvml_extragg=${nuvml_extra}
+      uvmlextra=${uvml_extra_nam}
+      naerosfcextra=0
+      aerosfcextra=""
+      luvproc=true
+    fi
+
+    if [[ $LTRAC = true ]] ; then
+      tracgg=$ntrac
+      tractcgg=$ntractc
+      tracml=${trac_nam}
+      tractc=${trac_tc_nam}
+    fi
+  fi  # LMACC = true
 
 # setup for coupled runs
-   ldiff_grg='true'
-   lconv_grg='true'
-   ctm=""
+  ldiff_grg='true'
+  lconv_grg='true'
+  ctm=""
 
- if [[ $LCOUPLO4 = true ]] ; then
+  if [[ $LMACC = true && $LCOUPLO4 = true ]] ; then
 
 # vertical transport mode
-      ldiff_grg=$LDIFF_GRG
-      lconv_grg=$LCONV_GRG
+    ldiff_grg=$LDIFF_GRG
+    lconv_grg=$LCONV_GRG
 
 # CTM name
-     if [[ $CTM_MODEL = "toy" ]] ; then
-       ctm="TOY"
-     fi
-     if [[ $CTM_MODEL = "mozart" ]] ; then
-       ctm="MOZ"
-     fi
-     if [[ $CTM_MODEL = "tm5" ]] ; then
-       ctm="TM5"
-     fi
-     if [[ $CTM_MODEL = "mocage" ]] ; then
-       ctm="MOC"
-     fi
-
-  fi
+    if [[ $CTM_MODEL = "mozart" ]] ; then
+      ctm="MOZ"
+    fi
+  fi  # $LMACC = true && $LCOUPLO4 = true
 
 
   if [[ "$WAVE" = "yes" ]] ; then
@@ -236,22 +271,34 @@ if [[ $OD_MODE = true ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
   fi
 
   lcurr=${LECURR}
-  [[ $FAMILY = */make/* && $INIECURR = true ]] && lcurr=false
+  [[ $FAMILY = */make/* && $INIECURR = false ]] && lcurr=false
 
   if [[ $LECURR = true ]] ; then
     ncurr=2
-    ocurr="151131,151132,"
+    ocurr="${ucurr},${vcurr},"
   else
     ncurr=0
     ocurr=""
   fi
 
-lai="66,67,"
-nlai=2
+  lai="66,67,"
+  nlai=2
 
 #adding surface and subsurface runoff
-nfssro=2
-mfssro="8,9,"
+  nfssro=2
+  mfssro="8,9,"
+
+#adding land carbon dioxide
+  nfctessel=6
+  mfctessel="228080,228081,228082,228083,228084,228085,"
+
+#adding convective indices
+  nconvind=3
+  convind="228001,260121,260123,"
+
+#adding clear sky radiation diags
+  nclrskyrad=2
+  clrskyrad="228129,228130,"
 
   if [[ $LDUCTDIA = true ]] ; then
     nducting=5
@@ -261,16 +308,21 @@ mfssro="8,9,"
     ducting=""
   fi    
 
-  if [[ $LMACC = true || $LDIA_GRG = true || $OD_MODE = true || $ERA_MODE = true ]] ; then
-    nqpl=1
-    qpl="133,"
-    if [[ $LOZONE = true ]] ; then
-      no3pl=1
-      o3pl="203,"
-    else
-      no3pl=0
-      o3pl=""
-    fi
+  nqpl=1
+  qpl="133,"
+  if [[ $LOZONE = true ]] ; then
+    no3pl=1
+    o3pl="203,"
+  else
+    no3pl=0
+    o3pl=""
+  fi
+  pvpl="060,"
+  npvpl=1
+  fluxes="229,230,231,232,"
+  fluxcount=4
+
+  if [[ $LMACC = true ]] ; then
     if [[ $LGHG = true ]] ; then
       nghgpl=${nghg}
       ghgpl=${ghg_nam}
@@ -299,17 +351,7 @@ mfssro="8,9,"
       ntracpl=0
       tracpl=""
     fi
-    pvpl="060,"
-    npvpl=1
-    fluxes="229,230,231,232,"
-    fluxcount=4
   else
-    nqpl=0
-    qpl=""
-    no3pl=0
-    o3pl=""
-    pvpl=""
-    npvpl=0
     nghgpl=0
     ghgpl=""
     ngrgpl=0
@@ -318,11 +360,9 @@ mfssro="8,9,"
     aeropl=""
     ntracpl=0
     tracpl=""
-    fluxes=""
-    fluxcount=0
   fi
 
-  if [[ $ERA_MODE = true ]] ; then
+  if [[ $ERA_POSTPROC = true ]] ; then
     ERA_fields=true
      LISENTRPP=false
     nera40=14
@@ -340,45 +380,50 @@ mfssro="8,9,"
   fi
 
 
- if [[ $LGRG = true && $LDIA_GRG = true  &&  $LCOUPLO4 = true ]] ; then
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGRG = true && $LDIA_GRG = true  &&  $LCOUPLO4 = true ]] ; then
 # diagnostic GRG fields in coupled mode 
-   nextra=15
-   extras="101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,"
-   nextr2d=5
-   extr2d="82,83,84,85,86,"
-   if [[ $LNOX2NO2 = true ]] ; then
-     nextra=17
-     extras="101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,"
-   fi
-   nextr2d=5
-   extr2d="82,83,84,85,86,"
- else 
-   nextra=0
-   extras=""
-   nextr2d=0
-   extr2d=""
- fi
+      nextra=15
+      extras="101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,"
+      nextr2d=5
+      extr2d="82,83,84,85,86,"
+      if [[ $LNOX2NO2 = true ]] ; then
+        nextra=17
+        extras="101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,"
+      fi
+      nextr2d=5
+      extr2d="82,83,84,85,86,"
+    else 
+      nextra=0
+      extras=""
+      nextr2d=0
+      extr2d=""
+    fi
 
- if [[ $LGRG = true &&  $LCOUPLO4 = false ]] ; then
-   nextra=5
-   extras="101,102,103,104,105,"
-   nextr2d=0
-   extr2d=""
- fi
-
-
-
-  if [[ $ERA_MODE = true ]] ; then
-    leco2var="LECO2VAR=true,"
+    if [[ $LGRG = true &&  $LCOUPLO4 = false ]] ; then
+      if [[ $LCHEM = true ]] ; then
+        nextra=0
+        extras=""
+      else
+        nextra=5
+        extras="101,102,103,104,105,"
+      fi
+      nextr2d=0
+      extr2d=""
+    fi
   else
-    leco2var=""
+    nextra=0
+    extras=""
+    nextr2d=0
+    extr2d=""
   fi
+
 
   if [[ $LISENTRPP = true ]] ; then
     nfp3dfv=$(( 6 + no3pl + nghgpl + ngrgpl + naeropl + ntracpl ))
     mfp3dfv="MFP3DFV=3,54,129,131,132,133,$o3pl$ghgpl$grgpl$aeropl$tracpl"
-    nfp3dft=4
-    mfp3dft="MFP3DFT=54,60,138,155,"
+    nfp3dft=$(( 5 + no3pl + nghgpl + ngrgpl + naeropl + ntracpl ))
+    mfp3dft="MFP3DFT=54,60,138,155,133,$o3pl$ghgpl$grgpl$aeropl$tracpl"
     rfp3th="RFP3TH=300,315,320,330,350,370,395,475,600,850,"
     nfp3dfv_eps=3
     mfp3dfv_eps="MFP3DFV=3,131,132,"
@@ -398,8 +443,9 @@ mfssro="8,9,"
     rfp3th_eps=""
   fi
 
-  nfpphy=$(( 86 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + aerosfcgg + tractcgg + naerosfcextra + ncurr + nducting + nlai+nfssro ))
-  nfp3dfs=$((10 + o3gg + nera40 + nextra + ghggg + grggg + aerogg + tracgg + naeroml_extra + nuvml_extra + netadot ))
+  nfpphy=$(( 89 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + chemtcgg + aerosfcgg +
+tractcgg + naerosfcextra + ncurr + nducting + nlai + nfssro + nfctessel + nconvind + nclrskyrad ))
+  nfp3dfs=$((10 + o3gg + nera40 + nextra + ghggg + grggg + chemgg + aerogg + tracgg + aeroml_extragg + uvml_extragg + netadot ))
   nfp3dfp=$(( 6 + nqpl + no3pl + npvpl + nghgpl + ngrgpl + naeropl + ntracpl ))
   nfp2df=3
 
@@ -409,15 +455,16 @@ mfssro="8,9,"
     stratlev="   700,   500,   300,   200,   100,"
   fi
 
+# this excludes the three and six hourly accumulated fields
+
   cat > full_data << EOF
     &NAMFPC
       CFPFMT='MODEL',
       NFP3DFS=${nfp3dfs},
-      MFP3DFS=75,76,${era40fields}130,133,135,138,155,${o3ml}246,247,248,${ghgml}${grgml}${aeroml}${tracml}${etadot}${aeroml_extra}${uvml_extra}
+      MFP3DFS=75,76,${era40fields}130,133,135,138,155,${o3ml}246,247,248,${ghgml}${grgml}${chemml}${aeroml}${tracml}${etadot}${aeromlextra}${uvmlextra}
       NRFP3S=-99,
       NFP2DF=$nfp2df,
       MFP2DF=129,134,152,
-      LFITP=true,
       NFP3DFP=$nfp3dfp,
       MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
       RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
@@ -425,52 +472,10 @@ mfssro="8,9,"
              15000., 10000.,  7000.,  5000.,  3000.,  2000.,
               1000.,${stratlev}
       NFPPHY=$nfpphy,
-      MFPPHY  =   ${mfssro} 20,  31,  32,  33,  34,  35,  
+      MFPPHY  =   ${mfssro}${mfctessel} 20,  31,  32,  33,  34,  35,  
                  36,  37,  38,  39,  40, 
                  41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
-                121, 122, 123, 128, 129, 228003,228131,228132, ${ocurr} 134, 136, 137, 139,
-                141, 142, 143, 144, 145,
-                146, 147, ${chnk}
-                151, 159, 164, 165, 166, 167,
-                168, 169, 170, 172, 175,
-                176, 177,
-                178, 179, 180, 181, 182,
-                183, 186, 187,
-                188, 189, 195, 196, 197, 198,
-                201, 202, 205, ${o3sfc}
-                208, 209, 210, 211, 212, 213, 228, ${fluxes}
-                235, 236, 238, ${erasfc}  243, 244, 245, ${extr2d}${ghgsfc}${ghgtc}${grgtc}${aerosfc}${tractc}${aerosfcextra}
-                ${ducting} 228246, 228247,
-      LFITV=false,
-      NFP3DFV=$nfp3dfv,
-      $mfp3dfv
-      RFP3PV=2E-6,
-      LFITT=$LISENTRPP,
-      NFP3DFT=$nfp3dft,
-      $mfp3dft
-      $rfp3th
-  /
-EOF
-
-  #no model level pp
-
-  cat > reduced_data << EOF
-    &NAMFPC
-      CFPFMT='MODEL',
-      NFP2DF=$nfp2df,
-      MFP2DF=129,134,152,
-      LFITP=true,
-      NFP3DFP=$nfp3dfp,
-      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
-      RFP3P=100000., 92500., 85000., ${p76list}, 50000.,
-             40000., 30000., 25000., 20000., 15000.,
-             10000.,  7000.,  5000.,  3000.,  2000.,
-              1000.,${stratlev}
-      NFPPHY=$nfpphy,
-      MFPPHY  = ${mfssro} 20,  31,  32,  33,  34,  35,
-                 36,  37,  38,  39,  40,
-                 41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
-                121, 122, 123, 128, 129, , 228003,228131, 228132, ${ocurr} 134, 136, 137, 139,
+                128, 129, 228003,228131,228132, ${ocurr} 134, 136, 137, 139,
                 141, 142, 143, 144, 145,
                 146, 147, ${chnk}
                 151, 159, 164, 165, 166, 167,
@@ -482,13 +487,188 @@ EOF
                 201, 202, 205, ${o3sfc}
                 208, 209, 210, 211, 212, 213, 228, ${fluxes}
                 235, 236, 238, ${erasfc}  243, 244, 245,
-                ${ghgsfc}${ghgtc}${grgtc}${tractc}${aerosfc}${aerosfcextra}
-                ${ducting} 228246, 228247,
-      LFITV=false,
+                ${extr2d}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}${aerosfcextra}
+                ${ducting} ${convind} ${clrskyrad} $fdir, $cdir, 228023, 228024, 228089, 228090, 228246, 228247,
       NFP3DFV=$nfp3dfv,
       $mfp3dfv
       RFP3PV=2E-6,
-      LFITT=$LISENTRPP,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
+# this includes the three hourly accumulated fields
+
+  nfpphy=$(( 89 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + chemtcgg + aerosfcgg + tractcgg + naerosfcextra + ncurr + nducting + nlai + nfssro + nfctessel + nconvind + nclrskyrad + naccum3 ))
+
+  cat > full_data_with_accum3 << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP3DFS=${nfp3dfs},
+      MFP3DFS=75,76,${era40fields}130,133,135,138,155,${o3ml}246,247,248,${ghgml}${grgml}${chemml}${aeroml}${tracml}${etadot}${aeromlextra}${uvmlextra}
+      NRFP3S=-99,
+      NFP2DF=$nfp2df,
+      MFP2DF=129,134,152,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
+      RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
+         ${p76list}, 50000., 40000., 30000., 25000., 20000.,
+             15000., 10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=$nfpphy,
+      MFPPHY  =   ${mfssro}${mfctessel} 20,  31,  32,  33,  34,  35,  
+                 36,  37,  38,  39,  40, 
+                 41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
+                128, 129, 228003,228131,228132, ${ocurr} 134, 136, 137, 139,
+                141, 142, 143, 144, 145,
+                146, 147, ${chnk}
+                151, 159, 164, 165, 166, 167,
+                168, 169, 170, 172, 175,
+                176, 177,
+                178, 179, 180, 181, 182,
+                183, 186, 187,
+                188, 189, 195, 196, 197, 198,
+                201, 202, 205, ${o3sfc}
+                208, 209, 210, 211, 212, 213, 228, ${fluxes}
+                235, 236, 238, ${erasfc}  243, 244, 245,
+                ${extr2d}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}${aerosfcextra}${accum3}
+                ${ducting} ${convind} ${clrskyrad} $fdir, $cdir, 228023, 228024, 228089, 228090, 228246, 228247,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
+# this includes the three and six hourly accumulated fields (used upto step 144)
+
+  nfpphy=$(( 89 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + chemtcgg + aerosfcgg +
+tractcgg + naerosfcextra + ncurr + nducting + nlai + nfssro + nfctessel + nconvind + nclrskyrad + naccum6 ))
+
+  cat > full_data_with_accum6 << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP3DFS=${nfp3dfs},
+      MFP3DFS=75,76,${era40fields}130,133,135,138,155,${o3ml}246,247,248,${ghgml}${grgml}${chemml}${aeroml}${tracml}${etadot}${aeromlextra}${uvmlextra}
+      NRFP3S=-99,
+      NFP2DF=$nfp2df,
+      MFP2DF=129,134,152,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
+      RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
+         ${p76list}, 50000., 40000., 30000., 25000., 20000.,
+             15000., 10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=$nfpphy,
+      MFPPHY  =   ${mfssro}${mfctessel} 20,  31,  32,  33,  34,  35,  
+                 36,  37,  38,  39,  40, 
+                 41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
+                128, 129, 228003,228131,228132, ${ocurr} 134, 136, 137, 139,
+                141, 142, 143, 144, 145,
+                146, 147, ${chnk}
+                151, 159, 164, 165, 166, 167,
+                168, 169, 170, 172, 175,
+                176, 177,
+                178, 179, 180, 181, 182,
+                183, 186, 187,
+                188, 189, 195, 196, 197, 198,
+                201, 202, 205, ${o3sfc}
+                208, 209, 210, 211, 212, 213, 228, ${fluxes}
+                235, 236, 238, ${erasfc}  243, 244, 245,
+                ${extr2d}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}${aerosfcextra}${accum6}
+                ${ducting} ${convind} ${clrskyrad} $fdir, $cdir, 228023, 228024, 228089, 228090, 228246, 228247,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
+# this includes the six hourly accumulated fields excludes the three hourly (used after step 144)
+
+  nfpphy=$(( 89 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + chemtcgg + aerosfcgg + tractcgg + naerosfcextra + ncurr + nducting + nlai + nfssro + nfctessel + nconvind + nclrskyrad + naccum6b ))
+
+  cat > full_data_with_accum6b << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP3DFS=${nfp3dfs},
+      MFP3DFS=75,76,${era40fields}130,133,135,138,155,${o3ml}246,247,248,${ghgml}${grgml}${chemml}${aeroml}${tracml}${etadot}${aeromlextra}${uvmlextra}
+      NRFP3S=-99,
+      NFP2DF=$nfp2df,
+      MFP2DF=129,134,152,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
+      RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
+         ${p76list}, 50000., 40000., 30000., 25000., 20000.,
+             15000., 10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=$nfpphy,
+      MFPPHY  =   ${mfssro}${mfctessel} 20,  31,  32,  33,  34,  35,  
+                 36,  37,  38,  39,  40, 
+                 41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
+                128, 129, 228003,228131,228132, ${ocurr} 134, 136, 137, 139,
+                141, 142, 143, 144, 145,
+                146, 147, ${chnk}
+                151, 159, 164, 165, 166, 167,
+                168, 169, 170, 172, 175,
+                176, 177,
+                178, 179, 180, 181, 182,
+                183, 186, 187,
+                188, 189, 195, 196, 197, 198,
+                201, 202, 205, ${o3sfc}
+                208, 209, 210, 211, 212, 213, 228, ${fluxes}
+                235, 236, 238, ${erasfc}  243, 244, 245,
+                ${extr2d}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}${aerosfcextra}${accum6b}
+                ${ducting}  ${convind} ${clrskyrad} $fdir, $cdir, 228023, 228024, 228089, 228090, 228246, 228247,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
+  #no model level pp
+
+  nfpphy=$(( 89 + o3gg + wavegg + nerasfc + nextr2d + fluxcount + ghgsfcgg + ghgtcgg + grgtcgg + chemtcgg + aerosfcgg + tractcgg + naerosfcextra + ncurr + nducting + nlai + nfssro + nfctessel + nconvind + nclrskyrad ))
+  cat > reduced_data << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP2DF=$nfp2df,
+      MFP2DF=129,134,152,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,${o3pl}${ghgpl}${grgpl}${aeropl}${tracpl}
+      RFP3P=100000., 92500., 85000., ${p76list}, 50000.,
+             40000., 30000., 25000., 20000., 15000.,
+             10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=$nfpphy,
+      MFPPHY  = ${mfssro}${mfctessel} 20,  31,  32,  33,  34,  35,
+                 36,  37,  38,  39,  40,
+                 41,  42,  44,  45,  49,  50,  57, 58, 59, ${lai} 78, 79,
+                128, 129, 228003,228131, 228132, ${ocurr} 134, 136, 137, 139,
+                141, 142, 143, 144, 145,
+                146, 147, ${chnk}
+                151, 159, 164, 165, 166, 167,
+                168, 169, 170, 172, 175,
+                176, 177,
+                178, 179, 180, 181, 182,
+                183, 186, 187,
+                188, 189, 195, 196, 197, 198,
+                201, 202, 205, ${o3sfc}
+                208, 209, 210, 211, 212, 213, 228, ${fluxes}
+                235, 236, 238, ${erasfc}  243, 244, 245,
+                ${ghgsfc}${ghgtc}${grgtc}${chemtc}${tractc}${aerosfc}${aerosfcextra}
+                ${ducting} ${convind} ${clrskyrad} $fdir, $cdir, 228023, 228024, 228246, 228247, 228089, 228090,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
       NFP3DFT=$nfp3dft,
       $mfp3dft
       $rfp3th
@@ -498,113 +678,135 @@ EOF
 fi # [[ $OD_MODE = true ]] || [[ $FSFAMILY = @("/fc"|"/sens") ]]
 
 #=======================================================================
-# Additional operational post-processing namelists
+# OD postprocessing is controlled by the contents of the postins directory.
+# sens not used in OD_MODE
 #=======================================================================
 
 if [[ $OD_MODE = true ]] ; then
   /bin/rm -rf postins
   mkdir postins
   chmod 775 postins
-  nfpphy=$(( 46 + nlai + nfssro ))
-  cat > full_data_eps << EOF
-   &NAMFPC
-    CFPFMT='MODEL',
-    NFP3DFS=7,
-    MFP3DFS=130,133,135,138,155,246,247,
-    NRFP3S=-99,
-    NFP2DF=2,
-    MFP2DF=129,152,
-    LFITP=true,
-    NFP3DFP=7,
-    MFP3DFP=129,130,133,135,138,155,157,
-    RFP3P=100000., 92500., 85000., 70000., 60000., 50000., 30000., 25000., 20000., 5000.,
-    NFPPHY=$nfpphy,
-    MFPPHY = ${mfssro} 39,40,41,42,49,59,${lai}129,136,139,141,142,143,
-             144,145,146,147,151,159,
-             164,165,166,167,168,170,172,
-             176,177,178,179,180,181,182,183,186,187,188,189,197,198,
-             201,202,235,236,238,228246,228247,
-    LFITT=$LISENTRPP,
-    NFP3DFT=$nfp3dft_eps,
-    $mfp3dft_eps
-    $rfp3th_eps
-    LFITV=false,
-    NFP3DFV=$nfp3dfv_eps,
-    $mfp3dfv_eps
-    RFP3PV=2E-6,
-   /
-EOF
 
-  nfpphy=$(( 31 + nlai + nfssro ))
-  cat > reduced_data_eps << EOF
-   &NAMFPC
-    CFPFMT='MODEL',
-    NFP3DFS=1,
-    MFP3DFS=130,
-    NRFP3S=-99,
-    NFP2DF=1,
-    MFP2DF=152,
-    LFITP=true,
-    NFP3DFP=7,
-    MFP3DFP=129,130,133,135,138,155,157,
-    RFP3P=100000., 92500., 85000., 70000., 60000., 50000., 30000., 25000., 20000., 5000.,
-    NFPPHY=$nfpphy,
-    MFPPHY = ${mfssro} 39,40,49, 59,${lai}136,139,141,142,143,
-             144,145,146,147,151,159,
-             164,165,166,167,168,170,
-             176,177,178,179,182,189,197,
-             201,202,235,
-    LFITT=$LISENTRPP,
-    NFP3DFT=$nfp3dft_eps,
-    $mfp3dft_eps
-    $rfp3th_eps
-    LFITV=false,
-    NFP3DFV=$nfp3dfv_eps,
-    $mfp3dfv_eps
-    RFP3PV=2E-6,
-   /
-EOF
+  if  [[ $FSFAMILY = "/fc" ]] ; then
 
-  #---------------------------------------------------------------------
+# just operations so have three cases - DCDA and ENDA (MACC too), DA and SCDA
 
-  if [[ $FSFAMILY = "/sens"  ||  $STREAM = MAED ]] ; then
-    dname=reduced_data
-  else
-    dname=full_data
-  fi
+# SCDA case
+    if [[ $STREAM = SCDA ]] ; then
 
-  run_3hours_pp=%RUN_3HOURS_PP:0% ; # 3HPP
+    # one hourly postprocessing to step 90
+      loop=0
+      while [[ $loop -le 90 ]] ; do
 
-  if  [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
+        Day=$(( $loop / 24 ))
+        Hour=$(( $loop %% 24 ))
+        file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
 
-    run_hourly_pp=%RUN_HOURLY_PP:0%
-
-    if [[ $STREAM = SCDA && $run_hourly_pp -eq 0 ]] ; then
-      pp_steps="00 03 06 09 12 15 18 21"
-    else
-      pp_steps="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23"
-    fi
-
-    for Day in 0 1 2 3 4 5 ; do
-      for Hour in $pp_steps ; do
-        if [[ $STREAM = MAED  &&  $Day -eq 0  &&  $Hour -eq 0 ]] ; then
-          ln full_data postins/ppt000${Day}${Hour}00
+        if [[ $(( $loop %% 6 )) -eq 0 ]]; then
+          ln full_data_with_accum6 postins/${file}
+        elif [[ $(( $loop %% 3 )) -eq 0 ]]; then
+          ln full_data_with_accum3 postins/${file}
         else
-          ln $dname postins/ppt000${Day}${Hour}00
+          ln full_data postins/$file
         fi
+
+        loop=$(( $loop + 1 ))
       done
-    done
 
-    for Day in 6 7 8 9 ; do
-      for Hour in 00 06 12 18 ; do
-        ln $dname postins/ppt000${Day}${Hour}00
+    elif [[ $LMACC = true  ]] ; then
+    # three hourly to step 120
+      loop=0
+      while [[ $loop -le 120 ]] ; do
+
+        Day=$(( $loop / 24 ))
+        Hour=$(( $loop %% 24 ))
+        file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
+
+        if [[ $(( $loop %% 6 )) -eq 0 ]]; then
+          ln full_data_with_accum6 postins/${file}
+        elif [[ $(( $loop %% 3 )) -eq 0 ]]; then
+          ln full_data_with_accum3 postins/${file}
+        else
+          ln full_data postins/$file
+        fi
+        
+        loop=$(( $loop + 3 ))
       done
-    done
 
-    ln $dname postins/ppt00100000
+ # DCDA and ENDA case
+    elif [[ $STREAM = @(LWDA|ELDA) ]] ; then
 
-  fi
+    # three hourly to step 60 (offset of 3 hours required)
+      loop=0
+      while [[ $loop -le 60 ]] ; do
 
+        Day=$(( $loop / 24 ))
+        Hour=$(( $loop %% 24 ))
+        file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
+
+        if [[ $(( $loop %% 6 )) -eq 0 ]]; then
+          ln full_data_with_accum6 postins/${file}
+        else
+          ln full_data_with_accum3 postins/${file}
+        fi
+
+        loop=$(( $loop + 3 ))
+      done
+
+# DA case
+    elif [[ $STREAM = DA ]] ; then
+
+    # one hourly postprocessing to step 90
+      loop=0
+      while [[ $loop -le 90 ]] ; do
+
+       Day=$(( $loop / 24 ))
+       Hour=$(( $loop %% 24 ))
+       file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
+
+        if [[ $(( $loop %% 6 )) -eq 0 ]]; then
+          ln full_data_with_accum6 postins/${file}
+        elif [[ $(( $loop %% 3 )) -eq 0 ]]; then
+          ln full_data_with_accum3 postins/${file}
+        else
+          ln full_data postins/$file
+        fi
+
+        loop=$(( $loop + 1 ))
+      done
+
+    # three hourly to step 144
+      loop=93
+      while [[ $loop -le 144 ]] ; do
+
+        Day=$(( $loop / 24 ))
+        Hour=$(( $loop %% 24 ))
+        file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
+
+        if [[ $(( $loop %% 6 )) -eq 0 ]]; then
+          ln full_data_with_accum6 postins/${file}
+        else
+          ln full_data_with_accum3 postins/${file}
+        fi
+
+        loop=$(( $loop + 3 ))
+      done
+
+    # six hourly to step 240
+      loop=150
+      while [[ $loop -le 240 ]] ; do
+
+        Day=$(( $loop / 24 ))
+        Hour=$(( $loop %% 24 ))
+        file=`printf "ppt00%%2.2d%%2.2d00" $Day $Hour`
+
+        ln full_data_with_accum6b postins/${file}
+
+        loop=$(( $loop + 6 ))
+      done
+    fi  # end streams
+
+  fi  # FSFAMILY = "/fc"
 
   if [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     ls postins/* > dirlist
@@ -616,43 +818,50 @@ EOF
   #---------------------------------------------------------------------
 
   if [[ $STREAM = SCDA ]] ; then
-    if [[ $run_hourly_pp -eq 0 ]] ; then
-      post0="-57,"
-      post1="-0,-3,-6,-9,-12,-15,-18,-21,-24,-27,-30,-33,-36,-39,-42,-45,"
-      post2="-48,-51,-54,-57,-60,-63,-66,-69,-72,-75,-78,-81,-84,-87,-90,"
-    else
-      post0="-117,"
-      post1="-0,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-37,-38,-39,-40,-41,-42,-43,-44,-45,-46,-47,"
-      post2="-48,-49,-50,-51,-52,-53,-54,-55,-56,-57,-58,-59,-60,-61,-62,-63,-64,-65,-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89,-90,"
-    fi
-    post3="-93,-96,-102,-108,-114,-120,-126,-132,-138,-144,-150,-156,-162,"
-    post4="-168,-174,-180,-186,-192,-198,-204,-210,-216,-222,-228,-234,-240,"
-  else
-    post1="-0,-3,-6,-9,-12,-15,-18,-21,-24,-27,-30,-33,-36,-39,-42,-45,"
-    post2="-48,-51,-54,-57,-60,-63,-66,-69,-72,-75,-78,-81,-84,-87,-90,-93,"
-    post4="-168,-174,-180,-186,-192,-198,-204,-210,-216,-222,-228,-234,-240,"
-    if [[ $run_3hours_pp = 0 ]] ; then
-      post0="-57,"
-      post3="-96,-102,-108,-114,-120,-126,-132,-138,-144,-150,-156,-162,"
-    else
-      post0="-65,"
-      post3="-96,-99,-102,-105,-108,-111,-114,-117,-120,-123,-126,-129,-132,-135,-138,-141,-144,-150,-156,-162,"
-    fi
+    # one hour post processing to step 90
+    post0="-91,"
+    post1="-0,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,"
+    post2="-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36,-37,-38,-39,-40,-41,-42,-43,-44,-45,"
+    post3="-46,-47,-48,-49,-50,-51,-52,-53,-54,-55,-56,-57,-58,-59,-60,-61,-62,-63,-64,-65,-66,-67,"
+    post4="-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89,-90,"
+
+  elif [[ $LMACC = true ]] ; then
+    # 3 hourly to step 120
+    post0="-41,"
+    post1="-0,-3,-6,-9,-12,-15,-18,-21,-24,-27,-30,-33,"
+    post2="-36,-39,-42,-45,-48,-51,-54,-57,-60,-63,"
+    post3="-66,-69,-72,-75,-78,-81,-84,-87,-90,-93,-96,"
+    post4="-99,-102,-105,-108,-111,-114,-117,-120"
+
+  elif [[ $STREAM = @(LWDA|ELDA) ]] ; then
+    # 3 hourly to step 60
+    post0="-21,"
+    post1="-0,-3,-6,-9,-12,-15,-18,"
+    post2="-21,-24,-27,-30,-33,-36,"
+    post3="-39,-42,-45,-48,-51,-54,"
+    post4="-57,-60,"
+
+  elif [[ $STREAM = DA ]] ; then
+    # one hourly postprocessing to step 90
+    # three hourly to step 144
+    # six hourly to step 240
+    post0="-125,"
+    post1="-0,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,"
+    post2="-34,-35,-36,-37,-38,-39,-40,-41,-42,-43,-44,-45,-46,-47,-48,-49,-50,-51,-52,-53,-54,-55,-56,-57,-58,-59,-60,-61,-62,-63,-64,-65,"
+    post3="-66,-67,-68,-69,-70,-71,-72,-73,-74,-75,-76,-77,-78,-79,-80,-81,-82,-83,-84,-85,-86,-87,-88,-89,-90,-93,-96,-99,-102,-105,-108,-111,"
+    post4="-114,-117,-120,-123,-126,-129,-132,-135,-138,-141,-144,-150,-156,-162,-168,-174,-180,-186,-192,-198,-204,-210,-216,-222,-228,-234,-240,"
+
   fi
 
-  if [[ $FSFAMILY = "/fc" || $FSFAMILY = "/sens" ]] ; then
-    cat full_data >> namelistfc
-  fi
+  if [[ $FSFAMILY = "/fc" ]] ; then
+    cat full_data_with_accum6 >> namelistfc
 
-  if [[ $STREAM != "MAED" && $FSFAMILY = "/fc" ]] ; then
     getddh -o nmlsdh
     cat >> namelistfc <nmlsdh
-  fi
 
-  if [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
     cat >> namelistfc << EOF
       &NAMCT0
-        LFPOS = true,
+        NFPOS = 2,
         NFRSDI = 1,
         NFRDHP = $ddhprstep,
         NFRDHFD = 1,
@@ -682,6 +891,8 @@ EOF
         CFDIRLST = 'dirlist',
         CNPPATH  = 'postins',
         LSMSSIG  = $lsmssig,
+        ${CMETER:=}
+        ${CEVENT:=}
         LFDBOP=true,
         LSLAG=true,
       /
@@ -699,21 +910,27 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $OD_MODE = false ]] ; then
 
   WINDOW_OFFSET_4D=${WINDOW_OFFSET_4D:-0}
   
-  if [[ $ERA_MODE = true ]] ; then
-    post0="-28,"
-    post1="    -3,   -6,   -9,  -12,  -15,  -18,  -21,  -24,  -30,  -36,  -42," 
-  elif [[ $IFSMODE = @(3d_inc|3d_skf) ]] ; then
+  if [[ $ERA_POSTPROC = true ]] ; then
+    post0="-29,"
+    post1="    -3,   -6,   -9,  -12,  -15,  -18,  -21,  -24,  -27,  -30,  -36,  -42," 
+  elif [[ $IFSMODE = 3d_inc ]] ; then
     post0="-23,"
     post1="  -6, -12, -18, -24, -30, -36,"
   elif [[ $FSFAMILY = "/sens" ]] ; then
     post0="-26,"
     post1="  -0,  -3,  -6,  -9, -12, -18, -24, -30, -36,"
   elif [[ $LSATIMSIM = true ]] ; then
-    post0="-28,"
-    post1="  -0,  -3,  -6,  -9, -12, -15, -18, -21, -24, -30, -36,"
+    post0="-29,"
+    post1="  -0,  -3,  -6,  -9, -12, -15, -18, -21, -24, -27, -30, -36,"
+  elif [[ $LENKF = true ]] ; then
+     post0=-27
+     post1="  -3,  -6,  -9, -12, -15, -18, -24,  -27, -30, -36,"
+  elif [[ $STREAM = @(ENDA|ELDA) ]] ; then
+    post0=-35
+    post1="  -0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -12, -15, -18, -21, -24, -27, -30, -36,"
   else
-    post0=-26
-    post1="  -3,  -6,  -9, -12, -15, -18, -24, -30, -36,"
+    post0=-29
+    post1="  -0,  -3,  -6,  -9, -12, -15, -18, -21, -24, -27, -30, -36,"
     if [[ $FSFAMILY = "/fc" ]] && [[ $((WINDOW_OFFSET_4D %% 3)) -ne 0 ]]; then
       post0="$(( post0 - 1))"
       post1="  -$(( 3*(1 + WINDOW_OFFSET_4D/3) - WINDOW_OFFSET_4D)),$post1"
@@ -724,7 +941,15 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $OD_MODE = false ]] ; then
   post3="  -144,-156,-168,-180,-192,-204,-216,"
   post4="  -228,-240,"
 
-  if [[ $ERA_MODE = true ]] ; then
+  if [[ $LMACC = true ]] ; then
+    post0=-51
+    post1="  0, -3,  -6,  -9, -12, -15, -18, -21, -24, -27, -30, -33, -36, -39,"
+    post2="  -42, -45, -48, -51, -54, -57, -60, -63, -66, -69, -72, -75, -78, -81, -84, -87, -90, -93, -96,"
+    post3="  -99,-102,-105,-108,-111,-114,-117,-120,-132,-144,-156,-168,-180,-192,-204,-216,"
+    post4="  -228,-240,"
+  fi
+  
+  if [[ $ERA_POSTPROC = true ]] ; then
     nfrdhfd=1
     ndhfdts="-36,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-21,-22,-23,-24,-25,-26,-27,-28,-29,-30,-31,-32,-33,-34,-35,-36"
     nfrdhfz=1
@@ -738,7 +963,7 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $OD_MODE = false ]] ; then
   
   cat > namelistfc << EOF
   &NAMCT0
-    LFPOS = true,
+    NFPOS = 2,
     NFRSDI = 1,
     NFRDHP = $ddhprstep,
     NFRDHFD = $nfrdhfd,
@@ -760,6 +985,8 @@ if [[ $FSFAMILY = @("/fc"|"/sens") ]] && [[ $OD_MODE = false ]] ; then
     CFCLASS = '$CLASS',
     CTYPE   = 'fc',
     LSMSSIG  = $lsmssig,
+    ${CMETER:=}
+    ${CEVENT:=}
     LFDBOP   = true,
     LSLAG=true,
   /
@@ -772,11 +999,24 @@ EOF
   if [[ $FSFAMILY = "/sens" ]] ; then
     cat >>namelistfc  <reduced_data
   else
-    cat >>namelistfc  <full_data
+    cat >>namelistfc  <full_data_with_accum6
   fi
 
-  if [[ $ERA_MODE = true && $FSFAMILY = "/fc" ]] ; then
-    cat >> namelistfc <$DATA/an/namddh${hour}
+  if [[ $LOBS_SCREEN = true ]] ; then
+    cat >> namelistfc << EOFRB2
+      &NAMDDH
+          LHDEFG=false,
+          LHDZON=false,
+          LHDEFZ=false,
+          LHDDOP=false,
+          LHDEFD=false,
+          LHDGLB=false,
+          LHDPRG=false,
+          LHDHKS=false,
+  /
+EOFRB2
+  elif [[ $ERA_POSTPROC = true && $FSFAMILY = "/fc" ]] ; then
+      cat >> namelistfc <$DATA/an/namddh${hour}
   fi
 
 fi # not od
@@ -784,26 +1024,38 @@ fi # not od
 #=======================================================================
 # Short or delayed cut-off streams
 #=======================================================================
-
-if [[ $STREAM = SCDA ]] ; then
+if [[ $LOBSTATFC = true ]] ; then
+  cat >> namelistfc << EOF
+    &NAMGRIB
+      NLOCGRB=36,
+      NSTREAM=1249,
+      NENSFNB=$NUPTRA_RANGE,
+      NTOTENS=20,
+      NWINOFF=$anoffset,
+    /
+EOF
+elif [[ $STREAM = SCDA ]] ; then
   cat >> namelistfc << EOF
     &NAMGRIB
       NSTREAM=1026,
     /
 EOF
-elif [[ $STREAM = DCDA ]] ; then
+elif [[ $STREAM = LWDA ]] ; then
   cat >> namelistfc << EOF
     &NAMGRIB
-      NSTREAM=1028,
+      NLOCGRB=36,
+      NSTREAM=1247,
+      NWINOFF=$anoffset,
     /
 EOF
-elif [[ $STREAM = ENDA ]] ; then
+elif [[ $STREAM = ELDA ]] ; then
   cat >> namelistfc << EOF
     &NAMGRIB
-      NLOCGRB=1,
-      NSTREAM=1030,
+      NLOCGRB=36,
+      NSTREAM=1249,
       NENSFNB=$member,
       NTOTENS=$endamembers,
+      NWINOFF=$anoffset,
     /
 EOF
 elif [[ $STREAM = DAHC ]] ; then
@@ -823,21 +1075,18 @@ fi
 sensforce=false
 lgpqin=""
 if [[ $FSFAMILY = @("/fc"|"/sens") ]] ; then
-  if [[ -f $WDIR/nmi_required ]] || [[ $STREAM = MAED ]] ; then
+  if [[ $LENKF = true ]] ; then
     cat >> namelistfc << EOF
-      &NAMINI
-        NEINI=1,
+      &NAMDFI
+        RTDFI=$TSTEP,
+        RTDFIA=$TSTEP,
+        NEDFI=7,
+        NSTDFI=4,
+        NTPDFI=4,
+        TAUS=18000.,
       /
 EOF
-
-  else
-    cat >> namelistfc << EOF
-    &NAMINI
-      NEINI=0,
-    /   
-EOF
-
-  fi # nmi
+  fi
 
   if [[ $FSFAMILY = "/sens" ]] ; then
     ndiag=$( echo $TASK | cut -c 4-4 )
@@ -859,45 +1108,9 @@ EOF
 EOF
   fi
 
-  if [[ $STREAM = "MAED" ]] ; then
-    if [[ $INIMACONS -gt 0 ]] then
-      MANNCEP=0
-      MANMFR=0
-      MANDWD=0
-      MANUKM=0
-      INIMACONS=1
-    fi
-
-    cat >> namelistfc << EOF
-      &NAMGRIB
-        NLOCGRB=18,
-        NCONSENSUS = $INIMACONS,
-        NNCEP = $MANNCEP,
-        NMFR = $MANMFR,
-        NDWD = $MANDWD,
-        NUKM = $MANUKM,
-      /
-EOF
-  fi
-
 #-----------------------------------------------------------------------
 
   lsplit=true
-
-#=======================================================================
-# For ERA40, call the radiation hourly to ensure a proper feedback of
-# the radiation into the skin temperature.
-#
-# Call of radiation hourly until the end of the data
-# assimilation cycle length, is not necessary any more because 
-# high resolution forecast (>=511) is with 1 hour radiation frequency now.
-#=======================================================================
-
-  if [[ $OBPATH = era40 ]] ; then
-    radpar="NRADFR=-1,"
-  else
-    radpar=""
-  fi
 
   nvextr=$nextra
   if [[ $nvextr = 0 ]] ; then
@@ -921,7 +1134,11 @@ EOF
       NVEXTRAGB=$nvextragb
       NVEXTR2GB=$nvextr2gb
     /
+    &NAMDYNA
+      LGRADSP=true,
+    /
     &NAMDYN
+     LGPSTRESS=false,
       $betavalue
     /
     &NAMIOS
@@ -944,10 +1161,9 @@ EOF
       $(echo $gems_grg  | perl -pe 's/!/\n/g')
       $(echo $gems_aero | perl -pe 's/!/\n/g')
       $(echo $gems_trac | perl -pe 's/!/\n/g')
+      $(echo $chem_list | perl -pe 's/!/\n/g')
     /    
-    &NAERAD
-      $leco2var
-      $radpar
+    &NAMRLX
     /
     &NAMPAR0
       NPROC=$NPES,
@@ -982,14 +1198,40 @@ EOF
     /
 EOF
 
-if [[ $LCOUPLO4 = true ]] ; then
+if [[ $LMACC = true ]] ; then
+ if [[ $LCHEM = true ]] ; then
+  cat >> namelistfc << EOF
+    &NAMCHEM
+    CHEM_SCHEME="${CHEM_SCHEME}",
+    LCHEM_DIA=$LCHEM_DIA,
+    LCHEM_DIAC=$LCHEM_DIAC,
+    LCHEM_LIGHT=$LCHEM_LIGHT,
+    LCHEM_ACNOX=$LCHEM_ACNOX,
+    LCHEM_0NOX=$LCHEM_0NOX,
+    LCHEM_NOXADV=$LCHEM_NOXADV,
+    LCHEM_ANAO3=$LCHEM_ANAO3,
+    LCHEM_DDFLX=$LCHEM_DDFLX,
+    /
+ &NAMVOLCANO
+  LVOCENS=.true.,
+  SVOCLAT=64.41,
+  SVOCLON=-17.32,
+  NVOCDATES=1,
+  IVOCSTART(1)=$BASETIME,
+  SEMIVOC(1)=1000.0,
+  SLVOC1(1)=10.0
+  SLVOC2(1)=5.0,
+/
+
+
+EOF
+ fi
+fi
+
+if [[ $FAMILY = */ifs_ctm/fcgroup1 && $LDIA_GRG = true ]] ; then
   cat >> namelistfc << EOF
      &NAMDDH
        LHDEFG=true,
-       LHDZON=false,
-       LHDEFZ=false,
-       LHDDOP=false,
-       LHDEFD=false,
        LHDGLB=true,
        LHDPRG=true,
        LHDHKS=true,
@@ -1002,10 +1244,14 @@ fi
 #=======================================================================
 
 if [[ $ENDANENS -gt 0 ]] ; then
-  if [[ $member -gt 0 ]] ; then
-    lspsdt=%SETSPPT:.true.%
-  else
+  if [[ $LENKF = true ]] ; then
     lspsdt=.false.
+  else
+    if [[ $member -gt 0 ]] ; then
+      lspsdt=%SETSPPT:.true.%
+    else
+      lspsdt=.false.
+    fi
   fi
 
   cat >> namelistfc << EOF
@@ -1044,9 +1290,9 @@ fi
       NSTPW=${nstpw},
       LWCUR=${lcurr},
       LEO3CH=$LOZONECH,
-      LERA40=${ERA_fields},
       LECURR=${lcurr},
       LECO2DIU=${lco2diu},
+      LNEEONLINE=${LNEE_ONLINE},
       $(echo $gems_co2_flux_setup | perl -pe 's/!/\n/g')
       LVDFTRAC=.true.,
       LMFTRAC=.true.,
@@ -1054,22 +1300,51 @@ fi
     /   
 EOF
 
+# MACC Aerosol namelist
+  if [[ $LMACC = true ]] ; then
+    if [[ $LAERO = true ]] ; then
+    cat >> namelistfc << EOF
+      &NAEAER
+        LAERNGAT=true,
+        LAERSCAV=true,
+        LAERGTOP=true,
+        LAERHYGRO=true,
+        LAERSEDIM=true,
+        LAERDRYDP=true,
+        LAERSURF=true,
+        NDDUST=3,
+        NSSALT=1,
+        RDDUAER(34)=0.8,
+        RDDUAER(37)=0.6,
+        LAERLISI=true,
+      /
+     &NAERAD
+        NRPROMA=0,
+        RMUZUV=0.01,
+        NUVTIM=72,
+        NRADUV=-1,
+        NUV=24,
+        LUVPROC=${luvproc},
+      /
+EOF
+    fi  # end of aerosol namelist
+  fi
+
 fi # fsfamily = /fc or /sens
 
 #################general forecast################
 if [[ $FSFAMILY = "/gfc" ]] || \
    [[ $FSFAMILY = "/fc" && $run_gfc = yes ]] ; then
-  if [[ $STREAM = MAED ]] ; then
-    cat > namelistfc << ++end++
-%include <ifsnam.eps_fc.h>
-++end++
-  else
-    cat > namelistfc << ++end++
+  cat > namelistfc << ++end++
 %include <ifsnam.fc.h>
 ++end++
-  fi
+# Relaxation namelist
+  cat >> namelistfc << EOF
+  &NAMRLX
+  /
+EOF
 
-  if [[ $LGHG = true || $LGRG = true || $LAERO = true || $LTRAC = true ]] ; then
+  if [[ $LMACC = true ]] ; then
     export GEMS_GHG=$gems_ghg
     export GEMS_GRG=$gems_grg
     export GEMS_AERO=$gems_aero
@@ -1077,26 +1352,79 @@ if [[ $FSFAMILY = "/gfc" ]] || \
     export GHG_NAM=$ghg_nam$lrch4_nam
     export GRG_NAM=$grg_nam
     export AERO_NAM=$aero_nam
+    export AEROML_EXTRA_NAM=$aeroml_extra_nam
+    export UVML_EXTRA_NAM=$uvml_extra_nam
     export TRAC_NAM=$trac_nam
     export NGHG=$nghg
     export NCH4=$nch4
     export NGRG=$ngrg
     export NAERO=$naero
+    export NAEROML_EXTRA=$naeroml_extra
+    export NUVML_EXTRA=$nuvml_extra
     export NTRAC=$ntrac
     export NGHGSFC=$nghgsfc
     export GHG_SFC_NAM=$ghg_sfc_nam
     export GHG_TC_NAM=$ghg_tc_nam
     export LCO2DIU=$lco2diu
+    export LNEEONLINE=$LNEE_ONLINE
     export GRG_TC_NAM=$grg_tc_nam
     export NAEROSFC=$naerosfc
     export AERO_SFC_NAM=$aero_sfc_nam
+    export NAEROAOD=$naeroaod
+    export AERO_AOD_NAM=$aero_aod_nam
+    export NAEROPM=$naeropm
+    export AERO_PM_NAM=$aero_pm_nam
     export TRAC_TC_NAM=$trac_tc_nam
     export GEMS_CO2_FLUX_SETUP=$gems_co2_flux_setup
+    export LFIRE=$lfire
 
-    perl $TRUE_TMPDIR/gems_ifsnam.pl < namelistfc > namelistfc.gems
+    perl $TMPDIR/gems_ifsnam.pl < namelistfc > namelistfc.gems
     mv namelistfc.gems namelistfc
+
+# setup chemistry 
+    if [ ${LCHEM} = true ] ; then  
+#    export for namlist prep  
+     export CHEM_LIST=$chem_list
+     export CHEM_SFC_NAM=$chem_sfc_nam
+     export CHEM_TC_NAM=$chem_tc_nam
+#    NCHEMSFC should be number of post processed tc sfc extra fields for chemistry 
+     export NCHEMSFC=$nchemsfc
+     export CHEM_NAM=${chem_nam}212255,212254
+     export NCHEM=$(( nchem + 2 ))
+   
+     rm -f  namelistfc.chem 
+     perl $TMPDIR/chem_ifsnam.pl < namelistfc > namelistfc.chem
+  cat >> namelistfc.chem << EOF
+    &NAMCHEM
+    CHEM_SCHEME="${CHEM_SCHEME}",
+    LCHEM_DIA=$LCHEM_DIA,
+    LCHEM_DIAC=$LCHEM_DIAC,
+    LCHEM_LIGHT=$LCHEM_LIGHT,
+    LCHEM_ACNOX=$LCHEM_ACNOX,
+    LCHEM_0NOX=$LCHEM_0NOX,
+    LCHEM_NOXADV=$LCHEM_NOXADV,
+    LCHEM_ANAO3=$LCHEM_ANAO3,
+    LCHEM_DDFLX=$LCHEM_DDFLX,
+    /
+ &NAMVOLCANO
+  LVOCENS=.true.,
+  SVOCLAT=64.41,
+  SVOCLON=-17.32,
+  NVOCDATES=1,
+  IVOCSTART(1)=$BASETIME,
+  SEMIVOC(1)=1000.0,
+  SLVOC1(1)=10.0
+  SLVOC2(1)=5.0,
+/
+EOF
+     mv namelistfc.chem namelistfc
+
+    fi
   fi
 fi
+
+####### adapt namelistfc to select the longrange forcing  ######################
+[[ $LONGRANGE_FORCING = true ]] && longrange_forcing -n namelistfc
 
 #################montecarlo######################
 if [[ $FSFAMILY = @("/mc"|"/assim"|"/control"|"/refc") ]] ; then
@@ -1135,7 +1463,6 @@ if [[ $LMODERR = true ]] ; then
   &NAMMODERR
    NTYPE_MODERR=${NTYPE_MODERR},
    NORDER_MODERR=${NORDER_MODERR},
-   WEAK4D_INTERV=0.0,
   /
 ++end++
 else
@@ -1166,7 +1493,7 @@ fi
 export fclen=%FCLENGTH%
 %nopp
 cat > touch_restart_files.pl << 'EOF'
-#!/usr/local/apps/perl/bin/perl
+#!/usr/bin/env perl
 
 # Touch restart files to be written
 # Author: Mats Hamrud
@@ -1212,6 +1539,19 @@ chmod u+x touch_restart_files.pl
 
 ./touch_restart_files.pl || echo "Touching restart files failed"
 
+#=======================================================================
+# To force read of vertical level coefficients, set llforce_read=true
+#=======================================================================
+
+llforce_read=false
+cat >> namelistfc <<EOF
+  &NAMVV0
+    LLFORCE_READ=$llforce_read,
+  /
+EOF
+if [[ $llforce_read = true ]] ; then
+  cat $DATA/ifs/vtable_L${LEVELS} >> namelistfc
+fi
 
 cat $DATA/ifs/namelist_$IFS_CYCLE >> namelistfc
 if [[ $OD_MODE = true ]] ; then
@@ -1259,7 +1599,7 @@ else
   done
 fi
 
-for i in $XDATA/$IFS_CYCLE/climate/* ; do
+for i in $XDATA/$IFS_CYCLE/$CLIMVERSION/* ; do
   ires=$(basename $i)
   if [ $( print $ires | grep '^[0-9]' ) ] ; then
     rm -f $ires
@@ -1269,6 +1609,16 @@ done
 
 rm -f rtable*
 ln  -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 ulimit -c 0
 
 #=======================================================================
@@ -1317,33 +1667,43 @@ fi
 
 get_exe -f ifsMASTER
 
-if [[ $LCOUPLO4 = true ]] ; then
-  rm -f  *.xml
-  rm -f  *job
-  rm -f  /system.conf
-  ln -s  $WDIR/*.xml .
-  cp $WDIR/*job .
-  cp $WDIR/system.conf .
+if [[ $LMACC = true ]] ; then
 
-  echo ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER   >> ifsjob
-  
- if [[ $CTM_MODEL = mozart ]] ; then
-  ln -s ${WDIR}/r${BASETIME}.nc .
-  rm -f mz3.106.dat 
-  ln -s  $WDIR/mz3.106.dat .
-  rm -f *.nml
-  ln -s  $WDIR/*.nml .
-  mkdir hist || true 
-  mkdir rest || true 
- fi
-
- if [[ $CTM_MODEL = tm5 ]] ; then
-  rm -f tm5_times.in
-  ln -s  $WDIR/tm5_times.in
-  rm -f tm5.rc
-  ln -s  $WDIR/tm5.rc .
-
+  if [[ $LCHEM = true ]] ; then
+    if [[ $CHEM_SCHEME = 'tm5' ]] ; then
+      rm -f tm5_fintwb
+      ln -s $DATA/tm5_fintwb  . 
+      rm -f uars_ratio.txt
+      ln -s $DATA/uars_ratio.txt  . 
+      rm -f tropo_look_up_cbmhybrid.dat
+      ln -s $DATA/tropo_look_up_cbmhybrid.dat  . 
+      rm -f aerosol_reduce.dat
+      ln -s $DATA/aerosol_reduce.dat  . 
+      rm -f OMI.data.extraterrest
+      ln -s $DATA/OMI.data.extraterrest  . 
+    fi 
   fi 
+
+  if [[ $LCOUPLO4 = true ]] ; then
+    rm -f  *.xml
+    rm -f  *job
+    rm -f  /system.conf
+    ln -s  $WDIR/*.xml .
+    cp $WDIR/*job .
+    cp $WDIR/system.conf .
+
+    echo ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER   >> ifsjob
+  
+    if [[ $CTM_MODEL = mozart ]] ; then
+      ln -s ${WDIR}/r${BASETIME}.nc .
+      rm -f mz3.5.macc.dat 
+      ln -s  $WDIR/mz3.5.macc.dat .
+      rm -f *.nml
+      ln -s  $WDIR/*.nml .
+      mkdir hist || true 
+      mkdir rest || true 
+    fi
+  fi
 fi
 
 #-----------------------------------------------------------------------
@@ -1377,19 +1737,16 @@ if [[ $ARCH = ibm_power* ]] ; then
     if [[ $FDB_STREAM = sens ]] ; then
       fdb_type=sf
       diagn="-diagnostic $ndiag"
-    elif [[ $FDB_STREAM = enda ]] ; then
+    elif [[ $FDB_STREAM = elda ]] ; then
       fdb_number=$member
     fi
-
-    if [[ $STREAM = MAED ]] ; then
-      orig="-origin $INIORIGIN"
-      if [[ $INIORIGIN = @(CONS|cons) ]] ; then
-        orig="-origin consensus"
-      fi
-    else
-      orig=""
+    fdb_stream=$FDB_STREAM
+    fdb_wstream=$FDB_WSTREAM
+    if [[ $LOBSTATFC = true ]] ; then
+       fdb_number=$NUPTRA_RANGE
+       fdb_stream=elda
+       fdb_wstream=ewla
     fi
-
 
     if [[ $STREAM = EFHC ]] || [[ $STREAM = DAHC ]] ; then
       refdate="-refdate $HC_REFDATE"
@@ -1399,13 +1756,22 @@ if [[ $ARCH = ibm_power* ]] ; then
 
     epstype=${EPSTYPE:=none}
     if [[ $epstype != sv ]] ; then
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  $orig \
+      if [[ $fdb_stream = @(elda|lwwv|lwda|ewla) ]] ;then
+         anoffsetstr="-w $anoffset"
+      else
+         anoffsetstr=""
+      fi
+      rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER  \
              -D $date  -T ${hour}00  -t $fdb_type  $diagn \
-             -N $fdb_number $refdate
-
+             -N $fdb_number $refdate $anoffsetstr
+      if [[ $fdb_wstream = @(elda|lwwv|lwda|ewla) ]] ;then
+         anoffsetstr="-w $anoffset"
+      else
+         anoffsetstr=""
+      fi
       if [[ $WAVE = yes ]] ; then
-        rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  $orig \
-               -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number $refdate
+        rmfdb.sh  -f 0  -c $CLASS  -s $fdb_wstream  -v $EXPVER  \
+               -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number $refdate $anoffsetstr
       fi
     fi
   fi
@@ -1416,6 +1782,13 @@ fi
 #-----------------------------------------------------------------------
 export EC_PROFILE_HEAP=1  # Enabled
 #export EC_PROFILE_HEAP=0  # Disabled
+
+#-----------------------------------------------------------------------
+# Link reference field for relaxation
+#-----------------------------------------------------------------------
+if [[ ${LRELAX:-false} = true ]] ; then
+  ln -s $WDIR/rlxshml RELAXSH
+fi
 
 #-----------------------------------------------------------------------
 #  Run the model
@@ -1436,14 +1809,21 @@ run_parallel ifsMASTER -f h%FCLENGTH% -t $timestep -v ecmwf -e $EXPVER \
   else 
     banner "FC failed" || :
   fi
+  if [[ $LMACC = true && $LCOUPLO4 = true ]] ; then
+    touch moz.0.tail
+    [[ -f moz.0 ]] && tail -50 moz.0 > moz.0.tail
+  fi
   ls -l
   set +e
-  cat NODE.*
-  cat ifs.stat
-  cat stdo.*
-  cat stderr.*
-  cat ifs.log
-  cat ifs.err
+  safecat NODE.*
+  if [[ $LMACC = true  && $LCOUPLO4 = true ]] ; then
+    safecat moz.0.tail
+  fi
+  safecat ifs.stat
+  safecat stdo.*
+  safecat stderr.*
+  safecat ifs.log
+  safecat ifs.err
   set -e
   if [ $xxx = 30 ]; then
     SMSSTOP
@@ -1490,56 +1870,45 @@ fi
 #-----------------------------------------------------------------------
 # Put CTM_OUTPUT to $DATA 
 
-if [[ $LCOUPLO4 = true ]] ; then
+if [[ $LMACC = true ]] ; then
+ if [[ $LCOUPLO4 = true ]] ; then
 
-if [[ $CTM_MODEL = mocage ]] ; then
-tar cf $DATA/mocage_out_${BASETIME}.tar  ./HMGLOB2*.nc
-rm -f ./HMGLOB2*.nc
-fi
+  if [[  $FAMILY = */fc ||  $FAMILY = */fclong ||  $FAMILY = */ifs_ctm/fcgroup1 ]] ; then
+    if [[ $CTM_MODEL = mozart ]] ; then
+      CHECK_DIR  $WDIR/mozart_hist
+      ifile=1 
+      while [[ $ifile -le 9 ]] ; do
+        hfile=./hist/h000${ifile}.nc
+        hafile=./hist/ha000${ifile}.nc
+        if [[ -e $hfile ]] ; then
+          mv  -f  $hfile $WDIR/mozart_hist/h${BASETIME}_D${ifile}.nc
+        fi
+        if [[ -e $hafile ]] ; then
+          mv  -f  $hafile $WDIR/mozart_hist/ha${BASETIME}_D${ifile}.nc
+        fi
+        ifile=$((ifile + 1))
+      done
+    fi
+  fi
 
-if [[  $FAMILY = */fclong ||  $FAMILY = */ifs_ctm/fcgroup1 ]] ; then
-  if [[ $CTM_MODEL = mozart ]] ; then
-   if [[ -e ./hist/h0001.nc ]] ; then
-    mv  -f  ./hist/h0*.nc $DATA/h${BASETIME}.nc
-   fi
-
-   if [[ -e ./hist/ha0001.nc ]] ; then
-     mv  -f  ./hist/ha0*.nc $DATA/ha${BASETIME}.nc
-   fi
+ fi 
+ if [[ $LCHEM = true ]] ; then
+  if [[ $LCHEM_DIA = true ]] ; then
+     grep MASSDIA NODE.001_01  > $DATA/massdia_chem__${EXPVER}_${BASETIME}.txt
+  fi
  fi
-
- if [[ $CTM_MODEL = tm5 ]] ; then
-   mv ../tm5_output/*  $DATA 
- fi
-
 fi
-
-if [[ $LDIA_GRG = true ]] ; then
-  grep TOTAL ifs.err.0 > $DATA/ifs_tm_${EXPVER}_${BASETIME}.txt
-fi
-
-# Put Mocage restart files to $DATA 
-if [[ $CTM_MODEL = mocage ]] ; then
-    rm -f ./HMGLOB22+${BASETIME}
-   for icf in ./HMGLOB22*
-     do
-      mv  $icf $DATA
-     done
-fi
-
-fi 
-
 
 ls -la $WDIR $ADIR .
 
 set +e
-cat ifs.stat
-cat stdo.lst
-cat stderr.lst
-cat ifs.log
-cat ifs.err
+safecat ifs.stat
+safecat stdo.lst
+safecat stderr.lst
+safecat ifs.log
+safecat ifs.err
 set -e
 
-smsmeter step %FCLENGTH%
+xmeter step %FCLENGTH%
 
 exit

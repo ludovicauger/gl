@@ -42,9 +42,11 @@ cat  >$TMPDIR/stagemars  <<\_eof_stagemars
 %include <stagemars>
 _eof_stagemars
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -65,7 +67,10 @@ set +a
 
 edaflag="-n 0/to/$N_PERT_AN"
 
-stagemars  -c $INICLASS  -t $INITYPE  -x $INIEXPVER  -v $INILEVELSENDA -l \
+# override config.h INILEVELS with SMS variable if present
+inilevels=%INILEVELS:${INILEVELS}%
+
+stagemars  -c $INICLASS  -t $INITYPE  -x $INIEXPVER  -v $inilevels -l \
            -S $INISTEP  -r $INISTREAM  $edaflag
 
 %include <endt.h>

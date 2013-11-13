@@ -76,11 +76,19 @@ LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
  &   .FALSE.,.TRUE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.TRUE.,.FALSE./)
+ &   .FALSE.,.TRUE.,.FALSE.,.FALSE.,.FALSE. ,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.TRUE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in hretr
 LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -94,6 +102,10 @@ LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
 ! Note: This is not yet working correctly
 LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&

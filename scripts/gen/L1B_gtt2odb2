@@ -1,0 +1,190 @@
+#!/bin/ksh
+:
+#L1B_gtt2odb2 version:  20120731
+set -euxv
+#=======================================================================
+#
+#     Script L1B_gtt2odb2
+#     -------------------------------
+#
+#     Purpose     : Create ODB-2 file from L1B EE and GTT output files
+#
+#     Usage       : L1B_gtt2odb2
+#     -----
+#
+#============================================================================
+set +v
+
+pwd
+
+#------------------------------------------
+# 1. First get the predicted orbit information
+#------------------------------------------
+
+# Get the GTT file name
+
+gtt_file=''
+
+ls "$WDIR"/GROUND_TRACK_*.txt | {
+    while read line; do
+        if [[ "x$gtt_file" != x ]]; then
+            print -u 2 "${0##*/}: more than one GTT output file found in $WDIR! STOP."
+            exit 1
+        fi
+        gtt_file=${line##*/}
+    done
+}
+
+if [[ "x$gtt_file" == x ]]; then
+    print -u 2 "${0##*/}: GTT output file not found in $WDIR. STOP."
+    exit 1
+fi
+
+
+# Clean start
+
+rm -f *.hdr
+rm -f gtt2simulobstmp1.*
+
+
+#------------------------------------------------------
+# gtt2simulobs_preproc: Preprocessing of the GTT output:
+# Convert days_since_2000 column into yyyymmdd
+# and hhmmss columns.
+# Columns after preprocessing:
+#   1: date (yyyymmdd)
+#   2: time (hhmmss)
+#   3: orbit number
+#   4: seconds after crossing equator
+#   5: longitude, nadir (0 - 356 deg)
+#   6: latitude, nadir (-90 - 90 deg)
+#   7: longitude, off nadir
+#   8: latitude, off nadir
+#------------------------------------------------------
+
+tmpfl1=gtt2simulobstmp1.$$
+cat /dev/null > $tmpfl1
+
+module load python || :
+
+gtt2simulobs_preproc < $WDIR/$gtt_file > $tmpfl1
+
+linecount=$(cat $tmpfl1 | wc -l)
+
+#-------------------------------
+# 2. Write the hdr information 
+#-------------------------------
+
+#number of rows (per type), for reading
+echo $linecount > ${BASETIME}_predic_orbit.hdr
+
+# write out: date, time lat, lon, type, seqno
+# nadir is type=0, off-nadir type=1
+# first write out off-nadir
+awk '{print $1,$2,$8,$7,1,NR}' $tmpfl1 >> ${BASETIME}_predic_orbit.hdr
+# next write out nadir
+awk '{print $1,$2,$6,$5,0,NR}' $tmpfl1 >> ${BASETIME}_predic_orbit.hdr
+
+# directory to put results in
+[[ -d $WDIR/aeolus_auxmet_dir ]] || mkdir $WDIR/aeolus_auxmet_dir
+
+cp ${BASETIME}_predic_orbit.hdr $WDIR/aeolus_auxmet_dir
+
+rm -f $tmpfl1
+
+#--------------------------------------------------------
+# 3.  Prepare files and directories 
+#     for the L1B_pred_orb_to_ODB executable:
+#--------------------------------------------------------
+
+process_dir=$DATA/aeolus_process
+cd $process_dir
+pwd
+#remove any old files - some left by other scripts for previous cycle
+rm -f $WDIR/aeolus_auxmet.1.odb
+rm -rf $WDIR/ECMA.aeolus_auxmet*
+rm -rf $process_dir/JobOrder.*.xml
+rm -rf $process_dir/L1B_gtt2odb2_dir
+rm -rf $process_dir/testoutput*
+rm -rf $process_dir/run_script
+
+# Create the L1B_gtt2odb2_dir within $process_dir
+CHECK_DIR L1B_gtt2odb2_dir
+cd L1B_gtt2odb2_dir
+
+# extract date-time info for directory structure
+# $BASETIME=yyyymmddhh
+#           1234567890
+
+# some parameters for the L1B_pred_orb_to_ODB script
+cycle_val=`substring $BASETIME 9 10`
+today_val=`substring $BASETIME 1 8`
+yesterday=$( newdate  $BASETIME  -24 )
+yest_val=`substring $yesterday 1 8`
+
+source_dir_l1bEE=$DATA/aeolus_process/L1B_files/${BASETIME} 
+
+L1B_data_present='true'   # default value
+# Copy L1B files from the retrieved location to the current directory
+cp ${source_dir_l1bEE}/AE_*_ALD_U_N_1B_*.TGZ . || L1B_data_present='false'
+
+if [[ $L1B_data_present = 'false' ]]; then
+  echo "L1B data cannot be found"
+fi
+
+# List available L1B files in the current directory
+ls -1 AE_????_ALD_U_N_1B_*.TGZ | awk -F. '{print $1}' > l1b_file_list.txt
+
+count=0  # counter for no. of L1B files
+# Loop over L1B files and uncompress
+for l1b_file in `cat l1b_file_list.txt` ; do
+  mv ${l1b_file}.TGZ ${l1b_file}.tar.gz
+  gunzip ${l1b_file}.tar.gz
+  tar xvf ${l1b_file}.tar
+  count=$(($count + 1))
+done
+
+# check if predicted orbit .hdr file available
+if [[ -f $WDIR/aeolus_auxmet_dir/${BASETIME}_predic_orbit.hdr ]] ; then
+  predict_orbit_file=$WDIR/aeolus_auxmet_dir/${BASETIME}_predic_orbit.hdr
+else
+  predict_orbit_file='missing'
+fi
+
+#check on presence of L1B files
+if [[ $count -eq 0 ]] ; then
+  L1B_list='missing'
+else
+  L1B_list=`cat l1b_file_list.txt`
+fi
+
+#--------------------------------------------------------
+# 4.  Call L1B_pred_orb_to_ODB executable to:
+# a)  Extract L1B EE geolocation data
+# b)  Write L1B EE geolocation to ODB-2
+# c)  Read in predicted orbit geolocation from *_predic_orbit.hdr
+# d)  Only write predicted orbit to ODB-2 if not clashing with L1B
+#--------------------------------------------------------
+
+#----------------------------------------------------
+# Run the L1B+pred_orbit geolocation to ODB-2 tool
+#----------------------------------------------------
+logname_geol_to_odb="testoutput.L1B_gtt2odb2"
+$BINS/aeolus_bins/L1B_geolocation_extraction/L1B_pred_orb_to_ODB ${cycle_val} ${today_val} ${yest_val} ${LEVELS} ${predict_orbit_file} ${L1B_list} > ${logname_geol_to_odb}
+
+# move odb over to $WDIR
+rm -f $WDIR/aeolus_auxmet.1.odb
+if [[ -f aeolus_auxmet.odb ]] ; then
+  mv -f aeolus_auxmet.odb $WDIR/aeolus_auxmet.1.odb
+else
+  echo "aeolus_auxmet.odb not found"
+fi
+
+#some tidying
+rm -rf AE_????_ALD_U_N_1B_*
+rm -f  l1b_file_list.txt
+rm -rf ECMA.aeolus_auxmet
+
+
+echo "Finished L1B_gtt2obd2"
+

@@ -1,0 +1,150 @@
+#!/bin/ksh
+# Script to extract one or more named columns of data from a C-IFS
+# table file, optionally with a condition on the value of another
+# column. Usage is
+#
+# get_table_columns [-w column=value] tablefile column [column2 column3 etc.]
+#
+# where each of the column names should correspond exactly to one of
+# the column titles in the tablefile. The entries for a given column
+# are returned on a single line of standard output. To restrict the
+# entries returned to just those for which another column contains a
+# given value use the -w option in the form -w column=value. Thus to
+# get the names of the entries for which drydep=true use ...  
+#
+# get_table_columns -w drydep=true table.txt name
+#
+# Author: Luke Jones.
+
+set -eu
+
+function usage
+{
+  echo Usage: get_table_column \[-w column=value\] tablefile column >&2
+}
+
+# Process the options. If a -w condition option has been supplied then
+# set condition_column to the name of the column we're testing and
+# condition_value to the name of the requested value.
+condition_column=""
+condition_value=""
+while getopts w: OPT ; do
+  case $OPT in
+    w) condition_column=${OPTARG%%=*}
+       condition_value=${OPTARG##*=}
+       if [[ $condition_column = $OPTARG ]] ; then
+         echo ERROR: -w argument must be of form column=value >&2
+         usage
+         exit 1
+       fi
+       ;;
+    *) echo ERROR: unrecognised option: $OPT >&2
+       usage
+       exit 1;;
+  esac
+done
+shift $(($OPTIND-1))
+
+# Get the name of the table file.
+tablefile=${1:-}
+if [[ -z $tablefile ]] ; then
+  echo ERROR: no table filename supplied >&2
+  usage
+  exit 1
+fi
+
+# Get the names of the columns for which to retrieve data.
+columns2get=""
+while [[ -n ${2:-} ]] ; do
+  columns2get="$columns2get $2"
+  shift
+done
+if [[ -z ${columns2get##+( )} ]] ; then
+  echo ERROR: no column name supplied >&2
+  usage
+  exit 1
+fi
+
+# The table should have a single header line.
+nheaderlines=1
+
+# Calculate the total number of entries in the file. (The perl bit
+# ensures that a final newline gets fed to wc, even if there isn't one
+# in the file, otherwise wc reports one line too few).
+total_entries=`perl -pe 's{.*(\n)?}{\n}' $tablefile | wc -l`
+total_entries=$((total_entries-$nheaderlines))
+
+# Get the column names as a space-separated list.
+read table_cols < $tablefile
+table_cols=`echo $table_cols | perl -pe 's{ *, *}{,}g ; s{ }{_}g ; s{,}{ }g'`
+
+# A function to get the values, or a select subset of the values, for
+# a single column.
+function get_1column
+{
+  # The name of the column to get.
+  typeset column2get=$1
+  shift
+  # An optional subset of entries numbers, counting from 1. If
+  # supplied, only these entries will be returned.
+  typeset entries2get="${*:-}"
+  # Loop over the columns in the table until we find the index of the
+  # column we want.
+  typeset found=0
+  typeset icol=0
+  typeset table_col
+  for table_col in $table_cols
+  {
+    if [[ $table_col = $column2get ]] ; then
+      found=1
+      break
+    fi
+    icol=$((icol+1))
+  }
+  if (( ! $found )) ; then
+    echo ERROR: failed to find column $column2get in $tablefile >&2
+    exit 1
+  fi
+  # A command to extract all the values for the column, excluding the
+  # header lines.
+  typeset extract="cut -f $((icol+1)) -d , $tablefile \
+    | sed -n $((nheaderlines+1))',\$p'"
+  # If the column contains blank entries then these will be lost the
+  # way this script is written at the moment. This could lead to
+  # confusion, so check for this now.
+  if (( `eval $extract | \grep -E '[^ ]' | wc -l` != $total_entries )) ; then
+    echo ERROR: missing entries in column \"$column2get\" in $tablefile >&2
+    exit 1
+  fi
+  # Return the values. If we're only returning a subset then use sed
+  # to pick out the right line numbers.
+  if [[ -z $entries2get ]] ; then
+    eval $extract
+  else
+    typeset sed_cmd=`echo $entries2get | perl -pe 's{(\d+) *}{\1p;}g'`
+    eval $extract | sed -n $sed_cmd
+  fi
+}
+
+# If a condition column has been supplied then get the indices of the
+# entries for which the condition is satisfied.
+if [[ -n $condition_column ]] ; then
+  ok_entries=`get_1column $condition_column \
+     | grep -En "^ *$condition_value *\$" \
+     | cut -f 1 -d :`
+  # If this is none then use an out-of-range entry number.
+  if [[ -z $ok_entries ]] ; then
+    ok_entries=$((total_entries+1))
+  fi
+else
+  ok_entries=""
+fi
+
+# Loop over the required columns and echo the values.
+icolumn2get=0
+for column2get in $columns2get
+{
+  values=`get_1column $column2get $ok_entries`
+  echo $values
+  icolumn2get=$((icolumn2get+1))
+}

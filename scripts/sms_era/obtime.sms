@@ -1,6 +1,6 @@
 %manual
 
-Description:  Plot ERA40 synoptic maps and screening statistics
+Description:  Plot observation monitoring time-series
 
 %end
 
@@ -30,32 +30,34 @@ chmod u+x $TMPDIR/*
 # Obstat time series
 #============================================================
 
+ERAFS=${ERAFS:=false}
+
 next_cycle=$( newdate  $BASETIME  $PERIOD_4D )
 next_day=$( substring  $next_cycle  7  8 )
 this_day=$( substring  $BASETIME    7  8 )
 
-if [[ $this_day -ne $next_day ]]  ; then
+if [[ $this_day -ne $next_day && $WINDOW_LENGTH_4D -le 12 ]] || [[ $WINDOW_LENGTH_4D = 24 ]] ; then
 
    # Show the last year
    STARTTIME=$( newdate -D $BASETIME -364 )00
    [[ $STARTTIME -lt $INITIME ]] && STARTTIME=$INITIME
 
    MYTASK=`echo $TASK | sed -e 's/obtime_//'`
-   if [[ $OWNER = eras ]] ; then
+   if [[ $ERAFS == true ]] ; then
      WEBPRODUCTS=$ERAPRODUCTS
    else
      WEBPRODUCTS=$WROOT
    fi
-   if [[ $MYTASK != cond_number ]] ; then
+   if [[ $MYTASK != cond_number && $MYTASK != varbc ]] ; then
      export EXEDIR=$WEBPRODUCTS/$EXPVER/obtime/$MYTASK
    else
      export EXEDIR=$WEBPRODUCTS/$EXPVER/obtime
    fi
    CHECK_DIR $EXEDIR
 
-   export TIMESERIES=true
-   export VARBC_PARAMS=false
-   export CONDITION_NUMBER=false
+   export TIMESERIES=${TIMESERIES:-true}
+   export VARBC_PARAMS=${VARBC_PARAMS:-false}
+   export CONDITION_NUMBER=${VARBC_PARAMS:-false}
 
    if [[ $MYTASK = conv ]] ; then
      export ts_obstypes="UPPERAIR SURF"
@@ -90,12 +92,23 @@ if [[ $this_day -ne $next_day ]]  ; then
      export ts_obstypes="AMSU-B"
    elif [[ $MYTASK = mhs ]] ; then
      export ts_obstypes="MHS"
+   elif [[ $MYTASK = atms ]] ; then
+     export ts_obstypes="ATMS"
+   elif [[ $MYTASK = cris ]] ; then
+     export ts_obstypes="CRIS"
    elif [[ $MYTASK = satob ]] ; then
      export ts_obstypes="SATOB"
-   elif [[ $MYTASK = reo3 ]] ; then
+   elif [[ $MYTASK = resat ]] ; then
      if [[ $LMACC = true ]] ; then
        export REBASEBIASCOR="no"
        export ts_obstypes="Retrieved_Gases"
+     else
+       export ts_obstypes="Ozone"
+     fi
+   elif [[ $MYTASK = resatak ]] ; then
+     if [[ $LMACC = true ]] ; then
+       export REBASEBIASCOR="no"
+       export ts_obstypes="Retrieved_AK_Gases"
      else
        export ts_obstypes="Ozone"
      fi
@@ -113,6 +126,8 @@ if [[ $this_day -ne $next_day ]]  ; then
      export ts_obstypes="WINDSAT"
    elif [[ $MYTASK = scatt ]] ; then
      export ts_obstypes="SCAT"
+   elif [[ $MYTASK = ralt ]] ; then
+     export ts_obstypes="RALT"
    elif [[ $MYTASK = geos ]] ; then
      export ts_obstypes="GOES Meteosat"
    elif [[ $MYTASK = usage ]] ; then
@@ -124,6 +139,12 @@ if [[ $this_day -ne $next_day ]]  ; then
      export ts_obstypes="MERIS"
    elif [[ $MYTASK = aeolus ]] ; then
      export ts_obstypes="AEOLUS"
+   elif [[ $MYTASK = nexrad ]] ; then
+     export ts_obstypes="NEXRAD"
+   elif [[ $MYTASK = ims ]] ; then
+     export ts_obstypes="IMS"
+   elif [[ $MYTASK = synrg ]] ; then
+     export ts_obstypes="SYNRG"
    elif [[ $MYTASK = varbc ]] ; then
      export TIMESERIES=false
      export VARBC_PARAMS=true
@@ -150,6 +171,7 @@ if [[ $this_day -ne $next_day ]]  ; then
    export STACALC=no
    export STAMERGE=no
    export STAPLOT=no
+   export STAARCHIVE=false
    export PSDIR=$EXEDIR/psdir
    export STDEV=yes
 

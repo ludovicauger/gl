@@ -32,6 +32,7 @@ swvl4=42.128
 slt=43.128  
 fg10=49.128
 mt2=55.128
+cape=59.128
 pv=60.128
 lail=66.128
 laih=67.128 
@@ -126,8 +127,8 @@ cdww=233.140
 wind=245.140
 
 
-ucurr=131.151
-vcurr=132.151
+ucurr=151131
+vcurr=151132
 
 ra_lsp=142.172
 ra_cp=143.172
@@ -170,8 +171,15 @@ ranom_tcc=164.171
 anom_u10=165.171
 anom_v10=166.171
 anom_t2=167.171
+anom_d2=168.171
 anom_mx2t=201.171
 anom_mn2t=202.171
+anom_sd=141.171
+anom_rsn=33.171
+anom_u100=006.171
+anom_v100=007.171
+anom_cape=59.171
+anom_sst=34.171
 
 ranom_sf=144.173
 ranom_tp=228.173
@@ -193,6 +201,10 @@ prob_msl=151.131
 prob_t2=167.131
 prob_tp=228.131
 
+fdir=228021
+cdir=228022
+cbh=228023
+deg0l=228024
 u100=228246
 v100=228247
 

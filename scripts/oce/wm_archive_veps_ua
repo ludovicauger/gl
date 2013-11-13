@@ -1,17 +1,17 @@
 :
-#mm_archive_ua             version: 20090303
+#wm_archive_veps_ua             version: 20110106
 set -euxv
 
 #=======================================================================
 #
-#     Script mm_archive_ua
-#     --------------------
+#     Script wm_archive_veps_ua
+#     -------------------------
 #
 #     Purpose     : archive forecast monthly means of upper air
 #     -------       fields. Includes pressure level and isentropic fields.
 #                   Acts on all forecasts in the local group.
 #
-#     Usage       : mm_archive_ua
+#     Usage       : wm_archive_veps_ua
 #     -----
 #
 #     Parameters  : none
@@ -30,33 +30,25 @@ set  +v
 
 # export MARS_FDB_SET_TABLE=1
 
-weeklist="1 2 3 4"
-
-IWBEG1=96
-IWEND1=264
-IWBEG2=264
-IWEND2=432
-IWBEG3=432
-IWEND3=600
-IWBEG4=600
-IWEND4=768
-
-STEP=
-for iweek in $weeklist
-do
-eval IWBEG=\$IWBEG${iweek}
-eval IWEND=\$IWEND${iweek}
-STEP=$STEP/$IWBEG-$IWEND
+NWEEKS=${WM_WEEKS:-4}
+if [[ ${WM_WEEKS:-0} = 0 ]] ; then
+  STEP=096-264/264-432/432-600/600-768
+else
+iweek=0;
+STEP=${IWBEG[$iweek]}-${IWEND[$iweek]}
+iweek=$((iweek + 1))  
+while [[ $iweek -lt $NWEEKS ]] ; do
+  STEP=${STEP}/${IWBEG[$iweek]}-${IWEND[$iweek]}
+  iweek=$((iweek + 1))   
 done
-STEP=${STEP#/}
+fi
 
 mars_refdate=""
 IDATE=$MARS_DATE
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
 mars_refdate="HDATE=$MARS_DATE,"
 IDATE=$HC_REFDATE
 fi
-
 
 EPSCHUNKS=%EPSCHUNKS:$EPSNENS%
 EPSARCHGRP=%EPSARCHGRP:1%
@@ -84,18 +76,14 @@ else
 fi
 
 hour=$(substring $BASETIME 9 10)
-if (( hour != 0 )) ; then
-  echo "Monthly means only available for forecasts starting at 0z"
-  exit 1
-fi
 
 
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
   WEEKLY_STREAM=enfh
   WAVE_STREAM=enwh
   WAVE_WEEKLY_STREAM=enwh
 fi
-if [[ $OC_STREAM = 'enfo' ]] ; then
+if [[ $FDB_STREAM = 'enfo' ]] ; then
   WEEKLY_STREAM=enfo
   WAVE_STREAM=waef
   WAVE_WEEKLY_STREAM=waef
@@ -118,20 +106,16 @@ verb,
   repres  = sh,
   levtype = pl,
   expver  = $EXPVER,
-  time    = 00,
+  time    = $hour,
   date    = $IDATE,
   step    = $STEP,
   $mars_refdate
-  level   = 1000/925/850/700/500/300/200/100/50/10,
-  PARAM   = $z/$u/$v/$vo/$d,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
+  PARAM   = $t/$z/$u/$v/$vo/$d,
   pass     ="runda"
 verb,
   repres  = gg,
   param   = $q
-verb,
-  repres  = sh,
-  level   = 1000/925/850/700/500/400/300/200/100/50/10,
-  param   = $t
 verb,
   repres  = sh,
   level   = 200,
@@ -163,7 +147,7 @@ verb,
   repres  = sh,
   levtype = pl,
   expver  = $EXPVER,
-  time    = 00,
+  time    = $hour,
   date    = $IDATE,
   step    = $STEP,
   $mars_refdate

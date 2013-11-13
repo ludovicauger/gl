@@ -1,0 +1,55 @@
+:
+#
+# Description: Convert an inlist of ODB-2 files to output_db ODB-1 containing npools pools
+#
+# Usage: odb2odb1_era -i <inlist> -o <output_db> -l <dbname> -s <npools>
+#
+
+set -xeu
+
+%include <var_include>
+
+  set  +v
+
+# Parse command line arguments; some defaults first.
+  inlist=""
+  output_db=""
+  dbname=ECMA
+
+  while getopts "i:o:l:s:" opt
+  do
+    case $opt in
+        i) inlist=${inlist}" -i $OPTARG";;
+        o) output_db="$OPTARG";;
+        l) dbname=$OPTARG;;
+        s) npools=$OPTARG;;
+        *) echo "error: Unknown option: -$opt"; exit 1;;
+    esac
+  done
+
+# Check command line arguments.
+  [[ $inlist == "" ]] && { echo "No input ODB-2 data"; exit 0; }
+  [[ $output_db == "" ]] && { echo "error: Output database not given."; exit 1; }
+
+  [[ ! -d $output_db ]] && mkdir -p $output_db
+  create_ioassign -l $dbname -d $output_db -n $npools
+
+  export IOASSIGN=$output_db/IOASSIGN
+  export ODB_SRCPATH=$output_db
+  export ODB_DATAPATH=$output_db
+  export ODB_COMPILER_FLAGS=$output_db/ECMA.flags 
+  export ODB_IO_METHOD=4
+
+# IFS expects bufr.len to be non-zero; could be removed from CY38R1 onwards
+  rwlist="-r @hdr -w bufr.len@hdr=1"
+
+# Remove any feedback info
+  rundef=-2147483647.0
+  fblist="-w fg_depar@body=$rundef -w an_depar@body=$rundef -w biascorr@body=$rundef"
+  fbflag="-w report_status@hdr=0 -w datum_status@body=0"
+
+# Convert ODB2 to ODB1
+  odb2_to_odb1_era.x -l $dbname -s $npools $inlist $rwlist $fblist $fbflag
+
+# Remove folder with .dca files.
+# rm -fr $output_db/dca

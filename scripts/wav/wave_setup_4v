@@ -1,5 +1,5 @@
 :
-#wave_setup_4v    version:  20100607
+#wave_setup_4v    version:  20120305
 set -exuv
 ########################################################################
 #                                                                      #
@@ -88,7 +88,7 @@ begindate=${startdate}0000
 
 window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
 hh=0
-while [[ $((hh-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+while [[ $((hh-PERIOD)) -ge $((window_end_4d-WINDOW_LENGTH_4D)) ]] ; do
   hh=$((hh-PERIOD))
 done
 start_hh=$hh
@@ -256,7 +256,7 @@ lwcou=T
 ppfreq=3
 clotsu=H
 
-if [[ $STREAM = ENDA ]] ; then
+if [[ $STREAM = ELDA ]] ; then
   # get ensemble parameters
   typeset -Z3 nensfnb=$member
   typeset -Z3 ntotens=$endamembers
@@ -270,16 +270,22 @@ param=${WAMANPARAM}
 typeset -i iflg
 iflg=0
 set +x
+rm -f wam_input_gflags
 for ldum in $(wave_setgflag $param)
 do
   ((iflg=iflg+1))
   gflag[iflg]=$ldum
+  echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
 done
+echo "/" >> wam_input_gflags
 set -x
 
 
 nsysnb=-1
 nmetnb=-1
+
+# Flag for use of ODB
+lodbralt=T
 
 # Flags for Gustiness and Air Density
 lgust=T
@@ -287,6 +293,7 @@ laden=T
 
 llwswave=F
 llwdwave=F
+liceth=F
 
 llsource=T
 
@@ -353,6 +360,7 @@ irefra=$irefra
 
 cdatecura=$begindate
 idelcur=0
+lrelwind=T
 
 lfdb=T
 fflag[17]=F,
@@ -372,7 +380,7 @@ idelwi=$idelpro
 idelwo=$idelpro
 
 # flag to use IFS grib header information (on in coupled runs)
-lgrhdifs=F
+lgrhdifs=T
 
 # new levtype flag
 if [[ $wamnewlvtp = true ]] ; then
@@ -385,7 +393,7 @@ fi
 if [[ ($uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat) && \
        $lsekf = false ]] ; then
   outdate=${BASETIME}0000
-  cdatef=$(newdate $startdate $PERIOD_4D )
+  cdatef=$(newdate $startdate $WINDOW_LENGTH_4D )
   cdatef=${cdatef}0000
   cdater=$outdate
   cdates=$outdate
@@ -405,7 +413,7 @@ if [[ ($uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat) && \
 else
 # note that outdate is intentionally set outside the run time range
 # since there is no need for wave model output for those trajectories
-  outdate=$(newdate $BASETIME $PERIOD_4D )
+  outdate=$(newdate $BASETIME $WINDOW_LENGTH_4D )
   outdate=${outdate}0000
   cdatef=$outdate
   cdater=00000000000000
@@ -432,13 +440,14 @@ fi
 cat > ${WDIR}/${namelist_file} <<EOF
 %include <wam_input>
 EOF
+cat wam_input_gflags >> ${WDIR}/${namelist_file}
 
 # add list of assimilation times and different output times:
 if [[ ($uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat) && \
        $lsekf = false ]] ; then
   # wave data assimilation time list:
   hh=$PERIOD
-  while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+  while [[ $hh -lt $WINDOW_OFFSET_4D ]] ; do
     hh=$(( hh+PERIOD ))
   done
 
@@ -452,7 +461,7 @@ if [[ ($uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat) && \
 
   # output time list for integrated parameters:
   hh=$PERIOD
-  while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+  while [[ $hh -lt $WINDOW_OFFSET_4D ]] ; do
     hh=$(( hh+PERIOD ))
   done
 
@@ -466,7 +475,7 @@ if [[ ($uptraj -eq ${MXUP_TRAJ} || $IFSMODE = 3d_fgat) && \
 
   # output time list for wave spectra:
   hh=$PERIOD
-  while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
+  while [[ $hh -lt $WINDOW_OFFSET_4D ]] ; do
     hh=$(( hh+PERIOD ))
   done
 

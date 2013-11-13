@@ -1,3 +1,4 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl
 
 # Fixes the case of ".mod" targets and dependencies in the Makefile.dep

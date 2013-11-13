@@ -1,5 +1,5 @@
 :
-#modeleps                version:  20100630
+#modeleps                version:  20111121
 set  -uexv
 
 #=======================================================================
@@ -79,7 +79,7 @@ fi
 # NUNDEFLD for Array bounds checking
 #=======================================================================
 
-if [[ $EC_FILL_NANS = true ]] ; then
+if [[ $F90_DEBUG -eq 2 || $F90_DEBUG -eq 3 ]] ; then
   nundef="NUNDEFLD=1,"
 else
   nundef=""
@@ -116,6 +116,18 @@ case $resol in
 esac
 
 #=======================================================================
+# Generate namelist for perturbed parameter experiments
+#=======================================================================
+if [[ ${LPARPERT:-false} = true ]]; then
+  wdirp=$(dirname $WDIR)
+.  $wdirp/set_nam_pert_par_${EPSMEMBER}.h 
+else
+%include <set_nam_pert_par_defaults.h>
+fi
+
+
+
+#=======================================================================
 # Generate post-processing namelist
 #=======================================================================
 
@@ -137,14 +149,22 @@ else
   reduced_from=240
 fi
 
-nfpphy_red=71
-nfpphy_full=73
+nfpphy_red=79
+nfpphy_full=79
 
 #adding surface and subsurface runoff
 nfssro=2
 mfssro="8,9,"
-nfpphy_red=$((nfpphy_red+nfssro))
-nfpphy_full=$((nfpphy_full+nfssro))
+#adding land carbon dioxide
+nfctessel=6
+mfctessel="228080,228081,228082,228083,228084,228085,"
+#adding convective indices
+nconvind=3
+convind="228001,260121,260123,"
+
+
+nfpphy_red=$((nfpphy_red+nfssro+nfctessel+nconvind))
+nfpphy_full=$((nfpphy_full+nfssro+nfctessel+nconvind))
 
 nvxtr2=0
 sfcextrapp=""
@@ -228,14 +248,15 @@ cat > full_data_eps << EOF
              10000.,  7000.,  5000.,  3000.,  2000.,
               1000.,${stratlev}
       NFPPHY=${nfpphy_full},
-      MFPPHY=${mfssro}31,32,33,34,35,36,37,38,39,40,
+      MFPPHY=${mfssro}${mfctessel}31,32,33,34,35,36,37,38,39,40,
            41,42,49,59,78,79,${sfcextrapp}
            121,122,123,129,134,136,137,139,
            141,142,143,144,145,146,147,${chnk}151,159,
            164,165,166,167,168,169,170,172,173,174,
            175,176,177,178,179,180,181,182,183,186,
            187,188,189,195,196,197,198,201,202,205,228,
-           234,235,236,238,243,244,245,228246,228247,
+           234,235,236,238,243,244,245,$fdir,$cdir,228023,228024,
+           ${convind}228089,228090,228246,228247,
       LFITV=false,
       NFP3DFV=$nfp3dfv,
       $mfp3dfv
@@ -261,11 +282,13 @@ if [[ $OD_MODE = true ]] ; then
         NFP3DFP = 5,
         MFP3DFP = 129,130,133,138,155,
         RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000, 1000,
-        NFPPHY  = 56,
-        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,78,79,121,122,123,129,134,136,137,139,
-                  141,142,143,144,146,147,151,159,164,165,166,167,168,
-                  169,170,172,173,174,175,176,177,178,179,180,181,182,183,189,i
-                  201,202,205,228,236,228246,228247,
+        NFPPHY  = 65,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
+                  141,142,143,144,145,146,147,151,159,164,165,166,167,168,
+                  169,170,172,173,174,175,176,177,178,179,180,181,182,183,189,
+                  195,196,198,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
         LFITT   =true,
         NFP3DFT = 1,
         MFP3DFT = 60,
@@ -289,11 +312,12 @@ EOF
         NFP3DFP = 5,
         MFP3DFP = 129,130,133,138,155,
         RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000, 1000,
-        NFPPHY  = 53,
-        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,78,79,121,122,123,129,134,136,137,139,
+        NFPPHY  = 58,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
                   141,142,143,144,146,147,151,159,164,165,
                   166,167,168,169,170,172,173,176,177,179,180,181,182,183,189,
-                  201,202,205,228,236,228246,228247,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
         LFITT   =true,
         NFP3DFT = 1,
         MFP3DFT = 60,
@@ -317,11 +341,12 @@ EOF
         MFP3DFP = 129,130,
         RFP3P   = 100000, 85000, 50000,
         LFITP   =false,
-        NFPPHY  = 53,
-        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,78,79,121,122,123,129,134,136,137,139,
+        NFPPHY  = 58,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
                   141,142,143,144,146,147,151,159,164,165,166,167,168,169,
                   170,172,173,176,177,179,180,181,182,183,189,
-                  201,202,205,228,236,228246,228247,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
       /
 EOF
 
@@ -343,14 +368,15 @@ cat > reduced_data_eps << EOF
     NFP2DF=2,
     MFP2DF=129,152,
     NFPPHY=${nfpphy_red},
-    MFPPHY=${mfssro}31,32,33,34,35,36,37,38,39,40,
+    MFPPHY=${mfssro}${mfctessel}31,32,33,34,35,36,37,38,39,40,
            41,42,49,59,78,79,${sfcextrapp}
            121,122,123,129,134,136,137,139,
            141,142,143,144,145,146,147,${chnk}151,159,
            164,165,166,167,168,169,170,172,173,174,
            175,176,177,178,179,180,181,182,183,186,
-           187,188,189,197,198,201,202,205,228,234,235,
-           236,238,243,244,245,228246,228247,
+           187,188,189,195,196,197,198,201,202,205,228,234,235,
+           236,238,243,244,245,$fdir,$cdir,228023,228024,
+           ${convind}228089,228090,228246,228247,
     LFITV=false,
     NFP3DFV=$nfp3dfv,
     $mfp3dfv
@@ -487,10 +513,13 @@ for i in $list ; do
 done
 
 # redefine postins for fcstepiniB to save all fields
+dayIniB=$((  EPSINISTEP/24))
+hourIniB=$(( EPSINISTEP - (dayIniB*24) ))
+Day=$( printf '%%03d' ${dayIniB})
+Hour=$(printf '%%02d' ${hourIniB})
 
-fcdayiniB=`(printf '%%03d' $((EPSINISTEP/24)))`
-[[ -f postins/ppt0${fcdayiniB}${last_hour}00 ]] && /bin/rm postins/ppt0${fcdayiniB}${last_hour}00
-ln -f full_data_eps postins/ppt0${fcdayiniB}${last_hour}00
+[[ -f postins/ppt0${Day}${Hour}00 ]] && /bin/rm postins/ppt0${Day}${Hour}00
+ln -f full_data_eps postins/ppt0${Day}${Hour}00
 
 # define postins for the last fcstep to save all fields
 
@@ -535,6 +564,8 @@ cat >> namelistfc << EOF
         CFDIRLST = 'dirlist',
         CNPPATH  = 'postins',
         LSMSSIG  = $lsmssig,
+	${CMETER:=}
+	${CEVENT:=}
         LFDBOP=true,
         LSLAG=true,
         LSPBSBAL=$lspbsbal,
@@ -596,38 +627,19 @@ fi
 # Introduce namelist NAMVAREPS
 #-----------------------------------------------------------------------
 
-nres_a="NRES_MA=${EPSFCRES_A},"
-nres_b=""
 trunc_ini=""
 fclen_ini=""
 if [[ ${EPSLEG} = 1 ]] && [[ ${EPSFCRES_B} != 0 ]] ; then
-  nres_b="NRES_MB=${EPSFCRES_B},"
   trunc_ini="NFCHO_TRUNC_INI=0,"
   fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_A},"
 fi
-if [[ ${EPSLEG} = 2 ]] && [[ ${EPSFCRES_C} != 0 ]] ; then
-  nres_a="NRES_MA=${EPSFCRES_B},"
-  nres_b="NRES_MB=${EPSFCRES_C},"
-else
-  nres_a="NRES_MA=${EPSFCRES_B},"
-fi
-  trunc_ini="NFCHO_TRUNC_INI=${EPSINISTEP_B},"
-  fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_A},"
+trunc_ini="NFCHO_TRUNC_INI=${EPSINISTEP_B},"
+fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_A},"
 if [[ ${EPSLEG} = 3 ]] ; then
-  nres_a="NRES_MA=${EPSFCRES_C},"
   trunc_ini="NFCHO_TRUNC_INI=${EPSINISTEP_C},"
   fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_B},"
 fi
 
-# VAREPS: increase horizontal diffusion to prepare fields for interpolation
-#         in all but the last leg
-
-linc_hdif=""
-hdif_t=""
-if [[ ${EPSLEG} -lt ${EPSNLEGS} ]] ; then
-  linc_hdif="L_INC_HDIF=true,"
-  hdif_t="NFCHO_HDIF_TRANS=${EPSVARHDIFT},"
-fi
 #
 #   variable SPPT options for a VAREPS run (NAMSPSDT)
 #
@@ -637,7 +649,12 @@ else
   sppt_ini_opts=''
 fi
 if [[ ${EPSLEG} -lt ${EPSNLEGS} ]] && [[ ! $EPSTYPE = @(cv|cf) ]]  ; then
-  sppt_trun_opts="LWRPATTRUN_SDT=true, COPATTRUN_SDT='$WDIR/sppt_pattern_trun_leg${EPSLEG}',"
+  #
+  # nhour: hour when SPPT pattern is written  since start of this leg 
+  #
+  nhour=$((EPSINISTEP-EPSINISTEP_PREVIOUS)) 
+  patfn=$WDIR/sppt_pattern_trun_leg${EPSLEG}
+  sppt_trun_opts="LWRPATTRUN_SDT=true, COPATTRUN_SDT='$patfn',NHOUR_PATTRUN=$nhour,"
 else
   sppt_trun_opts=''
 fi
@@ -645,10 +662,6 @@ fi
 cat >> namelistfc << EOF
     &NAMVAREPS
       LVAREPS=true,
-      $linc_hdif
-      $hdif_t
-      $nres_a
-      $nres_b
       $trunc_ini
       $fclen_ini
       NFCHO_TRUNC=${fclength},
@@ -660,28 +673,8 @@ EOF
 #=======================================================================
 
 lgpqin=""
-if [[ -f $WDIR/nmi_required ]] ; then
-    cat >> namelistfc << EOF
-      &NAMINI
-        NEINI=1,
-      /
-EOF
-
-else
-    cat >> namelistfc << EOF
-    &NAMINI
-      NEINI=0,
-    /   
-EOF
-
-fi # nmi
 
 lsplit=true
-
-nfldout=0
-if [[ $resol -ge 511 ]] ; then
-  nfldout=100
-fi
 
 lwrite_arp_opt1=''
 lwrite_arp_opt2=''
@@ -710,17 +703,17 @@ else
 fi
 
 if [[   $resol -ge 639 ]]; then
-  RATIO_BACKSCAT=0.095
+  RATIO_BACKSCAT=2.39
 elif [[ $resol -ge 511 ]]; then
-  RATIO_BACKSCAT=0.085
+  RATIO_BACKSCAT=2.14
 elif [[ $resol -ge 399 ]]; then
-  RATIO_BACKSCAT=0.064
+  RATIO_BACKSCAT=1.61
 elif [[ $resol -ge 319 ]]; then
-  RATIO_BACKSCAT=0.043
+  RATIO_BACKSCAT=1.08
 elif [[ $resol -ge 255 ]]; then
-  RATIO_BACKSCAT=0.040
+  RATIO_BACKSCAT=1.01
 elif [[ $resol -ge 159 ]]; then
-  RATIO_BACKSCAT=0.032
+  RATIO_BACKSCAT=0.80
 else
   echo "need to set RATIO_BACKSCAT for resolution $resol"
   exit 1 
@@ -763,11 +756,12 @@ esac
       NSMAXSPBS=${NSMAXSPBS:-159},
       LSTOPH_RVPOLD=${LSTOPH_RVPOLD:-false},
       LSPBSNORM=${LSPBSNORM:-true},
+      LSPBSDISS=${LSPBSDISS:-false},
     /
     &NAMCA
       LCUCONV_CA=${lcuconv_ca},
       LCA_GLOBAL=${LCA_GLOBAL:-false},
-      LCA_ADVECT=${LCA_ADVECT:-false},
+      LCA_ADVECT=${LCA_ADVECT:-true},
     /
     &NAMSPSDT
       LSPSDT=$lspsdt,
@@ -788,6 +782,9 @@ esac
       $vmaxvalue
       $betavalue
       $stepvalue
+    /
+    &NAMDYNA
+      LGRADSP=true,
     /
     &NAMIOS
        cfrcf  ='$WDIR/rcf',
@@ -814,6 +811,14 @@ esac
       ${nscen}
       ${nhincsol}
       ${lhvolca}
+      $PARPERT_RRe2De
+      $PARPERT_RMINICE
+      $PARPERT_RCCNLND
+      $PARPERT_RCCNSEA
+      $PARPERT_LCCNL
+      $PARPERT_LCCNO
+    /
+    &NAMRLX
     /
     &NAMPAR0
       NPROC=$NPES,
@@ -825,8 +830,22 @@ esac
     /
     &NAMPAR1
       LSPLIT=$lsplit,
-      NFLDOUT=$nfldout,
       NFLDIN=0,
+    /
+    &NAMCUMF
+      $PARPERT_ENTRORG
+      $PARPERT_ENTSHALP
+      $PARPERT_DETRPEN
+      $PARPERT_RTAUA
+      $PARPERT_RMFDEPS
+      $PARPERT_RPRCON
+      $PARPERT_ENTRDD
+      $PARPERT_RDEPTHS
+    /
+    &NAMCLDP
+      $PARPERT_RVICE
+      $PARPERT_RCLDIFF
+      $PARPERT_RKCONV
     /
 EOF
 
@@ -934,7 +953,7 @@ EOF
 
   if [[ $LOZONECH = true ]] ; then
     rm -f O3CHEM* 
-    ln -s $DATA/climate/$resol$gtype/O3CHEM* .
+    ln -s $XDATA/${IFS_CYCLE}/$CLIMVERSION/$resol$gtype/O3CHEM* .
   fi
 
 # If LEG gt 1 then link also the file with SFC accumulated fields
@@ -944,7 +963,17 @@ EOF
   fi
 
 rm -f rtable*
-ln  -s $DATA/ifs/rtable* .
+ln -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 ulimit -c 0
 
 /bin/rm -f ifs.err ifs.log ifs.stat ifs.disp NODE.001_01
@@ -1040,13 +1069,13 @@ if [ $EPSCOUPLE = '0' ] ; then
   fi
   ls -l
   set +e
-  cat NODE.*
-  cat ifs.disp
-  cat ifs.stat
-  cat stdo.*
-  cat stderr.*
-  cat ifs.log
-  cat ifs.err
+  safecat NODE.*
+  safecat ifs.disp
+  safecat ifs.stat
+  safecat stdo.*
+  safecat stderr.*
+  safecat ifs.log
+  safecat ifs.err
   set -e
   if [ $xxx = 30 ]; then
     SMSSTOP
@@ -1225,6 +1254,15 @@ esac
   rm -f rtable*
   ln -s $DATA/ifs/rtable* .
 
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 # Set up links to executables, needed for "launch" of coupled model.
 # Choose non-parallel IFS if available.
 
@@ -1294,13 +1332,13 @@ esac
   if [[ $failflag = true ]] ; then
    banner "FC failed"
     set +e
-      cat NODE.*
-      cat ifs.stat
-      cat ifs.log
-      cat cplout
-      cat oceout
+      safecat NODE.*
+      safecat ifs.stat
+      safecat ifs.log
+      safecat cplout
+      safecat oceout
       [ -f outlst ] && tail -100 outlst
-      cat *.err
+      safecat *.err
       pwd ; ls -l
       set -e
       exit 1
@@ -1340,14 +1378,14 @@ fi
 ls -la $WDIR $ADIR .
 
 set +e
-cat ifs.stat
-cat ifs.disp
-cat stdo.lst
-cat stderr.lst
-cat ifs.log
-cat ifs.err
+safecat ifs.stat
+safecat ifs.disp
+safecat stdo.lst
+safecat stderr.lst
+safecat ifs.log
+safecat ifs.err
 set -e
 
-smsmeter step $fclength
+xmeter step $fclength
 
 exit

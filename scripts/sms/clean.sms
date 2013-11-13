@@ -43,13 +43,18 @@ else
   cd $WDIR
 fi
 
-[ -f DHFGL${EXPVER} ] && PUT DHFGL${EXPVER}
-[ -f DHFZO${EXPVER} ] && PUT DHFZO${EXPVER}
-[ -f DHFDL${EXPVER} ] && PUT DHFDL${EXPVER}
-
-[ -f DHFGL${EXPVER} ] && /bin/rm -f DHFGL${EXPVER}
-[ -f DHFZO${EXPVER} ] && /bin/rm -f DHFZO${EXPVER}
-[ -f DHFDL${EXPVER} ] && /bin/rm -f DHFDL${EXPVER}
+if [ -f DHFGL${EXPVER} ] ; then
+  ecp -o DHFGL${EXPVER} ec:$FSDIR/DHFGL${EXPVER} || exit 1
+  /bin/rm -f DHFGL${EXPVER}
+fi
+if [ -f DHFZO${EXPVER} ] ; then
+  ecp -o DHFZO${EXPVER} ec:$FSDIR/DHFZO${EXPVER} || exit 1
+  /bin/rm -f DHFZO${EXPVER}
+fi
+if [ -f DHFDL${EXPVER} ] ; then
+  ecp -o DHFDL${EXPVER} ec:$FSDIR/DHFDL${EXPVER} || exit 1
+  /bin/rm -f DHFDL${EXPVER}
+fi
 
 cd $WDIR
 if [ $F90_DEBUG != 0 ] ; then
@@ -81,7 +86,7 @@ fi
 #=======================================================================
 # delete experiment data base :
 #=======================================================================
-if [ $exp_part != eps_sv ] && [ $exp_part != an ] && [ $exp_part != wam ] ; then
+if [[ $exp_part != @(eps_sv|an|wam) ]] ; then
   cd $LOGS
   wr=`dirname $WDIR`
   if [ "$wr" != "" ] ; then
@@ -107,18 +112,18 @@ if [[ $FDB_ROOT != NULL ]] ; then
     if [[ $ARCH = ibm_power* ]] ; then
 
       if [ $FSFAMILY = "/gfc" ] ; then
-        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
-        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
-        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
-        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0 $refdate
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t an -T ${inihour}00 -f 0 $refdate
       elif [ $FSFAMILY = "/sens" ] ; then
-	rmfdb -R $FDB_ROOT -c $CLASS -s sens -v ${EXPVER} -D ${inidate} -t sf -T ${inihour}00 -f 0
+	rmfdb.sh -R $FDB_ROOT -c $CLASS -s sens -v ${EXPVER} -D ${inidate} -t sf -T ${inihour}00 -f 0
       elif [ $FSFAMILY = "/mc" ] ; then
-        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t icp -N "*" -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
-        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t icp -N "*" -T ${inihour}00 -f 0
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf  -N "*" -T ${inihour}00 -f 0
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
+        rmfdb.sh -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf  -N 0   -T ${inihour}00 -f 0
       fi
 
     else

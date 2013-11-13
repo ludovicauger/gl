@@ -1,5 +1,5 @@
 :
-#sat_crack_fb    version:  20071220
+#sat_crack_fb    version:  20101210
 set -eux
 
 ##############################################################################
@@ -73,7 +73,7 @@ set -eux
  FBCRACK_MCIDAS=${FBCRACK_MCIDAS:=0}
 
  IFSMODE=${IFSMODE:=4d_inc}
- if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]]
+ if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]]
  then
    ll4dvar='.TRUE.'
  else

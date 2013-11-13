@@ -1,5 +1,5 @@
 :
-#mklinks        version:   20100518
+#mklinks        version:   20111125
 #=======================================================================
 #
 #    Script mklinks                                                     
@@ -52,7 +52,9 @@ ln -s $XDATA/ifs/*  $DATA/ifs
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 #  Ozone chemistry
@@ -61,25 +63,92 @@ ln -s $XDATA/ifs/*  $DATA/ifs
 LOZONECH=${LOZONECH:=false}
 
 rm -f -r $DATA/climate/* 
-for i in $XDATA/$IFS_CYCLE/climate/* ; do
+for i in $XDATA/$IFS_CYCLE/$CLIMVERSION/* ; do
   ln -s $i $DATA/climate/.
 done
+#=======================================================================
+# MACC C-IFS extra files  
+#=======================================================================
+
+if [[ $LMACC = true && $LCHEM = true ]] ; then
+  if [[  $CHEM_SCHEME = "tm5" ]] ; then
+    rm  -f $DATA/tm5_fintwb
+    ecp -o ec:/std/GEMS/grg_fintwb $DATA/tm5_fintwb
+    [[ -f $DATA/tm5_fintwb ]]   ||  exit 1
+
+    rm  -f $DATA/uars_ratio.txt
+    ecp -o ec:/nk9/MACC/uars_ratio.txt $DATA/uars_ratio.txt
+    [[ -f $DATA/uars_ratio.txt ]]   ||  exit 1
+
+    rm  -f $DATA/tropo_look_up_cbmhybrid.dat
+    ecp -o ec:/nk9/MACC/tropo_look_up_cbmhybrid.dat $DATA/tropo_look_up_cbmhybrid.dat
+    [[ -f $DATA/tropo_look_up_cbmhybrid.dat ]]   ||  exit 1
+
+    rm  -f $DATA/aerosol_reduce.dat
+    ecp -o ec:/nk9/MACC/aerosol_reduce.dat $DATA/aerosol_reduce.dat
+    [[ -f $DATA/aerosol_reduce.dat ]]   ||  exit 1
+
+    rm  -f $DATA/OMI.data.extraterrest
+    ecp -o ec:/nk9/MACC/OMI.data.extraterrest $DATA/OMI.data.extraterrest
+    [[ -f $DATA/OMI.data.extraterrest ]]   ||  exit 1
+  fi
+
+  if [[  $CHEM_SCHEME = "mocage" ]] ; then
+     rm  -f $DATA/Jdata*.bin
+     ecp ec:/naj/mocage_jdata $DATA
+     cp /fwsm/lb/project/macc/grg/cifs_prep/mocage/jdata/Jdata*.bin $DATA
+     [[ -f $DATA/Jdata01_CIFS.bin  ]]   ||  exit 1
+  fi
+fi
+
+#=======================================================================
+#  ifsdata  (formerly data/assignment statements)
+#=======================================================================
+
+rm -f $DATA/ifsdata
+ln -s $XDATA/ifsdata $DATA/ifsdata
 
 #=======================================================================
 # GEMS GRG extra files - also in ifs_ctm forecasts
 #=======================================================================
 
-if [[ $LGRG = true ]] ; then
-  rm  -f $DATA/grg_fintwb
-  ecp -o ec:/std/GEMS/grg_fintwb $DATA/grg_fintwb
-  [[ -f $DATA/grg_fintwb ]]   ||  exit 1
+if [[ $LMACC = true ]] ; then
+  if [[ $LGRG = true ]] ; then
+    rm  -f $DATA/grg_fintwb
+    ecp -o ec:/std/GEMS/grg_fintwb $DATA/grg_fintwb
+    [[ -f $DATA/grg_fintwb ]]   ||  exit 1
+  fi
+fi
+
+#=======================================================================
+# RTTOV coefficient files (also needed for image simulation for forecasts)
+#=======================================================================
+
+if [[ "$FSFAMILY" = @(/an|/enkf) || ${LSATIMSIM:=false} = true ]] ; then
+  [[ -d $DATA/sat ]]  ||  mkdir $DATA/sat
+  [[ -d $DATA/sat/rttov ]]  ||  mkdir $DATA/sat/rttov
+  rm -f $DATA/sat/rttov/*
+  ln -s $XDATA/$IFS_CYCLE/sat/rttov/*  $DATA/sat/rttov
+
+
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGHG = true ]] ; then
+      rm -f $DATA/sat/rttov/rtcoef_eos_2_airs.bin
+      rm -f $DATA/sat/rttov/rtcoef_eos_2_airs.dat
+      rm -f $DATA/sat/rttov/rtcoef_metop_2_iasi.bin
+      rm -f $DATA/sat/rttov/rtcoef_metop_2_iasi.dat
+      ln -s $XDATA/$IFS_CYCLE/sat/rttov/rtcoef_metop_2_iasi.dat $DATA/sat/rttov/rtcoef_metop_2_iasi.dat
+      ln -s $XDATA/$IFS_CYCLE/sat/rttov/rtcoef_eos_2_airs.dat   $DATA/sat/rttov/rtcoef_eos_2_airs.dat    
+    fi
+  fi
+
 fi
 
 #=======================================================================
 #  Links for data assimilation cycle
 #=======================================================================
 
-if [[ "$FSFAMILY" = "/an" ]] ; then
+if [[ "$FSFAMILY" = @(/an|/enkf) ]] ; then
 
 #=======================================================================
 #  makecma
@@ -113,130 +182,6 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   [[ -f $DATA/an/ship_anemometer_heights ]]  ||  exit 1
 
 #=======================================================================
-#  Radiosonde temperature bias correction
-#=======================================================================
-
-  if [[ $OBPATH = era40 ]] ; then
-    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/country.t  $DATA/an/rs_bias_T_table1
-    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/correct.t  $DATA/an/rs_bias_T_table2
-    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/stgroup.t  $DATA/an/rs_bias_T_table3
-    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/biascor.t  $DATA/an/rs_bias_T_table4
-
-    [[ -f $DATA/an/rs_bias_T_table4 ]]  ||  exit 1
-  else
-    ln  -f -s $XDATA/an/rs_bias_T_table1     $DATA/an/rs_bias_T_table1
-    ln  -f -s $XDATA/an/rs_bias_T_table2     $DATA/an/rs_bias_T_table2
-    ln  -f -s $XDATA/an/rs_bias_T_table3     $DATA/an/rs_bias_T_table3
-
-    if [[ $LUSE_RSTBIAS  = true  ||  $LUSE_RSTRHBIAS = true ]] ; then
-      thisdir=$(pwd)
-      cd $DATA/an
-
-      rm -rf RSTBIAS
-      tar xvf $XDATA/rstbias/RS_T_BIAS_db.tar
-
-      cd $thisdir
-    fi
-
-    if [[ $LUSE_RSTRHBIAS = true  ||  $LCALC_RSTRHBIAS = true ]] ; then
-      [[ -d $DATA/an/rstrhbias ]] || mkdir $DATA/an/rstrhbias
-      cd $DATA/an/rstrhbias
-
-      if [[ $LCALC_RSTRHBIAS = true ]] ; then
-        tar xvf $XDATA/rstrhbias/ERACOUNTRYTTABLE11.tar
-        tar xvf $XDATA/rstrhbias/ERACOUNTRYTTABLE12.tar
-        tar xvf $XDATA/rstrhbias/SONDETYPES.tar
-      fi
-
-      if [[ $INITIME -gt $BASETIME ]] ; then
-        lfirst_cycle=true
-        yyyymmddhh=$INITIME
-      else
-        lfirst_cycle=false
-        yyyymmddhh=$BASETIME
-      fi
-
-      typeset -RZ2 month_2_fetch_from
-      year_2_fetch_from=`substring $yyyymmddhh 1 4`
-      month_2_fetch_from=`substring $yyyymmddhh 5 6`
-
-      if [[ $month_2_fetch_from -eq 01 ]] ; then
-        month_2_fetch_from=12
-        year_2_fetch_from=$(( year_2_fetch_from - 1 ))
-      else
-        month_2_fetch_from=$(( month_2_fetch_from - 1 ))
-      fi
-      yyyymm=${year_2_fetch_from}${month_2_fetch_from}
-      CHECK_DIR $WBASE/rstrhbias/$yyyymm
-      cd $WBASE/rstrhbias/$yyyymm
-
-      T_ncap7=12
-      RH_ncap7=16
-      trh_ncap7=T${T_ncap7}_RH${RH_ncap7}
-
-      if [[ $LCALC_RSTRHBIAS = false  ||  $lfirst_cycle = true ]] ; then
-        cp $XDATA/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
-        cp $XDATA/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar COUNTRYRSTRHBIAS.tar
-      else
-        ecp -o ec:$FWBASE/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
-        ecp -o ec:$FWBASE/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar   COUNTRYRSTRHBIAS.tar
-      fi
-      tar xvf SONDETYPERSTRHBIAS.tar
-      tar xvf COUNTRYRSTRHBIAS.tar
-
-      if [[ $LCALC_RSTRHBIAS = true  &&  $lfirst_cycle = true ]] ; then
-        Ecp  -o $XDATA/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar      \
-                ec:$FWBASE/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar
-        Ecp  -o  $XDATA/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar       \
-                 ec:$FWBASE/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar
-
-        no_months=12
-        month_count=1
-            
-        while [[ $month_count -le $no_months ]] ; do
-          [[ -d $WBASE/rstrhbias/$yyyymm ]] || mkdir $WBASE/rstrhbias/$yyyymm
-          cp  $XDATA/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS          \
-              $WBASE/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS
-          Ecp  -o $XDATA/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS      \
-                  ec:$FDBASE/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS
-
-          cp  $XDATA/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS         \
-              $WBASE/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS
-          Ecp  -o $XDATA/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS     \
-                  ec:$FDBASE/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS
-
-          cp  $XDATA/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS       \
-              $WBASE/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS
-          Ecp  -o $XDATA/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS   \
-                  ec:$FDBASE/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS
-
-          cp  $XDATA/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS      \
-              $WBASE/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS
-          Ecp  -o $XDATA/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS  \
-                  ec:$FDBASE/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS
-
-          month_count=$(( month_count + 1 ))
-
-          if [[ $month_2_fetch_from -eq 01 ]] ; then
-            year_2_fetch_from=$(( year_2_fetch_from - 1 ))
-            month_2_fetch_from=12
-          else
-            month_2_fetch_from=$(( month_2_fetch_from - 1 ))
-          fi
-          yyyymm=${year_2_fetch_from}${month_2_fetch_from}
-
-        done
-      fi
-      cd $thisdir
-
-    fi
-  fi
-
-  [[ -f $DATA/an/rs_bias_T_table1 ]]  ||  exit 1
-  [[ -f $DATA/an/rs_bias_T_table2 ]]  ||  exit 1
-  [[ -f $DATA/an/rs_bias_T_table3 ]]  ||  exit 1
-
-#=======================================================================
 #  ifsvar
 #=======================================================================
 
@@ -256,7 +201,7 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 
 # All-sky microwave imager error definitions
 # ------------------------------------------
-    
+       
   for satsens in dmsp_18_ssmis dmsp_17_ssmis dmsp_16_ssmis; do
     odvname=mwave_error_${satsens}.dat
     ln -f -s $XDATA/${IFS_CYCLE}/sat/${odvname} $DATA/sat/$odvname
@@ -280,32 +225,35 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     ln -f -s $XDATA/${IFS_CYCLE}/sat/${odvname} $DATA/sat/$odvname
     [[ -f $DATA/sat/$odvname ]]  ||  exit 1
   done
+  for satsens in gcom-w_1_amsr2; do
+    odvname=mwave_error_${satsens}.dat
+    ln -f -s $XDATA/${IFS_CYCLE}/sat/${odvname} $DATA/sat/$odvname
+    [[ -f $DATA/sat/$odvname ]]  ||  exit 1
+  done
+
+  # AMSU-A errors
+  for satsens in eos_2_amsua metop_1_amsua metop_2_amsua noaa_14_amsua noaa_15_amsua \
+    noaa_16_amsua noaa_17_amsua noaa_18_amsua noaa_19_amsua; do
+     odvname=mwave_error_${satsens}.dat
+     ln -f -s $XDATA/${IFS_CYCLE}/sat/${odvname} $DATA/sat/$odvname
+     [[ -f $DATA/sat/$odvname ]]  ||  exit 1
+  done
 
 # RTTOV-SCATT Mie table coefficient files
 # ---------------------------------------
 
-  for sens in dmsp_ssmi dmsp_ssmis trmm_tmi eos_amsr fy3_mwri coriolis_windsat; do
+  for sens in dmsp_ssmi dmsp_ssmis noaa_amsua eos_amsua metop_amsua \
+   trmm_tmi eos_amsr fy3_mwri coriolis_windsat; do
+    odvname=mietable_${sens}.bin
+    ln -f -s $XDATA/${IFS_CYCLE}/sat/rttov/${odvname} $DATA/sat/$odvname
+    [[ -f $DATA/sat/$odvname ]]    ||  exit 1
+  done
+  for sens in gcom-w_amsr2; do
     odvname=mietable_${sens}.bin
     ln -f -s $XDATA/${IFS_CYCLE}/sat/rttov/${odvname} $DATA/sat/$odvname
     [[ -f $DATA/sat/$odvname ]]    ||  exit 1
   done
     
-# RTTOV coefficient files
-# -----------------------
-
-  [[ -d $DATA/sat/rttov ]]  ||  mkdir $DATA/sat/rttov
-  rm -f $DATA/sat/rttov/*
-  ln -s $XDATA/$IFS_CYCLE/sat/rttov/*  $DATA/sat/rttov
-
-  if [[ $LGHG = true ]] ; then
-    rm -f $DATA/sat/rttov/rtcoef_eos_2_airs.bin
-    rm -f $DATA/sat/rttov/rtcoef_eos_2_airs.dat
-    rm -f $DATA/sat/rttov/rtcoef_metop_2_iasi.bin
-    rm -f $DATA/sat/rttov/rtcoef_metop_2_iasi.dat
-    ecp ec:/stj/MACC/rtcoef_metop_2_iasi_43lev_lblrtm_mtk_gamma.dat $DATA/sat/rttov/rtcoef_metop_2_iasi.dat
-    ecp ec:/stj/MACC/rtcoef_eos_2_airs_43lev_lblrtm_gamma.dat $DATA/sat/rttov/rtcoef_eos_2_airs.dat
-  fi
-
 # Cost limit files
 # ----------------
 
@@ -315,36 +263,62 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 # Channel specification files
 # ---------------------------
 
-  ln -f -s $XDATA/sat/chanspec_noaa_43           $DATA/sat/chanspec_noaa
-  if [[ $LGHG = true ]] ; then
-    ecp -o ec:/stj/iasichannels_LMD_CO2_CH4      $DATA/sat/iasichannels
-  else
-    ln -f -s $XDATA/$IFS_CYCLE/sat/iasichannels  $DATA/sat/iasichannels
+  ln -f -s $XDATA/sat/chanspec_noaa_43         $DATA/sat/chanspec_noaa
+  ln -f -s $XDATA/$IFS_CYCLE/sat/iasichannels  $DATA/sat/iasichannels
+  ln -f -s $XDATA/$IFS_CYCLE/sat/crischannels  $DATA/sat/crischannels
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGHG = true ]] ; then
+      rm -f $DATA/sat/iasichannels
+      ln -f -s $XDATA/macc/sat/iasichannels_LMD_CO2  $DATA/sat/iasichannels
+    fi
+    if [[ $LGRG = true ]] ; then
+      rm -f $DATA/sat/iasichannels
+      ln -f -s $XDATA/macc/sat/iasichannels_SO2  $DATA/sat/iasichannels
+    fi
+    if [[ $LGHG = true && $LGRG = true ]] ; then
+      rm -f $DATA/sat/iasichannels
+      ln -f -s $XDATA/macc/sat/iasichannels_CO2_SO2  $DATA/sat/iasichannels
+    fi
   fi
   [[ -f $DATA/sat/chanspec_noaa ]]  ||  exit 1
   [[ -f $DATA/sat/iasichannels ]]   ||  exit 1
+  [[ -f $DATA/sat/crischannels ]]   ||  exit 1
 
 # Cloud Detection Files
 # -----------------------
 
   ln -f -s $XDATA/$IFS_CYCLE/sat/AIRS_CLDDET.NL  $DATA/sat/AIRS_CLDDET.NL
-  ln -f -s $XDATA/sat/IASI_CLDDET.NL  $DATA/sat/IASI_CLDDET.NL
+  ln -f -s $XDATA/$IFS_CYCLE/sat/IASI_CLDDET.NL  $DATA/sat/IASI_CLDDET.NL
+  ln -f -s $XDATA/$IFS_CYCLE/sat/CRIS_CLDDET.NL  $DATA/sat/CRIS_CLDDET.NL
   [[ -f $DATA/sat/AIRS_CLDDET.NL ]]  ||  exit 1
   [[ -f $DATA/sat/IASI_CLDDET.NL ]]  ||  exit 1
+  [[ -f $DATA/sat/CRIS_CLDDET.NL ]]  ||  exit 1
 
 # Measurement error files
 # -----------------------
 
   ln -f -s $XDATA/sat/rmtberr_noaa_43          $DATA/sat/rmtberr_noaa
   ln -f -s $XDATA/$IFS_CYCLE/sat/rmtberr_airs  $DATA/sat/rmtberr_airs
-  if [[ $LGHG = true ]] ; then
-    ecp ec:/stj/rmtberr_iasi_co2_ch4 $DATA/sat/rmtberr_iasi
-  else
-    ln -f -s $XDATA/$IFS_CYCLE/sat/rmtberr_iasi  $DATA/sat/rmtberr_iasi
+  ln -f -s $XDATA/$IFS_CYCLE/sat/rmtberr_iasi  $DATA/sat/rmtberr_iasi
+  ln -f -s $XDATA/$IFS_CYCLE/sat/rmtberr_cris  $DATA/sat/rmtberr_cris
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGHG = true ]] ; then
+      rm -f $DATA/sat/rmtberr_iasi
+      ln -f -s $XDATA/macc/sat/rmtberr_iasi_co2  $DATA/sat/rmtberr_iasi
+    fi
+    if [[ $LGRG = true ]] ; then
+      rm -f $DATA/sat/rmtberr_iasi
+      ln -f -s $XDATA/macc/sat/rmtberr_iasi_so2  $DATA/sat/rmtberr_iasi
+    fi
+    if [[ $LGHG = true && $LGRG = true ]] ; then
+      rm -f $DATA/sat/rmtberr_iasi
+      ln -f -s $XDATA/macc/sat/rmtberr_iasi_co2_so2  $DATA/sat/rmtberr_iasi
+    fi
   fi
   [[ -f $DATA/sat/rmtberr_noaa ]]   ||  exit 1
   [[ -f $DATA/sat/rmtberr_airs ]]   ||  exit 1
   [[ -f $DATA/sat/rmtberr_iasi ]]   ||  exit 1
+  [[ -f $DATA/sat/rmtberr_cris ]]   ||  exit 1
 
 
 # ---------------------------
@@ -387,9 +361,8 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     resolinc=$(eval echo '$'RESOLINC_$uptraj)
     fname=wavelet_T${resolinc}_L${LEVELS}.cv
     rm  -f $DATA/an/$fname
-    if [[ $LGHG = true || $LGRG = true || $LAERO = true ]] ; then
-      ecp ec:/std/GEMS/covproc/wavelet_GEMS_CY35R1_T${resolinc}_L${LEVELS}.cv \
-          $DATA/an/$fname
+    if [[ $LMACC = true ]] ; then
+      ln  -f -s $XDATA/macc/an/$fname $DATA/an/$fname
     else
       ln  -f -s $XDATA/${IFS_CYCLE}/an/$fname $DATA/an/$fname
     fi
@@ -412,14 +385,17 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
   done
 
   if [[ $maxresolinc -eq 21 && $LEVELS -eq 31 ]] ; then
-    ln  -f -s $XDATA/an/staban_T21_l$LEVELS.cv    $DATA/an/stabal96.cv
-    ln  -f -s $XDATA/an/staban_T21_l$LEVELS.bal   $DATA/an/stabal96.bal
-  elif [[ $maxresolinc -le 255 && $LEVELS = @(60|91) ]] ; then
-    ln  -f -s $XDATA/an/staban_4dens_28r3_T255_L${LEVELS}.cv   $DATA/an/stabal96.cv
-    ln  -f -s $XDATA/an/staban_4dens_noso3_T255_L${LEVELS}.bal $DATA/an/stabal96.bal
+    ln  -f -s $XDATA/an/staban_T21_l31.cv    $DATA/an/stabal96.cv
+    ln  -f -s $XDATA/an/staban_T21_l31.bal   $DATA/an/stabal96.bal
+  elif [[ $maxresolinc -le 255 && $LEVELS -eq 60 ]] ; then
+    ln  -f -s $XDATA/an/staban_4dens_28r3_T255_L60.cv   $DATA/an/stabal96.cv
+    ln  -f -s $XDATA/an/staban_4dens_noso3_T255_L60.bal $DATA/an/stabal96.bal
   elif [[ $maxresolinc -le 399 && $LEVELS = 91 ]] ; then
-    ln  -f -s $XDATA/an/staban_4dens_28r3_T255_L${LEVELS}.cv     $DATA/an/stabal96.cv
-    ln  -f -s $XDATA/an/staban_28r3_extended_T399_L${LEVELS}.bal $DATA/an/stabal96.bal
+    ln  -f -s $XDATA/an/staban_38r1_T399_L91.cv     $DATA/an/stabal96.cv
+    ln  -f -s $XDATA/an/staban_38r1_T399_L91.bal $DATA/an/stabal96.bal
+  elif [[ $maxresolinc -le 399 && $LEVELS = 137 ]] ; then
+    ln  -f -s $XDATA/an/staban_38r2_T399_L137.cv     $DATA/an/stabal96.cv
+    ln  -f -s $XDATA/an/staban_39r1_T399_L137.bal $DATA/an/stabal96.bal
   else
     echo "Error: No suitable background error statistics file available"
     echo "Please ask Mike Fisher for advice"
@@ -434,6 +410,8 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
       ln -f -s $XDATA/an/tenderr.T255L60.cov     $DATA/an/moderr.cov
     elif [[ $LEVELS -eq 91 && $maxresolinc -le 399 ]] ; then
       ln -f -s $XDATA/an/tenderr.T399L91.cov $DATA/an/moderr.cov
+    elif [[ $LEVELS -eq 137 && $maxresolinc -le 399 ]] ; then
+      ln -f -s $XDATA/an/tenderr.T399L137.cov $DATA/an/moderr.cov
     else
       echo "Error: No model error statistics for LEVELS and RESOLINC"
       exit 1
@@ -457,19 +435,13 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
           [[ -f $DATA/sat/bcor_reo3 ]]   ||  exit 1;;
   esac
 
-  if [[ $LGHG = true ]] ; then
-    rm  -f $DATA/sat/bcor_ch4
-    Ecp -o ec:/stj/bcor_CH4_SRON $DATA/sat/bcor_ch4
-    [[ -f $DATA/sat/bcor_ch4 ]]   ||  exit 1
-  fi
-
 #=======================================================================
 # REO3 thinning file
 #=======================================================================
 
   rm  -f $DATA/sat/thin_reo3
   if [[ $LMACC = true ]] ; then
-    ecp -o ec:/std/GEMS/reo3_thin/thin_gems $DATA/sat/thin_reo3
+    ln  -f -s $XDATA/macc/sat/thin_reo3_macc  $DATA/sat/thin_reo3
   else
     ln  -f -s $XDATA/$IFS_CYCLE/sat/thin_reo3  $DATA/sat/thin_reo3
   fi
@@ -501,14 +473,16 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     40) LEVELS_NEUR=50 ;;
     62) LEVELS_NEUR=60 ;;
     91) LEVELS_NEUR=60 ;;
+   137) LEVELS_NEUR=60 ;;
     *)  LEVELS_NEUR=$LEVELS ;;
   esac
-  
-  ln  -f -s $XDATA/an/radjacobian_l$LEVELS  $DATA/an/radjacobian_l$LEVELS
+
   ln  -f -s $XDATA/an/neuroflux_l${LEVELS_NEUR}  $DATA/an/neuroflux_l${LEVELS_NEUR}
-  [[ -f $DATA/an/radjacobian_l$LEVELS ]] ||  exit 1
   [[ -s $DATA/an/neuroflux_l${LEVELS_NEUR} ]]   ||  exit 1
-  
+  if [[ $LEVELS -ne 137 ]] ; then
+    ln  -f -s $XDATA/an/radjacobian_l$LEVELS  $DATA/an/radjacobian_l$LEVELS
+    [[ -f $DATA/an/radjacobian_l$LEVELS ]] ||  exit 1
+  fi  
 #=======================================================================
 #  sstana
 #=======================================================================
@@ -557,16 +531,26 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
 #=======================================================================
 
   if [[ ! -f $BINS/odb98.x ]] ; then
-    ln  -s $XBINS/$ARCH/$IFS_CYCLE/an/odb98.x   $BINS/odb98.x
+    ln  -s $XBINS/$ARCH/$IFS_CYCLE/odb98.x   $BINS/odb98.x
   fi
 
   [[ -f $BINS/odb98.x ]]   ||  exit 1
+#=======================================================================
+# BLACKLIST 
+#=======================================================================
+
+  if [[ ! -f $BINS/bl95.x ]] ; then
+    ln  -s $XBINS/$ARCH/$IFS_CYCLE/bl95.x   $BINS/bl95.x
+  fi
+
+  [[ -f $BINS/bl95.x ]]   ||  exit 1
 
 #=======================================================================
 #  Namelist defining areas for DDH in ERA-40
 #=======================================================================
 
-  if [[ $ERA_MODE = true ]] ; then
+  ERA_POSTPROC=${ERA_POSTPROC:=false}
+  if [[ $ERA_POSTPROC = true ]] ; then
     list="00 06 12 18"
     for hh in $list ; do
       ln -f -s $XDATA/${IFS_CYCLE}/era40/namddh${hh}  $DATA/an/namddh${hh}
@@ -592,15 +576,15 @@ if [[ "$FSFAMILY" = "/an" ]] ; then
     source_dir_cal=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/FromAPF_EEformat
     # Cal directory added for L2BP Version 1.50, same dir as clm for now
 
-    source_dir_clm=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/FromAPF_EEformat
+    source_dir_clm=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/Rerun_CY36R4_Nov24 # Units in HDR file
     #
-    source_dir_rbc=ec:/oparch/aeolus/AUX_RBC_L2/200905/28 # IT_5_01 test round of 2009_05_28
                                                           # Also for IT_4_01 migration from Ver 1.40 to Ver 1.41, 200906
                                                           # Also for IT_6_01 dryruns pre 2009_06_23
                                                           # Also for IT_6_01 dryrun 2009_07_02
                                                           # Also for IT_6_01 test round 2009_07_03
+    source_dir_rbc=ec:/dat/aeolus_GSOV/Part1/IT_6_01/Reruns_201004/ForIFS/For_Ver1dot50_20101124 # Units in HDR file
     #
-    source_dir_AuxPar2B=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_04_14/ForIFS/For_CY36R2_Apr22_IT6 # Development 20100422
+    source_dir_AuxPar2B=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_04_14/ForIFS/For_CY36R4_Nov24     # Development 20101124, units in HDR file
     #
     # JobOrder directory for CT_6_01 pre-run with Ver1.40
     # Update for dry-runs in preparation for Ver1dot50

@@ -1,5 +1,5 @@
 :
-#wave_setup_an    version:  20100525
+#wave_setup_an    version:  20120305
 set -exuv
 ########################################################################
 #                                                                      #
@@ -49,7 +49,8 @@ EPSMEMBER=${EPSMEMBER:=0}
 export EPSINISTEP_PREVIOUS=${EPSINISTEP_PREVIOUS:-%EPSINISTEP_PREVIOUS:0%}
 
 actual_basetime=$(newdate $BASETIME $EPSINISTEP_PREVIOUS)
-
+LOUTPUT_FOR_OBSTATFC=${LOUTPUT_FOR_OBSTATFC:=false}
+LOBSTATFC=${LOBSTATFC:=false}
 #Ensemble data assimilation parameters
 ENDANENS=${ENDANENS:=0}
 member=%MEMBER:0%
@@ -58,9 +59,12 @@ endamembers=$(( ENDANENS + 1 ))
 period=${PERIOD:=6}
 begindate=${actual_basetime}0000
 
-if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
+if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
   if [[ $WINDOW_OFFSET_4D -gt $PERIOD ]] ; then
-    hinc=$(( PERIOD_4D - WINDOW_OFFSET_4D ))
+    hinc=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+    while [[ $hinc -gt $PERIOD ]] ; do
+      hinc=$(( hinc - PERIOD ))
+    done
   else
      hinc=$(( PERIOD - WINDOW_OFFSET_4D ))
   fi
@@ -129,7 +133,7 @@ elif [[ $STREAM = @(MAED|MAWV) ]] ; then
   typeset -Z3 ntotens=0
   # if multi-analysis do not produce wave spectra
   irest=0
-elif [[ $STREAM = ENDA ]] ; then
+elif [[ $STREAM = ELDA ]] ; then
   # get ensemble parameters
   typeset -Z3 nensfnb=$member
   typeset -Z3 ntotens=$endamembers
@@ -165,19 +169,32 @@ lsarinv=F
 lsaras=F
 storage_path=$WDIR
 
+# Coupling of WAM and NEMO
+if [[ ${LWAMNEMOCOUP:-no} = yes ]]; then
+ lwnemocou=T
+else
+ lwnemocou=F
+fi
+
 param=${WAMFCPARAM}
 typeset -i iflg
 iflg=0
 set +x
+rm -f wam_input_gflags
 for ldum in $(wave_setgflag $param)
 do
   ((iflg=iflg+1))
   gflag[iflg]=$ldum
+  echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
 done
+echo "/" >> wam_input_gflags
 set -x
 
 nsysnb=-1
 nmetnb=-1
+
+# Flag for use of ODB
+lodbralt=T
 
 # Flags for Gustiness and Air Density
 lgust=T
@@ -185,6 +202,7 @@ laden=T
 
 llwswave=F
 llwdwave=F
+liceth=F
 
 llsource=T
 
@@ -197,14 +215,7 @@ nwam_blks=32
 ll1d=F
 
 # flag to use IFS grib header information (in coupled runs)
-# VAREPS will use that flag
-epsinistep=${EPSINISTEP:=0}
-if [ $epsinistep != 0 ] ; then
-  lgrhdifs=T
-else
-  lgrhdifs=F
-fi
-
+lgrhdifs=T
 # new levtype flag
 if [[ $wamnewlvtp = true ]] ; then
   lnewlvtp=T
@@ -230,6 +241,7 @@ irefra=$irefra
 
 cdatecura=$begindate
 idelcur=0
+lrelwind=T
 
 idelwi=$idelpro
 idelwo=$idelpro
@@ -255,7 +267,10 @@ namelist_file=wam_namelist_coupled_${nensfnb}
 cat > ${WDIR}/${namelist_file} <<EOF
 %include <wam_input>
 EOF
+cat wam_input_gflags >> ${WDIR}/${namelist_file} 
 
+# Build output time list for integrated parameters.
+# For long forecast in operations:
 if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
 
   if [[ %EPSLEG:1% = 1 ]] ; then
@@ -264,6 +279,7 @@ if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
     step_by=6
   fi
 
+  # EPS (except control)
   if [[ $EPSMEMBER != 0 && $FSFAMILY = @("/mc"|"/assim"|"/refc") ]] ; then
     lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
     outdate=$( newdate  $actual_basetime  +$step_by )
@@ -271,6 +287,8 @@ if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
       echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
       outdate=$( newdate  $outdate  +$step_by )
     done
+
+  # EPS (control)
   elif [[ $EPSMEMBER = 0 && $FSFAMILY = @("/mc"|"/assim") ]] ; then
     lastdate=$( newdate  $actual_basetime  +144 ) ; # 3HPP up to step 144
     outdate=$( newdate  $actual_basetime  +$step_by )
@@ -285,28 +303,44 @@ if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
       echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
       outdate=$( newdate  $outdate  +6 )
     done
+
+  # SCDA forecasts
   elif [[ $STREAM = SCDA ]] ; then
-    lastdate=$( newdate  $actual_basetime  +144 )
-    outdate=$( newdate  $actual_basetime  +3 )
-    until  [[ $outdate -gt $lastdate ]] ; do
-      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate  +3 )
-    done
-
     lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
-    outdate=$( newdate  $actual_basetime  +150 )
+    outdate=$( newdate  $actual_basetime  +1 )
     until  [[ $outdate -gt $lastdate ]] ; do
       echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate  +6 )
+      outdate=$( newdate  $outdate  +1 )
     done
-  else
-    lastdate=$( newdate  $actual_basetime  +144 )
+
+  # DCDA forecasts
+  elif [[ $STREAM = @(LWDA|ELDA) ]] ; then
+    lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
     outdate=$( newdate  $actual_basetime  +3 )
     until  [[ $outdate -gt $lastdate ]] ; do
       echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
       outdate=$( newdate  $outdate  +3 )
     done
 
+  # DA forecasts
+  else
+    # every hour up to t+90
+    lastdate=$( newdate  $actual_basetime  +90 )
+    outdate=$( newdate  $actual_basetime  +1 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      outdate=$( newdate  $outdate  +1 )
+    done
+
+    # every 3 hours up to 144
+    lastdate=$( newdate  $actual_basetime  +144 )
+    outdate=$( newdate  $actual_basetime  +93 )
+    until  [[ $outdate -gt $lastdate ]] ; do
+      echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      outdate=$( newdate  $outdate  +3 )
+    done
+
+    # every 6 hours up to the end
     lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
     outdate=$( newdate  $actual_basetime  +150 )
     until  [[ $outdate -gt $lastdate ]] ; do
@@ -316,7 +350,7 @@ if [[ $FCLENGTH -gt $PERIOD_4D && $OD_MODE = true ]] ; then
   fi
 
 else
-  # output time list for integrated parameters
+  # For research and/or for short forecast in operations:
   # first at cdater 
   echo '&NAOT CLOUT="'${cdater}'" /' >> ${WDIR}/${namelist_file}
   # then every ppfreq hrs until the end of forecast
@@ -326,22 +360,92 @@ else
     echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
     outdate=$( newdate  $outdate  +$ppfreq )
   done
+  if [[ $LOBSTATFC = true ]] ; then
+     lastdate=$( newdate  $actual_basetime  +9 )
+     outdate=$( newdate  $actual_basetime +3 )
+     until  [[ $outdate -gt $lastdate ]] ; do
+       echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+       outdate=$( newdate  $outdate  +3 )
+     done
+  fi
 fi
+
 #
 # output time list for wave spectra
-# at cdater
+# always at cdater
 echo '&NAOS CLSOUT="'${cdater}'" /' >> ${WDIR}/${namelist_file}
 
-# for operational forecasts until t+120 by step of 6
+# Never in ensemble mode
 if [[ $FSFAMILY != @("/mc"|"/assim") ]] ; then
+  # for operational forecasts as for integrated parameters
   if [[ $FCLENGTH -gt 6 && $OD_MODE = true ]] ; then
-    lastdate=$( newdate  $actual_basetime  +120 )
-    outdate=$( newdate  $actual_basetime  +6 )
+    # SCDA forecasts
+    if [[ $STREAM = SCDA ]] ; then
+      lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
+      outdate=$( newdate  $actual_basetime  +1 )
+      until  [[ $outdate -gt $lastdate ]] ; do
+        echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+        outdate=$( newdate  $outdate  +1 )
+      done
+
+    # DCDA forecasts
+    elif [[ $STREAM = LWDA ]] ; then
+      lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
+      outdate=$( newdate  $actual_basetime  +3 )
+      until  [[ $outdate -gt $lastdate ]] ; do
+        echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+        outdate=$( newdate  $outdate  +3 )
+      done
+
+    # DA forecasts
+    else
+      # every hour up to t+90
+      lastdate=$( newdate  $actual_basetime  +90 )
+      outdate=$( newdate  $actual_basetime  +1 )
+      until  [[ $outdate -gt $lastdate ]] ; do
+        echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+        outdate=$( newdate  $outdate  +1 )
+      done
+
+      # every 3 hours up to 144
+      lastdate=$( newdate  $actual_basetime  +144 )
+      outdate=$( newdate  $actual_basetime  +93 )
+      until  [[ $outdate -gt $lastdate ]] ; do
+        echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+        outdate=$( newdate  $outdate  +3 )
+      done
+
+      # every 6 hours up to the end
+      lastdate=$( newdate  $actual_basetime  +$FCLENGTH )
+      outdate=$( newdate  $actual_basetime  +150 )
+      until  [[ $outdate -gt $lastdate ]] ; do
+        echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+        outdate=$( newdate  $outdate  +6 )
+      done
+    fi
+
+  # Obstat mode
+  else
+    if [[ $LOUTPUT_FOR_OBSTATFC = true ]] ; then
+    echo 'Wave model output setup for wave spectra'
+    lastdate=$( newdate  $actual_basetime  +240 )
+    outdate=$( newdate  $actual_basetime  +12 )
     until  [[ $outdate -gt lastdate ]]
     do
       echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
-      outdate=$( newdate  $outdate +6 )
+      outdate=$( newdate  $outdate +12 )
     done
+    fi
+    if [[ $LOBSTATFC = true ]] ; then
+    echo 'Wave model output setup for wave spectra'
+    lastdate=$( newdate  $actual_basetime  +9 )
+    outdate=$( newdate  $actual_basetime  +3 )
+    until  [[ $outdate -gt lastdate ]]
+    do
+      echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/${namelist_file}
+      outdate=$( newdate  $outdate +3 )
+    done
+    fi
   fi
 fi
 

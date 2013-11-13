@@ -1,5 +1,5 @@
 :
-#wave_const           version:  20090429
+#wave_const           version:  20110510
 set  -euxv
 
 #=======================================================================
@@ -57,6 +57,37 @@ cat >> procin <<EOF
  ZOUTLAT= 0.000000,ZOUTLONG= 10.00000
  /
 EOF
+elif [[ $WAMRESOL = swamp ]] ; then
+ cat >> procin <<EOF
+  &NAOUTP ZOUTLAT= -9.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -8.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -7.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -6.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -5.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -4.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -3.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -2.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -1.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -0.750000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -0.500000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= -0.250000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  0.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  0.250000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  0.500000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  0.750000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  1.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  1.250000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  1.500000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  2.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  3.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  4.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  5.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  6.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  7.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  8.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT=  9.000000,ZOUTLONG= 10.00000 /
+  &NAOUTP ZOUTLAT= 10.000000,ZOUTLONG= 10.00000 /
+EOF
 fi
 
   rm -f wam_topo
@@ -102,14 +133,14 @@ EOF
 
   run_parallel preproc  >stdo.lst  2>stderr.lst  ||  {
     set  +e
-    cat  stdo.lst
-    cat  stderr.lst
+    safecat  stdo.lst
+    safecat  stderr.lst
     exit 1
   }
 
   mv  stdo.lst    $LOGS/wave_preproc.stdo
   mv  stderr.lst  $LOGS/wave_preproc.stderr
-  tail -32 $LOGS/wave_preproc.stdo
+  safecat $LOGS/wave_preproc.stdo
 
   ## temporary in order to get a file to plot with metview
   ## write_mpdecomp -n 1 -a

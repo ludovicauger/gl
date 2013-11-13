@@ -1,0 +1,139 @@
+#Retrieve OLR (W/m2) and TP (mm/day) to use for spectra
+# P. Bechtold ECMWF    January 2012
+
+args = arguments()
+exper  =args[1]  # Exp identifier
+typ    =args[2]  # fc or an
+                 # for typ=an loop over dates and assume 24h forecast step
+class  =args[3]
+Dates  =args[4]  # Dates
+                 # for typ=an dates are defined from Dates[1] to Dates[1]+ndays*24
+ndays  =args[5]  # for type=fc length of forecast(days) for typ=an length of period
+Times  =args[6]  # Times
+ds     =args[7]  # time steps (h)
+dayl   =args[8]  # length of day (h)
+rdare =args[9]  # DARE factor small planet 
+#datadir=args[10]  # directory to deposit data
+
+#---------------------------------------------------------------------
+dates= parse(Dates,"/")
+times= parse(Times,"/")
+#grid = parse(igrid,"/")
+expn=exper
+
+datadir = getenv("PLOTDATA")
+if (datadir="") then
+  datadir="."
+end if
+datadir=datadir&"/"
+
+#dates=[20000801,20000802,20000803,20000804]
+#times=[0,6,12,18]
+#ndays=365
+#ds=24
+ds=max(1,ds)
+steps=nil
+if typ='fc' then
+  for s=ds to ndays*ds by ds do
+     steps=steps&[s]
+  end for
+else if typ='an' then
+  steps=min(240,ds)
+end if
+
+area=[-40,0,40,360]
+grid=[1.125,1.125]
+
+
+for ne=1 to count(exper) do
+
+ if typ='fc' then 
+  for nd=1 to count(dates) do
+
+     mars = retrieve(
+		class	:	class,
+		type	:   'fc',	
+		expver	:	exper[ne],
+		grid	:	grid,
+		levtype	:	"sfc",
+		param	:	['ttr','cp','lsp'],
+		date	:	dates[nd],
+		time	:	times[nd],
+        area:area,
+		step	:	steps
+		)
+  # print('vandi ',count(mars))
+
+    olr=nil
+    tp=nil
+
+    olrf=read(data:mars,param:'ttr')
+    cp=read(data:mars,param:['cp'])
+    lsp=read(data:mars,param:['lsp'])
+    tpf=cp+lsp
+
+    for s=1 to count(steps) do
+
+      if s=1 then
+        olr=olrf[s]
+        tp=tpf[s]
+      else
+        olr=olr&(olrf[s]-olro)
+        tp=tp&(tpf[s]-tpo)
+      end if
+      olro=olrf[s]
+      tpo=tpf[s]
+
+    end for
+
+    olr=-olr/(ds*rdare*3600)
+    tp=tp*1000*dayl/ds
+    print(expn[ne],' olr=',integrate(mean(olr)),' tpm=',integrate(mean(tp)))
+
+    write(datadir&'olr_'&expn[ne]&'_'&dates[nd]&'.fld2',olr)
+    write(datadir&'tp_'&expn[ne]&'_'&dates[nd]&'.fld2',tp)
+
+  end for #dates
+ else if typ='an' then
+
+ for nsd=1 to count(dates) do
+
+  datesl=nil
+  for days=0 to ndays-1 do
+    datesn=date(dates[nsd])+hour(days*steps)
+    datesn=string(datesn,'yyyymmdd')
+    datesl=datesl&[datesn]
+  end for
+
+     mars = retrieve(
+		class	:	class,
+		type	:   'fc',	
+		expver	:	exper[ne],
+		grid	:	grid,
+		levtype	:	"sfc",
+		param	:	['ttr','cp','lsp'],
+		date	:	datesl,
+		time	:	times,
+        area:area,
+		step	:	steps
+		)
+
+    olr=nil
+    tp=nil
+
+    olr=read(data:mars,param:'ttr')
+    cp=read(data:mars,param:['cp'])
+    lsp=read(data:mars,param:['lsp'])
+    tp=cp+lsp
+
+    olr=-olr/(ds*3600)
+    tp=tp*1000*24/ds
+    print(expn[ne],' olr=',integrate(mean(olr)),' tpm=',integrate(mean(tp)))
+
+    write(datadir&'olr_an'&class&'_'&dates[nsd]&'.fld2',olr)
+    write(datadir&'tp_an'&class&'_'&dates[nsd]&'.fld2',tp)
+
+  end for
+
+ end if
+end for  #experiments

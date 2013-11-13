@@ -1,17 +1,17 @@
 :
-#wm_create_sfc            version: 20100430
+#wm_create_veps_sfc            version: 20110601
 set -euxv
 
 #=======================================================================
 #
-#     Script wm_create_sfc
-#     --------------------
+#     Script wm_create_veps_sfc
+#     -------------------------
 #
 #     Purpose     : create forecast weekly means of surface fields,
 #     -------       and write them into MARS. Also wave fields.
 #                   Acts on all forecasts in the local group.
 #
-#     Usage       : wm_create_sfc
+#     Usage       : wm_create_veps_sfc
 #     -----
 #
 #     Parameters  : none
@@ -23,7 +23,10 @@ set -euxv
 #=======================================================================
 set  +v
 
+WM_EXPVER_RET=%WM_EXPVER_RET:$EXPVER%
+
 export GRIB_GRIBEX_MODE_ON=0
+export EPSLEG=%EPSLEG:0%
 WM_KEEP_TEMP_FILES=%WM_KEEP_TEMP_FILES:0%
 
 EPSFCGTYPE=%EPSFCGTYPE:$EPSFCGTYPE%
@@ -55,60 +58,35 @@ EOF
 
 FCLENGTH=%FCLENGTH%
 
-extra=$sst
+
 
 IREFDATE=0
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
    IREFDATE=$HC_REFDATE
 fi
 
 [[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
 [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
 
-weeklist="1 2 3 4"
+nweeks=${WM_WEEKS:-4}
 
-nweeks=4
-IWBEG1=96
-IWEND1=264
-IWBEG2=264
-IWEND2=432
-IWBEG3=432
-IWEND3=600
-IWBEG4=600
-IWEND4=768
-
-if [[ ${MOFC_SUNDAY:-false} = 1true ]] ; then
-   weeklist="1 2 3 4 5 6 7 8"
-   nweeks=8
-   IWBEG5=24
-   IWEND5=192
-   IWBEG6=192
-   IWEND6=360
-   IWBEG7=360
-   IWEND7=528
-   IWBEG8=528
-   IWEND8=696
+if [[ ${WM_WEEKS:-0} = 0 ]] ; then
+   set -A IWBEG 096 264 432 600
+   set -A IWEND 264 432 600 768
 fi
 
-step1=""
-step2=""
-for iweek in $weeklist; do
-   eval IWBEG=\$IWBEG${iweek}
-   if [[ $step1 = ""  ]] ; then
-     step1=$IWBEG
-   else
-     step1=${step1},${IWBEG}
-   fi
-   eval IWEND=\$IWEND${iweek}
-   if [[ $step2 = "" ]] ; then
-     step2=$IWEND
-   else
-     step2=${step2},${IWEND}
-   fi
+
+iweek=0
+step1=${IWBEG[$iweek]}
+step2=${IWEND[$iweek]}
+iweek=$((iweek + 1))   
+while [[ $iweek -lt $nweeks ]] ; do
+  step1="$step1,${IWBEG[$iweek]}"
+  step2="$step2,${IWEND[$iweek]}"
+  iweek=$((iweek + 1))   
 done
 
-echo $step1
-echo $step2
+echo $step1 $step2
 
 fccount=%FIRST_PERT:0%
 fcpertlist=""
@@ -131,21 +109,12 @@ fi
 fclength1=0
 fclength2=%FCLENGTH%
 
-((fclength24=fclength1 + 24))
-((fclength12=fclength1 + 12))
-((fclength6=fclength1 + 6))
-((fclength3=fclength1 + 3))
-
-step24="${fclength24}/TO/${fclength2}/BY/24"
-step12="${fclength12}/TO/${fclength2}/BY/12"
-step6="${fclength6}/TO/${fclength2}/BY/6"
-step3="${fclength3}/TO/${fclength2}/BY/3"
+step24="${fclength1}/TO/${fclength2}/BY/24"
+step12="${fclength1}/TO/${fclength2}/BY/12"
+step6="${fclength1}/TO/${fclength2}/BY/6"
+step3="${fclength1}/TO/${fclength2}/BY/3"
 
 hour=$(substring $BASETIME 9 10)
-if (( hour != 0 )) ; then
-  echo "Monthly means only available for forecasts starting at 0z"
-  exit 1
-fi
 
 year=$(substring $BASETIME 1 4)
 month=$(substring $BASETIME 5 6)
@@ -157,7 +126,7 @@ endyear=$(substring $endtime 1 4)
 mars_refdate=""
 WAVE_STREAM=waef
 FDATE=${year}${month}${day}
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
   mars_refdate="HDATE=${year}${month}${day},"  
   FDATE=$HC_REFDATE
   WAVE_STREAM=enwh
@@ -191,6 +160,47 @@ else
   TYPE=PF
 fi
 
+
+#
+#  0. Clean fdb
+#  --------------------------------------------------------------
+#
+
+#
+# When reran, this will clean ALL types fcmean, fcstd, fcmin, fcmax
+# which include all the fields produced by wm_ua !!! So to produce all weekly 
+# means wm_ua needs to be rerun.
+
+
+date=$(substring $BASETIME 1  8)
+hour=$(substring $BASETIME 9 10)
+diagn=""
+
+# fdb_number="-N $fdb_number"
+fdb_number=""
+for fdb_type in fcmean fcstd fcmin fcmax ; do
+
+    if [[ $HC_REFDATE  = 0 ]] ; then
+      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+                -D $date  -T ${hour}00  -t $fdb_type  $diagn \
+                -N $EPSMEMBER -leg $EPSLEG
+
+      if [[ $WAVE = yes ]] ; then
+        rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER      \
+                  -D $date  -T ${hour}00  -t $fdb_type  $fdb_number \
+                  -leg $EPSLEG
+      fi
+    else # HC_REFDATE
+      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+                -D $HC_REFDATE -hdate $date  -T ${hour}00  -t $fdb_type  $diagn \
+                $fdb_number -leg $EPSLEG
+      if [[ $WAVE = yes ]] ; then
+        rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+                  -D $HC_REFDATE -hdate $date  -T ${hour}00  -t $fdb_type \
+                  $fdb_number -leg $EPSLEG
+      fi
+    fi
+done
 
 #
 #  1. Retrieve and calculate means for accumulated fields
@@ -227,13 +237,14 @@ fi
 (( iz=iz+1 ))
 done
 
+\rm -f fcdata
 mars  << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-    stream  = $OC_STREAM,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
     number  = $pert,
     PARAM   = $PARAMS,
-    DATE=$FDATE, TIME=00,
+    DATE=$FDATE, TIME=$hour,
     STEP=$step24,
     REPRES=GG,
     GAUSSIAN=REDUCED,
@@ -242,7 +253,12 @@ mars  << EOF
     TARGET="fcdata"
 EOF
 
-wm.exe << EOF
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER fcdata fcdata.new; mv fcdata.new fcdata; fi
+
+\rm -f mmean mmean_acc mmax mmax_acc mmin mmin_acc mstd mstd_acc
+
+if [[ 1 == 0 ]]; then 
+wm.exe > wm.out 2>&1 << EOF
  &NAMCTL
   nperiods=$nweeks, 
   istep1=$step1
@@ -255,12 +271,33 @@ wm.exe << EOF
  /
 EOF
 
-/bin/rm -f fcdata || true
+for f in mmean mmax mmin mstd; do     mv $f ${f}_acc;
+done
 
-mv mmean mmean_acc
-mv mmax mmax_acc
-mv mmin mmin_acc
-mv mstd mstd_acc
+else
+iweek=0;
+while [ $iweek -lt $nweeks ] ; do
+
+wm.exe > wm.out 2>&1 << EOF
+ &NAMCTL
+  nperiods=1,
+  istep1=${IWBEG[$iweek]},
+  istep2=${IWEND[$iweek]},
+  nparam=$nparam,
+  param=$LPARAMS,
+  level=$LLEVELS,
+  acc=$LACC,
+  inter=$LINT,
+ /
+EOF
+
+for f in mmean mmax mmin mstd; do cat $f >> ${f}_acc; \rm -f $f 
+done
+iweek=$((iweek + 1))
+done
+fi
+
+# \rm -f mmean mmean_acc mmax mmax_acc mmin mmin_acc mstd mstd_acc
 
 #  We process precip fields separately, because we want to throw away
 #  the weekly minimum fields
@@ -292,13 +329,14 @@ fi
 (( iz=iz+1 ))
 done
 
+\rm -f fcdata
 mars  << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-    stream  = $OC_STREAM,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
     number  = $pert,
     PARAM   = $PARAMS,
-    DATE=$FDATE, TIME=00,
+    DATE=$FDATE, TIME=$hour,
     STEP=$step24,
     REPRES=GG,
     GAUSSIAN=REDUCED,
@@ -307,7 +345,13 @@ mars  << EOF
     TARGET="fcdata"
 EOF
 
-wm.exe << EOF
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER fcdata fcdata.new; mv fcdata.new fcdata; fi
+
+\rm -f mmean mmean_accp mmax mmax_accp mmin mmin_accp mstd mstd_accp
+
+if [[ 1 == 0 ]]; then 
+
+wm.exe > wm.out 2>&1 << EOF
  &NAMCTL
   nperiods=$nweeks, 
   istep1=$step1
@@ -320,12 +364,38 @@ wm.exe << EOF
  /
 EOF
 
-/bin/rm -f fcdata || true
-
 mv mmean mmean_accp
 mv mmax mmax_accp
 mv mmin mmin_accp
 mv mstd mstd_accp
+
+else
+iweek=0;
+while [ $iweek -lt $nweeks ] ; do
+
+wm.exe > wm.out  2>&1 << EOF
+ &NAMCTL
+  nperiods=1,
+  istep1=${IWBEG[$iweek]},
+  istep2=${IWEND[$iweek]},
+  nparam=$nparam,
+  param=$LPARAMS,
+  level=$LLEVELS,
+  acc=$LACC,
+  inter=$LINT,
+ /
+EOF
+
+cat mmean >> mmean_accp
+cat mmax  >> mmax_accp
+cat mmin  >> mmin_accp
+cat mstd  >> mstd_accp
+
+iweek=$((iweek + 1))
+done
+fi
+
+# \rm -f mmean mmean_accp mmax mmax_accp mmin mmin_accp mstd mstd_accp
 
 #
 #  2. Retrieve and calculate weekly means for instantaneous fields
@@ -334,8 +404,8 @@ mv mstd mstd_accp
 #     2a.  Surface fields (24h)
 #     -------------------------
 
-nparam=6
-set -A ALL_PAR $swvl2 $swvl3 $swvl4 $sd $stl2 $extra
+nparam=4
+set -A ALL_PAR $swvl2 $swvl3 $swvl4 $stl2 
 
 iz=0
 PARAMS=""
@@ -361,14 +431,15 @@ fi
 (( iz=iz+1 ))
 done
 
+\rm -f fcdata
 mars  << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-    stream  = $OC_STREAM,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
     number  = $pert,
     PARAM   = $PARAMS,
-    DATE=$FDATE, TIME=00,
-    STEP=$step24 ,
+    DATE=$FDATE, TIME=$hour,
+    STEP=$step24,
     REPRES=GG,
     GAUSSIAN=REDUCED,
     GRID=$grid,
@@ -376,7 +447,12 @@ mars  << EOF
     TARGET="fcdata"
 EOF
 
-wm.exe << EOF
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER fcdata fcdata.new; mv fcdata.new fcdata; fi
+
+\rm -f  mmean_24h mmax_24h mmin_24h mstd_24h
+
+if [[ 1 == 0 ]]; then 
+wm.exe > wm.out  2>&1 << EOF
  &NAMCTL
   nperiods=$nweeks, 
   istep1=$step1
@@ -389,26 +465,51 @@ wm.exe << EOF
  /
 EOF
 
-/bin/rm -f fcdata || true
+for f in mmean mmax mmin mstd; do mv $f ${f}_24h; \rm -f $f; 
+done
 
-mv mmean mmean_24h
-mv mmax mmax_24h
-mv mmin mmin_24h
-mv mstd mstd_24h
+else
+iweek=0;
+while [ $iweek -lt $nweeks ] ; do
+
+wm.exe > wm.out 2>&1 << EOF
+ &NAMCTL
+  nperiods=1,
+  istep1=${IWBEG[$iweek]},
+  istep2=${IWEND[$iweek]},
+  nparam=$nparam,
+  param=$LPARAMS,
+  level=$LLEVELS,
+  acc=$LACC,
+  inter=$LINT,
+ /
+EOF
+
+for f in mmean mmax mmin mstd; do cat $f >> ${f}_24h; \rm -f $f; 
+done
+
+iweek=$((iweek + 1))
+done
+fi
+
+# \rm -f  mmean_24h mmax_24h mmin_24h mstd_24h
 
 #
 #     2c.  Surface fields (6h for od, 12h for rd)
 #     -------------------------------------
 
-step_surf=$step6
-LINT_SURF=6
-if [ $CLASS = rd ] ; then
+if [[ $OD_MODE = true ]] ; then
+  step_surf=$step6
+  LINT_SURF=6
+else
   step_surf=$step12
   LINT_SURF=12
 fi
 
-nparam=18
-set -A ALL_PAR  $ci $swvl1 $mx2t6 $mn2t6 $fg10 $tclw $tciw $tcw $tcwv $stl1 $msl $blh $tcc $u10 $v10 $t2 $d2 $si10
+nparam=24
+
+set -A ALL_PAR  $ci $swvl1 $mx2t6 $mn2t6 $fg10 $tclw $tciw $tcw $tcwv $stl1 $msl $blh $tcc $u10 $v10 $t2 $d2 $si10 $sd $rsn $u100 $v100 $cape $sst
+# nparam=23; set -A ALL_PAR  $ci $swvl1 $mx2t6 $mn2t6 $fg10 $tclw $tciw $tcw $tcwv $stl1 $msl $blh $tcc $u10 $v10 $t2 $d2 $si10 $sd $rsn $u100 $v100 $sst
 
 iz=0
 PARAMS=""
@@ -434,13 +535,14 @@ fi
 (( iz=iz+1 ))
 done
 
+\rm -f fcdata 
 mars  << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-    stream  = $OC_STREAM,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
     number  = $pert,
     PARAM   = $PARAMS,
-    DATE=$FDATE, TIME=00,
+    DATE=$FDATE, TIME=$hour,
     STEP=$step_surf,
     GAUSSIAN=reduced,
     GRID=$grid,
@@ -448,15 +550,15 @@ mars  << EOF
     TARGET="fcdata"
 EOF
 
-iweek=1
-while [ $iweek -le $nweeks ] ; do
-   eval IWBEG=\$IWBEG${iweek}
-   eval IWEND=\$IWEND${iweek}
-wm.exe << EOF
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER fcdata fcdata.new; mv fcdata.new fcdata; fi
+
+iweek=0
+while [ $iweek -lt $nweeks ] ; do
+wm.exe > wm.out 2>&1 << EOF
  &NAMCTL
   nperiods=1, 
-  istep1=${IWBEG},
-  istep2=${IWEND},
+  istep1=${IWBEG[$iweek]},
+  istep2=${IWEND[$iweek]},
   nparam=$nparam,
   param=$LPARAMS,
   level=$LLEVELS,
@@ -492,33 +594,25 @@ eof
 done
 
 mv mmean.2 mmean_6h.${iweek}
-mv mmax.2 mmax_6h.${iweek}
-mv mmin.2 mmin_6h.${iweek}
-mv mstd.2 mstd_6h.${iweek}
+mv mmax.2  mmax_6h.${iweek}
+mv mmin.2  mmin_6h.${iweek}
+mv mstd.2  mstd_6h.${iweek}
 (( iweek=iweek+1 ))
 
 done
 
-/bin/rm -f fcdata || true
-cat mmean_6h.* > mmean_6h
-cat mmax_6h.* > mmax_6h
-cat mmin_6h.* > mmin_6h
-cat mstd_6h.* > mstd_6h
-
-rm -f mmean_6h.*
-rm -f mmax_6h.*
-rm -f mmin_6h.*
-rm -f mstd_6h.*
-
+for f in mmean mmax mmin mstd ; do cat ${f}_6h.* > ${f}_6h; \rm -f $f
+  \rm ${f}_6h.*
+done
 
 #  3. Insert weekly means for surface fields into fdb
 #  -------------------------------------------
 
 cat mmean_24h* mmean_6h* mmean_acc* >> mmean
-cat mmax_24h*  mmax_6h* mmax_acc*  >> mmax
-cat mmin_24h* mmin_6h* mmin_acc*  >> mmin
-cat mstd_24h* mstd_6h* mstd_acc*   >> mstd
-rm -f  m*24h* m*6h* m*acc*
+cat mmax_24h*  mmax_6h* mmax_acc*   >> mmax
+cat mmin_24h*  mmin_6h* mmin_acc*   >> mmin
+cat mstd_24h*  mstd_6h* mstd_acc*   >> mstd
+rm -f  m*24h*  m*6h* m*acc*
 
 GRIB2FDB=grib2fdb
 
@@ -561,15 +655,16 @@ fi
 (( iz=iz+1 ))
 done
 
+\rm -f fcdata
 mars << EOF
   RETRIEVE,
-    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=LL,
+    CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=LL,
     stream  = $WAVE_STREAM,
     number  = $pert,
     level   = off,
     PARAM   = $PARAMS,
-    DATE=$FDATE, TIME=00,
-    STEP=$step24 ,
+    DATE=$FDATE, TIME=$hour,
+    STEP=$step24,
     REPRES=LL,
     GAUSSIAN=reduced,
     GRID=1.0/1.0,
@@ -577,7 +672,9 @@ mars << EOF
     TARGET="fcdata"
 EOF
 
-wm.exe << EOF
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER fcdata fcdata.new; mv fcdata.new fcdata; fi
+
+wm.exe > wm.out 2>&1 << EOF
  &NAMCTL
   nperiods=$nweeks, 
   istep1=$step1
@@ -590,8 +687,6 @@ wm.exe << EOF
  /
 EOF
 
-/bin/rm -f fcdata || true
-
 for f in mmean mmax mmin mstd; do
   grib_filter -o ${f}.wave.modif fixUnits.filter $f
   $GRIB2FDB -f ${f}.wave.modif
@@ -599,8 +694,10 @@ done
 
 fi
 
-pwd
-ls -la || :
+\rm -f in.$$
+
+# pwd
+# ls -la || :
 
 if [[ $WM_KEEP_TEMP_FILES = 0 ]]; then
   /bin/rm -f mmean* mstd* mmin* mmax* wm_create_sfc *.modif || true

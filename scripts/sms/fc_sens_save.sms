@@ -29,31 +29,27 @@ METAPPS
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign &
-%include <create_ioassign>
-_eof_create_ioassign
-
-cat  >$TMPDIR/dcagen  <<\_eof_dcagen &
-%include <dcagen>
-_eof_dcagen
-
 cat  >$TMPDIR/fc_sens_save  <<\_eof_fc_sens_save &
 %include <fc_sens_save>
 _eof_fc_sens_save
 
-cat  >$TMPDIR/odbprune  <<\_eof_odbprune &
-%include <odbprune>
-_eof_odbprune
-
-cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel &
-%include <run_parallel>
-_eof_run_parallel
-
 wait
+
+export ALLSKY_OBSGRP=%ALLSKY_OBSGRP%
 
 chmod u+x $TMPDIR/*
 
-fc_sens_save
+obsgroup_string=$(echo %TASK% | perl -pe 's/^fc_sens_save_//;')
+
+if [[ $obsgroup_string = nexrad ]] ; then
+   obsgroup_string=gbrad
+fi
+
+if [[ $obsgroup_string = synrg ]] ; then
+   obsgroup_string=raingg
+fi
+
+fc_sens_save -i $obsgroup_string
 
 %include <endt.h>
 %include <step2.h>

@@ -1,0 +1,75 @@
+:
+#intsst_update        version:  20100204
+set  -euxv
+
+#=======================================================================
+#
+#     Script intsst_update
+#     --------------------
+#
+#     Purpose     : Interpolate the next chunk of SST data
+#     -------
+#
+#     Usage       : intsst_update
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : intsst
+#     ---------
+#
+#=======================================================================
+set  +v
+
+clmsst=${CLMSST:-no}
+
+
+#=======================================================================
+#  SST data
+#=======================================================================
+
+cat $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}/month_alb \
+    $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}/month_aluvp \
+    $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}/month_aluvd \
+    $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}/month_alnip \
+    $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}/month_alnid \
+    > albedo.merge
+
+if [ "$clmsst" = "yes" ] ; then
+  if [[ $INICI = true ]] ; then
+    iceflag="-i use"
+  else
+    iceflag="-i create"
+  fi
+
+  resol=`expr $OCFCRESOL \+ 0`
+
+  ${BINS}/intsst -s $WDIR/sstgrib -z $WDIR/zlsmgrib \
+    -g  $WDIR/ggsfc$OCFCRESOL \
+    -a albedo.merge \
+    -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
+
+else
+
+# For coupled runs, retrieve time-varying albedo
+
+  if [[ $INICI = true ]] ; then
+    iceflag="-i use"
+  else
+    iceflag="-i create"
+  fi
+  
+  resol=`expr $OCFCRESOL \+ 0`
+  inidate=`echo $BASETIME | cut -c 1-8`
+  sstlen=$FCLENGTH
+  sstlenex=${FCLENGTHEXTEND:-1}
+  if [[ $sstlenex -gt $sstlen ]] ; then
+    sstlen=$sstlenex
+  fi
+  ${BINS}/intsst -D $inidate -S $sstlen \
+     -a albedo.merge \
+     -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
+fi
+
+echo "done"

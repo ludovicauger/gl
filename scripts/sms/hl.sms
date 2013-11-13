@@ -18,11 +18,11 @@ archive height levels
 %include <trap.h>
 %include <setup.h>
 %include <mars.h>
-
+%include <cycle_times>
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
-
+INIWINOFFSET=${INIWINOFFSET:=0}
 stream=${STREAM:=da}
 ensemble=""
 diag=""
@@ -116,6 +116,19 @@ do
     begin=$((begin + PPFRQ*(CHUNKS+1) ))
   fi
 
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
 
   marsgen << EOF > marsshell${i}
 
@@ -125,6 +138,7 @@ verb,
         type    = ${type},
         stream  = ${stream},
         $ensemble
+        $anoffsetstr
         repres  = sh,
         levtype = zl,
         step    = ${steps},
@@ -148,7 +162,6 @@ EOF
 done
 
 smsevent fdb
-
 #========================================================================= 
 
 cd $FDB_ROOT

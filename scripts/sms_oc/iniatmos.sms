@@ -78,7 +78,7 @@ else
   echo "nothing to do $WDIR = $wdir0"
 fi
 
-ls -lL $WDIR
+ls -lL $WDIR || true
 
 #=======================================================================
 #  End task.

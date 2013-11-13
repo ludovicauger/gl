@@ -35,6 +35,7 @@ CREATE VIEW robhdr_screen AS
          windspeed10m  UPDATED,        
          u10m          UPDATED,        
          v10m          UPDATED,   
+         t2m           UPDATED,   
          snow_depth    UPDATED,            
   FROM   index, hdr, sat, modsurf
   WHERE	 kset = $kset

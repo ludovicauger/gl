@@ -1,5 +1,5 @@
 #!/bin/ksh
-#archive_wave       version:  20100525
+#archive_wave       version:  20120305
 set -euxv
 #========================================================================
 #
@@ -27,6 +27,7 @@ set -euxv
 #            Roberto Buizza 23 September 2005 (add -i option)
 #
 #========================================================================
+%include <cycle_times>
 set +v
 
 STRING_LEN() {
@@ -49,7 +50,8 @@ yyyymmddhh2=0000000000
 cycle_inc=99
 refdate=""
 iens=1
-
+LOUTPUT_FOR_OBSTATFC=${LOUTPUT_FOR_OBSTATFC:=false}
+INIWINOFFSET=${INIWINOFFSET:=0}
 #========================================================================
 # Read parameters.
 #========================================================================
@@ -75,18 +77,36 @@ done
 # Check parameters.
 #========================================================================
 
+IFSMODE=${IFSMODE:=wam}
+
 # variable controlling the introduction of the new levtype for the waves
 wamnewlvtp=${WAMNEWLVTP:=false}
+wamidelres=${WAMIDELRES:=3}
+
+export MARS_IGNORE_WAVE_FG_FDB=1
 
 [[ $errflg -eq 0 ]]
 [[ $type = @(an|fg|fc|cv|cf|pf|4v) ]]
 [[ $stream = @(wave|waef|scwv|wvhc|ewhc) ]]
 
 if [[ $WAMRESOL = medite10 ]] ; then
-  max_arch_days=2
+  if [[ $wamidelres -gt 3 ]] ; then
+    max_arch_days=2
+  else
+    max_arch_days=1
+  fi
 else
-  max_arch_days=3
+  if [[ $wamidelres -gt 3 ]] ; then
+    max_arch_days=3
+  else
+    max_arch_days=1
+  fi
 fi
+
+# If the job keeps on failing too many times because FDB has too many files opend,
+# set FDB_JOB_LIMIT to a lower limit to limit the number of files that can be opened
+# by the FDB at any one time (FDB_JOB_LIMIT=16 is the default).
+# export FDB_JOB_LIMIT=8
 
 yyyymmdd=$(substring $yyyymmddhh 1 8)
 hh=$(substring $yyyymmddhh 9 10)
@@ -98,11 +118,13 @@ if [[ "$refdate" != "" ]] ; then
   nloops=0
   DATES[$nloops]=$IDATE
   TIMES[$nloops]=$hhmm
+  HH[$nloops]=$hh
 else
   idates=0
   nloops=0
   DATES[$nloops]=$yyyymmdd
   TIMES[$nloops]=$hhmm
+  HH[$nloops]=$hh
   if [[ $yyyymmddhh2 -gt $yyyymmddhh ]] ; then
     yyyymmdd2=$(substring $yyyymmddhh2 1 8)
     hh2=$(substring $yyyymmddhh2 9 10)
@@ -110,10 +132,12 @@ else
       #cycles are not given... either update the TIMES or create a new DATES and TIMES array element
       if [[ $yyyymmdd = $yyyymmdd2 ]] ; then
         TIMES[$nloops]="${TIMES[$nloops]}/${hh2}00"
+	HH[$nloops]="undefined"
       else
         nloops=$((nloops+=1))
         DATES[$nloops]=$yyyymmdd2
         TIMES[$nloops]=${hh2}00
+	HH[$nloops]=${hh2}
       fi
     else
       yyyymmddhh_p1=$(newdate $yyyymmddhh 24)
@@ -126,19 +150,23 @@ else
         hh_tmp=$(substring $yyyymmddhh_tmp 9 10)
         if [[ $yyyymmdd_tmp -eq $yyyymmdd ]] ; then
           TIMES[$nloops]="${TIMES[$nloops]}/${hh_tmp}00"
+	  HH[$nloops]="undefined"
         elif [[ $yyyymmdd_tmp -eq $yyyymmdd_p1 ]] ; then
           if [[ $nloops -eq 0 ]] ; then
             nloops=$((nloops+=1))
             idates=$((idates+=1))
             DATES[$nloops]="$yyyymmdd_tmp"
             TIMES[$nloops]=${hh_tmp}00
+	    HH[$nloops]=${hh_tmp}
           else
             TIMES[$nloops]="${TIMES[$nloops]}/${hh_tmp}00"
+	    HH[$nloops]="undefined"
           fi
           ####TIMES_tmp="${TIMES[$nloops]}"
         else
           if [[ "$TIMES_tmp" = "START" ]] ; then
             TIMES_tmp=${hh_tmp}00
+	    HH_tmp=$hh
           elif [[ "$TIMES_tmp" = ${TIMES[1]} ]] ; then
             idates=$((idates+=1))
             if [[ $idates -le $max_arch_days ]] ; then    # The system is not able to cope with more than ~3.5 days of 2d spectra
@@ -149,10 +177,13 @@ else
               idates=1
               DATES[$nloops]="$yyyymmdd_tmp1"
               TIMES[$nloops]=${TIMES[$nloops_m1]}
+	      HH[$nloops]=${HH[$nloops_m1]}
             fi
             TIMES_tmp=${hh_tmp}00
+	    HH_tmp=${hh_tmp}
           else
             TIMES_tmp="${TIMES_tmp}/${hh_tmp}00"
+	    HH_tmp="undefined"
           fi
         fi
         yyyymmdd_tmp1=$yyyymmdd_tmp
@@ -162,6 +193,7 @@ else
         nloops=$((nloops+=1))
         DATES[$nloops]="$yyyymmdd_tmp1"
         TIMES[$nloops]=${TIMES_tmp}
+	HH[$nloops]=${HH_tmp}
       fi
     fi
   elif [[ $yyyymmddhh2 -ne 0000000000 ]] ; then
@@ -179,7 +211,7 @@ elif [[ $type = cv ]] ; then
   number="number=1/TO/2,"
 elif [[ $type = pf ]] ; then
   number="number=${iens}/TO/${nens},"
-elif [[ $stream = ewda ]] ; then
+elif [[ $stream = ewla ]] ; then
   number="number=0/to/$ENDANENSFCLONG,"
 fi
 
@@ -312,6 +344,17 @@ while [ $begin -le $end ] ; do
   [[ ! -f mars_req${i} ]] || \rm -f mars_req${i}
   iloop=0
   while [[ $iloop -le $nloops ]] ; do
+    if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+       anoffset_mars=$( datediff -h  $WINDOW_END ${DATES[$iloop]}${HH[$iloop]} )
+    else
+       anoffset_mars=$INIWINOFFSET
+    fi
+    if [[ $stream = @(LWWV|EWLA|ELDA|LWDA|lwwv|ewla|elda|lwda) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+    else
+      anoffsetstr=""
+    fi
     cat >> mars_req${i} <<-EOF
 	  verb,
 	      $MARS_DIRECTIVES
@@ -321,6 +364,7 @@ while [ $begin -le $end ] ; do
 	      domain  = ${domain},
 	      $number
 	      $refdate
+          $anoffsetstr
 	      repres  = ll,
 	      levtype = ${levtype},
 	      expver  = "${EXPVER}",
@@ -355,7 +399,7 @@ while [ $begin -le $end ] ; do
       if [[  $current_date -eq $yyyymmddhh ]] ; then
         larchive=T
       fi
-      current_date=$(newdate $current_date $WAMIDELRES)
+      current_date=$(newdate $current_date $wamidelres)
     done
 #   always archive the spectra at the end of the analysis
     if [[  $yyyymmddhh -eq $end_an_date ]] ; then
@@ -366,6 +410,17 @@ while [ $begin -le $end ] ; do
       [[ ! -f mars_req${i} ]] || \rm -f mars_req${i}
       iloop=0
       while [[ $iloop -le $nloops ]] ; do
+        if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+           anoffset_mars=$( datediff -h  $WINDOW_END ${DATES[$iloop]}${HH[$iloop]} )
+        else
+           anoffset_mars=$INIWINOFFSET
+        fi
+        if [[ $stream = @(LWWV|EWLA|ELDA|LWDA|lwwv|ewla|elda|lwda) && type = @($ANOFFSET_TYPES) ]] ; then
+          anoffset=$anoffset_mars
+          anoffsetstr="anoffset=$anoffset,"
+        else
+          anoffsetstr=""
+        fi
         cat >> mars_req${i} <<-EOF
 	    verb,
 	        $MARS_DIRECTIVES
@@ -375,6 +430,7 @@ while [ $begin -le $end ] ; do
 	        domain  = ${domain},
 	        $number
 	        $refdate
+                $anoffsetstr
 	        repres  = ll,
 	        levtype = ${levtype_spec},
 	        expver  = "${EXPVER}",
@@ -403,7 +459,60 @@ while [ $begin -le $end ] ; do
   fi
 
 done
+if [[ $LOUTPUT_FOR_OBSTATFC = true ]] ; then
+  brf=12
+  begin=$((brf/PPFRQ))
+  end=$((erf/PPFRQ))
+  while [ $begin -le $end ] ; do
+    steps=`echo "$brf $PPFRQ $CHUNKS $erf" | nawk '{ for( i=0;i<=$3;i++ ) { if( ($1+i*$2) > $4 ) break; printf("%%d/",$1+i*$2); } }'`
+    steps=`echo $steps | sed -e 's/\/$//'`
+    brf=$((brf + PPFRQ*(CHUNKS+1) ))
+    begin=$((begin+CHUNKS+1))
+    end=$((erf/PPFRQ))
+# archive wave spectra of forecasts for OBSTATFC
+    if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+       anoffset_mars=$( datediff -h  $WINDOW_END ${IDATE}${hh} )
+    else
+       anoffset_mars=$INIWINOFFSET
+    fi
+    if [[ $stream = @(LWWV|EWLA|ELDA|LWDA|lwwv|ewla|elda|lwda) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+    else
+      anoffsetstr=""
+    fi
+   marsgen  > marsshell${i} <<- EOF
 
+    verb,
+        $MARS_DIRECTIVES
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        domain  = ${domain},
+        $number
+        $refdate
+        $anoffsetstr
+        repres  = ll,
+        levtype = ${levtype},
+        expver  = "${EXPVER}",
+        time    = ${hhmm},
+        date    = ${IDATE},
+        step    = ${steps},
+        level   = 0,
+        param   = 251,
+        frequency   = 1/to/${WAMNFRE},
+        direction   = 1/to/${WAMNANG},
+        fdb_retrieve@database=${fdbprefix} fdb,
+        archive@disp  = old,
+        pass    = "${USER}xxx"
+
+EOF
+
+   head -20 marsshell${i}
+   . marsshell${i}
+   i=$((i+1))
+  done
+fi
 # archive wave spectra if VAREPS (but not the overlap)
 epsnlegs=${EPSNLEGS:=0}
 typeset -i epsleg
@@ -445,6 +554,17 @@ if [[ $epsoverlap = 0 && $epsnlegs -gt 1 && $type != "cv" ]] ; then
         exit 2
       fi
 ################################################################################################
+      if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+         anoffset_mars=$( datediff -h  $WINDOW_END ${IDATE}${hh} )
+      else
+         anoffset_mars=$INIWINOFFSET
+      fi
+      if [[ $stream = @(LWWV|EWLA|ELDA|LWDA|lwwv|ewla|elda|lwda) && $type = @($ANOFFSET_TYPES) ]] ; then
+        anoffset=$anoffset_mars
+        anoffsetstr="anoffset=$anoffset,"
+      else
+        anoffsetstr=""
+      fi
 
       marsgen  > marsshell${i} <<EOF
 
@@ -455,7 +575,8 @@ if [[ $epsoverlap = 0 && $epsnlegs -gt 1 && $type != "cv" ]] ; then
             stream  = ${stream},
             domain  = ${domain},
             $number
-	$refdate
+            $refdate
+            $anoffsetstr
             repres  = ll,
             levtype = ${levtype_spec},
             expver  = "${EXPVER}",

@@ -1,0 +1,282 @@
+:
+#prep_flux        version:  20130120 
+set -euxv
+
+#=======================================================================
+#
+#     Script prep_flux
+#     ---------------
+#
+#     Purpose     : Prepare emission and dry-deposition files from pre-prepared monthly
+#     -------       grib files.
+#
+#     Usage       : prep_flux
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set +v
+set -x
+
+if [[ $LCHEM = true ]] ; then
+  . chem_setup
+fi
+
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep/}
+
+cd $WDIR
+CHECK_DIR chem_ic
+
+# use POLMIP emissions
+POLMIP=false
+# use MACCity and GFASv1 set POLMIP false
+LCHEM_FIRE=false
+if [[ $CHEM_EMIS = "MACCITY_GFAS" ]] ; then
+  LCHEM_FIRE=true
+  emi_source='MACCity' 
+  dd_source='sumo' 
+fi
+if [[ $CHEM_EMIS = "POLMIP" ]] ; then
+  LCHEM_FIRE=false
+  emi_source='polmip' 
+  dd_source='original' 
+fi
+if [[ $CHEM_EMIS = "DECAY" ]] ; then
+  LCHEM_FIRE=false
+  emi_source='' 
+  dd_source='' 
+fi
+
+
+
+#===============================================================
+# Input file path information
+#===============================================================
+
+PUTIC_PATH=$WDIR/chem_ic
+
+if [[ $FSFAMILY = /an ]] ; then
+  ic_adjust=6
+  oldwdir_ic=$(NEWWDIR  -$ic_adjust)
+  oldwdir_ic=$(echo $oldwdir_ic | sed -e "s/\/an/\/fc/" )
+  if [[ $LEDFAMILY = true ]] ; then
+    if [[ $OD_MODE = true ]] ; then
+      oldwdir_ic=$(echo $oldwdir_ic | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+    else
+      oldwdir_ic=$(echo $oldwdir_ic | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+    fi
+  fi
+  GETIC_PATH=$oldwdir_ic/chem_ic
+elif [[ $FSFAMILY = /fc ]] ; then
+  ic_hh=`echo $BASETIME | cut -c 9-10`
+  if [[ $ic_hh = 06 || $ic_hh = 18 ]] ; then
+    ic_adjust=6
+  else
+    ic_adjust=0
+  fi
+  if [[ $ic_hh = 18 && $FAMILY = */make/fc ]] ; then
+    ic_adjust=0
+  fi
+  oldwdir_ic=$(NEWWDIR  -$ic_adjust)
+  oldwdir_ic=$(echo $oldwdir_ic | sed -e "s/\/fc/\/an/" )
+  GETIC_PATH=$oldwdir_ic/chem_ic
+elif [[ $FSFAMILY = /gfc ]] ; then
+  GETIC_PATH=$WDIR/chem_ic
+  rm -f $PUTIC_PATH/grib_chem_SFC 
+fi
+
+#===============================================================
+# Get surface emission and dry deposition files
+#===============================================================
+if [[ ! -e $PUTIC_PATH/grib_chem_SFC ]] ; then
+  CHECK_DIR $PUTIC_PATH
+
+  if [[ ! -e $GETIC_PATH/grib_chem_SFC ]] ; then
+    CHECK_DIR $GETIC_PATH
+
+    # The output file.
+    rm -f $TMPDIR/grib_chem_SFC 
+    touch $TMPDIR/grib_chem_SFC 
+
+    cd $CHEM_DATA
+    # A temporary file
+    tmpgrib=$TMPDIR/pf_tmp_$$.grib
+
+    # Get the biomass-burning emissions for the suite date and store in $TMPDIR.
+    if [[ $LCHEM_FIRE == true ]] ; then
+      fire_dir=$TMPDIR
+      get_nrt_fire_chem $RESOL $BASETIME $fire_dir
+    fi 
+
+# We will do basically the same thing for both emissions and
+  # dry-deposition data.
+data_types="emis drydep"
+for data_type in $data_types
+{
+
+  # Get the names and grib-codes of the species that are
+  # emitted/dry-deposited.
+  case $data_type in
+    emis)
+      set -A species_list `get_tablecol -w emis=1 $tablefile name`
+      set -A grib_list    `get_tablecol -w emis=1 $tablefile gribsfc`
+      ;;
+    drydep)
+      set -A species_list `get_tablecol -w drydep=true $tablefile name`
+      set -A grib_list    `get_tablecol -w drydep=true $tablefile gribdv`
+      ;;
+    *)
+      echo ERROR in $0: unrecognised data_type: $data_type
+      exit 1
+      ;;
+  esac
+
+  # The location of the pre-prepared daily/monthly files.
+  if [[ ${data_type} == "emis" ]] ; then
+    sfc_path=${CHEM_DATA}/${data_type}_data/${emi_source}/${CHEM_SCHEME}/processed/
+  fi
+  if [[ ${data_type} == "drydep" ]] ; then
+    sfc_path=${CHEM_DATA}/${data_type}_data/${dd_source}/${CHEM_SCHEME}/processed/
+  fi
+  echo $sfc_path
+  cd $sfc_path
+
+  # Are there any species for which data is required?
+  if (( ${#species_list[*]} != 0 )) ; then
+
+    # Yes. Loop over the species to make surface flux input file
+    isp=0
+    for nam in ${species_list[*]}
+    {
+
+      # Get the grib number in nnn.ttt form
+      nnn_ttt=${grib_list[$isp]}
+      # Extract the number and the table as separate variables, ensuring each
+      # is represented as a 3 digit number with leading zeroes.
+      nnn=$(printf %%03d ${nnn_ttt%%.*})
+      ttt=$(printf %%03d ${nnn_ttt#*.})
+
+      echo Processing $data_type for $nam $nnn.$ttt
+
+      # The name of the pre-prepared daily/monthly file.
+      YEAR=$(substring $BASETIME 1 4)
+        if [[ $YEAR -gt 2008 ]] ; then 
+          YEAR=2010 
+        fi 
+        if [[ $CHEM_EMIS = "MACCITY_GFAS" ]] ; then
+          YEAR=2008 
+        fi
+        inputfile=${data_type}_${nam}_${YEAR}_T${RESOL}.grib
+
+
+      # Get the extracted/interpolated field for the right date and store in
+      # $tmpgrib. We will not assume that the input file uses the right
+      # parameter and table number so we overwrite with the correct one just to
+      # be sure.
+      rm -f $tmpgrib
+      if [[ ${data_type} == "emis" && ${emi_source} == 'polmip' ]] ; then  
+
+        # The pre-prepared files are daily. Extract the field for the required
+        # data.
+        date_emis=${YEAR}$(substring $BASETIME 5 8)
+        date_actual=$(substring $BASETIME 1 8)
+        grib_copy -w date=$date_emis $inputfile $tmpgrib 
+        grib_set -s date=$date_actual,indicatorOfParameter=${nnn},gribTablesVersionNo=${ttt} $tmpgrib $tmpgrib
+
+      else
+
+        # The pre-prepared files are monthly, so time-interpolation is
+        # required.
+
+        # timeint has a problem with certain grib table numbers so we have the
+        # option here to use a temorary dummy number.
+        #ttt_dummy=210
+        ttt_dummy=$ttt
+
+        # Over-write the parameter and table number with the correct values, in
+        # case they are different.
+        ls $inputfile
+        pwd 
+        grib_set -s indicatorOfParameter=${nnn},gribTablesVersionNo=${ttt_dummy} $inputfile $tmpgrib 
+        BASETIME1=$BASETIME
+        if [[ ${data_type} == "drydep"  ]] ; then
+          MMDDHH=$(substring $BASETIME 5 10 )
+          BASETME1=2000${MMDDHH} 
+        fi
+        echo $BASETIME1
+       # Do time interpolation
+        timeint -d $BASETIME1 -c ${nnn}.${ttt} -i $tmpgrib -o $tmpgrib 
+        # If a dummy table number was used then replace it with the correct
+        # one.
+        if [[ $ttt_dummy != $ttt ]] ; then
+          grib_set -s gribTablesVersionNo=${ttt} $tmpgrib $tmpgrib 
+        fi
+        
+      fi 
+
+      # Add any required NRT biomass-burning emissions.
+      if [[ ${data_type} == "emis" && $LCHEM_FIRE == true ]] ; then
+        add_nrt_fire_chem $nam $ttt$nnn $CHEM_SCHEME $BASETIME \
+          $fire_dir $tmpgrib
+      fi
+      # Add to output file
+       cat $tmpgrib >> $GETIC_PATH/grib_chem_SFC
+      let isp=isp+1
+    }
+  fi
+}
+  rm -f $tmpgrib
+  fi
+
+
+  # copy SFC file into current working directory
+  if [[ $PUTIC_PATH != $GETIC_PATH ]] ; then
+    CHECK_DIR $PUTIC_PATH
+    if [[ -e $GETIC_PATH/grib_chem_SFC ]] ; then
+      cp $GETIC_PATH/grib_chem_SFC $PUTIC_PATH/grib_chem_SFC
+    fi
+  fi
+fi
+
+
+#===============================================================
+# Prepare multi-level NO aircraft emissions.
+#===============================================================
+if [[ $LCHEM_ACNOX = true ]] ; then
+  # The name of the final time-interpolated grib file.
+  ac_emis=ac_emis.grib
+  rm -f $GETIC_PATH/$ac_emis  
+
+  if [[ ! -e $PUTIC_PATH/$ac_emis ]] ; then
+    CHECK_DIR $PUTIC_PATH
+    if [[ ! -e $GETIC_PATH/$ac_emis ]] ; then
+      CHECK_DIR $GETIC_PATH
+      cd $TMPDIR
+
+      # table number because we use a special value for aircraft
+      # NO Aircraft emissions have nb 255 table 212
+      grib_nb=255.212
+      species="NO"
+
+      rm -f $ac_emis
+
+      # The location of the input multi-level monthly climatology file.
+      dir=${CHEM_DATA}/emis_data/${CHEM_SCHEME}_processed
+
+      file=aircraft_emis_${species}.grib_T${RESOL}L${LEVELS}
+      ln -s $dir/$file . 
+      timeint -d $BASETIME -c $grib_nb -i $file -o $ac_emis
+
+      cp $ac_emis $GETIC_PATH
+    fi
+  # copy ACNOX file into current working directory
+    if [[ $PUTIC_PATH != $GETIC_PATH ]] ; then
+      CHECK_DIR $PUTIC_PATH
+      cp $GETIC_PATH/$ac_emis $PUTIC_PATH/$ac_emis
+    fi
+  fi
+fi
+
+exit

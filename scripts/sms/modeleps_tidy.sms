@@ -1,0 +1,55 @@
+%manual
+NAME
+
+  modeleps_tidy - Combine ocean output.
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lh %THREADS_TIDY:4%
+# QSUB -lPv 1
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+if [ %EPSCOUPLE:0% = 1 ] ; then
+%include <chunk.h>
+%include <nemo.h>
+
+
+  EPSLEG=%EPSLEG:1%
+  EPSINISTEP_PREVIOUS=%EPSINISTEP_PREVIOUS:0%
+
+  typeset -Z8 nemostop
+  typeset -Z8 nemolaststep
+
+  if [[ $EPSLEG = 1 ]] ; then
+    nemostop=%EPSINISTEP:$FCLENGTH%
+    nemolaststep=%EPSINISTEP:$FCLENGTH%
+  else
+    nemostop=$FCLENGTH
+    (( nemolaststep=FCLENGTH+EPSINISTEP_PREVIOUS ))
+  fi
+
+  cd $WDIR
+
+  $BINS/mppcomb ${EXPVER}_${nemolaststep}_restart.${EPSLEG}.nc ${EXPVER}_${nemostop}_restart_????.nc
+
+  for f in  ${EXPVER}_1d_${WINSTART}_${WINEND}_grid_*_0000.nc
+  do
+    fbase=$(print $f |sed -e s/_0000.nc//g)
+    $BINS/mppcomb ${fbase}.nc ${fbase}_????.nc
+  done
+  
+fi
+
+%include <endt.h>
+%include <step2.h>
+
+

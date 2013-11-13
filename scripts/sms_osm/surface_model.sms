@@ -1,0 +1,33 @@
+#!/bin/ksh
+%manual
+NAME
+
+ this task does ... 
+
+%end
+
+%include <qsub.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(%MEM%Mb)
+# @ parallel_threads = %THREADS% 
+# @ user_priority = %PRIORITY:50%
+
+%include <trap.h>
+%include <config.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat  >$TMPDIR/surface_model.ksh <<\_eof_surface_model
+%include <surface_model.ksh>
+_eof_surface_model
+
+chmod u+x $TMPDIR/*
+
+###########################################
+
+./surface_model.ksh
+
+###########################################
+
+set -eu
+
+%include <endt.h>

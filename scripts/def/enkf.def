@@ -1,0 +1,1914 @@
+#========================================================================
+#  Data assimilation suite definition
+#
+#  DATE  20-MAR-1997 / 16-DEC-1996 / Otto Pesonen / Jan Haseler
+#        01-AUG-1999   merge with fc/eps/an/etc.    Nils Wedi
+#        08-JUN-2000   eras                         Jan Haseler
+#        22-FEB-2002   bufr2odb sub-suites          Sami Saarinen
+#        30-MAY-2002   odb2bufr sub-suites          Sami Saarinen
+#        30-AUG-2005   obsproc & obsort removed     Sami Saarinen
+#        06-JAN-2006   feedback-bufr now optional   Sami Saarinen
+#        28-FEB-2006   odb_compress (ECMA->ODBCMP)  Sami Saarinen
+#        01-AUG-2006   eras                         Dick Dee
+#        19 APR 2007   iasi                         Andrew Collard
+#        03-AUG-2007   aeolus for workstation/hpc   David Tan
+#        03-AUG-2008   surface kalman filter        Klaus Scipal
+#        24-SEP-2008   aeolus_md (metadata)         David Tan
+#        13-FEB-2009   sekf in new surface analysis Patricia de Rosnay
+#        07-NOV-2008   aeolus_l2b                   David Tan
+#        09-DEC-2008   aeolus_orbpre                David Tan
+#        18-OCT-2008   ENDA option added            Lars Isaksen
+#========================================================================
+#family an
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+
+if(MAKE_IDATA)then
+  alias DATAOK defstatus queued
+else
+  alias DATAOK defstatus complete
+endif
+
+if( IFRF ) then
+  alias IFRFOK defstatus complete
+else
+  alias IFRFOK defstatus queued
+endif
+
+if( LSST && !IFRF )then
+  alias SSTOK defstatus queued
+else
+  alias SSTOK defstatus complete
+endif
+
+#========================================================================
+#  Define aliases for the initial data and archive tasks
+#========================================================================
+
+if(DO_ARCHIVE)then
+  alias ARCHOK defstatus queued
+  if(MAKE_IDATA)then
+    alias ARCHINI defstatus queued
+  else
+    alias ARCHINI defstatus complete
+  endif
+
+  if(LRMLP)then
+    alias MLOK defstatus queued
+  else
+    alias MLOK defstatus complete
+  endif
+
+  if(LRPLP)then
+    alias PLOK defstatus queued
+  else
+    alias PLOK defstatus complete
+  endif
+
+  if(LRPTP)then
+    alias PTOK defstatus queued
+  else
+    alias PTOK defstatus complete
+  endif
+
+  if(LRPVP)then
+    alias PVOK defstatus queued
+  else
+    alias PVOK defstatus complete
+  endif
+
+  if(LRSUP)then
+    alias SFCOK defstatus queued
+  else
+    alias SFCOK defstatus complete
+  endif
+
+  if(LRHLP)then
+    alias HLOK defstatus queued
+  else
+    alias HLOK defstatus complete
+  endif
+else
+  alias ARCHOK  defstatus complete
+  alias ARCHINI defstatus complete
+  alias MLOK defstatus complete
+  alias PLOK defstatus complete
+  alias PTOK defstatus complete
+  alias PVOK defstatus complete
+  alias SFCOK defstatus complete
+  alias HLOK defstatus complete
+endif
+
+if(LMEAN)then
+  alias MEANOK defstatus queued
+else
+  alias MEANOK defstatus complete
+endif
+
+alias WAVEOK echo \> /dev/null
+if( !WAVE ) then alias WAVEOK defstatus complete ; endif
+
+alias MONITOROK echo \> /dev/null
+if (MONITOR_ONLY) then
+  alias MONITOROK defstatus complete
+endif
+
+alias SFCANOK echo \> /dev/null
+if (LSKIPSFCAN == 1) then
+  alias SFCANOK defstatus complete
+  edit SKIPSFCAN true
+else
+  edit SKIPSFCAN false
+endif
+
+echo "LSKIPSFCAN is $LSKIPSFCAN"
+
+alias SETCOMPLETE defstatus complete
+
+extern /$OWNER/$EXPVER/an/main:NCYCLE
+extern /$OWNER/$EXPVER/an/lag:NCYCLE
+
+if(LCOUPLO4) then
+  alias PREPCOUPLO4 trigger prep_couplo4 == complete 
+  set archictm archivectm
+  set prep_couplo4v  prep_couplo4
+else
+  alias PREPCOUPLO4  echo \> /dev/null
+  set archictm ""
+  set prep_couplo4v ""
+endif
+
+#========================================================================
+#  Settings and derived variables
+#========================================================================
+
+set archive_lag  2
+if( RUN_FC ) then  set archive_lag 2  ; endif
+set analysis_lag 1
+
+ADJ_TRAJ=0
+edit ADJMIN false
+
+set fetch_priority 40
+set store_priority 45
+set fast_priority  51
+
+limit WSJOBS 3
+
+IFSMODE=enkf
+set ifstype `[ $IFSMODE = 3d_fgat ]        && echo 2  || \
+             [ $IFSMODE = early_delivery ] && echo 5  || \
+             [ $IFSMODE = enkf ] && echo 7  || \
+               echo $IFSMODE | cut -c1`
+
+long_4d=0
+delta_hour=PERIOD
+varhours=PERIOD
+
+fchours=WINDOW_LENGTH_4D+PERIOD/2
+
+edit TSTEP_DEFAULT $TSTEP
+
+set fcfam fc
+
+main_fchours=fchours
+echo fchours = $fchours
+echo varhours = $varhours
+
+if (DAYS == 1) then
+  first_hour_in_day=FIRST_HOUR
+  last_hour_in_day=LAST_HOUR
+else
+  last_hour_in_day=23
+  next_hour=FIRST_HOUR
+  while (next_hour < 24) do
+    next_hour=next_hour + delta_hour
+  endwhile
+  first_hour_in_day=next_hour % 24
+endif
+
+set families ""
+for fam first_hour_in_day last_hour_in_day step PERIOD_4D do
+  set h $fam ; if(fam lt 10)then set h 0$fam; endif
+  set families "$families $h"
+  set last_fam $h
+endfor
+
+echo families are $families
+
+
+#========================================================================
+#  Define different analysis tasks
+#========================================================================
+
+#if ( ifstype -ge 4 ) then
+#  set analysis 4dvar
+#else
+#  set analysis ifsvar
+#endif
+ set analysis enkf_an
+
+echo an is $analysis
+
+if ( NPES_MKCMA > 1 and THREADS_MKCMA < 5 ) then
+  threads_odb = THREADS_MKCMA * 2
+else
+  threads_odb = THREADS_MKCMA
+endif
+
+if (LVAR_ONE_OBS) then
+  echo "Switching off LCONV and LSATOB. Disable WEBPLOTS"
+  set LCONV 0
+  set LSATOB 0
+  set WEBPLOTS 0
+endif
+echo "CONV  is $LCONV"
+echo "SATOB is $LSATOB"
+echo "WEBPLOTS is $WEBPLOTS"
+
+#========================================================================
+#  Satellite instruments
+#========================================================================
+RAD1C=0
+set sat_instr ""
+if ( LAIRS  ) then set sat_instr "$sat_instr airs" ; RAD1C=1 ; endif
+if ( LHIRS  ) then set sat_instr "$sat_instr hirs" ; RAD1C=1 ; endif
+if ( LMSU   ) then set sat_instr "$sat_instr msu" ; RAD1C=1 ; endif
+if ( LSSU   ) then set sat_instr "$sat_instr ssu" ; RAD1C=1 ; endif
+if ( LAMSUA ) then set sat_instr "$sat_instr amsua" ; RAD1C=1 ; endif
+if ( LAMSUB ) then set sat_instr "$sat_instr amsub" ; RAD1C=1 ; endif
+if ( LMHS   ) then set sat_instr "$sat_instr mhs" ; RAD1C=1 ; endif
+if ( LVTPR1 ) then set sat_instr "$sat_instr vtpr1" ; RAD1C=1 ; endif
+if ( LVTPR2 ) then set sat_instr "$sat_instr vtpr2" ; RAD1C=1 ; endif
+if ( LIASI  ) then set sat_instr "$sat_instr iasi"; RAD1C=1 ; endif
+if ( LIRAS  ) then set sat_instr "$sat_instr iras" ; RAD1C=1 ; endif
+if ( LMWTS  ) then set sat_instr "$sat_instr mwts" ; RAD1C=1 ; endif
+if ( LMWHS  ) then set sat_instr "$sat_instr mwhs" ; RAD1C=1 ; endif
+
+#========================================================================
+#  Observation types
+#========================================================================
+
+set obsgrp_list ""
+
+# conventional obs w/o satob, but with old satems
+if ( LCONV ) then set obsgrp_list "$obsgrp_list conv"; endif
+if ( OBS_SURF_CONV ) then set obsgrp_list "$obsgrp_list ims"; endif
+
+# genuine satellite obs
+if ( RAD1C  ) then set obsgrp_list "$obsgrp_list $sat_instr" ; endif
+if ( LSATOB ) then set obsgrp_list "$obsgrp_list satob"  ; endif
+if ( LREO3  ) then set obsgrp_list "$obsgrp_list resat"   ; endif
+if ( LREO3 && LMACC ) then set obsgrp_list "$obsgrp_list resatak"   ; endif
+if ( LAEOLUS ) then set obsgrp_list "$obsgrp_list aeolus"  ; endif
+if ( LSSMI  ) then set obsgrp_list "$obsgrp_list ssmi"   ; endif
+if ( LSSMIS ) then set obsgrp_list "$obsgrp_list ssmis"  ; endif
+if ( LAMSRE ) then set obsgrp_list "$obsgrp_list amsre"  ; endif
+if ( LAMSR2 ) then set obsgrp_list "$obsgrp_list amsr2"  ; endif
+if ( LTMI   ) then set obsgrp_list "$obsgrp_list tmi"    ; endif
+if ( LMWRI  ) then set obsgrp_list "$obsgrp_list mwri"   ; endif
+if ( LWINDSAT ) then set obsgrp_list "$obsgrp_list windsat"    ; endif
+if ( LSCAT  ) then set obsgrp_list "$obsgrp_list scatt"  ; endif
+if ( LGEOS  ) then set obsgrp_list "$obsgrp_list geos"   ; endif
+if ( LGPSRO ) then set obsgrp_list "$obsgrp_list gpsro"  ; endif
+if ( LMERIS ) then set obsgrp_list "$obsgrp_list meris"  ; endif
+if ( LSMOS  ) then set obsgrp_list "$obsgrp_list smos"   ; endif
+
+if (LVAR_ONE_OBS) then set obsgrp_list "NO_OBSERVATIONS" ; endif
+
+echo "obsgrp list is $obsgrp_list"
+
+##!-------------------------------- BUFR subtypes
+##!---- http://www.ecmwf.int/research/ifsdocs/OBSERVATIONS/Chap2_Obs_types3.html#960313
+##!----
+
+set satobs  "82 83 87"
+set aeoluss  "251"
+set notconv "85 $satobs"
+set notsurf_conv "142 143 144 145 85 $satobs"
+set atovs   "54 55"
+set airs    "57"
+set ssmi    "55 127"
+set ssmis   "49"
+set amsre   "59"
+set amsr2   "60"
+set tmi     "129"
+set scatt   "122 135 137 139"
+set gemsak  "209 216 217"
+set ozone   "205 206 207 208 215"
+set geos    "189 89 76 77 78"
+set gpsro   "250"
+set iasi    "240"
+set meris   "212"
+set iras    "154"
+set mwts    "154"
+set mwhs    "154"
+set mwri    "153"
+set windsat "156"
+set smos    "203"
+set ims     "165"
+
+#========================================================================
+#  ENDA (Ensemble Data Assimilation)
+#========================================================================
+
+if(ENDANENSODB==-1)then
+  WEBPLOTS=0
+endif
+
+
+set endaset ""
+for member 1 $ENDANENS ; do
+  if( member < 10 )then
+    set tsk enda0$member
+  else
+    echo
+    set tsk enda$member
+  endif
+  set endaset "$endaset $tsk"
+endfor
+set endasetfc "control $endaset"
+echo endaset are $endaset
+ENDAGRP1=3
+ENDAGRP2=5
+
+for member 1 $ENDANENS step $ENDAGRP1 ; do
+grpstrt=$member
+grpend=$member+$ENDAGRP1-1
+if( grpend > $ENDANENS ) then
+  grpend=$ENDANENS
+endif
+echo grpstrt grpend are $grpstrt $grpend
+endfor
+
+
+#========================================================================
+#  Functions to help the looping
+#========================================================================
+
+define repeat_cmd { # Called for every stream of families
+  if (INTDATECOUNT) then
+    repeat integer YMD $INIBEGINDATE $INIENDDATE 1
+  else
+    repeat date YMD $INIBEGINDATE $INIENDDATE 1
+  endif
+  set prevfam -1
+}
+
+define loop_update { # Called for every cycle of each stream
+  if(prevfam == -1) then
+    set allfam "./$fam == complete "
+  else
+    set allfam "${allfam} and ./$fam == complete "
+  endif
+
+  set prevfam $fam
+}
+
+define complete_cmd { 
+# param name of the loop, called for every cycle of each stream
+
+  if (fam lt FIRST_HOUR) then
+    complete ../$1:YMD eq $INIBEGINDATE
+  endif
+
+  if (fam gt LAST_HOUR) then
+    complete ../$1:YMD eq $INIBEGINDATE and $DAYS eq 1
+  endif
+}
+
+if ( LCOUPLO4 ) then 
+   set geometry_fc `calcgeometry.ksh -i $THREADS_FC -c $CTM_THREADS -d $DRV_THREADS -I $NPES_FC -C $NPROC_CTM -D $NPROC_DRV -m INT -p 64`
+   set geometry_an_traj `calcgeometry.ksh -i $IFS_THREADS_AN -c $CTM_THREADS_AN -d $DRV_THREADS_AN -I $NPES_AN -C $NPROC_CTM_AN -D $NPROC_DRV -m CTM -p 64`
+else
+   set geometry_fc "undef"
+   set geometry_an_traj "undef"
+endif
+     
+define joblimfc { 
+  edit NPES $NPES_FC 
+  edit THREADS $THREADS_FC
+  edit CPUTIME $CPUTIME_FC   
+}
+
+define jobliman {
+  edit NPES $NPES_AN
+  edit THREADS $THREADS_AN
+  edit CPUTIME $CPUTIME_AN
+  edit NPES_ECMA %NPOOLS%
+  edit NPES_CCMA %NPOOLS%
+}
+
+define joblimsnow {
+  edit NPES $NPES_SNOW
+  edit THREADS $THREADS_SNOW
+  edit CPUTIME $CPUTIME_SNOW
+}
+
+define joblimsekf {
+  edit NPES $NPES_AN
+  edit THREADS $THREADS_AN
+  edit CPUTIME $CPUTIME_AN
+}
+
+define joblimsv {
+  edit NPES $NPES_SV
+  edit THREADS $THREADS_SV
+  edit CPUTIME $CPUTIME_SV
+}
+
+define joblimlowres {
+  edit NPES $NPES_LRS
+  edit THREADS $THREADS_LRS
+  edit CPUTIME $CPUTIME_LRS
+}
+
+define joblimcma {
+  edit NPES $NPES_MKCMA
+  edit THREADS $THREADS_MKCMA
+  edit CPUTIME $CPUTIME_MKCMA
+}
+
+define joblimcma8 {
+  set npes_mkcmax8  `expr $NPES_MKCMA \* 8`
+  set threads_mkcmax2  `expr $THREADS_MKCMA \* 2`
+  edit NPES $npes_mkcmax8
+  edit THREADS $threads_mkcmax2
+  edit CPUTIME $CPUTIME_MKCMA
+}
+
+define joblimfdbk {
+  edit NPES $NPES_MKCMA
+  edit THREADS $THREADS_MKCMA
+  edit CPUTIME $CPUTIME_FDBK
+}
+
+define joblimvard {
+  edit MEM $MEM_VARD
+  edit THREADS 1
+  edit CPUTIME $CPUTIME_VARD
+}
+
+define joblimsst {
+  edit NPES $NPES_SST
+  edit THREADS $THREADS_SST
+  edit CPUTIME $CPUTIME_SST
+}
+
+define joblimarch {
+  edit SMSTRIES 1
+  edit CPUTIME_ARCH $CPUTIME_ARCH
+}
+
+define joblimens_errors {
+  edit NPES 1
+  edit THREADS 1
+  edit CPUTIME $CPUTIME_AN
+}
+
+define edit_obstypes {
+  edit LCONV  $LCONV 
+  edit LSATOB $LSATOB
+  edit LREO3  $LREO3 
+  edit LAEOLUS  $LAEOLUS 
+  edit LSSMI  $LSSMI 
+  edit LSSMIS $LSSMIS
+  edit LAMSRE $LAMSRE 
+  edit LAMSR2 $LAMSR2 
+  edit LTMI   $LTMI 
+  edit LWINDSAT   $LWINDSAT 
+  edit LHIRS  $LHIRS 
+  edit LMSU   $LMSU  
+  edit LSSU   $LSSU  
+  edit LAMSUA $LAMSUA
+  edit LAMSUB $LAMSUB
+  edit LMHS   $LMHS
+  edit LGEOS  $LGEOS 
+  edit LSCAT  $LSCAT 
+  edit LAIRS  $LAIRS 
+  edit LVTPR1 $LVTPR1
+  edit LVTPR2 $LVTPR2
+  edit LGPSRO $LGPSRO
+  edit LIASI  $LIASI
+  edit LMERIS $LMERIS
+  edit LMWRI  $LMWRI
+  edit LIRAS  $LIRAS
+  edit LMWTS  $LMWTS
+  edit LMWHS  $LMWHS
+  edit LSMOS  $LSMOS
+}
+
+edit FSFAMILY   enkf
+edit SKF        $SKF
+edit PROFILE    $PROFILE
+edit YMD        $INIBEGINDATE
+hour=FIRST_HOUR
+if (hour lt 10) then set hour 0$hour ; endif
+edit HOUR       $hour
+edit STREAM     ELDA
+edit PERIOD_4D  $PERIOD_4D
+edit WINDOW_LENGTH_4D $WINDOW_LENGTH_4D
+edit WINDOW_OFFSET_4D $WINDOW_OFFSET_4D
+edit EDFAMILY   false
+edit MXUP_TRAJ  $MXUP_TRAJ
+edit NPES_AN    $NPES_AN
+edit NPOOLS     $NPES_AN
+
+#== Queues etc. for experiments run on the servers
+
+if ( hostnum >= 4 ) then
+  alias QLOCAL     edit QUEUE prepan
+  alias QCRIT      edit QUEUE prepan
+  if (NPES_AN==1) then
+    alias PARALLEL  edit QUEUE normal
+  else
+    alias PARALLEL  edit QUEUE parallel
+    if ( NPES_AN < 8 ) then
+      alias PARALLEL  edit QUEUE debug
+    endif
+  endif
+  set   logfs      $LOGROOT
+endif
+
+if( MEMBERSTATE ) then
+  alias QLOCAL     edit QUEUE normal
+  alias QCRIT      edit QUEUE normal
+  alias PARALLEL   edit QUEUE normal
+  set logfs $LOGROOT
+endif
+
+onsc $logfs
+#====================================================================
+family make
+  start_of_window_hour=FIRST_HOUR-WINDOW_OFFSET_4D
+
+  hour=FIRST_HOUR
+  while (hour ge start_of_window_hour) do
+    hour=hour-PERIOD
+  endwhile
+
+  delta_day=0
+  while (hour lt 0) do
+    hour=hour+24
+    delta_day=delta_day-1
+    edit DELTA_DAY $delta_day
+  endwhile
+  if (hour lt 10) then  set hour 0$hour ; endif
+
+  hour_ar=FIRST_HOUR-delta_hour
+  delta_day_ar=0
+  while (hour_ar lt 0) do
+    hour_ar=hour_ar+24
+    delta_day_ar=delta_day_ar-1
+  endwhile
+  if (hour_ar lt 10) then  set hour_ar 0$hour_ar ; endif
+
+  edit HOUR $hour
+  edit FCLENGTH $fchours
+
+  trigger ../make/links == complete
+
+#  if (ifstype == 5) then
+#    edit STREAM DCDA
+#  endif
+
+  task setup  ; QLOCAL
+
+  set buildtrig ""
+  if ( BUILDWS ) then
+
+    set buildtrig buildws
+    set wsprojects "ifsaux odb obstat"
+    family buildws
+      if ( LDIAGS_ERA or WEBPLOTS ) then
+        set wsprojects "$wsprojects reanal"
+      endif
+      edit CCSUBDIR .
+      onws
+      if ( LDIAGS_ERA ) then
+        task setupws
+      endif
+
+      edit SMSTRIES 2
+            
+      task p4setup_ifsws ; ccnone
+
+      task get_aeolus ; laeolus
+          trigger p4setup_ifsws
+
+      family compile ; ccnone
+        trigger p4setup_ifsws==complete
+        
+        edit QUICK_COMPILE 0
+        edit Q2FAST_DEBUG $Q2FAST_DEBUG
+        edit Q2CLIENT_WS $Q2CLIENT_WS
+        family ifsaux
+          defstatus complete
+          task libifsaux
+        endfamily
+
+        if ( LDIAGS_ERA or WEBPLOTS ) then
+          family reanal
+            defstatus complete
+            task libreanal
+          endfamily
+        endif
+
+        family odb
+          defstatus complete
+          family compiler
+            task libodbsqlcompiler
+          endfamily # compiler
+	
+          family databases
+            trigger compiler == complete
+            set odbs_list "CCMA ECMA"
+            loop odbs ( $odbs_list ) do
+              task lib$odbs
+              edit MEM $MEM_BIG_SERIAL
+            endloop
+          endfamily # databases
+	
+          family corelibs
+            trigger ../ifsaux==complete
+            task libodb
+            task libodbdummy ; trigger libodb == complete
+            task libodbmain  ; trigger_loop  libodb libodbdummy
+          endfamily # corelibs
+        endfamily # odb
+
+        family obstat
+          defstatus complete
+          trigger odb/corelibs/libodb == complete
+          task libobstat
+            edit MEM $MEM_BIG_SERIAL
+        endfamily
+
+        family aeolus
+          defstatus complete
+          trigger ifsaux==complete
+          task libaeolus
+        endfamily
+      endfamily # compile
+
+      task linksws
+        trigger_loop  p4setup_ifsws get_aeolus compile
+
+      family binsws
+        trigger_loop  linksws compile
+        task obstat
+        if ( LDIAGS_ERA or WEBPLOTS ) then
+          task reanal
+        endif
+        task perltools
+#        task user
+        if ( LAEOLUS ) then
+          task aeolus
+        endif
+        if ( LMACC ) then
+          task pytools
+        endif
+
+      endfamily # binsws
+
+    endfamily
+  endif # if ( BUILDWS ) then
+  task rsbias_datalinks ; trigger_loop ../../make/links setup ; QLOCAL
+  task datalinks  ; trigger_loop  ../../make/links setup ; QLOCAL
+  family bins
+    trigger rsbias_datalinks==complete and datalinks==complete and ../../make/libs==complete
+    task odbtools
+    task b2otools
+      edit MEM $MEM_BIG_SERIAL
+      trigger odbtools==complete
+    task black
+      edit MEM $MEM_BIG_SERIAL
+    task ifs
+      trigger_loop black b2otools
+    task ssaabs   ; edit FSFAMILY surf_anal
+      trigger ifs==complete
+    task wamabs   ; WAVEOK
+    task satrad
+    if ( LSCAT ) then
+      task scat
+    endif
+    task obstat
+    if ( LSATIMSIM ) then
+      task satimbin
+    endif
+    task enkf_build
+      trigger b2otools==complete
+    task prepdata
+      trigger b2otools==complete
+    if ( LAEOLUS ) then
+      task aeolus
+        trigger b2otools==complete
+    endif
+  endfamily
+
+  task wconst ; trigger bins/wamabs==complete ; WAVEOK
+    edit THREADS 16
+    edit EC_SMT no
+    edit NPES 1
+    edit CPUTIME 10000
+
+  family fc
+    trigger wconst==complete
+
+    edit FSFAMILY fc
+
+    limit FC 12
+    inlimit FC
+    member=0
+    edit SUBFSFAMILY ""
+    loop tsk ( $endasetfc ) do
+      family $tsk
+      edit SUBFSFAMILY /${tsk}
+      edit MEMBER $member
+      if( member > 0) then
+        trigger control/getini==complete
+      endif
+
+      task wavini ; DATAOK ; WAVEOK
+        edit PRIORITY $fetch_priority
+        edit FSFAMILY fc
+        inioffset=member*24
+        edit INIOFFSET $inioffset
+        echo inioffset = $inioffset
+        wavsc_ini
+        edit CPUTIME 200
+ 
+
+      task getini ; DATAOK
+        trigger_loop  ../../bins/prepdata ../../rsbias_datalinks ../../datalinks
+        edit PRIORITY $fetch_priority
+        edit FSFAMILY fc
+        inioffset=member*24
+        edit INIOFFSET $inioffset
+        echo inioffset = $inioffset
+
+      task inidata ; trigger_loop  ../../bins/ifs getini ; IFRFOK ; DATAOK
+        edit PRIORITY 55
+        edit FSFAMILY fc
+        interpol
+        
+      if ( !INIWAVE ) then
+        task wcold ; PARALLEL ; DATAOK ; WAVEOK
+        edit FSFAMILY fc
+        wavsc
+        trigger_loop  inidata 
+      endif
+
+      task getfcdata ;  DATAOK ; PREPCOUPLO4
+        trigger_loop inidata wavini
+        edit MEM $MEM_LARGE_SERIAL
+
+      task getpersSST ; trigger getfcdata==complete ; DATAOK
+        edit SSTLEN $fchours
+        edit SSTINT 1
+        edit THREADS 2
+        edit NPES 4
+        edit CPUTIME $CPUTIME_INI
+        
+      task model ;  trigger getpersSST==complete ; DATAOK ; PARALLEL
+      
+        edit TASK_GEOM "$geometry_fc"
+        edit PRIORITY 55 # to get this out of the way rapidly
+        label info ""
+        joblimfc
+        meter step -1 $fchours $fchours
+      task clean_an ; trigger model==complete  ; DATAOK ; QLOCAL
+
+      endfamily # $tsk
+      member=member+1
+    endloop
+  endfamily
+
+  family archive ; ARCHINI
+    edit HOUR $hour_ar
+    edit DELTA_DAY $delta_day_ar
+    edit PRIORITY $store_priority
+    edit SKIPSFCAN false
+    trigger (fc==complete)
+    joblimarch
+
+
+      task anml  ; event fdb
+      edit MEM $MEM_BIG_SERIAL
+    task anpl  ; event fdb ; trigger anml:fdb
+    task ansfc ; event fdb ; trigger anpl:fdb
+      edit MEM $MEM_BIG_SERIAL
+      if (WAVE) then
+        task anwave ; event fdb
+        trigger ansfc:fdb
+    endif
+    if ( SKF ) then
+      task svarch ; trigger ../getini==complete
+      endif
+
+  endfamily  # archive
+
+  if (LCOUPLO4 == 1) then
+     task archivectm ; trigger fc/model==complete
+  endif
+
+
+  task logfiles ; onlog
+    trigger_loop fc archive $archictm bins $buildtrig wconst
+
+endfamily
+
+
+#====================================================================
+family obs
+  repeat_cmd
+  if ( ED_ONLY ) then
+    defstatus complete
+  endif
+
+  trigger (obs:YMD le (main:YMD + $analysis_lag)) and ../make/setup==complete
+
+  edit FSFAMILY enkf
+  edit SMSTRIES 2
+
+#  if (ifstype == 5 ) then
+#    edit STREAM DCDA
+#  endif
+
+  loop fam ( $families ) do
+    family $fam
+      edit HOUR ${fam}
+      complete_cmd obs
+      family obs
+        if(prevfam gt -1) then
+          trigger ../${prevfam}/obs == complete
+        endif
+
+#        set subfsEnda /control
+#        edit SUBFSFAMILY ${subfsEnda}
+
+        task fetchobs
+          edit PRIORITY $fetch_priority
+
+        task fetchmars
+          edit PRIORITY $fetch_priority
+
+        family prepare_obs
+          trigger ../../../make/bins==complete and fetchobs==complete
+          maxtask=16
+          edit MAXTASK $maxtask
+
+          if ( RAD1C ) then
+            edit CPUTIME $CPUTIME_1CRAD
+            task pre1crad_prepare ; QCRIT
+              edit mode 1crad
+
+            loop instr ( $sat_instr ) do
+              case instr
+                in ( iasi ) do
+                  if ( LFULL_IASI ) then
+                    family pre1crad_iasi
+                      trigger pre1crad_prepare==complete
+                      itask=1
+                      while ( itask <= 2 ) do
+                        task pre1crad_iasi_split_$itask ; QCRIT
+                          edit TASKNO $itask
+                        itask=itask+1
+                      endwhile
+
+                      itask=1
+                      while ( itask <= maxtask ) do
+                        task pre1crad_iasi_$itask ; QCRIT
+                          trigger pre1crad_iasi_split_1==complete and \
+                                  pre1crad_iasi_split_2==complete
+                          edit TASKNO $itask
+                        itask=itask+1
+                      endwhile
+                    endfamily # pre1crad_iasi
+                  endif
+                endin
+
+                in ( ) do
+                  task pre1crad_$instr ; QCRIT
+                    trigger pre1crad_prepare==complete
+                endin
+              endcase
+            endloop
+          endif # if ( RAD1C ) 
+
+          if ( LCONV or LSATOB ) then
+            task preobs ; QCRIT
+              edit CPUTIME 1000
+              edit mode not1crad
+          endif
+
+          if ( LMWIMG ) then
+            task premwimg ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
+          if ( WAVE or WAMSAR ) then
+            task preobs_wave ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+              trigger ../../../../make/wconst==complete
+              edit CPUTIME 1000
+              edit mode wave
+          endif
+
+          if ( LGEOS ) then
+            task pregeos ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
+          if ( LREO3 ) then
+            task prereo3 ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
+          if ( LSCAT ) then
+            task prescat ; QCRIT
+          endif
+
+          if ( LSMOS ) then
+            task presmos ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
+          if ( LAEOLUS ) then
+            task preaeolus ; QCRIT
+            task create_s2o_aeolus_md ; QCRIT
+              trigger ( (../../../../wsjobs/$fam/aeolus_products/aeolus_orbpre==complete) and \
+                        (../../../../wsjobs:YMD == ../../../../obs:YMD)                  ) or \
+                      (../../../../wsjobs:YMD gt ../../../../obs:YMD)
+          endif
+
+        endfamily # prepare_obs
+      endfamily
+    endfamily
+    loop_update
+  endloop
+  task logfiles ; onlog ; trigger $allfam
+endfamily  #obs
+
+#====================================================================
+family main
+  echo "Start main"
+  repeat_cmd
+  echo "after reapet"
+  if ( ED_ONLY ) then
+    defstatus complete
+  endif
+
+    trigger make/bins==complete and make/wconst==complete and \
+            make/fc==complete and ((main:YMD - $archive_lag) lt lag:YMD)
+
+  echo "before fam"
+    loop fam ( $families ) do
+  echo "Start family $fam"
+      family $fam
+        edit HOUR ${fam}
+        complete_cmd main
+
+  echo "Start an"
+        family an
+          edit FSFAMILY enkf
+          set prior  50
+
+          trigger (../../obs:YMD gt ../../main:YMD) or \
+                   ../../obs/$fam/obs==complete
+
+          set update 0
+
+          task black
+            edit MEM $MEM_BIG_SERIAL
+            if(prevfam gt -1 ) then
+              trigger ../../${prevfam}/fc==complete
+            endif
+
+  echo "Start makeodb"
+          family makeodb
+            edit PRIORITY 55
+            task cleanodb ; QCRIT
+
+            family bufr2odb
+              echo "prevfam = $prevfam"
+              set bufr2odb_trigs "cleanodb"
+              if(prevfam gt -1 ) then
+                if(LCALC_PSBIAS) then
+                  set bufr2odb_trigs "../../../${prevfam}/an/update_psbias cleanodb"
+                endif
+              endif
+              trigger_loop $bufr2odb_trigs
+
+              edit NPOOLS_ECMA %NPOOLS%
+              edit NPES_ECMA   %NPES_AN%
+              edit THINFAC    1
+              edit SENSOR    -1
+              edit REBALANCE  1
+              edit SUBTYPES_INCLUDE ""
+              edit SUBTYPES_EXCLUDE ""
+              PARALLEL
+              joblimcma
+
+              loop obsgrp ( $obsgrp_list ) do
+                task b2o_$obsgrp
+                case obsgrp
+                  in ( ims  ) do
+                    edit THINFAC     36
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$ims"; endin
+                  in ( conv  ) do 
+                    edit SENSOR -1; edit SUBTYPES_EXCLUDE "$notconv"; endin
+                  in ( satob ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$satobs"
+                    if (LCALC_PSBIAS or LCALC_RSTRHBIAS) then
+                      trigger b2o_conv == complete
+                     endif  ; endin
+                  in ( hirs  ) do 
+                    edit SENSOR  0; edit SUBTYPES_INCLUDE "$atovs"
+                    edit NPOOLS_ECMA '$((2* %NPOOLS%))'
+                    edit NPES_ECMA   '$((2* %NPES_AN%))'
+                    edit THREADS $threads_odb ; endin
+                  in ( msu   ) do 
+                    edit SENSOR  1; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( ssu   ) do 
+                    edit SENSOR  2; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( amsua ) do 
+                    edit SENSOR  3; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( amsub ) do 
+                    edit SENSOR  4; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( mhs ) do
+                    edit SENSOR 11; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( iras  ) do
+                    edit SENSOR 42; edit SUBTYPES_INCLUDE "$iras"   ; endin
+                  in ( mwts  ) do
+                    edit SENSOR 40; edit SUBTYPES_INCLUDE "$mwts"   ; endin
+                  in ( mwhs  ) do
+                    edit SENSOR 41; edit SUBTYPES_INCLUDE "$mwhs"   ; endin
+                  in ( ssmi  ) do 
+                    edit SENSOR  6; edit SUBTYPES_INCLUDE "$ssmi"   ; endin
+                  in ( ssmis ) do
+                    edit SENSOR 10; edit SUBTYPES_INCLUDE "$ssmis"  ; endin
+                  in ( amsre ) do 
+                    edit SENSOR 17; edit SUBTYPES_INCLUDE "$amsre"  ; endin
+                  in ( amsr2 ) do 
+                    edit SENSOR 63; edit SUBTYPES_INCLUDE "$amsr2"  ; endin
+                  in ( tmi ) do 
+                    edit SENSOR  9; edit SUBTYPES_INCLUDE "$tmi"    ; endin
+                  in ( mwri  ) do
+                    edit SENSOR 43; edit SUBTYPES_INCLUDE "$mwri"   ; endin
+                  in ( windsat ) do
+                    edit SENSOR  -1; edit SUBTYPES_INCLUDE "$windsat"    ; endin
+                  in ( scatt ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$scatt"  ; endin
+                  in ( resat  ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$ozone"  ; endin
+                  in ( resatak ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$gemsak"  ; endin
+                  in ( aeolus ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$aeoluss"  ; endin
+                  in ( geos  ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$geos"   ; endin
+                  in ( airs  ) do 
+                    edit SENSOR 11; edit SUBTYPES_INCLUDE "$airs"
+                    edit NPOOLS_ECMA '$((2* %NPOOLS%))'
+                    edit NPES_ECMA   '$((2* %NPES_AN%))'
+                    edit THREADS $threads_odb ; endin
+                  in ( iasi  ) do
+                    edit SENSOR 993; edit SUBTYPES_INCLUDE "$iasi"
+                    edit NPOOLS_ECMA '$((2* %NPOOLS%))'
+                    edit NPES_ECMA   '$((2* %NPES_AN%))'
+                    edit THREADS $threads_odb ; endin
+                  in ( vtpr1  ) do 
+                    edit SENSOR  7; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( vtpr2  ) do 
+                    edit SENSOR  8; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( gpsro  ) do 
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$gpsro"  ; endin
+                  in ( meris  ) do
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$meris"  ; endin
+                  in ( smos  ) do
+                    edit SENSOR 18; edit SUBTYPES_INCLUDE "$smos"
+                    edit NPOOLS_ECMA '$((2* %NPOOLS%))'
+                    edit NPES_ECMA   '$((2* %NPES_AN%))'
+                    edit THREADS $threads_odb ; endin
+                  in ( NO_OBSERVATIONS  ) do 
+                    edit NPES 1; defstatus complete; endin
+                 endcase
+              endloop
+
+                  # Simulated aeolus meta data to ODB
+              if ( LAEOLUS ) then
+                # defstatus suspended
+                loop aeolus_track ( nadir offnadir ) do
+                  task s2o_aeolus_md_$aeolus_track
+                    edit AEOLUS_TRACK $aeolus_track
+                    edit SIMULATED_INPUT "s2o_aeolus_md.hdr s2o_aeolus_md.body s2o_aeolus_md.sat s2o_aeolus_md.aeolus_hdr s2o_aeolus_md.aeolus_hdr_cal s2o_aeolus_md.aeolus_1b s2o_aeolus_md.aeolus_auxmet s2o_aeolus_md.aeolus_2b "
+                    edit NPES 1
+                endloop
+              endif
+
+              # Simulated observations to ODB
+              if(LSIMULODB)then
+                task simulobs2odb
+                  defstatus suspended
+                  edit SIMULATED_INPUT ""
+                  edit NPES 1
+              endif
+
+            endfamily # bufr2odb
+
+            task mergeodb_2m ; PARALLEL
+              if (LSKIPSFCAN == 1) then
+                SFCANOK
+              else
+              trigger bufr2odb/b2o_conv==complete
+              endif
+              joblimcma
+
+            task mergeodb_snow ; PARALLEL
+              if (LSKIPSFCAN == 1) then
+                SFCANOK
+              else
+              trigger bufr2odb/b2o_conv==complete and bufr2odb/b2o_ims==complete
+              endif
+              joblimcma
+          endfamily # makeodb
+
+          task restartodb ; QCRIT
+            defstatus complete # needs to be explicitly executed to get a clean traj_0 ECMA
+            trigger makeodb == complete
+
+          task preCleanFDB
+
+          task vardata ; QCRIT
+            joblimvard
+            if(prevfam gt -1) then
+              trigger (../../${prevfam}/fc/control/model:step ge $varhours or \
+                       ../../${prevfam}/fc/control/model==complete) and \
+                       ../../${prevfam}/an==complete
+            endif
+            event hires
+          
+#          task fetcherr ; QCRIT
+#            if(prevfam gt -1 ) then
+#              trigger ../../${prevfam}/fc==complete
+#            endif
+#            set datatrg "vardata fetcherr"
+
+
+#          task lowres ; PARALLEL
+#            joblimlowres
+#            trigger vardata:hires
+#            set datatrg "$datatrg lowres"
+
+           family pre_enkf
+             family members
+              limit PRE_ENK 10
+              inlimit PRE_ENK
+              group=0
+              for member 0 $ENDANENS step $ENDAGRP1 ; do
+                grpstrt=$member
+                grpend=$member+$ENDAGRP1-1
+                if( grpend > $ENDANENS ) then
+                   grpend=$ENDANENS
+                endif
+                group=group+1
+                set tsk1 endagrp$group
+                family $tsk1
+                  edit GRPSTRT $grpstrt
+                  edit GRPEND $grpend
+                  joblimvard
+                  if(prevfam gt -1) then
+                    echo "prevfam $prevfam"
+                    set trigfc ""
+                    for str $grpstrt $grpend ; do
+                      if( str < 10 )then
+                        if( str == 0 ) then
+                          set tsk1 control
+                        else
+                          set tsk1 enda0$str
+                        endif
+                      else
+                        echo
+                        set tsk1 enda$str
+                      endif
+                      set trigfc  "$trigfc ../../../../${prevfam}/fc/$tsk1 "
+                    endfor
+                    trigger_loop $trigfc
+                  else
+                    echo "prevfam $prevfam"
+                  endif
+
+                  task getxb
+                endfamily  # $tsk1
+              endfor  # $tsk1
+            endfamily # members
+            task stdev
+              trigger_loop members
+              edit NPES $NPES_ENKF
+              edit THREADS $THREADS_ENKF
+              edit CPUTIME $CPUTIME_ENKF
+              edit NPES_CCMA %NPOOLS%
+
+              edit PRIORITY 55
+
+          endfamily # pre_enkf
+
+          family surf_anal ; SFCANOK
+            edit FSFAMILY surf_anal
+            joblimsst
+            set odbtrig "makeodb==complete and restartodb==complete"
+            limit SURFAN 12
+            inlimit SURFAN
+
+            trigger $odbtrig and \
+                    preCleanFDB==complete and vardata:hires
+
+            member=0
+            loop tsk ( $endasetfc ) do
+              family $tsk
+                set subfsEnda /${tsk}
+                edit SUBFSFAMILY ${subfsEnda}
+                edit MEMBER $member
+                if (prevfam gt -1) then
+                  echo
+                  trigger ../../../${prevfam}/fc/$tsk==complete
+                endif
+
+                task t2ana
+                  edit mode t2m
+                  if( member > 0) then
+                    trigger ../control/t2ana==complete
+                  endif
+
+                task rh2ana
+                  edit mode rh2m
+                  trigger t2ana==complete
+
+                task snow
+                  joblimsnow
+                  edit mode snow
+                  trigger rh2ana==complete
+                  set surftrg snow
+                
+                task sst
+                  if( member > 0) then
+                    trigger ../control/sst==complete
+                  endif
+
+                if ( LSEKF ) then
+                  task sekf
+                    joblimsekf
+                    trigger snow==complete 
+                    set surftrg "$surftrg sekf"
+                  endif
+ 
+                task slwet
+                  edit MEM $MEM_BIG_SERIAL
+                  trigger_loop sst $surftrg
+
+              endfamily  # $tsk
+              member=member+1
+            endloop  # $tsk
+
+          endfamily # surf_anal
+
+          task ifstraj ; PARALLEL
+            edit TASK_GEOM "$geometry_an_traj"
+            jobliman
+            trigger_loop pre_enkf vardata makeodb black
+            edit mode traj
+            edit uptraj 0
+            edit PRIORITY 55
+
+          if ( LEMISKF ) then
+            task emiskf
+              trigger ifstraj==complete
+          endif
+
+          if ( LCALC_PSBIAS ) then
+            task update_psbias
+              edit MEM $MEM_LARGE_SERIAL
+              edit NPES_AN 1
+              trigger ifstraj==complete
+          endif
+
+          if ( LCALC_RSTRHBIAS ) then
+            task update_rstrhbias
+              triggerloop ifstraj
+          endif
+
+          family hprior
+            set update 1
+            set addpr  20
+            set var_delay 0
+            edit VAR_DELAY $var_delay
+#            trigger_loop ifstraj
+            limit AN 10
+            inlimit AN
+
+            member=1
+            group=0
+            for member 1 $ENDANENS step $ENDAGRP1 ; do
+              grpstrt=$member
+              grpend=$member+$ENDAGRP1-1
+              if( grpend > $ENDANENS ) then
+                 grpend=$ENDANENS
+              endif
+              group=group+1
+              set tsk endagrp$group
+
+              family $tsk
+                edit GRPSTRT $grpstrt
+                edit GRPEND $grpend
+#                set subfsEnda /${tsk}
+#                edit SUBFSFAMILY ${subfsEnda}
+#                edit MEMBER $member
+
+
+                task vardata ; QCRIT
+                  if(prevfam gt -1) then
+                    trigger (../../../../${prevfam}/fc==complete)
+                   endif
+                  joblimvard
+                  event hires
+          
+                set datatrg "vardata"
+
+                task ifstraj ; PARALLEL
+                  edit TASK_GEOM "$geometry_an_traj"
+                  set trigsurf ""
+                  for str $grpstrt $grpend ; do
+                    if( str < 10 )then
+                      set tsk9 enda0$str
+                    else
+                      echo
+                      set tsk9 enda$str
+                    endif
+                    set trigsurf  "$trigsurf ../../surf_anal/$tsk9"
+                  endfor
+
+                  trigger_loop ../../ifstraj vardata $trigsurf
+                  edit mode traj
+                  edit uptraj 1
+                  edit CPUTIME 2000
+                  edit THREADS $THREADS_FC
+                  edit NPES $NPES_FC
+                  edit NPES_CCMA %NPOOLS%
+                  edit PRIORITY $prior
+
+
+              endfamily  # $tsk
+            endfor  # $tsk
+          endfamily # hprior
+
+          family $analysis
+            
+            task enkftask
+              trigger_loop ../hprior 
+              edit NPES $NPES_ENKF
+              edit THREADS $THREADS_ENKF
+              edit CPUTIME $CPUTIME_ENKF
+              edit NPES_CCMA %NPOOLS%
+
+              edit PRIORITY 55
+
+            family postenkftask1 ; DOWAVESPLIT
+              trigger enkftask==complete
+              limit POSTENK 13
+              inlimit POSTENK
+              group=0
+              for member 0 $ENDANENS step $ENDAGRP2 ; do
+                grpstrt=$member
+                grpend=$member+$ENDAGRP2-1
+                if( grpend > $ENDANENS ) then
+                   grpend=$ENDANENS
+                endif
+                group=group+1
+                set tsk1 endagrp$group
+
+                family $tsk1
+                  edit GRPSTRT $grpstrt
+                  edit GRPEND $grpend
+
+                  task postenkf1
+                    joblimvard
+
+               endfamily  # $tsk1
+              endfor  # $tsk1
+            endfamily # postenkftask1
+
+           task enkf_inflate ; DOWAVESPLIT
+              trigger postenkftask1==complete
+              edit NPES $NPES_ENKF
+              edit THREADS $THREADS_ENKF
+              edit CPUTIME $CPUTIME_ENKF
+              edit NPES_CCMA %NPOOLS%
+
+              edit PRIORITY 56
+
+            family postenkftask
+              trigger enkf_inflate==complete and enkftask==complete
+              set update 999
+              limit POSTENK 13
+              inlimit POSTENK
+              group=0
+              for member 0 $ENDANENS step $ENDAGRP2 ; do
+                grpstrt=$member
+                grpend=$member+$ENDAGRP2-1
+                if( grpend > $ENDANENS ) then
+                   grpend=$ENDANENS
+                endif
+                group=group+1
+                set tsk1 endagrp$group
+
+                family $tsk1
+                  edit GRPSTRT $grpstrt
+                  edit GRPEND $grpend
+#                  set subfsEnda /${tsk1}
+#                  edit SUBFSFAMILY ${subfsEnda}
+#                  edit MEMBER $member
+
+                  task postenkf
+                    joblimvard
+
+                  task ifstraj ; PARALLEL
+                    edit TASK_GEOM "$geometry_an_traj"
+                    trigger_loop postenkf 
+                    edit mode traj
+                    edit uptraj 999
+                    edit CPUTIME 2000
+                    edit THREADS $THREADS_FC
+                    edit NPES $NPES_FC
+                    edit NPES_CCMA %NPOOLS%
+                    edit PRIORITY $prior
+
+                endfamily  # $tsk1
+              endfor  # $tsk1
+            endfamily # postenkftask
+
+          endfamily # $analysis
+
+        endfamily # an
+
+        runfclong=0
+
+        family fc ; MONITOROK
+          edit FSFAMILY fc
+          set famfc $fam
+          edit HOUR ${famfc}
+          trigger an==complete
+
+          set fclength $fchours
+          if(famfc==00 and FC00_HR>fchours) then set fclength $FC00_HR; endif
+          if(famfc==06 and FC06_HR>fchours) then set fclength $FC06_HR; endif
+          if(famfc==12 and FC12_HR>fchours) then set fclength $FC12_HR; endif
+          if(famfc==18 and FC18_HR>fchours) then set fclength $FC18_HR; endif
+
+          limit FC 12
+          inlimit FC
+
+          member=0
+          edit SUBFSFAMILY ""
+          loop tsk ( $endasetfc ) do
+            family $tsk
+              edit SUBFSFAMILY /${tsk}
+            edit MEMBER $member
+
+            task getfcdata
+              edit MEM $MEM_LARGE_SERIAL
+              if( member > 0) then
+                trigger ../control/getfcdata==complete
+              endif
+              PREPCOUPLO4
+             
+           task getpersSST ; trigger getfcdata==complete
+              edit SSTLEN $fclength
+              edit SSTINT 1
+              edit THREADS 2
+              edit NPES 1
+              edit CPUTIME $CPUTIME_INI
+
+            task model ; trigger getpersSST==complete ; PARALLEL
+              edit TASK_GEOM "$geometry_fc"
+              label info ""
+              joblimfc
+              if( fclength gt fchours ) then
+                edit NPES $NPES_FC_LONG
+                edit CPUTIME $CPUTIME_FC_LONG
+              endif
+              meter step -1 $fclength $fclength
+              edit FCLENGTH $fclength
+
+
+            endfamily # $tsk
+            member=member+1
+          endloop
+
+        endfamily # fc
+
+###     long forecast for dissimination and/or scoring
+        if (runfclong == 1) then
+          family fclong
+            edit HOUR ${fam}
+            edit FSFAMILY fc
+            trigger an==complete
+            
+            set fclength $fchours
+            if(fam==00 and FC00_HR>fchours) then set fclength $FC00_HR; endif
+            if(fam==06 and FC06_HR>fchours) then set fclength $FC06_HR; endif
+            if(fam==12 and FC12_HR>fchours) then set fclength $FC12_HR; endif
+            if(fam==18 and FC18_HR>fchours) then set fclength $FC18_HR; endif
+
+            limit FCLONG 3
+            inlimit FCLONG
+
+            member=0
+            edit SUBFSFAMILY ""
+            loop tsk ( $endasetfc ) do
+              if ( member <= ENDANENSFCLONG ) then
+                family $tsk
+                edit SUBFSFAMILY /${tsk}
+                edit MEMBER $member
+
+                task getfcdata ; PREPCOUPLO4 
+                task getpersSST ; trigger getfcdata==complete
+                  edit SSTLEN $fclength
+                  edit SSTINT 1
+                  edit THREADS 2
+                  edit NPES 4
+                  edit CPUTIME $CPUTIME_INI
+
+                task model ; trigger getpersSST==complete ; PARALLEL
+                  edit TASK_GEOM "$geometry_fc"
+                  label info ""
+                  joblimfc
+                  if( fclength gt fchours ) then
+                    edit NPES $NPES_FC_LONG
+                    edit CPUTIME $CPUTIME_FC_LONG
+                  endif
+                  meter step -1 $fclength $fclength
+                  edit FCLENGTH $fclength
+
+                task cleanfc  ; trigger model==complete
+                  if(fam==00 and FC18_HR>fchours and (RUN_FC or RUN_GFC)) then defstatus complete ; endif
+                  if(fam==06 and FC00_HR>fchours and (RUN_FC or RUN_GFC)) then defstatus complete ; endif
+                  if(fam==12 and FC06_HR>fchours and (RUN_FC or RUN_GFC)) then defstatus complete ; endif
+                  if(fam==18 and FC12_HR>fchours and (RUN_FC or RUN_GFC)) then defstatus complete ; endif
+
+                endfamily # $tsk
+              endif
+              member=member+1
+            endloop
+
+          endfamily # fclong
+        endif
+
+      endfamily # $fam
+      loop_update
+    endloop
+
+    task logfiles ; onlog ; trigger $allfam
+endfamily # main
+
+            
+#====================================================================
+family lag
+  repeat_cmd
+  if ( ED_ONLY) then
+    defstatus complete
+  endif
+
+  set prevlongfc -1
+  fchours=$main_fchours
+
+  loop fam ( $families ) do
+    family $fam
+      edit HOUR ${fam}
+      complete_cmd lag
+      if(fam==00) then set fclength $FC00_HR; endif
+      if(fam==06) then set fclength $FC06_HR; endif
+      if(fam==12) then set fclength $FC12_HR; endif
+      if(fam==18) then set fclength $FC18_HR; endif
+      edit FCLENGTH $fclength
+
+      family fb
+#        edit FSFAMILY enkf
+
+        member=0
+        trigger (../../main/$fam/an==complete and \
+                 ../../main:YMD == ../../lag:YMD) or \
+                (../../main:YMD gt ../../lag:YMD)
+        task fdbksave
+          edit PRIORITY $store_priority
+#          trigger_loop  $fdbksave_trg
+#          set savetrg "$savetrg fdbksave"
+
+        task obstat_ccma
+          edit NPES 1 # only one PE in the new obstat, except large mem jobs
+          edit CPUTIME 500
+          edit PRIORITY $fast_priority
+
+        task biassave
+
+      endfamily # fb
+     
+      family archive
+        edit PRIORITY $store_priority
+        edit FSFAMILY mars
+        if( fam==00 ) then edit FCLENGTH $FC00_HR ; endif
+        if( fam==12 ) then edit FCLENGTH $FC12_HR ; endif
+        joblimarch
+
+        if (LSKIPSFCAN == 1) then
+          trigger ( ../../main/$fam/an==complete and  \
+                    ../../main:YMD == ../../lag:YMD ) or \
+                    ../../main:YMD gt ../../lag:YMD
+        else
+          trigger ( ../../main/$fam/fc==complete and \
+                    ../../main/$fam/an==complete and  \
+                    ../../main:YMD == ../../lag:YMD ) or \
+                    ../../main:YMD gt ../../lag:YMD
+        endif
+  
+        task anml  ; event fdb ; ARCHOK
+          if(prevfam gt -1) then
+            trigger ../../$prevfam/archive==complete
+          endif
+        task anpl  ; event fdb ; trigger anml:fdb ; ARCHOK
+        task ansfc ; SFCANOK ; event fdb ; trigger anpl:fdb ; ARCHOK
+        set arctrg "anml ansfc anpl"
+  
+        if (WAVE) then
+          task anwave ; event fdb ; trigger ansfc:fdb ; ARCHOK
+          set arctrg "$arctrg anwave"
+        endif
+
+        if (LISENTRPP) then
+          task anil ; event fdb ; trigger ansfc:fdb ; ARCHOK
+          set arctrg "$arctrg anil"
+        endif
+
+        if ( SKF ) then
+          task svarch ; ARCHOK
+            trigger ../../../main/$fam/sv==complete
+        endif
+
+        if(((fam==00  and  FC00_HR > PERIOD_4D) or \
+            (fam==06  and  FC06_HR > PERIOD_4D) or \
+            (fam==12  and  FC12_HR > PERIOD_4D) or \
+            (fam==18  and  FC18_HR > PERIOD_4D)) and \
+           (RUN_FC or RUN_GFC) ) then
+
+          if ( ENDANENSFCLONG >= 0 ) then
+            family longfc
+              edit ARCHTYPE fc
+#              if(prevlongfc gt -1) then
+#                trigger (../../../main/$fam/$fcfam/model==complete or \
+#                         ../../../main:YMD gt ../../../lag:YMD) and \
+#                         ../../$prevlongfc/archive/longfc==complete
+#              else
+#                trigger (../../../main/$fam/$fcfam/model==complete or \
+#                         ../../../main:YMD gt ../../../lag:YMD)
+#              endif
+
+              task ml ; event fdb ; MLOK
+                edit MARS_DB mars_rd
+              task pl ; event fdb ; PLOK
+                trigger ml:fdb or ml==complete
+              task sfc ; event fdb ; SFCOK
+                trigger pl:fdb or pl==complete
+              task pt ; event fdb ; PTOK
+                trigger sfc:fdb or sfc==complete
+              task pv ; event fdb ; PVOK
+                trigger pt:fdb or pt == complete
+              task hl ; HLOK
+                trigger pv == complete
+            endfamily  # longfc
+#            task clean ; ARCHOK
+#              trigger_loop $arctrg longfc
+#              set arctrg "$arctrg clean"
+              set prevlongfc $fam
+          endif  # ENDANENSFCLONG
+        endif
+  
+        task rmfdb
+          edit LAST_FAM ${last_fam}
+          trigger_loop $arctrg
+      endfamily  # archive
+
+      family save_enkf
+        trigger archive==complete
+        task enkf_ecfs
+       
+        task clean_an
+          trigger enkf_ecfs== complete
+      endfamily # save_enkf
+
+    endfamily # $fam
+    loop_update
+  endloop
+
+  if (LCOUPLO4 == 1) then
+    task archivectm ; trigger $allfam
+  endif
+
+  task logfiles ; onlog
+    trigger $allfam and \
+            (../main:YMD gt ../lag:YMD  or \
+            (../main:YMD == ../lag:YMD  and  ../main/logfiles==complete)) and \
+            (../obs:YMD  gt ../lag:YMD  or \
+            (../obs:YMD  == ../lag:YMD  and  ../obs/logfiles==complete))
+endfamily # lag
+
+#====================================================================
+# Lag family for early delivery suite
+#====================================================================
+set sctrig ""
+
+#====================================================================
+
+set eomtrg ""
+
+#====================================================================
+# Workstation job family 
+#====================================================================
+
+family wsjobs
+  repeat_cmd
+  onws
+
+  if ( ED_ONLY ) then
+    defstatus complete
+  endif
+
+  loop fam ( $families ) do
+    family $fam
+      edit HOUR ${fam}
+      complete_cmd wsjobs
+
+      if(fam==00) then set fclength $FC00_HR; endif
+      if(fam==06) then set fclength $FC06_HR; endif
+      if(fam==12) then set fclength $FC12_HR; endif
+      if(fam==18) then set fclength $FC18_HR; endif
+      edit FCLENGTH $fclength
+
+      family plot
+
+        if(prevfam gt -1) then
+          trigger ../$prevfam/plot == complete
+        else
+          trigger ../../make==complete
+        endif
+
+        set plottrig "pincr pobstat"
+        task pincr
+          if(!PLOT_INC) then defstatus complete; endif
+            trigger (../../../main:YMD == ../../../wsjobs:YMD) or \
+                    (../../../main:YMD gt ../../../wsjobs:YMD)
+
+#        task pobstat
+#            trigger (../../../lag/$fam/fb/obstat_merge==complete and \
+#                     ../../../lag:YMD == ../../../wsjobs:YMD) or \
+#                    (../../../lag:YMD gt ../../../wsjobs:YMD)
+
+          joblimfdbk
+          edit CPUTIME 100
+          edit NPES 1
+          edit PRIORITY $fast_priority
+          if (LVAR_ONE_OBS) then defstatus complete ; endif
+          if (NSPLIT4DWIN > 0) then
+            edit SUBFSFAMILY /subwindow_1
+          endif
+
+#        task obstat_bufr # run obstat from BUFR, if desperate or just want to compare
+#          trigger pobstat == complete and ../../../lag/$fam/fb/af==complete
+#          joblimfdbk
+#          edit CPUTIME 6000 # ... with AIRS it will take nearly forever to run this ;-(
+#          edit NPES 1
+#          defstatus complete
+
+
+
+        if ( WEBPLOTS ) then
+          if ( fam == last_fam ) then
+            family obtime
+              inlimit WSJOBS
+              edit WSHOST $WEBHOST
+              set plottrig "$plottrig obtime"
+              task get_obtime
+#                trigger ../pobstat==complete
+                if ( MONITOR_ONLY ) then
+                  edit MONITOR_ONLY true
+                else
+                  edit MONITOR_ONLY false
+                endif
+              loop obsgrp ( $obsgrp_list ) do
+                set obsgrpnum `[ $obsgrp = conv ] && echo 1 || echo 0`
+                if ( obsgrpnum == 1 ) then
+                  task obtime_upperair
+                    trigger get_obtime==complete
+                  task obtime_surf
+                    trigger get_obtime==complete
+                else
+                    task obtime_$obsgrp
+                      trigger get_obtime==complete
+                endif
+              endloop
+              if ( LVARBC ) then
+                task obtime_varbc
+                  trigger get_obtime==complete
+              endif
+              if ( ifstype -ge 4 ) then
+                task obtime_cond_number ; MONITOROK
+                  trigger get_obtime==complete
+              endif
+              if ( LMON_ERA ) then
+                task obtime_usage
+                  trigger get_obtime==complete
+              endif
+            endfamily # obtime
+          endif
+        endif
+
+
+        if ( SCOR ) then
+          if((fam==00 and FC00_HR > fchours) or \
+             (fam==12 and FC12_HR > fchours)) then
+            if( RUN_FC ) then edit FSFAMILY enkf ; endif
+            if( RUN_GFC ) then edit FSFAMILY gfc ; endif
+
+            task verify
+              trigger (../../../lag/$fam/archive==complete and \
+                       ../../../lag:YMD == ../../../wsjobs:YMD) or \
+                      (../../../lag:YMD gt ../../../wsjobs:YMD)
+
+            task wamverify ; WAVEOK
+              trigger (../../../lag/$fam/archive == complete and \
+                       ../../../lag:YMD == ../../../wsjobs:YMD) or \
+                      (../../../lag:YMD gt ../../../wsjobs:YMD)
+          endif
+        endif
+
+      endfamily  # plot
+
+      if ( ERAFS or WEBPLOTS ) then
+        if ( fam == last_fam ) then
+          family web
+            trigger  plot==complete
+
+            onws
+            task web_update
+          endfamily # web
+        endif
+      endif
+
+      if ( LAEOLUS ) then
+        family aeolus_products
+
+          task aeolus_orbpre
+            trigger (../../../obs/$fam/obs/fetchmars==complete and \
+                     ../../../obs:YMD == ../../../wsjobs:YMD)
+            edit CPUTIME 100
+            edit NPES 1
+            edit PRIORITY $fast_priority
+
+          task aeolus_auxmet
+            trigger (../../../lag/$fam/fb/fdbksave==complete and \
+                     ../../../lag:YMD == ../../../wsjobs:YMD) or \
+                    (../../../lag:YMD gt ../../../wsjobs:YMD)
+            edit CPUTIME 100
+            edit NPES 1
+            edit PRIORITY $fast_priority
+
+          task aeolus_l2b
+            trigger ( (../../../lag/$fam/fb/fdbksave==complete and \
+                       ../../../lag:YMD == ../../../wsjobs:YMD) or \
+                      (../../../lag:YMD gt ../../../wsjobs:YMD)  ) and \
+                    aeolus_auxmet==complete
+
+            edit CPUTIME 100
+            edit NPES 1
+            edit PRIORITY $fast_priority
+
+        endfamily # aeolus_products
+      endif
+
+      task clean_ws
+        trigger_loop plot
+
+    endfamily # $fam
+    loop_update
+  endloop
+
+  task logfiles ; trigger $allfam
+
+endfamily # wsjobs
+
+
+
+task flush ; ARCHOK
+  trigger_loop make obs main lag wsjobs $eomtrg $sctrig
+  onws
+endfamily

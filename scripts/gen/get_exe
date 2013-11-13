@@ -1,5 +1,5 @@
 :
-#get_exe               version:  20100512
+#get_exe               version:  201111122
 set  -euxv
 
 #=======================================================================
@@ -69,20 +69,19 @@ prefix=$exe_name
 if [[ $OD_MODE = true ]] && [[ $SUITE_TYPE = eps ]]; then
   path=""
   # use latest
-  last=$(ls -1tr $BINS/ifsMASTER_* | tail -1)
+  last=$(ls -1tr $BINS/ifsMASTER | tail -1)
   echo "Using latest executable: $last"
-  ln -sf  $path/$last $exe_name
-  chmod u+w $exe_name
+  chmod u+w $last # $exe_name
   exit 0
 fi
 
-for i in $( ls -1 ${path}/ | grep $prefix\_[0-9]*\$ ) ; do
+for i in $( ls -1 ${path}/ | grep $prefix*\$ ) ; do
   if [[ $i = ${prefix}_$date ]] ; then
     set -x
-    ln -sf $path/$i $exe_name
+#AF    ln -sf $path/$i $exe_name
     chmod u+w $exe_name
     if [[ $PROFILE -gt 0 && $exe_name = ifsMASTER ]] ; then
-      ln -sf $path/$i.pg $exe_name.pg
+#AF      ln -sf $path/$i.pg $exe_name.pg
       chmod u+w $exe_name.pg
     fi    
     exit 0
@@ -90,10 +89,10 @@ for i in $( ls -1 ${path}/ | grep $prefix\_[0-9]*\$ ) ; do
 
   if [[ $i > ${prefix}_$date ]] ; then
     set -x
-    ln -sf $path/$last $exe_name
+#AF    ln -sf $path/$last $exe_name
     chmod u+w $exe_name
     if [[ $PROFILE -gt 0 && $exe_name = ifsMASTER ]] ; then
-      ln -sf $path/$i.pg $exe_name.pg
+#AF      ln -sf $path/$i.pg $exe_name.pg
       chmod u+w $exe_name.pg
     fi    
     exit 0

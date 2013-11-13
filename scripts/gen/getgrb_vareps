@@ -1,5 +1,5 @@
 :
-#getgrb_vareps        version:  20100707
+#getgrb_vareps        version:  20110321
 set -euxv
  
 #=======================================================================
@@ -81,13 +81,6 @@ if [[ $type = @(pf|cv) ]] ; then
   numstr="number=$member,"
 fi
 
-grid=$( gaussgr -r $resol -g $gtype )
-if [[ $grid -eq 0 ]] ; then
-  echo "getgrb_vareps: UNDEFINED RESOLUTION ..... ${resol}"
-  exit 1
-fi
-redgaus='gaussian=reduced,'
-
 refdate=""
 ldate=$date
 stream_ov=1034
@@ -102,23 +95,21 @@ fi
 #     surface gridpoint data
 #=======================================================================
 
-# NB: - this is the list of accumulated fields that will be re-set if VAREPS-LEG is greater than 1.
-#     - this list MUST be compatible with the list of post-processed SFC fields defined in modeleps
+%include <vareps.h>
+# NB: - vareps.h defines acc_fields_vareps
+#     - this is the list of accumulated fields that will be re-set if VAREPS-LEG is greater than 1.
+#     - the list MUST be compatible with the list of post-processed SFC fields defined in full_data_eps
+#       in modeleps and modeleps_nemo
 
-acc_fields_vareps=8/9/142/143/144/145/146/147/169/175/176/177/178/179/180/181/182/189/195/196/197/198/205/228
 
 $MARS_CMD  <<EOF
   retrieve,
     stream=$stream,
     $refdate
     class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,
-    type=$type,levtype=sfc,levelist=off,repres=gg,grid=$grid,$redgaus
+    type=$type,levtype=sfc,levelist=off,repres=gg,
     param=$acc_fields_vareps,$numstr
-    target="_ggsfc_vareps".
+    target="$ggsfc".
 EOF
-cat  _ggsfc_vareps   > $ggsfc
 
-grib_set  -s table2Version=230,stream=$stream_ov  _ggsfc_vareps  grib_out
-grib2fdb -d fdb -f grib_out
-\rm  -f grib_out _ggsfc_vareps
 exit

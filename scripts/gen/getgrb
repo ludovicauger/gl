@@ -1,5 +1,5 @@
 :
-#getgrb        version:  20100716
+#getgrb        version:  20120305
 set -euxv
  
 #=======================================================================
@@ -15,7 +15,7 @@ set -euxv
 #                           [-s shml]   [-g ggsfc]   [-u ggml]
 #                           [-S shsppt ] 
 #                           [-q qtype]  [-o o3type]  [-r stream]
-#                           [-a gptosp4 ] [-m member]
+#                           [-a gptosp4 ] [-m member] [-w anoffset]
 #
 #     Parameters  : -c class   - default $CLASS
 #     ----------    -x expver  - default $EXPVER
@@ -41,14 +41,16 @@ set -euxv
 #                   -a gptosp4 - force gptosp to 4 processors in ifstraj
 #                                on ibm_power4 (default false)
 #
-#                   -m epsmember 
+#                   -m epsmember
+#                   -w anoffset for long window 4dvar to supply 
+#                                      the distance from window end of the given analysis 
 #=======================================================================
 set +v
+%include <cycle_times>
 
 USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
 USAGE2="    [-p step]   [-s shml] [-S shsppt ]   [-g ggsfc] [-u ggml]  [-q qtype]"
-USAGE3="    [-o o3type] [-r stream]  [-a gptosp4] [-m epsmember]"
-
+USAGE3="    [-o o3type] [-r stream]  [-a gptosp4] [-m epsmember] [-w anoffset]"
 errflg=0
 class=$CLASS
 expver=$EXPVER
@@ -62,7 +64,7 @@ shsppt=SPECSPPTGRIB
 ggsfc=SFCGRIB
 ggml=UPPGRIB
 qtype=grid
-
+anoffset=-99
 if [[ $LOZONE = true ]] ; then
   o3type=grid
 else
@@ -75,7 +77,7 @@ gtype=${GTYPE}
 resol=${RESOL}
 levels=${LEVELS}
 
-while getopts c:x:t:d:h:p:s:S:g:u:q:o:r:a:m:R:L:G: option
+while getopts c:x:t:d:h:p:s:S:g:u:q:o:r:a:m:w:R:L:G: option
 do
   case $option in
     c) class=$OPTARG;;
@@ -93,6 +95,7 @@ do
     r) stream=$OPTARG;;
     a) gptosp4=$OPTARG;;
     m) member=$OPTARG;;
+    w) anoffset=$OPTARG;;
     R) resol=$OPTARG;;
     L) levels=$OPTARG;;
     G) gtype=$OPTARG;;
@@ -115,7 +118,13 @@ fi
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+
+   if [[ $LCHEM = true ]] ; then
+     . chem_setup
+   fi
+fi
 
 #=======================================================================
 #   Invariant fields should always come from type=an, or the current
@@ -162,19 +171,30 @@ fi
 LECURR=${LECURR:=false}
 INIECURR=${INIECURR:=false}
 lcurr=$LECURR
-[[ $BASETIME -lt $INITIME && $INIECURR = true ]] && lcurr=false
+[[ $BASETIME -lt $INITIME &&  $INIECURR = false ]] && lcurr=false
 if [[ $lcurr = true ]] ; then
-   ocurr="/${ucurr}/${vcurr}"
+   if [[ $FAMILY = *make* || $FAMILY = *inicond* ]] ; then
+     # the data are only available in FDB and were place there with grib2fdb which do not use paramId to specify
+     # the data list
+     ocurr="/$(substring $ucurr 4 6).$(substring $ucurr 1 3)/$(substring $vcurr 4 6).$(substring $vcurr 1 3)"
+   else
+     ocurr="/${ucurr}/${vcurr}"
+   fi
 else
    ocurr=""
 fi
 
 ENDANENS=${ENDANENS:=0}
+LOBSTATFC=${LOBSTATFC:=false}
+NUPTRA_RANGE=${NUPTRA_RANGE:=0}
 numstr=""
 if [[ $type = @(pf|cv) || $ENDANENS -gt 0 ]] ; then
   numstr="number=$member,"
 fi
-
+if [[ $LOBSTATFC = true ]] ; then
+  numstr="number=$NUPTRA_RANGE,"
+  stream=ELDA
+fi
 #=======================================================================
 #   In case of ozone
 #=======================================================================
@@ -221,58 +241,66 @@ if [[ $LAQUA = true ]] ; then
 fi
 
 #=======================================================================
-#   In case of greenhouse gases
+#   In case of MACC atmospheric composition
 #=======================================================================
 
-if [[ $LGHG = true ]] ; then
-  ghgml=${ghg_ml}
-  ghgsfc=${ghg_sfc}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    ghgml=${ghg_ml}
+    ghgsfc=${ghg_sfc}
+  else
+    ghgml=""
+    ghgsfc=""
+  fi
+
+  if [[ $LGRG = true ]] ; then
+   if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] && [[ $INIGRG = false ]] ; then
+       grgml=""
+     else
+       grgml=${grg_ml}
+     fi
+  else
+    grgml=""
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    aeroml=${aero_ml}
+    aerosfc=${aero_sfc}
+  else
+    aeroml=""
+    aerosfc=""
+  fi
+
+  if [[ $LTRAC = true ]] ; then
+    if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] && [[ $INIGRG = false ]] ; then
+      tracml=""
+    else
+      tracml=${trac_ml}
+    fi
+    if [[ $type = 4v ]] ; then
+      tracml=""
+    fi
+  else
+    tracml=""
+  fi
+
+  if [[ $LCHEM = true ]] ; then
+    if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] ; then
+      chemml=""
+    else
+      chemml=${chem_arc}
+    fi
+  else
+    chemml=""
+  fi
 else
   ghgml=""
   ghgsfc=""
-fi
-
-#=======================================================================
-#   In case of reactive gases
-#=======================================================================
-
-if [[ $LGRG = true ]] ; then
- if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] && [[ $INIGRG = false ]] ; then
-     grgml=""
-   else
-     grgml=${grg_ml}
-   fi
-else
   grgml=""
-fi
-
-#=======================================================================
-#   In case of aerosol
-#=======================================================================
-
-if [[ $LAERO = true ]] ; then
-  aeroml=${aero_ml}
-  aerosfc=${aero_sfc}
-else
   aeroml=""
   aerosfc=""
-fi
-
-#=======================================================================
-#   In case of tracers
-#=======================================================================
-
-if [[ $LTRAC = true ]] ; then
-  if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] && [[ $INIGRG = false ]] ; then
-    tracml=""
-  else
-    tracml=${trac_ml}
-  fi
-  if [[ $type = 4v ]] ; then
-    tracml=""
-  fi
-else
   tracml=""
+  chemml=""
 fi
 
 #=======================================================================
@@ -293,6 +321,32 @@ if [[ "$stream" = "MAED" ]] ; then
 fi
 
 #=======================================================================
+#   Retrieve GHG data from previous GHG FC 
+#=======================================================================
+
+if [[ $LMACC = true && $LGHG  = true && $IFSMODE = fc ]] ; then
+
+ expver_TRFC=$EXPVER
+ start_TRFC=$INIBEGINDATE
+ fclen_TRFC=$INIBY
+ basetime_TRFC=${date}${hour}
+ newbt_TRFC=$( newdate  $basetime_TRFC  -$fclen_TRFC )
+ inidate_TRFC=$( echo $newbt_TRFC | cut -c1-8 )
+ inihour_TRFC=$( echo $newbt_TRFC | cut -c9-10 )
+
+ if [[ $basetime_TRFC -gt $INIBEGINDATE ]] ; then
+    ghgml=`echo ${ghg_ml} | sed 's/^.\{1\}//g'`
+    $MARS_CMD << EOF
+    retrieve,type=fc,levtype=ml,levelist=1/TO/$levels,date=$inidate_TRFC,time=$inihour_TRFC,
+    step=$fclen_TRFC,param=${ghgml},resol=av,target="outupp_GHG",repres=gg, 
+    expver=$expver_TRFC,class=$class,stream=DA
+EOF
+    ghgml=""
+ fi
+
+fi
+
+#=======================================================================
 #   Retrieve GRG data from previous GRG FC 
 #=======================================================================
 
@@ -307,21 +361,20 @@ if [[ $FAMILY = */ifs_ctm/* ]] ; then
   hour_TRFC=$( echo $newbt_TRFC | cut -c9-10 )
   if [[ $basetime_TRFC -le $INIBEGINDATE ]] ; then
     echo " NO GRG IC at start from previous experiement but from ez2m"
-    grgml=${trac_ml} 
+    grgml="" 
     grgml=`echo $trac_ml|sed "s;/; ;"`
-    expver_TRFC="ez2m"
+#    expver_TRFC="ez2m"
     echo "source: ", $expver_TRFC, $hour_TRFC, $fclen_TRFC
   else 
-    grgml=${trac_ml} 
-    grgml=`echo $trac_ml|sed "s;/; ;"`
-  fi
-
-  mars << EOF
+    grgml=${grg_ml} 
+    grgml=`echo $grg_ml|sed "s;/; ;"`
+  $MARS_CMD << EOF
     retrieve,type=fc,levtype=ml,levelist=1/TO/$levels,date=$date_TRFC,
     time=$hour_TRFC,
     step=$fclen_TRFC,param=${grgml},resol=av,target="outupp_tracers",repres=gg,
     expver=$expver_TRFC,class=$class,stream=DA
 EOF
+  fi
   grgml=""
   tracml=""
 fi
@@ -337,6 +390,11 @@ if [[ "$stream" = "ENFH" ]] ; then
   ldate=$HC_REFDATE
 fi
 
+if [[ $LENKF = true ]] ; then
+  orog_sfc="/$z"
+else
+  orog_sfc=""
+fi
 #=======================================================================
 #   Retrieve data from MARS:
 #     surface gridpoint data
@@ -345,22 +403,36 @@ fi
 #     upper air gridpoint data
 #   q and o3 may be wanted as both a gridpoint and a spectral field
 #=======================================================================
+anoffsetstr=""
+if [[ $stream = LWDA || $stream = ELDA ]] ; then
+  if [[ $type = @($ANOFFSET_TYPES)|| $atype = @($ANOFFSET_TYPES) ]] ; then
+    if [[ $anoffset = -99 ]] ; then
+      echo 'anoffset must be supplied for types ' $ANOFFSET_TYPES
+      exit 1
+    fi
+  fi
+  if [[ $type = @($ANOFFSET_TYPES) ]] ; then
+    anoffsetstr="anoffset=$anoffset,"
+  else
+    anoffsetstr=""
+  fi
+fi
 
 $MARS_CMD  <<EOF
   retrieve,
     stream=$stream,
     $refdate
-    class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,
+    class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,$anoffsetstr
     type=$type,levtype=sfc,levelist=off,repres=gg,origin=$origin,
     param=$stl1/$stl2/$stl3/$stl4/$swvl1/$swvl2/$swvl3/$swvl4/$sd/$src/$skt/$ci${ocurr}/
-          $tsn/$asn/$rsn/$sst/$istl1/$istl2/$istl3/$istl4${chnk}${fsfc},${numstr}
+          $tsn/$asn/$rsn/$sst/$istl1/$istl2/$istl3/$istl4${chnk}${fsfc}${orog_sfc},${numstr}
     target="_ggsfc".
   retrieve,
     repres=sh,levtype=ml,levelist=1/to/$levels,
     param=$lnsp/$vo/$d/$t${nhvars},
     target="_shml".
   retrieve,
-    repres=gg,param=$q${o3ml}${ghgml}${grgml}${aeroml}${tracml},target="_ggqo3".
+    repres=gg,param=$q${o3ml}${ghgml}${grgml}${aeroml}${tracml}${chemml},target="_ggqo3".
   retrieve,
     param=$crwc/$cswc/$clwc/$ciwc/$cc,target="_ggml_cloud".
   ${spptRequest}
@@ -368,7 +440,7 @@ EOF
 
 #========================================================================
 
-climdir=$XDATA/$IFS_CYCLE/climate/${resol}${gtype}
+climdir=$XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${gtype}
 zz="$z/"
 if [[ $FSFAMILY != /fc ]] ;then
   zz=""
@@ -390,12 +462,16 @@ if [[ $type = @(pf|cf|cv) ]] ; then
        $climdir/sdfor $climdir/slt $climdir/lsmoro  > _ggsfc_inv
 
 else
-
+  if [[ $stream = LWDA || $stream = ELDA ]] ; then
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
   $MARS_CMD  <<EOF
     retrieve,
       stream=$stream,$refdate
       class=$class,expver=$expver,date=$adate,time=$ahour,step=$astep,
-      type=$atype,levtype=sfc,levelist=off,repres=gg,origin=$origin,$numstr
+      type=$atype,levtype=sfc,levelist=off,repres=gg,origin=$origin,$numstr$anoffsetstr
       param=${zz}$lsm/$sr/$alb/$aluvp/$alnip/$aluvd/$alnid/$lail/$laih/
             $sdfor/$slt/$sdor/$isor/$anor/$slor/$lsrh/$cvh/$cvl/$tvh/$tvl,
       target="_ggsfc_inv".
@@ -403,111 +479,131 @@ EOF
 
 fi
 
-if [[ $LGHG = true || $LAERO = true ]] ; then
-  if [[ $type = @(an|fc) ]] ; then
-    if [[ $date -ge 20090101 ]] ; then
-      get_fire_emis -f "gfas"
-    else
-      if [[ $date -le 20021231 ]] ; then
-        get_fire_emis -f "gfed_mm"
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true || $LAERO = true ]] ; then
+    if [[ $type = @(an|fc) ]] ; then
+      if [[ $date -ge 20090101 ]] ; then
+        get_fire_emis -f "gfas"
       else
-        get_fire_emis -f "gfed"
+        if [[ $date -le 20021231 ]] ; then
+          get_fire_emis -f "gfed_mm"
+        else
+          get_fire_emis -f "gfed"
+        fi
       fi
     fi
+    get_gems_surface -t $type -d $adate -h $ahour -p $astep -f _ggsfc_inv -m $member -w $anoffset
   fi
-  get_gems_surface -t $type -d $adate -h $ahour -p $astep -f _ggsfc_inv
-fi
 
 # htap emissions and tracer emissions 
 
-if [[ $LTRAC = true ]] ; then
-  rm -f dum*.grb
-  timeint -d $BASETIME  -c 87  -o dum1.grb  \
-          -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_2001.0.5x0.5.grb_t159
-  grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
-              centre=98,indicatorOfParameter=163 dum1.grb dum263.grb
+  if [[ $LTRAC = true ]] ; then
+    rm -f dum*.grb
+    timeint -d $BASETIME  -c 87  -o dum1.grb  \
+            -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_2001.0.5x0.5.grb_t159
+    grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
+                centre=98,indicatorOfParameter=163 dum1.grb dum263.grb
 
-  timeint -d $BASETIME  -c 88  -o dum1.grb \
-          -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_eu_2001.0.5x0.5.grb_t159
-  grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
-              centre=98,indicatorOfParameter=164 dum1.grb dum264.grb
+    timeint -d $BASETIME  -c 88  -o dum1.grb \
+            -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_eu_2001.0.5x0.5.grb_t159
+    grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
+                centre=98,indicatorOfParameter=164 dum1.grb dum264.grb
 
-  timeint -d $BASETIME  -c 89  -o dum1.grb   \
-          -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_na_2001.0.5x0.5.grb_t159
-  grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
-              centre=98,indicatorOfParameter=165 dum1.grb dum265.grb
+    timeint -d $BASETIME  -c 89  -o dum1.grb   \
+            -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_na_2001.0.5x0.5.grb_t159
+    grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
+                centre=98,indicatorOfParameter=165 dum1.grb dum265.grb
 
-  timeint -d $BASETIME  -c 90  -o dum1.grb \
-          -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_ea_2001.0.5x0.5.grb_t159
-  grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
-              centre=98,indicatorOfParameter=166 dum1.grb dum266.grb
+    timeint -d $BASETIME  -c 90  -o dum1.grb \
+            -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_ea_2001.0.5x0.5.grb_t159
+    grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
+                centre=98,indicatorOfParameter=166 dum1.grb dum266.grb
 
-  timeint -d $BASETIME  -c 91  -o dum1  \
-          -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_sa_2001.0.5x0.5.grb_t159
-  grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
-              centre=98,indicatorOfParameter=167 dum1.grb dum267.grb
+    timeint -d $BASETIME  -c 91  -o dum1  \
+            -i /fdb/tmp/tmpdir/naj/p4w/intemis/HTAP_co_sa_2001.0.5x0.5.grb_t159
+    grib_set -s generatingProcessIdentifier=128,gribTablesVersionNo=210,\
+                centre=98,indicatorOfParameter=167 dum1.grb dum267.grb
 
-  cat dum263.grb dum264.grb dum265.grb dum266.grb dum267.grb > htap_co
+    cat dum263.grb dum264.grb dum265.grb dum266.grb dum267.grb > htap_co
 
 
 # NRT fire emissions
-  if  [[ -e /home/rd/nak/NRT_fire_CO/CO_kgm2s_fc${date}.grb.gz ]] ; then
-    cp /home/rd/nak/NRT_fire_CO/CO_kgm2s_fc${date}.grb.gz .
-    gunzip CO_kgm2s_fc${date}.grb.gz
-    cp CO_kgm2s_fc${date}.grb grg_co_bb_modis
-    mv CO_kgm2s_fc${date}.grb $DATA
-    rm -f $DATA/CO_kgm2s_latest.grb
-    ln -s $DATA/CO_kgm2s_fc${date}.grb $DATA/CO_kgm2s_latest.grb
-  else
-    cp $DATA/CO_kgm2s_latest.grb grg_co_bb_modis
-  fi
+    if  [[ -e /home/rd/nak/NRT_fire_CO/CO_kgm2s_fc${date}.grb.gz ]] ; then
+      cp /home/rd/nak/NRT_fire_CO/CO_kgm2s_fc${date}.grb.gz .
+      gunzip CO_kgm2s_fc${date}.grb.gz
+      cp CO_kgm2s_fc${date}.grb grg_co_bb_modis
+      mv CO_kgm2s_fc${date}.grb $DATA
+      rm -f $DATA/CO_kgm2s_latest.grb
+      ln -s $DATA/CO_kgm2s_fc${date}.grb $DATA/CO_kgm2s_latest.grb
+    else
+      cp $DATA/CO_kgm2s_latest.grb grg_co_bb_modis
+    fi
 
-  cp dum*.grb $DATA 
-  cat htap_co grg_co_bb_modis >> _ggsfc_inv
-  rm -f dum*.grb htap_co grg_co_bb_modis
+    cp dum*.grb $DATA 
+    cat htap_co grg_co_bb_modis >> _ggsfc_inv
+    rm -f dum*.grb htap_co grg_co_bb_modis
+  fi
 fi
 
 rm  -f _spec_oro
-ln  -s ${XDATA}/${IFS_CYCLE}/climate/${resol}${gtype}/sporog$aqua  _spec_oro
+ln  -s $climdir/sporog$aqua  _spec_oro
 
 cat  _ggsfc _ggsfc_inv   > $ggsfc
 cat  _ggqo3 _ggml_cloud  > $ggml
 
 
-# CH4 loss rate to be interpolated in time to the current date
 
-if [[ $LLCH4 = true ]] ; then
-  if [[  $type = 4v ]] ; then
-
-    $MARS_CMD  <<EOF
-      retrieve,
-        stream=$stream,
-        $refdate
-        class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,
-        type=$type,origin=$origin,
-        levtype=ml,levelist=1/to/$levels,
-        repres=gg,param=71.210,target="_gglrch4".
-EOF
-    cat _gglrch4 >> $ggml
-    rm -f _gglrch4
-
-  else
-
-    if [ ! -f ${DATA}/CH4_loss_rate_60levels_t${resol} ] ; then
-      ecp ec:/paf/MACC/CH4_OH_sink_gribs_60/CH4_loss_rate_60levels_t${resol} ${DATA}/CH4_loss_rate_60levels_t${resol}
+if [[ $LMACC = true ]] ; then
+# Cat surface emissions and aircraft NOx emissions (provided by prep_flux) to input files
+  if [[ $LCHEM = true  && $CHEM_SCHEME != "decay" ]] ; then
+    cat $WDIR/chem_ic/grib_chem_SFC   >> $ggsfc
+    if [[ $LCHEM_ACNOX = true ]] ; then
+      cat $WDIR/chem_ic/ac_emis.grib  >> $ggml
     fi
+  fi
 
-    cp ${DATA}/CH4_loss_rate_60levels_t${resol} CH4_loss_rate_60levels_t${resol}
+# CH4 loss rate to be interpolated in time to the current date
+  if [[ $LLCH4 = true ]] ; then
+    if [[  $type = 4v ]] ; then
+      if [[ $stream = LWDA || $stream = ELDA ]] ; then
+        anoffsetstr='anoffset=$anoffset,'
+      else
+        anoffsetstr=''
+      fi
+      $MARS_CMD  <<EOF
+        retrieve,
+          stream=$stream,
+          $refdate$anoffsetstr
+          class=$class,expver=$expver,date=$ldate,time=$hour,step=$step,
+          type=$type,origin=$origin,
+          levtype=ml,levelist=1/to/$levels,
+          repres=gg,param=71.210,${numstr}target="_gglrch4".
+EOF
+      cat _gglrch4 >> $ggml
+      rm -f _gglrch4
 
-    timeint_3d  -t ml -d $BASETIME  -c 71  -o CH4_lossrate_int  \
-                -i CH4_loss_rate_60levels_t${resol} 
-    cat  CH4_lossrate_int >> $ggml
+    else
+
+      if [ ! -f ${DATA}/CH4_loss_rate_60levels_t${resol} ] ; then
+        ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/CH4_loss_rate_60levels_t${resol} ${DATA}/CH4_loss_rate_60levels_t${resol}
+      fi
+
+      cp ${DATA}/CH4_loss_rate_60levels_t${resol} CH4_loss_rate_60levels_t${resol}
+
+      timeint -d $BASETIME -c 210071 -o CH4_lossrate_int -i CH4_loss_rate_60levels_t${resol} 
+      cat  CH4_lossrate_int >> $ggml
+    fi
   fi
 fi
 
 if [[ -e  outupp_tracers ]] ; then
  cat  outupp_tracers >> $ggml
  rm -f  outupp_tracers
+fi
+
+if [[ -e  outupp_GHG ]] ; then
+ cat  outupp_GHG >> $ggml
+ rm -f  outupp_GHG
 fi
 
 if [[ $gtype = l* ]] ; then
@@ -552,9 +648,11 @@ else
 fi
 
 
-#  Retrieve GHG Natural Biosphere Fluxes from ECFS
-if [[ $LGHG = true && $lco2diu = true && $type = @(an|fc) ]] ; then
-  getghgsfc -r $resol
+#  Retrieve GHG Natural Biosphere Fluxes (if LNEE_ONLINE = false)
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true && $lco2diu = true && $type = @(an|fc) && $LNEE_ONLINE = false ]] ; then
+    getghgsfc -r $resol
+  fi
 fi
 
 rm -f _ggsfc _shml _ggqo3 _ggml_cloud _ggsfc_inv _spec_oro _spqo3

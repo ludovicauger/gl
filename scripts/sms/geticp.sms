@@ -49,7 +49,7 @@ number="number=1/TO/${EPSNENS},"
 param='vo/d/t/lnsp/q'
 
 
-mars <<eoficp
+$MARS_CMD <<eoficp
 retrieve,
         class   = ${class},
         type    = icp,
@@ -66,12 +66,16 @@ retrieve,
         date    = ${inidate},
         level   = 1/TO/${LEVELS},
         param   = ${param},
-        target  = "$WDIR/pert.grib"
+        target  = "tmp_pert_[number]"
 eoficp
 
 
-grib_copy $WDIR/pert.grib $WDIR/pert_[perturbationNumber]
-
+jmem=1
+while [[ $jmem -le $EPSNENS ]]; do
+  nnn=$(( printf '%%3.3i' $jmem ))
+  cp tmp_pert_$jmem $WDIR/pert_$nnn
+  jmem=$(( jmem+1 ))
+done
 
 %include <endt.h>
 %include <step2.h>

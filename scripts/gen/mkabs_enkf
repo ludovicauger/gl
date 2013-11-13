@@ -1,0 +1,72 @@
+:
+#mkabs_enkf        version:  20090313
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_enkf
+#     --------------------
+#
+#     Purpose     : Make absolute binary for enkf library
+#     -------
+#
+#     Usage       : mkabs_enkf
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+dblibs="-lCCMA"
+create_odbglue CCMA
+odbglue=_odb_glue.o
+#odbglue=""
+
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+
+  if [[ $ARCH = ibm_power6 ]] ; then
+    lmassvp=lmassvp6
+  else
+    lmassvp=lmassvp5
+  fi
+
+  ar -xv $LIBS/libenkf.a master_enkf.o
+  $LD  -o ${BINS}/abs_enkf master_enkf.o $odbglue $LDRFLG \
+       -L$LIBS -lenkf -lodb $dblibs \
+               -lifs -lsurf -lifsaux -lalgor -ltrans \
+               -L /usr/lib/mass -lmass -$lmassvp \
+               $GRIB_API_LIB -lessl -lnag -llapack \
+               -lemos -lessl -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
+       -bloadmap:${LOGS}/load.map.enkf \
+       -bmap:${LOGS}/load.map.enkf
+
+  ar -xv $LIBS/libenkf.a oper_ens.o
+  $LD  -o ${BINS}/abs_oper_ens oper_ens.o $odbglue $LDRFLG \
+       -L$LIBS -lenkf -lodb $dblibs \
+               -lifs -lsurf -lifsaux -lalgor -ltrans \
+               -L /usr/lib/mass -lmass -$lmassvp \
+               $GRIB_API_LIB -lessl -lnag -llapack \
+               -lemos -lessl -lifsio -ldummy -lblas $LIBHPM -lodbdummy \
+       -bloadmap:${LOGS}/load.map.enkf \
+       -bmap:${LOGS}/load.map.enkf
+
+
+else
+    echo "unknown architecture $ARCH"
+    exit 1
+fi
+
+cat  ${LOGS}/load.map.enkf
+
+cd ${BINS}
+ls -ltr
+
+exit

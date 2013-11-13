@@ -26,6 +26,19 @@ if [[ $SMSTRYNO -gt 1 ]] ; then
   rm -rf $PLOTDATA/$TASK.$previous
 fi
 
+rcorioi=1.0
+dayl=24
+if [[ -f $SMSINCLUDE/ifsnam.fc.h && $FSFAMILY = /gfc ]] ; then
+   rco=$(grep RCORIOI= $SMSINCLUDE/ifsnam.fc.h | sed 's/RCORIOI=//' |sed 's/.$//')
+   if [[ $rco > 0 ]]; then
+      rcorioi=$((rcorioi / ${rco}))
+   fi
+fi
+dayl=$((dayl * rcorioi))
+if [[ $dayl -lt 1 ]]; then
+      dayl=1
+fi
+
 cd $TMPDIR
 
 #==========================================================================
@@ -36,6 +49,9 @@ cat > ./dates.met << \++end++
 ++end++
 
 integer i
+
+#metview=metview3
+metview=metview4_new
 
 nperiods=0
 mperiods=0
@@ -63,7 +79,7 @@ if (( $BASETIME == ${INIDATE1[0]} )) ; then
 
     LPLOTFG=${LPLOTFG:-true}
     PLOT_OPT=001
-    nperiods=`metview -b dates.met $FCLENGTH $datestr $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+    nperiods=`$metview -b dates.met $FCLENGTH $datestr $PLOT_OPT $dayl | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
     if [[ $LPLOTFG = false ]] ; then
       nperiods=0
     fi
@@ -89,7 +105,7 @@ while (( ${i}+1 <= ${#INIDATE1[*]} )) ; do
 # -----------------------------------------------------------
 
       PLOT_OPT=011
-      nperiods=`metview -b dates.met $FCLENGTH $datestr $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+      nperiods=`$metview -b dates.met $FCLENGTH $datestr $PLOT_OPT $dayl | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
 
     fi
     datestr="" # reset the datestr
@@ -100,15 +116,15 @@ done
 inidate=`echo $BASETIME | cut -c 1-8`
 # nperiods for sfc mmeans
 PLOT_OPT=111
-nperiods_sfc=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+nperiods_sfc=`$metview -b dates.met $FCLENGTH $inidate $PLOT_OPT $dayl | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
 
 # nperiods for pl mmeans
 PLOT_OPT=011
-nperiods_pl=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+nperiods_pl=`$metview -b dates.met $FCLENGTH $inidate $PLOT_OPT $dayl | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
 
 # nperiods for ml mmeans
 PLOT_OPT=011
-nperiods_ml=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+nperiods_ml=`$metview -b dates.met $FCLENGTH $inidate $PLOT_OPT $dayl | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
 
 # change SMS to reflect nperiods
 
@@ -124,15 +140,36 @@ if [[ $nperiods_ml -gt $nmax ]] ; then
   nmax=$nperiods_ml
 fi
 
-cdp << EOF
+ECF_PORT=%ECF_PORT:0%
+if [[ $ECF_PORT != 0 ]] ; then
+  $ECFLOW_CLIENT --alter=change complete \
+                         "( climplot:PLOTPERIOD \> $nperiods )" \
+                   /$SUITE/$FAMILY/mmeans/climplot
+  $ECFLOW_CLIENT --alter=change trigger \
+                         "( ../climplot:PLOTPERIOD le $nperiods )" \
+                   /$SUITE/$FAMILY/mmeans/climplot/getmeans
+  $ECFLOW_CLIENT --alter=change complete \
+                         "( climmeans:PLOTPERIOD \> $nmax )" \
+                   /$SUITE/$FAMILY/mmeans/climmeans
+  $ECFLOW_CLIENT --alter=change complete \
+                         "( ../climmeans:PLOTPERIOD \> $nperiods_sfc )" \
+                   /$SUITE/$FAMILY/mmeans/climmeans/mmeans_sfc
+  $ECFLOW_CLIENT --alter=change complete \
+                         "( ../climmeans:PLOTPERIOD \> $nperiods_pl )" \
+                   /$SUITE/$FAMILY/mmeans/climmeans/mmeans_pl
+  $ECFLOW_CLIENT --alter=change complete \
+                         "( ../climmeans:PLOTPERIOD \> $nperiods_ml )" \
+                   /$SUITE/$FAMILY/mmeans/climmeans/mmeans_ml
+else
+  cdp << EOF
 
   define ERROR {
     if(rc==0) then exit 1
     endif
     }
 
-  set SMS_PROG %SMS_PROG%
-  login %SMSNODE% %USER% 1 ; ERROR
+  set SMS_PROG $SMS_PROG
+  login $SMSNODE %USER% 1 ; ERROR
   suites -s $SUITE
   NO_UPDATE=1
   alter -C /$SUITE/$FAMILY/mmeans/climplot ( climplot:PLOTPERIOD \> $nperiods )
@@ -144,6 +181,7 @@ cdp << EOF
   exit
 
 EOF
+fi
 
 %include <endt.h>
 

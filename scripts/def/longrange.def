@@ -15,7 +15,8 @@ endif
 
 set run_back       0                # To be changed to 
 set run_back_first_month       1    # first month to start back archiving (1-12)
-set run_compile    0
+set SET_PLOT_TRIG  0                # 1 to activate triggers for plot suite
+set REAL_TIME_SST  0                # 1 for real-time SST suite
 set research       1
 
 set VERSION        $EXPVER
@@ -200,125 +201,155 @@ define prep {
   edit FCTOTAL  $FCTOT
 
   task getini 
+    edit PRIORITY  $fetch_priority
+
+  if (CLMSST) then
+    task getsst
+    set sst_trigger "and getsst==complete)"
+  else
+    set sst_trigger ")"
+  endif
 
   task inidata
     interpol
-    trigger getini == complete
+    trigger (getini==complete $sst_trigger
 
-  task nemogetini
+  family oceanini
     if (daycounter) then
       trigger ( /$SELECTION/daycnt2:YMD ge /$SELECTION/fcdate${dloopnum}/main:YMD )
     endif
-
+    if (CLMSST) then
+      defstatus complete
+    endif
+    NOCPERT=OCTOTAL-1
+    for set 0 0 ; do
+       set fam `printf %3.3i $set`
+       family $fam
+         edit OCPERT $set
+         task nemogetini
+         task nprepicelongrange
+           if (LNEMOCOUP) then
+             edit NPES_ICE 1
+           else
+             edit NPES_ICE 3
+           endif
+           trigger nemogetini == complete
+       endfamily
+    endfor
+    if (OCTOTAL > 1) then
+      for set 1 $NOCPERT ; do
+         set fam `printf %3.3i $set`
+         family $fam
+           edit OCPERT $set
+           task nemogetini
+         endfamily
+      endfor
+    endif
+  endfamily
 
   if (OCUSESV) then
 
-      family eps_sv ; USEICP
-        edit EPSTYPE sv
-        edit FCLENGTH $EPSEVOTIME
+    family eps_sv ; USEICP
 
-        family svevo
-          edit DELTA_DAY -2
-          task getini
-            edit PRIORITY $fetch_priority
-          task inidata_sv
-            trigger getini==complete
-            edit MOFCSV true
-            interpol
-          task svnhevo
-            trigger inidata_sv==complete
-            edit MEMBER 0
-            edit EPSTROP 0
-            edit EPSHEM 1
-            joblimsv
-          task svshevo
-            trigger inidata_sv==complete
-            edit MEMBER 0
-            edit EPSTROP 0
-            edit EPSHEM 2
-            joblimsv
-        endfamily # svevo
+      edit SVCALC  true
+      edit EPSTYPE sv
+      edit EPSSVOP $EPSSVOP
+      edit FCLENGTH $EPSSVLENGTH
+      edit SVMODE $SVMODE
 
-        family sv
-          edit DELTA_DAY 0
-          task getini
-            trigger ../../inidata==complete
-            edit PRIORITY $fetch_priority
-          task inidata_sv
-            trigger getini==complete
-            edit MOFCSV true
-            interpol
-          task svnh
-            trigger inidata_sv==complete
-            edit MEMBER 0
-            edit EPSTROP 0
-            edit EPSHEM 1
-            joblimsv
-          task svsh
-            trigger inidata_sv==complete
-            edit MEMBER 0
-            edit EPSTROP 0
-            edit EPSHEM 2
-            joblimsv
-          task targets
-            trigger ../../../../make/bins/mc_tools == complete
-          task subspace
-            trigger svnh==complete and svsh==complete and targets==complete
-          loop itc ( 1 2 3 4 5 6 ) do
-            task sv$itc
-              edit MEMBER $itc
-              edit EPSTROP 1
-              joblimsv
-              trigger targets==complete and subspace==complete
-          endloop
-        endfamily # sv
+      task inidata_sv ; trigger ../getini==complete
+           interpol
 
+      family nh
+        trigger inidata_sv == complete
+        edit SUBFSFAMILY /nh
+        edit SVREGION et
+        edit TLMODE $TLMODE_ET
+        edit SVNUM 1
+        task sv
+          event i
+          joblimsv
         task svsave
-          trigger sv==complete and svevo==complete
-
+          trigger sv == complete
+      endfamily
+      family sh
+        trigger inidata_sv == complete
+        edit SUBFSFAMILY /sh
+        edit SVREGION et
+        edit TLMODE $TLMODE_ET
+        edit SVNUM 2
+        task sv
+          event i
+          joblimsv
+        task svsave
+          trigger sv == complete
       endfamily
 
-      family eps_pert
-        set inieps "../eps_pert==complete"
-        task getae ; USEICP
-            trigger ../eps_sv==complete
-            edit EPSSVDIAB true
-            edit EPSTROP 1
-        task getsvs ; USEICP
-            trigger getae==complete
-            edit EPSSVDIAB true
-            edit EPSTROP 1
-        task ocrot ; USEICP
-           trigger getsvs==complete
-          edit EPSSVDIAB true
-          edit EPSTROP 1
-        task geticp
-            trigger ../getini==complete
-            if ( !EPS_USE_ICP) then defstatus complete; endif
-     family pert_ic
-        limit_PIC
-        trigger geticp== complete and ocrot == complete \
-        and ../inidata == complete 
-        edit EPSTROP $EPSTROP
-          for set 0 $EPSNENS ; do
-        if( set < 10 )then
-          set fam 00$set
-        else
-          echo >/dev/null
-          if( set < 100 )then
-            set fam 0$set
-          else
-            set fam $set
-         endif
-        endif
-        family $fam
-          edit MEMBER $set
-
-          task pertinic
+      task targets
+        trigger ../../../make/bins/mc_tools == complete
+      task subspace
+        trigger (nh/sv:i or nh/sv==complete) and \
+                (sh/sv:i or sh/sv==complete) and \
+                (targets==complete)
+      loop itc ( 1 2 3 4 5 6 ) do
+        family tc$itc
+          trigger targets==complete and subspace == complete
+        edit SUBFSFAMILY /tc$itc
+        edit SVREGION tc
+        edit TLMODE $TLMODE_TC
+        edit SVNUM $itc
+        task sv
+          event i
+          joblimsv
+        task svsave
+          trigger sv == complete
         endfamily
-          endfor
-        endfamily #pert_ic
-      endfamily
+      endloop
+
+    endfamily  # eps_sv
+
+    family eps_pert
+      task getsvs ; USEICP
+        edit MEM $MEM_BIG_SERIAL
+        trigger ../eps_sv==complete and ../../../make/bins/mc_tools==complete
+        if( EPSLROT ) then defstatus complete; endif
+      task getae ; USEICP
+        trigger ../getini == complete and ./getsvs == complete
+        event 1
+      task ocrot ; USEICP
+        edit MEM $MEM_BIG_SERIAL  # reduced from MEM_LARGE_SERIAL
+        if( EPSLROT ) then defstatus complete; endif
+        trigger ../inidata == complete and ./getae == complete \
+               and ../../../make/bins/mc_tools==complete
+      task geticp
+        trigger ../getini==complete
+        if ( !EPS_USE_ICP) then defstatus complete; endif
+
+      family pert_ic
+        limit_PIC
+        trigger geticp == complete and ocrot == complete \
+            and ../inidata == complete and ../../../make/bins/mc_tools==complete
+
+        for set 0 $EPSNENS ; do
+          if( set < 10 )then
+            set fam 00$set
+          else
+            echo "" > /dev/null
+            if( set < 100 )then
+              set fam 0$set
+            else
+              set fam $set
+            endif
+          endif
+          family $fam
+            edit MEMBER $set
+            task pertinic
+              edit MEM $MEM_BIG_SERIAL
+          endfamily
+        endfor
+      endfamily #pert_ic
+
+    endfamily
 
   endif # OCUSESV
 
@@ -327,35 +358,41 @@ define prep {
   task ocwavfcdata ; WAVEOK
     trigger ocwavini == complete
 
-  fcno=FCTOT
-  totdone=FCTOTDONE
+  family linkini
 
-  for pertno 0 (fcno-1) do	
+    fcno=FCTOT
+    totdone=FCTOTDONE
 
-    family fc$pertno
-      edit SUBFSFAMILY _fc
-      edit FCGROUP fc
-      if (pertno lt totdone) then
-        defstatus complete
-      endif
-      edit OCFCPERT $pertno
-      edit FCGROUP fc$pertno
-      edit SUBFSFAMILY _fc$pertno
-      if (OCUSESV) then
-        set epstrigger "and ../eps_pert==complete)"
-      else
-        set epstrigger " )"
-      endif
+    for pertno 0 (fcno-1) do	
 
-      task nemoini
-        trigger  ../nemogetini==complete 
+      family fc$pertno
+        if (pertno lt totdone) then
+          defstatus complete
+        endif
+        edit OCFCPERT $pertno
+        edit FCGROUP fc$pertno
+        edit SUBFSFAMILY _fc$pertno
+        if (OCUSESV) then
+          set epstrigger "and ../../eps_pert==complete)"
+        else
+          set epstrigger " )"
+        endif
+        calc_ocpert $pertno
 
-      task iniatmos
-        trigger (../inidata==complete and ../ocwavfcdata==complete $epstrigger
+        task nemoini
+          trigger  ../../oceanini==complete 
+          if (CLMSST) then
+            defstatus complete
+          endif
 
-    endfamily    # end of family fc$pertno
+        task iniatmos
+          trigger (../../inidata==complete and ../../ocwavfcdata==complete $epstrigger
 
-  endfor
+      endfamily    # end of family fc$pertno
+    endfor
+
+  endfamily    # end of family linkini
+
 
 } # end prep
 
@@ -400,6 +437,9 @@ define fc {
 # SUBFSFAMILY should be left blank for nfiles_extra
   if (OCSUITENO eq 2) then
      task nfiles_extra
+     if (CLMSST) then
+       defstatus complete
+     endif
   endif
 
   fcno=FCTOT
@@ -408,8 +448,6 @@ define fc {
   for pertno 0 (fcno-1) do	
 
     family fc$pertno
-      edit SUBFSFAMILY _fc
-      edit FCGROUP fc
       if (pertno lt totdone) then
         defstatus complete
       endif
@@ -422,9 +460,30 @@ define fc {
         set epstrigger " )"
       endif
 
+      set sst_updated " )"
+      if (REAL_TIME_SST) then
+        if (pertno -eq 0) then
+          task setup_checkdate
+            onws
+
+          task checkdate_sst
+            defstatus complete    # controlled by task setup_checkdate
+            onws
+            cron 23:30
+
+          task getsst_update
+            trigger checkdate_sst==complete and setup_checkdate==complete
+
+          task intsst_update
+            trigger getsst_update==complete
+
+          set sst_updated "and intsst_update==complete )"
+        endif
+      endif
+
       if (OCSUITENO eq 2) then
         task checkrestarts
-            trigger ../nfiles_extra==complete
+            trigger ( ../nfiles_extra==complete $sst_updated
       endif
 
             for numchunk 1 $FCCHUNKSUBTOT do
@@ -438,7 +497,7 @@ define fc {
               trigger extrafields==complete
 
             task mm_ua
-              trigger mm_sfc==complete
+              trigger extrafields==complete
 
 
     endfamily    # end of family fc$pertno
@@ -456,6 +515,8 @@ define fcextend {
 
   set ymd_clause "((/$SELECTION/fcdate${dloopnum}/main:YMD gt /$SELECTION/fcdate${dloopnum}/extend_main:YMD ) or (( /$SELECTION/fcdate${dloopnum}/main:YMD eq /$SELECTION/fcdate${dloopnum}/extend_main:YMD) and (/$SELECTION/fcdate${dloopnum}/main==complete)))"
   
+  set ymdlag_clause "((/$SELECTION/fcdate${dloopnum}/lag:YMD gt /$SELECTION/fcdate${dloopnum}/extend_main:YMD ) or (( /$SELECTION/fcdate${dloopnum}/lag:YMD eq /$SELECTION/fcdate${dloopnum}/extend_main:YMD) and (/$SELECTION/fcdate${dloopnum}/lag/restarts==complete)))"
+
       fcno=$FCEXTOT
       edit FCTOTAL $fcno
       totdone=FCEXTOTDONE
@@ -471,8 +532,6 @@ define fcextend {
       endif
       trigger $ymd_clause and ../check_extendrun==complete and \
               nfiles_extra==complete
-      edit SUBFSFAMILY _fc
-      edit FCGROUP fc
       edit OCFCPERT $pertno
       edit FCGROUP fc$pertno
       edit SUBFSFAMILY _fc$pertno
@@ -481,7 +540,7 @@ define fcextend {
       task checkrestarts
         chunkno=(($FCCHUNKSUBTOT+1))
         edit FCCHUNKSUB $chunkno
-        trigger ../nfiles_extra==complete
+        trigger $ymdlag_clause and ../nfiles_extra==complete 
 
       for numchunk (($FCCHUNKSUBTOT+1)) $LASTCHUNK do
         cpmodelextendchunk $numchunk
@@ -494,10 +553,11 @@ define fcextend {
         trigger extendrecodegrib==complete
 
       task mm_sfc
+        edit MEM 1500   # needed for 13 months of T255 fields
         trigger extrafields==complete
 
       task mm_ua
-        trigger mm_sfc==complete
+        trigger extrafields==complete
 
     endfamily    # end of family fc$pertno
   endfor
@@ -536,9 +596,6 @@ define fclag {
     set archive_trigger "($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk==complete))"
   endif
 
-
-  edit RUNFC $run_fc
-
   if (OCSUITENO eq 1) then
     edit FCCHUNK 1
   endif
@@ -553,72 +610,82 @@ define fclag {
     endif
 
     trigger $archive_trigger
+    set tlevel ""
 
-        set tlevel ""
+    family nemo_arc
+      edit FCCHUNKSUB $FCCHUNKSUBTOT
+      if (CLMSST) then
+        defstatus complete
+      endif
+      for pertno 0 (fcno-1) do 
+         family fc$pertno
+           if (pertno lt totdone) then
+              defstatus complete
+           endif
+           edit OCFCPERT $pertno
+           edit FCGROUP fc$pertno
+           edit SUBFSFAMILY _fc$pertno
+           if (OCSUITENO eq 1) then
+              trigger ($ymd_clause and /$SELECTION/fcdate${dloopnum}/main/fc/fc${pertno}==complete)
+           else
+              trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk/fc${pertno}==complete))
+           endif
+           task narcout
+              edit THREADS 4
+              limit_nemoarc
+         endfamily
+      endfor             
+    endfamily   
 
-       family nemo_arc
-         edit FCCHUNKSUB $FCCHUNKSUBTOT
-         for pertno 0 (fcno-1) do 
-            family fc$pertno
-               if (pertno lt totdone) then
-                  defstatus complete
-                endif
-                edit OCFCPERT $pertno
-                edit FCGROUP fc$pertno
-                edit SUBFSFAMILY _fc$pertno
-                if (OCSUITENO eq 1) then
-                   trigger ($ymd_clause and /$SELECTION/fcdate${dloopnum}/main/fc/fc${pertno}==complete)
-                else
-                   trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk/fc${pertno}==complete))
-                endif
-                family combine
-                  defstatus complete
-                  task ncombine_U_grid
-                    limit_combine
-                  task ncombine_V_grid
-                    limit_combine
-                  task ncombine_W_grid
-                    limit_combine
-                  task ncombine_T_grid
-                    limit_combine
-                endfamily
+    for set 1 ( (FCTOT +OCARCHGRPSZ -1)/ OCARCHGRPSZ ) ; do
 
-                task nmavgcp
-                  defstatus complete
-                  trigger combine==complete
-                task narcout
-                   limit_nemoarc
-                   trigger nmavgcp==complete
-              endfamily
-          endfor             
-       endfamily   
+      set tsk `printf %3.3i $set `
+      if( set > 1 )then
+        set prev_num `expr $set - 1`
+      else
+        set prev_num 0
+      endif
+      set previous `printf %3.3i $prev_num `
 
-       if(LPML)then
-         task ml_arc
-           event fdb
-           label files ""
-           limit_mars
-       endif
+      family arch$tsk
+        if (set > 1) then
+          trigger  arch${previous} == complete
+        endif
 
-       task sfc_arc
-         event fdb
-         label files ""
-         limit_mars
+        edit OCARCHGRP $set
+        edit OCARCHGRPSZ $OCARCHGRPSZ
+        edit SUBFSFAMILY /arch$tsk
 
-       task ua_arc
-         event fdb
-         label files ""
-         limit_mars
+        if(LPML)then
+          task ml_arc
+            event fdb
+            label files ""
+            limit_mars
+        endif
 
-       task mm_sfc_arc
-         event fdb
-         label files ""
-         limit_mars
+        task sfc_arc
+          event fdb
+          label files ""
+          limit_mars
 
-       task mm_ua_arc
-         event fdb
-         label files ""
-         limit_mars
+        task ua_arc
+          event fdb
+          label files ""
+          limit_mars
+
+        task mm_sfc_arc
+          event fdb
+          label files ""
+          limit_mars
+
+        task mm_ua_arc
+          event fdb
+          label files ""
+          limit_mars
+
+      endfamily # arch$tsk
+    endfor
+
 
     if (OCUSESV) then
       if (!OCGETICP) then
@@ -626,13 +693,13 @@ define fclag {
           edit ARCHTYPE icp
 
           task icp_arc ; event fdb ; limit_mars
-         endfamily
-     endif
-   endif
+        endfamily
+      endif
+    endif
 
   endfamily
 
-    if (SVRF) then
+  if (SVRF) then
       family restarts
         if (runprocessonly) then
           defstatus complete
@@ -652,14 +719,23 @@ define fclag {
             else
               trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk/fc${pertno}==complete))
             endif
-            task saverestarts
-            task narcrescp
-                 limit_nemoarc
 
+            task saverestarts
+
+            task narcrescp
+              limit_nemoarc
+              if(CLMSST) then
+                defstatus complete
+              endif
+              if (LNEMOCOUP) then
+                edit NPES_FC $NPES_FC
+              else
+                edit NPES_FC 1
+              endif
           endfamily
         endfor
       endfamily
-    endif
+  endif
   
   task ocflush
     if (runprocessonly) then
@@ -672,10 +748,13 @@ define fclag {
       trigger archive==complete
     endif
 
-if (OCSUITENO eq 1) then
 
   family process
     limit_ws
+    task prep_tcyc
+      if (donotruntcyc or OCSUITENO ne 1) then
+         defstatus complete
+      endif
     for pertno 0 (fcno-1) do
       family fc$pertno
         if (pertno lt totdone) then
@@ -690,7 +769,7 @@ if (OCSUITENO eq 1) then
           trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk/fc${pertno}==complete))
         endif
         task nino_sst
-          if(donotrunnino) then
+          if(donotrunnino or CLMSST) then
              defstatus complete
           endif
           onws
@@ -701,18 +780,51 @@ if (OCSUITENO eq 1) then
           onws
           trigger nino_sst==complete
         task tcyc
-          if (donotruntcyc) then
+          trigger ../prep_tcyc==complete
+          if (donotruntcyc or OCSUITENO ne 1) then
             defstatus complete
           endif
-          onws
-        task nomona ; defstatus complete
-          trigger ../../archive/nemo_arc/fc${pertno}==complete
-
       endfamily
     endfor
   endfamily
 
-endif
+  task cleantc
+       trigger process==complete
+       if (donotruntcyc or OCSUITENO ne 1) then
+          defstatus complete
+       endif
+
+  family process_ocean
+    if(CLMSST) then
+       defstatus complete
+    endif
+    onsc $LOGROOT
+    for pertno 0 (fcno-1) do
+      family fc$pertno
+        if (pertno lt totdone) then
+          defstatus complete
+        endif
+        edit OCFCPERT $pertno
+        edit FCGROUP fc$pertno
+        edit SUBFSFAMILY _fc$pertno
+        if (OCSUITENO eq 1) then
+          trigger ($ymd_clause and /$SELECTION/fcdate${dloopnum}/main/fc/fc${pertno}==complete)
+        else
+          trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/main/fcchunk/fc${pertno}==complete))
+        endif
+
+        task nmavg
+          trigger ../../archive/nemo_arc/fc${pertno}==complete
+        task nomona
+          trigger nmavg==complete
+        task ntrpmona
+          trigger nomona==complete
+        task nclean_process
+          trigger nomona==complete and ntrpmona==complete and nmavg==complete
+
+      endfamily
+    endfor
+  endfamily
 
 } #end: fclag
 
@@ -722,25 +834,33 @@ define fclagextend {
   
   echo family: /$SELECTION/fcdate${dloopnum}/extend_lag
 
-      fcno=$FCEXTOT
-      edit FCTOTAL $fcno
-      totdone=FCEXTOTDONE
-      if(!run_extendfc) then defstatus complete ; endif 
-      alldone=1
-      for pertno 0 (fcno-1) do
-        if (pertno ge totdone) then
-           alldone=0
-        endif
-      endfor
-      if (alldone) then defstatus complete ; endif
+  fcno=$FCEXTOT
+  totdone=FCEXTOTDONE
+  if(!run_extendfc) then defstatus complete ; endif 
+  alldone=1
+  for pertno 0 (fcno-1) do
+    if (pertno ge totdone) then
+       alldone=0
+    endif
+  endfor
+  if (alldone) then defstatus complete ; endif
 
+  edit FCTOTAL $fcno
   edit FCLENGTH $FCLENGTH
 
   set ymd_clause " /$SELECTION/fcdate${dloopnum}/extend_main:YMD gt /$SELECTION/fcdate${dloopnum}/extend_lag:YMD ) or ( /$SELECTION/fcdate${dloopnum}/extend_main:YMD eq /$SELECTION/fcdate${dloopnum}/extend_lag:YMD"
 
-  set archive_trigger "($ymd_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fc==complete)"
+  set archive_trigger "(($ymd_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fc==complete))"  # double bracket needed
 
-  edit RUNFC $run_fc
+       task check_extendrun ; onws
+         edit FCEXSTART $FCEXTEND_START_DAY
+         edit FCEXEND   $FCEXTEND_END_DAY
+         edit FCEXINTERVAR $FCEXTEND_INTERVAL
+         if (!run_back && !research) then
+           edit ENSEMBLE 1
+         else
+           edit ENSEMBLE 0
+         endif
 
   family archive
     if (runprocessonly) then
@@ -752,66 +872,78 @@ define fclagextend {
     endif
     trigger check_extendrun==complete and $archive_trigger
 
-       family nemo_arc
-           trigger ../check_extendrun==complete
-           edit FCCHUNKSUB  `expr $FCCHUNKSUBTOT + $FCCHUNKSUBEXTENDTOT`
-           for pertno 0 (fcno-1) do
-              family fc$pertno
-                if (pertno lt totdone) then
-                 defstatus complete
-                endif
-              edit OCFCPERT $pertno
-              edit FCGROUP fc$pertno
-              edit SUBFSFAMILY _fc$pertno
-              if (OCSUITENO eq 1) then
-                trigger ($ymd_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fc/fc${pertno}==complete)
-              else
-                trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fcchunk/fc${pertno}==complete))
-              endif
-                family combine
-                  defstatus complete
-                  task ncombine_U_grid
-                    limit_combine
-                  task ncombine_V_grid
-                    limit_combine
-                  task ncombine_W_grid
-                    limit_combine
-                  task ncombine_T_grid
-                    limit_combine
-                endfamily
-                task nmavgcp
-                   defstatus complete
-                   trigger combine==complete
-                task narcout
-                   limit_nemoarc
-                   trigger nmavgcp==complete
-              endfamily
-          endfor             
-       endfamily   
+    family nemo_arc
+      trigger ../check_extendrun==complete
+      edit FCCHUNKSUB  `expr $FCCHUNKSUBTOT + $FCCHUNKSUBEXTENDTOT`
+      for pertno 0 (fcno-1) do
+        family fc$pertno
+          if (pertno lt totdone) then
+            defstatus complete
+          endif
+          edit OCFCPERT $pertno
+          edit FCGROUP fc$pertno
+          edit SUBFSFAMILY _fc$pertno
+          if (OCSUITENO eq 1) then
+            trigger ($ymd_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fc/fc${pertno}==complete)
+          else
+            trigger ($ymd_clause and $chunk_clause and /$SELECTION/fcdate${dloopnum}/extend_main/fcchunk/fc${pertno}==complete))
+          endif
+          task narcout
+            limit_nemoarc
+        endfamily
+      endfor             
+    endfamily   
 
-    if(LPMLEX)then
-      task ml_arc
-        event fdb
-        label files ""
-        limit_mars
-    endif
-    task sfc_arc
-      event fdb
-      label files ""
-      limit_mars
-    task ua_arc
-      event fdb
-      label files ""
-      limit_mars
-    task mm_sfc_arc
-      event fdb
-      label files ""
-      limit_mars
-    task mm_ua_arc
-      event fdb
-      label files ""
-      limit_mars
-   endfamily
+    for set 1 ( (FCEXTOT +OCARCHGRPSZ -1)/ OCARCHGRPSZ ) ; do
+
+      set tsk `printf %3.3i $set `
+      if( set > 1 )then
+        set prev_num `expr $set - 1`
+      else
+        set prev_num 0
+      endif
+      set previous `printf %3.3i $prev_num `
+
+      family arch$tsk
+        if (set > 1) then
+          trigger  arch${previous} == complete
+        endif
+
+        edit OCARCHGRP $set
+        edit OCARCHGRPSZ $OCARCHGRPSZ
+        edit SUBFSFAMILY /arch$tsk
+
+        if(LPMLEX)then
+          task ml_arc
+            event fdb
+            label files ""
+            limit_mars
+        endif
+
+        task sfc_arc
+          event fdb
+          label files ""
+          limit_mars
+
+        task ua_arc
+          event fdb
+          label files ""
+          limit_mars
+
+        task mm_sfc_arc
+          event fdb
+          label files ""
+          limit_mars
+
+        task mm_ua_arc
+          event fdb
+          label files ""
+          limit_mars
+
+      endfamily # arch$tsk
+    endfor
+
+  endfamily # archive
 
   if (SVRF) then
     family restarts
@@ -853,11 +985,14 @@ define fclagextend {
       trigger check_extendrun==complete and archive==complete
     endif
 
-if (OCSUITENO eq 1) then
 
   family process
     limit_ws
     trigger check_extendrun==complete
+    task prep_tcyc
+      if (donotruntcyc or OCSUITENO ne 1) then
+         defstatus complete
+      endif
     for pertno 0 (fcno-1) do
       family fc$pertno
         if (pertno lt totdone) then
@@ -882,19 +1017,57 @@ if (OCSUITENO eq 1) then
           onws
           trigger nino_sst==complete
         task tcyc
-          if (donotruntcyc) then
+          if (donotruntcyc or OCSUITENO ne 1) then
              defstatus complete
           endif
-          onws
-         task nomona
-          trigger ../../archive/nemo_arc/fc${pertno}==complete
-
       endfamily
     endfor
 
   endfamily
 
-endif
+  task cleantc
+       trigger process==complete
+       if (donotruntcyc or OCSUITENO ne 1) then
+          defstatus complete
+       endif
+
+
+  family process_ocean
+    onsc $LOGROOT
+    defstatus complete  # Ocean output in extended runs does not support these tasks
+    limit_ws
+    trigger check_extendrun==complete
+    for pertno 0 (fcno-1) do
+      family fc$pertno
+        if (pertno lt totdone) then
+          defstatus complete
+        endif
+        edit OCFCPERT $pertno
+        edit FCGROUP fc$pertno
+        edit SUBFSFAMILY _fc$pertno
+        if (OCSUITENO eq 1) then
+         set trig0 "$ymd_clause"
+        else
+         set trig0 "$ymd_clause and $chunk_clause"
+        endif
+        trigger ( ($trig0 and /$SELECTION/fcdate${dloopnum}/extend_main/fc/fc${pertno}==complete) \
+              and(  (/$SELECTION/fcdate${dloopnum}/lag:YMD gt /$SELECTION/fcdate${dloopnum}/extend_lag:YMD) \
+                 or((/$SELECTION/fcdate${dloopnum}/lag:YMD eq /$SELECTION/fcdate${dloopnum}/extend_lag:YMD) \
+                    and (/$SELECTION/fcdate${dloopnum}/lag/process/fc${pertno}==complete)   ) ))
+
+        task nmavg
+          trigger ../../archive/nemo_arc/fc${pertno}==complete
+        task nomona
+          trigger nmavg==complete
+        task ntrpmona
+          trigger nomona==complete
+        task nclean_process
+          trigger nomona==complete and ntrpmona==complete and nmavg==complete
+
+      endfamily
+    endfor
+  endfamily
+
 
 } #end: fclagextend
 
@@ -982,6 +1155,14 @@ define fccleanall {
          trigger $cleandirtrig
 }
 
+define calc_ocpert {
+  set id $1
+
+  ocp=$id % $OCTOTAL
+
+  edit OCPERT $ocp
+}
+
 #========================================================================
 #  The suite definition itself
 #========================================================================
@@ -1025,7 +1206,6 @@ define fccleanall {
 
   edit FSFAMILY         "longrange"
   edit FCNPES           1
-  edit MARS_DB          $MARSDB
 
   if (!research) then
     edit SMSFILES   $WSROOT/smsfiles
@@ -1109,8 +1289,10 @@ define fccleanall {
       task wamabs  ; WAVEOK
       task mc_tools
       task sc_tools ; trigger mc_tools==complete
+      task tcyc_tools ; trigger sc_tools==complete
       task build_seasplot ; onws
         defstatus complete
+      task nemo_tools ; lnemo
 
     endfamily
   
@@ -1120,6 +1302,10 @@ define fccleanall {
         trigger ../setup==complete
       task wconst
         trigger ../bins/wamabs==complete ; WAVEOK
+          edit THREADS 16
+          edit EC_SMT no
+          edit NPES 1
+          edit CPUTIME 10000
 
     endfamily
 
@@ -1130,31 +1316,40 @@ define fccleanall {
         defstatus complete
       endif
 
-      task p4setup_nemo
-        edit SMSTRIES 2
+      if (LNEMOCOUP) then
+      
+        task  nconst
+      
+        task ngetremap
+          trigger nconst==complete
+          edit RESOL $RESOL
+      
+      else
 
-      task p4diff_nemo
-        trigger p4setup_nemo==complete
+        task p4setup_nemo
+          edit SMSTRIES 2
 
-      task setupnemomake
-        trigger p4diff_nemo==complete and p4setup_nemo==complete
+        task p4diff_nemo
+          trigger p4setup_nemo==complete
 
-      task linknemomake
-        trigger setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete
+        task setupnemomake
+          trigger p4diff_nemo==complete and p4setup_nemo==complete
 
-      task pseudomake
-        if (!PSEUDO_COMPILE) then
-          defstatus complete
-        endif
-        trigger setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete
+        task pseudomake
+          if (!PSEUDO_COMPILE) then
+            defstatus complete
+          endif
+          trigger setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete
 
-      task nemomake
-        trigger linknemomake==complete and setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete and pseudomake==complete
+        task nemomake
+          trigger setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete and pseudomake==complete
 
-      task nconst
-        trigger linknemomake==complete and setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete and nemomake==complete 
+        task nconst
+          trigger setupnemomake==complete and p4diff_nemo==complete and p4setup_nemo==complete
 
-      task ngetoasis3
+        task ngetoasis3
+
+      endif
 
     endfamily
 
@@ -1186,10 +1381,15 @@ define fccleanall {
     endfamily
   endif
 
-
+ set all_done "fcdate==complete"
  for dloopnumcount 1 $FCDLOOP_TOTAL do
   if ($FCDLOOP_TOTAL gt 1) then
      set dloopnum $dloopnumcount
+     if ($dloopnum eq 1) then
+        set all_done "fcdate1==complete"
+     else
+        set all_done "$all_done and fcdate$dloopnum==complete"
+     endif
   else 
      set dloopnum ""
   endif
@@ -1233,15 +1433,9 @@ define fccleanall {
 
       prep $dloopnum
 
-      fcno=$FCTOT
-      set and_fc ""
-      set log_trigger ""
-      for pertno 0 (fcno-1) do
-        set log_trigger "$log_trigger $and_fc fc$pertno==complete"
-        set and_fc "and"
-      endfor 
-
+      set log_trigger "linkini==complete"
       edit LOGTASK "fcdate${dloopnum}/prep"
+
       savelogs  # uses log_trigger 
 
     endfamily
@@ -1338,7 +1532,7 @@ define fccleanall {
 
       fclag $dloopnum
 
-      set log_trigger "archive==complete and restarts==complete and process==complete and ocflush==complete"
+      set log_trigger "archive==complete and restarts==complete and process==complete and process_ocean==complete and ocflush==complete"
 
       if (!run_back && !research) then
         family ensemble
@@ -1391,6 +1585,7 @@ define fccleanall {
          edit FCEXSTART $FCEXTEND_START_DAY
          edit FCEXEND   $FCEXTEND_END_DAY
          edit FCEXINTERVAR $FCEXTEND_INTERVAL
+         edit FCEXTOT $FCEXTOT
          if (!run_back && !research) then
            edit ENSEMBLE 1
          else
@@ -1421,7 +1616,7 @@ define fccleanall {
         endfamily
       endif
 
-      set log_trigger "check_extendrun==complete and $fc_trigger_2"
+      set log_trigger "$ymd_clauselog and check_extendrun==complete and $fc_trigger_2"
 
       edit LOGTASK "fcdate${dloopnum}/extend_main"
       savelogs  # uses log_trigger 
@@ -1436,22 +1631,10 @@ define fccleanall {
 
       edit INEXTENDED 1
 
-       task check_extendrun ; onws
-         edit FCEXSTART $FCEXTEND_START_DAY
-         edit FCEXEND   $FCEXTEND_END_DAY
-         edit FCEXINTERVAR $FCEXTEND_INTERVAL
-         edit ASSIMS    $OCEXTOTAL
-         edit RUNASSIM $run_extendfc
-         if (!run_back && !research) then
-           edit ENSEMBLE 1
-         else
-           edit ENSEMBLE 0
-         endif
-
       fclagextend $dloopnum
 
       if (OCSUITENO eq 1) then
-        set fc_trigger "archive==complete and restarts==complete and process==complete and ocflush==complete"
+        set fc_trigger "archive==complete and restarts==complete and process==complete and process_ocean==complete and ocflush==complete"
       else
         set fc_trigger "archive==complete and restarts==complete and ocflush==complete"
       endif
@@ -1469,7 +1652,7 @@ define fccleanall {
         endfamily  # ensemble
       endif
 
-      set log_trigger "check_extendrun==complete and $fc_trigger"
+      set log_trigger "$ymd_clauselog and check_extendrun==complete and $fc_trigger"
 
       edit LOGTASK "fcdate${dloopnum}/extend_lag"
       savelogs  # uses log_trigger 
@@ -1545,7 +1728,18 @@ define fccleanall {
 
   endfor
 
-  if (!run_back && !research) then
+  if (research) then
+      family close
+        if(CLMSST) then
+          defstatus complete
+        endif
+        echo all_done is $all_done
+        trigger $all_done
+        task nomonaclean
+      endfamily
+  endif
+
+  if (!run_back && !research or SET_PLOT_TRIG) then
     family events
       repeat enumerated YMD `datelist -start $FC_START_DAY -end $FC_END_DAY -m $fc_interval`
       onws

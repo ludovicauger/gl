@@ -14,7 +14,7 @@ my $src = "";
 foreach ( @PATH ) {
   next if ! /$root/;
 #  s:^($root/([^/])+)\S+$:$1/bin:;
-  s:^$root/([^/]+)\S+$:$dependroot/$1:;
+  s:^$root/([^/]+)\S*$:$dependroot/$1:;
   $base=$_;
 #  opendir(DIR,$_) || die("Can't open $_");
   opendir(DIR,$_) || next;

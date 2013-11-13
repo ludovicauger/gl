@@ -1,5 +1,5 @@
 :
-#mergeodb       version:  20100624
+#mergeodb       version:  20101206
 set -euxv
 
 #=======================================================================
@@ -21,9 +21,11 @@ set -euxv
 #                               If no tasks were given, script will
 #                               automatically scan for tasks from
 #                               directory names $WDIR/$dbname.*
-#                   -s        - if surface analysis
+#                   -s        - if 2m/rh2m surface analysis or snow analysis or sekf
 #                   -w        - if subwindows
 #                   -f        - if fc_sens_obs
+#                   -m        - if monitoring
+#                   -d        - if forecast diagnostic
 #
 #
 #     Example     : mergeodb -l ECMA -t CONV -t ATOV
@@ -39,23 +41,27 @@ set +v
 
 thisdir=$(pwd)
 
-USAGE="$0 [-l dbname] [-t task1] ... [-t taskN] [-s] [-w] [-f]"
+USAGE="$0 [-l dbname] [-t task1] ... [-t taskN] [-s surf_2m|surf_snow|sekf] [-w] [-f] [-m] [-d]"
 
 errflg=0
 dbname=ECMA
 tasks=
-surf=0
+surf=""
 fc_sens_obs=0
 subwindows=0
+monitoring=1
+fcdiag=0
 
-while getopts l:sft:w  option
+while getopts l:s:fdt:wm  option
 do
   case $option in
     l) dbname=$OPTARG;;
-    s) surf=1;;
+    s) surf=$OPTARG;;
     f) fc_sens_obs=1;;
     w) subwindows=1;;
+    d) fcdiag=1;;
     t) tasks="$tasks $OPTARG";;
+    m) monitoring=0;;
    \?) errflg=1;;
   esac
 done
@@ -76,26 +82,39 @@ fi
 set +x
 
 #-- Need auto-detection ?
-if [[ "$tasks" = "" ]] ; then
-  cd $WDIR
+if [[ "$tasks" = "" && "$surf" != "sekf" ]] ; then
+   if [[ $fcdiag -eq 1 ]] ; then
+     cd $WDIR/..
+   else
+     cd $WDIR
+   fi
   tasks=$(ls -1d $dbname.* | perl -ne 'if (m/^'"$dbname"'\.(\w+)$/) { s/^'"$dbname"'\.(\w+)$/\1/g; print; }')
-  if [[ $surf -eq 0 ]] ; then
-    #-- exclude the "surf_conv"
-    tasks=$(echo "$tasks" | perl -pe 's/\bsurf_conv\b//g')
-  fi
+    # Here it would go all the list of satellites that need to go through the
+    # first trajectory and will only be monitored  
+    exclude_list=$(echo $OBS_MONITORING | awk '{print tolower($0)}' | sed -e "s/\// /")
+    for task in $exclude_list ; do
+      tasks=$(echo $tasks | sed -e "s/$task//")
+    done
   cd $thisdir
 fi
 
 tasks=$(echo "$tasks" | perl -pe 's/(\S+)\s+/\1 /g;')
 
-saved_WDIR=$WDIR
-if [[ $surf -eq 1 ]] ; then
-  export WDIR=$WDIR/surf
-  if [[ ! -d $WDIR ]] ; then
-    mkdir -p $WDIR
-  fi
+if [[ $fcdiag -eq 1 ]] ; then
+  saved_WDIR=$WDIR/..
+else
+  saved_WDIR=$WDIR
+fi
+if [[ "$surf" != "" ]] ; then
+  export WDIR=$WDIR/$surf
+  pmkdir  $WDIR
 fi
 
+if [[ $monitoring -eq 0 ]] ; then
+  export WDIR=$WDIR/monitor
+  pmkdir  $WDIR
+fi
+echo "Workdirectory: $WDIR"
 if [[ -f $WDIR/mergeodb_done_$dbname ]] ; then
   exit 0
 fi
@@ -142,7 +161,14 @@ typeset alltasks="-x"
 
 if [[ "$dbname" = "CCMA" ]] ; then
   dots="$WDIR"
-elif [[ $surf -eq 1 ]] ; then
+elif [[ "$dbname" = "MONDB" ]] ; then
+  dots="$WDIR"
+# To make sure we only merge (do not shuffle...)
+  export ODB_MERGEODB_DIRECT=1
+elif [[ $fcdiag -eq 1 || $monitoring -eq 0 ]] ; then
+  dots="../.."
+  alltasks="$alltasks -s"
+elif [[ "$surf" = "surf_2m" || "$surf" = "surf_snow" || "$surf" = "sekf" ]] ; then
   dots="../.."
   alltasks="$alltasks -s"
 else
@@ -156,11 +182,7 @@ fi
 
 for task in $tasks
 do
-  if [[ $surf -eq 1 ]] ; then
-    taskdir=$dots/$dbname.$task
-  else
-    taskdir=$dots/$dbname.$task
-  fi
+  taskdir=$dots/$dbname.$task
   [[ -d $taskdir ]] || continue
 
   alltasks="$alltasks -t $task"
@@ -180,15 +202,15 @@ do
       echo "***Error: Unable to locate I/O-map file ($iomap_file_task) for component database '$task'"
       exit 1
     fi
-    if [[ $surf -eq 1 ]] ; then
+    if [[ "$surf" = "surf_2m" || "$surf" = "surf_snow" || "$surf" = "sekf" || $fcdiag -eq 1 ]] ; then
+      iomap_file_task="$saved_WDIR/$dbname.$task/$dbname.iomap"
+    elif [[ $monitoring -eq 0 ]] ; then
       iomap_file_task="$saved_WDIR/$dbname.$task/$dbname.iomap"
     else
       iomap_file_task="\$WDIR/$dbname.$task/$dbname.iomap"
     fi
     echo "$iomap_file_task" >> $iomap_file
   fi
-
-  last_iomap_file=$iomap_file_task
 
   schema_file_task=$taskdir/$schema_file
   if [[ ! -f $schema_file ]] ; then
@@ -265,7 +287,6 @@ if [[ $dbname = CCMA ]] ; then
 
   n=0
   if [[ $subwindows -gt 0 ]] ; then
-  export ODB_CONSIDER_TABLES_$dbname="/hdr/"
   for task in $tasks
   do
     if [[ $n -gt 0 ]] ; then
@@ -273,6 +294,7 @@ if [[ $dbname = CCMA ]] ; then
       export IOASSIGN=$dbdir/$dbname.IOASSIGN
       export ODB_SRCPATH_$dbname=$dbdir
       export ODB_DATAPATH_$dbname=$dbdir
+      export ODB_CONSIDER_TABLES="/hdr/"
       run_parallel $BINS/adjust_seqnos.x $dbname $n
 
       #Hint: When going reverse: put -$n instead $n i.e.
@@ -288,8 +310,9 @@ elif [[ -f $WDIR/$dbname.aeolus_md_nadir/$dbname.dd ]] ; then
 elif [[ -f $WDIR/$dbname.aeolus_md_offnadir/$dbname.dd ]] ; then
   echo "mergeodb: aeolus_md_offnadir found"
   export SIMULOBS=1
+elif [[ "$surf" = "surf_2m" ||  "$surf" = "surf_snow" ]] ; then
+  echo "mergeodb: surface analysis done..."
 else
-
   #-- An important thing for reproducible results when changing no. of PEs (the default is 4)
   export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
 
@@ -306,24 +329,6 @@ else
     exit 1
   }
 
-fi
-
-#--------------- Create restart tarfile for surface analysis ------------
-
-if [[ $dbname = ECMA  &&  $surf = 1 ]] ; then
-  set -xv
-  cd $WDIR ; cd ..
-  dir=$dbname.surf_conv
-  if [[ $DOFDBK != true ]] ; then
-    echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
-    find $dir -name 'bufr' -type f -print | xargs rm -f
-  fi
-  if [[ -d $dir ]] ; then
-    tarfile=$dir.tar.do_not_use.just_for_restart
-    tar cf $tarfile $dir
-    pwd
-    ls -ld $tarfile $dir
-  fi
 fi
 
 cd $thisdir

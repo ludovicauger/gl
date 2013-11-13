@@ -1,5 +1,5 @@
 :
-#p4_mklib        version:   20100513
+#p4_mklib        version:   20111115
 #=======================================================================
 #
 #    Script p4_mklib
@@ -13,6 +13,7 @@
 #                  -p project
 #                  -r cycle
 #                  -h buildarch
+#                  -q quick turnaround compilation not remaking dependencies
 #                  [-t task]
 #                  [-u use_statement]
 #                  [-n num_parallel_tasks]
@@ -20,6 +21,53 @@
 #    ----------     
 #
 #                2005/01/01 Nils Wedi, p4 rewrite
+#                2011/05/11 Alan Geer  Quick mode for debugging 
+#
+#    Quick compilation mode :
+#    ------------------------ 
+#
+#      Running make on the ifs library is extremely slow, even if nothing needs
+#      rebuilding. In debugging scenarios, there is no need to rerun the full
+#      build process embodied in this script. Instead, quick mode recompiles only 
+#      what has changed in perforce (plus some dependencies - see table and 
+#      notes below). Trigger this by setting the SMS variable QUICK_COMPILE = 1 
+#      for any of the compile tasks using XCDP. Turn it off with QUICK_COMPILE = 0 
+#      to go back to doing a complete rebuild. 
+#
+#      An alternative to quick mode is Deborah's test harness and debugging 
+#      environment. Quick mode is better if you want to work through perforce;
+#      Deborah's is best if you prefer working outside of source code management.
+#
+#      Typical use in debugging
+#
+#        1 - An experiment is launched in the usual way
+#        2 - There is a problem in the ifs code
+#        3 - Check file(s) out of perforce
+#        4 - Fix the problem or add debugging print statements
+#        5 - Check files(s) into perforce
+#        6 - Change the SMS variable QUICK_COMPILE to 1 for "libifs"
+#        7 - Rerun make/libs/compile/ifs/libifs
+#        8 - Requeue an/make/bins/ifs
+#        9 - Requeue the failing ifs task  
+#        
+#      Action                              Use quick mode?  Need full rebuild?
+#
+#      Add a print statement                             Y                 N
+#      Change the internal behaviour of a function       Y                 N
+#      Change the interface to a function                Y                 N
+#      Change the internal behaviour of a module         Y                 N
+#      Change the interface to a module                  N                 Y
+#      Update the dependency mapping                     N                 Y 
+#      Mysterious crashes - build may be out of sync     N                 Y
+#
+#      Expert notes
+#
+#      Quick mode does in general recompile dependent code (see above) and re-map
+#      dependencies. However, make is run only on the ifs directories listed by 
+#      "q2 find_files", which doesn't work if you change a module interface that 
+#      is used by a routine in a different directory, hence the need for a full 
+#      rebuild in these cases. 
+#
 #=============================================
 set -ex
 
@@ -27,13 +75,14 @@ echo start $0
 
 errflg=0
 count=0
+quick_compile=false
 project=none
 XROOT=${XROOT:-/home/rd/rdx}
 parallel=$PARALLEL
 buildarch=$SCHOST
 cycle=$IFS_CYCLE
 use_opt=""
-subdir="."
+subdirlist="."
 task=""
 Q2VN=${Q2VN:-ifs_default}
 Q2_COMMAND=${Q2_COMMAND:-q2}
@@ -42,7 +91,7 @@ for_scm=0
 
 USAGE1="Usage : p4_mklib -p project -r cycle -h buildarch [-t task] [-u use] [-n num_parallel_tasks]  [-s] [-d subdir]"
 
-while getopts p:r:n:h:u:d:t:s option
+while getopts p:r:n:h:u:d:t:s:q option
 do
    case $option in
     p) project=$OPTARG;;
@@ -52,7 +101,8 @@ do
     h) buildarch=$OPTARG;;
     u) use_opt=$OPTARG;;
     s) for_scm=1;;
-    d) subdir=$OPTARG;;
+    d) subdirlist=$OPTARG;;
+    q) quick_compile=true;;
    \?) errflg=1;;
    esac
 done
@@ -86,26 +136,62 @@ if [[ ! -d $XMOD/$cycle ]] ; then
   exit 1
 fi
 
+for subdir in `echo $subdirlist | sed "s/:/ /g"`; do
+
 #===================================================
 # always local host compilation
 #===================================================
   path=$Q2CLIENTROOT
   cd $Q2CLIENTROOT || exit 1
 
+  # Quick compilation: used for logging progress of the build
+  if [[ $subdir == . ]] ; then
+    completed=$path/$project/completed_$task
+  else
+    completed=$path/$project/completed_$task_`echo $subdir | tr '/' '_' `
+  fi
+  
   q2change=""
   [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
 
-  $P4_COMMAND sync $q2change  ||  {
-    p4login -f
-    $P4_COMMAND sync $q2change
-  }
+  $P4_COMMAND sync $q2change 
+  
+  Q2FAST_DEBUG=%Q2FAST_DEBUG:0%
+  Q2CLIENT_WS=%Q2CLIENT_WS:default%
+  if [[ $Q2FAST_DEBUG = 1 ]]; then
+    Q2CLIENT_WS=%Q2CLIENT_WS:default%
+    if [[ -z $Q2CLIENT_WS || $Q2CLIENT_WS  = default ]]; then
+      Q2CLIENT_WS=`ypcat workstations | awk -v user="$OWNER" '{if ($11 == user && $5 == "lxclient") {print $1}}'`
+      [[ -z $Q2CLIENT_WS ]] && Q2CLIENT_WS="ecgate" # non-ECMWF based user
+    fi
+    branch_owner=`echo $BRANCH | cut -f1 -d"_"`
+    remote_client=client_$BRANCH
+    if [[ $branch_owner != $OWNER ]]; then
+      if [[ -n `$P4_COMMAND clients | grep "^Client client_$BRANCH!${OWNER}_view"` ]]; then
+        remote_client=client_$BRANCH!${OWNER}_view
+      fi
+    fi
+    remote_client=%Q2REMOTE_CLIENT:$remote_client% # Allow override via SMS variable
+        
+    remote_client_root=`$P4_COMMAND client -o $remote_client | grep "^Root:" | awk '{print $2}'`
+    opened=`$P4_COMMAND opened -C $remote_client | cut -f1 -d" " | sed "s/#.*$//" | sed "s://depot/user/$branch_owner/$BRANCH/::"`
+    for file in $opened; do
+      rsync -av $Q2CLIENT_WS:$remote_client_root/$file $Q2CLIENTROOT/$file
+      chmod uog-w $Q2CLIENTROOT/$file
+    done
+  fi
+      
+    
 
-  if [ "$subdir" = "." ] ; then
-    /bin/rm -f $LIBS/lib${task}.a
-    cp $XLIB/lib${task}.a $LIBS || {
-	echo "***Warning: Could not locate prebuilt library file '$XLIB/lib${task}.a'"
-    }
-    chmod 775 $LIBS/lib${task}.a 1>/dev/null 2>&1 || true
+
+  if [[ $quick_compile = false || ! -f ${completed}_build ]] ; then
+    if [ "$subdir" = "." ] ; then
+      /bin/rm -f $LIBS/lib${task}.a
+      cp $XLIB/lib${task}.a $LIBS || {
+	  echo "***Warning: Could not locate prebuilt library file '$XLIB/lib${task}.a'"
+      }
+      chmod 775 $LIBS/lib${task}.a 1>/dev/null 2>&1 || true
+    fi
   fi
 
 # special fix for ifsaux
@@ -119,22 +205,46 @@ fi
       cp -p $MPIF_PATH/mpif.h $Q2CLIENTROOT/ifsaux/module  || true
     fi
   fi
+  
+  if [[ $Q2FAST_DEBUG == true ]]; then
+    get_opened_files="-O"
+  else
+    get_opened_files=""
+  fi
 
-# Create interfaces for modified IFS routines
-  if [ "${task}" = "ifs" ] || [ "${task}" = "scmec" ] ; then
+  if [[ ${task} = @(ifs|scmec|satrad) ]] ; then
     mkdir -p -m 755 $buildarch
-    if [ "${task}" = "scmec" ] ; then
+    if [[ ${task} = scmec ]] ; then
       list=`ls $Q2CLIENTROOT/scmec/source/*.F90`
     else
-      list=`$Q2_COMMAND find_files -p ifs -b $BRANCH -n || true`
+      list=`$Q2_COMMAND find_files -p $project -b $BRANCH -n $get_opened_files || true`
     fi
 
+    # Quick compilation 
+    if [[ $quick_compile == true && -f ${completed}_build ]] ; then
+
+      # Get a list of the first-level subdirectories with changed code in them
+      dirlist_file=$path/dirlist_$$
+      for modified_file in $list ; do
+        modified_dir=$(dirname $modified_file)
+        modified_basedir=$(echo $modified_dir | awk -F/ '{ print $2 }' )
+        echo $modified_basedir >> $dirlist_file
+      done
+      dirlist=$(sort $dirlist_file | uniq | tr '\n' ' ')
+      rm -rf $dirlist_file
+
+    fi  
+
+    # Create interfaces for modified IFS routines
     export LOC_INTFBDIR="$Q2CLIENTROOT/$buildarch"
     export INTFBDIR="$XROOT/include/$cycle/$project"
     if [[ -n $list ]]; then
       make_intfbl.1.pl $list
-      check_inc_intfb.pl $list
+      if [[ ${task} != satrad ]] ; then
+        check_inc_intfb.pl $list
+      fi      
     fi
+
   fi
 
   cd $Q2CLIENTROOT || exit 1
@@ -156,10 +266,22 @@ fi
     GRIB_API_INCLUDE_DIR := ${GRIB_API_INCLUDE_DIR:-not_defined}
     GRIB_API_LIB := ${GRIB_API_LIB:-not_defined}
 
+    ODB_CXX_INCLUDE := ${ODB_CXX_INCLUDE:-not_defined}
+    ODB_CXX_LIB := ${ODB_CXX_LIB:-not_defined}
+    ODB_FORTRAN_INCLUDE := ${ODB_FORTRAN_INCLUDE:-not_defined}
+    ODB_FORTRAN_LIB := ${ODB_FORTRAN_LIB:-not_defined}
 
 #    CC := $CC
 #    FC := $FC
 EOF
+
+if [[ $quick_compile == true && -f ${completed}_build ]] ; then
+
+  cat >> ./Makefile.setup.${buildarch}.${task} <<EOF
+    # Quick mode only runs make on subdirectories with modified files:
+    CCINCLUDE := $dirlist 
+EOF
+fi
 
 #===================================================
 #  add any user overrides here, since this is the last include,
@@ -199,6 +321,7 @@ EOF++
 # EXPVER, SCRATCH, P4PORT, USER, HOME, PARALLEL
 # PATH, TMP, XMAKE, DROOT, SHELL
 
+#  export SHELL=${KSH93:-/bin/ksh}
   export SHELL=/bin/ksh
   export PATH=$BINS:$PATH
   export TMP=$path
@@ -211,8 +334,11 @@ EOF++
     /bin/rm -f $Q2CLIENTROOT/odb/ddl.$task/$task.h || :
   fi
 
-  gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
+  if [[ $quick_compile = false || ! -f ${completed}_make-r ]] ; then
+    gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
         SHELL=$SHELL BRANCH=$BRANCH PROJECT=$project TASK=$task YACCLEX=$yacclex make-r
+    touch ${completed}_make-r
+  fi
 
 # Additional setup target for aeolus, which will
 # symlink compiler_features_generic.F90 to compiler_features.F90 in aeolus/support
@@ -223,9 +349,13 @@ EOF++
   fi
 
   gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
-        SHELL=$SHELL BRANCH=$BRANCH PROJECT=$project TASK=$task YACCLEX=$yacclex make-src-r $depend
-  gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
+    SHELL=$SHELL BRANCH=$BRANCH PROJECT=$project TASK=$task YACCLEX=$yacclex make-src-r $depend
+
+  if [[ $quick_compile = false ]] ; then
+    gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
         SHELL=$SHELL NATIVE=false BRANCH=$BRANCH PROJECT=$project TASK=$task YACCLEX=$yacclex info-r
+  fi
+
   gmake -f $path/scripts/build/Makefile -S BUILDARCH=$buildarch FOR_SCM=$for_scm \
         SHELL=$SHELL BRANCH=$BRANCH PROJECT=$project TASK=$task F90_DEBUG=$F90_DEBUG \
         NATIVE=false BINS=$BINS YACCLEX=$yacclex $add
@@ -233,3 +363,9 @@ EOF++
   if [[ "$project" = odb && "$task" = @(CCMA|ECMA|ECMASCR) ]] ; then
     ar -dv $LIBS/lib${task}.a odb98.o || :
   fi
+
+  # Quick compilation is fastest (i.e. it can be selective on which directories 
+  # to visit) if at least one complete, successful build has occurred - log this.
+  touch ${completed}_build
+
+done

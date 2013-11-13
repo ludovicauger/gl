@@ -45,12 +45,19 @@ echo "INITIME  is $INITIME"
 
 cyclecount=0
 curtime=$INITIME
-while [[ $curtime -le $BASETIME ]] ; do
+while [[ $curtime -le $BASETIME && $cyclecount -le $NSPLIT4DWIN ]] ; do
   curtime=$( newdate $curtime +$WINDOW_LENGTH_4D )
   cyclecount=$(( cyclecount+1 ))
 done
 echo "cyclecount is $cyclecount"
-cdp -c "alter -v /$OWNER/$EXPVER/an/main NCYCLE $cyclecount"
+
+ECF_PORT=%ECF_PORT:0%
+if [[ $ECF_PORT != 0 ]] ; then
+  $ECFLOW_CLIENT --alter change variable "NSUBWIN" "$cyclecount" \
+                         $ECF_NAME
+else
+  cdp -c "alter -v /$OWNER/$EXPVER/an/main NCYCLE $cyclecount"
+fi
 
 getoverlap
 

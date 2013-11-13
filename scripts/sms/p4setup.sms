@@ -28,126 +28,194 @@ eof+++
 
 chmod u+x ./compile_setup ./create_client.pl
 
-BRANCH=%BRANCH:""%
 if [[ "$BRANCH" != "" ]] ; then
 
-mkdir -p -m 755 $Q2CLIENTROOT || true
-cd $Q2CLIENTROOT
+  mkdir -p -m 755 $Q2CLIENTROOT || true
+  cd $Q2CLIENTROOT
 
-if [ $NEWSTREAM != none ] ; then
-  ifs_cycle=$NEWSTREAM
-else  
-  ifs_cycle=`$Q2_COMMAND branch_info -b ${BRANCH} -r`
-fi
-cycle=`echo $ifs_cycle | cut -c3- | awk '{print tolower($0)}'`
-
-if [ $TASK = p4setup_ifs ] || [ $TASK = p4setup_ifsws ] ; then
-
-scrip=""
-SCRIPTS_CYCLE=${SCRIPTS_CYCLE:-$ifs_cycle}
-
-llscripts=`$Q2_COMMAND branch_info -b ${BRANCH} -p | grep scripts 1>/dev/null 2>&1 && echo 0 || echo 1`
-if [ $llscripts -eq 0 ] ; then
-  SCRIPTS_BRANCH=${SCRIPTS_BRANCH:-$BRANCH}
-else
-  SCRIPTS_BRANCH=${SCRIPTS_BRANCH:-""}
-fi
-
-echo "INFO: using scripts from $SCRIPTS_BRANCH or $SCRIPTS_CYCLE ..."
-echo "INFO: using code    from $BRANCH or $ifs_cycle"
-
-/bin/rm -f ./mapdata
-touch ./mapdata
-if [ "$SCRIPTS_BRANCH" != "" ] ; then
-  branch_user=`echo ${SCRIPTS_BRANCH} | cut -d_ -f1`
-  echo "//depot/user/$branch_user/$SCRIPTS_BRANCH/scripts/...">>./mapdata
-else
-  echo "//depot/rel/ifs/$SCRIPTS_CYCLE/scripts/...">>./mapdata
-fi
-
-host=%SCHOST%
-if [ $TASK = p4setup_ifsws ] ; then
-  if [ $WSUSE != standard ] ; then
-    use $WSUSE
+  if [ $NEWSTREAM != none ] ; then
+    ifs_cycle=$NEWSTREAM
+  else  
+    ifs_cycle=`$Q2_COMMAND branch_info -b ${BRANCH} -r`
   fi
-  host=%WSHOST%
-fi
+  cycle=`echo $ifs_cycle | cut -c3- | awk '{print tolower($0)}'`
 
-if [ "$BRANCH" != "" ] ; then
-  INCL="/home/rd/rdx/dependencies/$cycle"
-  PROJS=`$Q2_COMMAND find_files -b ${BRANCH} -n | grep -v scripts | grep -v scmec | cut -d/ -f1 | sort -u || true`
-  files=`$Q2_COMMAND find_files -b ${BRANCH} -n | grep -v scripts | grep -v scmec | xargs -i basename {} || true`
-  proj=`create_project_list.pl $files | sort -u || true`
-# set boxes to queued in SMS
-  if [[ "$proj" != "" ]] ; then
+  if [ $TASK = p4setup_ifs ] || [ $TASK = p4setup_ifsws ] ; then
 
-    fam=`dirname %SMSNAME%`/compile
+    scrip=""
+    SCRIPTS_CYCLE=${SCRIPTS_CYCLE:-$ifs_cycle}
 
-    cdp << EOF
-
-define ERROR {
-  if(rc==0) then exit 1
-  endif
-}
-
-login $SMSNODE %USER% 1 ; ERROR 
-
-suites -s $SUITE
-loop pp ( ifsaux $proj ) do
-  alter -s $fam/\$pp queued
-  force -r queued $fam/\$pp
-endloop
-
-exit
-EOF
-
-  branch_user=`echo ${BRANCH} | cut -d_ -f1`
-  for name in $proj ; do
-    llcheck=1
-    for p in $PROJS ; do
-      [[ $p = $name ]] && llcheck=0
-    done
-    if [[ $llcheck -eq 0 ]] ; then
-      echo "//depot/user/$branch_user/$BRANCH/$name/..." >>./mapdata
+    llscripts=`$Q2_COMMAND branch_info -b ${BRANCH} -p | grep scripts 1>/dev/null 2>&1 && echo 0 || echo 1`
+    if [ $llscripts -eq 0 ] ; then
+      SCRIPTS_BRANCH=${SCRIPTS_BRANCH:-$BRANCH}
     else
-      echo "//depot/rel/ifs/$ifs_cycle/$name/..." >>./mapdata
+      SCRIPTS_BRANCH=${SCRIPTS_BRANCH:-""}
     fi
-  done
 
-  cat ./mapdata | perl $TMPDIR/create_client.pl
+    echo "INFO: using scripts from $SCRIPTS_BRANCH or $SCRIPTS_CYCLE ..."
+    echo "INFO: using code    from $BRANCH or $ifs_cycle"
 
-  $P4_COMMAND sync ...#none
-  /bin/rm -rf $Q2CLIENTROOT/*
+    /bin/rm -f ./mapdata
+    touch ./mapdata
+    if [ "$SCRIPTS_BRANCH" != "" ] ; then
+      branch_user=`echo ${SCRIPTS_BRANCH} | cut -d_ -f1`
+      echo "//depot/user/$branch_user/$SCRIPTS_BRANCH/scripts/...">>./mapdata
+    else
+      echo "//depot/rel/ifs/$SCRIPTS_CYCLE/scripts/...">>./mapdata
+    fi
 
-  q2change=""
-  [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
-  $P4_COMMAND sync $q2change
+    if [ %LNEMOCOUP:0% = 1 ] ; then
+      print "NEMO run"
+      llnemo=`$Q2_COMMAND branch_info -b ${BRANCH} -p | grep nemo 1>/dev/null 2>&1 && echo 0 || echo 1`
+      branch_user=`echo ${BRANCH} | cut -d_ -f1`
+      print "llnemo=$llnemo"
+      if [[ $llnemo = 1 ]]; then
+        echo "//depot/rel/ifs/$ifs_cycle/nemo/...">>./mapdata
+      else
+        echo "//depot/user/$branch_user/$BRANCH/nemo/...">>./mapdata
+      fi
+    fi
+
+    host=%SCHOST%
+    if [ $TASK = p4setup_ifsws ] ; then
+      if [ $WSUSE != standard ] ; then
+        use $WSUSE
+      fi
+      host=%WSHOST%
+    fi
+
+    INCL="/home/rd/rdx/dependencies/$cycle"
+    PROJS=`$Q2_COMMAND find_files -b ${BRANCH} -n | grep -v scripts | grep -v scmec | grep -v ^nemo | cut -d/ -f1 | sort -u || true`
+    files=`$Q2_COMMAND find_files -b ${BRANCH} -n | grep -v scripts | grep -v scmec | grep -v ^nemo | xargs -i basename {} || true`
+    proj=`create_project_list.pl $files | sort -u || true`
+
+    # set boxes to queued in SMS
+    if [[ "$proj" != "" ]] ; then
+
+      fam=`dirname $SMSNAME`/compile
+
+      ECF_PORT=%ECF_PORT:0%
+      if [[ $ECF_PORT != 0 ]] ; then
+        for pp in ifsaux $proj ; do
+          if [[ $TASK = p4setup_ifs ]] || \
+             [[ $pp = @(ifsaux|ifs|reanal|odb|obstat|aeolus) ]] ; then
+            $ECFLOW_CLIENT --alter=change defstatus queued $fam/$pp
+            $ECFLOW_CLIENT --force=queued recursive $fam/$pp
+          fi
+        done
+      else
+        cdp << EOF
+
+          define ERROR {
+            if(rc==0) then exit 1
+            endif
+          }
+
+          login $SMSNODE %USER% 1 ; ERROR
+
+          suites -s $SUITE
+          loop pp ( ifsaux $proj ) do
+            alter -s $fam/\$pp queued
+            force -r queued $fam/\$pp
+          endloop
+
+          exit
+EOF
+      fi
+
+      branch_user=`echo ${BRANCH} | cut -d_ -f1`
+      all_user_projects=`$P4_COMMAND dirs //depot/user/$branch_user/$BRANCH/* | sed "s|//depot/user/$branch_user/$BRANCH/||"`
+
+
+      # force ifsaux to always be on client
+      _ifsaux=`grep /ifsaux/ mapdata || true`
+      if [[ -z $_ifsaux ]]; then
+        _ifsaux=ifsaux
+      else
+        _ifsaux=""
+      fi
+
+      for name in $proj $_ifsaux ; do
+        llcheck=1
+        for p in $all_user_projects ; do
+          [[ $p = $name ]] && llcheck=0
+        done
+        if [[ $llcheck -eq 0 ]] ; then
+          echo "//depot/user/$branch_user/$BRANCH/$name/..." >>./mapdata
+        else
+          echo "//depot/rel/ifs/$ifs_cycle/$name/..." >>./mapdata
+        fi
+      done
+
+      cat ./mapdata | perl $TMPDIR/create_client.pl
+
+      $P4_COMMAND sync ...#none
+      /bin/rm -rf $Q2CLIENTROOT/*
+
+      q2change=""
+      [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+      $P4_COMMAND sync $q2change
 
 # important for the correct compilation of merged (unchanged) files
-  cd $Q2CLIENTROOT
-  files=`$Q2_COMMAND find_files -b $BRANCH -n | grep -v scripts | grep -v scmec 2>/dev/null`
-  for ff in ${files} ; do
-    touch $ff
-  done
+      cd $Q2CLIENTROOT
+      files=`$Q2_COMMAND find_files -b $BRANCH -n | grep -v scripts | grep -v scmec |grep -v ^nemo 2>/dev/null`
+      for ff in ${files} ; do
+        touch $ff
+      done
 
-  $Q2_COMMAND addvpath
-  compile_setup -b $BRANCH -r $cycle -h $host $proj ifsaux
+      $Q2_COMMAND addvpath
+      compile_setup -b $BRANCH -r $cycle -h $host $proj ifsaux
 
+    fi # if $proj
+
+    # Special case for NEMO if no other projects.
+
+    if [ %LNEMOCOUP:0% = 1 ] ; then
+      proj=`create_project_list.pl $files | sort -u || true`
+ 
+      if [[ "$proj" == "" ]] ; then
+        cat ./mapdata | perl $TMPDIR/create_client.pl
+        $P4_COMMAND sync ...#none
+        /bin/rm -rf $Q2CLIENTROOT/*
+        q2change=""
+        [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+        $P4_COMMAND sync $q2change
+      fi
+    fi
+
+  fi # if task
+
+  if [ $TASK = p4diff_ifs ] ; then
+    llcheck=`$P4_COMMAND clients | grep $P4CLIENT 1>/dev/null 2>&1 && echo 0 || echo 1`
+    if [[ $llcheck -eq 0 ]] ; then
+      q2change=""
+      [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+      $P4_COMMAND -c $P4CLIENT sync $q2change
+      $Q2_COMMAND diffbranch -b $BRANCH
+    fi
   fi
 
-fi # if branch
+else
 
-fi # if task
+  # Special case for NEMO run without a branch where we need the
+  # NEMO source code from the release.
 
-if [ $TASK = p4diff_ifs ] ; then
-  llcheck=`$P4_COMMAND clients | grep $P4CLIENT 1>/dev/null 2>&1 && echo 0 || echo 1`
-  if [[ $llcheck -eq 0 ]] ; then
-    q2change=""
-    [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
-    $P4_COMMAND -c $P4CLIENT sync $q2change
-    $Q2_COMMAND diffbranch -b $BRANCH
+  if [ %LNEMOCOUP:0% = 1 ] ; then
+    if [ $TASK = p4setup_ifs ] ; then
+      typeset -u my_ifs_cycle
+      my_ifs_cycle=$IFS_CYCLE
+      print "NEMO run CY$my_ifs_cycle"
+      mkdir -p -m 755 $Q2CLIENTROOT || true
+      cd $Q2CLIENTROOT
+      echo "//depot/rel/ifs/CY$my_ifs_cycle/nemo/...">>./mapdata
+      cat ./mapdata | perl $TMPDIR/create_client.pl
+      $P4_COMMAND sync ...#none
+      /bin/rm -rf $Q2CLIENTROOT/*
+      q2change=""
+      [[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+      $P4_COMMAND sync $q2change
+    fi
   fi
-fi
 
 fi # end branch <> ""
 

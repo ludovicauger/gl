@@ -1,6 +1,6 @@
 %manual
 
-Description:  Plot ERA40 synoptic maps and screening statistics
+Description:  Make observation monitoring time-series in ASCII
 
 %end
 
@@ -29,18 +29,19 @@ else
 fi
 
 MONITOR_ONLY=%MONITOR_ONLY:false%
+ERAFS=${ERAFS:-false}
 
 #============================================================
 # Obstat time series
 #============================================================
 
-if [[ $OWNER = eras ]] ; then
+if [[ $ERAFS = true ]] ; then
   WEBPRODUCTS=$ERAPRODUCTS
 else
   WEBPRODUCTS=$SCRATCH
 fi
 OBTIMEDIR=$WEBPRODUCTS/$EXPVER/obtime ; export OBTIMEDIR
-[[ -d $OBTIMEDIR ]]  || mkdir $OBTIMEDIR
+[[ -d $OBTIMEDIR ]]  || mkdir -p $OBTIMEDIR
 
 # Always delete the obtime copy the obstat txt file for the present cycle
 # to avoid using an older wrong file when experiments are requeued
@@ -50,17 +51,19 @@ next_cycle=$( newdate  $BASETIME  $PERIOD_4D )
 next_day=$( substring  $next_cycle  7  8 )
 this_day=$( substring  $BASETIME    7  8 )
 
-if [[ $STREAM = 'DCDA' ]] ; then
-  rdxpsdir=$WROOT/ps/DCDA
-  rdxecpdir=$FSROOT/$EXPVER/ps/$STREAM/an
+if [[ $STREAM = 'LWDA' ]] ; then
+  rdxpsdir=$WROOT/ps/LWDA
+  rdxecpdir=$FSROOT/$EXPVER/ps/LWDA/an
+  rdxecpdir1=$FSROOT/$EXPVER/LWDA
 else
   rdxpsdir=$PSDIR
   rdxecpdir=$FSROOT/$EXPVER/ps/an
+  rdxecpdir1=$FSROOT/$EXPVER
 fi
 
 # Only do the time series preparation and plotting once per day - on the last cycle
 
-if [[ $this_day -ne $next_day ]]  ; then
+if [[ $this_day -ne $next_day && $WINDOW_LENGTH_4D -le 12 ]] || [[ $WINDOW_LENGTH_4D = 24 ]] ; then
 
    # Show as much as a year
    STARTTIME=$( newdate -D $BASETIME -364 )00
@@ -86,6 +89,7 @@ if [[ $this_day -ne $next_day ]]  ; then
            if [[ ! -s $OBTIMEDIR/$FILE ]] ; then
              D=$( echo $DATE | cut -c1-8 )
              ecp ec:$rdxecpdir/$D.tar.gz .  || exit
+             rm -f $D.tar
              gunzip $D.tar.gz
              tar xvf $D.tar
              cp $EXPVER${D}*obstat.txt $OBTIMEDIR/.
@@ -120,35 +124,22 @@ if [[ $this_day -ne $next_day ]]  ; then
     condir=$OBTIMEDIR/condition
   fi
 
-  actualdate=$( echo $STARTTIME | cut -c1-8 )
+  startdate=$( echo $STARTTIME | cut -c1-8 )
   lastdate=$( echo $BASETIME | cut -c1-8 )
   
-  if [[ $VARBC_PARAMS = true || $CONDITION_NUMBER = true ]] ; then # retrieve main log files
+  if [[ $CONDITION_NUMBER = true ]] ; then # retrieve main log files
     [ -d logfiles ] || mkdir logfiles
     cd logfiles
 
     echo " "
-    echo " Retrieve $EXPVER (stream $STREAM) main logfiles from ecfs for varbc/condition number data"
+    echo " Retrieve $EXPVER (stream $STREAM) main logfiles from ecfs for condition number data"
   
-    if [[ $VARBC_PARAMS = true  ]] ; then # extract varbc parameters
-  
-      beg_varbc='begin varbc table 1'
-      end_varbc='end varbc table 1'
-  
-      /bin/rm -f ./varbc${EXPVER}_satlist
-    fi
-  
+    echo ' 0.100' > missing_value
+    echo ' 0.100 0.100 0.100 0.100 0.100 0.100' > missing_values
 
-    if [[ $CONDITION_NUMBER = true  ]] ; then # extract condition numbers
-  
-      echo ' 0.100' > missing_value
-      echo ' 0.100 0.100 0.100 0.100 0.100 0.100' > missing_values
+    rm -f $condir/condition_number_${EXPVER}
 
-      rm -f $condir/condition_number_${EXPVER}
-  
-    fi
-
-    if [[ "$STREAM" = 'DCDA' ]] ; then
+    if [[ "$STREAM" = 'LWDA' ]] ; then
      ### LARS ### streampointer='dc'
      streampointer=''
     else
@@ -159,12 +150,16 @@ if [[ $this_day -ne $next_day ]]  ; then
       cycles='00 12'
     elif [[ $PERIOD_4D = 6 ]] ; then
       cycles='00 06 12 18'
+    elif [[ $PERIOD_4D = 24 ]] ; then
+      cycles='00'
     else
-      echo "Time series only coded for 6h and 12h cycling"
+      echo "Time series only coded for 6h and 12h and 24h cycling"
       exit 123
     fi
-  
-    while [[ $actualdate -lt $lastdate ]] ;
+ 
+    actualdate=$startdate
+ 
+    while [[ $actualdate -le $lastdate ]] ;
     do
   
       # First decide if the ecfs logfiles are required for this day
@@ -172,153 +167,117 @@ if [[ $this_day -ne $next_day ]]  ; then
       retrieveecfslog='no'
       for cycle in $cycles
       do
-        if [[ $CONDITION_NUMBER = true  ]] ; then # extract condition numbers
-          if [[ ! -s $condir/${actualdate}${cycle}_condition_number_$EXPVER  ]] ; then
-            retrieveecfslog='yes'
-          fi
+        if [[ ! -s $condir/${actualdate}${cycle}_condition_number_$EXPVER  ]] ; then
+          retrieveecfslog='yes'
         fi
-        if [[ $VARBC_PARAMS = true  ]] ; then # extract varbc parameters
-          if [[ ! -s $varbcdir/varbc${EXPVER}${actualdate}${cycle} ]]; then
-            retrieveecfslog='yes'
+
+        if [[ $retrieveecfslog = 'yes' || $actualdate -eq $lastdate ]] ; then
+          tarfile=diag_4dvar.tar
+          /bin/rm -f $tarfile $tarfile.gz diagvar*
+          ecp -o ec:$FDBASE/${actualdate}${cycle}/$tarfile.gz . || true
+
+        
+          if [[ -s $tarfile.gz ]] ; then
+            rm -f $tarfile
+            gunzip $tarfile.gz 
+    
+            tar -xf $tarfile
+            /bin/rm -f $tarfile
+           
+
+  
+          #============================================================
+          # Condition number time series
+          #============================================================
+    
+  
+              echo "cycle is $cycle"
+              ls -l
+              if [[ $MONITOR_ONLY != true ]] ; then
+                 rm -f $condir/${actualdate}${cycle}_condition_number_$EXPVER
+                 i=0
+                 while [[ $i -le $MXUP_TRAJ-1 ]] ; do
+                    if [[ -f diagvar_min_$i ]] ; then
+                      ycond=$( cat diagvar_min_$i )
+                      ycond=$( echo $actualdate$cycle $i $ycond )
+                      echo $ycond >> $condir/${actualdate}${cycle}_condition_number_$EXPVER
+                      i=$((i + 1))
+                    fi
+                 done
+              fi
+ 
+          # Remove logfiles for cycles used by varbc parameter 
+          fi
+        fi 
+
+        if [[ $MONITOR_ONLY != true ]] ; then 
+  
+          # Build the conbined condition number file from cycle files
+          if [[ -f $condir/${actualdate}${cycle}_condition_number_$EXPVER ]] ; then 
+            cat $condir/${actualdate}${cycle}_condition_number_$EXPVER  >>  \
+            $condir/condition_number_$EXPVER
           fi
         fi
       done
-
-      if [[ $retrieveecfslog = 'yes' || $actualdate -eq $lastdate ]] ; then
-
-        tarfile=main.${actualdate}.tar
-        /bin/rm -f $tarfile $tarfile.gz
-        echo "Getting $EXPVER $tarfile from ECFS.."
-        if [[ $OWNER = eras ]] ; then
-          if [[ $CLASS = ei ]] ; then
-            ecp -o ec:/ERAS/interim/$EXPVER/log/an/$tarfile.gz .
-          else
-            ecp -o ec:/ERAS/era40/$EXPVER/log/an/$tarfile.gz .
-          fi
-        else
-
-          # try online tarfiles first, then ECFS
-          (rcp $SCHOST:$LOGROOT/$OWNER/$EXPVER/an/$tarfile.gz .) || \
-          (ecp -o ec:/RDX/prepIFS/$EXPVER/log/an/$tarfile.gz . ) || \
-          :
-        fi
-        
-        if [[ -s $tarfile.gz ]] ; then
-          gunzip $tarfile.gz 
-    
-          tar -xf $tarfile
-          /bin/rm -f $tarfile
-        fi 
-
-        #============================================================
-        # VarBC time series
-        #============================================================
-  
-        if [[ $VARBC_PARAMS = true  ]] ; then # extract varbc parameters
-  
-          cycles=`ls -d ??`
-          for cycle in $cycles
-          do
-            if [[ -d ./$cycle/an/${endaname}ifsvar ]] ; then
-              #  Handles 3D-Var
-              for file in `ls ./$cycle/an/${endaname}ifsvar/uptraj_0/ifsmin.?`
-              do
-                awk "/$beg_varbc/,/$end_varbc/" $file \
-                     | sed -e '1 d' | sed -e "1,/$beg_varbc/ d" | sed -e '$ d' \
-                     > $varbcdir/varbc${EXPVER}${actualdate}${cycle}
-                logfile=$file 
-              done
-            fi
-            # When using MONITOR_ONLY the ifsmin will not have been done
-            if [[ -d ./$cycle/an/${endaname}4dvar && $MONITOR_ONLY != true ]] ; then
-              #  Handles 4D-Var
-              for file in `ls ./$cycle/an/${endaname}4dvar/uptraj_0/ifsmin.?`
-              do
-                awk "/$beg_varbc/,/$end_varbc/" $file \
-                     | sed -e '1 d' | sed -e '$ d' \
-                     > $varbcdir/varbc${EXPVER}${actualdate}${cycle}
-                logfile=$file 
-              done
-            else
-              logfile=''
-            fi      
-            if [[ -f $logfile ]] ; then
-              #  update list of satellites
-              awk '/JOT-sname:/,/sensor:/' $logfile > $varbcdir/satgrptable_1
-              varbc_satlist.pl < $varbcdir/satgrptable_1 > $varbcdir/satgrptable_2
-              touch $varbcdir/varbc${EXPVER}_satlist
-              ls -l $varbcdir/varbc${EXPVER}_satlist
-              sort -u $varbcdir/varbc${EXPVER}_satlist $varbcdir/satgrptable_2 -o $varbcdir/varbc${EXPVER}_satlist
-            fi
-      
-          done
-  
-          /bin/rm -f $varbcdir/satgrptable_?
-  
-        fi
-  
-        #============================================================
-        # Condition number time series
-        #============================================================
-    
-  
-        if [[ $CONDITION_NUMBER = true  ]] ; then # extract condition numbers
-          cycles=`ls -d ??$streampointer`
-          for cycle in $cycles
-          do
-            echo "cycle is $cycle"
-            ls -l
-            if [[ -d $cycle/an/${endaname}4dvar && $MONITOR_ONLY != true ]] ; then
-
-              for uptraj_dir in $cycle/an/${endaname}4dvar/uptraj_*
-              do
-                /bin/rm -f cost_values
-
-                nuptra=`echo $uptraj_dir |perl -ne 'chomp;print $1,"\n" if /uptraj_(\d+)/'`
-                count=`grep 'Jo Global : ' $uptraj_dir/ifsmin.?  | tail -1 \
-                 | perl -ne 'chomp;print $1,"\n" if /\s+(\d+)/'` || count=-999
-
-                ritz=`grep 'congrad: ritz values are:'  $uptraj_dir/ifsmin.?  | tail -1 \
-                 | perl -ne 'chomp;print $1,"\n" if /(\d+\.\d+\s*$)/'`
-
-                grep 'GREPCOST '  $uptraj_dir/ifsmin.?  | grep ' 999 999 ' | tail -1 \
-                 | perl -ne 'chomp;print $1,"\n" if /\b999 999\b\s+(.*)/' > cost_values
-
-                cycle_hh=`echo $cycle | cut -c1-2`
-                if [[ $ritz -gt 0 && $count -gt 0 && -s cost_values ]] ; then
-                  costcount=`wc -w cost_values | perl -ne 'chomp;print $1,"\n" if /\s+(\d+)/'`
-                  echo ${actualdate}${cycle_hh} $nuptra $ritz $count $costcount  \
-                    `cat cost_values` >> $condir/${actualdate}${cycle}_condition_number_$EXPVER
-                else
-                  echo ${actualdate}${cycle_hh} $nuptra `cat missing_values` >> \
-                    $condir/${actualdate}${cycle}_condition_number_$EXPVER
-                fi
-
-              done
-            fi
-          done
-        fi
- 
-        # Remove logfiles for cycles used by varbc parameter 
-
-        cycles=`ls -d ??$streampointer`
-        /bin/rm -r $cycles
-      fi 
-
-      if [[ $CONDITION_NUMBER = true && $MONITOR_ONLY != true ]] ; then 
-
-        # Build the conbined condition number file from cycle files
-
-        cat $condir/${actualdate}??_condition_number_$EXPVER  >>  \
-          $condir/condition_number_$EXPVER
-      fi
-
       actualdate=`newdate -D $actualdate +1`
       
     done
   
 
   
+  fi
+
+  if [[ $VARBC_PARAMS = true && $MONITOR_ONLY != true ]] ; then # retrieve VARBC.cycle file for assimilation suites
+
+    if [[ $PERIOD_4D = 12 ]] ; then 
+      cycles='00 12'
+    elif [[ $PERIOD_4D = 6 ]] ; then
+      cycles='00 06 12 18'
+    elif [[ $PERIOD_4D = 24 ]] ; then
+      cycles='00'
+    else
+      echo "Time series only coded for 6h and 12h and 24h cycling"
+      exit 123
+    fi
+
+    actualdate=$lastdate
+
+    #============================================================
+    # VarBC time series (retrieve the last day only)
+    #============================================================
+  
+    for cycle in $cycles
+    do
+      varbcfile=$varbcdir/varbc${EXPVER}${actualdate}${cycle}
+      retrieveecfsvarbc='no'
+      if [[ ! -s $varbcfile ]]; then
+        retrieveecfsvarbc='yes'
+      fi
+
+     # First decide if the ecfs VARBC.cycle are required for this day
+     if [[ $retrieveecfsvarbc = 'yes' || $actualdate -eq $lastdate ]] ; then
+        if [[ $OWNER = eras ]] ; then
+          if [[ $CLASS = ei ]] ; then
+            ecp -o ec:/ERAS/interim/$EXPVER/${actualdate}${cycle}/VARBC.cycle.gz ${varbcfile}.gz
+            rm -f ${varbcfile}
+            gunzip ${varbcfile}.gz 
+          else
+            echo "Sorry, eras VARBC files only available for class=ei"
+            exit 123
+          fi
+        else
+          # try online tarfiles first, then ECFS
+          (rcp $SCHOST:$LOGROOT/$OWNER/$EXPVER/${actualdate}${cycle}/an/VARBC.cycle $varbcfile) || \
+          (ecp -o ec:$rdxecpdir1/${actualdate}${cycle}/VARBC.cycle.gz ${varbcfile}.gz ) || \
+            :
+        fi
+     fi
+     if [[ -f ${varbcfile}.gz ]] ; then
+        rm -f ${varbcfile}
+        gunzip ${varbcfile}.gz
+     fi
+    done
+
   fi
 
 

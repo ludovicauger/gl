@@ -134,6 +134,17 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_amsre_1d
 
+subroutine bufr2odb_amsr2_1d(h,message_number,thinning,kerr)
+USE PARKIND1  ,ONLY : JPIM
+
+implicit none
+
+INTEGER(KIND=JPIM)              , intent(inout)   :: h
+INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
+INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
+INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
+end subroutine bufr2odb_amsr2_1d
+
 subroutine bufr2odb_ascat(h,message_number,thinning,kerr)
 USE PARKIND1  ,ONLY : JPIM
 

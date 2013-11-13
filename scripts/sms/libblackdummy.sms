@@ -1,0 +1,100 @@
+%manual
+
+  libs - Expand the clearcase libraries
+
+%end
+
+%include <qsub.h>
+
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+view_ws=""
+buildarch=%SCHOST%
+#-- detect automatically whether this is a workstation-only build suite by default
+ws=$(echo %SMSNAME% | perl -ne '(m#/buildws/#) ? print "true" : print "false";')
+
+task=`echo ${TASK} | cut -c4-`
+
+if [[ $ws = true ]] ; then
+  view_ws=ws
+  buildarch=%WSHOST%
+fi
+
+if [ $NEWSTREAM != none ] ; then
+  cycle=$NEWSTREAM
+elif [ $NEWSTREAMLIB != none ] ; then
+  cycle=$NEWSTREAMLIB
+else
+  cycle=$IFS_CYCLE
+fi
+
+echo "TROOT = $TROOT"
+cd $TROOT
+set  +v
+
+thisdir=$( pwd )
+
+if [[ $task = blackdummy ]] ; then
+
+  cat  > C_code.c << \++end++
+#include <stdio.h>
+
+/* The goal is to create an empty blacklist dynamic library for the main driver
+   once the blacklist is known, we will re-create this dynamic library */
+void analysis_date_and_time(int *andate, int *antime)
+{ }
+
+void compilation_date_and_time(int *compdate, int *comptime)
+{
+}
+
+int symbol_DATA_len = 0;
+
+int symbol_DATA[0] = {};
+
+int C_blacklist_header()
+{
+  fprintf(stderr,
+      "*** Error: Attempt to run the dummy version of C_blacklist_header()-routine.\n");
+  fprintf(stderr,
+      "           Re-run 'bl95 BLACKLIST' with 'setenv BL_GEN_C' and\n");
+  fprintf(stderr,"    re-link BLACKBOX with the just created 'C_code.c' -file.\n");
+  fprintf(stderr,"    Or use 'blcomp'-script with option '-c'.\n");
+  exit(1);
+  return 1;
+}
+
+int C_blacklist_body_entry()
+{
+  fprintf(stderr,
+      "*** Error: Attempt to run the dummy version of C_blacklist_body_entry()-routine.\n");
+  fprintf(stderr,
+      "           Re-run 'bl95 BLACKLIST' with 'setenv BL_GEN_C' and\n");
+  fprintf(stderr,"    re-link BLACKBOX with the just created 'C_code.c' -file.\n");
+  fprintf(stderr,"    Or use 'blcomp'-script with option '-c'.\n");
+  exit(1);
+  return 1;
+}
+
+++end++
+
+  $CC -c C_code.c
+  $LDCC -qrtti -qfuncsect  -qmkshrobj= -o $LIBS/lib${task}.a C_code.o 
+  (cd $LIBS; rm -f libblack.a ; ln -s lib${task}.a libblack.a 2>/dev/null || :)
+  cd $thisdir
+fi
+
+/bin/rm -rf $TMPDIR
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

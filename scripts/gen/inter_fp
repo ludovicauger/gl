@@ -1,5 +1,5 @@
 :
-#inter_fp          version:  20091230
+#inter_fp          version:  20111108
 #=============================================
 #
 #    Script inter_fp                                                
@@ -225,13 +225,14 @@ set -v
 set +v
 
   /bin/rm -rf const.clim.000 sporog sfc ICMGC${EXPVER}+000000 alb_int 
-  climdir=$XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}
+  climdir=$XDATA/$IFS_CYCLE/$CLIMVERSION/${output_resol}${output_grid}
   if [ $no_clim_data = no ] ; then 
     cp $climdir/lsmoro${smorog} const.clim.000
     cp $climdir/sporog${smorog}${aqua} sporog
-
+    filterfactor=1
+    filterexponent=2
     if [[ $filter_orog = true  &&  $output_resol -ge $FILTERRESOL ]] ; then
-      spint -i sporog -o sporog_filter -r $output_resol -f $FILTERFACTOR -e $FILTEREXPONENT
+      spint -i sporog -o sporog_filter -r $output_resol -f $filterfactor -e $filterexponent
       mv sporog_filter sporog
     fi
   fi
@@ -281,28 +282,31 @@ set +v
   run_fp
 
   mv ICMSH${EXPVER}+000000 $output_sh
-
+  if [[ $TASK = inidata_paral || $TASK = inidata_serial ]] ; then
+    mv ICMGG${EXPVER}+000000 $output_gg
+  else
 # force permanent snow to very large values
-  rm -f cicecap
-  ln -s $XDATA/$IFS_CYCLE/climate/${output_resol}${output_grid}/cicecap .
+    rm -f cicecap
+    ln -s $climdir/cicecap .
 
-  mars <<EOF
-    read, source="ICMGG${EXPVER}+000000", param=$sd, fieldset=sd
-    read, source="ICMGG${EXPVER}+000000", param=$rsn, fieldset=rsn
-    read, source="cicecap", param=207, fieldset=cicecap
-    compute, fieldset=newsd,
-      FORMULA="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))"
-    compute, fieldset=newrsn,
-      FORMULA="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))"
-    write, fieldset=newsd,  target="${output_gg}"
-    write, fieldset=newrsn, target="${output_gg}"
-    read, source="ICMGG${EXPVER}+000000", 
-      param=$cvl/$cvh/$tvl/$tvh/$lail/$laih/$sst/$ci/$asn/$istl1/$istl2/$istl3/$istl4/
-            $swvl1/$swvl2/$swvl3/$swvl4/$stl1/$stl2/$stl3/$stl4/$slt/$sdor/
-            $isor/$anor/$slor/$lsm${ghgsfc}${aerosfc}/$sdfor/$sr/
-            $alb/$aluvp/$alnip/$aluvd/$alnid/$src/$lsrh/$skt/$tsn/$z/$chnk,
-      target="${output_gg}"
+    $MARS_CMD <<EOF
+      read, source="ICMGG${EXPVER}+000000", param=$sd, fieldset=sd
+      read, source="ICMGG${EXPVER}+000000", param=$rsn, fieldset=rsn
+      read, source="cicecap", param=207, fieldset=cicecap
+      compute, fieldset=newsd,
+        FORMULA="(sd*(cicecap <= 0.5)+10.*(cicecap > 0.5))"
+      compute, fieldset=newrsn,
+        FORMULA="(rsn*(cicecap <= 0.5)+300.*(cicecap > 0.5))"
+      write, fieldset=newsd,  target="${output_gg}"
+      write, fieldset=newrsn, target="${output_gg}"
+      read, source="ICMGG${EXPVER}+000000", 
+        param=$cvl/$cvh/$tvl/$tvh/$lail/$laih/$sst/$ci/$asn/$istl1/$istl2/$istl3/$istl4/
+              $swvl1/$swvl2/$swvl3/$swvl4/$stl1/$stl2/$stl3/$stl4/$slt/$sdor/
+              $isor/$anor/$slor/$lsm${ghgsfc}${aerosfc}/$sdfor/$sr/
+              $alb/$aluvp/$alnip/$aluvd/$alnid/$src/$lsrh/$skt/$tsn/$z/$chnk,
+        target="${output_gg}"
 EOF
+  fi
 
   mv ICMUA${EXPVER}+000000 $output_ggua
 
@@ -326,29 +330,33 @@ set +v
 
 fi
 
-set -v
+if [[ $TASK != inidata_paral && $TASK != inidata_serial ]] ; then
+
+  set -v
 #=============================================
 #
 #  6.   Test if output soil moisture
 #       rescaling is required
 #
 #=============================================
-set +v
+  set +v
 #
 # 6.1   Rescale soil moisture from TESSEL to HTESSEL
 #       or from HTESSEL to TESSEL (no fullpos case)
 #
-if [[ $dointer = no && $INIHTESSEL != $LEVGEN ]] ; then
-  if [[ -f ${input_gg}_orig1 ]] ; then mv ${input_gg}_orig1 $input_gg ; fi
-  mv $input_gg ${input_gg}_orig1
-  smrescale  -i ${input_gg}_orig1 -o $input_gg
-fi
+  if [[ $dointer = no && $INIHTESSEL != $LEVGEN ]] ; then
+    if [[ -f ${input_gg}_orig1 ]] ; then mv ${input_gg}_orig1 $input_gg ; fi
+    mv $input_gg ${input_gg}_orig1
+    smrescale  -i ${input_gg}_orig1 -o $input_gg
+  fi
 #
 # 6.2   Force rescale soil moisture from TESSEL to HTESSEL
 #       (fullpos case)
-if [[ $dointer = yes && $LEVGEN = true ]] ; then
-  mv $output_gg _tmp_gg
-  smrescale  -i _tmp_gg -o $output_gg -f TH
+  if [[ $dointer = yes && $LEVGEN = true ]] ; then
+    mv $output_gg _tmp_gg
+    smrescale  -i _tmp_gg -o $output_gg -f TH
+  fi
+
 fi
 
 ls -al || true

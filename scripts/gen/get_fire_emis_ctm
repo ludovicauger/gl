@@ -1,0 +1,213 @@
+:
+#get_fire_emis_ctm        version:  20111001
+#=====================================================
+#                                                                     
+#    Script get_fire_emis_ctm                                                    
+#    --------------                                                    
+#                                                                      
+#      To retrieve MACC fire emissions from MARS and convert to CTM input                            
+#                                                                     
+#    Usage  :        get_fire_emis_ctm $dataset $resolution 
+#    -----                   
+#                            
+#                                                                      
+#                                                                      
+#=====================================================
+set -eux
+
+
+USAGE1="$0  [-f dataset] [-r resolution ] "
+
+errflg=0
+dataset=""
+
+while getopts f:r: option
+do
+  case $option in
+    f) dataset=$OPTARG;;
+    r) res=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+case $dataset in
+  "gfas") expvergrg="ffxr";;
+  "gfed") expvergrg="fagg";;
+  "gfed_mm") expvergrg="fa5z";;
+esac
+
+case $dataset in
+  "gfas") FIRETIME=$( newdate  $BASETIME  -24 );;
+  "gfed") FIRETIME=$( newdate  $BASETIME  -24 );;
+  "gfed_mm") FIRETIME=$( newdate  $BASETIME  -24 );;
+esac
+
+case $dataset in
+  "gfas") echo "EXTRACTING GFAS FIRE EMISSIONS";;
+  "gfed") echo "EXTRACTING GFED-3 FIRE EMISSIONS";;
+  "gfed_mm") echo "EXTRACTING GFED-3 MONTHLY MEAN FIRE EMISSIONS";;
+esac
+
+
+module load cdo
+module load nco
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+
+##### EXTRACT High resolution GFED-3 FIRE EMISSIONS ####################################################
+
+    ## retrieve fire emissions from D-FIRE stream: (20091001 J.Kaiser)
+    archivedate=$(echo $FIRETIME | cut -c1-8)
+    archiveyear=$(echo $FIRETIME | cut -c1-4)
+
+    archivedate_2=$(echo $( newdate $FIRETIME -48 ) | cut -c1-8)
+    echo 'archivedate' $archivedate,$archivedate_2
+    rm -f $DATA/emissions_bb.${archivedate_2}.*.surface.${res}.nc
+
+    if  [[ ! -e $DATA/emissions_bb.${archivedate}.CO.surface.${res}.nc ]] ; then
+    
+# extract fire emissions of MOZART species
+  $MARS_CMD <<EOF
+
+    retrieve,
+      param=81.210/84.210/85.210/102.210/103.210/104.210/105.210/106.210/107.210/108.210/109.210/110.210/111.210/112.210/113.210/114.210/115.210/116.210/117.210/118.210,
+      date=$archivedate,
+      time=1200,
+      step=0,
+      area=g,
+      target=FireEmissions4MOZARThr.grb,
+      expv=$expvergrg,
+      class=rd,
+      type=fc,
+      levtype=sfc,
+      expect=any
+EOF
+
+i=0 
+
+while  [[ ! -s FireEmissions4MOZARThr.grb && $i < 30 ]] ; do
+  FIRETIME=$( newdate  $FIRETIME  -24 );
+  archivedate_back=$(echo $FIRETIME | cut -c1-8)
+  $MARS_CMD <<EOF
+    retrieve,
+      param=81.210/84.210/85.210/102.210/103.210/104.210/105.210/106.210/107.210/108.210/109.210/110.210/111.210/112.210/113.210/114.210/115.210/116.210/117.210/118.210,
+      date=$archivedate_back,
+      time=1200,
+      step=0,
+      area=g,
+      target=FireEmissions4MOZARThr_back.grb,
+      expv=$expvergrg,
+      class=rd,
+      type=fc,
+      levtype=sfc,
+      expect=any
+EOF
+  if [[ -s FireEmissions4MOZARThr_back.grb ]] ; then
+    cdo setdate,$archivedate FireEmissions4MOZARThr_back.grb FireEmissions4MOZARThr.grb 
+  fi 
+  rm -f  FireEmissions4MOZARThr_back.grb
+  i=$(( i+1 ))
+done
+
+
+  rm -f  griddef 
+  if [[ $res = 'T63LR'  ]] ; then
+  cat > griddef << EOF
+#
+# gridID 0
+#
+gridtype  : lonlat
+gridsize  : 18432
+xname     : lon
+xlongname : longitude
+xunits    : degrees_east
+yname     : lat
+ylongname : latitude
+yunits    : degrees_north
+xsize     : 192
+ysize     : 96
+xfirst    : 0
+xinc      : 1.875
+yfirst    : -90
+yinc      : 1.89474
+EOF
+  fi
+
+  if [[ $res = 'T106LR'  ]] ; then 
+  cat > griddef << EOF 
+gridtype  = lonlat
+gridsize  = 51200
+xname     = lon
+xlongname = longitude
+xunits    = degrees_east
+yname     = lat
+ylongname = latitude
+yunits    = degrees_north
+xsize     = 320
+ysize     = 160
+xfirst    = 0
+xinc      = 1.125
+yfirst    = -90
+yinc      = 1.13207
+EOF
+  fi 
+
+
+
+  cdo -f nc -setdate,$archivedate -remapcon,griddef  FireEmissions4MOZARThr.grb gfasv1.nc0
+  cdo settunits,day -setcalendar,365days -setreftime,0000-01-00,00:00 gfasv1.nc0 gfasv1.nc1
+  cdo chname,var81,CO_fire,var84,H2_fire,var85,NO_fire,var102,SO2_fire,var103,CH3OH_fire,\
+  var104,C2H5OH_fire,var105,C3H8_fire,var106,C2H4_fire,var107,C3H6_fire,var108,ISOP_fire,var109,C10H16_fire,\
+  var110,TOLUENE_fire,var111,BIGENE_fire,var112,BIGALK_fire,var113,CH2O_fire,var114,CH3CHO_fire,\
+  var115,CH3COCH3_fire,var116,NH3_fire,var117,DMS_fire,var118,C2H6_fire gfasv1.nc1 gfasv1.nc
+  ncatted -h -O -a title,global,c,c,'Fire emission flux (GFASv1 - expid ${expver})' gfasv1.nc gfasv1.nc
+  ncatted -h -O -a description,global,c,c,'This dataset has been calculated from GFASv1 (expid ${expver})' gfasv1.nc gfasv1.nc
+  ncatted -h -O -a authors,global,c,c,'G. Van der Werf, J. Kaiser, A. Heil, O. Stein' gfasv1.nc gfasv1.nc
+
+# add 6 days in advance for forecasts, fill with same fields as for day 0.
+
+  for spec in CO H2 NO SO2 CH3OH C2H5OH C3H8 C2H4 C3H6 ISOP C10H16 TOLUENE BIGENE BIGALK CH2O CH3CHO CH3COCH3 NH3 DMS C2H6
+  do
+
+    rm -f day*.nc 
+    ncatted -h -O -a units,${spec}_fire,c,c,'kg m-2 s-1' gfasv1.nc gfasv1.nc
+    ncks -h -c -v${spec}_fire gfasv1.nc day1.nc
+    ncap2 -h -s'time=time+1' day1.nc day2.nc
+    ncap2 -h -s'time=time+1' day2.nc day3.nc
+    ncap2 -h -s'time=time+1' day3.nc day4.nc
+    ncap2 -h -s'time=time+1' day4.nc day5.nc
+    ncap2 -h -s'time=time+1' day5.nc day6.nc
+    ncap2 -h -s'time=time+1' day6.nc day7.nc
+    ncap2 -h -s'time=time+1' day7.nc day8.nc
+    ncap2 -h -s'time=time+1' day8.nc day9.nc
+    ncrcat -h day*.nc emissions_bb.${archivedate}.${spec}.surface.${res}.nc
+    mv emissions_bb.${archivedate}.${spec}.surface.${res}.nc $DATA
+    rm -f day*
+  done
+
+# no MEK emissions available, the following file is empty (but needed for MOZART)
+  spec='MEK'
+  ncks -h -x -vCO_fire $DATA/emissions_bb.${archivedate}.CO.surface.${res}.nc emissions_bb.${archivedate}.${spec}.surface.${res}.nc
+  mv emissions_bb.${archivedate}.${spec}.surface.${res}.nc $DATA
+
+  rm -f *nc0  *nc1i FireEmissions4MOZARThr.grb 
+
+  fi
+  
+  
+# Link to WDIR directory
+
+  for spec in CO H2 NO SO2 CH3OH C2H5OH C3H8 C2H4 C3H6 ISOP C10H16 TOLUENE BIGENE BIGALK CH2O CH3CHO CH3COCH3 NH3 DMS C2H6
+  do
+    rm -f $WDIR/emissions_bb.${spec}.surface.${res}.nc
+    ln -s $DATA/emissions_bb.${archivedate}.${spec}.surface.${res}.nc  $WDIR/emissions_bb.${spec}.surface.${res}.nc 
+  done
+  spec='MEK'
+  rm -f $WDIR/emissions_bb.${spec}.surface.${res}.nc
+  ln -s $DATA/emissions_bb.${archivedate}.${spec}.surface.${res}.nc  $WDIR/emissions_bb.${spec}.surface.${res}.nc 
+
+echo "finished get_fire_emis_mozart"
+

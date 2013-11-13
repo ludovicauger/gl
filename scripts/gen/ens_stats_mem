@@ -1,0 +1,288 @@
+:
+#ens_stats_mem         20100611, Original version. Massimo Bonavita
+#                  20110318, spectral interpolation. M. Bonavita
+#                  20111027, Sanity check, at least two members neeeded GR
+#                  20111123  radiances
+#                  20120120  split into contribution of each member (inside a member loop)
+#                            ens_stats_mem i na loop plus ens_stats_gather to compute stat
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_stats_mem
+#     --------------------
+#
+#     Purpose     : Compute member contribution to Statistics (AVG and StDev) 
+#     -------       for ensemble first guess errors
+#                   Interpolations in Spectral space
+#
+#     Usage       : ens_stats_mem
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <cycle_times>
+
+#=======================================================================
+#Sanity check, at least two members needed
+#=======================================================================
+if [[ $ENDANENS -lt 2 ]] ; then 
+ echo "***Error: at least two members needed for calculating EDA statistics"
+ exit 1
+fi
+#=======================================================================
+# START OF COMPUTATION OF ENSEMBLE CALIBRATION  COEFF.
+#=======================================================================
+member=%MEMBER%
+etop=$WORK/eda_err
+edir=$WORK/eda_err/$member
+CHECK_DIR $edir
+
+date_ens=$( echo $NXBGTIME | cut -c1-8 )
+time_ens=$( echo $NXBGTIME | cut -c9-10 )
+
+ver_date=$( newdate $NXBGTIME $BKG_STEP)
+ver_time=$( echo $ver_date | cut -c9-10 )
+
+andate=$( echo $BASETIME | cut -c1-8 )
+anhour=$( echo $BASETIME | cut -c9-10 )
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+rm -f rtcoef*
+ln -sf $DATA/sat/rttov/* .
+
+#=======================================================================
+## Retrieve Ensemble forecast fields and compute derived fields ##
+#=======================================================================
+if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+  anoffsetstr="anoffset=$BKG_STEP,"
+else
+ anoffsetstr=""
+fi
+
+# Retrieve Spectral Fields #
+$MARS_CMD <<eor11
+    retrieve,
+      date=${date_ens},time=${time_ens},step=${BKG_STEP},$anoffsetstr
+      stream=${STREAM},type=fc,class=$CLASS,expver=${EXPVER},
+      levtype=ml,levelist=1/to/${LEVELS},
+      param=LNSP/T/VO/D,
+      resol=${RESOL_ENS_ERRORS},
+      number=${member},
+      target="${WDIR}/ENS_SF_${EXPVER}_ALL_${date_ens}_${ver_time}_${member}"
+eor11
+
+cp -f ${WDIR}/ENS_SF_${EXPVER}_ALL_${date_ens}_${ver_time}_${member} ${WDIR}/..
+
+for par in LNSP T VO D ; do
+  typeset -l lpar=$par
+  grib_copy -w shortName=$lpar ${WDIR}/ENS_SF_${EXPVER}_ALL_${date_ens}_${ver_time}_${member} \
+			       ${WDIR}/ENS_SF_${EXPVER}_${par}_${date_ens}_${ver_time}
+  $BINS/sptogp -s ${WDIR}/ENS_SF_${EXPVER}_${par}_${date_ens}_${ver_time} \
+               -p $XDATA/ifs \
+               -G ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+               -t r -l 
+done  # end do on SF parameters
+
+# Derive Gridpoint u/v from Spectral VO/D #
+rm -f ${edir}/ENS_${EXPVER}_U_${date_ens}_${ver_time} ${edir}/ENS_${EXPVER}_V_${date_ens}_${ver_time}
+cat ${WDIR}/ENS_SF_${EXPVER}_VO_${date_ens}_${ver_time} ${WDIR}/ENS_SF_${EXPVER}_D_${date_ens}_${ver_time} > \
+       ${WDIR}/ENS_SF_${EXPVER}_VOD_${date_ens}_${ver_time}
+pert=$member 
+grib_copy -w number=${pert} ${WDIR}/ENS_SF_${EXPVER}_VOD_${date_ens}_${ver_time} ${WDIR}/ENS_SF_${EXPVER}_VOD_${date_ens}_${ver_time}_${pert}
+$BINS/vod2uv -s ${WDIR}/ENS_SF_${EXPVER}_VOD_${date_ens}_${ver_time}_${pert} \
+             -p $XDATA/ifs \
+             -G ${WDIR}/ENS_${EXPVER}_UV_${date_ens}_${ver_time}_${pert} \
+             -l -t r -P 1
+cat ${WDIR}/ENS_${EXPVER}_UV_${date_ens}_${ver_time}_${pert}_U >> ${edir}/ENS_${EXPVER}_U_${date_ens}_${ver_time}
+cat ${WDIR}/ENS_${EXPVER}_UV_${date_ens}_${ver_time}_${pert}_V >> ${edir}/ENS_${EXPVER}_V_${date_ens}_${ver_time}
+rm -f ${WDIR}/ENS_${EXPVER}_UV_${date_ens}_${ver_time}_${pert}_?
+
+
+
+# Retrieve Gridpoint Fields Q/O3 and intepolate in Spectral space to desired resolution #
+$MARS_CMD <<eor12
+  retrieve,
+    date=${date_ens},time=${time_ens},step=${BKG_STEP},$anoffsetstr
+    stream=${STREAM},type=fc,class=$CLASS,expver=${EXPVER},
+    levtype=ml,levelist=1/to/${LEVELS},
+    resol=av,
+    param=Q/O3,
+    number=${member},
+    target="${WDIR}/ENS_GP_FULL_${EXPVER}_QO3_${date_ens}_${ver_time}"
+eor12
+
+grib_copy -w shortName=q  ${WDIR}/ENS_GP_FULL_${EXPVER}_QO3_${date_ens}_${ver_time} \
+				${WDIR}/ENS_GP_FULL_${EXPVER}_Q_${date_ens}_${ver_time}
+
+$BINS/gptosp.exe  -g ${WDIR}/ENS_GP_FULL_${EXPVER}_QO3_${date_ens}_${ver_time} \
+        -S ${WDIR}/ENS_SF_FULL_${EXPVER}_QO3_${date_ens}_${ver_time} \
+	-l -P $NPES
+$MARS_CMD <<eor13
+    read, 
+      repres=sh,resol=${RESOL_ENS_ERRORS},
+      source="${WDIR}/ENS_SF_FULL_${EXPVER}_QO3_${date_ens}_${ver_time}",fieldset=ENS_trunc
+    write,
+      fieldset=ENS_trunc,
+      target="${WDIR}/ENS_SF_${EXPVER}_QO3_${date_ens}_${ver_time}" 
+eor13
+$BINS/sptogp -s ${WDIR}/ENS_SF_${EXPVER}_QO3_${date_ens}_${ver_time} \
+               -p $XDATA/ifs \
+               -G ${WDIR}/ENS_${EXPVER}_QO3_${date_ens}_${ver_time} \
+               -t r -l 
+
+for par in Q O3 ; do
+  typeset -l lpar=$par
+  grib_copy -w shortName=$lpar ${WDIR}/ENS_${EXPVER}_QO3_${date_ens}_${ver_time} \
+			       ${WDIR}/ENS_GP_${EXPVER}_${par}_${date_ens}_${ver_time}
+  cp ${WDIR}/ENS_GP_${EXPVER}_${par}_${date_ens}_${ver_time} ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}
+
+  rm -f ${WDIR}/ENS_SF_${EXPVER}_${par}_${date_ens}_${ver_time}
+  rm -f ${WDIR}/ENS_SF_FULL_${EXPVER}_${par}_${date_ens}_${ver_time}
+done  # end do on gridpoint parameters
+rm -f ${WDIR}/ENS_??_${EXPVER}_QO3_${date_ens}_${ver_time}
+
+# COMPUTE DERIVED FIELDS: GH,R #
+rm -f ${edir}/ENS_${EXPVER}_R_${date_ens}_${ver_time}
+rm -f ${edir}/ENS_${EXPVER}_GH_${date_ens}_${ver_time}
+rm -f ${edir}/ENS_${EXPVER}_BTMP_${date_ens}_${ver_time}
+
+# Get T/GH/LNSP at ${RESOL_ENS_ERRORS} and convert to GP #
+$MARS_CMD <<eor22
+  retrieve,
+    date=${date_ens},time=${time_ens},step=${BKG_STEP},$anoffsetstr
+    stream=${STREAM},type=fc,class=$CLASS,expver=${EXPVER},
+    levtype=ml,levelist=1/to/${LEVELS},
+    param=LNSP/T,
+    resol=${RESOL_ENS_ERRORS},
+    number=${member},
+    target="${WDIR}/ENS_SF_${EXPVER}_${date_ens}_${ver_time}"
+eor22
+
+rm -f ${edir}/GH1_${ENSCALEXPVER}
+ln -s $etop/GH1_${ENSCALEXPVER} $edir/GH1_${ENSCALEXPVER}
+
+$BINS/sptogp -s ${WDIR}/ENS_SF_${EXPVER}_${date_ens}_${ver_time} \
+             -p $XDATA/ifs \
+             -G ${WDIR}/ENS_GP_${EXPVER}_${date_ens}_${ver_time} \
+             -t r -l 
+grib_copy -w shortName=lnsp  ${WDIR}/ENS_GP_${EXPVER}_${date_ens}_${ver_time} \
+				${WDIR}/ENS_GP_${EXPVER}_LNSP_${date_ens}_${ver_time}
+grib_copy -w shortName=t  ${WDIR}/ENS_GP_${EXPVER}_${date_ens}_${ver_time} \
+				${WDIR}/ENS_GP_${EXPVER}_T_${date_ens}_${ver_time}
+
+#==================================================================
+# Retrieve additional surface fields required for radiative transfer 
+# calculations.
+#==================================================================
+$MARS_CMD <<eor24
+  retrieve,
+    date=${date_ens},time=${time_ens},step=${BKG_STEP},$anoffsetstr
+    stream=${STREAM},type=fc,class=$CLASS,expver=${EXPVER},
+    levtype=sfc,
+    param=LSM/SKT/10U/10V/2T/2D/CI,
+    resol=av,
+    number=${member},
+    target="${WDIR}/ENS_GP_FULL_SFC_${EXPVER}_${date_ens}_${ver_time}"
+eor24
+
+# Convert as other gridpoint fields above
+$BINS/gptosp.exe  -g ${WDIR}/ENS_GP_FULL_SFC_${EXPVER}_${date_ens}_${ver_time} \
+   -S ${WDIR}/ENS_SF_FULL_SFC_${EXPVER}_${date_ens}_${ver_time} -P $NPES
+
+$MARS_CMD <<eor26
+    read, 
+      repres=sh,resol=${RESOL_ENS_ERRORS},
+      source="${WDIR}/ENS_SF_FULL_SFC_${EXPVER}_${date_ens}_${ver_time}",fieldset=ENS_trunc
+    write,
+      fieldset=ENS_trunc,
+      target="${WDIR}/ENS_SF_SFC_${EXPVER}_${date_ens}_${ver_time}" 
+eor26
+
+$BINS/sptogp -s ${WDIR}/ENS_SF_SFC_${EXPVER}_${date_ens}_${ver_time} \
+             -p $XDATA/ifs \
+             -G ${WDIR}/ENS_SFC_${EXPVER}_${date_ens}_${ver_time} \
+             -t r -l 
+
+rm -f ${WDIR}/ENS_GP_FULL_SFC_${EXPVER}_${date_ens}_${ver_time}
+rm -f ${WDIR}/ENS_SF_FULL_SFC_${EXPVER}_${date_ens}_${ver_time}
+
+#==================================================================
+# Loop through perturbations and derive geopotential height and
+# relative humidity, and perform radiative transfer calculations.
+#==================================================================
+rm -f ${WDIR}/ENS_GP_${EXPVER}_AL_${date_ens}_${ver_time}
+pert=$member 
+rm -f  $WDIR/input_1
+cp ${edir}/GH1_${ENSCALEXPVER} ${WDIR}/input_1 # Orography
+for par in LNSP T Q ; do
+    grib_copy -w number=${pert} ${WDIR}/ENS_GP_${EXPVER}_${par}_${date_ens}_${ver_time} \
+		${WDIR}/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time}
+    cat ${WDIR}/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time} >> $WDIR/input_1
+    rm -f ${WDIR}/FIELD${pert}_${EXPVER}_${par}_${date_ens}_${ver_time}
+done # par
+
+#-------------------------------------------------
+# Derive geopotential height and relative humidity
+#-------------------------------------------------
+$BINS/GH_RH ${WDIR}/input_1 ${WDIR}/ENS_GP_${pert}_${EXPVER}_AL_${date_ens}_${ver_time} AL
+
+cat ${WDIR}/ENS_GP_${pert}_${EXPVER}_AL_${date_ens}_${ver_time} >> \
+    ${WDIR}/ENS_GP_${EXPVER}_AL_${date_ens}_${ver_time}
+rm -f ${WDIR}/ENS_GP_${pert}_${EXPVER}_AL_${date_ens}_${ver_time}
+
+#------------------------------------------------------------------------
+# Add further input variables and perform radiative transfer computations
+#------------------------------------------------------------------------
+grib_copy -w number=${pert} ${WDIR}/ENS_GP_${EXPVER}_O3_${date_ens}_${ver_time} \
+    ${WDIR}/FIELD${pert}_${EXPVER}_O3_${date_ens}_${ver_time}
+cat ${WDIR}/FIELD${pert}_${EXPVER}_O3_${date_ens}_${ver_time} >> $WDIR/input_1
+rm -f ${WDIR}/FIELD${pert}_${EXPVER}_O3_${date_ens}_${ver_time}
+
+grib_copy -w number=${pert} ${WDIR}/ENS_SFC_${EXPVER}_${date_ens}_${ver_time} \
+    ${WDIR}/FIELD${pert}_${EXPVER}_SFC_${date_ens}_${ver_time}
+cat ${WDIR}/FIELD${pert}_${EXPVER}_SFC_${date_ens}_${ver_time} >> $WDIR/input_1
+rm -f ${WDIR}/FIELD${pert}_${EXPVER}_SFC_${date_ens}_${ver_time}
+ 
+rm -f calc_radiance_fields.inp
+cat > calc_radiance_fields.inp << eor25
+   &INPUT
+     cinput  = "${WDIR}/input_1"
+     coutput = "${WDIR}/ENS_${pert}_${EXPVER}_BTMP_${date_ens}_${ver_time}"
+     coutput_mode = "GRIB"
+
+%include <eda_rad_req.txt>
+    /
+    &NAMSATS
+    /
+eor25
+
+run_parallel $BINS/calc_radiance_fields
+
+cat ${WDIR}/ENS_${pert}_${EXPVER}_BTMP_${date_ens}_${ver_time} >> \
+    ${edir}/ENS_${EXPVER}_BTMP_${date_ens}_${ver_time}
+rm -f ${WDIR}/ENS_${pert}_${EXPVER}_BTMP_${date_ens}_${ver_time}
+
+#--------
+# Tidy up
+#--------
+rm -f ${WDIR}/input_1
+rm -f calc_radiance_fields.inp 
+
+
+grib_copy -w shortName=gh ${WDIR}/ENS_GP_${EXPVER}_AL_${date_ens}_${ver_time} \
+      ${edir}/ENS_${EXPVER}_GH_${date_ens}_${ver_time}
+grib_copy -w shortName=r ${WDIR}/ENS_GP_${EXPVER}_AL_${date_ens}_${ver_time} \
+		   ${edir}/ENS_${EXPVER}_R_${date_ens}_${ver_time} 
+
+exit

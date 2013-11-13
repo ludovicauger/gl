@@ -24,6 +24,7 @@ SMSSUBDIR archive
 %include <setup.h>
 %include <ocean.h>
 %include <chunk.h>
+%include <tmpdir.h>
 
 %include <mars.h>
 

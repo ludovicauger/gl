@@ -20,7 +20,7 @@ METAPS
 %include <qsub.h>
 # QSUB -lT 100
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 %include <step1.h>
 

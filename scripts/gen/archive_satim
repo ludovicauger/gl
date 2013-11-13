@@ -1,5 +1,5 @@
 :
-#archive_satim        version:  20100715
+#archive_satim        version:  20110506
 set  -euxv
 
 #=======================================================================
@@ -46,22 +46,22 @@ cat  >gen_file  << EOF
     channel=1/2
 
   verb,
-    ident=56,
+    ident=57,
     instrument=207,
     channel=5/6/9
 
   verb,
-    ident=255,
+    ident=259,
     instrument=615,
     channel=3/4
 
   verb,
-    ident=256,
+    ident=257,
     instrument=615,
     channel=3/4
 
   verb,
-    ident=171,
+    ident=172,
     instrument=294,
     channel=2/4
 

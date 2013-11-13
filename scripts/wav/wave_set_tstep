@@ -1,6 +1,6 @@
 wave_set_tstep ()
 {
-  #wave_set_tstep version:  20090318
+  #wave_set_tstep version:  20120305
 %include <set_traps.h>
   set -eu
   set +x
@@ -23,7 +23,37 @@ wave_set_tstep ()
   wamresol=$1
   lecurr=$2
 
-  if [[ $wamresol = global25 ]] ; then
+  if [[ $wamresol = global5 ]] ; then
+    ishallow=0
+    idelpro=150
+    idelt=600
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global10 ]] ; then
+    ishallow=0
+    idelpro=300
+    idelt=600
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global12.5 ]] ; then
+    ishallow=0
+    idelpro=450
+    idelt=450
+    licerun=T
+    if [[ "$lecurr" = true ]] ; then
+      irefra=2
+    else
+      irefra=0
+    fi
+  elif [[ $wamresol = global25 ]] ; then
     ishallow=0
     idelpro=600
     idelt=600
@@ -64,7 +94,7 @@ wave_set_tstep ()
       irefra=0
     fi
   elif [[ $wamresol = global150 ]] ; then
-    ishallow=1
+    ishallow=0
     idelpro=900
     idelt=900
     licerun=T
@@ -74,8 +104,12 @@ wave_set_tstep ()
       irefra=0
     fi
   elif [[ $wamresol = global300 ]] ; then
-    ishallow=1
-    idelpro=1800
+    ishallow=0
+    if [[ $WAMNANG -gt 24 ]] ; then
+      idelpro=900
+    else
+      idelpro=1800
+    fi
     idelt=900
     licerun=T
     if [[ "$lecurr" = true ]] ; then
@@ -133,9 +167,9 @@ wave_set_tstep ()
   elif [[ $wamresol = swamp ]] ; then
     # swamp setup
     ishallow=0
-    idelpro=900
-    idelt=900
-    licerun=F
+    idelpro=600
+    idelt=600
+    licerun=T
     irefra=0
   elif [[ $wamresol = standrewbay ]] ; then
     ishallow=0

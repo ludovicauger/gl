@@ -103,7 +103,6 @@ $MARS_CMD << EOF
       number  = 1/to/$NTOTAL,
       TYPE=PF,
       TARGET="[STEP].ensemble0"
-  END
 EOF
 
 cat `ls -1 *.ensemble0| sort -n` > ensemble

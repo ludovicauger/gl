@@ -57,7 +57,11 @@ endif
       endfamily
       family const
         task wconst ; trigger ../bins/wamabs==complete
-          edit MEM $MEM_BIG_SERIAL
+          edit THREADS 16
+          edit EC_SMT no
+          edit NPES 1
+          edit CPUTIME 10000
+
       endfamily
       task wavini ; QDEFAULT ; trigger bins==complete and const/wconst==complete ; QNORM
         edit MEM $MEM_BIG_SERIAL
@@ -79,6 +83,18 @@ endif
        task wamobs
          edit MEM $MEM_BIG_SERIAL
          trigger ../make == complete
+       task cleanodb
+         trigger wamobs == complete
+         defstatus complete  # ODB is disabled in stand-alone WAM
+       task wave_odb
+         defstatus complete  # ODB is disabled in stand-alone WAM
+         trigger wamobs == complete and cleanodb == complete
+         edit NPOOLS_ECMA $NPES_WAM
+         edit NPES_ECMA   $NPES_WAM
+         edit THINFAC     1
+         edit SENSOR     -1
+         edit REBALANCE   1
+         edit SIMULATED_INPUT ""
        task logfiles
          onlog
          trigger_loop  wamobs
@@ -137,6 +153,8 @@ endif
         edit ARCHTYPE wv
         joblimarch    
         task wamarchive ; event fdb
+        task odbarchive
+         defstatus complete  # ODB is disabled in stand-alone WAM
         task wamcleanfdb ; event fdb
           trigger  wamarchive == complete
       endfamily

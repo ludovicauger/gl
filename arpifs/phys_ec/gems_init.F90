@@ -224,8 +224,8 @@ DO JEXT=1,NCHEM
     &   (TRIM(YCHEM(JEXT)%CNAME) == 'C5H8' )) THEN
       DO JL=KIDIA,KFDIA
         ! Difference w.r.t to longitude of sza max
-        ZHOURLT  = ABS( ( RPI - RWSOVR) - PGELAM(JL) )
-        ZEMI_SCAL = MAX(COS(ZHOURLT), 0.0_JPRB)
+        ZHOURLT  = (RPI - RWSOVR) - PGELAM(JL)
+        ZEMI_SCAL = 1.0_JPRB + COS(ZHOURLT) * 0.9_JPRB
         PCFLX(JL,KCHEM(JEXT)) =  -1.0_JPRB * MAX(0.0_JPRB, ZGFLFLX(JL)*ZEMI_SCAL)  
       ENDDO
     ELSE

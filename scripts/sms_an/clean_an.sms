@@ -35,6 +35,9 @@ METAPS
 
 keepcycles=1
 if [[ $ENDANENS -gt 0 && %MEMBER:0% -eq 0 ]] ; then
+  keepcycles=1
+fi
+if [[ $L_CALCULATE_JBW_STATS = true ]] ; then
   keepcycles=2
 fi
 back=$(( WINDOW_LENGTH_4D*keepcycles ))
@@ -42,23 +45,28 @@ if [[ $NSPLIT4DWIN -gt 0 ]] ; then
   back=$(( back + WINDOW_LENGTH_4D*keepcycles*NSPLIT4DWIN ))
 fi
 
-oldwdir=$(NEWWDIR -$back)
+lclean=true
+[[ $ENDANENS -gt 0 && %MEMBER:0% -ne 1 ]] && lclean=false
 
-if [[ -d $oldwdir ]] ; then
+oldwdir=$(NEWWDIR -$back)
+if [[ -d $oldwdir && $lclean = true ]] ; then
   cd $oldwdir
   ls -la
   rm -rf NAMLIS CONVIO* SCATIO* TOVSIO* bufr_cat ccma_cat ecma_cat \
-        background* bl* fb* obs* reftraj*
+         background* bl* fb* obs* reftraj*
   rm -f ATOVIO* GEOSIO* REO3IO* span* spfg*
   rm -f ESF IOASS* NAMOB* OBSMAP RFL* RRE* SGS* SSMIIO* errgrib is_v*
+  rm -f AMSR* GPSR* IASI* MERIS* NEXRAD* SMIS* TMI* WIND*
+  rm -rf VARBC* bufr.iasi* iasi_* lowres* sp* gg* emiskf*
   rm -f wam_namelist* 
   rm -f BNV* INV* SAR* SMC*
   rm -f BNA* INA* ASA* AMC* ESF* RF2* RFJ*
   rm -rf ECMA CCMA ecma_cat.fb
-  rm -rf Blacklist ECMA*
-  rm -rf vardir
+  rm -rf Blacklist ECMA* CCMA*
+  rm -rf vardir* surf
+  rm -rf archive_* convert_* mfb_* ofb_* traj4v*
   cd ..
-  rm -rf snow sst
+  rm -rf surf_anal snow
 fi
 
 olddir=$(NEWADIR -$back)
@@ -74,16 +82,30 @@ while [[ $i -le $PERIOD_4D ]] ; do
   hour=$(( 6 + back + i ))
   olddir=$( NEWADIR -$hour )
   oldabase=`dirname $olddir`
-  rm -rf $oldabase
+  if [[ $ENDANENS -gt 0 ]] ; then
+    oldabase=`dirname $oldabase`
+  fi
+  if [[ -d $oldabase ]] ; then
+    if [[ $ENDANENS -gt 0 ]] ; then
+      if [[  %MEMBER:0% -eq 1 ]] ; then
+        rm -rf $oldabase
+      fi
+    else
+      rm -rf $oldabase
+    fi
+  fi
 
   oldwdir=$( NEWWDIR -$hour )
-  rm -rf $oldwdir
-  if [[ $((hour %% PERIOD_4D)) -eq 0 ]] ; then
-    oldwbase=`dirname $oldwdir`
-    [[ -f $oldwbase/archive_complete ]]  &&  rm  -rf  $oldwbase
+  oldwbase=$( dirname $oldwdir )
+  if [[ $ENDANENS -eq 0 ]] ; then
+    rm -rf $oldwbase
+  elif [[ %MEMBER:0% -eq 1 ]] ; then
+    oldwbase=$( dirname $oldwbase )
+    rm -rf $oldwbase
   fi
   i=$(( i + PERIOD ))
 done
+
 
 %include <endt.h>
 %include <step2.h>

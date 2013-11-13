@@ -1,5 +1,5 @@
 :
-#odbshuffle                version:  20100112
+#odbshuffle                version:  20120306
 set  -euxv
 
 #=======================================================================
@@ -12,8 +12,8 @@ set  -euxv
 #
 # Usage: odbshuffle -i input_db
 #                   -o output_db
-#                   -n no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
-#                   -N no. PEs to be used  (synonym for -n)
+#                   -N no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
+#                   -n no. of observations to average (-n3 --> mask3x3)
 #                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
 #                   -b no. of (virtual) procs in B-dir  (default=1)
 #                   -T no. of timeslots       (default=determined from IFSMODE)
@@ -27,6 +27,7 @@ set  -euxv
 #                   -l label
 #                   -c subwindow number (>0 when subwindows)
 #                   -s  (to indicate that matchup of sink-variables is to be performed)
+#                   -p run odbprune
 #
 # Author: Sami Saarinen, ECMWF, 17-Sep-1999 (initial interactive version)
 #            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
@@ -47,9 +48,11 @@ set  -euxv
 
 set  +v
 
+%include <cycle_times>
+
 CMD=$(basename $0)
 PARAMS="$@"
-FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:c:s
+FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:c:sptf
 PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}]"
@@ -69,24 +72,19 @@ mxup_traj=$MXUP_TRAJ
 obs_randomize=""
 wtmethod=407
 subwindows=0
+run_odbprune=1
 
-ifsmode=$(echo $IFSMODE | cut -c1-2)
-if [[ $ifsmode = 4d  ||  $IFSMODE = @(3d_fgat|early_delivery) ]] ; then
-  tslotmin=$(( $TSLOTSEC / 60 ))
-  n4dmin=$(( WINDOW_LENGTH_4D * 60 ))
-  tslots=$(( n4dmin / tslotmin + 1 ))
-else
+if [[ $IFSMODE = 3d_inc ]] ; then
+  mhalf_period=$(( PERIOD * 30 ))
   tslots=1
-fi
-
-mhalf_period=$(( PERIOD * 30 ))
-if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
-   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
   left_margin=$(( 1 - mhalf_period ))
   right_margin=${mhalf_period}
 else
-  right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
-  left_margin=$(( right_margin - 60*WINDOW_LENGTH_4D ))
+  tslotmin=$(( $TSLOTSEC / 60 ))
+  n4dmin=$(( WINDOW_LENGTH_4D * 60 ))
+  tslots=$(( n4dmin / tslotmin + 1 ))
+  right_margin=$(( 60 * WINDOW_CUTOFF_4D ))
+  left_margin=$(( right_margin - n4dmin ))
 fi
 
 fintraj=ECMA
@@ -95,15 +93,20 @@ label=""
 sink=0
 sinkarg=""
 matchup=matchup
+nobs_averaged=0
 
 abort=no
+init_odb_tables=0
+obstatfc=0
+
 while getopts ${FLAGS} i
 do
 #  echo '$i='"$i : $OPTARG"
   case $i in
   i)	input_db="$OPTARG";;
   o)	output_db="$OPTARG";;
-  n|N)	export NPES="$OPTARG";;
+  N)	export NPES="$OPTARG";;
+  n)	nobs_averaged="$OPTARG";;
   a)	na="$OPTARG";;
   b)	nb="$OPTARG";;
   T)	tslots="$OPTARG";;
@@ -117,6 +120,9 @@ do
   c)    subwindows="$OPTARG";;
   l)	label=".$OPTARG";;
   s)	sink=1; sinkarg="-s"; matchup=matchupsink;;
+  p)    run_odbprune=0;;
+  t)    init_odb_tables=1;;
+  f)    obstatfc=1;;
   \?)   abort=yes; break;;
   esac
 done
@@ -273,7 +279,7 @@ rm -f $tracefile_prefix.* || :
 cd $input_dir
 
 args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin \
- -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $sinkarg"
+ -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $sinkarg -n$nobs_averaged"
 
 if [[ $thecase = bufr2odb ]] ; then
   export ODB_ECMA_CREATE_POOLMASK=1
@@ -285,6 +291,12 @@ if [[ $thecase = bufr2odb ]] ; then
   export ODB_SRCPATH_ECMA=$output_dir
   export ODB_DATAPATH_ECMA=$output_dir
   args="-iECMA -oECMA $args"
+  if [[ $init_odb_tables -eq 1 ]] ; then
+    args="$args -t"
+  fi
+  if [[ $obstatfc -eq 1 ]] ; then
+    args="$args -f"
+  fi
 elif [[ $thecase = screen ]] ; then
   export ODB_ECMA_CREATE_POOLMASK=1
   export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
@@ -329,7 +341,7 @@ fi
 #=======================================================================
 
 odbprune_db=none
-if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0 ]] ; then
+if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0 ]] && [[ $run_odbprune -eq 1 ]] ; then
   if [[ $thecase = screen ]] ; then
     odbprune_db="ECMASCR ECMA"
   elif [[ $thecase = minim ]] ; then
@@ -362,7 +374,7 @@ elif [[ $thecase = $matchup ]] ; then
       tables="$(egrep '^@' $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
     fi
   else
-    tables="/desc/poolmask/timeslot_index/index/hdr/sat/atovs/atovs_pred/"
+    tables="/desc/poolmask/timeslot_index/index/hdr/sat/radiance/"
   fi
 elif [[ $thecase = revmatchup ]] ; then
    tables="/timeslot_index/index/hdr/body/"
@@ -389,13 +401,18 @@ fi
 #   Create IOASSIGN
 #=======================================================================
 
-export IOASSIGN=$WDIR/IOASSIGN.$thecase
+export IOASSIGN=$TMPDIR/IOASSIGN.$thecase
 rm -f $IOASSIGN
 cat /dev/null > $IOASSIGN
 
 if [[ $thecase = bufr2odb ]] ; then
   export ODB_IO_GRPSIZE=$(grpsize ECMA)
-  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+  if [[ -f $WDIR/ECMA/ECMA.IOASSIGN ]] ; then
+    cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+  else
+    cat $input_dir/IOASSIGN >> $IOASSIGN
+    odbprune_db="none"
+  fi
 elif [[ $thecase = screen ]] ; then
   export ODB_IO_GRPSIZE=$(grpsize ECMASCR)
   cat $WDIR/ECMASCR/ECMASCR.IOASSIGN >> $IOASSIGN
@@ -403,9 +420,19 @@ elif [[ $thecase = screen ]] ; then
   cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
 elif [[ $thecase = minim ]] ; then
   export ODB_IO_GRPSIZE=$(grpsize ECMA)
-  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
-  create_ioassign -l CCMA -d $WDIR/CCMA -n $npools
-  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+  if [[ -f $WDIR/ECMA/ECMA.IOASSIGN ]] ; then
+    cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+  else
+    cat $input_dir/IOASSIGN >> $IOASSIGN
+    odbprune_db="none"
+  fi
+  if [[ -d $WDIR/CCMA ]] ; then
+    create_ioassign -l CCMA -d $WDIR/CCMA -n $npools
+    cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+  else
+    create_ioassign -l CCMA -d $output_dir -n $npools
+    cat $output_dir/CCMA.IOASSIGN >> $IOASSIGN
+  fi
 elif [[ $thecase = revmatchup ]] ; then
   cat $input_dir/ECMA.IOASSIGN >> $IOASSIGN
   cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
@@ -441,10 +468,12 @@ if [[ $rc -eq 0 && "$odbprune_db" != "none" ]] ; then
     if [[ $x = CCMA ]] ; then
       odbprune -i $x || touch $errfile &
     elif [[ $x = @(ECMA|ECMASCR) ]] ; then
-      for d in $(\ls -C1d $x.* 2>/dev/null || :)
+      for d in $(\ls -C1d $WDIR/$x.* 2>/dev/null || :)
       do
         if [[ -d $d && -f $d/$x.dd ]] ; then
-          odbprune -i $x || touch $errfile &
+          ls -lrt $d
+          ls -lrt $d/$x.dd
+          odbprune -i $d || touch $errfile &
         fi
       done
       wait

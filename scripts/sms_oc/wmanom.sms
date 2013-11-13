@@ -21,1212 +21,865 @@ METAPPS
 # QSUB -lMM 15000Mb
 
 %include <step1.h>
-
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <ocean.h>
+#include <ocean.h>
 #include <tmpdir.h>
-%include <setup_oc.h>
+#include <setup_oc.h>
 %include <grib_def.h>
-
 %include <mars.h>
 
-export PRECIPITATION_THRESHOLD=0.0
+cd $TMPDIR
+lock=$WDIR/wmanom.push
 
+TYPEEM=%TYPEEM:EM%
+if [[ ${MONDAY:-false} = true ]] ; then
+     TYPEEM=TAEM
+fi
+
+export PRECIPITATION_THRESHOLD=0.0
 FCCHUNK=%FCCHUNK%
 FCLENGTH=%FCLENGTH%
 
-# export MARS_FDB_SET_TABLE=1
+export database=""
+
 GRIB2FDB=%GRIB2FDB:grib2fdb%
 EXPVER_EFHS=%EXPVER_EFHS:$EXPVER%
-
+WM_EXPVER_RET=%WM_EXPVER_RET:$EXPVER%
+level=000
 refdate=""
 LDATE=$(substring $BASETIME 1 8)
 MMDD=$(substring $BASETIME 5 8)
 
+nweeks=${WM_WEEKS:-4}
+if [[ ${WM_WEEKS:-0} = 0 ]] ; then
+   set -A IWBEG 096 264 432 600
+   set -A IWEND 264 432 600 768
+fi
 
-week1=96-264
-week2=264-432
-week3=432-600
-week4=600-768
-STEPS=${week1}/${week2}/${week3}/${week4}
-lweek="${week1} ${week2} ${week3} ${week4}"
+iweek=0
+STEPS=${IWBEG[$iweek]}-${IWEND[$iweek]}
+iweek=$((iweek + 1))   
+while [[ $iweek -lt $nweeks ]] ; do
+  STEPS=${STEPS}/${IWBEG[$iweek]}-${IWEND[$iweek]}
+  iweek=$((iweek + 1))   
+done # while
+
 HDATE=$LDATE
-
-if [[ ${MOFC_SUNDAY:-false} = 1true ]] ; then
-  week1=24-192
-  week2=96-264
-  week3=192-360
-  week4=264-432
-  week5=360-528
-  week6=432-600
-  week7=528-696
-  week8=600-768
-  STEPS=${week1}/${week2}/${week3}/${week4}/${week5}/${week6}/${week7}/${week8}
-  lweek="${week1} ${week2} ${week3} ${week4} ${week5} ${week6} ${week7} ${week8}"
-  HDATE=$LDATE
-  if [[ ${SUNDAY:-false} = true ]] ; then
-    HDATE=$LDATE0/$LDATE1
-    BASETIME0=$( newdate $BASETIME -72 )
-    BASETIME1=$( newdate $BASETIME +96 )
-    HDATE0=$(substring $BASETIME0 1 8)
-    HDATE1=$(substring $BASETIME1 1 8)
-  fi
+if [[ ${MONDAY:-false} = true ]] ; then
+  BASETIME0=$( newdate $BASETIME -96 )
+  BASETIME1=$( newdate $BASETIME +72 )
+  HDATE0=$(substring $BASETIME0 1 8); 
+  HDATE1=$(substring $BASETIME1 1 8)
+  HDATE=$HDATE0/$HDATE1
+  HDATE=$HDATE0
+else
+HDATE0=$HDATE
 fi
 
 CLIMDATE1=0
 CLIMDATE2=0
 
+if [[ $FDB_STREAM = 'enfh' ]] ; then
+  refdate="hdate=off,"
+  LDATE="`~emos/bin/mf_hindcasts $HC_REFDATE | tr ' ' '/'`"
+  CLIMYEAR1=%CLIMYEAR1:$MARS_DATE%
+  CLIMYEAR2=%CLIMYEAR2:$MARS_DATE%
+  ((NENS=FCTOTAL*(CLIMYEAR2-CLIMYEAR1+1)-1))
+  MMDD=$(substring $HC_REFDATE 5 8)
+  CLIMDATE1=${CLIMYEAR1}${MMDD}
+  CLIMDATE2=${CLIMYEAR2}${MMDD}
+fi
+
 ((NTOTAL=FCTOTAL-1))
 LDATE=$MARS_DATE
 
+pwd
+
 TYPES=%TYPES:all%
-PARAMS="%PARAMS:all%"
-WRITE_FDB=%WRITE_FDB:1%
-PARAM=""
-TYPE=""
+PARAMS="none" # "%PARAMS:all%"
+WRITE_FDB=1 
+PARAM=undef
+TYPE=undef
+P=undef
+gribTablesVersionNo=undef
 
 mkdir -p ${WDIR}/prob_$EPSLEG || :
+ALLPARAMS="$z $u $v $t $q $strf $vpot $tclw $tciw $mn2t6 $mx2t6 $tcw $tcwv $msl $u10 $v10 $t2 $mx2t $mn2t $ra_lsp $ra_cp $ra_tp $tcc $ra_sf $stl1 $ra_sund $d2 $sd $rsn $u100 $v100 $cape $sst"
+PARAMS=$ALLPARAMS
 
-for p in $PARAMS; do
-  if [[ $p = all ]]; then p='*'; fi
-  if [[ $TYPES = all ]]; then
-    rm -f ${WDIR}/prob_$EPSLEG/${p}fcmean.grib \
-          ${WDIR}/prob_$EPSLEG/${p}em.grib
-  else
-    rm -f ${WDIR}/prob_$EPSLEG/${p}${TYPES}.grib
-  fi
-done
-
-cat > gribber << @@
-:
-set -eux
+gribber() {
+%include <trap_func.h>
+echo "set gribTablesVersionNo=$gribTablesVersionNo;write;" > rule_file 
 grib_filter -f -o grib_out rule_file fileanom
-# WRITE FDB
-if [[ $WRITE_FDB = 1 ]] ; then
-  $GRIB2FDB -f grib_out
-else
-  cat grib_out >> ${WDIR}/prob_$EPSLEG/\${PARAM}\${TYPE}.grib
-fi
-rm -f grib_out fileanom *.out
-@@
 
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set -s expver:s=$EXPVER grib_out m.new; mv m.new grib_out; fi
+if [ $TYPE = em -a $TYPEEM = TAEM ] ; then
+   grib_set -s dataType:s=taem grib_out taem; mv taem grib_out
+fi
+
+grib_out=$WDIR/prob_$EPSLEG/wmanom$P.$TYPE.grib
+mv grib_out $grib_out
+
+rm -f fileanom *.out rule_file
+trap 0; return 0;
+}
+
+mkdir -p $WDIR/prob_$EPSLEG || :
+
+for P in %PARAMS:$PARAMS%; do    
+
+    \rm $WDIR/prob_$EPSLEG/wmanom${P}*.grib || :
+
+  vart=$P
 #
 # 1. Weekly mean individual ensemble member
 #
-if [[ $TYPES = @(all|fcmean) ]]; then
-  TYPE=fcmean
-  for P in $PARAMS; do
+TYPE=fcmean
 #
 #     Pressure level fields (SH and GG)
 #     ----------------------------------------------------------
 
 # Retrieves weekly means of the real-time forecast
 
-    if [[ $P = @(129|all) ]] ; then
-      PARAM=129
+case $P in $z | $u | $v | $t) 
 
-      $MARS_CMD << EOF
-        RETRIEVE,
-      #    database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-          TYPE=FCMEAN,
-          STREAM =  enfo,
-          NUMBER  = 0/TO/$NTOTAL,
-          DATE=$LDATE,
-          LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-      #    PARAM   = 129.128/131.128/132.128/130.128, # Z/U/V/T,
-          PARAM   = $z/$u/$v/$t,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].input"
+for cur_l in 1000 925 850 700 500 400 300 200 100 50 10; do
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = $cur_l,
+    PARAM   = $P,
+    TIME=$EMOS_BASE,
+    STEP=${STEPS},
+    TARGET="[LEVELIST].[PARAM].[STEP].input"
+  RETRIEVE,
+    CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=PL,
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE
 EOF
+done # cur_l
 
-# Retrieves climatology (weekly mean ensemble mean of the hindcast)
+# Computes the difference between real-time forecast and climatology
 
-      $MARS_CMD << EOF
-        RETRIEVE,
-      #   database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=PL,
-          TYPE=EM,
-          STREAM =  efhs,
-          DATE=$HDATE,
-          LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-          PARAM   = $z/$u/$v/$t,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].clim"
+for level in 1000 925 850 700 500 400 300 200 100 50 10 ; do
+var=`echo $vart | cut -d\. -f1`
+for step in `echo $STEPS | tr '/' ' '`; do
+
+formula="t1-t3"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
+  RETRIEVE,
+    TYPE=$TYPEEM, EXPVER=$EXPVER_EFHS, STREAM = efhs, STEP=$step,##
+    DATE=$HDATE1,
+    fieldset=t4
+
+  COMPUTE,    
+   fieldset=t5,    
+   formula=\"repeat(t4,$FCTOTAL)\""
+formula="t1-(t3*3+t5*4)/7"
+fi
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL,
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = $level,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=$step,
+    fieldset=t1
+
+  RETRIEVE,
+    TYPE=$TYPEEM,
+    EXPVER=$EXPVER_EFHS, STREAM =  efhs,
+    DATE=$HDATE,
+    STEP=$step, ##
+    fieldset=t2
+
+  COMPUTE,
+    fieldset=t3,
+    formula="repeat(t2,$FCTOTAL)"
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE, 
+  fieldset=t6, 
+  target=$level.$var.$step.out
+EOF
+done # step
+done # level
+
+cat *.out > fileanom
+gribTablesVersionNo=171; gribber
+smsevent fcmean
+;;
+
+# case
+$q) 
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
+    PARAM   = $P,
+    TIME=00,
+    STEP=${STEPS},
+    TARGET="[LEVELIST].[PARAM].[STEP].input"
+
+  RETRIEVE,
+    EXPVER=$EXPVER_EFHS, 
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE,
+    LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10, PARAM   = $P, TIME=00,    STEP=${STEPS}, LEVTYPE=PL,
+    TARGET="[LEVELIST].[PARAM].[STEP].clim"
 EOF
 
 # Computes the difference between real-time forecast and climatology
 
-      for level in 1000 925 850 700 500 400 300 200 100 50 10 ; do
-       #for var in 129.128 130.128 131.128 132.128 ; do
-        for vart in $z $u $v $t ; do
-          var=`echo $vart | cut -d\. -f1`
+for level in 1000 925 850 700 500 400 300 200 100 50 10 ; do
+var=`echo $vart | cut -d\. -f1`
+for step in `echo $STEPS | tr '/' ' '`; do
 
-          for step in $lweek ; do
+formula="t1-t3"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
+  RETRIEVE,
+    STEP=$step, 
+    TYPE=$TYPEEM, 
+    EXPVER=$EXPVER_EFHS, 
+    STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t4
 
-            if [[ ${SUNDAY:-false} = true ]] ; then
+  COMPUTE,    
+    fieldset=t5,    
+    formula=\"repeat(t4,$FCTOTAL)\""
+formula="t1-(t3*3+t5*4)/7"
+fi
 
-              $MARS_CMD << EOF
-                RETRIEVE,
-              #    database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL,
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  STEP=$step,
-                  SOURCE=${level}.${var}.${step}.input,
-                  fieldset=t1
-                RETRIEVE,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE0,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  STEP=$step,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                RETRIEVE,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE1,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  STEP=$step,
-                  fieldset=t4
-                COMPUTE,
-                  fieldset=t5,
-                  formula="repeat(t4,$FCTOTAL)"
-                COMPUTE,
-                   fieldset=t6,
-                   formula="t1-(t3*4+t5*3)/7"
-                WRITE,
-                   fieldset=t6,
-                   target="$level.$var.$step.out"
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL,
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = $level,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=$step,
+    fieldset=t1
+
+  RETRIEVE,
+    STEP=$step, ##
+    TYPE=$TYPEEM,
+    EXPVER=$EXPVER_EFHS, STREAM =  efhs,
+    DATE=$HDATE,
+    fieldset=t2
+
+  COMPUTE,
+    fieldset=t3,
+    formula="repeat(t2,$FCTOTAL)"
+
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE, 
+  fieldset=t6, 
+  target=$level.$var.$step.out
 EOF
+done # step
+done # level
 
-            else
+cat *.out > fileanom
+gribTablesVersionNo=171; gribber
+smsevent fcmean
+;;
 
-              $MARS_CMD << EOF
-                RETRIEVE,
-              #    database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL,
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  STEP=$step,
-                  SOURCE=${level}.${var}.${step}.input,
-                  fieldset=t1
-                RETRIEVE,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                COMPUTE,
-                   fieldset=t4,
-                   formula="t1-t3"
-                WRITE,
-                   fieldset=t4,
-                   target="$level.$var.$step.out"
-EOF
-
-            fi
-
-          done
-        done
-      done
-
-      cat *.out > fileanom
-
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-
-      . gribber
-    fi
-
-    if [[ $P = @(133|all) ]] ; then
-      PARAM=133
-###################### 133
-
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-          TYPE=FCMEAN,
-          STREAM =  enfo,
-          NUMBER  = 0/TO/$NTOTAL,
-          DATE=$LDATE,
-          LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-          PARAM   = $q,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].input"
-EOF
-
-# Retrieves climatology (weekly mean ensemble mean of the hindcast)
-
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=PL,
-          TYPE=EM,
-          STREAM =  efhs,
-          DATE=$HDATE,
-          LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-          PARAM   = $q,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].clim"
-EOF
-
-# Computes the difference between real-time forecast and climatology
-
-      for level in 1000 925 850 700 500 400 300 200 100 50 10 ; do
-        for vart in $q ; do
-          var=`echo $vart | cut -d\. -f1`
-
-          for step in $lweek ; do
-
-            if [[ ${SUNDAY:-false} = true ]] ; then
-              $MARS_CMD << EOF
-                RETRIEVE,
-#                 database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL,
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  STEP=$step,
-                  SOURCE=${level}.${var}.${step}.input,
-                  fieldset=t1
-                RETRIEVE,
-                  STEP=$stap,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE0,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                RETRIEVE,
-                  STEP=$step,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE1,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t4
-                COMPUTE,
-                  fieldset=t5,
-                  formula="repeat(t4,$FCTOTAL)"
-                COMPUTE,
-                  fieldset=t6,
-                  formula="t1-(t3*4+t5*3)/7"
-                WRITE,
-                  fieldset=t6,
-                  target="$level.$var.$step.out"
-EOF
-
-            else
-
-              $MARS_CMD << EOF
-                RETRIEVE,
-#                 database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL,
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  STEP=$step,
-                  SOURCE=${level}.${var}.${step}.input,
-                  fieldset=t1
-                RETRIEVE,
-                  TYPE=EM,
-                  EXPVER=$EXPVER_EFHS,
-                  STREAM =  efhs,
-                  DATE=$HDATE,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                COMPUTE,
-                   fieldset=t4,
-                   formula="t1-t3"
-                WRITE,
-                   fieldset=t4,
-                   target="$level.$var.$step.out"
-EOF
-
-            fi
-
-          done
-        done
-      done
-
-      cat *.out > fileanom
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
-
-    if [[ $P = @(001|all) ]] ; then
-      PARAM=001
+$strf | $vpot) # 001
 #
 # Velocity potential and stream function at 200 hPA
 #   ----------------------------------------------------------
-
 # Retrieves weekly means of the real-time forecast
 
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-          TYPE=FCMEAN,
-          STREAM =  enfo,
-          NUMBER  = 0/TO/$NTOTAL,
-          DATE=$LDATE,
-          LEVEL   = 200,
-          PARAM   = $strf/$vpot,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].input"
-EOF
-
-# Retrieves climatology (weekly mean ensemble mean of the hindcast)
-
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=PL, 
-          TYPE=EM,
-          STREAM =  efhs,
-          SYSTEM  = $OCSYSTEM,
-          METHOD  = $OCMETHOD,
-          DATE=$HDATE,
-          LEVEL   = 200,
-#         PARAM   = 001.128/002.128,
-          PARAM   = $strf/$vpot,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="[LEVELIST].[PARAM].[STEP].clim"
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = 200,
+    PARAM   = $vart, # $strf/$vpot,
+    TIME=00,
+    STEP=${STEPS},
+    TARGET="[LEVELIST].[PARAM].[STEP].input"
+  RETRIEVE,    # $database
+    EXPVER=$EXPVER_EFHS, # LEVTYPE=PL, 
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE,
+    LEVEL   = 200,
+    PARAM   = $vart, # $strf/$vpot,
+    STEP=${STEPS},
+    TARGET="[LEVELIST].[PARAM].[STEP].clim"
 EOF
 
 # Computes the difference between real-time forecast and climatology
 
-      for level in  200 ; do
-#       for vart in 1.128 2.128 ; do
-        for vart in $strf $vpot ; do
-          var=`echo $vart | cut -d\. -f1`
+for level in  200 ; do
+var=`echo $vart | cut -d\. -f1`
+for step in `echo $STEPS | tr '/' ' '`; do
 
-          for step in $lweek ; do
+formula="t1-t3"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
+  RETRIEVE,
+    EXPVER=$EXPVER_EFHS, 
+    STREAM =  efhs, 
+    STEP=$step, 
+    TYPE=$TYPEEM,
+    DATE=$HDATE1,
+    fieldset=t4
 
-            if [[ ${SUNDAY:-false} = true ]] ; then
-              $MARS_CMD << EOF
-                RETRIEVE,
-#                 database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  SOURCE=${level}.${var}.${step}.input,
-                  STEP=$step,
-                  fieldset=t1
-                RETRIEVE,
-                  EXPVER=$EXPVER_EFHS,
-                  STEP=$step,
-                  TYPE=EM,
-                  STREAM =  efhs,
-                  DATE=$HDATE0,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                RETRIEVE,
-                  EXPVER=$EXPVER_EFHS,
-                  STEP=$step,
-                  TYPE=EM,
-                  STREAM =  efhs,
-                  DATE=$HDATE1,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t4
-                COMPUTE,
-                  fieldset=t5,
-                  formula="repeat(t4,$FCTOTAL)"
-                COMPUTE,
-                   fieldset=t6,
-                   formula="t1-(t3*4+t5*3)/7"
-                WRITE,
-                   fieldset=t4,
-                   target="$level.$var.$step.out"
+  COMPUTE,    
+    fieldset=t5,    
+    formula=\"repeat(t4,$FCTOTAL)\""
+formula="t1-(t3*3+t5*4)/7"
+fi
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    LEVEL   = $level,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=$step,
+    fieldset=t1
+  RETRIEVE,
+    EXPVER=$EXPVER_EFHS, STREAM =  efhs,
+    STEP=$step, ##
+    TYPE=$TYPEEM,   
+    DATE=$HDATE, # LDATE ?
+    fieldset=t2
+
+  COMPUTE,
+    fieldset=t3,
+    formula="repeat(t2,$FCTOTAL)"
+
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE, 
+  fieldset=t6, 
+  target=$level.$var.$step.out
 EOF
+done # step 
+done # level
 
-            else
+cat *.out > fileanom
+gribTablesVersionNo=171; gribber
+smsevent fcmean
+;;
 
-              $MARS_CMD << EOF
-                RETRIEVE,
-#                 database=$MARS_RETR_DB,
-                  CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-                  TYPE=FCMEAN,
-                  STREAM =  enfo,
-                  NUMBER  = 0/TO/$NTOTAL,
-                  DATE=$LDATE,
-                  LEVEL   = $level,
-                  PARAM   = $var,
-                  TIME=00,
-                  SOURCE=${level}.${var}.${step}.input,
-                  STEP=$step,
-                  fieldset=t1
-                RETRIEVE,
-                  EXPVER=$EXPVER_EFHS,
-                  TYPE=EM,
-                  STREAM =  efhs,
-                  DATE=$LDATE,
-                  SOURCE=${level}.${var}.${step}.clim,
-                  fieldset=t2
-                COMPUTE,
-                  fieldset=t3,
-                  formula="repeat(t2,$FCTOTAL)"
-                COMPUTE,
-                  fieldset=t4,
-                  formula="t1-t3"
-                WRITE,
-                  fieldset=t4,
-                  target="$level.$var.$step.out"
-EOF
-
-            fi
-
-          done
-        done
-      done
-
-      cat *.out > fileanom
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
-
-    if [[ $P = @(078|all) ]] ; then
-      PARAM=078
+# case
+$tclw|$tciw|$mn2t6|$mx2t6|$tcw|$tcwv|$msl|$u10|$v10|$t2|$mx2t|$mn2t|$tcc|$stl1|$d2|$sd|$rsn|$u100|$v100|$cape|$sst) # 078
 #
 #   Surface level fields
 #   ----------------------
-
 # Retrieves weekly means of the real-time forecast
 
-
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC,
-          TYPE=FCMEAN,
-          STREAM =  enfo,
-          NUMBER  = 0/TO/$NTOTAL,
-          DATE=$LDATE,
-          PARAM   = $tclw/$tciw/$mn2t6/$mx2t6/$tcw/$tcwv/$msl/$u10/$v10/$t2/$mx2t/$mn2t/$tcc/$stl1,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="000.[PARAM].[STEP].input"
-
-# Retrieves climatology (weekly mean ensemble mean of the hindcast)
-
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=SFC, 
-          TYPE=EM,
-          STREAM =  efhs,
-          DATE=$HDATE,
-#         PARAM   = 78.128/79.128/136.128/137.128/151.128/165.128/166.128/167.128/201.128/202.128/164.128/139.128,
-          PARAM   = $tclw/$tciw/$mn2t6/$mx2t6/$tcw/$tcwv/$msl/$u10/$v10/$t2/$mx2t/$mn2t/$tcc/$stl1,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="000.[PARAM].[STEP].clim"
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC,
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    PARAM   = $P,
+    TIME=00,
+    STEP=${STEPS},
+    TARGET="000.[PARAM].[STEP].input"
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=SFC, 
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE,
+   #  PARAM   = $P,
+    TIME=00, STEP=${STEPS},
+    TARGET="000.[PARAM].[STEP].clim"
 EOF
 
 # Computes the difference between real-time forecast and climatology
 
-      for vart in $tclw $tciw $mn2t6 $mx2t6 $tcw $tcwv $msl $u10 $v10 $t2 $mx2t $mn2t $tcc $stl1 ; do
-        var=`echo $vart | cut -d\. -f1`
+var=`echo $vart | cut -d\. -f1`
+for step in `echo $STEPS | tr '/' ' '`; do
+level=000
+formula="t1-t3"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="  
+  RETRIEVE,
+    TYPE=$TYPEEM, 
+    STEP=$step, 
+    EXPVER=$EXPVER_EFHS, 
+    STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t4
 
-        for step in $lweek ; do
+  COMPUTE,    
+    fieldset=t5,    
+    formula=\"repeat(t4,$FCTOTAL)\""
+formula="t1-(t3*3+t5*4)/7"
+fi
 
-          if [[ ${SUNDAY:-false} = true ]] ; then
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=$step,
+    fieldset=t1
+  RETRIEVE,
+    TYPE=$TYPEEM,
+    STEP=$step, ##
+    EXPVER=$EXPVER_EFHS, STREAM =  efhs,
+    DATE=$HDATE, # HDATE0 $LDATE
+    fieldset=t2
 
-            level=000
-            $MARS_CMD << EOF
-              RETRIEVE,
-#               database=$MARS_RETR_DB,
-                CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-                TYPE=FCMEAN,
-                STREAM =  enfo,
-                NUMBER  = 0/TO/$NTOTAL,
-                DATE=$LDATE,
-                PARAM   = $var,
-                TIME=00,
-                STEP=$step,
-                SOURCE=${level}.${var}.${step}.input,
-                fieldset=t1
-              RETRIEVE,
-                TYPE=EM,
-                STEP=$step,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$HDATE0,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t2
-              COMPUTE,
-                fieldset=t3,
-                formula="repeat(t2,$FCTOTAL)"
-              RETRIEVE,
-                TYPE=EM,
-                STEP=$step,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$HDATE1,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t4
-              COMPUTE,
-                fieldset=t5,
-                formula="repeat(t5,$FCTOTAL)"
-              COMPUTE,
-                fieldset=t4,
-                formula="t1-(t3*4+t5*3).7"
-              WRITE,
-                fieldset=t4,
-                target="$level.$var.$step.out"
+  COMPUTE,
+    fieldset=t3,
+    formula="repeat(t2,$FCTOTAL)"
+
+$extra
+
+COMPUTE,     
+  fieldset=t6,     
+  formula="$formula"
+
+WRITE,       
+  fieldset=t6,     
+  target="$level.$var.$step.out"
 EOF
 
-          else
+f=$level.$var.$step.out
+if [[ $vart = $u100 ]] ; then
+  grib_set -s paramId=006 $f $f.m
+  mv $f.m $f
+elif [[ $vart = $v100 ]] ; then
+  grib_set -s paramId=007 $f $f.m
+  mv $f.m $f
+fi
+done # step
 
-            level=000
-            $MARS_CMD << EOF
-              RETRIEVE,
-#               database=$MARS_RETR_DB,
-                CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-                TYPE=FCMEAN,
-                STREAM =  enfo,
-                NUMBER  = 0/TO/$NTOTAL,
-                DATE=$LDATE,
-                PARAM   = $var,
-                TIME=00,
-                STEP=$step,
-                SOURCE=${level}.${var}.${step}.input,
-                fieldset=t1
-              RETRIEVE,
-                TYPE=EM,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$LDATE,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t2
-              COMPUTE,
-                fieldset=t3,
-                formula="repeat(t2,$FCTOTAL)"
-              COMPUTE,
-                fieldset=t4,
-                formula="t1-t3"
-              WRITE,
-                fieldset=t4,
-                target="$level.$var.$step.out"
+cat *.out > fileanom
+gribTablesVersionNo=171; gribber
+smsevent fcmean
+;;
+
+# TYPE=em
+# case $P in 
+
+$ra_tp|$ra_sf|$ra_sund) # 228
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, 
+    EXPVER=$WM_EXPVER_RET, 
+    LEVTYPE=SFC,
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    PARAM   = $vart, # $ra_tp/$ra_sf/$ra_sund,
+    TIME=00,
+    STEP=${STEPS},
+    TARGET="000.[PARAM].[STEP].input"
+  RETRIEVE, 
+    EXPVER=$EXPVER_EFHS,
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE,
+    # PARAM   = $vart, # $ra_tp/$ra_sf/$ra_sund,
+    TARGET="000.[PARAM].[STEP].clim"
 EOF
 
-          fi
+var=`echo $vart | cut -d\. -f1`
+for step in `echo $STEPS | tr '/' ' '`; do
+level=000
+formula="t1-t3"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
 
-        done
-      done
+RETRIEVE, 
+  DATE=$HDATE1,   
+  fieldset=t4
 
-      cat *.out > fileanom
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
-  done # PARAMS
-fi   # TYPE fcmean
+COMPUTE,  
+  fieldset=t5,    
+  formula=\"repeat(t4,$FCTOTAL)\""
+formula="t1-(t3*3+t5*4)/7"
+fi
 
-if [[ $TYPES = @(all|em) ]]; then
-  TYPE=em
-  for P in $PARAMS; do
-    if [[ $P = @(228|all) ]] ; then
-      PARAM=228
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, 
+    TYPE=FCMEAN,
+    STREAM =  enfo,
+    NUMBER  = 0/TO/$NTOTAL,
+    DATE=$LDATE,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=$step,
+    fieldset=t1
 
-      $MARS_CMD << EOF
-        RETRIEVE,
-#         database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC,
-          TYPE=FCMEAN,
-          STREAM =  enfo,
-          NUMBER  = 0/TO/$NTOTAL,
-          DATE=$LDATE,
-          PARAM   = $ra_tp/$ra_sf/$ra_sund, #    PARAM   = 228.172/144.172/189.172,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="000.[PARAM].[STEP].input"
+  RETRIEVE,
+    TYPE=$TYPEEM,
+    EXPVER=$EXPVER_EFHS, STREAM =  efhs,
+    DATE=$HDATE, # HDATE0 LDATE
+    fieldset=t2
 
-        RETRIEVE,
-#        database=$MARS_RETR_DB,
-          CLASS=$CLASS, EXPVER=$EXPVER_EFHS, LEVTYPE=SFC, 
-          TYPE=EM,
-          STREAM =  efhs,
-          DATE=$HDATE,
-          PARAM   = $ra_tp/$ra_sf/$ra_sund, #    PARAM   = 228.172/144.172/189.172,
-          TIME=00,
-          STEP=${STEPS},
-          TARGET="000.[PARAM].[STEP].clim"
+COMPUTE, 
+  fieldset=t3,    
+  formula="repeat(t2,$FCTOTAL)"
 
-EOF
+$extra
 
-      for vart in  $ra_tp $ra_sf $ra_sund ; do
-        var=`echo $vart | cut -d\. -f1`
-        for step in $lweek ; do
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
 
-          if [[ ${SUNDAY:-false} = true ]] ; then
-
-            level=000
-            $MARS_CMD << EOF
-              RETRIEVE,
-#               database=$MARS_RETR_DB,
-                CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-                TYPE=FCMEAN,
-                STREAM =  enfo,
-                NUMBER  = 0/TO/$NTOTAL,
-                DATE=$LDATE,
-                PARAM   = $var,
-                TIME=00,
-                STEP=$step,
-                SOURCE=${level}.${var}.${step}.input,
-                fieldset=t1
-              RETRIEVE,
-                TYPE=EM,
-                STEP=$step,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$HDATE0,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t2
-              COMPUTE,
-                fieldset=t3,
-                formula="repeat(t2,$FCTOTAL)"
-              RETRIEVE,
-                TYPE=EM,
-                STEP=$step,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$HDATE1,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t4
-              COMPUTE,
-                fieldset=t5,
-                formula="repeat(t4,$FCTOTAL)"
-              COMPUTE,
-                fieldset=t4,
-                formula="t1-(t3*4+t5*4)/7"
-              WRITE,
-                fieldset=t4,
-                target="$level.$var.$step.out"
+WRITE,   
+  fieldset=t6, 
+  target=$level.$var.$step.out
 EOF
 
-          else
-
-            level=000
-            $MARS_CMD << EOF
-              RETRIEVE,
-#               database=$MARS_RETR_DB,
-                CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-                TYPE=FCMEAN,
-                STREAM =  enfo,
-                NUMBER  = 0/TO/$NTOTAL,
-                DATE=$LDATE,
-                PARAM   = $var,
-                TIME=00,
-                STEP=$step,
-                SOURCE=${level}.${var}.${step}.input,
-                fieldset=t1
-              RETRIEVE,
-                TYPE=EM,
-                EXPVER=$EXPVER_EFHS,
-                STREAM =  efhs,
-                DATE=$LDATE,
-                SOURCE=${level}.${var}.${step}.clim,
-                fieldset=t2
-              COMPUTE,
-                fieldset=t3,
-                formula="repeat(t2,$FCTOTAL)"
-              COMPUTE,
-                 fieldset=t4,
-                 formula="t1-t3"
-              WRITE,
-                 fieldset=t4,
-                 target="$level.$var.$step.out"
-EOF
-
-          fi
-
-        done
-      done
+done # step
 
 #
 # Accumulated variables
 #
 
-      cat *.out > fileanom
-      cat > rule_file << EOF
-set gribTablesVersionNo=173;
-write;
-EOF
-      . gribber
-    fi
+cat *.out > fileanom
+gribTablesVersionNo=173; gribber
+smsevent fcmean
+;;
+*) echo ;;
+esac
 
-    if [[ $P = @(129|all) ]] ; then
-      PARAM=129
-
+TYPE=em
+# case $P 
+echo "$vart | $z | $u | $v | $t"
+case $vart in $z | $u | $v | $t | 130.128 )  # 129
 #
 # 2. Weekly mean ensemble means
 #
-
-#
 #     Pressure level fields (SH and GG)
 #     ----------------------------------------------------------
-
 # Retrieves weekly means of the real-time forecast
 
-      if [[ ${SUNDAY:-false} = true ]] ; then
+formula="t1-t2"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="RETRIEVE,
+    EXPVER=$EXPVER_EFHS,
+    STREAM = efhs, 
+    TYPE=$TYPEEM, 
+    STEP=${STEPS}, ##
+    DATE=$HDATE1,
+    fieldset=t3"
+formula="t1-(t2*3+t3*4)/7"
+fi
 
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-#           PARAM   = 129.128/131.128/132.128/130.128,
-            PARAM   = $z/$u/$v/$t,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-         RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            STEP=${STEPS},
-            DATE=$HDATE0,
-            fieldset=t2
-         RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            STEP=${STEPS},
-            DATE=$HDATE1,
-            fieldset=t3
-         COMPUTE,
-           fieldset=t4,
-           formula="t1-(t2*4+t3*3)/7"
-         WRITE,
-           fieldset=t4,
-           target=fileanom
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE=$TYPEEM,
+    STREAM =  enfo,
+    DATE=$LDATE,
+    LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
+    PARAM   = $vart, # $z/$u/$v/$t,
+    TIME=00,
+    STEP=${STEPS},
+    FIELDSET=t1
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS, 
+    STREAM =  efhs,
+    TYPE=$TYPEEM,    
+    STEP=${STEPS}, ##
+    DATE=$HDATE,
+    fieldset=t2
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE,   
+  fieldset=t6, 
+  target="fileanom"
+EOF
+
+gribTablesVersionNo=171; gribber
+smsevent em
+;;
+
+# case $P in 
+$q) 
+
+formula="t1-t2"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS, 
+    STEP=${STEPS}, 
+    TYPE=$TYPEEM, 
+    STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t3"
+formula="t1-(t2*3+t3*4)/7"
+fi
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE=$TYPEEM,
+    STREAM =  enfo,
+    DATE=$LDATE,
+    LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
+    PARAM   = $vart,
+    TIME=00,
+    STEP=${STEPS},
+    FIELDSET=t1
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS,
+    STEP=${STEPS}, ##
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE0, # LDATE
+    fieldset=t2
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE,   
+  fieldset=t6, 
+  target="fileanom"
 EOF
     
-      else
+gribTablesVersionNo=171; gribber
+smsevent em
+;;
+# case $P in 
 
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-#           PARAM   = 129.128/131.128/132.128/130.128,
-            PARAM   = $z/$u/$v/$t,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-         RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$HDATE,
-            fieldset=t2
-         COMPUTE,
-           fieldset=t3,
-           formula="t1-t2"
-         WRITE,
-           fieldset=t3,
-           target=fileanom
-EOF
-
-      fi
-    
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
-
-    if [[ $P = @(133|all) ]] ; then
-      PARAM=133
-##################### 133
-
-      if [[ ${SUNDAY:-false} = true ]] ; then
-
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-            PARAM   = $q,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            STEP=${STEPS},
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$HDATE0,
-            fieldset=t2
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            STEP=${STEPS},
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$HDATE1,
-            fieldset=t3
-          COMPUTE,
-           fieldset=t4,
-           formula="t1-(t2*4+t3*3)/7"
-         WRITE,
-           fieldset=t4,
-           target=fileanom
-EOF
-
-      else
-  
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 1000/925/850/700/500/400/300/200/100/50/10,
-            PARAM   = $q,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$LDATE,
-            fieldset=t2
-          COMPUTE,
-            fieldset=t3,
-            formula="t1-t2"
-          WRITE,
-            fieldset=t3,
-            target=fileanom
-EOF
-
-      fi
-    
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
-
-    if [[ $P = @(001|all) ]] ; then
-      PARAM=001
+$strf|$vpot) # 001
 #
 #     Velocity Potential and Streamfunction
 #     ----------------------------------------------------------
-
 # Retrieves weekly means of the real-time forecast
 
-      if [[ ${SUNDAY:-false} = true ]] ; then
-  
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 200,
-            PARAM   = $strf/$vpot,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            STEP=${STEPS},
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$HDATE0,
-            fieldset=t2
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            STEP=${STEPS},
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$HDATE1,
-            fieldset=t3
-          COMPUTE,
-            fieldset=t4,
-            formula="t1-(t2*4+t3*3)/7"
-          WRITE,
-            fieldset=t4,
-            target=fileanom
+formula="t1-t2"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra=" RETRIEVE,
+    EXPVER=$EXPVER_EFHS, 
+    STEP=${STEPS}, 
+    TYPE=$TYPEEM, 
+    STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t3"
+formula="t1-(t2*3+t3*4)/7"
+fi
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    TYPE=$TYPEEM,
+    STREAM =  enfo,
+    DATE=$LDATE,
+    LEVEL   = 200,
+    PARAM   = $P, # $strf/$vpot,
+    TIME=00,
+    STEP=${STEPS},
+    FIELDSET=t1
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS,
+    STEP=${STEPS}, ##
+    TYPE=$TYPEEM,
+    STREAM =  efhs,
+    DATE=$HDATE0, # $LDATE
+    fieldset=t2
+
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE,   
+  fieldset=t6, 
+  target="fileanom"
 EOF
-
-      else
-
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            LEVEL   = 200,
-            PARAM   = $strf/$vpot,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$LDATE,
-            fieldset=t2
-          COMPUTE,
-            fieldset=t3,
-            formula="t1-t2"
-          WRITE,
-            fieldset=t3,
-            target=fileanom
-EOF
-
-      fi
     
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
+gribTablesVersionNo=171; gribber
+smsevent em
+;;
 
-    if [[ $P = @(078|all) ]] ; then
-      PARAM=078
+# case $P in 
+$tclw|$tciw|$mn2t6|$mx2t6|$tcw|$tcwv|$msl|$u10|$v10|$t2|$mx2t|$mn2t|$tcc|$stl1|$d2|$sd|$rsn|$u100|$v100|$cape|$sst) # 078
 #
 #     Surface fields
 #     -----------------
-
 # Retrieves weekly means of the real-time forecast
-
-#
 #
 # Instantaneous variables
 #
 
-      if [[ ${SUNDAY:-false} = true ]] ; then
+formula="t1-t2"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra="
+  RETRIEVE,
+    EXPVER=$EXPVER_EFHS, TYPE=$TYPEEM, STEP=${STEPS}, STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t3"
+formula="t1-(t2*3+t3*4)/7"
+fi
 
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            PARAM   = $tclw/$tciw/$mn2t6/$mx2t6/$tcw/$tcwv/$msl/$u10/$v10/$t2/$mx2t/$mn2t/$tcc/$stl1,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-              EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STEP=${STEPS},
-            STREAM =  efhs,
-            DATE=$HDATE0,
-            fieldset=t2
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STEP=${STEPS},
-            STREAM =  efhs,
-            DATE=$HDATE1,
-            fieldset=t3
-          COMPUTE,
-            fieldset=t4,
-            formula="t1-(t2*4+t3*3)/7"
-          WRITE,
-            fieldset=t4,
-            target=fileanom
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    TYPE=$TYPEEM,
+    STREAM =  enfo,
+    DATE=$LDATE,
+    PARAM   = $P, # PLIST, # $tclw/$tciw/$mn2t6/$mx2t6/$tcw/$tcwv/$msl/$u10/$v10/$t2/$mx2t/$mn2t/$tcc/$stl1/$d2/$sd/$rsn/$u100/$v100/$cape/$sst,
+    TIME=00,
+    STEP=${STEPS},
+    FIELDSET=t1
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS,
+    TYPE=$TYPEEM,
+    STEP=${STEPS}, ##
+    STREAM =  efhs,
+    DATE=$HDATE0,
+    fieldset=t2
+$extra
+
+COMPUTE,   
+	   fieldset=t6,   
+	   formula="$formula"
+
+WRITE,     
+	   fieldset=t6,
+	   target="fileanom"
 EOF
+
+f=fileanom
+if [[ $vart = $u100 ]] ; then
+  grib_set -s paramId=006 $f $f.m
+  mv $f.m $f
+fi
+if [[ $vart = $v100 ]] ; then
+  grib_set -s paramId=007 $f $f.m
+  mv $f.m $f
+fi
     
-      else
+gribTablesVersionNo=171; gribber
+smsevent em
+;;
 
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            PARAM   = $tclw/$tciw/$mn2t6/$mx2t6/$tcw/$tcwv/$msl/$u10/$v10/$t2/$mx2t/$mn2t/$tcc/$stl1,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$LDATE,
-            fieldset=t2
-          COMPUTE,
-            fieldset=t3,
-            formula="t1-t2"
-          WRITE,
-            fieldset=t3,
-            target=fileanom
+# case
+$ra_sf|$ra_tp|$ra_sund) 
+
+formula="t1-t2"
+extra=""
+if [[ ${MONDAY:-false} = true ]] ; then
+extra=" RETRIEVE,
+    EXPVER=$EXPVER_EFHS, TYPE=$TYPEEM, STEP=${STEPS}, STREAM =  efhs, ##
+    DATE=$HDATE1,
+    fieldset=t3"
+formula="t1-(t2*3+t3*4)/7"
+fi
+
+$MARS_CMD <<EOF
+  RETRIEVE,    $database
+    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    TYPE=$TYPEEM,
+    STREAM =  enfo,
+    DATE=$LDATE,
+    PARAM   = $P, # $ra_sf/$ra_tp/$ra_sund,
+    TIME=00,
+    STEP=${STEPS},
+    FIELDSET=t1
+
+ RETRIEVE,
+    EXPVER=$EXPVER_EFHS,
+    TYPE=$TYPEEM, STEP=${STEPS}, ##
+    STREAM =  efhs,
+    DATE=$HDATE0, # $LDATE
+    fieldset=t2
+
+$extra
+
+COMPUTE, 
+  fieldset=t6, 
+  formula="$formula"
+
+WRITE,   
+  fieldset=t6, 
+  target="fileanom"
 EOF
 
-      fi
-    
-      cat > rule_file << EOF
-set gribTablesVersionNo=171;
-write;
-EOF
-      . gribber
-    fi
+gribTablesVersionNo=173; gribber
+smsevent em
+;;
+*) echo ;;
+esac
+done # param
 
-    if [[ $P = @(144|all) ]] ; then
-      PARAM=144
-#
-# Accumulated variables
-#
-
-      if [[ ${SUNDAY:-false} = true ]] ; then
-  
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            PARAM   = $ra_sf/$ra_tp/$ra_sund,
-#           PARAM   = 144/228/189,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STEP=${STEPS},
-            STREAM =  efhs,
-            DATE=$HDATE0,
-            fieldset=t2
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STEP=${STEPS},
-            STREAM =  efhs,
-            DATE=$HDATE1,
-            fieldset=t3
-          COMPUTE,
-            fieldset=t4,
-            formula="t1-(t2*4+t3*3)/7"
-          WRITE,
-            fieldset=t4,
-            target=fileanom
-EOF
-
-      else
-    
-        $MARS_CMD << EOF
-          RETRIEVE,
-#           database=$MARS_RETR_DB,
-            CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, 
-            TYPE=EM,
-            STREAM =  enfo,
-            DATE=$LDATE,
-            PARAM   = $ra_sf/$ra_tp/$ra_sund,
-#           PARAM   = 144/228/189,
-            TIME=00,
-            STEP=${STEPS},
-            FIELDSET=t1
-          RETRIEVE,
-            EXPVER=$EXPVER_EFHS,
-            TYPE=EM,
-            STREAM =  efhs,
-            DATE=$LDATE,
-            fieldset=t2
-          COMPUTE,
-            fieldset=t3,
-            formula="t1-t2"
-          WRITE,
-            fieldset=t3,
-            target=fileanom
-EOF
-
-      fi
-    
-      cat > rule_file << EOF
-set gribTablesVersionNo=173;
-write;
-EOF
-      . gribber
-    fi
-  done # PARAM
-fi   # TYPE em
-
+# ok some parameters may not generate grib file - this ensure good total number
+# touch  $WDIR/prob_$EPSLEG/wmanom${P}.fcmean.grib 
+# touch  $WDIR/prob_$EPSLEG/wmanom${P}.$TYPEEM.grib 
 %include <endt.h>
 %include <step2.h>

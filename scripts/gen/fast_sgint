@@ -88,7 +88,7 @@ else
 fi
 sptogp -s spsfcout -G gptmp $type $lingr -p $XDATA/ifs 1>sptogp_out 2>&1 || { cat sptogp_out ; exit 1; }
   
-climdir=$XDATA/$IFS_CYCLE/climate/${resol}${gtype}
+climdir=$XDATA/$IFS_CYCLE/${CLIMVERSION}/${resol}${gtype}
 timeint  -d $BASETIME  -c 174 -o alb_int    -i $climdir/month_alb
 timeint  -d $BASETIME  -c 15  -o aluvp_int  -i $climdir/month_aluvp
 timeint  -d $BASETIME  -c 16  -o aluvd_int  -i $climdir/month_aluvd
@@ -110,17 +110,6 @@ rm -f lail_int laih_int
 # Get GEMS/MACC surface data
 if [[ $LMACC = true ]] ; then
   get_gems_surface -f $gpout -r ${resol} -g ${gtype}
-fi
-
-# Ocean currents
-if [[ ${LECURR:=false} = true ]] ; then
-   for par in $ucurr $vcurr ; do 
-       grib_copy -w param=$par $gpin gpcurr_in
-       cinterpol -i gpcurr_in -o gpcurr_out -t $gpout
-       ls -l gpcurr_out
-       cat gpcurr_out >> $gpout
-       rm -f gpcurr_in gpcurr_out
-   done 
 fi
 
 /bin/rm alb_int aluvp_int aluvd_int alnip_int alnid_int  sdfor

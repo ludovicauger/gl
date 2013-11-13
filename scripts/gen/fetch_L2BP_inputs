@@ -1,0 +1,97 @@
+:
+#fetch_L2BP_inputs   version: 20130103
+
+set -euxv
+#=======================================================================
+#
+#     Script fetch_L2BP_inputs
+#     ------------------
+#
+#     Purpose     : Fetch files required as inputs to the Aeolus L2B processing
+#     -------
+#
+#     Usage       : fetch_L2BP_inputs
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : 
+#
+#=======================================================================
+set +v
+
+%include <cycle_times>
+
+process_dir=$DATA/aeolus_process
+# Create $process_dir, if not already present
+CHECK_DIR $process_dir
+
+# Create a directory for the L1B files if not already present
+CHECK_DIR $process_dir/L2BP_input_files
+
+# Create a directory for the current cycle, $BASETIME=yyyymmddhh
+CHECK_DIR $process_dir/L2BP_input_files/$BASETIME
+
+# Enter the directory
+cd $process_dir/L2BP_input_files/$BASETIME
+pwd
+
+# For AUX files with date dependency
+# extract date-time info for directory structure
+# $BASETIME=yyyymmddhh
+#           1234567890
+ddhh=`substring $BASETIME 7 10`
+yyyymm=`substring $BASETIME 1 6`
+
+#top_dir=ec:/emos/e/AEOL/            # Operational like directory
+top_dir=ec:/da7/emos_replica/AEOL/   # Temporary directory for testing
+source_dir_AUX=${top_dir}${yyyymm}/${ddhh}  # Where the current 
+                                            # cycle's date dependent AUX files should be archived
+
+# Get various AUX files from ECFS that are required for L2B processing
+#-----------------------------------------------------------------------
+
+# 1.  AUX_CAL file
+source_dir_cal=ec:/da7/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/FromAPF_EEformat
+ecp $source_dir_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.TGZ .
+
+# 2.  AUX_CLM file
+source_dir_clm=ec:/da7/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/Rerun_CY36R4_Nov24
+ecp $source_dir_clm/AE_TEST_AUX_CLM_L2_20010312T123456_20170312T123456_0001.TGZ .
+
+# 3. AUX_RBC file - this should be a date dependent file
+RBC_data_present='true'   # default value
+# Retrieve AUX_RBC file from the archive to the current directory
+ecp $source_dir_AUX/AE_*_AUX_RBC_L2*.tar.raw . || RBC_data_present='false'
+if [[ $RBC_data_present = 'false' ]]; then
+  echo "No AUX_RBC file has been found!  This file is critical to Aeolus L2B processing."
+fi
+
+# 4. AUX_PAR_2B file
+source_dir_AuxPar2B=ec:/da7/aeolus_GSOV/Part1/CT_4_01/Test_2009_04_14/ForIFS/For_CY37R3_Nov08  #for COPE L2BP v2.00 testing
+AUX_PAR_data_present='true'   # default value
+ecp $source_dir_AuxPar2B/AE_TEST_AUX_PAR_2B_20050331T000000_20180101T000000_0001.TGZ . || AUX_PAR_data_present='false'
+if [[ $AUX_PAR_data_present = 'false' ]]; then
+  echo "No AUX_PAR_2B file has been found!  This file is critical to Aeolus L2B processing."
+fi
+
+
+# 5. Job Order file
+source_dir_JobOrder=ec:/da7/aeolus_GSOV/Part1/IT_6_01/Reruns_201004/ForIFS/For_Ver2dot00_20121114
+filename_JobOrder=JobOrder.AeolusL2BP.xml_2007100200 #COPE v2.00 edit
+JobOrder_data_present='true'   # default value
+ecp $source_dir_JobOrder/${filename_JobOrder} . || JobOrder_data_present='false'
+if [[ $JobOrder_data_present = 'false' ]]; then
+  echo "No JobOrder file has been found!  This file is critical to Aeolus L2B processing."
+fi
+
+# Delete older directories to avoid using too much disk space
+
+# shift back 96 hours
+old_basetime=$( newdate  $BASETIME  -96 )
+
+rm -rf $process_dir/L2BP_input_files/$old_basetime
+
+exit
+

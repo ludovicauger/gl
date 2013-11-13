@@ -1,0 +1,68 @@
+:
+#mkabs_tcyctools      version:  20100114
+#=============================================
+#
+#    Script mkabs_tcyctools                                                     
+#    -----------------
+#                                                                      
+#    Purpose    :  make tcyctools absolutes
+#    -------
+#                                                                
+#    Usage      :  mkabs_tcyctools
+#    -----                                                             
+#                                                                      
+#    Parameters : None                                                 
+#    ----------                                                        
+#
+#    Modifications:
+#    -------------
+#
+#=============================================
+set -ex
+
+
+set -v
+#=============================================
+#
+# 1.  Unpack main program objects, and make executables
+#
+#=============================================
+set +v
+
+for image in max storm traj ; do 
+  ar xv $LIBS/libprepdata.a $image.o
+
+  exe=${image}.exe
+
+  libtrans=""
+
+  libifsaux="-lifsaux -lalgor $LIBHPM -lessl -lodbdummy"
+
+  if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+    if [[ $ARCH = ibm_power* ]] ; then
+      LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+      ld=`echo $LD | cut -c3-`
+    else
+      LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+      ld=`echo $LD | cut -c3-`
+    fi
+
+
+    $ld $LDRFLG -o ${BINS}/$exe $image.o \
+        -L$LIBS  -lprepdata $GRIB_API_LIB -lemos $libifsaux $libtrans \
+        -lmpi_serial -bloadmap:${LOGS}/$image.loadmap \
+        -bmap:${LOGS}/$image.loadmap
+
+  else
+    echo "unknown architecture $ARCH"
+    exit 1
+  fi
+
+  cat  ${LOGS}/$image.loadmap
+
+  chmod 755 ${BINS}/${exe}
+done
+
+
+exit
+

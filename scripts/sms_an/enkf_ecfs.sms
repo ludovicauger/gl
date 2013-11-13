@@ -1,0 +1,52 @@
+%manual
+DESCRIPTION
+
+  enkf_ecfs - Interpolate the high resolution data to lower
+            resolution for variational analysis
+
+            This runs immediately after the previous FC+6H
+            is done. (does not need the observations)
+
+            Fetch cycle-dependent bias corre1ection files
+
+DEPENDS ON
+
+  Previous forecast step 6 (fdblinks)
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+# QSUB -lPv 1
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+
+cat  >$TMPDIR/enkf_ecfs  <<\_eof_enkf_ecfs
+%include <enkf_ecfs>
+_eof_enkf_ecfs
+
+chmod u+x $TMPDIR/*
+
+./enkf_ecfs
+
+
+%include <endt.h>
+%include <step2.h>

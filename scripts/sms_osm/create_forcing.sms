@@ -1,0 +1,37 @@
+#!/bin/ksh
+%manual
+NAME
+
+ this task does ... 
+
+%end
+
+%include <qsub.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(%MEM%Mb)
+# @ user_priority = %PRIORITY:50%
+
+%include <trap.h>
+%include <config.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat  >$TMPDIR/extract_forcing.ksh <<\_eof_extract_forcing
+%include <extract_forcing.ksh>
+_eof_extract_forcing
+
+
+cat  >$TMPDIR/create_forcing.ksh <<\_eof_create_forcing
+%include <create_forcing.ksh>
+_eof_create_forcing
+
+chmod u+x $TMPDIR/*
+
+###########################################
+
+create_forcing.ksh
+
+###########################################
+
+set -eu
+
+%include <endt.h>

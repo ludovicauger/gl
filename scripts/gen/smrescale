@@ -1,5 +1,5 @@
 :
-#smrescale              version:  20100525
+#smrescale              version:  20101206
 set  -exv
 ########################################################################
 #
@@ -28,24 +28,31 @@ set  -exv
 #        ---------------------------
 #
 INIHTESSEL=${INIHTESSEL:=true}
+INIEBG=${INIEBG:=true}
 LEVGEN=${LEVGEN:=true}
 
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
 
-if [[ $LGHG = true ]] ; then
-  ghgsfc=${ghg_sfc}
+  if [[ $LGHG = true ]] ; then
+    ghgsfc=${ghg_sfc}
+  else
+    ghgsfc=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    aerosfc=${aero_sfc}
+  else
+    aerosfc=""
+  fi
 else
   ghgsfc=""
-fi
-if [[ $LAERO = true ]] ; then
-  aerosfc=${aero_sfc}
-else
   aerosfc=""
 fi
+
 
 #
 #
@@ -100,7 +107,7 @@ fi
 set  +v
 
 #    4.   Compute auxiliary to speed up per layer calculations
-mars << EOF
+$MARS_CMD << EOF
   read, source="$gginit_in", param=$slt, fieldset=slt7
   read, source="$gginit_in", param=$tvl, fieldset=tvl
   read, source="$gginit_in", param=$tvh, fieldset=tvh
@@ -110,7 +117,7 @@ mars << EOF
   compute, fieldset=rvl, formula="(tvl=1)*(0.90)+(tvl=2)*(0.85)+(tvl=7)*(0.70)+(tvl=8)*(0.)+(tvl=9)*(0.50)+(tvl=10)*(0.90)+(tvl=11)*(0.10)+(tvl=13)*(0.60)+(tvl=16)*(0.50)+(tvl=17)*(0.50)+(tvl=20)*(0.60)"
   compute, fieldset=veg, formula="min(1.,(cvh*rvh+cvl*rvl))+0."
   write  , fieldset=veg, target="veg.grib"
-  compute, fieldset=slt, formula="(slt7=7)*(2) + (slt7<>7)*slt7"
+  compute, fieldset=slt, formula="(slt7=7)*(2) + max(1,(slt7<>7)*slt7)"
   compute, fieldset=pwp, formula="(slt=1)*0.0591041+(slt=2)*0.1508044+(slt=3)*0.1327032+(slt=4)*0.2787078+(slt=5)*0.3347620+(slt=6)*0.2668439+0."
   write  , fieldset=pwp, target="pwp.grib"
   compute, fieldset=fcp, formula="(slt=1)*0.2423417+(slt=2)*0.3459388+(slt=3)*0.3823723+(slt=4)*0.4476815+(slt=5)*0.5405183+(slt=6)*0.6615797+0."
@@ -140,7 +147,7 @@ if [[ $INIHTESSEL = false && $LEVGEN = true ]] || [[ $force_opt = TH ]] ; then
   for PARAM in $swvl1 $swvl2 $swvl3 $swvl4
   do
 
-mars << EOF
+$MARS_CMD << EOF
   read, source="veg.grib"  , fieldset=veg
   read, source="pwp.grib"  , fieldset=pwp
   read, source="fcp.grib"  , fieldset=fcp
@@ -172,17 +179,30 @@ if [[ $INIHTESSEL = true && $LEVGEN = false ]] || [[ $force_opt = HT ]] ; then
 #
   for PARAM in $swvl1 $swvl2 $swvl3 $swvl4
   do
-
-mars << EOF
+  if [[ $INIEBG = true ]] ; then
+  $MARS_CMD << EOF
+  read, source="veg.grib"  , fieldset=veg
+  read, source="res.grib"  , fieldset=res
   read, source="pwp.grib"  , fieldset=pwp
   read, source="fcp.grib"  , fieldset=fcp
   read, source="$gginit_in", param=${PARAM}, fieldset=smh
-
-  compute, fieldset=smih,formula="(smh>0)*((smh-pwp)/(fcp-pwp))+0."
+  compute, fieldset=emn, formula="pwp*veg+res*(1-veg)"
+  compute, fieldset=smih,formula="(smh>0)*((smh-emn)/(fcp-emn))+0."
   compute, fieldset=sm,  formula="(smh>0)*(smih*(0.32275-0.1715)+0.1715)+0."
-  compute, fieldset=sm0, formula="(smh>0)*sm+(smh<=0)*0."
+  compute, fieldset=sm0, formula="(smh>0)*(sm>0)*sm+(smh<=0)*(sm<=0)*0."
   write, fieldset=sm0, target="fieldout.grib"
 EOF
+  else
+$MARS_CMD << EOF
+  read, source="pwp.grib"  , fieldset=pwp
+  read, source="fcp.grib"  , fieldset=fcp
+  read, source="$gginit_in", param=${PARAM}, fieldset=smh
+  compute, fieldset=smih,formula="(smh>0)*((smh-pwp)/(fcp-pwp))+0."
+  compute, fieldset=sm,  formula="(smh>0)*(smih*(0.32275-0.1715)+0.1715)+0."
+  compute, fieldset=sm0, formula="(smh>0)*(sm>0)*sm+(smh<=0)*(sm<=0)*0."
+  write, fieldset=sm0, target="fieldout.grib"
+EOF
+ fi
  cat fieldout.grib >> rescale_output.grib
  rm -rf fieldout.grib
 done
@@ -193,7 +213,7 @@ fi
 #  Prepare the _gginit_out fields
 #=======================================================================
 #
-mars << EOF
+$MARS_CMD << EOF
  read,source="$gginit_in",
  param=$z/$lsm/$alb/$skt/$stl1/$stl2/$stl3/$stl4/
        $sd/$src/$skt/$ci/$tsn/$asn/$rsn/$sst/$istl1/$istl2/$istl3/$istl4/$chnk/

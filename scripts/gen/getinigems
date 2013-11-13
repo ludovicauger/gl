@@ -1,5 +1,5 @@
 :
-#getinigems        version:  20100630
+#getinigems        version:  20110603
 #=====================================================
 #                                                                     
 #    Script getinigems                                                    
@@ -20,7 +20,9 @@ set -eux
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 grid=$( gaussgr -r $RESOL -g $GTYPE )
 
@@ -28,87 +30,134 @@ grid=$( gaussgr -r $RESOL -g $GTYPE )
 #   Create initial state for GEMS greenhouse gases.
 #=======================================================================
 
-if [[ $LLCO2 = true && $INIGHG = false ]] ; then
+if [[ $INIGHG = true ]] ; then
 
-  basetime_co2=$(newdate  $BASETIME  -6)
-  date_co2=$(echo $basetime_co2 | cut -c 1-8)
-  hour_co2=$(echo $basetime_co2 | cut -c 9-10)
+  if [[ $IFSMODE = an ]] ; then
 
-  if [[ $hour_co2 = "00" || $hour_co2 = "12" ]] ; then
-    date_co2=$date_co2
-    hour_co2=$hour_co2
-    step_co2=0
+     basetime_ghg=$(newdate  $BASETIME  -6)
+     date_ghg=$(echo $basetime_ghg | cut -c 1-8)
+     hour_ghg=$(echo $basetime_ghg | cut -c 9-10)
+
+     time_ghg_an=$(($hour_ghg + $PERIOD))
+     step_ghg_an=0
+
+     time_ghg_fc=0
+     step_ghg_fc=$(($hour_ghg + $PERIOD))
+
   else
-    step_co2=6
-    datehour_co2=$(newdate  $date_co2$hour_co2  -$step_co2)
-    date_co2=$(echo $datehour_co2 | cut -c 1-8)
-    hour_co2=$(echo $datehour_co2 | cut -c 9-10)
+
+     basetime_ghg=$BASETIME
+     date_ghg=$(echo $basetime_ghg | cut -c 1-8)
+     hour_ghg=$(echo $basetime_ghg | cut -c 9-10)
+
+     time_ghg_an=$(($hour_ghg ))
+     step_ghg_an=0
+
+     time_ghg_fc=$(($hour_ghg ))
+     step_ghg_fc=0
+  fi
+
+fi
+
+if [[ $LLCO2 = true && $INIGHG = true ]] ; then
+
+  if [[ ${GHG_CO2_INITYPE} = "an" ]] ; then 
+    time_co2=$time_ghg_an
+    step_co2=$step_ghg_an
+  else 
+    time_co2=$time_ghg_fc
+    step_co2=$step_ghg_fc
   fi
   
-  if [[ $FSFAMILY = /gfc && $BASETIME -ne $INIBEGINDATE ]] ; then
-    expver_co2=$EXPVER
-    basetime_co2=$(newdate  $BASETIME  -$INIBY)
-    date_co2=$(echo $basetime_co2 | cut -c 1-8)
-    hour_co2=$(echo $basetime_co2 | cut -c 9-10)
-    step_co2=$INIBY
-    type_co2="fc"
-  else
-    expver_co2="ey2o"
-    hour_co2=18
-    step_co2=0
-    type_co2="an"
-  fi
-  offset_co2=0.0
-  
-  mars  <<EOF
+  $MARS_CMD  <<EOF
+
   retrieve,
-    param=61.210,target="ggco2",expver=ey2o,time=6,step=12,resol=av,
-    type=$type_co2,levtype=ml,levelist=1/TO/60,date=20030101,grid=$grid,
-    class=rd,repres=gg,gaussian=reduced
+    param=61.210,target="ggco2",expver=${GHG_CO2_INIEXPVER},time=${time_co2},step=${step_co2},resol=av,
+    type=${GHG_CO2_INITYPE},levtype=ml,levelist=1/TO/$GHG_CO2_INILEVELS,date=$date_ghg,grid=$grid,
+    class=${GHG_CO2_INICLASS},repres=gg,gaussian=reduced
 EOF
+
+  if [[ $GHG_CO2_INILEVELS -ne $LEVELS ]]; then
+     echo 'need to vetical ggco2 from ' $GHG_CO2_INILEVELS ' levels to ' $LEVELS 
+     mv ggco2 ggco2_L$GHG_CO2_INILEVELS
+
+     #
+     # Prepare the namvert namelist
+     #
+     echo '&VDATA' > ./namvert
+     echo NLEVI=$GHG_CO2_INILEVELS, >> ./namvert
+     echo NLEVO=$LEVELS, >> ./namvert
+     echo FILEI='"'ggco2_L$GHG_CO2_INILEVELS'"', >> ./namvert
+     echo FILEO='"'ggco2'"'/ >> ./namvert
+     #
+     # Prepare the namhyb namelist
+     #
+     echo '&NAMVV' > ./namhyb
+     cat ${XDATA}/ifs/vtable_L${GHG_CO2_INILEVELS} | sed -e 's/DVALH/DVALHI/' -e 's/DVBH/DVBHI/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+     cat ${XDATA}/ifs/vtable_L${LEVELS} | sed -e 's/DVALH/DVALHO/' -e 's/DVBH/DVBHO/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+     echo "/" >>  ./namhyb
+     #
+     # Launch the interpolation
+     #
+     cat ./namvert
+     cat ./namhyb
+     if [[ ! -h vert_interpol ]] ; then 
+       ln -s -f ${BINS}/vert_interpol . 
+     fi  
+     ./vert_interpol
+  fi
 
   mv ggco2 $WDIR/ggco2
 
 fi
 
-if [[ $LLCH4 = true && $INIGHG = false ]] ; then
+if [[ $LLCH4 = true && $INIGHG = true ]] ; then
 
-  basetime_ch4=$(newdate  $BASETIME  -6)
-  date_ch4=$(echo $basetime_ch4 | cut -c 1-8)
-  hour_ch4=$(echo $basetime_ch4 | cut -c 9-10)
-
-  if [[ $hour_ch4 = "00" || $hour_ch4 = "12" ]] ; then
-    date_ch4=$date_ch4
-    hour_ch4=$hour_ch4
-    step_ch4=0
-  else
-    step_ch4=6
-    datehour_ch4=$(newdate  $date_ch4$hour_ch4  -$step_ch4)
-    date_ch4=$(echo $datehour_ch4 | cut -c 1-8)
-    hour_ch4=$(echo $datehour_ch4 | cut -c 9-10)
+  if [[ ${GHG_CH4_INITYPE} = "an" ]] ; then 
+    time_ch4=$time_ghg_an
+    step_ch4=$step_ghg_an
+  else 
+    time_ch4=$time_ghg_fc
+    step_ch4=$step_ghg_fc
   fi
+
   
-  if [[ $FSFAMILY = /gfc && $BASETIME -ne $INIBEGINDATE ]] ; then
-    expver_ch4=$EXPVER
-    basetime_ch4=$(newdate  $BASETIME  -$INIBY)
-    date_ch4=$(echo $basetime_ch4 | cut -c 1-8)
-    hour_ch4=$(echo $basetime_ch4 | cut -c 9-10)
-    step_ch4=$INIBY
-    type_ch4="fc"
-  else
-    expver_ch4="f46b"
-    hour_ch4=18
-    step_ch4=0
-    type_ch4="an"
-  fi
-  offset_ch4=0.0
-
-  mars  <<EOF
+  $MARS_CMD  <<EOF
   retrieve,
-    param=62.210,target="ggch4",expver=f46b,time=6,step=12,resol=av,
-    type=$type_ch4,levtype=ml,levelist=1/TO/60,date=20030110,grid=$grid,
-    class=rd,repres=gg,gaussian=reduced
+    param=62.210,target="ggch4",expver=${GHG_CH4_INIEXPVER},time=${time_ch4},step=${step_ch4},resol=av,
+    type=${GHG_CH4_INITYPE},levtype=ml,levelist=1/TO/$GHG_CH4_INILEVELS,date=$date_ghg,grid=$grid,
+    class=${GHG_CH4_INICLASS},repres=gg,gaussian=reduced
 EOF
+
+  if [[ $GHG_CH4_INILEVELS -ne $LEVELS ]]; then
+     echo 'need to vetical ggch4 from ' $GHG_CH4_INILEVELS ' levels to ' $LEVELS 
+     mv ggch4 ggch4_L$GHG_CH4_INILEVELS
+
+     #
+     # Prepare the namvert namelist
+     #
+     echo '&VDATA' > ./namvert
+     echo NLEVI=$GHG_CH4_INILEVELS, >> ./namvert
+     echo NLEVO=$LEVELS, >> ./namvert
+     echo FILEI='"'ggch4_L$GHG_CH4_INILEVELS'"', >> ./namvert
+     echo FILEO='"'ggch4'"'/ >> ./namvert
+     #
+     # Prepare the namhyb namelist
+     #
+     echo '&NAMVV' > ./namhyb
+     cat ${XDATA}/ifs/vtable_L${GHG_CH4_INILEVELS} | sed -e 's/DVALH/DVALHI/' -e 's/DVBH/DVBHI/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+     cat ${XDATA}/ifs/vtable_L${LEVELS} | sed -e 's/DVALH/DVALHO/' -e 's/DVBH/DVBHO/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+     echo "/" >>  ./namhyb
+     #
+     # Launch the interpolation
+     #
+     cat ./namvert
+     cat ./namhyb
+     if [[ ! -h vert_interpol ]] ; then 
+       ln -s -f ${BINS}/vert_interpol . 
+     fi  
+     ./vert_interpol 
+  fi
 
   mv ggch4 $WDIR/ggch4
 
@@ -119,13 +168,16 @@ fi
 #=======================================================================
 
 if [[ $LAERO = true && $INIAERO = false ]] ; then
-   mars << **EOF**
-    retrieve,type=fc,levtype=ml,levelist=1/TO/60,date=20091130,time=6,step=12,
+
+  export MARS_MULTITARGET_STRICT_FORMAT=1
+
+   $MARS_CMD << **EOF**
+    retrieve,type=fc,levtype=ml,levelist=1/TO/60,date=20061231,time=6,step=12,
     param=1.210/2.210/3.210/4.210/5.210/6.210/7.210/8.210/9.210/10.210/11.210/12.210,
     resol=av,target="outupp_tracers_[param]",repres=gg,
-    grid=$grid,gaussian=reduced,expver=f93i,class=RD
+    grid=$grid,gaussian=reduced,expver=fbov,class=RD
 **EOF**
-mars <<**EOF**
+$MARS_CMD <<**EOF**
 read,
  fieldset = field1,
  source   = "outupp_tracers_1"
@@ -171,7 +223,7 @@ write,
  target   = "outupp_tracers_totmr"
 **EOF**
 
-  grib_set  -s short_name=aerlg  outupp_tracers_totmr  outupp_tracers_totmr_modified
+  grib_set  -s shortName=aerlg  outupp_tracers_totmr  outupp_tracers_totmr_modified
   cat  outupp_tracers_1 outupp_tracers_2 outupp_tracers_3 outupp_tracers_4 outupp_tracers_5  \
        outupp_tracers_6 outupp_tracers_7 outupp_tracers_8 outupp_tracers_9 outupp_tracers_10 \
        outupp_tracers_11 outupp_tracers_12 outupp_tracers_totmr_modified > $WDIR/ggaero

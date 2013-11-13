@@ -192,7 +192,7 @@ echo "SCALE_FACTOR = $SCALE_FACTOR"
 
 # get output land-sea mask (defines output Gaussian grid)
 #
-lsmout=$XDATA/${IFS_CYCLE}/climate/${RESOL}l_2/lsmoro
+lsmout=$XDATA/${IFS_CYCLE}/${CLIMVERSION}/${RESOL}l_2/lsmoro
 cp $lsmout lsmask_out
 
 #===================================================
@@ -229,7 +229,7 @@ if [ $NANAPL -gt 0 ] ; then
     READ,SOURCE="ma_datains",PARAM=V,LEVEL=$LEVLISTT,TARGET="${ECPLFILE}_V"
     READ,SOURCE="ma_dataing",PARAM=Q,LEVEL=$LEVLISTQ,TARGET="${ECPLFILE}_Q"
 EOF1
-  mars dirsma
+  $MARS_CMD dirsma
   /bin/rm -f ma_datains ma_dataing
 
 #=========================================
@@ -260,7 +260,7 @@ EOF1
        READ,SOURCE="$MAFILEIN",PARAM=V,LEVEL=$LEVLISTT,TARGET="madatain_V"
        READ,SOURCE="$MAFILEIN",PARAM=R,LEVEL=$LEVLISTQ,TARGET="madatain_R"
 EOF1
-      mars dirs1
+      $MARS_CMD dirs1
 
       for PARAM in T U V R
       do
@@ -315,7 +315,7 @@ EOF1
       WRITE,FIELDSET=sum_diff,TARGET="ma_diff_$PARAM"
 EOF1
     /bin/rm -f ma_diff_$PARAM  
-    mars dirs1
+    $MARS_CMD dirs1
 #
 # interpolate pressure level differences to model levels
     /bin/rm -f ma_diff_ml_$PARAM 
@@ -357,7 +357,7 @@ cat > dirs1 << EOF1
  COMPUTE,FIELDSET=sumq,FORMULA="max(0.0,ecq+perq)"
  WRITE,FIELDSET=sumq,TARGET="ma_ana_new_mlgg"
 EOF1
-  mars dirs1
+  $MARS_CMD dirs1
 
   ma_replacefields -i $ECMLSHFILE -r ma_ana_new_mlsp -o $MAMLSHFILE -c "$CENTRES" -C $INIMACONS $header_opt
 #  /bin/rm -f ma_ana_new_mlsp
@@ -409,7 +409,7 @@ cat > dirs1 << EOF1
  COMPUTE,FIELDSET=sumq,FORMULA="max(0.0,ecq+perq-(ecq-mfq)/$SCALE_FACTOR)"
  WRITE,FIELDSET=sumq,TARGET="ma_ana_new_mlgg"
 EOF1
-  mars dirs1
+  $MARS_CMD dirs1
 
   ma_replacefields -i $ECMLSHFILE -r ma_ana_new_mlsp -o $MAMLSHFILE -c "$CENTRES" -C $INIMACONS $header_opt
 #  /bin/rm -f ma_ana_new_mlsp

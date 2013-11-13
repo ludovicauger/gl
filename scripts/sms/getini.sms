@@ -42,8 +42,8 @@ METAPPS
 
 %end
 %include <qsub.h>
-# QSUB -lT 200
-# QSUB -lt 200
+# QSUB -lT 2000
+# QSUB -lt 2000
 # @ user_priority = %PRIORITY%
 
 %include <step1.h>
@@ -77,6 +77,11 @@ cat  >$TMPDIR/getmars  <<\_eof_getmars
 %include <getmars>
 _eof_getmars
 
+cat  >$TMPDIR/getrelax  <<\_eof_getrelax
+%include <getrelax>
+_eof_getrelax
+
+
 cat  >$TMPDIR/getcfs  <<\_eof_getcfs
 %include <getcfs>
 _eof_getcfs
@@ -89,21 +94,24 @@ cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
 %include <getgrbe>
 _eof_getgrbe
 
-cat  >$TMPDIR/getskfvecs  <<\_eof_getskfvecs
-%include <getskfvecs>
-_eof_getskfvecs
-
 cat  >$TMPDIR/ma_get_ana <<\_eof_ma_get_ana
 %include <ma_get_ana>
 _eof_ma_get_ana
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-cat  >$TMPDIR/getinigems  <<\_eof_getinigems
+  cat  >$TMPDIR/getinigems  <<\_eof_getinigems
 %include <getinigems>
 _eof_getinigems
+fi
+
+cat  >$TMPDIR/getsst  <<\_eof_getsst
+%include <getsst>
+_eof_getsst
 
 chmod u+x $TMPDIR/*
 
@@ -117,9 +125,17 @@ LWEAK4DVAR=${LWEAK4DVAR:=false}
 LEMISKF=${LEMISKF:=false}
 
 IFSMODE=%IFSMODE:$IFSMODE%
+PERIOD_4D=%PERIOD_4D:$PERIOD_4D%
 LWEAK4DVAR=%LWEAK4DVAR:$LWEAK4DVAR%
 LEMISKF=%LEMISKF:$LEMISKF%
-
+INISTEP_OBSTATFC=%INISTEP_OBSTATFC:0%
+INISTEP_OBSTATFC_FIRST=%INISTEP_OBSTATFC_FIRST:0%
+INISTEP_OBSTATFC_LAST=%INISTEP_OBSTATFC_LAST:0%
+if [[ $LENKF = true ]] ; then 
+  INIOFFSET=%INIOFFSET:$INIOFFSET%
+fi
+INIRAINSNOW=%INIRAINSNOW:$INIRAINSNOW%
+LSTAGE=%STAGE:=false%
 set +a
 
 getini

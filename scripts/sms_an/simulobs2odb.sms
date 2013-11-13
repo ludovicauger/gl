@@ -32,7 +32,7 @@ METAPS
 #========================================================================
 #  Define scripts
 #========================================================================
-
+%include <tmpdir.h>
 cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
 %include <create_ioassign>
 _eof_create_ioassign
@@ -59,7 +59,6 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-%include <tmpdir.h>
 
 ln -s $WDIR/* .
 

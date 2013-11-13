@@ -1,0 +1,13 @@
+CCPATHIFSAUX := $(CCRD)/ifsaux
+CCPATHCOPE := $(CCRD)/cope
+
+CCEXCLUDE :=
+CCEXCLUDE_FILES := README
+
+VPATH := $(CCPATHCOPE)/cope $(CCPATHCOPE)/cope/core $(CCPATHCOPE)/cope/columns \
+         $(CCPATHCOPE)/cope/table $(CCPATHCOPE)/cope/filters $(CCPATHCOPE)/cope/utils \
+	 $(CCPATHCOPE)/cope/math $(CCPATHCOPE)/cope/meteo \
+	 $(CCPATHCOPE)/tools $(CCPATHIFSAUX)/eclite \
+	 $(CCPATHCOPE)/cope/data
+
+PRECOMVPATH := $(CCPATHCOPE) $(subst -I, , $(ODB_CXX_INCLUDE))

@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from math import floor
 from sys import stdin
 
+FakeYearOnly = 'true'
+
 y2k = datetime(year=2000, month=1, day=1)
 
 for line in stdin:
@@ -12,5 +14,12 @@ for line in stdin:
     idays = floor(fdays)
     seconds = round ((fdays % idays) * 86400.0)
     d = y2k + timedelta(days=idays, seconds=seconds)
+    if FakeYearOnly == 'true':
+        #2016->2004
+        #d = d - timedelta(days=4383) #Fake_Year !
+        #20160306->20071001 for COPE and L2BP v2.00 tests
+        #d = d - timedelta(days=3079) #Fake_Year !
+        #20160306->20091001 for COPE and L2BP v2.00 tests
+        d = d - timedelta(days=2348) #Fake_Year !
     ymd_hms = d.strftime("%Y%m%d %H%M%S")
     print ymd_hms, rest.strip('\n')

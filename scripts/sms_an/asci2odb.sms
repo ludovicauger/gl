@@ -1,0 +1,149 @@
+%manual
+DESCRIPTION
+
+  asci2odb - Create ODB database ECMA from ASCII input files
+
+  The memory resident space needed is data dependent.
+  It is NPES * QSUB-value.
+
+DEPENDS ON
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/text2odb  <<\_eof_text2odb
+%include <text2odb>
+_eof_text2odb
+
+cat  >$TMPDIR/simulobs.pl  <<\_eof_simulobs
+%include <simulobs.pl>
+_eof_simulobs
+
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
+
+cat  >$TMPDIR/odbclean  <<\_eof_odbclean
+%include <odbclean>
+_eof_odbclean
+
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+cat  >$TMPDIR/odbf90  <<\_eof_odbf90
+%include <odbf90>
+_eof_odbf90
+
+cat  >$TMPDIR/odbgzip  <<\_eof_odbgzip
+%include <odbgzip>
+_eof_odbgzip
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/odb_compress  <<\_eof_odb_compress
+%include <odb_compress>
+_eof_odb_compress
+
+cat  >$TMPDIR/odbmerge  <<\_eof_odbmerge
+%include <odbmerge>
+_eof_odbmerge
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+export NPES_AN=%NPES_ECMA%
+
+dbname=ECMA
+task=$(echo %TASK% | perl -pe 's/^a2o_//;')
+
+#========================================================================
+#  Unpack ascii tarfiles and import into ODB; if any
+#========================================================================
+
+  path_option=
+  idb=0
+  files=$(ls -1d $WDIR/$task/asci_*IO0* || true)
+  for file in $files ; do
+   if [[ ! -d $file ]] ; then
+      idb=$((idb+1))
+      tdb=$WDIR/${idb}_${dbname}.${task}.asci
+      #- Clean up; be careful with using rm -r !!!
+      [[ -d $tdb ]] && rm -r $WDIR/${idb}_${dbname}.${task}.asci
+
+      ttask=${task}asci${idb}
+      ls -l $file
+      text2odb -i $file -l $dbname -t $ttask $path_option -s %NPOOLS% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
+      mv $WDIR/${dbname}.$ttask $tdb
+   fi
+  done
+
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

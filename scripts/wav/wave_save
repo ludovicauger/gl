@@ -1,5 +1,5 @@
 :
-#wave_save              version:  20100628
+#wave_save              version:  20110506
 set  -euxv
 
 #=======================================================================
@@ -45,7 +45,7 @@ if [[ $OD_MODE = true ]] ; then
 fi
 
 if [[ $OD_MODE = true ]] ; then
-  list="BNV BAV BFL BOS SAR INA RA2 RF2 RAJ RFJ ASA FJ2 AJ2"
+  list="BNV BAV BFL BOS SAR INA RA2 RF2 RAJ RFJ ASA FJ2 AJ2 AC2 FC2"
 else
   list="BNV INA"
 fi
@@ -54,7 +54,7 @@ wamanlen=${WAMANLEN:=-1}
 wamfclen=${WAMFCLEN:=-1}
 
 if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
-  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
     type=4V
   else
     type=FG

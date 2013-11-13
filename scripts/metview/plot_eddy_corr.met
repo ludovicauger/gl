@@ -1,0 +1,144 @@
+# Plotting module of Eddy correlations
+# Plots multiple Level Zonal mean Fluxes: APE variables MF01-MF70
+# P. Bechtold:  August 2011
+
+args = arguments()
+exps = args[1]
+dir  = args[2]
+
+var=['uv','uom','uu','omt','vt','vq','omq']
+typ=['sm','se','tm','te']
+TYP=['SM','SE','TM','TE']
+int=[6, 2.e-2, 30, 0.5, 8, 1.e-3, 2.e-5]
+
+outdir=dir
+#outdir='/vol/pascratch/pae/Plots/CLIM/'&exps[1]&'/'
+
+filnattr='nens4_200009_nmon12'
+
+datadir = getenv("PLOTDATA") 
+if (datadir="") then
+  datadir="."
+end if 
+datadir=datadir&"/"
+#outdir=datadir
+
+#-------------------------------------------------------------------
+
+
+nv=count(var)
+ntyp=count(typ)
+
+for n=1 to nv do
+
+cont = pcont(
+		legend	:	"on",
+		contour	:	"on",
+		contour_level_count	:	20,
+		contour_level_selection_type	:	'interval',
+                contour_interval:int[n],
+		contour_shade	:	"off",
+		contour_shade_method	:	"area_fill",
+		contour_label	:	"on",
+		contour_hilo	:	"on",
+                contour_line_plotting: 'split'
+		)
+
+disp_output(outdir&'meanfluxes_'&var[n]&'_'&exps[1]&'_'&filnattr&'.ps')
+display_window=build_layout(2,2)
+
+ nw=0
+ for t=1 to ntyp do
+   a=read(source:dir&'/'&'mf_'&typ[t]&'_'&var[n]&'_'&exps[1]&'.nc')
+ # a=read(source:dir&exps[1]&'/'&'mf_'&typ[t]&'_'&var[n]&'_'&exps[1]&'.nc')
+ #  b=read(source:dir&exps[2]&'/'&'mf_'&typ[t]&'_'&var[n]&'_'&exps[2]&'.nc')
+
+text1 = ptext(
+		text_user	:	"yes",
+                text_automatic:'no',
+		text_line_1	:	exps[1]&'  '&TYP[t]&' annual mean Flux '&var[n],
+                text_reference_character_height: 4.0,
+                text_quality:'high',
+		text_colour	:	"black",
+		legend_text_colour	:	"black"
+		)
+#text2 = ptext(
+#		text_user	:	"yes",
+#                text_automatic:'no',
+#		text_line_1	:	exps[2]&'  '&TYP[t]&' annual mean Flux '&var[n],
+#                text_reference_character_height: 4.0,
+#                text_quality:'high',
+#		text_colour	:	"black",
+#		legend_text_colour	:	"black"
+#		)
+
+  plot(display_window[t],a,text1,cont)
+
+ # plot(display_window[ntyp+t],b,text2,cont)
+ end for
+end for
+
+#------------------------------------------------------------------------------------------  
+function build_layout(nx,ny)
+average_view = averageview(
+		direction	:	"ew",
+		pressure_level_axis	:	"log",
+		page_frame	:	"off",
+                subpage_frame_thickness:4,
+                subpage_x_length:80,
+                area:[-90,-180,90,180]
+		)
+ix=1./nx
+iy=1./ny
+
+Page=[]
+
+    for y=1 to ny do
+     for x=1 to nx do
+
+        top=(y-1)*iy*100
+        bottom=y*iy*100
+        left=(x-1)*ix*100
+        right=x*ix*100
+
+        page = plot_page(
+                TOP  :  top,
+                BOTTOM  :  bottom,
+                LEFT  :  left,
+                RIGHT  :  right,
+                ROWS  :  1,
+                COLUMNS  :  1,
+                PAGE_X_GAP  :  0,
+                PAGE_Y_GAP  :  0,
+                VIEW  :  average_view
+                )
+        Page =Page & list(page)
+
+     end for
+    end for 
+
+
+display_window = plot_superpage(  
+    	LAYOUT_SIZE              :  'A4', 
+    	LAYOUT_ORIENTATION       :  'landscape', 
+    	CUSTOM_WIDTH             :  29.7, 
+    	CUSTOM_HEIGHT            :  21.0, 
+    	PAGES                    :  Page 
+     	) 
+    return display_window
+
+end build_layout
+#----------------------------------------------------------------------------------------------
+function disp_output(filename)
+    File = output(                                                                                           
+    FORMAT                   :  'POSTSCRIPT',
+    PRINT_OPTION             :  'VISIBLE',                                                                
+    DESTINATION              :  'FILE',    
+    NCOPIES                  :  1, 
+    FILE_NAME                :  filename,
+     PRINTER                  :  'ps_floor0', 
+        PRINTER_CUSTOMIZE        :  'NO'
+ )
+     setoutput(File)
+end disp_output                     
+#-----------------------------------------------------------------------------------------------

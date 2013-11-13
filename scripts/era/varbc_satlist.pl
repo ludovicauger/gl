@@ -1,5 +1,8 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl -w
 #
+
+use warnings;
 
 $in_satgrp_table= 0 ;
 while ( <STDIN> ) {

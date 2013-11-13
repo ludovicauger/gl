@@ -4,6 +4,7 @@
 FC        = xlf_wrap
 MPFC      = mpxlf90_r
 CC        = xlc_r
+CXX       = xlc++_r
 MPCC      = mpcc_r -qsmp=omp
 
 LEX      := flex -l -v
@@ -15,15 +16,18 @@ endif
 #F90FLAGS    = -C -c -qextname -q64=largetype -qarch=pwr5 -g  -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
 F90FLAGS    = -c -qextname -q64=largetype -qarch=pwr5 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
 CCFLAGS = -O2 -qarch=pwr3 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+CXXFLAGS = -O2 -qarch=pwr5 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 
 ifeq ($(F90_DEBUG),1)
   F90FLAGS  = -c -qextname -q64=largetype -qarch=pwr5 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
   CCFLAGS = -qnoopt -qarch=pwr3 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr5 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 ifeq ($(F90_DEBUG),2)
   F90FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr5 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) 
   CCFLAGS = -qnoopt -qarch=pwr3 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr5 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 

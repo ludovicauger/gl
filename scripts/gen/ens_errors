@@ -1,5 +1,5 @@
 :
-#ens_errors            version:  20100603
+#ens_errors            version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,8 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
+
 #=======================================================================
 # START OF ENSEMBLE FILTERING
 #=======================================================================
@@ -27,19 +29,15 @@ set  +v
 #   Extract error fields from FILTERED ENSEMBLE
 #=======================================================================
 
-unset GRIB_SAMPLES_PATH
 export ecfs_dir=$FSODB/$EXPVER/$BASETIME/
 
 edir=$WORK/eda_err
 CHECK_DIR $edir
 
-step_ens=$(( PERIOD / 2 ))
-fc_offset=$(( PERIOD_4D - WINDOW_OFFSET_4D - step_ens ))
-fc_start=$( newdate $BASETIME $fc_offset )
-date_ens=$( echo $fc_start | cut -c1-8 )
-time_ens=$( echo $fc_start | cut -c9-10 )
+date_ens=$( echo $NXBGTIME | cut -c1-8 )
+time_ens=$( echo $NXBGTIME | cut -c9-10 )
 
-ver_date=$( newdate $fc_start $step_ens )
+ver_date=$( newdate $NXBGTIME $BKG_STEP )
 ver_time=$( echo $ver_date | cut -c9-10 )
 
 PROC_NUM=1
@@ -56,14 +54,18 @@ fi
 ## compute ensemble forecasts for fields not in ##
 ## archive (GH,R)                               ##
 #=======================================================================
-
-for par in LNSP T U V VO Q O3 GH R ; do
+if [[ $STREAM = @(LWDA|lwda|ELDA|elda) ]] ; then
+  anoffsetstr="annoffset=$WINDOW_LENGTH_4D_TOT,"
+else
+  anoffsetstr=""
+fi
+for par in LNSP T U V VO Q O3 GH R UCDV UCTP UCLN ; do
   if [[ ! -f "${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time}" ]] ; then
-    mars<<eor0
+    $MARS_CMD <<eor0
       retrieve,
-        date=${date_ens},time=${time_ens},step=${step_ens},
+        date=${date_ens},time=${time_ens},step=${BKG_STEP},
         stream=${STREAM},type=es,class=$CLASS,expver=${EXPVER},
-        levtype=ml,levelist=1/to/${LEVELS},
+        levtype=ml,levelist=1/to/${LEVELS},$anoffsetstr
         repres=gg,grid=${ngrid},gaussian=$gausstype,
         param=${par},
         resol=${RESOL_ENS_ERRORS},
@@ -80,18 +82,18 @@ done # end do on par
 #=======================================================================
 
 fctime=$( newdate $BASETIME $PERIOD_4D )
-rm -f ${edir}/out_ua_ens_$fctime
-for par in LNSP T U V VO Q O3 GH R
+rm -f ${edir}/out_ua_ens_$fctime ${edir}/out_ua_ens_prescale_$fctime
+for par in LNSP T U V VO Q O3 GH R  UCDV UCTP UCLN 
 do
-  ${BINS}/sqrt_api -g ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} \
-                   -G ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}  \
-                   -O SQR
+  ${BINS}/sqrt -g ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} \
+               -G ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}  \
+               -O SQR
 
 #=======================================================================
 ## Perform Regional ADAPTIVE CALIBRATION of Ensemble fcst StDevs ##
 #=======================================================================
   if [[ $LENS_CAL = true  &&  ${par} != O3 ]] ; then
-    echo ' PERFORMING ENSEMBLE VARIANCE CALIBRATION '
+    echo ' PERFORMING ENSEMBLE VARIANCE CALIBRATION  for PARAM: ', ${par}
     tarfile=ENS_${EXPVER}_SPREAD_SKILL_${BASETIME}.tar
     cd $edir
     if [[ -f $tarfile ]] ; then
@@ -99,6 +101,29 @@ do
     else
       ecp ec:${ecfs_dir}/${tarfile} .
       tar -xvf ${tarfile}
+    fi
+
+    if [[ ${par} = UCDV ]] ; then
+      cp -f $edir/ENS_${EXPVER}_VO_SPREAD_SKILL_${BASETIME}_NE.dat \
+           $edir/ENS_${EXPVER}_UCDV_SPREAD_SKILL_${BASETIME}_NE.dat
+      cp -f $edir/ENS_${EXPVER}_VO_SPREAD_SKILL_${BASETIME}_TR.dat \
+           $edir/ENS_${EXPVER}_UCDV_SPREAD_SKILL_${BASETIME}_TR.dat
+      cp -f $edir/ENS_${EXPVER}_VO_SPREAD_SKILL_${BASETIME}_SE.dat \
+           $edir/ENS_${EXPVER}_UCDV_SPREAD_SKILL_${BASETIME}_SE.dat
+    elif [[ ${par} = UCTP ]] ; then
+      cp -f $edir/ENS_${EXPVER}_T_SPREAD_SKILL_${BASETIME}_NE.dat \
+           $edir/ENS_${EXPVER}_UCTP_SPREAD_SKILL_${BASETIME}_NE.dat
+      cp -f $edir/ENS_${EXPVER}_T_SPREAD_SKILL_${BASETIME}_TR.dat \
+           $edir/ENS_${EXPVER}_UCTP_SPREAD_SKILL_${BASETIME}_TR.dat
+      cp -f $edir/ENS_${EXPVER}_T_SPREAD_SKILL_${BASETIME}_SE.dat \
+           $edir/ENS_${EXPVER}_UCTP_SPREAD_SKILL_${BASETIME}_SE.dat
+    elif [[ ${par} = UCLN ]] ; then
+      cp -f $edir/ENS_${EXPVER}_LNSP_SPREAD_SKILL_${BASETIME}_NE.dat \
+           $edir/ENS_${EXPVER}_UCLN_SPREAD_SKILL_${BASETIME}_NE.dat
+      cp -f $edir/ENS_${EXPVER}_LNSP_SPREAD_SKILL_${BASETIME}_TR.dat \
+           $edir/ENS_${EXPVER}_UCLN_SPREAD_SKILL_${BASETIME}_TR.dat
+      cp -f $edir/ENS_${EXPVER}_LNSP_SPREAD_SKILL_${BASETIME}_SE.dat \
+           $edir/ENS_${EXPVER}_UCLN_SPREAD_SKILL_${BASETIME}_SE.dat
     fi
 
     # Retrieve Adaptive Calibration Factors #
@@ -109,17 +134,19 @@ do
     cp -f ${edir}/ENS_${EXPVER}_${par}_SPREAD_SKILL_${BASETIME}_SE.dat \
           ${edir}/ENS_${par}_${EXPVER}_SPREAD_SKILL.dat_SE
 
-    if  [[ ${par} = @(Q|R) ]] ; then  # start calibration at ml41 downwards #
-      minlev=41
+    if  [[ ${par} = @(Q|R) ]] ; then  # start calibration at ~ tropopause downwards #
+      if [[ ${LEVELS} ==  91 ]] ; then minlev=41 ; fi
+      if [[ ${LEVELS} == 137 ]] ; then minlev=63 ; fi
     elif [[  ${par} = LNSP ]] ; then
       minlev=0
-    else					 # start calibration at ml20 downwards for all other variables
-      minlev=20
+    else					 # start calibration here for all other variables
+      if [[ ${LEVELS} ==  91 ]] ; then minlev=10 ; fi
+      if [[ ${LEVELS} == 137 ]] ; then minlev=16 ; fi
     fi
 
     echo " APPLYING ${ENS_VAR_INFL} percent AMPLIFICATION on CALIBRATED ENSEMBLE VARIANCES "
     # Perform Calibration: if -R then regional calib. is performed #
-    #                    : if -P then 15-10-5 regional calib. is performed #
+    #                    : if -P then 15-5-2 regional calib. is performed #
     ${BINS}/Ens_Spread_Cal \
       -s $edir/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time} \
       -i $edir/ENS_${par}_${EXPVER}_SPREAD_SKILL.dat -l VAR \
@@ -137,29 +164,30 @@ do
 ## Grid Point  to Spectral Transform of Variance of ensemble forecast ##
 #=======================================================================
   echo ' COMPUTING GP to SF transform of (Calibrated) VARIANCE of input ensemble forecasts '
-  poe ${BINS}/gptosp_api  \
+  poe gptosp \
       -g ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_cal \
       -S ${edir}/VAR_SH_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS} \
-      -l -P 1 -T ${RESOL_ENS_ERRORS} -procs $PROC_NUM
+      -l -P $PROC_NUM -T ${RESOL_ENS_ERRORS} -procs $PROC_NUM
 
 #=======================================================================
 ## Filtering the RAW Spectral Variances of ensemble forecast ##
 #=======================================================================
   if [[ ${par} = @(Q|R) ]] ; then
-    minlev=41
+    if [[ ${LEVELS} ==  91 ]] ; then minlev=41 ; fi
+    if [[ ${LEVELS} == 137 ]] ; then minlev=63 ; fi
   else
     minlev=1
   fi
 
-  echo ' APPLYING SPECTRAL FILTER to SF VARIANCE of input ensemble forecasts '
-  rm -f $edir/NOISE_COVAR_LT_SPECTRUM_Ens${ENDANENS}_${par}.dat
-  ln -s $XDATA/an/eda_noise_covar/LT_SPECTRUM_Ens${ENDANENS}_${par} \
-        $edir/NOISE_COVAR_LT_SPECTRUM_Ens${ENDANENS}_${par}.dat
+  echo ' APPLYING SMOOTHED SPECTRAL FILTER to SF VARIANCE of input ensemble forecasts '
+  rm -f $edir/SMOOTH_FILTER_STATS_EDA${ENDANENS}_${par}
+  ln -s $XDATA/an/eda_noise_filter/SMOOTH_FILTER_STATS_L${LEVELS}_EDA10_${par} \
+        $edir/SMOOTH_FILTER_STATS_EDA${ENDANENS}_${par}
 
   ${BINS}/Spectral_Filter \
     -S ${edir}/VAR_SH_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS} \
     -s ${edir}/VAR_SH_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_PS \
-    -f ${edir}/NOISE_COVAR_LT_SPECTRUM_Ens${ENDANENS}_${par}.dat \
+    -F ${edir}/SMOOTH_FILTER_STATS_EDA${ENDANENS}_${par} \
     -m ${minlev} \
     -O ${edir}/VAR_SH_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_filt \
     -o ${edir}/FILTER_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}.dat
@@ -168,10 +196,16 @@ do
 ## SPECTRAL to Grid Point Transform of Filtered Variance of ensemble forecast ##
 #=======================================================================
   echo ' COMPUTING SF to GP transform of FILTERED VARIANCES '
-  poe ${BINS}/sptogp_api  \
+  if [[ $par = @(O3|R) ]] ; then
+    varlimit="-V"
+  else
+    varlimit=""
+  fi
+  poe ${BINS}/sptogp  \
       -s ${edir}/VAR_SH_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_filt \
+      -p $XDATA/ifs \
       -G ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_filt \
-      -l -P 1 -N ${ngrid} -procs $PROC_NUM
+      -l -P $PROC_NUM -N ${ngrid} -procs $PROC_NUM $varlimit
 
 
 #=======================================================================
@@ -181,7 +215,7 @@ do
 ## ses (Scaled ensemble standard deviation), grib code 46
   marsType=ses # ses type
 
-  ${BINS}/sqrt_api \
+  ${BINS}/sqrt \
     -g ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_filt \
     -G ${edir}/STDEV_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_filt  \
     -c ${edir}/VAR_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_cal \
@@ -189,14 +223,23 @@ do
 
 
   cat ${edir}/STDEV_GP_ensemble_${EXPVER}_${par}_${date_ens}_${ver_time}_filt \
-      >> ${edir}/out_ua_ens_$fctime
+      >> ${edir}/out_ua_ens_prescale_$fctime
 
 done  # end do on parameters
+grib_set -w shortName=t/u/v/gh -s scaleValuesBy=1.25 \
+	${edir}/out_ua_ens_prescale_${fctime} ${edir}/out_ua_ens_${fctime}
+if [[ $STREAM = @(LWDA|lwda|ELDA|elda) ]] ; then
+   rm -f xxx yyy
+   grib_set -s localDefinitionNumber=36,anoffset=$WINDOW_LENGTH_4D_TOT ${edir}/out_ua_ens_${fctime} xxx
+   grib_set -w param=194 -s localDefinitionNumber=37 xxx yyy 
+   mv yyy ${edir}/out_ua_ens_${fctime}
+fi
 
 #=======================================================================
 #   Write Filtered StDev to FDB
 #=======================================================================
 
 grib2fdb -f ${edir}/out_ua_ens_${fctime}
+rm -f ${edir}/out_ua_ens_prescale_${fctime}
 
 exit

@@ -1,0 +1,79 @@
+%manual
+DESCRIPTION
+
+  enkf_inflate - Run the main analysis.
+
+DEPENDS ON
+
+  restartodb
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS 
+
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel 
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/enkf_inflate  <<\_eof_enkf_inflate 
+%include <enkf_inflate>
+_eof_enkf_inflate
+
+wait
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+CHECK_DIR $WDIR/vardir
+
+#========================================================================
+#  Variational analysis
+#========================================================================
+
+export NPES=%NPES%
+
+
+#=======================================================================
+# set default LIST_VARDIR to not list vardir
+#=======================================================================
+
+export LIST_VARDIR=${LIST_VARDIR:=false}
+
+cd $WDIR
+enkf_inflate
+
+if [[ $LIST_VARDIR = true ]] ; then
+  ls -l 
+fi
+
+%include <endt.h>
+
+sleep %VAR_DELAY:0%
+%include <step2.h>

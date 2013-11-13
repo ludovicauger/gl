@@ -263,16 +263,15 @@ EOF
 f90 -o probpl probpl.f $EMOSLIB $ECLIB $MAGLIB
 
 for step in 120 144 168 192 ; do
-  mars << EOF
+  $MARS_CMD << EOF
     RETRIEVE,
       PARAM=T,LEVTYPE=PL,LEVELIST=850,REPRES=SH,
       DATE=$YYYYMMDD,TIME=12,STEP=$step,
       CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,
       TARGET="ops"
-    END
 EOF
  
-  mars << EOF
+  $MARS_CMD << EOF
     RETRIEVE,
       PARAM=10SP,LEVTYPE=SFC,LEVELIST=OFF,REPRES=LL,
       DATE=$YYYYMMDD,TIME=12,STEP=$step,PROBABILITY=1/2,
@@ -288,7 +287,6 @@ EOF
       FIELDSET="prob2",TARGET="probs"
     WRITE,
       FIELDSET="prob3",TARGET="probs"
-    END
 EOF
 
   ./probpl > probpl.l || { cat probpl.l ; exit 1 ; }

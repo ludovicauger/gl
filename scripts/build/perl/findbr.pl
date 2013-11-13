@@ -9,7 +9,7 @@
 
 my $my_dir = $ARGV[0];
 my $command = $ARGV[1];
-my @excludes;
+my (@excludes,@fpexcludes);
 
 chdir $my_dir || die "can't chdir : $my_dir !";
 my $pwd=`pwd`;
@@ -30,6 +30,7 @@ $exclude_dirs = $ENV{CCEXCLUDE} || "";
 if( length($exclude_dirs) > 0 ) { @excludes = split(" ",$exclude_dirs); }
 foreach my $elem (@excludes)
   {
+    push(@fp_excludes,$pwd."/$elem");
     @list=grep {!/^${elem}\b/} @list;
   }
 
@@ -41,7 +42,7 @@ if( ($ret/256) != 0 ) {
 foreach my $elem (@list)
   {
     my $subd1 = $pwd . "/" . $elem;
-    if ( -d $subd1 ) {
+    if ( -d $subd1 && (! grep(/^$subd1$/,@fp_excludes))) {
       opendir(DIR1, $subd1 ) || die "can't opendir : $subd1 !";
       @ll1=grep {!/^\./ && !/^lost\+found\b/} readdir(DIR1);
       chdir $subd1 || die "can't chdir : $subd1 !";
@@ -54,10 +55,12 @@ foreach my $elem (@list)
       foreach my $elem1 (@ll1)
 	{
          my $xx = $elem . "/" . $elem1;
-         my $nn = grep {/^${xx}\b/} @excludes;
+         my $nn = grep {/^${xx}$/} @excludes;
          next if $nn > 0;
 	  my $subd2 = $subd1 . "/" . $elem1;
-	  if ( -d $subd2 ) {
+
+	  if ( -d $subd2 && (! grep(/^$subd2$/,@fp_excludes))) {
+
 #	    print "sub2: ",$subd2,"\n";
 	    opendir(DIR2, $subd2) || die "can't opendir : $subd2 !";
 	    chdir $subd2;
@@ -70,10 +73,12 @@ foreach my $elem (@list)
 	    foreach my $elem2 (@ll2)
 	      {
               my $xx = $elem . "/" . $elem1 . "/" . $elem2;
-              my $nn = grep {/^${xx}\b/} @excludes;
+              my $nn = grep {/^${xx}$/} @excludes;
               next if $nn > 0;
 		my $subd3 = $subd2 . "/" . $elem2;
-		if ( -d $subd3 ) {
+
+		if ( -d $subd3 && (! grep(/^$subd3$/,@fp_excludes))) {
+
 #		  print "sub3: ",$subd3,"\n";
 		  opendir(DIR3, $subd3) || die "can't opendir : $subd3 !";
 		  @ll3=grep {!/^\./} readdir(DIR3);
@@ -86,10 +91,10 @@ foreach my $elem (@list)
 		  foreach my $elem3 (@ll3)
 		    {
                     my $xx = $elem . "/" . $elem1 . "/" . $elem2 . "/" . $elem3;
-                    my $nn = grep {/^${xx}\b/} @excludes;
+                    my $nn = grep {/^${xx}$/} @excludes;
                     next if $nn > 0;
 		      my $subd4 = $subd3 . "/" . $elem3;
-		      if ( -d $subd4 ) {
+		      if ( -d $subd4 && (! grep(/^$subd4$/,@fp_excludes))) {
 			chdir $subd4;
 			$ret = system($command);
 			if( ($ret/256) != 0 ) { 

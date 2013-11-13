@@ -1,0 +1,73 @@
+%manual
+DESCRIPTION
+
+  preraingg - Preprocess rain gauge observations
+
+DEPENDS ON
+
+  family obs, task fetchobs
+
+CONSOLE
+
+  Set the task complete and inform analyst and physics section next working day.
+   
+METAPS 
+
+  To run without various observation types, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    LRAINGG=.false.
+    LSYNOP_RGG=.false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+%end
+%include <qsub.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+# QSUB -lPv 1
+# @ resources = ConsumableCpus(1) ConsumableMemory(1000Mb)
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/preraingg  <<\_eof_preraingg
+%include <preraingg>
+_eof_preraingg
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+#========================================================================
+#  Single processor part of observation preparation
+#========================================================================
+
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
+preraingg
+
+%include <endt.h>
+%include <step2.h>

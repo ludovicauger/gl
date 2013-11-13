@@ -1,6 +1,6 @@
 %manual
 
-  wm_ua - write weekly means of upper air fields into MARS.
+  wm_sfc - write weekly means of surface fields into MARS.
 
   F. Vitart     05.05.01
 
@@ -38,7 +38,6 @@ METAPPS
 %include <trap.h>
 %include <setup.h>
 %include <ocean.h>
-%include <setup_oc.h>
 %include <grib_def.h>
 %include <tmpdir.h>
 

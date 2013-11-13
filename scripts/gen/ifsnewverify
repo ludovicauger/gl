@@ -1,0 +1,443 @@
+:
+#ifsnewverify        version:  20101115
+#================================================================
+#
+#    Script ifsVerify
+#
+#    Purpose : Run verify verification to compute scores
+#
+#    Usage :  ifsnewverify ... (see usage below)
+#
+#    External control variables:
+#        VERFCREATE
+#        CLASS
+#        STREAM
+#        SENSITER
+#
+#    History   : 2010/11/29 Original written by M.Janousek after ifsverify.
+#
+#    StillToCheck:   - absolute correlations/stdev/rms (are they needed?)
+#                    - -D idiag (iteration is in score database but diagnostic is not!)
+#                     - is the second verif batch really needed?
+#
+#================================================================
+
+usage() {
+cat >&2 <<EOF
+Usage: $0
+        -d YYYYMMDD 
+        -x expver 
+        [-t time] 
+        [-s step] 
+        [-h fclen] 
+        [-u class_of_the_verified_forecast] 
+        [-b stream_of_the_verified_forecast] 
+        [-f type_of_the_verified_forecast] 
+        [-C class_of_the_verifying_analysis] 
+        [-q stream_of_the_verifying_analysis] 
+        [-V expver_of_the_verifying_analysis] 
+        [-T type_of_the_verifying_analysis] 
+        [-M stream_of_the_land_sea_mask ] 
+        [-U class2f] 
+        [-B stream2f] 
+        [-e expver2f] 
+        [-F type2f] 
+        [-c class2v] 
+        [-Q stream2v] 
+        [-v expver2v] 
+        [-a type2v] 
+        [-L vstream] 
+        [-K] 
+        [-O]
+        [-H]
+EOF
+}
+set -ex
+%include <cycle_times>
+umask 002
+
+# 
+FSFAMILY=${FSFAMILY:-/gfc}
+VERIFY_EXE=${VERIFY_EXE:-Verify}
+
+typeset -l classv typef class2f
+
+classf=${CLASS:=rd}
+streamf=${STREAM:=oper}
+typef="fc"
+classv="od"
+streamlsm="oper"
+expverv="0001"
+typev="an"
+class2f="od"
+stream2f="oper"
+expver2f="0001"
+type2f="fc"
+expver2v="0001"
+type2v="an"
+time="12"
+fclen="240"
+step="12"
+overwrite="no"
+backcompatible="false"
+
+errflg=0
+
+while getopts "u:b:x:f:C:q:V:T:U:B:e:F:c:Q:v:a:L:S:d:t:s:HKOh:" opt
+do
+   case $opt in
+        u)    classf="$OPTARG" ;;
+        b)    streamf="$OPTARG" ;;
+        x)    expverf="$OPTARG" ;;
+        f)    typef="$OPTARG" ;;
+        C)    classv="$OPTARG" ;;
+        q)    streamv="$OPTARG" ;;
+        V)    expverv="$OPTARG" ;;
+        T)    typev="$OPTARG" ;;
+        M)    streamlsm="$OPTARG" ;;
+        U)    class2f="$OPTARG" ;;
+        B)    stream2f="$OPTARG" ;;
+        e)    expver2f="$OPTARG" ;;
+        F)    type2f="$OPTARG" ;;
+        c)    class2v="$OPTARG" ;;
+        Q)    stream2v="$OPTARG" ;;
+        v)    expver2v="$OPTARG" ;;
+        a)    type2v="$OPTARG" ;;
+        L)    vstream="$OPTARG" ;;
+        d)    yyyymmdd="$OPTARG" ;;
+        t)    time="$OPTARG" ;;
+        s)    step="$OPTARG" ;;
+        h)    fclen="$OPTARG" ;;
+        O)    overwrite="yes" ;;
+        K)    backcompatible="true" ;;
+        H) usage ; exit 0 ;;
+        :) echo "$0: $OPTARG missing argument!" ; exit 2 ;;
+           \?) echo "$0: error - unrecognized option $1" 1>&2; exit 2 ;;
+   esac
+done
+shift $(($OPTIND -1))
+
+set -v
+#================================================================
+#
+#     3.   Check parameters, issue error messages.
+#          ---------------------------------------
+#
+#================================================================
+set +v
+if [ $errflg -ne 0 ] ; then
+  usage
+  exit 1
+fi
+
+if [ "$expverf" = "" ] || [ "$yyyymmdd" = "" ] ; then
+   echo $0:"expverf and date must be specified!" >&2
+   exit 1
+fi
+
+date3D=19960118
+if [ $yyyymmdd -lt $date3D ] && [ "$classv" = od ] ; then
+  typev="ia"
+fi
+
+if [[ "$classv" = "e4"  &&  "$expverv" = "0001" ]] ; then
+  expverv=$( ERA40_EXP )
+fi
+
+: ${class2v:=$class2f}
+
+# Backward compatibility
+if [[ $backcompatible = true ]] ; then
+    grid="2.5/2.5"
+    resol=63
+    climat="classic"
+    vstream=${vstream:-"rdx_an_compat"}
+else
+    grid="1.5/1.5"
+    resol=120
+    climat="erai"
+    vstream=${vstream:-"rdx_an"}
+fi
+
+# sensitivity
+diag=""
+iter=""
+if [ "$typef" = "sf" ] ; then
+  streamf="sf"
+  stream2f="sf"
+  diag="DIAGNOSTIC="${idiag}","
+  iter="ITERATION=$SENSITER,"
+  type2f="sf"
+fi
+
+set -v 
+#================================================================
+#
+#     4. Setup verification directives
+#================================================================
+set +v
+
+# common part
+if [[ $backcompatible = true ]] ; then
+
+    cat > verify_incl.inc <<EOF
+
+domains = ["europe","e.asia","n.amer","nw.afr","arabia","india","indonesia","s.amer.n","c.afr","austnz","s.amer.s","s.afr","n.hem","tropics","s.hem","sw.europe","se.europe","n.europe","n.atl","n.pac"]
+domains_sea = ["n.hem","tropics","s.hem","n.atl","n.pac"]
+
+levels = [1000,850,700,500,300,200,100,50,30,10]
+grid = [float(g) for g in "$grid".split("/")]
+resol = $resol
+z     = specifics( param = "z", level = levels, score = ["rmsef","sdef","mef","ccaf","sdav"], domain = domains , grid=grid, resol=resol )
+t     = specifics( param = "t", level = levels, score = ["rmsef","sdef","mef","ccaf","sdav"], domain = domains , grid=grid, resol=resol )
+u     = specifics( param = "u", level = levels, score = ["rmsef","sdef","mef"], domain = domains , grid=grid, resol=resol )
+v     = specifics( param = "v", level = levels, score = ["rmsef","sdef","mef"], domain = domains , grid=grid, resol=resol )
+ff    = specifics( param = "ff", level = levels, score = ["mef","sdef"], domain = domains , grid=grid, resol=resol )
+r     = specifics( param = "r", level = levels, score = ["rmsef","sdef","mef"], domain = domains , grid=grid, resol=resol )
+sfc   = specifics( param = ["msl","10u","10v","2t"], levtype = "sfc", score = ["rmsef","sdef","mef"], domain = domains , grid=grid, resol=resol )
+seaff = specifics( param = ["10ff"], levtype = "sfc", score = ["rmsef","sdef","mef"], domain = domains_sea , grid=grid, resol=resol )
+
+params = [z,t,u,v,ff,r,sfc]
+seaparams = [seaff]
+mask_over_sea = 'mask_over_sea:class=od,stream=$streamlsm,expver=0001'
+
+EOF
+
+else
+
+    # reduced list of params/levels/domains/scores
+    cat > verify_incl.inc <<EOF
+
+domains = ["europe","e.asia","n.amer","austnz","n.hem","tropics","s.hem","n.atl","n.pac"]
+domains_sea = ["n.hem","tropics","s.hem","n.atl","n.pac"]
+scores= ["rmsef","sdef","mef","ccaf","sdaf"]
+grid = [float(g) for g in "$grid".split("/")]
+resol = $resol
+z     = specifics( param = "z", level = [1000,850,700,500,200,100,50], score = scores, domain = domains , grid=grid, resol=resol )
+t     = specifics( param = "t", level = [1000,850,700,500,200,100,50,30,10], score = scores, domain = domains , grid=grid, resol=resol )
+u     = specifics( param = "u", level = [1000,850,700,500,200,100,50,30,10], score = scores, domain = domains , grid=grid, resol=resol )
+v     = specifics( param = "v", level = [1000,850,700,500,200,100,50,30,10], score = scores, domain = domains , grid=grid, resol=resol )
+ff    = specifics( param ="ff", level = [1000,850,700,500,200,100,50,30,10], score = scores, domain = domains , grid=grid, resol=resol )
+r     = specifics( param = "r", level = [1000,850,700,500,200], score = scores, domain = domains , grid=grid, resol=resol )
+sfc   = specifics( param = ["msl","10u","10v","10ff","2t"], levtype = "sfc", score = scores, domain = domains , grid=grid, resol=resol )
+seaff = specifics( param = ["10ff"], levtype = "sfc", score = scores, domain = domains_sea , grid=grid, resol=resol )
+
+params = [z,t,u,v,ff,r,sfc]
+seaparams = [seaff]
+mask_over_sea = 'mask_over_sea:class=od,stream=$streamlsm,expver=0001'
+
+EOF
+
+
+fi
+
+set -v 
+#================================================================
+# verification directives for $expver against $verfexpver (step=0)
+#================================================================
+set +v
+if [[ $streamf = @(LWDA|ELDA|lwda|elda) ]] ; then
+   if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+      anoffset=$( datediff -h  $WINDOW_END $yyyymmdd$time ) 
+   else
+      anoffset=$INIWINOFFSET
+   fi
+   anoffsetstr="anoffset=$anoffset,"
+else
+   anoffsetstr=""
+fi
+cat > ladirectives.py << EOF
+$(cat verify_incl.inc)
+for par,preproc in ((params,{}),(seaparams,{'preprocess':mask_over_sea})):
+    compute(
+        specifics = par,
+        forecast = forecast(
+            date = $yyyymmdd$time,
+            step = 0,
+            Class = "$classf",
+            stream = "$streamf",
+            expver = "$expverf",
+            type = "$typev",
+            $anoffsetstr
+            climatology = cpt.${climat}_climatology(),
+        ),
+        reference = analysis(
+            Class = "$classv",
+            expver = "$expverv",
+            ${streamv:+stream=\"$streamv\",}
+            type = "$typev",
+        ),
+        vstream = "$vstream",
+        overwrite = "$overwrite",
+        **preproc
+    )
+
+EOF
+
+set -v 
+#================================================================
+# verification directives for $expver against $verfexpver
+#================================================================
+set +v
+
+if [ "$FSFAMILY" = "/sens" ] || [ "$FSFAMILY" = "/an" ] ; then
+  begin=${step}
+else
+  begin=0
+fi
+
+cat > ledirectives.py << EOF
+$(cat verify_incl.inc)
+for par,preproc in ((params,{}),(seaparams,{'preprocess':mask_over_sea})):
+    compute(
+        specifics = par,
+        forecast = forecast(
+            date = $yyyymmdd$time,
+            step = StepSequence($begin,$fclen,$step),
+            Class = "$classf",
+            stream = "$streamf",
+            expver = "$expverf",
+            type = "$typef",
+            $anoffsetstr
+            climatology = cpt.${climat}_climatology(),
+        ),
+        reference = analysis(
+            Class = "$classv",
+            ${streamv:+stream=\"$streamv\",}
+            expver = "$expverv",
+            type = "$typev",
+        ),
+        vstream = "$vstream",
+        overwrite = "$overwrite",
+        **preproc
+    )
+
+EOF
+
+set -v 
+#================================================================
+# verification directives for verifying or operational analysis ( step=0 )
+#================================================================
+set +v
+if [[ $stream2f = @(LWDA|ELDA|lwda|elda) ]] ; then
+   if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+      anoffset=$( datediff -h  $WINDOW_END $yyyymmdd$time )
+   else
+      anoffset=$INIWINOFFSET
+   fi
+   anoffsetstr="anoffset=$anoffset,"
+else
+   anoffsetstr=""
+fi
+cat > lodirectives.py << EOF
+$(cat verify_incl.inc)
+for par,preproc in ((params,{}),(seaparams,{'preprocess':mask_over_sea})):
+    compute(
+        specifics = par,
+        forecast = forecast(
+            date = $yyyymmdd$time,
+            step = 0,
+            Class = "$class2f",
+            stream = "$stream2f",
+            expver = "$expver2f",
+            type = "$type2v",
+            $anoffsetstr
+            climatology = cpt.${climat}_climatology(),
+        ),
+        reference = analysis(
+            Class = "$class2v",
+            expver = "$expver2v",
+            ${stream2v:+stream=\"$stream2v\",}
+            type = "$type2v",
+        ),
+        vstream = "$vstream",
+        overwrite = "$overwrite",
+        **preproc
+    )
+
+EOF
+set -v 
+#================================================================
+# verification directives for 10 days of verifying of operational forecast
+#================================================================
+set +v
+cat > lfdirectives.py << EOF
+$(cat verify_incl.inc)
+for par,preproc in ((params,{}),(seaparams,{'preprocess':mask_over_sea})):
+    compute(
+        specifics = par,
+        forecast = forecast(
+            date = $yyyymmdd$time,
+            step = StepSequence(12,$fclen,12),
+            Class = "$class2f",
+            stream = "$stream2f",
+            expver = "$expver2f",
+            type = "$type2f",
+            $anoffsetstr
+            climatology = cpt.${climat}_climatology(),
+        ),
+        reference = analysis(
+            Class = "$class2v",
+            expver = "$expver2v",
+            ${stream2v:+stream=\"$stream2v\",}
+            type = "$type2v",
+        ),
+        vstream = "$vstream",
+        overwrite = "$overwrite",
+        **preproc
+    )
+
+EOF
+
+set -v 
+#================================================================
+# verify batch producing scores of $expver
+#================================================================
+set +v
+
+export VERIFY_VERSION=${VERIFY_VERSION:=rd}
+use verify
+
+if [ "$FSFAMILY" = "/an" ] ; then
+  $VERIFY_EXE ladirectives.py || {
+    echo "ERROR computing scores ladirectives"
+    exit 1
+  }
+fi
+
+$VERIFY_EXE ledirectives.py || {
+  echo "ERROR computing scores ledirectives"
+  exit 1
+}
+
+if [[ "$expver2f" = "0001" || "$expver2f" = "1" ]] && [[ "$class2f" = "od" ]] ; then
+    is_oper=1
+else
+    is_oper=0
+fi
+if [[ "$VERFCREATE" = true ]] && [[ "$fclen" = 240 || $is_oper = 1 ]] && [[ "$FSFAMILY" != "/sens" ]] ; then
+  if [ $yyyymmdd -lt 19850701 ] ; then
+     echo "Date before 19850701 is not in MARS for operational forecast data"
+     exit 0
+  fi
+
+set -v 
+#================================================================
+# verify batch producing scores of operational forecast
+#================================================================
+set +v
+  $VERIFY_EXE lodirectives.py || {
+    echo "ERROR computing scores lodirectives"
+    exit 1
+  }
+  $VERIFY_EXE lfdirectives.py || {
+    echo "ERROR computing scores lfdirectives"
+    exit 1
+  }
+fi
+
+set -v 
+#================================================================
+# ifsVerify finished 
+#================================================================
+set +v

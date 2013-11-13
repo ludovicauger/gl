@@ -9,7 +9,7 @@ DEPENDS ON
 
 CONSOLE
 
-  Call METAPPS immediately
+  Call METAPPS during socialble hours.
      
 METAPS 
 
@@ -34,6 +34,10 @@ cd $TMPDIR
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
 
 cat  >$TMPDIR/eda_err_save  <<\_eof_eda_err_save
 %include <eda_err_save>

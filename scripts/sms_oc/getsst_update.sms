@@ -1,0 +1,47 @@
+%manual
+  get SST data from mars or ecfs storage
+  only that needed for the present chunk
+%end
+
+%include <qsub.h>
+# QSUB -lT 1000 -lt 1000 
+# QSUB -lM 200Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <chunk.h>
+%include <tmpdir.h>
+
+cat  > getsst <<\_eof_getsst
+%include <getsst>
+_eof_getsst
+
+chmod u+x getsst
+
+cd $WDIR
+#=============================================
+#  Get initial data
+#=============================================
+
+((fcstop = FCSTOP - 24)) # needed because getsst adds one day
+
+
+if [ "$CLMSST" = "yes" ] ; then 
+  if [ -n "$INICLASS" ] ; then 
+    cla_opt="-c $INICLASS"
+  else
+    echo "WARNING: INICLASS NOT DEFINED ... set to 'od' for SST retrieve"
+  fi
+  getsst -l $fcstop -i 1 -n $cla_opt
+fi
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+ 
+

@@ -25,29 +25,18 @@ METAPPS
 
 %include <grib_def.h>
 
+#=============================================
+# perforce sync new client
+#=============================================
+%include <perforce.h>
+
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign &
-%include <create_ioassign>
-_eof_create_ioassign
-
 cat  >$TMPDIR/fc_sens_prepare  <<\_eof_fc_sens_prepare &
 %include <fc_sens_prepare>
 _eof_fc_sens_prepare
-
-cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb &
-%include <mergeodb>
-_eof_mergeodb
-
-cat  >$TMPDIR/odbprune  <<\_eof_odbprune &
-%include <odbprune>
-_eof_odbprune
-
-cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel &
-%include <run_parallel>
-_eof_run_parallel
 
 wait
 

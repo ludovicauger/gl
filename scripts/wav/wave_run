@@ -1,5 +1,5 @@
 :
-#wave_run    version:  20100114
+#wave_run    version:  20120305
 set -exuv
 #======================================================================
 #                                                               
@@ -57,9 +57,9 @@ cdatef=${end_an_date}0000
 yyyymm=$(substring $end_an_date 1 6)
 currentdate=${yyyymm}01
 
-
-if [[ $CLASS = od ]] ; then
-  cdates=$(newdate $end_an_date 120)
+# output of forecast spectra only done in operations
+if [[ $OD_MODE = true ]] ; then
+  cdates=$(newdate $end_an_date +$WAMFCLEN)
   cdates=${cdates}0000
 else
   cdates=$cdatef
@@ -73,7 +73,7 @@ enddate=${end_date}0000
 #======================================================================
 
 ls -asl
-rm -f wam_namelist wam_grid_tables wam_subgrid_* 
+rm -f wam_namelist wam_grid_tables wam_subgrid_*
 rm -f sfcwindin cdwavein uwavein specwavein currents*
 rm -f logfile.* stdo* stderr*
 
@@ -87,9 +87,10 @@ wave_find_stream $run_stream
 wamstream=$wamstream
 nlocgrb=$nlocgrb
 
+dom=$(substring ${WAMRESOL}000000 1 6)
+
 if [[ $ARCH = ibm_power* ]] ; then
   stream=$wamstream
-  dom=$(substring ${WAMRESOL}000000 1 6)
   if [[ $dom = medite || $WAMRESOL = gm20 ]] ; then
     domain=m
   else
@@ -124,6 +125,9 @@ fi
 
 %include <wave_setgflag>
 set -fx wave_setgflag
+
+# Flag for use of ODB
+lodbralt=F   # Needs to be read from prepIFS interface whenever ready
 
 if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
   iassi=1
@@ -201,10 +205,14 @@ lfdbioout=T
 itest=0
 lnocdin=F
 l4vtype=F
-if [[ "$INIWAVE" = "yes" ]] ; then
-  lfrstfld=T
-else
+if [[ $OD_MODE = true ]] ; then
   lfrstfld=F
+else
+  if [[ "$INIWAVE" = "yes" ]] ; then
+    lfrstfld=T
+  else
+    lfrstfld=F
+  fi
 fi
 storage_path=$WDIR
 
@@ -257,11 +265,14 @@ param=${WAMANPARAM}/${WAMFCPARAM}
 typeset -i iflg
 iflg=0
 set +x
+rm -f wam_input_gflags
 for ldum in $(wave_setgflag $param)
 do
   ((iflg=iflg+1))
   gflag[iflg]=$ldum
+  echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
 done
+echo "/" >> wam_input_gflags
 set -x
 
 nsysnb=-1
@@ -292,10 +303,17 @@ idelt=$idelt
 licerun=$licerun
 irefra=$irefra
 
-###!!!! for the time being WAMCURPRD will hardcoded in wave_getwind
+###!!!! for the time being WAMCURPRD will hardcoded in wave_getcurrent
 ###!!!! and wave_run. Later on it should be determined by prepIFS.
-WAMCURPRD=TOPAZ_FORDAILY
+if [[ $dom = medite || $WAMRESOL = gm20 ]] ; then
+  WAMCURPRD=TOPAZ_FORDAILY_AVERAGED
+else
+  WAMCURPRD=MERCATOR_GLOBAL_REAL_TIME
+fi
 ####!!!!!!!!!!!!!!!!!!!
+
+# Use relative winds or not
+lrelwind=F
 
 
 if [[ "$lecurr" = true ]] ; then
@@ -361,7 +379,7 @@ if [[ "$lecurr" = true ]] ; then
     idelcur_hour=24
     ((idelcur = idelcur_hour*3600))
 
-  elif [[ $WAMCURPRD = "TOPAZ" ]] ; then 
+  elif [[ $WAMCURPRD = "TOPAZ" ]] ; then
 
     hh=$(substring $start_date 9 10)
     if [[ $hh -lt 12 ]] ; then
@@ -407,7 +425,10 @@ if [[ "$lecurr" = true ]] ; then
     idelcur_hour=24
     ((idelcur = idelcur_hour*3600))
 
-  elif [[ $WAMCURPRD = "TOPAZ_FORDAILY" ]] ; then 
+  elif [[ $WAMCURPRD = "TOPAZ_FORDAILY" || 
+          $WAMCURPRD = "TOPAZ_FORDAILY_AVERAGED" || 
+          $WAMCURPRD = "MERCATOR_GLOBAL_REAL_TIME" ||
+          $WAMCURPRD = "MERCATOR_NATL_REAL_TIME" ]] ; then 
     # The currents are from an average of the daily files (see wave_current)
     # They will be kept fixed through the run.
     # The current field is valid in interval cdatecura +- 0.5*idelcur_hour
@@ -465,20 +486,28 @@ lturn90=F
   llwswave=$(grep llwswave= wind_input_description | cut -c 10-10)
   llwdwave=$(grep llwdwave= wind_input_description | cut -c 10-10)
 
+  # Flag controlling the input of sea ice thickness
+  liceth=$(grep liceth= wind_input_description | cut -c 8-8)
+
 
 # Create input namelist(s)
 cat > ${WDIR}/wam_namelist <<EOF
 %include <wam_input>
 EOF
+cat wam_input_gflags >> ${WDIR}/wam_namelist
 
 ###############################################################
-# change for 3 hourly data
+# change for hourly data
 ###############################################################
 # add list of different output times:
 # output time list for integrated parameters:
 ppfrq_an=$PPFRQ
-ppfrq_fc=3
-# in operations, we want at least forecast output every 3 hours
+if [[ $OD_MODE = true ]] ; then
+  ppfrq_fc=1
+else
+  ppfrq_fc=$PPFRQ
+fi
+# in operations, we want at least forecast output every hour
 # except if specified to be less with PPFRQ
 if [[ $ppfrq_fc -gt $PPFRQ ]] ; then
   ppfrq_fc=$PPFRQ
@@ -489,6 +518,7 @@ hinc=0
 while [[ $hinc -le $WAMANLEN ]] ; do
   outdate=$(newdate $start_date +$hinc)
   echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/wam_namelist
+  echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/wam_namelist
   hinc=$(( hinc + ppfrq_an))
 done
 
@@ -497,6 +527,10 @@ hinc=0
 while [[ $hinc -le $WAMFCLEN ]] ; do
   outdate=$(newdate $end_an_date +$hinc)
   echo '&NAOT CLOUT="'${outdate}'0000" /' >> ${WDIR}/wam_namelist
+  # output of forecast spectra only done in operations
+  if [[ $OD_MODE = true ]] ; then
+    echo '&NAOS CLSOUT="'${outdate}'0000" /' >> ${WDIR}/wam_namelist
+  fi
   hinc=$(( hinc + ppfrq_fc))
 done
 
@@ -682,29 +716,33 @@ ls -ltr
 if [[ "${failed}" = "true" ]] ; then
   echo 'stdo: '
   echo '#####'
-  cat stdo.lst || true
+  safecat stdo.lst || true
   echo 'stderr: '
   echo '########'
-  cat stderr.lst || true
+  safecat stderr.lst || true
   set +vf
   for file in $(ls logfile.*) ; do 
     echo '##############################################'
     echo ${file}' : '
     echo '##############################################'
-    cat $file
+    safecat $file
   done
+  safecat drhook.prof.1 || true
   set -v
   echo "\n\n\t\t $0  FAILED  \n\n"
   echo "\n\n\t\t JOB  ABORTS \n\n"
   exit 4
 else
 
-  cat stdo.lst || true
-  cat stderr.lst || true
-  cat logfile.1  || true
+  safecat stdo.lst || true
+  safecat stderr.lst || true
+  safecat logfile.1  || true
+  safecat drhook.prof.1 || true
 
 # save file(s) produced by the SAR inversion.
 
+  [[ -d $WDIR/wave ]] || mkdir $WDIR/wave
+ 
   if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
 
     sar_period=6
@@ -722,7 +760,7 @@ else
     until [ $current_date -gt $end_an_date ]
     do
 
-      mv ${INV}${current_date}00 ${WDIR}/${INV}${current_date}00 || true
+      mv ${INV}${current_date}00 ${WDIR}/wave/${INV}${current_date}00 || true
 
       current_date=$(newdate $current_date $sar_period )
     done

@@ -152,28 +152,34 @@ foreach $file ( @ARGV ) {
 # filter .s as it only resulted in wrong dependencies
   if ( $suffix ne "s" && $suffix ne "sql") {
 #      print $code;
-  if ( $suffix ne "c" && $suffix ne "h" ) {
-    while ( ($code =~ /^\s*\#*(?:use|include)\b[\s\"|\<]+([\w\.]+)/giom) ) {
+  if ( $suffix ne "c" && $suffix ne "cc" && $suffix ne "h" ) {
+    while ( ($code =~ /^\s*\#*(?:use|include)\b[\s\"|\<]+([\w\.\/]+)/giom) ) {
 #      print "filter ",$1,$2,$3,"\n";
-      ( $base = $1 ) =~ s/\.(\w+)\s*$//;
-      next if ( $base eq "y.tab" );
-      next if ( $1 eq "inc" );
+      #( $base = $1 ) =~ s/\.(\w+)\s*$//;
+      ($base,$ext)=($1=~/\/?([\w\.]+?)(?:\.(\w+))?\s*$/);
+      $base ||= "";
+      $ext ||= "";
+      next if ( ($base =~ /^y.tab$/i) || ($base =~ /^iso_c_binding$/i) );
+      next if ( $ext eq "inc" );
       $bmod = ( $fmodup eq "yes" ) ? uc($base) : lc($base);
-      $dep = ( $1 eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
+      $dep = ( $ext eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
       push @{$deps{$target}}, $dep unless grep { $_ eq $dep } @{$deps{$target}};
     }
   }
   else {
-    while ( ($code =~ /^\s*\#*(?:use|include)\b[\s\"]+([\w\.]+)/giom) ) {
+    while ( ($code =~ /^\s*\#*(?:use|include)\b[\s\"]+([\w\.\/]+)/giom) ) {
 #      print "filter ",$1,$2,$3,"\n";
-      ( $base = $1 ) =~ s/\.(\w+)\s*$//;
-      next if ( $base eq "y.tab" );
+      #( $base = $1 ) =~ s/\.(\w+)\s*$//;
+      ($base,$ext)=($1=~/\/?([\w\.]+?)(?:\.(\w+))?\s*$/);
+      $base ||= "";
+      $ext ||= "";
+      next if ( ($base eq "y.tab") || ($base eq "iso_c_binding") );
       $bmod = ( $fmodup eq "yes" ) ? uc($base) : lc($base);
       if ( $suffix eq "c" ) {
-	$dep = ( $1 eq "h" ) ? "$base.ok" : "$base.o"; #include "xxx.h" or #include "xxx.c"
+	$dep = ( $ext eq "h" ) ? "$base.ok" : "$base.o"; #include "xxx.h" or #include "xxx.c"
       }
       else {
-	$dep = ( $1 eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
+	$dep = ( $ext eq "h" ) ? "$base.ok" : "$bmod.$fmodext";
       }
       push @{$deps{$target}}, $dep unless grep { $_ eq $dep } @{$deps{$target}};
     }

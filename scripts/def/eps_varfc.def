@@ -1,4 +1,14 @@
 #family eps_varfc
+echo "##################################################################"
+echo "##################################################################"
+echo "  From cycle 38R1 eps_varfc is not supported any more."
+echo "  Use eps_nemo instead. Experiment configuration eps_nemo can be"
+echo "  used to run the variable resolution EPS coupled with NEMO "
+echo "  and uncoupled."
+echo "##################################################################"
+echo "##################################################################"
+exit 1
+
 #========================================================================
 #  Define aliases for general data handling
 #========================================================================
@@ -131,15 +141,17 @@ if ( !EPSTCTRACK2 ) then alias EPSTCTRACK2C defstatus complete ; endif
 set fetch_priority 40
 set store_priority 45
 
-set EPSTOTALLENGTH $EPSFCLENGTH_A
-if( EPSCOUPL_C ) then
-  set EPSTOTALLENGTH `expr $EPSFINISTEP_C + $EPSFCLENGTH_C`
+if ( $EPSNLEGS eq 1 ) then
+   set EPSTOTALLENGTH $EPSFCLENGTH_A
+   set OCFCRESOL $EPSFCRES_A
 endif
-if( EPSCOUPL_A and !EPSCOUPL_B ) then
-  set EPSTOTALLENGTH $EPSFCLENGTH_A
-endif
-if( EPSCOUPL_B and !EPSCOUPL_C ) then
+if ( $EPSNLEGS eq 2 ) then
   set EPSTOTALLENGTH `expr $EPSINISTEP_B + $EPSFCLENGTH_B`
+  set OCFCRESOL $EPSFCRES_B
+endif
+if ( $EPSNLEGS eq 3 ) then
+  set EPSTOTALLENGTH `expr $EPSINISTEP_C + $EPSFCLENGTH_C`
+  set OCFCRESOL $EPSFCRES_C
 endif
 
 set FCLENGTH_A $EPSFCLENGTH_A
@@ -350,6 +362,7 @@ family make
     task wamabs  ; QDEFAULT ; WAVEOK
     task mc_tools
     task prepdata
+    task tcyc_tools ; EPSTCTRACK2C
     task ma_tools ; MAOK
     defstatus complete
   endfamily #bins
@@ -383,15 +396,27 @@ family make
 
   family const
     task datalinks ; trigger ../setup == complete
-    task wconstA ; trigger ../bins/wamabs==complete ; WAVEOK
+    task wconstA ; PARALLEL ; trigger ../bins/wamabs==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
       edit WAMRESOL $EPSWAMRESOL_A
       edit WAMNFRE $EPSWAMNFRE_A
       edit WAMNANG $EPSWAMNANG_A
-    task wconstB ; trigger ./wconstA==complete ; WAVEOK
+    task wconstB ; PARALLEL ; trigger ./wconstA==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
       edit WAMRESOL $EPSWAMRESOL_B
       edit WAMNFRE $EPSWAMNFRE_B
       edit WAMNANG $EPSWAMNANG_B
-    task wconstC ; trigger ./wconstB==complete ; WAVEOK
+    task wconstC ; PARALLEL ; trigger ./wconstB==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
       edit WAMRESOL $EPSWAMRESOL_C
       edit WAMNFRE $EPSWAMNFRE_C
       edit WAMNANG $EPSWAMNANG_C
@@ -1556,20 +1581,12 @@ family main
                 (  ( inigroup:YMD gt lag:YMD ) or \
                    ( inigroup == complete or inigroup == unknown ) )
 
-      total_length=$EPSFCLENGTH_A
-      if ( $EPSNLEGS eq 2 ) then
-        set total_length `expr $EPSFCLENGTH_B + $EPSINISTEP_B `
-      endif
-      if ( $EPSNLEGS eq 3 ) then
-        set total_length `expr $EPSFCLENGTH_C + $EPSINISTEP_C `
-      endif
-
-
       family postproc; EPSTUNINGC
         family tctrack ; EPSTCTRACK2C
           inlimit TCTRACK
-          edit FCLENGTH $total_length 
+          edit FCLENGTH $EPSTOTALLENGTH
           edit EPSFCGTYPE l_2
+          edit OCFCRESOL $OCFCRESOL
           family cf
             edit ARCHTYPE cf
             edit EPSCHUNKS $EPSCHUNKS
@@ -1578,7 +1595,7 @@ family main
             trigger ( ( ../../../ensemble:YMD eq ../../../lag:YMD ) and \
                     (../../../ensemble/cf == complete) ) or \
                     ( ../../../ensemble:YMD gt ../../../lag:YMD )
-            task tcyc ; onws
+            task tcyc 
           endfamily # cf
           family pf ; EPSCFONLY
             edit ARCHTYPE pf
@@ -1591,18 +1608,18 @@ family main
                 trigger ( ( ../../../../ensemble:YMD eq ../../../../lag:YMD ) and \
                           (../../../../ensemble/pf/$myfam == complete) ) or \
                           ( ../../../../ensemble:YMD gt ../../../../lag:YMD )
-                task tcyc ; onws
+                task tcyc 
               endfamily # myfam
             endfor 
           endfamily # pf
-          task cleantc ; onws
+          task cleantc 
             trigger cf==complete and pf==complete
         endfamily # tctrack
       endfamily # postproc
 
       family archive; EPSTUNINGC
         joblimarch
-        edit FCLENGTH $total_length 
+        edit FCLENGTH $EPSTOTALLENGTH
         edit PRIORITY $store_priority
 
         family cv
@@ -1617,6 +1634,7 @@ family main
                       ( ../../../ensemble:YMD gt ../../../lag:YMD )
             family arch
               task ml ; event fdb ; MLOK
+                edit MARS_DB mars_rd
               task pl ; event fdb ; PLOK
                 trigger_loop ml
               task sfc ; event fdb ; SFCOK
@@ -1651,6 +1669,7 @@ family main
                   edit EPSERF_C $FCLENGTH_B
                 endif
                 task ml ; event fdb ; MLOK
+                  edit MARS_DB mars_rd
                 task pl ; event fdb ; PLOK
                   trigger_loop ml
                 task sfc ; event fdb ; SFCOK
@@ -1666,6 +1685,7 @@ family main
                 trigger overlap==complete
               endif
               task ml ; event fdb ; MLOK
+                 edit MARS_DB mars_rd
               task pl ; event fdb ; PLOK
                 trigger_loop ml
               task sfc ; event fdb ; SFCOK
@@ -1804,6 +1824,7 @@ family main
                     edit EPSERF_C $FCLENGTH_B
                   endif
                   task ml ; event fdb ; MLOK
+                    edit MARS_DB mars_rd
                   task pl ; event fdb ; PLOK
                     trigger_loop ml
                   task sfc ; event fdb ; SFCOK
@@ -1819,6 +1840,7 @@ family main
                   trigger overlap==complete
                 endif
                 task ml ; event fdb ; MLOK
+                   edit MARS_DB mars_rd
                 task pl ; event fdb ; PLOK
                   trigger_loop ml
                 task sfc ; event fdb ; SFCOK
@@ -1944,6 +1966,7 @@ family main
           trigger ./pf == complete
           edit ARCHTYPE icp
           task ml ; event fdb
+            edit MARS_DB mars_rd
           task cleanmc
             trigger ml==complete
         endfamily

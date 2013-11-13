@@ -1,8 +1,8 @@
 SUBROUTINE AER_PHY2 &
  &( KIDIA, KFDIA, KLON , KTDIA , KLEV , KTILES, KSTGLO, &
  &  KTRAC, KAERO, KSW  , &     
- &  PRS1 , PRSF1, PAPHI, PTP   , PVERVEL, PCEN , PGEOH, PDIST , &
- &  PALBF, PALBP, PALUVP,&
+ &  PRS1 , PRSF1, PAPHI, PTP   , PVERVEL, PCEN , PGEOH, &
+ &  PALB , PALBD, PALUVD,&
  &  PAERDEP,PAERLTS,PAERSCC    , PAERWS,PAERGUST, PAERUST,&
  &  PBCBF, PBCFF, PBCGF, POMBF , POMFF , POMGF  , PSO2L  , PSO2H, PSOGF, PVOLC , PVOLE, PSOA, &
  &  PCI  , PFRTI, PLSM , PQP   , PSNS , &
@@ -32,9 +32,8 @@ SUBROUTINE AER_PHY2 &
 ! PVERVEL(KLON,KLEV)  : FULL-LEVEL VERTICAL VELOCITY  (Pa s-1)
 ! PCEN(KLON,KLEV,KTRAC): TRACER CONCENTRATION
 ! PGEOH(KLON,0:KLEV)  : GEOPOTENTIAL ON HALF-LEVELS
-! PDIST(KLON)         : DISTANCE BETWEEN LONGITUDE POINTS  
-! PALBF(KLON)         : SURFACE FORECAST ALBEDO
-! PALUVP(KLON)        : MODIS ALBEDO UV-VIS. PARALLEL
+! PALB(KLON)          : SURFACE FORECAST ALBEDO
+! PALUVD(KLON)        : MODIS ALBEDO UV-VIS. DIFFUSE
 ! PCI(KLON)           : FRACTION OF SEA-ICE
 ! PFRTI(KLON,KTILES)  : FRACTION OF VARIOUS SURFACES (TILES)
 ! PLSM(KLON)          : LAND-SEA MASK
@@ -91,7 +90,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOEAERSRC, ONLY : NTYPAER
-USE YOEAERATM, ONLY : LAERSEDIM,LAERSURF ,LAERDRYDP, NDRYDEP
+USE YOEAERATM, ONLY : LAERSEDIM,LAERSURF ,LAERDRYDP, NDRYDEP, NTSEDM , NINDSEDM
 USE YOM_YGFL , ONLY : NAERO, NACTAERO
 USE YOMCST   , ONLY : RD, RG
 USE YOMCT0   , ONLY : NSTART
@@ -107,13 +106,13 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KTRAC
 INTEGER(KIND=JPIM),INTENT(IN) :: KAERO(NAERO)
 
 REAL(KIND=JPRB),INTENT(IN)    :: PRS1(KLON,0:KLEV), PRSF1(KLON,KLEV), PAPHI(KLON,0:KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PTP(KLON,KLEV)   , PVERVEL(KLON,KLEV), PDIST(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PTP(KLON,KLEV)   , PVERVEL(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PGEOH(KLON,0:KLEV)
 !!!!!!!! PCEN is IN or INOUT
 REAL(KIND=JPRB),INTENT(INOUT) :: PCEN(KLON,KLEV,KTRAC)
 
-REAL(KIND=JPRB),INTENT(IN)    :: PALBF(KLON) , PALBP(KLON,KSW)
-REAL(KIND=JPRB),INTENT(IN)    :: PALUVP(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PALB(KLON) , PALBD(KLON,KSW)
+REAL(KIND=JPRB),INTENT(IN)    :: PALUVD(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PAERDEP(KLON), PAERLTS(KLON), PAERSCC(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PAERWS(KLON) , PAERGUST(KLON), PAERUST(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PBCBF(KLON), PBCFF(KLON), PBCGF(KLON), POMBF(KLON), POMFF(KLON), POMGF(KLON)
@@ -132,7 +131,7 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PAERFLX(KLON,12,9), PAERLIF(KLON,9)
 !*   0.5    LOCAL VARIABLES
 !           ---------------
 
-INTEGER(KIND=JPIM) :: JAER,JK,JL
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JSEDM
 INTEGER(KIND=JPIM) :: IBINDD, IBINSS, IDRYDP, ISEDIM, ITRAER2, INBSU, INBSO2, INBVOL
 LOGICAL :: LLPRINT
 REAL(KIND=JPRB) :: ZAER(KLON,KLEV) , ZAEROP(KLON,KLEV,NACTAERO), ZTAERI(KLON,KLEV,NACTAERO), ZTAERO(KLON,KLEV,NACTAERO)
@@ -151,6 +150,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_PHY2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+!*         0.     INFORMATION ON (LMD-Z-TYPE) MASS-BASED AEROSOL SCHEME
+!                 -----------------------------------------------------
+
+! Useful references for various parts of the aerosol model:
+
+! Boucher, O., M. Pham, and C. Venkataraman, 2002: Note Sci., IPSL 23, 27 pp
+!  http://www.ipsl.jussieu.fr/poles/Modelisation/NotesSciences.htm
+
+! Giorgi, F., and W.L. Chameides, 1986: J. Geophys. Res., 91, 14367-14376.
+
+! Reddy, M.S., et al., 2005: J. Geophys. Res., 110, D10S16, doi:10.1029/2004JD004757.
+
+! Huneeus, N., et al., 2009: Geosci. Model Dev., 2, 213-229.
+
+! Morcrette, J.-J., et al., 2009: J. Geophys. Res., 114, D06206, doi:10.1029/2008JD011235.
+
 
 !*         1.     PROGNOSTIC AEROSOLS - INITIAL COMPUTATIONS
 !                 ------------------------------------------
@@ -221,7 +237,8 @@ ELSEIF (LAERSURF) THEN
 ! N.B: COMPUTATIONS USE SURFACE PRECIPITATION AT T-DT
 
   DO JL=KIDIA,KFDIA
-    ZWND(JL)=SQRT(PUP(JL)*PUP(JL)+PVP(JL)*PVP(JL))
+!    ZWND(JL)=SQRT(PUP(JL)*PUP(JL)+PVP(JL)*PVP(JL))
+    ZWND(JL)=PAERWS(JL)
   ENDDO  
 
 !- surface (mainly) fluxes for different tropospheric aerosols
@@ -229,8 +246,8 @@ ELSEIF (LAERSURF) THEN
   CALL AER_SRC &
     &( KIDIA  , KFDIA , KLON , KTDIA, KLEV , KTILES, NSTART, NSTEP , KSTGLO, &
     &  KSW    , KTRAC , KAERO, IBINSS, IBINDD, & 
-    &  PALBF  , PALBP , PALUVP, PAPHI , &
-    &  PAERDEP,PAERLTS, PAERSCC, PAERGUST, ZALT, PDIST ,&
+    &  PALB   , PALBD , PALUVD, PAPHI , &
+    &  PAERDEP,PAERLTS, PAERSCC, PAERGUST, ZALT, &
     &  PBCBF  , PBCFF , PBCGF, POMBF, POMFF, POMGF, PSO2L, PSO2H , PSOGF, PSOA, PVOLC, PVOLE,&
     &  PRS1   , PRSF1 , PCI  , PGELAM, PGELAT, PGEMU, PFRTI, PHSDFOR, &
     &  PLSM   , PQP   , ZRHO , PSNS , PTP  , PTL  , PTSPHY, &
@@ -260,6 +277,8 @@ ENDIF
 !                 ---------------------------------------------------------
 
   IF (LAERDRYDP) THEN
+
+!-- Dry deposition is applied to all aerosols: Reddy et al., 2005, $2.6, p.3 and Table 1
 
     IDRYDP = NTYPAER(1) + NTYPAER(2) + NTYPAER(3) + NTYPAER(4) + NTYPAER(5) + NTYPAER(6)
 
@@ -312,19 +331,24 @@ ENDIF
 
 ENDIF
 
-!*         4.     SEDIMENTATION OF AEROSOLS (ALL, SMALL AND LARGE, PARTICLES)
-!                 -----------------------------------------------------------
+!*         4.     SEDIMENTATION OF AEROSOLS
+!                 -------------------------
 
 IF (LAERSEDIM) THEN
 
+!-- MACC production??: all particles are assumed to sediment
+!  ISEDIM = NTYPAER(1) + NTYPAER(2) + NTYPAER(3) + NTYPAER(4) + NTYPAER(5) + NTYPAER(6)
+
+!-- Sedimentation is only applied to all bins of SS and DU: Reddy et al., 2005, $2.6, p.3
+!   NB: Huneeus et al., 2009, $3.1, p 216 apply it to only the coarser bins of SS and DU
+!   NB2: in case of volcanic particles, these should be assumed to sediment too.
+
+  ISEDIM = NTYPAER(1) + NTYPAER(2)
+
   PAERSDM(:,:) = 0.0_JPRB
 
-!-- test development and GEMS production: only sea-salt and desert dust and volcanic particles are assumed to sediment
-!   ISEDIM = NTYPAER(1) + NTYPAER(2)
-!-- MACC production??: all particles are assumed to sediment
-  ISEDIM = NTYPAER(1) + NTYPAER(2) + NTYPAER(3) + NTYPAER(4) + NTYPAER(5) + NTYPAER(6)
-
-  DO JAER=1,ISEDIM
+  DO JSEDM=1,NTSEDM
+    JAER=NINDSEDM(JSEDM) 
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA

@@ -68,6 +68,15 @@ define onlog {
   endif
 }
 
+# to run tiny jobs (e.g. one-liners) on a dedicated machine
+define onhost {
+  edit LOGDIR  $SMSHOME
+  edit SMSOUT  $SMSHOME
+  edit SCHOST $1
+  edit SMSNODE $1
+  edit SMSCMD "/bin/ksh %SMSJOB% 1> %SMSJOBOUT% 2>&1 &"
+}
+
 #========================================================================
 # define job parameters
 #========================================================================
@@ -121,7 +130,11 @@ define trigger_loop { # names of nodes to be complete
 }
 
 define ccnone {
-  set check4 `echo ${BRANCH} | ( grep [a-z,A-Z] > /dev/null ) && echo 0 || echo 1`
+  if (LNEMOCOUP==1) then
+    set check4 0
+  else
+    set check4 `echo ${BRANCH} | ( grep [a-z,A-Z] > /dev/null ) && echo 0 || echo 1`
+  endif
   if ( check4 ) then
     defstatus complete
   endif
@@ -129,6 +142,12 @@ define ccnone {
 
 define laeolus {
   if (LAEOLUS==0) then
+    defstatus complete
+  endif
+}
+
+define lnemo {
+  if (LNEMOCOUP==0) then
     defstatus complete
   endif
 }
@@ -147,6 +166,7 @@ extern an/make/buildws
 extern fc
 extern eps_fc
 extern eps_varfc
+extern eps_nemo
 extern eps_sv
 extern test_sv
 extern oceatm
@@ -158,6 +178,8 @@ extern oc
 extern coup
 extern longrange
 extern climplot
+extern enkf
+extern surface
 
 set STARTDATE     18.07.2000
 
@@ -212,6 +234,13 @@ suite $OWNER
       edit YMD          $INIBEGINDATE
       edit SECS         $INIBEGINSECONDS
 
+      set FLEX_SUBMIT_SET `[[ -n $FLEX_SUBMIT ]] && echo 1 || echo 0`
+      if ( FLEX_SUBMIT_SET ) then
+        edit FLEX_SUBMIT $FLEX_SUBMIT
+      else
+        edit FLEX_SUBMIT 0
+      endif
+
       set Q2VN_SET `[[ -n $Q2VN ]] && echo 1 || echo 0`
       if ( Q2VN_SET ) then
         edit Q2VN $Q2VN
@@ -220,20 +249,32 @@ suite $OWNER
       endif
       set Q2_COMMAND_SET `[[ -n $Q2_COMMAND ]] && echo 1 || echo 0`
       if ( Q2_COMMAND_SET ) then
-        edit Q2_COMAMND $Q2_COMMAND
+        edit Q2_COMMAND $Q2_COMMAND
       else
         edit Q2_COMMAND q2
       endif
       set P4_COMMAND_SET `[[ -n $P4_COMMAND ]] && echo 1 || echo 0`
       if ( P4_COMMAND_SET ) then
-        edit P4_COMAMND $P4_COMMAND
+        edit P4_COMMAND $P4_COMMAND
       else
         edit P4_COMMAND p4
       endif
-      
+
       edit LCOUPLO4     0
       if (  $LCOUPLO4 == 1 ) then
         edit LCOUPLO4     $LCOUPLO4
+      endif
+ 
+      if (LNEMOCOUP==1) then
+        edit LNEMOCOUP    $LNEMOCOUP
+        edit NEMOCONFIG   $NEMOCONFIG
+      else
+        edit LNEMOCOUP    0
+      endif
+     
+      edit LCHEM   1 
+      if (  $LCHEM == 1 ) then
+        edit LCHEM     $LCHEM
       endif
      
       onsc $LOGROOT
@@ -244,6 +285,7 @@ suite $OWNER
         edit FSFAMILY make
 
         task createfws
+          edit SMSTRIES 5
           edit FSFAMILY make
           onws
           
@@ -255,8 +297,6 @@ suite $OWNER
             trigger setup==complete
 
             task libmozart;ctm_active mozart
-            task libtm5;ctm_active tm 
-            task libmocage;ctm_active mocage
           endfamily # ctm
         endif
 
@@ -271,39 +311,55 @@ suite $OWNER
           family compile
             trigger p4setup_ifs==complete
 
+            edit QUICK_COMPILE 0
+            edit Q2FAST_DEBUG $Q2FAST_DEBUG
+            edit Q2CLIENT_WS $Q2CLIENT_WS
+
            family ifsaux
              defstatus complete
+             task modifsaux
+               edit CCSUBDIR module
              task libifsaux
+               trigger modifsaux==complete
            endfamily
 
            family surf
              defstatus complete
-             trigger ifsaux==complete
+             trigger ifsaux/modifsaux==complete
+             task modsurf
+               edit CCSUBDIR module
              task libsurf
-           endfamily
-
-           family trans
-             defstatus complete
-             trigger ifsaux==complete
-             task libtrans
+               trigger modsurf==complete
            endfamily
 
            family algor
              defstatus complete
-             trigger ifsaux==complete
+             trigger ifsaux/modifsaux==complete
+             task modalgor
+               edit CCSUBDIR module
              task libalgor
+               trigger modalgor==complete
+           endfamily
+
+           family trans
+             defstatus complete
+             trigger ifsaux/modifsaux==complete and algor/modalgor==complete
+             task libtrans
            endfamily
 
            family ifs
              defstatus complete
-             trigger_loop  ifsaux trans surf algor
+             trigger_loop  ifsaux/modifsaux algor/modalgor
+             task modifs
+               edit CCSUBDIR module
              task libifs
                edit MEM $MEM_BIG_SERIAL
+               trigger_loop modifs ../surf/modsurf ../satrad/modsatrad
            endfamily
 
            family wam
              defstatus complete
-             trigger ifsaux==complete
+             trigger ifsaux/modifsaux==complete and ifs/modifs==complete
              task libwam
            endfamily
 
@@ -317,9 +373,6 @@ suite $OWNER
              family databases
                trigger compiler == complete
                set odbs_list "CCMA ECMA"
-               if ( ERAFS ) then
-                 set odbs_list "$odbs_list PREODB"
-               endif
                loop odbs ( $odbs_list ) do
                  family $odbs 
                    task lib$odbs
@@ -329,28 +382,34 @@ suite $OWNER
              endfamily # databases
 
              family corelibs
-               trigger ../ifsaux==complete
+               trigger ../ifsaux/modifsaux==complete and ../ifs/modifs==complete
                family odb
-                 task libodb 
+                 task modpandor
+                   edit CCSUBDIR pandor/module
+                 task mododb
+                   edit CCSUBDIR module
+                   trigger modpandor == complete
+                 task libodb
+                   trigger mododb == complete
                endfamily # odb
 
                family odbdummy
-                 trigger odb/libodb == complete
+                 trigger odb/mododb == complete
                  task libodbdummy
                endfamily # odbdummy
 
                family odbmain # some triggers below are for absolute safeness only
-                 trigger odb/libodb == complete and \
+                 trigger odb/mododb == complete and \
                          odbdummy/libodbdummy == complete and \
-                         ../../ifs==complete
+                         ../../ifs/modifs==complete
                  task libodbmain
                endfamily # odbdummy
 
                family odbport # some triggers below are for absolute safeness only
-                 trigger odb/libodb == complete and \
+                 trigger odb/mododb == complete and \
                          odbdummy/libodbdummy == complete and \
                          odbmain/libodbmain == complete and \
-                         ../../ifs==complete
+                         ../../ifs/modifs==complete
                  task libodbport
                    edit MEM $MEM_BIG_SERIAL
                endfamily # odbport
@@ -361,54 +420,78 @@ suite $OWNER
 
            family ssa
              defstatus complete
-             trigger ifsaux==complete and ifs==complete and \
-                     odb/corelibs/odb/libodb == complete
+             trigger ifsaux/modifsaux==complete and ifs/modifs==complete and \
+                     odb/corelibs/odb/mododb == complete
              task libssa
            endfamily
 
            family obstat
              defstatus complete
-             trigger ifsaux==complete and \
-                     odb/corelibs/odb/libodb == complete
+             trigger ifsaux/modifsaux==complete and \
+                     odb/corelibs/odb/mododb == complete
              task libobstat
                edit MEM $MEM_BIG_SERIAL
            endfamily # obstat
 
            family bl
              defstatus complete
-             trigger ifsaux==complete
-             task libbl95
+             trigger ifsaux/modifsaux==complete
+             family compiler
+               task libblackcompiler
+             endfamily # compiler
+
+             task libblackdummy
            endfamily # blacklist
 
            family scat
              defstatus complete
-             trigger ifsaux==complete
+             trigger ifsaux/modifsaux==complete
              task libscat
            endfamily
 
            family satrad
              defstatus complete
-             trigger ifsaux==complete and ifs==complete
+             trigger_loop ifsaux/modifsaux ifs/modifs odb/corelibs/odb/mododb
+             task modsatrad
+               edit CCSUBDIR module
              task libsatrad
                edit MEM $MEM_BIG_SERIAL
+               trigger modsatrad==complete
            endfamily
 
            family aeolus
              defstatus complete
-             trigger ifsaux==complete
+             trigger ifsaux/modifsaux==complete and odb/corelibs/odb/mododb == complete
              task libaeolus
            endfamily
 
            family prepdata
              defstatus complete
-             trigger_loop  ifsaux trans ifs
+             trigger_loop  algor/modalgor ifsaux/modifsaux
              task libprepdata
+           endfamily
+
+           family enkf
+             defstatus complete
+             trigger_loop  ifsaux trans ifs
+             task libenkf
            endfamily
 
            family oasis3
              defstatus complete
-             trigger_loop  ifsaux ifs
+             trigger_loop  ifsaux/modifsaux ifs/modifs
              task liboasis3
+           endfamily
+
+           if (LCOPE) then
+             family cope
+               defstatus complete
+               task libcope
+             endfamily
+           endif
+
+           family nemo 
+             task libnemocoup ; lnemo
            endfamily
 
         endfamily # compile
@@ -422,6 +505,18 @@ suite $OWNER
         task links  ; trigger_loop setup libs get_aeolus; QDEFAULT
           set trg "links"
 
+        if ( LOOPS ) then
+          family oops
+            set trg "$trg oops"
+            trigger setup==complete
+
+            task oopslib
+
+            task oopsifslib
+              trigger oopslib==complete and ../libs/compile/ifs/libifs==complete and ../links==complete
+          endfamily
+        endif
+
         task logfiles ; onlog
           trigger_loop $trg
       endfamily # make
@@ -430,11 +525,13 @@ suite $OWNER
         edit YMD  $INIBEGINDATE
         edit HOUR $INIBEGINHOUR
         edit FSFAMILY cancel
-        trigger_loop an fsobs fc test_sv eps_sv eps_fc eps_varfc oceatm oce fpos sens wam oc climplot coup ifs_ctm longrange
+        trigger_loop an fsobs fc test_sv eps_sv eps_fc eps_varfc eps_nemo oceatm oce fpos sens wam oc climplot coup ifs_ctm longrange enkf surface
       task cancel
-        trigger_loop an fsobs fc test_sv eps_sv eps_fc eps_varfc oceatm oce fpos sens wam oc climplot wipefdb coup ifs_ctm longrange
+        trigger_loop wipefdb
         edit YMD  $INIBEGINDATE
         edit HOUR $INIBEGINHOUR
         edit FSFAMILY cancel
+        edit SMSTRIES 3  # Incase of fws database locked
+
         onws
 #  General sms-definition for any experiment

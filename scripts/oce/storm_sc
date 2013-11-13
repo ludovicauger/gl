@@ -43,14 +43,6 @@ case $OCFCRESOL in
 esac
 
 #
-# KSM: Special workaround for the cluster (to be removed).
-#
-if [[ $WSHOST =  @("bees"|"swarm"|"linux_cluster") ]]; then
-  rshost=bee01
-else
-  rshost=$WSHOST
-fi
-#
 # Check that expected input data is available and if not exit without error
 #
 noplev=0
@@ -102,12 +94,12 @@ sleep $OCFCPERT
 
 for field in tcyc
 do
-rsh  $rshost mkdir ${OCODBROOT}/$dirname/$EXPVER || true
+timeoutssh  -h $WSHOSTIO -c "mkdir ${OCODBROOT}/$dirname/$EXPVER || true"
   if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
-    rsh $rshost mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf/
+    timeoutssh -h $WSHOSTIO -c "mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf/"
     type=cf
   else
-    rsh $rshost mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
+    timeoutssh -h $WSHOSTIO -c "mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number"
     type=fc
   fi
 done
@@ -196,9 +188,9 @@ mv fort.176 ${EXPVER}${BASETIME}_spc
 tar -cvf ${EXPVER}${BASETIME} ${EXPVER}${BASETIME}_*
 
 if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
-  ecrcp --connect-timeout=60 ${EXPVER}${BASETIME} $rshost:$OCODBROOT/$dirname/$FDB_ORIGIN/${EXPVER}/s$system/m$method/cf/.
+  scp ${EXPVER}${BASETIME} ${WSHOSTIO}:$OCODBROOT/$dirname/$FDB_ORIGIN/${EXPVER}/s$system/m$method/cf/.
 else
-  ecrcp --connect-timeout=60 ${EXPVER}${BASETIME} $rshost:$OCODBROOT/$dirname/$FDB_ORIGIN/${EXPVER}/s$system/m$method/fc/$number/.
+  scp ${EXPVER}${BASETIME} ${WSHOSTIO}:$OCODBROOT/$dirname/$FDB_ORIGIN/${EXPVER}/s$system/m$method/fc/$number/.
 fi
 
 \rm prod.grb.*

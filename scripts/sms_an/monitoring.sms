@@ -1,0 +1,219 @@
+%manual
+DESCRIPTION
+
+   run only monitoring (firts-guess computation) for passive observations (observations which are not intended to be part of the atmospheric 4DVAR)
+
+DEPENDS ON
+
+  restartodb
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS 
+
+
+METAPPS:
+
+Symptoms
+--------
+
+
+Recommended Action
+------------------
+
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+JCAT1() {
+
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+cat  > $TMPDIR/get_nearest_infile_date <<\_eof_get_nearest_infile_date
+%include <get_nearest_infile_date>
+_eof_get_nearest_infile_date
+
+
+}
+JCAT2() {
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
+cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
+%include <ifsmin>
+_eof_ifsmin
+
+cat  >$TMPDIR/ifsgmon  <<\_eof_ifsgmon
+%include <ifsgmon>
+_eof_ifsgmon
+
+cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
+%include <ifstraj>
+_eof_ifstraj
+
+cat  >$TMPDIR/ifsvar  <<\_eof_ifsvar
+%include <ifsvar>
+_eof_ifsvar
+
+}
+JCAT3() {
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+}
+JCAT4() {
+
+cat  >$TMPDIR/restartodb  <<\_eof_restartodb
+%include <restartodb>
+_eof_restartodb
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/varconsts  <<\_eof_varconsts
+%include <varconsts>
+_eof_varconsts
+
+cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
+%include <wave_setup_4v>
+_eof_wave_setup_4v
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+}
+JCAT1 &
+JCAT2 &
+JCAT3 &
+JCAT4 &
+wait
+
+chmod u+x $TMPDIR/*
+export PATH=$TMPDIR:$PATH
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MXUP_TRAJ=%MXUP_TRAJ%
+set +a
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
+
+savdir=$WDIR
+
+export MEMBER=%MEMBER:0%
+
+CHECK_DIR $WDIR/vardir
+
+#========================================================================
+#  Variational analysis
+#========================================================================
+
+export NPES=%NPES%
+
+uptraj=%uptraj%
+
+#=======================================================================
+# set default LIST_VARDIR to not list vardir
+#=======================================================================
+
+export LIST_VARDIR=${LIST_VARDIR:=false}
+export WAVE=no
+
+list_monitoring=$(echo $OBS_MONITORING | awk '{print tolower($0)}' | sed -e "s/\// -t  /")
+
+true_monitoring_list=""
+for file in $list_monitoring
+ do
+   if [[ -f $WDIR/ECMA.${file}.tar.do_not_use.just_for_restart ]] ; then
+     true_monitoring_list="$true_monitoring_list $file"
+   fi
+done
+
+if [[ "$true_monitoring_list" = "" ]] ; then
+  echo "WARNING............ No data to monitor!"
+else
+  export OBS_MONITORING=$list_monitoring
+  cd $WDIR/vardir
+  export ODB_CCMA_CREATE_DIRECT=0
+  echo 'ODB_CCMA_CREATE_DIRECT is '$ODB_CCMA_CREATE_DIRECT
+  ifsvar  -m traj -u 0 -s %sat_monitor% 
+fi
+
+if [[ $LIST_VARDIR = true ]] ; then
+  ls -l 
+fi
+
+%include <endt.h>
+
+sleep %VAR_DELAY:0%
+%include <step2.h>

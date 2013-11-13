@@ -6,7 +6,7 @@ Model levels
 %end
 %include <qsub.h>
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 %include <step1.h>
 
@@ -26,9 +26,26 @@ cat  >$TMPDIR/anml  <<\_eof_anml
 %include <anml>
 _eof_anml
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+  if [[ $LCHEM = true ]] ; then
+    cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+    cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+    cat  >$TMPDIR/chem_ifsnam.pl  <<\_eof_chem_ifsnam.pl
+%include <chem_ifsnam.pl>
+_eof_chem_ifsnam.pl
+
+  fi
+
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -37,7 +54,6 @@ PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 LSKIPSFCAN=%SKIPSFCAN:false%
-FCDCDA=%FCDCDA:$PERIOD_4D%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then

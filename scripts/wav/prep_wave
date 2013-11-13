@@ -1,5 +1,5 @@
 :
-#prep_wave      version:  20100430
+#prep_wave      version:  20101207
 #======================================================================
 #                                                                   
 #     Script prep_wave                                              
@@ -54,11 +54,38 @@ typeset -fx wave_setgflag
 
 %include <wave_set_tstep>
 typeset -fx wave_set_tstep
-
+%include <cycle_times>
 set -eux
 pwd
 ls -l
 
+INIORIG=${INIORIG:-mars}
+if [[ $INIORIG = ecfs ]] ;  then
+
+  rm -f $WDIR/wam_uwavein $WDIR/wam_specwavein $WDIR/wam_sfcwindin $WDIR/wam_cdwavein
+  echo "acquiring input data from INIPATH: ec:$INIPATH/iniwavedata.tar"
+  ecp -n ec:$INIPATH/iniwavedata.tar .
+  tar -xvf iniwavedata.tar
+  grib_set -s date=$(substring $BASETIME 1 8),time=$(substring $BASETIME 9 10)00 wam_uwavein wam_uwavein2
+  grib_set -s date=$(substring $BASETIME 1 8),time=$(substring $BASETIME 9 10)00 wam_sfcwindin wam_sfcwindin2
+  grib_set -s date=$(substring $BASETIME 1 8),time=$(substring $BASETIME 9 10)00 wam_cdwavein wam_cdwavein2
+  grib_set -s date=$(substring $BASETIME 1 8),time=$(substring $BASETIME 9 10)00 wam_specwavein wam_specwavein2
+  mv wam_uwavein2 $WDIR/wam_uwavein
+  mv wam_sfcwindin2 $WDIR/wam_sfcwindin
+  mv wam_cdwavein2 $WDIR/wam_cdwavein
+  mv wam_specwavein2 $WDIR/wam_specwavein
+
+else
+
+# Variables controlling monitoring for forecast obstat
+INISTEP_OBSTATFC=${INISTEP_OBSTATFC:=0}
+INISTEP_OBSTATFC_FIRST=${INISTEP_OBSTATFC_FIRST:=0}
+INISTEP_OBSTATFC_LAST=${INISTEP_OBSTATFC_LAST:=0}
+LOBSTATFC=${LOBSTATFC:=false}
+LFSOBS=${LFSOBS:=false}
+IFSMODE=${IFSMODE:=wam}
+INIWINOFFSET=${INIWINOFFSET:=0}
+LSTAGE=${LSTAGE:=false}
 # variable controlling the introduction of the new levtype for the waves 
 wamnewlvtp=${WAMNEWLVTP:=false}
 
@@ -67,7 +94,7 @@ wamadvonly=${WAMADVONLY:=false}
 
 basetime=$BASETIME
 if [[ ${INIENDA:=false} = true ]] ; then
-  if [[ $INISTREAM = "enda" ]] ; then
+  if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
     if [[ $INIYYYYENDA != unset ]] ; then
       iyyyy=$INIYYYYENDA
     else
@@ -111,7 +138,21 @@ else
   start_date=$(newdate $basetime -$WAMANLEN)
   lstand_alone=yes
 fi
-
+if [[ $LOBSTATFC = true ]] ; then
+  if [[ $LSTAGE = false ]] ; then
+    start_date=$(newdate $basetime -$INISTEP_OBSTATFC)
+    obstatfcarg="-p $INISTEP_OBSTATFC -t fc"
+  else
+    start_date=$(newdate $basetime -$INISTEP_OBSTATFC_LAST)
+    obstatfcarg="-p $INISTEP_OBSTATFC_LAST -q $INISTEP_OBSTATFC_FIRST -T $LSTAGE -t fc"
+  fi
+  if [[ "$INIWAVE" = "no" ]] ; then
+    echo " LOBSTATFC works only with INIWAVE"
+    exit 1
+  fi
+else
+  obstatfcarg=""
+fi
 if [[ "$INIWAVE" = "yes" ]] ; then
   bdate=${start_date}
 else
@@ -139,7 +180,7 @@ typeset -l grib_stream=$run_stream
 [[ $grib_stream = da ]] && grib_stream=oper
 
 numstr=""
-if [[ $INISTREAM = ENDA  &&  ${INIENDANENS:=0} -gt 0 ]] ; then
+if [[ $INISTREAM = @(ENDA|ELDA)  &&  ${INIENDANENS:=0} -gt 0 ]] ; then
   numstr="-m %MEMBER:=0%"
 fi
 
@@ -182,13 +223,21 @@ if [[ "$INIWAVE" = "yes" ]] ; then
   else
     wvexparg="-x $WVINIEXPVER"
   fi
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) && $LOBSTATFC = false && $LFSOBS = false ]] ; then
+      anoffset=$( datediff -h  $WINDOW_END $BASETIME )
+  else
+      anoffset=$INIWINOFFSET
+  fi
   if [[ $lfdbioout_prewam = T ]] ; then 
     wave_getrst -d $date -h $hour -c $wclass $wvexparg -r $stream  \
-                $arg_wstream -i -f $numstr
+                $arg_wstream -i -f $numstr $obstatfcarg -w $anoffset
   else
-    wave_getrst -d $date -h $hour -c $wclass $wvexparg -r $stream $arg_wstream -i
+    wave_getrst -d $date -h $hour -c $wclass $wvexparg -r $stream  \
+                $arg_wstream -i $obstatfcarg -w $anoffset
   fi
-
+  if [[ $LSTAGE = true ]] ; then
+    exit
+  fi
 else
   #====================================================================
   #  3b. CREATE INITIAL FILES 
@@ -244,7 +293,11 @@ else
     oc_stream=${FDB_STREAM:=none}
     date_dcda=2004062900
     if [[ $bdate -ge $date_dcda && $oc_stream != 'mnfc' ]] ; then
-      cstream=dcda
+      if [[ $bdate -ge $DATE_OPER_LWDA ]] ; then
+        cstream=lwda
+      else
+        cstream=dcda
+      fi
     else
       cstream=da
     fi
@@ -268,6 +321,8 @@ else
   # Flags for Gustiness and Air Density (not used in cold start)
   laden=F
   lgust=F
+  # Flag for input of sea ice thickness
+  liceth=F
 
   # prepare dates for request(s)
   start_yyyymmdd=`substring $bdate 1 8`
@@ -323,6 +378,9 @@ EOF
   fi
 
 # Specify model run characteristics
+
+  # Flag for use of ODB
+  lodbralt=F   # Needs to be read from prepIFS interface whenever ready
 
   if [[ $WAMRESOL = onegrdpt || $WAMRESOL = swamp ]] ; then
     ppfreq=3600
@@ -397,6 +455,7 @@ EOF
   irefra=$irefra
   cdatecura=00000000000000
   idelcur=0
+  lrelwind=F
 
   #======================================================================
   #   3b.2 Fetch PREINFO file.
@@ -412,8 +471,6 @@ EOF
     opti=1
   fi
 
-  lgribin=F
-  lfdbioout=F
   storage_path=$WDIR
 
   # number of chunks for the grid point index
@@ -490,11 +547,14 @@ EOF
   typeset -i iflg
   iflg=0
   set +x
+  rm -f wam_input_gflags
   for ldum in $(wave_setgflag $param)
   do
     ((iflg=iflg+1))
     gflag[iflg]=$ldum
+    echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
   done
+  echo "/" >> wam_input_gflags
   set -x
 
   # model decomposition
@@ -525,6 +585,7 @@ EOF
   cat > ${WDIR}/wam_namelist_cold_start <<-EOF
 %include <wam_input>
 	EOF
+  cat wam_input_gflags >> ${WDIR}/wam_namelist_cold_start
   chmod 777 ${WDIR}/wam_namelist_cold_start
 
   #=======================================================================
@@ -587,7 +648,7 @@ EOF
       number=${ININUMBER:=0}
     fi
 
-    if [[ $INISTREAM = ENDA ]] ; then
+    if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
       numstr="NUMBER=$number,"
     else
       numstr=""
@@ -646,6 +707,8 @@ EOF
   rm -f wam_grid_tables wam_subgrid_*
 fi
 ls -lsa
+
+fi # end of test on CLASS and INIORIG
 
 #======================================================================
 #   END OF PREP WAVE

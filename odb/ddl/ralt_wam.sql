@@ -17,7 +17,14 @@ CREATE VIEW ralt_wam AS
          satellite_identifier,         // r/o
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-         gp_number                     // r/o
+         gp_number,                    // r/o
+         report_status,
+         report_event1,
+         report_event2,
+         datum_status,
+         datum_event1,
+         datum_event2,
+         sensor@hdr,
   FROM   hdr, sat, body, errstat
   WHERE         obstype = $ralt
 ;

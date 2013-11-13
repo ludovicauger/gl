@@ -9,6 +9,7 @@ SET $tmi       =  9;
 SET $ssmis     = 10;
 SET $iasi      = 16;
 SET $amsre     = 17;
+SET $amsr2     = 63;
 SET $mwri      = 18;
 SET $atms      = 19;
 SET $meteosat  = 20;

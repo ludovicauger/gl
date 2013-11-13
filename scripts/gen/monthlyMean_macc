@@ -25,7 +25,9 @@ USAGE="$0  [-m mode]"
 #   Setup MACC script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 
@@ -127,7 +129,7 @@ elif [[ $mode = pl ]] ; then
       TARGET     = "$DATA/${EXPVER}_anpl_$YYYY$MM.[PARAM]"
 @@
 
-    mars < marsanpl
+    $MARS_CMD < marsanpl
   rm -f marsanpl
      
    cdo -monthmean "$DATA/${EXPVER}_anpl_$YYYY$MM.[PARAM]" "$DATA/${EXPVER}_anpl_$YYYY$MM.[PARAM]"     
@@ -156,7 +158,7 @@ elif [[ $mode = sfc ]] ; then
     then
       echo $DATA/${EXPVER}_ansf_$YYYY$MM 'exists'
     else
-      mars < marsansf
+      $MARS_CMD < marsansf
     fi
     rm -f marsansf
 

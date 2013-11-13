@@ -1,5 +1,5 @@
 :
-#wave_getwind      version:  20100114
+#wave_getwind      version:  20120305
 set -euxv
 #======================================================================
 #                                                                   
@@ -90,6 +90,41 @@ enddate=$(substring $end_date 1 10)0000
 #   b. get forcing winds 
 #======================================================================
 
+# few cases do not need mars request (for general cases see below)
+#   for simple testing we will use a wind input time series
+#   this will replace the wind forcing from the input wind fields
+#   adapt the following retrieval to fit your need.
+    if [[ $WAMRESOL = standrewbay ]] ; then
+      ecp ec:/wab/wam_wind_time_series/wind_forcing_time_series_standrewbay ${WDIR}/wind_forcing_time_series
+      exit
+    fi
+
+#   for gm20 we will run with winds for Camille instead
+#   winds were obtained for 19690814 0 UTC to 19690818 12 UTC
+#   !!!! adapt if you are running a different period !!!!
+#   !!!! see also wave_set_tstep and wave_run
+    if [[ $WAMRESOL = gm20 ]] ; then
+      ecp -o ec:/wab/Camille_winds/Camille_winds.grib . 
+      mv Camille_winds.grib ${WDIR}/wamrun_sfcwindin
+      llwswave=F
+      llwdwave=F
+      laden=F
+      lgust=F
+      liceth=F
+      # save the variables as they will be used by wave_run
+      cat > wind_input_description <<EOF
+      llwswave=${llwswave}
+      llwdwave=${llwdwave}
+      laden=${laden}
+      lgust=${lgust}
+      liceth=${liceth}
+EOF
+      # save the information
+      mv wind_input_description ${WDIR}/wind_input_description
+      exit
+    fi
+
+
 # Flag to use wind speed from wave model parameter 245
 # Neutral wind speed are available in the operational archive since 9 March 2004.
 if [[ $start_date -lt 2004030900 && $wdclass = od ]] ; then
@@ -98,8 +133,17 @@ else
   llwswave=T
 fi
 
+
+### testing using different sea ice fraction 
+cifrom=ncep   # NCEP sea ice data from operational archive
+cifrom=LIM_analysis   # sea ice analysis produced by Yongming Tang and converted into grib by Jean Bidlot
+cifrom=ecmwf_p1  # ecwmf but sea ice data are from a day later.
+cifrom=ecmwf  # default product
+
 # Flag to use wind direction from wave model parameter 249
 if [[ $start_date -lt 2009090900 && $wdclass = od ]] ; then
+  llwdwave=F
+elif [[ $wdclass = e4 ]] ; then
   llwdwave=F
 elif [[ $wdclass = ei ]] ; then
   llwdwave=F
@@ -110,15 +154,25 @@ fi
 laden=F
 lgust=F
 
+if [[ $cifrom = LIM_analysis ]] ; then
+  liceth=T
+else
+  liceth=F
+fi
+
 # save the variables as they will be used by wave_run
 cat > wind_input_description <<EOF
 llwswave=${llwswave}
 llwdwave=${llwdwave}
 laden=${laden}
 lgust=${lgust}
+liceth=${liceth}
 EOF
 # save the information
 mv wind_input_description ${WDIR}/wind_input_description
+
+
+##General cases:
 
 # Define the time stepping of the forcing fields:
 
@@ -128,18 +182,33 @@ mv wind_input_description ${WDIR}/wind_input_description
   type_an=an
 
 
-  # Forecast to step fc_step_short (this is a list of when the operational
-  # forecast data were made available every 3 hours). Adapt for anything else....
-  if [[ $end_an_date -ge 20060913 && $wdclass = od ]] ; then
+  # Forecast to step step_fc_short (this is a list of when the operational
+  # forecast data were made available every 3 hours).
+  # and  step_fc_very_short when it became every hour.
+  # Adapt for anything else....
+  if [[ $end_an_date -ge 2011111600 && $wdclass = od ]] ; then
+    step_fc_very_short=1
+    fc_very_short_length=90
     step_fc_short=3
     fc_short_length=144
-  elif [[ $end_an_date -ge 20060315 && $wdclass = od ]] ; then
+  elif [[ $end_an_date -ge 2006091300 && $wdclass = od ]] ; then
+    step_fc_very_short=0
+    fc_very_short_length=0
+    step_fc_short=3
+    fc_short_length=144
+  elif [[ $end_an_date -ge 2006031500 && $wdclass = od ]] ; then
+    step_fc_very_short=0
+    fc_very_short_length=0
     step_fc_short=3
     fc_short_length=96
-  elif [[ $end_an_date -ge 20010328 && $wdclass = od ]] ; then
+  elif [[ $end_an_date -ge 2001032800 && $wdclass = od ]] ; then
+    step_fc_very_short=0
+    fc_very_short_length=0
     step_fc_short=3
     fc_short_length=72
   else
+    step_fc_very_short=0
+    fc_very_short_length=0
     step_fc_short=6
     fc_short_length=12
   fi
@@ -157,6 +226,14 @@ typeset -Z5 step_sec
 ((step_sec = step_an * 3600 ))
 cdtw_an=$cdatef
 echo '&NAWI IDWI='${step_sec}', IDWO='${step_sec}', CLWOUT="'${cdtw_an}'" /' >> wind_input_time_stepping
+
+#forecast to step step_fc_very_short
+if [[ $fc_very_short_length -gt 0 ]] ; then
+((step_sec = step_fc_very_short * 3600 ))
+date_dum=$(newdate $end_an_date +$fc_very_short_length)
+cdtw_fc_very_short=${date_dum}0000
+echo '&NAWI IDWI='${step_sec}', IDWO='${step_sec}', CLWOUT="'${cdtw_fc_very_short}'" /' >> wind_input_time_stepping
+fi
 
 #forecast to step step_fc_short
 ((step_sec = step_fc_short * 3600 ))
@@ -251,32 +328,65 @@ EOF
   fi
   # if forecast data required
   if [[ $fclen -gt 0 ]] ; then
-    if [[ $analen -gt 0 ]] ; then
-      step_fc_0=$step_fc_short
-    else
-      step_fc_0=0
-    fi
-    if [[ $fclen -le $fc_short_length ]] ; then
-      end_fc_short=$fclen
-    else
-      end_fc_short=$fc_short_length
-    fi
-    cat >> retrieval_wave_part <<EOF
-    RETRIEVE,
-    LEVTYPE=SFC,
-    TYPE=${type_fc},
-    STREAM=${wamstream},
-    CLASS=${wdclass},
-    EXPVER=${wdexpver},
-    LEVEL=OFF,
-    PARAM=${param},
-    REPRES=LL,
-    STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
-    TIME=${end_hh},
-    DATE=${end_yyyymmdd},
-    DOMAIN=G,
-    TARGET="wave_part"
+    if [[ $fc_very_short_length -gt 0 ]] ; then
+      if [[ $analen -gt 0 ]] ; then
+        step_fc_0=$step_fc_very_short
+      else
+        step_fc_0=0
+      fi
+      if [[ $fclen -le $fc_very_short_length ]] ; then
+        end_fc_very_short=$fclen
+      else
+        end_fc_very_short=$fc_very_short_length
+      fi
+      cat >> retrieval_wave_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=${type_fc},
+      STREAM=${wamstream},
+      CLASS=${wdclass},
+      EXPVER=${wdexpver},
+      LEVEL=OFF,
+      PARAM=${param},
+      REPRES=LL,
+      STEP=${step_fc_0}/to/${end_fc_very_short}/by/${step_fc_very_short},
+      TIME=${end_hh},
+      DATE=${end_yyyymmdd},
+      DOMAIN=G,
+      TARGET="wave_part"
 EOF
+    fi
+
+    if [[ $fclen -gt $fc_very_short_length ]] ; then
+      if [[ $analen -gt 0 || $fc_very_short_length -gt 0  ]] ; then
+        ((step_fc_0 = fc_very_short_length + step_fc_short))
+      else
+        step_fc_0=0
+      fi
+      if [[ $fclen -le $fc_short_length ]] ; then
+        end_fc_short=$fclen
+      else
+        end_fc_short=$fc_short_length
+      fi
+
+      cat >> retrieval_wave_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=${type_fc},
+      STREAM=${wamstream},
+      CLASS=${wdclass},
+      EXPVER=${wdexpver},
+      LEVEL=OFF,
+      PARAM=${param},
+      REPRES=LL,
+      STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
+      TIME=${end_hh},
+      DATE=${end_yyyymmdd},
+      DOMAIN=G,
+      TARGET="wave_part"
+EOF
+    fi
+
     if [[ $fclen -gt $fc_short_length ]] ; then
       ((start_fc_long = end_fc_short + step_fc_long))
       cat >> retrieval_wave_part <<EOF
@@ -304,13 +414,21 @@ fi
 laqua=${LAQUA:=false}
 if [[ $laqua = true ]] ; then
   param=10U/10V
+  param_an=$param
 elif [[ $INICI = true  ]] ; then
   param=10U/10V/CI
+  if [[ $cifrom != ecmwf ]] ; then
+    param_an=10U/10V
+  else
+    param_an=$param
+  fi
 else
   param=10U/10V/ST
+  param_an=$param
 fi
 
   rm -f retrieval_atm_part
+  rm -f retrieval_ci_part
 
   # if analysis data required
   if [[ $analen -gt 0 ]] ; then
@@ -321,9 +439,9 @@ fi
     STREAM=${wdstream},
     CLASS=${wdclass},
     EXPVER=${wdexpver},
-    LEVEL=OFF,
-    PARAM=${param},
     REPRES=GG,
+    LEVEL=OFF,
+    PARAM=${param_an},
     STEP=0,
     TIME=${time_an},
     DATE=${start_yyyymmdd},
@@ -343,34 +461,141 @@ EOF
       TIME=00/to/${end_hh}/by/${step_an}
 EOF
     fi
+
+    if [[ $cifrom = ecmwf_p1 ]] ; then
+      dum_date=${start_yyyymmdd}00
+      dum_date_p1=`newdate $dum_date +24`
+      start_yyyymmdd_ecmwf_p1=`substring $dum_date_p1 1 8`
+      cat >> retrieval_ci_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=${type_an},
+      STREAM=${wdstream},
+      CLASS=${wdclass},
+      EXPVER=${wdexpver},
+      REPRES=GG,
+      LEVEL=OFF,
+      PARAM=CI,
+      STEP=0,
+      TIME=${time_an},
+      DATE=${start_yyyymmdd_ecmwf_p1},
+      TARGET="ci_part"
+EOF
+      if [[ $sdate_p1 -lt $end_yyyymmdd ]] ; then
+      dum_date=${sdate_p1}00
+      dum_date_p1=`newdate $dum_date +24`
+      sdate_p1_ecmwf_p1=`substring $dum_date_p1 1 8`
+      dum_date=${edate_m1}00
+      dum_date_p1=`newdate $dum_date +24`
+      edate_m1_ecmwf_p1=`substring $dum_date_p1 1 8`
+      cat >> retrieval_ci_part <<EOF
+        RETRIEVE,
+        DATE= ${sdate_p1_ecmwf_p1}/to/${edate_m1_ecmwf_p1}/by/1,
+        TIME=00/to/${end_hour_an}/by/${step_an}
+EOF
+      fi
+      if [[ $edate_m1 -ge $start_yyyymmdd ]] ; then
+      dum_date=${end_yyyymmdd}00
+      dum_date_p1=`newdate $dum_date +24`
+      end_yyyymmdd_ecmwf_p1=`substring $dum_date_p1 1 8`
+      cat >> retrieval_ci_part <<EOF
+        RETRIEVE,
+        DATE=${end_yyyymmdd_ecmwf_p1},
+        TIME=00/to/${end_hh}/by/${step_an}
+EOF
+      fi
+    elif [[ $cifrom = ncep ]] ; then
+      cat >> retrieval_ci_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=AN,
+      STREAM=SUPD,
+      CLASS=OD,
+      EXPVER=1,
+      ORIGIN=KWBC,
+      REPRES=LL,
+      LEVEL=OFF,
+      PARAM=CI,
+      STEP=0,
+      TIME=${time_an},
+      DATE=${start_yyyymmdd},
+      TARGET="ci_part"
+EOF
+      if [[ $sdate_p1 -lt $end_yyyymmdd ]] ; then
+      cat >> retrieval_ci_part <<EOF
+        RETRIEVE,
+        DATE= ${sdate_p1}/to/${edate_m1}/by/1,
+        TIME=00/to/${end_hour_an}/by/${step_an}
+EOF
+      fi
+      if [[ $edate_m1 -ge $start_yyyymmdd ]] ; then
+      cat >> retrieval_ci_part <<EOF
+        RETRIEVE,
+        DATE=${end_yyyymmdd},
+        TIME=00/to/${end_hh}/by/${step_an}
+EOF
+      fi
+    fi
+
   fi
   # if forecast data required
   if [[ $fclen -gt 0 ]] ; then
-    if [[ $analen -gt 0 ]] ; then
-      step_fc_0=$step_fc_short
-    else
-      step_fc_0=0
-    fi
-    if [[ $fclen -le $fc_short_length ]] ; then
-      end_fc_short=$fclen
-    else
-      end_fc_short=$fc_short_length
-    fi
-    cat >> retrieval_atm_part <<EOF
-    RETRIEVE,
-    LEVTYPE=SFC,
-    TYPE=${type_fc},
-    STREAM=${wdstream},
-    CLASS=${wdclass},
-    EXPVER=${wdexpver},
-    LEVEL=OFF,
-    PARAM=${param},
-    REPRES=GG,
-    STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
-    TIME=${end_hh},
-    DATE=${end_yyyymmdd},
-    TARGET="atm_part"
+    if [[ $fc_very_short_length -gt 0 ]] ; then
+      if [[ $analen -gt 0 ]] ; then
+        step_fc_0=$step_fc_very_short
+      else
+        step_fc_0=0
+      fi
+      if [[ $fclen -le $fc_very_short_length ]] ; then
+        end_fc_very_short=$fclen
+      else
+        end_fc_very_short=$fc_very_short_length
+      fi
+      cat >> retrieval_atm_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=${type_fc},
+      STREAM=${wdstream},
+      CLASS=${wdclass},
+      EXPVER=${wdexpver},
+      LEVEL=OFF,
+      PARAM=${param},
+      REPRES=GG,
+      STEP=${step_fc_0}/to/${end_fc_very_short}/by/${step_fc_very_short},
+      TIME=${end_hh},
+      DATE=${end_yyyymmdd},
+      TARGET="atm_part"
 EOF
+    fi
+
+    if [[ $fclen -gt $fc_very_short_length ]] ; then
+      if [[ $analen -gt 0 || $fc_very_short_length -gt 0  ]] ; then
+        ((step_fc_0 = fc_very_short_length + step_fc_short))
+      else
+        step_fc_0=0
+      fi
+      if [[ $fclen -le $fc_short_length ]] ; then
+        end_fc_short=$fclen
+      else
+        end_fc_short=$fc_short_length
+      fi
+      cat >> retrieval_atm_part <<EOF
+      RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=${type_fc},
+      STREAM=${wdstream},
+      CLASS=${wdclass},
+      EXPVER=${wdexpver},
+      LEVEL=OFF,
+      PARAM=${param},
+      REPRES=GG,
+      STEP=${step_fc_0}/to/${end_fc_short}/by/${step_fc_short},
+      TIME=${end_hh},
+      DATE=${end_yyyymmdd},
+      TARGET="atm_part"
+EOF
+    fi
+
     if [[ $fclen -gt $fc_short_length ]] ; then
       ((start_fc_long = end_fc_short + step_fc_long))
       cat >> retrieval_atm_part <<EOF
@@ -394,6 +619,126 @@ EOF
   fi
 
 
+## Sea ice if not from ECMWF default source.
+  if [[ $cifrom = ecmwf_p1 ]] ; then
+    rm  -f ci_part 
+    mars retrieval_ci_part || {
+      ls -lsa
+      echo "\n\n\t\tMARS FAILED\n\n"
+      echo "\n\n\t\t$0 ABORTS\n\n"
+      exit 7
+    }
+    if [[ ! -r ci_part ]] ; then
+      print - "$0: ERROR - Failed to retrieve ecmwf_p1 sea ice part of the data "
+      exit 1
+    fi
+
+
+    # substract one day from all dates in ci_part
+    \rm -f ci_part_m1
+    for dataDate in $(grib_get -p dataDate ci_part | sort -u)
+    do
+      dum_date=${dataDate}00
+      dum_date_m1=`newdate $dum_date -24`
+      dataDate_m1=`substring $dum_date_m1 1 8`
+
+      cat >filter.rules << EOF
+      if (dataDate==${dataDate}){write;}
+EOF
+      rm -f new.grb
+      grib_filter -o new.grb filter.rules ci_part
+      grib_set -s date=${dataDate_m1} new.grb new_p1.grb
+      cat  new_p1.grb >> ci_part_m1
+      rm -f new.grb
+      rm -f new_p1.grb
+      rm -f filter.rules
+    done
+    mv ci_part_m1 ci_part
+
+    # blend the 2 retrievals and sort by date, time and forecast steps
+    rm -f all_parts
+    grib_copy -Bdate,time:l,step:l,param atm_part ci_part all_parts
+    mv all_parts atm_part
+    rm -f ci_part
+
+  elif [[ $cifrom = ncep ]] ; then
+    rm  -f ci_part 
+    mars retrieval_ci_part || {
+      ls -lsa
+      echo "\n\n\t\tMARS FAILED\n\n"
+      echo "\n\n\t\t$0 ABORTS\n\n"
+      exit 7
+    }
+    if [[ ! -r ci_part ]] ; then
+      print - "$0: ERROR - Failed to retrieve sea ice part of the data "
+      exit 1
+    fi
+
+##  need to clean up NCEP data such that it is set to missing over land, where it is
+##  set to a value > 1 (otherwise the wave model interpolation will generate ice cover
+##  at all land boundaries !
+    cat > manipulation <<EOF
+      read, source="ci_part",fieldset=X
+      compute, fieldset=Y,FORMULA="bitmap(((X<=1.01)*X-1*(X>1.01)),-1)"
+      write, fieldset=Y, target="ci_part_with_missing"
+EOF
+    mars manipulation
+    rm -f manipulation
+
+#   Force data to be encoded with 16 bits, since it comes with 24 bits our of mars compute
+    grib_set  -s setBitsPerValue=16 ci_part_with_missing ci_part
+
+    rm -f ci_part_with_missing
+# blend the 2 retrievals and sort by date, time and forecast steps
+    rm -f all_parts
+    grib_copy -Bdate,time:l,step:l,param atm_part ci_part all_parts
+    mv all_parts atm_part
+    rm -f ci_part
+
+  elif [[ $cifrom = LIM_analysis ]] ; then
+    # get the data from ecfs
+    rm  -f ci_part 
+    # date origin
+    lim_expver=fpna
+    ci_analysis_ecfs_path=/wab/Yongming_data/grib_data_${lim_expver}/
+    # the conversion job also duplicated and retimed the data to have 4 files per day
+    ci_analysis_hourly_step=6
+
+    # loop on all dates
+    current_date=$start_date
+    until [ $current_date -gt $end_date ]
+    do
+      yyyymmddhh=$(substring $current_date 1 10)
+      ecfilename=${lim_expver}_1d_icemod_${yyyymmddhh}.grb
+      rm -f $ecfilename
+      ecp ec:${ci_analysis_ecfs_path}/$ecfilename .
+      if [[ ! -r $ecfilename ]] ; then
+        echo $ecfilename
+        echo "sea ice tar file not found !!!"
+        exit 1
+      fi
+
+      if [[ -r ci_part ]] ; then
+        rm -f new_ci_part
+        grib_copy -Bdate,time:l,step:l,param ci_part $ecfilename new_ci_part 
+        mv new_ci_part ci_part
+        rm -f $ecfilename
+      else
+        mv $ecfilename ci_part
+      fi
+
+      current_date=$(newdate $current_date $ci_analysis_hourly_step )
+    done
+
+# blend the 2 date sources and sort by date, time and forecast steps
+    rm -f all_parts
+    grib_copy -Bdate,time:l,step:l,param atm_part ci_part all_parts
+    mv all_parts atm_part
+    rm -f ci_part
+
+  fi
+
+
 if [[ -r wave_part ]] ; then
 # blend the 2 retrievals and sort by date, time and forecast steps
   grib_copy -Bdate,time:l,step:l,param atm_part wave_part all_parts
@@ -403,21 +748,6 @@ if [[ -r wave_part ]] ; then
 else
   mv atm_part ${WDIR}/wamrun_sfcwindin
 fi
-
-#   for simple testing we will use a wind input time series
-#   this will replace the wind forcing from the input wind fields
-#   adapt the following retrieval to fit your need.
-    if [[ $WAMRESOL = standrewbay ]] ; then
-      ecp ec:/wab/wam_wind_time_series/wind_forcing_time_series_standrewbay ${WDIR}/wind_forcing_time_series
-    fi
-
-#   for gm20 we will run with winds for Camille instead
-#   winds were obtained for 19690814 0 UTC to 19690818 12 UTC
-#   !!!! adapt if you are running a different period
-    if [[ $WAMRESOL = gm20 ]] ; then
-      ecp -o ec:/wab/Camille_winds/Camille_winds.grib . 
-      mv Camille_winds.grib ${WDIR}/wamrun_sfcwindin
-    fi
 
 #======================================================================
 #   END OF getwind 

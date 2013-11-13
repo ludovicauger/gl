@@ -1,0 +1,150 @@
+%manual
+NAME
+
+  ini_pertpar - Generate initial perturbated closure parameters
+
+DEPENDS ON
+
+  ../bins/prepdata
+
+DESCRIPTION
+
+   Generate perturbated closure parameters for the initialization timestep.
+
+CONSOLE
+
+     
+METAPPS 
+
+  Family ma : 
+
+  Family mc :
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
+%include <coldstart_tiles>
+_eof_coldstart_tiles
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Fetch the initial data for a data assimilation cycle
+#========================================================================
+
+set -a
+cd $TMPDIR
+
+if [[ $PERT_PAR_COLD_START = true ]]; then
+
+  #
+  #   If cold start, generate EPPES input files
+  #
+
+  # Namelist of non-default parameter switches
+  # for eppes_ini_form.F90
+  cat>nam_tmp  <<EOF
+%include <pertparnam.h>
+EOF
+  sed -e 's+\&PARAMPERT+\&EPPES_INI_NAM+' nam_tmp > eppes_ini_nam
+
+${BINS}/./eppes_ini_form
+
+else
+  
+  # something like ${FSROOT}/${EXPVER}/ENFO/${BASETIME}
+  #
+  #  If warm start, copy EPPES input files from PATH
+  #
+
+  ecp -o ec:${PERT_PAR_FSPATH}/warmstart.tar $TMPDIR/warmstart.tar
+  tar xvf $TMPDIR/warmstart.tar
+
+fi
+
+pproot=${BASE}${stream}
+
+
+for fff in mufile sigfile bounds nfile wfile \
+           switch_par_nml_conv switch_par_nml_cloud \
+           switch_par_nml_rad switch_par_nml_new ; do
+  cp -f ${fff}.dat $pproot/${fff}.dat
+done
+
+#
+# Write namelists for init and adaptive EPPES
+#
+
+# Write init namelist
+   rm -f eppesconf.nml
+   cat > eppesconf.nml << EOF 
+     !!
+     !! EPPES configuration file
+     !!
+     &eppesconf
+        sampleonly = 1
+        nsample   = ${EPSNENS}
+        maxn0     = 20
+        mufile    = 'mufile.dat'
+        sigfile   = 'sigfile.dat'
+        wfile     = 'wfile.dat'
+        nfile     = 'nfile.dat'
+        samplein  = 'oldsample.dat'
+        sampleout = 'sampleout.dat'
+        scorefile = 'scores.dat'
+        boundsfile = 'bounds.dat'
+        winfofile  = 'winfo.dat'
+     /
+EOF
+
+# Run EPPES without adaption to generate sample for the initial timestep
+   ${BINS}/./eppes_routine
+
+   cp -f sampleout.dat $pproot/.
+
+
+# Switch the namelist to adaptive EPPES
+
+rm -f eppesconf.nml
+cat > eppesconf.nml << EOF
+    !!
+    !! EPPES configuration file
+    !!
+    &eppesconf
+        sampleonly = 0
+        nsample   = ${EPSNENS}
+        maxn0     = 20
+        mufile    = 'mufile.dat'
+        sigfile   = 'sigfile.dat'
+        wfile     = 'wfile.dat'
+        nfile     = 'nfile.dat'
+        samplein  = 'oldsample.dat'
+        sampleout = 'sampleout.dat'
+        scorefile = 'scores.dat'
+        boundsfile = 'bounds.dat'
+        winfofile  = 'winfo.dat'
+    /
+EOF
+
+cp -f eppesconf.nml $pproot/.
+
+%include <endt.h>
+%include <step2.h>

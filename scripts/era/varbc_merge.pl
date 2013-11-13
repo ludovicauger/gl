@@ -1,4 +1,7 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl -w
+
+use warnings;
 
 $usage  = " \n USAGE: varbc_merge -e EXPVER -d WDIR \n\n" ;
 $usage .=" -e EXPVER has to be given or set and exported \n" ;

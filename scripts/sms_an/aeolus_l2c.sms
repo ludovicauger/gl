@@ -1,0 +1,76 @@
+%manual
+DESCRIPTION
+
+  aeolus_l2c- Create Aeolus EE product for Level-2C data
+
+DEPENDS ON
+
+  XML-writing capability
+
+CONSOLE
+
+  On failure, set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat >$TMPDIR/obstat_init <<\_eof_obstat_init
+%include <obstat_init>
+_eof_obstat_init
+
+%smsmicro ^
+cat  >$TMPDIR/aeolus_l2c_getodb  <<\_eof_aeolus_l2c_getodb
+^include <aeolus_l2c_getodb>
+_eof_aeolus_l2c_getodb
+^smsmicro %
+
+cat  >$TMPDIR/aeolus_l2c  <<\_eof_aeolus_l2c
+%include <aeolus_l2c>
+_eof_aeolus_l2c
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+#========================================================================
+#  Make L2C product
+#========================================================================
+
+CHECK_DIR $DATA/aeolus_EE
+
+%include <tmpdir.h>
+
+cd $DATA/aeolus_EE
+
+aeolus_l2c
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

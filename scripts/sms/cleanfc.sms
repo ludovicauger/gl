@@ -35,8 +35,8 @@ METAPS
 PERIOD_4D=${PERIOD_4D:=6}
 PERIOD=${PERIOD:=6}
 
-hinc=$PERIOD
-while [[ $hinc -le $PERIOD_4D ]] ; do
+hinc=$PERIOD_4D
+while [[ $hinc -le $WINDOW_LENGTH_4D ]] ; do
   olddir=$(NEWADIR -$hinc)
   rm -rf $olddir
 

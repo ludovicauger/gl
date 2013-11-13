@@ -1,5 +1,5 @@
 :
-#storm                   version: 20100311
+#storm                   version: 20120910
 set -euxv
 
 #=======================================================================
@@ -16,14 +16,14 @@ set -euxv
 #     Parameters  : none
 #     ----------
 #
-#     Externals   : $OCUTILS/storm.exe
-#     ---------     $OCUTILS/traj_atl.exe
-#                   $OCUTILS/traj_npac.exe
-#                   $OCUTILS/traj_nin.exe
-#                   $OCUTILS/traj_shem.exe
+#     Externals   : storm.exe
+#     ---------     mean.exe
+#                   traj.exe
 #
 #=======================================================================
 set  +v
+
+EPSLEG=%EPSLEG:1%
 
 year=$(substring $BASETIME 1 4)
 month=$(substring $BASETIME 5 6)
@@ -31,11 +31,19 @@ days=$(substring $BASETIME 7 8)
 time=$(substring $BASETIME 9 10)
 
 D=${year}${month}
+if [[ $OD_MODE = true ]] && [[ $EPSLEG -ne 3 ]] ; then
+  OCFCRESOL=399 # EPS
+else
+  OCFCRESOL=255 # MOFC
+fi
 
-FCLENGTH=%FCLENGTH:$FCLENGTH%
-OCFCRESOL=%OCFCRESOL:$OCFCRESOL%
+if [[ $FSFAMILY = '/longrange' ]] ; then
+  gtype=%OCFCGTYPE:$OCFCGTYPE%
+else
+  gtype=%EPSFCGTYPE:$EPSFCGTYPE%
+fi
+grid=$( gaussgr -r $OCFCRESOL -g $gtype )
 
-grid=$( gaussgr -r $OCFCRESOL -g %EPSFCGTYPE:${EPSFCGTYPE:-$OCFCGTYPE}% )
 
 #
 # Check that expected input data is available and if not exit without error
@@ -72,18 +80,17 @@ if [[ $OCSUITE = @(seasonal|multiyear) ]] ; then
    fi
 fi
 
-if [[ $CLASS = "od" ]] && [[ $OCSUITE != @(seasonal|multiyear) ]] ; then
-   dirname=tcyc_${FCLENGTH}
-else
-   dirname=tcyc
-fi
+name=tcyc
+FCLENGTH=%FCLENGTH:$FCLENGTH%
+FCLENGTH0=%FCLENGTH0:0%
+dirname=${name}_${FCLENGTH}
 
 if [[ $OCSUITE = "monthly" ]] ; then
-  cp $OCROOT/data/ocean/tcyc/$ARCH/MASK* .
+  cp $OCROOT/data/ocean/tcyc/$ARCH/MASK*.grb .
 elif [[ $CLASS = "od" ]] ; then
-  cp $XDATA/ocean/tcyc/MASK* .
+  cp $XDATA/ocean/tcyc/MASK*.grb .
 else
-  cp $XDATA/ocean/tcyc/$ARCH/MASK* .
+  cp $XDATA/ocean/tcyc/$ARCH/MASK*.grb .
 fi
 
 #
@@ -95,54 +102,53 @@ grid0=$grid
 if [ $grid0 -ge 80 ] ; then
   grid0=80
 fi
+#
 
 #
 # Check and create directories in odb (new style)
 #
 
-if [[ ! -d ${OCODBROOT}/$dirname ]] ; then
-  if [[ $CLASS = "od" ]] ; then
-    if [[ ! -d  ${OCODBROOT} ]] && [[ $OCSUITE != @(seasonal|multiyear) ]] ; then
-      OCODBROOT=$BASE
-    fi
-    mkdir -p ${OCODBROOT}/$dirname
-  else
-    echo "tcyc ODB not found"
-    echo "Could be a file mounting problem, or I could be on the wrong machine"
-    echo "Aborting ..."
-    exit 1
+case $ARCH in 
+ibm_power*) BINS="";;
+*) ADIR=$OCODBROOT
+
+;; 
+esac
+
+if [[ ! -d ${ADIR}/$dirname ]] ; then
+  if [ $CLASS = od ] ; then
+    mkdir -p ${ADIR}/$dirname || :
   fi
 fi
 
 
-typeset -Z2 system method
 typeset -Z3 number
-system=$OCSYSTEM
-method=$OCMETHOD
 OCFCPERT=%EPSMEMBER:$OCFCPERT%
 number=$OCFCPERT
-fname=${EXPVER}${BASETIME}
 
-# settings used for EPS only
-path=${OCODBROOT}/$dirname/$EXPVER
-if [[ $OD_MODE = true ]] && [[ ${EPSLEG:-3} -ne 3 ]] ; then
+if [[ $FSFAMILY = '/longrange' ]] ; then
+  path=${BASE}${stream}/${BASETIME}${FSFAMILY}/$dirname/$EXPVER
+else
+path=${ADIR}/$dirname/$EXPVER
+fi
+fname=${EXPVER}${BASETIME}
+if [[ $OD_MODE = true ]] && [[ $EPSLEG -ne 3 ]] ; then
   path=$path/$BASETIME
   fname=${fname}_${number}_000${FCLENGTH}
 fi
-FCSTOP=${FCSTOP:-$FCLENGTH}
-
-# sleep $OCFCPERT
+FCSTOP=${FCLENGTH:-$FCSTOP}
+FCSTART=${FCLENGTH0:-$FCSTART}
 
 for field in tcyc
 do
-  if [[ $FDB_STREAM = enfo || $FDB_STREAM = enfh ]] ; then
-      dest=$path/${BASETIME}
+  if [[ $FDB_STREAM = @(enfo|enfh) ]] ; then
+      dest=$path # /${BASETIME} # 20120503
       case $OCFCPERT in
       da)
         STREAM=da
         type=fc
         dest=$dest/$STREAM
-        mkdir -p $path/da $dest
+        mkdir -p $path/da $dest || :
         type="type=$type,stream=$STREAM,"
         FCLENGTH=240 # 10days
         FCSTOP=$FCLENGTH
@@ -151,75 +157,57 @@ do
       00 | 0 )
         type=cf
         dest=$dest/$type
-        mkdir -p $path/cf $dest
         type="type=$type,stream=$STREAM,number=$number,"
         ;;
       *)
         type=pf
         dest=$dest/$type/$number
-        mkdir -p $path/pf/$number $dest
         type="type=$type,stream=$STREAM,number=$number,"
         ;;
      esac
+     mkdir -p $dest || :
   else
-      dest=$OCODBROOT/$dirname/$FDB_ORIGIN/${EXPVER}/s$system/m$method
-      if [[ $OCEPS = "yes" ]] ; then
-        if [[ $OCFCPERT = 0 ]] ; then
-          dest=$dest/cf
-          mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf/
-          type=cf
-	      type="type=$type,stream=$STREAM,number=$number,"
-        else
-          mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/pf/$number
-          dest=$dest/pf/$number
-          type=pf
-          type="type=$type,stream=$STREAM,number=$number,"
-        fi
-      else
-        mkdir -p ${OCODBROOT}/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
-        dest=$dest/fc/$number
         type=fc
-        type="type=$type,stream=$STREAM,number=$number,"
+      system=$OCSYSTEM
+      method=$OCMETHOD
+      dest=$path/$type/$number
+      type="type=$type,stream=$STREAM,number=$number,system=$system,method=$method,"
       fi
-  fi
 done
 
 #prepare mars retrieval
 
 DATE=${D}${days}
 FCSTART=${FCSTART:-0}
-start12=$(( FCSTART + 12 ))
-TIMESTEP=12
+TIMESTEP=%TIMESTEP:$PPFRQ%
+if [[ $FCSTART -ne 0 ]] ; then
+  (( FCSTART = FCSTART+TIMESTEP ))
+fi
 
 mars_origin=""
 mars_refdate=""
-mars_system=""
 mars_method=""
-if [[ $FDB_STREAM = 'enfh' ]] ; then
-  mars_refdate="HDATE=${DATE},"
-  DATE=${HC_REFDATE}
-fi
-if [[ $FDB_STREAM = 'mnfh' ]] ; then
-  mars_origin="ORIGIN=ecmf,"
-  mars_refdate="REFDATE=${HC_REFDATE},"
-fi
-if [[ $FDB_STREAM = 'mnfc' ]] ; then
-  mars_origin="ORIGIN=ecmf,"
-fi
-if [[ $FDB_STREAM = @('mmsf'|'MMSF') ]] ; then
-  mars_origin="ORIGIN=ecmf,"
-  if [[ $OCSYSTEM != 0 ]] ; then
-    mars_system="SYSTEM=$OCSYSTEM,"
-  fi
-  mars_method="METHOD=$OCMETHOD,"
-fi
+
+case $FDB_STREAM in
+enfh )
+mars_refdate="HDATE=${DATE},"
+DATE=${HC_REFDATE}
+;;
+mnfh)
+mars_origin="ORIGIN=ecmf,"
+mars_refdate="REFDATE=${HC_REFDATE},"
+;;
+mnfc        ) mars_origin="ORIGIN=ecmf," ;;
+mmsf | MMSF ) mars_origin="ORIGIN=ecmf," ;;
+esac
+
 
 cat > mars$DATE << EOF
   ret,
-    class=$CLASS,expver=$EXPVER,$type
+    class=$CLASS,expver=${GENESIS_EXPVER_RET:=$EXPVER},$type
     levtype=pl,levelist=850,date=$DATE,grid=$grid0,gaussian=regular,
     time=$time,step=$FCSTART/to/$FCSTOP/by/$TIMESTEP,target="prod.grb.1",
-    $mars_origin $mars_refdate $mars_system $mars_method param=$vo
+    $mars_origin $mars_refdate param=$vo
   ret, level = 200/300/400/500,param=$t,target="prod.grb.2"
   ret, level = 200/850,param=$z,target="prod.grb.3"
   ret, levtype=SFC,param = $msl/$u10/$v10,target="prod.grb.4"
@@ -230,10 +218,10 @@ $MARS_CMD < mars$DATE
 
 cat > mars$DATE << EOF
   ret,
-    class=$CLASS,expver=$EXPVER,$type
+    class=$CLASS,expver=${GENESIS_EXPVER_RET:=$EXPVER},$type
     levtype=pl,levelist=850,date=$DATE,grid=$grid0,gaussian=regular,
     time=$time,step=$FCSTART/to/$FCSTOP/by/$TIMESTEP,param=$u/$v,source="wind",
-    $mars_origin $mars_refdate $mars_system $mars_method fieldset=t1
+    $mars_origin $mars_refdate fieldset=t1
   ret, level = 700, param=$u/$v, fieldset=t2
   ret, level = 500, param=$u/$v, fieldset=t3
   ret, level = 200, param=$u/$v, fieldset=t4
@@ -250,13 +238,13 @@ $MARS_CMD < mars$DATE
 #
 
 if [ $CLASS = rd ] ; then
-   OCUTILS=$OCUTILS/EF/$IFS_CYCLE/
+#   OCUTILS=$OCUTILS/EF/$IFS_CYCLE/
+    echo $BINS
+elif [[ $HOST = lx* ]]; then
+   BINS=$HOME/bin/lxab/$IFS_CYCLE/
 fi
 
-ls -l $OCUTILS/storm.exe
-ls -l $OCUTILS/traj_*.exe
-
-$OCUTILS/storm.exe <<EOI
+${BINS}storm.exe <<EOI
  &NAMSTORM
    LALL=.true.
    LECMWF=.true.
@@ -278,21 +266,40 @@ if [ $grid -gt 80 ] && [[ %PRECISION:true% = true ]] ; then
    touch pos.npac
    touch pos.nin
    touch pos.shem
-   step=0
+   step=$FCSTART
+
    while [ $step -le $FCSTOP ] ; do
     echo "time step=" $step
 
+
+
+      if [ $OCSUITE = "vareps" ] ; then
+        ((  FCLENGTH_B=EPSFCLENGTH_B+EPSINISTEP_B ))
+        if [ $STREAM = da ] ; then
+            grid=640
+        else
+           if [ $step -le $EPSFCLENGTH_A ] ; then
+              grid=$( gaussgr -r $EPSFCRES_A -g %EPSFCGTYPE:$EPSFCGTYPE% )
+           elif [ $step -le $FCLENGTH_B ] ; then
+             grid=$( gaussgr -r $EPSFCRES_B -g %EPSFCGTYPE:$EPSFCGTYPE% )
+           else 
+             grid=$( gaussgr -r $EPSFCRES_C -g %EPSFCGTYPE:$EPSFCGTYPE% )
+           fi
+        fi
+      fi
+
+
   cat > mars$DATE << EOF
   ret,
-    class=$CLASS,expver=$EXPVER,$type
+    class=$CLASS,expver=${GENESIS_EXPVER_RET:=$EXPVER},$type
     levtype=sfc,date=$DATE,grid=$grid,gaussian=regular,
     time=$time,step=$step,target="prod.grb.T",
-    $mars_origin $mars_refdate $mars_system $mars_method param=$msl/$u10/$v10
+    $mars_origin $mars_refdate param=$msl/$u10/$v10
 EOF
    ls -l mars$DATE
    mars < mars$DATE
 
-    $OCUTILS/max.exe << EOI
+    ${BINS}max.exe << EOI
 &NAMPOS
    STEP=$step
    GRID=$grid
@@ -314,40 +321,102 @@ EOI
    mv pos.shem fort.16
 fi
 
-# traj_* : calculates the actual trajectories, basin by basin.
+cp fort.13 fort.13.$EPSLEG
+cp fort.14 fort.14.$EPSLEG
+cp fort.15 fort.15.$EPSLEG
+cp fort.16 fort.16.$EPSLEG
 
+tar cvf $WDIR/cyclones.$number.$BASETIME.$EPSLEG fort.13.$EPSLEG fort.14.$EPSLEG fort.15.$EPSLEG fort.16.$EPSLEG
+
+
+# traj_* : calculates the actual trajectories, basin by basin.
 #
 # North Atlantic
 #
+
+if [[ $EPSLEG = 1 ]] ; then
 cp fort.13 cyclones
+elif [[ $EPSLEG = 2 ]] ; then
+  cp $WDIR/cyclones.$number.$BASETIME.1 .
+  tar xvf cyclones.$number.$BASETIME.1
+  cat fort.13.1 fort.13 > cyclones
+elif [[ $EPSLEG = 3 ]] ; then
+  cat fort.13.1 fort.13.2 fort.13 > cyclones
+fi
 
 cat  >namlisttraj  <<EOF
 &NAMSTORM
    XDIST_MIN=350.
    IDISP=3
+   BASIN='atl'
  /
 EOF
 
 
-$OCUTILS/traj_atl.exe < namlisttraj
+${BINS}traj.exe < namlisttraj
 
 #
 # North Indian Ocean
 #
+if [[ $EPSLEG = 1 ]] ; then
 cp fort.14 cyclones
-$OCUTILS/traj_nin.exe < namlisttraj
+elif [[ $EPSLEG = 2 ]] ; then
+  cat fort.14.1 fort.14 > cyclones
+elif [[ $EPSLEG = 3 ]] ; then
+  cat fort.14.1 fort.14.2 fort.14 > cyclones
+fi
+
+cat  >namlisttraj  <<EOF
+&NAMSTORM
+   XDIST_MIN=350.
+   IDISP=3
+   BASIN='nin'
+ /
+EOF
+
+${BINS}traj.exe < namlisttraj
 
 #
 # North Pacific
 #
+if [[ $EPSLEG = 1 ]] ; then
 cp fort.15 cyclones 
-$OCUTILS/traj_npac.exe < namlisttraj
+elif [[ $EPSLEG = 2 ]] ; then
+  cat fort.15.1 fort.15 > cyclones
+elif [[ $EPSLEG = 3 ]] ; then
+  cat fort.15.1 fort.15.2 fort.15 > cyclones
+fi
+
+cat  >namlisttraj  <<EOF
+&NAMSTORM
+   XDIST_MIN=350.
+   IDISP=3
+   BASIN='npac'
+ /
+EOF
+
+${BINS}traj.exe < namlisttraj
 
 #
 # Southern Hemisphere
 #
+if [[ $EPSLEG = 1 ]] ; then
 cp fort.16 cyclones
-$OCUTILS/traj_shem.exe < namlisttraj
+elif [[ $EPSLEG = 2 ]] ; then
+  cat fort.16.1 fort.16 > cyclones
+elif [[ $EPSLEG = 3 ]] ; then
+  cat fort.16.1 fort.16.2 fort.16 > cyclones
+fi
+
+cat  >namlisttraj  <<EOF
+&NAMSTORM
+   XDIST_MIN=350.
+   IDISP=3
+   BASIN='shem'
+ /
+EOF
+
+${BINS}traj.exe < namlisttraj
 
 mv fort.170 ${fname}_atl
 mv fort.171 ${fname}_enp
@@ -364,6 +433,6 @@ cp ${fname} $dest/.
 \rm prod.grb.*
 \rm cyclones
 
-echo "end of tcyc"
+# step=$(ls -1 $dest | wc -l); xmeter step $step; echo "end of tcyc"
 
 

@@ -27,13 +27,6 @@ set  +v
 #   ----------------------------------
 #
 
-[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
-
-if [[ $OCEPS = "yes" ]] ; then
-  fccount=1
-else
-  fccount=0
-fi
 if [[ %INEXTENDED:0% -gt 0 ]] ; then
    LPML=$LPMLEX
    MLNOENS=MLNOENSEX
@@ -42,31 +35,68 @@ MLNOENS=${MLNOENS:-"-1"}
 fcpertlist=""
 fcpertlistml=""
 mlcount=0
-while (( fccount < FCTOTAL )) ; do
-  if [[ $OCNEWPERTORDER == 'yes' ]]; then
-    ((odd=fccount%%2))
-    echo "fcount=$fccount, odd=$odd"
-    if [[ $odd == 1 ]]; then
-      fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
-    else
-      fcpert=$(( fccount * OCTOTAL + ocnum ))
-    fi
-  else 
-    fcpert=$(( fccount * OCTOTAL + ocnum )) 
-  fi
-  if (( fcpert >= OCDONE)) ; then
-    fcpertlist="${fcpertlist}/$fcpert"
-    if (((fcpert <MLNOENS)||(MLNOENS == -1))); then
-      fcpertlistml="${fcpertlistml}/$fcpert"
-      ((mlcount = mlcount+1))
-    fi
-  fi
-  ((fccount = fccount+1))
-done
-fcpertlist=${fcpertlist#/}
-fcpertlistml=${fcpertlistml#/}
-echo $fcpertlist
 
+# Old (HOPE) style of grouping archive requests
+
+if [[ ${OCARCHGRP:-"0"} = 0 ]] ; then
+
+  [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+  if [[ $OCEPS = "yes" ]] ; then
+    fccount=1
+  else
+    fccount=0
+  fi
+  while (( fccount < FCTOTAL )) ; do
+    if [[ $OCNEWPERTORDER == 'yes' ]]; then
+      ((odd=fccount%%2))
+      echo "fcount=$fccount, odd=$odd"
+      if [[ $odd == 1 ]]; then
+        fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+      else
+        fcpert=$(( fccount * OCTOTAL + ocnum ))
+      fi
+    else 
+      fcpert=$(( fccount * OCTOTAL + ocnum )) 
+    fi
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+      if (((fcpert <MLNOENS)||(MLNOENS == -1))); then
+        fcpertlistml="${fcpertlistml}/$fcpert"
+        ((mlcount = mlcount+1))
+      fi
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  fcpertlistml=${fcpertlistml#/}
+  echo $fcpertlist
+
+else   # New simpler style of grouping archive requests
+
+  (( fccount = (OCARCHGRP-1)*OCARCHGRPSZ ))
+  (( fcend   = OCARCHGRP*OCARCHGRPSZ - 1 ))
+  (( fcend > FCTOTAL-1 )) && (( fcend = FCTOTAL-1 ))
+
+  while (( fccount <= fcend )) ; do
+    fcpert=$fccount
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+      if (((fcpert <MLNOENS)||(MLNOENS == -1))); then
+        fcpertlistml="${fcpertlistml}/$fcpert"
+        ((mlcount = mlcount+1))
+      fi
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  fcpertlistml=${fcpertlistml#/}
+  echo $fcpertlist
+  if [[ $fcpertlist = "" ]] ; then
+    echo "Nothing for this task to archive"
+    exit 0
+  fi
+
+fi
 
 start24=$(( FCSTART + 24 ))
 start12=$(( FCSTART + 12 ))
@@ -93,7 +123,6 @@ else
 fi
 
 if [[ $REDUCED_MARS = true ]] ; then
-
 # archive only daily values of Tmax, Tmin, OLR, Total precip
 # plus 12hourly mslp data
   SFCFLDS6H=""
@@ -101,6 +130,24 @@ if [[ $REDUCED_MARS = true ]] ; then
   extrafields="/34/228"
   SFCFLDS24HA=179
   sfcflds24hi=51/52
+  archsplit=false
+else
+  if [[ $OCEPS = "yes" ]] ; then
+    archsplit=false
+  else
+    archsplit=true
+  fi
+fi
+
+if [[ $REDUCED_MARS_S4 = true ]] && [[ $OCMETHOD = 3 ]] ; then
+# For annual range forecasts, archive only daily values of Tmax, Tmin, OLR, Total precip
+# plus 12hourly mslp and 10m wind data.
+  SFCFLDS6H=""
+  SFCFLDS12H="151/165/166"
+  extrafields="/34/228"
+  SFCFLDS24HA=179
+  sfcflds24hi=51/52
+  archsplit=false
 fi
 
 # For optimal mars archiving, ensure the metadata hypercube is
@@ -209,11 +256,25 @@ if [[ "$SFCFLDS12H" != "" ]] ; then
 EOF
 fi
 
-cat >> marsgen_input << EOF
+if [[ $archsplit = true ]] ; then
+  fcpertfor=`echo $fcpertlist | sed -e 's/\// /g'`
+
+  for fcpert in $fcpertfor ; do
+    cat >> marsgen_input <<EOF
+verb,
+  number  = $fcpert,
+  step    = $start24/to/$FCSTOP/by/24,
+  param   = $sfcflds24hi/$SFCFLDS24HA$extrafields
+EOF
+  done
+
+else
+cat >> marsgen_input <<EOF
 verb,
   step    = $start24/to/$FCSTOP/by/24,
   param   = $sfcflds24hi/$SFCFLDS24HA$extrafields
 EOF
+fi
 
 else
 

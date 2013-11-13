@@ -109,6 +109,10 @@ cat  >$TMPDIR/sstana  <<\_eof_sstana
 %include <sstana>
 _eof_sstana
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel

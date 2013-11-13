@@ -1,0 +1,285 @@
+%manual
+DESCRIPTION
+
+  test_obs_exist - Set event 'obs_files' if observation files exist for this time
+            Set event 'no_obs_files' if observation files exist for this time
+
+DEPENDS ON
+
+  none
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+%end
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+echo "Running test of observations"
+
+set -eux
+
+#=======================================================================
+# The code in this routine is based on that in fetchobs/simulobs2odb
+#=======================================================================
+
+pp=$WDIR
+wdir=${pp}_check
+yyyymmddHH=$( substring $BASETIME 1 10 )
+inpath_00=${EXPVER}/an/inicond/00/checkobs
+inpath_12=${EXPVER}/an/inicond/12/checkobs
+obpath_00=${EXPVER}/an/obs/00/checkobs
+obpath_12=${EXPVER}/an/obs/12/checkobs
+mapath_00=${EXPVER}/an/main/00/checkobs
+mapath_12=${EXPVER}/an/main/12/checkobs
+lapath_00=${EXPVER}/an/lag/00/checkobs
+lapath_12=${EXPVER}/an/lag/12/checkobs
+
+joffset=0
+if [[ $FAMILY = $inpath_00 || $FAMILY = $inpath_12 ]] ; then
+  yyyymmddHH=$( newdate $yyyymmddHH $PERIOD )
+  wdir=`NEWWDIR $PERIOD`
+  wdir=${wdir}_check
+  joffset=1
+fi
+input_path=${wdir}
+wdir_init=$input_path
+yyyymmddHH_init=$yyyymmddHH
+
+## INPUT MUST BE IN ONE LINE
+input="odbtxt${yyyymmddHH}_hdr_1 odbtxt${yyyymmddHH}_body_1 odbtxt${yyyymmddHH}_sat_1 odbtxt${yyyymmddHH}_radiance_1 odbtxt${yyyymmddHH}_atovs_1"
+## THE ABOVE LINE MUST BE REPEATED BELOW
+
+# Now added to prepIFS:: OBPATH="/ERAS/observations/noaa_star/msu_v2.0.odbtxt.tar"
+
+echo "Input path is " ${input_path}
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+#=======================================================================
+#   Ensure all initially-specified input files exist
+#=======================================================================
+
+yyyymm=$( substring  $yyyymmddHH  1  6 )
+ddhh=$( substring  $yyyymmddHH  7  10 )
+
+if [[ $OBPATH != ops  &&  $OBPATH != MARS  &&  $OBPATH != era40 ]] ; then
+  if [[ -d $wdir ]] ; then
+    echo $wdir "exists; assume observation files have been created"
+    cd $wdir
+  else
+    ecp -o ec:$OBPATH/${yyyymm}/${ddhh}/noaa_starmsu_v2.0.odbtxt.tar${yyyymmddHH}  ${wdir}/siml${yyyymmddHH}_test.tar  ||  :
+    if [[ -f $wdir/siml${yyyymmddHH}_test.tar ]] ; then
+      cd $wdir
+      tar xvf $wdir/siml${yyyymmddHH}_test.tar
+    fi
+  fi
+  if [[ -f $wdir/siml${yyyymmddHH}_test.tar ]] ; then
+    case $FAMILY in
+      $inpath_00) touch inicond_check;;
+      $inpath_12) touch inicond_check;;
+      $obpath_00) touch obs_check;;
+      $obpath_12) touch obs_check;;
+      $mapath_00) touch main_check;;
+      $mapath_12) touch main_check;;
+      $lapath_00) touch lag_check;;
+      $lapath_12) touch lag_check;;
+    esac
+    ls -al
+    errflg=0
+
+    for ff in $input
+    do
+      # Determine input_path
+      i=1
+      while [[ $i -le $no6htsl ]] 
+      do
+        input_path=${wdir}
+
+        f=${input_path}/$ff
+        if [[ -f $f ]] ; then
+          i=$(( no6htsl+1 ))
+          errflg_i=0
+        else
+          if [[ $i -ge $no6htsl ]] ; then
+            echo "***Error: Unable to locate input file '$f'"
+            errflg_i=1
+          fi
+        fi
+
+        yyyymmddHH=`newdate  $yyyymmddHH  $PERIOD`
+        jfact=$(( joffset+i ))
+        dtime=$(( jfact*$PERIOD ))
+        wdir=$( NEWWDIR  $dtime )
+        wdir=${wdir}_check
+        i=$(( i+1 ))
+      done
+      errflg=$(( errflg+errflg_i ))
+
+      # Reset value for next loop
+      yyyymmddHH=$yyyymmddHH_init
+      wdir=$wdir_init
+
+    done
+  else
+    errflg=1
+  fi
+fi
+
+if [[ $errflg -ne 0 ]] ; then
+  echo "***Error: Some input file(s) not found"
+  input=""
+else
+  # All of the required observations are available at present time-block
+  xevent obs_present
+fi
+
+if [[ -d $wdir ]] ; then
+  cd $wdir
+  ls -altr
+  if [[ -f $wdir/inicond_check && -f $wdir/obs_check && \
+        -f $wdir/main_check && -f $wdir/lag_check ]] ; then
+    # Working directory and the files in it are no longer needed
+    rm -r $wdir/siml${yyyymmddHH}_test.tar odbtxt*
+    rm -r $wdir/inicond_check $wdir/obs_check $wdir/main_check $wdir/lag_check
+    cd ..
+    rm -rf $wdir
+  fi
+fi
+#=======================================================================
+#   Check subsequent files if incomplete set found so far and
+#   observations can exist at two or more time-blocks
+#=======================================================================
+
+if [[ $errflg -ne 0 && $no6htsl -gt 1 ]] ; then
+
+  yyyymmddHH=$yyyymmddHH_init
+#  yyyymmddHHf=$yyyymmddHH_init
+  i=2
+
+  while [[ $i -le $no6htsl ]] 
+  do
+    errflg_i=0
+    yyyymmddHH=`newdate  $yyyymmddHH  $PERIOD`
+    ifact=$(( joffset+i-1 ))
+    dtime=$(( ifact*$PERIOD ))
+    wdir=$( NEWWDIR  $dtime )
+    wdir=${wdir}_check
+    yyyymm=$( substring  $yyyymmddHH  1  6 )
+    ddhh=$( substring  $yyyymmddHH  7  10 )
+
+    # The next line is copied from above
+    input="odbtxt${yyyymmddHH}_hdr_1 odbtxt${yyyymmddHH}_body_1 odbtxt${yyyymmddHH}_sat_1 odbtxt${yyyymmddHH}_radiance_1 odbtxt${yyyymmddHH}_atovs_1"
+
+    if [[ $OBPATH != ops  &&  $OBPATH != MARS  &&  $OBPATH != era40 ]] ; then
+      if [[ -d $wdir ]] ; then
+        echo $wdir "exists"
+        cd $wdir
+      else
+        ecp -o ec:$OBPATH/${yyyymm}/${ddhh}/noaa_starmsu_v2.0.odbtxt.tar${yyyymmddHH}  ${wdir}/siml${yyyymmddHH}_test.tar  ||  :
+        if [[ -f $wdir/siml${yyyymmddHH}_test.tar ]] ; then
+          cd $wdir
+          tar xvf $wdir/siml${yyyymmddHH}_test.tar
+        fi
+      fi
+      if [[ -f $wdir/siml${yyyymmddHH}_test.tar ]] ; then
+        case $FAMILY in
+          $inpath_00) touch inicond_check;;
+          $inpath_12) touch inicond_check;;
+          $obpath_00) touch obs_check;;
+          $obpath_12) touch obs_check;;
+          $mapath_00) touch main_check;;
+          $mapath_12) touch main_check;;
+          $lapath_00) touch lag_check;;
+          $lapath_12) touch lag_check;;
+        esac
+        ls -al
+        fdir=$wdir_init
+
+        for ff in $input
+        do
+          errflg_j=0
+          # Determine input_path
+          j=1
+          while [[ $j -le $no6htsl ]] 
+          do
+            f=${fdir}/$ff
+
+            if [[ -f $f ]] ; then
+              j=$(( no6htsl+1 ))
+              errflg_j=0
+            else
+              if [[ $j -ge $no6htsl ]] ; then
+                echo "***Error: Unable to locate input file '$f'"
+                errflg_j=1
+              fi
+            fi
+
+#            yyyymmddHHf=`newdate  $yyyymmddHHf  $PERIOD`
+            jfact=$(( joffset+j ))
+            ftime=$(( jfact*$PERIOD ))
+            fdir=$( NEWWDIR  $ftime )
+            fdir=${fdir}_check
+            j=$(( j+1 ))
+          done
+
+          # Reset value for next loop
+#          yyyymmddHHf=$yyyymmddHH_init
+          fdir=$wdir_init
+
+          errflg_i=$(( errflg_i+errflg_j ))
+        done
+      else
+        errflg_i=1
+      fi
+    fi
+
+    if [[ $errflg_i -ne 0 ]] ; then
+      echo "***Error: Some input file(s) not found"
+    else
+      # All of the required observations are available
+      xevent obs_present
+    fi
+
+    if [[ -d $wdir ]] ; then
+      cd $wdir
+      ls -altr
+      if [[ -f $wdir/inicond_check && -f $wdir/obs_check && \
+            -f $wdir/main_check && -f $wdir/lag_check ]] ; then
+        rm -r $wdir/siml${yyyymmddHH}_test.tar odbtxt*
+        rm -r $wdir/inicond_check $wdir/obs_check $wdir/main_check $wdir/lag_check
+        cd ..
+        rm -rf $wdir
+      fi
+    fi
+    i=$(( i+1 ))
+  done
+fi
+%include <endt.h>

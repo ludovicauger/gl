@@ -1,0 +1,70 @@
+:
+#fetch_L1B_files   version: 20130103
+
+set -euxv
+#=======================================================================
+#
+#     Script fetch_L1B_files
+#     ------------------
+#
+#     Purpose     : Fetch L1B files for use in Aeolus processing
+#     -------
+#
+#     Usage       : fetch_L1B_files
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : 
+#
+#=======================================================================
+set +v
+
+%include <cycle_times>
+
+process_dir=$DATA/aeolus_process
+# Create $process_dir, if not already present
+CHECK_DIR $process_dir
+
+# Create a directory for the L1B files if not already present
+CHECK_DIR $process_dir/L1B_files
+
+# Create a directory for the current cycle, $BASETIME=yyyymmddhh
+CHECK_DIR $process_dir/L1B_files/$BASETIME
+
+# Enter the directory
+cd $process_dir/L1B_files/$BASETIME
+pwd
+
+# extract date-time info for directory structure
+# $BASETIME=yyyymmddhh
+#           1234567890
+ddhh=`substring $BASETIME 7 10`
+yyyymm=`substring $BASETIME 1 6`
+
+#top_dir=ec:/emos/e/AEOL/            # Operational like directory
+top_dir=ec:/da7/emos_replica/AEOL/   # Temporary directory for testing
+source_dir_l1bEE=${top_dir}${yyyymm}/${ddhh}  # Where the current 
+                                              # cycle's L1B files should be archived
+
+L1B_data_present='true'   # default value
+# Retrieve L1B files from the archive to the current directory
+ecp ${source_dir_l1bEE}/AE_*_ALD_U_N_1B_*.TGZ . || L1B_data_present='false'
+
+if [[ $L1B_data_present = 'false' ]]; then
+  echo "No L1B data files have been found!"
+  echo "Either:"
+  echo "1.  No L1B files available in this cycle - this could happen regularly"
+  echo "2.  The retrieval of files failed"
+fi
+
+# Delete older directories to avoid using too much disk space
+
+# shift back 96 hours
+old_basetime=$( newdate  $BASETIME  -96 )
+
+rm -rf $process_dir/L1B_files/$old_basetime
+
+exit
+

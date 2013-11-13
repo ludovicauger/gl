@@ -1,6 +1,6 @@
 wave_set_config ()
 {
-  #wave_set_config version:  20090309
+  #wave_set_config version:  20120305
   set -eu
 %include <set_traps.h>
   set +x
@@ -35,7 +35,7 @@ wave_set_config ()
   wamresol=$1
   wamnfre=$2
 
-  # valid for all configurations, except it stated otherwise
+  # valid for all configurations, except if stated otherwise
 
   fr1=4.177248E-02
   if [[ $wamnfre = 30 || $wamnfre = 36 ]] ; then
@@ -48,7 +48,31 @@ wave_set_config ()
   llobstrct=T
 
   # set up different configuration
-  if [[ $wamresol = global25 ]] ; then
+  if [[ $wamresol = global5 ]] ; then
+    xdella=0.0500000
+    amosop=-78.00000
+    amonop=90.00000
+    amowep=0.0
+    amoeap=359.9500
+    iper=1
+    irgg=1
+  elif [[ $wamresol = global10 ]] ; then
+    xdella=0.1000000
+    amosop=-78.00000
+    amonop=90.00000
+    amowep=0.0
+    amoeap=359.9000
+    iper=1
+    irgg=1
+  elif [[ $wamresol = global12.5 ]] ; then
+    xdella=0.1250000
+    amosop=-78.00000
+    amonop=90.00000
+    amowep=0.0
+    amoeap=359.8750
+    iper=1
+    irgg=1
+  elif [[ $wamresol = global25 ]] ; then
     xdella=0.2500000
     amosop=-78.00000
     amonop=90.00000
@@ -125,7 +149,6 @@ wave_set_config ()
     irgg=1
     ##!!
     cldomain=m
-    ifre1=1
     ##!!
   elif [[ $wamresol = medite10 ]] ; then
     xdella=0.1000000
@@ -137,7 +160,6 @@ wave_set_config ()
     irgg=1
     ##!!
     cldomain=m
-    ifre1=1
     deptha=2.0
     ##!!
   elif [[ $wamresol = onegrdpt ]] ; then
@@ -156,7 +178,7 @@ wave_set_config ()
     ##!!
   elif [[ $wamresol = swamp ]] ; then
     # swamp setup
-    xdella=0.5000000
+    xdella=0.2500000
     amosop=-9.50000
     amonop=10.50000
     amowep=0.00000
@@ -164,6 +186,7 @@ wave_set_config ()
     iper=0
     irgg=0
     ##!!
+    cldomain=s
     llobstrct=F
     deptha=1.0
     ##!!

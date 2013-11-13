@@ -1,0 +1,48 @@
+#!/usr/bin/ksh
+:
+#get_external_l2b_odb   version: 20120413
+
+set -euxv
+#=======================================================================
+#
+#     Script get_external_l2b_odb
+#     ------------------
+#
+#     Purpose     : Fetch an aeolus_l2b.odb file for testing
+#     -------
+#
+#     Usage       : get_external_l2b_odb
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : 
+#
+#=======================================================================
+set +v
+
+CHECK_DIR $WDIR
+
+rm -f "$WDIR"/aeolus_l2b.1.odb
+
+# simply copy over aeolus_l2b.odb file which should be stored on ECFS in correct
+# directory structure
+
+data_present='true'
+
+#TPARC campaign data in Aeolus format for now
+source_dir_odb=ec:/da7/DLR_DWL_campaigns/TPARC
+ecp $source_dir_odb/aeolus_l2b.odb $WDIR/aeolus_l2b.1.odb || data_present='false'
+
+if [[ $data_present = 'true' ]]; then
+  echo "aeolus_l2b.1.odb found" 
+fi
+
+if [[ $data_present = 'false' ]]; then
+  echo "No ORBPRE file has been found!"
+  exit 1
+fi
+
+exit
+

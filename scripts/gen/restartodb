@@ -1,5 +1,5 @@
 :
-#restartodb       version:  20081017
+#restartodb       version:  20101209
 set -euxv
 
 #=======================================================================
@@ -21,6 +21,12 @@ set -euxv
 set +v 
 
 rm -f $WDIR/mergeodb_done_ECMA
+
+if [[ $LOBS_SCREEN = true ]] ; then
+  # Next line changed by RB to enable restartodb to be run if ifstraj fails
+  # both mergeodb_done_ECMA and mergeodb_done_CCMA have to be removed prior to a rerun
+  rm -f $WDIR/mergeodb_done_CCMA
+fi
 
 cd $WDIR
 

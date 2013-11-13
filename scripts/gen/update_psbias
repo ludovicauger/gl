@@ -54,7 +54,7 @@ export ODB_SRCPATH_ECMA=$WDIR/ECMA.conv
 export ODB_DATAPATH_ECMA=$WDIR/ECMA.conv
 
 #-- Tables to consider for BOTH databases ECMA & PSBIAS
-export ODB_CONSIDER_TABLES="/desc/hdr/body/errstat/modsurf/"
+export ODB_CONSIDER_TABLES="/desc/hdr/body/errstat/modsurf/conv/conv_body/"
 
 #-- prepare $IOASSIGN
 

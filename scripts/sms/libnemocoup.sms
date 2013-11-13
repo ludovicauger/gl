@@ -1,0 +1,84 @@
+%manual
+
+  libnemo: create NEMO libraries and standalone executables.
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <perforce.h>
+%include <tmpdir.h>
+
+# Sync client
+
+q2change=""
+[[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+$P4_COMMAND sync $q2change  ||  {
+  p4login -f
+  $P4_COMMAND sync $q2change
+}
+
+# FCM need special perl on power7
+if [[ $ARCH = ibm_power7 ]]; then
+  PATH=/usr/local/apps/perl/5.14.2e/64m/bin:$PATH
+fi
+
+# Setup build system
+
+BUILDDIR=$Q2CLIENTROOT
+
+if [[ $ARCH = ibm_power* ]]; then
+  module load netcdf
+else
+  print "ARCH not considered"
+  exit 1
+fi
+export PLATFORM=${ARCH}
+
+F90_DEBUG=${F90_DEBUG:-0}
+if [[ $F90_DEBUG = 1 ]]; then
+  PLATFORM=${PLATFORM}_noopt
+elif  [[ $F90_DEBUG = 2 ]]; then
+  PLATFORM=${PLATFORM}_nans_c
+elif  [[ $F90_DEBUG = 3 ]]; then
+  PLATFORM=${PLATFORM}_noopt_nans_c
+elif  [[ $F90_DEBUG = 4 ]]; then
+  PLATFORM=${PLATFORM}_nanq
+fi
+
+which xlf90_r
+
+grid=%NEMOCONFIG:ORCA1_Z42%
+
+# Do the actual build use fcm
+
+cd $BUILDDIR/nemo/build
+
+./fcmcmake.ksh -g $grid -t $BUILDDIR
+
+# Copy executables (not needed for coupled runs)
+
+cd $BUILDDIR/nemofcm_build/${grid}_${PLATFORM}/build/bin
+
+for e in nemo nemogribcoup nemogribcoupmpmd
+do
+  cp ${e}.exe $BINS/${e}
+done
+
+# Copy libraries (only needed for coupled runs)
+
+cd $BUILDDIR/nemofcm_build/${grid}_${PLATFORM}/build/lib
+
+for e in nemo nemogribcoup nemogribcoupmpmd
+do
+  cp lib__fcm__${e}.a $LIBS/lib${e}.a
+done
+
+%include <endt.h>
+%include <step2.h>

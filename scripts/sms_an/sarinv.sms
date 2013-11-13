@@ -77,7 +77,7 @@ _eof_asspar
 
 xidw=$EXPVER$BASETIME
 
-if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+if [[ $IFSMODE = @(4d_inc|3d_fgat) ]] ; then
   type=4V
 else
   type=FG

@@ -14,14 +14,22 @@
 
 %include <step1.h>
 
-#VERIFY_DEBUG=1
-#export VERIFY_DEBUG
+#export VERIFY_DEBUG=1
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <tmpdir.h>
 %include <mars.h>
+
+export VERIFY_EXE="%VERIFY_EXE:Verify%"
+export VERIFY_VERSION="%VERIFY_VERSION:rd%"
+
+if [[ $LINUX64 == 64 ]]; then
+  verify_type="verify_2011"
+  use verify
+else
+  verify_type="old"
+fi
 
 #  *** Temporary fix ****
 if [[ $EMOS_CYCLE -ge 000351 ]] ; then
@@ -34,10 +42,22 @@ inihour=`echo $BASETIME | cut -c 9-10`
 fclength=%FCLENGTH%
 #==========================================================================
 
+OverwriteArg=""
+if [[ $verify_type = "verify_2011" ]]; then
+
+cat > ./ifsverify << \++end++
+%include <ifsnewverify>
+++end++
+
+OverwriteArg="-O"
+
+else
 
 cat > ./ifsverify << \++end++
 %include <ifsverify>
 ++end++
+
+fi
 
 cat > ./scoplot << \++end++
 %include <scoplot>
@@ -70,6 +90,12 @@ else
     loopnum=1
   fi
 
+  ppfrq=$PPFRQ
+  if [[ $PPFRQ -lt 12  &&  $VERFCLASS = od   \
+                       &&  $VERFEXP2 = @("1"|"0001") ]] ; then
+    ppfrq=12
+  fi
+
 #  For sensitivity, loop over total energy, B-matrix and forcing 
 #  sensitivity
 
@@ -83,25 +109,39 @@ else
       diag="-D 9"
     fi
     
+    if [[ $verify_type = "verify_2011" ]] && [[ -n $diag ]]; then
+      echo "Diagnostics verification not implemented."
+      exit 1
+    fi
+    
+    if [[ $SCOR_BACKCOMPAT  = true ]]; then
+      BACKCOMPAT="-K"
+    else
+      BACKCOMPAT=""
+    fi
+    
     if [ $SCOR = 'yes' ] ; then 
       ifsverify -x $EXPVER -d $inidate -t $inihour -h $fclength -f $VERFCTYPE \
-              -s $PPFRQ -V $VERFEXPVER -T $VERFTYPE -C $VERFCLASS -e $VERFEXP2 \
-              -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2 $diag
+              -s $ppfrq -V $VERFEXPVER -T $VERFTYPE -C $VERFCLASS -e $VERFEXP2 \
+              -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2 $BACKCOMPAT $OverwriteArg $diag
     fi
 
 # Produce plots of scores:
 
     if [ $SCOP = 'yes' ] ; then
-      ppfrq=$PPFRQ
-      if [ $PPFRQ -lt 12 ] && [ $VERFCLASS = od ] && \
-         [ $VERFEXP2 = "1" -o $VERFEXP2 = "0001" ] ; then
-        ppfrq=12
+      if [[ $verify_type = "verify_2011" ]]; then
+        $VERIFY_EXE -x "errorplot:expver1=$EXPVER,expver2=$VERFEXP2,type1=$VERFCTYPE,classref2=$VERFCLASS2,expverref2=$VERFEXPVER2,dates=$inidate$inihour,steps=$ppfrq/to/$fclength/by/$ppfrq"
+      else
+        scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
+                -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE $diag
       fi
-      scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
-            -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE $diag
     fi
   done
 fi
+
+# Clean tmpdir
+cd ..
+rm -r $TMPDIR
 
 %include <endt.h>
 %include <step2.h>

@@ -28,6 +28,10 @@ cat  >$TMPDIR/get_exe <<\_eof_get_exe
 %include <get_exe>
 _eof_get_exe
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
@@ -133,17 +137,32 @@ cat << EOF | cut -f1 -d'#' > namelist
  &NAPHLC
    LSPHLC=true, LVDFLC=.T.,
  /
- &NAMINI
-   NEINI=0,
- /
  &NAMTRAJP
   LETRAJP=true,
-  LEVDIF2=true,
-  LECOND2=true,
-  LEGWDG2=true,
+  LECOND2=.false.,
   LERADI2=true,
   LERADS2=true,
+  LERADSW2=true,
+  LERADN2=true,
+  LERADLW2=.true.,
+  LWLCLHR=.true.,
+  LOPTLWPR=.true.,
+  NLOOPLW=3,
+  LEVDIF2=true,
+  LEGWDG2=true,
   LECUMF2=true,
+  LEDCLD2=.false.,
+  LENCLD2=.true.,
+  LEVAPLS2=.true.,
+  LREGCL=.true.,
+  LNCLIN=.true.,
+  LEKPERT=.true.,
+  LEGWWMS2=.true.,
+  LREGWWMS=.true.,
+ /
+  &NAMCUMFS
+   LECUMFS=.false.,
+   LREGCV=.true.,
  /
  &NAMPPC
   NO2DGG=0,
@@ -165,6 +184,20 @@ cat namelist
 #=======================================================================
 # Prepare data files for adjoint sensitivity run
 #=======================================================================
+
+# LW radiation data
+
+case $LEVELS in
+  19) levels_neur=31 ;;
+  40) levels_neur=50 ;;
+  62) levels_neur=60 ;;
+  91) levels_neur=60 ;;
+   *) levels_neur=$LEVELS ;;
+esac
+
+rm  -f  dataneur${levels_neur}.bin  datadfsdx$LEVELS.bin
+ln  -s $DATA/an/neuroflux_l${levels_neur}  dataneur${levels_neur}.bin
+ln  -s $DATA/an/radjacobian_l$LEVELS  datadfsdx$LEVELS.bin
 
 # Initial condition for the forecast
 ln -s ${WDIR}/shml${SENSADJRES}          ICMSH${EXPVER}IMIN
@@ -189,13 +222,22 @@ ln -s ${WDIR}/ggml${SENSADJRES}          ICMGG${EXPVER}IMIUA
 rm  -f rtable*
 ln  -s $DATA/ifs/rtable* .
 
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 ls -l
 ulimit -c 0
 
 sensdate=$( substring $BASETIME 1 8)
 senshour=$( substring $BASETIME 9 10)
 
-rmfdb -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
+rmfdb.sh -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
       -t scanf -diagnostic $njdiag
 
 #=======================================================================
@@ -209,17 +251,17 @@ run_parallel ifsMASTER -c 801 -f h$SENSFCSTEP -t $SENSADJTSTEP \
     banner "FC failed"
     ls -l
     set +e
-    cat stderr.lst
-    cat stdo.lst
-    cat NODE.001_01
+    safecat stderr.lst
+    safecat stdo.lst
+    safecat NODE.001_01
     set -e
     exit 1
 }
 
 set +e
-cat stderr.lst
-cat stdo.lst
-cat NODE.001_01
+safecat stderr.lst
+safecat stdo.lst
+safecat NODE.001_01
 ls -l
 set -e
 

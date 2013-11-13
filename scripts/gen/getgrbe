@@ -1,5 +1,5 @@
 :
-#getgrbe       version:  20090907
+#getgrbe       version:  20111130
 set -euxv
 
 #=======================================================================
@@ -32,6 +32,8 @@ set -euxv
 #=======================================================================
 set +v
 
+%include <cycle_times>
+
 USAGE1="$0  [-c class] [-x expver] [-t type] [-d date] [-h hour]"
 USAGE2="    [-v lev] [-s step] [-p params] [-m missing] [-o outfile] [-r
 stream]"
@@ -48,7 +50,9 @@ step=$PERIOD
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 if [[ $LOZONE = true ]] ; then
@@ -56,6 +60,7 @@ if [[ $LOZONE = true ]] ; then
 else
   params="$u/$v/$gh/$t/$vo/$q/$r/$lnsp"
 fi
+#if [[ $LMACC = true ]] ; then
 #Don't cycle forecast errors for GEMS fields
 #if [[ $LGHG = true ]] ; then
 #  params=$params$ghg_ml
@@ -65,6 +70,7 @@ fi
 #fi
 #if [[ $LAERO = true ]] ; then
 #  params=$params$aero_ml
+#fi
 #fi
 missing=fail
 outfile=errgrib
@@ -125,7 +131,7 @@ if [[ $REINITIALIZE = true ]] ; then
 fi
 
 #=======================================================================
-#   Extract error fields from MARS
+#   Extract error fields from MARS: Upper air
 #=======================================================================
 
 if [[ $ENDANENS -gt 0 ]] ; then
@@ -139,23 +145,98 @@ prevdate=$( newdate  ${date}${hour}  -$step )
 date=`echo  $prevdate  |  cut  -c1-8`
 hour=`echo  $prevdate  |  cut  -c9-10`
 
-$MARS_CMD  <<EOF
-  retrieve,
-    stream=$stream,
-    class=$class,expver=$expver,date=$date,time=$hour,step=$step,
-    levtype=ml,level=1/to/$lev,repres=gg,type=$type,$numstr
-    param=$params,$expect
-    target="out_ua".
-EOF
-
-if [[ ( $FAMILY = */make* || $FAMILY = */inicond/* ) ]] ; then
-  $MARS_CMD <<EOF
-    read,
-      source="out_ua",param=r,level=1,expect=any,target="_rh1".
-EOF
-
-  [[ -s _rh1 ]]  &&  touch  $WDIR/ini_rh
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
+else
+  grib_stream=$STREAM
 fi
+if [[ $LEDA_ERRORS_IN = true || $type = es ]] ; then
+   if [[ $EDAEXPVER = @(fymg|fy1u|fwdb|fx9b|fx9a|fx9c) ]] ;then
+#        for these experiments eda error fields were archived with wrong anoffset
+     anoffset=$EDA_WINDOW_LENGTH_4D
+   else
+     anoffset=$BKG_STEP
+   fi
+else
+   anoffset=$WINDOW_LENGTH_4D_TOT
+fi
+if [[ $grib_stream = @(LWDA|lwda|ELDA|elda) ]] ; then
+   anoffsetparm="localDefinitionNumber=36,anoffset=$anoffset,"
+   anoffsetparm_rad="localDefinitionNumber=37,anoffset=$anoffset,"
+else
+   anoffsetparm=""
+   anoffsetparm_rad=""
+fi
+
+touch out_ua
+if [[ $LEDA_ERRORS_IN = true || $type = es ]] ; then  # EDA error fields
+  if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
+    if [[ $EXPVER = $EDAEXPVER || $ENDANENS > 0 ]] ; then
+      if [[ $type = ef ]] ; then
+        type_ua=ses
+      else
+        type_ua=$type
+      fi
+      step_eda=$BKG_STEP
+      
+      prevdate=$BKG_TIME
+
+#     Special case for BC suite, where EDA errors from latest cycle may not
+#     be available
+      if [[ $STREAM = SCDA ]] ; then
+        prevdate=$( newdate  $prevdate  -$PERIOD_4D )
+      fi
+
+      date_eda=$( echo $prevdate | cut -c1-8 )
+      hour_eda=$( echo $prevdate | cut -c9-10 )
+      anoffsetstr="anoffset=$anoffset,"
+# LUNBAL_EDA=false disables use of EDA errors for UNBAL Control Vector
+      LUNBAL_EDA=${LEDA_UNBAL_IN:=true}
+      if [[ $LUNBAL_EDA = true ]] ; then
+        unbal_vars="/UCTP/UCDV/UCLN"
+      else
+        unbal_vars=""
+      fi
+
+      $MARS_CMD  <<EOF0
+        retrieve,
+          stream=elda,class=$CLASS,expver=$EXPVER,
+          date=$date_eda,time=$hour_eda,step=$step_eda,$anoffsetstr
+          levtype=ml,level=1/TO/$LEVELS,repres=gg,type=$type_ua,
+          param=LNSP/T/U/V/VO/Q/O3/GH/R${unbal_vars},$expect
+          target="out_ua".
+EOF0
+    else
+#
+#     fields are not in fdb, they were pre-fetched to files by fetchmars
+#
+      if [[ $type = ef ]] ; then  # as a matter of fact it should be type ses
+        cp $WDIR/eda_errors_ua out_ua
+      else                        # this is type es
+        cp $WDIR/eda_spread_ua out_ua
+      fi
+    fi
+  fi
+else ## use randomization fields
+  if [[ $stream = @(ELDA|LWDA|elda|lwda) ]] ; then
+    anoffsetstr="anoffset=$anoffset,"
+  else
+    anoffsetstr=""
+  fi
+  $MARS_CMD  <<EOF
+    retrieve,
+      stream=$stream,
+      class=$class,expver=$expver,date=$date,time=$hour,step=$step,
+      levtype=ml,level=1/TO/$lev,repres=gg,type=$type,$numstr$anoffsetstr
+      param=$params,$expect
+      target="out_ua".
+EOF
+fi
+
+#=======================================================================
+#   Extract error fields from MARS: Radiances
+#=======================================================================
 
 if [[ $LATOVS = true ]] ; then
   channelt="1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27"
@@ -175,31 +256,108 @@ else
 fi
 
 if [[ $LATOVS = true  ||  $LSSMI = true ]] ; then
+
   channels=${channelt}${channelat}${slash}${channelssmi}
 
-  $MARS_CMD  <<EOF
-    retrieve,
-      stream=$stream,
-      class=$class,expver=$expver,date=$date,time=$hour,step=$step,
-      levtype=sfc,channel=$channels,level=off,repres=gg,type=$type,$numstr
-      param=194,expect=any,
-      target="out_rad".
+  touch out_rad
+  if [[ $LEDA_ERRORS_IN = true || $type = es ]] ; then  # EDA error fields
+    if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
+      if [[ $EXPVER = $EDAEXPVER || $ENDANENS > 0 ]] ; then
+        if [[ $type = ef ]] ; then
+          type_rad=ses
+        else
+          type_rad=$type
+        fi
+        step_eda=$BKG_STEP
+      
+        prevdate=$BKG_TIME
+
+#     Special case for BC suite, where EDA errors from latest cycle may not
+#     be available
+        if [[ $STREAM = SCDA ]] ; then
+          prevdate=$( newdate  $prevdate  -$PERIOD_4D )
+        fi
+
+        date_eda=$( echo $prevdate | cut -c1-8 )
+        hour_eda=$( echo $prevdate | cut -c9-10 )
+        anoffsetstr="anoffset=$anoffset,"
+        $MARS_CMD  <<EOF
+          retrieve,
+            stream=elda,
+            class=$CLASS,expver=$EXPVER,
+            date=$date_eda,time=$hour_eda,step=$step_eda,$anoffsetstr
+            levtype=sfc,channel=$channels,level=off,repres=gg,type=$type_rad,
+            param=194,$expect
+            target="out_rad".
 EOF
+
+      else
+#
+#     fields are not in fdb, they were pre-fetched to files by fetchmars
+#
+        if [[ $type = es ]] ; then  
+          cp $WDIR/eda_spread_rad out_rad
+        else
+          if [[ ! -s $WDIR/eda_errors_rad ]] ; then
+            if [[ -s $WDIR/eda_spread_rad ]] ; then
+              ens_cal_rad 
+              ens_errors_rad -i $WDIR/eda_spread_rad \
+                             -o $WDIR/eda_errors_rad
+            else
+              echo "ES field for radiances missing. You are probably using an "
+              echo "EDAEXPVER from a too old cycle (before 38r1)."
+              exit 1
+            fi
+          fi
+                       
+          cp $WDIR/eda_errors_rad out_rad
+        fi
+      fi
+    fi
+  else ## use randomization fields
+    if [[ $stream = @(ELDA|LWDA|elda|lwda) ]] ; then
+      anoffsetstr="anoffset=$anoffset,"
+    else
+      anoffsetstr=""
+    fi
  
-  cat out_ua out_rad > $outfile
-
-  if [[ $FAMILY = */make* || $FAMILY = */inicond/* ]] ; then
     $MARS_CMD  <<EOF
-      read,
-        source="out_rad",param=194,channel=9,expect=any,
-        target="channel9".
+      retrieve,
+        stream=$stream,
+        class=$class,expver=$expver,date=$date,time=$hour,step=$step,
+            levtype=sfc,channel=$channels,level=off,repres=gg,type=$type,$numstr$anoffsetstr
+            param=194,$expect
+            target="out_rad".
 EOF
-
-    [[ -s channel9 ]]  &&  touch  $WDIR/ini_channel9
-    echo "after channel9"
   fi
+
+  # Combine only if both files are available
+
+  rm -f $outfile
+  if [[ -s out_rad ]]; then
+
+    if [[ $grib_stream = @(LWDA|lwda|ELDA|elda) ]] ; then
+      if [[ -s out_ua ]] ; then
+        grib_set  -s stream=$grib_stream,${anoffsetparm} out_ua out_ua_1
+        mv out_ua_1 out_ua
+      fi
+      if [[ -s out_rad ]] ; then
+        grib_set  -s stream=$grib_stream,${anoffsetparm_rad} out_rad out_rad_1
+        mv out_rad_1 out_rad
+      fi
+    fi
+
+    cat out_ua out_rad > $outfile
+  fi
+
 else
+  if [[ $grib_stream = @(LWDA|lwda|ELDA|elda) && -s out_ua ]] ; then
+    grib_set  -s stream=$grib_stream,${anoffsetparm} out_ua out_ua_1
+    mv out_ua_1 out_ua
+  fi
+
   mv out_ua $outfile
 fi
 
 exit
+

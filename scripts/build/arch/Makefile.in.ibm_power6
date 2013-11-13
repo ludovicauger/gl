@@ -1,48 +1,59 @@
 #
-#               configuration file for ibm_power4 native compiler
+#               configuration file for ibm_power6 native compiler
 #
-FC        = xlf_wrap
+FC        = xlf_wrap_ksh93
+FC03      = xlf03_wrap_ksh93
 CC        = xlc_r
+CXX       = xlc++_r
 MPCC      = mpcc_r -qsmp=omp
 MPFC      = mpxlf90_r
 
 
 LEX      := flex -l -v
+
 ifeq ($(LCOUPLO4),true)
-  oasis4flag = "-l/rdx_dir/oasis4/$(OASIS4VER)/PRISM_Cpl/lib"
-else
-  oasis4flag = ""
+  PSMILE_HOME=/rdx_dir/oasis4/$(OASIS4VER)/PRISM_Cpl
 endif
 
 ifndef F90_DEBUG
   F90_DEBUG=0
 endif
 
-F90FLAGS    = -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) $(oasis4flag)
+F90FLAGS    = -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
+F03FLAGS    = -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
 CCFLAGS = -O2 -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+CXXFLAGS = -O2 -qarch=pwr6 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 
 # noopt
 ifeq ($(F90_DEBUG),1)
-  F90FLAGS  = -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) $(oasis4flag)
+  F90FLAGS  = -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
+  F03FLAGS  = -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
   CCFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 # NANS_C
 ifeq ($(F90_DEBUG),2)
-  F90FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) $(oasis4flag)
+  F90FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
+  F03FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) 
   CCFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 # noopt_NANS_C
 ifeq ($(F90_DEBUG),3)
-  F90FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) $(oasis4flag)
-  CCFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  F90FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
+  F03FLAGS  = -C -qinitauto=7FF7FFFF -c -qextname -q64=largetype -qarch=pwr6 -g -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) 
+  CCFLAGS = -qcheck -qnoopt -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 # NANQ
 ifeq ($(F90_DEBUG),4)
-  F90FLAGS  =      -qflttrap=EN:NANQ -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) $(oasis4flag)
+  F90FLAGS  =      -qflttrap=EN:NANQ -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD)
+  F03FLAGS  =      -qflttrap=EN:NANQ -c -qextname -q64=largetype -qarch=pwr6 -g -O3 -qstrict -qsource -NS32648 -qhalt=E -qmoddir=$(TMPMOD) 
   CCFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT
+  CXXFLAGS = -qnoopt -qarch=pwr6 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict
 endif
 
 
@@ -51,7 +62,11 @@ F90AUTO  = -qautodbl=dbl4 -qdpc=e
 F90FIXED = -qfixed
 F90FREE  = -qfree=F90
 
+F03AUTO  = -qautodbl=dbl4 -qdpc=e
+F03FREE  = -qfree=F03
+
 FF90SUFFIX = -qsuffix=cpp=F90
+FF03SUFFIX = -qsuffix=cpp=F03
 FFSUFFIX   = -qsuffix=cpp=F
 
 F90FFLAGS =  
@@ -66,7 +81,7 @@ INCLROOT = /home/rd/rdx/include
 ADDVPATHAEOLUS = /usr/local/lib/xml2/include/libxml2
 ADDVPATH = /usr/local/apps/netcdf/3.6.3/LP64/include $(ADDVPATHAEOLUS) $(TMPMOD)
 
-CPPFLAGS = -WF,-DRS6K -WF,-DBLAS
+CPPFLAGS = -WF,-DRS6K -WF,-DBLAS -WF,-DODB_API_SUPPORT
 
 ifndef YACCLEX
   YACCLEX=no
@@ -82,7 +97,7 @@ endif
 CPPDEFPROJAEOLUS := -WF,-DUSE_XML_SIMPLE -WF,-UUSE_XML_EE_CFI 
 CPPDEFPROJ       := -WF,-DF90 -WF,-DREALHUGE -WF,-DPARAL -WF,-DNONCRAYF \
                     -WF,-D__COMPILED_ON__=\\\'${COMPILE_TIME}\\\' $(CPPDEFPROJAEOLUS) \
-                    -WF,-D_RTTOV_DO_DISTRIBCOEF -WF,-D_RTTOV_ECMWF
+                    -WF,-D_RTTOV_DO_DISTRIBCOEF -WF,-D_RTTOV_ECMWF  -WF,-DWITH_OASIS
 AR = ar -X64
 
 # Make sure we ONLY allow 64-ptr objects

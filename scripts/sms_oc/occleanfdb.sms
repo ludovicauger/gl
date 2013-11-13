@@ -143,15 +143,15 @@ if [[ $FSFAMILY = @("/ocean"|"/assim"|"/control") ]] ; then
 
     fi
 
-    rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+    rmfdb.sh -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
           -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
           -method $OCMETHOD -system $fdb_system -origin $FDB_ORIGIN
 
-    rmfdb -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+    rmfdb.sh -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
           -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
           -method $OCMETHOD -system $fdb_system
 
-    rmfdb -f 0 -db ocean -c $CLASS -s $FDB_STREAM -v $EXPVER  \
+    rmfdb.sh -f 0 -db ocean -c $CLASS -s $FDB_STREAM -v $EXPVER  \
           -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
              -method $OCMETHOD -system $fdb_system -origin $FDB_ORIGIN
   fi

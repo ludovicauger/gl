@@ -123,7 +123,7 @@ if [[ $monthly = true ]] ; then
 
   mmstream=msmm
 
-mars << EOF
+$MARS_CMD << EOF
    retrieve,
      stream  = $mmstream,
      origin  = $ORIGIN,
@@ -165,8 +165,61 @@ fi
 if [[ $daily = true ]] ; then
 
   mmstream=$FDB_STREAM
+if [[ $FCSTART -gt 0 ]] ; then
+  echo "chunk less than 92 days"
+  fcdailystart2=$((${FCSTART}+24))
+  steplist2="$fcdailystart2/to/$fcdailymax/by/24"
+  $MARS_CMD << EOF
+     retrieve,
+       stream  = $mmstream,
+       origin  = $ORIGIN,
+       system  = $OCSYSTEM,
+       method  = $OCMETHOD,
+       number  = $fcpert,
+       class   = $CLASS,
+       type    = fc,
+       levtype = sfc,
+       expver  = $EXPVER,
+       time    = 00,
+       date    = $mars_date,
+       param   = $param,
+       step    = ${FCSTART},
+       grid    = AV,
+       fieldset= sst_kelvin1
+     compute,
+       fieldset=sst_degc1,
+       formula="sst_kelvin1-273.15"
+     write,
+       fieldset=sst_degc1,
+       target="nino_indata1"
+   retrieve,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fc,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = $param,
+     step    = ${steplist2},
+     grid    = AV,
+     fieldset= sst_kelvin2
+   compute,
+     fieldset=sst_degc2,
+     formula="sst_kelvin2-273.15"
+   write,
+     fieldset=sst_degc2,
+     target="nino_indata2"
+EOF
 
-mars << EOF
+   cat nino_indata1 nino_indata2 >> nino_indata
+
+else  
+  $MARS_CMD << EOF
    retrieve,
      stream  = $mmstream,
      origin  = $ORIGIN,
@@ -190,7 +243,7 @@ mars << EOF
      fieldset=sst_degc,
      target="nino_indata"
 EOF
-
+fi
   $OCUTILS/ninoavg.exe
 
   outdir=$OCODBROOT/nino/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number

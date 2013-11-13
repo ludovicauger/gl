@@ -54,6 +54,7 @@ SUBROUTINE TESTLIEVOL
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 !        M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !        R. El Khatib  26-Nov-2008  Cleaning
+!        F. Vana    :  14-Aug-2012 Phasing with CY38R1
 !        M.Fisher      15-Feb-2013 Introduce CVA_STRUCT
 !     ------------------------------------------------------------------
 
@@ -73,7 +74,7 @@ USE YOEPHLI  , ONLY : LPHYLIN
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
+USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS, YGFL
 
 !     ------------------------------------------------------------------
 
@@ -106,6 +107,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "supert.intfb.h"
 #include "suspec.intfb.h"
 #include "suswn.intfb.h"
+#include "sugfl3.intfb.h"
+!fv#include "sugfl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -242,6 +245,9 @@ IF (LLPCLD) THEN
   LEPCLD=.TRUE.
   CALL REACT_CLOUD_GFL
 ENDIF
+YGFL%NUMFLDS_SL1=0
+CALL SUGFL3
+!fv CALL SUGFL
 
 ! Change back to original number of spectral intervals for sw
 

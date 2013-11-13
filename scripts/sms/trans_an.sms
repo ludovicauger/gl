@@ -22,7 +22,8 @@ cd $WDIR
 #     Original: Jan 2007
 #     Version : Feb 2010 (R Buizza)
 #               Jul 2010 (M Leutbecher)
-
+#               Nov 2011 (M Leutbecher)
+#               Mar 2013 (S Lang)
 
 #=====================================================
 # set SHELL variables according to SMS-variable
@@ -31,41 +32,25 @@ cd $WDIR
 EPSFCRES=${EPSFCRES:-0}
 export EPSFCRES=%EPSFCRES:$EPSFCRES%
 ININUMBERENDA=%ININUMBERENDA:0%
-transMethod=${N_AN_TRANS_METHOD:-0}
-
-
-# The Control fc always uses an_000 initial conditions whereas:
-# -  pert. forecasts 1,...,NPF_PER_PERTAN                  use an_001
-# -  pert. forecasts NPF_PER_PERTAN+1, ...2*NPF_PER_PERTAN use an_002
-#        etc.
-#
-# To maintain symmetry, each ENDA analysis Aj is used to generate two perturbed analyses,
-# defined by adding and subtracting the same ENDA-based perturbation, thus N_PERT_PAN=2*N_PERT_AN
-# The EDA control analysis A0 is not used only to compute the mean of the analyses <Aj>
-
-N_PERT_PAN=`expr ${N_PERT_AN} \* 2`
-
+ININUMBER_PAN=%ININUMBER_PAN%
+EDA_PERT_MINUS=%EDA_PERT_MINUS:false%
 #===============================================================
-# Use different methods depending on N_AN_TRANS_METHOD(config.h)
+# Initialisation of variables
 #===============================================================
 
 echo "----------------------------------------------------------------------------------------------"
-echo "Script trans_an.sms - Compute pert-analysis in 4 options:"
-echo "N_AN_TRANS_METHOD = 0: PAj=Aj (ie the pert analyses are used as they are)"
-echo "N_AN_TRANS_METHOD = 1: PAj=MEANAN +/- FSCALE*(Aj-MEANAN) (if FSCALE ne 1 than ENDA-diff are rescaled)"
-echo "N_AN_TRANS_METHOD = 2: PAj=CENTREAN +/- FSCALE*(Aj-A0) where A0 is a reference analysis"
-echo "N_AN_TRANS_METHOD = 3: PAj=CENTREAN +/- FSCALE*(Aj-MEANAN)"
+echo "Script trans_an.sms - Compute pert-analysis"
 echo "----------------------------------------------------------------------------------------------"
 echo "Script trans_an.sms control parameters:"
-echo "... N_AN_TRANS_METHOD = $transMethod"
 echo "... LPERTICMSH        = $LPERTICMSH"
 echo "... LPERTICMGG        = $LPERTICMGG"
 echo "... LPERTGGML         = $LPERTGGML"
 echo "... RECENTRE          = $RECENTRE"
-echo "... N_PERT_AN         = $N_PERT_AN"
-echo "... N_PERT_PAN        = $N_PERT_PAN"
+echo "... EDAPERT_USE_FSCALE= $EDAPERT_USE_FSCALE"
 echo "... FSCALE            = $FSCALE"
-
+echo "... ININUMBERENDA     = $ININUMBERENDA"
+echo "... ININUMBER_PAN     = $ININUMBER_PAN"
+echo "... EDA_PERT_MINUS    = $EDA_PERT_MINUS"
 
 # 
 #   Build list of file names that will be processed
@@ -73,17 +58,17 @@ echo "... FSCALE            = $FSCALE"
 fnList=""  # included files
 fxList=""  # excluded files
 
-if [[ $LPERTICMSH -eq 1 ]] ; then
+if [[ $LPERTICMSH = true ]] ; then
   fnList="$fnList ICMSH${EXPVER}INIT"
 else
   fxList="$fxList ICMSH${EXPVER}INIT"
 fi  
-if [[ $LPERTICMGG -eq 1 ]] ; then
+if [[ $LPERTICMGG = true ]] ; then
   fnList="$fnList ICMGG${EXPVER}INIT"
 else
   fxList="$fxList ICMGG${EXPVER}INIT"
 fi
-if [[ $LPERTGGML -eq 1 ]] ; then
+if [[ $LPERTGGML = true ]] ; then
   fnList="$fnList ggml${EPSFCRES}"
 else
   fxList="$fxList ggml${EPSFCRES}"
@@ -92,150 +77,106 @@ fi
 # Check existing EDA members by reading file file_eda_list_ok
 
 filename_list=$WDIR/file_eda_list_ok
-list="`cat $filename_list`"
+list="`cat $filename_list | tr ' ' '\n' | grep -v '^0' | tr '\n' ' ' `"
 set -- $list
 nb=$#
 
-echo ">> List of retrieved EDA members = $list"
-echo "   .. total number of EDA available = $nb "
 
-ininumberenda=$ININUMBERENDA
+echo ">> List of available perturbed EDA members    = $list"
+echo "   .. total number of perturbed EDA available = $nb "
 
-# Loop to check whether there are enough EDA members (at least member 0 and another one)
 
-if [[ $nb -eq 1 ]] ; then
+# Loop to check whether there are enough perturbed EDA members
+
+if [[ $nb -eq 0 ]] ; then
   # fail if there is only EDA member 0 in the list
-  echo ">> EXIT 1 called since there is only one EDA member"
+  echo ">> EXIT 1 called since there is no perturbed EDA member"
   exit 1
-elif [[ $ininumberenda -ge $nb ]] ; then
+fi
+
+if [[ $ININUMBERENDA -eq 0 ]] ; then
+  ininumberenda=$ININUMBERENDA
+elif [[ $ININUMBERENDA -gt $nb ]] ; then
   # complete if we have got to the end of the list
   echo ">> EXIT 0 called since we have got to the end of the list"
   trap 0
   smscomplete
   exit 0
 else
-  if [[ $ininumberenda -eq 0 ]] && [[ $1 -ne 0 ]] ; then
-    # fail if the first member of the list is NOT zero
-    echo ">> EXIT 1 called since there is NO control (member 00) in the list of EDA members"
-    exit 1
-  fi
-  shift $ininumberenda
-  ian=$1
-fi  
+  shift $(( ININUMBERENDA - 1 ))
+  ininumberenda=$1
+fi
 
 smsevent 1
-
-if [[ ${transMethod} -eq 0 ]]; then
-
-  echo "Run ensemble using only SVs - (N_AN_TRANS_METHOD= $transMethod)"
-  echo "Use the control analysis as centre point to which ONLY SV-pert are added"
-  echo "In this script: do nothing"
-
-elif [[ ${transMethod} -ge 1 ]]; then
-
-  #
-  #   define centre of EPS distribution
-  #
-  if [[ $RECENTRE = false ]] ; then
-    icentrean=0
-    echo "... RECENTRE false: use $icentrean as CENTRE"
-  else
-    icentrean=$((N_PERT_AN+1))
-    echo "... RECENTRE true: use $icentrean as CENTRE"
-  fi
-  ICSUBDIR_CENTREAN=an_$( printf %%3.3i $icentrean )/
-  if [[ ${transMethod} -eq 1 ]] && [[ $ininumberenda -gt 0 ]] ; then
-    ICSUBDIR_CENTREAN=an_mean/
-  fi
-  #
-  #   define reference analysis/forecast for computing EDA perturbations
-  #
-  if [[ ${transMethod} -eq 1 ]] || [[ ${transMethod} -eq 3 ]]; then
-    ICSUBDIR_REFPERT=an_mean/
-  elif [[ ${transMethod} -eq 2 ]]; then
-      ian0=0
-      ICSUBDIR_REFPERT=an_$( printf %%3.3i $ian0 )/
-  else
-    exit 1
-  fi
-
-  #   Define the perturbed analysis based on the EDA $ICSUBDIR_REFPERT
-
-  if [[ $ininumberenda -eq 0 ]] ; then
-    ipan=$ininumberenda
-    ICSUBDIR_PAN=pan_$( printf %%3.3i $ipan )/
-    rm -rf $WDIR/${ICSUBDIR_PAN}
-    ln -s  $WDIR/${ICSUBDIR_CENTREAN} $WDIR/${ICSUBDIR_PAN}
-  else 
-
-    ipan_pos=$(( (ininumberenda - 1)*2 + 1 ))
-    ipan_neg=$(( ipan_pos + 1 ))
-    ICSUBDIR=an_$( printf %%3.3i $ian )/
-    #  
-    #                    positive                           negative 
-    #
-    set -A ICSUBDIR_PANX pan_$( printf %%3.3i $ipan_pos )/   pan_$( printf %%3.3i $ipan_neg )/
-    set -A FORMULAX      "CENTREan + $FSCALE*(Xan-Xan0)"     "CENTREan - $FSCALE*(Xan-Xan0)"
-
-    for subDir in ${ICSUBDIR_PANX[*]}; do
-      [[ ! -d $WDIR/${subDir} ]] && mkdir $WDIR/${subDir}
-    done
-
-    #   Compute perturbed initial conditions
-
-    echo "... generate pert-an $ipan_pos and $ipan_neg using $ian "
-
-    for fn in $fnList; do
-      for jsign in 0 1 ; do
-        echo ">> The ICMSH file for $ipan_pos is set to PAj=CENTREAN+FSCALE*(Aj-A0)"
-        mars <<EOF
-          read,source="$WDIR/${ICSUBDIR_CENTREAN}${fn}",fieldset=CENTREan 
-          read,source="$WDIR/${ICSUBDIR}${fn}",         fieldset=Xan 
-          read,source="$WDIR/${ICSUBDIR_REFPERT}${fn}", fieldset=Xan0 
-          compute,fieldset=y,formula="${FORMULAX[$jsign]}"
-          write,fieldset=y,target="$WDIR/${ICSUBDIR_PANX[$jsign]}${fn}"
-EOF
-      done
-    done
-
-    for fn in $fxList; do
-      for subDir in ${ICSUBDIR_PANX[*]} ; do
-        rm -f $WDIR/${subDir}${fn}
-        ln -s $WDIR/${ICSUBDIR_CENTREAN}${fn} $WDIR/${subDir}${fn}
-      done
-    done
-  fi  
+#
+#   define centre of EPS distribution
+#
+if [[ $RECENTRE = false ]] ; then
+  ICSUBDIR_CENTREAN=an_mean
 else
-  echo "transMethod=$transMethod not known here."
-  exit 1
-fi   #end if statement of tranformation method
+  ICSUBDIR_CENTREAN=an_centre
+fi
 
-if [[ $ininumberenda -gt 0 ]] ; then
-  subDirList="${ICSUBDIR_PANX[*]}"
+if [[ $ininumberenda -eq 0 ]] ; then
+  ICSUBDIR_PAN=pan_000
+  rm -f $WDIR/${ICSUBDIR_PAN} || :
+  ln -s  $WDIR/${ICSUBDIR_CENTREAN} $WDIR/${ICSUBDIR_PAN}
+else 
+  ICPSUBDIR=an_pert_$( printf %%3.3i $ininumberenda )
+  ICSUBDIR_PAN=pan_$(  printf %%3.3i $ININUMBER_PAN  )
+
+  [[ ! -d $WDIR/${ICSUBDIR_PAN} ]] && mkdir $WDIR/${ICSUBDIR_PAN}
+
+  #   Compute perturbed initial conditions
+
+  for fn in $fnList; do
+    if [[ $EDA_PERT_MINUS = true ]]; then
+      minusOpt='-m'
+    else
+      minusOpt=''
+    fi
+    if [[ ${EDAPERT_USE_FSCALE:-false} = true ]]; then
+      scale_pert -p $WDIR/${ICPSUBDIR}/${fn} \
+                 -P $TMPDIR/${fn}_spert$ININUMBER_PAN
+                 -f $FSCALE
+    else
+      rm -f $TMPDIR/${fn}_spert$ININUMBER_PAN || :
+      ln -s $WDIR/${ICPSUBDIR}/${fn} $TMPDIR/${fn}_spert$ININUMBER_PAN
+    fi
+
+    if [[ ${fn} = ICMGG${EXPVER}INIT ]]; then
+      add_pert $minusOpt -p $TMPDIR/${fn}_spert$ININUMBER_PAN \
+               -s $WDIR/${ICSUBDIR_CENTREAN}/${fn} \
+               -S $TMPDIR/${fn}_raw$ININUMBER_PAN \
+               -l $PERTICMGGFIELDS -vvv -z  
+      adjust_pertsfc -i $TMPDIR/${fn}_raw$ININUMBER_PAN -o $WDIR/${ICSUBDIR_PAN}/${fn}
+    else
+      add_pert -a $minusOpt -p $TMPDIR/${fn}_spert$ININUMBER_PAN \
+               -s $WDIR/${ICSUBDIR_CENTREAN}/${fn} \
+               -S $WDIR/${ICSUBDIR_PAN}/${fn}
+    fi
+  done
+
+  for fn in $fxList; do
+    rm -f $WDIR/${ICSUBDIR_PAN}/${fn} || :
+    ln -s $WDIR/${ICSUBDIR_CENTREAN}/${fn} $WDIR/${ICSUBDIR_PAN}/${fn}
+  done
+fi  
+
+if [[ $ininumberenda -gt 0 || $RECENTRE = false ]] ; then
 
   ileg=1    
   while [[ $ileg -le ${EPSNLEGS:-0} ]] ; do
     fn=ICMCL${EXPVER}INIT.${ileg}
-    for subDir in $subDirList; do
-      rm -f $WDIR/${subDir}${fn}
-      ln -s $WDIR/${ICSUBDIR_CENTREAN}${fn}  $WDIR/${subDir}${fn}
-    done
+    rm -f $WDIR/${ICSUBDIR_PAN}/${fn}
+    ln -s $WDIR/${ICSUBDIR_CENTREAN}/${fn}  $WDIR/${ICSUBDIR_PAN}/${fn}
     ileg=$((ileg+1))
   done
 
-  #   Create links required to run pertinic.sms
-
-  for file in ICMSH ICMGG ; do
-    for subDir in $subDirList; do
-      rm -f $WDIR/${subDir}$file${EXPVER}L${EPSSVLEV}
-      ln -s $WDIR/${subDir}$file${EXPVER}INIT  $WDIR/${subDir}$file${EXPVER}L${EPSSVLEV}
-    done
-  done 
-  echo "... pert-analyses $ipan_pos and $ipan_neg generated"
 fi
 
 #=======================================================================
 #  End task.
 #=======================================================================
-%include <step2.h>
 %include <endt.h>
+%include <step2.h>

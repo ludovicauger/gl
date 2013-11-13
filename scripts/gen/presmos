@@ -1,5 +1,5 @@
 :
-#presmos       version:  20100526
+#presmos       version:  20120305
 set -euxv
 
 #=======================================================================
@@ -23,9 +23,12 @@ set -euxv
 #
 #     11-May-2009   Joaquin Muñoz Sabater  Testing mode --> all data go to ODB
 #     23-July-2009  Joaquin Muñoz Sabater  Data thinned per pixel and incident angle
+#     26-May-2010   Joaquin Muñoz Sabater  Run presmos in parallel processors
 #                                                           
 #=======================================================================
 set +v 
+
+%include <cycle_times>
 
 #=======================================================================
 #   Define the geographical area for which observations are required
@@ -42,6 +45,21 @@ else
   area=G
 fi
 
+#=====================================================
+#  Namelist for SMOS pre_screening
+#=====================================================
+   cat >request_smos <<EOF 
+&INC
+NO_ANGLES= 6,
+DELTA=0.5
+POLARISATION=0,1
+INCIDENCE_ANGLE=10,20,30,40,50,60 
+WATER_FRACTION=100
+SMOS_IF=1
+LSMOSIDS=.FALSE.
+/
+EOF
+  
 #=======================================================================
 #   Remove any files left by a previous run
 #=======================================================================
@@ -52,31 +70,9 @@ rm  -f  $WDIR/SMOSIO*
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]] 
@@ -103,6 +99,8 @@ do
   set -A pixel_thin 10      
   set -A grid_thin  false
 
+  # Search for filtered ids of smos grid
+  ln -s -f $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/smosids_all  smosids
 
   # Loop through all passive microwave radiometers
   integer iInst=0
@@ -121,18 +119,9 @@ do
           # Apply limits to observation coverage
           mv  $psc_in  mw_globe
           bufr_filter  -i mw_globe  -o $psc_in  -r filter_request
-
         fi
 
-        cat  > pre_screen_input  <<EOF
-${pixel_thin[iInst]} 
-EOF
-
-        case ${inst_name[iInst]} in
-          # SMOS pre-screening
-          SMOS)   bufr_screen_smos  < pre_screen_input ;;
-
-        esac
+        run_parallel bufr_screen_smos -r request_smos -i smos_bufr.full -o smos_bufr.psc 
 
       else
 
@@ -159,6 +148,7 @@ EOF
       if [[ -s $wdir/${bufr_file[iInst]} ]] ; then
 
         psc_out=${full_file[iInst]}bufr.psc
+
         final=$WDIR/${final_file[iInst]}${i}
         if [[ -s $psc_out ]] ; then
           cp $psc_out $final
@@ -175,8 +165,7 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

@@ -1,5 +1,5 @@
 :           
-#satmon_getdat      	version:  20100120
+#satmon_getdat      	version:  20101206
 set -euxv
 #===============================================================================
 #
@@ -311,7 +311,7 @@ if [[ $LGET_FB = true ]] ; then
           tar=$FBFILE,
           expect=any
 ENDM
-      mars  < mars_ret
+      $MARS_CMD  < mars_ret
       rm -f mars_ret
       [[ ! -s ${FBFILE} ]] && {
         echo "WARNING: satmonit_getdat did not find ${FBFILE} for ${EXPVER}." \
@@ -474,7 +474,7 @@ if [[ $LGET_ODB = true ]] ; then
       cd $WORKDIR/$dbname
       if [[ $ARCH = @(rs6000|sgimips) ]] ; then
         set +e
-        rcp ${SCWORKDIR:-}/${dbname}/*${dbname}* .
+        scp ${SCWORKDIR:-}/${dbname}/*${dbname}* .
         check=$?
         set -e
       else
@@ -500,14 +500,14 @@ if [[ $LGET_ODB = true ]] ; then
           }
         done
 
-        #-- (2) rcp only necessary files into destination dirs
+        #-- (2) scp only necessary files into destination dirs
         for TABLE in $TABLES
         do
           for f in $(egrep "/$TABLE"'$' $flist)
           do
-            rcp ${SCWORKDIR:-}/${dbname}/$f $f || {
+            scp ${SCWORKDIR:-}/${dbname}/$f $f || {
               set +x
-              echo "***Error: Failed to rcp ${SCWORKDIR:-}/${dbname}/$f $f"
+              echo "***Error: Failed to scp ${SCWORKDIR:-}/${dbname}/$f $f"
               set -x
             }
           done
@@ -1196,7 +1196,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
     # Enable "super-cheap" R/O access to ODB
     [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/update_1/cloud_sink/radiance/"
     eval dummy2=$( echo '$'data_there_airs )
     [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_AIRS
   fi
@@ -1209,7 +1209,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
     # Enable "super-cheap" R/O access to ODB
     [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/update_1/cloud_sink/radiance/"
     eval dummy2=$( echo '$'data_there_iasi )
     [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_IASI
   fi
@@ -1222,7 +1222,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
     # Enable "super-cheap" R/O access to ODB
     [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/update_1/cloud_sink/radiance/"
     eval dummy2=$( echo '$'data_there_iras )
     [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_IRAS
   fi
@@ -1235,7 +1235,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
     # Enable "super-cheap" R/O access to ODB
     [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/update_1/cloud_sink/radiance/"
     eval dummy2=$( echo '$'data_there_mwts )
     [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_MWTS
   fi
@@ -1248,7 +1248,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
     # Enable "super-cheap" R/O access to ODB
     [[ ! -d $WORKDIR/$dbname/dca ]] || export ODB_IO_METHOD=5
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/atovs/atovs_pred/update_1/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/update_1/cloud_sink/radiance/"
     eval dummy2=$( echo '$'data_there_mwhs )
     [[ ${dummy2} = true ]] && get_hsris_odb $GET_ODB $SATS_MWHS
   fi
@@ -1282,7 +1282,7 @@ if [[ $LCRACK_ECMA = true ]] ; then
     export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
     export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
-    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/ssmi/ssmi_body/"
+    export ODB_CONSIDER_TABLES="/desc/hdr/body/sat/modsurf/"
     [[ ${data_there_meris} = true ]] && get_tcwv_odb $SATS_MERIS
   fi
   if [[ $SATS_TCWVAMSRE != "" ]] ; then
@@ -1451,7 +1451,7 @@ EOF
     export ODB_SRCPATH_${GET_ODB}=$WORKDIR/$dbname
     export ODB_DATAPATH_${GET_ODB}=$WORKDIR/$dbname
     export IOASSIGN=$(ksh_get_ioassign $WORKDIR/$dbname ${GET_ODB})
-    export ODB_CONSIDER_TABLES="/index/sat/ssmi/desc/hdr/body/errstat/"
+    export ODB_CONSIDER_TABLES=*
     [[ ${data_there_windsat} = true ]] && get_mwimg_odb << EOF
 ${ALLSKY_WINDSAT}
 $SATS_WINDSAT

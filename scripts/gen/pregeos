@@ -1,5 +1,5 @@
 :
-#pregeos        version:  20100617
+#pregeos        version:  20120305
 set -euxv
 
 #=======================================================================
@@ -23,6 +23,7 @@ set -euxv
 #=======================================================================
 set +v 
 
+%include <cycle_times>
 
 #=======================================================================
 #   Define the geographical area for which observations are required
@@ -62,9 +63,12 @@ date_met5_out=2007021400         # end of Met-5 mission
 date_met7_in=1997090100         # launch of Met-7 
 date_met8_in=2003110100
 date_met8oper=2004012800
-date_met9_in=2006061812
+date_met9_in=2009022700
 date_mtsat1_in=2006092812
 date_mtsat2_in=2010061512
+date_goes15_in=2012011100
+date_goes14_in=2012092700
+date_met10_in=2012103000
 
 #=======================================================================
 # pre-screening control parameters
@@ -110,12 +114,15 @@ else
   met8=71
 fi
 met9=56
+met10=57
 goes08=252
 goes09=253
 goes10=254
 goes11=255
 goes12=256
 goes13=257
+goes14=258
+goes15=259
 mtsat1=171
 mtsat2=172
 
@@ -126,7 +133,7 @@ maxgoes09=75000
 maxmtsat=120000
 tbwvgoes=74
 tbwvmeteo=66
-tbwvmsg=129
+tbwvmsg=95
 tbwvmtsat=113
 maxtbwv=350
 mintbwv=150
@@ -155,13 +162,25 @@ $met9
 $thinmsg
 $maxmsg
 $msgqc
-2
+1
 $tbwvmsg
 $maxtbwv
 $mintbwv
-$satzenmsg
-$maxsatzen
-$minsatzen
+EOF
+fi
+
+# MET10
+if [[ $BASETIME -ge $date_met10_in ]] ; then
+satnum=$((satnum + 1))
+ cat  >> geos_prescreen_input2  <<EOF
+$met10
+$thinmsg
+$maxmsg
+$msgqc
+1
+$tbwvmsg
+$maxtbwv
+$mintbwv
 EOF
 fi
 
@@ -237,6 +256,24 @@ $minsatzen
 EOF
 fi
 
+# GOES14
+if [[ $BASETIME -ge $date_goes14_in ]] ; then
+satnum=$((satnum + 1))
+ cat  >> geos_prescreen_input2  <<EOF
+$goes14
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+EOF
+fi
+
 # GOES12
 if [[ $BASETIME -ge $date_goes12_in ]] ; then
 satnum=$((satnum + 1))
@@ -260,6 +297,24 @@ if [[ $BASETIME -ge $date_goes11_in ]] ; then
 satnum=$((satnum + 1))
  cat  >> geos_prescreen_input2  <<EOF
 $goes11
+$thingoes
+$maxgoes
+$goesqc
+2
+$tbwvgoes
+$maxtbwv
+$mintbwv
+$satzengoes
+$maxsatzen
+$minsatzen
+EOF
+fi
+
+# GOES15
+if [[ $BASETIME -ge $date_goes15_in ]] ; then
+satnum=$((satnum + 1))
+ cat  >> geos_prescreen_input2  <<EOF
+$goes15
 $thingoes
 $maxgoes
 $goesqc
@@ -380,31 +435,9 @@ EOF
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]]
@@ -441,8 +474,7 @@ do
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

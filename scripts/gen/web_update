@@ -43,7 +43,13 @@ do
   else
     /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $folder || true
   fi
-  rm -f $folder
+  # Delete ps files
+  grep ".ps" $folder | awk '{print $3;}' > list_psfiles
+  for files in $(cat list_psfiles)
+  do
+   rm -f $files
+  done
+  rm -f $folder list_psfiles
 
 done
 

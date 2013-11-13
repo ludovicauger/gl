@@ -6,7 +6,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
@@ -20,20 +20,34 @@
 %include <setup.h>
 %include <mars.h>
 %include <tmpdir.h>
-
+%include <cycle_times>
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-cat  >$TMPDIR/aod_pp  <<\_eof_aod_pp
-%include <aod_pp>
-_eof_aod_pp
+  if [[ $LCHEM = true ]] ; then
+    cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
 
-chmod u+x $TMPDIR/*
+  cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+  fi 
+  chmod u+x $TMPDIR/*
+fi
+
+
+#========================================================================
+
+
+#++++++++++++++++++++=
 
 
 inidate=`echo $BASETIME | cut -c 1-8`
@@ -41,7 +55,8 @@ inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 ERF=%FCLENGTH:"$ERF"%
 levels=$LEVELS
-
+INIWINOFFSET=${INIWINOFFSET:=0}
+LREDUCED_ML_PPSTEPS=${LREDUCED_ML_PPSTEPS:=false} 
 epsnens=${EPSNENS:=0}
 EPSCHUNKS=%EPSCHUNKS:$epsnens%
 EPSARCHGRP=%EPSARCHGRP:1%
@@ -172,8 +187,10 @@ elif [ $type = sf ] ; then
   fi
 
   diag=${diag},
-elif [ $stream = ENDA ] ; then
+elif [ $stream = ELDA ] ; then
   number="number=0/TO/${ENDANENSFCLONG},"
+elif [ $type = fc ] && [ $LREDUCED_ML_PPSTEPS = true ] ; then
+  PPSTEPS=$PPSTEPS_ML
 fi
 
 #========================================================================= 
@@ -186,30 +203,50 @@ if [[ $OD_MODE = false ]] ; then
 fi
 
 #========================================================================= 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
 
-if [[ $LGHG = true ]] ; then
-  ghgml=${ghg_ml}${lrch4_ml}
+  if [[ $LGHG = true ]] ; then
+    ghgml=${ghg_ml}${lrch4_ml}
+  else
+    ghgml=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    grgml=${grg_ml}
+  else
+    grgml=""
+  fi
+
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+    chemml=${chem_ml_mars}
+  else
+    chemml=""
+  fi
+
+
+
+  if [[ $LAERO = true ]] ; then
+    aeroml=${aero_ml}
+    aeroml_extra=${aeroml_extra}
+    uvml_extra=${uvml_extra}
+  else
+    aeroml=""
+    aeroml_extra=""
+    uvml_extra=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    tracml=${trac_ml}
+  else
+    tracml=""
+  fi
 else
   ghgml=""
-fi
-if [[ $LGRG = true ]] ; then
-  grgml=${grg_ml}
-else
   grgml=""
-fi
-if [[ $LAERO = true ]] ; then
-  aeroml=${aero_ml}
-  aeroml_extra=${aeroml_extra}
-  uvml_extra=${uvml_extra}
-else
+  chemml=""
   aeroml=""
   aeroml_extra=""
   uvml_extra=""
-fi
-if [[ $LTRAC = true ]] ; then
-  tracml=${trac_ml}
-else
   tracml=""
 fi
 
@@ -224,7 +261,7 @@ else
   pa_tend=""
   [ "$D3GGEXTRAPPS" != "0" ] &&  extr1="/$D3GGEXTRAPPS" 
   [[ "$D3GGFIELDSSTEND" != @("0"|"") ]] && pa_tend="/$D3GGFIELDSSTEND"
-  ggparam="${D3GGFIELDSS}$extr1${pa_tend}$ghgml$grgml$aeroml$aeroml_extra$uvml_extra$tracml"
+  ggparam="${D3GGFIELDSS}$extr1${pa_tend}$ghgml$grgml$chemml$aeroml$aeroml_extra$uvml_extra$tracml"
   extr1=""
   extr2=""
   [ "$D2SHEXTRAPP" != "0" ] &&  extr1="/$D2SHEXTRAPP"
@@ -282,6 +319,20 @@ do
       begin=$((begin+CHUNKS))
     fi
   fi
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then  
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s 
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )    
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
+
 
   if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
 
@@ -299,6 +350,7 @@ verb,
         $refdate
         $diag
         $iter
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
@@ -327,6 +379,7 @@ verb,
         $refdate
         $diag
         $iter
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
@@ -346,9 +399,41 @@ EOF
 
 done
 
-if [[ $LAERO = true ]] ; then
-# calculate & store AOD
-  aod_pp
+# archive chemistry tracers 
+if [[ $LMACC = true ]] ; then
+ if [[ $LCHEM = true && $FAMILY != *an* ]] ; then
+
+# archive full chemistry output for IC only at forecast length INIBY  
+# The forecast length
+  fclen=$INIBY
+
+    marsgen << EOF > marsshellggchem
+verb,
+        $MARS_DIRECTIVES
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $number
+        repres  = gg,
+        levtype = ml,
+        step    = ${fclen},
+        $refdate
+        $diag
+        $iter
+        expver  = ${EXPVER},
+        time    = ${inihour},
+        date    = ${INIDATE},
+        level   = 1/TO/${levels},
+        param   = ${chem_arc},
+        fdb_retrieve@database=${fdbprefix} fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+
+EOF
+
+    . marsshellggchem
+ 
+ fi
 fi
 
 #========================================================================= 

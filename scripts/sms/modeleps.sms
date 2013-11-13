@@ -59,6 +59,8 @@ METAPPS
 %include <eps.h>
 %include <setup.h>
 
+%include <grib_def.h>
+
 #========================================================================
 #  FDB setup- Not for coupled integrations.. TBR
 #========================================================================
@@ -78,6 +80,10 @@ fi
 cat  > $TMPDIR/get_exe  <<\_eof_get_exe
 %include <get_exe>
 _eof_get_exe
+
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
 
 cat  > $TMPDIR/modeleps  <<\_eof_model
 %include <modeleps>

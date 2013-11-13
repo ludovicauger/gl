@@ -149,9 +149,6 @@ fi
 
 if [[ "\$proj" = odb ]] ; then
   tasklist=\`echo \$tasklist | perl -pe 's/\bECMASCR\b//'\`
-  if [[ "\$ERAFS" = false ]] ; then
-    tasklist=\`echo \$tasklist | perl -pe 's/\bPREODB\b//'\`
-  fi
 fi
 
 aproject=\$proj

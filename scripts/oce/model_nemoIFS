@@ -1,5 +1,5 @@
 :
-#model_nemoIFS           version:  20100526
+#model_nemoIFS           version:  20111014
 set  -euxv
 #=======================================================================
 #
@@ -84,7 +84,12 @@ if (( FCCHUNKSUB > 1 )) || (( FCCHUNK > 1 )); then
     exit 1
   fi
   nfiles=`ls $WDIR/srf${Days}0000* | wc -w`
-  if [[ $nfiles -ne $NTASKS_IFS ]] ; then
+  if [[ %LNEMOCOUP:0% = 0 ]]; then
+     expect_files=$NTASKS_IFS
+  else
+     expect_files=%NPES%
+  fi
+  if [[ $nfiles -ne $expect_files ]] ; then
     echo "Number of restart files must be the same with the number of ifs tasks"
     exit 1
   fi
@@ -95,7 +100,9 @@ if (( FCCHUNKSUB > 1 )) || (( FCCHUNK > 1 )); then
 #========================================================================
 #  Copy restart files to the correct names
 #========================================================================
-  cp -p $WDIR/waminfo.$extname $WDIR/waminfo
+  if [[ $WAVE = yes ]]; then
+    cp -p $WDIR/waminfo.$extname $WDIR/waminfo
+  fi
   cp -p $ADIR/rcf.$extname rcf
 
 else
@@ -210,17 +217,17 @@ if [[ $OCSUITE = @(seasonal|multiyear) ]] ; then
   cat >> 24h_data << EOF
       &NAMFPC
         CFPFMT ='MODEL',
-        LFITP   =true,
+        NFITP   = 1,
         NFP3DFP = ${n3dpl},
         MFP3DFP = ${MFP3DFP}
         RFP3P   = $pressurelevs
         NFPPHY  = ${nsfc24h},
         MFPPHY  = ${MFPPHY24}
-        LFITT   =true,
+        NFITT   = 1,
         NFP3DFT = 1,
         MFP3DFT = 60,
         RFP3TH  = $thetalevs
-        LFITV   =true,
+        NFITV   = 1,
         NFP3DFV = 1,
         MFP3DFV = 3,
         RFP3PV  = $pvlevs
@@ -244,17 +251,17 @@ EOF
   cat >> 12h_data << EOF
       &NAMFPC
         CFPFMT ='MODEL',
-        LFITP   =true,
+        NFITP   = 1,
         NFP3DFP = ${n3dpl},
         MFP3DFP = ${MFP3DFP}
         RFP3P   = $pressurelevs
         NFPPHY  = ${nsfc12h},
         MFPPHY  = ${MFPPHY12}
-        LFITT   =true,
+        NFITT   = 1,
         NFP3DFT = 1,
         MFP3DFT = 60,
         RFP3TH  = $thetalevs
-        LFITV   =true,
+        NFITV   = 1,
         NFP3DFV = 1,
         MFP3DFV = 3,
         RFP3PV  = $pvlevs
@@ -278,7 +285,7 @@ EOF
   cat >> 6h_data << EOF
       &NAMFPC
         CFPFMT ='MODEL',
-        LFITP   =false,
+        NFITP   = 0,
         NFPPHY  = ${nsfc6h},
         MFPPHY  = ${MFPPHY06}
       /
@@ -371,17 +378,17 @@ EOF
       &NAMFPC
         CFPFMT ='MODEL',
         $MLBLOCK24
-        LFITP   =true,
+        NFITP   = 1,
         NFP3DFP = ${n3dpl},
         MFP3DFP = ${MFP3DFP}
         RFP3P   = $pressurelevs
         NFPPHY  = ${nsfc24h},
         MFPPHY  = ${MFPPHY24}
-        LFITT   =true,
+        NFITT   = 1,
         NFP3DFT = 1,
         MFP3DFT = 60,
         RFP3TH  = $thetalevs
-        LFITV   =true,
+        NFITV   = 1,
         NFP3DFV = 1,
         MFP3DFV = 3,
         RFP3PV  = $pvlevs
@@ -406,17 +413,17 @@ EOF
       &NAMFPC
         CFPFMT ='MODEL',
         $MLBLOCK12
-        LFITP   =true,
+        NFITP   = 1,
         NFP3DFP = ${n3dpl},
         MFP3DFP = ${MFP3DFP}
         RFP3P   = $pressurelevs
         NFPPHY  = ${nsfc12h},
         MFPPHY  = ${MFPPHY12}
-        LFITT   =true,
+        NFITT   = 1,
         NFP3DFT = 1,
         MFP3DFT = 60,
         RFP3TH  = $thetalevs
-        LFITV   =true,
+        NFITV   = 1,
         NFP3DFV = 1,
         MFP3DFV = 3,
         RFP3PV  = $pvlevs
@@ -441,7 +448,7 @@ EOF
       &NAMFPC
         CFPFMT ='MODEL',
         $MLBLOCK06
-        LFITP   =false,
+        NFITP   = 0
         NFPPHY  = ${nsfc6h},
         MFPPHY  = ${MFPPHY06}
       /
@@ -468,18 +475,18 @@ fi   # end of seasonal/multiyear suite condition
 cat >> 0h_data << EOF
    &NAMFPC
         CFPFMT ='MODEL',
-        LFITP   =true,
+        NFITP   = 1,
         $MLBLOCK24
         NFP3DFP = ${n3dpl},
         MFP3DFP = ${MFP3DFP}
         RFP3P   = $pressurelevs
         NFPPHY  = ${nsfc0h},
         MFPPHY  = ${MFPPHY00}
-        LFITT   =true,
+        NFITT   = 1,
         NFP3DFT = 1,
         MFP3DFT = 60,
         RFP3TH  = $thetalevs
-        LFITV   =true,
+        NFITV   = 1,
         NFP3DFV = 1,
         MFP3DFV = 3,
         RFP3PV  = $pvlevs
@@ -571,11 +578,13 @@ rm -f namelistfc fort.4
 if [[ $OCSUITE = @(seasonal|multiyear) ]] ; then
 cat >> namelistfc << EOF
   &NAMCT0
-    LFPOS = true,
+    NFPOS = 2,
     LSLAG=true,
     CFCLASS = '$CLASS',
     CTYPE   = "fc",
     LSMSSIG  = $lsmssig,
+	${CMETER:=}
+	${CEVENT:=}
     NSTOP=$chunkstopstep,
     NFRDHP =240,
     NFRCO=$nfrcoatmos,
@@ -603,21 +612,89 @@ cat >> namelistfc < 24h_data
 #  stochastic physics, and set seasonal output stream
 #  
 
+if [[   $RESOL -ge 639 ]]; then
+  RATIO_BACKSCAT=1.20
+elif [[ $RESOL -ge 511 ]]; then
+  RATIO_BACKSCAT=1.07
+elif [[ $RESOL -ge 399 ]]; then
+  RATIO_BACKSCAT=0.65
+elif [[ $RESOL -ge 319 ]]; then
+  RATIO_BACKSCAT=0.36
+elif [[ $RESOL -ge 255 ]]; then
+  RATIO_BACKSCAT=0.34
+elif [[ $RESOL -ge 159 ]]; then
+  RATIO_BACKSCAT=0.27
+else
+  if [[ $LSTOPH_SPBS = true ]] ; then
+    echo "need to set RATIO_BACKSCAT for low resolutions like $RESOL"
+    echo "Or you could try turning stochastic backscatter off ...."
+    exit 1
+  else
+    RATIO_BACKSCAT=0.27
+  fi
+fi 
+
 NSTREAM=1090
 [[ $STREAM = "MMSF" ]] && NSTREAM=1220
 
 if [[ $OCSUITE = @(seasonal|multiyear) ]] ; then
+
+  if [[ ${CLMSST:-no} = "yes" ]] ; then
+    lcpl=false
+    ocoasiscom=0
+    nemosgl=false
+    seaice=false
+  else
+    lcpl=true
+    if [[ %LNEMOCOUP:0% = 0 ]] ; then
+      ocoasiscom=$OCOASISCOM
+      nemosgl=false
+    else
+      nemosgl=true
+      ocoasiscom=0
+    fi
+    if [[ ${ICEMOD:-0} != 0 ]] ; then
+      seaice=true
+    else
+      seaice=false
+    fi
+  fi
+
+if [[ $OCSUITE = @(multiyear) ]] ; then
+  lmultiyr=true
+else
+  lmultiyr=false
+fi
   cat >> namelistfc << EOF
     &NAMMCC
-      LMCCIEC=true
+      LMCCIEC=$lcpl
       LMCCEC=true
-      LMCC04=true
-      NOACOMM=$OCOASISCOM
+      LMCC04=$lcpl
+      NOACOMM=$ocoasiscom
       LMCCICEIC=false
+      LNEMOCOUP=$nemosgl
+      LNEMO1WAY=false
+      LNEMOLIMTEMP=${LIMTEMP:-true}
+      LNEMOFLUXNC=false
+      LMCCICEIC=false
+      LMCCDYNSEAICE=$seaice
+      LMULTIYR=$lmultiyr
     /
     &NAMSTOPH
-      LSTOPH=true
+      LSTOPH=$LSTOPH
       AMAGSTOPH=0.5
+      LSTOPH_SPBS=$LSTOPH_SPBS
+      RATIO_BACKSCAT=$RATIO_BACKSCAT
+      NSMAXSPBS=159
+      LSTOPH_CASBS=false
+    /
+    &NAMSPSDT
+      LSPSDT=$LSPSDT,
+      NSCALES_SDT=3,
+      SDEV_SDT=0.52,0.18,0.06,
+      XCLIP_RATIO_SDT=1.8,
+      NQSAT_SDT=3,
+      XMEANRED_THICKNESS_SDT=200.e2, 
     /
     &NAMGRIB
       NSTREAM=$NSTREAM
@@ -646,8 +723,44 @@ else
   nghgrad=21
   nvolcvert=1
 fi
-if [[ $LHVOLCA = false ]] ; then
-  nvolcvert=0
+
+# Volcanic aerosol settings
+lvolcspec=false
+lvolcdamp=false
+rvolcspec="0.0001,0.0001,0.0001"
+if [[ $LHVOLCA = true ]] ; then
+  if [[ $NVOLCSCEN = 1 ]] ; then
+    lvolcspec=false
+  elif [[ $NVOLCSCEN = 2 ]] ; then
+# settings for damped persistence from observed values of previous month
+    lvolcspec=true
+    lvolcdamp=true
+    lastmonth=`newdate $BASETIME -360`  # 15 days
+    yyyymm=$(substring $lastmonth 1 6)
+    rvolcspec=`grep $yyyymm volcdat.txt`
+    rvolcspec=$(echo ${rvolcspec#$yyyymm} | sed -e "s/ /,/g")
+  elif [[ $NVOLCSCEN = 3 ]] ; then
+    lvolcspec=true
+    lvolcdamp=false
+    rvolcspec="0.0001,0.0001,0.0001"
+  elif [[ $NVOLCSCEN = 4 ]] ; then
+# Manually set your own values
+    lvolcspec=true
+    lvolcdamp=false
+    rvolcspec="0.1000,0.1000,0.1000"
+  fi
+else
+  nvolcvert=0  # keep old vertical profile
+fi
+if [[ $RESOL -eq 95 ]] ; then
+  nradres_adj="NRADRES=47"
+else
+  nradres_adj=""
+fi
+if [[ %LNEMOCOUP:0% = 0 ]] ; then
+   nproc=$NTASKS_IFS
+else
+   nproc=%NPES%
 fi
 
 cat >> namelistfc << EOF
@@ -660,13 +773,12 @@ cat >> namelistfc << EOF
    LHDDOP=false,
   /
   &NAMDYN
-    VMAX1=210.0,
-    VMAX2=260.0,
+    VMAX1=250.0,
+    VMAX2=300.0,
     $betavalue
     TSTEP=$OCFCTSTEP,
-  /
-  &NEMINI
-     NEINI=1,
+    LMASCOR=true,
+    LMASDRY=true,
   /
   &NAMRES
      NFRRES=1,
@@ -683,31 +795,32 @@ cat >> namelistfc << EOF
     NHINCSOL=$NHINCSOL,
     LHVOLCA=$LHVOLCA
     NVOLCVERT=$nvolcvert
-    LVOLCSPEC=false
-    RVOLCSPEC=0.0001,0.0001,0.0001
+    LVOLCSPEC=$lvolcspec
+    LVOLCDAMP=$lvolcdamp
+    RVOLCSPEC=$rvolcspec
     LEPO3RA=$LEPO3RA
     NGHGRAD=$nghgrad
+    $nradres_adj
   /
   &NAMPAR0
    LSTATS=true,
    LDETAILED_STATS=false,
    LSTATSCPU=false,
    NOUTPUT=1,
-   NPROC=$NTASKS_IFS,
+   NPROC=$nproc,
    MP_TYPE=$mp_type,
    MBX_SIZE=$mbx_size,
   /
   &NAMPAR1
    LSPLIT=true,
    NFLDIN=0,
-   NFLDOUT=0,
-   NSTRIN=1,
   /
   &NAMGWWMS
    GFLUXLAUN=0.002
    ZLAUNCHP=45000
    LOZPR=true
    NGAUSS=4
+   GGAUSSB=1.0
   /
   &NAMGWD
    GTENLIM=0.02
@@ -719,42 +832,13 @@ EOF
 # Modify namelist NAEPHY if coupled wave model is run + for ozone chemistry
 #-----------------------------------------------------------------------
 
-if [[ "$OCCURR" = true ]] ; then
+if [[ "$OCCURR" = true ]] && [[ $CLMSST = no ]] ; then
   lecurr="LECURR=$OCCURR"
 else
   lecurr=""
 fi
 
 if [[ "$WAVE" = "yes" ]] ; then
-  if [[ $WAMRESOL = global36 ]] ; then
-     rsoutw="-78.12"
-     rnortw="81.00"
-     rdegrew="0.36"
-  elif [[ $WAMRESOL = global50 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="0.5"
-  elif [[ $WAMRESOL = global100 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="1.0"
-  elif [[ $WAMRESOL = global150 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="1.5"
-  elif [[ $WAMRESOL = global300 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="3.0"
-  elif [[ $WAMRESOL = global511 ]] ; then
-     rsoutw="-89.731"
-     rnortw="89.731"
-     rdegrew="0.3514"
-  else
-     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
-     print - "$0: ERROR -  EXIT"
-     exit 1
-  fi
 
   if [[ "$WAM2WAY" = "no" ]] ; then
     lwcou2w="false"
@@ -767,11 +851,9 @@ if [[ "$WAVE" = "yes" ]] ; then
      LWCOU=true,
      LWCOU2W=${lwcou2w},
      NSTPW=${WAMNSTPW},
-     RSOUTW=${rsoutw},
-     RNORTW=${rnortw},
-     RDEGREW=${rdegrew},
      LEO3CH=$LOZONECH,
      $lecurr
+     LEOCLAKE=${CLIMLAKE}
   /
 EOF
 else
@@ -779,11 +861,24 @@ else
   &NAEPHY
      LEO3CH=$LOZONECH,
      $lecurr
+     LEOCLAKE=${CLIMLAKE}
   /
 EOF
 fi # wave
 
+# Relaxation is off for now for seasonal
+cat >> namelistfc << EOF
+  &NAMRLX
+  /
+EOF
+
 cat $XDATA/ifs/namelist_$IFS_CYCLE >> namelistfc
+
+####### adapt namelistfc to select the longrange forcing  ######################
+#HH
+if [[ ${LONGRANGEFORCING:-no} = yes ]]; then 
+  longrange_forcing -n namelistfc
+fi
 
 ln -s namelistfc fort.4
 cat namelistfc
@@ -881,21 +976,21 @@ if [[ $FCCHUNKSUB = 1 ]] ; then
     fdb_number=$OCFCPERT
 
     if [[ $OCSYSTEM = 0 ]] ; then
-      fdb_system=off
+      fdb_system=
     else
-      fdb_system=$OCSYSTEM
+      fdb_system=-system $OCSYSTEM
     fi
-    rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+    rmfdb.sh  -f 0 -db seas  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
            -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-           -method $OCMETHOD -system $fdb_system
+           -method $OCMETHOD $fdb_system
 
-    rmfdb  -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
+    rmfdb.sh  -f 0 -db seas  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
            -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-           -method $OCMETHOD -system $fdb_system
+           -method $OCMETHOD $fdb_system
 
-    rmfdb  -f 0 -db ocean  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
+    rmfdb.sh  -f 0 -db ocean  -c $CLASS  -s $FDB_STREAM  -v $EXPVER  \
            -D $date  -T ${hour}00  -t $fdb_type  -N $fdb_number \
-           -method $OCMETHOD -system $fdb_system
+           -method $OCMETHOD $fdb_system
   fi
 fi
 
@@ -910,6 +1005,15 @@ ls -lL || :
 
 rm -f rtable*
 ln -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
 
 # Set up links to executables, needed for "launch" of coupled model.
 # Choose non-parallel IFS if available.
@@ -926,10 +1030,13 @@ touch core
 chmod -w core
 failflag=false
 
+if [[ $CLMSST = no && %LNEMOCOUP:0% = 0 ]] ; then
+
 export OASIS3=yes
 export OASIS3DEBUGLEVEL=0    # 2 for debug
 export OMP_NUM_THREADS=1
 export FDB_MPI_CACHE=no
+export GRIB_SAMPLES_PATH=$GRIB_SAMPLES_BASE/$GRIB_API_SEED
 
 OASIS3EXE=$BINS/oasis3
 NEMOEXE=$BINS/nemo
@@ -952,20 +1059,37 @@ do
   ((i=i+1))
 done
 
+# For POWER7 we need to set MP_SHMCC_EXCLUDE_LIST to avoid 
+# "Not owner in MPI_Gatherv" errors.
+if [[ $ARCH = ibm_power7 ]]; then
+  export MP_SHMCC_EXCLUDE_LIST='Gatherv:Scatterv'
+fi
 /usr/bin/poe -pgmmodel mpmd -cmdfile configmpmd > ifs_mpmd.log 2> ifs_mpmd.err || failflag=true
+
+else
+
+  export OASIS3=no
+  export GRIB_SAMPLES_PATH=$GRIB_SAMPLES_BASE/$GRIB_API_SEED
+
+  get_exe -f ifsMASTER
+
+  run_parallel ./ifsMASTER -v ecmwf -e $EXPVER \
+            2>ifs_mpmd.err >ifs_mpmd.log || failflag=true
+fi
+
 
 [ $failflag = true ] || wait
 
 if [[ $failflag = true ]] ; then
   banner "FC failed"
   set +e
-    cat NODE.*
-    cat ifs.stat
-    cat cplout
-    cat ocean.output
+    safecat NODE.*
+    safecat ifs.stat
+    safecat cplout
+    safecat ocean.output
     [ -f outlst ] && tail -100 outlst
-    cat ifs_mpmd.log
-    cat ifs_mpmd.err
+    safecat ifs_mpmd.log
+    safecat ifs_mpmd.err
     pwd ; ls -l
   set -e
   exit 1
@@ -990,13 +1114,13 @@ pwd
 ls -la .
 
 set +e
-cat NODE.001_01
-cat ifs_mpmd.log
+safecat NODE.001_01
+safecat ifs_mpmd.log
 
-cat ifs.stat
+safecat ifs.stat
 
-cat cplout
-cat ocean.output
+safecat cplout
+safecat ocean.output
 
 for f in `ls -1 *.err` ; do
   echo $f

@@ -23,12 +23,15 @@ EXTERNALS
 %include <trap.h>
 %include <setup.h>
 %include <ocean.h>
-%include <setup_oc.h>
 %include <chunk.h>
 %include <grib_def.h>
 %include <tmpdir.h>
 
 %include <mars.h>
+
+cat > gaussgr <<\EOF_gaussgr
+%include <gaussgr>
+EOF_gaussgr
 
 if [[ $OCSUITE = "vareps" ]] ; then
 cat > extrafields_create <<\EOF_extrafields_create
@@ -40,7 +43,7 @@ cat > extrafields_create <<\EOF_extrafields_create
 EOF_extrafields_create
 fi
 
-chmod u+x extrafields_create
+chmod u+x extrafields_create gaussgr
 extrafields_create
 
 

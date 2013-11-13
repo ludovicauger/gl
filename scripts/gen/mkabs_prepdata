@@ -1,5 +1,5 @@
 :
-#mkabs_prepdata      version:  20100601
+#mkabs_prepdata      version:  20111121
 set -euxv
 
 #=======================================================================
@@ -22,11 +22,22 @@ set +v
 #=======================================================================
 # 1.  Unpack main program objects, and make executables
 #=======================================================================
+if [[ $LENKF = true ]] ; then
+  enkf_obs=""
+else
+  enkf_obs=""
+fi
 
-for object in gptosp sptogp spint timeint timeint_3d uvtovod forceinv \
+if [[ ${LPARPERT:-false} = true ]] ; then
+  eppes_objs="eppes_ini_form eppes_routine"
+else
+  eppes_objs=""
+fi
+
+for object in gptosp sptogp sqrt spint timeint uvtovod vod2uv forceinv \
               soilinc cinterpol pertsst Ensemble_Stats GH_RH Fieldset_Diff \
-              Spread_Skill_Time_Avg Ens_Spread_Cal Spectral_Filter \
-              gptosp_api sptogp_api sqrt_api ; do
+              Spread_Skill_Time_Avg Ens_Spread_Cal Spectral_Filter unbal_eda \
+              getres $enkf_obs $eppes_objs ; do
 
 
   ar xv $LIBS/libprepdata.a $object.o
@@ -37,24 +48,37 @@ for object in gptosp sptogp spint timeint timeint_3d uvtovod forceinv \
     else
       LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
     fi
-    if [[ $object = @(spint|timeint|timeint_3d|forceinv|soilinc|cinterpol) ]] ; then
+    if [[ $object = @(spint|timeint|forceinv|soilinc|cinterpol|getres|eppes_ini_form|eppes_routine) ]] ; then
       ld=`echo $LD | cut -c3-`
       MPI_SERIAL="-lmpi_serial"
     else
       ld=$LD
       MPI_SERIAL=""
     fi
+    if [[ $object = eppes_routine ]] ; then
+      nagl="-L/usr/local/lib/nag -lnagp690_"
+    else
+      nagl="-lnag -llapack"
+    fi
     if [[ $object = gptosp ]] ; then
       target=${BINS}/$object.exe
     else
       target=${BINS}/$object
     fi
+    if [[ $object = unbal_eda ]] ; then
+      LUNBAL_LIBS="-lifs -lifsio -lsurf -ldummy -llapack"
+    else
+      LUNBAL_LIBS=""
+    fi
 
     $ld $LDRFLG -o $target $object.o \
-        -L$LIBS -lprepdata $GRIB_API_LIB -lemos -lifsaux -lalgor -ltrans -lessl \
-        $LIBHPM -lodbdummy $MPI_SERIAL \
+        -L$LIBS -lprepdata \
+        -L /usr/lib/mass -lmass -lmassvp6 \
+        $GRIB_API_LIB -lemos -lifsaux -lalgor -ltrans -lalgor -lessl $nagl \
+        -lsurf $LUNBAL_LIBS $LIBHPM -lodbdummy $MPI_SERIAL \
         -bloadmap:${LOGS}/$object.loadmap \
         -bmap:${LOGS}/$object.loadmap
+
 
   else
     echo "unknown architecture $ARCH"
@@ -84,7 +108,7 @@ for object in gptosp sptogp uvtovod cinterpol ; do
     target=${BINS}/$object.ser
 
     $ld $LDRFLG -o $target $object.o \
-        -L$LIBS -lprepdata -lemos -lifsaux -lalgor -ltrans -lessl \
+        -L$LIBS -lprepdata $GRIB_API_LIB -lemos -lifsaux -lalgor -ltrans -lalgor -lessl -lnag -llapack \
         $LIBHPM -lodbdummy $MPI_SERIAL \
         -bloadmap:${LOGS}/$object.loadmap \
         -bmap:${LOGS}/$object.loadmap
@@ -108,6 +132,14 @@ lflags="-qsmp=omp"
 xlf90_r $lflags intsst.o getopt.o -o ${BINS}/intsst -L$LIBS -lifsaux -lmpi_serial -lemos $GRIB_API_LIB -lodbdummy 
 
 #
+# interpo 
+#
+ar xv $LIBS/libifsaux.a getopt.o
+ar xv $LIBS/libprepdata.a interpo.o
+lflags=""
+xlf90_r $lflags interpo.o getopt.o -o ${BINS}/interpo -L$LIBS -lemos $GRIB_API_LIB
+
+#
 #  mofctools - Build executables used in the monthly forecasting suite
 #
 
@@ -120,10 +152,16 @@ for object in signi invlap wm wmem prob_thr prob_perc ensms_veps reord_veps ; do
     target=${BINS}/$object.exe
   fi
 
-  $ld $LDRFLG -o $target $object.o $GRIB_API_LIB \
+  $ld $LDRFLG -o $target $object.o -L$LIBS $GRIB_API_LIB \
       -bloadmap:${LOGS}/$object.loadmap \
       -bmap:${LOGS}/$object.loadmap
 done
+
+#
+# Vertical interpolation for MACC initial condition
+#
+ar xv $LIBS/libprepdata.a vert_interpol.o
+xlf90_r -o ${BINS}/vert_interpol vert_interpol.o -L$LIBS $GRIB_API_LIB
 
 
 ls -lat

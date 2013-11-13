@@ -1,4 +1,4 @@
-#!/usr/local/bin/perl -i
+#!/usr/bin/perl -i
 
 $correctairs='no';
 

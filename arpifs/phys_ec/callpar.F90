@@ -200,7 +200,7 @@ USE YOERAD   , ONLY : NRADFR   ,NTSW      ,&
 USE YOE_UVRAD, ONLY : LUVPROC, NRADUV
 USE YOERDI   , ONLY : REPCLC
 USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT      ,&
- & RCPD, REA, RA, RPI, RHOUR
+ & RCPD, REA, RHOUR
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
@@ -232,9 +232,6 @@ USE YOMSPSDT ,  ONLY : LSPSDT
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
 USE CHEM_MIX, ONLY : LCHEM_LIGHT 
 
-USE YOMMP    , ONLY : NGLOBALAT
-USE YOMGEM   , ONLY : NLOENG
-USE YOMLEG   , ONLY : YRCSGLEG
 USE SURFACE_FIELDS_MIX , ONLY : YSP_SG, YSP_RR, YSD_VD, YSD_VF, YSD_VN
 USE YOMMCC, ONLY :  LNEMOLIMPUT, LNEMOLIMTHK
 USE YOMPHYDER  , ONLY :  STATE_TYPE, MASK_GFL_TYPE, DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYPE, &
@@ -270,9 +267,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLSLP(KDIM%KLON,KDIM%KLEV,YGFL%NDIMSLP)
 LOGICAL :: LL_CLOUDITER, LLMAINCALL, LLSLPHY, LLRAIN1D 
 
 INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW, JEXT, ITRC
-INTEGER(KIND=JPIM) :: IGLGLO
 
-REAL(KIND=JPRB) :: Z1GP,ZDLON,ZLAT,ZB,ZC
 REAL(KIND=JPRB) :: ZRG, ZRCPD
 
 REAL(KIND=JPRB)     :: ZSEASON  ! understanding the TOA incident solar radiation
@@ -392,22 +387,6 @@ LLRAIN1D = .FALSE. ! key reserved for 1D var rain
 ! constants
 ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
-
-! Does harm to the SCM model as NGLOBALAT is not allocated there...
-! Hence only computed when really in use. 
-IF ((NACTAERO /= 0) .AND. (.NOT.LAERINIT)) THEN
-  ! compute ZDIST the distance in km between grid points on the line of latitude 
-  ! for each grid point
-  DO JL = KDIM%KIDIA, KDIM%KFDIA
-    IGLGLO=NGLOBALAT(KDIM%KSTGLO+JL-1)
-    Z1GP=1.0_JPRB/REAL(NLOENG(IGLGLO),JPRB)
-    ZDLON=Z1GP*2.0_JPRB*RPI
-    ZLAT=ASIN(YRCSGLEG%RMU(IGLGLO))
-    ZB=COS(ZLAT)*SIN(ZDLON/2.0_JPRB)
-    ZC=2.0_JPRB * ASIN( MIN(1.0_JPRB,ZB) )
-    GEMSL%ZDIST(JL)=RA * ZC /1000.0_JPRB
-  ENDDO
-ENDIF
 
 ! Some sort of security (I wonder why this is not in the setup)
 IF (LEPCLD .AND. .NOT.(YA%LACTIVE.AND.YL%LACTIVE.AND.YI%LACTIVE)) THEN
@@ -906,8 +885,10 @@ IF (LL_CLOUDITER) THEN
     LLMAINCALL=.FALSE. ! This is not the main call to cloudsc
 
     !*           5a.3 CALL CLOUDSC
-    CALL CLOUD_LAYER(KDIM,  LLSLPHY,  LLMAINCALL, PAUX, state_t0, tendency_cml, tendency_dyn, tendency_vdf, PRAD, &
-     & PSAVTEND(1,1,MSAT_SAVTEND),PSURF, LLKEYS, AUXL, FLUX, PDIAG,  tendency_loc)
+    CALL UPDATE_STATE(2, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
+     & PISTATE=tendency_cml, POSTATE=tendency_tmp)
+    CALL CLOUD_LAYER(KDIM,  LLSLPHY,  LLMAINCALL, PAUX, state_t0, tendency_cml, tendency_tmp, tendency_dyn, &
+     & tendency_vdf, PRAD, PSAVTEND(1,1,MSAT_SAVTEND),PSURF, LLKEYS, AUXL, FLUX, PDIAG,  tendency_loc)
 
   ELSE 
     tendency_loc%T(:,:)=0._JPRB
@@ -964,7 +945,7 @@ IF (LECUMF) THEN
   !*    5.1    CALL CONVECTION SCHEME
   IF (.NOT.LECUMFS) THEN
     ! TIEDTKE'S MASS FLUX CONVECTION SCHEME
-    CALL CONVECTION_LAYER(KDIM, LLSLPHY, state_t0, tendency_tmp, PAUX, &
+    CALL CONVECTION_LAYER(KDIM, LLSLPHY, state_t0, tendency_cml, tendency_tmp, PAUX, &
      &  LLKEYS, PDIAG, AUXL, PERTL, FLUX, PSURF, GEMSL, tendency_loc)
   ELSE
     ! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
@@ -1115,8 +1096,8 @@ ELSEIF( LEPCLD ) THEN
   LLMAINCALL = .TRUE.
 
   !*           6.2 CALL CLOUDSC
-  CALL CLOUD_LAYER(KDIM,  LLSLPHY,  LLMAINCALL, PAUX, state_t0, tendency_tmp, tendency_dyn, tendency_vdf, PRAD, &
-   & PSAVTEND(1,1,MSAT_SAVTEND),PSURF, LLKEYS, AUXL, FLUX, PDIAG,  tendency_loc)
+  CALL CLOUD_LAYER(KDIM,  LLSLPHY,  LLMAINCALL, PAUX, state_t0, tendency_cml, tendency_tmp, tendency_dyn, &
+   & tendency_vdf, PRAD, PSAVTEND(1,1,MSAT_SAVTEND),PSURF, LLKEYS, AUXL, FLUX, PDIAG,  tendency_loc)
 
 ELSE
 

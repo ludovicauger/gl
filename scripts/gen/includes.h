@@ -38,7 +38,7 @@ CCPROJECTS="ifsaux trans ifs wam satrad ssa scat scripts odb obstat bl surf prep
 #list of ws-projects
 WSPROJECTS="obstat"
 #list of odb sub projects
-ODBPROJECTS="CCMA ECMA ECMASCR PREODB odbdummy odbmain odbport bl95"
+ODBPROJECTS="CCMA ECMA ECMASCR odbdummy odbmain odbport"
 # list of all projects made by make_new_cycle
 MK_SELECTED_PROJECTS="ifsaux trans ifs wam odb satrad ssa scat bl prepdata surf"
 

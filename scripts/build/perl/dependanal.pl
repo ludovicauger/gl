@@ -1,3 +1,4 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl
 
 # Dependency analysis for IFS system
@@ -198,6 +199,8 @@ sub DoDependencies {
 
     if ($ext =~ /^[Fh]/i) {
       for $module (keys(%{$code{USE}})) {
+        next if ($module =~ /iso_c_binding/i); # Do not create dependencies on iso_c_binding module!
+        next if ($module =~ /odb_c_binding/i); # Do not create dependencies on iso_c_binding module!
         if ($FMODUP eq "yes") {
           AddDependencies(-Dependencies=>\$dependencies{$target},-NewDependencies=>[uc($module).".$FMODEXT"],-UseFileCase=>0);
         } else {
@@ -210,17 +213,23 @@ sub DoDependencies {
     }
 
     @includes=(keys(%{$code{HASHINCLUDE}}),keys(%{$code{FORTINCLUDE}}));
-    if ($ext ne "h" && $ext ne "c") {
+    if ($ext ne "h" && $ext ne "c" && $ext ne "cc") {
       push(@includes,keys(%{$code{HASHINCLUDE_ANGLEQUOTE}}));
     }
     for $inc (@includes) {
-      ($incBase,$incExt)=($inc=~/(\S+?)(?:\.(\w+))?$/);
+      #($incBase,$incExt)=($inc=~/(\S+?)(?:\.(\w+))?$/);
+      ($incBase,$incExt)=($inc=~/\/?([\w\.]+?)(?:\.(\w+))?\s*$/);
       $incExt ||= "";
-      next if ($incBase eq 'y.tab');
+      next if (($incBase eq 'y.tab') || ($incBase eq 'iso_c_binding'));
       if ($incExt eq "h") {
         AddDependencies(-Dependencies=>\$dependencies{$target},-NewDependencies=>["$incBase.ok"]);
         AddForwardDepend(-Dependencies=>\%ForwardDepends,-UpdateLog=>\%UpdatedForwardDepends,-SourceFile=>$file,
                          -NewDependencies=>["$incBase.h"])
+          if ($DO_FORWARD_DEPEND eq "true");
+      } elsif ($incExt eq "inc") {
+        AddDependencies(-Dependencies=>\$dependencies{$target},-NewDependencies=>["$inc"]);
+        AddForwardDepend(-Dependencies=>\%ForwardDepends,-UpdateLog=>\%UpdatedForwardDepends,-SourceFile=>$file,
+                         -NewDependencies=>["$inc"])
           if ($DO_FORWARD_DEPEND eq "true");
       } else {
         AddDependencies(-Dependencies=>\$dependencies{$target},-NewDependencies=>["$incBase.o"]);
@@ -293,7 +302,7 @@ sub GenerateVPATHFileList {
 
 sub GetCode {
   my ($file)=@_;
-  my (@code,%code,$line,$type,$name,$quote);
+  my (@code,%code,$line,$type,$name,$quote,$path);
   %code=();
   return \%code if ($file eq "" || ! -f $file || ! -r $file);
   
@@ -301,13 +310,15 @@ sub GetCode {
   @code=grep { /^\s*([\#]\s*include\s+[\"|\<]|use\s+|include\s+[\']|module\s+)/i } <FILE>;
   close(FILE);
   for $line (@code) {
-    ($type,$quote,$name)=($line=~/^\s*(\S+)\s+([\"\'\<])?([\w\.]+)[\"\'\>]?/);
+    ($type,$quote,$name)=($line=~/^\s*(\S+)\s+([\"\'\<])?([\w\.\/]+)[\"\'\>]?/);
 
     if ($type =~ /\#include/) {
       if (defined($quote) && $quote eq '<') {
         $code{HASHINCLUDE_ANGLEQUOTE}{$name}=1;
         #print "Got HASHINCLUDE_ANGLEQUOTE $name\n";
       } else {
+        # Strip any include path prefix and leave only the include file name.
+        ($path,$name)=($name=~/([\w\.\/]+\/)?([\w\.]+)/);
         $code{HASHINCLUDE}{$name}=1;
         #print "Got HASHINCLUDE $name\n";
       }

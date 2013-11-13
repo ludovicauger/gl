@@ -25,19 +25,41 @@ export ODB_IO_METHOD=5
 
 cd $WDIR
 
-rm -rf emiskf.cycle
+# Try to get input atlas from the previous cycle.
+# It was retrieved from archive and converted to fortran unformatted
+# in 'vardata' task, so that it could be read faster by the
+# IFS executable.
+
+# If the atlas cannot be found, there will be cold start.
+
 oldwdcdir=$(NEWWDIR -$PERIOD_4D)
-if [[ -f $oldwdcdir/emiskf.cycle.tar ]]; then
-    tar -x -f $oldwdcdir/emiskf.cycle.tar
+if [[ -d emiskf.unformatted.prev ]]; then
+  rm -rf emiskf.unformatted
+  cp -R emiskf.unformatted.prev emiskf.unformatted
 else
-    #cold start
-    mkdir -p emiskf.cycle
+  mkdir emiskf.unformatted
 fi
+
+# Prepare directory for output (updated) atlas.
+# Output atlas will be in ascii format.
+# (NOTE: We do not write out unformatted atlases but ascii, to bit-reproduce
+# the loss of precision in the earlier system before unformatted I/O
+# was introduced. Unformatted files are also not suitable for archiving.)
+
+rm -rf emiskf.cycle
+mkdir -p emiskf.cycle
+
+
+# Update atlas using dynamic emissivities calculated in
+# ifstraj and stored in ODB
 
 cat  >$TMPDIR/odbprune  <<\_eof_odbprune
 %include <odbprune>
 _eof_odbprune
 chmod 755 $TMPDIR/odbprune
+
+
+# Update AMSUA atlas using AMSUA dynamic emissivities
 
 dbdir=$WDIR/ECMA.amsua
 export ODB_SRCPATH_ECMA=$dbdir
@@ -46,12 +68,27 @@ export IOASSIGN=$dbdir/IOASSIGN
 [[ -d $dbdir/dca ]] || dcagen -z -N 1 -l ECMA -i $dbdir -F -n
 emiskf_update_amsua.x
 
+
+# Update AMSUB atlas using AMSUB dynamic emissivities
+
 dbdir=$WDIR/ECMA.amsub
 export ODB_SRCPATH_ECMA=$dbdir
 export ODB_DATAPATH_ECMA=$dbdir
 export IOASSIGN=$dbdir/IOASSIGN
 [[ -d $dbdir/dca ]] || dcagen -z -N 1 -l ECMA -i $dbdir -F -n
 emiskf_update_amsub.x
+
+
+# Read atlas already updated by emiskf_update_amsub.x
+# and update it using MHS dynamic emissivities.
+# emiskf_update_mhs.x executable reads unformatted files
+# so a conversion must be done first.
+
+for txtatlas in $(ls emiskf.cycle/AMSUB_*.dat); do
+  binatlas=${txtatlas%%.dat}.bin
+  binatlas=emiskf.unformatted/${binatlas##*/}
+  kfgrid_converter.x $txtatlas $binatlas
+done
 
 dbdir=$WDIR/ECMA.mhs
 export ODB_SRCPATH_ECMA=$dbdir
@@ -60,6 +97,15 @@ export IOASSIGN=$dbdir/IOASSIGN
 [[ -d $dbdir/dca ]] || dcagen -z -N 1 -l ECMA -i $dbdir -F -n
 emiskf_update_mhs.x
 
-tar -c -f $WDIR/emiskf.cycle.tar emiskf.cycle
+
+# Unformatted atlases can be discarded now.
+# They are invalid anyway (AMSUB unformatted atlas does
+# not have updates from MHS!)
+
+rm -rf emiskf.unformatted
+
+# Tar the output ascii atlas for archiving
+
+tar -c -f emiskf.cycle.tar emiskf.cycle
 
 exit

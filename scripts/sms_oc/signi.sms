@@ -14,7 +14,9 @@ CONSOLE
 
 METAPS
 
-  ?
+  use .128 when retrieving from mars, 
+  remove .128 to retrieve from FDB.
+
 %end
 %include <qsub.h>
 # QSUB -lT 6000
@@ -26,11 +28,22 @@ METAPS
 %include <trap.h>
 %include <setup.h>
 %include <ocean.h>
-%include <tmpdir.h>
+#include <tmpdir.h>
 %include <setup_oc.h>
+%include <grib_def.h>
 %include <mars.h>
 
-export MARS_FDB_SET_TABLE=1
+# export MARS_FDB_SET_TABLE=1
+cd $TMPDIR
+TASK=%TASK%
+
+TYPEEM=%TYPEEM:EM%
+if [[ ${MONDAY:-false} = true ]] ; then TYPEEM=TAEM; fi
+
+HEPSNENS=%NH_ENSEMBLES%
+(( HEPSMEMBERS=HEPSNENS+1 ))
+
+EXPVER_EFHS=%EXPVER_EFHS:$EXPVER%
 
 typeset -Z2 CC YY MM DD
 CC=`echo  $BASETIME | cut -c1-2`
@@ -40,96 +53,197 @@ DD=`echo  $BASETIME | cut -c7-8`
 HH=`echo  $BASETIME | cut -c9-10`
 YEAR0=$CC$YY
 
+nclim=%NH_YEARS:18%
 
-(( NUMBERM1 = EPSMEMBERS-1 ))
-(( CNUMBERM1 = CNUMBER-1 ))
-
-nclim=18
-
-for week in 1 2 3 4 ; do
-
-if [[  $week -eq 1 ]] ; then
- step=96-264
+nweeks=${WM_WEEKS:-4}
+week=0
+if [[ ${WM_WEEKS:-0} = 0 ]] ; then
+   set -A IWBEG 096 264 432 600
+   set -A IWEND 264 432 600 768
+elif [[ %WEEK:0% != 0 ]] ;then
+   week=%WEEK:99%
+   nweeks=$((week+1))
+   WM_WEEKS=8
 fi
-if [[  $week -eq 2 ]] ; then
- step=264-432
-fi
-if [[  $week -eq 3 ]] ; then
- step=432-600
-fi
-if [[  $week -eq 4  ]] ; then
- step=600-768
-fi
+SIGNI=signi.exe 
 
+while [[ $week -lt $nweeks ]] ; do
+\rm -f $WDIR/$TASK.event.$week
+
+if [[ $WM_WEEKS -eq 8 ]] ; then 
+  case $week in
+  1) IWBEG=096; IWEND=264;;
+  2) IWBEG=264; IWEND=432;;
+  3) IWBEG=432; IWEND=600;;
+  4) IWBEG=600; IWEND=768;;
+  5) IWBEG=000; IWEND=168;;
+  6) IWBEG=168; IWEND=336;;
+  7) IWBEG=336; IWEND=504;;
+  8) IWBEG=504; IWEND=672;;
+  esac
+  step=${IWBEG}-${IWEND}
+else
+  step=${IWBEG[$week]}-${IWEND[$week]}
+fi
 [ -f CLIM ] && \rm CLIM
+
+EXPVER_ENFH=%EXPVER_ENFH:$EXPVER%
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+chmod 755 $TMPDIR/gaussgr
+grid_epsa=$( $TMPDIR/gaussgr -r $EPSFCRES_A -g $EPSFCGTYPE )
+grid_epsb=$( $TMPDIR/gaussgr -r $EPSFCRES_B -g $EPSFCGTYPE )
 
 #
 # INSTANTANEOUS VARIABLES
 #
 
-for VAR in 139.128 167.128 151.128 ; do
+for param in stl1 t2 msl ; do
+
+VAR=$(eval echo \$$param )
+
 touch CLIM
+
+SIGNI=signi.exe 
+TYPEEM=%TYPEEM:EM%
+if [[ ${MONDAY:-false} = true ]] ; then
+   TYPEEM=TAEM
+   ext=anom_${param}
+   VAR1=$(eval echo \$$ext )
+   # if [[ $EXPVER -eq 9951 ]] ; then    SIGNI=signi.9951.exe ; fi
+   # unset MARS_GRIB_API 
+else
+   VAR1=$VAR
+fi
 
 idel=1
 while [ $idel -le $nclim ] ; do
-(( YEAR=YEAR0-idel ))
+(( YEAR=$CC$YY-idel ))
 
 [ -f getfore ] && \rm getfore 
-cat >> getfore << EOF
+cat > getfore << EOF
 retrieve,
   param=$VAR,
   type=fcmean,
   class=$CLASS,
   levtype=sfc,
-  number=0/to/${CNUMBERM1},
-  expver=$EXPVER,
+  number=0/to/${HEPSNENS},
+  expver=$EXPVER_ENFH,
   stream=enfh,
-  # hdate=${YEAR}-${MM}-${DD},
-  hdate=${YEAR}${MM}${DD},
-  # date=${CC}${YY}-${MM}-${DD},
-  date=${CC}${YY}${MM}${DD},
   step=$step,
   time=00,
   repres=GG,
   gaussian=reduced,
-  resol=128,
+  resol=$grid_epsb,
+EOF
+
+if [[ ${MONDAY:-false} = true ]] ; then
+
+BASETIME0=$(newdate  $BASETIME -96 )
+BASETIME1=$(newdate  $BASETIME +72 )
+HDATE0=$(substring $BASETIME0 1 8)
+HDATE1=$(substring $BASETIME1 1 8)
+MM0=$(substring $BASETIME0 5 6)
+DD0=$(substring $BASETIME0 7 8)
+MM1=$(substring $BASETIME1 5 6)
+DD1=$(substring $BASETIME1 7 8)
+YYYY0=$(substring $BASETIME0 1 4)
+YYYY1=$(substring $BASETIME1 1 4)
+(( YEAR0=$YYYY0-idel))
+(( YEAR1=$YYYY1-idel))
+
+cat >> getfore << EOF
+   date=$(substring $BASETIME0 1 8),
+  hdate=${YEAR0}${MM0}${DD0},
+  fieldset=t0
+retrieve,
+    expver=$EXPVER_EFHS,
+    TYPE=$TYPEEM,
+    STREAM=efhs,
+    date=$(substring $BASETIME0 1 8),
+    FIELDSET=t1
+COMPUTE,
+    fieldset=t2,
+    formula="repeat(t1,$HEPSMEMBERS)"
+COMPUTE,
+    fieldset=t3,
+    formula="t0-t2"
+WRITE,
+    fieldset=t3,
+    target="CLIM0${YEAR}"
+
+retrieve,
+    type=fcmean,
+    expver=$EXPVER_ENFH,
+    stream=enfh,
+     date=$(substring $BASETIME1 1 8),
+    hdate=${YEAR1}${MM1}${DD1},
+    fieldset=t0
+retrieve,
+    expver=$EXPVER_EFHS,
+    TYPE=$TYPEEM,
+    STREAM=efhs,
+    date=$(substring $BASETIME1 1 8),
+    FIELDSET=t1
+COMPUTE,
+    fieldset=t2,
+    formula="repeat(t1,$HEPSMEMBERS)"
+COMPUTE,
+    fieldset=t3,
+    formula="t0-t2"
+WRITE,
+    fieldset=t3,
+    target="CLIM1${YEAR}"
+EOF
+
+else
+
+cat >> getfore << EOF
+  hdate=${YEAR}${MM}${DD},
+  date=${CC}${YY}${MM}${DD},
   target="CLIM${YEAR}"
 EOF
 
-$MARS_CMD <getfore
+fi
 
+$MARS_CMD <getfore
 \rm getfore
-cat CLIM CLIM${YEAR} > ll
+
+if [[ -f CLIM0${YEAR} ]] ; then 
+  cat CLIM0${YEAR} CLIM1${YEAR} CLIM > ll
+  rm -f CLIM0${YEAR} CLIM1${YEAR}
+else
+  cat CLIM CLIM${YEAR} > ll
+fi
 mv ll CLIM
 
 (( idel=idel+1 ))
 done 
 
 [ -f getfore ] && \rm getfore
-cat >> getfore << EOF
+cat > getfore << EOF
 retrieve,
-  param=$VAR,
+  param=$VAR1,
   type=fcmean,
   class=$CLASS,
   levtype=sfc,
-  number=0/to/${NUMBERM1},
+  number=0/to/${EPSNENS},
   expver=$EXPVER,
   stream=enfo,
-  # date=${CC}${YY}-${MM}-${DD},
   date=${CC}${YY}${MM}${DD},
   step=$step,
   time=$HH,
   repres=GG,
-  RESOL=128,
+  RESOL=$grid_epsb,
   gaussian=reduced,
   target="FORE"
 EOF
 $MARS_CMD <getfore
 \rm getfore
 
-signi.exe 
+$SIGNI
 mv PROBA $VAR.PROBA.${week}
-
 rm -f CLIM FORE
 
 done
@@ -138,28 +252,104 @@ done
 # ACCUMULATED VARIABLES
 #
 
-for VAR in 228.172 ; do
+for param in tp ; do
+  ext=ra_${param}
+  VAR=$(eval echo \$$ext )
 touch CLIM
+
+if [[ ${MONDAY:-false} = true ]] ; then
+  ext=ranom_${param}
+  VAR1=$(eval echo \$$ext )
+else
+  VAR1=$VAR
+fi
 
 idel=1
 while [ $idel -le $nclim ] ; do
-(( YEAR=YEAR0-idel ))
-
-cat >> getfore << EOF
+(( YEAR=$CC$YY-idel ))
+cat > getfore << EOF
 retrieve,
   param=$VAR,
   type=fcmean,
   class=$CLASS,
   levtype=sfc,
-  number=0/to/${CNUMBERM1},
-  expver=$EXPVER,
+  number=0/to/${HEPSNENS},
+  expver=$EXPVER_ENFH,
   stream=enfh,
-  hdate=${YEAR}-${MM}-${DD},
-  date=${CC}${YY}-${MM}-${DD},
   step=$step,
   time=00,
   repres=GG,
-  resol=128,
+  resol=$grid_epsb,
+EOF
+
+if [[ ${MONDAY:-false} = true ]] ; then
+
+hdate=${YEAR}${MM}${DD}00
+date=${CC}${YY}${MM}${DD}00
+
+BASETIME0=$(newdate  $BASETIME -96 )
+BASETIME1=$(newdate  $BASETIME +72 )
+HDATE0=$(substring $BASETIME0 1 8)
+HDATE1=$(substring $BASETIME1 1 8)
+MM0=$(substring $BASETIME0 5 6)
+DD0=$(substring $BASETIME0 7 8)
+MM1=$(substring $BASETIME1 5 6)
+DD1=$(substring $BASETIME1 7 8)
+
+YEAR0=$YEAR
+if [[ $(substring $BASETIME0 1 4) != $(substring $BASETIME1 1 4) ]] ; then
+   YEAR0=$((YEAR-1))
+fi
+
+cat >> getfore << EOF
+   date=$(substring $BASETIME0 1 8),
+  hdate=${YEAR0}${MM0}${DD0},
+  fieldset=t1
+retrieve,
+  expver=$EXPVER_EFHS,
+  type=$TYPEEM,
+  stream=efhs,
+  date=$(substring $BASETIME0 1 8),
+  fieldset=t2
+compute,
+   fieldset=t3,
+   formula="repeat(t2,$HEPSMEMBERS)"
+compute,
+  fieldset=t4,
+  formula="(t1-t3)*3600*24*7*1000"
+write,
+  fieldset=t4,
+  target="CLIM0${YEAR}"
+
+retrieve,
+  type=fcmean,
+  expver=$EXPVER_ENFH,
+  stream=enfh,
+  hdate=${YEAR}${MM1}${DD1},
+   date=$(substring $BASETIME1 1 8),
+  fieldset=t1
+retrieve,
+  expver=$EXPVER_EFHS,
+  type=$TYPEEM,
+  stream=efhs,
+  date=$(substring $BASETIME1 1 8),
+  fieldset=t2
+compute,
+   fieldset=t3,
+   formula="repeat(t2,$HEPSMEMBERS)"
+compute,
+  fieldset=t4,
+  formula="(t1-t3)*3600*24*7*1000"
+write,
+  fieldset=t4,
+  target="CLIM1${YEAR}"
+EOF
+
+else
+
+cat >> getfore << EOF
+  hdate=${YEAR}${MM}${DD},
+  date=${CC}${YY}${MM}${DD},
   fieldset=t1
 compute,
   fieldset=t2,
@@ -169,31 +359,38 @@ write,
   target="CLIM${YEAR}"
 EOF
 
-$MARS_CMD <getfore
+fi
 
+$MARS_CMD <getfore
 \rm getfore
-cat CLIM CLIM${YEAR} > ll
+if [[ -f CLIM0${YEAR} ]] ; then 
+  cat CLIM0${YEAR} CLIM1${YEAR} CLIM > ll
+  rm -f CLIM0${YEAR} CLIM1${YEAR}
+else
+  cat CLIM CLIM${YEAR} > ll
+fi
+
 mv ll CLIM
 
 (( idel=idel+1 ))
 done
 
 [ -f getfore ] && \rm getfore
-cat >> getfore << EOF
+cat > getfore << EOF
 retrieve,
-  param=$VAR,
+  param=$VAR1,
   type=fcmean,
   class=$CLASS,
   levtype=sfc,
-  number=0/to/${NUMBERM1},
+  number=0/to/${EPSNENS},
   expver=$EXPVER,
   stream=enfo,
-  date=${CC}${YY}-${MM}-${DD},
+  date=${CC}${YY}${MM}${DD},
   step=$step,
   time=$HH,
   repres=GG,
   gaussian=reduced,
-  RESOL=128,
+  RESOL=$grid_epsb,
   fielset=t1
 compute,
   fieldset=t2,
@@ -205,8 +402,7 @@ EOF
 $MARS_CMD <getfore
 \rm getfore
 
-
-signi.exe 
+$SIGNI
 
 mv PROBA $VAR.PROBA.${week}
 \rm CLIM*
@@ -214,13 +410,24 @@ mv PROBA $VAR.PROBA.${week}
 
 done
 
+if [[ $week -gt 1 ]] ; then 
+  wm1=$((week-1))
+  while [ 1 ] ; do
+    if [[ -f $WDIR/$TASK.event.$wm1 ]] ; then break; fi
+    sleep 10
+  done
+fi
+
+cat *.PROBA.${week} > grib_out
+if [[ ${TYPEEM} = TAEM ]] ; then
+   grib_set -sdataType:s=taem grib_out taem; mv taem grib_out
+fi
+grib2fdb -f grib_out ; \rm -f  *.PROBA.* grib_out
+touch $WDIR/$TASK.event.$week
+week=$((week + 1))
 done
 
-cat *.PROBA.* > grib_out
-
-# WRITE FDB
-
-/home/ma/max/bin/grib2fdb -f grib_out
+smsevent 1
 
 %include <endt.h>
 %include <step2.h>

@@ -1,0 +1,49 @@
+%manual
+NAME
+
+  mofctools - Build the absolutes for montecarlo perturbation creation
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the absolutes for montecarlo perturbation creation
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_mofctools  <<\_eof_mkabs_mofctools
+%include <mkabs_mofctools>
+_eof_mkabs_mofctools
+
+chmod u+x $TMPDIR/mkabs_mofctools
+
+
+#========================================================================
+#  Link the absolute for scatterometer processing
+#========================================================================
+
+mkabs_mofctools
+
+%include <endt.h>
+%include <step2.h>

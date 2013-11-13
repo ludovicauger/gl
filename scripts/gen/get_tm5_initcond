@@ -1,0 +1,366 @@
+#!/bin/ksh
+
+# get_tm5_initcond
+set -euxv
+
+#=======================================================================
+#
+#     Script get_tm5_initcond
+#     ---------------
+#
+#     Purpose     : Get initial conditions for TM5 CIFS run
+#     -------      
+#
+#     Usage       : get_tm5_initcond
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set +v
+
+if [[ $LCHEM = true ]] ; then
+  . chem_setup
+fi
+
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep}
+
+# Set arrays of the transported and non-transported species that exist
+# in the TM5 NetCDF restart files. The orders here should match
+# exactly the orders of the fields in the files. This information was
+# taken from an email sent by Vincent on 23/9/2009.
+#set -A transported O3 ISOP CH3OH TERP CH2O ORGNTR MGLY C3H6 CH3OOH ROOH \
+#  MSA C3H8 HNO3 PAN NH4 ETHOH PSC CO ALD2 SO4 \
+#  ETHOOH Pb CH4 OLE NH3 C2H6 Rn H2O2 ETH DMS \
+#  MCOOH O3S NOx PAR SO2 HCOOH NO3_A
+#set -A nontransported NO HO2 CH3O2 OH NO2 NO3 N2O5 HNO4 C2O3 ROR RXPAR \
+#  XO2 XO2N NH2 ETHP NAP H2OPART
+
+# slightly changed list, corresponding to a new run...
+# see restart-files stored at:
+# ec:/nk9/tm5_output/ARCTAS_CBM_Hyb2/re*
+#set -A transported O3 ISOP CH3OH TERP CH2O ORGNTR MGLY C3H6 \
+#  CH3OOH ROOH MSA C3H8 PSC HNO3 PAN NH4 ETHOH Pb CO \
+#  ALD2 SO4 ETHOOH Rn CH4 OLE NH3 C2H6 O3S H2O2 ETH DMS \
+#  MCOOH NO3_A NOx PAR SO2 HCOOH ISPD 
+#set -A nontransported NO HO2 CH3O2 OH NO2 NO3 N2O5 HNO4 C2O3 ROR RXPAR \
+#  XO2 XO2N NH2 ETHP NAP H2OPART
+
+# Update names according to TM5 - chem-table file ver10
+set -A transported O3 C5H8 CH3OH C10H16 CH2O ONIT CH3COCHO C3H6 \
+  CH3OOH ROOH MSA C3H8 PSC HNO3 PAN NH4 C2H5OH Pb CO \
+  ALD2 SO4 ETHOOH Rn CH4 OLE NH3 C2H6 O3S H2O2 C2H4 DMS \
+  MCOOH NO3_A NOx PAR SO2 HCOOH ISPD 
+set -A nontransported NO HO2 CH3O2 OH NO2 NO3 N2O5 HO2NO2 C2O3 ROR RXPAR \
+  XO2 XO2N NH2 C2H5O2 NAP H2OPART
+
+# Set some basic information for the transported and non-transported
+# species types.
+set -A arraynames transported nontransported # Array holding names of species
+set -A ncvars rm rmc                         # NetCDF variable holding data
+set -A dimnames trace_transp trace_chem      # NetCDF species dimension name
+
+date=$(echo $BASETIME | cut -c 1-8)
+hour=$(echo $BASETIME | cut -c 9-10)
+
+month=$(echo $date | cut -c 5-6)
+export IFS_CYCLE=${IFS_CYCLE:-35r2}
+res=$RESOL
+
+# Location of input data
+datadir_grid=$CHEM_DATA/tm5/initcond
+datadir=$CHEM_DATA/tm5/initcond/polmip/new
+
+# Input TM5 restart file
+file=$datadir/TM5_restart_2007${month}01_0000_glb300x200.nc
+
+# TM5 grid definition file
+gridfile=$datadir_grid/TM5_V10_griddef.nc 
+
+# Output file
+ofile=$gribfile_final 
+
+# Temporary files
+tmpdir=$TMPDIR
+tmpnc=$tmpdir/a.nc
+tmpnc2=$tmpdir/a2.nc
+tmpnc_m=$tmpdir/m.nc
+tmpnc_rm_rmc=$tmpdir/rm.nc
+tmptxt=$tmpdir/a.txt
+tmpnc_speciesdim=$tmpdir/dim.nc
+tmpnc_processed=$tmpdir/processed.nc
+tmpgrib1=$tmpdir/a.grib
+tmpgrib2=$tmpdir/b.grib
+files2delete=""
+
+# Location of the interpo executable
+interpo_dir=$CHEM_DATA/interpo
+
+# Set-up required info for interpo.
+case $res in
+    21) nparallels=16   ; gridtype='f' ;;
+    42) nparallels=32   ; gridtype='r' ;;
+    95) nparallels=48   ; gridtype='r' ;;
+   159) nparallels=80   ; gridtype='r' ;;
+   255) nparallels=128  ; gridtype='r' ;;
+   319) nparallels=160  ; gridtype='r' ;;
+   399) nparallels=200  ; gridtype='r' ;;
+   511) nparallels=256  ; gridtype='r' ;;
+   639) nparallels=320  ; gridtype='r' ;;
+   799) nparallels=400  ; gridtype='r' ;;
+  1023) nparallels=512  ; gridtype='r' ;;
+  2047) nparallels=1024 ; gridtype='r' ;;
+     *) echo ERROR: unrecognised resolution: $res ; exit 1 ;;
+esac
+
+# Load required modules
+module load netcdf
+module load nco
+module load cdo
+
+# Check the input file has the expected number of transported and
+# non-transported species types.
+echo Sanity checking input file...
+max_name_length=0
+for itype in 0 1
+{
+  arrayname=${arraynames[$itype]}
+  ncvar=${ncvars[$itype]}
+  dimname=${dimnames[$itype]}
+
+  # Check ncdump reports the expected dimensionality
+  err=0
+  ncdump -h $file | grep -Eq "double $ncvar\($dimname, lev, lat, lon\)" \
+    || err=1
+  if (( $err )) ; then
+    echo ERROR: variable $ncvar does exist in input file with expected \
+      dimensions
+    false
+  fi
+
+  # Check the species dimension is the right size
+  expected_dimsize=$(eval echo \${#$arrayname[*]})
+  dimsize=$(ncdump -h $file \
+    | grep "	$dimname =" \
+    | perl -pe "s{^[ \t]*$dimname = (\d+).*}{\1}g")
+  if [[ x$dimsize != x$expected_dimsize ]] ; then
+    echo Wrong number of transported species in $file : \
+      $ntransp vs. $expected_dimsize
+    false
+  fi
+
+  # While we're at it, make a record of the length of the longest
+  # species name. Will be useful later.
+  set -A array $(eval echo \${$arrayname[*]})
+  maxlen=`for n in ${array[*]} ; { printf $n | wc -c ; } | sort -n | tail -1`;
+  if (( $maxlen > $max_name_length )) ; then
+    max_name_length=$maxlen
+  fi
+
+}
+
+# Get the number of vertical levels in the file
+nlevs=$(ncdump -h $file \
+  | grep "	lev =" \
+  | perl -pe "s{^[ \t]*lev = (\d+).*}{\1}g")
+
+##############################################################
+
+# The species dimensions do not have associated numerical coordinate
+# values in the file. We need coordinates in order to be able to pick
+# out specific species. We could also do with a parallel array of the
+# actual species names to make sure we extract the right
+# one. Construct a small NetCDF file with the correct dimension
+# definitions which we can append to the data files to give them the
+# required coordinates from 0 to N-1 and a proper names variable.
+#
+# The restart file also doesn't have numerical values for the levels
+# coordinate, so by default when converting to grib they'll be
+# labelled 1->N, which is wrong because they go from model bottom to
+# top so they should be labelled N->1. So we'll also create a level
+# dimension with the required coordinate values.
+#
+# We do all this by writing a CDL script which we pass to
+# ncgen. Define the dimensions, variables, and their sizes.
+cat >| $tmptxt << EOF
+netcdf title {
+dimensions:
+  trace_transp=${#transported[*]},trace_chem=${#nontransported[*]} ;
+  stringdim=$max_name_length;
+  lev=$nlevs;
+variables:
+  long trace_transp(trace_transp),trace_chem(trace_chem);
+  char trace_transp_name(trace_transp,stringdim),trace_chem_name(trace_chem,stringdim);
+  long lev(lev);
+data:
+EOF
+
+# Now define the data. For transported and non-transported species
+# these will be values going from 0 to N-1.
+for itype in 0 1
+{
+  arrayname=${arraynames[$itype]}
+  dimname=${dimnames[$itype]}
+  set -A array $(eval echo \${$arrayname[*]})
+
+  # Define the species coordinate numbers
+  printf $dimname= >> $tmptxt
+  I=0
+  for species in ${array[*]}
+  {
+    if (( $I != 0 )) ; then
+      printf , >> $tmptxt
+    fi
+    printf $I >> $tmptxt
+    I=$((I+1))
+  }
+  printf ';\n' >> $tmptxt
+
+  # Define the species names
+  printf ${dimname}_name= >> $tmptxt
+  for species in ${array[*]}
+  {
+    if [[ $species != ${array[0]} ]] ; then
+      printf , >> $tmptxt
+    fi
+    printf \"$species\" >> $tmptxt
+  }
+  printf ';\n' >> $tmptxt
+}
+
+# Define the levels dimension variable
+ilev=0
+printf lev= >> $tmptxt
+while (( $ilev < $nlevs )) ; do
+  if (( $ilev != 0 )) ; then
+    printf , >> $tmptxt
+  fi
+  printf $(($nlevs-$ilev)) >> $tmptxt
+  ilev=$((ilev+1))
+done
+printf ';\n' >> $tmptxt
+printf '}\n' >> $tmptxt
+
+# Now generate the NetCDF file
+rm -f $tmpnc_speciesdim
+ncgen -o $tmpnc_speciesdim < $tmptxt
+files2delete="$files2delete $tmptxt $tmpnc_speciesdim"
+
+##############################################################
+
+# Extract the variables we're interested in from the start file
+rm -f $tmpnc_m $tmpnc_rm_rmc
+ncks -v m      $file $tmpnc_m      # Grid-box air mass
+ncks -v rm,rmc $file $tmpnc_rm_rmc # Grid-box species masses
+files2delete="$files2delete $tmpnc_m $tmpnc_rm_rmc"
+
+# Add the grid definition to each
+gridvars=lon,lat
+ncks --append -v $gridvars $gridfile $tmpnc_m
+ncks --append -v $gridvars $gridfile $tmpnc_rm_rmc
+
+# Add the species and level dimensions
+ncks --append $tmpnc_speciesdim $tmpnc_rm_rmc
+
+# Get a list of the species that require initial conditions
+required_species=$(get_tablecol -w IC=1 $tablefile name)
+
+# Initialise the output file
+rm -f $ofile
+touch $ofile
+
+# Loop over the required species
+first=1
+for species in $required_species
+{
+
+#  # Radon and lead are treated differently
+#  obsolete - rather change table 
+#  if [[ $species = Rn || $species = Pb ]] ; then
+#    echo +++++++++++++ Skipping $species
+#    continue
+#  fi
+
+  echo Preparing $species initial conditions
+
+  # Determine whether this species is transported or non-transported
+  # (itype=0 or 1) and the index into the corresponding array.
+  species_type=-1
+  for itype in 0 1
+  {
+    arrayname=${arraynames[$itype]}
+    ncvar=${ncvars[$itype]}
+    dimname=${dimnames[$itype]}
+
+    # Search for the right species name in this array
+    index=0
+    set -A array $(eval echo \${$arrayname[*]})
+    while (( $index < ${#array[*]} )) ; do
+      if [[ ${array[$index]} = $species ]] ; then
+        echo \ \ ... it is type \"$arrayname\"
+        species_type=$itype
+        break
+      fi
+      index=$((index+1))
+    done
+
+    # Break if found it.
+    if (( $species_type != -1 )) ; then
+      break
+    fi
+
+  }
+  if (( $species_type == -1 )) ; then
+    echo ERROR: failed to find required species "$species" in the input file
+    false
+  fi
+
+  # Extract just this species from the start file.
+  rm -f $tmpnc
+  ncwa -v $ncvar,${dimname}_name,$gridvars -a $dimname \
+    -d $dimname,$((index-1)).5,${index}.5 $tmpnc_rm_rmc $tmpnc
+
+  # Check we extracted the right species by looking at the name.
+  extracted=`ncdump -v ${dimname}_name $tmpnc \
+    | grep "${dimname}_name =" \
+    | perl -pe "s{^[ \t]*${dimname}_name = \"(.*)\".*}{\1}"`
+  if [[ $extracted != $species ]] ; then
+    echo ERROR extracting $species from file
+    false
+  fi
+
+  # Divide the grid-box species mass by the air mass to get the
+  # mass-mixing ratio.
+  cdo -s div $tmpnc $tmpnc_m $tmpnc2
+
+  # Convert to grib
+  cdo -s -f grb setltype,109 -invertlat $tmpnc2 $tmpgrib1
+
+  # Set required grib header fields
+  gribID=$(get_tablecol -w name=$species $tablefile grib)
+  gribparam=${gribID%%.*}
+  gribtable=${gribID#*.}
+  keyvals="dataDate=${date},dataTime=$((hour*100))"
+  keyvals="$keyvals,indicatorOfParameter=$gribparam"
+  keyvals="$keyvals,gribTablesVersionNo=$gribtable"
+  keyvals="$keyvals,generatingProcessIdentifier=128"
+  keyvals="$keyvals,centre=98"
+  grib_set -s $keyvals $tmpgrib1 $tmpgrib2
+
+  # Interpolate to a reduced Gaussian grid.
+  logfile=$tmpdir/interpo.log
+  rm -f $tmpgrib1
+  err=0
+  $interpo_dir/interpo -x n -y f -b 1 -i $tmpgrib2 -r $nparallels \
+    -g $gridtype -o $tmpgrib1 >| $logfile || err=$?
+  if (( $err )) ; then
+    cat $logfile
+    false
+  fi
+
+  # Concatenate to output file
+  cat $tmpgrib1 >> $ofile
+
+}
+files2delete="$files2delete fort.33 $tmpnc $tmpnc2 $tmpgrib1 $tmpgrib2"

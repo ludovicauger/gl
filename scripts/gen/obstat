@@ -1,5 +1,5 @@
 :
-#obstat           version:  20100603
+#obstat           version:  20110427
 set -euxv
 
 #=======================================================================
@@ -34,6 +34,7 @@ set +v
 export OMP_NUM_THREADS=1 # IBM assumes 8 by default
 
 ulimit -c 0 # prevent huge core file dumps.
+
 # check the directories
 [[ -d $EXEDIR   ]] || mkdir $EXEDIR || \
                { echo "ERROR - cannot create $EXEDIR" ; exit 1 ;}
@@ -46,22 +47,17 @@ if [[ $STAMERGE = yes  ||  $STAPLOT = yes ]] ; then
   if [[ $HOST = $WSHOST ]] ; then
     [[ -d $PSDIR    ]] || mkdir $PSDIR || \
                        { echo "ERROR - cannot create $PSDIR" ; exit 1 ;}
-  else
-    if [[ $WSHOST = @(linux_cluster|swarm) ]] ; then
-      wshost=bee01
-    else
-      wshost=$WSHOST
-    fi
-    ecrcmd --connect-timeout=60 ${wshost} \
-      -c "[ -d $PSDIR ] || mkdir $PSDIR || exit 1"
   fi
 fi
 
 cd $EXEDIR; 
 [[ $STACALC = yes ]] && rm -rf $EXEDIR/*
 
+ODABIN=/usr/local/lib/metaps/lib/odalib/current/bin/odb ; export ODABIN
+
 OBSFORMAT=${OBSFORMAT:-ODB}
 ODBFILETYPE=${ODBFILETYPE:-ECMA}
+reportypelist=${reportypelist:-none}
 OBSTATPLOT=${OBSTATPLOT:-no}
 [[ $OBSTATPLOT = YES ]] && OBSTATPLOT=yes
 TIMESERIES=${TIMESERIES:-false}
@@ -71,9 +67,12 @@ ODSNORTH=${ODSNORTH:-999.}
 ODSSOUTH=${ODSSOUTH:-999.}
 ODSEAST=${ODSEAST:-999.}
 ODSWEST=${ODSWEST:-999.}
+PERIOD_4D=${PERIOD_4D:-12}
+WINDOW_LENGTH_4D=${WINDOW_LENGTH_4D:-12}
+WINDOW_OFFSET_4D=${WINDOW_OFFSET_4D:-3}
 ODSFLAGFILTER=${ODSFLAGFILTER:-999}
 REBASEBIASCOR=${REBASEBIASCOR:-yes}
-FILL_GAPS=${FILL_GAPS:-yes}
+FILL_GAPS=${FILL_GAPS:-no}
 RUNNINGMEAN=${RUNNINGMEAN:-no}
 OBSVALUETIMEPLOTS=${OBSVALUETIMEPLOTS:-no}
 OBSVALUEONLYTIMEPLOTS=${OBSVALUEONLYTIMEPLOTS:-no}
@@ -81,18 +80,30 @@ MOVINGAVERAGE=${MOVINGAVERAGE:-yes}
 FILL_GAPS=${FILL_GAPS:-yes}
 SPLITUSAGE=${SPLITUSAGE:-no}
 GRIB_TEMPLATE=${GRIB_TEMPLATE:-${XDATA}/${IFS_CYCLE}/plot/obstatgrib2}
+LOBSTATFC=${LOBSTATFC:-false}
+LMON_ERA=${LMON_ERA:-false}
+ERAFS=${ERAFS:-false}
 
-ENDA=$(echo %FAMILY1% | cut -c1-4)
-if [[ $ENDA = 'enda' ]] ; then
-  ENDA_SUFFIX=%FAMILY1%
-else
-  ENDA_SUFFIX=''
+# We want to produce gridded statistics for SCDA but we want to consider it as DA
+GRSTREAM=${STREAM}
+[[ ${GRSTREAM} = SCDA ]] && GRSTREAM=DA
+
+
+ENDA_SUFFIX=''
+if [[ $STREAM = ELDA ]] ; then
+  ENDA_MEMBER=%MEMBER:0%
+  if [[ $ENDA_MEMBER -eq 0 ]]; then
+    ENDA_SUFFIX=''
+  else
+    ENDA_SUFFIX=$( basename $WDIR )
+  fi
 fi
 
-if [[ $OBSTATPLOT = yes ]] ; then
   codefile="bufrodbcodes.cfg"   # def of BUFR codes
 
-  # check the required files. Make local copies of the input files
+# check the required files. Make local copies of the input files
+
+if [[ $STACALC = yes || $STAMERGE = yes || $STAPLOT = yes ]] ; then
 
   cp -f $DATADIR/${codefile} . || \
     { echo "ERROR - cannot access file $DATADIR/${codefile}" ; exit 1 ;}
@@ -100,28 +111,26 @@ if [[ $OBSTATPLOT = yes ]] ; then
     { echo "ERROR - cannot access file ${GENERAL}" ; exit 1 ;}
   cp -f $STATDEF stat.ref || \
     { echo "ERROR - cannot access file $STATDEF" ; exit 1 ;}
-  if [[ LMACC = true ]] ; then
-    cp -f /home/rd/stj/gems_obstat/${codefile} . || \
-      { echo "ERROR - cannot access file $DATADIR/${codefile}" ; exit 1 ;}
-  fi
   chmod 755 general.cfg ${codefile} stat.ref
 
-  if [[ $OBSFORMAT = BUFR ]] ; then
-    :
-  elif [[ $OBSFORMAT = ODB ]] ; then
-    fbfirst=$(echo $datalist | awk '{print $1;}')
-    fbrest=$(echo $datalist | awk '{for(j=2;j<=NF;j++) print $j;}')
-  else
-    echo " Only OBSFORMAT = BUFR and OBSFORMAT = ODB implemented"
-    exit 1
-  fi
 fi
 
-list="airs_channels iasi_channels obstatgrib2"
+if [[ $OBSFORMAT = BUFR ]] ; then
+  :
+elif [[ $OBSFORMAT = ODB ]] ; then
+  fbfirst=$(echo $datalist | awk '{print $1;}')
+  fbrest=$(echo $datalist | awk '{for(j=2;j<=NF;j++) print $j;}')
+else
+  echo " Only OBSFORMAT = BUFR and OBSFORMAT = ODB implemented"
+  exit 1
+fi
+
+list="airs_channels iasi_channels cris_channels obstatgrib2"
 for i in $list ; do
   cp -f $DATADIR/$i . || \
     { echo "ERROR - cannot access file $DATADIR/$i" ; exit 1 ;}
 done
+
 if [[ $STACALC = yes ]] ; then
   cp -f $GRIDTB/rtablel* . || \
     { echo "ERROR - cannot access file reduced guassian grid definition files"
@@ -144,8 +153,13 @@ ODBSQL=${ODBSQL:-none}
 ODBREADCODE=${ODBREADCODE:-none}
 LALLDATA=${LALLDATA:-false}
 LCOVERAGE=${LCOVERAGE:-false}
+LMINUTE=${LMINUTE:=false}
+LWRSOFTDEFK8=${LWRSOFTDEFK8:=false}
+GPSVERTBIN=${GPSVERTBIN:=1000}       #1km by default
 GEOGRIB_AVE_PERIOD=${GEOGRIB_AVE_PERIOD:-false}
 FOVGRIB_AVE_PERIOD=${FOVGRIB_AVE_PERIOD:-true}
+LGRIB_CHAN_SPLIT=${LGRIB_CHAN_SPLIT:-true}
+LWEEKLY_STAT=${LWEEKLY_STAT:=true}
 GRIB_CONCAT=${GRIB_CONCAT:-true}
 SCAT_PERIOD=${SCAT_PERIOD:-false}
 PARAMS=${PARAMS:-""}
@@ -156,11 +170,20 @@ ARCHIVE_ECFS=${ARCHIVE_ECFS:-true}
 USERDATA=${USERDATA:-""}
 LGENOPT=${LGENOPT:-true}
 LALARM=${LALARM:-true}
+AVKERNELS=${AVKERNELS:-false}
+
+ODBMARSHOST=$(echo $HOST | cut -c1-3)
+STHOST=${STHOST:-$SCHOST}
+if [[ $ODBMARSHOST = @(c1a|c1b|c2a|c2b) ]] ; then
+  ODBMARSHOST="$SCHOST odb"
+else
+  ODBMARSHOST="$STHOST odb"
+fi
 
 
 DUPLICHECK=".false."  #option to check duplicates in used obs
 humminlev="$HUMMINLEV"
-fixaxes=".true." ; [[ $ERA_MODE = true ]] && fixaxes=".false."
+fixaxes=".true." ; [[ $LMON_ERA = true ]] && fixaxes=".false."
 
 if [[ $RUNNINGMEAN = yes ]]; then
   LRUNNINGMEAN=.true.
@@ -209,14 +232,15 @@ else
 fi
 
 # Definition of obstat output folders and the associated transfer commands
-if [[ $STAMERGE = yes ]]; then
-  today=`date "+%%C%%y%%m%%d"`
+if [[ $STAARCHIVE = true ]]; then
+  today=$(date "+%%C%%y%%m%%d")
   ECFSDIR=""
   if [[ ${GRIBDIR} = 'def' ]] ; then
     ecfs='ec:'
     GRIBDIR=ec:$FDBASE/obstat
-    ECDIR_EXIST=`els $GRIBDIR | grep "No such file" | wc -l`
-    [[ ${ECDIR_EXIST} -gt 0 ]] && emkdir -p $GRIBDIR
+    rc=0
+    els $GRIBDIR || rc=$?
+    [[ ${rc} -ne 0 ]] && emkdir -p $GRIBDIR
     alias -x ls_cmd='els'
     alias -x cp_cmd='ecp'
     alias -x mv_cmd='emv -o'
@@ -224,8 +248,9 @@ if [[ $STAMERGE = yes ]]; then
   else
     ecfs=$(echo ${GRIBDIR} | cut -c1-3)
     if [[ ${ecfs} = 'ec:' ]] ; then
-      ECDIR_EXIST=`els $GRIBDIR | grep "No such file" | wc -l`
-      [[ ${ECDIR_EXIST} -gt 0 ]] && emkdir -p $GRIBDIR
+      rc=0
+      els $GRIBDIR || rc=$?
+      [[ ${rc} -ne 0 ]] && emkdir -p $GRIBDIR
       alias -x ls_cmd='els'
       alias -x cp_cmd='ecp'
       alias -x mv_cmd='emv -o'
@@ -234,8 +259,9 @@ if [[ $STAMERGE = yes ]]; then
       [[ ! -d $GRIBDIR ]] && mkdir -p -m 755 $GRIBDIR
       if [[ ${ARCHIVE_ECFS} = true ]]; then
         ECFSDIR=ec:$FDBASE/obstat
-        ECDIR_EXIST=`els $ECFSDIR | grep "No such file" | wc -l`
-        [[ ${ECDIR_EXIST} -gt 0 ]] && emkdir -p $ECFSDIR
+        rc=0
+        els $ECFSDIR || rc=$?
+        [[ ${rc} -ne 0 ]] && emkdir -p $ECFSDIR
       fi
       alias -x ls_cmd='ls'
       alias -x cp_cmd='cp'
@@ -275,7 +301,7 @@ if [[ $STACALC = yes ]] ; then
       if [[ $OBSFORMAT = BUFR ]] ; then
         [[ "$CLASS" = "rd" ]] && fspath=ec:/$FSBASE/${curdate}
         [[ "$CLASS" = "od" ]] && fspath=ec:/$FSBASE/${yyyymm}/${ddhh}
-        [[ "$ERA_MODE" = "true" ]] && fspath=ec:/$FSBASE/${curdate}
+        [[ "$LMON_ERA" = "true" ]] && fspath=ec:/$FSBASE/${curdate}
   
         # fetch feedback file if not already there.
         # ensure filename does not contain Mars slashes.
@@ -287,13 +313,144 @@ if [[ $STACALC = yes ]] ; then
               date=$yyyymmdd,time=$hh,stream=$STREAM,
               obstype=$fbname,target="$fbfile".
 EOF
-          mars <_marsreq
+          $MARS_CMD <_marsreq
         fi
         # try ECFS if no luck with Mars
         if [[ ! -s $fbfile ]] ; then
           ecp -o ${fspath}/${fbname} $fbfile || :
         fi
-    
+
+      elif [[ $OBSFORMAT = ODB && ( $ODBFILETYPE = MFB || $ODBFILETYPE = OFB ) ]]; then
+
+        OBSGRP=${fbname}
+        if [[ $fbname = @(mhs|amsua|amsub|atms|hirs|ssu|msu|mhs|mwts|mwhs|iras|mwri) ]] ; then
+           SQLSECTION_USED='tovs'
+        elif [[ $fbname = @(ssmi|ssmis|amsre|amsr2|tmi|windsat|saphir) ]] ; then
+           SQLSECTION_USED='mwimg'
+           OBSGRP=${fbname}_as
+        elif [[ $fbname = 'amsua_allsky' ]] ; then
+           SQLSECTION_USED='mwimg'
+           OBSGRP=amsua_as
+        elif [[ $fbname = 'resatak' ]] ; then
+           SQLSECTION_USED='not_tovs'
+           OBSGRP=resat_ak
+        elif [[ $fbname = 'satob' ]] ; then
+           SQLSECTION_USED='satob'
+        elif [[ $fbname = 'scatt' ]] ; then
+           SQLSECTION_USED='scatt'
+        elif [[ $fbname = 'gpsro' ]] ; then
+           SQLSECTION_USED='gpsro'
+        elif [[ $fbname = 'geos' ]] ; then
+           SQLSECTION_USED='geos'
+        elif [[ $fbname = @('smos'|'smosland') ]] ; then
+          SQLSECTION_USED='smos'
+          OBSGRP=smos
+        elif [[ $fbname = 'conv' ]] ; then
+           SQLSECTION_USED='conv'
+        elif [[ $fbname = 'surf_conv' ]] ; then
+           SQLSECTION_USED='surf'
+           OBSGRP=conv
+           reportypelist="16001/16002/16025"
+        elif [[ $fbname = 'resat' ]] ; then
+           SQLSECTION_USED='resat'
+        elif [[ $fbname = 'nexrad' ]] ; then
+           SQLSECTION_USED='nexrad'
+           OBSGRP=gbrad
+        elif [[ $fbname = 'ralt' ]] ; then
+           SQLSECTION_USED='ralt'
+           OBSGRP=wave_ip
+        elif [[ $fbname = 'ims' ]] ; then
+           SQLSECTION_USED='surf'
+           OBSGRP=sfc_ms
+        elif [[ $fbname = 'synrg' ]] ; then
+           SQLSECTION_USED='conv'
+           OBSGRP=raingg
+        else
+           SQLSECTION_USED='not_tovs'
+        fi
+        tovsornot=${SQLSECTION_USED}
+
+        if [[ $fbname = @('smos'|'smosland') ]] ; then
+          MARSREQ=obstat_mars_filter
+        else
+          MARSREQ=obstat_mars_nofilter
+        fi
+        # build the mars request from a template
+        cp ${DATADIR}/${MARSREQ} .
+        sed "s/OBSGRP/${OBSGRP}/g" $MARSREQ > $MARSREQ.tmp ; mv $MARSREQ.tmp $MARSREQ
+        if [[ $reportypelist = none ]]; then
+          sed "/OBSREPTYPE/d" $MARSREQ > $MARSREQ.tmp ; mv $MARSREQ.tmp $MARSREQ
+        else
+          sed "s|OBSREPTYPE|$reportypelist|g"  $MARSREQ > $MARSREQ.tmp ; mv $MARSREQ.tmp $MARSREQ
+        fi
+        sed "s/OBSDATE/${yyyymmdd}/g" $MARSREQ > $MARSREQ.tmp
+        sed "s/OBSTIME/${hh}/g"  $MARSREQ.tmp > $MARSREQ
+        sed "s/OBSEXPVER/$EXPVER/g"  $MARSREQ > $MARSREQ.tmp
+        sed "s/OBSSTREAM/$STREAM/g"  $MARSREQ.tmp > $MARSREQ
+        sed "s/ODBTYPE/$ODBFILETYPE/g" $MARSREQ > $MARSREQ.tmp
+        sed "s/OBSCLASS/$CLASS/g" $MARSREQ.tmp > $MARSREQ
+        if [[ $STREAM = ELDA ]] ; then
+          sed "s/target/number = 0, target/"  $MARSREQ > $MARSREQ.tmp; mv $MARSREQ.tmp $MARSREQ
+        fi
+        sed "s/ODBDATABASE/$ODBMARSHOST/g" $MARSREQ > $MARSREQ.tmp
+        mv $MARSREQ.tmp $MARSREQ
+        if [[ $fbname == "smos" ]] ; then
+          sed "s/SQLFILTER/select * where report_tbflag@smos=8 AND lsm=0./g" $MARSREQ > $MARSREQ.tmp ; mv $MARSREQ.tmp $MARSREQ
+        elif [[ $fbname == "smosland" ]] ; then
+          sed "s/SQLFILTER/select * where report_tbflag@smos=1/g" $MARSREQ > $MARSREQ.tmp ; mv $MARSREQ.tmp $MARSREQ
+        fi
+
+        # For ENDA retrieve the data only for the control
+        ENDA_MEMBER=%MEMBER%
+        fbfile=${EXPVER}_${STREAM}_${fbname}_${yyyymmdd}_${hh}.odb
+        if [[ $STREAM != ELDA || ${ENDA_MEMBER} -eq 0 ]]; then
+          $MARS_CMD < $MARSREQ 
+          target_file=${EXPVER}_${STREAM}_${OBSGRP}_${yyyymmdd}_${hh}.odb
+          if [[ ! -s ${target_file} ]]; then
+          #First try to remove "database = marsodb" from the request
+            sed '/^database/d' $MARSREQ > $MARSREQ.tmp; mv $MARSREQ.tmp $MARSREQ
+            $MARS_CMD < $MARSREQ
+            if [[ ! -s ${target_file} ]]; then
+              echo "***Warning: Could not retrieve the data from MARS"
+              echo "   Removing directory $EXEDIR ..."
+              #(cd ; rm -rf $EXEDIR)
+              exit 0
+            fi
+          fi
+          [[ ${OBSGRP} != ${fbname} ]] && mv ${target_file} ${fbfile}
+        elif [[ $STREAM = ELDA && ${ENDA_MEMBER} -ne 0 ]] ; then
+          STOREDIR=$(echo $EXEDIR | sed "s/${ENDA_SUFFIX}/control/g")  
+          ln -s $STOREDIR/$fbfile $fbfile 
+          if [[ ! -s ${fbfile} ]]; then
+            echo "***Warning: Could not retrieve the data from MARS"
+            exit 0 
+          fi
+        fi
+
+        MARSREQ=obstat_mars_req
+        cp ${DATADIR}/${MARSREQ} .
+        # remove # , \ characters (if present)
+        sed  "/select/d" ${MARSREQ} > $MARSREQ.tmp
+        sed  "s/,//g" ${MARSREQ}.tmp > ${MARSREQ}
+        sed  '/^#/d' $MARSREQ > ${MARSREQ}.tmp
+        sed  's|\\||g' ${MARSREQ}.tmp > ${MARSREQ}
+        sed  's/"//g' ${MARSREQ} > ${MARSREQ}.tmp
+        mv ${MARSREQ}.tmp ${MARSREQ}
+        if [[ $STREAM != ELDA ]] ; then
+          sed "s/@enda_x//g" ${MARSREQ} > $EXEDIR/obstat_odb2sql.tmp
+          sed "s/@surfbody_feedback_x/@surfbody_feedback/g" $EXEDIR/obstat_odb2sql.tmp > $EXEDIR/obstat_odb2sql
+        else
+          ENDA_MEMBER=%MEMBER%
+          if [[ ${ENDA_MEMBER} = 0 ]] ; then
+            sed "s/@enda_x//g" ${MARSREQ} > $EXEDIR/obstat_odb2sql.tmp
+            sed "s/@surfbody_feedback_x/@surfbody_feedback/g" $EXEDIR/obstat_odb2sql.tmp  > $EXEDIR/obstat_odb2sql
+          else
+            sed "s/@enda_x/@enda_${ENDA_MEMBER}/g" ${MARSREQ} > $EXEDIR/obstat_odb2sql.tmp
+            sed "s/@surfbody_feedback_x/@surfbody_feedback_${ENDA_MEMBER}/g" $EXEDIR/obstat_odb2sql.tmp > $EXEDIR/obstat_odb2sql
+          fi
+        fi
+
+        odbsuffix='.'$fbname
       elif [[ $OBSFORMAT = ODB ]] ; then
 
         if [[ $fbname = oneodb ]] ; then
@@ -348,7 +505,7 @@ EOF
       #      Check if there are any data  for this cycle for this observing system, 
       #      otherwise skip
 
-      if [[ $OBSFORMAT = ODB ]] ; then
+      if [[ $OBSFORMAT = ODB && $ODBFILETYPE != MFB && $ODBFILETYPE != OFB  ]] ; then
         if [[ -d $DBDIR ]] ; then
           echo "Process data from directory $DBDIR"
         elif [[ $RETRIEVEODB = no ]]; then
@@ -415,35 +572,45 @@ EOF
 
       rm -f $EXEDIR/list_gribs $EXEDIR/list_scats $EXEDIR/list_alarms $EXEDIR/fort.* 
 
-      if [[ $task = @(hirs|amsua|amsub|msu|ssu|mhs|mwts|mwhs) ]] ; then
-        tovsornot="tovs"
-      elif [[ $task = gpsro ]]; then	
-        tovsornot="gpsro"
-      elif [[ $task = reo3 ]]; then	
-        tovsornot="reo3"
-      elif [[ $task = ssmi || $task = ssmis || $task = amsre || $task = tmi || $task = windsat ]]; then	
-        tovsornot="mwimg"
-      elif [[ $task = geos ]]; then	
-        tovsornot="geos"
-      elif [[ $task = scatt ]]; then	
-        tovsornot="scatt"
-      elif [[ $task = satob ]]; then	
-        tovsornot="satob"
-      else 
-        tovsornot="not_tovs"	  
-      fi
-      if [[ $OBSFORMAT = ODB ]] ; then
+      if [[ $OBSFORMAT = ODB &&  $ODBFILETYPE != MFB && $ODBFILETYPE != OFB ]] ; then
+        if [[ $task = @(hirs|amsua|amsub|msu|ssu|mhs|mwts|mwhs|atms|cris) ]] ; then
+          tovsornot="tovs"
+        elif [[ $task = gpsro ]]; then
+          tovsornot="gpsro"
+        elif [[ $task = resat || $task = resatak ]]; then
+          tovsornot="resat"
+        elif [[ $task = @(ssmi|ssmis|amsre|amsr2|tmi|windsat|amsua_allsky|saphir) ]] ; then
+          tovsornot="mwimg"
+        elif [[ $task = geos ]]; then
+          tovsornot="geos"
+        elif [[ $task = smos ]]; then
+          tovsornot="smos"
+        elif [[ $task = smosland ]]; then
+          tovsornot="smos_land"
+        elif [[ $task = scatt ]]; then
+          tovsornot="scatt"
+        elif [[ $task = satob ]]; then
+          tovsornot="satob"
+        elif [[ $task = conv ]]; then
+          tovsornot="not_tovs"
+        else 
+          tovsornot="not_tovs"  
+        fi
         fbfile='cfbFname not used by ODB'
-      else
+      elif [[ $ODBFILETYPE != MFB && $ODBFILETYPE != OFB ]] ; then
         fbfile=$STOREDIR/${fbname}$EXPVER${curdate}
       fi
+
       if [[ -s $fbfile || $OBSFORMAT = ODB ]] ; then
         cat <<EONAM | cut -f1 -d'#' >_namelist
         &NAMOBSTAT
            cexpver='$EXPVER',                          # Experiment version
            cclass='$CLASS',                            # Experiment class
-           cstream='$STREAM',                          # Experiment stream
+           cstream='$GRSTREAM',                          # Experiment stream
            idatecycle=${curdate},
+           period_4d=${PERIOD_4D},                     #
+           window_length_4d=${WINDOW_LENGTH_4D},       #
+           window_offset_4d=${WINDOW_OFFSET_4D},       #
            cfbFname='${fbfile}',          # input bufr feedback file
            cstatinFname='stat.txt'        # input ascii stat-file
            cstatoutFname='stat.txt'       # output ascii stat-file
@@ -462,14 +629,18 @@ EOF
            lwrbufrtypes=.true.
            lcoverage=.${LCOVERAGE}.       # to produce input ascii files for data coverage maps
            lalldata=.${LALLDATA}.         # to produce stat for all data in the feedback file
+           lminute=.${LMINUTE}.           # use minutes as time steps
+           lwrsoftdefk8=.${LWRSOFTDEFK8}. # write out stat def for statkind = 8
+           gpsvertbin=${GPSVERTBIN}       # vertical bins for RO
            lgeogrib_norm=${LGEOGRIB_NORM} # if .F. produce one normalized high resolution grib for the whole period
+           lgrib_chan_split=.${LGRIB_CHAN_SPLIT}. # if .T. split output gribs by channel
            lgenopt=.${LGENOPT}.           # ig .T. produce generic plotting option files for the output statistics
            lalarm=.${LALARM}.             # ig .T. produce statistics for the alarm system
            humminlev=${humminlev}         # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
 
-        if [[ $OBSFORMAT = ODB ]] ; then
+        if [[ $OBSFORMAT = ODB && ( $ODBFILETYPE != MFB && $ODBFILETYPE != OFB ) ]] ; then
           export ODB_DATAPATH_${ODBFILETYPE}=$DBDIR
           export ODB_SRCPATH_${ODBFILETYPE}=$DBDIR
           export IOASSIGN=$DBDIR/IOASSIGN
@@ -477,7 +648,15 @@ EONAM
           # In case of $ODB_IO_METHOD=4, consider only the following tables
           # They are based on obstat-related SQL: odb/ddl/obstat.sql
           #=======================================================================
-          tables="/desc/hdr/body/errstat/index/sat/atovs/reo3/radiance/modsurf/allsky/"
+          tables="/desc/hdr/body/errstat/index/sat/radiance/modsurf/radiance_body/"
+          [[ $tovsornot = "mwimg" ]] && tables="/desc/hdr/body/errstat/index/sat/radiance/modsurf/allsky/"
+          [[ $tovsornot = "resat" ]] && tables="/desc/hdr/body/errstat/index/sat/resat/radiance/modsurf/"
+          [[ $tovsornot = "scatt" ]] && tables="/desc/hdr/body/errstat/index/sat/radiance/modsurf/scatt/"
+          [[ $tovsornot = "conv" ]] && tables="/desc/hdr/body/errstat/index/modsurf/"
+          [[ $tovsornot = "smos" || $tovsornot = "smos_land" ]] && \
+                  tables="/desc/hdr/body/errstat/index/sat/atovs/radiance/modsurf/smos/"
+          [[ $tovsornot = "gpsro" ]] && tables="/desc/hdr/body/errstat/index/sat/gnssro/gnssro_body/modsurf/"
+          [[ $tovsornot = "satob" ]] && tables="/desc/hdr/body/errstat/index/sat/satob/modsurf/"
 
           #-- Include only minimal amount of update tables
           #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have larger value
@@ -495,19 +674,17 @@ EONAM
             ((uptraj += 1))
             tables="${tables}update_${uptraj}/"
           done
-
+          [[ $LOBSTATFC = true ]] && tables="* except /bufr/"
           export ODB_CONSIDER_TABLES="$tables"
 
           #==========================================================================
           # Revert to ODB_IO_METHOD=5, if Direct Column Access (dca) directory exists
           #==========================================================================
 
-          # Enable "super-cheap" R/O access to ODB
-          [[ ! -d $DBDIR/dca ]] || dcagen -i $DBDIR -F -n -z
           [[ ! -d $DBDIR/dca ]] || export ODB_IO_METHOD=5
 
           # Keep up to $OBSTAT_BODY_CHUNK body entries in-core
-	  export OBSTAT_BODY_CHUNK=1000000
+          export OBSTAT_BODY_CHUNK=1000000
         fi
 
   
@@ -567,15 +744,37 @@ EONAM
         fi
       fi
 
+      # Ensure that the files are not empty. Keep only non empty files
+      for outype in fort.26 fort.27 fort.28; do
+       if [[ -f $outype ]]; then
+        rm -f list_outfiles; >list_outfiles
+        for T in $(cat $outype);do
+          filesize=$(ls -la ${T}* |  awk '{print $5}')
+          [[ $filesize -gt 0 ]] && echo $T >> list_outfiles
+        done
+        mv list_outfiles $outype
+       fi
+      done
+
       [[ -f fort.26 ]] && cat fort.26 | sort | uniq >> list_gribs
       [[ -f fort.27 ]] && cat fort.27 | sort | uniq >> list_scats
       [[ -f fort.28 ]] && cat fort.28 | sort | uniq >> list_alarms
 
+#     Use of the week number (within the month) for the archiving of gridded statistics
+#     This is usefull to speed up the plotting by reducing the size of grib files to be 
+#     parsed by GRIB_API
+      typeset -RZ2 WEEK_NUMBER
+      DD=$( echo $curdate | cut -c7-8)
+      WEEK_NUMBER=$(( DD / 7 ))
+      WEEK_NUMBER=$(( WEEK_NUMBER + 1 ))
+
       STARTDAY_MONTH=$(echo $curdate | cut -c1-6)
-      for T in `cat fort.26 | sort | uniq`
+      [[ ${LWEEKLY_STAT} = true ]] && STARTDAY_MONTH=${STARTDAY_MONTH}${WEEK_NUMBER}
+
+      for T in $(cat fort.26 | sort | uniq)
       do
         AVE_PERIOD=false
-        TYPE=`echo ${T}  | cut -c1-3`
+        TYPE=$(echo ${T}  | cut -c1-3)
         [[ ${TYPE} = 'GEO' && ${GEOGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
         [[ ${TYPE} = 'FOV' && ${FOVGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
         if [[ ${AVE_PERIOD} = false ]]; then
@@ -583,10 +782,13 @@ EONAM
           echo $T.${STARTDAY_MONTH} >> list_gribs_new.${STARTDAY_MONTH}
         else
           if [[ $curdate -eq $STARTDATE ]]; then
-            T_new=`ls ${T}_*`; mv ${T_new} $T.${STARTDAY_MONTH}
+            T_new=$(ls ${T}_*); mv ${T_new} $T.${STARTDAY_MONTH}
             echo $T.${STARTDAY_MONTH} >> list_gribs_new.${STARTDAY_MONTH}
           else
             cat ${T}_* >> $T.${STARTDAY_MONTH} ; rm -f ${T}_*; rm -f ${T}.${STARTDAY_MONTH}_*
+            grib_index_build -k dataDate,dataTime,observationDiagnostic,dataSelection,phase,scanPosition,\
+scaledValueOfFirstFixedSurface,scaledValueOfSecondFixedSurface $T.${STARTDAY_MONTH}
+            mv gribidx $T.${STARTDAY_MONTH}.idx 
             cat << END_INPUT > add.inp
             &input
               file_gr='$T.${STARTDAY_MONTH}'
@@ -602,20 +804,20 @@ END_INPUT
 
 
       STARTDAY_SCAT_MONTH=$(echo $curdate | cut -c1-6)
-      for T in `cat fort.27 | sort | uniq`
+      for T in $(cat fort.27 | sort | uniq)
       do
         echo $T.${STARTDAY_SCAT_MONTH} >> list_scats_new
         cat ${T}_* >> $T.${STARTDAY_SCAT_MONTH}; rm -f ${T}_*
       done
 
       STARTDAY_ALARM_MONTH=$(echo $curdate | cut -c1-6)
-      for T in `cat fort.28 | sort | uniq`
+      for T in $(cat fort.28 | sort | uniq)
       do
         echo $T.${STARTDAY_ALARM_MONTH} >> list_alarms_new
         cat ${T}_* >> $T.${STARTDAY_ALARM_MONTH}; rm -f ${T}_*
       done
 
-      echo $curdate | cut -c1-6 >> monthes
+      echo $STARTDAY_MONTH >> monthes
 
     done   # loop over feedback files or ODB directories for current cycle
       
@@ -638,7 +840,6 @@ fi
 echo STAMERGE $STAMERGE
 if [[ $STAMERGE = yes ]] ; then
   cd $EXEDIR
-  pwd ; ls -ltrR
   if [[ $OBSFORMAT = ODB ]] ; then
     if [[ $datalist = oneodb ]] ; then
       odbsuffix=''
@@ -671,34 +872,32 @@ EONAM
   if [[ $OBSFORMAT = BUFR || $datalist = oneodb ]] ; then
     cp stat$EXPVER$STARTDATE $STATFILE
   else
-    cp $fbfirst/stat$EXPVER${STARTDATE}.$fbfirst $STATFILE
+    cp $fbfirst/stat$EXPVER${STARTDATE}.$fbfirst $STATFILE || rc=$?
     cat /dev/null > log.merge
     for fbname in $fbrest ; do
-     if [[ -f $fbname/stat$EXPVER${STARTDATE}.${fbname} ]]; then
-        cp $fbname/stat$EXPVER${STARTDATE}.${fbname} statnew.txt
+     if [[ ! -f $fbfirst/stat$EXPVER${STARTDATE}.$fbfirst ]]; then
+      fbfirst=$fbname
+      cp $fbfirst/stat$EXPVER${STARTDATE}.$fbfirst $STATFILE || rc=$?
+     else
+      if [[ -f $fbname/stat$EXPVER${STARTDATE}.${fbname} ]]; then
+
+        #Check that the file contains some stat blocks
+        rc=0 ; grep STATDEF $fbname/stat$EXPVER${STARTDATE}.${fbname} || rc=$?
+        if [[ $rc -eq 0 ]] ; then
+          cp $fbname/stat$EXPVER${STARTDATE}.${fbname} statnew.txt
 
       # run the obstat program for diffent odb sub types
-        pwd
-        $BINS/obstat_merge.x >>log.merge 2>&1 || \
-          { echo "ERROR - obstat merge run failed" ; cat log.merge ; exit 1 ;}
+          $BINS/obstat_merge.x >>log.merge 2>&1 || \
+            { echo "ERROR - obstat merge run failed" ; cat log.merge ; exit 1 ;}
+        fi
       else
         echo "obstat has not finished properly for" $fbname
       fi
+     fi
     done
     cat log.merge
 
-    chmod 664 $STATFILE
-    txtfile=${PSDIR}/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.txt$PSDIR_SUFFIX
-    if [[ $HOST = $WSHOST ]] ; then
-      cp -f $STATFILE $txtfile
-      chmod 664 $txtfile
-    else
-      ecrcmd --connect-timeout=60 ${wshost} -c "[ -d $PSDIR ] || exit 1"
-      ecrcp  --connect-timeout=60 $STATFILE $wshost:$txtfile
-      ecrcmd --connect-timeout=60 ${wshost} -c "chmod 664 $txtfile"
-    fi
-
-    if [[ $STREAM = @(DA|DCDA|SCDA|ENDA) ]] ; then
+    if [[ $STREAM = @(DA|LWDA|SCDA|ELDA) ]] ; then
       if [[ $CLASS = od ]] ; then
         ecp -o $STATFILE \
          ec:${FSROOT}/obstat/${EXPVER}/$(substring $BASETIME 1 6)/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.txt$PSDIR_SUFFIX
@@ -707,6 +906,14 @@ EONAM
          ec:${FSROOT}/${EXPVER}/${BASETIME}/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.txt
       fi
     fi
+ 
+    chmod 664 $STATFILE
+    txtfile=${PSDIR}/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.txt$PSDIR_SUFFIX
+    if [[ $HOST = $WSHOST ]] ; then
+      cp -f $STATFILE $txtfile
+      chmod 664 $txtfile
+    fi
+
   fi
 
   curdate=$(newdate $STARTDATE +$TSTEP)   # update initial date
@@ -747,14 +954,18 @@ if [[ $STAMERGE = yes ]]; then
   if [[ ${LCOVERAGE} = true ]] ; then
     if [[ $fbname = geos ]] ; then
        COVERAGE_MODE='GRAD'
-    elif [[ $fbname = reo3 ]] ; then
-       COVERAGE_MODE='REO3'
+    elif [[ $fbname = resat ]] ; then
+       COVERAGE_MODE='RESAT'
     elif [[ $fbname = ssmi ]] ; then
        COVERAGE_MODE='SSMI'
     elif [[ $fbname = ssmis ]] ; then
        COVERAGE_MODE='SSMIS'
     elif [[ $fbname = amsre ]] ; then
        COVERAGE_MODE='AMSRE'
+    elif [[ $fbname = amsr2 ]] ; then
+       COVERAGE_MODE='AMSR2'
+    elif [[ $fbname = windsat ]] ; then
+       COVERAGE_MODE='WINDSAT'
     elif [[ $fbname = tmi ]] ; then
        COVERAGE_MODE='TMI'
     elif [[ $fbname = amsua ]] ; then
@@ -775,6 +986,10 @@ if [[ $STAMERGE = yes ]]; then
        COVERAGE_MODE='AIRS'
     elif [[ $fbname = iasi ]] ; then
        COVERAGE_MODE='IASI'
+    elif [[ $fbname = cris ]] ; then
+       COVERAGE_MODE='CrIS'
+    elif [[ $fbname = atms ]] ; then
+       COVERAGE_MODE='ATMS'
     elif [[ $fbname = conv ]] ; then
        COVERAGE_MODE='CONV'
     else
@@ -785,44 +1000,73 @@ if [[ $STAMERGE = yes ]]; then
     HH=${HH:-$(echo $BASETIME | cut -c9-10)} ; export HH
 
     if [[ -f fort.6801 ]] ; then
-      for T in `ls fort.680*`
+      for T in $(ls fort.680*)
       do
-        [[ $T == fort.6801 ]] && rsh bee01 "rm -f ${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_data"
+        [[ $T == fort.6801 ]] && timeoutssh -h %WSHOST_SPECIFIC:lxab% -c "rm -f ${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_data"
         cat $T | uniq >> ${COVERAGE_MODE}_data ; rm -f $T
       done
-      rcp ${COVERAGE_MODE}_data ${USER}@bee01:${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_data
+      scp ${COVERAGE_MODE}_data ${USER}@%WSHOST_SPECIFIC:lxab%:${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_data
     fi
 
 
     if [[ -f fort.6811 ]] ; then
       if [[ $fbname = conv ]] ; then
-        for G in `ls fort.681*`
+        for G in $(ls fort.681*)
         do
-          COVERAGE_USED_MODE=`cat $G | awk '{print $1;}' | sort | uniq`
+          COVERAGE_USED_MODE=$(cat $G | awk '{print $1;}' | sort | uniq)
           for T in $COVERAGE_USED_MODE
           do
-            [[ $G == fort.6811 ]] && rsh bee01 "rm -f ${COVERAGE_DIR}/$HH/${T}_used_data"
+            [[ $G == fort.6811 ]] && timeoutssh -h %WSHOST_SPECIFIC:drn01% -c "rm -f ${COVERAGE_DIR}/$HH/${T}_used_data"
             awk -v MODE=$T '{if ($1 == MODE) {$1=""; print $0}}' $G >> ${T}_used_data
           done
           rm -f $G
         done
-        for G in `ls *_used_data`
+        for G in $(ls *_used_data)
         do
-          rcp $G ${USER}@bee01:${COVERAGE_DIR}/$HH/$G
+          scp $G ${USER}@%WSHOST_SPECIFIC:lxab%:${COVERAGE_DIR}/$HH/$G
         done
       else
-        for T in `ls fort.681*`
+        for T in $(ls fort.681*)
         do
-          [[ $T == fort.6811 ]] && rsh bee01 "rm -f ${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_used_data"
+          [[ $T == fort.6811 ]] && rsh %WSHOST_SPECIFIC:drn01% "rm -f ${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_used_data"
           cat $T >> ${COVERAGE_MODE}_used_data ; rm -f $T
         done
-        rcp ${COVERAGE_MODE}_used_data ${USER}@bee01:${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_used_data
+        rcp ${COVERAGE_MODE}_used_data ${USER}@%WSHOST_SPECIFIC:lxab%:${COVERAGE_DIR}/$HH/${COVERAGE_MODE}_used_data
       fi
     fi
   fi
+ done
+fi
+
+if [[ $STAARCHIVE = true ]]; then
+
+ cat monthes | sort | uniq > list_monthes
+# Check the existence on ecfs of monthly storage folders
+ if [[ -f list_gribs || -f list_scats || -f list_alarms ]] ; then
+   for mm in $(cat list_monthes | cut -c1-6)
+   do
+     if [[ $ecfs = 'ec:' ]]; then
+       rc=0
+       els $GRIBDIR/$mm || rc=$?
+       [[ ${rc} -ne 0 ]] && emkdir -p $GRIBDIR/$mm
+     elif [[ $ECFSDIR = '' ]]; then
+       rc=0
+       els $ECFSDIR/$mm || rc=$?
+       [[ ${rc} -ne 0 ]] && emkdir -p $ECFSDIR/$mm
+     fi
+   done
+ fi
+
+ for fbname in $datalist ; do
+  cd $EXEDIR
 
   if [[ ${LGENOPT} = true ]] ; then
-     if (ls *.opt >/dev/null) ; then
+     rc=0; ls *.opt || rc=$?
+     if [[ $rc -eq 0 ]] ; then
+      # add weekly stat handling to the opt file
+       for optfile in $(ls *.opt); do
+         echo " LWEEKLY_STAT="${LWEEKLY_STAT} >> $optfile
+       done
        tar cvf plotting_options.tar *.opt
        if [[ $ECFSDIR = '' ]]; then
          mv_cmd plotting_options.tar ${GRIBDIR}/plotting_options_${EXPVER}_$fbname.tar
@@ -833,270 +1077,408 @@ if [[ $STAMERGE = yes ]]; then
      fi
   fi
 
-  if [[ -f list_gribs ]]; then
-#  in the beginning of each month remove the files associated to the previous month
-     DAY=$(echo ${STARTDATE} | cut -c7-8)
-     HH=$(echo ${STARTDATE} | cut -c9-10)
+#  Define the last day of the current month. For the last day statistics are to be archived for
+#  00 and 12 cycles. This is necessary because the C1A/C1B data storage directory is wiped in the beginning of every month
+   YY=$(echo ${STARTDATE} | cut -c1-4)
+   DAY=$(echo ${STARTDATE} | cut -c7-8)
+   MM=$(echo ${STARTDATE} | cut -c5-6)
+   HH=$(echo ${STARTDATE} | cut -c9-10)
+   NEXTDAY=$( newdate ${STARTDATE} +24 )
+   NEXTDAYMONTH=$(echo ${NEXTDAY} | cut -c5-6)
+   typeset -RZ2 MM NEXTDAYMONTH
 
-     cat monthes | sort | uniq > list_monthes
-     cat list_gribs | cut -f1-7 -d _ | sort | uniq > list_gribs_tar
-     rm -f list_gribs
-     for T in `ls list_gribs_new.*`
-     do
-       cat $T | sort | uniq  >> list_gribs
-     done
+  [[ -f list_gribs ]] && rc=$(cat list_gribs | wc -c)
+  if [[ -f list_gribs && $rc -gt 0 ]]; then
 
 #     Retrieve previous files
-     [[ ! -d old ]] && mkdir -p -m 755 old
-     rm -f old/*
-     for grib_file in `cat list_gribs_tar`
-     do
-       cd old
-       FILE_BASE=`echo ${grib_file}  | cut -f1 -d .`
-       TYPE=`echo ${grib_file}  | cut -c1-3`
-       AVE_PERIOD=false
+     [[ ! -d old ]] && mkdir -p -m 755 old   # folder for retrieved files
+     [[ ! -d new ]] && mkdir -p -m 755 new   # folder for updated files
+     [[ ! -d to_replace ]] && mkdir -p -m 755 to_replace # folder for files to be  replaced after change of metadata
 
-#      in the beginning of each month remove the files associated to the previous month
+#    Deal with cases where the task failed and restarted. In that case one file may be lost
+     if [[ -f list_gribs_todo ]] ; then
+       cp list_gribs_todo list_gribs
+     else
+       cat list_gribs | awk -F"_" '{print NF-1, " ", $0;}' > list_gribs_tar_tmp
+       cat list_gribs_tar_tmp | awk '{if ($1 == 7 || $1 == 10) print $2;}' > list_gribs_tar_withstream
+       cat list_gribs_tar_tmp | awk '{if ($1 == 6 || $1 == 9) print $2;}' > list_gribs_tar_nostream
+       cat list_gribs_tar_nostream | cut -f1-7 -d _ | sort | uniq > list_gribs_tar
+       cat list_gribs_tar_withstream | cut -f1-8 -d _ | sort | uniq >> list_gribs_tar
+       rm -f list_gribs list_gribs_tar_tmp list_gribs_tar_withstream list_gribs_tar_nostream
+       for T in $(ls list_gribs_new.*)
+       do
+         cat $T | sort | uniq  >> list_gribs
+       done
+       cp list_gribs list_gribs_todo
+
+       rm -rf old ; rm -rf new ; rm -rf to_replace
+       mkdir -p -m 755 old   # folder for retrieved files
+       mkdir -p -m 755 new   # folder for updated files
+       mkdir -p -m 755 to_replace # folder for files to be  replaced after change of metadata
+     fi
+
+
+
+     cd old
+     for grib_file in $(cat $EXEDIR/list_gribs_tar)
+     do
+       FILE_BASE=$(echo ${grib_file}  | cut -f1 -d .)
+       TYPE=$(echo ${grib_file}  | cut -c1-3)
+       AVE_PERIOD=false
+       ARCHIVE_TARFILE=${TYPE}_${fbname}_${EXPVER}_${GRSTREAM}
+
+#    in the beginning of each month remove the files associated to the previous month
        if [[ ${ECFSDIR} != '' && ${DAY} -eq 01 && ${HH} -eq 00 ]]; then
-        rm -f ${GRIBDIR}/${FILE_BASE}*.tar
+         rm -f ${GRIBDIR}/${ARCHIVE_TARFILE}*.tar 
        fi
 
        [[ ${TYPE} == 'GEO' && ${GEOGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
        [[ ${TYPE} == 'FOV' && ${FOVGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
-       for mm in `cat $EXEDIR/$fbname/list_monthes`; do
-         rm -f ${FILE_BASE}.$mm.*
+       for mon in $(cat $EXEDIR/list_monthes); do
+         mm=$( echo $mon | cut -c1-6 )
+         RETRIEVE=true
+         [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && RETRIEVE=false
          if [[ $ecfs = 'ec:' ]]; then
-           ECDIR_EXIST=`ls_cmd $GRIBDIR/${FILE_BASE}.$mm.tar | grep "No such" | wc -l`
-           if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-             cp_cmd $GRIBDIR/${FILE_BASE}.$mm.tar .
-             tar xvf ${FILE_BASE}.$mm.tar
-             if [[ ${AVE_PERIOD} = true ]]; then
-               cat ${FILE_BASE}_*.${mm} >> ${FILE_BASE}.$mm
-               rm -f ${FILE_BASE}_*.${mm}
-             fi
-             mv ${grib_file}.${mm}.tar ${grib_file}.$mm.tar_$today
-           fi
-         elif [[ ${ECFSDIR} != '' ]]; then
-           ECDIR_EXIST=`els $ECFSDIR/${FILE_BASE}.$mm.tar | grep "No such" | wc -l`
-           if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-             ecp $ECFSDIR/${FILE_BASE}.$mm.tar .
-             tar xvf ${FILE_BASE}.$mm.tar
-             if [[ ${AVE_PERIOD} = true ]]; then
-               cat ${FILE_BASE}_*.${mm} >> ${FILE_BASE}.$mm
-               rm -f ${FILE_BASE}_*.${mm}
-             fi
-             mv ${grib_file}.${mm}.tar ${grib_file}.$mm.tar_$today
-           fi
+            rc=0
+            ls_cmd $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+            if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+              cp_cmd $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+              tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+            fi
          else
-           ECDIR_EXIST=0
-           [[ ! -f $GRIBDIR/${FILE_BASE}.$mm.tar ]] && ECDIR_EXIST=1
-           if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-             cp_cmd $GRIBDIR/${FILE_BASE}.$mm.tar .
-             tar xvf ${FILE_BASE}.$mm.tar
-             if [[ ${AVE_PERIOD} = true ]]; then
-               cat ${FILE_BASE}_*.${mm} >> ${FILE_BASE}.$mm
-               rm -f ${FILE_BASE}_*.${mm}
+           rc=0
+           ls $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+           if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+             cp_cmd $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar .
+             tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+           elif [[ ${ECFSDIR} != '' ]]; then
+             rc=0
+             els $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+             if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+               ecp $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+               tar xvf ${ARCHIVE_TARFILE}.$mm.tar
              fi
-             mv ${grib_file}.$mm.tar ${grib_file}.$mm.tar_$today
+           fi
+           if [[ $fbname == "smosland" && -f $GRIBDIR/${FILE_BASE}_smosland.metadata ]]; then
+             cp_cmd $GRIBDIR/${FILE_BASE}_smosland.metadata .
+           elif [[ $fbname != "smosland" && -f $GRIBDIR/${FILE_BASE}.metadata ]]; then
+             cp_cmd $GRIBDIR/${FILE_BASE}.metadata .
+           fi
+         fi
+         if [[ ${AVE_PERIOD} = true && ${LGRIB_CHAN_SPLIT} = true ]]; then
+           rc=0; ls ${FILE_BASE}_*.${mon} || rc=$?
+           if [[ $rc -eq 0 ]] ; then
+             cat ${FILE_BASE}_*.${mon} >> ${FILE_BASE}.$mon
+             rm -f ${FILE_BASE}_*.${mon}
            fi
          fi
        done
-       cd ..
      done
+     cd ..
 
-     rm -f *.info old/*.info
-     for grib_file in `cat list_gribs | sort | uniq` 
+#    Save all retrieved files to the new directory. Updated files will be overwritten
+     cd new
+     for TYPE in HOV GEO FOV SOL LOC
+     do
+       
+       ARCHIVE_TARFILE=${TYPE}_${fbname}_${EXPVER}_${GRSTREAM}
+       for mon in $(cat $EXEDIR/list_monthes); do
+         mm=$( echo $mon | cut -c1-6 )
+         if [[ -f $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar ]] ; then
+          tar xvf  $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+          rm -f $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+         fi
+       done
+     done
+     cd ..
+
+     rm -f *.metadata 
+     for grib_file in $(cat list_gribs | sort | uniq) 
      do
        rm -f grib_dates
-       FILE_BASE=`echo ${grib_file}  | cut -f1-7 -d _`
-       FILE_BASE=`echo ${FILE_BASE}  | cut -f1 -d .`
-       FILE_BASE=`grep ${FILE_BASE} list_gribs_tar`
-       mm=`echo ${grib_file}  | cut -f2 -d .`
+       withstream=$(echo ${grib_file}  | awk -F"_" '{print NF-1;}')
+       if [[ $withstream -eq 7 || $withstream -eq 10 ]] ; then
+          FILE_BASE=$(echo ${grib_file}  | cut -f1-8 -d _)
+       else
+          FILE_BASE=$(echo ${grib_file}  | cut -f1-7 -d _)
+       fi
+       FILE_BASE=$(echo ${FILE_BASE}  | cut -f1 -d .)
+       FILE_BASE=$(grep ${FILE_BASE} list_gribs_tar)
+       TYPE=$(echo ${FILE_BASE} |  cut -c1-3)
+       mm=$(echo ${grib_file}  | cut -f2 -d . | cut -c1-6)
+       [[ ${LWEEKLY_STAT} = true ]] && mm=$(echo ${grib_file}  | cut -f2 -d . | cut -c1-8)
+
        if [[ -f old/${grib_file} ]]; then
-         if [[ ! -f ${FILE_BASE}.info ]] ; then  
+         if [[ -f old/${FILE_BASE}.metadata ]] ; then
+           TT=$(cat old/${FILE_BASE}.metadata | awk '{print NF;}' | sort | uniq)  
+           [[ ${TT} -ne 15 ]] && rm -f old/${FILE_BASE}.metadata #Metdata file not valid
+         fi
+         if [[ ! -f ${FILE_BASE}.metadata ]] ; then  
 #        Check the consistency of grib metadata
+           if [[ ! -f old/${FILE_BASE}.metadata ]] ; then
+             grib_get -p gridType,numberOfPointsAlongAMeridian,numberOfDataPoints,platform,instrument,dataStream,codeType,varno\
+,yearOfEndOfOverallTimeInterval,monthOfEndOfOverallTimeInterval,dayOfEndOfOverallTimeInterval\
+,hourOfEndOfOverallTimeInterval,dataDate,dataTime,observationDiagnostic:d old/${grib_file} | uniq > old/${FILE_BASE}.metadata
+           fi
            grib_get -p gridType,numberOfPointsAlongAMeridian,numberOfDataPoints,platform,instrument,dataStream,codeType,varno\
 ,yearOfEndOfOverallTimeInterval,monthOfEndOfOverallTimeInterval,dayOfEndOfOverallTimeInterval\
-,hourOfEndOfOverallTimeInterval,dataDate,dataTime,observationDiagnostic:d old/${grib_file} | uniq > old/${FILE_BASE}.info
-           grib_get -p gridType,numberOfPointsAlongAMeridian,numberOfDataPoints,platform,instrument,dataStream,codeType,varno\
-,yearOfEndOfOverallTimeInterval,monthOfEndOfOverallTimeInterval,dayOfEndOfOverallTimeInterval\
-,hourOfEndOfOverallTimeInterval,dataDate,dataTime,observationDiagnostic:d ${grib_file} | uniq > ${FILE_BASE}.info
-           cat old/${FILE_BASE}.info | awk '{if ($15 = 198 && $15 = 199 && $15 = 197) print $1 $2 $3 $4 $5 $6 $7 $8 $15}' | sort | uniq > metadata1
-           cat ${FILE_BASE}.info     | awk '{if ($15 = 198 && $15 = 199 && $15 = 197) print $1 $2 $3 $4 $5 $6 $7 $8 $15}' | sort | uniq > metadata2
+,hourOfEndOfOverallTimeInterval,dataDate,dataTime,observationDiagnostic:d ${grib_file} | uniq > ${FILE_BASE}.metadata
+           cat old/${FILE_BASE}.metadata | awk '{if ($15 == 198 || $15 == 199 || $15 == 197) print $1 $2 $3 $4 $5 $6 $7 $8 $15}' | sort | uniq > metadata1
+           cat ${FILE_BASE}.metadata     | awk '{if ($15 == 198 || $15 == 199 || $15 == 197) print $1 $2 $3 $4 $5 $6 $7 $8 $15}' | sort | uniq > metadata2
+           if [[ $fbname == "smosland" && $ecfs != 'ec:' ]] ; then
+              cp_cmd ${FILE_BASE}.metadata ${GRIBDIR}/${FILE_BASE}_smosland.metadata  # Save back the metadata
+           elif [[ $fbname != "smosland" && $ecfs != 'ec:' ]] ; then
+              cp_cmd ${FILE_BASE}.metadata ${GRIBDIR}/${FILE_BASE}.metadata  # Save back the metadata
+           fi
          fi
          FILE_DIFF=$( diff metadata1 metadata2 || echo "" )
-         if [[ ${FILE_DIFF} = "" ]] ; then
+         if [[ ${FILE_DIFF} = "" && ${TYPE} = 'SOL' ]]; then
+            # For Solar time gribs we don't check the time line
+            echo "Archived file ${grib_file} will be appended"
+         elif [[ ${FILE_DIFF} = "" ]] ; then
 #        Check grib dates
-          cat old/${FILE_BASE}.info | awk '{printf("%%04d%%02d%%02d%%02d\n", $9, $10, $11, $12);}' > grib_dates_tmp; mv grib_dates_tmp grib_dates
+          cat old/${FILE_BASE}.metadata | awk '{printf("%%04d%%02d%%02d%%02d\n", $9, $10, $11, $12);}' > grib_dates_tmp; mv grib_dates_tmp grib_dates
           START_OLD=$(cat grib_dates | sort | awk '{if (NR==1) print $1}')
           END_OLD=$(cat grib_dates | sort -r | awk '{if (NR==1) print $1}')
-          cat ${FILE_BASE}.info | awk '{printf("%%04d%%02d%%02d%%02d\n", $9, $10, $11, $12);}' > grib_dates_tmp; mv grib_dates_tmp grib_dates
+          cat ${FILE_BASE}.metadata | awk '{printf("%%04d%%02d%%02d%%02d\n", $9, $10, $11, $12);}' > grib_dates_tmp; mv grib_dates_tmp grib_dates
           START=$(cat grib_dates | sort | awk '{if (NR==1) print $1}')
           END=$(cat grib_dates | sort -r | awk '{if (NR==1) print $1}')
-          if [[ ${END} -eq ${END_OLD} && ${START} -gt ${START_OLD} ]]; then
+          if [[ ${END} -eq ${END_OLD} && ${START} -ge ${START_OLD} ]]; then
             echo "Archived file ${grib_file} will be used"
             mv old/${grib_file} .
-            echo false > ${FILE_BASE}.${mm}.replace
           elif [[ ${STARTDATE} -ge ${END_OLD} ]]; then
             echo "Archived file ${grib_file} will be appended"
-            echo false > ${FILE_BASE}.${mm}.replace
           else
-            cat old/${FILE_BASE}.info | awk '{printf("%%08d%%04d\n", $13, $14);}' > grib_dates_tmp; mv grib_dates_tmp grib_dates
-            START_OLD=$(cat grib_dates | sort | awk '{if (NR==1) print $1}')
-            if [[ ${ENDDATE}00 -lt ${START_OLD} ]]; then
-              mv old/${grib_file} old/${grib_file}.before
-              echo "Archived file ${grib_file} will be appended"
-              echo false > ${FILE_BASE}.${mm}.replace
-            else
-              echo true > ${FILE_BASE}.${mm}.replace
-              rm -f old/${grib_file}
-            fi
+            mv old/${grib_file} to_replace/.
           fi
          else
           echo "The metadata have changed. Obstat will generate a new files"
-          echo true > ${FILE_BASE}.${mm}.replace
-          rm -f old/${grib_file}
+          mv old/${grib_file} to_replace/.
          fi
-       else
-          echo false > ${FILE_BASE}.${mm}.replace
        fi
      done
 
-     rm -f *.info
-     for grib_file in `cat list_gribs | sort | uniq` 
+#    Update statistics
+     for grib_file in $(cat list_gribs | sort | uniq) 
      do
-       FILE_BASE=`echo ${grib_file}  | cut -f1-7 -d _`
-       FILE_BASE=`echo ${FILE_BASE}  | cut -f1 -d .`
-       FILE_BASE=`grep ${FILE_BASE} list_gribs_tar`
+       cat list_gribs_todo | awk -v T=${grib_file} '{if ($1 != T) print $1;}' > list_gribs_todo
        AVE_PERIOD=false
-       TYPE=`echo ${grib_file} |  cut -c1-3`
-       file_gr_o=`echo ${grib_file}  | cut -f1 -d .`
+       withstream=$(echo ${grib_file}  | awk -F"_" '{print NF-1;}')
+       if [[ $withstream -eq 7 || $withstream -eq 10 ]] ; then
+         FILE_BASE=$(echo ${grib_file}  | cut -f1-8 -d _)
+       else
+         FILE_BASE=$(echo ${grib_file}  | cut -f1-7 -d _)
+       fi
+       FILE_BASE=$(echo ${FILE_BASE}  | cut -f1 -d .)
+       FILE_BASE=$(grep ${FILE_BASE} list_gribs_tar)
+       TYPE=$(echo ${grib_file} |  cut -c1-3)
+       file_gr_o=$(echo ${grib_file}  | cut -f1 -d .)
        [[ ${TYPE} == 'GEO' && ${GEOGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
        [[ ${TYPE} == 'FOV' && ${FOVGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
        if [[ ${AVE_PERIOD} = false ]] ; then
           if [[ -f old/${grib_file} ]] ; then
-            [[ ! -f ${FILE_BASE}.info ]] && grib_get -p observationDiagnostic:s old/${grib_file} | sort | uniq > ${FILE_BASE}.info
-            TT1=`grep 199 ${FILE_BASE}.info | sort | uniq`
-            TT2=`grep 197 ${FILE_BASE}.info | sort | uniq`
+            cat old/${FILE_BASE}.metadata | awk '{print $15}' | sort | uniq > metadata
+            TT1=$(grep 199 metadata | sort | uniq)
+            TT2=$(grep 197 metadata | sort | uniq)
             if [[ ${TT1} == '199' || ${TT2} == '197' ]] ; then
               cat ${grib_file} >> old/${grib_file}
-              mv old/${grib_file} ${grib_file}
-            else
+              mv old/${grib_file} new/${grib_file}
+            else                         
               rm -f old/${grib_file}
             fi
-          elif [[ -f old/${grib_file}.before ]] ; then
-            [[ ! -f ${FILE_BASE}.info ]] && grib_get -p observationDiagnostic:s old/${grib_file}.before | sort | uniq > ${FILE_BASE}.info
-            TT1=`grep 199 ${FILE_BASE}.info | sort | uniq`
-            TT2=`grep 197 ${FILE_BASE}.info | sort | uniq`
-            if [[ ${TT1} == '199' || ${TT2} == '197' ]] ; then
-              cat old/${grib_file}.before >> ${grib_file}
-              rm -f old/${grib_file}.before
-            else
-              rm -f old/${grib_file}
-            fi
+          else
+            mv ${grib_file} new/${grib_file}
           fi
        else
           if [[ -f old/${grib_file} ]] ; then
-            [[ ! -f ${FILE_BASE}.info ]] && grib_get -p observationDiagnostic:s old/${grib_file} | sort | uniq > ${FILE_BASE}.info
-            TT=`grep 198 ${FILE_BASE}.info`
+            cat old/${FILE_BASE}.metadata | awk '{print $15}' | sort | uniq > metadata
+            TT=$(grep 198 metadata)
             if [[ ${TT} == '198' ]] ; then
               cat ${grib_file} >> old/${grib_file}
               mv old/${grib_file} ${grib_file}
-              cat << END_INPUT > add.inp
-              &input
-                 file_gr='${grib_file}'
-                 file_gr_o='${file_gr_o}'
-/
-END_INPUT
-              ${BINS}/obstat_add_grib.x < add.inp
-              rm -f ${grib_file}
             else
               rm -f old/${grib_file}
             fi
-          elif [[ -f old/${grib_file}.before ]] ; then
-            [[ ! -f ${FILE_BASE}.info ]] && grib_get -p observationDiagnostic:s old/${grib_file}.before | sort | uniq > ${FILE_BASE}.info
-            TT=`grep 198 ${FILE_BASE}.info`
-            if [[ ${TT} == '198' ]] ; then
-              cat old/${grib_file}.before >> ${grib_file}
-              cat << END_INPUT > add.inp
-              &input
-                 file_gr='${grib_file}'
-                 file_gr_o='${file_gr_o}'
-/
-END_INPUT
-              ${BINS}/obstat_add_grib.x < add.inp
-              rm -f ${grib_file}
-            else
-              rm -f old/${grib_file}.before
-            fi
-          else
-            cat << END_INPUT > add.inp
-            &input
-              file_gr='${grib_file}'
-              file_gr_o='${file_gr_o}'
-/
-END_INPUT
-            ${BINS}/obstat_add_grib.x < add.inp
-            rm -f ${grib_file}
           fi
-       fi
+          grib_index_build -k dataDate,dataTime,observationDiagnostic,dataSelection,phase,scanPosition,\
+scaledValueOfFirstFixedSurface,scaledValueOfSecondFixedSurface ${grib_file}
+          mv gribidx ${grib_file}.idx 
+          cat << END_INPUT > add.inp
+          &input
+            file_gr='${grib_file}'
+            file_gr_o='${file_gr_o}'
+            lsplit=.${LGRIB_CHAN_SPLIT}.
+/
+END_INPUT
+          ${BINS}/obstat_add_grib.x < add.inp
+          rm -f ${grib_file}.idx
+          if [[ ${LGRIB_CHAN_SPLIT} = true ]] ; then
+            for file in $(ls ${file_gr_o}_*); do
+              mv ${file} new/${file}.${mm}
+            done
+          else
+            mv ${file_gr_o}_new new/${grib_file}  
+          fi
+        fi
      done
 
-     for grib_file in `cat list_gribs_tar`
-     do
-        for mon in `cat list_monthes`
+#     Archive gridded statistics
+      cd new
+      for TYPE in HOV GEO FOV SOL LOC
+      do
+
+        ARCHIVE_TARFILE=${TYPE}_${fbname}_${EXPVER}_${GRSTREAM}
+
+        for mm in $(cat $EXEDIR/list_monthes | cut -c1-6)
         do
-          tar cvf ${grib_file}.${mon}.tar ${grib_file}*${mon}
-          replace=`cat ${grib_file}.${mm}.replace`
-          if [[ $ECFSDIR = '' ]]; then
-            mv_cmd ${grib_file}.${mon}.tar ${GRIBDIR}/${grib_file}.${mon}.tar
-            [[ ${replace} = 'true' ]] && mv_cmd old/${grib_file}.${mon}.tar_$today ${GRIBDIR}/${grib_file}.${mon}.tar_$today
-          else
-            cp_cmd ${grib_file}.${mon}.tar ${GRIBDIR}/${grib_file}.${mon}.tar
-            emv -o ${grib_file}.${mon}.tar ${ECFSDIR}/${grib_file}.${mon}.tar
-            [[ ${replace} = 'true' ]] && emv -o old/${grib_file}.${mon}.tar_$today ${ECFSDIR}/${grib_file}.${mon}.tar_$today
+          rc=0; ls ${TYPE}*${mm}* || rc=$?
+          if [[ $rc -eq 0 ]] ; then
+            tar cvf  ${ARCHIVE_TARFILE}.${mm}.tar ${TYPE}*${mm}*
+            rm -f ${TYPE}grib*${mm}*
           fi
-          rm -f ${grib_file}*${mon}
         done
-     done
+        # Check first if the file has not been archived yet (update the archive only at 00)
+        if [[ $ecfs = 'ec:' ]] ; then
+          if [[ -f ${ARCHIVE_TARFILE}.${mm}.tar ]]; then
+            mv_cmd ${ARCHIVE_TARFILE}.${mm}.tar ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.${mm}.tar
+          fi
+        elif [[ $ECFSDIR = '' ]]; then
+          [[ -f ${ARCHIVE_TARFILE}.${mm}.tar ]] && mv_cmd ${ARCHIVE_TARFILE}.${mm}.tar ${GRIBDIR}/${ARCHIVE_TARFILE}.${mm}.tar
+        else
+          [[ -f ${ARCHIVE_TARFILE}.${mm}.tar ]] && cp_cmd ${ARCHIVE_TARFILE}.${mm}.tar \
+            ${GRIBDIR}/${ARCHIVE_TARFILE}.${mm}.tar
+          if [[ -f ${ARCHIVE_TARFILE}.${mm}.tar && ${MM} -ne ${NEXTDAYMONTH} ]] ; then
+            emv -o ${ARCHIVE_TARFILE}.${mm}.tar ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.${mm}.tar
+          elif [[ -f ${ARCHIVE_TARFILE}.${mm}.tar && ${HH} -eq 00 ]] ; then
+            emv -o ${ARCHIVE_TARFILE}.${mm}.tar ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.${mm}.tar
+          fi
+        fi
+      done
+      cd ..
+
+#     Save files for which the metadata have changed
+      cd to_replace
+      for TYPE in HOV GEO FOV SOL LOC
+      do
+        ARCHIVE_TARFILE=${TYPE}_${fbname}_${EXPVER}_${GRSTREAM}
+        AVE_PERIOD=false
+        [[ ${TYPE} == 'GEO' && ${GEOGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
+        [[ ${TYPE} == 'FOV' && ${FOVGRIB_AVE_PERIOD} = true ]] && AVE_PERIOD=true
+# for GEO and FOV file, we need to split the file to individual channels/levels 
+        for mm in $(cat $EXEDIR/list_monthes | cut -c1-6)
+        do
+          if [[ ${AVE_PERIOD} = true ]]; then
+            for grib_file in $(ls ${TYPE}*${mm}*)
+            do
+             file_gr_o=$(echo ${grib_file}  | cut -f1 -d .)
+             grib_index_build -k dataDate,dataTime,observationDiagnostic,dataSelection,phase,scanPosition,\
+scaledValueOfFirstFixedSurface,scaledValueOfSecondFixedSurface ${grib_file}
+             mv gribidx ${grib_file}.idx
+             cat << END_INPUT > add.inp
+             &input
+               file_gr='${grib_file}'
+               file_gr_o='${file_gr_o}'
+               lsplit=.${LGRIB_CHAN_SPLIT}.
+             /
+END_INPUT
+             ${BINS}/obstat_add_grib.x < add.inp
+             rm -f ${grib_file}.idx
+             if [[ ${LGRIB_CHAN_SPLIT} = true ]] ; then
+              for file in $(ls ${file_gr_o}_*); do
+                mv ${file} ${file}.${mm}
+              done
+             else
+              mv ${file_gr_o}_new ${grib_file}
+             fi
+            done 
+          fi
+          rc=0; ls ${TYPE}*${mm}* || rc=$?
+          if [[ $rc -eq 0 ]] ; then
+            tar cvf  ${ARCHIVE_TARFILE}.${mm}.tar_$today ${TYPE}*${mm}*
+            rm -f ${TYPE}grib*${mm}*
+          fi
+        done
+        if [[ $ecfs = 'ec:' ]] ; then
+          if [[ -f ${ARCHIVE_TARFILE}.${mm}.tar_$today ]] ; then
+             mv_cmd ${ARCHIVE_TARFILE}.${mm}.tar_$today ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.${mm}.tar_$today
+          fi
+        elif [[ $ECFSDIR = '' ]]; then
+          if [[ -f ${ARCHIVE_TARFILE}.${mm}.tar_$today ]] ; then
+             mv_cmd ${ARCHIVE_TARFILE}.${mm}.tar_$today ${GRIBDIR}/${ARCHIVE_TARFILE}.${mm}.tar_$today
+          fi
+        else
+          if [[ -f ${ARCHIVE_TARFILE}.${mm}.tar_$today ]] ; then
+             emv -o ${ARCHIVE_TARFILE}.${mm}.tar_$today ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.${mm}.tar_$today
+          fi
+        fi
+
+      done
+      cd ..
   fi
 
-  if [[ -f list_scats ]] ; then
+  [[ -f list_scats ]] && rc=$(cat list_scats | wc -c)
+  if [[ -f list_scats && $rc -gt 0 ]] ; then
+    rm -rf old ; rm -rf new ; rm -rf to_replace
     [[ ! -d old ]] && mkdir -p -m 755 old
+    [[ ! -d new ]] && mkdir -p -m 755 new   # folder for updated files
+    [[ ! -d to_replace ]] && mkdir -p -m 755 to_replace # folder for files to be  replaced after change of metadata
+
+    ARCHIVE_TARFILE=scat_${fbname}_${EXPVER}_${GRSTREAM}
+
+#   in the beginning of each month remove the files associated to the previous month
+    if [[ ${ECFSDIR} != '' && ${DAY} -eq 01 && ${HH} -eq 00 ]]; then
+      rm -f ${GRIBDIR}/${ARCHIVE_TARFILE}*.tar 
+    fi
+
     cat list_scats_new | sort | uniq > list_scats
-    for scat_file in `cat list_scats | sort | uniq`
+    cd old
+    for scat_file in $(cat $EXEDIR/list_scats | sort | uniq)
     do
-      cd old
+      mm=$( echo $scat_file |  cut -f2 -d . | cut -c1-6)
+      RETRIEVE=true
+      [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && RETRIEVE=false
       if [[ $ecfs = 'ec:' ]]; then
-         ECDIR_EXIST=`ls_cmd $GRIBDIR/${scat_file}.gz | grep "No such" | wc -l`
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           ecp $GRIBDIR/${scat_file}.gz .
-           cp ${scat_file}.gz ${scat_file}.gz_$today
-         fi
-      elif [[ $ECFSDIR != '' ]]; then
-         ECDIR_EXIST=`els $ECFSDIR/${scat_file}.gz | grep "No such" | wc -l`
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           ecp $ECFSDIR/${scat_file}.gz .
-           cp ${scat_file}.gz ${scat_file}.gz_$today
+         rc=0
+         ls_cmd $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+         if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+           ecp $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+           tar xvf ${ARCHIVE_TARFILE}.$mm.tar
          fi
       else
-         ECDIR_EXIST=0
-         [[ ! -f $GRIBDIR/${scat_file}.gz ]] && ECDIR_EXIST=1
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           cp $GRIBDIR/${scat_file}.gz .
-           cp ${scat_file}.gz ${scat_file}.gz_$today
+         rc=0
+         ls $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+         if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+           cp $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar .
+           tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+         elif [[ ${ECFSDIR} != '' ]]; then
+           rc=0
+           els $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+           if [[ ${rc} -eq 0 && $RETRIEVE = true  ]] ; then
+             ecp $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+             tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+           fi
          fi
       fi
-      cd ..
     done
-    for scat_file in `cat list_scats | sort | uniq`
+    cd ..
+
+#    Save all retrieved files to the new directory. Updated files will be overwritten
+     if [[ -f old/${ARCHIVE_TARFILE}.${mm}.tar ]] ; then
+        cd new
+        tar xvf  $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+        rm -f $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+        cd ..
+     fi
+
+
+    for scat_file in $(cat list_scats | sort | uniq)
     do
-     replace=false
      if [[ -f old/${scat_file}.gz ]]; then
        gunzip old/${scat_file}.gz
 #      Check the consistencty of metadata
        cat old/${scat_file} | grep "BEGIN SCATITEM" | sort | uniq > old/metadata
        cat ${scat_file} | grep "BEGIN SCATITEM" | sort | uniq > metadata
+       cp metadata ${scat_file}.metadata
        FILE_DIFF=$( diff old/metadata metadata || echo "" )
        if [[ ${FILE_DIFF} = "" ]]; then
          cat old/${scat_file} | grep "HEADER=" | awk '{printf("%%s%%s\n", $2,$3);}' | sort | uniq > old/scat_dates
@@ -1105,74 +1487,143 @@ END_INPUT
          ENDD=$(cat old/scat_dates | awk '{ field = $NF }; END{ print field }')
          if [[ ${STARTDATE}00 -gt ${ENDD} ]]; then
             echo "Archived scat file ${scat_file} will be appended"
-            cat old/${scat_file} >> ${scat_file}
-            rm -f old/${scat_file}
-         elif [[ ${ENDDATE}00 -lt ${STARTD} ]]; then
-            echo "Archived scat file ${scat_file} will be appended"
             cat ${scat_file} >> old/${scat_file}
             mv old/${scat_file} ${scat_file}
-         else
+         elif [[ ${ENDDATE}00 -lt ${STARTD} ]]; then
+            echo "Archived scat file ${scat_file} will be appended"
+            cat old/${scat_file} >> ${scat_file}
             rm -f old/${scat_file}
-            replace=true
+         else
+            gzip old/${scat_file}
+            mv old/${scat_file}.gz to_replace/.
          fi
        else
          echo "The metadata have changed. A new scatter file is being generated"
-         rm -f old/${scat_file}
-         replace=true
+         gzip old/${scat_file}
+         mv old/${scat_file}.gz to_replace/.
        fi
      fi
      if [[ $SCAT_PERIOD = true ]] ; then
-       echo ${scat_file} > input.scat
+       cat << END_INPUT > input.scat
+        &input
+         file_in='${scat_file}'
+         /
+END_INPUT
        ${BINS}/obstat_normalize_scat.x < input.scat
        rm -f ${scat_file}
-       LSCAT=`ls ${scat_file}*`
+       LSCAT=$(ls ${scat_file}*)
        mv ${LSCAT} ${scat_file}
      fi
      gzip ${scat_file}
-     if [[ $ECFSDIR = '' ]]; then
-       mv_cmd ${scat_file}.gz ${GRIBDIR}/${scat_file}.gz
-       [[ $replace = true ]] && mv_cmd old/${scat_file}.gz_$today ${GRIBDIR}/${scat_file}.gz_$today
-     else
-       cp_cmd ${scat_file}.gz ${GRIBDIR}/${scat_file}.gz
-       emv -o ${scat_file}.gz ${ECFSDIR}/${scat_file}.gz
-       [[ $replace = true ]] && cp_cmd old/${scat_file}.gz_$today ${GRIBDIR}/${scat_file}.gz_$today
-       [[ $replace = true ]] && emv -o old/${scat_file}.gz_$today ${ECFSDIR}/${scat_file}.gz_$today
-     fi
+     mv ${scat_file}.gz new/.
     done
+
+#   Archive scatter statistics (archive to ecfs only at 00)
+    cd new
+    rc=0; ls scat*${mm}*.gz || rc=$?
+    if [[ $rc -eq 0 ]]  ; then
+      tar cvf ${ARCHIVE_TARFILE}.${mm}.tar scat*${mm}*.gz; rm -f scat*${mm}*.gz
+    fi
+
+    if [[ $ecfs = 'ec:' ]] ; then
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] ; then
+         mv_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar
+       fi
+    elif [[ $ECFSDIR = '' ]]; then
+       [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && mv_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/${ARCHIVE_TARFILE}.$mm.tar
+    else
+       [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && cp_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/${ARCHIVE_TARFILE}.$mm.tar
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar && ${MM} -ne ${NEXTDAYMONTH} ]] ; then
+         emv -o ${ARCHIVE_TARFILE}.$mm.tar ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar
+       elif [[ -f ${ARCHIVE_TARFILE}.$mm.tar && ${HH} -eq 00 ]] ; then
+         emv -o ${ARCHIVE_TARFILE}.$mm.tar ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar
+       fi
+    fi
+    cd ..
+
+#   Save files for which the metadata have changed
+    cd to_replace
+    rc=0; ls scat*${mm}*.gz || rc=$?
+    if [[ $rc -eq 0 ]] ; then
+       tar cvf ${ARCHIVE_TARFILE}.${mm}.tar_$today scat*${mm}*.gz; rm -f scat*${mm}*.gz
+    fi
+
+    if [[ $ecfs = 'ec:' ]] ; then
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar_$today ]] ; then
+        mv_cmd ${ARCHIVE_TARFILE}.$mm.tar_$today ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar_$today
+       fi
+    elif [[ $ECFSDIR = '' ]]; then
+       if [[ -f ${TYPE}_${fbname}.${mm}.tar_$today ]] ; then
+        mv_cmd ${TYPE}_${fbname}.${mm}.tar_$today ${GRIBDIR}/${TYPE}_${fbname}.${mm}.tar_$today
+       fi
+    else
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar_$today ]] ; then
+        emv -o ${ARCHIVE_TARFILE}.$mm.tar_$today ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar_$today
+       fi
+    fi
+    cd ..
   fi
 
 # Treat alarm ascii files
-  if [[ -f list_alarms ]] ; then
+  [[ -f list_alarms ]] && rc=$(cat list_alarms | wc -c)
+  if [[ -f list_alarms && $rc -gt 0 ]] ; then
+    rm -rf old ; rm -rf new ; rm -rf to_replace
+    [[ ! -d old ]] && mkdir -p -m 755 old
+    [[ ! -d new ]] && mkdir -p -m 755 new   # folder for updated files
+    [[ ! -d to_replace ]] && mkdir -p -m 755 to_replace # folder for files to be  replaced after change of metadata
+
+    ARCHIVE_TARFILE=STAT_${fbname}_${EXPVER}_${GRSTREAM}
+
+#   in the beginning of each month remove the files associated to the previous month
+    if [[ ${ECFSDIR} != '' && ${DAY} -eq 01 && ${HH} -eq 00 ]]; then
+      rm -f ${GRIBDIR}/${ARCHIVE_TARFILE}*.tar
+    fi
+
     cat list_alarms_new | sort | uniq > list_alarms
-    for alarm_file in `cat list_alarms | sort | uniq`
+
+    cd old
+    for alarm_file in $(cat $EXEDIR/list_alarms | sort | uniq)
     do
-      cd old
+      mm=$( echo $alarm_file | cut -f2 -d . | cut -c1-6)
+      RETRIEVE=true
+      [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && RETRIEVE=false
       if [[ $ecfs = 'ec:' ]]; then
-         ECDIR_EXIST=`ls_cmd $GRIBDIR/${alarm_file}.gz | grep "No such" | wc -l`
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           ecp $GRIBDIR/${alarm_file}.gz .
-           cp ${alarm_file}.gz ${alarm_file}.gz_$today
-         fi
-      elif [[ $ECFSDIR != '' ]]; then
-         ECDIR_EXIST=`els $ECFSDIR/${alarm_file}.gz | grep "No such" | wc -l`
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           ecp $ECFSDIR/${alarm_file}.gz .
-           cp ${alarm_file}.gz ${alarm_file}.gz_$today
+         rc=0
+         ls_cmd $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+         if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+           ecp $GRIBDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+           tar xvf ${ARCHIVE_TARFILE}.$mm.tar
          fi
       else
-         ECDIR_EXIST=0
-         [[ ! -f $GRIBDIR/${alarm_file}.gz ]] && ECDIR_EXIST=1
-         if [[ ${ECDIR_EXIST} -eq 0 ]] ; then
-           cp $GRIBDIR/${alarm_file}.gz .
-           cp ${alarm_file}.gz ${alarm_file}.gz_$today
+         rc=0
+         ls $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar  || rc=$?
+         if [[ ${rc} -eq 0 && $RETRIEVE = true ]] ; then
+           cp $GRIBDIR/${ARCHIVE_TARFILE}.$mm.tar .
+           tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+         elif [[ ${ECFSDIR} != '' ]]; then
+           rc=0
+           els $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar || rc=$?
+           if [[ ${rc} -eq 0 && $RETRIEVE = true  ]] ; then
+             ecp $ECFSDIR/$mm/${ARCHIVE_TARFILE}.$mm.tar .
+             tar xvf ${ARCHIVE_TARFILE}.$mm.tar
+           fi
          fi
       fi
-      cd ..
     done
-    for alarm_file in `cat list_alarms | sort | uniq`
+    cd ..
+
+#    Save all retrieved files to the new directory. Updated files will be overwritten
+    if [[ -f old/${ARCHIVE_TARFILE}.${mm}.tar ]] ; then
+       cd new
+       tar xvf  $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+       rm -f $EXEDIR/old/${ARCHIVE_TARFILE}.${mm}.tar
+       cd ..
+    fi
+
+    for alarm_file in $(cat list_alarms | sort | uniq)
     do
-     replace=false
-     if [[ -f old/${alarm_file}.gz ]]; then
+     if [[ -f ${alarm_file} ]]; then
+      if [[ -f old/${alarm_file}.gz ]]; then
        gunzip old/${alarm_file}.gz
 #     Check the consistencty of metadata
        cat old/${alarm_file} | grep "# sat" | sort | uniq > old/metadata
@@ -1187,27 +1638,68 @@ END_INPUT
            mv old/${alarm_file} ${alarm_file}
          elif [[ ${ENDDATE}00 -lt ${STARTD} ]]; then
            cat old/${alarm_file} >> ${alarm_file}
-         else
            rm -f old/${alarm_file}
-           replace=true
+         else
+           gzip old/${alarm_file}
+           mv old/${alarm_file}.gz to_replace/.
          fi
        else
-         rm -f old/${alarm_file}
-         replace=true
+         gzip old/${alarm_file}
+         mv old/${alarm_file}.gz to_replace/.
        fi
-     fi
-     gzip ${alarm_file}
-     if [[ $ECFSDIR = '' ]]; then
-       mv_cmd ${alarm_file}.gz ${GRIBDIR}/${alarm_file}.gz
-       [[ $replace = true ]] && mv_cmd old/${alarm_file}.gz_$today ${GRIBDIR}/${alarm_file}.gz_$today
-     else
-       cp_cmd ${alarm_file}.gz ${GRIBDIR}/${alarm_file}.gz
-       emv -o ${alarm_file}.gz ${ECFSDIR}/${alarm_file}.gz
-       [[ $replace = true ]] && emv -o old/${alarm_file}.gz_$today ${ECFSDIR}/${alarm_file}.gz_$today
+      fi
+      gzip ${alarm_file}
+      mv ${alarm_file}.gz new/.
      fi
     done
+
+#   Archive alarm ascii statistics
+    cd new
+    rc=0; ls STAT*${mm}*.gz || rc=$?
+    if [[ $rc -eq 0 ]] ; then
+      tar cvf ${ARCHIVE_TARFILE}.${mm}.tar STAT*${mm}*.gz; rm -f STAT*${mm}*.gz
+    fi
+
+    if [[ $ecfs = 'ec:' ]] ; then
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] ; then
+         mv_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar
+       fi
+    elif [[ $ECFSDIR = '' ]]; then
+       [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] && mv_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/${ARCHIVE_TARFILE}.$mm.tar
+    else
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar ]] ; then
+         cp_cmd ${ARCHIVE_TARFILE}.$mm.tar ${GRIBDIR}/${ARCHIVE_TARFILE}.$mm.tar
+         emv -o ${ARCHIVE_TARFILE}.$mm.tar ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar
+       fi
+    fi
+    cd ..
+
+#   Save files for which the metadata have changed
+    cd to_replace
+    rc=0; ls STAT*${mm}*.gz || rc=$?
+    if [[ $rc -eq 0 ]] ; then
+       tar cvf ${ARCHIVE_TARFILE}.${mm}.tar_$today STAT*${mm}*.gz; rm -f STAT*${mm}*.gz
+    fi
+
+    if [[ $ecfs = 'ec:' ]] ; then
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar_$today ]] ; then
+         mv_cmd ${ARCHIVE_TARFILE}.$mm.tar_$today ${GRIBDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar_$today
+       fi
+    elif [[ $ECFSDIR = '' ]]; then
+       if [[ -f ${TYPE}_${fbname}.${mm}.tar_$today ]] ; then
+         mv_cmd ${TYPE}_${fbname}.${mm}.tar_$today ${GRIBDIR}/${TYPE}_${fbname}.${mm}.tar_$today
+       fi
+    else
+       if [[ -f ${ARCHIVE_TARFILE}.$mm.tar_$today ]] ; then
+        emv -o ${ARCHIVE_TARFILE}.$mm.tar_$today ${ECFSDIR}/$mm/${ARCHIVE_TARFILE}.$mm.tar_$today
+       fi
+    fi
+    cd ..
   fi
-  rm -f fort.* list_gribs* list_scats* list_alarms* *.opt
+# Archiving OK. Remove working files
+  rm -f fort.* *grib* list_scats* list_alarms* *.opt *.metadata old/*
+# Remove working directories
+  rm -rf old new to_replace
  done
 fi
 
@@ -1217,6 +1709,7 @@ fi
 #     6. Run obstat in plotting mode on file $STATFILE
 
 if [[ $STAPLOT = yes ]] ; then
+  use magics++
   strdate=$STARTDATE
   [[ $STARTDATE -lt $ENDDATE ]] && strdate="$STARTDATE-$ENDDATE($TSTEP)"
   [[ -s $STATFILE ]] || {
@@ -1228,7 +1721,7 @@ if [[ $STAPLOT = yes ]] ; then
   [[ -s $STATFILE ]] || {
     echo "***Warning: STATFILE=$STATFILE still not found; ..."
     echo "            trying STATFILE from ecfs"
-    if [[ $STREAM = @(DA|DCDA|SCDA) ]] ; then
+    if [[ $STREAM = @(DA|LWDA|SCDA|ELDA) ]] ; then
       if [[ $CLASS = od ]] ; then
         ecp -o \
          ec:${FSROOT}/obstat/${EXPVER}/$(substring $BASETIME 1 6)/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.txt$PSDIR_SUFFIX $STATFILE || :
@@ -1277,6 +1770,9 @@ if [[ $STAPLOT = yes ]] ; then
    odbfiletype='${ODBFILETYPE}'                # database type : CCMA or ECMA 
            lwrbufrtypes=.true.
    humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
+   lminute=.${LMINUTE}.                        #
+   lwrsoftdefk8=.${LWRSOFTDEFK8}. # write out stat def for statkind = 8
+   gpsvertbin=${GPSVERTBIN}       # vertical bins for RO
    lcoverage=.${LCOVERAGE}.            # to produce input ascii files for data coverage maps
 /
 EONAM
@@ -1300,15 +1796,6 @@ EONAM
     fi
   else
     chmod 664 ps $STATFILE
-    if [[ $PLOT_RMS = true ]] ; then
-      cp ps ps.gksplot  # gksplot erases the file after printing it !!!
-      if [[ $CLASS = od ]] ; then
-#       lpr -U $OWNER -P ps_oa_a3 -J obstat ps.gksplot
-        echo "Paper printing disabled. The plots are available on the intranet"
-      else        
-        gksplot -u $OWNER -p A3 -j obstat ps.gksplot
-      fi
-    fi
     cp -f ps ${PSDIR}/${EXPVER}${BASETIME}${STREAM}${ENDA_SUFFIX}obstat.ps$PSDIR_SUFFIX
     set +vx
     echo "BEGIN OBS STATISTICS"
@@ -1331,6 +1818,7 @@ fi
 
 # Only plot at every WEBPLOTINTERVAL day
 if [ $( echo $TASK | cut -c1-6) = "obtime" ] ; then
+  use magics++
   . plot_functions
   plot_interval || exit 0
 fi
@@ -1339,7 +1827,7 @@ fi
 startcheck=$( echo $STARTDATE | cut -c1-8)
 endcheck=$( echo $ENDDATE | cut -c1-8)
 if [[ $startcheck = $endcheck ]] ; then
-  endcheck=`newdate -D $endcheck +1` 
+  endcheck=$(newdate -D $endcheck +1)
   ENDDATE=${endcheck}00
 fi
 
@@ -1362,7 +1850,7 @@ EOF
   
   $BINS/obstat_timeseries || exit
  
-  if [[ -f condition_number_$EXPVER.ps && $STREAM = @(DCDA|SCDA) ]] ; then
+  if [[ -f condition_number_$EXPVER.ps && $STREAM = @(LWDA|SCDA) ]] ; then
     mv condition_number_$EXPVER.ps condition_number_${EXPVER}_${STREAM}.ps 
   fi 
 
@@ -1370,7 +1858,7 @@ EOF
   export PLOT_DIR=${EXEDIR}/condition
   export TYPEDIR='condition'
   export TYPE='condition'
-  if [[ $ERA_MODE = true ]] ; then
+  if [[ $LMON_ERA = true ]] ; then
     export MONPERIOD=$( echo $ENDDATE | cut -c1-4)
   else
     export MONPERIOD=''
@@ -1380,65 +1868,65 @@ EOF
    
   $BINS/create_vmr.pl  $BINS  $FOLDER  condition $VMRDIR 'Condition numbers'
    
-  if [[ $WEBPLOTS = true ]] ; then
-    cd $VMRDIR
-    /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
-  fi
+  cd $VMRDIR
+  /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
+
+  rm -f $EXEDIR/condition/*.ps
 
 fi
 
 if [[ $VARBC_PARAMS = true ]] ; then
+
   varbcparam_dir=$EXEDIR/varbcparam
   [[ -d $varbcparam_dir ]] || mkdir $varbcparam_dir
   cd $varbcparam_dir
 
   # Produce varbc time series files
+  # Process the varbc file and delete it
 
-  $BINS/varbc_merge.pl -e $EXPVER -d .
-  $BINS/varbc_sort.pl -e $EXPVER -d .
+  python $BINS/varbc_merge_sort.py -e $EXPVER -d .
+  rm -f ${varbcparam_dir}/varbc${EXPVER}*
+
 
   # Produce varbc time series postscript files
 
-  for SDIR in $( ls -p1 | grep "/" ) ; do
+
+   for SDIR in $( ls -p1 | grep "/" ) ; do
+    SDIR=$( echo $SDIR | sed 's/\/$//g' )
+    echo SDIR $SDIR
     cd $varbcparam_dir/$SDIR
-    for FILE in $( cat found_list ) ; do
-  
-      PARM=$( echo $FILE | sed 's/_/ /g' )
-  
-      OBS1=$( echo $PARM | awk '{print $3}' )
-      OBS2=$( echo $PARM | awk '{print $4}' )
-      OBS=${OBS1}"_"${OBS2}
-      LEV=$( echo $PARM | awk '{print $5}' )
-  
+    for FILE in $( ls varbc_${EXPVER}_${SDIR}* ) ; do
+
+      # First remove duplicates (produced after re-run of the obtime_varbc task)
+      sort -u $FILE > $FILE.tmp ; mv $FILE.tmp $FILE 
+
+      OBS=$( echo $FILE | sed "s/varbc_${EXPVER}_//g" )
+
       cat > timeseries.nam << EOF
 &namtsplot
 lvarbcparam=T,
 DATADIR='.',
-obstype='$OBS',
+cvarbctitle='$OBS',
 expver='$EXPVER',
 stream='$STREAM',
-plev='$LEV',
 idate='$STARTDATE',
 fdate='$ENDDATE',
 lrebase_biascor=$LREBASEBIASCOR,
 lmoving_average=$LMOVINGAVERAGE,
 /
 EOF
-  
-      $BINS/obstat_timeseries || exit
-  
+
+    $BINS/obstat_timeseries || exit
+
     done
 
-
-    SDIR=$( echo $SDIR | sed 's/\/$//g' )
-    echo SDIR $SDIR
     SDIRUNDERSCORE=$( echo $SDIR | sed 's/-/_/g' )
     echo SDIRUNDERSCORE $SDIRUNDERSCORE
     export WEBPACKAGE=${EXPVER}
     export PLOT_DIR=${EXEDIR}/varbcparam
     export TYPEDIR=$SDIR
     export TYPE=$SDIR
-    if [[ $ERA_MODE = true ]] ; then
+    if [[ $LMON_ERA = true ]] ; then
       export MONPERIOD=$( echo $ENDDATE | cut -c1-4)
     else
       export MONPERIOD=''
@@ -1448,10 +1936,12 @@ EOF
    
     $BINS/create_vmr.pl $BINS $FOLDER  varbc $VMRDIR 'VarBC predictors'
         
-    if [[ $WEBPLOTS = true ]] ; then
-      cd $VMRDIR
-      /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
-    fi
+    # Publish varbc timeseries
+    cd $VMRDIR
+    /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
+
+    # Remove ps files
+    rm -f $varbcparam_dir/$SDIR/*.ps
 
   done
 
@@ -1459,7 +1949,7 @@ fi
 
 if [[ $TIMESERIES = true ]] ; then
 
-  if [[ $OWNER = eras ]] ; then
+  if [[ $ERAFS = true ]] ; then
     OBTIMEDIR=$ERAPRODUCTS/$EXPVER/obtime ; export OBTIMEDIR
   else
     OBTIMEDIR=$SCRATCH/$EXPVER/obtime ; export OBTIMEDIR
@@ -1472,6 +1962,12 @@ if [[ $TIMESERIES = true ]] ; then
     TYPEDIR=obtime_$OBSTYPE
     [[ -d $TYPEDIR   ]] || mkdir $TYPEDIR || \
                  { echo "ERROR - cannot create $TYPEDIR" ; exit 1 ;}
+
+    if [[ $LMACC = true ]] ; then
+      /bin/rm -f $TYPEDIR/${EXPVER}_*_GLOBE_*
+      /bin/rm -f $TYPEDIR/${EXPVER}_*_N_Hemis_*
+      /bin/rm -f $TYPEDIR/${EXPVER}_*_S_Hemis_*
+    fi
     /bin/rm -f $TYPEDIR/${EXPVER}_*
 
     if [[ $OBSTYPE = @(UPPERAIR|SURF|SATOB|SCAT) ]] ; then
@@ -1498,6 +1994,13 @@ if [[ $TIMESERIES = true ]] ; then
       LSEPARATE=T
     fi
 
+#   Run obtime on TMPDIR. Produced ps files to copy back 
+    TMP_EXEDIR=${TRUE_TMPDIR:-$EXEDIR}
+    cd $TMP_EXEDIR ;
+    [[ -d $TYPEDIR ]] || mkdir $TYPEDIR
+    cp $OBTIMEDIR/*.txt .  || echo "Files already there"
+    OBTIMEDIR=$TMP_EXEDIR
+
     if [[ $OBSTYPE = USAGE ]] ; then
       $BINS/obstat2timeplot.pl -s 3 -e $EXPVER -d $OBTIMEDIR -c $TYPEDIR -f 2 -u number -h $SEP -tfirst $STARTDATE -tlast $ENDDATE
 
@@ -1518,7 +2021,7 @@ if [[ $TIMESERIES = true ]] ; then
       $BINS/obstat2timeplot.pl -p $OBSTYPE -s 2 -f 1:2:5:9 -e $EXPVER -d $OBTIMEDIR -c $TYPEDIR -u total -tfirst $STARTDATE -tlast $ENDDATE
 
     elif [[ $OBSTYPE = Retrieved_Gases || $OBSTYPE = Retrieved_AK_Gases ]] ; then
-      $BINS/obstat2timeplot.pl -p SBUV:SCIAMACHY:GOME:GOMOS:MOPITT:MODIS:MIPAS:OMI:SEVIRI:IASI:IASI_CO:MLS \
+      $BINS/obstat2timeplot.pl -p SBUV:SCIAMACHY:GOME:GOMOS:MOPITT:MODIS:MIPAS:OMI:SEVIRI:IASI_CO:MLS:TANSO \
                                -s 0 -f 1:2:5:9:12 -e $EXPVER -d $OBTIMEDIR -c $TYPEDIR -u total \
                                -tfirst $STARTDATE -tlast $ENDDATE
 
@@ -1548,22 +2051,24 @@ if [[ $TIMESERIES = true ]] ; then
         PARM=$( echo $FILE | sed 's/:/ /g' )
         EXPVER=$( echo $PARM | awk '{print $1}' )
         OBS=$( echo $PARM | awk '{print $2}' )
-        if [ $LEVDATA = T ] ; then
+        LEV_OR_NOT=$( echo $PARM | awk '{print $4}' )
+        if [[ $LEV_OR_NOT = 'FG' ||  $LEV_OR_NOT = 'number' ]] ; then
+           LEV=""
+           LEVPLOT=${LEV}
+           AREA=$( echo $PARM | awk '{print $3}' )
+           FLAGFILTER=$( echo $PARM | awk '{print $5}' )
+        else
            LEV=$( echo $PARM | awk '{print $3}' )
            LEVPLOT=${LEV}_
-          AREA=$( echo $PARM | awk '{print $4}' )
-        else
-           LEV=""
-           LEVPLOT=""
-           AREA=$( echo $PARM | awk '{print $3}' )
+           AREA=$( echo $PARM | awk '{print $4}' )
+           FLAGFILTER=$( echo $PARM | awk '{print $6}' )
         fi
-        FLAGFILTER=$( echo $PARM | awk '{print $6}' )
         [[ $FLAGFILTER = "" ]]  && FLAGFILTER=5
 
         #
         OBS4=$( echo $OBS | cut -c1-4)
         OBS5=$( echo $OBS | cut -c1-5)
-        if [[ ! (($OBS4 = TEMP || $OBS5 = PILOT) && $TSTEP = 6) && ! ($OBSTYPE = USAGE) && FILL_GAPS = yes  ]] ; then
+        if [[ ! (($OBS4 = TEMP || $OBS5 = PILOT) && $TSTEP = 6) && ! ($OBSTYPE = USAGE) && $FILL_GAPS = yes  ]] ; then
           for datafile in ${EXPVER}*${OBS}_${LEVPLOT}${AREA}*; do
             $BINS/fill_gaps.pl $datafile
           done
@@ -1620,48 +2125,42 @@ EOF
       done
     fi
 
-    echo "Produced $OBSTYPE timeseries plot in $EXEDIR/$TYPEDIR"
-
-  done
-
-
-  
-  for OBSTYPE in ${ts_obstypes} ; do
-
-    TYPE=$OBSTYPE
-    TYPEDIR=obtime_$OBSTYPE
-
-    cd $EXEDIR/$TYPEDIR
-
-    if [[ -s found_list ]] ; then
+    if [[ -s $OBTIMEDIR/$TYPEDIR/found_list ]] ; then
       TYPEDIRUNDERSCORE=$( echo $TYPEDIR | sed 's/-/_/g' )
-  
+
       export WEBPACKAGE=${EXPVER}
       export PLOT_DIR=${EXEDIR}
       export TYPEDIR
       export USER
       export EXPVER
       export TYPE
-      if [[ $ERA_MODE = true ]] ; then
+      if [[ $LMON_ERA = true ]] ; then
         export MONPERIOD=$( echo $ENDDATE | cut -c1-4)
       else
         export MONPERIOD=''
       fi
       FOLDER=$( echo $TYPEDIR | sed 's/-/_/g' )_${MONPERIOD}.vmr
-      VMRDIR=$WROOT/$EXPVER/web
-  
+      VMRDIR=$OBTIMEDIR
+
       if [[ $OBSTYPE = USAGE ]] ; then
         $BINS/create_vmr.pl $BINS  $FOLDER  obcount $VMRDIR 'Data usage'
       else
         $BINS/create_vmr.pl $BINS  $FOLDER  obtime $VMRDIR 'Departures'
       fi
-            
-      if [[ $WEBPLOTS = true ]] ; then
-         cd $VMRDIR
-        /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
-      fi
+
+      # Publish the timeseries
+      cd $VMRDIR
+      /usr/local/lib/metops/vmr/webplots_ifs $WEBPACKAGE $FOLDER || true
     fi
+
+    echo "Produced $OBSTYPE timeseries plot in $EXEDIR/$TYPEDIR"
+
   done
-  
 
 fi
+
+# Remove "big" ODB files from EXEDIR
+if [[ $STREAM != ELDA || ${ENDA_MEMBER} -ne 0 ]]; then
+  rm -rf $EXEDIR/*.odb
+fi
+

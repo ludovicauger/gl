@@ -30,7 +30,7 @@ USE yomsats,  ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_MSU, msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
                    & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
                    & msensor_MWTS,msensor_MWHS,  msensor_MWRI, &
-                   & msensor_WINDSAT, &
+                   & msensor_WINDSAT, msensor_AMSR2, &
                    & MSENSOR_CHANCOUNT
 
 USE varbc_table, ONLY: CSTART_MODE
@@ -115,11 +115,11 @@ LOGICAL            :: lbc_allsky, lcoldstart_allsky
 LOGICAL            :: lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
                     & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
                     & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   &
-                    & lbc_WINDSAT
+                    & lbc_WINDSAT, lbc_AMSR2
 INTEGER(KIND=JPIM) :: nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
                     & nbg_MWTS, nbg_MWHS,  nbg_MWRI, &
                     & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   &
-                    & nbg_WINDSAT
+                    & nbg_WINDSAT, nbg_AMSR2
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
@@ -131,10 +131,10 @@ NAMELIST /NAMVARBC_ALLSKY/ yconfig, &
                       & lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
                       & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
                       & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   & 
-                      & lbc_WINDSAT,                               &
+                      & lbc_WINDSAT, lbc_AMSR2,                    &
                       & nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
                       & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   & 
-                      & nbg_WINDSAT, lconst, lmode, lmaskrs, ncstart_allsky 
+                      & nbg_WINDSAT, nbg_AMSR2, lconst, lmode, lmaskrs, ncstart_allsky 
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -258,6 +258,11 @@ DO ic = 1, 12
   yconfig(msensor_AMSRE, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
+DO ic = 1, 14
+  yconfig(msensor_AMSR2, ic)%nparam = 8
+  yconfig(msensor_AMSR2, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+ENDDO
+
 DO ic = 1, 9
   yconfig(msensor_TMI, ic)%nparam = 9
   yconfig(msensor_TMI, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,14/) 
@@ -304,6 +309,7 @@ lbc_MHS      = .true.
 lbc_SSMI     = .true.
 lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
+lbc_AMSR2    = .true.
 lbc_TMI      = .true.
 lbc_MWTS     = .true.
 lbc_MWHS     = .true.
@@ -322,6 +328,7 @@ nbg_MWRI     = 2000
 nbg_SSMI     = 2000 
 nbg_SSMIS    = 2000 
 nbg_AMSRE    = 2000 
+nbg_AMSR2    = 2000 
 nbg_TMI      = 2000 
 nbg_WINDSAT  = 2000
 
@@ -360,6 +367,7 @@ IF (.NOT. (lbc_allsky .AND. lbc_MHS  )) yconfig(msensor_MHS  ,:)%nparam = 0
 IF (.NOT. (lbc_allsky .AND. lbc_SSMI )) yconfig(msensor_SSMI ,:)%nparam = 0 
 IF (.NOT. (lbc_allsky .AND. lbc_SSMIS)) yconfig(msensor_SSMIS,:)%nparam = 0 
 IF (.NOT. (lbc_allsky .AND. lbc_AMSRE)) yconfig(msensor_AMSRE,:)%nparam = 0 
+IF (.NOT. (lbc_allsky .AND. lbc_AMSR2)) yconfig(msensor_AMSR2,:)%nparam = 0 
 IF (.NOT. (lbc_allsky .AND. lbc_TMI  )) yconfig(msensor_TMI  ,:)%nparam = 0
 IF (.NOT. (lbc_allsky .AND. lbc_MWTS )) yconfig(msensor_MWTS ,:)%nparam = 0
 IF (.NOT. (lbc_allsky .AND. lbc_MWHS )) yconfig(msensor_MWHS ,:)%nparam = 0
@@ -373,6 +381,7 @@ yconfig(msensor_MHS  ,:)%nbgstdv = nbg_MHS
 yconfig(msensor_SSMI ,:)%nbgstdv = nbg_SSMI    
 yconfig(msensor_SSMIS,:)%nbgstdv = nbg_SSMIS   
 yconfig(msensor_AMSRE,:)%nbgstdv = nbg_AMSRE   
+yconfig(msensor_AMSR2,:)%nbgstdv = nbg_AMSR2   
 yconfig(msensor_TMI  ,:)%nbgstdv = nbg_TMI     
 yconfig(msensor_MWTS ,:)%nbgstdv = nbg_MWTS
 yconfig(msensor_MWHS ,:)%nbgstdv = nbg_MWHS

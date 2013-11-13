@@ -6,7 +6,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
@@ -19,7 +19,7 @@
 %include <setup.h>
 %include <mars.h>
 %include <tmpdir.h>
-
+%include <cycle_times>
 #========================================================================
 #  Define scripts
 #========================================================================
@@ -31,12 +31,26 @@ cat  >$TMPDIR/archive_wave  <<\_eof_archive_wave
 %include <archive_wave>
 _eof_archive_wave
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-chmod u+x $TMPDIR/*
+  if [[ $LCHEM = true ]] ; then
+    cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
 
+    cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+  fi
+
+fi
+
+chmod u+x $TMPDIR/*
+INIWINOFFSET=${INIWINOFFSET:=0}
 # VAREPS Definitions
 EPSINISTEP=%EPSINISTEP:0%
 export WAMRESOL=%EPSWAMRESOL:$WAMRESOL%
@@ -53,8 +67,12 @@ inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
 type=%ARCHTYPE%
 
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 stream=${STREAM:=da}
 number=""
+if [[ $LENKF = true ]] ; then
+  number="number=0,"
+fi
 iter=""
 diag=""
 
@@ -132,7 +150,7 @@ elif [ $type = sf ] ; then
   fi
 
   diag=${diag},
-elif [ $stream = ENDA ] ; then
+elif [ $stream = ELDA ] ; then
   number="number=0/TO/${ENDANENSFCLONG},"
 fi
 
@@ -150,31 +168,56 @@ fi
 cd $FDBDIR/$TASK
 
 #========================================================================= 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi
 
-if [[ $LGHG = true ]] ; then
-  ghgsfc=${ghg_sfc}
-  ghgtc=${ghg_tc}
+  if [[ $LGHG = true ]] ; then
+    ghgsfc=${ghg_sfc}
+    ghgtc=${ghg_tc}
+  else
+    ghgsfc=""
+    ghgtc=""
+  fi
+  if [[ $LCHEM = true ]] ; then
+    chemtc=${chem_tc_mars}
+  else
+    chemtc=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    grgtc=${grg_tc}
+  else
+    grgtc=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    aerosfcextra=""
+    aerosfc=${aero_sfc}
+    aeroaod=${aero_aod}
+    aeropm=${aero_pm}
+  else
+    aerosfc=""
+    aeroaod=""
+    aeropm=""
+    aerosfcextra=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    tracsfc=${trac_sfc}
+    tractc=${trac_tc}
+  else
+    tracsfc=""
+    tractc=""
+  fi
 else
   ghgsfc=""
   ghgtc=""
-fi
-if [[ $LGRG = true ]] ; then
-  grgtc=${grg_tc}
-else
   grgtc=""
-fi
-if [[ $LAERO = true ]] ; then
-  aerosfcextra=""
-  aerosfc="/31.210/32.210/33.210/34.210/35.210/36.210/37.210/38.210/39.210/40.210/41.210/42.210/52.210/53.210/54.210"
-else
+  chemtc=""
   aerosfc=""
+  aeroaod=""
+  aeropm=""
   aerosfcextra=""
-fi
-if [[ $LTRAC = true ]] ; then
-  tracsfc=${trac_sfc}
-  tractc=${trac_tc}
-else
   tracsfc=""
   tractc=""
 fi
@@ -182,16 +225,20 @@ fi
 extr1=""
 if [[ $type != cv ]] ; then
   [ "$SFCEXTRAPP" != "0" ] &&  extr1="/$SFCEXTRAPP"
- if [[ $LAERO = true ]] ; then
-  extr1=${aerosfcextra}
+ if [[ $LMACC = true ]] ; then
+   if [[ $LAERO = true ]] ; then
+    extr1=${aerosfcextra}
+   fi
  fi
 fi
 
 if [ "${SFCFIELDS}" != "" ] ; then
-  ggparam="${SFCFIELDS}$extr1${ghgsfc}${ghgtc}${grgtc}${tracsfc}${tractc}${aerosfc}"
+  ggparam="${SFCFIELDS}$extr1${ghgsfc}${ghgtc}${grgtc}${chemtc}${tracsfc}${tractc}${aerosfc}${aeroaod}${aeropm}"
 else
-  ggparam="$extr1${ghgsfc}${ghgtc}${grgtc}${tracsfc}${tractc}"
+  ggparam="$extr1${ghgsfc}${ghgtc}${grgtc}${chemtc}${tracsfc}${tractc}${aerosfc}${aeroaod}${aeropm}"
 fi
+# archive also surface pressure if ERA_POSTPROC is set
+[[ $ERA_POSTPROC == true ]] && ggparam="${ggparam}/134"
 ggparam=`echo $ggparam | sed -e 's/^\///g'`
 
 i=1
@@ -219,7 +266,7 @@ do
     EPSBRF_C=%EPSBRF_C:0%
     EPSERF_C=%EPSERF_C:0%
     steps=`echo "$EPSBRF_B $PPFRQ $EPSERF_B" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
-    if [[ $EPSNLEGS = 3 ]] ; then
+    if [[ $EPSNLEGS = 3 && $EPSBRF_C != $EPSERF_C ]] ; then
       steps2=`echo "$EPSBRF_C $PPFRQ $EPSERF_C" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
       steps="$steps$steps2"
     fi
@@ -232,7 +279,19 @@ do
     begin=$((begin+CHUNKS))
     end=$((erf/PPFRQ))
   fi
-
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
   marsgen << EOF > marsshell${i}
 
 verb,
@@ -247,6 +306,7 @@ verb,
         $REFDATE
         $diag
         $iter
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
@@ -265,10 +325,26 @@ EOF
 done
 
 ####### archive overlap accumulated interpolated fields (table 230)
+%include <vareps.h>
+# NB: - vareps.h defines acc_fields_vareps
+#     - this is the list of accumulated fields that will be re-set if VAREPS-LEG is greater than 1.
+#     - the list MUST be compatible with the list of post-processed SFC fields defined in full_data_eps
+#       in modeleps and modeleps_nemo
 
 if [[ $epsoverlap != 0 ]] ; then
-
-  acc_fields_vareps="142.230/143.230/144.230/145.230/146.230/147.230/169.230/178.230/179.230/180.230/181.230/182.230/197.230/198.230/205.230"
+  
+  acc_fields_t230=""
+  theSep=""
+  for theField in $(echo $acc_fields_vareps | tr '/' ' ' ); do
+    if [[ ${#theField} -eq 6 ]]; then
+      theField3=$( substring $theField 4 6 )
+    else
+      theField3=$theField
+    fi
+    f230=${theField3}.230
+    acc_fields_t230="${acc_fields_t230}${theSep}${f230}"
+    theSep="/"
+  done
   step=$EPSERF_B
   if [[ $EPSNLEGS = 3 ]] ; then
     step="$step/$EPSERF_C"
@@ -285,11 +361,12 @@ verb,
         levtype = sfc,
         step    = ${step},
         $REFDATE
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
         level   = off,
-        param   = ${acc_fields_vareps},
+        param   = ${acc_fields_t230},
         fdb_retrieve@database=${fdbprefix} fdb,
         archive@disp    = old,
         pass    = "${USER}xxx"
@@ -300,8 +377,7 @@ EOF
 fi
 
 #========================================================================= 
-setev fdb
-
+xevent fdb
 if [[ "$WAVE" = "yes" ]] ; then
   # variable controlling the introduction of the new levtype for the waves
   wamnewlvtp=${WAMNEWLVTP:=false}
@@ -359,7 +435,7 @@ if [[ "$WAVE" = "yes" ]] ; then
   fi
 
   archive_wave -t %ARCHTYPE% -s $wstream $step_opt1 $ens_opt $hc_opt
-  if [[$step_opt1 != $step_opt2 ]] ; then
+  if [[ $step_opt1 != $step_opt2 ]] ; then
     archive_wave -t %ARCHTYPE% -s $wstream $step_opt2 $ens_opt $hc_opt
   fi
 

@@ -1,0 +1,83 @@
+%manual
+
+  libnemo: create NEMO libraries and standalone executables.
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <perforce.h>
+%include <tmpdir.h>
+
+# Sync client
+
+q2change=""
+[[ $Q2CHANGELIST -ne 0 ]] && q2change="//depot/...@$Q2CHANGELIST"
+$P4_COMMAND sync $q2change  ||  {
+  p4login -f
+  $P4_COMMAND sync $q2change
+}
+
+BUILDDIR=$Q2CLIENTROOT
+if [[ $ARCH = ibm_power* ]]; then
+  module load netcdf
+else
+  print "ARCH not considered"
+  exit 1
+fi
+export PLATFORM=${ARCH}
+
+# FCM need special perl on power7
+if [[ $ARCH = ibm_power7 ]]; then
+  PATH=/usr/local/apps/perl/5.14.2e/64m/bin:$PATH
+fi
+
+F90_DEBUG=${F90_DEBUG:-0}
+if [[ $F90_DEBUG = 1 ]]; then
+  PLATFORM=${PLATFORM}_noopt
+elif  [[ $F90_DEBUG = 2 ]]; then
+  PLATFORM=${PLATFORM}_nans_c
+elif  [[ $F90_DEBUG = 3 ]]; then
+  PLATFORM=${PLATFORM}_noopt_nans_c
+elif  [[ $F90_DEBUG = 4 ]]; then
+  PLATFORM=${PLATFORM}_nanq
+fi
+
+which xlf90_r
+
+cd $BUILDDIR/nemo/build
+
+./fcmtmake.ksh -t $BUILDDIR
+
+cd $BUILDDIR/nemofcm_build/${PLATFORM}_tools/build/bin
+
+for e in \
+mppcomb fbcomb fbsel fbstat fbmatchup \
+enact2fb corio2fb bufr2fb sla2fb vel2fb rapidgrid2fb \
+omona trpmona cdfstats pert_wstr_orca pert_sst_orca \
+icecdamp fbsuperob fbmergedup fbthin fbargofix adcp2fb \
+fbdaysplit fbsuperobfix cdfvT
+do
+  cp ${e}.exe $BINS/${e}
+done
+
+cd $BUILDDIR/nemo/build
+
+./fcmimake.ksh -t $BUILDDIR
+
+cd $BUILDDIR/nemofcm_build/${PLATFORM}_interpolate/build/bin
+
+for e in \
+remapfluxes remapsst remaporcatogauss
+do
+  cp ${e}.exe $BINS/${e}
+done
+
+%include <endt.h>
+%include <step2.h>

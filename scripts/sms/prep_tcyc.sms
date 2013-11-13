@@ -1,0 +1,90 @@
+%manual
+
+  tcyc - create tropical storm data from coupled run
+
+OPERATORS:
+
+    this task is below pop family, so this task can be
+    - set complete during week-ends
+    - left aborted until mentioning it to an analyst 
+      next working day.
+
+ANALYST:
+
+    this task is generated from mofc tcyc, it generates a tar
+    file to be postprocessed as a replacement scheme of tc family.
+
+    Cihan is the contact point in Metops.
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 6000
+# QSUB -lM 1000Mb
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <grib_def.h>
+%include <chunk.h>
+
+
+case $ARCH in
+ibm_power* ) cd $TMPDIR
+BINS="";;
+*)
+%include <ocean.h>
+%include <setup_oc.h>
+ADIR=$OCODBROOT
+system=$OCSYSTEM
+method=$OCMETHOD
+typeset -Z2 system method
+BINS=$OCUTILS/
+;;
+esac
+
+name=tcyc
+FCLENGTH=%FCLENGTH:$FCLENGTH%
+dirname=${name}_${FCLENGTH}
+
+if [[ ! -d ${ADIR}/$dirname ]] ; then
+    mkdir -p ${ADIR}/$dirname
+fi
+
+path=${ADIR}/$dirname/$EXPVER
+
+
+if [[ $FSFAMILY = '/longrange' ]] ; then
+
+
+  mkdir -p $path/fc
+  mkdir -p $path/$BASETIME
+  mkdir -p $path/$BASETIME/fc
+  num=0
+  while [[ $num -lt $FCTOTAL ]] ; do
+   typeset -Z3 num
+    mkdir -p $path/fc/$num
+   (( num=num+1 )) 
+  done
+else
+
+  mkdir -p $path/pf 
+  mkdir -p $path/cf
+  mkdir -p $path/$BASETIME
+  mkdir -p $path/$BASETIME/cf
+  mkdir -p $path/$BASETIME/pf
+
+  num=1
+  while [[ $num -lt $EPSMEMBERS ]] ; do
+    typeset -Z3 num
+    mkdir -p $path/$BASETIME/pf/$num
+    (( num=num+1 )) 
+  done
+fi
+
+%include <endt.h>
+%include <step2.h>
+

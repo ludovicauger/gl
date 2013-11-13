@@ -32,10 +32,10 @@ set -v
   export OBJECT_MODE=32
   export CPU_TYPE=ia32
 
-#  export ODB_VERSION=new
-  export ODB_VERSION=CY33R1.007
 
-  use odb
+#AF  export ODB_VERSION=CY33R1.007
+
+#AF  use odb
 fi
 
 set +v

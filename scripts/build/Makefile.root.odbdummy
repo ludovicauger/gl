@@ -13,6 +13,4 @@ $(CCPATHODB)/module $(CCPATHODB)/compiler\
 
 PRECOMVPATH = \
 $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/odb
-
-
+$(FMODROOT)/$(CYCLE)/odb  $(subst -I, , $(ODB_CXX_INCLUDE))

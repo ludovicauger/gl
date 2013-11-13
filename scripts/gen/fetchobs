@@ -1,5 +1,5 @@
 :
-#fetchobs         version:  20100513
+#fetchobs         version:  20120305
 set -euxv
 
 #=======================================================================
@@ -22,6 +22,8 @@ set -euxv
 #=======================================================================
 set +v 
 
+%include <cycle_times>
+
 #=======================================================================
 #   Define dates when observation types become available in ECFS
 #=======================================================================
@@ -40,7 +42,7 @@ date_atov=1998070300
 date_metbufr89=1999012500         # date from when CSR in MARS in BUFR subtype 89
 date_qscat=2000022400
 date_iscat=2200022400
-date_oscat=2200022400
+date_oscat=2011032512            # date from when we receive L2B Bufr from KNMI
 date_sst_05=2001050918
 date_gome_start=2001101200
 date_goesimg=2001102400           # date of first GOES CSR (in ECFS)
@@ -48,6 +50,7 @@ date_era40_mars_end=2002010100
 date_modisterra=2002070400
 date_airs=2002101500
 date_amsre=2002101500
+date_amsr2=2012070300
 date_era40_sbuv_end=2002123118
 date_era40_mars_atovs_end=2003010100
 date_wmo_mars=2003010100
@@ -72,6 +75,7 @@ date_mls_start=2006010100         # date of first MLS data
 date_mls_start_dcda=2009031600    # date of first MLS DCDA data
 date_wmonoaa=2006020100           # date of first WMO NOAA14/NOAA15 satids 
 date_met9=2006061812              # date of first MET9 data
+date_met9_asr=2009030700          # date of first MET9 allsky radiance data
 date_goes11=2006062712            # date when GOES WEST changes from 10 to 11
 date_gpsro=2006081100             # date when COSMIC gpsro data available
 date_tmi=2006081112
@@ -82,6 +86,10 @@ date_ascatl2=2007102512           # date of first Level-2   ASCAT (in ECFS)
 date_ascat_ears=2008091106        # date of first DA   EARS-ASCAT (in ECFS)
 date_ascat_ears_dcda=2009040100   # date of first DCDA EARS-ASCAT (in ECFS)
 date_ascat_sm=2009040100          # date of first ASCAT soil moisture to be used
+date_ascatb_sm=2012120600         # date of first ASCATB soil moisture to be used
+date_ascatb=2012103000            # date of first Level-1b   ASCAT MetOp-B (in ECFS
+date_ascatbl2=2099010100          # date of first Level-2   ASCAT MetOp-B (in ECFS)
+date_ascatb_ears=2099010100       # date of first      EARS-ASCAT MetOp-B (in ECFS)
 date_avhrrwinds=2006122100
 date_iasi=2007022712              # date of first IASI data
 date_omi_start=2007032100         
@@ -90,16 +98,25 @@ date_ostia=2007102012             # date of first OSTIA sst analysis
 date_pacrars=2007121400
 date_gome2_start=2007122012         
 date_modis_aod_nrt=2008080100
-date_gosat_start=2009072800
-date_gosat_end=2009102912
+date_nexrad=2009071700            # date of first bufr NEXRAD
+date_gosat_ch4_start=2010010100
+date_gosat_co2_start=2010010100
 date_windsat=2008110100           # date of windsat data
 date_noaa19sbuv_start=2009060312       
 date_ssmis=2009081900
-date_nesdis_4km=2009030100
-date_vass_start=2009120300        # date of first FY3A IRAS, MWTS, MWHS data
+date_nesdis_4km=2009030100        # NESDIS 4km reprocessed snow in dap ECFS
+date_nesdis_time_00utc=2010110100 # NESDIS 4km product available at 00UTC
+date_smos=2009111700              # date of first bufr SMOS
 date_mtsat2csr=2010061512         # date first MTSAT2 CSR
+date_nesdis_ec_4km=2010080112     # NESDIS 4km reprocessed snow in ECFS
+date_vass_start=2010091700        # date of first FY3A IRAS, MWTS, MWHS data
 date_mwri_start=2109120300        # date of first FY3A MWRI data
-date_smos=2099112500              # date of first bufr SMOS
+date_sbuv_go3_nrt=2011010100      # date after which SBUV NRT data are used in MACC
+date_goes15=2012011100
+date_atms=2012062700
+date_cris=2012062700
+date_goes14=2012092700
+date_met10_asr=2012103000
 
 # dates controlling wave data access to be shared by fetchobs and wave_getobs
 %include <wave_data_dates>
@@ -126,7 +143,7 @@ dateai_grad=1999010100
 dateai_reo3=2001082800
 dateai_qscat=2002012300
 dateai_iscat=2202012300
-dateai_oscat=2202012300
+dateai_oscat=2011111500
 dateai_goes=2002040900
 dateai_gome=2002040900
 dateai_modisterra=2003011400
@@ -147,6 +164,7 @@ dateai_goes11winds=2006071000
 dateai_met9winds=2006071000
 dateai_goes11=2006080300
 dateai_met9=2006080300
+dateai_met9_asr=2012061900
 dateai_smhi_baltic_ci=2006082200
 dateai_goes39umwinds=2006120800
 dateai_toz_msg8=2006121200
@@ -156,6 +174,7 @@ dateai_amsre=2006121200
 dateai_tmi=2006121200
 dateai_iasi=2007060512
 dateai_ascat=2007060600
+dateai_ascatb=2012120600
 dateai_mtsatcsr=2007110600
 dateai_omi=2007110600
 dateai_gome2=2008060300
@@ -168,14 +187,29 @@ dateai_mls=2009060200
 dateai_ascatl2=2009090800
 dateai_ascat_ears=2009090800
 dateai_ascat_sm=2009090800
+dateai_ascatb_sm=2012120600
+dateai_ascatbl2=2099010100
+dateai_ascatb_ears=2099010100
 dateai_noaa19sbuv=2010062200       
-dateai_smos=2099090100
-dateai_vass=3009052712        
+dateai_ssmis=2010110900
+dateai_vass=2010110900
+dateai_windsat=2010110900
+dateai_nesdis_4km=2010110900
+dateai_mtsat2csr=2011011112
+dateai_smos=2013071712
 dateai_mwri=3009052712      
-dateai_ssmis=3006121200
-dateai_windsat=3006121200
-dateai_mtsat2csr=2099060212
-
+dateai_nexrad=2011111500
+dateai_goes15=2012011800            
+dateai_atms=2012091800
+dateai_cris=2012091800
+dateai_goes14=2012100200
+dateai_met10_asr=2012103000
+dateai_sbuv_21layer=2013050912    # Date of switch from 6-layer to 21-layer in operations
+#=========================================================================
+# end dates
+#========================================================================
+date_end_qscat=2010010100
+date_end_smhi_baltic_ci=2010020500    # date of last SMHI ci data set
 #=======================================================================
 #   Set type of SAR data: ers (default) or envisat (ASAR)
 #=======================================================================
@@ -185,7 +219,12 @@ sat_sar=${SAT_SAR:=envisat}
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi
+fi
 
 #=======================================================================
 #   ERA40 observation types which have not yet been archived to MARS
@@ -196,7 +235,7 @@ sat_sar=${SAT_SAR:=envisat}
 
 if [[ $OBPATH = era40 ]] || \
    [[ $LREO3 = true  &&  $BASETIME -lt $dateai_reo3 ]] || \
-   [[ $LGRG = true ]] ; then
+   [[ $LMACC = true ]] ; then
    
 #  delete 2 month old observations
   
@@ -233,6 +272,8 @@ fi
 
 if [[ $obstream = DA ]] ; then
   stream=""
+elif [[ $obstream = ENDA ]] ; then
+  stream="/DCDA"
 else
   stream="/${obstream}"
 fi
@@ -252,34 +293,13 @@ fi
 #   Loop over 6 hour time slots
 #=======================================================================
 
-slot_length=6
-half_period=$(( PERIOD / 2 ))
+half_period=$(( PERIOD_OBS / 2 ))
 
-half_slot=$(( slot_length / 2 ))
-slots_end=$half_slot
-slots_start=$(( -half_slot ))
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
+yyyymmddhh=$( newdate $BASETIME $hinc )
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + slot_length ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - slot_length ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_slot ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
 yyyymmdd=$( substring  $yyyymmddhh  1  8 )
 yyyymm=$( substring  $yyyymmddhh  1  6 )
 yyyy=$( substring  $yyyymmddhh  1  4 )
@@ -289,7 +309,6 @@ dd=$( substring  $yyyymmddhh  7  8 )
 hh=$( substring  $yyyymmddhh  9  10 )
 
 i=1
-
 while [[ $i -le $no6htsl ]] 
 do
   wdir=$( NEWWDIR  $hinc )
@@ -312,24 +331,24 @@ do
 #=======================================================================
 
   if [[ $filter_ed = true  ||  $OBPATH = @(MARS|era40) ]] ; then
-    start_datehour=`newdate $yyyymmddhh -${half_slot}`
+    start_datehour=`newdate $yyyymmddhh -${half_period}`
     start_date=`echo $start_datehour  | cut -c1-8`
     start_hour=`echo $start_datehour  | cut -c9-10`
 
     if [[ $filter_ed = true ]] ; then
       end_slot=$ed_cutoff_min
     else
-      end_slot=$(( half_slot * 60 ))
+      end_slot=$(( half_period * 60 ))
     fi
 
     end_yyyymmddhhmm=$( dateincr -m ${yyyymmddhh}00 ${end_slot} )
     end_date=`echo $end_yyyymmddhhmm  | cut -c1-8`
-    end_hhmm=`echo $end_yyyymmddhhmm  | cut -c9-10`
+    end_hour=`echo $end_yyyymmddhhmm  | cut -c9-10`
 
     if [[ $start_date != $end_date ]] ; then
-      end_hhmm1=2400
+      end_hour1=24
     else
-      end_hhmm1=$end_hhhmm
+      end_hour1=$end_hour
     fi
 
     if [[ $filter_ed = true ]] ; then
@@ -409,7 +428,7 @@ EOF
         yyyymmddhh_4=$(newdate $yyyymmddhh -3)
         yyyymmdd_4=$( substring  $yyyymmddhh_4  1  8 )
         hh_4=$( substring  $yyyymmddhh_4  9  10 )
-        mars  <<-EOF
+        $MARS_CMD  <<-EOF
 		retrieve,
 		  type=ob,date=$yyyymmdd_4,time=${hh_4}55,range=370,expect=any,
 		  obstype=213,expver=0001,target="$wdir/WWV"
@@ -427,7 +446,7 @@ EOF
         yyyymmddhh_4=$(newdate $yyyymmddhh -3)
         yyyymmdd_4=$( substring  $yyyymmddhh_4  1  8 )
         hh_4=$( substring  $yyyymmddhh_4  9  10 )
-        mars  <<-EOF
+        $MARS_CMD  <<-EOF
 		retrieve,
 		  type=ob,date=$yyyymmdd_4,time=${hh_4}55,range=370,expect=any,
 		  obstype=214,expver=0001,target="$wdir/JAS"
@@ -450,13 +469,31 @@ EOF
         yyyymmddhh_4=$(newdate $yyyymmddhh -3)
         yyyymmdd_4=$( substring  $yyyymmddhh_4  1  8 )
         hh_4=$( substring  $yyyymmddhh_4  9  10 )
-        mars  <<-EOF
+        $MARS_CMD  <<-EOF
 		retrieve,
 		  type=ob,date=$yyyymmdd_4,time=${hh_4}55,range=370,expect=any,
 		  obstype=216,expver=0001,target="$wdir/JA2"
 		EOF
       fi
       touch $wdir/JA2
+
+      # use CryoSat-2 mars data of type=observation (if available) or get them from ecfs
+      rm -f $wdir/CSB $wdir/CST
+      if [[ $yyyymmddhh -lt $date_cry2_ralt ]] ; then
+        if [[ $yyyymmddhh -ge $date_cry2_emos ]] ; then
+          ecp -o ec:/emos/CRY2/DCDA/${yyyymm}/${ddhh}/CRY20001${yyyymm}${ddhh}.DAT $wdir/CSB  # CryoSat-2 not yet received
+        fi
+      else
+        yyyymmddhh_4=$(newdate $yyyymmddhh -3)
+        yyyymmdd_4=$( substring  $yyyymmddhh_4  1  8 )
+        hh_4=$( substring  $yyyymmddhh_4  9  10 )
+        $MARS_CMD  <<-EOF
+		retrieve,
+		  type=ob,date=$yyyymmdd_4,time=${hh_4}55,range=370,expect=any,
+		  obstype=217,expver=0001,target="$wdir/CSB"
+		EOF
+      fi
+      [[ -f $wdir/CST ]] || touch $wdir/CSB
 
     else
     # as is done in operations
@@ -465,7 +502,7 @@ EOF
           ecp -o ec:/emos/ERS1_RA/DCDA/$yyyymm/$ddhh/URAX0001$yyyymmddhh.DAT \
                  $wdir/ralt  ||  :
         else
-          mars <<-EOF
+          $MARS_CMD <<-EOF
 		retrieve,
 		  type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
 		  obstype=ralt,expver=$BASEVER,target="$wdir/ralt"
@@ -526,6 +563,16 @@ EOF
       fi
       touch $wdir/JA2
 
+#      Fetch wave CryoSat-2 radar altimeter data (if they are not in ralt)
+
+      rm -f $wdir/CSB $wdir/CST
+      if [[ $yyyymmddhh -lt $date_cry2_ralt ]] ; then
+        if [[ $yyyymmddhh -ge $date_cry2_emos ]] ; then
+          ecp -o ec:/emos/CRY2/DCDA/${yyyymm}/${ddhh}/CRY20001${yyyymm}${ddhh}.DAT $wdir/CSB  # CryoSat-2 not yet received
+        fi
+      fi
+      [[ -f $wdir/CST ]] || touch $wdir/CSB
+
     fi
 
   fi
@@ -542,7 +589,7 @@ EOF
           ecp -o ec:/emos/ERS1_WA/DCDA/$yyyymm/$ddhh/UWAX0001$yyyymmddhh.DAT \
                $wdir/wavescat  ||  :
         else
-          mars <<- EOF
+          $MARS_CMD <<- EOF
 		retrieve,
 		  type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
 		  obstype=wavescat,expver=$BASEVER,target="$wdir/wavescat"
@@ -568,7 +615,7 @@ EOF
     elif [[ "$sat_sar" = "envisat" ]] ; then
 #     ## For ENVISAT ASAR Level 1B data:
       if [[ $yyyymmddhh -ge $date_envi_wavesar ]] ; then
-        mars <<- EOF
+        $MARS_CMD <<- EOF
 		retrieve,
 		  type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
 		  obstype=wavesar,expver=$BASEVER,target="$wdir/wavesar"
@@ -597,6 +644,16 @@ EOF
   fi
 
 #=======================================================================
+#=======================================================================
+#   Fetch BUFR data (all kinds: conv, satobs etc...)
+#=======================================================================
+#=======================================================================
+
+ LBUFR=${LBUFR:-true}
+
+ if [[ $LBUFR = true ]] ; then
+
+#=======================================================================
 #   Fetch conventional BUFR data
 #=======================================================================
 
@@ -607,7 +664,7 @@ EOF
         ecp -o ec:/emos/NONBIN/DCDA/$yyyymm/$ddhh/BUFR0001$yyyymmddhh.DAT \
                $wdir/bufr
       else
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,stream=$obstream,
             obstype=bufr,expver=$BASEVER,target="$wdir/bufr".
@@ -767,21 +824,17 @@ EOF
           time=0001/to/${end_hour}00.
 EOF
     fi
-    mars  marsin
+    $MARS_CMD  marsin
     rm  marsin
   elif ( [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -lt $date_era40_mars_end ]] ) ; then
-    if [[ $LERA40_PREODB = true ]] ; then
-      exp=$EXPVER
+    if   [[ $BASETIME -ge 1957090100 && $BASETIME -le 2002083118 ]] ; then
+      exp=0001
     else
-      if   [[ $BASETIME -ge 1957090100 && $BASETIME -le 2002083118 ]] ; then
-        exp=0001
-      else
-        echo "ERA40 conventional observations are not in MARS for this date"
-        exit 1
-      fi
+      echo "ERA40 conventional observations are not in MARS for this date"
+      exit 1
     fi
 
-    mars  <<EOF
+    $MARS_CMD  <<EOF
       retrieve,
         type=ai,date=$yyyymmdd,time=$hh,class=e4,
         obstype=bufr,expver=$exp,target="$wdir/bufr".
@@ -813,7 +866,7 @@ EOF
      if [[ $OBPATH = ops ]] || \
      ( [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -ge $date_era40_mars_atovs_end ]] ) ; then
       if [[ $yyyymmddhh -ge $dateai_tovh ]] ; then
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
             obstype=tovh,expver=$BASEVER,target="$wdir/tovh".
@@ -838,7 +891,7 @@ EOF
             time=0001/to/${end_hour}00.
 EOF
       fi
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
     elif [[ $OBPATH != era40 ]] ; then
       ecp  ec:$OBPATH/tovh${yyyymmddhh}  $wdir/tovh  ||  :
@@ -858,7 +911,7 @@ EOF
           ecp -o ec:/emos/ATOV/DCDA/$yyyymm/$ddhh/ATOV0001$yyyymmddhh.DAT \
                  $wdir/atov  ||  :
         else
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
               obstype=atov,expver=$BASEVER,target="$wdir/atov".
@@ -892,7 +945,7 @@ EOF
             time=0001/to/${end_hour}00.
 EOF
       fi
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
 
     elif [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -lt $date_era40_mars_atovs_end ]] ; then
@@ -904,7 +957,7 @@ EOF
           obstype=tovs1b,
           target="$wdir/atov".
 EOF
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
 
 # if VTPR available
@@ -954,7 +1007,7 @@ EOF
 #=======================================================================
 
     if [[ $yyyymmddhh -ge $dateai_ears ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=amsu_ears,expver=$BASEVER,target="$wdir/amsu_ears".
@@ -996,7 +1049,7 @@ EOF
 
   if [[ $LAMSRE = true ]] ; then
     if [[ $yyyymmddhh -ge $dateai_amsre ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=amsre,expver=$BASEVER,target="$wdir/amsre_aq".
@@ -1021,13 +1074,36 @@ EOF
     fi
   fi
     
+#
+#=======================================================================
+#   Fetch GCOM-W1 AMSR2 data 
+#=======================================================================
+# Should be modified later...
+LAMSR2=true
+
+  if [[ $LAMSR2 = true ]] ; then
+    if [[ $yyyymmddhh -ge $date_amsr2 ]] ; then
+        ecp -o ec:/emos/AMS2/DCDA/$yyyymm/$ddhh/AMS20001$yyyymmddhh.DAT \
+             $wdir/amsr2_gc || :
+    fi
+
+    if [[ $filter_ed = true  &&  -s $wdir/amsr2_gc ]] ; then
+      bufr_filter  -r ed_filter  -i $wdir/amsr2_gc  -o _amsr2_gc_ed
+      if [[ $l2months = true ]] ; then
+        bufr_filter  -r ed2_filter  -i $wdir/amsr2_gc  -o _amsr2_gc_ed2
+        cat  _amsr2_gc_ed2  >> _amsr2_gc_ed
+      fi
+      mv  _amsr2_gc_ed  $wdir/amsr2_gc
+    fi
+  fi
+    
 #=======================================================================
 #   Fetch TMI data 
 #=======================================================================
 
   if [[ $LTMI = true ]] ; then
     if [[ $yyyymmddhh -ge $dateai_tmi ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=tbt,expver=$BASEVER,target="$wdir/tmi".
@@ -1059,7 +1135,7 @@ EOF
           ecp -o ec:/emos/AIRS/DCDA/$yyyymm/$ddhh/AIRS0001$yyyymmddhh.DAT \
                  $wdir/airs  ||  :
         else
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
               obstype=airs,expver=$BASEVER,target="$wdir/airs".
@@ -1085,7 +1161,7 @@ EOF
             time=0001/to/${end_hour}00.
 EOF
       fi
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
     else
       ecp  -o ec:$OBPATH/airs${yyyymmddhh}  $wdir/airs       ||  :
@@ -1119,7 +1195,7 @@ EOF
     if [[ $yyyymmddhh -ge $dateai_iasi ]] && ! $LFULL_IASI ; then
 
       echo "Extracting IASI operational analysis input only"
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
             obstype=iasi_screened,expver=$BASEVER,target="$wdir/iasi".
@@ -1148,14 +1224,14 @@ EOF
 
   if [[ $LIRAS = true || $LMWTS = true || $LMWHS = true ]] ; then
     if [[ $yyyymmddhh -ge $dateai_vass ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=vass,expver=$BASEVER,target="$wdir/vass".
 EOF
     elif [[ $yyyymmddhh -ge $date_vass_start ]] ; then
 
-      ecp -o ec:/emos/FY3A${stream}/$yyyymm/$ddhh/FY3A0001$yyyymmddhh.DAT \
+      ecp -o ec:/emos/FY3A/WMO${stream}/$yyyymm/$ddhh/FY3A0001$yyyymmddhh.DAT \
            $wdir/vass || :
       ecp -o ec:/emos/FY3B${stream}/$yyyymm/$ddhh/FY3B0001$yyyymmddhh.DAT \
            $wdir/vassb || :
@@ -1170,7 +1246,7 @@ EOF
 
   if [[ $LMWRI = true ]] ; then
     if [[ $yyyymmddhh -ge $dateai_mwri ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=mwri,expver=$BASEVER,target="$wdir/mwribt".
@@ -1182,6 +1258,65 @@ EOF
 
     fi
   fi
+
+
+#=======================================================================
+#   Fetch ATMS data
+#=======================================================================
+
+  if [[ $LATMS = true ]] ; then
+    if [[ $yyyymmddhh -ge $dateai_atms ]] ; then
+      $MARS_CMD  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
+          obstype=atms,expver=$BASEVER,target="$wdir/atms".
+EOF
+    elif [[ $yyyymmddhh -ge $date_atms ]] ; then
+      ecp -o ec:/emos/ATMS${stream}/$yyyymm/$ddhh/ATMS0001$yyyymmddhh.DAT \
+          $wdir/atms || :
+    fi
+  fi
+
+#=======================================================================
+#   Fetch CRIS data
+#=======================================================================
+  if [[ $LCRIS = true ]] ; then
+    if [[ $yyyymmddhh -ge $dateai_cris ]] ; then
+      $MARS_CMD  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
+          obstype=cris,expver=$BASEVER,target="$wdir/cris".
+EOF
+    elif [[ $yyyymmddhh -ge $date_cris ]] ; then
+      ecp -o ec:/emos/CRIT${stream}/$yyyymm/$ddhh/CRIT0001$yyyymmddhh.DAT \
+          $wdir/cris || :
+    fi
+  fi
+
+#=======================================================================
+#   Fetch GOES-14 AMVs
+#=======================================================================
+    if [[ $yyyymmddhh -ge $date_goes14  &&  \
+          $yyyymmddhh -lt $dateai_goes14 ]] ; then
+    ecp -o ec:/emos/G14AMV/$yyyymm/$ddhh/G14W0001${yyyymmddhh}.DAT \
+           $wdir/goes14   || :
+     if [[ -s $wdir/goes14 ]] ; then
+       cat $wdir/goes14 >> $wdir/bufr
+       rm -f $wdir/goes14
+     fi
+     fi
+
+#=======================================================================
+#   Fetch MET-10 AMVs
+#=======================================================================
+    if [[ $yyyymmddhh -ge $date_met10_asr && $yyyymmddhh -lt $dateai_met10_asr ]] ; then   
+    ecp -o ec:/emos/AMVE${stream}/$yyyymm/$ddhh/AMVE0001${yyyymmddhh}.DAT \
+           $wdir/met10   || :
+     if [[ -s $wdir/met10 ]] ; then
+       cat $wdir/met10 >> $wdir/bufr
+       rm -f $wdir/met10
+     fi
+     fi
 
 #=======================================================================
 #   Fetch METEOSAT and GOES geostationary radiance BUFR data
@@ -1203,7 +1338,7 @@ EOF
             ecp -o ec:/emos/GRAD/DCDA/$yyyymm/$ddhh/GRAD0001$yyyymmddhh.DAT \
                    $wdir/grad  ||  :
           else
-            mars  <<EOF
+            $MARS_CMD  <<EOF
               retrieve,
                 type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
                 obstype=$met_obs_type,expver=$BASEVER,
@@ -1229,7 +1364,7 @@ EOF
 EOF
         fi
 
-        mars  marsin
+        $MARS_CMD  marsin
         rm  marsin
         
       fi
@@ -1297,6 +1432,24 @@ EOF
              cat $wdir/grad.goes.$yyyymmddhh >> $wdir/grad
     fi
 
+    # fetch GOES14 data from ECFS (for period prior to archiving)
+    if [[ $yyyymmddhh -ge $date_goes14  &&  \
+          $yyyymmddhh -lt $dateai_goes14 ]] ; then
+      ecp -o ec:/emos/G14CSBT/$yyyymm/$ddhh/G14R0001${yyyymmddhh}.DAT \
+             $wdir/grad.goes.$yyyymmddhh || :
+      [[ -s $wdir/grad.goes.$yyyymmddhh ]] && \
+             cat $wdir/grad.goes.$yyyymmddhh >> $wdir/grad
+    fi
+
+    # fetch GOES15 data from ECFS (for period prior to archiving)
+    if [[ $yyyymmddhh -ge $date_goes15  &&  \
+          $yyyymmddhh -lt $dateai_goes15 ]] ; then
+      ecp -o ec:/emos/G15CSBT${stream}/$yyyymm/$ddhh/CS150001${yyyymmddhh}.DAT \
+             $wdir/grad.goes.$yyyymmddhh || :
+      [[ -s $wdir/grad.goes.$yyyymmddhh ]] && \
+             cat $wdir/grad.goes.$yyyymmddhh >> $wdir/grad
+    fi
+
     # fetch MTSAT_1R data from ECFS (for period prior to archiving)
     if [[ $yyyymmddhh -ge $date_mtsatcsr  &&  \
           $yyyymmddhh -lt $dateai_mtsatcsr ]] ; then
@@ -1304,6 +1457,54 @@ EOF
              $wdir/grad.mtsat.$yyyymmddhh || :
       [[ -s $wdir/grad.mtsat.$yyyymmddhh ]] && \
              cat $wdir/grad.mtsat.$yyyymmddhh >> $wdir/grad
+    fi
+
+#=======================================================================
+#   Remove MET9 CSR between 2006 and 2009 (cannot be used in IFS)
+#=======================================================================
+if [[ $yyyymmddhh -ge $date_met9 && $yyyymmddhh -lt $date_met9_asr ]] ; then
+    # Use bufr_filter to remove ID 56 from mars retrieved buffer
+    cat > filter_request <<EOF
+IDEN    1 56
+EOF
+       [[ -s $wdir/grad ]]  &&  \
+        bufr_filter -r filter_request -i $wdir/grad -o $wdir/grad.dont_use -t $wdir/grad.rest
+        rm -f $wdir/grad.dont_use
+       [[ -s $wdir/grad.rest ]]  &&  \
+        mv -f $wdir/grad.rest $wdir/grad
+        rm -f filter_request
+fi
+
+#=======================================================================
+#   Fetch ASR BUFR data
+#=======================================================================
+if [[ $yyyymmddhh -ge $date_met9_asr && $yyyymmddhh -lt $dateai_met9_asr ]] ; then
+###
+    # Use bufr_filter to remove ID 56 from mars retrieved buffer
+    cat > filter_request <<EOF
+IDEN    1 56
+EOF
+       [[ -s $wdir/grad ]]  &&  \
+        bufr_filter -r filter_request -i $wdir/grad -o $wdir/grad.dont_use -t $wdir/grad.rest
+        rm -f $wdir/grad.dont_use
+       [[ -s $wdir/grad.rest ]]  &&  \
+        mv -f $wdir/grad.rest $wdir/grad
+        rm -f filter_request
+####
+   ecp -o ec:/emos/MASR/$yyyymm/$ddhh/MASR0001${yyyymmddhh}.DAT \
+          $wdir/asr.$yyyymmddhh || :
+   [[ -s $wdir/asr.$yyyymmddhh ]] && \
+         cat $wdir/asr.$yyyymmddhh >> $wdir/grad  # do not overwrite on CSR file
+fi
+
+#=======================================================================
+#   Fetch ASR BUFR data from MET-10
+#=======================================================================
+    if [[ $yyyymmddhh -ge $date_met10_asr && $yyyymmddhh -lt $dateai_met10_asr ]] ; then   
+    ecp -o ec:/emos/ASRE/$yyyymm/$ddhh/ASRE0001${yyyymmddhh}.DAT \
+          $wdir/asr.met10.$yyyymmddhh || :
+    [[ -s $wdir/asr.met10.$yyyymmddhh ]] && \
+         cat $wdir/asr.met10.$yyyymmddhh >> $wdir/grad  # do not overwrite on CSR file
     fi
 
     # fetch MTSAT_2 data from ECFS (for period prior to archiving)
@@ -1341,7 +1542,7 @@ EOF
           ecp -o ec:/emos/ERS1_WI/DCDA/$yyyymm/$ddhh/UWIX0001$yyyymmddhh.DAT \
                  $wdir/scat  ||  :
         else
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
               obstype=scat,expver=$BASEVER,target="$wdir/scat".
@@ -1379,7 +1580,7 @@ EOF
             time=0001/to/${end_hour}.
 EOF
       fi
-      mars  marsin
+      $MARS_CMD  marsin
       rm  marsin
     elif [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -lt $date_era40_mars_end ]] ; then
       cat  >marsin  <<EOF
@@ -1387,7 +1588,7 @@ EOF
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=DA,
           obstype=scat,expver=$exp,target="$wdir/scat".
 EOF
-      mars  marsin
+      $MARS_CMD  marsin
       rm  marsin
     else
       ecp  ec:$OBPATH/scat${yyyymmddhh}  $wdir/scat  ||  :
@@ -1410,8 +1611,8 @@ EOF
 #  as obstype=137, but without the rain flag information needed by the
 #  quality control.
 #======================================================================
-
-    if [[ $yyyymmddhh -ge $date_qscat ]] ; then
+    rm -f $wdir/qscat
+    if [[ $yyyymmddhh -ge $date_qscat && $yyyymmddhh -le $date_end_qscat ]] ; then
 
       if [[ $OBPATH = ops ]] ; then
         if [[ $yyyymmddhh -ge $dateai_qscat ]] ; then
@@ -1419,7 +1620,7 @@ EOF
             ecp -o ec:/emos/QSCA/DCDA/$yyyymm/$ddhh/QSCA0001$yyyymmddhh.DAT \
                    $wdir/qscat  ||  :
           else
-            mars  <<EOF
+            $MARS_CMD  <<EOF
               retrieve,
                 type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
                 obstype=138,expver=$BASEVER,target="$wdir/qscat".
@@ -1452,7 +1653,7 @@ EOF
               time=00/to/${end_hour}.
 EOF
         fi
-        mars  marsin  ||  :
+        $MARS_CMD  marsin  ||  :
         rm  marsin
       fi
 
@@ -1464,16 +1665,17 @@ EOF
 
       if [[ $OBPATH = ops ]] ; then
         if [[ $yyyymmddhh -ge $dateai_oscat ]] ; then
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
-              obstype=135,expver=$BASEVER,target="$wdir/oscat".
+              obstype=138,expver=$BASEVER,target="$wdir/oscat".
 EOF
-        elif [[ $yyyymmddhh -ge $date_oscat ]] ; then
-          ecp  ec:$opath/isca  $wdir/oscat  ||  :
-        fi
-
-        if [[ $filter_ed = true  &&  -s $wdir/oscat ]] ; then
+	elif [[ $yyyymmddhh -ge $date_oscat ]] ; then
+        ecp -o ec:/emos/OSCA${stream}/$yyyymm/$ddhh/OSCA0001$yyyymmddhh.DAT \
+               $wdir/oscat ||  :
+      fi
+        
+	if [[ $filter_ed = true  &&  -s $wdir/oscat ]] ; then
           bufr_filter  -r ed_filter  -i $wdir/oscat  -o _oscat_ed
           if [[ $l2months = true ]] ; then
             bufr_filter  -r ed2_filter  -i $wdir/oscat  -o _oscat_ed2
@@ -1487,7 +1689,7 @@ EOF
           retrieve,
             type=ob,date=${start_date},
             time=${start_hour}01/to/${end_hour1}00,
-            obstype=135,target="$wdir/oscat".
+            obstype=138,target="$wdir/oscat".
 EOF
         if [[ ${start_date} != ${end_date} ]] ; then
           cat  >>marsin  <<EOF
@@ -1496,7 +1698,7 @@ EOF
               time=00/to/${end_hour}.
 EOF
         fi
-        mars  marsin  ||  :
+        $MARS_CMD  marsin  ||  :
         rm  marsin
       fi
 
@@ -1507,7 +1709,7 @@ EOF
     if [[ $OBPATH = ops ]] || \
      ( [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -ge $date_era40_mars_end ]] ) ; then
       if [[ $yyyymmddhh -ge $dateai_ascat ]] ; then
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
             obstype=139,expver=$BASEVER,target="$wdir/ascat".
@@ -1549,6 +1751,28 @@ EOF
         fi
       fi
 
+#     Retrieve ASCAT-B L1B data from ECFS
+      if [[ $yyyymmddhh -ge $date_ascatb && $yyyymmddhh -lt $dateai_ascatb ]] ; then
+        ecp -o ec:/emos/ASBL/${stream}/$yyyymm/$ddhh/ASBL0001$yyyymmddhh.DAT \
+               $wdir/ascatb ||  :
+        if [[ -s $wdir/ascatb ]] ; then
+           echo 'PAT test ascatb l1b cat'
+           cat $wdir/ascatb >> $wdir/ascat   # append to ascat stream
+           rm -f $wdir/ascatb
+        fi
+      fi
+#     Add ASCATB soil-moisture
+      if [[ $yyyymmddhh -ge $date_ascatb_sm && $yyyymmddhh -lt $dateai_ascatb_sm ]] ; then
+           echo 'PAT test ascatb sm 1'
+        ecp -o ec:/emos/ASLB${stream}/$yyyymm/$ddhh/ASLB0001$yyyymmddhh.DAT \
+               $wdir/ascatb_sm ||  :
+        if [[ -s $wdir/ascatb_sm ]] ; then
+           echo 'PAT test ascatb sm2'
+           cat $wdir/ascatb_sm >> $wdir/ascat   # append to ascat stream
+           rm -f $wdir/ascatb_sm
+        fi
+      fi
+
     else
       ecp  ec:$OBPATH/ascat${yyyymmddhh}  $wdir/ascat  ||  :
     fi
@@ -1575,7 +1799,7 @@ EOF
           ecp -o ec:/emos/SSBT/DCDA/$yyyymm/$ddhh/SSBT0001$yyyymmddhh.DAT \
                  $wdir/ssbt  ||  :
         else
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
               obstype=ssbt,expver=$BASEVER,target="$wdir/ssbt".
@@ -1589,7 +1813,7 @@ EOF
             type=ai,date=$yyyymmdd,time=$hh,
             obstype=ssbt,target="$wdir/ssbt".
 EOF
-        mars  marsin  ||  :
+        $MARS_CMD  marsin  ||  :
         rm  marsin
       fi
 
@@ -1619,10 +1843,10 @@ EOF
             time=00/to/${end_hour}.
 EOF
       fi
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
     elif [[ $OBPATH = era40 ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,class=e4,
           obstype=ssbt,expver=$BASEVER,target="$wdir/ssbt".
@@ -1638,7 +1862,7 @@ EOF
 
   if [[ $LSSMIS = true ]] ; then 
     if [[ $yyyymmddhh -ge $dateai_ssmis ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=ssmis,expver=$BASEVER,target="$wdir/ssmisbt".
@@ -1664,7 +1888,7 @@ EOF
 
   if [[ $LWINDSAT = true ]] ; then 
     if [[ $yyyymmddhh -ge $dateai_windsat ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=windsat,expver=$BASEVER,target="$wdir/windsatbt".
@@ -1687,9 +1911,9 @@ EOF
 #=======================================================================
 #     Get SMOS data from ECFS or MARS
 #=======================================================================
-      
+  if [[ $LSMOS = true ]] ; then      
   if [[ $yyyymmddhh -ge $dateai_smos ]] ; then
-    mars  <<EOF
+    $MARS_CMD  <<EOF
       retrieve,
         type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
         obstype=smos,expver=$BASEVER,target="$wdir/smos".
@@ -1697,6 +1921,62 @@ EOF
   elif [[ $yyyymmddhh -ge $date_smos ]] ; then
     ecp -o ec:/emos/SMOS${stream}/$yyyymm/$ddhh/SMOS0001$yyyymmddhh.DAT \
            $wdir/smos || :
+  fi
+  fi
+#=======================================================================
+#   Fetch NEXRAD BUFR 4-km rain rate data
+#=======================================================================
+
+  if [[ $LGBRAD = true && $LNEXRAD = true ]] ; then
+    if [[ $yyyymmddhh -ge $dateai_nexrad ]] ; then
+      $MARS_CMD  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
+          obstype=nexrad_rr,expver=$BASEVER,target="$wdir/nexrad_rr".
+EOF
+    elif [[ $yyyymmddhh -ge $date_nexrad ]] ; then
+      ecp -o ec:/emos/e/USRR${stream}/$yyyymm/$ddhh/USRR0001${yyyymmddhh}.DAT \
+             $wdir/nexrad_rr || :
+    fi
+  fi
+
+#=============================================================================
+#   Fetch BUFR SYNOP raingauge data (two times to derive 6h/12h accumulations 
+#   from overlapping 6/12 and 12/24h accumulations (for some countries).
+#   Note: This only works for DCDA given current set-up of 4D-Var window.
+#=============================================================================
+
+  if [[ $LRAINGG = true ]] ; then
+    if [[ ${LSYNOP_RGG} = true ]] ; then
+
+      START_WINDOW_4D=`newdate $BASETIME -${WINDOW_OFFSET_4D}`
+
+      synop_date=`newdate $yyyymmddhh -3`
+      synop_hh=`echo $synop_date | cut -c9-10`
+      synop_date=`echo $synop_date | cut -c1-8`
+      synop_date_m6=`newdate $yyyymmddhh -9`
+      synop_hh_m6=`echo $synop_date_m6 | cut -c9-10`
+      synop_date_m6=`echo $synop_date_m6 | cut -c1-8`
+  
+      $MARS_CMD <<EOF
+        retrieve,
+            type       = ob,
+            repres     = bu,
+            obstype    = sa/sa2/s/s2,
+            date       = ${synop_date_m6},
+            time       = ${synop_hh_m6},
+            target     = "$wdir/synop_bufr${i}_1",
+            range      = 360,
+            process    = local
+        
+        retrieve,
+            date       = ${synop_date},
+            time       = ${synop_hh},
+            target     = "$wdir/synop_bufr${i}_2",
+            process    = local
+
+EOF
+    fi
   fi
 
 #=======================================================================
@@ -1710,7 +1990,7 @@ EOF
           ecp -o ec:/emos/SBUV/DCDA/$yyyymm/$ddhh/SBUV0001$yyyymmddhh.DAT \
                  $wdir/reo3  ||  :
         else
-          mars  <<EOF
+          $MARS_CMD  <<EOF
             retrieve,
               type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
               obstype=reo3,expver=$BASEVER,target="$wdir/reo3".
@@ -1754,9 +2034,9 @@ EOF
         end_hh_o3=$( substring  $end_datehour_o3 9 10 )
 
         if [[ $start_dd_o3 -eq $end_dd_o3 ]] ; then
-          end_hour=$end_hh_o3
+          end_hourg=$end_hh_o3
         else
-          end_hour=23
+          end_hourg=23
         fi
 
         rm -f $wdir/??????????????.el2 $wdir/reo3_gome $wdir/gome.el2
@@ -1764,7 +2044,7 @@ EOF
         o3date="${start_yyyymm_o3}${start_dd_o3}"
         typeset -RZ2 ii
         typeset -i count=$start_hh_o3
-        while [[ $count -le $end_hour ]] ; do
+        while [[ $count -le $end_hourg ]] ; do
           ii=$count
           ecp ec:$o3path/${o3date}${ii}????.el2  $wdir/.        || :
           cat   $wdir/${o3date}${ii}????.el2  >> $wdir/gome.el2 || :
@@ -1773,11 +2053,11 @@ EOF
         done
 
         if [[ $start_yyyymmdd_o3 -lt $end_yyyymmdd_o3 ]] ; then
-          end_hour=$end_hh_o3
+          end_hourg=$end_hh_o3
           count=0
           o3path="/oparch/gome_reo3/${end_yyyymm_o3}/${end_dd_o3}"
           o3date="${end_yyyymm_o3}${end_dd_o3}"
-          while [[ $count -le $end_hour ]] ; do
+          while [[ $count -le $end_hourg ]] ; do
             ii=$count
             ecp ec:$o3path/${o3date}${ii}????.el2 $wdir/.        || :
             cat   $wdir/${o3date}${ii}????.el2 >> $wdir/gome.el2 || :
@@ -1801,24 +2081,26 @@ EOF
       fi
 
 #   Get extra KNMI SCIA data and RAL GOME profiles for MACC reanalysis
-      if [[ $LGRG = true  && $yyyymm -le 200403 ]] ; then
-        cd $WORK/sbuv
-        x=$( echo *${yyyymm}* ) ; x=${x%%\**\*}
-        if [[ "$x" = "" ]] ; then
-          ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ksciareo3${yyyy}${mm}.tar || :
-          tar xvf ksciareo3${yyyy}${mm}.tar  || :
-          rm  -f  ksciareo3${yyyy}${mm}.tar
-          if [[ $yyyymm -ge 200301  && $yyyymm -le 200305 ]] ; then
-            ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ralgomepreo3${yyyy}${mm}.tar.old \
-              ralgomepreo3${yyyy}${mm}.tar || :
-          elif [[ $yyyymm -le 200212 ]]; then
-            ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ralgomepreo3${yyyy}${mm}.tar \
-              ralgomepreo3${yyyy}${mm}.tar || :
+      if [[ $LMACC = true  ]] ; then
+        if [[ $LGRG = true || $LCHEM = true ]] && [[ $yyyymm -le 200403 ]] ; then
+          cd $WORK/sbuv
+          x=$( echo *${yyyymm}* ) ; x=${x%%\**\*}
+          if [[ "$x" = "" ]] ; then
+            ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ksciareo3${yyyy}${mm}.tar || :
+            tar xvf ksciareo3${yyyy}${mm}.tar  || :
+            rm  -f  ksciareo3${yyyy}${mm}.tar
+            if [[ $yyyymm -ge 200301  && $yyyymm -le 200305 ]] ; then
+              ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ralgomepreo3${yyyy}${mm}.tar.old \
+                ralgomepreo3${yyyy}${mm}.tar || :
+            elif [[ $yyyymm -le 200212 ]]; then
+              ecp ec:/ERAS/era40/obs/bufr/reo3/$yyyy/$mm/ralgomepreo3${yyyy}${mm}.tar \
+                ralgomepreo3${yyyy}${mm}.tar || :
+            fi
+            tar xvf ralgomepreo3${yyyy}${mm}.tar  || :
+            rm  -f  ralgomepreo3${yyyy}${mm}.tar
           fi
-          tar xvf ralgomepreo3${yyyy}${mm}.tar  || :
-          rm  -f  ralgomepreo3${yyyy}${mm}.tar
+          cat *${yyyymmdd}${hh}   >> $wdir/reo3  || :
         fi
-        cat *${yyyymmdd}${hh}   >> $wdir/reo3  || :
       fi
       
 #=======================================================================
@@ -1947,7 +2229,7 @@ EOF
 #=======================================================================
       
     if [[ $yyyymmddhh -ge $dateai_envisat_meris ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=envisat_meris,expver=$BASEVER,target="$wdir/envisat_meris".
@@ -2002,7 +2284,7 @@ EOF
             time=00/to/${end_hour}.
 EOF
       fi
-      mars  marsin  ||  :
+      $MARS_CMD  marsin  ||  :
       rm  marsin
     elif [[ $OBPATH = era40 ]] ; then
       [[ -f $wdir/reo3 ]] && rm $wdir/reo3
@@ -2030,7 +2312,7 @@ EOF
 #---------------------------------------------------------------
       if [[ $yyyymmddhh -gt $date_era40_sbuv_end || \
             $yyyymmddhh -ge $dateai_envi ]] ; then
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
             obstype=reo3,expver=$BASEVER,target="$wdir/reo3.ops".
@@ -2042,9 +2324,9 @@ EOF
           cat > filter_request <<EOF
 INST    1            624
 EOF
-          bufr_filter -r filter_request -i $wdir/reo3.ops -o $wdir/reo3.sbuv -t $wdir/rest
+          bufr_filter -r filter_request -i $wdir/reo3.ops -o $wdir/reo3.sbuv -t $wdir/rest_reo3
           cat $wdir/reo3.sbuv >>  $wdir/reo3
-          rm -f filter_request $wdir/rest $wdir/reo3.sbuv
+          rm -f filter_request $wdir/rest_reo3 $wdir/reo3.sbuv
         fi
 
 # Use bufr_filter to extract operational MIPAS data
@@ -2054,9 +2336,9 @@ EOF
 IDEN    1 60
 INST    1            161
 EOF
-          bufr_filter -r filter_request -i $wdir/reo3.ops -o $wdir/reo3.mipas -t $wdir/rest
+          bufr_filter -r filter_request -i $wdir/reo3.ops -o $wdir/reo3.mipas -t $wdir/rest_reo3
           cat $wdir/reo3.mipas >>  $wdir/reo3
-          rm -f filter_request $wdir/rest $wdir/reo3.mipas
+          rm -f filter_request $wdir/rest_reo3 $wdir/reo3.mipas
         fi
 
         rm -f $wdir/reo3.ops
@@ -2108,198 +2390,333 @@ EOF
     else
       ecp  ec:$OBPATH/reo3${yyyymmddhh}  $wdir/reo3  ||  :
     fi
+    
   fi
 
 #=======================================================================
 #     Get MACC data from ECFS
 #=======================================================================
-  if [[ $LREO3 = true && $LGRG = true ]] ; then
+  if [[ $LMACC = true && $LREO3 = true ]] ; then
     rm -rf $wdir/grg  $wdir/reo3_* || :
+
+    PATH_EXTN=""
+    if [[ $obstream = DCDA ]]; then
+      PATH_EXTN="/DCDA"
+    fi
+    
+    if [[ $LREO3 = true ]] && [[ $LGRG = true || $LCHEM = true ]] ; then
 
 #-----------------------
 # GO3 data
 #-----------------------
-# Remove SBUV data from reo3 file to use reprocessed data instead
-    ls -la $wdir/reo3
-    cat > filter_request <<EOF
+      if [[ $LLGO3 = true ]] ; then
+
+        # For MACC NRT: Filter out MLS data and use V.34 data from ecfs instead
+        if [[ $yyyymmddhh -lt 2013010700 ]] ; then 
+          cat > filter_request <<EOF
+INST    1            387
+EOF
+          bufr_filter -r filter_request -i $wdir/reo3 -o $wdir/reo3.mls -t $wdir/rest_reo3
+          mv $wdir/rest_reo3  $wdir/reo3
+          rm -f filter_request $wdir/reo3.mls
+
+          # V.34 MLS data
+          PATH_MLS=/emos/e/MLOZ/v3_nrt_test/
+          ecp -o ec:${PATH_MLS}/$yyyymm/$ddhh/MLOZ0001${yyyymm}${ddhh}.DAT \
+          $wdir/grg ||  :
+
+          cat $wdir/grg >> $wdir/reo3 || :
+          rm -rf $wdir/grg || :
+        fi
+
+        # For MACC NRT analysis: Remove SBUV data from reo3 file to use 21L data instead
+        # 21L SBUV data in operational reo3 file after dateai_sbuv_21layer
+        date_sbuv_21L_macc=2012090100
+        if [[ $yyyymmddhh -ge $date_sbuv_21L_macc  && $yyyymmddhh -lt $dateai_sbuv_21layer ]] ; then
+ 
+          ls -la $wdir/reo3
+          cat > filter_request <<EOF
 INST    1            624
 EOF
-    bufr_filter -r filter_request -i $wdir/reo3 -o $wdir/reo3.sbuv -t $wdir/rest
-    mv $wdir/rest  $wdir/reo3
-    rm -f filter_request $wdir/reo3.sbuv
+          bufr_filter -r filter_request -i $wdir/reo3 -o $wdir/reo3.sbuv -t $wdir/rest_reo3
+          mv $wdir/rest_reo3  $wdir/reo3
+          rm -f filter_request $wdir/reo3.sbuv
 
-# Reprocessed V8 SBUV data
-    PATH_SBUV=/emos/e/SBU8/reproc/noaa17
-    ecp -o ec:${PATH_SBUV}/$yyyymm/$ddhh/SBU80001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
+          # 21L SBUV data
+          PATH_SBUV=/emos/e/SBU8${PATH_EXTN}
+          ecp -o ec:${PATH_SBUV}/$yyyymm/$ddhh/SBU80001${yyyymm}${ddhh}.DAT \
+	      $wdir/grg ||  :
 
-    cat $wdir/grg >> $wdir/reo3 || :
-    rm -rf $wdir/grg || :
+          cat $wdir/grg >> $wdir/reo3 || :
+          rm -rf $wdir/grg || :
+        fi
+      
+        # For MACC reanalysis: Remove SBUV data from reo3 file to use reprocessed data instead
+        if [[ $yyyymmddhh -lt $date_sbuv_go3_nrt ]] ; then
+ 
+          ls -la $wdir/reo3
+          cat > filter_request <<EOF
+INST    1            624
+EOF
+          bufr_filter -r filter_request -i $wdir/reo3 -o $wdir/reo3.sbuv -t $wdir/rest_reo3
+          mv $wdir/rest_reo3  $wdir/reo3
+          rm -f filter_request $wdir/reo3.sbuv
 
-# Change bufr subtype of ozone observations so that they are recognized as MACC ozone 
-    rm -rf $wdir/reo3_go3  ||  :
-    bufr_repack_206t205 -i $wdir/reo3 -o $wdir/reo3_go3
+          # Reprocessed V8 SBUV data
+          PATH_SBUV=/emos/e/SBU8/reproc/noaa17
+          ecp -o ec:${PATH_SBUV}/$yyyymm/$ddhh/SBU80001${yyyymm}${ddhh}.DAT \
+	      $wdir/grg ||  :
+
+          cat $wdir/grg >> $wdir/reo3 || :
+          rm -rf $wdir/grg || :
+        fi
+      
+        # Change bufr subtype of ozone observations so that they are recognized as MACC ozone 
+        rm -rf $wdir/reo3_go3  ||  :
+        bufr_repack_206t205 -i $wdir/reo3 -o $wdir/reo3_go3
+
+        # remove operational ozone observation if IFS O3 is not used
+        if [[ $LOZONE = false ]] ; then
+          rm -rf $wdir/reo3 || :
+        fi
+      fi
 
 #-----------------------
 # CO data
 #-----------------------
-# MOPITT CO
-    PATH_MOPITT=/oparch/gems/mopitt_co/version4/bufr_ext/col # V4 CO total columns with AK
-    ecp -o ec:${PATH_MOPITT}/$yyyymm/$ddhh/GCH50001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
+      if [[ $LLCO = true ]] ; then
+        # MOPITT CO
+        date_mopitt_co_nrt_v5=2012121900
 
-    cat $wdir/grg >> $wdir/reo3_co || :
-    rm -rf $wdir/grg || :
+        if [[ $yyyymmddhh -ge $date_mopitt_co_nrt_v5 ]] ; then
+          PATH_MOPITT=/emos/MPC5${PATH_EXTN} # V5 NRT CO total columns with AK
+          ecp -o ec:${PATH_MOPITT}/$yyyymm/$ddhh/MPC50001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        else
+          PATH_MOPITT=/oparch/gems/mopitt_co/version5/bufr_ext/col # V5 offline CO total columns with AK
+          ecp -o ec:${PATH_MOPITT}/$yyyymm/$ddhh/GCH50001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        fi
+        cat $wdir/grg >> $wdir/reo3_co || :
+        rm -rf $wdir/grg || :
 
-# IASI CO (Service D'Aeronomie)
-    date_iasi_co_nrt=2009021100
-    if [[ $yyyymmddhh -ge $date_iasi_co_nrt ]] ; then
-      PATH_IASI=/emos/IFCO/DCDA                        # NRT IASI data
-      ecp -o ec:${PATH_IASI}/$yyyymm/$ddhh/IKCO0001${yyyymm}${ddhh}.DAT \
+        # IASI CO (Service D'Aeronomie)
+        date_iasi_co_nrt=2011010100
+        if [[ $yyyymmddhh -ge $date_iasi_co_nrt ]] ; then
+          PATH_IASI=/emos/IKCO${PATH_EXTN}                        # NRT IASI AK data
+          ecp -o ec:${PATH_IASI}/$yyyymm/$ddhh/IKCO0001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        else
+ #        PATH_IASI=/oparch/gems/iasi/aero_co/bufr_ext      # offline IASI data
+          PATH_IASI=/oparch/gems/iasi/aero_co_reproc/bufr_ext
+          ecp -o ec:${PATH_IASI}/$yyyymm/$ddhh/GCH50001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        fi
+        cat $wdir/grg >> $wdir/reo3_co || :
+        rm -rf $wdir/grg || :
+
+     fi
+
+#-----------------------
+# NO2 data
+#-----------------------
+      if [[ $LLNO2 = true ]] ; then
+        # SCIAMACHY NO2
+        PATH_SCIA=/oparch/gems/sciamachy/knmi_no2/tropo_col/bufr_ext  # NO2 tropo. columns
+        ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
           $wdir/grg ||  :
-    else
-      PATH_IASI=/oparch/gems/iasi/aero_co/bufr_ext      # offline IASI data
-      ecp -o ec:${PATH_IASI}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
-    fi
-    cat $wdir/grg >> $wdir/reo3_co || :
-    rm -rf $wdir/grg || :
+        cat $wdir/grg >> $wdir/reo3_no2 || :
+        rm -rf $wdir/grg || :
 
-# SCIAMACHY CO Bremen
-    PATH_SCIA=/oparch/gems/sciamachy/brem_co/bufr_ext/all        # CO total columns
-    ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
-    cat $wdir/grg >> $wdir/reo3_co || :
-    rm -rf $wdir/grg || :
+        # OMI NO2
+        date_omi_no2_nrt=2009082600
+        if [[ $yyyymmddhh -ge $date_omi_no2_nrt ]] ; then
+          PATH_OMI=/emos/KOND${PATH_EXTN}  # NO2 NRT tropo. columns
+          ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/KOND0001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        else
+          PATH_OMI=/oparch/gems/omi/knmi_no2/col3/tropo_col/bufr_ext  # NO2 offline tropo. columns
+          ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        fi
+        cat $wdir/grg >> $wdir/reo3_no2 || :
+        rm -rf $wdir/grg || :
 
-# SCIAMACHY NO2
-    PATH_SCIA=/oparch/gems/sciamachy/knmi_no2/tropo_col/bufr_ext  # NO2 tropo. columns
-    ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
-    cat $wdir/grg >> $wdir/reo3_no2 || :
-    rm -rf $wdir/grg || :
-
-# OMI NO2
-    date_omi_no2_nrt=2009082600
-    if [[ $yyyymmddhh -ge $date_omi_no2_nrt ]] ; then
-      PATH_OMI=/emos/KOND/DCDA  # NO2 NRT tropo. columns
-      ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/KOND0001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
-    else
-      PATH_OMI=/oparch/gems/omi/knmi_no2/col3/tropo_col/bufr_ext  # NO2 offline tropo. columns
-      ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
-    fi
-    cat $wdir/grg >> $wdir/reo3_no2 || :
-    rm -rf $wdir/grg || :
-
-# GOME2 NO2
-    PATH_GOME2=/oparch/gems/gome2/knmi_no2/tropo_col/bufr_ext  # NO2 tropo. columns
-    ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
-    cat $wdir/grg >> $wdir/reo3_no2 || :
-    rm -rf $wdir/grg || :
+       # GOME2 NO2
+        date_gome2_no2_nrt=2010071200
+        if [[ $yyyymmddhh -ge $date_gome2_no2_nrt ]] ; then
+          PATH_GOME2=/emos/G2ND${PATH_EXTN}  # NO2 tropo. columns
+          ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/G2ND0001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        else
+          PATH_GOME2=/oparch/gems/gome2/knmi_no2/tropo_col/bufr_ext  #
+          ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        fi
+        cat $wdir/grg >> $wdir/reo3_no2 || :
+        rm -rf $wdir/grg || :
+ 
+      fi
 
 #-----------------------
 # HCHO data
 #-----------------------
-# SCIAMACHY HCHO BIRA
-    PATH_SCIA=/oparch/gems/sciamachy/bira_hcho/bufr_ext/        # HCHO total columns
-    ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
-        $wdir/grg ||  :
-    cat $wdir/grg >> $wdir/reo3_hcho || :
-    rm -rf $wdir/grg || :
+      if [[ $LLHCHO = true ]] ; then
+        # GOME2 HCHO
+        date_gome2_hcho_nrt=2013030600
+        if [[ $yyyymmddhh -ge $date_gome2_hcho_nrt ]] ; then
+          PATH_GOME2=/emos/G2FM${PATH_EXTN}
+          ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/G2FM0001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+          cat $wdir/grg >> $wdir/reo3_hcho || :
+          rm -rf $wdir/grg || :
+        fi   
+
+        # SCIAMACHY HCHO BIRA
+        PATH_SCIA=/oparch/gems/sciamachy/bira_hcho/v2/bufr_ext/        # HCHO total columns
+        ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH20001${yyyymm}${ddhh}.DAT \
+          $wdir/grg ||  :
+        cat $wdir/grg >> $wdir/reo3_hcho || :
+        rm -rf $wdir/grg || :
+
+     fi
 
 #-----------------------
 # SO2 data
 #-----------------------
-    date_scia_so2_nrt=2009082400
-    if [[ $yyyymmddhh -ge $date_scia_so2_nrt ]] ; then
-# NRT SCIAMACHY SO2 BIRA
-#        PATH_SCIA=/emos/BSS1/DCDA     # SO2 total columns plume height 1km
-#        PATH_SCIA=/emos/BSS3/DCDA     # SO2 total columns plume height 14km
-      PATH_SCIA=/emos/BSS2/DCDA     # SO2 total columns plume height 6km
-      ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/BSS20001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
-    else
-#      PATH_SCIA=/oparch/gems/sciamachy/bira_so2/bufr_ext/1kmplume/     # SO2 total columns
-#      PATH_SCIA=/oparch/gems/sciamachy/bira_so2/bufr_ext/14kmplume/     # SO2 total columns
-      PATH_SCIA=/oparch/gems/sciamachy/bira_so2/bufr_ext/6kmplume/     # SO2 total columns
-      ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
+      if [[ $LLSO2 = true ]] ; then
+        # NRT SCIAMACHY SO2 BIRA
+        date_scia_so2_nrt=2009082400
+        if [[ $yyyymmddhh -ge $date_scia_so2_nrt ]] ; then
+          PATH_SCIA=/emos/BSS2${PATH_EXTN}     # SO2 total columns plume height 6km
+          ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/BSS20001${yyyymm}${ddhh}.DAT \
+             $wdir/grg ||  :
+        else
+          PATH_SCIA=/oparch/gems/sciamachy/bira_so2/bufr_ext/6kmplume/     # SO2 total columns
+          ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT \
+             $wdir/grg ||  :
+        fi
+        cat $wdir/grg >> $wdir/reo3_so2 || :
+        rm -rf $wdir/grg || :
+
+        # NRT OMI SO2
+        date_omi_so2_nrt=2011011300
+        if [[ $yyyymmddhh -ge $date_omi_so2_nrt ]] ; then
+          PATH_OMI=/emos/NOS7${PATH_EXTN}     # SO2 total columns plume mid troposphere
+          ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/NOS70001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        else
+          PATH_OMI=/oparch/gems/omi/nasa_so2/v003/bufr_ext/trm # SO2 total columns plume mid troposphere
+          ecp -o ec:${PATH_OMI}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        fi
+
+        cat $wdir/grg >> $wdir/reo3_so2 || :
+        rm -rf $wdir/grg || :
+
+        # NRT GOME2 SO2
+        date_gome2_so2_nrt=2011110700
+        if [[ $yyyymmddhh -ge $date_gome2_so2_nrt ]] ; then
+          PATH_GOME2=/emos/GSD2/${PATH_EXTN}     # SO2 total columns: assumed plume height 6km
+          ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/GSD20001${yyyymm}${ddhh}.DAT $wdir/grg ||  :
+        else
+          PATH_GOME2=/oparch/gems/gome2/dlr_so2/bufr_ext/6km     # SO2 total columns: assumed plume height 6km
+          ecp -o ec:${PATH_GOME2}/$yyyymm/$ddhh/GCH10001${yyyymm}${ddhh}.DAT $wdir/grg ||  :
+        fi
+
+        cat $wdir/grg >> $wdir/reo3_so2 || :
+        rm -rf $wdir/grg || :
+
+      fi
+
     fi
-    cat $wdir/grg >> $wdir/reo3_so2 || :
-    rm -rf $wdir/grg || :
 
-  fi
-
-  if [[ $LREO3 = true && $LGHG = true ]] ; then
+    if [[ $LREO3 = true && $LGHG = true ]] ; then
 
 #-----------------------
 # CH4 data
 #-----------------------
-    echo "SCIAMACHY CH4"
-    if [[ $LLCH4 = true ]] ; then
-      PATH_SCIA=/oparch/gems/sciamachy/sron_ch4/v55/bufr_ext
-      ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH40001${yyyymm}${ddhh}.DAT \
-          $wdir/grg ||  :
-      cat $wdir/grg >> $wdir/reo3_ch4 || :
-      rm -rf $wdir/grg || :
-    fi
+      echo "SCIAMACHY CH4"
+      if [[ $LLCH4 = true ]] ; then
+        if [[ $yyyy -lt 2011 ]] ; then 
+          PATH_SCIA=/oparch/gems/sciamachy/sron_ch4/v55/bufr_ext
+        else 
+          PATH_SCIA=/oparch/gems/sciamachy/sron_ch4/v551/bufr_ext
+        fi
+        ecp -o ec:${PATH_SCIA}/$yyyymm/$ddhh/GCH40001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        cat $wdir/grg >> $wdir/reo3_ch4 || :
+        rm -rf $wdir/grg || :
+
+# IASI
+        PATH_IASI=/oparch/gems/iasi/lmd_ch4/v3.1/bufr_ext
+        ecp -o ec:${PATH_IASI}/$yyyymm/$ddhh/GCH40001${yyyymm}${ddhh}.DAT \
+            $wdir/grg ||  :
+        cat $wdir/grg >> $wdir/reo3_ch4 || :
+        rm -rf $wdir/grg || :
+
+# GOSAT
+        if [[ $yyyymmddhh -ge $date_gosat_ch4_start ]] ; then
+          if [[ $yyyymmddhh -lt  2011100100 ]] then 
+           PATH_GOSAT=/oparch/gems/gosat/sron_ch4/bufr_ext
+         else
+           PATH_GOSAT=/oparch/gems/gosat/sron_ch4/v2.0/bufr_ext
+         fi
+         ecp -o ec:${PATH_GOSAT}/$yyyymm/$ddhh/GCH40001${yyyymm}${ddhh}.DAT \
+           $wdir/grg ||  :
+         cat $wdir/grg >> $wdir/reo3_ch4 || :
+         rm -rf $wdir/grg || :
+        fi
+	
+      fi
 
 #-----------------------
 # GOSAT data
 #-----------------------
-    echo "GOSAT CO2 and CH4"
-    if [[ $yyyymmddhh -ge $date_gosat_start && $yyyymmddhh -le $date_gosat_end ]] ; then
-      if [[ $LLCO2 = true ]] ; then
-        PATH_GOSAT=/oparch/gems/gosat/tfts_co2/bufr_ext
-        ecp -o ec:${PATH_GOSAT}/$yyyymm/$ddhh/GCH30001${yyyymm}${ddhh}.DAT \
-            $wdir/grg ||  :
-        cat $wdir/grg >> $wdir/reo3_co2 || :
-        rm -rf $wdir/grg || :
-      fi
+      echo "GOSAT CO2 and CH4"
+      if [[ $yyyymmddhh -ge $date_gosat_co2_start ]] ; then
+        if [[ $LLCO2 = true ]] ; then
+          PATH_GOSAT=/oparch/gems/gosat/nasa_co2/v2.9/bufr_ext
+          ecp -o ec:${PATH_GOSAT}/$yyyymm/$ddhh/GCH40001${yyyymm}${ddhh}.DAT \
+              $wdir/grg ||  :
+          cat $wdir/grg >> $wdir/reo3_co2 || :
+          rm -rf $wdir/grg || :
+        fi
 
-      if [[ $LLCH4 = true ]] ; then
-        PATH_GOSAT=/oparch/gems/gosat/tfts_ch4/bufr_ext
-        ecp -o ec:${PATH_GOSAT}/$yyyymm/$ddhh/GCH30001${yyyymm}${ddhh}.DAT \
-            $wdir/grg ||  :
-        cat $wdir/grg >> $wdir/reo3_ch4 || :
-        rm -rf $wdir/grg || :
       fi
     fi
-  fi
 
-  if [[ $LREO3 = true && $LAERO = true ]] ; then 
+    if [[ $LREO3 = true && $LAERO = true ]] ; then 
 #-----------------------
 # AOD data
 #-----------------------
 
 # MODIS aerosol
-    if [[ $yyyymmddhh -lt $date_modis_aod_nrt ]] ; then
+      if [[ $yyyymmddhh -lt $date_modis_aod_nrt ]] ; then
 
-      PATH_MODIS=/oparch/gems/modisaerosol/col5/bufr_ext
+        PATH_MODIS=/oparch/gems/modisaerosol/col5/bufr_ext
 
-    else
+      else
 # nrt path (after 01-08-2008)
-      PATH_MODIS=/emos/MAER/DCDA
+        PATH_MODIS=/emos/MAER${PATH_EXTN}
+
+      fi
+
+      ecp -o ec:${PATH_MODIS}/${yyyymm}/${ddhh}/MAER0001${yyyymmddhh}.DAT \
+          $wdir/modisaer.bufr ||  :
+      cat $wdir/modisaer.bufr >> $wdir/reo3_aod || :
+      rm -rf $wdir/modisaer.bufr || :
 
     fi
-
-    ecp -o ec:${PATH_MODIS}/${yyyymm}/${ddhh}/MAER0001${yyyymmddhh}.DAT \
-        $wdir/modisaer.bufr ||  :
-    cat $wdir/modisaer.bufr >> $wdir/reo3_aod || :
-    rm -rf $wdir/modisaer.bufr || :
-  fi
  
-  if [[ $filter_ed = true  &&  -s $wdir/reo3 ]] ; then
-    bufr_filter  -r ed_filter  -i $wdir/reo3  -o _reo3_ed
-    if [[ $l2months = true ]] ; then
-      bufr_filter  -r ed2_filter  -i $wdir/reo3  -o _reo3_ed2
-      cat  _reo3_ed2  >> _reo3_ed
-    fi
-    mv  _reo3_ed  $wdir/reo3
-  fi
+  fi   # end MACC loop
+
+#=======================================================================
+#=======================================================================
+# end of BUFR data fetching
+#=======================================================================
+#=======================================================================
+ fi
 
 #=======================================================================
 #   Fetch NESDIS snow cover
@@ -2313,30 +2730,46 @@ EOF
   fi
   CHECK_DIR $surf_wdir
 
-  nesdis_time=12
+  if [[ $yyyymmddhh -ge $date_nesdis_time_00utc ]] ; then
+    nesdis_time=00
+  else
+    nesdis_time=12
+  fi
+
   date_reprocess_start=2002010100
   date_reprocess_end=2010022412
 
   if [[ $hh -eq $nesdis_time ]] ; then
-    if [[ $yyyymmddhh -ge $dateai_snowcover ]] ; then
+    if [[ $yyyymmddhh -ge $dateai_nesdis_4km ]] ; then
+        $MARS_CMD  <<EOF
+          retrieve,
+            type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
+            obstype=imssnow,expver=$BASEVER,target="$wdir/imssnow".
+EOF
+    elif [[ $yyyymmddhh -ge $dateai_snowcover ]] ; then
       if [[ $obstream = DCDA  &&  $yyyymmddhh -lt $dateai_dcda ]] ; then
         ecp -o ec:/emos/SNOW/DCDA/$yyyymm/$ddhh/SNOW0001$yyyymmddhh.DAT \
-               $surf_wdir/imssnow  ||  :
+               $wdir/imssnow  ||  :
+      elif [[ $yyyymmddhh -ge $date_nesdis_ec_4km  && \
+              $NESDIS_RESOL = 4 ]] ; then
+        # use NESDIS 4km from ec:/emos 
+        ecp -o ec:/emos/sn4k/$yyyymm/$ddhh/SN4K0001$yyyymmddhh.DAT \
+               $wdir/imssnow  ||  :
       elif [[ $yyyymmddhh -ge $date_nesdis_4km  && \
               $NESDIS_RESOL = 4 ]] ; then
-        # use NESDIS 4km - Path to be updated as soon as data are on ec:/emos 
+        # use NESDIS 4km from ec:/dap
         ecp -o ec:/dap/SNOW/full_resol/$yyyy/SNOW_4km_$yyyymmdd \
-               $surf_wdir/imssnow  ||  :
+               $wdir/imssnow  ||  :
       elif [[ $yyyymmddhh -ge $date_reprocess_start  && \
               $yyyymmddhh -le $date_reprocess_end ]] ; then
         ecp -o ec:/emos/SNOW/reprocessed/$yyyymm/$ddhh/SNOW0001$yyyymmddhh.DAT \
-           $surf_wdir/imssnow  ||  :
+           $wdir/imssnow  ||  :
              
       else
-        mars  <<EOF
+        $MARS_CMD  <<EOF
           retrieve,
             type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
-            obstype=snowcover,expver=$BASEVER,target="$surf_wdir/imssnow".
+            obstype=imssnow,expver=$BASEVER,target="$wdir/imssnow".
 EOF
       fi
     elif [[ $yyyymmddhh -ge $date_nesdis_snowcov ]] ; then
@@ -2344,11 +2777,11 @@ EOF
       yestym=$( substring $yesterday 1 6 )
       yestdd=$( substring $yesterday 7 8 )
       ecp -o ec:/oparch/snow/${yestym}/${yestdd}/imssnow.grb  \
-             $surf_wdir/imssnow.grb  ||  :
-      if [[ -s $surf_wdir/imssnow.grb ]] ; then
+             $wdir/imssnow.grb  ||  :
+      if [[ -s $wdir/imssnow.grb ]] ; then
         export PP_BASE=$XDATA/snow
-        grib2bufr  -i $surf_wdir/imssnow.grb  -o _imssnow_bufr
-        snow_key_repack  -i _imssnow_bufr  -o $surf_wdir/imssnow  \
+        grib2bufr  -i $wdir/imssnow.grb  -o _imssnow_bufr
+        snow_key_repack  -i _imssnow_bufr  -o $wdir/imssnow  \
                          -d $yyyymmddhh
         rm  _imssnow_bufr
       else
@@ -2365,7 +2798,7 @@ EOF
     rm -f $surf_wdir/ostia
 
     if [[ $yyyymmddhh -ge $dateai_ostia ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,stream=$obstream,
           obstype=ostia,expver=$BASEVER,target="$surf_wdir/ostia".
@@ -2373,20 +2806,20 @@ EOF
     elif [[ $yyyymmddhh -ge $date_ostia ]] ; then
       ecp -o ec:/emos/e/GRST/$yyyymm/${dd}12/GRST0001${yyyymmdd}12.DAT  \
              $surf_wdir/ostia  ||  :
-    fi
 
-    if [[ ! -s $surf_wdir/ostia ]] ; then
-      ocount=0
-      odate=$yyyymmddhh
-      while [[ $ocount -lt 3 ]] ; do
-        odate=$(newdate $odate -24)
-        oyyyymm=$(substring $odate 1 6)
-        odd=$(substring $odate 7 8)
-        ecp -o ec:/emos/e/GRST/$oyyyymm/${odd}12/GRST0001${oyyyymm}${odd}12.DAT \
-               $surf_wdir/ostia  ||  :
-        [[ -s $surf_wdir/ostia ]] && break
-        count=$(( count + 1 ))
-      done
+      if [[ ! -s $surf_wdir/ostia ]] ; then
+        ocount=0
+        odate=$yyyymmddhh
+        while [[ $ocount -lt 3 ]] ; do
+          odate=$(newdate $odate -24)
+          oyyyymm=$(substring $odate 1 6)
+          odd=$(substring $odate 7 8)
+          ecp -o ec:/emos/e/GRST/$oyyyymm/${odd}12/GRST0001${oyyyymm}${odd}12.DAT \
+                 $surf_wdir/ostia  ||  :
+          [[ -s $surf_wdir/ostia ]] && break
+          count=$(( count + 1 ))
+        done
+      fi
     fi
 
     if [[ ! -s $surf_wdir/ostia ]] ; then
@@ -2401,14 +2834,14 @@ EOF
   else
     rm -f $surf_wdir/baltic_ci
 
-    if [[ $yyyymmddhh -ge $dateai_smhi_baltic_ci ]] ; then
-      mars  <<EOF
+    if [[ $yyyymmddhh -ge $dateai_smhi_baltic_ci && $yyyymmddhh -lt $date_end_smhi_baltic_ci ]] ; then
+      $MARS_CMD  <<EOF
         retrieve,
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           repres=bu,obstype=237,obsgroup=conventional,
           obstype=237,expver=$BASEVER,target="$surf_wdir/baltic_ci".
 EOF
-    elif [[ $yyyymmddhh -ge $date_smhi_baltic_ci ]] ; then
+    elif [[ $yyyymmddhh -ge $date_smhi_baltic_ci && $yyyymmddhh -lt $date_end_smhi_baltic_ci ]] ; then
       bstream=""
       [[ $obstream = DCDA ]]  &&  bstream=DCDA
       bice="bice"
@@ -2434,23 +2867,6 @@ EOF
   fi
 
 #=======================================================================
-#   Fetch Mercator ocean current data
-#=======================================================================
-
-  if [[ ${LECURR:=false} = true ]] ; then
-    sst_wdir=$( dirname $surf_wdir )/sst
-    CHECK_DIR $sst_wdir
-    rm -f $sst_wdir/occur
-
-    stadate_merc=$( newdate -D $yyyymmdd  -1 )00
-    
-    if [[ $stadate_merc -ge $date_mercator ]] ; then
-      ecp -o ec:/wab/MERCATOR_data/mercatorPsy3v1R1v_glo/mercatorPsy3v1R1v_glo_an_${stadate_merc}_000_024.grb \
-             $sst_wdir/occur  ||  :
-    fi
-  fi
-
-#=======================================================================
 #   Fetch auxiliary BUFR data
 #=======================================================================
 
@@ -2459,6 +2875,55 @@ EOF
     if [[ $OBPATH != ops  &&  $OBPATH != MARS ]] ; then
       ecp  ec:$OBPATH/auxl${yyyymmddhh}  $wdir/auxl  ||  :
     fi
+  fi
+
+#==================
+# ma0 MOD
+# fetch Aeolus test data for particular data/time
+#==================
+
+  if [[ $LAEOLUS = true ]] ; then
+# GSOV Part 1, compatibility test CT_4_01, Bufr conversion at ECMWF with FakeYear, then MetApps preprocessing
+# e.g. from above, $SCRATCH/Chain_of_Processors_v0.21/Chain_of_Processors/L2BP_Runtime_1.40/L1B_ee2bufr AE_OPER_ALD_U_N_1B_20160307T122610036_005544000_047957_0001 -FakeYear 2004 >
+# testoutput_122610036.L1Bee2bufr
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20080728 # For CT_4_01 test rounds conducted during 2008
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_04_14/Workarounds # For CT_4_01 test round of 2009_04_14, first DEM workaround
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20090506 # After CT_4_01 test round of 2009_04_14, first HP-UX processing
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/CT_4_01/Test_2009_05_07/Workarounds # CT_4_01 test round of 2009_05_07, bilbo L1B.Bufr
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_20090316/BUFR_20090507/IT_4_01_20090507 # Pre-run IT_4_01 2009_05_07, bilbo L1B.Bufr (cat for 6-hourly files)
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20090512 # IT_4_01 test round of 2009_05_12
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_20090316/BUFR_20090507/IT_5_01_20090514 # Pre-run IT_5_01 2009_05_14, bilbo L1B.Bufr (cat for 6-hourly files)
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20090528 # IT_5_01 test round of 2009_05_28
+#
+#    IT-06-1 dryrun before migration to Ver 1.41
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_20090316/BUFR_20090507/IT_6_01_20090531 # Pre-run IT_6_01 2009_MM_DD, bilbo L1B.Bufr (cat for 6-hourly files)
+#
+# Migration from L2BP Ver 1.40 to Ver 1.41
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_200905/BUFR_20090603/IT_5_01_20090603 # IT_5_01 post 2009_05_28, OD-received EE but apply Jun03 Bufr convertor on titania
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_200905/BUFR_20090603/IT_4_01_20090603 # IT_5_01 post 2009_05_28, OD-received EE but apply Jun03 Bufr convertor on titania,
+#    pseudo-6-hourly files
+#
+#    IT-06-1 dryrun with Jun03 Bufr convertor (candidate for Ver 1.41)
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_200905/BUFR_20090603/IT_6_01_20090603 # Pre-run IT_6_01 2009_06_03, titania L1B.Bufr (cat for 6-hourly files)
+#
+#    IT-06-1 dryrun on 2009_07_02 with PDS L1B.Bufr
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20090702 # IT_6_01 dryrun of 2009_07_02
+#
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20090703 # IT_6_01 test round of 2009_07_03
+#
+#    IT-06-1 re-run with L1B.Bufr from 20100526 (slightly larger template)
+#    aeolus_dir_ecfs=ec:/dat/aeolus_GSOV/Part1/DryRunFiles_200905/BUFR_20100526/IT_6_01_20100526 # Re-run IT_6_01 with client_dat_CY36R3_May26_expected, viron L1B.Bufr (cat for
+#    6-hourly files)
+#
+
+#    aeolus_dir_ecfs=ec:/emos/e/AEOL_20100910 # re-run IT_6_01 test round of 2009_07_03, MetApps extraction done 20100910
+
+#    ecp -o ${aeolus_dir_ecfs}/${yyyymm}/${ddhh}/AEOL0001${yyyymmddhh}.DAT $wdir/aeolus || :
+
+#  Temporary testing for new COPE L2BP v2.00 set-up by MPR
+    aeolus_dir_ecfs=ec:/da7/L1B_test_files/L1Bv6.00  # L1B test files as in L2B package
+    ecp -o ${aeolus_dir_ecfs}/${yyyymm}/${ddhh}/AEOL0001${yyyymmddhh}.DAT $wdir/aeolus || :
+
   fi
 
 #=======================================================================
@@ -2474,12 +2939,39 @@ EOF
 
 
 #=======================================================================
+#   Fetch ODB text data as bundled into gzipped tar files
+#=======================================================================
+
+  if [[ "${ASCIIDATLIST:=}" != "" ]] ; then
+
+    for obsasci in $(echo $ASCIIDATLIST | sed -e s/:/\ /g) ; do
+
+#   - International Surface Pressure Databank ISPD version 2.2
+      if [[ $obsasci = ispd22 ]] ; then
+         obsdir=$wdir/conv ; [[ ! -d $obsdir ]] && mkdir $obsdir
+         cp /fwsm/lb/project/eras/observations/ispd2.2/txt/$yyyymm/$ddhh/ispd2.2${yyyymmddhh}.tgz $obsdir/asci_$obsasci ||  :
+      fi
+
+    done
+  fi
+
+#=======================================================================
+#   Fetch ODB2 data from MARS
+#=======================================================================
+
+  if [[ "${OBSODB2LIST:=}" != "" ]] ; then
+
+    fetchmarsodb_era -o "$OBSODB2LIST" -d $yyyymmdd -h $hh -w $wdir
+
+  fi
+
+#=======================================================================
 #   Fetch GPSRO observation files
 #=======================================================================
 
   if [[ $LGPSRO = true ]] ; then
     if [[ $yyyymmddhh -ge $dateai_gpsro ]] ; then
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve, 
           type=ai,date=$yyyymmdd,time=$hh,expect=any,stream=$obstream,
           obstype=gpsro,expver=$BASEVER,target="$wdir/gpsro".
@@ -2527,7 +3019,7 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=$( newdate  $yyyymmddhh  $slot_length )
+  yyyymmddhh=$( newdate  $yyyymmddhh  $PERIOD_OBS )
   yyyymmdd=$( substring  $yyyymmddhh  1  8 )
   yyyymm=$( substring  $yyyymmddhh  1  6 )
   yyyy=$( substring  $yyyymmddhh  1  4 )
@@ -2535,7 +3027,7 @@ EOF
   ddhh=$( substring  $yyyymmddhh  7  10 )
   dd=$( substring  $yyyymmddhh  7  8 )
   hh=$( substring  $yyyymmddhh  9  10 )
-  hinc=$(( hinc + slot_length ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

@@ -1,0 +1,71 @@
+#
+#               configuration file for opteron server
+#
+FC        = gfortran
+MPFC      = mpif90
+CC        = cc
+MPCC      = cc
+LDCC      = cc -m64
+
+LEX      := flex -l -v
+YACC=bison --yacc -d
+
+ifndef F90_DEBUG
+  F90_DEBUG=0
+endif
+
+F90FLAGS    = -DMPI1  -m64 -c -g -fno-second-underscore -fconvert=big-endian -J$(TMPMOD)
+ifeq ($(F90_DEBUG),1)
+  F90FLAGS  = -DMPI1  -m64 -c -g -fno-second-underscore -fconvert=big-endian -O0 -J$(TMPMOD)
+endif
+ifeq ($(F90_DEBUG),2)
+  F90FLAGS  = -DMPI1  -m64 -c -g -fno-second-underscore -fconvert=big-endian -O0 -fbounds-check -J$(TMPMOD)
+endif
+
+F90AUTO  = -fdefault-real-8
+F90FIXED = 
+F90FREE  = 
+
+FF90SUFFIX = 
+FFSUFFIX   = 
+
+F90FFLAGS =  
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+
+FMODROOT = /vol/rdx_dir/linux/module/gfortran
+INCLROOT = /vol/rdx_dir/include
+MPIF_PATH = /home/rd/ne1/lam/include
+
+PSMILE = /home/rd/ne1/oasis3/prism_2-5/prism/Linux_lam
+CHAN = MPI1
+ADDVPATHOASIS3 = $(PSMILE)/build/lib/psmile.$(CHAN) $(PSMILE)/build/lib/clim.$(CHAN) $(PSMILE)/build/lib/mpp_io
+ADDVPATH = /usr/local/apps/netcdf/gfortran/3.6.3/LP64/include $(ADDVPATHOASIS3) $(TMPMOD)
+
+CCFLAGS=-m64 -g\
+-Werror \
+-DLINUX -DLITTLE -D$(ARCH) \
+-DHAS_XMOTIF -I/usr/X11/include \
+-DINTEGER_IS_INT -D_ABI64
+
+
+CPPFLAGS = -DBLAS -DLINUX
+
+ifndef YACCLEX
+  YACCLEX=no
+endif
+
+YACCLEX_LIBS := -L/home/rd/rdx -lfl -lm
+
+ifeq ($(YACCLEX),no)
+CPPCLAGS = -DBLAS -DLINUX -DECMWF
+else
+CPPCLAGS = -DBLAS -DLINUX -DECMWF
+endif
+CPPDEFPROJ    := -DF90 -DPARAL -DNONCRAYF -D__COMPILED_ON__=\"dummy\"
+
+AR = ar
+
+

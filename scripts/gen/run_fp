@@ -1,5 +1,5 @@
 :
-#run_fp         version:  20060919
+#run_fp         version:  20110510
 #=============================================
 #     Script run_fp  
 #     -------------  
@@ -18,19 +18,19 @@ get_exe -f ifsMASTER
 run_parallel ifsMASTER -v ecmwf -e $EXPVER -t1. -ft0 -aeul \
                         2>stderr.lst >stdo.lst || \
   {
-  cat NODE.001_01 || true
-  cat stdo.lst || true
-  cat stderr.lst || true
-  cat ifs.stat || true
+  safecat NODE.001_01 || true
+  safecat stdo.lst || true
+  safecat stderr.lst || true
+  safecat ifs.stat || true
   ls -al || true
   ls -al $WDIR || true
   /bin/rm stdo.lst stderr.lst ifs.stat NODE.001_01 fort.* ncf927 core || true
   exit 1
   }
-  cat NODE.001_01 || true
-  cat stdo.lst || true
-  cat stderr.lst || true
-  cat ifs.stat || true
+  safecat NODE.001_01 || true
+  safecat stdo.lst || true
+  safecat stderr.lst || true
+  safecat ifs.stat || true
   ls -al || true
   ls -al $WDIR || true
   /bin/rm stdo.lst stderr.lst ifs.stat NODE.001_01 fort.* ncf927 core || true

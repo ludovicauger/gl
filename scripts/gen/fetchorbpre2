@@ -1,0 +1,72 @@
+#!/usr/bin/ksh
+:
+#fetchorbpre2   version: 20120403
+
+set -euxv
+#=======================================================================
+#
+#     Script fetchorbpre2
+#     ------------------
+#
+#     Purpose     : Fetch input file for the Aeolus Ground Track Tool
+#     -------
+#
+#     Usage       : fetchorbpre2
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : 
+#
+#=======================================================================
+set +v
+
+%include <cycle_times>
+
+CHECK_DIR $WDIR
+
+tmpfl1=orbpretmp1.$$
+tmpfl2=orbpretmp2.$$
+tmpfl3=orbpretmp3.$$
+
+rm -f orbpretmp1.* orbpretmp2.* orbpretmp3.*
+rm -f "$WDIR"/AE_OPER_MPL_ORBPRE_*
+
+# simply copy over ORBPRE file which should be stored on ECFS in correct
+# directory structure
+
+# loop over the past 7 days looking for ORBPRE files
+# use the first one encountered
+current_date=$BASETIME
+end_date=$( newdate $BASETIME -168 )
+
+while [[ $current_date -gt $end_date ]]; do
+
+  data_present='true'
+  #extract date-time info for directory structure
+  # $BASETIME=yyyymmddhh
+  #           1234567890
+  ddhh=`substring $current_date 7 10`
+  yyyymm=`substring $current_date 1 6`
+
+  source_dir_ORBPRE=ec:/emos/e/AEOL/${yyyymm}/${ddhh}
+  ecp $source_dir_ORBPRE/AE_OPER_MPL_ORBPRE_* $WDIR || data_present='false'
+
+  if [[ $data_present = 'true' ]]; then
+    break  
+  fi
+
+  #increment in assimilation window steps
+  current_date=$( newdate $current_date -$PERIOD_4D )
+  echo "Current date: $current_date"
+
+done
+
+if [[ $data_present = 'false' ]]; then
+  echo "No ORBPRE file has been found!"
+  exit 1
+fi
+
+exit
+

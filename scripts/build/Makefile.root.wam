@@ -1,5 +1,7 @@
 CCPATHWAM     := $(CCRD)/wam
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHODB     := $(CCRD)/odb
+CCPATHIFS     := $(CCRD)/ifs
 
 CCEXCLUDE     := Buoy Wam_obsolete Wam_oper_setup Wam_others Wam_setup
 CCEXCLUDE_FILES := alt_hist_prep.F ave.F axis.F axis_plotting.F cab.F \
@@ -15,12 +17,14 @@ text_plotting.F textbox.F titmak.F u10.F ura_col_prep.F \
 uracal.F uracol.F uraetr.F urapfs.F urapld.F uraplt.F uraplt2.F urapltm.F \
 urascat.F urascatm.F urascor.F zgroup.F \
 dummy_mp.F dummy_fdb.F dummy_eclib.F dummy_no_assimil.F \
+decode_integrated_parameter.F decode_point_spectra.F \
 config_rs60004 options_rs60004.R32.D64.I32 options_sgimips6.R32.D64.I32 \
 config_rs60005 options_rs60005.R32.D64.I32 \
 options_sgimips6.R64.D64.I32 \
 makefile_sources_libalt_sgimips makefile_sources_libalt_rs6000 \
 make_lib.mk make_progs.mk make_progs151.mk \
 make_wamcrlib.mk make_preproc.mk mk_opts_preproc_rs60004 \
+Makefile.wam.sgi Makefile.wam.ibm \
 mk_opts_preproc_rs60005 \
 mk_opts_wamcr_rs60004 mk_opts_wamcr_rs60005 mk_opts_preproc_sgimips6 \
 asarinv.par makefile_endeinv makefile_uwapre makefile_wvspre makefile_sarinv \
@@ -31,7 +35,9 @@ make_module.mk
 VPATH     := $(CCPATHWAM)/Wam_common $(CCPATHWAM)/Wam_doc \
 $(CCPATHWAM)/Wam_parameter $(CCPATHWAM)/Wam_oper \
 $(CCPATHWAM)/Wam_others $(CCPATHWAM)/Alt/Include $(CCPATHWAM)/Sar \
-$(CCPATHIFSAUX)/module $(CCPATHWAM)/module $(CCPATHIFSAUX)/include
+$(CCPATHIFSAUX)/module $(CCPATHWAM)/module $(CCPATHIFSAUX)/include \
+$(CCPATHIFS)/module $(CCPATHODB)/module $(CCPATHODB)/interface $(CCPATHIFS)/common $(CCPATHIFS)/function
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/wam
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/wam $(GRIB_API_INCLUDE_DIR) \
+$(subst -I, , $(ODB_FORTRAN_INCLUDE))
 

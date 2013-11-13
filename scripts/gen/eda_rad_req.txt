@@ -1,0 +1,35 @@
+    req(1)%%satid =  4     ! METOP-A
+    req(1)%%sensor = 0     ! HIRS
+    req(1)%%channel    = 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    req(1)%%outchannel = 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    req(1)%%zenith = 25.
+
+    req(2)%%satid = 206    ! NOAA-15
+    req(2)%%sensor = 1     ! MSU
+    req(2)%%channel =     2, 3, 4
+    req(2)%%outchannel = 22,23,24
+    req(2)%%zenith = 25.
+
+    req(3)%%satid = 206    ! NOAA-15
+    req(3)%%sensor = 2     ! SSU
+    req(3)%%channel =     1, 2, 3
+    req(3)%%outchannel = 25,26,27
+    req(3)%%zenith = 25.
+
+    req(4)%%satid =  4     ! METOP-A
+    req(4)%%sensor = 3     ! AMSU-A
+    req(4)%%channel =     1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15
+    req(4)%%outchannel = 28,29,30,31,32,33,34,35,36,37,38,39,40,41,42
+    req(4)%%zenith = 25.
+
+    req(5)%%satid =  4     ! METOP-A
+    req(5)%%sensor = 15    ! MHS
+    req(5)%%channel =     1, 2, 3, 4, 5,
+    req(5)%%outchannel = 43,44,45,46,47
+    req(5)%%zenith = 25.
+
+    req(6)%%satid = 246    ! DMSP-13
+    req(6)%%sensor = 6     ! SSMI
+    req(6)%%channel =     1, 2, 3, 4, 5, 6, 7
+    req(6)%%outchannel = 48,49,50,51,52,53,54
+    req(6)%%zenith = 53.1

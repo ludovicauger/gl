@@ -62,7 +62,6 @@ RETRIEVE,
  ENSEMBLE=1/to/$EPSNENS,
  FIELDSET="fens500"
 WRITE,FIELDSET="fens500",TARGET="ens500"
-END
 EOF
 
 cat > mars2 << EOF
@@ -76,7 +75,6 @@ RETRIEVE,
  TYPE=FC,FIELDSET="f2ope500"
 WRITE,FIELDSET="f1ope500",TARGET="ope500"
 WRITE,FIELDSET="f2ope500",TARGET="ope500"
-END
 EOF
 
 cat > mars3 << EOF
@@ -93,7 +91,6 @@ RETRIEVE,
  ENSEMBLE=1/to/$EPSNENS,
  FIELDSET="fens850"
 WRITE,FIELDSET="fens850",TARGET="ens850"
-END
 EOF
 
 cat > mars4 << EOF
@@ -107,7 +104,6 @@ RETRIEVE,
  TYPE=FC,FIELDSET="f2ope850"
 WRITE,FIELDSET="f1ope850",TARGET="ope850"
 WRITE,FIELDSET="f2ope850",TARGET="ope850"
-END
 EOF
 
 cat > mars5 << EOF
@@ -121,7 +117,6 @@ RETRIEVE,
  FIELDSET="f2ana500"
 WRITE,FIELDSET="f1ana500",TARGET="ana500"
 WRITE,FIELDSET="f2ana500",TARGET="ana500"
-END
 EOF
 
 cat > mars6 << EOF
@@ -135,7 +130,6 @@ RETRIEVE,
  FIELDSET="f2ana850"
 WRITE,FIELDSET="f1ana850",TARGET="ana850"
 WRITE,FIELDSET="f2ana850",TARGET="ana850"
-END
 EOF
 
 cat > mars7 << EOF
@@ -152,7 +146,6 @@ RETRIEVE,
  ENSEMBLE=1/to/$EPSNENS,
  FIELDSET="fenslsc"
 WRITE,FIELDSET="fenslsc",TARGET="enslsc"
-END
 EOF
 
 cat > mars8 << EOF
@@ -163,7 +156,6 @@ RETRIEVE,
  CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,REPRES=GG,GRID=2.5/2.5,
  FIELDSET="fopelsc"
 WRITE,FIELDSET="fopelsc",TARGET="opelsc"
-END
 EOF
 
 cat > mars9 << EOF
@@ -180,7 +172,6 @@ RETRIEVE,
  ENSEMBLE=1/to/$EPSNENS,
  FIELDSET="fenscov"
 WRITE,FIELDSET="fenscov",TARGET="enscov"
-END
 EOF
 
 cat > mars0 << EOF
@@ -191,19 +182,18 @@ RETRIEVE,
  CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,REPRES=GG,GRID=2.5/2.5,
  FIELDSET="fopecov"
 WRITE,FIELDSET="fopecov",TARGET="opecov"
-END
 EOF
 
-mars mars1
-mars mars2
-mars mars3
-mars mars4
-mars mars5
-mars mars6
-mars mars7
-mars mars8
-mars mars9
-mars mars0
+$MARS_CMD mars1
+$MARS_CMD mars2
+$MARS_CMD mars3
+$MARS_CMD mars4
+$MARS_CMD mars5
+$MARS_CMD mars6
+$MARS_CMD mars7
+$MARS_CMD mars8
+$MARS_CMD mars9
+$MARS_CMD mars0
 
 #==========================================================================
 #  Plot the colour

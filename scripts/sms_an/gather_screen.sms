@@ -1,0 +1,65 @@
+%manual
+DESCRIPTION
+
+  gather_screen - gathers fc-depar columns  
+
+
+DEPENDS ON
+
+  ifstraj-s 
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/merge_iomap.pl  <<\_eof_merge_iomap.pl
+%include <merge_iomap.pl>
+_eof_merge_iomap.pl
+
+chmod u+x $TMPDIR/*
+
+
+RANGES="%RANGES%"
+
+
+range_count=0
+for range in $RANGES
+  do
+  if [[ -d $WDIR/$range/ECMA ]] ; then
+    ((range_count +=1 ))
+    for d in $WDIR/ECMA.*
+      do
+        if [[ -d $d ]] ; then
+          suffix=$(echo "$d" | perl -pe 's/^.*\.(\w+)$/$1/')
+          if [[ $suffix != surf_conv ]] ; then
+             if [[ ! -f  $d/ECMA.iomap.backup ]] ; then
+               cp $d/ECMA.iomap $d/ECMA.iomap.backup
+             fi
+            npools=$(head -5 $d/ECMA.dd | tail -1)
+            merge_iomap.pl $d/ECMA.iomap $WDIR/$range/ECMA/ECMA.$suffix.iomap \
+                         $d/ECMA.iomap.new $range_count fcdiagnostic_body $npools
+            mv $d/ECMA.iomap.new $d/ECMA.iomap
+          fi
+        fi
+    done
+  fi
+done
+
+
+%include <endt.h>
+%include <step2.h>

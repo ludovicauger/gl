@@ -1,0 +1,80 @@
+:
+#mkabs_mofctools      version:  20100114
+#=============================================
+#
+#    Script mkabs_mofctools                                                     
+#    -----------------
+#                                                                      
+#    Purpose    :  make mofctools absolutes
+#    -------
+#                                                                
+#    Usage      :  mkabs_mofctools
+#    -----                                                             
+#                                                                      
+#    Parameters : None                                                 
+#    ----------                                                        
+#
+#    Modifications:
+#    -------------
+#
+#=============================================
+set -ex
+
+
+set -v
+#=============================================
+#
+# 1.  Unpack main program objects, and make executables
+#
+#=============================================
+set +v
+
+#
+# cdfrestart
+#
+
+  ar xv $LIBS/libprepdata.a cdfrestart.o
+  ar xv $LIBS/libprepdata.a tools.o
+  ar xv $LIBS/libprepdata.a cdfio.o
+  lflags=""
+  xlf90_r $lflags cdfrestart.o tools.o cdfio.o -o ${BINS}/cdfrestart -L$LIBS -lemos $GRIB_API_LIB -I/usr/local/apps/netcdf/3.6.3/LP64/include  -L/usr/local/apps/netcdf/3.6.3/LP64/lib -lnetcdf -lnetcdf_c++
+  chmod 755 ${BINS}/cdfrestart
+
+#
+# nearneighbor
+#
+
+  resol=${EPSFCRES_A}${EPSFCGTYPE_A}
+
+  for image in nearneighbor_${resol} cp_FH de_dt_FH enthalpy_FH entropy_FH entropy_diff eosall_from_eta eosall_from_theta eta_from_t eta_from_theta rho_FH rho_from_eta rho_from_theta t_from_eta theta_from_eta theta_from_t ; do
+     ar xv $LIBS/libprepdata.a ${image}.o
+  done 
+
+  lflags=""
+
+
+  xlf90_r $lflags nearneighbor_${resol}.o cp_FH.o de_dt_FH.o enthalpy_FH.o entropy_FH.o entropy_diff.o \
+                  eosall_from_eta.o eosall_from_theta.o eta_from_t.o \
+                  eta_from_theta.o rho_FH.o rho_from_eta.o rho_from_theta.o \
+                  t_from_eta.o theta_from_eta.o theta_from_t.o \
+                  nearneighbor_${resol}.o tools.o -o nearneighbor_${resol} \
+                  -o ${BINS}/nearneighbor_${resol} -L$LIBS -lemos $GRIB_API_LIB 
+
+  chmod 755 ${BINS}/nearneighbor_${resol}
+
+#
+# average_fields read_grb conv2grib_geo_nemo
+#
+
+for image in average_fields read_grb  conv2grib_geo_nemo ; do
+  ar xv $LIBS/libprepdata.a ${image}.o
+
+  lflags=""
+
+  xlf90_r $lflags ${image}.o tools.o -o ${BINS}/${image} -L$LIBS -lemos $GRIB_API_LIB   -L/usr/local/apps/netcdf/3.6.3/LP64/lib -lnetcdf -lnetcdf_c++
+  chmod 755 ${BINS}/${image}
+done
+
+
+exit
+

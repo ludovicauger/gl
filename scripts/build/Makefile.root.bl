@@ -5,6 +5,7 @@ CCPATHIFS     := $(CCRD)/ifs
 CCPATHIFSAUX  := $(CCRD)/ifsaux
 
 CCEXCLUDE     := compiler/__saved_c_codes__
+CCEXCLUDE_FILES := README
 CCINCLUDE     := include compiler library
 
 TASKLIST := bl95

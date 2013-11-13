@@ -14,7 +14,12 @@ OPERATORS
 
 METAPPS
 
-  ?
+  The assumption is that we will always have tc1.  So we archive the BUFR storm data with this
+  task. The targets script will set complete tc directories that are not required and places a list
+  of these directories in a file sv_missing.  This can then be used by the archiving to ignore cases 
+  not run.
+  
+  
 %end
 %include <qsub.h>
 # QSUB -lT 200
@@ -24,19 +29,30 @@ METAPPS
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <sv_def.h>
-
-
 
 wdirp=$(dirname $WDIR)
 cd $wdirp
+
+# exit task if equivalent producing task has not run.
+if [[ $SVREGION = tc ]] ; then
+  for f in `cat $wdirp/sv.missing`; do
+    if [[ $f -eq $SVNUM ]] ; then 
+      trap 0; smscomplete; exit 0
+    fi
+  done
+fi
+
+%include <sv_def.h>
 
 #==========================================================================
 #  OD version
 #==========================================================================
 
 if [[ $OD_MODE = true ]] ; then
+  xevent i
 
+  [[ $SVREGION = "tc" ]] && sv_suffix1=""
+    
   for suff in $sv_suffix0 $sv_suffix1 ; do
     ecp -o sv$suff ec:$FSBASE/$DHSTIME/sv$suff   || exit 1
   done
@@ -47,22 +63,25 @@ if [[ $OD_MODE = true ]] ; then
 else
 
   for suff in $sv_suffix0 $sv_suffix1; do
-    [[ -s sv$suff ]]  &&  PUT sv$suff
+    if [[ -s sv$suff ]] ; then
+      ecp -o sv$suff ec:$FSDIR/sv$suff || exit 1
+    fi
   done
 fi
 
-# this is moved from targets task so that dependency on ecfs is in "lag" only
-if [[ $OD_MODE = true ]] ; then
+# archive the bufr storm data is in tc1 family.
+
+if [[ $OD_MODE = true && $SVREGION = "tc" && $SVNUM -eq 1 ]] ; then
   if [[ "%SAVE_ECFS:true%" = "true" ]] ; then
     if [[ -s BUFRFILE ]] ; then
-      ecp -o $WDIR/BUFRFILE  ec:$FSBASE/$DHSTIME/sv_storm.bufr
-      ecp -o $WDIR/ts_list   ec:$FSBASE/$DHSTIME/ts_list
+      ecp -o $wdirp/BUFRFILE  ec:$FSBASE/$DHSTIME/sv_storm.bufr
+      ecp -o $wdirp/ts_list   ec:$FSBASE/$DHSTIME/ts_list
     fi
-    if [[ -f $WDIR/target_areas ]] ; then
-      ecp -o $WDIR/target_areas ec:$FSBASE/$DHSTIME/target_areas
-    fi
-    if [[ -f $WDIR/tc_bb ]] ; then
-      ecp -o $WDIR/tc_bb ec:$FSBASE/$DHSTIME/tc_bb
+    if [[ -f $wdirp/target_areas ]] ; then
+      ecp -o $wdirp/target_areas ec:$FSBASE/$DHSTIME/target_areas
+    fi  
+    if [[ -f $wdirp/tc_bb ]] ; then
+      ecp -o $wdirp/tc_bb ec:$FSBASE/$DHSTIME/tc_bb
     fi
   fi
 fi

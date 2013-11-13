@@ -28,7 +28,7 @@
 
 VERSION = 1.0
 
-MYSUFFIXES := .s .y .l .ddl .sql .ddl_ .c .F .F90 .mod .M .o .ok 
+MYSUFFIXES := .s .y .l .ddl .sql .ddl_ .c .F .F90 .mod .M .o .ok .F03 .cc
 
 .SUFFIXES:
 .SUFFIXES: $(MYSUFFIXES)
@@ -137,7 +137,9 @@ TARFLAGSU  := -uvhf
 TARFLAGSC  := -cvhf
 
 FC       := f90
+FC03     := f03
 CC       := cc
+CXX      := g++
 LD       = $(FC)
 LDCC     = $(CC)
 
@@ -147,15 +149,22 @@ AUTOPROMOTE := yes
 
 FFLAGS   := 
 F90FLAGS = $(FFLAGS)
+F03FLAGS = $(FFLAGS)
 
 CCFLAGS  := -O 
 CMODINC  := -I
+CXXFLAGS :=
 
 F90AUTO  :=
 F90FIXED :=
 F90FREE  :=
 
+F03AUTO  :=
+F03FIXED :=
+F03FREE  :=
+
 FF90SUFFIX := 
+FF03SUFFIX := 
 FFSUFFIX   := 
 
 FMODINC  := -I
@@ -440,12 +449,30 @@ define f90-compile
   fi
 endef
 
+define f03-compile
+  if   [ $(AUTOPROMOTE) = "yes" ] ; then \
+    x=$(shell perl -w $(MKROOT)/perl/fkind.pl $< || exit 1) ;\
+    if   [ $$x = "no"    ] ; then $(f03-comp-free)      ;\
+    elif [ $$x = "auto"  ] ; then $(f03-comp-freeauto)  ;\
+    fi ;\
+  else \
+    $(f03-comp-free)  ;\
+  fi
+endef
+
 # --------------------------------------------------------------------
 # actual compile definitions
 # --------------------------------------------------------------------
 
 define cc-comp
   ( $(SHELL) $(MKROOT)/cc_compile.ksh "$(CC_COMPILE)" "$(BUILDARCH)" $<  || { exit 1; } )
+endef
+
+define cxx-compile
+    \rm -f $@ ;\
+    \echo $(CXX) $(CCFLAGS) $(CXXFLAGS) $(INCDEPC) $(CPPCLAGS) $(CCPPDEFPROJ) -c $< ;\
+    $(CXX) $(CCFLAGS) $(CXXFLAGS) $(INCDEPC) $(CPPCLAGS) $(CCPPDEFPROJ)	-c $< 1> $(*F).list 2>&1 || { cat $(*F).list; exit 1; } ;\
+    ( \touch $(dir $<)/$(*F).o )
 endef
 
 define f90-comp-free
@@ -462,6 +489,26 @@ define f90-comp-freeauto
     \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
     \echo $(FC) $(F90FREE) $(F90AUTO) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
     $(FC) $(F90FREE) $(F90AUTO) $(FF90SUFFIX) $(F90FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
+    [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
+    [ -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) ] && ( \mv -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<) ; \ln -s $(dir $<)`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<)$(*F).$(FMODEXT) ) ;\
+    ( $(DIFF) $(*F).o $(dir $<)/$(*F).o 1>/dev/null 2>&1 ) || ( \mv -f $(*F).o $(dir $<) ) ;\
+    ( \touch $(dir $<)/$(*F).o )
+endef
+
+define f03-comp-free
+    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \echo $(FC03) $(F03FREE) $(FF03SUFFIX) $(F03FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
+    $(FC03) $(F03FREE) $(FF03SUFFIX) $(F03FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
+    [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
+    [ -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) ] && ( \mv -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<) ; \ln -s $(dir $<)`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<)$(*F).$(FMODEXT) ) ;\
+    ( $(DIFF) $(*F).o $(dir $<)/$(*F).o 1>/dev/null 2>&1 ) || ( \mv -f $(*F).o $(dir $<) ) ;\
+    ( \touch $(dir $<)/$(*F).o )
+endef
+
+define f03-comp-freeauto
+    \rm -f $(*F).o $(*F).$(FMODEXT) `echo $(*F)|tr a-z A-Z`.$(FMODEXT);\
+    \echo $(FC03) $(F03FREE) $(F03AUTO) $(FF03SUFFIX) $(F03FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< ;\
+    $(FC03) $(F03FREE) $(F03AUTO) $(FF03SUFFIX) $(F03FLAGS) $(INCBOTH) $(CPPFLAGS) $(CPPDEFPROJ) -c $< 1> $(*F).list 2>&1 || { cat $(*F).list ; exit 1 ; } ;\
     [ -f $(TMPMOD)/$(*F).$(FMODEXT) ] && ( \mv -f $(TMPMOD)/$(*F).$(FMODEXT) $(dir $<) ) ;\
     [ -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) ] && ( \mv -f $(TMPMOD)/`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<) ; \ln -s $(dir $<)`echo $(*F)|tr a-z A-Z`.$(FMODEXT) $(dir $<)$(*F).$(FMODEXT) ) ;\
     ( $(DIFF) $(*F).o $(dir $<)/$(*F).o 1>/dev/null 2>&1 ) || ( \mv -f $(*F).o $(dir $<) ) ;\
@@ -489,7 +536,7 @@ endef
 define h-comp
    ( \cat $(dir $<)/$(*F).h 2>/dev/null | \cksum 1> $(*F).ok 2>/dev/null ) && \
    ( ( $(DIFF) $(*F).ok $(dir $<)/$(*F).ok 1>/dev/null 2>&1 ) || \
-   ( \mv -f $(*F).ok $(dir $<) ) )
+   ( \mv -f $(*F).ok $(dir $<) ) ) || true
 endef
 
 define mkdir-save-c-codes
@@ -611,7 +658,7 @@ tarloc: $(OBJS) $(TARGETS)
 
 arloc: $(OBJS) $(TARGETS)
 	@echo "Running 'arloc' ..."
-	@if [ "$<" != "" ] ; then ( [ -f $(LIBA) ] && $(MKLIBU) $? || $(MKLIBC) $? ) ; fi
+	@if [ "$<" != "" ] ; then ( [ -l $(LIBA) ] && rm -f $(LIBA) ; [ -f $(LIBA) ] && $(MKLIBU) $? || $(MKLIBC) $? ) ; fi
 
 # --- Targets from ALLSRC
 
@@ -679,8 +726,9 @@ dotmake: $(DOTMAKE)
 # info about compile environment
 info:
 	@echo "info:"
-	@echo "COMPILERF = $(FC)"
-	@echo "COMPILERC = $(CC)"
+	@echo "FC        = $(FC)"
+	@echo "CC        = $(CC)"
+	@echo "CXX       = $(CXX)"
 	@echo "BUILDARCH = $(BUILDARCH)"
 	@echo "WORKDIR   = $(PWD)"
 	@echo "SRC       = $(SRC) $(DOTH)"
@@ -880,11 +928,14 @@ do_nothing:
 	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(ddlu-comp) ; fi
 
 #
-# Fortran & C-compilations
+# Fortran, C and C++ compilation
 #
 
 %.o : %.c
 	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(cc-comp) ; fi
+
+%.o : %.cc
+	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(cxx-compile) ; fi
 
 %.o %.$(FMODEXT)  : %.F
 	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(f-compile) ; fi
@@ -896,6 +947,10 @@ do_nothing:
 
 %.o %.$(FMODEXT) : %.F90
 	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(f90-compile) ; fi
+
+%.o %.$(FMODEXT) : %.F03
+	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(f03-compile) ; fi
+
 
 %.o %.$(FMODEXT) : %.f
 	@if [ $(NATIVE) = true ] ; then $(prep-comp) ; else $(f90-compile) ; fi

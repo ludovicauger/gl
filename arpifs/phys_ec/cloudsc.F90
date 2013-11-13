@@ -6,7 +6,7 @@ SUBROUTINE CLOUDSC &
  !---input
  & (KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTSPHY,&
- & PT, PQ, PTENT, PGTENT, PTENQ, PGTENQ, &
+ & PT, PQ, tendency_cml,tendency_tmp,tendency_loc, &
  & PVFA, PVFL, PVFI, PDYNA, PDYNL, PDYNI, &
  & PHRSW,    PHRLW,&
  & PVERVEL,  PAP,      PAPH,&
@@ -15,8 +15,7 @@ SUBROUTINE CLOUDSC &
  & LDSLPHY,  LDMAINCALL, &
  !---prognostic fields
  & PA,&
- & PCLV,     PTENCLV, PGTENCLV, &
- & PTENA, PGTENA, &
+ & PCLV,  &
  & PSUPSAT,&
 !-- arrays for aerosol-cloud interactions
 !!! & PQAER,    KAER, &
@@ -161,6 +160,7 @@ USE YOECLDP  , ONLY : RAMID     ,RCLDIFF  ,RKCONV   ,&
 ! Cloud budget
  & LCLDBUDGET
  
+USE YOMPHYDER ,ONLY : STATE_TYPE
 
 USE YOMJFH   , ONLY : N_VMASS
 
@@ -190,10 +190,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY            ! Physics timestep
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)    ! T at start of callpar
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)    ! Q at start of callpar
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENT(KLON,KLEV) ! tendency used for updatetd state
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENQ(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENQ(KLON,KLEV) ! tendency used for updated state
+TYPE (STATE_TYPE) , INTENT (IN)  :: tendency_cml   ! cumulative tendency used for final output
+TYPE (STATE_TYPE) , INTENT (IN)  :: tendency_tmp   ! cumulative tendency used as input
+TYPE (STATE_TYPE) , INTENT (OUT) :: tendency_loc   ! local tendency from cloud scheme
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFA(KLON,KLEV)  ! CC from VDF scheme
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFL(KLON,KLEV)  ! Liq from VDF scheme
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFI(KLON,KLEV)  ! Ice from VDF scheme
@@ -220,11 +219,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEV,KFLDX) ! extra fields
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLV(KLON,KLEV,NCLV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENCLV(KLON,KLEV,NCLV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENCLV(KLON,KLEV,NCLV)
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENA(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENA(KLON,KLEV)
  ! Supersat clipped at previous time level in SLTEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUPSAT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVPTOT(KLON,KLEV) ! Precip fraction
@@ -605,19 +600,19 @@ IMELT(NCLDQI)=NCLDQR
 IMELT(NCLDQS)=NCLDQR
 
 ! -----------------------------------------------
-! INITIALIZATION OF TENDENCIES
+! INITIALIZATION OF OUTPUT TENDENCIES
 ! -----------------------------------------------
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PTENT(JL,JK)=PGTENT(JL,JK)
-    PTENQ(JL,JK)=PGTENQ(JL,JK)
-    PTENA(JL,JK)=PGTENA(JL,JK)
+    tendency_loc%T(JL,JK)=0.0_JPRB
+    tendency_loc%q(JL,JK)=0.0_JPRB
+    tendency_loc%a(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 DO JM=1,NCLV-1
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      PTENCLV(JL,JK,JM)=PGTENCLV(JL,JK,JM)
+      tendency_loc%cld(JL,JK,JM)=0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
@@ -643,22 +638,23 @@ LLFALL(NCLDQI)=.FALSE.
 !             1.  *** INITIAL VALUES FOR VARIABLES ***
 !######################################################################
 
+
 ! ----------------------
 ! non CLV initialization 
 ! ----------------------
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZTP1(JL,JK)   = PT(JL,JK)+PTSPHY*PTENT(JL,JK)
-    ZQX(JL,JK,NCLDQV)  = PQ(JL,JK)+PTSPHY*PTENQ(JL,JK) 
-    ZQX0(JL,JK,NCLDQV) = PQ(JL,JK)+PTSPHY*PTENQ(JL,JK)
-    ZA(JL,JK)     = PA(JL,JK)+PTSPHY*PTENA(JL,JK)
-    ZAORIG(JL,JK) = PA(JL,JK)+PTSPHY*PTENA(JL,JK)
+    ZTP1(JL,JK)        = PT(JL,JK)+PTSPHY*tendency_tmp%T(JL,JK)
+    ZQX(JL,JK,NCLDQV)  = PQ(JL,JK)+PTSPHY*tendency_tmp%q(JL,JK) 
+    ZQX0(JL,JK,NCLDQV) = PQ(JL,JK)+PTSPHY*tendency_tmp%q(JL,JK)
+    ZA(JL,JK)          = PA(JL,JK)+PTSPHY*tendency_tmp%a(JL,JK)
+    ZAORIG(JL,JK)      = PA(JL,JK)+PTSPHY*tendency_tmp%a(JL,JK)
   ENDDO
 ENDDO
 IF ( .NOT. LDSLPHY ) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      ZLI(JL,JK)    = PCLV(JL,JK,NCLDQL)+PCLV(JL,JK,NCLDQI)+PTSPHY*(PTENCLV(JL,JK,NCLDQL)+PTENCLV(JL,JK,NCLDQI))
+      ZLI(JL,JK)    = PCLV(JL,JK,NCLDQL)+PCLV(JL,JK,NCLDQI)+PTSPHY*(tendency_tmp%cld(JL,JK,NCLDQL)+tendency_tmp%cld(JL,JK,NCLDQI))
     ENDDO
   ENDDO
 ENDIF
@@ -669,8 +665,8 @@ ENDIF
 DO JM=1,NCLV-1
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      ZQX(JL,JK,JM)  = PCLV(JL,JK,JM)+PTSPHY*PTENCLV(JL,JK,JM)
-      ZQX0(JL,JK,JM) = PCLV(JL,JK,JM)+PTSPHY*PTENCLV(JL,JK,JM)
+      ZQX(JL,JK,JM)  = PCLV(JL,JK,JM)+PTSPHY*tendency_tmp%cld(JL,JK,JM)
+      ZQX0(JL,JK,JM) = PCLV(JL,JK,JM)+PTSPHY*tendency_tmp%cld(JL,JK,JM)
     ENDDO
   ENDDO
 ENDDO
@@ -715,7 +711,7 @@ IF (LSCMEC.OR.LCLDBUDGET) THEN
   ! initialize the flux arrays
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      ZTNEW=PT(JL,JK)+PTSPHY*PTENT(JL,JK)
+      ZTNEW=PT(JL,JK)+PTSPHY*(tendency_loc%T(JL,JK)+tendency_cml%T(JL,JK))
       IF (JK==1) THEN
         ZSUMQ0(JL,JK)=0.0_JPRB ! total water
         ZSUMH0(JL,JK)=0.0_JPRB ! liquid water temperature
@@ -726,10 +722,12 @@ IF (LSCMEC.OR.LCLDBUDGET) THEN
 
       ! Total for liquid
       ZTMPL = (PCLV(JL,JK,NCLDQL)+PCLV(JL,JK,NCLDQR) &
-            &  +(PTENCLV(JL,JK,NCLDQL) +PTENCLV(JL,JK,NCLDQR))*PTSPHY)
+            &  +(tendency_loc%cld(JL,JK,NCLDQL)+ tendency_cml%cld(JL,JK,NCLDQL) &
+            &  + tendency_loc%cld(JL,JK,NCLDQR)+ tendency_cml%cld(JL,JK,NCLDQR))*PTSPHY)
       ! Total for frozen
       ZTMPI = (PCLV(JL,JK,NCLDQI)+PCLV(JL,JK,NCLDQS) &
-            &  +(PTENCLV(JL,JK,NCLDQI) +PTENCLV(JL,JK,NCLDQS))*PTSPHY)
+            &  +(tendency_loc%cld(JL,JK,NCLDQI)+ tendency_cml%cld(JL,JK,NCLDQI) &
+            &  + tendency_loc%cld(JL,JK,NCLDQS)+ tendency_cml%cld(JL,JK,NCLDQS))*PTSPHY)
       ZTNEW = ZTNEW - RALVDCP*ZTMPL - RALSDCP*ZTMPI
       ZSUMQ0(JL,JK)=ZSUMQ0(JL,JK)*(ZTMPL+ZTMPI)*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRG_R
 
@@ -742,7 +740,7 @@ IF (LSCMEC.OR.LCLDBUDGET) THEN
       ENDIF
 
       ZSUMH0(JL,JK)=ZSUMH0(JL,JK)+(PAPH(JL,JK+1)-PAPH(JL,JK))*ZTNEW 
-      ZSUMQ0(JL,JK)=ZSUMQ0(JL,JK)+(PQ(JL,JK)+PTENQ(JL,JK)* &
+      ZSUMQ0(JL,JK)=ZSUMQ0(JL,JK)+(PQ(JL,JK)+(tendency_loc%q(JL,JK)+tendency_cml%q(JL,JK))* &
                     & PTSPHY)*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRG_R
     ENDDO
   ENDDO
@@ -763,16 +761,16 @@ DO JK=1,KLEV
       ! Evaporate small cloud liquid water amounts
       ZLNEG(JL,JK,NCLDQL) = ZLNEG(JL,JK,NCLDQL)+ZQX(JL,JK,NCLDQL)
       ZQADJ               = ZQX(JL,JK,NCLDQL)*ZQTMST
-      PTENQ(JL,JK)        = PTENQ(JL,JK)+ZQADJ
-      PTENT(JL,JK)        = PTENT(JL,JK)-RALVDCP*ZQADJ
+      tendency_loc%q(JL,JK)        = tendency_loc%q(JL,JK)+ZQADJ
+      tendency_loc%T(JL,JK)        = tendency_loc%T(JL,JK)-RALVDCP*ZQADJ
       ZQX(JL,JK,NCLDQV)   = ZQX(JL,JK,NCLDQV)+ZQX(JL,JK,NCLDQL)
       ZQX(JL,JK,NCLDQL)   = 0.0_JPRB
 
       ! Evaporate small cloud ice water amounts
       ZLNEG(JL,JK,NCLDQI) = ZLNEG(JL,JK,NCLDQI)+ZQX(JL,JK,NCLDQI)
       ZQADJ               = ZQX(JL,JK,NCLDQI)*ZQTMST
-      PTENQ(JL,JK)        = PTENQ(JL,JK)+ZQADJ
-      PTENT(JL,JK)        = PTENT(JL,JK)-RALSDCP*ZQADJ
+      tendency_loc%q(JL,JK)        = tendency_loc%q(JL,JK)+ZQADJ
+      tendency_loc%T(JL,JK)        = tendency_loc%T(JL,JK)-RALSDCP*ZQADJ
       ZQX(JL,JK,NCLDQV)   = ZQX(JL,JK,NCLDQV)+ZQX(JL,JK,NCLDQI)
       ZQX(JL,JK,NCLDQI)   = 0.0_JPRB
 
@@ -792,9 +790,9 @@ DO JM=1,NCLV-1
       IF (ZQX(JL,JK,JM)<RLMIN) THEN
         ZLNEG(JL,JK,JM) = ZLNEG(JL,JK,JM)+ZQX(JL,JK,JM)
         ZQADJ               = ZQX(JL,JK,JM)*ZQTMST
-        PTENQ(JL,JK)        = PTENQ(JL,JK)+ZQADJ
-        IF (IPHASE(JM)==1) PTENT(JL,JK) = PTENT(JL,JK)-RALVDCP*ZQADJ
-        IF (IPHASE(JM)==2) PTENT(JL,JK) = PTENT(JL,JK)-RALSDCP*ZQADJ
+        tendency_loc%q(JL,JK)        = tendency_loc%q(JL,JK)+ZQADJ
+        IF (IPHASE(JM)==1) tendency_loc%T(JL,JK) = tendency_loc%T(JL,JK)-RALVDCP*ZQADJ
+        IF (IPHASE(JM)==2) tendency_loc%T(JL,JK) = tendency_loc%T(JL,JK)-RALSDCP*ZQADJ
         ZQX(JL,JK,NCLDQV)   = ZQX(JL,JK,NCLDQV)+ZQX(JL,JK,JM)
         ZQX(JL,JK,JM)       = 0.0_JPRB
       ENDIF
@@ -2836,12 +2834,12 @@ ENDIF ! on IEVAPRAIN
                     & (ZFALLSINK(JL,JM)+ZCONVSINK(JL,JM))*ZQXN(JL,JM)
 
       IF (IPHASE(JM)==1) THEN
-        PTENT(JL,JK)=PTENT(JL,JK)+ &
+        tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)+ &
           & RALVDCP*(ZQXN(JL,JM)-ZQX(JL,JK,JM)-ZFLUXQ(JL,JM))*ZQTMST
       ENDIF
 
       IF (IPHASE(JM)==2) THEN
-        PTENT(JL,JK)=PTENT(JL,JK)+ &
+        tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)+ &
           & RALSDCP*(ZQXN(JL,JM)-ZQX(JL,JK,JM)-ZFLUXQ(JL,JM))*ZQTMST
       ENDIF
 
@@ -2849,9 +2847,9 @@ ENDIF ! on IEVAPRAIN
       ! New prognostic tendencies - ice,liquid rain,snow 
       ! Note: CLV arrays use PCLV in calculation of tendency while humidity
       !       uses ZQX. This is due to clipping at start of cloudsc which
-      !       include the tendency already in PTENT and PTENQ. ZQX was reset
+      !       include the tendency already in tendency_loc%T and tendency_loc%q. ZQX was reset
       !----------------------------------------------------------------------
-      PTENCLV(JL,JK,JM)=PTENCLV(JL,JK,JM)+(ZQXN(JL,JM)-ZQX0(JL,JK,JM))*ZQTMST
+      tendency_loc%cld(JL,JK,JM)=tendency_loc%cld(JL,JK,JM)+(ZQXN(JL,JM)-ZQX0(JL,JK,JM))*ZQTMST
 
     ENDDO
   ENDDO
@@ -2860,20 +2858,20 @@ ENDIF ! on IEVAPRAIN
     !----------------------
     ! 6.2 Humidity budget
     !----------------------
-    PTENQ(JL,JK)=PTENQ(JL,JK)+(ZQXN(JL,NCLDQV)-ZQX(JL,JK,NCLDQV))*ZQTMST
+    tendency_loc%q(JL,JK)=tendency_loc%q(JL,JK)+(ZQXN(JL,NCLDQV)-ZQX(JL,JK,NCLDQV))*ZQTMST
 
     !-------------------
     ! 6.3 cloud cover 
     !-----------------------
-    PTENA(JL,JK)=PTENA(JL,JK)+ZDA(JL)*ZQTMST
+    tendency_loc%a(JL,JK)=tendency_loc%a(JL,JK)+ZDA(JL)*ZQTMST
 
     !------------------------------------------------------------------
     ! check for supersaturation when Semi-Langrangian advection is off
     !------------------------------------------------------------------
     IF( .NOT. LDSLPHY ) THEN
-      ZQNEW=PQ(JL,JK)+PTSPHY*PTENQ(JL,JK)
-      ZTNEW=PT(JL,JK)+PTSPHY*PTENT(JL,JK)
-      ZANEW=PA(JL,JK)+PTSPHY*PTENA(JL,JK)
+      ZQNEW=PQ(JL,JK)+PTSPHY*(tendency_loc%q(JL,JK)+tendency_cml%q(JL,JK))
+      ZTNEW=PT(JL,JK)+PTSPHY*(tendency_loc%T(JL,JK)+tendency_cml%T(JL,JK))
+      ZANEW=PA(JL,JK)+PTSPHY*(tendency_loc%a(JL,JK)+tendency_cml%a(JL,JK))
       ZALFAW=FOEALFA(ZTNEW)
       IF (ZTNEW>=RTT .OR. NSSOPT==0) THEN
         ZFAC=1.0_JPRB
@@ -2887,13 +2885,13 @@ ENDIF ! on IEVAPRAIN
       ZQSAT=ZQSAT/(1.0_JPRB-RETV*ZQSAT)
       IF (ZQNEW>ZFAC*ZQSAT) THEN 
         ZCOND=(ZQNEW-ZFAC*ZQSAT)/ZCORQSMIX(JL)
-        PTENQ(JL,JK)=PTENQ(JL,JK)-ZCOND*ZQTMST
-        PTENT(JL,JK)=PTENT(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZCOND*ZQTMST
-        PTENA(JL,JK)=PTENA(JL,JK)+(1.0_JPRB-ZANEW)*ZFACI
+        tendency_loc%q(JL,JK)=tendency_loc%q(JL,JK)-ZCOND*ZQTMST
+        tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZCOND*ZQTMST
+        tendency_loc%a(JL,JK)=tendency_loc%a(JL,JK)+(1.0_JPRB-ZANEW)*ZFACI
 !       ZQXN(JL,NCLDQL)=ZQXN(JL,NCLDQL)+ZCOND*ZALFAW
 !       ZQXN(JL,NCLDQI)=ZQXN(JL,NCLDQI)+ZCOND*(1.0_JPRB-ZALFAW)
-        PTENCLV(JL,JK,NCLDQL)=PTENCLV(JL,JK,NCLDQL)+ZCOND*ZALFAW*ZQTMST
-        PTENCLV(JL,JK,NCLDQI)=PTENCLV(JL,JK,NCLDQI)+ZCOND*(1.0_JPRB-ZALFAW)*ZQTMST
+        tendency_loc%cld(JL,JK,NCLDQL)=tendency_loc%cld(JL,JK,NCLDQL)+ZCOND*ZALFAW*ZQTMST
+        tendency_loc%cld(JL,JK,NCLDQI)=tendency_loc%cld(JL,JK,NCLDQI)+ZCOND*(1.0_JPRB-ZALFAW)*ZQTMST
       ENDIF
     ENDIF
   ENDDO
@@ -2909,16 +2907,16 @@ ENDIF ! on IEVAPRAIN
 
   DO JL=KIDIA,KFDIA
     IF (ZTP1(JL,JK) > RTHOMO) THEN
-      PTENT(JL,JK)=PTENT(JL,JK)+ &
+      tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)+ &
           & RALVDCP*(ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
     ELSE
-      PTENT(JL,JK)=PTENT(JL,JK)+ &
+      tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)+ &
           & RALSDCP*(ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
     ENDIF
     ! Add evaporation
-    PTENT(JL,JK)=PTENT(JL,JK)- &
+    tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)- &
           & (RALVDCP*ZLEVAPL(JL)+RALSDCP*ZLEVAPI(JL))*ZQTMST
-    PTENQ(JL,JK)=PTENQ(JL,JK)-(ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL) &
+    tendency_loc%q(JL,JK)=tendency_loc%q(JL,JK)-(ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL) &
                            &  -ZLEVAPL(JL)-ZLEVAPI(JL))*ZQTMST
 
     ! cloud cover
@@ -2926,18 +2924,18 @@ ENDIF ! on IEVAPRAIN
     ZANEW=MIN(ZANEW,1.0_JPRB)
     IF (ZANEW<RAMIN) ZANEW=0.0_JPRB
     ZDA(JL)=ZANEW-ZAORIG(JL,JK)
-    PTENA(JL,JK)=PTENA(JL,JK)+ZDA(JL)*ZQTMST
+    tendency_loc%a(JL,JK)=tendency_loc%a(JL,JK)+ZDA(JL)*ZQTMST
 
     ! sustained cloud liquid and ice phase
     IF (ZTP1(JL,JK) > RTHOMO) THEN
-      PTENCLV(JL,JK,NCLDQL)=PTENCLV(JL,JK,NCLDQL) &
+      tendency_loc%cld(JL,JK,NCLDQL)=tendency_loc%cld(JL,JK,NCLDQL) &
        &  + (ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
     ELSE
-      PTENCLV(JL,JK,NCLDQI)=PTENCLV(JL,JK,NCLDQI) &
+      tendency_loc%cld(JL,JK,NCLDQI)=tendency_loc%cld(JL,JK,NCLDQI) &
        &  + (ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
     ENDIF
-    PTENCLV(JL,JK,NCLDQL)=PTENCLV(JL,JK,NCLDQL)-ZLEVAPL(JL)*ZQTMST
-    PTENCLV(JL,JK,NCLDQI)=PTENCLV(JL,JK,NCLDQI)-ZLEVAPI(JL)*ZQTMST
+    tendency_loc%cld(JL,JK,NCLDQL)=tendency_loc%cld(JL,JK,NCLDQL)-ZLEVAPL(JL)*ZQTMST
+    tendency_loc%cld(JL,JK,NCLDQI)=tendency_loc%cld(JL,JK,NCLDQI)-ZLEVAPI(JL)*ZQTMST
   ENDDO
 
  ENDIF
@@ -3053,7 +3051,7 @@ IF (LSCMEC.OR.LCLDBUDGET) THEN
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
-      ZTNEW=PT(JL,JK)+PTSPHY*PTENT(JL,JK)
+      ZTNEW=PT(JL,JK)+PTSPHY*(tendency_loc%T(JL,JK)+tendency_cml%T(JL,JK))
       IF (JK==1) THEN
         ZSUMQ1(JL,JK)=0.0_JPRB
         ZSUMH1(JL,JK)=0.0_JPRB
@@ -3065,18 +3063,18 @@ IF (LSCMEC.OR.LCLDBUDGET) THEN
       ! cld vars
       DO JM=1,NCLV-1
         IF (IPHASE(JM)==1) ZTNEW=ZTNEW-RALVDCP*(PCLV(JL,JK,JM)+ &
-          & PTENCLV(JL,JK,JM)*PTSPHY)
+          & (tendency_loc%cld(JL,JK,JM)+tendency_cml%cld(JL,JK,JM))*PTSPHY)
         IF (IPHASE(JM)==2) ZTNEW=ZTNEW-RALSDCP*(PCLV(JL,JK,JM)+ &
-          & PTENCLV(JL,JK,JM)*PTSPHY)
+          & (tendency_loc%cld(JL,JK,JM)+tendency_cml%cld(JL,JK,JM))*PTSPHY)
         ZSUMQ1(JL,JK)=ZSUMQ1(JL,JK)+ &
-        & (PCLV(JL,JK,JM)+PTENCLV(JL,JK,JM)*PTSPHY)* &
+        & (PCLV(JL,JK,JM)+(tendency_loc%cld(JL,JK,JM)+tendency_cml%cld(JL,JK,JM))*PTSPHY)* &
         & (PAPH(JL,JK+1)-PAPH(JL,JK))*ZRG_R
       ENDDO
       ZSUMH1(JL,JK)=ZSUMH1(JL,JK)+(PAPH(JL,JK+1)-PAPH(JL,JK))*ZTNEW 
 
       ! humidity
       ZSUMQ1(JL,JK)=ZSUMQ1(JL,JK)+ &
-        &(PQ(JL,JK)+PTENQ(JL,JK)*PTSPHY)*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRG_R
+        &(PQ(JL,JK)+(tendency_loc%q(JL,JK)+tendency_cml%q(JL,JK))*PTSPHY)*(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRG_R
 
       ZRAIN=0.0_JPRB
       DO JM=1,NCLV
@@ -3204,24 +3202,6 @@ ENDDO
 
 ENDIF ! on LDMAINCALL ******************************
 
-
-! -----------------------------------------------------
-! EXTRACTION OF TENDENCIES RELEVANT TO THE CLOUD SCHEME
-! -----------------------------------------------------
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    PTENT(JL,JK)=PTENT(JL,JK)-PGTENT(JL,JK)
-    PTENQ(JL,JK)=PTENQ(JL,JK)-PGTENQ(JL,JK)
-    PTENA(JL,JK)=PTENA(JL,JK)-PGTENA(JL,JK)
-  ENDDO
-ENDDO
-DO JM=1,NCLV-1
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      PTENCLV(JL,JK,JM)=PTENCLV(JL,JK,JM)-PGTENCLV(JL,JK,JM)
-    ENDDO
-  ENDDO
-ENDDO
 
 IF (LHOOK) CALL DR_HOOK('CLOUDSC',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUDSC

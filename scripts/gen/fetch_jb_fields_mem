@@ -1,0 +1,296 @@
+:
+#fetch_jb_fields_mem              version:  20120312
+set  -euxv
+
+#=======================================================================
+#
+#     Script fetch_jb_fields_mem
+#     --------------
+#
+#     Purpose     : Fetch (EDA) fields for wavelet JB Calculation
+#                   for member MEMBER                            
+#     -------
+#
+#     Usage       : fetch_jb_fields_mem
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#==========================================================
+#               fetch states for JB Calculation
+#==========================================================
+member=%MEMBER%
+cd $WDIR
+\rm -f state_m${member}_d*
+
+if [[ $LEDA_READ_AV = true ]] ; then
+  \rm -f gpstate_m${member}_d*
+fi
+edir=$WORK/eda_err/
+
+
+END_BGDATE=$BASETIME
+echo N_BGDATES=  $N_BGDATES
+echo N_BGMEMBERS= $N_BGMEMBERS
+echo N_BGSTEPBY= $N_BGSTEPBY
+STEP=3  # Standard step for EDA BG Perturbations
+
+
+N_EDA_BGDATES=$N_BGDATES
+if [[ $LEDA_ERRORS_OUT = true ]] ; then
+  EDAEXPVER=$EXPVER
+  EDACLASS=$CLASS
+  N_EDA_BGDATES=$(( $(datediff -h $END_BGDATE $INITIME)/$N_BGSTEPBY + 1 ))
+  if [[ $N_EDA_BGDATES -gt $N_BGDATES ]] ; then
+    N_EDA_BGDATES=$N_BGDATES
+  fi
+  MXUP_TRAJ=3
+fi
+echo N_EDA_BGDATES= $N_EDA_BGDATES
+
+if [[ $LEDA_READ_AV = true ]] ; then
+  MRESOL=1
+else
+  MRESOL=$MXUP_TRAJ
+fi
+
+i_resol=0
+while [[ $i_resol -lt $MRESOL ]] ; do
+  if [[ $LEDA_READ_AV = true ]] ; then
+    eval NSMAX='$'RESOL
+  else
+    eval NSMAX='$'RESOLINC_$(( i_resol ))
+  fi
+  i_resol=$(( i_resol + 1 ))
+
+  if [[ $LEDA_ERRORS_OUT = true ]] ; then
+    state_dir=$( dirname $WDIR )/control/vardir/T$NSMAX
+  else
+    state_dir=$( dirname $WDIR )/vardir/T$NSMAX
+  fi
+
+  CHECK_DIR $state_dir
+  eda_dir=${edir}${BASETIME}/T$NSMAX
+  CHECK_DIR $eda_dir
+#                 1. Link to EDA fields fetched by previous cycles
+
+  if [[ $N_BGSTEPBY -eq $PERIOD_4D  && $BASETIME -gt $INITIME ]] ; then
+    idate=1
+    oldbasetime=$BASETIME
+    while [[ $idate -lt $N_EDA_BGDATES ]] ; do
+      oldwdir=$(NEWWDIR -$PERIOD_4D)
+      oldstatedir=$( dirname $oldwdir )/vardir/T$NSMAX
+      old_idate=$idate
+      idate=$(( old_idate + 1 ))
+      typeset -RZ3 iii=$((member))
+      typeset -RZ3 old_ddd=$((old_idate))
+      typeset -RZ3 ddd=$((idate))
+      fname=state_m${iii}_d${ddd}
+      fnamegp=gpstate_m${iii}_d${ddd}
+      if [[ $ENDANENS -gt 0 ]] ; then
+        old_fname=state_m${iii}_d001
+        old_fnamegp=gpstate_m${iii}_d001
+        oldbasetime=$( newdate  $oldbasetime  -$PERIOD_4D)
+        echo 'oldbasetime= ' , $oldbasetime
+        oldeda_dir=${edir}/${oldbasetime}/T$NSMAX
+        echo 'oldeda_dir= ' , $oldeda_dir
+        ln -s -f ${oldeda_dir}/${old_fname} ${state_dir}/${fname}
+        echo ${oldeda_dir}/${old_fname}, ${state_dir}/${fname}
+        if [[ $LEDA_READ_AV = true ]] ; then
+          ln -s -f ${oldeda_dir}/${old_fnamegp} ${state_dir}/${fnamegp}
+          echo ${oldeda_dir}/${old_fnamegp}, ${state_dir}/${fnamegp}
+        fi
+      else # This is for offline JB computation
+        old_fname=state_m${iii}_d${old_ddd}
+        old_fnamegp=gpstate_m${iii}_d${old_ddd}
+        cp -f ${oldstatedir}/${old_fname} ${state_dir}/${fname}
+        echo ${oldstatedir}/${old_fname}, ${state_dir}/${fname}
+        if [[ $LEDA_READ_AV = true ]] ; then
+          cp -f ${oldstatedir}/${old_fnamegp} ${state_dir}/${fnamegp}
+          echo ${oldstatedir}/${old_fnamegp}, ${state_dir}/${fnamegp}
+        fi
+      fi
+    done
+  fi
+
+#                 2. Fetch fields from fdb/mars
+
+
+  END_BGTIME=$( echo $END_BGDATE | cut -c9-10 )
+  if [[ $END_BGTIME = '00' || $END_BGTIME = '12' ]] then
+    offset=$(( ${WINDOW_OFFSET_4D} + ${STEP_BG} ))
+    END_BGDATE=$( newdate  $END_BGDATE  -${offset} )
+    END_BGTIME=$( echo $END_BGDATE | cut -c9-10 )
+  fi
+  END_BGDAY=$( echo $END_BGDATE | cut -c1-8 )
+  if [[ $N_BGSTEPBY -eq $PERIOD_4D  && $BASETIME -gt $INITIME ]] ; then
+    BGTIMES=${END_BGTIME}
+    INI_BGDAY=${END_BGDAY}
+  else  # Need fields created by initial family at BASETIME=INITIME
+    bgdate_and_time_only=$( newdate  $INITIME  -${offset} ) 
+    BGTIMES=$( echo $bgdate_and_time_only | cut -c9-10 ) 
+    BGDATE=$END_BGDATE
+    idate=0
+    while [[ $idate -lt $N_EDA_BGDATES ]] ; do
+      BGDATE=$( newdate  $BGDATE  -$N_BGSTEPBY )
+      idate=$(( idate + 1 ))
+    done
+    INI_BGDAY=$( echo $BGDATE | cut -c1-8 )
+  fi
+  echo INI_BGDAY END_BGDAY BGTIMES $INI_BGDAY $END_BGDAY $BGTIMES
+
+#                 2.1 Spectral fields
+
+  cat <<EOMARS1 >jobmars
+   retrieve,date=${INI_BGDAY}/to/${END_BGDAY},time=${BGTIMES},step=$STEP,type=fc,
+      expver=$EDAEXPVER,class=$EDACLASS,stream=ELDA,
+      levtype=ml,level=1/to/$LEVELS,resol=$NSMAX,
+      repres=sh,param=vo/d/t/lnsp,
+      number=${member},anoffset=$STEP,
+      target="sp_vo_d_t_lnsp_${member}"
+EOMARS1
+
+  $MARS_CMD <jobmars
+
+  if [[ $LEDA_READ_AV = true ]] ; then
+    cat <<EOMARS2 >jobmars
+     read,source="sp_vo_d_t_lnsp_${member}",
+        date=${INI_BGDAY}/to/${END_BGDAY},time=${BGTIMES},step=$STEP,type=fc,
+        expver=$EDAEXPVER,class=$EDACLASS,stream=ELDA,
+        levtype=ml,level=1/to/$LEVELS,resol=$NSMAX,
+        repres=sh,param=vo/d/t/lnsp,
+        number=${member},anoffset=$STEP,
+        target="sp_t_lnsp_${member}"
+EOMARS2
+
+    $MARS_CMD <jobmars
+
+  fi
+
+#                 2.2 Gridpoint fields
+
+  params="q/o3"
+
+  cat <<EOMARS3 >jobmars
+   retrieve,date=${INI_BGDAY}/to/${END_BGDAY},time=${BGTIMES},step=$STEP,type=fc,
+     expver=$EDAEXPVER,class=$EDACLASS,stream=ELDA,
+     levtype=ml,level=1/to/$LEVELS,
+     repres=gg,param=$params,
+     number=${member},anoffset=$STEP,
+     target="gp_q_o3_${member}"
+EOMARS3
+
+  $MARS_CMD <jobmars
+
+
+#                3. Concatenate and Separate members
+
+  BGDATE=$END_BGDATE
+  idate=1
+  if [[ $N_BGSTEPBY -eq $PERIOD_4D  && $BASETIME -gt $INITIME ]] ; then
+    N_EDA_BGDATES_ADD=1
+  else
+    N_EDA_BGDATES_ADD=$N_EDA_BGDATES
+  fi
+
+  while [[ $idate -le $N_EDA_BGDATES_ADD ]] ; do
+
+    typeset -RZ3 iii=$((member))
+    echo $member
+    echo $iii
+    typeset -RZ3 ddd=$((idate))
+    fname=state_m${iii}_d$ddd
+    if [[ $LEDA_READ_AV = true ]] ; then
+      fnamegp=gpstate_m${iii}_d$ddd
+    fi
+
+    BGDAY=$( echo $BGDATE | cut -c1-8 )
+    BGTIME=$( echo $BGDATE | cut -c9-10 )
+
+    grib_copy -w number=$member,date=$BGDAY,time=${BGTIME}00 sp_vo_d_t_lnsp_${member} \
+     sp_vo_d_t_lnsp_${BGDATE}_number$member
+    grib_copy -w number=$member,date=$BGDAY,time=${BGTIME}00 gp_q_o3_${member} \
+     gp_q_o3_${BGDATE}_number$member
+    if [[ $LEDA_READ_AV = true ]] ; then
+      grib_copy -w number=$member,date=$BGDAY,time=${BGTIME}00 sp_t_lnsp_${member} \
+       sp_t_lnsp_${BGDATE}_number$member
+    fi
+
+    if [[ $LEDA_READ_AV = true ]] ; then
+
+      ${BINS}/sptogp -s sp_t_lnsp_${BGDATE}_number$member -G gp_t_lnsp_${BGDATE}_number$member \
+                     -P 4 -l -t r -p $XDATA/ifs
+        \rm sp_t_lnsp_${BGDATE}_number$member
+
+      cat gp_q_o3_${BGDATE}_number$member gp_t_lnsp_${BGDATE}_number$member > ./$fnamegp
+        \rm gp_q_o3_${BGDATE}_number$member gp_t_lnsp_${BGDATE}_number$member
+
+      cat sp_vo_d_t_lnsp_${BGDATE}_number$member > ./$fname
+        \rm sp_vo_d_t_lnsp_${BGDATE}_number$member
+
+    else
+
+      ${BINS}/gptosp.exe -P 4 -l -g gp_q_o3_${BGDATE}_number$member -S sp_q_o3_${BGDATE}_number$member
+      \rm gp_q_o3_${BGDATE}_number$member
+
+      ${BINS}/spint -i sp_q_o3_${BGDATE}_number$member -o sp_q_o3_truncated_${BGDATE}_number$member -r $NSMAX
+      \rm sp_q_o3_${BGDATE}_number$member
+
+      cat sp_vo_d_t_lnsp_${BGDATE}_number$member sp_q_o3_truncated_${BGDATE}_number$member > ./$fname
+      \rm -f sp_vo_d_t_lnsp_${BGDATE}_number$member sp_q_o3_truncated_${BGDATE}_number$member
+
+    fi
+
+    BGDATE=$( newdate  $BGDATE -$N_BGSTEPBY )
+    idate=$(( idate + 1 ))
+
+    mv state_m${iii}_d$ddd $eda_dir/.
+    ln -s -f $eda_dir/state_m${iii}_d$ddd $state_dir/state_m${iii}_d$ddd
+    if [[ $LEDA_READ_AV = true ]] ; then
+      mv gpstate_m${iii}_d$ddd $eda_dir/.
+      ln -s -f $eda_dir/gpstate_m${iii}_d$ddd $state_dir/gpstate_m${iii}_d$ddd
+    fi
+
+  done # idate
+
+  \rm -f sp_vo_d_t_lnsp_${member} gp_q_o3_${member}
+
+done # i_resol
+
+
+#                4. Link state files to archived resolution directory
+
+if [[ $LEDA_READ_AV = true ]] ; then
+  i_uptraj=0
+  while [[ $i_uptraj -lt $MXUP_TRAJ ]] ; do
+    eval NSMAX_UPTRAJ='$'RESOLINC_$(( i_uptraj ))
+    i_uptraj=$(( i_uptraj + 1 ))
+    if [[ $LEDA_ERRORS_OUT = true ]] ; then
+      state_dir_uptraj=$( dirname $WDIR )/control/vardir/T$NSMAX_UPTRAJ
+    else
+      state_dir_uptraj=$( dirname $WDIR )/vardir/T$NSMAX_UPTRAJ
+    fi
+    CHECK_DIR $state_dir_uptraj
+    idate=1
+    while [[ $idate -le $N_EDA_BGDATES ]] ; do
+      typeset -RZ3 iii=$((member))
+      typeset -RZ3 ddd=$((idate))
+      echo $member
+      echo $iii
+      echo $ddd
+      fname=state_m${iii}_d$ddd
+      fnamegp=gpstate_m${iii}_d$ddd
+      if [[ $state_dir != $state_dir_uptraj ]] ; then
+        ln -f -s $state_dir/$fname $state_dir_uptraj/$fname
+        ln -f -s $state_dir/$fnamegp $state_dir_uptraj/$fnamegp
+      fi
+      idate=$(( idate + 1 ))
+    done
+  done
+fi
+
+exit

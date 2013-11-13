@@ -1,0 +1,183 @@
+%manual
+DESCRIPTION
+
+  mergeodb_formats - merges ODBs from various formats into one ODB
+
+DEPENDS ON
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/create_flist  <<\_eof_create_flist
+%include <create_flist>
+_eof_create_flist
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
+
+cat  >$TMPDIR/odbclean  <<\_eof_odbclean
+%include <odbclean>
+_eof_odbclean
+
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+cat  >$TMPDIR/odbf90  <<\_eof_odbf90
+%include <odbf90>
+_eof_odbf90
+
+cat  >$TMPDIR/odbgzip  <<\_eof_odbgzip
+%include <odbgzip>
+_eof_odbgzip
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/odb_compress  <<\_eof_odb_compress
+%include <odb_compress>
+_eof_odb_compress
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+export NPES_AN=%NPES_ECMA%
+
+dbname=ECMA
+task=$(echo %TASK% | perl -pe 's/^merge_//;')
+db=${dbname}.${task}
+
+
+odbinputlist="" ; odblist="" ; nodb=0
+# First test whether there is any reason to run this task
+for format in asci modb ; do
+    odbs=$(ls -1d $WDIR/${db}.${format}* || true)
+    for odb in $odbs ; do
+        # Only take on board non-empty odb's
+        if [[ ! -z $( ls $odb) ]] ; then
+           odbinputlist="-i $odb "${odbinputlist}
+           odblist=" $odb "${odblist}
+           nodb=$((nodb+1))
+        fi
+    done
+done
+
+if [[ "${odblist}" != "" ]] ; then
+
+   # Rename the odb from bufr data; if present
+   format=bufr
+   if [[ ! -d $WDIR/${db}.${format} ]] ; then
+     if [[ -d $WDIR/$db ]] ; then
+        mv $WDIR/$db $WDIR/${db}.${format}
+     else
+        # create an empty directory; this allows re-running of the job
+        mkdir $WDIR/${db}.${format}
+     fi 
+   fi
+
+   # Add any bufr data to the list
+   for format in bufr ; do
+       odbs=$(ls -1d $WDIR/${db}.${format}* || true)
+       for odb in $odbs ; do
+           # Only take on board non-empty odb's
+           if [[ ! -z $( ls $odb) ]] ; then
+              odbinputlist="-i $odb "${odbinputlist}
+              odblist=" $odb "${odblist}
+              nodb=$((nodb+1))
+           fi
+       done
+   done
+
+   if [[ $nodb -eq 1 ]] ; then
+      odb=$odblist
+      echo Only one odb : $odb : just copy, no need to merge
+      [[ -d $WDIR/ECMA.${task} ]] && rm -r $WDIR/ECMA.${task} # being a bit caruful 
+      cp -R $odb $WDIR/$db 
+   else
+      module load odb
+      odbmerge -Q -D -F -c $odbinputlist -o $WDIR/$db
+   fi
+
+   # Now we need to move the IOMAPs so that the new ECMA.iomap is self-sufficient
+   for odb in $odblist ; do
+      format=`echo $odb | sed -e "s/.*${dbname}.${task}.//;s/$//"`
+      mv $odb/${dbname}.iomap $WDIR/${db}/${dbname}.iomap.${format}
+      sed -e "s/.*\/${dbname}.${task}.${format}\/${dbname}.iomap$/\$WDIR\/${dbname}.${task}\/${dbname}.iomap.${format}/g" $WDIR/${db}/${dbname}.iomap > $WDIR/${db}/${dbname}.iomap_new
+      mv $WDIR/${db}/${dbname}.iomap_new $WDIR/${db}/${dbname}.iomap
+   done
+
+   #- Re-create restart tarfile for this ECMA ---------------
+   if [[ $dbname = ECMA ]] ; then
+      set -xv
+      cd $WDIR
+      tarfile=$db.tar.do_not_use.just_for_restart
+      tar cf $tarfile $db
+   fi
+else
+  echo "No non-bufr data present, so no action required"
+fi
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

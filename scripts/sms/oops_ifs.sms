@@ -1,0 +1,56 @@
+%manual
+
+  oops_ifs - Compile and link OOPS-IFS executables
+
+%end
+
+%include <qsub.h>
+
+set -eu
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+OOPS_BUILD_DIR=$BASE/oops_ifs_build
+
+##cd $OOPS_BUILD_DIR
+##make ifs4dvar.x ifs_hofx.x VERBOSE=1
+
+cd $OOPS_BUILD_DIR/mains
+
+xlc++_r -O2 -qarch=pwr5 -g -q64 -qmaxmem=-1 -DINTEGER_IS_INT -DODB_API_SUPPORT -O2 -qarch=pwr5 -g -q64 -qrtti -qfuncsect -bmaxdata:0x40000000 -qinline -qstrict -DODB_API_SUPPORT -DRS6K -DBLAS -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK -D_ABI64 -DFORTRAN_WITH_UNDERSCORE -I$BASE/oops_ifs_build -I$BASE/oops_ifs_build/fortran -I$BASE/oops_src/ifs -I$BASE/oops_src/src -I$BASE/oops_build/src -I$BASE/oops_build/fortran -I/usr/local/apps/boost/current/include -I/opt/freeware/include/libxml2    -o CMakeFiles/ifs4dvar.x.dir/ifs4dvar.cc.o -c $BASE/oops_src/ifs/mains/ifs4dvar.cc
+
+
+mpCC_r -qsmp -b64 -bbigtoc -bmaxstack:0x8000000000  -bloadmap:loadmap -bmap:loadmap   CMakeFiles/ifs4dvar.x.dir/ifs4dvar.cc.o  -o ../bin/ifs4dvar.x \
+-L/usr/local/lib/libxml2-2.6.16/lib -lxml2 \
+-lpthread -liconv -lm \
+-L/usr/local/apps/lapack/3.1.1/LP64 -llapack -lblas -lessl \
+-L/usr/local/lpp/xlf13104/usr/lib -lxlf90 -lxlsmp -lm -lc \
+-L/usr/lib/mass -lmass -lmassvp6 \
+-L/usr/local/apps/boost/current/lib -lboost_unit_test_framework-mt \
+$BASE/oops_ifs_build/lib/liboopsifs.a $BASE/oops_build/lib/liboops.a \
+-L$LIBS -lifs -lifsaux -lsurf -ltrans -lodbport -lodb  -lodbdummy -lsatrad -lalgor -laeolus -lCCMA -lECMA \
+$GRIB_API_LIB \
+-L/usr/local/lib/metaps/lib/$EMOS_CYCLE -lemos.R64.D64.I32 \
+-L/usr/local/lib -lifsio -lfdb -ldummy
+
+cp $BASE/oops_ifs_build/bin/* $BINS
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

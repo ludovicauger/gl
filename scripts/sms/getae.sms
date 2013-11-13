@@ -65,36 +65,49 @@ else
 fi
 
 case $EPSSVRES in
-  21)    ggres=16 ; lingrid="" ;;
-  42)    ggres=32 ; lingrid="" ;;
-  63)    ggres=48 ; lingrid="" ;;
-  95|159|255|319|399|511)
-         ggres=$(( (EPSSVRES+1)/2 )) 
-                    lingrid="-l" ;;
+  21|42|63)  lingrid="" ;;
+  95|159|255|319|399|511|639)
+             lingrid="-l" ;;
   *) echo 'unknown resolution!'
      exit 1 ;;
 esac
 
+
 if [ $EPSSVRES -le 21 ]; then
-  redgauss=''
   rgopt='-t f'
 else
-  redgauss='gaussian=reduced,'
   rgopt=''
 fi
 
-mars<<eof
+
+if [[ $INISTREAM = @(LWDA|ELDA) ]]; then
+  INI_WINDOW_LENGTH_4D=${INI_WINDOW_LENGTH_4D:=12}
+  anoffsetstr="anoffset=${INI_WINDOW_LENGTH_4D},"
+else
+  anoffsetstr=""
+fi
+
+
+$MARS_CMD <<eof
    retrieve, target="marsaner.raw",
     class=$INICLASS,
+    stream=$INISTREAM,
+    $anoffsetstr
     type=ea,
     param=u/v/t/lnsp,
     levtype=ml,
     levelist=1/to/$INILEVELS,
-    grid=$ggres, $redgauss
     DATE     = ${inidate},
     TIME     = ${inihour},
     EXPVER   = ${expver}
 eof
+
+ngg=$( grib_get -w count=1 -p N marsaner.raw )
+if [[ $ngg = @(16|32) ]]; then
+  lingrid2sp=""
+else
+  lingrid2sp="-l"
+fi
 
 # 1) transform to spectral
 # 2) truncate to T21
@@ -104,7 +117,7 @@ if [[ $ARCH = ibm_power* ]] ; then
   export XLSMPOPTS="parthds=1"
   export OMP_NUM_THREADS=1
 fi
-gptosp.ser -g marsaner.raw -S marsaner.sp $lingrid
+gptosp.ser -g marsaner.raw -S marsaner.sp $lingrid2sp
 spint -i marsaner.sp -o marsaner.sp.filt -r 21
 spint -i marsaner.sp.filt -o marsaner.sp.filt.$EPSSVRES -r $EPSSVRES
 sptogp.ser -p $XDATA/ifs -s marsaner.sp.filt.$EPSSVRES -G marsaner $lingrid $rgopt 

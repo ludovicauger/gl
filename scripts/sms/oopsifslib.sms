@@ -1,0 +1,94 @@
+%manual
+
+  oopsifslib - Get OOPS-IFS source from git and create library.
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#=============================================
+# perforce sync new client
+#=============================================
+%include <perforce.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+OOPS_SRC=$BASE/oops_src
+OOPS_BUILD=$BASE/oops_build
+
+OOPS_IFS_SRC=$BASE/oops_src/ifs
+OOPS_IFS_BUILD=$BASE/oops_ifs_build
+
+#if [[ $NEWSTREAMLIB != "none" ]] ; then 
+#  IFS_CYCLE=$NEWSTREAMLIB
+#fi
+
+BRANCH=%BRANCH:""%
+if [ "$BRANCH" = "" -o "$BRANCH" = "none" ] && [ "$NEWSTREAM" = "none" ] ; then
+  ifs_cycle=`echo ${IFS_CYCLE} | awk '{ printf("CY%%s",toupper($1)) }'`
+  OOPSCLIENT=rel/ifs/$ifs_cycle
+else
+  lloops=`$Q2_COMMAND branch_info -b ${BRANCH} -p | grep oops 1>/dev/null 2>&1 && echo 0 || echo 1`
+  if [ $lloops -eq 0 ] ; then
+    branch_user=`echo ${BRANCH} | cut -d_ -f1`
+    OOPSCLIENT=user/$branch_user/$BRANCH
+  else
+    if [ $NEWSTREAM != none ] ; then
+      ifs_cycle=$NEWSTREAM
+    else  
+      ifs_cycle=`$Q2_COMMAND branch_info -b ${BRANCH} -r`
+    fi
+    OOPSCLIENT=rel/ifs/$ifs_cycle
+  fi
+fi
+
+P4CLIENT=client_${USER}_${EXPVER}_oopsBuild
+
+CLIENT_SPEC=/tmp/clientspec.$$
+
+cat > $CLIENT_SPEC << ++EOF++
+Client: $P4CLIENT
+Owner: $USER
+Description: OOPS Client for IFS experiment $EXPVER
+Root: $OOPS_IFS_SRC
+Options: noallwrite noclobber nocompress unlocked modtime normdir
+LineEnd: local
+View:
+  //depot/$OOPSCLIENT/oops/ifs/... //$P4CLIENT/...
+++EOF++
+
+cat $CLIENT_SPEC | p4 client -i # This creates the client within Perforce
+
+p4 -c $P4CLIENT sync # This creates the files under $OOPS_IFS_SRC
+
+export PATH=/usr/local/apps/cmake/current/bin:$PATH
+
+mkdir -p $OOPS_IFS_BUILD
+cd $OOPS_IFS_BUILD && rm -rf *
+cmake $OOPS_IFS_SRC -DCMAKE_MODULE_PATH=$OOPS_SRC/cmake \
+      -DOOPS_PATH=$OOPS_BUILD \
+      -DCMAKE_C_COMPILER=xlc_r \
+      -DCMAKE_CXX_COMPILER=xlc++_r \
+      -DCMAKE_Fortran_COMPILER=xlf_wrap \
+      -DCMAKE_LINKER=mpCC_r \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DEC_SKIP_OS_TYPES_TEST=ON \
+      -DEC_SKIP_OS_FUNCTIONS_TEST=ON \
+      -DEC_SKIP_OS_ENDINESS_TEST=ON
+make oopsifs VERBOSE=1
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

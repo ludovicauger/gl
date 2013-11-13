@@ -65,7 +65,7 @@ codb_set_entrypoint_(const char *dbname
 EOF
 
 # Known (permanent) databases
-#known_dbs="CCMA ECMA ECMASCR PREODB"
+#known_dbs="CCMA ECMA ECMASCR"
 known_dbs=""
 
 newarg="$known_dbs "
@@ -94,7 +94,11 @@ ls -l $odbglue
 
 ODB_CC=${ODB_CC:=$LDCC}
 if [[ $ARCH = linux ]] ; then
-  cflags="-m32"
+  if [[ $LINUX64 = 64 ]]; then
+    cflags="-m64"
+  else
+    cflags="-m32"
+  fi
 else
   cflags=""
 fi

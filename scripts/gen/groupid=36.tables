@@ -1,0 +1,8 @@
+# HDR_ALIGNED TABLES
+hdr
+sat
+resat
+# BODY_ALIGNED TABLES
+body
+errstat
+resat_averaging_kernels

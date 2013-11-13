@@ -1,0 +1,56 @@
+%manual
+DESCRIPTION
+
+  pre_fetch_jb_spectral - PRE-Fetch EDA spectral fields for Wavelet JB Calculation
+
+
+DEPENDS ON
+
+
+CONSOLE
+
+  
+     
+METAPS 
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/pre_fetch_jb_spectral  <<\_eof_pre_fetch_jb_spectral
+%include <pre_fetch_jb_spectral>
+_eof_pre_fetch_jb_spectral
+
+chmod u+x $TMPDIR/*
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Compute EDA variances calibration coefficients
+#========================================================================
+
+set -a
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+set +a
+
+pre_fetch_jb_spectral
+
+%include <endt.h>
+%include <step2.h>

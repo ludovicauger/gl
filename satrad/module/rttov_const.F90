@@ -138,7 +138,7 @@ Module rttov_const
   !----------------------------------------
 
   !platform id codes
-  Integer(Kind=jpim), Parameter :: nplatforms = 27
+  Integer(Kind=jpim), Parameter :: nplatforms = 29
   Integer(Kind=jpim), Parameter :: &
        & platform_id_noaa     = 1, &
        & platform_id_dmsp     = 2, &
@@ -158,7 +158,7 @@ Module rttov_const
        & platform_id_coriolis = 16, &
        & platform_id_jpss     = 17, &
        & platform_id_gifts    = 18, &
-       & platform_id_xxxxx    = 19, &
+       & platform_id_sentinel = 19, &
        & platform_id_meghatr  = 20, &
        & platform_id_kalpana  = 21, &
        & platform_id_insat_3d = 22, &
@@ -166,16 +166,18 @@ Module rttov_const
        & platform_id_coms     = 24, &
        & platform_id_meteorm  = 25, &
        & platform_id_gosat    = 26, &
-       & platform_id_calipso  = 27
+       & platform_id_calipso  = 27, &
+       & platform_id_dummy    = 28, &
+       & platform_id_gcomw    = 29
 
   !platform names
   Character (len=8), Parameter :: platform_name(nplatforms) = &
        & (/ 'noaa    ', 'dmsp    ', 'meteosat', 'goes    ', 'gms     ', &
           & 'fy2     ', 'trmm    ', 'ers     ', 'eos     ', 'metop   ', &
           & 'envisat ', 'msg     ', 'fy1     ', 'adeos   ', 'mtsat   ', &
-          & 'coriolis', 'jpss    ', 'gifts   ', 'xxxxxxxx', 'meghatr ', &
+          & 'coriolis', 'jpss    ', 'gifts   ', 'sentinel', 'meghatr ', &
           & 'kalpana ', 'insat_3d', 'fy3     ', 'coms    ', 'meteor-m', &
-          & 'gosat   ', 'calipso '/) 
+          & 'gosat   ', 'calipso ', 'dummy   ', 'gcom-w  '/)
 
   !instrument id codes
   Integer(Kind=jpim), Parameter :: &
@@ -191,9 +193,11 @@ Module rttov_const
        & inst_id_ssmisz = 36, inst_id_kavhrr = 37, inst_id_iimager= 38, inst_id_isoundr= 39, &
        & inst_id_mwts   = 40, inst_id_mwhs   = 41, inst_id_iras   = 42, inst_id_mwri   = 43, &
        & inst_id_abi    = 44, inst_id_mi     = 45, inst_id_msumr  = 46, inst_id_tansofts= 47,&
-       & inst_id_iir    = 48, inst_id_mwr    = 49
+       & inst_id_iir    = 48, inst_id_mwr    = 49, inst_id_dummyir= 50, inst_id_dummymw= 51, &
+       & inst_id_dummyhi= 52, inst_id_dummypo= 53, &
+       & inst_id_amsr2  = 63
 
-  Integer(Kind=jpim), Parameter :: ninst = 50
+  Integer(Kind=jpim), Parameter :: ninst = 64
   ! List of instruments  !!!! HIRS is number 0
   Character (len=8), Dimension(0:ninst-1),parameter :: inst_name =       &
         & (/ 'hirs    ', 'msu     ', 'ssu     ', 'amsua   ', 'amsub   ',  &
@@ -205,7 +209,10 @@ Module rttov_const
            & 'windsat ', 'gifts   ', 'ssmt1   ', 'ssmt2   ', 'saphir  ',  &
            & 'madras  ', 'ssmisz  ', 'kavhrr  ', 'iimager ', 'isoundr ',  &
            & 'mwts    ', 'mwhs    ', 'iras    ', 'mwri    ', 'abi     ',  &
-           & 'mi      ', 'msumr   ', 'tansofts', 'iir     ', 'mwr     '/)
+           & 'mi      ', 'msumr   ', 'tansofts', 'iir     ', 'mwr     ',  &
+           & 'dummyir ', 'dummymw ', 'dummyhi ', 'dummypo ', 'dummy55 ',  &
+           & 'dummy56 ', 'dummy57 ', 'dummy58 ', 'dummy59 ', 'dummy60 ',  &
+           & 'dummy61 ', 'dummy62 ', 'dummy63 ', 'amsr2   '/)
 
 
   !1.4 Coefficient file Section names
@@ -253,11 +260,13 @@ Module rttov_const
     sensor_id_mw, sensor_id_hi, sensor_id_mw, sensor_id_ir, sensor_id_mw,  &
     sensor_id_ir, sensor_id_ir, sensor_id_ir, sensor_id_ir, sensor_id_ir,  &
     sensor_id_ir, sensor_id_ir, sensor_id_hi, sensor_id_mw, sensor_id_ir,  &
-    sensor_id_mw, sensor_id_hi, sensor_id_mw, sensor_id_mw, sensor_id_mw,  &
+    sensor_id_po, sensor_id_hi, sensor_id_mw, sensor_id_mw, sensor_id_mw,  &
     sensor_id_mw, sensor_id_mw, sensor_id_ir, sensor_id_ir, sensor_id_ir,  &
     sensor_id_mw, sensor_id_mw, sensor_id_ir, sensor_id_mw, sensor_id_ir,  &
-    sensor_id_ir, sensor_id_ir, sensor_id_hi, sensor_id_ir, sensor_id_mw   &
-  /)
+    sensor_id_ir, sensor_id_ir, sensor_id_hi, sensor_id_ir, sensor_id_mw,  &
+    sensor_id_ir, sensor_id_mw, sensor_id_hi, sensor_id_po, sensor_id_mw,  & ! check!
+    sensor_id_mw, sensor_id_mw, sensor_id_mw, sensor_id_mw, sensor_id_mw,  & ! check!
+    sensor_id_mw, sensor_id_mw, sensor_id_mw, sensor_id_mw /) ! check!
 
   !gas id codes
   Integer(Kind=jpim), Parameter :: ngases_max = 8

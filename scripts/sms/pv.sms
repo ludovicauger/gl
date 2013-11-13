@@ -5,7 +5,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -16,22 +16,24 @@
 %include <trap.h>
 %include <setup.h>
 %include <mars.h>
-
+%include <cycle_times>
 epsnens=${EPSNENS:=0}
 ERF=%FCLENGTH:"$ERF"%
 EPSCHUNKS=%EPSCHUNKS:$epsnens%
 EPSARCHGRP=%EPSARCHGRP:1%
 epsoverlap=%EPSOVERLAP:0%
-
+INIWINOFFSET=${INIWINOFFSET:=0}
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
-chmod u+x $TMPDIR/*
+chmod u+x $TMPDIR/* || true
 
 inidate=`echo $BASETIME | cut -c 1-8`
 inihour=`echo $BASETIME | cut -c 9-10`
@@ -127,26 +129,33 @@ cd $FDBDIR/$TASK
 
 #========================================================================= 
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
 
-if [[ $LGHG = true ]] ; then
-  ghgv=${ghg_pl}
+  if [[ $LGHG = true ]] ; then
+    ghgv=${ghg_pl}
+  else
+    ghgv=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    grgv=${grg_pl}
+  else
+    grgv=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    aerov=${aero_pl}
+  else
+    aerov=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    tracv=${trac_pl}
+  else
+    tracv=""
+  fi
 else
   ghgv=""
-fi
-if [[ $LGRG = true ]] ; then
-  grgv=${grg_pl}
-else
   grgv=""
-fi
-if [[ $LAERO = true ]] ; then
-  aerov=${aero_pl}
-else
   aerov=""
-fi
-if [[ $LTRAC = true ]] ; then
-  tracv=${trac_pl}
-else
   tracv=""
 fi
 
@@ -201,7 +210,19 @@ do
     begin=$((begin+CHUNKS))
     end=$((ERF/PPFRQ))
   fi
-
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
   if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
 
     marsgen << EOF > marsshell${i}
@@ -218,6 +239,7 @@ verb,
         $refdate
         $iter
         $diag
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
@@ -248,6 +270,7 @@ verb,
         $refdate
         $iter
         $diag
+        $anoffsetstr
         expver  = ${EXPVER},
         time    = ${inihour},
         date    = ${INIDATE},
@@ -269,7 +292,6 @@ done
 
 #========================================================================= 
 smsevent fdb
-
 cd $FDB_ROOT
 /bin/rm -rf $FDBDIR/$TASK || true
 

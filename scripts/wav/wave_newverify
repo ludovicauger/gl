@@ -1,0 +1,366 @@
+:
+#wave_newverify        version:  20101115
+#================================================================
+#
+#    Script wave_newverify
+#
+#    Purpose : Run verify verification to compute scores of the wave model
+#
+#    Usage :  wave_newverify ... (see usage below)
+#            [-V expver of verifying analysis(1) ] [-C class of verifying analysis (od)]
+#            [-T type of verifying analysis(an)] [-e exp2 ] [-a type2 ] [-c class2 ] [-v verexp2]
+#
+#    External control variables:
+#        VERFCREATE
+#        CLASS
+#        STREAM
+#
+#    History   : 2010/11/29 Original written by M.Janousek after ifsverify and wave_verify.
+#
+#    StillToCheck:   - absolute correlations/stdev/rms (are they needed?)
+#					 - is the second verif batch needed?
+#
+#================================================================
+
+usage() {
+cat >&2 <<EOF
+Usage: $0
+        -d YYYYMMDD 
+        -x expver 
+        [-t time] 
+        [-s step] 
+        [-h fclen] 
+        [-u class_of_the_verified_forecast] 
+        [-b stream_of_the_verified_forecast] 
+        [-f type_of_the_verified_forecast] 
+        [-C class_of_the_verifying_analysis] 
+        [-q stream_of_the_verifying_analysis] 
+        [-V expver_of_the_verifying_analysis] 
+        [-T type_of_the_verifying_analysis] 
+        [-U class2f] 
+        [-B stream2f] 
+        [-e expver2f] 
+        [-F type2f] 
+        [-c class2v] 
+        [-Q stream2v] 
+        [-v expver2v] 
+        [-a type2v] 
+        [-L vstream] 
+        [-K]
+        [-O]
+        [-H]
+EOF
+}
+
+set -ex
+%include <cycle_times>
+umask 002
+
+# 
+FSFAMILY=${FSFAMILY:-/gfc}
+VERIFY_EXE=${VERIFY_EXE:-Verify}
+
+typeset -l classv typef streamf
+
+classf=${CLASS:=rd}
+streamf=${STREAM:=oper}
+if [[ "$streamf" = scda ]] ; then
+	streamf=scwv
+elif [[ "$streamf" = lwda ]] ; then
+	streamf=lwwv
+elif [[ "$streamf" = elda ]] ; then
+	streamf=ewla
+else
+	streamf=wave
+fi
+streamv=$streamf
+typef="fc"
+classv="od"
+expverv="0001"
+typev="an"
+class2f="od"
+stream2f=$streamf
+expver2f="0001"
+type2f="fc"
+expver2v="0001"
+type2v="an"
+time="12"
+fclen="240"
+step="12"
+overwrite="no"
+backcompatible="false"
+
+errflg=0
+
+while getopts "u:b:x:f:C:q:V:T:U:B:e:F:c:Q:v:a:L:d:t:s:h:KOH" opt
+do
+   case $opt in
+        u)    classf="$OPTARG" ;;
+        b)    streamf="$OPTARG" ;;
+        x)    expverf="$OPTARG" ;;
+        f)    typef="$OPTARG" ;;
+        C)    classv="$OPTARG" ;;
+        q)    streamv="$OPTARG" ;;
+        V)    expverv="$OPTARG" ;;
+        T)    typev="$OPTARG" ;;
+        U)    class2f="$OPTARG" ;;
+        B)    stream2f="$OPTARG" ;;
+        e)    expver2f="$OPTARG" ;;
+        F)    type2f="$OPTARG" ;;
+        c)    class2v="$OPTARG" ;;
+        Q)    stream2v="$OPTARG" ;;
+        v)    expver2v="$OPTARG" ;;
+        a)    type2v="$OPTARG" ;;
+        L)    vstream="$OPTARG" ;;
+        d)    yyyymmdd="$OPTARG" ;;
+        t)    time="$OPTARG" ;;
+        s)    step="$OPTARG" ;;
+        h)    fclen="$OPTARG" ;;
+        O)    overwrite="yes" ;;
+        K)    backcompatible="true" ;;
+           H) usage ; exit 0 ;;
+        :) echo "$0: $OPTARG missing argument!" ; exit 2 ;;
+           \?) echo "$0: error - unrecognized option $1" 1>&2; exit 2 ;;
+   esac
+done
+shift $(($OPTIND -1))
+
+set -v
+#================================================================
+#
+#     3.   Check parameters, issue error messages.
+#          ---------------------------------------
+#
+#================================================================
+set +v
+if [ $errflg -ne 0 ] ; then
+  usage
+  exit 1
+fi
+
+if [ "$expverf" = "" ] || [ "$yyyymmdd" = "" ] ; then
+   echo $0:"expverf and date must be specified!" >&2
+   exit 1
+fi
+
+date3D=19960118
+if [ $yyyymmdd -lt $date3D ] && [ "$classv" = od ] ; then
+  typev="ia"
+fi
+
+if [[ "$classv" = "e4"  &&  "$expverv" = "0001" ]] ; then
+  expverv=$( ERA40_EXP )
+fi
+
+if [[ "$streamf" = lwwv && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$classf" = od ]] ; then
+   streamf=dcwv
+fi
+if [[ "$stream2f" = lwwv && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$class2f" = od ]] ; then
+   stream2f=dcwv
+fi
+
+: ${class2v:=$class2f}
+: ${streamv:=$streamf}
+: ${stream2v:=$stream2f}
+
+if [[ "$streamv" = lwwv && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$classv" = od  ]] ; then
+   streamv=dcwv
+fi
+if [[ "$stream2v" = lwwv && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$class2v" = od ]] ; then
+   stream2v=dcwv
+fi
+
+if [[ "$streamv" = ewla && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$classv" = od  ]] ; then
+   streamv=ewda
+fi
+if [[ "$stream2v" = ewla && $yyyymmdd$time -lt $DATE_OPER_LWDA && "$class2v" = od ]] ; then
+   stream2v=ewda
+fi
+
+# sensitivity
+if [ $typef = "sf" ] ; then
+  streamf=sf
+  stream2f=sf
+  typef=sf
+  type2f=sf
+fi
+
+# Backward compatibility
+if [[ $backcompatible = true ]] ; then
+    grid="1.5/1.5"
+    resol=\"av\"
+    climat="classic_wave"
+    climat_wave="classic_wave"
+    vstream=${vstream:-"rdx_an_compat"}
+else
+    grid="1.5/1.5"
+    resol=120
+    climat="erai"
+    climat_wave="erai_wave"
+    vstream=${vstream:-"rdx_an"}
+fi
+
+set -v 
+#================================================================
+#
+#     4. Setup verification directives
+#================================================================
+set +v
+
+# common part
+if [[ $backcompatible = true ]] ; then
+	cat > verify_incl.inc <<EOF
+domains = ["n.hem","tropics","s.hem","n.atl","n.pac"]
+scores = ["mef","sdef","mv","mep","sdep","ccaf","ccap"]
+grid = [float(g) for g in "$grid".split("/")]
+resol = $resol
+waves = specifics( param = "swh", levtype = "sfc", score = scores, domain = domains , grid=grid, resol=resol )
+EOF
+
+else
+
+	cat > verify_incl.inc <<EOF
+domains = ["n.hem","tropics","s.hem","n.atl","n.pac"]
+scores = ["rmsef","rmsep","sdef","sdep","mef","mep","ccaf","ccap","cctf","rmsav","rmsaf","sdav","sdaf","sdap"]
+grid = [float(g) for g in "$grid".split("/")]
+resol = $resol
+waves = specifics( param = ["swh","mwp"], levtype = "sfc", score = scores, domain = domains , grid=grid, resol=resol )
+EOF
+
+fi
+
+set -v 
+#================================================================
+# verification directives for $expver against $verfexpver
+#================================================================
+set +v
+
+if [ "$FSFAMILY" = "/sens" ] || [ "$FSFAMILY" = "/an" ] ; then
+  begin=${step}
+else
+  begin=0
+fi
+if [[ $streamf = @(LWWV|EWLA|lwwv|ewla) ]] ; then
+   if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+      anoffset=$( datediff -h  $WINDOW_END $yyyymmdd$time )
+   else
+      anoffset=$INIWINOFFSET
+   fi
+   anoffsetstr="anoffset=$anoffset,"
+else
+   anoffsetstr=""
+fi
+cat > lwavedirectives.py << EOF
+$(cat verify_incl.inc)
+compute(
+	specifics = waves,
+	forecast = forecast(
+		date = $yyyymmdd$time,
+		step = StepSequence($begin,$fclen,$step),
+		Class = "$classf",
+		stream = "$streamf",
+		expver = "$expverf",
+		type = "$typef",
+        $anoffsetstr
+		climatology = cpt.${climat_wave}_climatology(),
+	),
+	reference = analysis(
+		Class = "$classv",
+		stream="$streamv",
+		expver = "$expverv",
+		type = "$typev",
+	),
+	vstream = "$vstream",
+	disk_based = "yes",
+	overwrite = "$overwrite",
+)
+
+EOF
+
+set -v 
+#================================================================
+# verification directives for 10 days of verifying of operational forecast
+#================================================================
+set +v
+if [[ $stream2f = @(LWWV|EWLA|lwwv|ewla) ]] ; then
+   if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+      anoffset=$( datediff -h  $WINDOW_END $yyyymmdd$time )
+   else
+      anoffset=$INIWINOFFSET
+   fi
+   anoffsetstr="anoffset=$anoffset,"
+else
+   anoffsetstr=""
+fi
+echo "stream2f= " $stream2f
+echo "class2f= " $class2f 
+cat > lowavedirectives.py << EOF
+$(cat verify_incl.inc)
+compute(
+	specifics = waves,
+	forecast = forecast(
+		date = $yyyymmdd$time,
+		step = StepSequence(12,$fclen,12),
+		Class = "$class2f",
+		stream = "$stream2f",
+		expver = "$expver2f",
+		type = "$type2f",
+        $anoffsetstr
+		climatology = cpt.${climat_wave}_climatology(),
+	),
+	reference = analysis(
+		Class = "$class2v",
+		expver = "$expver2v",
+		stream="$stream2v",
+		type = "$type2v",
+	),
+	vstream = "$vstream",
+	disk_based = "yes",
+	overwrite = "$overwrite",
+)
+
+EOF
+
+set -v 
+#================================================================
+# verify batch producing scores of $expver
+#================================================================
+set +v
+
+export VERIFY_VERSION=${VERIFY_VERSION:=rd}
+use verify
+
+if [ $FSFAMILY = "/an" ] ; then
+  Verify lwavedirectives.py || {
+    echo "ERROR computing scores lwavedirectives"
+    exit 1
+  }
+fi
+
+if [[ "$expver2f" = "0001" || "$expver2f" = "1" ]] && [[ "$class2f" = "od" ]] ; then
+	is_oper=1
+else
+	is_oper=0
+fi
+if [[ "$VERFCREATE" = true ]] ; then
+  if [ $yyyymmdd -lt 19850701 ] ; then
+     echo "Date before 19850701 is not in MARS for operational forecast data"
+     exit 0
+  fi
+
+set -v 
+#================================================================
+# verify batch producing scores of operational forecast
+#================================================================
+set +v
+  $VERIFY_EXE lowavedirectives.py || {
+    echo "ERROR computing scores lowavedirectives"
+    exit 1
+  }
+fi
+
+set -v 
+#================================================================
+# waveVerify finished 
+#================================================================
+set +v

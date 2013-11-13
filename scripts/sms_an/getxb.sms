@@ -1,0 +1,78 @@
+%manual
+DESCRIPTION
+
+  getxb - Interpolate the high resolution data to lower
+            resolution for variational analysis
+
+            This runs immediately after the previous FC+6H
+            is done. (does not need the observations)
+
+            Fetch cycle-dependent bias correction files
+
+DEPENDS ON
+
+  Previous forecast step 6 (fdblinks)
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+# QSUB -lPv 1
+# @ resources = ConsumableCpus(1) ConsumableMemory(%MEM%Mb)
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/getxb  <<\_eof_getxb
+%include <getxb>
+_eof_getxb
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+
+chmod u+x $TMPDIR/*
+
+set -a
+
+REINITIALIZE=%REINITIALIZE:false%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $REINITIALIZE = false ]] ; then
+  PERIOD_4D=%PERIOD_4D%
+  WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+fi
+set +a
+
+
+
+#========================================================================
+#  Prepare data for assimilation cycle
+#========================================================================
+
+getxb
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

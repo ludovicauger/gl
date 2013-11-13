@@ -1,0 +1,218 @@
+:
+
+#=======================================================================
+#
+#     cycle_times
+#     -----------
+#
+#     Purpose : Define variables control the date and times for
+#     -------   cycling of the assimilation window.
+#
+#=======================================================================
+
+PERIOD_4D=${PERIOD_4D:=-999999}
+WINDOW_LENGTH_4D=${WINDOW_LENGTH_4D:=-999999}
+WINDOW_OFFSET_4D=${WINDOW_OFFSET_4D:=-999999}
+REINIWINDOW_LENGTH_4D=${REINIWINDOW_LENGTH_4D:=-999999}
+NUMINI=%NUMINI:0%
+PERIOD_BG=${PERIOD_BG:=-999999}
+echo "NUMINI=$NUMINI"
+
+# The variables below are derived from WINDOW_LENGTH_4D and WINDOW_OFFSET_4D
+# later in this file if  WINDOW_LENGTH_4D is specified 
+WINDOW_START=-999999
+WINDOW_END=-999999
+BKG_TIME=-999999
+NXBGTIME=-999999
+FIRST_AN=-999999
+LAST_AN=-999999
+STEP_AN=-999999
+NO6HTSL=-999999
+
+#=======================================================================
+#   Determine appropriate value for PERIOD_AN and PERIOD_OBS
+#=======================================================================
+
+PERIOD_AN_ATM=${PERIOD_AN_ATM:=6}
+PERIOD_AN_SFC=${PERIOD_AN_SFC:=6}
+LPERIOD_AN_SFC=${LPERIOD_AN_SFC:=false}
+
+# Set PERIOD_AN, using $LPERIOD_AN_SFC to select between 
+# surface-related tasks and the atmospheric 4d-var
+
+if [[ $LPERIOD_AN_SFC = true ]] ; then
+  PERIOD_AN=${PERIOD_AN_SFC}
+else
+  PERIOD_AN=${PERIOD_AN_ATM}
+fi
+echo  "PERIOD_AN=$PERIOD_AN"
+
+PERIOD_OBS=6
+
+#=======================================================================
+#   Some basic prints
+#=======================================================================
+
+echo "BASETIME=$BASETIME"
+echo "PERIOD_4D=$PERIOD_4D"
+echo "WINDOW_LENGTH_4D=$WINDOW_LENGTH_4D"
+echo "WINDOW_OFFSET_4D=$WINDOW_OFFSET_4D"
+if [[ $WINDOW_LENGTH_4D -gt 0  ]] ; then 
+  WINDOW_CUTOFF_4D=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+else
+  WINDOW_CUTOFF_4D=-999999 
+fi
+echo "WINDOW_CUTOFF_4D=$WINDOW_CUTOFF_4D"
+echo "PERIOD_BG=$PERIOD_BG"
+
+#=======================================================================
+#   Checks
+#=======================================================================
+
+if [[ $WINDOW_OFFSET_4D -gt $WINDOW_LENGTH_4D ]] ; then
+  echo "Window offset is longer than assimilation window"
+  exit 1
+fi
+if [[ $PERIOD_BG -lt $PERIOD_4D && $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+  echo "Background cannot be more recent than previous cycle"
+  exit 1
+fi
+#=======================================================================
+#   Determine correct BASETIME
+#=======================================================================
+INIBEGINDATE=%INIBEGINDATE:-999999%
+_inihour=%INIBEGINHOUR:99%
+INIBEGINHOUR=`printf %%02d $_inihour`
+if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
+  if [[ $FAMILY = */make/* ]] ; then
+    CYCLETIME=`echo ${INIBEGINDATE}${INIBEGINHOUR} | cut -c1-10`
+  fi
+  back=$(( (NUMINI+1) * PERIOD_4D ))
+  CYCLETIME=$( newdate $CYCLETIME -$back )
+fi
+echo "CYCLETIME=$CYCLETIME"
+
+#=======================================================================
+#   Split outer loop
+#=======================================================================
+
+NSPLIT4DWIN=${NSPLIT4DWIN:=0}
+NSUBWIN4D=0
+SUBWIN_OFFSET=0
+LSPLIT4D_SPINUP=false
+
+if [[ $NSPLIT4DWIN -gt 0 ]] ; then
+  subtime=$CYCLETIME
+  isubwin=1
+  while [[ $isubwin -le $NSPLIT4DWIN ]] ; do
+
+    if [[ $subtime -ge $INITIME ]] ; then
+      NSUBWIN4D=$isubwin
+    fi
+
+    isubwin=$((isubwin + 1))
+    subtime=$(newdate $subtime -$WINDOW_LENGTH_4D)
+  done
+
+  [[ $NSUBWIN4D -lt $NSPLIT4DWIN ]] && LSPLIT4D_SPINUP=true
+  [[ $NSUBWIN4D -gt 1 ]] && SUBWIN_OFFSET=$(( WINDOW_LENGTH_4D * (NSUBWIN4D-1) ))
+fi
+
+echo "NSPLIT4DWIN=$NSPLIT4DWIN"
+echo "NSUBWIN4D=$NSUBWIN4D"
+echo "SUBWIN_OFFSET=$SUBWIN_OFFSET"
+
+#=======================================================================
+#   Beginning and end of the current window
+#=======================================================================
+
+if [[ $WINDOW_LENGTH_4D -gt 0  ]] ; then
+  WINDOW_START=$( newdate $CYCLETIME -$WINDOW_OFFSET_4D )
+  WINDOW_END=$( newdate $CYCLETIME $WINDOW_CUTOFF_4D )
+  echo "WINDOW_START=$WINDOW_START"
+  echo "WINDOW_END=$WINDOW_END"
+
+#=======================================================================
+#   Background
+#=======================================================================
+
+  BKG_STEP=$STEP_BG
+  if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
+    BKG_STEP=$(( BKG_STEP + REINIOFFSET - PERIOD_AN ))
+  fi
+  echo "BKG_STEP=$BKG_STEP"
+
+  BKG_TIME=$( newdate $WINDOW_START -$BKG_STEP )
+  echo "BKG_TIME=$BKG_TIME"
+  if [[ $REINITIALIZE = true || $LEDFAMILY = true ]] ; then
+    WINDOW_LENGTH_BG=$REINIWINDOW_LENGTH_4D
+  else
+    WINDOW_LENGTH_BG=$WINDOW_LENGTH_4D
+  fi
+  echo "WINDOW_LENGTH_BG=$WINDOW_LENGTH_BG"
+  BKG_OFFSET=$(( WINDOW_LENGTH_BG - PERIOD_BG + BKG_STEP ))
+  echo "BKG_OFFSET=$BKG_OFFSET"
+
+# Time for next background (ie start of cycling fc)
+  NXBGTIME=$( newdate $WINDOW_END -$BKG_OFFSET )
+  echo "NXBGTIME=$NXBGTIME"
+
+#=======================================================================
+#   Find analysis (synoptic) times
+#=======================================================================
+  hh=`substring $WINDOW_START 9 10`
+  step=$(( hh %% PERIOD_AN ))
+  [[ $step -gt 0 ]] && step=$(( PERIOD_AN - step ))
+  FIRST_AN=$( newdate $WINDOW_START $step )
+
+  hh=`substring $WINDOW_END 9 10`
+  step=$(( hh %% PERIOD_AN ))
+  LAST_AN=$( newdate $WINDOW_END -$step)
+
+  if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
+    FIRST_AN=$NXBGTIME
+    LAST_AN=$NXBGTIME
+  fi
+
+  STEP_AN=$( datediff -h $FIRST_AN $WINDOW_START )
+
+  echo "FIRST_AN=$FIRST_AN"
+  echo "LAST_AN=$LAST_AN"
+  echo "STEP_AN=$STEP_AN"
+
+  hh_start=$( substring  $WINDOW_START 9 10 )
+  echo "hh_start=$hh_start"
+  case $hh_start in
+    03|09|15|21) NO6HTSL=$(( WINDOW_LENGTH_4D / PERIOD_OBS )) ;;
+              *) NO6HTSL=$(( WINDOW_LENGTH_4D / PERIOD_OBS + 1 ))
+  esac
+  echo "NO6HTSL=$NO6HTSL" 
+fi
+
+#=======================================================================
+#   End cycle_times
+#=======================================================================
+
+WINDOW_LENGTH_4D_TOT=$(( WINDOW_LENGTH_4D + SUBWIN_OFFSET ))
+echo "WINDOW_LENGTH_4D_TOT=$WINDOW_LENGTH_4D_TOT"
+
+#=======================================================================
+#   Things that do not depend on current cycle time
+#=======================================================================
+
+DATE_OPER_LWDA=3012010100
+ANOFFSET_TYPES='4i|4v|an|fc|ef|ea|me|em|es|ses'
+WINDOW_LENGTH_4D_TOT_OPER=12
+EDA_WINDOW_LENGTH_4D_TOT_OPER=12
+EDA_WINDOW_LENGTH_4D=${EDA_WINDOW_LENGTH_4D:=12}
+INI_WINDOW_LENGTH_4D=${INI_WINDOW_LENGTH_4D:=12}
+
+#=======================================================================
+#   Setting for archiving via NPOSTS argument in NAMCT0, used by sekf_sm and ifstraj and ansfc
+#=======================================================================
+PPSTEP_INC=3
+if [[ $PERIOD_AN -lt 3  ]] ; then
+  PPSTEP_INC=$PERIOD_AN
+fi
+echo "PPSTEP_INC=$PPSTEP_INC"
+

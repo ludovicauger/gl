@@ -70,6 +70,8 @@ JB_STRUCT => self%jbs
 allocate(self%scd)
 CVA_DATA => self%scd
 
+self%scd%nvaparam = 0   ! VARBC off for now
+
 call SUJB(self%jbs, self%scd)
 CALL SUALSPAJB(self%jbs%JB_DATA%SPJB)
 

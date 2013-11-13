@@ -1,0 +1,52 @@
+%manual
+DESCRIPTION
+
+  ens_cal_rad - Compute Calibration Coeff. for ensemble first guess errors for radiances 
+
+
+DEPENDS ON
+
+  vardata
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+# @ resources = ConsumableMemory(2000Mb)
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/ens_cal_rad  <<\_eof_ens_cal_rad
+%include <ens_cal_rad>
+_eof_ens_cal_rad
+
+chmod u+x $TMPDIR/*
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Compute EDA calibration coefficients for radiances
+#========================================================================
+
+set -a
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+ens_cal_rad -r ELDA
+
+%include <endt.h>
+%include <step2.h>

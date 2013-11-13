@@ -1,0 +1,96 @@
+%manual
+NAME
+
+  prep_chem.sms prepare initial conditions and emission data and deposition velocity for chemistry runs 
+
+DEPENDENT ON
+
+ preprepared netcdf data files 
+
+DESCRIPTION
+
+  CONSOLE
+
+  If no clue, take it easy 
+     
+METAPS 
+
+  research mode 
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 990Mb
+# QSUB -lP 1
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+cat  >$TMPDIR/prep_initcond  <<\_eof_prep_initcond
+%include <prep_initcond>
+_eof_prep_initcond
+
+cat  >$TMPDIR/prep_flux  <<\_eof_prep_flux
+%include <prep_flux>
+_eof_prep_flux
+
+cat  >$TMPDIR/get_nrt_fire_chem  <<\_eof_get_nrt_fire_chem 
+%include <get_nrt_fire_chem>
+_eof_get_nrt_fire_chem
+
+cat  >$TMPDIR/add_nrt_fire_chem  <<\_eof_add_nrt_fire_chem 
+%include <add_nrt_fire_chem>
+_eof_add_nrt_fire_chem
+
+cat  >$TMPDIR/get_tm5_initcond  <<\_eof_get_tm5_initcond
+%include <get_tm5_initcond>
+_eof_get_tm5_initcond
+
+cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+
+#========================================================================
+
+
+chmod u+x $TMPDIR/prep_initcond 
+chmod u+x $TMPDIR/prep_flux 
+chmod u+x $TMPDIR/get_tablecol 
+chmod u+x $TMPDIR/get_tm5_initcond
+chmod u+x $TMPDIR/get_nrt_fire_chem 
+chmod u+x $TMPDIR/add_nrt_fire_chem 
+chmod u+x $TMPDIR/gaussgr 
+
+# interpolate and convert netcdf restart file for C-IFS run 
+
+if [[ $FAMILY != *main* ]] ;then
+  prep_initcond 
+fi
+
+# prepare emission files and deposition files from netcdf monthly anthropogenic files
+
+# interpolate and convert netcdf restart file for C-IFS run
+prep_flux 
+
+%include <endt.h>
+%include <step2.h>

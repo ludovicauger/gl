@@ -1,0 +1,79 @@
+%manual
+DESCRIPTION
+
+  odb22odb - Create ODB database ECMA from a given ODB2-file
+
+  The memory resident space needed is data dependent.
+  It is NPES * QSUB-value.
+
+DEPENDS ON
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/odb2odb1_era  <<\_eof_odb2odb1_era
+%include <odb2odb1_era>
+_eof_odb2odb1_era
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+export NPES_AN=%NPES_ECMA%
+
+dbname=ECMA
+task=$(echo %TASK% | perl -pe 's/^o2o_//;')
+
+#========================================================================
+#  Import ODB2 files into ODB
+#========================================================================
+
+  files=$(ls -1d $WDIR/$task/modb_*IO0* || true)
+  inlist=""
+  for file in $files ; do
+      inlist=${inlist}" -i "$file
+  done
+  tdb=$WDIR/${dbname}.${task}.modb
+  odb2odb1_era $inlist -o $tdb -s %NPOOLS_ECMA%
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

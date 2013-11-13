@@ -1,5 +1,5 @@
 :
-#preaeolus        version:  20060215
+#preaeolus        version:  20120305
 set -euxv
 
 #=======================================================================
@@ -21,42 +21,21 @@ set -euxv
 #=======================================================================
 set +v 
 
+%include <cycle_times>
+
 #=======================================================================
 #   Remove any files left by a previous run
 #=======================================================================
 
 rm  -f  $WDIR/AEOLIO*
 
-
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]]
@@ -99,8 +78,8 @@ do
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD_OBS`
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

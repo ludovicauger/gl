@@ -1,5 +1,5 @@
 :
-#ssaana             version:  20100616
+#ssaana             version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,8 @@ set  -euxv
 #=======================================================================
 set  +v
 
+LPERIOD_AN_SFC=true
+%include <cycle_times>
 %include <var_include>
 
 USAGE="$0  [-m mode]"
@@ -74,6 +76,20 @@ else
   grib_stream=$STREAM
 fi
 
+dltype=$CLASS
+cltype=$GRIBCLASS
+# Soil analysis still using GRIBEX.
+# ...new classes dealt with grib_set...
+if [[ $CLASS = @(e2|ea|ep) ]] ; then
+  GRIBEXCLASS=rd
+  GRIBEXGRIBCLASS=2
+  dltype=$GRIBEXCLASS
+  cltype=$GRIBEXGRIBCLASS
+fi
+
+# observations are expected in input
+OBS_SURF_CONV=${OBS_SURF_CONV:=true}
+
 #=======================================================================
 #  Ensemble data assimilation
 #=======================================================================
@@ -93,34 +109,18 @@ fi
 #   the looping over the static analysis times inside the 4d-var time window.
 #=======================================================================
 
-fclength=$((WINDOW_OFFSET_4D+3))
-fcbase=$( newdate $BASETIME -$fclength )
-fcdate=$( echo $fcbase  |  cut -c1-8 )
-fchour=$( echo $fcbase  |  cut -c9-10 )
-
-ifstype=$( echo $IFSMODE  |  cut -c1-2 )
-if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  time_slots=$((PERIOD_4D/PERIOD))
-else
-  time_slots=1
-fi
-first_step=$PERIOD
+fcdate=$( echo $BKG_TIME  |  cut -c1-8 )
+fchour=$( echo $BKG_TIME  |  cut -c9-10 )
 
 if [[ $REINITIALIZE = true ]] ; then
+  [[ $REINIOFFSET = $PERIOD_4D ]] || exit 1
+  first_step=$PERIOD
   first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
 fi
 
 #=======================================================================
 #   Speed up snow climate and setup ODB
 #=======================================================================
-
-# Since rh2ana departures are also created in upperair analysis, we have
-# a conflict to be solved => for now only t2ana & snow okay for feedback
-if [[ %TASK% = @(t2ana|snow) ]] ; then
-  L_feedback=.true.
-else
-  L_feedback=.false.
-fi
 
 dbname=ECMA
 if [[ $NSUBWIN4D -gt 0 ]] ; then
@@ -131,23 +131,42 @@ else
   sub=""
 fi
 
-if [[ $ENDANENS -gt 0 ]] ; then
-  back="/.."${back}
-  sub=$SUBFSFAMILY
-fi
-dbdir=$WDIR${back}/../an${sub}/surf/$dbname
+if [[ $LENKF = true ]] ; then
+  if [[ $mode = snow && ${LNESDISIMS} == true ]] ; then
+    dbdir=$WDIR${back}/../../enkf${sub}/surf_snow/$dbname
+  else
+    dbdir=$WDIR${back}/../../enkf${sub}/surf_2m/$dbname
+  fi
 
-#... after all the trouble, feedback creation still blows up for t2ana|snow ;
-# so switch it off again ;-(
-L_feedback=.false.
-L_db_update=.false.
+else
+  if [[ $ENDANENS -gt 0 ]] ; then
+    back="/.."${back}
+    sub=$SUBFSFAMILY
+  fi
+  if [[ $mode = snow && ${LNESDISIMS} == true ]] ; then
+    dbdir=$WDIR${back}/../an${sub}/surf_snow/$dbname
+  else
+    dbdir=$WDIR${back}/../an${sub}/surf_2m/$dbname
+  fi
+fi
 
 dbdir=$(cd $dbdir ; echo $(pwd))
 
-[[ -d $dbdir ]] || {
-  echo "***Error: Database directory '$dbdir' not found"
-  exit 1
-}
+if [[ ${OBS_SURF_CONV} == false ]] ; then
+  # Run the surface analysis without using any observations (for rea-analyses)
+  L_feedback=.true.
+  L_db_update=.true.
+  lobs="LOBS=.false."
+else
+  # Use observation DB
+  L_feedback=.true.
+  L_db_update=.true.
+  lobs="LOBS=.true."
+  [[ -d $dbdir ]] || {
+    echo "***Error: Database directory '$dbdir' not found"
+    exit 1
+  }
+fi
 
 export ODB_CMA=$dbname
 export ODB_SRCPATH_$dbname=$dbdir
@@ -164,38 +183,50 @@ fi
 # In case of $ODB_IO_METHOD=4, consider only following tables
 #=======================================================================
 
-tables="/desc/ddrs/hdr/body/"
-export ODB_CONSIDER_TABLES="$tables"
+export ODB_CONSIDER_TABLES="/desc/hdr/conv/body/conv_body/surfbody_feedback/"
+
+export ODB_WRITE_TABLES="/hdr/surfbody_feedback/"
+ODB_SAVELIST="surfbody_feedback@hdr,lsm@surfbody_feedback,snow_depth@surfbody_feedback,snow_density@surfbody_feedback,datum_event1@surfbody_feedback,datum_status@surfbody_feedback,fg_depar@surfbody_feedback,an_depar@surfbody_feedback"
 
 #=======================================================================
 #   Fetch invariant fields
 #=======================================================================
-
-mars  <<EOF
+if [[ $stream = LWDA || $stream = ELDA ]] ; then
+  sfcoffset=$( datediff -h $BKG_TIME $fcdate$fchour )
+  anoffset=$(( BKG_OFFSET + sfcoffset ))
+  anoffsetstr_fc="anoffset=$anoffset,"
+else
+  anoffsetstr_fc=""
+fi
+$MARS_CMD  <<EOF
   retrieve,
     stream=$stream,class=$class,expver=$expver,type=an,
     date=$fcdate,time=$fchour,step=0,
-    levtype=sfc,repres=gg,level=off,$numstr
+    levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_fc
     param=$z/$lsm,target="inv_zlsm".
 EOF
+if [[ $CLASS = @(e2|ep|ea) ]] ; then
+  grib_set -s class=$GRIBEXCLASS inv_zlsm inv_zlsm_newclass
+  rm -f inv_zlsm
+  mv inv_zlsm_newclass inv_zlsm
+fi
 
 #=======================================================================
 #   Start loop over no. of 6h periods
 #=======================================================================
 
 typeset -Z2 i=01
-while [[ $i -le $time_slots ]] ; do
+antime=$FIRST_AN
+while [[ $antime -le $LAST_AN ]] ; do
   mkdir subdir
   cd subdir
 
   ln -s ../inv_zlsm .
 
   # determine the current analysis time
-  stepfc=$(( first_step + PERIOD*(i-1) ))
-  antime=$( newdate  $fcbase $stepfc )
   andate=$( echo $antime  |  cut  -c1-8)
   anhour=$( echo $antime  |  cut  -c9-10)
-
+  stepfc=$( datediff -h $antime $BKG_TIME )
   hinc=$(datediff -h $antime $BASETIME)
   wdir=$( NEWWDIR  $hinc )
   [[ $ENDANENS -gt 0 ]] && wdir=$( dirname $wdir )
@@ -206,38 +237,49 @@ while [[ $i -le $time_slots ]] ; do
 #   Persistence snow depth and climate
 #=======================================================================
 
-  # perstime is the time of the previous analysis
-  perstime=$( newdate  $antime -$PERIOD )
-  persdate=$( echo $perstime  |  cut  -c1-8)
-  pershour=$( echo $perstime  |  cut  -c9-10)
-
   if [[ $i -gt 1 ]] ; then
    anexpver=$EXPVER
    anclass=$CLASS
    anstream=$STREAM
+   perstime=$( newdate  $antime -$PERIOD_AN )
+   persdate=$( echo $perstime  |  cut  -c1-8)
+   pershour=$( echo $perstime  |  cut  -c9-10)
+   persoffs=$(datediff -h $WINDOW_END $perstime )
   else
    anexpver=$expver
    anclass=$class
    anstream=$stream
+   persdate=$( echo $BKG_TIME | cut -c1-8)
+   pershour=$( echo $BKG_TIME | cut -c9-10)
+   persoffs=$BKG_OFFSET
   fi
-
+  if [[ $anstream = LWDA || $anstream = ELDA ]] ; then
+    anoffsetstr_pers="anoffset=$persoffs,"
+  else
+    anoffsetstr_pers=""
+  fi
   if [[ $mode = snow ]] ; then
-    mars  <<EOF
+    $MARS_CMD  <<EOF
     retrieve,
       stream=$anstream,class=$anclass,expver=$anexpver,type=an,
       date=$persdate,time=$pershour,step=0,
-      levtype=sfc,repres=gg,level=off,$numstr
+      levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_pers
       param=$sd,
       target="pers_sd".
 EOF
+    if [[ $CLASS = @(e2|ep|ea) ]] ; then
+      grib_set -s class=$GRIBEXCLASS pers_sd pers_sd_newclass
+      rm -f pers_sd
+      mv pers_sd_newclass pers_sd
+    fi
 
     cat  pers_sd  inv_zlsm  > PERSISTENCE
     timeint -d $antime -c 141 -o CLIMATE \
-            -i $DATA/climate/${RESOL}${GTYPE}/snow
+            -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/snow
 
-    ln -s $DATA/climate/${RESOL}${GTYPE}/cicecap .
+    ln -s $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/cicecap .
 
-    nesdis_time=12
+    nesdis_time=00
 
     rm -f imssnow
     if [[ $anhour -eq $nesdis_time ]] ; then
@@ -245,6 +287,11 @@ EOF
     fi
   else
     ln -s inv_zlsm OROGRAPHY
+  fi
+  if [[ ${LNESDISIMS} == false ]] ; then
+    lusescovernesdis="L_USE_SCOVER_NESDIS=.false.,L_USE_SNOWOBSDEP_AGREE=.true.,RSNOWOBSDEP_AGREE=0.5"
+  else
+    lusescovernesdis="L_USE_SCOVER_NESDIS=.true.,L_USE_SNOWOBSDEP_AGREE=.true.,RSNOWOBSDEP_AGREE=0.5"
   fi
 
 #=======================================================================
@@ -257,22 +304,32 @@ EOF
   else
     par="$t2/$d2/$stl1"
   fi
-
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset_an=$( datediff -h  $WINDOW_END $antime )
+    anoffsetstr_an="anoffset=$anoffset_an,"
+  else
+    anoffsetstr_an=""
+  fi
   if [[ $mode = snow ]] ; then
-    mars  <<EOF
+    $MARS_CMD  <<EOF
       retrieve,
         stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
-        levtype=sfc,repres=gg,level=off,$numstr
+        levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_fc
         param=$par,
         target="fg_fields".
       retrieve,
         stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
         date=$andate,time=$anhour,step=0,
-        levtype=sfc,repres=gg,level=off,$numstr
+        levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_an
         param=$paran,
         target="fg_fields".
 EOF
+    if [[ $CLASS = @(e2|ep|ea) ]] ; then
+      grib_set -s class=$GRIBEXCLASS fg_fields fg_fields_newclass
+      rm -f fg_fields
+      mv fg_fields_newclass fg_fields
+    fi
 
 #=======================================================================
 #   If the first guess forecast has not started from the previous
@@ -282,27 +339,38 @@ EOF
     if [[ $i -gt 1 ]] ; then
       obscycle=1
       # retrieve snow depth analysis for the previous step
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
           date=$persdate,time=$pershour,step=0,
-          levtype=sfc,repres=gg,level=off,$numstr
+          levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_pers
           param=$sd/$rsn,
           target="snow_anal_pers"
 EOF
+      if [[ $CLASS = @(e2|ep|ea) ]] ; then
+        grib_set -s class=$GRIBEXCLASS snow_anal_pers snow_anal_pers_newclass
+        rm -f snow_anal_pers
+        mv snow_anal_pers_newclass snow_anal_pers
+      fi
       # retrieve forecast for the previous analysis
-      persstep=$((stepfc - PERIOD))
-      mars  <<EOF
+      persstep=$((stepfc - PERIOD_AN))
+      $MARS_CMD  <<EOF
         retrieve,
           stream=$stream,class=$class,expver=$expver,type=fc,
           date=$fcdate,time=$fchour,step=$persstep,
-          levtype=sfc,repres=gg,level=off,$numstr
+          levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_fc
           param=$sd/$rsn,
           target="snow_ofc"
 EOF
+      if [[ $CLASS = @(e2|ep|ea) ]] ; then
+        grib_set -s class=$GRIBEXCLASS snow_ofc snow_ofc_newclass
+        rm -f snow_ofc
+        mv snow_ofc_newclass snow_ofc
+      fi
+
       # calculate analysis increments for the previous step 
       # and up date the first guess
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         read,
           source="snow_anal_pers",param=$sd,fieldset=anal_sd1
         read,
@@ -352,14 +420,26 @@ EOF
 EOF
     fi
   else
-    mars  <<EOF
+    if [[ $stream = LWDA || $stream = ELDA ]] ; then
+      sfcoffset=$( datediff -h $BKG_TIME $fcdate$fchour )
+      anoffset=$(( BKG_OFFSET + sfcoffset ))
+      anoffsetstr_fc="anoffset=$anoffset,"
+    else
+      anoffsetstr_fc=""
+    fi
+    $MARS_CMD  <<EOF
       retrieve,
         stream=$stream,class=$class,expver=$expver,type=fc,
         date=$fcdate,time=$fchour,step=$stepfc,
-        levtype=sfc,repres=gg,level=off,$numstr
+        levtype=sfc,repres=gg,level=off,$numstr$anoffsetstr_fc
         param=$par,
         target="fg_fields".
 EOF
+    if [[ $CLASS = @(e2|ep|ea) ]] ; then
+      grib_set -s class=$GRIBEXCLASS fg_fields fg_fields_newclass
+      rm -f fg_fields
+      mv fg_fields_newclass fg_fields
+    fi
   fi
 
   if [[ $mode = snow && $obscycle -eq 1 ]] ; then
@@ -369,10 +449,13 @@ EOF
   fi
 
 #=======================================================================
-#  Read Blacklist for SYNOP stations Quality Check (from 36r4) 
+#  Read Blacklist for SYNOP stations Quality Check 
 #========================================================================
 
-ln -s   $XDATA/snow/blacklist_snow blacklist_snow
+blacklist_path=$XDATA
+base=$blacklist_path/$IFS_CYCLE/an
+
+get_nearest_infile_date -d $BASETIME -i blacklist_snow -p $base
 
 # counts number of stations to blacklist
 nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
@@ -381,43 +464,31 @@ nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
 #  Generate namelist input
 #========================================================================
 
-  cltype=$GRIBCLASS
-
   # This defines the time window from where the observations are selected
   # in the ODB, in minutes with respect to $antime.
   # Currently hard-coded to +/-3h.
-  if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-    par_ntb="NTBMAR=-180,"
-    par_ntf="NTFMAR=+180,"
-  else
-    par_ntb=""
-    par_ntf=""
-  fi
+  par_ntb="NTBMAR=-180,"
+  par_ntf="NTFMAR=+180,"
 
   if [[ $mode = snow ]] ; then
     cpersistence="PERSISTENCE"
     corography="PERSISTENCE"
-    nesdis_resol="NESDIS_RESOL=$NESDIS_RESOL,"
-    nesdis_thin_coef="NESDIS_THIN_COEF=36,"
     nb_snw_blacklist="NB_SNW_BLACKLIST=$nb_snw_blacklist,"
     snow_min_relax="SNOW_MIN_RELAX=10,"
     loi="L_OI=.true.,"
-    nrejlim="NREJECT_LIMITS(3:4)=2*1,"
     noiset="N_OISET=50,"
-    scanrad="SCAN_RAD_2M(1)=3000000,"
+    scanrad="SCAN_RAD=3000000,"
     sigma="sigmaB=3.,sigmaO=4.,"
     tol="Tol_SN=5.,RSCALE_X=55000.,RSCALE_Z=800.,RMXHDF=1000.,RMXHSG=300.,"
     lmakeice="L_makeice=.false.,"
     lusesnowclimate="L_USE_SNOW_CLIMATE=.false."
-    lusescovernesdis="L_USE_SCOVER_NESDIS=.true.,L_USE_SNOWOBSDEP_AGREE=.true.,RSNOWOBSDEP_AGREE=0.5"
-    lsnowdepthana="L_SNOW_DEPTH_ANA=.true."
+    #lusescovernesdis=""
   else
     cpersistence="FG_FIELDS"
     corography="OROGRAPHY"
     loi="L_OI=.true.,"
-    nrejlim="NREJECT_LIMITS(3:4)=2*1,"
     noiset="N_OISET=50,"
-    scanrad="SCAN_RAD_2M(1)=1000000,"
+    scanrad="SCAN_RAD=1000000,"
     lmakeice="L_makeice = .true.,"
     if [[ $mode = t2m ]] ; then
       sigma="sigmaB=1.5,sigmaO=2.0,"
@@ -431,9 +502,6 @@ nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
     lusescovernesdis=""
     nb_snw_blacklist=""
     snow_min_relax=""
-    nesdis_resol=""
-    nesdis_thin_coef=""
-    lsnowdepthana=""
   fi
 
   cat  >NAMLIS  <<EOF
@@ -446,14 +514,11 @@ nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
      CNMEXP='$EXPVER',
      C_orography='$corography',
      C_persistence='$cpersistence',
-     $nesdis_resol
-     $nesdis_thin_coef
      $nb_snw_blacklist
      $snow_min_relax
      $par_ntb
      $par_ntf
      $loi
-     $nrejlim
      $noiset
      $scanrad
      $sigma
@@ -461,12 +526,12 @@ nb_snw_blacklist=`wc -l blacklist_snow | awk '{print $1}'`
      $lmakeice
      $lusesnowclimate
      $lusescovernesdis
-     $lsnowdepthana
      SCLIM_ALPHA=0.02,
      RH2M_MIN=2D0,
      RH2M_MAX=100D0,
      L_feedback=${L_feedback},
      L_db_update=${L_db_update},
+     $lobs
  /
 EOF
 
@@ -478,9 +543,9 @@ EOF
   run_parallel ${BINS}/surf_anal/abssa \>stdo.lst 2\>stderr.lst || abort=yes
 
   set +e
-  cat  logfile.1
-  cat  stdo.lst
-  cat  stderr.lst
+  safecat  logfile.1
+  safecat  stdo.lst
+  safecat  stderr.lst
   set -e
 
   if [[ -s logfile.1 ]] ; then
@@ -490,6 +555,14 @@ EOF
   [[ $abort = yes ]]  &&  exit 1
 
 # Compute 2D from 2T and 2RH
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $andate$anhour )
+    anoffsetstr_an="anoffset=$anoffset,"
+    anoffparm="localDefinitionNumber=36,anoffset=$anoffset,"
+  else
+    anoffsetstr_an=""
+    anoffparm=""
+  fi
 
   if [[ $mode = rh2m ]] ; then
 #
@@ -504,12 +577,27 @@ EOF
 #
 #  Computation of "real" analyzed dew-point temperature from RH and T
 #
-    mars <<EOF
+    $MARS_CMD <<EOF
       retrieve,
         stream=$STREAM,class=$CLASS,expver=$EXPVER,type=an,
         date=$andate,time=$anhour,
-        levtyp=sfc,repres=gg,level=off,$numstr
+        levtyp=sfc,repres=gg,level=off,$numstr$anoffsetstr_an
         param=$t2,
+        target="t2m_an"
+EOF
+    if [[ $CLASS = @(e2|ep|ea) ]] ; then
+      grib_set -s class=$GRIBEXCLASS t2m_an t2m_an_newclass
+      rm -f t2m_an
+      mv t2m_an_newclass t2m_an
+    fi
+    
+    $MARS_CMD <<EOF
+      retrieve,
+        stream=$STREAM,class=$dltype,expver=$EXPVER,type=an,
+        date=$andate,time=$anhour,
+        levtyp=sfc,repres=gg,level=off,$numstr$anoffsetstr_an
+        param=$t2,
+        source="t2m_an",
         fieldset=2t
       read,
         source="FDB_OUTPUT",
@@ -528,10 +616,9 @@ EOF
         fieldset=2d,
         target="grib_in"
 EOF
-
-    grib_set  -s setBitsPerValue=16,short_name=2d,class=$CLASS,\
+    grib_set  -s setBitsPerValue=16,shortName=2d,class=$CLASS,\
                  setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
-                 stream=$grib_stream  grib_in  grib_out
+                 ${anoffparm}stream=$grib_stream  grib_in  grib_out
     grib2fdb  -f grib_out
     rm  -f grib_out
 
@@ -540,7 +627,12 @@ EOF
 #  Blending of very high values for permanent snow areas (ice caps and glaciers)
 #
 
-    mars <<EOF
+    if [[ $CLASS = @(e2|ep|ea) ]] ; then
+      grib_set -s class=$GRIBEXCLASS FDB_OUTPUT FDB_OUTPUT_newclass
+      rm -f FDB_OUTPUT
+      mv FDB_OUTPUT_newclass FDB_OUTPUT
+    fi
+    $MARS_CMD <<EOF
       read,
         source="FDB_OUTPUT",
         param=$sd,
@@ -598,14 +690,14 @@ EOF
 
     grib_set  -s setBitsPerValue=16,class=$CLASS,\
                  setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
-                 stream=$grib_stream \
+                 ${anoffparm}stream=$grib_stream \
               grib_rsn_in  grib_out
     grib2fdb  -f grib_out
     rm  -f grib_out
 
     grib_set  -s setBitsPerValue=24,class=$CLASS,\
                  setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
-                 stream=$grib_stream \
+                 ${anoffparm}stream=$grib_stream \
               grib_sd_in  grib_out
     grib2fdb  -f grib_out
     rm  -f grib_out
@@ -613,10 +705,10 @@ EOF
     if [[ $REINITIALIZE = true ]] ; then
       grib_set  -s class=$CLASS,\
                    setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
-                   stream=$grib_stream FDB_OUTPUT grib_out
+                   ${anoffparm}stream=$grib_stream FDB_OUTPUT grib_out
     else
       grib_set  -s setLocalDefinition=1,localDefinitionNumber=1,${endaparm}\
-                   class=$CLASS,stream=$grib_stream FDB_OUTPUT grib_out
+                   ${anoffparm}class=$CLASS,stream=$grib_stream FDB_OUTPUT grib_out
     fi
     grib2fdb  -f grib_out
   fi
@@ -629,10 +721,11 @@ EOF
 
   cd ..
   \rm -rf subdir
+  antime=$( newdate $antime $PERIOD_AN )
 done
 
 if [[ %TASK% = snow ]] ; then
-  smsevent ssa
+  xevent ssa
 fi
 
 exit

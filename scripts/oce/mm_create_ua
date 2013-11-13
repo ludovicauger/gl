@@ -140,10 +140,20 @@ if [[ "$OCEPS" = "yes" ]] ; then
 fi
 
 #
-#     1.  Pressure level fields (SH and GG)
-#     -------------------------------------
+#     1.  Pressure level fields (SH and then GG)
+#     ------------------------------------------
 
-mars << EOF
+# Do one parameter at a time, to help efficiency
+# Also split the levels into two groups if 200 hPa is present
+
+paramlist=`echo ${D3SHFIELDSP} | sed "s/\// /g"`
+levlist=`echo ${PRESSURE} | sed "s/\/200/ 200/g"`
+
+rm -f fcmmean_sh
+for param in $paramlist ; do
+for lev   in $levlist ; do
+
+mars <<EOF
   RETRIEVE,
     DATABASE=$MARS_RETR_DB,
     CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=SH,
@@ -152,21 +162,28 @@ mars << EOF
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    level   = $PRESSURE,
-    PARAM   = $D3SHFIELDSP,
+    level   = $lev,
+    PARAM   = $param,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
 EOF
 
-$OCUTILS/mmcalc.exe  << EOF
+$OCUTILS/mmcalc.exe  <<EOF
  &NAMCTL
   NACCFLAG=0
   NINTERVAL=12
  /
 EOF
 
-mv fcmmean fcmmean_sh
+  cat fcmmean >> fcmmean_sh
+done
+done
+
+paramlist=`echo ${D3GGFIELDSP} | sed "s/\// /g"`
+
+rm -f fcmmean_gg
+for param in $paramlist ; do
 
 mars << EOF
   RETRIEVE,
@@ -178,7 +195,7 @@ mars << EOF
     method  = $OCMETHOD,
     number  = $pert,
     level   = $PRESSURE,
-    PARAM   = $D3GGFIELDSP,
+    PARAM   = $param,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
     TARGET="fcdata"
@@ -191,7 +208,8 @@ $OCUTILS/mmcalc.exe  << EOF
  /
 EOF
 
-mv fcmmean fcmmean_gg
+  cat fcmmean >> fcmmean_gg
+done
 
 
 #

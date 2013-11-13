@@ -1,0 +1,112 @@
+%manual
+NAME
+
+  gen_pertpar - Generate perturbed closure parameters
+
+DEPENDS ON
+
+  pf/$MEMB/compute_pp_cost
+
+DESCRIPTION
+
+  Generate perturbed closure parameters for next date and update
+  proposal distribution based on cost function scores from EPS 
+  members.
+
+  Generate: sampleout.dat
+  Update: mufile.dat, sigfile.dat, wfile.dat, nfile.dat
+
+CONSOLE
+
+     
+METAPPS 
+
+  Family ma : 
+
+  Family mc :
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
+%include <coldstart_tiles>
+_eof_coldstart_tiles
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Write namelist for all EPS members
+#========================================================================
+
+set -a
+
+cd $TMPDIR
+
+pproot=${BASE}${stream}
+
+#
+# Copy input files
+#
+
+cp $pproot/sampleout.dat oldsample.dat
+for fff in mufile.dat sigfile.dat bounds.dat \
+                   nfile.dat wfile.dat eppesconf.nml; do
+  cp -f $pproot/$fff $fff
+done
+
+#
+# Concatenate cost files
+#
+
+rm -f scores.dat
+JENS=1
+while [[ $JENS -le EPSNENS ]]; do
+  sed -n 2p ${pproot}/${BASETIME}/costs/cost_${JENS}.dat | awk '{print $4}' \
+   > ${pproot}/${BASETIME}/costs/costn_${JENS}.dat 
+  cat ${pproot}/${BASETIME}/costs/costn_${JENS}.dat >> scores.dat
+  rm -f ${pproot}/${BASETIME}/costs/costn_${JENS}.dat
+  JENS=$(( JENS + 1 ))
+done
+
+#
+# Generate new sample
+#
+
+${BINS}/./eppes_routine
+
+# Move EPPES-files of date to log
+for fff in mufile.dat sigfile.dat sampleout.dat \
+                   nfile.dat wfile.dat; do
+  cp -f $pproot/$fff ${pproot}/${BASETIME}/eppeslog/$fff
+done
+cp -f scores.dat ${pproot}/${BASETIME}/eppeslog/.
+cp -f winfo.dat  ${pproot}/${BASETIME}/eppeslog/.
+
+#
+# Move updated EPPES files pproot
+#
+
+for fff in mufile.dat sigfile.dat sampleout.dat \
+                   nfile.dat wfile.dat; do
+  cp -f $fff ${pproot}/$fff
+done
+
+%include <endt.h>
+%include <step2.h>

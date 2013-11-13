@@ -1,5 +1,5 @@
 :
-#extrafields            version: 20091208
+#extrafields            version: 20120501
 set -euxv
 #=======================================================================
 #
@@ -31,6 +31,7 @@ set -v
 set +v
 
 MARS_COMPUTE_FLAG=0   ; export MARS_COMPUTE_FLAG
+WM_EXPVER_RET=%WM_EXPVER_RET:$EXPVER%
 
 # calculate derived variables needed for mars retrievals
 
@@ -38,235 +39,16 @@ year=$(substring $BASETIME 1 4)
 month=$(substring $BASETIME 5 6)
 day=$(substring $BASETIME 7 8)
 
-if [[ $OCSUITE = "seasonal" ]] ; then
- 
-  if [[ "%SEAS_STAGE:false%" = "true" ]] ; then
-
-    if (( OCSYSTEM = 2 )) ; then
-      if (( OCMETHOD = 0 )) ; then
-        ocfctotal=3
-      elif (( OCMETHOD = 1 )) ; then
-        ocfctotal=40
-      fi
-    else
-      echo "ensemble details not known for this system"
-      exit 1
-    fi
-
-    parlist_p=$lsp/$cp
-    parlist_t=$t2
-    parlist_sst=$stl1
-    fccount=0
-    fcpertlist=""
-    while (( fccount < ocfctotal )) ; do
-      fcpertlist="${fcpertlist}/$fccount"
-      ((fccount = fccount+1))
-    done
-    fcpertlist=${fcpertlist#/}
-    echo $fcpertlist
-    mars<<EOF
-      STAGE,
-        CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-        stream  = seas,
-        type    = fc,
-        system  = $OCSYSTEM,
-        method  = $OCMETHOD,
-        number  = $fcpertlist,
-        PARAM   = $parlist_p/$parlist_t/$parlist_sst,
-        DATE=${year}${month}${day}, TIME=$EMOS_BASE,
-        step=6/to/4416/by/6, GRID=AV
-EOF
-  fi
-
-  fcpert=$OCFCPERT
-
-set -v
-#=======================================================================
-#
-#  1. Calculate daily values of total precip, and adjust GRIB header
-#
-#=======================================================================
-set +v
-
-  mars << EOF
-    RETRIEVE,
-      CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-      stream  = seas,
-      type    = fc,
-      system  = $OCSYSTEM,
-      method  = $OCMETHOD,
-      number  = $fcpert,
-      PARAM   = $lsp,
-      DATE=${year}${month}${day}, TIME=$EMOS_BASE,
-      step=24/to/$FCLENGTH/by/24, GRID=AV,
-      target = fieldset_l
-    RETRIEVE,
-      PARAM   = $cp,
-      target = fieldset_c
-EOF
-
-  mars<<EOF
-    READ,
-      SOURCE=fieldset_l,
-      FIELDSET=L
-    READ,
-      SOURCE=fieldset_c,
-      FIELDSET=C
-    COMPUTE,
-      ACCURACY=16,
-      FIELDSET=T,
-      FORMULA="C+L"
-    WRITE,
-      FIELDSET=T,
-      TARGET="tp_input"
-EOF
-
-  param=`echo $tp  | cut  -f 1 -d .`
-  table=`echo $tp  | cut  -f 2 -d .`
-
-  cat > rule_file << EOF
-    set indicatorOfParameter=$param;
-    set gribTablesVersionNo=$table;
-    write;
-EOF
-
-  grib_filter -f -o total_precip rule_file tp_input
-  \rm tp_input 
-
-set -v
-#=======================================================================
-#
-#  2. Calculate daily values of mean 2mT
-#
-#=======================================================================
-set +v
-
-#  With formula in a certain order, no need to adjust time stamps
-
-  mars << EOF
-    RETRIEVE,
-      CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-      stream  = seas,
-      type    = fc,
-      system  = $OCSYSTEM,
-      method  = $OCMETHOD,
-      number  = $fcpert,
-      PARAM   = $t2,
-      DATE=${year}${month}${day}, TIME=$EMOS_BASE,
-      step=6/to/4416/by/24, GRID=AV,
-      target  = T6H
-    RETRIEVE,
-      step=12/to/4416/by/24,
-      target=T12H
-    RETRIEVE,
-      step=18/to/4416/by/24,
-      target=T18H
-    RETRIEVE,
-      step=24/to/4416/by/24,
-      target=T24H
-EOF
-
-  mars<<EOF
-    READ,
-      SOURCE  = T6H,
-      FIELDSET= T6H
-    READ,
-      SOURCE  = T12H,
-      FIELDSET=T12H
-    READ,
-      SOURCE  = T18H,
-      FIELDSET=T18H
-    READ,
-      SOURCE  = T24H,
-      FIELDSET=T24H
-    COMPUTE,
-      ACCURACY=16,
-      FIELDSET=TAV,
-      FORMULA="(T24H + T18H + T12H + T6H)*.25"
-    WRITE,
-      FIELDSET=TAV,
-      TARGET="temp_out"
-EOF
-
-  param=`echo $mt2  | cut  -f 1 -d .`
-  table=`echo $mt2  | cut  -f 2 -d .`
-
-  cat > rule_file << EOF
-    set indicatorOfParameter=$param;
-    set gribTablesVersionNo=$table;
-    write;
-EOF
-
-  grib_filter -f -o mean_t2m rule_file temp_out
-  \rm temp_out 
-
-set -v
-#=======================================================================
-#
-#  3. Create an explicit SST field
-#
-#=======================================================================
-set +v
-
-  mars << EOF
-    RETRIEVE,
-      CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
-      stream  = seas,
-      type    = fc,
-      system  = $OCSYSTEM,
-      method  = $OCMETHOD,
-      number  = $fcpert,
-      PARAM   = $stl1,
-      DATE=${year}${month}${day}, TIME=$EMOS_BASE,
-      step=24/to/4416/by/24, GRID=AV,
-      target  = ST
-    RETRIEVE,
-      PARAM=$lsm,
-      step=0,
-      target=LSM
-EOF
-
-  mars<<EOF
-    READ,
-      SOURCE  = ST,
-      FIELDSET= ST
-    READ,
-      SOURCE  = LSM,
-      FIELDSET=LSM
-    COMPUTE,
-      FIELDSET=LSMbitmap,
-      FORMULA="bitmap((LSM>=0.5),1)"
-    COMPUTE,
-      FIELDSET=OCEANST,
-      FORMULA="bitmap(ST,LSMbitmap)"
-    COMPUTE,
-      ACCURACY=16,
-      FIELDSET=SST,
-      FORMULA="max(OCEANST,271.35)"
-    WRITE,
-      FIELDSET=SST,
-      TARGET="temp_out"
-EOF
-
-  param=`echo $sst  | cut  -f 1 -d .`
-  table=`echo $sst  | cut  -f 2 -d .`
-
-  cat > rule_file << EOF
-    set indicatorOfParameter=$param; 
-    set gribTablesVersionNo=$table;
-    set indicatorOfTypeOfLevel=1;
-    set level=0;
-    write;
-EOF
-
-  grib_filter -f -o sstfield rule_file temp_out
-  \rm temp_out 
-
-  ls -l
-  cat total_precip mean_t2m sstfield > griball
-  grib2fdb -f griball
-
-else # OCSUITE=vareps
+EPSLEG=%EPSLEG:1%
+case $EPSLEG in
+     1 | 2) BY=%BY:6%;;
+     3)     BY=%BY:12%;;
+     *)     echo "please update"; exit 1;;
+esac
+case $STREAM in ENFH) BY=12;;
+esac
+case $CLASS in rd) BY=12;;
+esac
 
 set -v
 #
@@ -282,9 +64,12 @@ set +v
   fcpert=%EPSMEMBER:0%
   EMOS_BASE=`substring $BASETIME 9 10`
 
-  TYPE=PF
-  if [[ $fcpert = 0 ]] ; then
+  if [ $fcpert -ne 0 ] ; then
+    TYPE=PF
+    NUMBER="number  = $fcpert,"
+  else
     TYPE=CF
+    NUMBER=""
   fi
 
   year=$(substring $BASETIME 1 4)
@@ -296,104 +81,23 @@ set +v
 
   mars_refdate=""
   FDATE=${year}${month}${day}
-  if [[ $OC_STREAM = 'enfh' ]] ; then
+  if [[ $STREAM = @(enfh|ENFH) ]] ; then
     mars_refdate="HDATE=${year}${month}${day},"
     FDATE=$HC_REFDATE
   fi
 
-  EPSFCGTYPE=%EPSFCGTYPE:$EPSFCGTYPE%
-  grid=$( gaussgr -r $EPSFCRES -g $EPSFCGTYPE )
+   EPSFCGTYPE=%EPSFCGTYPE:$EPSFCGTYPE%
+  #EPSFCGTYPE=$EPSFCGTYPE
+
+if [[ ! -f $TMPDIR/gaussgr ]]; then
+   cat > $TMPDIR/gaussgr <<\EOF
+%includenopp <gaussgr>
+EOF
+   chmod 755 $TMPDIR/gaussgr 
+fi
+
+  grid=$( $TMPDIR/gaussgr -r $EPSFCRES -g $EPSFCGTYPE )
   grid="$grid, gaussian=reduced"
-
-set -v
-#=======================================================================
-#
-#  3. Create an explicit SST field
-#
-#=======================================================================
-set +v
-
-  if [[ ${EPSLEG:-1} == 3 ]] || [ $RUNHINDCAST == 1 ] || [ $CLASS = rd ] ; then # NOSST
-    FCLENGTH0N=$FCLENGTH0
-    if [ $FCLENGTH0 -ne 0 ] ; then
-      ((FCLENGTH0N=FCLENGTH0+12))
-    fi
-
-    if [ $fcpert -ne 0 ] ; then
-      $MARS_CMD << EOF
-        RETRIEVE,
-          $mars_refdate
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$TYPE,
-          stream  = $OC_STREAM,
-          number  = $fcpert,
-          PARAM   = $stl1,
-          DATE=${FDATE}, TIME=${EMOS_BASE:-00},
-          step=$FCLENGTH0N/to/$FCLENGTH/by/12,
-          grid=$grid,
-          target  = ST
-        RETRIEVE,
-          PARAM=$lsm,
-          step=0, grid=$grid,
-          target=LSM
-EOF
-    else
-      $MARS_CMD << EOF
-        RETRIEVE,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$TYPE,
-          $mars_refdate
-          stream  = $OC_STREAM,
-          PARAM   = $stl1,
-          DATE=${FDATE}, TIME=${EMOS_BASE:-00},
-          step=$FCLENGTH0N/to/$FCLENGTH/by/12, GRID=AV,
-          target  = ST
-        RETRIEVE,
-          PARAM=$lsm, grid=$grid,
-          step=0,
-          target=LSM
-EOF
-    fi
-
-    mars<<EOF
-      READ,
-        SOURCE  = ST,
-        FIELDSET= ST
-      READ,
-        SOURCE  = LSM,
-        FIELDSET=LSM
-      COMPUTE, 
-        FIELDSET = LSMR, 
-        FORMULA= "repeat(LSM, 1 + ($FCLENGTH - $FCLENGTH0N) / 12)"
-      COMPUTE,
-        FIELDSET=LSMbitmap,
-        FORMULA="bitmap((LSMR>=0.5),1)"
-      COMPUTE,
-        FIELDSET=OCEANST,
-        FORMULA="bitmap(ST,LSMbitmap)"
-      COMPUTE,
-        ACCURACY=16,
-        FIELDSET=SST,
-        FORMULA="max(OCEANST,271.35)"
-      WRITE,
-        FIELDSET=SST,
-        TARGET="temp_out"
-EOF
-
-    param=`echo $sst  | cut  -f 1 -d .`
-    table=`echo $sst  | cut  -f 2 -d .`
-
-    cat > rule_file << EOF
-      set indicatorOfParameter=$param; 
-      set gribTablesVersionNo=$table;
-      set indicatorOfTypeOfLevel=1;
-      set level=0;
-      write;
-EOF
-
-    grib_filter -f -o sstfield rule_file temp_out
-    \rm temp_out 
-
-    ls -l
-  fi # NOSST
 
 set -v
 
@@ -406,56 +110,42 @@ set +v
 
   FCLENGTH0N=$FCLENGTH0
   if [ $FCLENGTH0 -ne 0 ] ; then
-    ((FCLENGTH0N=FCLENGTH0+12))
+     ((FCLENGTH0N=FCLENGTH0+12))
+     ((FCLENGTH0N=FCLENGTH0+BY))
   fi
 
   if [[ $OD_MODE = false ]] ; then # In operations 228 is calculated by derived_param
 
-    if [ $fcpert -ne 0 ] ; then
       mars << EOF
-        RETRIEVE,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$TYPE,
-          stream  = $OC_STREAM,
-          number  = $fcpert,
-          PARAM   = $lsp,
-          DATE=$FDATE, TIME=$EMOS_BASE,
-          $mars_refdate
-          step=$FCLENGTH0N/to/$FCLENGTH/by/12, GRID=AV,
-          target = fieldset_l
-        RETRIEVE,
-          PARAM   = $cp,
-          target = fieldset_c
+  RETRIEVE,
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG,TYPE=$TYPE,
+    stream  = $STREAM,
+    $NUMBER
+    PARAM   = $lsp,
+    DATE=$FDATE, TIME=$EMOS_BASE,
+    $mars_refdate
+    step=$FCLENGTH0N/to/$FCLENGTH/by/12, GRID=AV,
+    target = fieldset_l
+
+  RETRIEVE,
+    PARAM   = $cp,
+    target = fieldset_c
 EOF
-    else
-      mars << EOF
-        RETRIEVE,
-          CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,TYPE=$TYPE,
-          stream  = $OC_STREAM,
-          PARAM   = $lsp,
-          $mars_refdate
-          DATE=$FDATE, TIME=$EMOS_BASE,
-          step=$FCLENGTH0N/to/$FCLENGTH/by/12, GRID=AV,
-          target = fieldset_l
-        RETRIEVE,
-          PARAM   = $cp,
-          target = fieldset_c
-EOF
-    fi
 
     mars <<EOF
-      READ,
-        SOURCE=fieldset_l,
-        FIELDSET=L
-      READ,
-        SOURCE=fieldset_c,
-        FIELDSET=C
-      COMPUTE,
-        ACCURACY=16,
-        FIELDSET=T,
-        FORMULA="C+L"
-      WRITE,
-        FIELDSET=T,
-        TARGET="tp_input"
+  READ,
+    SOURCE=fieldset_l,
+    FIELDSET=L
+  READ,
+    SOURCE=fieldset_c,
+    FIELDSET=C
+  COMPUTE,
+    ACCURACY=16,
+    FIELDSET=T,
+    FORMULA="C+L"
+  WRITE,
+    FIELDSET=T,
+    TARGET="tp_input"
 EOF
 
     param=`echo $tp  | cut  -f 1 -d .`
@@ -474,60 +164,42 @@ EOF
 set -v
 #=============================================================================================================
 #
-#  2. Calculate 12-hour values of velocity potential and Stream function at 200 hPa, and adjust GRIB header
+#  2. Calculate  velocity potential and Stream function at 200 hPa, and adjust GRIB header
 #
 #============================================================================================================
 set +v
 
-  if [ $fcpert -ne 0 ] ; then
     mars  << EOF
       RETRIEVE,
-        CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
-        stream  = $OC_STREAM,
-        number  = $fcpert,
-        level   = 200,
-        PARAM   = $d,
-        $mars_refdate
-        DATE=$FDATE, TIME=$EMOS_BASE,
-        STEP=$FCLENGTH0N/TO/$FCLENGTH/BY/12 ,
-        GRID=AV,
-        TARGET="divergence"
+   CLASS=$CLASS, TYPE=$TYPE, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL, REPRES=GG,
+   stream  = $STREAM,
+   $NUMBER
+   level   = 200,
+   PARAM   = $d,
+   $mars_refdate
+   DATE=$FDATE, TIME=$EMOS_BASE,
+   STEP=$FCLENGTH0N/TO/$FCLENGTH/BY/$BY ,
+   GRID=AV,
+   TARGET="divergence"
+
        RETRIEVE,
-         PARAM   = $vo,
-         TARGET="vorticity"
+   PARAM   = $vo,
+   TARGET="vorticity"
 EOF
-  else
-    mars  << EOF
-      RETRIEVE,
-        CLASS=$CLASS, TYPE=$TYPE, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
-        stream  = $OC_STREAM,
-        level   = 200,
-        PARAM   = $d,
-        DATE=$FDATE, TIME=$EMOS_BASE,
-        STEP=$FCLENGTH0N/TO/$FCLENGTH/BY/12 ,
-        GRID=AV,
-        $mars_refdate
-        TARGET="divergence"
-      RETRIEVE,
-        PARAM   = $vo,
-        TARGET="vorticity"
-EOF
-  fi
 
 #
 # Velocity potential at 200 hPa
 #
 
-
   cp divergence filin
 
   invlap.exe << EOF
-    &NAMCTL
-      MPAR=$d,
-      KPAR=$vpot,
-      NSHTR=$EPSFCRES,
-      MLEV=200
-    /
+ &NAMCTL
+  MPAR=$d,
+  KPAR=$vpot,
+  NSHTR=$EPSFCRES,
+  MLEV=200
+ /
 EOF
 
   mv filout velpot
@@ -539,12 +211,12 @@ EOF
   cp vorticity filin
 
   invlap.exe << EOF
-    &NAMCTL
-      MPAR=$vo,
-      KPAR=$strf,
-      NSHTR=$EPSFCRES,
-      MLEV=200
-    /
+ &NAMCTL
+  MPAR=$vo,
+  KPAR=$strf,
+  NSHTR=$EPSFCRES,
+  MLEV=200
+ /
 EOF
 
   mv filout sfunc
@@ -566,43 +238,44 @@ set +v
   fi
 
   mars << EOF
-    RETRIEVE,
-      CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG, $mars_refdate
-      stream  = $OC_STREAM,
-      type    = $TYPE,
-      number  = $fcpert,
-      PARAM   = $u10,
-      DATE=${FDATE}, TIME=$EMOS_BASE,
+  RETRIEVE,
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=SFC, REPRES=GG, $mars_refdate
+    stream  = $STREAM,
+    type    = $TYPE,
+    $NUMBER
+    PARAM   = $u10,
+    DATE=${FDATE}, TIME=$EMOS_BASE,
       step=$FCLENGTH0N/to/$FCLENGTH/by/$step_wind, GRID=AV,
-      target = fieldset_l
-    RETRIEVE,
-      PARAM   = $v10,
-      target = fieldset_c
+    target = fieldset_l
+  RETRIEVE,
+    PARAM   = $v10,
+    target = fieldset_c
 EOF
 
   mars<<EOF
-    READ,
-      SOURCE=fieldset_l,
-      FIELDSET=L
-    READ,
-      SOURCE=fieldset_c,
-      FIELDSET=C
-    COMPUTE,
-      ACCURACY=16,
-      FIELDSET=T,
-      FORMULA="SQRT(C*C+L*L)"
-    WRITE,
-      FIELDSET=T,
-      TARGET="si_input"
+  READ,
+    SOURCE=fieldset_l,
+    FIELDSET=L
+  READ,
+    SOURCE=fieldset_c,
+    FIELDSET=C
+  COMPUTE,
+    ACCURACY=16,
+    FIELDSET=T,
+    FORMULA="SQRT(C*C+L*L)"
+  WRITE,
+    FIELDSET=T,
+    TARGET="si_input"
 EOF
 
   param=`echo $si10  | cut  -f 1 -d .`
   table=`echo $si10  | cut  -f 2 -d .`
 
-  cat > rule_file << EOF
-    set indicatorOfParameter=$param;
-    set gribTablesVersionNo=$table;
-    write;
+cat > rule_file << EOF
+   set expver="$EXPVER";
+   set indicatorOfParameter=$param;
+   set gribTablesVersionNo=$table;
+   write;
 EOF
 
   grib_filter -f -o si rule_file si_input
@@ -610,15 +283,10 @@ EOF
   \rm -f si_input 
 
   files="velpot sfunc si"
-  if [[ ${EPSLEG:-1} == 3 ]] || [ $RUNHINDCAST == 1 ] || [ $CLASS = rd ]] ; then # NOSST
-    files="$files sstfield"
-  fi
-# files="velpot sfunc si"
+
   if [[ $OD_MODE = false ]] ; then
-    files="total_precip $files"
+   files="total_precip $files"
   fi
   cat $files > griball
   for f in $files; do grib2fdb -f $f; done
-
-fi # end of OCSUITE
 

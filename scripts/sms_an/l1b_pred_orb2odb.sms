@@ -1,0 +1,69 @@
+%manual
+DESCRIPTION
+
+  l1b_pred_orb2odb - Create ODB-2 from predicted orbit and L1B EE
+
+DEPENDS ON
+
+
+CONSOLE
+
+  On failure, set the task complete.
+
+METAPS
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/gtt  <<\_eof_gtt
+%include <gtt>
+_eof_gtt
+
+%smsmicro ^
+cat  >$TMPDIR/gtt2simulobs_preproc  <<\_eof_gtt2simulobs_preproc
+^include <gtt2simulobs_preproc>
+_eof_gtt2simulobs_preproc
+^smsmicro %
+
+cat  >$TMPDIR/L1B_gtt2odb2  <<\_eof_L1B_gtt2odb2
+%include <L1B_gtt2odb2>
+_eof_L1B_gtt2odb2
+
+chmod u+x $TMPDIR/gtt
+chmod u+x $TMPDIR/gtt2simulobs_preproc
+chmod u+x $TMPDIR/L1B_gtt2odb2
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+%include <tmpdir.h>
+
+gtt
+
+CHECK_DIR $DATA/aeolus_EE
+
+L1B_gtt2odb2
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

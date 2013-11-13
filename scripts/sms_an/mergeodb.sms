@@ -59,6 +59,7 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+export PATH=$TMPDIR:$PATH
 chmod u+x $TMPDIR/*
 
 #========================================================================
@@ -77,7 +78,7 @@ set +a
 #-- detect db-name (usually ECMA or CCMA) from mergeodb_DBNAME
 #   If "_DBNAME" is missing, assume ECMA
 dbname=$(echo %TASK% | perl -pe 's/^mergeodb//; tr/[a-z]/[A-Z]/;')
-if [[ "$dbname" = "" || $dbname = @(MERGEODB|_SURF) ]] ; then
+if [[ "$dbname" = "" || $dbname = @(MERGEODB|_2M|_SNOW|_SEKF) ]] ; then
   dbname=ECMA
 else
 # remove _ in case we have a task called *_dbname
@@ -87,24 +88,79 @@ fi
 #-- Force *standalone* MERGEODB
 export ODB_MERGEODB_DIRECT=0
 
-#-- surf or not to surf ?
+#-- 2m/rh2m or snow or not ?
 task=$(echo %TASK%)
-if [[ $task = "mergeodb_surf" ]] ; then # surf
+if [[ $task = "mergeodb_2m" ]] ; then # 2m or rh2m surface analysis
   #-- Force to run
-  rm -f $WDIR/surf/mergeodb_done_$dbname || :
+  rm -f $WDIR/surf_2m/mergeodb_done_$dbname || :
+  list_task=""
+  if [[ -f $WDIR/${dbname}.conv/${dbname}.dd ]] ; then
+     list_task="$list_task -t conv"
+  fi
+  #-- Do not run if there are no conv data
+  if [[ "$list_task" = ""  ]] ; then
+    echo "No conv ODB input data set!" 
+  else
+    #-- Run
+    mergeodb -s surf_2m $list_task
+  fi
+elif [[ $task = "mergeodb_snow" ]] ; then # snow surface analysis
+  #-- Force to run
+  rm -f $WDIR/surf_snow/mergeodb_done_$dbname || :
+  list_task=""
+  if [[ -f $WDIR/${dbname}.conv/${dbname}.dd ]] ; then
+     list_task="$list_task -t conv"
+  fi
+  if [[ -f $WDIR/${dbname}.ims/${dbname}.dd ]] ; then
+     list_task="$list_task -t ims"
+  fi
+  #-- Do not run if there are no surf_conv data
+  if [[ "$list_task" = ""  ]] ; then
+    echo "No conv and ims ODB input data set!"
+  else
+    #-- Run
+    mergeodb -s surf_snow $list_task
+  fi
+elif [[ $task = "mergeodb_sekf" ]] ; then # sekf
+  #-- Force to run
+  rm -f $WDIR/sekf/mergeodb_done_$dbname || :
   #-- Run
-  mergeodb -s -t surf_conv
+  if [[ $LSEKF = true ]] ; then
+    list_task=""
+    if [[ $LUSE_ASCAT = true ]] ; then
+     list_task="$list_task -t scatt"
+    fi
+    if [[ $LUSE_SMOS = true ]] ; then
+     list_task="$list_task -t smos"
+    fi
+    if [[ $LUSE_ASCAT = true || $LUSE_SMOS = true ]] ; then
+     export ODB_MERGEODB_DIRECT=1
+     mergeodb -s sekf $list_task
+    fi
+  fi
 else # not surf
   #-- Force to run
   rm -f $WDIR/mergeodb_done_$dbname || :
   args=""
   if [[ "$dbname" = "CCMA" ]] ; then
+    if [[ $NSPLIT4DWIN -ge 1 ]] ; then
+      args="$args -w"
+    fi
     isubwin=1
     while [[ $isubwin -le $NSPLIT4DWIN ]] ; do
-      rm -rf $WDIR/CCMA.$isubwin
+      rm -rf $WDIR/CCMA.obs$isubwin
       if [[ -d subwindow_$isubwin/CCMA ]] ; then
-        ln -s subwindow_$isubwin/CCMA $WDIR/CCMA.$isubwin
-        args="$args -t $isubwin"
+        ln -s subwindow_$isubwin/CCMA.obs $WDIR/CCMA.obs$isubwin
+        args="$args -t obs$isubwin"
+      fi
+      isubwin=$((isubwin + 1))
+    done
+    isubwin=1
+    while [[ $isubwin -le $NSPLIT4DWIN ]] ; do
+      rm -rf $WDIR/CCMA.grid$isubwin
+      if [[ -d subwindow_$isubwin/CCMA ]] ; then
+        ln -s subwindow_$isubwin/CCMA.grid $WDIR/CCMA.grid$isubwin
+        args="$args -t grid$isubwin"
       fi
       isubwin=$((isubwin + 1))
     done

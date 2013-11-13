@@ -49,6 +49,7 @@ if [[ $FSFAMILY = "/longrange" ]] ; then
 
   echo "No check for restart files"
   lgetres="true" 
+#  lgetres="false" # temporary measure for efficiency - force true if needed
 
 else
 
@@ -142,7 +143,7 @@ if [[ $lgetres = "true" ]] ; then
   else
     dir=${EXPVER}_restart_${OCGROUP}_${FCGROUP}_${BASETIME}_${FCCHUNK}_${FCCHUNKSUB}
   fi
-  ecp -o ec:$FSBASE/$dir.tar .
+  ecp -o ec:$FSBASE/$DHSTIME/$dir.tar .
   tar xvf $dir.tar
   rm -f $dir.tar
   cd $dir
@@ -188,6 +189,19 @@ if [[ $lgetres = "true" ]] ; then
     tar xvf $dir.tar 
     rm -f $dir.tar 
     mv $dir.nc $WDIR/${EXPVER}_${nemoprevstop}_restart.nc
+    if ((${ICEMOD:-0}>0)) ; then
+       echo 'Getting Ice restarts'
+       diri=${EXPVER}_${dateres}_${nemoprevstop}_restart_ice
+       ectari=true
+       ecp -o $FSRES/$diri.tar . || ectari=false
+       if [[ $ectari = false ]] ; then
+          ecp -o $FSRES/$diri.tar.gz .
+          gunzip $diri.tar.gz
+       fi
+       tar xvf $diri.tar 
+       rm -f $diri.tar 
+       mv $diri.nc $WDIR/${EXPVER}_${nemoprevstop}_restart_ice.nc
+    fi    
     fileEMP="${EXPVER}_${dateres}_${nemoprevstop}_EMPave.dat"
     if [[ -f $fileEMP ]]; then
       mv $fileEMP $WDIR
@@ -222,7 +236,7 @@ if [[ $nofileslist -ne $nofilescheck ]] ; then
   else
     dir=${EXPVER}_initial_${OCGROUP}_${FCGROUP}_${BASETIME}_${FCCHUNK}_${FCCHUNKSUB}
   fi
-  ecp -o ec:$FSBASE/$dir.tar .
+  ecp -o ec:$FSBASE/$DHSTIME/$dir.tar .
   tar xvf $dir.tar
   rm -f $dir.tar
   cd $dir

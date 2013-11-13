@@ -1,5 +1,5 @@
-:
-#pre1crad_screen         version:  20100112
+
+#pre1crad_screen         version:  20120305
 set -euxv
 
 #=======================================================================
@@ -22,6 +22,8 @@ set -euxv
 #                                                                
 #=======================================================================
 set +v 
+
+%include <cycle_times>
 
 USAGE="$0  [-i instr] [-n task] "
 
@@ -49,10 +51,10 @@ if [[ $errflg -ne 0 ]] ; then
   exit 1
 fi
 
-if [[ "$instr" != @(iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2|prepare) ]]
+if [[ "$instr" != @(iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|cris|atms|vtpr1|vtpr2|prepare) ]]
 then
   echo $USAGE >&2
-  echo "***Error: Instrument name has to be one of [iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|vtpr1|vtpr2|prepare]"
+  echo "***Error: Instrument name has to be one of [iasi|airs|hirs|msu|ssu|iras|mwts|mwhs|amsua|amsub|mhs|cris|atms|vtpr1|vtpr2|prepare]"
   exit 2
 fi
 
@@ -103,39 +105,21 @@ rm  -f  $WDIR/IASIIO*.$instr
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+half_period=$(( PERIOD_OBS / 2 ))
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]] 
 do
   wdir=$( NEWWDIR  $hinc )
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
   bufrfull=$WDIR/bufr.full.${i}
   bufriasi=$WDIR/bufr.iasi.${i}
   bufrvass=$WDIR/bufr.vass.${i}
+  bufratms=$WDIR/bufr.atms.${i}
+  bufrcris=$WDIR/bufr.cris.${i}
 
 #=======================================================================
 #   Geographical filter in 'prepare' mode
@@ -145,6 +129,8 @@ do
     rm -f $bufrfull
     rm -f $bufriasi
     rm -f $bufrvass
+    rm -f $bufratms
+    rm -f $bufrcris
     if [[ ! -s $wdir/atovairs && ! -s $wdir/iasi ]] ; then
 
       set +x
@@ -187,6 +173,23 @@ do
         fi
       fi
 
+      if [[ -f $wdir/atms ]] ; then
+        if [[ $area = G ]] ; then
+          ln -s $wdir/atms $bufratms
+        else
+          bufr_filter -i $wdir/atms -o $bufratms -r filter_request
+        fi
+      fi
+
+      if [[ -s $wdir/cris ]] ; then
+        if [[ $area = G ]] ; then
+          ln -s $wdir/cris $bufrcris
+        else
+          bufr_filter -i $wdir/cris -o $bufrcris -r filter_request
+    fi
+      fi
+
+
     fi
 
 #=======================================================================
@@ -211,9 +214,10 @@ do
         iasithin=1
       fi
 
-      iasichoosefov=1
+      iasichoosefov=-1
       iasiignorefovs=0
       iasienforceqc=0
+      iasiignorepixel=4
 
       numpass=4
       passlist="205 206 207 209"
@@ -237,7 +241,19 @@ do
 
       if [[ "$instr" = iasi ]] ; then
         cat  > pre_screen_input.$instr  <<EOF
-$iasithin $iasichoosefov  $iasiignorefovs  $iasienforceqc ! parameters for IASI  instrument
+$iasithin $iasichoosefov  $iasiignorefovs  $iasienforceqc $iasiignorepixel ! parameters for IASI  instrument
+EOF
+      elif [[ "$instr" = atms ]] ; then
+#       Nothing for now
+        echo "No pre-screening for ATMS for now"
+
+      elif [[ "$instr" = cris ]] ; then
+#       Nothing for now
+        echo "pre-screening for CRIS "
+        cris_fov_select=5
+        cris_line_select=0
+cat  > pre_screen_input.$instr  <<EOF
+1             $cris_line_select $cris_fov_select ! parameters for cris instrument
 EOF
       else
         cat  > pre_screen_input.$instr  <<EOF
@@ -276,6 +292,18 @@ EOF
           cp  bufr.psc  $wdir/atov_prescreen.$instr
           cp  bufr.psc  $WDIR/ATOVIO0${i}.$instr
         fi
+      elif [[ "$instr" = atms ]] ; then
+        # For ATMS, for now, just copy file to location expected by bufr2odb
+        if [[ -s $bufratms ]] ; then
+          cp $bufratms $WDIR/ATMSIO0${i}
+        fi
+      elif [[ "$instr" = cris ]] ; then
+#        cp $bufrcris $WDIR/CRISIO0${i} #default
+        if [[ -s $bufrcris ]] ; then
+        ln -s $bufrcris bufr.full
+        bufr_screen_cris  < pre_screen_input.$instr
+        cp  bufr.psc  $WDIR/CRISIO0${i}
+        fi
       else
         if [[ -s $bufrfull ]] ; then
         ln -s $bufrfull bufr.full
@@ -284,6 +312,61 @@ EOF
         cp  bufr.psc  $WDIR/ATOVIO0${i}.$instr
       fi
       fi
+
+      # All-sky AMSUA
+      if [[ $LAMSUA_ALLSKY = true ]] ; then
+        if [[ "$instr" = amsua ]] ; then
+          if [[ -s $WDIR/ATOVIO0${i}.amsua ]] ; then
+
+            # make a copy of the BUFR files for all-sky assimilation
+            cp $WDIR/ATOVIO0${i}.amsua bufr.pre.amsua_allsky
+
+            # apply additional screening for all-sky (latitude limit,
+            # no extreme scan positions)
+            bufr_screen_1c_allsky
+
+            # apply grid-thinning, tailored to final inner-loop 
+            # grid resolution but going no lower than T159
+
+            eval resolution='$'RESOLINC_$(( MXUP_TRAJ - 1 ))
+            [[ $resolution -lt 159 ]] && resolution=159
+
+            obs_slot_start=`newdate $yyyymmddhh $(( -half_period ))`
+
+            # Do this on a per-instrument basis to avoid passive
+            # data knocking out active. AJGDB - need better way to get this list
+            allskySatID="3 4 206 209 223"
+            for lSatID in $allskySatID ; do
+
+              cat  > pre_screen_input  <<EOF
+$resolution        # Resolution (in terms of spectral truncation number)
+$obs_slot_start    # Start date and hour of time window (YYYYMMDDHH)
+$PERIOD_OBS        # Hours in time window
+60                 # Timeslot length in minutes
+1                  # Maximum number of observations to keep per grid/time point
+1                  # Minimum number of observations to allow per point (superobbing only)
+100                # Maximum distance from grid point in km
+1                  # Number of BUFR files to be screened
+bufr.amsua_allsky  # Names of BUFR files to be screened
+1                  # Latitude thinning - keep only every Nth gaussian latitude
+1                  # Longitude thinning - keep only every Mth gaussian longitude
+.false.            # false = no superobbing; true = superob at grid/time point.
+$lSatID            # -1 allows all satellite IDs to be dealt with
+EOF
+              bufr_grid_screen  < pre_screen_input
+              mv bufr.amsua_allsky.thinned bufr.amsua_allsky.thinned.$lSatID
+
+            done
+
+            for lSatID in $allskySatID ; do
+              cat bufr.amsua_allsky.thinned.$lSatID >> bufr.amsua_allsky.thinned
+            done
+            mv bufr.amsua_allsky.thinned $WDIR/ATOVIO0${i}.amsua_allsky
+
+          fi
+        fi
+      fi
+
       cd $thisdir
       rm -rf $workpath
     fi
@@ -294,8 +377,7 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

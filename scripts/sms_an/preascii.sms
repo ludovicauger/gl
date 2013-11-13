@@ -1,0 +1,46 @@
+%manual
+DESCRIPTION
+
+  preascii - Preprocess all observations from marsodb
+
+DEPENDS ON
+
+  family obs
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT %CPUTIME%
+# QSUB -lt %CPUTIME%
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/preascii  <<\_eof_preascii
+%include <preascii>
+_eof_preascii
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+OBSGROUPS="%OBSGROUPS%"
+set +a
+
+preascii
+
+%include <endt.h>
+%include <step2.h>

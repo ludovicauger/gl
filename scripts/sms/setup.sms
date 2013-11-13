@@ -50,7 +50,7 @@ METAPS
 [[ -d $WORK ]] || (umask 022 ; mkdir -p -m 755 $WORK)
 
 [[ -d $DATA/ifs ]] || (umask 022 ; mkdir -p -m 755 $DATA/ifs)
-if [[ $FSFAMILY = /an || $OD_MODE = true ]] ; then
+if [[ $FSFAMILY = @(/an|/enkf) || $OD_MODE = true ]] ; then
   [[ -d $DATA/an  ]]  || (umask 022 ; mkdir -p -m 755 $DATA/an )
   [[ -d $DATA/sat ]]  || (umask 022 ; mkdir -p -m 755 $DATA/sat)
   [[ -d $DATA/scat ]] || (umask 022 ; mkdir -p -m 755 $DATA/scat)
@@ -75,8 +75,11 @@ fi
 [[ -d $BINS/surf_anal ]] || (umask 022 ; mkdir -p -m 755 $BINS/surf_anal)
 [[ -d $BINS/fc  ]]       || (umask 022 ; mkdir -p -m 755 $BINS/fc)
 
-[[ -d $BINS/$FSFAMILY ]] || (umask 022 ; mkdir -p -m 755 $BINS/$FSFAMILY)
-
+if [[ $FSFAMILY = /enkf ]] ; then
+  [[ -d $BINS/$FSFAMILY ]] || ln -s  $BINS/an  $BINS/enkf
+else
+  [[ -d $BINS/$FSFAMILY ]] || (umask 022 ; mkdir -p -m 755 $BINS/$FSFAMILY)
+fi
 #=======================================================================
 #
 #  Add FileServer nodes

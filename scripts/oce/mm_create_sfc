@@ -26,6 +26,21 @@ set -euxv
 #=======================================================================
 set  +v
 
+# clean fdb - set event
+if [[ $FCCHUNK == 1 ]]; then
+
+  fname=:${MARS_HOUR}00:${OCFCPERT}:${OCSYSTEM}:${OCMETHOD}:${FDB_ORIGIN}
+  echo $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::
+
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmean${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmax${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmin${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcstdev${fname}*
+
+fi
+
+xevent fdb_cleaned
+
 #
 #   0. Set up the housekeeping details
 #   ----------------------------------
@@ -309,6 +324,29 @@ fi
 
 if [[ "$SFCFLDS6H" != "" ]] ; then
 
+# Do one parameter at a time, to increase efficiency
+# Exception: 10m u/v must be done together, to allow wind speed calculation
+
+sfc6rest=`echo $SFCFLDS6H | sed -e "s/\/165//"`
+sfc6rest=`echo $sfc6rest | sed -e "s/165\///"`
+sfc6rest=`echo $sfc6rest | sed -e "s/\/166//"`
+sfc6rest=`echo $sfc6rest | sed -e "s/166\///"`
+
+sfc6wind=""
+[[ $SFCFLDS6H = @(*165*) ]] && sfc6wind=${sfc6wind}/165
+[[ $SFCFLDS6H = @(*166*) ]] && sfc6wind=${sfc6wind}/166
+sfc6wind=${sfc6wind#/}
+
+paramlist=`echo ${sfc6rest} | sed "s/\// /g"`
+paramlist="$paramlist $sfc6wind"
+
+rm -f fcmmean_6h
+rm -f fcmmax_6h
+rm -f fcmmin_6h
+rm -f fcmsd_6h
+
+for param in $paramlist ; do
+
 mars << EOF
   RETRIEVE,
     DATABASE=$MARS_RETR_DB,
@@ -318,7 +356,7 @@ mars << EOF
     system  = $OCSYSTEM,
     method  = $OCMETHOD,
     number  = $pert,
-    PARAM=$SFCFLDS6H,
+    PARAM=$param,
     DATE=${year}${month}${day}, TIME=00,
     STEP=$start6/TO/$FCSTOP/BY/6, GRID=AV,
     TARGET="fcdata"
@@ -331,10 +369,12 @@ $OCUTILS/mmcalc.exe  << EOF
  /
 EOF
 
-mv fcmmean fcmmean_6h
-mv fcmmax  fcmmax_6h
-mv fcmmin  fcmmin_6h
-mv fcmsd   fcmsd_6h
+cat fcmmean >> fcmmean_6h
+cat fcmmax  >> fcmmax_6h
+cat fcmmin  >> fcmmin_6h
+cat fcmsd   >> fcmsd_6h
+
+done
 
 else
   rm -f fcmmean_6h fcmmax_6h fcmmin_6h fcmsd_6h
@@ -391,20 +431,7 @@ cat fcmsd_24h   fcmsd_12h   fcmsd_6h   fcmsd_sst   fcmsd_accp   fcmsd_acc   > fc
 
 \rm fcm*24h fcm*12h fcm*6h fcm*accp fcm*acc fcm*sst || true
 
-
-# clean fdb: rmfdb not yet available
-
-if [[ $FCCHUNK == 1 ]]; then
-
-  fname=:${MARS_HOUR}00:${OCFCPERT}:${OCSYSTEM}:${OCMETHOD}:${FDB_ORIGIN}
-  echo $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::
-
-  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmean${fname}*
-  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmax${fname}*
-  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmin${fname}*
-  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcstdev${fname}*
-
-fi
+# fbd cleaned at start of task
 
 grib2fdb -f fcmmean
 grib2fdb -f fcmmax

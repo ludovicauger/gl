@@ -939,7 +939,7 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
       IF (LLsafe) THEN
         DO JLOOP=1,NROWS_ROBSU
           ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(1)) = 0
-!	  ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
         ENDDO
       ENDIF
     endif

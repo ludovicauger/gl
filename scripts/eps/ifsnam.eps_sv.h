@@ -60,11 +60,6 @@ LQMHT=false,
 LQMP=false,
 LQMQ=false,
 /
-&NAMNMI
-LNMIRQ=false,
-LASSI=true,
-LRSPSL=false,
-/
 &NAMVAR
 LTOVSCV=false,
 /
@@ -72,7 +67,7 @@ LTOVSCV=false,
 NLOCGRB=9,
 /
 &NAMJG
-LCFCE=false,
+CONFIG%%LCFCE=false,
 /
 &NAMCT0
 NCONF=601,

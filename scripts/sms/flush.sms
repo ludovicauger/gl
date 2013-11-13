@@ -35,10 +35,9 @@ HC_REFDATE=${HC_REFDATE:-0}
 
 
 if [[ $FSFAMILY = /an ]] ; then
-  mars  <<EOF
+  $MARS_CMD  <<EOF
     flush,
       class=$CLASS,expver=$EXPVER,date=$date
-      end
 EOF
 
 elif [[ $CLASS != e4 && $CLASS != ei ]] ; then
@@ -76,13 +75,13 @@ elif [[ $CLASS != e4 && $CLASS != ei ]] ; then
 
   for type in $types
   do
-    mars << eom > mars.out
+    $MARS_CMD << eom > mars.out
       flush,
         class   = $CLASS,
         type    = ${type},
         stream  = ${stream},
         levtype = ml/pl/sfc,
-        expver  = "${EXPVER}",
+        expver  = ${EXPVER},
         time    = ${hour},
         $refdate
         date    = ${date}

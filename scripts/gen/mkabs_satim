@@ -1,5 +1,5 @@
 :
-#mkabs_satim        version:   20080828
+#mkabs_satim        version:   20110506
 set  -euxv
 
 #=======================================================================
@@ -19,9 +19,9 @@ ld=$(echo "$LD" | sed 's/mpxlf/xlf/')
 
 ar xv $LIBS/libsatrad.a gensatim.o
 $ld $LDRFLG gensatim.o -o $BINS/gensatim \
-    /home/ma/emos/lib/$EMOS_CYCLE/libemos.R32.D64.I32.a  \
     -L$LIBS -lsatrad -lifs -lifsaux -lessl -lmpi_serial \
             -lodbdummy -ldummy \
+    ${GRIB_API_LIB} -lgrib_api -lemos \
     -bloadmap:${LOGS}/load.map.satim \
     -bmap:${LOGS}/load.map.satim
 

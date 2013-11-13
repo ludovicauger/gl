@@ -1,0 +1,51 @@
+%manual
+DESCRIPTION
+
+  fetchmarsodb - Retrieve ODBs from MARS 
+
+
+DEPENDS ON
+
+  black
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+%include <qsub_job.h>
+# @ ec_mars_read = yes
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/fetchmarsodb  <<\_eof_fetchmarsodb
+%include <fetchmarsodb>
+_eof_fetchmarsodb
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Retrieve ODB files from MARS
+#========================================================================
+
+OBSTATFC_TYPE=%OBSTATFC_TYPE:MFB%
+
+fetchmarsodb
+
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>
