@@ -4,19 +4,19 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
-    
+
       integer n
-      real    u(n),v(n)
-c
+      REAL(KIND=8) :: u(n),v(n)
+!
       integer i
-c
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('CTONB_1DV',0,ZHOOK_HANDLE)
       do 1 i=1,n
           v(i)=u(i)
  1    continue
       IF (LHOOK) CALL DR_HOOK('CTONB_1DV',1,ZHOOK_HANDLE)
-      end
-c
-c-----------------------------------------------------------------------
-c
+      endsubroutine ctonb_1dv
+!
+!-----------------------------------------------------------------------
+!

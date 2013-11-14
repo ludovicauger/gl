@@ -1,6 +1,6 @@
 #if defined(RS6K)
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
@@ -14,12 +14,12 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
-C
-C   Check if ONE and ZERO have valid values, else ABORT
-C
-      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)
+!
+!   Check if ONE and ZERO have valid values, else ABORT
+!
+      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
- 
+
       if(ncp.eq.0) then
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
@@ -55,11 +55,11 @@ C
       IF(ICC.EQ.1 .AND. ICR.EQ.NRP) PC=LOC(SC)
 !     write(0,*) "IAC,IBC,ICC,IAR,IBR,ICR,NRP,NCP,M=",
 !    &            IAC,IBC,ICC,IAR,IBR,ICR,NRP,NCP,M
-!     write(0,*) "loc(a),pa",loc(a),pa  
-!     write(0,*) "loc(b),pb",loc(b),pb  
-!     write(0,*) "loc(c),pc",loc(c),pc  
+!     write(0,*) "loc(a),pa",loc(a),pa
+!     write(0,*) "loc(b),pb",loc(b),pb
+!     write(0,*) "loc(c),pc",loc(c),pc
 
-!     write(0,'(a,i12,9i8)') 
+!     write(0,'(a,i12,9i8)')
 !    &  "SGEMMX: NRP*NCP*M,NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR=",
 !    &           NRP*NCP*M,NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
 
@@ -85,7 +85,7 @@ C
           CA2="T"
         endif
       endif
-C
+!
       if(pb.eq.loc(b)) then
 !       write(0,*) "copying b"
         if(ibr.gt.ibc) then
@@ -109,43 +109,43 @@ C
         endif
       endif
 
-C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+!     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
 
       call sgemmxz(a,b)
 
       if(icr.gt.icc) then
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,
+            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
           else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,
+            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,
+            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
           else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,
+            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
           endif
         endif
       else
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB2,
+            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
           else
-            CALL DGEMUL(%VAL(PB),IBL,CB2,
+            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
      &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB1,
+            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
           else
-            CALL DGEMUL(%VAL(PB),IBL,CB1,
+            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
      &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
           endif
         endif
@@ -182,47 +182,47 @@ C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
       subroutine sgemmxz(a,b)
       end
 #elif defined(NECSX) && defined(BLAS) && !defined(USE_MATMUL)
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-C   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
-C
-C  It will only work if ONE=1.0 and ZER=0.0
-C
+!   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
+!
+!  It will only work if ONE=1.0 and ZER=0.0
+!
       REAL SA(*),SB(*),SC(*)
       REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
-C
-C   Check if ONE and ZERO have valid values, else ABORT
-C
-      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)
+!
+!   Check if ONE and ZERO have valid values, else ABORT
+!
+      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
-c
+!
       if(ncp.eq.0) then
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
       endif
-c
+!
       do 1000 j=1,m
 !cdir nodep
       do 1000 i=1,nrp
         a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
 1000  continue
-c
+!
       do 1100 k=1,ncp
 !cdir nodep
       do 1100 j=1,m
         b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
 1100  continue
-c 
+!
       CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
-c
+!
       do 1200 k=1,ncp
 !cdir nodep
       do 1200 i=1,nrp
@@ -233,27 +233,30 @@ c
       END
 #elif defined(BLAS) && !defined(USE_MATMUL)
 !OCL  NOUNROLL,NOPREEX,NOEVAL
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP*m),B(m*NCP),C(NRP*NCP)
+      IMPLICIT NONE
+
+      INTEGER :: NRP,NCP,M,IAC,IAL,IAR,IBC,IBR,ICC,ICR,I,J,K,KIAL,IBL
+      REAL(KIND=8) :: SA(*),SB(*),SC(*),ONE,ZER
+      REAL(KIND=8) ::  A(NRP*m),B(m*NCP),C(NRP*NCP)
       INTEGER(KIND=8):: PA,PB,PC
       CHARACTER*1 CA1,CA2,CB1,CB2,CC1,CC2
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
-C
-C   Check if ONE and ZERO have valid values, else ABORT
-C
-      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)
+!
+!   Check if ONE and ZERO have valid values, else ABORT
+!
+      IF (ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                 &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
- 
+
       if(ncp.eq.0) then
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
@@ -316,7 +319,7 @@ C
           CA2="T"
         endif
       endif
-C
+!
       if(pb.eq.loc(b)) then
 !       write(0,*) "copying b"
         if(ibr.gt.ibc) then
@@ -346,43 +349,43 @@ C
         endif
       endif
 
-C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+!     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
 
       call sgemmxz(a,b)
 
       if(icr.gt.icc) then
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMM(CA1,CB1,NRP,NCP,M,ONE,
+            CALL DGEMM(CA1,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
           else
-            CALL DGEMM(CA2,CB1,NRP,NCP,M,ONE,
+            CALL DGEMM(CA2,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMM(CA1,CB2,NRP,NCP,M,ONE,
+            CALL DGEMM(CA1,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
           else
-            CALL DGEMM(CA2,CB2,NRP,NCP,M,ONE,
+            CALL DGEMM(CA2,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
           endif
         endif
       else
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMM(CB2,CA2,NCP,NRP,M,ONE,
+            CALL DGEMM(CB2,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
           else
-            CALL DGEMM(CB2,CA1,NCP,NRP,M,ONE,
+            CALL DGEMM(CB2,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMM(CB1,CA2,NCP,NRP,M,ONE,
+            CALL DGEMM(CB1,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
           else
-            CALL DGEMM(CB1,CA1,NCP,NRP,M,ONE,
+            CALL DGEMM(CB1,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
           endif
         endif
@@ -414,48 +417,57 @@ C     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      ENDSUBROUTINE SGEMMX
 
       subroutine sgemmxz(a,b)
+      IMPLICIT NONE
+!
+      REAL(KIND=8) :: A,B
+!RJ: missing code here?
       end
 #elif defined(USE_MATMUL)
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C
-C  Fortran subroutine equivalent to SGEMMX using MATMUL function
-C  Written by F. Vana (august 2004)
-C  Corrected on 2006-January-11
-C
-C
-C   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
-C
-C  It will only work if ONE=1.0 and ZER=0.0
-C
-      IMPLICIT LOGICAL (L)
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
+!
+!  Fortran subroutine equivalent to SGEMMX using MATMUL function
+!  Written by F. Vana (august 2004)
+!  Corrected on 2006-January-11
+!
+!
+!   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
+!
+!  It will only work if ONE=1.0 and ZER=0.0
+!
+!      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+!
+      INTEGER :: NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
+      REAL(KIND=8) :: SA(*),SB(*),SC(*)
+      REAL(KIND=8) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=8) :: ONE,ZER
+      INTEGER :: I,J,K
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
-C
-C   Check if ONE and ZERO have valid values, else ABORT
-C
-      IF((ONE.NE.1.0.OR.ZER.NE.0.0).and.(ONE.NE.1.0D0.OR.ZER.NE.0.0D0))
+!
+!   Check if ONE and ZERO have valid values, else ABORT
+!
+      IF(ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                  &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
-C
+!
       if(ncp.eq.0) then
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
       endif
-        
-C
-C  Preparation for matrix multiplication
-C
+
+!
+!  Preparation for matrix multiplication
+!
 !$OMP PARALLEL PRIVATE(i,j,k)
 !OMP DO
 !cdir OUTERUNROLL=4
@@ -465,7 +477,7 @@ C
         a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
 1000  continue
 !OMP END DO
-c
+!
 !OMP DO
 !cdir OUTERUNROLL=4
       do 1100 k=1,ncp
@@ -475,13 +487,13 @@ c
 1100  continue
 !OMP END DO
 !$OMP END PARALLEL
-C
-C  Multiply matrices A and B
-C
+!
+!  Multiply matrices A and B
+!
       C=MATMUL(A,B)
-C
-C  Final data transfer
-C
+!
+!  Final data transfer
+!
 !$OMP PARALLEL DO PRIVATE(i,k)
 !cdir OUTERUNROLL=4
       do 1200 k=1,ncp
@@ -496,8 +508,8 @@ C
       RETURN
       END
 #elif defined(VPP)
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     & ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     & ONE,SA,IAC,IAR,SB,IBC,IBR,                                       &
      & ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
@@ -572,7 +584,7 @@ C
         enddo
       enddo
 
-      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,
+      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,            &
      &            sc,icr,nrp,m,ncp,icon)
       if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
 
@@ -588,7 +600,7 @@ C
         enddo
       enddo
 
-      call dvmggm(sa,iar,a(boffset+1),bpadlen,
+      call dvmggm(sa,iar,a(boffset+1),bpadlen,                          &
      &            a(coffset+1),cpadlen,nrp,m,ncp,icon)
       if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
 
@@ -619,7 +631,7 @@ C
         enddo
       enddo
 
-      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,
+      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,            &
      &            a(coffset+1),cpadlen,nrp,m,ncp,icon)
       if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
 
@@ -641,47 +653,52 @@ C
       RETURN
       END
 #else
-      SUBROUTINE SGEMMX(NRP,NCP,M,
-     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,
+      SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
+     &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C
-C  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)
-C  See page 170 in CRAY Res. SR-2081 5.0
-C
-C   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
-C
-C  It will only work if ONE=1.0 and ZER=0.0
-C
-      IMPLICIT LOGICAL (L)
-      REAL SA(*),SB(*),SC(*)
-
+!
+!  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)
+!  See page 170 in CRAY Res. SR-2081 5.0
+!
+!   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
+!
+!  It will only work if ONE=1.0 and ZER=0.0
+!
+!      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+!
+      INTEGER :: NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
+      REAL(KIND=8) :: SA(*),SB(*),SC(*)
+      REAL(KIND=8) :: ONE,ZER
+      INTEGER :: I,J,K
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
-C
-C   Check if ONE and ZERO have valid values, else ABORT
-C
-      IF((ONE.NE.1.0.OR.ZER.NE.0.0).and.(ONE.NE.1.0D0.OR.ZER.NE.0.0D0))
+!
+!   Check if ONE and ZERO have valid values, else ABORT
+!
+      IF(ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                  &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
-C  Initialize product
+!  Initialize product
       DO 120 K=1,NCP
        DO 110 I=1,NRP
-        SC(1+(I-1)*ICC+(K-1)*ICR) = 0.
-C       (C(I,K) := 0.)
+        SC(1+(I-1)*ICC+(K-1)*ICR) = 0.0_8
+!       (C(I,K) := 0.)
 110    CONTINUE
 120   CONTINUE
-C  Multiply matrices from SA and SB
+!  Multiply matrices from SA and SB
       DO 230 K=1,NCP
        DO 220 J=1,M
         DO 210 I=1,NRP
-         SC(1+(I-1)*ICC+(K-1)*ICR)
-     &     =SC(1+(I-1)*ICC+(K-1)*ICR)
-     &      +SA(1+(I-1)*IAC+(J-1)*IAR)
+         SC(1+(I-1)*ICC+(K-1)*ICR)                                      &
+     &     =SC(1+(I-1)*ICC+(K-1)*ICR)                                   &
+     &      +SA(1+(I-1)*IAC+(J-1)*IAR)                                  &
      &       *SB(1+(J-1)*IBC+(K-1)*IBR)
-C        (C(I,K):=C(I,K)+A(I,J)*B(J,K))
+!        (C(I,K):=C(I,K)+A(I,J)*B(J,K))
 210     CONTINUE
 220    CONTINUE
 230   CONTINUE

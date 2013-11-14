@@ -1,10 +1,13 @@
 ! Sort character strings
       SUBROUTINE QSORTI4 (N,ORD,A)
-      IMPLICIT INTEGER (A-Z)
+!      IMPLICIT INTEGER (A-Z)
+      IMPLICIT NONE
 
-      INTEGER(KIND=4) A(N)
+      INTEGER(KIND=4) :: A(N), N, ORD
       DIMENSION ORD(N),POPLST(2,20)
-      INTEGER(KIND=4) X,XX,Z,ZZ,Y
+      INTEGER(KIND=4) :: X,XX,Z,ZZ,Y
+      
+      INTEGER :: I,IP,IQ,IX,IZ,L,L1,NDEEP,P,POPLST,Q,U,U1,YP
 
       NDEEP=0
       U1=N

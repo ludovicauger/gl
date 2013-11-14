@@ -4,30 +4,30 @@
 
       implicit none
 
-c
-c***  SUBROUTINE BUFR_CLOSE(kunit, kret)
-c
-c     Sami Saarinen, ECMWF, 19/10/95
-c
-c***  Purpose:
-c
-c     Close the BUFR file
-c
-c***  Externals:
-c
-c     PBCLOSE    - Closes the BUFR file
-c
-c***  Notes:
-c
-c     Coded in Fortran-90
-c
-c***  Input variables
+!
+!***  SUBROUTINE BUFR_CLOSE(kunit, kret)
+!
+!     Sami Saarinen, ECMWF, 19/10/95
+!
+!***  Purpose:
+!
+!     Close the BUFR file
+!
+!***  Externals:
+!
+!     PBCLOSE    - Closes the BUFR file
+!
+!***  Notes:
+!
+!     Coded in Fortran-90
+!
+!***  Input variables
       integer, intent(in) :: kunit ! PBIO file pointer
-c*** Output variables
+!*** Output variables
       integer, intent(out):: kret  ! Return code
                                    !  0 = OK
                                    ! -1 = File handling error
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE

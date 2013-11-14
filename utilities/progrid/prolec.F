@@ -1,16 +1,16 @@
-	SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,
-     &                      KDATE,CDOMT,KCHALU,LLBAVE,
+      SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,                     &
+     &                      KDATE,CDOMT,KCHALU,LLBAVE,                  &
      &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI)
 !
 !       BUT:
 !       -----
 !       ECRITURE ET LECTURE DES CHAMPS
 !                EN ENTREE :
-!    				KULA    UNITE DE LECTURE
+!                               KULA    UNITE DE LECTURE
 !                               KCHAAL NOMBRE DE CHAMPS A LIRE
 !                               KNUL    UNITE D'ECRITURE
-!      			        KLAT    NOMBRE DE LATITUDE
-!      			        KLON    NOMBRE DE LONGITUDE
+!                               KLAT    NOMBRE DE LATITUDE
+!                               KLON    NOMBRE DE LONGITUDE
 !                               KDATE   DATE LUE
 !                               CDOMT   NOM DOMAINE
 !                               LLBAVE  VERSION BAVARDE OU NON
@@ -19,7 +19,7 @@
 !                               KHCTPI  pour prevision CTPINI
 !
 !               EN SORTIE :
-!      			KCHALU NOMBRE DE CHAMPS LUS ET ECRITS
+!                       KCHALU NOMBRE DE CHAMPS LUS ET ECRITS
 !       METHODE.
 !       ---------
 !                  LECTURE SEQUENTIELLE DES CHAMPS ET TEST SI LE CHAMP
@@ -35,7 +35,7 @@
 !
 !        MODIFICATIONS.
 !        --------------
-!                         JMA nov 98 
+!                         JMA nov 98
 !                         JMA  fev 99 ( Hoper argument)
 !                         JMA  oct 2000 ( avancee de lecture
 !                                      en cas de plantage FACILE)
@@ -44,105 +44,105 @@
 !                         JMA aout 2007 augmentation taille Zchamp pour cas KNBITS=0
 !---------------------------------------------------------------------------
 !--
-	IMPLICIT NONE
+        IMPLICIT NONE
 !
         INTEGER :: KULA
-	INTEGER :: KCHAAL
-	INTEGER :: KNUL
-	INTEGER :: KLAT
-	INTEGER :: KLON
+        INTEGER :: KCHAAL
+        INTEGER :: KNUL
+        INTEGER :: KLAT
+        INTEGER :: KLON
         INTEGER :: KHCTPI
-	INTEGER , DIMENSION(11):: KDATE
-	CHARACTER (LEN=12) :: CDOMT
-	LOGICAL  :: LLBAVE 
-	INTEGER :: KCHALU
-!                nombre de champs	
+        INTEGER , DIMENSION(11):: KDATE
+        CHARACTER (LEN=12) :: CDOMT
+        LOGICAL  :: LLBAVE
+        INTEGER :: KCHALU
+!                nombre de champs
        INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1
+!           parameter for GRIB code section 1
        INTEGER,DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
         INTEGER ::  KFCC
-!        	Compactage KSEC4(2) parameter for GRIB data section 4
-!	
+!               Compactage KSEC4(2) parameter for GRIB data section 4
+!
         CHARACTER  (LEN=1) :: CHOPER
-!      compactage  C ou K       
+!      compactage  C ou K
         INTEGER :: KULOUT =6
-	CHARACTER (LEN=16) :: CDNOMA
-	CHARACTER (LEN=4)  :: CDPREF
-	CHARACTER (LEN=16)  :: CDSUFF
-	LOGICAL :: LDF,LDAVAN,LDEXIS
-	INTEGER :: IC,ILONG,ILONGA
-	INTEGER :: KPOSEX,KNIV,J
-	INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
-	INTEGER :: IREP,IINDIP
+        CHARACTER (LEN=16) :: CDNOMA
+        CHARACTER (LEN=4)  :: CDPREF
+        CHARACTER (LEN=16)  :: CDSUFF
+        LOGICAL :: LDF,LDAVAN,LDEXIS
+        INTEGER :: IC,ILONG,ILONGA
+        INTEGER :: KPOSEX,KNIV,J
+        INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
+        INTEGER :: IREP,IINDIP
 !
 !      CHAMPS SPECIAUX FLUX/TENSION avec REGROUPEMENT
 !
-	INTEGER,PARAMETER :: NINDIP=4
-!	
-	LOGICAL,DIMENSION(NINDIP) ::  LINDIP
-	REAL,DIMENSION(KLON,KLAT,NINDIP) ::  ZTAMP
+        INTEGER,PARAMETER :: NINDIP=4
+!
+        LOGICAL,DIMENSION(NINDIP) ::  LINDIP
+        REAL(KIND=8),DIMENSION(KLON,KLAT,NINDIP) :: ZTAMP
 !
 !       CHAMP LU ET ECRIT peut etre
-        REAL, ALLOCATABLE,DIMENSION(:) ::  ZCHAMP
+        REAL(KIND=8),ALLOCATABLE,DIMENSION(:) :: ZCHAMP
 !
 !      0.0/ INITIALISATION
 !
-	LDF=.FALSE.
+        LDF=.FALSE.
         LINDIP=.FALSE.
 !
-  	DO   IC=1,KCHAAL
+        DO   IC=1,KCHAAL
 !
 !      1.0/ AVANCEE D UN ARTICLE
 !
-	LDAVAN=.FALSE.
+        LDAVAN=.FALSE.
 !
         ILONG=KLON*KLAT
-	CALL LFICAS(IREP,KULA,CDNOMA,ILONG,KPOSEX,LDAVAN)
-	IF(IREP.NE.0) THEN
-  	  GO TO 1001
-	ELSE IF(ILONG.EQ.0) THEN
+        CALL LFICAS(IREP,KULA,CDNOMA,ILONG,KPOSEX,LDAVAN)
+        IF(IREP.NE.0) THEN
+          GO TO 1001
+        ELSE IF(ILONG.EQ.0) THEN
           WRITE(KULOUT,*) ' FIN DU FICHIER ANORMAL'
           RETURN
-	ELSE
+        ELSE
 !
 !      1.1 / TEST DU CODE DE CHAMPS
 !
          CDPREF='            '
          CDSUFF='                '
 !
-	  CALL PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,
+          CALL PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,           &
      &     KSEC1,KFCC,KHCTPI)
 !
           IF(LLBAVE) THEN
-          WRITE(KULOUT,*) '* ',CDNOMA,' : ',
-     &   	  (KSEC1(J),J=6,20),KFCC
+          WRITE(KULOUT,*) '* ',CDNOMA,' : ',                            &
+     &            (KSEC1(J),J=6,20),KFCC
           ENDIF
 !                  Allocation taille ZCHAMP pour FACILE et LFILAS
            ILONGA=KLON*KLAT
           IF(ILONGA.LT.ILONG) ILONGA=ILONG
            ALLOCATE (ZCHAMP(ILONGA))
 !
-	  IF (KSEC1(6).NE.-999 ) THEN
+          IF (KSEC1(6).NE.-999 ) THEN
 !
 !      2.0/ LECTURE SEQUENTIEL
 !
 !        2.1  lecture du codage grib fullpos!!
 !
-          CALL FANION(IREP,KULA,CDPREF,KNIV,CDSUFF,LDEXIS,
+          CALL FANION(IREP,KULA,CDPREF,KNIV,CDSUFF,LDEXIS,              &
      &                LDF,KNGRIB,KNBITS,KSTRON,KPUILA)
 !
 !         2.2 Controle niveau de codage GRIB et nombre de bits
 !
-!         ce test a ete debranche par commodite 
+!         ce test a ete debranche par commodite
 !           IF (KNGRIB.NE.2.AND.LLBAVE) THEN
 !          WRITE(KULOUT,*) ' FANION -> KNGRIB ', KNGRIB
 !          ENDIF
 !
            IF (KFCC.NE.KNBITS.AND.KNBITS.NE.0)  THEN
 !--------------------- on  force a la valeur de compactage rentrante
-           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
+           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',          &
      &                  KFCC,' et KNBITS ',KNBITS
            KFCC=KNBITS
            ENDIF
@@ -150,20 +150,20 @@
 !
 !         2.3 FAcile,va !
 !
-	   CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZCHAMP,LDF)
+           CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZCHAMP,LDF)
 !
-	  IF(IREP.NE.0.OR.LDF) THEN
-	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
+          IF(IREP.NE.0.OR.LDF) THEN
+           WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',    &
      &                  CDSUFF,' ',CDNOMA,' LDF Spectral ',LDF
-!          avancee d'un article pour ne pas boucler     
+!          avancee d'un article pour ne pas boucler
             IF(IREP.NE.0) CALL LFILAS(IREP,KULA,CDNOMA,ZCHAMP,ILONG)
            ELSE
 !
 !      3.0/ ECRITURE SEQUENTIEL
 !
-	    IINDIP=NINDIP
-	    CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,
-     &                   LINDIP,IINDIP,KCHALU,LLBAVE,
+            IINDIP=NINDIP
+            CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,                    &
+     &                   LINDIP,IINDIP,KCHALU,LLBAVE,                   &
      &      KSEC1,KSEC2,KFCC,CHOPER)
 !
            ENDIF
@@ -174,16 +174,16 @@
 !
            CALL LFILAS(IREP,KULA,CDNOMA,ZCHAMP,ILONG)
 !
-	  ENDIF
+          ENDIF
 !
-	ENDIF
+        ENDIF
         IF(ALLOCATED(ZCHAMP)) DEALLOCATE(ZCHAMP)
 !
         ENDDO
         IF(ALLOCATED(ZCHAMP)) DEALLOCATE(ZCHAMP)
 !
-	RETURN
+        RETURN
 1001    CONTINUE
-	WRITE(KULOUT,*) ' PROBLEME SUR L UNITE ',KULA,' IREP' ,IREP
-	STOP 888
-	END
+        WRITE(KULOUT,*) ' PROBLEME SUR L UNITE ',KULA,' IREP' ,IREP
+        STOP 888
+        ENDSUBROUTINE PROLEC

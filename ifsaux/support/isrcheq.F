@@ -1,9 +1,12 @@
       function isrcheq(n,array,inc,target)
-c     cray function isrcheq
-c     description see manual SR-2081
-c
-      integer array, target
-c
+!     cray function isrcheq
+!     description see manual SR-2081
+!
+      IMPLICIT NONE
+      INTEGER :: isrcheq
+      INTEGER :: ARRAY, TARGET, N, INC
+      INTEGER :: I, J
+!
       dimension array(1+inc*(n-1))
       j=1
       isrcheq=0
@@ -16,4 +19,3 @@ c
  200  isrcheq=i
       return
       end
-

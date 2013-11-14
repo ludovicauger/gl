@@ -1,14 +1,17 @@
-      CHARACTER*6 FUNCTION I2X(N)
-C
-C     .. Scalar Arguments ..
+      FUNCTION I2X(N)
+!
+      IMPLICIT NONE
+!
+      CHARACTER*6 :: I2X
+!     .. Scalar Arguments ..
       INTEGER                  N
-C     .. Local Scalars ..
+!     .. Local Scalars ..
       INTEGER                  I, J, K
       CHARACTER*16             XDIGIT
-C     .. Data statements ..
+!     .. Data statements ..
       DATA                     XDIGIT/'0123456789abcdef'/
-C     .. Executable Statements ..
-C
+!     .. Executable Statements ..
+!
       I2X(1:6) = '     0'
       I = ABS(N)
       DO 20 J = 6, 1, -1
@@ -19,4 +22,4 @@ C
          END IF
    20 CONTINUE
       RETURN
-      END
+      ENDFUNCTION I2X

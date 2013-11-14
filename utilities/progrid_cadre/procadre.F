@@ -5,7 +5,7 @@
 !       BUT.
 !      ------
 !
-! 	CE PROGRAMME LIT UN FICHIER LFI ISSU DU TRAITEMENT FULL-POS
+!         CE PROGRAMME LIT UN FICHIER LFI ISSU DU TRAITEMENT FULL-POS
 !                    ET LE TRANSFORME EN FICHIER GRIBE
 !                    NECESSAIRE A L'ALIMENTATION DE LA BDAP/CRAY DIAPASON ...
 !
@@ -54,13 +54,13 @@
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
-!                         Nb de bits pour les entiers 64 sur FA	
+!                         Nb de bits pour les entiers 64 sur FA
         INTEGER,PARAMETER  :: JPINTLEN=8
 !                         Nb de fichiers fullpos pouvant etre lus arbitraire
         INTEGER,PARAMETER  :: JPMAX=20
-	
+
 !                        fichier de directive
-!    
+!
         INTEGER :: ILEC=97
         INTEGER :: INUMOD
         INTEGER :: ISCI
@@ -72,63 +72,63 @@
         CHARACTER (LEN=3) :: CBAVE
         CHARACTER (LEN=6) :: COMPA
         CHARACTER (LEN=1) :: CHOPER
-!     compression du compactage moyen (K) ou mini(C)        
+!     compression du compactage moyen (K) ou mini(C)
 !                              ou MAX (X) ou MAX light (L)
-	LOGICAL  :: LLBAVE
+        LOGICAL  :: LLBAVE
 !
 !                                Fichier d'entree
 !
-        INTEGER  :: IUFD=11	
-	INTEGER  :: INIMES=1
+        INTEGER  :: IUFD=11
+        INTEGER  :: INIMES=1
         INTEGER  :: IBARP=1
-	INTEGER  :: IREP,IBARI,ILGA,IPOSEX
-	INTEGER  :: INLATI,INXLON,INIVER 
-	INTEGER  :: JI,JJ
-	REAL     :: PLONW,PLATS,PLONE,PLATN
-	INTEGER  :: ICHAAL
-	INTEGER  :: ICHALU 
+        INTEGER  :: IREP,IBARI,ILGA,IPOSEX
+        INTEGER  :: INLATI,INXLON,INIVER
+        INTEGER  :: JI,JJ
+        REAL(KIND=8) :: PLONW,PLATS,PLONE,PLATN
+        INTEGER  :: ICHAAL
+        INTEGER  :: ICHALU
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST
-        LOGICAL  ::  LLOUT		
+        LOGICAL  ::  LLOUT
         LOGICAL  ::  LLEXIST,LLEXISTN
-	REAL,DIMENSION(18)   ::  ZGEOM
-	CHARACTER (LEN=16)   :: CADRE
-!	
-	INTEGER KDATE(11)
-!    Interface 64 bits avec l' auxilaire  :  
+        REAL(KIND=8),DIMENSION(18) ::  ZGEOM
+        CHARACTER (LEN=16)   :: CADRE
+!
+        INTEGER KDATE(11)
+!    Interface 64 bits avec l' auxilaire  :
         INTEGER(KIND=JPINTLEN) IDIM_64(5)
-        INTEGER(KIND=JPINTLEN) IDATE_64(11)		
-!        	
-!        Fichier de sortie 
+        INTEGER(KIND=JPINTLEN) IDATE_64(11)
+!
+!        Fichier de sortie
         INTEGER            ::  IULSOR,IREPON
         CHARACTER(LEN=128) ::  CLFSOR
-        CHARACTER (LEN=1)  :: CLMSOR='w'	
+        CHARACTER (LEN=1)  :: CLMSOR='w'
         CHARACTER(LEN=128) , DIMENSION(JPMAX) :: CLFSORT
 !
         CHARACTER (LEN=12 )   :: CDOMT
-!                          domaine 	
+!                          domaine
 !       pour la namelist
         INTEGER  :: IN
         INTEGER  :: NBDOM
         CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
         CHARACTER  (LEN=24) :: CDNOM
         INTEGER  :: IULNAM=4
-      NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,
+        NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,                      &
      & CLFSORT,CHOPER,ISCI,ISCIZ
 !      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
 !
-! 
+!
        INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1
+!           parameter for GRIB code section 1
        INTEGER,DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
         INTEGER              ::  KFCC
-!        	  KFCC = KSEC4(2) for GRIB data section 4
+!                 KFCC = KSEC4(2) for GRIB data section 4
 !
- 
-!        
+
+!
         INTEGER              :: KULOUT=6
-!  
+!
 
 !       0.0 INITIALISATION MODELE/GRIB et Bavard ou pas
 !
@@ -148,20 +148,20 @@
 !       A la date du 20/02/96
 !                     177 aladin France
 !
-!       En septembre 99 
+!       En septembre 99
 !                      75 previ saisonniere
-!       en janvier 01 
+!       en janvier 01
 !                101 à 131 reserve pour la previ saisonniere
 !                mais pour un centre emetteur 84
 !
-!       en octobre 2002 
+!       en octobre 2002
 !                  211 pour prevision cutt-off court et 12 pour assimilation
 !                  pour la prevision PEACE et numero de sous centre 100 a 110
 !             Valeur par defaut  parametre d entree
-!            
+!
         LLBAVE=.FALSE.
         INUMOD=-999
-        ISCI=85   
+        ISCI=85
         ISCIZ=0
         CHOPER='K'
 ! nombre de domaine
@@ -176,7 +176,7 @@
         WRITE(KULOUT,*)  '  PROGRAMME PROCADRE         '
         WRITE(KULOUT,*) ' -----------------------------'
 !
-! 0.1   fichier DAPDIR existe 
+! 0.1   fichier DAPDIR existe
 !
         INQUIRE(FILE='DAPDIR',EXIST=LLEXIST)
         IF (LLEXIST) THEN
@@ -184,7 +184,7 @@
         WRITE(KULOUT,*) ' APPEL A DAPDIR'
         WRITE(KULOUT,*) ' OPTION OBSOLETE !!! '
         WRITE(KULOUT,*) ' -----------------------------'
-!       appel du fichier DAPDIR 
+!       appel du fichier DAPDIR
         OPEN(UNIT=ILEC,FILE='DAPDIR',FORM='FORMATTED',ERR=100)
         READ(UNIT=ILEC,FMT='(A4,I3.3)',ERR=100,END=100) CAT,INUMOD
         READ(UNIT=ILEC,FMT='(A6,A1)',ERR=100,END=100) COMPA,CHOPER
@@ -196,12 +196,12 @@
 !
 100     CONTINUE
 !
-!        initialisation par defaut de lecture 
-! 
+!        initialisation par defaut de lecture
+!
            IF(CBAVE.EQ.'OUI'.OR.CBAVE.EQ.'oui') THEN
            LLBAVE=.TRUE.
            ENDIF
-! 
+!
         ELSE
 !
 !  0.2  appel par namelist
@@ -213,21 +213,21 @@
 !
         WRITE(KULOUT,*) ' APPEL  PAR  NAMELIST '
         WRITE(KULOUT,*) ' ----------------------------'
-        
+
         OPEN(IULNAM,STATUS='UNKNOWN')
 !
         READ(IULNAM,NAML,END=1000)
 !
 
         WRITE(*,*) ' NB DE FICHIER A TRAITER',NBDOM
-        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',
+        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',                    &
      &         (CDNOMF(IN),IN=1,NBDOM)
 !
         LLNOMM=.TRUE.
 !
         ELSE
 !
-!  0.3   NI DAPDIR NI NAMELIST 
+!  0.3   NI DAPDIR NI NAMELIST
 !
          WRITE(KULOUT,*) ' ATTENTION  CAUTION '
          WRITE(KULOUT,*) ' NI NAMELIST NI DAPDIR '
@@ -239,20 +239,20 @@
          ENDIF
 !
 !    suite initialisation
-           IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K'
+           IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K'                           &
      &      .AND.CHOPER.NE.'X'.AND.CHOPER.NE.'L') THEN
-	   CHOPER='K'
-	   ENDIF
+           CHOPER='K'
+           ENDIF
 !
- 	   IF(ISCI.NE.84.and.ISCI.NE.85) THEN
-	   WRITE(KULOUT,*) ' **************************** '
-	   WRITE(KULOUT,*) ' Attention Numero centre ',ISCI
-	   WRITE(KULOUT,*) ' ***************************** '
-	   ENDIF
+           IF(ISCI.NE.84.and.ISCI.NE.85) THEN
+           WRITE(KULOUT,*) ' **************************** '
+           WRITE(KULOUT,*) ' Attention Numero centre ',ISCI
+           WRITE(KULOUT,*) ' ***************************** '
+           ENDIF
 !
          WRITE(KULOUT,*) ' ------------------------------------'
 !
-! ------------------------- boucle n Domaine  
+! ------------------------- boucle n Domaine
         DO IN=1,NBDOM
 !
         WRITE (*,*) ' TRAITEMENT DU FICHIER ', CDNOMF(IN),IN
@@ -263,23 +263,23 @@
 !
 !       1./RECUPERATION DU CADRE DU FICHIER ARPEGE EN ENTREE
 !
-! 	1.0/ INITIALISATION
-!      	unite d'entree
+!       1.0/ INITIALISATION
+!       unite d'entree
         IUFD=10+IN
         LLERFA=.FALSE.
         LLIMST=.FALSE.
         IF (LLNOMM) CDNOM=CDNOMF(IN)
-!        cas fort.11 ou nom de fichier implicite 
+!        cas fort.11 ou nom de fichier implicite
         CADRE="C"//CDNOMF(IN)(1:15)
         ICHALU=0
-!	
-!      INIMES et le CALL LFIDEB sont necessaires pour debugger LFI/et LFA	
+!
+!      INIMES et le CALL LFIDEB sont necessaires pour debugger LFI/et LFA
 !        INIMES=2
 !        CALL LFIDEB(.TRUE.)
 !
 !       1.1/ OUVERTURE DU FICHIER ARPEGE
 !
-        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOM,'UNKNOWN',LLERFA,
+        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOM,'UNKNOWN',LLERFA,            &
      &            LLIMST,INIMES,IBARP,IBARI,CADRE)
 !
 !
@@ -287,60 +287,60 @@
 !
         IF (LLBAVE)  THEN
           LLOUT=.TRUE.
-          CALL LFILAF(IREP,IUFD,LLOUT) 
-        ENDIF 
+          CALL LFILAF(IREP,IUFD,LLOUT)
+        ENDIF
 !
         CALL LFINFO(IREP,IUFD,'CADRE-DIMENSIONS',ILGA,IPOSEX)
         IF (IREP.NE.0) THEN
-        	GOTO 1001
+                GOTO 1001
         ELSEIF (ILGA.EQ.0) THEN
-        	IREP=-60
-        	GOTO 1001
+                IREP=-60
+                GOTO 1001
         ELSEIF (ILGA.NE.5) THEN
-        	IREP=-61
-        	GOTO 1001
+                IREP=-61
+                GOTO 1001
         ENDIF
-!        
+!
        CALL LFILEC (IREP,IUFD,'CADRE-DIMENSIONS',IDIM_64,ILGA)
 !
-	INLATI=INT(IDIM_64(2))
+        INLATI=INT(IDIM_64(2))
         INXLON=INT(IDIM_64(3))
-	INIVER=INT(IDIM_64(4))
+        INIVER=INT(IDIM_64(4))
 !
-	CALL LFINFO(IREP,IUFD,'CADRE-SINLATITUD',ILGA,IPOSEX)
+        CALL LFINFO(IREP,IUFD,'CADRE-SINLATITUD',ILGA,IPOSEX)
 !
-	IF (IREP.NE.0) THEN
-        	GOTO 1001
+        IF (IREP.NE.0) THEN
+                GOTO 1001
         ELSEIF (ILGA.EQ.0) THEN
-        	IREP=-60
-        	GOTO 1001
+                IREP=-60
+                GOTO 1001
         ELSEIF (ILGA.NE.18) THEN
-        	IREP=-61
-        	GOTO 1001
+                IREP=-61
+                GOTO 1001
         ENDIF
 !
-	CALL LFILEC(IREP,IUFD,'CADRE-SINLATITUD',ZGEOM,ILGA)
+        CALL LFILEC(IREP,IUFD,'CADRE-SINLATITUD',ZGEOM,ILGA)
 !
 !      2 .0/ RECUPERATION DE LA DATE
-!       	COMME CECI POUR BIEN SE POSITIONNER AU DEBUT DES CHAMPS !
+!               COMME CECI POUR BIEN SE POSITIONNER AU DEBUT DES CHAMPS !
 !
         CALL LFINFO(IREP,IUFD,'DATE-DES-DONNEES',ILGA,IPOSEX)
-	IF (IREP.NE.0) THEN
-        	GOTO 1001
+        IF (IREP.NE.0) THEN
+                GOTO 1001
         ELSEIF (ILGA.EQ.0) THEN
-        	IREP=-60
-        	GOTO 1001
+                IREP=-60
+                GOTO 1001
         ELSEIF (ILGA.NE.11) THEN
-        	IREP=-61
-        	GOTO 1001
+                IREP=-61
+                GOTO 1001
         ENDIF
 !
-	CALL LFILEC(IREP,IUFD,'DATE-DES-DONNEES',IDATE_64,ILGA)
+        CALL LFILEC(IREP,IUFD,'DATE-DES-DONNEES',IDATE_64,ILGA)
 !
         DO JI=1,11
         KDATE(JI)=INT(IDATE_64(JI))
         ENDDO
-!       
+!
         WRITE(KULOUT,*) '---------------------------------------'
         WRITE(KULOUT,*) ' DATE LUE SUR LE FICHIER A TRAITER'
         WRITE(KULOUT,*) (KDATE(JJ),JJ=1,11)
@@ -350,20 +350,20 @@
         WRITE(KULOUT,*) ' PREVISION SPECIALE  Indice Run ',INUMOD
         WRITE(KULOUT,*) '  '
 
-        WRITE(KULOUT,*) '  ' 
+        WRITE(KULOUT,*) '  '
         ENDIF
 !
-	IF(ISCIZ.NE.0) THEN
-	WRITE(KULOUT,*) ' '
-	WRITE(KULOUT,*) ' PREVISION PEACE Indice Run ',ISCIZ
-	WRITE(KULOUT,*) '  '
+        IF(ISCIZ.NE.0) THEN
+        WRITE(KULOUT,*) ' '
+        WRITE(KULOUT,*) ' PREVISION PEACE Indice Run ',ISCIZ
+        WRITE(KULOUT,*) '  '
 
-	WRITE(KULOUT,*) '  '
-	ENDIF
+        WRITE(KULOUT,*) '  '
+        ENDIF
 !
 !       3.0/ DETERMINATION DU DOMAINE ET CONTROLE
 !
-	CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
+        CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),    &
      &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
 
 !
@@ -372,7 +372,7 @@
         IULSOR=30+IN
 !
         IF(CLFSORT(IN).NE.'INCONNU') THEN
-!          nom implicite du fichier 
+!          nom implicite du fichier
         CLFSOR=CLFSORT(IN)
 !
         ELSEIF(CDNOMF(IN).NE.'fort.11') THEN
@@ -381,47 +381,47 @@
 !
         ELSE
 !            cas fort.11
-	CLFSOR='GRID'//CDOMT 
+        CLFSOR='GRID'//CDOMT
 !
         ENDIF
 !
-	CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
+        CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
         IF (IREPON.NE.0) THEN
-        GO TO 1003 
+        GO TO 1003
         ENDIF
-!	
-        WRITE(KULOUT,*) ' -----------------------------'
-	WRITE(KULOUT,*) ' FICHIER SORTIE ',CLFSOR
-        WRITE(KULOUT,*) ' -----------------------------'
-	
 !
-!    	5.0/ PREFACE DU FICHIER GRIB
+        WRITE(KULOUT,*) ' -----------------------------'
+        WRITE(KULOUT,*) ' FICHIER SORTIE ',CLFSOR
+        WRITE(KULOUT,*) ' -----------------------------'
+
 !
-	CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,
+!       5.0/ PREFACE DU FICHIER GRIB
+!
+        CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,                &
      &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,KFCC)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
 !
-	ICHAAL=IBARI -7
+        ICHAAL=IBARI -7
 !
-	WRITE(KULOUT,*) ' NOMBRE DE CHAMPS A LIRE ',ICHAAL
+        WRITE(KULOUT,*) ' NOMBRE DE CHAMPS A LIRE ',ICHAAL
 !
-	CALL PROLEC2(IUFD,ICHAAL,IULSOR,INXLON,INLATI,
-     &               KDATE,CDOMT,ICHALU,LLBAVE,
+        CALL PROLEC2(IUFD,ICHAAL,IULSOR,INXLON,INLATI,                  &
+     &               KDATE,CDOMT,ICHALU,LLBAVE,                         &
      &   KSEC1,KSEC2,KFCC,CHOPER)
 !
-	WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
+        WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
 !
         WRITE(KULOUT,*) '-----------------------------------------'
 !
         CALL LFIFER(IREP,IUFD,.TRUE.)
 !
         CALL PBCLOSE (IULSOR,IREPON)
-	IF (IREPON.NE.0) THEN
+        IF (IREPON.NE.0) THEN
         GO TO 1003
         ENDIF
         WRITE(KULOUT,*) '------- FIN TRAITEMENT FICHIER ----------'
-!	
+!
         ELSE
 !
         WRITE(KULOUT,*) ' Fichier de donnees INEXISTANT '
@@ -429,11 +429,11 @@
 !
         ENDDO
 !
-        STOP 
+        STOP
 1000    WRITE(KULOUT,*) 'ERREUR NAMELIST fort.4'
         STOP 10
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
         STOP 11
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON
-	STOP 13
-        END
+        STOP 13
+        ENDPROGRAM PROCADRE

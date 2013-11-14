@@ -1,8 +1,15 @@
       SUBROUTINE UV2SD(U,V,S,D)
-      PARAMETER(DEGCON=180./3.14159265358979)
+
+      IMPLICIT NONE
+
+      REAL(KIND=8) :: U,V,S,D
+
+      REAL(KIND=8) :: DEGCON,ABSU,ABSV,ADCOR,ZEPS
+
+      PARAMETER(DEGCON=180.0_8/3.14159265358979_8)
       ABSU=ABS(U)
       ABSV=ABS(V)
-      ZEPS=10.E-6
+      ZEPS=10.E-6_8
       IF (ABSU.GT.ZEPS) GO TO 130
   110 CONTINUE
       IF (ABSV.GT.ZEPS) GO TO 120
@@ -11,17 +18,17 @@
       RETURN
   120 CONTINUE
       S=ABSV
-      D=360
-      IF (V.LT.0.) D=180.0
+      D=360.0_8
+      IF (V.LT.0.) D=180.0_8
       RETURN
   130 CONTINUE
       IF (ABSV.GT.ZEPS) GO TO 200
       S=ABSU
-      D=270.
-      IF (U.LT.0.) D=90.
+      D=270.0_8
+      IF (U.LT.0.0_8) D=90.0_8
       RETURN
   200 CONTINUE
-      ADCOR=180.
+      ADCOR=180.0_8
       D=ATAN2(U,V)*DEGCON+ADCOR
       S=U*U+V*V
       S=SQRT(S)

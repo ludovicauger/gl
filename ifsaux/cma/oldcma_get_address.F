@@ -4,12 +4,12 @@
       implicit none
       integer, intent(in) :: kunit
       integer, intent(out):: kret
-c     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
+!     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
 ! === END OF INTERFACE BLOCK ===
       integer iret_pbio
       integer nobytes
-      real zitem
-      
+      REAL(KIND=8) :: zitem
+
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_GET_ADDRESS',0,ZHOOK_HANDLE)
       inquire(iolength=nobytes) zitem

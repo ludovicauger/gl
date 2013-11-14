@@ -1,34 +1,34 @@
-      SUBROUTINE oldBUFR_OPEN(kunit, cdfilnam, cdmode, 
-     $                        kinfo, kinfo_len, kret)
+      SUBROUTINE oldBUFR_OPEN(kunit, cdfilnam, cdmode,                  &
+     &                        kinfo, kinfo_len, kret)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
-c
-c***  SUBROUTINE BUFR_OPEN(kunit, cdfilnam, cdmode, kinfo, kinfo_len, kret)
-c
-c     Sami Saarinen, ECMWF, 19/10/95
-c
-c***  Purpose:
-c
-c     To open BUFR file for read/write or append
-c
-c***  Externals:
-c
-c     PBOPEN      - Opens file (via pbio)
-c     BUFR_STAT   - Gets BUFR-file length in bytes
-c
-c***  Notes:
-c
-c     Coded in Fortran-90
-c
-c***  Input variables
+!
+!***  SUBROUTINE BUFR_OPEN(kunit, cdfilnam, cdmode, kinfo, kinfo_len, kret)
+!
+!     Sami Saarinen, ECMWF, 19/10/95
+!
+!***  Purpose:
+!
+!     To open BUFR file for read/write or append
+!
+!***  Externals:
+!
+!     PBOPEN      - Opens file (via pbio)
+!     BUFR_STAT   - Gets BUFR-file length in bytes
+!
+!***  Notes:
+!
+!     Coded in Fortran-90
+!
+!***  Input variables
       character*(*), intent(in) :: cdfilnam ! Filename
-      character*(*), intent(in) :: cdmode   ! Open mode: 'r'=read, 
+      character*(*), intent(in) :: cdmode   ! Open mode: 'r'=read,
                                             ! 'w'=write, 'a'=append
       integer, intent(in)  :: kinfo_len     ! Length of the info vector
-c***  Output variables
+!***  Output variables
       integer, intent(out) :: kunit         ! PBIO file pointer
       integer, intent(out) :: kret          ! Return code
                                             !  0 = OK
@@ -36,10 +36,10 @@ c***  Output variables
                                             ! -2 = Invalid file name
                                             ! -3 = Invalid open mode
                                             ! -4 = Invalid BUFR-file
-      integer, intent(out) :: 
-     $     kinfo(kinfo_len)     ! Information vector (if mode='r')
+      integer, intent(out) ::                                           &
+     &     kinfo(kinfo_len)     ! Information vector (if mode='r')
                                 ! (1) = BUFR-file length in bytes
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
       logical ll_open_read, ll_buffer_data, ll_file_exist
@@ -47,10 +47,10 @@ c-----------------------------------------------------------------------
       integer ifile_size, iedition
       integer i_info(2), i_tmp(8)
 
-c-----------------------------------------------------------------------
-c
-c     1. Determine the open mode and open the file
-c
+!-----------------------------------------------------------------------
+!
+!     1. Determine the open mode and open the file
+!
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_OPEN',0,ZHOOK_HANDLE)
@@ -71,7 +71,7 @@ c
       kret = iret_pbio
 
       if (len_trim(cdmode) > 1) then
-#if defined(VPP5000) || defined(NECSX)
+#if defined(NECSX)
          ll_buffer_data = .FALSE.
 #else
          ll_buffer_data = (cdmode(2:2) == 'B')
@@ -89,31 +89,31 @@ c
          ll_buffer_data = .FALSE.
       endif
 
-c-----------------------------------------------------------------------
-c
-c     2. Get some (advance) information to aid memory allocation etc.
-c        ------------------------------------------------------------
-c
+!-----------------------------------------------------------------------
+!
+!     2. Get some (advance) information to aid memory allocation etc.
+!        ------------------------------------------------------------
+!
 
       if (kret == 0 .and. ll_open_read .and. kinfo_len > 0) then
 
-c
-c     2.1 Get file size in bytes
-c
+!
+!     2.1 Get file size in bytes
+!
 
          ifile_size = 0
          iedition   = 0
 
          call UTIL_STAT(kunit, ifile_size)
 
-c         if (ifile_size >= 8) then
-c            call PBREAD2(kunit, i_tmp, size(tmp), iret_pbio)
-c            if 
-c            call PBSEEK(kunit, 0, 0, iret_pbio)
-c         endif
+!         if (ifile_size >= 8) then
+!            call PBREAD2(kunit, i_tmp, size(tmp), iret_pbio)
+!            if
+!            call PBSEEK(kunit, 0, 0, iret_pbio)
+!         endif
 
          i_info(1) = ifile_size
-c         i_info(2) = iedition
+!         i_info(2) = iedition
          i_info(2) = 2
 
          do j=1,min(size(i_info),kinfo_len)

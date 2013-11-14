@@ -25,7 +25,7 @@
 !     -------
 !        See documentation
 
-!     Externals. 
+!     Externals.
 !     ----------
 !        None
 

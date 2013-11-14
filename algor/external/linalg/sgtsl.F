@@ -2,57 +2,60 @@
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+!
+      IMPLICIT NONE
+      INTEGER :: IK
       integer kn,kinfo
-      real pc(kn),pd(kn),pe(kn),pb(kn)
-c
-c     dgtsl given a general tridiagonal matrix and a right hand
-c     side will find the solution.
-c
-c     on entry
-c
-c        kn      integer
-c                is the order of the tridiagonal matrix.
-c
-c        pc      real(kn)
-c                is the subdiagonal of the tridiagonal matrix.
-c                pc(2) through pc(kn) should contain the subdiagonal.
-c                on output pc is destroyed.
-c
-c        pd      real(kn)
-c                is the diagonal of the tridiagonal matrix.
-c                on output pd is destroyed.
-c
-c        pe      real(kn)
-c                is the superdiagonal of the tridiagonal matrix.
-c                pe(1) through pe(kn-1) should contain the superdiagonal.
-c                on output pe is destroyed.
-c
-c        pb      real(kn)
-c                is the right hand side vector.
-c
-c     on return
-c
-c        pb       is the solution vector.
-c
-c        kinfo    integer
-c                = 0 normal value.
-c                = k if the k-th element of the diagonal becomes
-c                    exactly zero.  the subroutine returns when
-c                    this is detected.
-c
-c     linpack. this version dated 08/14/78 .
-c     jack dongarra, argonne national laboratory.
-c     95-01-11 lars isaksen , ECMWF    doctorized
-c
-c     no externals
-c     fortran abs
-c
-c     internal variables
-c
+      REAL(KIND=8) :: pc(kn),pd(kn),pe(kn),pb(kn)
+!
+!     dgtsl given a general tridiagonal matrix and a right hand
+!     side will find the solution.
+!
+!     on entry
+!
+!        kn      integer
+!                is the order of the tridiagonal matrix.
+!
+!        pc      real(kn)
+!                is the subdiagonal of the tridiagonal matrix.
+!                pc(2) through pc(kn) should contain the subdiagonal.
+!                on output pc is destroyed.
+!
+!        pd      real(kn)
+!                is the diagonal of the tridiagonal matrix.
+!                on output pd is destroyed.
+!
+!        pe      real(kn)
+!                is the superdiagonal of the tridiagonal matrix.
+!                pe(1) through pe(kn-1) should contain the superdiagonal.
+!                on output pe is destroyed.
+!
+!        pb      real(kn)
+!                is the right hand side vector.
+!
+!     on return
+!
+!        pb       is the solution vector.
+!
+!        kinfo    integer
+!                = 0 normal value.
+!                = k if the k-th element of the diagonal becomes
+!                    exactly zero.  the subroutine returns when
+!                    this is detected.
+!
+!     linpack. this version dated 08/14/78 .
+!     jack dongarra, argonne national laboratory.
+!     95-01-11 lars isaksen , ECMWF    doctorized
+!
+!     no externals
+!     fortran abs
+!
+!     internal variables
+!
       integer jk,jb,ikp1,inm1,inm2
-      real zt
-c     begin block permitting ...exits to 100
-c
+      REAL(KIND=8) :: zt
+!     begin block permitting ...exits to 100
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGTSL',0,ZHOOK_HANDLE)
       kinfo = 0
@@ -60,18 +63,18 @@ c
       inm1 = kn - 1
       if (inm1 .lt. 1) go to 40
          pd(1) = pe(1)
-         pe(1) = 0.
-         pe(kn) = 0.
-c
+         pe(1) = 0.0_8
+         pe(kn) = 0.0_8
+!
          do 30 jk = 1, inm1
          ikp1 = jk + 1
-c
-c        find the largest of the two rows
-c
+!
+!        find the largest of the two rows
+!
          if (abs(pc(ikp1)) .lt. abs(pc(jk))) go to 10
-c
-c           interchange row
-c
+!
+!           interchange row
+!
             zt = pc(ikp1)
             pc(ikp1) = pc(jk)
             pc(jk) = zt
@@ -85,12 +88,12 @@ c
             pb(ikp1) = pb(jk)
             pb(jk) = zt
    10    continue
-c
-c           zero elements
-c
-         if (pc(jk) .ne. 0.) go to 20
+!
+!           zero elements
+!
+         if (pc(jk) .ne. 0.0_8) go to 20
             kinfo = jk
-c     ............exit
+!     ............exit
             go to 100
    20    continue
          zt = -pc(ikp1)/pc(jk)
@@ -100,13 +103,13 @@ c     ............exit
          pb(ikp1) = pb(ikp1) + zt*pb(jk)
    30    continue
    40    continue
-         if (pc(kn) .ne. 0.) go to 50
+         if (pc(kn) .ne. 0.0_8) go to 50
             kinfo = kn
             go to 90
    50    continue
-c
-c        back solve
-c
+!
+!        back solve
+!
          inm2 = kn - 2
          pb(kn) = pb(kn)/pc(kn)
          if (kn .eq. 1) go to 80
@@ -114,13 +117,13 @@ c
             if (inm2 .lt. 1) go to 70
                do 60 jb = 1, inm2
                ik = inm2 - jb + 1
-               pb(ik) = (pb(ik) - pd(ik)*pb(ik+1) - pe(ik)*pb(ik+2))
-     s                  /pc(ik)
+               pb(ik) = (pb(ik) - pd(ik)*pb(ik+1) - pe(ik)*pb(ik+2))    &
+     &                  /pc(ik)
    60          continue
    70       continue
    80    continue
    90    continue
   100 continue
-c
+!
       IF (LHOOK) CALL DR_HOOK('SGTSL',1,ZHOOK_HANDLE)
-      end
+      endsubroutine sgtsl

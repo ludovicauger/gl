@@ -1,9 +1,9 @@
-	SUBROUTINE PROECRN(KULSOR,PSEC4,KLONG,KLEV,KDGL,KCHALU,
+      SUBROUTINE PROECRN(KULSOR,PSEC4,KLONG,KLEV,KDGL,KCHALU,           &
      &   LLBAVE,KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC)
 !
 !       BUT:
 !       -----
-!       ECRITURE ET LECTURE DES CHAMPS  
+!       ECRITURE ET LECTURE DES CHAMPS
 !                EN ENTREE :
 !
 !                               KULSOR    UNITE D'ECRITURE
@@ -11,11 +11,11 @@
 !
 !                       LLBAVE  OPTION BAVARDE OU NON
 !                       KSEC1,KSEC2,KSEC3,KSEC4,PSEC2,PSEC3,KFCC
-!             
+!
 !               EN SORTIE :
-!      			KCHALU  NOMBRE DE CHAMPS LUS ET ECRITS
-!            
-!                       
+!                       KCHALU  NOMBRE DE CHAMPS LUS ET ECRITS
+!
+!
 !       METHODE.
 !       ---------
 !
@@ -30,48 +30,48 @@
 !        MODIFICATIONS.
 !             JMA  fev 01
 !---------------------------------------------------------------------------
-!     
-      IMPLICIT NONE  
-      LOGICAL :: LLBAVE  
+!
+      IMPLICIT NONE
+      LOGICAL :: LLBAVE
       INTEGER :: KULSOR
       INTEGER :: KLONG
       INTEGER ::  KDGL
-      INTEGER ::  KLEV 
+      INTEGER ::  KLEV
 !---------------------------------------------------------
-       INTEGER,DIMENSION(2) ::  KSEC0
-       INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1 
-       INTEGER,DIMENSION(22+KDGL) :: KSEC2
-       REAL,DIMENSION(10+2*(KLEV+1)) :: PSEC2 
-!        	real parameter for GRIB section 2
-        INTEGER,DIMENSION(2) ::  KSEC3
-!         	parameter for grib section 3 bip map section
+      INTEGER,DIMENSION(2) ::  KSEC0
+      INTEGER,DIMENSION(37) :: KSEC1
+!           parameter for GRIB code section 1
+      INTEGER,DIMENSION(22+KDGL) :: KSEC2
+      REAL(KIND=8),DIMENSION(10+2*(KLEV+1)) :: PSEC2
+!               real parameter for GRIB section 2
+      INTEGER,DIMENSION(2) ::  KSEC3
+!               parameter for grib section 3 bip map section
 
-        REAL,DIMENSION(2)    :: PSEC3
-!        	real parameter for GRIB section 3 missing data value
-!       
-       INTEGER,DIMENSION(42) ::  KSEC4 	             
-       INTEGER :: KFCC 
+      REAL(KIND=8),DIMENSION(2) :: PSEC3
+!               real parameter for GRIB section 3 missing data value
 !
-       INTEGER,DIMENSION(KLONG) :: IARRAY
+      INTEGER,DIMENSION(42) ::  KSEC4
+      INTEGER :: KFCC
+!
+      INTEGER,DIMENSION(KLONG) :: IARRAY
 !              tableau d entier contenant le champ compacte
-        REAL,DIMENSION(KLONG) ::   PSEC4
-!        
-        INTEGER :: KULOUT=6 
-        INTEGER :: KCHALU
-        INTEGER :: IWORD
-        INTEGER :: ILENP, ILENG,IARG
-        INTEGER :: IBAV, IRET ,IREPON, IDERCZ
-        REAL    :: ZMAX,ZMIN
-        CHARACTER (LEN=1) :: HOPER ='D'
-!                pour dire ce que l'on fait du compactage 
+      REAL(KIND=8),DIMENSION(KLONG) ::   PSEC4
+!
+      INTEGER :: KULOUT=6
+      INTEGER :: KCHALU
+      INTEGER :: IWORD
+      INTEGER :: ILENP, ILENG,IARG
+      INTEGER :: IBAV, IRET ,IREPON, IDERCZ
+      REAL(KIND=8) :: ZMAX,ZMIN
+      CHARACTER (LEN=1) :: HOPER ='D'
+!                pour dire ce que l'on fait du compactage
 !
 !      0.0/  INITIALISATION
 !
-	KSEC1(23)=0
+        KSEC1(23)=0
         IARRAY=0
-	IARG=0
-!               Pour eviter les controles de gribex 	
+        IARG=0
+!               Pour eviter les controles de gribex
 !      3.0 COMPACTAGE
 !
 300     CONTINUE
@@ -84,7 +84,7 @@
          ZMIN=MINVAL(PSEC4)
 !
         WRITE(KULOUT,*) 'ZMAX: ',ZMAX,' ZMIN: ',ZMIN
-!	
+!
          ENDIF
 !      4.0 ECRITURE
 !
@@ -107,23 +107,23 @@
 !
 !
         IRET=0
-!                            test 
+!                            test
         CALL GRSDBG(IBAV)
 !                        appel debranchement test controle du CEP
         CALL GRSVCK(IARG)
 !                        appel gribex proprement dit
-        CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,
+        CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,                &
      &        KSEC4,PSEC4,ILENP,IARRAY,ILENG,IWORD,HOPER,IRET)
 !
            IF(IRET.NE.0) THEN
-           WRITE(KULOUT,*) ' ERREUR DANS LE COMPACTAGE GRIB',
+           WRITE(KULOUT,*) ' ERREUR DANS LE COMPACTAGE GRIB',           &
      &      ' pour ', KSEC1(6),KSEC1(7),KSEC1(8)
            RETURN
            ENDIF
 !--------------------------------- a remettre si besoin
            IF(LLBAVE) THEN
-           WRITE(KULOUT,*) 'IWORD =',IWORD ,' pour ',
-     &                  KSEC0(1),KSEC1(6),KSEC1(7),KSEC1(8),
+           WRITE(KULOUT,*) 'IWORD =',IWORD ,' pour ',                   &
+     &                  KSEC0(1),KSEC1(6),KSEC1(7),KSEC1(8),            &
      &                 ' Compactage ',KSEC4(2)
            ENDIF
 !--------------------------------------
@@ -131,15 +131,15 @@
 !       4.3 ECRITURE DU CHAMPS COMPACTE
 !
           IDERCZ=KSEC0(1)
-!	  
+!
           CALL PBWRITE(KULSOR,IARRAY(1),IDERCZ,IREPON)
-!	  
+!
           IF(IREPON.NE.IDERCZ) THEN
           WRITE(KULOUT,*) ' PROBLEME sur PBIO ',IREPON,'non = ',IDERCZ
           ENDIF
-!	  
+!
           KCHALU=KCHALU+1
 !
         ENDIF
-	RETURN
-	END
+        RETURN
+        ENDSUBROUTINE PROECRN

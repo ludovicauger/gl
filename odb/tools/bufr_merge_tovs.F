@@ -49,9 +49,9 @@
        integer, parameter :: jsup =   9
        integer, parameter :: jsec0=   3
        integer, parameter :: jsec1=  40
-       integer, parameter :: jsec2=4096 
+       integer, parameter :: jsec2=4096
        integer, parameter :: jsec3=   4
-       integer, parameter :: jsec4=   2 
+       integer, parameter :: jsec4=   2
        integer, parameter :: jelem=20000
        integer, parameter :: jbufl=8192
        integer, parameter :: jbpw =  32
@@ -61,7 +61,7 @@
        integer, parameter :: kelem=400
        integer, parameter :: kvals=400
        integer, parameter :: ill=48/(jbpw/8)+1
-       
+
        integer, dimension(jbufl) :: kbuff, kbufr
        integer, dimension(jsup)  :: ksup
        integer, dimension(jsec0) :: ksec0
@@ -70,7 +70,7 @@
        integer, dimension(jsec3) :: ksec3
        integer, dimension(jsec4) :: ksec4
        integer, dimension(jkey)  :: key
-       real,    dimension(kvals) :: values, value
+       REAL(KIND=8),dimension(kvals) :: values, value
        integer, dimension(kelem) :: ktdlst,ktdlst1
        integer, dimension(kelem) :: kdata
 
@@ -80,9 +80,9 @@
        integer i,j,n,is,iln,iz                 ! counter
        integer ipos, kval,ij,i1,id,ic
 
-       integer narg,nvind,iy,ilen,kel,jx 
+       integer narg,nvind,iy,ilen,kel,jx
        integer ix,ilength , ktdlen, kdlen
-       real    r, eps, rvind                               ! random number
+       REAL(KIND=8) :: r, eps, rvind                               ! random number
        integer iunit,iunit1,iret,ierr,iword
        integer nbytpw,kbufl,ioff,istart,iargc
 
@@ -127,10 +127,10 @@
 !     ----------------------------------
 
       nbytpw=jbpw/8           ! number of bytes per word
-      rvind=1.7E38            ! missing value indicator
+      rvind=1.7E38_8          ! missing value indicator
       nvind=2147483647        ! missing value indicator
       n=0
-      eps=10.E-10
+      eps=10.E-10_8
       ktdlst1( 1)=301042      ! list of descriptors for merged satellite template
       ktdlst1( 2)=303031
       ktdlst1( 3)=303032
@@ -184,7 +184,7 @@
       do while(iret >= 0)
 
          call pbbufr(iunit,kbuff,jbyte,kbufl,iret)
-         if(iret == -1) exit  
+         if(iret == -1) exit
 
          ierr=0
          ksec1(7)=0
@@ -194,11 +194,11 @@
              print*,'bus012 : ierr=',ierr
              call my_exit(2)
          end if
- 
+
          is=ksec1(7)
 
          if(is >= 61 .and. is <= 63 .or. is >= 71 .and. is <= 73) then
- 
+
             n=n+1
             if( n > nnn ) then
                print*,'Too many records to be merged.'
@@ -297,8 +297,8 @@
            if(ksup(6) > 1)  kel=jwork/ksup(6)
 
            ierr=0
-           call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 ,
-     1                 ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
+           call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 ,     &
+     &                 ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
 
            if(ierr /= 0)  then
               print*,'bufrex : error=',ierr
@@ -350,7 +350,7 @@
               do ix=1,18
                 jx=jx+1
                 if(values(ix) /= rvind) value(jx)=values(ix)
-              end do 
+              end do
 
               jx=93
               do ix=19,33
@@ -444,7 +444,7 @@
 
 
            i1=keycomp(list(i,1:ill),list(i+1,1:ill))
-           
+
            if( i1 == 0) i=i+1
 
          end do
@@ -469,9 +469,9 @@
          end if
 
          ksec1(7)=key(3)
-         call bufren( ksec0,ksec1,ksec2,ksec3,ksec4,    
-     1                ktdlen,ktdlst1,kdlen,kdata,kel,   
-     2                kvals,value,cvals,kbufl,kbufr,ierr)
+         call bufren( ksec0,ksec1,ksec2,ksec3,ksec4,                    &
+     &                ktdlen,ktdlst1,kdlen,kdata,kel,                   &
+     &                kvals,value,cvals,kbufl,kbufr,ierr)
 
          if(ierr > 0) then
             print*,'bufren : error ',ierr
@@ -570,7 +570,7 @@
 
           if( l1<r1 ) call swop( x(l1,1:Y),x(r1,1:Y),Y)     ! swop
           if( l1>=r1) exit                        ! crossower_partition
-          
+
         end do
 
         call swop( x(l,1:Y),x(r1,1:Y),Y)     ! partition with x(l) at r1
@@ -591,7 +591,7 @@
 !     --------
 !
 !           Swops content of two variables.
-!        
+!
 !
 !**   Interface.
 !     ----------
@@ -694,7 +694,7 @@
 
       integer, dimension (*)    :: karray
       integer k
-      integer kval 
+      integer kval
       integer kindex
       integer ihigh
       integer ilow
@@ -704,17 +704,17 @@
       logical found
       integer mid
 
-!         1.   Binary search. 
+!         1.   Binary search.
 
       count=0
       found=.false.
       kindex=0
-      numbis= int(log(real(k))/log(2.0)) +1    
+      numbis= int(log(REAL(k,KIND=8))/log(2.0_8)) +1
 
       ihigh = K+1
       ilow  = 1
 
-      do while(.not.found .and.count /= numbis) 
+      do while(.not.found .and.count /= numbis)
 
             mid = (ihigh + ilow)/2
             if(karray(mid).eq.kval) then
@@ -732,13 +732,15 @@
       END SUBROUTINE SEARCH
 
 
-      INTEGER FUNCTION KEYCOMP(X,Y)
+      FUNCTION KEYCOMP(X,Y)
+
+       INTEGER :: KEYCOMP
 
        integer, parameter    :: jbpw=32
        integer, parameter    :: ilast=32/(jbpw/8)
        integer, parameter    :: ifirst=(jbpw/8-2)*8-1
-       integer, dimension(:) :: x 
-       integer, dimension(:) :: y 
+       integer, dimension(:) :: x
+       integer, dimension(:) :: y
        integer  j,jj
 
        logical o1,o2
@@ -753,7 +755,7 @@
        do j= ifirst,0,-1
 
        o1 = btest(x(2),j)
-       o2 = btest(y(2),j) 
+       o2 = btest(y(2),j)
 
        if(o1.and..not.o2) then
           keycomp=1
@@ -768,11 +770,11 @@
 
           do jj=3,ilast
 
-             do j=jbpw-1,0,-1  
+             do j=jbpw-1,0,-1
 
              o1 = btest(x(jj),j)
              o2 = btest(y(jj),j)
-   
+
              if(o1 .and. .not. o2) then
 
                 keycomp=1
@@ -788,5 +790,6 @@
        end if
 
        return
-       end function
+       ENDFUNCTION KEYCOMP
+
       END PROGRAM Msort

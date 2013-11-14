@@ -3,8 +3,8 @@
 !       BUT.
 !      ------
 !
-! 	INITIALISATION pour LAPLACE 
-!                    
+!       INITIALISATION pour LAPLACE
+!
 !
 !       METHODE.
 !     ------------
@@ -28,16 +28,16 @@
 !------------------------------------------------------------------
 !
       IMPLICIT NONE
-!     
+!
        INTEGER :: KTRONC
-!        
+!
       INTEGER,DIMENSION(0:KTRONC)  :: IASMOG
       INTEGER,DIMENSION(0:KTRONC)  :: ISPZERO
       INTEGER,DIMENSION((KTRONC+1)*(KTRONC+1)) :: ISPINDXG
       INTEGER     :: JM,INSM,I
       INTEGER     :: JN
 !
-!      
+!
         INSM=1
         DO JM=0,KTRONC
           IASMOG(JM)=INSM
@@ -63,4 +63,4 @@
         ENDDO
 !
         RETURN
-        END
+        ENDSUBROUTINE PROINDEX

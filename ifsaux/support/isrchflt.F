@@ -1,6 +1,11 @@
-      INTEGER FUNCTION ISRCHFLT(N,ARRAY,INC,TARGET)
-      REAL             ARRAY(1+INC*(N-1))
-C
+      FUNCTION ISRCHFLT(N,ARRAY,INC,TARGET)
+      IMPLICIT NONE
+      INTEGER      :: ISRCHFLT
+      INTEGER      :: N, INC
+      REAL(KIND=8) :: ARRAY(1+INC*(N-1))
+      REAL(KIND=8) :: TARGET
+      INTEGER      :: I
+!
       IF (N.LE.0) THEN
         ISRCHFLT=0
         RETURN
@@ -10,7 +15,7 @@ C
             ISRCHFLT=I
             RETURN
           ENDIF
-1       CONTINUE
+ 1       CONTINUE
         ISRCHFLT=N+1
       ENDIF
       END

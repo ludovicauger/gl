@@ -1,4 +1,4 @@
-	SUBROUTINE PROENTETE(IUFD,KNUMOD,KDATE,KSEC1)
+      SUBROUTINE PROENTETE(IUFD,KNUMOD,KDATE,KSEC1)
 !
 !       BUT:
 !       -----
@@ -18,31 +18,31 @@
 !        MODIFICATIONS.
 !        --------------
 !                                           6/7/08
-!      
+!
 !-------------------------------------------------------------------
-        IMPLICIT NONE    
+        IMPLICIT NONE
 !
-!                         Nb de bits pour les entiers 64 sur FA	
+!                         Nb de bits pour les entiers 64 sur FA
         INTEGER,PARAMETER  :: JPINTLEN=8
-        INTEGER            :: IUFD 
-!        
-        INTEGER,DIMENSION(11) :: KDATE
-!    Interface 64 bits avec l' auxilaire  :  
-        INTEGER(KIND=JPINTLEN) IDATE_64(11)		
-!        	       	
-        INTEGER :: KNUMOD
-! 
-       INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1
-       INTEGER :: ILGA,IPOSEX,IREP,JI,JJ 
+        INTEGER            :: IUFD
 !
-        INTEGER :: KULOUT=6      
+        INTEGER,DIMENSION(11) :: KDATE
+!    Interface 64 bits avec l' auxilaire  :
+        INTEGER(KIND=JPINTLEN) IDATE_64(11)
+!
+        INTEGER :: KNUMOD
+!
+       INTEGER,DIMENSION(37) :: KSEC1
+!           parameter for GRIB code section 1
+       INTEGER :: ILGA,IPOSEX,IREP,JI,JJ
+!
+        INTEGER :: KULOUT=6
 !
 !      1 .0/ RECUPERATION DE LA DATE
-!       	COMME CECI POUR BIEN SE POSITIONNER AU DEBUT DES CHAMPS !
+!               COMME CECI POUR BIEN SE POSITIONNER AU DEBUT DES CHAMPS !
 !
         CALL LFINFO(IREP,IUFD,'DATE-DES-DONNEES',ILGA,IPOSEX)
-	IF (IREP.NE.0) THEN
+        IF (IREP.NE.0) THEN
             WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IUFD,IREP
             STOP 11
         ELSEIF (ILGA.EQ.0) THEN
@@ -50,25 +50,25 @@
              STOP 11
          ELSEIF (ILGA.NE.11) THEN
              WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IUFD,ILGA
-             STOP11
+             STOP 11
         ENDIF
 !
-	CALL LFILEC(IREP,IUFD,'DATE-DES-DONNEES',IDATE_64,ILGA)
+        CALL LFILEC(IREP,IUFD,'DATE-DES-DONNEES',IDATE_64,ILGA)
 !
         DO JI=1,11
         KDATE(JI)=INT(IDATE_64(JI))
         ENDDO
-!       
+!
         WRITE(KULOUT,*) '---------------------------------------'
         WRITE(KULOUT,*) ' DATE LUE SUR LE FICHIER A TRAITER'
         WRITE(KULOUT,*) (KDATE(JJ),JJ=1,11)
         WRITE(KULOUT,*) '---------------------------------------'
-!              
+!
 !
 !    2.0 Initialisation des tableaux ksec1
 !              initialisation raffinee
 !      un certain nombre d'elements ne dependant pas des tableaux
-!          d'entree  ksec1(2,4,5,14,15,21) 
+!          d'entree  ksec1(2,4,5,14,15,21)
 !
          KSEC1=0
 !
@@ -94,7 +94,7 @@
            KSEC1(3) =212
            ENDIF
 !
-	   IF(KNUMOD.NE.-999) KSEC1(3) =  KNUMOD
+           IF(KNUMOD.NE.-999) KSEC1(3) =  KNUMOD
 !
 !          IDENTIFICATION D'ORIGINE  ... Cocorico
 !
@@ -109,12 +109,12 @@
 !
             KSEC1(10)= 1+ MOD(KDATE(1)-1 ,100)
 ! rappel convention GRIB 2000   an 100 siecle 20
-!                        2001   an   1  siecle 21 	    
+!                        2001   an   1  siecle 21
 !
 !       ET ceci est le siecle de reference !
 !       modif pour eviter l'an 2000 et le faux 21 siecle
 !
-       	    KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
+            KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
 !
-   	RETURN
-	END
+        RETURN
+        ENDSUBROUTINE PROENTETE

@@ -79,6 +79,6 @@
 #else
 !-- other machines --
       subroutine jsort_dummy()
-      end 
+      end
 #endif
 

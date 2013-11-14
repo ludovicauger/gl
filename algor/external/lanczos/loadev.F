@@ -3,30 +3,33 @@
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C
-C     .... Subroutine to load the accepted Ritz values, their associated
-C   .... error bounds and Ritz vectors back into memory from FORTRAN I/O
-C     .... channel EV.
-C
-C     .... Input parameters
-C
-C .... EV    FORTRAN channel containing the accepted Ritz values/vectors
-C     .... N     dimension of the eigenproblem
-C     .... J     number of Lanczos steps actually taken
-C
-C     .... Output parameters:
-C
-C     .... NRITZ number of accepted Ritz values/vectors
-C     .... RITZ  accepted Ritz values
-C     .... BND   associated (refined) error bounds
-C     .... RITZV accepted Ritz vectors, NRITZ of them
-C     .... IERR  error condition as reported by READ
-C          LDOBSC Lanczos algorithm for observatino error correlations
-C     .. Scalar Arguments ..
+!
+!     .... Subroutine to load the accepted Ritz values, their associated
+!   .... error bounds and Ritz vectors back into memory from FORTRAN I/O
+!     .... channel EV.
+!
+!     .... Input parameters
+!
+! .... EV    FORTRAN channel containing the accepted Ritz values/vectors
+!     .... N     dimension of the eigenproblem
+!     .... J     number of Lanczos steps actually taken
+!
+!     .... Output parameters:
+!
+!     .... NRITZ number of accepted Ritz values/vectors
+!     .... RITZ  accepted Ritz values
+!     .... BND   associated (refined) error bounds
+!     .... RITZV accepted Ritz vectors, NRITZ of them
+!     .... IERR  error condition as reported by READ
+!          LDOBSC Lanczos algorithm for observatino error correlations
+!     .. Scalar Arguments ..
+      IMPLICIT NONE
+!
+      INTEGER :: KAPPA
       INTEGER           EV, IERR, J, N, NRITZ, KPROC
-C     .. Array Arguments ..
-      REAL BND(J), RITZ(J), RITZV(N,J)
-C     .. Local Scalars ..
+!     .. Array Arguments ..
+      REAL(KIND=8) :: BND(J), RITZ(J), RITZV(N,J)
+!     .. Local Scalars ..
       INTEGER           I, K
       LOGICAL LDOBSC
       character*2 cev
@@ -34,15 +37,15 @@ C     .. Local Scalars ..
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-C     .. Executable Statements ..
-C
+!     .. Executable Statements ..
+!
 
       IF (LHOOK) CALL DR_HOOK('LOADEV',0,ZHOOK_HANDLE)
 
       write(cev,'(i2.2)') ev
       write(cproc,'(i4.4)') kproc
       NRITZ = 0
-      IF (LDOBSC) THEN 
+      IF (LDOBSC) THEN
         OPEN (EV,FORM='UNFORMATTED',file='fort.'//cev//cproc)
         write(0,*) 'LOADEV:'
         write(0,*) 'fort.',cev,cproc,' has been opened for reading'
@@ -50,12 +53,12 @@ C
       REWIND (EV)
       READ (EV) N, J, KAPPA
       DO 20 K = 1, J
-         READ (EV,IOSTAT=IERR,ERR=60,END=40) RITZ(K), BND(K),
-     *     (RITZV(I,K),I=1,N)
+         READ (EV,IOSTAT=IERR,ERR=60,END=40) RITZ(K), BND(K),           &
+     &     (RITZV(I,K),I=1,N)
    20 CONTINUE
    40 IERR = 0
       NRITZ = K - 1
    60 CONTINUE
       IF (LDOBSC) close(ev)
       IF (LHOOK) CALL DR_HOOK('LOADEV',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE LOADEV

@@ -1,38 +1,38 @@
         SUBROUTINE PROAJOUTEC(IUFD,IUFDA,INLATI,INXLON,INIV,LLBON)
-!***** SUBROUTINE  LIT UN CERTAIN NOMBRE DE CHAMPS  
+!***** SUBROUTINE  LIT UN CERTAIN NOMBRE DE CHAMPS
 !
 !       BUT.
 !      ------
 !
-! 	CETTE SUBROUTINE LIT UN CERTAIN NOMBRE DE CHAMPS
-!       DU FICHIER 12 et LES MET SUR 11 
-!       ou 
+!       CETTE SUBROUTINE LIT UN CERTAIN NOMBRE DE CHAMPS
+!       DU FICHIER 12 et LES MET SUR 11
+!       ou
 !       REMPLIT avec une MEME VALEUR UN CHAMP de L'UNITE 11
-!                  
+!
 !
 !       METHODE.
 !     ------------
 !
 !     UTILISATION D'UNE NAMELISTE
 !   NBC,CDPREFM,CDSUFM,NBVIV,LOPC,VPARDFO 6 parametres
-!   NBC nombre de champ 
+!   NBC nombre de champ
 !  CDPREFM,CDSUFM prefixe suffixe = nom du champ (4+16)  voir facomph
 !   NBNIV nombre de niveaux PAS POSSIBLE DE CHANGER 1 NIVEAU Particulier
 !  LOPC  Ecrasement champ sur 11  true ou False
-!  VPARDFO Valeur constante pour un champ  
-!    
-!        
+!  VPARDFO Valeur constante pour un champ
+!
+!
 !
 !      REMARQUE.
 !    ----------------
-!     
+!
 !   POUR LES DIMENSIONS, On suppose que le logiciel FA se debrouille
 !                        avec les vraies dimensions internes au fichier FA
 !                        en principe ca marche
 !
 !        SOUS PROGRAMMES EXTERNES
 !     ------------------------------
-!       facile,faienc 
+!       facile,faienc
 !
 !        REFERENCE.
 !     --------------
@@ -46,7 +46,7 @@
 !
 !        MODIFICATIONS.
 !        --------------
-!       JMA 16/11/2007  clean 
+!       JMA 16/11/2007  clean
 !       JMA 19/11/2007  ajout niveau
 !       JMA 30/11/2007  lecture champs spectraux et champ non compacte
 !       JMA  3/12/2007    re clean mais du coup moins clair ,:)
@@ -61,18 +61,18 @@
 
         INTEGER,PARAMETER :: INB=60
 !
-	INTEGER  :: INLATI,INXLON,INIV
-	INTEGER  :: JI,JF,IREP
+        INTEGER  :: INLATI,INXLON,INIV
+        INTEGER  :: JI,JF,IREP
         CHARACTER (LEN=4)  :: CDPREF
-        CHARACTER (LEN=4),DIMENSION (INB) :: CDPREFM 
+        CHARACTER (LEN=4),DIMENSION (INB) :: CDPREFM
 
         CHARACTER (LEN=16)  :: CDSUFF
-        CHARACTER  (LEN=16),DIMENSION (INB) :: CDSUFM 
+        CHARACTER  (LEN=16),DIMENSION (INB) :: CDSUFM
 
         INTEGER,DIMENSION (INB) :: NBNIV
-!     
+!
         LOGICAL ,DIMENSION (INB)       :: LOPC
-        REAL, DIMENSION (INB)          :: VPARDFO
+        REAL(KIND=8), DIMENSION (INB) :: VPARDFO
 
         INTEGER :: NBC
 !    nombre de nom de champ sur nameliste
@@ -88,16 +88,15 @@
 
 !        champ a lire
 
-         REAL        :: Z_LIRE(:)
-         ALLOCATABLE :: Z_LIRE
-         REAL        :: ZMAX,ZMIN
+         REAL(KIND=8),ALLOCATABLE :: Z_LIRE(:)
+         REAL(KIND=8) :: ZMAX,ZMIN
 
 !        INITIALISATION
-  
+
          ALLOCATE(Z_LIRE(INLATI*INXLON))
-!          surdimensionne pour champs spectraux  
-!         on pourrait avoir la vraie taille avec lficas mais 
-!          probleme de refaire le vrai  nom du champ 
+!          surdimensionne pour champs spectraux
+!         on pourrait avoir la vraie taille avec lficas mais
+!          probleme de refaire le vrai  nom du champ
 
          NBNIV=1
 !       ----------- NIVEAU SOL mono niveau
@@ -107,7 +106,7 @@
          CDSUFM='1234567890123456'
          LOPC=.FALSE.
 !        OPTION PAR DEFAUT ON n ECRASE PAS le CHAMP SI IL Y EST !
-         VPARDFO=0.0
+         VPARDFO=0.0_8
 !         Valeur du champ constant
 
 !        TEST PRESENCE NAMELISTE
@@ -128,45 +127,45 @@
        WRITE(KULOUT,*) ' '
        WRITE(KULOUT,*) ' CHAMPS CONSTANTS AJOUTES '
        WRITE(KULOUT,*) ' --------------------------'
-       
+
        JI=0
-!                       indicateur mono niveau 
+!                       indicateur mono niveau
        DO JF=1,NBC
-         
+
         CDPREF=CDPREFM(JF)
         CDSUFF=CDSUFM(JF)
         LFORM=.FALSE.
 ! en general point de grille
-        Z_LIRE=0.0
-!     pour etre sur 
-       
-!                           controle nb Niveau 
+        Z_LIRE=0.0_8
+!     pour etre sur
+
+!                           controle nb Niveau
         IF(NBNIV(JF).LE.INIV) THEN
         NBNIVEAU=NBNIV(JF)
         ELSE
-        WRITE(KULOUT,*) "WARNING DEPASSEMENT NB NIVEAUX  "
+        WRITE(KULOUT,*) "WARNING DEPASSEMENT NB NIVEAUX  "              &
      &  ,NBNIV(JF)," > ",INIV, " On force !"
         NBNIVEAU=INIV
-!                    on force !        
+!                    on force !
         ENDIF
 
         DO JFC=1,NBNIVEAU
 
         IF(NBNIVEAU.NE.1) JI=JFC
-!           cas plusieurs niveaux 
+!           cas plusieurs niveaux
 
 !
-!         test de presence 
+!         test de presence
 !
-        CALL FANION ( KREP, IUFD, CDPREF, JI, CDSUFF, LDEXIS,
+        CALL FANION ( KREP, IUFD, CDPREF, JI, CDSUFF, LDEXIS,           &
      &              LDCOSP, KNGRIB, KNBITS, KSTRON, KPUILA )
 
         IF((.NOT.LDEXIS).OR.LOPC(JF)) THEN
 !        on va combler le trou sur le fichier fort.11  ou on ecrase le champ
 
          IF (LLBON) THEN
-!           le fichier 12  existe 
-        CALL FANION ( KREP, IUFDA, CDPREF, JI, CDSUFF, LDEXIS,
+!           le fichier 12  existe
+        CALL FANION ( KREP, IUFDA, CDPREF, JI, CDSUFF, LDEXIS,          &
      &              LDCOSP, KNGRIB, KNBITS, KSTRON, KPUILA )
 
          IF(LDEXIS) THEN
@@ -178,7 +177,7 @@
 
           ELSE
 
-          WRITE(KULOUT,*) " WARNING Probleme LECTURE - unit ",IUFDA,
+          WRITE(KULOUT,*) " WARNING Probleme LECTURE - unit ",IUFDA,    &
      &    " --> Champ MANQUANT : ",CDPREF,CDSUFF,JI
 !    pour eviter l erreur fatale  d un champ absent sur le fichier Fort.12
           WRITE(KULOUT,*) " PUT TO ",VPARDFO(JF)," -> ",CDPREF,CDSUFF,JI
@@ -187,33 +186,33 @@
 
           ENDIF
          ELSE
-!              le fichier 12  inexistant 
+!              le fichier 12  inexistant
           WRITE(KULOUT,*) " No unit ",IUFDA
           WRITE(KULOUT,*) " PUT TO ",VPARDFO(JF)," -> ",CDPREF,CDSUFF,JI
-!            cela permet  de rentrer des nouveaux champs 
+!            cela permet  de rentrer des nouveaux champs
           Z_LIRE=VPARDFO(JF)
 !  -------------------------- valeur par defaut
-          ENDIF 
+          ENDIF
 
 !         Juste pour info, fausse en cas coefficients spectraux (min=0)
           ZMAX=MAXVAL(Z_LIRE)
           ZMIN=MINVAL(Z_LIRE)
 
          IF (LOPC(JF)) THEN
-         WRITE(KULOUT,*) "Info ",CDPREF,CDSUFF,
+         WRITE(KULOUT,*) "Info ",CDPREF,CDSUFF,                         &
      &   " MAX et MIN ",ZMAX," ",ZMIN," ECRASEMENT CHAMP - unit ",IUFD
          ELSE
-         WRITE(KULOUT,*) "Info ",CDPREF,CDSUFF,
+         WRITE(KULOUT,*) "Info ",CDPREF,CDSUFF,                         &
      &    " MAX et MIN ",ZMAX," ",ZMIN
 
          ENDIF
 
          IF(LLBON) THEN
 !         on recupere l'entourage de codage du champ particulier
-        CALL FANION ( KREP, IUFDA, CDPREF, JI, CDSUFF, LDEXISA,
+        CALL FANION ( KREP, IUFDA, CDPREF, JI, CDSUFF, LDEXISA,         &
      &              LDCOSP, KNGRIB, KNBITS, KSTRON, KPUILA )
-!          on remet le champ avec le compactage desire 
-         ENDIF 
+!          on remet le champ avec le compactage desire
+         ENDIF
          IF(.NOT.LDEXISA.OR..NOT.LLBON) THEN
 !             on fait un peu  l impasse du champ inexistant sur fort.12
 !                           pour les carateristiques de compactage
@@ -222,20 +221,20 @@
         ENDIF
 
       CALL FAGOTE(IREP,IUFD,KNGRIB,KNBITS,INBCSP,ISTRON,IPUILA,IDMOPL)
-!          on ecrit 
+!          on ecrit
       CALL FAIENC(IREP,IUFD,CDPREF,JI,CDSUFF,Z_LIRE,LFORM)
        IF(IREP.NE.0) THEN
        WRITE(KULOUT,*)'ERREUR ECRITURE unit ',IUFD," -> ",CDPREF,CDSUFF
        CALL ABORT()
-       ENDIF 
-!                               test fanion 
+       ENDIF
+!                               test fanion
          ENDIF
 !                               boucle niveau
          ENDDO
          ENDDO
          WRITE(KULOUT,*) ''
-! 
+!
          DEALLOCATE(Z_LIRE)
 
          RETURN
-         END 
+         ENDSUBROUTINE PROAJOUTEC

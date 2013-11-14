@@ -1,6 +1,10 @@
 ! Sort character strings
       SUBROUTINE QSORTC (N,ORD,A)
-      IMPLICIT INTEGER (A-Z)
+!      IMPLICIT INTEGER (A-Z)
+      IMPLICIT NONE
+      
+      INTEGER :: N, ORD
+      INTEGER :: I,IP,IQ,IX,IZ,L,L1,NDEEP,P,POPLST,Q,U,U1,YP
 
       CHARACTER(LEN=*) A(N)
       DIMENSION ORD(N),POPLST(2,20)

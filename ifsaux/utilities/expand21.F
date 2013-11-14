@@ -5,7 +5,7 @@
 
 !     Purpose.
 !     --------
-!           Unpack data by a factor 2 to 1. Packing is done 
+!           Unpack data by a factor 2 to 1. Packing is done
 !           in order to save memory.
 !           Simple version to be used on Fujitsu VPP.
 
@@ -26,7 +26,7 @@
 !     -------
 !        See documentation
 
-!     Externals. 
+!     Externals.
 !     ----------
 !        None
 
