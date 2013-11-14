@@ -80,7 +80,7 @@ if (nacctot > 0) then
       naccst (iacc) = (iaccp-1) * itconv
       naccend(iacc) = naccst(iacc) + kaccl(iaccl) * itconv - 1
       kacclt (iacc) = kaccl(iaccl)
-      write (nulout,'(4(6x,i4)))') iacc, naccst(iacc), naccend(iacc), kacclt(iacc)
+      write (nulout,'(4(6x,i4))') iacc, naccst(iacc), naccend(iacc), kacclt(iacc)
     enddo
   enddo
 endif
