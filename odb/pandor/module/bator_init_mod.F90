@@ -998,6 +998,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('aqua', 'amsua')
         knbw   = 15
         kilsup = 10
+        kilw   =  7
       CASE ('saphir')
         knbw   =  6
         kilsup = 10
@@ -1005,6 +1006,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
+        kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
         kilsup =  10
