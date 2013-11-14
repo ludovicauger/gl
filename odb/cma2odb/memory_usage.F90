@@ -51,9 +51,8 @@ write(log_io,'(1x,a29,i11,a,i11,a,i11,a,i11,a)')&
      &high_water_mark,' peak',&
      &system_high_water_mark,' sys'
 
+#ifndef CRAY
+#undef ihpstat
+#endif
+
 END SUBROUTINE memory_usage
-
-
-
-
-

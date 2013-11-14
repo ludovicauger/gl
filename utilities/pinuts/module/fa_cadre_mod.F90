@@ -2,7 +2,7 @@ MODULE CADRE_FA
 
 ! Version 2010.1006 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 !
 USE PARKIND1, ONLY : JPIM, JPRB
 USE NEW_TYPES, ONLY : FACAD, CST_FA

@@ -41,5 +41,7 @@
       CALL LFIFER_BB &
      &          (IREP,ILUNI,'KEEP')
       TESTIREP("CANNOT CLOSE "//TRIM(CLFI))
-      
+
+#undef TESTIREP
+
       END SUBROUTINE LFILIST

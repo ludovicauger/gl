@@ -79,8 +79,8 @@ program ddht
 ! --------------------------------------------------------------------------
 implicit none
 
-#include"ddhpar.h"
-#include"ddht_yom_ent.h"
+#include "ddhpar.h"
+#include "ddht_yom_ent.h"
 CHARACTER*200 :: CGCONF
 CHARACTER*200 :: CGNFE1
 CHARACTER*200 :: CGNFE2
@@ -1778,7 +1778,7 @@ subroutine somd_alt(pprod1,pprod2,kprod,klong,klev1,kdom1 &
 ! ecriture d'un article sur l'unite logique kul3.
 ! --------------------------------------------------------------------------
 implicit none
-#include"ddhpar.h"
+#include "ddhpar.h"
 INTEGER(KIND=4) :: KPROD
 INTEGER(KIND=4) :: JPROD
 INTEGER(KIND=4) :: KDOM1
@@ -2021,8 +2021,8 @@ subroutine somd_sol(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! ecriture des champs sol modifies sur le fichier de sortie kul3.
 ! --------------------------------------------------------------------------
 implicit none
-#include"ddhpar.h"
-#include"ddht_yom_ent.h"
+#include "ddhpar.h"
+#include "ddht_yom_ent.h"
 !
 INTEGER(KIND=4) :: KUL1
 INTEGER(KIND=4) :: KUL2
@@ -2254,8 +2254,8 @@ subroutine somd_libres(kul1,kul2,kul3,knomvif,knomf,pech1,pech2,kdom)
 ! ecriture des champs libres modifies sur le fichier de sortie kul3.
 ! --------------------------------------------------------------------------
 implicit none
-#include"ddhpar.h"
-#include"ddht_yom_ent.h"
+#include "ddhpar.h"
+#include "ddht_yom_ent.h"
 !
 CHARACTER*200 :: CGCONF
 CHARACTER*200 :: CGNFE1

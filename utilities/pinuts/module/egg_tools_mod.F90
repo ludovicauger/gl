@@ -2,7 +2,7 @@ MODULE EGGX_TOOLS
 
 ! Version 2011.1108 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE CONSTANTES_STANDART, ONLY : RA, FPI, CDEGR, CGRAD, CRADN

@@ -2,7 +2,7 @@ MODULE DEBUG_MOD
 
 ! Version 2005.1118 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 USE PARKIND1, ONLY : JPIM, JPRB
 
 ! si mode debug - si stderr est defini alors on utilise cette sortie (avec possibilite de "a.out 2> debug_log")

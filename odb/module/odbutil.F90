@@ -831,4 +831,12 @@ END FUNCTION ODB_control_word_info_matrix
 #include "fodbutil.h"
 #undef REAL_VERSION
 
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
+
 END MODULE odbutil

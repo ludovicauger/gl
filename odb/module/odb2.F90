@@ -4,7 +4,7 @@
 
 module odb2
 
-# ifdef ODB_API_SUPPORT
+#ifdef ODB_API_SUPPORT
 !! Contains information in one odb-2 database
   use, intrinsic :: iso_c_binding
   use odb_c_binding

@@ -760,6 +760,7 @@ IF (LDHMT) THEN
 
 ENDIF
 
+#undef FZH
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMT

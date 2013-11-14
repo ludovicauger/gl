@@ -6,7 +6,7 @@
 !
 module merge_model_info
 
-# ifdef ODB_API_SUPPORT
+#ifdef ODB_API_SUPPORT
 
     use binterpol
     use datstat

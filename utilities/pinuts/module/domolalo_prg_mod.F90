@@ -441,5 +441,7 @@ TYPE (XY), DIMENSION(:), INTENT(IN)                      :: MI
 XYMI%X = MINVAL(MI(:)%X)
 XYMI%Y = MINVAL(MI(:)%Y)
 END FUNCTION XY_MINI
-END MODULE DOMOLALO_MOD
 
+#include "mykind_undef.h"
+
+END MODULE DOMOLALO_MOD

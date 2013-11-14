@@ -175,7 +175,7 @@ ELSE
 !     Il y aurait gain en calcul, mais reference memoire supplementaire.
 !
     IF (LDMLAM) THEN
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP) &
 !$OMP&  IF(FA%LOPENMP)
 #endif
@@ -187,7 +187,7 @@ ELSE
       ZERR(JIND)=ZCRITR(JIND,FA%XLAP2DA(INDLAP,IPUISX,INDICE))
       ENDDO
       ENDDO
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP END PARALLEL DO
 #endif
     ELSE
@@ -202,7 +202,7 @@ ELSE
     IF (IPUISX.EQ.2*IPUIS2) THEN
 !
       IF (LDMLAM) THEN
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP) &
 !$OMP&  IF(FA%LOPENMP)
 #endif
@@ -215,7 +215,7 @@ ELSE
 &                   FA%XLAP2DA(INDLAP,IPUIS2,INDICE)**2)
         ENDDO
         ENDDO
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP END PARALLEL DO
 #endif
       ELSE
@@ -227,7 +227,7 @@ ELSE
     ELSE
 !
     IF (LDMLAM) THEN
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP) &
 !$OMP&  IF(FA%LOPENMP)
 #endif
@@ -240,7 +240,7 @@ ELSE
 &             *FA%XLAP2DA(INDLAP,IPUISX-FA%JPUILA,INDICE))
        ENDDO
        ENDDO
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP END PARALLEL DO
 #endif
     ELSE
@@ -259,7 +259,7 @@ ELSE
     IF (IPUISX.EQ.IRAPOR*IPUISR) THEN
 !
       IF (LDMLAM) THEN
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP) &
 !$OMP&  IF(FA%LOPENMP)
 #endif
@@ -272,7 +272,7 @@ ELSE
 &               FA%XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR)
         ENDDO
         ENDDO
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP END PARALLEL DO
 #endif
       ELSE
@@ -284,7 +284,7 @@ ELSE
     ELSE
 !
      IF (LDMLAM) THEN
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP) &
 !$OMP&  IF(FA%LOPENMP)
 #endif
@@ -298,7 +298,7 @@ ELSE
 &          *FA%XLAP2DA(INDLAP,IPUISX-FA%JPUILA*(IRAPOR-1),INDICE))
         ENDDO
         ENDDO
-#if !defined(RS6K)
+#ifndef RS6K
 !$OMP END PARALLEL DO
 #endif
      ELSE

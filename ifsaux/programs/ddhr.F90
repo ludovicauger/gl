@@ -121,8 +121,8 @@ LOGICAL :: LGDEBU
 LOGICAL :: LGFILAF
 LOGICAL :: LGRENS
 
-#include"ddhpar.h"
-#include"ddht_yom_ent.h"
+#include "ddhpar.h"
+#include "ddht_yom_ent.h"
 character*200 clnamx
 character*200 clficddh(jparg) ! nom des fichiers de DDH d'entrée.
 INTEGER(KIND=4) idatef(11)

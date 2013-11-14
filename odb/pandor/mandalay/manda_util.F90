@@ -363,6 +363,7 @@ nbtot=nbtot+knbval
   CALL cODB_closeprt(iret)
 !x endif
 
+#undef trimadjL
 IF (LHOOK) CALL DR_HOOK('MANDA_PRTDATA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE manda_prtdata

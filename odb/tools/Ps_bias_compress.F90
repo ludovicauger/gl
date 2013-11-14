@@ -86,54 +86,49 @@ write(0,*) 'RMDI=',RMDI
 ! psbias_compress_method_1a and 1b are solely used with the method#1
 !
 
-#ifdef SQL
-#undef SQL
-#endif
-
-#ifdef SQL
-
-// psbias_compress
-
-SET $basedate = -1;
-SET $basetime = -1;
-SET $no_of_days_ago = -1;
-
-SET $body_min = -1;
-SET $body_chunk = -1;
-
-CREATE VIEW psbias_compress_method_0 AS
-SELECT "*@body" FROM hdr,body
- WHERE date is not null
-   AND time is not null
-   AND date < $basedate
-   AND ABS(tdiff(date,time,$basedate,$basetime)) > $no_of_days_ago * 24 * 3600
-   AND (
-    ($body_min == -1) OR 
-    ($body_chunk == -1) OR 
-    ($body_min <= #body < $body_min + $body_chunk)
-       )
-;
-
-SET $all = 0;
-
-CREATE VIEW psbias_compress_method_1a AS
-SELECT body FROM hdr // gets body.offset & body.len, in this order
- WHERE ($all == 1) OR (
-       date is not null
-   AND time is not null
-   AND date < $basedate
-   AND ABS(tdiff(date,time,$basedate,$basetime)) > $no_of_days_ago * 24 * 3600
-                      )
-ORDER BY 1 // Sort w.r.t. body.offset in ODB_get()
-;
-
-CREATE VIEW psbias_compress_method_1b AS
-// Apply this only AFTER links have been massaged
-SELECT "*@body" FROM hdr,body
- WHERE ($body_min <= #body < $body_min + $body_chunk)
-;
-
-#endif
+!!!SQL
+!!!
+!!!// psbias_compress
+!!!
+!!!SET $basedate = -1;
+!!!SET $basetime = -1;
+!!!SET $no_of_days_ago = -1;
+!!!
+!!!SET $body_min = -1;
+!!!SET $body_chunk = -1;
+!!!
+!!!CREATE VIEW psbias_compress_method_0 AS
+!!!SELECT "*@body" FROM hdr,body
+!!! WHERE date is not null
+!!!   AND time is not null
+!!!   AND date < $basedate
+!!!   AND ABS(tdiff(date,time,$basedate,$basetime)) > $no_of_days_ago * 24 * 3600
+!!!   AND (
+!!!    ($body_min == -1) OR 
+!!!    ($body_chunk == -1) OR 
+!!!    ($body_min <= #body < $body_min + $body_chunk)
+!!!       )
+!!!;
+!!!
+!!!SET $all = 0;
+!!!
+!!!CREATE VIEW psbias_compress_method_1a AS
+!!!SELECT body FROM hdr // gets body.offset & body.len, in this order
+!!! WHERE ($all == 1) OR (
+!!!       date is not null
+!!!   AND time is not null
+!!!   AND date < $basedate
+!!!   AND ABS(tdiff(date,time,$basedate,$basetime)) > $no_of_days_ago * 24 * 3600
+!!!                      )
+!!!ORDER BY 1 // Sort w.r.t. body.offset in ODB_get()
+!!!;
+!!!
+!!!CREATE VIEW psbias_compress_method_1b AS
+!!!// Apply this only AFTER links have been massaged
+!!!SELECT "*@body" FROM hdr,body
+!!! WHERE ($body_min <= #body < $body_min + $body_chunk)
+!!!;
+!!!
 
 
 ! Run the method specific routine

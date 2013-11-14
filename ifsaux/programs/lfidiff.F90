@@ -219,4 +219,6 @@ LALPHA = ((CDC >= 'a') .AND. (CDC <= 'z')) .OR. ((CDC >= 'A') .AND. (CDC <= 'Z')
 
 END FUNCTION LALPHA
 
+#undef TESTIREP
+
 END SUBROUTINE LFIDIFF

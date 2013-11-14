@@ -217,4 +217,7 @@ _STATMT1_(LAST_SLASH)
 ! ------------------------------------------------------
 NAME = PATH(LAST_SLASH+1_JPIM:)
 END FUNCTION NAME_FILE
+
+#include "mykind_undef.h"
+
 END MODULE STRING_CONVERT
