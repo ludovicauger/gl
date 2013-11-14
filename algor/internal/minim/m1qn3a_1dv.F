@@ -14,7 +14,7 @@
      &                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,  &
      &                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ifail)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -36,46 +36,70 @@
 
       implicit none
 
-      integer ksat, n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo
-      REAL(KIND=8) :: p1d_b_evec (n1d_x,n1d_x)
-      REAL(KIND=8) :: p1d_x_fg   (n1d_x)
-      REAL(KIND=8) :: p1d_b_eval (n1d_x)
-      REAL(KIND=8) :: p1d_x_sigb (n1d_x)
-      REAL(KIND=8) :: p1d_x_xt   (n1d_z)
-      REAL(KIND=8) :: p1d_y      (n1d_y)
-      REAL(KIND=8) :: p1d_r_inv  (n1d_y,n1d_y)
-      REAL(KIND=8) :: xj_o (0:n_max), xj_b (0:n_max)
+      INTEGER(KIND=JPIM) :: ksat
+      INTEGER(KIND=JPIM) :: n1d_x
+      INTEGER(KIND=JPIM) :: n1d_y
+      INTEGER(KIND=JPIM) :: n1d_z
+      INTEGER(KIND=JPIM) :: n_max
+      INTEGER(KIND=JPIM) :: knumb
+      INTEGER(KIND=JPIM) :: kstglo
+      REAL(KIND=JPRB) :: p1d_b_evec (n1d_x,n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_fg   (n1d_x)
+      REAL(KIND=JPRB) :: p1d_b_eval (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_sigb (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_xt   (n1d_z)
+      REAL(KIND=JPRB) :: p1d_y      (n1d_y)
+      REAL(KIND=JPRB) :: p1d_r_inv  (n1d_y,n1d_y)
+      REAL(KIND=JPRB) :: xj_o (0:n_max)
+      REAL(KIND=JPRB) :: xj_b (0:n_max)
 
 
-      logical inmemo
-      integer n,impres,io,mode,niter,nsim,m,jmin,jmax,ifail
-      REAL(KIND=8) :: x(n),f,g(n),dxmin,df1,epsg,d(n),gg(n),            &
-     &     diag(n),aux(n),                                              &
-     &     alpha(m),ybar(n,n),sbar(n,n)
-      external prosca,ctonb_1dv,ctcab_1dv
+      LOGICAL :: inmemo
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: impres
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: mode
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: nsim
+      INTEGER(KIND=JPIM) :: m
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      INTEGER(KIND=JPIM) :: ifail
+      REAL(KIND=JPRB) :: x(n)
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: g(n)
+      REAL(KIND=JPRB) :: dxmin
+      REAL(KIND=JPRB) :: df1
+      REAL(KIND=JPRB) :: epsg
+      REAL(KIND=JPRB) :: d(n)
+      REAL(KIND=JPRB) :: gg(n)
+      REAL(KIND=JPRB) :: diag(n)
+      REAL(KIND=JPRB) :: aux(n)
+      REAL(KIND=JPRB) :: alpha(m)
+      REAL(KIND=JPRB) :: ybar(n,n)
+      REAL(KIND=JPRB) :: sbar(n,n)
+      EXTERNAL :: prosca,ctonb_1dv,ctcab_1dv
 !
 !         variables locales
 !
-      logical sscale,cold,warm
-      integer i,itmax,moderl,isim,jcour,indic,iprint
-      REAL(KIND=8) :: r1,t,tmin,tmax,gnorm,eps1,ff,preco,precos,        &
-     &     ys,den,dk,dk1
-      REAL(KIND=8) :: ps,ps2,hp0
+      LOGICAL :: sscale,cold,warm
+      INTEGER(KIND=JPIM) :: i,itmax,moderl,isim,jcour,indic,iprint
+      REAL(KIND=JPRB) :: r1,t,tmin,tmax,gnorm,eps1,ff,preco,precos
+      REAL(KIND=JPRB) :: ys,den,dk,dk1
+      REAL(KIND=JPRB) :: ps,ps2,hp0
 !
 !         parametres
 !
-      REAL(KIND=8) :: rm1,rm2
-      parameter (rm1=0.0001_8,rm2=0.9_8)
-      REAL(KIND=8) :: pi
-      parameter (pi=3.1415927_8)
-      REAL(KIND=8) :: rmin
+      REAL(KIND=JPRB),PARAMETER :: rm1=0.0001_JPRB
+      REAL(KIND=JPRB),PARAMETER :: rm2=0.9_JPRB
+      REAL(KIND=JPRB),PARAMETER :: pi=3.1415927_JPRB
+      REAL(KIND=JPRB) :: rmin
 !
 !---- initialisation
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',0,ZHOOK_HANDLE)
-      rmin=1.0e-20_8
+      rmin=1.0e-20_JPRB
 !
       sscale=.true.
       if (mod(mode,2).eq.0) sscale=.false.
@@ -87,7 +111,7 @@
       itmax=niter
       niter=0
       isim=1
-      eps1=1.0_8
+      eps1=1.0_JPRB
 !
       call prosca (n,g,g,ps)
       gnorm=ps
@@ -117,7 +141,7 @@
 !
 !         --- use Fletcher's scaling and initialize diag to 1.
 !
-          precos=2.0_8*df1/gnorm**2
+          precos=2.0_JPRB*df1/gnorm**2
           do 10 i=1,n
               d(i)=-g(i)*precos
               diag(i)=1.
@@ -131,7 +155,7 @@
 !
           if (sscale) then
               call prosca (n,ybar(1,jcour),ybar(1,jcour),ps)
-              precos=1.0_8/ps
+              precos=1.0_JPRB/ps
           endif
           do 11 i=1,n
               d(i)=-g(i)
@@ -155,9 +179,9 @@
 !
 !     --- initialisation pour mlis0
 !
-      tmax=1.0e+20_8
+      tmax=1.0e+20_JPRB
       call prosca (n,d,g,hp0)
-      if (hp0.ge.0.0_8) then
+      if (hp0.ge.0.0_JPRB) then
           mode=7
           if (impres.ge.1) write (io,905) niter,hp0
           goto 1000
@@ -174,10 +198,10 @@
           call prosca (n,d,d,ps2)
           ps2=sqrt(ps2)
           ps=hp0/ps/ps2
-          ps=min(-ps,1.0_8)
+          ps=min(-ps,1.0_JPRB)
           ps=acos(ps)
           r1=ps
-          r1=r1*180.0_8/pi
+          r1=r1*180.0_JPRB/pi
           write (io,906) r1
       endif
   906 format (/" m1qn3: descent direction d: ",                         &
@@ -239,7 +263,7 @@
           tmin=max(tmin,abs(d(i)))
 200   continue
       tmin=dxmin/tmin
-      t=1.0_8
+      t=1.0_JPRB
       r1=hp0
 !
       call mlis0_1dv (ksat, n1d_x, n1d_y, n1d_z, n_max,                 &
@@ -337,7 +361,7 @@
           endif
           call prosca (n,ybar(1,jcour),sbar(1,jcour),ps)
           ys=ps
-          if (ys.le.0.0_8) then
+          if (ys.le.0.0_JPRB) then
               mode=7
               if (impres.ge.1) write (io,931) niter,ys
   931         format (/" >>> m1qn3 (iteration ",i2,                     &
@@ -348,7 +372,7 @@
 !
 !         --- ybar et sbar
 !
-          r1=sqrt(1.0_8/ys)
+          r1=sqrt(1.0_JPRB/ys)
           do 410 i=1,n
               sbar(i,jcour)=r1*sbar(i,jcour)
               ybar(i,jcour)=r1*ybar(i,jcour)
@@ -364,7 +388,7 @@
 !
           if (sscale) then
               call prosca (n,ybar(1,jcour),ybar(1,jcour),ps)
-              precos=1.0_8/ps
+              precos=1.0_JPRB/ps
 !
               if (impres.ge.5) write (io,933) precos
   933         format (5x,"Oren-Spedicato factor = ",e10.3)
@@ -376,11 +400,11 @@
 !
           else
               call ctonb_1dv (n,ybar(1,jcour),aux)
-              ps=0.0_8
+              ps=0.0_JPRB
               do 420 i=1,n
                   ps=ps+diag(i)*aux(i)*aux(i)
   420         continue
-              r1=1.0_8/ps
+              r1=1.0_JPRB/ps
               if (impres.ge.5) then
                   write (io,934) r1
   934             format(5x,"fitting the ellipsoid: factor = ",e10.3)
@@ -393,16 +417,16 @@
 !                 (gg is used as an auxiliary vector)
 !
               call ctonb_1dv (n,sbar(1,jcour),gg)
-              ps=0.0_8
+              ps=0.0_JPRB
               do 430 i=1,n
                   ps=ps+gg(i)*gg(i)/diag(i)
   430         continue
               den=ps
               IPRINT=0
               do 431 i=1,n
-                  diag(i)=1.0_8/                                        &
-     &                 (1.0_8/diag(i)+aux(i)**2-(gg(i)/diag(i))**2/den)
-                  if (diag(i).le.0.0_8) then
+                  diag(i)=1.0_JPRB/                                     &
+     &               (1.0_JPRB/diag(i)+aux(i)**2-(gg(i)/diag(i))**2/den)
+                  if (diag(i).le.0.0_JPRB) then
 !EA                      if (impres.ge.5) write (io,935) i,diag(i),rmin
                       diag(i)=rmin
                       IPRINT=I
@@ -415,19 +439,19 @@
      &                 " is negative (",e10.3,"), reset to ",e10.3)
 !
               if (impres.ge.5) then
-                  ps=0.0_8
+                  ps=0.0_JPRB
                   do 440 i=1,n
                       ps=ps+diag(i)
   440             continue
                   ps=ps/n
                   preco=ps
 !
-                  ps2=0.0_8
+                  ps2=0.0_JPRB
                   do 441 i=1,n
                       ps2=ps2+(diag(i)-ps)**2
   441             continue
                   ps2=sqrt(ps2/n)
-                  write (io,936) preco,REAL(ps2,KIND=8)
+                  write (io,936) preco,REAL(ps2,KIND=JPRB)
   936             format (5x,"updated diagonal: average value = ",e10.3,&
      &                   ", sqrt(variance) = ",e10.3)
               endif
@@ -464,7 +488,7 @@
 !     --- calcul de la nouvelle direction de descente d = - H.g
 !
       if (m.eq.0) then
-          preco=2.0_8*(ff-f)/(eps1*gnorm)**2
+          preco=2.0_JPRB*(ff-f)/(eps1*gnorm)**2
           do 500 i=1,n
               d(i)=-g(i)*preco
   500     continue
@@ -485,7 +509,7 @@
 !             hp0 sera utilise par mlis0
 !
       call prosca (n,d,g,hp0)
-      if (hp0.ge.0.0_8) then
+      if (hp0.ge.0.0_JPRB) then
           mode=7
           if (impres.ge.1) write (io,905) niter,hp0
           goto 1000
@@ -496,10 +520,10 @@
           call prosca (n,d,d,ps2)
           ps2=sqrt(ps2)
           ps=hp0/ps/ps2
-          ps=min(-ps,1.0_8)
+          ps=min(-ps,1.0_JPRB)
           ps=acos(ps)
           r1=ps
-          r1=r1*180.0_8/pi
+          r1=r1*180.0_JPRB/pi
           write (io,906) r1
       endif
 !

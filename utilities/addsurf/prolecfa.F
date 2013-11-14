@@ -41,38 +41,44 @@
 !        JMA 19/11/2007  ajout niveau
 !------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !                         Nb de bits pour les entiers 64 sur FA
-         INTEGER,PARAMETER  :: JPINTLEN=8
+        INTEGER(KIND=JPIM),PARAMETER  :: JPINTLEN=8
 
-          INTEGER, PARAMETER :: JPDBLE = 8, JPDBLR = 8
+        INTEGER(KIND=JPIM),PARAMETER :: JPDBLE = 8
+        INTEGER(KIND=JPIM),PARAMETER :: JPDBLR = 8
 !                                Fichier d'entree
 
-        INTEGER  :: IUFD
-        INTEGER  :: INIMES=1
-        INTEGER  :: IBARP=1
-        INTEGER  :: IREP,IBARI,ILGA,IPOSEX
-        INTEGER  :: INLATI,INXLON,INIVER
-        INTEGER  :: IGUX,ILUX
-        INTEGER  :: IMAXLEV, IMAXGL, IMAXLON, IMAXTRUNC
-        INTEGER  :: JI
+        INTEGER(KIND=JPIM) :: IUFD
+        INTEGER(KIND=JPIM) :: INIMES=1
+        INTEGER(KIND=JPIM) :: IBARP=1
+        INTEGER(KIND=JPIM) :: IREP,IBARI,ILGA,IPOSEX
+        INTEGER(KIND=JPIM) :: INLATI
+        INTEGER(KIND=JPIM) :: INXLON
+        INTEGER(KIND=JPIM) :: INIVER
+        INTEGER(KIND=JPIM) :: IGUX
+        INTEGER(KIND=JPIM) :: ILUX
+        INTEGER(KIND=JPIM) :: IMAXLEV, IMAXGL, IMAXLON, IMAXTRUNC
+        INTEGER(KIND=JPIM) :: JI
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST, LLEXIST, LLBON
         CHARACTER (LEN=16)   :: CADRE
 
-        INTEGER KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATE(11)
 !           Interface 64 bits avec l' auxilaire  :
-       INTEGER(KIND=JPINTLEN) IDATE_64(11)
-       INTEGER ,ALLOCATABLE :: INLOPA (:), INOZPA (:)
-       INTEGER ITRONC , ITYPTR
-       REAL (KIND=JPDBLR) ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL,ZREF
+       INTEGER(KIND=JPINTLEN) :: IDATE_64(11)
+       INTEGER(KIND=JPIM),ALLOCATABLE :: INLOPA (:), INOZPA (:)
+       INTEGER(KIND=JPIM) :: ITRONC , ITYPTR
+       REAL (KIND=JPDBLR) :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL,ZREF
        REAL (KIND=JPDBLR),ALLOCATABLE :: ZSINLA(:)
        REAL (KIND=JPDBLR),ALLOCATABLE :: ZVALH(:), ZVBH(:)
-       LOGICAL LGARD
+       LOGICAL :: LGARD
        CHARACTER (LEN=7) :: CFILE
 
         CHARACTER  (LEN=24) :: CDNOM=' '
 
-        INTEGER              :: KULOUT=6
+       INTEGER(KIND=JPIM) :: KULOUT=6
 
 
 

@@ -40,21 +40,23 @@
 !                                 on garde cdomt par precaution
 !------------------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
-        CHARACTER CDOMT*(*)
+        CHARACTER(LEN=*) :: CDOMT
 !                       nom du domaine
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-        INTEGER :: KULOUT=6
-        INTEGER :: KHCTPI
+        INTEGER(KIND=JPIM) :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KHCTPI
 !
 !
 !
-       INTEGER , SAVE :: IDEB=0
-       INTEGER , SAVE :: IFIN=0
-       INTEGER , SAVE :: IECA=0
-       LOGICAL , SAVE :: LPASS=.FALSE.
+       INTEGER(KIND=JPIM),SAVE :: IDEB=0
+       INTEGER(KIND=JPIM),SAVE :: IFIN=0
+       INTEGER(KIND=JPIM),SAVE :: IECA=0
+       LOGICAL ,SAVE :: LPASS=.FALSE.
 !     conservation dans le sous programme pour eviter un double travail
 ! -----------------------------------------------------------------------
 !

@@ -23,49 +23,52 @@
 !        --------------
 !
 !-------------------------------------------------------------------
+!
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
 
-        INTEGER              :: NSTYP
-        INTEGER              :: NHTYP
-        REAL(KIND=8) :: PSLAPO
-        REAL(KIND=8) :: PLOCEN
-        REAL(KIND=8) :: RSTRET
-        INTEGER              :: NSMAX
-        INTEGER               :: NDGL
-        INTEGER               :: NDLON
-        INTEGER                :: KDGSA
-        INTEGER                :: KDGEN
-        INTEGER,DIMENSION(KDGSA:KDGEN) :: KNLOPA
+        INTEGER(KIND=JPIM) :: NSTYP
+        INTEGER(KIND=JPIM) :: NHTYP
+        REAL(KIND=JPRB) :: PSLAPO
+        REAL(KIND=JPRB) :: PLOCEN
+        REAL(KIND=JPRB) :: RSTRET
+        INTEGER(KIND=JPIM) :: NSMAX
+        INTEGER(KIND=JPIM) :: NDGL
+        INTEGER(KIND=JPIM) :: NDLON
+        INTEGER(KIND=JPIM) :: KDGSA
+        INTEGER(KIND=JPIM) :: KDGEN
+        INTEGER(KIND=JPIM),DIMENSION(KDGSA:KDGEN) :: KNLOPA
 !       INTEGER,DIMENSION(KDGSA:KDGEN) :: INOZPA
-        REAL(KIND=8),DIMENSION(KDGSA:KDGEN) :: PSINLA
-        INTEGER                        :: NFLEVG
+        REAL(KIND=JPRB),DIMENSION(KDGSA:KDGEN) :: PSINLA
+        INTEGER(KIND=JPIM) :: NFLEVG
 !       REAL                           :: ZREFER
-        REAL(KIND=8),DIMENSION(0:NFLEVG) :: VAH
-        REAL(KIND=8),DIMENSION(0:NFLEVG) :: VBH
+        REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: VAH
+        REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: VBH
 !
-       INTEGER,DIMENSION(22) :: KSEC2PL
-       INTEGER,DIMENSION(22) :: KSEC2ML
-       INTEGER,DIMENSION(22+NDGL) :: KSEC2GG
-       REAL(KIND=8),DIMENSION(10+2*(NFLEVG+1)) :: PSEC2
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2PL
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2ML
+        INTEGER(KIND=JPIM),DIMENSION(22+NDGL) :: KSEC2GG
+        REAL(KIND=JPRB),DIMENSION(10+2*(NFLEVG+1)) :: PSEC2
 !               real parameter for GRIB section 2
-        INTEGER,DIMENSION(2) ::  KSEC3
+        INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC3
 !               parameter for grib section 3 bip map section
 !               en fait cela ne sert a rien ecrasement dans gribex
 !
-        REAL(KIND=8),DIMENSION(2)    :: PSEC3
+        REAL(KIND=JPRB),DIMENSION(2)    :: PSEC3
 !               real parameter for GRIB section 3 missing data value
 !
-       INTEGER,DIMENSION(42) ::  KSEC4
+        INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4
 !
-       REAL(KIND=8) :: ZPI
+        REAL(KIND=JPRB) :: ZPI
 
-       REAL(KIND=8) :: RLATIG1
-       REAL(KIND=8) :: RLATIGNDGL
+        REAL(KIND=JPRB) :: RLATIG1
+        REAL(KIND=JPRB) :: RLATIGNDGL
 !
-      INTEGER J
+        INTEGER(KIND=JPIM) :: J
 !
-              ZPI=2.0_8*ASIN(1.0_8)
+              ZPI=2.0_JPRB*ASIN(1.0_JPRB)
 !  parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
 !
@@ -73,7 +76,7 @@
 
         IF(NSTYP.GE.2) THEN
         KSEC2PL(1)=80
-        ELSEIF(ABS(RSTRET-1.0_8).GE.1.E-10_8) THEN
+        ELSEIF(ABS(RSTRET-1.0_JPRB).GE.1.E-10_JPRB) THEN
         KSEC2PL(1)=70
         ELSE
         KSEC2PL(1)=50
@@ -91,8 +94,8 @@
         KSEC2PL(13)=0
         KSEC2PL(14)=0
         IF(NSTYP.GE.2) THEN
-        KSEC2PL(15)=180.0_8/ZPI*1000.0_8*ASIN(PSLAPO)
-        KSEC2PL(16)=180.0_8/ZPI*1000.0_8*PLOCEN
+        KSEC2PL(15)=180.0_JPRB/ZPI*1000.0_JPRB*ASIN(PSLAPO)
+        KSEC2PL(16)=180.0_JPRB/ZPI*1000.0_JPRB*PLOCEN
         ELSE
         KSEC2PL(15)=0
         KSEC2PL(16)=0
@@ -104,7 +107,7 @@
 !*       1.3   INTEGER BLOCK 2, SPECTRAL REPRESENTATION,MODEL LEVELS.
         IF(NSTYP.GE.2) THEN
         KSEC2ML(1)=80
-        ELSEIF(ABS(RSTRET-1.0_8).GE.1.E-10_8) THEN
+        ELSEIF(ABS(RSTRET-1.0_JPRB).GE.1.E-10_JPRB) THEN
         KSEC2ML(1)=70
         ELSE
         KSEC2ML(1)=50
@@ -122,8 +125,8 @@
         KSEC2ML(13)=0
         KSEC2ML(14)=0
         IF(NSTYP.GE.2) THEN
-        KSEC2ML(15)=180.0_8/ZPI*1000.0_8*ASIN(PSLAPO)
-        KSEC2ML(16)=180.0_8/ZPI*1000.0_8*PLOCEN
+        KSEC2ML(15)=180.0_JPRB/ZPI*1000.0_JPRB*ASIN(PSLAPO)
+        KSEC2ML(16)=180.0_JPRB/ZPI*1000.0_JPRB*PLOCEN
         ELSE
         KSEC2ML(15)=0
         KSEC2ML(16)=0
@@ -136,7 +139,7 @@
 !
         IF(NSTYP.GE.2) THEN
         KSEC2GG(1)=34
-        ELSEIF(ABS(RSTRET-1.0_8).GE.1.E-10_8) THEN
+        ELSEIF(ABS(RSTRET-1.0_JPRB).GE.1.E-10_JPRB) THEN
         KSEC2GG(1)=24
         ELSE
         KSEC2GG(1)=4
@@ -145,14 +148,14 @@
         KSEC2GG(2)=NDLON
         KSEC2GG(3)=NDGL
 !
-        RLATIG1=ASIN(MAX(-1.0_8,MIN(1.0_8,PSINLA(1))))
+        RLATIG1=ASIN(MAX(-1.0_JPRB,MIN(1.0_JPRB,PSINLA(1))))
 !
-        KSEC2GG(4)=180.0_8/ZPI*1000.0_8*RLATIG1
+        KSEC2GG(4)=180.0_JPRB/ZPI*1000.0_JPRB*RLATIG1
         KSEC2GG(5)=0
         KSEC2GG(6)=0
 !
-        RLATIGNDGL=ASIN(MAX(-1.0_8,MIN(1.0_8,-PSINLA(1))))
-        KSEC2GG(7)=180.0_8/ZPI*1000.0_8*RLATIGNDGL
+        RLATIGNDGL=ASIN(MAX(-1.0_JPRB,MIN(1.0_JPRB,-PSINLA(1))))
+        KSEC2GG(7)=180.0_JPRB/ZPI*1000.0_JPRB*RLATIGNDGL
         KSEC2GG(8)=(360*1000*NDLON)/(NDLON+1)
         KSEC2GG(9)=360*1000/(NDLON+1)
 !
@@ -162,8 +165,8 @@
         KSEC2GG(13)=0
         KSEC2GG(14)=0
         IF(NSTYP.GE.2) THEN
-          KSEC2GG(15)=180.0_8/ZPI*1000.0_8*ASIN(PSLAPO)
-          KSEC2GG(16)=180.0_8/ZPI*1000.0_8*PLOCEN
+          KSEC2GG(15)=180.0_JPRB/ZPI*1000.0_JPRB*ASIN(PSLAPO)
+          KSEC2GG(16)=180.0_JPRB/ZPI*1000.0_JPRB*PLOCEN
         ELSE
           KSEC2GG(15)=0
           KSEC2GG(16)=0
@@ -191,10 +194,10 @@
 !
 !*       1.7   REAL BLOCK 2
 !
-        PSEC2(1)=0.0_8
+        PSEC2(1)=0.0_JPRB
         PSEC2(2)=RSTRET
         DO J=3,10
-          PSEC2(J)=0.0_8
+          PSEC2(J)=0.0_JPRB
         ENDDO
 !
         DO J=0,NFLEVG
@@ -204,8 +207,8 @@
 !
 !*       1.8   REAL BLOCK 3
 !
-        PSEC3(1)=0.0_8
-        PSEC3(2)=0.0_8
+        PSEC3(1)=0.0_JPRB
+        PSEC3(2)=0.0_JPRB
 !
         RETURN
         ENDSUBROUTINE PROENSUITE

@@ -10,13 +10,14 @@
 !
 !     Author : Vijay Saravane *METEO-FRANCE*
 !
+      USE PARKIND1, ONLY : JPIM
       IMPLICIT NONE
-      INTEGER :: GET_OPT
-      character(len=*) clopt,clarg
-      character(len=len(clarg)) copt
-      character*1 copt1
-      logical llmpoff
-      INTEGER :: iarg, nbargs
+      INTEGER(KIND=JPIM) :: GET_OPT
+      CHARACTER(LEN=*) :: clopt,clarg
+      CHARACTER(LEN=len(clarg)) :: copt
+      CHARACTER(LEN=1) :: copt1
+      LOGICAL :: llmpoff
+      INTEGER(KIND=JPIM) :: iarg, nbargs
       data iarg /1/
       save iarg
 !
@@ -74,15 +75,24 @@
       get_opt = iachar(copt1)
 !
       return
-      end
+      endfunction get_opt
+!
+!
 #ifdef SV2
       subroutine getarg(iarg, clarg)
-      integer, intent(in) :: iarg
-      character(len=*), intent(out) :: clarg
-      integer ilen, ierr
+      USE PARKIND1, ONLY : JPIM
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM), intent(in) :: iarg
+      CHARACTER(LEN=*), intent(out) :: clarg
+      INTEGER(KIND=JPIM) :: ilen, ierr
       call PXFGETARG(iarg,clarg,ilen,ierr)
-      end
-      integer function iargc()
+      endsubroutine getarg
+!
+!
+      function iargc()
+      USE PARKIND1, ONLY : JPIM
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: iargc
       iargc = IPXFARGC()
-      end
+      endfunction iargc
 #endif

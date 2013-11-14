@@ -46,49 +46,54 @@
 !      JMA 08/03/05 re modif  blindage table omn et francaise
 !---------------------------------------------------------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
       LOGICAL :: LLBAVE
-      INTEGER :: KULSOR
-      INTEGER :: KLAT
-      INTEGER :: KLON
+      INTEGER(KIND=JPIM) :: KULSOR
+      INTEGER(KIND=JPIM) :: KLAT
+      INTEGER(KIND=JPIM) :: KLON
 !
-      REAL(KIND=8),DIMENSION(KLON,KLAT) :: PCHAMP
+      REAL(KIND=JPRB),DIMENSION(KLON,KLAT) :: PCHAMP
 !
-      INTEGER  :: KINDIP ,KCHALU
-      REAL(KIND=8),DIMENSION(KLON,KLAT,KINDIP) :: PTAMP
+      INTEGER(KIND=JPIM) :: KINDIP
+      INTEGER(KIND=JPIM) :: KCHALU
+      REAL(KIND=JPRB),DIMENSION(KLON,KLAT,KINDIP) :: PTAMP
       LOGICAL,DIMENSION(KINDIP) ::  LINDIP
 !
-      INTEGER,DIMENSION(2) ::  KSEC0
+      INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC0
 !                parameter n octet et GRIB edition
-      INTEGER,DIMENSION(37) :: KSEC1
+      INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-      INTEGER,DIMENSION(22) :: KSEC2
+      INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
 !      parameter GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-      REAL(KIND=8),DIMENSION(10) :: PSEC2 =(/0,0,0,0,0,0,0,0,0,0/)
+      REAL(KIND=JPRB),DIMENSION(10) :: PSEC2 =(/0,0,0,0,0,0,0,0,0,0/)
 !               real parameter for GRIB section 2
 
-      INTEGER,DIMENSION(2) ::  KSEC3=(/0,-2147483647/)
+      INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC3=(/0,-2147483647/)
 !               parameter for grib section 3 bip map section
 !               en fait cela ne sert a rien  en principe ecrasement dans gribex
-      REAL(KIND=8),DIMENSION(2) :: PSEC3=(/0.0_8,-2147483647.0_8/)
+      REAL(KIND=JPRB),DIMENSION(2) :: PSEC3=(/0.0_JPRB,                 &
+     &                                        -2147483647.0_JPRB/)
 !               real parameter for GRIB section 3 missing data value
-      INTEGER               ::  IFUN
-      INTEGER,DIMENSION(42) ::  KSEC4=(/(0*IFUN,IFUN=1,42)/)
+      INTEGER(KIND=JPIM) :: IFUN
+      INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4=(/(0*IFUN,IFUN=1,42)/)
 !               parameter for GRIB data section 4
-      INTEGER :: KFCC
-      CHARACTER (LEN=1) :: HOPER ,HOPERV
+      INTEGER(KIND=JPIM) :: KFCC
+      CHARACTER (LEN=1) :: HOPER
+      CHARACTER (LEN=1) :: HOPERV
 !                pour dire ce que l'on fait du compactage    C ou K
 !                                                           ou X ou L
-      INTEGER,DIMENSION(KLON*KLAT) :: IARRAY
+      INTEGER(KIND=JPIM),DIMENSION(KLON*KLAT) :: IARRAY
 !              tableau d entier contenant le champ compacte
-      REAL(KIND=8),DIMENSION(KLON,KLAT) ::   PSEC4
-      INTEGER :: KULOUT=6
-      INTEGER :: ITEST
-      INTEGER :: IWORD
-      INTEGER :: ILENP, ILENG,IARG
-      INTEGER :: IBAV, IRET ,IREPON, IDERCZ
-      REAL(KIND=8) :: ZIG,ZMAX,ZMIN
+      REAL(KIND=JPRB),DIMENSION(KLON,KLAT) ::   PSEC4
+      INTEGER(KIND=JPIM) :: KULOUT=6
+      INTEGER(KIND=JPIM) :: ITEST
+      INTEGER(KIND=JPIM) :: IWORD
+      INTEGER(KIND=JPIM) :: ILENP, ILENG,IARG
+      INTEGER(KIND=JPIM) :: IBAV, IRET ,IREPON, IDERCZ
+      REAL(KIND=JPRB) :: ZIG,ZMAX,ZMIN
 
 !
 !      0.0/  INITIALISATION
@@ -118,7 +123,7 @@
 !           pour le relief
 !
         IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83)                          &
-     &               ZIG=1.0_8/9.80665_8
+     &               ZIG=1.0_JPRB/9.80665_JPRB
 
       ENDIF
 !
@@ -137,7 +142,7 @@
          KSEC3(1)=0
 !          valeur du masque
          KSEC3(2)=-500
-         PSEC3(2)=-500.000_8
+         PSEC3(2)=-500.000_JPRB
          ENDIF
 !
 !      2.0 POUR CERTAINS CHAMPS FLUX / TENSION

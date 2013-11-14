@@ -86,26 +86,28 @@
 !         21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
 !------------------------------------------------------------------------------
 !
-         IMPLICIT NONE
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
-        CHARACTER  CDNOMA*(*)
-        CHARACTER  CDPREF*(*)
-        CHARACTER  CDSUFF*(*)
-        CHARACTER  CDOMT*(*)
-        INTEGER  KHCTPI
-        INTEGER,DIMENSION(11)  :: KDATE
+        IMPLICIT NONE
 !
-       INTEGER,DIMENSION(37) :: KSEC1
+        CHARACTER(LEN=*) :: CDNOMA
+        CHARACTER(LEN=*) :: CDPREF
+        CHARACTER(LEN=*) :: CDSUFF
+        CHARACTER(LEN=*) :: CDOMT
+        INTEGER(KIND=JPIM) :: KHCTPI
+        INTEGER(KIND=JPIM),DIMENSION(11)  :: KDATE
+!
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER :: KFCC
+        INTEGER(KIND=JPIM) :: KFCC
 !                     nombre de bits de compactage
-        INTEGER :: KNIV
+        INTEGER(KIND=JPIM) :: KNIV
 !                                    nombre de niveau
-         INTEGER,PARAMETER :: JPNZP=25
-         INTEGER,PARAMETER :: JPNZH=12
+        INTEGER(KIND=JPIM),PARAMETER :: JPNZP=25
+        INTEGER(KIND=JPIM),PARAMETER :: JPNZH=12
 !             nombre des niveaux pression hauteur
 !
-         INTEGER, DIMENSION(JPNZP) ::  INIVP =                          &
+        INTEGER(KIND=JPIM),DIMENSION(JPNZP) ::  INIVP =                 &
      &      (/100000, 95000, 92500, 90000, 85000                        &
      &               , 80000,70000, 60000, 50000                        &
      &               , 40000, 30000, 25000, 20000                       &
@@ -113,12 +115,12 @@
      &            , 3000 , 2000 ,1000, 700, 500                         &
      &            , 300  , 200  ,100 /)
 !
-         INTEGER, DIMENSION(JPNZH) ::  INIVH=                           &
+        INTEGER(KIND=JPIM),DIMENSION(JPNZH) ::  INIVH=                  &
      &     (/   20,   50,  100,  250,  500,  750, 1000                  &
      &             , 1250, 1500,2000,2500,3000 /)
 !
 
-        INTEGER :: ICO,JJ,INIVC
+        INTEGER(KIND=JPIM) :: ICO,JJ,INIVC
 !
 !       0./ INITIALISATION
 !

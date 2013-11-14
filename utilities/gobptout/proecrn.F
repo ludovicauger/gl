@@ -31,38 +31,40 @@
 !             JMA  fev 01
 !---------------------------------------------------------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
       LOGICAL :: LLBAVE
-      INTEGER :: KULSOR
-      INTEGER :: KLONG
-      INTEGER ::  KDGL
-      INTEGER ::  KLEV
+      INTEGER(KIND=JPIM) :: KULSOR
+      INTEGER(KIND=JPIM) :: KLONG
+      INTEGER(KIND=JPIM) :: KDGL
+      INTEGER(KIND=JPIM) :: KLEV
 !---------------------------------------------------------
-      INTEGER,DIMENSION(2) ::  KSEC0
-      INTEGER,DIMENSION(37) :: KSEC1
+      INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC0
+      INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-      INTEGER,DIMENSION(22+KDGL) :: KSEC2
-      REAL(KIND=8),DIMENSION(10+2*(KLEV+1)) :: PSEC2
+      INTEGER(KIND=JPIM),DIMENSION(22+KDGL) :: KSEC2
+      REAL(KIND=JPRB),DIMENSION(10+2*(KLEV+1)) :: PSEC2
 !               real parameter for GRIB section 2
-      INTEGER,DIMENSION(2) ::  KSEC3
+      INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC3
 !               parameter for grib section 3 bip map section
 
-      REAL(KIND=8),DIMENSION(2) :: PSEC3
+      REAL(KIND=JPRB),DIMENSION(2) :: PSEC3
 !               real parameter for GRIB section 3 missing data value
 !
-      INTEGER,DIMENSION(42) ::  KSEC4
-      INTEGER :: KFCC
+      INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4
+      INTEGER(KIND=JPIM) :: KFCC
 !
-      INTEGER,DIMENSION(KLONG) :: IARRAY
+      INTEGER(KIND=JPIM),DIMENSION(KLONG) :: IARRAY
 !              tableau d entier contenant le champ compacte
-      REAL(KIND=8),DIMENSION(KLONG) ::   PSEC4
+      REAL(KIND=JPRB),DIMENSION(KLONG) ::   PSEC4
 !
-      INTEGER :: KULOUT=6
-      INTEGER :: KCHALU
-      INTEGER :: IWORD
-      INTEGER :: ILENP, ILENG,IARG
-      INTEGER :: IBAV, IRET ,IREPON, IDERCZ
-      REAL(KIND=8) :: ZMAX,ZMIN
+      INTEGER(KIND=JPIM) :: KULOUT=6
+      INTEGER(KIND=JPIM) :: KCHALU
+      INTEGER(KIND=JPIM) :: IWORD
+      INTEGER(KIND=JPIM) :: ILENP, ILENG,IARG
+      INTEGER(KIND=JPIM) :: IBAV, IRET ,IREPON, IDERCZ
+      REAL(KIND=JPRB) :: ZMAX,ZMIN
       CHARACTER (LEN=1) :: HOPER ='D'
 !                pour dire ce que l'on fait du compactage
 !

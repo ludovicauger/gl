@@ -55,19 +55,21 @@
 !                  JMA  jan 06
 !------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !                         Nb de bits pour les entiers 64 sur FA
-        INTEGER,PARAMETER  :: JPINTLEN=8
+        INTEGER(KIND=JPIM),PARAMETER  :: JPINTLEN=8
 !                         Nb de fichiers fullpos pouvant etre lus arbitraire
-        INTEGER,PARAMETER  :: JPMAX=20
+        INTEGER(KIND=JPIM),PARAMETER  :: JPMAX=20
 
 !                        fichier de directive
 !
-        INTEGER :: ILEC=97
-        INTEGER :: INUMOD
-        INTEGER :: ISCI
-        INTEGER :: ISCIZ
-        INTEGER :: IHCTPI
+        INTEGER(KIND=JPIM) :: ILEC=97
+        INTEGER(KIND=JPIM) :: INUMOD
+        INTEGER(KIND=JPIM) :: ISCI
+        INTEGER(KIND=JPIM) :: ISCIZ
+        INTEGER(KIND=JPIM) :: IHCTPI
         CHARACTER (LEN=4) :: CAT
         CHARACTER (LEN=5) :: CATS
         CHARACTER (LEN=5) :: CATZ
@@ -83,28 +85,28 @@
 !
 !                                Fichier d'entree
 !
-        INTEGER  :: IUFD=11
-        INTEGER  :: INIMES=1
-        INTEGER  :: IBARP=1
-        INTEGER  :: IREP,IBARI,ILGA,IPOSEX
-        INTEGER  :: INLATI,INXLON,INIVER
-        INTEGER  :: JI,JJ
-        REAL(KIND=8) :: PLONW,PLATS,PLONE,PLATN
-        INTEGER  :: ICHAAL
-        INTEGER  :: ICHALU
+        INTEGER(KIND=JPIM) :: IUFD=11
+        INTEGER(KIND=JPIM) :: INIMES=1
+        INTEGER(KIND=JPIM) :: IBARP=1
+        INTEGER(KIND=JPIM) :: IREP,IBARI,ILGA,IPOSEX
+        INTEGER(KIND=JPIM) :: INLATI,INXLON,INIVER
+        INTEGER(KIND=JPIM) :: JI,JJ
+        REAL(KIND=JPRB) :: PLONW,PLATS,PLONE,PLATN
+        INTEGER(KIND=JPIM) :: ICHAAL
+        INTEGER(KIND=JPIM) :: ICHALU
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST
         LOGICAL  ::  LLOUT
         LOGICAL  ::  LLEXIST,LLEXISTN
-        REAL(KIND=8),DIMENSION(18) ::  ZGEOM
+        REAL(KIND=JPRB),DIMENSION(18) ::  ZGEOM
         CHARACTER (LEN=16)   :: CADRE
 !
-        INTEGER KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATE(11)
 !    Interface 64 bits avec l' auxilaire  :
-        INTEGER(KIND=JPINTLEN) IDIM_64(5)
-        INTEGER(KIND=JPINTLEN) IDATE_64(11)
+        INTEGER(KIND=JPINTLEN) :: IDIM_64(5)
+        INTEGER(KIND=JPINTLEN) :: IDATE_64(11)
 !
 !        Fichier de sortie
-        INTEGER            ::  IULSOR,IREPON
+        INTEGER(KIND=JPIM) :: IULSOR,IREPON
         CHARACTER(LEN=128) ::  CLFSOR
         CHARACTER (LEN=1)  :: CLMSOR='w'
         CHARACTER(LEN=128) , DIMENSION(JPMAX) :: CLFSORT
@@ -112,27 +114,27 @@
         CHARACTER (LEN=12 )   :: CDOMT
 !                          domaine
 !       pour la namelist
-        INTEGER  :: IN
-        INTEGER  :: NBDOM
+        INTEGER(KIND=JPIM) :: IN
+        INTEGER(KIND=JPIM) :: NBDOM
         CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
         CHARACTER  (LEN=24) :: CDNOM
-        INTEGER  :: IULNAM=4
+        INTEGER(KIND=JPIM) :: IULNAM=4
       NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,                        &
      & CLFSORT,CHOPER,ISCI,ISCIZ,IHCTPI
 !      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
 !
 !
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-        INTEGER              ::  KFCC
+        INTEGER(KIND=JPIM) :: KFCC
 !                 KFCC = KSEC4(2) for GRIB data section 4
 !
 
 !
-        INTEGER              :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 !
 
 !       0.0 INITIALISATION MODELE/GRIB et Bavard ou pas

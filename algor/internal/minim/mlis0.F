@@ -1,7 +1,7 @@
       subroutine mlis0 (n,simul,prosca,xn,fn,fpn,t,tmin,tmax,d,g,       &
      &                  amd,amf,imp,io,logic,nap,napmax,x,niter,ztemp)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ----
 !
@@ -29,42 +29,57 @@
 !
 ! --- arguments
 !
-      external simul,prosca
-      integer n,imp,io,logic,nap,napmax,niter
-      REAL(KIND=8) :: fn,fpn,t,tmin,tmax,amd,amf
-      type (control_vector) :: xn,d,g,x
+      EXTERNAL :: simul,prosca
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: imp
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: logic
+      INTEGER(KIND=JPIM) :: nap
+      INTEGER(KIND=JPIM) :: napmax
+      INTEGER(KIND=JPIM) :: niter
+      REAL(KIND=JPRB) :: fn
+      REAL(KIND=JPRB) :: fpn
+      REAL(KIND=JPRB) :: t
+      REAL(KIND=JPRB) :: tmin
+      REAL(KIND=JPRB) :: tmax
+      REAL(KIND=JPRB) :: amd
+      REAL(KIND=JPRB) :: amf
+      type (control_vector) :: xn
+      type (control_vector) :: d
+      type (control_vector) :: g
+      type (control_vector) :: x
 !
 ! --- variables locales
 !
-      integer i,indic,indica,indicd
-      REAL(KIND=8) :: tesf,tesd,tg,fg,fpg,td,ta
-      REAL(KIND=8) :: fa,fpa,d2,f,fp,ffn,fd,fpd,                        &
-     & z,test,barmin,barmul,barmax,barr,gauche,droite,                  &
-     & taa,ps,zmaxp
+      INTEGER(KIND=JPIM) :: i,indic,indica,indicd
+      REAL(KIND=JPRB) :: tesf,tesd,tg,fg,fpg,td,ta
+      REAL(KIND=JPRB) :: fa,fpa,d2,f,fp,ffn,fd,fpd
+      REAL(KIND=JPRB) :: z,test,barmin,barmul,barmax,barr
+      REAL(KIND=JPRB) :: gauche,droite,taa,ps,zmaxp
       type (control_vector) :: ztemp
 
 !
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MLIS0',0,ZHOOK_HANDLE)
-      if (.not.(n.gt.0 .and. fpn.lt.0.0_8 .and. t.gt.0.0_8              &
-     & .and. tmax.gt.0.0_8 .and. amf.gt.0.0_8                           &
-     & .and. amd.gt.amf .and. amd.lt.1.0_8)) then
+      if (.not.(n.gt.0 .and. fpn.lt.0.0_JPRB .and. t.gt.0.0_JPRB        &
+     & .and. tmax.gt.0.0_JPRB .and. amf.gt.0.0_JPRB                     &
+     & .and. amd.gt.amf .and. amd.lt.1.0_JPRB)) then
         logic=6
         goto 999
       endif
 
       tesf=amf*fpn
       tesd=amd*fpn
-      barmin=0.01_8
-      barmul=5.0_8
-      barmax=0.3_8
+      barmin=0.01_JPRB
+      barmul=5.0_JPRB
+      barmax=0.3_JPRB
       barr=barmin
-      td=0.0_8
-      tg=0.0_8
+      td=0.0_JPRB
+      tg=0.0_JPRB
       fg=fn
       fpg=fpn
-      ta=0.0_8
+      ta=0.0_JPRB
       fa=fn
       fpa=fpn
       call prosca (n,d,d,ps)
@@ -81,8 +96,8 @@
       endif
 
       do
-        if (fn+t*fpn.lt.fn+0.9_8*t*fpn) exit
-        t=2.0_8*t
+        if (fn+t*fpn.lt.fn+0.9_JPRB*t*fpn) exit
+        t=2.0_JPRB*t
       enddo
 
       indica=1
@@ -129,7 +144,7 @@
           indicd=indic
           logic=0
           if (imp.ge.4) write (io,1004) t,indic
-          t=tg+0.1_8*(td-tg)
+          t=tg+0.1_JPRB*(td-tg)
           go to 905
       endif
 !
@@ -178,8 +193,8 @@
 !              extrapolation
 !
         taa=t
-        gauche=(1.0_8+barmin)*t
-        droite=10.0_8*t
+        gauche=(1.0_JPRB+barmin)*t
+        droite=10.0_JPRB*t
         call ecube (t,f,fp,ta,fa,fpa,gauche,droite)
         ta=taa
         if(t.ge.tmax) then
@@ -194,7 +209,7 @@
  500  continue
       if(indica.le.0) then
           ta=t
-          t=0.9_8*tg+0.1_8*td
+          t=0.9_JPRB*tg+0.1_JPRB*td
       else
         test=barr*(td-tg)
         gauche=tg+test
@@ -222,12 +237,12 @@
 !
 ! --- faut-il continuer ?
 !
-      if (td.ne.0.0_8) then
+      if (td.ne.0.0_JPRB) then
       if (td-tg.ge.tmin) then
 !
 !     --- limite de precision machine (arret de secours) ?
 !
-      ztemp=0.0_8
+      ztemp=0.0_JPRB
 !OCL NOALIAS
       do i=1,d%nsizel
           z=xn%data(i)+t*d%data(i)
@@ -249,7 +264,7 @@
 !     si tg=0, xn = xn_depart,
 !     sinon on prend xn=x_gauche qui fait decroitre f
 !
-      if (tg.ne.0.0_8) then
+      if (tg.ne.0.0_JPRB) then
       fn=fg
       xn%data = xn%data + tg * d%data
 

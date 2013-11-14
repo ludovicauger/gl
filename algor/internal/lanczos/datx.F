@@ -1,18 +1,21 @@
       SUBROUTINE DATX(N,DA,DX,INCX,DY,INCY)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !       dy := da*dx
 !
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: DA
-      INTEGER         INCX, INCY, N
+      REAL(KIND=JPRB) :: DA
+      INTEGER(KIND=JPIM) :: INCX
+      INTEGER(KIND=JPIM) :: INCY
+      INTEGER(KIND=JPIM) :: N
 !     .. Array Arguments ..
-      REAL(KIND=8) :: DX(*), DY(*)
+      REAL(KIND=JPRB) :: DX(*)
+      REAL(KIND=JPRB) :: DY(*)
 !     .. Local Scalars ..
-      INTEGER         I, IX, IY, M, MP1
+      INTEGER(KIND=JPIM) :: I, IX, IY, M, MP1
 !     .. Executable Statements ..
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DATX',0,ZHOOK_HANDLE)

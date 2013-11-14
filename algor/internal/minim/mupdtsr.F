@@ -1,14 +1,17 @@
       subroutine mupdtsr (sscale,inmemo,n,m,nrz)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !         arguments
 !
       IMPLICIT NONE
 !
-      integer nrz,n,m
-      logical sscale,inmemo
+      INTEGER(KIND=JPIM) :: nrz
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: m
+      LOGICAL :: sscale
+      LOGICAL :: inmemo
 !----
 !
 !     This routine has to return:

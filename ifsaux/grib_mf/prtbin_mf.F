@@ -1,5 +1,5 @@
       SUBROUTINE PRTBIN_MF (KIN,KNBIT,KOUT,KERR)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !**** PRTBIN - Binary to decimal conversion.
@@ -75,9 +75,13 @@
 !
 !
       IMPLICIT NONE
-      INTEGER KIN, KNBIT, KOUT, KERR
 !
-      INTEGER J101, IK, IMASC, ITEMP
+      INTEGER(KIND=JPIM) :: KIN
+      INTEGER(KIND=JPIM) :: KNBIT
+      INTEGER(KIND=JPIM) :: KOUT
+      INTEGER(KIND=JPIM) :: KERR
+!
+      INTEGER(KIND=JPIM) :: J101, IK, IMASC, ITEMP
 !
 !
 !
@@ -146,4 +150,4 @@
  9000 FORMAT (1H ,'PRTBIN : Binary number too long - ',I3,' bits.')
 !
       IF (LHOOK) CALL DR_HOOK('PRTBIN_MF',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE PRTBIN_MF

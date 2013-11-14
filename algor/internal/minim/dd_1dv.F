@@ -2,7 +2,7 @@
      &               aux,jmin,jmax,                                     &
      &               precos,diag,alpha,ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -31,18 +31,25 @@
 !
 !         arguments
 !
-      logical sscale
-      integer n,nm,jmin,jmax
-      REAL(KIND=8) :: depl(n),precos,diag(n),alpha(nm),                 &
-     &     ybar(n,n),sbar(n,n),                                         &
-     &     aux(n)
-      external prosca,ctonb_1dv,ctcab_1dv
+      LOGICAL :: sscale
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: nm
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      REAL(KIND=JPRB) :: depl(n)
+      REAL(KIND=JPRB) :: precos
+      REAL(KIND=JPRB) :: diag(n)
+      REAL(KIND=JPRB) :: alpha(nm)
+      REAL(KIND=JPRB) :: ybar(n,n)
+      REAL(KIND=JPRB) :: sbar(n,n)
+      REAL(KIND=JPRB) :: aux(n)
+      EXTERNAL :: prosca,ctonb_1dv,ctcab_1dv
 !
 !         variables locales
 !
-      integer jfin,i,j,jp
-      REAL(KIND=8) :: r
-      REAL(KIND=8) :: ps
+      INTEGER(KIND=JPIM) :: jfin,i,j,jp
+      REAL(KIND=JPRB) :: r
+      REAL(KIND=JPRB) :: ps
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DD_1DV',0,ZHOOK_HANDLE)

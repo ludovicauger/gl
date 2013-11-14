@@ -1,7 +1,7 @@
       subroutine dd (prosca,ctonb,ctcab,n,sscale,nm,depl,aux,jmin,jmax, &
      &               precos,diag,alpha,ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -30,17 +30,24 @@
 !
 !         arguments
 !
-      logical sscale
-      integer n,nm,jmin,jmax
-      REAL(KIND=8) :: precos,alpha(nm)
-      type (control_vector) :: depl,diag,aux
-      type (control_vector),dimension(nm) :: ybar,sbar
-      external prosca,ctonb,ctcab
+      LOGICAL :: sscale
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: nm
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      REAL(KIND=JPRB) :: precos
+      REAL(KIND=JPRB) :: alpha(nm)
+      type (control_vector) :: depl
+      type (control_vector) :: diag
+      type (control_vector) :: aux
+      type (control_vector),dimension(nm) :: ybar
+      type (control_vector),dimension(nm) :: sbar
+      EXTERNAL :: prosca,ctonb,ctcab
 !
 !         variables locales
 !
-      integer jfin,i,j,jp
-      REAL(KIND=8) :: r,ps
+      INTEGER(KIND=JPIM) :: jfin,i,j,jp
+      REAL(KIND=JPRB) :: r,ps
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DD',0,ZHOOK_HANDLE)

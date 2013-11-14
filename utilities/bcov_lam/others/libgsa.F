@@ -12,39 +12,49 @@
 !        Author : F. Bouttier ECMWF Oct 96     upgraded Apr 97
 !        Modification: 98-03-03 L. Berre: adaptation to ALADIN
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: ppL
+      REAL(KIND=JPRB) :: ppL
 ! new array for logarithmic plot
-      REAL(KIND=8) :: pcovlog(kdim,kdim,0:jlogmax)
+      REAL(KIND=JPRB) :: pcovlog(kdim,kdim,0:jlogmax)
 
-      INTEGER,PARAMETER :: jplun=67
-      INTEGER :: KDIM,NFLEV,NSMAX,NDGL,JLOGMAX
-      REAL(KIND=8) :: pcov(kdim,kdim,0:nsmax)
-      REAL(KIND=8) :: zcorsp(0:nsmax),zvar
-      REAL(KIND=8) :: zpp(nflev,nflev)
-      integer kintl,kintlev(nflev)
-      integer nsdiag
-      character(len=*) :: cdtit,cdtag
-      character clev*2,cfile*20
-      INTEGER :: IK,IL,JJ,JK,JL,JLOG,JN
-      REAL(KIND=8) :: PPDELTAX,ZLSC,ZUNIT,ZVARP,ZVARLAP,ZZZ
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      INTEGER(KIND=JPIM) :: KDIM
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NDGL
+      INTEGER(KIND=JPIM) :: JLOGMAX
+      REAL(KIND=JPRB) :: pcov(kdim,kdim,0:nsmax)
+      REAL(KIND=JPRB) :: zcorsp(0:nsmax),zvar
+      REAL(KIND=JPRB) :: zpp(nflev,nflev)
+      INTEGER(KIND=JPIM) :: kintl
+      INTEGER(KIND=JPIM) :: kintlev(nflev)
+      INTEGER(KIND=JPIM) :: nsdiag
+      CHARACTER(LEN=*) :: cdtit
+      CHARACTER(LEN=*) :: cdtag
+      CHARACTER(LEN=2) :: clev
+      CHARACTER(LEN=20) :: cfile
+      INTEGER(KIND=JPIM) :: IK,IL,JJ,JK,JL,JLOG,JN
+      REAL(KIND=JPRB) :: PPDELTAX
+      REAL(KIND=JPRB) :: ZLSC,ZUNIT,ZVARP,ZVARLAP,ZZZ
 
 ! new variables for the length scales calculations
-      REAL(KIND=8) :: pcovlap(0:nsmax)
-      REAL(KIND=8) :: zk
+      REAL(KIND=JPRB) :: pcovlap(0:nsmax)
+      REAL(KIND=JPRB) :: zk
 !
 !     ccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 !
       nsdiag=nsmax
 !
-      ppL=ndgl*ppdeltax/1000.0_8
+      ppL=ndgl*ppdeltax/1000.0_JPRB
 !
 !        0. Calculate 3D-logarithmic arrays
 !
       print*,'!!!PB diacov : jlogmax : ',jlogmax
       do jlog=0,jlogmax
-        zk=exp(jlog/10.0_8)
+        zk=exp(jlog/10.0_JPRB)
         ik=int(zk)
       print*,'!!!PB diacov : jlog, ik, nsmax : ',jlog,ik,nsmax
         if (ik.lt.nsmax) then
@@ -92,7 +102,7 @@
       close(jplun)
       if(kdim==nflev+1)then
         print*,' Ps stdev (hPa):',                                      &
-     &         sqrt(sum(pcov(nflev+1,nflev+1,:)) )*1013.0_8
+     &         sqrt(sum(pcov(nflev+1,nflev+1,:)) )*1013.0_JPRB
       endif
 !
 !        1.75. Plot length scale profile
@@ -105,15 +115,16 @@
       write(jplun,*) ' ''length scale profile of ',cdtit,''' '
       do jl=1,nflev
 
-        zvar=2.0_8*sum(pcov(jl,jl,:))
+        zvar=2.0_JPRB*sum(pcov(jl,jl,:))
 
         do jn=0,nsmax
-          pcovlap(jn)= (REAL(jn,KIND=8)**2) * pcov(jl,jl,jn)
+          pcovlap(jn)= (REAL(jn,KIND=JPRB)**2) * pcov(jl,jl,jn)
         enddo
 
         zvarlap=sum(pcovlap(:))
 
-        zlsc = ( (2.0_8*nsmax+2.0_8)*ppdeltax/(4.0_8*asin(1.0_8)) )     &
+        zlsc = ( (2.0_JPRB*nsmax+2.0_JPRB)*                             &
+     &            ppdeltax/(4.0_JPRB*asin(1.0_JPRB)) )                  &
      &       * sqrt(zvar/zvarlap)
 
         write(jplun,fmt='(i4,2x,g15.6)')                                &
@@ -121,12 +132,13 @@
       enddo
 
       if(kdim==nflev+1)then
-        zvar=2.0_8*sum(pcov(nflev+1,nflev+1,:))
+        zvar=2.0_JPRB*sum(pcov(nflev+1,nflev+1,:))
         do jn=0,nsmax
-          pcovlap(jn)= (REAL(jn,KIND=8)**2) * pcov(nflev+1,nflev+1,jn)
+          pcovlap(jn)= (REAL(jn,KIND=JPRB)**2)*pcov(nflev+1,nflev+1,jn)
         enddo
         zvarlap=sum(pcovlap(:))
-        zlsc = ( (2.0_8*nsmax+2.0_8)*ppdeltax/(4.0_8*asin(1.0_8)) )     &
+        zlsc = ( (2.0_JPRB*nsmax+2.0_JPRB)*                             &
+     &            ppdeltax/(4.0_JPRB*asin(1.0_JPRB)) )                  &
      &       * sqrt(zvar/zvarlap)
         write(jplun,fmt='(i4,2x,g15.6)')                                &
      &            nflev,zlsc
@@ -143,16 +155,16 @@
       open(jplun,file=cfile)
       write(jplun,*) nsmax+1,nflev,0,1,nsmax,nflev
       if((cdtag=='v').or.(cdtag=='d').or.(cdtag=='du'))then
-        zunit=1.E-6_8
+        zunit=1.E-6_JPRB
         write(jplun,*) ' ''wavenumber n'',''model level'', ',           &
      &               ' ''',cdtit,' stdev/1.E-6'''
       else
         if((cdtag=='q').or.(cdtag=='qu'))then
-          zunit=1.E-5_8
+          zunit=1.E-5_JPRB
           write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
      &               ' ''',cdtit,' stdev/1.E-5'''
         else
-          zunit=1.0_8
+          zunit=1.0_JPRB
           write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
      &               ' ''',cdtit,' stdev'''
         endif
@@ -170,18 +182,19 @@
       print*,'   write standard errors on file ',cfile
       open(jplun,file=cfile)
       write(jplun,*) jlogmax+1,nflev,                                   &
-     &                ppL/4.0_8,1,ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev
+     &                ppL/4.0_JPRB,1,ppL/                               &
+     ^                   (4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
       if((cdtag=='v').or.(cdtag=='d').or.(cdtag=='du'))then
-        zunit=1.E-6_8
+        zunit=1.E-6_JPRB
         write(jplun,*) ' ''horizontal scale in km'',''model level'', ', &
      &               ' ''',cdtit,' stdev/1.E-6'''
       else
         if((cdtag=='q').or.(cdtag=='qu'))then
-          zunit=1.E-5_8
+          zunit=1.E-5_JPRB
           write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
      &               ' ''',cdtit,' stdev/1.E-5'''
         else
-          zunit=1.0_8
+          zunit=1.0_JPRB
           write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
      &               ' ''',cdtit,' stdev'''
         endif
@@ -227,7 +240,8 @@
         print*,'   write correls with lev ',clev,', file ',cfile
         open(jplun,file=cfile)
         write(jplun,*) jlogmax+1,nflev,                                 &
-     &           ppL/4.0_8,1,ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev
+     &           ppL/4.0_JPRB,1,ppL/                                    &
+     &              (4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
         write(jplun,*) ' ''horizontal scale in km'',''model level'', ', &
      &           ' ''',cdtit,' cors at lev ',clev,''''
         do jj=1,nflev
@@ -246,7 +260,7 @@
         print*,'   write Ps (not lnPs) stdevs on file ',cfile
         open(jplun,file=cfile)
         do jn=0,nsmax
-          write(jplun,*) jn,1013.0_8*sqrt(pcov(nflev+1,nflev+1,jn))
+          write(jplun,*) jn,1013.0_JPRB*sqrt(pcov(nflev+1,nflev+1,jn))
         enddo
         close(jplun)
 !
@@ -285,7 +299,7 @@
       do jl=1,kintl
         il=kintlev(jl)
         write(clev,fmt='(i2.2)') il
-        zcorsp(:)=0.0_8
+        zcorsp(:)=0.0_JPRB
         zcorsp(0:min(nsmax,nsdiag))=pcov(il,il,0:min(nsmax,nsdiag))
 !
 !cf no rescaling by total variance
@@ -311,13 +325,13 @@
 !c         5.2 Horizontal variance spectra for ps if applicable
 !
       if(kdim==nflev+1)then
-        zcorsp(:)=0.0_8
+        zcorsp(:)=0.0_JPRB
         zcorsp(0:min(nsmax,nsdiag))=                                    &
      &      pcov(nflev+1,nflev+1,0:min(nsmax,nsdiag))
 !
 !cf no rescaling by total variance
 !       zvar=sum(zcorsp(:))
-        zvar=1.0_8
+        zvar=1.0_JPRB
 !
 !         convert variance spectrum into representation of correlation
         do jn=0,nsdiag
@@ -347,18 +361,26 @@
 !      output : pcov = covariance matrices
 !               kret = ok if 0, not found if 1
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER, PARAMETER :: jplun=67
-      INTEGER :: KDIM,NSMAX,KPAR,KRET
-      REAL(KIND=8) :: pcov(kdim,kdim,0:nsmax)
-      character(len=*) :: cfile
-      character clid*8,clcom*70
-      logical llverb,llfound
-      INTEGER :: ICHECK,ICOR1,ICOR2,IDATE,IDIM1,IDIM2,ILENDEF
-      INTEGER :: INBMAT,INBSET,IORIG,IPAR1,IPAR2,ISETDIST
-      INTEGER :: ITIME,ITYPMAT,IWEIGHT
-      INTEGER :: JJ,JK,JN,JSET
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      INTEGER(KIND=JPIM) :: KDIM
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: KPAR
+      INTEGER(KIND=JPIM) :: KRET
+      REAL(KIND=JPRB) :: pcov(kdim,kdim,0:nsmax)
+      CHARACTER(LEN=*) :: cfile
+      CHARACTER(LEN=8) :: clid
+      CHARACTER(LEN=70) :: clcom
+      LOGICAL :: llverb,llfound
+      INTEGER(KIND=JPIM) :: ICHECK,ICOR1,ICOR2,IDATE
+      INTEGER(KIND=JPIM) :: IDIM1,IDIM2,ILENDEF
+      INTEGER(KIND=JPIM) :: INBMAT,INBSET,IORIG
+      INTEGER(KIND=JPIM) :: IPAR1,IPAR2,ISETDIST
+      INTEGER(KIND=JPIM) :: ITIME,ITYPMAT,IWEIGHT
+      INTEGER(KIND=JPIM) :: JJ,JK,JN,JSET
 !
 !         1. Open and read GSA header
 !
@@ -417,7 +439,7 @@
         kret=0
       else
         print*,' Warning - could not find matrix set.'
-        pcov(:,:,:)=0.0_8
+        pcov(:,:,:)=0.0_JPRB
         kret=1
       endif
       return
@@ -435,23 +457,30 @@
 !      output : pcov = covariance matrices
 !               kret = ok if 0, not found if 1
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER, PARAMETER :: jplun=67
-      INTEGER :: NSPEC2,NFLEV,NSMAX,KRET
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: sq(nflev  ,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev  ,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      character(len=*) :: cfile
-      character clid*10,clcom*70
-      logical llverb
-      INTEGER :: ICHECK,ICOR1,ICOR2,IDATE,IDGL,IDGUX,IDIM1,IDIM2
-      INTEGER :: IDLON,IDLUX,IFLEV,IISMAX,ILENDEF,IMSMAX
-      INTEGER :: INBMAT,INBSET,IORIG,IPAR1,IPAR2,IPPI,IRET
-      INTEGER :: ISETDIST,ITIME,ITYPMAT,IWEIGHT
-      INTEGER :: JJ,JK,JN
-      REAL(KIND=8) :: ZLAT0,ZLAT1,ZLAT2,ZLON0,ZLON1,ZLON2
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      INTEGER(KIND=JPIM) :: NSPEC2
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: KRET
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: sq(nflev  ,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      CHARACTER(LEN=*) :: cfile
+      CHARACTER(LEN=10) :: clid
+      CHARACTER(LEN=70) :: clcom
+      LOGICAL :: llverb
+      INTEGER(KIND=JPIM) :: ICHECK,ICOR1,ICOR2,IDATE,IDGL,IDGUX
+      INTEGER(KIND=JPIM) :: IDIM1,IDIM2
+      INTEGER(KIND=JPIM) :: IDLON,IDLUX,IFLEV,IISMAX,ILENDEF,IMSMAX
+      INTEGER(KIND=JPIM) :: INBMAT,INBSET,IORIG,IPAR1,IPAR2,IPPI,IRET
+      INTEGER(KIND=JPIM) :: ISETDIST,ITIME,ITYPMAT,IWEIGHT
+      INTEGER(KIND=JPIM) :: JJ,JK,JN
+      REAL(KIND=JPRB) :: ZLAT0,ZLAT1,ZLAT2,ZLON0,ZLON1,ZLON2
 !
 !         1. Open and read GSA header
 !

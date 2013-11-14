@@ -1,6 +1,6 @@
       SUBROUTINE UNPAGB ( KPDATA, PFDATA, PMIN, PMAX, KBITS, PSCALE,    &
      &                    KLENG, LDARPE )
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !********************************************************************
@@ -47,24 +47,27 @@
 !                defini comme un tableau d'entiers representes sur
 !                autant de bits que les reels.
 !
-      INTEGER, PARAMETER :: JP_STRIDE = JPDBLR / JP_SIMPLE_ENTIER
+      INTEGER(KIND=JPIM),PARAMETER :: JP_STRIDE=JPDBLR/JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the
 ! real argument which is real and on 64 bits ... it's a trick : we unpack
 ! KPDATA to PFDATA in the same area, but we are kind enought to have a
 ! stride of 2 to access KPDATA ... ! (see also packgb.F)
 !
-      INTEGER KLENG, KBITS
+      INTEGER(KIND=JPIM) :: KLENG
+      INTEGER(KIND=JPIM) :: KBITS
 !
-      INTEGER KPDATA (JP_STRIDE*KLENG)
+      INTEGER(KIND=JPIM) :: KPDATA (JP_STRIDE*KLENG)
 !
-      REAL (KIND=JPDBLR) PMIN, PMAX, PSCALE
+      REAL (KIND=JPDBLR) :: PMIN
+      REAL (KIND=JPDBLR) :: PMAX
+      REAL (KIND=JPDBLR) :: PSCALE
 !
-      REAL (KIND=JPDBLR) PFDATA (KLENG)
+      REAL (KIND=JPDBLR) :: PFDATA (KLENG)
 !
-      INTEGER J, II, IAUXI1, IAUXI2
+      INTEGER(KIND=JPIM) :: J, II, IAUXI1, IAUXI2
 !
-      LOGICAL LDARPE
+      LOGICAL :: LDARPE
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('UNPAGB',0,ZHOOK_HANDLE)
@@ -118,4 +121,4 @@
       ENDIF
 !
       IF (LHOOK) CALL DR_HOOK('UNPAGB',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE UNPAGB

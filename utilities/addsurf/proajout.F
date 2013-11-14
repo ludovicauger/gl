@@ -41,31 +41,33 @@
 !        JMA 14/12/2007 clean
 !------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !                         Nb de bits pour les entiers 64 sur FA
-         INTEGER,PARAMETER  :: JPINTLEN=8
+        INTEGER(KIND=JPIM),PARAMETER :: JPINTLEN=8
 !                                Fichier d'entree
 !
-        INTEGER  :: IUFD=11
-        INTEGER  :: IUFDA=12
-        INTEGER  :: INUMER=13
+        INTEGER(KIND=JPIM) :: IUFD=11
+        INTEGER(KIND=JPIM) :: IUFDA=12
+        INTEGER(KIND=JPIM) :: INUMER=13
 !
-        INTEGER  :: INLATI,INXLON
-        INTEGER  :: INLATIA,INXLONA
-        INTEGER  :: IGUX,ILUX
-        INTEGER  :: IGUXA,ILUXA
-        INTEGER  :: JJ
-        INTEGER  :: IREP
-        INTEGER  :: INIV,INIVA
+        INTEGER(KIND=JPIM) :: INLATI,INXLON
+        INTEGER(KIND=JPIM) :: INLATIA,INXLONA
+        INTEGER(KIND=JPIM) :: IGUX,ILUX
+        INTEGER(KIND=JPIM) :: IGUXA,ILUXA
+        INTEGER(KIND=JPIM) :: JJ
+        INTEGER(KIND=JPIM) :: IREP
+        INTEGER(KIND=JPIM) :: INIV,INIVA
         LOGICAL  :: LBON,LBONA
 
         CHARACTER (LEN=16)   :: CADRE
         CHARACTER (LEN=16)   :: CADREA
 !
-        INTEGER KDATE(11)
-        INTEGER KDATEA(11)
+        INTEGER(KIND=JPIM) :: KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATEA(11)
 
-        INTEGER   :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 !
         WRITE(KULOUT,*) ''
         WRITE(KULOUT,*) ' --------------------------------------'

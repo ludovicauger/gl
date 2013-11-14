@@ -7,11 +7,12 @@
 !
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: PYTHAG
+      REAL(KIND=JPRB) :: PYTHAG
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: A, B
+      REAL(KIND=JPRB) :: A
+      REAL(KIND=JPRB) :: B
 !     .. Local Scalars ..
-      REAL(KIND=8) :: P, R, S, T, U
+      REAL(KIND=JPRB) :: P, R, S, T, U
 !     .. Executable Statements ..
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('PYTHAG',0,ZHOOK_HANDLE)
@@ -19,10 +20,10 @@
       IF (P.EQ.0.0E0) GO TO 40
       R = (MIN(ABS(A),ABS(B))/P)**2
    20 CONTINUE
-      T = 4.0_8 + R
-      IF (T.EQ.4.0_8) GO TO 40
+      T = 4.0_JPRB + R
+      IF (T.EQ.4.0_JPRB) GO TO 40
       S = R/T
-      U = 1.0_8 + 2.0_8*S
+      U = 1.0_JPRB + 2.0_JPRB*S
       P = U*P
       R = (S/U)**2*R
       GO TO 20

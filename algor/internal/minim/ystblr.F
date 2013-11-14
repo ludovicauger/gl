@@ -14,11 +14,15 @@
 !
 !         arguments
 !
+      USE PARKIND1, ONLY : JPIM, JPRB
+!
       IMPLICIT NONE
 !
-      logical store
-      integer n,j
-      real ybar(n),sbar(n)
+      LOGICAL :: store
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: j
+      REAL(KIND=JPRB) :: ybar(n)
+      REAL(KIND=JPRB) :: sbar(n)
 !
 !RJ: does not feel right
       CALL ABOR1("where I in ystblr? zRJ") !RJ-debug

@@ -84,7 +84,7 @@
 
       REAL(KIND=4) :: value(2)
       REAL(KIND=4) :: val(2)
-      INTEGER                n_precision,   nval,   nvalue
+      INTEGER :: n_precision,   nval,   nvalue
 
       val(1) = 1.0_4
       val(2) = 1.0_4
@@ -118,8 +118,9 @@
       NR_COMPAT_EC = -nval
       RETURN
 
-      END
-
+      ENDFUNCTION NR_COMPAT_EC
+!
+!
       FUNCTION ND_COMPAT_EC(value)
 
       IMPLICIT NONE
@@ -131,7 +132,7 @@
 
 
 
-      INTEGER            n_precision,   nval,   nvalue
+      INTEGER :: n_precision,   nval,   nvalue
 
       val(1) = 1.0_8
       val(2) = 1.0_8
@@ -163,4 +164,4 @@
      &         nvalue, 'Bytes, should be ', nval, ')'
 
       ND_COMPAT_EC = -nval
-      END
+      ENDFUNCTION ND_COMPAT_EC

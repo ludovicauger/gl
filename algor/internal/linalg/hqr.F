@@ -1,15 +1,22 @@
       SUBROUTINE HQR(NM,N,LOW,IGH,H,WR,WI,IERR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !  RESTORED CORRECT INDICES OF LOOPS (200,210,230,240). (9/29/89 BSG)
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,K,L,M,N,EN,LL,MM,NA,NM,IGH,ITN,ITS,LOW,MP2,ENM2,IERR
-      REAL(KIND=8) :: H(NM,N),WR(N),WI(N)
-      REAL(KIND=8) :: P,Q,R,S,T,W,X,Y,ZZ,NORM,TST1,TST2
-      LOGICAL NOTLAS
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: I,J,K,L,M,EN,LL,MM,NA,ITN,ITS,MP2,ENM2
+      REAL(KIND=JPRB) :: H(NM,N)
+      REAL(KIND=JPRB) :: WR(N)
+      REAL(KIND=JPRB) :: WI(N)
+      REAL(KIND=JPRB) :: P,Q,R,S,T,W,X,Y,ZZ,NORM,TST1,TST2
+      LOGICAL :: NOTLAS
 !
 !     this subroutine is a translation of the algol procedure hqr,
 !     num. math. 14, 219-231(1970) by martin, peters, and wilkinson.
@@ -64,7 +71,7 @@
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('HQR',0,ZHOOK_HANDLE)
       IERR = 0
-      NORM = 0.0_8
+      NORM = 0.0_JPRB
       K = 1
 !     .......... store roots isolated by balanc
 !                and compute matrix norm ..........
@@ -76,11 +83,11 @@
          K = I
          IF (I .GE. LOW .AND. I .LE. IGH) GO TO 50
          WR(I) = H(I,I)
-         WI(I) = 0.0_8
+         WI(I) = 0.0_JPRB
    50 CONTINUE
 !
       EN = IGH
-      T = 0.0_8
+      T = 0.0_JPRB
       ITN = 30*N
 !     .......... search for next eigenvalues ..........
    60 IF (EN .LT. LOW) GO TO 1001
@@ -93,7 +100,7 @@
          L = EN + LOW - LL
          IF (L .EQ. LOW) GO TO 100
          S = ABS(H(L-1,L-1)) + ABS(H(L,L))
-         IF (S .EQ. 0.0_8) S = NORM
+         IF (S .EQ. 0.0_JPRB) S = NORM
          TST1 = S
          TST2 = TST1 + ABS(H(L,L-1))
          IF (TST2 .EQ. TST1) GO TO 100
@@ -113,9 +120,9 @@
   120 H(I,I) = H(I,I) - X
 !
       S = ABS(H(EN,NA)) + ABS(H(NA,ENM2))
-      X = 0.75_8 * S
+      X = 0.75_JPRB * S
       Y = X
-      W = -0.4375_8 * S * S
+      W = -0.4375_JPRB * S * S
   130 ITS = ITS + 1
       ITN = ITN - 1
 !     .......... look for two consecutive small
@@ -142,9 +149,9 @@
   150 MP2 = M + 2
 !
       DO 160 I = MP2, EN
-         H(I,I-2) = 0.0_8
+         H(I,I-2) = 0.0_JPRB
          IF (I .EQ. MP2) GO TO 160
-         H(I,I-3) = 0.0_8
+         H(I,I-3) = 0.0_JPRB
   160 CONTINUE
 !     .......... double qr step involving rows l to en and
 !                columns m to en ..........
@@ -153,10 +160,10 @@
          IF (K .EQ. M) GO TO 170
          P = H(K,K-1)
          Q = H(K+1,K-1)
-         R = 0.0_8
+         R = 0.0_JPRB
          IF (NOTLAS) R = H(K+2,K-1)
          X = ABS(P) + ABS(Q) + ABS(R)
-         IF (X .EQ. 0.0_8) GO TO 260
+         IF (X .EQ. 0.0_JPRB) GO TO 260
          P = P / X
          Q = Q / X
          R = R / X
@@ -211,22 +218,22 @@
       GO TO 70
 !     .......... one root found ..........
   270 WR(EN) = X + T
-      WI(EN) = 0.0_8
+      WI(EN) = 0.0_JPRB
       EN = NA
       GO TO 60
 !     .......... two roots found ..........
-  280 P = (Y - X) / 2.0_8
+  280 P = (Y - X) / 2.0_JPRB
       Q = P * P + W
       ZZ = SQRT(ABS(Q))
       X = X + T
-      IF (Q .LT. 0.0_8) GO TO 320
+      IF (Q .LT. 0.0_JPRB) GO TO 320
 !     .......... real pair ..........
       ZZ = P + SIGN(ZZ,P)
       WR(NA) = X + ZZ
       WR(EN) = WR(NA)
-      IF (ZZ .NE. 0.0_8) WR(EN) = X - W / ZZ
-      WI(NA) = 0.0_8
-      WI(EN) = 0.0_8
+      IF (ZZ .NE. 0.0_JPRB) WR(EN) = X - W / ZZ
+      WI(NA) = 0.0_JPRB
+      WI(EN) = 0.0_JPRB
       GO TO 330
 !     .......... complex pair ..........
   320 WR(NA) = X + P

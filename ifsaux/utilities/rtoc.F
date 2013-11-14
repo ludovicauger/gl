@@ -19,18 +19,19 @@
 !
 !-----------------------------------------------------------------------
 !
+      USE PARKIND1, ONLY : JPIM
       implicit none
-      integer n
+      INTEGER(KIND=JPIM) :: n
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
 !#ifdef F90
 !      real(8) real_v(n)
 !#else
-      real(kind=8)  real_v(n)
+      REAL(KIND=8) :: real_v(n)
 !#endif
-      character*(*) char_v
-      integer i
+      CHARACTER(LEN=*) :: char_v
+      INTEGER(KIND=JPIM) :: i
 
       do i=1,n
          char_v(i:i) = char(int(real_v(i)))
       enddo
-      END
+      ENDSUBROUTINE rtoc

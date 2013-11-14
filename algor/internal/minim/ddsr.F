@@ -1,7 +1,7 @@
       subroutine ddsr (proscar,ctonbr,ctcabr,n,sscale,nm,depl,aux,jmin, &
      &                 jmax,precos,diag,alpha,ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -16,17 +16,25 @@
 !
       IMPLICIT NONE
 !
-      logical sscale
-      integer n,nm,jmin,jmax
-      REAL(KIND=8) :: depl(n),precos,diag(n),alpha(nm),ybar(n),sbar(n), &
-     &     aux(n)
-      external proscar,ctonbr,ctcabr
+      LOGICAL :: sscale
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: nm
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      REAL(KIND=JPRB) :: depl(n)
+      REAL(KIND=JPRB) :: precos
+      REAL(KIND=JPRB) :: diag(n)
+      REAL(KIND=JPRB) :: alpha(nm)
+      REAL(KIND=JPRB) :: ybar(n)
+      REAL(KIND=JPRB) :: sbar(n)
+      REAL(KIND=JPRB) :: aux(n)
+      EXTERNAL :: proscar,ctonbr,ctcabr
 !
 !         variables locales
 !
-      integer jfin,i,j,jp
-      REAL(KIND=8) :: r
-      REAL(KIND=8) :: ps
+      INTEGER(KIND=JPIM) :: jfin,i,j,jp
+      REAL(KIND=JPRB) :: r
+      REAL(KIND=JPRB) :: ps
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DDSR',0,ZHOOK_HANDLE)

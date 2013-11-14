@@ -1,13 +1,21 @@
       SUBROUTINE RG(NM,N,PA,PWR,PWI,MATZ,PZ,KIV1,PFV1,IERR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER N,NM,IS1,IS2,IERR,MATZ
-      REAL(KIND=8) :: PA(NM,N),PWR(N),PWI(N),PZ(NM,N),PFV1(N)
-      INTEGER KIV1(N)
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: IS1,IS2
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: MATZ
+      REAL(KIND=JPRB) :: PA(NM,N)
+      REAL(KIND=JPRB) :: PWR(N)
+      REAL(KIND=JPRB) :: PWI(N)
+      REAL(KIND=JPRB) :: PZ(NM,N)
+      REAL(KIND=JPRB) :: PFV1(N)
+      INTEGER(KIND=JPIM) :: KIV1(N)
 !
 !     this subroutine calls the recommended sequence of
 !     subroutines from the eigensystem subroutine package (eispack)

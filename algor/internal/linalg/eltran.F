@@ -1,13 +1,18 @@
       SUBROUTINE ELTRAN(NM,N,LOW,IGH,PA,KINT,PZ)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,N,KL,MM,MP,NM,IGH,LOW,MP1
-      REAL(KIND=8) :: PA(NM,IGH),PZ(NM,N)
-      INTEGER KINT(IGH)
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: I,J,KL,MM,MP,MP1
+      REAL(KIND=JPRB) :: PA(NM,IGH)
+      REAL(KIND=JPRB) :: PZ(NM,N)
+      INTEGER(KIND=JPIM) :: KINT(IGH)
 !
 !     this subroutine is a translation of the algol procedure elmtrans,
 !     num. math. 16, 181-204(1970) by peters and wilkinson.
@@ -55,9 +60,9 @@
       DO 80 J = 1, N
 !
          DO 60 I = 1, N
-   60    PZ(I,J) = 0.0_8
+   60    PZ(I,J) = 0.0_JPRB
 !
-         PZ(J,J) = 1.0_8
+         PZ(J,J) = 1.0_JPRB
    80 CONTINUE
 !
       KL = IGH - LOW - 1
@@ -75,10 +80,10 @@
 !
          DO 130 J = MP, IGH
             PZ(MP,J) = PZ(I,J)
-            PZ(I,J) = 0.0_8
+            PZ(I,J) = 0.0_JPRB
   130    CONTINUE
 !
-         PZ(I,MP) = 1.0_8
+         PZ(I,MP) = 1.0_JPRB
   140 CONTINUE
 !
   200 CONTINUE

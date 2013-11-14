@@ -43,73 +43,75 @@
 !                  JMA 21/03/2010  Introduction Falimu
 !------------------------------------------------------------------
 !
+       USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
        IMPLICIT NONE
 !
        CHARACTER (LEN=16)   :: CADRE
-       INTEGER :: KULA
-       INTEGER :: KCHAAL
-       INTEGER :: KULSOR
-       INTEGER,DIMENSION(11) :: KDATE
+       INTEGER(KIND=JPIM) :: KULA
+       INTEGER(KIND=JPIM) :: KCHAAL
+       INTEGER(KIND=JPIM) :: KULSOR
+       INTEGER(KIND=JPIM),DIMENSION(11) :: KDATE
 !-----------------------------------------------------------------
-       INTEGER,PARAMETER  :: NDGSUR =1
-       INTEGER,PARAMETER  :: NDGSA = 1-NDGSUR
-       INTEGER            :: KDGEN
-       INTEGER            :: KDGSA
+       INTEGER(KIND=JPIM),PARAMETER  :: NDGSUR =1
+       INTEGER(KIND=JPIM),PARAMETER  :: NDGSA = 1-NDGSUR
+       INTEGER(KIND=JPIM) :: KDGEN
+       INTEGER(KIND=JPIM) :: KDGSA
        LOGICAL            :: LLBAVE
 !------------------------------------------------------------------
-       INTEGER              :: KTYPTR
-       REAL(KIND=8) :: PSLAPO
-       REAL(KIND=8) :: PLOCEN
+       INTEGER(KIND=JPIM) :: KTYPTR
+       REAL(KIND=JPRB) :: PSLAPO
+       REAL(KIND=JPRB) :: PLOCEN
 !       REAL                 :: ZSLOPO
-       REAL(KIND=8) :: ZSTRET
-       INTEGER              :: KTRONC
-       INTEGER              :: KDGL
-       INTEGER              :: KNXLON
-       INTEGER, ALLOCATABLE,DIMENSION(:)  :: KNLOPA
-       INTEGER, ALLOCATABLE,DIMENSION(:)  :: KNOZPA
-       REAL(KIND=8), ALLOCATABLE,DIMENSION(:) :: PVALH
-       REAL(KIND=8), ALLOCATABLE,DIMENSION(:) :: PVBH
-       REAL(KIND=8), ALLOCATABLE,DIMENSION(:) :: PSINLA
-       INTEGER        :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON
-       INTEGER                        :: KHTYP
-       INTEGER                         :: KFLEV
-       REAL(KIND=8) :: PREF
+       REAL(KIND=JPRB) :: ZSTRET
+       INTEGER(KIND=JPIM) :: KTRONC
+       INTEGER(KIND=JPIM) :: KDGL
+       INTEGER(KIND=JPIM) :: KNXLON
+       INTEGER(KIND=JPIM),ALLOCATABLE,DIMENSION(:)  :: KNLOPA
+       INTEGER(KIND=JPIM),ALLOCATABLE,DIMENSION(:)  :: KNOZPA
+       REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: PVALH
+       REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: PVBH
+       REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: PSINLA
+       INTEGER(KIND=JPIM) :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON
+       INTEGER(KIND=JPIM) :: KHTYP
+       INTEGER(KIND=JPIM) :: KFLEV
+       REAL(KIND=JPRB) :: PREF
 !
        LOGICAL                         :: LDPOLE
        LOGICAL                         :: LDFICP
-       INTEGER                         :: KQUAD
+       INTEGER(KIND=JPIM) :: KQUAD
 !
-       INTEGER                          :: KINF
-       REAL(KIND=8) :: ZEPS
-       INTEGER                          :: ICHALU
+       INTEGER(KIND=JPIM) :: KINF
+       REAL(KIND=JPRB) :: ZEPS
+       INTEGER(KIND=JPIM) :: ICHALU
        CHARACTER (LEN=8)                :: CDOMT
-       INTEGER                          :: JLEV
-       INTEGER                          :: KULOUT=6
+       INTEGER(KIND=JPIM) :: JLEV
+       INTEGER(KIND=JPIM) :: KULOUT=6
 ! ------------------------------------------------------------------
 !      parametre pour le grib
 !
-       INTEGER,DIMENSION(37) :: KSEC1
+       INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2PL
-       INTEGER,DIMENSION(22) :: KSEC2ML
-       INTEGER,ALLOCATABLE,DIMENSION(:) :: KSEC2GG
+       INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2PL
+       INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2ML
+       INTEGER(KIND=JPIM),ALLOCATABLE,DIMENSION(:) :: KSEC2GG
 !       au plus  22+nombre de latitude
-       REAL(KIND=8),ALLOCATABLE,DIMENSION(:) :: PSEC2
+       REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: PSEC2
 !        au plus    10+2*(nombreniveaxverticaux+1)
 
 !               real parameter for GRIB section 2
-       INTEGER,DIMENSION(2) ::  KSEC3
+       INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC3
 !               parameter for grib section 3 bip map section
 
-       REAL(KIND=8),DIMENSION(2) :: PSEC3
+       REAL(KIND=JPRB),DIMENSION(2) :: PSEC3
 !               real parameter for GRIB section 3 missing data value
 !
-       INTEGER,DIMENSION(42) ::  KSEC4
+       INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4
 !-----------------------------------------------------------------
 
 !
 !
-          ZEPS=1.E-10_8
+          ZEPS=1.E-10_JPRB
 
         LDPOLE=.TRUE.
 !       on considere que l'on traite les poles

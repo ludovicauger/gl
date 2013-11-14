@@ -44,48 +44,51 @@
 !                         JMA aout 2007 augmentation taille Zchamp pour cas KNBITS=0
 !---------------------------------------------------------------------------
 !--
+!
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
-        INTEGER :: KULA
-        INTEGER :: KCHAAL
-        INTEGER :: KNUL
-        INTEGER :: KLAT
-        INTEGER :: KLON
-        INTEGER :: KHCTPI
-        INTEGER , DIMENSION(11):: KDATE
+        INTEGER(KIND=JPIM) :: KULA
+        INTEGER(KIND=JPIM) :: KCHAAL
+        INTEGER(KIND=JPIM) :: KNUL
+        INTEGER(KIND=JPIM) :: KLAT
+        INTEGER(KIND=JPIM) :: KLON
+        INTEGER(KIND=JPIM) :: KHCTPI
+        INTEGER(KIND=JPIM),DIMENSION(11):: KDATE
         CHARACTER (LEN=12) :: CDOMT
         LOGICAL  :: LLBAVE
-        INTEGER :: KCHALU
+        INTEGER(KIND=JPIM) :: KCHALU
 !                nombre de champs
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-        INTEGER ::  KFCC
+        INTEGER(KIND=JPIM) :: KFCC
 !               Compactage KSEC4(2) parameter for GRIB data section 4
 !
         CHARACTER  (LEN=1) :: CHOPER
 !      compactage  C ou K
-        INTEGER :: KULOUT =6
+        INTEGER(KIND=JPIM) :: KULOUT =6
         CHARACTER (LEN=16) :: CDNOMA
         CHARACTER (LEN=4)  :: CDPREF
         CHARACTER (LEN=16)  :: CDSUFF
         LOGICAL :: LDF,LDAVAN,LDEXIS
-        INTEGER :: IC,ILONG,ILONGA
-        INTEGER :: KPOSEX,KNIV,J
-        INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
-        INTEGER :: IREP,IINDIP
+        INTEGER(KIND=JPIM) :: IC,ILONG,ILONGA
+        INTEGER(KIND=JPIM) :: KPOSEX,KNIV,J
+        INTEGER(KIND=JPIM) :: KNGRIB,KNBITS,KSTRON,KPUILA
+        INTEGER(KIND=JPIM) :: IREP,IINDIP
 !
 !      CHAMPS SPECIAUX FLUX/TENSION avec REGROUPEMENT
 !
-        INTEGER,PARAMETER :: NINDIP=4
+        INTEGER(KIND=JPIM),PARAMETER :: NINDIP=4
 !
         LOGICAL,DIMENSION(NINDIP) ::  LINDIP
-        REAL(KIND=8),DIMENSION(KLON,KLAT,NINDIP) :: ZTAMP
+        REAL(KIND=JPRB),DIMENSION(KLON,KLAT,NINDIP) :: ZTAMP
 !
 !       CHAMP LU ET ECRIT peut etre
-        REAL(KIND=8),ALLOCATABLE,DIMENSION(:) :: ZCHAMP
+        REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: ZCHAMP
 !
 !      0.0/ INITIALISATION
 !

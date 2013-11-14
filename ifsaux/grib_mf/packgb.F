@@ -1,5 +1,5 @@
       SUBROUTINE PACKGB ( PFDATA, KPACKD, PREFER, PSCALE, KLENG )
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !********************************************************************
@@ -38,22 +38,23 @@
 !                defini comme un tableau d'entiers representes sur
 !                autant de bits que les reels.
 !
-      INTEGER, PARAMETER :: JP_STRIDE = JPDBLR / JP_SIMPLE_ENTIER
+      INTEGER(KIND=JPIM),PARAMETER :: JP_STRIDE=JPDBLR/JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the
 ! real argument which is real and on 64 bits ... it's a trick : we pack
 ! PFDATA to KPACKD in the same area, but with half bit and we are kind
 ! enough to have a stride of 2 to access KPACKD ... ! (see also unpagb.F)
 !
-      INTEGER KLENG
+      INTEGER(KIND=JPIM) :: KLENG
 !
-      INTEGER KPACKD (JP_STRIDE*KLENG)
+      INTEGER(KIND=JPIM) :: KPACKD (JP_STRIDE*KLENG)
 !
-      REAL (KIND=JPDBLR) PREFER, PSCALE
+      REAL (KIND=JPDBLR) :: PREFER
+      REAL (KIND=JPDBLR) :: PSCALE
 !
-      REAL (KIND=JPDBLR) PFDATA (KLENG)
+      REAL (KIND=JPDBLR) :: PFDATA (KLENG)
 !
-      INTEGER J, II
+      INTEGER(KIND=JPIM) :: J, II
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**
 !     1.  -  STRAIGHT-FORWARD COMPUTING.
@@ -71,4 +72,4 @@
 !$OMP END PARALLEL DO
 !
       IF (LHOOK) CALL DR_HOOK('PACKGB',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE PACKGB

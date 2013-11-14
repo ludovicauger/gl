@@ -1,7 +1,7 @@
       SUBROUTINE MACHAR(IBETA,IT,IRND,NGRD,MACHEP,NEGEP,IEXP,MINEXP,    &
      &                  MAXEXP,EPS,EPSNEG,XMIN,XMAX)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !-----------------------------------------------------------------------
 !     This Fortran 77 subroutine is intended to determine the parameters
@@ -82,19 +82,29 @@
       IMPLICIT NONE
 !-----------------------------------------------------------------------
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: EPS, EPSNEG, XMAX, XMIN
-      INTEGER           IBETA, IEXP, IRND, IT, MACHEP, MAXEXP, MINEXP,  &
-     &                  NEGEP, NGRD
+      REAL(KIND=JPRB) :: EPS
+      REAL(KIND=JPRB) :: EPSNEG
+      REAL(KIND=JPRB) :: XMAX
+      REAL(KIND=JPRB) :: XMIN
+      INTEGER(KIND=JPIM) :: IBETA
+      INTEGER(KIND=JPIM) :: IEXP
+      INTEGER(KIND=JPIM) :: IRND
+      INTEGER(KIND=JPIM) :: IT
+      INTEGER(KIND=JPIM) :: MACHEP
+      INTEGER(KIND=JPIM) :: MAXEXP
+      INTEGER(KIND=JPIM) :: MINEXP
+      INTEGER(KIND=JPIM) :: NEGEP
+      INTEGER(KIND=JPIM) :: NGRD
 !     .. Local Scalars ..
-      REAL(KIND=8) :: A, B, BETA, BETAH, BETAIN, ONE, T, TEMP, TEMP1,   &
+      REAL(KIND=JPRB) :: A, B, BETA, BETAH, BETAIN, ONE, T, TEMP, TEMP1,   &
      &                  TEMPA, TWO, Y, Z, ZERO
-      INTEGER           I, ITEMP, IZ, J, K, MX, NXRES
+      INTEGER(KIND=JPIM) :: I, ITEMP, IZ, J, K, MX, NXRES
 !     .. Statement Functions ..
-      REAL(KIND=8) :: CONV
+      REAL(KIND=JPRB) :: CONV
 !     .. Statement Function definitions ..
 !-----------------------------------------------------------------------
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      CONV(I) = REAL(I,KIND=8)
+      CONV(I) = REAL(I,KIND=JPRB)
       IF (LHOOK) CALL DR_HOOK('MACHAR',0,ZHOOK_HANDLE)
 !     .. Executable Statements ..
       ONE = CONV(1)

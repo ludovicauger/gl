@@ -1,6 +1,6 @@
       SUBROUTINE PURGE(N,LDOBSC,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -28,28 +28,34 @@
 !     %bgn%
       IMPLICIT NONE
 !     .. Parameters ..
-      INTEGER          RETRQ
-      PARAMETER        (RETRQ=2)
-      INTEGER          LMTPRS
-      PARAMETER        (LMTPRS=250)
+      INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
+      INTEGER(KIND=JPIM),PARAMETER :: LMTPRS=250
 !     .. Scalar Arguments ..
-      INTEGER          J, LL, MSGLVL, N
-      LOGICAL          LDOBSC
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: LL
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      LOGICAL :: LDOBSC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ETA(J), OLDETA(J), Q(N), QA(N), R(N), RA(N),      &
-     &                 WRK(N)
+      REAL(KIND=JPRB) :: ETA(J)
+      REAL(KIND=JPRB) :: OLDETA(J)
+      REAL(KIND=JPRB) :: Q(N)
+      REAL(KIND=JPRB) :: QA(N)
+      REAL(KIND=JPRB) :: R(N)
+      REAL(KIND=JPRB) :: RA(N)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS, RNM, &
-     &                 TOL
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
 !     .. Local Scalars ..
-      REAL(KIND=8) :: REPS1, T, TQ, TR
-      INTEGER          I, K, LOOP
+      REAL(KIND=JPRB) :: REPS1, T, TQ, TR
+      INTEGER(KIND=JPIM) :: I, K, LOOP
 !     .. Local Arrays ..
-      REAL(KIND=8) :: COSQR(LMTPRS)
+      REAL(KIND=JPRB) :: COSQR(LMTPRS)
 !     .. External Functions ..
-      REAL(KIND=8),EXTERNAL :: DDOT
-      INTEGER          IDAMAX
+      REAL(KIND=JPRB),EXTERNAL :: DDOT
+      INTEGER(KIND=JPIM) :: IDAMAX
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
      &                 REPS, EPS34
@@ -66,11 +72,11 @@
          CALL PRRULE(J,6,RNM,TOL,K,ABS(ETA(K)),REPS)
       END IF
       IF (MSGLVL.GE.2) THEN
-         CALL PRANGL(J,6,-1.0_8,TOL,EPS,0.0_8,0.0_8,ETA)
+         CALL PRANGL(J,6,-1.0_JPRB,TOL,EPS,0.0_JPRB,0.0_JPRB,ETA)
       END IF
       IF (MSGLVL.GE.1) THEN
          CALL ANGLES(ABS(N),J,RNM,RA,Q,WRK,COSQR)
-         CALL PRANGL(J,6,-1.0_8,TOL,EPS,0.0_8,0.0_8,COSQR)
+         CALL PRANGL(J,6,-1.0_JPRB,TOL,EPS,0.0_JPRB,0.0_JPRB,COSQR)
       END IF
 !     %end%
 !
@@ -88,8 +94,8 @@
 !  ....       Bring in a Lanczos vector t and orthogonalize both r and q
 !              ....       against it
 !
-               TQ = 0.0_8
-               TR = 0.0_8
+               TQ = 0.0_JPRB
+               TR = 0.0_JPRB
                DO 20 I = 1, J - 1
                   CALL STORE(N,RETRQ,I,WRK)
                   T = -DDOT(N,QA,1,WRK,1)
@@ -130,7 +136,7 @@
 !              %bgn%
                IF (MSGLVL.GE.1) THEN
                   CALL ANGLES(N,J,RNM,RA,Q,WRK,COSQR)
-                  IF (RNM.EQ.0.0_8) THEN
+                  IF (RNM.EQ.0.0_JPRB) THEN
                      CALL PRANGL(J,6,RNM,TOL,EPS,TQ/REPS1,              &
      &                           TR/(REPS1*EPS1),COSQR)
                   ELSE

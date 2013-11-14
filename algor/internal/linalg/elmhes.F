@@ -1,14 +1,18 @@
       SUBROUTINE ELMHES(NM,N,LOW,IGH,A,KINT)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,M,N,LA,NM,IGH,KP1,LOW,MM1,MP1
-      REAL(KIND=8) :: A(NM,N)
-      REAL(KIND=8) :: X,Y
-      INTEGER KINT(IGH)
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: I,J,M,LA,KP1,MM1,MP1
+      REAL(KIND=JPRB) :: A(NM,N)
+      REAL(KIND=JPRB) :: X,Y
+      INTEGER(KIND=JPIM) :: KINT(IGH)
 !
 !     this subroutine is a translation of the algol procedure elmhes,
 !     num. math. 12, 349-368(1968) by martin and wilkinson.
@@ -58,7 +62,7 @@
 !
       DO 180 M = KP1, LA
          MM1 = M - 1
-         X = 0.0_8
+         X = 0.0_JPRB
          I = M
 !
          DO 100 J = M, IGH
@@ -82,12 +86,12 @@
             A(J,M) = Y
   120    CONTINUE
 !     .......... end interchange ..........
-  130    IF (X .EQ. 0.0_8) GO TO 180
+  130    IF (X .EQ. 0.0_JPRB) GO TO 180
          MP1 = M + 1
 !
          DO 160 I = MP1, IGH
             Y = A(I,MM1)
-            IF (Y .EQ. 0.0_8) GO TO 160
+            IF (Y .EQ. 0.0_JPRB) GO TO 160
             Y = Y / X
             A(I,MM1) = Y
 !

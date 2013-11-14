@@ -4,11 +4,13 @@
 !     03-12-2007
 !     Read Variable from a file created by olive expirement
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: ppdeltax
-      integer nflev,nsmax,ndgl
-      character cjbtype*8
+      REAL(KIND=JPRB) :: ppdeltax
+      INTEGER(KIND=JPIM) :: nflev,nsmax,ndgl
+      CHARACTER(LEN=8) :: cjbtype
 !
       open(1,file="nam_stat",form="formatted")
 
@@ -41,26 +43,32 @@
 !           F. Bouttier ECMWF Oct 96
 !           L. Berre Meteo-France Mar 98: adaptation to ALD and add q
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: ppdeltax
-      integer nflev,nsmax,ndgl,jlogmax
-      character cjbtype*8
+      REAL(KIND=JPRB) :: ppdeltax
+      INTEGER(KIND=JPIM) :: nflev
+      INTEGER(KIND=JPIM) :: nsmax
+      INTEGER(KIND=JPIM) :: ndgl
+      INTEGER(KIND=JPIM) :: jlogmax
+      CHARACTER(LEN=8) :: cjbtype
 
-      INTEGER, PARAMETER :: jplun=67
-      INTEGER :: IRET
-      REAL(KIND=8),allocatable :: zcov(:,:,:)
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      INTEGER(KIND=JPIM) :: IRET
+      REAL(KIND=JPRB),allocatable :: zcov(:,:,:)
 !
 !     intl is a number of vertical levels
 !     for which diagnostics will be produced
-      INTEGER, PARAMETER :: intl=11
+      INTEGER(KIND=JPIM),PARAMETER :: intl=11
 !
-      integer intlev(nflev)
-      integer jl
-      logical llgsa
-      character cvfile*80
+      INTEGER(KIND=JPIM) :: intlev(nflev)
+      INTEGER(KIND=JPIM) :: jl
+      LOGICAL :: llgsa
+      CHARACTER(LEN=80) :: cvfile
 !     ------------------------------------------------------------------
-      jlogmax=int(10.0_8*log(REAL(nsmax,KIND=8)))
+      jlogmax=int(10.0_JPRB*log(REAL(nsmax,KIND=JPRB)))
 
       llgsa=.true.
       if (cjbtype=='NONSEP93') then
@@ -228,30 +236,33 @@
 !
 !                          F. Bouttier ECMWF Oct 96
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER, PARAMETER :: jplun=67
-      INTEGER :: KDIM,NSMAX
-      REAL(KIND=8) :: pcov(kdim,kdim,0:nsmax)
-      REAL(KIND=8) :: zmat(kdim,kdim),zvec(kdim,kdim),zval(kdim)
-      character(len=*) :: cdtag
-      character cfile*20
-      INTEGER :: J1,J2,JN
-      REAL(KIND=8) :: ZAVG,ZMAX,ZZZ
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      INTEGER(KIND=JPIM) :: KDIM
+      INTEGER(KIND=JPIM) :: NSMAX
+      REAL(KIND=JPRB) :: pcov(kdim,kdim,0:nsmax)
+      REAL(KIND=JPRB) :: zmat(kdim,kdim),zvec(kdim,kdim),zval(kdim)
+      CHARACTER(LEN=*) :: cdtag
+      CHARACTER(LEN=20) :: cfile
+      INTEGER(KIND=JPIM) :: J1,J2,JN
+      REAL(KIND=JPRB) :: ZAVG,ZMAX,ZZZ
 !
 !         1. Check symmetry
 !
       print*,'    checking symmetry'
       do jn=0,nsmax
-        zmax=0.0_8
-        zavg=0.0_8
+        zmax=0.0_JPRB
+        zavg=0.0_JPRB
         do j1=1,kdim
-          zavg=zavg+pcov(j1,j1,jn)/REAL(kdim,KIND=8)
+          zavg=zavg+pcov(j1,j1,jn)/REAL(kdim,KIND=JPRB)
           do j2=1,j1-1
             zmax=max(zmax, abs(pcov(j1,j2,jn)-pcov(j2,j1,jn)) )
           enddo
         enddo
-        if (zmax>zavg*1.E-4_8) print*,' Warning :',                       &
+        if (zmax>zavg*1.E-4_JPRB) print*,' Warning :',                  &
      &    ' nonsymmetric at n=',jn,' maxdiff=',zmax
       enddo
 !
@@ -265,17 +276,17 @@
         zmat(:,:)=pcov(:,:,jn)
         call eigenmd(zmat,zvec,zval,kdim)
         if (zval(kdim)<tiny(zzz)) then
-          if(abs(zval(kdim))<zval(1)*1.E-4_8)then
+          if(abs(zval(kdim))<zval(1)*1.E-4_JPRB)then
             print*,' Warning: weakly nondefpos n=',jn,                  &
      &             ' mineigval=',zval(kdim)
-            write(jplun,*) jn,999.0_8
+            write(jplun,*) jn,999.0_JPRB
           elseif(abs(zval(kdim)*zval(1))<tiny(zzz))then
             print*,' ERROR - null covariances at n=',jn
-            write(jplun,*) jn,0.0_8
+            write(jplun,*) jn,0.0_JPRB
           else
             print*,' ERROR - strongly negative at n=',jn,               &
      &             ' minaxeigvals=',zval(kdim),zval(1)
-            write(jplun,*) jn,999.0_8
+            write(jplun,*) jn,999.0_JPRB
           endif
         else
           write(jplun,*) jn,zval(1)/zval(kdim)
@@ -298,14 +309,18 @@
 !                               matrix PMATRIX
 !                   PEIGENV  -  Sorted square roots of the eigenvalues
 !                               in descending order
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      integer, intent(in) :: kdim
-      REAL(KIND=8), intent(in)  :: pmatrix(kdim,kdim)
-      REAL(KIND=8), intent(out) :: pmodes(kdim,kdim),peigenv(kdim)
-      REAL(KIND=8) :: za(kdim,kdim),zwork(kdim*kdim),zeigval(kdim)
-      INTEGER :: INFO,IWORK
-      INTEGER :: J1,J2
+      INTEGER(KIND=JPIM),INTENT(IN) :: kdim
+      REAL(KIND=JPRB),INTENT(IN)  :: pmatrix(kdim,kdim)
+      REAL(KIND=JPRB),INTENT(OUT) :: pmodes(kdim,kdim)
+      REAL(KIND=JPRB),INTENT(OUT) :: peigenv(kdim)
+      REAL(KIND=JPRB) :: za(kdim,kdim),zwork(kdim*kdim),zeigval(kdim)
+      INTEGER(KIND=JPIM) :: INFO,IWORK
+      INTEGER(KIND=JPIM) :: J1,J2
 !
 !       1. Solve eigenproblem
 !
@@ -325,13 +340,13 @@
 !
       do j1=1,kdim
         j2=kdim-j1+1
-        if(zeigval(j2).gt.0.0_8)then
+        if(zeigval(j2).gt.0.0_JPRB)then
           peigenv(j1)=sqrt(zeigval(j2))
         else
           peigenv(j1)=-sqrt(-zeigval(j2))
         endif
         pmodes(:,j1)=za(:,j2)
-        if(pmodes(kdim,j1)<0.0_8) pmodes(:,j1)=-pmodes(:,j1)
+        if(pmodes(kdim,j1)<0.0_JPRB) pmodes(:,j1)=-pmodes(:,j1)
       enddo
 !
       return

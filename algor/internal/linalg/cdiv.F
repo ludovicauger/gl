@@ -5,11 +5,16 @@
 !
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: AR,AI,BR,BI,CR,CI
+      REAL(KIND=JPRB) :: AR
+      REAL(KIND=JPRB) :: AI
+      REAL(KIND=JPRB) :: BR
+      REAL(KIND=JPRB) :: BI
+      REAL(KIND=JPRB) :: CR
+      REAL(KIND=JPRB) :: CI
 !
 !     complex division, (cr,ci) = (ar,ai)/(br,bi)
 !
-      REAL(KIND=8) :: S,ARS,AIS,BRS,BIS
+      REAL(KIND=JPRB) :: S,ARS,AIS,BRS,BIS
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('CDIV',0,ZHOOK_HANDLE)
       S = ABS(BR) + ABS(BI)

@@ -1,10 +1,15 @@
       function rdot(n,x,incx,y,incy)
+      USE PARKIND1, ONLY : JPIM, JPRB
       IMPLICIT NONE
-      INTEGER :: N,INCX,INCY
-      REAL(KIND=8) :: x(n*incx),y(n*incy),RDOT
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: INCX
+      INTEGER(KIND=JPIM) :: INCY
+      REAL(KIND=JPRB) :: x(n*incx)
+      REAL(KIND=JPRB) :: y(n*incy)
+      REAL(KIND=JPRB) :: RDOT
       INTEGER :: IX,IY,J
-      REAL(KIND=8) :: ZDOT
-      zdot=0.0_8
+      REAL(KIND=JPRB) :: ZDOT
+      zdot=0.0_JPRB
       ix=1
       iy=1
       do j=1,n
@@ -14,4 +19,4 @@
       enddo
       rdot=zdot
       return
-      end
+      endfunction rdot

@@ -1,13 +1,15 @@
       FUNCTION I2X(N)
 !
+      USE PARKIND1, ONLY : JPIM
+!
       IMPLICIT NONE
 !
-      CHARACTER*6 :: I2X
+      CHARACTER(LEN=6) :: I2X
 !     .. Scalar Arguments ..
-      INTEGER                  N
+      INTEGER(KIND=JPIM) :: N
 !     .. Local Scalars ..
-      INTEGER                  I, J, K
-      CHARACTER*16             XDIGIT
+      INTEGER(KIND=JPIM) :: I, J, K
+      CHARACTER(LEN=16) :: XDIGIT
 !     .. Data statements ..
       DATA                     XDIGIT/'0123456789abcdef'/
 !     .. Executable Statements ..

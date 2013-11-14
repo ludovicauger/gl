@@ -14,7 +14,7 @@
      &                       amd,amf,imp,io,logic,nap,napmax,x,niter,   &
      &                       ifail)
 !AUTOPROMOTE
-       USE PARKIND1, ONLY : JPRB
+       USE PARKIND1, ONLY : JPIM, JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ----
 !
@@ -51,32 +51,54 @@
 
       IMPLICIT NONE
 
-      integer ksat, n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo
-      REAL(KIND=8) :: p1d_b_evec (n1d_x,n1d_x)
-      REAL(KIND=8) :: p1d_x_fg   (n1d_x)
-      REAL(KIND=8) :: p1d_b_eval (n1d_x)
-      REAL(KIND=8) :: p1d_x_sigb (n1d_x)
-      REAL(KIND=8) :: p1d_x_xt   (n1d_z)
-      REAL(KIND=8) :: p1d_y      (n1d_y)
-      REAL(KIND=8) :: p1d_r_inv  (n1d_y,n1d_y)
-      REAL(KIND=8) :: xj_o (0:n_max), xj_b (0:n_max)
-      REAL(KIND=8) :: dj_n       (n_max)
-      REAL(KIND=8) :: dj         (n1d_x)
+      INTEGER(KIND=JPIM) :: ksat
+      INTEGER(KIND=JPIM) :: n1d_x
+      INTEGER(KIND=JPIM) :: n1d_y,n1d_z
+      INTEGER(KIND=JPIM) :: n_max
+      INTEGER(KIND=JPIM) :: knumb
+      INTEGER(KIND=JPIM) :: kstglo
+      REAL(KIND=JPRB) :: p1d_b_evec (n1d_x,n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_fg   (n1d_x)
+      REAL(KIND=JPRB) :: p1d_b_eval (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_sigb (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_xt   (n1d_z)
+      REAL(KIND=JPRB) :: p1d_y      (n1d_y)
+      REAL(KIND=JPRB) :: p1d_r_inv  (n1d_y,n1d_y)
+      REAL(KIND=JPRB) :: xj_o (0:n_max)
+      REAL(KIND=JPRB) :: xj_b (0:n_max)
+      REAL(KIND=JPRB) :: dj_n       (n_max)
+      REAL(KIND=JPRB) :: dj         (n1d_x)
 
-      external prosca
-      integer n,imp,io,logic,nap,napmax,niter,ifail
-      REAL(KIND=8) :: xn(n),fn,fpn,t,tmin,tmax,d(n),g(n),amd,amf,x(n)
+      EXTERNAL :: prosca
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: imp
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: logic
+      INTEGER(KIND=JPIM) :: nap
+      INTEGER(KIND=JPIM) :: napmax
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: ifail
+      REAL(KIND=JPRB) :: xn(n)
+      REAL(KIND=JPRB) :: fn
+      REAL(KIND=JPRB) :: fpn
+      REAL(KIND=JPRB) :: t
+      REAL(KIND=JPRB) :: tmin
+      REAL(KIND=JPRB) :: tmax
+      REAL(KIND=JPRB) :: d(n)
+      REAL(KIND=JPRB) :: g(n)
+      REAL(KIND=JPRB) :: amd
+      REAL(KIND=JPRB) :: amf
+      REAL(KIND=JPRB) :: x(n)
 
 !
 ! --- variables locales
 !
-      integer i,indic,indica,indicd
-      REAL(KIND=8) :: tesf,tesd,tg,fg,fpg,td,ta,fa,fpa,d2,f,fp,         &
-     & ffn,fd,fpd,                                                      &
-     & z,test,barmin,barmul,barmax,barr,gauche,droite,                  &
-     & taa
-      REAL(KIND=8) :: ps
+      INTEGER(KIND=JPIM) :: i,indic,indica,indicd
+      REAL(KIND=JPRB) :: tesf,tesd,tg,fg,fpg,td,ta,fa,fpa,d2,f,fp
+      REAL(KIND=JPRB) :: ffn,fd,fpd
+      REAL(KIND=JPRB) :: z,test,barmin,barmul,barmax,barr
+      REAL(KIND=JPRB) :: gauche,droite,taa
+      REAL(KIND=JPRB) :: ps
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
  1000 format (/4x,9h mlis0   ,4x,4hfpn=,e10.3,4h d2=,e9.2,              &
@@ -91,22 +113,22 @@
  1007 format (/4x,6h mlis0,10x,"tmin forced to tmax")
  1008 format (/4x,6h mlis0,10x,"inconsistent call")
       IF (LHOOK) CALL DR_HOOK('MLIS0_1DV',0,ZHOOK_HANDLE)
-      if (n.gt.0 .and. fpn.lt.0.0_8 .and. t.gt.0.0_8                    &
-     & .and. tmax.gt.0.0_8 .and. amf.gt.0.0_8                           &
-     & .and. amd.gt.amf .and. amd.lt.1.0_8) go to 5
+      if (n.gt.0 .and. fpn.lt.0.0_JPRB .and. t.gt.0.0_JPRB              &
+     & .and. tmax.gt.0.0_JPRB .and. amf.gt.0.0_JPRB                     &
+     & .and. amd.gt.amf .and. amd.lt.1.0_JPRB) go to 5
       logic=6
       go to 999
     5 tesf=amf*fpn
       tesd=amd*fpn
-      barmin=0.01_8
-      barmul=5.0_8
-      barmax=0.3_8
+      barmin=0.01_JPRB
+      barmul=5.0_JPRB
+      barmax=0.3_JPRB
       barr=barmin
-      td=0.0_8
-      tg=0.0_8
+      td=0.0_JPRB
+      tg=0.0_JPRB
       fg=fn
       fpg=fpn
-      ta=0.0_8
+      ta=0.0_JPRB
       fa=fn
       fpa=fpn
       call prosca (n,d,d,ps)
@@ -119,8 +141,8 @@
       if (t.le.tmax) go to 20
       if (imp.gt.0) write (io,1007)
       tmin=tmax
-   20 if (fn+t*fpn.lt.fn+0.9_8*t*fpn) go to 30
-      t=2.0_8*t
+   20 if (fn+t*fpn.lt.fn+0.9_JPRB*t*fpn) go to 30
+      t=2.0_JPRB*t
       go to 20
    30 indica=1
       logic=0
@@ -191,7 +213,7 @@
           indicd=indic
           logic=0
           if (imp.ge.4) write (io,1004) t,indic
-          t=tg+0.1_8*(td-tg)
+          t=tg+0.1_JPRB*(td-tg)
           go to 905
       endif
 !
@@ -235,13 +257,13 @@
   350 tg=t
       fg=f
       fpg=fp
-      if(td.ne.0.0_8) go to 500
+      if(td.ne.0.0_JPRB) go to 500
 !
 !              extrapolation
 !
       taa=t
       gauche=(1.+barmin)*t
-      droite=10.0_8*t
+      droite=10.0_JPRB*t
       call ecube_1dv (t,f,fp,ta,fa,fpa,gauche,droite)
       ta=taa
       if(t.lt.tmax) go to 900
@@ -253,7 +275,7 @@
 !
   500 if(indica.le.0) then
           ta=t
-          t=0.9_8*tg+0.1_8*td
+          t=0.9_JPRB*tg+0.1_JPRB*td
           go to 900
       endif
       test=barr*(td-tg)
@@ -279,7 +301,7 @@
 !
 ! --- faut-il continuer ?
 !
-      if (td.eq.0.0_8) go to 950
+      if (td.eq.0.0_JPRB) go to 950
       if (td-tg.lt.tmin) go to 920
 !
 !     --- limite de precision machine (arret de secours) ?
@@ -300,7 +322,7 @@
 !     si tg=0, xn = xn_depart,
 !     sinon on prend xn=x_gauche qui fait decroitre f
 !
-      if (tg.eq.0.0_8) go to 940
+      if (tg.eq.0.0_JPRB) go to 940
       fn=fg
       do 930 i=1,n
   930 xn(i)=xn(i)+tg*d(i)

@@ -1,6 +1,6 @@
       SUBROUTINE oldBUFR_OPEN(kunit, cdfilnam, cdmode,                  &
      &                        kinfo, kinfo_len, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -24,28 +24,28 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      character*(*), intent(in) :: cdfilnam ! Filename
-      character*(*), intent(in) :: cdmode   ! Open mode: 'r'=read,
+      CHARACTER(LEN=*), intent(in) :: cdfilnam ! Filename
+      CHARACTER(LEN=*), intent(in) :: cdmode   ! Open mode: 'r'=read,
                                             ! 'w'=write, 'a'=append
-      integer, intent(in)  :: kinfo_len     ! Length of the info vector
+      INTEGER(KIND=JPIM), intent(in)  :: kinfo_len     ! Length of the info vector
 !***  Output variables
-      integer, intent(out) :: kunit         ! PBIO file pointer
-      integer, intent(out) :: kret          ! Return code
+      INTEGER(KIND=JPIM), intent(out) :: kunit         ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(out) :: kret          ! Return code
                                             !  0 = OK
                                             ! -1 = Couldn't open file
                                             ! -2 = Invalid file name
                                             ! -3 = Invalid open mode
                                             ! -4 = Invalid BUFR-file
-      integer, intent(out) ::                                           &
-     &     kinfo(kinfo_len)     ! Information vector (if mode='r')
+      INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
+                                ! Information vector (if mode='r')
                                 ! (1) = BUFR-file length in bytes
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      logical ll_open_read, ll_buffer_data, ll_file_exist
-      integer j ,iret_pbio
-      integer ifile_size, iedition
-      integer i_info(2), i_tmp(8)
+      LOGICAL :: ll_open_read, ll_buffer_data, ll_file_exist
+      INTEGER(KIND=JPIM) :: j ,iret_pbio
+      INTEGER(KIND=JPIM) :: ifile_size, iedition
+      INTEGER(KIND=JPIM) :: i_info(2), i_tmp(8)
 
 !-----------------------------------------------------------------------
 !
@@ -128,4 +128,3 @@
 
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_OPEN',1,ZHOOK_HANDLE)
       END SUBROUTINE oldBUFR_OPEN
-

@@ -37,60 +37,63 @@
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !------------------------------------------------------------------------
 !--
+!
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
-        INTEGER :: KULA
-        INTEGER :: KCHAAL
-        INTEGER :: KULSOR
-        INTEGER              :: KTRONC
-        INTEGER              :: KDGL
-        INTEGER              :: KNXLON
-        INTEGER              :: KLEV
-        INTEGER , DIMENSION(11):: KDATE
+        INTEGER(KIND=JPIM) :: KULA
+        INTEGER(KIND=JPIM) :: KCHAAL
+        INTEGER(KIND=JPIM) :: KULSOR
+        INTEGER(KIND=JPIM) :: KTRONC
+        INTEGER(KIND=JPIM) :: KDGL
+        INTEGER(KIND=JPIM) :: KNXLON
+        INTEGER(KIND=JPIM) :: KLEV
+        INTEGER(KIND=JPIM),DIMENSION(11):: KDATE
         CHARACTER (LEN=8) :: CDOMT
         LOGICAL  :: LLBAVE
         LOGICAL  :: LDFICP
 !        point aux poles ou pas
-        INTEGER :: KCHALU
+        INTEGER(KIND=JPIM) :: KCHALU
 !                nombre de champs
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2PL
-       INTEGER,DIMENSION(22) :: KSEC2ML
-       INTEGER,DIMENSION(22+KDGL) :: KSEC2GG
-       INTEGER,DIMENSION(22+KDGL) :: KSEC2
-       REAL(KIND=8),DIMENSION(10+2*(KLEV+1)) :: PSEC2
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2PL
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2ML
+        INTEGER(KIND=JPIM),DIMENSION(22+KDGL) :: KSEC2GG
+        INTEGER(KIND=JPIM),DIMENSION(22+KDGL) :: KSEC2
+        REAL(KIND=JPRB),DIMENSION(10+2*(KLEV+1)) :: PSEC2
 !               real parameter for GRIB section 2
-        INTEGER,DIMENSION(2) ::  KSEC3
+        INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC3
 !               parameter for grib section 3 bip map section
 
-        REAL,DIMENSION(2)    :: PSEC3
+        REAL(KIND=JPRB),DIMENSION(2)    :: PSEC3
 !               real parameter for GRIB section 3 missing data value
 !
-       INTEGER,DIMENSION(42) ::  KSEC4
+        INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4
 !
-        INTEGER  :: KFCC
-        INTEGER :: KULOUT =6
+        INTEGER(KIND=JPIM) :: KFCC
+        INTEGER(KIND=JPIM) :: KULOUT =6
         CHARACTER (LEN=16) :: CDNOMA
         CHARACTER (LEN=4)  :: CDPREF
         CHARACTER (LEN=16)  :: CDSUFF
         LOGICAL :: LDF,LDAVAN,LDEXIS
-        INTEGER :: IC,ILONG
-        INTEGER :: KPOSEX,KNIV,J
-        INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
-        INTEGER :: IREP,IINDIP,INDEX,JGL,JLON
+        INTEGER(KIND=JPIM) :: IC,ILONG
+        INTEGER(KIND=JPIM) :: KPOSEX,KNIV,J
+        INTEGER(KIND=JPIM) :: KNGRIB,KNBITS,KSTRON,KPUILA
+        INTEGER(KIND=JPIM) :: IREP,IINDIP,INDEX,JGL,JLON
 !
 !       CHAMP LU ET ECRIT peut etre
 !
-       REAL(KIND=8),DIMENSION(MAX((KTRONC+2)*(KTRONC+1),                &
+       REAL(KIND=JPRB),DIMENSION(MAX((KTRONC+2)*(KTRONC+1),             &
      &                             KNXLON*(KDGL+2)))::ZC
-       REAL(KIND=8),DIMENSION(MAX((KTRONC+2)*(KTRONC+1),                &
+       REAL(KIND=JPRB),DIMENSION(MAX((KTRONC+2)*(KTRONC+1),             &
      &                             KNXLON*(KDGL+2)))::ZCN
 !                Necessaire pour les index
-       INTEGER,DIMENSION(0:KTRONC)       :: IASMO
-       INTEGER,DIMENSION(0:KTRONC)       :: ISPZERO
-       INTEGER,DIMENSION((KTRONC+1)*(KTRONC+1)):: ISPINDX
-       INTEGER                       :: KLONGML,KLONGPL,KLONGPG
+       INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)       :: IASMO
+       INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)       :: ISPZERO
+       INTEGER(KIND=JPIM),DIMENSION((KTRONC+1)*(KTRONC+1)):: ISPINDX
+       INTEGER(KIND=JPIM) :: KLONGML,KLONGPL,KLONGPG
 !
 !      0.0/ INITIALISATION
 !
@@ -98,8 +101,8 @@
         KLONGML= (KTRONC+2)*(KTRONC+1)
         KLONGPL= (KTRONC+2)*(KTRONC+1)
         KLONGPG= KNXLON*(KDGL+2)
-        ZC=0.0_8
-        ZCN=0.0_8
+        ZC=0.0_JPRB
+        ZCN=0.0_JPRB
 !
 !               PREPARATION DES ARRANGEMENTs d'INDICE
 !                 CALCUL FAIT UNE SEULE FOIS

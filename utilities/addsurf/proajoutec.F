@@ -52,44 +52,48 @@
 !       JMA  3/12/2007    re clean mais du coup moins clair ,:)
 !------------------------------------------------------------------
 !
-        IMPLICIT NONE
-        INTEGER  :: IUFD
-        INTEGER  :: IUFDA
-        INTEGER  :: KREP, KNGRIB, KNBITS, KSTRON, KPUILA
-        LOGICAL  :: LDEXIS , LDCOSP ,LDEXISA,LLBON
-        INTEGER  :: INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
-
-        INTEGER,PARAMETER :: INB=60
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
-        INTEGER  :: INLATI,INXLON,INIV
-        INTEGER  :: JI,JF,IREP
+        IMPLICIT NONE
+        INTEGER(KIND=JPIM) :: IUFD
+        INTEGER(KIND=JPIM) :: IUFDA
+        INTEGER(KIND=JPIM) :: KREP, KNGRIB, KNBITS, KSTRON, KPUILA
+        LOGICAL  :: LDEXIS , LDCOSP ,LDEXISA,LLBON
+        INTEGER(KIND=JPIM) :: INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
+
+        INTEGER(KIND=JPIM),PARAMETER :: INB=60
+!
+        INTEGER(KIND=JPIM) :: INLATI
+        INTEGER(KIND=JPIM) :: INXLON
+        INTEGER(KIND=JPIM) :: INIV
+        INTEGER(KIND=JPIM) :: JI,JF,IREP
         CHARACTER (LEN=4)  :: CDPREF
         CHARACTER (LEN=4),DIMENSION (INB) :: CDPREFM
 
         CHARACTER (LEN=16)  :: CDSUFF
         CHARACTER  (LEN=16),DIMENSION (INB) :: CDSUFM
 
-        INTEGER,DIMENSION (INB) :: NBNIV
+        INTEGER(KIND=JPIM),DIMENSION (INB) :: NBNIV
 !
         LOGICAL ,DIMENSION (INB)       :: LOPC
-        REAL(KIND=8), DIMENSION (INB) :: VPARDFO
+        REAL(KIND=JPRB), DIMENSION (INB) :: VPARDFO
 
-        INTEGER :: NBC
+        INTEGER(KIND=JPIM) :: NBC
 !    nombre de nom de champ sur nameliste
 
-        INTEGER :: JFC,NBNIVEAU
+        INTEGER(KIND=JPIM) :: JFC,NBNIVEAU
 
-        INTEGER  :: IULNAM=4
+        INTEGER(KIND=JPIM) :: IULNAM=4
 
         NAMELIST /NAML/NBC,CDPREFM,CDSUFM,NBNIV,LOPC,VPARDFO
 
         LOGICAL  ::  LLEXISTN ,LFORM
-        INTEGER :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 
 !        champ a lire
 
-         REAL(KIND=8),ALLOCATABLE :: Z_LIRE(:)
-         REAL(KIND=8) :: ZMAX,ZMIN
+         REAL(KIND=JPRB),ALLOCATABLE :: Z_LIRE(:)
+         REAL(KIND=JPRB) :: ZMAX,ZMIN
 
 !        INITIALISATION
 
@@ -106,7 +110,7 @@
          CDSUFM='1234567890123456'
          LOPC=.FALSE.
 !        OPTION PAR DEFAUT ON n ECRASE PAS le CHAMP SI IL Y EST !
-         VPARDFO=0.0_8
+         VPARDFO=0.0_JPRB
 !         Valeur du champ constant
 
 !        TEST PRESENCE NAMELISTE
@@ -136,7 +140,7 @@
         CDSUFF=CDSUFM(JF)
         LFORM=.FALSE.
 ! en general point de grille
-        Z_LIRE=0.0_8
+        Z_LIRE=0.0_JPRB
 !     pour etre sur
 
 !                           controle nb Niveau

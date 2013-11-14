@@ -1,21 +1,25 @@
       SUBROUTINE PRRULE(J,OUNIT,RNM,TOL,KETA,ETAMAX,REPS)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
 !     .. Parameters ..
-      INTEGER           MAXSTP
-      PARAMETER         (MAXSTP=301)
+      INTEGER(KIND=JPIM),PARAMETER :: MAXSTP=301
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: ETAMAX, REPS, RNM, TOL
-      INTEGER           J, KETA, OUNIT
+      REAL(KIND=JPRB) :: ETAMAX
+      REAL(KIND=JPRB) :: REPS
+      REAL(KIND=JPRB) :: RNM
+      REAL(KIND=JPRB) :: TOL
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: KETA
+      INTEGER(KIND=JPIM) :: OUNIT
 !     .. Local Scalars ..
-      INTEGER           I, K
-      CHARACTER*5       PRO
-      CHARACTER*10      DIGIT
-      CHARACTER*(MAXSTP) RULE
+      INTEGER(KIND=JPIM) :: I, K
+      CHARACTER(LEN=5)      :: PRO
+      CHARACTER(LEN=10)     :: DIGIT
+      CHARACTER(LEN=MAXSTP) :: RULE
 !     .. Data statements ..
       DATA              DIGIT/'0123456789'/
 !     .. Executable Statements ..

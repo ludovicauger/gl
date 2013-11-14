@@ -19,18 +19,19 @@
 !
 !-----------------------------------------------------------------------
 !
+      USE PARKIND1, ONLY : JPIM
       implicit none
-      integer K
+      INTEGER(KIND=JPIM) :: K
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
 !#ifdef F90
 !      real(8) Preal_v(K)
 !#else
-      real(kind=8)  Preal_v(K)
+      REAL(KIND=8) :: Preal_v(K)
 !#endif
-      character*(*) cDChar_v
-      integer i
+      CHARACTER(LEN=*) :: cDChar_v
+      INTEGER(KIND=JPIM) :: i
 
       do i=1,K
          Preal_v(i) = ichar(cdChar_v(i:i))
       enddo
-      END
+      ENDSUBROUTINE ctor

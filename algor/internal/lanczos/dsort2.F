@@ -1,18 +1,19 @@
       SUBROUTINE DSORT2(N,ARRAY1,ARRAY2)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !     .... Sort array1 and array2 into increasing order for array1
 !
 !     .. Scalar Arguments ..
-      INTEGER           N
+      INTEGER(KIND=JPIM) :: N
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ARRAY1(0:N-1), ARRAY2(0:N-1)
+      REAL(KIND=JPRB) :: ARRAY1(0:N-1)
+      REAL(KIND=JPRB) :: ARRAY2(0:N-1)
 !     .. Local Scalars ..
-      REAL(KIND=8) :: TEMP
-      INTEGER           I, IGAP, J
+      REAL(KIND=JPRB) :: TEMP
+      INTEGER(KIND=JPIM) :: I, IGAP, J
 !     .. Executable Statements ..
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE

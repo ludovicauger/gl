@@ -29,27 +29,30 @@
 !        JMA 20/03/06  changement pour vraie oh pour CTPINI numod 174 173
 !        JMA 02/08/06 introduction reseau 18h pour CTPINI numod 174 173
 !-------------------------------------------------------------------
+!
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
-        INTEGER,DIMENSION(11) :: KDATE
-        INTEGER :: KNUMOD
-        INTEGER :: KSCI
-        INTEGER :: KSCIZ
-        INTEGER :: KHCTPI
-        REAL(KIND=8) :: PLATS
-        REAL(KIND=8) :: PLATN
-        REAL(KIND=8) :: PLONW
-        REAL(KIND=8) :: PLONE
-        INTEGER :: KNXLON
-        INTEGER :: KNLATI
+        INTEGER(KIND=JPIM),DIMENSION(11) :: KDATE
+        INTEGER(KIND=JPIM) :: KNUMOD
+        INTEGER(KIND=JPIM) :: KSCI
+        INTEGER(KIND=JPIM) :: KSCIZ
+        INTEGER(KIND=JPIM) :: KHCTPI
+        REAL(KIND=JPRB) :: PLATS
+        REAL(KIND=JPRB) :: PLATN
+        REAL(KIND=JPRB) :: PLONW
+        REAL(KIND=JPRB) :: PLONE
+        INTEGER(KIND=JPIM) :: KNXLON
+        INTEGER(KIND=JPIM) :: KNLATI
 !
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
 !
-        REAL(KIND=8) :: ZLATS,ZLATN,ZLONW,ZLONE,ZI,ZJ
+        REAL(KIND=JPRB) :: ZLATS,ZLATN,ZLONW,ZLONE,ZI,ZJ
 !
 !     1.0 Initialisation des tableaux ksec1,ksec2 et debut ksec4
 !
@@ -197,10 +200,10 @@
 !       Maintenant le domaine et ses coordonnees
 !       attention les donnees de grib doivent etre en 1000 eme de degre
 !
-         ZLATS=PLATS*1000.0_8
-         ZLATN=PLATN*1000.0_8
-         ZLONW=PLONW*1000.0_8
-         ZLONE=PLONE*1000.0_8
+         ZLATS=PLATS*1000.0_JPRB
+         ZLATN=PLATN*1000.0_JPRB
+         ZLONW=PLONW*1000.0_JPRB
+         ZLONE=PLONE*1000.0_JPRB
 !
 !        Nombre de points suivant une latitude
 !
@@ -214,16 +217,16 @@
 !        Increment suivant une latitude
 !
          ZI=ABS(ZLONW-ZLONE)
-         IF(ZI.EQ.0.0_8) THEN
-         ZI=360000.0_8
+         IF(ZI.EQ.0.0_JPRB) THEN
+         ZI=360000.0_JPRB
          ENDIF
-         KSEC2(9)=NINT(ZI/ REAL(KNXLON-1,KIND=8))
+         KSEC2(9)=NINT(ZI/ REAL(KNXLON-1,KIND=JPRB))
 !
 !        Increment suivant une longitude
 !
          ZJ= NINT(ZLATN-ZLATS)
 !
-         KSEC2(10)= NINT(ZJ/REAL(KNLATI-1,KIND=8) )
+         KSEC2(10)= NINT(ZJ/REAL(KNLATI-1,KIND=JPRB) )
 !        Origine : latitude et longitude
 !
          KSEC2(4)= NINT( ZLATN )

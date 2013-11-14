@@ -5,7 +5,7 @@
 #endif
 #endif
       SUBROUTINE oldCMA_READ(kunit, pbuf, kbufsize, kwhat, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -37,18 +37,18 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
-      integer, intent(in) :: kwhat ! Type of read:
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of read:
                                    ! 0 = Read all DDRs into the buffer
                                    ! 1 = Read the next report
                                    ! n = Read the 'n' next reports
                                    !-1 = Read all the remaining reports
                                    !     or up to kbufsize w/o checking
                                    !     how many reports actually read
-      integer, intent(in) :: kbufsize ! Length of the input pbuf-array
+      INTEGER(KIND=JPIM), intent(in) :: kbufsize ! Length of the input pbuf-array
 !***  Output variables
-      REAL(KIND=8), intent(out):: pbuf(kbufsize)  ! Input array
-      integer, intent(out):: kret  ! Return code:
+      REAL(KIND=JPRB), intent(out):: pbuf(kbufsize)  ! Input array
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
                                    !   >= 0 , # of dp-words read
                                    ! -1 = Error in reading data
                                    ! -2 = kbufsize was not large
@@ -57,13 +57,13 @@
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      integer iret_pbio
-      integer ireports, ibufread
-      integer iback_off
-      integer ilen_block, inext_ddr_len, ipbuf
-      integer icurrent_pos, inew_pos
-      integer nobytes
-      REAL(KIND=8) :: zitem
+      INTEGER(KIND=JPIM) :: iret_pbio
+      INTEGER(KIND=JPIM) :: ireports, ibufread
+      INTEGER(KIND=JPIM) :: iback_off
+      INTEGER(KIND=JPIM) :: ilen_block, inext_ddr_len, ipbuf
+      INTEGER(KIND=JPIM) :: icurrent_pos, inew_pos
+      INTEGER(KIND=JPIM) :: nobytes
+      REAL(KIND=JPRB) :: zitem
 
 !-----------------------------------------------------------------------
 !

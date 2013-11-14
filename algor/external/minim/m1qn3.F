@@ -2,7 +2,7 @@
      &                  epsg,impres,io,mode,niter,nsim,iz,m,mmemo,      &
      &                  rzdiag, ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -76,22 +76,35 @@
 !
 !         arguments
 !
-      integer n,impres,io,mode,niter,nsim,iz(5),m,mmemo
-      REAL(KIND=8) :: f,dxmin,df1,epsg
-      external simul,prosca,ctonb,ctcab
-      type (control_vector) :: x,g
-      type (control_vector),dimension(mmemo) :: ybar,sbar
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: impres
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: mode
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: nsim
+      INTEGER(KIND=JPIM) :: iz(5)
+      INTEGER(KIND=JPIM) :: m
+      INTEGER(KIND=JPIM) :: mmemo
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: dxmin
+      REAL(KIND=JPRB) :: df1
+      REAL(KIND=JPRB) :: epsg
+      EXTERNAL :: simul,prosca,ctonb,ctcab
+      type (control_vector) :: x
+      type (control_vector) :: g
+      type (control_vector),dimension(mmemo) :: ybar
+      type (control_vector),dimension(mmemo) :: sbar
       type (control_vector) :: rzdiag
 !
 !         variables locales
 !
       type (control_vector) :: rzd,rzgg,rzaux
-      REAL(KIND=8) :: alpha(m)
-      logical inmemo
-      logical sscale
-      integer id,igg,idiag,iaux,ialpha,iybar,isbar,j,jfin
-      REAL(KIND=8) :: r1,r2
-      REAL(KIND=8) :: ps
+      REAL(KIND=JPRB) :: alpha(m)
+      LOGICAL :: inmemo
+      LOGICAL :: sscale
+      INTEGER(KIND=JPIM) :: id,igg,idiag,iaux,ialpha,iybar,isbar,j,jfin
+      REAL(KIND=JPRB) :: r1,r2
+      REAL(KIND=JPRB) :: ps
 !
 !---- impressions initiales et controle des arguments
 !
@@ -108,9 +121,9 @@
      &    5x,"maximal number of iterations (niter):",i6/                &
      &    5x,"maximal number of simulations (nsim):",i6/                &
      &    5x,"printing level (impres):",i4)
-      if (n.le.0.or.niter.le.0.or.nsim.le.0.or.dxmin.le.0.0_8           &
-     &    .or.epsg.le.0.0_8                                             &
-     &    .or.epsg.gt.1.0_8 .or.mode.lt.0.or.mode.gt.3) then
+      if (n.le.0.or.niter.le.0.or.nsim.le.0.or.dxmin.le.0.0_JPRB        &
+     &    .or.epsg.le.0.0_JPRB                                          &
+     &    .or.epsg.gt.1.0_JPRB .or.mode.lt.0.or.mode.gt.3) then
           mode=2
           if (impres.ge.1) write (io,901)
 901       format (/" >>> m1qn3: inconsistent call")

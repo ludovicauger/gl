@@ -1,7 +1,7 @@
       SUBROUTINE LOADEV(EV,N,J,NRITZ,RITZ,BND,RITZV,IERR,KPROC,LDOBSC)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     .... Subroutine to load the accepted Ritz values, their associated
@@ -25,15 +25,22 @@
 !     .. Scalar Arguments ..
       IMPLICIT NONE
 !
-      INTEGER :: KAPPA
-      INTEGER           EV, IERR, J, N, NRITZ, KPROC
+      INTEGER(KIND=JPIM) :: KAPPA
+      INTEGER(KIND=JPIM) :: EV
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NRITZ
+      INTEGER(KIND=JPIM) :: KPROC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: BND(J), RITZ(J), RITZV(N,J)
+      REAL(KIND=JPRB) :: BND(J)
+      REAL(KIND=JPRB) :: RITZ(J)
+      REAL(KIND=JPRB) :: RITZV(N,J)
 !     .. Local Scalars ..
-      INTEGER           I, K
-      LOGICAL LDOBSC
-      character*2 cev
-      character*4 cproc
+      INTEGER(KIND=JPIM) :: I, K
+      LOGICAL :: LDOBSC
+      CHARACTER(LEN=2) :: cev
+      CHARACTER(LEN=4) :: cproc
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

@@ -1,15 +1,23 @@
       SUBROUTINE HQR2(NM,N,LOW,IGH,H,WR,WI,PZ,IERR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,K,L,M,N,EN,II,JJ,LL,MM,NA,NM,NN,                      &
-     &        IGH,ITN,ITS,LOW,MP2,ENM2,IERR
-      REAL(KIND=8) :: H(NM,N),WR(N),WI(N),PZ(NM,N)
-      REAL(KIND=8) :: P,Q,R,S,T,W,X,Y,RA,SA,VI,VR,ZZ,NORM,TST1,TST2
-      LOGICAL NOTLAS
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: I,J,K,L,M,EN,II,JJ,LL,MM,NA,NN
+      INTEGER(KIND=JPIM) :: ITN,ITS,MP2,ENM2
+      REAL(KIND=JPRB) :: H(NM,N)
+      REAL(KIND=JPRB) :: WR(N)
+      REAL(KIND=JPRB) :: WI(N)
+      REAL(KIND=JPRB) :: PZ(NM,N)
+      REAL(KIND=JPRB) :: P,Q,R,S,T,W,X,Y,RA,SA,VI,VR,ZZ,NORM,TST1,TST2
+      LOGICAL :: NOTLAS
 !
 !     this subroutine is a translation of the algol procedure hqr2,
 !     num. math. 16, 181-204(1970) by peters and wilkinson.
@@ -79,7 +87,7 @@
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('HQR2',0,ZHOOK_HANDLE)
       IERR = 0
-      NORM = 0.0_8
+      NORM = 0.0_JPRB
       K = 1
 !     .......... store roots isolated by balanc
 !                and compute matrix norm ..........
@@ -91,11 +99,11 @@
          K = I
          IF (I .GE. LOW .AND. I .LE. IGH) GO TO 50
          WR(I) = H(I,I)
-         WI(I) = 0.0_8
+         WI(I) = 0.0_JPRB
    50 CONTINUE
 !
       EN = IGH
-      T = 0.0_8
+      T = 0.0_JPRB
       ITN = 30*N
 !     .......... search for next eigenvalues ..........
    60 IF (EN .LT. LOW) GO TO 340
@@ -108,7 +116,7 @@
          L = EN + LOW - LL
          IF (L .EQ. LOW) GO TO 100
          S = ABS(H(L-1,L-1)) + ABS(H(L,L))
-         IF (S .EQ. 0.0_8) S = NORM
+         IF (S .EQ. 0.0_JPRB) S = NORM
          TST1 = S
          TST2 = TST1 + ABS(H(L,L-1))
          IF (TST2 .EQ. TST1) GO TO 100
@@ -128,9 +136,9 @@
   120 H(I,I) = H(I,I) - X
 !
       S = ABS(H(EN,NA)) + ABS(H(NA,ENM2))
-      X = 0.75_8 * S
+      X = 0.75_JPRB * S
       Y = X
-      W = -0.4375_8 * S * S
+      W = -0.4375_JPRB * S * S
   130 ITS = ITS + 1
       ITN = ITN - 1
 !     .......... look for two consecutive small
@@ -157,9 +165,9 @@
   150 MP2 = M + 2
 !
       DO 160 I = MP2, EN
-         H(I,I-2) = 0.0_8
+         H(I,I-2) = 0.0_JPRB
          IF (I .EQ. MP2) GO TO 160
-         H(I,I-3) = 0.0_8
+         H(I,I-3) = 0.0_JPRB
   160 CONTINUE
 !     .......... double qr step involving rows l to en and
 !                columns m to en ..........
@@ -168,7 +176,7 @@
          IF (K .EQ. M) GO TO 170
          P = H(K,K-1)
          Q = H(K+1,K-1)
-         R = 0.0_8
+         R = 0.0_JPRB
          IF (NOTLAS) R = H(K+2,K-1)
          X = ABS(P) + ABS(Q) + ABS(R)
          IF (X .EQ. 0.0E0) GO TO 260
@@ -240,24 +248,24 @@
 !     .......... one root found ..........
   270 H(EN,EN) = X + T
       WR(EN) = H(EN,EN)
-      WI(EN) = 0.0_8
+      WI(EN) = 0.0_JPRB
       EN = NA
       GO TO 60
 !     .......... two roots found ..........
-  280 P = (Y - X) / 2.0_8
+  280 P = (Y - X) / 2.0_JPRB
       Q = P * P + W
       ZZ = SQRT(ABS(Q))
       H(EN,EN) = X + T
       X = H(EN,EN)
       H(NA,NA) = Y + T
-      IF (Q .LT. 0.0_8) GO TO 320
+      IF (Q .LT. 0.0_JPRB) GO TO 320
 !     .......... real pair ..........
       ZZ = P + SIGN(ZZ,P)
       WR(NA) = X + ZZ
       WR(EN) = WR(NA)
-      IF (ZZ .NE. 0.0_8) WR(EN) = X - W / ZZ
-      WI(NA) = 0.0_8
-      WI(EN) = 0.0_8
+      IF (ZZ .NE. 0.0_JPRB) WR(EN) = X - W / ZZ
+      WI(NA) = 0.0_JPRB
+      WI(EN) = 0.0_JPRB
       X = H(EN,NA)
       S = ABS(X) + ABS(ZZ)
       P = X / S
@@ -294,7 +302,7 @@
       GO TO 60
 !     .......... all roots found.  backsubstitute to find
 !                vectors of upper triangular form ..........
-  340 IF (NORM .EQ. 0.0_8) GO TO 1001
+  340 IF (NORM .EQ. 0.0_JPRB) GO TO 1001
 !     .......... for en=n step -1 until 1 do -- ..........
       DO 800 NN = 1, N
          EN = N + 1 - NN
@@ -304,28 +312,28 @@
          IF (Q) 710, 600, 800
 !     .......... real vector ..........
   600    M = EN
-         H(EN,EN) = 1.0_8
+         H(EN,EN) = 1.0_JPRB
          IF (NA .EQ. 0) GO TO 800
 !     .......... for i=en-1 step -1 until 1 do -- ..........
          DO 700 II = 1, NA
             I = EN - II
             W = H(I,I) - P
-            R = 0.0_8
+            R = 0.0_JPRB
 !
             DO 610 J = M, EN
   610       R = R + H(I,J) * H(J,EN)
 !
-            IF (WI(I) .GE. 0.0_8) GO TO 630
+            IF (WI(I) .GE. 0.0_JPRB) GO TO 630
             ZZ = W
             S = R
             GO TO 700
   630       M = I
-            IF (WI(I) .NE. 0.0_8) GO TO 640
+            IF (WI(I) .NE. 0.0_JPRB) GO TO 640
             T = W
-            IF (T .NE. 0.0_8) GO TO 635
+            IF (T .NE. 0.0_JPRB) GO TO 635
                TST1 = NORM
                T = TST1
-  632          T = 0.01_8 * T
+  632          T = 0.01_JPRB * T
                TST2 = NORM + T
                IF (TST2 .GT. TST1) GO TO 632
   635       H(I,EN) = -R / T
@@ -343,9 +351,9 @@
 !
 !     .......... overflow control ..........
   680       T = ABS(H(I,EN))
-            IF (T .EQ. 0.0_8) GO TO 700
+            IF (T .EQ. 0.0_JPRB) GO TO 700
             TST1 = T
-            TST2 = TST1 + 1.0_8/TST1
+            TST2 = TST1 + 1.0_JPRB/TST1
             IF (TST2 .GT. TST1) GO TO 700
             DO 690 J = I, EN
                H(J,EN) = H(J,EN)/T
@@ -362,17 +370,17 @@
          H(NA,NA) = Q / H(EN,NA)
          H(NA,EN) = -(H(EN,EN) - P) / H(EN,NA)
          GO TO 730
-  720    CALL CDIV(0.0_8,-H(NA,EN),H(NA,NA)-P,Q,H(NA,NA),H(NA,EN))
-  730    H(EN,NA) = 0.0_8
-         H(EN,EN) = 1.0_8
+  720    CALL CDIV(0.0_JPRB,-H(NA,EN),H(NA,NA)-P,Q,H(NA,NA),H(NA,EN))
+  730    H(EN,NA) = 0.0_JPRB
+         H(EN,EN) = 1.0_JPRB
          ENM2 = NA - 1
          IF (ENM2 .EQ. 0) GO TO 800
 !     .......... for i=en-2 step -1 until 1 do -- ..........
          DO 795 II = 1, ENM2
             I = NA - II
             W = H(I,I) - P
-            RA = 0.0_8
-            SA = 0.0_8
+            RA = 0.0_JPRB
+            SA = 0.0_JPRB
 !
             DO 760 J = M, EN
                RA = RA + H(I,J) * H(J,NA)
@@ -385,19 +393,19 @@
             S = SA
             GO TO 795
   770       M = I
-            IF (WI(I) .NE. 0.0_8) GO TO 780
+            IF (WI(I) .NE. 0.0_JPRB) GO TO 780
             CALL CDIV(-RA,-SA,W,Q,H(I,NA),H(I,EN))
             GO TO 790
 !     .......... solve complex equations ..........
   780       X = H(I,I+1)
             Y = H(I+1,I)
             VR = (WR(I) - P) * (WR(I) - P) + WI(I) * WI(I) - Q * Q
-            VI = (WR(I) - P) * 2.0_8 * Q
-            IF (VR .NE. 0.0_8 .OR. VI .NE. 0.0_8) GO TO 784
+            VI = (WR(I) - P) * 2.0_JPRB * Q
+            IF (VR .NE. 0.0_JPRB .OR. VI .NE. 0.0_JPRB) GO TO 784
                TST1 = NORM * (ABS(W) + ABS(Q) + ABS(X)                  &
      &                      + ABS(Y) + ABS(ZZ))
                VR = TST1
-  783          VR = 0.01_8 * VR
+  783          VR = 0.01_JPRB * VR
                TST2 = TST1 + VR
                IF (TST2 .GT. TST1) GO TO 783
   784       CALL CDIV(X*R-ZZ*RA+Q*SA,X*S-ZZ*SA-Q*RA,VR,VI,              &
@@ -411,9 +419,9 @@
 !
 !     .......... overflow control ..........
   790       T = MAX(ABS(H(I,NA)), ABS(H(I,EN)))
-            IF (T .EQ. 0.0_8) GO TO 795
+            IF (T .EQ. 0.0_JPRB) GO TO 795
             TST1 = T
-            TST2 = TST1 + 1.0_8/TST1
+            TST2 = TST1 + 1.0_JPRB/TST1
             IF (TST2 .GT. TST1) GO TO 795
             DO 792 J = I, EN
                H(J,NA) = H(J,NA)/T
@@ -440,7 +448,7 @@
          M = MIN(J,IGH)
 !
          DO 880 I = LOW, IGH
-            ZZ = 0.0_8
+            ZZ = 0.0_JPRB
 !
             DO 860 K = LOW, M
   860       ZZ = ZZ + PZ(I,K) * H(K,J)

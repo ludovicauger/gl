@@ -10,10 +10,12 @@
 !     INTRODUCE A PROPER CLCOK ROUTINE HERE
 !
 !      IMPLICIT LOGICAL (L)
+      USE PARKIND1, ONLY : JPIM, JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER :: CLOCK
-      INTEGER :: IC, ICR, ICM
+      INTEGER(KIND=JPIM) :: CLOCK
+      INTEGER(KIND=JPIM) :: IC, ICR, ICM
       call system_clock(ic,icr,icm)
       if(icm.eq.0) then
         print *,' no system clock'
@@ -22,8 +24,8 @@
 #ifdef VPP
         clock=ic
 #else
-        clock=INT(1000.0_8*REAL(ic,KIND=8)/icr)
+        clock=INT(1000.0_JPRB*REAL(ic,KIND=JPRB)/icr)
 #endif
       endif
       RETURN
-      END
+      ENDFUNCTION CLOCK

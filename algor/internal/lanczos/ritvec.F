@@ -1,7 +1,7 @@
       SUBROUTINE RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,ALF,BET,S,WRK1,WRK2,  &
      &                  IERR,MSGLVL,KPROC,LDOBSC)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     .... subroutines:      TQL2,STORE
@@ -12,22 +12,31 @@
       IMPLICIT NONE
 !
 !     .. Parameters ..
-      INTEGER           RETRQ
-      PARAMETER         (RETRQ=2)
+      INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: KAPPA, RNM
-      INTEGER           EV, IERR, J, MSGLVL, N
-      LOGICAL           LDOBSC
+      REAL(KIND=JPRB) :: KAPPA
+      REAL(KIND=JPRB) :: RNM
+      INTEGER(KIND=JPIM) :: EV
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      LOGICAL :: LDOBSC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ALF(J), BET(J), BND(J), RITZ(J), S(J,J),          &
-     &                  WRK1(N), WRK2(N)
-      character*2 cev
-      character*4 cproc
+      REAL(KIND=JPRB) :: ALF(J)
+      REAL(KIND=JPRB) :: BET(J)
+      REAL(KIND=JPRB) :: BND(J)
+      REAL(KIND=JPRB) :: RITZ(J)
+      REAL(KIND=JPRB) :: S(J,J)
+      REAL(KIND=JPRB) :: WRK1(N)
+      REAL(KIND=JPRB) :: WRK2(N)
+      CHARACTER(LEN=2) :: cev
+      CHARACTER(LEN=4) :: cproc
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, DUMMY, EPS, EPS1, EPS34, EPSN, RCEPS1,     &
-     &                  REPS, TOL
+      REAL(KIND=JPRB) :: ANORM, DUMMY, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, TOL
 !     .. Local Scalars ..
-      INTEGER           I, K,KPROC
+      INTEGER(KIND=JPIM) :: I, K,KPROC
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     .. Common blocks ..
@@ -39,9 +48,9 @@
 
       write(cev,'(i2.2)') ev
       write(cproc,'(i4.4)') kproc
-      CALL DSCAL(J*J,0.0_8,S,1)
+      CALL DSCAL(J*J,0.0_JPRB,S,1)
       DO 20 I = 1, J
-         S(I,I) = 1.0_8
+         S(I,I) = 1.0_JPRB
    20 CONTINUE
       CALL DCOPY(J,ALF,1,WRK1,-1)
       IF (J.GT.1) CALL DCOPY(J-1,BET(2),1,WRK2(2),-1)
@@ -80,7 +89,7 @@
       WRITE (EV) N, J, KAPPA
       DO 100 K = 1, J
          IF (BND(K).LE.KAPPA*ABS(RITZ(K))) THEN
-            CALL DSCAL(N,0.0_8,WRK1,1)
+            CALL DSCAL(N,0.0_JPRB,WRK1,1)
             DO 80 I = 1, J
                CALL STORE(N,RETRQ,I,WRK2)
                CALL DAXPY(N,S(J-I+1,K),WRK2,1,WRK1,1)

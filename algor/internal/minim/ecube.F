@@ -7,42 +7,49 @@
 !
 ! --- arguments
 !
-      REAL(KIND=8) :: t,f,fp,ta,fa,fpa,tlower,tupper
+      REAL(KIND=JPRB) :: t
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: fp
+      REAL(KIND=JPRB) :: ta
+      REAL(KIND=JPRB) :: fa
+      REAL(KIND=JPRB) :: fpa
+      REAL(KIND=JPRB) :: tlower
+      REAL(KIND=JPRB) :: tupper
 !
 ! --- variables locales
 !
-      REAL(KIND=8) :: sign,den,anum
-      REAL(KIND=8) :: z1,b,discri
+      REAL(KIND=JPRB) :: sign,den,anum
+      REAL(KIND=JPRB) :: z1,b,discri
 !
 !           Using f and fp at t and ta, computes new t by cubic formula
 !           safeguarded inside [tlower,tupper].
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('ECUBE',0,ZHOOK_HANDLE)
-      z1=fp+fpa-3.0_8*(fa-f)/(ta-t)
+      z1=fp+fpa-3.0_JPRB*(fa-f)/(ta-t)
       b=z1+fp
 !
 !              first compute the discriminant (without overflow)
 !
-      if (abs(z1).le.1.0_8) then
+      if (abs(z1).le.1.0_JPRB) then
           discri=z1*z1-fp*fpa
         else
           discri=fp/z1
           discri=discri*fpa
           discri=z1-discri
-          if (z1.ge.0.0_8 .and. discri.ge.0.0_8) then
+          if (z1.ge.0.0_JPRB .and. discri.ge.0.0_JPRB) then
               discri=sqrt(z1)*sqrt(discri)
               go to 120
           endif
-          if (z1.le.0.0_8 .and. discri.le.0.0_8) then
+          if (z1.le.0.0_JPRB .and. discri.le.0.0_JPRB) then
               discri=sqrt(-z1)*sqrt(-discri)
               go to 120
           endif
-          discri=-1.0_8
+          discri=-1.0_JPRB
       endif
-      if (discri.lt.0.0_8) then
-          if (fp.lt.0.0_8) t=tupper
-          if (fp.ge.0.0_8) t=tlower
+      if (discri.lt.0.0_JPRB) then
+          if (fp.lt.0.0_JPRB) t=tupper
+          if (fp.ge.0.0_JPRB) t=tlower
           go to 900
       endif
 !
@@ -50,9 +57,9 @@
 !
       discri=sqrt(discri)
  120  continue
-      if (t-ta.lt.0.0_8) discri=-discri
+      if (t-ta.lt.0.0_JPRB) discri=-discri
       sign=(t-ta)/abs(t-ta)
-      if (b*sign.gt.0.0_8) then
+      if (b*sign.gt.0.0_JPRB) then
           t=t+fp*(ta-t)/(b+discri)
         else
           den=z1+b+fpa

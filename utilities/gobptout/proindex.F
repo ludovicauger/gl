@@ -27,15 +27,17 @@
 !        --------------
 !------------------------------------------------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-       INTEGER :: KTRONC
+      INTEGER(KIND=JPIM) :: KTRONC
 !
-      INTEGER,DIMENSION(0:KTRONC)  :: IASMOG
-      INTEGER,DIMENSION(0:KTRONC)  :: ISPZERO
-      INTEGER,DIMENSION((KTRONC+1)*(KTRONC+1)) :: ISPINDXG
-      INTEGER     :: JM,INSM,I
-      INTEGER     :: JN
+      INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)  :: IASMOG
+      INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)  :: ISPZERO
+      INTEGER(KIND=JPIM),DIMENSION((KTRONC+1)*(KTRONC+1)) :: ISPINDXG
+      INTEGER(KIND=JPIM) :: JM,INSM,I
+      INTEGER(KIND=JPIM) :: JN
 !
 !
         INSM=1

@@ -1,19 +1,22 @@
       SUBROUTINE TQLB(N,D,E,BND,IERR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !     .. Scalar Arguments ..
-      INTEGER         IERR, N
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: N
 !     .. Array Arguments ..
-      REAL(KIND=8) :: BND(N), D(N), E(N)
+      REAL(KIND=JPRB) :: BND(N)
+      REAL(KIND=JPRB) :: D(N)
+      REAL(KIND=JPRB) :: E(N)
 !     .. Local Scalars ..
-      REAL(KIND=8) :: C, C2, C3, DL1, EL1, F, G, H, P, R, S, S2, TST1,  &
-     &                 TST2
-      INTEGER         I, II, J, L, L1, L2, M, MML
+      REAL(KIND=JPRB) :: C, C2, C3, DL1, EL1, F, G, H, P, R, S, S2
+      REAL(KIND=JPRB) :: TST1, TST2
+      INTEGER(KIND=JPIM) :: I, II, J, L, L1, L2, M, MML
 !     .. External Functions ..
-      REAL(KIND=8) :: PYTHAG
+      REAL(KIND=JPRB),EXTERNAL :: PYTHAG
 !     .. Executable Statements ..
 !
 !     THIS SUBROUTINE IS A MODIFICATION OF THE ALGOL PROCEDURE TQL1,
@@ -61,17 +64,17 @@
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('TQLB',0,ZHOOK_HANDLE)
       IERR = 0
-      BND(1) = 1.0_8
+      BND(1) = 1.0_JPRB
       IF (N.EQ.1) GO TO 280
 !
       DO 20 I = 2, N
-         BND(I) = 0.0_8
+         BND(I) = 0.0_JPRB
          E(I-1) = E(I)
    20 CONTINUE
 !
-      F = 0.0_8
-      TST1 = 0.0_8
-      E(N) = 0.0_8
+      F = 0.0_JPRB
+      TST1 = 0.0_JPRB
+      E(N) = 0.0_JPRB
 !
       DO 240 L = 1, N
          J = 0
@@ -92,8 +95,8 @@
          L1 = L + 1
          L2 = L1 + 1
          G = D(L)
-         P = (D(L1)-G)/(2.0_8*E(L))
-         R = PYTHAG(P,1.0_8)
+         P = (D(L1)-G)/(2.0_JPRB*E(L))
+         R = PYTHAG(P,1.0_JPRB)
          D(L) = E(L)/(P+SIGN(R,P))
          D(L1) = E(L)*(P+SIGN(R,P))
          DL1 = D(L1)
@@ -107,10 +110,10 @@
   120    F = F + H
 !        .......... QL TRANSFORMATION ..........
          P = D(M)
-         C = 1.0_8
+         C = 1.0_JPRB
          C2 = C
          EL1 = E(L1)
-         S = 0.0_8
+         S = 0.0_JPRB
          MML = M - L
 !        .......... FOR I=M-1 STEP -1 UNTIL L DO -- ..........
          DO 140 II = 1, MML

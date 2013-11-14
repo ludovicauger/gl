@@ -2,7 +2,7 @@
      &                    df1,epsg,impres,io,mode,niter,nsim,inmemo,m,  &
      &                    jmin,jmax,d,gg,diag,aux,alpha,ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -14,35 +14,52 @@
 !
       IMPLICIT NONE
 
-      logical inmemo
-      integer n,impres,io,mode,niter,nsim,m,jmin,jmax
-      INTEGER :: IPRINT
-      REAL(KIND=8) :: x(n),f,g(n),dxmin,df1,epsg
-      REAL(KIND=8) :: d(n),gg(n),diag(n),aux(n),                        &
-     &     alpha(m),ybar(n,1),sbar(n,1)
-      external simulr,proscar,ctonbr,ctcabr
+      LOGICAL :: inmemo
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: impres
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: mode
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: nsim
+      INTEGER(KIND=JPIM) :: m
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      INTEGER(KIND=JPIM) :: IPRINT
+      REAL(KIND=JPRB) :: x(n)
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: g(n)
+      REAL(KIND=JPRB) :: dxmin
+      REAL(KIND=JPRB) :: df1
+      REAL(KIND=JPRB) :: epsg
+      REAL(KIND=JPRB) :: d(n)
+      REAL(KIND=JPRB) :: gg(n)
+      REAL(KIND=JPRB) :: diag(n)
+      REAL(KIND=JPRB) :: aux(n)
+      REAL(KIND=JPRB) :: alpha(m)
+      REAL(KIND=JPRB) :: ybar(n,1)
+      REAL(KIND=JPRB) :: sbar(n,1)
+      EXTERNAL :: simulr,proscar,ctonbr,ctcabr
 !
 !         variables locales
 !
-      logical sscale,cold,warm
-      integer i,itmax,moderl,isim,jcour,indic
-      REAL(KIND=8) :: r1,t,tmin,tmax,gnorm,eps1,ff
-      REAL(KIND=8) :: preco,precos,ys,den,dk,dk1
-      REAL(KIND=8) :: ps,ps2,hp0
+      LOGICAL :: sscale,cold,warm
+      INTEGER(KIND=JPIM) :: i,itmax,moderl,isim,jcour,indic
+      REAL(KIND=JPRB) :: r1,t,tmin,tmax,gnorm,eps1,ff
+      REAL(KIND=JPRB) :: preco,precos,ys,den,dk,dk1
+      REAL(KIND=JPRB) :: ps,ps2,hp0
 !
 !         parametres
 !
-      REAL(KIND=8) :: rm1,rm2
-      parameter (rm1=0.0001_8,rm2=0.9_8)
-      REAL(KIND=8) :: pi
-      parameter (pi=3.1415927_8)
-      REAL(KIND=8) :: rmin
+      REAL(KIND=JPRB),PARAMETER :: rm1=0.0001_JPRB
+      REAL(KIND=JPRB),PARAMETER :: rm2=0.9_JPRB
+      REAL(KIND=JPRB),PARAMETER :: pi=3.1415927_JPRB
+      REAL(KIND=JPRB) :: rmin
 !
 !---- initialisation
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3AR',0,ZHOOK_HANDLE)
-      rmin=1.e-20_8
+      rmin=1.e-20_JPRB
 !
       sscale=.true.
       if (mod(mode,2).eq.0) sscale=.false.
@@ -120,9 +137,9 @@
 !
 !     --- initialisation pour mlis0
 !
-      tmax=1.e+20_8
+      tmax=1.e+20_JPRB
       call proscar (n,d,g,hp0)
-      if (hp0.ge.0.0_8) then
+      if (hp0.ge.0.0_JPRB) then
           mode=7
           if (impres.ge.1) write (io,905) niter,hp0
           goto 1000
@@ -139,9 +156,9 @@
           call proscar (n,d,d,ps2)
           ps2=sqrt(ps2)
           ps=hp0/ps/ps2
-          ps=min(-ps,1.0_8)
+          ps=min(-ps,1.0_JPRB)
           ps=acos(ps)
-          r1=ps*180.0_8/pi
+          r1=ps*180.0_JPRB/pi
           write (io,906) r1
       endif
   906 format (/" m1qn3r: descent direction d: ",                        &
@@ -327,9 +344,9 @@
               den=ps
               IPRINT=0
               do 431 i=1,n
-                  diag(i)=1.0_8/                                        &
-     &                (1.0_8/diag(i)+aux(i)**2-(gg(i)/diag(i))**2/den)
-                  if (diag(i).le.0.0_8) then
+                  diag(i)=1.0_JPRB/                                     &
+     &               (1.0_JPRB/diag(i)+aux(i)**2-(gg(i)/diag(i))**2/den)
+                  if (diag(i).le.0.0_JPRB) then
 !EA                      if (impres.ge.5) write (io,935) i,diag(i),rmin
                       diag(i)=rmin
                       IPRINT=I
@@ -390,7 +407,7 @@
 !     --- calcul de la nouvelle direction de descente d = - H.g
 !
       if (m.eq.0) then
-          preco=2.0_8*(ff-f)/(eps1*gnorm)**2
+          preco=2.0_JPRB*(ff-f)/(eps1*gnorm)**2
           do 500 i=1,n
               d(i)=-g(i)*preco
   500     continue
@@ -424,7 +441,7 @@
           ps=hp0/ps/ps2
           ps=min(-ps,1.0)
           ps=acos(ps)
-          r1=ps*180.0_8/pi
+          r1=ps*180.0_JPRB/pi
           write (io,906) r1
       endif
 !

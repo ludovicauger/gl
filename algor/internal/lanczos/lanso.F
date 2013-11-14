@@ -1,7 +1,7 @@
       SUBROUTINE LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,    &
      &                 BND,R,WRK,ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -39,31 +39,44 @@
 !
       IMPLICIT NONE
 !     .. Parameters ..
-      INTEGER          STORQ, RETRQ, STORP, RETRP
-      PARAMETER        (STORQ=1,RETRQ=2,STORP=3,RETRP=4)
-      INTEGER          MAXLL
-      REAL(KIND=8) :: FOUR
-      PARAMETER        (MAXLL=2,FOUR=4.0E0)
+      INTEGER(KIND=JPIM),PARAMETER :: STORQ=1
+      INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
+      INTEGER(KIND=JPIM),PARAMETER :: STORP=3
+      INTEGER(KIND=JPIM),PARAMETER :: RETRP=4
+      INTEGER(KIND=JPIM),PARAMETER :: MAXLL=2
+      REAL(KIND=JPRB),PARAMETER :: FOUR=4.0E0_JPRB
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: ENDL, ENDR
-      INTEGER          IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG
-      LOGICAL          LDOBSC
+      REAL(KIND=JPRB) :: ENDL
+      REAL(KIND=JPRB) :: ENDR
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: LANMAX
+      INTEGER(KIND=JPIM) :: MAXPRS
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NEIG
+      LOGICAL :: LDOBSC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ALF(LANMAX), BET(LANMAX+1), BND(LANMAX),          &
-     &                 ETA(LANMAX), OLDETA(LANMAX), R(5*N),             &
-     &                 RITZ(LANMAX), WRK(N)
+      REAL(KIND=JPRB) :: ALF(LANMAX)
+      REAL(KIND=JPRB) :: BET(LANMAX+1)
+      REAL(KIND=JPRB) :: BND(LANMAX)
+      REAL(KIND=JPRB) :: ETA(LANMAX)
+      REAL(KIND=JPRB) :: OLDETA(LANMAX)
+      REAL(KIND=JPRB) :: R(5*N)
+      REAL(KIND=JPRB) :: RITZ(LANMAX)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
-      INTEGER          NQ(4)
+      INTEGER(KIND=JPIM) :: NQ(4)
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS, RNM, &
-     &                 TOL
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
 !     .. Local Scalars ..
-      REAL(KIND=8) :: GAP, GAPL, ONE, T, ZERO
-      INTEGER          FIRST, I, ID1, ID2, ID3, L, LAST, LL, MID
-      LOGICAL          ENOUGH
+      REAL(KIND=JPRB) :: GAP, GAPL, ONE, T, ZERO
+      INTEGER(KIND=JPIM) :: FIRST, I, ID1, ID2, ID3, L, LAST, LL, MID
+      LOGICAL :: ENOUGH
 !     .. External Functions ..
-      REAL(KIND=8),EXTERNAL :: DDOT, STARTV
-      INTEGER          IDAMAX,NQN
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV
+      INTEGER(KIND=JPIM) :: IDAMAX,NQN
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
      &                 REPS, EPS34
@@ -276,7 +289,7 @@
             IF (GAP.GT.BND(I)) THEN
                BND(I) = BND(I)*(BND(I)/GAP)
             END IF
-            IF (BND(I).LE.16.0_8*EPS*ABS(RITZ(I))) THEN
+            IF (BND(I).LE.16.0_JPRB*EPS*ABS(RITZ(I))) THEN
                NEIG = NEIG + 1
                ENOUGH = ENOUGH .OR. ENDL .LT. RITZ(I) .AND. RITZ(I)     &
      &                  .LT. ENDR

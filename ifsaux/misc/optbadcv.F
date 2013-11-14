@@ -10,4 +10,4 @@
       WRITE(6,*) ' CHECK WITH A FREQUENCY RESPONSE '
       WRITE(6,*) ' **************************************** '
       IF (LHOOK) CALL DR_HOOK('OPTBADCV',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE OPTBADCV

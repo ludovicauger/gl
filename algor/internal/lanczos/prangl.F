@@ -1,21 +1,25 @@
       SUBROUTINE PRANGL(J,OUNIT,RNM,TOL,EPS,RATIOQ,RATIOR,COSQR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !     .. Parameters ..
-      INTEGER           MAXSTP
-      PARAMETER         (MAXSTP=301)
+      INTEGER(KIND=JPIM),PARAMETER :: MAXSTP=301
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: EPS, RATIOQ, RATIOR, RNM, TOL
-      INTEGER           J, OUNIT
+      REAL(KIND=JPRB) :: EPS
+      REAL(KIND=JPRB) :: RATIOQ
+      REAL(KIND=JPRB) :: RATIOR
+      REAL(KIND=JPRB) :: RNM
+      REAL(KIND=JPRB) :: TOL
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: OUNIT
 !     .. Array Arguments ..
-      REAL(KIND=8) :: COSQR(J)
+      REAL(KIND=JPRB) :: COSQR(J)
 !     .. Local Scalars ..
-      INTEGER           I, K
-      CHARACTER*36      DIGIT
-      CHARACTER*(MAXSTP) LINE
+      INTEGER(KIND=JPIM) :: I, K
+      CHARACTER(LEN=36)     :: DIGIT
+      CHARACTER(LEN=MAXSTP) :: LINE
 !     .. Data statements ..
       DATA              DIGIT/'0123456789abcdefghijklmnopqrstuvwxyz'/
 !     .. Executable Statements ..
@@ -55,7 +59,7 @@
 !        WRITE (OUNIT,FMT='(1X,A)') LINE(161:240)
 !        WRITE (OUNIT,FMT='(1X,A)') LINE(241:J)
       END IF
-      IF (RNM.GE.0.0_8) THEN
+      IF (RNM.GE.0.0_JPRB) THEN
          IF (RNM.GT.TOL) THEN
             WRITE (OUNIT,FMT=99999) RATIOQ, RATIOR, RNM
          ELSE

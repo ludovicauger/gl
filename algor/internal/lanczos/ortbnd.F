@@ -1,6 +1,6 @@
       SUBROUTINE ORTBND(N,J,ALF,BET,ETA,OLDETA)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     .... Update the eta recurrence.
@@ -22,15 +22,19 @@
       IMPLICIT NONE
 !
 !     .. Scalar Arguments ..
-      INTEGER           J, N
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: N
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ALF(J), BET(J), ETA(J), OLDETA(J)
+      REAL(KIND=JPRB) :: ALF(J)
+      REAL(KIND=JPRB) :: BET(J)
+      REAL(KIND=JPRB) :: ETA(J)
+      REAL(KIND=JPRB) :: OLDETA(J)
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS,      &
-     &                  RNM, TOL
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
 !     .. Local Scalars ..
-      REAL(KIND=8) :: T
-      INTEGER           I
+      REAL(KIND=JPRB) :: T
+      INTEGER(KIND=JPIM) :: I
 !     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,&
      &                  REPS, EPS34
@@ -43,7 +47,7 @@
         RETURN
       ENDIF
       T = ANORM*RCEPS1
-      IF (RNM.EQ.0.0_8) THEN
+      IF (RNM.EQ.0.0_JPRB) THEN
          OLDETA(J-1) = T/TOL
          GO TO 40
       END IF

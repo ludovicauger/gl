@@ -1,5 +1,5 @@
       SUBROUTINE CONFP_MF (PFVAL,KEXP,KMANT)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
@@ -44,19 +44,20 @@
       IMPLICIT NONE
 #include "precision.h"
 !
-      INTEGER KEXP, KMANT
+      INTEGER(KIND=JPIM) :: KEXP
+      INTEGER(KIND=JPIM) :: KMANT
 !
-      REAL (KIND=JPDBLR) PFVAL
+      REAL (KIND=JPDBLR) :: PFVAL
 !
-      INTEGER IEXP
+      INTEGER(KIND=JPIM) :: IEXP
 !
-      REAL (KIND=JPDBLR) ZEPS, ZREF, ZC16
+      REAL (KIND=JPDBLR) :: ZEPS, ZREF, ZC16
 !
-      INTRINSIC ABS, LOG, MAX, MIN
+!RJ       INTRINSIC ABS, LOG, MAX, MIN
 !
       SAVE ZEPS, ZC16
-      DATA ZEPS / 1.E-12_8 /
-      DATA ZC16 / 16.0_8 /
+      DATA ZEPS / 1.E-12_JPDBLR /
+      DATA ZC16 / 16.0_JPDBLR /
 !
 !
 !
@@ -71,10 +72,10 @@
 !
 !     EXPONENT
 !
-      IF (ZREF.EQ.0.0_8) THEN
+      IF (ZREF.EQ.0.0_JPDBLR) THEN
         KEXP = 0
       ELSE
-        IEXP = INT ( ( LOG(ZREF)/LOG(ZC16) + 65.0_8 ) +ZEPS )
+        IEXP = INT ( ( LOG(ZREF)/LOG(ZC16) + 65.0_JPDBLR ) +ZEPS )
         KEXP= MAX (0, MIN (127,IEXP))
       ENDIF
 !
@@ -110,10 +111,10 @@
 !
 !     ADD SIGN BIT TO EXPONENT.
 !
-      IF (PFVAL.LT.0.0_8) KEXP = KEXP + 128
+      IF (PFVAL.LT.0.0_JPDBLR) KEXP = KEXP + 128
 !
 !
 !
 !
       IF (LHOOK) CALL DR_HOOK('CONFP_MF',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE CONFP_MF

@@ -1,27 +1,36 @@
       FUNCTION OPTD(K,N,M)
-
+!
+      USE PARKIND1, ONLY : JPIM, JPRB
+!
       IMPLICIT NONE
 
-      REAL(KIND=8) :: OPTD
-      INTEGER :: K,N,M
-
-      INTEGER :: IEXT,J,L,NFCNS,NGRID
-      REAL(KIND=8) :: ALPHA,DES,GRID,WT
-
+      REAL(KIND=JPRB) :: OPTD
+      INTEGER(KIND=JPIM) :: K
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: M
+!
+      INTEGER(KIND=JPIM) :: IEXT(181)
+      INTEGER(KIND=JPIM) :: J,L,NFCNS,NGRID
+      REAL(KIND=JPRB) :: ALPHA(181)
+      REAL(KIND=JPRB) :: DES(1045)
+      REAL(KIND=JPRB) :: GRID(1045)
+      REAL(KIND=JPRB) :: WT(1045)
+!
       COMMON /x3x/ PI2,AD,DEV,X,Y,GRID,DES,WT,ALPHA,IEXT,NFCNS,NGRID
-      DIMENSION IEXT(181),AD(181),ALPHA(181),X(181),Y(181)
-      DIMENSION DES(1045),GRID(1045),WT(1045)
-      REAL(KIND=8) :: AD,DEV,X,Y
-      REAL(KIND=8) :: Q
-      REAL(KIND=8) :: PI2
-      OPTD = 1.0
+      REAL(KIND=JPRB) :: AD(181)
+      REAL(KIND=JPRB) :: DEV
+      REAL(KIND=JPRB) :: X(181)
+      REAL(KIND=JPRB) :: Y(181)
+      REAL(KIND=JPRB) :: Q
+      REAL(KIND=JPRB) :: PI2
+      OPTD = 1.0_JPRB
       Q = X(K)
       DO 3 L = 1,M
       DO 2 J = L,N,M
             IF(J-K) 1,2,1
- 1                 OPTD = 2.0*OPTD*(Q-X(J))
+ 1                 OPTD = 2.0_JPRB*OPTD*(Q-X(J))
  2     CONTINUE
  3     CONTINUE
-      OPTD = 1.0/OPTD
+      OPTD = 1.0_JPRB/OPTD
       RETURN
-      END
+      ENDFUNCTION OPTD

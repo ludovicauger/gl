@@ -2,7 +2,7 @@
      &                        kbuf, kbufsize,                           &
      &                        kbuflen, kbuflensize,                     &
      &                        kwhat, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -28,17 +28,17 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
-      integer, intent(in) :: kwhat ! Type of read:
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of read:
                                    ! 1 = Read the next report
                                    ! n = Read the 'n' next reports
                                    !-1 = Read all the remaining reports
-      integer, intent(in) :: kbufsize    ! Length of the input kbuf-array
-      integer, intent(in) :: kbuflensize ! Length of the BUFR-length array
+      INTEGER(KIND=JPIM), intent(in) :: kbufsize    ! Length of the input kbuf-array
+      INTEGER(KIND=JPIM), intent(in) :: kbuflensize ! Length of the BUFR-length array
 !***  Output variables
-      integer, intent(out):: kbuf(kbufsize)       ! Input array for BUFR-data
-      integer, intent(out):: kbuflen(kbuflensize) ! BUFR-length array
-      integer, intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), intent(out):: kbuf(kbufsize)       ! Input array for BUFR-data
+      INTEGER(KIND=JPIM), intent(out):: kbuflen(kbuflensize) ! BUFR-length array
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
                                    !   >= 0 , # of BUFR-reports read
                                    ! -1 = Error in reading data
                                    ! -2 = kbufsize was not large
@@ -48,11 +48,11 @@
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      integer,  parameter :: jp_bignum = 2147483647
-      integer iret_pbio
-      integer i_reports, i_reports_read, i_report_len
-      integer j, i_ptrbufr
-      integer nobytes
+      INTEGER(KIND=JPIM), PARAMETER :: jp_bignum = 2147483647
+      INTEGER(KIND=JPIM) :: iret_pbio
+      INTEGER(KIND=JPIM) :: i_reports, i_reports_read, i_report_len
+      INTEGER(KIND=JPIM) :: j, i_ptrbufr
+      INTEGER(KIND=JPIM) :: nobytes
 
 !-----------------------------------------------------------------------
 !

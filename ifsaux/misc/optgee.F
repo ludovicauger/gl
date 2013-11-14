@@ -1,23 +1,31 @@
       FUNCTION OPTGEE(K,N)
-
+!
+      USE PARKIND1 , ONLY : JPIM, JPRB
+!
       IMPLICIT NONE
-
-      INTEGER :: K,N
-      REAL(KIND=8) :: OPTGEE
-
-      INTEGER :: IEXT,J,NFCNS,NGRID
-      REAL(KIND=8) :: ALPHA,DES,GRID,WT
-
+!
+      INTEGER(KIND=JPIM) :: K
+      INTEGER(KIND=JPIM) :: N
+      REAL(KIND=JPRB) :: OPTGEE
+!
+      INTEGER(KIND=JPIM) :: IEXT(181)
+      INTEGER(KIND=JPIM) :: J,NFCNS,NGRID
+      REAL(KIND=JPRB) :: ALPHA(181)
+      REAL(KIND=JPRB) :: DES(1045)
+      REAL(KIND=JPRB) :: GRID(1045)
+      REAL(KIND=JPRB) :: WT(1045)
+!
       COMMON /x3x/ PI2,AD,DEV,X,Y,GRID,DES,WT,ALPHA,IEXT,NFCNS,NGRID
-      DIMENSION IEXT(181),AD(181),ALPHA(181),X(181),Y(181)
-      DIMENSION DES(1045),GRID(1045),WT(1045)
-      REAL(KIND=8) :: AD,DEV,X,Y
-      REAL(KIND=8) ::  P,C,D,XF
-      REAL(KIND=8) :: PI2
-      P = 0.0
+      REAL(KIND=JPRB) :: AD(181)
+      REAL(KIND=JPRB) :: DEV
+      REAL(KIND=JPRB) :: X(181)
+      REAL(KIND=JPRB) :: Y(181)
+      REAL(KIND=JPRB) ::  P,C,D,XF
+      REAL(KIND=JPRB) :: PI2
+      P = 0.0_JPRB
       XF = GRID(K)
       XF = COS(PI2*XF)
-      D = 0.0
+      D = 0.0_JPRB
       DO 1 J =1,N
             C = XF-X(J)
             C = AD(J)/C
@@ -26,4 +34,4 @@
  1     CONTINUE
       OPTGEE = P/D
       RETURN
-      END
+      ENDFUNCTION OPTGEE

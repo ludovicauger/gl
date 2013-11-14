@@ -1,16 +1,21 @@
       SUBROUTINE BALANC(NM,N,A,LOW,IGH,SCALE)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,K,L,M,N,JJ,NM,IGH,LOW,IEXC
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: I,J,K,L,M,JJ,IEXC
 !     DOUBLE PRECISION A(NM,N),SCALE(N)
 !     DOUBLE PRECISION C,F,G,R,S,B2,RADIX
-      REAL(KIND=8) :: A(NM,N),SCALE(N)
-      REAL(KIND=8) :: C,F,G,R,S,B2,RADIX
-      LOGICAL NOCONV
+      REAL(KIND=JPRB) :: A(NM,N)
+      REAL(KIND=JPRB) :: SCALE(N)
+      REAL(KIND=JPRB) :: C,F,G,R,S,B2,RADIX
+      LOGICAL :: NOCONV
 !
 !     this subroutine is a translation of the algol procedure balance,
 !     num. math. 13, 293-304(1969) by parlett and reinsch.
@@ -66,7 +71,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('BALANC',0,ZHOOK_HANDLE)
-      RADIX = 16.0_8
+      RADIX = 16.0_JPRB
 !
       B2 = RADIX * RADIX
       K = 1
@@ -100,7 +105,7 @@
 !
          DO 110 I = 1, L
             IF (I .EQ. J) GO TO 110
-            IF (A(J,I) .NE. 0.0_8) GO TO 120
+            IF (A(J,I) .NE. 0.0_JPRB) GO TO 120
   110    CONTINUE
 !
          M = L
@@ -117,7 +122,7 @@
 !
          DO 150 I = K, L
             IF (I .EQ. J) GO TO 150
-            IF (A(I,J) .NE. 0.0_8) GO TO 170
+            IF (A(I,J) .NE. 0.0_JPRB) GO TO 170
   150    CONTINUE
 !
          M = K
@@ -126,13 +131,13 @@
   170 CONTINUE
 !     .......... now balance the submatrix in rows k to l ..........
       DO 180 I = K, L
-  180 SCALE(I) = 1.0_8
+  180 SCALE(I) = 1.0_JPRB
 !     .......... iterative loop for norm reduction ..........
   190 NOCONV = .FALSE.
 !
       DO 270 I = K, L
-         C = 0.0_8
-         R = 0.0_8
+         C = 0.0_JPRB
+         R = 0.0_JPRB
 !
          DO 200 J = K, L
             IF (J .EQ. I) GO TO 200
@@ -140,9 +145,9 @@
             R = R + ABS(A(I,J))
   200    CONTINUE
 !     .......... guard against zero c or r due to underflow ..........
-         IF (C .EQ. 0.0_8 .OR. R .EQ. 0.0_8) GO TO 270
+         IF (C .EQ. 0.0_JPRB .OR. R .EQ. 0.0_JPRB) GO TO 270
          G = R / RADIX
-         F = 1.0_8
+         F = 1.0_JPRB
          S = C + R
   210    IF (C .GE. G) GO TO 220
          F = F * RADIX
@@ -154,8 +159,8 @@
          C = C / B2
          GO TO 230
 !     .......... now balance ..........
-  240    IF ((C + R) / F .GE. 0.95_8 * S) GO TO 270
-         G = 1.0_8 / F
+  240    IF ((C + R) / F .GE. 0.95_JPRB * S) GO TO 270
+         G = 1.0_JPRB / F
          SCALE(I) = SCALE(I) * F
          NOCONV = .TRUE.
 !

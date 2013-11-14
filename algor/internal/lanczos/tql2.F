@@ -1,19 +1,23 @@
       SUBROUTINE TQL2(NM,N,D,E,Z,IERR)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !     .. Scalar Arguments ..
-      INTEGER         IERR, N, NM
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NM
 !     .. Array Arguments ..
-      REAL(KIND=8) :: D(N), E(N), Z(NM,N)
+      REAL(KIND=JPRB) :: D(N)
+      REAL(KIND=JPRB) :: E(N)
+      REAL(KIND=JPRB) :: Z(NM,N)
 !     .. Local Scalars ..
-      REAL(KIND=8) :: C, C2, C3, DL1, EL1, F, G, H, P, R, S, S2, TST1,  &
-     &                 TST2
-      INTEGER         I, II, J, K, L, L1, L2, M, MML
+      REAL(KIND=JPRB) :: C, C2, C3, DL1, EL1, F, G, H, P, R, S, S2
+      REAL(KIND=JPRB) :: TST1, TST2
+      INTEGER(KIND=JPIM) :: I, II, J, K, L, L1, L2, M, MML
 !     .. External Functions ..
-      REAL(KIND=8) :: PYTHAG
+      REAL(KIND=JPRB),EXTERNAL :: PYTHAG
 !     .. Executable Statements ..
 !
 !     THIS SUBROUTINE IS A TRANSLATION OF THE ALGOL PROCEDURE TQL2,
@@ -81,9 +85,9 @@
          E(I-1) = E(I)
    20 CONTINUE
 !
-      F = 0.0_8
-      TST1 = 0.0_8
-      E(N) = 0.0_8
+      F = 0.0_JPRB
+      TST1 = 0.0_JPRB
+      E(N) = 0.0_JPRB
 !
       DO 200 L = 1, N
          J = 0
@@ -104,8 +108,8 @@
          L1 = L + 1
          L2 = L1 + 1
          G = D(L)
-         P = (D(L1)-G)/(2.0_8*E(L))
-         R = PYTHAG(P,1.0_8)
+         P = (D(L1)-G)/(2.0_JPRB*E(L))
+         R = PYTHAG(P,1.0_JPRB)
          D(L) = E(L)/(P+SIGN(R,P))
          D(L1) = E(L)*(P+SIGN(R,P))
          DL1 = D(L1)

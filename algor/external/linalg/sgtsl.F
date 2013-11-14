@@ -1,12 +1,16 @@
       subroutine sgtsl(kn,pc,pd,pe,pb,kinfo)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
       INTEGER :: IK
-      integer kn,kinfo
-      REAL(KIND=8) :: pc(kn),pd(kn),pe(kn),pb(kn)
+      INTEGER(KIND=JPIM) :: kn
+      INTEGER(KIND=JPIM) :: kinfo
+      REAL(KIND=JPRB) :: pc(kn)
+      REAL(KIND=JPRB) :: pd(kn)
+      REAL(KIND=JPRB) :: pe(kn)
+      REAL(KIND=JPRB) :: pb(kn)
 !
 !     dgtsl given a general tridiagonal matrix and a right hand
 !     side will find the solution.
@@ -52,8 +56,8 @@
 !
 !     internal variables
 !
-      integer jk,jb,ikp1,inm1,inm2
-      REAL(KIND=8) :: zt
+      INTEGER(KIND=JPIM) :: jk,jb,ikp1,inm1,inm2
+      REAL(KIND=JPRB) :: zt
 !     begin block permitting ...exits to 100
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -63,8 +67,8 @@
       inm1 = kn - 1
       if (inm1 .lt. 1) go to 40
          pd(1) = pe(1)
-         pe(1) = 0.0_8
-         pe(kn) = 0.0_8
+         pe(1) = 0.0_JPRB
+         pe(kn) = 0.0_JPRB
 !
          do 30 jk = 1, inm1
          ikp1 = jk + 1
@@ -91,7 +95,7 @@
 !
 !           zero elements
 !
-         if (pc(jk) .ne. 0.0_8) go to 20
+         if (pc(jk) .ne. 0.0_JPRB) go to 20
             kinfo = jk
 !     ............exit
             go to 100
@@ -103,7 +107,7 @@
          pb(ikp1) = pb(ikp1) + zt*pb(jk)
    30    continue
    40    continue
-         if (pc(kn) .ne. 0.0_8) go to 50
+         if (pc(kn) .ne. 0.0_JPRB) go to 50
             kinfo = kn
             go to 90
    50    continue

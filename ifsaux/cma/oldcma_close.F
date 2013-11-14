@@ -1,5 +1,5 @@
       SUBROUTINE oldCMA_CLOSE(kunit, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -23,9 +23,9 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
 !*** Output variables
-      integer, intent(out):: kret  ! Return code
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code
                                    !  0 = OK
                                    ! -1 = File handling error
 !-----------------------------------------------------------------------

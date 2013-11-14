@@ -47,20 +47,28 @@
 !                      GCO 16/11/2009  dom EURAT01
 ! -----------------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
-        INTEGER ::  KNLATI
-        INTEGER ::  KNXLON
-        REAL(KIND=8) :: PGEOM4,PGEOM5,PGEOM6,PGEOM7
+        INTEGER(KIND=JPIM) :: KNLATI
+        INTEGER(KIND=JPIM) :: KNXLON
+        REAL(KIND=JPRB) :: PGEOM4
+        REAL(KIND=JPRB) :: PGEOM5
+        REAL(KIND=JPRB) :: PGEOM6
+        REAL(KIND=JPRB) :: PGEOM7
         LOGICAL ::  LLBAVE
-        REAL(KIND=8) :: PLONW,PLATS,PLONE,PLATN
+        REAL(KIND=JPRB) :: PLONW
+        REAL(KIND=JPRB) :: PLATS
+        REAL(KIND=JPRB) :: PLONE
+        REAL(KIND=JPRB) :: PLATN
         CHARACTER (LEN=12) :: CDOMT
 !
-        INTEGER ::  KULOUT=6
-        INTEGER ::  JD    , JDTROUVE
-        REAL(KIND=8) :: ZPI
+        INTEGER(KIND=JPIM) :: KULOUT=6
+        INTEGER(KIND=JPIM) :: JD    , JDTROUVE
+        REAL(KIND=JPRB) :: ZPI
 !
-        INTEGER,PARAMETER ::  JPDOM=32
-        INTEGER,PARAMETER ::  JELIM=31
+        INTEGER(KIND=JPIM),PARAMETER ::  JPDOM=32
+        INTEGER(KIND=JPIM),PARAMETER ::  JELIM=31
 !                              NOMBRE DE DOMAINES POSSIBLES et actuels
 !
 !      CARACTERISTIQUES DES DOMAINES REFERENCES
@@ -77,7 +85,7 @@
      &  "EMEP05      ","FRAN01      ","ATOUR05     ","ATOURX05    ",    &
      &  "GLOB22      ","FRANXL0025  ","EURAT01     ","------------"/)
 !                               nombre de latitudes des domaines
-       INTEGER,DIMENSION (JPDOM) :: KLAT = (/                           &
+      INTEGER(KIND=JPIM),DIMENSION (JPDOM) :: KLAT = (/                 &
      &    60   ,   30   ,   60   ,   61  ,                              &
      &    81   ,   41   ,   39   ,  121  ,                              &
      &   105   ,   21   ,   81   ,  105  ,                              &
@@ -87,7 +95,7 @@
      &    57   ,  111   ,  241   ,  181  ,                              &
      &    91   ,  421   ,  521   , 9999/)
 !                                      nombre de longitudes des domaines
-      INTEGER,DIMENSION (JPDOM) :: KLON = (/                            &
+      INTEGER(KIND=JPIM),DIMENSION (JPDOM) :: KLON = (/                 &
      &    180 ,   90   ,  180   ,   61  ,                               &
      &     81 ,   54   ,   73   ,  240  ,                               &
      &    149 ,   41   ,  166   ,  129  ,                               &
@@ -97,45 +105,45 @@
      &     81 ,  151   ,  401   ,  401  ,                               &
      &    180 ,  661   ,  741   , 9999/)
 !                                             latitude nord des domaines
-      REAL(KIND=8),DIMENSION (JPDOM) :: PRLATN = (/                     &
-     &   89.25_8 ,  -1.5_8  , -0.75_8  ,  53.25_8 ,                     &
-     &   63.75_8 ,  48.25_8 , 60.25_8  ,  90.0_8  ,                     &
-     &   72.0_8  ,  75.0_8  , 80.0_8   ,  61.0_8  ,                     &
-     &   90.0_8  ,  55.0_8  , 56.4_8   ,  56.4_8  ,                     &
-     &   55.0_8  ,  57.0_8  , -5.0_8   ,  33.0_8  ,                     &
-     &   48.0_8  ,  48.0_8  , 90.0_8   ,  90.0_8  ,                     &
-     &   62.0_8  ,  52.0_8  , 80.0_8   ,  80.0_8  ,                     &
-     &   90.0_8  ,  51.5_8  , 72.0_8   , 999.9_8/)
+      REAL(KIND=JPRB),DIMENSION (JPDOM) :: PRLATN = (/                  &
+     &   89.25_JPRB ,  -1.5_JPRB  , -0.75_JPRB  ,  53.25_JPRB ,         &
+     &   63.75_JPRB ,  48.25_JPRB , 60.25_JPRB  ,  90.0_JPRB  ,         &
+     &   72.0_JPRB  ,  75.0_JPRB  , 80.0_JPRB   ,  61.0_JPRB  ,         &
+     &   90.0_JPRB  ,  55.0_JPRB  , 56.4_JPRB   ,  56.4_JPRB  ,         &
+     &   55.0_JPRB  ,  57.0_JPRB  , -5.0_JPRB   ,  33.0_JPRB  ,         &
+     &   48.0_JPRB  ,  48.0_JPRB  , 90.0_JPRB   ,  90.0_JPRB  ,         &
+     &   62.0_JPRB  ,  52.0_JPRB  , 80.0_JPRB   ,  80.0_JPRB  ,         &
+     &   90.0_JPRB  ,  51.5_JPRB  , 72.0_JPRB   , 999.9_JPRB/)
 !                                             latitude sud  des domaines
-      REAL(KIND=8),DIMENSION (JPDOM) :: PRLATS = (/                     &
-     &    0.75_8 ,  -88.5_8  ,  -89.25_8 ,  38.25_8 ,                   &
-     &   33.75_8 ,   28.25_8 ,   41.25_8 , -90.0_8  ,                   &
-     &   20.0_8  ,   25.0_8  ,    0.0_8  ,  35.0_8  ,                   &
-     &  -90.0_8  ,   38.0_8  ,   34.8_8  ,  34.8_8  ,                   &
-     &   35.0_8  ,   35.0_8  ,  -35.0_8  , -66.0_8  ,                   &
-     &   38.0_8  ,   30.0_8  ,  -90.0_8  , -90.0_8  ,                   &
-     &   34.0_8  ,   41.0_8  ,  -40.0_8  , -10.0_8  ,                   &
-     &  -90.0_8  ,   41.0_8  ,   20.0_8  , 999.9_8/)
+      REAL(KIND=JPRB),DIMENSION (JPDOM) :: PRLATS = (/                  &
+     &    0.75_JPRB ,  -88.5_JPRB  ,  -89.25_JPRB ,  38.25_JPRB ,       &
+     &   33.75_JPRB ,   28.25_JPRB ,   41.25_JPRB , -90.0_JPRB  ,       &
+     &   20.0_JPRB  ,   25.0_JPRB  ,    0.0_JPRB  ,  35.0_JPRB  ,       &
+     &  -90.0_JPRB  ,   38.0_JPRB  ,   34.8_JPRB  ,  34.8_JPRB  ,       &
+     &   35.0_JPRB  ,   35.0_JPRB  ,  -35.0_JPRB  , -66.0_JPRB  ,       &
+     &   38.0_JPRB  ,   30.0_JPRB  ,  -90.0_JPRB  , -90.0_JPRB  ,       &
+     &   34.0_JPRB  ,   41.0_JPRB  ,  -40.0_JPRB  , -10.0_JPRB  ,       &
+     &  -90.0_JPRB  ,   41.0_JPRB  ,   20.0_JPRB  , 999.9_JPRB/)
 !                                         longitude Ouest  des domaines
-      REAL(KIND=8),DIMENSION (JPDOM) :: PRLONW = (/                     &
-     &    0.0_8  ,    0.0_8   ,     0.0 _8  ,  -8.0_8  ,                &
-     &  -20.0_8  ,  -11.330_8 ,   -18.670_8 ,   0.0_8  ,                &
-     &  -32.0_8  ,  -50.0_8   ,  -100.0_8   , -15.0_8  ,                &
-     &    0.0_8  ,   -9.00_8  ,     1.2_8   ,   1.2_8  ,                &
-     &  -11.0_8  ,  -11.0_8   ,    30.0_8   ,   0.0_8  ,                &
-     &   12.0_8  ,   -6.0_8   ,     0.0_8   ,   0.0_8  ,                &
-     &  -12.0_8  ,   -5.0_8   ,   -100.0_8  ,-100.0_8  ,                &
-     &    0.0_8  ,   -6.0_8   ,    -32.0_8  , 999.9_8/)
+      REAL(KIND=JPRB),DIMENSION (JPDOM) :: PRLONW = (/                  &
+     &    0.0_JPRB  ,    0.0_JPRB   ,     0.0 _JPRB  ,  -8.0_JPRB  ,    &
+     &  -20.0_JPRB  ,  -11.330_JPRB ,   -18.670_JPRB ,   0.0_JPRB  ,    &
+     &  -32.0_JPRB  ,  -50.0_JPRB   ,  -100.0_JPRB   , -15.0_JPRB  ,    &
+     &    0.0_JPRB  ,   -9.00_JPRB  ,     1.2_JPRB   ,   1.2_JPRB  ,    &
+     &  -11.0_JPRB  ,  -11.0_JPRB   ,    30.0_JPRB   ,   0.0_JPRB  ,    &
+     &   12.0_JPRB  ,   -6.0_JPRB   ,     0.0_JPRB   ,   0.0_JPRB  ,    &
+     &  -12.0_JPRB  ,   -5.0_JPRB   ,   -100.0_JPRB  ,-100.0_JPRB  ,    &
+     &    0.0_JPRB  ,   -6.0_JPRB   ,    -32.0_JPRB  , 999.9_JPRB/)
 !                                             longitude Est des domaines
-      REAL(KIND=8),DIMENSION (JPDOM) :: PRLONE = (/                     &
-     &  358.0_8  ,  356.0_8  , 358.0_8   ,  12.0_8  ,                   &
-     &   20.0_8  ,   24.0_8  ,  29.330_8 , 358.5_8  ,                   &
-     &   42.0_8  ,   50.0_8  ,  65.0_8   ,  17.0_8  ,                   &
-     &  357.5_8  ,   14.0_8  ,  32.4_8   ,  32.4_8  ,                   &
-     &   14.0_8  ,   17.0_8  , 100.0_8   , 132.0_8  ,                   &
-     &   25.0_8  ,   42.0_8  , 359.5_8   , 356.0_8  ,                   &
-     &   28.0_8  ,   10.0_8  , 100.0_8   , 100.0_8  ,                   &
-     &  358.0_8  ,   10.5_8  ,  42.0_8   , 999.9_8/)
+      REAL(KIND=JPRB),DIMENSION (JPDOM) :: PRLONE = (/                  &
+     &  358.0_JPRB  ,  356.0_JPRB  , 358.0_JPRB   ,  12.0_JPRB  ,       &
+     &   20.0_JPRB  ,   24.0_JPRB  ,  29.330_JPRB , 358.5_JPRB  ,       &
+     &   42.0_JPRB  ,   50.0_JPRB  ,  65.0_JPRB   ,  17.0_JPRB  ,       &
+     &  357.5_JPRB  ,   14.0_JPRB  ,  32.4_JPRB   ,  32.4_JPRB  ,       &
+     &   14.0_JPRB  ,   17.0_JPRB  , 100.0_JPRB   , 132.0_JPRB  ,       &
+     &   25.0_JPRB  ,   42.0_JPRB  , 359.5_JPRB   , 356.0_JPRB  ,       &
+     &   28.0_JPRB  ,   10.0_JPRB  , 100.0_JPRB   , 100.0_JPRB  ,       &
+     &  358.0_JPRB  ,   10.5_JPRB  ,  42.0_JPRB   , 999.9_JPRB/)
 !
 !         1.0 initialisation du domaine
 !
@@ -143,16 +151,16 @@
 !              ------------
 !         2.0 conversion en degres pour faire joli
 !
-        ZPI=2.0_8*ASIN(1.0_8)
-        PLONW=PGEOM4*180.0_8/ZPI
+        ZPI=2.0_JPRB*ASIN(1.0_JPRB)
+        PLONW=PGEOM4*180.0_JPRB/ZPI
 !                          ceci est une peTite verrue de plus
-        IF(PLONW.GT.180.0_8) PLONW=PLONW -360.0_8
-        PLATS=PGEOM5*180.0_8/ZPI
-        PLONE=PGEOM6*180.0_8/ZPI
-        IF((PLONE-360.0_8.GT.PLONW).AND.PLONE.GT.180._8)                &
-     &                                 PLONE=PLONE-360.0_8
+        IF(PLONW.GT.180.0_JPRB) PLONW=PLONW -360.0_JPRB
+        PLATS=PGEOM5*180.0_JPRB/ZPI
+        PLONE=PGEOM6*180.0_JPRB/ZPI
+        IF((PLONE-360.0_JPRB.GT.PLONW).AND.PLONE.GT.180._JPRB)          &
+     &                                 PLONE=PLONE-360.0_JPRB
 !    Ouest a l ouest  l  est a l est
-        PLATN=PGEOM7*180.0_8/ZPI
+        PLATN=PGEOM7*180.0_JPRB/ZPI
 !
 !       3.0 Recherche des coordonnees pour donner le domaine
 !           ce qui permet de faire une verification
@@ -161,10 +169,10 @@
         JDTROUVE=999
         DO JD=1,JELIM
         IF(KNLATI.EQ.KLAT(JD).AND.KNXLON.EQ.KLON(JD)                    &
-     &    .AND.(PLATN.GE.PRLATN(JD)-1.E-12_8                            &
-     &    .AND.PLATN.LE.PRLATN(JD)+ 1.E-12_8)                           &
-     &    .AND.(PLATS.GE.PRLATS(JD)-1.E-12_8                            &
-     &    .AND.PLATS.LE.PRLATS(JD)+ 1.E-12_8)) THEN
+     &    .AND.(PLATN.GE.PRLATN(JD)-1.E-12_JPRB                         &
+     &    .AND.PLATN.LE.PRLATN(JD)+ 1.E-12_JPRB)                        &
+     &    .AND.(PLATS.GE.PRLATS(JD)-1.E-12_JPRB                         &
+     &    .AND.PLATS.LE.PRLATS(JD)+ 1.E-12_JPRB)) THEN
 !                      Domaine trouve JD le numero en cours
           JDTROUVE=JD
           ENDIF

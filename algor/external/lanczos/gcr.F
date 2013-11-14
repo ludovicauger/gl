@@ -1,6 +1,6 @@
       SUBROUTINE GCR( R, U, NEQ, INNER )
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -49,14 +49,18 @@
 !**********************************************************************
 !
       IMPLICIT NONE
-      INTEGER          NEQ, INNER
-      REAL(KIND=8) :: R(NEQ), U(NEQ), P(NEQ), Q(NEQ), CK(NEQ), UK(NEQ)
 !
-      INTEGER          ITS, I
-      REAL(KIND=8) :: ALPHA, BETA, CT
+      INTEGER(KIND=JPIM) :: NEQ
+      INTEGER(KIND=JPIM) :: INNER
+      REAL(KIND=JPRB) :: R(NEQ)
+      REAL(KIND=JPRB) :: U(NEQ)
+      REAL(KIND=JPRB) :: P(NEQ), Q(NEQ), CK(NEQ), UK(NEQ)
+!
+      INTEGER(KIND=JPIM) :: ITS, I
+      REAL(KIND=JPRB) :: ALPHA, BETA, CT
 !
 !...     blas routines
-      REAL(KIND=8) :: DDOT, DNRM2
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, DNRM2
 
       TYPE (control_vector) :: ZVAZY,ZVAZH
 !
@@ -93,7 +97,7 @@
 !
         BETA = DNRM2( NEQ, P, 1 )
 !
-          IF ( BETA .LE. 0.0_8 ) THEN
+          IF ( BETA .LE. 0.0_JPRB ) THEN
             BETA = 0.
           ELSE
             BETA = 1. / BETA

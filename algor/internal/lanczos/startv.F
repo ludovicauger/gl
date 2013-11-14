@@ -1,6 +1,6 @@
       FUNCTION STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifndef SGI
 
@@ -23,26 +23,28 @@
 !
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: STARTV
+      REAL(KIND=JPRB) :: STARTV
 !     .. Parameters ..
-      INTEGER                          RETRQ
-      PARAMETER                        (RETRQ=2)
+      INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
 !     .. Scalar Arguments ..
-      REAL(KIND=8) :: EPS
-      REAL(KIND=8) :: HARVEST
-      INTEGER                          J, MSGLVL, N
-      LOGICAL                          LDOBSC
+      REAL(KIND=JPRB) :: EPS
+      REAL(KIND=JPRB) :: HARVEST
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      LOGICAL :: LDOBSC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: R(5*N), WRK(N)
+      REAL(KIND=JPRB) :: R(5*N)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
-      INTEGER                          NQ(4)
+      INTEGER(KIND=JPIM) :: NQ(4)
 !     .. Local Scalars ..
-      REAL(KIND=8) :: ONE, RNM2, T, ZERO
-      INTEGER                          I, ID, IRAND, LOOP,ISEED,NQN
+      REAL(KIND=JPRB) :: ONE, RNM2, T, ZERO
+      INTEGER(KIND=JPIM) :: I, ID, IRAND, LOOP,ISEED,NQN
 !     .. External Functions ..
-      REAL(KIND=8),EXTERNAL :: DDOT
+      REAL(KIND=JPRB),EXTERNAL :: DDOT
 !     .. Data statements ..
-      DATA                             ONE, ZERO/1.0_8, 0.0_8/
+      DATA                             ONE, ZERO/1.0_JPRB, 0.0_JPRB/
 !     .. Executable Statements ..
 !
 !     .... get initial vector, default is random
@@ -58,7 +60,7 @@
                ISEED=ISEED+2
                CALL RANDOM_SEED(ISEED)
                CALL RANDOM_NUMBER(HARVEST)
-               R(I) = HARVEST - 0.5_8
+               R(I) = HARVEST - 0.5_JPRB
    20       CONTINUE
          END IF
          IF (.NOT.LDOBSC) THEN
@@ -134,6 +136,7 @@
 !
 99999 FORMAT (/1X,'STARTV[',I1,']',A4,I3,A,I2,1P,3(A,D10.2))
 #else
-      REAL STARTV
+      USE PARKIND1, ONLY : JPRB
+      REAL(KIND=JPRB) :: STARTV
 #endif
       ENDFUNCTION STARTV

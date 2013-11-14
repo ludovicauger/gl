@@ -1,6 +1,6 @@
       FUNCTION RANDOM(IY)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     random is a uniform random number generator based  on  theory  and
@@ -12,12 +12,12 @@
 !
       IMPLICIT NONE
 !
-      REAL(KIND=8) ::  RANDOM
+      REAL(KIND=JPRB) :: RANDOM
 !     .. Scalar Arguments ..
-      INTEGER                          IY
+      INTEGER(KIND=JPIM) :: IY
 !     .. Local Scalars ..
-      REAL(KIND=8) :: HALFM, S
-      INTEGER                          IA, IC, ITWO, M, M2, MIC
+      REAL(KIND=JPRB) :: HALFM, S
+      INTEGER(KIND=JPIM) :: IA, IC, ITWO, M, M2, MIC
 !     .. Data statements ..
       DATA                             M2, ITWO/0, 2/
 !     .. Executable Statements ..
@@ -35,13 +35,13 @@
 !
 !        compute multiplier and increment for linear congruential method
 !
-         IA = 8*INT(HALFM*ATAN(1.0_8)/8.0_8) + 5
-         IC = 2*INT(HALFM*(0.5_8-SQRT(3.0_8)/6.0_8)) + 1
+         IA = 8*INT(HALFM*ATAN(1.0_JPRB)/8.0_JPRB) + 5
+         IC = 2*INT(HALFM*(0.5_JPRB-SQRT(3.0_JPRB)/6.0_JPRB)) + 1
          MIC = (M2-IC) + M2
 !
 !        s is the scale factor for converting to floating point
 !
-         S = 0.5_8/HALFM
+         S = 0.5_JPRB/HALFM
       END IF
 !
 !        compute next random number
@@ -64,6 +64,6 @@
 !     overflow affects the sign bit
 !
       IF (IY.LT.0) IY = (IY+M2) + M2
-      RANDOM = REAL(IY,KIND=8)*S
+      RANDOM = REAL(IY,KIND=JPRB)*S
       IF (LHOOK) CALL DR_HOOK('RANDOM',1,ZHOOK_HANDLE)
       ENDFUNCTION RANDOM

@@ -1,7 +1,7 @@
       SUBROUTINE LANDR(N,LDOBSC,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA, &
      &                 J,NEIG,RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  .... The program make a Lanczos run using a linear operator that acts
@@ -51,23 +51,38 @@
 !     %bgn%
 !     .. Scalar Arguments ..
       IMPLICIT NONE
-      REAL(KIND=8) :: CONDM, ENDL, ENDR, KAPPA
-      INTEGER EV, IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG, NW
-      LOGICAL LDOBSC
-      INTEGER KPROC
+!
+      REAL(KIND=JPRB) :: CONDM
+      REAL(KIND=JPRB) :: ENDL
+      REAL(KIND=JPRB) :: ENDR
+      REAL(KIND=JPRB) :: KAPPA
+      INTEGER(KIND=JPIM) :: EV
+      INTEGER(KIND=JPIM) :: IERR
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: LANMAX
+      INTEGER(KIND=JPIM) :: MAXPRS
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NEIG
+      INTEGER(KIND=JPIM) :: NW
+      LOGICAL :: LDOBSC
+      INTEGER(KIND=JPIM) :: KPROC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: BND(LANMAX), RITZ(LANMAX), W(NW)
+      REAL(KIND=JPRB) :: BND(LANMAX)
+      REAL(KIND=JPRB) :: RITZ(LANMAX)
+      REAL(KIND=JPRB) :: W(NW)
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, EPS, EPS1, EPS34, EPSN
-      REAL(KIND=8) :: RCEPS1, REPS, RNM, TOL
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
 !     .. Local Scalars ..
-      REAL(KIND=8) :: EPSNEG, XMAX, XMIN
-      INTEGER          I, IBETA, IEXP, IRND, IT, L2, L3, L4, L5, LSQ6,  &
-     &                 MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD
+      REAL(KIND=JPRB) :: EPSNEG, XMAX, XMIN
+      INTEGER(KIND=JPIM) :: I, IBETA, IEXP, IRND, IT
+      INTEGER(KIND=JPIM) :: L2, L3, L4, L5, LSQ6
+      INTEGER(KIND=JPIM) :: MACHEP, MAXEXP, MINEXP, MT, N1, NEGEP, NGRD
 !     .. Local Arrays ..
-      INTEGER          NQ(4)
-      CHARACTER*48     MSGRND(0:5)
-      CHARACTER*64     MSGGRD(0:1)
+      INTEGER(KIND=JPIM) :: NQ(4)
+      CHARACTER(LEN=48) :: MSGRND(0:5)
+      CHARACTER(LEN=64) :: MSGGRD(0:1)
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
      &                 REPS, EPS34
@@ -115,9 +130,9 @@
          WRITE(6,99998) EPS, EPSNEG, XMIN, XMAX
       END IF
 !     %end%
-      EPS1 = EPS*SQRT(REAL(N,KIND=8))
-      EPSN = EPS*REAL(N,KIND=8)
-      RCEPS1 = SQRT(MAX(ABS(CONDM),1.0E0_8))*EPS1
+      EPS1 = EPS*SQRT(REAL(N,KIND=JPRB))
+      EPSN = EPS*REAL(N,KIND=JPRB)
+      RCEPS1 = SQRT(MAX(ABS(CONDM),1.0E0_JPRB))*EPS1
       REPS = SQRT(EPS)
       EPS34 = REPS*SQRT(REPS)
 !

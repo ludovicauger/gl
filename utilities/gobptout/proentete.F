@@ -20,23 +20,26 @@
 !                                           6/7/08
 !
 !-------------------------------------------------------------------
+!
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !
 !                         Nb de bits pour les entiers 64 sur FA
-        INTEGER,PARAMETER  :: JPINTLEN=8
-        INTEGER            :: IUFD
+        INTEGER(KIND=JPIM),PARAMETER  :: JPINTLEN=8
+        INTEGER(KIND=JPIM) :: IUFD
 !
-        INTEGER,DIMENSION(11) :: KDATE
+        INTEGER(KIND=JPIM),DIMENSION(11) :: KDATE
 !    Interface 64 bits avec l' auxilaire  :
-        INTEGER(KIND=JPINTLEN) IDATE_64(11)
+        INTEGER(KIND=JPINTLEN) :: IDATE_64(11)
 !
-        INTEGER :: KNUMOD
+        INTEGER(KIND=JPIM) :: KNUMOD
 !
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
-       INTEGER :: ILGA,IPOSEX,IREP,JI,JJ
+        INTEGER(KIND=JPIM) :: ILGA,IPOSEX,IREP,JI,JJ
 !
-        INTEGER :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 !
 !      1 .0/ RECUPERATION DE LA DATE
 !               COMME CECI POUR BIEN SE POSITIONNER AU DEBUT DES CHAMPS !

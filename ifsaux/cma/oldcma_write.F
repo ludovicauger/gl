@@ -5,7 +5,7 @@
 #endif
 #endif
       SUBROUTINE oldCMA_WRITE(kunit, pbuf, kbufsize, kwhat, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -35,28 +35,28 @@
 !     Coded in Fortran-90
 !
 !*** Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
-      integer, intent(in) :: kwhat ! Type of write:
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of write:
                                    ! 0 = Write/update DDRs at the beginning
                                    !-1 = Write all the reports in pbuf
-      integer, intent(in) :: kbufsize ! Length of the output pbuf-array
-      REAL(KIND=8), intent(in) :: pbuf(kbufsize)  ! Output array
+      INTEGER(KIND=JPIM), intent(in) :: kbufsize ! Length of the output pbuf-array
+      REAL(KIND=JPRB), intent(in) :: pbuf(kbufsize)  ! Output array
 !***  Output variables
-      integer, intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
                                    !   >= 0 , # of dp-words written
                                    ! -1 = Error in writing data
                                    ! -3 = Real size not equal to 8 (bytes)
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      integer ibufsize, ibufwritten, iret_pbio
-      integer nobytes
-      REAL(KIND=8) :: zitem
+      INTEGER(KIND=JPIM) :: ibufsize, ibufwritten, iret_pbio
+      INTEGER(KIND=JPIM) :: nobytes
+      REAL(KIND=JPRB) :: zitem
 #ifdef CRAY
 #ifndef CMA_STACK_SIZE
 #define CMA_STACK_SIZE 32 * 512
 #endif
-      integer, parameter :: jp_bufsize = CMA_STACK_SIZE
+      INTEGER(KIND=JPIM), PARAMETER :: jp_bufsize = CMA_STACK_SIZE
       REAL(KIND=8) :: ztmp(jp_bufsize)
 #endif
 

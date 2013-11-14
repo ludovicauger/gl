@@ -1,13 +1,19 @@
       SUBROUTINE BALBAK(NM,N,LOW,IGH,SCALE,M,PZ)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
 !
-      INTEGER I,J,K,M,N,II,NM,IGH,LOW
-      REAL(KIND=8) :: SCALE(N),PZ(NM,M)
-      REAL(KIND=8) :: S
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: LOW
+      INTEGER(KIND=JPIM) :: IGH
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: I,J,K,II
+      REAL(KIND=JPRB) :: SCALE(N)
+      REAL(KIND=JPRB) :: PZ(NM,M)
+      REAL(KIND=JPRB) :: S
 !
 !     this subroutine is a translation of the algol procedure balbak,
 !     num. math. 13, 293-304(1969) by parlett and reinsch.

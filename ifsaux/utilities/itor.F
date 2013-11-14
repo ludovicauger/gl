@@ -20,16 +20,17 @@
 !
 !-----------------------------------------------------------------------
 !
+      USE PARKIND1, ONLY : JPIM
       implicit none
-      integer n
+      INTEGER(KIND=JPIM) :: n
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      real(kind=8)  real_v(n)
-      integer int_v(n)
-      integer i
+      REAL(KIND=8) :: real_v(n)
+      INTEGER(KIND=JPIM) :: int_v(n)
+      INTEGER(KIND=JPIM) :: i
 
       do i=1,n
-         real_v(i) = min(max(-2147483647,int_v(i)),2147483647)
+         real_v(i) = min(max(-2147483647_JPIM,int_v(i)),2147483647_JPIM)
       enddo
 
       return
-      END
+      ENDSUBROUTINE itor

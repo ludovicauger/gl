@@ -1,14 +1,15 @@
       subroutine ctcab_1dv (n,u,v)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
-      integer n
-      REAL(KIND=8) :: u(n),v(n)
+      INTEGER(KIND=JPIM) :: n
+      REAL(KIND=JPRB) :: u(n)
+      REAL(KIND=JPRB) :: v(n)
 !
-      integer i
+      INTEGER(KIND=JPIM) :: i
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('CTCAB_1DV',0,ZHOOK_HANDLE)

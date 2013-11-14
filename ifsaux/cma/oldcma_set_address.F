@@ -1,14 +1,14 @@
       SUBROUTINE oldCMA_SET_ADDRESS(kunit,kword_addr,kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none
-      integer, intent(in) :: kunit, kword_addr
-      integer, intent(out):: kret
+      INTEGER(KIND=JPIM), intent(in) :: kunit, kword_addr
+      INTEGER(KIND=JPIM), intent(out):: kret
 !     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
 ! === END OF INTERFACE BLOCK ===
-      integer iret_pbio
-      integer nobytes
-      REAL(KIND=8) :: zitem
+      INTEGER(KIND=JPIM) :: iret_pbio
+      INTEGER(KIND=JPIM) :: nobytes
+      REAL(KIND=JPRB) :: zitem
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',0,ZHOOK_HANDLE)

@@ -238,23 +238,39 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPIB, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
 
-      INTEGER :: NRP,NCP,M,IAC,IAL,IAR,IBC,IBR,ICC,ICR,I,J,K,KIAL,IBL
-      REAL(KIND=8) :: SA(*),SB(*),SC(*),ONE,ZER
-      REAL(KIND=8) ::  A(NRP*m),B(m*NCP),C(NRP*NCP)
-      INTEGER(KIND=8):: PA,PB,PC
-      CHARACTER*1 CA1,CA2,CB1,CB2,CC1,CC2
+      INTEGER(KIND=JPIM) :: NRP
+      INTEGER(KIND=JPIM) :: NCP
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: IAC
+      INTEGER(KIND=JPIM) :: IAL
+      INTEGER(KIND=JPIM) :: IAR
+      INTEGER(KIND=JPIM) :: IBC
+      INTEGER(KIND=JPIM) :: IBR
+      INTEGER(KIND=JPIM) :: ICC
+      INTEGER(KIND=JPIM) :: ICR
+      INTEGER(KIND=JPIM) :: I,J,K,KIAL,IBL
+      REAL(KIND=JPRB) :: SA(*)
+      REAL(KIND=JPRB) :: SB(*)
+      REAL(KIND=JPRB) :: SC(*)
+      REAL(KIND=JPRB) :: ONE
+      REAL(KIND=JPRB) :: ZER
+      REAL(KIND=JPRB) :: A(NRP*m),B(m*NCP),C(NRP*NCP)
+      INTEGER(KIND=JPIB) :: PA
+      INTEGER(KIND=JPIB) :: PB
+      INTEGER(KIND=JPIB) :: PC
+      CHARACTER(LEN=1) :: CA1,CA2,CB1,CB2,CC1,CC2
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
 !   Check if ONE and ZERO have valid values, else ABORT
 !
-      IF (ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                 &
+      IF (ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                           &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 
       if(ncp.eq.0) then
@@ -420,9 +436,11 @@
       ENDSUBROUTINE SGEMMX
 
       subroutine sgemmxz(a,b)
+      USE PARKIND1, ONLY : JPRB
       IMPLICIT NONE
 !
-      REAL(KIND=8) :: A,B
+      REAL(KIND=JPRB) :: A(*)
+      REAL(KIND=JPRB) :: B(*)
 !RJ: missing code here?
       end
 #elif defined(USE_MATMUL)
@@ -446,18 +464,29 @@
 !      IMPLICIT LOGICAL (L)
       IMPLICIT NONE
 !
-      INTEGER :: NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
-      REAL(KIND=8) :: SA(*),SB(*),SC(*)
-      REAL(KIND=8) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
-      REAL(KIND=8) :: ONE,ZER
-      INTEGER :: I,J,K
+      INTEGER(KIND=JPIM) :: NRP
+      INTEGER(KIND=JPIM) :: NCP
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: IAC
+      INTEGER(KIND=JPIM) :: IAR
+      INTEGER(KIND=JPIM) :: IBC
+      INTEGER(KIND=JPIM) :: IBR
+      INTEGER(KIND=JPIM) :: ICC
+      INTEGER(KIND=JPIM) :: ICR
+      REAL(KIND=JPRB) :: SA(*)
+      REAL(KIND=JPRB) :: SB(*)
+      REAL(KIND=JPRB) :: SC(*)
+      REAL(KIND=JPRB) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: ONE
+      REAL(KIND=JPRB) :: ZER
+      INTEGER(KIND=JPIM) :: I,J,K
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
 !   Check if ONE and ZERO have valid values, else ABORT
 !
-      IF(ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                  &
+      IF(ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                            &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 !
       if(ncp.eq.0) then
@@ -671,22 +700,33 @@
 !      IMPLICIT LOGICAL (L)
       IMPLICIT NONE
 !
-      INTEGER :: NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
-      REAL(KIND=8) :: SA(*),SB(*),SC(*)
-      REAL(KIND=8) :: ONE,ZER
-      INTEGER :: I,J,K
+      INTEGER(KIND=JPIM) :: NRP
+      INTEGER(KIND=JPIM) :: NCP
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: IAC
+      INTEGER(KIND=JPIM) :: IAR
+      INTEGER(KIND=JPIM) :: IBC
+      INTEGER(KIND=JPIM) :: IBR
+      INTEGER(KIND=JPIM) :: ICC
+      INTEGER(KIND=JPIM) :: ICR
+      REAL(KIND=JPRB) :: SA(*)
+      REAL(KIND=JPRB) :: SB(*)
+      REAL(KIND=JPRB) :: SC(*)
+      REAL(KIND=JPRB) :: ONE
+      REAL(KIND=JPRB) :: ZER
+      INTEGER(KIND=JPIM) :: I,J,K
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
 !   Check if ONE and ZERO have valid values, else ABORT
 !
-      IF(ONE.NE.1.0_8.OR.ZER.NE.0.0_8)                                  &
+      IF(ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                            &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 !  Initialize product
       DO 120 K=1,NCP
        DO 110 I=1,NRP
-        SC(1+(I-1)*ICC+(K-1)*ICR) = 0.0_8
+        SC(1+(I-1)*ICC+(K-1)*ICR) = 0.0_JPRB
 !       (C(I,K) := 0.)
 110    CONTINUE
 120   CONTINUE

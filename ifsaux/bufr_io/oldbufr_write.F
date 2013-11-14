@@ -1,7 +1,7 @@
       SUBROUTINE oldBUFR_WRITE(kunit,                                   &
      &                         kbuf, kbufsize,                          &
      &                         kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
@@ -26,17 +26,17 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      integer, intent(in) :: kunit           ! PBIO file pointer
-      integer, intent(in) :: kbufsize        ! Length of the input kbuf-array
-      integer, intent(in) :: kbuf(kbufsize)  ! Output array for BUFR-data
+      INTEGER(KIND=JPIM), intent(in) :: kunit           ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kbufsize        ! Length of the input kbuf-array
+      INTEGER(KIND=JPIM), intent(in) :: kbuf(kbufsize)  ! Output array for BUFR-data
 !***  Output variables
-      integer, intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
                                    !   >= 0 , # of kbuf-words written
                                    ! -1 = Error in writing data
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
-      integer iret_pbio
-      integer nobytes
+      INTEGER(KIND=JPIM) :: iret_pbio
+      INTEGER(KIND=JPIM) :: nobytes
 
 !-----------------------------------------------------------------------
 !

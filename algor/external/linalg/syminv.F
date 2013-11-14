@@ -47,21 +47,28 @@
 !      K. Yessad (Aug 2009): improve comments.
 !     ------------------------------------------------------------------
 !
+      USE PARKIND1, ONLY : JPIM, JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER :: NDIM,N,I,IMX,J,K,NDIA,NM1
-      REAL(KIND=8) :: A,COND,V,DEPS,EPS,S,X,ZMX
-      INTEGER,EXTERNAL :: ISAMAX
-
-      DIMENSION A(NDIM,NDIM),V(NDIM)
+      INTEGER(KIND=JPIM) :: NDIM
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: I,IMX,J,K,NDIA,NM1
+      REAL(KIND=JPRB) :: A(NDIM,NDIM)
+      REAL(KIND=JPRB) :: COND
+      REAL(KIND=JPRB) :: V(NDIM)
+      REAL(KIND=JPRB) :: DEPS
+      REAL(KIND=JPRB) :: EPS,S,X,ZMX
+      INTEGER(KIND=JPIM),EXTERNAL :: ISAMAX
+!
 !     ------------------------------------------------------------------
 !
       IF(N.LT.1)RETURN
-        EPS=0.0_8
+        EPS=0.0_JPRB
 !       IF(NUMARG().EQ.6) EPS=DEPS
       NDIA=NDIM+1
       IMX=ISAMAX(N,A(1,1),NDIA)
-      ZMX=A(IMX,IMX)*REAL(N*N,KIND=8)
+      ZMX=A(IMX,IMX)*REAL(N*N,KIND=JPRB)
 !     SECTION 1 & 2 COMBINED IN THIS VERSION
 !**** 1. ROOT FREE CHOLESKY DECOMPOSITION  A =L D L(TRANSPOSE)
       J=1
@@ -89,7 +96,7 @@
       A(I,I)=S
 !         CHECK FOR POSITIVE-DEFINITENESS AND INVERT DIAGONAL MATRIX D.
       IF(A(I,I).LE.EPS) GO TO 91
-      V(I)=1.0_8/A(I,I)
+      V(I)=1.0_JPRB/A(I,I)
  14   CONTINUE
 !
 !**** 2.  COPY INVERSE OF D WHICH HAS ALREADY BEEN CALCULATED.
@@ -127,9 +134,9 @@
  44   CONTINUE
 !
  50   IMX=ISAMAX(N,A(1,1),NDIA)
-      COND=1.0_8/ABS(A(IMX,IMX)*ZMX)
+      COND=1.0_JPRB/ABS(A(IMX,IMX)*ZMX)
       RETURN
 !
- 91   COND=-REAL(J,KIND=8)
+ 91   COND=-REAL(J,KIND=JPRB)
       RETURN
       ENDSUBROUTINE SYMINV

@@ -57,55 +57,81 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-      INTEGER :: KELEM,KVALS,KVALS1,ISUBEN
-      INTEGER :: JSUP,JSEC0,JSEC1,JSEC2,JSEC3,JSEC4,JELEM,JSUBS,JCVAL
-      INTEGER :: JBUFL,JBPW,JTAB,JCTAB,JCTST,JCTEXT,JWORK,JKEY,JBYTE
-      INTEGER :: IBED,IC,ICODE,IERR,IERROR,II,III,ILEN,IRET,IS
-      INTEGER :: ISUBTYPE,ISUBTYPES,IUNIT,IUNIT1,IVNLTU,IVNMTU,IZ
-      INTEGER :: J,JJ,KBUFL,KBUFR,KDATA,KBUFF,KDLEN,KEL,KERR,KEY
-      INTEGER :: KKK,KRQL,KTDLEN,KTDEXP,KTDEXL,KTDLST
-      INTEGER :: KTDEXP1,KTDLST1
-      INTEGER :: N,NARG,NBYTES,NBYTPW,NERROR,NR,NREAD,NW
-      INTEGER :: KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KSUP
-      INTEGER :: KSEC17,KSEC1_TEMP
+      INTEGER(KIND=JPIM),PARAMETER :: KELEM =40000
+      INTEGER(KIND=JPIM),PARAMETER :: KVALS =360000
+      INTEGER(KIND=JPIM),PARAMETER :: KVALS1=360000
+      INTEGER(KIND=JPIM),PARAMETER :: ISUBEN=5
+!
+      INTEGER(KIND=JPIM),PARAMETER :: JSUP  =9
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC0 =3
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC1 =40
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC2 =64
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC3 =4
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC4 =2
+      INTEGER(KIND=JPIM),PARAMETER :: JELEM =40000
+      INTEGER(KIND=JPIM),PARAMETER :: JSUBS =400
+      INTEGER(KIND=JPIM),PARAMETER :: JCVAL =150
+      INTEGER(KIND=JPIM),PARAMETER :: JBUFL =64000
+      INTEGER(KIND=JPIM),PARAMETER :: JBPW  =32
+      INTEGER(KIND=JPIM),PARAMETER :: JTAB  =1000
+      INTEGER(KIND=JPIM),PARAMETER :: JCTAB =120
+      INTEGER(KIND=JPIM),PARAMETER :: JCTST =1800
+      INTEGER(KIND=JPIM),PARAMETER :: JCTEXT=1200
+      INTEGER(KIND=JPIM),PARAMETER :: JWORK =360000
+      INTEGER(KIND=JPIM),PARAMETER :: JKEY  =46
+      INTEGER(KIND=JPIM),PARAMETER :: JBYTE =80000
+!
+      INTEGER(KIND=JPIM) :: IBED,IC,ICODE,IERR,IERROR
+      INTEGER(KIND=JPIM) :: II,III,ILEN,IRET,IS
+      INTEGER(KIND=JPIM) :: ISUBTYPE
+      INTEGER(KIND=JPIM) :: ISUBTYPES(ISUBEN)
+      INTEGER(KIND=JPIM) :: IUNIT,IUNIT1,IVNLTU,IVNMTU,IZ
+      INTEGER(KIND=JPIM) :: J,JJ
+      INTEGER(KIND=JPIM) :: KBUFL
+      INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
+      INTEGER(KIND=JPIM) :: KDATA(200)
+      INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
+      INTEGER(KIND=JPIM) :: KDLEN,KEL,KERR
+      INTEGER(KIND=JPIM) :: KEY(JKEY)
+      INTEGER(KIND=JPIM) :: KKK,KRQL
+      INTEGER(KIND=JPIM) :: KTDLEN
+      INTEGER(KIND=JPIM) :: KTDEXP(JELEM)
+      INTEGER(KIND=JPIM) :: KTDEXL
+      INTEGER(KIND=JPIM) :: KTDLST(JELEM)
+      INTEGER(KIND=JPIM) :: KTDEXP1(JELEM)
+      INTEGER(KIND=JPIM) :: KTDLST1(JELEM)
+      INTEGER(KIND=JPIM) :: N,NARG,NBYTES,NBYTPW,NERROR,NR,NREAD,NW
+      INTEGER(KIND=JPIM) :: KSEC0(JSEC0)
+      INTEGER(KIND=JPIM) :: KSEC1(JSEC1)
+      INTEGER(KIND=JPIM) :: KSEC2(JSEC2)
+      INTEGER(KIND=JPIM) :: KSEC3(JSEC3)
+      INTEGER(KIND=JPIM) :: KSEC4(JSEC4)
+      INTEGER(KIND=JPIM) :: KSUP(JSUP)
+      INTEGER(KIND=JPIM) :: KSEC17
+      INTEGER(KIND=JPIM) :: KSEC1_TEMP(JSEC1+2)
       LOGICAL :: OCOMP,OENC,OPRT,OSEC3
-      CHARACTER*8 :: CERROR
-      REAL(KIND=8) :: EPS,RVIND,VALS,VALUE,VALUES
+      CHARACTER(LEN=8) :: CERROR
+      REAL(KIND=JPRB) :: EPS,RVIND
+      REAL(KIND=JPRB) :: VALS(KVALS)
+      REAL(KIND=JPRB) :: VALUE(KVALS1)
+      REAL(KIND=JPRB) :: VALUES(KVALS)
 !
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4, &
-     &          JSEC4=   2,JELEM=40000,JSUBS=400,JCVAL=150 ,JBUFL=64000,&
-     &          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200, &
-     &          JWORK=360000,JKEY=46,JBYTE=80000)
-!
-      PARAMETER (KELEM=40000)
-      PARAMETER (KVALS=360000,KVALS1=360000)
-      PARAMETER (ISUBEN=5)
-!
-      DIMENSION KBUFF(JBUFL)
-      DIMENSION KBUFR(JBUFL)
-      DIMENSION KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC1_TEMP(JSEC1+2)
-      DIMENSION KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
-      DIMENSION KEY  (JKEY)
-!
-      DIMENSION VALUES(KVALS),VALUE(KVALS1)
-      DIMENSION KTDLST(JELEM),KTDEXP(JELEM)
-      DIMENSION KTDLST1(JELEM),KTDEXP1(JELEM)
-      DIMENSION KDATA(200),VALS(KVALS)
-      DIMENSION ISUBTYPES(ISUBEN)
-!
-      CHARACTER*256 CF,CF1
-      CHARACTER*64 CNAMES(KELEM)
-      CHARACTER*24 CUNITS(KELEM)
-      CHARACTER*80 CVALS(KVALS)
-      CHARACTER*80 CVAL(KVALS)
-      CHARACTER*80 YENC
-      CHARACTER*9  CSHIP
-      CHARACTER*256 CINFILE,COUTFILE,CARG(10)
-      CHARACTER*2 CEDITION,CBMTVN,CVNMTU,CVNLTU
+      CHARACTER(LEN=256) :: CF
+      CHARACTER(LEN=256) :: CF1
+      CHARACTER(LEN=64)  :: CNAMES(KELEM)
+      CHARACTER(LEN=24)  :: CUNITS(KELEM)
+      CHARACTER(LEN=80)  :: CVALS(KVALS)
+      CHARACTER(LEN=80)  :: CVAL(KVALS)
+      CHARACTER(LEN=80)  :: YENC
+      CHARACTER(LEN=9)   :: CSHIP
+      CHARACTER(LEN=256) :: CINFILE
+      CHARACTER(LEN=256) :: COUTFILE
+      CHARACTER(LEN=256) :: CARG(10)
+      CHARACTER(LEN=2)   :: CEDITION,CBMTVN,CVNMTU,CVNLTU
 !
       DATA ISUBTYPES/2,4,12,14,104/
 !
-      EXTERNAL GETARG
+      EXTERNAL :: GETARG
 !
 !     ------------------------------------------------------------------
 !*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -118,8 +144,8 @@
       print*,'The following subtypes will be skipped by bufr_ntm:'
       print*,'2,4,12,14,104'
 !
-      RVIND=1.7E38_8
-      EPS=10.E-10_8
+      RVIND=1.7E38_JPRB
+      EPS=10.E-10_JPRB
       NREAD=0
       NBYTPW=JBPW/8
       N=0
@@ -571,7 +597,7 @@
          if(key(4).gt.2000) then
             ksec1( 9)=key(4)-2000
          else
-            ksec1( 9)=key(4)-1900.0_8
+            ksec1( 9)=key(4)-1900.0_JPRB
          end if
          ksec1(10)=key(5)
          ksec1(11)=key(6)
@@ -582,8 +608,8 @@
          value( 8)=key(6)
          value( 9)=key(7)
          value(10)=key(8)
-         value(11)=(key(11)-9000000)/100000.0_8
-         value(12)=(key(10)-18000000)/100000.0_8
+         value(11)=(key(11)-9000000)/100000.0_JPRB
+         value(12)=(key(10)-18000000)/100000.0_JPRB
          cvals(1)=char(key(16))//char(key(17))//                        &
      &            char(key(18))//char(key(19))//                        &
      &            char(key(20))//char(key(21))//                        &
@@ -607,7 +633,7 @@
          if(key(4).gt.2000) then
             ksec1( 9)=key(4)-2000
          else
-            ksec1( 9)=key(4)-1900.0_8
+            ksec1( 9)=key(4)-1900.0_JPRB
          end if
          ksec1(10)=key(5)
          ksec1(11)=key(6)
@@ -762,18 +788,28 @@
 !      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
       IMPLICIT NONE
 !
-      INTEGER :: KELEM,KVALS
-      INTEGER :: KST,KSUP,KTDLEN,KTDLST,KTDLST1,KTDEXL,KTDEXP
-      INTEGER :: KERR,KDATA,KDLEN,ISTAT
-      INTEGER :: I,IC,IDPL,IDPF,II,IJ,IN,IPC,IPCF,IPP,IV,IZ,J,JJ,K
-      INTEGER :: I5061,I5062,I5063,I5071,I5072,I5081,I5082
+      INTEGER(KIND=JPIM) :: KELEM
+      INTEGER(KIND=JPIM) :: KVALS
+      INTEGER(KIND=JPIM) :: KST
+      INTEGER(KIND=JPIM) :: KSUP(*)
+      INTEGER(KIND=JPIM) :: KTDLEN
+      INTEGER(KIND=JPIM) :: KTDLST(*)
+      INTEGER(KIND=JPIM) :: KTDLST1(*)
+      INTEGER(KIND=JPIM) :: KTDEXL
+      INTEGER(KIND=JPIM) :: KTDEXP(*)
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: KDATA(*)
+      INTEGER(KIND=JPIM) :: KDLEN
+      INTEGER(KIND=JPIM) :: ISTAT
+      INTEGER(KIND=JPIM) :: I,IC,IDPL,IDPF,II,IJ,IN
+      INTEGER(KIND=JPIM) :: IPC,IPCF,IPP,IV,IZ,J,JJ,K
+      INTEGER(KIND=JPIM) :: I5061,I5062,I5063,I5071,I5072,I5081,I5082
       LOGICAL :: ODPF,OSHEAR
-      REAL(KIND=8) :: VALUES,VALUE,EPS,RVIND
+      REAL(KIND=JPRB) :: VALUES(*)
+      REAL(KIND=JPRB) :: VALUE(*)
+      REAL(KIND=JPRB) :: EPS,RVIND
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-      DIMENSION KTDLST(*),KTDEXP(*),VALUES(*),VALUE(*)
-      DIMENSION KTDLST1(*),KSUP(*),KDATA(*)
 !
 !     ------------------------------------------------------------------
 !*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -783,8 +819,8 @@
 !
 !     MISSING VALUE INDICATOR
 !
-      RVIND=1.7E38_8
-      EPS=10.E-10_8
+      RVIND=1.7E38_JPRB
+      EPS=10.E-10_JPRB
 !
       IF(KST.EQ.1.OR.KST.EQ.3.OR.KST.EQ.5) THEN
 !
@@ -870,9 +906,9 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 106
          END IF
 !
@@ -883,7 +919,7 @@
 !
          IF(KTDEXP(I).EQ.063192) THEN            ! % CONF
             DO 107 K=IDPF,IDPL
-            IF(VALUES(K).GT.0.0_8) THEN
+            IF(VALUES(K).GT.0.0_JPRB) THEN
                VALUE(J)=RVIND
                J=J+1
             ELSE
@@ -899,7 +935,7 @@
             IF(ABS(VALUES(I)-RVIND).LT.EPS) THEN
                VALUE(J)=VALUES(I)
             ELSE
-               VALUE(J)=VALUES(I)*1000.0_8
+               VALUE(J)=VALUES(I)*1000.0_JPRB
             END IF
          ELSE
             VALUE(J)=VALUES(I)
@@ -1139,22 +1175,22 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=0.0_8               ! ONE MORE DATA PRESENT INDICATOR
+            VALUE(J)=0.0_JPRB            ! ONE MORE DATA PRESENT INDICATOR
             J=J+1
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 206
          END IF
 !
          IF(KTDEXP(I).EQ.031192) THEN
-            VALUE(J)=0.0_8    ! DATA PRESENT
+            VALUE(J)=0.0_JPRB    ! DATA PRESENT
             GO TO 206
          END IF
 !
          IF(KTDEXP(I).EQ.063192) THEN            ! % CONF
             DO 207 K=IDPF,IDPL
-            IF(VALUES(K).GT.0.0_8) THEN
+            IF(VALUES(K).GT.0.0_JPRB) THEN
                VALUE(J)=RVIND
                J=J+1
             ELSE
@@ -1287,22 +1323,22 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 706
          END IF
 !
          IF(KTDEXP(I).EQ.031192) THEN
             ISTAT=ISTAT+1
             IF(ISTAT.EQ.23) THEN
-               VALUE(J)=0.0_8
+               VALUE(J)=0.0_JPRB
                J=J+1
-               VALUE(J)=0.0_8
+               VALUE(J)=0.0_JPRB
                J=J+1
-               VALUE(J)=0.0_8
+               VALUE(J)=0.0_JPRB
                J=J+1
-               VALUE(J)=0.0_8
+               VALUE(J)=0.0_JPRB
                GO TO 706
             END IF
             VALUE(J)=0.    ! DATA PRESENT
@@ -1314,7 +1350,7 @@
             DO 707 K=IDPF,IDPL
             IC=IC+1
             IF(IC.EQ.23) THEN
-               IF(VALUES(K).GT.0.0_8) THEN
+               IF(VALUES(K).GT.0.0_JPRB) THEN
                   VALUE(J)=RVIND
                   J=J+1
                   VALUE(J)=RVIND
@@ -1337,7 +1373,7 @@
                   GO TO 707
                END IF
             END IF
-            IF(VALUES(K).GT.0.0_8) THEN
+            IF(VALUES(K).GT.0.0_JPRB) THEN
                VALUE(J)=RVIND
                J=J+1
             ELSE
@@ -1364,7 +1400,7 @@
             IF(ABS(VALUES(I)-RVIND).LT.EPS) THEN
                VALUE(J)=VALUES(I)
             ELSE
-               VALUE(J)=VALUES(I)/10.0_8
+               VALUE(J)=VALUES(I)/10.0_JPRB
             END IF
             GO TO 706
          END IF
@@ -1373,7 +1409,7 @@
             IF(ABS(VALUES(I)-RVIND).LT.EPS) THEN
                VALUE(J)=VALUES(I)
             ELSE
-               VALUE(J)=VALUES(I)*1000.0_8
+               VALUE(J)=VALUES(I)*1000.0_JPRB
             END IF
          ELSE
             VALUE(J)=VALUES(I)
@@ -1648,7 +1684,7 @@
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
             DO 5061 I5061=1,KSUP(6)
             IV=J+(I5061-1)*KELEM
- 5061       VALUE(IV)=98.0_8             ! GENERATING CENTRE
+ 5061       VALUE(IV)=98.0_JPRB          ! GENERATING CENTRE
             J=J+1
             DO 5062 I5062=1,KSUP(6)
             IV=J+(I5062-1)*KELEM
@@ -1665,7 +1701,7 @@
 !
          IF(KTDEXP(I).EQ.063192) THEN            ! % CONF
             DO 507 K=IDPF,IDPL
-            IF(VALUES(K).GT.0.0_8) THEN
+            IF(VALUES(K).GT.0.0_JPRB) THEN
                IPC=IPC+1
                DO 5071 I5071=1,KSUP(6)
                IV=J+(I5071-1)*KELEM
@@ -1790,7 +1826,7 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
             VALUE(J)=1.
             GO TO 606
@@ -1808,7 +1844,7 @@
 !
          IF(KTDEXP(I).EQ.10003.OR.KTDEXP(I).EQ.10008) THEN
             IF(ABS(VALUES(I)-RVIND).GT.EPS) THEN
-               VALUE(J)=(VALUES(I)/9.8_8)*9.80665_8
+               VALUE(J)=(VALUES(I)/9.8_JPRB)*9.80665_JPRB
             ELSE
                VALUE(J)=VALUES(I)
             END IF
@@ -1915,9 +1951,9 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 806
          END IF
 !
@@ -1926,7 +1962,7 @@
             IF(ISTAT.EQ.12) THEN
                VALUE(J)=VALUES(I)
                J=J+1
-               VALUE(J)=1.0_8
+               VALUE(J)=1.0_JPRB
                VALUE(IDPF)=VALUES(IDPF-1)+1
             ELSE
                VALUE(J)=VALUES(I)
@@ -1948,7 +1984,7 @@
 !
          IF(KTDEXP(I).EQ.10003.OR.KTDEXP(I).EQ.10008) THEN
             IF(ABS(VALUES(I)-RVIND).GT.EPS) THEN
-               VALUE(J)=(VALUES(I)/9.8_8)*9.80665_8
+               VALUE(J)=(VALUES(I)/9.8_JPRB)*9.80665_JPRB
             ELSE
                VALUE(J)=VALUES(I)
             END IF
@@ -2053,9 +2089,9 @@
 
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! INSERT GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! INSERT GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 8063
          END IF
 !
@@ -2084,7 +2120,7 @@
 !
          IF(KTDEXP(I).EQ.10003.OR.KTDEXP(I).EQ.10008) THEN
             IF(ABS(VALUES(I)-RVIND).GT.EPS) THEN
-               VALUE(J)=(VALUES(I)/9.8_8)*9.80665_8
+               VALUE(J)=(VALUES(I)/9.8_JPRB)*9.80665_JPRB
             ELSE
                VALUE(J)=VALUES(I)
             END IF
@@ -2102,7 +2138,7 @@
 !
  8103    CONTINUE
 !
-         value(1)=1009.0_8
+         value(1)=1009.0_JPRB
          do i=2,13
          value(i)=rvind
          end do
@@ -2196,14 +2232,14 @@
          END IF
 !
          IF(KTDEXP(I).EQ.063191) THEN    ! GENERATING APPLICATION
-            VALUE(J)=98.0_8              ! GENERATING CENTRE
+            VALUE(J)=98.0_JPRB           ! GENERATING CENTRE
             J=J+1
-            VALUE(J)=1.0_8
+            VALUE(J)=1.0_JPRB
             GO TO 406
          END IF
 !
          IF(KTDEXP(I).EQ.031192) THEN
-            VALUE(J)=0.0_8    ! DATA PRESENT
+            VALUE(J)=0.0_JPRB    ! DATA PRESENT
             GO TO 406
          END IF
 !
@@ -2309,16 +2345,25 @@
 !      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
       IMPLICIT NONE
 !
-      INTEGER :: KELEM,KVALS
-      INTEGER :: KST,KSUP,KTDLEN,KTDLST,KTDLST1,KTDEXL,KTDEXP
-      INTEGER :: KDLEN,KDATA,KERR,I,ICNF,IDPL,IDPF,IJ,IPC,IPCF,J,JCNF,K
+      INTEGER(KIND=JPIM) :: KELEM
+      INTEGER(KIND=JPIM) :: KVALS
+      INTEGER(KIND=JPIM) :: KST
+      INTEGER(KIND=JPIM) :: KSUP(*)
+      INTEGER(KIND=JPIM) :: KTDLEN
+      INTEGER(KIND=JPIM) :: KTDLST(*)
+      INTEGER(KIND=JPIM) :: KTDLST1(*)
+      INTEGER(KIND=JPIM) :: KTDEXL
+      INTEGER(KIND=JPIM) :: KTDEXP(*)
+      INTEGER(KIND=JPIM) :: KDLEN
+      INTEGER(KIND=JPIM) :: KDATA(*)
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: I,ICNF,IDPL,IDPF,IJ,IPC,IPCF,J,JCNF,K
       LOGICAL :: ODPF
-      REAL(KIND=8) :: VALUE,VALUES,EPS,RVIND
+      REAL(KIND=JPRB) :: VALUE(*)
+      REAL(KIND=JPRB) :: VALUES(*)
+      REAL(KIND=JPRB) :: EPS,RVIND
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-      DIMENSION KTDLST(*),KTDEXP(*),VALUES(*),VALUE(*)
-      DIMENSION KTDLST1(*),KSUP(*),KDATA(*)
 !
 !     ------------------------------------------------------------------
 !*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -2328,8 +2373,8 @@
 !
 !     MISSING VALUE INDICATOR
 !
-      RVIND=1.7E38_8
-      EPS=10.E-10_8
+      RVIND=1.7E38_JPRB
+      EPS=10.E-10_JPRB
 !
       IF(KST.EQ.142) THEN
 !
@@ -2406,7 +2451,7 @@
 !
          IF(KTDEXP(I).EQ.033007) THEN            ! % CONF
             DO 107 K=IDPF,IDPL
-            IF(VALUES(K).GT.0.0_8) THEN
+            IF(VALUES(K).GT.0.0_JPRB) THEN
                VALUE(J)=70   !RVIND
                J=J+1
             ELSE
@@ -2540,12 +2585,13 @@
 !
       IMPLICIT NONE
 !
-      INTEGER :: KMIN,I1,I2,I3,J
+      INTEGER(KIND=JPIM) :: KMIN
+      INTEGER(KIND=JPIM) :: I1,I2,I3,J
 !
-      CHARACTER*(*) CHARPAR
+      CHARACTER(LEN=*) :: CHARPAR
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      CHARACTER*1   YZERO
-      INTEGER LEN
+      CHARACTER(LEN=1) :: YZERO
+      INTEGER(KIND=JPIM) :: LEN
 !
 !     -----------------------------------------------------------
 !
@@ -2634,18 +2680,26 @@
 !      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
       IMPLICIT NONE
 !
-      INTEGER :: KELEM,KVALS
-      INTEGER :: KST,KSUP,KTDLEN,KTDLST,KTDLST1,KTDEXP,KTDEXL
-      INTEGER :: KDLEN,KDATA
-      INTEGER :: KERR,I,ICNF,IDPF,IDPL,IJ,IPC,IPCF,ISTAT
-      INTEGER :: J,JCNF,JM1K,K
+      INTEGER(KIND=JPIM) :: KELEM
+      INTEGER(KIND=JPIM) :: KVALS
+      INTEGER(KIND=JPIM) :: KST
+      INTEGER(KIND=JPIM) :: KSUP(*)
+      INTEGER(KIND=JPIM) :: KTDLEN
+      INTEGER(KIND=JPIM) :: KTDLST(*)
+      INTEGER(KIND=JPIM) :: KTDLST1(*)
+      INTEGER(KIND=JPIM) :: KTDEXP(*)
+      INTEGER(KIND=JPIM) :: KTDEXL
+      INTEGER(KIND=JPIM) :: KDLEN
+      INTEGER(KIND=JPIM) :: KDATA(*)
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: I,ICNF,IDPF,IDPL,IJ,IPC,IPCF,ISTAT
+      INTEGER(KIND=JPIM) :: J,JCNF,JM1K,K
       LOGICAL :: ODPF,OSHEAR
-      REAL(KIND=8) :: VALUE,VALUES,EPS,RVIND
+      REAL(KIND=JPRB) :: VALUE(*)
+      REAL(KIND=JPRB) :: VALUES(*)
+      REAL(KIND=JPRB) :: EPS,RVIND
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-      DIMENSION KTDLST(*),KTDEXP(*),VALUES(*),VALUE(*)
-      DIMENSION KTDLST1(*),KSUP(*),KDATA(*)
 !
 !     ------------------------------------------------------------------
 !*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -2655,8 +2709,8 @@
 !
 !     MISSING VALUE INDICATOR
 !
-      RVIND=1.7E38_8
-      EPS=10.E-10_8
+      RVIND=1.7E38_JPRB
+      EPS=10.E-10_JPRB
 !
       IF(KST.EQ.142.AND.KSUP(6).EQ.1) THEN
 !
@@ -2729,14 +2783,14 @@
          END IF
 !
          IF(KTDEXP(I).EQ.031031) THEN
-            VALUE(J)=0.0_8    ! DATA PRESENT
+            VALUE(J)=0.0_JPRB    ! DATA PRESENT
             GO TO 106
          END IF
 !
          IF(KTDEXP(I).EQ.033007) THEN            ! % CONF
             DO 107 K=IDPF,IDPL
-            IF(VALUES(K).GT.0.0_8) THEN
-               VALUE(J)=70.0_8   !RVIND
+            IF(VALUES(K).GT.0.0_JPRB) THEN
+               VALUE(J)=70.0_JPRB   !RVIND
                J=J+1
             ELSE
                IPC=IPC+1
@@ -2849,20 +2903,20 @@
 !
          DO I=IDPF,IDPL+1
          J=J+1
-         VALUE(J)=0.0_8
+         VALUE(J)=0.0_JPRB
          END DO
 !
 !        GENERATING CENTRE AND APPLICATION
          J=J+1
-         VALUE(J)=98.0_8
+         VALUE(J)=98.0_JPRB
          J=J+1
-         VALUE(J)=1.0_8
+         VALUE(J)=1.0_JPRB
 !
          IPC=IPCF-1
          DO I=IDPF,IDPL
-         IF(VALUES(I).GT.0.0_8) THEN
+         IF(VALUES(I).GT.0.0_JPRB) THEN
             J=J+1
-            VALUE(J)=70.0_8
+            VALUE(J)=70.0_JPRB
          ELSE
             IPC=IPC+1
             J=J+1
@@ -2873,7 +2927,7 @@
 !        FOR 012005 ELEMENT
 !
          J=J+1
-         VALUE(J)=70.0_8
+         VALUE(J)=70.0_JPRB
 !
          KERR=0
          IF (LHOOK) CALL DR_HOOK('BUCON3',1,ZHOOK_HANDLE)
@@ -2905,13 +2959,13 @@
          IJ=I+(J-1)*KELEM
          IF(ICNF.NE.0) THEN
            IF(I.GE.ICNF.AND.I.LE.JCNF) THEN
-             IF(ABS(VALUES(IJ)-RVIND).LT.EPS) VALUES(IJ)=70.0_8
+             IF(ABS(VALUES(IJ)-RVIND).LT.EPS) VALUES(IJ)=70.0_JPRB
            END IF
          END IF
          IF(KTDEXP(I).EQ.001031) THEN
-            VALUE(IJ)=98.0_8
+            VALUE(IJ)=98.0_JPRB
          ELSEIF(KTDEXP(I).EQ.031031) THEN
-            VALUE(IJ)=0.0_8
+            VALUE(IJ)=0.0_JPRB
          ELSE
             VALUE(IJ)=VALUES(IJ)
          END IF
@@ -3046,7 +3100,7 @@
 !
          IF(KTDEXP(I).EQ.10003.OR.KTDEXP(I).EQ.10008) THEN
             IF(ABS(VALUES(I)-RVIND).GT.EPS) THEN
-               VALUE(J)=(VALUES(I)/9.8_8)*9.80665_8
+               VALUE(J)=(VALUES(I)/9.8_JPRB)*9.80665_JPRB
             ELSE
                VALUE(J)=VALUES(I)
             END IF
@@ -3097,7 +3151,7 @@
             value(8+jm1k)=values(10+jm1k)
             value(9+jm1k)=values(11+jm1k)
             value(10+jm1k)=values(12+jm1k)
-            value(11+jm1k)=2.0_8
+            value(11+jm1k)=2.0_JPRB
             value(12+jm1k)=values(16+jm1k)
             value(13+jm1k)=values(21+jm1k)
             value(14+jm1k)=values(17+jm1k)
@@ -3204,16 +3258,18 @@
 !      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
       IMPLICIT NONE
 !
-      INTEGER :: KTDEXP,KSEC1,KSEC3,KEY,KEL,KERR
-      INTEGER :: I,IDDATE,IDTIME,III,IKDATE,IKTIME
-      INTEGER :: IPYEAR,ISDATE,ISTIME,IYS1
+      INTEGER(KIND=JPIM) :: KTDEXP(*)
+      INTEGER(KIND=JPIM) :: KSEC1(*)
+      INTEGER(KIND=JPIM) :: KSEC3(*)
+      INTEGER(KIND=JPIM) :: KEY(*)
+      INTEGER(KIND=JPIM) :: KEL
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: I,IDDATE,IDTIME,III,IKDATE,IKTIME
+      INTEGER(KIND=JPIM) :: IPYEAR,ISDATE,ISTIME,IYS1
       LOGICAL :: ODATA,OKEY,OSEC1
-      REAL(KIND=8) :: VALUES
+      REAL(KIND=JPRB) :: VALUES(*)
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-      DIMENSION KTDEXP(*),VALUES(*), KSEC1(*), KEY(*)
-      DIMENSION KSEC3(*)
 !
 !     ------------------------------------------------------------------
 !*          1. INITIALIZE CONSTANTS AND VARIABLES.
@@ -3318,7 +3374,7 @@
         if(isdate.lt.0.and.ikdate.lt.0.and.iddate.lt.0) then
 !          some subtype 84 got wrong year as 3999
            if(values(ipyear).gt.3000) then
-              values(ipyear)=values(ipyear)-2000.0_8
+              values(ipyear)=values(ipyear)-2000.0_JPRB
               key(4)=key(4)-2000
            else
               kerr=1
@@ -3365,7 +3421,7 @@
               key(8)=nint(values(ipyear+4))
 !
               ksec1(9)=nint(values(ipyear))-1900
-              if(values(ipyear).gt.2001.0_8) then
+              if(values(ipyear).gt.2001.0_JPRB) then
                   ksec1(9)=nint(values(ipyear))-2000
               end if
               ksec1(10)=nint(values(ipyear+1))
@@ -3384,7 +3440,7 @@
 !             end do
 !
               ksec1(9)=nint(values(ipyear))-1900
-              if(values(ipyear).gt.2001.0_8) then
+              if(values(ipyear).gt.2001.0_JPRB) then
                   ksec1(9)=nint(values(ipyear))-2000
               end if
               ksec1(10)=nint(values(ipyear+1))

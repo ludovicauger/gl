@@ -50,49 +50,51 @@
 !                  JMA fevr 01
 !------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
 !                         Nb de bits pour les entiers 64 sur FA
-        INTEGER,PARAMETER  :: JPINTLEN=8
+        INTEGER(KIND=JPIM),PARAMETER  :: JPINTLEN=8
 !
-        INTEGER,PARAMETER  ::  JPMAX=12
+        INTEGER(KIND=JPIM),PARAMETER  ::  JPMAX=12
 !                        Contenu namelist
 !
 !
-        INTEGER :: INUMOD
+        INTEGER(KIND=JPIM) :: INUMOD
         LOGICAL  :: LLBAVE
-        INTEGER  :: IN
-        INTEGER  :: NBDOM
+        INTEGER(KIND=JPIM) :: IN
+        INTEGER(KIND=JPIM) :: NBDOM
         CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
 !
 !                                Fichier d'entree
 !
-        INTEGER  :: IULNAM=4
-        INTEGER  :: IUFD=11
-        INTEGER  :: INIMES=1
-        INTEGER  :: IBARP=1
-        INTEGER  :: IREP,IBARI
-        INTEGER  :: ICHAAL
+        INTEGER(KIND=JPIM) :: IULNAM=4
+        INTEGER(KIND=JPIM) :: IUFD=11
+        INTEGER(KIND=JPIM) :: INIMES=1
+        INTEGER(KIND=JPIM) :: IBARP=1
+        INTEGER(KIND=JPIM) :: IREP,IBARI
+        INTEGER(KIND=JPIM) :: ICHAAL
 !
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST
         LOGICAL  ::  LLOUT, LLEXIST
         CHARACTER (LEN=16)   :: CADRE
 !
-        INTEGER KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATE(11)
 !
 !        Fichier de sortie
-        INTEGER            ::  IULSOR,IREPON
+        INTEGER(KIND=JPIM) :: IULSOR,IREPON
         CHARACTER(LEN=128) ::  CLFSOR
         CHARACTER (LEN=1)  :: CLMSOR='w'
 !
         CHARACTER (LEN=8 )   :: CDOMT
 !                          domaine
-       INTEGER,DIMENSION(37) :: KSEC1
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
 !
        NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF
 !      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
 !
-        INTEGER              :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 !
 !_____________________________________________________________________
 !

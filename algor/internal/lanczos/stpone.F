@@ -1,6 +1,6 @@
       SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -22,24 +22,27 @@
 !
       IMPLICIT NONE
 !     .. Scalar Arguments ..
-      INTEGER           IERR, MSGLVL, N
-      LOGICAL           LDOBSC
+      INTEGER(KIND=JPIM) :: IERR, MSGLVL, N
+      LOGICAL :: LDOBSC
 !     .. Array Arguments ..
-      REAL(KIND=8) :: ALF(1), R(5*N), WRK(N)
+      REAL(KIND=JPRB) :: ALF(1)
+      REAL(KIND=JPRB) :: R(5*N)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
-      INTEGER           NQ(4),NQN
+      INTEGER(KIND=JPIM) :: NQ(4)
+      INTEGER(KIND=JPIM) :: NQN
 !     .. Scalars in Common ..
-      REAL(KIND=8) :: ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS,      &
-     &                  RNM, TOL
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
 !     .. Local Scalars ..
-      REAL(KIND=8) :: ONE, T, ZERO
+      REAL(KIND=JPRB) :: ONE, T, ZERO
 !     .. External Functions ..
-      REAL(KIND=8),EXTERNAL :: DDOT, STARTV
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV
 !     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,&
      &                  REPS, EPS34
 !     .. Data statements ..
-      DATA              ONE, ZERO/1.0_8, 0.0_8/
+      DATA              ONE, ZERO/1.0_JPRB, 0.0_JPRB/
 !     .. Executable Statements ..
 !
 !     .... get initial vector, default is random

@@ -1,15 +1,17 @@
       MODULE biasfields
-
+!
+      USE PARKIND1  ,ONLY : JPRB
+!
       IMPLICIT NONE
       SAVE
 
-      REAL(KIND=8),ALLOCATABLE :: zbvor(:,:)
-      REAL(KIND=8),ALLOCATABLE :: zbdiv(:,:)
-      REAL(KIND=8),ALLOCATABLE :: zbt(:,:)
-      REAL(KIND=8),ALLOCATABLE :: zbq(:,:)
-      REAL(KIND=8),ALLOCATABLE :: zbsp(:)
-      REAL(KIND=8),ALLOCATABLE :: zbub(:)
-      REAL(KIND=8),ALLOCATABLE :: zbvb(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbvor(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbdiv(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbt(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbq(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbsp(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbub(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zbvb(:)
 
       ENDMODULE biasfields
 
@@ -23,13 +25,16 @@
 !     06-10-17 S. Stefanescu: nam_stat added
 !     11-05-03 T. Montmerle and L. Berre: some cleaning
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-       logical lstabal,lanafbal
-       character*40 outbal,outcvt,outcvu
-       REAL(KIND=8) :: elon1,elat1,elon2,elat2
-       REAL(KIND=8) :: elon0,elat0,edelx
-       integer nmsmax,nsmax,ndgl,ndlon,ndgux,ndlux,nflev,ncases
+       LOGICAL :: lstabal,lanafbal
+       CHARACTER(LEN=40) :: outbal,outcvt,outcvu
+       REAL(KIND=JPRB) :: elon1,elat1,elon2,elat2
+       REAL(KIND=JPRB) :: elon0,elat0,edelx
+       INTEGER(KIND=JPIM) :: nmsmax,nsmax
+       INTEGER(KIND=JPIM) :: ndgl,ndlon,ndgux,ndlux,nflev,ncases
 !---------------------------------------------------------
 
 !* Reading of the namelist
@@ -122,36 +127,53 @@
 !     sposv : LAPACK library (symposdef Cholesky linear system solver)
 !
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       use biasfields
 !
       IMPLICIT NONE
 !
-      REAL(KIND=8), PARAMETER :: ppdjkstar=1.5_8
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NCASES
-      INTEGER :: NDGL,NDLON,NDGUX,NDLUX
-      REAL(KIND=8) :: ELON0,ELAT0,ELON1,ELAT1,ELON2,ELAT2
-      REAL(KIND=8) :: EDELX
-      INTEGER :: IT1,IT2,JCASE,JM,NSPEC2
+      REAL(KIND=JPRB),PARAMETER :: ppdjkstar=1.5_JPRB
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NCASES
+      INTEGER(KIND=JPIM) :: NDGL
+      INTEGER(KIND=JPIM) :: NDLON
+      INTEGER(KIND=JPIM) :: NDGUX
+      INTEGER(KIND=JPIM) :: NDLUX
+      REAL(KIND=JPRB) :: ELON0
+      REAL(KIND=JPRB) :: ELAT0
+      REAL(KIND=JPRB) :: ELON1
+      REAL(KIND=JPRB) :: ELAT1
+      REAL(KIND=JPRB) :: ELON2
+      REAL(KIND=JPRB) :: ELAT2
+      REAL(KIND=JPRB) :: EDELX
+      INTEGER(KIND=JPIM) :: IT1,IT2,JCASE,JM,NSPEC2
 
-      REAL(KIND=8) :: stps(nflev+1,2*nflev,0:nsmax)
-      REAL(KIND=8) :: stpsuv(nflev+1,4*nflev,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: sq(nflev,3*nflev+1,0:nsmax)
-      REAL(KIND=8),ALLOCATABLE :: fact1(:)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: stpsuv(nflev+1,4*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sq(nflev,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB),ALLOCATABLE :: fact1(:)
 !     fields
-      REAL(KIND=8),ALLOCATABLE :: spvor(:,:)
-      REAL(KIND=8),ALLOCATABLE :: spq(:,:)
-      REAL(KIND=8),ALLOCATABLE :: spdiv(:,:)
-      REAL(KIND=8),ALLOCATABLE :: spt(:,:)
-      REAL(KIND=8),ALLOCATABLE :: spsp(:)
-      REAL(KIND=8),ALLOCATABLE :: spub(:)
-      REAL(KIND=8),ALLOCATABLE :: spvb(:)
-      integer kntmp(0:nmsmax),kmtmp(0:nsmax),                           &
-     &        nesm0(0:nmsmax),ncpl4m(0:nmsmax)
-      logical lstabal,luvbal,lanafbal
-      character*40 outbal,outcvt,outcvu
-      REAL(KIND=8) :: zwt,ppL
-      integer jlogmax
+      REAL(KIND=JPRB),ALLOCATABLE :: spvor(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spq(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spdiv(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spt(:,:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spsp(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spub(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: spvb(:)
+      INTEGER(KIND=JPIM) :: kntmp(0:nmsmax),kmtmp(0:nsmax)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax),ncpl4m(0:nmsmax)
+      LOGICAL :: lstabal
+      LOGICAL :: luvbal
+      LOGICAL :: lanafbal
+      CHARACTER(LEN=40) :: outbal
+      CHARACTER(LEN=40) :: outcvt
+      CHARACTER(LEN=40) :: outcvu
+      REAL(KIND=JPRB) :: zwt,ppL
+      INTEGER(KIND=JPIM) :: jlogmax
 
 !     ------------------------------------------------------------------
       print*,'====> Program NMCSTAT started for ncases:',ncases
@@ -206,14 +228,14 @@
 !  Compute biases of vor,div,T,sp,q
 !
       print*,'NMCSTAT: computing biases **'
-      zbvor(:,:)=0.0_8
-      zbt(:,:)=0.0_8
-      zbdiv(:,:)=0.0_8
-      zbsp(:)=0.0_8
-      zbq(:,:)=0.0_8
-      zbub(:)=0.0_8
-      zbvb(:)=0.0_8
-      zwt=REAL(ncases,KIND=8)
+      zbvor(:,:)=0.0_JPRB
+      zbt(:,:)=0.0_JPRB
+      zbdiv(:,:)=0.0_JPRB
+      zbsp(:)=0.0_JPRB
+      zbq(:,:)=0.0_JPRB
+      zbub(:)=0.0_JPRB
+      zbvb(:)=0.0_JPRB
+      zwt=REAL(ncases,KIND=JPRB)
       loopbias : do jcase=1,ncases
         print*,'NMCSTAT: reading data for bias, case=',jcase
         call suspec(nflev,nsmax,nspec2,spvor,spdiv,spt,spq,spsp,        &
@@ -232,18 +254,18 @@
 !
 ! calculation of the meridional length of the domain,
 ! for diagnostic purposes
-      ppL=ndgl*edelx/1000.0_8
+      ppL=ndgl*edelx/1000.0_JPRB
 !
 ! calculation of a maximum logarithm of wave number,
 ! for diagnostic purposes
-      jlogmax=int(10.0_8*log(REAL(nsmax,KIND=8)))
+      jlogmax=int(10.0_JPRB*log(REAL(nsmax,KIND=JPRB)))
 !
       allocate(fact1(nspec2))
-      fact1(:) = 0.0_8
-      stps(:,:,:) = 0.0_8
-      stpsuv(:,:,:) = 0.0_8
-      sdiv(:,:,:) = 0.0_8
-      sq(:,:,:) = 0.0_8
+      fact1(:) = 0.0_JPRB
+      stps(:,:,:) = 0.0_JPRB
+      stpsuv(:,:,:) = 0.0_JPRB
+      sdiv(:,:,:) = 0.0_JPRB
+      sq(:,:,:) = 0.0_JPRB
 
       if (lstabal) then
         print*,'NMCSTAT: Computing linear regression vor->P'
@@ -319,33 +341,41 @@
 !     Output :
 !      fact1 - horizontal balance coeffient (f1)
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER :: NSMAX,NMSMAX,NSPEC2
-      REAL(KIND=8) :: PPDELTAX
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: elat1,elat2,ppmeanlat
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
-      INTEGER :: IN,INM,JM,JN
-      REAL(KIND=8) :: PPLY,PPPI,ROMEGA,ZCC,ZFACT1N,ZKSTAR
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: PPDELTAX
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: elat1
+      REAL(KIND=JPRB) :: elat2
+      REAL(KIND=JPRB) :: ppmeanlat
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
+      INTEGER(KIND=JPIM) :: IN,INM,JM,JN
+      REAL(KIND=JPRB) :: PPLY,PPPI,ROMEGA,ZCC,ZFACT1N,ZKSTAR
 !     ------------------------------------------------------------------
       print*,'====> ANALVORP'
 !
-      fact1(:)=0.0_8
-      pppi=2*asin(1.0_8)
-      romega=0.7292115E-04_8
-      ppmeanlat=(elat1+elat2)/2.0_8
-      zcc=-2.0_8*romega*sin(ppmeanlat*pppi/180.0_8)
+      fact1(:)=0.0_JPRB
+      pppi=2*asin(1.0_JPRB)
+      romega=0.7292115E-04_JPRB
+      ppmeanlat=(elat1+elat2)/2.0_JPRB
+      zcc=-2.0_JPRB*romega*sin(ppmeanlat*pppi/180.0_JPRB)
 !
-      pply=(2*nsmax+2)*ppdeltax*1000.0_8
-      zfact1n=zcc*(( pply/(2.0_8*pppi) )**2)
+      pply=(2*nsmax+2)*ppdeltax*1000.0_JPRB
+      zfact1n=zcc*(( pply/(2.0_JPRB*pppi) )**2)
 !
       mloop : do jm=0,nmsmax
         do jn=0,ncpl4m(jm)-1
           in=int(jn/4)
           inm=nesm0(jm)+jn
-          zkstar=nsmax * sqrt( (REAL(in,KIND=8)/nsmax )**2 +            &
-     &                         (REAL(jm,KIND=8)/nmsmax)**2 )
+          zkstar=nsmax * sqrt( (REAL(in,KIND=JPRB)/nsmax )**2 +         &
+     &                         (REAL(jm,KIND=JPRB)/nmsmax)**2 )
           if ( (jm.eq.0).and.(in.eq.0) ) then
             fact1(inm)=0.
           else
@@ -382,49 +412,57 @@
 !    Output :
 !      pmat   - vertical coefficient matrix for creating balanced Div
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       use biasfields, only: zbvor, zbdiv
 !
       IMPLICIT NONE
 !
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NSPEC2,NCASES
-      REAL(KIND=8) :: PPDJKSTAR
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      INTEGER(KIND=JPIM) :: NCASES
+      REAL(KIND=JPRB) :: PPDJKSTAR
 !            fields
-      REAL(KIND=8) :: spvor(nflev,nspec2)
-      REAL(KIND=8) :: spt  (nflev,nspec2)
-      REAL(KIND=8) :: spdiv(nflev,nspec2)
-      REAL(KIND=8) :: spq  (nflev,nspec2)
-      REAL(KIND=8) :: spsp(nspec2)
-      REAL(KIND=8) :: spub(nflev)
-      REAL(KIND=8) :: spvb(nflev)
+      REAL(KIND=JPRB) :: spvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: spt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: spq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spsp(nspec2)
+      REAL(KIND=JPRB) :: spub(nflev)
+      REAL(KIND=JPRB) :: spvb(nflev)
 !            statistics
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: spp(nflev,nspec2)
-      REAL(KIND=8) :: covpp(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: rhs(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: rhs_int(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: pmat(nflev,nflev,0:nsmax)
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: spp(nflev,nspec2)
+      REAL(KIND=JPRB) :: covpp(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: rhs(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: rhs_int(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: pmat(nflev,nflev,0:nsmax)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
 ! new variables used for the bi-Fourier isotropy
 ! Total wave number
-      REAL(KIND=8) :: zkstar
+      REAL(KIND=JPRB) :: zkstar
 ! Number of (jn,jm) pairs of the WHOLE ellipse
 ! that are linked with each interval jkstar+/-ppdjkstar,
 ! multiplied by 4
-      REAL(KIND=8) :: zink(0:nsmax)
+      REAL(KIND=JPRB) :: zink(0:nsmax)
 ! Pi parameter
-      REAL(KIND=8) :: pppi
-      INTEGER :: ILEV,IN,INM,JCASE,JJ,JK,JL,JLEV,JM,JN,JKSTAR
-      INTEGER :: INFO
-      REAL(KIND=8) :: ZMF,ZS
+      REAL(KIND=JPRB) :: pppi
+      INTEGER(KIND=JPIM) :: ILEV,IN,INM
+      INTEGER(KIND=JPIM) :: JCASE,JJ,JK,JL,JLEV,JM,JN,JKSTAR
+      INTEGER(KIND=JPIM) :: INFO
+      REAL(KIND=JPRB) :: ZMF,ZS
 !     --------------------------------------------------------------
       print*,'====> REGPDIV'
 
 ! Initialising the pi value
-      pppi=2*asin(1.0_8)
+      pppi=2*asin(1.0_JPRB)
 
-       pmat(:,:,:)=0.0_8
-        rhs(:,:,:)=0.0_8
-      covpp(:,:,:)=0.0_8
+       pmat(:,:,:)=0.0_JPRB
+        rhs(:,:,:)=0.0_JPRB
+      covpp(:,:,:)=0.0_JPRB
 
       loopcase : do jcase=1,ncases
 !
@@ -454,20 +492,22 @@
             do jn=0,ncpl4m(jm)-1
               in=int(jn/4)
 
-              zkstar=REAL(nsmax,KIND=8)*                                &
-     &               sqrt((REAL(in,KIND=8)/REAL(nsmax,KIND=8))**2 +     &
-     &                    (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2 )
+              zkstar=REAL(nsmax,KIND=JPRB)*                             &
+     &               sqrt((REAL(in,KIND=JPRB)/                          &
+     &                     REAL(nsmax,KIND=JPRB))**2 +                  &
+     &                    (REAL(jm,KIND=JPRB)/                          &
+     &                     REAL(nmsmax,KIND=JPRB))**2 )
 
-              if ( ( zkstar.ge.(REAL(jkstar,KIND=8)-ppdjkstar)).and.    &
-     &             ( zkstar.le.(REAL(jkstar,KIND=8)+ppdjkstar))) then
+              if ( ( zkstar.ge.(REAL(jkstar,KIND=JPRB)-ppdjkstar)).and. &
+     &             ( zkstar.le.(REAL(jkstar,KIND=JPRB)+ppdjkstar))) then
 
                 zink(jkstar)=zink(jkstar)+                              &
-     &              REAL(2**(min(1,in)),KIND=8) *                       &
-     &              REAL(2**(min(1,jm)),KIND=8)
+     &              REAL(2**(min(1,in)),KIND=JPRB) *                    &
+     &              REAL(2**(min(1,jm)),KIND=JPRB)
 
-                zmf=REAL(2**(min(1,in)),KIND=8) *                       &
-     &              REAL(2**(min(1,jm)),KIND=8)                         &
-     &                / REAL(ncases,KIND=8)
+                zmf=REAL(2**(min(1,in)),KIND=JPRB) *                    &
+     &              REAL(2**(min(1,jm)),KIND=JPRB)                      &
+     &                / REAL(ncases,KIND=JPRB)
 
                 inm=nesm0(jm)+jn
 
@@ -509,7 +549,8 @@
 ! calculating integrated spectral cross-covariances
       do jn=0,nsmax
           rhs_int(:,:,jn) = rhs(:,:,jn)*                                &
-     &          (REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*8.0_8*pppi*jn
+     &          (REAL(nmsmax,KIND=JPRB)/                                &
+     &           REAL(nsmax,KIND=JPRB))*8.0_JPRB*pppi*jn
       enddo
 
 ! writing the total cross-covariance matrix
@@ -529,13 +570,13 @@
         print*,'regpdiv : correcting ',nflev/ncases+1,                  &
      &         ' ill-defined matrices'
         do jn=1,nflev/ncases+1
-          zs=0.0_8
+          zs=0.0_JPRB
           do jl=1,nflev
-            zs=zs+covpp(jl,jl,jn)/REAL(nflev,KIND=8)
+            zs=zs+covpp(jl,jl,jn)/REAL(nflev,KIND=JPRB)
           enddo
 !           this formula goes to zero as ncases approaches nflev
-          zs=zs*REAL(nflev-ncases,KIND=8)/                              &
-     &          REAL(nflev*ncases,KIND=8)/10.0_8
+          zs=zs*REAL(nflev-ncases,KIND=JPRB)/                           &
+     &          REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
           do jl=1,nflev
             covpp(jl,jl,jn)=covpp(jl,jl,jn)+zs
           enddo
@@ -594,55 +635,63 @@
 !    Output :
 !      stps   - vertical coefficient matrix for creating balanced T,LnPs
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       use biasfields, only: zbvor, zbdiv, zbt, zbsp
 !
       IMPLICIT NONE
 !
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NSPEC2,NCASES
-      REAL(KIND=8) :: PPDJKSTAR
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      INTEGER(KIND=JPIM) :: NCASES
+      REAL(KIND=JPRB) :: PPDJKSTAR
 !            fields
-      REAL(KIND=8) :: spvor(nflev,nspec2)
-      REAL(KIND=8) :: spt  (nflev,nspec2)
-      REAL(KIND=8) :: spdiv(nflev,nspec2)
-      REAL(KIND=8) :: spq  (nflev,nspec2)
-      REAL(KIND=8) :: spsp (nspec2)
-      REAL(KIND=8) :: spp  (nflev,nspec2)
-      REAL(KIND=8) :: spub(nflev),spvb(nflev)
+      REAL(KIND=JPRB) :: spvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: spt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: spq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spsp (nspec2)
+      REAL(KIND=JPRB) :: spp  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spub(nflev),spvb(nflev)
 !            statistics
-      REAL(KIND=8) :: covpd (2*nflev  ,2*nflev  ,0:nsmax)
-      REAL(KIND=8) :: rhs   (2*nflev  ,  nflev+1,0:nsmax)
-      REAL(KIND=8) :: covtps(  nflev+1,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covpd (2*nflev  ,2*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: rhs   (2*nflev  ,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covtps(  nflev+1,  nflev+1,0:nsmax)
 !            isotropically integrated statistics
-      REAL(KIND=8) :: covpd_int(2*nflev  ,2*nflev  ,0:nsmax)
-      REAL(KIND=8) :: covpdtps_int(2*nflev  ,  nflev+1,0:nsmax)
-      REAL(KIND=8) :: covtps_int(  nflev+1,  nflev+1,0:nsmax)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zxpd1(2*nflev)
-      REAL(KIND=8) :: fact1(nspec2)
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
+      REAL(KIND=JPRB) :: covpd_int(2*nflev  ,2*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: covpdtps_int(2*nflev  ,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covtps_int(  nflev+1,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zxpd1(2*nflev)
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
 ! new variables used for the bi-Fourier isotropy
 ! Total wave number
-      REAL(KIND=8) :: zkstar
+      REAL(KIND=JPRB) :: zkstar
 ! Number of (jn,jm) pairs of the WHOLE ellipse
 ! that are linked with each interval jkstar+/-ppdjkstar,
 ! multiplied by 4
-      REAL(KIND=8) :: zink(0:nsmax)
+      REAL(KIND=JPRB) :: zink(0:nsmax)
 ! Pi parameter
-      REAL(KIND=8) :: pppi
-      INTEGER :: IKSTAR,IN,INM,IPOS,J1,J2,JCASE,JJ,JK,JL,JM,JN,JKSTAR
-      INTEGER :: INFO
-      REAL(KIND=8) :: ZMF,ZSD,ZSP
+      REAL(KIND=JPRB) :: pppi
+      INTEGER(KIND=JPIM) :: IKSTAR,IN,INM,IPOS
+      INTEGER(KIND=JPIM) :: J1,J2,JCASE,JJ,JK,JL,JM,JN,JKSTAR
+      INTEGER(KIND=JPIM) :: INFO
+      REAL(KIND=JPRB) :: ZMF,ZSD,ZSP
 !     --------------------------------------------------------------
       print*,'====> REGPDT : computing (P|div,T|ps) covariances'
 
 ! Initialising the pi value
-      pppi=2*asin(1.0_8)
+      pppi=2*asin(1.0_JPRB)
 
-        stps(:,:,:)=0.0_8
-       covpd(:,:,:)=0.0_8
-         rhs(:,:,:)=0.0_8
-      covtps(:,:,:)=0.0_8
+        stps(:,:,:)=0.0_JPRB
+       covpd(:,:,:)=0.0_JPRB
+         rhs(:,:,:)=0.0_JPRB
+      covtps(:,:,:)=0.0_JPRB
 
       loopcase : do jcase=1,ncases
 
@@ -668,25 +717,27 @@
         enddo mloop
 
         kstarloop : do jkstar=0,nsmax
-          zink(jkstar)=0.0_8
+          zink(jkstar)=0.0_JPRB
           do jm=0,nmsmax
             do jn=0,ncpl4m(jm)-1
               in=int(jn/4)
               ipos=mod(jn,4)
-              zkstar=REAL(nsmax,KIND=8)*                                &
-     &               sqrt((REAL(in,KIND=8)/REAL(nsmax,KIND=8))**2 +     &
-     &                    (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2 )
+              zkstar=REAL(nsmax,KIND=JPRB)*                             &
+     &               sqrt((REAL(in,KIND=JPRB)/                          &
+     &                     REAL(nsmax,KIND=JPRB))**2 +                  &
+     &                    (REAL(jm,KIND=JPRB)/                          &
+     &                     REAL(nmsmax,KIND=JPRB))**2 )
               ikstar=int(zkstar)
-              if ( ( zkstar.ge.(REAL(jkstar,KIND=8)-ppdjkstar)).and.    &
-     &             ( zkstar.le.(REAL(jkstar,KIND=8)+ppdjkstar))) then
+              if ( ( zkstar.ge.(REAL(jkstar,KIND=JPRB)-ppdjkstar)).and. &
+     &             ( zkstar.le.(REAL(jkstar,KIND=JPRB)+ppdjkstar))) then
 ! the couple (0,0) is not mixed with the others since its energy is zero
                 if ( (jm.ne.0).or.(in.ne.0).or.(jkstar.eq.0) ) then
                   zink(jkstar)=zink(jkstar)+                            &
-     &                REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)
-                  zmf=REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)                       &
-     &                / REAL(ncases,KIND=8)
+     &                REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)
+                  zmf=REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)                    &
+     &                / REAL(ncases,KIND=JPRB)
                   inm=nesm0(jm)+jn
 !                                        Build 1 vectors of (Pb,divu)
                     zxpd1(1:nflev)=spp(:,inm)
@@ -694,9 +745,9 @@
 !c the case 0     is treated differently because pmat(:,:,0)=0.
                     if (( ikstar.lt.nsmax ).and.( ikstar.ne.0 )) then
                       zxpd1(nflev+1:2*nflev)=spdiv(:,inm)               &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   matmul(sdiv(:,:,ikstar)  ,spp(:,inm))                          &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &   matmul(sdiv(:,:,ikstar+1),spp(:,inm))
                     else
                       zxpd1(nflev+1:2*nflev)=spdiv(:,inm)               &
@@ -768,11 +819,14 @@
 
       do jkstar=1,nsmax
            covpd_int(:,:,jkstar)= covpd(:,:,jkstar)*                    &
-     &      (REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &      (REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*             &
+     &       8.0_JPRB*pppi*jkstar
         covpdtps_int(:,:,jkstar)=   rhs(:,:,jkstar)*                    &
-     &      (REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &      (REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*             &
+     &       8.0_JPRB*pppi*jkstar
           covtps_int(:,:,jkstar)=covtps(:,:,jkstar)*                    &
-     &      (REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &      (REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*             &
+     &       8.0_JPRB*pppi*jkstar
       enddo
 
       print*,'regpdt: writing covariances'
@@ -836,17 +890,19 @@
         print*,'regpdt: correcting ',nflev/ncases+1,                    &
      &         ' ill-defined matrices'
         do jn=1,nflev/ncases+1
-          zsp=0.0_8
-          zsd=0.0_8
+          zsp=0.0_JPRB
+          zsd=0.0_JPRB
           do jl=1,nflev
-            zsp=zsp+covpd(jl,jl,jn)/REAL(nflev,KIND=8)
-            zsd=zsd+covpd(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=8)
+            zsp=zsp+covpd(jl,jl,jn)/REAL(nflev,KIND=JPRB)
+            zsd=zsd+covpd(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=JPRB)
           enddo
 !           this formula goes to zero as ncases approaches nflev
-          zsp=zsp*REAL(nflev-ncases,KIND=8)/REAL(nflev*ncases,KIND=8)   &
-     &           /10.0_8
-          zsd=zsd*REAL(nflev-ncases,KIND=8)/REAL(nflev*ncases,KIND=8)   &
-     &           /10.0_8
+          zsp=zsp*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)                          &
+     &           /10.0_JPRB
+          zsd=zsd*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)                          &
+     &           /10.0_JPRB
           do jl=1,nflev
             covpd(jl,jl,jn)=covpd(jl,jl,jn)+zsp
             covpd(nflev+jl,nflev+jl,jn)=covpd(nflev+jl,nflev+jl,jn)+zsd
@@ -909,62 +965,70 @@
 !      stpsuv - vertical coefficient matrix for creating balanced T,LnPs
 !               including the mean wind
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       use biasfields, only: zbvor, zbdiv, zbt, zbsp, zbub, zbvb
 !
       IMPLICIT NONE
 !
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NSPEC2,NCASES
-      REAL(KIND=8) :: PPDJKSTAR
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      INTEGER(KIND=JPIM) :: NCASES
+      REAL(KIND=JPRB) :: PPDJKSTAR
 !            fields
-      REAL(KIND=8) :: spvor(nflev,nspec2)
-      REAL(KIND=8) :: spt  (nflev,nspec2)
-      REAL(KIND=8) :: spdiv(nflev,nspec2)
-      REAL(KIND=8) :: spq  (nflev,nspec2)
-      REAL(KIND=8) :: spsp(nspec2)
-      REAL(KIND=8) :: spp(nflev,nspec2)
-      REAL(KIND=8) :: spub(nflev)
-      REAL(KIND=8) :: spvb(nflev)
+      REAL(KIND=JPRB) :: spvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: spt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: spq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spsp(nspec2)
+      REAL(KIND=JPRB) :: spp(nflev,nspec2)
+      REAL(KIND=JPRB) :: spub(nflev)
+      REAL(KIND=JPRB) :: spvb(nflev)
 !            statistics
-      REAL(KIND=8) :: covpduv(4*nflev  ,4*nflev  ,0:nsmax)
-      REAL(KIND=8) ::     rhs(4*nflev  ,  nflev+1,0:nsmax)
-      REAL(KIND=8) ::  covtps(  nflev+1,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covpduv(4*nflev  ,4*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) ::     rhs(4*nflev  ,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) ::  covtps(  nflev+1,  nflev+1,0:nsmax)
 !            isotropically integrated statistics
-      REAL(KIND=8) :: covpduv_int(4*nflev  ,4*nflev  ,0:nsmax)
-      REAL(KIND=8) :: covpduvtps_int(4*nflev  ,  nflev+1,0:nsmax)
-      REAL(KIND=8) :: covtps_int(  nflev+1,  nflev+1,0:nsmax)
-      REAL(KIND=8) :: covubvb(2*nflev,2*nflev)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev,0:nsmax)
-      REAL(KIND=8) :: stpsuv(nflev+1,4*nflev,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zxpd1(2*nflev)
-      REAL(KIND=8) :: zxuv(2*nflev)
-      REAL(KIND=8) :: fact1(nspec2)
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
+      REAL(KIND=JPRB) :: covpduv_int(4*nflev  ,4*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: covpduvtps_int(4*nflev  ,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covtps_int(  nflev+1,  nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: covubvb(2*nflev,2*nflev)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: stpsuv(nflev+1,4*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zxpd1(2*nflev)
+      REAL(KIND=JPRB) :: zxuv(2*nflev)
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
 ! new variables used for the bi-Fourier isotropy
 ! Total wave number
-      REAL(KIND=8) :: zkstar
+      REAL(KIND=JPRB) :: zkstar
 ! Number of (jn,jm) pairs of the WHOLE ellipse
 ! that are linked with each interval jkstar+/-ppdjkstar,
 ! multiplied by 4
-      REAL(KIND=8) :: zink(0:nsmax)
+      REAL(KIND=JPRB) :: zink(0:nsmax)
 ! Pi parameter
-      REAL(KIND=8) :: pppi
-      INTEGER :: IKSTAR,IN,INM,IPOS,J1,J2,JCASE,JJ,JK,JKSTAR,JL,JM,JN
-      INTEGER :: INFO
-      REAL(KIND=8) :: ZMF,ZSD,ZSP,ZSU,ZSV
+      REAL(KIND=JPRB) :: pppi
+      INTEGER(KIND=JPIM) :: IKSTAR,IN,INM,IPOS
+      INTEGER(KIND=JPIM) :: J1,J2,JCASE,JJ,JK,JKSTAR,JL,JM,JN
+      INTEGER(KIND=JPIM) :: INFO
+      REAL(KIND=JPRB) :: ZMF,ZSD,ZSP,ZSU,ZSV
 !     --------------------------------------------------------------
 
 ! Initialising the pi value
-      pppi=2*asin(1.0_8)
+      pppi=2*asin(1.0_JPRB)
 !
       zxpd1(:)=0.
 
       print*,'====> REGPDTUV : computing (P|div|Ub|Vb,T|ps) cov'
-         stps(:,:,:)=0.0_8
-       stpsuv(:,:,:)=0.0_8
-      covpduv(:,:,:)=0.0_8
-          rhs(:,:,:)=0.0_8
-       covtps(:,:,:)=0.0_8
+         stps(:,:,:)=0.0_JPRB
+       stpsuv(:,:,:)=0.0_JPRB
+      covpduv(:,:,:)=0.0_JPRB
+          rhs(:,:,:)=0.0_JPRB
+       covtps(:,:,:)=0.0_JPRB
       loopcase : do jcase=1,ncases
 
 !
@@ -997,20 +1061,22 @@
             do jn=0,ncpl4m(jm)-1
               in=int(jn/4)
               ipos=mod(jn,4)
-              zkstar=REAL(nsmax,KIND=8)*                                &
-     &               sqrt((REAL(in,KIND=8)/REAL(nsmax,KIND=8))**2 +     &
-     &                    (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2)
+              zkstar=REAL(nsmax,KIND=JPRB)*                             &
+     &               sqrt((REAL(in,KIND=JPRB)/                          &
+     &                     REAL(nsmax,KIND=JPRB))**2 +                  &
+     &                    (REAL(jm,KIND=JPRB)/                          &
+     &                     REAL(nmsmax,KIND=JPRB))**2)
               ikstar=int(zkstar)
-              if ( ( zkstar.ge.(REAL(jkstar,KIND=8)-ppdjkstar) ).and.   &
-     &             ( zkstar.le.(REAL(jkstar,KIND=8)+ppdjkstar) ) ) then
+              if ((zkstar.ge.(REAL(jkstar,KIND=JPRB)-ppdjkstar)).and.   &
+     &            (zkstar.le.(REAL(jkstar,KIND=JPRB)+ppdjkstar))) then
 ! the couple (0,0) is not mixed with the others since its energy is zero
                 if ( (jm.ne.0).or.(in.ne.0).or.(jkstar.eq.0) ) then
                   zink(jkstar)=zink(jkstar)+                            &
-     &                REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)
-                  zmf=REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)                       &
-     &                / REAL(ncases,KIND=8)
+     &                REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)
+                  zmf=REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)                    &
+     &                / REAL(ncases,KIND=JPRB)
                   inm=nesm0(jm)+jn
 !                                        Build 2 vectors of (Pb,divu)
                     zxpd1(1:nflev)=spp(:,inm)
@@ -1018,9 +1084,9 @@
 !c the case 0     is treated differently because pmat(:,:,0)=0.
                     if (( ikstar.lt.nsmax ).and.( ikstar.ne.0 )) then
                       zxpd1(nflev+1:2*nflev)=spdiv(:,inm)               &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   matmul(sdiv(:,:,ikstar)  ,spp(:,inm))                          &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &    matmul(sdiv(:,:,ikstar+1),spp(:,inm))
                     else
                       zxpd1(nflev+1:2*nflev)=spdiv(:,inm)               &
@@ -1032,8 +1098,8 @@
                       zxuv(1:nflev)=spub(:)
                       zxuv(nflev+1:2*nflev)=spvb(:)
                     else
-                      zxuv(1:nflev)=0.0_8
-                      zxuv(nflev+1:2*nflev)=0.0_8
+                      zxuv(1:nflev)=0.0_JPRB
+                      zxuv(nflev+1:2*nflev)=0.0_JPRB
                     endif
 !                                  Covariances of (Pb,divu)
                     do j1=1,2*nflev
@@ -1101,14 +1167,14 @@
             do j2=2*nflev+1,3*nflev
               covpduv(j1,j2,jkstar)=covpduv(j1,j2,jkstar)+              &
      &        zink(jkstar)*1.*                                          &
-     &        spub(j1-2*nflev)*spub(j2-2*nflev)/REAL(ncases,KIND=8)
+     &        spub(j1-2*nflev)*spub(j2-2*nflev)/REAL(ncases,KIND=JPRB)
             enddo
           enddo
           do j1=2*nflev+1,3*nflev
             do j2=3*nflev+1,4*nflev
               covpduv(j1,j2,jkstar)=covpduv(j1,j2,jkstar)+              &
      &        zink(jkstar)*1.*                                          &
-     &        spub(j1-2*nflev)*spvb(j2-3*nflev)/REAL(ncases,KIND=8)
+     &        spub(j1-2*nflev)*spvb(j2-3*nflev)/REAL(ncases,KIND=JPRB)
               covpduv(j2,j1,jkstar)=covpduv(j1,j2,jkstar)
             enddo
           enddo
@@ -1116,7 +1182,7 @@
             do j2=3*nflev+1,4*nflev
               covpduv(j1,j2,jkstar)=covpduv(j1,j2,jkstar)+              &
      &        zink(jkstar)*1.*                                          &
-     &        spvb(j1-3*nflev)*spvb(j2-3*nflev)/REAL(ncases,KIND=8)
+     &        spvb(j1-3*nflev)*spvb(j2-3*nflev)/REAL(ncases,KIND=JPRB)
             enddo
           enddo
 
@@ -1128,20 +1194,20 @@
         do j1=1,nflev
           do j2=1,nflev
             covubvb(j1,j2)=covubvb(j1,j2)+                              &
-     &      spub(j1)*spub(j2)/REAL(ncases,KIND=8)
+     &      spub(j1)*spub(j2)/REAL(ncases,KIND=JPRB)
           enddo
         enddo
         do j1=1,nflev
           do j2=nflev+1,2*nflev
             covubvb(j1,j2)=covubvb(j1,j2)+                              &
-     &      spub(j1)*spvb(j2-nflev)/REAL(ncases,KIND=8)
+     &      spub(j1)*spvb(j2-nflev)/REAL(ncases,KIND=JPRB)
             covubvb(j2,j1)=covubvb(j1,j2)
           enddo
         enddo
         do j1=nflev+1,2*nflev
           do j2=nflev+1,2*nflev
             covubvb(j1,j2)=covubvb(j1,j2)+                              &
-     &      spvb(j1-nflev)*spvb(j2-nflev)/REAL(ncases,KIND=8)
+     &      spvb(j1-nflev)*spvb(j2-nflev)/REAL(ncases,KIND=JPRB)
           enddo
         enddo
 
@@ -1177,14 +1243,14 @@
         covtps_int(:,:,:)=0.
       do jkstar=1,nsmax
            covpduv_int(:,:,jkstar)= covpduv(:,:,jkstar)*                &
-     &                   (REAL(nmsmax,KIND=8)/                          &
-     &                    REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &                   (REAL(nmsmax,KIND=JPRB)/                       &
+     &                    REAL(nsmax,KIND=JPRB))*8.0_JPRB*pppi*jkstar
         covpduvtps_int(:,:,jkstar)=   rhs(:,:,jkstar)*                  &
-     &                   (REAL(nmsmax,KIND=8)/                          &
-     &                    REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &                   (REAL(nmsmax,KIND=JPRB)/                       &
+     &                    REAL(nsmax,KIND=JPRB))*8.0_JPRB*pppi*jkstar
           covtps_int(:,:,jkstar)=covtps(:,:,jkstar)*                    &
-     &                   (REAL(nmsmax,KIND=8)/                          &
-     &                    REAL(nsmax,KIND=8))*8.0_8*pppi*jkstar
+     &                   (REAL(nmsmax,KIND=JPRB)/                       &
+     &                    REAL(nsmax,KIND=JPRB))*8.0_JPRB*pppi*jkstar
       enddo
 
       open(unit=27,file='covtp.xy')
@@ -1320,22 +1386,22 @@
           zsu=0.
           zsv=0.
           do jl=1,nflev
-            zsp=zsp+covpduv(jl,jl,jn)/REAL(nflev,KIND=8)
-            zsd=zsd+covpduv(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=8)
+            zsp=zsp+covpduv(jl,jl,jn)/REAL(nflev,KIND=JPRB)
+            zsd=zsd+covpduv(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=JPRB)
             zsu=zsu+covpduv(2*nflev+jl,2*nflev+jl,jn)/                  &
-     &              REAL(nflev,KIND=8)
+     &              REAL(nflev,KIND=JPRB)
             zsv=zsv+covpduv(3*nflev+jl,3*nflev+jl,jn)/                  &
-     &              REAL(nflev,KIND=8)
+     &              REAL(nflev,KIND=JPRB)
           enddo
 !           this formula goes to zero as ncases approaches nflev
-          zsp=zsp*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
-          zsd=zsd*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
-          zsu=zsu*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
-          zsv=zsv*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
+          zsp=zsp*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
+          zsd=zsd*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
+          zsu=zsu*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
+          zsv=zsv*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
           do jl=1,nflev
             covpduv(jl,jl,jn)=covpduv(jl,jl,jn)+zsp
             covpduv(nflev+jl,nflev+jl,jn)=                              &
@@ -1412,51 +1478,59 @@
 !    Output :
 !      sq     - vertical coefficient matrix for creating balanced q
 !     --------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       use biasfields, only: zbvor, zbdiv, zbt, zbq, zbsp
 !
       IMPLICIT NONE
 !
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NCASES,NSPEC2
-      REAL(KIND=8) :: PPDJKSTAR
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NCASES
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: PPDJKSTAR
 !            fields
-      REAL(KIND=8) :: spvor(nflev,nspec2)
-      REAL(KIND=8) :: spt  (nflev,nspec2)
-      REAL(KIND=8) :: spdiv(nflev,nspec2)
-      REAL(KIND=8) :: spq  (nflev,nspec2)
-      REAL(KIND=8) :: spsp(nspec2)
-      REAL(KIND=8) :: spp(nflev,nspec2)
-      REAL(KIND=8) :: spub(nflev)
-      REAL(KIND=8) :: spvb(nflev)
+      REAL(KIND=JPRB) :: spvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: spt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: spq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spsp(nspec2)
+      REAL(KIND=JPRB) :: spp(nflev,nspec2)
+      REAL(KIND=JPRB) :: spub(nflev)
+      REAL(KIND=JPRB) :: spvb(nflev)
 !            statistics
-      REAL(KIND=8) :: covpdt(3*nflev+1,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: rhs(3*nflev+1,  nflev  ,0:nsmax)
-      REAL(KIND=8) :: rhs_int(3*nflev+1,  nflev  ,0:nsmax)
-      REAL(KIND=8) :: stps(  nflev+1,2*nflev  ,0:nsmax)
-      REAL(KIND=8) :: sdiv(  nflev  ,  nflev  ,0:nsmax)
-      REAL(KIND=8) :: sq(  nflev  ,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: zxpd1(3*nflev+1)
-      REAL(KIND=8) :: fact1(nspec2)
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
+      REAL(KIND=JPRB) :: covpdt(3*nflev+1,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: rhs(3*nflev+1,  nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: rhs_int(3*nflev+1,  nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: stps(  nflev+1,2*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(  nflev  ,  nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: sq(  nflev  ,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: zxpd1(3*nflev+1)
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
 ! new variables used for the bi-Fourier isotropy
 ! Total wave number
-      REAL(KIND=8) :: zkstar
+      REAL(KIND=JPRB) :: zkstar
 ! Number of (jn,jm) pairs of the WHOLE ellipse
 ! that are linked with each interval jkstar+/-ppdjkstar,
 ! multiplied by 4
-      REAL(KIND=8) :: zink(0:nsmax)
+      REAL(KIND=JPRB) :: zink(0:nsmax)
 ! Pi parameter
-      REAL(KIND=8) :: pppi
-      INTEGER :: IKSTAR,IN,INM,IPOS,J1,J2,JCASE,JJ,JK,JKSTAR,JL,JM,JN
-      INTEGER :: INFO
-      REAL(KIND=8) :: ZMF,ZSD,ZSP,ZST
+      REAL(KIND=JPRB) :: pppi
+      INTEGER(KIND=JPIM) :: IKSTAR,IN,INM,IPOS
+      INTEGER(KIND=JPIM) :: J1,J2,JCASE,JJ,JK,JKSTAR,JL,JM,JN
+      INTEGER(KIND=JPIM) :: INFO
+      REAL(KIND=JPRB) :: ZMF,ZSD,ZSP,ZST
 !     --------------------------------------------------------------
 ! Initialising the pi value
-      pppi=2*asin(1.0_8)
+      pppi=2*asin(1.0_JPRB)
 
       print*,'====> REGPDTQ: computing (P|div|Tps,q) covariances'
-          sq(:,:,:)=0.0_8
-      covpdt(:,:,:)=0.0_8
-         rhs(:,:,:)=0.0_8
+          sq(:,:,:)=0.0_JPRB
+      covpdt(:,:,:)=0.0_JPRB
+         rhs(:,:,:)=0.0_JPRB
 
       loopcase : do jcase=1,ncases
 
@@ -1488,20 +1562,22 @@
             do jn=0,ncpl4m(jm)-1
               in=int(jn/4)
               ipos=mod(jn,4)
-              zkstar=REAL(nsmax,KIND=8)*                                &
-     &               sqrt((REAL(in,KIND=8)/REAL(nsmax,KIND=8))**2 +     &
-     &                    (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2 )
+              zkstar=REAL(nsmax,KIND=JPRB)*                             &
+     &               sqrt((REAL(in,KIND=JPRB)/                          &
+     &                     REAL(nsmax,KIND=JPRB))**2 +                  &
+     &                    (REAL(jm,KIND=JPRB)/                          &
+     &                     REAL(nmsmax,KIND=JPRB))**2 )
               ikstar=int(zkstar)
-              if ( ( zkstar.ge.(REAL(jkstar,KIND=8)-ppdjkstar)).and.    &
-     &             ( zkstar.le.(REAL(jkstar,KIND=8)+ppdjkstar))) then
+              if ( ( zkstar.ge.(REAL(jkstar,KIND=JPRB)-ppdjkstar)).and. &
+     &             ( zkstar.le.(REAL(jkstar,KIND=JPRB)+ppdjkstar))) then
 ! the couple (0,0) is not mixed with the others since its energy is zero
                 if ( (jm.ne.0).or.(in.ne.0).or.(jkstar.eq.0) ) then
                   zink(jkstar)=zink(jkstar)+                            &
-     &                REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)
-                  zmf=REAL(2**(min(1,in)),KIND=8) *                     &
-     &                REAL(2**(min(1,jm)),KIND=8)                       &
-     &                / REAL(ncases,KIND=8)
+     &                REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)
+                  zmf=REAL(2**(min(1,in)),KIND=JPRB) *                  &
+     &                REAL(2**(min(1,jm)),KIND=JPRB)                    &
+     &                / REAL(ncases,KIND=JPRB)
                   inm=nesm0(jm)+jn
 !                                        Build 2 vectors of (Pb,divu,Tps
                     zxpd1(1:nflev)=spp(:,inm)
@@ -1510,37 +1586,37 @@
                     if (( ikstar.lt.nsmax ).and.( ikstar.ne.0 )) then
 
                       zxpd1(nflev+1:2*nflev)=spdiv(:,inm)               &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   matmul(sdiv(:,:,ikstar)  ,spp(:,inm))                          &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &    matmul(sdiv(:,:,ikstar+1),spp(:,inm))
 
                       zxpd1(2*nflev+1:3*nflev)=spt(:,inm)               &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   matmul( stps(1:nflev,1:nflev,ikstar),                          &
      &            spp(:,inm) )                                          &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &   matmul( stps(1:nflev,1:nflev,ikstar+1),                        &
      &            spp(:,inm) )                                          &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   matmul( stps(1:nflev,nflev+1:2*nflev,ikstar),                  &
      &            zxpd1(nflev+1:2*nflev) )                              &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &   matmul( stps(1:nflev,nflev+1:2*nflev,ikstar+1),                &
      &            zxpd1(nflev+1:2*nflev) )
 
 
                       zxpd1(3*nflev+1)=spsp(inm)                        &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   sum( stps(nflev+1,1:nflev,ikstar)*                             &
      &            spp(:,inm) )                                          &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &   sum( stps(nflev+1,1:nflev,ikstar+1)*                           &
      &            spp(:,inm) )                                          &
-     & -(REAL(ikstar,KIND=8)+1.0_8-zkstar)*                             &
+     & -(REAL(ikstar,KIND=JPRB)+1.0_JPRB-zkstar)*                       &
      &   sum( stps(nflev+1,nflev+1:2*nflev,ikstar)*                     &
      &            zxpd1(nflev+1:2*nflev) )                              &
-     & -   (zkstar-REAL(ikstar,KIND=8))*                                &
+     & -   (zkstar-REAL(ikstar,KIND=JPRB))*                             &
      &   sum( stps(nflev+1,nflev+1:2*nflev,ikstar+1)*                   &
      &            zxpd1(nflev+1:2*nflev) )
 
@@ -1603,8 +1679,8 @@
 ! calculating integrated spectral cross-covariances
       do jn=0,nsmax
           rhs_int(:,:,jn) = rhs(:,:,jn)*                                &
-     &                   (REAL(nmsmax,KIND=8)/                          &
-     &                    REAL(nsmax,KIND=8))*8.0_8*pppi*jn
+     &                   (REAL(nmsmax,KIND=JPRB)/                       &
+     &                    REAL(nsmax,KIND=JPRB))*8.0_JPRB*pppi*jn
       enddo
 
 ! writing the total cross-covariance matrix
@@ -1647,24 +1723,24 @@
         print*,' regpdt : correcting ',nflev/ncases+1,                  &
      &         ' ill-defined matrices'
         do jn=1,nflev/ncases+1
-          zsp=0.0_8
-          zsd=0.0_8
-          zst=0.0_8
+          zsp=0.0_JPRB
+          zsd=0.0_JPRB
+          zst=0.0_JPRB
           do jl=1,nflev
-            zsp=zsp+covpdt(jl,jl,jn)/REAL(nflev,KIND=8)
-            zsd=zsd+covpdt(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=8)
+            zsp=zsp+covpdt(jl,jl,jn)/REAL(nflev,KIND=JPRB)
+            zsd=zsd+covpdt(nflev+jl,nflev+jl,jn)/REAL(nflev,KIND=JPRB)
             zst=zst+covpdt(2*nflev+jl,2*nflev+jl,jn)/                   &
-     &              REAL(nflev+1,KIND=8)
+     &              REAL(nflev+1,KIND=JPRB)
           enddo
             zst=zst+covpdt(3*nflev+1 ,3*nflev+1 ,jn)/                   &
-     &              REAL(nflev+1,KIND=8)
+     &              REAL(nflev+1,KIND=JPRB)
 !           this formula goes to zero as ncases approaches nflev
-          zsp=zsp*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
-          zsd=zsd*REAL(nflev-ncases,KIND=8)/                            &
-     &            REAL(nflev*ncases,KIND=8)/10.0_8
-          zst=zst*REAL(nflev+1-ncases,KIND=8)/                          &
-     &            REAL((nflev+1)*ncases,KIND=8)/10.0_8
+          zsp=zsp*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
+          zsd=zsd*REAL(nflev-ncases,KIND=JPRB)/                         &
+     &            REAL(nflev*ncases,KIND=JPRB)/10.0_JPRB
+          zst=zst*REAL(nflev+1-ncases,KIND=JPRB)/                       &
+     &            REAL((nflev+1)*ncases,KIND=JPRB)/10.0_JPRB
           do jl=1,nflev
             covpdt(jl,jl,jn)=covpdt(jl,jl,jn)+zsp
             covpdt(nflev+jl,nflev+jl,jn)=                               &
@@ -1726,112 +1802,129 @@
 !    sdiv,stps    - vertical coeff matrix to define balanced div and T,l
 !    ldbal        - true if a balance is applied
 !     ------------------------------------------------------------------
+!
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
        use biasfields, only: zbvor, zbdiv, zbt, zbq, zbsp
 !
       IMPLICIT NONE
 !
-      INTEGER :: NSPEC2
-      REAL(KIND=8) :: PPDJKSTAR
-      REAL(KIND=8) :: elon1,elat1,elon2,elat2,elon0,elat0
-      INTEGER :: nmsmax,nsmax,ndgl,ndlon,ndgux,ndlux,nflev,ncases
-       character*40 outcvt,outcvu
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: PPDJKSTAR
+      REAL(KIND=JPRB) :: elon1
+      REAL(KIND=JPRB) :: elat1
+      REAL(KIND=JPRB) :: elon2
+      REAL(KIND=JPRB) :: elat2
+      REAL(KIND=JPRB) :: elon0
+      REAL(KIND=JPRB) :: elat0
+      INTEGER(KIND=JPIM) :: nmsmax
+      INTEGER(KIND=JPIM) :: nsmax
+      INTEGER(KIND=JPIM) :: ndgl
+      INTEGER(KIND=JPIM) :: ndlon
+      INTEGER(KIND=JPIM) :: ndgux
+      INTEGER(KIND=JPIM) :: ndlux
+      INTEGER(KIND=JPIM) :: nflev
+      INTEGER(KIND=JPIM) :: ncases
+      CHARACTER(LEN=40) :: outcvt
+      CHARACTER(LEN=40) :: outcvu
 !            fields
-      REAL(KIND=8) :: spvor(nflev,nspec2)
-      REAL(KIND=8) :: spq  (nflev,nspec2)
-      REAL(KIND=8) :: spdiv(nflev,nspec2)
-      REAL(KIND=8) :: spt  (nflev,nspec2)
-      REAL(KIND=8) :: spsp(nspec2)
-      REAL(KIND=8) :: spub(nflev),spvb(nflev)
+      REAL(KIND=JPRB) :: spvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: spq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: spt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: spsp(nspec2)
+      REAL(KIND=JPRB) :: spub(nflev),spvb(nflev)
 !             balance coeffs
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev,0:nsmax)
-      REAL(KIND=8) :: sq(nflev,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sq(nflev,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
 !             total variances
-      REAL(KIND=8) :: zvarv(nflev)
-      REAL(KIND=8) :: zvarq(nflev)
-      REAL(KIND=8) :: zvard(nflev)
-      REAL(KIND=8) :: zvart(nflev)
-      REAL(KIND=8) :: zvarqu(nflev)
-      REAL(KIND=8) :: zvardu(nflev)
-      REAL(KIND=8) :: zvartu(nflev)
+      REAL(KIND=JPRB) :: zvarv(nflev)
+      REAL(KIND=JPRB) :: zvarq(nflev)
+      REAL(KIND=JPRB) :: zvard(nflev)
+      REAL(KIND=JPRB) :: zvart(nflev)
+      REAL(KIND=JPRB) :: zvarqu(nflev)
+      REAL(KIND=JPRB) :: zvardu(nflev)
+      REAL(KIND=JPRB) :: zvartu(nflev)
 !              balanced/unbalanced internal variables
-      REAL(KIND=8) :: zdivb(nflev,nspec2)
-      REAL(KIND=8) :: zqb(nflev,nspec2)
-      REAL(KIND=8) :: zqbpb(nflev,nspec2)
-      REAL(KIND=8) :: zqbdivu(nflev,nspec2)
-      REAL(KIND=8) :: zqbtpsu(nflev,nspec2)
-      REAL(KIND=8) :: ztb(nflev,nspec2)
-      REAL(KIND=8) :: ztbpb(nflev,nspec2)
-      REAL(KIND=8) :: ztbdivu(nflev,nspec2)
-      REAL(KIND=8) :: zspb(nspec2)
-      REAL(KIND=8) :: zspbpb(nspec2)
-      REAL(KIND=8) :: zspbdivu(nspec2)
-      REAL(KIND=8) :: zqu(nflev,nspec2)
-      REAL(KIND=8) :: zdivu(nflev,nspec2)
-      REAL(KIND=8) :: ztu(nflev,nspec2)
-      REAL(KIND=8) :: zspu(nspec2)
+      REAL(KIND=JPRB) :: zdivb(nflev,nspec2)
+      REAL(KIND=JPRB) :: zqb(nflev,nspec2)
+      REAL(KIND=JPRB) :: zqbpb(nflev,nspec2)
+      REAL(KIND=JPRB) :: zqbdivu(nflev,nspec2)
+      REAL(KIND=JPRB) :: zqbtpsu(nflev,nspec2)
+      REAL(KIND=JPRB) :: ztb(nflev,nspec2)
+      REAL(KIND=JPRB) :: ztbpb(nflev,nspec2)
+      REAL(KIND=JPRB) :: ztbdivu(nflev,nspec2)
+      REAL(KIND=JPRB) :: zspb(nspec2)
+      REAL(KIND=JPRB) :: zspbpb(nspec2)
+      REAL(KIND=JPRB) :: zspbdivu(nspec2)
+      REAL(KIND=JPRB) :: zqu(nflev,nspec2)
+      REAL(KIND=JPRB) :: zdivu(nflev,nspec2)
+      REAL(KIND=JPRB) :: ztu(nflev,nspec2)
+      REAL(KIND=JPRB) :: zspu(nspec2)
 !             total jkstar-covariances
 !             that are finally isotropically integrated
-      REAL(KIND=8) :: zcv(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcq(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcd(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcqbpb(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcqbdivu(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcqbtpsu(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zct(nflev+1,nflev+1,0:nsmax)
-      REAL(KIND=8) :: zctbpb(nflev+1,nflev+1,0:nsmax)
-      REAL(KIND=8) :: zctbdivu(nflev+1,nflev+1,0:nsmax)
-      REAL(KIND=8) :: zcqu(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zcdu(nflev,nflev,0:nsmax)
-      REAL(KIND=8) :: zctu(nflev+1,nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: zcv(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcq(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcd(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcqbpb(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcqbdivu(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcqbtpsu(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zct(nflev+1,nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: zctbpb(nflev+1,nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: zctbdivu(nflev+1,nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: zcqu(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zcdu(nflev,nflev,0:nsmax)
+      REAL(KIND=JPRB) :: zctu(nflev+1,nflev+1,0:nsmax)
 !
-      REAL(KIND=8) :: ppL
-      integer jlogmax
+      REAL(KIND=JPRB) :: ppL
+      INTEGER(KIND=JPIM) :: jlogmax
 !
-      REAL(KIND=8) :: ratiologqbpb(nflev  ,0:jlogmax)
-      REAL(KIND=8) :: ratiologqbdivu(nflev  ,0:jlogmax)
-      REAL(KIND=8) :: ratiologqbtpsu(nflev  ,0:jlogmax)
-      REAL(KIND=8) :: ratiologtbpb(nflev+1,0:jlogmax)
-      REAL(KIND=8) :: ratiologtbdivu(nflev+1,0:jlogmax)
+      REAL(KIND=JPRB) :: ratiologqbpb(nflev  ,0:jlogmax)
+      REAL(KIND=JPRB) :: ratiologqbdivu(nflev  ,0:jlogmax)
+      REAL(KIND=JPRB) :: ratiologqbtpsu(nflev  ,0:jlogmax)
+      REAL(KIND=JPRB) :: ratiologtbpb(nflev+1,0:jlogmax)
+      REAL(KIND=JPRB) :: ratiologtbdivu(nflev+1,0:jlogmax)
 ! Total wave number
-      REAL(KIND=8) :: zmf, zkstar
+      REAL(KIND=JPRB) :: zmf, zkstar
 ! Number of (jn,jm) pairs of the WHOLE ellipse
 ! that are linked with each interval jkstar+/-ppdjkstar,
 ! multiplied by 4 ; the "representativeness" of each (jm,in) couple of t
 ! quarter of ellipse relative to the whole ellipse is taken into account
 ! *1 for (0,0), *2 for (*,0) and (0,*), *4 for (*,*),
 ! where * is any positive number different from 0.
-      REAL(KIND=8) :: zink(0:nsmax)
+      REAL(KIND=JPRB) :: zink(0:nsmax)
 ! Pi parameter
-      REAL(KIND=8) :: pppi
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
-      logical ldbal
-      INTEGER :: IK,IN,INM,IPOS,JCASE,JJ,JK,JKSTAR,JL,JLOG,JM,JN
-      REAL(KIND=8) :: ZFACT,ZK,ZVARPS,ZVARPSU,ZWT,ZZZ
+      REAL(KIND=JPRB) :: pppi
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
+      LOGICAL :: ldbal
+      INTEGER(KIND=JPIM) :: IK,IN,INM,IPOS
+      INTEGER(KIND=JPIM) :: JCASE,JJ,JK,JKSTAR,JL,JLOG,JM,JN
+      REAL(KIND=JPRB) :: ZFACT,ZK,ZVARPS,ZVARPSU,ZWT,ZZZ
 !-----------------------------------------------------------
 
       print*,'===> CALCOV:  dkstar=',ppdjkstar
 
 ! Initialising the pi value
-      pppi=2*asin(1.0_8)
+      pppi=2*asin(1.0_JPRB)
 
 !
       print*,'calcov : computing all vertical covariance matrices'
-           zcv(:,:,:)=0.0_8
-           zcq(:,:,:)=0.0_8
-        zcqbpb(:,:,:)=0.0_8
-      zcqbdivu(:,:,:)=0.0_8
-      zcqbtpsu(:,:,:)=0.0_8
-           zcd(:,:,:)=0.0_8
-           zct(:,:,:)=0.0_8
-        zctbpb(:,:,:)=0.0_8
-      zctbdivu(:,:,:)=0.0_8
-          zcqu(:,:,:)=0.0_8
-          zcdu(:,:,:)=0.0_8
-          zctu(:,:,:)=0.0_8
+           zcv(:,:,:)=0.0_JPRB
+           zcq(:,:,:)=0.0_JPRB
+        zcqbpb(:,:,:)=0.0_JPRB
+      zcqbdivu(:,:,:)=0.0_JPRB
+      zcqbtpsu(:,:,:)=0.0_JPRB
+           zcd(:,:,:)=0.0_JPRB
+           zct(:,:,:)=0.0_JPRB
+        zctbpb(:,:,:)=0.0_JPRB
+      zctbdivu(:,:,:)=0.0_JPRB
+          zcqu(:,:,:)=0.0_JPRB
+          zcdu(:,:,:)=0.0_JPRB
+          zctu(:,:,:)=0.0_JPRB
 
-      zwt=REAL(ncases,KIND=8)
+      zwt=REAL(ncases,KIND=JPRB)
 
       loopcov : do jcase=1,ncases
 !
@@ -1878,16 +1971,16 @@
 ! additional test to avoid mixing the wave number (0,0)
 ! with the other spectral couples
              IF ( (jm.ne.0).or.(in.ne.0).or.(jkstar.eq.0) ) THEN
-              zkstar=REAL(nsmax,KIND=8)*sqrt((REAL(in,KIND=8)/          &
-     &               REAL(nsmax,KIND=8))**2 +                           &
-     &              (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2 )
-              if ( ( zkstar.ge.(REAL(jkstar,KIND=8)-ppdjkstar)).and.    &
-     &             ( zkstar.le.(REAL(jkstar,KIND=8)+ppdjkstar))) then
+              zkstar=REAL(nsmax,KIND=JPRB)*sqrt((REAL(in,KIND=JPRB)/    &
+     &               REAL(nsmax,KIND=JPRB))**2 +                        &
+     &              (REAL(jm,KIND=JPRB)/REAL(nmsmax,KIND=JPRB))**2 )
+              if ( ( zkstar.ge.(REAL(jkstar,KIND=JPRB)-ppdjkstar)).and. &
+     &             ( zkstar.le.(REAL(jkstar,KIND=JPRB)+ppdjkstar))) then
                 zink(jkstar)=zink(jkstar)+                              &
-     &              REAL(2**(min(1,in)),KIND=8) *                       &
-     &              REAL(2**(min(1,jm)),KIND=8)
-                zmf=REAL(2**(min(1,in)),KIND=8) *                       &
-     &              REAL(2**(min(1,jm)),KIND=8)/zwt
+     &              REAL(2**(min(1,in)),KIND=JPRB) *                    &
+     &              REAL(2**(min(1,jm)),KIND=JPRB)
+                zmf=REAL(2**(min(1,in)),KIND=JPRB) *                    &
+     &              REAL(2**(min(1,jm)),KIND=JPRB)/zwt
                 inm=nesm0(jm)+jn
 
 !               --- Summing the jkstar-covariances of total variables --
@@ -1972,7 +2065,7 @@
 
 
 ! Case jkstar=0: dS=pppi/4.
-       zfact=(REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*pppi/zink(0)
+       zfact=(REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*pppi/zink(0)
 
             zcv(:,:,0)=     zcv(:,:,0)*zfact
             zcq(:,:,0)=     zcq(:,:,0)*zfact
@@ -1991,8 +2084,8 @@
 
        do jkstar=1,nsmax-1
 
-          zfact=(REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*               &
-     &           8.0_8*REAL(jkstar,KIND=8)*pppi/zink(jkstar)
+          zfact=(REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*         &
+     &           8.0_JPRB*REAL(jkstar,KIND=JPRB)*pppi/zink(jkstar)
 
                zcv(:,:,jkstar)=     zcv(:,:,jkstar)*zfact
                zcq(:,:,jkstar)=     zcq(:,:,jkstar)*zfact
@@ -2011,8 +2104,9 @@
 
 ! Case jkstar=nsmax: dS=pppi*(nsmax-1./4.).
 
-       zfact=(REAL(nmsmax,KIND=8)/REAL(nsmax,KIND=8))*                  &
-     &        4.0_8*(REAL(nsmax,KIND=8)-1.0_8/4.0_8)*pppi/zink(nsmax)
+       zfact=(REAL(nmsmax,KIND=JPRB)/REAL(nsmax,KIND=JPRB))*            &
+     &        4.0_JPRB*(REAL(nsmax,KIND=JPRB)-                          &
+     &        1.0_JPRB/4.0_JPRB)*pppi/zink(nsmax)
 
             zcv(:,:,nsmax)=     zcv(:,:,nsmax)*zfact
             zcq(:,:,nsmax)=     zcq(:,:,nsmax)*zfact
@@ -2068,8 +2162,8 @@
         zvardu(jl)=sum(zcdu(jl,jl,0:nsmax))
         zvartu(jl)=sum(zctu(jl,jl,0:nsmax))
       enddo
-      zvarps=sum(zct(nflev+1,nflev+1,0:nsmax))*1000000.0_8
-      zvarpsu=sum(zctu(nflev+1,nflev+1,0:nsmax))*1000000.0_8
+      zvarps=sum(zct(nflev+1,nflev+1,0:nsmax))*1000000.0_JPRB
+      zvarpsu=sum(zctu(nflev+1,nflev+1,0:nsmax))*1000000.0_JPRB
       print*,'total std dev : vor,q=',                                  &
      &         sqrt(sum(zvarv(:))),sqrt(sum(zvarq(:)))
       print*,'total std dev : div,T,ps=',                               &
@@ -2136,7 +2230,7 @@
 !                total wave number
 !
       do jlog=0,jlogmax
-        zk=exp(jlog/10.0_8)
+        zk=exp(jlog/10.0_JPRB)
         ik=int(zk)
         if (ik.lt.nsmax) then
           do jj=1,nflev
@@ -2179,8 +2273,8 @@
 !
       print*,'calcov:   write ratio of q variance explained by Pb'
       open(27,file='explq_pb.xy')
-      write(27,*) jlogmax+1,nflev,ppL/4.0_8,1,                          &
-     &           ppL/(4.*exp(jlogmax/10.0_8)),nflev
+      write(27,*) jlogmax+1,nflev,ppL/4.0_JPRB,1,                       &
+     &           ppL/(4.*exp(jlogmax/10.0_JPRB)),nflev
       write(27,*) ' ''log wavenumber n'',''model level'', ',            &
      &               ' ''Ratio of q var explained by Pb'' '
       do jj=1,nflev
@@ -2191,8 +2285,8 @@
 !
       print*,'calcov:   write ratio of q variance explained by divu'
       open(27,file='explq_divu.xy')
-      write(27,*) jlogmax+1,nflev,ppL/4.0_8,1,                          &
-     &           ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev
+      write(27,*) jlogmax+1,nflev,ppL/4.0_JPRB,1,                       &
+     &           ppL/(4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
       write(27,*) ' ''wavenumber n'',''model level'', ',                &
      &               ' ''Ratio of q var explained by divu'' '
       do jj=1,nflev
@@ -2203,8 +2297,8 @@
 !
       print*,'calcov:   write ratio of q variance explained by tpsu'
       open(27,file='explq_tpsu.xy')
-      write(27,*) jlogmax+1,nflev,ppL/4.0_8,1,                          &
-     &           ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev
+      write(27,*) jlogmax+1,nflev,ppL/4.0_JPRB,1,                       &
+     &           ppL/(4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
       write(27,*) ' ''wavenumber n'',''model level'', ',                &
      &               ' ''Ratio of q var explained by Tu'' '
       do jj=1,nflev
@@ -2219,7 +2313,7 @@
       write(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
       write(27,*) ' '' '' '
       do jlog=0,jlogmax
-        write(27,*) ppL/(4.0_8*exp(jlog/10.0_8)),                       &
+        write(27,*) ppL/(4.0_JPRB*exp(jlog/10.0_JPRB)),                 &
      &                   (sum(ratiologqbpb  (:,jlog))+                  &
      &                    sum(ratiologqbdivu(:,jlog))+                  &
      &                    sum(ratiologqbtpsu(:,jlog)))/nflev,           &
@@ -2246,8 +2340,8 @@
 !c
       print*,'calcov:   write ratio of tps variance explained by Pb'
       open(27,file='expltps_pb.xy')
-      write(27,*) jlogmax+1,nflev+1,ppL/4.0_8,1,                        &
-     &           ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev+1
+      write(27,*) jlogmax+1,nflev+1,ppL/4.0_JPRB,1,                     &
+     &           ppL/(4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev+1
       write(27,*) ' ''wavenumber n'',''model level'', ',                &
      &               ' ''Ratio of T var explained by Pb'' '
       do jj=1,nflev+1
@@ -2258,8 +2352,8 @@
 !
       print*,'calcov:   write ratio of tps variance explained by divu'
       open(27,file='expltps_divu.xy')
-      write(27,*) jlogmax+1,nflev+1,ppL/4.0_8,1,                        &
-     &           ppL/(4.0_8*exp(jlogmax/10.0_8)),nflev+1
+      write(27,*) jlogmax+1,nflev+1,ppL/4.0_JPRB,1,                     &
+     &           ppL/(4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev+1
       write(27,*) ' ''wavenumber n'',''model level'', ',                &
      &               ' ''Ratio of T var explained by divu'' '
       do jj=1,nflev+1
@@ -2275,7 +2369,7 @@
       write(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
       write(27,*) ' '' '' '
       do jlog=0,jlogmax
-        write(27,*) ppL/(4.0_8*exp(jlog/10.0_8)),                       &
+        write(27,*) ppL/(4.0_JPRB*exp(jlog/10.0_JPRB)),                 &
      &                   (sum(ratiologtbpb  (1:nflev,jlog))+            &
      &                    sum(ratiologtbdivu(1:nflev,jlog)))/nflev,     &
      &                    sum(ratiologtbpb  (1:nflev,jlog)) /nflev,     &
@@ -2289,7 +2383,7 @@
       write(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
       write(27,*) ' '' '' '
       do jlog=0,jlogmax
-        write(27,*) ppL/(4.0_8*exp(jlog/10.0_8)),                       &
+        write(27,*) ppL/(4.0_JPRB*exp(jlog/10.0_JPRB)),                 &
      &                    ratiologtbpb(nflev+1,jlog),                   &
      &                    ratiologtbdivu(nflev+1,jlog)
       enddo
@@ -2363,39 +2457,45 @@
 !       T. Montmerle, L. Berre, may 2011: some cleaning
 !     ----------------------------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER :: NFLEV,NSMAX,NMSMAX,NSPEC2
-      REAL(KIND=8) :: pvor(nflev,nspec2)
-      REAL(KIND=8) :: pdiv(nflev,nspec2)
-      REAL(KIND=8) :: pq(nflev,nspec2)
-      REAL(KIND=8) :: pt(nflev,nspec2)
-      REAL(KIND=8) :: psp(nspec2)
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NMSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: pvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: pdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: pq(nflev,nspec2)
+      REAL(KIND=JPRB) :: pt(nflev,nspec2)
+      REAL(KIND=JPRB) :: psp(nspec2)
 !
-      REAL(KIND=8) :: pdivb(nflev,nspec2)
-      REAL(KIND=8) :: pqb(nflev,nspec2)
-      REAL(KIND=8) :: ptb(nflev,nspec2)
-      REAL(KIND=8) :: pspb(nspec2)
-      REAL(KIND=8) :: pqbpb(nflev,nspec2)
-      REAL(KIND=8) :: ptbpb(nflev,nspec2)
-      REAL(KIND=8) :: pspbpb(nspec2)
-      REAL(KIND=8) :: pqbdivu(nflev,nspec2)
-      REAL(KIND=8) :: ptbdivu(nflev,nspec2)
-      REAL(KIND=8) :: pqbtpsu(nflev,nspec2)
-      REAL(KIND=8) :: pspbdivu(nspec2)
+      REAL(KIND=JPRB) :: pdivb(nflev,nspec2)
+      REAL(KIND=JPRB) :: pqb(nflev,nspec2)
+      REAL(KIND=JPRB) :: ptb(nflev,nspec2)
+      REAL(KIND=JPRB) :: pspb(nspec2)
+      REAL(KIND=JPRB) :: pqbpb(nflev,nspec2)
+      REAL(KIND=JPRB) :: ptbpb(nflev,nspec2)
+      REAL(KIND=JPRB) :: pspbpb(nspec2)
+      REAL(KIND=JPRB) :: pqbdivu(nflev,nspec2)
+      REAL(KIND=JPRB) :: ptbdivu(nflev,nspec2)
+      REAL(KIND=JPRB) :: pqbtpsu(nflev,nspec2)
+      REAL(KIND=JPRB) :: pspbdivu(nspec2)
 !
-      REAL(KIND=8) :: zpb(nflev,nspec2)
-      REAL(KIND=8) :: zqu(nflev)
-      REAL(KIND=8) :: zdivu(nflev)
-      REAL(KIND=8) :: ztu(nflev)
-      REAL(KIND=8) :: zspu
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev,0:nsmax)
-      REAL(KIND=8) :: sq(nflev,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      integer nesm0(0:nmsmax),ncpl4m(0:nmsmax)
-      INTEGER :: IN,INM,JKSTAR,JM,JN
-      REAL(KIND=8) :: ZKSTAR
+      REAL(KIND=JPRB) :: zpb(nflev,nspec2)
+      REAL(KIND=JPRB) :: zqu(nflev)
+      REAL(KIND=JPRB) :: zdivu(nflev)
+      REAL(KIND=JPRB) :: ztu(nflev)
+      REAL(KIND=JPRB) :: zspu
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev,0:nsmax)
+      REAL(KIND=JPRB) :: sq(nflev,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      INTEGER(KIND=JPIM) :: nesm0(0:nmsmax)
+      INTEGER(KIND=JPIM) :: ncpl4m(0:nmsmax)
+      INTEGER(KIND=JPIM) :: IN,INM,JKSTAR,JM,JN
+      REAL(KIND=JPRB) :: ZKSTAR
 !------------------------------------------------------------
       print*,'====> BALSTAT'
 !
@@ -2418,65 +2518,65 @@
        do jn=0,ncpl4m(jm)-1
          inm=nesm0(jm)+jn
          in=int(jn/4)
-         zkstar=REAL(nsmax,KIND=8)*sqrt((REAL(in,KIND=8)/               &
-     &          REAL(nsmax,KIND=8))**2 +                                &
-     &         (REAL(jm,KIND=8)/REAL(nmsmax,KIND=8))**2 )
+         zkstar=REAL(nsmax,KIND=JPRB)*sqrt((REAL(in,KIND=JPRB)/         &
+     &          REAL(nsmax,KIND=JPRB))**2 +                             &
+     &         (REAL(jm,KIND=JPRB)/REAL(nmsmax,KIND=JPRB))**2 )
          jkstar=int(zkstar)
 
          if (( jkstar.lt.nsmax ).and.( jkstar.ne.0 )) then
 
            pdivb(:,inm)=                                                &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(sdiv(:,:,jkstar  ),zpb(:,inm))+                   &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(sdiv(:,:,jkstar+1),zpb(:,inm))
            zdivu(:)=pdiv(:,inm)-pdivb(:,inm)
 !
            ptbpb(:,inm)=                                                &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(stps(1:nflev,1:nflev,jkstar  ),zpb(:,inm))+       &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(stps(1:nflev,1:nflev,jkstar+1),zpb(:,inm))
            ptbdivu(:,inm)=                                              &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(stps(1:nflev,nflev+1:2*nflev,jkstar  ),zdivu(:))+ &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(stps(1:nflev,nflev+1:2*nflev,jkstar+1),zdivu(:))
 
            ptb(:,inm)=ptbpb(:,inm)+ptbdivu(:,inm)
            ztu(:)=pt(:,inm)-ptb(:,inm)
 !
            pspbpb(inm)=                                                 &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         sum(stps(nflev+1,1:nflev,jkstar  )*zpb(:,inm))+          &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         sum(stps(nflev+1,1:nflev,jkstar+1)*zpb(:,inm))
            pspbdivu(inm)=                                               &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         sum(stps(nflev+1,nflev+1:2*nflev,jkstar  )*zdivu(:))+    &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         sum(stps(nflev+1,nflev+1:2*nflev,jkstar+1)*zdivu(:))
            pspb(inm)=pspbpb(inm)+pspbdivu(inm)
            zspu=psp(inm)-pspb(inm)
 !
            pqbpb(:,inm)=                                                &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(sq(:,1:nflev,jkstar  ),zpb(:,inm))+               &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(sq(:,1:nflev,jkstar+1),zpb(:,inm))
            pqbdivu(:,inm)=                                              &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(sq(:,nflev+1:2*nflev,jkstar  ),zdivu(:))+         &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(sq(:,nflev+1:2*nflev,jkstar+1),zdivu(:))
            pqbtpsu(:,inm)=                                              &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &         matmul(sq(:,2*nflev+1:3*nflev,jkstar  ),ztu(:))+         &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &         matmul(sq(:,2*nflev+1:3*nflev,jkstar+1),ztu(:))+         &
-     &        (REAL(jkstar,KIND=8)+1.0_8-zkstar)*                       &
+     &        (REAL(jkstar,KIND=JPRB)+1.0_JPRB-zkstar)*                 &
      &                sq(:,3*nflev+1,jkstar  )*zspu+                    &
-     &        (zkstar-REAL(jkstar,KIND=8))*                             &
+     &        (zkstar-REAL(jkstar,KIND=JPRB))*                          &
      &                sq(:,3*nflev+1,jkstar+1)*zspu
            pqb(:,inm)=pqbpb(:,inm)+pqbdivu(:,inm)+pqbtpsu(:,inm)
            zqu(:)=pq(:,inm)-pqb(:,inm)
@@ -2533,28 +2633,35 @@
 !     11-05-03 T. Montmerle and L. Berre: some cleaning
 !     -------------------------------------------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER, PARAMETER :: jpverb=1,jbpw=4
-      INTEGER :: NFLEV,NSMAX,NSPEC2
-      REAL(KIND=8) :: pspvor(nflev,nspec2)
-      REAL(KIND=8) :: pspdiv(nflev,nspec2)
-      REAL(KIND=8) :: pspt  (nflev,nspec2)
-      REAL(KIND=8) :: pspq  (nflev,nspec2)
-      REAL(KIND=8) :: pspsp (nspec2)
-      REAL(KIND=8) :: pspub(nflev)
-      REAL(KIND=8) :: pspvb(nflev)
-      REAL(KIND=8) :: zzspub(nflev,nspec2)
-      REAL(KIND=8) :: zzspvb(nflev,nspec2)
-      integer kcase
-      character*10 clfile
-      integer ilun,iret
-      integer isec0(2),isec1(512),isec2(1024),isec3(2),isec4(512)
-      REAL(KIND=8) :: zsec2(512),zsec3(2)
-      integer, allocatable :: igrib(:)
-      REAL(KIND=8),ALLOCATABLE :: zsec4(:),zspx(:)
-      INTEGER :: ILEVEL,ILEVTY,ILONS,IPARAM,IREPRM,ITRUNC,IWORD
-      INTEGER :: JFLD,JLEV
+      INTEGER(KIND=JPIM),PARAMETER :: jpverb=1
+      INTEGER(KIND=JPIM),PARAMETER :: jbpw=4
+      INTEGER(KIND=JPIM) :: NFLEV
+      INTEGER(KIND=JPIM) :: NSMAX
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: pspvor(nflev,nspec2)
+      REAL(KIND=JPRB) :: pspdiv(nflev,nspec2)
+      REAL(KIND=JPRB) :: pspt  (nflev,nspec2)
+      REAL(KIND=JPRB) :: pspq  (nflev,nspec2)
+      REAL(KIND=JPRB) :: pspsp (nspec2)
+      REAL(KIND=JPRB) :: pspub(nflev)
+      REAL(KIND=JPRB) :: pspvb(nflev)
+      REAL(KIND=JPRB) :: zzspub(nflev,nspec2)
+      REAL(KIND=JPRB) :: zzspvb(nflev,nspec2)
+      INTEGER(KIND=JPIM) :: kcase
+      CHARACTER(LEN=10) :: clfile
+      INTEGER(KIND=JPIM) :: ilun,iret
+      INTEGER(KIND=JPIM) :: isec0(2),isec1(512)
+      INTEGER(KIND=JPIM) :: isec2(1024),isec3(2),isec4(512)
+      REAL(KIND=JPRB) :: zsec2(512),zsec3(2)
+      INTEGER(KIND=JPIM), allocatable :: igrib(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: zsec4(:),zspx(:)
+      INTEGER(KIND=JPIM) :: ILEVEL,ILEVTY,ILONS
+      INTEGER(KIND=JPIM) :: IPARAM,IREPRM,ITRUNC,IWORD
+      INTEGER(KIND=JPIM) :: JFLD,JLEV
 !------------------------------------------------------------------
       if(jpverb>1) print*,'====> SUSPEC: reading of the spectral fields'
 !
@@ -2647,26 +2754,41 @@
 
 !      character*40 cdfic
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-      INTEGER :: NSPEC2
-      REAL(KIND=8) :: elon1,elat1,elon2,elat2,elon0,elat0
-      integer nmsmax,nsmax,ndgl,ndlon,ndgux,ndlux,nflev,jpdays
+      INTEGER(KIND=JPIM) :: NSPEC2
+      REAL(KIND=JPRB) :: elon1
+      REAL(KIND=JPRB) :: elat1
+      REAL(KIND=JPRB) :: elon2
+      REAL(KIND=JPRB) :: elat2
+      REAL(KIND=JPRB) :: elon0
+      REAL(KIND=JPRB) :: elat0
+      INTEGER(KIND=JPIM) :: nmsmax
+      INTEGER(KIND=JPIM) :: nsmax
+      INTEGER(KIND=JPIM) :: ndgl
+      INTEGER(KIND=JPIM) :: ndlon
+      INTEGER(KIND=JPIM) :: ndgux
+      INTEGER(KIND=JPIM) :: ndlux
+      INTEGER(KIND=JPIM) :: nflev
+      INTEGER(KIND=JPIM) :: jpdays
 
-      INTEGER, PARAMETER :: jplun=67
-      REAL(KIND=8) :: fact1(nspec2)
-      REAL(KIND=8) :: sq(nflev  ,3*nflev+1,0:nsmax)
-      REAL(KIND=8) :: stps(nflev+1,2*nflev  ,0:nsmax)
-      REAL(KIND=8) :: sdiv(nflev,nflev,0:nsmax)
-      character(len=*) :: cdfic
-      character clid*10,clcom*70
-      REAL(KIND=8) :: zpres(nflev+1)
-      INTEGER :: JJ,JK,JN
+      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+      REAL(KIND=JPRB) :: fact1(nspec2)
+      REAL(KIND=JPRB) :: sq(nflev  ,3*nflev+1,0:nsmax)
+      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev  ,0:nsmax)
+      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
+      CHARACTER(LEN=*) :: cdfic
+      CHARACTER(LEN=10) :: clid
+      CHARACTER(LEN=70) :: clcom
+      REAL(KIND=JPRB) :: zpres(nflev+1)
+      INTEGER(KIND=JPIM) :: JJ,JK,JN
 !     ----------------------------------------------------------------
       print*,'====> WGSABAL'
 
       do jj=1,nflev+1
-        zpres(jj)=REAL(jj,KIND=8)
+        zpres(jj)=REAL(jj,KIND=JPRB)
       enddo
 !
 !
@@ -2718,7 +2840,7 @@
       write(jplun)
       write(jplun)
 !       GSA matrix : fact1=over the diagonal
-      write(jplun) REAL(1,KIND=8)
+      write(jplun) REAL(1,KIND=JPRB)
       write(jplun) (fact1(jj),jj=1,nspec2),3141592
 !
 !      Write GSA set 3 : sdiv
@@ -2734,7 +2856,7 @@
       write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((sdiv(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
       enddo
 !
@@ -2751,7 +2873,7 @@
       write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((stps(jj,jk,jn),jk=1,nflev),jj=1,nflev+1),        &
      &                3141592
       enddo
@@ -2769,7 +2891,7 @@
       write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((stps(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev+1),  &
      &                3141592
       enddo
@@ -2789,7 +2911,7 @@
       write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((sq(jj,jk,jn),jk=1,nflev),jj=1,nflev),            &
      &                3141592
       enddo
@@ -2808,7 +2930,7 @@
       write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((sq(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev),      &
      &                3141592
       enddo
@@ -2827,7 +2949,7 @@
       write(jplun) (zpres(jj),jj=1,nflev+1)
 !       GSA matrices, one per total wavenumber
       do jn=0,nsmax
-        write(jplun) REAL(jn,KIND=8)
+        write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((sq(jj,2*nflev+jk,jn),jk=1,nflev+1),jj=1,nflev),  &
      &                3141592
       enddo
@@ -2848,23 +2970,39 @@
 !          Write sets of vertical covariances in STABAL96 or NONSEP93
 !          style (depending on cdtyp argument)
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
       IMPLICIT NONE
 !
-       REAL(KIND=8) :: elon1,elat1,elon2,elat2,elon0,elat0
-       integer nmsmax,nsmax,ndgl,ndlon,ndgux,ndlux,nflev,jpdays
+       REAL(KIND=JPRB) :: elon1
+       REAL(KIND=JPRB) :: elat1
+       REAL(KIND=JPRB) :: elon2
+       REAL(KIND=JPRB) :: elat2
+       REAL(KIND=JPRB) :: elon0
+       REAL(KIND=JPRB) :: elat0
+       INTEGER(KIND=JPIM) :: nmsmax
+       INTEGER(KIND=JPIM) :: nsmax
+       INTEGER(KIND=JPIM) :: ndgl
+       INTEGER(KIND=JPIM) :: ndlon
+       INTEGER(KIND=JPIM) :: ndgux
+       INTEGER(KIND=JPIM) :: ndlux
+       INTEGER(KIND=JPIM) :: nflev
+       INTEGER(KIND=JPIM) :: jpdays
 
-       INTEGER, PARAMETER :: jplun=67
-       character(len=*) :: cdfic,cdtyp
-       REAL(KIND=8) :: pcv(nflev,nflev,0:nsmax)
-       REAL(KIND=8) :: pcd(nflev,nflev,0:nsmax)
-       REAL(KIND=8) :: pcq(nflev,nflev,0:nsmax)
-       REAL(KIND=8) :: pct(nflev+1,nflev+1,0:nsmax)
-       character clid*10,clcom*70
-       REAL(KIND=8) :: zpres(nflev+1)
-       INTEGER :: JJ,JK,JN
+       INTEGER(KIND=JPIM),PARAMETER :: jplun=67
+       CHARACTER(LEN=*) :: cdfic
+       CHARACTER(LEN=*) :: cdtyp
+       REAL(KIND=JPRB) :: pcv(nflev,nflev,0:nsmax)
+       REAL(KIND=JPRB) :: pcd(nflev,nflev,0:nsmax)
+       REAL(KIND=JPRB) :: pcq(nflev,nflev,0:nsmax)
+       REAL(KIND=JPRB) :: pct(nflev+1,nflev+1,0:nsmax)
+       CHARACTER(LEN=10) :: clid
+       CHARACTER(LEN=70) :: clcom
+       REAL(KIND=JPRB) :: zpres(nflev+1)
+       INTEGER(KIND=JPIM) :: JJ,JK,JN
 
       do jj=1,nflev+1
-        zpres(jj)=REAL(jj,KIND=8)
+        zpres(jj)=REAL(jj,KIND=JPRB)
       enddo
 !
 !     ---------------------------------------------------------
@@ -2922,7 +3060,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcv(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !
@@ -2939,7 +3077,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcd(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !
@@ -2956,7 +3094,7 @@
         write(jplun) (zpres(jj),jj=1,nflev+1)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((pct(jj,jk,jn),jk=1,nflev+1),jj=1,nflev+1),3141592
         enddo
 !
@@ -2973,7 +3111,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcq(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !
@@ -3019,7 +3157,7 @@
         write(jplun) (zpres(jj),jj=1,nflev+1)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
         write(jplun) ((pct(jj,jk,jn),jk=1,nflev+1),jj=1,nflev+1),3141592
         enddo
 !
@@ -3036,7 +3174,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcq(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !
@@ -3053,7 +3191,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcv(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !
@@ -3070,7 +3208,7 @@
         write(jplun) (zpres(jj),jj=1,nflev)
 !       GSA matrices, one per total wavenumber
         do jn=0,nsmax
-          write(jplun) REAL(jn,KIND=8)
+          write(jplun) REAL(jn,KIND=JPRB)
           write(jplun) ((pcd(jj,jk,jn),jk=1,nflev),jj=1,nflev),3141592
         enddo
 !

@@ -2,7 +2,7 @@
      &                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,  &
      &                   jmax,d,gg,diag,aux,alpha,ybar,sbar)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -14,36 +14,54 @@
 !
 !         arguments
 !
-      logical inmemo
-      integer n,impres,io,mode,niter,nsim,m,jmin,jmax,iprint
-      REAL(KIND=8) :: f,dxmin,df1,epsg,alpha(m)
-      external simul,prosca,ctonb,ctcab
-      type (control_vector) :: x,g,d,gg,diag,aux
-      type (control_vector),dimension(m) :: ybar,sbar
+      LOGICAL :: inmemo
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: impres
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: mode
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: nsim
+      INTEGER(KIND=JPIM) :: m
+      INTEGER(KIND=JPIM) :: jmin
+      INTEGER(KIND=JPIM) :: jmax
+      INTEGER(KIND=JPIM) :: iprint
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: dxmin
+      REAL(KIND=JPRB) :: df1
+      REAL(KIND=JPRB) :: epsg
+      REAL(KIND=JPRB) :: alpha(m)
+      EXTERNAL :: simul,prosca,ctonb,ctcab
+      type (control_vector) :: x
+      type (control_vector) :: g
+      type (control_vector) :: d
+      type (control_vector) :: gg
+      type (control_vector) :: diag
+      type (control_vector) :: aux
+      type (control_vector),dimension(m) :: ybar
+      type (control_vector),dimension(m) :: sbar
 !
 !         variables locales
 !
-      logical sscale,cold,warm
-      integer i,itmax,moderl,isim,jcour,indic
-      REAL(KIND=8) :: r1,t,tmin,tmax,gnorm,eps1,ff
-      REAL(KIND=8) :: preco,precos,ys,den,dk,dk1
-      REAL(KIND=8) :: ps,ps2,hp0
+      LOGICAL :: sscale,cold,warm
+      INTEGER(KIND=JPIM) :: i,itmax,moderl,isim,jcour,indic
+      REAL(KIND=JPRB) :: r1,t,tmin,tmax,gnorm,eps1,ff
+      REAL(KIND=JPRB) :: preco,precos,ys,den,dk,dk1
+      REAL(KIND=JPRB) :: ps,ps2,hp0
       type (control_vector) :: ztemp
 !
 !         parametres
 !
-      REAL(KIND=8) :: rm1,rm2
-      parameter (rm1=0.0001_8,rm2=0.9_8)
-      REAL(KIND=8) :: pi
-      parameter (pi=3.1415927_8)
-      REAL(KIND=8) :: rmin
+      REAL(KIND=JPRB),PARAMETER :: rm1=0.0001_JPRB
+      REAL(KIND=JPRB),PARAMETER :: rm2=0.9_JPRB
+      REAL(KIND=JPRB),PARAMETER :: pi=3.1415927_JPRB
+      REAL(KIND=JPRB) :: rmin
 !
 !---- initialisation
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3A',0,ZHOOK_HANDLE)
       call allocate_ctlvec(ztemp,x)
-      rmin=1.e-20_8
+      rmin=1.e-20_JPRB
 !
       sscale=.true.
       if (mod(mode,2).eq.0) sscale=.false.
@@ -55,7 +73,7 @@
       itmax=niter
       niter=0
       isim=1
-      eps1=1.0_8
+      eps1=1.0_JPRB
 !
       call prosca (n,g,g,ps)
 
@@ -85,9 +103,9 @@
 !
 !         --- use Fletcher's scaling and initialize diag to 1.
 !
-          precos=2.0_8*df1/gnorm**2
+          precos=2.0_JPRB*df1/gnorm**2
           d%data  = -g%data * precos
-          diag = 1.0_8
+          diag = 1.0_JPRB
 !
           if (impres.ge.5) write(io,902) precos
   902     format (/" m1qn3a: descent direction -g: precon = ",e10.3)
@@ -97,7 +115,7 @@
 !
           if (sscale) then
               ps = DOT_PRODUCT (ybar(jcour),ybar(jcour))
-              precos=1.0_8/ps
+              precos=1.0_JPRB/ps
           endif
           d%data = -g%data
           if (inmemo) then
@@ -119,7 +137,7 @@
 !
 !     --- initialisation pour mlis0
 !
-      tmax=1.e+20_8
+      tmax=1.e+20_JPRB
       call prosca (n,d,g,hp0)
       if (hp0.ge.0.0) then
           mode=7
@@ -141,7 +159,7 @@
           ps=min(-ps,1.0)
           ps=acos(ps)
           r1=ps
-          r1=r1*180.0_8/pi
+          r1=r1*180.0_JPRB/pi
           write (io,906) r1
       endif
   906 format (/" m1qn3: descent direction d: ",                         &
@@ -270,7 +288,7 @@
           endif
           ps = DOT_PRODUCT (ybar(jcour),sbar(jcour))
           ys=ps
-          if (ys.le.0.0_8) then
+          if (ys.le.0.0_JPRB) then
               mode=7
               if (impres.ge.1) write (io,931) niter,ys
   931         format (/" >>> m1qn3 (iteration ",i2,                     &
@@ -281,7 +299,7 @@
 !
 !         --- ybar et sbar
 !
-          r1=sqrt(1.0_8/ys)
+          r1=sqrt(1.0_JPRB/ys)
           sbar(jcour)%data = r1 * sbar(jcour)%data
           ybar(jcour)%data = r1 * ybar(jcour)%data
           if (.not.inmemo) stop 'ystbl:dead code'
@@ -296,7 +314,7 @@
 !
           if (sscale) then
               ps = DOT_PRODUCT (ybar(jcour),ybar(jcour))
-              precos=1.0_8/ps
+              precos=1.0_JPRB/ps
 !
               if (impres.ge.5) write (io,933) precos
   933         format (5x,"Oren-Spedicato factor = ",e10.3)
@@ -308,10 +326,10 @@
 !
           else
               aux = ybar(jcour)
-              ps=0.0_8
+              ps=0.0_JPRB
               ztemp%data = aux%data ** 2
               ps = dot_product(diag,ztemp)
-              r1=1.0_8/ps
+              r1=1.0_JPRB/ps
               if (impres.ge.5) then
                   write (io,934) r1
   934             format(5x,"fitting the ellipsoid: factor = ",e10.3)
@@ -322,7 +340,7 @@
 !                 (gg is used as an auxiliary vector)
 !
               gg = sbar(jcour)
-              ps=0.0_8
+              ps=0.0_JPRB
               ztemp%data = gg%data / diag%data
               ps = dot_product(gg,ztemp)
               den=ps
@@ -333,7 +351,7 @@
                   diag%data(i)=1./                                      &
      &            (1./diag%data(i)+aux%data(i)**2                       &
      &           -(gg%data(i)/diag%data(i))**2/den)
-                  if (diag%data(i).le.0.0_8) then
+                  if (diag%data(i).le.0.0_JPRB) then
                       diag%data(i)=rmin
                       IPRINT=I
                   endif
@@ -391,7 +409,7 @@
 !     --- calcul de la nouvelle direction de descente d = - H.g
 !
       if (m.eq.0) then
-          preco=2.0_8*(ff-f)/(eps1*gnorm)**2
+          preco=2.0_JPRB*(ff-f)/(eps1*gnorm)**2
           d%data = -g%data * preco
       else
           d%data = -g%data
@@ -408,7 +426,7 @@
 !             hp0 sera utilise par mlis0
 !
       call prosca (n,d,g,hp0)
-      if (hp0.ge.0.0_8) then
+      if (hp0.ge.0.0_JPRB) then
           mode=7
           if (impres.ge.1) write (io,905) niter,hp0
           exit
@@ -419,10 +437,10 @@
           call prosca (n,d,d,ps2)
           ps2=sqrt(ps2)
           ps=hp0/ps/ps2
-          ps=min(-ps,1.0_8)
+          ps=min(-ps,1.0_JPRB)
           ps=acos(ps)
           r1=ps
-          r1=r1*180.0_8/pi
+          r1=r1*180.0_JPRB/pi
           write (io,906) r1
       endif
 

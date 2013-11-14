@@ -14,7 +14,7 @@
      &                      epsg,impres,io,mode,niter,nsim,iz,rz,nrz,   &
      &                      ifail)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
 !
@@ -85,30 +85,50 @@
 
       implicit none
 
-      integer ksat, n1d_x,n1d_y,n1d_z
-      integer n_max,knumb,kstglo
-      REAL(KIND=8) :: p1d_b_evec (n1d_x,n1d_x)
-      REAL(KIND=8) :: p1d_x_fg   (n1d_x)
-      REAL(KIND=8) :: p1d_b_eval (n1d_x)
-      REAL(KIND=8) :: p1d_x_sigb (n1d_x)
-      REAL(KIND=8) :: p1d_x_xt   (n1d_z)
-      REAL(KIND=8) :: p1d_y      (n1d_y)
-      REAL(KIND=8) :: p1d_r_inv  (n1d_y,n1d_y)
-      REAL(KIND=8) :: xj_o (0:n_max), xj_b (0:n_max)
-      REAL(KIND=8) :: dj_n       (n_max)
-      REAL(KIND=8) :: dj         (n1d_x)
+      INTEGER(KIND=JPIM) :: ksat
+      INTEGER(KIND=JPIM) :: n1d_x
+      INTEGER(KIND=JPIM) :: n1d_y
+      INTEGER(KIND=JPIM) :: n1d_z
+      INTEGER(KIND=JPIM) :: n_max
+      INTEGER(KIND=JPIM) :: knumb
+      INTEGER(KIND=JPIM) :: kstglo
+      REAL(KIND=JPRB) :: p1d_b_evec (n1d_x,n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_fg   (n1d_x)
+      REAL(KIND=JPRB) :: p1d_b_eval (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_sigb (n1d_x)
+      REAL(KIND=JPRB) :: p1d_x_xt   (n1d_z)
+      REAL(KIND=JPRB) :: p1d_y      (n1d_y)
+      REAL(KIND=JPRB) :: p1d_r_inv  (n1d_y,n1d_y)
+      REAL(KIND=JPRB) :: xj_o (0:n_max)
+      REAL(KIND=JPRB) :: xj_b (0:n_max)
+      REAL(KIND=JPRB) :: dj_n       (n_max)
+      REAL(KIND=JPRB) :: dj         (n1d_x)
 
-      integer n,impres,io,mode,niter,nsim,iz(5),nrz,ifail
-      REAL(KIND=8) :: x(n),f,g(n),dxmin,df1,epsg,rz(nrz)
-      external prosca,ctonb_1dv,ctcab_1dv
+      INTEGER(KIND=JPIM) :: n
+      INTEGER(KIND=JPIM) :: impres
+      INTEGER(KIND=JPIM) :: io
+      INTEGER(KIND=JPIM) :: mode
+      INTEGER(KIND=JPIM) :: niter
+      INTEGER(KIND=JPIM) :: nsim
+      INTEGER(KIND=JPIM) :: iz(5)
+      INTEGER(KIND=JPIM) :: nrz
+      INTEGER(KIND=JPIM) :: ifail
+      REAL(KIND=JPRB) :: x(n)
+      REAL(KIND=JPRB) :: f
+      REAL(KIND=JPRB) :: g(n)
+      REAL(KIND=JPRB) :: dxmin
+      REAL(KIND=JPRB) :: df1
+      REAL(KIND=JPRB) :: epsg
+      REAL(KIND=JPRB) :: rz(nrz)
+      EXTERNAL :: prosca,ctonb_1dv,ctcab_1dv
 !
 !         variables locales
 !
-      logical inmemo,sscale
-      integer ntravu,id,igg,idiag,iaux,ialpha
-      integer iybar,isbar,m,mmemo
-      REAL(KIND=8) :: r1,r2
-      REAL(KIND=8) :: ps
+      LOGICAL :: inmemo,sscale
+      INTEGER(KIND=JPIM) :: ntravu,id,igg,idiag,iaux,ialpha
+      INTEGER(KIND=JPIM) :: iybar,isbar,m,mmemo
+      REAL(KIND=JPRB) :: r1,r2
+      REAL(KIND=JPRB) :: ps
 !
 !---- impressions initiales et controle des arguments
 !
@@ -125,9 +145,9 @@
      &    5x,"maximal number of iterations (niter):",i6/                &
      &    5x,"maximal number of simulations (nsim):",i6/                &
      &    5x,"printing level (impres):",i4)
-      if (n.le.0.or.niter.le.0.or.nsim.le.0.or.dxmin.le.0.0_8           &
-     &    .or.epsg.le.0.0_8                                             &
-     &    .or.epsg.gt.1.0_8 .or.mode.lt.0.or.mode.gt.3) then
+      if (n.le.0.or.niter.le.0.or.nsim.le.0.or.dxmin.le.0.0_JPRB        &
+     &    .or.epsg.le.0.0_JPRB                                          &
+     &    .or.epsg.gt.1.0_JPRB .or.mode.lt.0.or.mode.gt.3) then
           mode=2
           if (impres.ge.1) write (io,901)
 901       format (/" >>> m1qn3: inconsistent call")
