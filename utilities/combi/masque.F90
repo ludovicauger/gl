@@ -6,7 +6,7 @@
 !     --------
 !          This subroutine provides fields values only over a particular area
 !          and missed values elsewhere
-!          
+!
 !
 !**   Interface.
 !     ----------
@@ -46,7 +46,7 @@ IMPLICIT NONE
       INTEGER(KIND=JPIM),PARAMETER :: JPACK=280000
       INTEGER(KIND=JPIM),PARAMETER :: LENKSEC1=120
       INTEGER(KIND=JPIM)           :: ISEC0(2)
-      INTEGER(KIND=JPIM)           :: ISEC1(LENKSEC1) 
+      INTEGER(KIND=JPIM)           :: ISEC1(LENKSEC1)
       INTEGER(KIND=JPIM)           :: ISEC2(384)
       INTEGER(KIND=JPIM)           :: ISEC3(2)
       INTEGER(KIND=JPIM)           :: ISEC4(42)
@@ -68,7 +68,7 @@ IMPLICIT NONE
       REAL(KIND=JPRB)              :: ZVALM
       CHARACTER*1                  :: YOPER
       CHARACTER CLDAT*32
-      character*5	           :: ficin
+      character*5                  :: ficin
       character*6                  :: ficout
 ! ----------------------------
 #include "abor1.intfb.h"
@@ -125,7 +125,7 @@ IMPLICIT NONE
           CALL PBCLOSE(IFILE, KRET)
           WRITE (*,*) ' GRDEMO : Nombre d''erreur de decodage = ',NUMERR
           WRITE(*,*) '  '
-          GOTO 200 
+          GOTO 200
         ELSE
           WRITE (*, *) ' kret = ',KRET,' after ', JCOUNT,' products.'
           CALL PBCLOSE(IFILE, KRET)
@@ -192,7 +192,7 @@ IMPLICIT NONE
 
 ! formats
 ! -------
-1000  FORMAT('Base : ',I2.2,' / ',I2.2,' / ',I4,' a ',I2.2,'H')      
+1000  FORMAT('Base : ',I2.2,' / ',I2.2,' / ',I4,' a ',I2.2,'H')
 105   format(i3)
 
 

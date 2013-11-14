@@ -4,7 +4,7 @@
 !
 !    PURPOSE
 !    -------
-!    Take the SST field from atmospheric model and 
+!    Take the SST field from atmospheric model and
 !    fills the XSST buffer in SURFEX
 !
 !
@@ -24,11 +24,11 @@
 !
 !    AUTHOR
 !    ------
-!	 D.Lindstedt 20101124
+!       D.Lindstedt 20101124
 !
 !    MODIFICATIONS
 !    -------------
-!      
+!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -75,7 +75,7 @@ DO NBLOCK = 1, NBLOCKTOT
 
   ! FLAG for SEA points
   GSEA = NSIZE_SEA  >0
-  
+
   IF ( SIZE(NR_SEA) /= NSIZE_SEA ) THEN
     CALL ABOR1_SFX('ABORT: ARO_PUT_SST.F90 - DIFFERENT SIZES')
   ELSE

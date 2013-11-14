@@ -29,11 +29,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -91,7 +91,7 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWN1-1
-   IF (HNAME == CN1NAME(JI))  THEN 
+   IF (HNAME == CN1NAME(JI))  THEN
      IF (LHOOK) CALL DR_HOOK('PUT_BUFN1',1,ZHOOK_HANDLE)
      RETURN
    ENDIF

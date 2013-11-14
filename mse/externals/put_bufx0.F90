@@ -29,11 +29,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,7 +48,7 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME        ! name of field
-REAL(KIND=JPRB),              INTENT(IN)   :: PFIELD       ! data 
+REAL(KIND=JPRB),              INTENT(IN)   :: PFIELD       ! data
 INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      !  error code
 !
 !
@@ -86,7 +86,7 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWX0-1
-   IF (HNAME == CX0NAME(JI))  THEN 
+   IF (HNAME == CX0NAME(JI))  THEN
      IF (LHOOK) CALL DR_HOOK('PUT_BUFX0',1,ZHOOK_HANDLE)
      RETURN
    ENDIF

@@ -5,15 +5,15 @@ SUBROUTINE GP_MODEL(CDCONF)
 !****-------------------------------------------------------------------
 !**** *GP_MODEL* - Grid-point model
 !****-------------------------------------------------------------------
-!     Purpose.   Computations in grid-point space 
-!     --------   
+!     Purpose.   Computations in grid-point space
+!     --------
 
 !**   Interface.
 !     ----------
 !        *CALL* *GP_MODEL (..)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        --------------------  
+!        --------------------
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -34,7 +34,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 
 ! Modifications
 ! -------------
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
+!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !   K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !    average of transmission coefficients + cleanings.
 !   P.Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
@@ -71,8 +71,8 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   09-Mar-2009 W. Bell    : Add azimuth angle for windsat
 !   10-Jun-2009 A. Geer   Rainy 4D-Var passive mode and diagnostics
 !   K. Yessad (Nov 2009): prune lpc_old.
-!   16-Dec-2009   F. Karbou	 Allow surface emissivity handling
-!   27-Sep-2010   O. Spaniel,K. Yessad	 Fix of the allocation of ZPB[X]P9 arrays
+!   16-Dec-2009   F. Karbou  Allow surface emissivity handling
+!   27-Sep-2010   O. Spaniel,K. Yessad  Fix of the allocation of ZPB[X]P9 arrays
 !   21-Sep-2010 A. Geer   Streamline the all-sky code
 !   Jan 2011    G.Mozdzynski  OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
@@ -84,7 +84,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   G. Mozdzynski (May 2012): further cleaning
 !   10-Aug-2012 P. Lopez : Added rain gauge assimilation
 !   10-May-2012   M. Diamantakis , add code for quasi-monotone mass fixer
-!   10-Nov-2012   M. Diamantakis , put mass fixers in separate subroutine 
+!   10-Nov-2012   M. Diamantakis , put mass fixers in separate subroutine
 !   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -106,7 +106,7 @@ USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOERAD   , ONLY : NRADFR
 USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,&
  & LESMOS, LEGBRAD, NPRACCL, LERAINGG
-USE PTRSLB1  , ONLY : RPARSL1   
+USE PTRSLB1  , ONLY : RPARSL1
 USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1,YPH9
 USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC,GFLSLP
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
@@ -140,7 +140,7 @@ USE YOMSPSDT , ONLY : YGPSDT
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -148,7 +148,7 @@ REAL(KIND=JPRB) :: ZEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 
 !   --- PHYSICS TENDENCIES TO BE INTERPOLATED AT THE ORIGIN POINT ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
- & ZPBGFLP9(:,:,:,:)  
+ & ZPBGFLP9(:,:,:,:)
 !   --- MISCELLANEOUS ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:),ZSLBUF1(:,:),ZSLBUF2(:,:,:)
 
@@ -171,7 +171,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IL0 (:,:,:,:)    ! index for interp. grid.
 REAL(KIND=JPRB), ALLOCATABLE :: ZLSCAW(:,:,:,:)     ! cf. PLSCAW in LAPINEB
 
 !------ Timing and Printout Variables ----------------
-CHARACTER(LEN=1) :: CLCONF 
+CHARACTER(LEN=1) :: CLCONF
 INTEGER(KIND=JPIM) :: ICNTA(NPROC)
 INTEGER(KIND=JPIM) :: J,ICNT,IFIRST=0,JSTREAM1D
 
@@ -228,7 +228,7 @@ IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
-!*       1.    INITIALISATION 
+!*       1.    INITIALISATION
 !     ------------------------------------------------------------------
 
 ZEXTRADYN(:,:,:,:)=0.0_JPRB
@@ -245,11 +245,11 @@ ELSE
 ENDIF
 
 LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
- & .AND.LRETCFOU  
+ & .AND.LRETCFOU
 LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
  & .AND.(CDCONF(4:4) == 'A')&
  & .AND.(.NOT.(LPC_FULL.AND. NCURRENT_ITER > 0)) &
- & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU  
+ & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU
 
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(YGFL%NUMFLDS>0.AND..NOT.ASSOCIATED(GFL)) THEN
@@ -260,7 +260,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   ENDIF
   IF(LPC_FULL.AND..NOT.LTWOTL.AND..NOT.ASSOCIATED(GFLPC)) THEN
     CALL ABOR1('GP_MODEL: GFLPC NOT ALLOCATED FOR 3TL PC SCHEME')
-  ENDIF  
+  ENDIF
 ENDIF
 
 CALL GSTATS(1228,0)
@@ -409,7 +409,7 @@ ELSE
      & GMVS(:,YT9%MSP,IBL)  ,GMVS(:,YT9%MSPL,IBL),&
      & GMVS(:,YT9%MSPM,IBL),&
      & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL),&
-     & GMVT1S(:,YT1%MSP,IBL))  
+     & GMVT1S(:,YT1%MSP,IBL))
 
     ! move data from blocked form to latitude (NASLB) form
     IF (LSLAG) THEN
@@ -527,9 +527,9 @@ IF (.NOT.LR2D) THEN
 
     LERAIN_ACTIVE=.TRUE.
 
-    ! Prevent load balancing on final trajectory (no 
+    ! Prevent load balancing on final trajectory (no
     ! time-consuming 1D-Var retrievals are made.)
-    IF (NUPTRA == MUPTRA) LERAIN_LB=.FALSE. 
+    IF (NUPTRA == MUPTRA) LERAIN_LB=.FALSE.
 
     CALL GP_PTR_SSMI
     CALL GP_SSMI
@@ -558,7 +558,7 @@ IF (.NOT.LR2D) THEN
     LERAIN_ACTIVE=.FALSE.
   ENDIF
 
-  ! COLLECT SMOS DATA IN GRID POINT 
+  ! COLLECT SMOS DATA IN GRID POINT
   IF(LESMOS_ACTIVE.OR.LESMOS_SEKF) THEN
     IF(LSCREEN.OR.LESMOS_SEKF)THEN
       CALL SMOS_PROCESS(ZSMOS_OBS_BUF,ISMOS_BUF,ZSMOS_ANGLE,ZSMOS_FARAD,ZSMOS_GEOMET)
@@ -673,7 +673,7 @@ ELSE
     IBL=(JKGLO-1)/NPROMA+1
     CALL CPG2LAG(ICEND,YRSL,YRGSGEOM(IBL),YRCSGEOM(IBL),&
      & ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),&
-     & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL),GMVT1S(:,YT1%MSP,IBL))  
+     & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL),GMVT1S(:,YT1%MSP,IBL))
   ENDDO
 
 ENDIF ! LR2D

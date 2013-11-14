@@ -67,9 +67,9 @@ INTEGER,                   INTENT(OUT)::KRESP  ! return-code if problems araised
 !*      0.2   Declarations of local variables
 !
 INTEGER :: ILENG
-CHARACTER(LEN=JPXKRK) ::YCOMMENT 
+CHARACTER(LEN=JPXKRK) ::YCOMMENT
 REAL(KIND=8),DIMENSION(SIZE(PFIELD,1),SIZE(PFIELD,2),       &
-	      SIZE(PFIELD,3),SIZE(PFIELD,4)) :: ZFIELD
+                       SIZE(PFIELD,3),SIZE(PFIELD,4)) :: ZFIELD
 !-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FMREADX4',0,ZHOOK_HANDLE)

@@ -35,7 +35,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -79,7 +79,7 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & NPRCIDS ,NGPSET2PE,NLOENG,NGPTOTL,   &
                            & N_REGIONS,N_REGIONS_NS,N_REGIONS_EW, &
                            & NPRINTLEV,MTAGDISTGP,NGPTOTMX,       &
-                           & NPROC,NDGLG,NDGUXG,NDLON,RDISTR_E,   & 
+                           & NPROC,NDGLG,NDGUXG,NDLON,RDISTR_E,   &
                            & L_GATHERV_WRGP,M_BARRINC_DIWRGRID,   &
                            & LFMWRIT, LFMREAD
 USE MODI_GET_FRAC_n
@@ -114,16 +114,16 @@ INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: K_REGIONS(:)   ! (KDIMREGIONS)     
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDGSAG                                                       ! NDGSAG in yomdim
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDGENG                                                       ! NDGENG in yomdim
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KPROC                                                        ! number of mpi tasks
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: K_BARRINC_DIWRGRID                                           ! for use by diwrgrid*.F90 
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: K_BARRINC_DIWRGRID                                           ! for use by diwrgrid*.F90
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KTAGDISTGP                                                   ! tag for communications done in
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KSTA(:,:)      ! (KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) ! Position of first grid column for the latitudes on a processor.
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KONL(:,:)      ! (KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) ! number of grid columns for the latitudes on a processor.
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KPTRFRSTLAT(:) ! (K_REGIONS_NS)                              ! pointer to the last latitude of each a-set in NSTA and NONL array
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KFRSTLAT(:)    ! (K_REGIONS_NS)                              ! first lat of each a-set in grid-point space
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KLSTLAT(:)     ! (K_REGIONS_NS)                              ! last lat of each a-set in grid-point space
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KPRCIDS(:)     ! (KPROC)                                     ! array containing the process ids  
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KGPSET2PE(:,:) ! (K_REGIONS_NS,K_REGIONS_EW) 
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KLOENG(:)      ! (KDGSAG:KDGENG) 
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KPRCIDS(:)     ! (KPROC)                                     ! array containing the process ids
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KGPSET2PE(:,:) ! (K_REGIONS_NS,K_REGIONS_EW)
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KLOENG(:)      ! (KDGSAG:KDGENG)
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KGPTOTL(:,:)   ! (K_REGIONS_NS,K_REGIONS_EW)                ! number of points per region
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDGLG                                                       ! number of rows of latitudes
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDGUXG                                                      ! last  row of the area of interest in LAM
@@ -163,7 +163,7 @@ IF (PRESENT (CDINIT)) THEN
 ELSE
   CLINIT = 'ALL'
 ENDIF
-  
+
 
 IF (PRESENT (LDFMWRIT)) THEN
   LFMWRIT=LDFMWRIT
@@ -214,7 +214,7 @@ ENDIF
 
 IF (PRESENT (KONL)) THEN
   ALLOCATE(NONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW))
-  NONL(:,:)=KONL(:,:) 
+  NONL(:,:)=KONL(:,:)
 ELSEIF (LLMPI) THEN
   CALL ABOR1 ('AROINI_SURFA: KONL IS REQUIRED WHEN NPROC > 1')
 ENDIF
@@ -323,7 +323,7 @@ IF (PRESENT (PDISTR_E)) THEN
 ENDIF
 
 IF (PRESENT (LD_GATHERV_WRGP  )) THEN
-  L_GATHERV_WRGP=LD_GATHERV_WRGP  
+  L_GATHERV_WRGP=LD_GATHERV_WRGP
 ENDIF
 
 IF (PRESENT (K_BARRINC_DIWRGRID)) THEN

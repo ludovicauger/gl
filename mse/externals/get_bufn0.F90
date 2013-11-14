@@ -29,11 +29,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,7 +48,7 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME     ! name of field
-INTEGER(KIND=JPIM),           INTENT(OUT)  :: KFIELD    ! data 
+INTEGER(KIND=JPIM),           INTENT(OUT)  :: KFIELD    ! data
 INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      !  error code
 !
 !

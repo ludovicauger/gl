@@ -84,9 +84,9 @@ if (len(cdretr) >= 4) then
       cltable = '@scatt'
     else if (iobt == NRADAR) then
       if (icdt == 0) then
-	 cltable = '@radar_station'
+        cltable = '@radar_station'
       else
-	cltable = '@radar'
+        cltable = '@radar'
       endif
     else if (iobt == NLIMB) then
       cltable = '@limb'
@@ -114,7 +114,7 @@ endif
 if (LACTIVERETR) then
   CALL abortdb('GETATDB', &
    & 'Another retrieval "'//trim(CACTIVERETR)//'" already active for "'//&
-   & trim(cdretr)//'"',kset) 
+   & trim(cdretr)//'"',kset)
 endif
 
 select case (cdretr)
@@ -364,7 +364,7 @@ case ('@FCDIAGNOSTIC_BODY')
     inrow = inrow_dummy
     iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
-  else 
+  else
     SATBODY(:,:) = -abs(MDIDB)
   endif
   NROWS_SATBODY=inrow
@@ -586,16 +586,16 @@ case ('@FCDIAGNOSTIC')
   if (associated(SATHDR)) then
     deallocate(SATHDR)
     nullify(SATHDR)
-  endif 
+  endif
   if (llget) ildrow = inra
   allocate(SATHDR(ildrow, 0:incol))
   if (llget) then
     inrow = inrow_dummy
     iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
-  else  
+  else
     SATHDR(:,:) = -abs(MDIDB)
-  endif 
+  endif
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
 
@@ -766,7 +766,7 @@ case ('@ALLSKY_BODY')
     iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
     if (kinfolen >= 1) kinfo(1) = iret
   else
-    SATBODY(:,1:incol) = -abs(MDIDB) 
+    SATBODY(:,1:incol) = -abs(MDIDB)
   endif
   NROWS_SATBODY=inrow
   NCOLS_SATBODY=incol
@@ -833,7 +833,7 @@ endif
 if (incol <= 0) then
   CALL abortdb('GETATDB',&
    & 'Invalid no. of columns in retrieval "'//&
-   & trim(cdretr)//'"', incol) 
+   & trim(cdretr)//'"', incol)
 endif
 
 if (incol > 0.and. cltable /= ' ') then

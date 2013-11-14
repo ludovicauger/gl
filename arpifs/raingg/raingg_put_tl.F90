@@ -1,6 +1,6 @@
 SUBROUTINE RAINGG_PUT_TL( PRAINGG_RR_BUF_TL, KRAINGG_BUF)
 
-!*****RAINGG_PUT_TL* - 4D-VAR RAIN GAUGE ASSIMILATION 
+!*****RAINGG_PUT_TL* - 4D-VAR RAIN GAUGE ASSIMILATION
 
 !     P. Lopez   ECMWF   August 2012
 
@@ -68,32 +68,32 @@ IF (ITS /= -1) THEN
 
     INFO(1)=ITS
     INFO(2)=KREPTYP(IACCL)
-    
+
     CALL GETDB('RAINGG_PUT_RR',0, ILEN, INFO, 2, ZINFO, 0, &
-             & -1, ITS, -1, -1, -1, -1)  
-    
+             & -1, ITS, -1, -1, -1, -1)
+
     IF (NSIM4D == 0) THEN
       WRITE(NULOUT,*) 'RAINGG_PUT_TL: TIME STEP ',NSTEP,' LINKED TO TIME SLOT ',ITS, &
                     & ' FOR REPORT TYPE ',KREPTYP(IACCL),' (',KACCL(IACCL),'h accum.), ILEN=',ILEN
     ENDIF
-    
+
     DO JOBS = 1,ILEN
       ! Grid point index
       JROF = ROBHDR(JOBS,MDB_GP_NUMBER)
-  
+
       ROBHDR (JOBS,MDB_REPORT_RRFLAG) = KRAINGG_BUF (JROF,IACCL)  ! Status flag
-  
+
       ICMBDY=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
       DO JBODY=1,ICMBDY
         IBODY = MLNKH2B(JOBS)+(JBODY-1)
         IVNM  = ROBODY(IBODY,MDBVNM)
-        IF (IVNM == NVNUMB(100)) THEN          
+        IF (IVNM == NVNUMB(100)) THEN
           !* 4D-VAR q/c
-          IF (.NOT. RAINGG_OK (INT(ROBHDR (JOBS,MDB_REPORT_RRFLAG)))) THEN       
+          IF (.NOT. RAINGG_OK (INT(ROBHDR (JOBS,MDB_REPORT_RRFLAG)))) THEN
             ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
           ELSE
             ! Set fixed observation error (log-space)
-            IF ( BTEST( INT(ROBHDR(JOBS,MDB_REPORT_RRFLAG)), RAINGG_PASSIVE) ) THEN 
+            IF ( BTEST( INT(ROBHDR(JOBS,MDB_REPORT_RRFLAG)), RAINGG_PASSIVE) ) THEN
               ! Passive monitoring case (inflated error)
               ZOBSERR = 100._JPRB
             ELSE
@@ -101,14 +101,14 @@ IF (ITS /= -1) THEN
               ZOBSERR = 0.05_JPRB
 !LLL              ZOBSERR = 0.10_JPRB
             ENDIF
-            ZREPERR = ROBODY (IBODY,MDBRER)  ! RR Obs representativity error		    
+            ZREPERR = ROBODY (IBODY,MDBRER)  ! RR Obs representativity error
             ROBODY (IBODY,MDB_RRVALUETL) = PRAINGG_RR_BUF_TL (JROF,IACCL) ! RR TL
             ROBODY (IBODY,MDBFOE) = SQRT(ZOBSERR**2 + ZREPERR**2)  ! Final RR Obs error
           ENDIF
         ENDIF
       ENDDO
     ENDDO
-      
+
     CALL PUTDB('RAINGG_PUT_RR', 0, IRET, INFO, 0, ZINFO, 0)
 
   ! Loop over possible accumulation lengths

@@ -29,11 +29,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
 !!      P.Marguinaud : 11-09-2012 : Fix uninitialized variable
 !-------------------------------------------------------------------------------
 !
@@ -93,7 +93,7 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWX1-1
-   IF (HNAME == CX1NAME(JI))  THEN 
+   IF (HNAME == CX1NAME(JI))  THEN
      IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
      RETURN
    ENDIF

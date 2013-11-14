@@ -25,13 +25,13 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	Y. Seity   *Meteo France*	
+!!      Y. Seity   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original     04/2008
 !-------------------------------------------------------------------------------
-!      
+!
 USE MODI_PUT_ZS_N
 !
 !*       0.    DECLARATIONS

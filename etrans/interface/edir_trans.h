@@ -15,7 +15,7 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !     CALL EDIR_TRANS(...)
 
 !     Explicit arguments : All arguments except from PGP are optional.
-!     -------------------- 
+!     --------------------
 !     PSPVOR(:,:) - spectral vorticity (output)
 !     PSPDIV(:,:) - spectral divergence (output)
 !     PSPSCALAR(:,:) - spectral scalarvalued fields (output)
@@ -23,16 +23,16 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !     PSPSC3B(:,:,:) - alternative to use of PSPSCALAR, see PGP3B below (input)
 !     PSPSC2(:,:)  - alternative to use of PSPSCALAR, see PGP2 below (input)
 !     KPROMA      - required blocking factor for gridpoint output
-!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a 
+!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a
 !                   vor/div field. Equivalant to NBSETLEV in the IFS.
 !                   The length of KVSETUV should be the GLOBAL number
 !                   of u/v fields which is the dimension of u and v releated
-!                   fields in grid-point space. 
+!                   fields in grid-point space.
 !     KVESETSC(:) - indicating which 'b-set' in spectral space owns a
 !                   scalar field. As for KVSETUV this argument is required
 !                   if the total number of processors is greater than
 !                   the number of processors used for distribution in
-!                   spectral wave space.  
+!                   spectral wave space.
 !     KVSETSC3A(:) - as KVESETSC for PSPSC3A (distribution on first dimension)
 !     KVSETSC3B(:) - as KVESETSC for PSPSC3B (distribution on first dimension)
 !     KVSETSC2(:) - as KVESETSC for PSPSC2 (distribution on first dimension)
@@ -42,16 +42,16 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !                  PGP need to  dimensioned (NPROMA,IF_GP,NGPBLKS) where
 !                  NPROMA is the blocking factor, IF_GP the total number
 !                  of output fields and NGPBLKS the number of NPROMA blocks.
-!                  The ordering of the output fields is as follows (all 
+!                  The ordering of the output fields is as follows (all
 !                  parts are optional depending on the input switches):
 !
 !     u             : IF_UV_G fields (if psvor present)
 !     v             : IF_UV_G fields (if psvor present)
 !     scalar fields : IF_SCALARS_G fields (if pspscalar present)
-!   
+!
 !     Here IF_UV_G is the GLOBAL number of u/v fields as given by the length
 !     of KVSETUV (or by PSPVOR if no split in spectral 'b-set' direction
-!     IF_SCALARS_G is the GLOBAL number of scalar fields as giben by the 
+!     IF_SCALARS_G is the GLOBAL number of scalar fields as giben by the
 !     length of KVESETSC (or by number of fields in PSPSCALAR if no spectral
 !     'b-set' split
 
@@ -63,7 +63,7 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 
 !     PGPUV(:,:,:,:) - the 'u-v' related grid-point variables in the order
 !                      described for PGP. The second dimension of PGPUV should
-!                      be the same as the "global" first dimension of 
+!                      be the same as the "global" first dimension of
 !                      PSPVOR,PSPDIV (in the IFS this is the number of levels)
 !                      PGPUV need to be dimensioned(NPROMA,ILEVS,IFLDS,NGPBLKS)
 !                      IFLDS is the number of 'variables' (u,v)
@@ -79,9 +79,9 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !                      dimensioned(NPROMA,IFLDS,NGPBLKS)
 !                      IFLDS is the number of 'variables' (the same as in
 !                      PSPSC2 )
-!	PMEANU(:),PMEANV(:) - mean wind
-!	AUX_PROC	 - optional external procedure for biperiodization of
-!		   aux.fields
+!     PMEANU(:),PMEANV(:) - mean wind
+!     AUX_PROC       - optional external procedure for biperiodization of
+!                      aux.fields
 
 !     Method.
 !     -------
@@ -124,8 +124,8 @@ REAL(KIND=JPRB),OPTIONAL    ,INTENT(IN) :: PGPUV(:,:,:,:)
 REAL(KIND=JPRB),OPTIONAL    ,INTENT(IN) :: PGP3A(:,:,:,:)
 REAL(KIND=JPRB),OPTIONAL    ,INTENT(IN) :: PGP3B(:,:,:,:)
 REAL(KIND=JPRB),OPTIONAL    ,INTENT(IN) :: PGP2(:,:,:)
-REAL(KIND=JPRB)	  ,OPTIONAL, INTENT(OUT) :: PMEANU(:)
-REAL(KIND=JPRB)	  ,OPTIONAL, INTENT(OUT) :: PMEANV(:)
+REAL(KIND=JPRB),OPTIONAL    ,INTENT(OUT) :: PMEANU(:)
+REAL(KIND=JPRB),OPTIONAL    ,INTENT(OUT) :: PMEANV(:)
 EXTERNAL AUX_PROC
 OPTIONAL AUX_PROC
 

@@ -1,6 +1,6 @@
 
 #ifdef NECSX
-#define _VOLATILE_ 
+#define _VOLATILE_
 #else
 #define _VOLATILE_ , VOLATILE
 #endif
@@ -18,18 +18,18 @@
       E => H%HEAD
       N = 0
       DO WHILE (ASSOCIATED (E))
-	N = N + 1
+        N = N + 1
         E => E%NEXT
       ENDDO
-      
+
       IF (LB) THEN
         CALL FI_PTHREAD_MUTEX_UNLOCK(H%KMUTEX)
       ENDIF
 
       FIFO_COUNT = N
-      
+
       END FUNCTION FIFO_COUNT
-      
+
       SUBROUTINE FIFO_PUSH(H,E,LB)
       TYPE(FIFO_HEAD) _VOLATILE_ :: H
       TYPE(FIFO_ELT), POINTER :: E
@@ -38,44 +38,44 @@
       IF (LB) THEN
         CALL FI_PTHREAD_MUTEX_LOCK(H%KMUTEX)
       ENDIF
-      
+
       IF (.NOT.ASSOCIATED(H%TAIL)) THEN
-      
+
         H%HEAD => E
         H%TAIL => E
-      
+
       ELSE
-      
+
         H%TAIL%NEXT => E
         H%TAIL => E
-      
+
       ENDIF
-      
+
       IF (LB) THEN
         CALL FI_PTHREAD_COND_BROADCAST(H%KCOND0)
         CALL FI_PTHREAD_MUTEX_UNLOCK(H%KMUTEX)
       ENDIF
-      
+
       E => NULL ()
-      
+
       END SUBROUTINE FIFO_PUSH
-      
+
       SUBROUTINE FIFO_FLUSH(H)
       TYPE(FIFO_HEAD) _VOLATILE_ :: H
-      
+
       CALL FI_PTHREAD_MUTEX_LOCK(H%KMUTEX)
       DO WHILE (ASSOCIATED(H%HEAD))
         CALL FI_PTHREAD_COND_WAIT(H%KCOND1,H%KMUTEX)
       ENDDO
       CALL FI_PTHREAD_MUTEX_UNLOCK(H%KMUTEX)
-      
+
       END SUBROUTINE FIFO_FLUSH
 
       SUBROUTINE FIFO_SHIFT(H,E,LB)
       TYPE(FIFO_HEAD) _VOLATILE_ :: H
       TYPE(FIFO_ELT), POINTER :: E
       LOGICAL, INTENT(IN) :: LB
-      
+
       IF (LB) THEN
         CALL FI_PTHREAD_MUTEX_LOCK(H%KMUTEX)
         DO WHILE (.NOT.ASSOCIATED(H%HEAD))
@@ -87,8 +87,8 @@
           RETURN
         ENDIF
       ENDIF
-      
-      
+
+
       E => H%HEAD
 
       H%HEAD => E%NEXT
@@ -102,7 +102,7 @@
         CALL FI_PTHREAD_COND_BROADCAST(H%KCOND0)
         CALL FI_PTHREAD_MUTEX_UNLOCK(H%KMUTEX)
       ENDIF
-      
+
       END SUBROUTINE FIFO_SHIFT
 
 
@@ -114,7 +114,7 @@
       CALL FI_PTHREAD_COND_NEW(H%KCOND1)
 
       END SUBROUTINE FIFO_INIT
-     
+
       SUBROUTINE FIFO_DESTROY(H)
       TYPE(FIFO_HEAD) :: H
 

@@ -42,19 +42,19 @@ SUBROUTINE SUJB (YDJBS, YDCVA_DATA)
 !       21-May-2005  C. Fischer    : Aladin mean (U,V) components std dev (2 profiles)
 !                                    come in sujb just as spa1 now is in yomsp
 !                                    (so arp/ifs do see it)
-!       31-Aug-2007  R. El Khatib  : Initialise uninitialised variable 
+!       31-Aug-2007  R. El Khatib  : Initialise uninitialised variable
 !       12-Dec-2007  E. Holm       : Introduce LJB_SUPSAT for humidity control variable
-!                                    setting including supersaturation and q-T balance    
+!                                    setting including supersaturation and q-T balance
 !       06-Mar-2008  L. Berre      : Remplace LDLATLONG by LSBLATLONG
 !       27-Nov-2008  Y. Tremolet   : Option for no balance in stratosphere
 !       10-Oct-2008  D. Dee        : generalise VarBC
 !          Jan-2010  K. Yessad     : remove useless variables.
 !       09-Sep-2009  A. Fouilloux  : remove any observation calls (LOBS)
-!                                    and varbc_setup...  
+!                                    and varbc_setup...
 !       01-Jun-2010  L. Berre      : add LREDNMCQ, REDNMC_Q
 !       14-Mai-2011  T. Montmerle  : Oopsization
 !       13-May-2011  H.Varella     : Key LJBWFDMEM included
-!	04-Jan-2012  H.Varella     : Option LJBWHYB for an hybrid Jb term
+!       04-Jan-2012  H.Varella     : Option LJBWHYB for an hybrid Jb term
 !       14-Jan-2013  A. Inness     : Introduce CHEM fields
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED + norm compliance
 !     M.Fisher 15-Feb-2013 Structures
@@ -176,7 +176,7 @@ ELSEIF (NFLEVG==137) THEN
   YDJBS%CONFIG%NLEVBAL1=48  ! 50 hPa
 ELSEIF (NFLEVG==60) THEN
   YDJBS%CONFIG%NLEVBAL0=11  !  5 hPa
-  YDJBS%CONFIG%NLEVBAL1=17  ! 20 hPa 
+  YDJBS%CONFIG%NLEVBAL1=17  ! 20 hPa
 ELSE
   YDJBS%CONFIG%NLEVBAL0=0 ! set NLEVBAL0==NLEVBAL1 now so that the test
   YDJBS%CONFIG%NLEVBAL1=0 ! after the  read of NAMJG will fail if the user
@@ -311,7 +311,7 @@ CASE (2)
     YDJBS%CONFIG2%M_GRIBCODES(IGRIB) = NGRBAERSM
 CASE (1)
     IGRIB = IGRIB + 1
-    YDJBS%CONFIG2%M_GRIBCODES(IGRIB) = NGRBAERLG 
+    YDJBS%CONFIG2%M_GRIBCODES(IGRIB) = NGRBAERLG
 END SELECT
 
 !--- Define the GRIB codes used for input background error fields
@@ -412,7 +412,7 @@ CASE (2)
 CASE (1)
   IGRIB = IGRIB + 1
   YDJBS%CONFIG2%M_GRIBCODES_FCE(IGRIB) = NGRBAERLG
-  YDJBS%CONFIG2%C_COR_STRINGS(IGRIB) = "Aerosol large mode mixing ratio"  !BEN - In reality it's the 
+  YDJBS%CONFIG2%C_COR_STRINGS(IGRIB) = "Aerosol large mode mixing ratio"  !BEN - In reality it's the
                                                                           ! total aerosol mixing ratio
   WRITE(NULOUT,*)'SUJB: GEMS AER control variable : ', &
    & TRIM(YDJBS%CONFIG2%C_COR_STRINGS(IGRIB)), &
@@ -450,7 +450,7 @@ YDJBS%CONFIG%L3DBGERR = YDJBS%CONFIG%L3DBGERR .AND. &
 YDJBS%WJBCONF%LJBWAVELET = YDJBS%WJBCONF%LJBWAVELET.AND.LINITCV
 
 IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS .AND. (YDJBS%WJBCONF%N_BGMEMBERS<2 .OR. YDJBS%WJBCONF%N_BGDATES<1)) THEN
-  CALL ABOR1 ('Wavelet Jb: YDJBS%WJBCONF%LJBWSTATS .AND. (YDJBS%WJBCONF%N_BGMEMBERS<2 .OR. YDJBS%WJBCONF%N_BGDATES<1)')  
+  CALL ABOR1 ('Wavelet Jb: YDJBS%WJBCONF%LJBWSTATS .AND. (YDJBS%WJBCONF%N_BGMEMBERS<2 .OR. YDJBS%WJBCONF%N_BGDATES<1)')
 ENDIF
 
 IF (.NOT.YDJBS%CONFIG%LBALSTRATO .AND. &
@@ -652,50 +652,50 @@ IF (YDJBS%WJBCONF%LJBWAVELET) THEN
   WRITE (NULOUT,'('' -----------------------------''/)')
 ELSE
   WRITE(NULOUT,*)&
-   & ' Jb is using a statistical balance formulation (J. Derber)'  
+   & ' Jb is using a statistical balance formulation (J. Derber)'
 ENDIF
 
 IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS) &
- & WRITE(NULOUT,'('' Wavelet Jb statistics file will be recalculated'')')  
+ & WRITE(NULOUT,'('' Wavelet Jb statistics file will be recalculated'')')
 
 IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS .AND. YDJBS%WJBCONF%L_CALCULATE_JBW_INV) &
- & WRITE(NULOUT,'('' Wavelet Jb statistics file will also contain Jb-1'')')  
+ & WRITE(NULOUT,'('' Wavelet Jb statistics file will also contain Jb-1'')')
 
 IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS .AND. YDJBS%WJBCONF%LEDA_READ_AV) &
- & WRITE(NULOUT,'('' Wavelet Jb calculation has eda input states at archived resolution and representation'')')  
+ & WRITE(NULOUT,'('' Wavelet Jb calculation has eda input states at archived resolution and representation'')')
 
 IF (YDJBS%CONFIG%L_JBVCOORD) &
- & WRITE(NULOUT,'('' Jb vertical coordinate will be used'')')  
+ & WRITE(NULOUT,'('' Jb vertical coordinate will be used'')')
 
 IF (YDJBS%CONFIG%LCFCE) &
- & WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')  
+ & WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')
 
 IF (YDJBS%CONFIG%LSPFCE) &
- & WRITE(NULOUT,'('' Background error normalization in spectral space'')')  
+ & WRITE(NULOUT,'('' Background error normalization in spectral space'')')
 
 IF (.NOT. YDJBS%CONFIG%LJBENER) &
- & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')  
+ & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
 
 IF (YDJBS%CONFIG%LJB_OMEGA_BALANCE) &
- & WRITE(NULOUT,'('' The balance operator includes an omega equation'')')  
+ & WRITE(NULOUT,'('' The balance operator includes an omega equation'')')
 
 IF (YDJBS%CONFIG%LJB_OMEGA_BALANCE_RELAX) &
  & WRITE(NULOUT,'('' Apply scale-dependent relaxation of omega balance'')')
 
 IF (YDJBS%CONFIG%LJB_NONLINEAR_BALANCE) &
- & WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')  
+ & WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')
 
 IF (YDJBS%CONFIG%LJB_NONLINEAR_BALANCE_RELAX) &
  & WRITE(NULOUT,'('' Apply scale-dependent relaxation of non linear balance'')')
 
 IF (YDJBS%CONFIG%LJB_NONLINEAR_CVHUM) &
- & WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')  
+ & WRITE(NULOUT,'('' Nonlinear normalized relative humidity control variable'')')
 
 IF (YDJBS%CONFIG%LJB_NONLINEAR_CVO3) &
- & WRITE(NULOUT,'('' Nonlinear normalized  control variable'')')  
+ & WRITE(NULOUT,'('' Nonlinear normalized  control variable'')')
 
 IF (YDJBS%CONFIG%LJBBALBETA) &
- & WRITE(NULOUT,'('' Mass-wind balance is beta-plane linear balance'')')  
+ & WRITE(NULOUT,'('' Mass-wind balance is beta-plane linear balance'')')
 
 WRITE (NULOUT,'(/)')
 

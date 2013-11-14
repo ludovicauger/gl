@@ -10,7 +10,7 @@
 !!
 !!    PURPOSE
 !!    -------
-!!      The purpose of this routine is to compute the cosine and sinus of the 
+!!      The purpose of this routine is to compute the cosine and sinus of the
 !!    solar zenithal angle (angle defined by the local vertical at the position
 !!    XLAT, XLON and the direction of the sun) and the azimuthal solar
 !!    angle (angle between an horizontal direction (south or north according
@@ -19,11 +19,11 @@
 !!
 !!**  METHOD
 !!    ------
-!!      The cosine and sinus of the zenithal solar angle  and the azimuthal 
+!!      The cosine and sinus of the zenithal solar angle  and the azimuthal
 !!    solar angle are computed from the true universal time, valid for the (XLAT,
 !!    XLON) location, and from the solar declination angle of the day. There
 !!    is a special convention to define the azimuthal solar angle.
-!!     
+!!
 !!    EXTERNAL
 !!    --------
 !!      NONE
@@ -33,19 +33,19 @@
 !!
 !!    REFERENCE
 !!    ---------
-!!      "Radiative Processes in Meteorology and Climatology"  
-!!                          (1976)   Paltridge and Platt 
+!!      "Radiative Processes in Meteorology and Climatology"
+!!                          (1976)   Paltridge and Platt
 !!
 !!    AUTHOR
 !!    ------
-!!	J.-P. Pinty      * Laboratoire d'Aerologie*
+!!      J.-P. Pinty      * Laboratoire d'Aerologie*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original             16/10/94 
+!!      Original             16/10/94
 !!      Revised              12/09/95
-!!      (J.Stein)            01:04/96  bug correction for ZZEANG     
-!!      (K. Suhre)           14/02/97  bug correction for ZLON0     
+!!      (J.Stein)            01:04/96  bug correction for ZZEANG
+!!      (K. Suhre)           14/02/97  bug correction for ZLON0
 !!      (V. Masson)          01/03/03  add zenithal angle output
 !-------------------------------------------------------------------------------
 !
@@ -62,7 +62,7 @@ IMPLICIT NONE
 REAL, DIMENSION(:),           INTENT(IN)   :: PGEMU      ! sin of latitude
 REAL, DIMENSION(:),           INTENT(IN)   :: PGELAM     ! longitude
 INTEGER,                        INTENT(IN)   :: KYEAR      ! year
-INTEGER,                        INTENT(IN)   :: KMONTH     ! month 
+INTEGER,                        INTENT(IN)   :: KMONTH     ! month
 INTEGER,                        INTENT(IN)   :: KDAY       ! day
 REAL,                           INTENT(IN)   :: PTIME      ! time
 !
@@ -93,7 +93,7 @@ INTEGER, DIMENSION(0:11) :: IBIS, INOBIS ! Cumulative number of days per month
                                          ! for bissextile and regular years
 REAL :: ZDATE         ! Julian day of the year
 REAL :: ZAD           ! Angular Julian day of the year
-REAL :: ZDECSOL       ! Daily solar declination angle 
+REAL :: ZDECSOL       ! Daily solar declination angle
 REAL :: ZA1, ZA2      ! Ancillary variables
 
 REAL :: ZSINDEL
@@ -127,7 +127,7 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !*       2.     COMPUTES THE SOLAR DECLINATION ANGLE
-!	        ------------------------------------
+!               ------------------------------------
 !
 ZDECSOL = 0.006918-0.399912*COS(ZAD)   +0.070257*SIN(ZAD)    &
          -0.006758*COS(2.*ZAD)+0.000907*SIN(2.*ZAD) &
@@ -139,7 +139,7 @@ ZCOSDEL = COS(ZDECSOL)
 !-------------------------------------------------------------------------------
 !
 !*       3.     COMPUTES THE SIDERAL HOUR CORRECTION
-!	        ------------------------------------
+!               ------------------------------------
 !
 ZA1 = (1.00554*ZDATE- 6.28306)*(XPI/180.0)
 ZA2 = (1.93946*ZDATE+23.35089)*(XPI/180.0)
@@ -185,7 +185,7 @@ PZENITH(:) = ACOS(ZCOSZEN(:))
 !
 WHERE (ZSINZEN(:)/=0.)
   ZSINAZI(:)  = - PCOSDEL * SIN(ZSOLANG(:)) / ZSINZEN(:)
-  ZCOSAZI(:)  = (-PGEMU(:)*PCOSDEL*COS(ZSOLANG(:))     & 
+  ZCOSAZI(:)  = (-PGEMU(:)*PCOSDEL*COS(ZSOLANG(:))     &
                    +SQRT(1.-PGEMU(:)**2)*PSINDEL ) / ZSINZEN(:)
   ZAZIMSOL(:) = XPI - ATAN2(ZSINAZI(:),ZCOSAZI(:))
 ELSEWHERE

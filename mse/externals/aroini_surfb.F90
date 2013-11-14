@@ -26,7 +26,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -95,7 +95,7 @@ IMPLICIT NONE
 !
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KYEAR      ! Current Year
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KMONTH     ! Current Month
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDAY       ! Current Day 
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDAY       ! Current Day
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KSSSSS     ! Number of seconds since 0 TU
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PLOCEN     ! Longitude of the pole of stretching
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PSTRET     ! Stretching factor
@@ -285,7 +285,7 @@ ELSE
     NEXTI=0
     NEXTJ=0
 
-  ELSE 
+  ELSE
 
     ! ALADIN
     NI=INXLON

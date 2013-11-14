@@ -28,14 +28,14 @@ SUBROUTINE EBALNONLINTL (YDLAP,YDLEP,PVOR,PVOR7,PZZP)
 
 !     Modifications.
 !     --------------
-!        Original : 2002-01-17 Mike Fisher 
+!        Original : 2002-01-17 Mike Fisher
 !        2003-01-10 Mike Fisher : Corrected a bug in the calculation of v.grad(v)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
-!        and removal of (small, but irrelevant for plane geometry) curvature terms 
+!        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance,
+!        and removal of (small, but irrelevant for plane geometry) curvature terms
 !        T. Montmerle (May 2011) : oopsimization
 !        M. Plu     29-feb-2012 relaxation is applied on vorticity, and a
-!	 threshold on background vorticity is introduced (optional)
+!        threshold on background vorticity is introduced (optional)
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
 !     ------------------------------------------------------------------
@@ -51,16 +51,16 @@ USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMCST   , ONLY : RPI
-USE YOMLAP   , ONLY : TYPE_LAP 
+USE YOMLAP   , ONLY : TYPE_LAP
 USE YOMJG    , ONLY : JB_STRUCT ! ELC, THRVORTNL, LJB_NONLINEAR_BALANCE_RELAX
                         !LJB_NONLINEAR_BALANCE_THR, THRVORTNL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR7(NFLEVL,NSPEC2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZP(NFLEVL,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR7(NFLEVL,NSPEC2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZZP(NFLEVL,NSPEC2)
 TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
@@ -79,7 +79,7 @@ REAL(KIND=JPRB) :: ZGP (NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
 INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, JLEV, INM, JMLOC, IN, IM, JN, &
  & IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_EW_U, IOFF_EW_V, &
   & IKSTAR, IKSTAR_ELC
-  
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL)
@@ -91,7 +91,7 @@ REAL(KIND=JPRB) :: ZRELAX
 #include "einv_trans.h"
 #include "edir_trans.h"
 
-#include "fkstar.func.h" 
+#include "fkstar.func.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 
@@ -149,7 +149,7 @@ ENDIF
 
 IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE_THR) THEN
 
- CALL ESPEREE(1,1,ZVOR7REL,ZGPVOR7REL) 
+ CALL ESPEREE(1,1,ZVOR7REL,ZGPVOR7REL)
 
  !Apply threshold on background vorticity
  DO JKGLO=1,NGPTOT,NPROMA
@@ -166,19 +166,19 @@ IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE_THR) THEN
    ENDDO
  ENDDO
 
- CALL EREESPE(1,1,ZVOR7REL,ZGPVOR7REL) 
+ CALL EREESPE(1,1,ZVOR7REL,ZGPVOR7REL)
 
 ENDIF
 
 CALL EINV_TRANS (PSPVOR=ZVOR7REL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
  & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
  & KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP7, PMEANU=ZMEANU, &
- & PMEANV=ZMEANV)  
+ & PMEANV=ZMEANV)
 
 CALL EINV_TRANS (PSPVOR=ZVORREL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
  & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
  & KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP, PMEANU=ZMEANU, &
- & PMEANV=ZMEANV)  
+ & PMEANV=ZMEANV)
 
 
 !      2. Calculate meridional derivatives of wind components
@@ -191,28 +191,28 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
   DO JLEV=1,NFLEVG
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  
+     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)
 !     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
 !     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
-     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) 
+     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL)
 !     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
 !     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA
 
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  
+     & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)
 !     & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
 !     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
-     & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) 
+     & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL)
 !     & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
 !     & *YRGSGEOM(IBL)%GEMU(1:ICEND)   &
-!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA  
+!     & /YRGSGEOM(IBL)%GSQM2(1:ICEND)/RA
 
 !      3. Calculate : RHS = -(f k x v + v.grad(v)) = -((f+zeta) x v + grad(v.v)/2)
 
@@ -224,7 +224,7 @@ DO JKGLO=1,NGPTOT,NPROMA
      & -ZGP (1:ICEND,JLEV+IOFF_U,IBL)*ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & -ZGP7(1:ICEND,JLEV+IOFF_U,IBL)*ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & -ZGP (1:ICEND,JLEV+IOFF_V,IBL)*ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL)  
+     & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL)
 
     ZGP2(1:ICEND,NFLEVG+JLEV,IBL) = &
      & -(YRGSGEOM(IBL)%RCORI(1:ICEND)+ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL))   &
@@ -234,7 +234,7 @@ DO JKGLO=1,NGPTOT,NPROMA
      & -ZGP (1:ICEND,JLEV+IOFF_U,IBL)*ZGPNSU7(1:ICEND,JLEV,IBL)        &
      & -ZGP7(1:ICEND,JLEV+IOFF_U,IBL)*ZGPNSU (1:ICEND,JLEV,IBL)        &
      & -ZGP (1:ICEND,JLEV+IOFF_V,IBL)*ZGPNSV7(1:ICEND,JLEV,IBL)        &
-     & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGPNSV (1:ICEND,JLEV,IBL)  
+     & -ZGP7(1:ICEND,JLEV+IOFF_V,IBL)*ZGPNSV (1:ICEND,JLEV,IBL)
 
   ENDDO
 ENDDO
@@ -245,7 +245,7 @@ CALL GSTATS(1225,1)
 
 CALL EDIR_TRANS (PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=ZDIVL, &
  & KVSETUV=NBSETLEV, KPROMA=NPROMA, PMEANU=ZMEANU, &
- & PMEANV=ZMEANV)  
+ & PMEANV=ZMEANV)
 
 !      5. Invert Laplacian to solve: del_squared (phi) = div(RHS)
 

@@ -1,15 +1,15 @@
-      subroutine m1qn3a_1dv (ksat, n1d_x, n1d_y, n1d_z, n_max,       
+      subroutine m1qn3a_1dv (ksat, n1d_x, n1d_y, n1d_z, n_max,
      +                       knumb, kstglo,
-     +                       p1d_x_fg           , 
-     +                       p1d_x_xt           , 
-     +                       p1d_b_evec         , 
-     +                       p1d_b_eval         , 
-     +                       p1d_x_sigb         , 
-     +                       p1d_y              ,      
-     +                       p1d_r_inv          ,      
-     +                       xj_o               , 
-     +                       xj_b               , 
-     +                   prosca, ctonb_1dv, ctcab_1dv , 
+     +                       p1d_x_fg           ,
+     +                       p1d_x_xt           ,
+     +                       p1d_b_evec         ,
+     +                       p1d_b_eval         ,
+     +                       p1d_x_sigb         ,
+     +                       p1d_y              ,
+     +                       p1d_r_inv          ,
+     +                       xj_o               ,
+     +                       xj_b               ,
+     +                   prosca, ctonb_1dv, ctcab_1dv ,
      /                   n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
      /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ifail)
@@ -35,21 +35,21 @@ c         arguments
 c23456789012345678901234567890123456789012345678901234567890123456789012
 
       implicit none
- 
+
       integer ksat, n1d_x,n1d_y,n1d_z
       integer n_max,knumb,kstglo
       real    p1d_b_evec (n1d_x,n1d_x)
-      real    p1d_x_fg   (n1d_x) 
+      real    p1d_x_fg   (n1d_x)
       real    p1d_b_eval (n1d_x)
       real    p1d_x_sigb (n1d_x)
-      real    p1d_x_xt   (n1d_z)  
-      real    p1d_y      (n1d_y) 
-      real    p1d_r_inv  (n1d_y,n1d_y) 
+      real    p1d_x_xt   (n1d_z)
+      real    p1d_y      (n1d_y)
+      real    p1d_r_inv  (n1d_y,n1d_y)
       real    xj_o (0:n_max), xj_b (0:n_max)
- 
- 
+
+
       logical inmemo
-      integer n,impres,io,mode,niter,nsim,m,jmin,jmax,ifail        
+      integer n,impres,io,mode,niter,nsim,m,jmin,jmax,ifail
       real    x(n),f,g(n),dxmin,df1,epsg,d(n),gg(n),
      /     diag(n),aux(n),
      /     alpha(m),ybar(n,n),sbar(n,n)
@@ -124,7 +124,7 @@ c
    10     continue
           if (impres.ge.5) write(io,902) precos
   902     format (/" m1qn3a: descent direction -g: precon = ",e10.3)
-	  
+
       else
 c
 c         --- use the matrix stored in [diag and] the (y,s) pairs
@@ -193,26 +193,26 @@ c
       if (impres.lt.0) then
           if (mod(niter,-impres).eq.0) then
               indic=1
-              call onedvar_simul (ksat, n1d_x, n1d_y, n1d_z, n_max, 
+              call onedvar_simul (ksat, n1d_x, n1d_y, n1d_z, n_max,
      +                            knumb, kstglo,
-     +                            x                  , 
-     +                            p1d_x_fg           , 
-     +                            p1d_x_xt           , 
-     +                            p1d_b_evec         , 
-     +                            p1d_b_eval         , 
-     +                            p1d_x_sigb         , 
-     +                            p1d_y              ,      
-     +                            p1d_r_inv          , 
-     +                            niter              , 
-     +                            xj_o               , 
-     +                            xj_b               , 
+     +                            x                  ,
+     +                            p1d_x_fg           ,
+     +                            p1d_x_xt           ,
+     +                            p1d_b_evec         ,
+     +                            p1d_b_eval         ,
+     +                            p1d_x_sigb         ,
+     +                            p1d_y              ,
+     +                            p1d_r_inv          ,
+     +                            niter              ,
+     +                            xj_o               ,
+     +                            xj_b               ,
      +                            g                  ,
      +                            ifail)
-              if (ifail /= 0)  THEN 
+              if (ifail /= 0)  THEN
                 IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
                 RETURN
               ENDIF
-     
+
               f=xj_b(niter)+xj_o(niter)
               goto 100
           endif
@@ -244,20 +244,20 @@ c
 c
       call mlis0_1dv (ksat, n1d_x, n1d_y, n1d_z, n_max,
      +                knumb, kstglo,
-     +                p1d_x_fg           , 
-     +                p1d_x_xt           , 
-     +                p1d_b_evec         , 
-     +                p1d_b_eval         , 
-     +                p1d_x_sigb         , 
-     +                p1d_y              ,      
-     +                p1d_r_inv          ,      
-     +                xj_o               , 
-     +                xj_b               , 
-     +                prosca             , 
+     +                p1d_x_fg           ,
+     +                p1d_x_xt           ,
+     +                p1d_b_evec         ,
+     +                p1d_b_eval         ,
+     +                p1d_x_sigb         ,
+     +                p1d_y              ,
+     +                p1d_r_inv          ,
+     +                xj_o               ,
+     +                xj_b               ,
+     +                prosca             ,
      +                n,x,f,r1,t,tmin,tmax,d,g,rm2,rm1,
-     +                impres,io,moderl,isim,nsim,aux,niter, 
+     +                impres,io,moderl,isim,nsim,aux,niter,
      +                ifail)
-      if (ifail /= 0)  THEN 
+      if (ifail /= 0)  THEN
         IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
         RETURN
       ENDIF

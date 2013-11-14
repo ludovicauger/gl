@@ -5,9 +5,9 @@ SUBROUTINE SUPHMSE_SURFACE(KULOUT, CDCONFSFX, KPROMA)
 !     Purpose.
 !     --------
 !           Initialize MODD_PARAMETERS, MODD_CST, MODD_CONF,
-!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET  
+!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET
 !           parameters used in meso_NH Physics and aladin/meso_NH physics
-!           interface 
+!           interface
 
 !**   Interface.
 !     ----------
@@ -30,7 +30,7 @@ SUBROUTINE SUPHMSE_SURFACE(KULOUT, CDCONFSFX, KPROMA)
 
 !     Reference.
 !     ----------
-!        Documentation AROME 
+!        Documentation AROME
 
 !     Author.
 !     -------
@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT, NULNAM
 USE YOMPARAR  ,ONLY : NSV,NSWB_MNH,NGPAR,&
                   &MALBDIR,MALBSCA,MVTS,MVEMIS,MLSM,XSW_BANDS
-USE YOMCST    ,ONLY : RMD,RDAY,REA,REPSM,RPI 
+USE YOMCST    ,ONLY : RMD,RDAY,REA,REPSM,RPI
 USE YOMDIM    ,ONLY : NDGLG,NDGUXG,NDLON,NDLUXG,NDGSAG,NDGENG
 USE YOMDYN,   ONLY : TSTEP
 USE YOMGPPB   ,ONLY : GPARBUF
@@ -94,8 +94,8 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KPROMA
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZCO2 ,ZTETA, ZTI
-REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR   
-REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2   
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR
+REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2
 REAL(KIND=JPRB), DIMENSION (:),  ALLOCATABLE :: ZMU0
 INTEGER(KIND=JPIM) :: IIEXT,IJEXT,IENDC,JKGLO,JF,JLON
 INTEGER(KIND=JPIM) :: IDAY, IMONTH, IYEAR, IMYPROC, IA0,IM0,IJ0,IS0, ISSADD
@@ -121,11 +121,11 @@ WRITE(NULOUT,*) ' LFMWRIT = ', LFMWRIT, ' LFMREAD = ', LFMREAD, &
 
 ! ANNEE
 
-IYEAR = NINDAT / 10000 
+IYEAR = NINDAT / 10000
 ! MOIS
 
-IMONTH = (NINDAT - 10000*IYEAR ) / 100 
-! JOUR DU MOIS 
+IMONTH = (NINDAT - 10000*IYEAR ) / 100
+! JOUR DU MOIS
 
 IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
 
@@ -178,7 +178,7 @@ ENDSELECT
 ! as it is done in updtim.f90
 ALLOCATE (ZMU0(NGPTOT))
 
-RHGMT=REAL(MOD(NSSSSS,NINT(RDAY)),JPRB) 
+RHGMT=REAL(MOD(NSSSSS,NINT(RDAY)),JPRB)
 IF (LTWOTL) THEN
   ISSADD=NINT(TSTEP*0.5_JPRB)
 ELSE
@@ -188,7 +188,7 @@ IF (LASTRF) THEN
   IJ0=NDD(NINDAT)
   IM0=NMM(NINDAT)
   IA0=NCCAA(NINDAT)
-  ! Keep a year close to year 2000 (reference year) 
+  ! Keep a year close to year 2000 (reference year)
   ! so that RET is correctly used
   IA0 = MOD(IA0,4)+2000
   IS0 = INT(RHGMT)
@@ -233,7 +233,7 @@ IF (LLPAR) THEN
    ZGPAR2=0.0_JPRB
 ENDIF
 
-IF (NSURFEXCTL > 0) THEN 
+IF (NSURFEXCTL > 0) THEN
 
   CALL AROINI_SURF(CDCONFSFX,CLSURFEX_FNAME,CLPGD_FNAME,LELAM,KULOUT,NPRINTLEV,&
    & NGPTOT,NGPTOT_CAP,KPROMA,&
@@ -259,10 +259,10 @@ IF (LLPAR) THEN
         ZGPAR2(JLON,JF)=ZGPAR(JKGLO+JLON-1,JF)
       ENDDO
     ENDDO
-   
+
     CALL SC2WRG (GPARBUF,JKGLO,1,IENDC,ZGPAR2,1,NGPAR )
   ENDDO
-  
+
   DEALLOCATE(ZGPAR)
   DEALLOCATE(ZGPAR2)
   DEALLOCATE(ZMU0)
@@ -314,7 +314,7 @@ USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_DEALLOC, &
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -352,7 +352,7 @@ INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDIM       ! DIM of array
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KPROMA     ! NPROMA
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KSV        ! number of passiv scalars 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSV        ! number of passiv scalars
                                                  !for chemical scheme
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KSWB       ! number of SW bands
 INTEGER(KIND=JPIM),  INTENT(IN)    :: K_REGIONS_NS  ! number of NS slicing
@@ -362,24 +362,24 @@ INTEGER(KIND=JPIM),  INTENT(IN)    :: K_REGIONS(KDIMREGIONS) !Number of partitio
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGSAG ! NDGSAG in yomdim
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGENG ! NDGENG in yomdim
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KPROC  ! number of mpi tasks
-INTEGER(KIND=JPIM),  INTENT(IN)    :: K_BARRINC_DIWRGRID !for use by diwrgrid*.F90 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: K_BARRINC_DIWRGRID !for use by diwrgrid*.F90
 !routine(s) : Override this via nampar1.h
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KTAGDISTGP ! tag for communications done in
 ! DISGRID DIWRGRID
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW) 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KSTA(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW)
 ! Position of first grid column for the latitudes on a processor.
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KONL(KDGSAG:KDGENG+K_REGIONS_NS-1,K_REGIONS_EW)
 ! number of grid columns for the latitudes on a processor.
 
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KPTRFRSTLAT(K_REGIONS_NS) !pointer to the last latitude of each
 !             a-set in NSTA and NONL arrays
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KFRSTLAT(K_REGIONS_NS) ! first lat of each a-set 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KFRSTLAT(K_REGIONS_NS) ! first lat of each a-set
 !in grid-point space
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KLSTLAT(K_REGIONS_NS) !  last lat of each a-set
 ! in grid-point space
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRCIDS(KPROC) !array containing the process ids  
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPSET2PE(K_REGIONS_NS,K_REGIONS_EW) 
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KLOENG(KDGSAG:KDGENG) 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRCIDS(KPROC) !array containing the process ids
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPSET2PE(K_REGIONS_NS,K_REGIONS_EW)
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KLOENG(KDGSAG:KDGENG)
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KGPTOTL(K_REGIONS_NS,K_REGIONS_EW) !number of points per region
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGLG      ! number of rows of latitudes
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KDGUXG     ! last  row of the area of interest in LAM
@@ -389,7 +389,7 @@ LOGICAL, INTENT(IN)                :: LD_GATHERV_WRGP
 
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KYEAR      ! Current Year
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KMONTH     ! Current Month
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KDAY       ! Current Day 
+INTEGER(KIND=JPIM),  INTENT(IN)    :: KDAY       ! Current Day
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis

@@ -4,7 +4,7 @@
 !
 !     Purpose.
 !     --------
-!          This subroutine computes the coefficient to be used in the Singular 
+!          This subroutine computes the coefficient to be used in the Singular
 !          Vectors combination in the PEACE framework.
 !
 !**   Interface.
@@ -30,14 +30,14 @@
 
 !     Author.
 !     -------
-!        J. NICOLAU (METEO FRANCE/DPREVI/COMPAS/P) 
+!        J. NICOLAU (METEO FRANCE/DPREVI/COMPAS/P)
 
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
 !        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
 !                                    passage en implicit none
-!        Aout 2007 : L. Descamps - introduction du calcul d un deuxieme 
+!        Aout 2007 : L. Descamps - introduction du calcul d un deuxieme
 !                                    coefficient pour le breeding
 !  ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +72,7 @@ IMPLICIT NONE
       CHARACTER*3                                :: CPER
       CHARACTER (LEN=9)                          :: ficout
       CHARACTER (LEN=15)                         :: mform
-!     ------------------------------------------------------------------      
+!     ------------------------------------------------------------------
       REAL(KIND=JPRB), ALLOCATABLE               :: P(:,:),PERTP(:,:)
       REAL(KIND=JPRB), ALLOCATABLE               :: U(:,:,:),V(:,:,:),T(:,:,:)
       REAL(KIND=JPRB), ALLOCATABLE               :: MOYU(:,:),MOYV(:,:),MOYT(:,:)
@@ -80,7 +80,7 @@ IMPLICIT NONE
       REAL(KIND=JPRB), ALLOCATABLE               :: PERTU(:,:,:),PERTV(:,:,:),PERTT(:,:,:)
       REAL(KIND=JPRB), ALLOCATABLE               :: SIGMAU(:,:),SIGMAV(:,:),SIGMAT(:,:)
       CHARACTER (LEN=100), ALLOCATABLE           :: CNAME(:)
-      LOGICAL					 :: LVERB
+      LOGICAL                                    :: LVERB
 !     ------------------------------------------------------------------
 !
 ! --------------------------------------------------------------------
@@ -102,7 +102,7 @@ NBRUN=2*NBPERT+1
 ALLOCATE(CNAME(0:NBRUN))
 ALLOCATE(U(NBRUN,NBLEVL(2),NPMAX))
 ALLOCATE(V(NBRUN,NBLEVL(2),NPMAX))
-ALLOCATE(T(NBRUN,NBLEVL(2),NPMAX)) 
+ALLOCATE(T(NBRUN,NBLEVL(2),NPMAX))
 ALLOCATE(P(NBRUN,NPMAX))
 ALLOCATE(MOYU(NBLEVL(2),NPMAX))
 ALLOCATE(MOYV(NBLEVL(2),NPMAX))
@@ -162,7 +162,7 @@ DO JRUN=0, NBCL
     CALL PBCLOSE(IFILE, KRET)
     PRINT*,"ERR PBOPEN"
     CALL ABOR1('ERREUR : PBOPEN')
-    STOP 
+    STOP
   ENDIF
   print*,JRUN,"  ",CNAME(JRUN)
   ILENB = JPACK
@@ -176,7 +176,7 @@ DO JRUN=0, NBCL
       IF(KRET<0) THEN
         IF(KRET==-1) THEN
            PRINT*,"LEC TERMINEE - NB CHMPS LUS = ",JCOUNT
-	   EXIT
+           EXIT
         ELSE
            PRINT*,"ERREUR SUR FICH NUM",JRUN
            PRINT*,"ERREUR SUR CHAMP NUM",JCOUNT
@@ -189,8 +189,8 @@ DO JRUN=0, NBCL
       CALL GRIBEX (ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,&
      &ZSEC3,ISEC4,XTAB,IPUNP,INBUFF,ILENB,&
      &IWORD,YOPER,IERR)
-     
-     
+
+
      IF(IERR==-6) THEN
          PRINT*,"OK",JCOUNT
      ENDIF
@@ -204,8 +204,8 @@ DO JRUN=0, NBCL
        EXIT
      ENDIF
       TYPNIV=ISEC1(7)
-      
-      
+
+
       SELECT CASE (ISEC1(6))
         CASE (33,131)
           IF ( JRUN == 0 ) THEN
@@ -213,21 +213,21 @@ DO JRUN=0, NBCL
           ELSE
             U(JRUN,JLEV,:)=XTAB
           ENDIF
-	  
+
         CASE (34,132)
           IF ( JRUN == 0 ) THEN
             SIGMAV(JLEV,:)=XTAB
           ELSE
             V(JRUN,JLEV,:)=XTAB
           ENDIF
-	  
+
         CASE (11,130)
           IF ( JRUN == 0 ) THEN
             SIGMAT(JLEV,:)=XTAB
           ELSE
             T(JRUN,JLEV,:)=XTAB
           ENDIF
-	 
+
         CASE (2)
           P(JRUN,:)=0
           WHERE ( XTAB > 0 ) P(JRUN,:)=LOG(XTAB)
@@ -237,14 +237,14 @@ DO JRUN=0, NBCL
           ELSE
             P(JRUN,:)=XTAB
           ENDIF
-		
+
       END SELECT
   ENDDO
   CALL PBCLOSE(IFILE, KRET)
   IF(MYER< 0) THEN
     PRINT*,"ERR PBGRIB"
     CALL ABOR1('ERREUR : PBGRIB')
-    STOP 
+    STOP
   ELSE
     PRINT*,"FIC",JRUN,"NB CH",JCOUNT
   ENDIF
@@ -273,7 +273,7 @@ ELSE
     NBCL=NBCL+1
   ENDDO
 ENDIF
-  
+
 
 
 
@@ -316,9 +316,9 @@ DO WHILE ( TEST==0 )
     T(JRUN,:,:)=T(1,:,:)-PCOEFF*PERTT((JRUN-NBPERT),:,:)
     P(JRUN,:)=P(1,:)-PCOEFF*PERTP((JRUN-NBPERT),:)
   ENDDO
-  
-  
-  JPOINT=0_JPIM 
+
+
+  JPOINT=0_JPIM
   MYER=0_JPIM
   MYERT=0_JPIM
   PRINT*,"MYER",MYER
@@ -331,11 +331,11 @@ DO WHILE ( TEST==0 )
         DISPU(JLEV,JPOINT)=SQRT(SUM((MOYU(JLEV,JPOINT)-U(:,JLEV,JP))**2)/NBRUN)
         DISPV(JLEV,JPOINT)=SQRT(SUM((MOYV(JLEV,JPOINT)-V(:,JLEV,JP))**2)/NBRUN)
         DISPT(JLEV,JPOINT)=SQRT(SUM((MOYT(JLEV,JPOINT)-T(:,JLEV,JP))**2)/NBRUN)
-	
-		
+
+
         IF ( DISPT(JLEV,JPOINT) > RCT*SIGMAT(JLEV,JPOINT) ) THEN
           IF(LVERB) THEN
-	    print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
+            print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
           ENDIF
           TEST=0_JPIM
           MYERT=1_JPIM
@@ -414,4 +414,4 @@ ELSE
 ENDIF
 CLOSE(4)
   print*,'Fin COMBI_STAT'
-END 
+END

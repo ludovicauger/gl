@@ -260,7 +260,7 @@ ENDIF
 
 ierr=0
 call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 , &
- & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr) 
+ & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
 
 if(ierr /= 0)  then
   print*,'bufrex : error=',ierr
@@ -273,7 +273,7 @@ if(ksec3(3) == 0) then
 ENDIF
 !   Set number of variables for geostationary radiances
 !   ---------------------------------------------------
-   
+
 if(ksec1(7) >= 190  ) then
  number_of_variables=3
 ! number_of_variables=1
@@ -334,7 +334,7 @@ if( thinning > 1 ) then
   kbufl=iword*nbytpw
   call bufren(ksec0,ksec1,ksec2,ksec3,ksec4, &
    & ktdlen,ktdlst,kdlen,kdata,kel,kvals, &
-   & values1,cvals,kbufl,kbuff,ierr) 
+   & values1,cvals,kbufl,kbuff,ierr)
   if(ierr > 0 ) then
     print*,'bufren error ', ierr
     call bexit(2)
@@ -422,9 +422,9 @@ rad_offset=nrows_rad
 radbody_offset=nrows_radbody
 errstat_offset=nrows_errstat
 
-    
+
 if(ksec1(7) == 190 ) then
-      
+
   number_of_levels=8
 else
   print*,'Unexpected obs type ',ksec1(7)
@@ -457,11 +457,11 @@ if(.not. allocated(body)) allocate(body(nrows_body, 0:ncols_body))
 body=0
 
 
-nrows_sat=number_of_subsets 
+nrows_sat=number_of_subsets
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
-nrows_rad=number_of_subsets 
+nrows_rad=number_of_subsets
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
 
@@ -491,7 +491,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   Lwrong_zenith = .false.
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
-   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr) 
+   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr)
   if(ierr /= 0) then
     print*,'bubox error'
     call bexit(2)
@@ -524,7 +524,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_002153=0
     i_002154=0
     i_012063=0
-      
+
     i_008023h=0
     i_std=0
     i_operator=0
@@ -584,7 +584,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 006001) i_006001=ix
       if(kboxr(ix) == 005002) i_005002=ix
       if(kboxr(ix) == 006002) i_006002=ix
-        
+
 
 
 !       verical coordinates
@@ -751,7 +751,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     Lwrong_report=.true.
   ENDIF
 
-      
+
  if( ksec1(7) == 190  )then
    if(ibst == 56 .or. ibst == 57) then
     start=67
@@ -766,7 +766,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !     ------------------------
 
   entry_number=0
-  
+
 
   do k=1,number_of_levels
 
@@ -796,7 +796,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     do iy=f_start,f_start+f_inc
        if(kboxr(iy) == 012062) f_012062=iy
     ENDDO
-      
+
     do j=1,size(B_list)
 
       if(B_index(j) == 0) cycle
@@ -833,9 +833,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_002153 /= 0) then
           body(jobs,j_press)=k
         ENDIF
-        body(jobs,j_press_rl)=vals(i_020082) 
-	
-  	body(jobs,j_obsvalue)=vals(i_012063)  
+        body(jobs,j_press_rl)=vals(i_020082)
+
+        body(jobs,j_obsvalue)=vals(i_012063)
 
         if (.not. vals(i_020082)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020082) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
            rad(iobs,idx_rad%r_asr_pclear) = vals(i_020082)      ! amount segment cloud free
@@ -854,15 +854,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         endif
         if (.not. vals(i_020081+4)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081+4) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
            rad(iobs,idx_rad%r_asr_pcloudy_middle)=vals(i_020081+4)    ! cloud amount in segment middle clouds
-        else    
+        else
            rad(iobs,idx_rad%r_asr_pcloudy_middle)=-nvind    ! cloud amount in segment middle clouds
         endif
         if (.not. vals(i_020081+6)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081+6) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
            rad(iobs,idx_rad%r_asr_pcloudy_high)=vals(i_020081+6)    ! cloud amount in segment high clouds
         else
            rad(iobs,idx_rad%r_asr_pcloudy_high)=-nvind   ! cloud amount in segment high clouds
-        endif	
-           
+        endif
+
         errstat(jobs, m_final_obs_error) = -nvind
         errstat(jobs, m_obs_error      ) = -nvind
         if(i_std /= 0) then
@@ -880,7 +880,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
          entry_number=entry_number+1
 
          val= g_rawbt_clear
-!	 val= g_rawbt 
+!         val= g_rawbt
          body(jobs,j_varno)  = val
          if(i_002153  /= 0) then
           body(jobs,j_vertco_type) = g_tovs_cha
@@ -911,7 +911,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
          else
             errstat(jobs, m_repres_error   ) = -nvind
          end if
- 
+
          errstat(jobs, m_pers_error     ) = -nvind
          errstat(jobs, m_fg_error       ) = -nvind
 
@@ -969,7 +969,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 !*AF  if(i == 1) then
   if(Lfirst_subset) then
-   
+
     body_offset=body_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
@@ -1007,7 +1007,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 !*AF  if(i == 1 ) then
   if(Lfirst_subset) then
-    rad_offset=rad_offset 
+    rad_offset=rad_offset
     radbody_offset=radbody_offset
     sat(iobs,k_rad           ) = rad_offset
     sat(iobs,k_rad+1         ) = 1

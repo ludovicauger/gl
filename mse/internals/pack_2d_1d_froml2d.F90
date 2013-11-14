@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -59,7 +59,7 @@ ALLOCATE(G1D(SIZE(O2D)))
 G1D=RESHAPE(O2D, (/ SIZE(O2D) /) )
 !
 DO JI=1,SIZE(O1D,1)
-  O1D(JI) = G1D(KM(JI)) 
+  O1D(JI) = G1D(KM(JI))
 ENDDO
 !
 DEALLOCATE(G1D)

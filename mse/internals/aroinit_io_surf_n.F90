@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -70,10 +70,10 @@ CACTION = HACTION
 !
 !
 !*           initialisation of array dimensions
-! 
+!
 !
 !*           initialisation 1D physical dimension and mask
-! 
+!
 ! ILU est la taille du tableau de COVER (FULL)
 ILU = NKPROMA
 !
