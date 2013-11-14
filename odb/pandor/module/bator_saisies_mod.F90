@@ -451,6 +451,8 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAPW',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_saisielndiapw
 
 !=====================================================================
@@ -630,6 +632,8 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 
 801  format(/,' Warning : double action sur LISTE_LOC : varno ',i3,' ligne ',i3,/)
 802  format(/,' Warning : Incoherence sur LISTE_LOC : ',i3,/)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE bator_saisielnlocw
 

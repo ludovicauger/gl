@@ -174,4 +174,7 @@ ENDIF
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE amv_reassign

@@ -31,7 +31,7 @@
 !               PTOVS_NEW = reseaux tovs
 !     Sortie  : KCRD = KCRD = 0:ok   1:Pb
 !
-!  Appel : 
+!  Appel :
 !      extr_impr.f : EXTR_IMPR_1
 !---------------------------------------------------------------------
 ! 25/10/1999 : V03 : altitude orographie modele
@@ -46,8 +46,10 @@ USE YOMVNMB, ONLY : NVNUMB
 USE YOMDB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+      IMPLICIT NONE
+
       INTEGER, INTENT(IN) :: KNUMSAT,KSENSOR
-      REAL, INTENT (INOUT) :: ROBUTI(40000,1000)                     
+      REAL, INTENT (INOUT) :: ROBUTI(40000,1000)
       INTEGER, INTENT(OUT) :: KCRD
       REAL RSAT(NBMOCMA)
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -55,6 +57,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       INTEGER IOBPNT(NBMOCMA)
       INTEGER JOBS
       CHARACTER CLSAT*3
+      INTEGER :: KSECX,IC,ID,ID1,ID2,IDD,IH,IHH,IMM,IMN,ISS,JO,JW,JSR
+      INTEGER :: INBMES,ISATID,ISCAN,ISENSOR,ITPM,IVNM,IYYYY
+      INTEGER :: NCMFBL,NCMTORB,KROSRES
 
 #include "openmp_obs.h"
 
@@ -68,11 +73,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !  - 1 -  Lecture et impression des donnees generales
 
-      ID=NDATRESO                              ! mid-period date 
+      ID=NDATRESO                              ! mid-period date
       IH=NHRESO                                ! mid-period hour
       DO JSR=1,NBSATCMA
         IF(KNUMSAT == NTSAT(JSR)) THEN
-            INBMES=NTNBOBSAT(JSR)          
+            INBMES=NTNBOBSAT(JSR)
         ENDIF
       ENDDO
 !     CALL EXTR_IMPR_1C_1(KNUMSAT,ID,IH,INBMES)
@@ -113,7 +118,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
       WRITE(*,*)'INBOBS ',INBOBS
       JO=0
-      lecobs : DO JOBS=1,INBOBS 
+      lecobs : DO JOBS=1,INBOBS
 !*AF        ISATID=ROBHDR(JOBS,MDB_IDENT_AT_HDR)
         ISATID=ROBHDR(JOBS,MDB_SATID_AT_SAT)
         ISENSOR=ROBHDR(JOBS,MDBSSIA)
@@ -129,7 +134,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
           CYCLE lecobs
         ENDIF
 
-! date et heure 
+! date et heure
         ID1=INT(ROBHDR(JOBS,MDBDAT))
         ID2=INT(ROBHDR(JOBS,MDBETM))
         IYYYY=ID1/10000         ! year
@@ -138,7 +143,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
         ROBUTI(JO,16+6)=IYYYY
         ROBUTI(JO,17+6)=IMM
         ROBUTI(JO,18+6)=IDD
-        
+
         IHH=ID2/10000         ! hour
         IMN=(ID2-IHH*10000)/100                  ! minute
         ISS=(ID2-IHH*10000-IMN*100)         ! second
@@ -160,18 +165,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
         ROBUTI(JO,165)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! skin temperature
         ROBUTI(JO,168)=SATPRED(JOBS,MDB_T2M) ! T2m
 
-!	IOCH=INT(ROBSAR(IADO+NCMOCH))
-!	ITPM=KBITLU(IOCH,1,10)
-!	IF ( ITPM == NGTHR2) THEN
+!       IOCH=INT(ROBSAR(IADO+NCMOCH))
+!       ITPM=KBITLU(IOCH,1,10)
+!       IF ( ITPM == NGTHR2) THEN
 !          ISCAN = INT(ROBSAR(IADOP+NCMSLC))
-!	  IBOX=MOD(ISCAN,1000)/10
-!	  IMINI=MOD(ISCAN,10)
-!	  ROBUTI(JO,12+6) = 3*(MOD(IBOX-1,6))+MOD(IMINI-1,3)+1
-!	  IF ((IBOX < 1).OR.(IBOX > 30)) ROBUTI(JO,12+6) = -999
-!	  IF ((IMINI < 1).OR.(IMINI > 6)) ROBUTI(JO,12+6) = -999
-!	  IS=ROBUTI(JO,12+6)           
-!	  IF ((IS < 1).OR.(IS > 18)) ROBUTI(JO,12+6) = -999
-!	ELSE IF ( ITPM == NGTHR1) THEN
+!          IBOX=MOD(ISCAN,1000)/10
+!          IMINI=MOD(ISCAN,10)
+!          ROBUTI(JO,12+6) = 3*(MOD(IBOX-1,6))+MOD(IMINI-1,3)+1
+!       IF ((IBOX < 1).OR.(IBOX > 30)) ROBUTI(JO,12+6) = -999
+!       IF ((IMINI < 1).OR.(IMINI > 6)) ROBUTI(JO,12+6) = -999
+!          IS=ROBUTI(JO,12+6)
+!       IF ((IS < 1).OR.(IS > 18)) ROBUTI(JO,12+6) = -999
+!       ELSE IF ( ITPM == NGTHR1) THEN
 !         ISCAN = INT(ROBSAR(IADOP+NCMSLC))
 !         ISCAN=MOD(ISCAN,100)
 !         IF ((ISCAN > 56) .OR. (ISCAN < 1)) THEN
@@ -189,10 +194,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
 ! lecture directe des predicteurs
-!	IPOS=NCM11DL+NBNIMOD*NBVALMOD
-!	DO J=1,JP_NBPRED
-!	  PTOVS_NEW(JO)%PREDE(J)=ROBSAR(IADOP-1+IPOS+8+J)
-!	ENDDO
+!       IPOS=NCM11DL+NBNIMOD*NBVALMOD
+!       DO J=1,JP_NBPRED
+!         PTOVS_NEW(JO)%PREDE(J)=ROBSAR(IADOP-1+IPOS+8+J)
+!       ENDDO
 
 !       Get predictors
 !       DO I=1,KSECX
@@ -202,16 +207,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
         ROBUTI(JO,600)=SATPRED(JOBS,MDB_LSM)  ! land/sea mask
         ROBUTI(JO,601)=SATPRED(JOBS,MDB_OROGRAPHY)  ! orog
         ROBUTI(JO,602)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))  ! first guess surface T
-        ROBUTI(JO,603)=SATPRED(JOBS,MDB_SNOW_DEPTH)  
+        ROBUTI(JO,603)=SATPRED(JOBS,MDB_SNOW_DEPTH)
         ROBUTI(JO,604)=SATPRED(JOBS,MDB_SURFACE_CLASS)
         ROBUTI(JO,605)=SATPRED(JOBS,MDB_T2M)  ! 2m T
         ROBUTI(JO,606)=SATPRED(JOBS,MDB_ALBEDO) ! albedo
         ROBUTI(JO,607)=SATPRED(JOBS,MDB_WINDSPEED10M)  ! surface wind speed
-        ROBUTI(JO,612)=SATPRED(JOBS,MDB_SKINTEMPER_AT_RADIANCE) !       
+        ROBUTI(JO,612)=SATPRED(JOBS,MDB_SKINTEMPER_AT_RADIANCE) !
 !*AF 25/10/2010 I am not sure what is needed here; check with MF
         ROBUTI(JO,613)=SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! after minimisation surface T ???
-        ROBUTI(JO,614)=SATPRED(JOBS,MDB_CLDPTOP3_AT_RADIANCE) ! pred5 
-        ROBUTI(JO,615)=SATPRED(JOBS,MDB_CLDNE3_AT_RADIANCE) ! pred6 
+        ROBUTI(JO,614)=SATPRED(JOBS,MDB_CLDPTOP3_AT_RADIANCE) ! pred5
+        ROBUTI(JO,615)=SATPRED(JOBS,MDB_CLDNE3_AT_RADIANCE) ! pred6
 
 !         ATOVS                                 SSMI
 !         +++++                                 ++++
@@ -224,12 +229,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !       INBW=INT(ROBSAR(IADO+NCMNLV))    ! nb wagon de l'obs
 !       IHLN=INT(ROBSAR(IADO+NCMHLN))    ! longueur loco
 !       IBLN=INT(ROBSAR(IADO+NCMBLN))    ! longueur wagon
-        
+
         lecwagon : DO JW=MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
           IVNM=INT(ROBODY(JW,MDBVNM))    ! type d'obs
           IF(IVNM == NVNUMB(50)) THEN      ! type d'obs
             IC=INT(ROBODY(JW,MDBPPP))    ! channel number
-	    IF(IC /= 0) THEN
+            IF(IC /= 0) THEN
               ROBUTI(JO,200+IC-1)=ROBODY(JW,MDBVAR)                     ! observed Tb
               ROBUTI(JO,300+IC-1)=ROBODY(JW,MDBTORBA)                   ! bias
 !             ROBUTI(JO,400+IC-1)=ROBODY(JW,MDBOMF)+ROBODY(JW,MDBTORBA) ! obs-guess raw difference
@@ -239,7 +244,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !!!!
               ROBUTI(JO,400+IC-1)=ROBODY(JW,MDBOMF) ! obs-guess raw difference
               ROBUTI(JO,500+IC-1)=ROBODY(JW,MDBOMN) ! obs-analysis raw difference
-	    ENDIF
+            ENDIF
           ENDIF
         ENDDO lecwagon
 
@@ -260,9 +265,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  900  CONTINUE
 
       IF (KCRD.EQ.1) WRITE(NULOUT,9001) KNUMSAT
-      IF (KCRD.EQ.2) WRITE(NULOUT,9002) 
+      IF (KCRD.EQ.2) WRITE(NULOUT,9002)
       IF (LHOOK) CALL DR_HOOK('EXTR_LEC_1C',1,ZHOOK_HANDLE)
 
       RETURN
+
+#include "openmp_obs_undef.h"
 
       END SUBROUTINE EXTR_LEC_1C

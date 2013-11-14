@@ -156,5 +156,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYTL',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSZEN_DELAYTL
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE GPSZEN_DELAYTL

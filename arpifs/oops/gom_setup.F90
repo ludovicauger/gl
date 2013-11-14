@@ -15,7 +15,8 @@ USE YOMOBS,   ONLY : NOBSHOR
 USE YOMDB
 
 !--------------------------------
-
+IMPLICIT NONE
+!
 TYPE(TYPE_GOM), INTENT(INOUT) :: GOM
 INTEGER(KIND=JPIM) :: IRET,INFO(1)
 REAL(KIND=JPRB) :: ZINFO(1)
@@ -35,7 +36,9 @@ IF (LHOOK) CALL DR_HOOK('GOM_SETUP',0,ZHOOK_HANDLE)
 CALL GETDB('TIME_INFO', 0, IRET, INFO, 0, ZINFO,0,&
  & -1, -1, -1, -1, -1, -1)
 
-write(0,*)'IRET=',IRET,MDB_numtsl_AT_desc,ROBDDR(1,1:)
+!RJ: not compatible with yomdb_defs.h; told ya this will start one day
+!RJ write(0,*)'IRET=',IRET,MDB_numtsl_AT_desc,ROBDDR(1,1:)
+write(0,*)'IRET=',IRET,MDB_NUMTSL_AT_DESC,ROBDDR(1,1:)
 NACTIM=ROBDDR(1,5)
 write(0,*)'NACTIM=',NACTIM
 
@@ -61,6 +64,9 @@ IF(NCONF==131) LAEOLUSAMD=.false. ! for Min: Set by suvar from NAMVAR in namelis
 CALL SUGOMS(GOM,.FALSE.) 
 
 IF (LHOOK) CALL DR_HOOK('GOM_SETUP',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GOM_SETUP
 
 !-----------------------------------------------------------------------

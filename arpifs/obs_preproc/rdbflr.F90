@@ -106,4 +106,7 @@ IF(KFRALT > KRDBMX) KRDBMX = KFRALT
 !        3.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('RDBFLR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE RDBFLR

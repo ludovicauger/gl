@@ -202,5 +202,7 @@ CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',1,ZHOOK_HANDLE)
-END SUBROUTINE WRITEOBA
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE WRITEOBA

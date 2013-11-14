@@ -231,5 +231,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DTL',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpsro_2dTL
+#include "openmp_obs_undef.h"
 
+END SUBROUTINE gpsro_2dTL

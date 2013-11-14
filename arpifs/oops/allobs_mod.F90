@@ -607,6 +607,8 @@ NSETOT=0
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_MOD:CONSTS',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CONSTS
 
 ! ------------------------------------------------------------------------------
@@ -691,6 +693,9 @@ CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
 !CALL CLOSEDB(.TRUE.)
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_MOD:SET_KSET',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SET_KSET
 
 ! ------------------------------------------------------------------------------

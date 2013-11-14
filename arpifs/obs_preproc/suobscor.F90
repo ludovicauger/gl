@@ -88,6 +88,7 @@ INTEGER(KIND=JPIM) :: IULTMP
 #include "suobscor_resol.intfb.h"
 #include "sutrans.intfb.h"
 #include "openmp_obs.h"
+
 IF (LHOOK) CALL DR_HOOK('SUOBSCOR',0,ZHOOK_HANDLE)
 ! 1. Get observations from odb
 !    -------------------------
@@ -837,4 +838,7 @@ ELSE      ! NUPTRA>0: eigen-vectors in ccma, the rest from obscor.aux.dat
   CALL FREE_LUN(IULTMP)
 ENDIF
 IF (LHOOK) CALL DR_HOOK('SUOBSCOR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SUOBSCOR

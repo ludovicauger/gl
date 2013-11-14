@@ -126,4 +126,7 @@ ROBODY(KPOINT,MDB_LEVEL_AT_CONV_BODY) = KLEVID
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('PILOTBE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PILOTBE

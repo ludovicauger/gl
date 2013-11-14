@@ -155,4 +155,7 @@ ENDIF
 
 
 IF (LHOOK) CALL DR_HOOK('HRADP_ML_AD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HRADP_ML_AD

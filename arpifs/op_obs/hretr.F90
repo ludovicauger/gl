@@ -2461,5 +2461,7 @@ CALL PUTDB('HRETR', NUPTRA, IRET, INFO, 0,ZINFO,0)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HRETR',1,ZHOOK_HANDLE)
-END SUBROUTINE HRETR
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE HRETR

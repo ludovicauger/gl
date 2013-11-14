@@ -470,4 +470,6 @@ endif
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE update_obsdb

@@ -308,4 +308,7 @@ CALL ACHMTAD(1,ILEN,KDLEN,KFLEVG,&
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSACAD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PPOBSACAD

@@ -2651,4 +2651,6 @@ IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE delayed_init
 
+#include "inumtdef_undef.h"
+
 END SUBROUTINE ctxinitdb

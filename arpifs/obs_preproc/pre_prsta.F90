@@ -282,4 +282,7 @@ NDEPEX (:,:) = NDEPEX (:,:) + I_NDEPEX (:,:)
 
 6 CONTINUE
 IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PRE_PRSTA

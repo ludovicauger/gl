@@ -2807,5 +2807,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HOP',1,ZHOOK_HANDLE)
-END SUBROUTINE HOP
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE HOP

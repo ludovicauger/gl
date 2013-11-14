@@ -55,5 +55,7 @@ CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MONITORING_SUMMARY',1,ZHOOK_HANDLE)
-END SUBROUTINE MONITORING_SUMMARY
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE MONITORING_SUMMARY

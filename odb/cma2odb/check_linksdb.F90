@@ -130,4 +130,6 @@ if (.not.LLokay) then
 endif
 IF (LHOOK) CALL DR_HOOK('CHECK_LINKSDB',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE check_linksdb

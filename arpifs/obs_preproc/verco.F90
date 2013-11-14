@@ -449,4 +449,7 @@ ENDDO OBS_LOOP
 !                 ------
 7 CONTINUE
 IF (LHOOK) CALL DR_HOOK('VERCO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE VERCO

@@ -226,4 +226,7 @@ DEALLOCATE(IRAND)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('THIN_RED_PRESORT',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE THIN_RED_PRESORT

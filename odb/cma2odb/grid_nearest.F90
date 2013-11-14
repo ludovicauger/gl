@@ -270,5 +270,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   !end do
   
   IF (LHOOK) CALL DR_HOOK('GRID_NEAREST',1,ZHOOK_HANDLE)
-  
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GRID_NEAREST

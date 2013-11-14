@@ -1157,4 +1157,7 @@ endif
 IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_SETUP_TOVSCV',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_setup_tovscv
 
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE getdb

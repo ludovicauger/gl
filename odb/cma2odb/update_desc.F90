@@ -64,4 +64,6 @@ endif
 CALL putdb('UPDATE_DESC', iversion, iret, info, 0, zinfo, 0)
 IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE update_desc

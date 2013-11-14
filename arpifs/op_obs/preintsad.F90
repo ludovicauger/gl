@@ -345,4 +345,7 @@ ENDDO
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('PREINTSAD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PREINTSAD

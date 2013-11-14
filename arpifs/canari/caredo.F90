@@ -327,4 +327,7 @@ CALL PUTDB('CAREDO',0,IRET,INFO,0,ZINFO,0)
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('CAREDO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAREDO

@@ -371,4 +371,6 @@ enddo
 IF (LHOOK) CALL DR_HOOK('REVMATCHUP_BODY',1,ZHOOK_HANDLE)
 END SUBROUTINE revmatchup_body
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE revmatchupdb

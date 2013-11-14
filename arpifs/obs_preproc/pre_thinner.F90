@@ -658,4 +658,7 @@ IF(LALLOPR) WRITE(NULOUT,9991) 'ZKEY     '
 !                 ------
 8 CONTINUE
 IF (LHOOK) CALL DR_HOOK('PRE_THINNER',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PRE_THINNER

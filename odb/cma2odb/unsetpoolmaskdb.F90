@@ -23,4 +23,6 @@ endif
 
 IF (LHOOK) CALL DR_HOOK('UNSETPOOLMASKDB',1,ZHOOK_HANDLE)
 
+#include "itdef_undef.h"
+
 END SUBROUTINE unsetpoolmaskdb

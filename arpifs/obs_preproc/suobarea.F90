@@ -290,4 +290,7 @@ CALL PUTDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0)
 CALL GSTATS(1799,1)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SUOBAREA

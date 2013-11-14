@@ -428,4 +428,6 @@ if (associated(ROBAUX(iicase))) then
 endif
 END SUBROUTINE dput_robaux
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE ctxputdb

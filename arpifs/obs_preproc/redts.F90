@@ -158,4 +158,7 @@ ENDDO DAT_LOOP2
 !                 ------
 3 CONTINUE
 IF (LHOOK) CALL DR_HOOK('REDTS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDTS

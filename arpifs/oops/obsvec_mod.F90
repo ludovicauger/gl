@@ -585,6 +585,8 @@ IF (ASSOCIATED(SELF%VAL).and.SELF%ISIZE>0) CALL MINMAX(SELF)
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:READ_OBSVEC',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE READ_OBSVEC
 
 ! ------------------------------------------------------------------------------
@@ -638,6 +640,8 @@ DO ISET=1,NSETOT
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:GETSIZE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE GETSIZE
 
@@ -756,6 +760,8 @@ ELSE
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:WRITE_OBSVEC',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE WRITE_OBSVEC
 

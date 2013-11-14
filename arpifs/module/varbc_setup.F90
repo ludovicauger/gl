@@ -1209,6 +1209,8 @@ IF (LREPRO4DVAR) DEALLOCATE(zsfoesq_comp)
 
 IF (lhook) CALL dr_hook('VarBCsetup:data_stats',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE data_stats   
 !-----------------------------------------------------------------------------
 
@@ -2064,6 +2066,8 @@ DEALLOCATE(NHSTFGDEP_COMP)
 
 IF (lhook) CALL dr_hook('VarBCsetup:mode_histogram',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE mode_histogram
 !-----------------------------------------------------------------------------
 
@@ -2111,6 +2115,8 @@ ENDDO
 CALL PUTDB('VARBC_MODE_HIST',0,iret,info,0,zinfo,0)
 
 IF (lhook) CALL dr_hook('VarBCsetup:mode_obs',1,zhook_handle)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE mode_obs
 !-----------------------------------------------------------------------------

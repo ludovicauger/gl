@@ -390,4 +390,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('RAD1CIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE RAD1CIN

@@ -11,4 +11,7 @@ INTEGER(KIND=JPIM) :: IRETCODE
 #include "itdef.h"
 
 CALL cmdb_set(CDNAME, KOLIDX, it, IRETCODE)
+
+#include "itdef_undef.h"
+
 END SUBROUTINE MAPDB

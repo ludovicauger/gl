@@ -452,4 +452,6 @@ endif
 
 End Subroutine average_latlon
 
+#include "openmp_obs_undef.h"
+
 end SUBROUTINE create_averaged_values

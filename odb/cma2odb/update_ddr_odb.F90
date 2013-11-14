@@ -95,4 +95,6 @@ deallocate(mypools)
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE update_ddr_odb

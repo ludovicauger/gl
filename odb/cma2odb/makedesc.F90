@@ -83,4 +83,6 @@ ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = len_timeslot_index
 CALL PUTATDB('@DESC', -1, INFO, 2)
 IF (LHOOK) CALL DR_HOOK('MAKEDESC',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE makedesc

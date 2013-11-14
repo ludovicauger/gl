@@ -680,6 +680,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRLOCO',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_ecrloco
 
 !======================================================================
@@ -1377,6 +1379,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 401 format(' Type d''obs. : ',I2,'   obs. numero ',I5, &
  & '   code parametre : ',I3)  
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_ecrbody
 
 !======================================================================
@@ -1559,6 +1563,8 @@ SUBROUTINE bator_ecrerrstat(kpool)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRERRSTAT',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_ecrerrstat
 
 !=======================================================================
@@ -1670,6 +1676,8 @@ SUBROUTINE bator_ecrgene(kpool)
 !  CALL putatdb('@DDRS',-1,info,2) 
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRGENE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE bator_ecrgene
 
@@ -1827,7 +1835,9 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
 !TEST    SATHDR(:,:) = 0  pas top
     CALL putatdb('@SATHDR',-1,info,3)
   ENDIF
-  
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_tables_sat
 
 

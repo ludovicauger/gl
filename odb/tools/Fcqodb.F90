@@ -88,5 +88,7 @@ IF (LHOOK) CALL DR_HOOK('FCQODB',1,ZHOOK_HANDLE)
 
 901  write(NULOUT,9001) ierr
 
+#include "openmp_obs_undef.h"
+
 END PROGRAM fcqodb
 
