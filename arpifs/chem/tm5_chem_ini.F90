@@ -919,7 +919,7 @@ CONTAINS
     IMPLICIT NONE
     REAL(KIND=JPRB)            :: ZFARR
     ! Note: these don't have KIND=JPRB as I give numbers directly in 'real'... to be adapted?! 
-    REAL(KIND=JPRM),INTENT(IN)            :: PRX1,PER            
+    REAL,INTENT(IN)            :: PRX1,PER
     REAL(KIND=JPRB),INTENT(IN) :: PTREC            
     !
     ZFARR=PRX1*exp(PER*PTREC)
