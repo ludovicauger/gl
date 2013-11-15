@@ -1,73 +1,59 @@
-      SUBROUTINE diacov(pcov,kdim,nflev,nsmax,ndgl,ppdeltax,            &
-     &                  jlogmax,kintlev,kintl,cdtit,cdtag)
-!
-!          diagnose a set of vertical covariances=f(n)
-!          where n is the total wave number, usually noted kstar.
-!
-!        kintlev(klev) = a list of levels at which to produce cross-sections.
-!                cdtit = comment string for the cov matrix
-!                cdtag = short string to name output files
-!        if kdim>nflev we assume index nflev+1 is the ln of surf pressure.
-!
-!        Author : F. Bouttier ECMWF Oct 96     upgraded Apr 97
-!        Modification: 98-03-03 L. Berre: adaptation to ALADIN
-!
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!
-      IMPLICIT NONE
-!
-      REAL(KIND=JPRB) :: ppL
-! new array for logarithmic plot
-      REAL(KIND=JPRB) :: pcovlog(kdim,kdim,0:jlogmax)
+      SUBROUTINE diacov(pcov,kdim,nflev,nsmax,ndgl,ppdeltax,
+     s                  jlogmax,kintlev,kintl,cdtit,cdtag)
+c
+c          diagnose a set of vertical covariances=f(n)
+c          where n is the total wave number, usually noted kstar.
+c
+c        kintlev(klev) = a list of levels at which to produce cross-sections.
+c                cdtit = comment string for the cov matrix
+c                cdtag = short string to name output files
+c        if kdim>nflev we assume index nflev+1 is the ln of surf pressure.
+c
+c        Author : F. Bouttier ECMWF Oct 96     upgraded Apr 97
+c        Modification: 98-03-03 L. Berre: adaptation to ALADIN
+c
 
-      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
-      INTEGER(KIND=JPIM) :: KDIM
-      INTEGER(KIND=JPIM) :: NFLEV
-      INTEGER(KIND=JPIM) :: NSMAX
-      INTEGER(KIND=JPIM) :: NDGL
-      INTEGER(KIND=JPIM) :: JLOGMAX
-      REAL(KIND=JPRB) :: pcov(kdim,kdim,0:nsmax)
-      REAL(KIND=JPRB) :: zcorsp(0:nsmax),zvar
-      REAL(KIND=JPRB) :: zpp(nflev,nflev)
-      INTEGER(KIND=JPIM) :: kintl
-      INTEGER(KIND=JPIM) :: kintlev(nflev)
-      INTEGER(KIND=JPIM) :: nsdiag
-      CHARACTER(LEN=*) :: cdtit
-      CHARACTER(LEN=*) :: cdtag
-      CHARACTER(LEN=2) :: clev
-      CHARACTER(LEN=20) :: cfile
-      INTEGER(KIND=JPIM) :: IK,IL,JJ,JK,JL,JLOG,JN
-      REAL(KIND=JPRB) :: PPDELTAX
-      REAL(KIND=JPRB) :: ZLSC,ZUNIT,ZVARP,ZVARLAP,ZZZ
+      real ppL
+c new array for logarithmic plot
+      real pcovlog(kdim,kdim,0:jlogmax)
 
-! new variables for the length scales calculations
-      REAL(KIND=JPRB) :: pcovlap(0:nsmax)
-      REAL(KIND=JPRB) :: zk
-!
-!     ccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-!
-      nsdiag=nsmax
-!
-      ppL=ndgl*ppdeltax/1000.0_JPRB
-!
-!        0. Calculate 3D-logarithmic arrays
-!
+      parameter(jplun=67)
+      real pcov(kdim,kdim,0:nsmax)
+      real zcorsp(0:nsmax),zvar
+      real zpp(nflev,nflev)
+      integer kintl,kintlev(nflev)
+      integer nsdiag
+      character(len=*) :: cdtit,cdtag
+      character clev*2,cfile*20
+
+c new variables for the length scales calculations
+      real pcovlap(0:nsmax)
+      real zk
+c
+c     ccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+c
+      nsdiag=nsmax    
+c
+      ppL=ndgl*ppdeltax/1000.
+c
+c        0. Calculate 3D-logarithmic arrays
+c
       print*,'!!!PB diacov : jlogmax : ',jlogmax
       do jlog=0,jlogmax
-        zk=exp(jlog/10.0_JPRB)
+        zk=exp(jlog/10.)
         ik=int(zk)
       print*,'!!!PB diacov : jlog, ik, nsmax : ',jlog,ik,nsmax
         if (ik.lt.nsmax) then
-          pcovlog(:,:,jlog)= (ik+1-zk) * pcov(:,:,ik  ) +               &
-     &                       (zk-ik)   * pcov(:,:,ik+1)
+          pcovlog(:,:,jlog)= (ik+1-zk) * pcov(:,:,ik  ) +
+     1                       (zk-ik)   * pcov(:,:,ik+1)
         else
           pcovlog(:,:,jlog)= pcov(:,:,ik)
         endif
       enddo
 
-!
-!        1. Plot spectral average of vertical correlations
-!
+c
+c        1. Plot spectral average of vertical correlations
+c
 
       do jj=1,nflev
         do jk=1,nflev
@@ -79,34 +65,34 @@
       print*,'   write average vertical correls on file ',cfile
       open(jplun,file=cfile)
       write(jplun,*) nflev,nflev,1,1,nflev,nflev
-      write(jplun,*) ' ''model level'',''model level'', ',              &
-     &               ' ''average ',cdtit,' cors'''
+      write(jplun,*) ' ''model level'',''model level'', ',
+     1               ' ''average ',cdtit,' cors'''
       do jj=1,nflev
-        write(jplun,*) (zpp(jj,jk)/                                     &
-     &           sqrt(zpp(jj,jj)*zpp(jk,jk)),jk=nflev,1,-1)
+        write(jplun,*) (zpp(jj,jk)/
+     1           sqrt(zpp(jj,jj)*zpp(jk,jk)),jk=nflev,1,-1)
       enddo
       close(jplun)
 
-!
-!        1.5. Plot vertical standard deviation profile
-!
+c
+c        1.5. Plot vertical standard deviation profile
+c
       cfile='stdav'//cdtag//'.y'
       print*,'   write total vert stdev profile on ',cfile
       open(jplun,file=cfile)
       write(jplun,*) ' ''model level'','' standard dev '' '
       write(jplun,*) ' ''vert stdev profile of ',cdtit,''' '
       do jl=1,nflev
-        write(jplun,fmt='(i4,2x,g15.6)')                                &
-     &            jl,sqrt(zpp(jl,jl))
+        write(jplun,fmt='(i4,2x,g15.6)')
+     1            jl,sqrt(zpp(jl,jl))
       enddo
       close(jplun)
       if(kdim==nflev+1)then
-        print*,' Ps stdev (hPa):',                                      &
-     &         sqrt(sum(pcov(nflev+1,nflev+1,:)) )*1013.0_JPRB
+        print*,' Ps stdev (hPa):',
+     1         sqrt(sum(pcov(nflev+1,nflev+1,:)) )*1013.
       endif
-!
-!        1.75. Plot length scale profile
-!
+c
+c        1.75. Plot length scale profile
+c
 
       cfile='lsc'//cdtag//'.y'
       print*,'   write length scale profile on ',cfile
@@ -115,58 +101,56 @@
       write(jplun,*) ' ''length scale profile of ',cdtit,''' '
       do jl=1,nflev
 
-        zvar=2.0_JPRB*sum(pcov(jl,jl,:))
+        zvar=2.*sum(pcov(jl,jl,:))
 
         do jn=0,nsmax
-          pcovlap(jn)= (REAL(jn,KIND=JPRB)**2) * pcov(jl,jl,jn)
+          pcovlap(jn)= (float(jn)**2) * pcov(jl,jl,jn)
         enddo
 
         zvarlap=sum(pcovlap(:))
 
-        zlsc = ( (2.0_JPRB*nsmax+2.0_JPRB)*                             &
-     &            ppdeltax/(4.0_JPRB*asin(1.0_JPRB)) )                  &
-     &       * sqrt(zvar/zvarlap)
+        zlsc = ( (2.*nsmax+2.)*ppdeltax/(4.*asin(1.)) )
+     1       * sqrt(zvar/zvarlap)
 
-        write(jplun,fmt='(i4,2x,g15.6)')                                &
-     &            jl,zlsc
+        write(jplun,fmt='(i4,2x,g15.6)')
+     1            jl,zlsc
       enddo
 
       if(kdim==nflev+1)then
-        zvar=2.0_JPRB*sum(pcov(nflev+1,nflev+1,:))
+        zvar=2.*sum(pcov(nflev+1,nflev+1,:))
         do jn=0,nsmax
-          pcovlap(jn)= (REAL(jn,KIND=JPRB)**2)*pcov(nflev+1,nflev+1,jn)
+          pcovlap(jn)= (float(jn)**2) * pcov(nflev+1,nflev+1,jn)
         enddo
         zvarlap=sum(pcovlap(:))
-        zlsc = ( (2.0_JPRB*nsmax+2.0_JPRB)*                             &
-     &            ppdeltax/(4.0_JPRB*asin(1.0_JPRB)) )                  &
-     &       * sqrt(zvar/zvarlap)
-        write(jplun,fmt='(i4,2x,g15.6)')                                &
-     &            nflev,zlsc
+        zlsc = ( (2.*nsmax+2.)*ppdeltax/(4.*asin(1.)) ) 
+     1       * sqrt(zvar/zvarlap)
+        write(jplun,fmt='(i4,2x,g15.6)')
+     1            nflev,zlsc
       endif
 
       close(jplun)
 
-!
-!
-!        2. Plot standard error spectral and vertical distribution
-!
+c
+c
+c        2. Plot standard error spectral and vertical distribution
+c
       cfile='stdev'//cdtag//'.xy'
       print*,'   write standard errors on file ',cfile
       open(jplun,file=cfile)
       write(jplun,*) nsmax+1,nflev,0,1,nsmax,nflev
       if((cdtag=='v').or.(cdtag=='d').or.(cdtag=='du'))then
-        zunit=1.E-6_JPRB
-        write(jplun,*) ' ''wavenumber n'',''model level'', ',           &
-     &               ' ''',cdtit,' stdev/1.E-6'''
+        zunit=1.E-6
+        write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1               ' ''',cdtit,' stdev/1.E-6'''
       else
         if((cdtag=='q').or.(cdtag=='qu'))then
-          zunit=1.E-5_JPRB
-          write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
-     &               ' ''',cdtit,' stdev/1.E-5'''
+          zunit=1.E-5
+          write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1               ' ''',cdtit,' stdev/1.E-5'''
         else
-          zunit=1.0_JPRB
-          write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
-     &               ' ''',cdtit,' stdev'''
+          zunit=1.
+          write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1               ' ''',cdtit,' stdev'''
         endif
       endif
       do jj=1,nflev
@@ -174,29 +158,28 @@
       enddo
       close(jplun)
 
-!
-!        2.75 Plot standard error spectral and vertical distribution
-!             as a function of logarithmic horizontal scale
-!
+c
+c        2.75 Plot standard error spectral and vertical distribution
+c             as a function of logarithmic horizontal scale
+c
       cfile='stdevlog'//cdtag//'.xy'
       print*,'   write standard errors on file ',cfile
       open(jplun,file=cfile)
-      write(jplun,*) jlogmax+1,nflev,                                   &
-     &                ppL/4.0_JPRB,1,ppL/                               &
-     ^                   (4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
+      write(jplun,*) jlogmax+1,nflev,
+     1                ppL/4.,1,ppL/(4.*exp(jlogmax/10.)),nflev
       if((cdtag=='v').or.(cdtag=='d').or.(cdtag=='du'))then
-        zunit=1.E-6_JPRB
-        write(jplun,*) ' ''horizontal scale in km'',''model level'', ', &
-     &               ' ''',cdtit,' stdev/1.E-6'''
+        zunit=1.E-6
+        write(jplun,*) ' ''horizontal scale in km'',''model level'', ',
+     1               ' ''',cdtit,' stdev/1.E-6'''
       else
         if((cdtag=='q').or.(cdtag=='qu'))then
-          zunit=1.E-5_JPRB
-          write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
-     &               ' ''',cdtit,' stdev/1.E-5'''
+          zunit=1.E-5
+          write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1               ' ''',cdtit,' stdev/1.E-5'''
         else
-          zunit=1.0_JPRB
-          write(jplun,*) ' ''wavenumber n'',''model level'', ',         &
-     &               ' ''',cdtit,' stdev'''
+          zunit=1.
+          write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1               ' ''',cdtit,' stdev'''
         endif
       endif
       do jj=1,nflev
@@ -205,9 +188,9 @@
       close(jplun)
 
 
-!
-!         3. Plot cross-sections of scale-dependent vertical correlations
-!
+c
+c         3. Plot cross-sections of scale-dependent vertical correlations
+c
 
       do jl=1,kintl
         il=kintlev(jl)
@@ -216,54 +199,53 @@
         print*,'   write correls with lev ',clev,', file ',cfile
         open(jplun,file=cfile)
         write(jplun,*) nsmax+1,nflev,0,1,nsmax,nflev
-        write(jplun,*) ' ''wavenumber n'',''model level'', ',           &
-     &                 ' ''',cdtit,' cors at lev ',clev,''''
+        write(jplun,*) ' ''wavenumber n'',''model level'', ', 
+     1                 ' ''',cdtit,' cors at lev ',clev,''''
         do jj=1,nflev
-          write(jplun,*) (pcov(jj,il,jn)/                               &
-     &      max(tiny(zzz),sqrt(pcov(jj,jj,jn)                           &
-     &          *pcov(il,il,jn))),jn=0,nsmax)
+          write(jplun,*) (pcov(jj,il,jn)/
+     1      max(tiny(zzz),sqrt(pcov(jj,jj,jn)
+     2          *pcov(il,il,jn))),jn=0,nsmax)
         enddo
         close(jplun)
       enddo
-!
+c
 
-!
-!         3.75.1 Plot cross-sections of logarithmic
-!                scale-dependent vertical correlations
-!
+c
+c         3.75.1 Plot cross-sections of logarithmic
+c                scale-dependent vertical correlations
+c
 
-!
+c 
       do jl=1,kintl
         il=kintlev(jl)
         write(clev,fmt='(i2.2)') il
         cfile='corlog'//cdtag//clev//'.xy'
         print*,'   write correls with lev ',clev,', file ',cfile
         open(jplun,file=cfile)
-        write(jplun,*) jlogmax+1,nflev,                                 &
-     &           ppL/4.0_JPRB,1,ppL/                                    &
-     &              (4.0_JPRB*exp(jlogmax/10.0_JPRB)),nflev
-        write(jplun,*) ' ''horizontal scale in km'',''model level'', ', &
-     &           ' ''',cdtit,' cors at lev ',clev,''''
+        write(jplun,*) jlogmax+1,nflev,
+     1           ppL/4.,1,ppL/(4.*exp(jlogmax/10.)),nflev
+        write(jplun,*) ' ''horizontal scale in km'',''model level'', ', 
+     1           ' ''',cdtit,' cors at lev ',clev,''''
         do jj=1,nflev
-          write(jplun,*) (pcovlog(jj,il,jn)/                            &
-     &           max(tiny(zzz),sqrt(pcovlog(jj,jj,jn)                   &
-     &              *pcovlog(il,il,jn))),jn=0,jlogmax)
+          write(jplun,*) (pcovlog(jj,il,jn)/
+     1           max(tiny(zzz),sqrt(pcovlog(jj,jj,jn)
+     2              *pcovlog(il,il,jn))),jn=0,jlogmax)
         enddo
         close(jplun)
       enddo
 
-!
-!       4. Plot Ps info if applicable (convert from lnps to ps)
-!
+c
+c       4. Plot Ps info if applicable (convert from lnps to ps)
+c
       if(kdim==nflev+1)then
         cfile='stdevps.y'
         print*,'   write Ps (not lnPs) stdevs on file ',cfile
         open(jplun,file=cfile)
         do jn=0,nsmax
-          write(jplun,*) jn,1013.0_JPRB*sqrt(pcov(nflev+1,nflev+1,jn))
+          write(jplun,*) jn,1013.*sqrt(pcov(nflev+1,nflev+1,jn))
         enddo
         close(jplun)
-!
+c
         cfile='corps.y'
         print*,'   write average T,Ps correls on file ',cfile
         open(jplun,file=cfile)
@@ -271,42 +253,42 @@
         write(jplun,*) ' ''average (T,ps) correlations'' '
         zvarp=sum(pcov(nflev+1,nflev+1,:))
         do jl=1,nflev
-          write(jplun,*) jl,sum(pcov(jl,nflev+1,:))/                    &
-     &                sqrt(sum(pcov(jl,jl,:))*zvarp)
+          write(jplun,*) jl,sum(pcov(jl,nflev+1,:))/
+     1                sqrt(sum(pcov(jl,jl,:))*zvarp)
         enddo
         close(jplun)
-!
+c
         cfile='corps.xy'
         print*,'    write T,Ps correls on file ',cfile
         open(jplun,file=cfile)
         write(jplun,*) nsmax+1,nflev,0,1,nsmax,nflev
-        write(jplun,*) ' ''wavenumber n'',''model level'', ',           &
-     &                 ' ''T,ps cors'''
+        write(jplun,*) ' ''wavenumber n'',''model level'', ',
+     1                 ' ''T,ps cors'''
         do jj=1,nflev
-          write(jplun,*) (pcov(jj,nflev+1,max(jn,1))/                   &
-     &     max(tiny(zzz),sqrt(pcov(jj,jj,max(jn,1))                     &
-     &          *pcov(nflev+1,nflev+1,max(jn,1)))),jn=0,nsmax)
+          write(jplun,*) (pcov(jj,nflev+1,max(jn,1))/
+     1     max(tiny(zzz),sqrt(pcov(jj,jj,max(jn,1))
+     2          *pcov(nflev+1,nflev+1,max(jn,1)))),jn=0,nsmax)
         enddo
         close(jplun)
       endif
-!
-!        5. Plot horizontal variance spectra
-!
-!            5.1 Horizontal variance spectra at selected levels
-!                as a function of kstar
-!
+c
+c        5. Plot horizontal variance spectra
+c
+c            5.1 Horizontal variance spectra at selected levels
+c                as a function of kstar
+c
 
       do jl=1,kintl
         il=kintlev(jl)
         write(clev,fmt='(i2.2)') il
-        zcorsp(:)=0.0_JPRB
+        zcorsp(:)=0.
         zcorsp(0:min(nsmax,nsdiag))=pcov(il,il,0:min(nsmax,nsdiag))
-!
-!cf no rescaling by total variance
-!       zvar=sum(zcorsp(:))
+c
+ccf no rescaling by total variance
+c       zvar=sum(zcorsp(:))
         zvar=1.
-!
-!         convert variance spectrum into representation of correlation
+c
+c         convert variance spectrum into representation of correlation
         do jn=0,nsdiag
           zcorsp(jn)=zcorsp(jn)/zvar
         enddo
@@ -321,19 +303,19 @@
         close(jplun)
       enddo
 
-!
-!c         5.2 Horizontal variance spectra for ps if applicable
-!
+c
+cc         5.2 Horizontal variance spectra for ps if applicable
+c
       if(kdim==nflev+1)then
-        zcorsp(:)=0.0_JPRB
-        zcorsp(0:min(nsmax,nsdiag))=                                    &
-     &      pcov(nflev+1,nflev+1,0:min(nsmax,nsdiag))
-!
-!cf no rescaling by total variance
-!       zvar=sum(zcorsp(:))
-        zvar=1.0_JPRB
-!
-!         convert variance spectrum into representation of correlation
+        zcorsp(:)=0.
+        zcorsp(0:min(nsmax,nsdiag))=
+     1      pcov(nflev+1,nflev+1,0:min(nsmax,nsdiag))
+c
+ccf no rescaling by total variance
+c       zvar=sum(zcorsp(:))
+        zvar=1.
+c
+c         convert variance spectrum into representation of correlation
         do jn=0,nsdiag
           zcorsp(jn)=zcorsp(jn)/zvar
         enddo
@@ -347,46 +329,31 @@
         close(jplun)
 
       endif
-!
+c
       return
-      ENDSUBROUTINE DIACOV
-!----------------------------------------------------------------------
+      end
+c----------------------------------------------------------------------
       subroutine rdgsacov(pcov,kdim,nsmax,kpar,cfile,kret)
-!
-!         read a set of nonsep matrices for the requested parameter
-!         from a GSA file
-!                                               F. Bouttier Oct 96
-!      input : cfile = GSAfilename
-!               kpar = GSA parameter selector (IPAR coding)
-!      output : pcov = covariance matrices
-!               kret = ok if 0, not found if 1
-!
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!
-      IMPLICIT NONE
-!
-      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
-      INTEGER(KIND=JPIM) :: KDIM
-      INTEGER(KIND=JPIM) :: NSMAX
-      INTEGER(KIND=JPIM) :: KPAR
-      INTEGER(KIND=JPIM) :: KRET
-      REAL(KIND=JPRB) :: pcov(kdim,kdim,0:nsmax)
-      CHARACTER(LEN=*) :: cfile
-      CHARACTER(LEN=8) :: clid
-      CHARACTER(LEN=70) :: clcom
-      LOGICAL :: llverb,llfound
-      INTEGER(KIND=JPIM) :: ICHECK,ICOR1,ICOR2,IDATE
-      INTEGER(KIND=JPIM) :: IDIM1,IDIM2,ILENDEF
-      INTEGER(KIND=JPIM) :: INBMAT,INBSET,IORIG
-      INTEGER(KIND=JPIM) :: IPAR1,IPAR2,ISETDIST
-      INTEGER(KIND=JPIM) :: ITIME,ITYPMAT,IWEIGHT
-      INTEGER(KIND=JPIM) :: JJ,JK,JN,JSET
-!
-!         1. Open and read GSA header
-!
+c
+c         read a set of nonsep matrices for the requested parameter
+c         from a GSA file
+c                                               F. Bouttier Oct 96
+c      input : cfile = GSAfilename
+c               kpar = GSA parameter selector (IPAR coding)
+c      output : pcov = covariance matrices
+c               kret = ok if 0, not found if 1
+c
+      parameter(jplun=67)
+      real pcov(kdim,kdim,0:nsmax)
+      character(len=*) :: cfile
+      character clid*8,clcom*70
+      logical llverb,llfound
+c
+c         1. Open and read GSA header
+c
       llverb=.true.
-      open(jplun,file=cfile,form='unformatted',status='old',            &
-     & access='sequential')
+      open(jplun,file=cfile,form='unformatted',status='old',
+     s access='sequential')
       print*,'   searching parameter ',kpar,' in GSA file ',cfile,'...'
       read(jplun) clid
       print*,'   clid =  ',clid
@@ -396,9 +363,9 @@
       if (llverb) print*,'    ID=',clid
       if (llverb) print*,'    comment=',clcom
       if (llverb) print*,'    ',iorig,idate,itime,inbset
-!
-!         2. Look for the right set
-!
+c
+c         2. Look for the right set
+c
       llfound=.false.
       do jset=1,inbset
         read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
@@ -407,12 +374,12 @@
         read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
         if (llverb) print*,'   ',idim1,idim2,ipar1,ipar2,icor1,icor2
         if ((ipar1==kpar).and.(ipar2==kpar)) llfound=.true.
-!         skip coordinate records
+c         skip coordinate records
         read(jplun)
         read(jplun)
         if (llfound) then
           print*,'   ...found in set no.',jset,'. Reading the data.'
-!              If you wanna cheat, just comment this out.
+c              If you wanna cheat, just comment this out.
           if (inbmat/=nsmax+1) call abor1('Error - bad matrix number')
           if (itypmat/=1) call abor1('Error - not vert cov matrices')
           if (isetdist/=2) call abor1('Error - not distrib by wave n')
@@ -421,13 +388,13 @@
           if (idim2/=kdim) call abor1('Error - bad 2nd dimension')
           if (icor1/=icor2) call abor1('Error - coords differ')
           do jn=0,nsmax
-            read(jplun)
+            read(jplun) 
             read(jplun) ((pcov(jj,jk,jn),jk=1,kdim),jj=1,kdim),icheck
             if (icheck/=3141592) call abor1('Error - wrong check word')
           enddo
           exit
         else
-!              skip the set
+c              skip the set
           do jn=1,inbmat
             if(ilendef>0) read(jplun)
             read(jplun)
@@ -439,51 +406,34 @@
         kret=0
       else
         print*,' Warning - could not find matrix set.'
-        pcov(:,:,:)=0.0_JPRB
+        pcov(:,:,:)=0.
         kret=1
       endif
       return
-      ENDSUBROUTINE RDGSACOV
-!----------------------------------------------------------------------
-      subroutine rdgsabal(fact1,sdiv,stps,sq,                           &
-     &               nflev,nsmax,nspec2,cfile,kret)
-!
-!         read a set of nonsep matrices for the requested parameter
-!         from a GSA file
-!                                               F. Bouttier Oct 96
-!                                               L. Berre    Mar 98: add sq
-!      input : kpar = GSA parameter selector
-!              cfile = GSAfilename
-!      output : pcov = covariance matrices
-!               kret = ok if 0, not found if 1
-!
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!
-      IMPLICIT NONE
-!
-      INTEGER(KIND=JPIM),PARAMETER :: jplun=67
-      INTEGER(KIND=JPIM) :: NSPEC2
-      INTEGER(KIND=JPIM) :: NFLEV
-      INTEGER(KIND=JPIM) :: NSMAX
-      INTEGER(KIND=JPIM) :: KRET
-      REAL(KIND=JPRB) :: fact1(nspec2)
-      REAL(KIND=JPRB) :: sq(nflev  ,3*nflev+1,0:nsmax)
-      REAL(KIND=JPRB) :: stps(nflev+1,2*nflev  ,0:nsmax)
-      REAL(KIND=JPRB) :: sdiv(nflev,nflev,0:nsmax)
-      CHARACTER(LEN=*) :: cfile
-      CHARACTER(LEN=10) :: clid
-      CHARACTER(LEN=70) :: clcom
-      LOGICAL :: llverb
-      INTEGER(KIND=JPIM) :: ICHECK,ICOR1,ICOR2,IDATE,IDGL,IDGUX
-      INTEGER(KIND=JPIM) :: IDIM1,IDIM2
-      INTEGER(KIND=JPIM) :: IDLON,IDLUX,IFLEV,IISMAX,ILENDEF,IMSMAX
-      INTEGER(KIND=JPIM) :: INBMAT,INBSET,IORIG,IPAR1,IPAR2,IPPI,IRET
-      INTEGER(KIND=JPIM) :: ISETDIST,ITIME,ITYPMAT,IWEIGHT
-      INTEGER(KIND=JPIM) :: JJ,JK,JN
-      REAL(KIND=JPRB) :: ZLAT0,ZLAT1,ZLAT2,ZLON0,ZLON1,ZLON2
-!
-!         1. Open and read GSA header
-!
+      end
+c----------------------------------------------------------------------
+      subroutine rdgsabal(fact1,sdiv,stps,sq,
+     1               nflev,nsmax,nspec2,cfile,kret)
+c
+c         read a set of nonsep matrices for the requested parameter
+c         from a GSA file
+c                                               F. Bouttier Oct 96
+c                                               L. Berre    Mar 98: add sq
+c      input : kpar = GSA parameter selector
+c              cfile = GSAfilename
+c      output : pcov = covariance matrices
+c               kret = ok if 0, not found if 1
+c
+      parameter(jplun=67)
+      real fact1(nspec2)
+      real   sq(nflev  ,3*nflev+1,0:nsmax)
+      real stps(nflev+1,2*nflev  ,0:nsmax),sdiv(nflev,nflev,0:nsmax)
+      character(len=*) :: cfile
+      character clid*10,clcom*70
+      logical llverb
+c
+c         1. Open and read GSA header
+c
       iret=0
       llverb=.true.
       open(jplun,file=cfile,form='unformatted')
@@ -493,27 +443,27 @@
       if (llverb) print*,'    ID=',clid
       if (llverb) print*,'    comment=',clcom
       if (llverb) print*,'    ',iorig,idate,itime,inbset
-!
-!           This program assumes a certain order of sets in the GSA file.
-!           You need to implement a search facility if the order changes.
-!
-!      if (inbset/=4) call abor1('Error - not assumed set number')
+c
+c           This program assumes a certain order of sets in the GSA file.
+c           You need to implement a search facility if the order changes.
+c
+c      if (inbset/=4) call abor1('Error - not assumed set number')
       if (inbset/=8) call abor1('Error - not assumed set number')
-!
-!         1. Read model geometry
-!
+c
+c         1. Read model geometry
+c
       read(jplun)
       read(jplun)
       read(jplun)
       read(jplun)
-      read(jplun) zlon1,zlat1,zlon2,zlat2,zlon0,zlat0,                  &
-     &             idgl,idlon,idgux,idlux,iismax,imsmax,iflev,ippi
+      read(jplun) zlon1,zlat1,zlon2,zlat2,zlon0,zlat0,
+     1             idgl,idlon,idgux,idlux,iismax,imsmax,iflev,ippi
       if (ippi/=3141592) call abor1('Error - bad pi indicator')
       if (iismax/=nsmax) call abor1('Error - nsmax does not match')
       if (iflev/=nflev) call abor1('Error - nflev does not match')
-!
-!         2. Read set 1 : horizontal balance coeff
-!
+c
+c         2. Read set 1 : horizontal balance coeff
+c
       print*,'     Reading fact1 array'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -522,7 +472,7 @@
       if (llverb) print*,'   ',inbmat,iweight,itypmat,isetdist,ilendef
       if (llverb) print*,'   ',idim1,idim2,ipar1,ipar2,icor1,icor2
       if (inbmat/=2) call abor1('Error - bad matrix number')
-!      if (inbmat/=1) call abor1('Error - bad matrix number')
+c      if (inbmat/=1) call abor1('Error - bad matrix number')
       if (itypmat/=4) call abor1('Error - not horiz bal matrices')
       if (isetdist/=4) call abor1('Error - not subdiagonals')
       if (ilendef/=1) call abor1('Error - bad def list length')
@@ -534,12 +484,12 @@
       read(jplun)
       read(jplun) (fact1(jj),jj=1,nspec2),icheck
       if (icheck/=3141592) call abor1('Error - wrong check word')
-!cc      read(jplun)
-!cc      read(jplun) (fact2(jj),jj=1,nspec2),icheck
-!cc      if (icheck/=3141592) call abor1('Error - wrong check word')
-!
-!         3. Read set 2 : vertical Pb->divb balance matrices
-!
+ccc      read(jplun)
+ccc      read(jplun) (fact2(jj),jj=1,nspec2),icheck
+ccc      if (icheck/=3141592) call abor1('Error - wrong check word')
+c
+c         3. Read set 2 : vertical Pb->divb balance matrices
+c
       print*,'     Reading sdiv arrays'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -555,17 +505,17 @@
       if (idim2/=nflev) call abor1('Error - bad nb of levels')
       if (ipar1/=11) call abor1('Error - not divb on output')
       if (ipar2/=15) call abor1('Error - not Pb on input')
-!
-!         3. Read set 2: vertical Pb->divb balance matrix
-!
+c
+c         3. Read set 2: vertical Pb->divb balance matrix
+c
       do jn=0,nsmax
         read(jplun)
         read(jplun) ((sdiv(jj,jk,jn),jk=1,nflev),jj=1,nflev),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
-!         4. Read set 3 : vertical Pb->Tpsb balance matrices
-!
+c
+c         4. Read set 3 : vertical Pb->Tpsb balance matrices
+c
       print*,'     Reading stps arrays, Pb part'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -586,9 +536,9 @@
         read(jplun) ((stps(jj,jk,jn),jk=1,nflev),jj=1,nflev+1),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
-!         5. Read set 4 : vertical divu->Tpsb balance matrices
-!
+c
+c         5. Read set 4 : vertical divu->Tpsb balance matrices
+c
       print*,'     Reading stps arrays, divu part'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -606,14 +556,14 @@
       if (ipar2/=12) call abor1('Error - not divu on input')
       do jn=0,nsmax
         read(jplun)
-        read(jplun)                                                     &
-     &        ((stps(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev+1),icheck
+        read(jplun)
+     1        ((stps(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev+1),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
-!
-!         6. Read set 5 : vertical Pb->qb balance matrices
-!
+c
+c
+c         6. Read set 5 : vertical Pb->qb balance matrices
+c
       print*,'     Reading sq arrays, Pb part'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -634,9 +584,9 @@
         read(jplun) ((sq(jj,jk,jn),jk=1,nflev),jj=1,nflev),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
-!         7. Read set 6 : vertical divu->qb balance matrices
-!
+c
+c         7. Read set 6 : vertical divu->qb balance matrices
+c
       print*,'     Reading sq arrays, divu part'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -654,13 +604,13 @@
       if (ipar2/=12) call abor1('Error - not divu on input')
       do jn=0,nsmax
         read(jplun)
-        read(jplun)                                                     &
-     &        ((sq(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev),icheck
+        read(jplun)
+     1        ((sq(jj,nflev+jk,jn),jk=1,nflev),jj=1,nflev),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
-!         8. Read set 7 : vertical Tpsu->qb balance matrices
-!
+c
+c         8. Read set 7 : vertical Tpsu->qb balance matrices
+c
       print*,'     Reading sq arrays, Tpsu part'
       read(jplun) inbmat,iweight,itypmat,isetdist,ilendef
       read(jplun) idim1,idim2,ipar1,ipar2,icor1,icor2
@@ -678,13 +628,13 @@
       if (ipar2/=14) call abor1('Error - not Tpsu on input')
       do jn=0,nsmax
         read(jplun)
-        read(jplun)                                                     &
-     &        ((sq(jj,2*nflev+jk,jn),jk=1,nflev+1),jj=1,nflev),icheck
+        read(jplun)
+     1        ((sq(jj,2*nflev+jk,jn),jk=1,nflev+1),jj=1,nflev),icheck
         if (icheck/=3141592) call abor1('Error - wrong check word')
       enddo
-!
+c
       close(jplun)
       print*,'#DBUG# sum stps32=',sum(stps(:,:,32))
       return
-      ENDSUBROUTINE RDGSABAL
-!----------------------------------------------------------------------
+      end
+c----------------------------------------------------------------------
