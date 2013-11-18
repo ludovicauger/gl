@@ -584,7 +584,7 @@ ENDIF
 
 DO JLON = KIDIA,KFDIA
   PALB    (JLON) = 0.0_JPRB
-  PCD     (JLON) = 0.0_JPRB
+  PCD     (JLON) = 0.001_JPRB
   PCDN    (JLON) = 0.0_JPRB
   PCH     (JLON) = 0.0_JPRB
   PEMIS   (JLON) = 0.0_JPRB

@@ -93,16 +93,6 @@
  },
 );
 
-# ALADIN SPECIFICS
-%aladin_pgd=(
- NAM_PGD_ARRANGE_COVER=>{
-   LTOWN_TO_ROCK=>'.TRUE.',
- },
- NAM_PGD_SCHEMES=>{
-    CTOWN   => '"NONE  ",',
- },
-);
-
 ###########################################################
 # PREP                                                    #
 ###########################################################
@@ -149,6 +139,12 @@
 );
 
 # AROME SPECIFICS
+%alaro_prep=(
+ NAM_PREP_SEAFLUX=>{
+   LSEA_SBL     => '.FALSE.,',
+ },
+);
+
 %arome_prep=(
  NAM_PREP_SEAFLUX=>{
    LSEA_SBL     => '.FALSE.,',
@@ -206,43 +202,6 @@
  NAM_ISBAn=>{
   LCANOPY_DRAG => '.TRUE.,',
   XCDRAG       => '0.01',
- },
-);
-
-# ALARO SPECIFICS
-%alaro_forecast=(
- NAM_DIAG_SURFn=>{
-   LSURF_BUDGET      => '.TRUE.,',
-   N2M               => '2,',
-   LCOEF             => '.TRUE.,',
-   LSURF_VARS        => '.TRUE.,',
- },
- NAM_SSOn=>{
-   CROUGH   => '"Z01D",',
-   XFRACZ0  => '10.,',
- },
- NAM_DIAG_ISBAn=>{
-   LPGD              => '.TRUE.,',
-   LSURF_EVAP_BUDGET => '.TRUE.,',
-   LSURF_MISC_BUDGET => '.TRUE.,',
- },
- NAM_ISBAn=>{
-  LCANOPY_DRAG => '.FALSE.,',
- },
-);
-
-# ALADIN SPECIFICS
-%aladin_forecast=(
- NAM_DIAG_SURFn=>{
-   LSURF_BUDGET      => '.TRUE.,',
-   N2M               => '2,',
-   LCOEF             => '.TRUE.,',
-   LSURF_VARS        => '.TRUE.,',
- },
- NAM_DIAG_ISBAn=>{
-   LPGD              => '.TRUE.,',
-   LSURF_EVAP_BUDGET => '.TRUE.,',
-   LSURF_MISC_BUDGET => '.TRUE.,',
  },
 );
 

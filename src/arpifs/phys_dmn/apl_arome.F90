@@ -579,6 +579,9 @@ INTEGER(KIND=JPIM) :: ISURFEX
 REAL(KIND=JPRB) :: ZRHODREFM(KLON), ZTHETAS(KLON)
 LOGICAL         :: LLAROME
 
+
+REAL(KIND=JPRB)   :: ZCD(KLON)
+
 !     --------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -1951,7 +1954,8 @@ IF (LLMSE) THEN
      & PFEVL(KIDIA:KFDIA,1),PFEVN(KIDIA:KFDIA,1), & 
      & ZSSO_STDEV(KIDIA:KFDIA,1), ZTWSNOW(KIDIA:KFDIA,1),&
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA), &
-     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA))
+     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA), &
+     & ZCD(KIDIA:KFDIA)                         )
  
 !* get snow cover :   
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
@@ -2012,7 +2016,8 @@ IF (LLMSE) THEN
      & PFEVL(KIDIA:KFDIA,1),PFEVN(KIDIA:KFDIA,1), &
      & ZSSO_STDEV(KIDIA:KFDIA,1), ZTWSNOW(KIDIA:KFDIA,1),&
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA), &
-     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA))
+     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA), &
+     & ZCD(KIDIA:KFDIA)                         )
  
 !* get snow cover :   
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
