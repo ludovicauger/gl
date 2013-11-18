@@ -592,6 +592,7 @@ MODULE interpol
     IF (.NOT. ALLOCATED( w10)) ALLOCATE( w10(outgeo%nlon,outgeo%nlat))
     IF (.NOT. ALLOCATED( w11)) ALLOCATE( w11(outgeo%nlon,outgeo%nlat))
 
+!$omp parallel do private(i,j,k,l,wx,wy,wsum)
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
@@ -602,8 +603,8 @@ MODULE interpol
          ii_1(i,j) = INT(lon_ind(i,j))
          jj_1(i,j) = INT(lat_ind(i,j))
 
-         wx = lon_ind(i,j) - REAL(ii_1(i,j),jprb)
-         wy = lat_ind(i,j) - REAL(jj_1(i,j),jprb)
+         wx = lon_ind(i,j) - real(ii_1(i,j),jprb)
+         wy = lat_ind(i,j) - real(jj_1(i,j),jprb)
 
          IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
 
@@ -678,6 +679,7 @@ MODULE interpol
 
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE(2)
 
@@ -689,6 +691,7 @@ MODULE interpol
     IF (.NOT. ALLOCATED(jj_2)) ALLOCATE(jj_2(outgeo%nlon,outgeo%nlat))
     IF (.NOT. ALLOCATED(  w2)) ALLOCATE(w2(9,outgeo%nlon,outgeo%nlat))
 
+!$omp parallel do private(i,j,wx,wy,zxm,zxc,zxp,zym,zyc,zyp)
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
@@ -721,6 +724,7 @@ MODULE interpol
 
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE(3)
 
@@ -732,14 +736,15 @@ MODULE interpol
     IF (.NOT. ALLOCATED(jj_3)) ALLOCATE(jj_3(outgeo%nlon,outgeo%nlat))
     IF (.NOT. ALLOCATED(  w3)) ALLOCATE(w3(16,outgeo%nlon,outgeo%nlat))
 
+!$omp parallel do private(i,j,wx,wy,zxm,zxc,zxp,zxp2,zym,zyc,zyp,zyp2)
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
          ii_3(i,j) = INT(lon_ind(i,j))
          jj_3(i,j) = INT(lat_ind(i,j))
 
-         wx = lon_ind(i,j) - REAL(ii_3(i,j),jprb)
-         wy = lat_ind(i,j) - REAL(jj_3(i,j),jprb)
+         wx = lon_ind(i,j) - real(ii_3(i,j),jprb)
+         wy = lat_ind(i,j) - real(jj_3(i,j),jprb)
 
          zxm = wx*(wx - 1._jprb)*(wx - 2._jprb)
          zxc = (wx + 1._jprb)*(wx - 1._jprb)*(wx - 2._jprb)
@@ -773,6 +778,7 @@ MODULE interpol
 
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE DEFAULT
 
@@ -868,6 +874,7 @@ MODULE interpol
 
     inside => inside_1
 
+!$omp parallel do private(i,j,k,l)
     DO j=1,olat
        DO i=1,olon
 
@@ -883,6 +890,7 @@ MODULE interpol
  
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE(2)
 
@@ -891,6 +899,7 @@ MODULE interpol
     ! (i.e., extrapolating) if ldemand_inside=F
     !
 
+!$omp parallel do private(i,j,k,l,km,kp,lm,lp)
     DO j=1,olat
        DO i=1,olon
 
@@ -913,6 +922,7 @@ MODULE interpol
  
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE(3)
 
@@ -921,6 +931,7 @@ MODULE interpol
     ! (i.e., extrapolating) if ldemand_inside=F
     !
 
+!$omp parallel do private(i,j,k,l,km,kp,kp2,lm,lp,lp2)
     DO j=1,olat
        DO i=1,olon
 
@@ -952,6 +963,7 @@ MODULE interpol
  
        ENDDO
     ENDDO
+!$omp end parallel do
 
  CASE DEFAULT
 

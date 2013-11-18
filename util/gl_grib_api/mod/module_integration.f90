@@ -20,6 +20,10 @@ MODULE integration
 
       logical              :: do_prep_vintgr = .TRUE.
 
+!$omp threadprivate(logp_full_in,logp_half_in,logp_full_out)
+!$omp threadprivate(logp_half_out,mlev_out,ilev_out,weights_out)
+!$omp threadprivate(do_prep_vintgr)
+
  CONTAINS 
 
  ! ----------------------------------------------
@@ -63,6 +67,7 @@ MODULE integration
       allocate(ilev_out(kdim1,nlev_out,maxlev_ilev))
       allocate(weights_out(kdim1,nlev_out,maxlev_ilev))
 !
+!$omp critical
       ah(nlev_out+1) = 0._jprb
       bh(nlev_out+1) = 1._jprb
 
@@ -83,6 +88,7 @@ MODULE integration
 !
       ahec(1) = afec(1)/sqrt(2._jprb)
       bhec(1) = 0._jprb
+!$omp end critical
 !
       do jlev=1,nlev_out
          do jhor=1,kdim1

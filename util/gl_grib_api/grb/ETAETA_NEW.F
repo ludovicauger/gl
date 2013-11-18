@@ -46,9 +46,13 @@ C
 C*  WORK SPACE
 
 C
-      INTEGER(KIND=jpim) JPHOR,JSCA
+      INTEGER(KIND=jpim) JPHOR,JSCA,JBLK,NBLKS,NEND
       PARAMETER (JPHOR=1000)
 C
+! If you have problems compiling/running with OpenMP try to undefine
+! the symbol below (change #define to #undef)
+#define OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
+#ifdef OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
       REAL(KIND=jprb), ALLOCATABLE ::
      X       ETAEC(:),   AHEC(:),   BHEC(:),
      X       ETA(:),       AH(:),       BH(:),
@@ -66,8 +70,30 @@ C
      X       PUETA(:,:),   PVETA(:,:),
      X         PEH(:,:),  PEHL(:,:),
      X          RH(:,:),      FI(:,:)
-C
+
       INTEGER(KIND=jpim),ALLOCATABLE :: JBLTXX(:)
+#else
+! Use automatic or static arrays with OpenMP
+      REAL(KIND=jprb) ::
+     X     ETAEC(NLEVEC),   AHEC(NLEVEC+1),   BHEC(NLEVEC+1),
+     X       ETA(NLEV),       AH(NLEV+1),       BH(NLEV+1),
+     X       PSU(JPHOR),    PSV(JPHOR),
+     X     PSUEC(JPHOR),  PSVEC(JPHOR),    DTETA(JPHOR),
+     X       DFI(JPHOR),
+     X       LNPEC(JPHOR,NLEVEC),    TVEC(JPHOR,NLEVEC),
+     X         PEC(JPHOR,NLEVEC),    PUEC(JPHOR,NLEVEC),
+     X        PVEC(JPHOR,NLEVEC),    PTEC(JPHOR,NLEVEC),
+     X        RHEC(JPHOR,NLEVEC),    PHEC(JPHOR,NLEVEC+1),
+     X        FIEC(JPHOR,NLEVEC+1), PTPBL(JPHOR,NLEV),
+     X       SCAPBL(JPHOR,NLEV,NSCA),
+     X       RHPBL(JPHOR,NLEV),    UPBL(JPHOR,NLEV),
+     X        VPBL(JPHOR,NLEV),    PETA(JPHOR,NLEV),
+     X       PUETA(JPHOR,NLEV),   PVETA(JPHOR,NLEV),
+     X         PEH(JPHOR,NLEV+1),  PEHL(JPHOR,NLEV+1),
+     X          RH(JPHOR,NLEV),      FI(JPHOR,NLEV+1),
+     X        JBLTXX(JPHOR)
+#endif
+C
 C
 C     USE DOUBLE PRECISION IN CASE OF 32 BITS ONLY
 C
@@ -79,6 +105,7 @@ C
 
       real(kind=jprb) ztvsec,ztvs,zps,zp
 
+!$    integer(kind=jpim) :: omp_get_num_threads, omp_get_thread_num
 
 C
 C-----------------------------------------------------------------------
@@ -91,6 +118,7 @@ C
 C***********************************************************************
 C***********************************************************************
 C*    ALLOCATE WORK SPACE
+#ifdef OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
       ALLOCATE(
      X     ETAEC(NLEVEC),   AHEC(NLEVEC+1),   BHEC(NLEVEC+1),
      X       ETA(NLEV),       AH(NLEV+1),       BH(NLEV+1),
@@ -114,9 +142,15 @@ C
          WRITE(6,*)'Could not allocate workspace in etaeta'
          CALL ABORT
       ENDIF
+#endif
 C***********************************************************************
 C***********************************************************************
 C
+!$omp parallel
+!$    if ( omp_get_thread_num() == 0 ) then
+!$       write(*,*) 'OpenMP threads in ETAETA:', omp_get_num_threads()
+!$    endif
+!$omp end parallel
       ZMDI = 99.e6_jprb
       JHORP = (JPRINT-1)*NLON + IPRINT
       EPSM1I = 1._jprb/EPSILO - 1._jprb
@@ -152,37 +186,38 @@ C*     1.1   COMPUTE LARGE SCALE FULL ETA VALUES,
 C*           FIND INDECES TO PLANETARY BOUNDARY LAYER TOP AND
 C*           HIGHEST POSSIBLE LEVEL OF SMALL SCALE OROGRAPHY
 C
-       DO 105 JLEV=1,NLEVEC
-  105  ETAEC(JLEV) =AFEC(JLEV)/REFPRE + BFEC(JLEV)
+       DO JLEV=1,NLEVEC
+          ETAEC(JLEV) =AFEC(JLEV)/REFPRE + BFEC(JLEV)
+       ENDDO
 C
-       DO 108 JLEV=NLEVEC,1,-1
-       IF( ETAEC(JLEV).GE.ETAPBL ) JBLTEC = JLEV
-       IF( ETAEC(JLEV).GE.ETAPSC ) JPSCEC = JLEV
-  108  CONTINUE
+       DO JLEV=NLEVEC,1,-1
+          IF( ETAEC(JLEV).GE.ETAPBL ) JBLTEC = JLEV
+          IF( ETAEC(JLEV).GE.ETAPSC ) JPSCEC = JLEV
+       ENDDO
 C
 C-----------------------------------------------------------------------
 C*     1.2   FIND A:S AND B:S OF LARGE SCALE ETA HALF LEVELS
 C
        AHEC(NLEVEC+1) = 0._jprb
        BHEC(NLEVEC+1) = 1._jprb
-       DO 110 JLEV=NLEVEC,2,-1
-       AHEC(JLEV)=2._jprb*AFEC(JLEV) - AHEC(JLEV+1)
-       IF(AFEC(JLEV).LT.AFEC(JLEV-1))THEN
-         IF(AHEC(JLEV).GT.AFEC(JLEV-1).OR.AHEC(JLEV).LT.AFEC(JLEV))
-     T      AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
-       ELSE
-         IF(AHEC(JLEV).LT.AFEC(JLEV-1).OR.AHEC(JLEV).GT.AFEC(JLEV))
-     T      AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
-       ENDIF
-       BHEC(JLEV)=2._jprb*BFEC(JLEV) - BHEC(JLEV+1)
-       IF(BFEC(JLEV).LT.BFEC(JLEV-1))THEN
-         IF(BHEC(JLEV).GT.BFEC(JLEV-1).OR.BHEC(JLEV).LT.BFEC(JLEV))
-     T      BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
-       ELSE
-         IF(BHEC(JLEV).LT.BFEC(JLEV-1).OR.BHEC(JLEV).GT.BFEC(JLEV))
-     T      BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
-       ENDIF
-  110  CONTINUE
+       DO JLEV=NLEVEC,2,-1
+          AHEC(JLEV)=2._jprb*AFEC(JLEV) - AHEC(JLEV+1)
+          IF(AFEC(JLEV).LT.AFEC(JLEV-1))THEN
+             IF(AHEC(JLEV).GT.AFEC(JLEV-1).OR.AHEC(JLEV).LT.AFEC(JLEV))
+     T            AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
+          ELSE
+             IF(AHEC(JLEV).LT.AFEC(JLEV-1).OR.AHEC(JLEV).GT.AFEC(JLEV))
+     T            AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
+          ENDIF
+          BHEC(JLEV)=2._jprb*BFEC(JLEV) - BHEC(JLEV+1)
+          IF(BFEC(JLEV).LT.BFEC(JLEV-1))THEN
+             IF(BHEC(JLEV).GT.BFEC(JLEV-1).OR.BHEC(JLEV).LT.BFEC(JLEV))
+     T            BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
+          ELSE
+             IF(BHEC(JLEV).LT.BFEC(JLEV-1).OR.BHEC(JLEV).GT.BFEC(JLEV))
+     T            BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
+          ENDIF
+       ENDDO
        AHEC(1)        = 0._jprb
        BHEC(1)        = 0._jprb
 
@@ -191,20 +226,22 @@ C-----------------------------------------------------------------------
 C*     1.2   FIND ETA FULL VALUES OF SMALL SCALE FIELD AND
 C*           INDEX TO PLANETARY BOUNDARY LAYER TOP
 C
-       DO 115 JLEV=1,NLEV
-  115  ETA(JLEV) =  AF(JLEV)/REFPRE + BF(JLEV)
-       DO 120 JLEV=NLEV,1,-1
-       IF( ETA(JLEV).GT.ETAPBL ) JBLT = JLEV
-  120  CONTINUE
+       DO JLEV=1,NLEV
+          ETA(JLEV) =  AF(JLEV)/REFPRE + BF(JLEV)
+       ENDDO
+       DO JLEV=NLEV,1,-1
+          IF( ETA(JLEV).GT.ETAPBL ) JBLT = JLEV
+       ENDDO
 C
 C-----------------------------------------------------------------------
 C*     1.2   FIND A:S AND B:S OF SMALL SCALE ETA HALF LEVELS
 C
        AH(NLEV+1) = 0._jprb
        BH(NLEV+1) = 1._jprb
-       DO 130 JLEV=NLEV,1,-1
-      AH(JLEV) = MAX(2._jprb*AF(JLEV) - AH(JLEV+1), 0.0_jprb)
-  130 BH(JLEV) = MAX(2._jprb*BF(JLEV) - BH(JLEV+1), 0.0_jprb)
+       DO JLEV=NLEV,1,-1
+          AH(JLEV) = MAX(2._jprb*AF(JLEV) - AH(JLEV+1), 0.0_jprb)
+          BH(JLEV) = MAX(2._jprb*BF(JLEV) - BH(JLEV+1), 0.0_jprb)
+       ENDDO
 C
 C-----------------------------------------------------------------------
 C
@@ -224,15 +261,20 @@ C
 C-----------------------------------------------------------------------
 C
 C*           DO THE CALCULATIONS FOR JPHOR POINTS AT A TIME
-C*           IN ORDER TO SAVE WORKSPACE
+C*           IN ORDER TO SAVE WORKSPACE and ease OpenMP work sharing
 C
 C***********************************************************************
 C***********************************************************************
 C
-         JSTART = 1
+       NBLKS = (NHOR - 1)/JPHOR + 1
+!$omp parallel do private(jblk,jstart,jstop,jsub,jlen,jlev,jhor,nend),
+!$omp& private(lnpec,tvec,phec,fiec,ztvsec,ztvs,zps,zp,ztv)
+       DO JBLK = 1, NBLKS
+         JSTART = (JBLK-1)*JPHOR + 1
+         NEND = MIN(JSTART+JPHOR-1,NHOR)
   132    CONTINUE
  1331    CONTINUE
-         IF (JSTART .LT. NHOR .AND. (PSEC(JSTART) .GE. ZMDI
+         IF (JSTART .LT. NEND .AND. (PSEC(JSTART) .GE. ZMDI
      ,       .OR. UEC(JSTART, 1) .GE. ZMDI
      ,       .OR. VEC(JSTART, 1) .GE. ZMDI) ) THEN
             JSTART = JSTART + 1
@@ -240,7 +282,7 @@ C
          ENDIF
          JSTOP = JSTART + 1
  1332    CONTINUE
-         IF (JSTOP .LE. NHOR .AND. JSTOP - JSTART .LT. JPHOR) THEN
+         IF (JSTOP .LE. NEND .AND. JSTOP - JSTART .LT. JPHOR) THEN
             IF (PSEC(JSTOP) .LT. ZMDI .AND. UEC(JSTOP, 1) .LT. ZMDI
      ,          .AND. VEC(JSTOP, 1) .LT. ZMDI) THEN
                JSTOP = JSTOP + 1
@@ -257,38 +299,44 @@ C*          1.3.1 FIND LOGARITHS OF PRESSURE AND VIRTUAL
 C*           TEMPERATURES NEEDED OR TEMPERATURE INTERPOLATION
 C*                AND EXTRAPOLATION
 C
-       DO 135 JLEV=1,NLEVEC
-       DO 135 JHOR=JSTART,JSTOP
+         DO JLEV=1,NLEVEC
+            DO JHOR=JSTART,JSTOP
 C
-       LNPEC(JHOR-JSUB,JLEV) = LOG( AFEC(JLEV) +
-     X                   BFEC(JLEV)*PSEC(JHOR) )
+               LNPEC(JHOR-JSUB,JLEV) = LOG( AFEC(JLEV) +
+     X              BFEC(JLEV)*PSEC(JHOR) )
 C
-       TVEC(JHOR-JSUB,JLEV) = ( 1._jprb + EPSM1I*QEC(JHOR,JLEV) )*
-     X                   TEC(JHOR,JLEV)
+               TVEC(JHOR-JSUB,JLEV) = (1._jprb + EPSM1I*QEC(JHOR,JLEV))*
+     X              TEC(JHOR,JLEV)
 C
-  135  CONTINUE
+            ENDDO
+         ENDDO
 C
 C-----------------------------------------------------------------------
 C*          1.3.2 FIND PRESSURES NEEDED FOR GEOPOTENTIAL
 C*                CALCULATION
 C
-       DO 140 JLEV=2,NLEVEC+1
-       DO 140 JHOR=JSTART,JSTOP
-  140  PHEC(JHOR-JSUB,JLEV) = AHEC(JLEV) + BHEC(JLEV)*PSEC(JHOR)
+         DO JLEV=2,NLEVEC+1
+            DO JHOR=JSTART,JSTOP
+               PHEC(JHOR-JSUB,JLEV) = AHEC(JLEV) + BHEC(JLEV)*PSEC(JHOR)
+            ENDDO
+         ENDDO
 C
 C-----------------------------------------------------------------------
 C*          1.3.3 FIND GEOPOTENTIALS NEEDED FOR SURFACE PRESSURE
 C*                CALCULATIONS
 C
-       DO 150 JHOR=JSTART,JSTOP
-  150  FIEC(JHOR-JSUB,NLEVEC+1) = FISEC(JHOR)
+         DO JHOR=JSTART,JSTOP
+            FIEC(JHOR-JSUB,NLEVEC+1) = FISEC(JHOR)
+         ENDDO
 C
-       DO 160 JLEV=NLEVEC,2,-1
-       DO 160 JHOR=JSTART,JSTOP
-  160  FIEC(JHOR-JSUB,JLEV) = FIEC(JHOR-JSUB,JLEV+1) +
-     X          RAIR*TVEC(JHOR-JSUB,JLEV)*
-     X          LOG( PHEC(JHOR-JSUB,JLEV+1)/
-     X                PHEC(JHOR-JSUB,JLEV))
+         DO JLEV=NLEVEC,2,-1
+            DO JHOR=JSTART,JSTOP
+               FIEC(JHOR-JSUB,JLEV) = FIEC(JHOR-JSUB,JLEV+1) +
+     X              RAIR*TVEC(JHOR-JSUB,JLEV)*
+     X              LOG( PHEC(JHOR-JSUB,JLEV+1)/
+     X              PHEC(JHOR-JSUB,JLEV))
+            ENDDO
+         ENDDO
 C
 C-----------------------------------------------------------------------
       do jhor=jstart,jstop
@@ -347,27 +395,19 @@ C-----------------------------------------------------------------------
 C*          1.3.6 FIND 500 HPA GEOPOTENTIALS
 C
       IF( LPSMOD ) THEN
-C
-         DO 188 JLEV=NLEVEC,2,-1
-C
-         DO 185 JHOR=JSTART,JSTOP
-C
-         IF( PHEC(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
-     X       PHEC(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
-C
-            FI500(JHOR) =
-     X         (  LOG(PHEC(JHOR-JSUB,JLEV+1)/50000._jprb)*
-     X                FIEC(JHOR-JSUB,JLEV) +
-     X            LOG(50000._jprb/PHEC(JHOR-JSUB,JLEV))*
-     X                FIEC(JHOR-JSUB,JLEV+1) )/
-     X        LOG(PHEC(JHOR-JSUB,JLEV+1)/PHEC(JHOR-JSUB,JLEV))
-C
-         ENDIF
-C
-  185    CONTINUE
-C
-  188    CONTINUE
-C
+         DO JLEV=NLEVEC,2,-1
+            DO JHOR=JSTART,JSTOP
+               IF( PHEC(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
+     X             PHEC(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
+                  FI500(JHOR) =
+     X                 ( LOG(PHEC(JHOR-JSUB,JLEV+1)/50000._jprb)*
+     X                 FIEC(JHOR-JSUB,JLEV) +
+     X                 LOG(50000._jprb/PHEC(JHOR-JSUB,JLEV))*
+     X                 FIEC(JHOR-JSUB,JLEV+1) )/
+     X                 LOG(PHEC(JHOR-JSUB,JLEV+1)/PHEC(JHOR-JSUB,JLEV))
+               ENDIF
+            ENDDO
+         ENDDO
       ENDIF
 C
 C-----------------------------------------------------------------------
@@ -386,17 +426,20 @@ C
 C
 C-----------------------------------------------------------------------
 C
-      IF( JSTOP.LT.NHOR ) THEN
+      IF( JSTOP.LT.NEND ) THEN
          JSTART = JSTOP + 1
          GOTO 132
       ENDIF
+! end of this JBLK
+      ENDDO
+!$omp end parallel do
 C
 C***********************************************************************
 C***********************************************************************
 C
-      DO 190 JHOR=1,NHOR
-      PSPREL(JHOR) = PS(JHOR)
-  190 CONTINUE
+      DO JHOR=1,NHOR
+         PSPREL(JHOR) = PS(JHOR)
+      ENDDO
 C
 C-----------------------------------------------------------------------
 C
@@ -408,114 +451,114 @@ C
 C***********************************************************************
 C***********************************************************************
 C*      DO THE REST OF THE CALCULATIONS FOR JPHOR POINTS AT A TIME
-C*      IN ORDER TO SAVE WORKSPACE
+C*      IN ORDER TO SAVE WORKSPACE and ease OpenMP work sharing
 C
-      JSTART = 1
-  199 CONTINUE
- 1991 CONTINUE
-      IF (JSTART .LT. NHOR .AND. (PSEC(JSTART) .GE. ZMDI
-     ,    .OR. UEC(JSTART, 1) .GE. ZMDI
-     ,    .OR. VEC(JSTART, 1) .GE. ZMDI) ) THEN
-         JSTART = JSTART + 1
-         GOTO 1991
-      ENDIF
-      JSTOP = JSTART + 1
- 1992 CONTINUE
-      IF (JSTOP .LE. NHOR .AND. JSTOP - JSTART .LT. JPHOR) THEN
-         IF (PSEC(JSTOP) .LT. ZMDI .AND. UEC(JSTOP, 1) .LT. ZMDI
-     ,       .AND. VEC(JSTOP, 1) .LT. ZMDI) THEN
-            JSTOP = JSTOP + 1
-            GOTO 1992
+!$omp parallel do private(jblk,jstart,jstop,jsub,jlen,jlev,jhor,nend),
+!$omp& private(jx,jy,jbltxx,jsblt,jl1,jlevec,jsca,jbltx),
+!$omp& private(psu,psv,psuec,psvec,dteta,dfi,pec,puec,pvec,ptec,rhec),
+!$omp& private(ptpbl,scapbl,rhpbl,upbl,vpbl,peta,pueta,pveta,peh,pehl),
+!$omp& private(rh,fi,qsat,w1,w2,ztv)
+       DO JBLK = 1, NBLKS
+         JSTART = (JBLK-1)*JPHOR + 1
+         NEND = MIN(JSTART+JPHOR-1,NHOR)
+ 199     CONTINUE
+ 1991    CONTINUE
+         IF (JSTART .LT. NEND .AND. (PSEC(JSTART) .GE. ZMDI
+     ,        .OR. UEC(JSTART, 1) .GE. ZMDI
+     ,        .OR. VEC(JSTART, 1) .GE. ZMDI) ) THEN
+            JSTART = JSTART + 1
+            GOTO 1991
          ENDIF
-      ENDIF
+         JSTOP = JSTART + 1
+ 1992    CONTINUE
+         IF (JSTOP .LE. NEND .AND. JSTOP - JSTART .LT. JPHOR) THEN
+            IF (PSEC(JSTOP) .LT. ZMDI .AND. UEC(JSTOP, 1) .LT. ZMDI
+     ,           .AND. VEC(JSTOP, 1) .LT. ZMDI) THEN
+               JSTOP = JSTOP + 1
+               GOTO 1992
+            ENDIF
+         ENDIF
 C
-      JSTOP = JSTOP - 1
-      JSUB  = JSTART - 1
-      JLEN  = JSTOP - JSTART + 1
+         JSTOP = JSTOP - 1
+         JSUB  = JSTART - 1
+         JLEN  = JSTOP - JSTART + 1
 C
 C-----------------------------------------------------------------------
 C*      2. SURFACE PRESSURE VALUES ARE INTERPOLATED TO THE STAGGERED
 C*       U- AND V- GRIDPOINTS (IN CASE OF C-GRID)
 C
-      IF( ARAKAWA.EQ.'a' .OR. ARAKAWA.EQ.'A' ) THEN
+         IF( ARAKAWA.EQ.'a' .OR. ARAKAWA.EQ.'A' ) THEN
 c
-         DO 205 JHOR=JSTART,JSTOP
-         PSUEC(JHOR-JSUB) = PSEC(JHOR)
-         PSVEC(JHOR-JSUB) = PSEC(JHOR)
-         PSU(JHOR-JSUB) = PS(JHOR)
-         PSV(JHOR-JSUB) = PS(JHOR)
-  205    CONTINUE
+            DO JHOR=JSTART,JSTOP
+               PSUEC(JHOR-JSUB) = PSEC(JHOR)
+               PSVEC(JHOR-JSUB) = PSEC(JHOR)
+               PSU(JHOR-JSUB) = PS(JHOR)
+               PSV(JHOR-JSUB) = PS(JHOR)
+            ENDDO
 C
-      ELSE IF( ARAKAWA.EQ.'c' .OR. ARAKAWA.EQ.'C' ) THEN
+         ELSE IF( ARAKAWA.EQ.'c' .OR. ARAKAWA.EQ.'C' ) THEN
 C
-         DO 210 JHOR=JSTART,JSTOP
+            DO JHOR=JSTART,JSTOP
 C
-         JY = (JHOR-1)/NLON + 1
-         JX = JHOR - (JY-1)*NLON
+               JY = (JHOR-1)/NLON + 1
+               JX = JHOR - (JY-1)*NLON
 C
-         IF( JX.EQ.NLON ) THEN
-            PSU(JHOR-JSUB) =PS(JHOR)
-            PSUEC(JHOR-JSUB) = PSEC(JHOR)
-         ELSE IF (PSEC(JHOR+1) .GE. ZMDI) THEN
-            PSU(JHOR-JSUB) =PS(JHOR)
-            PSUEC(JHOR-JSUB) = PSEC(JHOR)
+               IF( JX.EQ.NLON ) THEN
+                  PSU(JHOR-JSUB) =PS(JHOR)
+                  PSUEC(JHOR-JSUB) = PSEC(JHOR)
+               ELSE IF (PSEC(JHOR+1) .GE. ZMDI) THEN
+                  PSU(JHOR-JSUB) =PS(JHOR)
+                  PSUEC(JHOR-JSUB) = PSEC(JHOR)
+               ELSE
+                  PSU(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
+     X                 + PS(JHOR+1) )
+                  PSUEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
+     X                 + PSEC(JHOR+1) )
+               ENDIF
+C
+               IF( JY.EQ.NLAT ) THEN
+                  PSV(JHOR-JSUB) =PS(JHOR)
+                  PSVEC(JHOR-JSUB) = PSEC(JHOR)
+               ELSE IF (PSEC(JHOR+NLON) .GE. ZMDI) THEN
+                  PSV(JHOR-JSUB) =PS(JHOR)
+                  PSVEC(JHOR-JSUB) = PSEC(JHOR)
+               ELSE
+                  PSV(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
+     X                 + PS(JHOR+NLON) )
+                  PSVEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
+     X                 + PSEC(JHOR+NLON) )
+               ENDIF
+C
+            ENDDO
+C
          ELSE
-            PSU(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
-     X                         + PS(JHOR+1) )
-            PSUEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
-     X                         + PSEC(JHOR+1) )
+C
+            WRITE(6,*)' ARAKAWA ',ARAKAWA,'-GRID NOT DEFINED IN ETAETA!'
+            CALL ABORT
+C
          ENDIF
-C
-         IF( JY.EQ.NLAT ) THEN
-            PSV(JHOR-JSUB) =PS(JHOR)
-            PSVEC(JHOR-JSUB) = PSEC(JHOR)
-         ELSE IF (PSEC(JHOR+NLON) .GE. ZMDI) THEN
-            PSV(JHOR-JSUB) =PS(JHOR)
-            PSVEC(JHOR-JSUB) = PSEC(JHOR)
-         ELSE
-            PSV(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
-     X                       + PS(JHOR+NLON) )
-            PSVEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
-     X                        + PSEC(JHOR+NLON) )
-         ENDIF
-C
-  210    CONTINUE
-C
-      ELSE
-C
-         WRITE(6,*)' ARAKAWA ',ARAKAWA,'-GRID NOT DEFINED IN ETAETA!'
-         CALL ABORT
-C
-      ENDIF
 C
 C***********************************************************************
 C*     3. COMPUTE INPUT PRESSURES, POTENTIAL TEMPERATURES AND
 C*          RELATIVE HUMIDITIES
 C
-      DO 310 JLEV=1,NLEVEC
-      DO 310 JHOR=JSTART,JSTOP
-      PEC(JHOR-JSUB,JLEV)  = AFEC(JLEV) +
-     X                       BFEC(JLEV)*PSEC(JHOR)
-      PUEC(JHOR-JSUB,JLEV) = AFEC(JLEV) +
-     X                       BFEC(JLEV)*PSUEC(JHOR-JSUB)
-      PVEC(JHOR-JSUB,JLEV) = AFEC(JLEV) +
-     X                       BFEC(JLEV)*PSVEC(JHOR-JSUB)
-  310 CONTINUE
-C
-      DO 320 JLEV=1,NLEVEC
-      DO 320 JHOR=JSTART,JSTOP
-      PTEC(JHOR-JSUB,JLEV) = TEC(JHOR,JLEV)*
-     X       (REFPRE/PEC(JHOR-JSUB,JLEV))**(RAIR/CPAIR)
-  320 CONTINUE
-C
-      DO 330 JLEV=1,NLEVEC
-      DO 330 JHOR=JSTART,JSTOP
-      RHEC(JHOR-JSUB,JLEV)=1.0E-05_jprb
-      QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_jprb))/
-     X       PEC(JHOR-JSUB,JLEV)
-      IF (QSAT .GT. 1.0E-05_jprb) RHEC(JHOR-JSUB,JLEV)=
-     = MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._jprb),RHEC(JHOR-JSUB,JLEV))
-  330 CONTINUE
+      DO JLEV=1,NLEVEC
+         DO JHOR=JSTART,JSTOP
+            PEC(JHOR-JSUB,JLEV)  = AFEC(JLEV) +
+     X           BFEC(JLEV)*PSEC(JHOR)
+            PUEC(JHOR-JSUB,JLEV) = AFEC(JLEV) +
+     X           BFEC(JLEV)*PSUEC(JHOR-JSUB)
+            PVEC(JHOR-JSUB,JLEV) = AFEC(JLEV) +
+     X           BFEC(JLEV)*PSVEC(JHOR-JSUB)
+            PTEC(JHOR-JSUB,JLEV) = TEC(JHOR,JLEV)*
+     X           (REFPRE/PEC(JHOR-JSUB,JLEV))**(RAIR/CPAIR)
+            RHEC(JHOR-JSUB,JLEV)=1.0E-05_jprb
+            QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_jprb))/
+     X           PEC(JHOR-JSUB,JLEV)
+            IF (QSAT .GT. 1.0E-05_jprb) RHEC(JHOR-JSUB,JLEV)=
+     X        MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._jprb),RHEC(JHOR-JSUB,JLEV))
+         ENDDO
+      ENDDO
 C
 C***********************************************************************
 C*   4.0 TEST PRINT OF INPUT FIELDS
@@ -547,47 +590,47 @@ C*       5. INTERPOLATE IN BOUNDARY LAYER WITH ETA
 C*          AS VERTICAL COORDINATE
 C
       JSBLT = MAX(1_JPIM,JBLT-NOVBLT)
-      DO 590 JLEV=JSBLT,NLEV
+      DO JLEV=JSBLT,NLEV
 C
-      IF( ETA(JLEV).LE.ETAEC(1) ) THEN
-         JL1 = 1
-         W1 = 1._jprb
-         W2 = 0._jprb
-      ELSE IF( ETA(JLEV).GE.ETAEC(NLEVEC) ) THEN
-         JL1 = NLEVEC - 1
-         W1 = 0._jprb
-         W2 = 1._jprb
-      ELSE
-         DO 570 JLEVEC=1,NLEVEC-1
-         IF( ETA(JLEV).GE.ETAEC(JLEVEC) .AND.
-     X       ETA(JLEV).LT.ETAEC(JLEVEC+1) ) THEN
-            JL1 = JLEVEC
-            W2 = LOG(       ETA(JLEV)/ETAEC(JLEVEC) )/
-     X           LOG( ETAEC(JLEVEC+1)/ETAEC(JLEVEC) )
-            W1 = 1._jprb - W2
+         IF( ETA(JLEV).LE.ETAEC(1) ) THEN
+            JL1 = 1
+            W1 = 1._jprb
+            W2 = 0._jprb
+         ELSE IF( ETA(JLEV).GE.ETAEC(NLEVEC) ) THEN
+            JL1 = NLEVEC - 1
+            W1 = 0._jprb
+            W2 = 1._jprb
+         ELSE
+            DO JLEVEC=1,NLEVEC-1
+               IF( ETA(JLEV).GE.ETAEC(JLEVEC) .AND.
+     X              ETA(JLEV).LT.ETAEC(JLEVEC+1) ) THEN
+                  JL1 = JLEVEC
+                  W2 = LOG(       ETA(JLEV)/ETAEC(JLEVEC) )/
+     X                 LOG( ETAEC(JLEVEC+1)/ETAEC(JLEVEC) )
+                  W1 = 1._jprb - W2
+               ENDIF
+            ENDDO
          ENDIF
-  570    CONTINUE
-      ENDIF
 C
-      DO 580 JHOR=JSTART,JSTOP
-      PTPBL(JHOR-JSUB,JLEV) = W1*PTEC(JHOR-JSUB,JL1) +
-     X                        W2*PTEC(JHOR-JSUB,JL1+1)
-      RHPBL(JHOR-JSUB,JLEV) = W1*RHEC(JHOR-JSUB,JL1) +
-     X                        W2*RHEC(JHOR-JSUB,JL1+1)
+         DO JHOR=JSTART,JSTOP
+            PTPBL(JHOR-JSUB,JLEV) = W1*PTEC(JHOR-JSUB,JL1) +
+     X           W2*PTEC(JHOR-JSUB,JL1+1)
+            RHPBL(JHOR-JSUB,JLEV) = W1*RHEC(JHOR-JSUB,JL1) +
+     X           W2*RHEC(JHOR-JSUB,JL1+1)
 c
-       DO JSCA = 1,NSCA
-          SCAPBL(JHOR-JSUB,JLEV,JSCA)= 
-     X    W1*SCAEC(JHOR,JL1  ,JSCA) +
-     X    W2*SCAEC(JHOR,JL1+1,JSCA)
-       ENDDO
+            DO JSCA = 1,NSCA
+               SCAPBL(JHOR-JSUB,JLEV,JSCA)= 
+     X              W1*SCAEC(JHOR,JL1  ,JSCA) +
+     X              W2*SCAEC(JHOR,JL1+1,JSCA)
+            ENDDO
 c
-      UPBL(JHOR-JSUB,JLEV)  = W1*UEC(JHOR,JL1) +
-     X                        W2*UEC(JHOR,JL1+1)
-      VPBL(JHOR-JSUB,JLEV)  = W1*VEC(JHOR,JL1) +
-     X                        W2*VEC(JHOR,JL1+1)
-  580 CONTINUE
+            UPBL(JHOR-JSUB,JLEV)  = W1*UEC(JHOR,JL1) +
+     X           W2*UEC(JHOR,JL1+1)
+            VPBL(JHOR-JSUB,JLEV)  = W1*VEC(JHOR,JL1) +
+     X           W2*VEC(JHOR,JL1+1)
+         ENDDO
 C
-  590 CONTINUE
+      ENDDO
 C
 C
       IF( LPRINT .AND. JHORP.GE.JSTART .AND.
@@ -609,41 +652,40 @@ C*       6. COMPUTE PRESSURES FOR SMALL-SCALE FIELDS AND
 C*          INTERPOLATE IN FREE ATMOSPHERE WITH PRESSURE
 C*          AS VERTICAL COORDINATE
 C
-      DO 620 JLEV=1,NLEV
-      DO 610 JHOR=JSTART,JSTOP
-      PETA(JHOR-JSUB,JLEV)   = AF(JLEV) + BF(JLEV)*PS(JHOR)
-      PUETA(JHOR-JSUB,JLEV)  = AF(JLEV) + BF(JLEV)*PSU(JHOR-JSUB)
-      PVETA(JHOR-JSUB,JLEV)  = AF(JLEV) + BF(JLEV)*PSV(JHOR-JSUB)
-      PEH(JHOR-JSUB,JLEV+1)  = AH(JLEV+1) + BH(JLEV+1)*PS(JHOR)
-      PEHL(JHOR-JSUB,JLEV+1) =  LOG( PEH(JHOR-JSUB,JLEV+1) )
-
-  610 CONTINUE
-  620 CONTINUE
-C
-      DO 650 JLEV=1,JBLT
-C
-      DO JSCA = 1, NSCA
-C
-      IF ( INTPM(JSCA) /= 0 ) CYCLE
-C
-      CALL VINT(JSTART,JSTOP,NLEVEC,SCAEC(:,:,JSCA),KDIM1,   0,
-     X                              PEC,        JPHOR,    JSUB,
-     X                      SCA(1,JLEV,JSCA),KDIM1,       0,
-     X                     PETA(1,JLEV),        JPHOR,    JSUB)
-C
+      DO JLEV=1,NLEV
+         DO JHOR=JSTART,JSTOP
+            PETA(JHOR-JSUB,JLEV)   = AF(JLEV) + BF(JLEV)*PS(JHOR)
+            PUETA(JHOR-JSUB,JLEV)  = AF(JLEV) + BF(JLEV)*PSU(JHOR-JSUB)
+            PVETA(JHOR-JSUB,JLEV)  = AF(JLEV) + BF(JLEV)*PSV(JHOR-JSUB)
+            PEH(JHOR-JSUB,JLEV+1)  = AH(JLEV+1) + BH(JLEV+1)*PS(JHOR)
+            PEHL(JHOR-JSUB,JLEV+1) =  LOG( PEH(JHOR-JSUB,JLEV+1) )
+         ENDDO
       ENDDO
 C
-      CALL VINT(JSTART,JSTOP,NLEVEC,UEC,KDIM1,      0,
-     X                             PUEC,        JPHOR,    JSUB,
-     X                        U(1,JLEV),KDIM1,      0,
-     X                    PUETA(1,JLEV),        JPHOR,    JSUB)
+      DO JLEV=1,JBLT
 C
-      CALL VINT(JSTART,JSTOP,NLEVEC,VEC,KDIM1,      0,
-     X                             PVEC,        JPHOR,    JSUB,
-     X                        V(1,JLEV),KDIM1,      0,
-     X                    PVETA(1,JLEV),        JPHOR,    JSUB)
+         DO JSCA = 1, NSCA
 C
-  650 CONTINUE
+            IF ( INTPM(JSCA) /= 0 ) CYCLE
+C
+            CALL VINT(JSTART,JSTOP,NLEVEC,SCAEC(:,:,JSCA),KDIM1,   0,
+     X                                 PEC,        JPHOR,    JSUB,
+     X                         SCA(1,JLEV,JSCA),KDIM1,       0,
+     X                        PETA(1,JLEV),        JPHOR,    JSUB)
+C
+         ENDDO
+C
+         CALL VINT(JSTART,JSTOP,NLEVEC,UEC,KDIM1,      0,
+     X                                PUEC,        JPHOR,    JSUB,
+     X                           U(1,JLEV),KDIM1,      0,
+     X                       PUETA(1,JLEV),        JPHOR,    JSUB)
+C
+         CALL VINT(JSTART,JSTOP,NLEVEC,VEC,KDIM1,      0,
+     X                                PVEC,        JPHOR,    JSUB,
+     X                           V(1,JLEV),KDIM1,      0,
+     X                       PVETA(1,JLEV),        JPHOR,    JSUB)
+C
+      ENDDO
 C
       call prep_vintgr(jlen,nlev,nlevec,
      x                  af,bf,afec,bfec,
@@ -711,40 +753,40 @@ C*       7. COMPUTE BOUNDARY LAYER TEMPERATURE CORRECTION FACTOR
 C*          AND MERGE BOUNDARY LAYER AND FREE ATMOSPHERE
 C*          PROFILES
 C
-      DO 703 JHOR=JSTART,JSTOP
-      JBLTXX(JHOR-JSUB) = JBLT
-  703 CONTINUE
+      DO JHOR=JSTART,JSTOP
+         JBLTXX(JHOR-JSUB) = JBLT
+      ENDDO
 C
-      DO 705 JLEV=JBLT-1,JSBLT,-1
-      DO 704 JHOR=JSTART,JSTOP
-      IF( PETA(JHOR-JSUB,JLEV).GT.PEC(JHOR-JSUB,JBLTEC) )
-     X                   JBLTXX(JHOR-JSUB) = JLEV
-  704 CONTINUE
-  705 CONTINUE
-C
-      DO 710 JHOR=JSTART,JSTOP
-      JBLTX = JBLTXX(JHOR-JSUB)
-      DTETA(JHOR-JSUB) = T(JHOR,JBLTX)*
-     X     (REFPRE/PETA(JHOR-JSUB,JBLTX))**(RAIR/CPAIR)
-     X           - PTPBL(JHOR-JSUB,JBLTX)
-  710 CONTINUE
-C
-      DO 730 JLEV=JSBLT,NLEV
-      DO 720 JHOR=JSTART,JSTOP
-      IF( JLEV.GE.JBLTXX(JHOR-JSUB)  )THEN
-         T(JHOR,JLEV) = (PTPBL(JHOR-JSUB,JLEV)+DTETA(JHOR-JSUB))/
-     X           (REFPRE/PETA(JHOR-JSUB,JLEV))**(RAIR/CPAIR)
-         RH(JHOR-JSUB,JLEV) = RHPBL(JHOR-JSUB,JLEV)
-
-         DO JSCA=1,NSCA
-            SCA(JHOR,JLEV,JSCA) = SCAPBL(JHOR-JSUB,JLEV,JSCA)
+      DO JLEV=JBLT-1,JSBLT,-1
+         DO JHOR=JSTART,JSTOP
+            IF( PETA(JHOR-JSUB,JLEV).GT.PEC(JHOR-JSUB,JBLTEC) )
+     X           JBLTXX(JHOR-JSUB) = JLEV
          ENDDO
+      ENDDO
+C
+      DO JHOR=JSTART,JSTOP
+         JBLTX = JBLTXX(JHOR-JSUB)
+         DTETA(JHOR-JSUB) = T(JHOR,JBLTX)*
+     X        (REFPRE/PETA(JHOR-JSUB,JBLTX))**(RAIR/CPAIR)
+     X        - PTPBL(JHOR-JSUB,JBLTX)
+      ENDDO
+C
+      DO JLEV=JSBLT,NLEV
+         DO JHOR=JSTART,JSTOP
+            IF( JLEV.GE.JBLTXX(JHOR-JSUB)  )THEN
+               T(JHOR,JLEV) = (PTPBL(JHOR-JSUB,JLEV)+DTETA(JHOR-JSUB))/
+     X              (REFPRE/PETA(JHOR-JSUB,JLEV))**(RAIR/CPAIR)
+               RH(JHOR-JSUB,JLEV) = RHPBL(JHOR-JSUB,JLEV)
 
-         U(JHOR,JLEV) = UPBL(JHOR-JSUB,JLEV)
-         V(JHOR,JLEV) = VPBL(JHOR-JSUB,JLEV)
-      ENDIF
-  720 CONTINUE
-  730 CONTINUE
+               DO JSCA=1,NSCA
+                  SCA(JHOR,JLEV,JSCA) = SCAPBL(JHOR-JSUB,JLEV,JSCA)
+               ENDDO
+
+               U(JHOR,JLEV) = UPBL(JHOR-JSUB,JLEV)
+               V(JHOR,JLEV) = VPBL(JHOR-JSUB,JLEV)
+            ENDIF
+         ENDDO
+      ENDDO
 C
       IF( LPRINT .AND. JHORP.GE.JSTART .AND.
      X                 JHORP.LE.JSTOP      ) THEN
@@ -767,39 +809,39 @@ C*          SMALL SCALE GEOPOTENTIALS AGREE
 C
       IF( LPSMOD ) THEN
 C
-         DO 810 JHOR=JSTART,JSTOP
-         FI(JHOR-JSUB,NLEV+1) = FIS(JHOR)
-  810    CONTINUE
+         DO JHOR=JSTART,JSTOP
+            FI(JHOR-JSUB,NLEV+1) = FIS(JHOR)
+         ENDDO
 C
-         DO 830 JLEV=NLEV,2,-1
-         DO 820 JHOR=JSTART,JSTOP
-         QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
-         Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
-         FI(JHOR-JSUB,JLEV) = FI(JHOR-JSUB,JLEV+1) +
-     X         RAIR*(1._jprb+EPSM1I*Q(JHOR,JLEV))*T(JHOR,JLEV)*
-     X      ( PEHL(JHOR-JSUB,JLEV+1) - PEHL(JHOR-JSUB,JLEV) )
-  820    CONTINUE
-  830    CONTINUE
+         DO JLEV=NLEV,2,-1
+            DO JHOR=JSTART,JSTOP
+               QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
+               Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
+               FI(JHOR-JSUB,JLEV) = FI(JHOR-JSUB,JLEV+1) +
+     X              RAIR*(1._jprb+EPSM1I*Q(JHOR,JLEV))*T(JHOR,JLEV)*
+     X              ( PEHL(JHOR-JSUB,JLEV+1) - PEHL(JHOR-JSUB,JLEV) )
+            ENDDO
+         ENDDO
 C
-         DO 850 JLEV=NLEV,2,-1
-         DO 840 JHOR=JSTART,JSTOP
-         IF( PEH(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
-     X       PEH(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
-            DFI(JHOR-JSUB) = FI500(JHOR) -
-     X        (LOG(PEH(JHOR-JSUB,JLEV+1)/50000._jprb)*
-     X                   FI(JHOR-JSUB,JLEV) +
-     X           LOG(50000._jprb/PEH(JHOR-JSUB,JLEV))*
-     X               FI(JHOR-JSUB,JLEV+1) )/
-     X     LOG(PEH(JHOR-JSUB,JLEV+1)/PEH(JHOR-JSUB,JLEV))
-         ENDIF
-  840    CONTINUE
-  850    CONTINUE
+         DO JLEV=NLEV,2,-1
+            DO JHOR=JSTART,JSTOP
+               IF( PEH(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
+     X              PEH(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
+                  DFI(JHOR-JSUB) = FI500(JHOR) -
+     X                 (LOG(PEH(JHOR-JSUB,JLEV+1)/50000._jprb)*
+     X                 FI(JHOR-JSUB,JLEV) +
+     X                 LOG(50000._jprb/PEH(JHOR-JSUB,JLEV))*
+     X                 FI(JHOR-JSUB,JLEV+1) )/
+     X                 LOG(PEH(JHOR-JSUB,JLEV+1)/PEH(JHOR-JSUB,JLEV))
+               ENDIF
+            ENDDO
+         ENDDO
 C
-         DO 860 JHOR=JSTART,JSTOP
-         ZTV=(1._jprb+EPSM1I*Q(JHOR,NLEV))*T(JHOR,NLEV)
-         PS(JHOR) = PS(JHOR)*
-     X         EXP( DFI(JHOR-JSUB)/(RAIR*ZTV) )
-  860  CONTINUE
+         DO JHOR=JSTART,JSTOP
+            ZTV=(1._jprb+EPSM1I*Q(JHOR,NLEV))*T(JHOR,NLEV)
+            PS(JHOR) = PS(JHOR)*
+     X           EXP( DFI(JHOR-JSUB)/(RAIR*ZTV) )
+         ENDDO
 C
          IF( LPRINT .AND. JHORP.GE.JSTART .AND.
      X                    JHORP.LE.JSTOP         ) THEN
@@ -816,25 +858,28 @@ C-----------------------------------------------------------------
 C*       9. COMPUTE CORRECTED PRESSURES AND
 C*          CONVERT RELATIVE HUMIDITIES TO SPECIFIC HUMIDITIES
 C
-      DO 920 JLEV=1,NLEV
-      DO 910 JHOR=JSTART,JSTOP
-      PETA(JHOR-JSUB,JLEV) =  AF(JLEV) + BF(JLEV)*PS(JHOR)
-      QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
-      Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
-C
-  910 CONTINUE
-  920 CONTINUE
+      DO JLEV=1,NLEV
+         DO JHOR=JSTART,JSTOP
+            PETA(JHOR-JSUB,JLEV) =  AF(JLEV) + BF(JLEV)*PS(JHOR)
+            QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
+            Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
+         ENDDO
+      ENDDO
 C
 C----------------------------------------------------------------------
 C
-      IF( JSTOP.LT.NHOR ) THEN
+      IF( JSTOP.LT.NEND ) THEN
          JSTART = JSTOP + 1
          GOTO 199
       ENDIF
+!end of this JBLK
+      ENDDO
+!$omp end parallel do
 C
 C***********************************************************************
 C***********************************************************************
 C
+#ifdef OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
       DEALLOCATE(
      X     ETAEC,   AHEC,   BHEC,
      X       ETA,       AH,       BH,
@@ -853,6 +898,7 @@ C
      X         PEH,  PEHL,
      X          RH,      FI,
      X        JBLTXX)
+#endif
 
       RETURN
 C
