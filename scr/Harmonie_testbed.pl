@@ -59,6 +59,8 @@ if ( $host =~ /stokes/ ) { $host="stokes"; }
 if ( $host =~ /stoney/ ) { $host="stoney"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
+# Force ecgbNN hostname to ecgb
+if ( $host =~ /ecgb/ ) { $host="ecgb"; }
 # Force svcs1 and svcs2 hostname to ve
 if ( $host =~ /svcs/ ) { $host="ve"; }
 # Force service1 and service2 hostname to vilje
@@ -111,6 +113,14 @@ my $DECOMPOSITION = '2D';
   }, 
 
   'ecgate' => {
+   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
+   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
+   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
+   'LARGE_EC_BD' => 'no',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+  },
+
+  'ecgb' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
@@ -215,21 +225,22 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
- $test_defs{'AROME_EPS'}{'config'}     = 'AROME_3DVAR' ;
- $test_defs{'AROME_EPS'}{'description'}= 'Basic AROME EPS forecast' ;
- $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2' ;
+ $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
+ $test_defs{'AROME_EPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
+ $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2,3' ;
  $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
  $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
  $test_defs{'AROME_EPS'}{'FCINT'}      = '12' ;
  $test_defs{'AROME_EPS'}{'OBSMONITOR'} = '' ;
  $test_defs{'AROME_EPS'}{'SWRITUPTIMES'} = '"06 12"' ;
- $test_defs{'AROME_EPS'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_EPS'}{'WRITUPTIMES'} = '"06 12"' ;
  $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
  $test_defs{'AROME_EPS'}{'BDSTRATEGY'} = 'eps_ec' ;
  $test_defs{'AROME_EPS'}{'PLAYFILE'}   = 'harmonie' ;
  $test_defs{'AROME_EPS'}{'DTG'}        = '2012061000' ;
  $test_defs{'AROME_EPS'}{'DTGEND'}     = '2012061012' ;
  $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
+ $test_defs{'AROME_EPS'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
  $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/ELSCF${CNMEXP}ALBC@NNN@';
  
@@ -237,11 +248,14 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
  $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
- $test_defs{'AROME_EPS_COMP'}{'FCINT'}      = '3' ;
+ $test_defs{'AROME_EPS_COMP'}{'LL'}         = '06' ;
+ $test_defs{'AROME_EPS_COMP'}{'FCINT'}      = '06' ;
  $test_defs{'AROME_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
  $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
- $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2010070812' ;
- $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2010070818' ;
+ $test_defs{'AROME_EPS_COMP'}{'SWRITUPTIMES'} = '"06"' ;
+ $test_defs{'AROME_EPS_COMP'}{'WRITUPTIMES'} = '"06"' ;
+ $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2012061000' ;
+ $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2012061012' ;
  $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
  
  $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
@@ -299,7 +313,9 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA'}{'HOST_MODEL'} = 'ala' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_SURFEX'}= 'yes' ;
  $test_defs{'AROME_BD_ALA'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ALA'}{'SURFEX_INPUT_FORMAT'}= 'fa' ;
  $test_defs{'AROME_BD_ALA'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ALA'}{'BDCYCLE'}    = '3' ;
  $test_defs{'AROME_BD_ALA'}{'BDSTRATEGY'} = 'same_forecast' ;
  $test_defs{'AROME_BD_ALA'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'ANASURF'}    = 'none' ;
@@ -402,6 +418,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO/@YYYY@/@MM@/@DD@/@HH@/';
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
+ $test_defs{'ALARO_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
+ $test_defs{'ALARO_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;

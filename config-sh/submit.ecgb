@@ -228,9 +228,10 @@ if ( $ENV{SINGLEOBS} ) {
 
 # mini-SMS itself
 $job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.'--job-name='.$ENV{EXP};
-$job_list{'mSMS'}{'ZENV'}  = $submit_type_ecgb.'--export=NONE';
+$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.'--export=NONE';
 $job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.'--workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
+
 
 # Screening/Minim
 $job_list{'Screening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;

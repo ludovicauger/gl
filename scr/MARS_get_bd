@@ -80,7 +80,7 @@ if [ ! -z "${ENSMBR##*[!0-9]*}" ] ;then
    ENSCTRL=1
  fi
 else
- ENSCTRL=1
+ ENSCTRL=0
 fi
 
 #

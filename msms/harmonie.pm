@@ -20,10 +20,11 @@
         'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
         'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
         'FCINT'   => { 0 => 6,       1 => 6 },
-        'PHYSICS' => [ 'arome'  , 'arome'  ],
-        'SURFACE' => [ 'surfex' , 'surfex' ],
-        'ENSCTL'  => [ '000'    , '001'    ],
         'ENSBDMBR' => [ 0, 0, 1..20 ],
+        'PHYSICS' => [ 'arome','alaro','alaro','arome' ],
+        'ENSCTL'  => [ '000',  '001',  '001',  '000' ],
+        'ENSBDMBR' => [ 0, 0, 1..20 ],
+
 ### Normally NO NEED to change the variables below
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
