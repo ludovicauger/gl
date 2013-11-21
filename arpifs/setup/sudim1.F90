@@ -115,6 +115,7 @@ SUBROUTINE SUDIM1
 !      K. Yessad (Apr 2012): optimise calculation of NRLEVX (final value comp. in SUVERT).
 !      G. Mozdzynski Aug-2011: support higher order interpolation
 !      E. Holm Jul-2012: Model error forcing setting for L137
+!      S. Malardel Nov. 2013: LUVDER = .true. when LCOMAD
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -146,7 +147,7 @@ USE YOMMODERR, ONLY : NTYPE_MODERR, NDIM_MODERR, NSERR, LFGMODERR, &
  & ALPHAQ_T, ALPHAQ_D, ALPHAQ_V, ALPHAQ_Q, ALPHAQ_O
 USE YOMJQ    , ONLY : LJQVCOR, LJQHCOR, LJQZERO, NLEVERR0, NLEVERR1
 USE YOMCOSJO , ONLY : NPRTBINS
-USE YOMDYNA  , ONLY : LSLHD, LSLHD_STATIC, L3DTURB
+USE YOMDYNA  , ONLY : LSLHD, LSLHD_STATIC, L3DTURB, LCOMAD
 USE YOMNUD   , ONLY : NFNUDG, LNUDST, LNUDG, LNUDSM, LNUDRM, LNUDSD, LNUDTG, &
  & LNUDQG, LNUDUG, LNUDVG   ,LNUDPG
 
@@ -542,7 +543,7 @@ IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN
   ENDIF
   IF(LSLAG) THEN
     IF (LVERCOR.OR.LNHDYN.OR.(LSLHD.AND..NOT.LSLHD_STATIC) &
-      & .OR.(NCONF == 131.AND.LJC).OR.L3DTURB) THEN
+      & .OR.(NCONF == 131.AND.LJC).OR.L3DTURB.OR.LCOMAD) THEN
       LUVDER=.TRUE.
     ELSE
       LUVDER=.FALSE.

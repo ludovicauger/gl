@@ -1,10 +1,10 @@
 SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
- & KPROM,KST,KPROF,LDT,PDLO,PKAPPA,PKHTURB,PCLO,PCLOSLD)
+ & KPROM,KST,KPROF,LDT,PDLO,PDLOMAD,PKAPPA,PKHTURB,PCLO,PCLOMAD,PCLOSLD)
 
 !     ------------------------------------------------------------------
 
 !**** *LASCAW_CLO  -  Weights for semi-LAgrangian interpolator:
-!                     Computes PCLO and PCLOSLD for one layer
+!                     Computes PCLO, PCLOMAD and PCLOSLD for one layer
 !                     (high-order meridian weights)
 
 !      Can be also called for zonal high-order weights if plane geometry
@@ -29,11 +29,13 @@ SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
 !        KPROF    - depth of work.
 !        LDT      - keys for SLHD and horizontal turbulence.
 !        PDLO     - distances for horizontal linear interpolations in longitude.
+!        PDLOMAD  -  PDLO for COMAD
 !        PKAPPA   - kappa function ("coefficient of SLHD").
 !        PKHTURB  - horizontal exchange coefficients for 3D turbulence.
 
 !        * OUTPUT:
 !        PCLO     - weights for horizontal cubic interpolations in longitude.
+!        PCLOMAD  - cf. PCLO, COMAD case.
 !        PCLOSLD  - cf. PCLO, SLHD case.
 
 !        Implicit arguments :
@@ -60,6 +62,7 @@ SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
 !     Modifications.
 !     --------------
 !     F. Vana 22-Feb-2011: Horiz. turbulence and diff on phys. tendencies
+!     S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,15 +83,18 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
 LOGICAL           , INTENT(IN)  :: LDT(4)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PDLO(KPROM,KLEV1:KLEV2)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDLOMAD(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLO(KPROM,KLEV1:KLEV2,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOMAD(KPROM,KLEV1:KLEV2,3)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLOSLD(KPROM,KLEV1:KLEV2,3)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF,JLEV
 REAL(KIND=JPRB) :: ZWA1,ZWA2,ZWA3,ZWD1,ZWD2,ZWD3,ZWH1,ZWH2,ZWH3
+REAL(KIND=JPRB) :: ZWHMAD1,ZWHMAD2,ZWHMAD3
 REAL(KIND=JPRB) :: ZWDS1,ZWDS2,ZWDS3,ZWL1,ZWL2,ZWL3
 REAL(KIND=JPRB) :: Z1M2EPSH
 LOGICAL :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD
@@ -130,6 +136,9 @@ DO JROF=KST,KPROF
   ZWH1=FLAG1(PDLO(JROF,JLEV))
   ZWH2=FLAG2(PDLO(JROF,JLEV))
   ZWH3=FLAG3(PDLO(JROF,JLEV))
+  ZWHMAD1=FLAG1(PDLOMAD(JROF,JLEV))
+  ZWHMAD2=FLAG2(PDLOMAD(JROF,JLEV))
+  ZWHMAD3=FLAG3(PDLOMAD(JROF,JLEV))
   IF (LLSLHDQUAD) THEN
     ZWL1=FQUAD1(PDLO(JROF,JLEV))
     ZWL2=FQUAD2(PDLO(JROF,JLEV))
@@ -139,7 +148,6 @@ DO JROF=KST,KPROF
     ZWL1=1.0_JPRB-ZWL2
     ZWL3=0.0_JPRB
   ENDIF
-
   IF (LLSLHD) THEN
     ZWA1=ZWH1+SLHDKMIN*(ZWL1-ZWH1)
     ZWA2=ZWH2+SLHDKMIN*(ZWL2-ZWH2)
@@ -174,7 +182,9 @@ DO JROF=KST,KPROF
     PCLOSLD(JROF,JLEV,2)=ZWH2
     PCLOSLD(JROF,JLEV,3)=ZWH3
   ENDIF
-
+  PCLOMAD(JROF,JLEV,1)=ZWHMAD1
+  PCLOMAD(JROF,JLEV,2)=ZWHMAD2
+  PCLOMAD(JROF,JLEV,3)=ZWHMAD3
 ENDDO
 ENDDO
 

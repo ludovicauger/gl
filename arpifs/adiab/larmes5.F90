@@ -90,6 +90,7 @@ SUBROUTINE LARMES5(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB15,PB2,&
 !   F. Vana 21-Feb-2011: update of weights dimensions (hor. turbulence)
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -156,6 +157,7 @@ REAL(KIND=JPRB) :: ZWF5(NPROMA,NFLEVG,NITMP-1)
 !    in LAPINEA before call to LARMES/ELARMES => dimensions can be
 !    contracted
 REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
+REAL(KIND=JPRB) :: ZUN_STDDISU(1),ZUN_STDDISV(1),ZUN_STDDISW(1)
 ! b) input/output
 INTEGER(KIND=JPIM) :: IUN_VSEPC
 INTEGER(KIND=JPIM) :: IUN_VSEPL
@@ -310,7 +312,9 @@ DO JITER=1,NITMP
      & ITIP,IROT,.FALSE.,PLSDEPI,&
      & YDGSGEOM,YDCSGEOM,&
      & PSCO5(1,1,1,JITER),PLEV5(1,1,JITER),&
-     & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
+     & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
+     & ZUN_STDDISU,ZUN_STDDISV,ZUN_STDDISW,&
+     & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
      & IUN_VSEPC,IUN_VSEPL,PCCO5(1,1,1,JITER),&
      & PUF5(1,1,JITER),PVF5(1,1,JITER),ZWF5(1,1,JITER),ZUN_WFSM,&
      & KL0(1,1,0,JITER),KLH0,KLEV,PLSCAW5(1,1,1,JITER),ZUN_RSCAW5,IDEP)

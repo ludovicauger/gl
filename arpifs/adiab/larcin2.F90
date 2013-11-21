@@ -149,6 +149,7 @@ SUBROUTINE LARCIN2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !   G. Mozdzynski (May 2012): further cleaning
+!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -244,19 +245,26 @@ REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
 REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
+REAL(KIND=JPRB) :: ZUN_MADU(1),ZUN_MADV(1),ZUN_MADW(1)
 ! b) output - array dimensions kept for safety
 INTEGER(KIND=JPIM) :: IUN_LEV(KPROMA,1)
+REAL(KIND=JPRB) :: ZUN_DLAMAD(KPROMA)
 REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_CLAMAD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_DLOMAD (KPROMA,1,0:3)
 REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,1,3,2)
+REAL(KIND=JPRB) :: ZUN_CLOMAD(KPROMA,1,3,2)
 REAL(KIND=JPRB) :: ZUN_DVER(KPROMA,1)
+REAL(KIND=JPRB) :: ZUN_DVERMAD(KPROMA,1)
 REAL(KIND=JPRB) :: ZUN_VINTW(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_VINTWMAD(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,1,1:4)
 REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,1,0,0)  ! case KHVI=0
 REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,1,0)      ! case KHVI=0
 
 LOGICAL         :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB
-
+LOGICAL         :: LLCOMAD, LLCOMADH, LLCOMADV
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -274,10 +282,13 @@ IF (LHOOK) CALL DR_HOOK('LARCIN2',0,ZHOOK_HANDLE)
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-! Switching off the SLHD related weights computation (not coded for 2D model)
+! Switching off the SLHD/COMAD related weights computation (not coded for 2D model)
 LLSLHD=.FALSE.
 LLSLHDQUAD=.FALSE.
 LLSLHD_OLD=.FALSE.
+LLCOMAD=.FALSE.
+LLCOMADH=.FALSE.
+LLCOMADV=.FALSE.
 
 ISPLTHOI=0
 LL3DTURB=.FALSE.
@@ -328,17 +339,20 @@ ELSE
    ! --- INPUT ----------------------------------------------------------------
    & YDSL,KPROMA,IDIMK,KSTART,KPROF,1,1,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
-   & LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB,ISPLTHOI,&
+   & LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB,&
+   & LLCOMAD,LLCOMADH,LLCOMADV,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
    & RIPI(YDSL%NDGSAH:YDSL%NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZUN_LEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
    & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
+   & ZUN_MADU,ZUN_MADV,ZUN_MADW,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
+   & ZDLAT,ZUN_DLAMAD,ZCLA,ZUN_CLASLD,ZUN_CLAMAD,&
+   & ZDLO,ZUN_DLOMAD,ZCLO,ZUN_CLOSLD,ZUN_CLOMAD,&
    & IL0,ILH0,IUN_LEV,&
-   & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
+   & ZUN_DVER,ZUN_DVERMAD,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWMAD,ZUN_VINTWS,&
    & ZUN_VDERW,ZUN_HVW)
 
 ENDIF
