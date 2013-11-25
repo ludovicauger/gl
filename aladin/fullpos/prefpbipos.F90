@@ -1,4 +1,4 @@
-SUBROUTINE PREFPBIPOS(KBLOC,KST,KEND,KFIELDS,CDCONF,PBUF)
+SUBROUTINE PREFPBIPOS(KBLOC,KST,KEND,KFIELDS,CDCONF,PDATA,PBUF)
 
 !**** *PREFPBIPOS*  - Prepare to fill biperiodicisation buffer (Aladin-Fullpos)
 
@@ -24,7 +24,8 @@ SUBROUTINE PREFPBIPOS(KBLOC,KST,KEND,KFIELDS,CDCONF,PBUF)
 !                 'B' : all dynamic fields
 !                 'G' : auxilary surface fields
 !                 'P' : surface fields
-!        PBUF    : Input buffer
+!        PDATA   : Input data
+!        PBUF    : Input biperiodicization buffer
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -55,6 +56,7 @@ SUBROUTINE PREFPBIPOS(KBLOC,KST,KEND,KFIELDS,CDCONF,PBUF)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 27-Sep-2013 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,10 +65,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMFPSC2 , ONLY : NFPROMA
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMDFPB  , ONLY : HFPBUF
 USE YOMRFPB  , ONLY : RFPBUF
 USE YOMPFPB  , ONLY : GFPBUF
-USE YOMOMPDIST ,ONLY : GPP
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
@@ -79,6 +79,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDATA(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:,:) 
 
 !     ------------------------------------------------------------------
@@ -116,7 +117,7 @@ CASE ('A') ! Dynamics / gp fields
     ENDIF
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
+  CALL FPFILLB(KST,KEND,PDATA(:,:),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('F') ! Dynamics / fitted fields
 
@@ -131,7 +132,7 @@ CASE ('F') ! Dynamics / fitted fields
     ENDIF
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  CALL FPFILLB(KST,KEND,GPP(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
+  CALL FPFILLB(KST,KEND,PDATA(:,:),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('B') ! Dynamics / gp fields
 
@@ -144,14 +145,14 @@ CASE ('B') ! Dynamics / gp fields
     ENDDO
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
+  CALL FPFILLB(KST,KEND,PDATA(:,:),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('G') ! Auxilary surface fields
     
   DO JF=1,KFIELDS
     ICOD(JF)=YRQGFP%ICOD(JF)
   ENDDO
-  CALL FPFILLB(KST,KEND,GFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
+  CALL FPFILLB(KST,KEND,PDATA(:,:),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('P') ! Main surface fields
 
@@ -165,7 +166,7 @@ CASE ('P') ! Main surface fields
       ENDDO
     ENDDO
   ENDIF
-  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
+  CALL FPFILLB(KST,KEND,PDATA(:,:),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE DEFAULT
 

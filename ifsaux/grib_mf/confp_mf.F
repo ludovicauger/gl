@@ -1,6 +1,7 @@
       SUBROUTINE CONFP_MF (PFVAL,KEXP,KMANT)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLR
 C
 C
 C
@@ -41,7 +42,6 @@ C*    Overflowing values are truncated, with a message on the listing.
 C*
 C********************************************************************
 C
-#include "precision.h"
 C
       INTEGER KEXP, KMANT
 C

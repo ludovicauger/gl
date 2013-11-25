@@ -8,8 +8,8 @@ NAMELIST/NAMPAR1/ LSPLIT,LEQ_REGIONS,NSLPAD,&
       &LSLDEBUG,&
       &LSYNC_SLCOM,LSYNC_TRANS,&
       &M_BARRINC_DIWRGRID,L_GATHERV_WRGP,&
-      &NDISTIO,LWRGRIDALLTOALL,LWRGRIDUNSCRAMBLE, &
-      &LUSEWRGRIDALL,LWRGRIDOPENMP
+      &NDISTIO, &
+      &LUSEWRGRIDALL
 !     ------------------------------------------------------------------
 
 

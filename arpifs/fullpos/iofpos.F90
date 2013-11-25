@@ -37,6 +37,8 @@ SUBROUTINE IOFPOS(CDW)
 ! Modifications
 ! -------------
 !       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 09-Aug-2013 preemptive mpi barrier
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -46,6 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS, LFPART2
 USE YOMFPG   , ONLY : FPRPK
+USE MPL_MODULE, ONLY: MPL_BARRIER
 
 !      -----------------------------------------------------------
 
@@ -67,6 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrplfp.intfb.h"
 #include "wrpvlfp.intfb.h"
 #include "wrthlfp.intfb.h"
+#include "abor1.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -94,11 +98,15 @@ ELSE
     NOUTTYPE=1
   ENDIF 
   IF (CDW == 'E') THEN
-    CALL WRPLFP(CDW)
+    CALL WRPLFP
   ELSEIF (CDW == 'Y') THEN
-    CALL WRPVLFP(CDW)
+    CALL WRPVLFP
   ELSEIF (CDW == 'M') THEN
-    CALL WRTHLFP(CDW)
+    CALL WRTHLFP
+  ELSEIF (CDW == 'H') THEN
+    CALL ABOR1('IOFPOS : Flight levels I/Os not written')
+  ELSEIF (CDW == 'K') THEN
+    CALL ABOR1('IOFPOS : isothermic levels I/Os not written')
   ELSE
     CALL WRMLFP(CDW)
   ENDIF
@@ -107,6 +115,9 @@ ELSE
     NOUTTYPE=IOUTTYPE
   ENDIF
 ENDIF
+
+! Load imbalance absorber
+CALL MPL_BARRIER(CDSTRING='IOFPOS:')
 
 !     ------------------------------------------------------------------
 

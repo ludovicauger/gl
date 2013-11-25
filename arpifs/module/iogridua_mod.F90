@@ -217,12 +217,14 @@ USE YOM_YGFL, ONLY : YGFL, YGFLC
 USE YOMGFL, ONLY : GFL
 USE YOMFA, ONLY : YFAL, YFAI, YFAR, YFAS, YFALRAD, YFAIRAD, YFACLF, &
                 & YFATKE, YFAG, YFAH, YFAO3, YFACPF, YFASPF
+USE FACTX_MOD, ONLY : JPFAOVSZ
 
 !**** *IOGRIDUA_SELECT*  - Select out grid-point fields (GFL) to FA file
 !     Modifications.
 !     --------------
 !        14/01/2011 : Creation from wrgridua.F90 (P.Marguinaud)
 !   R. El Khatib 10-Aug-2011 NIOLEVG management
+!   P.Marguinaud 10-Oct-2013 Use JPFAOVSZ
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -290,7 +292,7 @@ IF (LLCOPYD .AND. (.NOT. LLCHECKCD)) THEN
   YLFLDSC%IOLEV  = 0
   YLFLDSC%LREQD  = .TRUE.
   YDFLDSC%NFLSZ  = NGPTOTG
-  YDFLDSC%NSIZPK = NGPTOTG+2
+  YDFLDSC%NSIZPK = NGPTOTG+JPFAOVSZ
 ENDIF
 
 

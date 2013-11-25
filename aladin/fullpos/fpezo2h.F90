@@ -1,4 +1,4 @@
-SUBROUTINE FPEZO2H(CDCONF)
+SUBROUTINE FPEZO2H(LDBOYD,LDRAW,CDCONF,PDATA,PDATA_DEP)
 
 !**** *FPEZO2H: Post-processing of extension zone
 
@@ -18,11 +18,21 @@ SUBROUTINE FPEZO2H(CDCONF)
 
 !     Explicit arguments :
 !     --------------------
+!        LDBOYD : .TRUE. if Boyd biperiodicization algorithm should be used
+!        LDRAW  : .TRUE. if the biperiodicization should be straightforward 
+!              on the input (raw) data ; otherwise the biperiodicization should
+!              be preceeded by a modification of the input fields (possibly with
+!              respect to a reference like climatology), and followed by a correction 
+!              on the biperiodicized fields to recover the original field and
+!              possibly remove non-physical overshoots.
 !        CDCONF - Configuration of work :
-!                 'A' : dynamic fields / gp and fitted fields in two flows
-!                 'B' : dynamic fields / gp and fitted fields in a single flow
+!                 'A' : gp dynamic fields
+!                 'F' : spectrally fitted dynamic fields
+!                 'B' : dynamic fields (gp and fitted) in a single array
 !                 'G' : auxilary surface fields
 !                 'P' : surface fields
+!        PDATA : input/output data array
+!        PDATA_DEP : input data array if present
 
 !     Implicit arguments :  See modules above
 !     --------------------
@@ -32,7 +42,7 @@ SUBROUTINE FPEZO2H(CDCONF)
 
 !     Externals.
 !     ----------
-!      SUFPSC2B, FPEZONE, PREFPBIPOS, POSFPBIPOS, SUEFPBIP.
+!      FPEZONE, PREFPBIPOS, POSFPBIPOS, SUEFPBIP.
 
 !     Reference.
 !     ----------
@@ -51,30 +61,40 @@ SUBROUTINE FPEZO2H(CDCONF)
 !      D. Degrauwe : 02-2012 Boyd Biperiodization
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 06-Sept-2013 Modularization
+!      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPGT1  ,NFPDYNB
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA, NFPSTART ,NFPEND
+USE YOMFPSC2 , ONLY : NFPSTART ,NFPEND
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDBOYD
+LOGICAL           ,INTENT(IN)    :: LDRAW
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDATA(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL, INTENT(IN) :: PDATA_DEP(:,:,:)
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:,:), ZBUF2(:,:,:)  ! biperiodicisation buffers
 
 INTEGER(KIND=JPIM) :: JBLOC                   ! Working block index
-INTEGER(KIND=JPIM) :: IST, IEND
+INTEGER(KIND=JPIM) :: IST, IEND, IFLD
+INTEGER(KIND=JPIM) :: IFIELDS ! Number of fields in input array
+INTEGER(KIND=JPIM) :: IFPBLOCS ! Number of gridpoint blocks in array
+INTEGER(KIND=JPIM) :: IFPROMA ! maximum size of a gridpoint blocks
 LOGICAL, ALLOCATABLE :: LLBIP(:)              ! .T. if biperiodicisation must be performed
-CHARACTER(LEN=1)   :: CLCONF='F'
+LOGICAL :: LLDEP2A
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -89,110 +109,71 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-SELECT CASE (CDCONF)
-CASE ('A')
-  IF (NFPAUXB > 0) THEN
-    ALLOCATE(ZBUF(NFPROMA,NFPAUXB,NFPBLOCS))
-    ALLOCATE(LLBIP(NFPAUXB))
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL PREFPBIPOS(JBLOC,IST,IEND,NFPAUXB,CDCONF,ZBUF(:,:,JBLOC))
-    ENDDO
-    CALL SUEFPBIP(NFPAUXB,CDCONF,LLBIP)
-    ALLOCATE(ZBUF2(NFPROMA,NFPAUXB,NFPBLOCS))
-    CALL FPEZONE(LLBIP,ZBUF,NFPAUXB,.TRUE.,ZBUF2)
-    DEALLOCATE(ZBUF)
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL POSFPBIPOS(IST,IEND,JBLOC,NFPAUXB,CDCONF,ZBUF2(:,:,JBLOC))
-    ENDDO
-    DEALLOCATE(ZBUF2)
-  ENDIF
-  IF (NFPGT1 > 0) THEN
-!   We use a special configuration letter to handle 3D array 'gpp' rather than
-!   1D buffer, until 1D buffers are replaced by 3D arrays and put as arguments
-    ALLOCATE(ZBUF(NFPROMA,NFPGT1,NFPBLOCS))
-    IF (ALLOCATED(LLBIP)) DEALLOCATE(LLBIP)
-    ALLOCATE(LLBIP(NFPGT1))
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL PREFPBIPOS(JBLOC,IST,IEND,NFPGT1,CLCONF,ZBUF(:,:,JBLOC))
-    ENDDO
-    CALL SUEFPBIP(NFPGT1,CLCONF,LLBIP)
-    ALLOCATE(ZBUF2(NFPROMA,NFPGT1,NFPBLOCS))
-    CALL FPEZONE(LLBIP,ZBUF,NFPGT1,.TRUE.,ZBUF2)
-    DEALLOCATE(ZBUF)
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL POSFPBIPOS(IST,IEND,JBLOC,NFPGT1,CLCONF,ZBUF2(:,:,JBLOC))
-    ENDDO
-    DEALLOCATE(ZBUF2)
-  ENDIF
-CASE ('B')
-  IF (NFPDYNB > 0) THEN
-    ALLOCATE(ZBUF(NFPROMA,NFPDYNB,NFPBLOCS))
-    ALLOCATE(LLBIP(NFPDYNB))
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL PREFPBIPOS(JBLOC,IST,IEND,NFPDYNB,CDCONF,ZBUF(:,:,JBLOC))
-    ENDDO
-    CALL SUEFPBIP(NFPDYNB,CDCONF,LLBIP)
-    ALLOCATE(ZBUF2(NFPROMA,NFPDYNB,NFPBLOCS))
-    CALL FPEZONE(LLBIP,ZBUF,NFPDYNB,.TRUE.,ZBUF2)
-    DEALLOCATE(ZBUF)
-    DO JBLOC=1,NFPBLOCS
-      IST=NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
-      CALL POSFPBIPOS(IST,IEND,JBLOC,NFPDYNB,CDCONF,ZBUF2(:,:,JBLOC))
-    ENDDO
-    DEALLOCATE(ZBUF2)
-  ENDIF
-CASE ('G')
-  ALLOCATE(ZBUF(NFPROMA,NFPVT0,NFPBLOCS))
-  ALLOCATE(LLBIP(NFPVT0))
-  DO JBLOC=1,NFPBLOCS
-    IST=NFPSTART(JBLOC)
-    IEND=NFPEND(JBLOC)
-    CALL PREFPBIPOS(JBLOC,IST,IEND,NFPVT0,CDCONF,ZBUF(:,:,JBLOC))
-  ENDDO
-  CALL SUEFPBIP(NFPVT0,CDCONF,LLBIP)
-  ALLOCATE(ZBUF2(NFPROMA,NFPVT0,NFPBLOCS))
-  CALL FPEZONE(LLBIP,ZBUF,NFPVT0,.FALSE.,ZBUF2)
-  DEALLOCATE(ZBUF)
-  DO JBLOC=1,NFPBLOCS
-    IST=NFPSTART(JBLOC)
-    IEND=NFPEND(JBLOC)
-    CALL POSFPBIPOS(IST,IEND,JBLOC,NFPVT0,CDCONF,ZBUF2(:,:,JBLOC))
-  ENDDO
-  DEALLOCATE(ZBUF2)
-CASE  ('P')
-  ALLOCATE(ZBUF(NFPROMA,NFPOSPHY,NFPBLOCS))
-  ALLOCATE(LLBIP(NFPOSPHY))
-  DO JBLOC=1,NFPBLOCS
-    IST=NFPSTART(JBLOC)
-    IEND=NFPEND(JBLOC)
-    CALL PREFPBIPOS(JBLOC,IST,IEND,NFPOSPHY,CDCONF,ZBUF(:,:,JBLOC))
-  ENDDO
-  CALL SUEFPBIP(NFPOSPHY,CDCONF,LLBIP)
-  ALLOCATE(ZBUF2(NFPROMA,NFPOSPHY,NFPBLOCS))
-  CALL FPEZONE(LLBIP,ZBUF,NFPOSPHY,.FALSE.,ZBUF2)
-  DEALLOCATE(ZBUF)
-  DO JBLOC=1,NFPBLOCS
-    IST=NFPSTART(JBLOC)
-    IEND=NFPEND(JBLOC)
-    CALL POSFPBIPOS(IST,IEND,JBLOC,NFPOSPHY,CDCONF,ZBUF2(:,:,JBLOC))
-  ENDDO
-  DEALLOCATE(ZBUF2)
-CASE DEFAULT
-  CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
-END SELECT
+IFIELDS=SIZE(PDATA,2)
 
-IF (ALLOCATED(LLBIP)) DEALLOCATE(LLBIP)
+IF (IFIELDS > 0) THEN
+  WRITE(NULOUT,'('' FPEZO2H('',A1,'')'')') CDCONF
+  ALLOCATE(LLBIP(IFIELDS))
+  IF (LDRAW) THEN
+    LLBIP(:)=.TRUE. ! a great simplification ; or we should fetch info from fposhor
+    IF (PRESENT(PDATA_DEP)) THEN
+      IF (SIZE(PDATA_DEP,2) /= IFIELDS) THEN
+        WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' SIZE(PDATA_DEP,2) = '',I4)') &
+         & IFIELDS,SIZE(PDATA_DEP,2)
+        CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/PDATA_DEP')
+      ENDIF
+      LLDEP2A=.TRUE.
+      CALL FPEZONE(LLDEP2A,LLBIP,PDATA_DEP,IFIELDS,LDBOYD,PDATA)
+    ELSE
+      LLDEP2A=.FALSE.
+      CALL FPEZONE(LLDEP2A,LLBIP,PDATA,IFIELDS,LDBOYD,PDATA)
+    ENDIF
+  ELSE
+    IF (PRESENT(PDATA_DEP)) THEN
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP PRESENT WITH LDRAW=F')
+    ENDIF
+    SELECT CASE (CDCONF)
+    CASE ('F')
+      IFLD=NFPGT1
+    CASE ('A')
+      IFLD=NFPAUXB
+    CASE ('B')
+      IFLD=NFPDYNB
+    CASE ('G')
+      IFLD=NFPVT0
+    CASE ('P')
+      IFLD=NFPOSPHY
+    CASE DEFAULT
+      CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+    END SELECT
+    IF (IFLD /= IFIELDS) THEN
+      WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' IFLD = '',I4)') IFIELDS,IFLD
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/CDCONF')
+    ENDIF
+    CALL SUEFPBIP(IFIELDS,CDCONF,LLBIP)
+    IF (ANY(LLBIP(:))) THEN
+      IFPROMA=SIZE(PDATA,1)
+      IFPBLOCS=SIZE(PDATA,3)
+      ALLOCATE(ZBUF(IFPROMA,IFIELDS,IFPBLOCS))
+      DO JBLOC=1,IFPBLOCS
+        IST=NFPSTART(JBLOC)
+        IEND=NFPEND(JBLOC)
+        CALL PREFPBIPOS(JBLOC,IST,IEND,IFIELDS,CDCONF,PDATA(:,:,JBLOC),ZBUF(:,:,JBLOC))
+      ENDDO
+      ALLOCATE(ZBUF2(IFPROMA,IFIELDS,IFPBLOCS))
+      LLDEP2A=.FALSE.
+      CALL FPEZONE(LLDEP2A,LLBIP,ZBUF,IFIELDS,LDBOYD,ZBUF2)
+      DEALLOCATE(ZBUF)
+      DO JBLOC=1,IFPBLOCS
+        IST=NFPSTART(JBLOC)
+        IEND=NFPEND(JBLOC)
+        CALL POSFPBIPOS(IST,IEND,JBLOC,IFIELDS,CDCONF,ZBUF2(:,:,JBLOC),PDATA(:,:,JBLOC))
+      ENDDO
+      DEALLOCATE(ZBUF2)
+    ENDIF
+  ENDIF
+  DEALLOCATE(LLBIP)
+ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)

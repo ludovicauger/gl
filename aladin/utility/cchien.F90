@@ -40,6 +40,7 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
 !       A. Bogatchev 12-04-2013 phasing cy40, YRVAB=>YOMVERT
+!      R. El Khatib 27-Sep-2013 Boyd window in frame
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +52,7 @@ USE YOMDIMV  , ONLY : NIOLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOPH   , ONLY : VALHIO, VBHIO
 USE YOMVERT  , ONLY : YRVAB
-USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM, NBIPINCIX, NBIPINCIY
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
  & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&
  & ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
@@ -139,8 +140,8 @@ Z2SINLA(13) = ELON1
 Z2SINLA(14) = ELAT1
 Z2SINLA(15) = ELON2
 Z2SINLA(16) = ELAT2
-Z2SINLA(17) = 0.0_JPRB
-Z2SINLA(18) = 0.0_JPRB
+Z2SINLA(17) = REAL(NBIPINCIX,KIND=JPRB)
+Z2SINLA(18) = REAL(NBIPINCIY,KIND=JPRB)
 
 ! No subtrucation packing for 2D plane model
 IF ((NDLON <= 4.AND.NMSMAX <= 1).OR.(NDGLG <= 4.AND.NSMAX <= 1))THEN

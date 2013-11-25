@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFINEG_MT_BB            &
+
+SUBROUTINE LFINEG_FORT               &
 &                     (LFI, KNIVAU )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -34,10 +34,10 @@ LOGICAL LLFATA
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFINEG_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFINEG_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 IF (LFI%LFINEG_LLPREA) THEN
-  CALL LFIINI_MT_BB              &
+  CALL LFIINI_FORT                 &
 &                 (LFI, 2_JPLIKB )
   LFI%LFINEG_LLPREA=.FALSE.
 ENDIF
@@ -58,7 +58,7 @@ ELSEIF (IREP.NE.0) THEN
 ELSEIF (LFI%NIMESG.EQ.2) THEN
   INIMES=2
 ELSE
-  IF (LHOOK) CALL DR_HOOK('LFINEG_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFINEG_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -77,23 +77,23 @@ IF (MAX (INIMES,LFI%NIMESG).EQ.2) THEN
 &           I4)') KNIVAU,IREP
   ENDIF
 !
-  IF (INIMES.NE.2) CALL LFIEMS_MT_BB                           &
+  IF (INIMES.NE.2) CALL LFIEMS_FORT                              &
 &                                  (LFI, INUMER,LFI%NIMESG,IREP, &
 &                                   .FALSE.,CLMESS,              &
 &                                   CLNSPR,CLACTI)
 ENDIF
 !
-CALL LFIEMS_MT_BB                              &
+CALL LFIEMS_FORT                                 &
 &               (LFI, INUMER,INIMES,IREP,LLFATA, &
 &                CLMESS,CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFINEG_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFINEG_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFINEG_BB          &
+SUBROUTINE LFINEG64           &
 &           (KNIVAU)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -105,12 +105,12 @@ INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFINEG_MT_BB          &
+CALL LFINEG_MT64            &
 &           (LFI, KNIVAU)
 
 END SUBROUTINE
 
-SUBROUTINE LFINEG_MM          &
+SUBROUTINE LFINEG             &
 &           (KNIVAU)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -122,16 +122,14 @@ INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFINEG_MT_MM          &
+CALL LFINEG_MT             &
 &           (LFI, KNIVAU)
 
 END SUBROUTINE
 
-SUBROUTINE LFINEG_MT_MM          &
+SUBROUTINE LFINEG_MT             &
 &           (LFI, KNIVAU)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -143,7 +141,7 @@ INTEGER (KIND=JPLIKB)  INIVAU                                 ! IN
 
 INIVAU     = INT (    KNIVAU, JPLIKB)
 
-CALL LFINEG_MT_BB          &
+CALL LFINEG_MT64            &
 &           (LFI, INIVAU)
 
 

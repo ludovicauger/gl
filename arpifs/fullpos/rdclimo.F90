@@ -1,4 +1,4 @@
-SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
+SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI)
 
 !**** *RDCLIMO*  - READ OUTPUT CLIMATOLOGY
 
@@ -19,7 +19,6 @@ SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !        KCOD   : FIELDS CODES
 !        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
 !                                     2 or 3 => monthly values)
-!        LDMASK : logical mask in order to skip fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -50,6 +49,8 @@ SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !      R. El Khatib : 05-03-15 Cleanings
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      P.Marguinaud : Refactor using FPSELEZO
+!      R. El Khatib 01-Aug-2013 remove LDMASK
+!      P.Marguinaud : Change INI3WRFP arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +70,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(KGP,KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLI 
-LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
 ! IULFP    : logical unit number of output files
 ! IPTR     : pointer of each subdomain in the general output array
 ! ZREAL    : field read on a file ARPEGE(/ALADIN), 
@@ -77,7 +77,7 @@ LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
 ! CLLEC    : name of the frame of an output climate file
 ! IDTIME   : time indicator for SUPPDATE
 
-INTEGER(KIND=JPIM) :: IDATE(11), IULFP(NFPDOM)
+INTEGER(KIND=JPIM) :: IDATE(22), IULFP(NFPDOM)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:)
 
@@ -118,7 +118,7 @@ CALL INI1WRFP(CLCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 IFPCT0=-9
 NDYNFPL=0
 NFPSPBG=0
-CALL INI3WRFP(CLFPFN,CLLEC,IULFP,IBARP,IFPCT0)
+CALL INI3WRFP(KFPCT0=IFPCT0,CDFPFN=CLFPFN,CDLEC=CLLEC,KUNIT=IULFP,KBARP=IBARP)
 
 IF (LFPMOIS) THEN
 ! Date of the starting file
@@ -146,13 +146,8 @@ DO JD=1,NFPDOM
 
     CLNAME=GFP_PHYDS(KCOD(JFLD))%CLNAME
 
-    IF (LDMASK(JFLD)) THEN
-      WRITE(NULOUT,FMT='('' OUTPUT '',A16,'' SKIPPED BY MYPROC '')') CLNAME
-      CYCLE
-    ELSE
-      WRITE(NULOUT,FMT='('' OUTPUT '',A16, &
-       & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)') CLNAME, CFPDOM(JD)  
-    ENDIF
+    WRITE(NULOUT,FMT='('' OUTPUT '',A16, &
+     & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)') CLNAME, CFPDOM(JD)  
 
     CALL FACILE(IREP,IULFP(JD),CLNAME(1:4),1,CLNAME(5:16),ZREAL,.FALSE.)
 

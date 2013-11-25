@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIOSG_MT_BB            &
+
+SUBROUTINE LFIOSG_FORT               &
 &                     (LFI, KNIVAU )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -37,10 +37,10 @@ CHARACTER(LEN=LFI%JPLFTX) CLACTI
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIOSG_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOSG_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 IF (LFI%LFIOSG_LLPREA) THEN
-  CALL LFIINI_MT_BB              &
+  CALL LFIINI_FORT                 &
 &                 (LFI, 2_JPLIKB )
   LFI%LFIOSG_LLPREA=.FALSE.
 ENDIF
@@ -53,18 +53,18 @@ IF (INIMES.EQ.2) THEN
   INUMER=LFI%JPNIL
   CLNSPR='LFIOSG'
   WRITE (UNIT=CLMESS,FMT='(''KNIVAU='',I2)') KNIVAU
-  CALL LFIEMS_MT_BB                               &
+  CALL LFIEMS_FORT                                  &
 &                 (LFI, INUMER,INIMES,IREP,.FALSE., &
 &                  CLMESS,CLNSPR,CLACTI)
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFIOSG_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOSG_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIOSG_BB          &
+SUBROUTINE LFIOSG64           &
 &           (KNIVAU)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -76,12 +76,12 @@ INTEGER (KIND=JPLIKB)  KNIVAU                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOSG_MT_BB          &
+CALL LFIOSG_MT64            &
 &           (LFI, KNIVAU)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOSG_MM          &
+SUBROUTINE LFIOSG             &
 &           (KNIVAU)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -93,16 +93,14 @@ INTEGER (KIND=JPLIKM)  KNIVAU                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOSG_MT_MM          &
+CALL LFIOSG_MT             &
 &           (LFI, KNIVAU)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOSG_MT_MM          &
+SUBROUTINE LFIOSG_MT             &
 &           (LFI, KNIVAU)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -113,7 +111,7 @@ INTEGER (KIND=JPLIKB)  INIVAU                                 !   OUT
 ! Convert arguments
 
 
-CALL LFIOSG_MT_BB          &
+CALL LFIOSG_MT64            &
 &           (LFI, INIVAU)
 
 KNIVAU     = INT (    INIVAU, JPLIKM)

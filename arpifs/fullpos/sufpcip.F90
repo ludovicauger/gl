@@ -45,6 +45,7 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   R. El Khatib 27-Sep-2013 Differentiation between input grid and output grid
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -80,6 +81,7 @@ INTEGER(KIND=JPIM) :: IVEG_DEP(NFPRGPL_DEP)
 INTEGER(KIND=JPIM) :: ISNGLL(4) ! local counter of singular points
 INTEGER(KIND=JPIM) :: ISNGLG(4) ! global counter of singular points
 
+REAL(KIND=JPRB) :: ZPADD
 REAL(KIND=JPRB) :: ZWORK(NFPRGPL,1)
 REAL(KIND=JPRB) :: ZWORK_DEP(NFPRGPL_DEP,1)
 
@@ -116,7 +118,8 @@ ENDDO
 IF (NFPDISTRIB>0) THEN
   IC=1
   IFLDS=1
-  CALL FPTRATOD(IC,IFLDS,ZWORK,ZWORK_DEP)
+  ZPADD=0._JPRB
+  CALL FPTRATOD(IC,IFLDS,ZWORK,ZPADD,ZWORK_DEP)
   DO J=1,NFPRGPL_DEP
     IVEG_DEP(J)=NINT(ZWORK_DEP(J,1))
   ENDDO

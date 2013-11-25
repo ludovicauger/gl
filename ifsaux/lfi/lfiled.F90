@@ -1,8 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
 ! Sep-2012 P. Marguinaud Fix out of 72 character limit code
-SUBROUTINE LFILED_MT_BB                                      &
+SUBROUTINE LFILED_FORT                                         &
 &                     (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM,  &
 &                      KPOSEX, KRETIN )
 USE LFIMOD, ONLY : LFICOM
@@ -57,7 +56,7 @@ LOGICAL LLFATA
 !-----------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFILED_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFILED_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 IRETOU=0
 !
@@ -74,7 +73,7 @@ INAPHY=0
 !
 IF (.NOT.LFI%LPHASP(KRGPIM)) THEN
 !
-  CALL LFIPHA_MT_BB                             &
+  CALL LFIPHA_FORT                                &
 &                 (LFI, KREP,KRANG,KRGPIM,IRETIN)
 !
   IF (IRETIN.EQ.1) THEN
@@ -144,10 +143,11 @@ IF (ICPLTF.GE.ICPLTI) THEN
         GOTO 1001
       ELSE
         INAPHY=INUMAP
-        CALL LFILDO_MT_BB                        &
+        CALL LFILDO_FORT                             &
 &                       (LFI, KREP,INUMER,INUMAP,  &
 &                        IFOURT,LFI%NBREAD(KRANG), &
-&                        IFACTM,IRETIN)
+&                        IFACTM,LFI%YLFIC (KRANG), &
+&                        IRETIN)
 !
         IF (IRETIN.NE.0) THEN
           GOTO 904
@@ -212,9 +212,10 @@ ELSE
         GOTO 1001
       ELSEIF (LFI%LECRPD(INUMPJ,KRANG)) THEN
         INAPHY=IARDEB
-        CALL LFILDO_MT_BB                              &
-&                       (LFI, KREP,INUMER,IARDEB,IFOURT, &
-&                     LFI%NBREAD(KRANG),IFACTM,IRETIN)
+        CALL LFILDO_FORT                                  &
+&                       (LFI, KREP,INUMER,IARDEB,IFOURT,&
+&                        LFI%NBREAD(KRANG),IFACTM,      &
+&                        LFI%YLFIC (KRANG),IRETIN)
 !
         IF (IRETIN.NE.0) THEN
           GOTO 904
@@ -227,10 +228,11 @@ ELSE
       ELSE
         LFI%NUMAPD(INUMPJ,KRANG)=LFI%JPNIL
         INAPHY=IARDEB
-        CALL LFILDO_MT_BB                                 &
+        CALL LFILDO_FORT                                      &
 &                 (LFI, KREP,INUMER,IARDEB,                 &
 &                  LFI%MTAMPD(IXT(1_JPLIKB ,INUMPJ,KRANG)), &
-&                  LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                  LFI%NBREAD(KRANG),IFACTM,                &
+&                  LFI%YLFIC (KRANG),IRETIN)
 !
         IF (IRETIN.NE.0) THEN
           GOTO 904
@@ -255,7 +257,7 @@ ELSE
 !
   IF (LFI%LECRPD(INUMPD,KRANG)) THEN
 !
-    CALL LFIVID_MT_BB                                    &
+    CALL LFIVID_FORT                                       &
 &                   (LFI, KREP,KRANG,INUMPD,IFOURT,IRETIN)
 !
     IF (IRETIN.EQ.1) THEN
@@ -270,10 +272,11 @@ ELSE
 !
   LFI%NUMAPD(INUMPD,KRANG)=LFI%JPNIL
   INAPHY=IARDEB
-  CALL LFILDO_MT_BB                                       &
+  CALL LFILDO_FORT                                            &
 &                 (LFI, KREP,INUMER,IARDEB,                 &
 &                  LFI%MTAMPD(IXT(1_JPLIKB ,INUMPD,KRANG)), &
-&                  LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                  LFI%NBREAD(KRANG),IFACTM,                &
+&                  LFI%YLFIC (KRANG),IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 904
@@ -342,9 +345,10 @@ ENDIF
 !
 IDECDE=(IARTIC-IARDEB)*ILARPH-IDCDEB
 INAPHY=IARTIC
-CALL LFILDO_MT_BB                                      &
+CALL LFILDO_FORT                                           &
 &               (LFI, KREP,INUMER,IARTIC,KTAB(IDECDE+1), &
-&             LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                LFI%NBREAD(KRANG),IFACTM,               &
+&                LFI%YLFIC (KRANG),IRETIN)
 !
 IF (IRETIN.NE.0) THEN
   GOTO 904
@@ -391,7 +395,7 @@ INAPHY=0
 !
 IF (LFI%LECRPD(INUMPD,KRANG)) THEN
 !
-  CALL LFIVID_MT_BB                                    &
+  CALL LFIVID_FORT                                       &
 &                 (LFI, KREP,KRANG,INUMPD,IFOURT,IRETIN)
 !
   IF (IRETIN.EQ.1) THEN
@@ -408,10 +412,11 @@ ENDIF
 !
 LFI%NUMAPD(INUMPD,KRANG)=LFI%JPNIL
 INAPHY=IARTIC
-CALL LFILDO_MT_BB                                       &
+CALL LFILDO_FORT                                            &
 &               (LFI, KREP,INUMER,IARTIC,                 &
 &                LFI%MTAMPD(IXT(1_JPLIKB ,INUMPD,KRANG)), &
-&                LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                LFI%NBREAD(KRANG),IFACTM,                &
+&                LFI%YLFIC (KRANG),IRETIN)
 !
 IF (IRETIN.NE.0) THEN
   GOTO 904
@@ -456,9 +461,10 @@ IF (LLDERN) THEN
         GOTO 1001
       ELSEIF (LFI%LECRPD(INUMPJ,KRANG)) THEN
         INAPHY=IARFIN
-        CALL LFILDO_MT_BB                              &
+        CALL LFILDO_FORT                                   &
 &                       (LFI, KREP,INUMER,IARFIN,IFOURT, &
-&                     LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                        LFI%NBREAD(KRANG),IFACTM,       &
+&                        LFI%YLFIC (KRANG),IRETIN)
 !
         IF (IRETIN.NE.0) THEN
           GOTO 904
@@ -471,10 +477,11 @@ IF (LLDERN) THEN
       ELSE
         LFI%NUMAPD(INUMPJ,KRANG)=LFI%JPNIL
         INAPHY=IARFIN
-        CALL LFILDO_MT_BB                                &
+        CALL LFILDO_FORT                                     &
 &                (LFI, KREP,INUMER,IARFIN,                 &
 &                 LFI%MTAMPD(IXT(1_JPLIKB ,INUMPJ,KRANG)), &
-&                 LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                 LFI%NBREAD(KRANG),IFACTM,                &
+&                 LFI%YLFIC (KRANG),IRETIN)
 !
         IF (IRETIN.NE.0) THEN
           GOTO 904
@@ -499,7 +506,7 @@ IF (LLDERN) THEN
 !
   IF (LFI%LECRPD(INUMPD,KRANG)) THEN
 !
-    CALL LFIVID_MT_BB                                    &
+    CALL LFIVID_FORT                                       &
 &                   (LFI, KREP,KRANG,INUMPD,IFOURT,IRETIN)
 !
     IF (IRETIN.EQ.1) THEN
@@ -515,10 +522,11 @@ IF (LLDERN) THEN
   IF (IARFIN.LE.LFI%MDES1D(IXM(LFI%JPAXPD,KRANG))) THEN
     LFI%NUMAPD(INUMPD,KRANG)=LFI%JPNIL
     INAPHY=IARFIN
-    CALL LFILDO_MT_BB                                       &
+    CALL LFILDO_FORT                                            &
 &                   (LFI, KREP,INUMER,IARFIN,                 &
 &                    LFI%MTAMPD(IXT(1_JPLIKB ,INUMPD,KRANG)), &
-&                    LFI%NBREAD(KRANG),IFACTM,IRETIN)
+&                    LFI%NBREAD(KRANG),IFACTM,                &
+&                    LFI%YLFIC (KRANG),IRETIN)
 !
     IF (IRETIN.NE.0) THEN
       GOTO 904
@@ -584,12 +592,12 @@ IF (LFI%LMISOP.OR.LLFATA) THEN
   WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I3,    &
 &  '', KLONG='',I7,'', KRGPIM='',I3,'', KPOSEX='',I8,        &
 &  '', KRETIN='',I2)') KREP,KRANG,KLONG,KRGPIM,KPOSEX,KRETIN
-  CALL LFIEMS_MT_BB                               &
+  CALL LFIEMS_FORT                                  &
 &                 (LFI, INUMER,INIMES,KREP,.FALSE., &
 &                  CLMESS,CLNSPR,CLACTI)
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFILED_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFILED_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -602,7 +610,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFILED_BB                                         &
+SUBROUTINE LFILED64                                          &
 &           (KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, KRETIN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -620,13 +628,13 @@ INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFILED_MT_BB                                         &
+CALL LFILED_FORT                                          &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
 &           KRETIN)
 
 END SUBROUTINE
 
-SUBROUTINE LFILED_MM                                         &
+SUBROUTINE LFILED                                            &
 &           (KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, KRETIN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -644,18 +652,16 @@ INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFILED_MT_MM                                         &
+CALL LFILED_MT                                            &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
 &           KRETIN)
 
 END SUBROUTINE
 
-SUBROUTINE LFILED_MT_MM                                   &
+SUBROUTINE LFILED_MT                                      &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
 &           KRETIN)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -681,7 +687,7 @@ ILONG      = INT (     KLONG, JPLIKB)
 IRGPIM     = INT (    KRGPIM, JPLIKB)
 IPOSEX     = INT (    KPOSEX, JPLIKB)
 
-CALL LFILED_MT_BB                                         &
+CALL LFILED_FORT                                          &
 &           (LFI, IREP, IRANG, KTAB, ILONG, IRGPIM, IPOSEX, &
 &           IRETIN)
 

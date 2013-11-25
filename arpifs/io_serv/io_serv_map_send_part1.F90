@@ -1,4 +1,15 @@
-SUBROUTINE IO_SERV_MAP_SEND_PART1 (YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE)
+SUBROUTINE IO_SERV_MAP_SEND_PART1 (YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PIOPROC1, PIOPROC2)
+
+!**** *IO_SERV_MAP_SEND_PART1*  - Prepare field distributions on IO tasks
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 10-10-2013
+
+!      Modifications :
+!      P. Marguinaud : 10-10-2013 : Distribute on a fraction of IO tasks using
+!                                   PIOPROC1 and PIOPROC2
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -6,7 +17,8 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_MAP_PLAN
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC,          & 
-                        & IOFLDDESC_GROK_SIZE
+                        & NIOFLDDESC_SIZE,    &
+                        & IOFLDDESC_FREEZE
 
 USE YOMIO_SERV, ONLY : IO_SERV
 
@@ -15,6 +27,7 @@ USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,    &
                          & NIO_SERV_HDR_IDOM_MDL, & 
                          & NIO_SERV_HDR_TYPE_FLD, &
+                         & IO_SERV_FREEZE_HDRG,   &
                          & IO_SERV_HDRG
 
 USE YOMMP0, ONLY : MYPROC
@@ -28,6 +41,8 @@ TYPE (IOFLDDESC),        INTENT (IN)              :: YDFLDSC (:)     ! Field des
 INTEGER (KIND=JPIM),     INTENT (IN)              :: KTAG            ! Tag
 TYPE (IO_SERV_MAP_PLAN), INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
 INTEGER (KIND=JPIM),     INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
+REAL (KIND=JPRB),        INTENT (IN),    OPTIONAL :: PIOPROC1        
+REAL (KIND=JPRB),        INTENT (IN),    OPTIONAL :: PIOPROC2        
 
 #include "io_serv_alloc_buf.intfb.h"
 #include "io_serv_make_chunks.intfb.h"
@@ -51,10 +66,11 @@ INTEGER (KIND=JPIM)              :: IDOM_TYPE
 TYPE (IOMULTIBUF),   ALLOCATABLE :: YLBUFF (:)     ! Field descriptor only
 TYPE (IOMULTIBUF),   ALLOCATABLE :: YLBUFH (:)     ! Global header only
 INTEGER (KIND=JPIM), POINTER     :: IFLDN  (:)     ! Number of fields per IO server rank
-TYPE(IO_SERV_HDRG)               :: YLHDR 
+TYPE (IO_SERV_HDRG)              :: YLHDR 
 
 INTEGER (KIND=JPIM), POINTER     :: IPE_FLDSC  (:) ! Processing element index
 INTEGER (KIND=JPIM), POINTER     :: IIO_FLDSC  (:) ! Number of IO server ranks
+INTEGER (KIND=JPIM), POINTER     :: IIO_FLDSB  (:) 
 INTEGER (KIND=JPIM)              :: IIO_FLDSC_MIN  ! Min IO rank to send field descriptors
 INTEGER (KIND=JPIM)              :: IIO_FLDSC_MAX  ! Max IO rank to send field descriptors
 INTEGER (KIND=JPIM)              :: IIPE        
@@ -84,7 +100,6 @@ ENDIF
 
 YLHDR%YH1%IDOM   = IDOM_TYPE
 YLHDR%YH1%NTYPE  = NIO_SERV_HDR_TYPE_FLD
-YLHDR%YH1%IPART  = 1
 
 ! Init header 2
 
@@ -97,7 +112,8 @@ YLHDR%YH2%ITAG      = KTAG
 ! Plan distribution of fields on IO procs
 
 CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YDIOS%NPROC_IO, KNVG_A=IFNUM, &
-                        & KVAL_B=YDIOSMPP%IPRIO, KNVL_B=IFLDN)
+                        & KVAL_B=YDIOSMPP%IPRIO, KNVL_B=IFLDN, &
+                        & P1VG_B=PIOPROC1, P2VG_B=PIOPROC2)
 
 INIO = SIZE (YDIOSMPP%IPRIO)
 
@@ -119,23 +135,34 @@ IF (YDIOS%LFLDDESC_UNIQ) THEN
 
   CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YLHDR%YH2%NPETOT, KNVG_A=YDIOS%NPROC_IO, &
                           & KVAL_B=IPE_FLDSC, KNVL_B=IIO_FLDSC)
-  
+
+  ALLOCATE (IIO_FLDSB (SIZE (IPE_FLDSC)))
+
+  IIO_FLDSB (1) = 1
   DO IIPE = 2, SIZE (IPE_FLDSC)
-    IIO_FLDSC (IIPE) = IIO_FLDSC (IIPE) + IIO_FLDSC (IIPE-1)
+    IIO_FLDSB (IIPE) = IIO_FLDSC (IIPE-1) + IIO_FLDSB (IIPE-1)
   ENDDO
-  
+  DO IIPE = 2, SIZE (IPE_FLDSC)
+    IIO_FLDSC (IIPE) = IIO_FLDSC (IIPE-1) + IIO_FLDSC (IIPE)
+  ENDDO
+
+! IIO_FLDSB contains now the lower bound
+! IIO_FLDSC contains now the upper bound
+
   IIO_FLDSC_MIN = INIO+1
   IIO_FLDSC_MAX = 0
-  
+
+! Search min & max IO ranks to send headers to for current PE
+
   DO IIPE = 1, SIZE (IPE_FLDSC)
     IF (YLHDR%YH2%NPELOC == IPE_FLDSC (IIPE)) THEN
-      IIO_FLDSC_MIN = MIN (IIO_FLDSC_MIN, IIO_FLDSC (IIPE))
-      IIO_FLDSC_MAX = MAX (IIO_FLDSC_MIN, IIO_FLDSC (IIPE))
+      IIO_FLDSC_MIN = MIN (IIO_FLDSC_MIN, IIO_FLDSB (IIPE))
+      IIO_FLDSC_MAX = MAX (IIO_FLDSC_MAX, IIO_FLDSC (IIPE))
     ENDIF
   ENDDO
-  
-  DEALLOCATE (IPE_FLDSC, IIO_FLDSC)
-  NULLIFY (IPE_FLDSC, IIO_FLDSC)
+
+  DEALLOCATE (IPE_FLDSC, IIO_FLDSC, IIO_FLDSB)
+  NULLIFY (IPE_FLDSC, IIO_FLDSC, IIO_FLDSB)
 
 ENDIF
 
@@ -144,7 +171,7 @@ ENDIF
 ! JS = 1; with field descriptors
 
 IFDCS (0) = 0
-CALL IOFLDDESC_GROK_SIZE (IFDCS (1))
+IFDCS (1) = NIOFLDDESC_SIZE
 
 DO JS = 0, 1
 
@@ -197,7 +224,7 @@ DO IJIO = 1, INIO
   YLHDR%YH2%IHASFLDSC = JS
   YLHDR%IPAD          = IFDCP(JS)
 
-  YLBUFH (IJIO)%P = RESHAPE (TRANSFER (YLHDR, YLBUFH (IJIO)%P), &
+  YLBUFH (IJIO)%P = RESHAPE (IO_SERV_FREEZE_HDRG (YLHDR), &
          & SHAPE=(/ IFDCS(JS)+IMDLP(JS), IHDRE(JS) /), PAD=(/ 0._JPRB /))
 
 ! Copy descriptors in buffers
@@ -206,8 +233,7 @@ DO IJIO = 1, INIO
 
     IF (YLHDR%YH2%IHASFLDSC > 0) THEN
 
-      YLBUFF (IJIO)%P (:,JFLDI) = &
-     & TRANSFER (YDFLDSC (JFLDG), YLBUFF (IJIO)%P (:,JFLDI))
+      YLBUFF (IJIO)%P (:,JFLDI) = IOFLDDESC_FREEZE (YDFLDSC (JFLDG))
 
     ENDIF
 
@@ -240,5 +266,3 @@ DEALLOCATE (IFLDN)
 IF (LHOOK) CALL DR_HOOK('IO_SERV_MAP_SEND_PART1',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_MAP_SEND_PART1
-
-

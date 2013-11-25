@@ -38,10 +38,6 @@ SAVE
 ! NFPLUX: actual last row of longitude.
 ! NFPGUX: actual last row of latitude.
 
-! LWRITECOMPACT : activate compact writing of coupling file
-! NCPLSIZE : size of compacting zone around the domain for coupling file compression
-! NBITEXP  : number of bit for exponent coding for coupling file compression (must be <8)
-! NBITMANT : number of bit for mantissa coding for coupling file compression (must be <23)
 ! NFPNOEXTZL : alternative extension zone (E') zonal dimension
 ! NFPNOEXTZG : alternative extension zone (E') meridional dimension
 
@@ -74,11 +70,6 @@ REAL(KIND=JPRB) :: RLONC(JPOSDOM)
 REAL(KIND=JPRB) :: RDELX(JPOSDOM)
 REAL(KIND=JPRB) :: RDELY(JPOSDOM)
 REAL(KIND=JPRB) :: RFPMS(JPOSDOM)
-
-LOGICAL         :: LWRITECOMPACT
-INTEGER(KIND=JPIM) :: NCPLSIZE
-INTEGER(KIND=JPIM) :: NBITEXP
-INTEGER(KIND=JPIM) :: NBITMANT
 
 INTEGER(KIND=JPIM) :: NFPBWX
 INTEGER(KIND=JPIM) :: NFPBWY

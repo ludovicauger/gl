@@ -1,7 +1,7 @@
 MODULE EGATH_SPEC_CONTROL_MOD
 CONTAINS
 SUBROUTINE EGATH_SPEC_CONTROL(PSPECG,KFGATHG,KTO,KVSET,PSPEC,LDIM1_IS_FLD,&
- & KMSMAX,KSPEC2,KSPEC2_G,KPOSSP,KDIM0G,KCPL2M)
+ & KMSMAX,KSPEC2,KSPEC2_G,KPOSSP,KDIM0G,KCPL2M,LDZA0IP)
 
 !**** *EGATH_SPEC_CONTROL* - Gather global spectral array from processors
 
@@ -20,6 +20,7 @@ SUBROUTINE EGATH_SPEC_CONTROL(PSPECG,KFGATHG,KTO,KVSET,PSPEC,LDIM1_IS_FLD,&
 !     KTO(:)    - Processor responsible for distributing each field
 !     KVSET(:)    - "B-Set" for each field
 !     PSPEC(:,:)  - Local spectral array
+!     LDZA0IP     - Set to zero unused spectral coefficients
 
 !     ------------------------------------------------------------------
 
@@ -50,6 +51,7 @@ INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSPEC2_G
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KPOSSP(:)
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KDIM0G(0:)
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KCPL2M(0:)
+LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDZA0IP
 
 REAL(KIND=JPRB)    :: ZFLD(KSPEC2,KFGATHG),ZDUM(KSPEC2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZRECV(:,:)

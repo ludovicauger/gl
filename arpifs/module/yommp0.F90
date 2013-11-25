@@ -50,9 +50,6 @@ SAVE
 !  ndistio(3)   : disable field gathering on proc #1
 !  ndistio(4)   : disable field compression
 !  lusewrgridall     : re-create all grid point fields in one shot
-!  lwrgridalltoall   : use mpi_alltoall instead of diwgrid_mod
-!  lwrgridunscramble : re-order field elements after wrgridalltoall
-!  lwrgridopenmp  : activation dans wrgp2fa d'openmp F par defaut 
 !  ndistio     : if set to 1, then fields with be written in separate files
 !                (1 file/nstrout proc).
 !  lsplit      :  true - latitudes are shared between a-sets
@@ -92,11 +89,8 @@ INTEGER(KIND=JPIM) :: NFLDIN
 INTEGER(KIND=JPIM) :: NSLPAD
 INTEGER(KIND=JPIM) :: NOUTTYPE
 INTEGER(KIND=JPIM) :: NWRTOUT
-INTEGER(KIND=JPIM) :: NDISTIO(10)
+INTEGER(KIND=JPIM) :: NDISTIO(50)
 LOGICAL            :: LUSEWRGRIDALL
-LOGICAL            :: LWRGRIDALLTOALL
-LOGICAL            :: LWRGRIDUNSCRAMBLE
-LOGICAL            :: LWRGRIDOPENMP
 INTEGER(KIND=JPIM) :: NCOMBFLEN
 
 ! ----------------------------------------------------------------------

@@ -3,6 +3,8 @@ SUBROUTINE msgpass_loaddata(khandle, kret)
 ! A routine to exchange ODB-data between processors
 ! Called from module ODB: ODB_open():open_db 
 
+! P. Marguinaud : 10-10-2013 : Nullify pointers
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
@@ -75,6 +77,11 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_LOADDATA',0,ZHOOK_HANDLE)
+
+incore => null ()
+jncore => null ()
+ioaid  => null ()
+
 call MPL_barrier(cdstring='MSGPASS_LOADDATA')
 
 if (ODBMP_myproc == 1) write(0,*)'=== MSGPASS_LOADDATA : Begin'

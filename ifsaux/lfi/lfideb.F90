@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIDEB_MT_BB            &
+
+SUBROUTINE LFIDEB_FORT               &
 &                     (LFI, LDEBUG )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -25,10 +25,10 @@ CHARACTER(LEN=LFI%JPLFTX) CLACTI
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIDEB_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIDEB_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 IF (LFI%LFIDEB_LLPREA) THEN
-  CALL LFIINI_MT_BB              &
+  CALL LFIINI_FORT                 &
 &                 (LFI, 2_JPLIKB )
   LFI%LFIDEB_LLPREA=.FALSE.
 ENDIF
@@ -38,7 +38,7 @@ LFI%LMISOP=LDEBUG
 !        MESSAGERIE EVENTUELLE .
 !
 IF (LFI%NIMESG.NE.2)  THEN 
-  IF (LHOOK) CALL DR_HOOK('LFIDEB_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFIDEB_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 INUMER=LFI%JPNIL
@@ -46,17 +46,17 @@ INIMES=2
 IREP=0
 CLNSPR='LFIDEB'
 WRITE (UNIT=CLMESS,FMT='(''LDEBUG= '',L1)') LDEBUG
-CALL LFIEMS_MT_BB                               &
+CALL LFIEMS_FORT                                  &
 &               (LFI, INUMER,INIMES,IREP,.FALSE., &
 &                CLMESS,CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFIDEB_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIDEB_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIDEB_BB          &
+SUBROUTINE LFIDEB64           &
 &           (LDEBUG)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -68,12 +68,12 @@ LOGICAL                LDEBUG                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIDEB_MT_BB          &
+CALL LFIDEB_MT64            &
 &           (LFI, LDEBUG)
 
 END SUBROUTINE
 
-SUBROUTINE LFIDEB_MM          &
+SUBROUTINE LFIDEB             &
 &           (LDEBUG)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -85,16 +85,14 @@ LOGICAL                LDEBUG                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIDEB_MT_MM          &
+CALL LFIDEB_MT             &
 &           (LFI, LDEBUG)
 
 END SUBROUTINE
 
-SUBROUTINE LFIDEB_MT_MM          &
+SUBROUTINE LFIDEB_MT             &
 &           (LFI, LDEBUG)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -104,7 +102,7 @@ LOGICAL                LDEBUG                                 ! IN
 ! Convert arguments
 
 
-CALL LFIDEB_MT_BB          &
+CALL LFIDEB_MT64            &
 &           (LFI, LDEBUG)
 
 

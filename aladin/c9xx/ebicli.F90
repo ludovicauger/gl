@@ -48,6 +48,8 @@ SUBROUTINE EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
 !   P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 27-Sep-2013 Support for flexible location of biperiodicization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +63,7 @@ USE PARFPOS  , ONLY : JPOSPHY
 USE YOMFPC   , ONLY : NFPCLI   ,NFPLAKE  ,NFPDOM   ,WSXI     ,WDXI     , &
  & WSXO     ,WDXO     ,LTRACEFP ,NFPCAPE  ,CFPPHY   ,NFPPHY   , &
  & CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,NFP3H    ,NFP3S    , &
- & CFPFMT  
+ & CFPFMT   ,NFP3F 
 USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,LFPOSBUF ,LFPOSHOR , &
  & LFPEZO  
@@ -112,7 +114,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSDO(:), ZCI(:), ZE(:)
 CHARACTER(LEN=16) :: CLNAME
 CHARACTER(LEN=1)  :: CLCONF
 
-LOGICAL :: LLCONV, LLU, LLV
+LOGICAL :: LLCONV, LLU, LLV, LLBOYD, LLRAW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -151,6 +153,9 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
   NFPGUX   = NDGUXG
 
   NFPXFLD  = -999
+
+  LLBOYD   = .FALSE.
+  LLRAW    = .FALSE.
 
 !      1.1.2 Internal variables
 
@@ -225,6 +230,7 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
   NFP2DF    = 0
   NFP3H     = 0
   NFP3S     = 0
+  NFP3F     = 0
   IFLD= 0
   ICODS(:)= 0
   DO JF=1,KFLD
@@ -339,7 +345,7 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
     DEALLOCATE(ZGFP)
     DEALLOCATE(ZREAL)
     CLCONF='G'   
-    CALL FPEZO2H(CLCONF)
+    CALL FPEZO2H(LLBOYD,LLRAW,CLCONF,GFPBUF)
   ENDIF
 
 ! Treatment of actual fields
@@ -388,7 +394,7 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
     DEALLOCATE(ZGFP)
     DEALLOCATE(ZREAL)
     CLCONF='P'
-    CALL FPEZO2H(CLCONF)
+    CALL FPEZO2H(LLBOYD,LLRAW,CLCONF,HFPBUF)
 
 !   Get out biperiodicized fields
     IST=1

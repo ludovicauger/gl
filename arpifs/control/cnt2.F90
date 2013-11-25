@@ -41,14 +41,17 @@ SUBROUTINE CNT2
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPRB
+USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMVAR   , ONLY : LMODERR
 
 IMPLICIT NONE
 
+INTEGER (KIND=JPIM) :: ICNT3
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "cnt3_wait.intfb.h"
 #include "cnt3.intfb.h"
 #include "su2yom.intfb.h"
 #include "suinimoderr.intfb.h"
@@ -70,9 +73,31 @@ IF (LMODERR) CALL SUINIMODERR
 !*       2.    Call level 3 control routine.
 !              -----------------------------
 
-CALL CNT3
+ICNT3 = 0
+
+DO 
+
+! Wait for next file; ICNT3 is updated :
+! - ICNT3 =  0 : regular case : single iteration 
+! - ICNT3 =  N : N-th iteration 
+! - ICNT3 = -1 : stop now 
+
+  CALL CNT3_WAIT (ICNT3)
+
+! Stop 
+
+  IF (ICNT3 < 0) EXIT
+
+  CALL CNT3
+
+! Single iteration (usual case)
+
+  IF (ICNT3 == 0) EXIT
+
+ENDDO
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT2',1,ZHOOK_HANDLE)
+
 END SUBROUTINE CNT2

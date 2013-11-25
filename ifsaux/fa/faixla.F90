@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAIXLA_MT_BB          &
+SUBROUTINE FAIXLA_MT64           &
 &                     (FA)
 USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
@@ -74,7 +73,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAIXLA_BB          &
+SUBROUTINE FAIXLA64           &
 &           ()
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
@@ -85,12 +84,12 @@ IMPLICIT NONE
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIXLA_MT_BB          &
+CALL FAIXLA_MT64           &
 &           (FA)
 
 END SUBROUTINE
 
-SUBROUTINE FAIXLA_MM          &
+SUBROUTINE FAIXLA             &
 &           ()
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
@@ -101,16 +100,14 @@ IMPLICIT NONE
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIXLA_MT_MM          &
+CALL FAIXLA_MT             &
 &           (FA)
 
 END SUBROUTINE
 
-SUBROUTINE FAIXLA_MT_MM          &
+SUBROUTINE FAIXLA_MT             &
 &           (FA)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -119,7 +116,7 @@ TYPE (FA_COM)          FA                                     ! INOUT
 ! Convert arguments
 
 
-CALL FAIXLA_MT_BB          &
+CALL FAIXLA_MT64           &
 &           (FA)
 
 

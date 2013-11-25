@@ -132,6 +132,7 @@ EXTERNAL FSPGLH
 
 #include "inv_trans.h"
 !
+#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSINV_MDL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
@@ -302,6 +303,8 @@ ELSE
     ICHUNKS=MIN((((IENUV-ISTUV+1)*NFLEVG-1)/NPROMATR+1),NFLEVG)
   ELSE
 !   Vertical level distribution not coded
+!   Mixture of NFLEVG and NFLEVL => bounds violations. REK
+    CALL ABOR1('TRANSINV_MDL : NPROMATR /= 0 WITH NPRTRV /= 1 NOT CODED')
     ICHUNKS=1
   ENDIF
   IMAXLEV=(NFLEVG-1)/ICHUNKS+1
@@ -352,6 +355,8 @@ ELSE
     ICHUNKS=MIN((((IENGMV-ISTGMV+1)*NFLEVG-1)/NPROMATR+1),NFLEVG)
   ELSE
 !   Vertical level distribution not coded
+!   Mixture of NFLEVG and NFLEVL => bounds violations. REK
+    CALL ABOR1('TRANSINV_MDL : NPROMATR /= 0 WITH NPRTRV /= 1 NOT CODED')
     ICHUNKS=1
   ENDIF
   ISPF=SIZE(PSPHV,DIM=3)
@@ -407,6 +412,8 @@ ELSE
     ICHUNKS=MIN(((IDIM3*NFLEVG-1)/NPROMATR+1),NFLEVG)
   ELSE
 !   Vertical level distribution not coded
+!   Mixture of NFLEVG and NFLEVL => bounds violations. REK
+    CALL ABOR1('TRANSINV_MDL : NPROMATR /= 0 WITH NPRTRV /= 1 NOT CODED')
     ICHUNKS=1
   ENDIF
   ISPF=SIZE(PSPGFL,DIM=3)

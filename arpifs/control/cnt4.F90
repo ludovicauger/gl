@@ -85,6 +85,7 @@ SUBROUTINE CNT4
 !   R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !   R. El Khatib : 31-Aug-2012 Remove argument to DYNFPOS
 !   R. El Khatib : 25-Apr-2013 Remove Fullpos in last call to STEPO
+!   P.Marguinaud : 10-Oct-2013 IO server sync, remove calls to WRCFUPP & WRXFUPP
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -105,7 +106,6 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
 USE YEMDYN   , ONLY : LESIDG
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
@@ -157,6 +157,8 @@ USE CHEM_MIX, ONLY :  LCHEM_DIA
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM
 USE ELBC0A_MOD,ONLY : NFRLSG
 USE ELBC0B_MOD,ONLY : LECOBI
+USE YOMIO_SERV,ONLY : IO_SERV_C001
+USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDR_TYPE_CLO
 
 !      ----------------------------------------------------------------
 
@@ -282,13 +284,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
 #include "wmovph.intfb.h"
-#include "wrcfupp.intfb.h"
 #include "wrcoe.intfb.h"
 #include "wrcom.intfb.h"
 #include "wrcpl.intfb.h"
 #include "writechet.intfb.h"
 #include "wrspec.intfb.h"
-#include "wrxfupp.intfb.h"
 #include "wvcouple.intfb.h"
 #include "spmcuf.intfb.h"
 #include "gridpoint_norm.intfb.h"
@@ -301,6 +301,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "couplnemo.intfb.h"
 #include "updnemoocean.intfb.h"
 #include "sugco0.intfb.h"
+#include "io_serv_sync.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -743,11 +744,6 @@ DO JSTEP=NSTAR2,ISTOP
     CALL GPNORM_GFL
   ENDIF
   IF (LMCUF) CALL SPMCUF
-
-  !*     3.8.3  Fluxes outputs
-
-  IF(LLCFU.AND.LLRQCFU) CALL WRCFUPP
-  IF(LLXFU.AND.LLRQXFU) CALL WRXFUPP
 
   !*     3.8.4  Gridpoint evolution diagnostics
 
@@ -1242,6 +1238,14 @@ DO JSTEP=NSTAR2,ISTOP
 
   IF (GCHETN%LFREQD) THEN
     CALL WRITECHET(NSTEP)
+  ENDIF
+
+
+  !* Send close signal to IO server tasks
+
+  IF (IO_SERV_C001%LSENTFLD) THEN
+    CALL IO_SERV_SYNC (IO_SERV_C001, NIO_SERV_HDR_TYPE_CLO, 'close')
+    IO_SERV_C001%LSENTFLD = .FALSE.
   ENDIF
 
 ENDDO        ! End of main loop over time steps (JSTEP)

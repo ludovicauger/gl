@@ -76,11 +76,8 @@ LOGICAL           ,INTENT(IN)    :: LDABORT
 REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
 INTEGER(KIND=JPIM) :: ILEN, INDEX, IPOS, IREP, IROF, JGL, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LLREADCOMPACT
 
 #include "abor1.intfb.h"
-#include "facile_compact.intfb.h"
-#include "faget_compact.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -89,14 +86,7 @@ CALL LFINFO(IREP,KUNTIN,CDFIELD,ILEN,IPOS)
 
 IF (ILEN > 0) THEN
 
-! check whether this is a compressed frame file or not
-  CALL FAGET_COMPACT (IREP, KUNTIN, LLREADCOMPACT)
-
-  IF (LLREADCOMPACT) THEN
-    CALL FACILE_COMPACT (IREP, KUNTIN, CDFIELD(1:4), 1_JPIM, CDFIELD(5:), ZREALG, .FALSE.)
-  ELSE
-    CALL FACILE(IREP,KUNTIN,CDFIELD(1:4),1,CDFIELD(5:),ZREALG,.FALSE.)
-  ENDIF
+  CALL FACILE(IREP,KUNTIN,CDFIELD(1:4),1,CDFIELD(5:),ZREALG,.FALSE.)
 
   IROF=1
   INDEX=KINDEX

@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFINIM_MT_BB                          &
+
+SUBROUTINE LFINIM_FORT                             &
 &                     (LFI, KREP, KNUMER, KNIMES )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -32,9 +32,9 @@ LOGICAL LLFATA
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFINIM_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFINIM_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
-CALL LFINUM_MT_BB                 &
+CALL LFINUM_FORT                    &
 &               (LFI, KNUMER,IRANG)
 INIMEX=0
 !
@@ -55,18 +55,18 @@ LLFATA=LLMOER (IREP,IRANG)
 IF (LLFATA.OR.MAX (IXNIMS (IRANG),INIMEX).EQ.2) THEN
   INIMES=2
 ELSE
-  IF (LHOOK) CALL DR_HOOK('LFINIM_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFINIM_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
 CLNSPR='LFINIM'
 WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3, &
 &       '', KNIMES='',I3)') KREP,KNUMER,KNIMES
-CALL LFIEMS_MT_BB                              &
+CALL LFIEMS_FORT                                 &
 &               (LFI, KNUMER,INIMES,IREP,LLFATA, &
 &                CLMESS,CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFINIM_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFINIM_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -78,7 +78,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFINIM_BB             &
+SUBROUTINE LFINIM64              &
 &           (KREP, KNUMER, KNIMES)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -92,12 +92,12 @@ INTEGER (KIND=JPLIKB)  KNIMES                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFINIM_MT_BB                     &
+CALL LFINIM_MT64                       &
 &           (LFI, KREP, KNUMER, KNIMES)
 
 END SUBROUTINE
 
-SUBROUTINE LFINIM_MM             &
+SUBROUTINE LFINIM                &
 &           (KREP, KNUMER, KNIMES)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -111,16 +111,14 @@ INTEGER (KIND=JPLIKM)  KNIMES                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFINIM_MT_MM                     &
+CALL LFINIM_MT                        &
 &           (LFI, KREP, KNUMER, KNIMES)
 
 END SUBROUTINE
 
-SUBROUTINE LFINIM_MT_MM               &
+SUBROUTINE LFINIM_MT                  &
 &           (LFI, KREP, KNUMER, KNIMES)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -137,7 +135,7 @@ INTEGER (KIND=JPLIKB)  INIMES                                 ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 
-CALL LFINIM_MT_BB                     &
+CALL LFINIM_MT64                       &
 &           (LFI, IREP, INUMER, INIMES)
 
 KREP       = INT (      IREP, JPLIKM)

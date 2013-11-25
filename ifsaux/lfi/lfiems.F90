@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIEMS_MT_BB                                   &
+
+SUBROUTINE LFIEMS_FORT                                      &
 &                     (LFI, KNUMER, KNIMES, KCODE, LDFATA,  &
 &                      CDMESS, CDNSPR, CDACTI )
 USE LFIMOD, ONLY : LFICOM
@@ -47,10 +47,14 @@ CHARACTER  CDNSPR*(*), CDMESS*(*), CDACTI*(*)
 !     traduit par le code-reponse (-30).
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIEMS_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIEMS_FORT',0,ZHOOK_HANDLE)
 IF (KCODE.EQ.-1) THEN
   ICODE=-30
-  INQUIRE (UNIT=KNUMER,EXIST=LLEXUL,ERR=101,IOSTAT=IREPON)
+  IF (KNUMER > 0) THEN
+    INQUIRE (UNIT=KNUMER,EXIST=LLEXUL,ERR=101,IOSTAT=IREPON)
+  ELSE
+    LLEXUL=.TRUE.
+  ENDIF
   IF (LLEXUL) ICODE=KCODE
 ELSE
   ICODE=KCODE
@@ -62,22 +66,22 @@ ENDIF
 !-----------------------------------------------------------------------
 !
 IF (LFI%LFRANC) THEN
-  CALL LFIEFR_MT_BB                               &
+  CALL LFIEFR_FORT                                  &
 &                 (LFI, KNUMER,KNIMES,ICODE,LDFATA, &
 &                  CDMESS,CDNSPR,CDACTI)
 ELSE
-  CALL LFIENG_MT_BB                               &
+  CALL LFIENG_FORT                                  &
 &                 (LFI, KNUMER,KNIMES,ICODE,LDFATA, &
 &                  CDMESS,CDNSPR,CDACTI)
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFIEMS_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIEMS_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIEMS_BB                                      &
+SUBROUTINE LFIEMS64                                       &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -96,13 +100,13 @@ CHARACTER (LEN=*)      CDACTI                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIEMS_MT_BB                                              &
+CALL LFIEMS_FORT                                               &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIEMS_MM                                      &
+SUBROUTINE LFIEMS                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -121,18 +125,16 @@ CHARACTER (LEN=*)      CDACTI                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIEMS_MT_MM                                              &
+CALL LFIEMS_MT                                                 &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIEMS_MT_MM                                        &
+SUBROUTINE LFIEMS_MT                                           &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -154,7 +156,7 @@ INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 ICODE      = INT (     KCODE, JPLIKB)
 
-CALL LFIEMS_MT_BB                                              &
+CALL LFIEMS_FORT                                               &
 &           (LFI, INUMER, INIMES, ICODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 

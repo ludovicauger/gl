@@ -45,6 +45,7 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,LDHPOS)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 21-Aug 2012 LDHPOS
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,6 +138,18 @@ ELSEIF (KSCAN == 6) THEN
   ENDIF
   CDLFP='0'
   CDWFP='K'
+ELSEIF (KSCAN == 7) THEN
+!        Post-processing on Flight levels :
+  IF (.NOT.LDHPOS) THEN
+    CDVFP='F'
+    CDHFP='0'
+    CDLFP='0'
+  ELSE
+    CDVFP='M'
+    CDHFP='I'
+    CDLFP='L'
+  ENDIF
+  CDWFP='H'
 ELSE
   CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
 ENDIF

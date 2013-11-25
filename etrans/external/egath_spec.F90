@@ -1,4 +1,4 @@
-SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD,KSMAX,KMSMAX)
+SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD,KSMAX,KMSMAX,LDZA0IP)
 
 !**** *EGATH_SPEC* - Gather global spectral array from processors
 
@@ -19,6 +19,8 @@ SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD,KSMAX,K
 !     KRESOL      - resolution tag  which is required ,default is the
 !                   first defined resulution (input)
 !     PSPEC(:,:)  - Local spectral array
+!     LDZA0IP     - Set to zero imaginary part of first coefficients
+
 !
 !     Method.
 !     -------
@@ -35,6 +37,8 @@ SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD,KSMAX,K
 !        Original : 00-03-03
 !        Modified 03-09-30  Y. Seity, bug correction IFSEND=0       
 !        R. El Khatib 23-Oct-2012 Monkey business
+!        P.Marguinaud 10-Oct-2013 Add an option to set (or not) first
+!        coefficients imaginary part to zero
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +72,7 @@ REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PSPEC(:,:)
 LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDIM1_IS_FLD
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KSMAX
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KMSMAX
+LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDZA0IP
 
 !ifndef INTERFACE
 
@@ -176,7 +181,7 @@ IF(IFSEND > 0 ) THEN
 ENDIF
 
 CALL EGATH_SPEC_CONTROL(PSPECG,KFGATHG,KTO,IVSET,PSPEC,LLDIM1_IS_FLD,&
- & IMSMAX,ISPEC2,ISPEC2_G,IPOSSP,IDIM0G,ICPL2M)
+ & IMSMAX,ISPEC2,ISPEC2_G,IPOSSP,IDIM0G,ICPL2M,LDZA0IP)
 DEALLOCATE(IDIM0G)
 DEALLOCATE(ICPL2M)
 

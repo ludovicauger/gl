@@ -56,6 +56,7 @@ SUBROUTINE SUFPTR2
 !      Y. Seity    : 4-Feb-2011 bf for activating Ts if proftemperature required
 !      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 !      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +80,7 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,TFP_UJET , &
  & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
- & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,NFPMASK , &
+ & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,NFPMASK ,NFP3F    , &
  & NFPLAKE  ,NFPSURFEX,LFPCAPEX
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO   ,LHPOS
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
@@ -174,7 +175,7 @@ DO JFLD=1,NFP2DF
 ENDDO
 
 IF (LHPOS) THEN
-  LLDYPP = (MAX(NFP3H,NFP3S) > 0).OR.LLDY2D.OR.LLPBL.OR.LLCAPE
+  LLDYPP = (MAX(NFP3H,NFP3F,NFP3S) > 0).OR.LLDY2D.OR.LLPBL.OR.LLCAPE
 ELSE
   LLDYPP = .FALSE.
 ENDIF

@@ -1,0 +1,123 @@
+SUBROUTINE SUFPRFPBUF_GEOM
+
+!**** *SUFPRFPBUF_GEOM*  - INITIALIZE BUFFER RFPBUF, WHICH CONTAINS THE THE OUTPUT
+!                   CLIMATOLOGY AND GEOMETRY
+
+!     PURPOSE.
+!     --------
+!       READ OUTPUT CLIMATOLOGY, COPY GEOMETRY THEN FILL BUFFER
+!       DM-environment is the one of arrival geometry.
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SUFPRFPBUF_GEOM*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!          None
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+!        See lower #include.
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
+
+!     AUTHOR.
+!     -------
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 94-04-08
+
+!     MODIFICATIONS.
+!     --------------
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 03-01-29 Remove SM aspects.
+!      R. El Khatib : 03-04-17 Fullpos improvments
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.
+!      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 01-Aug-2013 Optimization
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY  
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMRFPDS , ONLY : NFPVSO   ,NRFPOS   ,MFPGMO   ,MFPGNXO  ,&
+ & MFPGNYO  
+USE YOMRFPB  , ONLY : RFPBUF
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: IEND, JBLOC, IST, JFP
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF_GEOM',0,ZHOOK_HANDLE)
+
+!*       1. FILL OUTPUT GEOMETRY
+!           --------------------
+
+IF (MFPGMO  > 0 .AND. (MFPGMO <= NFPVSO .OR. MFPGMO > NRFPOS)) &
+ & CALL ABOR1('SURFPBUF : INTERNAL POINTER ERROR ON MFPGMO')
+IF (MFPGNXO  > 0 .AND. (MFPGNXO <= NFPVSO .OR. MFPGNXO > NRFPOS)) &
+ & CALL ABOR1('SURFPBUF : INTERNAL POINTER ERROR ON MFPGNXO')
+IF (MFPGNYO  > 0 .AND. (MFPGNYO <= NFPVSO .OR. MFPGNYO > NRFPOS)) &
+ & CALL ABOR1('SURFPBUF : INTERNAL POINTER ERROR ON MFPGNYO')
+
+DO JBLOC=1,NFPBLOCS
+  IST =NFPSTART(JBLOC)
+  IEND=NFPEND(JBLOC)
+  IF (MFPGMO  > 0) THEN
+    DO JFP=IST,IEND
+      RFPBUF(JFP,MFPGMO,JBLOC)=RFPGM(NFPSORT(JFP,JBLOC))
+    ENDDO
+    DO JFP=IEND+1,NFPROMA
+      RFPBUF(JFP,MFPGMO,JBLOC)=0.0_JPRB
+    ENDDO
+  ENDIF
+  IF (MFPGNXO  > 0) THEN
+    DO JFP=IST,IEND
+      RFPBUF(JFP,MFPGNXO,JBLOC)=RFPNORX(NFPSORT(JFP,JBLOC))
+    ENDDO
+    DO JFP=IEND+1,NFPROMA
+      RFPBUF(JFP,MFPGNXO,JBLOC)=0.0_JPRB
+    ENDDO
+  ENDIF
+  IF (MFPGNYO  > 0) THEN
+    DO JFP=IST,IEND
+      RFPBUF(JFP,MFPGNYO,JBLOC)=RFPNORY(NFPSORT(JFP,JBLOC))
+    ENDDO
+    DO JFP=IEND+1,NFPROMA
+      RFPBUF(JFP,MFPGNYO,JBLOC)=0.0_JPRB
+    ENDDO
+  ENDIF
+ENDDO
+
+IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
+IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
+IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
+
+! ---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF_GEOM',1,ZHOOK_HANDLE)
+END SUBROUTINE SUFPRFPBUF_GEOM

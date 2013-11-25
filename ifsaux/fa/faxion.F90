@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAXION_MT_BB                                          &
+SUBROUTINE FAXION_MT64                                           &
 &                     (FA,  PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN,  &
 &                      PMAX, KNBITS, LDARPE, PECART, LDMLAM,       &
 &                      KNOZPA, KSTROF, KTRONC, KXLOPA )
@@ -394,7 +393,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAXION_BB                                           &
+SUBROUTINE FAXION64                                            &
 &           (PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, KNBITS, &
 &           LDARPE, PECART, LDMLAM, KNOZPA, KSTROF, KTRONC,      &
 &           KXLOPA)
@@ -421,14 +420,14 @@ INTEGER (KIND=JPLIKB)  KXLOPA                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAXION_MT_BB                                          &
+CALL FAXION_MT64                                           &
 &           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
 &           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
 &           KTRONC, KXLOPA)
 
 END SUBROUTINE
 
-SUBROUTINE FAXION_MM                                           &
+SUBROUTINE FAXION                                              &
 &           (PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, KNBITS, &
 &           LDARPE, PECART, LDMLAM, KNOZPA, KSTROF, KTRONC,      &
 &           KXLOPA)
@@ -455,20 +454,18 @@ INTEGER (KIND=JPLIKM)  KXLOPA                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAXION_MT_MM                                          &
+CALL FAXION_MT                                             &
 &           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
 &           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
 &           KTRONC, KXLOPA)
 
 END SUBROUTINE
 
-SUBROUTINE FAXION_MT_MM                                    &
+SUBROUTINE FAXION_MT                                       &
 &           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
 &           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
 &           KTRONC, KXLOPA)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -507,7 +504,7 @@ ISTROF     = INT (    KSTROF, JPLIKB)
 ITRONC     = INT (    KTRONC, JPLIKB)
 IXLOPA     = INT (    KXLOPA, JPLIKB)
 
-CALL FAXION_MT_BB                                          &
+CALL FAXION_MT64                                           &
 &           (FA, PCHAME, IPUISS, IDIMNC, ILCHAM, PMIN, PMAX, &
 &           INBITS, LDARPE, PECART, LDMLAM, INOZPA, ISTROF,  &
 &           ITRONC, IXLOPA)

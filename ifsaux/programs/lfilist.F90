@@ -1,4 +1,3 @@
-#include "lfisuffix.h"
       SUBROUTINE LFILIST
       
       ! List all fields in a LFI file
@@ -20,14 +19,14 @@
       
       CALL GETARG(2,CLFI)
       
-      CALL LFIOUV_BB &
+      CALL LFIOUV64  &
      &           (IREP,ILUNI,.TRUE.,TRIM(CLFI),'OLD',.TRUE., &
      &            .FALSE.,0_JPLIKB ,200_JPLIKB ,INBARI)
       TESTIREP("CANNOT OPEN "//TRIM(CLFI))
       
       DO
       
-        CALL LFICAS_BB &
+        CALL LFICAS64  &
      &             (IREP,ILUNI,CLNOMA,ILONG,IPOSEX,.TRUE.)
         TESTIREP("CANNOT READ "//TRIM(CLFI))
       
@@ -38,7 +37,7 @@
       
       ENDDO
       
-      CALL LFIFER_BB &
+      CALL LFIFER64  &
      &          (IREP,ILUNI,'KEEP')
       TESTIREP("CANNOT CLOSE "//TRIM(CLFI))
       

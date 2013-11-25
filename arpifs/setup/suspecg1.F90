@@ -35,6 +35,9 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
 !     --------------
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 03 Jul-2013 Limit truncation to 1000 for Vor,Div, Ps, for
+!                     the safety of the spectral fit of Ps + ,Bugfix B-level
+!                     distribution
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -61,8 +64,8 @@ LOGICAL           ,INTENT(OUT)   :: LDSPOR
 
 REAL(KIND=JPRB) :: ZREEL(NGPTOT)
 
-INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, ISPI, J, JLEV,&
- & JMLOC, JN  
+INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, J, JLEV,&
+ & JMLOC, JN, ISMAX 
 
 REAL(KIND=JPRB) :: ZCC, ZQMAX, ZQMIN, ZSPFACTOR, ZSPVORM1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,13 +79,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! DEFINE WAVE
 IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
+
+ISMAX=MIN(NSMAX,1000) ! beyond this value spectral fit apparently does not work
+PSPVOR=0._JPRB
+PSPDIV=0._JPRB
+
 DO JLEV=1,NFLEVL
   DO JMLOC=1,NUMP
     IM = YRLAP%MYMS(JMLOC)
-    DO JN=IM,NSMAX
+    DO JN=IM,ISMAX
       ISP = YRLAP%NASM0(IM)+(JN-IM)*2
       PSPVOR(JLEV,ISP)=1.E-8_JPRB * IM * JN * MYLEVS(JLEV)&
-       & / ( REAL(NSMAX*NSMAX,JPRB) * REAL(NFLEVG,JPRB) )  
+       & / ( REAL(ISMAX*ISMAX,JPRB) * REAL(NFLEVG,JPRB) )  
       PSPDIV(JLEV,ISP)=0.0_JPRB
       IF (IM  /=  0) THEN
         PSPVOR(JLEV,ISP+1)=0.0_JPRB
@@ -99,10 +107,9 @@ DO JLEV=1,NFLEVL
     IM = YRLAP%MYMS(JMLOC)
     IF (IM == IMHW) THEN
       PSPVOR(JLEV,YRLAP%NASM0(IM)+(IN-IM)*2)=2.E-6_JPRB
-      GOTO 114
+      EXIT
     ENDIF
   ENDDO
-  114 continue
 ENDDO
 
 IF (NPSP == 1) THEN
@@ -115,21 +122,12 @@ IF (NPSP == 1) THEN
   ZCC=-2.0_JPRB*ROMEGA*RA**2
   DO JMLOC=1,NUMP
     IM = YRLAP%MYMS(JMLOC)
-    IF ( IM < NSMAX .AND. IM  /=  0) THEN
-      DO JN=IM,NSMAX-1
-        ISPI = YRLAP%NASM0(IM)+(JN-IM)*2+1
-        PSPSP(ISPI)=0.0_JPRB
-      ENDDO
-    ENDIF
-  ENDDO
-  DO JMLOC=1,NUMP
-    IM = YRLAP%MYMS(JMLOC)
-    IF (IM  <  NSMAX) THEN
+    IF (IM  <  ISMAX) THEN
       INST=MAX(1,IM)
-      DO JN=INST,NSMAX-1
+      DO JN=INST,ISMAX-1
         ISP=YRLAP%NASM0(IM)+(JN-IM)*2
         IF(JN > IM) THEN
-          ZSPVORM1=1.E-8_JPRB * IM * (JN-1) / (REAL(NSMAX*NSMAX,JPRB)*&
+          ZSPVORM1=1.E-8_JPRB * IM * (JN-1) / (REAL(ISMAX*ISMAX,JPRB)*&
            & REAL(NFLEVG,JPRB))  
           IF ((IM == IMHW).AND.(JN-1) == IN) ZSPVORM1=2.E-6_JPRB
         ELSE
@@ -138,7 +136,7 @@ IF (NPSP == 1) THEN
         IF ((IM == IMHW).AND.(JN+1) == IN) THEN
           ZSPFACTOR=2.E-6_JPRB
         ELSE
-          ZSPFACTOR=1.E-8_JPRB*IM*(JN+1)/(REAL(NSMAX*NSMAX,JPRB)*&
+          ZSPFACTOR=1.E-8_JPRB*IM*(JN+1)/(REAL(ISMAX*ISMAX,JPRB)*&
            & REAL(NFLEVG,JPRB))  
         ENDIF
         PSPSP(ISP)=ZCC/(JN*(JN+1))*(&
@@ -155,6 +153,16 @@ IF (NPSP == 1) THEN
     PSPSP(YRLAP%NASM0(0))=1.E5_JPRB
   ENDIF
 
+! CONVERT TO LN(PS)
+
+  ZREEL(:)=0.0_JPRB
+  CALL SPEREE(1,1,PSPSP,ZREEL)
+  DO J=1,NGPTOT
+    ZREEL(J)=LOG(ZREEL(J))
+  ENDDO
+  CALL REESPE(1,1,PSPSP,ZREEL)
+
+
 ELSE
 
 ! PSPSP NOT USED FOR THIS PROCESS, RESET TO UNDEFINED VALUE
@@ -163,15 +171,6 @@ ELSE
     PSPSP(J)=-999._JPRB
   ENDDO
 ENDIF
-
-! CONVERT TO LN(PS)
-
-ZREEL(:)=0.0_JPRB
-CALL SPEREE(1,1,PSPSP,ZREEL)
-DO J=1,NGPTOT
-  ZREEL(J)=LOG(ZREEL(J))
-ENDDO
-CALL REESPE(1,1,PSPSP,ZREEL)
 
 ! DEFINE TEMPERATURE AND HUMIDITY
 

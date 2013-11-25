@@ -1,5 +1,4 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 SUBROUTINE FACODEGA                                           &
 &           (PFDATA, KLENF, KBITS, KNBIT, KB1PAR, KB2PAR,      &
 &           PVERT, KLENV, KGRIB, KLENG, KWORD, KROUND, KCPACK, &

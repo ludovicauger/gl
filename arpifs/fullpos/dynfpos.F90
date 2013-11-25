@@ -47,6 +47,8 @@ SUBROUTINE DYNFPOS
 !    R. El Khatib : 07-Aug-2012 Single STEPO_FPOS sequencing
 !    R. El Khatib : 22-Aug-2012 LHPOS
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!    R. El Khatib : 27-May-2013 Compute matrixes in the setup
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,10 +60,8 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
  & NFPSPB  ,NFPGT0B  ,NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG  , &
  & NFPIVEC ,NFPISCA  ,NFPIVECG ,NFPISCAG ,NFPUVMN
 USE YOMCT0   , ONLY : LALLOPR  ,LFPART2  ,NFPOS  ,LOPDIS
-USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT   ,LSTRFPF
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
-USE YOMFPTRANS,ONLY : NMDLRESOL
 USE YOMFPG   , ONLY : LHPOS    ,NFPDISTRIB
 
 !     ------------------------------------------------------------------
@@ -78,8 +78,6 @@ CHARACTER(LEN=9) :: CLOPDIS ! config displayed for opdis
 
 INTEGER(KIND=JPIM) :: IEN, IST, JSCAN
 
-LOGICAL, SAVE :: LLFILTER=.FALSE.
-
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -88,10 +86,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "user_clock.h"
 
-#include "fpfilter.intfb.h"
 #include "stepo_fpos.intfb.h"
 #include "sufpconf.intfb.h"
-#include "sufpuf.intfb.h"
 #include "suvfpos.intfb.h"
 #include "opdis.intfb.h"
 
@@ -107,7 +103,7 @@ IF ((NFPOS/10 == 92).AND..NOT.LFPART2) THEN
   IEN=0
 ELSE
   IST=1
-  IEN=6
+  IEN=7
 ENDIF
 
 !*       2. LOOP ON SCANS
@@ -147,17 +143,6 @@ DO JSCAN=IST,IEN
   ENDIF
 
   IF (NFPDYNB > 0) THEN
-
-!   Compute matrixes once :
-    IF (ANY(LFPFIL).AND.(NFPSPD > 0).AND.(.NOT.LLFILTER)) THEN
-      IF (LSTRFPF) THEN
-        CALL SUFPUF
-        LLFILTER=.TRUE.
-      ELSEIF (LFPMAT) THEN
-        CALL FPFILTER(NMDLRESOL)
-        LLFILTER=.TRUE.
-      ENDIF
-    ENDIF
 
 !*       2.2 POST-PROCESSING STEP
 

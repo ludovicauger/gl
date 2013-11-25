@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIRAN_MT_BB                                 &
+SUBROUTINE LFIRAN_FORT                                    &
 &                     (LFI, KREP, KRANG, CDNOMA, KRGPIM,  &
 &                      KARTEX, KRETIN )
 USE LFIMOD, ONLY : LFICOM
@@ -51,7 +50,7 @@ LOGICAL LLFATA
 !-----------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIRAN_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIRAN_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 ILCDNO=INT (LEN (CDNOMA), JPLIKB)
 !
@@ -104,7 +103,7 @@ ELSEIF (LFI%NDERGF(IRANG).NE.LFI%JPNIL         &
 !
     ILFORC=1
     INPILE=1
-    CALL LFIPIM_MT_BB                             &
+    CALL LFIPIM_FORT                                &
 &                   (LFI, KREP,IRANG,IRANGM,IRGPIM, &
 &                    IRGPIF,ILFORC,INPILE, IRETIN)
 !
@@ -174,7 +173,7 @@ ELSE
 !
   ILFORC=1
   INPILE=1
-  CALL LFIPIM_MT_BB                                    &
+  CALL LFIPIM_FORT                                       &
 &                 (LFI, KREP,IRANG,IRANGM,IRGPIM,IRGPIF, &
 &                  ILFORC,INPILE, IRETIN)
 !
@@ -250,12 +249,12 @@ IF (LFI%LMISOP.OR.LLFATA) THEN
 &  '', CDNOMA='''''',A,'''''', KRGPIM='',I3,'', KARTEX='',I5, &
 &  '', KRETIN='',I2)')                                        &
 &    KREP,KRANG,CDNOMA,KRGPIM,KARTEX,KRETIN
-  CALL LFIEMS_MT_BB                               &
+  CALL LFIEMS_FORT                                  &
 &                 (LFI, INUMER,INIMES,KREP,.FALSE., &
 &                  CLMESS,CLNSPR,CLACTI)
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFIRAN_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIRAN_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -268,7 +267,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIRAN_BB                                    &
+SUBROUTINE LFIRAN64                                     &
 &           (KREP, KRANG, CDNOMA, KRGPIM, KARTEX, KRETIN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -285,12 +284,12 @@ INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIRAN_MT_BB                                            &
+CALL LFIRAN_FORT                                             &
 &           (LFI, KREP, KRANG, CDNOMA, KRGPIM, KARTEX, KRETIN)
 
 END SUBROUTINE
 
-SUBROUTINE LFIRAN_MM                                    &
+SUBROUTINE LFIRAN                                       &
 &           (KREP, KRANG, CDNOMA, KRGPIM, KARTEX, KRETIN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -307,16 +306,14 @@ INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIRAN_MT_MM                                            &
+CALL LFIRAN_MT                                               &
 &           (LFI, KREP, KRANG, CDNOMA, KRGPIM, KARTEX, KRETIN)
 
 END SUBROUTINE
 
-SUBROUTINE LFIRAN_MT_MM                                      &
+SUBROUTINE LFIRAN_MT                                         &
 &           (LFI, KREP, KRANG, CDNOMA, KRGPIM, KARTEX, KRETIN)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -337,7 +334,7 @@ INTEGER (KIND=JPLIKB)  IRETIN                                 !   OUT
 
 IRANG      = INT (     KRANG, JPLIKB)
 
-CALL LFIRAN_MT_BB                                            &
+CALL LFIRAN_FORT                                             &
 &           (LFI, IREP, IRANG, CDNOMA, IRGPIM, IARTEX, IRETIN)
 
 KREP       = INT (      IREP, JPLIKM)

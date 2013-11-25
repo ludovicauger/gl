@@ -58,6 +58,7 @@ SUBROUTINE SUFPD
 !      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
 !      R. El Khatib : 27-Jul-2012 More prints
 !      R. El Khatib : 05-Sep-2012 Cleanings
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,10 +66,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, LFPBOYD
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD  ,&
+ & LAGGED_BIPER, LRAW_BIPER
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
- & RFPMS    ,NFPLUX   ,NFPGUX   ,NCPLSIZE ,NBITEXP  ,NBITMANT,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN    ,LWRITECOMPACT, &
+ & RFPMS    ,NFPLUX   ,NFPGUX   ,&
+ & RLONW    ,RLONE    ,RLATS    ,RLATN    , &
  & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
  & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
  & NFPNOEXTZG, NFPNOEXTZL
@@ -521,24 +523,30 @@ ELSE
   NFPGUX=0
 ENDIF
 
-!Setup of comapcting parameter for frame coupling file compacting
-LWRITECOMPACT=.FALSE.
-NCPLSIZE=20
-NBITEXP=6
-NBITMANT=11
 ! width of E' zone
 NFPNOEXTZL=0
 NFPNOEXTZG=0
 
+IF (NFPBOYD == -1) THEN
 ! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
-NFPBWX=11
-NFPBWY=11
-NFPBLX=-1
-NFPBLY=-1
-NFPBUX=-1
-NFPBUY=-1
-NFPBEX=-1
-NFPBEY=-1
+  NFPBWX=11
+  NFPBWY=11
+  NFPBLX=-1
+  NFPBLY=-1
+  NFPBUX=-1
+  NFPBUY=-1
+  NFPBEX=-1
+  NFPBEY=-1
+ELSE
+  NFPBWX=0
+  NFPBWY=0
+  NFPBEX=NLON(1)-NFPLUX
+  NFPBEY=NLAT(1)-NFPGUX
+  NFPBLX=1
+  NFPBLY=1
+  NFPBUX=NFPLUX
+  NFPBUY=NFPGUX
+ENDIF
 RFPBSCAL=3.
 
 !*       2. READ NAMELIST
@@ -550,8 +558,11 @@ IF (CFPFMT /= 'MODEL') THEN
   IF (CFPFMT /= 'LELAM') THEN
     NFPLUX=0
     NFPGUX=0
+    NFPBWX=0
+    NFPBWY=0
   ENDIF
-  IF (LFPBOYD) THEN
+  IF (NFPBOYD == -1) THEN
+!   Old-style management
     NLAT(:)=NFPGUX
     NLON(:)=NFPLUX
     IF (NFPBLX<0) NFPBLX=NFPBWX+1
@@ -560,6 +571,24 @@ IF (CFPFMT /= 'MODEL') THEN
     IF (NFPBLY<0) NFPBLY=NFPBWY+1
     IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
     IF (NFPBEY<0) NFPBEY=NFPBWY
+  ELSEIF (NFPBOYD == 1 .AND.((.NOT.LAGGED_BIPER).AND.LRAW_BIPER)) THEN
+    NFPBEX=NLON(1)-NFPLUX
+    NFPBEY=NLAT(1)-NFPGUX
+    NFPBLX=NFPBWX+1
+    NFPBLY=NFPBWY+1
+    NFPBUX=NFPBWX+NFPLUX
+    NFPBUY=NFPBWY+NFPGUX
+  ELSE
+!   Ignore a possible window. => interpolation and target grids will be identical,
+!   with a dummy E zone in the interpolation grid
+    NFPBWX=0
+    NFPBWY=0
+    NFPBEX=NLON(1)-NFPLUX
+    NFPBEY=NLAT(1)-NFPGUX
+    NFPBLX=1
+    NFPBLY=1
+    NFPBUX=NFPLUX
+    NFPBUY=NFPGUX
   ENDIF
 ENDIF
 
@@ -676,15 +705,15 @@ IF (CFPFMT == 'LELAM') THEN
   ENDDO
 ENDIF
 
-! Boyd checks and defaults
-IF (LFPBOYD) THEN
+! Boyd checks (only for old-style management)
+IF (NFPBOYD == -1) THEN
   ! check if G+P zone is still in C+I zone
   IF (NFPBLX<=NFPBWX.OR.NFPBLY<=NFPBWY) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX > NFPBLX and/or NFPBWY > NFPBLY'')') 
     WRITE(NULERR,*) CL
   ENDIF
-  WRITE (NULOUT,*) NFPBUX,'>',NFPLUX-NFPBWX,' or ',NFPBUY,'>',NFPGUX-NFPBWY
+  ! check what ?
   IF (NFPBUX>NFPLUX-NFPBWX.OR.NFPBUY>NFPGUX-NFPBWY) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : NFPBUX > NFPLUX-NFPBWX and/or NFPBUY > NFPGUX-NFPBWY'')')

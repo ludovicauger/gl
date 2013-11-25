@@ -1,6 +1,5 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
-      FUNCTION ISMIN_1_BB &
+      FUNCTION ISMIN_164  &
      &   ( KNELEM, PCHAMP) RESULT (IISMIN_1)
       USE LFI_PRECISION
       IMPLICIT NONE

@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIECR_MT_BB                                       &
+
+SUBROUTINE LFIECR_FORT                                          &
 &                     (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -50,9 +50,9 @@ LOGICAL LLFATA
 !     tion des variables globales du logiciel a la 1ere utilisation.
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIECR_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIECR_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
-CALL LFINUM_MT_BB                 &
+CALL LFINUM_FORT                    &
 &               (LFI, KNUMER,IRANG)
 LLVERF=.FALSE.
 ILCDNO=INT (LEN (CDNOMA), JPLIKB)
@@ -103,7 +103,7 @@ ELSEIF (IRANG.EQ.0) THEN
   GOTO 1001
 ENDIF
 !
- IF (LFI%LMULTI) CALL LFIVER_MT_BB                           &
+ IF (LFI%LMULTI) CALL LFIVER_FORT                              &
 &                                (LFI, LFI%VERRUE(IRANG),'ON')
 LLVERF=LFI%LMULTI
 !
@@ -129,7 +129,7 @@ INALPP=LFI%JPNAPP*IFACTM
 !-----------------------------------------------------------------------
 !
 INAPHY=0
-CALL LFIREE_MT_BB                                            &
+CALL LFIREE_FORT                                               &
 &               (LFI, IREP,IRANG,CLNOMA(:ILCLNO),KLONG,IRPIEX, &
 &                IARTEX, ILONEX,IRPIEC,IARTEC,IPOSEC,          &
 &                IDTROU,ILONUT,IRETIN)
@@ -156,7 +156,7 @@ ENDIF
 !     3.  -   PARTIE ECRITURE DES DONNEES .
 !-----------------------------------------------------------------------
 !
-CALL LFIECD_MT_BB                                        &
+CALL LFIECD_FORT                                           &
 &               (LFI, IREP,IRANG,KTAB,KLONG,IPOSEC,IRETIN)
 !
 IF (IRETIN.EQ.1) THEN
@@ -192,7 +192,7 @@ IF (IARTEX.NE.0.AND.IARTEC.NE.IARTEX) THEN
   ILFORC=1
   INPILE=1
   INAPHY=0
-  CALL LFIPIM_MT_BB                                    &
+  CALL LFIPIM_FORT                                       &
 &                 (LFI, IREP,IRANG,IRANGM,IRGPIM,IRPIEX, &
 &                  ILFORC,INPILE, IRETIN)
 !
@@ -280,7 +280,7 @@ IF (INALPP*(IRPIEC-1)+IARTEC.GT.INBALO) THEN
     ILFORC=1
     INPILE=0
     INAPHY=0
-    CALL LFIPIM_MT_BB                                    &
+    CALL LFIPIM_FORT                                       &
 &                   (LFI, IREP,IRANG,IRANGM,IRGPIM,IRPIEC, &
 &                    ILFORC,INPILE, IRETIN)
 !
@@ -329,7 +329,7 @@ ELSEIF (IARTEX.EQ.0.OR.KLONG.NE.ILONEX) THEN
 !
     IF (.NOT.LFI%LPHASP(IRGPIM)) THEN
 !
-      CALL LFIPHA_MT_BB                             &
+      CALL LFIPHA_FORT                                &
 &                     (LFI, IREP,IRANG,IRGPIM,IRETIN)
 !
       IF (IRETIN.EQ.1) THEN
@@ -353,7 +353,7 @@ ELSEIF (IARTEX.EQ.0.OR.KLONG.NE.ILONEX) THEN
   ILFORC=1
   INPILE=2
   INAPHY=0
-  CALL LFIPIM_MT_BB                                    &
+  CALL LFIPIM_FORT                                       &
 &                 (LFI, IREP,IRANG,IRANGM,IRGPIM,IRPIEC, &
 &                  ILFORC,INPILE, IRETIN)
 !
@@ -419,7 +419,7 @@ IF (.NOT.LFI%LMODIF(IRANG)) THEN
 !
   LFI%LMODIF(IRANG)=.TRUE.
   INAPHY=0
-  CALL LFIMOE_MT_BB                      &
+  CALL LFIMOE_FORT                         &
 &                 (LFI, IREP,IRANG,IRETIN)
 !
   IF (IRETIN.EQ.1) THEN
@@ -464,14 +464,14 @@ LLFATA=LLMOER (IREP,IRANG)
 IF (IRANG.NE.0) THEN
   LFI%NDEROP(IRANG)=1
   LFI%NDERCO(IRANG)=IREP
-   IF (LLVERF) CALL LFIVER_MT_BB                            &
+   IF (LLVERF) CALL LFIVER_FORT                               &
 &                              (LFI, LFI%VERRUE(IRANG),'OFF')
 ENDIF
 !
 IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
   INIMES=2
 ELSE
-  IF (LHOOK) CALL DR_HOOK('LFIECR_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFIECR_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -479,11 +479,11 @@ CLNSPR='LFIECR'
 WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3, &
 &       '', CDNOMA='''''',A,'''''', KLONG='',I7)')       &
 &     KREP,KNUMER,CLNOMA(:ILCLNO),KLONG
-CALL LFIEMS_MT_BB                              &
+CALL LFIEMS_FORT                                 &
 &               (LFI, KNUMER,INIMES,IREP,LLFATA, &
 &                CLMESS,CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFIECR_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIECR_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -498,7 +498,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIECR_BB                          &
+SUBROUTINE LFIECR64                           &
 &           (KREP, KNUMER, CDNOMA, KTAB, KLONG)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -514,12 +514,12 @@ INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIECR_MT_BB                                  &
+CALL LFIECR_MT64                                    &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
 END SUBROUTINE
 
-SUBROUTINE LFIECR_MM                          &
+SUBROUTINE LFIECR                             &
 &           (KREP, KNUMER, CDNOMA, KTAB, KLONG)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -535,16 +535,14 @@ INTEGER (KIND=JPDBLE)  KTAB       (KLONG)                     ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIECR_MT_MM                                  &
+CALL LFIECR_MT                                     &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
 END SUBROUTINE
 
-SUBROUTINE LFIECR_MT_MM                            &
+SUBROUTINE LFIECR_MT                               &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -563,7 +561,7 @@ INTEGER (KIND=JPLIKB)  ILONG                                  ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 ILONG      = INT (     KLONG, JPLIKB)
 
-CALL LFIECR_MT_BB                                  &
+CALL LFIECR_MT64                                    &
 &           (LFI, IREP, INUMER, CDNOMA, KTAB, ILONG)
 
 KREP       = INT (      IREP, JPLIKM)

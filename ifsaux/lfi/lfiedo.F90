@@ -1,11 +1,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIEDO_MT_BB                                      &
+SUBROUTINE LFIEDO_FORT                                           &
 &                     (LFI, KREP, KNUMER, KREC, KTAB, KNBECR,  &
-&                      KFACTM, KRETIN )
-USE LFIMOD, ONLY : LFICOM
-USE PARKIND1, ONLY : JPRB, JPIM
+&                      KFACTM, YDFIC, KRETIN)
+USE LFIMOD, ONLY : LFICOM, LFICRW
+USE PARKIND1, ONLY : JPRB, JPIA, JPIB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifdef USE_SAMIO
 USE SAMIO_MOD
@@ -30,10 +29,15 @@ IMPLICIT NONE
 !
 !
 TYPE(LFICOM) :: LFI
-INTEGER (KIND=JPLIKB) KREP, KNUMER, KREC
-INTEGER (KIND=JPLIKB) KNBECR, KFACTM, KRETIN
+INTEGER (KIND=JPLIKB) KREP, KNUMER, KREC, KNBECR, KFACTM, KRETIN
+TYPE (LFICRW)         YDFIC
 !
-INTEGER (KIND=JPDBLE)  KTAB (LFI%JPLARD*KFACTM)
+INTEGER (KIND=JPDBLE), TARGET  :: KTAB (LFI%JPLARD*KFACTM)
+!
+INTEGER (KIND=JPDBLE), TARGET  :: JTAB (LFI%JPLARD*KFACTM)
+INTEGER (KIND=JPDBLE), POINTER :: ITAB (:)
+INTEGER (KIND=JPIB)    IREP, ISIZE
+
 LOGICAL :: LLSAMIO
 #ifdef USE_SAMIO
 INTEGER (KIND=JPIM) KNUMSAM, KRECSAM, KREPSAM
@@ -43,7 +47,8 @@ INTEGER (KIND=JPIM) KNUMSAM, KRECSAM, KREPSAM
 !        ECRITURE .
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIEDO_MT',0,ZHOOK_HANDLE)
+
+IF (LHOOK) CALL DR_HOOK('LFIEDO_FORT',0,ZHOOK_HANDLE)
 LLSAMIO = .FALSE.
 #ifdef USE_SAMIO
 KNUMSAM = KNUMER
@@ -55,7 +60,26 @@ IF (LLSAMIO) THEN
    IF (KREPSAM /= 0) GOTO 901
 ELSE
 #endif
-   WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+   IF (YDFIC%L_C_BTSWAP) THEN
+     CALL JSWAP (JTAB, KTAB, 8_JPLIKM, INT (SIZE (KTAB), JPLIKM))
+     ITAB => JTAB
+   ELSE
+     ITAB => KTAB
+   ENDIF
+   IF (KNUMER > 0) THEN
+     WRITE (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) ITAB
+   ELSE
+     KREP=0
+     CALL LFISEE (LFI, YDFIC%N_C_FPDESC, YDFIC%N_C_OFFSET, KFACTM, KREC, KREP)
+     IF (KREP /= 0) GOTO 901
+     ISIZE = INT (SIZE (ITAB) * 8, JPLIKB)
+     CALL FI_FWRITE (IREP, ITAB, 1_JPLIKB, ISIZE, YDFIC%N_C_FPDESC)
+     IF (IREP /= ISIZE) THEN
+       KREP = 1
+       GOTO 901
+     ENDIF
+     YDFIC%N_C_OFFSET = YDFIC%N_C_OFFSET + ISIZE
+   ENDIF
 #ifdef USE_SAMIO
 ENDIF
 #endif
@@ -75,105 +99,5 @@ KRETIN=1
 !
 1001 CONTINUE
 !
-IF (LHOOK) CALL DR_HOOK('LFIEDO_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIEDO_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIEDO_BB                                         &
-&           (KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM, KRETIN)
-USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKB)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKB)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKB)  KNBECR                                 ! INOUT
-INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
-
-IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
-
-CALL LFIEDO_MT_BB                                         &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM, &
-&           KRETIN)
-
-END SUBROUTINE
-
-SUBROUTINE LFIEDO_MM                                         &
-&           (KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM, KRETIN)
-USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKM)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKM)  KNBECR                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
-
-IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
-
-CALL LFIEDO_MT_MM                                         &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM, &
-&           KRETIN)
-
-END SUBROUTINE
-
-SUBROUTINE LFIEDO_MT_MM                                   &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBECR, KFACTM, &
-&           KRETIN)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (LFICOM)          LFI                                    ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKM)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKM)  KNBECR                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
-INTEGER (KIND=JPLIKB)  IREC                                   ! IN   
-INTEGER (KIND=JPLIKB)  INBECR                                 ! INOUT
-INTEGER (KIND=JPLIKB)  IFACTM                                 ! IN   
-INTEGER (KIND=JPLIKB)  IRETIN                                 !   OUT
-! Convert arguments
-
-INUMER     = INT (    KNUMER, JPLIKB)
-IREC       = INT (      KREC, JPLIKB)
-INBECR     = INT (    KNBECR, JPLIKB)
-IFACTM     = INT (    KFACTM, JPLIKB)
-
-CALL LFIEDO_MT_BB                                         &
-&           (LFI, IREP, INUMER, IREC, KTAB, INBECR, IFACTM, &
-&           IRETIN)
-
-KREP       = INT (      IREP, JPLIKM)
-KNBECR     = INT (    INBECR, JPLIKM)
-KRETIN     = INT (    IRETIN, JPLIKM)
-
-END SUBROUTINE
-
-!INTF KREP            OUT                                                              
-!INTF KNUMER        IN                                                                 
-!INTF KREC          IN                                                                 
-!INTF KTAB            OUT DIMS=LFI%JPLARD*KFACTM         KIND=JPDBLE                   
-!INTF KNBECR        INOUT                                                              
-!INTF KFACTM        IN                                                                 
-!INTF KRETIN          OUT                                                              

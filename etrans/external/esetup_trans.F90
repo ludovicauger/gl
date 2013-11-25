@@ -57,6 +57,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !        R. El Khatib 02-Mar-2012 Support for mixed multi-resolutions
 !        R. El Khatib 09-Aug-2012 %LAM in GEOM_TYPE
+!        R. El Khatib 14-Jun-2013 LENABLED
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +66,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !ifndef INTERFACE
 
 USE TPM_GEN         ,ONLY : NERR, NOUT, NPRINTLEV, MSETUP0,    &
-     &                      NCUR_RESOL, NDEF_RESOL, NMAX_RESOL
+     &                      NCUR_RESOL, NDEF_RESOL, NMAX_RESOL, LENABLED
 USE TPM_DIM         ,ONLY : R, DIM_RESOL
 USE TPM_DISTR       ,ONLY : D, DISTR_RESOL
 USE TPM_GEOMETRY    ,ONLY : G, GEOM_RESOL
@@ -142,6 +143,8 @@ IF(.NOT. ALLOCATED(DIM_RESOL)) THEN
   ALLOCATE(FFT_RESOL(NMAX_RESOL))
   ALLOCATE(FLT_RESOL(NMAX_RESOL))
   GEOM_RESOL(:)%LAM=.FALSE.
+  ALLOCATE(LENABLED(NMAX_RESOL))
+  LENABLED(:)=.FALSE.
 ELSE
   NDEF_RESOL = NDEF_RESOL+1
   IF(NDEF_RESOL > NMAX_RESOL) THEN
@@ -269,6 +272,10 @@ CALL SUEMP_TRANS
 ! Initialize Fast Fourier Transform package
 CALL SUEFFT
 CALL GSTATS(1802,1)
+
+! Signal the current resolution is active
+LENABLED(NDEF_RESOL)=.TRUE.
+
 IF (LHOOK) CALL DR_HOOK('ESETUP_TRANS',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -39,7 +39,7 @@ SUBROUTINE SUEFPBIP(KFIELDS,CDCONF,LDBIP)
 !     Author.
 !     -------
 !      Ryad El Khatib
-!      Original : 99-02-17 from G. Radnoti (FPEZO2H)
+!      Original : 99-02-17 from G. Radnoti
 
 !     Modifications.
 !     --------------
@@ -47,6 +47,7 @@ SUBROUTINE SUEFPBIP(KFIELDS,CDCONF,LDBIP)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
+!      R. El Khatib 27-Sep-2013 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -166,7 +167,7 @@ CASE ('P')
     LDBIP(JF)=.NOT.(LLNIL(JF).OR.LLCLI(JF))
   ENDDO
 CASE DEFAULT
-  CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+  CALL ABOR1('SUEFPBIP : UNKNOWN CONFIGURATION')
 END SELECT
 
 !     ------------------------------------------------------------------

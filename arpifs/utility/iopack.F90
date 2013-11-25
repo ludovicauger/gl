@@ -47,6 +47,7 @@ SUBROUTINE IOPACK(CDCONF)
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      R. El Khatib 17-Jul-2012 Fullpos move away
 !      K. Yessad: Feb 2013 : remove obsolete case LLV.
+!      P.Marguinaud Oct 2013 Move SURFEX IO after model IO
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -157,6 +158,15 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+!*       4.    WRITE MODEL SURFACE DATA.
+!              -----------------------
+
+IF (LLS) THEN
+   CALL ARO_SURF_DIAGH
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !*       5.    WRITE MODEL LEVEL DATA.
 !              -----------------------
 
@@ -178,15 +188,6 @@ IF (LLL) THEN
   ELSE
     CALL ABOR1('IOPACK : CONFIGURATION ''L'' NOT EXPECTED')
   ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       6.    WRITE MODEL SURFACE DATA.
-!              -----------------------
-
-IF (LLS) THEN
-   CALL ARO_SURF_DIAGH
 ENDIF
 
 !     ------------------------------------------------------------------

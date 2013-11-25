@@ -1,9 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAIENC_MT_BB                                           &
+SUBROUTINE FAIENC_MT64                                              &
 &                     (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
-&                      PCHAMP, LDCOSP )
+&                      PCHAMP, LDCOSP)
 USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -75,7 +74,7 @@ LLNOMU=.FALSE.
 LLNOPA=.FALSE.
 ILPRFU=INT (LEN (CDPREF), JPLIKB)
 ILSUFU=INT (LEN (CDSUFF), JPLIKB)
-CALL FANUMU_MT_BB                &
+CALL FANUMU_MT64                 &
 &               (FA, KNUMER,IRANG)
 !
 IF (IRANG.EQ.0) THEN
@@ -85,7 +84,7 @@ ENDIF
 !
 !         Verrouillage eventuel du fichier.
 !
-IF (FA%LFAMUL) CALL LFIVER_MT_BB                             &
+IF (FA%LFAMUL) CALL LFIVER_MT64                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 !
@@ -98,7 +97,7 @@ ENDIF
 !            ( controles de CDPREF, KNIVAU, CDSUFF inclus )
 !-----------------------------------------------------------------------
 !
-CALL FANFAR_MT_BB                                          &
+CALL FANFAR_MT64                                           &
 &               (FA, IREP,IRANG,CDPREF,KNIVAU,CDSUFF,CLNOMA, &
 &             IB1PAR(6), ILPRFU,ILSUFU,ILNOMU)
 IF (IREP.NE.0) GOTO 1001
@@ -176,9 +175,9 @@ ENDIF
 !
 IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
 ! Cas d'un champ qu'il faut "griber" avec GRIBEX
-  CALL FACODX_MT_BB                                         &
+  CALL FACODX_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&               PCHAMP(1), LDCOSP, IVALCO, ILONGA)
+&                  PCHAMP(1), LDCOSP, IVALCO, ILONGA)
 !
 ! Cas particulier de l'erreur GRIBEX num 710: OUTPUT ARRAY TOO SMALL
 ! On s'en sert pour detecter un probleme de compactage lie a ce que
@@ -194,10 +193,14 @@ IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
     LLNOPA = .TRUE.
     GOTO 500
   ENDIF
+ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
+  CALL FACCPL_MT64                                            &
+&                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
+&                  PCHAMP(1), LDCOSP, IVALCO, ILONGA)
 ELSE
-  CALL FACINE_MT_BB                                          &
+  CALL FACINE_MT64                                             &
 &                 (FA,  IREP, IRANG, CLNOMA(1:ILNOMU), PCHAMP, &
-&                LDCOSP, IVALCO, ILONGA, IB1PAR )
+&                  LDCOSP, IVALCO, ILONGA, IB1PAR )
   IF (LLNOPA) FA%FICHIER(IRANG)%NFGRIB = 3
 !  Le codage num 3 avait ete demande mais se revelait etre
 !  plus gourmand en place que le num -1: on avait donc force
@@ -210,7 +213,7 @@ IF (IREP.NE.0) GOTO 1001
 !     5.  -  ECRITURE DE L'ARTICLE "CHAMP" SUR LE FICHIER.
 !-----------------------------------------------------------------------
 !
-CALL LFIECR_MT_BB                                    &
+CALL LFIECR_MT64                                      &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMU), &
 &             IVALCO,ILONGA)
 LLRLFI=IREP.NE.0
@@ -226,7 +229,7 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage eventuel du fichier.
 !
-IF (LLVERF) CALL LFIVER_MT_BB                              &
+IF (LLVERF) CALL LFIVER_MT64                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
 !
 IF (LLFATA) THEN
@@ -267,7 +270,7 @@ WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KNUMER='',I3,        &
 &       '', CDPREF='''''',A,'''''', KNIVAU='',I6,               &
 &       '', CDSUFF='''''',A,'''''', LDCOSP= '',L1)')            &
 &   KREP,KNUMER,CLPREF(1:ILPREF),KNIVAU,CLSUFF(1:ILSUFF),LDCOSP
-CALL FAIPAR_MT_BB                                    &
+CALL FAIPAR_MT64                                     &
 &               (FA, KNUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR, CLNOMA(1:ILNOMU),LLRLFI)
 !
@@ -283,7 +286,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAIENC_BB                                     &
+SUBROUTINE FAIENC64                                      &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -302,13 +305,13 @@ LOGICAL                LDCOSP                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIENC_MT_BB                                            &
+CALL FAIENC_MT64                                             &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 
 END SUBROUTINE
 
-SUBROUTINE FAIENC_MM                                     &
+SUBROUTINE FAIENC                                        &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -327,18 +330,16 @@ LOGICAL                LDCOSP                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIENC_MT_MM                                            &
+CALL FAIENC_MT                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 
 END SUBROUTINE
 
-SUBROUTINE FAIENC_MT_MM                                      &
+SUBROUTINE FAIENC_MT                                         &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -359,7 +360,7 @@ INTEGER (KIND=JPLIKB)  INIVAU                                 ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
 
-CALL FAIENC_MT_BB                                            &
+CALL FAIENC_MT64                                             &
 &           (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 
@@ -374,3 +375,5 @@ END SUBROUTINE
 !INTF CDSUFF        IN                                  
 !INTF PCHAMP        IN    DIMS=*                        
 !INTF LDCOSP        IN                                  
+
+

@@ -1,5 +1,5 @@
-SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
- & KGPIND,KGPD,KNFD,KFLDOFF,PREALL,PREALG,KHDRS)
+SUBROUTINE DIWRGRFP(KTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
+ & KGPIND,KGPD,KNFD,KFLDOFF,PREALL,PREALG)
 
 !**** *DIWRGRFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
@@ -17,7 +17,7 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !        --------------------
 
 !        * INPUT:
-!        KTAGFP: tag for processor communication.
+!        KTAGDISTGP: tag for processor communication.
 !        KNFG   : global number of fields
 !        KDIMGP : first dimension of PREALG (over-dimensioning for gridpoints)
 !        KGPL   : number of gridpoints on the processor at output distribution
@@ -58,19 +58,21 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
 !      P.Marguinaud:26-Apr-2012: Add extra argument KHDRS (IO server header size)
+!      R. El Khatib 07-Aug-2013 Optimization
+!      P.Marguinaud:10-Oct-2013: Remove KHDRS argument
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYPROC, NPRCIDS
 USE YOMCT0   , ONLY : NPROC
-USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTAGFP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTAGDISTGP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPL 
@@ -81,78 +83,123 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGPD(NPROC)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALL(KGPL,KNFG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:)        ! KHDRS+KDIMGP, KNFL
-INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KHDRS
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:)        ! KDIMGP, KNFL
 
 !     -------------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:)
+INTEGER(KIND=JPIM) :: ITAG, JROC, IRSND, IRMAX, IOFFPROC
+INTEGER(KIND=JPIM) :: II, IFLDLOC, IFLDG, JI
+INTEGER(KIND=JPIM) :: ISENDS(NPROC), IRECVS(NPROC), IREQRCV(NPROC)
 
-INTEGER(KIND=JPIM) :: IFLD, ILEN, IRCV, ITAG, JFLD, JJ, JROC, IST, IEND, IHDRS
+REAL(KIND=JPRB) :: ZDUM(2)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IREQSND(:)
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
-!#include "abor1.intfb.h"
+#include "abor1.intfb.h"
 
 !     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DIWRGRFP',0,ZHOOK_HANDLE)
 
-IHDRS = 0
-IF (PRESENT (KHDRS)) IHDRS = KHDRS
+!     -------------------------------------------------------------------------
+
+!*     0. PREPARATIONS
+!         ------------
+
+IF (KNFL /= KNFD(MYPROC)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
+ENDIF
+IF (KGPL /= KGPD(MYPROC)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPL/KGPD')
+ENDIF
+IF (KGPLX < MAXVAL(KGPD)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPLX/KGPD')
+ENDIF
+
 
 !     -------------------------------------------------------------------------
 
-!*     2. LOOP TO SEND GRIDPOINT-DISTRIBUTED FIELDS 
-!         -----------------------------------------
+!*     1. NON-BLOCKING PEER-TO-PEER COMMUNICATIONS
+!         ----------------------------------------
 
-IF (KGPL > 0) THEN
-  DO JROC=1,NPROC
-    IF (KNFD(JROC) > 0) THEN
-      IF (JROC == MYPROC) THEN
-        ! local contribution to PREALG : 
-        DO JFLD=1,KNFD(JROC)
-          IFLD=KFLDOFF(JROC)+JFLD
-          DO JJ=1,KGPL
-            PREALG(IHDRS+KGPIND(JJ,JROC),JFLD)=PREALL(JJ,IFLD)
-          ENDDO
-        ENDDO
-      ELSE
-        ! Send the chunk of fields :                          
-        ITAG = KTAGFP
-        ILEN=KGPL*KNFD(JROC)
-        IST=KFLDOFF(JROC)+1
-        IEND=KFLDOFF(JROC)+KNFD(JROC)
-        CALL MPL_SEND(PREALL(:,IST:IEND),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-         & CDSTRING='DIWRGRFP:')  
-      ENDIF
-    ENDIF
+!      1.1 Post recv first
+
+DO JROC = 1, NPROC
+  IRECVS(JROC)=KGPD(JROC)*KNFL
+ENDDO
+ALLOCATE(ZBUF(SUM(IRECVS(:))))
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (IRECVS(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    ITAG = KTAGDISTGP + JROC
+    CALL MPL_RECV(ZBUF(IOFFPROC+1:IOFFPROC+IRECVS(JROC)), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(JROC), &
+     & KOUNT=IRECVS(JROC),KSOURCE=NPRCIDS(JROC),KTAG=ITAG,CDSTRING='DIWRGRFP:')  
+    IOFFPROC=IOFFPROC+IRECVS(JROC)
+  ENDIF
+ENDDO
+
+!      1.2 Sends
+
+IRMAX=NPROC*KNFG ! Maximum number of send/recv requests
+ALLOCATE(IREQSND(IRMAX))
+DO JROC = 1, NPROC
+  ISENDS(JROC)=KGPL*KNFD(JROC)
+ENDDO
+IRSND=0
+DO JROC = 1, NPROC
+  IF (ISENDS(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    ITAG = KTAGDISTGP + MYPROC
+    IRSND=IRSND+1
+    CALL MPL_SEND(PREALL(:,KFLDOFF(JROC)+1:KFLDOFF(JROC)+KNFD(JROC)), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(IRSND), &
+     & KTAG=ITAG,KDEST=NPRCIDS(JROC),CDSTRING='DIWRGRFP:')  
+  ENDIF
+ENDDO
+
+!      1.3 Local contribution
+
+IF (KGPL*KNFL > 0) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JI,IFLDLOC,II,IFLDG)
+  DO JI=1,KGPL*KNFL
+    IFLDLOC=(JI-1)/KGPL+1
+    II=JI-((IFLDLOC-1)*KGPL)
+    IFLDG=KFLDOFF(MYPROC)+IFLDLOC
+    PREALG(KGPIND(II,MYPROC),IFLDLOC)=PREALL(II,IFLDG)
   ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
-!     -------------------------------------------------------------------------
+!      1.4 Reorder data from communication buffers
 
-!*     3. LOOP TO RECEIVE FIELD-DISTRIBUTED GRIDPOINTS 
-!         --------------------------------------------
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (IRECVS(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(JROC),CDSTRING='DIWRGRFP: WAIT FOR RECVS')
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JI,IFLDLOC,II)
+    DO JI=1,KGPD(JROC)*KNFL
+      IFLDLOC=(JI-1)/KGPD(JROC)+1
+      II=JI-((IFLDLOC-1)*KGPD(JROC))
+      PREALG(KGPIND(II,JROC),IFLDLOC)=ZBUF(JI+IOFFPROC)
+    ENDDO
+!$OMP END PARALLEL DO
+    IOFFPROC=IOFFPROC+IRECVS(JROC)
+  ENDIF
+ENDDO
+DEALLOCATE(ZBUF)
 
-IF (KNFL > 0) THEN
-  DO JROC = 1, NPROC
-    IF (KGPD(JROC) > 0 .AND. JROC /= MYPROC) THEN
-      IRCV = JROC
-      ITAG = KTAGFP
-      ALLOCATE(ZBUF(KGPD(JROC),KNFL))
-      CALL MPL_RECV(ZBUF,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='DIWRGRFP:')  
-      DO JFLD=1,KNFL
-        DO JJ=1,KGPD(JROC)
-          PREALG(IHDRS+KGPIND(JJ,JROC),JFLD)=ZBUF(JJ,JFLD)
-        ENDDO
-      ENDDO
-      DEALLOCATE(ZBUF)
-    ENDIF
-  ENDDO
+!      1.5 Wait completion of sends
+
+IF (IRSND > 0) THEN
+  CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:IRSND),CDSTRING='DIWRGRFP: WAIT FOR SENDS')
 ENDIF
+DEALLOCATE(IREQSND)
 
 !     -------------------------------------------------------------------------
 

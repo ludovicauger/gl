@@ -93,7 +93,6 @@ SAVE
 ! LARPEGEF_RDGP_INIT     : .T. = use grid-point ARPEGE files
 ! LARPEGEF_RDGP_TRAJHR   : .T. = use grid-point ARPEGE files for HR trajectory
 ! LARPEGEF_RDGP_TRAJBG   : .T. = use grid-point ARPEGE files for background
-! LARPEGEF_WRGP_HIST     : .T. = write grid-point ARPEGE files
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -201,9 +200,12 @@ SAVE
 ! NFRDHFD   : write-up frequency of "limited domain" DDH
 ! NFRDHP    : write-up frequency of DDH files
 ! NPOSTS    : array containing postprocessing steps
+! NPOSTSMIN : array containing postprocessing steps (minutes)
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
-! NSFXHISTS   : array containing history write-up steps for surface
+! NHISTSMIN : array containing history write-up steps (minutes)
+! NSFXHISTS    : array containing history write-up steps for surface
+! NSFXHISTSMIN : array containing history write-up steps (minutes) for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps
 ! NSDITS    : array containing spectral diagnostics steps
@@ -368,7 +370,6 @@ LOGICAL :: LARPEGEF_TRAJBG
 LOGICAL :: LARPEGEF_RDGP_INIT
 LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
-LOGICAL :: LARPEGEF_WRGP_HIST
 CHARACTER (LEN = 120) ::  CNDISPP
 CHARACTER (LEN = 128) ::  CFPNCF
 LOGICAL :: LFPART2
@@ -423,9 +424,12 @@ INTEGER(KIND=JPIM) :: NFRDHFD
 INTEGER(KIND=JPIM) :: NFRDHP
 INTEGER(KIND=JPIM) :: N6BINS
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NPOSTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NHISTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSFXHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NSFXHISTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NMASSCONS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NGDITS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSDITS(0:JPNPST)
@@ -522,11 +526,6 @@ LOGICAL :: LSUSPECA_GP = .FALSE.
 LOGICAL :: LWRSPECA_GP_UV = .FALSE.
 ! Read spectral data in U/V GP representation
 LOGICAL :: LSUSPECA_GP_UV = .FALSE.
-
-! * IO INDEX FILES 
-
-! Try to read input data accross multiple files (RDFA2GP)
-LOGICAL :: LIOTRYIDX = .TRUE.
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

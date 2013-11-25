@@ -69,6 +69,7 @@ USE YOMRFPDS , ONLY : NRFPOS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
+
 CHARACTER (LEN = 35) ::  CLINE=' '
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,7 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpwide.intfb.h"
 #include "sufprfpds.intfb.h"
 #include "sufpwfpds.intfb.h"
-#include "sufprfpbuf.intfb.h"
+#include "sufprfpbuf_clim.intfb.h"
+#include "sufprfpbuf_geom.intfb.h"
 #include "sufpwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
 #include "sufpmapf.intfb.h"
@@ -169,7 +171,10 @@ CALL GSTATS(2001,0)
 !           ----------------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE
-  IF (NRFPOS > 0) CALL SUFPRFPBUF
+  IF (NRFPOS > 0) THEN
+    CALL SUFPRFPBUF_CLIM
+    CALL SUFPRFPBUF_GEOM
+  ENDIF
   CALL SUFPWFPBUF
 
 !     ------------------------------------------------------------------
