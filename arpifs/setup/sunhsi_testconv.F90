@@ -1,0 +1,303 @@
+SUBROUTINE SUNHSI_TESTCONV
+
+!**** *SUNHSI_TESTCONV*   - Convergence test for the iterative Helmholtz
+!                  solver in case of unsatisfied condition (C1).
+
+!     Purpose.    Calculates eigenvalues of an iteration matrix
+!                 in case the iterative solution of the Helmholz equation 
+!                 is applied in the semi-implicit (for ex. VFE NH).
+!
+!       Calculates the convergence matrix ZMCONV as:
+!          ZMCONV = ZMA^{-1} (Id + ZMB ZMH^{-1} ZMF) ZMC, where
+!          ZMA = 1-beta delta(t)^2 C^2 nabla^2 m^2,
+!          ZMB = beta delta(t)^2 nabla^2 (-RT* G* + C^2),
+!          ZMC = - beta delta(t)^2 nabla^2 m^2 COR, where
+!             COR = - RT* (G*S* - S* - G* + N*) calculated in SI_CCCOR,
+!          ZMF = beta delta(t)^2 m^2 (T*/Te*) (1/H^2) Lv* (-RT* S* + C^2),
+!          ZMH = 1-beta delta(t)^2 m^2 SIB nabla^2.
+!          ZMHINV = ZMH^{-1} is calculated using factorization as 
+!             SIMO (1-beta delta(t)^2 m^2 SIVP nabla^2)^(-1) SIMI SIFACI.
+!       Determines eigenvalues of matrix ZMCONV and tests if 
+!       |lambda(MCONV)|<1 for all eigenvalues lambda of ZMCONV.
+!       If YES => the iterative process converges,
+!       if NO  => the iterative process diverges.
+! ---------------------------------------------------------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUNHSI_TESTCONV
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ARPEGE/ALADIN documentation
+
+!     Author.
+!     -------
+!      P. Smolikova and J. Vivoda (2013)
+
+!     Modifications.
+!     --------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LELAM    ,LTWOTL
+USE YOMDIM   , ONLY : NUMP     ,NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYN   , ONLY : TSTEP    ,SITR     ,SITRA    ,&
+ & SIMO     ,SIMI    ,SIFACI   ,SIVP     ,RBTS2
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMGEM   , ONLY : RSTRET
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZID  (NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZCOR (NFLEVG,NFLEVG)
+
+REAL(KIND=JPRB) :: ZTDT, ZBT2, ZC2, ZM2, ZN2, ZRH2
+REAL(KIND=JPRB) :: ZINV, ZAUX, ZMAXFN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+REAL(KIND=JPRB) :: ZGAM(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZTAU(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZNU(NFLEVG)
+REAL(KIND=JPRB) :: ZSP(NFLEVG)
+
+REAL(KIND=JPRB) :: ZMB(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMC(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMF(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMBG(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMFG(NFLEVG,NFLEVG)
+
+REAL(KIND=JPRB) :: ZMHINV(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMAUX1(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMAUX2(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMAUX3(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMAUX4(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMAUX5(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZMCONV(NFLEVG,NFLEVG)
+
+! Arrays for eigenvalues calc.
+REAL(KIND=JPRB) :: ZFR(NFLEVG)
+REAL(KIND=JPRB) :: ZFI(NFLEVG)
+REAL(KIND=JPRB) :: ZFN(NFLEVG)
+REAL(KIND=JPRB) :: ZMO(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZWO(NFLEVG+1)
+INTEGER(KIND=JPIM) :: IWO(NFLEVG+1)
+INTEGER(KIND=JPIM) :: IER
+
+INTEGER(KIND=JPIM) :: IM, IN, JN, JL1, JL2, JMLOC
+
+!      ----------------------------------------------------------------
+
+#include "eigsol.h"
+#include "siseve.intfb.h"
+#include "sigam.intfb.h"
+#include "sitnu.intfb.h"
+#include "si_cccor.intfb.h"
+
+!      ----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUNHSI_TESTCONV',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
+
+!*     1.    PRELIMINARY CALCULATIONS.
+!      -------------------------------
+
+IF (LTWOTL) THEN
+  ZTDT=TSTEP
+ELSE
+  ZTDT=2.0_JPRB*TSTEP
+ENDIF
+
+WRITE(NULOUT,'('' SUNHSI_TESTCONV: COMPUTES EIGENVALUES OF THE ITERATION MATRIX MCONV'')')
+ZBT2 = (RBTS2*ZTDT)**2
+ZM2  = RSTRET*RSTRET
+ZC2  = RD*SITR*RCPD/RCVD
+ZN2  = RG*RG/(RCPD*SITR)
+ZRH2 = RG*RG/(RD*RD*SITR*SITR)
+
+!      ----------------------------------------------------------------
+
+!*     2.    AUXILIARY MATRICES CALCULATION
+!      -------------------------------------
+
+! identity matrix computation
+DO JL1=1,NFLEVG
+  DO JL2=1,NFLEVG
+    ZID(JL2,JL1)=1.0_JPRB-MIN(ABS(REAL(JL2-JL1,JPRB)),1.0_JPRB)
+  ENDDO
+ENDDO
+
+ZSP(1:NFLEVG)=0.0_JPRB
+CALL SIGAM(1,NFLEVG,ZGAM,ZID,ZSP,NFLEVG,NFLEVG)
+CALL SITNU(1,NFLEVG,ZID,ZTAU,ZNU,NFLEVG)
+
+! matrices independent of spectral wavenumbers
+DO JL1=1,NFLEVG
+  DO JL2=1,NFLEVG
+    ZMBG(JL1,JL2) = ZC2*ZID(JL1,JL2)-SITR*ZGAM(JL1,JL2)
+    ZMFG(JL1,JL2) = ZBT2*ZRH2*(SITR/SITRA)*ZM2* &
+     & (ZC2*ZID(JL1,JL2)-RCPD*ZTAU(JL1,JL2))
+  ENDDO
+ENDDO
+CALL SISEVE(1,NFLEVG,ZMFG,ZMF,NFLEVG)
+CALL SI_CCCOR(1,NFLEVG,NFLEVG,ZID,ZCOR)
+CALL MXMAOP(SIMI,1,NFLEVG,SIFACI,1,NFLEVG,ZMAUX1,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+
+!      ----------------------------------------------------------------
+
+!*     3.    DEPENDENCY ON SPECTRAL WAVENUMBERS
+!      ----------------------------------------
+
+ZMAXFN=0.0_JPRB
+
+IF (LELAM) THEN
+
+  DO JMLOC=1,NUMP
+    IM=YRLAP%MYMS(JMLOC)
+    DO JN=0,YRLEP%NCPLM(IM)-1
+      IN=YRLEP%NPME(IM)+JN
+
+      ZAUX=ZBT2*YRLEP%RLEPDIM(IN)
+
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMB(JL1,JL2) = ZAUX*ZMBG(JL1,JL2)
+          ZMC(JL1,JL2) = -ZAUX*ZM2*ZCOR(JL1,JL2)
+        ENDDO
+      ENDDO
+
+      ! 3.1 Define ZMCONV
+      ! -----------------
+
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMAUX2(JL1,JL2)=ZMAUX1(JL1,JL2)/(1.0_JPRB-ZAUX*ZM2*SIVP(JL1))
+        ENDDO
+      ENDDO
+
+      CALL MXMAOP(SIMO,1,NFLEVG,ZMAUX2,1,NFLEVG,ZMHINV,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+      CALL MXMAOP(ZMHINV,1,NFLEVG,ZMF,1,NFLEVG,ZMAUX3,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+      CALL MXMAOP(ZMB,1,NFLEVG,ZMAUX3,1,NFLEVG,ZMAUX4,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+
+      ZINV=1.0_JPRB/(1.0_JPRB-ZC2*ZM2*ZAUX)
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMAUX5(JL1,JL2)=ZINV*(ZMAUX4(JL1,JL2)+ZID(JL1,JL2))
+        ENDDO
+      ENDDO
+
+      CALL MXMAOP(ZMAUX5,1,NFLEVG,ZMC,1,NFLEVG,ZMCONV,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+
+      ! 3.2 Determine eigenvalues of ZMCONV and test them
+      ! -------------------------------------------------
+      CALL EIGSOL(NFLEVG,NFLEVG,ZMCONV,ZFR,ZFI,0,ZMO,IWO,ZWO,IER)
+
+      DO JL1=1,NFLEVG
+        ZFN(JL1)=SQRT(ZFR(JL1)*ZFR(JL1)+ZFI(JL1)*ZFI(JL1))
+        IF (ZFN(JL1)>1.0_JPRB) THEN
+          WRITE(NULOUT,*) 'SUNHSI_TESTCONV: Iterative Helmholtz solver alert!!!'
+          WRITE(NULOUT,*) 'JL1,ZFR,ZFI,ZFN=',JL1,ZFR(JL1),ZFI(JL1),ZFN(JL1)
+          WRITE(NULOUT,*) 'Convergence not garanteed |eigval(M)|>1'
+          WRITE(NULERR,*) 'SUNHSI_TESTCONV: Iterative Helmholtz solver alert!!!'
+          WRITE(NULERR,*) 'JL1,ZFR,ZFI,ZFN=',JL1,ZFR(JL1),ZFI(JL1),ZFN(JL1)
+          WRITE(NULERR,*) 'Convergence not garanteed |eigval(M)|>1'
+        ENDIF
+      ENDDO
+
+      ZMAXFN=MAX(ZMAXFN,MAXVAL(ZFN))
+
+    ENDDO
+  ENDDO
+
+ELSE
+
+  DO JMLOC=1,NUMP
+    IM=YRLAP%MYMS(JMLOC)
+    DO JN=IM,NSMAX
+      IN=JN
+
+      ZAUX=ZBT2*YRLAP%RLAPDI(IN)
+
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMB(JL1,JL2) = ZAUX*ZMBG(JL1,JL2)
+          ZMC(JL1,JL2) = -ZAUX*ZM2*ZCOR(JL1,JL2)
+        ENDDO
+      ENDDO
+
+      ! 3.1 Define ZMCONV
+      ! -----------------
+
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMAUX2(JL1,JL2)=ZMAUX1(JL1,JL2)/(1.0_JPRB-ZAUX*ZM2*SIVP(JL1))
+        ENDDO
+      ENDDO
+
+      CALL MXMAOP(SIMO,1,NFLEVG,ZMAUX2,1,NFLEVG,ZMHINV,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+      CALL MXMAOP(ZMHINV,1,NFLEVG,ZMF,1,NFLEVG,ZMAUX3,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+      CALL MXMAOP(ZMB,1,NFLEVG,ZMAUX3,1,NFLEVG,ZMAUX4,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+
+      ZINV=1.0_JPRB/(1.0_JPRB-ZC2*ZM2*ZAUX)
+      DO JL1=1,NFLEVG
+        DO JL2=1,NFLEVG
+          ZMAUX5(JL1,JL2)=ZINV*(ZMAUX4(JL1,JL2)+ZID(JL1,JL2))
+        ENDDO
+      ENDDO
+
+      CALL MXMAOP(ZMAUX5,1,NFLEVG,ZMC,1,NFLEVG,ZMCONV,1,NFLEVG,NFLEVG,NFLEVG,NFLEVG)
+
+      ! 3.2 Determine eigenvalues of ZMCONV and test them
+      ! -------------------------------------------------
+      CALL EIGSOL(NFLEVG,NFLEVG,ZMCONV,ZFR,ZFI,0,ZMO,IWO,ZWO,IER)
+
+      DO JL1=1,NFLEVG
+        ZFN(JL1)=SQRT(ZFR(JL1)*ZFR(JL1)+ZFI(JL1)*ZFI(JL1))
+        IF (ZFN(JL1)>1.0_JPRB) THEN
+          WRITE(NULOUT,*) 'SUNHSI_TESTCONV: Iterative Helmholtz solver alert!!!'
+          WRITE(NULOUT,*) 'JL1,ZFR,ZFI,ZFN=',JL1,ZFR(JL1),ZFI(JL1),ZFN(JL1)
+          WRITE(NULOUT,*) 'Convergence not garanteed |eigval(M)|>1'
+          WRITE(NULERR,*) 'SUNHSI_TESTCONV: Iterative Helmholtz solver alert!!!'
+          WRITE(NULERR,*) 'JL1,ZFR,ZFI,ZFN=',JL1,ZFR(JL1),ZFI(JL1),ZFN(JL1)
+          WRITE(NULERR,*) 'Convergence not garanteed |eigval(M)|>1'
+        ENDIF
+      ENDDO
+
+      ZMAXFN=MAX(ZMAXFN,MAXVAL(ZFN))
+
+    ENDDO
+  ENDDO
+
+ENDIF
+
+WRITE(NULOUT,*) 'SUNHSI_TESTCONV: Highest eigenvalue of MCONV for current processor:', ZMAXFN
+WRITE(NULERR,*) 'SUNHSI_TESTCONV: Highest eigenvalue of MCONV for current processor:', ZMAXFN
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUNHSI_TESTCONV',1,ZHOOK_HANDLE)
+END SUBROUTINE SUNHSI_TESTCONV

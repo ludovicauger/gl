@@ -120,6 +120,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   K. Yessad (Jul 2012): calls to SUSTA and SUSTADLR moved in SU0YOMB.
 !   F. Vana    15-March-2013: Revisited diffusion setup for LECMWF=T
+!   J. Vivoda (Oct 2013):
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -196,6 +197,7 @@ LOGICAL :: LL2TLFFX_VC
 LOGICAL :: LL2TLFFX
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
 LOGICAL :: LLCOMPUTE_CVGQ
+LOGICAL :: LLNH_NOC1
 
 REAL(KIND=JPRB) :: ZEPS, ZSLHDP1, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
 REAL(KIND=JPRB) :: SLHDD00
@@ -217,6 +219,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunhsi_testconv.intfb.h"
 #include "surcordi.intfb.h"
 #include "surayfric.intfb.h"
 #include "susi.intfb.h"
@@ -1658,6 +1661,12 @@ IF (.NOT.LELAM) THEN
       IF (LNHDYN) THEN
         SITIME=-1.0_JPRB
         CALL SUNHSI(KULOUT,.TRUE.)
+
+        ! Test of convergence of the iterative Helmholtz solver if needed
+        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+        IF (LLNH_NOC1 .AND. NFLEVG>1) THEN
+          CALL SUNHSI_TESTCONV
+        ENDIF
       ELSE
         CALL SUSI(KULOUT)
       ENDIF
@@ -1680,6 +1689,12 @@ ELSE
       IF (LNHDYN) THEN
         SITIME=-1.0_JPRB
         CALL SUNHSI(KULOUT,.TRUE.)
+
+        ! Test of convergence of the iterative Helmholtz solver if needed
+        LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+        IF (LLNH_NOC1 .AND. NFLEVG>1) THEN
+          CALL SUNHSI_TESTCONV
+        ENDIF
       ELSE
         CALL SUSI(KULOUT)
       ENDIF
