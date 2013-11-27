@@ -5,57 +5,57 @@
 
       IMPLICIT NONE
 
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=20)
-C input
+! input
       PARAMETER(kin=85)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C output:
+! output:
 
       REAL wl(kw), wc(kw), wu(kw)
       INTEGER nw
 
-C local:
+! local:
 
       REAL wincr
       INTEGER iw
@@ -64,15 +64,15 @@ C local:
       REAL dum
       INTEGER mopt
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
-C*** chose wavelengths
+!*** chose wavelengths
 
-C some pre-set options
-C     mopt = 1    equal spacing
-C     mopt = 2    Isaksen's grid
-C     mopt = 3    combined Kockarts/Isaksen grid
-C     mopt = 4    user-defined
+! some pre-set options
+!     mopt = 1    equal spacing
+!     mopt = 2    Isaksen's grid
+!     mopt = 3    combined Kockarts/Isaksen grid
+!     mopt = 4    user-defined
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('GRIDW',0,ZHOOK_HANDLE)
@@ -96,7 +96,7 @@ C     mopt = 4    user-defined
  2    CONTINUE
       nw = 0
       OPEN(unit=kin,file='DATAE1/GRIDS/isaksen.grid',status='old')
-      DO iw = 1, 2 
+      DO iw = 1, 2
          READ(kin,*)
       ENDDO
       DO iw = 1, 130
@@ -108,7 +108,7 @@ C     mopt = 4    user-defined
       wl(nw) = wu(nw-1)
       GO TO 9
 
-C** grid for strat photolysis calculations, extended at short wavelengths
+!** grid for strat photolysis calculations, extended at short wavelengths
 
  3    CONTINUE
       nw = 0
@@ -134,7 +134,7 @@ C** grid for strat photolysis calculations, extended at short wavelengths
       GO TO 9
 
  4    CONTINUE
-C define wavelength intervals of width 1 nm from 150 - 420 nm:
+! define wavelength intervals of width 1 nm from 150 - 420 nm:
       nw = 1
       wl(1) = 150.
       DO iw = 151, 420
@@ -143,7 +143,7 @@ C define wavelength intervals of width 1 nm from 150 - 420 nm:
         nw = nw+1
         wl(nw) = Float(iw)
       ENDDO
-C define wavelength intervals of width 10 nm from 420 - 700 nm:
+! define wavelength intervals of width 10 nm from 420 - 700 nm:
       DO iw = 430, 700, 10
         wu(nw) = Float(iw)
         wc(nw) = (wl(nw) + wu(nw))/2.
@@ -154,12 +154,12 @@ C define wavelength intervals of width 10 nm from 420 - 700 nm:
 
  9    CONTINUE
 
-C**
-C write to record
+!**
+! write to record
 
       WRITE(kout,*)'w-grid:',nw,wl(1),wl(nw)
 
-C check grid for assorted improprieties:
+! check grid for assorted improprieties:
 
       CALL gridck(kw,nw,wl,ok)
 
@@ -168,8 +168,8 @@ C check grid for assorted improprieties:
          STOP
       ENDIF
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('GRIDW',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE GRIDW

@@ -5,66 +5,66 @@
 
 
       IMPLICIT NONE
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
       INTEGER kdata
       PARAMETER(kdata=1000)
 
-C input: (altitude working grid)
+! input: (altitude working grid)
       INTEGER nw
       REAL wl(kw)
 
-C output:
-C ozone absorption cross section at three different 
-C temperatures: 226, 263, 298 Kelvin.  Can interpolate
-C to different temperatures. Units are cm2 molecule-1
+! output:
+! ozone absorption cross section at three different
+! temperatures: 226, 263, 298 Kelvin.  Can interpolate
+! to different temperatures. Units are cm2 molecule-1
 
       REAL xso3(kw), s226(kw),s263(kw),s298(kw)
 
-C local:
+! local:
       REAL x1(kdata),x2(kdata),x3(kdata)
       REAL y1(kdata),y2(kdata),y3(kdata)
       REAL yg(kw)
@@ -74,12 +74,12 @@ C local:
 
       character*40 fil
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
 
-C*********** from WMO 1985 Ozone Assessment
-C from 175.439 to 847.500 nm
-C use value at 273 K
+!*********** from WMO 1985 Ozone Assessment
+! from 175.439 to 847.500 nm
+! use value at 273 K
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('RDO3XS',0,ZHOOK_HANDLE)
@@ -104,16 +104,16 @@ C use value at 273 K
          WRITE(*,*) ierr, fil
          STOP
       ENDIF
-            
+
       DO 13, iw = 1, nw-1
          xso3(iw) = yg(iw)
    13 CONTINUE
 
-C************ ozone absorption cross sections:
-C For Hartley aand Huggins bands, use temperature-dependent values from
-C Molina, L. T., and M. J. Molina, Absolute absorption cross sections
-C of ozone in the 185- to 350-nm wavelength range,
-C J. Geophys. Res., vol. 91, 14501-14508, 1986.
+!************ ozone absorption cross sections:
+! For Hartley aand Huggins bands, use temperature-dependent values from
+! Molina, L. T., and M. J. Molina, Absolute absorption cross sections
+! of ozone in the 185- to 350-nm wavelength range,
+! J. Geophys. Res., vol. 91, 14501-14508, 1986.
 
       fil = 'DATAE1/O3/O3.molina.abs'
       OPEN(UNIT=kin,FILE='DATAE1/O3/O3.molina.abs',STATUS='old')
@@ -140,7 +140,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
          WRITE(*,*) ierr, fil
          STOP
       ENDIF
-            
+
       DO 16, iw = 1, nw-1
          s226(iw) = yg(iw)*1.E-20
    16 CONTINUE
@@ -171,14 +171,14 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
          WRITE(*,*) ierr, fil
          STOP
       ENDIF
-                  
+
       DO 18, iw = 1, nw-1
          s298(iw) = yg(iw)*1.E-20
    18 CONTINUE
 
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('RDO3XS',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE RDO3XS

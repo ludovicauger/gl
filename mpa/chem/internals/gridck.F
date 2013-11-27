@@ -6,74 +6,74 @@
 
       IMPLICIT NONE
 
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C input:
+! input:
       INTEGER k, n
       REAL x(k)
 
-C output:
+! output:
       LOGICAL ok
 
-C local:
+! local:
       INTEGER i
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('GRIDCK',0,ZHOOK_HANDLE)
       ok = .TRUE.
 
-C check if dimension meaningful and within bounds
+! check if dimension meaningful and within bounds
 
       IF (n .GT. k) THEN
          ok = .false.
          WRITE(kout,100)
          IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
          RETURN
-      ENDIF         
+      ENDIF
   100 FORMAT('Number of data exceeds dimension')
 
       IF (n .LT. 2) THEN
@@ -84,7 +84,7 @@ C check if dimension meaningful and within bounds
       ENDIF
   101 FORMAT('Too few data, number of data points must be >= 2')
 
-C disallow negative grid values
+! disallow negative grid values
 
       IF(x(1) .LT. 0.) THEN
          ok = .FALSE.
@@ -94,7 +94,7 @@ C disallow negative grid values
       ENDIF
   105 FORMAT('Grid cannot start below zero')
 
-C check sorting
+! check sorting
 
       DO 10, i = 2, n
          IF( x(i) .LE. x(i-1)) THEN
@@ -105,8 +105,8 @@ C check sorting
          ENDIF
    10 CONTINUE
   110 FORMAT('Grid is not sorted or contains multiple values')
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE GRIDCK

@@ -5,77 +5,77 @@
 
 
       IMPLICIT NONE
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C calling parameters
+! calling parameters
 
       INTEGER nz, nw
       REAL xso2(kz,kw)
       INTEGER nj
       REAL sq(kj,kz,kw)
 
-C local
+! local
 
       REAL qy
       INTEGER iw, iz
-C______________________________________________________________________________
+!______________________________________________________________________________
 
-C quantum yield assumed to be unity
+! quantum yield assumed to be unity
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('STO2XS',0,ZHOOK_HANDLE)
       qy = 1.
 
-C assign cross section values at all wavelengths and at all altitudes
+! assign cross section values at all wavelengths and at all altitudes
       DO iw = 1, nw-1
         DO iz = 1, nz
           sq(nj,iz,iw) = qy * xso2(iz,iw)
         ENDDO
       ENDDO
-C______________________________________________________________________________
+!______________________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('STO2XS',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE STO2XS
