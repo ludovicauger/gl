@@ -12,12 +12,12 @@
 
 !!    METHOD
 !!    ------
-!       This routine inverts the KDIMxKDIM matrix PIN using the Gauss-Jordan 
-!     algorithm with pivot-element search and returns its inverse 
+!       This routine inverts the KDIMxKDIM matrix PIN using the Gauss-Jordan
+!     algorithm with pivot-element search and returns its inverse
 !     in the KDIMxKDIM matrix POUT. If the inversion fails (in the case where
 !     the matrix PIN is singulary), the variable KFAIL will be set to 1.
-!     If KFAIL is set to 0 on entry, the subroutine will stop. If 
-!     KFAIL is negative, the program continues silently, otherwise an 
+!     If KFAIL is set to 0 on entry, the subroutine will stop. If
+!     KFAIL is negative, the program continues silently, otherwise an
 !     error message is printed.
 
 !!    REFERENCE
@@ -83,12 +83,12 @@ elimination_loop : DO JJ = 1, KDIM
   IHELP = MAXLOC(ABS(ZWORK(JJ:KDIM,JJ))) + JJ - 1
   IPIVOT = IHELP(1)
 
-!*    check for singulary matrix, print error message and stop 
+!*    check for singulary matrix, print error message and stop
 !*    if this is requested by KFAIL (see above for possible values for KFAIL)
   error : IF (ZMAX.LE.PPEPS) THEN
     IF (KFAIL.GE.0) THEN
       PRINT *, "Error message from subroutine CH_GAUSS: ", &
-	       "singulary matrix cannot be inverted!"
+               "singulary matrix cannot be inverted!"
     ENDIF
     IF (KFAIL.EQ.0) STOP 1
     KFAIL = 1

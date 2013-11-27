@@ -9,12 +9,12 @@
 !     ########################################################################
 !
 !!**** Determine convective columns as well as the cloudy values of theta,
-!!     and qv at the lifting condensation level (LCL) 
+!!     and qv at the lifting condensation level (LCL)
 !!
 !!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to determine convective columns
-!!   
+!!
 !!
 !!
 !!**  METHOD
@@ -22,13 +22,13 @@
 !!      Computations are done at every model level starting from bottom.
 !!      The use of masks allows to optimise the inner loops (horizontal loops).
 !!      What we look for is the undermost unstable level at each grid point.
-!!      
-!!     
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!     Routine CONVECT_SATMIXRATIO
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -67,7 +67,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    07/11/95 
+!!      Original    07/11/95
 !!   Last modified  20/03/97  Select first departure level
 !!                            that produces a cloud thicker than XCDEPTH
 !!   F. Bouyssel    05/11/08  Modifications for reproductibility
@@ -94,7 +94,7 @@ REAL, DIMENSION(KLON),     INTENT(IN) :: PDXDY     ! grid area
 REAL, DIMENSION(KLON),     INTENT(IN) :: PTKECLS   ! TKE CLS
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTH, PTHV ! theta, theta_v
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTHES     ! envir. satur. theta_e
-REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRV       ! vapor mixing ratio 
+REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRV       ! vapor mixing ratio
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PPRES     ! pressure
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PZ        ! height of grid point (m)
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PW        ! vertical velocity
@@ -105,7 +105,7 @@ REAL, DIMENSION(KLON),     INTENT(OUT):: PRVLCL    ! vapor mixing ratio at  LCL
 REAL, DIMENSION(KLON),     INTENT(OUT):: PWLCL     ! parcel velocity at  LCL
 REAL, DIMENSION(KLON),     INTENT(OUT):: PZLCL     ! height at LCL (m)
 REAL, DIMENSION(KLON),     INTENT(OUT):: PTHVELCL  ! environm. theta_v at LCL (K)
-LOGICAL, DIMENSION(KLON),  INTENT(OUT):: OTRIG     ! logical mask for convection 
+LOGICAL, DIMENSION(KLON),  INTENT(OUT):: OTRIG     ! logical mask for convection
 INTEGER, DIMENSION(KLON),  INTENT(INOUT):: KLCL    ! contains vert. index of LCL
 INTEGER, DIMENSION(KLON),  INTENT(INOUT):: KDPL    ! contains vert. index of DPL
 INTEGER, DIMENSION(KLON),  INTENT(INOUT):: KPBL    ! contains index of source layer top
@@ -113,19 +113,19 @@ INTEGER, DIMENSION(KLON),  INTENT(INOUT):: KPBL    ! contains index of source la
 !*       0.2   Declarations of local variables :
 !
 INTEGER :: JKK, JK, JKP, JKM, JKDL, JL, JKT, JT! vertical loop index
-INTEGER :: JI                                  ! horizontal loop index 
+INTEGER :: JI                                  ! horizontal loop index
 INTEGER :: IIE, IKB, IKE                       ! horizontal + vertical loop bounds
-REAL    :: ZEPS, ZEPSA                         ! R_d / R_v, R_v / R_d 
+REAL    :: ZEPS, ZEPSA                         ! R_d / R_v, R_v / R_d
 REAL    :: ZCPORD, ZRDOCP                      ! C_pd / R_d, R_d / C_pd
 !
 REAL, DIMENSION(KLON) :: ZTHLCL, ZTLCL, ZRVLCL, & ! locals for PTHLCL,PTLCL
                                ZWLCL,  ZZLCL, ZTHVELCL  ! PRVLCL, ....
 INTEGER, DIMENSION(KLON) :: IDPL, IPBL, ILCL      ! locals for KDPL, ...
 REAL, DIMENSION(KLON) :: ZPLCL    ! pressure at LCL
-REAL, DIMENSION(KLON) :: ZZDPL    ! height of DPL 
+REAL, DIMENSION(KLON) :: ZZDPL    ! height of DPL
 REAL, DIMENSION(KLON) :: ZTHVLCL  ! theta_v at LCL = mixed layer value
 REAL, DIMENSION(KLON) :: ZTMIX    ! mixed layer temperature
-REAL, DIMENSION(KLON) :: ZEVMIX   ! mixed layer water vapor pressure 
+REAL, DIMENSION(KLON) :: ZEVMIX   ! mixed layer water vapor pressure
 REAL, DIMENSION(KLON) :: ZDPTHMIX, ZPRESMIX ! mixed layer depth and pressure
 REAL, DIMENSION(KLON) :: ZCAPE    ! convective available energy (m^2/s^2/g)
 REAL, DIMENSION(KLON) :: ZCAP     ! pseudo fro CAPE
@@ -146,15 +146,15 @@ LOGICAL, DIMENSION(KLON) :: GWORK1                 ! work array
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_TRIGGER_SHAL',0,ZHOOK_HANDLE)
 IIE = KLON
-IKB = 1 + JCVEXB 
-IKE = KLEV - JCVEXT 
+IKB = 1 + JCVEXB
+IKE = KLEV - JCVEXT
 !
 !
 !*       1.     Initialize local variables
 !               --------------------------
 !
 ZEPS       = XRD / XRV
-ZEPSA      = XRV / XRD 
+ZEPSA      = XRV / XRD
 ZCPORD     = XCPD / XRD
 ZRDOCP     = XRD / XCPD
 OTRIG(:)   = .FALSE.
@@ -180,7 +180,7 @@ GTRIG2(:)  = .TRUE.
 JT = IKE - 2
 ! FBy
 !DO JK = IKB + 1, IKE - 2
-!  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK 
+!  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK
 !END DO
 !
 !
@@ -211,7 +211,7 @@ DO JKK = JKP, JKT
 !
      DO JK = JKK, IKE - 1
        JKM = JK + 1
-       DO JI = 1, IIE     
+       DO JI = 1, IIE
          IF ( GWORK1(JI) .AND. ZDPTHMIX(JI) < XZPBL ) THEN
             IPBL(JI)     = JK
             ZWORK1(JI)   = PPRES(JI,JK) - PPRES(JI,JKM)
@@ -232,21 +232,21 @@ DO JKK = JKP, JKT
       & (XATPERT * MIN(3.,PTKECLS(:))/XCPD +XBTPERT) * XDTPERT ! add small Temp Perturb.
         ZRVLCL(:)   = ZRVLCL(:)   / ZDPTHMIX(:)
         ZTHVLCL(:)  = ZTHLCL(:) * ( 1. + ZEPSA * ZRVLCL(:) )                 &
-				/ ( 1. + ZRVLCL(:) )
+                    / ( 1. + ZRVLCL(:) )
 !
 !*       4.1    Use an empirical direct solution ( Bolton formula )
-!               to determine temperature and pressure at LCL. 
+!               to determine temperature and pressure at LCL.
 !               Nota: the adiabatic saturation temperature is not
 !                     equal to the dewpoint temperature
 !               ----------------------------------------------------
 !
-! 
-        ZTMIX(:)  = ZTHLCL(:) * ( ZPRESMIX(:) / XP00 ) ** ZRDOCP 
+!
+        ZTMIX(:)  = ZTHLCL(:) * ( ZPRESMIX(:) / XP00 ) ** ZRDOCP
         ZEVMIX(:) = ZRVLCL(:) * ZPRESMIX(:) / ( ZRVLCL(:) + ZEPS )
         ZEVMIX(:) = MAX( 1.E-8, ZEVMIX(:) )
         ZWORK1(:) = LOG( ZEVMIX(:) / 613.3 )
               ! dewpoint temperature
-        ZWORK1(:) = ( 4780.8 - 32.19 * ZWORK1(:) ) / ( 17.502 - ZWORK1(:) ) 
+        ZWORK1(:) = ( 4780.8 - 32.19 * ZWORK1(:) ) / ( 17.502 - ZWORK1(:) )
               ! adiabatic saturation temperature
         ZTLCL(:)  = ZWORK1(:) - ( .212 + 1.571E-3 * ( ZWORK1(:) - XTT )      &
                    - 4.36E-4 * ( ZTMIX(:) - XTT ) ) * ( ZTMIX(:) - ZWORK1(:) )
@@ -264,21 +264,21 @@ DO JKK = JKP, JKT
      WHERE( GWORK1(:) )
         ZWORK2(:) = ZWORK1(:) / ZTLCL(:) * ( XBETAW / ZTLCL(:) - XGAMW ) ! dr_sat/dT
         ZWORK2(:) = ( ZWORK1(:) - ZRVLCL(:) ) /                              &
-                        ( 1. + ZLV(:) / ZCPH(:) * ZWORK2(:) ) 
+                        ( 1. + ZLV(:) / ZCPH(:) * ZWORK2(:) )
         ZTLCL(:)  = ZTLCL(:) - ZLV(:) / ZCPH(:) * ZWORK2(:)
 !
      END WHERE
 !
 !
-!*       4.3    If ZRVLCL = PRVMIX is oversaturated set humidity 
-!               and temperature to saturation values. 
+!*       4.3    If ZRVLCL = PRVMIX is oversaturated set humidity
+!               and temperature to saturation values.
 !               ---------------------------------------------
 !
      CALL CONVECT_SATMIXRATIO( KLON, ZPRESMIX, ZTMIX, ZWORK1, ZLV, ZWORK2, ZCPH )
      WHERE( GWORK1(:) .AND. ZRVLCL(:) > ZWORK1(:) )
         ZWORK2(:) = ZWORK1(:) / ZTMIX(:) * ( XBETAW / ZTMIX(:) - XGAMW ) ! dr_sat/dT
         ZWORK2(:) = ( ZWORK1(:) - ZRVLCL(:) ) /                              &
-                       ( 1. + ZLV(:) / ZCPH(:) * ZWORK2(:) ) 
+                       ( 1. + ZLV(:) / ZCPH(:) * ZWORK2(:) )
         ZTLCL(:)  = ZTMIX(:) - ZLV(:) / ZCPH(:) * ZWORK2(:)
         ZRVLCL(:) = ZRVLCL(:) - ZWORK2(:)
         ZPLCL(:)  = ZPRESMIX(:)
@@ -306,54 +306,54 @@ DO JKK = JKP, JKT
         JKM  = JK - 1
         ZDP(JI)    = LOG( ZPLCL(JI) / PPRES(JI,JKM) ) /                     &
                      LOG( PPRES(JI,JK) / PPRES(JI,JKM) )
-        ZWORK1(JI) = PTHV(JI,JKM) + ( PTHV(JI,JK) - PTHV(JI,JKM) ) * ZDP(JI) 
+        ZWORK1(JI) = PTHV(JI,JKM) + ( PTHV(JI,JK) - PTHV(JI,JKM) ) * ZDP(JI)
            ! we compute the precise value of the LCL
            ! The precise height is between the levels ILCL and ILCL-1.
         ZWORK2(JI) = PZ(JI,JKM) + ( PZ(JI,JK) - PZ(JI,JKM) ) * ZDP(JI)
     END DO
     WHERE( GWORK1(:) )
-        ZTHVELCL(:) = ZWORK1(:) 
+        ZTHVELCL(:) = ZWORK1(:)
         ZZLCL(:)    = ZWORK2(:)
     END WHERE
-!        
 !
-!*       6.     Check to see if cloud is bouyant 
+!
+!*       6.     Check to see if cloud is bouyant
 !               --------------------------------
 !
 !*      6.1    Compute grid scale vertical velocity perturbation term ZWORK1
 !               -------------------------------------------------------------
-! 
+!
 !            !  normalize w grid scale to a 25 km refer. grid
 !    DO JI = 1, IIE
 !       JK  = ILCL(JI)
-!       JKM = JK - 1 
+!       JKM = JK - 1
 !       ZWORK1(JI) =  ( PW(JI,JKM)  + ( PW(JI,JK) - PW(JI,JKM) ) * ZDP(JI) )  &
 !                          * SQRT( PDXDY(JI) / XA25 )
 !                         - 0.02 * ZZLCL(JI) / XZLCL ! avoid spurious convection
 !    END DO
 !            ! compute sign of normalized grid scale w
-!       ZWORK2(:) = SIGN( 1., ZWORK1(:) ) 
+!       ZWORK2(:) = SIGN( 1., ZWORK1(:) )
 !       ZWORK1(:) = XWTRIG * ZWORK2(:) * ABS( ZWORK1(:) ) ** 0.333       &
 !                          * ( XP00 / ZPLCL(:) ) ** ZRDOCP
 !
 !*       6.2    Compute parcel vertical velocity at LCL
 !               ---------------------------------------
-!                   
+!
 !    DO JI = 1, IIE
 !       JKDL = IDPL(JI)
 !       ZWORK3(JI) = XG * ZWORK1(JI) * ( ZZLCL(JI) - PZ(JI,JKDL) )       &
 !                      / ( PTHV(JI,JKDL) + ZTHVELCL(JI) )
 !    END DO
 !    WHERE( GWORK1(:) )
-!      ZWLCL(:)  = 1. + .5 * ZWORK2(:) * SQRT( ABS( ZWORK3(:) ) ) 
+!      ZWLCL(:)  = 1. + .5 * ZWORK2(:) * SQRT( ABS( ZWORK3(:) ) )
 !      GTRIG(:)  = ZTHVLCL(:) - ZTHVELCL(:) + ZWORK1(:) > 0. .AND.       &
-!                  ZWLCL(:) > 0. 
+!                  ZWLCL(:) > 0.
 !    END WHERE
      ZWLCL(:) = XAW * MAX(0.,PW(:,IKB)) + XBW
 !
 !
 !*       6.3    Look for parcel that produces sufficient cloud depth.
-!               The cloud top is estimated as the level where the CAPE 
+!               The cloud top is estimated as the level where the CAPE
 !               is smaller  than a given value (based on vertical velocity eq.)
 !               --------------------------------------------------------------
 !

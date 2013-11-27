@@ -6,7 +6,7 @@
 !     ##############################################################
 !
 !!****  *RMC01* -
-!! 
+!!
 !!    PURPOSE
 !!    -------
 !!    This routine modifies the mixing and dissipative length near the SBL.
@@ -29,7 +29,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	
+!!
 !!      V. Masson  - Meteo-France -
 !!
 !!    MODIFICATIONS
@@ -54,14 +54,14 @@ IMPLICIT NONE
 !              ------------------------
 !
 CHARACTER(LEN=4),         INTENT(IN)    :: HTURBLEN ! type of mixing length
-INTEGER,                   INTENT(IN)   :: KKA      !near ground array index  
+INTEGER,                   INTENT(IN)   :: KKA      !near ground array index
 INTEGER,                   INTENT(IN)   :: KKU      !uppest atmosphere array index
 INTEGER,                   INTENT(IN)   :: KKL      !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ   ! altitude of flux points
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDXX  ! width of grid mesh (X dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDYY  ! width of grid mesh (Y dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDZZ  ! width of vert. layers
-REAL, DIMENSION(:,:),     INTENT(IN)    :: PDIRCOSZW ! Director Cosinus 
+REAL, DIMENSION(:,:),     INTENT(IN)    :: PDIRCOSZW ! Director Cosinus
 REAL, DIMENSION(:,:),     INTENT(IN)    :: PSBL_DEPTH! SBL depth
 REAL, DIMENSION(:,:),     INTENT(IN)    :: PLMO  ! Monin Obuhkov length
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PLK   ! Mixing length
@@ -73,7 +73,7 @@ REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PLEPS ! Dissipative length
 INTEGER :: IKB,IKE    ! first,last physical level
 INTEGER :: IKU        ! vertical boundary
 INTEGER :: IKT        ! array size in k direction
-INTEGER :: IKTB,IKTE  ! start, end of k loops in physical domain 
+INTEGER :: IKTB,IKTE  ! start, end of k loops in physical domain
 INTEGER :: IIU        ! horizontal x boundary
 INTEGER :: IJU        ! horizontal y boundary
 INTEGER :: JK         ! loop counter
@@ -132,7 +132,7 @@ DO JK=1,IKU
   WHERE (PLMO(:,:)==XUNDEF)
     ZZ_O_LMO(:,:,JK)=0.
   ELSEWHERE
-    ZZ_O_LMO(:,:,JK)=ZZZ(:,:,JK)*PDIRCOSZW(:,:)/PLMO(:,:) 
+    ZZ_O_LMO(:,:,JK)=ZZZ(:,:,JK)*PDIRCOSZW(:,:)/PLMO(:,:)
   END WHERE
 END DO
 ZZ_O_LMO(:,:,:) = MAX(ZZ_O_LMO(:,:,:),-10.)

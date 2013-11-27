@@ -3,7 +3,7 @@ SUBROUTINE CH_SVODE(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                     PRTOL, PATOL, KPED )
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!!    ######################################################################## 
+!!    ########################################################################
 !!
 !!****  *CH_SVODE*
 
@@ -20,7 +20,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !!    REFERENCE
 !!    ---------
-!!    MesoNH book 2 
+!!    MesoNH book 2
 
 !!    AUTHOR
 !!    ------
@@ -46,10 +46,10 @@ REAL,    INTENT(IN) :: PTSIMUL  ! time of simulation
 REAL,    INTENT(IN) :: PDTACT   ! actual time-step
 INTEGER, INTENT(IN) :: KEQ      ! dimension of the problem to solve
 INTEGER, INTENT(IN) :: KVECNPT
-REAL, INTENT(IN),  DIMENSION(KVECNPT,KEQ) :: PCONC    
-				! concentration vector at PTSIMUL
-REAL, INTENT(OUT), DIMENSION(KVECNPT,KEQ) :: PNEWCONC 
-				! solution at PTSIMUL + PDTACT
+REAL, INTENT(IN),  DIMENSION(KVECNPT,KEQ) :: PCONC
+                                ! concentration vector at PTSIMUL
+REAL, INTENT(OUT), DIMENSION(KVECNPT,KEQ) :: PNEWCONC
+                                ! solution at PTSIMUL + PDTACT
 INTEGER, INTENT(IN) :: KMI      ! model index
 REAL,    INTENT(IN) :: PRTOL, PATOL
 INTEGER, INTENT(IN) :: KPED
@@ -94,8 +94,8 @@ ZRTOL(:) = PRTOL
 ZATOL(:) = PATOL
 
 ! set array dimensions
-IRW = (22 + 9*KEQ + 2*KEQ*KEQ) 
-IIW = (30 + KEQ) 
+IRW = (22 + 9*KEQ + 2*KEQ*KEQ)
+IIW = (30 + KEQ)
 
 ! choose calculation of Jacobian
 IF (KPED .EQ. 0) THEN
@@ -114,7 +114,7 @@ DO JI = 1, KVECNPT
 
   ! call SVODE solver
   CALL SVODE (CH_SVODE_FCN, KEQ, ZCONC, ZTBEGIN, ZTEND, &
-	      ITOL, ZRTOL, ZATOL, ITASK, &
+              ITOL, ZRTOL, ZATOL, ITASK, &
               ISTATE, IOPT, ZWORK, IRW, IWORK, IIW, CH_SVODE_JAC, IMF, &
               ZPAR, IPAR, KMI, JI)
 

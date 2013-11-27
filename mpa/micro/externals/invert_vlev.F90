@@ -6,16 +6,16 @@
 !     ##########################################################################
 !
 !!****  * -  transforms vertical levels in order to go from MNH arrays to
-!!	Aladin arrays and reversely
+!!           Aladin arrays and reversely
 !!
 !!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to reshuffle Aladin (MNH) arrays to
-!!	MNH (Aladin) ones
+!!      MNH (Aladin) ones
 !!
 !!**  METHOD
 !!    ------
-!!    To go from MNH to ALADIN (KINCR=1): 
+!!    To go from MNH to ALADIN (KINCR=1):
 !!    Suppress first and last level and reverse order of vert. levels
 !!    To go from ALADIN to MNH (KINCR=-1):
 !!    Add a vertical level at top and bottom and then reverse orders
@@ -24,14 +24,14 @@
 !!
 !!    EXTERNAL
 !!    --------
-!!	None
-!!     
+!!      None
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!	None     
-!! 
-!!    REFERENCE 
+!!      None
+!!
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation "New data flux for diagnostics in Arome"
@@ -44,7 +44,7 @@
 !!    -------------
 !!      Original    18/06/08
 
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -58,15 +58,15 @@ IMPLICIT NONE
 !
 
 !
-INTEGER,                  INTENT(IN)   :: KINCR  ! =1 if ALD->MNH and -1 if MNH->ALD 
-INTEGER,                  INTENT(IN)   :: KIDIA,KFDIA    
-INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
+INTEGER,                  INTENT(IN)   :: KINCR  ! =1 if ALD->MNH and -1 if MNH->ALD
+INTEGER,                  INTENT(IN)   :: KIDIA,KFDIA
+INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 REAL, DIMENSION(KFDIA,KLEV),   INTENT(INOUT) :: PARRAYALD  ! Aladin type arry
 REAL, DIMENSION(KFDIA,1,KLEV), INTENT(INOUT) :: PARRAYMNH  ! MNH type array
 
 !*      0.2   Local variables:
 INTEGER:: JLEV
-INTEGER:: JLON 
+INTEGER:: JLON
 !---------------------------------------------------------------
 
 !write(*,*) 'debut inv lev'
@@ -86,7 +86,7 @@ ElSE IF  (KINCR==-1) THEN
      ENDDO
   ENDDO
 ELSE
-  WRITE(*,*) 'VALUE FOR KVLINCR NE TO 1 OR -1 !!!' 
+  WRITE(*,*) 'VALUE FOR KVLINCR NE TO 1 OR -1 !!!'
   STOP
 ENDIF
 

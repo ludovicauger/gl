@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE CONVECT_MIXING_FUNCT( KLON,                &
-                                       PMIXC, KMF, PER, PDR ) 
+                                       PMIXC, KMF, PER, PDR )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -11,22 +11,22 @@
 !!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to determine the entrainment and
-!!      detrainment rate by evaluating the are under the distribution 
+!!      detrainment rate by evaluating the are under the distribution
 !!      function. The integration interval is limited by the critical
 !!      mixed fraction PMIXC
-!!   
+!!
 !!
 !!
 !!**  METHOD
 !!    ------
 !!      Use handbook of mathemat. functions by Abramowitz and Stegun, 1968
-!!      
-!!     
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!      None
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -37,7 +37,7 @@
 !!    ---------
 !!
 !!      Book2 of documentation ( routine MIXING_FUNCT)
-!!      Abramovitz and Stegun (1968), handbook of math. functions 
+!!      Abramovitz and Stegun (1968), handbook of math. functions
 !!
 !!    AUTHOR
 !!    ------
@@ -45,7 +45,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    07/11/95 
+!!      Original    07/11/95
 !!   Last modified  04/10/97
 !-------------------------------------------------------------------------------
 !
@@ -66,8 +66,8 @@ REAL, DIMENSION(KLON), INTENT(OUT):: PDR    ! normalized detrainment rate
 !
 !*       0.2   Declarations of local variables :
 !
-REAL    :: ZSIGMA = 0.166666667                   ! standard deviation 
-REAL    :: ZFE    = 4.931813949                   ! integral normalization 
+REAL    :: ZSIGMA = 0.166666667                   ! standard deviation
+REAL    :: ZFE    = 4.931813949                   ! integral normalization
 REAL    :: ZSQRTP = 2.506628,  ZP  = 0.33267      ! constants
 REAL    :: ZA1    = 0.4361836, ZA2 =-0.1201676    ! constants
 REAL    :: ZA3    = 0.9372980, ZT1 = 0.500498     ! constants
@@ -84,31 +84,31 @@ REAL    :: ZW11
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_MIXING_FUNCT',0,ZHOOK_HANDLE)
-IF( KMF == 1 ) THEN 
+IF( KMF == 1 ) THEN
     ! ZX(:)  = ( PMIXC(:) - 0.5 ) / ZSIGMA
       ZX(:)  = 6. * PMIXC(:) - 3.
       ZW1(:) = 1. / ( 1.+ ZP * ABS ( ZX(:) ) )
       ZY(:)  = EXP( -0.5 * ZX(:) * ZX(:) )
       ZW2(:) = ZA1 * ZW1(:) + ZA2 * ZW1(:) * ZW1(:) +                   &
-		 ZA3 * ZW1(:) * ZW1(:) * ZW1(:)
+               ZA3 * ZW1(:) * ZW1(:) * ZW1(:)
       ZW11   = ZA1 * ZT1 + ZA2 * ZT1 * ZT1 + ZA3 * ZT1 * ZT1 * ZT1
-ENDIF 
+ENDIF
 !
 WHERE ( KMF == 1 .AND. ZX(:) >= 0. )
-	PER(:) = ZSIGMA * ( 0.5 * ( ZSQRTP - ZE45 * ZW11                 &
-		 - ZY(:) * ZW2(:) ) + ZSIGMA * ( ZE45 - ZY(:) ) )        &
-		 - 0.5 * ZE45 * PMIXC(:) * PMIXC(:)
-	PDR(:) = ZSIGMA*( 0.5 * ( ZY(:) * ZW2(:) - ZE45 * ZW11   )       &
-		 + ZSIGMA * ( ZE45 - ZY(:) ) )                           &
-		 - ZE45 * ( 0.5 + 0.5 * PMIXC(:) * PMIXC(:) - PMIXC(:) )
+        PER(:) = ZSIGMA * ( 0.5 * ( ZSQRTP - ZE45 * ZW11                 &
+                 - ZY(:) * ZW2(:) ) + ZSIGMA * ( ZE45 - ZY(:) ) )        &
+                 - 0.5 * ZE45 * PMIXC(:) * PMIXC(:)
+        PDR(:) = ZSIGMA*( 0.5 * ( ZY(:) * ZW2(:) - ZE45 * ZW11   )       &
+                 + ZSIGMA * ( ZE45 - ZY(:) ) )                           &
+                 - ZE45 * ( 0.5 + 0.5 * PMIXC(:) * PMIXC(:) - PMIXC(:) )
 END WHERE
-WHERE ( KMF == 1 .AND. ZX(:) < 0. ) 
-	PER(:) = ZSIGMA*( 0.5 * ( ZY(:) * ZW2(:) - ZE45 * ZW11   )       &
-		 + ZSIGMA * ( ZE45 - ZY(:) ) )                           &
-		 - 0.5 * ZE45 * PMIXC(:) * PMIXC(:)
-	PDR(:) = ZSIGMA * ( 0.5 * ( ZSQRTP - ZE45 * ZW11 - ZY(:)         &
-		 * ZW2(:) ) + ZSIGMA * ( ZE45 - ZY(:) ) )                &
-		 - ZE45 * ( 0.5 + 0.5 * PMIXC(:) * PMIXC(:) - PMIXC(:) )
+WHERE ( KMF == 1 .AND. ZX(:) < 0. )
+        PER(:) = ZSIGMA*( 0.5 * ( ZY(:) * ZW2(:) - ZE45 * ZW11   )       &
+                 + ZSIGMA * ( ZE45 - ZY(:) ) )                           &
+                 - 0.5 * ZE45 * PMIXC(:) * PMIXC(:)
+        PDR(:) = ZSIGMA * ( 0.5 * ( ZSQRTP - ZE45 * ZW11 - ZY(:)         &
+                 * ZW2(:) ) + ZSIGMA * ( ZE45 - ZY(:) ) )                &
+                 - ZE45 * ( 0.5 + 0.5 * PMIXC(:) * PMIXC(:) - PMIXC(:) )
 END WHERE
 !
       PER(:) = PER(:) * ZFE

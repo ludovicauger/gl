@@ -19,21 +19,21 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
-!!****  * -  interface to call SHALLOW_MF : 
+!!****  * -  interface to call SHALLOW_MF :
 !!             computation of turbulence "mass flux" fluxes and their divergence
 !!
 !!
 !!
 !!    PURPOSE
 !!    -------
-!!      
-!!     
+!!
+!!
 !!
 !!
 !!**  METHOD
 !!    ------
-!!      
-!!      
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -42,7 +42,7 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
-!!    REFERENCE 
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation AROME
@@ -57,7 +57,7 @@
 !!      Y. Seity : new arguments for EDMF scheme 04/2009
 !!      S. Riette 18 May 2010: aro_shallow_mf and shallow_mf interfaces changed
 !!      S. Riette Jan 2012: support for both order of vertical levels
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -73,13 +73,13 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER,                  INTENT(IN)   :: KKL      ! +1 if grid goes from ground to 
+INTEGER,                  INTENT(IN)   :: KKL      ! +1 if grid goes from ground to
                                                    ! atmosphere top, -1 otherwise
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
-INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
-INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
-INTEGER,                  INTENT(IN)   :: KRRL     ! Number of liquide water variables 
-INTEGER,                  INTENT(IN)   :: KRRI     ! Number of ice variables 
+INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
+INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
+INTEGER,                  INTENT(IN)   :: KRRL     ! Number of liquide water variables
+INTEGER,                  INTENT(IN)   :: KRRI     ! Number of ice variables
 INTEGER,                  INTENT(IN)   :: KSV      ! Number of passive scalar variables
 !
 CHARACTER (LEN=4), INTENT(IN)   :: HMF_UPDRAFT  ! Type of Mass Flux Scheme
@@ -92,11 +92,11 @@ INTEGER,                INTENT(IN)   :: KSV_LGBEG ! first index of lag. tracer
 INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
 
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
-REAL,                     INTENT(IN)   :: PTSTEP   ! Time step 
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PDZZF    !thikness between layers 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PDZZF    !thikness between layers
 
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PRHODREF  ! Dry density
@@ -104,16 +104,16 @@ REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PRHODREF  ! Dry density
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PEXNM   ! Exner function
 !
-! normal surface fluxes of theta and Rv 
+! normal surface fluxes of theta and Rv
 REAL, DIMENSION(KLON),          INTENT(IN)   ::  PSFTH,PSFRV
 !   prognostic variables at t- deltat
 !
 !   thermodynamical variables which are transformed in conservative var.
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PTHM       ! pot. temp.
-REAL, DIMENSION(KLON,KLEV,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
+REAL, DIMENSION(KLON,KLEV,KRR), INTENT(IN) ::  PRM         ! mixing ratio
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PUM,PVM       ! momentum
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PTKEM
-REAL, DIMENSION(KLON,KLEV,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
+REAL, DIMENSION(KLON,KLEV,KSV), INTENT(IN) ::  PSVM         ! passive scalar
                                                              ! variables for EDMF scheme
 REAL, DIMENSION(:,:),   INTENT(OUT)::  PDUDT_MF     ! tendency of U   by massflux scheme
 REAL, DIMENSION(:,:),   INTENT(OUT)::  PDVDT_MF     ! tendency of V   by massflux scheme
@@ -138,9 +138,9 @@ REAL, DIMENSION(:,:), INTENT(INOUT) ::  PEMF      ! updraft mass flux
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER :: JRR           ! Loop index for the moist          
+INTEGER :: JRR           ! Loop index for the moist
 INTEGER :: IIB           ! Define the physical domain
-INTEGER :: IIE           !   
+INTEGER :: IIE           !
 INTEGER :: IJB           !
 INTEGER :: IJE           !
 INTEGER :: IKB           !
@@ -148,8 +148,8 @@ INTEGER :: IKE           !
 INTEGER :: IKA, IKU
 INTEGER :: JI, JJ, JL, JK !
 INTEGER ::II
-INTEGER, DIMENSION(size(PRHODJ,1)) :: IKLCL,IKETL,IKCTL 
-REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF 
+INTEGER, DIMENSION(size(PRHODJ,1)) :: IKLCL,IKETL,IKCTL
+REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF
 REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZDETR,ZENTR
 !
 !
@@ -157,11 +157,11 @@ REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZDETR,ZENTR
 REAL          ::  ZIMPL        ! degree of implicitness
 !
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !*       1.     PRELIMINARY COMPUTATIONS
-!   	        ------------------------
+!               ------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',0,ZHOOK_HANDLE)
@@ -181,12 +181,12 @@ ENDIF
 IKB=IKA+KKL*JPVEXT
 IKE=IKU-KKL*JPVEXT
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
-!*       2.   INITIALISATION 
-! 
-!  	      ---------------  
+!*       2.   INITIALISATION
+!
+!             ---------------
 
 
 ZIMPL=1.
@@ -202,22 +202,22 @@ ZIMPL=1.
 !   ZDZZ(JL,IKU)=PZZF(JL,IKU)-PZZF(JL,IKU-KKL) ! excluded from the loop because depending on KKL, IKU can be 1 or SIZE()
 !ENDDO
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
-!*       3.   MULTIPLICATION PAR RHODJ 
+!*       3.   MULTIPLICATION PAR RHODJ
 !             POUR OBTENIR LES TERMES SOURCES DE MESONH
-! 
-!  	      -----------------------------------------------
+!
+!         -----------------------------------------------
 
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
 !*       4.   APPEL DE LA TURBULENCE MESONH
-! 
-!  	      ---------------------------------
+!
+!         ---------------------------------
 !
   CALL SHALLOW_MF(KKA=IKA,KKU=IKU,KKL=KKL,KRR=KRR,KRRL=KRRL,KRRI=KRRI,                    &
      &HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,HFRAC_ICE=HFRAC_ICE,OMIXUV=OMIXUV,     &
@@ -237,14 +237,14 @@ ZIMPL=1.
      &PFRAC_UP=PFRAC_UP,PEMF=PEMF,PDETR=ZDETR,PENTR=ZENTR,                                &
      &KKLCL=IKLCL,KKETL=IKETL,KKCTL=IKCTL                                                 )
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
 !*       5.   DIVISION PAR RHODJ DES TERMES SOURCES DE MESONH
 !             (on obtient des termes homog�nes � des tendances)
-! 
-!  	      -----------------------------------------------
+!
+!             -----------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_SHALLOW_MF

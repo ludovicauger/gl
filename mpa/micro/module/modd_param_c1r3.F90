@@ -8,22 +8,22 @@
 !!    PURPOSE
 !!    -------
 !       The purpose of this declarative module is to declare the microphysical
-!     constants. This includes the descriptive parameters for the raindrop 
+!     constants. This includes the descriptive parameters for the raindrop
 !     and the parameters relevant of the dimensional distributions.
 !
 !
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (MODD_PARAM_C1R3)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!	J.-P. Pinty  *Laboratoire d'Aerologie*
+!!      J.-P. Pinty  *Laboratoire d'Aerologie*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -36,13 +36,13 @@
 !             ------------
 !
 REAL,SAVE :: XALPHAI,XNUI,            & ! Pristine ice   distribution parameters
-	     XALPHAS,XNUS,            & ! Snow/aggregate distribution parameters
-	     XALPHAG,XNUG               ! Graupel        distribution parameters
+             XALPHAS,XNUS,            & ! Snow/aggregate distribution parameters
+             XALPHAG,XNUG               ! Graupel        distribution parameters
 REAL,SAVE :: XFACTNUC_DEP,XFACTNUC_CON  ! Amplification factor for IN conc.
                                         !  DEP refers to DEPosition mode
                                         !  CON refers to CONtact    mode
 !
-LOGICAL, SAVE :: LSEDI                  ! TRUE to enable the pristine ice 
+LOGICAL, SAVE :: LSEDI                  ! TRUE to enable the pristine ice
                                         !                sedimentation
 LOGICAL, SAVE :: LHHONI                 ! TRUE to enable the freezing of haze
                                         !                particules

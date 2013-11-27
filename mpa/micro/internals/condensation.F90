@@ -11,8 +11,8 @@
 !!    -------
 !!**  Routine to diagnose cloud fraction, liquid and ice condensate mixing ratios
 !!    and s'rl'/sigs^2
-!!     
-!!    
+!!
+!!
 !!**  METHOD
 !!    ------
 !!    Based on the large-scale fields of temperature, water vapor, and possibly
@@ -22,12 +22,12 @@
 !!    The total variance is parameterized as the sum of  stratiform/turbulent variance
 !!    and a convective variance.
 !!    The turbulent variance is parameterized as a function of first-order moments, and
-!!    the convective variance is modelled as a function of the convective mass flux 
+!!    the convective variance is modelled as a function of the convective mass flux
 !!    (units kg/s m^2) as provided by the  mass flux convection scheme.
 !!
 !!    Nota: if the host model does not use prognostic values for liquid and solid condensate
 !!    or does not provide a convective mass flux, put all these values to zero.
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -91,7 +91,7 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRV    ! grid scale water vapor mixing ratio (kg/kg)
 LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to compute both
-						      ! liquid and solid condensate (OUSERI=.TRUE.)
+                                                      ! liquid and solid condensate (OUSERI=.TRUE.)
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
@@ -110,11 +110,11 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSIGRC ! s r_c / sig_s^2
 INTEGER  :: JI, JJ, JK, JKP, JKM, IKTB, IKTE    ! loop index
 REAL, DIMENSION(KIU,KJU,KKU) :: ZTLK, ZRT       ! work arrays for T_l and total water mixing ratio
 REAL, DIMENSION(KIU,KJU,KKU) :: ZL              ! length scale
-INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere 
+INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere
 REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
 !
 REAL :: ZTEMP, ZLV, ZLS, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
-REAL :: ZLL, DZZ, ZZZ                           ! used for length scales 
+REAL :: ZLL, DZZ, ZZZ                           ! used for length scales
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
 !
 !*       0.3  Definition of constants :
@@ -146,7 +146,7 @@ REAL :: ZINC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONDENSATION',0,ZHOOK_HANDLE)
 
-IKTB=1+JPVEXT              
+IKTB=1+JPVEXT
 IKTE=KKU-JPVEXT
 
 PCLDFR(:,:,:) = 0. ! Initialize values
@@ -214,7 +214,7 @@ END IF
 !
 DO JK=IKTB,IKTE
   JKP=MAX(MIN(JK+KKL,IKTE),IKTB)
-  JKM=MAX(MIN(JK-KKL,IKTE),IKTB) 
+  JKM=MAX(MIN(JK-KKL,IKTE),IKTB)
   DO JJ=KJB,KJE
     DO JI=KIB,KIE
       ! latent heats
@@ -261,10 +261,10 @@ DO JK=IKTB,IKTE
         ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
         ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD * DZZ
         ZLL = ZL(JI,JJ,JK)
-! standard deviation due to convection   
+! standard deviation due to convection
         ZSIG_CONV =0.
         IF( SIZE(PMFCONV) /= 0) &
-             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA 
+             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA
 ! zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
         ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
              ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
@@ -303,16 +303,16 @@ DO JK=IKTB,IKTE
 !    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
 !
 !    multiply PSRCS by the lambda3 coefficient
-! 
+!
 !      PSIGRC(JI,JJ,JK) = 2.*PCLDFR(JI,JJ,JK) * MIN( 3. , MAX(1.,1.-ZQ1) )
 ! in the 3D case lambda_3 = 1.
       INQ1 = MIN( MAX(-22,FLOOR(2*ZQ1) ), 10)
       ZINC = 2.*ZQ1 - INQ1
-      
+
       PSIGRC(JI,JJ,JK) =  MIN(1.,(1.-ZINC)*ZSRC_1D(INQ1)+ZINC*ZSRC_1D(INQ1+1))
 
       PSIGRC(JI,JJ,JK) = PSIGRC(JI,JJ,JK)* MIN( 3. , MAX(1.,1.-ZQ1) )
-      
+
     END DO
   END DO
 END DO

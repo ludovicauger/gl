@@ -25,15 +25,15 @@
 !!        - it computes the real absolute pressure,
 !!        - negative values of the current guess of all mixing ratio are removed.
 !!          This is done by a global filling algorithm based on a multiplicative
-!!          method (Rood, 1987), in order to conserved the total mass in the 
-!!          simulation domain. 
-!!        - Sources are transformed in physical tendencies, by removing the 
+!!          method (Rood, 1987), in order to conserved the total mass in the
+!!          simulation domain.
+!!        - Sources are transformed in physical tendencies, by removing the
 !!          multiplicative term Rhod*J.
-!!        - External points values are filled owing to the use of cyclic 
+!!        - External points values are filled owing to the use of cyclic
 !!          l.b.c., in order to performe computations on the full domain.
 !!      After calling to microphysical routines, the physical tendencies are
 !!    switched back to prognostic variables.
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -43,7 +43,7 @@
 !!      Subroutine RAIN_ICE  : Computes the explicit microphysical sources for i
 !!      Subroutine ICE_ADJUST: Performs the saturation adjustment for i+l
 !!      MIN_ll,SUM3D_ll : distributed functions equivalent to MIN and SUM
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -55,7 +55,7 @@
 !!          XRD                ! Gaz  constant for dry air
 !!          XCPD               ! Cpd (dry air)
 !!
-!!    REFERENCE 
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation AROME
@@ -70,7 +70,7 @@
 !!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -92,18 +92,18 @@ IMPLICIT NONE
 !
 
 !
-INTEGER,                  INTENT(IN)   :: KKA    !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKA    !near ground array index
 INTEGER,                  INTENT(IN)   :: KKU    !uppest atmosphere array index
 INTEGER,                  INTENT(IN)   :: KKL    !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
-INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
-INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
+INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
+INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
-REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
 !
 !
@@ -127,7 +127,7 @@ REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sourc
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)   :: PSRCS ! Second-order flux
                                                  ! s'rc'/2Sigma_s2 at time t+1
                                                  ! multiplied by Lambda_3
-REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction          
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction
 !
 !
 !*       0.2   Declarations of local variables :
@@ -135,7 +135,7 @@ REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction
 CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
                                                    ! paramerization
 
-INTEGER                   :: KMI      ! Model index 
+INTEGER                   :: KMI      ! Model index
 CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
 CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
                                                    ! model n
@@ -143,24 +143,24 @@ CHARACTER*4               :: HRAD     ! Radiation scheme name
 CHARACTER*4               :: HTURBDIM ! Dimensionality of the
                                                    ! turbulence scheme
 !
-INTEGER :: JRR           ! Loop index for the moist and scalar variables             
+INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZT,ZLV,ZLS,ZCPH
-REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR 
+REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR
                                     ! for the correction of negative rv
-REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZZZ  
-                                    ! model layer height 
+REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZZZ
+                                    ! model layer height
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values
 REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !*       1.     PRELIMINARY COMPUTATIONS
-!   	        ------------------------
+!               ------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
@@ -186,7 +186,7 @@ KMI=1
 ZT(:,:,:)= PTHT(:,:,:)*PEXNREF(:,:,:)
 ZLV(:,:,:)=XLVTT +(XCPV-XCL) *(ZT(:,:,:)-XTT)
 ZLS(:,:,:)=XLSTT +(XCPV-XCI) *(ZT(:,:,:)-XTT)
-ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1) 
+ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !
 !
 !*       3.     REMOVE NEGATIVE VALUES
@@ -199,11 +199,11 @@ IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
 
   DO JRR = 3,KRR
     SELECT CASE (JRR)
-      CASE(3,5,6,7) ! rain, snow, graupel and hail 
+      CASE(3,5,6,7) ! rain, snow, graupel and hail
 
         IF ( MINVAL( PRS(:,:,:,JRR)) < 0.0 ) THEN
 ! For AROME, we cannot use MAX_ll so that according to JPP's advises
-!  we only correct negative values but not the total mass 
+!  we only correct negative values but not the total mass
 ! compute the total water mass computation
 !
 !          ZMASSTOT = MAX( 0. , SUM( PRS(:,:,:,JRR) ))
@@ -216,7 +216,7 @@ IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
 !
 !          ZMASSPOS = MAX(1.E-60,SUM( PRS(:,:,:,JRR) ))
 !
-! correct again in such a way to conserve the total mass 
+! correct again in such a way to conserve the total mass
 !
 !          ZRATIO = ZMASSTOT / ZMASSPOS
 !          PRS(:,:,:,JRR) = PRS(:,:,:,JRR) * ZRATIO
@@ -269,7 +269,7 @@ SELECT CASE ( HCLOUD )
 END SELECT
 !
 !
-!*       3.3  STORE THE BUDGET TERMS 
+!*       3.3  STORE THE BUDGET TERMS
 !            ----------------------
 !
 !IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
@@ -292,7 +292,7 @@ END SELECT
 !
 !*       9.2    Perform the saturation adjustment over cloud ice and cloud water
 !
-    ZZZ =  PZZF 
+    ZZZ =  PZZF
     IF (KRR==6) THEN
       CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &

@@ -15,7 +15,7 @@
 !!
 !!    PURPOSE
 !!    -------
-!!      The purpose of this routine is to determine the final adjusted 
+!!      The purpose of this routine is to determine the final adjusted
 !!     (over a time step PTIMEC) environmental values of THETA_l, R_w, R_c, R_i
 !!      The final convective tendencies can then be evaluated in the main
 !!      routine DEEP_CONVECT by (PTHC-PTH)/PTIMEC
@@ -25,12 +25,12 @@
 !!    ------
 !!      Computations are done at every model level starting from bottom.
 !!      The use of masks allows to optimise the inner loops (horizontal loops).
-!!      
-!!     
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
-!!     
+!!
 !!    CONVECT_CLOSURE_THRVLCL
 !!    CONVECT_CLOSURE_ADJUST_SHAL
 !!
@@ -47,7 +47,7 @@
 !!
 !!      Module MODD_CONVPAR_SHAL
 !!          XA25               ! reference grid area
-!!          XSTABT             ! stability factor in time integration 
+!!          XSTABT             ! stability factor in time integration
 !!          XSTABC             ! stability factor in CAPE adjustment
 !!
 !!     Module MODD_CONVPAREXT
@@ -67,7 +67,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    26/03/96 
+!!      Original    26/03/96
 !!   Peter Bechtold 15/11/96 change for enthalpie, r_c + r_i tendencies
 !!      Tony Dore   14/10/96 Initialise local variables
 !-------------------------------------------------------------------------------
@@ -88,25 +88,25 @@ INTEGER,                   INTENT(IN) :: KLON   ! horizontal dimension
 INTEGER,                   INTENT(IN) :: KLEV   ! vertical dimension
 INTEGER, DIMENSION(KLON),  INTENT(IN) :: KLCL   ! index lifting condens. level
 INTEGER, DIMENSION(KLON),  INTENT(IN) :: KCTL   ! index for cloud top level
-INTEGER, DIMENSION(KLON),  INTENT(IN) :: KDPL   ! index for departure level 
+INTEGER, DIMENSION(KLON),  INTENT(IN) :: KDPL   ! index for departure level
 INTEGER, DIMENSION(KLON),  INTENT(IN) :: KPBL   ! index for top of source layer
-REAL, DIMENSION(KLON),  INTENT(INOUT) :: PTIMEC ! convection time step 
+REAL, DIMENSION(KLON),  INTENT(INOUT) :: PTIMEC ! convection time step
 REAL, DIMENSION(KLON),     INTENT(IN) :: PDXDY  ! grid area (m^2)
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTHL   ! grid scale enthalpy (J/kg)
-REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTH    ! grid scale theta        
-REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRW    ! grid scale total water  
-			                        ! mixing ratio 
-REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRC    ! grid scale r_c 
-REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRI    ! grid scale r_i 
-LOGICAL, DIMENSION(KLON),  INTENT(IN) :: OTRIG1 ! logical to keep trace of 
+REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PTH    ! grid scale theta
+REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRW    ! grid scale total water
+                                                ! mixing ratio
+REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRC    ! grid scale r_c
+REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PRI    ! grid scale r_i
+LOGICAL, DIMENSION(KLON),  INTENT(IN) :: OTRIG1 ! logical to keep trace of
                                                 ! convective arrays modified in UPDRAFT
-!   
+!
 !
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PPRES  ! pressure (P)
-REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PDPRES ! pressure difference between 
+REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PDPRES ! pressure difference between
                                                  ! bottom and top of layer (Pa)
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PLMASS ! mass of model layer (kg)
-REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PZ     ! height of model layer (m) 
+REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PZ     ! height of model layer (m)
 REAL, DIMENSION(KLON),     INTENT(IN)  :: PCAPE  ! available potent. energy
 INTEGER,                INTENT(OUT)   :: KFTSTEPS! maximum of fract time steps
                                                  ! only used for chemical tracers
@@ -121,9 +121,9 @@ REAL, DIMENSION(KLON,KLEV), INTENT(IN)  :: PURC   ! updraft cloud water (kg/kg)
 REAL, DIMENSION(KLON,KLEV), INTENT(IN)  :: PURI   ! updraft cloud ice   (kg/kg)
 !
 REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PTHC  ! conv. adj. grid scale theta
-REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRWC  ! conv. adj. grid scale r_w 
-REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRCC  ! conv. adj. grid scale r_c 
-REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRIC  ! conv. adj. grid scale r_i 
+REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRWC  ! conv. adj. grid scale r_w
+REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRCC  ! conv. adj. grid scale r_c
+REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PRIC  ! conv. adj. grid scale r_i
 REAL, DIMENSION(KLON,KLEV), INTENT(OUT)  :: PWSUB ! envir. compensating subsidence(Pa/s)
 !
 !*       0.2   Declarations of local variables :
@@ -136,7 +136,7 @@ INTEGER :: JITER          ! iteration loop index
 INTEGER :: JSTEP          ! fractional time loop index
 REAL    :: ZCPORD, ZRDOCP ! C_pd / R_d, R_d / C_pd
 !
-REAL, DIMENSION(KLON,KLEV) :: ZTHLC       ! convectively adjusted 
+REAL, DIMENSION(KLON,KLEV) :: ZTHLC       ! convectively adjusted
                                           ! grid scale enthalpy
 REAL, DIMENSION(KLON,KLEV) :: ZOMG        ! conv. environm. subsidence (Pa/s)
 REAL, DIMENSION(KLON,KLEV) :: ZUMF        ! non-adjusted updraft mass flux
@@ -158,12 +158,12 @@ REAL, DIMENSION(KLON)     :: ZTHES1, ZTHES2! saturation environm. theta_e
 REAL, DIMENSION(KLON,KLEV) :: ZTHMFIN, ZTHMFOUT, ZRWMFIN, ZRWMFOUT
 REAL, DIMENSION(KLON,KLEV) :: ZRCMFIN, ZRCMFOUT, ZRIMFIN, ZRIMFOUT
                                     ! work arrays for environm. compensat. mass flux
-REAL, DIMENSION(KLON)     :: ZPI          ! (P/P00)**R_d/C_pd 
+REAL, DIMENSION(KLON)     :: ZPI          ! (P/P00)**R_d/C_pd
 REAL, DIMENSION(KLON)     :: ZLV          ! latent heat of vaporisation
-REAL, DIMENSION(KLON)     :: ZLS          ! latent heat of sublimation 
+REAL, DIMENSION(KLON)     :: ZLS          ! latent heat of sublimation
 REAL, DIMENSION(KLON)     :: ZCPH         ! specific heat C_ph
 INTEGER, DIMENSION(KLON)  :: ITSTEP       ! fractional convective time step
-INTEGER, DIMENSION(KLON)  :: ICOUNT       ! timestep counter 
+INTEGER, DIMENSION(KLON)  :: ICOUNT       ! timestep counter
 INTEGER, DIMENSION(KLON)  :: ILCL         ! index lifting condens. level
 INTEGER, DIMENSION(KLON)  :: IWORK1       ! work array
 REAL, DIMENSION(KLON)     :: ZWORK1, ZWORK2, ZWORK3, ZWORK4, ZWORK5
@@ -181,14 +181,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_SHAL',0,ZHOOK_HANDLE)
 ZTIMC(:,:) = 0.
 ZTHES2(:) = 0.
-ZWORK1(:) = 0. 
-ZWORK2(:) = 0. 
-ZWORK3(:) = 0. 
-ZWORK4(:) = 0. 
-ZWORK5(:) = 0. 
+ZWORK1(:) = 0.
+ZWORK2(:) = 0.
+ZWORK3(:) = 0.
+ZWORK4(:) = 0.
+ZWORK5(:) = 0.
 GWORK1(:) = .FALSE.
-GWORK3(:) = .FALSE.  
-GWORK4(:,:) = .FALSE.  
+GWORK3(:) = .FALSE.
+GWORK4(:,:) = .FALSE.
 ILCL(:)   = KLCL(:)
 !
 ZCPORD    = XCPD / XRD
@@ -196,16 +196,16 @@ ZRDOCP    = XRD / XCPD
 !
 ZADJ(:)   = 1.
 ZWORK5(:) = 1.
-WHERE( .NOT. OTRIG1(:) ) ZWORK5(:) = 0. 
+WHERE( .NOT. OTRIG1(:) ) ZWORK5(:) = 0.
 !
 !
 !*       0.3   Compute loop bounds
-!              ------------------- 
+!              -------------------
 !
 IIE    = KLON
-IKB    = 1 + JCVEXB 
+IKB    = 1 + JCVEXB
 IKS    = KLEV
-IKE    = KLEV - JCVEXT 
+IKE    = KLEV - JCVEXT
 JKMAX  = MAXVAL( KCTL(:) )
 !
 !
@@ -216,11 +216,11 @@ ZUMF(:,:)  = PUMF(:,:)
 ZUER(:,:)  = PUER(:,:)
 ZUDR(:,:)  = PUDR(:,:)
 ZOMG(:,:)  = 0.
-PWSUB(:,:) = 0. 
+PWSUB(:,:) = 0.
 !
 !
 !*       3.     Compute limits on the closure adjustment factor so that the
-!               inflow in convective drafts from a given layer can't be larger 
+!               inflow in convective drafts from a given layer can't be larger
 !               than the mass contained in this layer initially.
 !               ---------------------------------------------------------------
 !
@@ -258,7 +258,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
      WHERE( GWORK4(:,:) ) PWSUB(:,:) = 0.
      ZOMG(:,:)=0.
 !
-     DO JK = IKB + 1, JKMAX 
+     DO JK = IKB + 1, JKMAX
            JKP = MAX( IKB + 1, JK - 1 )
            WHERE ( GWORK1(:) .AND. JK <= KCTL(:) )
 !
@@ -269,35 +269,35 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
               ! we compute here Domega/Dp = - g rho Dw/Dz = 1/Dt
 !
              ZWORK1(:)   = - ( PUER(:,JKP) - PUDR(:,JKP) ) / PLMASS(:,JKP)
-!    
+!
              PWSUB(:,JK) = PWSUB(:,JKP) - PDPRES(:,JK-1) * ZWORK1(:)
               ! we use PDPRES(JK-1) and not JKP in order to have zero subsidence
               ! at the first layer
 !
-!   
-!*       5.     Compute fractional time step. For stability or 
+!
+!*       5.     Compute fractional time step. For stability or
 !               mass conservation reasons one must split full time step PTIMEC)
 !               ---------------------------------------------------------------
 !
              ZWORK1(:) = XSTABT * PDPRES(:,JKP) / ( ABS( PWSUB(:,JK) ) + 1.E-10 )
               ! the factor XSTABT is used for stability reasons
-             ZTIMEC(:) = MIN( ZTIMEC(:), ZWORK1(:) ) 
+             ZTIMEC(:) = MIN( ZTIMEC(:), ZWORK1(:) )
 !
               ! transform vertical velocity in mass flux units
-             ZOMG(:,JK) = PWSUB(:,JK) * PDXDY(:) / XG 
+             ZOMG(:,JK) = PWSUB(:,JK) * PDXDY(:) / XG
          END WHERE
      END DO
 !
 !
      WHERE( GWORK4(:,:) )
-           ZTHLC(:,:) = PTHL(:,:) ! reinitialize adjusted envir. values 
+           ZTHLC(:,:) = PTHL(:,:) ! reinitialize adjusted envir. values
            PRWC(:,:)  = PRW(:,:)  ! when iteration criterium not attained
            PRCC(:,:)  = PRC(:,:)
            PRIC(:,:)  = PRI(:,:)
            PTHC(:,:)  = PTH(:,:)
      END WHERE
 !
-! 
+!
 !        6. Check for mass conservation, i.e. ZWORK1 > 1.E-2
 !           If mass is not conserved, the convective tendencies
 !           automatically become zero.
@@ -319,7 +319,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
     GWORK4(:,1:IKB) = .FALSE.
     GWORK4(:,IKE:IKS)   = .FALSE.
 !
-    ITSTEP(:) = INT( PTIMEC(:) / ZTIMEC(:) ) + 1 
+    ITSTEP(:) = INT( PTIMEC(:) / ZTIMEC(:) ) + 1
     ZTIMEC(:) = PTIMEC(:) / REAL( ITSTEP(:) ) ! adjust  fractional time step
                                            ! to be an integer multiple of PTIMEC
     ZTIMC(:,:)= SPREAD( ZTIMEC(:), DIM=2, NCOPIES=IKS )
@@ -330,9 +330,9 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
     KFTSTEPS = MAXVAL( ITSTEP(:) )
     DO JSTEP = 1, KFTSTEPS ! Enter the fractional time step loop here
 !
-     	 ICOUNT(:) = ICOUNT(:) + 1
+            ICOUNT(:) = ICOUNT(:) + 1
 !
-	     GWORK3(:) =  ITSTEP(:) >= ICOUNT(:) .AND. GWORK1(:) 
+            GWORK3(:) =  ITSTEP(:) >= ICOUNT(:) .AND. GWORK1(:)
 !
 !
 !*       7.     Assign enthalpy and r_w values at the top and bottom of each
@@ -398,13 +398,13 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
                       - ZTHMFOUT(:,:) - PUER(:,:) * PTHL(:,:)   )
            PRWC(:,:)  = PRWC(:,:) + ZTIMC(:,:) / PLMASS(:,:) *  (      &
                           ZRWMFIN(:,:) + PUDR(:,:) * PURW(:,:)          &
-                      - ZRWMFOUT(:,:) - PUER(:,:) * PRW(:,:)    )    
+                      - ZRWMFOUT(:,:) - PUER(:,:) * PRW(:,:)    )
            PRCC(:,:)  = PRCC(:,:) + ZTIMC(:,:) / PLMASS(:,:) *  (      &
                ZRCMFIN(:,:) + PUDR(:,:) * PURC(:,:) - ZRCMFOUT(:,:) -  &
-                         PUER(:,:) * PRC(:,:)    )    
+                         PUER(:,:) * PRC(:,:)    )
            PRIC(:,:)  = PRIC(:,:) + ZTIMC(:,:) / PLMASS(:,:) *  (      &
-               ZRIMFIN(:,:) + PUDR(:,:) * PURI(:,:) - ZRIMFOUT(:,:) -  & 
-                         PUER(:,:) * PRI(:,:)    )    
+               ZRIMFIN(:,:) + PUDR(:,:) * PURI(:,:) - ZRIMFOUT(:,:) -  &
+                         PUER(:,:) * PRI(:,:)    )
 !
 !
 !******************************************************************************
@@ -413,7 +413,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
 !
     END DO ! Exit the fractional time step loop
 !
-! 
+!
 !*          10.    Compute final linearized value of theta envir.
 !                  ----------------------------------------------
 !
@@ -463,12 +463,12 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
        CALL CONVECT_SATMIXRATIO( KLON, ZWORK1, ZTELCL, ZWORK3, ZLV, ZLS, ZCPH )
        ZWORK3(:) = MIN(   .1, MAX(   0., ZWORK3(:) ) )
 !
-	        ! compute theta_e updraft undilute
+                ! compute theta_e updraft undilute
        ZTHEUL(:) = ZTLCL(:) * ZPI(:) ** ( 1. - 0.28 * ZRVLCL(:) )            &
                                   * EXP( ( 3374.6525 / ZTLCL(:) - 2.5403 )   &
                                   * ZRVLCL(:) * ( 1. + 0.81 * ZRVLCL(:) ) )
 !
-	        ! compute theta_e saturated environment at LCL
+                ! compute theta_e saturated environment at LCL
        ZTHES1(:) = ZTELCL(:) * ZPI(:) ** ( 1. - 0.28 * ZWORK3(:) )           &
                                   * EXP( ( 3374.6525 / ZTELCL(:) - 2.5403 )  &
                                   * ZWORK3(:) * ( 1. + 0.81 * ZWORK3(:) ) )
@@ -482,7 +482,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
            ! compute theta_e saturated environment and adjusted values
            ! of theta
 !
-          GWORK3(JI)  = JK >= ILCL(JI) .AND. JK <= KCTL(JI) .AND. GWORK1(JI) 
+          GWORK3(JI)  = JK >= ILCL(JI) .AND. JK <= KCTL(JI) .AND. GWORK1(JI)
 !
           ZPI(JI)     = ( XP00 / PPRES(JI,JK) ) ** ZRDOCP
           ZWORK2(JI)  = PTHC(JI,JK) / ZPI(JI)
@@ -506,7 +506,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
         END DO
       END DO
 !
-!                                                          
+!
 !*         13.     Determine mass adjustment factor knowing how much
 !                  CAPE has been removed.
 !                  -------------------------------------------------
@@ -514,14 +514,14 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
        WHERE ( GWORK1(:) )
            ZWORK1(:) = MAX( PCAPE(:) - ZCAPE(:), 0.2 * PCAPE(:) )
            ZWORK2(:) = ZCAPE(:) / ( PCAPE(:) + 1.E-8 )
-!       
+!
            GWORK1(:) = ZWORK2(:) > 0.2 .OR. ZCAPE(:) == 0. ! mask for adjustment
        END WHERE
 !
        WHERE ( ZCAPE(:) == 0. .AND. GWORK1(:) )  ZADJ(:) = ZADJ(:) * 0.5
        WHERE ( ZCAPE(:) /= 0. .AND. GWORK1(:) )                              &
                ZADJ(:) = ZADJ(:) * XSTABC * PCAPE(:) / ( ZWORK1(:) + 1.E-8 )
-       ZADJ(:) = MIN( ZADJ(:), ZADJMAX(:) )  
+       ZADJ(:) = MIN( ZADJ(:), ZADJMAX(:) )
 !
 !
 !*         13.     Adjust mass flux by the factor ZADJ to converge to
@@ -533,7 +533,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
 !
 !
       IF ( COUNT( GWORK1(:) ) == 0 ) EXIT ! exit big adjustment iteration loop
-                                          ! when all columns have reached 
+                                          ! when all columns have reached
                                           ! desired degree of stabilization.
 !
 END DO  ! end of big adjustment iteration loop

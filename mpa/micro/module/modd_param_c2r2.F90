@@ -8,28 +8,28 @@
 !!    PURPOSE
 !!    -------
 !       The purpose of this declarative module is to declare the microphysical
-!     constants. This includes the descriptive parameters for the raindrop 
+!     constants. This includes the descriptive parameters for the raindrop
 !     and the parameters relevant of the dimensional distributions.
 !
 !       The four constants used to set the actiavtion spectrum are also
 !     defined
 !
-!          N_activated = (C*S**k)*F_hypgeo(mu,k/2,k/2+1;-beta*S**2) 
+!          N_activated = (C*S**k)*F_hypgeo(mu,k/2,k/2+1;-beta*S**2)
 !         DN_activated/DS = k*(C*S**(k-1))*(1+beta*S**2)**-mu
 !
 !
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (MODD_PARAM_C2R2)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!	J.-P. Pinty  *Laboratoire d'Aerologie*
+!!      J.-P. Pinty  *Laboratoire d'Aerologie*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -40,7 +40,7 @@
 !             ------------
 !
 REAL,SAVE :: XALPHAR,XNUR,           & ! Raindrop       distribution parameters
-	     XALPHAC,XNUC              ! Cloud droplet  distribution parameters
+             XALPHAC,XNUC              ! Cloud droplet  distribution parameters
 !
 LOGICAL, SAVE :: LRAIN                 ! TRUE to enable the formation of rain
 LOGICAL, SAVE :: LSEDC                 ! TRUE to enable the droplet sedimentation
@@ -48,7 +48,7 @@ LOGICAL, SAVE :: LACTIT                ! TRUE to enable the usage of
                                        ! dT/dt in CCN activation (twomey and CPB98)
 !
 REAL,SAVE ::  XCHEN,XKHEN,           & ! Parameters used to define the CCN
-	      XMUHEN,XBETAHEN          ! activation spectra (CPB or TWO)
+              XMUHEN,XBETAHEN          ! activation spectra (CPB or TWO)
 !
 CHARACTER(LEN=3),SAVE :: HPARAM_CCN    ! Parameterization used for the CCN activation
 CHARACTER(LEN=3),SAVE :: HINI_CCN      ! Initialization type of the CCN activation

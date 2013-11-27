@@ -1,11 +1,11 @@
 !     ######spl
       MODULE MODI_CH_FIELD_VALUE_n
-!!    ############################ 
+!!    ############################
 !!
 INTERFACE
 !!
 FUNCTION CH_FIELD_VALUE_n(PZ, HGRIDTYPE, HNAME, &
- 			  HUNIT, KLUOUT, KVERB)
+                          HUNIT, KLUOUT, KVERB)
 IMPLICIT NONE
 REAL                         :: CH_FIELD_VALUE_n! the function name
 REAL,             INTENT(IN) :: PZ              ! x-y-z coo. to initialize

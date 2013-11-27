@@ -6,8 +6,8 @@
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this declarative module is to specify  the budget 
-!     variables.     
+!       The purpose of this declarative module is to specify  the budget
+!     variables.
 !
 !!
 !!**  IMPLICIT ARGUMENTS
@@ -17,15 +17,15 @@
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (module MODD_BUDGET)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!	P. Hereil   *Meteo France*
+!!      P. Hereil   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original        23/02/95 
-!!      J.-P. Lafore    10/02/98    adding of rhodj declaration for budget  
+!!      Original        23/02/95
+!!      J.-P. Lafore    10/02/98    adding of rhodj declaration for budget
 !!      V. Ducrocq      4/06/99     //
 !!      J.-P. Pinty     25/09/00    additional budget terms for C2R2 scheme
 !!      D. Gazen        22/01/01    add NCHEMSV
@@ -57,31 +57,31 @@ CHARACTER (LEN=4) :: CBUTYPE         ! type of desired budget 'CART'
                                            ! (cartesian box) or 'MASK' (budget
                                            ! zone defined by a mask) or 'NONE'
                                            ! (no budget)
-INTEGER :: NBUMOD=0                    ! model in which budget is 
+INTEGER :: NBUMOD=0                    ! model in which budget is
                                            ! calculated
-INTEGER, DIMENSION(:),             & ! number of processes for each 
-                 ALLOCATABLE :: NBUPROCNBR ! budget 
+INTEGER, DIMENSION(:),             & ! number of processes for each
+                 ALLOCATABLE :: NBUPROCNBR ! budget
 !
-INTEGER, DIMENSION(:),             & ! process counter linked to each 
-                 ALLOCATABLE :: NBUPROCCTR ! budget 
+INTEGER, DIMENSION(:),             & ! process counter linked to each
+                 ALLOCATABLE :: NBUPROCCTR ! budget
 !
-CHARACTER(LEN=2), DIMENSION(:,:),  & ! resulting string character of the 
-        ALLOCATABLE :: CBUACTION           ! transcription of the budget actions 
-                                           ! (integer) read in  namelists or 
+CHARACTER(LEN=2), DIMENSION(:,:),  & ! resulting string character of the
+        ALLOCATABLE :: CBUACTION           ! transcription of the budget actions
+                                           ! (integer) read in  namelists or
                                            ! set by default
-CHARACTER (LEN=16), DIMENSION(:,:),& ! names of records on the FM file 
-                 ALLOCATABLE :: CBURECORD  ! for the budgets 
+CHARACTER (LEN=16), DIMENSION(:,:),& ! names of records on the FM file
+                 ALLOCATABLE :: CBURECORD  ! for the budgets
 !
 CHARACTER (LEN=99), DIMENSION(:,:),& ! name of a process for a budget. It
-                 ALLOCATABLE :: CBUCOMMENT ! will appear in the comment part of 
+                 ALLOCATABLE :: CBUCOMMENT ! will appear in the comment part of
                                            ! the previous record
 !
 LOGICAL :: LBU_BEG=.FALSE.           ! switch for budget beginning
 !
-REAL    :: XBULEN=0.                    ! length in seconds of the budget 
+REAL    :: XBULEN=0.                    ! length in seconds of the budget
                                            ! temporal average
 !
-INTEGER :: NBUSTEP=0                   ! number of model timesteps required 
+INTEGER :: NBUSTEP=0                   ! number of model timesteps required
                                            ! for the budget time average
 REAL    :: XBUWRI=0.                       ! period in seconds of
                                            ! budget writing on FM-files
@@ -89,20 +89,20 @@ INTEGER :: NBUWRNB=0                   ! number of budget periods when storage
                                            ! arrays are written on FM-files
 INTEGER :: NBUTSHIFT=0                 ! temporal shift for budgets writing
 !
-INTEGER :: NBUKH=0              ! lowest and highest K indice values 
-INTEGER :: NBUKL=0              ! lowest and highest K indice values 
-                                           ! of the budget box 
+INTEGER :: NBUKH=0              ! lowest and highest K indice values
+INTEGER :: NBUKL=0              ! lowest and highest K indice values
+                                           ! of the budget box
 LOGICAL :: LBU_KCP=.FALSE.           ! switch for compression in K
                                            ! direction
 !
 !                Variables used by the cartesian box case ('CART') only
 !
-INTEGER :: NBUIL=0              ! lowest and highest I indice values 
-INTEGER :: NBUIH=0              ! lowest and highest I indice values 
-                                           ! of the cartesian box 
-INTEGER :: NBUJL=0              ! lowest and highest J indice values 
-INTEGER :: NBUJH=0              ! lowest and highest J indice values 
-                                           ! of the cartesian box 
+INTEGER :: NBUIL=0              ! lowest and highest I indice values
+INTEGER :: NBUIH=0              ! lowest and highest I indice values
+                                           ! of the cartesian box
+INTEGER :: NBUJL=0              ! lowest and highest J indice values
+INTEGER :: NBUJH=0              ! lowest and highest J indice values
+                                           ! of the cartesian box
 LOGICAL :: LBU_ICP=.FALSE.           ! switch for compression in I
                                            ! direction
 LOGICAL :: LBU_JCP=.FALSE.           ! switch for comppression in J
@@ -110,17 +110,17 @@ LOGICAL :: LBU_JCP=.FALSE.           ! switch for comppression in J
 !
 !                Variables used by the  mask case ('MASK') only
 !
-INTEGER :: NBUMASK=0                   ! number of MASK zones for which 
-                                           ! budgets are performed 
-LOGICAL, DIMENSION(:,:,:),         & ! define the zone where the MASK 
-           ALLOCATABLE :: LBU_MASK         ! is True 
-!                                          
-REAL, DIMENSION(:,:,:,:),          & ! surface for each mask at each   
-           ALLOCATABLE :: XBUSURF          ! budget step   
-!             
+INTEGER :: NBUMASK=0                   ! number of MASK zones for which
+                                           ! budgets are performed
+LOGICAL, DIMENSION(:,:,:),         & ! define the zone where the MASK
+           ALLOCATABLE :: LBU_MASK         ! is True
+!
+REAL, DIMENSION(:,:,:,:),          & ! surface for each mask at each
+           ALLOCATABLE :: XBUSURF          ! budget step
+!
 INTEGER :: NBUTIME=0                   ! number of budget time periods
 !
-!                       Variables for budget storage 
+!                       Variables for budget storage
 !
 !                       General variables
 INTEGER :: NBUSIL=0      ! lowest and highest I indices of the intersection
@@ -141,7 +141,7 @@ INTEGER :: NBUKMAX=0                   ! dimension along K of the budget
                                            ! tabular
 REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RU, RV and
         ALLOCATABLE :: XBURU, XBURV, XBURW ! RW (wind components) respectively
-REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RTH (potential 
+REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RTH (potential
         ALLOCATABLE :: XBURTH, XBURTKE     ! temperature) and RTKE (kinetic
                                            ! energy)
 REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RRV (water vapor)
@@ -151,7 +151,7 @@ REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RRR (rain water)
 REAL, DIMENSION(:,:,:,:),          & ! budget arrays for RRS (snow)
         ALLOCATABLE :: XBURRS, XBURRG      ! and RRG (graupel)
 REAL, DIMENSION(:,:,:,:),          & ! budget array for RRH (hail)
-        ALLOCATABLE :: XBURRH              ! 
+        ALLOCATABLE :: XBURRH              !
 REAL, DIMENSION(:,:,:,:,:), &
                  ALLOCATABLE :: XBURSV       ! Budget of the SVx
 REAL, DIMENSION(:,:,:),            & ! budget arrays for RHODJ at
@@ -163,81 +163,81 @@ REAL, DIMENSION(:,:,:),            & ! budget arrays for RHODJ at
 !      Allowed processes for the budget of the x scalar variables
 !        (transport part only)
 !
-! For each budget, the switches values (from 0 to JPBUPROMAX) for budgets 
+! For each budget, the switches values (from 0 to JPBUPROMAX) for budgets
 ! activation may be set by the user in a namelist. Their default value is 0.
-! In the following declaration, the corresponding process names  are given 
+! In the following declaration, the corresponding process names  are given
 ! beside as comments.
-!     
+!
 !      Allowed processes for the budget of RU (wind component along x)
 !
 ! Courant namelist: NAM_BURU
 !
 LOGICAL :: LBU_RU=.FALSE.     ! True when the budget of RU is performed
-!                         
+!
 INTEGER :: NASSEU=0     ! time filter
 INTEGER :: NNESTU=0     ! Efffect of 2way nesting on U
 INTEGER :: NADVXU=0     ! advection along X
 INTEGER :: NADVYU=0     ! advection along Y
-INTEGER :: NADVZU=0     ! advection along Z 
+INTEGER :: NADVZU=0     ! advection along Z
 INTEGER :: NFRCU=0      ! forcing
 INTEGER :: NNUDU=0      ! nudging
 INTEGER :: NCURVU=0     ! curvature
-INTEGER :: NCORU=0      ! Coriolis terms 
+INTEGER :: NCORU=0      ! Coriolis terms
 INTEGER :: NDIFU=0      ! numerical diffusion
 INTEGER :: NRELU=0      ! relaxation
 INTEGER :: NHTURBU=0    ! horizontal TURBulence
-INTEGER :: NVTURBU=0    ! vertical turbulence 
-INTEGER :: NDRAGU=0     ! vegetation drag        
+INTEGER :: NVTURBU=0    ! vertical turbulence
+INTEGER :: NDRAGU=0     ! vegetation drag
 INTEGER :: NMAFLU=0     ! mass flux
 INTEGER :: NPRESU=0     ! pressure term
-!     
+!
 !      Allowed processes for the budget of RV (wind component along y)
-!                                                  
+!
 ! Courant namelist: NAM_BURV
 !
 LOGICAL :: LBU_RV=.FALSE.     ! True when the budget of RV is performed
 !
 INTEGER :: NASSEV=0     ! time filter
 INTEGER :: NNESTV=0     ! Efffect of 2way nesting on V
-INTEGER :: NADVXV=0     ! advection along X 
-INTEGER :: NADVYV=0     ! advection along Y 
-INTEGER :: NADVZV=0     ! advection along Z 
+INTEGER :: NADVXV=0     ! advection along X
+INTEGER :: NADVYV=0     ! advection along Y
+INTEGER :: NADVZV=0     ! advection along Z
 INTEGER :: NFRCV=0      ! forcing
 INTEGER :: NNUDV=0      ! nudging
 INTEGER :: NCURVV=0     ! curvature
-INTEGER :: NCORV=0      ! Coriolis terms 
+INTEGER :: NCORV=0      ! Coriolis terms
 INTEGER :: NDIFV=0      ! numerical diffusion
 INTEGER :: NRELV=0      ! relaxation
 INTEGER :: NHTURBV=0    ! horizontal turbulence
-INTEGER :: NVTURBV=0    ! vertical turbulence 
+INTEGER :: NVTURBV=0    ! vertical turbulence
 INTEGER :: NDRAGV=0     ! vegetation drag
 INTEGER :: NMAFLV=0     ! mass flux
 INTEGER :: NPRESV=0     ! pressure term
 !
 !      Allowed processes for the budget of RW (wind vertical component)
-!                                                  
+!
 ! Courant namelist: NAM_BURW
 !
-LOGICAL :: LBU_RW=.FALSE.     ! True when the budget of RW is performed 
-!                                                  
+LOGICAL :: LBU_RW=.FALSE.     ! True when the budget of RW is performed
+!
 INTEGER :: NASSEW=0     ! time filter
 INTEGER :: NNESTW=0     ! Efffect of 2way nesting on W
 INTEGER :: NADVXW=0     ! advection along X
 INTEGER :: NADVYW=0     ! advection along Y
-INTEGER :: NADVZW=0     ! advection along Z 
+INTEGER :: NADVZW=0     ! advection along Z
 INTEGER :: NFRCW=0      ! forcing
 INTEGER :: NNUDW=0      ! nudging
 INTEGER :: NCURVW=0     ! curvature
-INTEGER :: NCORW=0      ! Coriolis terms 
+INTEGER :: NCORW=0      ! Coriolis terms
 INTEGER :: NGRAVW=0     ! gravity term
 INTEGER :: NDIFW=0      ! numerical diffusion
 INTEGER :: NRELW=0      ! relaxation
-INTEGER :: NHTURBW=0    ! horizontal turbulence 
-INTEGER :: NVTURBW=0    ! vertical turbulence 
+INTEGER :: NHTURBW=0    ! horizontal turbulence
+INTEGER :: NVTURBW=0    ! vertical turbulence
 INTEGER :: NPRESW=0     ! pressure term
 !
 !      Allowed processes for the budget of RTH (potential temperature)
-!                                                  
+!
 ! Courant namelist: NAM_BURTH
 !
 LOGICAL :: LBU_RTH=.FALSE.    ! True when the budget of RTH is performed
@@ -281,7 +281,7 @@ INTEGER :: NWETHTH=0    ! wet growth of hail      ICE4
 INTEGER :: NHMLTTH=0    ! melting of hail         ICE4
 !
 !      Allowed processes for the budget of RTKE (kinetic energy)
-!                                                  
+!
 ! Courant namelist: NAM_BURTKE
 !
 LOGICAL :: LBU_RTKE=.FALSE.   ! True when the budget of RTKE is performed
@@ -302,7 +302,7 @@ INTEGER :: NTRTKE=0     ! turbulent transport of TKE
 !
 !
 !      Allowed processes for the budget of moist variable RRV (water vapor)
-!                                                  
+!
 ! Courant namelist: NAM_BURRV
 !
 LOGICAL :: LBU_RRV=.FALSE.   ! true when the budget of RRV is performed
@@ -319,9 +319,9 @@ INTEGER :: NDIFRV=0    ! numerical diffusion
 INTEGER :: NRELRV=0    ! relaxation
 INTEGER :: NDCONVRV=0  ! KAFR CONVection
 INTEGER :: NMAFLRV=0   ! Mass flux
-INTEGER :: NHTURBRV=0  ! horizontal turbulence 
+INTEGER :: NHTURBRV=0  ! horizontal turbulence
 INTEGER :: NVTURBRV=0  ! vertical turbulence
-INTEGER :: NNEGARV=0   ! negative correction                            
+INTEGER :: NNEGARV=0   ! negative correction
 INTEGER :: NREVARV=0   ! rain evaporation
 INTEGER :: NCONDRV=0   ! evaporation/condensation
 INTEGER :: NHENURV=0   ! HEterogenous NUcleation ICE3
@@ -330,7 +330,7 @@ INTEGER :: NDEPGRV=0   ! DEPosition on Graupel   ICE3
 INTEGER :: NCDEPIRV=0  ! Cond./DEPosition on ice ICE3
 !
 !      Allowed processes for the budget of moist variable RRC (cloud water)
-!                                                  
+!
 ! Courant namelist: NAM_BURRC
 !
 LOGICAL :: LBU_RRC=.FALSE.    ! True when the budget of RRC is performed
@@ -345,9 +345,9 @@ INTEGER :: NFRCRC=0     ! forcing
 INTEGER :: NDIFRC=0     ! numerical diffusion
 INTEGER :: NRELRC=0     ! relaxation
 INTEGER :: NDCONVRC=0   ! Deep CONVection
-INTEGER :: NHTURBRC=0   ! horizontal turbulence 
+INTEGER :: NHTURBRC=0   ! horizontal turbulence
 INTEGER :: NVTURBRC=0   ! vertical turbulence
-INTEGER :: NNEGARC=0    ! negative correction                            
+INTEGER :: NNEGARC=0    ! negative correction
 INTEGER :: NACCRRC=0    ! accretion
 INTEGER :: NAUTORC=0    ! autoconversion
 INTEGER :: NCONDRC=0    ! evaporation/condensation
@@ -377,7 +377,7 @@ INTEGER :: NADVZRR=0    ! advection along Z (all except PPM)
 INTEGER :: NFRCRR=0     ! forcing
 INTEGER :: NDIFRR=0     ! numerical diffusion
 INTEGER :: NRELRR=0     ! relaxation
-INTEGER :: NNEGARR=0    ! negative correction                            
+INTEGER :: NNEGARR=0    ! negative correction
 INTEGER :: NACCRRR=0    ! accretion
 INTEGER :: NAUTORR=0    ! autoconversion
 INTEGER :: NREVARR=0    ! rain evaporation
@@ -409,7 +409,7 @@ INTEGER :: NRELRI=0     ! relaxation
 INTEGER :: NDCONVRI=0   ! Deep CONVection
 INTEGER :: NHTURBRI=0   ! horizontal turbulence
 INTEGER :: NVTURBRI=0   ! vertical turbulence
-INTEGER :: NNEGARI=0    ! negative correction                            
+INTEGER :: NNEGARI=0    ! negative correction
 INTEGER :: NSEDIRI=0    ! SEDImentation           ICE3
 INTEGER :: NHENURI=0    ! HEterogenous NUcleation ICE3
 INTEGER :: NHONRI=0     ! HOmogeneous Nucleation  ICE3
@@ -438,7 +438,7 @@ INTEGER :: NADVZRS=0    ! advection along Z (all except PPM)
 INTEGER :: NFRCRS=0     ! forcing
 INTEGER :: NDIFRS=0     ! numerical diffusion
 INTEGER :: NRELRS=0     ! relaxation
-INTEGER :: NNEGARS=0    ! negative correction                            
+INTEGER :: NNEGARS=0    ! negative correction
 INTEGER :: NSEDIRS=0    ! SEDImentation           ICE3
 INTEGER :: NDEPSRS=0    ! DEPosition on Snow      ICE3
 INTEGER :: NAGGSRS=0    ! AGGregation of snow     ICE3
@@ -465,7 +465,7 @@ INTEGER :: NADVZRG=0    ! advection along Z (all except PPM)
 INTEGER :: NFRCRG=0     ! forcing
 INTEGER :: NDIFRG=0     ! numerical diffusion
 INTEGER :: NRELRG=0     ! relaxation
-INTEGER :: NNEGARG=0    ! negative correction                            
+INTEGER :: NNEGARG=0    ! negative correction
 INTEGER :: NSEDIRG=0    ! SEDImentation           ICE3
 INTEGER :: NSFRRG=0     ! Spontaneous FReezing    ICE3
 INTEGER :: NDEPGRG=0    ! DEPosition on Snow      ICE3
@@ -493,11 +493,11 @@ INTEGER :: NADVZRH=0    ! advection along Z (all except PPM)
 INTEGER :: NFRCRH=0     ! forcing
 INTEGER :: NDIFRH=0     ! numerical diffusion
 INTEGER :: NRELRH=0     ! relaxation
-INTEGER :: NNEGARH=0    ! negative correction 
+INTEGER :: NNEGARH=0    ! negative correction
 INTEGER :: NSEDIRH=0    ! sedimentation
 INTEGER :: NWETGRH=0    ! wet growth of graupel
 INTEGER :: NWETHRH=0    ! wet growth of hail
-INTEGER :: NHMLTRH=0    ! melting                           
+INTEGER :: NHMLTRH=0    ! melting
 !
 ! Courant namelist: NAM_BURSV
 !

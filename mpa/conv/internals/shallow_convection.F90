@@ -27,13 +27,13 @@
 !!      We start by selecting convective columns in the model domain through
 !!      the call of routine TRIGGER_FUNCT. Then, we allocate memory for the
 !!      convection updraft and downdraft variables and gather the grid scale
-!!      variables in convective arrays. 
+!!      variables in convective arrays.
 !!      The updraft and downdraft computations are done level by level starting
 !!      at the  bottom and top of the domain, respectively.
 !!      All computations are done on MNH thermodynamic levels. The depth
 !!      of the current model layer k is defined by DP(k)=P(k-1)-P(k)
-!!      
-!!     
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -67,7 +67,7 @@
 !!          XA25                 ! reference grid area
 !!          XCRAD                ! cloud radius
 !!
-!!         
+!!
 !!    REFERENCE
 !!    ---------
 !!
@@ -82,7 +82,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    26/03/96 
+!!      Original    26/03/96
 !!   Peter Bechtold 15/11/96 replace theta_il by enthalpy
 !!         "        10/12/98 changes for ARPEGE
 !!         "        01/01/02 Apply conservation correction
@@ -116,22 +116,22 @@ INTEGER,                    INTENT(IN) :: KTDIA    ! vertical computations can b
 REAL,                       INTENT(IN) :: PDTCONV  ! Interval of time between two
                                                    ! calls of the deep convection
                                                    ! scheme
-INTEGER,                    INTENT(IN) :: KICE     ! flag for ice ( 1 = yes, 
+INTEGER,                    INTENT(IN) :: KICE     ! flag for ice ( 1 = yes,
                                                    !                0 = no ice )
 LOGICAL,                    INTENT(IN) :: OSETTADJ ! logical to set convective
                                                    ! adjustment time by user
-REAL,                       INTENT(IN) :: PTADJS   ! user defined adjustment time 
+REAL,                       INTENT(IN) :: PTADJS   ! user defined adjustment time
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PTT      ! grid scale temperature at t
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PRVT     ! grid scale water vapor "
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PRCT     ! grid scale r_c  "
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PRIT     ! grid scale r_i "
-REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PWT      ! grid scale vertical 
+REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PWT      ! grid scale vertical
                                                    ! velocity (m/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PPABST   ! grid scale pressure at t
-REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PZZ      ! height of model layer (m) 
-REAL, DIMENSION(KLON),      INTENT(IN) :: PTKECLS  ! TKE in the CLS  (m2/s2) 
-!   
-REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PTTEN  ! convective temperature 
+REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PZZ      ! height of model layer (m)
+REAL, DIMENSION(KLON),      INTENT(IN) :: PTKECLS  ! TKE in the CLS  (m2/s2)
+!
+REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PTTEN  ! convective temperature
                                                    ! tendency (K/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PRVTEN ! convective r_v tendency (1/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PRCTEN ! convective r_c tendency (1/s)
@@ -161,10 +161,10 @@ INTEGER  :: IFTSTEPS                ! only used for chemical tracers
 REAL     :: ZEPS, ZEPSA             ! R_d / R_v, R_v / R_d
 REAL     :: ZRDOCP                  ! R_d/C_p
 !
-LOGICAL, DIMENSION(KLON, KLEV)     :: GTRIG3 ! 3D logical mask for convection 
+LOGICAL, DIMENSION(KLON, KLEV)     :: GTRIG3 ! 3D logical mask for convection
 LOGICAL, DIMENSION(KLON)           :: GTRIG  ! 2D logical mask for trigger test
 REAL, DIMENSION(KLON,KLEV)         :: ZTHT, ZSTHV, ZSTHES  ! grid scale theta, theta_v
-REAL, DIMENSION(KLON)              :: ZWORK2, ZWORK2B ! work array 
+REAL, DIMENSION(KLON)              :: ZWORK2, ZWORK2B ! work array
 REAL                               :: ZW1     ! work variable
 !
 !
@@ -172,14 +172,14 @@ REAL                               :: ZW1     ! work variable
 !
 INTEGER, DIMENSION(:),ALLOCATABLE  :: IDPL    ! index for parcel departure level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: IPBL    ! index for source layer top
-INTEGER, DIMENSION(:),ALLOCATABLE  :: ILCL    ! index for lifting condensation level 
+INTEGER, DIMENSION(:),ALLOCATABLE  :: ILCL    ! index for lifting condensation level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: IETL    ! index for zero buoyancy level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: ICTL    ! index for cloud top level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: ILFS    ! index for level of free sink
 !
 INTEGER, DIMENSION(:), ALLOCATABLE :: ISDPL   ! index for parcel departure level
 INTEGER, DIMENSION(:),ALLOCATABLE  :: ISPBL   ! index for source layer top
-INTEGER, DIMENSION(:), ALLOCATABLE :: ISLCL   ! index for lifting condensation level 
+INTEGER, DIMENSION(:), ALLOCATABLE :: ISLCL   ! index for lifting condensation level
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSTHLCL ! updraft theta at LCL/L
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSTLCL  ! updraft temp. at LCL
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSRVLCL ! updraft rv at LCL
@@ -189,20 +189,20 @@ REAL, DIMENSION(:), ALLOCATABLE    :: ZSTHVELCL! envir. theta_v at LCL
 REAL, DIMENSION(:), ALLOCATABLE    :: ZSDXDY  ! grid area (m^2)
 !
 ! grid scale variables
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZZ      ! height of model layer (m) 
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZZ      ! height of model layer (m)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZPRES   ! grid scale pressure
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZDPRES  ! pressure difference between 
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZDPRES  ! pressure difference between
                                               ! bottom and top of layer (Pa)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZW      ! grid scale vertical velocity on theta grid
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTT     ! temperature
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTH     ! grid scale theta     
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTHV    ! grid scale theta_v     
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTH     ! grid scale theta
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTHV    ! grid scale theta_v
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTHL    ! grid scale enthalpy (J/kg)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTHES, ZTHEST ! grid scale saturated theta_e
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRW     ! grid scale total water (kg/kg) 
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRV     ! grid scale water vapor (kg/kg) 
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRC     ! grid scale cloud water (kg/kg) 
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRI     ! grid scale cloud ice (kg/kg) 
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRW     ! grid scale total water (kg/kg)
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRV     ! grid scale water vapor (kg/kg)
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRC     ! grid scale cloud water (kg/kg)
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRI     ! grid scale cloud ice (kg/kg)
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZDXDY   ! grid area (m^2)
 !
 ! updraft variables
@@ -214,8 +214,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE  :: ZUTHV   ! updraft theta_v (K)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZURW    ! updraft total water (kg/kg)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZURC    ! updraft cloud water (kg/kg)
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZURI    ! updraft cloud ice   (kg/kg)
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZMFLCL  ! cloud base unit mass flux(kg/s) 
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZCAPE   ! available potent. energy     
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZMFLCL  ! cloud base unit mass flux(kg/s)
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZCAPE   ! available potent. energy
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZTHLCL  ! updraft theta at LCL
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZTLCL   ! updraft temp. at LCL
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZRVLCL  ! updraft rv at LCL
@@ -233,15 +233,15 @@ REAL, DIMENSION(:,:), ALLOCATABLE  :: ZLMASS  ! mass of model layer (kg)
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZTIMEC  ! advective time period
 !
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZTHC    ! conv. adj. grid scale theta
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRVC    ! conv. adj. grid scale r_w 
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRCC    ! conv. adj. grid scale r_c 
-REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRIC    ! conv. adj. grid scale r_i 
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRVC    ! conv. adj. grid scale r_w
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRCC    ! conv. adj. grid scale r_c
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZRIC    ! conv. adj. grid scale r_i
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZWSUB   ! envir. compensating subsidence (Pa/s)
 !
-LOGICAL, DIMENSION(:),ALLOCATABLE  :: GTRIG1  ! logical mask for convection    
+LOGICAL, DIMENSION(:),ALLOCATABLE  :: GTRIG1  ! logical mask for convection
 LOGICAL, DIMENSION(:),ALLOCATABLE  :: GWORK   ! logical work array
 INTEGER, DIMENSION(:),ALLOCATABLE  :: IINDEX, IJINDEX, IJSINDEX, IJPINDEX!hor.index
-REAL, DIMENSION(:),   ALLOCATABLE  :: ZCPH    ! specific heat C_ph 
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZCPH    ! specific heat C_ph
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZLV, ZLS! latent heat of vaporis., sublim.
 REAL                               :: ZES     ! saturation vapor mixng ratio
 !
@@ -262,24 +262,24 @@ IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',0,ZHOOK_HANDLE)
 IIB = KIDIA
 IIE = KFDIA
 JCVEXB = MAX( 0, KBDIA - 1 )
-IKB = 1 + JCVEXB 
+IKB = 1 + JCVEXB
 IKS = KLEV
 JCVEXT = MAX( 0, KTDIA - 1)
-IKE = IKS - JCVEXT 
+IKE = IKS - JCVEXT
 !
 !
-!*       0.5    Update convective counter ( where KCOUNT > 0 
+!*       0.5    Update convective counter ( where KCOUNT > 0
 !               convection is still active ).
 !               ---------------------------------------------
 !
 GTRIG(:) = .FALSE.
 GTRIG(IIB:IIE) = .TRUE.
 ITEST = COUNT( GTRIG(:) )
-IF ( ITEST == 0 )  THEN  
+IF ( ITEST == 0 )  THEN
   IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
-                        
+
 !
 !
 !*       0.7    Reset convective tendencies to zero if convective
@@ -287,7 +287,7 @@ ENDIF
 !               -------------------------------------------------
 !
 GTRIG3(:,:) = SPREAD( GTRIG(:), DIM=2, NCOPIES=IKS )
-WHERE ( GTRIG3(:,:) ) 
+WHERE ( GTRIG3(:,:) )
   PTTEN(:,:)  = 0.
   PRVTEN(:,:) = 0.
   PRCTEN(:,:) = 0.
@@ -296,7 +296,7 @@ WHERE ( GTRIG3(:,:) )
 ! PVTEN(:,:)  = 0.
   PUMF(:,:)   = 0.
 END WHERE
-WHERE ( GTRIG(:) ) 
+WHERE ( GTRIG(:) )
   KCLTOP(:)  = 0
   KCLBAS(:)  = 0
 END WHERE
@@ -312,12 +312,12 @@ END IF
 !               ----------------------------
 !
 ZEPS   = XRD / XRV
-ZEPSA  = XRV / XRD 
+ZEPSA  = XRV / XRD
 ZRDOCP = XRD / XCPD
 !
 !-------------------------------------------------------------------------------
 !
-!*       1.1    Set up grid scale theta, theta_v, theta_es 
+!*       1.1    Set up grid scale theta, theta_v, theta_es
 !               ------------------------------------------
 !
 ZTHT(:,:) = 300.
@@ -403,7 +403,7 @@ END DO
 !*       2.3    Test for convective columns and determine properties at the LCL
 !               --------------------------------------------------------------
 !
-ISLCL(:) = MAX( IKB, 2 )   ! initialize DPL PBL and LCL 
+ISLCL(:) = MAX( IKB, 2 )   ! initialize DPL PBL and LCL
 ISDPL(:) = IKB
 ISPBL(:) = IKB
 !
@@ -431,7 +431,7 @@ DEALLOCATE( ZW )
 
 !
 ICONV = COUNT( GTRIG1(:) )
-IF ( ICONV == 0 )  THEN 
+IF ( ICONV == 0 )  THEN
   DEALLOCATE( ZSTHLCL )
   DEALLOCATE( ZSTLCL )
   DEALLOCATE( ZSRVLCL )
@@ -457,7 +457,7 @@ ALLOCATE( ILCL(ICONV) )
 ALLOCATE( ICTL(ICONV) )
 ALLOCATE( IETL(ICONV) )
 !
-	 ! grid scale variables
+     ! grid scale variables
 !
 ALLOCATE( ZZ(ICONV,IKS) ) ;   ZZ  = 0.0
 ALLOCATE( ZPRES(ICONV,IKS) );   ZPRES = 0.0
@@ -505,7 +505,7 @@ ALLOCATE( ZLS(ICONV) )
 !                   arrays using mask GTRIG
 !                   ---------------------------------------------------
 !
-GTRIG(:)      = UNPACK( GTRIG1(:), MASK=GTRIG, FIELD=.FALSE. )  
+GTRIG(:)      = UNPACK( GTRIG1(:), MASK=GTRIG, FIELD=.FALSE. )
 IJINDEX(:)    = PACK( IINDEX(:), MASK=GTRIG(:) )
 !
 DO JK = IKB, IKE
@@ -524,7 +524,7 @@ END DO
 END DO
 !
 DO JI = 1, ITEST
-  IJSINDEX(JI) = JI	
+  IJSINDEX(JI) = JI
 END DO
 IJPINDEX(:) = PACK( IJSINDEX(:), MASK=GTRIG1(:) )
 DO JI = 1, ICONV
@@ -541,11 +541,11 @@ DO JI = 1, ICONV
   ZDXDY(JI)     = ZSDXDY(JL)
 END DO
 ALLOCATE( GWORK(ICONV) )
-GWORK(:)      = PACK( GTRIG1(:),  MASK=GTRIG1(:) ) 
+GWORK(:)      = PACK( GTRIG1(:),  MASK=GTRIG1(:) )
 DEALLOCATE( GTRIG1 )
 ALLOCATE( GTRIG1(ICONV) )
 GTRIG1(:)     = GWORK(:)
-!                 
+!
 DEALLOCATE( GWORK )
 DEALLOCATE( IJPINDEX )
 DEALLOCATE( ISDPL )
@@ -568,7 +568,7 @@ DO JK = IKB + 1, IKE
   ZDPRES(:,JK)  = ZPRES(:,JK-1) - ZPRES(:,JK)
 END DO
 !
-!*           3.3   Compute environm. enthalpy and total water = r_v + r_i + r_c 
+!*           3.3   Compute environm. enthalpy and total water = r_v + r_i + r_c
 !                  ----------------------------------------------------------
 !
 DO JK = IKB, IKE, 1
@@ -586,10 +586,10 @@ DEALLOCATE( ZLS )
 !
 !-------------------------------------------------------------------------------
 !
-!*           4.     Compute updraft properties 
+!*           4.     Compute updraft properties
 !                   ----------------------------
 !
-!*           4.1    Set mass flux at LCL ( here a unit mass flux with w = 1 m/s ) 
+!*           4.1    Set mass flux at LCL ( here a unit mass flux with w = 1 m/s )
 !                   -------------------------------------------------------------
 !
 ZDXDY(:)  = XA25
@@ -599,14 +599,14 @@ ZMFLCL(:) = XA25 * 1.E-3
 !
 CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
                            KICE, ZPRES, ZDPRES, ZZ, ZTHL, ZTHV, ZTHES, ZRW, &
-                           ZTHLCL, ZTLCL, ZRVLCL, ZWLCL, ZZLCL, ZTHVELCL,   & 
+                           ZTHLCL, ZTLCL, ZRVLCL, ZWLCL, ZZLCL, ZTHVELCL,   &
                            ZMFLCL, GTRIG1, ILCL, IDPL, IPBL,                &
                            ZUMF, ZUER, ZUDR, ZUTHL, ZUTHV, ZURW,            &
                            ZURC, ZURI, ZCAPE, ICTL, IETL                    )
 !
 !
 !
-!*           4.2    In routine UPDRAFT GTRIG1 has been set to false when cloud 
+!*           4.2    In routine UPDRAFT GTRIG1 has been set to false when cloud
 !                   thickness is smaller than 3 km
 !                   -----------------------------------------------------------
 !
@@ -642,7 +642,7 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
 !
 !-------------------------------------------------------------------------------
 !
-!*           5.     Compute downdraft properties 
+!*           5.     Compute downdraft properties
 !                   ----------------------------
 !
   ZTIMEC(:) = XCTIME_SHAL
@@ -663,7 +663,7 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
 !
 !-------------------------------------------------------------------------------
 !
-!*           8.     Determine the final grid-scale (environmental) convective 
+!*           8.     Determine the final grid-scale (environmental) convective
 !                   tendencies and set convective counter
 !                   --------------------------------------------------------
 !
@@ -678,7 +678,7 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
      ZTHC(:,JK) = ( ZTHC(:,JK) - ZTH(:,JK) ) / ZTIMEC(:)             &
        * ( ZPRES(:,JK) / XP00 ) ** ZRDOCP ! change theta in temperature
      ZRVC(:,JK) = ( ZRVC(:,JK) - ZRW(:,JK) + ZRC(:,JK) + ZRI(:,JK) ) &
-                                          / ZTIMEC(:) 
+                                          / ZTIMEC(:)
 
      ZRCC(:,JK) = ( ZRCC(:,JK) - ZRC(:,JK) ) / ZTIMEC(:)
      ZRIC(:,JK) = ( ZRIC(:,JK) - ZRI(:,JK) ) / ZTIMEC(:)
@@ -762,8 +762,8 @@ ENDIF
   END DO
   END DO
 !
-	      ! execute a "scatter"= pack command to store the tendencies in
-	      ! the final 2D tables
+          ! execute a "scatter"= pack command to store the tendencies in
+          ! the final 2D tables
 !
   DO JK = IKB, IKE
   DO JI = 1, ICONV
@@ -852,7 +852,7 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
-!*           9.     Write up- and downdraft mass fluxes 
+!*           9.     Write up- and downdraft mass fluxes
 !                   ------------------------------------
 !
   DO JK = IKB, IKE

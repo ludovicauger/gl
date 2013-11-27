@@ -20,13 +20,13 @@
 !!    ------
 !!      Computations are done at every model level starting from bottom.
 !!      The use of masks allows to optimise the inner loops (horizontal loops).
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!     Module MODD_CONVPAREXT
 !!          JCVEXB, JCVEXT     ! extra levels on the vertical boundaries
-!!     
+!!
 !!    None
 !!
 !!    IMPLICIT ARGUMENTS
@@ -45,7 +45,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    26/03/96 
+!!      Original    26/03/96
 !!   Last modified  15/11/96
 !-------------------------------------------------------------------------------
 !
@@ -85,7 +85,7 @@ INTEGER :: JK                       ! vertical loop index
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_ADJUST_SHAL',0,ZHOOK_HANDLE)
-IKB  = 1 + JCVEXB 
+IKB  = 1 + JCVEXB
 IKE  = KLEV - JCVEXT
 !
 !
@@ -94,7 +94,7 @@ IKE  = KLEV - JCVEXT
 !               ----------------------------------------------------
 !
      DO JK = IKB + 1, IKE
-	  PUMF(:,JK)  = PZUMF(:,JK)   * PADJ(:)
+          PUMF(:,JK)  = PZUMF(:,JK)   * PADJ(:)
           PUER(:,JK)  = PZUER(:,JK)   * PADJ(:)
           PUDR(:,JK)  = PZUDR(:,JK)   * PADJ(:)
      END DO

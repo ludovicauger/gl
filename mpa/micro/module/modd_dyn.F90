@@ -2,12 +2,12 @@
       MODULE MODD_DYN
 !     ################
 !
-!!****  *MODD_DYN* - declaration of dynamic control variables 
+!!****  *MODD_DYN* - declaration of dynamic control variables
 !!
 !!    PURPOSE
 !!    -------
 !       The purpose of this declarative module is to declare the dynamic
-!     control variables for all models.    
+!     control variables for all models.
 !
 !!
 !!**  IMPLICIT ARGUMENTS
@@ -18,17 +18,17 @@
 !!    ---------
 !!      Book2 of documentation of Meso-NH (module MODD_DYN)
 !!      Technical Specifications Report of the Meso-NH (chapters 2 and 3)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq   *Meteo France*
+!!      V. Ducrocq   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original      06/05/94
-!!      Modifications 17/10/94   (Stein)  For LCORIO              
+!!      Modifications 17/10/94   (Stein)  For LCORIO
 !!      Modifications 12/12/94   (Stein)  remove LABSLAYER + add XALZBOT
-!!                                        and XALKBOT     
+!!                                        and XALKBOT
 !!      Modifications 10/03/95  (I.Mallet) add coupling variables
 !!                    04/05/07  (C.Lac) Separation of num.diffusion
 !!                                      between variables
@@ -49,9 +49,9 @@ LOGICAL,SAVE   :: LNUMDIFU   ! logical switch for the NUMerical DIFFusion:
                              ! .TRUE. active .FALSE. unactive
                              ! for momentum
 LOGICAL,SAVE   :: LNUMDIFTH  ! For theta and mixing ratio
-LOGICAL,SAVE   :: LNUMDIFSV  ! For scalar variables           
+LOGICAL,SAVE   :: LNUMDIFSV  ! For scalar variables
 LOGICAL,SAVE   :: LSTEADYLS  ! logical switch to remove all Larger Scale fields
-                             ! evolution during the segment (the LS fields are 
+                             ! evolution during the segment (the LS fields are
                              ! STEADY).TRUE. LS steady .FALSE. LS unsteady
 REAL   ,SAVE   :: XALKTOP    ! Damping coef. at the top of the absorbing
                              ! layer

@@ -5,51 +5,51 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 !
-!!   BUDGET - routine to call the BUDGET routine for AROME. 
+!!   BUDGET - routine to call the BUDGET routine for AROME.
 !!
-!!   BEWARE THIS ROUTINE iS DIFFERENT FROM THE MNH ROUTINE BUDGET 
+!!   BEWARE THIS ROUTINE iS DIFFERENT FROM THE MNH ROUTINE BUDGET
 !!   EVEN IF IT WEARS THE SAME NAME !!!
 !!
 !!    PURPOSE
 !!    -------
 !        This routine is an interface for the add_ddh subroutine.
-!	 It converts the selected field into klev reversed vertical
-!	 levels and attributes to the selected field are created.
+!        It converts the selected field into klev reversed vertical
+!        levels and attributes to the selected field are created.
 !
 !!**  METHOD
 !!    ------
-!!       
-!!	1st step: substract previous step (sequential approach in MNH)
-!!	2nd step: reverse levels	
-!!	3rd step: multiplication by conversion factor for r-> q
-!!		  or Theta-> T
 !!
-!!	4rd step: call to add_ddh now that the field has an Aladin shape  
+!!      1st step: substract previous step (sequential approach in MNH)
+!!      2nd step: reverse levels
+!!      3rd step: multiplication by conversion factor for r-> q
+!!                or Theta-> T
+!!
+!!      4rd step: call to add_ddh now that the field has an Aladin shape
 !!
 !!
 !!    EXTERNAL
 !!    --------
 !!      ADD_FIELD_3D
 !!      INVERT_VLEV
-!!	
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!	Module MODD_INTBUDGET:
-!!	
-!!	PVARS_M(nlon,1,nlev,13) !13 different budgets
-!!	VARMULT(:,:,13) ! allows to convert variables
+!!      Module MODD_INTBUDGET:
+!!
+!!      PVARS_M(nlon,1,nlev,13) !13 different budgets
+!!      VARMULT(:,:,13) ! allows to convert variables
 !!
 !!    REFERENCE
 !!    ---------
-!!      "New data flow for diagnostics in Arome/Arpege" 
+!!      "New data flow for diagnostics in Arome/Arpege"
 !!
 !!    AUTHOR
 !!    ------
-!!  	O.Riviere   17/07/08     * Meteo France *
+!!      O.Riviere   17/07/08     * Meteo France *
 !!
 
-!!      
+!!
 !-------------------------------------------------------------------------------
 
 !
@@ -57,8 +57,8 @@
 USE MODDB_INTBUDGET,ONLY:TAB_VARMULT,TVARSM,CVARNAME,NLON
 USE DDH_MIX, ONLY:NFLEVGDDH,NPROMADDH,ADD_FIELD_3D  ! reference is Arpege
 IMPLICIT NONE
-!  
-!  
+!
+!
 !*       0.1   Declarations of arguments :
 !
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PVARS    ! source of the variable
@@ -68,7 +68,7 @@ CHARACTER (LEN=*)     , INTENT(IN) :: HBUVAR   ! Identifier of the Budget
 
 
 
-!*	0.2 Declaration of local variables:
+!*       0.2   Declaration of local variables:
 REAL,DIMENSION(NLON,NFLEVGDDH):: ZVARS
 LOGICAL :: LINST,LDDH
 INTEGER::IINCR,JLON,JLEV,IFDIA,IOFF
@@ -81,7 +81,7 @@ CHARACTER (LEN=11) :: CLDDH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BUDGET',0,ZHOOK_HANDLE)
 IFDIA=SIZE(PVARS,1)
-ZVARS(:,:)=0.  
+ZVARS(:,:)=0.
 IF (SIZE(PVARS,3)==NFLEVGDDH+2) THEN
   IOFF=1
 ELSE
@@ -102,14 +102,14 @@ ENDIF
 
 IF (CLPROC=='INIF') THEN
   DO JLEV=1,NFLEVGDDH
-     DO JLON=1,IFDIA            
+     DO JLON=1,IFDIA
        TVARSM(JLON,1,JLEV,KBUDN)=PVARS(JLON,1,JLEV+IOFF)
        ZVARS(JLON,JLEV)=PVARS(JLON,1,JLEV+IOFF)
      ENDDO
-  ENDDO 
+  ENDDO
 ELSE
   DO JLEV=1,NFLEVGDDH
-    DO JLON=1,IFDIA  
+    DO JLON=1,IFDIA
       ZVARS(JLON,JLEV)=PVARS(JLON,1,JLEV+IOFF)-TVARSM(JLON,1,JLEV,KBUDN)
       TVARSM(JLON,1,JLEV,KBUDN)=PVARS(JLON,1,JLEV+IOFF)
     ENDDO
@@ -120,7 +120,7 @@ ENDIF
 
 !2. Reverse levels MNH-> ALD
 !IINCR=-1
-!CALL INVERT_VLEV(1,NLON,NFLEVGDDH,IINCR,ZVARS,PVARS2)	
+!CALL INVERT_VLEV(1,NLON,NFLEVGDDH,IINCR,ZVARS,PVARS2)
 
 !3. CONVERSION
 ! converting to desired budget variables
@@ -133,9 +133,9 @@ ZVARS(:,:)=ZVARS(:,:)*TAB_VARMULT(KBUDN)%VARMULT(:,:)
 
 LDDH=.TRUE.
 LINST=.TRUE.
-! saves ZVARS with NAME HBUVAR as a Tendency from AROME 
+! saves ZVARS with NAME HBUVAR as a Tendency from AROME
 ! and it is an INSTantaneous field
-IF (CLPROC/='INIF') CALL ADD_FIELD_3D(ZVARS,CLDDH,'T','AROME',LINST,LDDH)	
+IF (CLPROC/='INIF') CALL ADD_FIELD_3D(ZVARS,CLDDH,'T','AROME',LINST,LDDH)
 IF (LHOOK) CALL DR_HOOK('BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE BUDGET
 

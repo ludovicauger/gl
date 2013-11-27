@@ -6,25 +6,25 @@
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this declarative module is to specify  the variables 
-!     which have the PARAMETER attribute   
+!       The purpose of this declarative module is to specify  the variables
+!     which have the PARAMETER attribute
 !
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (module MODD_PARAMETER)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq   *Meteo France*
+!!      V. Ducrocq   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    4/07/94                      
+!!      Original    4/07/94
 !!      Modification 10/03/95 (I.Mallet)   add the coupling files maximum number
 !!      Modification 10/04/95 (Ph. Hereil) add the budget related informations
 !!      Modification 15/03/99 (V. Masson)  add default value
@@ -42,9 +42,9 @@ IMPLICIT NONE
 INTEGER, PARAMETER :: JPHEXT = 0      ! Horizontal External points number
 INTEGER, PARAMETER :: JPVEXT = 0      ! Vertical External points number
 INTEGER, PARAMETER :: JPVEXT_TURB = 1      ! Vertical External points number
-INTEGER, PARAMETER :: JPMODELMAX = 8  ! Maximum allowed number of nested models 
+INTEGER, PARAMETER :: JPMODELMAX = 8  ! Maximum allowed number of nested models
 INTEGER, PARAMETER :: JPCPLFILEMAX = 24 ! Maximum allowed number of CouPLing FILEs
-INTEGER, PARAMETER :: JPBUMAX= 250     ! Maximum of allowed budgets 
+INTEGER, PARAMETER :: JPBUMAX= 250     ! Maximum of allowed budgets
 INTEGER, PARAMETER :: JPBUPROMAX = 40 ! Maximum of allowed processes for all
                                       ! budgets
 INTEGER, PARAMETER :: JPRIMMAX = 6    ! Maximum number of points for the

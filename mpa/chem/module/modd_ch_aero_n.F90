@@ -55,10 +55,10 @@ TYPE CH_AERO_t
   REAL, DIMENSION(:,:,:), POINTER :: XCCTOT=>NULL() ! Composition of 3rd Moment (%)
   REAL, DIMENSION(:,:),   POINTER :: XCTOTG=>NULL() ! Total concentration of volatile
                                                     ! species (HNO3, NH3) (ug/m3) in
-                                                    ! the air	
+                                                    ! the air
   REAL, DIMENSION(:,:,:,:), POINTER :: XFRAC=>NULL() ! Gas fraction into organic species
   REAL, DIMENSION(:,:,:,:), POINTER :: XMI=>NULL()   ! Molar mass of aerosol species (g/mol)
-  REAL, DIMENSION(:,:,:,:), POINTER :: XSOLORG=>NULL() ! Solubility fraction of SOA (%) 
+  REAL, DIMENSION(:,:,:,:), POINTER :: XSOLORG=>NULL() ! Solubility fraction of SOA (%)
   REAL, DIMENSION(:,:), POINTER :: XRHOP0=>NULL()    ! Condensed phase density (kg/m3)
   REAL, DIMENSION(:,:,:,:), POINTER :: XRHOP3D=>NULL()    ! Condensed phase density (kg/m3)
   REAL, DIMENSION(:),   POINTER :: XLAMBDA=>NULL()  ! Mean free path of background

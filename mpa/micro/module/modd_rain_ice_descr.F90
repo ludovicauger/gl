@@ -20,26 +20,26 @@
 !
 !              and
 !
-!         XALPHAx, XNUx                        : Generalized GAMMA law 
-!         Lbda = XLBx * (r_x*rho_dref)**XLBEXx : Slope parameter of the 
+!         XALPHAx, XNUx                        : Generalized GAMMA law
+!         Lbda = XLBx * (r_x*rho_dref)**XLBEXx : Slope parameter of the
 !                                                distribution law
 !
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (MODD_RAIN_ICE_DESCR)
-!!          
+!!
 !!    AUTHOR
 !!    ------
-!!  	J.-P. Pinty  *Laboratoire d'Aerologie*
+!!      J.-P. Pinty  *Laboratoire d'Aerologie*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/12/95                      
+!!      Original    04/12/95
 !!       J.-P. Pinty   29/11/02 add ICE4
 !!
 !-------------------------------------------------------------------------------
@@ -47,7 +47,7 @@
 !*       0.   DECLARATIONS
 !             ------------
 !
-IMPLICIT NONE 
+IMPLICIT NONE
 REAL,SAVE :: XCEXVT               ! air density fall speed correction
 !
 REAL,SAVE :: XAC,XBC,XCC,XDC                          ! Cloud droplet  charact.
@@ -62,7 +62,7 @@ REAL,DIMENSION(2), SAVE :: XLBC ! Cloud droplet distribution parameters
 REAL,SAVE :: XALPHAR,XNUR,XLBEXR,XLBR ! Raindrop       distribution parameters
 REAL,SAVE :: XALPHAI,XNUI,XLBEXI,XLBI ! Cloud ice      distribution parameters
 REAL,SAVE :: XALPHAS,XNUS,XLBEXS,XLBS ! Snow/agg.      distribution parameters
-REAL,SAVE :: XALPHAG,XNUG,XLBEXG,XLBG ! Graupel        distribution parameters 
+REAL,SAVE :: XALPHAG,XNUG,XLBEXG,XLBG ! Graupel        distribution parameters
 REAL,SAVE :: XALPHAH,XNUH,XLBEXH,XLBH ! Hail           distribution parameters
 !
 REAL,SAVE :: XLBDAR_MAX,XLBDAS_MAX,XLBDAG_MAX ! Max values allowed for the shape
@@ -74,4 +74,4 @@ REAL,SAVE :: XCONC_SEA   ! Diagnostic concentration of droplets over sea
 REAL,SAVE :: XCONC_LAND  !  Diagnostic concentration of droplets over land
 REAL,SAVE :: XCONC_URBAN ! Diagnostic concentration of droplets over urban area
 !
-END MODULE MODD_RAIN_ICE_DESCR 
+END MODULE MODD_RAIN_ICE_DESCR

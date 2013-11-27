@@ -6,21 +6,21 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MXF* -  Shuman operator : mean operator in x direction for a 
+!!****  *MXF* -  Shuman operator : mean operator in x direction for a
 !!                                 variable at a flux side
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the x direction (I index) for a field PA localized at a x-flux
 !     point (u point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMXF(i,:,:) is defined by 0.5*(PA(i,:,:)+PA(i+1,:,:))
 !!        At i=size(PA,1), PMXF(i,:,:) are replaced by the values of PMXF,
 !!    which are the right values in the x-cyclic case
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -29,23 +29,23 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    04/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -61,13 +61,13 @@ IMPLICIT NONE
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMXF   ! result at mass
-                                                            ! localization 
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JI             ! Loop index in x direction
-INTEGER :: IIU            ! upper bound in x direction of PA 
+INTEGER :: IIU            ! upper bound in x direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -101,21 +101,21 @@ END FUNCTION MXF
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MXM* -  Shuman operator : mean operator in x direction for a 
-!!                                 mass variable 
+!!****  *MXM* -  Shuman operator : mean operator in x direction for a
+!!                                 mass variable
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the x direction (I index) for a field PA localized at a mass
 !     point. The result is localized at a x-flux point (u point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMXM(i,:,:) is defined by 0.5*(PA(i,:,:)+PA(i-1,:,:))
 !!    At i=1, PMXM(1,:,:) are replaced by the values of PMXM,
-!!    which are the right values in the x-cyclic case. 
-!!    
+!!    which are the right values in the x-cyclic case.
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -124,23 +124,23 @@ END FUNCTION MXF
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    04/07/94
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -154,7 +154,7 @@ IMPLICIT NONE
 !              ------------------------------------
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMXM   ! result at flux localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMXM   ! result at flux localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -180,7 +180,7 @@ PMXM=PA
 !  PMXM(JI,:,:) = 0.5*( PA(JI,:,:)+PA(JI-1,:,:) )
 !END DO
 !
-!PMXM(1,:,:)    = PMXM(IIU-2*JPHEXT+1,:,:) 
+!PMXM(1,:,:)    = PMXM(IIU-2*JPHEXT+1,:,:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -194,21 +194,21 @@ END FUNCTION MXM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MYF* -  Shuman operator : mean operator in y direction for a 
+!!****  *MYF* -  Shuman operator : mean operator in y direction for a
 !!                                 variable at a flux side
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the y direction (J index) for a field PA localized at a y-flux
 !     point (v point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMYF(i,:,:) is defined by 0.5*(PA(:,j,:)+PA(:,j+1,:))
 !!        At j=size(PA,2), PMYF(:,j,:) are replaced by the values of PMYF,
 !!    which are the right values in the y-cyclic case
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -217,23 +217,23 @@ END FUNCTION MXM
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    04/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -248,14 +248,14 @@ IMPLICIT NONE
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !   side
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMYF   ! result at mass 
-                                                            ! localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMYF   ! result at mass
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JJ             ! Loop index in y direction
-INTEGER :: IJU            ! upper bound in y direction of PA 
+INTEGER :: IJU            ! upper bound in y direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -289,21 +289,21 @@ END FUNCTION MYF
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MYM* -  Shuman operator : mean operator in y direction for a 
-!!                                 mass variable 
+!!****  *MYM* -  Shuman operator : mean operator in y direction for a
+!!                                 mass variable
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the y direction (J index) for a field PA localized at a mass
 !     point. The result is localized at a y-flux point (v point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMYM(:,j,:) is defined by 0.5*(PA(:,j,:)+PA(:,j-1,:))
 !!    At j=1, PMYM(:,j,:) are replaced by the values of PMYM,
-!!    which are the right values in the y-cyclic case. 
-!!    
+!!    which are the right values in the y-cyclic case.
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -312,23 +312,23 @@ END FUNCTION MYF
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    04/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -342,7 +342,7 @@ IMPLICIT NONE
 !              ------------------------------------
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMYM   ! result at flux localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMYM   ! result at flux localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -382,20 +382,20 @@ END FUNCTION MYM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MZF* -  Shuman operator : mean operator in z direction for a 
+!!****  *MZF* -  Shuman operator : mean operator in z direction for a
 !!                                 variable at a flux side
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the z direction (K index) for a field PA localized at a z-flux
 !     point (w point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMZF(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k+1))
 !!        At k=size(PA,3), PMZF(:,:,k) is defined by -999.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -408,16 +408,16 @@ END FUNCTION MYM
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
+!!      Original    04/07/94
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -433,13 +433,13 @@ INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes fr
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZF   ! result at mass
-                                                            ! localization 
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-INTEGER :: IKT          ! upper bound in z direction of PA 
+INTEGER :: IKT          ! upper bound in z direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -467,8 +467,8 @@ END FUNCTION MZF
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
-!!****  *MZM* -  Shuman operator : mean operator in z direction for a 
-!!                                 mass variable 
+!!****  *MZM* -  Shuman operator : mean operator in z direction for a
+!!                                 mass variable
 !!
 !!    PURPOSE
 !!    -------
@@ -477,10 +477,10 @@ END FUNCTION MZF
 !     point. The result is localized at a z-flux point (w point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMZM(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k-1))
 !!        At k=1, PMZM(:,:,1) is defined by -999.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -493,16 +493,16 @@ END FUNCTION MZF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
+!!      Original    04/07/94
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -516,7 +516,7 @@ IMPLICIT NONE
 INTEGER,              INTENT(IN)                  :: KKA, KKU ! near ground and uppest atmosphere array indexes
 INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at mass localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZM   ! result at flux localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PMZM   ! result at flux localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -551,16 +551,16 @@ END FUNCTION MZM
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the x direction (I index) for a field PA localized at a x-flux
 !     point (u point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDXF(i,:,:) is defined by (PA(i+1,:,:)-PA(i,:,:))
 !!        At i=size(PA,1), PDXF(i,:,:) are replaced by the values of PDXF,
 !!    which are the right values in the x-cyclic case
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -569,23 +569,23 @@ END FUNCTION MZM
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    05/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -601,13 +601,13 @@ IMPLICIT NONE
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDXF   ! result at mass
-                                                            ! localization 
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JI             ! Loop index in x direction
-INTEGER :: IIU            ! upper bound in x direction of PA 
+INTEGER :: IIU            ! upper bound in x direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -619,7 +619,7 @@ IF (LHOOK) CALL DR_HOOK('DXF',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 DO JI=1,IIU-1
-  PDXF(JI,:,:)          = PA(JI+1,:,:) -  PA(JI,:,:) 
+  PDXF(JI,:,:)          = PA(JI+1,:,:) -  PA(JI,:,:)
 END DO
 !
 !PDXF(IIU,:,:)    = PDXF(2*JPHEXT,:,:)
@@ -641,16 +641,16 @@ END FUNCTION DXF
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the x direction (I index) for a field PA localized at a mass
 !     point. The result is localized at a x-flux point (u point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDXM(i,:,:) is defined by (PA(i,:,:)-PA(i-1,:,:))
 !!    At i=1, PDXM(1,:,:) are replaced by the values of PDXM,
-!!    which are the right values in the x-cyclic case. 
-!!    
+!!    which are the right values in the x-cyclic case.
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -659,23 +659,23 @@ END FUNCTION DXF
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    05/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -709,7 +709,7 @@ IF (LHOOK) CALL DR_HOOK('DXM',0,ZHOOK_HANDLE)
 IIU = SIZE(PA,1)
 !
 DO JI=2,IIU
-  PDXM(JI,:,:)          = PA(JI,:,:) -  PA(JI-1,:,:) 
+  PDXM(JI,:,:)          = PA(JI,:,:) -  PA(JI-1,:,:)
 END DO
 !
 PDXM(1,:,:)    =  PDXM(IIU-2*JPHEXT+1,:,:)
@@ -731,16 +731,16 @@ END FUNCTION DXM
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the y direction (J index) for a field PA localized at a y-flux
 !     point (v point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDYF(:,j,:) is defined by (PA(:,j+1,:)-PA(:,j,:))
 !!        At j=size(PA,2), PDYF(:,j,:) are replaced by the values of PDYM,
 !!    which are the right values in the y-cyclic case
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -749,23 +749,23 @@ END FUNCTION DXM
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    05/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -781,13 +781,13 @@ IMPLICIT NONE
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDYF   ! result at mass
-                                                            ! localization 
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JJ            ! Loop index in y direction
-INTEGER :: IJU           ! upper bound in y direction of PA 
+INTEGER :: IJU           ! upper bound in y direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -799,7 +799,7 @@ IF (LHOOK) CALL DR_HOOK('DYF',0,ZHOOK_HANDLE)
 IJU = SIZE(PA,2)
 !
 DO JJ=1,IJU-1
-  PDYF(:,JJ,:)          = PA(:,JJ+1,:) -  PA(:,JJ,:) 
+  PDYF(:,JJ,:)          = PA(:,JJ+1,:) -  PA(:,JJ,:)
 END DO
 !
 !PDYF(:,IJU,:)    = PDYF(:,2*JPHEXT,:)
@@ -821,16 +821,16 @@ END FUNCTION DYF
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the y direction (J index) for a field PA localized at a mass
 !     point. The result is localized at a y-flux point (v point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDYM(:,j,:) is defined by (PA(:,j,:)-PA(:,j-1,:))
 !!    At j=1, PDYM(:,1,:) are replaced by the values of PDYM,
-!!    which are the right values in the y-cyclic case. 
-!!    
+!!    which are the right values in the y-cyclic case.
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -839,23 +839,23 @@ END FUNCTION DYF
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!      Module MODD_PARAMETERS: declaration of parameter variables
-!!        JPHEXT: define the number of marginal points out of the 
+!!        JPHEXT: define the number of marginal points out of the
 !!        physical domain along the horizontal directions.
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
-!!      Modification to include the periodic case 13/10/94 J.Stein 
+!!      Original    05/07/94
+!!      Modification to include the periodic case 13/10/94 J.Stein
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -889,7 +889,7 @@ IF (LHOOK) CALL DR_HOOK('DYM',0,ZHOOK_HANDLE)
 IJU=SIZE(PA,2)
 !
 DO JJ=2,IJU
-  PDYM(:,JJ,:)          = PA(:,JJ,:) -  PA(:,JJ-1,:) 
+  PDYM(:,JJ,:)          = PA(:,JJ,:) -  PA(:,JJ-1,:)
 END DO
 !
 PDYM(:,1,:)    =  PDYM(:,IJU-2*JPHEXT+1,:)
@@ -911,15 +911,15 @@ END FUNCTION DYM
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the z direction (K index) for a field PA localized at a z-flux
 !     point (w point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDZF(:,:,k) is defined by (PA(:,:,k+1)-PA(:,:,k))
 !!        At k=size(PA,3), PDZF(:,:,k) is defined by -999.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -932,16 +932,16 @@ END FUNCTION DYM
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
+!!      Original    05/07/94
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -957,13 +957,13 @@ INTEGER,              INTENT(IN)                  :: KL     ! +1 if grid goes fr
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PA     ! variable at flux
                                                             !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PDZF   ! result at mass
-                                                            ! localization 
+                                                            ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JK           ! Loop index in z direction
-INTEGER :: IKT          ! upper bound in z direction of PA 
+INTEGER :: IKT          ! upper bound in z direction of PA
 !
 !-------------------------------------------------------------------------------
 !
@@ -974,9 +974,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DZF',0,ZHOOK_HANDLE)
 IKT = SIZE(PA,3)
 DO JK=2,IKT-1
-  PDZF(:,:,JK)          = PA(:,:,JK+KL) -  PA(:,:,JK) 
+  PDZF(:,:,JK)          = PA(:,:,JK+KL) -  PA(:,:,JK)
 END DO
-PDZF(:,:,KKA)    = PA(:,:,KKA+KL) -  PA(:,:,KKA) 
+PDZF(:,:,KKA)    = PA(:,:,KKA+KL) -  PA(:,:,KKA)
 PDZF(:,:,KKU)    = -999.
 !
 !-------------------------------------------------------------------------------
@@ -996,15 +996,15 @@ END FUNCTION DZF
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the z direction (K index) for a field PA localized at a mass
 !     point. The result is localized at a z-flux point (w point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDZM(:,j,:) is defined by (PA(:,:,k)-PA(:,:,k-1))
 !!        At k=1, PDZM(:,:,k) is defined by -999.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -1017,16 +1017,16 @@ END FUNCTION DZF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
+!!      Original    05/07/94
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1057,10 +1057,10 @@ INTEGER :: JK            ! Loop index in z direction
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DZM',0,ZHOOK_HANDLE)
 DO JK=2,SIZE(PA,3)-1
-  PDZM(:,:,JK)          = PA(:,:,JK) -  PA(:,:,JK-KL) 
+  PDZM(:,:,JK)          = PA(:,:,JK) -  PA(:,:,JK-KL)
 END DO
 PDZM(:,:,KKA)    =  -999.
-PDZM(:,:,KKU)    = PA(:,:,KKU) -  PA(:,:,KKU-KL) 
+PDZM(:,:,KKU)    = PA(:,:,KKU) -  PA(:,:,KKU-KL)
 !
 !-------------------------------------------------------------------------------
 !

@@ -84,7 +84,7 @@ WRITE(NDIAGIO,'(A)')  CRUNID
 !
 ! number of variables and their names
 WRITE(NDIAGIO,'(4I10)') 1+NEQ+NREAC+2*NEQ+NNONZEROTERMS, &
-			NEQ, NREAC, NNONZEROTERMS
+            NEQ, NREAC, NNONZEROTERMS
 !
 ! diagnostics time
 WRITE(NDIAGIO, '(A)') "XTSIMUL"

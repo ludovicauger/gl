@@ -26,15 +26,15 @@
 !!        - it computes the real absolute pressure,
 !!        - negative values of the current guess of all mixing ratio are removed.
 !!          This is done by a global filling algorithm based on a multiplicative
-!!          method (Rood, 1987), in order to conserved the total mass in the 
-!!          simulation domain. 
-!!        - Sources are transformed in physical tendencies, by removing the 
+!!          method (Rood, 1987), in order to conserved the total mass in the
+!!          simulation domain.
+!!        - Sources are transformed in physical tendencies, by removing the
 !!          multiplicative term Rhod*J.
-!!        - External points values are filled owing to the use of cyclic 
+!!        - External points values are filled owing to the use of cyclic
 !!          l.b.c., in order to performe computations on the full domain.
 !!      After calling to microphysical routines, the physical tendencies are
 !!    switched back to prognostic variables.
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -44,7 +44,7 @@
 !!      Subroutine RAIN_ICE  : Computes the explicit microphysical sources for i
 !!      Subroutine ICE_ADJUST: Performs the saturation adjustment for i+l
 !!      MIN_ll,SUM3D_ll : distributed functions equivalent to MIN and SUM
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -55,7 +55,7 @@
 !!          XRD                ! Gaz  constant for dry air
 !!          XCPD               ! Cpd (dry air)
 !!
-!!    REFERENCE 
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation AROME
@@ -67,10 +67,10 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/03/03
-!!      15/05/05 T. Kovacic, budgets for negative correction 
+!!      15/05/05 T. Kovacic, budgets for negative correction
 !!      29/09/08 Y. Seity, add PEVAP for chemistry
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -93,27 +93,27 @@ IMPLICIT NONE
 !
 
 !
-INTEGER,                  INTENT(IN)   :: KKA  !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKA  !near ground array index
 INTEGER,                  INTENT(IN)   :: KKU  !uppest atmosphere array index
 INTEGER,                  INTENT(IN)   :: KKL  !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
-INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
-INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
+INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
+INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
-INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step 
+INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step
                                        ! integrations for  rain sedimendation
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
-CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV 
+CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV
                                         ! type of subgrid autoconvertion scheme
 LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
-CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme 
+CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme
                                                   ! (STAT or EULE)
-REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PDZZ     ! Height (z)
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
-REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODREF! Reference dry air density 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODREF! Reference dry air density
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PEXNREF ! Reference Exner function
 !
 !
@@ -151,16 +151,16 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 CHARACTER(LEN=4)            :: HCLOUD   ! kind of cloud
                                                    ! paramerization
 
-INTEGER                   :: KMI      ! Model index 
+INTEGER                   :: KMI      ! Model index
 
 !
-INTEGER :: JRR           ! Loop index for the moist and scalar variables             
+INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
 !
 !
 REAL, DIMENSION(KLON,1,KLEV):: ZT,ZLV,ZLS,ZCPH
-REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D 
-REAL, DIMENSION(KLON,1):: ZDUM1D 
+REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D
+REAL, DIMENSION(KLON,1):: ZDUM1D
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values
@@ -168,11 +168,11 @@ REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !*       1.     PRELIMINARY COMPUTATIONS
-!   	        ------------------------
+!               ------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
@@ -203,7 +203,7 @@ PINPRH=0.
 ZT(:,:,:)= PTHT(:,:,:)*PEXNREF(:,:,:)
 ZLV(:,:,:)=XLVTT +(XCPV-XCL) *(ZT(:,:,:)-XTT)
 ZLS(:,:,:)=XLSTT +(XCPV-XCI) *(ZT(:,:,:)-XTT)
-ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1) 
+ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1)
 !
 !
 !*       3.     REMOVE NEGATIVE VALUES
@@ -216,12 +216,12 @@ IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
 
   DO JRR = 3,KRR
     SELECT CASE (JRR)
-      CASE(3,5,6,7) ! rain, snow, graupel and hail 
+      CASE(3,5,6,7) ! rain, snow, graupel and hail
 
         IF ( MINVAL( PRS(:,:,:,JRR)) < 0.0 ) THEN
 ! For AROME, we cannot use MAX_ll so that according to JPP's advises
 !  we only correct negative values but not the total mass
-! compute the total water mass computation 
+! compute the total water mass computation
 !
 !          ZMASSTOT = MAX( 0. , SUM( PRS(:,:,:,JRR) ))
 !
@@ -233,7 +233,7 @@ IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
 !
 !          ZMASSPOS = MAX(1.E-60,SUM( PRS(:,:,:,JRR) ))
 !
-! correct again in such a way to conserve the total mass 
+! correct again in such a way to conserve the total mass
 !
 !          ZRATIO = ZMASSTOT / ZMASSPOS
 !          PRS(:,:,:,JRR) = PRS(:,:,:,JRR) * ZRATIO
@@ -343,7 +343,7 @@ ELSE
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN     )          
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN     )
 ENDIF
 !-------------------------------------------------------------------------------
 !

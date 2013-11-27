@@ -22,8 +22,8 @@ MODULE MODD_UNIFACPARAM
 !       a transpose is needed in the unidriver C program for matrices A and NU
 !       in order to pass them properly into the Fortran unifac routine.
 !
-!revision History:  1. Developed by Betty Pun, AER, December, 1999 
-!	              under CARB funding
+!revision History:  1. Developed by Betty Pun, AER, December, 1999
+!                      under CARB funding
 !
 !**************************************************************************
 !

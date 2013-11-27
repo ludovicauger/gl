@@ -14,31 +14,31 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   PRIVATE :: PARTFUNC2
 
   !***************************************************************************
-  !Purpose: 
+  !Purpose:
   !Type A module: takes input of particle concentrations and returns
   !the values obtained after iterations
   !
-  !Preconditions: This subroutine is called from amain, and takes the 
+  !Preconditions: This subroutine is called from amain, and takes the
   !the qualified guesses for aerosol concentrations as input.
   !Hopefully it finds the solutions for aerosol/gas partitioning
   !
-  !Subroutines called: 
+  !Subroutines called:
   !unidriver and partition
-  !(unidriver is always called with all 7 molecules that may  be present) 
-  !		     
-  !Revisions: 1. Developed by Betty Pun, AER, Jan 99, under EPRI funding for 
+  !(unidriver is always called with all 7 molecules that may  be present)
+  !
+  !Revisions: 1. Developed by Betty Pun, AER, Jan 99, under EPRI funding for
   !              prototype SOA module with 2 condensable compounds (malic acid,
-  !	      glyoxalic acid) and water
+  !              glyoxalic acid) and water
   !
-  !	   2. Modified November 99 to accept 6 model compounds + water under
-  !	      CARB funding (for the list of condensables see main)
+  !           2. Modified November 99 to accept 6 model compounds + water under
+  !              CARB funding (for the list of condensables see main)
   !
-  !	   3. Modified treatment of negative test concentrations so that
-  !	      program does not exit prematurely.  B. Pun Jan 2000.
+  !           3. Modified treatment of negative test concentrations so that
+  !              program does not exit prematurely.  B. Pun Jan 2000.
   !**************************************************************************
 
   CONTAINS
-    
+
   SUBROUTINE TYPEA ( &
        AERO          & !I/O [ug/m3] aerosol phase concentrations
        ,GAS          & !O [ug/m3] gas phase concentrations
@@ -82,13 +82,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
     INTEGER                            :: ITER_IDX  ![idx] counter for number of iterations
     INTEGER, PARAMETER                 :: MAX_ITER=10 ![nbr] max number of iterations
 
-    !Allocate memory 
+    !Allocate memory
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:TYPEA',0,ZHOOK_HANDLE)
     ALLOCATE(X(SIZE(TEMPK,1),NBSPA+1))      !The extra component is water, could have used NMOL_A here
     ALLOCATE(X2(SIZE(TEMPK,1),NBSPA+1))     !The extra component is water, could have used NMOL_A here
     ALLOCATE(GAMMAR(SIZE(TEMPK,1),NBSPA+1)) !The extra component is water, could have used NMOL_A here
-    ALLOCATE(GAMMA(SIZE(TEMPK,1),NAAEROA))  
+    ALLOCATE(GAMMA(SIZE(TEMPK,1),NAAEROA))
     ALLOCATE(SI_A(SIZE(TEMPK,1),NFUNC_A,NFUNC_A)) !Temperature dependent factor for act. coeff
 
     IF(LPRINT)THEN
@@ -109,7 +109,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
          ,NFUNC_A                 & !I [nbr] number of functional group in mixture
          )
 
-    !Start the iterations to make sure things converge at this H+/LWC 
+    !Start the iterations to make sure things converge at this H+/LWC
     DO ITER_IDX = 1, MAX_ITER
 
        !Get the molar fraction of water
@@ -152,22 +152,22 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
           ENDDO !loop on ions
        ENDDO    !loop on main comp
 
-       ! calculate solute activity coefficient at infinite dilution 
-       ! according to the standard state of Raoults Law 
+       ! calculate solute activity coefficient at infinite dilution
+       ! according to the standard state of Raoults Law
        COMP_IDX = 1
        DO I=1,NBSPA
-          
+
           !Save the real value of "X"
-          TMPX(:) = X(:,I)  
+          TMPX(:) = X(:,I)
 
           !Set component "I" to a value of inifinte dilution
           X(:,I) =  TMOL(:) * TINY
-          
+
           !Make sure sum(X)=1 after modifying one value
           DO J=1,NBSPA+1
              X2(:,J) = X(:,J)/SUM(X(:,1:NBSPA+1))
           ENDDO
-          
+
           ! gamma (Raoults law std st) at infinite dilution */
           CALL ACT_COEFF_GET(            &
                NU_A                      &   !I [nbr] number of functional groups in molecule I
@@ -189,15 +189,15 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
              GAMMA(:,COMP_IDX)=      &  !Value for real "X" and Henry's law std. state
                   GAMMA(:,COMP_IDX)  &  !Value for real "X" and Raoult's law std. state
                   / GAMMAR(:,I)         !Value for dilute "X" and Raoult's law std. state
-             
+
              COMP_IDX=COMP_IDX+1
           ENDDO
-          
+
           !Set back X to the value before the "inifinite dilution" value
           X(:,I) = TMPX(:)
-          
+
        ENDDO !Loop on components
-       
+
        !Now that we have the gammas, and the mole fractions
        !we can have get the gas and aerosol partitioning in thermodynamic
        !equilibrium with these conditions
@@ -210,7 +210,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
             ,LWC              & !I [ug/m3] Liquid water content
             )
 
-       
+
        IF(LPRINT)THEN
        write(6,*)"*****************"
        write(6,'(a10,7e14.6)')"GAMMAR", GAMMAR
@@ -239,23 +239,23 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
              COMP_IDX=COMP_IDX+1
           ENDDO
        ENDDO
-       
+
        ACIDFRC=0.d0
        COMP_IDX=1
        DO I=1,NBSPA
           DO J=1,NKA(I)
-             
+
              IF(J.eq.1)THEN
                 XX=1.d0
              ELSE
                 XX=MWA(COMP_IDX-1)/MWA(COMP_IDX)
              ENDIF
-             
+
              ACIDFRC(:,I,J)=AERO(:,COMP_IDX)*XX/totAER(:,I)
              COMP_IDX=COMP_IDX+1
           ENDDO
        ENDDO
-       
+
        write(6,*)"%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%"
        write(6,*)"TYPE A TOTALS"
        write(6,*)
@@ -265,7 +265,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        write(6,'(a10,6e10.3)')"aerfrc",totAER/totA
        write(6,'(a10,6e10.3)')"diff",totA-totAER-GAS
        write(6,*)'%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%'
-       
+
        write(6,*)" TYPE A ACID FRACTIONS"
        do I=1,NBSPA
           write(6,'(a10,i5,3f12.5)')"frc : I ",I,acidfrc(:,I,1:3)
@@ -277,14 +277,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
     DEALLOCATE(GAMMAR)
     DEALLOCATE(GAMMA)
     DEALLOCATE(SI_A)
-    
+
 
   IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:TYPEA',1,ZHOOK_HANDLE)
   END SUBROUTINE TYPEA
 
 
   !****************************************************************************
-  
+
   SUBROUTINE PARTFUNC2(  &
        AERO              & !I/O [ug/m3] guessed aerosol concentration of main and sub components
        ,GAS              & !O [ug/m3] gas concentrations in eql with aerosol concentrations
@@ -293,18 +293,18 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        ,acHP             & !I [mol/kg_{water}] proton concentration
        ,LWC              & !I [ug/m3] Liquid water content
        )
-    
 
-    !Purpose: having guessed the aerosol phase concentrations, we want to check if this is 
-    !consistent with Henry's law equilibrium with gas phase. 
+
+    !Purpose: having guessed the aerosol phase concentrations, we want to check if this is
+    !consistent with Henry's law equilibrium with gas phase.
     !If the resulting gas phase concentration is too high, we have reduce the aerosol phase concentrations
 
-    !In amain we used K2=[HA-][H+]/[HA] where [X] represented concentrations of X. This was only 
+    !In amain we used K2=[HA-][H+]/[HA] where [X] represented concentrations of X. This was only
     !an approximation to get first guess. Here, we remember that [X] is ACTIVITY of X, and therefore
     ![X]=gamma_X*{X} where {X} is concentration
 
-    !The equations given on top of amain transforms to 
-    !We have the following equations: 
+    !The equations given on top of amain transforms to
+    !We have the following equations:
     !1) K(1) = H2A*gamma(1)/H2A(g)                      (Henry's law)
     !2) [H+]*[HA-]*gamma(2)/[H2A]/gamma(1) = K(2)       (acid dissociation)
     !3) [H+]*[A(2-)*gamma(3)]/[HA-]/gamma(2) = K(3)     (acid dissociation)
@@ -313,7 +313,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
     !1) K(1) = H2A*gamma(1)/H2A(g)    (Henry's law)
     !2) [H+]*[HA-]/[H2A] = K(2)       (acid dissociation)
     !3) [H+]*[A(2-)/[HA-] = K(3)      (acid dissociation)
-    
+
 
     !The mole balance:
     !totAER = H2A + HA- + A(2-)
@@ -324,7 +324,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
     !***********************************************************************************************
 
     IMPLICIT NONE
-    
+
     !INPUT
     REAL, DIMENSION(:,:), INTENT(IN)        :: totA      !I [ug/m3] total (gas+aerosol)
     REAL, DIMENSION(:,:), INTENT(IN)        :: GAMMA     !I [-] Henry's law std. state act. coefficients
@@ -358,17 +358,17 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
     IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:PARTFUNC2',0,ZHOOK_HANDLE)
     COMP_IDX = 1
     DO I=1,NBSPA
-       
+
        !***********PART 1**********************************************
        !Guess that the gas is the concentration in Henry's law equilibrium
        !Note that this IS the correct gas, given that our guess for aerosol is OK
        GAS_NEW1(:,I)=MIN(totA(:,I)-TINY, &                            !Total aerosol concentration
             AERO(:,COMP_IDX)*GAMMA(:,COMP_IDX)/(LWC(:)*K_A_298(COMP_IDX))) !Henry's law equilibrium
-       
+
        !At this point, get first totAER which is input aerosol concentration
        COMP_IDX2=COMP_IDX
        totAER_OLD(:,I)=AERO(:,COMP_IDX)
-       DO J=2,NKA(I)          
+       DO J=2,NKA(I)
           COMP_IDX2=COMP_IDX2 +1
           totAER_OLD(:,I) = totAER_OLD(:,I) + AERO(:,COMP_IDX2)*MWA(COMP_IDX)/MWA(COMP_IDX2)
        ENDDO
@@ -391,17 +391,17 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
        COMP_IDX2 = COMP_IDX       !counter for sub-components for which we sum
        DO J=2,NKA(I)
-          COMP_IDX2=COMP_IDX2 + 1                     
+          COMP_IDX2=COMP_IDX2 + 1
           THISTERM(:)=THISTERM(:)*K_A_298(COMP_IDX2)/acHP(:)*MWA(COMP_IDX2-1)/MWA(COMP_IDX2)
           NOMINATOR(:)=NOMINATOR(:) + THISTERM(:)
        ENDDO
-       
+
        !Get new aerosol concentration of main component
        !This IS the correct aerosol concentration given that the gas phase was OK
        !However, this aerosol concentration can differ from the orignal one
-       AERO_NEW(:,COMP_IDX) = totAER_NEW(:,I)/NOMINATOR(:) 
+       AERO_NEW(:,COMP_IDX) = totAER_NEW(:,I)/NOMINATOR(:)
        COMP_IDX = COMP_IDX +1
-       
+
        !Get aerosol concentrations of sub-components
        !Simply use equilibrium constants in aquous phase
        DO J=2,NKA(I)
@@ -417,7 +417,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        !**********************************************************************
 
        !Do an extra calculation here to make sure that the calculations don't oscillate
-       !Now, the aerosol concentration is the one in equilibrium with the gas phase (gas_new) 
+       !Now, the aerosol concentration is the one in equilibrium with the gas phase (gas_new)
        !Remember that GAS_NEW was obtained from Henry's law with guessed aerosol concentrations.
        !The aerosol concentrations are now reduced if the original guess was too high
 
@@ -427,7 +427,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
        !First: go back to main component
        COMP_IDX = COMP_IDX - NKA(I)
-       
+
        !Re-calculate gas using Henry' law
        GAS_NEW2(:,I)=MIN(totA(:,I)-TINY, &                                !Total aerosol concentration
             AERO_NEW(:,COMP_IDX)*GAMMA(:,COMP_IDX)/(LWC(:)*K_A_298(COMP_IDX)))  !Henry's law equilibrium
@@ -443,21 +443,21 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        GAS_NEW2(:,I)=GAS_NEW2(:,I)*totA(:,I)/totA_NEW(:,I)
 
        !write(6,'(a,i5,6f10.5)')"GAS_FRC A1",I,100.*(GAS_NEW2(:,I))/totA(:,I),(GAS_NEW2(:,I)+totAER_NEW(:,I))/totA(:,I)
-       
+
        !************END PART 2 ***************************************
 
        !***********PART 3*********************************************
        !Here we assume that both guesses for gas are OK
        !so we use the mean of them as the "true" answer
        !and obtain totAER from the mass balance again
-       
+
        GAS_NEW2(:,I)=0.5*(GAS_NEW2(:,I) + GAS_NEW1(:,I))
        totAER_NEW(:,I)=totA(:,I) - GAS_NEW2(:,I)           !Total aerosol obtained from mass balance
 
        !*********END PART 3*********************************************
 
        !**********PART 4 *********************************************
-       !Get the aerosol concentrations assuming that totAER_NEW is the true 
+       !Get the aerosol concentrations assuming that totAER_NEW is the true
        !total aerosol concentration
        !****************************************************************
 
@@ -466,14 +466,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        THISTERM(:)=1.d0
        COMP_IDX2 = COMP_IDX
        DO J=2,NKA(I)
-          COMP_IDX2=COMP_IDX2 + 1                     
+          COMP_IDX2=COMP_IDX2 + 1
           THISTERM(:)=THISTERM(:)*K_A_298(COMP_IDX2)/acHP(:)*MWA(COMP_IDX2-1)/MWA(COMP_IDX2)
           NOMINATOR(:)=NOMINATOR(:) + THISTERM(:)
        ENDDO
 
        !Get new aerosol concentration of main component
-       AERO_NEW(:,COMP_IDX) = totAER_NEW(:,I)/NOMINATOR(:) 
-     
+       AERO_NEW(:,COMP_IDX) = totAER_NEW(:,I)/NOMINATOR(:)
+
        !This is also the output
        AERO(:,COMP_IDX) = AERO_NEW(:,COMP_IDX)
 
@@ -482,9 +482,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
        !Get output aerosol concentrations of sub-components
        !Simply use equilibrium constants in aquous phase
-       
+
        DO J=2,NKA(I)
-          !New iterated concentrations of ions. 
+          !New iterated concentrations of ions.
           !Note that we skip activity coefficients from this calculations since
           !they are anyway equal for all ions which are "children" of same main comp
           AERO_NEW(:,COMP_IDX) = K_A_298(COMP_IDX) * AERO_NEW(:,COMP_IDX-1)/acHP(:)
@@ -507,10 +507,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
        !write(6,'(a,i5,6f10.5)')"GAS_FRC A2",I,100.*(GAS(:,I))/totA(:,I),(GAS(:,I)+totAER_NEW(:,I))/totA(:,I)
 
        !Set output gas concentration
-       
+
     ENDDO   !Loop on components
   IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:PARTFUNC2',1,ZHOOK_HANDLE)
   END SUBROUTINE PARTFUNC2
   !********************************************************************
-  
+
 END MODULE mode_typea

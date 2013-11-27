@@ -24,13 +24,13 @@
 !!    ------
 !!      Computations are done at every model level starting from bottom.
 !!      The use of masks allows to optimise the inner loops (horizontal loops).
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!     Module MODD_CONVPAREXT
 !!          JCVEXB, JCVEXT     ! extra levels on the vertical boundaries
-!!     
+!!
 !!    None
 !!
 !!    IMPLICIT ARGUMENTS
@@ -49,7 +49,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    26/03/96 
+!!      Original    26/03/96
 !!   Last modified  04/10/97
 !-------------------------------------------------------------------------------
 !
@@ -83,9 +83,9 @@ REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PZDDR ! initial value of  "
 REAL, DIMENSION(KLON),   INTENT(INOUT):: PTPR     ! total precipitation (kg/s)
 REAL, DIMENSION(KLON),   INTENT(INOUT):: PZTPR    ! initial value of "
 REAL, DIMENSION(KLON),   INTENT(INOUT):: PDTEVR   ! donwndraft evapor. (kg/s)
-REAL, DIMENSION(KLON),   INTENT(INOUT):: PZDTEVR  ! initial value of " 
+REAL, DIMENSION(KLON),   INTENT(INOUT):: PZDTEVR  ! initial value of "
 REAL, DIMENSION(KLON),   INTENT(INOUT):: PPRMELT  ! melting of precipitation
-REAL, DIMENSION(KLON),   INTENT(INOUT):: PZPRMELT ! initial value of " 
+REAL, DIMENSION(KLON),   INTENT(INOUT):: PZPRMELT ! initial value of "
 REAL, DIMENSION(KLON,KLEV),INTENT(INOUT)  :: PPRLFLX! liquid precip flux
 REAL, DIMENSION(KLON,KLEV),INTENT(INOUT)  :: PZPRLFL! initial value "
 REAL, DIMENSION(KLON,KLEV),INTENT(INOUT)  :: PPRSFLX! solid  precip flux
@@ -105,8 +105,8 @@ INTEGER :: JK                       ! vertical loop index
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_ADJUST',0,ZHOOK_HANDLE)
-IKB  = 1 + JCVEXB 
-IKE  = KLEV - JCVEXT 
+IKB  = 1 + JCVEXB
+IKE  = KLEV - JCVEXT
 !
 !
 !*       1.     Adjust mass flux by the factor PADJ to converge to
@@ -118,7 +118,7 @@ IKE  = KLEV - JCVEXT
           PTPR(:)     = PZTPR(:)      * PADJ(:)
 !
      DO JK = IKB + 1, IKE
-	  PUMF(:,JK)  = PZUMF(:,JK)   * PADJ(:)
+          PUMF(:,JK)  = PZUMF(:,JK)   * PADJ(:)
           PUER(:,JK)  = PZUER(:,JK)   * PADJ(:)
           PUDR(:,JK)  = PZUDR(:,JK)   * PADJ(:)
           PDMF(:,JK)  = PZDMF(:,JK)   * PADJ(:)

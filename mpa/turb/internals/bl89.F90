@@ -5,7 +5,7 @@
 !     #########################################################
 !
 !!****  *BL89* -
-!! 
+!!
 !!    PURPOSE
 !!    -------
 !!    This routine computes the mixing length from Bougeault-Lacarrere 89
@@ -28,7 +28,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	
+!!
 !!      J. Cuxart  INM and Meteo-France
 !!
 !!    MODIFICATIONS
@@ -38,14 +38,14 @@
 !!                  06/01/98 (V. Masson and P. Jabouille) optimization
 !!                  15/03/99 (V. Masson) new lup ldown averaging
 !!                  21/02/01 (P. Jabouille) improve vectorization
-!!                  2012-02 (Y. Seity) add possibility to run with 
+!!                  2012-02 (Y. Seity) add possibility to run with
 !!                            reversed vertical levels
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CONF, ONLY: CPROGRAM 
+USE MODD_CONF, ONLY: CPROGRAM
 USE MODD_CST
 USE MODD_CTURB
 USE MODD_PARAMETERS
@@ -56,7 +56,7 @@ IMPLICIT NONE
 !*       0.1   Declaration of arguments
 !              ------------------------
 !
-INTEGER,                  INTENT(IN)  :: KKA      !near ground array index  
+INTEGER,                  INTENT(IN)  :: KKA      !near ground array index
 INTEGER,                  INTENT(IN)  :: KKU      !uppest atmosphere array index
 INTEGER,                  INTENT(IN)  :: KKL      !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),   INTENT(IN)  :: PZZ
@@ -74,7 +74,7 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT) :: PLM       ! Mixing length
 !
 INTEGER :: IKB,IKE
 INTEGER :: IKT          ! array size in k direction
-INTEGER :: IKTB,IKTE    ! start, end of k loops in physical domain 
+INTEGER :: IKTB,IKTE    ! start, end of k loops in physical domain
 
 REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZVPT  ! Virtual Potential Temp at half levels
 REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZDELTVPT
@@ -200,7 +200,7 @@ DO JK=IKTB,IKTE
   ZINTE(:)=ZTKEM(:,JK)
   ZLWORK=0.
   ZTESTM=1.
-  DO JKK=JK,IKB,-KKL  
+  DO JKK=JK,IKB,-KKL
     IF(ZTESTM > 0.) THEN
       ZTESTM=0.
       DO J1D=1,IIU*IJU
@@ -216,7 +216,7 @@ DO JK=IKTB,IKTE
             ( ZG_O_THVREF(J1D,JK) * (ZVPT(J1D,JKK) - ZVPT(J1D,JK)) )**2      &
             + 2. * ZINTE(J1D) * ZG_O_THVREF(J1D,JK)                          &
                  * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK)   ))) /                 &
-        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK)) 
+        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK))
         ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*ZLWORK1+(1-ZTEST)*ZLWORK2)
         ZINTE(J1D) = ZINTE(J1D) - ZPOTE
       END DO
@@ -238,7 +238,7 @@ DO JK=IKTB,IKTE
   ZLWORK=0.
   ZTESTM=1.
 !
-  DO JKK=JK+KKL,IKE,KKL 
+  DO JKK=JK+KKL,IKE,KKL
     IF(ZTESTM > 0.) THEN
       ZTESTM=0.
       DO J1D=1,IIU*IJU
@@ -254,10 +254,10 @@ DO JK=IKTB,IKTE
             ( ZG_O_THVREF(J1D,JK) * (ZVPT(J1D,JKK-KKL) - ZVPT(J1D,JK)) )**2    &
             + 2. * ZINTE(J1D) * ZG_O_THVREF(J1D,JK)                          &
                  * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK) ))    ) /               &
-        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK) ) 
+        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK) )
         ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*ZLWORK1+(1-ZTEST)*ZLWORK2)
         ZINTE(J1D) = ZINTE(J1D) - ZPOTE
-      END DO 
+      END DO
     ENDIF
   END DO
 !
@@ -271,11 +271,11 @@ DO JK=IKTB,IKTE
     ZPOTE = ZLWORK1 / ZLWORK2
     ZLWORK2=1.d0 + ZPOTE**(2./3.)
     ZLM(J1D,JK) = Z2SQRT2*ZLWORK1/(ZLWORK2*SQRT(ZLWORK2))
-  END DO 
+  END DO
 
 ZLM(:,JK)=MAX(ZLM(:,JK),XLINI)
 
-!------------------------------------------------------------------------------- 
+!-------------------------------------------------------------------------------
 !*       8.  end of the loop on the vertical levels
 !            --------------------------------------
 !

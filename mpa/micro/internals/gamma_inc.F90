@@ -3,14 +3,14 @@
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
-!     
 !
-!!****  *GAMMA_INC * -  Generalized gamma  function  
-!!                   
+!
+!!****  *GAMMA_INC * -  Generalized gamma  function
+!!
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function is to compute the generalized 
+!       The purpose of this function is to compute the generalized
 !!   incomplete Gamma function of its argument.
 !!
 !!                             /X
@@ -37,7 +37,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	   Jean-Pierre Pinty *LA/OMP*
+!!     Jean-Pierre Pinty *LA/OMP*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -88,8 +88,8 @@ IF( (PX.LT.PA+1.0) ) THEN
     JN = JN + 1
     IF( JN.GT.ITMAX ) THEN
       PRINT *,' ARGUMENT "PA" IS TOO LARGE OR "ITMAX" IS TOO SMALL, THE      &
-        	  & INCOMPLETE GAMMA_INC FUNCTION CANNOT BE EVALUATED CORRECTLY  &
-        	  & BY THE SERIES METHOD'
+              & INCOMPLETE GAMMA_INC FUNCTION CANNOT BE EVALUATED CORRECTLY  &
+              & BY THE SERIES METHOD'
 !callabortstop
 CALL ABORT
       STOP
@@ -123,8 +123,8 @@ CALL ABORT
     JN = JN + 1
     IF( JN.GT.ITMAX ) THEN
       PRINT *,' ARGUMENT "PA" IS TOO LARGE OR "ITMAX" IS TOO SMALL, THE      &
-        	  & INCOMPLETE GAMMA_INC FUNCTION CANNOT BE EVALUATED CORRECTLY  &
-        	  & BY THE CONTINUOUS FRACTION METHOD'
+              & INCOMPLETE GAMMA_INC FUNCTION CANNOT BE EVALUATED CORRECTLY  &
+              & BY THE CONTINUOUS FRACTION METHOD'
 !callabortstop
 CALL ABORT
       STOP

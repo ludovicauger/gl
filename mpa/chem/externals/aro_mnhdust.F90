@@ -11,21 +11,21 @@ SUBROUTINE ARO_MNHDUST(KKL,KLON,KLEV,KSV,PTSTEP &
        ,PCGA_WVL    & !IO [-] assymetry factor for dust layer for all SW wavelength
        ,PTAUREL_WVL & !IO [-] opt.depth/opt.depth(550) for dust layer for all SWwvl
        ,PAER        & !IO [-]  ext coeff at 550 for dust layer
-       ,NDIAG       & !I [-] nb of diagnostics 
+       ,NDIAG       & !I [-] nb of diagnostics
        ,PPEZDIAG    & !IO [-] diag Nb/m3,ug/m3,rg(nb;um),rg(m;um),SSA,assym,AOD/550,mode & wvl
-	)
+        )
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-	
+
 !*** *ARO_MNHDUST*
 !
 !    PURPOSE
 !    -------
 
 !     Interface routine for initialisation of dust optical properties
-!     before radiation scheme call  
-  
+!     before radiation scheme call
+
 !     AUTHOR.
 !     -------
 !      Y. Seity (CNRM/GMAP)
@@ -42,14 +42,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 USE MODE_DUSTOPT, ONLY: DUSTOPT_GET
-USE MODE_DUST_PSD      ! include PPP2DUST             
+USE MODE_DUST_PSD      ! include PPP2DUST
 USE MODI_INIT_DUST
 USE MODI_SEDIM_DUST
 USE MODD_DUST          ! LDUST=.FALSE. ; NMODE_DST=3
 USE MODD_NSV, ONLY : NSV_DSTBEG, NSV_DSTEND
 
  IMPLICIT NONE
- 
+
 !INPUT
 INTEGER, INTENT(IN)   :: KKL      ! vertical levels ordering 1: MNH -1: ARPEGE
 INTEGER, INTENT(IN)   :: KLON     ! NPROMA under CPG
@@ -69,7 +69,7 @@ REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PPABST     !I [Pa] pressure
 REAL, DIMENSION(KLON,1,KLEV,KSV),INTENT(INOUT) :: PSVT !I [moments/molec_{air}] transported moments of dust
 REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PPIZA_WVL !O [-] SSA of dust layer for all SW wvl
 REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PCGA_WVL  !O [-] assym factor for dust layer for all SW
-REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PTAUREL_WVL !O [-] AOD/AOD(550) for dust layer for all SW 
+REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PTAUREL_WVL !O [-] AOD/AOD(550) for dust layer for all SW
 REAL, DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)   :: PPEZDIAG !O [-] Diagnostics table
 REAL, DIMENSION(KLON,KLEV),INTENT(INOUT)         :: PAER  !O [-] AOD/AOD(550) for dust layer for all SW wvl
 
@@ -136,20 +136,20 @@ ZCGAZ(:,:,:,:)=0.
 DO WVL_IDX=1,KSWB
 ! Ponderation of aerosol optical depht in case of explicit factor
 ! ti
-	ZTAUAZ(:,:,:,WVL_IDX) = ZTAUAZ(:,:,:,WVL_IDX)		 + &
-			        ZAER(:,:,:)          		 * &
-			        ZTAUREL_DST_TMP(:,:,:,WVL_IDX)
+            ZTAUAZ(:,:,:,WVL_IDX) = ZTAUAZ(:,:,:,WVL_IDX) + &
+                        ZAER(:,:,:)                       * &
+                        ZTAUREL_DST_TMP(:,:,:,WVL_IDX)
 ! wi*ti
-	ZPIZAZ(:,:,:,WVL_IDX) = ZPIZAZ(:,:,:,WVL_IDX)		 + &
-			        ZAER(:,:,:)                      * &
-			        ZTAUREL_DST_TMP(:,:,:,WVL_IDX)	 * & 
-		    	        ZPIZA_DST_TMP(:,:,:,WVL_IDX)
+            ZPIZAZ(:,:,:,WVL_IDX) = ZPIZAZ(:,:,:,WVL_IDX) + &
+                        ZAER(:,:,:)                       * &
+                        ZTAUREL_DST_TMP(:,:,:,WVL_IDX)    * &
+                        ZPIZA_DST_TMP(:,:,:,WVL_IDX)
 ! gi*wi*ti
         ZCGAZ(:,:,:,WVL_IDX) = ZCGAZ(:,:,:,WVL_IDX)              + &
                                ZAER(:,:,:)                       * &
                                ZTAUREL_DST_TMP(:,:,:,WVL_IDX)    * &
-                               ZPIZA_DST_TMP(:,:,:,WVL_IDX)	 * &
-			       ZCGA_DST_TMP(:,:,:,WVL_IDX)
+                               ZPIZA_DST_TMP(:,:,:,WVL_IDX)      * &
+                               ZCGA_DST_TMP(:,:,:,WVL_IDX)
 ENDDO
 ! Ponderation of assymetry factor
 ZCGAZ(:,:,:,:) = ZCGAZ(:,:,:,:) / ZPIZAZ(:,:,:,:)

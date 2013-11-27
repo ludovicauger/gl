@@ -12,10 +12,10 @@
 !
 !!**** Adjust up- and downdraft mass fluxes to be consistent with the
 !!     mass transport at the LFS given by the precipitation efficiency
-!!     relation. 
+!!     relation.
 !!
 !!
-!!    PURPOSE                                                       
+!!    PURPOSE
 !!    -------
 !!      The purpose of this routine is to adjust up- and downdraft mass
 !!      fluxes below the LFS to be consistent with the precipitation
@@ -25,12 +25,12 @@
 !!
 !!**  METHOD
 !!    ------
-!!      
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!     None
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -53,7 +53,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    07/11/95 
+!!      Original    07/11/95
 !!   Last modified  04/10/97
 !-------------------------------------------------------------------------------
 !
@@ -71,31 +71,31 @@ IMPLICIT NONE
 INTEGER,                    INTENT(IN) :: KLON  ! horizontal dimension
 INTEGER,                    INTENT(IN) :: KLEV  ! vertical dimension
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PPRES ! pressure (Pa)
-REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PURW  ! updraft total water (kg/kg) 
+REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PURW  ! updraft total water (kg/kg)
 REAL, DIMENSION(KLON),      INTENT(IN) :: PUTPR ! updraft  total precipit. (kg/s
 REAL, DIMENSION(KLON),      INTENT(IN) :: PPREF ! precipitation efficiency
 REAL, DIMENSION(KLON),      INTENT(IN) :: PMIXF ! critical mixed fraction at LCL
 INTEGER, DIMENSION(KLON),   INTENT(IN) :: KLCL  ! contains vert. index of LCL
 INTEGER, DIMENSION(KLON),   INTENT(IN) :: KCTL  ! contains vert. index of CTL
-INTEGER, DIMENSION(KLON),   INTENT(IN) :: KETL  ! contains vert. index of equilibrium 
-						! (zero buoyancy) level 
+INTEGER, DIMENSION(KLON),   INTENT(IN) :: KETL  ! contains vert. index of equilibrium
+                                                ! (zero buoyancy) level
 INTEGER, DIMENSION(KLON),  INTENT(INOUT) :: KLFS ! contains vert. index of LFS
 INTEGER, DIMENSION(KLON),  INTENT(INOUT) :: KDBL ! contains vert. index of DBL
 !
 REAL, DIMENSION(KLON),      INTENT(INOUT) :: PDTEVR ! total downdraft evaporation
-                                                    ! rate at LFS   
+                                                    ! rate at LFS
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDTEVRF! downdraft evaporation rate
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PUMF   ! updraft mass flux (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PUER   ! updraft entrainment (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PUDR   ! updraft detrainment (kg/s)
-REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PUPR   ! updraft  precipit. (kg/s)     
+REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PUPR   ! updraft  precipit. (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDMF   ! downdraft mass flux (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDER   ! downdraft entrainment (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDDR   ! downdraft detrainment (kg/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDTHL  ! downdraft enthalpy (J/kg)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT) :: PDRW   ! downdraft total water (kg/kg)
 !
-REAL, DIMENSION(KLON),     INTENT(OUT)   :: PTPR    ! total precipitation (kg/s) 
+REAL, DIMENSION(KLON),     INTENT(OUT)   :: PTPR    ! total precipitation (kg/s)
                                                  ! = downdraft precipitation
 !
 !*       0.2   Declarations of local variables :
@@ -106,7 +106,7 @@ INTEGER :: JI                   ! horizontal loop index
 !
 INTEGER, DIMENSION(KLON) :: IPRL
 REAL, DIMENSION(KLON)    :: ZWORK1, ZWORK2, ZWORK3,     &
-				    ZWORK4, ZWORK5, ZWORK6 ! work arrays
+                            ZWORK4, ZWORK5, ZWORK6 ! work arrays
 !
 !
 !-------------------------------------------------------------------------------
@@ -116,15 +116,15 @@ REAL, DIMENSION(KLON)    :: ZWORK1, ZWORK2, ZWORK3,     &
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONVECT_PRECIP_ADJUST',0,ZHOOK_HANDLE)
-IKB  = 1 + JCVEXB 
-IKE  = KLEV - JCVEXT 
+IKB  = 1 + JCVEXB
+IKE  = KLEV - JCVEXT
 IIE  = KLON
 JKT1 = MAXVAL( KLFS(:) )
 JKT2 = MAXVAL( KCTL(:) )
 JKT3 = MINVAL( KLCL(:) )
 !
 !
-!        1.    Set some output variables for columns where no downdraft 
+!        1.    Set some output variables for columns where no downdraft
 !              exists. Exit if there is no downdraft at all.
 !              --------------------------------------------------------
 !
@@ -133,14 +133,14 @@ PTPR(:) = 0.
 !
 WHERE ( PDTEVR(:) == 0. )
      PTPR(:)    = PUTPR(:)  ! no downdraft evaporation => no downdraft, all
-			    ! precipitation occurs in updraft
+                            ! precipitation occurs in updraft
 END WHERE
 IF ( COUNT( PDTEVR(:) > 0. ) == 0 )  THEN  ! exit routine if no downdraft exists
   IF (LHOOK) CALL DR_HOOK('CONVECT_PRECIP_ADJUST',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
-!*       2.     The total mass transported from the updraft to the down-  
+!*       2.     The total mass transported from the updraft to the down-
 !               draft at the LFS must be consistent with the three water
 !               budget terms :
 !               ---------------------------------------------------------
@@ -157,8 +157,8 @@ DO JI = 1, IIE
      ZWORK6(JI) = PDMF(JI,JK)
 END DO
 !
-!*       2.2    Some preliminar computations for downdraft = total 
-!               precipitation rate. The precipitation is evaluated in 
+!*       2.2    Some preliminar computations for downdraft = total
+!               precipitation rate. The precipitation is evaluated in
 !               a layer thickness DP=XUSRDPTH=165 hPa above the LCL.
 !               The difference between updraft precipitation and downdraft
 !               precipitation (updraft supply rate) is used to drive the
@@ -173,19 +173,19 @@ END DO
 PTPR(:) = 0.
 DO JK = JKT3, JKT2
     WHERE ( JK >= KLCL(:) .AND. PPRES(:,JK) >= ZWORK5(:) - XUSRDPTH )
-	PTPR(:) = PTPR(:) + PUPR(:,JK)
-	IPRL(:) = JK
+        PTPR(:) = PTPR(:) + PUPR(:,JK)
+        IPRL(:) = JK
     END WHERE
 END DO
 IPRL(:) = MIN( KETL(:), IPRL(:) )
 !
 DO JI = 1, IIE
      JK = IPRL(JI)
-     PTPR(JI) = PUMF(JI,JK+1) * PURW(JI,JK+1) + PTPR(JI) 
+     PTPR(JI) = PUMF(JI,JK+1) * PURW(JI,JK+1) + PTPR(JI)
 END DO
 !
 PTPR(:) = PPREF(:) * MIN( PUTPR(:), PTPR(:) )
-ZWORK4(:) = PUTPR(:) - PTPR(:) 
+ZWORK4(:) = PUTPR(:) - PTPR(:)
 !
 !
 !*       2.3    Total amount of precipitation that falls out of the up-
@@ -196,7 +196,7 @@ ZWORK4(:) = PUTPR(:) - PTPR(:)
 ZWORK5(:) = 0.
 DO JK = JKT3, JKT1
      WHERE ( JK >= KLCL(:) .AND. JK <= KLFS(:) )
-	   ZWORK5(:) = ZWORK5(:) +  PUPR(:,JK)
+        ZWORK5(:) = ZWORK5(:) +  PUPR(:,JK)
      END WHERE
 END DO
 !
@@ -209,39 +209,39 @@ END DO
 !
 !*       2.4    Increase the first guess downdraft mass flux to satisfy
 !               precipitation efficiency relation.
-!               If downdraft does not evaporate any water at the DBL for  
-!               the specified relative humidity, or if the corrected mass 
+!               If downdraft does not evaporate any water at the DBL for
+!               the specified relative humidity, or if the corrected mass
 !               flux at the LFS is positive no downdraft is allowed
 !               ---------------------------------------------------------
-!    
 !
-!ZWORK1(:) = ZWORK4(:) / ( ZWORK1(:) + ZWORK2(:) + 1.E-8 ) 
+!
+!ZWORK1(:) = ZWORK4(:) / ( ZWORK1(:) + ZWORK2(:) + 1.E-8 )
 ZWORK1(:) = -ZWORK4(:) / ( -ZWORK1(:) + ZWORK2(:) + 1.E-8 )
 ZWORK2(:) = ZWORK1(:) / MIN( -1.E-1, ZWORK6(:) ) ! ratio of budget consistent to actual DMF
 !
 ZWORK3(:) = 1.
 ZWORK6(:) = 1.
-WHERE ( ZWORK1(:) > 0. .OR. PDTEVR(:) < 1. ) 
+WHERE ( ZWORK1(:) > 0. .OR. PDTEVR(:) < 1. )
    KDBL(:)   = IKB
    KLFS(:)   = IKB
-   PDTEVR(:) = 0. 
+   PDTEVR(:) = 0.
    ZWORK2(:) = 0.
    ZWORK3(:) = 0.
    ZWORK6(:) = 0.
 END WHERE
 !
-DO JK = IKB, JKT1   
+DO JK = IKB, JKT1
      PDMF(:,JK)  = PDMF(:,JK)  * ZWORK2(:)
-     PDER(:,JK)  = PDER(:,JK)  * ZWORK2(:)  
-     PDDR(:,JK)  = PDDR(:,JK)  * ZWORK2(:)  
-   PDTEVRF(:,JK) = PDTEVRF(:,JK)* ZWORK2(:)  
-     PDRW(:,JK)  = PDRW(:,JK)  * ZWORK3(:)  
-     PDTHL(:,JK) = PDTHL(:,JK) * ZWORK3(:)  
-END DO     
+     PDER(:,JK)  = PDER(:,JK)  * ZWORK2(:)
+     PDDR(:,JK)  = PDDR(:,JK)  * ZWORK2(:)
+   PDTEVRF(:,JK) = PDTEVRF(:,JK)* ZWORK2(:)
+     PDRW(:,JK)  = PDRW(:,JK)  * ZWORK3(:)
+     PDTHL(:,JK) = PDTHL(:,JK) * ZWORK3(:)
+END DO
 ZWORK4(:) = ZWORK2(:)
 !
 !
-!*       3.     Increase updraft mass flux, mass detrainment rate, and water  
+!*       3.     Increase updraft mass flux, mass detrainment rate, and water
 !               substance detrainment rates to be consistent with the transfer
 !               of the estimated mass from the up- to the downdraft at the LFS
 !               --------------------------------------------------------------
@@ -249,8 +249,8 @@ ZWORK4(:) = ZWORK2(:)
 DO JI = 1, IIE
     JK = KLFS(JI)
     ZWORK2(JI) = ( 1. - ZWORK6(JI) ) + ZWORK6(JI) *                   &
-		  ( PUMF(JI,JK) - ( 1. - PMIXF(JI) ) * ZWORK1(JI) ) / &
-		  MAX( 1.E-1, PUMF(JI,JK) )
+                  ( PUMF(JI,JK) - ( 1. - PMIXF(JI) ) * ZWORK1(JI) ) / &
+                    MAX( 1.E-1, PUMF(JI,JK) )
 END DO
 !
 !
@@ -258,10 +258,10 @@ JKT1  = MAXVAL( KLFS(:) )  ! value of KLFS might have been reset to IKB above
 DO JK = IKB, JKT1
     DO JI = 1, IIE
       IF ( JK <= KLFS(JI) ) THEN
-	PUMF(JI,JK)  = PUMF(JI,JK)  * ZWORK2(JI) 
-	PUER(JI,JK)  = PUER(JI,JK)  * ZWORK2(JI)
-	PUDR(JI,JK)  = PUDR(JI,JK)  * ZWORK2(JI)
-	PUPR(JI,JK)  = PUPR(JI,JK)  * ZWORK2(JI)
+        PUMF(JI,JK)  = PUMF(JI,JK)  * ZWORK2(JI)
+        PUER(JI,JK)  = PUER(JI,JK)  * ZWORK2(JI)
+        PUDR(JI,JK)  = PUDR(JI,JK)  * ZWORK2(JI)
+        PUPR(JI,JK)  = PUPR(JI,JK)  * ZWORK2(JI)
       END IF
     END DO
 END DO

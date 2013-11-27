@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE CH_AQUA (TEMP, P, LWC,                         &
-			  H2O2, O3, SO2, CO2, HNO3, H2SO4, NH3, &
-			  PFRAC, PPH, POX                       )
+                          H2O2, O3, SO2, CO2, HNO3, H2SO4, NH3, &
+                          PFRAC, PPH, POX                       )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################################
@@ -23,9 +23,9 @@ REAL, INTENT(IN) :: H2O2, O3, SO2, CO2, HNO3, H2SO4, NH3
                          ! total concentration of these chemical species
 REAL, INTENT(INOUT)               :: PPH        ! pH of the droplets
 REAL, INTENT(OUT), DIMENSION(3,4) :: PFRAC      ! fraction of each dissolved
-						! species in the four states
-REAL, INTENT(OUT), DIMENSION(2)   :: POX        ! SO2 oxidation by O3 
-						! and H2O2
+                                                ! species in the four states
+REAL, INTENT(OUT), DIMENSION(2)   :: POX        ! SO2 oxidation by O3
+                                                ! and H2O2
 !=======================================================================
 !=======================================================================
 !!

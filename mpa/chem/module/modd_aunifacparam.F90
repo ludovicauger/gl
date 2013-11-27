@@ -22,12 +22,12 @@ module modd_aunifacparam
 !       a transpose is needed in the unidriver C program for matrices A and NU
 !       in order to pass them properly into the Fortran unifac routine.
 !
-!revision History:  1. Developed by Betty Pun, AER, December, 1999 
-!	              under CARB funding
+!revision History:  1. Developed by Betty Pun, AER, December, 1999
+!                      under CARB funding
 !
 !**************************************************************************/
 
-!/* no. of molecules */  	
+!/* no. of molecules */
 integer, parameter ::  NMOL_AQ = NBSP + 1
 
 !/* no. of functional groups */
@@ -46,7 +46,7 @@ REAL, DIMENSION(NFUNC_AQ) :: QG_AQ
 
 !/* no. of groups in each molecule*/
 INTEGER, DIMENSION(NMOL_AQ, NFUNC_AQ)  ::  NU_AQ
-  
+
 !Interaction parameters between different groups
 REAL, DIMENSION(NFUNC_AQ,NFUNC_AQ)  :: A_AQ
 

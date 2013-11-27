@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE INI_WET_DEP 
+      SUBROUTINE INI_WET_DEP
 !     ###########################################################
 !
 !!****  *INI_RAIN_ICE * - initialize the constants necessary for the warm and
@@ -7,12 +7,12 @@
 !!
 !!    PURPOSE
 !!    -------
-!!      The purpose of this routine is to initialize the constants used to 
-!!    resolve the mixed phase microphysical scheme. The collection kernels of 
+!!      The purpose of this routine is to initialize the constants used to
+!!    resolve the mixed phase microphysical scheme. The collection kernels of
 !!    the precipitating particles are recomputed if necessary if some parameters
 !!    defining the ice categories have been modified. The number of small
 !!    time steps leading to stable scheme for the rain, ice, snow and ggraupeln
-!!    sedimentation is also computed (time-splitting technique).     
+!!    sedimentation is also computed (time-splitting technique).
 !!
 !!**  METHOD
 !!    ------
@@ -22,12 +22,12 @@
 !!    sedimentation is fulfilled for a Raindrop maximal fall velocity equal
 !!    VTRMAX. The parameters defining the collection kernels are read and are
 !!    checked against the new ones. If any change occurs, these kernels are
-!!    recomputed and their numerical values are written in the output listiing. 
+!!    recomputed and their numerical values are written in the output listiing.
 !!
 !!    EXTERNAL
 !!    --------
 !!      GAMMA    :  gamma function
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -79,7 +79,7 @@ IMPLICIT NONE
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER :: IKB                ! Coordinates of the first physical 
+INTEGER :: IKB                ! Coordinates of the first physical
                               ! points along z
 INTEGER :: J1,J2              ! Internal loop indexes
 REAL :: ZT                    ! Work variable
@@ -105,7 +105,7 @@ REAL     :: ZGAMC,ZGAMC2 ! parameters
                     ! involving various moments of the generalized gamma law
 REAL     :: ZFACT_NUCL! Amplification factor for the minimal ice concentration
 REAL     :: ZXR     ! Value of x_r in N_r = C_r lambda_r ** x_r
-!  
+!
 INTEGER  :: KND
 INTEGER  :: KACCLBDAS,KACCLBDAR,KDRYLBDAG,KDRYLBDAS,KDRYLBDAR
 INTEGER  :: KWETLBDAS,KWETLBDAG,KWETLBDAH
@@ -141,7 +141,7 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !*       2.     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!               ------------------------------
 !
 !
 !*       2.1    Cloud droplet and Raindrop characteristics
@@ -229,7 +229,7 @@ XC1H = 1./2.
 !-------------------------------------------------------------------------------
 !
 !*       3.     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!               ----------------------------------------
 !
 !
 !        3.1    Cloud droplet distribution
@@ -309,7 +309,7 @@ XCONC_URBAN=5E8 ! 500/cm3
 !-------------------------------------------------------------------------------
 !
 !*       4.     CONSTANTS FOR THE SEDIMENTATION
-!   	        -------------------------------
+!               -------------------------------
 !
 !
 !*       4.1    Exponent of the fall-speed air density correction
@@ -355,7 +355,7 @@ XFSEDH  = XCH*XAH*XCCH*MOMG(XALPHAH,XNUH,XBH+XDH)*                         &
 !-------------------------------------------------------------------------------
 !
 !*       5.     CONSTANTS FOR THE SLOW COLD PROCESSES
-!      	        -------------------------------------
+!               -------------------------------------
 !
 !
 !*       5.1    Constants for ice nucleation
@@ -405,13 +405,13 @@ XEXIAGGS = XCXS-XDS-2.0
 !-------------------------------------------------------------------------------
 !
 !*       6.     CONSTANTS FOR THE SLOW WARM PROCESSES
-!   	        -------------------------------------
+!               -------------------------------------
 !
 !
 !*       6.1    Constants for the cloud droplets autoconversion
 !
 XTIMAUTC = 1.E-3
-XCRIAUTC = 0.5E-3 
+XCRIAUTC = 0.5E-3
 !
 !*       6.2    Constants for the accretion of cloud droplets by raindrops
 !
@@ -433,16 +433,16 @@ CONTAINS
 
 !
 !*       11.    INTERNAL FUNCTIONS
-!   	        -------------------
+!               -------------------
 !
 !
 !*       11.1   p_moment of the Generalized GAMMA function
 !
-REAL FUNCTION MOMG(ZALPHA,ZNU,ZP) 
+REAL FUNCTION MOMG(ZALPHA,ZNU,ZP)
 
   IMPLICIT NONE
   REAL :: ZALPHA,ZNU,ZP
-  
+
   MOMG = GAMMA(ZNU+ZP/ZALPHA)/GAMMA(ZNU)
 
 END FUNCTION MOMG

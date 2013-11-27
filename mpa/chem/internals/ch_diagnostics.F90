@@ -65,7 +65,7 @@ REAL, DIMENSION(:,:,:),ALLOCATABLE    :: ZTERMS       ! dito
 !INTEGER, DIMENSION(2, NNONZEROTERMS) :: IINDEX       ! indices of non-zero terms
 INTEGER, DIMENSION(:,:),ALLOCATABLE   :: IINDEX       ! indices of non-zero terms
 !
-! Allocate local arrays 
+! Allocate local arrays
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CH_DIAGNOSTICS',0,ZHOOK_HANDLE)
 ALLOCATE(ZRATE(KVECNPT,NREAC))
@@ -98,7 +98,7 @@ WRITE(NDIAGIO,CDIAGFORMAT) XTSIMUL, &
                                (ZPROD(1,JI), JI = 1, NEQ),           &
                                (ZLOSS(1,JI), JI = 1, NEQ),           &
                                (ZTERMS(1,IINDEX(1,JI),IINDEX(2,JI)), &
-					   JI = 1, NNONZEROTERMS)
+                                JI = 1, NNONZEROTERMS)
 !
 DEALLOCATE(ZPROD, ZLOSS)
 DEALLOCATE(ZTERMS)

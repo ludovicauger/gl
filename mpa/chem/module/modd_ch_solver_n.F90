@@ -18,7 +18,7 @@
 !!    -------------
 !!    Original 02/03/95
 !!    27/07/96 (K. Suhre) restructured
-!!    01/08/01 (C. Mari)  change routine to $n 
+!!    01/08/01 (C. Mari)  change routine to $n
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -40,7 +40,7 @@ TYPE CH_SOLVER_t
 !*       0.2  parameters for LinSSA solver
 !
   INTEGER                  :: NSSA = 0  ! number of variables to be treated
-				      ! as "steady state"
+                                        ! as "steady state"
 !JUAN
   INTEGER, DIMENSION(:), POINTER  :: NSSAINDEX => NULL() ! index set of steady state variables
 !JUAN
@@ -48,39 +48,39 @@ TYPE CH_SOLVER_t
 !*       0.3  tolerances (used by NAG and SVODE solvers)
 !
   REAL :: XRTOL = 0.001 ! relative tolerance for SVODE
-		      ! and D02EAF,D02EBF,D02NBF
+                        ! and D02EAF,D02EBF,D02NBF
                       !
   REAL :: XATOL = 0.1   ! absolute tolerance for SVODE
-		      ! and D02NBF
+                        ! and D02NBF
 !
 !*       0.4  parameters for NAG's D02EBF solver
 !
   INTEGER :: NRELAB = 2 ! choose relative error:
-                      ! 1 for correct decimal places 
-		      ! 2 for correct significant digits 
-		      ! 0 for a mixture
+                      ! 1 for correct decimal places
+                      ! 2 for correct significant digits
+                      ! 0 for a mixture
 !
 !*       0.5  parameters for SVODE and NAG's D02EBF/D02NBF solvers
 !
   INTEGER :: NPED   = 1 ! calculation of the Jacobian matric:
-		      ! 0 for numerical Jacobian
-		      ! 1 for analytical Jacobian (using subroutine CH_JAC)
+                      ! 0 for numerical Jacobian
+                      ! 1 for analytical Jacobian (using subroutine CH_JAC)
 !
 !*       0.6  parameters for NAG's D02NBF solver
 !
   INTEGER     :: NMAXORD = 5   ! maximum order for the BDF method (0<NMAXORD<=5)
   LOGICAL     :: LPETZLD = .TRUE. ! perform Petzold local error test (recommended)
   CHARACTER*1 :: CMETHOD = "N" ! method to use non-linear system
-			     ! N or D for modified Newton iteration
+                             ! N or D for modified Newton iteration
                              ! F for functional iteration
   CHARACTER*1 :: CNORM = "A"   ! type of norm to be used
                              ! A or D for averaged L2 norm
-			     ! M for maximum norm
+                             ! M for maximum norm
   INTEGER     :: NTRACE = 0    ! level of output from D02NBF
-			     ! -1 (no output) <= NTRACE <= 3 (maximum)
-			     !  0 only warnings are printed
-			     ! >0 details on Jacobian entries, nonlinear
-			     !    iteration and time integration are given
+                             ! -1 (no output) <= NTRACE <= 3 (maximum)
+                             !  0 only warnings are printed
+                             ! >0 details on Jacobian entries, nonlinear
+                             !    iteration and time integration are given
 !
 !*       0.7  parameters for CRANCK solver
 !

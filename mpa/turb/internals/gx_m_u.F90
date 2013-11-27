@@ -4,56 +4,56 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################
 !
-!!****  *GX_M_U * - Compute the gradient along x for a variable localized at 
+!!****  *GX_M_U * - Compute the gradient along x for a variable localized at
 !!                  a mass point
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this routine is to compute a gradient along x 
+!       The purpose of this routine is to compute a gradient along x
 !     direction for a field PY localized at a mass point. The result PGX_M_U
 !     is localized at a x-flux point (u point).
 !
 !                    (           ____________z )
 !                    (               ________x )
-!                 1  (                dzm(PY)  ) 
+!                 1  (                dzm(PY)  )
 !   PGX_M_U =   ---- (dxm(PY) - d*zx --------  )
-!               d*xx (                 d*zz    )     
+!               d*xx (                 d*zz    )
 !
-!       
+!
 !
 !!**  METHOD
 !!    ------
-!!      We employ the Shuman operators to compute the derivatives and the 
+!!      We employ the Shuman operators to compute the derivatives and the
 !!    averages. The metric coefficients PDXX,PDZX,PDZZ are dummy arguments.
 !!
 !!
 !!    EXTERNAL
 !!    --------
-!!      FUNCTION DXM: compute a finite difference along the x direction for 
+!!      FUNCTION DXM: compute a finite difference along the x direction for
 !!      a variable at a mass localization
-!!      FUNCTION DZM: compute a finite difference along the y direction for 
+!!      FUNCTION DZM: compute a finite difference along the y direction for
 !!      a variable at a mass localization
-!!      FUNCTION MXM: compute an average in the x direction for a variable  
+!!      FUNCTION MXM: compute an average in the x direction for a variable
 !!      at a mass localization
-!!      FUNCTION MZF: compute an average in the z direction for a variable 
+!!      FUNCTION MZF: compute an average in the z direction for a variable
 !!      at a flux side
 !!
 !!    IMPLICIT ARGUMENTS
-!!    ------------------ 
+!!    ------------------
 !!      MODD_CONF : LFLAT
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation (function GX_M_U)
-!!      
+!!
 !!
 !!    AUTHOR
 !!    ------
-!!	P. Hereil and J. Stein       * Meteo France *
+!!      P. Hereil and J. Stein       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original           05/07/94 
+!!      Original           05/07/94
 !!      Modification       16/03/95  change the order of the arguments
 !!                         19/07/00  add the LFLAT switch  + inlining(J. Stein)
 !!                         20/08/00  optimization (J. Escobar)
@@ -74,7 +74,7 @@ IMPLICIT NONE
 INTEGER,                INTENT(IN)  :: KKA, KKU ! near ground and uppest atmosphere array indexes
 INTEGER,                INTENT(IN)  :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDXX                   ! d*xx
-REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZX                   ! d*zx 
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZX                   ! d*zx
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZZ                   ! d*zz
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)                :: PY       ! variable at mass
@@ -85,7 +85,7 @@ INTEGER  IIU,IKU,JI,JK
 !
 INTEGER :: JJK,IJU
 INTEGER :: JIJK,JIJKOR,JIJKEND
-INTEGER :: JI_1JK, JIJK_1, JI_1JK_1, JIJKP1, JI_1JKP1 
+INTEGER :: JI_1JK, JIJK_1, JI_1JK_1, JIJKP1, JI_1JKP1
 !
 !
 !-------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ IF (LHOOK) CALL DR_HOOK('GX_M_U',0,ZHOOK_HANDLE)
 IIU=SIZE(PY,1)
 IJU=SIZE(PY,2)
 IKU=SIZE(PY,3)
-IF (.NOT. LFLAT) THEN 
+IF (.NOT. LFLAT) THEN
 ! PGX_M_U = (   DXM(PY)  -  MZF (   MXM(  DZM(PY) /PDZZ  ) * PDZX   )   )/PDXX
 !!  DO JK=1+JPVEXT_TURB,IKU-JPVEXT_TURB
 !!    DO JI=1+JPHEXT,IIU
@@ -138,7 +138,7 @@ IF (.NOT. LFLAT) THEN
 
 !
   DO JI=1+JPHEXT,IIU
-    PGX_M_U(JI,:,KKU)=  ( PY(JI,:,KKU)-PY(JI-1,:,KKU)  )  / PDXX(JI,:,KKU) 
+    PGX_M_U(JI,:,KKU)=  ( PY(JI,:,KKU)-PY(JI-1,:,KKU)  )  / PDXX(JI,:,KKU)
     PGX_M_U(JI,:,KKA)=  -999.
   END DO
 !
@@ -149,7 +149,7 @@ ELSE
                              / PDXX(1+JPHEXT:IIU,:,:)
 !
   PGX_M_U(1,:,:)=PGX_M_U(IIU-2*JPHEXT+1,:,:)
-ENDIF  
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

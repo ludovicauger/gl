@@ -9,12 +9,12 @@
 !!
 !!    PURPOSE
 !!    -------
-!!      The purpose of this routine is to initialize the constants used to 
-!!    resolve the mixed phase microphysical scheme. The collection kernels of 
+!!      The purpose of this routine is to initialize the constants used to
+!!    resolve the mixed phase microphysical scheme. The collection kernels of
 !!    the precipitating particles are recomputed if necessary if some parameters
 !!    defining the ice categories have been modified. The number of small
 !!    time steps leading to stable scheme for the rain, ice, snow and ggraupeln
-!!    sedimentation is also computed (time-splitting technique).     
+!!    sedimentation is also computed (time-splitting technique).
 !!
 !!**  METHOD
 !!    ------
@@ -24,12 +24,12 @@
 !!    sedimentation is fulfilled for a Raindrop maximal fall velocity equal
 !!    VTRMAX. The parameters defining the collection kernels are read and are
 !!    checked against the new ones. If any change occurs, these kernels are
-!!    recomputed and their numerical values are written in the output listiing. 
+!!    recomputed and their numerical values are written in the output listiing.
 !!
 !!    EXTERNAL
 !!    --------
 !!      GAMMA    :  gamma function
-!!     
+!!
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
@@ -109,7 +109,7 @@ INTEGER,                 INTENT(OUT):: KSPLITR   ! Number of small time step
                                                  ! integration for  rain
                                                  ! sedimendation
 !
-REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step 
+REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step
 !
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
@@ -119,7 +119,7 @@ CHARACTER (LEN=4), INTENT(IN)       :: HCLOUD    ! Indicator of the cloud scheme
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER :: IKB                ! Coordinates of the first physical 
+INTEGER :: IKB                ! Coordinates of the first physical
                               ! points along z
 INTEGER :: J1,J2              ! Internal loop indexes
 REAL :: ZT                    ! Work variable
@@ -144,7 +144,7 @@ REAL     :: ZGAMC,ZGAMC2 ! parameters
                     ! involving various moments of the generalized gamma law
 REAL     :: ZFACT_NUCL! Amplification factor for the minimal ice concentration
 REAL     :: ZXR     ! Value of x_r in N_r = C_r lambda_r ** x_r
-!  
+!
 INTEGER  :: KND
 INTEGER  :: KACCLBDAS,KACCLBDAR,KDRYLBDAG,KDRYLBDAS,KDRYLBDAR
 INTEGER  :: KWETLBDAS,KWETLBDAG,KWETLBDAH
@@ -164,7 +164,7 @@ REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
 !
 !
 !*       0.     FUNCTION STATEMENTS
-!   	        -------------------
+!               -------------------
 !
 !
 !*       0.1    p_moment of the Generalized GAMMA function
@@ -183,7 +183,7 @@ IF (CSEDIM == 'SPLI') THEN
   ZVTRMAX = 40.
  ELSE IF (HCLOUD == 'ICE3') THEN
   ZVTRMAX = 10.
- END IF 
+ END IF
 END IF
 !
 !*       1.2    Compute the number of small time step integration
@@ -207,7 +207,7 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !*       2.     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!               ------------------------------
 !
 !
 !*       2.1    Cloud droplet and Raindrop characteristics
@@ -239,7 +239,7 @@ XC1R = 1./2.
 SELECT CASE (CPRISTINE_ICE)
   CASE('PLAT')
     XAI = 0.82      ! Plates
-    XBI = 2.5       ! Plates 
+    XBI = 2.5       ! Plates
     XC_I = 800.     ! Plates
     XDI = 1.0       ! Plates
     XC1I = 1./XPI   ! Plates
@@ -248,7 +248,7 @@ SELECT CASE (CPRISTINE_ICE)
     XBI = 1.7       ! Columns
     XC_I = 2.1E5    ! Columns
     XDI = 1.585     ! Columns
-    XC1I = 0.8      ! Columns 
+    XC1I = 0.8      ! Columns
   CASE('BURO')
     XAI = 44.0      ! Bullet rosettes
     XBI = 3.0       ! Bullet rosettes
@@ -324,7 +324,7 @@ XC1H = 1./2.
 !-------------------------------------------------------------------------------
 !
 !*       3.     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!               ----------------------------------------
 !
 !
 !        3.1    Cloud droplet distribution
@@ -410,7 +410,7 @@ XCONC_URBAN=5E8 ! 500/cm3
 !-------------------------------------------------------------------------------
 !
 !*       4.     CONSTANTS FOR THE SEDIMENTATION
-!   	        -------------------------------
+!               -------------------------------
 !
 !
 !*       4.1    Exponent of the fall-speed air density correction
@@ -464,7 +464,7 @@ XFSEDH  = XCH*XAH*XCCH*MOMG(XALPHAH,XNUH,XBH+XDH)*                         &
 !-------------------------------------------------------------------------------
 !
 !*       5.     CONSTANTS FOR THE SLOW COLD PROCESSES
-!      	        -------------------------------------
+!               -------------------------------------
 !
 !
 !*       5.1    Constants for ice nucleation
@@ -573,13 +573,13 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !*       6.     CONSTANTS FOR THE SLOW WARM PROCESSES
-!   	        -------------------------------------
+!               -------------------------------------
 !
 !
 !*       6.1    Constants for the cloud droplets autoconversion
 !
 XTIMAUTC = 1.E-3
-XCRIAUTC = 0.5E-3 
+XCRIAUTC = 0.5E-3
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
@@ -604,7 +604,7 @@ XEX1EVAR = -1.0-0.5*(XDR+3.0)
 !-------------------------------------------------------------------------------
 !
 !*       7.     CONSTANTS FOR THE FAST COLD PROCESSES FOR THE AGGREGATES
-!	        --------------------------------------------------------
+!               --------------------------------------------------------
 !
 !
 !*       7.1    Constants for the riming of the aggregates

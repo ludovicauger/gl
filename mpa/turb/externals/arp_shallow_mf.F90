@@ -7,21 +7,21 @@
 
 !     ##########################################################################
 !
-!!****  * -  interface to call SHALLOW_MF : 
+!!****  * -  interface to call SHALLOW_MF :
 !!             computation of turbulence "mass flux" fluxes and their divergence
 !!
 !!
 !!
 !!    PURPOSE
 !!    -------
-!!      
-!!     
+!!
+!!
 !!
 !!
 !!**  METHOD
 !!    ------
-!!      
-!!      
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -30,7 +30,7 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
-!!    REFERENCE 
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation ARPEGE
@@ -44,7 +44,7 @@
 !!      Original    11/2010
 !!      S. Riette shallow_mf now outputs ice cloud
 !!      S. Riette Jan 2012: support for both order of vertical levels
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -64,15 +64,15 @@ IMPLICIT NONE
 !
 !
 !
-                                                   
+
 INTEGER,                  INTENT(IN)   :: KIDIA
-INTEGER,                  INTENT(IN)   :: KFDIA                                                   
+INTEGER,                  INTENT(IN)   :: KFDIA
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels (bottom of atmosphere in ARP)
 INTEGER,                  INTENT(IN)   :: KTDIA    !Top of atmosphere in ARPEGE
-REAL,                     INTENT(IN)   :: TSPHY   ! Time step 
+REAL,                     INTENT(IN)   :: TSPHY   ! Time step
 
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries
 REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PR   ! Air gaz constant
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PCP  ! Cp
@@ -98,7 +98,7 @@ REAL, DIMENSION(KLON,KLEV)  ,   INTENT(INOUT)   :: PQLI
 REAL, DIMENSION(KLON,KLEV)  ,   INTENT(INOUT)   :: PNEB
 
 !
-! normal surface fluxes of theta and Rv 
+! normal surface fluxes of theta and Rv
 REAL, DIMENSION(KLON),          INTENT(IN)   ::  PSFTH,PSFRV
 !   prognostic variables at t- deltat
 !
@@ -107,9 +107,9 @@ REAL, DIMENSION(KLON),          INTENT(IN)   ::  PSFTH,PSFRV
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER :: JRR           ! Loop index for the moist          
+INTEGER :: JRR           ! Loop index for the moist
 INTEGER :: IIB           ! Define the physical domain
-INTEGER :: IIE           !   
+INTEGER :: IIE           !
 INTEGER :: IJB           !
 INTEGER :: IJE           !
 INTEGER :: IKA
@@ -123,8 +123,8 @@ INTEGER :: IKRI           !
 INTEGER :: JI, JJ, JL, JK, JLON, JLEV !
 INTEGER ::II, IUSCM, IKK, ILEV
 INTEGER :: ISV_LGBEG, ISV_LGEND, ITCOUNT
-INTEGER, DIMENSION(KIDIA:KFDIA)    :: IKLCL,IKETL,IKCTL 
-REAL,DIMENSION(KIDIA:KFDIA,KLEV+2) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF 
+INTEGER, DIMENSION(KIDIA:KFDIA)    :: IKLCL,IKETL,IKCTL
+REAL,DIMENSION(KIDIA:KFDIA,KLEV+2) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF
 REAL,DIMENSION(KIDIA:KFDIA,KLEV+2) :: ZEMF,ZDETR,ZENTR
 
 
@@ -167,15 +167,15 @@ REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZFV_MF
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZQDM
 
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZAPRSF
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZTKE  
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZU    
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZV  
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZZZF    
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZTKE
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZU
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZV
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZZZF
 
 !------------------------------------------------------------------------------
 
 !*       1.     PRELIMINARY COMPUTATIONS
-!   	        ------------------------
+!               ------------------------
 
 
 !  Controle :
@@ -185,7 +185,7 @@ CALL INI_CST
 CALL INI_CMFSHALL
 
 
-! Avec inversion des boucles 
+! Avec inversion des boucles
 IKA=1        ! <== Bottom index of array
 IKB=2        ! <== Physical bottom
 IKE=KLEV+1   ! <== Physical top
@@ -204,9 +204,9 @@ ZINVG = 1./RG
 
 !------------------------------------------------------------------------------
 
-!*       2.   INITIALISATION 
+!*       2.   INITIALISATION
 
-!  	      ---------------  
+!             ---------------
 
 
 
@@ -216,7 +216,7 @@ ZIMPL=1.
 ! tableau a recalculer a chaque pas de temps
 ! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'�paisseur de la couche)
 
-! Inversion des niveaux 
+! Inversion des niveaux
 
 DO JK = IKB , IKE, IKL
    DO JL = IIB,IIE
@@ -234,7 +234,7 @@ ENDDO
 DO JK = IKB , IKE+1
   DO JL = IIB,IIE
     IKK = IKE + 1 - JK
-    ZZZ(JL,JK) = PZZ(JL,IKK)*ZINVG        
+    ZZZ(JL,JK) = PZZ(JL,IKK)*ZINVG
   ENDDO
 ENDDO
 DO JL = IIB,IIE
@@ -265,7 +265,7 @@ DO JL = IIB,IIE
       IKK = IKE + 1 - JK
       ZEXNER(JL,JK)=(ZAPRSF(JL,JK)/RATM)**RKAPPA
       ZTHETA(JL,JK)=MIN(350.,PT(JL,IKK)/MAX(1.E-15,ZEXNER(JL,JK)))   ! <== Pose probleme
-!      ZTHETA(JL,JK)=PT(JL,IKK)/ZEXNER(JL,JK)   
+!      ZTHETA(JL,JK)=PT(JL,IKK)/ZEXNER(JL,JK)
       ZHRO(JL,JK)=ZAPRSF(JL,JK)/(PT(JL,IKK)*PR(JL,IKK))
       ZQDM(JL,JK)=(1.-PQV(JL,IKK)-PQL(JL,IKK)-PQI(JL,IKK)-PQR(JL,IKK)-PQS(JL,IKK))
 !      ZQDM(JL,JK)=1.-PQV(JL,IKK)
@@ -276,46 +276,46 @@ DO JL = IIB,IIE
       ZRM(JL,JK,3)=PQR(JL,IKK)/(1.-PQR(JL,IKK))
       ZRM(JL,JK,4)=PQI(JL,IKK)/(1.-PQI(JL,IKK))
       ZRM(JL,JK,5)=PQS(JL,IKK)/(1.-PQS(JL,IKK))
-      
+
       ZDPSG(JL,JK) = PDELP(JL,IKK)/RG
 
-!  Copy KLEV array into KLEV+2 array, or how to spend cpu time unnecessarily but that's the arome physics rule !     
+!  Copy KLEV array into KLEV+2 array, or how to spend cpu time unnecessarily but that's the arome physics rule !
    ENDDO
 ENDDO
 
 !stop
- ZAPRSF  (KIDIA:KFDIA,IKB-IKL)     = ZAPRSF  (KIDIA:KFDIA,IKB)      
- ZAPRSF  (KIDIA:KFDIA,IKE+IKL)     = ZAPRSF  (KIDIA:KFDIA,IKE)  
- ZTKE    (KIDIA:KFDIA,IKB-IKL)     = ZTKE    (KIDIA:KFDIA,IKB)     
- ZTKE    (KIDIA:KFDIA,IKE+IKL)     = ZTKE    (KIDIA:KFDIA,IKE)  
- ZU      (KIDIA:KFDIA,IKB-IKL)     = ZU      (KIDIA:KFDIA,IKB)      
- ZU      (KIDIA:KFDIA,IKE+IKL)     = ZU      (KIDIA:KFDIA,IKE)  
- ZV      (KIDIA:KFDIA,IKB-IKL)     = ZV      (KIDIA:KFDIA,IKB)      
- ZV      (KIDIA:KFDIA,IKE+IKL)     = ZV      (KIDIA:KFDIA,IKE)  
- ZEXNER  (KIDIA:KFDIA,IKB-IKL)     = ZEXNER  (KIDIA:KFDIA,IKB)     
- ZEXNER  (KIDIA:KFDIA,IKE+IKL)     = ZEXNER  (KIDIA:KFDIA,IKE)  
- ZTHETA  (KIDIA:KFDIA,IKB-IKL)     = ZTHETA  (KIDIA:KFDIA,IKB)      
- ZTHETA  (KIDIA:KFDIA,IKE+IKL)     = ZTHETA  (KIDIA:KFDIA,IKE)  
- ZHRO    (KIDIA:KFDIA,IKB-IKL)     = ZHRO    (KIDIA:KFDIA,IKB)     
- ZHRO    (KIDIA:KFDIA,IKE+IKL)     = ZHRO    (KIDIA:KFDIA,IKE)  
- ZQDM    (KIDIA:KFDIA,IKB-IKL)     = ZQDM    (KIDIA:KFDIA,IKB)      
- ZQDM    (KIDIA:KFDIA,IKE+IKL)     = ZQDM    (KIDIA:KFDIA,IKE)  
- ZHRODREF(KIDIA:KFDIA,IKB-IKL)     = ZHRODREF(KIDIA:KFDIA,IKB)      
- ZHRODREF(KIDIA:KFDIA,IKE+IKL)     = ZHRODREF(KIDIA:KFDIA,IKE)   
- ZHRODJ  (KIDIA:KFDIA,IKB-IKL)     = ZHRODJ  (KIDIA:KFDIA,IKB)      
- ZHRODJ  (KIDIA:KFDIA,IKE+IKL)     = ZHRODJ  (KIDIA:KFDIA,IKE)  
- ZRM     (KIDIA:KFDIA,IKB-IKL,1)   = ZRM     (KIDIA:KFDIA,IKB,1)    
+ ZAPRSF  (KIDIA:KFDIA,IKB-IKL)     = ZAPRSF  (KIDIA:KFDIA,IKB)
+ ZAPRSF  (KIDIA:KFDIA,IKE+IKL)     = ZAPRSF  (KIDIA:KFDIA,IKE)
+ ZTKE    (KIDIA:KFDIA,IKB-IKL)     = ZTKE    (KIDIA:KFDIA,IKB)
+ ZTKE    (KIDIA:KFDIA,IKE+IKL)     = ZTKE    (KIDIA:KFDIA,IKE)
+ ZU      (KIDIA:KFDIA,IKB-IKL)     = ZU      (KIDIA:KFDIA,IKB)
+ ZU      (KIDIA:KFDIA,IKE+IKL)     = ZU      (KIDIA:KFDIA,IKE)
+ ZV      (KIDIA:KFDIA,IKB-IKL)     = ZV      (KIDIA:KFDIA,IKB)
+ ZV      (KIDIA:KFDIA,IKE+IKL)     = ZV      (KIDIA:KFDIA,IKE)
+ ZEXNER  (KIDIA:KFDIA,IKB-IKL)     = ZEXNER  (KIDIA:KFDIA,IKB)
+ ZEXNER  (KIDIA:KFDIA,IKE+IKL)     = ZEXNER  (KIDIA:KFDIA,IKE)
+ ZTHETA  (KIDIA:KFDIA,IKB-IKL)     = ZTHETA  (KIDIA:KFDIA,IKB)
+ ZTHETA  (KIDIA:KFDIA,IKE+IKL)     = ZTHETA  (KIDIA:KFDIA,IKE)
+ ZHRO    (KIDIA:KFDIA,IKB-IKL)     = ZHRO    (KIDIA:KFDIA,IKB)
+ ZHRO    (KIDIA:KFDIA,IKE+IKL)     = ZHRO    (KIDIA:KFDIA,IKE)
+ ZQDM    (KIDIA:KFDIA,IKB-IKL)     = ZQDM    (KIDIA:KFDIA,IKB)
+ ZQDM    (KIDIA:KFDIA,IKE+IKL)     = ZQDM    (KIDIA:KFDIA,IKE)
+ ZHRODREF(KIDIA:KFDIA,IKB-IKL)     = ZHRODREF(KIDIA:KFDIA,IKB)
+ ZHRODREF(KIDIA:KFDIA,IKE+IKL)     = ZHRODREF(KIDIA:KFDIA,IKE)
+ ZHRODJ  (KIDIA:KFDIA,IKB-IKL)     = ZHRODJ  (KIDIA:KFDIA,IKB)
+ ZHRODJ  (KIDIA:KFDIA,IKE+IKL)     = ZHRODJ  (KIDIA:KFDIA,IKE)
+ ZRM     (KIDIA:KFDIA,IKB-IKL,1)   = ZRM     (KIDIA:KFDIA,IKB,1)
  ZRM     (KIDIA:KFDIA,IKE+IKL,1)   = ZRM     (KIDIA:KFDIA,IKE,1)
- ZRM     (KIDIA:KFDIA,IKB-IKL,2)   = ZRM     (KIDIA:KFDIA,IKB,2)    
+ ZRM     (KIDIA:KFDIA,IKB-IKL,2)   = ZRM     (KIDIA:KFDIA,IKB,2)
  ZRM     (KIDIA:KFDIA,IKE+IKL,2)   = ZRM     (KIDIA:KFDIA,IKE,2)
- ZRM     (KIDIA:KFDIA,IKB-IKL,3)   = ZRM     (KIDIA:KFDIA,IKB,3)    
+ ZRM     (KIDIA:KFDIA,IKB-IKL,3)   = ZRM     (KIDIA:KFDIA,IKB,3)
  ZRM     (KIDIA:KFDIA,IKE+IKL,3)   = ZRM     (KIDIA:KFDIA,IKE,3)
- ZRM     (KIDIA:KFDIA,IKB-IKL,4)   = ZRM     (KIDIA:KFDIA,IKB,4)   
+ ZRM     (KIDIA:KFDIA,IKB-IKL,4)   = ZRM     (KIDIA:KFDIA,IKB,4)
  ZRM     (KIDIA:KFDIA,IKE+IKL,4)   = ZRM     (KIDIA:KFDIA,IKE,4)
- ZRM     (KIDIA:KFDIA,IKB-IKL,5)   = ZRM     (KIDIA:KFDIA,IKB,5)   
+ ZRM     (KIDIA:KFDIA,IKB-IKL,5)   = ZRM     (KIDIA:KFDIA,IKB,5)
  ZRM     (KIDIA:KFDIA,IKE+IKL,5)   = ZRM     (KIDIA:KFDIA,IKE,5)
- ZSVM    (KIDIA:KFDIA,IKB-IKL,:)   = ZSVM    (KIDIA:KFDIA,IKB,:)   
- ZSVM    (KIDIA:KFDIA,IKE+IKL,:)   = ZSVM    (KIDIA:KFDIA,IKE,:)  
+ ZSVM    (KIDIA:KFDIA,IKB-IKL,:)   = ZSVM    (KIDIA:KFDIA,IKB,:)
+ ZSVM    (KIDIA:KFDIA,IKE+IKL,:)   = ZSVM    (KIDIA:KFDIA,IKE,:)
 
 DO JL = IIB,IIE
   ZSFTH(JL) = -PSFTH(JL)/ZHRO(JL,IKB)/RCPD
@@ -337,18 +337,18 @@ ZIMPL=1.
 !------------------------------------------------------------------------------
 !
 !
-!*       3.   MULTIPLICATION PAR RHODJ 
+!*       3.   MULTIPLICATION PAR RHODJ
 !             POUR OBTENIR LES TERMES SOURCES DE MESONH
-! 
-!  	      -----------------------------------------------
+!
+!         -----------------------------------------------
 
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
 !*       4.   APPEL DE LA TURBULENCE MESONH
-! 
-!  	      ---------------------------------
+!
+!         ---------------------------------
 
   CALL SHALLOW_MF(KKA=IKA,KKU=IKU,KKL=IKL,KRR=IKR,KRRL=IKRL,KRRI=IKRI,   &
        HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,HFRAC_ICE='N',OMIXUV=LLOMIXUV,     &
@@ -385,19 +385,19 @@ ZVMD=RCPV-RCPD
 
 DO JL = IIB,IIE
    DO JK = IKE , IKB, -IKL   ! Loop from top to bottom
-   
+
       IKK = IKE + 1 - JK
-      
+
       ZFQ_MF(JL,JK) = ZFQ_MF(JL,JK+IKL) - ZDPSG(JL,JK)*ZDRTDT_MF(JL,JK)*ZQDM(JL,JK)
-      ZTDCP=ZVMD*ZDRTDT_MF(JL,JK)   
-      
-      
-      
+      ZTDCP=ZVMD*ZDRTDT_MF(JL,JK)
+
+
+
       ZFH_MF(JL,JK) = ZFH_MF(JL,JK+IKL) - ZDPSG(JL,JK) &
-      & * (ZDTHLDT_MF(JL,JK)*ZEXNER(JL,JK)*(PCP(JL,IKK)+TSPHY*ZTDCP)+PT(JL,IKK)*ZTDCP) 
+      & * (ZDTHLDT_MF(JL,JK)*ZEXNER(JL,JK)*(PCP(JL,IKK)+TSPHY*ZTDCP)+PT(JL,IKK)*ZTDCP)
 
 !      ZFH_MF(JL,JK) = ZFH_MF(JL,JK+IKL) - ZDPSG(JL,JK) &
-!      & * (ZDTHLDT_MF(JL,JK)*ZEXNER(JL,JK)*PCP(JL,IKK)+PT(JL,IKK)*ZTDCP) 
+!      & * (ZDTHLDT_MF(JL,JK)*ZEXNER(JL,JK)*PCP(JL,IKK)+PT(JL,IKK)*ZTDCP)
 
       ZFU_MF(JL,JK) = ZFU_MF(JL,JK+IKL) - ZDPSG(JL,JK)*ZDUDT_MF(JL,JK)
       ZFV_MF(JL,JK) = ZFV_MF(JL,JK+IKL) - ZDPSG(JL,JK)*ZDVDT_MF(JL,JK)
@@ -415,14 +415,14 @@ PRODTH_CVPP(:,:) = 0.
 DO JL = IIB,IIE
    DO JK = IKE , IKB, -IKL   ! Loop from top to bottom
       IKK = IKE + 1 - JK
-      PDIFTQ(JL,IKK) = PDIFTQ(JL,IKK) + ZFQ_MF(JL,JK) 
-      PDIFTS(JL,IKK) = PDIFTS(JL,IKK) + ZFH_MF(JL,JK) 
-      PSTRTU(JL,IKK) = PSTRTU(JL,IKK) + ZFU_MF(JL,JK) 
-      PSTRTV(JL,IKK) = PSTRTV(JL,IKK) + ZFV_MF(JL,JK) 
-!     PRODTH_CVPP(JL,IKK) = ZFLXZTHVMF(JL,JK)   
+      PDIFTQ(JL,IKK) = PDIFTQ(JL,IKK) + ZFQ_MF(JL,JK)
+      PDIFTS(JL,IKK) = PDIFTS(JL,IKK) + ZFH_MF(JL,JK)
+      PSTRTU(JL,IKK) = PSTRTU(JL,IKK) + ZFU_MF(JL,JK)
+      PSTRTV(JL,IKK) = PSTRTV(JL,IKK) + ZFV_MF(JL,JK)
+!     PRODTH_CVPP(JL,IKK) = ZFLXZTHVMF(JL,JK)
       PRODTH_CVPP(JL,IKK) = RG/ZTHETA(JL,JK)*ZFLXZTHVMF(JL,JK)
       PQLI(JL,IKK)    = ZRC_MF(JL,JK)+ZRI_MF(JL,JK) ! with HFRAC_ICE='N', ZRI_MF=0
-      PNEB(JL,IKK)    = ZCF_MF(JL,JK) 
+      PNEB(JL,IKK)    = ZCF_MF(JL,JK)
    ENDDO
 ENDDO
 
