@@ -65,7 +65,6 @@ SUBROUTINE SUVERTFEB( &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LOUTPUT, NPRINTLEV
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCVER  , ONLY : LVFE_VDA, LVFE_APPROX
@@ -96,7 +95,6 @@ REAL   (KIND=JPRB), INTENT(OUT):: POPER(KFLEV_OUT,KFLEV_IN)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM)           :: JLEV, J
-!! INTEGER(KIND=JPIM)           :: K, II
 INTEGER(KIND=JPIM)           :: IORDER_W
 INTEGER(KIND=JPIM)           :: IBASIS_W, IBASIS_IN, IBASIS_OUT
 INTEGER(KIND=JPIM)           :: IKNOT_W , IKNOT_IN , IKNOT_OUT
@@ -129,13 +127,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTM_OUT(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTM_W(:,:)
 
 ! aux.
-REAL(KIND=JPRB) :: ZTINY, ZEPS, ZDET, ZARG, ZARG0
+REAL(KIND=JPRB) :: ZTINY, ZEPS, ZDET
 REAL(KIND=JPRB), ALLOCATABLE   :: ZWORK  (:)
-
-! for operator testing
-REAL(KIND=JPRB) :: ZFUN   (KFLEV_IN)
-REAL(KIND=JPRB) :: ZRES   (KFLEV_OUT)
-REAL(KIND=JPRB) :: ZANA   (KFLEV_OUT)
 
 ! VFE matrices
 REAL(KIND=JPRB) :: ZA(KFLEV_IN,KFLEV_IN)
@@ -145,8 +138,6 @@ REAL(KIND=JPRB) :: ZB(KFLEV_IN,KFLEV_IN)
 REAL(KIND=JPRB) :: ZGP2VFE(KFLEV_IN ,KFLEV_IN)
 ! transformation matrix VFE -> GP
 REAL(KIND=JPRB) :: ZVFE2GP(KFLEV_OUT,KFLEV_IN)
-
-REAL(KIND=JPRB) :: ZDVFE(KFLEV_IN,KFLEV_IN)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -169,7 +160,7 @@ ELSEIF( KTYPE == 1 )THEN
 ELSEIF( KTYPE == 2 )THEN
   WRITE(NULOUT,*) " VFE second derivative operator"
 ELSE
-  CALL ABOR1("ERROR IN SUVERTFEB: uknown operator type required ...")
+  CALL ABOR1("ERROR IN SUVERTFEB: unknown operator type required ...")
 ENDIF
 IF( KTBC_IN == 1 )THEN
   WRITE(NULOUT,*) "Basis functions of input vector are zero at the top"
@@ -186,21 +177,6 @@ ENDIF
 
 ZTINY = TINY(1.0_JPRB)
 ZEPS  = 10.0_JPRB*ZTINY
-
-! ------------------------------------------
-! weighting functions
-! ------------------------------------------
-IBC_W     = 0                      ! number of boundary conditions
-IBASIS_W  = KFLEV_IN + IBC_W       ! number of input informations
-IORDER_W  = KORDER_IN              ! order of spline of weigting functions
-IKNOT_W   = IBASIS_W + IORDER_W    ! size of needed know sequence 
-IOFF_W    = 0                      ! offset in basis functions indexing
-
-IF( IORDER_W < 1 )THEN
-  CALL ABOR1("ERROR IN SUVERTFEB: ORDER OF SPLINE MUST BE 2 AND HIGHER ...")
-ENDIF
-
-WRITE(NULOUT,*) "weighting splines, order:",IORDER_W," number:",IBASIS_W
 
 ! ------------------------------------------
 ! input basis functions (general)
@@ -244,6 +220,21 @@ IF( KORDER_OUT < 1 )THEN
 ENDIF
 
 WRITE(NULOUT,*) "output splines, order:",KORDER_OUT," number:",IBASIS_OUT
+
+! ------------------------------------------
+! weighting functions
+! ------------------------------------------
+IBC_W     = IBC_OUT                ! number of boundary conditions
+IBASIS_W  = IBASIS_OUT             ! number of input informations
+IORDER_W  = KORDER_OUT             ! order of spline of weigting functions
+IKNOT_W   = IKNOT_OUT              ! size of needed know sequence
+IOFF_W    = IOFF_OUT               ! offset in basis functions indexing
+
+IF( IORDER_W < 1 )THEN
+  CALL ABOR1("ERROR IN SUVERTFEB: ORDER OF SPLINE MUST BE 2 AND HIGHER ...")
+ENDIF
+
+WRITE(NULOUT,*) "weighting splines, order:",IORDER_W," number:",IBASIS_W
 
 !-------------------------
 ! transformation matrices (for coordinate transformations)
@@ -423,127 +414,6 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   ENDDO
 ENDIF
 
-!-----------------------------
-! basic tests of operator quality
-!-----------------------------
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-
-  ! example 1
-  DO JLEV=1,KFLEV_IN
-    IF( KTYPE_IN(JLEV) == 0 )THEN
-      ZFUN(JLEV) = 1.0_JPRB   !value
-    ELSE
-      ZFUN(JLEV) = 0.0_JPRB   !derivative
-    ENDIF
-  ENDDO
-  DO JLEV=1,KFLEV_OUT
-    IF( KTYPE == -1 )THEN
-      ZANA(JLEV) = PETA_OUT(JLEV)
-    ELSEIF( KTYPE == 1 )THEN
-      ZANA(JLEV) = 0.0_JPRB
-    ELSEIF( KTYPE == 2 )THEN
-      ZANA(JLEV) = 0.0_JPRB
-    ENDIF
-  ENDDO
-  ZRES = MATMUL(POPER,ZFUN)
-  WRITE(NULOUT,*) "ZRES:: OPER * 1 "
-  WRITE(NULOUT,*) "VFE ANAL"
-  DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(300F15.8)') ZRES(JLEV), ZANA(JLEV)
-  ENDDO
-
-  ! example 2
-  DO JLEV=1,KFLEV_IN
-    IF( KTYPE_IN(JLEV) == 0 )THEN
-      ZFUN(JLEV) = 2.0_JPRB - PETA_IN(JLEV)   !value
-    ELSE
-      ZFUN(JLEV) = - 1.0_JPRB              !derivative
-    ENDIF
-  ENDDO
-  DO JLEV=1,KFLEV_OUT
-    IF( KTYPE == -1 )THEN
-      ZANA(JLEV) = 2.0_JPRB * PETA_OUT(JLEV) -  1.0_JPRB/2.0_JPRB*PETA_OUT(JLEV)*PETA_OUT(JLEV)
-    ELSEIF( KTYPE == 1 )THEN
-      ZANA(JLEV) = -1.0_JPRB
-    ELSEIF( KTYPE == 2 )THEN
-      ZANA(JLEV) = 0.0_JPRB
-    ENDIF
-  ENDDO
-  ZRES = MATMUL(POPER,ZFUN)
-  WRITE(NULOUT,*) "ZRES:: OPER * ( 2 - eta )"
-  WRITE(NULOUT,*) "KTYPE_IN ZFUN"
-  DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(I5,1X,300F15.8)') KTYPE_IN(JLEV),ZFUN(JLEV)
-  ENDDO
-  WRITE(NULOUT,*) "VFE ANAL"
-  DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(300F15.8)') ZRES(JLEV),ZANA(JLEV)
-  ENDDO
-
-  IF( KVERBOSE == 2)THEN
-    ZDVFE = MATMUL(ZA,MATMUL(ZB,ZGP2VFE))
-    CALL DATA_FOR_PLOTTING(KFLEV_IN, PETA_IN, KTYPE_IN, &
-     & KORDER_OUT, IBASIS_OUT, IOFF_OUT,  Z_OUT, &
-     & IKNOT_OUT, ZKNOT_OUT,ZGP2VFE,ZDVFE,ZFUN)
-  ENDIF
-
-  ! example 3
-  DO JLEV=1,KFLEV_IN
-    IF( KTYPE_IN(JLEV) == 0 )THEN
-      ZFUN(JLEV) = 2.0_JPRB*PETA_IN(JLEV)*PETA_IN(JLEV) !value
-    ELSE
-      ZFUN(JLEV) = 4.0_JPRB*PETA_IN(JLEV)            !derivative
-    ENDIF
-  ENDDO
-  DO JLEV=1,KFLEV_OUT
-    IF( KTYPE == -1 )THEN
-      ZANA(JLEV) = (2.0_JPRB/3.0_JPRB)*PETA_OUT(JLEV)*PETA_OUT(JLEV)*PETA_OUT(JLEV)
-    ELSEIF( KTYPE == 1 )THEN
-      ZANA(JLEV) = 4.0_JPRB*PETA_OUT(JLEV)
-    ELSEIF( KTYPE == 2 )THEN
-      ZANA(JLEV) = 4.0_JPRB
-    ENDIF
-  ENDDO
-  ZRES = MATMUL(POPER,ZFUN)
-  WRITE(NULOUT,*) "ZRES:: OPER * (2 * eta * eta)"
-  WRITE(NULOUT,*) "VFE ANAL"
-  DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(300F15.8)') ZRES(JLEV),ZANA(JLEV)
-  ENDDO
-
-  ! example 4
-  DO JLEV=1,KFLEV_IN
-    ZARG = 2.0_JPRB*RPI*PETA_IN(JLEV)
-    IF( KTYPE_IN(JLEV) == 0 )THEN
-      ZFUN(JLEV) = 2.0_JPRB*SIN(ZARG)
-    ELSE
-      ZFUN(JLEV) = 4.0_JPRB*RPI*COS(ZARG)
-    ENDIF
-  ENDDO
-  DO JLEV=1,KFLEV_OUT
-    ZARG = 2.0_JPRB*RPI*PETA_OUT(JLEV)
-    IF( KTYPE == -1 )THEN
-      ZARG0 = 2.0_JPRB*RPI*PETA_TOP
-      !!old ZANA(JLEV) = - COS(ZARG)/RPI - ( - COS(ZARG0)/RPI )
-      ZANA(JLEV) = (COS(ZARG0)-COS(ZARG))/RPI
-    ELSEIF( KTYPE == 1 )THEN
-      ZANA(JLEV) = 4.0_JPRB*RPI*COS(ZARG)
-    ELSEIF( KTYPE == 2 )THEN
-      ZANA(JLEV) = - 8.0_JPRB*RPI*RPI*SIN(ZARG)
-    ENDIF
-  ENDDO
-  ZRES = MATMUL(POPER,ZFUN)
-  WRITE(NULOUT,*) "ZRES:: OPER * (2 * sin( 2*pi*eta ) )"
-  WRITE(NULOUT,*) "VFE ANAL"
-  DO JLEV=1,KFLEV_IN
-    WRITE(NULOUT,'(300F15.10)') ZFUN(JLEV)
-  ENDDO
-  DO JLEV=1,KFLEV_OUT
-    WRITE(NULOUT,'(300F15.10)') ZRES(JLEV),ZANA(JLEV)
-  ENDDO
-
-ENDIF
-
 !-------------------------
 ! Deallocate arrays
 !-------------------------
@@ -569,7 +439,7 @@ END SUBROUTINE SUVERTFEB
 
 !     ------------------------------------------------------------------
 !     Additional subroutines and functions: MULPOL, IPOL, EVPOL, DPOL,
-!      GLOBAL2LOCAL, SETTM, SAMPLE_VALUE, SETGP2VFE, DATA_FOR_PLOTTING
+!      GLOBAL2LOCAL, SETTM, SAMPLE_VALUE, SETGP2VFE
 !     ------------------------------------------------------------------
 
 !----------------------------------
@@ -984,159 +854,3 @@ ENDDO ! JR
 
 IF (LHOOK) CALL DR_HOOK('SETGP2VFE',1,ZHOOK_HANDLE)
 END SUBROUTINE SETGP2VFE
-
-
-SUBROUTINE DATA_FOR_PLOTTING(KN, PETA, KTYPE, KORDER, KBASIS, KOFF, PZ, KKNOT, PKNOT, PGP2VFE, PDVFE, PFUN)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
-
-IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)  :: KN
-REAL(KIND=JPRB),INTENT(IN)     :: PETA(KN)
-INTEGER(KIND=JPIM),INTENT(IN)  :: KTYPE(KN)
-INTEGER(KIND=JPIM),INTENT(IN)  :: KORDER
-INTEGER(KIND=JPIM),INTENT(IN)  :: KBASIS
-INTEGER(KIND=JPIM),INTENT(IN)  :: KOFF
-REAL(KIND=JPRB),INTENT(IN)     :: PZ(KBASIS,KORDER,KORDER)
-INTEGER(KIND=JPIM),INTENT(IN)  :: KKNOT
-REAL(KIND=JPRB),INTENT(IN)     :: PKNOT(KKNOT)
-REAL(KIND=JPRB),INTENT(IN)     :: PGP2VFE(KN,KN)
-REAL(KIND=JPRB),INTENT(IN)     :: PDVFE(KN,KN)
-REAL(KIND=JPRB),INTENT(IN)     :: PFUN(KN)
-
-REAL(KIND=JPRB)    :: ZC_ETA(KN)
-REAL(KIND=JPRB)    :: ZC_FUN(KN)
-REAL(KIND=JPRB)    :: ZTT, ZETA, ZSUM, ZDSUM, ZDK
-REAL(KIND=JPRB)    :: ZZ  (KKNOT,KBASIS,0:50)
-REAL(KIND=JPRB)    :: ZDER(KKNOT,KBASIS,0:50)
-REAL(KIND=JPRB)    :: ZDPOL(KORDER-1),ZPOL(KORDER)
-REAL(KIND=JPRB)    :: ZXX(KN)
-INTEGER(KIND=JPIM) :: IBAS,IK
-INTEGER(KIND=JPIM) :: JI, JIC, JISEG, JK, ICR, ICG, ICB
-INTEGER(KIND=JPIM) :: IUL1,IUL2
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
-! external
-REAL(KIND=JPRB) :: EVPOL
-
-IF (LHOOK) CALL DR_HOOK('DATA_FOR_PLOTTING',0,ZHOOK_HANDLE)
-
-! logical units for files
-IUL1=20
-IUL2=21
-
-! compute VFE coefficients (control points)
-DO JI=1,KN
-  IF( KTYPE(JI) == 1 )THEN
-    ZXX(JI) = 1.0_JPRB
-  ELSE
-    ZXX(JI) = PETA(JI)
-  ENDIF
-ENDDO
-ZC_ETA = MATMUL(PGP2VFE, ZXX)
-ZC_FUN = MATMUL(PDVFE  , PFUN)
-
-OPEN( IUL1 , file="function.dat", status="new" )
-DO JI=1,KN
-  WRITE(IUL1,'(2F15.6)') PETA(JI), PFUN(JI)
-ENDDO
-CLOSE( IUL1 )
-
-OPEN( IUL1 , file="control_points.dat", status="new" )
-DO JI=1,KN
-  WRITE(IUL1,'(2F15.6)') ZC_ETA(JI), ZC_FUN(JI)
-ENDDO
-CLOSE( IUL1 )
-
-OPEN( IUL1 , file="knots.dat", status="new" )
-DO JI=1,KKNOT
-  WRITE(IUL1,'(2F15.6)') PKNOT(JI), 0.05_JPRB
-ENDDO
-CLOSE( IUL1 )
-
-OPEN( IUL1 , file="full_levels.dat", status="new" )
-DO JI=1,KN
-  WRITE(IUL1,'(2F15.6)') PETA(JI), 0.0_JPRB
-ENDDO
-CLOSE( IUL1 )
-
-! loop over basis function
-ZZ   = 0.0_JPRB
-ZDER = 0.0_JPRB
-OPEN( IUL1 , file="basis_in.dat", status="new" )
-OPEN( IUL2 , file="basis_der_in.dat", status="new" )
-DO JIC=1,KN
-   
-  IBAS = JIC + KOFF
-
-  ICR = NINT( REAL(JIC,JPRB) * 255.0_JPRB/REAL(KBASIS,JPRB) )
-  ICG = 150 
-  ICB = 255 - ICR
-
-  ! loop over segments of given function
-  DO JISEG=1,KORDER
-
-    ! interval knot(k), knot(k+1)
-    IK = JISEG + IBAS -1 
-
-    ! sample each function with 50 points
-    ! and scale by VFE coefficient
-    WRITE(IUL1,'(''> -W3/'',I3.3,''/'',I3.3,''/'',I3.3)') ICR, ICG, ICB 
-    WRITE(IUL2,'(''> -W1/'',I3.3,''/'',I3.3,''/'',I3.3)') ICR, ICG, ICB 
-
-    ZDPOL = 0.0_JPRB
-    ZPOL  = 0.0_JPRB
-    ZDK   = PKNOT(IK+1)-PKNOT(IK)
-
-    IF( ABS( ZDK ) > TINY(1.0_JPRB) )THEN
-      ZPOL  = PZ(IBAS,JISEG,1:KORDER)
-      CALL DPOL(KORDER,ZPOL,KORDER-1,ZDPOL)      
-      ZDPOL = ZDPOL / ZDK
-    ELSE
-      ZPOL  = 0.0_JPRB
-      ZDPOL = 0.0_JPRB
-    ENDIF
-
-    DO JI=0,50
-      ZTT    = REAL(JI,JPRB)/50.0_JPRB
-      ZETA   = PKNOT(IK) + ZTT * ZDK
-      ZZ  (IK,JIC,JI) = EVPOL(KORDER  ,ZPOL ,ZTT)
-      ZDER(IK,JIC,JI) = EVPOL(KORDER-1,ZDPOL,ZTT)
-
-      ! scale by coefficient
-      ZZ  (IK,JIC,JI) = ZZ  (IK,JIC,JI) * ZC_FUN(JIC)
-      ZDER(IK,JIC,JI) = ZDER(IK,JIC,JI) * ZC_FUN(JIC)
-
-      WRITE(IUL1,'(2F15.6)') ZETA, ZZ(IK,JIC,JI)
-      WRITE(IUL2,'(2F15.6)') ZETA, ZDER(IK,JIC,JI)
-    ENDDO
-
-  ENDDO
-ENDDO
-CLOSE( IUL1 )
-CLOSE( IUL2 )
-
-OPEN( IUL1 , file="spline_in.dat", status="new" )
-OPEN( IUL2 , file="spline_der_in.dat", status="new" )
-DO JK=1,KKNOT-1
-  DO JI=0,50
-    ZTT = REAL(JI,JPRB)/50.0_JPRB
-    ZETA = PKNOT(JK) + ZTT * (PKNOT(JK+1)-PKNOT(JK))
-    ZSUM = 0.0_JPRB
-    ZDSUM = 0.0_JPRB
-    DO JIC=1,KN
-      ZSUM = ZSUM + ZZ(JK,JIC,JI)
-      ZDSUM = ZDSUM + ZDER(JK,JIC,JI)
-    ENDDO
-    WRITE(IUL1,'(2F15.6)') ZETA, ZSUM
-    WRITE(IUL2,'(2F15.6)') ZETA, ZDSUM
-  ENDDO
-ENDDO
-CLOSE( IUL1 )
-CLOSE( IUL2 )
-
-IF (LHOOK) CALL DR_HOOK('DATA_FOR_PLOTTING',1,ZHOOK_HANDLE)
-END SUBROUTINE DATA_FOR_PLOTTING
