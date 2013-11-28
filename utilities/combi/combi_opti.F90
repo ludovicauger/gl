@@ -548,8 +548,8 @@ CONTAINS
           CALL LFINFO_MT(YLFA%LFI,IERR,ITHREAD,CFI,IPER,IPOS)
           WRITE(NULOUT,'('' [COMBI_OPTI] Pert article size = '',I8)') IPER
           DO JPER=1_JPIM,NBPERT
-            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,'' modified with '',&
-              &   E21.14,'' * vector '',I3,''.'')') JPER,(RMULT(KVEC)*ZMUL(JPER,KVEC)),KVEC
+            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,&
+              &   '' * vector '',I3,''.'')') JPER,KVEC
           ENDDO
         ENDIF
         CALL FACILE_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC)
