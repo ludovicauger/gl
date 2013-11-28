@@ -237,6 +237,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family StartData
             task FirstGuess
             task Bator 
+               trigger ( FirstGuess == complete )
          endfamily
 
          family Analysis
