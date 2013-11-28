@@ -28,7 +28,7 @@ SAVE
 ! JPCHEM_ASSIM : Maximum number of assimilated of chemical species
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=2160
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=2163
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
