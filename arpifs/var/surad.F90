@@ -135,9 +135,9 @@ JPBGSENSOR(:)=(/ MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSU
 !           -----------------------------------------------------
 !     Background errors for Ts retrieval at TOVS points,
 !     used when having TOVS Ts as part of control variable.
-TVTSBGE_LAND=5.0_JPRB         ! 1D-Var used 4.5 K
-TVTSBGE_SEA =1.0_JPRB         ! 1.64 was used in 1D-Var
-TVTSBGE_ICE =5.0_JPRB         ! 1D-Var used 4.5 K
+TVTSBGE_LAND(:)=5.0_JPRB         ! 1D-Var used 4.5 K
+TVTSBGE_SEA(:) =1.0_JPRB         ! 1.64 was used in 1D-Var
+TVTSBGE_ICE(:) =5.0_JPRB         ! 1D-Var used 4.5 K
 
 !*    1.1 Call of GETSATID which is the routine setting up the
 !*        satellite series, id's and subtypes which are in CMA
