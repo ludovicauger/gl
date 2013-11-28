@@ -55,7 +55,6 @@ SUBROUTINE DFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      K. Yessad: Sep 2010 : organigramme simplification.
-!      L Auger Mai 2011 key LFIX_DFI2 should be yes on to be removed later, false allow to reproduce the bug present in
 !      cycles before cy37
 !      T. Aspelien May 2011: DFI3 needs two different calls depending on YQ%LGP
 !     ------------------------------------------------------------------
@@ -73,7 +72,7 @@ USE YOMRIP   , ONLY : NINDAT, NSSSSS
 USE YOMSP    , ONLY : SPA3, SPA2, SPOR, SPD2D, SPA1
 USE YOMPHY   , ONLY : LMPHYS, LREASUR
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMINI   , ONLY : LBIAS, LINCR, LSCRINI, LFIX_DFI2
+USE YOMINI   , ONLY : LBIAS, LINCR, LSCRINI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YQ
@@ -317,7 +316,6 @@ IF ((LDCOR.AND.LDIAB) .OR. (LBIAS.AND.IDFI == 999)) THEN
    & ZCSPA3,ZCSPD2D,ZCSPA1)  
 ELSEIF (LBIAS) THEN
   CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=8)
-  IF (LFIX_DFI2) THEN
      IF (LSPRT) THEN
         IF (LELAM) THEN
            CALL ESPECRT(0)
@@ -325,7 +323,6 @@ ELSEIF (LBIAS) THEN
            CALL SPECRT(0)
         ENDIF
      ENDIF
-  ENDIF
   IF (LELAM) THEN
      DO JL=1,NFLEVL
         SPA1(JL,1)=ZSPUB(JL)
@@ -338,7 +335,6 @@ ELSEIF (LBIAS) THEN
   ENDIF
 ELSEIF (LINCR) THEN
    CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=3)
-   IF (LFIX_DFI2) THEN
       IF (LSPRT) THEN
          IF (LELAM) THEN
             CALL ESPECRT(0)
@@ -346,7 +342,6 @@ ELSEIF (LINCR) THEN
             CALL SPECRT(0)
          ENDIF
       ENDIF
-   ENDIF
    IF (LELAM) THEN
       DO JL=1,NFLEVL
          SPA1(JL,1)=ZSPUB(JL)
@@ -359,15 +354,6 @@ ELSEIF (LINCR) THEN
    ENDIF
 ELSE
    CALL COPSP(SPA3,SPD2D,SPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
-ENDIF
-IF (.NOT. LFIX_DFI2) THEN
-   IF (LSPRT) THEN
-      IF (LELAM) THEN
-         CALL ESPECRT(0)
-      ELSE
-         CALL SPECRT(0)
-      ENDIF
-   ENDIF
 ENDIF
 IF (LBIAS .OR. IDFI /= 999) THEN
    NSTOP =0
