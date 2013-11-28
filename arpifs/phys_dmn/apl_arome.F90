@@ -271,6 +271,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity : 2013-02 Cleaning (add compute_neb)
 !     L. Bengtsson: 2013-02: add LOLSMC and LOTOWNC options to compute (or not) cloud sedimentation
 !                            using different cloud droplet number conc. depending on land/sea/town.
+!     S. Riette: 2013-11: subgrid precipitation
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -286,7 +287,8 @@ USE YOMPARAR  ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
    &        NRRI     ,NRRL     ,LOWARM   ,LOLSMC   ,LOTOWNC  ,NSPLITR  , &
    &        NREFROI2 ,NREFROI1 , XSW_BANDS,MVQS     , &
    &        LOSEDIC  ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV , &
-   &        CSEDIM   ,VSIGQSAT 
+   &        CSEDIM   ,VSIGQSAT, &
+   &        CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF
 
 USE YOMARPHY  ,ONLY : LMICRO   ,LTURB    ,LMSE     ,LKFBCONV ,LUSECHEM , &
    &        LRDUST   ,LMPA     ,CCOUPLING, LRCO2   ,LMFSHAL  ,LRDEPOS  , &
@@ -2343,7 +2345,8 @@ IF (LMICRO) THEN
    & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
    & ZINPRS_NOTINCR(KIDIA:KFDIA,1),ZACPRS(KIDIA:KFDIA,1),&
    & ZINPRG_NOTINCR(KIDIA:KFDIA,1),ZACPRG(KIDIA:KFDIA,1),&
-   & ZINPRH_NOTINCR(KIDIA:KFDIA,1) )
+   & ZINPRH_NOTINCR(KIDIA:KFDIA,1),&
+   & CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF )
 
   DO JLON=KIDIA,KFDIA
     ZINPRR(JLON,1)=ZINPRR(JLON,1)+ZINPRR_NOTINCR(JLON,1)
