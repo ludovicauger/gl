@@ -74,6 +74,11 @@ TYPE(FAD) :: YFADAL  ! Downdraught mesh fraction
 TYPE(FAD) :: YFAUEN  ! Updraught entrainment
 TYPE(FAD) :: YFAUNEBH! Pseudo Hist Conv cloud fraction
 
+! EFB variables
+TYPE(FAD) :: YFAEFB1 ! First variable for EFB turbulent paramterization
+TYPE(FAD) :: YFAEFB2 ! Second variable for EFB turbulent paramterization
+TYPE(FAD) :: YFAEFB3 ! Third variable for EFB turbulent paramterization
+
 ! TOUCANS variables
 TYPE(FAD) :: YFATTE  ! Total turbulent energy   
 TYPE(FAD) :: YFAMXL  ! Prognostic mixing length 

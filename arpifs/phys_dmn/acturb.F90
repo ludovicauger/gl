@@ -192,6 +192,7 @@ USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
 USE YOMPHY   , ONLY : LNEIGE    ,LPBLE   ,LECTQ1    ,&
  & LECTREP, LNEBECT, LECTFL0
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 
 !-----------------------------------------------------------------------
 
@@ -244,7 +245,8 @@ REAL(KIND=JPRB) :: ZTHETAVL(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
-REAL(KIND=JPRB) :: ZGKTH  (KLON,KLEV)
+REAL(KIND=JPRB) :: ZGKTH  (KLON,0:KLEV), ZGKUH  (KLON,0:KLEV)
+REAL(KIND=JPRB) :: ZLM  (KLON,0:KLEV) 
 
 REAL(KIND=JPRB) :: ZUSTAR(KLON),ZWSTAR(KLON)
 
@@ -294,7 +296,6 @@ REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZZQC, ZZRT, ZZT, ZL3F2, ZILIMQ1, ZEPSIG, & 
  & ZHTOP, ZHBOT
 REAL(KIND=JPRB) ::  ZPLS, ZDELTA, ZGAUSS,ZQV
-REAL(KIND=JPRB) :: ZGKUH(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -302,6 +303,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.func.h"
+#include "wrscmr.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -654,7 +656,8 @@ ENDDO
 !     ------------------------------------------------------------------
 !     V - CALCUL DES COEFFICIENTS DE MELANGE "PKUROV" ET "PKTROV".
 !     ------------------------------------------------------------------
-
+ZGKUH(:,:)=1.E-14_JPRB
+ZGKTH(:,:)=1.E-14_JPRB
 DO JLEV=KTDIAN,KLEV-1
   DO JLON=KIDIA,KFDIA
 
@@ -679,7 +682,6 @@ ENDDO ! JLEV
 !     ------------------------------------------------------------------
 
 DO JLON=KIDIA,KFDIA
-
   IF (LECTFL0) THEN
      PGKCLS(JLON) = 0._JPRB
      ZGKTH (JLON,KLEV)= 0._JPRB
@@ -689,9 +691,14 @@ DO JLON=KIDIA,KFDIA
      ZGKTH (JLON,KLEV)=PGKCLS(JLON)*PPHI3(JLON,KLEV-1)*ALPHAT
      ZGKUH (JLON,KLEV)=PGKCLS(JLON)
   ENDIF
-
 ENDDO ! JLON
 
+IF(LMUSCLFA) THEN
+   CALL WRSCMR(IMUSCLFA,'ZKH',ZGKTH/RG,KLON,KLEV+1)
+   CALL WRSCMR(IMUSCLFA,'ZKM',ZGKUH/RG,KLON,KLEV+1)
+   ZLM(:,:)=PLMECT(:,:)/RG
+   CALL WRSCMR(IMUSCLFA,'ZLM',ZLM,KLON,KLEV+1)
+ENDIF   
 
 !*
 !     ------------------------------------------------------------------

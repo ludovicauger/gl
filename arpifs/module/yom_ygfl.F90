@@ -28,7 +28,7 @@ SAVE
 ! JPCHEM_ASSIM : Maximum number of assimilated of chemical species
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=510
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=2160
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
@@ -36,7 +36,7 @@ INTEGER(KIND=JPIM),PARAMETER :: JPCHEM=66
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       
 INTEGER(KIND=JPIM),PARAMETER :: JPCHEM_ASSIM=5
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
-INTEGER(KIND=JPIM),PARAMETER :: JPFORC=180
+INTEGER(KIND=JPIM),PARAMETER :: JPFORC=1800
 INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
 INTEGER(KIND=JPIM),PARAMETER :: JPSLDIA=7
 INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=50
@@ -126,6 +126,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YG          => NULL() ! Graupel
 TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL() ! Hail
 TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL() ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YTTE        => NULL() ! Turbulent Total Energy
+TYPE(TYPE_GFL_COMP),POINTER  :: YEFB1       => NULL() ! First variable EFB scheme
+TYPE(TYPE_GFL_COMP),POINTER  :: YEFB2       => NULL() ! Second variable EFB scheme
+TYPE(TYPE_GFL_COMP),POINTER  :: YEFB3       => NULL() ! Third variable EFB scheme
 TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
 TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME s'rc'/2Sigma_s2 multiplied by Lambda_3
@@ -188,6 +191,9 @@ TYPE(TYPE_GFL_NAML)  :: YG_NL                 ! Graupels
 TYPE(TYPE_GFL_NAML)  :: YH_NL                 ! Hail
 TYPE(TYPE_GFL_NAML)  :: YTKE_NL               ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_NAML)  :: YTTE_NL               ! Turbulent Total Energy
+TYPE(TYPE_GFL_NAML)  :: YEFB1_NL              ! First variable EFB scheme
+TYPE(TYPE_GFL_NAML)  :: YEFB2_NL              ! Second variable EFB scheme
+TYPE(TYPE_GFL_NAML)  :: YEFB3_NL              ! Third variable EFB scheme
 TYPE(TYPE_GFL_NAML)  :: YA_NL                 ! Cloud fraction
 TYPE(TYPE_GFL_NAML)  :: YO3_NL                ! Ozone
 TYPE(TYPE_GFL_NAML)  :: YSRC_NL               ! Second-order flux for AROME
@@ -308,6 +314,9 @@ TYPE TYPE_YOM_YGFL
   TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YTTE        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YEFB1       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YEFB2       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YEFB3       => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL()
@@ -420,6 +429,9 @@ SUBROUTINE SET_YOM_YGFL(T)
   YH          => T%YH
   YTKE        => T%YTKE
   YTTE        => T%YTTE
+  YEFB1       => T%YEFB1
+  YEFB2       => T%YEFB2
+  YEFB3       => T%YEFB3
   YA          => T%YA
   YO3         => T%YO3
   YSRC        => T%YSRC
@@ -529,6 +541,9 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%YG          => YG
   T%YH          => YH
   T%YTKE        => YTKE
+  T%YEFB1       => YEFB1
+  T%YEFB2       => YEFB2
+  T%YEFB3       => YEFB3
   T%YTTE        => YTTE
   T%YA          => YA
   T%YO3         => YO3

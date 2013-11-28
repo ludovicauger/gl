@@ -75,7 +75,7 @@ USE YOMPHY0  , ONLY : RPRTH    ,RKFBTAU  ,RKFBNBX   ,RQLCR,&
 USE YOMCVMNH , ONLY : LSETTADJ, OTADJS, LSMOOTH,& 
  & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT,XENTR, &
  & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC,XAW,XBW
-
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 !-----------------------------------------------------------------
 
 IMPLICIT NONE
@@ -152,6 +152,7 @@ REAL(KIND=JPRB) :: ZUMFMAX(KLON)
 
 #include "convection_shal.h"
 #include "fcttrm.func.h"
+#include "wrscmr.intfb.h"
 
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVPPKF',0,ZHOOK_HANDLE)
@@ -274,6 +275,8 @@ CALL  CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, I_KBDIA, KTDIA, &
  & ZUQV, ZUQL, &
  & LLUVTRANS, ZDUDT, ZDVDT, &
  & LLOCHTRANS, I_KCH1, ZCH1, ZCH1TEN )
+
+IF(LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZMF_shal',ZUMF,KLON,KLEV)
 
 ! Calcul de la production thermique pour la TKE
 PPRODTH(:,:)=0.0_JPRB
