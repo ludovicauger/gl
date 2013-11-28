@@ -35,6 +35,7 @@ INTEGER(KIND=JPIM) :: NFDXFU                 ! total number of fields in buffer
 LOGICAL :: LXFU                              ! controls switch on/off all XFU
 LOGICAL :: LRESET                            ! reset extreme temperatures to zero
 LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
+LOGICAL :: LGUSTBYPOS                        ! reset gust computation every IPOSTS event
 LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.
 LOGICAL :: LXTRC                             ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
 LOGICAL :: LXTRT                             ! activates contribution of turbulence to U, V, q and (cp T) XFU if .T.
