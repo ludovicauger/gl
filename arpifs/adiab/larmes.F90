@@ -106,7 +106,7 @@ SUBROUTINE LARMES(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB1,PB2,&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !      K. Yessad (Nov 2011): introduce LRALTVDISP.
-!      S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 

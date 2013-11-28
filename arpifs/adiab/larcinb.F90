@@ -132,7 +132,7 @@ SUBROUTINE LARCINB( &
 !   F. Vana  21-Feb-2011: horiz. turbulence, gp diff to physics (NSPLTHOI=1), N[x]LAG=4 and LTDIABLIN.
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   M. Diamantakis (Jun 2012): extra argument for quasi-monotone mass fixer
-!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !------------------------------------------------------------------------------
 

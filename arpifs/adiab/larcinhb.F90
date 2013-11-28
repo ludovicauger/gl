@@ -50,7 +50,7 @@ SUBROUTINE LARCINHB(KST,KPROF,KASLB1,KL0H,PLSCAWH,PRSCAWH,PB1,PGWF)
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   F. Vana  21-Feb-2011: horiz. turbulence, N[x]LAG=4
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !------------------------------------------------------------------------------
 

@@ -55,7 +55,7 @@ SUBROUTINE SUCTRL_GFLATTR
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 30-Mar-2012 No abort => go to nulout
 !      K. Yessad (Sep 2013): final value of LSLHD and LSLHDQUAD set-up in SUDYNA
-!      S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -58,7 +58,7 @@ SUBROUTINE LAITRE_GMV( &
 !    K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !    M. Diamantakis (May 2012): add option for Bermejo & Staniforth QMSL filter
 !                               for consistency with the quasi-monotone mass fixer 
-!    S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!    S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !    ----------------------------------------------------------------------
 

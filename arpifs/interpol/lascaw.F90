@@ -175,7 +175,7 @@ SUBROUTINE LASCAW(&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Aug 2011): support higher order interpolation
 !      G. Mozdzynski (May 2012): further cleaning
-!      S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 

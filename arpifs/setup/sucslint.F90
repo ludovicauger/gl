@@ -58,7 +58,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !   28-Aug-2007 F. Vana: removing LRSPLINE attribute
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   30-Mar-2011 S. Malardel  add LDINTLIN
-!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

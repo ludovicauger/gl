@@ -90,7 +90,7 @@ SUBROUTINE LARMES5(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PB15,PB2,&
 !   F. Vana 21-Feb-2011: update of weights dimensions (hor. turbulence)
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
-!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !-------------------------------------------------------------------------------
 

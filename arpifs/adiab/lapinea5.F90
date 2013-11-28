@@ -98,7 +98,7 @@ SUBROUTINE LAPINEA5(KST,KPROF,YDSL,LD_AD,&
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !      G. Mozdzynski (May 2012): further cleaning
-!      S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 

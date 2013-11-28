@@ -55,7 +55,7 @@ SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 !   M. Diamantakis (Dec  2012): add code for additional mass fixers
-!   S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !   -----------------------------------------------------------------------
 

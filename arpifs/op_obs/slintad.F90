@@ -48,7 +48,7 @@ SUBROUTINE SLINTAD(KPROMB,KTSLOT,YDSL,PLAT,PLON,YDGOM)
 !     A.Geer       09-Jan-2012 : Added nearest-neighbour; configurable by obstype
 !     J Hague      02-May-2012 Updated for new_gom
 !     G. Mozdzynski (May 2012): further cleaning
-!     S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!     S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !    -------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

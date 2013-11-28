@@ -62,7 +62,7 @@ SUBROUTINE LASCAW_CLO(KFLEV,KLEV1,KLEV2,&
 !     Modifications.
 !     --------------
 !     F. Vana 22-Feb-2011: Horiz. turbulence and diff on phys. tendencies
-!     S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!     S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -58,7 +58,7 @@ SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 !                             nearest-neighbour for all fields for all-sky)
 !     A.Geer       (Mar 2012): GOM modernisation
 !     G. Mozdzynski (May 2012): further cleaning
-!     S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!     S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !    -------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

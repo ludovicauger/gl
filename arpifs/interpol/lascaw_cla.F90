@@ -73,7 +73,7 @@ SUBROUTINE LASCAW_CLA(YDSL,KFLEV,KLEV1,KLEV2,&
 !     --------------
 !      F. Vana  22-Feb-2011: horizontal turbulence and phys tendencies diff
 !      G. Mozdzynski (May 2012): further cleaning
-!      S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
