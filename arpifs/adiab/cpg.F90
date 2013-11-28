@@ -194,8 +194,9 @@ SUBROUTINE CPG(&
 !   F. Bouttier  Jul 2012: pass stochastic physics pattern ZGPSDT2D
 !   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !   T. Wilhelmsson 29-Mar-2012 Remove LCPG_SPLIT option and move OpenMP loop to CPG_DRV
+!   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 ! End Modifications
-!     ------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -233,6 +234,8 @@ USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0  , &
  & YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY,YYTXYB0  ,YYTXYB9
 USE EINT_MOD , ONLY : SL_STRUCT
 USE YOMSPSDT , ONLY : YGPSDT
+USE YOMTRC   , ONLY : GDEOTI   ,GDEOTI2  ,GUEOTI   ,GUEOTI2  ,GEOLT    ,&
+ &                    GEOXT    ,GRPROX   ,GMIXP    ,GFLUXC   ,GRSURF
 
 !     ------------------------------------------------------------------
 
@@ -659,9 +662,11 @@ IF( (LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN
    & PSP_SB,PSP_SG,PSP_RR,&
    & PSD_VF,PSD_VP,PSD_VV,PSD_VH, &
    & PSD_VA,PSD_VC,PSD_VD,PSD_SFL,PSD_SFO,&
-   & PEMTD,PEMTU,PTRSW,PRMOON,&
-   & ZGPAR,ZDHSF, &
-   & ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
+   & PEMTD,PEMTU,PTRSW,PRMOON,ZGPAR, &
+   & GDEOTI(1,0,IBL),GDEOTI2(1,0,IBL),GUEOTI(1,0,IBL),&
+   & GUEOTI2(1,0,IBL),GEOLT(1,1,IBL),GEOXT(1,1,IBL),&
+   & GRPROX(1,0,IBL),GMIXP(1,0,IBL),GFLUXC(1,0,IBL),GRSURF(1,IBL),&
+   & ZDHSF,ZALB,ZCAPE,ZCLCC,ZCLCH,ZCLCL,ZCLCM,ZCLCT,ZCLPH,ZCT, &
    & ZDIFCQ,ZDIFCQN,ZDIFCQL,ZDIFCS,ZDIFTQ,ZDIFTQN,ZDIFTQL,ZDIFTS, &
    & ZFCCQL,ZFCCQN,ZFCHOZ,ZFCHSP,ZFCLL,ZFCLN,ZFCQNNG,ZFCQLNG,ZFCQNG, &
    & ZFCS,ZFCSQL,ZFCSQN,ZFEVL,ZFEVN,ZFEVV,ZFGEL,ZFGELS,ZFLWSP,ZFONTE, &

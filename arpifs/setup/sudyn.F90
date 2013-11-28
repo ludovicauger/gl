@@ -120,12 +120,14 @@ SUBROUTINE SUDYN(KULOUT)
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   K. Yessad (Jul 2012): calls to SUSTA and SUSTADLR moved in SU0YOMB.
 !   F. Vana    15-March-2013: Revisited diffusion setup for LECMWF=T
+!   2013-11, J. Masek: Conversion of ACRANEB2 thermal intermittent
+!                      frequency NTHRAYFR from hours to timesteps.
 ! End Modifications
-!------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LMPHYS
+USE YOMPHY   , ONLY : LMPHYS   ,NRAY     ,NTHRAYFR
 USE YOMARPHY , ONLY : LMPA
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NSMAX
@@ -197,7 +199,7 @@ LOGICAL :: LL2TLFFX
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
 LOGICAL :: LLCOMPUTE_CVGQ
 
-REAL(KIND=JPRB) :: ZEPS, ZSLHDP1, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
+REAL(KIND=JPRB) :: ZEPS, ZSLHDP1, ZSLHDP3, ZLXY, ZSTPHR, ZTSTEP, ZNOTUSED
 REAL(KIND=JPRB) :: SLHDD00
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -1439,6 +1441,17 @@ ENDIF
 IF (L3DTURB.AND.(NCONF /= 1)) THEN
   WRITE(KULOUT,*) 'L3DTURB=.T. works only with configuration 001'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+!*       3.18  Convert frequency for update of gaseous transmissions
+!              from hours to timesteps (this belongs to SU0PHY but TSTEP
+!              is not known yet when SU0PHY is called)
+
+IF ( NRAY > 1 .AND. NTHRAYFR < 0 ) THEN
+  ZTSTEP=MAX(TSTEP,1.0_JPRB)
+  ZSTPHR=3600._JPRB/ZTSTEP
+  NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
+  WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
 ENDIF
 
 !     ------------------------------------------------------------------

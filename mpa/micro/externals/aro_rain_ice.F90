@@ -6,7 +6,7 @@
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM, PSEA, PTOWN,   &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
-                                  PINPRG,PACPRG,PINPRH                  )
+                                  PINPRG,PACPRG,PINPRH,PFPR              )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -70,6 +70,7 @@
 !!      15/05/05 T. Kovacic, budgets for negative correction 
 !!      29/09/08 Y. Seity, add PEVAP for chemistry
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
+!!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -144,6 +145,8 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRS! Snow accumulated precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
+
 !
 !
 !*       0.2   Declarations of local variables :
@@ -326,7 +329,7 @@ IF (KRR==7) THEN
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
-                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
+                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
@@ -343,7 +346,7 @@ ELSE
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN     )          
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR     )          
 ENDIF
 !-------------------------------------------------------------------------------
 !

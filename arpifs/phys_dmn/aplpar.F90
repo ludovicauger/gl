@@ -36,6 +36,9 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
  & PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
  & POROG  ,&
  & PWW    , PDIV   , PUL    , PVL    , PWWL   , PWWM  , &
+ ! - INPUT/OUTPUT .
+ & PGDEOTI, PGDEOTI2, PGUEOTI, PGUEOTI2, PGEOLT, PGEOXT, &
+ & PGRPROX, PGMIXP, PGFLUXC, PGRSURF, &
  ! - OUTPUT .
  & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFSV , PDIFTQ , PDIFTQI, PDIFTQL,&
  & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQVNG , PFCQING,&
@@ -338,6 +341,29 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 ! PRAT3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | level
 ! PRAT4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               |
 ! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---
+
+!-----------------------------------------------------------------------
+
+! -   INPUT/OUTPUT ARGUMENTS.
+!     -----------------------
+
+! - 2D (ACRANEB2 INTERMITTENCY STORAGE)
+
+! PGDEOTI   : DESCENDING INCREMENTAL OPTICAL DEPTHS, dB/dT(T0) WEIGHTS
+! PGDEOTI2  : DESCENDING INCREMENTAL OPTICAL DEPTHS, B WEIGHTS WITH
+!             LINEAR T_e CORRECTION
+! PGUEOTI   : ASCENDING INCREMENTAL OPTICAL DEPTHS, dB/dT(T0) WEIGHTS
+! PGUEOTI2  : ASCENDING INCREMENTAL OPTICAL DEPTHS, B WEIGHTS WITH
+!             LINEAR T_e CORRECTION
+! PGEOLT    : LOCAL OPTICAL DEPTHS, dB/dT(T0) WEIGHTS
+! PGEOXT    : MAXIMUM OPTICAL DEPTHS FOR EBL-EAL, dB/dT(T0) WEIGHTS
+! PGRPROX   : CORRECTION TERM FOR ADJACENT EXCHANGES
+! PGMIXP    : NON-STATISTICAL WEIGHTS FOR BRACKETING
+! PGFLUXC   : OUT OF BRACKET PART OF CLEARSKY EBL, RESP. EBL-EAL FLUX
+
+! - 1D (ACRANEB2 INTERMITTENCY STORAGE)
+
+! PGRSURF   : CORRECTIVE RATIO FOR SURFACE CTS CONTRIBUTION
 
 !-----------------------------------------------------------------------
 
@@ -764,7 +790,11 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     2012-04-24 F. Bouyssel: Bug correction on surface water fluxes with surfex
 !     2012-06-09 M. Mile: Bug correction for undefined z0;z0h at 0th step CALL ARO_GROUND_DIAG_Z0
 !     2012-09-11 : P.Marguinaud : Add control threshold for orography
-!     End Modifications
+!     2013-11, J. Masek: Introduction of ACRANEB2 scheme, externalized
+!                        computation of direct albedo for ACRANEB/ACRANEB2.
+!                        Phasing to cy40t1.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 !-----------------------------------------------------------------------
 !     ******************************************************************
@@ -804,7 +834,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCVPPKF  ,LNEBECT  ,LACDIFUS ,LFLUSO   ,&
  &          LO3FL    ,LECSHAL  ,LECDEEP  ,LCOEFKTKE,&
  &          LEDKF    ,LCOEFK_TOMS ,LADJCLD, NCALLRAD,LNCVPGY,&
- &          LCOEFK_RIM,LCOEFK_SCC ,LCOEFK_PL
+ &          LCOEFK_RIM,LCOEFK_SCC ,LCOEFK_PL        ,NRAY
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
  &          NOZOCL
 USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
@@ -826,7 +856,8 @@ USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  &          RTINER, LALBMERCLIM
 USE YOMPHY2  , ONLY : TSPHY    ,HTCLS    ,HVCLS    ,LRAFTUR  ,LRAFTKE
 USE YOMPHY3  , ONLY : QCO2     ,RII0     ,FSM_CC   ,FSM_DD   ,FSM_EE   ,&
- &                    FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II
+ &                    FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II             ,&
+ &                    RLAMB_SOLID        ,RLAMB_WATER
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTCVIM  ,NTPLUI   ,NTRADI   ,&
  &          NTNEBU   ,NTOZON   ,NTDRME  ,RMESOQ   ,NTCOET
@@ -990,6 +1021,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWWM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI2(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOTI(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOTI2(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOLT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOXT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRPROX(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMIXP(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLUXC(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRSURF(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POMPAC(KLON,0:KLEV,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAC(KLEV+1,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOR(KLON,KLEV)
@@ -1341,7 +1382,7 @@ REAL(KIND=JPRB) :: ZWFC(KLON),ZWPMX(KLON),ZWLMX(KLON),ZWSEQ(KLON),&
  & ZNEIJG(KLON),ZNEIJV(KLON)
 REAL(KIND=JPRB) :: ZPCLS(KLON)
 REAL(KIND=JPRB) :: ZPREN(KLON)
-REAL(KIND=JPRB) :: ZFRSOFS(KLON)
+REAL(KIND=JPRB) :: ZFRSODS(KLON)
 
 ! - 1D (DIAGNOSTIQUE) .
 
@@ -1575,6 +1616,12 @@ REAL(KIND=JPRB)    :: ZAIPCMT(KLON) ! Activity Index of PCMT: 1. if PCMT is acti
 REAL(KIND=JPRB)    :: ZQLI_CVP(KLON,KLEV)
 REAL(KIND=JPRB)    :: ZFPLS(KLON,0:KLEV),ZFPLC(KLON,0:KLEV),ZFPL(KLON,0:KLEV)
 CHARACTER(LEN=200) :: CLERR
+
+! ACRANEB/ACRANEB2 local variables
+! --------------------------------
+REAL(KIND=JPRB) :: ZLAMB          ! proportion of Lambertian scattering
+REAL(KIND=JPRB) :: ZALBDIR(KLON)  ! direct (parallel) surface albedo
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -1610,6 +1657,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acradin.intfb.h"
 #include "acralu.intfb.h"
 #include "acraneb.intfb.h"
+#include "acraneb2.intfb.h"
 #include "acsol.intfb.h"
 #include "actqsat.intfb.h"
 #include "actqsats.intfb.h"
@@ -2153,7 +2201,6 @@ DO JLON = KIDIA,KFDIA
   ZCTRSO  (JLON,1) = 0.0_JPRB
   ZTRSOD  (JLON)   = 0.0_JPRB
   ZSUDU   (JLON)   = 0.0_JPRB
-  ZFRSOFS (JLON)   = 0.0_JPRB
   ZXDROV  (JLON)   = 1.0_JPRB
   ZXHROV  (JLON)   = 1.0_JPRB
   ZTAUX   (JLON)   = ZEPS0
@@ -2280,12 +2327,12 @@ IF(LMPHYS) THEN
 !     4.TER.- INITIALISATIONS LIEES AU SCHEMA DE SURFACE EXTERNALISE
 !     ------------------------------------------------------------------
 
-  IF ( LMSE ) THEN
+  IF (LMSE) THEN
 
 !     INITIALISATION DU SCHEMA DE SURFACE EXTERNALISE ET DES
 !     VARIABLES PSEUDO-HISTORIQUES ASSOCIEES
 
-    IF ( (NSWB_MNH /= NSW) .AND. (LRAY.OR.LRAYFM15.OR.LRAYFM) ) &
+    IF ( (NSWB_MNH /= NSW) .AND. (LRAYFM15.OR.LRAYFM) ) &
       & CALL ABOR1('APLPAR: NSWB_MNH not = NSW')
 
     DO JLON=KIDIA,KFDIA
@@ -2300,19 +2347,33 @@ IF(LMPHYS) THEN
       ZTSN     (JLON) = PTS(JLON)
     ENDDO
 
-    DO JSG=1,NSW
+    IF ( LRAY ) THEN
+      ! ACRANEB/ACRANEB2 radiation => one solar band
       DO JLON=KIDIA,KFDIA
-        ZALBP(JLON,JSG) = PGPAR(JLON,MALBDIR-1+JSG)
-        ZALBD(JLON,JSG) = PGPAR(JLON,MALBSCA-1+JSG)
+        PALB   (JLON) = PGPAR(JLON,MALBSCA)
+        ZALBDIR(JLON) = PGPAR(JLON,MALBDIR)
       ENDDO
-    ENDDO
-    DO JLON=KIDIA,KFDIA
-      PALB(JLON)=0.0_JPRB
+    ELSE
+      ! FMR or FMR15 radiation => NSW solar bands
       DO JSG=1,NSW
-        PALB(JLON)=PALB(JLON)+0.5*(ZALBP(JLON,JSG)+ZALBD(JLON,JSG))
+        DO JLON=KIDIA,KFDIA
+          ZALBP(JLON,JSG) = PGPAR(JLON,MALBDIR-1+JSG)
+          ZALBD(JLON,JSG) = PGPAR(JLON,MALBSCA-1+JSG)
+        ENDDO
       ENDDO
-      PALB(JLON)=PALB(JLON)/REAL(NSW,JPRB)
-    ENDDO
+      DO JLON=KIDIA,KFDIA
+        PALB(JLON)=0.0_JPRB
+      ENDDO
+      DO JSG=1,NSW
+        DO JLON=KIDIA,KFDIA
+          PALB(JLON)=PALB(JLON)+0.5*(ZALBP(JLON,JSG)+ZALBD(JLON,JSG))
+        ENDDO
+      ENDDO
+      DO JLON=KIDIA,KFDIA
+        PALB(JLON)=PALB(JLON)/REAL(NSW,JPRB)
+      ENDDO
+    ENDIF
+
     DO JLON=KIDIA,KFDIA
       IF (PEMIS(JLON)==0._JPRB) THEN
         PEMIS(JLON) = 0.99_JPRB
@@ -2320,7 +2381,8 @@ IF(LMPHYS) THEN
         PALB (JLON) = 0.1_JPRB
       ENDIF
     ENDDO
-  ENDIF
+
+  ENDIF  ! LMSE
 !
 ! Define z0;z0h if it's necessary
 !
@@ -2772,101 +2834,118 @@ IF(LMPHYS) THEN
 !          Albedo and emissivity with snow
 
   IF (.NOT.LMSE) THEN
-  DO JLON=KIDIA,KFDIA
-    IF (LSNV) THEN
-      IF ((PVEG0(JLON) < 0.01_JPRB).OR.(PALBF(JLON) >= 0.60_JPRB)) THEN
-        ZALBV=0.0_JPRB
-        PALBSF(JLON)=PALBF(JLON)
+    DO JLON=KIDIA,KFDIA
+      IF (LSNV) THEN
+        IF ((PVEG0(JLON) < 0.01_JPRB).OR.(PALBF(JLON) >= 0.60_JPRB)) THEN
+          ZALBV=0.0_JPRB
+          PALBSF(JLON)=PALBF(JLON)
+        ELSE
+          ZALBV=(PALBF(JLON)-(1.0_JPRB-PVEG0(JLON))*PALBSF(JLON))/PVEG0(JLON)
+        ENDIF
+        PALB(JLON)= (1.0_JPRB-PVEG0(JLON))*(1.0_JPRB-ZNEIJG(JLON)) *&
+         & PALBSF(JLON)&
+         & + (1.0_JPRB-PVEG0(JLON))*ZNEIJG(JLON) *&
+         & MAX(PALBSF(JLON),PALBNS(JLON))&
+         & + PVEG0(JLON)*ZNEIJV(JLON) *&
+         & MAX(ZALBV,PALBNS(JLON))&
+         & + PVEG0(JLON)*(1.0_JPRB-ZNEIJV(JLON)) * ZALBV
+        PEMIS(JLON)= (1.0_JPRB-PVEG0(JLON))*(1.0_JPRB-ZNEIJG(JLON)) *&
+         & PEMISF(JLON)&
+         & + (1.0_JPRB-PVEG0(JLON))*ZNEIJG(JLON) * EMCRIN &
+         & + PVEG0(JLON)*ZNEIJV(JLON) * EMCRIN &
+         & + PVEG0(JLON)*(1.0_JPRB-ZNEIJV(JLON)) * PEMISF(JLON)
       ELSE
-        ZALBV=(PALBF(JLON)-(1.0_JPRB-PVEG0(JLON))*PALBSF(JLON))/PVEG0(JLON)
+        IF (LVGSN) THEN
+          ZCFN = (1.0_JPRB-MAX(0.0_JPRB,MIN(1.0_JPRB,PLAI(JLON)/RLAIMX)))*&
+           & MAX(0.0_JPRB,SIGN(1.0_JPRB,PLAI(JLON)-RLAI)) + &
+           & (1.0_JPRB-MAX(0.0_JPRB,SIGN(1.0_JPRB,PLAI(JLON)-RLAI)))
+
+          ZCK = MAX(0.0_JPRB,(ALB1-MAX(ALB2,PALBNS(JLON))))/(ALB1-ALB2)
+          ZCOEF= ZCFN * ZCK + (1.0_JPRB- ZCK)
+
+          ZVNEIJ=PNEIJ(JLON)*ZCOEF
+          PALB(JLON)=PALBF(JLON)-PNEIJ(JLON)*(PALBF(JLON)&
+           & -PALBNS(JLON)) &
+           & +(PNEIJ(JLON)-ZVNEIJ)*PVEG0(JLON)*(PALV(JLON)-PALBNS(JLON))
+
+          PALB(JLON)=MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB) * PALB(JLON) +&
+           & (1.0_JPRB-MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB)) &
+           & * MAX(ALCRIN,PALB(JLON))
+          PALBH(JLON)=PALB(JLON)
+
+          PEMIS(JLON)=PEMISF(JLON)-PNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
+
+        ELSE
+          PALB(JLON)=PALBF(JLON)-PNEIJ(JLON)*(PALBF(JLON)&
+           & -MAX(PALBF(JLON),ALCRIN))
+          PEMIS(JLON)=PEMISF(JLON)-PNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
+        ENDIF
       ENDIF
-      PALB(JLON)= (1.0_JPRB-PVEG0(JLON))*(1.0_JPRB-ZNEIJG(JLON)) *&
-       & PALBSF(JLON)&
-       & + (1.0_JPRB-PVEG0(JLON))*ZNEIJG(JLON) *&
-       & MAX(PALBSF(JLON),PALBNS(JLON))&
-       & + PVEG0(JLON)*ZNEIJV(JLON) *&
-       & MAX(ZALBV,PALBNS(JLON))&
-       & + PVEG0(JLON)*(1.0_JPRB-ZNEIJV(JLON)) * ZALBV
-      PEMIS(JLON)= (1.0_JPRB-PVEG0(JLON))*(1.0_JPRB-ZNEIJG(JLON)) *&
-       & PEMISF(JLON)&
-       & + (1.0_JPRB-PVEG0(JLON))*ZNEIJG(JLON) * EMCRIN &
-       & + PVEG0(JLON)*ZNEIJV(JLON) * EMCRIN &
-       & + PVEG0(JLON)*(1.0_JPRB-ZNEIJV(JLON)) * PEMISF(JLON)
-    ELSE
-      IF (LVGSN) THEN
-        ZCFN = (1.0_JPRB-MAX(0.0_JPRB,MIN(1.0_JPRB,PLAI(JLON)/RLAIMX)))*&
-         & MAX(0.0_JPRB,SIGN(1.0_JPRB,PLAI(JLON)-RLAI)) + &
-         & (1.0_JPRB-MAX(0.0_JPRB,SIGN(1.0_JPRB,PLAI(JLON)-RLAI)))
-
-        ZCK = MAX(0.0_JPRB,(ALB1-MAX(ALB2,PALBNS(JLON))))/(ALB1-ALB2)
-        ZCOEF= ZCFN * ZCK + (1.0_JPRB- ZCK)
-
-        ZVNEIJ=PNEIJ(JLON)*ZCOEF
-        PALB(JLON)=PALBF(JLON)-PNEIJ(JLON)*(PALBF(JLON)&
-         & -PALBNS(JLON)) &
-         & +(PNEIJ(JLON)-ZVNEIJ)*PVEG0(JLON)*(PALV(JLON)-PALBNS(JLON))
-
-        PALB(JLON)=MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB) * PALB(JLON) +&
-         & (1.0_JPRB-MIN(ABS(PIVEG(JLON)-2._JPRB),1.0_JPRB)) &
-         & * MAX(ALCRIN,PALB(JLON))
-        PALBH(JLON)=PALB(JLON)
-
-        PEMIS(JLON)=PEMISF(JLON)-PNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
-
-      ELSE
-        PALB(JLON)=PALBF(JLON)-PNEIJ(JLON)*(PALBF(JLON)&
-         & -MAX(PALBF(JLON),ALCRIN))
-        PEMIS(JLON)=PEMISF(JLON)-PNEIJ(JLON)*(PEMISF(JLON)-EMCRIN)
-      ENDIF
-    ENDIF
-  ENDDO
-
-! Albedo dans les 2 intervalles, direct (parallel) et diffus (diffuse).
-
-  IF ( LRAYFM15 ) THEN
-    DO JSG=1,NSW
-      DO JLON=KIDIA,KFDIA
-        ! Partie Diffusive :
-        ZALBD(JLON,JSG)=PALB(JLON)
-        ! Partie Parallele :
-        !  pour ocean, formule Geleyn ACRANEB :
-        ZALBPMER=(1.0_JPRB+0.5_JPRB*(PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB)))/&
-                &(1.0_JPRB+         (PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB)))**2
-        ZALBP(JLON,JSG)=PALB(JLON)*            PLSM(JLON) &
-                &       + ZALBPMER  *(1.0_JPRB-PLSM(JLON))
-      ENDDO
     ENDDO
-  ENDIF
 
-  IF ( LRAYFM ) THEN
-    IF (LALBMERCLIM) THEN
-     DO JSG=1,NSW
-      DO JLON=KIDIA,KFDIA
-        ZALBD(JLON,JSG)=PALB(JLON)
-        ZALBPMER=(1.0_JPRB+0.5_JPRB*(PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB)))/&
-                &(1.0_JPRB+         (PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB)))**2
-        ZALBP(JLON,JSG)=PALB(JLON)*PLSM(JLON)+ZALBPMER*(1.0_JPRB-PLSM(JLON))
+    IF (LRAYFM15) THEN
+      ! diffuse and direct (parallel) albedo in 2 solar intervals
+      DO JSG=1,NSW
+        DO JLON=KIDIA,KFDIA
+          ! Partie Diffusive :
+          ZALBD(JLON,JSG)=PALB(JLON)
+          ! Partie Parallele :
+          !  pour ocean, formule Geleyn ACRANEB :
+          ZALBPMER=(1.0_JPRB+                                         &
+           &  0.5_JPRB*PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))/   &
+           & (1.0_JPRB+PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))**2
+          ZALBP(JLON,JSG)=PALB(JLON)*          PLSM(JLON)+ &
+           &              ZALBPMER  *(1.0_JPRB-PLSM(JLON))
+        ENDDO
       ENDDO
-     ENDDO
-    ELSE
-     DO JLON=KIDIA,KFDIA
-      ZMERL(JLON)=(1.0_JPRB-PLSM(JLON))*(1.0_JPRB &
-        & -MAX(0.0_JPRB,SIGN(1.0_JPRB,TMERGL-PTS(JLON))))
-      PEMIS(JLON)=PEMIS(JLON)*PLSM(JLON)+ZMERL(JLON)*EMMMER &
-        & + (1.0_JPRB-PLSM(JLON))*(1.0_JPRB-ZMERL(JLON))*EMMGLA
-     ENDDO
-     DO JSG=1,NSW
+    ELSEIF (LRAYFM) THEN
+      ! diffuse and direct (parallel) albedo in NSW solar intervals
+      IF (LALBMERCLIM) THEN
+        DO JSG=1,NSW
+          DO JLON=KIDIA,KFDIA
+            ZALBD(JLON,JSG)=PALB(JLON)
+            ZALBPMER=(1.0_JPRB+                                         &
+             &  0.5_JPRB*PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))/   &
+             & (1.0_JPRB+PMU0M(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))**2
+            ZALBP(JLON,JSG)=PALB(JLON)*          PLSM(JLON)+ &
+             &              ZALBPMER  *(1.0_JPRB-PLSM(JLON))
+          ENDDO
+        ENDDO
+      ELSE
+        DO JLON=KIDIA,KFDIA
+          ZMERL(JLON)=(1.0_JPRB-PLSM(JLON))*(1.0_JPRB &
+            & -MAX(0.0_JPRB,SIGN(1.0_JPRB,TMERGL-PTS(JLON))))
+          PEMIS(JLON)=PEMIS(JLON)*PLSM(JLON)+ZMERL(JLON)*EMMMER &
+            & +(1.0_JPRB-PLSM(JLON))*(1.0_JPRB-ZMERL(JLON))*EMMGLA
+        ENDDO
+        DO JSG=1,NSW
+          DO JLON=KIDIA,KFDIA
+            ZALBD(JLON,JSG)=(1.0_JPRB-ZMERL(JLON))*PALB(JLON)+ &
+             &                        ZMERL(JLON) *ALBMED
+            ZALBP(JLON,JSG)=(1.0_JPRB-ZMERL(JLON))*PALB(JLON)+ &
+             &                        ZMERL(JLON) *            &
+             & MAX(0.037_JPRB/(1.1_JPRB*PMU0(JLON)**1.4_JPRB+0.15_JPRB),ZEPS0)
+          ENDDO
+        ENDDO
+      ENDIF
+    ELSEIF (LRAY) THEN
+      ! direct (parallel) albedo for ACRANEB/ACRANEB2, Geleyn's formula
+      ! with given proportion of Lambertian scattering
       DO JLON=KIDIA,KFDIA
-        ZALBD(JLON,JSG)=(1.0_JPRB-ZMERL(JLON))*PALB(JLON)+ZMERL(JLON)*ALBMED
-        ZALBP(JLON,JSG)=(1.0_JPRB-ZMERL(JLON))*PALB(JLON)+ZMERL(JLON) &
-          & *MAX(0.037_JPRB/(1.1_JPRB*PMU0(JLON)**1.4_JPRB+0.15_JPRB),ZEPS0)
+        IF ( PLSM(JLON) < 0.5_JPRB .AND. PTS(JLON) >= TMERGL ) THEN
+          ZLAMB=RLAMB_WATER  ! water surface (open sea)
+        ELSE
+          ZLAMB=RLAMB_SOLID  ! solid surface (frozen sea or land)
+        ENDIF
+        ZALBDIR(JLON)=ZLAMB*PALB(JLON)+(1._JPRB-ZLAMB)*(1._JPRB+   &
+         &  0.5_JPRB*PMU0(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))/   &
+         & (1.0_JPRB+PMU0(JLON)*(1.0_JPRB/PALB(JLON)-1.0_JPRB))**2
       ENDDO
-     ENDDO
     ENDIF
-  ENDIF
-  ENDIF
 
-! Appel de la routine d'aerosols
+  ENDIF  ! .NOT.LMSE
+
+  ! Appel de la routine d'aerosols
 
   LLAERO=LAEROSEA.AND.LAEROLAN.AND.LAEROSOO.AND.LAERODES
 
@@ -2961,13 +3040,25 @@ IF(LMPHYS) THEN
 
   IF(LRAY.AND.NFRRC /= 0) THEN
     IF(MOD(KSTEP,NFRRC) == 0) THEN
-      CALL ACRANEB ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
-       & PAPHIF, PAPRS, PAPRSF,PCP, PR, PDELP, PNEB,&
-       & ZQV, ZQCO2, PQICE, PQLI, ZQO3, PT,&
-       & PALB, PEMIS, PMU0, PGEMU, PGELAM, PMU0LU, PTS,&
-       & PFRSO, PFRTH,&
-       & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZAER,&
-       & ZMAK, ZMAN)
+      SELECT CASE (NRAY)
+        CASE(1)
+          CALL ACRANEB(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
+           & PAPHIF,PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
+           & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
+           & PALB,ZALBDIR,PEMIS,PMU0,PGEMU,PGELAM,PMU0LU,PTS,&
+           & PFRSO,PFRTH,&
+           & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER,&
+           & ZMAK,ZMAN)
+        CASE(2)
+          CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
+           & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
+           & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
+           & PALB,ZALBDIR,PEMIS,PMU0,PMU0LU,PTS,&
+           & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
+           & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+           & PFRSO,PFRTH,&
+           & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER)
+      ENDSELECT
       DO JLON=KIDIA, KFDIA
         PFRSOC(JLON,0)=PFRSO(JLON,NTRADI-1,1)
         PFRSOC(JLON,1)=PFRSO(JLON,KLEV,1)
@@ -3132,16 +3223,29 @@ IF(LMPHYS) THEN
 !          Geleyn's radiation
 
   IF ( LRAY ) THEN
-    CALL ACRANEB ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
-     & PAPHIF, PAPRS, PAPRSF, PCP, PR, PDELP, PNEB,&
-     & ZQV, ZQCO2, PQICE, PQLI, ZQO3, PT,&
-     & PALB, PEMIS, PMU0, PGEMU, PGELAM, PMU0LU, PTS,&
-     & PFRSO, PFRTH,&
-     & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZAER,&
-     & ZMAK, ZMAN)
+    SELECT CASE (NRAY)
+      CASE(1)
+        CALL ACRANEB(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
+         & PAPHIF,PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
+         & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
+         & PALB,ZALBDIR,PEMIS,PMU0,PGEMU,PGELAM,PMU0LU,PTS,&
+         & PFRSO,PFRTH,&
+         & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER,&
+         & ZMAK,ZMAN)
+      CASE(2)
+        CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
+         & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
+         & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
+         & PALB,ZALBDIR,PEMIS,PMU0,PMU0LU,PTS,&
+         & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
+         & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+         & PFRSO,PFRTH,&
+         & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER)
+    ENDSELECT
 
+    ! sum downward diffuse and direct solar radiation at surface
     DO JLON=KIDIA,KFDIA
-      PFRSODS(JLON)=ZFRSOFS(JLON)+PFRSOPS(JLON)
+      PFRSODS(JLON)=ZFRSODS(JLON)+PFRSOPS(JLON)
     ENDDO
 
 !      7.5 Rayonnement Morcrette
@@ -3188,7 +3292,7 @@ IF(LMPHYS) THEN
        & ZTRSODIR, ZTRSODIF,&
        & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,ZAERINDS)
 
-      IF(LMSE) THEN
+      IF (LMSE) THEN
         DO JSG=1,NSW
           DO JLON=KIDIA,KFDIA
             PGPAR(JLON,MSWDIR+JSG-1)= ZTRSODIR(JLON,JSG)
@@ -3223,7 +3327,7 @@ IF(LMPHYS) THEN
     LLZERO=.TRUE.
 
     IF (LRAYFM) THEN
-      IF(LMSE) THEN
+      IF (LMSE) THEN
         DO JSG=1,NSW
           DO JLON=KIDIA,KFDIA
             ZTRSODIR(JLON,JSG)=PGPAR(JLON,MSWDIR+JSG-1)
@@ -3358,15 +3462,8 @@ IF(LMPHYS) THEN
         ELSEIF (LRAY) THEN
           ZCARDI=QCO2
           DO JLON=KIDIA,KFDIA
-            IF ((PFRSODS(JLON)+PFRSOPS(JLON))==0.) THEN
-              ZSFSWDIF(JLON,1) = 0.
-              ZSFSWDIR(JLON,1) = 0.
-            ELSE
-             ZSFSWDIF(JLON,1) = PFRSO(JLON,KLEV,1)/(1.-PALB(JLON))&
-               & *PFRSODS(JLON)/ (PFRSODS(JLON)+PFRSOPS(JLON))
-              ZSFSWDIR(JLON,1) = PFRSO(JLON,KLEV,1)/(1.-PALB(JLON))&
-               & *PFRSOPS(JLON)/ (PFRSODS(JLON)+PFRSOPS(JLON))
-            ENDIF
+            ZSFSWDIF(JLON,1)=ZFRSODS(JLON)
+            ZSFSWDIR(JLON,1)=PFRSOPS(JLON)
           ENDDO
         ENDIF
 
