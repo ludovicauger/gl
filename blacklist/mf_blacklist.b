@@ -16,7 +16,7 @@
 !    23/10/2009  C.Payan : Polar Winds (satob case) from NOAAs added
 !    20/01/2010  C.Payan : Polar Winds (satob case) from Metops added, Metop-B for scatt added
 !    02/04/2010  C.Payan : 36t2 ice-sea QC now handled in blacklist, scattsst limit
-!    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don't use data below 8km (10 km in tropics)
+!    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don t use data below 8km (10 km in tropics)
 !    07/06/2010  N.Saint-Ramond : modify selection of rh2m : remove ship and coastal stations.
 !    20/07/2010  N.Saint-Ramond : extand GPS-RO assimilation upper limit from 25 km to 36 km
 !    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
@@ -29,6 +29,8 @@
 !    05/09/2012  LF.Meunier : Allow N19/MHS
 !    22/01/2013  A.Mary : add External non special variables 46-52 (added by ECMWF in blinit)
 !    12/02/2013  C.Payan : Arome team requirement, arometop_thld const introduction
+!    21/11/2013  LF.Meunier, P Chambon : Add SAPHIR
+!    27/11/2013  LF.Meunier : AMSU-A/B, SSMIS and ATMS window channel check moved away
 !
 
 ! FAILCODE :
@@ -85,6 +87,7 @@ const vtpr2 = 8;
 const airs = 11;
 const iasi = 16;
 const atms = 19;
+const saphir = 34;
 const meteosat = 20;
 const goesimg  = 22;
 const cris = 27;
@@ -280,7 +283,7 @@ external retrsource;   ! 39) = 'RETRSOURCE' ! retrieval source
 external surftype  ;   ! 40) = 'SURFTYPE' ! surface type indicator
 external sza       ;   ! 41) = 'SZA'     ! solar zenith angle
 external reportype ;   ! 42) = 'REPORTYPE'
-external solar_hour;   ! 43) = 'SOLAR_HOUR
+external solar_hour;   ! 43) = 'SOLAR_HOUR'
 external station_identifier;! 44) = 'STATION_IDENTIFIER'
 external satellite_identifier;! 45) = 'SATELLITE_IDENTIFIER'
 external asr_pclear;             ! 46) = 'ASR_PCLEAR'        ! amount segment cloud free ASR GEOS
@@ -475,8 +478,6 @@ if (OBSTYP = satem) then
         if (PRESS = 2) then fail(CONSTANT); endif;
 
         if (RLSMASK < 0.1) then  ! mer
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then
-            fail(CONSTANT);endif;
             if (PRESS in (3,4,5)) and (MODTS < 243.) then
             fail(CONSTANT);endif;
         endif;
@@ -486,12 +487,10 @@ if (OBSTYP = satem) then
              if (PRESS = 5) then fail(CONSTANT); endif;
              if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
              if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-             if (PRESS in (3,4)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
           else
             if (PRESS = 5) and (MODORO > 1000 ) then fail(CONSTANT); endif;
             if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
             if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
           endif;
         endif;
 
@@ -563,17 +562,6 @@ if (OBSTYP = satem) then
         ! if (MODTS < 278.) and (PRESS in (3,4,9))
            ! then fail(CONSTANT); endif;
 
-      endif;
-
-      if (abs(WINCHAN_DEP)  > 0.7) and (PRESS in (3,4,5,6,7))
-         then fail(CONSTANT); endif;
-
-      if (STATID = "     286") then
-        if (abs(WINCHAN_DEP)  > 0.5) and (PRESS in (9,10,11))
-           then fail(CONSTANT); endif;
-      else
-        if (abs(WINCHAN_DEP2) > 5.0) and (PRESS in (9,10,11))
-         then fail(CONSTANT); endif;
       endif;
 
       ! Channel 6 & 7 only monitored
@@ -726,12 +714,7 @@ if (OBSTYP = satem) then
         else ! ocean and coasts
             if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
         endif; 
-! SPECIFIC=clwp sur mer   sinon rmdi
-        if (abs(WINCHAN_DEP) > .70) or (SPECIFIC > 0.1) then 
-            if PRESS in (5,6,7) then fail(MONTHLY); endif;
-            if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
-        endif;
-!
+ 
     endif;   ! SENSOR = AMSUA
 
 !      ATMS selection -----------------------------------------------------------
@@ -770,26 +753,25 @@ if (OBSTYP = satem) then
             ! if (PRESS >= 18) and (MODTS < 271.45) then fail(CONSTANT); endif;
         
         endif;
-
-        ! Window channel check in O2 band
-        if (PRESS in (6,7)) or ((PRESS in (8)) and (abs(LAT) <30.)) then
-            if (abs(WINCHAN_DEP) > 0.7) then fail(CONSTANT); endif;
-        endif;
-
-        ! Window channel check in H2O band
-        if (PRESS >= 18) then
-            if (abs(WINCHAN_DEP2) > 5.) then fail(CONSTANT); endif;
-        endif;
      
         ! Monitor upper stratosphere channels
         if PRESS in (15) then fail(EXPERIMENTAL); endif; 
-         
-        ! For now, just monitor ATMS...
-! for monitoring
-!        if PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22) then fail(EXPERIMENTAL); endif;
-! end for monitoring
  
     endif;  ! SENSOR = ATMS
+
+!    SAPHIR selection -------------------------------------------------
+
+    if (SENSOR = saphir) then
+
+        if (RLSMASK >= 0.1) then  ! land
+          if (PRESS = 6)        and (MODORO > 500  ) then fail(CONSTANT); endif;
+	        if (PRESS in (3,4,5)) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+          if (PRESS = 2)        and (MODORO > 1500 ) then fail(CONSTANT); endif;
+        endif;
+
+        fail(EXPERIMENTAL);
+
+    endif;     ! SENSOR saphir
 
 !      METEOSAT selection -------------------------------------------------------
 

@@ -40,6 +40,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! Alan Geer (Sep 2010) Remove Aqua AMSU-A satid hack; allow all-sky AMSU-A 
 ! Niels Bormann  (Mar 2011) Add ATMS
 ! Niels Bormann  (Jul 2011) Simplify: Remove RT-subtype and implicit output
+! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -48,7 +49,7 @@ USE YOMANCS  , ONLY : NMDI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSATS  , ONLY : MSERIES_NOAA, MSERIES_DMSP, MSERIES_EOS, MSERIES_METOP,  &
  & MSERIES_METEOSAT, MSERIES_MTSAT, MSERIES_FY2, MSERIES_TRMM, MSERIES_GOES,  &
- & MSERIES_GMS, MSERIES_FY3, MSERIES_CORIOLIS, MSERIES_JPSS,MXSERIES, CHSERIES
+ & MSERIES_GMS, MSERIES_FY3, MSERIES_CORIOLIS, MSERIES_JPSS, MSERIES_MT, MXSERIES, CHSERIES
 USE SATS_MIX , ONLY : JPMXSATIDS, YLSATID_TABLE, SUSATS
 
 ! ----------------------------------------------------------------------
@@ -243,6 +244,13 @@ DO JS = 1, MXSERIES
        ISATIDS( 1,1:2) = (/ 224, 0 /)  !! NPP  
 
        ISERIES = MSERIES_JPSS
+
+    CASE ('MEGHA-T ')
+
+       ISATIDS( 1,1:2) = (/ 440, 1 /)
+
+       ISERIES = MSERIES_MT
+
 
   END SELECT
 

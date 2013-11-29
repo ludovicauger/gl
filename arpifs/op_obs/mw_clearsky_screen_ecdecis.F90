@@ -1,4 +1,4 @@
-SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5, &
+SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
                                     & PFGDEP, POBS, KREJECT)
 
 !**** * - MW_CLEARSKY_SCREEN_ECDECIS: 
@@ -14,8 +14,13 @@ SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5, 
 !
 !     KOBS - Observation number
 !     KSENSOR - Sensor ID
-!     PZEANG - Zenith angle [deg]
-!     PLS5 - Land/sea mask
+!     PLAT    - Lattitude
+!     PLS5    - Land/sea mask
+!     PCI5    - Sea-ice mask
+!     PTS5    - Surface temperature
+!     PFGDEP  - First Guess departures (bias corrected)
+!     POBS    - Observation value
+!     KREJECT - Rejection flag (OUT)
 !
 !**   MODIFICATIONS
 !     -------------
@@ -41,7 +46,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KOBS     ! Observation index
 INTEGER(KIND=JPIM), INTENT(IN) :: KSENSOR  ! Sensor ID
-REAL(KIND=JPRB), INTENT(IN)    :: PZENANG  ! Zenith angle (degrees)
 REAL(KIND=JPRB), INTENT(IN)    :: PLAT     ! Latitude (degrees)
 REAL(KIND=JPRB), INTENT(IN)    :: PLS5     ! Land/sea mask
 REAL(KIND=JPRB), INTENT(IN)    :: PCI5     ! Sea-ice mask

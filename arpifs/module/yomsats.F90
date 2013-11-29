@@ -35,6 +35,7 @@ SAVE
 ! T McNally (Oct 2011) Add CRIS
 ! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
+! LF Meunier, P Chambon (Nov 2013) Add SAPHIR
 
 !   COMMENTS:
 !   --------
@@ -121,6 +122,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METOP    =10
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_CORIOLIS =16
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_JPSS     =17
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MT       =20
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY3      =23
 ! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
 ! beyond series range of RTTOV at present.
@@ -128,7 +130,7 @@ CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
  & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
  &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
  &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','JPSS    ','GIFTS   ',&
- &   'AURA    ','        ','        ','        ','FY-3    '/)
+ &   'AURA    ','MEGHA-T ','        ','        ','FY-3    '/)
 ! Many of the series in string CHSERIES are not implemented; the values
 ! are set as a reminder that RTTOV uses these series numbers. 
 
@@ -160,6 +162,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MTSATIMG =24
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VISSR    =25
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_WINDSAT  =30
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SAPHIR   =34
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWTS     =40
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWHS     =41
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IRAS     =42
@@ -176,7 +179,7 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & ,'IASI    ','AMSR-E  ','SMOS    ','ATMS    ','METEOSAT'&
  & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
  & ,'        ','CRIS    ','        ','MSG HR  ','WINDSAT '&
- & ,'        ','        ','        ','        ','        '&
+ & ,'        ','        ','        ','SAPHIR  ','        '&
  & ,'        ','        ','        ','        ','MWTS    '&
  & ,'MWHS    ','IRAS    ','MWRI    '/)  
 
@@ -195,7 +198,7 @@ INTEGER(KIND=JPIM), PARAMETER :: M__MaxCRISChans = 1305
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
  & (/20,4,3,15,5,3,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
- &   0,0,0,0,0,0,0,0,0,4,5,20,10/)  
+ &   0,0,0,6,0,0,0,0,0,4,5,20,10/)  
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
