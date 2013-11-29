@@ -2126,7 +2126,7 @@ IF(LLRAD1C) THEN
                 IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
                   IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (ZLS5(JOBS) >= 0.1_JPRB) .OR.&
                    & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
-                    ! Nothing, we are in the case we do not want to modify anything
+                     ! Nothing, we are in the case we do not want to modify anything
                     SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)= 500._JPRB
                     SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)= 0._JPRB
                   ELSE
@@ -2134,7 +2134,7 @@ IF(LLRAD1C) THEN
                     SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
                     IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
                       ! White-list activation of cloud-affected radiance
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(6))
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
                     ENDIF
                   ENDIF
