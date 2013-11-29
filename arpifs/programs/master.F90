@@ -6,9 +6,6 @@ USE OML_MOD    ,ONLY : OML_INIT_LOCK, OML_MAX_THREADS
 USE STACK_MIX  ,ONLY : INIT_STACK
 USE YOMABRT    ,ONLY : MAB_LOCK
 USE YOMIO_SERV ,ONLY : IO_SERV_C001
-#ifdef USE_SAMIO
-USE SAMIO_MOD
-#endif
 #ifdef RS6K
 USE YOMERRTRAP ,ONLY : SET_ERR_TRAP
 #endif
@@ -52,14 +49,6 @@ CALL COUPLO4_INIMPI
 
 #ifdef WITH_OASIS
 CALL INIOASIS3
-#endif
-
-! Initialize SAMIO async I/O scheme before any DR_HOOK, too
-! ... but only when the French I/O server has not been set active as they may not co-exist
-#ifdef USE_SAMIO
-IF (.NOT.IO_SERV_C001%LIO_SERV) THEN
-   CALL SAMIO_INIT(LLHOOK_SAVE)
-ENDIF
 #endif
 
 LHOOK = LLHOOK_SAVE
