@@ -142,6 +142,7 @@
 !!                                reproducibility
 !!      (S. Riette) Oct 2010 Better vectorisation of RAIN_ICE_SEDIMENTATION_STAT
 !!      (Y. Seity), 02-2012  add possibility to run with reversed vertical levels
+!!      (S. Riette) Nov 2013 Protection against null sigma
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -431,7 +432,7 @@ IF( IMICRO >= 0 ) THEN
     IF ( KRR == 7 ) ZRHT(JL) = PRHT(I1(JL),I2(JL),I3(JL))
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
     IF ( HSUBG_AUCV == 'SIGM') THEN
-         ZSIGMA_RC(JL) = PSIGS(I1(JL),I2(JL),I3(JL)) * 2.
+         ZSIGMA_RC(JL) = MAX(PSIGS(I1(JL),I2(JL),I3(JL)) * 2., 1.E-12)
       ELSE IF ( HSUBG_AUCV == 'CLFR') THEN
          ZCF(JL) = PCLDFR(I1(JL),I2(JL),I3(JL))
     END IF

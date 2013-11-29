@@ -719,7 +719,7 @@ END IF
     ! Extrapolate PSIGS at the ground and at the top
     PSIGS(:,:,KKA) = PSIGS(:,:,IKB)
     PSIGS(:,:,KKU) = PSIGS(:,:,IKE)
-    PSIGS(:,:,:) =  SQRT( MAX (PSIGS(:,:,:) , 1.E-12) )
+    PSIGS(:,:,:) =  SQRT( MAX (PSIGS(:,:,:) , 0.) )
   END IF
 
 !
