@@ -926,17 +926,17 @@ IF (KWIS == 203) THEN
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,&
    & ZKAPPA,ZKHTURB(:,:,1),&
-   & PCLA(:,:,:,1),PCLAMAD(:,:,:,JJ),PCLASLD(:,:,:,1))
+   & PCLA(:,:,:,1),PCLAMAD(:,:,:,1),PCLASLD(:,:,:,1))
 
   ! * Calculation of PCLO and PCLOSLD:
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
    & ZKAPPA,ZKHTURB(:,:,1),&
-   & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,1))
+   & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,1),PCLOSLD(:,:,:,1:1,1))
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
    & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
    & ZKAPPA,ZKHTURB(:,:,1),&
-   & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,1))
+   & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,1),PCLOSLD(:,:,:,2:2,1))
 
 ENDIF
 
