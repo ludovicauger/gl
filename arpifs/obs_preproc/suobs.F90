@@ -376,7 +376,7 @@ CALL SUAMV
  
 !*       2.3      Set-up for radiances
 
-CALL SURAD
+IF (.NOT.LCANARI) CALL SURAD
 
 !*       2.4      Set-up for limb observations
 

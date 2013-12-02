@@ -30,6 +30,7 @@ SUBROUTINE SLINT_CANARI(KPROMB,KLSOBS,KL0ULI, &
 !     -------------
 !     A. Geer      28-May-2012  GOM rewrite - will need to revisit this
 !     A. Geer      27-Jul-2012  GOM rewrite: reintroduce Canari stuff and clean.
+!     F. Taillefer 02-Dec-2013  canari debugging when LSM used in the surface fields interpolation
 
 !    -------------------------------------------------------------------
 
@@ -37,6 +38,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMOBS   , ONLY : LSLREJ   ,LRLOI
 USE GOM_MOD   ,ONLY : TYPE_GOM, GID, GOM_GET_PRE_BUFFER
+
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -145,13 +147,19 @@ CONTAINS
 
 SUBROUTINE COMPUTE_WEIGHTS(PZLSM,KL0ULI,PDSLAT,PDSLON)
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 REAL(KIND=JPRB),    INTENT(IN) :: PZLSM(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: KL0ULI(2,2)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLAT
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLON(0:3)
 
 REAL(KIND=JPRB) :: ZLSM11, ZLSM12, ZLSM21, ZLSM22
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI:COMPUTE_WEIGHTS',0,ZHOOK_HANDLE)
+
 ZLSM11 = PZLSM(KL0ULI(1,1))
 ZLSM12 = PZLSM(KL0ULI(1,2))
 ZLSM21 = PZLSM(KL0ULI(2,1))
@@ -206,7 +214,9 @@ IF (ZLSM11 > 0.5_JPRB .AND.&
   PDSLON(:) = 0._JPRB
   PDSLAT    = 0._JPRB
 ENDIF
+
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI:COMPUTE_WEIGHTS',1,ZHOOK_HANDLE)
+
 END SUBROUTINE COMPUTE_WEIGHTS
 
 END SUBROUTINE SLINT_CANARI
