@@ -5,68 +5,68 @@
 
 
       IMPLICIT NONE
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
       INTEGER kdata
       PARAMETER(kdata=150)
 
-C input: (altitude working grid)
+! input: (altitude working grid)
       REAL z(kz)
       INTEGER nz
 
-C output:
+! output:
       REAL tlev(kz), tlay(kz)
 
-C local:
+! local:
       REAL zd(kdata), td(kdata)
       INTEGER i, nd
-C_______________________________________________________________________
+!_______________________________________________________________________
 
 
-C read in temperature profile
+! read in temperature profile
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SETTMP',0,ZHOOK_HANDLE)
@@ -78,33 +78,33 @@ C read in temperature profile
       ENDDO
       nd = 1
  4    CONTINUE
-         READ(kin,*,END=5) zd(nd), td(nd) 
+         READ(kin,*,END=5) zd(nd), td(nd)
          nd = nd+1
          GOTO 4
  5    CONTINUE
       CLOSE(kin)
       nd = nd-1
 
-C use constant temperature to infinity:  
+! use constant temperature to infinity:
 
       zd(nd) = 1.E10
 
-C alternative input temperature data could include, e.g., a read file here:
+! alternative input temperature data could include, e.g., a read file here:
 
-C**********
-C********** end data input.
+!**********
+!********** end data input.
 
-C interpolate onto z-grid
+! interpolate onto z-grid
 
       CALL ch_inter1(nz,z,tlev,nd,zd,td)
 
-C compute layer-averages
+! compute layer-averages
 
       DO 20, i = 1, nz - 1
          tlay(i) = (tlev(i+1) + tlev(i))/2.
  20   CONTINUE
-C_______________________________________________________________________
-      
+!_______________________________________________________________________
+
       IF (LHOOK) CALL DR_HOOK('SETTMP',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE SETTMP

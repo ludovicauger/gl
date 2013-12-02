@@ -5,60 +5,60 @@
 
 
       IMPLICIT NONE
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C input: (wavelength grid)
+! input: (wavelength grid)
       INTEGER nw
       REAL wl(kw)
       INTEGER iw
 
-C output: (extra terrestrial solar flux)
+! output: (extra terrestrial solar flux)
       REAL f(kw)
 
-C local:
+! local:
 
       REAL lambda_hi(10000),irrad_hi(10000)
       REAL lambda
@@ -66,25 +66,25 @@ C local:
       INTEGER i, j, n
       CHARACTER*40 FIL
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
-C****** SUSIM irradiance 
-C_______________________________________________________________________
-C VanHoosier, M. E., J.-D. F. Bartoe, G. E. Brueckner, and
-C D. K. Prinz, Absolute solar spectral irradiance 120 nm -
-C 400 nm (Results from the Solar Ultraviolet Spectral Irradiance
-C Monitor - SUSIM- Experiment on board Spacelab 2), 
-C Astro. Lett. and Communications, 1988, vol. 27, pp. 163-168.
-C     SUSIM SL2 high resolution (0.15nm) Solar Irridance data.
-C     Irradiance values are given in milliwatts/m^2/nanomenters
-C     and are listed at 0.05nm intervals.  The wavelength given is
-C     the center wavelength of the 0.15nm triangular bandpass.
-C     Normalized to 1 astronomical unit.
-C  DATA for wavelengths > 350 nm are unreliable
-C (Van Hoosier, personal communication, 1994).
-C_______________________________________________________________________
+!****** SUSIM irradiance
+!_______________________________________________________________________
+! VanHoosier, M. E., J.-D. F. Bartoe, G. E. Brueckner, and
+! D. K. Prinz, Absolute solar spectral irradiance 120 nm -
+! 400 nm (Results from the Solar Ultraviolet Spectral Irradiance
+! Monitor - SUSIM- Experiment on board Spacelab 2),
+! Astro. Lett. and Communications, 1988, vol. 27, pp. 163-168.
+!     SUSIM SL2 high resolution (0.15nm) Solar Irridance data.
+!     Irradiance values are given in milliwatts/m^2/nanomenters
+!     and are listed at 0.05nm intervals.  The wavelength given is
+!     the center wavelength of the 0.15nm triangular bandpass.
+!     Normalized to 1 astronomical unit.
+!  DATA for wavelengths > 350 nm are unreliable
+! (Van Hoosier, personal communication, 1994).
+!_______________________________________________________________________
 
-C* high resolution
+!* high resolution
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('READ1',0,ZHOOK_HANDLE)
@@ -99,20 +99,20 @@ C* high resolution
    12 CONTINUE
       CLOSE (kin)
 
-C compute wavelengths, convert from mW to W
+! compute wavelengths, convert from mW to W
 
       n = 559*10
       DO 13, i = 1, n
          lambda_hi(i)=120.5 + FLOAT(i-1)*.05
          irrad_hi(i) = irrad_hi(i)  /  1000.
    13 CONTINUE
-C_______________________________________________________________________
+!_______________________________________________________________________
 
-      CALL addpnt(lambda_hi,irrad_hi,10000,n,
-     >            lambda_hi(1)*(1.-deltax),0.)
+      CALL addpnt(lambda_hi,irrad_hi,10000,n,                           &
+     &            lambda_hi(1)*(1.-deltax),0.)
       CALL addpnt(lambda_hi,irrad_hi,10000,n,                 0.,0.)
-      CALL addpnt(lambda_hi,irrad_hi,10000,n,
-     >            lambda_hi(n)*(1.+deltax),0.)
+      CALL addpnt(lambda_hi,irrad_hi,10000,n,                           &
+     &            lambda_hi(n)*(1.+deltax),0.)
       CALL addpnt(lambda_hi,irrad_hi,10000,n,              1.e38,0.)
       CALL ch_inter2(nw,wl,f,n,lambda_hi,irrad_hi,ierr)
       IF (ierr .NE. 0) THEN
@@ -120,8 +120,8 @@ C_______________________________________________________________________
          STOP
       ENDIF
 
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('READ1',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE READ1
