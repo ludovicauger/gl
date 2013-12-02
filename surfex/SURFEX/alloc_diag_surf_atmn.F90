@@ -30,7 +30,7 @@ USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,       
                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_LEI,XAVG_GFLUX,    &
                                 XAVG_LEIC, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,    &
                                 XAVG_T2M, XAVG_TS, XAVG_Q2M, XAVG_HU2M,           &
-                                XAVG_ZON10M, XAVG_MER10M,                         &
+                                XAVG_ZON10M, XAVG_MER10M, XAVG_SFCO2,             &
                                 XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
                                 XPS,XRHOA, XDIAG_TRAD, XDIAG_EMIS, XAVG_QS,       &
                                 XAVG_Z0, XAVG_Z0H, XDIAG_UREF, XDIAG_ZREF,        &
@@ -58,14 +58,14 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
-CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! program calling surf. schemes
 INTEGER,                 INTENT(IN) :: KSW       ! number of short-wave spectral bands
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
-CHARACTER(LEN=16) :: YREC           ! Name of the article to be read
+ CHARACTER(LEN=12) :: YREC           ! Name of the article to be read
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -161,6 +161,7 @@ ALLOCATE(XAVG_HU2M_MIN(NSIZE_FULL))
 ALLOCATE(XAVG_HU2M_MAX(NSIZE_FULL))
 ALLOCATE(XAVG_ZON10M (NSIZE_FULL))
 ALLOCATE(XAVG_MER10M (NSIZE_FULL))
+ALLOCATE(XAVG_SFCO2  (NSIZE_FULL))
 ALLOCATE(XAVG_T2M_MIN_ZS    (NSIZE_FULL))
 ALLOCATE(XAVG_Q2M_MIN_ZS    (NSIZE_FULL))
 ALLOCATE(XAVG_HU2M_MIN_ZS   (NSIZE_FULL))
@@ -206,6 +207,7 @@ XAVG_HU2M_MIN= XUNDEF
 XAVG_HU2M_MAX= XUNDEF
 XAVG_ZON10M  = XUNDEF
 XAVG_MER10M  = XUNDEF
+XAVG_SFCO2   = XUNDEF
 XAVG_T2M_MIN_ZS     = XUNDEF
 XAVG_Q2M_MIN_ZS     = XUNDEF
 XAVG_HU2M_MIN_ZS    = XUNDEF
@@ -300,7 +302,7 @@ IF (LSURF_BUDGETC) THEN
       XAVG_FMUC   = 0.0
       XAVG_FMVC   = 0.0       
   ELSE
-      YREC='TIME_BUDC'
+      YREC='TBUDC'
       CALL READ_SURF(HPROGRAM,YREC,TIME_BUDGETC,IRESP)
      YREC='RNC'
      CALL READ_SURF(HPROGRAM,YREC,XAVG_RNC,IRESP)

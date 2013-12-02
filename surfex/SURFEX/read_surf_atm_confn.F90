@@ -45,7 +45,6 @@ USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODN_SSO_n
 USE MODN_SURF_ATM_n
 !
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -54,7 +53,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -70,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* get output listing file logical unit
 !
 IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_CONF_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
 !
@@ -100,6 +99,7 @@ IF (LNAM_READ) THEN
  CALL POSNAM(INAM,'NAM_DIAG_SURFN',GFOUND,ILUOUT)
  IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_SURFn)
  !
+ CSELECT(:) = '            '
  CALL POSNAM(INAM,'NAM_WRITE_DIAG_SURFN',GFOUND,ILUOUT)
  IF (GFOUND) READ(UNIT=INAM,NML=NAM_WRITE_DIAG_SURFn)
  !

@@ -47,6 +47,7 @@ SUBROUTINE INIT_ISBA_n    (HPROGRAM,HINIT,OLAND_USE,                    &
 !!      A.L. Gibelin   04/09 : modifications for CENTURY model 
 !!      A.L. Gibelin   06/09 : soil carbon initialisation
 !!      B. Decharme    07/11 : read pgd+prep
+!!      R. Alkama      05/12 : new carbon spinup
 !!
 !-------------------------------------------------------------------------------
 !
@@ -59,18 +60,23 @@ USE MODD_ISBA_n,   ONLY : CROUGH ,CISBA, CPHOTO, CRUNOFF, CALBEDO, CSCOND,    &
                           TSNOW, TTIME, XTSTEP, XOUT_TSTEP,                   &
                           LTRIP, LFLOOD, LGLACIER, LVEGUPD, LCANOPY_DRAG,     &
                           CCPSURF, CHORT, XCGMAX, XCDRAG, CKSAT,              &
-                          CSOM, CTOPREG, CRAIN
+                          CSOC, CTOPREG, CRAIN, LSPINUPCARBS,                 &
+                          LSPINUPCARBW, NNBYEARSOLD, NSPINS, NSPINW,          &
+                          XSPINMAXS, XSPINMAXW, NNBYEARSPINS, NNBYEARSPINW
 !
 USE MODD_CH_ISBA_n,      ONLY : LCH_BIO_FLUX, CCH_DRY_DEP  
 
 USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET,          &
                                   XDIAG_TSTEP, LPGD,  L2M_MIN_ZS, LCOEF, &
                                   LSURF_VARS, LPATCH_BUDGET  
-USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC
-USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET, LSURF_DIAG_ALBEDO,     &
-                                    LWOOD_SPIN, LSOILCARB_SPIN  
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC, &
+                                  LWATER_BUDGET
+USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET, LSURF_DIAG_ALBEDO, LSURF_MISC_DIF  
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_AGRI,           ONLY : LAGRIP
+!
+USE MODD_SNOW_PAR, ONLY : LSNOWDRIFT,LSNOWDRIFT_SUBLIM, XZ0ICEZ0SNOW,XRHOTHRESHOLD_ICE,&
+                 XALBICE1,XALBICE2,XALBICE3, XVAGING_NOGLACIER, XVAGING_GLACIER
 !
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 !
@@ -105,13 +111,13 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
 LOGICAL,                          INTENT(IN)  :: OLAND_USE !
 INTEGER,                          INTENT(IN)  :: KI        ! number of points
 INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
 INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
-CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
@@ -127,9 +133,9 @@ INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
 !
-CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+ CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
 !
 !
 !*       0.2   Declarations of local variables
@@ -149,7 +155,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('INIT_ISBAN: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -169,31 +175,42 @@ IF (LNAM_READ) THEN
  CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                           &
                      CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                      CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                     CCPSURF, XCGMAX, XCDRAG, CKSAT, CSOM,       &
+                     CCPSURF, XCGMAX, XCDRAG, CKSAT, CSOC,       &
                      CTOPREG, CRAIN, CHORT, LFLOOD, LTRIP,       &
-                     LGLACIER, LCANOPY_DRAG, LVEGUPD             )  
+                     LGLACIER, LCANOPY_DRAG, LVEGUPD,            &
+                     LSPINUPCARBS, LSPINUPCARBW,                 &
+                     XSPINMAXS, XSPINMAXW,                       &
+                     NNBYEARSPINS, NNBYEARSPINW                  )
  !                  
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)                  
  CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,   &
                         LCOEF,LSURF_VARS,LSURF_EVAP_BUDGET,        &
                         LSURF_MISC_BUDGET,LSURF_BUDGETC,           &
-                        LPATCH_BUDGET,LWOOD_SPIN, LSOILCARB_SPIN,  &
-                        LPGD,LRESET_BUDGETC,XDIAG_TSTEP    )  
+                        LSURF_MISC_DIF,LPATCH_BUDGET,              &
+                        LPGD,LRESET_BUDGETC,LWATER_BUDGET,         &
+                        XDIAG_TSTEP                                )  
  !
+ CALL DEFAULT_CROCUS(LSNOWDRIFT,LSNOWDRIFT_SUBLIM,XZ0ICEZ0SNOW,XRHOTHRESHOLD_ICE,&
+                 XALBICE1,XALBICE2,XALBICE3,XVAGING_NOGLACIER,XVAGING_GLACIER)
+ ! 
 ENDIF
 !
 !        0.2. Defaults from file header
 !    
-CALL READ_DEFAULT_ISBA_n(HPROGRAM)
+ CALL READ_DEFAULT_ISBA_n(HPROGRAM)
 !
-CALL READ_ISBA_CONF_n(HPROGRAM)
+ CALL READ_ISBA_CONF_n(HPROGRAM)
 !
 !
 !*       1.     Reading of configuration:
 !               -------------------------
 !
-!* initialization of snow scheme
+!* initialization of snow and carbon schemes
+!
+NNBYEARSOLD = 0
+NSPINS      = 1
+NSPINW      = 1
 !
 IF (HINIT=='PRE') THEN 
   CALL READ_PREP_ISBA_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER) 
@@ -213,9 +230,10 @@ IF (HINIT=='PRE') THEN
   ENDIF
 
 ELSEIF (HINIT=='ALL') THEN
-
+!
   CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','READ ')
   CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,IRESP)
+!
   IF (IVERSION<6) THEN
     CRESPSL='DEF'
   ELSE  
@@ -223,9 +241,13 @@ ELSEIF (HINIT=='ALL') THEN
     CALL READ_SURF(HPROGRAM,'NLITTER',NNLITTER,IRESP)
     CALL READ_SURF(HPROGRAM,'NLITTLEVS',NNLITTLEVS,IRESP)
     CALL READ_SURF(HPROGRAM,'NSOILCARB',NNSOILCARB,IRESP)
+    IF(IVERSION>=7.AND.(LSPINUPCARBS.OR.LSPINUPCARBW))THEN
+      CALL READ_SURF(HPROGRAM,'NBYEARSOLD',NNBYEARSOLD,IRESP)
+    ENDIF
   ENDIF
+!
   CALL END_IO_SURF_n(HPROGRAM)
-
+!
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -246,7 +268,7 @@ SELECT CASE (HINIT)
   CASE ('PRE')
     CALL PREP_CTRL_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
                           LSURF_EVAP_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,     &
-                          LPATCH_BUDGET,LWOOD_SPIN,LSOILCARB_SPIN,ILUOUT )    
+                          LPATCH_BUDGET,LSURF_MISC_DIF,ILUOUT                    )    
     IF (LNAM_READ) CALL READ_NAM_PREP_ISBA_n(HPROGRAM)                        
     CALL READ_ISBA_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
@@ -262,16 +284,20 @@ END SELECT
 !
 ! initialization for I/O
 !
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','READ ')
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
+ CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','READ ')
 !
 !
 !*       2.1    Cover, soil and orographic fields:
 !               ---------------------------------
 !
-CALL READ_PGD_ISBA_n(HPROGRAM,OLAND_USE)
+ CALL READ_PGD_ISBA_n(HPROGRAM,OLAND_USE)
 IF ( CPHOTO/='NON' .AND. NPATCH/=12) THEN
   CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CPHOTO AND NPATCH')
+ENDIF
+!
+IF (HINIT=='PRE' .AND. TSNOW%SCHEME.NE.'3-L' .AND. TSNOW%SCHEME.NE.'CRO' .AND. CISBA=='DIF') THEN
+    CALL ABOR1_SFX("INIT_ISBAN: WITH CISBA = DIF, CSNOW MUST BE 3-L OR CRO")
 ENDIF
 IF ( CPHOTO/='LAI' .AND. CPHOTO/='LST' .AND. CPHOTO/='NIT' .AND. CPHOTO/='NCB' .AND. LAGRIP) THEN
   CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CPHOTO AND LAGRIP')
@@ -279,12 +305,15 @@ ENDIF
 IF ( CPHOTO/='NCB' .AND. CRESPSL=='CNT') THEN
   CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CPHOTO AND CRESPSL')
 ENDIF
-IF (HINIT=='PRE' .AND. TSNOW%SCHEME.NE.'3-L' .AND. TSNOW%SCHEME.NE.'CRO' .AND. CISBA=='DIF') THEN
-    CALL ABOR1_SFX("INIT_ISBAN: WITH CISBA = DIF, CSNOW MUST BE 3-L OR CRO")
+IF(CPHOTO/='NCB'.AND.LSPINUPCARBW)THEN
+  CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CPHOTO AND LSPINUPCARBW (if not NCB must be false)')
+ENDIF
+IF(CRESPSL/='CNT'.AND.LSPINUPCARBS)THEN
+  CALL ABOR1_SFX('INIT_ISBAN: INCONSISTENCY BETWEEN CRESPSL AND LSPINUPCARBS (if not CNT must be false)')
 ENDIF
 !
-CALL END_IO_SURF_n(HPROGRAM)
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+ CALL END_IO_SURF_n(HPROGRAM)
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !-----------------------------------------------------------------------------------------------------
 ! END READ PGD FILE
@@ -295,7 +324,7 @@ IF (OLAND_USE .OR. HINIT=='PGD') THEN
   RETURN
 END IF
 !
-CALL COMPUTE_ISBA_PARAMETERS(HPROGRAM,HINIT,OLAND_USE,                  &
+ CALL COMPUTE_ISBA_PARAMETERS(HPROGRAM,HINIT,OLAND_USE,                  &
                              KI,KSV,KSW,                                &
                              HSV,PCO2,PRHOA,                            &
                              PZENITH,PSW_BANDS,PDIR_ALB,PSCA_ALB,       &

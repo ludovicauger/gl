@@ -61,8 +61,8 @@ IMPLICIT NONE
 !
 INTEGER,          INTENT(IN) :: KPATCH! number of patch
 INTEGER,          INTENT(IN) :: KLAYER! number of soil layers
-CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
-CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
+ CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
+ CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
 REAL, DIMENSION(:),INTENT(IN) :: PSOILGRID ! reference grid for DIF
 !
 !*    0.2    Declaration of local variables
@@ -71,15 +71,15 @@ REAL, DIMENSION(:),INTENT(IN) :: PSOILGRID ! reference grid for DIF
 !
 INTEGER :: I,J,IP
 !
-CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_VEGPARAM! vegetation parameters
-CHARACTER(LEN=6)                      :: YSTRING6
-CHARACTER(LEN=24)                     :: YDATA_CV      ! Cv
-CHARACTER(LEN=24)                     :: YDATA_RE25    ! Re25
-CHARACTER(LEN=4)                      :: YDATA_STRESS  ! Stress def.
-CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_MONTH   ! monthly veg. parameters
-CHARACTER(LEN=6), DIMENSION(10      ) :: YDATA_LAYER   ! soil layer parameters
+ CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_VEGPARAM! vegetation parameters
+ CHARACTER(LEN=6)                      :: YSTRING6
+ CHARACTER(LEN=24)                     :: YDATA_CV      ! Cv
+ CHARACTER(LEN=24)                     :: YDATA_RE25    ! Re25
+ CHARACTER(LEN=4)                      :: YDATA_STRESS  ! Stress def.
+ CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_MONTH   ! monthly veg. parameters
+ CHARACTER(LEN=6), DIMENSION(10      ) :: YDATA_LAYER   ! soil layer parameters
 !
-CHARACTER(LEN=20) :: YFMT  ! fortran format
+ CHARACTER(LEN=20) :: YFMT  ! fortran format
 !
 INTEGER           :: JPAGE ! current page when the number of classes
                            ! is too long to stand on one page only
@@ -89,6 +89,7 @@ INTEGER           :: JPATCH   ! loop counter
 LOGICAL           :: GLINE ! flag to write an additional horizontal line
 !
 REAL, DIMENSION(JPCOVER,JPCOVER     ) :: ZCOVER
+LOGICAL, DIMENSION(JPCOVER          ) :: GCOVER
 REAL, DIMENSION(JPCOVER,KPATCH, 12  ) :: ZVEG, ZLAI, ZZ0VEG, ZEMIS_ECO, ZF2I
 REAL, DIMENSION(JPCOVER,KPATCH      ) :: ZRSMIN,ZGAMMA,ZRGL,ZCV,             &
                                            ZALBNIR_VEG,ZALBVIS_VEG,ZALBUV_VEG, &
@@ -115,9 +116,18 @@ DO I=1,JPCOVER
   ZCOVER(I,I) = 1.
 END DO
 !
+GCOVER(:) = .TRUE.
+!
 !ocl scalar
 !
-CALL CONVERT_COVER_ISBA(HISBA,2,ZCOVER,HPHOTO, 'NAT',                    &
+DO J=1,12
+  CALL CONVERT_COVER_ISBA(HISBA,3*J-1,ZCOVER,GCOVER,HPHOTO, 'NAT',         &
+                            PVEG=ZVEG(:,:,J), PLAI=ZLAI(:,:,J),            &
+                            PZ0=ZZ0VEG(:,:,J), PEMIS_ECO=ZEMIS_ECO(:,:,J), &
+                            PF2I=ZF2I(:,:,J),OSTRESS=GSTRESS(:,:,J)        )  
+END DO
+
+ CALL CONVERT_COVER_ISBA(HISBA,2,ZCOVER,GCOVER,HPHOTO, 'NAT',            &
                         PRSMIN=ZRSMIN,PGAMMA=ZGAMMA,PWRMAX_CF=ZWRMAX_CF, &
                         PRGL=ZRGL,PCV=ZCV,PSOILGRID=PSOILGRID,           &
                         PDG=ZDG,KWG_LAYER=IWG_LAYER,PDROOT=ZDROOT,       &
@@ -129,12 +139,6 @@ CALL CONVERT_COVER_ISBA(HISBA,2,ZCOVER,HPHOTO, 'NAT',                    &
                         PSEFOLD=ZSEFOLD,PGC=ZGC,PDMAX=ZDMAX,             &
                         PH_TREE=ZH_TREE,PRE25=ZRE25                       )  
 !
-DO J=1,12
-  CALL CONVERT_COVER_ISBA(HISBA,3*J-1,ZCOVER,HPHOTO, 'NAT',                &
-                            PVEG=ZVEG(:,:,J), PLAI=ZLAI(:,:,J),            &
-                            PZ0=ZZ0VEG(:,:,J), PEMIS_ECO=ZEMIS_ECO(:,:,J), &
-                            PF2I=ZF2I(:,:,J),OSTRESS=GSTRESS(:,:,J)        )  
-END DO
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------

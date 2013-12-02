@@ -62,7 +62,7 @@ USE MODI_CONVERT_COVER_CH_ISBA
 USE MODD_CH_ISBA_n,      ONLY: NBEQ, CCH_DRY_DEP, XDEP, XSOILRC_SO2, XSOILRC_O3
 USE MODD_CH_ISBA,        ONLY: XRCCLAYSO2, XRCCLAYO3, XRCSANDSO2, XRCSANDO3, &
                                  XRCSNOWSO2, XRCSNOWO3, XLANDREXT  
-USE MODD_ISBA_n,         ONLY: XCOVER, NPATCH
+USE MODD_ISBA_n,         ONLY: XCOVER, LCOVER, NPATCH
 USE MODD_CH_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !!
@@ -81,17 +81,17 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 INTEGER,                         INTENT(IN)  :: KCH      ! chemistry input file
 INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-CHARACTER(LEN=6), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
+ CHARACTER(LEN=6), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
 INTEGER,                         INTENT(IN)  :: KLU      ! number of points
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=40) :: YFORMAT    
+ CHARACTER(LEN=40) :: YFORMAT    
 ! format for input
-CHARACTER(LEN=40) :: YOUTFORMAT = '(A32,2E15.5)'
+ CHARACTER(LEN=40) :: YOUTFORMAT = '(A32,2E15.5)'
 ! format for output
 INTEGER :: IRESIS         ! number of chemical reactivity factor to be read
-CHARACTER(LEN=40), DIMENSION(:), ALLOCATABLE :: YRESISNAME !resistance name
+ CHARACTER(LEN=40), DIMENSION(:), ALLOCATABLE :: YRESISNAME !resistance name
 REAL             , DIMENSION(:), ALLOCATABLE :: ZRESISVAL 
 ! chemical reactivity factor value
 !
@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ALLOCATE(XSOILRC_SO2(KLU,NPATCH))
     ALLOCATE(XSOILRC_O3(KLU,NPATCH))
 
-    CALL CONVERT_COVER_CH_ISBA(XCOVER,XSOILRC_SO2,XSOILRC_O3)
+    CALL CONVERT_COVER_CH_ISBA(XCOVER,LCOVER,XSOILRC_SO2,XSOILRC_O3)
     !
     !---------------------------------------------------------------------------
     !
@@ -130,7 +130,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
     !*       3.    read surface resistance SURF_RES
     !
     ALLOCATE(XDEP(KLU,NBEQ,NPATCH))
-
+    !
+!$OMP SINGLE
     ! open input file
     WRITE(KLUOUT,*) &
            "CH_INIT_DEP_ISBA_n: reading  reactivity factor "  
@@ -143,16 +144,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
     ! read data input format
     READ(KCH,"(A)") YFORMAT
     WRITE(KLUOUT,*) "input format is: ", YFORMAT
+!$OMP END SINGLE COPYPRIVATE(IRESIS,YFORMAT)
     !
     ! allocate fields
     ALLOCATE(YRESISNAME(IRESIS))
     ALLOCATE(ZRESISVAL(IRESIS))
     !
+!$OMP SINGLE
     ! read reactivity factor 
     DO JI = 1, IRESIS
       READ(KCH,YFORMAT) YRESISNAME(JI), ZRESISVAL(JI)
       WRITE(KLUOUT,YFORMAT) YRESISNAME(JI), ZRESISVAL(JI)
     END DO
+!$OMP END SINGLE COPYPRIVATE(YRESISNAME,ZRESISVAL)
+!
     ! close file
     DO JNREAL = 1, IRESIS
       IF ('LANDREXT'== YRESISNAME(JNREAL) (1:8)) XLANDREXT = ZRESISVAL(JNREAL) 

@@ -1,5 +1,37 @@
 MODULE MODE_READ_SURF_LFI
 !
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READ_SURF_LFI is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
 INTERFACE READ_SURF0_LFI
         MODULE PROCEDURE READ_SURFX0_LFI
         MODULE PROCEDURE READ_SURFN0_LFI
@@ -15,6 +47,7 @@ END INTERFACE
 INTERFACE READ_SURFT_LFI
         MODULE PROCEDURE READ_SURFT0_LFI
         MODULE PROCEDURE READ_SURFT1_LFI
+        MODULE PROCEDURE READ_SURFT2_LFI
 END INTERFACE
 !
 CONTAINS
@@ -23,47 +56,10 @@ CONTAINS
       SUBROUTINE READ_SURFX0_LFI(HREC,PFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
-!!****  *READX0* - routine to read a real scalar
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of READX0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -72,27 +68,27 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16), INTENT(IN)  :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*), INTENT(IN)  :: HREC     ! name of the article to be read
 REAL,              INTENT(OUT) :: PFIELD   ! the real scalar to be read
 INTEGER,           INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=100),INTENT(OUT) :: HCOMMENT ! comment
 !
 !*      0.2   Declarations of local variables
 !
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX0_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
-CALL FMREADX0(CFILE_LFI,HREC,CLUOUT_LFI,1,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL FMREADX0(CFILE_LFI,HREC,CLUOUT_LFI,1,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 !
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX0_LFI',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFX0_LFI
 !
 !     #############################################################
@@ -100,112 +96,154 @@ END SUBROUTINE READ_SURFX0_LFI
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READ_SURFX1 is
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPROC, NCOMM, NPIO, XTIME_NPIO_READ, XTIME_COMM_READ
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODD_SURFEX_OMP, ONLY : XWORKD, NWORKB
 !
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI, ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL, &
+                             LMNH_COMPATIBLE  
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-USE MODI_PACK_SAME_RANK
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL, &
-                                      LMNH_COMPATIBLE  
+USE MODI_READ_AND_SEND_MPI
+USE MODI_GET_SURF_UNDEF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_GET_SURF_UNDEF
-!
 IMPLICIT NONE
+!
+#ifndef NOMPI
+INCLUDE "mpif.h"
+#endif
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),   INTENT(IN)  :: HREC     ! name of the article to be read
-REAL, DIMENSION(:), INTENT(OUT) :: PFIELD   ! array containing the data field
+ CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
+REAL, DIMENSION(:),  INTENT(OUT) :: PFIELD   ! array containing the data field
 INTEGER,             INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),  INTENT(OUT) :: HCOMMENT ! comment
-CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
+ CHARACTER(LEN=100),  INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
                                              ! 'H' : field with
                                              !       horizontal spatial dim.
                                              ! '-' : no horizontal dim.
-
-!
 !*      0.2   Declarations of local variables
 !
-CHARACTER(LEN=16):: YREC
-REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK   ! work array read in the file
-REAL                              :: ZUNDEF  ! default value
-INTEGER          :: IGRID   ! position of data on grid
-INTEGER          :: ILENCH  ! length of comment string
-INTEGER          :: IVERSION, IBUGFIX
+ CHARACTER(LEN=18) :: YREC
+REAL              :: ZUNDEF  ! default value
+INTEGER           :: IGRID   ! position of data on grid
+INTEGER           :: ILENCH  ! length of comment string
+INTEGER           :: IVERSION, IBUGFIX
+INTEGER           :: IL1, INFOMPI
+!
+#ifndef NOMPI
+INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
+#endif
+DOUBLE PRECISION   :: XTIME0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX1_LFI',0,ZHOOK_HANDLE)
-KRESP=0
 !
-YREC = HREC
+!$OMP BARRIER
 !
-!---------------------------------------------------------------------------
-!* patch to read some test files done before version 3.5
-!  this should be removed once all tests with reading lfi files done with 923
-!  configuration (with these early versions) are finished.
+IL1 = SIZE(PFIELD)
 !
-IF (HREC(1:2)=='D_') THEN
-  CALL FMREADN0(CFILE_LFI,'VERSION',CLUOUT_LFI,1,IVERSION,IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL FMREADN0(CFILE_LFI,'BUG',CLUOUT_LFI,1,IBUGFIX,IGRID,ILENCH,HCOMMENT,KRESP)
-  IF (IVERSION<=2 .OR. (IVERSION==3 .AND. IBUGFIX<=5)) YREC = 'DATA_'//HREC(3:12)
-END IF
-!---------------------------------------------------------------------------
+!$OMP SINGLE
+NWORKB=0
+!$OMP END SINGLE
 !
-IF (HDIR=='H' .OR. HDIR=='A') THEN
-  ALLOCATE(ZWORK(NFULL))
-  IF (.NOT. LMNH_COMPATIBLE) THEN
-    CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,NFULL,ZWORK,IGRID,ILENCH,HCOMMENT,KRESP)
-  ELSE
-    CALL READ_IN_LFI_X1_FOR_MNH(YREC,ZWORK,KRESP,HCOMMENT,HDIR)
+#ifndef NOMPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+IF (HDIR=='-') THEN
+!$OMP SINGLE
+  ALLOCATE(XWORKD(IL1))
+!$OMP END SINGLE
+ENDIF
+!
+IF (NRANK==NPIO) THEN
+  !
+!$OMP SINGLE        
+  !  
+  IF (HDIR=='A') THEN
+    ALLOCATE(XWORKD(IL1))
+  ELSEIF (HDIR/='-') THEN
+    ALLOCATE(XWORKD(NFULL))
+  ENDIF
+  !
+  YREC = HREC
+  !
+  !---------------------------------------------------------------------------
+  !* patch to read some test files done before version 3.5
+  !  this should be removed once all tests with reading lfi files done with 923
+  !  configuration (with these early versions) are finished.
+  !
+  IF (HREC(1:2)=='D_') THEN
+    CALL FMREADN0(CFILE_LFI,'VERSION',CLUOUT_LFI,1,IVERSION,IGRID,ILENCH,HCOMMENT,NWORKB)
+    CALL FMREADN0(CFILE_LFI,'BUG',CLUOUT_LFI,1,IBUGFIX,IGRID,ILENCH,HCOMMENT,NWORKB)
+    IF (IVERSION<=2 .OR. (IVERSION==3 .AND. IBUGFIX<=5)) YREC = 'DATA_'//HREC(3:12)
   END IF
-  CALL ERROR_READ_SURF_LFI(YREC,KRESP)
-  CALL PACK_SAME_RANK(NMASK,ZWORK(:),PFIELD)
-  CALL GET_SURF_UNDEF(ZUNDEF)
-  WHERE(PFIELD==999.) PFIELD=ZUNDEF
-  DEALLOCATE(ZWORK)
+  !---------------------------------------------------------------------------
+  !
+  IF (HDIR=='H' .OR. HDIR=='A') THEN
+    IF (.NOT. LMNH_COMPATIBLE) THEN
+      CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,NFULL,XWORKD,IGRID,ILENCH,HCOMMENT,NWORKB)
+    ELSE
+      CALL READ_IN_LFI_X1_FOR_MNH(YREC,XWORKD,NWORKB,HCOMMENT,HDIR)
+    END IF
+  ELSE
+    CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,IL1,XWORKD,IGRID,ILENCH,HCOMMENT,NWORKB)
+  END IF
+  CALL ERROR_READ_SURF_LFI(YREC,NWORKB)
+  !
+!$OMP END SINGLE
+  !  
+ELSEIF (HDIR/='-') THEN
+!$OMP SINGLE
+  ALLOCATE(XWORKD(0))
+!$OMP END SINGLE
+ENDIF
+!
+KRESP = NWORKB
+!
+#ifndef NOMPI
+XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
+#endif
+!
+IF (HDIR=='A') THEN  ! no distribution on other tasks
+  IF ( NRANK==NPIO ) THEN
+#ifndef NOMPI          
+    XTIME0 = MPI_WTIME()
+#endif
+    PFIELD(:) = XWORKD(1:IL1)
+#ifndef NOMPI
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif
+  ENDIF
+ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
+!$OMP SINGLE    
+  IF (NPROC>1) THEN
+#ifndef NOMPI
+    XTIME0 = MPI_WTIME()
+    CALL MPI_BCAST(XWORKD,IL1*KIND(XWORKD)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif
+  ENDIF
+!$OMP END SINGLE
+  PFIELD(:) = XWORKD(:)
 ELSE
-  CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(PFIELD),PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL ERROR_READ_SURF_LFI(YREC,KRESP)
-END IF
+  CALL READ_AND_SEND_MPI(XWORKD,PFIELD,NMASK)
+ENDIF
+!
+!$OMP BARRIER
+!
+!$OMP SINGLE
+DEALLOCATE(XWORKD)
+!$OMP END SINGLE
+!
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX1_LFI',1,ZHOOK_HANDLE)
 !
 CONTAINS
@@ -215,46 +253,12 @@ CONTAINS
 !     #############################################################
 !
 !!****  * - routine to fill a read 2D array for the externalised surface 
-!!
-!!    PURPOSE
-!!    -------
 !
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      V. Masson      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
+                                    NIU, NIB, NIE, NJU, NJB, NJE
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
-                                      NIU, NIB, NIE, NJU, NJB, NJE  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -263,25 +267,24 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),        INTENT(IN) :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),        INTENT(IN) :: HREC     ! name of the article to be read
 REAL, DIMENSION(:),     INTENT(OUT):: PFIELD   ! array containing the data field
 INTEGER,                  INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),       INTENT(OUT):: HCOMMENT ! comment string
-CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
+ CHARACTER(LEN=100),       INTENT(OUT):: HCOMMENT ! comment string
+ CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
                                                  ! 'H' : field with
                                                  !       horizontal spatial dim.
                                                  ! '-' : no horizontal dim.
 !
 !*      0.2   Declarations of local variables
 ! 
+ CHARACTER(LEN=4)   :: YREC1D
+INTEGER :: JI, JJ
+INTEGER :: ILEN
+INTEGER :: IGRID, ILENCH
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! 1D work array read in the file
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK2D ! work array read in a MNH file
-INTEGER :: JI, JJ
-CHARACTER(LEN=16)   :: YREC1D
-INTEGER             :: ILEN
-INTEGER :: IGRID, ILENCH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX1_LFI:READ_IN_LFI_X1_FOR_MNH',0,ZHOOK_HANDLE)
 !
@@ -362,15 +365,12 @@ END DO
 !
 DEALLOCATE(ZWORK2D) 
 !  
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
-!
-!----------------------------------------------------------------------------
-!----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX1_LFI:READ_IN_LFI_X1_FOR_MNH',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
+!
 END SUBROUTINE READ_IN_LFI_X1_FOR_MNH
-!-------------------------------------------------------------------------------
+!
 END SUBROUTINE READ_SURFX1_LFI
 !
 !     #############################################################
@@ -378,113 +378,159 @@ END SUBROUTINE READ_SURFX1_LFI
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READ_SURFX2 is
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPROC, NCOMM, NPIO, XTIME_NPIO_READ, XTIME_COMM_READ
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODD_SURFEX_OMP, ONLY : XWORKD2, NWORKB
 !
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI, ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL, &
+                             LMNH_COMPATIBLE  
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-USE MODI_PACK_SAME_RANK
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL, &
-                                      LMNH_COMPATIBLE  
+USE MODI_READ_AND_SEND_MPI
+USE MODI_GET_SURF_UNDEF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_GET_SURF_UNDEF
-!
 IMPLICIT NONE
+!
+#ifndef NOMPI
+INCLUDE "mpif.h"
+#endif
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),        INTENT(IN)  :: HREC     ! name of the article to be read
-REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELD   ! array containing the data field
+ CHARACTER(LEN=*),        INTENT(IN)  :: HREC     ! name of the article to be read
+REAL, DIMENSION(:,:),     INTENT(OUT) :: PFIELD   ! array containing the data field
 INTEGER,                  INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),       INTENT(OUT) :: HCOMMENT ! comment
-CHARACTER(LEN=1),         INTENT(IN)  :: HDIR     ! type of field :
+ CHARACTER(LEN=100),       INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=1),         INTENT(IN)  :: HDIR     ! type of field :
                                                   ! 'H' : field with
                                                   !       horizontal spatial dim.
                                                   ! '-' : no horizontal dim.
-!
 !*      0.2   Declarations of local variables
 ! 
-CHARACTER(LEN=16):: YREC
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK   ! work array read in the file
-REAL                              :: ZUNDEF  ! default value
-INTEGER          :: IGRID   ! position of data on grid
-INTEGER          :: ILENCH  ! length of comment string
-INTEGER          :: IVERSION, IBUGFIX
+ CHARACTER(LEN=16) :: YREC
+REAL              :: ZUNDEF  ! default value
+INTEGER           :: IGRID   ! position of data on grid
+INTEGER           :: ILENCH  ! length of comment string
+INTEGER           :: IVERSION, IBUGFIX
+INTEGER           :: IL1, IL2, INFOMPI
+!
+#ifndef NOMPI
+INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
+#endif
+DOUBLE PRECISION   :: XTIME0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX2_LFI',0,ZHOOK_HANDLE)
-KRESP=0
 !
-YREC = HREC
+!$OMP BARRIER
 !
-!---------------------------------------------------------------------------
-!* patch to read some test files done before version 3.5
-!  this should be removed once all tests with reading lfi files done with 923
-!  configuration (with these early versions) are finished.
+IL1 = SIZE(PFIELD,1)
+IL2 = SIZE(PFIELD,2)
 !
-IF (HREC(1:2)=='D_') THEN
-  CALL FMREADN0(CFILE_LFI,'VERSION',CLUOUT_LFI,1,IVERSION,IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL FMREADN0(CFILE_LFI,'BUG',CLUOUT_LFI,1,IBUGFIX,IGRID,ILENCH,HCOMMENT,KRESP)
-  IF (IVERSION<=2 .OR. (IVERSION==3 .AND. IBUGFIX<=5)) YREC = 'DATA_'//HREC(3:12)
-  IF (YREC(13:15)=='SOI') YREC=YREC(1:15)//'L'
-  IF (YREC(12:14)=='SOI') YREC=YREC(1:14)//'L'
-END IF
-!---------------------------------------------------------------------------
-
-IF (HDIR=='H' .OR. HDIR=='A') THEN
-  ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
-  IF (.NOT. LMNH_COMPATIBLE) THEN
-    CALL FMREADX2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(ZWORK),ZWORK(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
-   ELSE
-    CALL READ_IN_LFI_X2_FOR_MNH(YREC,ZWORK,KRESP,HCOMMENT,HDIR)
+!$OMP SINGLE
+NWORKB=0
+!$OMP END SINGLE
+!
+#ifndef NOMPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+IF (HDIR=='-') THEN
+!$OMP SINGLE
+  ALLOCATE(XWORKD2(IL1,IL2))
+!$OMP END SINGLE
+ENDIF
+!
+IF (NRANK==NPIO) THEN
+  !
+!$OMP SINGLE        
+  ! 
+  IF (HDIR=='A') THEN
+    ALLOCATE(XWORKD2(IL1,IL2))
+  ELSEIF (HDIR/='-') THEN
+    ALLOCATE(XWORKD2(NFULL,IL2))
+  ENDIF
+  !
+  YREC = HREC
+  !
+  !---------------------------------------------------------------------------
+  !* patch to read some test files done before version 3.5
+  !  this should be removed once all tests with reading lfi files done with 923
+  !  configuration (with these early versions) are finished.
+  !
+  IF (HREC(1:2)=='D_') THEN
+    CALL FMREADN0(CFILE_LFI,'VERSION',CLUOUT_LFI,1,IVERSION,IGRID,ILENCH,HCOMMENT,NWORKB)
+    CALL FMREADN0(CFILE_LFI,'BUG',CLUOUT_LFI,1,IBUGFIX,IGRID,ILENCH,HCOMMENT,NWORKB)
+    IF (IVERSION<=2 .OR. (IVERSION==3 .AND. IBUGFIX<=5)) YREC = 'DATA_'//HREC(3:12)
+    IF (YREC(13:15)=='SOI') YREC=YREC(1:15)//'L'
+    IF (YREC(12:14)=='SOI') YREC=YREC(1:14)//'L'
   END IF
-  CALL ERROR_READ_SURF_LFI(YREC,KRESP)
-  CALL PACK_SAME_RANK(NMASK,ZWORK,PFIELD(:,:))
+  !---------------------------------------------------------------------------
+  !
+  IF (HDIR=='H' .OR. HDIR=='A') THEN
+    IF (.NOT. LMNH_COMPATIBLE) THEN
+      CALL FMREADX2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(XWORKD2),XWORKD2(:,:),IGRID,ILENCH,HCOMMENT,NWORKB)
+     ELSE
+      CALL READ_IN_LFI_X2_FOR_MNH(YREC,XWORKD2,NWORKB,HCOMMENT,HDIR)
+    END IF
+  ELSE
+    CALL FMREADX2(CFILE_LFI,YREC,CLUOUT_LFI,IL1*IL2,XWORKD2(:,:),IGRID,ILENCH,HCOMMENT,NWORKB)
+  END IF
+  CALL ERROR_READ_SURF_LFI(YREC,NWORKB)
+  !
+!$OMP END SINGLE
+  !  
+ELSEIF (HDIR/='-') THEN
+  ALLOCATE(XWORKD2(0,0))
+ENDIF
+!
+KRESP = NWORKB
+!
+#ifndef NOMPI
+XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
+#endif
+!
+IF (HDIR=='A') THEN  ! no distribution on other tasks
+  IF ( NRANK==NPIO ) THEN    
+#ifndef NOMPI          
+    XTIME0 = MPI_WTIME()
+#endif    
+    PFIELD(:,:) = XWORKD2(1:IL1,:)
+#ifndef NOMPI    
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif
+  ENDIF
+ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
+!$OMP SINGLE          
+  IF (NPROC>1) THEN
+#ifndef NOMPI            
+    XTIME0 = MPI_WTIME()
+    CALL MPI_BCAST(XWORKD2,IL1*IL2*KIND(XWORKD2)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif    
+  ENDIF
+!$OMP END SINGLE 
+  PFIELD(:,:) = XWORKD2(1:IL1,:)  
+ELSE
+  CALL READ_AND_SEND_MPI(XWORKD2,PFIELD,NMASK)
+ENDIF
+!
+!$OMP BARRIER
+!
+!$OMP SINGLE
+DEALLOCATE(XWORKD2)
+!$OMP END SINGLE
+!
+IF (HDIR=='H' .OR. HDIR=='A') THEN
   CALL GET_SURF_UNDEF(ZUNDEF)
   WHERE(PFIELD==999.) PFIELD=ZUNDEF
-  DEALLOCATE(ZWORK)
-ELSE
-  CALL FMREADX2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(PFIELD),PFIELD(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL ERROR_READ_SURF_LFI(YREC,KRESP)
-END IF
+ENDIF
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX2_LFI',1,ZHOOK_HANDLE)
 !
 CONTAINS
@@ -494,46 +540,12 @@ CONTAINS
 !     #############################################################
 !
 !!****  * - routine to fill a read 2D array for the externalised surface 
-!!
-!!    PURPOSE
-!!    -------
 !
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      V. Masson      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
+                                    NIU, NIB, NIE, NJU, NJB, NJE
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
-                                      NIU, NIB, NIE, NJU, NJB, NJE  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -542,25 +554,24 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),        INTENT(IN) :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),        INTENT(IN) :: HREC     ! name of the article to be read
 REAL, DIMENSION(:,:), INTENT(OUT):: PFIELD   ! array containing the data field
 INTEGER,                  INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),       INTENT(OUT):: HCOMMENT ! comment string
-CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
+ CHARACTER(LEN=100),       INTENT(OUT):: HCOMMENT ! comment string
+ CHARACTER(LEN=1),         INTENT(IN) :: HDIR     ! type of field :
                                                  ! 'H' : field with
                                                  !       horizontal spatial dim.
                                                  ! '-' : no horizontal dim.
-!
 !*      0.2   Declarations of local variables
 ! 
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK3D ! work array read in a MNH file
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK2D
 INTEGER :: JI, JJ
 INTEGER :: IGRID, ILENCH
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK3D ! work array read in a MNH file
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX2_LFI:READ_IN_LFI_X2_FOR_MNH',0,ZHOOK_HANDLE)
+!
 ALLOCATE(ZWORK3D(NIU,NJU,SIZE(PFIELD,2)))
 ZWORK3D(:,:,:) = 999.
 !
@@ -603,13 +614,11 @@ DO JJ=1,NJE-NJB+1
 END DO
 DEALLOCATE(ZWORK3D)
 !  
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFX2_LFI:READ_IN_LFI_X2_FOR_MNH',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_IN_LFI_X2_FOR_MNH
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFX2_LFI
 !
 !     #############################################################
@@ -617,48 +626,15 @@ END SUBROUTINE READ_SURFX2_LFI
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of READN0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
 !!      B. Decharme 07/2011 : Grdid dimension only read in pgd file
-!----------------------------------------------------------------------------
 !
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI, ONLY : CFILE_LFI, CLUOUT_LFI, CFILEPGD_LFI, &
+                             LMNH_COMPATIBLE, NIU, NIB, NIE, NJU, NJB, NJE
+!
+USE MODD_SURFEX_OMP, ONLY : NBLOCK
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, CFILEPGD_LFI, &
-                                      LMNH_COMPATIBLE, NIU, NIB, NIE, NJU, NJB, NJE  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -667,28 +643,28 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT) :: KFIELD   ! the integer to be read
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER          :: IGRID   ! position of data on grid
-INTEGER          :: ILENCH  ! length of comment string
-CHARACTER(LEN=40):: YGRID
-INTEGER          :: IIMAX, IJMAX
-INTEGER          :: INB ! number of articles in the file
-INTEGER          :: IRESP
+ CHARACTER(LEN=40) :: YGRID
+INTEGER           :: IGRID   ! position of data on grid
+INTEGER           :: ILENCH  ! length of comment string
+INTEGER           :: IIMAX, IJMAX
+INTEGER           :: INB ! number of articles in the file
+INTEGER           :: IRESP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFN0_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
-CALL FMREADN0(CFILE_LFI,HREC,CLUOUT_LFI,1,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL FMREADN0(CFILE_LFI,HREC,CLUOUT_LFI,1,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 !
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !* tests compatibility with MesoNH files
 !
@@ -699,30 +675,30 @@ IF (HREC/='DIM_FULL') RETURN
 ! READ PGD FILE
 !-----------------------------------------------------------------------------------------------------
 !
-IF(CFILE_LFI/=CFILEPGD_LFI)THEN
-   CALL FMOPEN(CFILEPGD_LFI,'OLD',CLUOUT_LFI,0,1,1,INB,IRESP)
-ENDIF
+!IF (CFILE_LFI/=CFILEPGD_LFI) THEN
+!  CALL FMOPEN(CFILEPGD_LFI,'OLD',CLUOUT_LFI,0,1,1,INB,IRESP)
+!ENDIF
 !
-CALL FMREADC0(CFILEPGD_LFI,'GRID_TYPE ',CLUOUT_LFI,1,YGRID,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI('GRID_TYPE ',KRESP)
+ CALL FMREADC0(CFILE_LFI,'GRID_TYPE ',CLUOUT_LFI,1,YGRID,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI('GRID_TYPE ',KRESP)
 LMNH_COMPATIBLE = (YGRID=="CARTESIAN " .OR. YGRID=="CONF PROJ ")
 !
 IF (LMNH_COMPATIBLE) THEN
-  CALL FMREADN0(CFILEPGD_LFI,'IMAX',CLUOUT_LFI,1,IIMAX,IGRID,ILENCH,HCOMMENT,KRESP)
+  CALL FMREADN0(CFILE_LFI,'IMAX',CLUOUT_LFI,1,IIMAX,IGRID,ILENCH,HCOMMENT,KRESP)
   CALL ERROR_READ_SURF_LFI('IMAX',KRESP)
   NIU = IIMAX+2
   NIB = 2
   NIE = IIMAX+1
-  CALL FMREADN0(CFILEPGD_LFI,'JMAX',CLUOUT_LFI,1,IJMAX,IGRID,ILENCH,HCOMMENT,KRESP)
+  CALL FMREADN0(CFILE_LFI,'JMAX',CLUOUT_LFI,1,IJMAX,IGRID,ILENCH,HCOMMENT,KRESP)
   CALL ERROR_READ_SURF_LFI('JMAX',KRESP)
   NJU = IJMAX+2
   NJB = 2
   NJE = IJMAX+1
 END IF
 !
-IF(CFILE_LFI/=CFILEPGD_LFI)THEN
-  CALL FMCLOS(CFILEPGD_LFI,'KEEP',CLUOUT_LFI,IRESP)
-ENDIF
+!IF(CFILE_LFI/=CFILEPGD_LFI)THEN
+!  CALL FMCLOS(CFILEPGD_LFI,'KEEP',CLUOUT_LFI,IRESP)
+!ENDIF
 !
 !-----------------------------------------------------------------------------------------------------
 ! END READ PGD FILE
@@ -730,7 +706,6 @@ ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFN0_LFI',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFN0_LFI
 !
 !     #############################################################
@@ -738,87 +713,129 @@ END SUBROUTINE READ_SURFN0_LFI
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READN0 is
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPROC, NCOMM, NPIO, XTIME_NPIO_READ, XTIME_COMM_READ
 !
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
+USE MODD_SURFEx_OMP, ONLY : NWORKD, NWORKB
 !
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-USE MODI_PACK_SAME_RANK
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, NMASK, NFULL
+USE MODI_READ_AND_SEND_MPI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
+#ifndef NOMPI
+INCLUDE "mpif.h"
+#endif
+!
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),      INTENT(IN)  :: HREC     ! name of the article to be read
-INTEGER, DIMENSION(:), INTENT(OUT) :: KFIELD   ! the integer to be read
+ CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER, DIMENSION(:),  INTENT(OUT) :: KFIELD   ! the integer to be read
 INTEGER,                INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),     INTENT(OUT) :: HCOMMENT ! comment
-CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
+ CHARACTER(LEN=100),     INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
                                                 ! 'H' : field with
                                                 !       horizontal spatial dim.
                                                 ! '-' : no horizontal dim.
-!
 !*      0.2   Declarations of local variables
 !
-INTEGER, DIMENSION(:), ALLOCATABLE :: IWORK  ! work array read in the file
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
+INTEGER          :: IL1, INFOMPI
+!
+#ifndef NOMPI
+INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
+#endif
+DOUBLE PRECISION   :: XTIME0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!---------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFN1_LFI',0,ZHOOK_HANDLE)
-KRESP=0
 !
-IF (HDIR=='H' .OR. HDIR=='A')  THEN
-  ALLOCATE(IWORK(NFULL))
-  CALL FMREADN1(CFILE_LFI,HREC,CLUOUT_LFI,NFULL,IWORK,IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL ERROR_READ_SURF_LFI(HREC,KRESP)
-  CALL PACK_SAME_RANK(NMASK,IWORK(:),KFIELD)
-  DEALLOCATE(IWORK)
+!$OMP BARRIER
+!
+IL1 = SIZE(KFIELD)
+!
+!$OMP SINGLE
+NWORKB=0
+!$OMP END SINGLE
+!
+#ifndef NOMPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+IF (HDIR=='-') THEN
+!$OMP SINGLE
+  ALLOCATE(NWORKD(IL1))
+!$OMP END SINGLE
+ENDIF
+!
+IF (NRANK==NPIO) THEN
+  !
+!$OMP SINGLE
+  !
+  IF (HDIR=='A') THEN
+    ALLOCATE(NWORKD(IL1))
+  ELSEIF (HDIR/='-') THEN
+    ALLOCATE(NWORKD(NFULL))
+  ENDIF 
+  !  
+  IF (HDIR=='H')  THEN
+    CALL FMREADN1(CFILE_LFI,HREC,CLUOUT_LFI,NFULL,NWORKD,IGRID,ILENCH,HCOMMENT,NWORKB)
+  ELSE
+    CALL FMREADN1(CFILE_LFI,HREC,CLUOUT_LFI,IL1,NWORKD(:),IGRID,ILENCH,HCOMMENT,NWORKB)
+  END IF
+  !
+!$OMP END SINGLE 
+  !  
+  CALL ERROR_READ_SURF_LFI(HREC,NWORKB)
+  !
+ENDIF
+!
+KRESP = NWORKB
+!
+#ifndef NOMPI
+XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
+#endif
+!
+IF (HDIR=='A') THEN  ! no distribution on other tasks
+  IF ( NRANK==NPIO ) THEN
+#ifndef NOMPI          
+    XTIME0 = MPI_WTIME()
+#endif    
+    KFIELD(:) = NWORKD(1:IL1)
+#ifndef NOMPI    
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif 
+  ENDIF
+ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
+!$OMP SINGLE     
+  IF (NPROC>1) THEN
+#ifndef NOMPI           
+    XTIME0 = MPI_WTIME()
+    CALL MPI_BCAST(NWORKD,IL1*KIND(NWORKD)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
+    XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
+#endif     
+  ENDIF
+!$OMP END SINGLE
+  KFIELD(:) = NWORKD(1:IL1)   
 ELSE
-  CALL FMREADN1(CFILE_LFI,HREC,CLUOUT_LFI,SIZE(KFIELD),KFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
-  CALL ERROR_READ_SURF_LFI(HREC,KRESP)
-END IF
+  CALL READ_AND_SEND_MPI(NWORKD,KFIELD,NMASK)
+ENDIF
+!
+!$OMP BARRIER
+!
+!$OMP SINGLE
+DEALLOCATE(NWORKD)
+!$OMP END SINGLE
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFN1_LFI',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
+!
 END SUBROUTINE READ_SURFN1_LFI
 !
 !     #############################################################
@@ -826,46 +843,11 @@ END SUBROUTINE READ_SURFN1_LFI
 !     #############################################################
 !
 !!****  *READC0* - routine to read a character
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READC0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -874,165 +856,39 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC      ! name of the article to be read
-CHARACTER(LEN=40),  INTENT(OUT) :: HFIELD    ! the integer to be read
+ CHARACTER(LEN=*),  INTENT(IN)  :: HREC      ! name of the article to be read
+ CHARACTER(LEN=40),  INTENT(OUT) :: HFIELD    ! the integer to be read
 INTEGER,            INTENT(OUT) :: KRESP     ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT  ! comment
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT  ! comment
 !
 !*      0.2   Declarations of local variables
 !
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!----------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFC0_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
-CALL FMREADC0(CFILE_LFI,HREC,CLUOUT_LFI,1,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL FMREADC0(CFILE_LFI,HREC,CLUOUT_LFI,1,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 !
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFC0_LFI',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFC0_LFI
-!
-!     #############################################################
-      SUBROUTINE READ_SURFL1_LFI(HREC,OFIELD,KRESP,HCOMMENT,HDIR)
-!     #############################################################
-!
-!!****  *READL1* - routine to read a logical array
-!!
-!!    PURPOSE
-!!    -------
-!
-!       The purpose of READL1 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
-!
-USE MODI_FMREAD
-USE MODI_ERROR_READ_SURF_LFI
-USE MODI_ABOR1_SFX
-USE MODI_GET_LUOUT
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-!*      0.1   Declarations of arguments
-!
-CHARACTER(LEN=16),      INTENT(IN)  :: HREC     ! name of the article to be read
-LOGICAL, DIMENSION(:), INTENT(OUT) :: OFIELD   ! array containing the data field
-INTEGER,                INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100),     INTENT(OUT) :: HCOMMENT ! comment
-CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
-                                                ! 'H' : field with
-                                                !       horizontal spatial dim.
-                                                ! '-' : no horizontal dim.
-!
-!*      0.2   Declarations of local variables
-!
-INTEGER :: ILUOUT
-INTEGER          :: IGRID   ! position of data on grid
-INTEGER          :: ILENCH  ! length of comment string
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
-!
-IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL1_LFI',0,ZHOOK_HANDLE)
-KRESP=0
-!
-IF (HDIR=='H' .OR. HDIR=='A') THEN
-  CALL GET_LUOUT('LFI   ',ILUOUT)
-  WRITE(ILUOUT,*) 'Error: 1D logical vector for reading on an horizontal grid:'
-  WRITE(ILUOUT,*) 'this option is not coded in READ_SURFL1_LFI'
-  CALL ABOR1_SFX('MODE_READ_SURF_LFI: 1D LOGICAL VECTOR FOR READING NOT CODED IN READ_SURFL1_LFI')
-END IF
-!
-CALL FMREADL1(CFILE_LFI,HREC,CLUOUT_LFI,SIZE(OFIELD),OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
-!
-KRESP=0
-IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL1_LFI',1,ZHOOK_HANDLE)
-!
-!-------------------------------------------------------------------------------
-END SUBROUTINE READ_SURFL1_LFI
-!
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_LFI(HREC,OFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
-!!
-!!    PURPOSE
-!!    -------
 !
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     01/08/03
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1041,75 +897,140 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
 LOGICAL,            INTENT(OUT) :: OFIELD   ! array containing the data field
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 !
 !*      0.2   Declarations of local variables
 !
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL0_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
-CALL FMREADL0(CFILE_LFI,HREC,CLUOUT_LFI,1,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL FMREADL0(CFILE_LFI,HREC,CLUOUT_LFI,1,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 !
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL0_LFI',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFL0_LFI
+!
+!     #############################################################
+      SUBROUTINE READ_SURFL1_LFI(HREC,OFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READL1* - routine to read a logical array
+!
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPROC, NCOMM, NPIO, XTIME_NPIO_READ, XTIME_COMM_READ
+!
+USE MODD_SURFEX_OMP, ONLY : LWORKD, NWORKB
+!
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI
+!
+USE MODI_FMREAD
+USE MODI_ERROR_READ_SURF_LFI
+USE MODI_ABOR1_SFX
+USE MODI_GET_LUOUT
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+#ifndef NOMPI
+INCLUDE "mpif.h"
+#endif
+!
+!*      0.1   Declarations of arguments
+!
+ CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be read
+LOGICAL, DIMENSION(:), INTENT(OUT) :: OFIELD   ! array containing the data field
+INTEGER,                INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+ CHARACTER(LEN=100),     INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
+                                                ! 'H' : field with
+                                                !       horizontal spatial dim.
+                                                ! '-' : no horizontal dim.
+!*      0.2   Declarations of local variables
+!
+INTEGER :: ILUOUT
+INTEGER :: IGRID   ! position of data on grid
+INTEGER :: ILENCH  ! length of comment string
+INTEGER :: IL1, INFOMPI
+DOUBLE PRECISION   :: XTIME0
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL1_LFI',0,ZHOOK_HANDLE)
+!
+!$OMP BARRIER
+!
+IL1 = SIZE(OFIELD)
+!
+#ifndef NOMPI
+XTIME0 = MPI_WTIME()
+#endif
+!
+!$OMP SINGLE
+NWORKB=0
+ALLOCATE(LWORKD(IL1))
+!$OMP END SINGLE
+!
+IF (NRANK==NPIO) THEN
+  !
+!$OMP SINGLE
+  !   
+  IF (HDIR=='H') THEN
+    CALL GET_LUOUT('LFI   ',ILUOUT)
+    WRITE(ILUOUT,*) 'Error: 1D logical vector for reading on an horizontal grid:'
+    WRITE(ILUOUT,*) 'this option is not coded in READ_SURFL1_LFI'
+    CALL ABOR1_SFX('MODE_READ_SURF_LFI: 1D LOGICAL VECTOR FOR READING NOT CODED IN READ_SURFL1_LFI')
+  END IF
+  !
+  CALL FMREADL1(CFILE_LFI,HREC,CLUOUT_LFI,IL1,LWORKD,IGRID,ILENCH,HCOMMENT,NWORKB)
+  !
+!$OMP END SINGLE
+  !
+  CALL ERROR_READ_SURF_LFI(HREC,NWORKB)
+  !
+ENDIF
+!
+KRESP = NWORKB
+!
+#ifndef NOMPI
+XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
+#endif
+!
+IF (NPROC>1 .AND. HDIR/='A') THEN
+#ifndef NOMPI        
+  XTIME0 = MPI_WTIME()
+!$OMP SINGLE
+  CALL MPI_BCAST(LWORKD,IL1,MPI_LOGICAL,NPIO,NCOMM,INFOMPI)
+!$OMP END SINGLE
+  XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0) 
+#endif
+ENDIF
+!
+OFIELD = LWORKD  
+! 
+IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFL1_LFI',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE READ_SURFL1_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  *READT0* - routine to read a date
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READT0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      V. MASSON      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     18/08/97
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,  ONLY : CFILE_LFI, CLUOUT_LFI  
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
-                                      NIU, NIB, NIE, NJU, NJB, NJE  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1118,41 +1039,40 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT) :: KYEAR    ! year
 INTEGER,            INTENT(OUT) :: KMONTH   ! month
 INTEGER,            INTENT(OUT) :: KDAY     ! day
 REAL,               INTENT(OUT) :: PTIME    ! year
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 
 !*      0.2   Declarations of local variables
 !
-CHARACTER(LEN=16)     :: YREC     ! Name of the article to be read
+ CHARACTER(LEN=12)     :: YREC     ! Name of the article to be read
 INTEGER, DIMENSION(3) :: ITDATE
 !
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT0_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
 YREC=TRIM(HREC)//'%TDATE'
-CALL FMREADN1(CFILE_LFI,YREC,CLUOUT_LFI,3,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL FMREADN1(CFILE_LFI,YREC,CLUOUT_LFI,3,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 YREC=TRIM(HREC)//'%TIME'
-CALL FMREADX0(CFILE_LFI,YREC,CLUOUT_LFI,1,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL FMREADX0(CFILE_LFI,YREC,CLUOUT_LFI,1,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 KYEAR  = ITDATE(1)
 KMONTH = ITDATE(2)
 KDAY   = ITDATE(3)
+!
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT0_LFI',1,ZHOOK_HANDLE)
-
-!-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_SURFT0_LFI
 !
@@ -1161,47 +1081,11 @@ END SUBROUTINE READ_SURFT0_LFI
 !     #############################################################
 !
 !!****  *READT0* - routine to read a date
-!!
-!!    PURPOSE
-!!    -------
 !
-!       The purpose of READT0 is
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!     
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!
-!!    AUTHOR
-!!    ------
-!!
-!!      V. MASSON      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!
-!!      original                                                     18/08/97
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI  
 !
 USE MODI_FMREAD
 USE MODI_ERROR_READ_SURF_LFI
-!
-USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI, &
-                                      NIU, NIB, NIE, NJU, NJB, NJE  
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1210,35 +1094,34 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+ CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER, DIMENSION(:), INTENT(OUT) :: KYEAR    ! year
 INTEGER, DIMENSION(:), INTENT(OUT) :: KMONTH   ! month
 INTEGER, DIMENSION(:), INTENT(OUT) :: KDAY     ! day
 REAL,    DIMENSION(:), INTENT(OUT) :: PTIME    ! year
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 
 !*      0.2   Declarations of local variables
 !
-CHARACTER(LEN=16)     :: YREC     ! Name of the article to be read
-INTEGER, DIMENSION(3,SIZE(KYEAR)) :: ITDATE
-!
+ CHARACTER(LEN=12)     :: YREC     ! Name of the article to be read
 INTEGER          :: ILUOUT
 INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
+INTEGER, DIMENSION(3,SIZE(KYEAR)) :: ITDATE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT1_LFI',0,ZHOOK_HANDLE)
+!
 KRESP=0
 !
 YREC=TRIM(HREC)//'%TDATE'
-CALL FMREADN2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(ITDATE),ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL FMREADN2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(ITDATE),ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 YREC=TRIM(HREC)//'%TIME'
-CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(PTIME),PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
-CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+ CALL FMREADX1(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(PTIME),PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 KYEAR (:) = ITDATE(1,:)
 KMONTH(:) = ITDATE(2,:)
@@ -1247,5 +1130,63 @@ KDAY  (:) = ITDATE(3,:)
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT1_LFI',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE READ_SURFT1_LFI
+!
+!     #############################################################
+      SUBROUTINE READ_SURFT2_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READT0* - routine to read a date
+!
+USE MODD_IO_SURF_LFI,        ONLY : CFILE_LFI, CLUOUT_LFI  
+!
+USE MODI_FMREAD
+USE MODI_ERROR_READ_SURF_LFI
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+ CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER, DIMENSION(:,:), INTENT(OUT) :: KYEAR    ! year
+INTEGER, DIMENSION(:,:), INTENT(OUT) :: KMONTH   ! month
+INTEGER, DIMENSION(:,:), INTENT(OUT) :: KDAY     ! day
+REAL,    DIMENSION(:,:), INTENT(OUT) :: PTIME    ! year
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+
+!*      0.2   Declarations of local variables
+!
+ CHARACTER(LEN=12)     :: YREC     ! Name of the article to be read
+INTEGER          :: ILUOUT
+INTEGER          :: IGRID   ! position of data on grid
+INTEGER          :: ILENCH  ! length of comment string
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT2_LFI',0,ZHOOK_HANDLE)
+!
+KRESP=0
+!
+YREC=TRIM(HREC)//'%YEAR'
+ CALL FMREADN2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(KYEAR),KYEAR,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
+YREC=TRIM(HREC)//'%MONTH'
+ CALL FMREADN2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(KMONTH),KMONTH,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
+YREC=TRIM(HREC)//'%DAY'
+ CALL FMREADN2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(KDAY),KDAY,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
+YREC=TRIM(HREC)//'%TIME'
+ CALL FMREADX2(CFILE_LFI,YREC,CLUOUT_LFI,SIZE(PTIME),PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
+ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
+!
+IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_LFI:READ_SURFT2_LFI',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE READ_SURFT2_LFI
 !
 END MODULE MODE_READ_SURF_LFI

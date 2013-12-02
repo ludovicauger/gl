@@ -49,7 +49,7 @@ IMPLICIT NONE
 !
 !*       0.1   declarations of arguments
 !
-CHARACTER (LEN=6),  INTENT(IN) :: HPROGRAM   ! program
+ CHARACTER (LEN=6),  INTENT(IN) :: HPROGRAM   ! program
 !
 REAL, DIMENSION(:,:), INTENT(IN)::PFIELD ! array containing the data field
 !
@@ -71,7 +71,8 @@ IF (HPROGRAM=='MESONH') THEN
 #endif
 !
 ELSEIF (HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='TEXTE ' &
-   .OR. HPROGRAM=='FA    ' .OR. HPROGRAM=='BINARY' .OR. HPROGRAM=='LFI   ') THEN
+   .OR. HPROGRAM=='FA    ' .OR. HPROGRAM=='BINARY' .OR. HPROGRAM=='LFI   ' &
+   .OR. HPROGRAM=='NC    ' ) THEN
 !
   OITSHERE = .TRUE.
 !

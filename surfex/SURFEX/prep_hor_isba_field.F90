@@ -24,10 +24,9 @@ SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPG
 !!      P. Le Moigne 10/2005, Phasage Arome
 !!      P. Le Moigne 03/2007, Ajout initialisation par ascllv
 !!      B. Decharme  01/2009, Optional Arpege deep soil temperature initialization
+!!      M. Lafaysse  07/2012, allow netcdf input files
 !!      B. Decharme  07/2012, Bug init uniform snow
 !!------------------------------------------------------------------
-!
-!
 !
 USE MODD_PREP,     ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, &
                           XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT, &
@@ -56,10 +55,12 @@ USE MODI_PREP_ISBA_UNIF
 USE MODI_PREP_ISBA_BUFFER
 USE MODI_ABOR1_SFX
 USE MODI_HOR_INTERPOL
+USE MODI_PUT_ON_ALL_VEGTYPES
 USE MODI_VEGTYPE_GRID_TO_PATCH_GRID
 USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_ISBA_EXTERN
+USE MODI_PREP_ISBA_NETCDF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -68,24 +69,27 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
+ CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+ CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
-CHARACTER(LEN=28)             :: YFILE     ! name of file
-CHARACTER(LEN=6)              :: YFILETYPE_SNOW ! type of input file
-CHARACTER(LEN=28)             :: YFILE_SNOW     ! name of file
-CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
-CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
+ CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILE     ! name of file
+ CHARACTER(LEN=6)              :: YFILETYPE_SNOW ! type of input file
+ CHARACTER(LEN=28)             :: YFILE_SNOW     ! name of file
+ CHARACTER(LEN=6)              :: YFILEPGDTYPE_SNOW ! type of input file
+ CHARACTER(LEN=28)             :: YFILEPGD_SNOW     ! name of file 
+ CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, POINTER, DIMENSION(:,:,:)     :: ZFIELDIN  ! field to interpolate horizontally
 REAL, POINTER, DIMENSION(:,:)       :: ZFIELD ! field to interpolate horizontally
-REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUT ! field interpolated   horizontally
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTP ! field interpolated   horizontally
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTV !
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZF        ! work array (x, output soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDG       ! out T grid (x, output soil grid, npatch)
@@ -94,8 +98,7 @@ INTEGER                       :: ILUOUT    ! output listing logical unit
 LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
 LOGICAL                       :: GUNIF_SNOW! flag for prescribed uniform field
 INTEGER                       :: JPATCH    ! loop on patches
-INTEGER                       :: JVEGTYPE  ! loop on vegtypes
-INTEGER                       :: INI, INL, JJ, JL! Work integer
+INTEGER                       :: INI, INL, INP, JJ, JL! Work integer
 INTEGER, DIMENSION(SIZE(XDG,1),SIZE(XDG,3)) :: IWORK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
@@ -104,9 +107,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*      1.     Reading of input file name and type
 !
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+ CALL READ_PREP_ISBA_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
                          HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,ILUOUT,GUNIF)
 !
 CMASK = 'NATURE'
@@ -118,11 +121,14 @@ INI=SIZE(XLAT)
 !*      2.     Snow variables case?
 !
 IF (HSURF=='SN_VEG ') THEN
-  CALL READ_PREP_ISBA_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER,YFILE_SNOW,YFILETYPE_SNOW,GUNIF_SNOW)
+  CALL READ_PREP_ISBA_SNOW(HPROGRAM,TSNOW%SCHEME,TSNOW%NLAYER,YFILE_SNOW,YFILETYPE_SNOW,&
+                                YFILEPGD_SNOW,YFILEPGDTYPE_SNOW,GUNIF_SNOW)
   IF(.NOT.GUNIF_SNOW.AND.LEN_TRIM(YFILE_SNOW)==0.AND.LEN_TRIM(YFILETYPE_SNOW)==0)THEN
     IF(LEN_TRIM(YFILE)/=0.AND.LEN_TRIM(YFILETYPE)/=0)THEN
        YFILE_SNOW    =YFILE
        YFILETYPE_SNOW=YFILETYPE
+       YFILEPGD_SNOW    =YFILEPGD
+       YFILEPGDTYPE_SNOW=YFILEPGDTYPE       
     ELSE
        GUNIF_SNOW=.TRUE.
        IF(ALL(XWSNOW==XUNDEF))XWSNOW=0.0
@@ -130,7 +136,7 @@ IF (HSURF=='SN_VEG ') THEN
   ENDIF
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM, HSURF,                     &
                             YFILE_SNOW, YFILETYPE_SNOW,          &
-                            YFILEPGD, YFILEPGDTYPE,              &
+                            YFILEPGD_SNOW, YFILEPGDTYPE_SNOW,    &
                             ILUOUT, GUNIF_SNOW, NPATCH,          &
                             INI,TSNOW, TTIME,                    &
                             XWSNOW, XRSNOW, XTSNOW, XASNOW,      &
@@ -162,6 +168,8 @@ ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') 
    CALL PREP_ISBA_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='BUFFER') THEN
    CALL PREP_ISBA_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+ELSE IF (YFILETYPE=='NETCDF') THEN
+   CALL PREP_ISBA_NETCDF(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
 ELSE
    CALL ABOR1_SFX('PREP_HOR_ISBA_FIELD: data file type not supported : '//YFILETYPE)
 END IF
@@ -170,28 +178,35 @@ END IF
 !
 !*      5.     Horizontal interpolation
 !
-ALLOCATE(ZFIELDOUT(INI,SIZE(ZFIELDIN,2),SIZE(ZFIELDIN,3)))
-ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),SIZE(ZFIELDIN,2)))
+INL = SIZE(ZFIELDIN,2)
+INP = SIZE(ZFIELDIN,3)
 !
-DO JVEGTYPE = 1, SIZE(ZFIELDIN,3)
-  ZFIELD=ZFIELDIN(:,:,JVEGTYPE)
-  IF (SIZE(ZFIELDIN,3)==NVEGTYPE) LINTERP = (XVEGTYPE(:,JVEGTYPE) > 0.)
-  CALL HOR_INTERPOL(ILUOUT,ZFIELD,ZFIELDOUT(:,:,JVEGTYPE))
+ALLOCATE(ZFIELDOUTP(INI,INL,INP))
+ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),INL))
+!
+DO JPATCH = 1, INP
+  ZFIELD=ZFIELDIN(:,:,JPATCH)
+  IF (INP==NVEGTYPE) LINTERP = (XVEGTYPE(:,JPATCH) > 0.)
+  CALL HOR_INTERPOL(ILUOUT,ZFIELD,ZFIELDOUTP(:,:,JPATCH))
   LINTERP = .TRUE.
 END DO
 !
 DEALLOCATE(ZFIELD)
-
+!
+ALLOCATE(ZFIELDOUTV(INI,INL,NVEGTYPE))
+!
+CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZFIELDOUTP,ZFIELDOUTV)
+!
+DEALLOCATE(ZFIELDOUTP)
+!
 !-------------------------------------------------------------------------------------
 !
 !*      6.     Transformation from vegtype grid to patch grid
 !
-ALLOCATE(ZW (INI,SIZE(ZFIELDOUT,2),NPATCH))
+ALLOCATE(ZW (INI,SIZE(ZFIELDOUTV,2),NPATCH))
 !
 ZW = 0.
-IF (SIZE(ZFIELDOUT,3)==NVEGTYPE) THEN
-  CALL VEGTYPE_GRID_TO_PATCH_GRID(NPATCH,XVEGTYPE_PATCH,XPATCH,ZFIELDOUT,ZW)
-END IF
+CALL VEGTYPE_GRID_TO_PATCH_GRID(NPATCH,XVEGTYPE_PATCH,XPATCH,ZFIELDOUTV,ZW)
 !
 !-------------------------------------------------------------------------------------
 !
@@ -204,7 +219,7 @@ SELECT CASE (HSURF)
   !
  CASE('ZS     ') 
   ALLOCATE(XZS_LS(INI))
-  XZS_LS(:) = ZFIELDOUT(:,1,1)
+  XZS_LS(:) = ZFIELDOUTV(:,1,1)
   !
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   !
@@ -325,7 +340,7 @@ DEALLOCATE(ZW)
 !*      8.     Deallocations
 !
 DEALLOCATE(ZFIELDIN )
-DEALLOCATE(ZFIELDOUT)
+DEALLOCATE(ZFIELDOUTV)
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
@@ -393,7 +408,7 @@ IF (SIZE(PT1,2)==3) THEN
        !if root layers
        DO JI=1,SIZE(PT1,1)
          DO JL=2,NGROUND_LAYER
-           IF(XROOTFRAC(JI,JL,JPATCH)>=1.0)THEN 
+           IF(XROOTFRAC(JI,JL,JPATCH)<=1.0)THEN 
              PT2(JI,JL,JPATCH) = PT1(JI,2,JPATCH)
              EXIT
            ENDIF

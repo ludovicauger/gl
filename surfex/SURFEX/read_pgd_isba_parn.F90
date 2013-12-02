@@ -29,7 +29,6 @@
 !!    -------------
 !!      Original    01/2003 
 !!      P. Le Moigne 12/2004 : add type of photosynthesis 
-!!      P. Marguinaud 03/2013 : Change L_GROUND_DEPTH to L_GROUND_DPT
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -78,10 +77,10 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER,           INTENT(IN)  :: KSIZE
 LOGICAL,           INTENT(IN)  :: OLAND_USE ! 
-CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR       ! type of field :
+ CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR       ! type of field :
 !                                                   ! 'H' : field with
 !                                                   !       horizontal spatial dim.
 !                                                   ! '-' : no horizontal dim.
@@ -94,9 +93,10 @@ REAL,    DIMENSION(:,:), ALLOCATABLE :: ZWORK
 INTEGER           :: ILUOUT
 INTEGER           :: ITIME
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-CHARACTER(LEN=100):: YCOMMENT       ! Comment string
-CHARACTER(LEN=1)  :: YDIR
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=16) :: YRECFM2
+ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+ CHARACTER(LEN=1)  :: YDIR
 INTEGER           :: JTIME          ! loop index
 INTEGER           :: JLAYER         ! loop index
 INTEGER           :: JPATCH         ! loop index
@@ -109,16 +109,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_PAR_N',0,ZHOOK_HANDLE)
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 !
 YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+WRITE(ILUOUT,*) 'read version ',IVERSION
 !
 YRECFM='BUG'
-CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+WRITE(ILUOUT,*) 'read ibugfix ',IBUGFIX
 !
 LDATA_MIXPAR = .FALSE. 
 !
@@ -233,9 +235,10 @@ IF (.NOT.OLAND_USE) THEN
     IF (LDATA_DICE) LDATA_MIXPAR = .TRUE.
     !
     IF (IBUGFIX>=2) THEN
-      YRECFM='L_GROUND_DPT'
+      YRECFM2='L_GROUND_DPT'
+   !   IF (IBUGFIX>=3) YRECFM2='L_GROUND_DPT'
       YCOMMENT=YRECFM
-      CALL READ_SURF(HPROGRAM,YRECFM,LDATA_GROUND_DEPTH,IRESP,HCOMMENT=YCOMMENT)
+      CALL READ_SURF(HPROGRAM,YRECFM2,LDATA_GROUND_DEPTH,IRESP,HCOMMENT=YCOMMENT)
       IF (LDATA_GROUND_DEPTH) LDATA_MIXPAR = .TRUE.
       YRECFM='L_ROOT_DEPTH'
       YCOMMENT=YRECFM
@@ -360,6 +363,8 @@ IF (.NOT.OLAND_USE) THEN
     YRECFM='NDATA_TIME'
     CALL READ_SURF(HPROGRAM,YRECFM,NTIME,IRESP,HCOMMENT=YCOMMENT)
     ITIME = NTIME
+  ELSE
+    NTIME = 1
   ENDIF
 !  
   IF (LDATA_VEG) THEN
@@ -479,8 +484,9 @@ IF (.NOT.OLAND_USE) THEN
 !
   IF (LDATA_GROUND_DEPTH) THEN
     ALLOCATE(XPAR_GROUND_DEPTH(NDIM,NVEGTYPE))
-    YRECFM='D_GROUND_DEPTH'
-    CALL READ_SURF_ISBA_PAR_n(HPROGRAM,YRECFM,ILUOUT,KSIZE,XPAR_GROUND_DEPTH(:,:),IRESP,IVERSION,&
+    YRECFM2='D_GROUND_DEPTH'
+    IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) YRECFM2='D_GROUND_DPT'
+    CALL READ_SURF_ISBA_PAR_n(HPROGRAM,YRECFM2,ILUOUT,KSIZE,XPAR_GROUND_DEPTH(:,:),IRESP,IVERSION,&
                               HCOMMENT=YCOMMENT,HDIR=YDIR)
   ENDIF
 !
@@ -667,4 +673,3 @@ IF (LHOOK) CALL DR_HOOK('READ_PGD_ISBA_PAR_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_PGD_ISBA_PAR_n
-

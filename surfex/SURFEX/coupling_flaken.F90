@@ -35,12 +35,12 @@ SUBROUTINE COUPLING_FLAKE_n(HPROGRAM, HCOUPLING,                                
 !!      V. Masson   11/2011 Ch limited to 1.E-7 in all cases and Cd coming from
 !!                          Flake_interface routine if computed by flake
 !!      B. Decharme 09/2012 New wind implicitation
-!!      Modified    09/2012  : J. Escobar , SIZE(PTA) not allowed without-interface , replace by KI
+!!      P. Le Moigne 10/2012 ECUME option for FLake. Remove wind threshold
 !!------------------------------------------------------------------
 !
 USE MODD_SURF_ATM, ONLY : CIMPLICIT_WIND
 !
-USE MODD_CSTS,     ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN, XTT
+USE MODD_CSTS,     ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN, XTT, XTTS
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 USE MODD_FLAKE_n,  ONLY :   TTIME         , XEMIS         , XWATER_DEPTH  , &
@@ -53,7 +53,9 @@ USE MODD_FLAKE_n,  ONLY :   TTIME         , XEMIS         , XWATER_DEPTH  , &
                             XH_SNOW       , XH_ICE        , XH_ML         , &
                             XH_B1         , XTS           , XZ0           , &
                             XUSTAR        , LSEDIMENTS    , CFLK_FLUX     , &
-                            CFLK_ALB         
+                            CFLK_ALB      , XICHCE        , LPRECIP       , &
+                            LPWEBB
+USE MODD_SEAFLUX_n,  ONLY : XPERTFLUX
 !                          
 !salgado - keep the same ch_ routines and modules used in watflux_n
 USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
@@ -69,6 +71,7 @@ USE MODE_DSLT_SURF
 USE MODE_THERMOS
 ! 
 USE MODI_WATER_FLUX
+USE MODI_ECUME_SEAFLUX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_DIAG_INLINE_FLAKE_n 
 USE MODI_DIAG_MISC_FLAKE_n
@@ -88,8 +91,8 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
 INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
@@ -110,7 +113,7 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                     
 REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
 !                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
 !                                             !
-CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
@@ -149,13 +152,17 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
-CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                     :: ISWB   ! number of shortwave spectral bands
-INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
-!         
+REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t , 
+REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
+!
+REAL, DIMENSION(KI)     :: ZEMIS      ! Emissivity at time t
+REAL, DIMENSION(KI)     :: ZTRAD      ! Radiative temperature at time t
+REAL, DIMENSION(KI)  :: ZALB   ! surface albedo
+!
 REAL, DIMENSION(KI)  :: ZEXNA  ! Exner function at forcing level
 REAL, DIMENSION(KI)  :: ZEXNS  ! Exner function at surface level
 !
@@ -174,24 +181,30 @@ REAL, DIMENSION(KI)  :: ZRESA_WATER ! aerodynamical resistance
 REAL, DIMENSION(KI)  :: ZCD    ! Drag coefficient
 REAL, DIMENSION(KI)  :: ZCDN   ! Neutral Drag coefficient
 REAL, DIMENSION(KI)  :: ZCH    ! Heat transfer coefficient
+REAL, DIMENSION(KI)  :: ZCE    ! Heat transfer coefficient
 REAL, DIMENSION(KI)  :: ZRI    ! Richardson number
 REAL, DIMENSION(KI)  :: ZHU    ! Near surface relative humidity
 REAL, DIMENSION(KI)  :: ZZ0    ! roughness length
 REAL, DIMENSION(KI)  :: ZZ0H   ! heat roughness length
 REAL, DIMENSION(KI)  :: ZQSAT  ! humidity at saturation
 REAL, DIMENSION(KI)  :: ZTSTEP ! time-step
+!
+REAL, DIMENSION(KI)     :: ZMASK      !
+!
 REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
 REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
 REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
 !
+INTEGER                     :: ISWB   ! number of shortwave spectral bands
+INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
+!  
+INTEGER                 :: ISIZE_WATER! number of points of lake water 
+INTEGER                 :: ISIZE_ICE  ! and of lake ice
+!
 INTEGER                     :: ILUOUT ! output logical unit
 !
-REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t , 
-REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
-REAL, DIMENSION(KI)     :: ZEMIS      ! Emissivity at time t
-REAL, DIMENSION(KI)     :: ZTRAD      ! Radiative temperature at time t
-REAL, DIMENSION(KI)  :: ZALB   ! surface albedo
-
+LOGICAL                 :: GPWG = .FALSE.
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
@@ -228,19 +241,39 @@ ZHU = 1.
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 TTIME%TIME = TTIME%TIME + PTSTEP
-CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
 !
 !----------------------------------------
+ZMASK(:) = XTS(:) - XTTS
+ISIZE_WATER = COUNT(ZMASK(:)>=0.)
+ISIZE_ICE = SIZE(XTS) - ISIZE_WATER
+!
 PSFU = 0.
 PSFV = 0.
 ZSFM = 0.
-IF (CFLK_FLUX=='DEF') THEN
-    CALL WATER_FLUX(XZ0,                                        &
-                  PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,PRAIN, PSNOW,&
-                  XTT, ZWIND, PZREF, PUREF,                       &
-                  PPS, ZQSAT,                                     &
-                  PSFTH, PSFTQ, ZUSTAR,                           &
-                  ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H          )  
+!
+SELECT CASE (CFLK_FLUX)
+   CASE ('DEF  ')
+    CALL WATER_FLUX(XZ0,                                           &
+                  PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,PRAIN, PSNOW, &
+                  XTT, ZWIND, PZREF, PUREF,                        &
+                  PPS, ZQSAT,                                      &
+                  PSFTH, PSFTQ, ZUSTAR,                            &
+                  ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H           )  
+
+  CASE ('ECUME')
+    CALL ECUME_SEAFLUX(XZ0, ZMASK, ISIZE_WATER, ISIZE_ICE,         &
+                      PTA, ZEXNA ,PRHOA, XTS, ZEXNS, ZQA, PRAIN,   &
+                      PSNOW,                                       &
+                      ZWIND, PZREF, PUREF,                         &
+                      PPS, XICHCE, LPRECIP,LPWEBB, GPWG, ZQSAT,    &
+                      PSFTH, PSFTQ, ZUSTAR,                        &
+                      ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_WATER, ZZ0H, &
+                      XPERTFLUX                                    )
+
+END SELECT
+!
+IF (CFLK_FLUX=='DEF  ' .OR. CFLK_FLUX=='ECUME') THEN
 !
     IF(CIMPLICIT_WIND=='OLD')THEN    
 !     old implicitation (m2/s2)
@@ -250,6 +283,8 @@ IF (CFLK_FLUX=='DEF') THEN
 !     new implicitation (m2/s2)            
       ZUSTAR2(:) = (ZCD(:)*ZWIND(:)*(2.*PPEW_B_COEF(:)-ZWIND(:))) /&
                    (1.0-2.0*PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:)) 
+            
+
 !                   
       ZWIND(:) = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
       ZWIND(:) = MAX(ZWIND(:),0.)
@@ -269,11 +304,13 @@ IF (CFLK_FLUX=='DEF') THEN
 !   PSFTQ become temporarly the flux of heat flux (W/m2)
     PSFTQ = PSFTQ * XLVTT
 !
+ELSE
+   ZUSTAR(:) = XUSTAR(:)
 ENDIF
 !
 !--------------------------------------------------------------------------------------
 ! Call FLake 
-! to compute Fluxes over water if CFLK_FLUX=='FLK'
+! to compute Fluxes over water if CFLK_FLUX=='FLAKE'
 ! to actualize FLake variables, namely water surface temperature
 !--------------------------------------------------------------------------------------
 !
@@ -292,9 +329,9 @@ END DO
 !
 ZEMIS  = XEMIS
 !
-CALL FLAKE_ALBEDO(PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
+ CALL FLAKE_ALBEDO(PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
 !
-CALL FLAKE_INTERFACE( KI, &
+ CALL FLAKE_INTERFACE( KI, &
 ! Atmospheric forcing:
                        PSNOW, ZGLOBAL_SW, PLW, PUREF, PZREF, ZWIND, PTA, ZQA, PPS, &
 ! Constant parameters
@@ -309,12 +346,12 @@ CALL FLAKE_INTERFACE( KI, &
                        XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1, XCT, &
                        XH_SNOW, XH_ICE, XH_ML, XH_B1, XTS,                  &
 ! Surface heat and momentum fluxes
-                       PSFTH, PSFTQ, ZSFM, ZZ0, ZZ0H, ZRI, XUSTAR, ZCD,     &
+                       PSFTH, PSFTQ, ZSFM, ZZ0, ZZ0H, ZRI, ZUSTAR, ZCD,     &
 ! Flags              
                        LSEDIMENTS, CFLK_FLUX, PPEW_A_COEF, PPEW_B_COEF,     &
                        PRHOA, CIMPLICIT_WIND                                )
 !
-IF (CFLK_FLUX=='FLK') then 
+IF (CFLK_FLUX=='FLAKE') then 
     XZ0 = ZZ0
 ENDIF
 !
@@ -324,9 +361,9 @@ ENDIF
 !
 ! Momentum fluxes
 !
-IF (CFLK_FLUX=='FLK') THEN
-  PSFU = 0.
-  PSFV = 0.        
+IF (CFLK_FLUX=='FLAKE') THEN
+   PSFU = 0.
+   PSFV = 0.
   WHERE (ZWIND(:)>0.)
     PSFU(:) = ZSFM(:) * PU(:) / ZWIND(:)
     PSFV(:) = ZSFM(:) * PV(:) / ZWIND(:)
@@ -343,8 +380,11 @@ IF (CFLK_FLUX=='FLK') THEN
   ZRESA_WATER (:) = XCPD * PRHOA(:) * (XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:)) &
                      / (PSFTH(:) * ZEXNS(:))  
   END WHERE
-  !                               
+  !
 ENDIF
+!                               
+XUSTAR(:) = ZUSTAR(:)
+!                               
 ! flux of water vapor (kg/m2/s)
 PSFTQ = PSFTQ / XLVTT
 !
@@ -429,7 +469,7 @@ ENDIF
 ! Inline diagnostics
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-IF (CFLK_FLUX=='FLK') THEN  !compute some variables not present in FLake code
+IF (CFLK_FLUX=='FLAKE') THEN  !compute some variables not present in FLake code
   ZCH = 1.E-7
 !
   WHERE (ABS((XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:))) > 1.E-2 .AND. ZWIND(:)/=0.)
@@ -442,16 +482,16 @@ IF (CFLK_FLUX=='FLK') THEN  !compute some variables not present in FLake code
   ZQSAT(:) = QSAT(XTS(:),PPS(:))
 ENDIF
 !
-CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
+ CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
                          ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
                          PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
                          ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  
 !
 !-------------------------------------------------------------------------------------
 !
-CALL DIAG_MISC_FLAKE_n(XT_WML,XT_BOT,XH_ML,XCT,XWATER_DEPTH)
+ CALL DIAG_MISC_FLAKE_n(XT_WML,XT_BOT,XH_ML,XCT,XWATER_DEPTH)
 !
-CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH2,XTT,XEMIS,XDIR_ALB, &
+ CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH2,XTT,XEMIS,XDIR_ALB, &
                        XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD    )
 !                         
 IF (LHOOK) CALL DR_HOOK('COUPLING_FLAKE_N',1,ZHOOK_HANDLE)

@@ -31,6 +31,7 @@
 !!    Original    10/12/97
 !!
 !!       Modified 08/12/05, P. Le Moigne: user defined fields
+!!       Modified 04/2013   V. Masson   : set a cover containing garden for TOWN default
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -67,7 +68,7 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 LOGICAL,             INTENT(OUT)   :: OECOCLIMAP   ! F if fractions prescribed by user
 !                                                  ! T if fractions will be computed from ecoclimap
 !
@@ -93,20 +94,21 @@ REAL     :: XUNIF_TOWN  ! value of town   fraction
 !
 ! name of files containing data
 !
-CHARACTER(LEN=28)     :: CFNAM_SEA    ! name of sea    file
-CHARACTER(LEN=28)     :: CFNAM_WATER  ! name of water  file
-CHARACTER(LEN=28)     :: CFNAM_NATURE ! name of nature file
-CHARACTER(LEN=28)     :: CFNAM_TOWN   ! name of town   file
+ CHARACTER(LEN=28)     :: CFNAM_SEA    ! name of sea    file
+ CHARACTER(LEN=28)     :: CFNAM_WATER  ! name of water  file
+ CHARACTER(LEN=28)     :: CFNAM_NATURE ! name of nature file
+ CHARACTER(LEN=28)     :: CFNAM_TOWN   ! name of town   file
 !
 ! type of files containing data
 !
-CHARACTER(LEN=6)      :: CFTYP_SEA    ! type of sea    file
-CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
-CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
-CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
+ CHARACTER(LEN=6)      :: CFTYP_SEA    ! type of sea    file
+ CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
+ CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
+ CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
 !
 INTEGER               :: ICOVER       ! 0 if cover is not present, >1 if present somewhere
 !                                     ! (even on another processor)
+INTEGER               :: ICPT
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -142,13 +144,13 @@ OECOCLIMAP = .TRUE.
 !*    2.      Input file for cover types
 !             --------------------------
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL POSNAM(ILUNAM,'NAM_FRAC',GFOUND,ILUOUT)
+ CALL POSNAM(ILUNAM,'NAM_FRAC',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_FRAC)
 !
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -254,20 +256,53 @@ OECOCLIMAP = LECOCLIMAP
 !
 IF (.NOT.LECOCLIMAP) THEN
 
-  ALLOCATE(XCOVER (NL,JPCOVER))
+  ALLOCATE(LCOVER(JPCOVER))
+  LCOVER(:) = .FALSE.
+  ICOVER = 0
+  ICPT= SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XSEA(:)/=0. ,'COV')
+  IF (ICPT/=0) THEN
+    LCOVER(1) = .TRUE.
+    ICOVER=ICOVER+1
+  ENDIF
+  ICPT= SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XWATER(:)/=0. ,'COV')
+  IF (ICPT/=0) THEN  
+    LCOVER(2) = .TRUE.
+    ICOVER=ICOVER+1
+  ENDIF
+  ICPT= SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XNATURE(:)/=0. ,'COV')
+  IF (ICPT/=0) THEN  
+    LCOVER(4) = .TRUE.
+    ICOVER=ICOVER+1
+  ENDIF
+  ICPT= SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XTOWN(:)/=0. ,'COV')
+  IF (ICPT/=0) THEN  
+    LCOVER(151) = .TRUE.
+    ICOVER=ICOVER+1
+  ENDIF
 
-  XCOVER(:,:) =0.
-  XCOVER(:,1) = XSEA(:)
-  XCOVER(:,2) = XWATER(:)
-  XCOVER(:,4) = XNATURE(:)
-  XCOVER(:,254) = XTOWN(:)
-!
- ALLOCATE(LCOVER(JPCOVER))
-  LCOVER = .FALSE.
- DO JCOVER=1,JPCOVER
-    ICOVER = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,XCOVER(:,JCOVER)/=0. ,'COV')
-    IF (ICOVER>0) LCOVER(JCOVER)=.TRUE. 
- END DO  
+  ALLOCATE(XCOVER (NL,ICOVER))
+
+  ICPT = 0
+  IF (LCOVER(1)) THEN
+    ICPT = ICPT + 1
+    XCOVER(:,ICPT) = XSEA(:)
+  ENDIF
+  IF (LCOVER(2)) THEN
+    ICPT = ICPT + 1
+    XCOVER(:,ICPT) = XWATER(:)
+  ENDIF
+  IF (LCOVER(4)) THEN
+    ICPT = ICPT + 1
+    XCOVER(:,ICPT) = XNATURE(:)
+  ENDIF
+  IF (LCOVER(151)) THEN
+    ICPT = ICPT + 1
+    XCOVER(:,ICPT) = XTOWN(:)
+  ENDIF
+  
+  ! comment V. Masson: to use this cover type for town by default avoids crashes
+  ! when garden fraction is specified but no garden vegetation parameters.
+  ! In this cas, the properties for garden come from the cover 151
 !
 !
 !-------------------------------------------------------------------------------

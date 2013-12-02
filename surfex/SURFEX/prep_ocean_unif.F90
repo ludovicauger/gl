@@ -25,8 +25,10 @@ SUBROUTINE PREP_OCEAN_UNIF(KLUOUT,HSURF,PFIELD)
 !
 
 !
+USE MODD_CSTS,       ONLY : XTT
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_PREP_SEAFLUX,   ONLY : XSST_UNIF
+USE MODD_OCEAN_CSTS
 USE MODD_OCEAN_GRID_n
 !
 !
@@ -38,7 +40,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
+ CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 REAL, POINTER, DIMENSION(:,:,:)   :: PFIELD    ! field to interpolate horizontally
 !
 !*      0.2    declarations of local variables
@@ -58,9 +60,9 @@ SELECT CASE(HSURF)
   CASE('TEMP_OC')
     ZGRADT=1.2/1000.
     ALLOCATE(PFIELD(1,NOCKMAX-NOCKMIN+1,1))
-    PFIELD(:,1,:) = XSST_UNIF
+    PFIELD(:,1,:) = XSST_UNIF-XTT
     DO JLEV=1,NOCKMAX
-      PFIELD(:,JLEV+1,:) = XSST_UNIF-ZGRADT*(XZHOC(JLEV)+1)
+      PFIELD(:,JLEV+1,:) = XSST_UNIF-XTT-ZGRADT*(XZHOC(JLEV)+1)
     ENDDO
 !
 !*      3.2    oceanic salinity

@@ -27,7 +27,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_ATM_n, ONLY : XCOVER, XNATURE, XSEA, XTOWN, XWATER
+USE MODD_SURF_ATM_n, ONLY : XCOVER, LCOVER, XNATURE, XSEA, XTOWN, XWATER
 !
 USE MODI_CONVERT_COVER_FRAC
 !
@@ -40,7 +40,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=*),  INTENT(IN)    :: HTYPE    ! Type of surface
+ CHARACTER(LEN=*),  INTENT(IN)    :: HTYPE    ! Type of surface
 INTEGER,           INTENT(OUT)   :: KL       ! number of points of this surface type
 !
 !*       0.2   Declarations of local variables
@@ -66,7 +66,7 @@ ALLOCATE(ZNATURE(ILU))
 ALLOCATE(ZTOWN  (ILU))
 ALLOCATE(ZWATER (ILU))
 IF (.NOT.ASSOCIATED(XSEA)) THEN
-  CALL CONVERT_COVER_FRAC(XCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
+  CALL CONVERT_COVER_FRAC(XCOVER,LCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
 ELSE
   ZSEA    = XSEA
   ZNATURE = XNATURE

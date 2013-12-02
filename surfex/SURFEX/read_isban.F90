@@ -37,6 +37,7 @@
 !!      A.L. Gibelin    04/2009 : BIOMASS and RESP_BIOMASS arrays 
 !!      A.L. Gibelin    06/2009 : Soil carbon variables for CNT option
 !!      B. Decharme  09/2012 : suppress NWG_LAYER (parallelization problems)
+!!      T. Aspelien  08/2013 : Read diagnostics for assimilation
 !!
 !-------------------------------------------------------------------------------
 !
@@ -54,6 +55,9 @@ USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, NNBIOMASS,   &
                                   XLITTER, XSOILCARB, XLIGNIN_STRUC,  &
                                   LFLOOD, XZ0_FLOOD, LTEMP_ARP,       &
                                   NTEMPLAYER_ARP, LGLACIER, XICE_STO  
+USE MODD_ASSIM,          ONLY : LASSIM,CASSIM_ISBA,XAT2M_ISBA,XAHU2M_ISBA,&
+                              & XAZON10M_ISBA,XAMER10M_ISBA,              &
+                              & NVAR,NOBSTYPE,XVAR,XOBS,IVAR,LPRT,TPRT
 !                                
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_SNOW_PAR,       ONLY : XZ0SN
@@ -61,9 +65,6 @@ USE MODD_SNOW_PAR,       ONLY : XZ0SN
 USE MODI_READ_SURF
 !
 USE MODI_READ_GR_SNOW
-!
-!
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -75,7 +76,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -83,9 +84,9 @@ INTEGER           :: ILU          ! 1D physical dimension
 !
 INTEGER           :: IRESP          ! Error code after redding
 !
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 !
-CHARACTER(LEN=4)  :: YLVL
+ CHARACTER(LEN=4)  :: YLVL
 !
 REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
 !
@@ -95,6 +96,8 @@ INTEGER :: JP, JL, JNBIOMASS, JNLITTER, JNSOILCARB, JNLITTLEVS  ! loop counter o
 !
 INTEGER           :: IVERSION       ! surface version
 INTEGER           :: IBUGFIX
+INTEGER           :: IIVAR
+INTEGER           :: IOBS
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -105,7 +108,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_ISBA_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_NATURE'
-CALL GET_TYPE_DIM_n('NATURE',ILU)
+ CALL GET_TYPE_DIM_n('NATURE',ILU)
 !
 !
 !*       2.     Prognostic fields:
@@ -127,6 +130,17 @@ DO JL=1,IWORK
   YRECFM='TG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
   CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
   XTG(:,JL,:)=ZWORK
+
+  ! Perturb value if requested
+  IF ( LPRT ) THEN
+    ! read in control variable
+    IF (( TRIM(XVAR(IVAR)) == "TG1" ) .AND. ( JL == 1 ) ) THEN
+      XTG(:,JL,:) = XTG(:,JL,:) + TPRT(IVAR)*XTG(:,JL,:)
+    ENDIF
+    IF (( TRIM(XVAR(IVAR)) == "TG2" ) .AND. ( JL == 2 ) ) THEN
+      XTG(:,JL,:) = XTG(:,JL,:) + TPRT(IVAR)*XTG(:,JL,:)
+    ENDIF
+  ENDIF
 END DO
 !
 !
@@ -143,6 +157,17 @@ DO JL=1,NGROUND_LAYER
   YRECFM='WG'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
    XWG(:,JL,:)=ZWORK
+   
+   ! Perturb value if requested
+  IF ( LPRT ) THEN
+    ! read in control variable
+    IF (( TRIM(XVAR(IVAR)) == "WG1" ) .AND. ( JL == 1 ) ) THEN
+      XWG(:,JL,:) = XWG(:,JL,:) + TPRT(IVAR)*XWG(:,JL,:)
+    ENDIF
+    IF (( TRIM(XVAR(IVAR)) == "WG2" ) .AND. ( JL == 2 ) ) THEN
+      XWG(:,JL,:) = XWG(:,JL,:) + TPRT(IVAR)*XWG(:,JL,:)
+    ENDIF
+  ENDIF
 END DO
 !
 DO JL=1,NGROUND_LAYER
@@ -157,7 +182,7 @@ END DO
 ALLOCATE(XWR(ILU,NPATCH))
 !
 YRECFM = 'WR'
-CALL READ_SURF(HPROGRAM,YRECFM,XWR(:,:),IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,XWR(:,:),IRESP)
 !
 !* roughness length of Flood water
 !
@@ -176,13 +201,13 @@ END IF
 !
 !* snow mantel
 !
-CALL READ_GR_SNOW(HPROGRAM,'VEG',ILU,NPATCH,TSNOW  )
+ CALL READ_GR_SNOW(HPROGRAM,'VEG','     ',ILU,NPATCH,TSNOW  )
 !
 YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 YRECFM='BUG'
-CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
 IF(LGLACIER)THEN
   ALLOCATE(XICE_STO(ILU,NPATCH))
@@ -192,6 +217,8 @@ IF(LGLACIER)THEN
   ELSE
     XICE_STO(:,:) = 0.0
   ENDIF
+ELSE
+  ALLOCATE(XICE_STO(0,0))
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -217,7 +244,7 @@ END IF
 !
 YRECFM = 'RESA'
 XRESA(:,:) = 100.
-CALL READ_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP)
 !
 !* patch averaged radiative temperature (K)
 !
@@ -269,16 +296,24 @@ ELSEIF (CPHOTO=='NIT') THEN
   !
   XBIOMASS(:,:,:) = 0.
   DO JNBIOMASS=1,NNBIOMASS
-    WRITE(YLVL,'(I4)') JNBIOMASS
-    YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    WRITE(YLVL,'(I1)') JNBIOMASS
+    IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+      YRECFM='BIOMA'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ELSE
+      YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ENDIF
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
     XBIOMASS(:,JNBIOMASS,:)=ZWORK
   END DO
 
   XRESP_BIOMASS(:,:,:) = 0.
   DO JNBIOMASS=2,NNBIOMASS
-    WRITE(YLVL,'(I4)') JNBIOMASS
-    YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    WRITE(YLVL,'(I1)') JNBIOMASS
+    IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+      YRECFM='RESPI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ELSE
+      YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ENDIF    
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
     XRESP_BIOMASS(:,JNBIOMASS,:)=ZWORK
   END DO
@@ -287,16 +322,24 @@ ELSEIF (CPHOTO=='NCB') THEN
   !
   XBIOMASS(:,:,:) = 0.
   DO JNBIOMASS=1,NNBIOMASS
-    WRITE(YLVL,'(I4)') JNBIOMASS
-    YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    WRITE(YLVL,'(I1)') JNBIOMASS
+    IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+      YRECFM='BIOMA'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ELSE
+      YRECFM='BIOMASS'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ENDIF    
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
     XBIOMASS(:,JNBIOMASS,:)=ZWORK
   END DO
 
   XRESP_BIOMASS(:,:,:) = 0.
   DO JNBIOMASS=2,NNBIOMASS-2
-    WRITE(YLVL,'(I4)') JNBIOMASS
-    YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    WRITE(YLVL,'(I1)') JNBIOMASS
+    IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+      YRECFM='RESPI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ELSE
+      YRECFM='RESP_BIOM'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
+    ENDIF    
     CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
     XRESP_BIOMASS(:,JNBIOMASS,:)=ZWORK
   END DO
@@ -341,6 +384,54 @@ IF (CRESPSL=='CNT') THEN
   END DO
 !
 ENDIF
+
+IF ( LASSIM ) THEN
+  IF ( NPATCH /= 1 ) CALL ABOR1_SFX ('Reading of diagnostical values for'&
+                     & //'assimilation at the moment only works for one patch')
+  IF ( TRIM(CASSIM_ISBA) == "OI" ) THEN
+    ! Diagnostic fields for assimilation
+    IF ( .NOT. ALLOCATED(XAT2M_ISBA)) ALLOCATE(XAT2M_ISBA(ILU,1))
+    XAT2M_ISBA=XUNDEF
+    YRECFM='T2M'
+    CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_ISBA(:,1),IRESP)
+
+    IF ( .NOT. ALLOCATED(XAHU2M_ISBA)) ALLOCATE(XAHU2M_ISBA(ILU,1))
+    XAHU2M_ISBA=XUNDEF
+    YRECFM='HU2M'
+    CALL READ_SURF(HPROGRAM,YRECFM,XAHU2M_ISBA(:,1),IRESP)
+
+    IF ( .NOT. ALLOCATED(XAZON10M_ISBA)) ALLOCATE(XAZON10M_ISBA(ILU,1))
+    XAZON10M_ISBA=XUNDEF
+    YRECFM='ZON10M'
+    CALL READ_SURF(HPROGRAM,YRECFM,XAZON10M_ISBA(:,1),IRESP)
+
+    IF ( .NOT. ALLOCATED(XAMER10M_ISBA)) ALLOCATE(XAMER10M_ISBA(ILU,1))
+    XAMER10M_ISBA=XUNDEF
+    YRECFM='MER10M'
+    CALL READ_SURF(HPROGRAM,YRECFM,XAMER10M_ISBA(:,1),IRESP)
+  ELSE
+    ! Diagnostic fields for EKF assimilation ("observations")
+    DO IOBS = 1,NOBSTYPE
+     SELECT CASE (TRIM(XOBS(IOBS)))
+       CASE("T2M")
+         IF ( .NOT. ALLOCATED(XAT2M_ISBA)) ALLOCATE(XAT2M_ISBA(ILU,1))
+         XAT2M_ISBA=XUNDEF
+         YRECFM='T2M_ISBA'
+         CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_ISBA(:,1),IRESP)
+       CASE("HU2M")
+         IF ( .NOT. ALLOCATED(XAHU2M_ISBA)) ALLOCATE(XAHU2M_ISBA(ILU,1))
+         XAHU2M_ISBA=XUNDEF
+         YRECFM='HU2M_ISBA'
+         CALL READ_SURF(HPROGRAM,YRECFM,XAHU2M_ISBA(:,1),IRESP)
+       CASE("WG1")
+         ! This is already read above
+       CASE DEFAULT
+         CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in READ_ISBA_n!")
+     END SELECT
+    ENDDO
+  ENDIF
+ENDIF
+
 !
 !
 DEALLOCATE(ZWORK)

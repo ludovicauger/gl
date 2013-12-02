@@ -71,6 +71,7 @@
 !!                            when hug(i)Qsat < Qa and Qsat > Qa
 !!      (A.Boone)    21/11/11 Add Rs_max limit for dry conditions with Etv
 !!      (B. Decharme)   09/12 limitation of Ri in surface_ri.F90
+!!      (C. Ardilouze)  09/13 Halstead coef set to 0 for very low values
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -98,15 +99,15 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-CHARACTER(LEN=*),     INTENT(IN)  :: HISBA      ! type of ISBA version:
+ CHARACTER(LEN=*),     INTENT(IN)  :: HISBA      ! type of ISBA version:
 !                                               ! '2-L' (default)
 !                                               ! '3-L'
 !                                               ! 'DIF'
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
-CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
+ CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
 !                                               ! 'DRY' = dry Cp
 !                                               ! 'HUM' = Cp as a function of qs
 !
@@ -183,7 +184,7 @@ REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFG, PFFG_NOSNOW, PFFV_NOSNOW
 !
 !*      0.2    declarations of local variables
 !
-!
+REAL, PARAMETER            :: ZHVLIM = 1.E-12 ! set halstead coef to 0 at this limit
 !
 REAL, DIMENSION(SIZE(PTG)) :: ZQSAT,           &
 !                                              ZQSAT = specific humidity at saturation
@@ -228,6 +229,7 @@ ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 !                                         this relative humidity is related to
 !                                         the superficial soil moisture and the
 !                                         field capacity of the ground
+!
 !
 ZWFC(:)  = PWFC(:)*(PWSAT(:)-PWGI(:))/PWSAT(:)
 !
@@ -285,6 +287,10 @@ PHV(:)        = PDELTA(:) + (1.- PDELTA(:))*                                    
                 ( PRA(:) + PRS(:)*(1.0 - ZZHV(:)) )*                            &
                 ( (1/(PRA(:)+PRS(:))) - (ZZHV(:)*(1.-PF5(:))/(PRA(:)+XRS_MAX)) )
 !
+WHERE(PHV(:)<ZHVLIM)
+      PHV(:)=0.0
+ENDWHERE
+!
 !-------------------------------------------------------------------------------
 !
 !*       4.     GRID-AVERAGED HUMIDITY OF THE SURFACE
@@ -330,7 +336,7 @@ ENDIF
 !*       6.     COMPUTATION OF RESISTANCE AND DRAG COEFFICIENT
 !               ----------------------------------------------
 !
-CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
+ CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
                   PZREF, PUREF, PDIRCOSZW, PVMOD, PRI                  )  
 !
 !-------------------------------------------------------------------------------
@@ -395,6 +401,10 @@ ENDIF
 PHV(:)        = PDELTA(:) + (1.- PDELTA(:))*                                       &
                 ( PRA(:) + PRS(:)*(1.0 - ZZHV(:)) )*                               &
                 ( (1/(PRA(:)+PRS(:))) - (ZZHV(:)*(1.-PF5(:))/(PRA(:)+XRS_MAX)) )
+!
+WHERE(PHV(:)<ZHVLIM)
+      PHV(:)=0.0
+ENDWHERE
 !                
 IF (LHOOK) CALL DR_HOOK('DRAG',1,ZHOOK_HANDLE)
 !

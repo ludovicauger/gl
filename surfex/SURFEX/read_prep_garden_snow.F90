@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE READ_PREP_GARDEN_SNOW(HPROGRAM,HSNOW,KSNOW_LAYER,HFILE,HFILETYPE)
+      SUBROUTINE READ_PREP_GARDEN_SNOW(HPROGRAM,HSNOW,KSNOW_LAYER,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,OUNIF)
 !     #######################################################
 !
 !!****  *READ_PREP_GARDEN_SNOW* - routine to read the configuration for snow
@@ -53,11 +53,12 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_ABOR1_SFX
 !
-USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_SNOW, CTYPE_SNOW, LSNOW_IDEAL, &
-                                 XWSNOW_p=>XWSNOW, XTSNOW_p=>XTSNOW, &
-                                 XRSNOW_p=>XRSNOW, XASNOW 
+USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_SNOW_GD, CTYPE_SNOW, CFILEPGD_SNOW_GD, &
+                                 CTYPEPGD_SNOW, LSNOW_IDEAL_GD, &
+                                 XWSNOW_p=>XWSNOW_GD, XTSNOW_p=>XTSNOW_GD, &
+                                 XRSNOW_p=>XRSNOW_GD, XASNOW_GD
 !
-USE MODD_PREP_SNOW, ONLY : LSNOW_FRAC_TOT, NSNOW_LAYER_MAX
+USE MODD_PREP_SNOW, ONLY : NSNOW_LAYER_MAX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -67,17 +68,30 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
-CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
+ CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
 INTEGER, INTENT(OUT)           :: KSNOW_LAYER  ! number of snow layers
-CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILE        ! file name
-CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
+ CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILE        ! file name
+ CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
+ CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILEPGD       ! file name
+ CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILEPGDTYPE    ! file type 
+ LOGICAL,           OPTIONAL, INTENT(OUT) :: OUNIF  ! uniform snow
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW, XRSNOW, XTSNOW, &
-                                    XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
+CHARACTER(LEN=3) :: CSNOW
+INTEGER :: NSNOW_LAYER
+CHARACTER(LEN=28) :: CFILE_SNOW, CFILEPGD_SNOW
+LOGICAL :: LSNOW_IDEAL, LSNOW_FRAC_TOT
+REAL :: XASNOW
+REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW, XRSNOW, XTSNOW, XSG1SNOW, XSG2SNOW,&
+                                    XHISTSNOW, XAGESNOW
+!
+REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW_GD, XRSNOW_GD, XTSNOW_GD, &
+                                    XSG1SNOW_GD, XSG2SNOW_GD, XHISTSNOW_GD, XAGESNOW_GD
+!
+LOGICAL           :: LFILE
 !
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! output file logical unit
@@ -85,12 +99,14 @@ INTEGER           :: ILUNAM         ! namelist file logical unit
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
+                            CFILEPGD_SNOW, CTYPEPGD_SNOW,               & 
                             LSNOW_IDEAL, LSNOW_FRAC_TOT,                &
                             XWSNOW, XTSNOW, XRSNOW, XASNOW,             &
                             XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW,    &
                             LSWEMAX,XSWEMAX
-NAMELIST/NAM_PREP_GARDEN_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
-                              LSNOW_IDEAL, XWSNOW, XTSNOW, XRSNOW, XASNOW
+NAMELIST/NAM_PREP_GARDEN_SNOW/CSNOW_GD, NSNOW_LAYER_GD, CFILE_SNOW_GD, CTYPE_SNOW, &
+                              CFILEPGD_SNOW_GD, CTYPEPGD_SNOW,               & 
+                              LSNOW_IDEAL_GD, XWSNOW_GD, XTSNOW_GD, XRSNOW_GD, XASNOW_GD
 !-------------------------------------------------------------------------------
 !* default
 !  -------
@@ -98,28 +114,28 @@ NAMELIST/NAM_PREP_GARDEN_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
 
 IF (LHOOK) CALL DR_HOOK('READ_PREP_GARDEN_SNOW',0,ZHOOK_HANDLE)
 IF (LNAM_READ) THEN
+  !  
+  CSNOW_GD = 'D95'
+  NSNOW_LAYER_GD = 1
   !
-  CSNOW = 'D95'
-  NSNOW_LAYER = 1
-  !
-  CFILE_SNOW    = '                         '
+  CFILE_SNOW_GD    = '                         '
   CTYPE_SNOW    = '      '  
+  CFILEPGD_SNOW_GD    = '                         '
+  CTYPEPGD_SNOW    = '      '    
   !
-  LSNOW_IDEAL = .FALSE.
-  LSNOW_FRAC_TOT = .FALSE.
+  LSNOW_IDEAL_GD = .FALSE.
   !
-  XWSNOW(:) = 0.
-  XRSNOW(:) = XRHOSMAX
-  XTSNOW(:) = XTT
-  XASNOW = XANSMIN  
-  XSG1SNOW(:) = XUNDEF
-  XSG2SNOW(:) = XUNDEF
-  XHISTSNOW(:) = XUNDEF
-  XAGESNOW(:) = XUNDEF  
+  XWSNOW_GD(:) = XUNDEF
+  XRSNOW_GD(:) = XRHOSMAX
+  XTSNOW_GD(:) = XTT
+  XASNOW_GD = XANSMIN  
+  XSG1SNOW_GD(:) = XUNDEF
+  XSG2SNOW_GD(:) = XUNDEF
+  XHISTSNOW_GD(:) = XUNDEF
+  XAGESNOW_GD(:) = XUNDEF  
   !
   LSWEMAX=.FALSE.
   XSWEMAX=500.
-  !
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
   !
@@ -128,26 +144,58 @@ IF (LNAM_READ) THEN
   !
   !* default can be provided by ISBA scheme variables
   CALL POSNAM(ILUNAM,'NAM_PREP_ISBA_SNOW',GFOUND,ILUOUT)
-  IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
-  !
-  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','CRO','NON')
+  IF (GFOUND) THEN
+    !
+    CSNOW = 'D95'
+    NSNOW_LAYER = 1
+    CFILE_SNOW = '                         '
+    CFILEPGD_SNOW = '                         '
+    LSNOW_IDEAL = .FALSE.
+    LSNOW_FRAC_TOT = .FALSE.
+    XWSNOW(:) = XUNDEF
+    XRSNOW(:) = XRHOSMAX
+    XTSNOW(:) = XTT
+    XASNOW = XANSMIN  
+    XSG1SNOW(:) = XUNDEF
+    XSG2SNOW(:) = XUNDEF
+    XHISTSNOW(:) = XUNDEF
+    XAGESNOW(:) = XUNDEF  
+    !       
+    READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
+    CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','NON','CRO')
+    !
+    CSNOW_GD = CSNOW
+    NSNOW_LAYER_GD = NSNOW_LAYER
+    CFILE_SNOW_GD = CFILE_SNOW
+    CFILEPGD_SNOW_GD = CFILEPGD_SNOW
+    LSNOW_IDEAL_GD = LSNOW_IDEAL
+    XWSNOW_GD(:) = XWSNOW(:)
+    XRSNOW_GD(:) = XRSNOW(:)
+    XTSNOW_GD(:) = XTSNOW(:)
+    XASNOW_GD = XASNOW
+    XSG1SNOW_GD(:) = XSG1SNOW(:)
+    XSG2SNOW_GD(:) = XSG2SNOW(:)
+    XHISTSNOW_GD(:) = XHISTSNOW(:)
+    XAGESNOW_GD(:) = XAGESNOW(:)
+    !
+  ENDIF
   !
   !* It is erased by GARDEN namelist if specified
   CALL POSNAM(ILUNAM,'NAM_PREP_GARDEN_SNOW',GFOUND,ILUOUT)
-  IF (GFOUND) THEN 
+  IF (GFOUND) THEN
     READ(UNIT=ILUNAM,NML=NAM_PREP_GARDEN_SNOW)
-  !crocus can't be used in garden if not used in isba scheme
-    CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','NON')
+    !crocus can't be used in garden if not used in isba scheme
+    CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW_GD,'D95','3-L','EBA','NON')
   ENDIF
   !
-  IF (CSNOW=='NON') NSNOW_LAYER = 0
+  IF (CSNOW_GD=='NON') NSNOW_LAYER_GD = 0
   !
-  IF (CSNOW=='D95' .OR. CSNOW=='EBA') NSNOW_LAYER = 1
+  IF (CSNOW_GD=='D95' .OR. CSNOW_GD=='EBA') NSNOW_LAYER_GD = 1
   ! not more than 3 layers for snow in garden
-  IF ((CSNOW=='3-L' .OR. CSNOW=='CRO') .AND. NSNOW_LAYER<=2) NSNOW_LAYER = 3
+  IF (CSNOW_GD=='3-L' .AND. NSNOW_LAYER_GD<=2) NSNOW_LAYER_GD = 3
   !
-  IF (CSNOW=='3-L' .AND. NSNOW_LAYER>3) THEN
-    NSNOW_LAYER = 3
+  IF (CSNOW_GD=='3-L' .AND. NSNOW_LAYER_GD>3) THEN
+    NSNOW_LAYER_GD = 3
     WRITE(ILUOUT,*) '------------------------------------'
     WRITE(ILUOUT,*) 'With ISBA-ES, number of snow layers '
     WRITE(ILUOUT,*) 'cannot be more than 3.              '
@@ -155,7 +203,7 @@ IF (LNAM_READ) THEN
     WRITE(ILUOUT,*) '------------------------------------'
   ENDIF
   !  
-  IF (NSNOW_LAYER > NSNOW_LAYER_MAX) THEN
+  IF (NSNOW_LAYER_GD > NSNOW_LAYER_MAX) THEN
     WRITE(ILUOUT,*) '------------------------------------'
     WRITE(ILUOUT,*) 'Please update modd_prep_snow.f90 routine : '
     WRITE(ILUOUT,*) 'The maximum number of snow layers  '
@@ -165,26 +213,62 @@ IF (LNAM_READ) THEN
     CALL ABOR1_SFX('READ_PREP_GARDEN_SNOW: NUMBER OF SNOW LAYERS MUST BE INCREASED IN NAMELIST DECLARATION')
   ENDIF
   !
-  ALLOCATE(XWSNOW_p(NSNOW_LAYER))
-  ALLOCATE(XRSNOW_p(NSNOW_LAYER))
-  ALLOCATE(XTSNOW_p(NSNOW_LAYER))
+  ALLOCATE(XWSNOW_p(NSNOW_LAYER_GD))
+  ALLOCATE(XRSNOW_p(NSNOW_LAYER_GD))
+  ALLOCATE(XTSNOW_p(NSNOW_LAYER_GD))
   !
-  XWSNOW_p=XWSNOW(1:NSNOW_LAYER)
-  XRSNOW_p=XRSNOW(1:NSNOW_LAYER)
-  XTSNOW_p=XTSNOW(1:NSNOW_LAYER)
+  XWSNOW_p=XWSNOW_GD(1:NSNOW_LAYER_GD)
+  XRSNOW_p=XRSNOW_GD(1:NSNOW_LAYER_GD)
+  XTSNOW_p=XTSNOW_GD(1:NSNOW_LAYER_GD)
   !
   CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
   !
 ENDIF
 !
-HSNOW = CSNOW
+HSNOW = CSNOW_GD
 !
-KSNOW_LAYER = NSNOW_LAYER
+KSNOW_LAYER = NSNOW_LAYER_GD
 !
-IF (LEN_TRIM(CFILE_SNOW)>0 .AND. LEN_TRIM(CTYPE_SNOW)>0 ) THEN
-  IF (PRESENT(HFILE)) HFILE = CFILE_SNOW
-  IF (PRESENT(HFILETYPE)) HFILETYPE = CTYPE_SNOW
-END IF
+IF(ALL(XWSNOW_p(:)==XUNDEF).AND.PRESENT(OUNIF))THEN
+    OUNIF=.FALSE.
+ELSEIF(PRESENT(OUNIF))THEN
+    OUNIF=.TRUE.
+ENDIF
+!
+LFILE=(LEN_TRIM(CFILE_SNOW_GD)>0.AND.LEN_TRIM(CTYPE_SNOW)>0 &
+       .AND.LEN_TRIM(CFILEPGD_SNOW_GD)>0.AND.LEN_TRIM(CTYPEPGD_SNOW)>0)
+!
+IF (PRESENT(OUNIF)) LFILE=(LFILE .AND. .NOT.OUNIF)
+!
+IF(PRESENT(HFILE))THEN 
+  IF(LFILE)THEN
+     HFILE = CFILE_SNOW_GD
+  ELSE
+     HFILE = '                         '
+  ENDIF
+ENDIF
+IF(PRESENT(HFILETYPE))THEN 
+  IF(LFILE)THEN
+     HFILETYPE = CTYPE_SNOW
+  ELSE
+     HFILETYPE = '      '
+  ENDIF
+ENDIF
+IF(PRESENT(HFILEPGDTYPE))THEN 
+  IF(LFILE)THEN
+     HFILEPGDTYPE = CTYPEPGD_SNOW
+  ELSE
+     HFILEPGDTYPE = '      '
+  ENDIF
+ENDIF
+IF(PRESENT(HFILEPGD))THEN 
+  IF(LFILE)THEN
+     HFILEPGD = CFILEPGD_SNOW_GD
+  ELSE
+     HFILEPGD = '                         '
+  ENDIF
+ENDIF
+IF (LFILE.AND.PRESENT(OUNIF)) OUNIF=.FALSE.
 !
 IF (LHOOK) CALL DR_HOOK('READ_PREP_GARDEN_SNOW',1,ZHOOK_HANDLE)
 !

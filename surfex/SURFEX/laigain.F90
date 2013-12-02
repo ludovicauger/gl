@@ -62,7 +62,7 @@ REAL,DIMENSION(:),INTENT(INOUT):: PANDAY   ! daily net CO2 assimilation (kgCO2 m
 REAL,DIMENSION(:),INTENT(INOUT):: PLAI     ! LAI as a function of time:
 !                                          ! as a function of growth,
 !                                          ! decay, assimilation.
-REAL,DIMENSION(:),INTENT(INOUT):: PBIOMASS ! total dry canopy biomass 
+REAL,DIMENSION(:),INTENT(INOUT):: PBIOMASS ! total dry canopy biomass (kgDM m-2)
 !
 !*      0.2    declarations of local variables
 !
@@ -79,7 +79,7 @@ ZBMCOEF     = XMC/(XMCO2*XPCCO2)
 ! Once a day (at midnight), adjust biomass:
 ! ----------------------------------------
 !
-WHERE( (PVEG(:)>0) )
+WHERE( (PVEG(:)>0.) )
 !
 ! change biomass in time due to assimilation of CO2:
 ! 2011 :this computation have been move to lailoss and nitro_decline

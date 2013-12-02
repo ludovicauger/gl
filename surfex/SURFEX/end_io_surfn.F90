@@ -42,6 +42,9 @@ USE MODI_END_IO_SURF_FA_n
 #ifdef LFI
 USE MODI_END_IO_SURF_LFI_n
 #endif
+#ifdef NC
+USE MODI_END_IO_SURF_NC_n
+#endif
 #ifdef OL
 USE MODI_END_IO_SURF_OL_n
 #endif
@@ -57,7 +60,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
@@ -89,6 +92,10 @@ ELSEIF (HPROGRAM=='FA    ') THEN
 ELSEIF (HPROGRAM=='LFI   ') THEN
 #ifdef LFI
   CALL END_IO_SURF_LFI_n(HPROGRAM)
+#endif
+ELSEIF (HPROGRAM=='NC    ') THEN
+#ifdef NC
+  CALL END_IO_SURF_NC_n(HPROGRAM)
 #endif
 END IF
 IF (LHOOK) CALL DR_HOOK('END_IO_SURF_N',1,ZHOOK_HANDLE)
