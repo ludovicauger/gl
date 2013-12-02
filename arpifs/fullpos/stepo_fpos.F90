@@ -347,7 +347,7 @@ ENDIF
 !*       6.    LAGGED VERTICAL INTERPOLATIONS
 !              ------------------------------
 
-IF ((CDL == 'Z').OR.(CDL == 'E')) THEN
+IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'D')) THEN
 
   CLCONF(6:6)=CDL
 
@@ -387,7 +387,7 @@ IF ((CDL == 'Z').OR.(CDL == 'E')) THEN
   ENDIF
 
 
-  IF (LFPEZO.AND.((CDL == 'Z').OR.(CDL == 'E'))) THEN
+  IF (LFPEZO.AND.((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'D'))) THEN
     CLBIP='A'
     CALL FPEZO2H(CLBIP)
   ENDIF

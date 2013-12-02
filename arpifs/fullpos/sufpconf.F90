@@ -129,13 +129,15 @@ ELSEIF (KSCAN == 5) THEN
   CDWFP='Z'
 ELSEIF (KSCAN == 6) THEN
 !        Post-processing on T levels :
-  CDVFP='K'
   IF (.NOT.LDHPOS) THEN
+    CDVFP='K'
     CDHFP='0'
+    CDLFP='0'
   ELSE
-    CDHFP='A'
+    CDVFP='M'
+    CDHFP='I'
+    CDLFP='D'
   ENDIF
-  CDLFP='0'
   CDWFP='K'
 ELSE
   CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
