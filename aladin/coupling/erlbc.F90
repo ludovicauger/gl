@@ -38,13 +38,18 @@ SUBROUTINE ERLBC(KFILE)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A.Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
+!      B. Bochenek (Oct 2013): cubic interpolation added
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMA ,NSPEC2 
-USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR 
+USE ELBC0A_MOD,ONLY : LCCPL
+USE ELBC0B_MOD,ONLY : NEFRCL
+USE YOMCT0   , ONLY : NSTOP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NPROMA ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR
 USE YOMDIMF  , ONLY : NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YOMGEM   , ONLY : NGPTOT
@@ -117,15 +122,16 @@ ENDDO
 !        ----------------------------
 
 LLFIRST=.FALSE.
-
-CALL SUEINIF(KFILE,LLFIRST)
-
-CALL ELSWA3
+IF ((LCCPL).AND.(NSTEP>=(NSTOP-NEFRCL))) THEN
+  CALL ELSWA3
+ELSE
+  CALL SUEINIF(KFILE,LLFIRST)
+  CALL ELSWA3
+ENDIF
 
 !----------------------------------------------------------------------
 
 !*    4   Restore SPA3, SPA2, SPA1, GFL and deallocations
-!         -----------------------------------------------
 
 SPA3 = ZSPA3BC
 SPA2 = ZSPA2BC

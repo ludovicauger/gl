@@ -149,7 +149,7 @@ CLCONF(3:3)='A'
 CLCONF(4:4)='A'
 CLCONF(5:5)='0'
 CLCONF(6:6)='0'
-CLCONF(7:7)='A'
+CLCONF(7:7)='D'
 CLCONF(8:8)='A'
 ! CLCONF(9:9)='A' if horizontal diffusion required, 'I' else
 

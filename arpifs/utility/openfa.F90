@@ -101,6 +101,7 @@ USE YOMINI   , ONLY : LBIAS
 USE YEMGEO   , ONLY : LMAP
 USE YOMVAR   , ONLY : L3DFGAT
 USE ELBC0B_MOD,ONLY : TEFRCL
+USE ELBC0A_MOD,ONLY : LCCPL
 
 !     ------------------------------------------------------------------
 
@@ -323,11 +324,11 @@ ELSE
           IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
           RETURN
         ELSEIF (KFILE == 9) THEN
-          IF (LMAP) THEN
+          IF (LMAP.AND.(.NOT.LCCPL)) THEN
             WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!'
             CALL ABOR1('OPENFA : ABOR1 CALLED')
           ELSE
-            WRITE(NULOUT,*) ' *** LMAP=.FALSE. => NO ABORT ***'
+            WRITE(NULOUT,*) ' *** LMAP=.FALSE.  or LCCPL-.TRUE. => NO ABORT ***'
           ENDIF
         ELSEIF (KFILE == 50) THEN
           ! ky: no ABOR1 for the time being but some more severe ABOR1
