@@ -11,10 +11,9 @@
       USE FA_MOD, ONLY : FA_COM, NEW_FA
       USE YOMHOOK, ONLY : LHOOK, DR_HOOK
       USE PARKIND1, ONLY : JPIM, JPRB
+      USE LFI_PRECISION, ONLY : JPDBLR
 
       IMPLICIT NONE
-
-#include "precision.h"
 
       TYPE FADUP_PARAMS
 
