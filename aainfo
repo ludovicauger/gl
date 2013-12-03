@@ -1,0 +1,10 @@
+
+Extrait des developpements de Petra Smolikova et Jozef Vivoda
+pour ameliorer la stabilite des VFE en NH.
+Rephasage sur CY40 d'un code fourni sur la base de CY36T1.
+Code complet:
+- integrales
+- derivees
+- test de convergence
+
+Ce code est juste fourni pour effectuer des tests.

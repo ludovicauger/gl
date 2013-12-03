@@ -1,6 +1,6 @@
 SUBROUTINE GNHPREH( &
  ! --- INPUT -------------------------------------------
- & KPROMA,KFLEV,KST,KEND,PSPD,PREH,PDELP,PLNPR,PNHPPI, &
+ & KPROMA,KFLEV,KST,KEND,PSPD,PREH,PDELP,PLNPR,PNHPPI,PNHPRE, &
  ! --- OUTPUT ------------------------------------------
  & PNHPREH,PDELNHPRE &
  & )
@@ -35,6 +35,7 @@ SUBROUTINE GNHPREH( &
 !    PDELP     - "delta prehyd" at full levels.
 !    PLNPR     - delta = delta(log(prehyd)) at full levels.
 !    PNHPPI    - ratio pre/prehyd at full levels.
+!    PNHPRE    - NH pressure at full levels.
 
 !   OUTPUT:
 !    PNHPREH   - total pressure "pre" at half levels.
@@ -56,13 +57,15 @@ SUBROUTINE GNHPREH( &
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 ! -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCVER  , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE
+USE YOMCVER  , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE, LVFE_INT_ECMWF
 USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
 USE YOMSTADLR, ONLY : RCORPDH
 USE YOMVERT  , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RDERI, RDERB, RDERBF00
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -78,6 +81,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPRE(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHPREH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDELNHPRE(KPROMA,KFLEV) 
 
@@ -86,12 +90,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDELNHPRE(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZIN(KPROMA,0:KFLEV+1) 
-REAL(KIND=JPRB) :: ZDX(KPROMA,0:KFLEV+1) 
+REAL(KIND=JPRB) :: ZDX(KPROMA,KFLEV) 
 REAL(KIND=JPRB) :: ZSPDH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "verder.intfb.h"
 
 ! -----------------------------------------------------------------------------
@@ -186,7 +191,7 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
-!*     1. VFE VERTICAL DISCRETISATION
+!*     2. VFE VERTICAL DISCRETISATION
 !      ------------------------------
 
 ! Full level pressure depths "Delta pre" are computed first;
@@ -195,32 +200,76 @@ ENDIF
 
 IF (LVERTFE.AND.LVFE_DELNHPRE) THEN
 
-  ! * Computation of the total pressure depth "Delta pre" at full levels.
-  !   Calculation is done using the identity:
-  !    d pre / d prehyd = pre/prehyd + d ((pre-prehyd)/prehyd)/ d (log(prehyd))
-  !   then:
-  !    Delta pre = Delta prehyd * [d pre / d prehyd]
+  IF (LVFE_INT_ECMWF) THEN
 
-  DO JLEV=1,KFLEV
-    DO JROF=KST,KEND
-      ZIN(JROF,JLEV)=PNHPPI(JROF,JLEV)-1.0_JPRB
+    ! * Computation of the total pressure depth "Delta pre" at full levels.
+    !   Calculation is done using the identity:
+    !    d pre / d prehyd = pre/prehyd + d ((pre-prehyd)/prehyd)/ d (log(prehyd))
+    !   then:
+    !    Delta pre = Delta prehyd * [d pre / d prehyd]
+
+    DO JLEV=1,KFLEV
+      DO JROF=KST,KEND
+        ZIN(JROF,JLEV)=PNHPPI(JROF,JLEV)-1.0_JPRB
+      ENDDO
     ENDDO
-  ENDDO
-  IF (LVFE_DERIB) THEN
-    ! * Top: "[pre/prehyd]_top-1=0":
-    ZIN(KST:KEND,0)=0.0_JPRB
-    ! * Bottom: "[pre/prehyd]_surf=[pre/prehyd]_(l=L)":
-    ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
-    CALL VERDER(KPROMA,KST,KEND,KFLEV+2,ZIN(1,0),ZDX(1,0),.TRUE.)
+    IF (LVFE_DERIB) THEN
+      ! * Top: "[pre/prehyd]_top-1=0":
+      ZIN(KST:KEND,0)=0.0_JPRB
+      ! * Bottom: "[pre/prehyd]_surf=[pre/prehyd]_(l=L)":
+      ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
+      CALL VERDER(KPROMA,KST,KEND,KFLEV+2,KFLEV,RDERB,ZIN(1,0),ZDX)
+    ELSE
+      CALL VERDER(KPROMA,KST,KEND,KFLEV,KFLEV,RDERI,ZIN(1,1),ZDX)
+    ENDIF
+    DO JLEV=1,KFLEV
+      DO JROF=KST,KEND
+        PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*(PNHPPI(JROF,JLEV) &
+         & +ZDX(JROF,JLEV)/(PLNPR(JROF,JLEV)*YRVETA%VFE_RDETAH(JLEV)))
+      ENDDO
+    ENDDO
+
   ELSE
-    CALL VERDER(KPROMA,KST,KEND,KFLEV,ZIN(1,1),ZDX(1,1))
+
+    IF( NPDVAR == 2 )THEN
+
+      ! * Computation of the total pressure depth "Delta pre" at full levels.
+      !   Calculation is done using the identity:
+      !    Delta pre = Delta prehyd * (pre/prehyd) + pre * Delta (log (pre/prehyd))
+
+      IF (LRWSDLR) THEN
+        ! ky: it must be studied in the future if the following code is still valid.
+        CALL ABOR1(' GNHPREH 2.1: case not yet implemented.')
+      ENDIF
+
+      DO JLEV=1,KFLEV
+        DO JROF=KST,KEND
+          ZIN(JROF,JLEV)=PSPD(JROF,JLEV)
+        ENDDO
+      ENDDO
+      IF (LVFE_DERIB) THEN
+        ! * Top: "log[pre/prehyd]_top=0":
+        ZIN(KST:KEND,0)=0.0_JPRB
+        ! * Bottom: "log[pre/prehyd]_surf=log[pre/prehyd]_(l=L)":
+        ZIN(KST:KEND,KFLEV+1)=ZIN(KST:KEND,KFLEV)
+        CALL VERDER(KPROMA,KST,KEND,KFLEV+2,KFLEV,RDERBF00,ZIN,ZDX)
+      ELSE
+        CALL VERDER(KPROMA,KST,KEND,KFLEV,KFLEV,RDERI,ZIN(1,1),ZDX)
+      ENDIF
+      DO JLEV=1,KFLEV
+        DO JROF=KST,KEND
+          PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*PNHPPI(JROF,JLEV) &
+           & + PNHPRE(JROF,JLEV)*ZDX(JROF,JLEV)/YRVETA%VFE_RDETAH(JLEV)
+        ENDDO
+      ENDDO
+
+    ELSE
+
+      CALL ABOR1(' GNHPREH 2.2: case not implemented.')
+
+    ENDIF
+
   ENDIF
-  DO JLEV=1,KFLEV
-    DO JROF=KST,KEND
-      PDELNHPRE(JROF,JLEV)=PDELP(JROF,JLEV)*(PNHPPI(JROF,JLEV) &
-       & +ZDX(JROF,JLEV)/(PLNPR(JROF,JLEV)*YRVETA%VFE_RDETAH(JLEV)))
-    ENDDO
-  ENDDO
 
 ENDIF
 

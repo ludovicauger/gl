@@ -5,7 +5,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
 USE YOMCT0   , ONLY : LR2D     ,LECMWF   ,LNHDYN   ,LSLAG
-USE YOMDYNA  , ONLY : LNH_GEOGW,LGWADV
+USE YOMDYNA  , ONLY : LNH_GEOGW
 
 IMPLICIT NONE
 
@@ -39,6 +39,17 @@ SAVE
 !                 and correct surface boundary condition.
 ! LVFE_DBCT     : If VFE for derivatives in non-advective terms, use RDERI
 !                 and correct top boundary condition.
+! LVFE_CENTRI   : Centripetal method for full levels eta_vfe calculation.
+! RVFE_CENTRI   : Exponent in function computing eta_vfe if LVFE_CENTRI=T
+! LVFE_APPROX   : Approximation (or interpolation) used to represent a function.
+! LVFE_VDA      : T if variation diminishing spline approximaton of input
+!                  vector in the case of LVFE_DERIB key or LVFE_INTB key.
+! LVFE_INT_ECMWF: T if original ECMWF way to compute RINTE
+!                 F if B-splines to compute RINTE (and RINTBF11 too)
+! LVFE_INTB     : T if integrals with explicit BBC and TBC.
+! NVFE_ORDER    : Order of spline (2 for linear, 4 for cubic ?)
+! LVFE_LAPL_HALF: Vertical Laplacian uses derivative operators full->half->full
+
 ! ----------------------------------------------------------------------
 
 LOGICAL :: LVERTFE
@@ -54,12 +65,22 @@ LOGICAL :: LVFE_GWMPA
 LOGICAL :: LVFE_DERIB
 LOGICAL :: LVFE_DBCS
 LOGICAL :: LVFE_DBCT
+LOGICAL :: LVFE_CENTRI
+REAL(KIND=JPRB) :: RVFE_CENTRI
+LOGICAL :: LVFE_APPROX
+LOGICAL :: LVFE_VDA
+LOGICAL :: LVFE_INT_ECMWF
+LOGICAL :: LVFE_INTB
+INTEGER(KIND=JPIM) :: NVFE_ORDER
+LOGICAL :: LVFE_LAPL_HALF
 
 ! =============================================================================
 
-NAMELIST/NAMCVER/LVERTFE,NVSCH,LRNHC1 &
-      &,LVFE_LAPL,LVFE_LAPL_BC,LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA &
-      &,LVFE_DELNHPRE,LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
+NAMELIST/NAMCVER/LVERTFE,NVSCH,LRNHC1, &
+      & LVFE_LAPL,LVFE_LAPL_BC,LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA, &
+      & LVFE_DELNHPRE,LVFE_DBCS,LVFE_DBCT,LVFE_DERIB, &
+      & LVFE_CENTRI,RVFE_CENTRI,LVFE_APPROX,LVFE_VDA, &
+      & LVFE_INT_ECMWF,LVFE_INTB,NVFE_ORDER,LVFE_LAPL_HALF
 
 ! =============================================================================
 
@@ -149,6 +170,15 @@ LVFE_GWMPA=.FALSE.
 LVFE_DERIB=.FALSE.
 LVFE_DBCS=.FALSE.
 LVFE_DBCT=.FALSE.
+LVFE_CENTRI=.FALSE.
+RVFE_CENTRI=0.5_JPRB
+LVFE_APPROX=.FALSE.
+LVFE_VDA=.FALSE.
+!!later LVFE_INT_ECMWF=.NOT.LNHDYN
+LVFE_INT_ECMWF=.TRUE. ! ky: for the time being default = old VFE
+LVFE_INTB=.FALSE.
+NVFE_ORDER=4
+LVFE_LAPL_HALF=.FALSE.
 
 !      ----------------------------------------------------------------
 !*       2.    Modifies default values.
@@ -181,6 +211,11 @@ LVFE_GWMPA=LVERTFE.AND.LVFE_GWMPA
 LVFE_DERIB=LVERTFE.AND.LVFE_DERIB
 LVFE_DBCS=LVERTFE.AND.LVFE_DBCS
 LVFE_DBCT=LVERTFE.AND.LVFE_DBCT
+LVFE_INTB=(LVERTFE.AND. .NOT.LVFE_INT_ECMWF).AND.LVFE_INTB
+LVFE_VDA=LVERTFE.AND.LVFE_VDA
+LVFE_CENTRI=LVERTFE.AND.LVFE_CENTRI
+LVFE_APPROX=(LVERTFE.AND. .NOT.LVFE_INT_ECMWF).AND.LVFE_APPROX
+LVFE_LAPL_HALF=LVERTFE.AND.LVFE_LAPL_HALF
 
 ! * Reset the LVFE_... keys to T if LVERTFE=T and LNH_GEOGW=T.
 !   (remark: some of them are not used in this case but they are reset
@@ -194,12 +229,6 @@ IF (LNH_GEOGW.AND.LVERTFE) THEN
   LVFE_Z_TERM=.TRUE.
 ENDIF
 
-! * Check that we have not LVFE_LAPL=T, LVFE_LAPL_BC=T if LGWADV=T.
-IF (LGWADV.AND.(LVFE_LAPL.OR.LVFE_LAPL_BC)) THEN
-  WRITE(NULOUT,*) ' SUCVER: If LGWADV=T, LVFE_LAPL,LVFE_LAPL_BC should be F'
-  CALL ABOR1('SUCVER: ABOR1 CALLED')
-ENDIF
-
 ! * If LVFE_DBCS=T or LVFE_DBCT=T, LVFE_DERIB should be F.
 IF ((LVFE_DBCS.OR.LVFE_DBCT).AND.LVFE_DERIB) THEN
   WRITE(NULOUT,*) ' SUCVER: If (LVFE_DBCS.OR.LVFE_DBCT)=T, LVFE_DERIB should be F'
@@ -209,6 +238,27 @@ ENDIF
 IF (LVFE_DERIB.AND.(LVFE_DBCS.OR.LVFE_DBCT)) THEN
   WRITE(NULOUT,*) ' SUCVER: If LVFE_DERIB=T, LVFE_DBCS and LVFE_DBCT should be F'
   CALL ABOR1('SUCVER: ABOR1 CALLED')
+ENDIF
+
+! * Reset LVFE_INT_ECMWF to .T. if LVERTFE.AND.NVSCH==1.
+IF (LVERTFE.AND.NVSCH==1) THEN
+  LVFE_INT_ECMWF=.TRUE.
+  WRITE(NULOUT,*) ' SUCVER_EXTRA: LVERTFE.AND.NVSCH=1 => LVFE_INT_ECMWF set to TRUE'
+ENDIF
+
+! * Reset LVFE_CENTRI to .F. if LVERTFE.AND.LVFE_APPROX.
+IF( LVERTFE.AND.LVFE_APPROX.AND.LVFE_CENTRI ) THEN
+  ! * Approximation in VFE and centripetal definition of VFE_ETAH?
+  LVFE_CENTRI=.FALSE.
+  WRITE(NULOUT,*) ' SUCVER_EXTRA: LVERTFE.AND.LVFE_APPROX => LVFE_CENTRI set to FALSE'
+ENDIF
+
+! * Bound RVFE_CENTRI between 0 and 1.
+RVFE_CENTRI=MAX(0._JPRB,MIN(1._JPRB,RVFE_CENTRI))
+
+! * NVFE_ORDER must be >=2.
+IF( NVFE_ORDER < 2 ) THEN
+  CALL ABOR1(' SUCVER_EXTRA: NVFE_ORDER must be >= 2')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -239,6 +289,14 @@ WRITE(UNIT=NULOUT,FMT='('' LVFE_GWMPA = '',L2)') LVFE_GWMPA
 WRITE(UNIT=NULOUT,FMT='('' LVFE_DERIB = '',L2)') LVFE_DERIB
 WRITE(UNIT=NULOUT,FMT='('' LVFE_DBCS = '',L2)') LVFE_DBCS
 WRITE(UNIT=NULOUT,FMT='('' LVFE_DBCT = '',L2)') LVFE_DBCT
+WRITE(UNIT=NULOUT,FMT='('' LVFE_CENTRI = '',L2)') LVFE_CENTRI
+WRITE(UNIT=NULOUT,FMT='('' RVFE_CENTRI= '',F20.14)') RVFE_CENTRI
+WRITE(UNIT=NULOUT,FMT='('' LVFE_APPROX = '',L2)') LVFE_APPROX
+WRITE(UNIT=NULOUT,FMT='('' LVFE_VDA = '',L2)') LVFE_VDA
+WRITE(UNIT=NULOUT,FMT='('' LVFE_INT_ECMWF= '',L2)') LVFE_INT_ECMWF
+WRITE(UNIT=NULOUT,FMT='('' LVFE_INTB = '',L2)') LVFE_INTB
+WRITE(UNIT=NULOUT,FMT='('' NVFE_ORDER= '',I2)') NVFE_ORDER
+WRITE(UNIT=NULOUT,FMT='('' LVFE_LAPL_HALF = '',L2)') LVFE_LAPL_HALF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('YOMCVER:PRT_CVER',1,ZHOOK_HANDLE)

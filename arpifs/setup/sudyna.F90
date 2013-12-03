@@ -66,6 +66,7 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Nov 2011): introduce LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
 !   N. Wedi (Nov 2011): LGRADSP
 !   K. Yessad (Sep 2013): final value of LSLHD, and LSLHDQUAD set-up there.
+!   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   S. Malardel (Nov 2013): setup COMAD switches and tests
 ! End Modifications
 !------------------------------------------------------------------
@@ -75,7 +76,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNDIFF, ONLY : LGRADSP
 USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, &
  & NPRINTLEV,LRFRIC   ,LVERCOR
-USE YOMCVER  , ONLY : PRT_CVER ,SUCVER   ,LVERTFE
+USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &

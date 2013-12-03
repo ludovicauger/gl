@@ -16,8 +16,12 @@ SUBROUTINE SUNHBMAT
 !       H = Rd * SITR / g
 !       N = g / sqrt( cpdry * SITR )
 !       LLstar is a tridiagonal "Laplacian" operator.
-!       TTstar is a tridiagonal operator equal to (I + LLstar * QQstar)
-!        (QQstar is the diagonal matrix "deltastar - 2*alphastar")
+!       When constraint C2 is matched,
+!        TTstar is a tridiagonal operator equal to (I + LLstar * QQstar)
+!         (QQstar is the diagonal matrix "deltastar - 2*alphastar")
+!       When constraint C2 is not matched, TTstar (computed by SI_CCCOR),
+!         has a more tricky expression involving LLstar, gamma, tau.
+!         TTstar is not tridiagonal in this case.
 
 !      The intermediate factor:
 !       [ I - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
@@ -77,14 +81,17 @@ SUBROUTINE SUNHBMAT
 !   Original : 09-12-2004
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Feb 2012): use RBTS2.
+!   P. Smolikova (Nov 2013): bugfix to compute TTstar when constraint C2 is not matched.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD
 USE YOMDYN   , ONLY : SIALPH, SILNPR, SIB, SIFAC, SIFACI, RBTS2, SITR, SITRA, SITIME
 USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
 USE YOMVERT  , ONLY : YRVAB
+USE YOMCVER  , ONLY : LRNHC1
 
 !     ------------------------------------------------------------------
 
@@ -102,13 +109,15 @@ REAL(KIND=JPRB) :: ZSIBIN(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZSIBOUT(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZWORK(2*NFLEVG)
 REAL(KIND=JPRB) :: ZDIAG_AVG
+REAL(KIND=JPRB) :: ZCOR(NFLEVG,NFLEVG)
+LOGICAL :: LLNH_NOC1C2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "mxmaop.h"
-
+#include "si_cccor.intfb.h"
 #include "siseve.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -219,19 +228,33 @@ ENDDO
 !*       4.    COMPUTES THE MATRIX SIB.
 !              ------------------------
 
-! * Apply the diagonal operator QQstar:
-ZSIBIN(1:NFLEVG,1:NFLEVG)=0.0_JPRB
-DO JL1=IFIRST,NFLEVG
-  ZSIBIN(JL1,JL1)=SILNPR(JL1)-2.0_JPRB*SIALPH(JL1)
-ENDDO
+LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
 
-! * Apply the tridiagonal operator LLstar:
-CALL SISEVE(1,NFLEVG,ZSIBIN,ZSIBOUT,NFLEVG)
+! * Calculation of TTstar:
+IF (LLNH_NOC1C2) THEN
 
-! * Add the identity matrix:
-DO JL1=1,NFLEVG
-  ZSIBOUT(JL1,JL1)=1.0_JPRB+ZSIBOUT(JL1,JL1)
-ENDDO
+  ! Constraint C2 is not matched, general formula for TTstar (= (g**2/(N**2 C**2)) LLstar* A2star)
+  CALL SI_CCCOR(1,NFLEVG,NFLEVG,ZD,ZCOR,POU2=ZSIBOUT)
+
+ELSE
+
+  ! Constraint C2 is matched, tridiagonal TTstar (=I + LLstar * QQstar)
+
+  ! * Apply the diagonal operator QQstar:
+  ZSIBIN(1:NFLEVG,1:NFLEVG)=0.0_JPRB
+  DO JL1=IFIRST,NFLEVG
+    ZSIBIN(JL1,JL1)=SILNPR(JL1)-2.0_JPRB*SIALPH(JL1)
+  ENDDO
+
+  ! * Apply the tridiagonal operator LLstar:
+  CALL SISEVE(1,NFLEVG,ZSIBIN,ZSIBOUT,NFLEVG)
+
+  ! * Add the identity matrix:
+  DO JL1=1,NFLEVG
+    ZSIBOUT(JL1,JL1)=1.0_JPRB+ZSIBOUT(JL1,JL1)
+  ENDDO
+
+ENDIF
 
 ! * Multiply by
 ! "(1+epsilon_uncentering)**2 beta**2 (Delta t)**2 N**2 (SITR/SITRA)",

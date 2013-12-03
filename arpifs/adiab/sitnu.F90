@@ -50,6 +50,7 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 !      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                 value of LVERTFE in the SI NH linear model.
 !      F. Vana + NEC 28-Apr-2009: OpenMP + optimization
+!      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -59,7 +60,8 @@ USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RKAPPA
 USE YOMDYN   , ONLY : SIALPH, SILNPR, SIDELP, SIRDEL, SITR, SIRPRN, SITLAF  
 USE YOMVERT  , ONLY : YRVETA
-USE YOMCVER  , ONLY : LVERTFE, LRNHC1
+USE YOMVERTFE, ONLY : RINTE, RINTBF11
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1, LVFE_INTB
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +77,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON)
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
+REAL(KIND=JPRB) :: ZIN  (KNLON,0:NFLEVG+1)
 LOGICAL :: LLVFE
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZREC
@@ -100,6 +103,7 @@ ELSE
 ENDIF
 
 IF(LLVFE) THEN
+
 !cdir outerunroll=8
 !$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
@@ -111,9 +115,16 @@ IF(LLVFE) THEN
 !$OMP END DO
   ENDDO
 !$OMP END PARALLEL
- IF (KNLON>=1) THEN
-    CALL VERINT(KNLON,1,KNLON,NFLEVG,ZSDIV(1,1),ZOUT,0)
- ENDIF
+  IF (KNLON>=1) THEN
+    IF( LVFE_INTB )THEN
+      ZIN(1:KNLON,0)=0.0_JPRB
+      ZIN(1:KNLON,NFLEVG+1)=0.0_JPRB
+      ZIN(1:KNLON,1:NFLEVG)=ZSDIV(1:KNLON,1:NFLEVG)
+      CALL VERINT(KNLON,1,KNLON,NFLEVG+2,NFLEVG+1,RINTBF11,ZIN,ZOUT,0)
+    ELSE
+      CALL VERINT(KNLON,1,KNLON,NFLEVG,NFLEVG+1,RINTE,ZSDIV(1,1),ZOUT,0)
+    ENDIF
+  ENDIF
 !cdir outerunroll=8
 !$OMP PARALLEL PRIVATE(JLEV,JLON,IDT,ZREC)
   DO JLEV=1,NFLEVG
