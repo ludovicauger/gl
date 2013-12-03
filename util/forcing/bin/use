@@ -1,0 +1,7 @@
+# Gl
+create_forcing_gl.sh -m arome -d 1521 -t 10800 fc2008093018+000grib fc2008093018+003grib fc2008093018+006grib
+create_forcing_gl.sh -m arome -d 1521 -f ICMSHHARM+0000 ICMSHHARM+0001 ICMSHHARM+0002 ICMSHHARM+0003 ICMSHHARM+0004 ICMSHHARM+0005 ICMSHHARM+0006
+
+# Fimex
+./create_forcing_fimex_points.sh arome_norway25 2013112200 2013112212 stationlist.txt -e test2 -b /disk1/forcing/bin -o $PWD/OPTIONS.nam.inp
+
