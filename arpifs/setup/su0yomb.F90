@@ -221,7 +221,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejk.intfb.h"
 #include "suejknorm.intfb.h"
 #include "suelap.intfb.h"
-#include "suelcz.intfb.h"
 #include "suelges.intfb.h"
 #include "suelljk.intfb.h"
 #include "suemodjk.intfb.h"
@@ -750,11 +749,7 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302)) THEN
   ELSE
     ISIZEG=0
   ENDIF
-  IF (LELAM) THEN
-    CALL SUELCZ(LL_ALLOC_RLANBUF,ISIZEG)
-  ELSE
-    CALL SULCZ(LL_ALLOC_RLANBUF,ISIZEG)
-  ENDIF
+  CALL SULCZ(LL_ALLOC_RLANBUF,ISIZEG)
 ENDIF
 
 !*    Allocate the trajectory
