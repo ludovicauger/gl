@@ -98,6 +98,7 @@ SUBROUTINE LAPINEA5(KST,KPROF,YDSL,LD_AD,&
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !      G. Mozdzynski (May 2012): further cleaning
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -159,6 +160,8 @@ LOGICAL :: LLINTV
 
 REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
+
+REAL(KIND=JPRB) :: ZUN_STDDISU(1),ZUN_STDDISV(1),ZUN_STDDISW(1)
 
 REAL(KIND=JPRB) :: ZDEPI
 
@@ -244,7 +247,9 @@ IF(LD_AD)THEN
    & ITIP,IROT,LRPLANE,ZLSDEPI,&
    & YDGSGEOM,YDCSGEOM,&
    & PSCO5(1,1,1,NITMP),PLEV5(1,1,NITMP),&
-   & PB2(1,MSLB2KAPPA5),PB2(1,MSLB2KAPPA5),PB2(1,MSLB2KAPPA5),ZURL0,ZVRL0,ZWRL0,&
+   & PB2(1,MSLB2KAPPA5),PB2(1,MSLB2KAPPA5),PB2(1,MSLB2KAPPA5),&
+   & ZUN_STDDISU,ZUN_STDDISV,ZUN_STDDISW,&
+   & ZURL0,ZVRL0,ZWRL0,&
    & IVSEPC,IVSEPL,PCCO5(1,1,1,NITMP),&
    & ZUF0,ZVF0,ZWF0,ZWFSM,&
    & KL0(1,1,0,NITMP),KLH0,ILEV,PLSCAW5(1,1,1,NITMP),PRSCAW5,KDEP)

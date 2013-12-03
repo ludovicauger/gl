@@ -3,15 +3,18 @@ SUBROUTINE ELASCAW(&
  ! --- INPUT -------------------------------------------------
  & YDSL,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,&
  & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,KHVI,&
- & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,LD3DTURB,KSPLTHOI,&
+ & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,LD3DTURB,&
+ & LDCOMAD,LDCOMADH,LDCOMADV,KSPLTHOI,&
  & PLON,PLAT,PLEV,&
  & PVETAF,PVETAH,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
  & PKAPPA,PKAPPAM,PKAPPAH,&
+ & PSTDDISU,PSTDDISV,PSTDDISW,&
  ! --- OUTPUT ------------------------------------------------
- & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PDLAMAD,PCLA,PCLASLD,PCLAMAD,&
+ & PDLO ,PDLOMAD,PCLO,PCLOSLD,PCLOMAD,&
  & KL0,KLH0,KLEV,&
- & PDVER,PVINTW,PVINTWSLD,PVINTWS,&
+ & PDVER,PDVERMAD,PVINTW,PVINTWSLD,PVINTWMAD,PVINTWS,&
  & PVDERW,PHVW,KDEP)  
 
 !**** *ELASCAW  -  Externalisable interpolator:
@@ -60,6 +63,9 @@ SUBROUTINE ELASCAW(&
 !          LDSLHDQUAD - key activating quadratic weights precomputation
 !          LDSLHD_OLD - use old SLHD interpolator
 !          LD3DTURB- key activating 3D turbulence weights precomputation
+!          LDCOMAD -  key activating COMAD weight computation
+!          LDCOMADH-  key activating hor. COMAD
+!          LDCOMADV-  key activating ver. COMAD
 !          KSPLTHOI- controls additional weights precomputation
 !          PLON    - x-coordinate of the interpolation point
 !                    (in the fractional system <NDLUNG;NDLON>)
@@ -80,17 +86,29 @@ SUBROUTINE ELASCAW(&
 !                    at instant "t" for the final point F
 !          PKAPPAM - horizontal exchange coefficient for momentum in 3D turb. 
 !          PKAPPAH - horizontal exchange coefficient for heat in 3D turb.
-
+!          PSTDDISU- COMAD correction coefficient based on estimated flow deformation
+!                    along zonal direction of the trajectory but computed
+!                    with wind derivatives at instant "t" at the final point F
+!          PSTDDISV- COMAD correction coefficient based on estimated flow deformation
+!                    along meridional direction of the trajectory but computed
+!                    with wind derivatives at instant "t" at the final point F
+!          PSTDDISW- COMAD correction coefficient based on estimated flow deformation
+!                    along vertical direction of the trajectory but computed
+!                    with wind derivatives at instant "t" at the final point F
 !        OUTPUT:
 !          PDLAT     - distance for horizontal linear interpolations in latitude
+!          PDLAMAD   - PDLAT, COMAD case
 !          PCLA      - weights for horizontal cubic interpolations in latitude
 !          PCLASLD   - weights for horizontal cubic interpolations in latitude, SLHD case
+!          PCLAMAD   - PCLA, COMAD case
 !          PDLO      - distances for horizontal linear interpolations
 !                      in longitude (latitude rows 0, 1, 2, 3)
+!          PDLOMAD   - PDLO, COMAD case
 !          PCLO      - weights for horizontal cubic interpolations in
 !                      longitude (latitude rows 1, 2)
 !          PCLOSLD   - weights for horizontal cubic interpolations in
 !                      longitude, SLHD case (latitude rows 1, 2)
+!          PCLOMAD   - PCLO, COMAD case
 !          KL0       - index of the four western points
 !                      of the 16 points interpolation grid.
 !          KLH0      - second value of index of the four western points
@@ -98,8 +116,10 @@ SUBROUTINE ELASCAW(&
 !          KLEV      - lower level of the vertical interpolation
 !                      grid needed for vertical interpolations.
 !          PDVER     - distance for vertical linear interpolation
+!          PDVERMAD  - PDVER, COMAD case
 !          PVINTW    - vertical cubic interpolation weights
 !          PVINTWSLD - vertical cubic interpolation weights, SLHD case
+!          PVINTWMAD - PVINTW, COMAD case
 !          PVINTWS   - Vertical spline interpolation weights.
 !          PVDERW    - weights to compute vertical derivatives necessary for
 !                      Hermite cubic vertical interpolation.
@@ -128,20 +148,11 @@ SUBROUTINE ELASCAW(&
 
 !     Modifications.
 !     --------------
-!        Modified 01-03-16 by M. Janousek: adaptation to on-demand s-L comm.
-!        Modified 02-03-21 by A. Bogatchev:pruning kwis=204,205, clean variables
-!                          kvautn, ilevm1, ilevp1, following LASCAW
-!        Modified 02-03-21 by K. YESSAD: adapt to LASCAW (including pruning)
-!        01-09-05 : C. Fischer - debug mask computation for on-demand SL/screening
-!        R. El Khatib : 01-12-06 Cleaning sm variables
-!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
-!         => adapt to use this routine for both interlayer and layer data.
 !        Modified 04-2003 : O.Spaniel phasing CY26
 !        Modified 19-09-2003 : A. Bogatchev phasing to CY26_r4
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 04-10-07 : A.Trojakova phasing CY29
-!        Modified 04-10-17 : A.Bogatchev  bug-fix
+!        Modified 2004-10-07 : A.Trojakova phasing CY29
+!        Modified 2004-10-17 : A.Bogatchev  bug-fix
 !        Modified 09-11-2004 F. Vana : - vertical distances for 4p-spline,
 !                                      - optimalization for NEC
 !        Modified 28-07-2006 R. El Khatib + NEC support team : optimization
@@ -157,6 +168,7 @@ SUBROUTINE ELASCAW(&
 !        F. Vana  23-Feb-2011: Horizontal turbulence + diff of phys. tend.
 !        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        Y. Seity  20-Jan-2012: activation of SLHD in Preditor in case LPC_CHEAP
+!        S. Malardel and D. Ricard (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -184,6 +196,9 @@ LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
 LOGICAL           ,INTENT(IN)    :: LDSLHD_OLD
 LOGICAL           ,INTENT(IN)    :: LD3DTURB
+LOGICAL           ,INTENT(IN)    :: LDCOMAD
+LOGICAL           ,INTENT(IN)    :: LDCOMADH
+LOGICAL           ,INTENT(IN)    :: LDCOMADV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPLTHOI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -202,22 +217,31 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-KSLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-KSLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAM(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAH(KPROMB,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(KPROMB,KSLEV:KFLEV+KSLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTDDISU(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTDDISV(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTDDISW(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT(KPROMB,KSLEV:KFLEV+KSLEV-1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAMAD(KPROMB,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLA(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMB,KSLEV:KFLEV+KSLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMB,KSLEV:KFLEV+KSLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMB,KSLEV:KFLEV+KSLEV-1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERMAD(KPROMB,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMB,KSLEV:KFLEV+KSLEV-1,1:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMB,KSLEV:KFLEV+KSLEV-1,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMB,KSLEV:KFLEV+KSLEV-1,4*KHVI) 
@@ -235,9 +259,11 @@ REAL(KIND=JPRB) :: PD, ZD2, ZDEN1, ZDEN2, ZDVER, ZFAC, ZNUM
 REAL(KIND=JPRB) :: ZVETA(0:KFLEV+KSLEV)
 REAL(KIND=JPRB) :: ZKAPPA(KPROMB,0:KFLEV)
 REAL(KIND=JPRB) :: ZKHTURB(KPROMB,0:KFLEV,KDIMK)
-
-LOGICAL :: LLT_SLHD(4),LLT_PHYS(4),LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB
-
+REAL(KIND=JPRB) :: ZSTDDISU(KPROMB,0:KFLEV)
+REAL(KIND=JPRB) :: ZSTDDISV(KPROMB,0:KFLEV)
+REAL(KIND=JPRB) :: ZSTDDISW(KPROMB,0:KFLEV)
+LOGICAL         :: LLT_SLHD(4),LLT_PHYS(4),LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB
+LOGICAL         :: LLCOMAD,LLCOMADH,LLCOMADV
 REAL(KIND=JPRB) :: ZCLA(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
 REAL(KIND=JPRB) :: ZCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2)
 
@@ -290,6 +316,12 @@ LLT_SLHD(1)=LLSLHD
 LLT_SLHD(2)=LLSLHDQUAD
 LLT_SLHD(3)=LLSLHD_OLD
 LLT_SLHD(4)=.FALSE.
+
+! cases relevant for COMAD scheme (switches LDCOMADH and LDCOMADV  are
+! deactivated during computation of interpolation points in LAPINEA)
+LLCOMAD =LDCOMAD.AND.(KWIS==103.OR.KWIS==104.OR.KWIS==105.OR.KWIS==203)
+LLCOMADH=LLCOMAD.AND.LDCOMADH
+LLCOMADV=LLCOMAD.AND.LDCOMADV
 
 ! switches for interpolation of physics 
 ! It holds the same value for every iteration step (in ICI scheme). 
@@ -371,6 +403,29 @@ IF (LL3DTURB) THEN
     ! copy full level kappa
     ZKHTURB(KST:KPROF,1:KFLEV,2)=PKAPPAM(KST:KPROF,1:KFLEV)
     ZKHTURB(KST:KPROF,1:KFLEV,3)=PKAPPAH(KST:KPROF,1:KFLEV)
+  ENDIF
+ENDIF
+IF (LLCOMAD) THEN
+  IF (KSLEV==0) THEN
+    ! determine half level STDDISx
+    ZSTDDISU(KST:KPROF,0)=PSTDDISU(KST:KPROF,1)
+    ZSTDDISU(KST:KPROF,KFLEV)=PSTDDISU(KST:KPROF,KFLEV)
+    ZSTDDISV(KST:KPROF,0)=PSTDDISV(KST:KPROF,1)
+    ZSTDDISV(KST:KPROF,KFLEV)=PSTDDISV(KST:KPROF,KFLEV)
+    ZSTDDISW(KST:KPROF,0)=PSTDDISW(KST:KPROF,1)
+    ZSTDDISW(KST:KPROF,KFLEV)=PSTDDISW(KST:KPROF,KFLEV)
+    DO JLEV=1,KFLEV-1
+      DO JROF=KST,KPROF
+        ZSTDDISU(JROF,JLEV)=0.5_JPRB*(PSTDDISU(JROF,JLEV)+PSTDDISU(JROF,JLEV+1))
+        ZSTDDISV(JROF,JLEV)=0.5_JPRB*(PSTDDISV(JROF,JLEV)+PSTDDISV(JROF,JLEV+1))
+        ZSTDDISW(JROF,JLEV)=0.5_JPRB*(PSTDDISW(JROF,JLEV)+PSTDDISW(JROF,JLEV+1))
+      ENDDO
+    ENDDO
+  ELSEIF (KSLEV==1) THEN
+    ! copy full level STDDISx
+    ZSTDDISU(KST:KPROF,1:KFLEV)=PSTDDISU(KST:KPROF,1:KFLEV)
+    ZSTDDISV(KST:KPROF,1:KFLEV)=PSTDDISV(KST:KPROF,1:KFLEV)
+    ZSTDDISW(KST:KPROF,1:KFLEV)=PSTDDISW(KST:KPROF,1:KFLEV)
   ENDIF
 ENDIF
 IF (KSPLTHOI == 1) THEN
@@ -489,21 +544,58 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
       ILAG=INT(PLAT(JROF,JLEV))-1
       ILA=ILAG - YDSL%NFRSTLOFF
+
+      ! meridional interpolation: linear weights (regular grid)
+      ! general case 
       PDLAT(JROF,JLEV)=PLAT(JROF,JLEV)-REAL(ILAG+1,JPRB)
 
+      ! COMAD meridional interpolation 
+      IF (LLCOMADH) THEN
+        PDLAMAD(JROF,JLEV)=PDLAT(JROF,JLEV)*ZSTDDISV(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISV(JROF,JLEV))
+      ELSE
+        PDLAMAD(JROF,JLEV)=PDLAT(JROF,JLEV)
+      ENDIF
+
+      ! zonal interpolation: linear weights for 4 lat. lines
+      ! as the grid is regular in the zonal direction,
+      ! the cubic weight computation does not need 
+      ! other input than linear weights (LASCAW_CLO)
+      ! general case
       ILO=INT(PLON(JROF,JLEV))-1
       PDLO(JROF,JLEV,0)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
       PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,0)
 
+      ! COMAD zonal interpolation 
+      IF (LLCOMADH) THEN
+        PDLOMAD(JROF,JLEV,0)=PDLO(JROF,JLEV,0)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,1)=PDLO(JROF,JLEV,1)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,2)=PDLO(JROF,JLEV,2)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,3)=PDLO(JROF,JLEV,3)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+      ELSE
+        PDLOMAD(JROF,JLEV,0)=PDLO(JROF,JLEV,0)
+        PDLOMAD(JROF,JLEV,1)=PDLO(JROF,JLEV,1)
+        PDLOMAD(JROF,JLEV,2)=PDLO(JROF,JLEV,2)
+        PDLOMAD(JROF,JLEV,3)=PDLO(JROF,JLEV,3)
+      ENDIF
+
+      ! vertical interpolation: linear weights
+      ! the cubic weight computation are done in 
+      ! LASCAW_VINTW (including terms for grid irregularity)
       ILEVV=KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
        & (PLEV(JROF,JLEV)-ZVETA(ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
-
       KLEV(JROF,JLEV)=ILEVV
+      ! general case
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-ZVETA(ILEVV+1))/&
        & (ZVETA(ILEVV+2)-ZVETA(ILEVV+1))  
+      ! COMAD vertical interpolation 
+      IF (LLCOMADV) THEN
+        PDVERMAD(JROF,JLEV)=PDVER(JROF,JLEV)*ZSTDDISW(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISW(JROF,JLEV))
+      ELSE
+        PDVERMAD(JROF,JLEV)=PDVER(JROF,JLEV)
+      ENDIF
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,YDSL%NDGSAH),YDSL%NDGUXG-YDSL%NFRSTLOFF)
@@ -567,19 +659,18 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       ! * Calculation of PCLA and PCLASLD:
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,       &
-       & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),       &
-       & ZCLA,PCLA(:,:,:,JJ))
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLAT,PDLAMAD,ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
+       & ZCLA,PCLAMAD(:,:,:,JJ),PCLA(:,:,:,JJ))
 
       ! * Calculation of PCLO and PCLOSLD:
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1),&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,1),PDLOMAD(:,:,1),&
        & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
-       & ZCLO(:,:,:,1),PCLO(:,:,:,1:1,JJ))
+       & ZCLO(:,:,:,1),PCLOMAD(:,:,:,1:1,JJ),PCLO(:,:,:,1:1,JJ))
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2),&
+       & KPROMB,KST,KPROF,LLT_PHYS,PDLO(:,:,2),PDLOMAD(:,:,2),&
        & ZKHTURB(:,:,JJ),ZKHTURB(:,:,JJ),&
-       & ZCLO(:,:,:,2),PCLO(:,:,:,2:2,JJ))
+       & ZCLO(:,:,:,2),PCLOMAD(:,:,:,2:2,JJ),PCLO(:,:,:,2:2,JJ))
 
     ELSE
 
@@ -589,21 +680,22 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
         LLT_SLHD(4)=LL3DTURB
       ENDIF
 
-      ! * Calculation of PCLA and PCLASLD:
+      ! * Calculation of PCLA, PCLAMAD and PCLASLD:
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,&
        & ZKAPPA,ZKHTURB(:,:,JJ),                &
-       & PCLA(:,:,:,JJ),PCLASLD(:,:,:,JJ))
+       & PCLA(:,:,:,JJ),PCLAMAD(:,:,:,JJ),PCLASLD(:,:,:,JJ))
 
-      ! * Calculation of PCLO and PCLOSLD:
+      ! * Calculation of PCLO and PCLOSLD for central lat 1 and 2
+      ! (linear int. only for lat 0 and 3)
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
        & ZKAPPA,ZKHTURB(:,:,JJ),&
-       & PCLO(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
+       & PCLO(:,:,:,1:1,JJ),PCLOMAD(:,:,:,1:1,JJ),PCLOSLD(:,:,:,1:1,JJ))
       CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),&
+       & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
        & ZKAPPA,ZKHTURB(:,:,JJ),&
-       & PCLO(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
+       & PCLO(:,:,:,2:2,JJ),PCLOMAD(:,:,:,2:2,JJ),PCLOSLD(:,:,:,2:2,JJ))
 
     ENDIF
 
@@ -611,9 +703,9 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
   ! * Calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW(KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLT_SLHD(1:3),KLEV,&
-   & PLEV,PDVER,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
-   & PVINTW,PVINTWSLD)
+   & KPROMB,KFLEV,KSLEV,KST,KPROF,LLCOMADV,LLT_SLHD(1:3),KLEV,&
+   & PLEV,PDVER,PDVERMAD,ZSTDDISW,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+   & PVINTW,PVINTWMAD,PVINTWSLD)
 
   IF (KWIS == 104) THEN
     IF (KSLEV == 0) THEN
@@ -748,13 +840,41 @@ IF (KWIS == 203) THEN
 
       ILAG=INT(PLAT(JROF,JLEV))-1
       ILA=ILAG - YDSL%NFRSTLOFF
+
+      ! meridional interpolation: linear weights (regular grid)
+      ! general case 
       PDLAT(JROF,JLEV)=PLAT(JROF,JLEV)-REAL(ILAG+1,JPRB)
 
+      ! COMAD meridional interpolation 
+      IF (LLCOMADH) THEN
+        PDLAMAD(JROF,JLEV)=PDLAT(JROF,JLEV)*ZSTDDISV(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISV(JROF,JLEV))
+      ELSE
+        PDLAMAD(JROF,JLEV)=PDLAT(JROF,JLEV)
+      ENDIF
+
+      ! zonal interpolation: linear weights for 4 lat. lines
+      ! as the grid is regular in the zonal direction,
+      ! the cubic weight computation does not need 
+      ! other input than linear weights (LASCAW_CLO)
+      ! general case
       ILO =INT(PLON(JROF,JLEV))-1
       PDLO(JROF,JLEV,0)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
       PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,0)
+
+      ! COMAD zonal interpolation 
+      IF (LLCOMADH) THEN
+        PDLOMAD(JROF,JLEV,0)=PDLO(JROF,JLEV,0)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,1)=PDLO(JROF,JLEV,1)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,2)=PDLO(JROF,JLEV,2)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+        PDLOMAD(JROF,JLEV,3)=PDLO(JROF,JLEV,3)*ZSTDDISU(JROF,JLEV) + 0.5_JPRB * (1._JPRB-ZSTDDISU(JROF,JLEV))
+      ELSE
+        PDLOMAD(JROF,JLEV,0)= PDLO(JROF,JLEV,0)
+        PDLOMAD(JROF,JLEV,1)= PDLO(JROF,JLEV,1)
+        PDLOMAD(JROF,JLEV,2)= PDLO(JROF,JLEV,2)
+        PDLOMAD(JROF,JLEV,3)= PDLO(JROF,JLEV,3)
+      ENDIF
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,YDSL%NDGSAH),YDSL%NDGUXG-YDSL%NFRSTLOFF)
@@ -804,19 +924,19 @@ IF (KWIS == 203) THEN
 
   ! * Calculation of PCLA and PCLASLD:
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,       &
-   & ZKAPPA,ZKHTURB(:,:,1),                 &
-   & PCLA(:,:,:,1),PCLASLD(:,:,:,1))
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLAT,PDLAMAD,&
+   & ZKAPPA,ZKHTURB(:,:,1),&
+   & PCLA(:,:,:,1),PCLAMAD(:,:,:,1),PCLASLD(:,:,:,1))
 
   ! * Calculation of PCLO and PCLOSLD:
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),&
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
    & ZKAPPA,ZKHTURB(:,:,1),&
-   & PCLO(:,:,:,1:1,1),PCLOSLD(:,:,:,1:1,1))
+   & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,1),PCLOSLD(:,:,:,1:1,1))
   CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
-   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),&
+   & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
    & ZKAPPA,ZKHTURB(:,:,1),&
-   & PCLO(:,:,:,2:2,1),PCLOSLD(:,:,:,2:2,1))
+   & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,1),PCLOSLD(:,:,:,2:2,1))
 
 ENDIF
 

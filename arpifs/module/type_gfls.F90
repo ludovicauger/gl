@@ -20,6 +20,7 @@ SAVE
 ! 12/04/08 J. Flemming - GFL attribute extention for GEMS 
 ! 22-Feb-11 F. Vana   - LTDIABLIN and LHORTURB
 ! spring 2011 ECMWF   - LINTLIN
+! Nov. 2013           - LCOMAD
 
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
@@ -54,7 +55,6 @@ CHARACTER(LEN=16)  :: CNAME     = ''        ! ARPEGE field name
 INTEGER(KIND=JPIM) :: IGRBCODE  = -999      ! GRIB code
 LOGICAL            :: LADV      = .FALSE.   ! Field advected or not
 LOGICAL            :: LADV5     = .FALSE.   ! Field advected without wind increments
-! ??? ky: needs to have LINTLIN there (linear interpolation for field)?
 LOGICAL            :: LTDIABLIN = .FALSE.   ! Diabatic tendency is interpolated by lin. int.
 LOGICAL            :: LHORTURB  = .FALSE.   ! Horizontal part affected by 3D turbulence
 INTEGER(KIND=JPIM) :: NREQIN    = 0         ! 1 if field requiered in input, 0 if not, -1 if initialised
@@ -150,7 +150,8 @@ LOGICAL :: LTDIABLIN            ! Diabatic tendency is interpolated by linear in
 LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
 LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field
-LOGICAL :: LSLHD                ! Semi-lagrangian horizontal diffusion used for fiels
+LOGICAL :: LSLHD                ! Semi-lagrangian horizontal diffusion used for field
+LOGICAL :: LCOMAD               ! COMAD weights used for SL interpolation of field
 LOGICAL :: LHV                  ! Hermite vertical interpolation used for field (only ozone sofar)
 LOGICAL :: LVSPLIP              ! vertical spline interpolation used for field (only ozone sofar)
 INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 if not,

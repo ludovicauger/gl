@@ -84,6 +84,7 @@ LOGICAL :: LGWOPT1
 ! LSLHD_T   : switch for SLHD of temperature.
 ! LSLHD_SPD : switch for SLHD of (NH) pressure departure vs geopotential var.
 ! LSLHD_SVD : switch for SLHD of (NH) vertical divergence vs 'gw' var.
+! LSLHD_GFL : switch for SLHD of GFL var (at least one GFL var has SLHD).
 ! LSLHD_OLD : use old SLHD interpolator (cubic Lagrange mixed with linear)
 ! LSLHD_STATIC : do not diagnose kappa from horizontal flow deformation,
 !                use static value instead:
@@ -100,6 +101,7 @@ LOGICAL :: LSLHD_W
 LOGICAL :: LSLHD_T
 LOGICAL :: LSLHD_SPD
 LOGICAL :: LSLHD_SVD
+LOGICAL :: LSLHD_GFL
 LOGICAL :: LSLHD_OLD
 LOGICAL :: LSLHD_STATIC
 LOGICAL :: LSLHDQUAD
@@ -163,9 +165,27 @@ LOGICAL :: LRPRSLTRJ
 ! LRALTVDISP : alternate way to compute vertical displacement (semi-Lagrangian advection),
 !              in order to avoid trajectories going out of the atmosphere.
 ! LVSPLIP    : .T. if vertical spline cubic SL interpolations.
+! LCOMAD     : swith for COMAD (will be T if any variable needs COMAD interpolation).
+! LCOMADH/LCOMADV : COMAD in the horizontal/vertical directions of interpolation
+!                   same choice common for all COMAD interpolation
+! LCOMAD_W   : COMAD for horizontal flow.
+! LCOMAD_T   : COMAD for temperature.
+! LCOMAD_SPD : COMAD for (NH) pressure departure vs geopotential var.
+! LCOMAD_SVD : COMAD for (NH) vertical divergence vs 'gw' var.
+! LCOMAD_SP  : COMAD for surface pressure.
+! LCOMAD_GFL : COMAD for GFL (must be T if one of GFL attribut LCOMAD=T).
 
 LOGICAL :: LRALTVDISP
 LOGICAL :: LVSPLIP
+LOGICAL :: LCOMAD
+LOGICAL :: LCOMADH
+LOGICAL :: LCOMADV
+LOGICAL :: LCOMAD_W
+LOGICAL :: LCOMAD_T
+LOGICAL :: LCOMAD_SPD
+LOGICAL :: LCOMAD_SVD
+LOGICAL :: LCOMAD_SP
+LOGICAL :: LCOMAD_GFL
 
 ! ------ Vertical discretisation --------------------------------------------
 

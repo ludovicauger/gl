@@ -29,6 +29,7 @@ MODULE INTDYN_MOD
 ! Modifications :
 ! -------------
 ! Original : January 2011
+! S. Malardel Nov 2013: pointers for COMAD weights
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -157,6 +158,9 @@ TYPE TLSCAW
 INTEGER(KIND=JPIM) :: M_WDLO        ! distances for horizontal linear interpolations in longitude
 INTEGER(KIND=JPIM) :: M_WDLAT       ! distance for horizontal linear interpolations in latitude
 INTEGER(KIND=JPIM) :: M_WDVER       ! distance for vertical linear interpolation
+INTEGER(KIND=JPIM) :: M_WDLOMAD     ! WDLO for LCOMADH
+INTEGER(KIND=JPIM) :: M_WDLAMAD     ! WDLAT for LCOMADH
+INTEGER(KIND=JPIM) :: M_WDVERMAD    ! WDVER for LCOMADV
 INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
 END TYPE TLSCAW
 
@@ -168,6 +172,9 @@ INTEGER(KIND=JPIM) :: M_WVINTW             ! vertical cubic interpolation weight
 INTEGER(KIND=JPIM) :: M_WCLOSLD(JPSLDIMK)  ! cf. WCLO but for SLHD case
 INTEGER(KIND=JPIM) :: M_WCLASLD(JPSLDIMK)  ! cf. WCLA but for SLHD case
 INTEGER(KIND=JPIM) :: M_WVINTWSLD          ! cf. WVINTW but for SLHD case
+INTEGER(KIND=JPIM) :: M_WCLOMAD(JPSLDIMK)  ! cf. WCLO but for COMAD case
+INTEGER(KIND=JPIM) :: M_WCLAMAD(JPSLDIMK)  ! cf. WCLA but for COMAD case
+INTEGER(KIND=JPIM) :: M_WVINTWMAD          ! cf. WVINTW but for COMAD case
 INTEGER(KIND=JPIM) :: M_WVINTWS            ! vertical spline interpolation weights
 INTEGER(KIND=JPIM) :: M_WVDERW             ! weights to compute vertical derivatives (Hermite cubic vertical interpolation)
 INTEGER(KIND=JPIM) :: M_WHVW               ! Hermite vertical cubic interpolation weights
@@ -754,6 +761,13 @@ YD%M_WDLAT=INCR
 INCR=INCR+1
 YD%M_WDVER=INCR
 INCR=INCR+1
+YD%M_WDLOMAD=INCR
+INCR=INCR+4
+YD%M_WDLAMAD=INCR
+INCR=INCR+1
+YD%M_WDVERMAD=INCR
+INCR=INCR+1
+
 YD%NDIM=INCR-1
 
 !--------------------------------------------------------------------------
@@ -805,6 +819,16 @@ DO JS=1,KSLDIMK
   INCR=INCR+3
 ENDDO
 YD%M_WVINTWSLD=INCR
+INCR=INCR+3
+DO JS=1,KSLDIMK
+  YD%M_WCLOMAD(JS)=INCR
+  INCR=INCR+6
+ENDDO
+DO JS=1,KSLDIMK
+  YD%M_WCLAMAD(JS)=INCR
+  INCR=INCR+3
+ENDDO
+YD%M_WVINTWMAD=INCR
 INCR=INCR+3
 IF (LDVINTWS) THEN
   YD%M_WVINTWS=INCR

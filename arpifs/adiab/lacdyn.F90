@@ -145,6 +145,7 @@ SUBROUTINE LACDYN( &
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Dec 2011): various contributions.
+!   S. Malardel (Nov 2013): LATTE_STDDIS for COMAD corrections
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -155,7 +156,8 @@ USE YOMDIM   , ONLY : NPROMA, NPROMNH, NPROMVC, NPROMDLW, NPROMDLR
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
 USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS, YT0, YT1
-USE YOMDYNA  , ONLY : LGWADV, LRDBBC, LSLHD, LNH_PDVD, LNH_GEOGW
+USE YOMDYNA  , ONLY : LGWADV, LRDBBC, LSLHD, LNH_PDVD, LNH_GEOGW,&
+ &                    LCOMAD, LCOMADH, LCOMADV
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL
 USE PAR_RDLR , ONLY : JP_DIMR0, JP_DIMR9
@@ -232,6 +234,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lasure.intfb.h"
 #include "latte_bbc.intfb.h"
 #include "latte_kappa.intfb.h"
+#include "latte_stddis.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
 #include "lavabo.intfb.h"
@@ -337,6 +340,16 @@ CALL LATTES(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
 IF (LSLHD) THEN
   CALL LATTE_KAPPA(KST,KPROF,ZDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
    & PUVH0,PRES0(1,NFLEVG),PRDELP0,PB2)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       7.    COMPUTATION OF "STDDIS" for each direction
+!              AND STORE THEM IN  "SLBUF2".
+!              -----------------------------------------------------------
+
+IF (LCOMAD) THEN
+  CALL LATTE_STDDIS(KST,KPROF,ZDTS2,LCOMADH,LCOMADV,PGMV,PB2)
 ENDIF
 
 !     ------------------------------------------------------------------

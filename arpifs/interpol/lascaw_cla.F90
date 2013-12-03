@@ -1,12 +1,13 @@
 SUBROUTINE LASCAW_CLA(YDSL,KFLEV,KLEV1,KLEV2,&
  & KPROM,KST,KPROF,LDT,&
- & KILA,PWH,PDLAT,PKAPPA,PKHTURB,PSLD1_,PSLD2_,PSLD3_,PSLDW_,P3DTW_,&
- & PCLA,PCLASLD)
+ & KILA,PWH,PWHMAD,PDLAT,PDLAMAD,PKAPPA,PKHTURB,&
+ & PSLD1_,PSLD2_,PSLD3_,PSLDW_,P3DTW_,&
+ & PCLA,PCLAMAD,PCLASLD)
 
 !     ------------------------------------------------------------------
 
 !**** *LASCAW_CLA  -  Weights for semi-LAgrangian interpolator:
-!                     Computes PCLA and PCLASLD for one layer
+!                     Computes PCLA, PCLAMAD and PCLASLD for one layer
 !                     (high-order zonal weights)
 !      Spherical geometry only.
 
@@ -28,10 +29,12 @@ SUBROUTINE LASCAW_CLA(YDSL,KFLEV,KLEV1,KLEV2,&
 !          KPROM    - horizontal dimension.
 !          KST      - first element of arrays where computations are performed.
 !          KPROF    - depth of work.
-!          LDT      - keys for SLHD and horizontal turbulence.
+!          LDT      - key for SLHD and horizontal turbulence.
 !          KILA     - cf. ILA in LASCAW.
 !          PWH      - cf. ZZWH in LASCAW.
+!          PWHMAD   - cf. ZZWHMAD in LASCAW .
 !          PDLAT    - distance for horizontal linear interpolations in latitude
+!          PDLAMAD  - PDLAT for COMAD
 !          PKAPPA   - kappa function ("coefficient of SLHD").
 !          PKHTURB  - horizontal exchange coefficients for 3D turbulence
 !          PSLD1_   - auxiliary quantity for SLHD interpolation in latitude
@@ -42,6 +45,7 @@ SUBROUTINE LASCAW_CLA(YDSL,KFLEV,KLEV1,KLEV2,&
 
 !        OUTPUT:
 !          PCLA    - weights for horizontal cubic interpolations in latitude.
+!          PCLAMAD - cf. PCLA, COMAD case.
 !          PCLASLD - cf. PCLA, SLHD case.
 
 !        Implicit arguments :
@@ -69,6 +73,7 @@ SUBROUTINE LASCAW_CLA(YDSL,KFLEV,KLEV1,KLEV2,&
 !     --------------
 !      F. Vana  22-Feb-2011: horizontal turbulence and phys tendencies diff
 !      G. Mozdzynski (May 2012): further cleaning
+!      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,7 +98,9 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
 LOGICAL           , INTENT(IN)  :: LDT(4)
 INTEGER(KIND=JPIM), INTENT(IN)  :: KILA(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PWH(KPROM,3,KLEV1:KLEV2)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PWHMAD(KPROM,3,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PDLAT(KPROM,KLEV1:KLEV2)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDLAMAD(KPROM,KLEV1:KLEV2)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKHTURB(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLD1_(JPDUP,YDSL%NDGSAH:YDSL%NDGENH)
@@ -102,6 +109,7 @@ REAL(KIND=JPRB)   , INTENT(IN)  :: PSLD3_(JPDUP,YDSL%NDGSAH:YDSL%NDGENH)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PSLDW_(JPDUP,3,3,YDSL%NDGSAH:YDSL%NDGENH)
 REAL(KIND=JPRB)   , INTENT(IN)  :: P3DTW_(JPDUP,3,3,YDSL%NDGSAH:YDSL%NDGENH)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLA(KPROM,KLEV1:KLEV2,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PCLAMAD(KPROM,KLEV1:KLEV2,3)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PCLASLD(KPROM,KLEV1:KLEV2,3)
 
 !     ------------------------------------------------------------------
@@ -181,6 +189,9 @@ DO JROF=KST,KPROF
     PCLASLD(JROF,JLEV,2)=ZWH2
     PCLASLD(JROF,JLEV,3)=ZWH3
   ENDIF
+  PCLAMAD(JROF,JLEV,1)=PWHMAD(JROF,1,JLEV)
+  PCLAMAD(JROF,JLEV,2)=PWHMAD(JROF,2,JLEV)
+  PCLAMAD(JROF,JLEV,3)=PWHMAD(JROF,3,JLEV)
 ENDDO
 ENDDO
 

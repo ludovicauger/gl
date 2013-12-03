@@ -55,6 +55,7 @@ SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 !   M. Diamantakis (Dec  2012): add code for additional mass fixers
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !   -----------------------------------------------------------------------
 
@@ -137,7 +138,36 @@ ELSEIF (CDINT == 'LAITRI(SLD) ') THEN
    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PXSL,POUT)
 
-! 1.2 non-SLHD interpolations
+! 1.2 COMAD (cubic) interpolations
+!     -------------------
+ELSEIF (CDINT == 'LAITQM(MAD) ') THEN
+
+  ! Lagrange cubic polynomial with COMAD, quasi-monotonic
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLOMAD),PRSCAW(1,1,YYTRSCAW%M_WCLOMAD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWMAD), &
+   & PXSL,POUT)
+
+ELSEIF (CDINT == 'LAITQMH(MAD)') THEN
+
+  ! Lagrange cubic polynomial with COMAD, quasi-monotonic in horizontal
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLOMAD),PRSCAW(1,1,YYTRSCAW%M_WCLOMAD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWMAD), &
+   & PXSL,POUT)
+
+ELSEIF (CDINT == 'LAITRI(MAD) ') THEN
+
+  ! Lagrange cubic polynomial with COMAD
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLOMAD),PRSCAW(1,1,YYTRSCAW%M_WCLOMAD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWMAD), &
+   & PXSL,POUT)
+
+! 1.3 non-SLHD non-COMAD interpolations
 !     -----------------------
 
 ELSEIF (CDINT == 'LAIHVTQM    ') THEN 

@@ -46,6 +46,9 @@ SAVE
 !     MSLB2GWF     - SLB2-pointer to store full level "gw" at t or t-dt.
 !     MSLB2GDW     - SLB2-pointer to store full level "g dw" at t or t-dt.
 !     MSLB2GWS     - SLB2-pointer to store "g w_surf" at t or t-dt.
+!     MSLB2STDDISU - SLB2-pointer for the zonal STDDIS coef. for COMAD 
+!     MSLB2STDDISV - SLB2-pointer for the meridional STDDIS coef. for COMAD 
+!     MSLB2STDDISW - SLB2-pointer for the vertical STDDIS coef. for COMAD 
 
 INTEGER(KIND=JPIM) :: MSLBUF2
 INTEGER(KIND=JPIM) :: MSLB2DBBC1
@@ -77,5 +80,7 @@ INTEGER(KIND=JPIM) :: MSLB2KAPPA5
 INTEGER(KIND=JPIM) :: MSLB2GWF
 INTEGER(KIND=JPIM) :: MSLB2GDW
 INTEGER(KIND=JPIM) :: MSLB2GWS
-
+INTEGER(KIND=JPIM) :: MSLB2STDDISU
+INTEGER(KIND=JPIM) :: MSLB2STDDISV
+INTEGER(KIND=JPIM) :: MSLB2STDDISW
 END MODULE PTRSLB2

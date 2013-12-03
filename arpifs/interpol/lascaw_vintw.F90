@@ -1,10 +1,12 @@
-SUBROUTINE LASCAW_VINTW(KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,LDT_SLHD,&
- & KLEV,PLEV,PDVER,PKAPPA,PVETA,PVCUICO_,PVSLD_,PVSLDW_,PVINTW,PVINTWSLD)
+SUBROUTINE LASCAW_VINTW(KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,&
+ & LDCOMADV,LDT_SLHD,&
+ & KLEV,PLEV,PDVER,PDVERMAD,PSTDDISW,PKAPPA,PVETA,PVCUICO_,PVSLD_,PVSLDW_,&
+ & PVINTW,PVINTWMAD,PVINTWSLD)
 
 !     ------------------------------------------------------------------
 
 !**** *LASCAW_VINTW  -  Weights for semi-LAgrangian interpolator:
-!                       Computes PVINTW and PVINTWSLD for one layer
+!                       Computes PVINTW, PVINTWMAD and PVINTWSLD for one layer
 !                       (high-order vertical weights)
 
 !     Purpose.
@@ -27,11 +29,14 @@ SUBROUTINE LASCAW_VINTW(KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,LDT_SLHD,&
 !                     if one, the routine is used for full level data.
 !          KST      - first element of arrays where computations are performed.
 !          KPROF    - depth of work.
-!          LDT_SLHD - keys for SLHD.
+!          LDCOMADV - key for COMAD.
+!          LDT_SLHD - key for SLHD.
 !          KLEV     - lower level of the vertical interpolation
 !                     grid needed for vertical interpolations.
 !          PLEV     - vertical coordinate of the interpolation point.
 !          PDVER    - distance for vertical linear interpolation.
+!          PDVERMAD - PDVER for COMAD
+!          PSTDDISW - STDDISW correction coef. for vertical COMAD
 !          PKAPPA   - kappa function ("coefficient of SLHD").
 !          PVETA    - Values of ETA (full or half level according to KSLEV).
 !          PVCUICO_ - Denominators of the vertical cubic interpolation coef.
@@ -40,6 +45,7 @@ SUBROUTINE LASCAW_VINTW(KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,LDT_SLHD,&
 
 !        OUTPUT:
 !          PVINTW    - vertical cubic interpolation weights.
+!          PVINTWMAD - vertical cubic interpolation weights, COMAD case.
 !          PVINTWSLD - vertical cubic interpolation weights, SLHD case.
 
 !        Implicit arguments :
@@ -65,6 +71,7 @@ SUBROUTINE LASCAW_VINTW(KLEV1,KLEV2,KPROM,KFLEV,KSLEV,KST,KPROF,LDT_SLHD,&
 
 !     Modifications.
 !     --------------
+!        S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,22 +93,27 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KFLEV
 INTEGER(KIND=JPIM), INTENT(IN)  :: KSLEV
 INTEGER(KIND=JPIM), INTENT(IN)  :: KST
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF
+LOGICAL           , INTENT(IN)  :: LDCOMADV
 LOGICAL           , INTENT(IN)  :: LDT_SLHD(3)
 INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV(KPROM,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PLEV(KPROM,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PDVER(KPROM,KSLEV:KFLEV+KSLEV-1)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PDVERMAD(KPROM,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PKAPPA(KPROM,0:KFLEV)
+REAL(KIND=JPRB)   , INTENT(IN)  :: PSTDDISW(KPROM,0:KFLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PVETA(0:KFLEV+KSLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PVCUICO_(JPDUP,4,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLD_(JPDUP,3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   , INTENT(IN)  :: PVSLDW_(JPDUP,3,3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTW(KPROM,KSLEV:KFLEV+KSLEV-1,3)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWMAD(KPROM,KSLEV:KFLEV+KSLEV-1,3)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PVINTWSLD(KPROM,KSLEV:KFLEV+KSLEV-1,3)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF,IJ_,ILEVV,JLEV
 REAL(KIND=JPRB) :: ZWA1,ZWA2,ZWA3,ZWD1,ZWD2,ZWD3,ZWH1,ZWH2,ZWH3
+REAL(KIND=JPRB) :: ZWHMAD1,ZWHMAD2,ZWHMAD3
 REAL(KIND=JPRB) :: ZWDS1,ZWDS2,ZWDS3,ZWL1,ZWL2,ZWL3
 REAL(KIND=JPRB) :: ZD0,ZD1,ZD2,ZD3
 LOGICAL :: LLSLHD,LLSLHDQUAD,LLSLHD_OLD
@@ -130,6 +142,28 @@ DO JROF=KST,KPROF
     ZWH1=ZD0    *ZD2*ZD3*PVCUICO_(IJ_,2,ILEVV)
     ZWH2=ZD0*ZD1    *ZD3*PVCUICO_(IJ_,3,ILEVV)
     ZWH3=ZD0*ZD1*ZD2    *PVCUICO_(IJ_,4,ILEVV)
+    IF (LDCOMADV) THEN
+      ZD0 = (ZD0-ZD1)/PSTDDISW(JROF,JLEV)
+      ZD3 = (ZD3-ZD2)/PSTDDISW(JROF,JLEV)
+      ZD1 = ZD1 +0.5_JPRB*(PVETA(ILEVV+2)-PVETA(ILEVV+1)) * &
+       & (1._JPRB-PSTDDISW(JROF,JLEV)) /PSTDDISW(JROF,JLEV)
+      ZD2 = ZD2 -0.5_JPRB*(PVETA(ILEVV+2)-PVETA(ILEVV+1)) * &
+       & (1._JPRB-PSTDDISW(JROF,JLEV)) /PSTDDISW(JROF,JLEV)
+      ZD0 = ZD0 + ZD1
+      ZD3 = ZD3 + ZD2
+
+      ZWHMAD1=ZD0    *ZD2*ZD3*PVCUICO_(IJ_,2,ILEVV)&
+       & *PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)
+      ZWHMAD2=ZD0*ZD1    *ZD3*PVCUICO_(IJ_,3,ILEVV)&
+       & *PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)
+      ZWHMAD3=ZD0*ZD1*ZD2    *PVCUICO_(IJ_,4,ILEVV)&
+       & *PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)*PSTDDISW(JROF,JLEV)
+    ELSE
+      ZWHMAD1=ZWH1
+      ZWHMAD2=ZWH2
+      ZWHMAD3=ZWH3
+    ENDIF
+
     IF (LLSLHDQUAD) THEN
       ZWL2=PDVER(JROF,JLEV)
       ZWL1=1.0_JPRB-ZWL2
@@ -178,6 +212,9 @@ DO JROF=KST,KPROF
       PVINTWSLD(JROF,JLEV,2)=ZWH2
       PVINTWSLD(JROF,JLEV,3)=ZWH3
     ENDIF
+    PVINTWMAD(JROF,JLEV,1)=ZWHMAD1
+    PVINTWMAD(JROF,JLEV,2)=ZWHMAD2
+    PVINTWMAD(JROF,JLEV,3)=ZWHMAD3
   ELSE
     PVINTW(JROF,JLEV,1)=1.0_JPRB-PDVER(JROF,JLEV)
     PVINTW(JROF,JLEV,2)=PDVER(JROF,JLEV)
@@ -185,8 +222,10 @@ DO JROF=KST,KPROF
     PVINTWSLD(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)
     PVINTWSLD(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)
     PVINTWSLD(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)
+    PVINTWMAD(JROF,JLEV,1)=1.0_JPRB-PDVERMAD(JROF,JLEV)
+    PVINTWMAD(JROF,JLEV,2)=PDVERMAD(JROF,JLEV)
+    PVINTWMAD(JROF,JLEV,3)=0.0_JPRB
   ENDIF
-
 ENDDO
 ENDDO
 
