@@ -2832,7 +2832,7 @@ IMPLICIT NONE
 !
       WHERE( GWET(:) )
         ZZW1(:,5) = MAX(MIN( ZRGS(:),XFGWETH*ZZW(:)                       & ! RGWETH
-                      *( ZLBDAG(:)**(XCXG+XBG) )*( ZLBDAH(:)**XCXH )  &
+                      *( ZLBDAG(:)**(XCXG-XBG) )*( ZLBDAH(:)**XCXH )  &
                          *( ZRHODREF(:)**(-XCEXVT-1.) )               &
                          *( XLBGWETH1/( ZLBDAH(:)**2              ) + &
                             XLBGWETH2/( ZLBDAH(:)   * ZLBDAG(:)   ) + &

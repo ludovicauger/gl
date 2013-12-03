@@ -207,6 +207,7 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDUMMY
 !
 INTEGER, DIMENSION(:,:),ALLOCATABLE ::NSTA,NONL
 INTEGER, DIMENSION(:),ALLOCATABLE ::NLOENG
+INTEGER, DIMENSION(:),ALLOCATABLE ::INI1
 INTEGER                           ::NSTEP,NSTOP,JJ 
 REAL, DIMENSION(:),   ALLOCATABLE ::ZEMIS,ZVTS,ZITM,ZINDX,ZINDY,&
                                   & ZLWNET,ZSWNET,ZQSURF,ZGZ0,ZGZ0H,ZZT2M 
@@ -258,6 +259,8 @@ NPROC=1
 NPROC_NS=1
 NPROC_EW=1
 LLMSE_DIAG=.TRUE.
+ALLOCATE (INI1(1))
+INI1=INI
 !
 !*      0.1   Open namelist
 !
@@ -327,7 +330,7 @@ LDEFINED_SEA      = .FALSE.
 !       ascii or FA file handling
 !
 !
-IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CONF ',CFORCING_FILETYPE,0,'R')
+IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CONF ',CFORCING_FILETYPE,'R')
 IF (CFORCING_FILETYPE=='NETCDF') CALL OPEN_FILEIN_OL
 !
 !       configuration of run
@@ -356,7 +359,7 @@ NSTEP_OUTPUT  = INT(ZDURATION / XTSTEP_OUTPUT)
 !
 !* opens forcing files (if ASCII or BINARY)
 !
-IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('OPEN ',CFORCING_FILETYPE,INI,'R')
+IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('OPEN ',CFORCING_FILETYPE,'R')
 !
 !
 !       allocation of variables
@@ -402,7 +405,7 @@ CALL COMPARE_OROGRAPHY (CSURF_FILETYPE, LSET_FORC_ZS, 200.)
 ICOUNT = 0
 ZTIMEC = 0.
 !
-CALL SUNPOS(IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
+CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
 
 !number of lines read in forcing files
 INB_LINES=1
@@ -576,15 +579,20 @@ DO JFORC_STEP=1,INB_STEP_ATM
        !
        ! time interpolation of the forcing
        !
-       CALL SUNPOS(IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
-       CALL SUNPOS(IYEAR, IMONTH, IDAY, ZTIME+XTSTEP_SURF, ZLON, ZLAT, XTSUN, XZENITH2, XAZIM)
-       CALL OL_TIME_INTERP_ATM(JSURF_STEP,INB_ATM,                        &
-                      ZTA(ID_FORC:ID_FORC+1,:),ZQA(ID_FORC:ID_FORC+1,:),&
-                      ZWIND(ID_FORC:ID_FORC+1,:),ZDIR_SW(ID_FORC:ID_FORC+1,:),&
-                      ZSCA_SW(ID_FORC:ID_FORC+1,:),ZLW(ID_FORC:ID_FORC+1,:),&
-                      ZSNOW(ID_FORC:ID_FORC+1,:),ZRAIN(ID_FORC:ID_FORC+1,:),&
-                      ZPS(ID_FORC:ID_FORC+1,:),ZCO2(ID_FORC:ID_FORC+1,:),&
-                      ZDIR(ID_FORC:ID_FORC+1,:)       )
+       CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME, ZLON, ZLAT, XTSUN, XZENITH, XAZIM)
+       CALL SUNPOS(INI1,IYEAR, IMONTH, IDAY, ZTIME+XTSTEP_SURF, ZLON, ZLAT, XTSUN, XZENITH2, XAZIM)
+       CALL OL_TIME_INTERP_ATM(JSURF_STEP,INB_ATM,INI1,                  &
+                            ZTA(:,ID_FORC),ZTA(:,ID_FORC+1),         &
+                            ZQA(:,ID_FORC),ZQA(:,ID_FORC+1),         &
+                            ZWIND(:,ID_FORC),ZWIND(:,ID_FORC+1),     &
+                            ZDIR_SW(:,ID_FORC),ZDIR_SW(:,ID_FORC+1), &
+                            ZSCA_SW(:,ID_FORC),ZSCA_SW(:,ID_FORC+1), &
+                            ZLW(:,ID_FORC),ZLW(:,ID_FORC+1),         &
+                            ZSNOW(:,ID_FORC+1),ZRAIN(:,ID_FORC+1),   &
+                            ZPS(:,ID_FORC),ZPS(:,ID_FORC+1),         &
+                            ZCO2(:,ID_FORC), ZCO2(:,ID_FORC+1),      &
+                            ZDIR(:,ID_FORC) ,ZDIR(:,ID_FORC+1)       )
+
  
        !
        ! coherence between solar zenithal angle and radiation
@@ -809,7 +817,8 @@ IF ( LRESTART ) THEN
   IF(CSURF_FILETYPE/='FA    ')THEN
      CALL FLAG_DIAG_UPDATE(.FALSE.,.TRUE.,0,.FALSE.,.FALSE.,.FALSE.,&
                            .FALSE.,0,0,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
-                           .FALSE.,.FALSE.,.FALSE.,.FALSE.)
+                           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+                           .FALSE.,.FALSE.)
      CALL WRITE_DIAG_SURF_ATM_n(CSURF_FILETYPE,'ALL')
   ENDIF
   !* closes the file
@@ -862,7 +871,7 @@ IF ( LINQUIRE ) THEN
 ENDIF   
 !
 ! --------------------------------------------------------------------------------------
-IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CLOSE',CFORCING_FILETYPE,0,'R')
+IF (CFORCING_FILETYPE=='ASCII ' .OR. CFORCING_FILETYPE=='BINARY') CALL OPEN_CLOSE_BIN_ASC_FORC('CLOSE',CFORCING_FILETYPE,'R')
 
 IF (CFORCING_FILETYPE=='NETCDF') CALL CLOSE_FILEIN_OL
 IF (CTIMESERIES_FILETYPE=='OFFLIN') CALL CLOSE_FILEOUT_OL
