@@ -21,8 +21,12 @@ SAVE
 ! 22-Feb-11 F. Vana   - LTDIABLIN and LHORTURB
 ! spring 2011 ECMWF   - LINTLIN
 ! Nov. 2013           - LCOMAD
+! 2013-11, D. Degrauwe - INTFLEX attributes
 
 TYPE TYPE_GFLD
+
+SEQUENCE ! daand: necessary to avoid memory corruption with gfortran 4.3.3
+
 ! Overall descriptor,dimensioning etc.
 INTEGER(KIND=JPIM) :: NUMFLDS     = 0  ! Number of GFL fields
 INTEGER(KIND=JPIM) :: NDERS       = 0  ! Number of horizontal derivatives fields
@@ -50,6 +54,8 @@ INTEGER(KIND=JPIM) :: NDIMPC      = 0  ! Dimension of iterative scheme auxiliary
 END TYPE TYPE_GFLD
 
 TYPE TYPE_GFL_COMP ! Individual field descriptor
+
+SEQUENCE ! daand: necessary to avoid memory corruption with gfortran 4.3.3
 
 CHARACTER(LEN=16)  :: CNAME     = ''        ! ARPEGE field name 
 INTEGER(KIND=JPIM) :: IGRBCODE  = -999      ! GRIB code
@@ -121,9 +127,16 @@ LOGICAL             :: LNEGFIX          ! Cut off negative values in sugridug an
 LOGICAL             :: LMASSFIX             ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS ! Pointer to previously def. field
 
+! daand: INTFLEX attributes
+LOGICAL             :: LWATER               ! TRUE for water species
+LOGICAL             :: LPRECIP              ! TRUE for precipitating water species
+REAL(KIND=JPRB)     :: RLZER                ! Latent heat change at 0K
+
 END TYPE TYPE_GFL_COMP
 
 TYPE TYPE_GFL_NAML ! Individual field descriptor for namelist input
+
+SEQUENCE ! daand: necessary to avoid memory corruption with gfortran 4.3.3
 
 CHARACTER(LEN=16) :: CNAME      ! ARPEGE field name 
 INTEGER(KIND=JPIM) :: IGRBCODE  ! GRIB code

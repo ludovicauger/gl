@@ -55,12 +55,15 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 
 ! Author:
 ! -------
-!   23-Feb-2006 J.-F. Geleyn, J. Masek
+!   2006-02, J.-F. Geleyn, J. Masek
 
 ! Modifications:
 ! --------------
-!   28-Jun-2006 R. Brozkova     code optimization
-!   K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!   2006-06, R. Brozkova
+!   Code optimization.
+!
+!   2009-07, K. Yessad
+!   Remove CDLOCK + some cleanings.
 ! End Modifications
 !-------------------------------------------------------------------------------
 

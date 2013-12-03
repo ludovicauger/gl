@@ -113,6 +113,7 @@ SUBROUTINE SU0YOMB
 !        R. El Khatib 26-Jul-2012 : SUVV1 (previously part of SUVERT)
 !                                 + SUFPG (previously part of SUBFPOS)
 !        M.Fisher 15-Feb-2013 Introduce CVA_STRUCT, SCALP_STRUCT, CVA_DATA
+!        D. Degrauwe, 2013-11 : Setup of flexible interface (INTFLEX).
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -291,6 +292,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbwavelet_bmatrix.intfb.h"
 #include "io_serv_suiosctmpl.intfb.h"
 #include "sumpextra.intfb.h"
+#include "suintflex.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -930,6 +932,9 @@ WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 CALL FLUSH(NULOUT)
 CALL GSTATS(39,1)
+
+!    Set up flexible physics-dynamics interface
+CALL SUINTFLEX
 
 !     ------------------------------------------------------------------
 

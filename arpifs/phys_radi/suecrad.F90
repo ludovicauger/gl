@@ -80,7 +80,10 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        P Bechtold 14/05/2012 replcae 86400 by RDAY
 !        G. Mozdzynski (May 2012): further cleaning
 !        N.Semane+P.Bechtold   04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
-!     ------------------------------------------------------------------
+!        2013-11, J. Masek: Ensure NTSW=NSW=NSWB_MNH=1 for LRAY=.T.
+!        (compatibility of ACRANEB/ACRANEB2 with SURFEX).
+! End Modifications
+!-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -95,6 +98,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM, NULRAD, NULOUT
 USE YOMCST   , ONLY : RPI, RI0, RNAVO , RDAY, RHOUR
 USE YOMPHY   , ONLY : LMPHYS, LRAY, LRAYFM, LRAYFM15
+USE YOMPARAR , ONLY : NSWB_MNH
 USE YOEPHY   , ONLY : LEPHYS, LERADI, LE4ALB
 USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCNO2, RCCFC11, RCCFC12,&
  & RCCFC22, RCCCL4, RSOLINC
@@ -431,9 +435,14 @@ ENDIF
 
 NUAER  = 24
 NTRAER = 15
-NOVLP = 1
-NTSW   = 14
-NSW    = 6
+NOVLP  = 1
+IF ( LRAY ) THEN
+  NTSW = 1
+  NSW  = 1
+ELSE
+  NTSW = 14
+  NSW  = 6
+ENDIF
 NSWNL  = 6
 NSWTL  = 2
 NCSRADF= 1
@@ -1365,14 +1374,16 @@ IF (LSRTM) THEN
   CALL SUSRTAER
   CALL SUSRTCOP
   WRITE(UNIT=KULOUT,FMT='(''SRTM Configuration'',L8,3I4)')LSRTM,NTSW,ISW,JPGPT
-
 ELSEIF (.NOT.LRAY) THEN
   IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4).AND.(NSW /= 6)) ) THEN
     WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
   ENDIF
-
   CALL SUSWN   (NTSW,NSW)
   CALL SUAERSN (NTSW,NSW)
+ELSEIF (NSW /= 1.OR.NSWB_MNH /= 1) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)') &
+   & 'For LRAY=.T. number of solar intervals NSW and NSWB_MNH must be 1!'
+  CALL ABOR1('SUECRAD: ABORT')
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' INBLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 

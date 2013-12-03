@@ -47,8 +47,9 @@ SUBROUTINE SUPARAR(KULOUT)
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
 !     Janv. 2013: Y. Bouteloup add initialization of tuning variables for MF scheme
+!     2013-11, J. Masek: Correct inclusion of ACRANEB/ACRANEB2 when LMSE.
 ! End Modifications
-!     ------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -67,7 +68,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA
 
-USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
+USE YOMPHY    ,ONLY : LRAY     ,LRAYFM   ,LRAYFM15
 USE YOMDIMF   ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
 USE YOMCT0    ,ONLY : LSFORCS
@@ -272,7 +273,7 @@ ELSE
     MALBSCA=9
     MALBDIR=MALBSCA+NSWB_MNH
     NGPAR=NGPAR+2*NSWB_MNH
-    IF (LRAYFM.OR.LRAYFM15) THEN
+    IF (LRAY.OR.LRAYFM.OR.LRAYFM15) THEN
       MSWDIR=MALBDIR+NSWB_MNH
       MSWDIF=MSWDIR+NSWB_MNH
       NGPAR=NGPAR+2*NSWB_MNH
