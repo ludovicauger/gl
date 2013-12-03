@@ -26,6 +26,7 @@ MODULE BATOR_MODULE
 !          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
+!          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -133,6 +134,9 @@ REAL(KIND=JPRB),DIMENSION(JPNVAS) :: RATMSZ, RATMST, RATMSP, RDTDZ
 
 ! niveaux pressions paob
 REAL(KIND=JPRB),DIMENSION(3)    :: PRPAOB
+
+! altitude minimale pour un satellite
+REAL(KIND=JPRB)                 :: SATMINALTI 
 
 ! indices tableaux pointeurs fichier oulan
 INTEGER(KIND=JPIM) :: NCILET, NCILBO, NCIRLN, NCIOTP, NCIOCH, NCILAT, NCILON, NCIDAT

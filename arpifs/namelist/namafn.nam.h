@@ -7,8 +7,6 @@ NAMELIST/NAMAFN/ &
 & GFP_AERDEP,GFP_AERLTS,GFP_AERSCC,GFP_UCUR  ,GFP_VCUR             , &
 & GFP_BCBF  ,GFP_BCFF  ,GFP_OMBF  ,GFP_OMFF  ,GFP_SO2L  ,GFP_SO2H  , &
 & GFP_VOLC  ,GFP_VOLE  ,GFP_SOA   ,GFP_BCGF  ,GFP_OMGF  ,GFP_SOGF  , &
-& GFP_ODTO  ,GFP_ODSS  ,GFP_ODDU  ,GFP_ODOM  ,GFP_ODBC  ,GFP_ODSU  , &
-& GFP_AEPM1 ,GFP_AEPM25,GFP_AEPM10                                 , &
 & GFP_ANOR  ,GFP_ARG   ,GFP_BAAL  ,GFP_BLD   ,GFP_BSR   ,GFP_CBLD  , &
 & GFP_CCC   ,GFP_CCCC  ,GFP_CCHS  ,GFP_CCP   ,GFP_CCSF  ,GFP_CCSG  , &
 & GFP_CCSH  ,GFP_CCVQ  ,GFP_CCVS  ,GFP_CCVU  , &
@@ -81,5 +79,6 @@ NAMELIST/NAMAFN/ &
 & TFP_MTSAT1C1 ,TFP_MTSAT1C2 ,TFP_MTSAT1C3 ,TFP_MTSAT1C4
 
 !    -----------------------------------------------------------------
+
 
 

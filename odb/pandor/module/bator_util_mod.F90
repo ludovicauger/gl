@@ -31,7 +31,7 @@ USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY :  &
                        & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                       & ncilat, ncilon, ncilet, rabso, ncinlv, ncitla, ncitlo, abor1
+                       & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
@@ -934,7 +934,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 END SUBROUTINE BATOR_RADAR_WIND_CLEANER
 !=============================================================
 
-SUBROUTINE map_mfids(kgroupid, ksatid, kobstype, kcodetype, ksensor, kreportype, ksatinst)
+SUBROUTINE map_mfids(groupid, satid, obstype, codetype, sensor, reportype, satinst)
 !#########################################################################################
 !
 ! Routine doing mapping between obs subsets ids from the IFS/AAA's old world to a new world,
@@ -945,55 +945,507 @@ SUBROUTINE map_mfids(kgroupid, ksatid, kobstype, kcodetype, ksensor, kreportype,
 ! Author: christophe.payan@meteo.fr Date:27/09/2012 Base: cy38t1_r2, cy38t1
 !
 ! Modifications:
-!   none
-!
+!                31/07/13 : F. Guillaume : add mapping for MHS
+!                22/08/13 : F. Guillaume  :add mapping for MF's data except
+!                           SYNOR, RADOMEH, PAOBVENT and RADAR (not referenced and to
+!                           be validated ? at ECMWF)
 !#########################################################################################
 
 ! Declarations
 !--------------
 
-integer(kind=JPIM), intent(out)  :: kgroupid
-integer(kind=JPIM), intent(in)   :: ksensor, ksatid
-integer(kind=JPIM), intent(in)   :: kobstype, kcodetype
-integer(kind=JPIM), intent(out)  :: kreportype, ksatinst
+integer(kind=JPIM), intent(out)  :: groupid
+integer(kind=JPIM), intent(in)   :: sensor, satid
+integer(kind=JPIM), intent(in)   :: obstype, codetype
+integer(kind=JPIM), intent(out)  :: reportype, satinst
 real(kind=JPRB) :: ZHOOK_HANDLE
 
 ! LHOOK set
 !--------------
 IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',0,ZHOOK_HANDLE)
 
+groupid   = NABSO
+reportype = NABSO
+satinst   = NABSO
+
 ! Mapping
 !--------------
-if ((ksensor == 150) .and. (ksatid == 2) .and. &
-(kobstype == 9) .and. (kcodetype == 122)) then
-  kgroupid = 10
-  kreportype = 9003
-  ksatinst = 150
+! SCAT & ERS
+if ((sensor == 150) .and. (satid ==   2) .and. (obstype ==  9) .and. (codetype == 122)) then
+  groupid   =   10
+  reportype = 9003
+  satinst   =  150
 endif
-if ((ksensor == 313) .and. (ksatid == 281) .and. &
-(kobstype == 9) .and. (kcodetype == 301)) then
-  kgroupid = 10
-  kreportype = 9004
-  ksatinst = 313
+if ((sensor == 313) .and. (satid == 281) .and. (obstype ==  9) .and. (codetype == 301)) then
+  groupid   =   10
+  reportype = 9004
+  satinst   =  313
 endif
-if ((ksensor == 190) .and. (ksatid == 4) .and. &
-(kobstype == 9) .and. (kcodetype == 139)) then
-  kgroupid = 10
-  kreportype = 9005
-  ksatinst = 190
+if ((sensor == 190) .and. (satid ==   4) .and. (obstype ==  9) .and. (codetype == 139)) then
+  groupid   =   10
+  reportype = 9005
+  satinst   =  190
 endif
-if ((ksensor == 288) .and. (ksatid == 421) .and. &
-(kobstype == 9) .and. (kcodetype == 302)) then
-  kgroupid = 10
-  kreportype = 9006
-  ksatinst = 288
+if ((sensor == 288) .and. (satid == 421) .and. (obstype ==  9) .and. (codetype == 302)) then
+  groupid   =   10
+  reportype = 9006
+  satinst   =  288
 endif
-if ((ksensor == 190) .and. (ksatid == 3) .and. &
-(kobstype == 9) .and. (kcodetype == 139)) then
-  kgroupid = 10
-  kreportype = 9007
-  ksatinst = 190
+if ((sensor == 190) .and. (satid ==   3) .and. (obstype ==  9) .and. (codetype == 139)) then
+  groupid   =   10
+  reportype = 9007
+  satinst   =  190
 endif
+
+! AMSUB & MHS
+if ((sensor == 15) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    4
+  reportype = 3001
+  satinst   =  203
+end if
+if ((sensor == 15) .and. (satid ==   4) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    4
+  reportype = 3002
+  satinst   =  203
+end if
+if ((sensor == 15) .and. (satid ==   3) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    4
+  reportype = 3004
+  satinst   =  203
+end if
+if ((sensor ==  4) .and. (satid == 209) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    3
+  reportype = 2004
+  satinst   =  574
+end if
+if ((sensor ==  4) .and. (satid == 208) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    3
+  reportype = 2003
+  satinst   =  574
+end if
+if ((sensor ==  4) .and. (satid == 207) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    3
+  reportype = 2002
+  satinst   =  574
+end if
+
+! AMSUA
+if ((sensor ==  3) .and. (satid ==   3) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1009
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid ==   4) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1007
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 206) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1001
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 207) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1002
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 208) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1003
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 209) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1004
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1005
+  satinst   =  570
+end if
+if ((sensor ==  3) .and. (satid == 222) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    2
+  reportype = 1008
+  satinst   =  570
+end if
+
+! HIRS
+if ((sensor ==  0) .and. (satid ==   3) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   25
+  satinst   =  607
+end if
+if ((sensor ==  0) .and. (satid ==   4) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   15
+  satinst   =  607
+end if
+if ((sensor ==  0) .and. (satid == 206) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   10
+  satinst   =  606
+end if
+if ((sensor ==  0) .and. (satid == 207) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   11
+  satinst   =  606
+end if
+if ((sensor ==  0) .and. (satid == 208) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   12
+  satinst   =  606
+end if
+if ((sensor ==  0) .and. (satid == 209) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   12
+  satinst   =  607
+end if
+if ((sensor ==  0) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    1
+  reportype =   14
+  satinst   =  607
+end if
+
+! AIRS
+if ((sensor == 11) .and. (satid == 784) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    13
+  reportype = 12001
+  satinst   =   420
+end if
+
+! ATMS
+if ((sensor == 19) .and. (satid == 224) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    35
+  reportype = 34001
+  satinst   =   621
+end if
+
+! CRIS
+if ((sensor == 27) .and. (satid == 224) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    37
+  reportype = 36001
+  satinst   =   620
+end if
+
+! GEOWIND
+if ((satid ==   3) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8030
+end if
+if ((satid ==   4) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8027
+end if
+if ((satid ==  54) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8006
+end if
+if ((satid ==  55) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8007
+end if
+if ((satid ==  56) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8008
+end if
+if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8031
+end if
+if ((satid == 171) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8010
+end if
+if ((satid == 172) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8026
+end if
+if ((satid == 206) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8015
+end if
+if ((satid == 207) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8016
+end if
+if ((satid == 208) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8017
+end if
+if ((satid == 209) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8018
+end if
+if ((satid == 223) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8019
+end if
+if ((satid == 255) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8013
+end if
+if ((satid == 256) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8014
+end if
+if ((satid == 257) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8025
+end if
+if ((satid == 258) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8028
+end if
+if ((satid == 259) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8029
+end if
+if ((satid == 783) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8020
+end if
+if ((satid == 784) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8021
+end if
+
+! SSMIS
+if ((sensor == 10) .and. (satid == 249) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    25
+  reportype = 24001
+  satinst   =   908
+end if
+if ((sensor == 10) .and. (satid == 285) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
+  groupid   =    14  ! ECMWF - MF=25
+  reportype = 13002  ! ECMWF - MF=24002
+  satinst   =   908
+end if
+if ((sensor == 10) .and. (satid == 286) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
+  groupid   =    14  ! ECMWF - MF=25
+  reportype = 13003  ! ECMWF - MF=24003
+  satinst   =   908
+end if
+
+! GPSRO
+if ((satid ==   3) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7013
+end if
+if ((satid ==   4) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7001
+end if
+if ((satid ==  41) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7002
+end if
+if ((satid ==  42) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7010
+end if
+if ((satid == 722) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7003
+end if
+!if ((satid == 723) .and. (obstype == 10) .and. (codetype == 250)) then     ! non existent at ECMWF
+!  groupid   =    8
+!  reportype = ???
+!end if
+if ((satid == 740) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7004
+end if
+if ((satid == 741) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7005
+end if
+if ((satid == 742) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7006
+end if
+if ((satid == 743) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7007
+end if
+if ((satid == 744) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7008
+end if
+if ((satid == 745) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7009
+end if
+if ((satid == 786) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7011
+end if
+if ((satid == 820) .and. (obstype == 10) .and. (codetype == 250)) then 
+  groupid   =    8
+  reportype = 7012
+end if
+
+! IASI
+if ((sensor == 16) .and. (satid ==   3) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    12
+  reportype = 11001
+  satinst   =   221
+end if
+if ((sensor == 16) .and. (satid ==   4) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    12
+  reportype = 11002
+  satinst   =   221
+end if
+
+! CSR/SEVIRI (bufr)
+if ((sensor == 21) .and. (satid ==  55) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4008
+  satinst   =  207
+end if
+if ((sensor == 21) .and. (satid ==  56) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4009
+  satinst   =  207
+end if
+if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4016
+  satinst   =  207
+end if
+if ((sensor == 22) .and. (satid == 257) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4011
+  satinst   =  615
+end if
+if ((sensor == 22) .and. (satid == 259) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4015
+  satinst   =  615
+end if
+if ((sensor == 24) .and. (satid == 171) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4010
+  satinst   =  294
+end if
+if ((sensor == 24) .and. (satid == 172) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4012
+  satinst   =  294
+end if
+
+! CONV data
+if ((obstype ==  1) .and. (codetype ==  14)) then
+  groupid   =    17
+  reportype = 16001
+endif
+if ((obstype ==  1) .and. (codetype ==  11)) then
+  groupid   =    17
+  reportype = 16002
+endif
+if ((obstype ==  1) .and. (codetype ==  24)) then
+  groupid   =    17
+  reportype = 16006
+endif
+if ((obstype ==  1) .and. (codetype ==  23)) then
+  groupid   =    17
+  reportype = 16007
+endif
+if ((obstype ==  1) .and. (codetype ==  21)) then
+  groupid   =    17
+  reportype = 16008
+endif
+if ((obstype ==  1) .and. (codetype == 110)) then
+  groupid   =    17
+  reportype = 16012
+endif
+
+if ((obstype ==  2) .and. (codetype == 141)) then
+  groupid   =    17
+  reportype = 16026
+endif
+if ((obstype ==  2) .and. (codetype == 144)) then
+  groupid   =    17
+  reportype = 16029
+endif
+if ((obstype ==  2) .and. (codetype == 145)) then
+  groupid   =    17
+  reportype = 16030
+endif
+
+if ((obstype ==  4) .and. (codetype ==  63)) then
+  groupid   =    17
+  reportype = 16010
+endif
+if ((obstype ==  4) .and. (codetype ==  64)) then
+  groupid   =    17
+  reportype = 16011
+endif
+if ((obstype ==  4) .and. (codetype == 165)) then
+  groupid   =    17
+  reportype = 16005
+endif
+
+if ((obstype ==  5) .and. (codetype ==  36)) then
+  groupid   =    17
+  reportype = 16019
+endif
+if ((obstype ==  5) .and. (codetype == 135)) then
+  groupid   =    17
+  reportype = 16020
+endif
+if ((obstype ==  5) .and. (codetype ==  37)) then
+  groupid   =    17
+  reportype = 16021
+endif
+if ((obstype ==  5) .and. (codetype ==  35)) then
+  groupid   =    17
+  reportype = 16022
+endif
+
+if ((obstype ==  6) .and. (codetype ==  32)) then
+  groupid   =    17
+  reportype = 16013
+endif
+if ((obstype ==  6) .and. (codetype ==  33)) then
+  groupid   =    17
+  reportype = 16014
+endif
+if ((obstype ==  6) .and. (codetype ==  34)) then
+  groupid   =    17
+  reportype = 16016
+endif
+if ((obstype ==  6) .and. (codetype == 134)) then
+  groupid   =    17
+  reportype = 16017
+endif
+if ((obstype ==  6) .and. (codetype == 131)) then
+  groupid   =    17
+  reportype = 16018
+endif
+
+!if ((obstype ==  8) .and. (codetype == 181)) then     ! PAOBVENT non existent at ECMWF 
+!  groupid   =    ??
+!  reportype = ?????
+!endif
+
+!if ((obstype == 13) .and. (codetype == 2)) then       ! RADAR (MF) non existent at ECMWF
+!  groupid   =    ??
+!  reportype = ?????
+!endif
+
+!if ((obstype ==  1) .and. (codetype ==  16)) then     ! RADOMEH (MF) non existent at ECMWF 
+!  groupid   =    ??
+!  reportype = ?????
+!endif
+
+!if ((obstype ==  1) .and. (codetype ==  15)) then     ! SYNOR (MF) non existent at ECMWF 
+!  groupid   =    ??
+!  reportype = ?????
+!endif
+
+
 ! Mapping end
 !--------------
  
@@ -1007,3 +1459,4 @@ END SUBROUTINE map_mfids
 
 END MODULE BATOR_UTIL_MOD
 !=====================================================================
+

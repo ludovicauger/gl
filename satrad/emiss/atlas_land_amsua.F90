@@ -29,14 +29,17 @@ SUBROUTINE ATLAS_LAND_AMSUA (PLAT,PLON,PANGLE,PFOV,E_RET,PBATS_VEG)
 !                                  namelist key
 ! LF Meunier            07/09/12 : Optimization (using the grid index) + merge
 !                                  of previous _an1 and _an2 routines
+! LF Meunier            22/03/13 : Use atlas_interpolate and new format
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+!INTF_OFF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMEMIS , ONLY : GRID_EMIS_AN1, GRID_EMIS_AN2, GRID_DATA_MODEL, & 
                       & CONST_PAR, LATLAS_PARAM_AMSU, &
                       & ATLAS_GRIDDEF
 
+!INTF_ON
 IMPLICIT NONE
       
 REAL(KIND=JPRB), INTENT(IN)     :: PLAT
@@ -45,21 +48,18 @@ REAL(KIND=JPRB), INTENT(IN)     :: PANGLE
 INTEGER(KIND=JPIM), INTENT(IN)  :: PFOV
 REAL(KIND=JPRB), INTENT(OUT)    :: E_RET (4)
 REAL(KIND=JPRB), INTENT(OUT)    :: PBATS_VEG
+!INTF_END
 
 TYPE(ATLAS_GRIDDEF), POINTER    :: ATLAS
 
-INTEGER(KIND=JPIM)  :: ilat_min, ilat_max, ilon_min, ilon_max, ilon_n
-INTEGER(KIND=JPIM)  :: indice, ji, jj, iindex, min_index
+INTEGER(KIND=JPIM)  :: jj, indice, min_index, IPBATS_IDX
 INTEGER(KIND=JPIM)  :: indicev, cc, FFOV
-
-REAL(KIND=JPRB)     :: min_distance
 
 REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('ATLAS_LAND_AMSUA',0,ZHOOK_HANDLE)
+#include "atlas_interpolate.intfb.h"
 
-E_RET(:)= 0._JPRB
-indice=0
+IF (LHOOK) CALL DR_HOOK('ATLAS_LAND_AMSUA',0,ZHOOK_HANDLE)
 
 ! Atlas to be used according to the zenithal angle
 IF (PANGLE > 30._JPRB) THEN
@@ -68,57 +68,27 @@ ELSE
   ATLAS => GRID_EMIS_AN1
 ENDIF
 
-IF (ATLAS%n_rows > 0_JPIM) THEN
+! Various atlas file formats are supported :
+! File with 12 columns (standard deviations aren't used) :
+!   lon lat 23.8 23.8_stdv 31.4 31.4_stdv 50.3 50.3_stdv 89.0 89.0_stv PBATS1 PBATS2
+! File with 8 columns (without standard deviations) :
+!   lon lat 23.8 31.4 50.3 89.0 PBATS1 PBATS2 
+! File with 7 columns (without standard deviations) :
+!   lon lat 23.8 31.4 50.3 89.0 PBATS1
 
-  min_distance=HUGE(min_distance)
-  min_index=0_JPIM
-
-  ilat_min = CEILING( ( PLAT - 0.5_JPRB - ATLAS%f_lat ) / ATLAS%d_lat ) + 1_JPIM
-  ilat_max =   FLOOR( ( PLAT + 0.5_JPRB - ATLAS%f_lat ) / ATLAS%d_lat ) + 1_JPIM
-  IF (ilat_min < 1_JPIM)  ilat_min = 1_JPIM
-  IF (ilat_max > ATLAS%n_lat)  ilat_max = ATLAS%n_lat
-
-  ilon_min = CEILING( ( PLON - 0.5_JPRB - ATLAS%f_lon ) / ATLAS%d_lon ) + 1_JPIM
-  ilon_max =   FLOOR( ( PLON + 0.5_JPRB - ATLAS%f_lon ) / ATLAS%d_lon ) + 1_JPIM
-  ilon_n = (ilon_max-ilon_min)
-  IF (ilon_min < 1_JPIM) THEN
-    ilon_min = ATLAS%n_lon + ilon_min
-  ENDIF
-
-  !CDIR SHORTLOOP
-  DO ji = ilat_min, ilat_max
-    !CDIR SHORTLOOP
-    DO jj = ilon_min, ilon_min+ilon_n
-      iindex=ATLAS%index(ji, 1_JPIM + MODULO(jj - 1_JPIM,ATLAS%n_lon))
-      IF (iindex > 0_JPIM) THEN
-        IF ((ATLAS%atlas(3,iindex) > 0).AND.(ATLAS%atlas(5,iindex) > 0).AND. &
-          & (ATLAS%atlas(7,iindex) > 0).AND. (ATLAS%atlas(9,iindex) > 0)) THEN
-          indice  = indice+1
-          E_RET(1)= E_RET(1) + ATLAS%atlas(3,iindex)
-          E_RET(2)= E_RET(2) + ATLAS%atlas(5,iindex)
-          E_RET(3)= E_RET(3) + ATLAS%atlas(7,iindex)
-          E_RET(4)= E_RET(4) + ATLAS%atlas(9,iindex)
-        ENDIF
-        ! Find the closest available grid point. Crude approximation: Haversine formula
-        ! should be used
-        IF (  (PLAT-ATLAS%atlas(2,iindex))**2 + &
-            & (PLON-ATLAS%atlas(1,iindex))**2 < min_distance ) THEN
-          min_distance = (PLAT-ATLAS%atlas(2,iindex))**2 + &
-            & (PLON-ATLAS%atlas(1,iindex))**2
-          min_index = iindex
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDDO
-
+IF (ATLAS%n_cols == 12_JPIM) THEN
+  CALL ATLAS_INTERPOLATE(PLAT,PLON,0.5_JPRB,ATLAS,E_RET,indice,min_index, &
+                       & NCOL_OFFSET=0, NCOL_STEP=2)
+  IPBATS_IDX = 11_JPIM
+ELSE ! 8 columns
+  CALL ATLAS_INTERPOLATE(PLAT,PLON,0.5_JPRB,ATLAS,E_RET,indice,min_index)
+  IPBATS_IDX = 7_JPIM
 ENDIF
 
 IF (indice > 0) THEN
 
-  PBATS_VEG=ATLAS%atlas(11,min_index)
-  IF (PBATS_VEG == 21) PBATS_VEG=14
-
-  E_RET(:) = E_RET(:) / indice
+  PBATS_VEG=ATLAS%atlas(IPBATS_IDX,min_index)
+  IF (PBATS_VEG == 21._JPRB) PBATS_VEG=14._JPRB
 
   IF ( PANGLE > 30._JPRB .AND. LATLAS_PARAM_AMSU ) THEN
 
@@ -128,7 +98,7 @@ IF (indice > 0) THEN
     DO cc=1, 4
       indicev=0
 
-      !CDIR SHORTLOOP
+      !CDIR NOVECTOR
       DO jj=1, GRID_DATA_MODEL%n_rows
         IF ((GRID_DATA_MODEL%atlas(2,jj) == PBATS_VEG) .AND. &
           & (GRID_DATA_MODEL%atlas(1,jj) == cc)) THEN

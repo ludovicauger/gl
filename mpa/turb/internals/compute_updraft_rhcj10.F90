@@ -5,7 +5,7 @@
                                  PZZ,PDZZ,                        &
                                  PSFTH,PSFRV,                     &
                                  PPABSM,PRHODREF,PUM,PVM, PTKEM,  &
-                                 PTHM,PRVM,PTHLM,PRTM,            &
+                                 PEXNM,PTHM,PRVM,PTHLM,PRTM,      &
                                  PSVM,PTHL_UP,PRT_UP,             &
                                  PRV_UP,PRC_UP,PRI_UP,PTHV_UP,    &
                                  PW_UP,PU_UP, PV_UP, PSV_UP,      &
@@ -18,7 +18,7 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !!
-!!****  *COMPUTE_UPDRAF_RHCJ10* - calculates caracteristics of the updraft 
+!!****  *COMPUTE_UPDRAFT_RHCJ10* - calculates caracteristics of the updraft 
 !!                         
 !!
 !!    PURPOSE
@@ -42,20 +42,17 @@
 !!     AUTHOR
 !!     ------
 !!     Y. Bouteloup (2012)
-!!     R. Honert Janv 2013 ==> corection of some bugs
+!!     R. Honert Janv 2013 ==> corection of some coding bugs
 !! --------------------------------------------------------------------------
-
-! WARNING ==>  This updraft is not yet ready to use scalar variables 
-
+!
 !*      0. DECLARATIONS
 !          ------------
-
+!
 USE MODD_CST
 USE MODD_CMFSHALL
 
 USE MODI_COMPUTE_ENTR_DETR
 USE MODI_TH_R_FROM_THL_RT_1D
-USE MODI_SHUMAN_MF
 
 USE MODI_COMPUTE_BL89_ML
 
@@ -63,8 +60,9 @@ USE MODI_COMPUTE_BL89_ML
 IMPLICIT NONE
 
 !*                    1.1  Declaration of Arguments
-
-
+!
+!
+!
 INTEGER,                INTENT(IN)   :: KKA          ! near ground array index
 INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
 INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
@@ -78,6 +76,8 @@ INTEGER,                INTENT(IN)   :: KSV_LGBEG ! first index of lag. tracer
 INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
 REAL, DIMENSION(:,:), INTENT(IN)   :: PZZ       !  Height at the flux point
 REAL, DIMENSION(:,:), INTENT(IN)   :: PDZZ      !  Metrics coefficient
+!REAL, DIMENSION(:,:), INTENT(IN)   :: PEXNMH    !  Exner on flux level
+!REAL, DIMENSION(:,:), INTENT(INOUT) :: PCPTPPHY_UP  ! CpT+PHY of updraft
  
 REAL, DIMENSION(:),   INTENT(IN)   ::  PSFTH,PSFRV
 ! normal surface fluxes of theta,rv,(u,v) parallel to the orography
@@ -88,7 +88,8 @@ REAL, DIMENSION(:,:),   INTENT(IN) ::  PRHODREF   ! dry density of the
 REAL, DIMENSION(:,:),   INTENT(IN) ::  PUM        ! u mean wind
 REAL, DIMENSION(:,:),   INTENT(IN) ::  PVM        ! v mean wind
 REAL, DIMENSION(:,:),   INTENT(IN) ::  PTKEM      ! TKE at t-dt
-!
+
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PEXNM       ! Exner function at t-dt
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHM           ! pot. temp. at t-dt
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PRVM           ! vapor mixing ratio at t-dt
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHLM,PRTM     ! cons. var. at t-dt
@@ -112,7 +113,8 @@ REAL, DIMENSION(:,:),   INTENT(INOUT) :: PBUO_INTEG       ! Integrated Buoyancy
 INTEGER, DIMENSION(:),  INTENT(INOUT)::  KKLCL,KKETL,KKCTL! LCL, ETL, CTL                                     
 REAL, DIMENSION(:),     INTENT(OUT)   :: PDEPTH           ! Deepness of cloud
 !                       1.2  Declaration of local variables
-
+!
+!
 ! Mean environment variables at t-dt at flux point
 REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) ::    ZTHM_F,ZRVM_F    ! Theta,rv of
                                                                   ! updraft environnement
@@ -127,7 +129,11 @@ REAL, DIMENSION(SIZE(PSVM,1),SIZE(PTHM,2),SIZE(PSVM,3)) :: ZSVM_F ! scalar varia
 
                         
 REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: ZTH_UP                        ! updraft THETA 
+REAL, DIMENSION(SIZE(PTHM,1))              :: ZT_UP                         ! updraft T
+REAL, DIMENSION(SIZE(PTHM,1))              :: ZLVOCPEXN                     ! updraft L
+REAL, DIMENSION(SIZE(PTHM,1))              :: ZCP                           ! updraft cp
 REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: ZBUO                          ! Buoyancy 
+REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: ZTHS_UP,ZTHSM
 
 REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) ::  ZCOEF  ! diminution coefficient for too high clouds 
                         
@@ -141,10 +147,9 @@ REAL, DIMENSION(SIZE(PTHM,1)) :: ZMIX1,ZMIX2,ZMIX3
 
 REAL, DIMENSION(SIZE(PTHM,1)) :: ZLUP         ! Upward Mixing length from the ground
 
-
 INTEGER  :: ISV                ! Number of scalar variables                               
 INTEGER  :: IKU,IIJU           ! array size in k
-INTEGER  :: JK,JI,JJ,JSV          ! loop counters
+INTEGER  :: JK,JI,JSV          ! loop counters
 
 LOGICAL, DIMENSION(SIZE(PTHM,1)) ::  GTEST,GTESTLCL,GTESTETL
                                ! Test if the ascent continue, if LCL or ETL is reached
@@ -153,11 +158,11 @@ LOGICAL                          ::  GLMIX
 LOGICAL, DIMENSION(SIZE(PTHM,1))              :: GWORK1
 LOGICAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: GWORK2
 
+
 INTEGER  :: ITEST
 
 REAL, DIMENSION(SIZE(PTHM,1)) :: ZRC_UP, ZRI_UP, ZRV_UP, ZRSATW, ZRSATI
 
-REAL,    DIMENSION(SIZE(PTHM,1)) :: ZPHI
 REAL,    DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: ZZDZ,ZZZ
 
 REAL, DIMENSION(SIZE(PTHM,1))              ::  ZTEST,ZDZ,ZWUP_MEAN    ! 
@@ -165,14 +170,22 @@ REAL, DIMENSION(SIZE(PTHM,1))              ::  ZCOE,ZWCOE,ZBUCOE
 REAL, DIMENSION(SIZE(PTHM,1))              ::  ZDETR_BUO, ZDETR_RT
 REAL, DIMENSION(SIZE(PTHM,1))              ::  ZW_MAX               ! w**2  max of the updraft
 REAL, DIMENSION(SIZE(PTHM,1))              ::  ZZTOP                ! Top of the updraft
-REAL, DIMENSION(SIZE(PTHM,1))              ::  ZBETA1
+REAL, DIMENSION(SIZE(PTHM,1))              ::  ZQTM,ZQT_UP
+
+REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) ::  ZDWUP2ODZ
+REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) ::  ZDFRAC
+REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) ::  ZDTHETAVD
 
 REAL  :: ZDEPTH_MAX1, ZDEPTH_MAX2 ! control auto-extinction process
 
 REAL  :: ZTMAX,ZRMAX, ZEPS  ! control value
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAF_RHCJ10',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAFT_RHCJ10',0,ZHOOK_HANDLE)
+
+ZDWUP2ODZ(:,:)   = 0.
+ZDFRAC(:,:)      = 0.
+ZDTHETAVD(:,:)   = 0.
 
 ! Thresholds for the  perturbation of
 ! theta_l and r_t at the first level of the updraft
@@ -187,15 +200,10 @@ ZEPS=1.E-15
 ZRDORV   = XRD / XRV   !=0.622
 ZRVORD   = (XRV / XRD) 
 
-! depth are different in compute_updraft (3000. and 4000.) ==> impact is small
 ZDEPTH_MAX1=4500. ! clouds with depth infeRIOr to this value are keeped untouched
 ZDEPTH_MAX2=5000. ! clouds with depth superior to this value are suppressed
 
 
-!  Initialisation of ZBETA1 ==> I do not remember why I introduced a KLON array for beta1 !
-
-ZBETA1(:) = XBETA1
-   
 !                 Local variables, internal domain
 ! Internal Domain
 
@@ -228,24 +236,33 @@ PTHV_UP(:,:)=0.
 PBUO_INTEG=0.
 ZBUO      =0.
 
+!no ice cloud coded yet 
 PRI_UP(:,:)=0.
 PFRAC_ICE_UP(:,:)=0.
 PRSAT_UP(:,:)=PRVM(:,:) ! should be initialised correctly but is (normaly) not used
 
+
+
 ! Initialisation of environment variables at t-dt
+
 ! variables at flux level
-ZTHLM_F(:,:) = MZM_MF(KKA,KKU,KKL,PTHLM(:,:))
-ZRTM_F (:,:) = MZM_MF(KKA,KKU,KKL,PRTM(:,:))
-ZUM_F  (:,:) = MZM_MF(KKA,KKU,KKL,PUM(:,:))
-ZVM_F  (:,:) = MZM_MF(KKA,KKU,KKL,PVM(:,:))
-ZTKEM_F(:,:) = MZM_MF(KKA,KKU,KKL,PTKEM(:,:))
+ZTHLM_F(:,KKB:IKU) = 0.5*(PTHLM(:,KKB:IKU)+PTHLM(:,1:IKU-1))
+ZRTM_F (:,KKB:IKU) = 0.5*(PRTM(:,KKB:IKU)+PRTM(:,1:IKU-1))
+ZUM_F  (:,KKB:IKU) = 0.5*(PUM(:,KKB:IKU)+PUM(:,1:IKU-1))
+ZVM_F  (:,KKB:IKU) = 0.5*(PVM(:,KKB:IKU)+PVM(:,1:IKU-1))
+ZTKEM_F(:,KKB:IKU) = 0.5*(PTKEM(:,KKB:IKU)+PTKEM(:,1:IKU-1))
 
+ZTHLM_F(:,1) = ZTHLM_F(:,KKB)
+ZRTM_F (:,1) = ZRTM_F (:,KKB)
+ZUM_F(:,1)   = ZUM_F(:,KKB)
+ZVM_F(:,1)   = ZVM_F(:,KKB)
+ZTKEM_F(:,1) = ZTKEM_F(:,KKB)
 
-! This updraft is not yet ready to use scalar variables 
-!DO JSV=1,ISV
-!  IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
-!  ZSVM_F(:,:,JSV) = MZM_MF(KKA,KKU,KKL,PSVM(:,:,JSV))
-!END DO
+!DO JSV=1,ISV 
+! IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
+!   ZSVM_F(:,KKB:IKU,JSV) = 0.5*(PSVM(:,KKB:IKU,JSV)+PSVM(:,1:IKU-1,JSV))
+!   ZSVM_F(:,1,JSV)       = ZSVM_F(:,KKB,JSV) 
+!END DO  
 
 !          Initialisation of updraft characteristics 
 PTHL_UP(:,:)=ZTHLM_F(:,:)
@@ -253,7 +270,6 @@ PRT_UP(:,:)=ZRTM_F(:,:)
 PU_UP(:,:)=ZUM_F(:,:)
 PV_UP(:,:)=ZVM_F(:,:)
 PSV_UP(:,:,:)=0.
-! This updraft is not yet ready to use scalar variables 
 !IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) then
 !    PSV_UP(:,:,:)=ZSVM_F(:,:,:)
 !ENDIF
@@ -265,11 +281,17 @@ PSV_UP(:,:,:)=0.
 !PRT_UP(:,KKB) = ZRTM_F(:,KKB)+MAX(0.,MIN(ZRMAX,(PSFRV(:)/SQRT(ZTKEM_F(:,KKB)))*XALP_PERT)) 
 PTHL_UP(:,KKB)= ZTHLM_F(:,KKB)
 PRT_UP(:,KKB) = ZRTM_F(:,KKB)
+ZQT_UP(:) = PRT_UP(:,KKB)/(1.+PRT_UP(:,KKB))
+ZTHS_UP(:,KKB)=PTHL_UP(:,KKB)*(1.+XLAMBDA*ZQT_UP(:))
 
-ZTHM_F (:,:) = MZM_MF(KKA,KKU,KKL,PTHM (:,:))
-ZPRES_F(:,:) = MZM_MF(KKA,KKU,KKL,PPABSM(:,:))
-ZRHO_F (:,:) = MZM_MF(KKA,KKU,KKL,PRHODREF(:,:))
-ZRVM_F (:,:) = MZM_MF(KKA,KKU,KKL,PRVM(:,:))
+ZTHM_F (:,KKB:IKU) = 0.5*(PTHM (:,KKB:IKU)+PTHM (:,1:IKU-1))
+ZPRES_F(:,KKB:IKU) = 0.5*(PPABSM(:,KKB:IKU)+PPABSM(:,1:IKU-1))
+ZRHO_F(:,KKB:IKU)  = 0.5*(PRHODREF(:,KKB:IKU)+PRHODREF(:,1:IKU-1))
+ZRVM_F (:,KKB:IKU) = 0.5*(PRVM(:,KKB:IKU)+PRVM(:,1:IKU-1))
+ZTHM_F (:,1) = ZTHM_F (:,KKB) 
+ZPRES_F(:,1) = ZPRES_F(:,KKB)
+ZRHO_F(:,1)  = ZRHO_F(:,KKB)
+ZRVM_F(:,1)  = ZRVM_F(:,KKB)
 
 ! thetav at mass and flux levels 
 ZTHVM_F(:,:)=ZTHM_F(:,:)*((1.+ZRVORD*ZRVM_F(:,:))/(1.+ZRTM_F(:,:)))
@@ -279,7 +301,7 @@ PTHV_UP(:,:)= ZTHVM_F(:,:)
 PRV_UP (:,:)= ZRVM_F (:,:)
 
 ZW_UP2(:,:)=ZEPS
-ZW_UP2(:,KKB) = MAX(0.0001,(2./3.)*ZTKEM_F(:,KKB))
+ZW_UP2(:,KKB) = MAX(0.0001,(1./6.)*ZTKEM_F(:,KKB))
 
 ! Computation of non conservative variable for the KKB level of the updraft
 ! (all or nothing ajustement)
@@ -318,12 +340,13 @@ ZLUP(:)=MAX(ZLUP(:),1.E-10)
 ! Compute Buoyancy flux at the ground
 ZWTHVSURF(:) = (ZTHVM_F(:,KKB)/ZTHM_F(:,KKB))*PSFTH(:)+     &
                 (0.61*ZTHM_F(:,KKB))*PSFRV(:)
-
 ! Mass flux at KKB level (updraft triggered if PSFTH>0.)
-WHERE (ZWTHVSURF(:)>0.010)  ! <==  Not 0 Important to have stratocumulus !!!!!
+
+WHERE (ZWTHVSURF(:)>0.010)
   PEMF(:,KKB) = XCMF * ZRHO_F(:,KKB) * ((ZG_O_THVREF(:,KKB))*ZWTHVSURF*ZLUP)**(1./3.)
   PFRAC_UP(:,KKB)=MIN(PEMF(:,KKB)/(SQRT(ZW_UP2(:,KKB))*ZRHO_F(:,KKB)),XFRAC_UP_MAX)
-  ZW_UP2(:,KKB)=(PEMF(:,KKB)/(PFRAC_UP(:,KKB)*ZRHO_F(:,KKB)))**2
+  PEMF(:,KKB) = ZRHO_F(:,KKB)*PFRAC_UP(:,KKB)*SQRT(ZW_UP2(:,KKB))
+!  ZW_UP2(:,KKB)=(PEMF(:,KKB)/(PFRAC_UP(:,KKB)*ZRHO_F(:,KKB)))**2
   GTEST(:)=.TRUE.
 ELSEWHERE
   PEMF(:,KKB) =0.
@@ -347,14 +370,15 @@ GTESTETL(:)=.FALSE.
 
 ZW_MAX(:)      = 0.
 ZZTOP(:)       = 0.
-ZPHI(:) = 0.
+
+!GTEST(:) = (ZW_UP2(:,KKB)>ZEPS)
 
 DO JK=KKB,KKE-KKL,KKL
 
 ! IF the updraft top is reached for all column, stop the loop on levels
 
   ITEST=COUNT(GTEST)
-!  IF (ITEST==0) CYCLE  !  <== I do not remember why I removed this ... 
+!  IF (ITEST==0) CYCLE
 
 !       Computation of entrainment and detrainment with KF90
 !       parameterization in clouds and LR01 in subcloud layer
@@ -390,27 +414,29 @@ DO JK=KKB,KKE-KKL,KKL
       ZDZ(:)   = MAX(ZEPS,PZZ(:,JK+KKL)-PZZ(:,JK))
       ZTEST(:) = XA1*ZBUO(:,JK) -  XB*ZW_UP2(:,JK)
 
+!  Ancien calcul de la vitesse
+    
       ZCOE(:)      = ZDZ(:)
       WHERE (ZTEST(:)>0.)
-        ZCOE(:)    = ZDZ(:)/(1.+ ZBETA1(:))
+        ZCOE(:)    = ZDZ(:)/(1.+ XBETA1)
       ENDWHERE   
 
-!  Convective Vertical speed computation
+!  Calcul de la vitesse
 
       ZWCOE(:)         = (1.-XB*ZCOE(:))/(1.+XB*ZCOE(:))
       ZBUCOE(:)        =  2.*ZCOE(:)/(1.+XB*ZCOE(:))
 
-! Second Rachel bug correction (XA1 has been forgotten ... not yet tested ...)
-!      ZW_UP2(:,JK+KKL) = MAX(ZEPS,ZW_UP2(:,JK)*ZWCOE(:) + ZBUO(:,JK)*ZBUCOE(:) ) 
+! Second Rachel bug correction (XA1 has been forgotten)
+     
       ZW_UP2(:,JK+KKL) = MAX(ZEPS,ZW_UP2(:,JK)*ZWCOE(:) + XA1*ZBUO(:,JK)*ZBUCOE(:) )  
       ZW_MAX(:) = MAX(ZW_MAX(:), SQRT(ZW_UP2(:,JK+KKL)))
       ZWUP_MEAN(:)     = MAX(ZEPS,0.5*(ZW_UP2(:,JK+KKL)+ZW_UP2(:,JK)))
  
-!  Entrainement and detrainement
+!  Entrainement et detrainement
 
 ! First Rachel bug correction (Parenthesis around 1+beta1 ==> impact is small)   
-     PENTR(:,JK)  = MAX(0.,(ZBETA1(:)/(1.+ZBETA1(:)))*(XA1*ZBUO(:,JK)/ZWUP_MEAN(:)-XB))
-     ZDETR_BUO(:) = MAX(0., -(ZBETA1(:)/(1.+ZBETA1(:)))*XA1*ZBUO(:,JK)/ZWUP_MEAN(:))
+     PENTR(:,JK)  = MAX(0.,(XBETA1/(1.+XBETA1))*(XA1*ZBUO(:,JK)/ZWUP_MEAN(:)-XB))
+     ZDETR_BUO(:) = MAX(0., -(XBETA1/(1.+XBETA1))*XA1*ZBUO(:,JK)/ZWUP_MEAN(:))
      ZDETR_RT(:)  = XC*SQRT(MAX(0.,(PRT_UP(:,JK) - ZRTM_F(:,JK))) / MAX(ZEPS,ZRTM_F(:,JK)) / ZWUP_MEAN(:))
      PDETR(:,JK)  = ZDETR_RT(:)+ZDETR_BUO(:)
    
@@ -420,11 +446,19 @@ DO JK=KKB,KKE-KKL,KKL
      ZMIX2(:) = (PZZ(:,JK+KKL)-PZZ(:,JK))*PENTR(:,JK) !&
      ZMIX3(:) = (PZZ(:,JK+KKL)-PZZ(:,JK))*PDETR(:,JK) !&                   
                 
-     PTHL_UP(:,JK+KKL)=(PTHL_UP(:,JK)*(1.-0.5*ZMIX2(:)) + PTHLM(:,JK)*ZMIX2(:)) &
+!  Utilisation de thetaS
+     ZQTM(:) = PRTM(:,JK)/(1.+PRTM(:,JK))            
+     ZTHSM(:,JK) = PTHLM(:,JK)*(1.+XLAMBDA*ZQTM(:))
+     ZTHS_UP(:,JK+KKL)=(ZTHS_UP(:,JK)*(1.-0.5*ZMIX2(:)) + ZTHSM(:,JK)*ZMIX2(:)) &
                           /(1.+0.5*ZMIX2(:))   
+                
+!     PTHL_UP(:,JK+KKL)=(PTHL_UP(:,JK)*(1.-0.5*ZMIX2(:)) + PTHLM(:,JK)*ZMIX2(:)) &
+!                          /(1.+0.5*ZMIX2(:))   
      PRT_UP(:,JK+KKL) =(PRT_UP (:,JK)*(1.-0.5*ZMIX2(:)) + PRTM(:,JK)*ZMIX2(:))  &
                           /(1.+0.5*ZMIX2(:))
-  ENDWHERE  ! GTEST
+     ZQT_UP(:) = PRT_UP(:,JK+KKL)/(1.+PRT_UP(:,JK+KKL))
+     PTHL_UP(:,JK+KKL)=ZTHS_UP(:,JK+KKL)/(1.+XLAMBDA*ZQT_UP(:))                      
+   ENDWHERE  ! GTEST
   
 
   IF(OMIXUV) THEN
@@ -441,8 +475,6 @@ DO JK=KKB,KKE-KKL,KKL
                         /(1+0.5*ZMIX2(:))
     ENDWHERE
   ENDIF
-  
-! This updraft is not yet ready to use scalar variables  
 !  DO JSV=1,ISV 
 !     IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
 !      WHERE(GTEST) 
@@ -460,16 +492,25 @@ DO JK=KKB,KKE-KKL,KKL
           PTHL_UP(:,JK+KKL),PRT_UP(:,JK+KKL),ZTH_UP(:,JK+KKL),              &
           ZRV_UP(:),ZRC_UP(:),ZRI_UP(:),ZRSATW(:),ZRSATI(:))
   WHERE(GTEST)
-    PRC_UP(:,JK+KKL)=ZRC_UP(:)
+    ZT_UP(:) = ZTH_UP(:,JK+KKL)*PEXNM(:,JK+KKL)
+    ZCP(:) = XCPD + XCL * ZRC_UP(:)
+    ZLVOCPEXN(:)=(XLVTT + (XCPV-XCL) *  (ZT_UP(:)-XTT) ) / ZCP(:) / PEXNM(:,JK+KKL)
+    PRC_UP(:,JK+KKL)=MIN(0.5E-3,ZRC_UP(:))  ! On ne peut depasser 0.5 g/kg (autoconversion donc elimination !)
+    
+!    PTHL_UP(:,JK+KKL) = PTHL_UP(:,JK+KKL)+2200.*(ZRC_UP(:)-PRC_UP(:,JK+KKL))
+    PTHL_UP(:,JK+KKL) = PTHL_UP(:,JK+KKL)+ZLVOCPEXN(:)*(ZRC_UP(:)-PRC_UP(:,JK+KKL))
     PRV_UP(:,JK+KKL)=ZRV_UP(:)
     PRI_UP(:,JK+KKL)=ZRI_UP(:)
+    PRT_UP(:,JK+KKL)  = PRC_UP(:,JK+KKL) + PRV_UP(:,JK+KKL)
     PRSAT_UP(:,JK+KKL) = ZRSATW(:)*(1-PFRAC_ICE_UP(:,JK+KKL)) + ZRSATI(:)*PFRAC_ICE_UP(:,JK+KKL)
   ENDWHERE
   
 
 ! Compute the updraft theta_v, buoyancy and w**2 for level JK+1   
  WHERE(GTEST)
-      PTHV_UP(:,JK+KKL) = ZTH_UP(:,JK+KKL)*((1+ZRVORD*PRV_UP(:,JK+KKL))/(1+PRT_UP(:,JK+KKL)))
+!      PTHV_UP(:,JK+KKL) = PTH_UP(:,JK+KKL)*((1+ZRVORD*PRV_UP(:,JK+KKL))/(1+PRT_UP(:,JK+KKL)))
+      PTHV_UP(:,JK+KKL) = ZTH_UP(:,JK+KKL)*(1.+0.608*PRV_UP(:,JK+KKL) - PRC_UP(:,JK+KKL))
+! A corriger pour utiliser q et non r !!!!      
  ENDWHERE
 
  WHERE(GTEST) 
@@ -479,6 +520,7 @@ DO JK=KKB,KKE-KKL,KKL
 ! Updraft fraction must be smaller than XFRAC_UP_MAX
     PFRAC_UP(:,JK+KKL)=PEMF(:,JK+KKL)/(SQRT(ZW_UP2(:,JK+KKL))*ZRHO_F(:,JK+KKL))
     PFRAC_UP(:,JK+KKL)=MIN(XFRAC_UP_MAX,PFRAC_UP(:,JK+KKL))
+    PEMF(:,JK+KKL) = ZRHO_F(:,JK+KKL)*PFRAC_UP(:,JK+KKL)*SQRT(ZW_UP2(:,JK+KKL))
   ENDWHERE  
 
 ! Test if the updraft has reach the ETL
@@ -509,6 +551,7 @@ DO JK=KKB,KKE-KKL,KKL
 
 ENDDO   ! Fin de la boucle verticale 
 
+
 PW_UP(:,:)=SQRT(ZW_UP2(:,:))
 PEMF(:,KKB) =0.
 
@@ -531,7 +574,7 @@ WHERE (GWORK2)
    PFRAC_UP(:,:) = PFRAC_UP(:,:) * ZCOEF(:,:) 
 ENDWHERE
 
-IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAF_RHCJ10',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAFT_RHCJ10',1,ZHOOK_HANDLE)
 
 END SUBROUTINE COMPUTE_UPDRAFT_RHCJ10
 

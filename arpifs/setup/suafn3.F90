@@ -84,6 +84,7 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -195,6 +196,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Lifting Condensation Level','TFP_LCL ',TFP_LCL )
   CALL PRINT_TFP('Free Convection Level     ','TFP_FCL ',TFP_FCL )
   CALL PRINT_TFP('Equilibrium Level         ','TFP_EL  ',TFP_EL )
+  CALL PRINT_TFP('Convective Liquid Water...','TFP_LCONV',TFP_LCONV )
+  CALL PRINT_TFP('Convective Solid Water....','TFP_ICONV',TFP_ICONV )
+  CALL PRINT_TFP('Convective Rain...........','TFP_RCONV',TFP_RCONV )
+  CALL PRINT_TFP('Convective Snow...........','TFP_SCONV',TFP_SCONV )
   DO JVAR=1,JPOSGHG
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'GHG nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GHG(',JVAR,')'

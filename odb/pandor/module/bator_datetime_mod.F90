@@ -7,6 +7,7 @@
 ! -------- --------- --------- --------- --------- --------- --------- --------- --------- ---------
 ! History           |     0.1 | first draft
 !                   |     1.0 | adaptation for Bator uses
+!                   |     1.1 | add Diff_Date
 ! ======== ========= ========= ========= ========= ========= ========= ========= ========= =========
 
 MODULE bator_datetime_mod
@@ -18,7 +19,7 @@ USE YOMHOOK , ONLY     : lhook, Dr_Hook
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date
+PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date, Diff_Date
 PUBLIC :: TDate
 
 ! Definition du type utilisateur Date et declarations 
@@ -396,6 +397,23 @@ ELSE
 ENDIF
 
 IF (lhook) CALL dr_hook('Add_Date',1,zhook_handle)
+
+END FUNCTION
+
+
+! Difference en secondes entre deux dates
+! --------------------------------------------------------------------------------------------------
+
+FUNCTION Diff_Date(date1, date2)
+INTEGER               :: Diff_Date
+TYPE(TDate),INTENT(IN):: date1, date2
+REAL(KIND=jprb)       :: zhook_handle
+
+IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
+
+Diff_Date = date1%DateInSeconds - date2%DateInSeconds
+
+IF (lhook) CALL dr_hook('Diff_Date',1,zhook_handle)
 
 END FUNCTION
 

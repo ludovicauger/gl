@@ -48,13 +48,22 @@ SUBROUTINE ATLAS_READ(KUNIT,CDFILE,KIOMASTER,GRID_ATLAS,LDABORT)
 !   f_lon   : First longitude of the atlas grid (i.e MIN(lon), e.g -179.750 for
 !             a grid at resolution 0.25 x 0.25)
 !   d_lat   : Atlas grid resolution in the latitude direction
-!   d_lon   : Atlas grid resolution in the latitude direction
+!   d_lon   : Atlas grid resolution in the longitude direction
 !
 !   The n_rows lines starting from line 4 to the end of the file contain the
 !   atlas data. Each of these lines should have n_cols columns.
 !
-!   d_lat and d_lon can be 0: In this case the grid index (used to speed up the
-!   interpolation to the observation location) is not computed.
+!   Both d_lat and d_lon can be 0: In this case the grid index (used to speed 
+!   up the interpolation to the observation location) is not computed.
+!
+!   d_lat can be > 0 and d_lon == 0: In this case the grid index is computed but
+!   only in the lattitudinal direction. In such a case the data in the file have
+!   to be sorted in ascending lattitudes.
+!
+!   f_lat and f_lon can be -999: In this case, the smallest latitude and
+!   longitude and the bigest latitude and longitude are computed from the 
+!   atlas data. Consequently, the grid index is allocated at the appropriate
+!   size. f_lat and f_lon should be set to -999 for limited area atlases.
 !
 !   If valid d_lat, d_lon, f_lat, and f_lon are provided, the index
 !   is automatically computed at the end of this subroutine. In such a case, the
@@ -71,6 +80,8 @@ SUBROUTINE ATLAS_READ(KUNIT,CDFILE,KIOMASTER,GRID_ATLAS,LDABORT)
 
 ! Modifications :
 ! -------------
+!   05-Mar-2012 LF Meunier   Handle grid index for limited area atlases (f_lat,
+!                            f_lon can be -999)
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -79,7 +90,6 @@ USE PARKIND1 , ONLY : JPIM,   JPRB
 USE YOMEMIS  , ONLY : ATLAS_GRIDDEF
 !INTF_OFF
 USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP0   , ONLY : MYPROC
@@ -100,6 +110,7 @@ TYPE(ATLAS_GRIDDEF), INTENT(INOUT)  :: GRID_ATLAS
 ! ----------------------------------------------------------------------------
 
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRB)                 :: GRID_BOUNDS_MIN(2), GRID_BOUNDS_MAX(2)
 CHARACTER(LEN=LEN(CDFILE)+4)    :: CLFILE
 LOGICAL                         :: LLFILEOK = .FALSE.
 LOGICAL                         :: LLGRID = .FALSE.
@@ -121,7 +132,6 @@ IF (LHOOK) CALL DR_HOOK('ATLAS_READ',0,ZHOOK_HANDLE)
 
 IF ( KIOMASTER > NPROC ) THEN
   IIOTASK = MOD(KIOMASTER,NPROC) + 1
-  WRITE (NULOUT,*) 'ATLAS_READ: KIOMASTER > NPROC : automaticaly changed to ', IIOTASK
 ELSE
   IIOTASK = KIOMASTER
 ENDIF
@@ -134,15 +144,13 @@ IF ( MYPROC == IIOTASK ) THEN
   INQUIRE( FILE = TRIM(CLFILE), EXIST = LLFILEOK)
 
   IF( LLFILEOK ) THEN
-    WRITE(NULOUT, FMT='(A,A)') 'Reading emissivity atlas from binary file ', TRIM(CLFILE)
     OPEN(KUNIT,STATUS='OLD',FILE=TRIM(CLFILE),ACTION='READ',FORM='UNFORMATTED')
     READ(KUNIT) GRID_ATLAS%n_cols,GRID_ATLAS%n_rows
-    READ(KUNIT) GRID_ATLAS%f_lat,GRID_ATLAS%f_lon
+    READ(KUNIT) GRID_ATLAS%f_lat_0,GRID_ATLAS%f_lon_0
     READ(KUNIT) GRID_ATLAS%d_lat,GRID_ATLAS%d_lon
     ALLOCATE(GRID_ATLAS%atlas(GRID_ATLAS%n_cols,GRID_ATLAS%n_rows))
     READ(KUNIT) GRID_ATLAS%atlas
     CLOSE(KUNIT)
-    WRITE(NULOUT, FMT='(A,A,A)') 'Read emissivity atlas ',TRIM(CDFILE),': OK'
   ENDIF
 
 !*  1.3 Attempt to read an ascii file
@@ -153,15 +161,13 @@ IF ( MYPROC == IIOTASK ) THEN
     INQUIRE( FILE = TRIM(CLFILE), EXIST = LLFILEOK)
 
     IF( LLFILEOK ) THEN
-      WRITE(NULOUT, FMT='(A,A)') 'Reading emissivity atlas from ascii file ', TRIM(CLFILE)
       OPEN(KUNIT,STATUS='OLD',FILE=TRIM(CLFILE),ACTION='READ')
       READ(KUNIT,*) GRID_ATLAS%n_cols,GRID_ATLAS%n_rows
-      READ(KUNIT,*) GRID_ATLAS%f_lat,GRID_ATLAS%f_lon
+      READ(KUNIT,*) GRID_ATLAS%f_lat_0,GRID_ATLAS%f_lon_0
       READ(KUNIT,*) GRID_ATLAS%d_lat,GRID_ATLAS%d_lon
       ALLOCATE(GRID_ATLAS%atlas(GRID_ATLAS%n_cols,GRID_ATLAS%n_rows))
       READ(KUNIT,*) GRID_ATLAS%atlas
       CLOSE(KUNIT)
-      WRITE(NULOUT, FMT='(A,A,A)') 'Read emissivity atlas ',TRIM(CDFILE),': OK'
     ENDIF
 
   ENDIF
@@ -181,27 +187,65 @@ IF ( MYPROC == IIOTASK ) THEN
 
 !* 2. Build the grid index
 
-    LLGRID = (GRID_ATLAS%d_lat > 0._JPRB .AND. GRID_ATLAS%d_lon > 0._JPRB)
+    LLGRID = (GRID_ATLAS%d_lat > 0._JPRB)
 
     IF (LLGRID) THEN
 
-      GRID_ATLAS%n_lat = NINT(180._JPRB/GRID_ATLAS%d_lat)
-      GRID_ATLAS%n_lon = NINT(360._JPRB/GRID_ATLAS%d_lon)
+      IF (GRID_ATLAS%f_lat_0 > -900._JPRB .AND. GRID_ATLAS%f_lon_0 > -900._JPRB) THEN
+        ! Global grid dimensions
+        GRID_ATLAS%f_lat = GRID_ATLAS%f_lat_0
+        GRID_ATLAS%f_lon = GRID_ATLAS%f_lon_0
+        GRID_ATLAS%n_lat = CEILING((90._JPRB-GRID_ATLAS%f_lat)/GRID_ATLAS%d_lat)
+        GRID_ATLAS%n_lon = NINT(360._JPRB/GRID_ATLAS%d_lon)
+      ELSE
+        ! Compute the dimensions of the grid
+        GRID_BOUNDS_MIN = MINVAL(GRID_ATLAS%atlas(1:2,:),DIM=2)
+        GRID_BOUNDS_MAX = MAXVAL(GRID_ATLAS%atlas(1:2,:),DIM=2)
+        GRID_ATLAS%f_lon = GRID_BOUNDS_MIN(1)
+        GRID_ATLAS%f_lat = GRID_BOUNDS_MIN(2)
+        IF (GRID_ATLAS%d_lon > 0._JPRB) THEN
+          GRID_ATLAS%n_lon = NINT((GRID_BOUNDS_MAX(1)-GRID_BOUNDS_MIN(1)) / &
+                                  & GRID_ATLAS%d_lon) + 1
+        ENDIF
+        GRID_ATLAS%n_lat = NINT((GRID_BOUNDS_MAX(2)-GRID_BOUNDS_MIN(2)) / &
+                                & GRID_ATLAS%d_lat) + 1
+      ENDIF
+
+      ! Index dimension for a partial index
+      IF (GRID_ATLAS%d_lon <= 0._JPRB) THEN
+        GRID_ATLAS%n_lon = 1_JPIM
+      ENDIF
 
       ALLOCATE(GRID_ATLAS%index(GRID_ATLAS%n_lat,GRID_ATLAS%n_lon))
-
       GRID_ATLAS%index(:,:) = 0_JPIM
 
-      DO JEMIS=1,SIZE(GRID_ATLAS%atlas,2)
-        JLAT = NINT((GRID_ATLAS%atlas(2,JEMIS)-GRID_ATLAS%f_lat) / GRID_ATLAS%d_lat) + 1
-        if (JLAT < 1_JPIM) JLAT = 1_JPIM
-        if (JLAT > GRID_ATLAS%n_lat) JLAT = GRID_ATLAS%n_lat
-        JLON = NINT((GRID_ATLAS%atlas(1,JEMIS)-GRID_ATLAS%f_lon) / GRID_ATLAS%d_lon) + 1
-        JLON = 1_JPIM + MODULO(JLON - 1_JPIM,GRID_ATLAS%n_lon)
-        GRID_ATLAS%index(JLAT,JLON) = JEMIS
-        ! PRINT *,'J=',JEMIS,'LAT=',GRID_ATLAS%atlas(2,JEMIS),JLAT,&
-          ! &'LON=',GRID_ATLAS%atlas(1,JEMIS),JLON
-      ENDDO
+      IF (GRID_ATLAS%d_lon <= 0._JPRB) THEN
+        ! Generate a latitude only index
+        DO JEMIS=1,SIZE(GRID_ATLAS%atlas,2)
+          JLAT = NINT((GRID_ATLAS%atlas(2,JEMIS)-GRID_ATLAS%f_lat) / GRID_ATLAS%d_lat) + 1
+          JLAT = MAX(JLAT, 1_JPIM)
+          JLAT = MIN(JLAT, GRID_ATLAS%n_lat)
+          ! For a given latitude, record the index of the first element
+          IF (GRID_ATLAS%index(JLAT,1_JPIM) == 0_JPIM) THEN
+            GRID_ATLAS%index(JLAT,1_JPIM) = JEMIS
+          ENDIF
+        ENDDO
+      
+      ELSE
+        ! Generate a full lat/lon index
+        !CDIR NODEP
+        DO JEMIS=1,SIZE(GRID_ATLAS%atlas,2)
+          JLAT = NINT((GRID_ATLAS%atlas(2,JEMIS)-GRID_ATLAS%f_lat) / GRID_ATLAS%d_lat) + 1
+          JLAT = MAX(JLAT, 1_JPIM)
+          JLAT = MIN(JLAT, GRID_ATLAS%n_lat)
+          JLON = NINT((GRID_ATLAS%atlas(1,JEMIS)-GRID_ATLAS%f_lon) / GRID_ATLAS%d_lon) + 1
+          JLON = 1_JPIM + MODULO(JLON - 1_JPIM,GRID_ATLAS%n_lon)
+          ! The nodep compiler directive imply that there is only one line
+          ! for a given latitude (if not the result is unpredicatable)...
+          GRID_ATLAS%index(JLAT,JLON) = JEMIS
+        ENDDO
+     
+      ENDIF 
 
     ENDIF !LLGRID
 

@@ -23,7 +23,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
                        & NbTempMaxLevels,TempSondOrTraj, &
-                       & LPERTOBS, NMEMBER
+                       & LPERTOBS, NMEMBER, SATMINALTI
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -173,6 +173,9 @@ SUBROUTINE bator_initloc
 ! niveaux paob
   PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
 
+! altitude minimale pour un satellite (m)
+  SATMINALTI = 90000._JPRB
+
 ! init pointeurs fichier oulan
   NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
   NCILBO   =    5  ! longueur d'un wagon (nb valeurs)
@@ -242,7 +245,7 @@ SUBROUTINE bator_initloc
 
   ECTERO(:,:,:,:) = RABSO
   Z_VAL=8.0_JPRB * RG
-! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 à 5 pour satob  cf ecrerrstat
+! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 ï¿½ 5 pour satob  cf ecrerrstat
 ! SYNOP : variables initialisees 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
   ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
@@ -887,8 +890,8 @@ SUBROUTINE bator_initdate
 !  D. Puech   CNRM/GMAP/AAD    03/2005
 !       initialisation des dates
 !  F. Guillaume : fichier ficdate obligatoire
-!                 rajout de la différence de temps du centre
-!                 du slot / début du slot en secondes
+!                 rajout de la diffï¿½rence de temps du centre
+!                 du slot / dï¿½but du slot en secondes
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: j, iret
@@ -991,15 +994,23 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('airs')
         knbw   = 324
         kilsup =  11
+        kilw   =  7
       CASE ('aqua', 'amsua')
         knbw   = 15
         kilsup = 10
+        kilw   =  7
+      CASE ('saphir')
+        knbw   =  6
+        kilsup = 10
+        kilw   =  7
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
+        kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
         kilsup =  10
+        kilw   =  7
       CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
         kilw   = 17
@@ -1017,12 +1028,14 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('hirs')
         knbw   = 19
         kilsup = 10
+        kilw   =  7
       CASE ('geowind')
         knbw   = 2
         kilsup = 14
       CASE ('sev')
         knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9
+        kilw   = 7
       CASE ('gpsro') ! Allow for a maximum of 'NbMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
@@ -1031,9 +1044,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('ssmi')
         knbw   =  7
         kilsup = 10
+        kilw   =  7
       CASE ('ssmis')
         knbw   = 24
         kilsup = 10
+        kilw   =  7
       CASE ('radarv')
         knbw   =      3
         kilw   =     12
@@ -1042,9 +1057,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  12
+        kilw   =  7
       CASE ('cris')
         knbw   =  TS_CRIS(-1)%t_select%nbchannels
         kilsup =  12
+        kilw   =  7
       CASE ('aeolus') !TOCH
         kcoobs = naeolus_hdrperbrc
         knbw   = naeolus_variable !* kcoobs !TOCH
@@ -1101,9 +1118,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('sev')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE ('sevb')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))

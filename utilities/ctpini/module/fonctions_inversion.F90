@@ -61,10 +61,12 @@ CONTAINS
     ! lecture des coordonnees de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv, &
      & lonmin_surv,lonmax_surv,latmin_calc,latmax_calc,lonmin_calc,lonmax_calc)
-
+    WRITE(81,*) 'size(NLOEN)=',size(NLOEN)
+    WRITE(81,*) 'NLOEN=',NLOEN
     ! calcul de theta
     DO JLEV=1,NFLEVL
-       DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE BULL     DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,SIZE(PLONG,2)
           DO JLON=1,NLOEN(JGL)
              ZTHETA(JLON,JGL,JLEV)=ZT(JLON,JGL,JLEV)*(ZPRE(JLON,JGL,JLEV)*ZUSRATM)**(-RKAPPA)
           ENDDO
@@ -75,22 +77,20 @@ CONTAINS
     ZPMO(:)=0._JPRB
     DO JLEV=1,NFLEVL
        INOMBR=0
-       DO JGL=1,SIZE(NLOEN)
-!!          IF(PLATI(1,JGL) < latmax_calc) THEN
-!!             IF(PLATI(1,JGL) > latmin_calc) THEN
-                DO JLON=1,NLOEN(JGL)
-                 IF(PLATI(JLON,JGL) < latmax_calc) THEN
-                  IF(PLATI(JLON,JGL) > latmin_calc) THEN
-                   IF(PLONG(JLON,JGL) < lonmax_calc) THEN
-                      IF(PLONG(JLON,JGL) > lonmin_calc) THEN
+! ON ENLEVE POUR PORTAGE BULL       DO JGL=1,SIZE(NLOEN)
+         DO JGL=1,SIZE(PLONG,2)
+          DO JLON=1,NLOEN(JGL)
+             IF(PLATI(JLON,JGL) < latmax_calc) THEN
+               IF(PLATI(JLON,JGL) > latmin_calc) THEN
+                 IF(PLONG(JLON,JGL) < lonmax_calc) THEN
+                   IF(PLONG(JLON,JGL) > lonmin_calc) THEN
                          INOMBR=INOMBR+1
                          ZTMO(JLEV)=ZTMO(JLEV)+ ZTHETA(JLON,JGL,JLEV)
                          ZPMO(JLEV)=ZPMO(JLEV)+ ZPRE  (JLON,JGL,JLEV)
-                      ENDIF
                    ENDIF
-!!                ENDDO
+                 ENDIF
+               ENDIF
              ENDIF
-          ENDIF
        ENDDO
        ENDDO
        ZTMO(JLEV)=ZTMO(JLEV)/FLOAT(INOMBR)
@@ -100,6 +100,7 @@ CONTAINS
     DO JLEV=2,NFLEVL - 1
        ZSTAM(JLEV)=( ZTMO(JLEV-1)-ZTMO(JLEV+1) )/&
             &(ZPMO(JLEV-1)-ZPMO(JLEV+1))
+!!        ZSTAM(JLEV)=0.
     ENDDO
     ! aux bord on reproduit les couches adjacentes
     ZSTAM(1)=ZSTAM(2)
@@ -110,24 +111,6 @@ CONTAINS
        WRITE(81,*) 'TEMPE MOYENNE     ',ZTMO
        WRITE(81,*) 'PRESSION MOYENNE  ',ZPMO
     ENDIF
-!
-! On fait un test avec une stabilite moyenne sur toute la verticale
-!    ZSTAM2=0._JPRB
-!    DO JLEV=1,NFLEVL
-!       ZSTAM2=ZSTAM2+ZSTAM1(JLEV)/NFLEVL
-!    ENDDO
-
-!    DO JLEV=1,NFLEVL
-!       ZSTAM(JLEV)=ZSTAM2
-!       WRITE(81,*) 'STABILITE MOYENNE=', ZSTAM(JLEV)
-!    ENDDO
-
-
-
-!     DO JLEV=1,NFLEVL
-!        ZSTAM(JLEV)=ZSTAM1(JLEV)
-!     ENDDO
-
 
 
 
@@ -180,77 +163,75 @@ CONTAINS
     ! on ramene le champ fourni a 850hPa
     ! lecture de la condition limite pour la zone consideree
     IF( ILIMIT == 1 ) THEN
-    DO JGL=1,SIZE(NLOEN)
-             DO JLON=1,NLOEN(JGL)
-               IF(PLATI(JLON,JGL) >= latmin)THEN
-                IF(PLATI(JLON,JGL) <= latmax)THEN
-                 IF(PLONG(JLON,JGL) >= lonmin) THEN
-                   IF(PLONG(JLON,JGL) <= lonmax) THEN
-                      DO JLEV=SIZE(RANCIEN,3),2,-1
-                         IF (ZPRE(JLON,JGL,JLEV).GE.85000.AND.ZPRE(JLON,JGL,JLEV-1).LE.85000) THEN
-                            ZALFA=(ZPRE(JLON,JGL,JLEV-1)-85000)/(ZPRE(JLON,JGL,JLEV-1)-ZPRE(JLON,JGL,JLEV))
-                            ZBETA=1.0-ZALFA
-                            RANCIEN850(JLON,JGL)=ZALFA*RANCIEN(JLON,JGL,JLEV)+ZBETA*RANCIEN(JLON,JGL,JLEV-1)
-                           IF (RANCIEN850(JLON,JGL).LE.0.) THEN
-                            WRITE(81,*)'ZALFA,ZBETA,RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV=',ZALFA,ZBETA, &
-                            & RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV
-                           ENDIF
+! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+    DO JGL=1,SIZE(PLONG,2)
+       DO JLON=1,NLOEN(JGL)
+          IF(PLATI(JLON,JGL) >= latmin)THEN
+            IF(PLATI(JLON,JGL) <= latmax)THEN
+              IF(PLONG(JLON,JGL) >= lonmin) THEN
+                IF(PLONG(JLON,JGL) <= lonmax) THEN
+                  DO JLEV=SIZE(RANCIEN,3),2,-1
+                     IF (ZPRE(JLON,JGL,JLEV).GE.85000.AND.ZPRE(JLON,JGL,JLEV-1).LE.85000) THEN
+                     ZALFA=(ZPRE(JLON,JGL,JLEV-1)-85000)/(ZPRE(JLON,JGL,JLEV-1)-ZPRE(JLON,JGL,JLEV))
+                     ZBETA=1.0-ZALFA
+                     RANCIEN850(JLON,JGL)=ZALFA*RANCIEN(JLON,JGL,JLEV)+ZBETA*RANCIEN(JLON,JGL,JLEV-1)
+                     IF (RANCIEN850(JLON,JGL).LE.0.) THEN
+                     WRITE(81,*)'ZALFA,ZBETA,RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV=',ZALFA,ZBETA, &
+                   & RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV
+                     ENDIF
 
-                         IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-                         IF(PLATI(JLON,JGL) <= latmax_surv)THEN
+                     IF(PLATI(JLON,JGL) >= latmin_surv)THEN
+      	               IF(PLATI(JLON,JGL) <= latmax_surv)THEN
                          IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                         IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                               WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RANCIEN850(JLON,JGL),JLEV,RANCIEN(JLON,JGL,JLEV), &
-                               & RANCIEN(JLON,JGL,JLEV-1),ZPRE(JLON,JGL,JLEV),ZPRE(JLON,JGL,JLEV-1)
+                           IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
+                           WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RANCIEN850(JLON,JGL),JLEV,RANCIEN(JLON,JGL,JLEV), &
+                         & RANCIEN(JLON,JGL,JLEV-1),ZPRE(JLON,JGL,JLEV),ZPRE(JLON,JGL,JLEV-1)
+                           ENDIF
                          ENDIF
-                         ENDIF
-                         ENDIF
-                         ENDIF
-
-                         ENDIF
-
-                      ENDDO
-                   ENDIF
+                       ENDIF
+                     ENDIF
+                     ENDIF
+                  ENDDO
                 ENDIF
+              ENDIF
+            ENDIF
           ENDIF
-       ENDIF
-    ENDDO
-    ENDDO
+        ENDDO
+      ENDDO
     ELSE
 
-         DO JGL=1,SIZE(NLOEN)
-             DO JLON=1,NLOEN(JGL)
-                IF(PLATI(JLON,JGL) >= latmin)THEN
-                  IF(PLATI(JLON,JGL) <= latmax)THEN
-                    IF(PLONG(JLON,JGL) >= lonmin) THEN
-                       IF(PLONG(JLON,JGL) <= lonmax) THEN
-                          RANCIEN850(JLON,JGL)=ZPMER(JLON,JGL)
-                       ENDIF
-                    ENDIF
+! ON ENLEVE POUR PORTAGE         DO JGL=1,SIZE(NLOEN)
+      DO JGL=1,SIZE(PLONG,2)
+         DO JLON=1,NLOEN(JGL)
+            IF(PLATI(JLON,JGL) >= latmin)THEN
+              IF(PLATI(JLON,JGL) <= latmax)THEN
+                IF(PLONG(JLON,JGL) >= lonmin) THEN
+                  IF(PLONG(JLON,JGL) <= lonmax) THEN
+                     RANCIEN850(JLON,JGL)=ZPMER(JLON,JGL)
                   ENDIF
                 ENDIF
-             ENDDO
-           ENDDO
-
+              ENDIF
+            ENDIF
+         ENDDO
+      ENDDO
     ENDIF
 
-    DO JGL=1,SIZE(NLOEN)
-        DO JLON=1,NLOEN(JGL)
+! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+    DO JGL=1,SIZE(PLONG,2)
+       DO JLON=1,NLOEN(JGL)
 
-           IF (RANCIEN850(JLON,JGL).LE.0.) THEN
-              IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
-                 IF( ILIMIT == 1 ) THEN
-                   RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
-                 ELSE
-                   RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)-(-ZPRE(JLON,JGL,NFLEVL)+85000.)/1.3
-                 ENDIF
-              ENDIF
-           ENDIF
+          IF (RANCIEN850(JLON,JGL).LE.0.) THEN
+             IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
+                IF( ILIMIT == 1 ) THEN
+                  RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
+                ELSE
+                  RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)-(-ZPRE(JLON,JGL,NFLEVL)+85000.)/1.3
+                ENDIF
+             ENDIF
+          ENDIF
 
-        ENDDO
+       ENDDO
     ENDDO
-
-
 
     ! preparation selon la condition limite
     IF( ILIMIT == 1 ) THEN
@@ -275,36 +256,37 @@ CONTAINS
        READ(59,*)
     ENDDO
     ! lecture de la condition limite pour la zone consideree
-    DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+    DO JGL=1,SIZE(PLONG,2)
        !WRITE(81,*) "LAT min, max et consideree :", latmin,latmax,PLATI(1,JGL)
-             DO JLON=1,NLOEN(JGL)
-              IF(PLATI(JLON,JGL) >= latmin)THEN
-               IF(PLATI(JLON,JGL) <= latmax)THEN
-                IF(PLONG(JLON,JGL) >= lonmin) THEN
-                   IF(PLONG(JLON,JGL) <= lonmax) THEN
-                      ! lecture du champ original
-                      READ(58,*) ral,rbl,RNOUVO(JLON,JGL)
-                      READ(59,*) ral,rbl,ROLDO(JLON,JGL)
-                      IF (ZCOEF < 0) THEN
-                      RNOUVO(JLON,JGL)=RANCIEN850(JLON,JGL)+(RNOUVO(JLON,JGL)-ROLDO(JLON,JGL))
-                      IF(ABS(RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL)).LE.0.01) THEN
-                         RNOUVO(JLON,JGL)=RANCIEN850(JLON,JGL)
-                      ENDIF
-
-                      RNOUVO1(JLON,JGL)=RANCIEN850(JLON,JGL)
-                      RNOUVO2(JLON,JGL)=RNOUVO(JLON,JGL)-ROLDO(JLON,JGL)
-                      ENDIF
-                      ! calcul de la difference des deux etats
-                      IF( ILIMIT == 1 ) THEN
-                         RANO(JLON,JGL)=RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL)
-                      ELSE
-                         RANO(JLON,JGL)=0.568*(RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL))
-                      ENDIF
+       DO JLON=1,NLOEN(JGL)
+          IF(PLATI(JLON,JGL) >= latmin)THEN
+            IF(PLATI(JLON,JGL) <= latmax)THEN
+              IF(PLONG(JLON,JGL) >= lonmin) THEN
+                IF(PLONG(JLON,JGL) <= lonmax) THEN
+                ! lecture du champ original
+                READ(58,*) ral,rbl,RNOUVO(JLON,JGL)
+                READ(59,*) ral,rbl,ROLDO(JLON,JGL)
+                IF (ZCOEF < 0) THEN
+                   RNOUVO(JLON,JGL)=RANCIEN850(JLON,JGL)+(RNOUVO(JLON,JGL)-ROLDO(JLON,JGL))
+                   IF(ABS(RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL)).LE.0.01) THEN
+                      RNOUVO(JLON,JGL)=RANCIEN850(JLON,JGL)
                    ENDIF
+
+                   RNOUVO1(JLON,JGL)=RANCIEN850(JLON,JGL)
+                   RNOUVO2(JLON,JGL)=RNOUVO(JLON,JGL)-ROLDO(JLON,JGL)
                 ENDIF
+                ! calcul de la difference des deux etats
+                IF( ILIMIT == 1 ) THEN
+                  RANO(JLON,JGL)=RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL)
+                ELSE
+                  RANO(JLON,JGL)=0.568*(RNOUVO(JLON,JGL)-RANCIEN850(JLON,JGL))
+                ENDIF
+                ENDIF
+              ENDIF
+            ENDIF
           ENDIF
-       ENDIF
-    ENDDO
+       ENDDO
     ENDDO
     ! fermeture des fichiers
     CLOSE(58)
@@ -315,59 +297,62 @@ CONTAINS
        WRITE(68,*)"#GEO"
        WRITE(68,*)"#FORMAT LLV"
        WRITE(68,*)"#DATA"
-       DO JGL=1,SIZE(NLOEN)
-             DO JLON=1,NLOEN(JGL)
-              IF(PLATI(JLON,JGL) >= latmin)THEN
+! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,SIZE(PLONG,2)
+          DO JLON=1,NLOEN(JGL)
+             IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
-                IF(PLONG(JLON,JGL) >= lonmin) THEN
+                 IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
-                    WRITE(68,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO(JLON,JGL)
+                   WRITE(68,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO(JLON,JGL)
                    ENDIF
                  ENDIF
-                ENDIF
                ENDIF
-              ENDDO
-        ENDDO
-        CLOSE(68)
-        OPEN(unit=69,file="TANCIEN850.geo",form="FORMATTED")
-        WRITE(69,*)"#GEO"
-        WRITE(69,*)"#FORMAT LLV"
-        WRITE(69,*)"#DATA"
-        DO JGL=1,SIZE(NLOEN)
-             DO JLON=1,NLOEN(JGL)
-              IF(PLATI(JLON,JGL) >= latmin)THEN
+             ENDIF
+          ENDDO
+       ENDDO
+       CLOSE(68)
+       OPEN(unit=69,file="TANCIEN850.geo",form="FORMATTED")
+       WRITE(69,*)"#GEO"
+       WRITE(69,*)"#FORMAT LLV"
+       WRITE(69,*)"#DATA"
+! ON ENLEVE POUR PORTAGE        DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,SIZE(PLONG,2)
+          DO JLON=1,NLOEN(JGL)
+             IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
-                IF(PLONG(JLON,JGL) >= lonmin) THEN
+                 IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
-                    WRITE(69,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO1(JLON,JGL)
+                   WRITE(69,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO1(JLON,JGL)
                    ENDIF
                  ENDIF
-                ENDIF
                ENDIF
-              ENDDO
-        ENDDO
-        CLOSE(69)
-        OPEN(unit=70,file="TANO.geo",form="FORMATTED")
-        WRITE(70,*)"#GEO"
-        WRITE(70,*)"#FORMAT LLV"
-        WRITE(70,*)"#DATA"
-        DO JGL=1,SIZE(NLOEN)
-             DO JLON=1,NLOEN(JGL)
-              IF(PLATI(JLON,JGL) >= latmin)THEN
+             ENDIF
+          ENDDO
+       ENDDO
+       CLOSE(69)
+       OPEN(unit=70,file="TANO.geo",form="FORMATTED")
+       WRITE(70,*)"#GEO"
+       WRITE(70,*)"#FORMAT LLV"
+       WRITE(70,*)"#DATA"
+! ON ENLEVE POUR PORTAGE        DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,SIZE(PLONG,2)
+          DO JLON=1,NLOEN(JGL)
+             IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
-                IF(PLONG(JLON,JGL) >= lonmin) THEN
+                 IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
                    WRITE(70,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO2(JLON,JGL)
                    ENDIF
                  ENDIF
-                ENDIF
                ENDIF
-              ENDDO
-        ENDDO
-        CLOSE(70)
+             ENDIF
+          ENDDO
+       ENDDO
+       CLOSE(70)
 
 
-     ENDIF
+    ENDIF
 
 
 
@@ -377,21 +362,19 @@ CONTAINS
     ! affichage des valeurs de tests
     IF (LVERBOSE) THEN
        WRITE(81,*) "PLATI PLONG RNOUVO RANCIEN850 RANO"
-       DO JGL=1,SIZE(NLOEN)
-!          IF(PLATI(1,JGL) >= latmin_surv)THEN
-!             IF(PLATI(1,JGL) <= latmax_surv)THEN
-                DO JLON=1,NLOEN(JGL)
-                   IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-                    IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                      IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                         WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RNOUVO(JLON,JGL),RANCIEN850(JLON,JGL),RANO(JLON,JGL)
-                      ENDIF
+! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,SIZE(PLONG,2)
+          DO JLON=1,NLOEN(JGL)
+             IF(PLATI(JLON,JGL) >= latmin_surv)THEN
+               IF(PLATI(JLON,JGL) <= latmax_surv)THEN
+                 IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
+                   IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
+                     WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RNOUVO(JLON,JGL),RANCIEN850(JLON,JGL),RANO(JLON,JGL)
                    ENDIF
-!                ENDDO
+                 ENDIF
+               ENDIF
              ENDIF
-          ENDIF
-       ENDDO
+          ENDDO
        ENDDO
     ENDIF
 
@@ -1126,7 +1109,9 @@ CONTAINS
 
     ! lecture de l'ancien et du nouveau Phi
     ICOMPT=0
-    DO JGL=1,SIZE(NLOEN)
+!! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+!       DO JGL=1,800
+       DO JGL=1,size(PLONG,2)
        DO JLON=1,NLOEN(JGL)
           IF(PLATI(JLON,JGL) >= latmin)THEN
              IF(PLATI(JLON,JGL) <= latmax)THEN
@@ -1145,9 +1130,6 @@ CONTAINS
                       ENDIF
                       IF (ZCOEF < 0) THEN
                       ZTROPO_APRES(JLON,JGL)=ZTROPO(JLON,JGL)
-!                      IF (ABS(ZTROPO(JLON,JGL)-REDTRO(JLON,JGL)).LE.1000.) THEN
-!                         ZTROPO(JLON,JGL)=REDTRO(JLON,JGL)
-!                      ENDIF
                       ZTROPO(JLON,JGL)=ZTROPO_INIT(JLON,JGL)+(ZTROPO(JLON,JGL)- REDTRO(JLON,JGL))
                       IF (ABS(ZTROPO(JLON,JGL)-ZTROPO_INIT(JLON,JGL)).LE.1.E-6) THEN
 
@@ -1173,7 +1155,8 @@ CONTAINS
     ENDDO
 
     ! lecture de l'ancien et du nouveau Phi
-    DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+    DO JGL=1,size(PLONG,2)
        DO JLON=1,NLOEN(JGL)
           IF(PLATI(JLON,JGL) >= latmin)THEN
              IF(PLATI(JLON,JGL) <= latmax)THEN
@@ -1195,7 +1178,8 @@ CONTAINS
        WRITE(69,*)"#GEO"
        WRITE(69,*)"#FORMAT LLV"
        WRITE(69,*)"#DATA"
-       DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
+        DO JGL=1,SIZE(PLONG,2)
           DO JLON=1,NLOEN(JGL)
              IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
@@ -1216,7 +1200,8 @@ CONTAINS
        WRITE(70,*)"#GEO"
        WRITE(70,*)"#FORMAT LLV"
        WRITE(70,*)"#DATA"
-       DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,size(PLONG,2)
           DO JLON=1,NLOEN(JGL)
              IF(PLATI(JLON,JGL) >= latmin)THEN
                IF(PLATI(JLON,JGL) <= latmax)THEN
@@ -1234,7 +1219,8 @@ CONTAINS
 
 
 
-       DO JGL=1,SIZE(NLOEN)
+! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
+       DO JGL=1,size(PLONG,2)
        DO JLON=1,NLOEN(JGL)
                   IF(PLATI(JLON,JGL) >= latmin_surv)THEN
                      IF(PLATI(JLON,JGL) <= latmax_surv)THEN

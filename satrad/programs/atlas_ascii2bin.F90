@@ -60,6 +60,7 @@ TYPE(ATLAS_GRIDDEF)           :: GRID_ATLAS
 
 #include "atlas_read.intfb.h"
 #include "atlas_write.intfb.h"
+#include "atlas_print_info.intfb.h"
 
 ! ----------------------------------------------------------------------------
 
@@ -76,6 +77,8 @@ ELSE
   CALL GETARG(2,CLATLAS)
 
   CALL ATLAS_READ(INUNIT,CLATLAS,0_jpim,GRID_ATLAS,.TRUE.)
+
+  CALL ATLAS_PRINT_INFO(CLATLAS,0_jpim,GRID_ATLAS)
 
   CALL ATLAS_WRITE(OUTUNIT,CLATLAS,0_jpim,GRID_ATLAS)
 

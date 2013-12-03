@@ -1535,8 +1535,10 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZPRESF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,YLGEMSPROF5,&
          & ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,&
          & ZXPP,ZTBTOT)
-        IF(SATGRP_TABLE(IGRP)%cld_rtcalc_assim) ZXPP(:,:,1) = ZTBTOT
-        ZXPP(:,:,1) = ZTBTOT
+        IF (LECMWF) THEN
+          IF(SATGRP_TABLE(IGRP)%cld_rtcalc_assim) ZXPP(:,:,1) = ZTBTOT
+          ZXPP(:,:,1) = ZTBTOT
+        ENDIF
       ELSE
         CALL RADTRTL(ICOEF,ISENSOR,KDLEN,ILEN,IMXCOUNT,ICOUNTA,ZRCH,    &
          & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,ZOROG5,       &
@@ -1545,9 +1547,10 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,                    &
          & ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,   &
          & ZXPP,ZTBTOT)
-        IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
-        IF((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI) ZXPP(:,:,1) = ZTBTOT
       ENDIF
+
+      IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
+      IF((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI) ZXPP(:,:,1) = ZTBTOT
 
       !------------------------------------------------------------------!
       DO JOBS=1,ILEN                                                   !

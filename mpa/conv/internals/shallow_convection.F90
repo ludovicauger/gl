@@ -88,6 +88,7 @@
 !!         "        01/01/02 Apply conservation correction
 !!   F Bouyssel     05/11/08 Modifications for reproductibility
 !!   E. Bazile      20/07/09 Input of TKECLS.
+!!   F. Bouyssel    08/11/13 Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -413,6 +414,7 @@ CALL CONVECT_TRIGGER_SHAL(  ITEST, KLEV,                              &
                             ZSTHLCL, ZSTLCL, ZSRVLCL, ZSWLCL, ZSZLCL, &
                             ZSTHVELCL, ISLCL, ISDPL, ISPBL, GTRIG1    )
 !
+
 DEALLOCATE( ZPRES )
 DEALLOCATE( ZZ )
 DEALLOCATE( ZTH )
@@ -716,7 +718,8 @@ ENDIF
 !
           ! Compute vertical integrals - Fluxes
 !
-  JKM = MAXVAL( ICTL(:) )
+  !JKM = MAXVAL( ICTL(:) )
+  JKM = IKE
   ZWORK2(:) = 0.
   ZWORK2B(:) = 0.
   DO JK = IKB+1, JKM
@@ -815,7 +818,8 @@ ENDIF
 !
           ! Compute vertical integrals
 !
-    JKM = MAXVAL( ICTL(:) )
+    !JKM = MAXVAL( ICTL(:) )
+    JKM = IKE
     DO JN = 1, KCH1
       IF(JN < NSV_LGBEG .OR. JN>NSV_LGEND-1) THEN ! no correction for xy lagrangian variables
         ZWORK3(:,JN) = 0.

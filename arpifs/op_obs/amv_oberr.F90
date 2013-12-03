@@ -46,7 +46,8 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 !
 !     K. Salonen      11/03/2013 : Criterion to limit the magnitude of the AMV error due to error in height assignment
 !                                  Updated default values for tracking and heigth errors    
-!
+!     LF. Meunier     26/08/2013 : Disabling the observation error assigmnent
+!                                  at Meteo-France
 !----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -58,6 +59,7 @@ USE YOMDB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
 USE YOMANCS  , ONLY : NMDI
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -234,26 +236,31 @@ DO JOBS = 1,KLEN
 ! Calculate uncertainty due to pressure variation
 
   LLHEROK=.TRUE.
-  DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-    IF(ROBODY(IBODY,MDBVNM) == NVNUMB(1))THEN      ! U
-!      Combine tracking and height assignment error for U and store in ROBODY(IBODY,MDBFOE)
-       ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_U**2)
-    ELSEIF(ROBODY(IBODY,MDBVNM) == NVNUMB(2))THEN  ! V
-!      Combine tracking and height assignment error for V and store in ROBODY(IBODY,MDBFOE)
-       ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_V**2)
-    ELSE
-      CYCLE
-    ENDIF
+
+  IF (LECMWF) THEN
+
+    DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(1))THEN      ! U
+  !      Combine tracking and height assignment error for U and store in ROBODY(IBODY,MDBFOE)
+         ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_U**2)
+      ELSEIF(ROBODY(IBODY,MDBVNM) == NVNUMB(2))THEN  ! V
+  !      Combine tracking and height assignment error for V and store in ROBODY(IBODY,MDBFOE)
+         ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_V**2)
+      ELSE
+        CYCLE
+      ENDIF
 
 
-! Check for cases for which error due to p uncertainty is large
-! If error due to error in height is larger than four times the tracking error for u or for v, observation is rejected
+  ! Check for cases for which error due to p uncertainty is large
+  ! If error due to error in height is larger than four times the tracking error for u or for v, observation is rejected
 
-    IF(ZHEIGHTE_U > 4.*ZTRACKE .OR. ZHEIGHTE_V > 4.*ZTRACKE)THEN
-       LLHEROK=.FALSE.
-    ENDIF
+      IF(ZHEIGHTE_U > 4.*ZTRACKE .OR. ZHEIGHTE_V > 4.*ZTRACKE)THEN
+         LLHEROK=.FALSE.
+      ENDIF
 
-  ENDDO
+    ENDDO
+
+  ENDIF
 
   IF(.NOT.LLHEROK)THEN
     DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1

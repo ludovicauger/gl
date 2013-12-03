@@ -630,15 +630,9 @@ DO JOBS = 1,ILEN
 
   ZOBALT=ROBHDR(JOBS,MDBALT)
   IF(ZOBALT == RMDI .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)) THEN
-!*AF 30/10/12 do not put it back to ODB (forbidden to change original data...)    ROBHDR(JOBS,MDBALT) = ZOROG5(JOBS)/RG
     ZOROGOB(JOBS) = ZOROG5(JOBS)
     ZORDIF(JOBS)  = 0.0_JPRB
   ELSEIF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
-    ZOROGOB(JOBS) = RMDI
-    ZORDIF(JOBS)  = 0.0_JPRB
-  ELSEIF (.NOT.( LECMWF ) .AND. IOBSTYPE == NSATEM) THEN
-    ! In order to avoid incorrect surface pressure interpolation
-    ROBHDR(JOBS,MDBALT) = RMDI
     ZOROGOB(JOBS) = RMDI
     ZORDIF(JOBS)  = 0.0_JPRB
   ELSE
@@ -1160,7 +1154,7 @@ IF(LLRAD1C) THEN
 
 !*          5.4.7 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSMI,AMSRE,TMI
 
-    IF((ISUR_M >= 10 .AND. ISUR_M <= 12) &
+    IF(LECMWF .AND. (ISUR_M >= 10 .AND. ISUR_M <= 12) &
      &   .AND. (     ISENSOR == MSENSOR_SSMI  &
      &          .OR. ISENSOR == MSENSOR_AMSRE &
      &          .OR. ISENSOR == MSENSOR_TMI )     ) THEN
@@ -1186,20 +1180,7 @@ IF(LLRAD1C) THEN
         ENDIF
       ENDDO
     ENDIF
-    ! MF change : we need to enable SSMIS over sea-ice.
-    IF( .NOT. LECMWF .AND. &
-      & (ISUR_M == 10 .OR. ISUR_M == 11 .OR. ISUR_M == 13) .AND. ISENSOR == MSENSOR_SSMIS ) THEN
 
-      DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-        IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-        ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-        IF(      ( ICHAN <= 4 .AND. ISUR_M >= 11 ) &     ! AMSUA-like channels
-         & .OR. ( ICHAN >= 8 .AND. ICHAN <= 18 ) )  THEN! SSMI-like channels
-          ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-          ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%DATUM_REDUNDANT)
-        ENDIF
-      ENDDO
-    ENDIF
 !*          5.4.9 REJECT SEVIRI DATA CONSIDERING CLOUD PRODUCTS FROM CMS
 
     IF( ISENSOR == MSENSOR_MSG_HR ) THEN
@@ -1349,12 +1330,12 @@ IF(LLRAD1C) THEN
        & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
        & POBS=ZOBS, PTAUSFC=ZTAUSFC, PVAROUT=ZVAROUT, YDGEMSPROF=YLGEMSPROF5)
 
-      IF ((LCO2_DIAG_AIRS.AND.(ISENSOR == MSENSOR_AIRS)).OR.&
-       & (LCO2_DIAG_IASI.AND.(ISENSOR == MSENSOR_IASI))) THEN
-        ZEFF_PTOP(:,3)=ZCTOP_TOVS5
-        ZEFF_NE(:,3)=  ZCAMT_TOVS5
-      ENDIF
+    ENDIF
 
+    IF ((LCO2_DIAG_AIRS.AND.(ISENSOR == MSENSOR_AIRS)).OR.&
+     & (LCO2_DIAG_IASI.AND.(ISENSOR == MSENSOR_IASI))) THEN
+      ZEFF_PTOP(:,3)=ZCTOP_TOVS5
+      ZEFF_NE(:,3)=  ZCAMT_TOVS5
     ENDIF
 
 !*          7.2.8 Estimation of Jacobian peak level
@@ -2128,16 +2109,19 @@ IF(LLRAD1C) THEN
                     ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%CONTAM_CLD_FLAG)
                   ENDIF
                 ENDIF
+
                 IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                  SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
-                  SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
-                  IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR.&
+                  IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (ZLS5(JOBS) >= 0.1_JPRB) .OR.&
                    & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
                     ! Nothing, we are in the case we do not want to modify anything
+                    SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)= 500._JPRB
+                    SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)= 0._JPRB
                   ELSE
+                    SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
+                    SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
                     IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
                       ! White-list activation of cloud-affected radiance
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG) 
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
                     ENDIF
                   ENDIF

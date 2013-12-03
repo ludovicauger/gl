@@ -70,6 +70,7 @@
 !!      Original    26/03/96
 !!   Peter Bechtold 15/11/96 change for enthalpie, r_c + r_i tendencies
 !!      Tony Dore   14/10/96 Initialise local variables
+!!      F Bouyssel  08/11/13 Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -206,7 +207,8 @@ IIE    = KLON
 IKB    = 1 + JCVEXB
 IKS    = KLEV
 IKE    = KLEV - JCVEXT
-JKMAX  = MAXVAL( KCTL(:) )
+!JKMAX  = MAXVAL( KCTL(:) )
+JKMAX=IKE
 !
 !
 !*       2.     Save initial mass flux values to be used in adjustment procedure
@@ -226,7 +228,8 @@ PWSUB(:,:) = 0.
 !
 ZADJMAX(:) = 1000.
 IWORK1(:) = ILCL(:)
-JKP = MINVAL( KDPL(:) )
+!JKP = MINVAL( KDPL(:) )
+JKP=IKB
 DO JK = JKP, IKE
   DO JI = 1, IIE
     IF( JK > KDPL(JI) .AND. JK <= IWORK1(JI) ) THEN
@@ -473,7 +476,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
                                   * EXP( ( 3374.6525 / ZTELCL(:) - 2.5403 )  &
                                   * ZWORK3(:) * ( 1. + 0.81 * ZWORK3(:) ) )
 !
-      DO JK = MINVAL( ILCL(:) ), JKMAX
+      DO JK = IKB, JKMAX
         JKP = JK - 1
         DO JI = 1, IIE
           ZWORK4(JI) = 1.
@@ -532,7 +535,7 @@ DO JITER = 1, 4  ! Enter adjustment loop to assure that all CAPE is
                                          PUMF, ZUMF, PUER, ZUER, PUDR, ZUDR    )
 !
 !
-      IF ( COUNT( GWORK1(:) ) == 0 ) EXIT ! exit big adjustment iteration loop
+      !IF ( COUNT( GWORK1(:) ) == 0 ) EXIT ! exit big adjustment iteration loop
                                           ! when all columns have reached
                                           ! desired degree of stabilization.
 !

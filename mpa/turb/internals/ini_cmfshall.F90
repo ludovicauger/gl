@@ -1,7 +1,7 @@
 !     ######spl
         SUBROUTINE INI_CMFSHALL(PALP_PERT,PABUO,PBENTR,PBDETR,PCMF,PENTR_MF,PCRAD_MF,PENTR_DRY,&
  &          PDETR_DRY,PDETR_LUP,PKCF_MF,PKRC_MF,PTAUSIGMF,PPRES_UV,PFRAC_UP_MAX,&
- &          PALPHA_MF,PSIGMA_MF,PA1,PB,PC,PBETA1)
+ &          PALPHA_MF,PSIGMA_MF,PA1,PB,PC,PBETA1,PR,PLAMBDA)
         USE PARKIND1, ONLY : JPRB
         USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       #######################
@@ -66,6 +66,8 @@ REAL,   INTENT(IN)   :: PA1
 REAL,   INTENT(IN)   :: PB
 REAL,   INTENT(IN)   :: PC
 REAL,   INTENT(IN)   :: PBETA1   
+REAL,   INTENT(IN)   :: PR   
+REAL,   INTENT(IN)   :: PLAMBDA   
 
 !
 !  ---------------------------------------------------------------------------
@@ -102,6 +104,14 @@ XA1    =  PA1       !  Value Rio et al 2010
 XB     =  PB        !  Value Rio et al 2010
 XC     =  PC        !  Value Rio et al 2010
 XBETA1 =  PBETA1    !  Value Rio et al 2010
+
+!  Parameters for closure assumption of Hourdin et al 2002
+
+XR = PR            ! Aspect ratio of updraft
+
+!  Thermodynamic parameter
+
+XLAMBDA = PLAMBDA         ! Lambda to compute ThetaS1 from ThetaL
 
 IF (LHOOK) CALL DR_HOOK('INI_CMFSHALL',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CMFSHALL

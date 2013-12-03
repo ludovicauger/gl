@@ -1,8 +1,9 @@
 !     ######spl
-      SUBROUTINE ARP_SHALLOW_MF(KIDIA,KFDIA,KLON,KTDIA,KLEV,TSPHY,PZZ,PZZF,PR,PCP, &
+      SUBROUTINE ARP_SHALLOW_MF(KIDIA,KFDIA,KLON,KTDIA,KLEV,PIMPL,TSPHY,PZZ,PZZF,PR,PCP, &
+                               & CMF_UPDRAFT,CMF_CLOUD,LMIXUV, &
                                & PU, PV, PT,PQV,PQL,PQI,PQR,PQS,PTKE,PAPRSF, &
                                & PDELP,PDIFTQ,PDIFTS,PSTRTU,PSTRTV,PSFTH,PSFRV,&
-                               & PRODTH_CVPP,PQLI,PNEB)
+                               & PRODTH_CVPP,PQLI,PNEB,KNLAB,PMF_UP)
 
 
 !     ##########################################################################
@@ -71,9 +72,15 @@ INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels (bottom of atmosphere in ARP)
 INTEGER,                  INTENT(IN)   :: KTDIA    !Top of atmosphere in ARPEGE
 REAL,                     INTENT(IN)   :: TSPHY   ! Time step
+REAL,                     INTENT(IN)   :: PIMPL
 
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
+CHARACTER (LEN=4), INTENT(IN)   :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
+CHARACTER (LEN=4), INTENT(IN)   :: CMF_CLOUD    ! Type of statistical cloud scheme
+LOGICAL,                        INTENT(IN)   :: LMIXUV    ! True if mixing of momentum
+
+!REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,0:KLEV), INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PR   ! Air gaz constant
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PCP  ! Cp
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PU
@@ -96,6 +103,9 @@ REAL, DIMENSION(KLON,0:KLEV),   INTENT(INOUT)   :: PSTRTV
 REAL, DIMENSION(KLON,0:KLEV),   INTENT(INOUT)   :: PRODTH_CVPP
 REAL, DIMENSION(KLON,KLEV)  ,   INTENT(INOUT)   :: PQLI
 REAL, DIMENSION(KLON,KLEV)  ,   INTENT(INOUT)   :: PNEB
+INTEGER, DIMENSION(KLON,KLEV),  INTENT(INOUT)   :: KNLAB
+
+REAL, DIMENSION(KLON,0:KLEV),   INTENT(OUT)   :: PMF_UP   
 
 !
 ! normal surface fluxes of theta and Rv
@@ -129,13 +139,13 @@ REAL,DIMENSION(KIDIA:KFDIA,KLEV+2) :: ZEMF,ZDETR,ZENTR
 
 
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   :: ZDZZ,ZZZ,ZTHETA,ZEXNER,ZHRO,ZHRODJ,ZHRODREF
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   :: ZDUDT_TURB,ZDVDT_TURB,ZDRTDT_TURB,ZDTHLDT_TURB
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,5) :: ZRM
 REAL, DIMENSION(KIDIA:KFDIA)          ::  ZSFTH,ZSFRV
 
-REAL          ::  ZIMPL        ! degree of implicitness
 REAL          ::  ZINVG, ZDT, ZEMF_MAX, ZTDCP, ZVMD
 
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,1) ::  ZSVM, ZSVDT_MF
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,1) ::  ZSVM, ZDSVDT_TURB, ZSVDT_MF
 
 CHARACTER (LEN=4) :: HMF_UPDRAFT, HMF_CLOUD
 
@@ -181,19 +191,12 @@ REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZZZF
 !  Controle :
 
 
-CALL INI_CST
-CALL INI_CMFSHALL
-
-
 ! Avec inversion des boucles
 IKA=1        ! <== Bottom index of array
 IKB=2        ! <== Physical bottom
 IKE=KLEV+1   ! <== Physical top
 IKU=KLEV+2   ! <== Top index of array
 IKL=1        ! <== Loop increment to go from top to bottom
-
-!write(6,*) 'KLON : ',KLON,'  KIDIA : ',KIDIA,'  KFDIA : ',KFDIA
-!CALL FLUSH(6)
 
 IIB=KIDIA
 IIE=KFDIA
@@ -207,11 +210,6 @@ ZINVG = 1./RG
 !*       2.   INITIALISATION
 
 !             ---------------
-
-
-
-
-ZIMPL=1.
 
 ! tableau a recalculer a chaque pas de temps
 ! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'�paisseur de la couche)
@@ -237,6 +235,8 @@ DO JK = IKB , IKE+1
     ZZZ(JL,JK) = PZZ(JL,IKK)*ZINVG
   ENDDO
 ENDDO
+
+
 DO JL = IIB,IIE
   ZZZ(JL,1) = 2*ZZZ(JL,2)-ZZZ(JL,3)
 ENDDO
@@ -264,26 +264,30 @@ DO JL = IIB,IIE
    DO JK = IKB , IKE, IKL
       IKK = IKE + 1 - JK
       ZEXNER(JL,JK)=(ZAPRSF(JL,JK)/RATM)**RKAPPA
-      ZTHETA(JL,JK)=MIN(350.,PT(JL,IKK)/MAX(1.E-15,ZEXNER(JL,JK)))   ! <== Pose probleme
-!      ZTHETA(JL,JK)=PT(JL,IKK)/ZEXNER(JL,JK)
+      ZTHETA(JL,JK)=PT(JL,IKK)/ZEXNER(JL,JK)   
       ZHRO(JL,JK)=ZAPRSF(JL,JK)/(PT(JL,IKK)*PR(JL,IKK))
       ZQDM(JL,JK)=(1.-PQV(JL,IKK)-PQL(JL,IKK)-PQI(JL,IKK)-PQR(JL,IKK)-PQS(JL,IKK))
-!      ZQDM(JL,JK)=1.-PQV(JL,IKK)
+
       ZHRODREF(JL,JK)=ZHRO(JL,JK)*ZQDM(JL,JK)
       ZHRODJ(JL,JK)=PDELP(JL,IKK)*ZINVG
-      ZRM(JL,JK,1)=PQV(JL,IKK)/(1.-PQV(JL,IKK))
-      ZRM(JL,JK,2)=PQL(JL,IKK)/(1.-PQL(JL,IKK))
-      ZRM(JL,JK,3)=PQR(JL,IKK)/(1.-PQR(JL,IKK))
-      ZRM(JL,JK,4)=PQI(JL,IKK)/(1.-PQI(JL,IKK))
-      ZRM(JL,JK,5)=PQS(JL,IKK)/(1.-PQS(JL,IKK))
+      ZRM(JL,JK,1)=PQV(JL,IKK)/ZQDM(JL,JK)
+      ZRM(JL,JK,2)=PQL(JL,IKK)/ZQDM(JL,JK)
+      ZRM(JL,JK,3)=PQR(JL,IKK)/ZQDM(JL,JK)
+      ZRM(JL,JK,4)=PQI(JL,IKK)/ZQDM(JL,JK)
+      ZRM(JL,JK,5)=PQS(JL,IKK)/ZQDM(JL,JK)
 
-      ZDPSG(JL,JK) = PDELP(JL,IKK)/RG
+      ZDPSG(JL,JK) = MAX(1.E-15,PDELP(JL,IKK)/RG)
 
 !  Copy KLEV array into KLEV+2 array, or how to spend cpu time unnecessarily but that's the arome physics rule !
    ENDDO
 ENDDO
 
-!stop
+ZDUDT_TURB(KIDIA:KFDIA,:)   = 0.
+ZDVDT_TURB(KIDIA:KFDIA,:)   = 0.
+ZDRTDT_TURB(KIDIA:KFDIA,:)  = 0.
+ZDTHLDT_TURB(KIDIA:KFDIA,:) = 0.
+ZDSVDT_TURB(KIDIA:KFDIA,:,:)= 0.
+
  ZAPRSF  (KIDIA:KFDIA,IKB-IKL)     = ZAPRSF  (KIDIA:KFDIA,IKB)
  ZAPRSF  (KIDIA:KFDIA,IKE+IKL)     = ZAPRSF  (KIDIA:KFDIA,IKE)
  ZTKE    (KIDIA:KFDIA,IKB-IKL)     = ZTKE    (KIDIA:KFDIA,IKB)
@@ -316,23 +320,39 @@ ENDDO
  ZRM     (KIDIA:KFDIA,IKE+IKL,5)   = ZRM     (KIDIA:KFDIA,IKE,5)
  ZSVM    (KIDIA:KFDIA,IKB-IKL,:)   = ZSVM    (KIDIA:KFDIA,IKB,:)
  ZSVM    (KIDIA:KFDIA,IKE+IKL,:)   = ZSVM    (KIDIA:KFDIA,IKE,:)
+ ZDUDT_TURB(KIDIA:KFDIA,IKB-IKL)   = ZDUDT_TURB(KIDIA:KFDIA,IKB)   
+ ZDUDT_TURB(KIDIA:KFDIA,IKE+IKL)   = ZDUDT_TURB(KIDIA:KFDIA,IKE)  
+ ZDVDT_TURB(KIDIA:KFDIA,IKB-IKL)   = ZDVDT_TURB(KIDIA:KFDIA,IKB)    
+ ZDVDT_TURB(KIDIA:KFDIA,IKE+IKL)   = ZDVDT_TURB(KIDIA:KFDIA,IKE)  
+ ZDTHLDT_TURB(KIDIA:KFDIA,IKB-IKL) = ZDTHLDT_TURB(KIDIA:KFDIA,IKB)  
+ ZDTHLDT_TURB(KIDIA:KFDIA,IKE+IKL) = ZDTHLDT_TURB(KIDIA:KFDIA,IKE)  
+ ZDRTDT_TURB(KIDIA:KFDIA,IKB-IKL)  = ZDRTDT_TURB(KIDIA:KFDIA,IKB)  
+ ZDRTDT_TURB(KIDIA:KFDIA,IKE+IKL)  = ZDRTDT_TURB(KIDIA:KFDIA,IKE)  
+ ZDSVDT_TURB(KIDIA:KFDIA,IKB-IKL,:)= ZDSVDT_TURB(KIDIA:KFDIA,IKB,:)
+ ZDSVDT_TURB(KIDIA:KFDIA,IKE+IKL,:)= ZDSVDT_TURB(KIDIA:KFDIA,IKE,:)
 
 DO JL = IIB,IIE
   ZSFTH(JL) = -PSFTH(JL)/ZHRO(JL,IKB)/RCPD
   ZSFRV(JL) = -PSFRV(JL)/ZHRO(JL,IKB)
 ENDDO
 
-
-HMF_UPDRAFT = 'EDKF'
-HMF_CLOUD   = 'DIRE'
 LLOMIXUV    = .TRUE.
+HMF_UPDRAFT =  CMF_UPDRAFT
+HMF_CLOUD   =  CMF_CLOUD
+LLOMIXUV    =  LMIXUV
 LLONOMIXLG  = .FALSE.
 ISV_LGBEG   =  0
 ISV_LGEND   =  0
 ITCOUNT     =  1
-ZDT         =  TSPHY/2.
+ZDT         =  TSPHY
 
-ZIMPL=1.
+
+!  Mise � 0 des tendances 
+
+ZDUDT_MF(:,:)   = 0.
+ZDVDT_MF(:,:)   = 0.
+ZDTHLDT_MF(:,:) = 0.
+ZDRTDT_MF(:,:)  = 0.
 
 !------------------------------------------------------------------------------
 !
@@ -353,7 +373,7 @@ ZIMPL=1.
   CALL SHALLOW_MF(KKA=IKA,KKU=IKU,KKL=IKL,KRR=IKR,KRRL=IKRL,KRRI=IKRI,   &
        HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,HFRAC_ICE='N',OMIXUV=LLOMIXUV,     &
        ONOMIXLG=LLONOMIXLG,KSV_LGBEG=ISV_LGBEG,KSV_LGEND=ISV_LGEND,      &
-      PIMPL_MF=ZIMPL, PTSTEP=ZDT, PTSTEP_MET=ZDT, PTSTEP_SV=ZDT,                       &
+      PIMPL_MF=PIMPL, PTSTEP=ZDT, PTSTEP_MET=ZDT, PTSTEP_SV=ZDT,                       &
       PDZZ=ZDZZ,PZZ=ZZZ,                                                 &
       PRHODJ=ZHRODJ,PRHODREF=ZHRODREF,                                   &
       PPABSM=ZAPRSF,PEXNM=ZEXNER,                                        &
@@ -370,7 +390,6 @@ ZIMPL=1.
       KKLCL=IKLCL,KKETL=IKETL,KKCTL=IKCTL )
 
 
-!stop
 !  Conversion des tendances de theta en tendance de cpT
 !  et conversion en qi en multipliant par qd
 ! Puis calcul des flux
@@ -404,7 +423,6 @@ DO JL = IIB,IIE
    ENDDO
 ENDDO
 
-
 ZRC_UP(:,:) = ZRC_UP(:,:)*ZFRAC_UP(:,:)
 ZRI_UP(:,:) = ZRI_UP(:,:)*ZFRAC_UP(:,:)
 PRODTH_CVPP(:,:) = 0.
@@ -419,12 +437,15 @@ DO JL = IIB,IIE
       PDIFTS(JL,IKK) = PDIFTS(JL,IKK) + ZFH_MF(JL,JK)
       PSTRTU(JL,IKK) = PSTRTU(JL,IKK) + ZFU_MF(JL,JK)
       PSTRTV(JL,IKK) = PSTRTV(JL,IKK) + ZFV_MF(JL,JK)
-!     PRODTH_CVPP(JL,IKK) = ZFLXZTHVMF(JL,JK)
       PRODTH_CVPP(JL,IKK) = RG/ZTHETA(JL,JK)*ZFLXZTHVMF(JL,JK)
-      PQLI(JL,IKK)    = ZRC_MF(JL,JK)+ZRI_MF(JL,JK) ! with HFRAC_ICE='N', ZRI_MF=0
-      PNEB(JL,IKK)    = ZCF_MF(JL,JK)
+
+! Shallow cloud information     
+      PQLI  (JL,IKK) =  (ZRC_MF(JL,JK)+ZRI_MF(JL,JK))/(1.+ZRT_UP(JL,JK)) ! with HFRAC_ICE='N', ZRI_MF=0
+      KNLAB (JL,IKK) =  INT(MAX(0.,SIGN(1.,PQLI(JL,IKK)-1.E-8)))
+      PNEB  (JL,IKK) =  ZCF_MF(JL,JK) 
+      PMF_UP(JL,IKK) = -ZEMF(JL,JK)/ZHRODREF(JL,JK) ! <== On ne sort pas le flux de masse mais
+!                                                    ! ce dont on aura besoin dans ACDIFV1 !!!!!!!
    ENDDO
 ENDDO
-
 
 END SUBROUTINE ARP_SHALLOW_MF

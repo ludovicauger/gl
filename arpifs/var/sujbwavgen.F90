@@ -880,8 +880,10 @@ DO j=1,INFCDIFFS
       IF (NPSP==1) ZSP2MEM(:,:,j)   = &
                 & ZSP2MEM(:,:,j)  - ZSPAVG2(:,:)
     ENDIF
-    CALL CVARGPTL ('S',0,ZSP3MEM(:,:,:,j), &
-               & ZSP2MEM(:,:,j),JB_STRUCT%JB_DATA%SPJB%SP1D)
+    JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEM(:,:,:,j)
+    IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2MEM(:,:,j)
+    CALL CVARGPTL ('S',0,JB_STRUCT%JB_DATA%SPJB%SP3D, &
+               & JB_STRUCT%JB_DATA%SPJB%SP2D,JB_STRUCT%JB_DATA%SPJB%SP1D)
   ENDIF
 ENDDO
 

@@ -132,5 +132,7 @@ VIEWS=\
 	update_hprior_120
 	obsort_gnssro_body \
 	obsort_hdr2gnssro_body \
-	obsort_hdr2scatt_body
+	obsort_hdr2scatt_body \
+	matchup_gbrad \
+	matchup_raingg
 

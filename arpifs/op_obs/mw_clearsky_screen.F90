@@ -4,8 +4,8 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !              parameters for microwave sounders.
 !
 !              The routine fills ODB columns like lwp_obs or scatterindex
-!              columns for AMSU-A, -B, MHS, and ATMS, but for now it 
-!              performs quality control (ie data rejections) only for ATMS.
+!              columns for AMSU-A, -B, MHS, and ATMS. At the end, calls the
+!              QC subroutines
 
 !  Niels Bormann        ECMWF   11/11/2011
 
@@ -17,10 +17,14 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !     KSENSOR - Sensor ID
 !     PZEANG - Zenith angle [deg]
 !     PLS5 - Land/sea mask
+!     PLS5 - Sea-ice mask
+!     PLS5 - Surface temperature
 !
 !**   MODIFICATIONS
 !     -------------
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
+!     LF. Meunier   26-Aug-2013 QC decisions moved to other routines
+!     LF. Meunier   21-Nov-2013 Use of mwave_lwp & new scattering module
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -29,11 +33,12 @@ USE YOMDB
 
 USE YOMANCS  , ONLY : RMDI, RADIANS
 USE YOMCT0   , ONLY : LECMWF
-USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSATS  , ONLY : MSENSOR_AMSUA, MSENSOR_ATMS, MSENSOR_AMSUB, MSENSOR_MHS,&
- &                    MSENSOR_MWHS, MSENSOR_MWTS, MSENSOR_CHANCOUNT
+ &                    MSENSOR_MWHS, MSENSOR_MWTS, MSENSOR_SSMIS, &
+ &                    MSENSOR_CHANCOUNT
+USE GET_SCATTIDXCOEFF_MIX, ONLY : YSCATTCOEFF, GET_SCATTIDXCOEFF
 
 !----------------------------------------------------------------------
 
@@ -56,10 +61,14 @@ INTEGER(KIND=JPIM) :: JBODY
 INTEGER(KIND=JPIM) :: ICHAN
 REAL(KIND=JPRB) :: ZOBS(MSENSOR_CHANCOUNT(KSENSOR))
 REAL(KIND=JPRB) :: ZFGDEP(MSENSOR_CHANCOUNT(KSENSOR))
+REAL(KIND=JPRB) :: ZBIAS(MSENSOR_CHANCOUNT(KSENSOR))
 REAL(KIND=JPRB) :: ZD0, ZD1, ZD2
 REAL(KIND=JPRB) :: ZCTHETA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "mw_clearsky_screen_ecdecis.intfb.h"
+#include "mw_clearsky_screen_mfdecis.intfb.h"
 
 #include "fcobs.func.h"
 #include "openmp_obs.h"
@@ -70,7 +79,7 @@ IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_SCREEN',0,ZHOOK_HANDLE)
 
 ZOBS    = RMDI
 ZFGDEP  = RMDI
-JREJECT = -1
+ZBIAS   = RMDI
 
 ! Put observations in handy array
 
@@ -80,6 +89,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
   IF(ICHAN > 0 .AND. ICHAN <= MSENSOR_CHANCOUNT(KSENSOR))THEN
     ZOBS(ICHAN)   = ROBODY(JBODY,MDBVAR)
     ZFGDEP(ICHAN) = ROBODY(JBODY,MDBOMF)
+    ZBIAS(ICHAN)  = ROBODY(JBODY,MDBTORBA)
   ENDIF
 ENDDO
 
@@ -102,85 +112,10 @@ SELECT CASE (KSENSOR)
   CASE (MSENSOR_AMSUA)
 
     ! Calculate scatter index
-
-    IF(ZOBS(1) /= RMDI .AND. ZOBS(15) /= RMDI)THEN
-      SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = ZOBS(1)-ZOBS(15)
-    ENDIF
+    CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
     ! Calculate liquid water path over open sea
-
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(      ZOBS(1) /= RMDI      .AND. ZOBS(2) /= RMDI &
-       & .AND. ZOBS(1) < 285.0_JPRB .AND. ZOBS(2) < 285.0_JPRB)THEN
-
-        ZCTHETA=COS(PZENANG * RADIANS)
-        ZD0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
-        ZD1  =  0.754_JPRB
-        ZD2  = -2.265_JPRB
-
-        SATHDR(KOBS,MDB_LWP_OBS) = &
-         &                 ZCTHETA * (ZD0 + ZD1 * LOG(285.0_JPRB - ZOBS(1)) &
-         &                               + ZD2 * LOG(285.0_JPRB - ZOBS(2)))
-
-      ENDIF
-    ENDIF
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-    ! Channel 3 is used for this over sea, channel 4 over land/sea-ice
-
-    IF(PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH)THEN
-      ! Over land/seaice
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(ZFGDEP(4)) > 0.7_JPRB)THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        IF(ABS(ZFGDEP(4)) > 0.7_JPRB)THEN
-          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ENDIF
-    ELSE
-      ! Over sea/water
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ENDIF
-    ENDIF
-
-    ! Reject if LWP is too large (over open sea)
-
-    IF(SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN
-      IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.3_JPRB )THEN
-        JREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ENDIF
-
-    ! Reject if scatter index is too large (over snow-free land)    
-
-    IF(PLS5 > 0.5_JPRB)THEN
-      ! The following lines are adapted from the old surface classifications,
-      ! and are intended to identify snow-free surfaces
-      IF(ZOBS(1) /= RMDI .AND. ZOBS(2) /= RMDI .AND. ZOBS(3) /= RMDI &
-       &  .AND. ( ZOBS(1) - ZOBS(2) <= 1.0_JPRB .OR. ZOBS(15) >= 230.0_JPRB) &
-       &  .AND. ( ZOBS(1) >= 258.0_JPRB) &
-       &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 3.0_JPRB)THEN
-        JREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ENDIF
-
+    CALL CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
   ! MHS/AMSUB
   !================================================
@@ -188,34 +123,8 @@ SELECT CASE (KSENSOR)
   CASE (MSENSOR_MHS, MSENSOR_AMSUB)
 
     ! Calculate scatter index (not currently used for QC)
+    CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
-    IF(ZOBS(1) /= RMDI .AND. ZOBS(2) /= RMDI)THEN
-      IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-        ! Open water
-        SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = ZOBS(1)-ZOBS(2) &
-         &   - (-46.94_JPRB + 0.248_JPRB * PZENANG)
-
-      ELSE 
-        ! Land or sea-ice (coefs still to be calculated)
-        SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = ZOBS(1)-ZOBS(2)
-      ENDIF
-    ENDIF
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(PLS5 < RLSTH_EMIS .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
-      ! Use channel 1 for QC over sea-ice
-      IF(ABS(ZFGDEP(1)) > 5.0_JPRB)THEN
-        JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ELSE
-      ! Otherwise channel 2
-      IF(ABS(ZFGDEP(2)) > 5.0_JPRB)THEN
-        JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF      
-    ENDIF
 
   ! ATMS--------------------------------------
   !================================================
@@ -238,151 +147,31 @@ SELECT CASE (KSENSOR)
     ENDDO
 
     ! Calculate scatter indeces
-
-    ! 23 vs 165 GHz
-    IF(ZOBS(1) /= RMDI .AND. ZOBS(17) /= RMDI)THEN
-      IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN 
-        SATHDR(KOBS,MDB_SCATTERINDEX_23_165) = ZOBS(1)-ZOBS(17) &
-         &  - (-101.7_JPRB + 0.465_JPRB * PZENANG)
-      ELSE
-        SATHDR(KOBS,MDB_SCATTERINDEX_23_165) = ZOBS(1)-ZOBS(17)
-      ENDIF
-    ELSE
-      SATHDR(KOBS,MDB_SCATTERINDEX_23_165) = RMDI
-    ENDIF
-
-    ! 88 vs 165 GHz
-    IF(ZOBS(16) /= RMDI .AND. ZOBS(17) /= RMDI)THEN
-      IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-        SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = ZOBS(16)-ZOBS(17) &
-         &   - (-46.94_JPRB + 0.248_JPRB * PZENANG)
-      ELSE
-        SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = ZOBS(16)-ZOBS(17)
-      ENDIF
-    ELSE
-      SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = RMDI
-    ENDIF
-
-    ! 23 vs 88 GHz
-    IF(ZOBS(1) /= RMDI .AND. ZOBS(16) /= RMDI)THEN
-      SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = ZOBS(1)-ZOBS(16)
-    ELSE
-      SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = RMDI
-    ENDIF
+    CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
     ! Calculate liquid water path over open sea
+    CALL CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(      ZOBS(1) /= RMDI      .AND. ZOBS(2) /= RMDI &
-       & .AND. ZOBS(1) < 285.0_JPRB .AND. ZOBS(2) < 285.0_JPRB)THEN
-
-        ZCTHETA=COS(PZENANG * RADIANS)
-        ZD0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
-        ZD1  =  0.754_JPRB
-        ZD2  = -2.265_JPRB
-
-        SATHDR(KOBS,MDB_LWP_OBS) = &
-         &                 ZCTHETA * (ZD0 + ZD1 * LOG(285.0_JPRB - ZOBS(1)) &
-         &                               + ZD2 * LOG(285.0_JPRB - ZOBS(2)))
-
-      ENDIF
-    ENDIF
-
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-    ! Currently over all surfaces, even though for land & seaice
-    ! this will be pretty poor, as the emissivity estimation has
-    ! not been done yet.
-
-    IF(ZFGDEP(3) /= RMDI)THEN
-      IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-        JREJECT(1:5)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(16:17) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-      IF(ABS(ZFGDEP(3)) > 5.0_JPRB)THEN
-        JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(18:22) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ELSE
-      JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
-      JREJECT(16:22) = ND1EVENT%BAD_PRACTICE     
-    ENDIF
-
-    ! Reject if LWP is too large (over open sea)
-
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.12_JPRB )THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(16:18) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-        IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.15_JPRB )THEN
-          JREJECT(8) = ND1EVENT%CONTAM_CLD_FLAG
-          IF(.NOT.LECMWF)THEN
-            JREJECT(19:20) = ND1EVENT%CONTAM_CLD_FLAG
-          ENDIF
-        ENDIF
-      ELSE
-        JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
-        JREJECT(16:18) = ND1EVENT%BAD_PRACTICE
-        IF(.NOT.LECMWF)THEN
-          JREJECT(19:20) = ND1EVENT%BAD_PRACTICE
-        ENDIF
-      ENDIF
-    ENDIF
-
-    ! Reject if scatter index is too large 
-
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) > 10.0_JPRB)THEN
-          JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        JREJECT(16:22) = ND1EVENT%BAD_PRACTICE
-      ENDIF 
-    ELSEIF(.NOT.LECMWF)THEN
-      IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) > 5.0_JPRB)THEN
-          JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        JREJECT(6:8)   = ND1EVENT%BAD_PRACTICE
-        JREJECT(16:22) = ND1EVENT%BAD_PRACTICE
-      ENDIF 
-    ENDIF
-
-  ! MWTS
+  ! SSMIS
   !================================================
 
-  CASE (MSENSOR_MWTS)
+  CASE (MSENSOR_SSMIS)
 
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(ABS(ZFGDEP(1)) > 2.2_JPRB)THEN
-      JREJECT(1:3) = ND1EVENT%CONTAM_CLD_FLAG
-    ENDIF
-
-  ! MWHS
-  !================================================
-
-  CASE (MSENSOR_MWHS)
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(ABS(ZFGDEP(1)) > 5.0_JPRB)THEN
-      JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-    ENDIF
-
+    ! Calculate liquid water path over open sea
+    CALL CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
 
 END SELECT
+
+
+! Take rejection decisions
+!===================================
+IF (LECMWF) THEN
+  CALL MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
+                                & ZFGDEP, ZOBS, JREJECT)
+ELSE
+  CALL MW_CLEARSKY_SCREEN_MFDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
+                                & ZFGDEP, ZBIAS, ZOBS, JREJECT)
+ENDIF
 
 
 ! Actual rejection, setting of flags
@@ -398,6 +187,81 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_SCREEN',1,ZHOOK_HANDLE)
+
+!===================================
+! A few function called to calculate a few usual things...
+!===================================
+CONTAINS
+
+  ! Calculate the LWP (only over open sea)
+  SUBROUTINE CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, POBS, PZEN)
+    INTEGER(KIND=JPIM), INTENT(IN)  :: KSENSOR
+    INTEGER(KIND=JPIM), INTENT(IN)  :: KOBS
+    REAL(KIND=JPRB), INTENT(IN)     :: PLS5, PCI5
+    REAL(KIND=JPRB), INTENT(IN)     :: POBS(:)
+    REAL(KIND=JPRB), INTENT(IN)     :: PZEN
+
+    REAL(KIND=JPRB), EXTERNAL :: MWAVE_LWP
+
+    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
+      SATHDR(KOBS,MDB_LWP_OBS) = MWAVE_LWP(MSENSOR_CHANCOUNT(KSENSOR), &
+                                  & POBS, PZEN, KSENSOR, .FALSE., .FALSE.)
+    ENDIF
+
+  END SUBROUTINE CALC_LWP
+
+  ! Calculate the scattering indexes (apply the correction over open sea)
+  SUBROUTINE CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, POBS, PZEN)
+    INTEGER(KIND=JPIM), INTENT(IN)  :: KSENSOR
+    INTEGER(KIND=JPIM), INTENT(IN)  :: KOBS
+    REAL(KIND=JPRB), INTENT(IN)     :: PLS5, PCI5
+    REAL(KIND=JPRB), INTENT(IN)     :: POBS(:)
+    REAL(KIND=JPRB), INTENT(IN)     :: PZEN
+
+    TYPE(YSCATTCOEFF) :: YLCOEFF
+
+    IF ( GET_SCATTIDXCOEFF(KSENSOR, YLCOEFF) ) THEN
+
+      IF (YLCOEFF%I23 > 0 .AND. YLCOEFF%I89 > 0) THEN
+        IF(POBS(YLCOEFF%I23) /= RMDI .AND. POBS(YLCOEFF%I89) /= RMDI)THEN
+          IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB) THEN
+            SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = POBS(YLCOEFF%I23) - POBS(YLCOEFF%I89) - &
+              & (YLCOEFF%ZA_23_89 + YLCOEFF%ZB_23_89 * PZEN)
+          ELSE
+            SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = POBS(YLCOEFF%I23) - POBS(YLCOEFF%I89)
+          ENDIF
+        ENDIF    
+      ENDIF
+
+      IF (YLCOEFF%I23 > 0 .AND. YLCOEFF%I165 > 0) THEN
+        IF(POBS(YLCOEFF%I23) /= RMDI .AND. POBS(YLCOEFF%I165) /= RMDI)THEN
+          IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB) THEN
+            SATHDR(KOBS,MDB_SCATTERINDEX_23_165) = POBS(YLCOEFF%I23) - POBS(YLCOEFF%I165) - &
+              & (YLCOEFF%ZA_23_165 + YLCOEFF%ZB_23_165 * PZEN)
+          ELSE
+            SATHDR(KOBS,MDB_SCATTERINDEX_23_165) = POBS(YLCOEFF%I23) - POBS(YLCOEFF%I165)
+          ENDIF
+        ENDIF    
+      ENDIF
+
+      IF (YLCOEFF%I89 > 0 .AND. YLCOEFF%I157 > 0) THEN
+        IF(POBS(YLCOEFF%I89) /= RMDI .AND. POBS(YLCOEFF%I157) /= RMDI)THEN
+          IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB) THEN
+            SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = POBS(YLCOEFF%I89) - POBS(YLCOEFF%I157) - &
+              & (YLCOEFF%ZA_89_157 + YLCOEFF%ZB_89_157 * PZEN)
+          ELSE
+            SATHDR(KOBS,MDB_SCATTERINDEX_89_157) = POBS(YLCOEFF%I89) - POBS(YLCOEFF%I157)
+          ENDIF
+        ENDIF    
+      ENDIF
+
+    ELSE
+
+      CALL ABOR1(' MW_CLEARSKY_SCREEN:CALC_SCATTINDEXES: Unknown instrument') 
+
+    ENDIF
+
+  END SUBROUTINE CALC_SCATTINDEXES
 
 #include "openmp_obs_undef.h"
 

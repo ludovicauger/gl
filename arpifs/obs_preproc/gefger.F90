@@ -68,6 +68,7 @@ SUBROUTINE GEFGER(KTSLOT)
 !     Alan Geer        26-Mar-2012 GOM modernisation
 !     Elias Holm       13-Mar-2013 Multiply by REDNMC for consistency with B
 !     Niels Bormann    15-Feb-2013 Allow different resolution for ES and EF/SES fields
+!     P. Chambon, LF Meunier  21-Nov-2013 Add SAPHIR
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -85,7 +86,7 @@ USE YOMSATS  , ONLY : MSENSOR_METEOSAT, MSENSOR_CHANOFFL, &
  & MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
  & MSENSOR_SSMI, MSENSOR_MSG, MSENSOR_MTSATIMG, MSENSOR_VISSR, &
  & MSENSOR_SSMIS, MSENSOR_TMI, MSENSOR_AMSRE, MSENSOR_MHS, &
- & MSENSOR_ATMS, SATGRP_TABLE, SATOBGRP_TABLE
+ & MSENSOR_ATMS, MSENSOR_SAPHIR, SATGRP_TABLE, SATOBGRP_TABLE
 USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB, NALLSKY
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
@@ -505,6 +506,15 @@ ENDIF
                CASE(20,21)
                  ICMCH=46                            ! MHS 4 (21 is new)
                CASE(22)
+                 ICMCH=45                            ! MHS 3 
+              END SELECT
+            ELSEIF(ISENSOR == MSENSOR_SAPHIR)THEN
+              SELECT CASE (ICMCH)
+               CASE(6,5)
+                 ICMCH=47                            ! MHS 5
+               CASE(4,3)
+                 ICMCH=46                            ! MHS 4
+               CASE(2,1)
                  ICMCH=45                            ! MHS 3 
               END SELECT
             ELSEIF(ISENSOR == MSENSOR_SSMI) THEN

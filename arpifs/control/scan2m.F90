@@ -402,7 +402,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
     ! for trajectory step    F     F     F      T    131     T      T      T      
     ! for minimisation step  T     T     F      T      1     F      F      F
     ! LLL comes from Cycle 37R3, but LOBSC1 should do 
-    CALL ABOR1('SCAN2M: LLL ne LOBSC1')
+  !  CALL ABOR1('SCAN2M: LLL ne LOBSC1')
   ENDIF
 !J----------End Checking-
   IF(LOBSC1) LLCOBSALL=.TRUE.

@@ -1,4 +1,5 @@
 SUBROUTINE SUJBWAVELET
+!DEC$ OPTIMIZE:1
 
 !      SUJBWAVELET - Set up vertical correlation matrices for wavelet Jb
 
@@ -21,7 +22,7 @@ SUBROUTINE SUJBWAVELET
 !      M.Bonavita  : 15-May-2012 IJBW_INV to read in wavelet JB with only direct Covariances
 !      K. Yessad (Nov 2012): call GPHPRE.
 !      A.Inness   : 05-Mar-2013 Changes to CHEM SO2 JB
-
+!      R. El Khatib : 10-Jul-2013 Intel compiler directive 
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1,   ONLY : JPIM, JPRB
