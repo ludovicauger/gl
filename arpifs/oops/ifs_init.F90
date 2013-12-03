@@ -21,7 +21,7 @@ USE YOMMP,      ONLY : N_REGIONS_NS, N_REGIONS_EW, N_REGIONS
 !!!USE YOMRIP,     ONLY : NINDAT, NSSSSS
 USE YOMTRANS,   ONLY : NPROMATR
 USE YOMCST,     ONLY : RA
-USE YOMARG   , ONLY :  CUNMEXP
+USE YOMARG   , ONLY :  CUNMEXP=>CNMEXP
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
 IMPLICIT NONE
@@ -75,7 +75,7 @@ CALL SUMSC(NULOUT)
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
-CALL SUARG(LLOOPS)
+CALL SUARG
 
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE

@@ -79,7 +79,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
  & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD
 USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMARG   , ONLY : NARGS    ,UGEMU
+USE YOMARG   , ONLY : NSUPERSEDE,UGEMU
 
 !     ------------------------------------------------------------------
 
@@ -133,10 +133,10 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   ! * Arrival grid = LELAM grid
   !   (RDELX,RDELY) is given in metres.
-  !   Read namelist or command line, waiting for a cleanup
+  !   Read namelist or use value computed in suarg, waiting for a cleanup
   CALL POSNAM(NULNAM,'NEMGEO')
   READ(NULNAM,NEMGEO)
-  IF (NARGS /= 0.OR.LFPART2) THEN
+  IF (NSUPERSEDE==1.OR.LFPART2) THEN
     ELATC=MOD(UGEMU(6)*ZRD2DG,360._JPRB)
     ELONC=MOD(UGEMU(5)*ZRD2DG,360._JPRB)
     IF (UGEMU(2) < 0.0_JPRB) THEN
@@ -421,7 +421,7 @@ ELSE
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
         ! Find largest LALON domain included
-        IF (NARGS /= 0.OR.LFPART2) THEN
+        IF (NSUPERSEDE==1.OR.LFPART2) THEN
           ZLON0=UGEMU(3)
           ZLAT0=UGEMU(4)
           ZLONC=UGEMU(5)
