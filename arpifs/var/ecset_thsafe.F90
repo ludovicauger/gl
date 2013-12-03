@@ -204,7 +204,7 @@ ENDDO
 
 !*          1.4   LELAM does not want some data to belong to sets.
 
-IF(LELAM) THEN
+IF( LELAM .AND. KOBTOT > 0 ) THEN
   WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
     IOTP_GRP(1:KOBTOT) = RMDI
     LLDONE(1:KOBTOT)=.TRUE.

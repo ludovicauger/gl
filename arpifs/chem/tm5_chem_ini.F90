@@ -204,7 +204,6 @@ IMPLICIT NONE
 
 ! Local parameters
 INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
-INTEGER(KIND=JPIM)             :: I
 LOGICAL                        :: llfileok
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
@@ -440,7 +439,7 @@ ELSE
   OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
    & FILE=TRIM(tm5_extraterrestrial))          
   READ(iutmp,*)            
-  READ(iutmp,'(1p7e10.2)') FLUX
+  READ(iutmp,'(1pe10.2)') FLUX
   CLOSE(iutmp)
 ENDIF
 

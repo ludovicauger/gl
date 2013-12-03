@@ -41,6 +41,8 @@ INTEGER(KIND=JPIM) :: MGPGMV_SVD ! Vertical div or velocity variable
 INTEGER(KIND=JPIM) :: MGPGMV_NHX ! NHX term
 INTEGER(KIND=JPIM) :: NGPGMV     ! Number og grid-point GMV fields
 
+!$OMP THREADPRIVATE(MGPGMV_U,MGPGMV_V,MGPGMV_T,MGPGMV_SPD,MGPGMV_SVD,MGPGMV_NHX,NGPGMV)
+
 !-------------------------------------------------------------------------
 
 TYPE :: TYPE_YOMGMV
