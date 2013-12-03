@@ -17,8 +17,7 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
         & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, &
         & NINIGG, NFGISH, NULTRAJBG, NBIAS, NPPPSH, NPDIRL, NULHWF, &
         & NULRCF, NULUSR1, NULUSR2, NULUSR3, NULUSR4, NULUSR5, &
-        & NUIO_SERV_LOG, NUIO_SERV_WRT, &
-        & RESERVE_LUN, FREE_LUN, FOPEN
+        & NUIO_SERV_LOG, RESERVE_LUN, FREE_LUN, FOPEN
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +76,6 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
 !     NULTRAJHR: unit number for high resolution trajectory (option LTRAJHR)
 !     NULTRAJBG: unit number for background (option LBACKGR)
 !     NUIO_SERV_LOG: unit number of IO server log
-!     NUIO_SERV_WRT: unit numbers of IO server output
 
 ! NB:
 !   NULERR is initialised to zero in YOMLUN_IFSAUX
@@ -152,7 +150,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NTIDE   = 56
 ! --- Reserved for RESERVE_LUN ----------- 65
 ! --- Reserved for RESERVE_LUN ----------- 66
 INTEGER(KIND=JPIM), PARAMETER :: NUIO_SERV_LOG = 67
-INTEGER(KIND=JPIM), PARAMETER :: NUIO_SERV_WRT(10) = (/68,69,70,-1,-1,-1,-1,-1,-1,-1/)
 INTEGER(KIND=JPIM), PARAMETER :: NTRJSH  = 71
 
 ! NB: NULTRAJHR is not a parameter because read_surfgrid_traj_fromfa resets it.
@@ -279,7 +276,6 @@ END SUBROUTINE FOPEN
 
     INTEGER(KIND=JPIM), INTENT(IN) :: KLUN
     LOGICAL :: LLOPEN
-    CHARACTER*80 :: CLNAME
 
     IF (KLUN < JP_RESERVE_FIRST .OR. KLUN > JP_RESERVE_LAST) THEN
       WRITE (NULOUT,'(''ERROR: UNIT NUMBER OUT OF RANGE: '',I3)') KLUN
@@ -305,3 +301,4 @@ END SUBROUTINE FOPEN
 
 !     ------------------------------------------------------------------
 END MODULE YOMLUN
+

@@ -1,6 +1,7 @@
       SUBROUTINE SBYTES_MF(KD,KS,KSKIP1,KBSIZ,KSKIP2,KBYTES)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLE
 C
 C REVERSES THE ACTION OF GBYTES, TAKING FIELDS FROM KS AND
 C INSERTING THEM INTO A BIT STRING IN KD. SEE GBYTES.
@@ -14,7 +15,6 @@ C*    Modifications by Jean CLOCHARD, French DMN, January 1990,
 C*    essentially to get a vectorising code on CRAY (no recurrences),
 C*    and to make some cleanings.
 C
-#include "precision.h"
 C
       INTEGER KSKIP1, KBSIZ, KSKIP2, KBYTES
 C

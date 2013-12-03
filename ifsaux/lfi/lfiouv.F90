@@ -1,13 +1,13 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
 ! Sep-2012 P. Marguinaud Fix uninitialized variables
-SUBROUTINE LFIOUV_MT_BB                                  &
+
+SUBROUTINE LFIOUV_FORT                                     &
 &                     (LFI, KREP, KNUMER, LDNOMM, CDNOMF,  &
 &                      CDSTTO, LDERFA,                     &
 &                      LDIMST, KNIMES, KNBARP, KNBARI )
-USE LFIMOD, ONLY : LFICOM
-USE PARKIND1, ONLY : JPRB, JPIM
+USE LFIMOD, ONLY : LFICOM, LFICRW
+USE PARKIND1, ONLY : JPRB, JPIA, JPIM, JPIB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifdef USE_SAMIO
 USE SAMIO_MOD
@@ -69,9 +69,13 @@ INTEGER (KIND=JPLIKB) INAPHY, JREC, ILARPH, INALPP, IFACPH
 INTEGER (KIND=JPLIKB) IFACPP, INBPIR
 INTEGER (KIND=JPLIKB) IRANGD, IREC, INBALO, ILUTIL, IRGPIF 
 INTEGER (KIND=JPLIKB) IRETIN
+TYPE (LFICRW)         YLFIC
+INTEGER (KIND=JPIB)   IISLEN
 !
 LOGICAL LDNOMM, LDERFA, LDIMST, LLEXFI, LLNOUF, LLNOMS
 LOGICAL LLVERG, LLEXUL
+LOGICAL LLISLE
+LOGICAL LLRQLE
 !
 CHARACTER CDNOMF*(*), CDSTTO*(*)
 CHARACTER*(LFI%JPLSTX) CLSTTO
@@ -86,6 +90,7 @@ INTEGER (KIND=JPIM) KNUMSAM, ILORSAM, IREPSAM
 CHARACTER(LEN=LFI%JPLSPX) CLNSPR
 CHARACTER(LEN=LFI%JPLMES) CLMESS
 CHARACTER(LEN=LFI%JPLFTX) CLACTI
+CHARACTER(LEN=32)         CLENDI
 LOGICAL LLFATA
 
 !
@@ -96,11 +101,9 @@ LOGICAL LLFATA
 !-----------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIOUV_MT',0,ZHOOK_HANDLE)
-CLACTI=''
+IF (LHOOK) CALL DR_HOOK('LFIOUV_FORT',0,ZHOOK_HANDLE)
 
 LLSAMIO = .FALSE.
-
 CLACTI=''
 ILSTTU=MIN (INT (LEN (CLSTTO), JPLIKB),  &
 &            INT (LEN (CDSTTO), JPLIKB))
@@ -109,12 +112,41 @@ IRANG=0
 IRANMS=0
 INBARI=0
 LLVERG=.FALSE.
+LLISLE=.FALSE.
+LLRQLE=.FALSE.
+YLFIC%L_C_BTSWAP=.FALSE.
+!
+CLENDI=''
+CALL GETENV ("LFI_BYTE_ORDER", CLENDI)
+CALL ISWAP_ISLE (IISLEN)
+LLISLE=IISLEN.NE.0      
+SELECT CASE (CLENDI)
+  CASE ('LITTLE_ENDIAN')
+    LLRQLE=.TRUE.
+  CASE ('BIG_ENDIAN')
+    LLRQLE=.FALSE.
+  CASE ('NATIVE_ENDIAN')
+    LLRQLE=LLISLE
+  CASE DEFAULT
+    LLRQLE=.FALSE.
+END SELECT
+!
+YLFIC%L_C_BTSWAP=(LLISLE.AND.(KNUMER<0)).NEQV.LLRQLE
+!
+YLFIC%N_C_FPDESC=0
+YLFIC%N_C_OFFSET=0
 !
 !        Appel legerement anticipe a LFINUM, permettant une initialisa-
 !     tion des variables globales du logiciel a la 1ere utilisation.
 !
-CALL LFINUM_MT_BB                 &
-&               (LFI, KNUMER,IRANG)
+CALL LFINUM_FORT                    &
+&               (LFI, KNUMER, IRANG)
+!        Si KNUMER est nul, alors le numero d'unite logique est
+!     attribué automatiquement
+IF (KNUMER == 0) THEN
+  CALL LFIUTO_FORT    (LFI, KNUMER)
+  IRANG=0
+ENDIF
 !
 IF (LDNOMM) THEN
 !
@@ -161,7 +193,7 @@ IF (LDNOMM) THEN
 &                 '' CHARACTERS...'')') LFI%JPLFTX
       ENDIF
 !
-      CALL LFIEMS_MT_BB                               &
+      CALL LFIEMS_FORT                                  &
 &                     (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                      CLMESS,CLNSPR,                   &
 &                      CLACTI)
@@ -187,7 +219,11 @@ IFACTM=0
 !
 !        Controle de validite FORTRAN du Numero d'Unite Logique.
 !
-INQUIRE (UNIT=KNUMER,EXIST=LLEXUL,ERR=901,IOSTAT=IREP)
+IF (KNUMER > 0) THEN
+  INQUIRE (UNIT=KNUMER,EXIST=LLEXUL,ERR=901,IOSTAT=IREP)
+ELSE
+  LLEXUL=.TRUE.
+ENDIF
 !
 IF (.NOT.LLEXUL) THEN
   IREP=-30
@@ -224,14 +260,14 @@ IF (IRANG.NE.0) THEN
   GOTO 1001
 ENDIF
 !
-IF (LFI%LMULTI) CALL LFIVER_MT_BB                    &
+IF (LFI%LMULTI) CALL LFIVER_FORT                       &
 &                               (LFI, LFI%VERGLA,'ON')
 LLVERG=LFI%LMULTI
 !
 !        Recherche d'un eventuel facteur multiplicatif predefini pour
 !     l'unite logique en question.
 !
-CALL LFIFMP_MT_BB                  &
+CALL LFIFMP_FORT                     &
 &               (LFI, KNUMER,IRANFM)
 IFACTM=LFI%MFACTU(IRANFM)
 !
@@ -353,7 +389,7 @@ INWRIT=0
 !     DE PARADE AU MAUVAIS COMPORTEMENT DU "READ" SUR UN FICHIER VIDE,
 !     sur CRAY-2 sous UNICOS 4.0 et 5.0... ( Debut )
 !
-CALL LFIDAH_MT_BB                 &
+CALL LFIDAH_FORT                    &
 &               (LFI, IDATE,IHEURE)
 IBASE=IHEURE+LFI%JPNIL
 !
@@ -398,9 +434,14 @@ IF (LDNOMM) THEN
      IF (IREPSAM /= 0) GOTO 902
   ELSE
 #endif
-     OPEN (UNIT=KNUMER,FILE=CDNOMF,STATUS=CLSTTO,                 &
-&          ERR=902,FORM='UNFORMATTED',ACCESS='DIRECT',RECL=ILOREC, &
-&          IOSTAT=IREP)
+     IF (KNUMER < 0) THEN
+       CALL OPENC (CLNOMS, LLNOMS, IREP)
+       IF (IREP /= 0) GOTO 902
+     ELSE
+       OPEN (UNIT=KNUMER,FILE=CDNOMF,STATUS=CLSTTO,                  &
+  &          ERR=902,FORM='UNFORMATTED',ACCESS='DIRECT',RECL=ILOREC, &
+  &          IOSTAT=IREP)
+     ENDIF
 #ifdef USE_SAMIO
   ENDIF
 #endif
@@ -411,7 +452,10 @@ ELSE
 !           EXPLICITE; ON TENTE DIRECTEMENT L'"OPEN" .
 !-----------------------------------------------------------------------
 !
-  IF (CLSTTO.NE.'OLD'.AND.CLSTTO.NE.'NEW') THEN
+  IF (KNUMER < 0) THEN
+    CALL OPENC (CLNOMS, LLNOMS, IREP)
+    IF (IREP /= 0) GOTO 902
+  ELSEIF (CLSTTO.NE.'OLD'.AND.CLSTTO.NE.'NEW') THEN
     OPEN (UNIT=KNUMER,STATUS=CLSTTO,FORM='UNFORMATTED',    &
 &          ACCESS='DIRECT',RECL=ILOREC,ERR=902,IOSTAT=IREP)
   ELSE
@@ -432,7 +476,7 @@ IF (LLSAMIO) THEN
    CLNOMS = CDNOMF
    LLNOMS = .TRUE.
    IREP = 0
-ELSE
+ELSEIF (KNUMER > 0) THEN
    INQUIRE (UNIT=KNUMER,NAMED=LLNOMS,NAME=CLNOMS,ERR=901, &
 &            IOSTAT=IREP)
 ENDIF
@@ -495,18 +539,29 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
 !       L'AMBIGUITE: FICHIER DEJA ECRIT PAR LE LOGICIEL, OU DEVANT ETRE
 !       CREE PAR LUI ?
 !
+
   DO JREC=3,1,-2
   INAPHY=JREC
-  CALL LFILDO_MT_BB                                &
+  CALL LFILDO_FORT                                     &
 &                 (LFI, IREP,KNUMER,JREC,            &
 &                  LFI%MDES1D(IXM(1_JPLIKB ,IRANG)), &
-&                  INREAD,IFACTM,IRETIN)
+&                  INREAD,IFACTM,                    &
+&                  YLFIC,IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 302
   ENDIF
 !
   ENDDO
+
+! Si la longueur max des articles depasse 128, alors il faut faire du
+! byte-swapping
+  IF (LFI%MDES1D(IXM(2_JPLIKB, IRANG)) > 128) THEN
+    YLFIC%L_C_BTSWAP = .NOT. YLFIC%L_C_BTSWAP
+    CALL JSWAP (LFI%MDES1D(IXM(1_JPLIKB, IRANG)), LFI%MDES1D(IXM(1_JPLIKB, IRANG)), &
+              & 8_JPLIKM, INT (LFI%JPLARD*IFACTM, JPLIKM))
+  ENDIF
+
 !
 302 CONTINUE
 !
@@ -575,7 +630,7 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
 !
         IREPX=IREP
         IREP=0
-        CALL LFIEMS_MT_BB                               &
+        CALL LFIEMS_FORT                                  &
 &                       (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                        CLMESS,CLNSPR,CLACTI)
 !
@@ -589,7 +644,7 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
           CLMESS='Name='''//CLNOMF(:ILUTIL)//''''
         ENDIF
 !
-        CALL LFIEMS_MT_BB                               &
+        CALL LFIEMS_FORT                                  &
 &                       (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                        CLMESS,CLNSPR,CLACTI)
 !
@@ -605,7 +660,7 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
             CLMESS='SYSTEM Name='''//CLNOMS(:ILUTIL)//''''
           ENDIF
 !
-          CALL LFIEMS_MT_BB                               &
+          CALL LFIEMS_FORT                                  &
 &                         (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                          CLMESS,CLNSPR,CLACTI)
         ENDIF
@@ -618,7 +673,7 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
 &               //'factor read on the file...'
         ENDIF
 !
-        CALL LFIEMS_MT_BB                               &
+        CALL LFIEMS_FORT                                  &
 &                       (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                        CLMESS,CLNSPR,CLACTI)
         IREP=IREPX
@@ -630,7 +685,12 @@ IF (CLSTTO.EQ.'OLD'.OR..NOT.LLNOUF) THEN
 !
       IRANG=0
       IRANMS=0
-      CLOSE (UNIT=KNUMER,STATUS='KEEP',ERR=905,IOSTAT=IREP)
+      IF (KNUMER > 0) THEN
+        CLOSE (UNIT=KNUMER,STATUS='KEEP',ERR=905,IOSTAT=IREP)
+      ELSE
+        CALL CLOSEC (IREP)
+        IF (IREP /= 0) GOTO 905
+      ENDIF
 !
       IF (IFACPH.GT.LFI%JPFACX) THEN
         IREP=-28
@@ -715,7 +775,7 @@ LFI%NBRENO(IRANG)=0
 LFI%NBSUPP(IRANG)=0
 LFI%LISTAT(IRANG)=LDIMST
 LFI%LMIMAL(IRANG)=.FALSE.
- IF (LFI%LMULTI) CALL LFIVER_MT_BB                             &
+ IF (LFI%LMULTI) CALL LFIVER_FORT                                &
 &                                (LFI, LFI%VERRUE(IRANG),'ASGN')
 !
 IF (LLNOUF) THEN
@@ -754,18 +814,18 @@ IF (LLNOUF) THEN
   LFI%NALDPI(IRANG)=0
   LFI%NPPIMM(IRANG)=1
   IRANGD=IRANG
-  CALL LFIDAH_MT_BB                                      &
+  CALL LFIDAH_FORT                                           &
 &                 (LFI, LFI%MDES1D(IXM(LFI%JPDCRE,IRANG)), &
-&               LFI%MDES1D(IXM(LFI%JPHCRE,IRANG)))
+&                  LFI%MDES1D(IXM(LFI%JPHCRE,IRANG)))
 !
 !          ECRITURE DU PREMIER ARTICLE (DESCRIPTIF)
 !
   IREC=1
   INAPHY=IREC
-  CALL LFIEDO_MT_BB                                &
+  CALL LFIEDO_FORT                                     &
 &                 (LFI, IREP,KNUMER,IREC,            &
 &                  LFI%MDES1D(IXM(1_JPLIKB ,IRANG)), &
-&                  INWRIT,IFACTM,IRETIN)
+&                  INWRIT,  IFACTM, YLFIC, IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 904
@@ -782,10 +842,10 @@ IF (LLNOUF) THEN
   DO J=1,INBPIR
   IREC=IREC+1
   INAPHY=IREC
-  CALL LFIECC_MT_BB                                &
+  CALL LFIECC_FORT                                     &
 &                 (LFI, IREP,KNUMER,IREC,            &
 &                  LFI%CNOMAR(IXC(1_JPLIKB ,IRANG)), &
-&                  INWRIT,IFACTM,IRETIN)
+&                  INWRIT,IFACTM, YLFIC, IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 903
@@ -793,10 +853,10 @@ IF (LLNOUF) THEN
 !
   IREC=IREC+1
   INAPHY=IREC
-  CALL LFIEDO_MT_BB                                &
+  CALL LFIEDO_FORT                                     &
 &                 (LFI, IREP,KNUMER,IREC,            &
 &                  LFI%MLGPOS(IXM(1_JPLIKB ,IRANG)), &
-&                  INWRIT,IFACTM,IRETIN)
+&                  INWRIT,  IFACTM, YLFIC, IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 904
@@ -814,10 +874,10 @@ ELSE
   INBPIR=LFI%MDES1D(IXM(LFI%JPNPIR,IRANG))
   IREC=2
   INAPHY=IREC
-  CALL LFILCC_MT_BB                                &
+  CALL LFILCC_FORT                                     &
 &                 (LFI, IREP,KNUMER,IREC,            &
 &                  LFI%CNOMAR(IXC(1_JPLIKB ,IRANG)), &
-&                  INREAD,IFACTM,IRETIN)
+&                  INREAD,IFACTM,YLFIC,IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 904
@@ -825,10 +885,11 @@ ELSE
 !
   IREC=3
   INAPHY=IREC
-  CALL LFILDO_MT_BB                                &
+  CALL LFILDO_FORT                                     &
 &                 (LFI, IREP,KNUMER,IREC,            &
 &                  LFI%MLGPOS(IXM(1_JPLIKB ,IRANG)), &
-&                  INREAD,IFACTM,IRETIN)
+&                  INREAD,IFACTM,                    &
+&                  YLFIC,IRETIN)
 !
   IF (IRETIN.NE.0) THEN
     GOTO 904
@@ -844,14 +905,14 @@ ELSE
 !          CAS OU IL Y A AU MOINS 2 PAIRES D'ARTICLES D'INDEX UTILISEES.
 !
     IRGPIF=1+(INBALO-1)/INALPP
-    CALL LFIREC_MT_BB                      &
+    CALL LFIREC_FORT                         &
 &                   (LFI, IRGPIF,IRANG,IREC)
     IRANGD=IRANG+LFI%JPNXFI
     INAPHY=IREC
-    CALL LFILCC_MT_BB                                 &
+    CALL LFILCC_FORT                                      &
 &                   (LFI, IREP,KNUMER,IREC,             &
 &                    LFI%CNOMAR(IXC(1_JPLIKB ,IRANGD)), &
-&                    INREAD,IFACTM,IRETIN)
+&                    INREAD,IFACTM,YLFIC,IRETIN)
 !
     IF (IRETIN.NE.0) THEN
       GOTO 904
@@ -859,10 +920,11 @@ ELSE
 !
     IREC=IREC+1
     INAPHY=IREC
-    CALL LFILDO_MT_BB                                 &
+    CALL LFILDO_FORT                                      &
 &                   (LFI, IREP,KNUMER,IREC,             &
 &                    LFI%MLGPOS(IXM(1_JPLIKB ,IRANGD)), &
-&                    INREAD,IFACTM,IRETIN)
+&                    INREAD,IFACTM,                     &
+&                    YLFIC,IRETIN)
 !
     IF (IRETIN.NE.0) THEN
       GOTO 904
@@ -900,6 +962,9 @@ ENDDO
 DO J=1,IFACTM
 LFI%NUMERO(IRANG+J-1)=KNUMER
 ENDDO
+!
+YLFIC%CNOMFI => LFI%CNOMFI (IRANG)
+LFI%YLFIC (IRANG)=YLFIC
 !
 LFI%NDERPD(IRANG)=LFI%JPNPDF-1
 LFI%NBFIOU=LFI%NBFIOU+1
@@ -967,11 +1032,11 @@ ELSE
   INIMES=IXNIMS (IRANMS)
 ENDIF
 !
- IF (LFI%LMULTI.AND.LLVERG) CALL LFIVER_MT_BB                     &
+ IF (LFI%LMULTI.AND.LLVERG) CALL LFIVER_FORT                        &
 &                                           (LFI, LFI%VERGLA,'OFF')
 !
 IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('LFIOUV_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFIOUV_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -991,7 +1056,7 @@ IF (INIMES.GE.1) THEN
     CLMESS='Name='''//CLNOMF(:ILUTIL)//''''
   ENDIF
 !
-  CALL LFIEMS_MT_BB                               &
+  CALL LFIEMS_FORT                                  &
 &                 (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                  CLMESS,CLNSPR,CLACTI)
 !
@@ -1007,7 +1072,7 @@ IF (INIMES.GE.1) THEN
       CLMESS='SYSTEM Name='''//CLNOMS(:ILUTIL)//''''
     ENDIF
 !
-    CALL LFIEMS_MT_BB                               &
+    CALL LFIEMS_FORT                                  &
 &                   (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                    CLMESS,CLNSPR,CLACTI)
   ENDIF
@@ -1021,7 +1086,7 @@ IF (INIMES.EQ.2) THEN
 &         '', KNIMES='',I2,'', KNBARP='',I6,'' KNBARI='',I6)')      &
 &   KREP,KNUMER,LDNOMM,CDSTTO(:ILSTTU),LDERFA,LDIMST,KNIMES,KNBARP, &
 &   KNBARI
-  CALL LFIEMS_MT_BB                              &
+  CALL LFIEMS_FORT                                 &
 &                 (LFI, KNUMER,INIMES,IREP,LLFATA, &
 &                  CLMESS,CLNSPR,CLACTI)
 ENDIF
@@ -1064,12 +1129,12 @@ IF (INIMES.GE.1.AND.(IREP.EQ.0.OR.IREP.EQ.-11)) THEN
 !
   ENDIF
 !
-  CALL LFIEMS_MT_BB                               &
+  CALL LFIEMS_FORT                                  &
 &                 (LFI, KNUMER,INIMES,IREP,.FALSE., &
 &                  CLMESS,CLNSPR,CLACTI)
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFIOUV_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOUV_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -1078,12 +1143,84 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
+SUBROUTINE OPENC (CDNOMS, LDNOMS, KREP)
+
+IMPLICIT NONE
+
+CHARACTER (LEN=*)     CDNOMS
+LOGICAL               LDNOMS
+INTEGER (KIND=JPLIKB) KREP
+
+INTEGER (KIND=JPLIKB) I
+INTEGER (KIND=JPIM) IREP4
+
+KREP=0
+
+LDNOMS=.TRUE.
+
+IF (LDNOMM) THEN
+
+  CDNOMS = CDNOMF
+
+ELSE
+
+  DO I = 1, LEN (CDNOMS)
+    CDNOMS (I:I) = ' '
+  ENDDO
+  WRITE (CDNOMS, '(I4.4)') -KNUMER
+  DO I = 1, 3
+    IF (CDNOMS (1:1) == '0') CDNOMS (1:4) = CDNOMS (2:5)
+  ENDDO
+
+  CDNOMS = "fort."//TRIM (CDNOMS)
+
+ENDIF
+
+SELECT CASE (CLSTTO)
+  CASE ('NEW')
+    CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "w+")
+  CASE ('OLD')
+    CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "r+")
+    IF (YLFIC%N_C_FPDESC == 0) &
+   &CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "r")
+  CASE DEFAULT
+    CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "r+")
+    IF (YLFIC%N_C_FPDESC == 0) &
+   &CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "w+")
+    IF (YLFIC%N_C_FPDESC == 0) &
+   &CALL FI_FOPEN (YLFIC%N_C_FPDESC, CDNOMS, "r")
+END SELECT
+
+IF (YLFIC%N_C_FPDESC == 0) THEN
+  CALL FI_ERRNO (IREP4)
+  KREP=INT (IREP4, JPLIKB)
+ENDIF
+
+END SUBROUTINE OPENC
+
+SUBROUTINE CLOSEC (KREP)
+USE PARKIND1, ONLY : JPIM
+
+INTEGER (KIND=JPLIKB) KREP
+
+INTEGER (KIND=JPIM) IREP4
+
+KREP=0
+
+CALL FI_FCLOSE (IREP4, YLFIC%N_C_FPDESC)
+IF (IREP4 /= 0) THEN
+  CALL FI_ERRNO (IREP4)
+  KREP=IREP4
+ENDIF
+
+END SUBROUTINE CLOSEC
+
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIOUV_BB                                     &
+SUBROUTINE LFIOUV64                                      &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -1105,13 +1242,13 @@ INTEGER (KIND=JPLIKB)  KNBARI                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOUV_MT_BB                                             &
+CALL LFIOUV_MT64                                               &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOUV_MM                                     &
+SUBROUTINE LFIOUV                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -1133,18 +1270,16 @@ INTEGER (KIND=JPLIKM)  KNBARI                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOUV_MT_MM                                             &
+CALL LFIOUV_MT                                                &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOUV_MT_MM                                       &
+SUBROUTINE LFIOUV_MT                                          &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -1171,12 +1306,16 @@ INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 INBARP     = INT (    KNBARP, JPLIKB)
 
-CALL LFIOUV_MT_BB                                             &
+CALL LFIOUV_MT64                                               &
 &           (LFI, IREP, INUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, INIMES, INBARP, INBARI)
 
 KREP       = INT (      IREP, JPLIKM)
 KNBARI     = INT (    INBARI, JPLIKM)
+
+IF (KNUMER == 0) THEN
+  KNUMER = INT (    INUMER, JPLIKM)
+ENDIF
 
 END SUBROUTINE
 

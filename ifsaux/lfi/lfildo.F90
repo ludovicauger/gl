@@ -1,11 +1,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFILDO_MT_BB                                      &
+SUBROUTINE LFILDO_FORT                                           &
 &                     (LFI, KREP, KNUMER, KREC, KTAB, KNBLEC,  &
-&                      KFACTM, KRETIN )
-USE LFIMOD, ONLY : LFICOM
-USE PARKIND1, ONLY : JPRB, JPIM
+&                      KFACTM, YDFIC, KRETIN)
+USE LFIMOD, ONLY : LFICOM, LFICRW
+USE PARKIND1, ONLY : JPRB, JPIB, JPIA, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifdef USE_SAMIO
 USE SAMIO_MOD
@@ -31,18 +30,21 @@ IMPLICIT NONE
 !
 TYPE(LFICOM) :: LFI
 INTEGER (KIND=JPLIKB) KREP, KNUMER, KREC, KNBLEC, KFACTM, KRETIN
+TYPE (LFICRW)         YDFIC
 !
 INTEGER (KIND=JPDBLE)  KTAB (LFI%JPLARD*KFACTM)
+INTEGER (KIND=JPIB)    IREP, ISIZE
 LOGICAL :: LLSAMIO
 #ifdef USE_SAMIO
 INTEGER (KIND=JPIM) KNUMSAM, KRECSAM, KREPSAM
 #endif
 
+
 !
 !        LECTURE .
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFILDO_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFILDO_FORT',0,ZHOOK_HANDLE)
 LLSAMIO=.FALSE.
 #ifdef USE_SAMIO
 KNUMSAM = KNUMER
@@ -54,7 +56,21 @@ IF (LLSAMIO) THEN
    IF (KREPSAM /= 0) GOTO 901
 ELSE
 #endif
-   READ (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+   IF (KNUMER > 0) THEN
+     READ (UNIT=KNUMER,REC=KREC,ERR=901,IOSTAT=KREP) KTAB
+   ELSE
+     KREP=0
+     CALL LFISEE (LFI, YDFIC%N_C_FPDESC, YDFIC%N_C_OFFSET, KFACTM, KREC, KREP)
+     IF (KREP /= 0) GOTO 901
+     ISIZE = INT (SIZE (KTAB) * 8, JPLIKB)
+     CALL FI_FREAD (IREP, KTAB, 1_JPLIKB, ISIZE, YDFIC%N_C_FPDESC)
+     IF (IREP /= ISIZE) THEN
+       KREP = 1
+       GOTO 901
+     ENDIF
+     YDFIC%N_C_OFFSET = YDFIC%N_C_OFFSET + ISIZE
+   ENDIF
+   IF (YDFIC%L_C_BTSWAP) CALL JSWAP (KTAB, KTAB, 8_JPLIKM, INT (SIZE (KTAB), JPLIKM))
 #ifdef USE_SAMIO
 ENDIF
 #endif
@@ -74,105 +90,5 @@ KRETIN=2
 !
 1001 CONTINUE
 !
-IF (LHOOK) CALL DR_HOOK('LFILDO_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFILDO_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFILDO_BB                                         &
-&           (KREP, KNUMER, KREC, KTAB, KNBLEC, KFACTM, KRETIN)
-USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKB)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKB)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKB)  KNBLEC                                 ! INOUT
-INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
-
-IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
-
-CALL LFILDO_MT_BB                                         &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBLEC, KFACTM, &
-&           KRETIN)
-
-END SUBROUTINE
-
-SUBROUTINE LFILDO_MM                                         &
-&           (KREP, KNUMER, KREC, KTAB, KNBLEC, KFACTM, KRETIN)
-USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKM)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKM)  KNBLEC                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
-
-IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
-
-CALL LFILDO_MT_MM                                         &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBLEC, KFACTM, &
-&           KRETIN)
-
-END SUBROUTINE
-
-SUBROUTINE LFILDO_MT_MM                                   &
-&           (LFI, KREP, KNUMER, KREC, KTAB, KNBLEC, KFACTM, &
-&           KRETIN)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (LFICOM)          LFI                                    ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPLIKM)  KFACTM                                 ! IN   
-INTEGER (KIND=JPDBLE)  KTAB       (LFI%JPLARD*KFACTM)         !   OUT
-INTEGER (KIND=JPLIKM)  KNBLEC                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
-INTEGER (KIND=JPLIKB)  IREC                                   ! IN   
-INTEGER (KIND=JPLIKB)  INBLEC                                 ! INOUT
-INTEGER (KIND=JPLIKB)  IFACTM                                 ! IN   
-INTEGER (KIND=JPLIKB)  IRETIN                                 !   OUT
-! Convert arguments
-
-INUMER     = INT (    KNUMER, JPLIKB)
-IREC       = INT (      KREC, JPLIKB)
-INBLEC     = INT (    KNBLEC, JPLIKB)
-IFACTM     = INT (    KFACTM, JPLIKB)
-
-CALL LFILDO_MT_BB                                         &
-&           (LFI, IREP, INUMER, IREC, KTAB, INBLEC, IFACTM, &
-&           IRETIN)
-
-KREP       = INT (      IREP, JPLIKM)
-KNBLEC     = INT (    INBLEC, JPLIKM)
-KRETIN     = INT (    IRETIN, JPLIKM)
-
-END SUBROUTINE
-
-!INTF KREP            OUT                                                              
-!INTF KNUMER        IN                                                                 
-!INTF KREC          IN                                                                 
-!INTF KTAB            OUT DIMS=LFI%JPLARD*KFACTM         KIND=JPDBLE                   
-!INTF KNBLEC        INOUT                                                              
-!INTF KFACTM        IN                                                                 
-!INTF KRETIN          OUT                                                              

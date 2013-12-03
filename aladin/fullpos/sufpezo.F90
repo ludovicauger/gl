@@ -1,4 +1,4 @@
-SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
+SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
 !                  * coordinates
@@ -16,6 +16,8 @@ SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM
 !        KLAT : number of latitude in C+I+E
 !        PLONC: longitude of the center of target domain (rad)
 !        PLATC: latitude of the center of target domain (rad)
+!        PLON0: longitude of the reference of target domain
+!        PLAT0: latitude of the reference of target domain
 !        PDELX: mesh size along x
 !        PDELY: mesh size along y
 !        PGELAM : longitude
@@ -56,6 +58,7 @@ SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM
 !      R. El Khatib 29-Apr-2013 RCO_EZO in namelist
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,8 +69,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCST   , ONLY : RPI      ,RA
 USE YEMGEO   , ONLY : ELON1    ,ELON2    ,ELAT1    ,ELAT2    ,EDELX   ,EDELY , &
  & ELONC    ,ELATC
-USE YOMFPC   , ONLY : LFPBOYD
-USE YOMFPG   , ONLY : LFPEZO   ,FPLON0   ,FPLAT0   ,FPRPK   ,LFPMRT
+USE YOMFPC   , ONLY : NFPBOYD
+USE YOMFPG   , ONLY : LFPEZO   ,FPRPK   ,LFPMRT
 USE YOMFPEZO , ONLY : NSTREFP  ,RCO_EZO
 
 !     ------------------------------------------------------------------
@@ -80,6 +83,8 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM), INTENT(IN)    :: KLAT
 REAL(KIND=JPRB),    INTENT(IN)    :: PLONC
 REAL(KIND=JPRB),    INTENT(IN)    :: PLATC
+REAL(KIND=JPRB),    INTENT(IN)    :: PLON0
+REAL(KIND=JPRB),    INTENT(IN)    :: PLAT0
 REAL(KIND=JPRB),    INTENT(IN)    :: PDELX
 REAL(KIND=JPRB),    INTENT(IN)    :: PDELY
 REAL(KIND=JPRB),    INTENT(INOUT) :: PGELAM(:) 
@@ -94,7 +99,7 @@ INTEGER(KIND=JPIM) :: IGP,IND, ISTART, JLAT, JLON, IST1
 INTEGER(KIND=JPIM) :: IGIVO, ISOTRP, IMRT
 
 REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI, ZRPK, ZLONC, ZLATC, ZDELX, ZDELY, ZPIS180
-REAL(KIND=JPRB) :: ZLON0, ZLAT0, ZLONR, ZLATR, ZLATS, ZLATN, ZLONW, ZBETA
+REAL(KIND=JPRB) :: ZLONR, ZLATR, ZLATS, ZLATN, ZLONW, ZBETA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -146,11 +151,9 @@ IF (IGP /= SIZE(PGNORY,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORY)
 IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)')
 IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
 
-IF (LFPBOYD) THEN
+IF (NFPBOYD == -1) THEN
 ! Recall eggx to compute geometry over the whole domain of computation
   ZPIS180= RPI/180._JPRB
-  ZLON0 = FPLON0 * ZPIS180
-  ZLAT0 = FPLAT0 * ZPIS180
   ZLONR=0._JPRB
   ZLATR=0._JPRB
   ZLATS=0._JPRB
@@ -168,11 +171,12 @@ IF (LFPBOYD) THEN
   ZDELY = PDELY
   IMRT=-1
   IF (LFPMRT) IMRT=IMRT-1
-  CALL EGGX_N(RPI,RA,IMRT,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,ZLONE,ZLATN,ZLON0, &
-   & ZLAT0,FPRPK,NULOUT,ISOTRP,IGIVO,PGELAM,PGELAT,PGM,PGNORX,PGNORY, &
+  CALL EGGX_N(RPI,RA,IMRT,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,ZLONE,ZLATN,PLON0, &
+   & PLAT0,FPRPK,NULOUT,ISOTRP,IGIVO,PGELAM,PGELAT,PGM,PGNORX,PGNORY, &
    & IST1,KLUX,IST1,KGUX,IST1,KLUX,IST1,KGUX,ZDELX,ZDELY,ZLONC,ZLATC)
-ELSEIF (IGP > KLUX*KGUX) THEN
+ELSEIF (NFPBOYD /= 1) THEN
 ! Fill the extension zone with appropriate values
+! if the "Boyd window" is empty (<= ifp == nfprgpg)
 ! Set the coordinates to be as far as possible from the target C+I domain
   Z180SPI = 180.0_JPRB/RPI
   IF (LELAM) THEN

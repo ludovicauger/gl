@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIOPT_MT_BB                                  &
+
+SUBROUTINE LFIOPT_FORT                                     &
 &                     (LFI, KREP, KNUMER, LDNOMM, CDNOMF,  &
 &                      CDSTTO, LDERFA,                     &
 &                      LDIMST, KNIMES)
@@ -42,11 +42,11 @@ LOGICAL LDNOMM, LDERFA, LDIMST
 CHARACTER CDNOMF*(*), CDSTTO*(*)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIOPT_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOPT_FORT',0,ZHOOK_HANDLE)
 
 IREP=0
 IRANG=0
-CALL LFINUM_MT_BB                 &
+CALL LFINUM_FORT                    &
 &               (LFI, KNUMER,IRANG)
 
 IF (IRANG .EQ. 0) THEN
@@ -65,14 +65,14 @@ KNIMES=LFI%NIVMES(IRANG)
 
 KREP=IREP
 
-IF (LHOOK) CALL DR_HOOK('LFIOPT_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOPT_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIOPT_BB                                     &
+SUBROUTINE LFIOPT64                                      &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -92,13 +92,13 @@ INTEGER (KIND=JPLIKB)  KNIMES                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOPT_MT_BB                                             &
+CALL LFIOPT_MT64                                               &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOPT_MM                                     &
+SUBROUTINE LFIOPT                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -118,18 +118,16 @@ INTEGER (KIND=JPLIKM)  KNIMES                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOPT_MT_MM                                             &
+CALL LFIOPT_MT                                                &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOPT_MT_MM                                       &
+SUBROUTINE LFIOPT_MT                                          &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -150,7 +148,7 @@ INTEGER (KIND=JPLIKB)  INIMES                                 !   OUT
 
 INUMER     = INT (    KNUMER, JPLIKB)
 
-CALL LFIOPT_MT_BB                                             &
+CALL LFIOPT_MT64                                               &
 &           (LFI, IREP, INUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, INIMES)
 

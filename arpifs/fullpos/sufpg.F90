@@ -46,6 +46,7 @@ SUBROUTINE SUFPG(KNUMRESOL)
 !      R. El Khatib : 31-Jul-2012 LLSAME replaced by (LFPNEWGRID,LFPNEWSPEC)
 !      R. El Khatib : 22-Aug-2012 LHPOS
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +58,8 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NSMAX    ,NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,&
- & LTRACEFP ,NFPSURFEX, NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITT    ,NFITV ,LFPBOYD
+ & LTRACEFP ,NFPSURFEX, NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITT    ,NFITV ,&
+ & NFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
  & NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,RDELX    ,RDELY    ,&
  & NFPSIZEG ,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY   ,NFPBUX   ,NFPBUY  ,&
@@ -66,7 +68,7 @@ USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,LFPNEWGRID,&
  & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,LFPNEWSPEC,&
  & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
  & LFPMAP   ,LFPMRT   ,LFPOSVER ,NFPRGPG  ,LFPEZO   ,LFPOSBUF ,NFPTRANS, &
- & NFPGRID  ,NFPDISTRIB,LHPOS
+ & NFPGRID  ,NFPDISTRIB,LHPOS   ,NFPRGPG_DEP
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RPI
@@ -185,7 +187,7 @@ IF (.NOT.LELAM) THEN
     ENDDO
     FPNLGINC = 1._JPRB
 
-    IF (LFPBOYD) THEN
+    IF (NFPBOYD == -1) THEN
       NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
       NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
     ELSE
@@ -277,7 +279,7 @@ ELSE
     ENDDO
     FPNLGINC = 1._JPRB
 
-    IF (LFPBOYD) THEN
+    IF (NFPBOYD == -1) THEN
       NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
       NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
     ELSE
@@ -570,7 +572,7 @@ ENDIF
 LLESAME=LELAM.AND.(.NOT.LFPNEWGRID).AND.(NLON(1) == NDLON).AND.(NLAT(1) == NDGLG)
 
 ! Actual number of points in the extension zone
-IF (LFPBOYD) THEN
+IF (NFPBOYD == -1) THEN
   ILON=NFPBUX-NFPBLX+NFPBWX+1
   ILAT=NFPBUY-NFPBLY+NFPBWY+1
   IEGP=ILON*ILAT-(ILON-NFPBEX)*(ILAT-NFPBEY)
@@ -583,7 +585,7 @@ IF (CFPFMT=='MODEL') THEN
   LFPNEWSPEC=.FALSE.
 ELSE
 ! Test on latitudes, longitudes to check the linearity of the grid.
-  IF (LFPBOYD) THEN
+  IF (NFPBOYD == -1) THEN
     LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. (NFPBUX-NFPBLX+NFPBWX+1) /= NDLON)
     IF (LELAM) THEN
       LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. (NFPBUY-NFPBLY+NFPBWY+1) /= NDGLG)
@@ -617,6 +619,7 @@ LHPOS=LHPOS.OR.(NFPOS==1)
 !           ------------------------------
 
 NFPRGPG = 0
+NFPRGPG_DEP = 0
 NFPSIZEG(:)=0
 DO J=1, NFPDOM
   IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
@@ -628,6 +631,14 @@ DO J=1, NFPDOM
     NFPSIZEG(J)=NLAT(J)*NLON(J)
   ENDIF
   NFPRGPG=NFPRGPG+NFPSIZEG(J)
+  IF (NFPBOYD == -1) THEN
+!   Old-stype management : window is included in output domain
+    NFPRGPG_DEP=NFPRGPG
+  ELSEIF(NFPBOYD == 1) THEN
+    NFPRGPG_DEP=NFPRGPG_DEP+(NFPLUX+2*NFPBWX+2*(NLON(J)-NFPLUX))*(NFPGUX+2*NFPBWY+2*(NLAT(J)-NFPGUX))
+  ELSE
+    NFPRGPG_DEP=NFPRGPG ! no window
+  ENDIF
 ENDDO
 IF (NFPRGPG <= 0) THEN
   CALL ABOR1('SUFPG : NO GRIDPOINT FOR POST-PROCESSING (NFPRGPG<=0) !?')
@@ -636,8 +647,10 @@ ENDIF
 
 !*       5. DECIDE ON THE SHAPE OF POST-PROCESSING BUFFERS
 
-! Use model-shaped buffer if input grid and output grid are exactly identical:
-IF (.NOT.LELAM) THEN
+! Use model-shaped buffer if input grid and interpolation grid are exactly identical:
+IF (NFPRGPG_DEP /= NFPRGPG) THEN
+  LFPOSBUF=.TRUE.
+ELSEIF (.NOT.LELAM) THEN
   LFPOSBUF=LFPNEWGRID
 ELSE
   LFPOSBUF=.NOT.LLESAME
@@ -648,8 +661,10 @@ LLFPTRANS=(LFPNEWGRID.OR.LFPNEWSPEC.OR.LFPEZO) .AND. &
 ! In the case of the configuration e928 the spectral transforms are forced
 ! in order to smooth the map factor in spectral space and validate nfpos=2
 ! The conf 927 is left bugged for safe validation ;-)
+! Besides, the old implementation for Boyd biperiodicization may lead to wrong fft
+! numbers for the validation against nfpos=2, so the smoothing is disabled in this case, too
 IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-  LLFPTRANS=.TRUE.
+  LLFPTRANS=(NFPBOYD /= -1)
 ENDIF
 
 ! Overwrite the value of NFPDISTRIB if necessary :
@@ -668,6 +683,10 @@ IF (LFPOSBUF) THEN
   ELSE
 !   Distribution is meaningless
     NFPDISTRIB=0
+  ENDIF
+  IF (NFPRGPG_DEP > NFPRGPG) THEN
+!   Distribution is mandatory because we need 2 grids
+    NFPDISTRIB=MAX(NFPDISTRIB,1)
   ENDIF
 ELSE
 ! No fullpos buffer => Distribution is meaningless
@@ -694,6 +713,7 @@ ENDIF
 
 ! Total number of calls to the spectral transforms package :
 KNUMRESOL=MAX(NFPTRANS,NFPGRID)
+IF (ABS(RSTRET-1.0_JPRB) >= ZEPS) KNUMRESOL=KNUMRESOL+2
 
 !*       6. PRINT OUT FINAL VALUES
 !           ----------------------
@@ -734,7 +754,7 @@ IF(LTRACEFP) THEN
    & '' LFPNEWSPEC = '',L2'' LLESAME = '',L2, '' LFPOSBUF = '',L2, &
    & '' LHPOS = '',L2)')  &
    & LFPEZO,LFPNEWGRID, LFPNEWSPEC, LLESAME, LFPOSBUF, LHPOS
-  WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
+  WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6,'' NFPRGPG_DEP = '',I6)') NFPRGPG,NFPRGPG_DEP
   WRITE(UNIT=NULOUT,FMT='('' NFPDISTRIB = '',I2, '' NFPTRANS = '',I2, &
    &  '' NFPGRID = '',I2)') NFPDISTRIB, NFPTRANS, NFPGRID
 ENDIF

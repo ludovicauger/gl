@@ -62,6 +62,9 @@ subroutine sumpini
 !   R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
 !   R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !   P. Marguinaud: 11-Sep-2012 : More namelist parameters
+!   P. Marguinaud: 15-May-2013 : Remove LARPEGEF_WRGP_HIST
+!   P. Marguinaud: 10-Oct-2013 : Add NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN namelist
+!   parameters
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -94,9 +97,9 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
  &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
- &                    LARPEGEF_WRGP_HIST, LIOLEVG, &
+ &                    LIOLEVG, &
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
- &                    LIOTRYIDX
+ &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &

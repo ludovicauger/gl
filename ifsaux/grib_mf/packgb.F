@@ -1,6 +1,7 @@
       SUBROUTINE PACKGB ( PFDATA, KPACKD, PREFER, PSCALE, KLENG )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLR, JP_SIMPLE_ENTIER
 C
 C********************************************************************
 C*
@@ -29,7 +30,6 @@ C*    AUTHOR    : J.CLOCHARD, FRENCH WEATHER SERVICE, 01/03/90.
 C*
 C********************************************************************
 C*
-#include "precision.h"
 C
 C     JP_STRIDE= pas permettant la correspondance entre les elements
 C                d'un tableau de reels (KIND=JPDBLR): PFDATA(J) et

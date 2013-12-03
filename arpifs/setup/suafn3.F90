@@ -83,6 +83,7 @@ SUBROUTINE SUAFN3
 !      A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
 !      JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -175,6 +176,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Vert velocity w=Dz/Dt....','TFP_VW  ',TFP_VW  )
   CALL PRINT_TFP('Pressure of iso-t........','TFP_PTB ',TFP_PTB )
   CALL PRINT_TFP('altitude of iso-t........','TFP_HTB ',TFP_HTB )
+  CALL PRINT_TFP('Humid density............','TFP_RHO ',TFP_RHO )
+
 ! Prognostic convection
   CALL PRINT_TFP('DD Mesh Fraction.........','TFP_DAL ',TFP_DAL )
   CALL PRINT_TFP('DD Vertical Velocity.....','TFP_DOM ',TFP_DOM )
@@ -309,6 +312,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Height of the PBL........','TFP_HCLP',TFP_HCLP)
   CALL PRINT_TFP('Analysed surface MOCON...','TFP_ASMC',TFP_ASMC)
   CALL PRINT_TFP('Forecasted surface MOCON.','TFP_SMC' ,TFP_SMC )
+  CALL PRINT_TFP('QNH pressure.............','TFP_QNH' ,TFP_QNH )
   CALL PRINT_TFP('MSAT7 MVIRI CH 1.........','TFP_MSAT7C1',TFP_MSAT7C1)
   CALL PRINT_TFP('MSAT7 MVIRI CH 2.........','TFP_MSAT7C2',TFP_MSAT7C2)
   CALL PRINT_TFP('MSAT8 SEVIRI CH 1........','TFP_MSAT8C1',TFP_MSAT8C1)

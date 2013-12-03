@@ -44,6 +44,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "preset_grib_template.intfb.h"
 
+RETURN
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_GRIB_API',0,ZHOOK_HANDLE)
 

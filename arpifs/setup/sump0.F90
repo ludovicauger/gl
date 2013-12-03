@@ -44,16 +44,16 @@ subroutine sump0(kulout,kulnam)
 !      P. Marguinaud 18-May-2010 Add NDISTIO 
 !      P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
 !      P. Marguinaud 11-Sep-2012 IO parameters initialization + cleaning
+!      P. Marguinaud 10-Oct-2013 Remove various IO options
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE MPL_MODULE,ONLY : LTHSAFEMPI
 USE YOMCT0   , ONLY : NCONF, NPROC, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
 USE YOMMP0   , ONLY : LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
  & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
  & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
- & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, LUSEWRGRIDALL, LWRGRIDOPENMP
+ & NDISTIO, LUSEWRGRIDALL
 USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
 USE EINT_MOD , ONLY : YRSL, YRAD
 
@@ -136,20 +136,14 @@ lsync_trans=.false.
 lsldebug=.false.
 
 ndistio=0
-lwrgridalltoall=.false.
-lwrgridunscramble=.true.
 lusewrgridall=.false.
-LWRGRIDOPENMP=.FALSE.
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
 NSTRIN = MIN (NSTRIN, NPROC)
 IF (NSTRIN <=0) NSTRIN = NPROC
 
-WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2,'' LWRGRIDUNSCRAMBLE = '',L2,          &
- & '' LWRGRIDALLTOALL = '',L2,'' LWRGRIDOPENMP= '',L2,'' L_GATHERV_WRGP = '', &
- & L2,'' LTHSAFEMPI = '',L2)') LUSEWRGRIDALL, LWRGRIDUNSCRAMBLE,              &
- & LWRGRIDALLTOALL, LWRGRIDOPENMP, L_GATHERV_WRGP, LTHSAFEMPI
+WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2)') LUSEWRGRIDALL
 WRITE(KULOUT,'(''NDISTIO = '',30I2)') NDISTIO
 if (.not. (ndistio(1) >= 0 .and. ndistio(1) <=3)) then
   WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1, 2 or 3"
@@ -218,9 +212,6 @@ write(iu,'('' NFLDIN = '',I4)') NFLDIN
 write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NWRTOUT = ',NWRTOUT
 write(iu,*)' L_GATHERV_WRGP = ',L_GATHERV_WRGP,' M_BARRINC_DIWRGIRD = ',M_BARRINC_DIWRGRID
 write(iu,'('' LUSEWRGRIDALL  '',L2)') lusewrgridall
-write(iu,'('' LWRGRIDALLTOALL  '',L2)') lwrgridalltoall
-write(iu,'('' LWRGRIDOPENMP  '',L2)') lwrgridopenmp
-write(iu,'('' LWRGRIDUNSCRAMBLE  '',L2)') lwrgridunscramble
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)

@@ -1,6 +1,7 @@
       SUBROUTINE GBYTES_MF(KS,KD,KSKIP1,KBSIZ,KSKIP2,KBYTES)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLE
 C
 C KS CONTAINS A BIT STRING OF INDEFINITE LENGTH. GBYTES WILL
 C EXTRACT KBYTES BITSTRINGS, KBSIZ BITS LONG, AND STORE THEM
@@ -33,7 +34,6 @@ C*    Modifications by Jean CLOCHARD, French DMN, January 1990,
 C*    essentially to get a vectorising code on CRAY (no recurrences),
 C*    and to make some cleanings.
 C
-#include "precision.h"
 C
       INTEGER KSKIP1, KBSIZ, KSKIP2, KBYTES
 C

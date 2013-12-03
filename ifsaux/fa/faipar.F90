@@ -1,13 +1,13 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAIPAR_MT_BB                                           &
+SUBROUTINE FAIPAR_MT64                                            &
 &                     (FA,  KNUMER, KNIMES, KCODE, LDFATA, CDMESS,  &
 &                      CDNSPR, CDACTI, LDRLFI )
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE SDL_MOD   , ONLY : SDL_SRLABORT
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE SDL_MOD, ONLY : SDL_SRLABORT
+USE OML_MOD, ONLY : OML_MY_THREAD, OML_IN_PARALLEL
 USE LFI_PRECISION
 IMPLICIT NONE
 !**** 
@@ -161,6 +161,7 @@ LOGICAL LDFATA, LDRLFI
 !
 CHARACTER(LEN=*)  CDNSPR
 CHARACTER(LEN=6)  CLJOLI
+CHARACTER(LEN=6)  CLITID
 CHARACTER(LEN=*)  CDMESS
 CHARACTER(LEN=80) CLMESA
 CHARACTER(LEN=*)  CDACTI
@@ -180,12 +181,17 @@ ELSEIF (KNIMES.EQ.0.OR.KCODE.NE.0) THEN
 ELSE
   CLJOLI=' /////'
 ENDIF
+IF (OML_IN_PARALLEL ()) THEN
+  WRITE (CLITID, '(" @",I4.4)') OML_MY_THREAD ()
+ELSE
+  CLITID=''
+ENDIF
 !
 IF (KNIMES.NE.0) THEN
   ILMESU=MIN (INT (LEN (CLMESS), JPLIKB)-          &
 &              INT (LEN (CLJOLI), JPLIKB)-ILNSPR-4, &
 &              INT (LEN (CDMESS), JPLIKB))
-  CLMESS=CLJOLI//' '//CDNSPR(1:ILNSPR)//' - '//CDMESS(1:ILMESU)
+  CLMESS=CLJOLI//' '//CDNSPR(1:ILNSPR)//' - '//TRIM (CDMESS(1:ILMESU))//CLITID
   WRITE (UNIT=FA%NULOUT,FMT='(A)') TRIM (CLMESS)
 ENDIF
 !
@@ -848,6 +854,7 @@ IF (KNIMES.EQ.0.OR.LDFATA) THEN
   ILMESU=ILMESA-1-2*INT (LEN (CLJOLI), JPLIKB)-ILNSPR-4
   CLMESA=CLJOLI//' '//CDNSPR(1:ILNSPR)//' - '//CLMESS(1:ILMESU) &
 &         //CLJOLI
+  CLMESA=TRIM (CLMESA)//CLITID
   WRITE (UNIT=FA%NULOUT,FMT='(A)') CLMESA
 !
   WRITE (UNIT=FA%NULOUT,FMT=*) CLMESA
@@ -864,7 +871,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAIPAR_BB                                      &
+SUBROUTINE FAIPAR64                                       &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -884,13 +891,13 @@ LOGICAL                LDRLFI                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIPAR_MT_BB                                             &
+CALL FAIPAR_MT64                                              &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 
 END SUBROUTINE
 
-SUBROUTINE FAIPAR_MM                                      &
+SUBROUTINE FAIPAR                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -910,18 +917,16 @@ LOGICAL                LDRLFI                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAIPAR_MT_MM                                             &
+CALL FAIPAR_MT                                                &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 
 END SUBROUTINE
 
-SUBROUTINE FAIPAR_MT_MM                                       &
+SUBROUTINE FAIPAR_MT                                          &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -944,7 +949,7 @@ INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 ICODE      = INT (     KCODE, JPLIKB)
 
-CALL FAIPAR_MT_BB                                             &
+CALL FAIPAR_MT64                                              &
 &           (FA, INUMER, INIMES, ICODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 

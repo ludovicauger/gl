@@ -60,6 +60,8 @@ MODULE FULLPOS_MIX
 ! R. El Khatib : 01-03-28 Redefinition of QFPTYPE%ILED
 ! R. El Khatib : 03-02-05 Split module into fullpos_mix + type_fprqdyns
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+! P.Marguinaud : 10-10-13 Add structure members for reduced coupling fields
+!                         Fix INTENT in CTRL_TFP
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,8 +85,14 @@ REAL(KIND=JPRB)    :: ZFK
 LOGICAL   :: LLGP
 LOGICAL   :: LLSRF
 CHARACTER(LEN=16) :: CLNIL
-CHARACTER(LEN=16) :: CLNAME
+CHARACTER(LEN=16) :: CLNAME 
 CHARACTER(LEN=8)  :: CLPAIR
+! Levels with hollow fields
+INTEGER(KIND=JPIM) :: ILEVHOLI(2) = (/ -1_JPIM, -1_JPIM /) ! First levels
+INTEGER(KIND=JPIM) :: ILEVHOLF(2) = (/ -1_JPIM, -1_JPIM /) ! End levels
+! For hollow fields, compaction parameters
+INTEGER(KIND=JPIM) :: ICPLSIZE = 10_JPIM
+INTEGER(KIND=JPIM) :: ICPLBITS = -1_JPIM
 END TYPE FULLPOS_TYPE
 
 CONTAINS
@@ -145,7 +153,7 @@ SUBROUTINE CTRL_TFP(YD_YFP_X,KCOD,CDNIL,LDSF,YD_YFP_DYNDS,KMAX)
 INTEGER(KIND=JPIM),          INTENT(IN)    :: KMAX
 INTEGER(KIND=JPIM),          INTENT(INOUT) :: KCOD
 TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YD_YFP_X
-TYPE(FULLPOS_TYPE), INTENT (OUT)  :: YD_YFP_DYNDS(KMAX)
+TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YD_YFP_DYNDS(KMAX) ! A single element is modified
 LOGICAL,            INTENT(IN)    :: LDSF
 CHARACTER(LEN=*),   INTENT(IN)    :: CDNIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

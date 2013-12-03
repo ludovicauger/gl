@@ -3,15 +3,15 @@ MODULE EWINDOWE_MOD
 CONTAINS
 
 SUBROUTINE EWINDOWE(KDLUN,KDLUX,KDLW,KDGUN,KDGUX,KDGW,&
- & KSTART,KDLSM,KDGSA,KDGEN,KNUBI,PWORK, &
+ & PWORK, &
  & PSCAL,LDBIX,LDBIY)  
 
 !   purpose  :
 !   --------
 !     Make boyd periodic extension.
 
-!    *CALL* *EWINDOWE(KDLUN,KDLUX,KDGUN,KDGUX,KDLW,KDGW,KSTART,KDLSM,
-!    S  KDGSA,KDGEN,KNUBI,PWORK,PSCAL,LDBIX,LDBIY)
+!    *CALL* *EWINDOWE(KDLUN,KDLUX,KDGUN,KDGUX,KDLW,KDGW,
+!    S  PWORK,PSCAL,LDBIX,LDBIY)
 
 !      externals :
 !      ----------
@@ -31,12 +31,7 @@ SUBROUTINE EWINDOWE(KDLUN,KDLUX,KDLW,KDGUN,KDGUX,KDGW,&
 !              of the gridpoint array on C U I U P
 !     KDGW   : upper bound for the y (or latitude) dimension
 !              of  C U I.
-!     KSTART : first dimension in x direction of g-p array
-!     KDLSM  : last dimension in x direction of g-p array
-!     KDGSA  : first dimension in y of g-p array
-!     KDGEN  : last dimension in y of g-p array
-!     KNUBI  : number of levels to biperiodicise
-!     PWORK  : gridpoint array on C U I U P.
+!     PWORK  : gridpoint array on C U I U P (lon:fields:lat).
 !     PSCAL  : window function scaling  parameter
 !     LDBIX  : .TRUE. windowing  in x direction  ( and vice versa )
 !     LDBIY  : .TRUE. windowing  in y direction  ( and vice versa )
@@ -52,7 +47,7 @@ SUBROUTINE EWINDOWE(KDLUN,KDLUX,KDLW,KDGUN,KDGUX,KDGW,&
 !         Daan Degrauwe    02/2012    Cleaned and generalized
 !         S. Martinez      03/2012    Calls to ERF under CPP key __PGI
 !                                     (ERF function is not intrinsic with PGI)
-!
+!         R. El Khatib 27-Sep-2013 implicit sized PWORK 
 !      -----------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,12 +62,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLW 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGW 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWORK(KSTART:KDLSM,KNUBI,KDGSA:KDGEN) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLSM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUBI 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWORK(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAL 
 LOGICAL           ,INTENT(IN)    :: LDBIX 
 LOGICAL           ,INTENT(IN)    :: LDBIY  
@@ -148,7 +138,7 @@ ENDIF
 !    Windowing on P+G-zone :
 !    --------------------
 
-DO JFL = 1, KNUBI
+DO JFL = 1, SIZE(PWORK,DIM=2)
   
   ! X-direction
   DO JLAT=KDGUN-KDLW,KDGUX+KDLW

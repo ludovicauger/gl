@@ -29,7 +29,8 @@ SAVE
 ! RFPNORX     : (local)  meridional/along X component of compass matrix (DM-ARR)
 ! RFPNORY     : (local)  longitudinal/along Y component of compass matrix (DM-ARR)
 ! NFPNUMD_DEP : (local)  subdomain index of the output points (DM-DEP)
-! NFPRGPG     : (global) total number of output points where to interpolate
+! NFPRGPG     : (global) total number of points in output
+! NFPRGPG_DEP : (global) total number of points where to interpolate
 ! NFPRGPL     : (local)  total number of output points where to interpolate (DM-ARR)
 ! NFPRGPLX    : (global) maximum value of NFPRGPL among all processors (DM-ARR)
 ! NFPRGPL_DEP : (local)  total number of output points where to interpolate (DM-DEP)
@@ -91,6 +92,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RFPNORX(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORY(:)
 INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM) :: NFPRGPG
+INTEGER(KIND=JPIM) :: NFPRGPG_DEP
 INTEGER(KIND=JPIM) :: NFPRGPL
 INTEGER(KIND=JPIM) :: NFPRGPLX
 INTEGER(KIND=JPIM) :: NFPRGPL_DEP

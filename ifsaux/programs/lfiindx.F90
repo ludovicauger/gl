@@ -1,0 +1,4 @@
+SUBROUTINE LFIINDX
+! Obsolete; to be removed
+END SUBROUTINE LFIINDX
+

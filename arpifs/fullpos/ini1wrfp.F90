@@ -57,6 +57,7 @@ SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 !    R. El Khatib : 10-Aug-2012 Replace model dimensionning by transforms dimensionning
 !    P.Marguinaud : 11-09-2012 Make all output arguments optional
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!    P.Marguinaud : 10-Oct-2013 Use JPFAOVSZ
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +69,7 @@ USE PTRFP4   , ONLY : YRQGFP
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NFPSPBG
 USE YOMFPTRANS, ONLY : NFPRESOL
+USE FACTX_MOD,  ONLY : JPFAOVSZ
 
 IMPLICIT NONE
 
@@ -108,11 +110,11 @@ IF (LLCOSP) THEN
       CALL TRANS_INQ(KRESOL=NFPRESOL(JD),KSPEC2G=ISIZEG(JD))
     ENDIF
   ENDDO
-  ISIZPK(:)=ISIZEG(:)+2 ! See FACOND for justification
+  ISIZPK(:)=ISIZEG(:)+JPFAOVSZ ! See FACOND for justification
 ELSE
   DO JD=1,NFPDOM
     ISIZEG(JD)=NFPSIZEG(JD)
-    ISIZPK(JD)=NFPSIZEG(JD)+2 ! See FACOND for justification
+    ISIZPK(JD)=NFPSIZEG(JD)+JPFAOVSZ ! See FACOND for justification
   ENDDO
 ENDIF
 

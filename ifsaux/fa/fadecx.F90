@@ -1,9 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FADECX_MT_BB                                       &
+SUBROUTINE FADECX_MT64                                          &
 &                     (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, &
-&                      KCHAMP, LDCOSP )
+&                      KCHAMP, LDCOSP)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -63,6 +62,7 @@ INTEGER (KIND=JPLIKB) I7,I10,I16
 LOGICAL LLMLAM, LLCOSP
 !
 CHARACTER(LEN=1) CLOPER
+CHARACTER(LEN=8) CLGRIB
 !
 INTEGER (KIND=JPLIKB) DECF10
 EXTERNAL DECF10
@@ -139,6 +139,16 @@ IF (LDCOSP) THEN
   IVALC4=KVALCO(4)
   IVALC5=KVALCO(5)
 ENDIF
+
+! C'est un champ GRIB, mais les octets ont peut-etre ete 
+! inverses s'il a ete produit sur une architecture differente
+! On cherche donc a deviner s'il faut les inverser a nouveau,
+! et on inverse le cas echeant
+
+CLGRIB=TRANSFER (KVALCO(IDECAL+1), CLGRIB)
+IF ((CLGRIB (1:4) /= 'GRIB') .AND. (CLGRIB (5:8) == 'BIRG')) &
+& CALL JSWAP (KVALCO(IDECAL+1), KVALCO(IDECAL+1), 8_JPLIKM, INT (KLONGA-IDECAL, JPLIKM))
+
 IILCHAM=ILCHAM
 !
 ! Pour Aladin, le calcul du nb de coeff spectraux qui ont
@@ -151,7 +161,7 @@ IF (LDCOSP.AND.LLMLAM) THEN
   IILCHAM=ILCHAM-ISTRIA
 ENDIF
 ! ILENG=longueur disponible en entiers declares INTEGER dans KVALCO.
-ILENG=(KIND(KVALCO)/4)*(KLONGA-IDECAL)
+ILENG=2*(KLONGA-IDECAL)
 !
 !     3.1 -  CHANGEMENT D'UNITE DE CERTAINS CHAMPS.
 !            Il s'agit de champs dont les valeurs sont comprises
@@ -427,7 +437,7 @@ IF (FA%LFAMOP.OR.LLFATA) THEN
 &         '', CDNOMA='''''',A,'''''', KLONGA= '',I8,      &
 &         '', LDCOSP='',L1)')                             &
 &     KREP, KRANG, CDNOMA, KLONGA, LDCOSP
-  CALL FAIPAR_MT_BB                                     &
+  CALL FAIPAR_MT64                                      &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CDNOMA,.FALSE.)
 ENDIF
@@ -443,7 +453,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FADECX_BB                                    &
+SUBROUTINE FADECX64                                     &
 &           (KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -462,13 +472,13 @@ LOGICAL                LDCOSP                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FADECX_MT_BB                                           &
+CALL FADECX_MT64                                            &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 
 END SUBROUTINE
 
-SUBROUTINE FADECX_MM                                    &
+SUBROUTINE FADECX                                       &
 &           (KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
@@ -487,18 +497,16 @@ LOGICAL                LDCOSP                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FADECX_MT_MM                                           &
+CALL FADECX_MT                                              &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 
 END SUBROUTINE
 
-SUBROUTINE FADECX_MT_MM                                     &
+SUBROUTINE FADECX_MT                                        &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -519,7 +527,7 @@ INTEGER (KIND=JPLIKB)  ILONGA                                 ! IN
 IRANG      = INT (     KRANG, JPLIKB)
 ILONGA     = INT (    KLONGA, JPLIKB)
 
-CALL FADECX_MT_BB                                           &
+CALL FADECX_MT64                                            &
 &           (FA, IREP, IRANG, CDNOMA, KVALCO, ILONGA, KCHAMP, &
 &           LDCOSP)
 

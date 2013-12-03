@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIOEF_MT_BB                          &
+
+SUBROUTINE LFIOEF_FORT                             &
 &                     (LFI, KREP, KNUMER, LDERFA )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -35,9 +35,9 @@ LOGICAL LLFATA
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIOEF_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOEF_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
-CALL LFINUM_MT_BB                 &
+CALL LFINUM_FORT                    &
 &               (LFI, KNUMER,IRANG)
 !
 IF (IRANG.EQ.0) THEN
@@ -54,18 +54,18 @@ KREP=IREP
 IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
   INIMES=2
 ELSE
-  IF (LHOOK) CALL DR_HOOK('LFIOEF_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFIOEF_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
 CLNSPR='LFIOEF'
 WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3, &
 &       '', LDERFA= '',L1)') KREP,KNUMER,LDERFA
-CALL LFIEMS_MT_BB                              &
+CALL LFIEMS_FORT                                 &
 &               (LFI, KNUMER,INIMES,IREP,LLFATA, &
 &                CLMESS,CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFIOEF_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIOEF_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -77,7 +77,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIOEF_BB             &
+SUBROUTINE LFIOEF64              &
 &           (KREP, KNUMER, LDERFA)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -91,12 +91,12 @@ LOGICAL                LDERFA                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOEF_MT_BB                     &
+CALL LFIOEF_MT64                       &
 &           (LFI, KREP, KNUMER, LDERFA)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOEF_MM             &
+SUBROUTINE LFIOEF                &
 &           (KREP, KNUMER, LDERFA)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -110,16 +110,14 @@ LOGICAL                LDERFA                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIOEF_MT_MM                     &
+CALL LFIOEF_MT                        &
 &           (LFI, KREP, KNUMER, LDERFA)
 
 END SUBROUTINE
 
-SUBROUTINE LFIOEF_MT_MM               &
+SUBROUTINE LFIOEF_MT                  &
 &           (LFI, KREP, KNUMER, LDERFA)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -134,7 +132,7 @@ INTEGER (KIND=JPLIKB)  INUMER                                 ! IN
 
 INUMER     = INT (    KNUMER, JPLIKB)
 
-CALL LFIOEF_MT_BB                     &
+CALL LFIOEF_MT64                       &
 &           (LFI, IREP, INUMER, LDERFA)
 
 KREP       = INT (      IREP, JPLIKM)

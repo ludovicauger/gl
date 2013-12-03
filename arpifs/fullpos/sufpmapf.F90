@@ -26,6 +26,7 @@ SUBROUTINE SUFPMAPF
 ! Modifications
 ! -------------
 !       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 ! End Modifications
 !      ------------------------------------------------------------------
 
@@ -34,9 +35,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPG   , ONLY : RFPGM   ,FPRPK
 USE YOMFPTRANS,ONLY : NFPRESOL
-USE YOMFPC    ,ONLY : NFPDOM  ,CFPFMT   ,LFPBOYD
+USE YOMFPC    ,ONLY : NFPDOM  ,CFPFMT   ,NFPBOYD
 USE YOMCT0    ,ONLY : NFPOS   ,LFPART2  ,NPRGPEW  ,NPROC
-USE YOMFPD   , ONLY : NLAT    ,NFPBWY   ,NFPBLY   ,NFPBUY
+USE YOMFPD   , ONLY : NLAT
 
 !      ------------------------------------------------------------------
 
@@ -61,10 +62,8 @@ IF (LHOOK) CALL DR_HOOK('SUFPMAPF',0,ZHOOK_HANDLE)
 LL=NFPOS==2.OR.LFPART2
 ! Special bloc to activate the spectral smoothing in (E)E928:
 IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-  IF (LFPBOYD) THEN
-    IF (NPROC==1 .OR.(MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-      LL=.TRUE.
-    ENDIF
+  IF (NFPBOYD == -1) THEN
+    LL=.FALSE.
   ELSE
     IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
       LL=.TRUE.

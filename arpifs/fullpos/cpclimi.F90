@@ -59,6 +59,8 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PSD_VF,PGPIN,PFPOUT)
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      G. Mozdzynski (May 2012): further cleaning
 !      R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2 (differentiation
+!      between interpolation grid and output grid)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,7 +69,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV, NPROC   ,LELAM
 USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPG   , ONLY : LFPOSBUF ,NFPRGPL  ,NFPDISTRIB
+USE YOMFPG   , ONLY : LFPOSBUF ,NFPRGPL_DEP  ,NFPDISTRIB, NFPRGPL
 USE PTRFP4   , ONLY : YRQGFP
 USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS ,NFPSTART ,NFPEND,NFPBLOCS_DEP,NFPROMA_DEP
@@ -85,7 +87,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOD (KFLD)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VF(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPIN(YRFP%NASLB1,KFLD) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPOUT(NFPRGPL,KFLD) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPOUT(NFPRGPL_DEP,KFLD) 
 
 !-----------------------------------------------------------------------------
 
@@ -95,12 +97,12 @@ LOGICAL :: LLINC=.FALSE.
 LOGICAL :: LLCHECK_CLIM=.FALSE.
 INTEGER(KIND=JPIM) :: JF, JD, JKGLO, ICEND, IBL, JROF, IOFFBL, IST, IEND
 INTEGER(KIND=JPIM) :: IDUMARR(2)
-INTEGER(KIND=JPIM) :: IGPCOMP
+INTEGER(KIND=JPIM) :: IGPCOMP, IFLDS, IC
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZPARFP1(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZPARFP1(:), ZBUF(:,:)
 REAL(KIND=JPRB), ALLOCATABLE, TARGET  :: ZROW_DEP(:,:,:)
 REAL(KIND=JPRB), POINTER              :: ZROW(:,:,:)
-REAL(KIND=JPRB)  :: ZAUX(NPROMA,0)
+REAL(KIND=JPRB)  :: ZAUX(NPROMA,0), ZPADD
 REAL(KIND=JPRB) :: ZDUM2D(1,1), ZDUM3D(1,1,1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -109,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fposhor.intfb.h"
 #include "fptrdtoa.intfb.h"
+#include "fptratod.intfb.h"
 #include "fposhorlag.intfb.h"
 #include "hpos.intfb.h"
 #include "slcomm.intfb.h"
@@ -204,26 +207,42 @@ IF (NFPDISTRIB > 0) THEN
   ALLOCATE(ZROW(NFPROMA,KFLD,NFPBLOCS))
   CALL FPTRDTOA(KFLD,ZROW_DEP,ZROW)
   DEALLOCATE(ZROW_DEP)
+  CALL FPOSHORLAG(PFP=ZROW,CDCONF=CLCONF(5:5))
+  ALLOCATE(ZBUF(NFPRGPL,KFLD))
+  DO JD=1,NFPBLOCS
+    IST =NFPSTART(JD)
+    IEND=NFPEND(JD)
+    DO JF=1,KFLD
+      DO JROF=IST,IEND
+        ZBUF((JD-1)*NFPROMA+JROF,JF)=ZROW(JROF,JF,JD)
+      ENDDO
+    ENDDO
+  ENDDO
+  DEALLOCATE(ZROW)
+  IC=1
+  IFLDS=1
+! Remark : instead of padding with zero, the code should
+! enable the production of fields on the interpolation grid.
+! But for now fposhorlag is bound to work on the target grid, not the
+! interpolation grid
+  ZPADD=0._JPRB
+  DO JF=1,KFLD
+    CALL FPTRATOD(IC,IFLDS,ZBUF(:,JF),ZPADD,PFPOUT(:,JF))
+  ENDDO
+  DEALLOCATE(ZBUF)
 ELSE
 ! nfproma=nfproma_dep
   ZROW => ZROW_DEP(:,:,:)
-ENDIF
-
-CALL FPOSHORLAG(ZROW,CLCONF(5:5))
-
-DO JD=1,NFPBLOCS
-  IST =NFPSTART(JD)
-  IEND=NFPEND(JD)
-  DO JF=1,KFLD
-    DO JROF=IST,IEND
-      PFPOUT((JD-1)*NFPROMA+JROF,JF)=ZROW(JROF,JF,JD)
+  CALL FPOSHORLAG(PFP=ZROW,CDCONF=CLCONF(5:5))
+  DO JD=1,NFPBLOCS
+    IST =NFPSTART(JD)
+    IEND=NFPEND(JD)
+    DO JF=1,KFLD
+      DO JROF=IST,IEND
+        PFPOUT((JD-1)*NFPROMA+JROF,JF)=ZROW(JROF,JF,JD)
+      ENDDO
     ENDDO
   ENDDO
-ENDDO
-
-IF (NFPDISTRIB > 0) THEN
-  DEALLOCATE(ZROW)
-ELSE
   DEALLOCATE(ZROW_DEP)
   NULLIFY(ZROW)
 ENDIF

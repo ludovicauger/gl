@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAISC2_MT_BB                  &
+SUBROUTINE FAISC2_MT64                   &
 &                     (FA,  KREP, KRANGC )
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
@@ -459,7 +458,7 @@ IF (FA%LFAMOP.OR.KREP.NE.0) THEN
 !
   WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANGC='',I4)') &
 &     KREP, KRANGC
-  CALL FAIPAR_MT_BB                                     &
+  CALL FAIPAR_MT64                                      &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CLNSPR,.FALSE.)
 ENDIF
@@ -470,7 +469,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAISC2_BB          &
+SUBROUTINE FAISC264           &
 &           (KREP, KRANGC)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
@@ -483,12 +482,12 @@ INTEGER (KIND=JPLIKB)  KRANGC                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAISC2_MT_BB            &
+CALL FAISC2_MT64             &
 &           (FA, KREP, KRANGC)
 
 END SUBROUTINE
 
-SUBROUTINE FAISC2_MM          &
+SUBROUTINE FAISC2             &
 &           (KREP, KRANGC)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
@@ -501,16 +500,14 @@ INTEGER (KIND=JPLIKM)  KRANGC                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAISC2_MT_MM            &
+CALL FAISC2_MT               &
 &           (FA, KREP, KRANGC)
 
 END SUBROUTINE
 
-SUBROUTINE FAISC2_MT_MM          &
+SUBROUTINE FAISC2_MT             &
 &           (FA, KREP, KRANGC)
-USE FA_MOD, ONLY : FA_COM,              &
-&                   FA_COM_DEFAULT_INIT, &
-&                   NEW_FA_DEFAULT
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -524,7 +521,7 @@ INTEGER (KIND=JPLIKB)  IRANGC                                 ! IN
 
 IRANGC     = INT (    KRANGC, JPLIKB)
 
-CALL FAISC2_MT_BB            &
+CALL FAISC2_MT64             &
 &           (FA, IREP, IRANGC)
 
 KREP       = INT (      IREP, JPLIKM)

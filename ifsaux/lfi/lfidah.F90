@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIDAH_MT_BB                   &
+
+SUBROUTINE LFIDAH_FORT                      &
 &                     (LFI, KDATE, KHEURE )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -28,7 +28,7 @@ INTEGER (KIND=JPLIKM) ITIME(8)
 !
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIDAH_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIDAH_FORT',0,ZHOOK_HANDLE)
 CALL DATE_AND_TIME (CLAUXI,CLAUXIT,CLDIFF,ITIME)
 KTIME(1:8)=INT (ITIME(1:8), JPLIKB)
 IANNEE=KTIME(1)
@@ -41,13 +41,13 @@ ISECON=KTIME(7)
 KDATE=100*(100*IANNEE+IMOIS)+IJOUR
 KHEURE=100*(100*IHEURE+IMINUT)+ISECON
 !
-IF (LHOOK) CALL DR_HOOK('LFIDAH_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIDAH_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIDAH_BB          &
+SUBROUTINE LFIDAH64           &
 &           (KDATE, KHEURE)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -60,12 +60,12 @@ INTEGER (KIND=JPLIKB)  KHEURE                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIDAH_MT_BB              &
+CALL LFIDAH_FORT               &
 &           (LFI, KDATE, KHEURE)
 
 END SUBROUTINE
 
-SUBROUTINE LFIDAH_MM          &
+SUBROUTINE LFIDAH             &
 &           (KDATE, KHEURE)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -78,16 +78,14 @@ INTEGER (KIND=JPLIKM)  KHEURE                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIDAH_MT_MM              &
+CALL LFIDAH_MT                 &
 &           (LFI, KDATE, KHEURE)
 
 END SUBROUTINE
 
-SUBROUTINE LFIDAH_MT_MM          &
+SUBROUTINE LFIDAH_MT             &
 &           (LFI, KDATE, KHEURE)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -100,7 +98,7 @@ INTEGER (KIND=JPLIKB)  IHEURE                                 !   OUT
 ! Convert arguments
 
 
-CALL LFIDAH_MT_BB              &
+CALL LFIDAH_FORT               &
 &           (LFI, IDATE, IHEURE)
 
 KDATE      = INT (     IDATE, JPLIKM)

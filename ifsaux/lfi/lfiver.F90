@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIVER_MT_BB                    &
+
+SUBROUTINE LFIVER_FORT                       &
 &                     (LFI, PVEROU, CDSENS )
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
@@ -30,7 +30,7 @@ LOGICAL LLFATA
 
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIVER_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIVER_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
 
 INUMER=LFI%JPNIL
@@ -39,18 +39,18 @@ IREP=-3
 LLFATA=LFI%NERFAG.NE.2
 CLNSPR='LFIVER'
 
-CALL LFIEMS_MT_BB                                    &
+CALL LFIEMS_FORT                                       &
 &               (LFI,INUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFIVER_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIVER_FORT',1,ZHOOK_HANDLE)
 END SUBROUTINE
 
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIVER_BB          &
+SUBROUTINE LFIVER64           &
 &           (PVEROU, CDSENS)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -63,12 +63,12 @@ CHARACTER (LEN=*)      CDSENS                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIVER_MT_BB               &
+CALL LFIVER_MT64                 &
 &           (LFI, PVEROU, CDSENS)
 
 END SUBROUTINE
 
-SUBROUTINE LFIVER_MM          &
+SUBROUTINE LFIVER             &
 &           (PVEROU, CDSENS)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -81,16 +81,14 @@ CHARACTER (LEN=*)      CDSENS                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIVER_MT_MM               &
+CALL LFIVER_MT                  &
 &           (LFI, PVEROU, CDSENS)
 
 END SUBROUTINE
 
-SUBROUTINE LFIVER_MT_MM          &
+SUBROUTINE LFIVER_MT             &
 &           (LFI, PVEROU, CDSENS)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -101,7 +99,7 @@ CHARACTER (LEN=*)      CDSENS                                 ! IN
 ! Convert arguments
 
 
-CALL LFIVER_MT_BB               &
+CALL LFIVER_MT64                 &
 &           (LFI, PVEROU, CDSENS)
 
 

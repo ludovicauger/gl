@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIENG_MT_BB                                   &
+SUBROUTINE LFIENG_FORT                                      &
 &                     (LFI, KNUMER, KNIMES, KCODE, LDFATA,  &
 &                      CDMESS, CDNSPR,CDACTI )
 USE LFIMOD, ONLY : LFICOM
@@ -171,7 +170,7 @@ CHARACTER(LEN=LFI%JPLMES) CLMESS
 !        (i.e. not taking into account any blank characters at the end)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIENG_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIENG_FORT',0,ZHOOK_HANDLE)
 IDECBL=0
 !
 101 CONTINUE
@@ -521,7 +520,7 @@ IF (KNIMES.EQ.0.OR.LDFATA) THEN
 !
 ENDIF
 !
-IF (LHOOK) CALL DR_HOOK('LFIENG_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIENG_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -532,7 +531,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIENG_BB                                      &
+SUBROUTINE LFIENG64                                       &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -551,13 +550,13 @@ CHARACTER (LEN=*)      CDACTI                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIENG_MT_BB                                              &
+CALL LFIENG_FORT                                               &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIENG_MM                                      &
+SUBROUTINE LFIENG                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
@@ -576,18 +575,16 @@ CHARACTER (LEN=*)      CDACTI                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIENG_MT_MM                                              &
+CALL LFIENG_MT                                                 &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
 END SUBROUTINE
 
-SUBROUTINE LFIENG_MT_MM                                        &
+SUBROUTINE LFIENG_MT                                           &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -609,7 +606,7 @@ INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 ICODE      = INT (     KCODE, JPLIKB)
 
-CALL LFIENG_MT_BB                                              &
+CALL LFIENG_FORT                                               &
 &           (LFI, INUMER, INIMES, ICODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 

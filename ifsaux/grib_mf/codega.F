@@ -3,6 +3,7 @@
      C                   KROUND,KCPACK,KSCALP,KERR,PMIN,PMAX,LDARPE)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLR, JPDBLE
 C
 C
 C********************************************************************
@@ -191,7 +192,6 @@ C
 C
 C
 C
-#include "precision.h"
 C
       INTEGER KLENF, KBITS, KNBIT, KLENG, KWORD, KROUND, KCPACK, KSCALP
       INTEGER KERR, KLENV

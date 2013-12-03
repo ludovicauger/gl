@@ -91,15 +91,12 @@ INTEGER(KIND=JPIM) :: IDATEF(11)
 REAL(KIND=JPRB), ALLOCATABLE :: ZREALG(:,:)
 
 INTEGER(KIND=JPIM) :: IDEB, IFIN, IINDEX, IREP, IUNTIN
-LOGICAL :: LLREADCOMPACT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "sumpioh.intfb.h"
 #include "openfa.intfb.h"
-#include "facile_compact.intfb.h" 
-#include "faget_compact.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
@@ -112,10 +109,6 @@ IF (KFIELDS > 0) THEN
 
 IF (MYPROC <= NSTRIN) THEN
   CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
-
-!check whether this is a compressed frame file or not
-  CALL FAGET_COMPACT (IREP, IUNTIN, LLREADCOMPACT)
-
 ENDIF
 
 !*    2.    PREPARATIONS
@@ -156,13 +149,8 @@ DO JCH=1,ICHUNKS
 
     DO JFIELD=1,INFL
       IFLDA=IBFAL-1+JFIELD
-      IF (LLREADCOMPACT) THEN
-        CALL FACILE_COMPACT &
-       &   (IREP, IUNTIN, CDPREF (IFLDA), KLEV (IFLDA), CDSUFF (IFLDA), ZREALG (:,JFIELD), .FALSE.)
-      ELSE
-        CALL FACILE         &
-       &   (IREP, IUNTIN, CDPREF (IFLDA), KLEV (IFLDA), CDSUFF (IFLDA), ZREALG (:,JFIELD), .FALSE.)  
-      ENDIF
+      CALL FACILE         &
+     &   (IREP, IUNTIN, CDPREF (IFLDA), KLEV (IFLDA), CDSUFF (IFLDA), ZREALG (:,JFIELD), .FALSE.)  
 
     ENDDO
 

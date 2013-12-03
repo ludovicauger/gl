@@ -43,31 +43,60 @@ IF (IARGUMENTS == 0) THEN
 ELSE
 
   CALL GETARG(1,CLNAME)
+  CALL LC (CLNAME)
 
   SELECT CASE (TRIM(CLNAME))
-    CASE ('--help','HELP')
+    CASE ('--help','help')
       CALL USAGE
-    CASE ('faidx', 'FAIDX')
+    CASE ('fadiff')
+      CALL FADIFF
+    CASE ('facplspec')
+      CALL FACPLSPEC
+    CASE ('fahis2cpl')
+      CALL FAHIS2CPL
+    CASE ('faconvcpl')
+      CALL FACONVCPL
+    CASE ('lfistress')
+      CALL LFISTRESS
+    CASE ('lfi_alt_copy')
+      CALL LFI_ALT_COPY
+    CASE ('lfi_alt_pack')
+      CALL LFI_ALT_PACK
+    CASE ('lfi_alt_indx')
+      CALL LFI_ALT_INDX
+    CASE ('faidx')
       CALL FAIDX
-    CASE ('testfa','TESTFA')
+    CASE ('testfa')
       CALL TESTFA
-    CASE ('tstlfi','TSTLFI','test','TEST')
+    CASE ('tstlfi','test')
       CALL TSTLFI
-    CASE ('faempty','FAEMPTY')
+    CASE ('faempty')
       CALL FAEMPTY
-    CASE ('facat','FACAT')
+    CASE ('facat')
       CALL FACAT
-    CASE ('datefa','DATEFA')
+    CASE ('fadate')
+      CALL FADATE
+    CASE ('datefa')
       CALL DATEFA
-    CASE ('lficat','cat','LFICAT','CAT')
+    CASE ('lficat','cat')
       CALL LFICAT
-    CASE ('lfisplit','split','LFISPLIT','SPLIT')
+    CASE ('lfisplit','split')
       CALL LFISPLIT
-    CASE ('lfidiff','LFIDIFF','diff','DIFF')
+    CASE ('lfidiff','diff')
       CALL LFIDIFF
-    CASE ('lfilist','LFILIST','list','LIST')
+    CASE ('lfilist','list')
       CALL LFILIST
-    CASE ('lfixxxx','LFIXXXX')
+    CASE ('testfagrib')
+      CALL TESTFAGRIB
+    CASE ('lfifactm')
+      CALL LFIFACTM
+    CASE ('faconvgrib')
+      CALL FACONVGRIB
+    CASE ('lfitestread')
+      CALL LFITESTREAD
+    CASE ('lfitestwrite')
+      CALL LFITESTWRITE
+    CASE ('lfixxxx')
       CALL LFIXXXX
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
@@ -100,5 +129,19 @@ PRINT *, ' '
 PRINT *, '  --help to print this help again'
 
 END SUBROUTINE USAGE
+
+SUBROUTINE LC (CLSTR)
+
+CHARACTER(*), INTENT(IN OUT) :: CLSTR
+INTEGER :: I
+
+DO I = 1, LEN(CLSTR)
+  SELECT CASE(CLSTR(I:I))
+    CASE("A":"Z")
+      CLSTR(I:I) = ACHAR(IACHAR(CLSTR(I:I))+32)
+  END SELECT
+END DO  
+
+END SUBROUTINE LC
 
 END PROGRAM LFITOOLS

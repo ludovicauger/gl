@@ -48,6 +48,7 @@ SUBROUTINE FPOSHORLAG(PFP,CDCONF,PAUX)
 !     MODIFICATIONS.
 !     --------------
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping, memory savings
+!      R. El Khatib 27-Sep-2013 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,7 +77,7 @@ REAL(KIND=JPRB) :: ZNORDM(NFPROMA),ZNORDL(NFPROMA),Z1SGM2(NFPROMA),ZAUX(0,0)
 
 INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFP
 
-LOGICAL :: LLAUX    ! auxilary row at disposal
+LOGICAL :: LLAUX    ! auxilary row available
 LOGICAL :: LLINTER  ! .TRUE. if actual interpolation on physical fields
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -99,26 +100,15 @@ CALL GSTATS(1911,0)
 
 !     ------------------------------------------------------------------
 
-!*       1. PREPARATIONS
-!           ------------
-
-LLAUX = CDCONF=='P' .AND. NFPVT0 > 0 .AND. (PRESENT(PAUX))
-!     ------------------------------------------------------------------
-
-!*       5. CALCULATIONS WHICH DO NOT HORIZONTAL INTERPOLATIONS OR SAMPLING
-!           ---------------------------------------------------------------
-
-! These calculations must be done on the arrival geometry DM-environment.
+!*       1. CORRECTION OF INTERPOLATED/BIPERIODICIZED DATA 
+!           ----------------------------------------------
 
 DO JBLOC=1,NFPBLOCS
 
   IST =NFPSTART(JBLOC)
   IEND=NFPEND(JBLOC)
 
-  !        5.2 READ OUTPUT GEOMETRY AND CLIMATOLOGY
-
   IF (NRFPOS > 0) THEN
-
     IF (MFPGMO > 0) THEN
       DO JFP=IST,IEND
         Z1SGM2(JFP)=1.0_JPRB/(RFPBUF(JFP,MFPGMO,JBLOC)**2)
@@ -130,11 +120,7 @@ DO JBLOC=1,NFPBLOCS
         ZNORDL(JFP)=RFPBUF(JFP,MFPGNXO,JBLOC)
       ENDDO
     ENDIF
-
   ENDIF
-
-  !        5.4 NO-INTERPOLATION OR SAMPLING CALCULATIONS FOR PFP.
-  !            AND STORE DATA IN BUFFERS
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
@@ -151,6 +137,8 @@ DO JBLOC=1,NFPBLOCS
     IF (NFPCLI > 0) THEN
       CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA,NRFPOS,PCLI=RFPBUF(:,:,JBLOC),PROW=PFP(:,:,JBLOC))
     ENDIF
+
+    LLAUX = CDCONF=='P' .AND. NFPVT0 > 0 .AND. (PRESENT(PAUX))
 
     ! Compute pronostic fields : 
     IF (LFPOSHOR) THEN

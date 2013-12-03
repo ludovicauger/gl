@@ -1,5 +1,4 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 FUNCTION DECF10               &
 &                           (KGRIB,  KLENG, KDECAL,  &

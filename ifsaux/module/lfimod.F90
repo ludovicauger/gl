@@ -1,8 +1,7 @@
 MODULE LFIMOD
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe LFI
 ! Sep-2012 P. Marguinaud Initialize data + DrHook
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRB, JPIB, JPIA
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -218,7 +217,22 @@ IMPLICIT NONE
 !     NBCASD =    "   "    "   "  CAractere  "     "        "    .
 !     CTYPMX = Liste des types de variables valides pour Import/eXport.
 !
+      TYPE LFICRW
+        SEQUENCE
+! C file pointer
+        INTEGER (KIND=JPIA) :: N_C_FPDESC = 0
+! File offset (start from zero)
+        INTEGER (KIND=JPIB) :: N_C_OFFSET = 0
+! File requires byte-swapping
+        LOGICAL             :: L_C_BTSWAP = .FALSE.
+! File name
+        CHARACTER*(JPLFTX), POINTER :: CNOMFI => NULL ()
+      END TYPE LFICRW
+
       TYPE LFICOM
+      SEQUENCE
+      CHARACTER (LEN=8)   :: CMAGIC = "LFI_FORT"
+      INTEGER (KIND=JPIA) :: ILFICC = 0_JPIA
 ! lficom0
       INTEGER (KIND=JPLIKB) JPNBIM, JPNBIC, JPNCPN, JPLARD
       INTEGER (KIND=JPLIKB) JPNPDF, JPXUFM, JPNXFI
@@ -347,6 +361,8 @@ IMPLICIT NONE
 
       INTEGER (KIND=JPLIKB) :: NULOUT = 0
       INTEGER (KIND=JPLIKB) :: JPLMES = 1024
+
+      TYPE (LFICRW), POINTER :: YLFIC (:) => NULL ()
 
       END TYPE LFICOM
 
@@ -488,6 +504,10 @@ IMPLICIT NONE
       LFI%LFIOUV_CLSTEX(3) = 'UNKNOWN'
       LFI%LFIOUV_CLSTEX(4) = 'SCRATCH'
 
+      ALLOCATE (LFI%YLFIC (LFI%JPNXFI), &
+     &          STAT = KERR)
+      IF (KERR /= 0) GOTO 999
+
       ALLOCATE (                                                    &
      & LFI%CNOMAR (LFI%JPNXNA*LFI%JPNXPI), LFI%CNDERA (LFI%JPNXFI), &
      & LFI%CNOMFI (LFI%JPNXFI), LFI%CNOMSY (LFI%JPNXFI),            &
@@ -504,13 +524,13 @@ IMPLICIT NONE
      & STAT = KERR )
       IF (KERR /= 0) GOTO 999
 
-      LFI%CNOMAR = ''; LFI%CNDERA = ''; LFI%CNOMFI = '';
-      LFI%CNOMSY = ''; LFI%CSTAOP = ''; LFI%CNEXPL = '';
-      LFI%CNIMPL = ''; LFI%CFGMXD = ''; LFI%MLGPOS  = 0;
-      LFI%MTAMPD =  0; LFI%MDES1D =  0; LFI%MRGPIM  = 0;
-      LFI%NDERPD =  0; LFI%MCOPIF =  0; LFI%MRGPIF  = 0;
-      LFI%NLNOMS =  0; LFI%NUMERO =  0; LFI%NLNOMF  = 0;
-      LFI%NDERCO =  0; LFI%NPODPI =  0;
+      LFI%CNOMAR = ''; LFI%CNDERA = ''; LFI%CNOMFI  = '';
+      LFI%CNOMSY = ''; LFI%CSTAOP = ''; LFI%CNEXPL  = '';
+      LFI%CNIMPL = ''; LFI%CFGMXD = ''; LFI%MLGPOS  =  0;
+      LFI%MTAMPD =  0; LFI%MDES1D =  0; LFI%MRGPIM  =  0;
+      LFI%NDERPD =  0; LFI%MCOPIF =  0; LFI%MRGPIF  =  0;
+      LFI%NLNOMS =  0; LFI%NUMERO =  0; LFI%NLNOMF  =  0;
+      LFI%NDERCO =  0; LFI%NPODPI =  0; 
 
       ALLOCATE (                                                         &
      & LFI%NUMAPH (0:LFI%JPNXFI), LFI%NALDPI (LFI%JPNXFI),               &
@@ -590,6 +610,10 @@ IMPLICIT NONE
 
       KERR = 0
 
+      DEALLOCATE (LFI%YLFIC, &
+     &            STAT = KERR)
+      IF (KERR .NE. 0) GOTO 999
+
       DEALLOCATE (              &
      & LFI%CNOMAR, LFI%CNDERA,  &
      & LFI%CNOMFI, LFI%CNOMSY,  &
@@ -648,9 +672,12 @@ IMPLICIT NONE
 
  999  CONTINUE
 
+      IF (LFI%ILFICC /= 0) CALL LFI_HNDL_FREE (LFI)
+
       IF (LHOOK) CALL DR_HOOK ('LFICOM:FREE_LFI',1,ZHOOK_HANDLE)
 
       END SUBROUTINE
 
 END MODULE LFIMOD
+
 

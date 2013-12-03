@@ -1,6 +1,7 @@
       SUBROUTINE MXMN_MF (PARRAY,KLEN,PMAX,PMIN)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE LFI_PRECISION, ONLY : JPDBLR
 C
 C*******************************************************************
 C*
@@ -26,7 +27,6 @@ C*******************************************************************
 C
       USE OML_MOD , ONLY : OML_MY_THREAD , OML_GET_NUM_THREADS
 C
-#include "precision.h"
 C
       INTEGER KLEN
       REAL (KIND=JPDBLR) PMAX, PMIN

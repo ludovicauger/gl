@@ -1,6 +1,5 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
-      FUNCTION ISMAX_1_BB &
+      FUNCTION ISMAX_164  &
      &        ( KNELEM, PCHAMP) RESULT (IISMAX_1)
       USE LFI_PRECISION
       IMPLICIT NONE

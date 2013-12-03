@@ -1,7 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe LFI
-SUBROUTINE LFIPXA_MT_BB                                         &
+SUBROUTINE LFIPXA_FORT                                            &
 &                     (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, &
 &                    KLSUIV )
 USE LFIMOD, ONLY : LFICOM
@@ -59,9 +58,9 @@ LOGICAL LLFATA
 !     tion des variables globales du logiciel a la 1ere utilisation.
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('LFIPXA_MT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIPXA_FORT',0,ZHOOK_HANDLE)
 CLACTI=''
-CALL LFINUM_MT_BB                 &
+CALL LFINUM_FORT                    &
 &               (LFI, KNUMER,IRANG)
 IREP=0
 LLVERF=.FALSE.
@@ -154,7 +153,7 @@ IF (IRANG.EQ.0) THEN
   GOTO 1001
 ENDIF
 !
- IF (LFI%LMULTI) CALL LFIVER_MT_BB                           &
+ IF (LFI%LMULTI) CALL LFIVER_FORT                              &
 &                                (LFI, LFI%VERRUE(IRANG),'ON')
 LLVERF=LFI%LMULTI
 IRANIE=LFI%NEXPOR(IRANG)
@@ -176,7 +175,7 @@ IF (INBALO.NE.0) THEN
 !            A LA RECHERCHE DE L'ARTICLE LOGIQUE DEMANDE.
 !-----------------------------------------------------------------------
 !
-  CALL LFIRAN_MT_BB                                      &
+  CALL LFIRAN_FORT                                         &
 &                 (LFI, IREP,IRANG,CLNOMA(:ILCLNO),IRGPIM, &
 &                  IARTEX,IRETIN)
 !
@@ -202,7 +201,7 @@ IRGPIF=LFI%MRGPIF(IRGPIM)
 !
 IF (.NOT.LFI%LPHASP(IRGPIM)) THEN
 !
-  CALL LFIPHA_MT_BB                             &
+  CALL LFIPHA_FORT                                &
 &                 (LFI, IREP,IRANG,IRGPIM,IRETIN)
 !
   IF (IRETIN.EQ.1) THEN
@@ -220,7 +219,7 @@ ILONEX=LFI%MLGPOS(IXM(2*IARTEX-1,IRGPIM))
 !     8.  -  RECHERCHE DE L'ARTICLE LOGIQUE DE DONNEES SUIVANT.
 !-----------------------------------------------------------------------
 !
-CALL LFICAX_MT_BB                                    &
+CALL LFICAX_FORT                                       &
 &               (LFI, IREP,IRANG,IRGPIM,IARTIC,IRETIN)
 !
 IF (IRETIN.EQ.1) THEN
@@ -235,7 +234,7 @@ IRGPIF=LFI%MRGPIF(IRGPIM)
 !
 IF (.NOT.LFI%LPHASP(IRGPIM)) THEN
 !
-  CALL LFIPHA_MT_BB                             &
+  CALL LFIPHA_FORT                                &
 &                 (LFI, IREP,IRANG,IRGPIM,IRETIN)
 !
   IF (IRETIN.EQ.1) THEN
@@ -305,14 +304,14 @@ LLFATA=LLMOER (IREP,IRANG)
 IF (IRANG.NE.0) THEN
   LFI%NDEROP(IRANG)=22
   LFI%NDERCO(IRANG)=IREP
-   IF (LLVERF) CALL LFIVER_MT_BB                            &
+   IF (LLVERF) CALL LFIVER_FORT                               &
 &                              (LFI, LFI%VERRUE(IRANG),'OFF')
 ENDIF
 !
 IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
   INIMES=2
 ELSE
-  IF (LHOOK) CALL DR_HOOK('LFIPXA_MT',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('LFIPXA_FORT',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -322,11 +321,11 @@ WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3, &
 &       '''''', CDSUIV='''''',A,'''''', KLSUIV='',I7)')  &
 &     KREP,KNUMER,CLNOMA(:ILCLNO),CLSTRU(:ILCLST),       &
 &     CLSUIV(:ILCDSU),KLSUIV
-CALL LFIEMS_MT_BB                                     &
+CALL LFIEMS_FORT                                        &
 &               (LFI, KNUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR,CLACTI)
 !
-IF (LHOOK) CALL DR_HOOK('LFIPXA_MT',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LFIPXA_FORT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -340,7 +339,7 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE LFIPXA_BB                                     &
+SUBROUTINE LFIPXA64                                      &
 &           (KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -357,12 +356,12 @@ INTEGER (KIND=JPLIKB)  KLSUIV                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIPXA_MT_BB                                             &
+CALL LFIPXA_MT64                                               &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 
 END SUBROUTINE
 
-SUBROUTINE LFIPXA_MM                                     &
+SUBROUTINE LFIPXA                                        &
 &           (KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
 &                   LFICOM_DEFAULT_INIT,   &
@@ -379,16 +378,14 @@ INTEGER (KIND=JPLIKM)  KLSUIV                                 !   OUT
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIPXA_MT_MM                                             &
+CALL LFIPXA_MT                                                &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 
 END SUBROUTINE
 
-SUBROUTINE LFIPXA_MT_MM                                       &
+SUBROUTINE LFIPXA_MT                                          &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
-USE LFIMOD, ONLY : LFICOM,              &
-&                   LFICOM_DEFAULT_INIT, &
-&                   NEW_LFI_DEFAULT
+USE LFIMOD, ONLY : LFICOM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -407,7 +404,7 @@ INTEGER (KIND=JPLIKB)  ILSUIV                                 !   OUT
 
 INUMER     = INT (    KNUMER, JPLIKB)
 
-CALL LFIPXA_MT_BB                                             &
+CALL LFIPXA_MT64                                               &
 &           (LFI, IREP, INUMER, CDNOMA, CDSTRU, CDSUIV, ILSUIV)
 
 KREP       = INT (      IREP, JPLIKM)
