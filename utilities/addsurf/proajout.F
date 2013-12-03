@@ -5,7 +5,7 @@
 !       BUT.
 !      ------
 !
-! 	CE PROGRAMME LIT UN FICHIER  ALADIN OU ARPEGE
+!       CE PROGRAMME LIT UN FICHIER  ALADIN OU ARPEGE
 !                    ET RAJOUTE DES CHAMPS
 !
 !       METHODE.
@@ -15,7 +15,7 @@
 !
 !      REMARQUE.
 !    ----------------
-!    
+!
 !
 !        SOUS-PROGRAMMES INTERNES.
 !      ----------------------------
@@ -38,34 +38,36 @@
 !
 !        MODIFICATIONS.
 !        --------------
-!        JMA 14/12/2007 clean 
+!        JMA 14/12/2007 clean
 !------------------------------------------------------------------
 !
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
         IMPLICIT NONE
-!                         Nb de bits pour les entiers 64 sur FA	
-         INTEGER,PARAMETER  :: JPINTLEN=8
+!                         Nb de bits pour les entiers 64 sur FA
+        INTEGER(KIND=JPIM),PARAMETER :: JPINTLEN=8
 !                                Fichier d'entree
 !
-        INTEGER  :: IUFD=11
-        INTEGER  :: IUFDA=12
-        INTEGER  :: INUMER=13
+        INTEGER(KIND=JPIM) :: IUFD=11
+        INTEGER(KIND=JPIM) :: IUFDA=12
+        INTEGER(KIND=JPIM) :: INUMER=13
 !
-	INTEGER  :: INLATI,INXLON 
-	INTEGER  :: INLATIA,INXLONA
-        INTEGER  :: IGUX,ILUX 
-        INTEGER  :: IGUXA,ILUXA
-	INTEGER  :: JJ
-        INTEGER  :: IREP
-        INTEGER  :: INIV,INIVA
+        INTEGER(KIND=JPIM) :: INLATI,INXLON
+        INTEGER(KIND=JPIM) :: INLATIA,INXLONA
+        INTEGER(KIND=JPIM) :: IGUX,ILUX
+        INTEGER(KIND=JPIM) :: IGUXA,ILUXA
+        INTEGER(KIND=JPIM) :: JJ
+        INTEGER(KIND=JPIM) :: IREP
+        INTEGER(KIND=JPIM) :: INIV,INIVA
         LOGICAL  :: LBON,LBONA
 
-	CHARACTER (LEN=16)   :: CADRE
+        CHARACTER (LEN=16)   :: CADRE
         CHARACTER (LEN=16)   :: CADREA
-!	
-	INTEGER KDATE(11)
-        INTEGER KDATEA(11)  
+!
+        INTEGER(KIND=JPIM) :: KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATEA(11)
 
-        INTEGER   :: KULOUT=6
+        INTEGER(KIND=JPIM) :: KULOUT=6
 !
         WRITE(KULOUT,*) ''
         WRITE(KULOUT,*) ' --------------------------------------'
@@ -77,7 +79,7 @@
         WRITE(KULOUT,*)  ' FICHIER NOUVEAUX CHAMPS - unit :',IUFDA
         WRITE(KULOUT,*) ' -> Seulement test coherence Taille/Size '
         WRITE(KULOUT,*) '  sous responsabilite utilisateur '
-        WRITE(KULOUT,*) '' 
+        WRITE(KULOUT,*) ''
         WRITE(KULOUT,*) ' ----------------------------------------'
 
         LBON=.TRUE.
@@ -86,10 +88,10 @@
 !
 !       1./ LECTURE  ARPEGE EN ENTREE  FORT.11
 !
-! 
+!
         CADRE="FPOS"
 
-        CALL PROLECFA(IUFD,CADRE,INLATI,INXLON,KDATE
+        CALL PROLECFA(IUFD,CADRE,INLATI,INXLON,KDATE                    &
      &                   ,INIV,IGUX,ILUX,LBON)
 
         IF(.NOT.LBON) CALL ABORT()
@@ -99,31 +101,31 @@
 !
         CADREA="FPOSA"
 
-        CALL PROLECFA(IUFDA,CADREA,INLATIA,INXLONA,KDATEA
+        CALL PROLECFA(IUFDA,CADREA,INLATIA,INXLONA,KDATEA               &
      &                  ,INIVA,IGUXA,ILUXA,LBONA)
 
         IF(LBONA) THEN
 !
-!      3./ TEST  CONTROLE  SIMPLIFIE  
+!      3./ TEST  CONTROLE  SIMPLIFIE
 !
 
         IF(INLATI.NE.INLATIA.OR.INXLON.NE.INXLONA) THEN
-!   test simple car on suppose que le modificateur sait ce qu il fait 
+!   test simple car on suppose que le modificateur sait ce qu il fait
 
         WRITE(KULOUT,*) ' **************************************'
         WRITE(KULOUT,*) '  ----ERREUR LONGITUDE/LATITUDE--------'
         WRITE(KULOUT,*) ' unit 11 INLATI  INXLON  ', INLATI,INXLON
         WRITE(KULOUT,*) ' unit 12 INLATIA INXLONA ',INLATIA,INXLONA
         WRITE(KULOUT,*) ' ***************************************'
-!   on arrete  erreur trop grave 
+!   on arrete  erreur trop grave
          CALL ABORT()
         ENDIF
 
 !              Pas de test sur le nombre de niveaux INIV/INIVA
 !                    en cas d'ajout de champ provenant de la CLIM
- 
-       IF(KDATE(1).NE.KDATEA(1).OR.KDATE(2).NE.KDATEA(2).OR.
-     &   KDATE(3).NE.KDATEA(3).OR.KDATE(4).NE.KDATEA(4)) THEN 
+
+       IF(KDATE(1).NE.KDATEA(1).OR.KDATE(2).NE.KDATEA(2).OR.            &
+     &   KDATE(3).NE.KDATEA(3).OR.KDATE(4).NE.KDATEA(4)) THEN
         WRITE(KULOUT,*) ' ***********************************'
         WRITE(KULOUT,*) '   ------WARNING   DATES --------'
         WRITE(KULOUT,*) ' unit 11 KDATE  ',(KDATE(JJ),JJ=1,11)
@@ -132,7 +134,7 @@
         WRITE(KULOUT,*) ' ***********************************'
         WRITE(KULOUT,*) ''
 !                  juste un signalement
-        ENDIF 
+        ENDIF
 
         ENDIF
 !
@@ -143,12 +145,12 @@
 !
          CALL FAIRME(IREP,IUFD,'KEEP')
          IF(LBONA) CALL FAIRME(IREP,IUFDA,'KEEP')
-         
+
          WRITE(KULOUT,*) ''
          WRITE(KULOUT,*) ' -----------------------------'
          WRITE(KULOUT,*)  '  AJOUTS TERMINES         '
          WRITE(KULOUT,*) ' -----------------------------'
 !        fini
-        STOP 
+        STOP
 
-        END
+        ENDPROGRAM PROAJOUT

@@ -43,56 +43,58 @@
 !          NONE.
 !------------------------------------------------------------------------------------------
 
+       USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
        implicit none
 
 
-       integer, parameter :: jsup =   9
-       integer, parameter :: jsec0=   3
-       integer, parameter :: jsec1=  40
-       integer, parameter :: jsec2=4096 
-       integer, parameter :: jsec3=   4
-       integer, parameter :: jsec4=   2 
-       integer, parameter :: jelem=20000
-       integer, parameter :: jbufl=8192
-       integer, parameter :: jbpw =  32
-       integer, parameter :: jwork=8000
-       integer, parameter :: jkey=46
-       integer, parameter :: jbyte=80000
-       integer, parameter :: kelem=400
-       integer, parameter :: kvals=400
-       integer, parameter :: ill=48/(jbpw/8)+1
-       
-       integer, dimension(jbufl) :: kbuff, kbufr
-       integer, dimension(jsup)  :: ksup
-       integer, dimension(jsec0) :: ksec0
-       integer, dimension(jsec1) :: ksec1
-       integer, dimension(jsec2) :: ksec2
-       integer, dimension(jsec3) :: ksec3
-       integer, dimension(jsec4) :: ksec4
-       integer, dimension(jkey)  :: key
-       real,    dimension(kvals) :: values, value
-       integer, dimension(kelem) :: ktdlst,ktdlst1
-       integer, dimension(kelem) :: kdata
+       INTEGER(KIND=JPIM),PARAMETER :: jsup =   9
+       INTEGER(KIND=JPIM),PARAMETER :: jsec0=   3
+       INTEGER(KIND=JPIM),PARAMETER :: jsec1=  40
+       INTEGER(KIND=JPIM),PARAMETER :: jsec2=4096
+       INTEGER(KIND=JPIM),PARAMETER :: jsec3=   4
+       INTEGER(KIND=JPIM),PARAMETER :: jsec4=   2
+       INTEGER(KIND=JPIM),PARAMETER :: jelem=20000
+       INTEGER(KIND=JPIM),PARAMETER :: jbufl=8192
+       INTEGER(KIND=JPIM),PARAMETER :: jbpw =  32
+       INTEGER(KIND=JPIM),PARAMETER :: jwork=8000
+       INTEGER(KIND=JPIM),PARAMETER :: jkey=46
+       INTEGER(KIND=JPIM),PARAMETER :: jbyte=80000
+       INTEGER(KIND=JPIM),PARAMETER :: kelem=400
+       INTEGER(KIND=JPIM),PARAMETER :: kvals=400
+       INTEGER(KIND=JPIM),PARAMETER :: ill=48/(jbpw/8)+1
+
+       INTEGER(KIND=JPIM), dimension(jbufl) :: kbuff, kbufr
+       INTEGER(KIND=JPIM), dimension(jsup)  :: ksup
+       INTEGER(KIND=JPIM), dimension(jsec0) :: ksec0
+       INTEGER(KIND=JPIM), dimension(jsec1) :: ksec1
+       INTEGER(KIND=JPIM), dimension(jsec2) :: ksec2
+       INTEGER(KIND=JPIM), dimension(jsec3) :: ksec3
+       INTEGER(KIND=JPIM), dimension(jsec4) :: ksec4
+       INTEGER(KIND=JPIM), dimension(jkey)  :: key
+       REAL(KIND=JPRB),dimension(kvals) :: values, value
+       INTEGER(KIND=JPIM), dimension(kelem) :: ktdlst,ktdlst1
+       INTEGER(KIND=JPIM), dimension(kelem) :: kdata
 
 
-       integer, parameter :: nnn=100000         ! size of list
-       integer, dimension(nnn,ill) :: list    ! list to be sorted
-       integer i,j,n,is,iln,iz                 ! counter
-       integer ipos, kval,ij,i1,id,ic
+       INTEGER(KIND=JPIM),PARAMETER :: nnn=100000         ! size of list
+       INTEGER(KIND=JPIM), dimension(nnn,ill) :: list    ! list to be sorted
+       INTEGER(KIND=JPIM) :: i,j,n,is,iln,iz                 ! counter
+       INTEGER(KIND=JPIM) :: ipos, kval,ij,i1,id,ic
 
-       integer narg,nvind,iy,ilen,kel,jx 
-       integer ix,ilength , ktdlen, kdlen
-       real    r, eps, rvind                               ! random number
-       integer iunit,iunit1,iret,ierr,iword
-       integer nbytpw,kbufl,ioff,istart,iargc
+       INTEGER(KIND=JPIM) :: narg,nvind,iy,ilen,kel,jx
+       INTEGER(KIND=JPIM) :: ix,ilength , ktdlen, kdlen
+       REAL(KIND=JPRB) :: r, eps, rvind                               ! random number
+       INTEGER(KIND=JPIM) :: iunit,iunit1,iret,ierr,iword
+       INTEGER(KIND=JPIM) :: nbytpw,kbufl,ioff,istart,iargc
 
-       character(256) cfin, cfout
-       character(256), dimension(10)   :: carg
-       character(64), dimension(kelem) :: cnames
-       character(24), dimension(kelem) :: cunits
-       character(80), dimension(kvals) :: cvals
+       CHARACTER(LEN=256) :: cfin, cfout
+       CHARACTER(LEN=256), dimension(10)   :: carg
+       CHARACTER(LEN=64), dimension(kelem) :: cnames
+       CHARACTER(LEN=24), dimension(kelem) :: cunits
+       CHARACTER(LEN=80), dimension(kvals) :: cvals
 
-       external bus012,pbbufr,pbwrite,iargc,getarg
+       EXTERNAL :: bus012,pbbufr,pbwrite,iargc,getarg
 
 
 
@@ -127,10 +129,10 @@
 !     ----------------------------------
 
       nbytpw=jbpw/8           ! number of bytes per word
-      rvind=1.7E38            ! missing value indicator
+      rvind=1.7E38_JPRB       ! missing value indicator
       nvind=2147483647        ! missing value indicator
       n=0
-      eps=10.E-10
+      eps=10.E-10_JPRB
       ktdlst1( 1)=301042      ! list of descriptors for merged satellite template
       ktdlst1( 2)=303031
       ktdlst1( 3)=303032
@@ -184,7 +186,7 @@
       do while(iret >= 0)
 
          call pbbufr(iunit,kbuff,jbyte,kbufl,iret)
-         if(iret == -1) exit  
+         if(iret == -1) exit
 
          ierr=0
          ksec1(7)=0
@@ -194,11 +196,11 @@
              print*,'bus012 : ierr=',ierr
              call my_exit(2)
          end if
- 
+
          is=ksec1(7)
 
          if(is >= 61 .and. is <= 63 .or. is >= 71 .and. is <= 73) then
- 
+
             n=n+1
             if( n > nnn ) then
                print*,'Too many records to be merged.'
@@ -297,8 +299,8 @@
            if(ksup(6) > 1)  kel=jwork/ksup(6)
 
            ierr=0
-           call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 ,
-     1                 ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
+           call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 ,     &
+     &                 ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
 
            if(ierr /= 0)  then
               print*,'bufrex : error=',ierr
@@ -350,7 +352,7 @@
               do ix=1,18
                 jx=jx+1
                 if(values(ix) /= rvind) value(jx)=values(ix)
-              end do 
+              end do
 
               jx=93
               do ix=19,33
@@ -444,7 +446,7 @@
 
 
            i1=keycomp(list(i,1:ill),list(i+1,1:ill))
-           
+
            if( i1 == 0) i=i+1
 
          end do
@@ -469,9 +471,9 @@
          end if
 
          ksec1(7)=key(3)
-         call bufren( ksec0,ksec1,ksec2,ksec3,ksec4,    
-     1                ktdlen,ktdlst1,kdlen,kdata,kel,   
-     2                kvals,value,cvals,kbufl,kbufr,ierr)
+         call bufren( ksec0,ksec1,ksec2,ksec3,ksec4,                    &
+     &                ktdlen,ktdlst1,kdlen,kdata,kel,                   &
+     &                kvals,value,cvals,kbufl,kbufr,ierr)
 
          if(ierr > 0) then
             print*,'bufren : error ',ierr
@@ -545,11 +547,11 @@
 
 
 
-      integer, dimension(:,:), intent(inout) :: x    ! list
-      integer, intent(in)               :: l,r  ! left,right bounds
-      integer, intent(in)               :: Y
-      integer l1, r1
-      integer icomp
+      INTEGER(KIND=JPIM),DIMENSION(:,:),INTENT(INOUT) :: x    ! list
+      INTEGER(KIND=JPIM),INTENT(IN)                   :: l,r  ! left,right bounds
+      INTEGER(KIND=JPIM),INTENT(IN)                   :: Y
+      INTEGER(KIND=JPIM) :: l1, r1
+      INTEGER(KIND=JPIM) :: icomp
 
       if( l<r) then
         l1=l
@@ -570,7 +572,7 @@
 
           if( l1<r1 ) call swop( x(l1,1:Y),x(r1,1:Y),Y)     ! swop
           if( l1>=r1) exit                        ! crossower_partition
-          
+
         end do
 
         call swop( x(l,1:Y),x(r1,1:Y),Y)     ! partition with x(l) at r1
@@ -591,7 +593,7 @@
 !     --------
 !
 !           Swops content of two variables.
-!        
+!
 !
 !**   Interface.
 !     ----------
@@ -627,12 +629,12 @@
       implicit none
 
 
-      integer, parameter :: jbpw=32
-      integer, parameter :: ill=48/(jbpw/8)+1
+      INTEGER(KIND=JPIM),PARAMETER :: jbpw=32
+      INTEGER(KIND=JPIM),PARAMETER :: ill=48/(jbpw/8)+1
 
-      integer, dimension(:), intent(inout)   :: a,b
-      integer, dimension(ill)    :: temp
-      integer C
+      INTEGER(KIND=JPIM),DIMENSION(:),INTENT(INOUT)   :: a,b
+      INTEGER(KIND=JPIM),DIMENSION(ill)    :: temp
+      INTEGER(KIND=JPIM) :: C
 
       do i=1,C
 
@@ -692,29 +694,29 @@
 
 
 
-      integer, dimension (*)    :: karray
-      integer k
-      integer kval 
-      integer kindex
-      integer ihigh
-      integer ilow
-      integer i
-      integer numbis
-      integer count
-      logical found
-      integer mid
+      INTEGER(KIND=JPIM),DIMENSION(*)    :: karray
+      INTEGER(KIND=JPIM) :: k
+      INTEGER(KIND=JPIM) :: kval
+      INTEGER(KIND=JPIM) :: kindex
+      INTEGER(KIND=JPIM) :: ihigh
+      INTEGER(KIND=JPIM) :: ilow
+      INTEGER(KIND=JPIM) :: i
+      INTEGER(KIND=JPIM) :: numbis
+      INTEGER(KIND=JPIM) :: count
+      LOGICAL :: found
+      INTEGER(KIND=JPIM) :: mid
 
-!         1.   Binary search. 
+!         1.   Binary search.
 
       count=0
       found=.false.
       kindex=0
-      numbis= int(log(real(k))/log(2.0)) +1    
+      numbis= int(log(REAL(k,KIND=JPRB))/log(2.0_JPRB)) +1
 
       ihigh = K+1
       ilow  = 1
 
-      do while(.not.found .and.count /= numbis) 
+      do while(.not.found .and.count /= numbis)
 
             mid = (ihigh + ilow)/2
             if(karray(mid).eq.kval) then
@@ -732,16 +734,18 @@
       END SUBROUTINE SEARCH
 
 
-      INTEGER FUNCTION KEYCOMP(X,Y)
+      FUNCTION KEYCOMP(X,Y)
 
-       integer, parameter    :: jbpw=32
-       integer, parameter    :: ilast=32/(jbpw/8)
-       integer, parameter    :: ifirst=(jbpw/8-2)*8-1
-       integer, dimension(:) :: x 
-       integer, dimension(:) :: y 
-       integer  j,jj
+       INTEGER(KIND=JPIM) :: KEYCOMP
 
-       logical o1,o2
+       INTEGER(KIND=JPIM),PARAMETER    :: jbpw=32
+       INTEGER(KIND=JPIM),PARAMETER    :: ilast=32/(jbpw/8)
+       INTEGER(KIND=JPIM),PARAMETER    :: ifirst=(jbpw/8-2)*8-1
+       INTEGER(KIND=JPIM),DIMENSION(:) :: x
+       INTEGER(KIND=JPIM),DIMENSION(:) :: y
+       INTEGER(KIND=JPIM) :: j,jj
+
+       LOGICAL :: o1,o2
 
 
 !      keycomp=0  two arrays are equal
@@ -753,7 +757,7 @@
        do j= ifirst,0,-1
 
        o1 = btest(x(2),j)
-       o2 = btest(y(2),j) 
+       o2 = btest(y(2),j)
 
        if(o1.and..not.o2) then
           keycomp=1
@@ -768,11 +772,11 @@
 
           do jj=3,ilast
 
-             do j=jbpw-1,0,-1  
+             do j=jbpw-1,0,-1
 
              o1 = btest(x(jj),j)
              o2 = btest(y(jj),j)
-   
+
              if(o1 .and. .not. o2) then
 
                 keycomp=1
@@ -788,5 +792,6 @@
        end if
 
        return
-       end function
+       ENDFUNCTION KEYCOMP
+
       END PROGRAM Msort

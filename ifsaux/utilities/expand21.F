@@ -5,7 +5,7 @@
 
 !     Purpose.
 !     --------
-!           Unpack data by a factor 2 to 1. Packing is done 
+!           Unpack data by a factor 2 to 1. Packing is done
 !           in order to save memory.
 !           Simple version to be used on Fujitsu VPP.
 
@@ -26,7 +26,7 @@
 !     -------
 !        See documentation
 
-!     Externals. 
+!     Externals.
 !     ----------
 !        None
 
@@ -43,14 +43,18 @@
 !        Original : 98-01-01
 !     ------------------------------------------------------------------
 
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KDUM1,KDUM2
-      REAL (KIND=4) PPACKED(KWRDS)
-      REAL (KIND=8) POUT(KWRDS)
+      USE PARKIND1, ONLY : JPIM
+!      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KWRDS
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KDUM1
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KDUM2
+      REAL (KIND=4) :: PPACKED(KWRDS)
+      REAL (KIND=8) :: POUT(KWRDS)
 
 !     ------------------------------------------------------------------
 
-      POUT(:)=DBLE(PPACKED(:))
+      POUT(:)=REAL(PPACKED(:),KIND=8)
 
       RETURN
       END SUBROUTINE EXPAND21

@@ -1,5 +1,5 @@
-	SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,KSCIZ,PLATS,PLATN,
-     &                     PLONW,PLONE,KNXLON,KNLATI,
+      SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,KSCIZ,PLATS,PLATN,            &
+     &                     PLONW,PLONE,KNXLON,KNLATI,                   &
      &      KSEC1,KSEC2,KHCTPI)
 !
 !       BUT:
@@ -29,27 +29,30 @@
 !        JMA 20/03/06  changement pour vraie oh pour CTPINI numod 174 173
 !        JMA 02/08/06 introduction reseau 18h pour CTPINI numod 174 173
 !-------------------------------------------------------------------
-        IMPLICIT NONE    
 !
-        INTEGER,DIMENSION(11) :: KDATE	
-        INTEGER :: KNUMOD
-        INTEGER :: KSCI
-        INTEGER :: KSCIZ
-        INTEGER :: KHCTPI
-	REAL    :: PLATS
-	REAL    :: PLATN
-	REAL    :: PLONW
-	REAL    :: PLONE
-	INTEGER :: KNXLON
-	INTEGER :: KNLATI
-! 
-       INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1
-       INTEGER,DIMENSION(22) :: KSEC2
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!
+        IMPLICIT NONE
+!
+        INTEGER(KIND=JPIM),DIMENSION(11) :: KDATE
+        INTEGER(KIND=JPIM) :: KNUMOD
+        INTEGER(KIND=JPIM) :: KSCI
+        INTEGER(KIND=JPIM) :: KSCIZ
+        INTEGER(KIND=JPIM) :: KHCTPI
+        REAL(KIND=JPRB) :: PLATS
+        REAL(KIND=JPRB) :: PLATN
+        REAL(KIND=JPRB) :: PLONW
+        REAL(KIND=JPRB) :: PLONE
+        INTEGER(KIND=JPIM) :: KNXLON
+        INTEGER(KIND=JPIM) :: KNLATI
+!
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
+!           parameter for GRIB code section 1
+        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-!	
-	REAL    :: ZLATS,ZLATN,ZLONW,ZLONE,ZI,ZJ
+!
+        REAL(KIND=JPRB) :: ZLATS,ZLATN,ZLONW,ZLONE,ZI,ZJ
 !
 !     1.0 Initialisation des tableaux ksec1,ksec2 et debut ksec4
 !
@@ -97,11 +100,11 @@
            KSEC1(3) =212
            ENDIF
 !
-	   IF(KNUMOD.NE.-999) KSEC1(3) =  KNUMOD
+           IF(KNUMOD.NE.-999) KSEC1(3) =  KNUMOD
 !
 !          IDENTIFICATION D'ORIGINE  ... Cocorico
 !
-           KSEC1(2) = KSCI 
+           KSEC1(2) = KSCI
 !
 !          And NOW ANNEE MOIS JOUR HEURE DU RESEAU
 !
@@ -112,12 +115,12 @@
 !
             KSEC1(10)= 1+ MOD(KDATE(1)-1 ,100)
 ! rappel convention GRIB 2000   an 100 siecle 20
-!                        2001   an   1  siecle 21 	    
+!                        2001   an   1  siecle 21
 !
 !       ET ceci est le siecle de reference !
 !       modif pour eviter l'an 2000 et le faux 21 siecle
 !
-       	    KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
+            KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
 !-
 !   modification d echeance pour CTPINI n` modele 173 ( arpege) 174 (aladin)
 !
@@ -149,23 +152,23 @@
 !     il faut traiter le nombre de jour
                KDATE(3)= 31
 !   ou 30 ou 29 ou 28
-              IF(KDATE(2).EQ.4.OR.KDATE(2).EQ.6.OR.
+              IF(KDATE(2).EQ.4.OR.KDATE(2).EQ.6.OR.                     &
      &        KDATE(2).EQ.9.OR.KDATE(2).EQ.11) THEN
                 KDATE(3)=30
               ENDIF
               IF(KDATE(2).EQ.2) THEN
 !    et  oui c est  FEVRIER
                 KDATE(3)=28
-                IF ( MOD(KDATE(1),400).EQ.0
-     &            .OR.(MOD(KDATE(1),4).EQ.0.
-     &          AND.MOD(KDATE(1),100).NE.0) ) THEN
+                IF ( MOD(KDATE(1),400).EQ.0                             &
+     &            .OR.(MOD(KDATE(1),4).EQ.0                             &
+     &          .AND.MOD(KDATE(1),100).NE.0) ) THEN
                 KDATE(3)=29
                 ENDIF
               ENDIF
              ENDIF
             ENDIF
 !   ---------------
-             KDATE(7)=KDATE(7) + KHCTPI    
+             KDATE(7)=KDATE(7) + KHCTPI
              IF(KDATE(9).NE.0.AND.KHCTPI.NE.0) KDATE(9)=0
 !            passage prevision forcee
 
@@ -178,8 +181,8 @@
              WRITE(*,*) '**************************************'
         ENDIF
 !       modification pour les prevision saisonnieres
-            IF(( KSCI.EQ.85.AND.KNUMOD.EQ.75).OR.
-     &   (KSCI.EQ.84.AND.(KNUMOD.GE.101.AND.KNUMOD.LE.131)))
+            IF(( KSCI.EQ.85.AND.KNUMOD.EQ.75).OR.                       &
+     &   (KSCI.EQ.84.AND.(KNUMOD.GE.101.AND.KNUMOD.LE.131)))            &
      &                              THEN
 
 !           d  heure en jour  !
@@ -189,7 +192,7 @@
             ENDIF
 !
 !   du a la prevision PEACE ajout de l'indice du run
-!              qui est mis a l emplacement du sous-centre 
+!              qui est mis a l emplacement du sous-centre
 !
             KSEC1(22)=KSCIZ
 
@@ -197,10 +200,10 @@
 !       Maintenant le domaine et ses coordonnees
 !       attention les donnees de grib doivent etre en 1000 eme de degre
 !
-         ZLATS=PLATS*1000.
-         ZLATN=PLATN*1000.
-         ZLONW=PLONW*1000.
-         ZLONE=PLONE*1000.
+         ZLATS=PLATS*1000.0_JPRB
+         ZLATN=PLATN*1000.0_JPRB
+         ZLONW=PLONW*1000.0_JPRB
+         ZLONE=PLONE*1000.0_JPRB
 !
 !        Nombre de points suivant une latitude
 !
@@ -214,16 +217,16 @@
 !        Increment suivant une latitude
 !
          ZI=ABS(ZLONW-ZLONE)
-         IF(ZI.EQ.0.) THEN
-         ZI=360000.
+         IF(ZI.EQ.0.0_JPRB) THEN
+         ZI=360000.0_JPRB
          ENDIF
-         KSEC2(9)=NINT(ZI/ FLOAT(KNXLON-1))
+         KSEC2(9)=NINT(ZI/ REAL(KNXLON-1,KIND=JPRB))
 !
 !        Increment suivant une longitude
 !
          ZJ= NINT(ZLATN-ZLATS)
 !
-         KSEC2(10)= NINT(ZJ/FLOAT(KNLATI-1) )
+         KSEC2(10)= NINT(ZJ/REAL(KNLATI-1,KIND=JPRB) )
 !        Origine : latitude et longitude
 !
          KSEC2(4)= NINT( ZLATN )
@@ -234,5 +237,5 @@
          KSEC2(7)= NINT (ZLATS)
          KSEC2(8)= NINT (ZLONE)
 !
-   	RETURN
-	END
+        RETURN
+        ENDSUBROUTINE PROFAC

@@ -4,58 +4,58 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer lda,n,ipvt(1),info
       real a(lda,1)
-c
-c     sgefa factors a real matrix by gaussian elimination.
-c
-c     sgefa is usually called by sgeco, but it can be called
-c     directly with a saving in time if  rcond  is not needed.
-c     (time for sgeco) = (1 + 9/n)*(time for sgefa) .
-c
-c     on entry
-c
-c        a       real(lda, n)
-c                the matrix to be factored.
-c
-c        lda     integer
-c                the leading dimension of the array  a .
-c
-c        n       integer
-c                the order of the matrix  a .
-c
-c     on return
-c
-c        a       an upper triangular matrix and the multipliers
-c                which were used to obtain it.
-c                the factorization can be written  a = l*u  where
-c                l  is a product of permutation and unit lower
-c                triangular matrices and  u  is upper triangular.
-c
-c        ipvt    integer(n)
-c                an integer vector of pivot indices.
-c
-c        info    integer
-c                = 0  normal value.
-c                = k  if  u(k,k) .eq. 0.0 .  this is not an error
-c                     condition for this subroutine, but it does
-c                     indicate that sgesl or sgedi will divide by zero
-c                     if called.  use  rcond  in sgeco for a reliable
-c                     indication of singularity.
-c
-c     linpack. this version dated 08/14/78 .
-c     cleve moler, university of new mexico, argonne national lab.
-c
-c     subroutines and functions
-c
-c     blas saxpy,sscal,ichsamx
-c
-c     internal variables
-c
+!
+!     sgefa factors a real matrix by gaussian elimination.
+!
+!     sgefa is usually called by sgeco, but it can be called
+!     directly with a saving in time if  rcond  is not needed.
+!     (time for sgeco) = (1 + 9/n)*(time for sgefa) .
+!
+!     on entry
+!
+!        a       real(lda, n)
+!                the matrix to be factored.
+!
+!        lda     integer
+!                the leading dimension of the array  a .
+!
+!        n       integer
+!                the order of the matrix  a .
+!
+!     on return
+!
+!        a       an upper triangular matrix and the multipliers
+!                which were used to obtain it.
+!                the factorization can be written  a = l*u  where
+!                l  is a product of permutation and unit lower
+!                triangular matrices and  u  is upper triangular.
+!
+!        ipvt    integer(n)
+!                an integer vector of pivot indices.
+!
+!        info    integer
+!                = 0  normal value.
+!                = k  if  u(k,k) .eq. 0.0 .  this is not an error
+!                     condition for this subroutine, but it does
+!                     indicate that sgesl or sgedi will divide by zero
+!                     if called.  use  rcond  in sgeco for a reliable
+!                     indication of singularity.
+!
+!     linpack. this version dated 08/14/78 .
+!     cleve moler, university of new mexico, argonne national lab.
+!
+!     subroutines and functions
+!
+!     blas saxpy,sscal,ichsamx
+!
+!     internal variables
+!
       real t
       integer ichsamx,j,k,kp1,l,nm1
-c
-c
-c     gaussian elimination with partial pivoting
-c
+!
+!
+!     gaussian elimination with partial pivoting
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEFA',0,ZHOOK_HANDLE)
       info = 0
@@ -63,31 +63,31 @@ c
       if (nm1 .lt. 1) go to 70
       do 60 k = 1, nm1
          kp1 = k + 1
-c
-c        find l = pivot index
-c
+!
+!        find l = pivot index
+!
          l = ichsamx(n-k+1,a(k,k),1) + k - 1
          ipvt(k) = l
-c
-c        zero pivot implies this column already triangularized
-c
+!
+!        zero pivot implies this column already triangularized
+!
          if (a(l,k) .eq. 0.0e0) go to 40
-c
-c           interchange if necessary
-c
+!
+!           interchange if necessary
+!
             if (l .eq. k) go to 10
                t = a(l,k)
                a(l,k) = a(k,k)
                a(k,k) = t
    10       continue
-c
-c           compute multipliers
-c
+!
+!           compute multipliers
+!
             t = -1.0e0/a(k,k)
             call sscal(n-k,t,a(k+1,k),1)
-c
-c           row elimination with column indexing
-c
+!
+!           row elimination with column indexing
+!
             do 30 j = kp1, n
                t = a(l,j)
                if (l .eq. k) go to 20
@@ -106,4 +106,4 @@ c
       if (a(n,n) .eq. 0.0e0) info = n
       IF (LHOOK) CALL DR_HOOK('SGEFA',1,ZHOOK_HANDLE)
       return
-      end
+      endsubroutine sgefa

@@ -2,81 +2,81 @@
       SUBROUTINE SVINDY (T, K, YH, LDYH, DKY, IFLAG)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C     ##############################################
+!     ##############################################
       REAL T, YH, DKY
       INTEGER K, LDYH, IFLAG
       DIMENSION YH(LDYH,*), DKY(*)
-C-----------------------------------------------------------------------
-C Call sequence input -- T, K, YH, LDYH
-C Call sequence output -- DKY, IFLAG
-C COMMON block variables accessed..
-C     /SVOD01/ --  H, TN, UROUND, L, N, NQ
-C     /SVOD02/ --  HU
-C
-C Subroutines called by SVINDY.. SSCAL, XERRWV
-C Function routines called by SVINDY.. None
-C-----------------------------------------------------------------------
-C SVINDY computes interpolated values of the K-th derivative of the
-C dependent variable vector y, and stores it in DKY.  This routine
-C is called within the package with K = 0 and T = TOUT, but may
-C also be called by the user for any K up to the current order.
-C (See detailed instructions in the usage documentation.)
-C-----------------------------------------------------------------------
-C The computed values in DKY are gotten by interpolation using the
-C Nordsieck history array YH.  This array corresponds uniquely to a
-C vector-valued polynomial of degree NQCUR or less, and DKY is set
-C to the K-th derivative of this polynomial at T.
-C The formula for DKY is..
-C              q
-C  DKY(i)  =  sum  c(j,K) * (T - TN)**(j-K) * H**(-j) * YH(i,j+1)
-C             j=K
-C where  c(j,K) = j*(j-1)*...*(j-K+1), q = NQCUR, TN = TCUR, H = HCUR.
-C The quantities  NQ = NQCUR, L = NQ+1, N, TN, and H are
-C communicated by COMMON.  The above sum is done in reverse order.
-C IFLAG is returned negative if either K or T is out of bounds.
-C
-C Discussion above and comments in driver explain all variables.
-C-----------------------------------------------------------------------
-C
-C Type declarations for labeled COMMON block SVOD01 --------------------
-C
-      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,
-     1     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2     RC, RL1, TAU, TQ, TN, UROUND
-      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     1        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     2        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     3        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     4        NSLP, NYH
-C
-C Type declarations for labeled COMMON block SVOD02 --------------------
-C
+!-----------------------------------------------------------------------
+! Call sequence input -- T, K, YH, LDYH
+! Call sequence output -- DKY, IFLAG
+! COMMON block variables accessed..
+!     /SVOD01/ --  H, TN, UROUND, L, N, NQ
+!     /SVOD02/ --  HU
+!
+! Subroutines called by SVINDY.. SSCAL, XERRWV
+! Function routines called by SVINDY.. None
+!-----------------------------------------------------------------------
+! SVINDY computes interpolated values of the K-th derivative of the
+! dependent variable vector y, and stores it in DKY.  This routine
+! is called within the package with K = 0 and T = TOUT, but may
+! also be called by the user for any K up to the current order.
+! (See detailed instructions in the usage documentation.)
+!-----------------------------------------------------------------------
+! The computed values in DKY are gotten by interpolation using the
+! Nordsieck history array YH.  This array corresponds uniquely to a
+! vector-valued polynomial of degree NQCUR or less, and DKY is set
+! to the K-th derivative of this polynomial at T.
+! The formula for DKY is..
+!              q
+!  DKY(i)  =  sum  c(j,K) * (T - TN)**(j-K) * H**(-j) * YH(i,j+1)
+!             j=K
+! where  c(j,K) = j*(j-1)*...*(j-K+1), q = NQCUR, TN = TCUR, H = HCUR.
+! The quantities  NQ = NQCUR, L = NQ+1, N, TN, and H are
+! communicated by COMMON.  The above sum is done in reverse order.
+! IFLAG is returned negative if either K or T is out of bounds.
+!
+! Discussion above and comments in driver explain all variables.
+!-----------------------------------------------------------------------
+!
+! Type declarations for labeled COMMON block SVOD01 --------------------
+!
+      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,                          &
+     &     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,               &
+     &     RC, RL1, TAU, TQ, TN, UROUND
+      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,          &
+     &        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,              &
+     &        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,         &
+     &        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,            &
+     &        NSLP, NYH
+!
+! Type declarations for labeled COMMON block SVOD02 --------------------
+!
       REAL HU
       INTEGER NCFN, NETF, NFE, NJE, NLU, NNI, NQU, NST
-C
-C Type declarations for local variables --------------------------------
-C
+!
+! Type declarations for local variables --------------------------------
+!
       REAL C, HUN, R, S, TFUZZ, TN1, TP, ZERO
       INTEGER I, IC, J, JB, JB2, JJ, JJ1, JP1
       CHARACTER*80 MSG
-C-----------------------------------------------------------------------
-C The following Fortran-77 declaration is to cause the values of the
-C listed (local) variables to be saved between calls to this integrator.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! The following Fortran-77 declaration is to cause the values of the
+! listed (local) variables to be saved between calls to this integrator.
+!-----------------------------------------------------------------------
       SAVE HUN, ZERO
-C
-      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),
-     1                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2                RC, RL1, TAU(13), TQ(5), TN, UROUND,
-     3                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     4                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     5                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     6                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     7                NSLP, NYH
+!
+      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),           &
+     &                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,    &
+     &                RC, RL1, TAU(13), TQ(5), TN, UROUND,              &
+     &                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,  &
+     &                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,      &
+     &                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP, &
+     &                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,    &
+     &                NSLP, NYH
       COMMON /SVOD02/ HU, NCFN, NETF, NFE, NJE, NLU, NNI, NQU, NST
-C
+!
       DATA HUN /100.0E0/, ZERO /0.0E0/
-C
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SVINDY',0,ZHOOK_HANDLE)
       IFLAG = 0
@@ -85,7 +85,7 @@ C
       TP = TN - HU - TFUZZ
       TN1 = TN + TFUZZ
       IF ((T-TP)*(T-TN1) .GT. ZERO) GO TO 90
-C
+!
       S = (T - TN)/H
       IC = 1
       IF (K .EQ. 0) GO TO 15
@@ -109,7 +109,7 @@ C
         DO 40 I = 1, N
  40       DKY(I) = C*YH(I,JP1) + S*DKY(I)
  50     CONTINUE
-      IF (K .EQ. 0)  THEN 
+      IF (K .EQ. 0)  THEN
         IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
@@ -117,7 +117,7 @@ C
       CALL SSCAL (N, R, DKY, 1)
       IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
       RETURN
-C
+!
  80   MSG = 'SVINDY-- K (=I1) illegal      '
       CALL XERRWV (MSG, 30, 51, 1, 1, K, 0, 0, ZERO, ZERO)
       IFLAG = -1

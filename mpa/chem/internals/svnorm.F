@@ -2,26 +2,26 @@
       FUNCTION SVNORM (N, V, W)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C     ##############################
+!     ##############################
       REAL SVNORM
       REAL V, W
       INTEGER N
       DIMENSION V(N), W(N)
-C-----------------------------------------------------------------------
-C Call sequence input -- N, V, W
-C Call sequence output -- None
-C COMMON block variables accessed -- None
-C
-C Subroutines/functions called by SVNORM.. None
-C-----------------------------------------------------------------------
-C This function routine computes the weighted root-mean-square norm
-C of the vector of length N contained in the array V, with weights
-C contained in the array W of length N..
-C   SVNORM = sqrt( (1/N) * sum( V(i)*W(i) )**2 )
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! Call sequence input -- N, V, W
+! Call sequence output -- None
+! COMMON block variables accessed -- None
+!
+! Subroutines/functions called by SVNORM.. None
+!-----------------------------------------------------------------------
+! This function routine computes the weighted root-mean-square norm
+! of the vector of length N contained in the array V, with weights
+! contained in the array W of length N..
+!   SVNORM = sqrt( (1/N) * sum( V(i)*W(i) )**2 )
+!-----------------------------------------------------------------------
       REAL SUM
       INTEGER I
-C
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SVNORM',0,ZHOOK_HANDLE)
       SUM = 0.0E0
@@ -30,4 +30,4 @@ C
       SVNORM = SQRT(SUM/REAL(N))
       IF (LHOOK) CALL DR_HOOK('SVNORM',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDFUNCTION SVNORM

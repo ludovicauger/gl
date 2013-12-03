@@ -2,98 +2,98 @@
       SUBROUTINE SVSET
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C     ################
-C-----------------------------------------------------------------------
-C Call sequence communication.. None
-C COMMON block variables accessed..
-C     /SVOD01/ -- EL(13), H, TAU(13), TQ(5), L(= NQ + 1),
-C                 METH, NQ, NQWAIT
-C
-C Subroutines called by SVSET.. None
-C Function routines called by SVSET.. None
-C-----------------------------------------------------------------------
-C SVSET is called by SVSTEP and sets coefficients for use there.
-C
-C For each order NQ, the coefficients in EL are calculated by use of
-C  the generating polynomial lambda(x), with coefficients EL(i).
-C      lambda(x) = EL(1) + EL(2)*x + ... + EL(NQ+1)*(x**NQ).
-C For the backward differentiation formulas,
-C                                     NQ-1
-C      lambda(x) = (1 + x/xi*(NQ)) * product (1 + x/xi(i) ) .
-C                                     i = 1
-C For the Adams formulas,
-C                              NQ-1
-C      (d/dx) lambda(x) = c * product (1 + x/xi(i) ) ,
-C                              i = 1
-C      lambda(-1) = 0,    lambda(0) = 1,
-C where c is a normalization constant.
-C In both cases, xi(i) is defined by
-C      H*xi(i) = t sub n  -  t sub (n-i)
-C              = H + TAU(1) + TAU(2) + ... TAU(i-1).
-C
-C
-C In addition to variables described previously, communication
-C with SVSET uses the following..
-C   TAU    = A vector of length 13 containing the past NQ values
-C            of H.
-C   EL     = A vector of length 13 in which vset stores the
-C            coefficients for the corrector formula.
-C   TQ     = A vector of length 5 in which vset stores constants
-C            used for the convergence test, the error test, and the
-C            selection of H at a new order.
-C   METH   = The basic method indicator.
-C   NQ     = The current order.
-C   L      = NQ + 1, the length of the vector stored in EL, and
-C            the number of columns of the YH array being used.
-C   NQWAIT = A counter controlling the frequency of order changes.
-C            An order change is about to be considered if NQWAIT = 1.
-C-----------------------------------------------------------------------
-C
-C Type declarations for labeled COMMON block SVOD01 --------------------
-C
-      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,
-     1     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2     RC, RL1, TAU, TQ, TN, UROUND
-      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     1        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     2        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     3        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     4        NSLP, NYH
-C
-C Type declarations for local variables --------------------------------
-C
-      REAL AHATN0, ALPH0, CNQM1, CORTES, CSUM, ELP, EM,
-     1     EM0, FLOTI, FLOTL, FLOTNQ, HSUM, ONE, RXI, RXIS, S, SIX,
-     2     T1, T2, T3, T4, T5, T6, TWO, XI, ZERO
+!     ################
+!-----------------------------------------------------------------------
+! Call sequence communication.. None
+! COMMON block variables accessed..
+!     /SVOD01/ -- EL(13), H, TAU(13), TQ(5), L(= NQ + 1),
+!                 METH, NQ, NQWAIT
+!
+! Subroutines called by SVSET.. None
+! Function routines called by SVSET.. None
+!-----------------------------------------------------------------------
+! SVSET is called by SVSTEP and sets coefficients for use there.
+!
+! For each order NQ, the coefficients in EL are calculated by use of
+!  the generating polynomial lambda(x), with coefficients EL(i).
+!      lambda(x) = EL(1) + EL(2)*x + ... + EL(NQ+1)*(x**NQ).
+! For the backward differentiation formulas,
+!                                     NQ-1
+!      lambda(x) = (1 + x/xi*(NQ)) * product (1 + x/xi(i) ) .
+!                                     i = 1
+! For the Adams formulas,
+!                              NQ-1
+!      (d/dx) lambda(x) = c * product (1 + x/xi(i) ) ,
+!                              i = 1
+!      lambda(-1) = 0,    lambda(0) = 1,
+! where c is a normalization constant.
+! In both cases, xi(i) is defined by
+!      H*xi(i) = t sub n  -  t sub (n-i)
+!              = H + TAU(1) + TAU(2) + ... TAU(i-1).
+!
+!
+! In addition to variables described previously, communication
+! with SVSET uses the following..
+!   TAU    = A vector of length 13 containing the past NQ values
+!            of H.
+!   EL     = A vector of length 13 in which vset stores the
+!            coefficients for the corrector formula.
+!   TQ     = A vector of length 5 in which vset stores constants
+!            used for the convergence test, the error test, and the
+!            selection of H at a new order.
+!   METH   = The basic method indicator.
+!   NQ     = The current order.
+!   L      = NQ + 1, the length of the vector stored in EL, and
+!            the number of columns of the YH array being used.
+!   NQWAIT = A counter controlling the frequency of order changes.
+!            An order change is about to be considered if NQWAIT = 1.
+!-----------------------------------------------------------------------
+!
+! Type declarations for labeled COMMON block SVOD01 --------------------
+!
+      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,                          &
+     &     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,               &
+     &     RC, RL1, TAU, TQ, TN, UROUND
+      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,          &
+     &        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,              &
+     &        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,         &
+     &        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,            &
+     &        NSLP, NYH
+!
+! Type declarations for local variables --------------------------------
+!
+      REAL AHATN0, ALPH0, CNQM1, CORTES, CSUM, ELP, EM,                 &
+     &     EM0, FLOTI, FLOTL, FLOTNQ, HSUM, ONE, RXI, RXIS, S, SIX,     &
+     &     T1, T2, T3, T4, T5, T6, TWO, XI, ZERO
       INTEGER I, IBACK, J, JP1, NQM1, NQM2
-C
+!
       DIMENSION EM(13)
-C-----------------------------------------------------------------------
-C The following Fortran-77 declaration is to cause the values of the
-C listed (local) variables to be saved between calls to this integrator.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! The following Fortran-77 declaration is to cause the values of the
+! listed (local) variables to be saved between calls to this integrator.
+!-----------------------------------------------------------------------
       SAVE CORTES, ONE, SIX, TWO, ZERO
-C
-      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),
-     1                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2                RC, RL1, TAU(13), TQ(5), TN, UROUND,
-     3                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     4                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     5                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     6                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     7                NSLP, NYH
-C
+!
+      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),           &
+     &                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,    &
+     &                RC, RL1, TAU(13), TQ(5), TN, UROUND,              &
+     &                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,  &
+     &                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,      &
+     &                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP, &
+     &                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,    &
+     &                NSLP, NYH
+!
       DATA CORTES /0.1E0/
       DATA ONE  /1.0E0/, SIX /6.0E0/, TWO /2.0E0/, ZERO /0.0E0/
-C
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SVSET',0,ZHOOK_HANDLE)
       FLOTL = REAL(L)
       NQM1 = NQ - 1
       NQM2 = NQ - 2
       GO TO (100, 200), METH
-C
-C Set coefficients for Adams methods. ----------------------------------
+!
+! Set coefficients for Adams methods. ----------------------------------
  100  IF (NQ .NE. 1) GO TO 110
       EL(1) = ONE
       EL(2) = ONE
@@ -121,7 +121,7 @@ C Set coefficients for Adams methods. ----------------------------------
  140      EM(I) = EM(I) + EM(I-1)*RXI
         HSUM = HSUM + TAU(J)
  150    CONTINUE
-C Compute integral from -1 to 0 of polynomial and of x times it. -------
+! Compute integral from -1 to 0 of polynomial and of x times it. -------
       S = ONE
       EM0 = ZERO
       CSUM = ZERO
@@ -130,7 +130,7 @@ C Compute integral from -1 to 0 of polynomial and of x times it. -------
         EM0 = EM0 + S*EM(I)/FLOTI
         CSUM = CSUM + S*EM(I)/(FLOTI+ONE)
  160    S = -S
-C In EL, form coefficients of normalized integrated polynomial. --------
+! In EL, form coefficients of normalized integrated polynomial. --------
       S = ONE/EM0
       EL(1) = ONE
       DO 170 I = 1, NQ
@@ -139,12 +139,12 @@ C In EL, form coefficients of normalized integrated polynomial. --------
       TQ(2) = XI*EM0/CSUM
       TQ(5) = XI/EL(L)
       IF (NQWAIT .NE. 1) GO TO 300
-C For higher order control constant, multiply polynomial by 1+x/xi(q). -
+! For higher order control constant, multiply polynomial by 1+x/xi(q). -
       RXI = ONE/XI
       DO 180 IBACK = 1, NQ
         I = (L + 1) - IBACK
  180    EM(I) = EM(I) + EM(I-1)*RXI
-C Compute integral of polynomial. --------------------------------------
+! Compute integral of polynomial. --------------------------------------
       S = ONE
       CSUM = ZERO
       DO 190 I = 1, L
@@ -152,8 +152,8 @@ C Compute integral of polynomial. --------------------------------------
  190    S = -S
       TQ(3) = FLOTL*EM0/CSUM
       GO TO 300
-C
-C Set coefficients for BDF methods. ------------------------------------
+!
+! Set coefficients for BDF methods. ------------------------------------
  200  DO 210 I = 3, L
  210    EL(I) = ZERO
       EL(1) = ONE
@@ -165,7 +165,7 @@ C Set coefficients for BDF methods. ------------------------------------
       RXIS = ONE
       IF (NQ .EQ. 1) GO TO 240
       DO 230 J = 1, NQM2
-C In EL, construct coefficients of (1+x/xi(1))*...*(1+x/xi(j+1)). ------
+! In EL, construct coefficients of (1+x/xi(1))*...*(1+x/xi(j+1)). ------
         HSUM = HSUM + TAU(J)
         RXI = H/HSUM
         JP1 = J + 1
@@ -201,4 +201,4 @@ C In EL, construct coefficients of (1+x/xi(1))*...*(1+x/xi(j+1)). ------
  300  TQ(4) = CORTES*TQ(2)
       IF (LHOOK) CALL DR_HOOK('SVSET',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE SVSET

@@ -2,25 +2,25 @@
       SUBROUTINE SEWSET (N, ITOL, RTOL, ATOL, YCUR, EWT)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C     ##################################################
+!     ##################################################
       REAL RTOL, ATOL, YCUR, EWT
       INTEGER N, ITOL
       DIMENSION RTOL(*), ATOL(*), YCUR(N), EWT(N)
-C-----------------------------------------------------------------------
-C Call sequence input -- N, ITOL, RTOL, ATOL, YCUR
-C Call sequence output -- EWT
-C COMMON block variables accessed -- None
-C
-C Subroutines/functions called by SEWSET.. None
-C-----------------------------------------------------------------------
-C This subroutine sets the error weight vector EWT according to
-C     EWT(i) = RTOL(i)*abs(YCUR(i)) + ATOL(i),  i = 1,...,N,
-C with the subscript on RTOL and/or ATOL possibly replaced by 1 above,
-C depending on the value of ITOL.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! Call sequence input -- N, ITOL, RTOL, ATOL, YCUR
+! Call sequence output -- EWT
+! COMMON block variables accessed -- None
+!
+! Subroutines/functions called by SEWSET.. None
+!-----------------------------------------------------------------------
+! This subroutine sets the error weight vector EWT according to
+!     EWT(i) = RTOL(i)*abs(YCUR(i)) + ATOL(i),  i = 1,...,N,
+! with the subscript on RTOL and/or ATOL possibly replaced by 1 above,
+! depending on the value of ITOL.
+!-----------------------------------------------------------------------
       INTEGER I
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C
+!
       IF (LHOOK) CALL DR_HOOK('SEWSET',0,ZHOOK_HANDLE)
       GO TO (10, 20, 30, 40), ITOL
  10   CONTINUE

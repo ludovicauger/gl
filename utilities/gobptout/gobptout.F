@@ -5,9 +5,9 @@
 !       BUT.
 !      ------
 !
-! 	CE PROGRAMME LIT TOUT UNE SERIE DE FICHIERS ARPEGE
+!       CE PROGRAMME LIT TOUT UNE SERIE DE FICHIERS ARPEGE
 !                    ET LES TRANSFORME EN FICHIERS GRIBES
-!                    
+!
 !
 !       METHODE.
 !     ------------
@@ -25,7 +25,7 @@
 !        SOUS-PROGRAMMES INTERNES.
 !      ----------------------------
 !         PROENTETE PROGEOM
-!        
+!
 !
 !
 !        SOUS PROGRAMMES EXTERNES
@@ -45,57 +45,59 @@
 !
 !        MODIFICATIONS.
 !        --------------
-!                 
+!
 !                  JMA aout 98
 !                  JMA fevr 01
 !------------------------------------------------------------------
 !
-        IMPLICIT NONE
-!                         Nb de bits pour les entiers 64 sur FA	
-        INTEGER,PARAMETER  :: JPINTLEN=8
-!        
-        INTEGER,PARAMETER  ::  JPMAX=12	
-!                        Contenu namelist 
-!  
+        USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
-        INTEGER :: INUMOD
-	LOGICAL  :: LLBAVE
-	INTEGER  :: IN 
-        INTEGER  :: NBDOM 
-	CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF        
+        IMPLICIT NONE
+!                         Nb de bits pour les entiers 64 sur FA
+        INTEGER(KIND=JPIM),PARAMETER  :: JPINTLEN=8
+!
+        INTEGER(KIND=JPIM),PARAMETER  ::  JPMAX=12
+!                        Contenu namelist
+!
+!
+        INTEGER(KIND=JPIM) :: INUMOD
+        LOGICAL  :: LLBAVE
+        INTEGER(KIND=JPIM) :: IN
+        INTEGER(KIND=JPIM) :: NBDOM
+        CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
 !
 !                                Fichier d'entree
 !
-        INTEGER  :: IULNAM=4
-        INTEGER  :: IUFD=11	
-	INTEGER  :: INIMES=1
-        INTEGER  :: IBARP=1
-	INTEGER  :: IREP,IBARI
-	INTEGER  :: ICHAAL
+        INTEGER(KIND=JPIM) :: IULNAM=4
+        INTEGER(KIND=JPIM) :: IUFD=11
+        INTEGER(KIND=JPIM) :: INIMES=1
+        INTEGER(KIND=JPIM) :: IBARP=1
+        INTEGER(KIND=JPIM) :: IREP,IBARI
+        INTEGER(KIND=JPIM) :: ICHAAL
 !
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST
-        LOGICAL  ::  LLOUT, LLEXIST		
-	CHARACTER (LEN=16)   :: CADRE
-! 	
-	INTEGER KDATE(11)
-!        	
-!        Fichier de sortie 
-        INTEGER            ::  IULSOR,IREPON
+        LOGICAL  ::  LLOUT, LLEXIST
+        CHARACTER (LEN=16)   :: CADRE
+!
+        INTEGER(KIND=JPIM) :: KDATE(11)
+!
+!        Fichier de sortie
+        INTEGER(KIND=JPIM) :: IULSOR,IREPON
         CHARACTER(LEN=128) ::  CLFSOR
-        CHARACTER (LEN=1)  :: CLMSOR='w'	
+        CHARACTER (LEN=1)  :: CLMSOR='w'
 !
         CHARACTER (LEN=8 )   :: CDOMT
-!                          domaine 	
-       INTEGER,DIMENSION(37) :: KSEC1
-!   	    parameter for GRIB code section 1
+!                          domaine
+        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
+!           parameter for GRIB code section 1
 !
        NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF
-!      namelist sur fort.4 ou doit se trouver la liste des fichiers ..  
-!             
-        INTEGER              :: KULOUT=6
-! 
+!      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
+!
+        INTEGER(KIND=JPIM) :: KULOUT=6
+!
 !_____________________________________________________________________
-! 
+!
 !       0.0 LECTURE NAMELIST et MODELE/GRIB et Bavard ou pas
 !
 !        IL faut initialiser le numero du modele au sens GRIB
@@ -113,7 +115,7 @@
 !
 !       A la date du 20/02/96
 !                     177 aladin France
-!       a une date indeterminee 
+!       a une date indeterminee
 !                     777 analyse pour le cep sert a eliminer les pt de grille
 !
 !                      Valeur par defaut de NAMELIST
@@ -121,20 +123,20 @@
         LLBAVE=.FALSE.
         INUMOD=-999
         NBDOM=1
-        CDNOMF(1)='PFFPOSATOUR10+0000'      
+        CDNOMF(1)='PFFPOSATOUR10+0000'
 !
         OPEN(IULNAM,STATUS='UNKNOWN')
-!       
+!
         READ(IULNAM,NAML,END=1000)
-        
+
         WRITE(*,*) ' NB DE FICHIER A TRAITER',NBDOM
-        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',
+        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',                    &
      &         (CDNOMF(IN),IN=1,NBDOM)
-! 
-        DO IN=1,NBDOM 
-!        
+!
+        DO IN=1,NBDOM
+!
          WRITE (*,*) ' TRAITEMENT DU FICHIER ', CDNOMF(IN),IN
-!         
+!
         INQUIRE(FILE=CDNOMF(IN),EXIST=LLEXIST)
 !
          IF(LLEXIST) THEN
@@ -142,55 +144,55 @@
 !
 !       1./RECUPERATION DU CADRE DU FICHIER ARPEGE EN ENTREE
 !
-! 	1.0/ INITIALISATION
-!      	
+!       1.0/ INITIALISATION
+!
         IUFD= 11 + IN
         LLNOMM=.TRUE.
         LLERFA=.FALSE.
         LLIMST=.FALSE.
         CDOMT=CDNOMF(IN)(7:13)
         WRITE(CDOMT(8:8),FMT='(I1)') IN
-	CADRE=CDNOMF(IN)(7:13)//CDOMT(8:8)
+        CADRE=CDNOMF(IN)(7:13)//CDOMT(8:8)
 !
 !   on presuppose que les noms  sont de la forme PFFPOSXXXXXXX ou ICMSHXXXXX
-!      et on y ajoute un char pour departager 	
-!	
+!      et on y ajoute un char pour departager
+!
 !
 !       1.1/ OUVERTURE DU FICHIER ARPEGE
 !
-        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOMF(IN),'UNKNOWN',LLERFA,
+        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOMF(IN),'UNKNOWN',LLERFA,       &
      &            LLIMST,INIMES,IBARP,IBARI,CADRE)
 
 !       1.3/ LECTURE  ET TEST DU CADRE DU FICHIER ARPEGE
 !
         IF (LLBAVE)  THEN
           LLOUT=.TRUE.
-          CALL LFILAF(IREP,IUFD,LLOUT) 
-        ENDIF 
+          CALL LFILAF(IREP,IUFD,LLOUT)
+        ENDIF
 !
 !
-!    	1.4/ LECTURE DE LA DATE 
+!       1.4/ LECTURE DE LA DATE
 !    PREFACE DU FICHIER GRIB VALABLE QUELQUE SOIT LE CHAMP
 !
-	CALL PROENTETE(IUFD,INUMOD,KDATE,KSEC1)
-!	
-!       2/ OUVERTURE DU FICHIER DE SORTIE GRIBE
-!          theoriquement le fichier a traiter existe 
+        CALL PROENTETE(IUFD,INUMOD,KDATE,KSEC1)
 !
-	CLFSOR='GRID'//CDOMT 
-	CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
+!       2/ OUVERTURE DU FICHIER DE SORTIE GRIBE
+!          theoriquement le fichier a traiter existe
+!
+        CLFSOR='GRID'//CDOMT
+        CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
         IF (IREPON.NE.0) THEN
-        GO TO 1003 
+        GO TO 1003
         ENDIF
-!	
-	IF(LLBAVE) WRITE(KULOUT,*) 'UNITE DE SORTIE ',IULSOR
-	
+!
+        IF(LLBAVE) WRITE(KULOUT,*) 'UNITE DE SORTIE ',IULSOR
+
 !       2.0  On passe la main au traitement des champs
 !
-        WRITE(KULOUT,*) '-----------------------------------------' 
-	ICHAAL=IBARI -7
-	WRITE(KULOUT,*) ' NOMBRE DE CHAMPS A LIRE ',ICHAAL
-!	
+        WRITE(KULOUT,*) '-----------------------------------------'
+        ICHAAL=IBARI -7
+        WRITE(KULOUT,*) ' NOMBRE DE CHAMPS A LIRE ',ICHAAL
+!
        CALL PROGEOM(CADRE,IUFD,ICHAAL,IULSOR,KDATE,KSEC1,LLBAVE)
 !
 !       5.0  ON FERME LES FICHIERS
@@ -201,25 +203,25 @@
         IBARI=0
 !
         CALL PBCLOSE (IULSOR,IREPON)
-	IF (IREPON.NE.0) THEN
+        IF (IREPON.NE.0) THEN
         GO TO 1003
         ENDIF
-!	
+!
         ELSE
         WRITE(KULOUT,*) ' PAS DE FICHIER A LIRE ',CDNOMF(IN)
         ENDIF
-!        
+!
         ENDDO
-!         
-        STOP 
+!
+        STOP
 1000    WRITE(KULOUT,*) ' NAMELIST TERMINEE ABRUPTEMENT'
-        STOP 10        
+        STOP 10
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
         STOP 11
 1002    WRITE(KULOUT,*) ' CE N EST PAS UN FICHIER FULLPOS'
         STOP 12
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON
-	STOP 13
+        STOP 13
 1004    WRITE(KULOUT,*) ' CE N EST PAS UN FICHIER CLIM '
-        STOP 14     
-        END
+        STOP 14
+        ENDPROGRAM GOBPTOUT

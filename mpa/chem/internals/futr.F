@@ -6,19 +6,19 @@
 
       IMPLICIT NONE
 
-C input:
+! input:
       REAL w
 
-C function value:
+! function value:
       REAL futr
 
-C local:
-      REAL a1, a2, a3, a4, a5,
-     >     x1, x2, x3, x4, x5,
-     >     t1, t2, t3, t4, t5,
-     >     b1, b2, b3, b4, b5,
-     >     p
-C_______________________________________________________________________
+! local:
+      REAL a1, a2, a3, a4, a5,                                          &
+     &     x1, x2, x3, x4, x5,                                          &
+     &     t1, t2, t3, t4, t5,                                          &
+     &     b1, b2, b3, b4, b5,                                          &
+     &     p
+!_______________________________________________________________________
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('FUTR',0,ZHOOK_HANDLE)
@@ -49,8 +49,8 @@ C_______________________________________________________________________
       p = a1*t1/b1 + a2*t2/b2 + a3*t3/b3 + a4*t4/b4 + a5*t5/b5
 
       futr  = EXP(p)
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('FUTR',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDFUNCTION FUTR
