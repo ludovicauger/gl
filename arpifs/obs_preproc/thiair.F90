@@ -245,4 +245,7 @@ ENDDO ACTIVE_DATA_LOOP
 !        4.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('THIAIR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE THIAIR

@@ -7,11 +7,11 @@ SUBROUTINE OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,&
  &                US0,XKS,U_S,V_S,T_S,&
  &                U,V,T,FRSTIME,INITIME)
 !
-!***  DETERMINES EVOLUTION OF U, V AND T USING A MIXED LAYER MODEL 
+!***  DETERMINES EVOLUTION OF U, V AND T USING A MIXED LAYER MODEL
 !     FOR THE UPPER OCEAN
 !
 !
-!  
+!
 !
 !     AUTHOR: PETER A.E.M. JANSSEN, SEPTEMBER 2009
 !     ------
@@ -23,11 +23,11 @@ SUBROUTINE OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,&
 !         THIS IS A SINGLE COLUMN MODEL FOR THE UPPER OCEAN. IT SOLVES
 !         THE AGEOSTROPHIC MOMENTUM AND HEAT EQUATIONS WHERE THE TURBULENT
 !         EXCHANGE COEFFICIENTS FOLLOW FROM THE TURBULENT KINETIC ENERGY
-!         (TKE) EQUATION.             
+!         (TKE) EQUATION.
 !         THE TKE EQUATION IS SOLVED FORWARD IN TIME WITH AN IMPLICIT SCHEME.
 !         THE SOURCES INVOLVE TURBULENT DISSIPATION, SHEAR
-!         PRODUCTION, BUOYANCY, LANGMUIR TURBULENT PRODUCTION AND 
-!         WAVE BREAKING.   
+!         PRODUCTION, BUOYANCY, LANGMUIR TURBULENT PRODUCTION AND
+!         WAVE BREAKING.
 !
 !**   INTERFACE.
 !     ----------
@@ -35,7 +35,7 @@ SUBROUTINE OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,&
 !         CALL OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,USTAR,PHI_W,
 !    V                HS,Z0,ALPHA,WSTAR,US0,XKS,DML,U_S,V_S,
 !    V                T_S,U,V,T,FRSTIME,INITIME)
-!         
+!
 !         INPUT:
 !         -----
 !
@@ -61,10 +61,10 @@ SUBROUTINE OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,&
 !         *U*        REAL          U COMPONENT VELOCITY PROFILE
 !         *V*        REAL          V COMPONENT VELOCITY PROFILE
 !         *T*        REAL          TEMPERATURE PROFILE
-!         *FRSTIME*  LOGICAL       THE FIRST TIME CONSTANT PARAMETERS ARE 
+!         *FRSTIME*  LOGICAL       THE FIRST TIME CONSTANT PARAMETERS ARE
 !                                  DETERMINED
-!         *INITIME*  LOGICAL       PROFILES ARE GENERATED AT INITIAL TIME.  
-!         
+!         *INITIME*  LOGICAL       PROFILES ARE GENERATED AT INITIAL TIME.
+!
 !         OUTPUT:
 !         ------
 !
@@ -92,19 +92,19 @@ SUBROUTINE OC_MLM(IJS,IJL,KLEVO,DELT,NSTEP,RT,Q_0,FC,&
 !
 !     REFERENCE.
 !     ----------
-!      
-!         MIXED LAYER MODELLING, WAVE BREAKING AND THE GENERATION OF 
+!
+!         MIXED LAYER MODELLING, WAVE BREAKING AND THE GENERATION OF
 !         LANGMUIR CIRCULATION  BY P.A.E.M. JANSSEN, 7 SEPTEMBER 2009.
 !
 !
 !     HEALTH WARNING
 !     --------------
 !
-!         CODE IS WRITTEN ASSUMING DEPTH Z IS POSITIVE (Z => -Z)		
+!         CODE IS WRITTEN ASSUMING DEPTH Z IS POSITIVE (Z => -Z)
 !
 !----------------------------------------------------------------------
 !
-! 
+!
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 
 USE YOS_MLM,ONLY : G,PI,ZPI,SQ,SM,B,XKAPPA,RHO,CP,ZS,ZR1,&
@@ -136,7 +136,7 @@ REAL(KIND=JPRB) DELT,TIME,ZDIF,ALP_IMP,ALP_E,ZIMP,EPS,ZTIME,&
  &     ONE_FOURTH,ONE_HALF,ZERO,ONE,TWO
 
 LOGICAL FRSTIME,INITIME,INCR
-    
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------
@@ -144,7 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OC_MLM_MOD:OC_MLM',0,ZHOOK_HANDLE)
 !
 !***  1. SETTINGS IMPLICIT SCHEME, MODEL CONSTANTS AND INITIALISATION.
-!     --------------------------------------------------------------- 
+!     ---------------------------------------------------------------
 !
 
 ONE_FOURTH = 0.25_JPRB
@@ -262,7 +262,7 @@ DO ITIME=1,NSTEP
 !     ---------------------
 !
       SIG1 = DE(IJ,I)*ZFAC3
-      SIG2 = DE(IJ,I+1)*ZFAC4 
+      SIG2 = DE(IJ,I+1)*ZFAC4
 
       CE(IJ,I) = -ALP_E*SIG2
       BE(IJ,I) = MAX(ONE,ONE+ALP_E*(SIG1+SIG2)-ZIMP*DELT*DSDE(IJ,I))
@@ -329,7 +329,7 @@ DO ITIME=1,NSTEP
 !
 !*   2.3.1 MAKE SURE TKE IS POSITIVE, DETERMINE TURBULENT VELOCITY Q_TURB
 !          AND APPLY BOUNDARY CONDITION DE/DZ(Z=DML)=0
-!    --------------------------------------------------------------------    
+!    --------------------------------------------------------------------
 !
   DO I=1,KLEVO
 
@@ -341,7 +341,7 @@ DO ITIME=1,NSTEP
     ENDDO
 
   ENDDO
-  
+
   DO IJ=IJS,IJL
 
     E(IJ,KLEVO+1)      = E(IJ,KLEVO)
@@ -350,7 +350,7 @@ DO ITIME=1,NSTEP
   ENDDO
 !
 !*    END OF TIME LOOP
-! 
+!
 ENDDO
 !
 ! DEALLOCATE WORK ARRAYS

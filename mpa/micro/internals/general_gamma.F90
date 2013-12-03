@@ -3,16 +3,16 @@
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
-!     
 !
-!!****  *GENERAL_GAMMA * -  Generalized gamma  function  
-!!                   
+!
+!!****  *GENERAL_GAMMA * -  Generalized gamma  function
+!!
 !!
 !!    PURPOSE
 !!    -------
 !       The purpose of this function is to compute the Generalized gamma
 !    function of its argument.
-!    
+!
 !
 !!**  METHOD
 !!    ------
@@ -32,7 +32,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!  	Jean-Pierre Pinty *LA/OMP*
+!!      Jean-Pierre Pinty *LA/OMP*
 !!
 !!    MODIFICATIONS
 !!    -------------

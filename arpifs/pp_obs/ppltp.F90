@@ -235,6 +235,7 @@ ENDIF
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PPLTP',1,ZHOOK_HANDLE)
+
+#undef ARRAY
+
 END SUBROUTINE PPLTP
-
-

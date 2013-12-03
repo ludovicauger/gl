@@ -2,7 +2,7 @@ program odb2ifsreports
 ! Convert odb2 schema to a prescribed one, and use reportype-dependent IFS template
 ! Replace missing values in some prescribed columns by external (high-res) model info
 ! Hans Hersbach, ECMWF  August 2012
-# ifdef ODB_API_SUPPORT
+#ifdef ODB_API_SUPPORT
 
   use odb2
   use merge_model_info
@@ -70,7 +70,7 @@ end program odb2ifsreports
 
 !=========================================================================================
 
-# ifdef ODB_API_SUPPORT
+#ifdef ODB_API_SUPPORT
 subroutine expand_odb(odbfile,outfile)
   use odb2
   use report_template

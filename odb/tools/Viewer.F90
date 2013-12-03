@@ -579,7 +579,7 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'After "'//trim(ctables(j))//'"')
 
-#if !defined(NECSX)
+#ifndef NECSX
         if (myproc == 1 .and. has_reporter .and. .not.LLstdout) then
           call codb_system(&
            &'cd '//trim(output)//&
@@ -820,7 +820,7 @@ FOREVER: do
 
         if (.not.is_pipe) CALL ps(0,pid,myproc,'After "'//trim(cviews(j))//'"')
 
-#if !defined(NECSX)
+#ifndef NECSX
         if (myproc == 1 .and. has_reporter .and. .not.LLstdout) then
           call codb_system(&
            &'cd '//trim(output)//&
@@ -1582,7 +1582,7 @@ if (myproc == 1 .and. LLclose_file) then
   endif
   options = '-d'//trim(env)//' -l'//trim(cview)
   if (.not.has_reporter) options = trim(options)//' -s' ! show-options to run 'xv'
-#if !defined(NECSX)
+#ifndef NECSX
   call codb_system(&
    &'cd '//trim(output)//&
    &'; set -x; $ODB_PLOTTER '//trim(options)//' -b'//trim(plotfile))

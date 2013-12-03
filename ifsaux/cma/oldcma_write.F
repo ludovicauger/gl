@@ -1,6 +1,7 @@
 #ifdef T3D
 #ifdef CRAY
-#undef CRAY  /* Since T3D is an IEEE-machine */
+#undef CRAY
+!!!!/* Since T3D is an IEEE-machine */
 #endif
 #endif
       SUBROUTINE oldCMA_WRITE(kunit, pbuf, kbufsize, kwhat, kret)
@@ -122,4 +123,7 @@ c
       kret = ibufwritten
 
       IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
+
+#undef zbuf
+
       END SUBROUTINE oldCMA_WRITE

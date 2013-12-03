@@ -5,12 +5,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !     Purpose.
 !     --------
-!            Setup for interface between MNH budget and DDH flexible data flow 
-!	     Stores PRHODj, PQDM and EXNER into module in ALadin shape
+!            Setup for interface between MNH budget and DDH flexible data flow
+!            Stores PRHODj, PQDM and EXNER into module in ALadin shape
 !            Called at each time step before MNH's physics
 !**   Interface.
 !     ----------
-!       
+!
 
 !        Explicit arguments :
 !        --------------------
@@ -19,7 +19,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       KSTEP
 !       KFDIA
 !       PRHODJ  rho/g
-!       PQDM    
+!       PQDM
 !       PEXNREFM  exner
 !       PCPM    cp
 !        Implicit arguments :
@@ -43,7 +43,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
-!              ------------ 
+!              ------------
 !
 
 USE MODDB_INTBUDGET,ONLY:TCON1,TCON2,TCON3,TVARSM,TAB_VARMULT,NLON
@@ -58,9 +58,9 @@ INTEGER,INTENT(IN)  :: KSTEP
 INTEGER,INTENT(IN)  :: KLON
 INTEGER,INTENT(IN)  :: KLEV
 INTEGER,INTENT(IN)  :: KFDIA
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PQDM        ! 
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PCPM        ! 
-REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PEXNREFM     ! Exner function 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PQDM        !
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)  :: PCPM        !
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PEXNREFM     ! Exner function
 
 
 
@@ -74,7 +74,7 @@ INTEGER:: IINCR
 INTEGER:: JVAR
 !
 !-------------------------------------------------------------------------------
-!	1. ALLOCATES RHODJ,QDM AND EXNREFM AT FIRST TSTEP+
+!       1. ALLOCATES RHODJ,QDM AND EXNREFM AT FIRST TSTEP+
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_SUINTBUDGET',0,ZHOOK_HANDLE)

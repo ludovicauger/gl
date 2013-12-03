@@ -36,11 +36,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Author.
 !     -------
 
-!          M. Dragosavac         *ECMWF*       
+!          M. Dragosavac         *ECMWF*
 !          Q. Lu                 FY3 (IRAS, MWTS, MWHS and MWRI)
 !          W.Bell   18-Oct-2010  Add non-linearity correction.
 !          W.Bell   12-Jan-2011  Initialise non-linearity correction to 0
-!          Q.Lu     24-Nov-2011  Update MWTS Instrument code 
+!          Q.Lu     24-Nov-2011  Update MWTS Instrument code
 !          S.English15-Jan-2013  Set i_nonlin_corr_version=1 for FY-3B
 
 !     Modifications.
@@ -127,8 +127,8 @@ INTEGER(KIND=JPIM)                                :: i_007024
 
 ! used for FY-3 non-linearity correction
 
-INTEGER(KIND=JPIM)                                :: i_nonlin_corr_version 
-INTEGER(KIND=JPIM)                                :: instr_index 
+INTEGER(KIND=JPIM)                                :: i_nonlin_corr_version
+INTEGER(KIND=JPIM)                                :: instr_index
 INTEGER(KIND=JPIM)                                :: i_ch
 REAL(KIND=JPRB)                                   :: z_non_dt
 !------------------------------------------------------------------------------------------------
@@ -206,12 +206,12 @@ REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
 LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
-!--------------------------------------------------------------------------------------                                                                                         
-                                                                                       
+!--------------------------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_FY3',0,ZHOOK_HANDLE)
 i_nonlin_corr_version=0
-nbytpw=jbpw/8         
+nbytpw=jbpw/8
 iobs=0
 jobs=0
 ibufr=0
@@ -261,7 +261,7 @@ ENDIF
 
 ierr=0
 call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 , &
- & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr) 
+ & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
 
 if(ierr /= 0)  then
   print*,'bufrex : error=',ierr
@@ -274,7 +274,7 @@ if(ksec3(3) == 0) then
 ENDIF
 !   Set number of variables for temp and pilot
 !   ------------------------------------------
-   
+
 if( ksec1(7) == 154.or.ksec1(7) ==153 ) then
   number_of_variables=1
 ENDIF
@@ -292,7 +292,7 @@ if( thinning > 1 ) then
   ENDIF
 
   if(.not.allocated(values1)) allocate(values1(kvals))
- 
+
   ii=0
   do i=1,ksup(6),thinning
     ii=ii+1
@@ -334,7 +334,7 @@ if( thinning > 1 ) then
   kbufl=iword*nbytpw
   call bufren(ksec0,ksec1,ksec2,ksec3,ksec4, &
    & ktdlen,ktdlst,kdlen,kdata,kel,kvals, &
-   & values1,cvals,kbufl,kbuff,ierr) 
+   & values1,cvals,kbufl,kbuff,ierr)
   if(ierr > 0 ) then
     print*,'bufren error ', ierr
     call bexit(2)
@@ -414,14 +414,14 @@ sequence_number=nrows_hdr
 sat_offset=nrows_sat
 rad_offset=nrows_rad
 errstat_offset=nrows_errstat
-    
+
 if(ksec1(7) == 154) then
 
   select case ( my_nint(values(4)))
-      
 
-! case( 963 )                
-  case( 933 )                
+
+! case( 963 )
+  case( 933 )
 
 !            FY3 radiances  IRAS
 
@@ -483,11 +483,11 @@ nrows_errstat=number_of_variables*number_of_levels*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
 
-nrows_sat=number_of_subsets 
+nrows_sat=number_of_subsets
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
-nrows_rad=number_of_subsets 
+nrows_rad=number_of_subsets
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
 
@@ -506,7 +506,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
-   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr) 
+   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr)
   if(ierr /= 0) then
     print*,'bubox error'
     call bexit(2)
@@ -546,7 +546,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_002154=0
     i_012063=0
 
-      
+
     f_001032=0
     f_012063=0
     i_008024h=0
@@ -590,7 +590,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     last=kbox
 
-    do ix=1,last !kbox 
+    do ix=1,last !kbox
       if(kboxr(ix) == 001007) i_001007=ix
       if(kboxr(ix) == 002019) i_002019=ix
       if(kboxr(ix) == 005041) i_005041=ix
@@ -703,7 +703,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_subsetno)= 0
   ENDIF
   hdr(iobs,i_sensor )= nvind
-      
+
   if( ksec1(7) == 154.or.ksec1(7) ==153 )then
 
     select case( my_nint(vals(i_002019)))
@@ -816,15 +816,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 z_non_dt = 0.0_JPRB
 
-!If ( my_nint(vals(i_002019)) == 964 ) Then  ! IF (instr = MWTS) compute non-lin correction 
+!If ( my_nint(vals(i_002019)) == 964 ) Then  ! IF (instr = MWTS) compute non-lin correction
 If ( my_nint(vals(i_002019)) == 934 ) Then  ! IF (instr = MWTS) compute non-lin correction
 
-        ! Set up inputs to FY3_Corrections, 
+        ! Set up inputs to FY3_Corrections,
         ! channel no. and Tb already available in
         ! vals(i_005042) & vals(i_012063) respectively
-        
+
         ! convert channels index to integer
-        
+
         i_ch = my_nint(vals(i_005042))
 
 
@@ -834,7 +834,7 @@ If ( my_nint(vals(i_002019)) == 934 ) Then  ! IF (instr = MWTS) compute non-lin 
             case(521) ! FY-3B
              instr_index=2
              i_nonlin_corr_version=1
-	    case default ! FY-3A
+            case default ! FY-3A
              instr_index=1
         end select
 
@@ -856,7 +856,7 @@ End If
         Else
           body(jobs,j_obsvalue)=-nvind
         EndIf
-        body(jobs,j_tbcorr)=z_non_dt          
+        body(jobs,j_tbcorr)=z_non_dt
       case default
 
 
@@ -908,7 +908,7 @@ End If
   sat(iobs,k_satinst         ) = my_nint(vals(i_002019))
 
   if(i == 1 ) then
-    rad_offset=rad_offset 
+    rad_offset=rad_offset
     sat(iobs,k_rad           ) = rad_offset
     sat(iobs,k_rad+1         ) = 1
   else
@@ -935,7 +935,7 @@ End If
      kout=0
      ibufrtype = hdr(iobs, i_bufrtype)
      isubtype = hdr(iobs, i_subtype)
-     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype)
      isensor = hdr(iobs, i_sensor)
      isatid = sat(iobs, k_satid)
 !*AF set other MARS keys
@@ -974,7 +974,7 @@ End If
      Lunknown_reportype=.TRUE.
    endif
 
-!*AF END 
+!*AF END
 
   rad(iobs,idx_rad%r_scanline)       =vals(i_005041)
   rad(iobs,idx_rad%r_scanpos)        =vals(i_005043)

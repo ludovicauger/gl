@@ -1,9 +1,11 @@
       subroutine ncop(filename,loverw,ncid)
       use netcdf
+      IMPLICIT NONE
       character(len=*), INTENT(IN)  ::filename
       logical, INTENT(IN) :: loverw
       integer, INTENT(OUT) :: ncid
       character(len=nf90_max_name)  :: fname
+      INTEGER :: ICODR
 !
       fname = filename(1:len_trim(filename))
 
@@ -22,4 +24,4 @@
        print *,' ncop:ouverture fichier ',filename(1:len_trim(filename))
       endif
       return
-      end
+      endsubroutine ncop

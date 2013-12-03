@@ -72,7 +72,7 @@ INTEGER,DIMENSION(:),POINTER :: NOUT=>NULL(),NVERB=>NULL()
             H2O,            &! conc. of water molecules (molec/cm3)
             CLOUDWATER,     &! cloud water (kg/kg)
             O2, N2, H2,     &! conc. of oxigen nitrogen, hydrogen (molec/cm3)
- 	    OH, O1D, O3P,   &! (molec/cm3) at equilibrium (fast species)
+            OH, O1D, O3P,   &! (molec/cm3) at equilibrium (fast species)
             LON,            &! longitude of curtrent grid point (degree)
             LAT              ! latitude of curtrent grid point (degree)
 
@@ -90,7 +90,7 @@ END TYPE CCSTYPE
 !
 ! TZK=>TACCS(KMI)
 !
-TYPE(CCSTYPE), DIMENSION(8), TARGET, SAVE :: TACCS ! 8 models 
+TYPE(CCSTYPE), DIMENSION(8), TARGET, SAVE :: TACCS ! 8 models
 !
 ! list of chemical species indices
 INTEGER, PARAMETER :: JP_O3 = 1

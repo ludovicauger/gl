@@ -4,7 +4,7 @@ SUBROUTINE COMBI_PERT(NARG)
 !
 !     Purpose.
 !     --------
-!          This subroutine builds the perturbed initial states from 
+!          This subroutine builds the perturbed initial states from
 !          the unperturbed analysis, the different perturbations and
 !          low (SV) resolution analysis shifted to the high (forecast resolution)
 !
@@ -36,13 +36,13 @@ SUBROUTINE COMBI_PERT(NARG)
 !     --------------
 !        Original : DECEMBER 2004.
 !        Octobre 2006 : C. Labadie - introduction de la routine CHIEN pour
-!                                    ajouter une tolerance dans la 
+!                                    ajouter une tolerance dans la
 !                                    comparaison des cadres
 !        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
 !                                    passage en implicit none
 !                                    rajout de l'appel a ABOR1
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
-!	decembre 2010 : L Descamps - utilisation de la moyenne AEARP
+!        decembre 2010 : L Descamps - utilisation de la moyenne AEARP
 !  ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !  ------------------------------------------------------------------
@@ -66,8 +66,8 @@ IMPLICIT NONE
                                             &,'POT.VITESSE '&
                                             &,'HUMI.SPECIFI'&
                                             &,'TEMPERATURE '/)
- 
- 
+
+
  CHARACTER                           :: CFI*16,CNOM*12,CNUM*3
  CHARACTER                           :: CPREF*4,CNAME*20,CPER*3
  CHARACTER(LEN=*),PARAMETER          :: CADRE1='CADRE1.OUT      '
@@ -77,8 +77,8 @@ IMPLICIT NONE
 !-----------------------------------------------------------------
 ! declarations pour relax BC et HC de l'amplification d'AEARP
 !-----------------------------------------------------------------
- INTEGER(KIND=JPIM) 	             :: ILEVB,ILEVH
- REAL(KIND=JPRB)		     :: RCOEFB,RCOEFH,RRELAX
+ INTEGER(KIND=JPIM)                  :: ILEVB,ILEVH
+ REAL(KIND=JPRB)                     :: RCOEFB,RCOEFH,RRELAX
 !
 ! --------------------------------------------------------------------
 ! declarations parametres FACIES et CHIEN
@@ -88,7 +88,7 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM)                :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
   INTEGER(KIND=JPIM)                :: IINIVER,IINLATI,IINXLON,IITRONC
   INTEGER(KIND=JPIM)                :: IITYPTR
-  INTEGER(KIND=JPIM)                :: IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC 
+  INTEGER(KIND=JPIM)                :: IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC
   REAL(KIND=JPRB),ALLOCATABLE       :: ZZVALH(:),ZZVBH(:)
   REAL(KIND=JPRB),ALLOCATABLE       :: ZZSINLA(:)
   REAL(KIND=JPRB)                   :: ZZCLOPO,ZZCODIL,ZEPS
@@ -215,7 +215,7 @@ DO IPERT=1, NBPERT
   ZBMM(:)=0.0_JPRB
   ZBRM(:)=0.0_JPRB
   ZBMOY(:)=0.0_JPRB
-  
+
 !
   IF((NARG<3).OR.(NARG==4)) THEN
     WRITE(CPER,FMT='(I3.3)') IPERT
@@ -239,7 +239,7 @@ DO IPERT=1, NBPERT
     CALL LFIMST(IREP,NUMFIC,.FALSE.)
     CALL FADIES(IREP,NUMFIC,IDATEF)
   ENDIF
-  
+
 !
 ! enregistrement des parametres de cadre1.out
 !
@@ -252,13 +252,13 @@ DO IPERT=1, NBPERT
   ALLOCATE(ZZSINLA(IIMAXGL))
   ALLOCATE(ZZVALH(0:IIMAXLEV))
   ALLOCATE(ZZVBH(0:IIMAXLEV))
-  
+
 !*       1.    Read file characteristics
 !              -------------------------
-! 
+!
   CALL FACIES(CADRE1,IITYPTR,ZZSLAPO,ZZCLOPO,ZZSLOPO,ZZCODIL,&
    & IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,IINIVER,ZZREF,&
-   & ZZVALH,ZZVBH,LLLGARD)  
+   & ZZVALH,ZZVBH,LLLGARD)
 !
   IPLUS=2*IPERT-1
   WRITE(CPER,FMT='(I3.3)') IPLUS
@@ -300,7 +300,7 @@ DO IPERT=1, NBPERT
 
 ! EVALUATION ET COMPARAISON DES CADRES (CADRE1 ET CADRE2) AVEC TOLERANCE ZEPS
 !
-   KQUAD=1 ! 
+   KQUAD=1 !
    LDFICP=.FALSE. ! parametre change dans chien
    KULOUT=6_JPIM ! valeur par defaut en general
    KINF=0_JPIM ! cle pour le type de test
@@ -322,7 +322,7 @@ DO IPERT=1, NBPERT
     PRINT*,'JVAR=',JVAR
     CNOM=CVAR(JVAR)
     PRINT*,CNOM
-    
+
     DO JLEV=NLEVMAX(JVAR),NBLEV(JVAR)
       IF(JVAR>1) THEN
         ILEVB=NBLEV(JVAR)-20
@@ -338,7 +338,7 @@ DO IPERT=1, NBPERT
               RRELAX=1.0
           ENDIF
         ENDIF
-        
+
       ELSE
         RRELAX=1.0
       ENDIF
@@ -354,11 +354,11 @@ DO IPERT=1, NBPERT
         CPREF='S'//CNUM
       ENDIF
       CFI=CPREF//TRIM(ADJUSTL(CNOM))
-      
+
       IF((NARG<3).OR.(NARG==4)) THEN
         CALL LFINFO(IREP,10,CFI,IBAS,IPOS)
         CALL FACILE(IREP,10,CPREF,JLEV,CNOM,ZPER   ,.TRUE.)
-      
+
         CALL LFINFO(IREP,21,CFI,IBAS,IPOS)
         CALL FACILE(IREP,21,CPREF,JLEV,CNOM,ZANA   ,.TRUE.)
       ELSE
@@ -366,21 +366,21 @@ DO IPERT=1, NBPERT
         ZPER(:)=0.0_JPRB
         ZANA(:)=0.0_JPRB
       ENDIF
-      
+
       CALL LFINFO(IREP,11,CFI,IBAS,IPOS)
       CALL FACILE(IREP,11,CPREF,JLEV,CNOM,ZBAS   ,.TRUE.)
 
-           
+
       IF((NARG==1).OR.(NARG==3).OR.(NARG==6)) THEN
         CALL LFINFO(IREP,31,CFI,IBAS,IPOS)
         CALL FACILE(IREP,31,CPREF,JLEV,CNOM,ZBMP   ,.TRUE.)
 
-	CALL LFINFO(IREP,12,CFI,IBAS,IPOS)
+        CALL LFINFO(IREP,12,CFI,IBAS,IPOS)
         CALL FACILE(IREP,12,CPREF,JLEV,CNOM,ZBMOY   ,.TRUE.)
 
       ELSE
         RCOEFAPN=0_JPRB
-	ZBMP=0.0_JPRB
+        ZBMP=0.0_JPRB
       ENDIF
 
       IF(NARG>3) THEN
@@ -391,14 +391,14 @@ DO IPERT=1, NBPERT
         CALL FACILE(IREP,33,CPREF,JLEV,CNOM,ZBMM   ,.TRUE.)
       ELSE
         RCOEFBM=0_JPIM
-	ZBRM=0.0_JPRB
+        ZBRM=0.0_JPRB
         ZBMM=0.0_JPRB
       ENDIF
 
       IF(NARG<4) THEN
         ZOUT=ZBAS + RCOEFVS*(ZPER-ZANA)+ RCOEFAPN*(ZBMOY-ZBMP)
         CALL FAIENC(IREP,22,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
-        
+
         ZOUT=ZBAS - RCOEFVS*(ZPER-ZANA)- RCOEFAPN*(ZBMOY-ZBMP)
         CALL FAIENC(IREP,23,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
       ENDIF
@@ -406,7 +406,7 @@ DO IPERT=1, NBPERT
       IF(NARG==4) THEN
         ZOUT=ZBAS + RCOEFVS*(ZPER-ZANA)+ RCOEFBM*(ZBRM-ZBMM)
         CALL FAIENC(IREP,22,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
-      
+
         ZOUT=ZBAS - RCOEFVS*(ZPER-ZANA)- RCOEFBM*(ZBRM-ZBMM)
         CALL FAIENC(IREP,23,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
       ENDIF
@@ -414,11 +414,11 @@ DO IPERT=1, NBPERT
       IF(NARG>4) THEN
         ZOUT=ZBAS + RCOEFAPN*(ZBMOY-ZBMP)+ RCOEFBM*(ZBRM-ZBMM)
         CALL FAIENC(IREP,22,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
-      
+
         ZOUT=ZBAS - RCOEFAPN*(ZBMOY-ZBMP)- RCOEFBM*(ZBRM-ZBMM)
         CALL FAIENC(IREP,23,CPREF,JLEV,CNOM,ZOUT,.TRUE.)
       ENDIF
-      
+
       ZOUT=0.0_JPRB
       ZPER=0.0_JPRB
       ZBAS=0.0_JPRB
@@ -431,18 +431,18 @@ DO IPERT=1, NBPERT
     CALL FAIRME(IREP,21,'UNKNOWN')
     CLOSE(21)
   ENDIF
-  
+
   DO INUM=3, 4
     NUMFIC=19_JPIM+INUM
     CALL FAIRME(IREP,NUMFIC,'UNKNOWN')
     CLOSE(NUMFIC)
   ENDDO
-  
+
   IF((NARG==1).OR.(NARG==3).OR.(NARG==6)) THEN
     CALL FAIRME(IREP,31,'UNKNOWN')
     CLOSE(31)
   ENDIF
-  
+
   IF(NARG>3) THEN
     CALL FAIRME(IREP,32,'UNKNOWN')
     CLOSE(32)

@@ -427,6 +427,8 @@ CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
 IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_SENSORS',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -575,6 +577,8 @@ ENDDO
 CALL PUTDB('VARBC_TCWV',0,iret,info,0,zinfo,0)
 
 IF (LHOOK) CALL dr_hook('VARBC_TCWV:SET_VARBCIX',1,zhook_handle)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

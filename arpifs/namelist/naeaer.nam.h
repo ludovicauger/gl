@@ -11,7 +11,7 @@ NAMELIST/NAEAER/&
   & NDRYDEP  , NDUSRCP  , NWHTSCAV , &
   & RAERDUB  , RDDUAER  , RFCTDUR  , RFCTSSR  , RLATVOL  , RLONVOL  , &
   & RVSEDSS  , RVSEDDU  , RVSEDOM  , RVSEDBC  , RVSEDSU  , &
-  & RVDEPSS  , RVDEPDU  , RVDEPOM  , RVDEPBC  , RVDEPSU	 , &
-  & RWDEPSS  , RWDEPDU  , RWDEPOM  , RWDEPBC  , RWDEPSU	 , RSUCV1   , RSUCV2
+  & RVDEPSS  , RVDEPDU  , RVDEPOM  , RVDEPBC  , RVDEPSU  , &
+  & RWDEPSS  , RWDEPDU  , RWDEPOM  , RWDEPBC  , RWDEPSU  , RSUCV1   , RSUCV2
 !     -----------------------------------------------------------------
 

@@ -413,4 +413,7 @@ DEALLOCATE(zpres,zresult)
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE amv_get_preds

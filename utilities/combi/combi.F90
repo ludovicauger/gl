@@ -4,7 +4,7 @@ PROGRAM COMBI
 !
 !     Purpose.
 !     --------
-!          This program calls different subroutines : 
+!          This program calls different subroutines :
 !          to compute coefficient for this combination (STAT),
 !          to execute Singular Vectors combinations (COMBI_OPTI),
 !          to build perturbed Initial Conditions (COMBI_PERT),
@@ -34,7 +34,7 @@ PROGRAM COMBI
 !                                    passage en implicit none
 !                                    suppression de la subroutine abor1
 !
-!	Mars 2009 : L. Descamps - modifications pour couplage a AEARPE
+!        Mars 2009 : L. Descamps - modifications pour couplage a AEARPE
 !  ------------------------------------------------------------------
 !
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,19 +62,19 @@ CLOSE (4)
       CASE (2)
        IF(LVS) THEN
          CALL COMBI_STAT(1)
-	 CALL COMBI_OPTI(2)
+         CALL COMBI_OPTI(2)
        ELSE
         PRINT*,'PAS DE VS demande'
        ENDIF
       CASE (3)
        IF((.NOT.LVS).AND.(.NOT.LANAP).AND.(.NOT.LBRED)) THEN
         PRINT*,'Erreur NAMELIST namcombi'
-	PRINT*,'mettre LVS et/ou LANAP et/ou LBRED a TRUE'
-	STOP
+        PRINT*,'mettre LVS et/ou LANAP et/ou LBRED a TRUE'
+        STOP
        ENDIF
        IF((LVS).AND.(LANAP).AND.(LBRED)) THEN
         PRINT*,'Erreur NAMELIST namcombi'
-	PRINT*,'CHOISIR LANAP ou LBRED'
+        PRINT*,'CHOISIR LANAP ou LBRED'
         STOP
        ENDIF
        IF((LVS).AND.(LANAP)) THEN
@@ -97,7 +97,7 @@ CLOSE (4)
        ENDIF
       CASE (4)
         CALL MASQUE
-      CASE (5) 
+      CASE (5)
         CALL PROBA
       CASE (6)
        IF(LBRED) THEN

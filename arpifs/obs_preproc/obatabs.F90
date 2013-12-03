@@ -349,4 +349,7 @@ IF (KTSLOTNO == -1) LLCALLED(1:NACTIM) = .TRUE.
 
 !     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBATABS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE OBATABS

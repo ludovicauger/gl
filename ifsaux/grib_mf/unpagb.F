@@ -81,7 +81,7 @@ C
 !$OMP PARALLEL DO PRIVATE(J,II) SCHEDULE(STATIC,4096)
         DO 101 J=KLENG,1,-1
 C
-#if defined(LITTLE_ENDIAN) || defined(LITTLE)
+#if defined(LITTLE)
           II=JP_STRIDE*J -1
 #else
           II=JP_STRIDE*J
@@ -105,7 +105,7 @@ C
 C
 !$OMP PARALLEL DO PRIVATE(J,II) SCHEDULE(STATIC,4096)
         DO 201 J=KLENG,1,-1
-#if defined(LITTLE_ENDIAN) || defined(LITTLE)
+#if defined(LITTLE)
           II=JP_STRIDE*J -1
 #else
           II=JP_STRIDE*J

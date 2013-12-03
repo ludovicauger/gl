@@ -2315,4 +2315,12 @@ endif
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_RELEASE',1,ZHOOK_HANDLE)
 END FUNCTION ODB_release
 
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
+
 END MODULE odb

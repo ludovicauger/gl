@@ -26,7 +26,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -68,8 +68,8 @@ CHARACTER (LEN=*), INTENT (IN), OPTIONAL :: CDHOST
 !              -------------------------------
 INTEGER            :: IRESP          ! IRESP  : return-code if a problem appears
 INTEGER            :: ININAR         ! File management variables
-INTEGER            :: IGRID,ILENCH,ILEN    
-CHARACTER(LEN=100) :: YCOMMENT            
+INTEGER            :: IGRID,ILENCH,ILEN
+CHARACTER(LEN=100) :: YCOMMENT
 CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
 CHARACTER (LEN=40) :: HFIELD
 
@@ -165,13 +165,13 @@ ELSE
 
   IF (LFMREAD) THEN
     ALLOCATE(ZX(NIMAX+2))
-    ILEN=SIZE(ZX) 
+    ILEN=SIZE(ZX)
     YRECFM='XHAT'
     CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZX,IGRID,ILENCH,YCOMMENT,IRESP)
     ZDELX=ZX(2)-ZX(1)
     DEALLOCATE(ZX)
     ALLOCATE(ZY(NJMAX+2))
-    ILEN=SIZE(ZY) 
+    ILEN=SIZE(ZY)
     YRECFM='YHAT'
     CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZY,IGRID,ILENCH,YCOMMENT,IRESP)
     ZDELY=ZY(2)-ZY(1)
@@ -220,7 +220,7 @@ IF (LLCHIEN) THEN
       CALL ABOR1('-> Surface and atmospherique merid. dimensions are different - abort')
     ENDIF
   ENDIF
-  
+
 ! Verification de la compatibilite des LATITUDES et grilles
 
   IF(LGAUSS) THEN
@@ -243,19 +243,19 @@ IF (LLCHIEN) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LAT0 are different - abort'
       CALL ABOR1(' -> Surface and atmospherique LAT0 are different - abort')
     ENDIF
-  
+
     ZDIF= ABS(PLON0-ZLON0)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LON0 are different - abort'
       CALL ABOR1(' -> Surface and atmospherique LON0 are different - abort')
     ENDIF
-  
+
     ZDIF=ABS(PDELX-ZDELX)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELX are different - abort'
       CALL ABOR1(' -> Surface and atmospherique PDELX are different - abort')
     ENDIF
-    
+
     ZDIF=ABS(PDELY-ZDELY)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELY are different - abort'

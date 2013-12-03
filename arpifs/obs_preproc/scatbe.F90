@@ -141,4 +141,7 @@ SATBODY(KPOINT,MDBSCDIS) = PDIRSKIL
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('SCATBE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SCATBE

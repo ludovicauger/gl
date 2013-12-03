@@ -25,11 +25,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    02/2004 
+!!      Original    02/2004
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS

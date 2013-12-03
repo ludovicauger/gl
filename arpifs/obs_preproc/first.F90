@@ -172,4 +172,7 @@ ENDDO OBS_LOOP
 !        5.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('FIRST',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE FIRST

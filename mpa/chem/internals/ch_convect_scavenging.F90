@@ -5,12 +5,12 @@
                                          PTIMEC, PDXDY, PMIXF, PLMASS, PWSUB,&
                                          KFTSTEPS,                           &
                                          PURC, PURR, PURI, PURS, PUTT, PPRESS,&
-                                         PRHODREF                            ) 
+                                         PRHODREF                            )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
-!!**** Compute modified soluble  chemical tracer values due to convective 
+!!**** Compute modified soluble  chemical tracer values due to convective
 !!     precipitations + transport
 !!
 !!
@@ -48,7 +48,7 @@
 !!      Original    10/04/00
 !!      P. Tulet    25/04/05  Aerosols/ Dust scavenging
 !!
-!! 
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -106,18 +106,18 @@ REAL, DIMENSION(KLON),     INTENT(IN) :: PMIXF ! mixed fraction at LFS
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PLMASS! mass of model layer (kg)
 REAL, DIMENSION(KLON,KLEV),INTENT(IN) :: PWSUB ! envir. compensating subsidence(Pa/s)
 INTEGER,                INTENT(IN) :: KFTSTEPS  ! maximum fractional time steps
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PURC      ! microphysical 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PURC      ! microphysical
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PURR      ! reservoirs in the
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PURI      ! updraft
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PURS      !
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PUTT      ! updraft temperature (K)
 REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PPRESS    ! Pa
-REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PRHODREF  
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN) :: PRHODREF
 !
 !*       0.2   Declarations of local variables :
 !
 INTEGER :: INCH1          ! number of chemical tracers
-INTEGER :: IKB,IKE  
+INTEGER :: IKB,IKE
 INTEGER :: IKS            ! vertical dimension
 INTEGER :: JI             ! horizontal loop index
 INTEGER :: JK, JKP        ! vertical loop index
@@ -148,8 +148,8 @@ REAL, DIMENSION(KLON,KLEV,KCH) :: ZPARTSCAV, ZRIM
 REAL, DIMENSION(KLON,KLEV)     :: ZPARTAERO
 REAL                           :: ZHP
 REAL, DIMENSION(KLON,1,KLEV,JPMODE) :: ZRGAER,ZSIGAER, ZNAER, ZBCMIN
-REAL, DIMENSION(KLON,1,KLEV,NMODE_DST) :: ZRGDST,ZSIGDST,ZNDST, ZMINMASS_DST,ZRGDSTMIN 
-REAL, DIMENSION(KLON,1,KLEV,NMODE_SLT) :: ZRGSLT,ZSIGSLT,ZNSLT, ZMINMASS_SLT,ZRGSLTMIN 
+REAL, DIMENSION(KLON,1,KLEV,NMODE_DST) :: ZRGDST,ZSIGDST,ZNDST, ZMINMASS_DST,ZRGDSTMIN
+REAL, DIMENSION(KLON,1,KLEV,NMODE_SLT) :: ZRGSLT,ZSIGSLT,ZNSLT, ZMINMASS_SLT,ZRGSLTMIN
 REAL, DIMENSION(NMODE_DST)    :: ZMIN_DST
 REAL, DIMENSION(NMODE_SLT)    :: ZMIN_SLT
 REAL, DIMENSION(KLON,1,KLEV,KCH)    :: ZSV, ZSVC
@@ -168,9 +168,9 @@ LOGICAL, SAVE :: GCHFIRSTCALL = .TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CH_CONVECT_SCAVENGING',0,ZHOOK_HANDLE)
 INCH1  = KCH
-IKB    = 1 + JCVEXB 
+IKB    = 1 + JCVEXB
 IKS    = KLEV
-IKE    = KLEV - JCVEXT 
+IKE    = KLEV - JCVEXT
 JKMAX  = MAXVAL( KCTL(:) )
 !
 !
@@ -219,46 +219,46 @@ DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
 ENDDO
 !
 DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='N2O5') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='N2O5') THEN
+    WHERE (ZT(:,:).GT.0.)
        ZKH(:,:,JKAQ)  = 2.00E+0*EXP(3400.*((1./ZT(:,:))-(1./298.)))*1.E20
     END WHERE
   IF (GCHFIRSTCALL) THEN
     WRITE(*,*)'In CH_CONVECT_SCAVENGING: special treatment for',CNAMES(JKAQ-NSV_CHEMBEG+1)
   ENDIF
 !
- ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HONO' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO2') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HONO' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO2') THEN
+    WHERE (ZT(:,:).GT.0.)
      ZKH(:,:,JKAQ)  = 5.00E+1*EXP(4900.*((1./ZT(:,:))-(1./298.)))* &
                          5.10E-4*EXP(1250.*((1./ZT(:,:))-(1./298.)))/ZHP
     END WHERE
   IF (GCHFIRSTCALL) THEN
     WRITE(*,*)'In CH_CONVECT_SCAVENGING: special treatment for',CNAMES(JKAQ-NSV_CHEMBEG+1)
   ENDIF
- ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN
+    WHERE (ZT(:,:).GT.0.)
       ZKH(:,:,JKAQ)  = 2.10E+5*EXP(8700.*((1./ZT(:,:))-(1./298.)))*15.4/ZHP
     END WHERE
   IF (GCHFIRSTCALL) THEN
     WRITE(*,*)'In CH_CONVECT_SCAVENGING: special treatment for',CNAMES(JKAQ-NSV_CHEMBEG+1)
   ENDIF
- ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='SO2') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='SO2') THEN
+    WHERE (ZT(:,:).GT.0.)
       ZKH(:,:,JKAQ)   = 1.4*EXP(2900.*((1./ZT(:,:))-(1./298.))) * &
                         ( 1.+(ZKS1(:,:)/ZHP)+(ZKS1(:,:)*ZKS2(:,:)/ZHP/ZHP))
     END WHERE
   IF (GCHFIRSTCALL) THEN
     WRITE(*,*)'In CH_CONVECT_SCAVENGING: special treatment for',CNAMES(JKAQ-NSV_CHEMBEG+1)
   ENDIF
- ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HO2') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HO2') THEN
+    WHERE (ZT(:,:).GT.0.)
       ZKH(:,:,JKAQ)   = 4.00E+3*EXP(5900.*((1./ZT(:,:))-(1./298.)))*2.5E-5/ZHP
     END WHERE
   IF (GCHFIRSTCALL) THEN
     WRITE(*,*)'In CH_CONVECT_SCAVENGING: special treatment for',CNAMES(JKAQ-NSV_CHEMBEG+1)
   ENDIF
- ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='ORA2') THEN 
-    WHERE (ZT(:,:).GT.0.) 
+ ELSE IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='ORA2') THEN
+    WHERE (ZT(:,:).GT.0.)
       ZKH(:,:,JKAQ)  = 8.80E+3*EXP(6400.*((1./ZT(:,:))-(1./298.)))* &
                           1.70E-5*EXP(50.*((1./ZT(:,:))-(1./298.)))/ZHP
     END WHERE
@@ -270,13 +270,13 @@ DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
 ENDDO
 !
 IF (LDUST) THEN
-  WHERE (ZT(:,:).GT.0.) 
+  WHERE (ZT(:,:).GT.0.)
     ZKHDUST(:,:)  = 2.10E+5*EXP(8700.*((1./ZT(:,:))-(1./298.)))*15.4/ZHP
   END WHERE
 END IF
 
 IF (LSALT) THEN
-  WHERE (ZT(:,:).GT.0.) 
+  WHERE (ZT(:,:).GT.0.)
     ZKHSALT(:,:)  = 2.10E+5*EXP(8700.*((1./ZT(:,:))-(1./298.)))*15.4/ZHP
   END WHERE
 END IF
@@ -295,15 +295,15 @@ IF (LSALT) ZKHCSALT(:,:) = ZKHSALT(:,:)*0.08205*ZT(:,:)*ZLWCC(:,:)
 !
 !*    1.3   Fraction of tracer present in the ice cloud condensate
 !           ---------------------------------------------------------
-! 
+!
 DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
 !
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN
     WHERE (ZT(:,:).GT.0.)
       ZKHI(:,:,JKAQ) = 1.E9
     ENDWHERE
  ENDIF
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='H2O2') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='H2O2') THEN
 ! Co-Condensation
     WHERE (ZT(:,:).GT.0.)
       ZKHI(:,:,JKAQ) = (0.2/1.0)*SQRT(18./34.)*PPRESS(:,:)/           &
@@ -315,9 +315,9 @@ ENDDO
 !
 !
 !          Convert KHI from cm3(air)/cm3(ice) in ppp/ppp
-!          ---------------------------------------------    
+!          ---------------------------------------------
 DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN
   WHERE (ZLWCI(:,:).NE.0.)
     ZKHI(:,:,JKAQ)  = ZKHI(:,:,JKAQ) * ZLWCI(:,:)
   ELSEWHERE
@@ -333,22 +333,22 @@ ZRIM(:,:,:)=1.
 !
 DO JKAQ = NSV_CHEMBEG, NSV_CHEMEND
 !
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='OP1' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='CH3OOH') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='OP1' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='CH3OOH') THEN
    WHERE ((PURI(:,:) /=0.).AND.(PURC(:,:) /=0.))
     ZRIM(:,:,JKAQ) =0.02
    ENDWHERE
  ENDIF
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HCHO' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='CH2O') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HCHO' .OR. CNAMES(JKAQ-NSV_CHEMBEG+1)=='CH2O') THEN
    WHERE ((PURI(:,:) /=0.).AND.(PURC(:,:) /=0.))
     ZRIM(:,:,JKAQ)=0.02
    ENDWHERE
  ENDIF
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='H2O2') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='H2O2') THEN
    WHERE ((PURI(:,:) /=0.).AND.(PURC(:,:) /=0.))
     ZRIM(:,:,JKAQ)=0.05
    ENDWHERE
  ENDIF
- IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN 
+ IF (CNAMES(JKAQ-NSV_CHEMBEG+1)=='HNO3') THEN
    WHERE ((PURI(:,:) /=0.).AND.(PURC(:,:) /=0.))
     ZRIM(:,:,JKAQ)=1.00
    ENDWHERE
@@ -439,7 +439,7 @@ JKP = JK + 1
 !
        IF ( KLCL(JI) - 1 <= JK .AND. KCTL(JI) > JK ) THEN
            ZUCH1(JI,JKP,JN) = ( PUMF(JI,JK) * ZUCH1(JI,JK,JN) +              &
-                                PUER(JI,JKP) * PCH1(JI,JK,JN) )  /           & 
+                                PUER(JI,JKP) * PCH1(JI,JK,JN) )  /           &
            ((1. + ZPARTSCAV(JI,JKP,JN)) * PUMF(JI,JKP) + PUDR(JI,JKP) )
        END IF
      END DO
@@ -472,13 +472,13 @@ JKP = JK - 1
       IF ( JK <= KLFS(JI) .AND. JKP >= KDBL(JI) ) THEN
        ZDCH1(JI,JKP,JN) = ( ZDCH1(JI,JK,JN) * PDMF(JI,JK) -              &
                             PCH1(JI,JK,JN) *  PDER(JI,JKP) ) /           &
-                          ( PDMF(JI,JKP) - PDDR(JI,JKP) - 1.E-7 ) 
+                          ( PDMF(JI,JKP) - PDDR(JI,JKP) - 1.E-7 )
       END IF
     END DO
     END DO
 END DO
 !
-!							   
+!
 !*      4.      Final closure (environmental) computations
 !               ------------------------------------------
 !
@@ -530,23 +530,23 @@ DO JN = NSV_AERBEG, NSV_AERBEG+(NSP+NSOA+NCARB)*JPMODE-1
 ENDDO
 
 ZRHODREF(:,1,IKB:IKE) = PRHODREF(:,IKB:IKE)
-      
+
 ! Compute RG and SIGMA with old concentration PCH1
 CALL PPP2AERO(ZSV(:,:,IKB:IKE,NSV_AERBEG:NSV_AEREND),&
               ZRHODREF(:,:,IKB:IKE), PSIG3D=ZSIGAER(:,:,IKB:IKE,:),&
               PRG3D=ZRGAER(:,:,IKB:IKE,:),PN3D=ZNAER(:,:,IKB:IKE,:))
 
 DO JN=NSV_AERBEG,NSV_AEREND,2
-  WHERE (ZNAER(:,:,IKB:IKE,1) .LE. XN0IMIN) ! minimum number of particles 
+  WHERE (ZNAER(:,:,IKB:IKE,1) .LE. XN0IMIN) ! minimum number of particles
                                           ! => no scavenging
-    ZSVC(:,:,IKB:IKE,JN) = ZSV(:,:,IKB:IKE,JN) 
+    ZSVC(:,:,IKB:IKE,JN) = ZSV(:,:,IKB:IKE,JN)
   END WHERE
 ENDDO
 
 DO JN=NSV_AERBEG+1,NSV_AEREND,2
-  WHERE (ZNAER(:,:,IKB:IKE,2) .LE. XN0JMIN) ! minimum number of particles 
+  WHERE (ZNAER(:,:,IKB:IKE,2) .LE. XN0JMIN) ! minimum number of particles
                                           ! => no scavenging
-    ZSVC(:,:,IKB:IKE,JN) = ZSV(:,:,IKB:IKE,JN) 
+    ZSVC(:,:,IKB:IKE,JN) = ZSV(:,:,IKB:IKE,JN)
   END WHERE
 ENDDO
 ! Limit low values to minimum particles number; minimum mass has been
@@ -559,7 +559,7 @@ ZBCMIN(:,:,IKB:IKE,2) = XN0JMIN * (ZRGAER(:,:,IKB:IKE,2)**3)*&
                    EXP(4.5 * (LOG(ZSIGAER(:,:,IKB:IKE,2))**2)) *&
                   (4./3.)*3.14292654*1.8e3*1.e-9 * &
                    6.0221367E+11/(1E-6 * XAVOGADRO / XMD*12.*ZRHODREF(:,:,IKB:IKE))
-  
+
   ZSVC(:,:,IKB:IKE,NSV_AERBEG+JP_CH_BCi-1)  = MAX(ZBCMIN(:,:,IKB:IKE,1), &
                                       ZSVC(:,:,IKB:IKE,NSV_AERBEG+JP_CH_BCi-1))
   ZSVC(:,:,IKB:IKE,NSV_AERBEG+JP_CH_BCj-1)  = MAX(ZBCMIN(:,:,IKB:IKE,2), &
@@ -568,12 +568,12 @@ ZBCMIN(:,:,IKB:IKE,2) = XN0JMIN * (ZRGAER(:,:,IKB:IKE,2)**3)*&
 END IF
 !
 ! Dust scavenging
-IF (LDUST) THEN 
+IF (LDUST) THEN
   ! Initialization
   ZRHOP = XDENSITY_DUST
   ZFAC  = (4./3.)*XPI*ZRHOP*1.e-9
   ZMI   = XMOLARWEIGHT_DUST ! molecular mass in kg/mol
-  ZCONV = ZMI * XM3TOUM3  / (XMD  * ZRHOP * XPI * 4./3.) 
+  ZCONV = ZMI * XM3TOUM3  / (XMD  * ZRHOP * XPI * 4./3.)
   !
   DO JN=1,NMODE_DST
     IMODEIDX = JPDUSTORDER(JN)
@@ -582,7 +582,7 @@ IF (LDUST) THEN
       ZINIRADIUS_DST(JN) = XINIRADIUS(IMODEIDX) * EXP(-3.*(LOG(XINISIG(IMODEIDX)))**2)
     ELSE
       ZINIRADIUS_DST(JN) = XINIRADIUS(IMODEIDX)
-    END IF    
+    END IF
   END DO
   !
   ZRHODREF(:,1,:) = PRHODREF(:,:)
@@ -600,11 +600,11 @@ IF (LDUST) THEN
   !
     DO JN=1,NMODE_DST
       IMODEIDX = JPDUSTORDER(JN)
-      !New mass concentration do not be less than minimum value possible 
+      !New mass concentration do not be less than minimum value possible
       ZRGDSTMIN(:,:,:,JN) = ZINIRADIUS_DST(JN)
       ZRGDSTMIN(:,:,IKB:IKE,JN) = MIN(ZRGDSTMIN(:,:,IKB:IKE,JN), ZRGDST(:,:,IKB:IKE,JN))
       ZMINMASS_DST(:,:,IKB:IKE,JN) = XN0MIN(IMODEIDX) * ZRGDSTMIN(:,:,IKB:IKE,JN)**3 * &
-                             EXP(4.5 * LOG(ZSIGDST(:,:,IKB:IKE,JN))**2)   * & 
+                             EXP(4.5 * LOG(ZSIGDST(:,:,IKB:IKE,JN))**2)   * &
                              (ZCONV * ZRHODREF(:,:,IKB:IKE))
 
       ZSVC(:,1,IKB:IKE,NSV_DSTBEG-1+2+(JN-1)*3) = &
@@ -621,11 +621,11 @@ IF (LDUST) THEN
   ELSE  ! Case with fixed standard deviation
     DO JN=1,NMODE_DST
       IMODEIDX = JPDUSTORDER(JN)
-      !New mass concentration should not be less than minimum value possible 
+      !New mass concentration should not be less than minimum value possible
       ZRGDSTMIN(:,:,:,JN) = ZINIRADIUS_DST(JN)
       ZRGDSTMIN(:,:,IKB:IKE,JN) = MIN(ZRGDSTMIN(:,:,IKB:IKE,JN), ZRGDST(:,:,IKB:IKE,JN))
       ZMINMASS_DST(:,:,IKB:IKE,JN) = XN0MIN(IMODEIDX) * ZRGDSTMIN(:,:,IKB:IKE,JN)**3 * &
-                             EXP(4.5 * LOG(ZSIGDST(:,:,IKB:IKE,JN))**2)   / & 
+                             EXP(4.5 * LOG(ZSIGDST(:,:,IKB:IKE,JN))**2)   / &
                              (ZCONV * ZRHODREF(:,:,IKB:IKE))
       ZSVC(:,1,IKB:IKE,NSV_DSTBEG-1+2+(JN-1)*2) = &
                      PCH1C(:,IKB:IKE,NSV_DSTBEG-1+2+(JN-1)*2)
@@ -640,12 +640,12 @@ IF (LDUST) THEN
 END IF
 !
 ! Sea Salt scavenging
-IF (LSALT) THEN 
+IF (LSALT) THEN
   ! Initialization
   ZRHOP = XDENSITY_SALT
   ZFAC  = (4./3.)*XPI*ZRHOP*1.e-9
   ZMI   = XMOLARWEIGHT_SALT ! molecular mass in kg/mol
-  ZCONV = ZMI * XM3TOUM3_SALT  / (XMD  * ZRHOP * XPI * 4./3.) 
+  ZCONV = ZMI * XM3TOUM3_SALT  / (XMD  * ZRHOP * XPI * 4./3.)
   !
   DO JN=1,NMODE_SLT
     IMODEIDX = JPSALTORDER(JN)
@@ -654,7 +654,7 @@ IF (LSALT) THEN
       ZINIRADIUS_SLT(JN) = XINIRADIUS_SLT(IMODEIDX) * EXP(-3.*(LOG(XINISIG_SLT(IMODEIDX)))**2)
     ELSE
       ZINIRADIUS_SLT(JN) = XINIRADIUS_SLT(IMODEIDX)
-    END IF    
+    END IF
   END DO
   !
   ZRHODREF(:,1,:) = PRHODREF(:,:)
@@ -672,11 +672,11 @@ IF (LSALT) THEN
   !
     DO JN=1,NMODE_SLT
       IMODEIDX = JPSALTORDER(JN)
-      !New mass concentration do not be less than minimum value possible 
+      !New mass concentration do not be less than minimum value possible
       ZRGSLTMIN(:,:,:,JN) = ZINIRADIUS_SLT(JN)
       ZRGSLTMIN(:,:,IKB:IKE,JN) = MIN(ZRGSLTMIN(:,:,IKB:IKE,JN), ZRGSLT(:,:,IKB:IKE,JN))
       ZMINMASS_SLT(:,:,IKB:IKE,JN) = XN0MIN(IMODEIDX) * ZRGSLTMIN(:,:,IKB:IKE,JN)**3 * &
-                             EXP(4.5 * LOG(ZSIGSLT(:,:,IKB:IKE,JN))**2)   * & 
+                             EXP(4.5 * LOG(ZSIGSLT(:,:,IKB:IKE,JN))**2)   * &
                              (ZCONV * ZRHODREF(:,:,IKB:IKE))
 
       ZSVC(:,1,IKB:IKE,NSV_SLTBEG-1+2+(JN-1)*3) = &
@@ -693,12 +693,12 @@ IF (LSALT) THEN
   ELSE  ! Case with fixed standard deviation
     DO JN=1,NMODE_SLT
       IMODEIDX = JPSALTORDER(JN)
-      !New mass concentration should not be less than minimum value possible 
+      !New mass concentration should not be less than minimum value possible
       ZRGSLTMIN(:,:,:,JN) = ZINIRADIUS_SLT(JN)
       ZRGSLTMIN(:,:,IKB:IKE,JN) = MIN(ZRGSLTMIN(:,:,IKB:IKE,JN), ZRGSLT(:,:,IKB:IKE,JN))
       ZMINMASS_SLT(:,:,IKB:IKE,JN) = XN0MIN(IMODEIDX) *&
                         ZRGSLTMIN(:,:,IKB:IKE,JN)**3 * &
-                        EXP(4.5 * LOG(ZSIGSLT(:,:,IKB:IKE,JN))**2)   / & 
+                        EXP(4.5 * LOG(ZSIGSLT(:,:,IKB:IKE,JN))**2)   / &
                         (ZCONV * ZRHODREF(:,:,IKB:IKE))
       ZSVC(:,1,IKB:IKE,NSV_SLTBEG-1+2+(JN-1)*2) = &
                      PCH1C(:,IKB:IKE,NSV_SLTBEG-1+2+(JN-1)*2)

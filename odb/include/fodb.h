@@ -737,7 +737,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
     
     if (nkey > 0) then
 
-#if defined(REAL_VERSION) && defined(LITTLE)
+#if defined(LITTLE)
 !-- Little endian machines need to byteswap strings i.e. 8-byte holleriths to obtain
 !   correct sorting; After sorting bytes must be swapped back
       ndtypes = ODB_getnames(handle, ctrim(dtname), 'datatype') 
@@ -813,7 +813,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
         deallocate(zbuf)
       endif
 
-#if defined(REAL_VERSION) && defined(LITTLE)
+#if defined(LITTLE)
 !-- Little endian machines need to byteswap strings i.e. 8-byte holleriths to obtain
 !   correct sorting; After sorting bytes must be swapped back
       do j=1,nkey

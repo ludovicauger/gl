@@ -981,6 +981,9 @@
 !*     ( IN ) ISEQ  I*4  :   sequential minute
 !*
 !************************************************************************
+      IMPLICIT NONE
+      INTEGER :: IY,IM,ID,IH,MN,ISEQ
+      INTEGER :: ISEQ1,ISEQ2,ISQ,K
       MN=MOD(ISEQ,60)
       ISEQ1=ISEQ/60
       GO TO 10

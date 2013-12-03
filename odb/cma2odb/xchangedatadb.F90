@@ -350,4 +350,7 @@ do jj=1,kcols
 enddo
 END SUBROUTINE quick_mapvardb
 
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE xchangedatadb

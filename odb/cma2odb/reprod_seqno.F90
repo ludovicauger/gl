@@ -128,4 +128,6 @@ CALL putdb('REPROD_SEQNO', ireprod, iret, info, 0, zinfo, 0)
 9999 continue
 IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE reprod_seqno

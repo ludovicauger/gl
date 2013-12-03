@@ -2,30 +2,30 @@
       MODULE MODE_FM
 !     #################
 !
-!!****  *MODE_FM* -  
+!!****  *MODE_FM* -
 !!
 !!    PURPOSE
 !!    -------
-!         
+!
 !
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
-!!      
-!!          
+!!
+!!
 !!    AUTHOR
 !!    ------
-!!	
+!!
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    02/03/05                      
+!!      Original    02/03/05
 !
 !
-IMPLICIT NONE 
+IMPLICIT NONE
 !
 END MODULE MODE_FM

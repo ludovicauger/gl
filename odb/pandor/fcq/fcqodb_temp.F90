@@ -185,4 +185,7 @@ boucle_data : do jdata=1,4
 enddo boucle_data
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_TEMP',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE fcqodb_TEMP

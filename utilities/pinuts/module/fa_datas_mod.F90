@@ -2,7 +2,7 @@ MODULE DATAS_FA
 
 ! Version 2008.0710 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE CONSTANTES_STANDART , ONLY : LENCH

@@ -22,15 +22,15 @@
 !!
 !!    PURPOSE
 !!    -------
-!!      The purpose of this routine is to compute the turbulence sources 
+!!      The purpose of this routine is to compute the turbulence sources
 !!      and the TKE evolution for the Arome model
 !!
 !!
 !!**  METHOD
 !!    ------
-!!      This routine calls the mesoNH turbulence scheme 
-!!      in its 1DIM configutation. 
-!!      
+!!      This routine calls the mesoNH turbulence scheme
+!!      in its 1DIM configutation.
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -46,7 +46,7 @@
 !!          XRD                ! Gaz  constant for dry air
 !!          XCPD               ! Cpd (dry air)
 !!
-!!    REFERENCE 
+!!    REFERENCE
 !!    ---------
 !!
 !!      Documentation AROME
@@ -59,7 +59,7 @@
 !!    -------------
 !!      Original    10/03/03
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!                                  
+!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -81,37 +81,37 @@ IMPLICIT NONE
 !
 INTEGER,                  INTENT(IN)   :: KLON  !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV  !Number of vertical levels
-INTEGER,                  INTENT(IN)   :: KKA   !Index of point near ground  
+INTEGER,                  INTENT(IN)   :: KKA   !Index of point near ground
 INTEGER,                  INTENT(IN)   :: KKU   !Index of point near top
 INTEGER,                  INTENT(IN)   :: KKL   !vert. levels type 1=MNH -1=ARO
-INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
-INTEGER,                  INTENT(IN)   :: KRRL      ! Number of liquide water variables 
-INTEGER,                  INTENT(IN)   :: KRRI      ! Number of ice variables 
-INTEGER,                  INTENT(IN)   :: KSV     ! Number of passive scalar 
+INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
+INTEGER,                  INTENT(IN)   :: KRRL      ! Number of liquide water variables
+INTEGER,                  INTENT(IN)   :: KRRI      ! Number of ice variables
+INTEGER,                  INTENT(IN)   :: KSV     ! Number of passive scalar
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 
 
-REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
-REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
 REAL, DIMENSION(KLON),          INTENT(IN)   :: PZZTOP  ! Height of highest level
 
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT)   :: PRHODJ  !Dry density * Jacobian
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PTHVREF   ! Virtual Potential
                                         ! Temperature of the reference state
-REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PRHODREF  ! dry density of the 
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PRHODREF  ! dry density of the
                                         ! reference state
 CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 !
-REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::  PSFTH,PSFRV   
-! normal surface fluxes of theta and Rv 
+REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::  PSFTH,PSFRV
+! normal surface fluxes of theta and Rv
 REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::   PSFU,PSFV
-! normal surface fluxes of (u,v) parallel to the orography 
+! normal surface fluxes of (u,v) parallel to the orography
 REAL, DIMENSION(KLON,1,KSV), INTENT(INOUT)      ::  PSFSV
-! normal surface fluxes of Scalar var. 
+! normal surface fluxes of Scalar var.
 !
 !    prognostic variables at t- deltat
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PPABSM      ! Pressure at time t-1
@@ -126,37 +126,37 @@ REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   ::  PUT,PVT,PWT ! Wind  at t
 !
 !   thermodynamical variables which are transformed in conservative var.
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PTHM       ! pot. temp.
-REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRM         ! mixing ratio        
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRM         ! mixing ratio
 !
-! sources of momentum, conservative potential temperature, Turb. Kin. Energy, 
+! sources of momentum, conservative potential temperature, Turb. Kin. Energy,
 ! TKE dissipation
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHS,PRTKES
 REAL, DIMENSION(0,0,0)        , INTENT(INOUT) ::PREPSS
 ! Source terms for all water kinds, PRRS(:,:,:,1) is used for the conservative
 ! mixing ratio
-REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRRS 
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRRS
 ! Source terms for all passive scalar variables
 REAL, DIMENSION(KLON,1,KLEV,KSV), INTENT(INOUT) ::  PRSVS
-! Sigma_s at time t+1 : square root of the variance of the deviation to the 
-! saturation 
+! Sigma_s at time t+1 : square root of the variance of the deviation to the
+! saturation
 REAL, DIMENSION(KLON,1,KLEV), INTENT(OUT)     ::  PSIGS
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRUS_TURB   ! evolution of rhoJ*U   by turbulence only
-REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only 
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
 REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
-REAL, DIMENSION(:,:,:), INTENT(INOUT)      ::  PFLXZTHVMF 
+REAL, DIMENSION(:,:,:), INTENT(INOUT)      ::  PFLXZTHVMF
 !
-LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch 
+LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch
 !                                                !for SUBGrid CONDensation
 !
 !
 !
 !*       0.2   Declarations of local variables :
 !
-INTEGER :: JRR,JSV       ! Loop index for the moist and scalar variables             
+INTEGER :: JRR,JSV       ! Loop index for the moist and scalar variables
 INTEGER :: IIB           !  Define the physical domain
-INTEGER :: IIE           !   
+INTEGER :: IIE           !
 INTEGER :: IJB           !
 INTEGER :: IJE           !
 INTEGER :: IKB           !
@@ -175,7 +175,7 @@ CHARACTER(LEN=4),DIMENSION(2)  :: HLBCX, HLBCY  ! X- and Y-direc LBC
 
 INTEGER       :: ISPLIT        ! number of time-splitting
 
-LOGICAL       ::  OCLOSE_OUT   ! Conditional closure of 
+LOGICAL       ::  OCLOSE_OUT   ! Conditional closure of
                                                    ! the OUTPUT FM-file
 LOGICAL       ::  OTURB_FLX    ! switch to write the
                                ! turbulent fluxes in the syncronous FM-file
@@ -183,7 +183,7 @@ LOGICAL       ::  OTURB_DIAG   ! switch to write some
                                ! diagnostic fields in the syncronous FM-file
 LOGICAL       ::  ORMC01       ! switch for RMC01 lengths in SBL
 
-CHARACTER*4   ::  HTURBDIM     ! dimensionality of the 
+CHARACTER*4   ::  HTURBDIM     ! dimensionality of the
                                ! turbulence scheme
 CHARACTER*4   ::  HTURBLEN     ! kind of mixing length
 
@@ -215,11 +215,11 @@ REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM&
   &ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB
 REAL,DIMENSION(KLON,1,KLEV+2,KRR)     :: ZRM,ZRRS
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !*       1.     PRELIMINARY COMPUTATIONS
-!   	        ------------------------
+!               ------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_TURB_MNH',0,ZHOOK_HANDLE)
@@ -234,12 +234,12 @@ IKB=KKA+JPVEXT_TURB*KKL
 IKE=KKU-JPVEXT_TURB*KKL
 
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !*       2.   INITIALISATION (CAS DU MODELE 1D)
-! 
-!  	      ---------------------------------   
+!
+!             ---------------------------------
 ! Numero du modele si grid nestind, toujours egal a 1
 IMI=1
 
@@ -325,7 +325,7 @@ ZSINSLOPE(:,:)=0.
 !
 !
 !*       3.   Add 2*JPVEXT_TURB values on the vertical
-! 
+!
 !
 CALL ADD_BOUNDS(1,KLON,KLEV,1,PRHODJ,ZRHODJ)
 CALL ADD_BOUNDS(1,KLON,KLEV,1,PTHVREF,ZTHVREF)
@@ -364,10 +364,10 @@ ENDDO
 !------------------------------------------------------------------------------
 !
 !
-!*       4.   MULTIPLICATION PAR RHODJ 
+!*       4.   MULTIPLICATION PAR RHODJ
 !             POUR OBTENIR LES TERMES SOURCES DE MESONH
-! 
-!  	      -----------------------------------------------
+!
+!             -----------------------------------------------
 
 !        WRITE (15,*)'PRUS debut AC_TURB_MNH=',PRUS
 !        WRITE (15,*)'PRVS debut AC_TURB_MNH=',PRVS
@@ -380,7 +380,7 @@ ENDDO
 
 ZRUS(:,:,:) = ZRUS(:,:,:)*ZRHODJ(:,:,:)
 ZRVS(:,:,:) = ZRVS(:,:,:)*ZRHODJ(:,:,:)
-ZRWS(:,:,:) = ZRWS(:,:,:)*ZRHODJ(:,:,:) 
+ZRWS(:,:,:) = ZRWS(:,:,:)*ZRHODJ(:,:,:)
 ZRTHS(:,:,:) = ZRTHS(:,:,:)*ZRHODJ(:,:,:)
 
 DO JRR=1,KRR
@@ -396,19 +396,19 @@ ZRTKES(:,:,:)=ZRTKES(:,:,:)*ZRHODJ(:,:,:)
 
 
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
 !*       5.   APPEL DE LA TURBULENCE MESONH
-! 
-!  	      ---------------------------------   
+!
+!         ---------------------------------
 !pour AROME, on n'utilise pas les modifs de Mireille pour la turb au bord des nuages
 ZCEI_MAX=1.0
 ZCEI_MIN=0.0
 ZCEI=0.0
 ZCOEF_AMPL_SAT=0.0
- 
+
 CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
      OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
      HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,ZIMPL,     &
@@ -426,14 +426,14 @@ CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
      ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
      ZFLXZTHVMF,ZWTH,ZWRC,ZWSV                             )
 !
-!  
+!
 !------------------------------------------------------------------------------
 !
 !
 !*       5.   DIVISION PAR RHODJ DES TERMES SOURCES DE MESONH
 !             (on obtient des termes homog�nes � des tendances)
-! 
-!  	      -----------------------------------------------
+!
+!         -----------------------------------------------
 
 ZRUS(:,:,:) = ZRUS(:,:,:)/ZRHODJ(:,:,:)
 ZRVS(:,:,:) = ZRVS(:,:,:)/ZRHODJ(:,:,:)
@@ -449,7 +449,7 @@ END DO
 
 IF (SIZE(PRSVS,4) /= 0) THEN
   DO JSV=1,SIZE(PRSVS,4)
-    ZDRSVS_TURB(:,:,:,JSV) = ZDRSVS_TURB(:,:,:,JSV)/ZRHODJ(:,:,:) 
+    ZDRSVS_TURB(:,:,:,JSV) = ZDRSVS_TURB(:,:,:,JSV)/ZRHODJ(:,:,:)
     ZRSVS(:,:,:,JSV) = ZRSVS(:,:,:,JSV)/ZRHODJ(:,:,:)
   END DO
 ENDIF

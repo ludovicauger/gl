@@ -12,18 +12,18 @@
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
-!!       
+!!
 !!    AUTHOR
 !!    ------
-!!	Y. Seity   *Meteo France*
+!!      Y. Seity   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    15/12/10    
+!!      Original    15/12/10
 !!
 !-------------------------------------------------------------------------------
 !
@@ -34,7 +34,7 @@ IMPLICIT NONE
 !
 INTEGER, PARAMETER :: JPMODELMAX_MSE = 8  ! Maximum allowed number of nested models
 LOGICAL           :: LCARTESIAN_MSE  ! Logical for cartesian geometry :
-                                 !  .TRUE.  = cartesian geometry 
+                                 !  .TRUE.  = cartesian geometry
                                  !  .FALSE. = conformal projection
 CHARACTER(LEN=6),SAVE :: CPROGRAM_MSE ! CPROGRAM is the program currently running:
 !                                 ! 'PGD   ','ADVPGD','NESPGD','REAL  ','IDEAL '
@@ -58,7 +58,7 @@ LOGICAL      :: LORILAM_MSE     = .FALSE.       ! switch to active aerosols flux
 ! switch which indicates whether chemistry is used or not
 LOGICAL :: LUSECHEM_MSE
 LOGICAL :: LCH_SURFACE_FLUX_MSE  ! flag indicating whether surface flux
- ! for chemical species shall be calculated using 
+ ! for chemical species shall be calculated using
  ! CH_SURFACE_FLUX or not (dry deposition and emission)
 CHARACTER(LEN=6),ALLOCATABLE :: CSV_MSE(:) ! name of the scalar variables
 

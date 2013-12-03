@@ -670,6 +670,8 @@ CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
 IF (lhook) CALL dr_hook('VarBC_allsky:find_sensors',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -779,8 +781,9 @@ CALL PUTDB('VARBC_ALLSKY',0,iret,info,0,zinfo,0)
 
 IF (lhook) CALL dr_hook('VarBC_allsky:set_varbcix',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_allsky
-

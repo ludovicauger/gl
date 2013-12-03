@@ -6,10 +6,10 @@ PROGRAM TEST_EZONES
 !    method  :
 !   ---------
 !    Input spectral transform with two horizontal field's after biperiodicization
-!    (analitical temperature filed in this test), both having same 
-!    C+I zone but second having larger E zone and larger truncation number. 
+!    (analitical temperature filed in this test), both having same
+!    C+I zone but second having larger E zone and larger truncation number.
 !    Do direct and inverse transform. Compute RMSE after inverse transform
-!    on C+I zone for both domains. 
+!    on C+I zone for both domains.
 
 !   interface  :
 !   ---------
@@ -22,7 +22,7 @@ PROGRAM TEST_EZONES
 !   EINV_TRANS   - Inverse spectral transform (from spectral to grid-point)
 !   EDIR_TRANS   - Direct spectral transform (from grid-point to spectral)
 !   HORIZ_FIELD  - Calculate test analitical temperature field
-!   FPBIPERE	 - Interface routine for biperiodicization
+!   FPBIPERE     - Interface routine for biperiodicization
 
 !   references :
 !    ----------
@@ -35,15 +35,15 @@ PROGRAM TEST_EZONES
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM)   		:: NDLON1,NDGL1,NDGUX1,NDLUX1,NGPTOT1,NSMAX1,NMSMAX1,NSPEC21,NRESOL1
-INTEGER(KIND=JPIM)   		:: NDLON2,NDGL2,NDGUX2,NDLUX2,NGPTOT2,NSMAX2,NMSMAX2,NSPEC22,NRESOL2
-REAL(KIND=JPRB),ALLOCATABLE 	:: GGPBI1(:,:,:),GGPBIR1(:,:,:),SPECTEMP1(:,:)
-REAL(KIND=JPRB),ALLOCATABLE 	:: GGPBI2(:,:,:),GGPBIR2(:,:,:),SPECTEMP2(:,:)
+INTEGER(KIND=JPIM)              :: NDLON1,NDGL1,NDGUX1,NDLUX1,NGPTOT1,NSMAX1,NMSMAX1,NSPEC21,NRESOL1
+INTEGER(KIND=JPIM)              :: NDLON2,NDGL2,NDGUX2,NDLUX2,NGPTOT2,NSMAX2,NMSMAX2,NSPEC22,NRESOL2
+REAL(KIND=JPRB),ALLOCATABLE     :: GGPBI1(:,:,:),GGPBIR1(:,:,:),SPECTEMP1(:,:)
+REAL(KIND=JPRB),ALLOCATABLE     :: GGPBI2(:,:,:),GGPBIR2(:,:,:),SPECTEMP2(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE  :: NLOEN1(:)
 INTEGER(KIND=JPIM),ALLOCATABLE  :: NLOEN2(:)
-INTEGER(KIND=JPIM)   		:: JX,JY,ISTAE,COUNT
-REAL(KIND=JPRB)      		:: SUM2,RMS
-REAL(KIND=JPRB),ALLOCATABLE 	:: HFIELD(:,:)
+INTEGER(KIND=JPIM)              :: JX,JY,ISTAE,COUNT
+REAL(KIND=JPRB)                 :: SUM2,RMS
+REAL(KIND=JPRB),ALLOCATABLE     :: HFIELD(:,:)
 
 #include "setup_trans0.h"
 #include "esetup_trans.h"
@@ -84,20 +84,20 @@ WRITE(UNIT=*,FMT='(4(A,I4,2X))') 'NSMAX:',NSMAX1,'NMSMAX:',NMSMAX1
 
 !1.1.1 Read and biper input field
 !--------------------------------
-!allocate two horizontal field's 
-!one for spectral transformations and one for reference 
+!allocate two horizontal field's
+!one for spectral transformations and one for reference
 ALLOCATE(GGPBI1(NDLON1*NDGL1,1,1),GGPBIR1(NDLON1*NDGL1,1,1))
 
 !read input field
 WRITE(*,*) 'READ FIELD 1'
 ALLOCATE(HFIELD(NDLUX1,NDGUX1))
- 
+
 CALL HORIZ_FIELD(NDLUX1,NDGUX1,HFIELD)
 
 !change layout
 ISTAE=0
 DO JY=1,NDGUX1
-  DO JX=1,NDLUX1  
+  DO JX=1,NDLUX1
    GGPBI1(ISTAE+JX,1,1)=HFIELD(JX,JY)
   ENDDO
 ISTAE=ISTAE+NDLUX1
@@ -127,20 +127,20 @@ WRITE(UNIT=*,FMT='(4(A,I4,2X))') 'NSMAX:',NSMAX2,'NMSMAX:',NMSMAX2
 
 !1.2.1 Read and biper input field
 !----------------------------
-!allocate two horizontal field's 
-!one for spectral transformations and one for reference 
+!allocate two horizontal field's
+!one for spectral transformations and one for reference
 ALLOCATE(GGPBI2(NDLON2*NDGL2,1,1),GGPBIR2(NDLON2*NDGL2,1,1))
 
 !read input field
 WRITE(*,*) 'READ FIELD 2'
 ALLOCATE(HFIELD(NDLUX2,NDGUX2))
- 
+
 CALL HORIZ_FIELD(NDLUX2,NDGUX2,HFIELD)
 
 !change layout
 ISTAE=0
 DO JY=1,NDGUX2
-  DO JX=1,NDLUX2  
+  DO JX=1,NDLUX2
    GGPBI2(ISTAE+JX,1,1)=HFIELD(JX,JY)
   ENDDO
 ISTAE=ISTAE+NDLUX2
@@ -191,7 +191,7 @@ ALLOCATE(SPECTEMP2(1,NSPEC22))
 
 WRITE(UNIT=*,FMT='(3(A,I7,2X))') 'NSPEC22:',NSPEC22,'NGPTOT2:',NGPTOT2,'NRESOL2:',NRESOL2
 WRITE(UNIT=*,FMT=*) 'END SETUP 2'
- 
+
 WRITE(UNIT=*,FMT=*) '*************************** END SETUP ***************************'
 WRITE(*,*) ' '
 
@@ -259,7 +259,7 @@ WRITE(*,*) ' '
 !----------------------------
 
 WRITE(*,*) 'DIRECT TRANSFORM OF FIELD 2'
- 
+
 CALL EDIR_TRANS(PSPSCALAR=SPECTEMP2,PGP=GGPBI2,KPROMA=NGPTOT2,KRESOL=NRESOL2)
 
 

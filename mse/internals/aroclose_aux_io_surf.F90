@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	Y. Seity   *Meteo France*	
+!!      Y. Seity   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------

@@ -21,9 +21,9 @@
 !!    line 1:   number of variables to be read
 !!    line 2:   FORTRAN format         e.g.  (A10,E12.5)
 !!    line 3++: species   value        e.g.  'O3' 5.5E10
-!!  
+!!
 !!      If a species is not defined in the file it will be assigned the
-!!    default value. If KVERB is greater or equal to 10, the full 
+!!    default value. If KVERB is greater or equal to 10, the full
 !!    association will be printed to KOUT.
 !!
 !!    REFERENCE
@@ -53,20 +53,20 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-INTEGER,                       INTENT(IN) :: KEQ    
-					  ! number of variables to be defined
-CHARACTER*(*), DIMENSION(KEQ), INTENT(IN) :: HNAMES 
-					  ! names of the variables to be defined
+INTEGER,                       INTENT(IN) :: KEQ
+                                    ! number of variables to be defined
+CHARACTER*(*), DIMENSION(KEQ), INTENT(IN) :: HNAMES
+                                    ! names of the variables to be defined
 REAL,          DIMENSION(KEQ), INTENT(OUT):: PVAR
-					  ! value of the variable to be read
+                                    ! value of the variable to be read
 REAL,                          INTENT(IN) :: PDEFAULT
-					  ! default value 
-INTEGER,                       INTENT(IN) :: KIN   
-					  ! I/O channel for file input
+                                    ! default value
+INTEGER,                       INTENT(IN) :: KIN
+                                    ! I/O channel for file input
 INTEGER,                       INTENT(IN) :: KOUT
-					  ! I/O channel for printing
-INTEGER,                       INTENT(IN) :: KVERB   
-					  ! verbosity level
+                                    ! I/O channel for printing
+INTEGER,                       INTENT(IN) :: KVERB
+                                    ! verbosity level
 !
 !*      0.2    declarations of local variables
 !
@@ -84,7 +84,7 @@ INTEGER :: INACT          ! array pointer
 !*       1.    ASSOCIATE VALUES TO NAMES
 !              -------------------------
 !
-!*       1.1   read input values 
+!*       1.1   read input values
 !
 ! read number of input lines IINPUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

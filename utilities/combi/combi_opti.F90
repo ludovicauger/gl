@@ -38,14 +38,14 @@
 !        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
 !                                    passage en implicit none
 !                                    rajout de l'appel a ABOR1
-!	 entre 2008 et 2010 : L. Descamps - mélange des vecteurs singuliers par
-!				     gaussian sampling + amplification des
-!				     pertubations dépendant de la zone de calcul
+!        entre 2008 et 2010 : L. Descamps - mélange des vecteurs singuliers par
+!                                    gaussian sampling + amplification des
+!                                    pertubations dépendant de la zone de calcul
 !        Juillet 2011 : C. labadie - introduction de tableaux permettant
-!	    			     de gérer un nombre de vecteurs singuliers
-!				     variable
+!                                    de gérer un nombre de vecteurs singuliers
+!                                    variable
 !        Juillet 2011 : A. Doerenbecher - ajout d'un switch permettant de
-!                                    mélanger les vecteurs en mode sampling ou en 
+!                                    mélanger les vecteurs en mode sampling ou en
 !                                    mode "coefficients passés en namelist"
 !  ------------------------------------------------------------------
 ! Comments added by A. Doerenbecher
@@ -79,7 +79,7 @@
 ! NLEVMAX : Array with number of the top    level for each of the JPNVAR variables (default is 1)
 ! NBLEV   : Array with number of the bottom level for each of the JPNVAR variables (default is 1)
 ! NBLEVL  : Array with number of the bottom level for each of the JPNVAR variables (default is 1)
-!	    NOT USED IN THAT ROUTINE 
+!           NOT USED IN THAT ROUTINE
 ! LGSPERT : Use Gaussian Sampling (!!! Default value is TRUE) (max threshold)
 ! RMULF   : Array containing the factor applied to the vectors to build the perturbations
 !           when LGSPERT = FALSE
@@ -108,9 +108,9 @@ CHARACTER (LEN=*),PARAMETER                     :: CADRE3='CADRE3.OUT      '
 INTEGER(KIND=JPIM),INTENT(IN)                   :: NCOF
 INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NBLEV    ! Array containing (for each param) the bottom level
 INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NBLEVL   ! Array containing (for each param) the bottom level - not used
-INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NLEVMAX  ! Array containing (for each param) the top level 
+INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NLEVMAX  ! Array containing (for each param) the top level
 INTEGER(KIND=JPIM), DIMENSION(:,:), ALLOCATABLE :: NUMFIC
-INTEGER(KIND=JPIM)                              :: KLEVSIZE ! maximum number of levels to be written in ZOUT 
+INTEGER(KIND=JPIM)                              :: KLEVSIZE ! maximum number of levels to be written in ZOUT
 INTEGER(KIND=JPIM)                              :: NVAR
 INTEGER(KIND=JPIM)                              :: NULBAS,NULNAM
 INTEGER(KIND=JPIM)                              :: NBVECT,NBPERT,NECH
@@ -140,8 +140,8 @@ CHARACTER (LEN=12),DIMENSION(JPNZON)            :: CNOMZONE
 CHARACTER (LEN=12),DIMENSION(JPNVAR)              :: CVAR=(/'PRESSION    '&
                                                         &,'FONC.COURANT'&
                                                         &,'POT.VITESSE '&
-							&,'HUMI.SPECIFI'&
-							&,'TEMPERATURE '/)
+                                                        &,'HUMI.SPECIFI'&
+                                                        &,'TEMPERATURE '/)
 CHARACTER                                       :: CFI*16,CNOM*12,CNUM*3,CPREF*4,CNAME*20
 CHARACTER (LEN=3)                               :: CVEC,CPER
 CHARACTER (LEN=4)                               :: CECH
@@ -150,7 +150,7 @@ TYPE(randomNumberStream)                        :: ESP
 ! ----------------------------
 LOGICAL                                         :: LVERB,LGSPERT
 LOGICAL                                         :: LLOUT
-LOGICAL                                         :: LFATAL  ! TRUE any error aborts the programme 
+LOGICAL                                         :: LFATAL  ! TRUE any error aborts the programme
 LOGICAL                                         :: LSETDIM ! TRUE, force the *FA* work dimensions with NAMDIM
 LOGICAL                                         :: LSPEC   ! TRUE, spectral fields only.
 LOGICAL                                         :: LDNOMM  ! TRUE, association des unite logiques a des noms de fichier
@@ -233,10 +233,10 @@ IF (LVERB) THEN
   WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ LVERB   = '',L2)') LVERB
   WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NVAR    = '',I3)') NVAR
   WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ JVAR |     VAR.NAME | NLEVMAX &
-&						| NBLEV	'')')
+&| NBLEV '')')
   DO JVAR = 1, NVAR
     WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ '',I4,'' | '',A12,'' |   '',I4,&
-&                '' |  '',I4)') JVAR,CVAR(JVAR),NLEVMAX(JVAR),NBLEV(JVAR)
+&''  |   '',I4)') JVAR,CVAR(JVAR),NLEVMAX(JVAR),NBLEV(JVAR)
   ENDDO
 ENDIF
 ! ----
@@ -342,8 +342,8 @@ PRINT*,"----------------------------------------"
 PRINT*,"----------------------------------------"
 ! ---------------------------- Consistency checks
 IF (.NOT.LGSPERT) THEN
-  WRITE(NULERR,'('' [COMBI_OPTI] Do not use the Gaussian Sampling.'')') 
-  WRITE(NULERR,'('' [COMBI_OPTI]        use coefficients from namelist.'')') 
+  WRITE(NULERR,'('' [COMBI_OPTI] Do not use the Gaussian Sampling.'')')
+  WRITE(NULERR,'('' [COMBI_OPTI]        use coefficients from namelist.'')')
   IF (NBVECT>JPVECT) THEN
     WRITE(NULERR,'('' [COMBI_OPTI] JPVECT = '',I5)') JPVECT
     WRITE(NULERR,'('' [COMBI_OPTI] NBVECT = '',I5)') NBVECT
@@ -360,7 +360,7 @@ IF (.NOT.LGSPERT) THEN
     DO JVEC=1, NBVECT
       ZMUL(JVEC,JPER) = RMULF(JVEC,JPER)
     ENDDO
-  ENDDO 
+  ENDDO
 ENDIF
 WRITE(NULERR,'('' [COMBI_OPTI] '')')
 WRITE(NULERR,'('' [COMBI_OPTI] ----------------------------------------'')')
@@ -419,7 +419,7 @@ DO JPER=0, NBPERT
 
 !*       1.    Read file characteristics
 !              -------------------------
-! 
+!
   CALL FACIES(CADRE1,IITYPTR,ZZSLAPO,ZZCLOPO,ZZSLOPO,ZZCODIL,&
    & IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,IINIVER,ZZREF,&
    & ZZVALH,ZZVBH,LLLGARD)
@@ -474,10 +474,10 @@ ENDIF
 !
 ! ajout d'un coeff pour les VS EURAT pour limiter la sur-dipersion
 ! et d'un autre pour avoir plus de dispersion l'ete (mois 6,7,8,9)
-! ajout de tableaux pour permettre un nombre de vecteurs singuliers 
+! ajout de tableaux pour permettre un nombre de vecteurs singuliers
 ! variable par zone et un nombre de zones variables.
 RMULT=1.0_JPRB
-! initialisation des vecteurs KZONSTART et KZONEND en fonction de 
+! initialisation des vecteurs KZONSTART et KZONEND en fonction de
 ! NVSZONE (nb de vecteurs par zone)
 KZONSTART(1) = 1
 KZONEND(1)   = KZONSTART(1) + NVSZONE(1) - 1
@@ -515,7 +515,7 @@ DO JVEC=1, NBVECT
   ENDIF
  CALL FAITOU(IREP,NUMFIC(1,JVEC),LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,1,CADRE2)
  CALL LFIMST(IREP,NUMFIC(1,JVEC),.FALSE.)
- CALL FADIES(IREP,NUMFIC(1,JVEC),IDATEF) 
+ CALL FADIES(IREP,NUMFIC(1,JVEC),IDATEF)
    IF ((JVEC == 1).AND.LVERB) THEN
     WRITE(NULERR,'('' [COMBI_OPTI] Content of '',A)') TRIM(ADJUSTL(CNAME))
     LLOUT=.TRUE.
@@ -524,7 +524,7 @@ DO JVEC=1, NBVECT
 !
 ! ----- Evaluation et comparaison des cadres (CADRE1 et CADRE2) avec tolerance ZEPS
 !
-   KQUAD=1 ! 
+   KQUAD=1 !
    LDFICP=.FALSE. ! parametre change dans chien
    KULOUT=6_JPIM ! valeur par defaut en general
    KINF=0_JPIM ! cle pour le type de test

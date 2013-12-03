@@ -176,7 +176,7 @@ IF (SAMIO_MYPE == 1) THEN
    WRITE(SAMIO_PRTOUT,'(A,A,I12,3(A,I4))') TS(),'=IOPE: Sending file credentials="'&
         & //trim(STATUS)//';'//trim(FILE)//'", cred.length=',ILEN,&
         & ' to IOPE=',SAMIO_NEXT_SEND,', BUFID=',SAMIO_READCACHE%BUFID, &
-	& ', UNIT=',UNIT
+    & ', UNIT=',UNIT
    CALL MPL_SEND(trim(STATUS)//';'//trim(FILE), SAMIO_NEXT_SEND, SAMIO_DATATAG, &
         & KCOMM=SAMIO_COMM, KMP_TYPE = JP_BLOCKING_STANDARD, &
         & CDSTRING='SAMIO_OPEN(DATATAG):')

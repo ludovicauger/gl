@@ -1162,4 +1162,6 @@ enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_SAT',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_sat
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE matchupdb

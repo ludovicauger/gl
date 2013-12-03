@@ -217,6 +217,7 @@ DO JLON=KIDIA,KFDIA
    & +ZRS(JLON)*PTS(JLON))  
 ENDDO
 
+#undef FZH
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOTLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKEZOTLS

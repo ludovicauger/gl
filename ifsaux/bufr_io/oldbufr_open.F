@@ -71,7 +71,7 @@ c
       kret = iret_pbio
 
       if (len_trim(cdmode) > 1) then
-#if defined(VPP5000) || defined(NECSX)
+#if defined(NECSX)
          ll_buffer_data = .FALSE.
 #else
          ll_buffer_data = (cdmode(2:2) == 'B')

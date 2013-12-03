@@ -68,13 +68,13 @@
  CHARACTER*1000 CBM
  SAVE        CB,CBM
  data ifirst/0/
-#if !defined (SERIAL)
- include "mpif.h"
+#ifndef SERIAL
+#include "mpif.h"
 #endif
 
  CALL SYSTEM("hostname")
 
-#if !defined (SERIAL)
+#ifndef SERIAL
  CALL MPI_INITIALIZED(LFLG,IER)
  IF(LFLG) THEN
    CALL MPI_COMM_RANK(MPI_COMM_WORLD,ip,ier)

@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -38,7 +38,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT, CFILE, CFILE_SAVE, CFILEPGD, & 
+USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT, CFILE, CFILE_SAVE, CFILEPGD, &
                             & CMODE, NKPROMA, LGAUSS, NGPTOTG,           &
                             & NEXTI, NEXTJ, NGPTOT, NGPTOTMX, MYPROC,    &
                             & NPROC, NGPTOTLS, NPRCIDS, NTAG, NOFFSET,   &
@@ -73,7 +73,7 @@ LOGICAL            :: GFOUND         ! Return code when searching namelist
 INTEGER            :: IRET          ! error return-code
 !
 CHARACTER(LEN=6)   :: CLHOST='AROME '    ! Host model
-CHARACTER(LEN=6)   :: YNOM 
+CHARACTER(LEN=6)   :: YNOM
 !
 !*       0.3   Declaration of namelists
 !              ------------------------
@@ -104,15 +104,15 @@ IF (CLHOST == 'AROME') THEN
   WRITE (NLUOUT,*) 'MYPROC=',MYPROC
   IF (IRET /= 0) THEN
     WRITE (NLUOUT,'(A)') ' -> MYPROC is missing in buffer - abort'
-    CALL ABOR1(' -> MYPROC is missing in buffer - abort')  
+    CALL ABOR1(' -> MYPROC is missing in buffer - abort')
   ENDIF
   CALL READ_BUFFER('NPROC ',NPROC,IRET)
   WRITE (NLUOUT,*) 'NPROC=',NPROC
   IF (IRET /= 0) THEN
     WRITE (NLUOUT,'(A)') ' -> NPROC is missing in buffer - abort'
-    CALL ABOR1(' -> NPROC is missing in buffer - abort')  
+    CALL ABOR1(' -> NPROC is missing in buffer - abort')
   ENDIF
-  
+
   ALLOCATE(NGPTOTLS(NPROC))
   YNOM='NGPTOT'
   CALL READ_BUFFER(YNOM,NGPTOTLS,IRET)
@@ -141,7 +141,7 @@ IF (CLHOST == 'AROME') THEN
     WRITE (NLUOUT,'(A)') ' -> NTAG is missing in buffer - abort'
     CALL ABOR1(' -> NTAG is missing in buffer - abort')
   ENDIF
-  
+
   ALLOCATE(NPRCIDS(NPROC))
   YNOM='NPRCID'
   CALL READ_BUFFER(YNOM,NPRCIDS,IRET)
@@ -207,7 +207,7 @@ CALL ALLOC_SURFEX(1) ! obviously no nproma slicing yet :-( REK
 CALL OPEN_NAMELIST(CLHOST,INAM)
 !
 CALL POSNAM(INAM,'NAM_FILE_NAMES',GFOUND,NLUOUT)
-IF (GFOUND) READ(UNIT=INAM,NML=NAM_FILE_NAMES) 
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_FILE_NAMES)
 !
 CALL CLOSE_NAMELIST(CLHOST,INAM)
 

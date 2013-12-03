@@ -45,4 +45,8 @@ if (ODBMP_myproc == 1 .and. L_debug) CALL ctxprint(0, 'In CLOSEDB', CACTIVEDB)
 if (NULOUT == 20) call flush(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END SUBROUTINE closedb

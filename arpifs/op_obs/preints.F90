@@ -352,4 +352,7 @@ DO IHORIZ = 1, KHORIZ
 ENDDO
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINTS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PREINTS

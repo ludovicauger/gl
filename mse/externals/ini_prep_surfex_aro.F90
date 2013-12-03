@@ -23,7 +23,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------

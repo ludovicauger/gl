@@ -46,7 +46,7 @@ REAL :: XTEND   = 0.0   ! end the simulation in seconds
 REAL :: XDTOUT  = 900.  ! timestep for printout of intermediate results
 REAL :: XDTDIAG = 3600. ! timestep for calculation of diagnostics
 !
-REAL :: XTSIMUL       ! time of simulation 
+REAL :: XTSIMUL       ! time of simulation
 REAL :: XDTACT = 40.  ! timestep of the simulation
 REAL :: XTNEXTOUT     ! time of next result output
 REAL :: XTNEXTDIAG    ! time of next diagnosis
@@ -57,9 +57,9 @@ REAL :: XTNEXTMETEO   ! time of next meteo update
 CHARACTER*128 :: CINITFILE  = "CHCONTROL1.nam" ! name of initial value file
 CHARACTER*128 :: CMETEOFILE = "CHCONTROL1.nam" ! meteo update file
 !
-CHARACTER*128 :: COUTFILE    = "BOX.OUT"      ! name of final output file 
-CHARACTER*128 :: CRESULTFILE = "BOX.RESULT"   ! regular output file 
-CHARACTER*128 :: CDIAGFILE   = "BOX.DIAG"     ! diagnostics output file 
+CHARACTER*128 :: COUTFILE    = "BOX.OUT"      ! name of final output file
+CHARACTER*128 :: CRESULTFILE = "BOX.RESULT"   ! regular output file
+CHARACTER*128 :: CDIAGFILE   = "BOX.DIAG"     ! diagnostics output file
 !
 CHARACTER*80  :: CRUNID        = "no runid specified" ! runid for output file
 CHARACTER*40  :: CRESULTFORMAT = "(5E16.8)" ! Format for results
@@ -79,16 +79,16 @@ INTEGER :: NVERB     = 5  ! verbosity level: 0 (lowest) <= NVERB <= 10 (highest)
 LOGICAL      :: LCH_TUV_ONLINE = .TRUE.        ! switch online/lookup table
 CHARACTER*80 :: CCH_TUV_LOOKUP = "PHOTO.TUV39" ! name of lookup table file
 CHARACTER*4  :: CCH_TUV_CLOUDS = "NONE"        ! method for calculating the
-					       ! impact of clouds on radiation
-					       ! "FOUQ" (model clouds, only 1-D)
-					       ! "RADM" (parameterized, for 3-D)
+                                               ! impact of clouds on radiation
+                                               ! "FOUQ" (model clouds, only 1-D)
+                                               ! "RADM" (parameterized, for 3-D)
 REAL :: XCH_TUV_ALBNEW  = -1.  ! surface albedo (if negative the albedo
-			       ! will be read from DATAX/albedo.dat)
+                                               ! will be read from DATAX/albedo.dat)
 REAL :: XCH_TUV_DOBNEW  = -1.  ! scaling factor for ozone column dobson
                                ! (if negative, no scaling will be performed,
-			       ! note: the O3 profile will be read from 
-			       ! DATAX/O3.profile, if this file is empty, the
-			       ! US standard O3 profile will be used)
+                               ! note: the O3 profile will be read from
+                               ! DATAX/O3.profile, if this file is empty, the
+                               ! US standard O3 profile will be used)
 REAL :: XCH_TUV_TUPDATE = 600. ! update frequency for TUV (in seconds)
 !
 LOGICAL :: LCH_SURFACE0D = .FALSE. ! switch to activate surface fluxes

@@ -13,24 +13,24 @@
 !
 !!**  METHOD
 !!    ------
-!!    
-!!    
+!!
+!!
 !!
 !!    EXTERNAL
 !!    --------
 !!
-!!       
+!!
 !!    IMPLICIT ARGUMENTS
-!!    ------------------ 
+!!    ------------------
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!      
+!!
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel       * Meteo France *
+!!      S.Malardel       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------

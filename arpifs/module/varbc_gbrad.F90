@@ -405,6 +405,8 @@ ENDIF
 
 IF (lhook) CALL dr_hook('VarBC_gbrad:find_groups',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_groups
 !-----------------------------------------------------------------------------
 
@@ -571,8 +573,9 @@ CALL PUTDB('VARBC_GBRAD',0,iret,info,0,zinfo,0)
 
 IF (lhook) CALL dr_hook('VarBC_gbrad:set_varbcix',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_GBRAD
-

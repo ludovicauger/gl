@@ -138,4 +138,7 @@ CALL prtarraydb(0)
 iret = ODBMP_locking(idlock, 0) ! Release the lock
 IF (LHOOK) CALL DR_HOOK('CTXPRINT',1,ZHOOK_HANDLE)
 
+#include "inumtdef_undef.h"
+
 END SUBROUTINE ctxprint
+

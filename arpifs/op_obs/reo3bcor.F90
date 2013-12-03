@@ -158,4 +158,7 @@ IF(o3bc_info(jcor)%npreds > 0)THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REO3BCOR

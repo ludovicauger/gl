@@ -66,5 +66,6 @@ call putdb('SATRAD',0,iret,info,0,zinfo,0)
 
 IF (LHOOK) CALL DR_HOOK('COPIE_RADSTA',1,ZHOOK_HANDLE)
 
-END SUBROUTINE copie_radsta
+#include "openmp_obs_undef.h"
 
+END SUBROUTINE copie_radsta

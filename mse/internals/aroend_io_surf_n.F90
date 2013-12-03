@@ -4,7 +4,7 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
-!!****  *AROEND_IO_SURF_n* - routine to close IO files in MESONH universe 
+!!****  *AROEND_IO_SURF_n* - routine to close IO files in MESONH universe
 !!
 !!    PURPOSE
 !!    -------
@@ -25,11 +25,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    09/2003 
+!!      Original    09/2003
 !!     A.Alias 12/2008  - Call to END_IO_SURF_FA added for FA files
 !-------------------------------------------------------------------------------
 !

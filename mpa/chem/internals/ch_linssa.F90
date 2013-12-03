@@ -3,7 +3,7 @@ SUBROUTINE CH_LINSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                      KSSA, KSSAINDEX)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!!    ######################################################################### 
+!!    #########################################################################
 !!
 !!*** *CH_LINSSA*
 !!
@@ -87,7 +87,7 @@ first_call : IF (GSFIRSTCALL) THEN
 !
   ZFAC(:,:) = 0.5*(1.0 + ZPROJECTOR(:,:))
 !
-ENDIF first_call 
+ENDIF first_call
 !
 !*       2.   CALCULATE FIRST DERIVATIVE AND JACOBIAN
 !        --------------------------------------------
@@ -115,7 +115,7 @@ ENDDO
 !
 !*       4.   CALCULATE LU FACTORIZATION FOR MATRIX (P-dt/2 J^n)^-1
 !        ----------------------------------------------------------
-!		(result is put in ZWORK)
+!           (result is put in ZWORK)
 !
 IFAIL = 1
 CALL CH_GAUSS(ZWORK,ZINV,KEQ,IFAIL)

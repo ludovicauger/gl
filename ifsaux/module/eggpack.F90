@@ -1296,5 +1296,7 @@ TEST_9: IF (RETURN_PRINT(YD_ERR_CODE,9_JPIM,LL_TAS,I_TKOUT)) THEN
 ENDIF TEST_9
 IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE)
 END SUBROUTINE MAKDO
+
+#undef _DEFP_
 ! -------------------------------------------------------------------------------
 END MODULE EGGPACK

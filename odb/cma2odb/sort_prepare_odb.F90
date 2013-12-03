@@ -156,4 +156,6 @@ IF (LHOOK) CALL DR_HOOK('DBG_PRINT',1,ZHOOK_HANDLE)
 end subroutine dbg_print
 #endif
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE sort_prepare_odb

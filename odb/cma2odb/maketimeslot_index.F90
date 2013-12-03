@@ -85,4 +85,6 @@ endif
 
 IF (LHOOK) CALL DR_HOOK('MAKETIMESLOT_INDEX',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE maketimeslot_index

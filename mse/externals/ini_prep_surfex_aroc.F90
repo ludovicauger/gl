@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -129,7 +129,7 @@ IF (MYPROC==1) THEN
   IF (LFMWRIT) THEN
     CALL FMOPEN(COUTFILE,'NEW',COUT,0,1,5,ININAR,IRESP)
   ENDIF
-                                                                                
+
   YRECFM='STORAGE_TYPE'
   YCOMMENT=' '
   IGRID=0
@@ -140,7 +140,7 @@ IF (MYPROC==1) THEN
   ELSE
     CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT, 'SU', YRECFM)
   ENDIF
-                                                                                
+
   YRECFM='MASDEV'
   YCOMMENT=' '
   IGRID=0

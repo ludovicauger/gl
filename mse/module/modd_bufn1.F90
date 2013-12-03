@@ -16,14 +16,14 @@
 !!
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
-!!      None 
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel    *Meteo France*
+!!      S.Malardel    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------

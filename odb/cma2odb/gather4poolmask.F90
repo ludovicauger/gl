@@ -574,4 +574,7 @@ enddo
 IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',1,ZHOOK_HANDLE)
 end function my_maxval
 
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE gather4poolmask

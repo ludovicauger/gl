@@ -247,14 +247,14 @@ call flush(iout)
 
 POOLS_LOOP: do jpool = 1 , npools
 
-  ipool = jpool  
-  
+  ipool = jpool
+
   if(     ll_monthly_processing) then
     if(jpool /= month_pool) cycle POOLS_LOOP
   else if(ll_yearly_processing ) then
     if(jpool /= year_pool ) cycle POOLS_LOOP
   endif
-  
+
   write(iout,'('' PROCESSING POOL: '',i2)') ipool
   call flush(iout)
 
@@ -281,7 +281,7 @@ POOLS_LOOP: do jpool = 1 , npools
   ic = ODB_remove(ih,table_2,poolno=ipool)
 
 ! LOOP OVER SONDETYPESRSTRHBIAS ROWS
-  
+
   RSTRH_ROW_LOOP_1: DO JROW_rstrh = 1 , no_rows_table_1
 
 ! Update hdr
@@ -290,14 +290,14 @@ POOLS_LOOP: do jpool = 1 , npools
 
 
 ! LOOP OVER SONDETYPES ROWS
-  
+
     TABLE11_ROW_LOOP: do JROW_table11 = 1 , no_rows_table_11
       iseqno_11   = hdr_11(JROW_table11, 1)
       isonde_code = hdr_11(JROW_table11, 2)
-      
+
       if(iseqno == iseqno_11) then
         hdr(JROW_rstrh, 2) = isonde_code
-         
+
         hdr(JROW_rstrh, 3) = hdr_11(JROW_table11, 3)
         hdr(JROW_rstrh, 4) = hdr_11(JROW_table11, 4)
         hdr(JROW_rstrh, 5) = hdr_11(JROW_table11, 5)
@@ -402,7 +402,7 @@ POOLS_LOOP: do jpool = 1 , npools
           body(index_1,index_2+nobias_cols*0)            = N_RH_DEP  (ientry,jlevel,jcol)
 
           if(NINT(Z_RH_DEP_U(ientry,jlevel,jcol)*100.) == I_input_missing_ind) then
-			body(index_1,index_2+nobias_cols*1)          = R_missing_ind
+            body(index_1,index_2+nobias_cols*1)          = R_missing_ind
           else
             body(index_1,index_2+nobias_cols*1        )  = Z_RH_DEP_U(ientry,jlevel,jcol)/100.
           endif

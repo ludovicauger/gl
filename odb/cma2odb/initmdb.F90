@@ -950,4 +950,8 @@ if (ODBMP_myproc == 1) then
 endif
 
 IF (LHOOK) CALL DR_HOOK('INITMDB',1,ZHOOK_HANDLE)
+
+#include "inumtdef_undef.h"
+#include "yomdb_defs_undef.h"
+
 END SUBROUTINE INITMDB

@@ -6,7 +6,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !     Purpose.
 !     --------
-!            Prepare budget arrays at the start of budget calculations. 
+!            Prepare budget arrays at the start of budget calculations.
 
 !**   Interface.
 !     ----------
@@ -41,7 +41,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
-!              ------------ 
+!              ------------
 !
 USE MODD_BUDGET
 USE MODI_BUDGET
@@ -50,7 +50,7 @@ IMPLICIT NONE
 !
 !*       0.1   declarations of argument
 !
-INTEGER,                  INTENT(IN)  :: KIDIA  
+INTEGER,                  INTENT(IN)  :: KIDIA
 INTEGER,                  INTENT(IN)  :: KFDIA
 INTEGER,                  INTENT(IN)  :: KRR     ! Number of moist variables
 INTEGER,                  INTENT(IN)  :: KSV     ! Number of Scalar Variables
@@ -65,7 +65,7 @@ REAL, DIMENSION(:,:,:,:), INTENT(IN) :: PRRS, PRSVS              !  terms
 !
 !*       0.2   Declarations of local variables :
 !
- 	 	 	
+
 
 
 !
@@ -84,6 +84,6 @@ REAL, DIMENSION(:,:,:,:), INTENT(IN) :: PRRS, PRSVS              !  terms
     IF (LBUDGET_RG)  CALL BUDGET (PRRS(:,:,:,6)*PRHODJ(:,:,:),11,'INIF_BU_RRG')
     IF (LBUDGET_RH)  CALL BUDGET (PRRS(:,:,:,7)*PRHODJ(:,:,:),12,'INIF_BU_RRH')
 !
-  
+
 IF (LHOOK) CALL DR_HOOK('ARO_STARTBU',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_STARTBU

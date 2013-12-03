@@ -20,9 +20,9 @@
 !!**  METHOD
 !!    ------
 !!    It converts some input information into the format expected by the
-!!    FORTRAN90 subroutine tuvmain, which is then called in order to 
+!!    FORTRAN90 subroutine tuvmain, which is then called in order to
 !!    calculate the photolysis rates.
-!!   
+!!
 !!
 !!    REFERENCE
 !!    ---------
@@ -31,7 +31,7 @@
 !!    AUTHOR
 !!    ------
 !!    Karsten Suhre (LA)
-!!    
+!!
 !!    MODIFICATIONS
 !!    -------------
 !!    Original 05/03/97
@@ -66,7 +66,7 @@ REAL, DIMENSION(KLON,KLAT,KLEV), INTENT(IN) :: PRHODREF
 REAL, DIMENSION(KLON,KLAT,KLEV,KRR),  INTENT(IN) :: PRT
 INTEGER,                   INTENT(IN) :: KDAY, KMONTH, KYEAR ! current date
 REAL,                      INTENT(IN) :: PTIME    ! current time (s)
-INTEGER,                   INTENT(IN) :: KLUOUT             
+INTEGER,                   INTENT(IN) :: KLUOUT
 LOGICAL,                   INTENT(IN) :: OCH_TUV_ONLINE ! online/lookup table
 CHARACTER*4,               INTENT(IN) :: HCH_TUV_CLOUDS ! clouds and radiation
 REAL,                      INTENT(IN) :: PALBNEW  ! surface albedo
@@ -163,7 +163,7 @@ IF (OCH_TUV_ONLINE) THEN
   ZSZA(:,:) = PZENITH(:,:) * 180. / XPI
 
   CALL TUVMAIN(ZSZA, IDATE, ZALBNEW, ZDOBNEW,  &
-	       JVLEVEL, ZAZ, ZLWC,             &
+               JVLEVEL, ZAZ, ZLWC,             &
                JPJVMAX, ZJOUT1D, YJLABELOUT    )
 !
   PJVALUES(:,:,:,:) = SPREAD(SPREAD(ZJOUT1D(1:JVLEVEL,1:JPJVMAX),1,IIU),2,IJU)
@@ -177,10 +177,10 @@ IF (OCH_TUV_ONLINE) THEN
 !
 WRITE(KLUOUT,*) "CH_UPDATE_JVALUES_n information on first call"
 WRITE(KLUOUT,*) "-------------------------------------------"
-WRITE(KLUOUT,*) "You are using ON LINE computation of photolysis rates " 
+WRITE(KLUOUT,*) "You are using ON LINE computation of photolysis rates "
 WRITE(KLUOUT,*) "with CH_TUV_CLOUDS ",HCH_TUV_CLOUDS
 WRITE(KLUOUT,*) "-------------------------------------------"
-WRITE(KLUOUT,*) "J-Values at the bottom, at the center of the domain: Z = " , ZAZ(1) 
+WRITE(KLUOUT,*) "J-Values at the bottom, at the center of the domain: Z = " , ZAZ(1)
     DO JJ = 1, JPJVMAX
       WRITE(KLUOUT,*) JJ, YJLABELOUT(JJ), PJVALUES(IIU/2+1,IJU/2+1,1,JJ)
     ENDDO
@@ -203,7 +203,7 @@ ELSE
 !*        2. TUV 3D OFF LINE
 !         -------------------
 !
-!  
+!
   CALL CH_INTERP_JVALUES_n(PJVALUES,PZZ, PZS, PALB_UV, PZENITH,&
                            KLON, KLAT, KLEV, &
                            NIB,NIE,NJB,NJE,NIU,NJU,KVERB, KLUOUT)
@@ -235,7 +235,7 @@ ELSE
 !
     PJVALUES(:,:,:,:) = PJVALUES(:,:,:,:) * ZFCLD(:,:,:,:)
     IF (KVERB >= 6) WRITE(KLUOUT,*)" J VALUES CLOUD CORR MAX/MIN", MAXVAL(ZFCLD), MINVAL(ZFCLD)
-! 
+!
   ENDIF
 !
   IF (ALLOCATED(ZAZ3D)) THEN

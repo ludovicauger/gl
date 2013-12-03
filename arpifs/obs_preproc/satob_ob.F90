@@ -162,4 +162,7 @@ CALL PUTDB('SATOB',1,IRET,INFO,0,ZINFO,0)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SATOB_OB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SATOB_OB

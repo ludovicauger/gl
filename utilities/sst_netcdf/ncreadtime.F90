@@ -1,9 +1,11 @@
       subroutine ncreadtime(ncid,time,tlen,lverbose)
       use netcdf
+      IMPLICIT NONE
       integer, INTENT(IN) :: ncid,tlen
       logical, INTENT(IN) :: lverbose
       integer, INTENT(OUT) :: time(tlen)
       integer :: vid
+      INTEGER :: ICODR
 !
       icodr=nf90_inq_varid(ncid,'time',vid)
       if (icodr/=nf90_noerr) then
@@ -22,4 +24,4 @@
         endif
       endif
       return
-      end
+      endsubroutine ncreadtime

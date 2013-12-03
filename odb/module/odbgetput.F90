@@ -331,4 +331,12 @@ END FUNCTION ODB_addview
 #include "fodb.h"
 #undef REAL_VERSION
 
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
+
 END MODULE odbgetput

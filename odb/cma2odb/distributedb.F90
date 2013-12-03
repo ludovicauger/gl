@@ -526,4 +526,6 @@ enddo LYP
 IF (LHOOK) CALL DR_HOOK('TABLE_LOOKUP',1,ZHOOK_HANDLE)
 END FUNCTION table_lookup
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE distributedb

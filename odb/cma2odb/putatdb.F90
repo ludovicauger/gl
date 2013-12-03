@@ -763,6 +763,7 @@ enddo
 IF (LHOOK) CALL DR_HOOK('PUTATDB:RLINKS',1,ZHOOK_HANDLE)
 end subroutine rlinks
 
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE putatdb
-
-

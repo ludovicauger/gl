@@ -665,4 +665,12 @@ CALL cdummy_load()
 db_initialized = .TRUE.
 END SUBROUTINE init_db
 
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
+
 END MODULE odbshared

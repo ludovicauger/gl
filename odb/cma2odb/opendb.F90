@@ -175,4 +175,7 @@ endif
 
 IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
+#include "activedb_undef.h"
+#include "inumtdef_undef.h"
+
 END SUBROUTINE opendb

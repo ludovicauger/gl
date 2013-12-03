@@ -4,31 +4,31 @@
 !
 !!****  *MODD_ELEC_DESCR* - declaration of the electrical descriptive constants
 !!
-!!	PURPOSE
-!!	-------
+!!      PURPOSE
+!!      -------
 !
-!!**	IMPLICIT ARGUMENTS
-!!	------------------
-!!	  None
+!!**    IMPLICIT ARGUMENTS
+!!      ------------------
+!!      None
 !!
-!!	REFERENCE
-!!	---------
+!!      REFERENCE
+!!      ---------
 !!
-!!	AUTHOR
-!!	------
+!!      AUTHOR
+!!      ------
 !!       Gilles Molinie    * Laboratoire d'Aerologie *
 !!
-!!	MODIFICATIONS
-!!	-------------
-!!	  Original	14/11/02
+!!      MODIFICATIONS
+!!      -------------
+!!        Original      14/11/02
 !!        M. Chong      26/01/10  Small ions parameters
 !!                               +Option for Fair weather field from
 !!                               Helsdon-Farley (JGR, 1987, 5661-5675)
 !!
 !-------------------------------------------------------------------------------
 !
-!*	0.	DECLARATIONS
-!		------------
+!*      0.  DECLARATIONS
+!           ------------
 !
 IMPLICIT NONE
 !
@@ -40,7 +40,7 @@ LOGICAL :: LCOSMIC_APPROX=.FALSE.  ! .T.: Neglecting height variations of fair
                                    ! weather ion current in calculating ion
                                    ! source (XIONSOURCEFW) from cosmic rays
 LOGICAL :: LION_ATTACH = .TRUE.    ! .T.: Ion attachment to hydrometeors
-CHARACTER (LEN=3) :: CDRIFT = 'PPM' ! PPM (advection) or DIV (Divergence form) 
+CHARACTER (LEN=3) :: CDRIFT = 'PPM' ! PPM (advection) or DIV (Divergence form)
 LOGICAL :: LRELAX2FW_ION = .FALSE. ! .T.= Relaxation to fair weather ion
                                    ! concentration in rim zone and top absorbing
                                    ! layer
@@ -51,7 +51,7 @@ INTEGER :: NFLASH_WRITE = 100    ! Number of flashes to be saved before writing
 LOGICAL :: LINDUCTIVE=.FALSE.      ! .T.: inductive process is taken into account
 LOGICAL :: LLNOX_EXPLICIT=.FALSE.  ! .T.: lnox production is computed
 LOGICAL :: LSERIES_ELEC=.FALSE.    ! .T.: looking for flash rate proxies
-INTEGER :: NTSAVE_SERIES = 60      ! time interval at which data from 
+INTEGER :: NTSAVE_SERIES = 60      ! time interval at which data from
                                    ! series_cloud_elec are written in an ascii file
 !
 CHARACTER (LEN=5) :: CNI_CHARGING='TAKAH'  ! Choice of the charging process
@@ -77,7 +77,7 @@ REAL :: XWANG_A = 0.34E21 ! Wang eta al. parameters of
 REAL :: XWANG_B = 1.3E16  ! LNOX production
 !
 !
-REAL, DIMENSION(:), SAVE, ALLOCATABLE :: XQTMIN ! Min values allowed for the 
+REAL, DIMENSION(:), SAVE, ALLOCATABLE :: XQTMIN ! Min values allowed for the
                                                 ! volumetric charge
 REAL, DIMENSION(:) ,      ALLOCATABLE :: XRTMIN_ELEC    ! Limit value of R where charge is available
 !
@@ -87,7 +87,7 @@ REAL       :: XECHARGE        ! Elementary charge (C)
 !
 ! charge-diameter relationship : e_x and f_x in q_x=e_xD^f_x
 !
-REAL, DIMENSION(:), SAVE, ALLOCATABLE :: XEC, XER, XEI, XES, XEG, XEH ! e_x 
+REAL, DIMENSION(:), SAVE, ALLOCATABLE :: XEC, XER, XEI, XES, XEG, XEH ! e_x
 REAL,               SAVE              :: XFC, XFR, XFI, XFS, XFG, XFH ! f_x
 !
 !
@@ -99,16 +99,16 @@ REAL :: XESR, &      ! Mean collection efficiency for rain-aggregate,
 REAL :: XDELTATMIN   ! Minimum temperature gap between ZTT(:) and XQTC
 !
 REAL :: XQINDIV_C_CST,   &    !
-        XQINDIV_R_CST,   &    ! 
+        XQINDIV_R_CST,   &    !
         XQINDIV_I_CST,   &    ! Constants for the individual charge
         XQINDIV_I_EXP,   &    ! calculation
-        XQINDIV_S_CST,   &    ! 
+        XQINDIV_S_CST,   &    !
         XQINDIV_G_CST         !
 !
 REAL, SAVE :: XLBDAR_MAXE, &  ! Max values allowed for the shape
               XLBDAS_MAXE, &  ! when computation of charge separation
               XLBDAG_MAXE, &  ! and of lightning neutralisation
-              XLBDAH_MAXE     ! 
+              XLBDAH_MAXE     !
 REAL :: XALPHACQ, XNUCQ, XLBDACQ
 !
 !
@@ -137,11 +137,11 @@ INTEGER :: NBRANCH_MAX  ! max number of branches per flash
 INTEGER :: NLEADER_MAX ! max number of segments in the bi-leader
 REAL    :: XE_THRESH    ! electric field threshold for cell detection
 !
-INTEGER, PARAMETER  :: NLGHTMAX = 5000, &            ! Nb max of lightnings 
+INTEGER, PARAMETER  :: NLGHTMAX = 5000, &            ! Nb max of lightnings
                        NSEGMAX  = 500                ! Nb max of segments
 !
 ! Parameters relative to the lightning
-! 
+!
 INTEGER :: NNBLIGHT=0              ! Nb of lightning flashes
 !
 REAL, DIMENSION(:), ALLOCATABLE :: XNEUT_POS, XNEUT_NEG

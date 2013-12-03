@@ -74,7 +74,7 @@ DO ICOVER=1,NBCOVERS
     READ(11,REC=IREC) ZVEGTYPE(:)
     WRITE(12,FMT="(A)") ' FRACTION'//CSEP//'    No'//CSEP//'  Rock'//CSEP//'  Snow'//CSEP//'  Tree'//CSEP//'  Coni'//CSEP//&
         '  Ever'//CSEP//'    C3'//CSEP//'    C4'//CSEP//'   Irr'//CSEP//'  Gras'//CSEP//'  Trog'//CSEP//'  Park'
-    WRITE(12,FMT="(I9,12('"//CSEP//"',F6.2)))") JCOVER,ZVEGTYPE(:)
+    WRITE(12,FMT="(I9,12('"//CSEP//"',F6.2))") JCOVER,ZVEGTYPE(:)
     !
     DO JVEGTYPE=1,SIZE(ZVEGTYPE)
       IF (ZVEGTYPE(JVEGTYPE).NE.0.) THEN
@@ -190,7 +190,7 @@ DO ICOVER=1,NBCOVERS
       WRITE(12,FMT="(A)") ' FRACTION'//CSEP//'    No'//CSEP//'  Rock'//CSEP//'  Snow'//CSEP//  &
         '  Tree'//CSEP//'  Coni'//CSEP//&
         '  Ever'//CSEP//'    C3'//CSEP//'    C4'//CSEP//'   Irr'//CSEP//'  Gras'//CSEP//'  Trog'//CSEP//'  Park'
-      WRITE(12,FMT="(I9,12('"//CSEP//"',F6.2)))") JCOVER,ZVEGTYPE(:)
+      WRITE(12,FMT="(I9,12('"//CSEP//"',F6.2))") JCOVER,ZVEGTYPE(:)
       !
       DO JVEGTYPE=1,SIZE(ZVEGTYPE)
         IF (ZVEGTYPE(JVEGTYPE).NE.0.) THEN

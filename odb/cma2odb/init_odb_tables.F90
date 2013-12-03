@@ -500,5 +500,6 @@ enddo
 
 IF (LHOOK) CALL DR_HOOK('INIT_ODB_TABLES',1,ZHOOK_HANDLE)
 
-END SUBROUTINE init_odb_tables
+#include "openmp_obs_undef.h"
 
+END SUBROUTINE init_odb_tables

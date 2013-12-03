@@ -447,6 +447,8 @@ CALL putdb('GETAIREPID', 0, iret, info, 0, zinfo, 0)
 
 IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_SENSORS',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -599,8 +601,9 @@ CALL PUTDB('VARBC_AIREP',0,iret,info,0,zinfo,0)
 
 IF (LHOOK) CALL dr_hook('VARBC_AIREP:SET_VARBCIX',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_AIREP
-

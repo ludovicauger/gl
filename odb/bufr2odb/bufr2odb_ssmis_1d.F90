@@ -36,7 +36,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Author.
 !     -------
 
-!          M. Dragosavac    *ECMWF*       
+!          M. Dragosavac    *ECMWF*
 
 
 !     Modifications.
@@ -107,7 +107,7 @@ INTEGER(KIND=JPIM)                 :: ikk
 INTEGER(KIND=JPIM)                 :: ikel
 INTEGER(KIND=JPIM)                 :: iikel
 INTEGER(KIND=JPIM)                 :: ijj
-INTEGER(KIND=JPIM)		   :: jj
+INTEGER(KIND=JPIM)                 :: jj
 INTEGER(KIND=JPIM)                 :: ij
 INTEGER(KIND=JPIM)                 :: ksec33
 INTEGER(KIND=JPIM)                 :: kdlen, kk
@@ -123,7 +123,7 @@ INTEGER(KIND=JPIM)                                :: i_007025, i_005022, i_00201
 INTEGER(KIND=JPIM)                                :: i_005040, i_005042, i_013040, i_025076
 INTEGER(KIND=JPIM)                                :: i_033032, i_012163
 INTEGER(KIND=JPIM)                                :: i_007024
-    
+
 !------------------------------------------------------------------------------------------------
 ! used for analysis variables
 
@@ -247,7 +247,7 @@ ENDIF
 
 ierr=0
 call bufrex(iword,kbuff,ksup,ksec0 ,ksec1,ksec2 ,ksec3 , &
- & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr) 
+ & ksec4,kel,cnames,cunits,kvals,values,cvals,ierr)
 
 if(ierr /= 0)  then
   print*,'bufrex : error=',ierr
@@ -283,7 +283,7 @@ if( thinning > 1 ) then
     do j=1,ksup(5)
       ij=j+ikel
       ijj=j+iikel
-      values1(ijj)=values(ij)      
+      values1(ijj)=values(ij)
     ENDDO
   ENDDO
 
@@ -301,7 +301,7 @@ if( thinning > 1 ) then
   ksec33=ksec3(3)
   ksec3(3)=ii
   ksup(6)=ii
-       
+
   ierr=0
   call bucrekey(ktdexp,ksup,ksec1,key,values1,cvals,ierr)
   if(ierr /= 0) then
@@ -316,14 +316,14 @@ if( thinning > 1 ) then
   kbufl=iword*nbytpw
   call bufren(ksec0,ksec1,ksec2,ksec3,ksec4, &
    & ktdlen,ktdlst,kdlen,kdata,kel,kvals, &
-   & values1,cvals,kbufl,kbuff,ierr) 
+   & values1,cvals,kbufl,kbuff,ierr)
   if(ierr > 0 ) then
     print*,'bufren error ', ierr
     call bexit(2)
   ENDIF
 
   iword=kbufl
-  ksec3(3)=ksec33 
+  ksec3(3)=ksec33
   ksup (6)=ksec33
 
 ENDIF
@@ -397,8 +397,8 @@ sequence_number=nrows_hdr
 sat_offset=nrows_sat
 rad_offset=nrows_rad
 errstat_offset=nrows_errstat
-    
-      
+
+
 if(ksec1(7) == 49) then
    number_of_levels=24
 ENDIF
@@ -433,11 +433,11 @@ nrows_errstat=(number_of_variables*number_of_levels)*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
 
-nrows_sat=number_of_subsets 
+nrows_sat=number_of_subsets
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
-nrows_rad=number_of_subsets 
+nrows_rad=number_of_subsets
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
 
@@ -452,10 +452,10 @@ csgn=' '
 
 
 do i=1,ksec3(3),thinning   !  1 to number of subsets, step
-  
+
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
-   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr) 
+   & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr)
   if(ierr /= 0) then
     print*,'bubox error'
     call bexit(2)
@@ -496,7 +496,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_025076=0
     i_033032=0
     i_012163=0
-      
+
     f_001032=0
     f_012163=0
     i_008024h=0
@@ -540,14 +540,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     last=kbox
 
-    do ix=1,last  !kbox 
+    do ix=1,last  !kbox
       if(kboxr(ix) == 001007) i_001007=ix
       if(kboxr(ix) == 002019) i_002019=ix
       if(kboxr(ix) == 005041) i_005041=ix
       if(kboxr(ix) == 005043) i_005043=ix
       if( i_004001== 0 ) then
         if(kboxr(ix) == 004001) i_004001=ix
-      ENDIF 
+      ENDIF
       if( i_004002== 0 ) then
         if(kboxr(ix) == 004002) i_004002=ix
       ENDIF
@@ -647,7 +647,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   call sbyte(irval,ival,skip,width)
 
 
-  hdr(iobs,i_subtype) = ksec1(7)        ! subtype 
+  hdr(iobs,i_subtype) = ksec1(7)        ! subtype
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
   hdr(iobs,i_distribtype) = 2           ! distribtype@hdr set to 2 to call grid_nearest but not redistribte on model grid
   hdr(iobs,i_date)    = idate           ! date
@@ -658,7 +658,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
 !    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
 !  elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-  if(i_005002 /= 0 .and. i_006002 /= 0) then    
+  if(i_005002 /= 0 .and. i_006002 /= 0) then
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
@@ -675,7 +675,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
   hdr(iobs,i_sensor )=10    ! nvind
 
-      
+
 ! SSMIS channels 24 channels
   start=17
 
@@ -741,7 +741,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_012163)
-           
+
       case default
 
 
@@ -810,7 +810,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      kout=0
      ibufrtype = hdr(iobs, i_bufrtype)
      isubtype = hdr(iobs, i_subtype)
-     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype)
      isensor = hdr(iobs, i_sensor)
      isatid = sat(iobs, k_satid)
 !*AF set other MARS keys
@@ -849,10 +849,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      Lunknown_reportype=.TRUE.
    endif
 
-!*AF END 
+!*AF END
 
   rad(iobs,idx_rad%r_scanline)       = vals(i_005041)
-  rad(iobs,idx_rad%r_scanpos)        = vals(i_005043)        
+  rad(iobs,idx_rad%r_scanpos)        = vals(i_005043)
   rad(iobs,idx_rad%r_orbit)          = vals(i_005040)
   rad(iobs,idx_rad%r_typesurf)       = vals(i_013040)
 

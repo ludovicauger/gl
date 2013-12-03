@@ -2,7 +2,9 @@
       subroutine qgaus(func,a,b,ss)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      IMPLICIT NONE
       real a, b, ss, func
+      INTEGER :: J
       external func
       real dx,xm,xr,w(5),x(5)
       data w/.2955242247,.2692667193,.2190863625,.1494513491,.066671344/
@@ -19,4 +21,4 @@
       ss = xr*ss
       IF (LHOOK) CALL DR_HOOK('QGAUS',1,ZHOOK_HANDLE)
       return
-      end
+      endsubroutine qgaus

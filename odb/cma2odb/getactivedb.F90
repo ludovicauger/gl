@@ -19,4 +19,8 @@ else
   CALL abortdb('GETACTIVEDB','No active databases',NUMSIMDB)
 endif
 IF (LHOOK) CALL DR_HOOK('GETACTIVEDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END FUNCTION getactivedb

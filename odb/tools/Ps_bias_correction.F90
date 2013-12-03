@@ -247,7 +247,7 @@ else
           CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-s) MODE')
 !         STOP
         ENDIF
- 
+
 !         1.6.1.2   DIAGNOSTICS
 
       else if(CL_ARGUMENT (jarg) == '-d')  then
@@ -339,14 +339,14 @@ else
 !         1.6.1.5.5  ANTI BUDDY CHECK AREA
 
       else if(CL_ARGUMENT (jarg) == '-AaN')  then
-        READ(CL_ARGUMENT(jarg+1),'(F9.2))') AB_RNLAT
+        READ(CL_ARGUMENT(jarg+1),'(F9.2)') AB_RNLAT
       else if(CL_ARGUMENT (jarg) == '-AaS')  then
-        READ(CL_ARGUMENT(jarg+1),'(F9.2))') AB_RSLAT
+        READ(CL_ARGUMENT(jarg+1),'(F9.2)') AB_RSLAT
       else if(CL_ARGUMENT (jarg) == '-AaW')  then
-        READ(CL_ARGUMENT(jarg+1),'(F9.2))') AB_RWLON
+        READ(CL_ARGUMENT(jarg+1),'(F9.2)') AB_RWLON
       else if(CL_ARGUMENT (jarg) == '-AaE')  then
-        READ(CL_ARGUMENT(jarg+1),'(F9.2))') AB_RELON
- 
+        READ(CL_ARGUMENT(jarg+1),'(F9.2)') AB_RELON
+
 !         1.6.1.6  FOR POOL
 
       else if(CL_ARGUMENT (jarg) == '-p')  then
@@ -424,12 +424,12 @@ else
         READ(CL_ARGUMENT(jarg+1),'(F5.2)') std_multiple
       endif
     enddo
-          
+
 !          1.6.2   Ps BIAS CORRECTION
 
   else if(CL_ACTION == 'BIAS_CORRECTION') THEN
     LL_BIAS_CORRECTION = .TRUE.
-          
+
 !          1.6.2.1 BIAS CORRECTION METHODS
 
     do jarg = 1,narg,2
@@ -478,7 +478,7 @@ else
         READ(CL_ARGUMENT(jarg+1),'(F6.1)') alt_limit
       endif
     enddo
-          
+
 !           1.6.3   Ps BIAS DB CREATION
 
   else if(CL_ACTION  == 'DB_CREATE'     ) THEN
@@ -488,12 +488,12 @@ else
         LL_DB_CREATE       = .true.
       endif
     enddo
-          
+
 !            1.6.4  Ps BIAS DB FILL UP
 
   else if(CL_ACTION  == 'DB_POPULATE'   ) THEN
     LL_DB_POPULATE     = .true.
-          
+
 !            1.6.5  UNKNOWN ACTION
 
   else
@@ -507,7 +507,7 @@ ENDIF
 
 !        2.       define switches/constants
 
-CL_Ps_BIAS_DB_NAME = 'PSBIAS' 
+CL_Ps_BIAS_DB_NAME = 'PSBIAS'
 CL_PS_BIAS_VIEW_1  = 'psbiashdr'
 CL_PS_BIAS_VIEW_2  = 'psbiasbody'
 IF(LL_MAINTENANCE ) THEN
@@ -587,6 +587,8 @@ endif
 
 STOP
 END PROGRAM Ps_bias_correction
+!
+!
 SUBROUTINE Ps_BIAS(CD_Ps_BIAS_DB_NAME,&
                   &CD_PS_BIAS_VIEW_1,CD_PS_BIAS_VIEW_2,&
                   &CD_PS_BIAS_TABLE1,CD_PS_BIAS_TABLE2,&
@@ -1105,7 +1107,7 @@ max_body_len             = ODB_getval(ih,'$max_body_len')
 
 LL_bias_list             = ld_bias_list
 day_limit                = bias_days_limit
-           
+
 
 !        3.3       LOOP OVER PSBIAS DB pools
 
@@ -1189,7 +1191,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
 
 
 !         3.4       BIAS CORRECTION INITIALISATION SECTION
-           
+
 
 !         3.4.1     GET INITIAL VIEWS
 
@@ -1250,8 +1252,8 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
     CODE_SW   = 0
     inst_ch   = 0
     ps_code_ch= 0
-    kl_flg    = 0 
-    oi_flg    = 0 
+    kl_flg    = 0
+    oi_flg    = 0
     aux       = 0
     if(ecma_iCDTYPE(jbias) == manual_ship      .or.&
       &ecma_iCDTYPE(jbias) == abbreviated_ship .or.&
@@ -1276,9 +1278,9 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
       ipool = 1
     endif
     if(ipool /= i_ps_pool) cycle BIAS_CORRECTION_LOOP
-    
 
-! 	      3.4.2.2   FIND STATION
+
+!         3.4.2.2   FIND STATION
 
     call find_STATION(clstid,clident,ll_record_dupli,ll_cold,&
                      &P_codetype,P_codetypes,&
@@ -1364,7 +1366,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
         endif
         ll_cold        = .true.
       ENDIF
-    endif 
+    endif
 
 
 
@@ -1373,7 +1375,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
     modoro       = ecma_zmodoro     (jbias)
     departure    = ecma_zomf        (jbias)
     obs_err      = ecma_zfer        (jbias)
-    value        = ecma_zv          (jbias) 
+    value        = ecma_zv          (jbias)
     pressure     = ecma_zp          (jbias)
     bias_correc  = ecma_bico        (jbias)
     bias_applied = ecma_bico        (jbias)
@@ -1545,7 +1547,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
         deallocate(dates      )
         deallocate(times      )
         deallocate(cLident    )
-   
+
         call INIT_PS_BIAS_DB_tables(ih,CD_Ps_BIAS_DB_NAME,CD_PS_BIAS_TABLE1,CD_PS_BIAS_TABLE2,&
                                    &myproc,nproc,i_ps_pool,&
                                    &nrows_tble1,ncols_tble1,nrows_tble2,ncols_tble2,&
@@ -1561,7 +1563,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
 !         stop
         ENDIF
         icols_tble1 = ncols_tble1
-  
+
         irows_tble2 = nrows_tble2
         if(nrows_tble2  == 0 ) THEN
           WRITE(kout,'('' Just added station, No. of table 2 rows can not be 0; something wrong '')')
@@ -1578,7 +1580,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
 !         stop
         ENDIF
         icols_VIEW1 = ncols_VIEW1
-  
+
         irows_VIEW2 = nrows_VIEW2
         if(nrows_VIEW2  == 0 ) THEN
           write(kOUT,'('' Just added station, No. of VIEW 2 rows can not be 0; something wrong '')')
@@ -1610,7 +1612,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
         allocate(dates      (Irows_view1                ))
         allocate(times      (Irows_view1                ))
         allocate(cLident    (Irows_view1                ))
-  
+
         CLSTID        = '       '
         cLident    (:)= '       '
         P_codetypes(:)= 0
@@ -1770,6 +1772,8 @@ call db_close(CD_Ps_BIAS_DB_NAME,ih,kout,CL_PSDB_MODE)
 
 RETURN
 END SUBROUTINE Ps_BIAS
+!
+!
 SUBROUTINE KALMAN_BIAS_COR(CDSTID,Kdate,Ktime         ,&
                           &PB         ,PB_OLD         ,&
                           &PD         ,PD_OLD         ,&
@@ -1788,13 +1792,13 @@ SUBROUTINE KALMAN_BIAS_COR(CDSTID,Kdate,Ktime         ,&
 !
 !     APRIL 1988. URBAN HJORTH-ANDERS PERSSON
 !     Revised: NOVEMBER 1991. ANDERS PERSSON-JUHA KILPINEN
-!     This version: April 2000. ANDERS PERSSON         
+!     This version: April 2000. ANDERS PERSSON
 !
 !     PB              = NEW estimation of coefficient
 !     PB_OLD          = Previous estimation of coefficient
 !     PSIGMA_BIAS_OLD = Old variance
 !     PSIGMA_BIAS     = Estimated variance
-!     PD              = Last observed ob-fg difference of MSLP     
+!     PD              = Last observed ob-fg difference of MSLP
 !     PSIGMA_OBS      = Assumed noise in observation, ie. the unexplained noise
 !                      (suitable choice is the square of the error  a f t e r
 !                      filtering)
@@ -1882,7 +1886,7 @@ IF(.not.L_kl_NEW_c) then
 ELSE
   PC = ZSIGMA_BACKGROUND * ZF2
 ENDIF
-! 
+!
 IF(LDPRINT) THEN
   WRITE(KOUT,'('' PC:'',F10.4)') PC
 ENDIF
@@ -1927,6 +1931,8 @@ IF(LDPRINT) THEN
 ENDIF
 RETURN
 END SUBROUTINE KALMAN_BIAS_COR
+!
+!
 sUBROUTINE OI_BIAS_COR(CDSTID,Kdate,Ktime         ,&
                       &PD         ,PD_OLD         ,&
                       &PSIGMA_BIAS,PSIGMA_BIAS_OLD,&
@@ -2034,7 +2040,7 @@ endif
 PB = PW1*PD + (1.-PW1)*PB_OLD
 IF(LDPRINT) THEN
   WRITE(KOUT,'('' BIAS B:'',F10.4,'' FOR W1:'',F10.4,'' B_OLD:'',F10.4,'' AND DEP: '',F10.4 )') &
-              &       PB,               PW1,           PB_OLD,                PD     
+              &       PB,               PW1,           PB_OLD,                PD
 ENDIF
 
 !
@@ -2079,7 +2085,7 @@ ZT_NU         = 2.09
 ZBIAS_ERR_E_G = SQRT(PSIGMA_OBS) / (ABS(PB)+ZEPS)*ZT_NU*SQRT(PW1)
 PBIAS_ERR_E   = ZW3*ZBIAS_ERR_E_G + (1.-ZW3)*PBIAS_ERR_E
 IF(LDPRINT) THEN
-  WRITE(KOUT,'('' OUTPUT PBIAS_ERR_E: '',F10.4,'' FOR: '',3F10.4,1X))') &
+  WRITE(KOUT,'('' OUTPUT PBIAS_ERR_E: '',F10.4,'' FOR: '',3F10.4,1X)') &
               &PBIAS_ERR_E,PSIGMA_OBS,PB,ZBIAS_ERR_E_G
 ENDIF
 
@@ -2114,6 +2120,8 @@ IF(LDPRINT) THEN
 ENDIF
 RETURN
 END SUBROUTINE OI_BIAS_COR
+!
+!
 SUBROUTINE get_db(cdbname,kh,&
                  &cdview1,cdview2   ,&
                  &phdr   ,krows_hdr ,kcols_hdr ,&
@@ -2162,7 +2170,7 @@ SUBROUTINE get_db(cdbname,kh,&
 
 !          NONE.
 !---------------------------------------------------------------------------
-                     
+
 USE odb_module
 use PsBIAS_view_var_index
 implicit none
@@ -2177,7 +2185,7 @@ INTEGER(4) nra, Ic
 INTEGER(4) kh, KOUT
 INTEGER(4) jphr, jphc
 INTEGER(4) jpbr, jpbc
-INTEGER(4) kmyproc,knproc    ,kpool    
+INTEGER(4) kmyproc,knproc    ,kpool
 character(len=64) cdbname, cdview1, cdview2
 LOGICAL Lview1_DONE, Lview2_DONE
 
@@ -2233,6 +2241,8 @@ endif
 
 RETURN
 END SUBROUTINE get_db
+!
+!
 SUBROUTINE ps_db_init(cdbname,kh,kmyproc,knproc,knpools,kout,cdmode)
 
 !**** ps_db_init
@@ -2310,6 +2320,8 @@ write(kout,'('' opennig mode  : '',A                 )') cdmode
 
 return
 END SUBROUTINE ps_db_init
+!
+!
 SUBROUTINE ecma_conv_db_init(cdbname,kh,knpools,kout)
 
 !**** ecma_conv_db_init
@@ -2370,6 +2382,8 @@ write(kout,'('' ecma_conv_db_init: no of pools: '',i5,'' for db: '',A)')  knpool
 
 return
 END SUBROUTINE ecma_conv_db_init
+!
+!
 SUBROUTINE get_db_table_size(cdbname,kh        ,&
                             &cdtble ,krows_tble,kcols_tble,&
                             &kmyproc           ,knproc    ,kpool)
@@ -2384,6 +2398,8 @@ ih = kh
 ic = ODB_getsize(ih,cdtble,krows_tble,kcols_tble,poolno=jp)
 return
 END SUBROUTINE get_db_table_size
+!
+!
 SUBROUTINE get_db_view_size (cdbname,kh        ,&
                             &cdview ,krows_view,kcols_view,&
                             &kpool)
@@ -2398,6 +2414,8 @@ ih    = kh
 ic    = ODB_select(ih,cdview,krows_view,kcols_view,poolno=ipool)
 return
 END SUBROUTINE get_db_view_size
+!
+!
 SUBROUTINE find_station(cdstid,cdident,ld_record_dupli,ld_cold,&
                        &P_codetype,P_codetypes,&
                        &obs_type,code_type,obs_types,code_types,&
@@ -2454,7 +2472,7 @@ SUBROUTINE find_station(cdstid,cdident,ld_record_dupli,ld_cold,&
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
-                     
+
 INTEGER, EXTERNAL :: IYMD2CD
 INTEGER(4) :: jsta
 INTEGER(4) :: klen, kpos_station, kpos_free, kout
@@ -2667,6 +2685,8 @@ ENDDO FREE_LOOP
 
 RETURN
 END SUBROUTINE find_station
+!
+!
 SUBROUTINE match_station_in_odb_space(Kout,ld_match_reduced_level,ld_match_station_level,kcount,&
                                      &Kmatch_reduced_level,Kmatch_station_level,&
                                      &CDSTID,DATE,time,obs_type,code_type,&
@@ -2861,7 +2881,7 @@ STATION_LOOP: do jsta = 1 , kcount
       cycle station_loop
     endif
   endif
-       
+
   1111 continue
   if(ll_do_it) then
 
@@ -2910,7 +2930,9 @@ ENDDO STATION_LOOP
 !       2.          RETURN
 
 return
-end SUBROUTINE match_station_in_odb_space
+END SUBROUTINE match_station_in_odb_space
+!
+!
 SUBROUTINE match_station_in_bufr_space(Kout,ld_match_reduced_level,ld_match_station_level,kcount,&
  &Kmatch_reduced_level,Kmatch_station_level,&
  &CDSTID,DATE,time,obs_type,code_type,&
@@ -3055,7 +3077,7 @@ STATION_LOOP: do jsta = 1 , kcount
           endif
 
 !       1.1.4.2     SEA surface
-     
+
         else if(obs_type == bufr_SEA_SURFACE) then
 
 !       1.1.4.2.1   SEA SHIP/SEA SHIP CASE; ACCEPT
@@ -3103,7 +3125,7 @@ STATION_LOOP: do jsta = 1 , kcount
       cycle station_loop
     endif
   endif
-       
+
   1111 continue
   if(ll_do_it) then
 
@@ -3152,7 +3174,9 @@ ENDDO STATION_LOOP
 !       2.          RETURN
 
 return
-end SUBROUTINE match_station_in_bufr_space
+END SUBROUTINE match_station_in_bufr_space
+!
+!
 SUBROUTINE update_db(cdbname  ,kh        ,&
                     &cdview1  ,cdview2   ,&
                     &kmyproc  ,knproc    ,kpool    ,&
@@ -3177,7 +3201,7 @@ colputbody(:) = .true.
 ih    = kh
 jp    = kpool
 write(kout,'('' UPDATE DB '')')
-  
+
 ic = ODB_put   (ih,cdview1,phdr ,krows_hdr ,ncols=kcols_hdr ,colput=colputhdr ,poolno=jp)
 ic = ODB_cancel(ih,cdview1,poolno=jp)
 
@@ -3185,6 +3209,8 @@ ic = ODB_put   (ih,cdview2,pbody,krows_body,ncols=kcols_body,colput=colputbody,p
 ic = ODB_cancel(ih,cdview2,poolno=jp)
 return
 END SUBROUTINE update_db
+!
+!
 SUBROUTINE feedrow(kh,cdtblname,kpoolno,kd,p,kout)
 USE odb_module
 implicit none
@@ -3211,6 +3237,8 @@ DEALLOCATE(x)
 write(kout,'('' feedrow; END FEED: '',A)') trim(cdtblname)
 return
 END SUBROUTINE feedrow
+!
+!
 SUBROUTINE put_bias(bias_correction,pressure_code,&
                    &NTDLEN,NTDLST,NTDEXL,NTDEXP,&
                    &IDIM1,IDIM2,VALUES,CNAMES)
@@ -3289,6 +3317,8 @@ enddo
 
 return
 END SUBROUTINE put_bias
+!
+!
 SUBROUTINE feedbody(kh,cdtblname,kpoolno,kd,p,k_history_len,kout)
 USE odb_module
 implicit none
@@ -3314,6 +3344,8 @@ dEALLOCATE(x)
 write(kout,'('' feedbody; END FEED: '',A)') trim(cdtblname)
 RETURN
 END SUBROUTINE feedbody
+!
+!
 SUBROUTINE append_db(cdbname,kh,&
                     &CDTBLE1,ptble1,kcols_tble1,&
                     &CDTBLE2,ptble2,kcols_tble2,&
@@ -3346,6 +3378,8 @@ CALL feedrow (kh,cdtble1,ip,icols_tble1,ptble1,kout)
 CALL feedbody(kh,cdtble2,ip,icols_tble2,ptble2,k_history_len,kout)
 RETURN
 END SUBROUTINE append_db
+!
+!
 SUBROUTINE update_col(pxy,px,krows,kcols,kpos)
 implicit none
 INTEGER(4), intent(in) :: krows,kcols,kpos
@@ -3359,6 +3393,8 @@ column_loop: do jc = 1 , kcols
 enddo column_loop
 return
 END SUBROUTINE update_col
+!
+!
 SUBROUTINE db_close(CDBNAME,kh,kout,CDMODE)
 USE odb_module
 implicit none
@@ -3380,6 +3416,8 @@ write(kout,'('' DB CLOSED: '',A)') trim(CDBNAME)
 call flush(kout)
 return
 END SUBROUTINE db_close
+!
+!
 subroutine hdr_body_update(ipos,pmdi,cdstid,LDKALMAN,LDOI,ldcold,k_history_len,&
                           &zhdr,Irows_view1,Icols_view1,&
                           &date,time,lat,LON,OBTYPE,cdTYPE,inst_type,&
@@ -3546,7 +3584,7 @@ zhdr(ipos,m_ps_v_bufrtype)                  = Bufr_type
 zhdr(ipos,m_ps_v_station_type)              = station_type
 zhdr(ipos,m_ps_v_bc_info)                   = BCINFO
 
-  
+
 zhdr(ipos,m_ps_v_variable_no)               = varno
 zhdr(ipos,m_ps_v_vertical_coordin_type)     = vert_co_type
 zhdr(ipos,m_ps_v_order_no)                  = 1
@@ -3582,7 +3620,7 @@ ENDIF
 
 zhdr(ipos,m_ps_v_biascorr_applied)          = bias_applied
 zhdr(ipos,m_ps_v_report_status)             = r_status
-zhdr(ipos,m_ps_v_report_event_1)            = r_event_1  
+zhdr(ipos,m_ps_v_report_event_1)            = r_event_1
 zhdr(ipos,m_ps_v_report_event_2)            = r_event_2
 zhdr(ipos,m_ps_v_report_rdb_flag)           = r_rdb_flag
 zhdr(ipos,m_ps_v_report_blacklist)          = r_blacklist
@@ -3598,7 +3636,7 @@ zhdr(ipos,m_ps_v_ps_rdb_flag)               = d_rdb_flag
 
 ITAKE = 0
 BODY_LOOP: do JB = ILNKH2B(ipos),ILNKH2B(ipos+1)-1
-  ITAKE = ITAKE + 1 
+  ITAKE = ITAKE + 1
   b_dATE       (ITAKE) = zbody(jb,m_ps_v_h_date)
   B_time       (ITAKE) = zbody(jb,m_ps_v_h_time)
   b_dep        (ITAKE) = zbody(jb,m_ps_v_h_departure)
@@ -3652,7 +3690,7 @@ ENDIF
 zbody(ib,m_ps_v_h_bc_info)         = bcinfo
 zbody(ib,m_ps_v_h_biascorr_applied)= bias_applied
 zbody(ib,m_ps_v_h_report_status)   = r_status
-zbody(ib,m_ps_v_h_report_event_1)  = r_event_1  
+zbody(ib,m_ps_v_h_report_event_1)  = r_event_1
 zbody(ib,m_ps_v_h_report_event_2)  = r_event_2
 zbody(ib,m_ps_v_h_report_rdb_flag) = r_rdb_flag
 zbody(ib,m_ps_v_h_report_blacklist)= r_blacklist
@@ -3665,12 +3703,12 @@ zbody(ib,m_ps_v_h_ps_rdb_flag)     = d_rdb_flag
 
 ITAKE = 0
 ADJUST_LOOP: do jb = ILNKH2B(ipos)+1,ILNKH2B(ipos+1)-1
-  ITAKE = ITAKE + 1 
+  ITAKE = ITAKE + 1
   zbody(jb,m_ps_v_h_date)            = b_dATE       (ITAKE)
   zbody(jb,m_ps_v_h_time)            = b_time       (ITAKE)
   zbody(jb,m_ps_v_h_departure)       = b_dep        (ITAKE)
   zbody(jb,m_ps_v_h_kl_bias)         = b_kl_bias    (ITAKE)
-  zbody(jb,m_ps_v_h_kl_weight)       = b_kl_w       (ITAKE) 
+  zbody(jb,m_ps_v_h_kl_weight)       = b_kl_w       (ITAKE)
   zbody(jb,m_ps_v_h_kl_variance)     = b_kl_v       (ITAKE)
   zbody(jb,m_ps_v_h_kl_obserr)       = b_kl_o_e     (ITAKE)
   zbody(jb,m_ps_v_h_kl_c_parameter)  = b_kl_c       (ITAKE)
@@ -3703,6 +3741,8 @@ enddo ADJUST_LOOP
 
 RETURN
 END subroutine hdr_body_update
+!
+!
 subroutine hdr_body_append(cdstid,pmdi,nrows_tble1,LDKALMAN,LDOI,k_history_len,&
                           &zhdr_row,icols_tble1,&
                           &date,time,lat,LON,OBTYPE,cdTYPE,inst_type,&
@@ -3856,7 +3896,7 @@ ENDIF
 zhdr_row(m_ps_t_biascorr_applied)            = bias_applied
 
 zhdr_row(m_ps_t_report_status)               = r_status
-zhdr_row(m_ps_t_report_event_1)              = r_event_1  
+zhdr_row(m_ps_t_report_event_1)              = r_event_1
 zhdr_row(m_ps_t_report_event_2)              = r_event_2
 zhdr_row(m_ps_t_report_rdb_flag)             = r_rdb_flag
 zhdr_row(m_ps_t_report_blacklist)            = r_blacklist
@@ -3917,7 +3957,7 @@ zbody_row(1,m_ps_t_h_ps_event_2)             = d_event_2
 zbody_row(1,m_ps_t_h_ps_blacklist)           = d_blacklist
 zbody_row(1,m_ps_t_h_ps_flag)                = d_flag
 zbody_row(1,m_ps_t_h_ps_rdb_flag)            = d_rdb_flag
- 
+
 zbody_row(1,m_ps_t_h_biascorr_applied)       = bias_applied
 
 !---------------------------------------------------------------------------
@@ -3926,6 +3966,8 @@ zbody_row(1,m_ps_t_h_biascorr_applied)       = bias_applied
 
 RETURN
 END subroutine hdr_body_append
+!
+!
 SUBROUTINE INIT_PS_BIAS_DB_TABLES(ih,cldbname,CLTBLE1,CLTBLE2,&
                                  &myproc,nproc,kpool,&
                                  &nrows_tble1,ncols_tble1,nrows_tble2,ncols_tble2,&
@@ -3961,6 +4003,8 @@ endif
 
 RETURN
 END SUBROUTINE INIT_PS_BIAS_DB_tables
+!
+!
 SUBROUTINE INIT_PS_BIAS_DB_VIEWS(ih,cldbname,clview1,clview2,&
                                 &myproc,nproc,kpool,&
                                 &nrows_view1,ncols_view1,nrows_view2,ncols_view2,&
@@ -3996,6 +4040,8 @@ ENDIF
 
 RETURN
 END SUBROUTINE INIT_PS_BIAS_DB_VIEWS
+!
+!
 subroutine get_ecma_conv(kh,cdview1,cdview2,kpool,&
                         &KCOUN,robhdr,robody,MLNKH2B,MOBHDR,&
                         &nrows1,ncols1,nrows2,ncols2,&
@@ -4239,7 +4285,7 @@ HDR_loop: do j=1,nrows1
     zomf  = ROBODY(JB,m_e_fg_depar)
     zoma  = ROBODY(JB,m_e_an_depar)
     zfge  = ROBODY(JB,m_e_fg_error)
-    zfer  = ROBODY(JB,m_e_final_obs_error) 
+    zfer  = ROBODY(JB,m_e_final_obs_error)
     zoer  = ROBODY(JB,m_e_obs_error)
     zper  = ROBODY(JB,m_e_pers_error)
     zrer  = ROBODY(JB,m_e_repres_error)
@@ -4272,11 +4318,11 @@ HDR_loop: do j=1,nrows1
 
 !       1.5.1       Ps selection
 
-!       1.5.1.1     not Ps 
+!       1.5.1.1     not Ps
 
     if(ivno /=ps_varno)                        cycle BODY_LOOP
 
-!       1.5.2       missing Ps 
+!       1.5.2       missing Ps
 
     if(zv   == RMDI )                          CYCLE BODY_LOOP
 
@@ -4393,7 +4439,7 @@ HDR_loop: do j=1,nrows1
     id_blacklista(kcoun) = 0
     id_flaga     (kcoun) = iflg
     id_rdb_flaga (kcoun) = idRDB
-    
+
     ivnoa       (kcoun) = ivno
     ivcoa       (kcoun) = ivco
     ippcoda     (kcoun) = ippcod
@@ -4425,6 +4471,8 @@ enddo hdr_loop
 
 RETURN
 end subroutine get_ecma_conv
+!
+!
 subroutine add_views(kh,cdview1,cdview2,kout)
 use odb_MODULE
 implicit none
@@ -4441,6 +4489,8 @@ write(kout,'('' added view: '',A,1x,2(i10,1x))') trim(cdview2),kh,ic
 
 return
 end subroutine add_views
+!
+!
 subroutine db_cancel_views(kh,cdview1,cdview2,kpool,&
                           &nrows1,ncols1,nrows2,ncols2)
 
@@ -4461,6 +4511,8 @@ ic = ODB_swapout(kh,cdview2,poolno=kpool)
 
 return
 end subroutine db_cancel_views
+!
+!
 subroutine GET_OLD_BIAS_PARAMS(kpos,pmdi,ldcold,LDKALMAN,LDOI,&
                               &Zhdr   ,irows_view1,icols_view1,&
                               &Ihdr   ,ILNKH2B   ,&
@@ -4519,7 +4571,7 @@ REAL(8) zbody(Irows_view2,0:Icols_view2)
 INTEGER(4) ILNKH2B(Irows_view1+1)
 INTEGER(4) Ihdr   (Irows_view1  )
 INTEGER(4) kdate, ktime, kpos
-INTEGER(4) ipos, jbias, jb 
+INTEGER(4) ipos, jbias, jb
 INTEGER(4) info_tmp, kl_bias_flag, OI_bias_flag
 character(len=8)  clstid
 
@@ -4607,6 +4659,8 @@ ENDIF
 
 RETURN
 END subroutine GET_OLD_BIAS_PARAMS
+!
+!
 subroutine cold_start(departure         ,departure_old         ,&
                      &kl_bias_estimate  ,kl_bias_estimate_old  ,&
                      &kl_variance       ,kl_variance_old       ,&
@@ -4800,14 +4854,14 @@ endif
 !       1.3          PRINT COLD START SETUP
 
 IF(LLPRINT_c) THEN
-  	write(kout,'('' COLD START OUTPUT '')')
-  	write(kout,'('' departures(new/old)      : '',2(F10.4,1x))') departure,departure_old
-  	write(kout,'('' Kalman variances(new/old): '',2(F10.4,1x))') kl_variance,kl_variance_old
-  	write(kout,'('' OI variances(new/old)    : '',2(F10.4,1x))') oi_variance,oi_variance_old
-  	write(kout,'('' Kalman obs_errs(new/old) : '',2(F10.4,1x))') kl_obs_err,kl_obs_err_old
-  	write(kout,'('' OI obs_errs(new/old)     : '',2(F10.4,1x))') oi_obs_err,oi_obs_err_old
-  	write(kout,'('' Kalman BIAS_ests(new/old): '',2(F10.4,1x))') kl_bias_estimate,kl_bias_estimate_old
-  	write(kout,'('' OI BIAS_ests(new/old)    : '',2(F10.4,1x))') oi_bias_estimate,oi_bias_estimate_old
+    write(kout,'('' COLD START OUTPUT '')')
+    write(kout,'('' departures(new/old)      : '',2(F10.4,1x))') departure,departure_old
+    write(kout,'('' Kalman variances(new/old): '',2(F10.4,1x))') kl_variance,kl_variance_old
+    write(kout,'('' OI variances(new/old)    : '',2(F10.4,1x))') oi_variance,oi_variance_old
+    write(kout,'('' Kalman obs_errs(new/old) : '',2(F10.4,1x))') kl_obs_err,kl_obs_err_old
+    write(kout,'('' OI obs_errs(new/old)     : '',2(F10.4,1x))') oi_obs_err,oi_obs_err_old
+    write(kout,'('' Kalman BIAS_ests(new/old): '',2(F10.4,1x))') kl_bias_estimate,kl_bias_estimate_old
+    write(kout,'('' OI BIAS_ests(new/old)    : '',2(F10.4,1x))') oi_bias_estimate,oi_bias_estimate_old
   IF(LLPRINT_E) THEN
     write(kout,'('' C(covariance)            : '',F10.4)') covariance
     write(kout,'('' SIGMA_Q                  : '',F10.4)') SIGMA_Q
@@ -4821,6 +4875,8 @@ ENDIF
 
 RETURN
 END subroutine cold_start
+!
+!
 SUBROUTINE find_pool(cdstid,kobtyp,kcdtyp,kpool,kout,&
                     &synop,manual_synop,automatic_synop,&
                     &      manual_ship ,abbreviated_ship,reduced_ship,automatic_ship,&
@@ -4869,7 +4925,7 @@ SUBROUTINE find_pool(cdstid,kobtyp,kcdtyp,kpool,kout,&
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
-                     
+
 INTEGER(4) :: kobtyp, kcdtyp, kpool, kout
 INTEGER(4) :: synop,manual_synop,automatic_synop,&
              &manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
@@ -4976,7 +5032,7 @@ if((kobtyp == synop .and. (kcdtyp == manual_ship      .or.&
   enddo
   ICLSTID = 1
 
-!       1.2         	LAND SYNOP GO TO POOLS 1-29
+!       1.2             LAND SYNOP GO TO POOLS 1-29
 
 else
 
@@ -5021,7 +5077,7 @@ else
     else if((ICLSTID >= 40350 .AND. ICLSTID <= 48599) .OR.&
            &(ICLSTID >= 48800 .AND. ICLSTID <= 49999) .OR.&
            &(ICLSTID >= 50000 .AND. ICLSTID <= 59999)      )      then
-      if     ( ICLSTID >= 40350 .AND. ICLSTID <= 44474     )        then  
+      if     ( ICLSTID >= 40350 .AND. ICLSTID <= 44474     )        then
         kpool = 6
       else if( ICLSTID >= 44474 .AND. ICLSTID <= 48599     )        then
         kpool = 7
@@ -5100,17 +5156,17 @@ else
       kpool = 27
     else if( ICLSTID >= 20100 .AND. ICLSTID <= 20199       )      THEN
       kpool = 27
-    else if( ICLSTID >= 22000 .AND. ICLSTID <= 22999       )      THEN       
+    else if( ICLSTID >= 22000 .AND. ICLSTID <= 22999       )      THEN
       kpool = 27
     else if( ICLSTID >= 26000 .AND. ICLSTID <= 27999       )      THEN
       kpool = 28
-    else if( ICLSTID >= 33000 .AND. ICLSTID <= 34999       )      THEN  
+    else if( ICLSTID >= 33000 .AND. ICLSTID <= 34999       )      THEN
       kpool = 29
     else if((ICLSTID >= 37000 .AND. ICLSTID <= 37999) .OR.&
            &(ICLSTID >= 40000 .AND. ICLSTID <= 40349)      )      THEN
       kpool = 29
     endif
-    
+
 !       1.3             unknown region pool 64
 
   else
@@ -5124,6 +5180,8 @@ endif
 
 return
 END SUBROUTINE find_pool
+!
+!
 subroutine long_term_stat(pmdi,kout,max_body_len,&
                           &zhdr ,Irows_view1,Icols_view1,&
                           &zbody,Irows_view2,Icols_view2,&
@@ -5281,7 +5339,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
     write(kout,'('' WRONG COUNT FOR STATION: '',a,1x,3(i10,1x))') &
          &cLident,icount,icount_start,icount_END
   endif
- 
+
   zhdr(ipos,m_ps_v_long_term_sample_size) = icount
 
 !       1.2.2       if sample big enough calculate
@@ -5330,7 +5388,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
 
     zhdr(ipos,m_ps_v_kl_long_term_bias)        = kl_bias
     zhdr(ipos,m_ps_v_oi_long_term_bias)        = oi_bias
- 
+
     zhdr(ipos,m_ps_v_long_term_mean_departure) = mean_dep
     zhdr(ipos,m_ps_v_long_term_bias)           = mean_dep
     zhdr(ipos,m_ps_v_long_term_std)            = std
@@ -5362,7 +5420,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
 !       1.2.3.1     bias corr ON
 
       zhdr(ipos,m_ps_v_biascorr_ind)       = 1
-      
+
       if(ll_mix_stat) then
 
 !       1.2.3.2     long_term_bias
@@ -5432,6 +5490,8 @@ enddo STATION_LOOP
 
 RETURN
 END SUBROUTINE long_term_stat
+!
+!
 subroutine Existing_station_stat(ipos,pmdi,kout,max_body_len,&
                                 &zhdr ,Irows_view1,Icols_view1,&
                                 &zbody,Irows_view2,Icols_view2,&
@@ -5581,7 +5641,7 @@ if(icount+imiss /= (icount_END-icount_start)+1) THEN
   write(kout,'('' WRONG COUNT FOR STATION: '',a,1x,3(i10,1x))') &
        &cLident,icount,icount_start,icount_END
 endif
- 
+
 zhdr(ipos,m_ps_v_long_term_sample_size) = icount
 
 !       1.2         if sample size big enough; calculate stat
@@ -5630,7 +5690,7 @@ if(icount > sample_size ) then
 
   zhdr(ipos,m_ps_v_kl_long_term_bias)        = kl_bias
   zhdr(ipos,m_ps_v_oi_long_term_bias)        = oi_bias
- 
+
   zhdr(ipos,m_ps_v_long_term_mean_departure) = mean_dep
   zhdr(ipos,m_ps_v_long_term_bias)           = mean_dep
   zhdr(ipos,m_ps_v_long_term_std)            = std
@@ -5660,7 +5720,7 @@ if(icount > sample_size ) then
 !  bias corr ON
 
     zhdr(ipos,m_ps_v_biascorr_ind)       = 1
-      
+
     if(ll_mix_stat) then
       if(     zmin_bias_val  == abs(zhdr(ipos,m_ps_v_long_term_bias))) THEN
         zhdr(ipos,m_ps_v_biascorr_ind) = 11
@@ -5711,6 +5771,8 @@ zbody(ILNKH2B(ipos),m_ps_v_h_biascorr)     = zhdr(ipos,m_ps_v_biascorr)
 
 RETURN
 END SUBROUTINE Existing_station_stat
+!
+!
 subroutine New_station_stat(pmdi,kout,max_body_len,&
                            &zhdr ,Icols_view1,&
                            &zbody,Icols_view2,&
@@ -5859,7 +5921,7 @@ if(icount +imiss /= (icount_END-icount_start)+1) THEN
   write(kout,'('' WRONG COUNT FOR STATION: '',a,1x,3(i10,1x))') &
        &cLident,icount,icount_start,icount_END
 endif
- 
+
 zhdr(m_ps_v_long_term_sample_size) = icount
 
 if(icount > sample_size) then
@@ -5904,7 +5966,7 @@ if(icount > sample_size) then
 
   zhdr(m_ps_v_kl_long_term_bias)        = kl_bias
   zhdr(m_ps_v_oi_long_term_bias)        = oi_bias
- 
+
   zhdr(m_ps_v_long_term_mean_departure) = mean_dep
   zhdr(m_ps_v_long_term_bias)           = mean_dep
   zhdr(m_ps_v_long_term_std)            = std
@@ -5985,6 +6047,8 @@ zbody(1,m_ps_v_h_biascorr)     = zhdr(m_ps_v_biascorr)
 
 RETURN
 END SUBROUTINE New_station_stat
+!
+!
 subroutine extract_bias(kout,pmdi,&
                        &KCOUNT,&
                        &LDODB_OBS_CODE_TYPES,valid_date,days_limit,bias_limit,klen,&
@@ -6080,7 +6144,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
 
       if(abs(bias_correction) >= bias_limit) then
 
-!       1.4         CHECK HOW OLD BIAS 
+!       1.4         CHECK HOW OLD BIAS
 
         date             = zhdr(ipos,m_ps_v_date)
         if(valid_dATE >= dATE) then
@@ -6092,7 +6156,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
           if(abs(century_day_NEW-century_day_ref) <= days_limit) then
 
 !       1.6         CHECK IF FLAGED BIAS
-    
+
             bias_flag = 0
             if(bias_correction_on == 31)      then
               info_tmp  = zhdr(ipos,m_ps_v_bc_info)
@@ -6127,9 +6191,9 @@ STATION_LOOP: do jpos = 1, Irows_view1
             lat_list              (icount) = zhdr(ipos,m_ps_v_lat )
             lon_list              (icount) = zhdr(ipos,m_ps_v_lon )
             endif
-          endif 
-        endif 
-      endif 
+          endif
+        endif
+      endif
     else
       write(kout,'('' warning from extract_bias: missing ind for bias correction '')')
     endif
@@ -6147,6 +6211,8 @@ KCOUNT = ICOUNT
 
 RETURN
 END SUBROUTINE extract_bias
+!
+!
 subroutine store_bias(pmdi,nmdi,kcount,LDODB_OBS_CODE_TYPES,&
                      &klen,station_list,bias_correction_list,pressure_code_list,&
                      &obs_type_list,code_type_list,date_list,time_list,&
@@ -6160,7 +6226,7 @@ subroutine store_bias(pmdi,nmdi,kcount,LDODB_OBS_CODE_TYPES,&
                      &bufr_SEA_SURFACE,bufr_SEA_manual_1,bufr_SEA_manual_2,bufr_SEA_reduced,bufr_SEA_automatic,&
                      &                 bufr_SEA_DRIBU,bufr_SEA_BATHY,bufr_SEA_TESAC,&
                      &day_limit)
-                    
+
 !**** store_bias
 
 
@@ -6267,7 +6333,7 @@ IOUT     = 6
 
 NOBYTES  =     8
 IPBFLI   = 65537
- 
+
 IDATA(:) = 0
 
 
@@ -6430,7 +6496,7 @@ if(ll_match_station_level) then
                &IDIM1,IDIM2,VALUES,CNAMES)
 ! print *,CLSTID,IBOBTYP,IBCDTYP,pressure_code_list(imatch_station_level),bias_correction_list(imatch_station_level)
 endif
- 
+
 !*          1.10   PACK BUFR
 
 if(ll_match_reduced_level .OR. ll_match_station_level) THEN
@@ -6492,7 +6558,7 @@ endif
 
 IREC = IREC + 1
 GO TO 110
- 
+
 !*          1.12   END OF FILE
 
 150 CONTINUE
@@ -6503,6 +6569,8 @@ GO TO 110
 
 RETURN
 END SUBROUTINE store_bias
+!
+!
 subroutine bias_change(pmdi,pd,pb,flag)
 IMPLICIT NONE
 INTEGER(4) flag
@@ -6518,6 +6586,8 @@ endif
 
 RETURN
 END SUBROUTINE bias_change
+!
+!
 SUBROUTINE check_departure(departure,bias_estimate,dep_FLAG)
 IMPLICIT NONE
 INTEGER(4) dep_FLAG
@@ -6530,6 +6600,8 @@ if(departure > (bias_estimate+limit) .OR. &
   dep_FLAG = 1
 endif
 END SUBROUTINE check_departure
+!
+!
 SUBROUTINE maintenance_ps_db(CD_Ps_BIAS_DB_NAME,&
                             &CD_PS_BIAS_VIEW_1,CD_PS_BIAS_VIEW_2,&
                             &CD_PS_BIAS_TABLE1,CD_PS_BIAS_TABLE2,&
@@ -6722,7 +6794,7 @@ if(ld_anti_buddy_check) then
   write(kout,'(''        Anti Buddy radius  : '',F7.2)') AB_RADIUS
   write(kout,'(''        Anti Buddy STD mult: '',F7.2)') AB_STD_MULT
   write(kout,'(''        Anti Buddy no of st: '',i8  )') AB_no_stat
-  write(kout,'(''        Anti Buddy Area    : '',4(F9.2,1x)))') AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
+  write(kout,'(''        Anti Buddy Area    : '',4(F9.2,1x))') AB_RNLAT, AB_RSLAT, AB_RWLON, AB_RELON
 ENDIF
 ll_long_term_stat = ld_redo_stat
 ll_store_bias     = ld_store_bias
@@ -6806,7 +6878,7 @@ max_body_len             = ODB_getval(ih, '$max_body_len')
 
 LLODB_OBS_CODE_TYPES     = LDODB_OBS_CODE_TYPES
 
-i_list_out               = 37 
+i_list_out               = 37
 CL_LIST_OUT              = 'BIASLIST'
 
 if(ll_store_bias    ) then
@@ -6966,7 +7038,7 @@ POOLS_LOOP:  do jpool = 1 , npools
                         &ILNKH2B,&
                         &clstidrq)
     endif
-     
+
   endif
 
   if(ll_update        ) then
@@ -7043,7 +7115,7 @@ if(ll_store_bias    ) then
         else if(CODE_TYPE_LIST(jnost) == bufr_SEA_manual_1 .or.&
                &CODE_TYPE_LIST(jnost) == bufr_SEA_manual_2 .or.&
                &CODE_TYPE_LIST(jnost) == bufr_SEA_reduced  .or.&
-               &CODE_TYPE_LIST(jnost) == bufr_SEA_automatic     ) then  
+               &CODE_TYPE_LIST(jnost) == bufr_SEA_automatic     ) then
           inolist = inolist + 4
         else
           inolist = inolist + 1
@@ -7096,7 +7168,7 @@ if(ll_store_bias    ) then
         else if(CODE_TYPE_LIST(jlist) == bufr_SEA_manual_1 .or.&
                &CODE_TYPE_LIST(jlist) == bufr_SEA_manual_2 .or.&
                &CODE_TYPE_LIST(jlist) == bufr_SEA_reduced  .or.&
-               &CODE_TYPE_LIST(jlist) == bufr_SEA_automatic     ) then  
+               &CODE_TYPE_LIST(jlist) == bufr_SEA_automatic     ) then
           write(IUNIT,FMT=7777) station_list(jlist),OBS_TYPE_LIST(jlist),bufr_SEA_manual_1    ,&
                                &pressure_code_list(jlist),&
                                &bias_correction_list(jlist)
@@ -7163,6 +7235,8 @@ call db_close(CD_Ps_BIAS_DB_NAME,ih,kout,cl_psdb_mode)
 
 RETURN
 END SUBROUTINE maintenance_ps_db
+!
+!
 subroutine redo_bias(pmdi,max_body_len,ldkalman,ldoi,&
                     &zhdr ,Irows_view1,Icols_view1,&
                     &zbody,Irows_view2,Icols_view2,&
@@ -7260,7 +7334,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
     B_d_event_2  (ITAKE) = zbody(jb,m_ps_v_h_ps_blacklist)
     B_d_blacklist(ITAKE) = zbody(jb,m_ps_v_h_ps_blacklist)
     B_d_flag     (ITAKE) = zbody(jb,m_ps_v_h_ps_flag)
-    B_d_rdb_flag (ITAKE) = zbody(jb,m_ps_v_h_ps_rdb_flag) 
+    B_d_rdb_flag (ITAKE) = zbody(jb,m_ps_v_h_ps_rdb_flag)
   enddo BODY_LOOP_IN
 
 ! HOW MANY NON MISSING VALUES (SAMPLE SIZE)
@@ -7459,6 +7533,8 @@ STATION_LOOP: do jpos = 1, Irows_view1
 enddo STATION_LOOP
 RETURN
 END SUBROUTINE redo_bias
+!
+!
 subroutine diagno(kmdi,pmdi,kout,max_body_len,LD_GLO,cddo,&
                  &zhdr ,Irows_view1,Icols_view1,&
                  &zbody,Irows_view2,Icols_view2,&
@@ -7636,7 +7712,7 @@ STATION_LOOP: do jpos = 1, Irows_view1
           if(icnd1-icnd2 > 5) THEN
             cold = ibits(b_bcinfo(jchk), 0, 1)
             write(kout,'('' STATION: '',A)') clident
-            write(kout,'('' '',2(i10,1x,I6)))') b_dATE(jchk),b_time(jchk),b_dATE(jchk+1),b_time(jchk+1)
+            write(kout,'('' '',2(i10,1x,I6))') b_dATE(jchk),b_time(jchk),b_dATE(jchk+1),b_time(jchk+1)
             write(kout,'('' '',i1,1x,2(f10.2,1x))') ibits(b_bcinfo(jchk  ), 0, 1),B_bias(jchk  ),B_bias_app(jchk  )
             write(kout,'('' '',i1,1x,2(f10.2,1x))') ibits(b_bcinfo(jchk+1), 0, 1),B_bias(jchk+1),B_bias_app(jchk+1)
             if(cold ==1) THEN
@@ -7852,6 +7928,8 @@ endif
 !
 RETURN
 END SUBROUTINE diagno
+!
+!
 SUBROUTINE CREATE_DB(CDdbname,myproc,nproc,npools,kout)
 
 USE odb_module
@@ -7877,6 +7955,8 @@ write(kout,'('' Ps DB CREATED '')')
 
 RETURN
 END SUBROUTINE CREATE_DB
+!
+!
 SUBROUTINE POPULATE_PS_DB(CDdbname,&
                          &cdview1,cdview2,cdtable1,cdtable2,&
                          &myproc,nproc,npools,kout)
@@ -8141,6 +8221,8 @@ call db_close(cddbname,ih,kOUT,CL_PSDB_MODE)
 
 STOP
 END SUBROUTINE populate_ps_db
+!
+!
 SUBROUTINE populate_db(cdbname,kh,&
                       &CDTBLE1,CDTBLE2,&
                       &kmyproc,knproc ,kpool,K_no_stations,K_i_history_len,&
@@ -8209,6 +8291,8 @@ CALL POPULATErow (kh,cdtble1,ip,irows_tble1,icols_tble1,pmdi,K_no_stations,K_i_h
 CALL POPULATEbody(kh,cdtble2,ip,irows_tble2,icols_tble2,pmdi,K_no_stations,K_i_history_len,kout)
 RETURN
 END SUBROUTINE populate_db
+!
+!
 SUBROUTINE populaterow(kh,cdtblname,kpoolno,kr,kd,pmdi,K_no_stations,K_i_history_len,kout)
 USE odb_module
 USE PsBIAS_table_var_index
@@ -8245,6 +8329,8 @@ ic = ODB_put   (kh,cdtblname,x,K_no_stations,icols,poolno=ip)
 DEALLOCATE(x)
 write(kOUT,'('' END POPULATING TABLE: '',A)') trim(cdtblname)
 END SUBROUTINE populaterow
+!
+!
 SUBROUTINE populatebody(kh,cdtblname,kpoolno,kr,kd,pmdi,K_no_stations,K_i_history_len,kout)
 USE odb_module
 implicit none
@@ -8269,6 +8355,8 @@ ic = ODB_put   (kh,cdtblname,x,ilen,icols,poolno=ip)
 DEALLOCATE(x)
 write(kOUT,'('' END POPULATING TABLE: '',A)') trim(cdtblname)
 END SUBROUTINE populatebody
+!
+!
 subroutine get_PSBIAS_table_pointers(kh,kout,&
                                     &cd_hdr_table,cd_body_table,&
                                     &k_hdr_len   ,k_body_len     )
@@ -8307,7 +8395,7 @@ subroutine get_PSBIAS_table_pointers(kh,kout,&
 !     Author.
 !     -------
 
-!       D. Vasiljevic       
+!       D. Vasiljevic
 
 
 !     Modifications.
@@ -8492,11 +8580,11 @@ m_ps_t_ps_flag                    = I_hdr_idx(66)
 m_ps_t_ps_rdb_flag                = I_hdr_idx(67)
 m_ps_t_body_offset                = I_hdr_idx(68)
 m_ps_t_body_len                   = I_hdr_idx(69)
- 
+
 !   Get PSBIAS body table pointers
 
 if(k_body_len /= 29) then
-  write(kout,'('' error in get_PSBIAS_table_pointers '')') 
+  write(kout,'('' error in get_PSBIAS_table_pointers '')')
   write(kout,'('' not expected len: '',I10,'' for table: '',A)') k_body_len,trim(cd_body_table)
     CALL ODB_abort(' get_PSBIAS_table_pointers',' not expected len')
 ! STOP
@@ -8577,6 +8665,8 @@ m_ps_t_h_biascorr_applied= I_body_idx(29)
 return
 
 end subroutine get_PSBIAS_table_pointers
+!
+!
 subroutine get_PSBIAS_view_pointers(kh,kout,&
                                     &cd_view1   ,cd_view2   ,&
                                     &k_view1_len,k_view2_len  )
@@ -8615,7 +8705,7 @@ subroutine get_PSBIAS_view_pointers(kh,kout,&
 !     Author.
 !     -------
 
-!       D. Vasiljevic       
+!       D. Vasiljevic
 
 
 !     Modifications.
@@ -8884,6 +8974,8 @@ m_ps_v_h_biascorr_applied= I_view2_idx(30)
 return
 
 end subroutine get_PSBIAS_view_pointers
+!
+!
 subroutine get_ECMA_view_pointers(kh,kout,&
                                  &cd_view1   ,cd_view2   ,&
                                  &k_view1_len,k_view2_len  )
@@ -8922,7 +9014,7 @@ subroutine get_ECMA_view_pointers(kh,kout,&
 !     Author.
 !     -------
 
-!       D. Vasiljevic       
+!       D. Vasiljevic
 
 
 !     Modifications.
@@ -9084,9 +9176,11 @@ m_e_biascorr        = I_view2_idx(22)
 return
 
 end subroutine get_ECMA_view_pointers
+!
+!
 SUBROUTINE GETSTID(NOUT,nmdi,KBOBTYP,KBCDTYP,&
                   &PVALUES,CDVALS,KDIM1,KDIM2,&
-                  &CDSTID,KSTID,& 
+                  &CDSTID,KSTID,&
                   &bufr_LAND_SURFACE,bufr_LAND_manual,bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
                   &                  bufr_LAND_metar,&
                   &bufr_SEA_SURFACE, bufr_SEA_manual_1,bufr_SEA_manual_2,bufr_SEA_reduced, bufr_SEA_automatic,&
@@ -9285,9 +9379,11 @@ ENDIF
 
 RETURN
 END SUBROUTINE GETSTID
+!
+!
 SUBROUTINE GET_DATE_TIME(NOUT,nmdi,KBOBTYP,KBCDTYP,&
                         &PVALUES,KDIM1,KDIM2,&
-                        &DATE,TIME,& 
+                        &DATE,TIME,&
                         &bufr_LAND_SURFACE,bufr_LAND_manual,bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
                         &                  bufr_LAND_metar,&
                         &bufr_SEA_SURFACE, bufr_SEA_manual_1,bufr_SEA_manual_2,bufr_SEA_reduced, bufr_SEA_automatic,&
@@ -9408,7 +9504,7 @@ else IF(KBOBTYP == bufr_SEA_SURFACE)                      THEN
     minute = 9
     sec    = nmdi
 ENDIF
- 
+
 !*          2.2         year
 
 YYYY = nmdi
@@ -9480,6 +9576,8 @@ time = HH*10000+min*100+ss
 
 RETURN
 END SUBROUTINE GET_DATE_TIME
+!
+!
 SUBROUTINE GET_obs_code_type(KOUT,KBOBTYP,KBCDTYP,KOBS_TYPE,KCODE_TYPE)
 
 !**** SUBROUTINE GET_obs_code_type - GET_obs_code_type
@@ -9654,6 +9752,8 @@ ENDIF
 
 RETURN
 END SUBROUTINE GET_OBS_CODE_TYPE
+!
+!
 subroutine anti_buddy_check(kout,pmdi,&
                            &ld_anti_buddy_2d,ld_anti_buddy_stat_an,&
                            &AB_RADIUS,AB_STD_MULT,AB_no_stat,&
@@ -9661,7 +9761,7 @@ subroutine anti_buddy_check(kout,pmdi,&
                            &KCOUNT,KLEN,&
                            &seqno_list,station_list,bias_correction_list,&
                            &lat_list,lon_list,large_sc_bias_list,mark_up_list)
- 
+
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) jpos, ipos,klen, KCOUNT, kout, icount, i_stat_lim
@@ -9763,6 +9863,8 @@ endif
 
 RETURN
 END SUBROUTINE anti_buddy_check
+!
+!
 subroutine station_distance(kout,&
                            &plat1,plon1,plat2,plon2,&
                            &pdist)
@@ -9794,6 +9896,8 @@ pdist   = R_Earth*acos(zt)
 
 RETURN
 END SUBROUTINE station_distance
+!
+!
 subroutine bias_2d_anal(kout,pmdi,kcount_in,&
                        &k_seqno,Cd_station_list,p_bias,&
                        &p_lat,p_lon,large_sc_bias_list,mark_up_list,&
@@ -9903,6 +10007,8 @@ WRITE(kout,'('' Total no of kept biased stations         : '',I10)') icount_unc+
 
 RETURN
 END SUBROUTINE bias_2d_anal
+!
+!
 subroutine bias_stat_anal(kout,pmdi,kcount_in,&
                           &k_seqno,Cd_station,p_bias,&
                           &p_lat,p_lon,large_sc_bias_list,mark_up_list,&
@@ -9927,19 +10033,19 @@ if(kcount_in < 2) then
 ENDIF
 
 !        1.      LOOP OVER INPUT DATA
- 
+
 STATION_LOOP_1: do jacc = 1 , kcount_in
   zbias_acc    = zbias_acc    + p_bias(jacc)
   zbias_acc_sq = zbias_acc_sq + p_bias(jacc)**2
 ENDDO STATION_LOOP_1
- 
+
 !          1.1   MEAN BIAS
- 
+
 zbias_av = zbias_acc / kcount_in
 bias     = zbias_av
- 
+
 !          1.2   STD
- 
+
 rms      = sqrt(zbias_acc_sq/kcount_in)
 znom     = kcount_in*zbias_acc_sq-zbias_acc**2
 dnom     = kcount_in*(kcount_in-1)
@@ -9951,7 +10057,7 @@ std      = sqrt(znom/dnom)
 
 !        2.      LOOP OVER INPUT DATA AGAIN doing stat anal
 !                for all data in the cicrcle except the one we look at
- 
+
 icount_c_b   = 0
 icount_c_UN  = 0
 icount_c     = 0
@@ -10028,6 +10134,8 @@ WRITE(kout,'('' Total no of un checked stations          : '',I10)') icount_unc
 WRITE(kout,'('' Total no of kept biased stations         : '',I10)') icount_unc+icount_c_b
 RETURN
 END SUBROUTINE bias_stat_anal
+!
+!
 subroutine CHAREA(plat,plon,&
                  &RNLAT,RSLAT,RWLON,RELON,&
                  &LDOK)

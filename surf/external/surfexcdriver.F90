@@ -11,7 +11,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PMU0 , PCARDI &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
- & , PHLICE,PTLICE,PTLWML & 
+ & , PHLICE,PTLICE,PTLWML &
  & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
@@ -53,7 +53,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !  PURPOSE:
 !    Routine SURFEXCDRIVER controls the ensemble of routines that prepare
 !    the surface exchange coefficients and associated surface quantities
-!    needed for the solution of the vertical diffusion equations. 
+!    needed for the solution of the vertical diffusion equations.
 
 !  SURFEXCDRIVER is called by VDFMAIN
 
@@ -62,7 +62,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !    externalisation.
 
 !  AUTHOR:
-!    P. Viterbo       ECMWF May 2005   
+!    P. Viterbo       ECMWF May 2005
 
 !  REVISION HISTORY:
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
@@ -71,7 +71,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !    N. Semane  04-10-2012  Include small planet PRPLRG
 !    Linus Magnusson     10-09-28 Sea-ice
 
-!  INTERFACE: 
+!  INTERFACE:
 
 !    Characters (In):
 !      CDCONF   :    IFS Configuration
@@ -84,7 +84,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !      KTILES   :    Number of tiles
 !      KVTYPES  :    Number of biomes for carbon
 !      KSTEP    :    Time step index
-!      KLEVSN   :    Number of snow layers (diagnostics) 
+!      KLEVSN   :    Number of snow layers (diagnostics)
 !      KLEVI    :    Number of sea ice layers (diagnostics)
 !      KDHVTLS  :    Number of variables for individual tiles
 !      KDHFTLS  :    Number of fluxes for individual tiles
@@ -119,9 +119,9 @@ USE SURFEXCDRIVER_CTL_MOD
 
 !      PMU0          : COS SOLAR angle
 !      PCARDI        : CONCENTRATION ATMOSPHERIC CO2
-!      PRPLRG    :   ! GRAVITY SMALL PLANET FACTOR 
+!      PRPLRG    :   ! GRAVITY SMALL PLANET FACTOR
 
-!    Reals with tile index (In): 
+!    Reals with tile index (In):
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
@@ -157,13 +157,13 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PVCURR   :    v component of ocean surface current             m/s
 
 !    Reals with tile index (In/Out):
-!      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
+!      PUSTRTI  :    SURFACE U-STRESS                                 N/m2
 !      PVSTRTI  :    SURFACE V-STRESS                                 N/m2
 !      PAHFSTI  :    SURFACE SENSIBLE HEAT FLUX                       W/m2
 !      PEVAPTI  :    SURFACE MOISTURE FLUX                            KG/m2/s
 !      PTSKTI   :    SKIN TEMPERATURE                                 K
 
-!    	UPDATED PARAMETERS FOR VEGETATION TYPES (REAL):
+!           UPDATED PARAMETERS FOR VEGETATION TYPES (REAL):
 !      PANDAYVT :    DAILY NET CO2 ASSIMILATION OVER CANOPY           kg_CO2/m**2
 !      PANFMVT  :    MAXIMUM LEAF ASSIMILATION                        kg_CO2/kg_Air m/s
 
@@ -180,7 +180,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PCFQTI   :    Tiled EXCHANGE COEFFICIENT AT THE SURFACE        ????
 !      PCSATTI  :    MULTIPLICATION FACTOR FOR QS AT SURFACE          -
 !                      FOR SURFACE FLUX COMPUTATION
-!      PCAIRTI  :    MULTIPLICATION FACTOR FOR Q AT  LOWEST MODEL     - 
+!      PCAIRTI  :    MULTIPLICATION FACTOR FOR Q AT  LOWEST MODEL     -
 !                      LEVEL FOR SURFACE FLUX COMPUTATION
 
 !    Reals independent of tiles (Out):
@@ -198,7 +198,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PCPTSPP  :    Cp*Ts for post-processing of weather parameters  J/kg
 !      PQSAPP   :    Apparent surface humidity for post-processing    kg/kg
 !                     of weather parameters
-!      PBUOMPP  :    Buoyancy flux, for post-processing of gustiness  ???? 
+!      PBUOMPP  :    Buoyancy flux, for post-processing of gustiness  ????
 !      PZDLPP   :    z/L for post-processing of weather parameters    -
 !      PDHTLS   :    Diagnostic array for tiles (see module yomcdh)
 !                      (Wm-2 for energy fluxes, kg/(m2s) for water fluxes)
@@ -209,7 +209,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PDHTIS   :    Diagnostic array for ice T (see module yomcdh)
 !                      (Wm-2 for fluxes)
 
-!     *PDHVEGS*      Diagnostic array for vegetation (see module yomcdh) 
+!     *PDHVEGS*      Diagnostic array for vegetation (see module yomcdh)
 !     *PDHCO2S*      Diagnostic array for CO2 (see module yomcdh)
 
 !     EXTERNALS.
@@ -218,7 +218,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !     ** SURFEXCDRIVER_CTL CALLS SUCCESSIVELY:
 !         *VUPDZ0*
 !         *VSURF*
-!         *CO2* 
+!         *CO2*
 !         *VEXCS*
 !         *VEVAP*
 !         *VSFLX*
@@ -232,7 +232,7 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
@@ -241,36 +241,36 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVTYPES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVSN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTLS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTLS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTSS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTSS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTTS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTTS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTIS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVSN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTLS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTLS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTSS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTSS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTTS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTTS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTIS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_VMASS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVCO2S
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFCO2S
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVVEGS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFVEGS
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:)
@@ -278,47 +278,47 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)  
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANDAYVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFMVT(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDQSTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFHTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDQSTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFHTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0QW(:)
@@ -333,12 +333,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRD(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRSOIL_STR(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRECO(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCO2FLUX(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHVEGS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCO2S(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHVEGS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCO2S(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
@@ -723,20 +723,20 @@ IF(UBOUND(PDHTIS,3) < KDHVTIS+KDHFTIS) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: THIRD DIMENSION OF PDHTIS TOO SHORT!')
 ENDIF
 
-IF(UBOUND(PHLICE,1) < KLON) THEN 
+IF(UBOUND(PHLICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PHLICE TOO SHORT!')
 ENDIF
-IF(UBOUND(PTLICE,1) < KLON) THEN 
+IF(UBOUND(PTLICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTLICE TOO SHORT!')
 ENDIF
-IF(UBOUND(PTLWML,1) < KLON) THEN 
+IF(UBOUND(PTLWML,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTLWML TOO SHORT!')
 ENDIF
 
-IF(UBOUND(PTHKICE,1) < KLON) THEN 
+IF(UBOUND(PTHKICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTHKICE TOO SHORT!')
 ENDIF
-IF(UBOUND(PSNTICE,1) < KLON) THEN 
+IF(UBOUND(PSNTICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PSNTICE TOO SHORT!')
 ENDIF
 
@@ -779,13 +779,13 @@ CALL SURFEXCDRIVER_CTL(CDCONF &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
  & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
  & , PTSTEP, PRVDIFTS &
- & , KTVL, KTVH, PCVL, PCVH & 
+ & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
  & , PMSN , PDSN &
  & , PMU0 , PCARDI &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
- & , PHLICE,PTLICE,PTLWML &   
+ & , PHLICE,PTLICE,PTLWML &
  & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
  & , PTSAM1M, PWSAM1M, KSOTY &

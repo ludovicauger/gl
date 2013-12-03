@@ -6,34 +6,34 @@
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this declarative module is to specify  the 
+!       The purpose of this declarative module is to specify  the
 !     resolved fluxes and the spectra computed in LES mode
 !
 !!
 !!**  IMPLICIT ARGUMENTS
-!!    ------------------ 
-!!      None  
+!!    ------------------
+!!      None
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (module MODD_LES)
 !!      Technical Specifications Report of the Meso-NH (chapters 2 and 3)
-!!      
+!!
 !!
 !!    AUTHOR
 !!    ------
-!!	   J. Cuxart   *INM and Meteo France*
+!!      J. Cuxart   *INM and Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    March 10, 1995                
+!!      Original    March 10, 1995
 !!
 !!       (J.Stein)  Sept. 25, 1995  add the model number in LES mode
 !!       J. Cuxart  Oct.   4, 1996  New time series
 !!       V. Masson  Jan.  20, 2000  New LES routines variables & //
 !!       V. Masson  Nov.   6, 2002  LES budgets
 !!       F. Couvreux Oct   1, 2006  LES PDF
-!!       J.Pergaud   Oct    , 2007  MF LES     
+!!       J.Pergaud   Oct    , 2007  MF LES
 !!       P. Aumond   Oct     , 2009  User multimaskS + 4th order
 !-------------------------------------------------------------------------------
 !
@@ -145,7 +145,7 @@ CHARACTER(LEN=4), DIMENSION(2) :: CLES_CURRENT_LBCX
 CHARACTER(LEN=4), DIMENSION(2) :: CLES_CURRENT_LBCY
 ! current model Y boundary conditions for 2 points correlations computations
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: XLES_CURRENT_DATIME 
+REAL, DIMENSION(:,:), ALLOCATABLE :: XLES_CURRENT_DATIME
 !  date array for diachro
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: XLES_CURRENT_Z
@@ -392,15 +392,15 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_DETR      ! Detrainment
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_ENTR      ! Entrainment
 !
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_FRACUP    ! Updraft Fraction 
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_FRACUP    ! Updraft Fraction
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_THVUP_MF  ! Thv of the Updraft
 !
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHLMF ! Flux of thl   
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHLMF ! Flux of thl
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WRTMF  ! Flux of rt
 !
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHVMF ! Flux of thv 
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHVMF ! Flux of thv
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WUMF   ! Flux of u
 !

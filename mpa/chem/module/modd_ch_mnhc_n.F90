@@ -8,7 +8,7 @@
 !!
 !!    PURPOSE
 !!    -------
-!       This module contains all parameters that control the 
+!       This module contains all parameters that control the
 !     chemical part of MesoNH.
 !!
 !!**  AUTHOR
@@ -44,21 +44,21 @@ TYPE CH_MNHC_t
 !* Initialization
 !
   LOGICAL :: LCH_INIT_FIELD ! flag indicating whether initialization
-		 ! of chemical fields shall be done during MesoNH run using
-		 ! CH_INIT_FIELD (overwrites initial values from FM-files)
-		 ! or not
+                            ! of chemical fields shall be done during MesoNH run using
+                            ! CH_INIT_FIELD (overwrites initial values from FM-files)
+                            ! or not
 !
 !* Surface options
 !
   LOGICAL :: LCH_SURFACE_FLUX  ! flag indicating whether surface flux
-		 ! for chemical species shall be calculated using 
-		 ! CH_SURFACE_FLUX or not (dry deposition and emission)
+                               ! for chemical species shall be calculated using
+                               ! CH_SURFACE_FLUX or not (dry deposition and emission)
 !
 !* Scavenging
 !
-  LOGICAL :: LCH_CONV_SCAV 
-                 ! flag for calculation of scavenging 
-		 ! by convective precipitations (active only if LCHTRANS=.TRUE.)
+  LOGICAL :: LCH_CONV_SCAV
+                 ! flag for calculation of scavenging
+                 ! by convective precipitations (active only if LCHTRANS=.TRUE.)
 !
   CHARACTER(LEN=10) :: CCH_EXPLICIT_SCAV
                ! wet deposition method (not yet implemented)
@@ -67,25 +67,25 @@ TYPE CH_MNHC_t
   CHARACTER(LEN=10) :: CCH_SCHEME
                  ! name of chemical scheme
 !
-  CHARACTER(LEN=80) :: CCHEM_INPUT_FILE 
-                 ! name of general 
-		 ! purpose ASCII input file (handeled by CH_OPEN_INPUT)
+  CHARACTER(LEN=80) :: CCHEM_INPUT_FILE
+                 ! name of general
+                 ! purpose ASCII input file (handeled by CH_OPEN_INPUT)
 !
-  CHARACTER(LEN=10) :: CCH_TDISCRETIZATION 
-		 ! temporal discretization:
+  CHARACTER(LEN=10) :: CCH_TDISCRETIZATION
+                 ! temporal discretization:
                  ! "SPLIT"  : use time-splitting, input fields for solver are
-		 !            scalar variables at t+dt (derived from XRSVS)
-		 ! "CENTER" : input fields for solver are 
-		 !            scalar variables at t (XSVT)
-		 ! "LAGGED" : input fields for solver are 
-		 !            scalar variables at t-dt (XSVM)
+                 !            scalar variables at t+dt (derived from XRSVS)
+                 ! "CENTER" : input fields for solver are
+                 !            scalar variables at t (XSVT)
+                 ! "LAGGED" : input fields for solver are
+                 !            scalar variables at t-dt (XSVM)
 !
   INTEGER           :: NCH_SUBSTEPS
-                 ! number of chemical timesteps to be taken during one 
-		 ! double timestep of MesoNH (MesoNH integrates with timesteps
-		 ! of lenght 2*XTSTEP using leapfrog), the timestep of the 
-		 ! solver will be calculated as 
-		 ! ZDTSOLVER = 2*XTSTEP / NCH_SUBSTEPS
+                 ! number of chemical timesteps to be taken during one
+                 ! double timestep of MesoNH (MesoNH integrates with timesteps
+                 ! of lenght 2*XTSTEP using leapfrog), the timestep of the
+                 ! solver will be calculated as
+                 ! ZDTSOLVER = 2*XTSTEP / NCH_SUBSTEPS
 !* LiNOx
 !
 LOGICAL :: LCH_CONV_LINOX

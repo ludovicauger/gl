@@ -70,7 +70,7 @@ REAL(KIND=JPRB) :: ZCEN1(KLON)
 CHARACTER(LEN=3) :: CLNUM 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-# include "abor1.intfb.h"
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',0,ZHOOK_HANDLE)

@@ -459,6 +459,7 @@ DO JLON=KIDIA,KFDIA
   & +PRS(JLON)*PTS(JLON))  
 ENDDO
 
+#undef FZH
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKEZOT

@@ -587,6 +587,9 @@ call closedb(.false.)
 113 format(a18,6i7,i9,4i7)
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_GENE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE mandalay_gene
 
 !==============================================================

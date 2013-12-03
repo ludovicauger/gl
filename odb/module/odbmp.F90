@@ -369,4 +369,12 @@ END FUNCTION ODBMP_testready
 #include "fodbmp2.h"
 #undef REAL_VERSION
 
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
+
 END MODULE odbmp

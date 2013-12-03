@@ -277,4 +277,6 @@ P_ZXPP_HAT(:,:)=0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DAD',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE gpsro_2dAD

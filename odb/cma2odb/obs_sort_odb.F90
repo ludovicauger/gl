@@ -592,4 +592,7 @@ if (myproc == 1) write(log_io,9000)'=== OBS_SORT_ODB', t2r-t1r
 deallocate(title)
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',1,ZHOOK_HANDLE)
 
+#include "yomdb_defs_undef.h"
+
 END SUBROUTINE obs_sort_odb
+

@@ -1,6 +1,7 @@
 #ifdef T3D
 #ifdef CRAY
-#undef CRAY  /* Since T3D is an IEEE-machine */
+#undef CRAY
+!!!!/* Since T3D is an IEEE-machine */
 #endif
 #endif
       SUBROUTINE oldCMA_READ(kunit, pbuf, kbufsize, kwhat, kret)

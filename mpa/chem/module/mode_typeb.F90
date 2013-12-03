@@ -14,30 +14,30 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   PRIVATE :: KPART_PUN_GET
 
 !***************************************************************************
-!Purpose: Partition of Type B condensables, 
-!        Ai orig used in Unifac --> gamma, 
+!Purpose: Partition of Type B condensables,
+!        Ai orig used in Unifac --> gamma,
 !        gamma --> Ki; Ki --> the distribution of OC
 !        Particle phase OC (Ai final) calculated
 !        need f = Ai orig - Ai final = 0, f = delta aerosol is output
 !
-!Notes: 1. defined (hardcoded in glo.h or glodef.h) values used: 
+!Notes: 1. defined (hardcoded in glo.h or glodef.h) values used:
 !!          MWaom (non-volatile) = 280
 !          NBSPAOM = 5,
 !          xaom = {0.4, 0.05, 0.15, 0.12, 0.28};
-!	  default breakdown of AOM
-!	  compound			mass frac.	mole frac.
-!	  C24 alkanoic acid		0.50		0.40
-!	  C18 alkenoic acid		0.05		0.05
-!	  actonyl syringol		0.11		0.15
-!	  C20 alkane			0.17		0.12
-!	  arom. dicarboxylic acid	0.17		0.28
-!  
+!          default breakdown of AOM
+!          compound             mass frac.      mole frac.
+!         C24 alkanoic acid         0.50            0.40
+!         C18 alkenoic acid         0.05            0.05
+!         actonyl syringol          0.11            0.15
+!         C20 alkane                0.17            0.12
+!         arom. dicarboxylic acid   0.17            0.28
+!
 !Revision history:  Developed by Betty Pun, AER, Jan 99 Under EPRI
 !                   Modified by Betty Pun, AER, Nov 99 Under CARB
 !                   1. increase the number of partitioning compound
 !                   2. conform to models-3 coding standard
-!		    3. allow the selection of equations to solve when 
-!		      using Newt.
+!                   3. allow the selection of equations to solve when
+!                      using Newt.
 !                   4. Rewritten to f90 and MESONH style: Alf Grini, CNRM
 !***************************************************************************/
 
@@ -71,11 +71,11 @@ contains
     REAL, DIMENSION(SIZE(AERO,1))              :: M0_NEW    ![ug/m3] new value of total aerosol mass
     REAL, DIMENSION(SIZE(AERO,1),SIZE(AERO,2)) :: KPART     ![m3/ug] partitioning coefficient
 
-    REAL, DIMENSION(SIZE(AERO,1)) :: TMOLAOM                ![umol/m3] total mole primary absorbing organic medium 
+    REAL, DIMENSION(SIZE(AERO,1)) :: TMOLAOM                ![umol/m3] total mole primary absorbing organic medium
     REAL, DIMENSION(SIZE(AERO,1)) :: TMOL                   ![umol/m3] total mole of all organic b in aerosol phase
     REAL, DIMENSION(SIZE(AERO,1)) :: TMOLINV                ![m3/umol] 1/TMOL
     REAL, DIMENSION(SIZE(AERO,1)) :: MWOM                   ![g/mol] average molar weight of semi volatile organics
-    
+
     !LOCAL, WORKING ARRAYS (ALLOCATABLES)
     REAL, ALLOCATABLE, DIMENSION(:,:)  :: X                 ![frc] molar fraction all organics
     REAL, ALLOCATABLE, DIMENSION(:,:)  :: GAMA              ![-] activity coefficient for all species
@@ -86,7 +86,7 @@ contains
     INTEGER                            :: ITER_IDX          !Counter for number of iterations
     INTEGER                            :: I                 !Counter for components
     INTEGER, PARAMETER                 :: MAX_ITER=10       !Max number of iterations
-    
+
     !Allocate memory for X, GAMA, ORGP
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('MODE_TYPEB:TYPEB',0,ZHOOK_HANDLE)
@@ -119,7 +119,7 @@ contains
          ,SI_B                   & !O [units?] term in UNIFAC parameterization
          ,NFUNC_B                & !I [nbr] number of functional group in mixture
          )
-    
+
     !Get total moles of primary aerosol (umol/m3)
     DO I=1,NBSPAO_PUN
        TMOLAOM(:) =    &     !umol/m3
@@ -127,7 +127,7 @@ contains
             / MWAOM          !g/mol ==> umol/m3
     ENDDO
 
-    !Distribute the PAOM into components (XAOM) which are already fixed in modd_glo 
+    !Distribute the PAOM into components (XAOM) which are already fixed in modd_glo
     DO I=1,NBSPAO_PUN
        ORGP(:,I) =       & !umol/m3
             TMOLAOM(:)   & !umol/m3
@@ -147,7 +147,7 @@ contains
 
        !Initialize the "total mol" array with only primary aerosols
        TMOL(:) = TMOLAOM(:)
-    
+
        !Add the guessed aerosol concentrations to the TMOL array
        DO I=1,NBSPAO_PUN
           TMOL(:)= TMOL(:) &
@@ -156,24 +156,24 @@ contains
 
        !Get the inverse of TMOL to multiply with this variable later
        TMOLINV(:) = 1.d0/TMOL(:)
-       
+
        !Get the mole fraction of each primary constituent
        DO I = 1,NBSPAO_PUN
           X(:,I) = ORGP(:,I) * TMOLINV(:)
        ENDDO
-  
+
        !Get molar fraction for the partitioning species
-       DO I = 1,NBSPB  
+       DO I = 1,NBSPB
           X(:,NBSPAO_PUN+I) = AERO_OLD(:,I) / MWB(I) * TMOLINV(:)
        ENDDO
-       
+
        !Get average molar weight of non partitioning organic species
        !Initalize molecular weight to zero
        MWOM(:)  = 0.d0
        DO I=1, NBSPAO_PUN
           MWOM(:) = MWOM(:) + X(:,i) * MWAOM
        ENDDO
-       
+
        !Add the partitioning species
        DO I=1, NBSPB
           MWOM(:) = MWOM(:) + X(:,NBSPAO_PUN+I) * MWB(I)
@@ -193,7 +193,7 @@ contains
             ,NMOL_B           &   !I [nbr] total number of molecules
             ,NFUNC_B          &   !I [nbr] total number of functional groups (e.g. CH2, NO3 ..)
             )
-       
+
        !We are really only interested in gama for the partitioning species
        !Remember that the first 5 are POA species
        GAMA_B(:,:)=GAMA(:,NBSPAO_PUN+1:NBSPAO_PUN+NBSPB)
@@ -201,13 +201,13 @@ contains
        !/* calculate partition coefficient */
        Call KPART_PUN_GET(          &
             TEMPK               & !I [K] temperature
-            , GAMA_B            & !I [-] Activity coefficient 
+            , GAMA_B            & !I [-] Activity coefficient
             , MWOM              & !I [g/mol] Molecular weight of organic matter
             , KPART             & !O [m3/ug] partitioning coefficient for species
             )
 
-       !Get new aerosol concentrations 
-       DO I=1,NBSPB 
+       !Get new aerosol concentrations
+       DO I=1,NBSPB
           AERO_NEW(:,I)=        &
                KPART(:,I)       &   !m3/ug
                *GAS_OLD(:,I)    &   !ug/m3
@@ -223,8 +223,8 @@ contains
           GAS_NEW1(:,I)=GAS_OLD(:,I)*CB(:,I)/CB_NEW(:,I)
           !write(6,*)"GASFRCB0", I, GAS_NEW1(:,I)/CB(:,I), (GAS_NEW1(:,I)+AERO_NEW(:,I))/CB(:,I)
        ENDDO
-       
-       !Get the new, total aerosol mass   
+
+       !Get the new, total aerosol mass
        M0_NEW(:)=PAOM(:)
        DO I=1,NBSPB
           M0_NEW(:) = M0_NEW(:) + AERO_NEW(:,I)
@@ -244,8 +244,8 @@ contains
        ENDDO
 
        !Use the new value of AERO_NEW to make a new guess for AERO_OLD
-       !if the sum of aero+gas is larger than the total, it means that two 
-       !much is in the aerosol phase, and we guess a concentration which 
+       !if the sum of aero+gas is larger than the total, it means that two
+       !much is in the aerosol phase, and we guess a concentration which
        !is lower than what we just calculated
 
        IF(LPRINT)THEN
@@ -265,23 +265,23 @@ contains
 
        !New guess for aerosol concentration
        !AERO_OLD(:,:) = AERO_NEW(:,:)
-       
+
        !Our new guess for gas phase
        !GAS_OLD(:,:)=0.5*(GAS_NEW1(:,:)+GAS_NEW2(:,:))
        GAS_OLD(:,:)=sqrt(GAS_NEW1(:,:)*GAS_NEW2(:,:))
 
        !New guess for aerosol concentration
        AERO_OLD(:,:)=CB(:,:)-GAS_OLD(:,:)
-       
+
        !Make a new guess for M0
        M0_OLD(:)=PAOM(:)
        DO I=1,NBSPB
           M0_OLD(:)  =  &
                M0_OLD(:) + AERO_OLD(:,I)
        ENDDO
-       
+
     ENDDO  !Loop on iterations
-    
+
     IF(LBOX)write(6,*)"sum X",sum(X)
 
     !Allocate memory for X, GAMA, ORGP

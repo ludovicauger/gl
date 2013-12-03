@@ -11,12 +11,12 @@ SUBROUTINE ARO_GROUND_PARAM (KBL, KGPCOMP, KLON, KST, KEND, KSTEP, KRR, KSW, KSV
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-!****  *AC_GROUND_PARAM*  
+!****  *AC_GROUND_PARAM*
 
 !    PURPOSE
 !    -------
 !       Monitor to call the externalized surface from AROME (adaptation of
-!       GROUND_PARAM of Meso-NH) 
+!       GROUND_PARAM of Meso-NH)
 
 !**  METHOD
 !    ------
@@ -33,21 +33,21 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !    AUTHOR
 !    ------
-!	S. Malardel           * Meteo-France *
+!       S. Malardel           * Meteo-France *
 
 !    MODIFICATIONS
 !    -------------
 !       Original    07/03 (1D AROME prototype)
 !       phasing for 3D AROME prototype 03/04
 !       R. Zaaboul 15-Feb-2006 add new arguments KBL,KGPCOMP and LD_NBLOCKTOT and modification of NPROMA loop
-!       L. Kraljevic 09/06 add new arguments PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV and modifications for ALADIN 
+!       L. Kraljevic 09/06 add new arguments PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV and modifications for ALADIN
 !       L. Kraljevic 09/06 removed reshapings of arrays
 !       A. ALias 01-2007   :
-!            - Add test on KSV 
-!            - Do not go through LUSECHEM_MSE/LCH_SURFACE_FLUX_MSE as long as 
+!            - Add test on KSV
+!            - Do not go through LUSECHEM_MSE/LCH_SURFACE_FLUX_MSE as long as
 !              they are not initialised
-!       Y. Seity   05/07 remove chemical fields conversions  
-!       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning   
+!       Y. Seity   05/07 remove chemical fields conversions
+!       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning
 !       F. Bouyssel 03/08 Cleaning for CCOUPLING=E,I,V
 !       Y. Seity   09/08 modification for DUSTS
 !       R. El Khatib 06/10 Resources savings
@@ -73,7 +73,7 @@ USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               NSV_AERBEG_MSE, NSV_AEREND_MSE,       &
                               NSV_DSTBEG_MSE, NSV_DSTEND_MSE,       &
                               NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE, &
-                              NSV_CO2_MSE,                      &  
+                              NSV_CO2_MSE,                      &
                               LDUST_MSE,LDEPOS_DST_MSE,LORILAM_MSE,     &
                               LUSECHEM_MSE,              &
                               LCH_SURFACE_FLUX_MSE
@@ -94,7 +94,7 @@ USE MODD_ISBA_n
 IMPLICIT NONE
 
 !*      0.1    declarations of arguments
- 
+
 INTEGER(KIND=JPIM),          INTENT(IN):: KBL       ! NPROMA-packet number
 INTEGER(KIND=JPIM),          INTENT(IN):: KGPCOMP
 INTEGER(KIND=JPIM),          INTENT(IN):: KLON      ! horizontal dimension
@@ -134,13 +134,13 @@ REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PPABSM    ! pressure
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PSURF     ! surface pressure
 REAL(KIND=JPRB),                     INTENT(IN)   :: PTSTEP    ! time-step of atmospheric model
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZZ       ! height of model intercouches
-REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model) 
-REAL(KIND=JPRB),                     INTENT(IN)   :: PZSEPS    ! relative difference between model and SURFEX orography 
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model)
+REAL(KIND=JPRB),                     INTENT(IN)   :: PZSEPS    ! relative difference between model and SURFEX orography
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle at t
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0N     ! cos of zenithal angle at t+dt
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PLON      ! longitude in radian (!! in MesoNH, angle are usually in degre)
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PGEMU     ! sin of latitude
-REAL(KIND=JPRB), DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral bands 
+REAL(KIND=JPRB), DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral bands
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRR    ! liquid precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRS    ! snow precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRG    ! graupel precipitation surface flux
@@ -163,7 +163,7 @@ REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFRV     ! surface flux of
 REAL(KIND=JPRB), DIMENSION(KLON,KSV), INTENT(OUT) :: PSFSV     ! surface flux of scalar                (m/s*kg/kg)
                                                       ! flux of chemical var.                 (ppp.m/s)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFCO2    ! surface flux of CO2                   (m/s*kg/kg)
-REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal   
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y directions        (m2/s2)
 
 REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
@@ -204,7 +204,7 @@ REAL, DIMENSION(KLON)    :: ZALFA   ! angle between the wind and the x axis
 
 REAL, DIMENSION(KLON)    :: ZSOLANG ! solar angle
 REAL, DIMENSION(KLON)    :: ZZENITH ! zenith angle at t(in rad)
-REAL, DIMENSION(KLON)    :: ZZENITH2! zenith angle at t+1 (in rad) 
+REAL, DIMENSION(KLON)    :: ZZENITH2! zenith angle at t+1 (in rad)
 REAL, DIMENSION(KLON)    :: ZSINZEN ! sine of zenith
 REAL, DIMENSION(KLON)    :: ZSINAZI ! sine of azimuth
 REAL, DIMENSION(KLON)    :: ZCOSAZI ! cosine of azimuth
@@ -222,7 +222,7 @@ REAL, DIMENSION(KLON)    :: ZZ2
 REAL, DIMENSION(KLON)    :: ZSFMOD
 REAL, DIMENSION(KLON,KSV):: ZSVM
 
-CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry 
+CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry
 
 !* Dimensions
 !  ----------
@@ -263,7 +263,7 @@ IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
   IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
          &  PZSEPS * ABS (PZS (KST:KEND)))             &
          & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
-    
+
     WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
     WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
     II = 0
@@ -320,7 +320,7 @@ IF (KSV > 0) THEN
   YSV(:)(1:6)=CSV_MSE(:)(1:6)
 ENDIF
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
-!               --------------------------------------- 
+!               ---------------------------------------
 
 !        1.2    Horizontal wind direction (rad from N clockwise)
 !               -------------------------
@@ -391,7 +391,7 @@ ELSE
     IF (KRR >= 5) THEN
       ZSNOW(KST:KEND) = ZSNOW(KST:KEND) + PINPRS(KST:KEND) * XRHOLW
     ENDIF
-    IF (KRR >= 6) THEN 
+    IF (KRR >= 6) THEN
       ZSNOW(KST:KEND) = ZSNOW(KST:KEND) + PINPRG(KST:KEND) * XRHOLW
     ENDIF
     !!* Schema de grele pas encore implante dans AROME
@@ -425,7 +425,7 @@ ZSINZEN (KST:KEND) = SQRT(1.-PMU0(KST:KEND)**2)
 
 WHERE (ZSINZEN(:)/=0.)
   ZSINAZI(:) = - PCOSDEL * SIN(ZSOLANG(:)) / ZSINZEN(:)
-  ZCOSAZI(:) = (-PGEMU(:)*PCOSDEL*COS(ZSOLANG(:))     & 
+  ZCOSAZI(:) = (-PGEMU(:)*PCOSDEL*COS(ZSOLANG(:))     &
                    +SQRT(1.-PGEMU(:)**2)*PSINDEL ) / ZSINZEN(:)
   ZAZIM(:) = XPI - ATAN2(ZSINAZI(:),ZCOSAZI(:))
 ELSEWHERE
@@ -435,9 +435,9 @@ ENDWHERE
 !        1.11.d Date
 !               ----
 
-!Attention, pour le moment, on passe a la surface uniquement la date initiale 
+!Attention, pour le moment, on passe a la surface uniquement la date initiale
 !du run (la seule disponible actuellement dans Aladin).
-!Si on veut passer la vraie date a chaque pas de temps, il faut installer 
+!Si on veut passer la vraie date a chaque pas de temps, il faut installer
 !une routine capable de faire avancer la date. Il en existe une dans mesonh.
 !
 ! ANNEE / MOIS / JOUR DU MOIS
@@ -498,7 +498,7 @@ ENDIF
 
 ILEN=KEND-KST+1
 
- 
+
 
 
   CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING, PTIMEC, &
@@ -512,8 +512,8 @@ ILEN=KEND-KST+1
      PFRSODIDS(KST:KEND,:), PFRSOSCDS(KST:KEND,:), PSW_BANDS,&
      ZPS(KST:KEND), ZPA(KST:KEND),&
      ZSFTQ(KST:KEND) , ZSFTH(KST:KEND),&
-     ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),& 
-     ZSFU(KST:KEND), ZSFV(KST:KEND),& 
+     ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),&
+     ZSFU(KST:KEND), ZSFV(KST:KEND),&
      PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
      PSCA_ALB(KST:KEND,:) , PEMIS(KST:KEND),&
      PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
@@ -524,22 +524,22 @@ ILEN=KEND-KST+1
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 
 IF (LD_MPA) THEN
-  
+
   WHERE (ZSFU(KST:KEND)/=XUNDEF .AND. ZWIND(KST:KEND)>0.)
     PSFU(KST:KEND) = - SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
        ZUA(KST:KEND) / ZWIND(KST:KEND) / PRHODREF(KST:KEND)
     PSFV(KST:KEND) = - SQRT(ZSFU(KST:KEND)**2+ZSFV(KST:KEND)**2) *  &
        ZVA(KST:KEND) / ZWIND(KST:KEND) / PRHODREF(KST:KEND)
   END WHERE
-  
+
   !* conversion from H (W/m2) to w'Theta'
-  
+
   WHERE (ZSFTH(KST:KEND)/=XUNDEF)
     PSFTH(KST:KEND) = ZSFTH(KST:KEND) / XCPD / PRHODREF(KST:KEND)
   END WHERE
-  
+
   !* conversion from water flux (kg/m2/s) to w'rv'
-  
+
   WHERE (ZSFTQ(KST:KEND)/=XUNDEF)
     PSFRV(KST:KEND) = ZSFTQ(KST:KEND) / PRHODREF(KST:KEND)
   ENDWHERE
@@ -567,7 +567,7 @@ ELSE
         PSFV(KST:KEND) = ZSFMOD(KST:KEND) * PCFBV(KST:KEND) / &
           ( 1.0 - ZSFMOD(KST:KEND) * PCFAU(KST:KEND) )
      END WHERE
-  ELSE 
+  ELSE
      CALL ABOR1('ARO_GROUND_PARAM: CCOUPLING WRONG VALUE!')
   ENDIF
 
@@ -590,7 +590,7 @@ IF (.NOT.LGAUSS) THEN
 
   DO JI=KST,KEND
     ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
-     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
+     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))
   ENDDO
 
   DO  JI= KST, KEND

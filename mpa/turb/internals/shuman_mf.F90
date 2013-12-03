@@ -10,7 +10,7 @@ INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground t
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZF   ! result at mass
-                                                 ! localization 
+                                                 ! localization
 END FUNCTION DZF_MF
 !
 FUNCTION DZM_MF(KKA,KKU,KKL,PA)  RESULT(PDZM)
@@ -28,14 +28,14 @@ INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground t
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZF   ! result at mass
-                                                 ! localization 
+                                                 ! localization
 END FUNCTION MZF_MF
 !
 FUNCTION MZM_MF(KKA,KKU,KKL,PA)  RESULT(PMZM)
 INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
 INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization
 END FUNCTION MZM_MF
 !
 FUNCTION GZ_M_W_MF(KKA,KKU,KKL,PY,PDZZ) RESULT(PGZ_M_W)
@@ -54,20 +54,20 @@ END MODULE MODI_SHUMAN_MF
       FUNCTION MZF_MF(KKA,KKU,KKL,PA)  RESULT(PMZF)
 !     ###############################
 !
-!!****  *MZF* -  SHUMAN_MF operator : mean operator in z direction for a 
+!!****  *MZF* -  SHUMAN_MF operator : mean operator in z direction for a
 !!                                 variable at a flux side
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a mean 
+!       The purpose of this function  is to compute a mean
 !     along the z direction (K index) for a field PA localized at a z-flux
 !     point (w point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMZF(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k+1))
 !!        At k=size(PA,3), PMZF(:,:,k) is defined by PA(:,:,k).
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -85,11 +85,11 @@ END MODULE MODI_SHUMAN_MF
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
+!!      Original    04/07/94
 !!                   optimisation                 20/08/00 J. Escobar
 !!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
@@ -107,13 +107,13 @@ INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground t
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZF   ! result at mass
-                                                 ! localization 
+                                                 ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-!            
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -133,8 +133,8 @@ END FUNCTION MZF_MF
       FUNCTION MZM_MF(KKA,KKU,KKL,PA)  RESULT(PMZM)
 !     ###############################
 !
-!!****  *MZM* -  SHUMAN_MF operator : mean operator in z direction for a 
-!!                                 mass variable 
+!!****  *MZM* -  SHUMAN_MF operator : mean operator in z direction for a
+!!                                 mass variable
 !!
 !!    PURPOSE
 !!    -------
@@ -143,10 +143,10 @@ END FUNCTION MZF_MF
 !     point. The result is localized at a z-flux point (w point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PMZM(:,:,k) is defined by 0.5*(PA(:,:,k)+PA(:,:,k-1))
 !!        At k=1, PMZM(:,:,1) is defined by PA(:,:,1).
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -159,16 +159,16 @@ END FUNCTION MZF_MF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN_MF operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    04/07/94 
+!!      Original    04/07/94
 !!                   optimisation                 20/08/00 J. Escobar
 !!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
@@ -184,13 +184,13 @@ IMPLICIT NONE
 INTEGER,              INTENT(IN)       :: KKA, KKU ! near ground and uppest atmosphere array indexes
 INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at mass localization
-REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization 
+REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PMZM   ! result at flux localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JK             ! Loop index in z direction
-!           
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -215,15 +215,15 @@ END FUNCTION MZM_MF
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the z direction (K index) for a field PA localized at a z-flux
 !     point (w point). The result is localized at a mass point.
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDZF(:,:,k) is defined by (PA(:,:,k+1)-PA(:,:,k))
 !!        At k=size(PA,3), PDZF(:,:,k) is defined by 0.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -236,16 +236,16 @@ END FUNCTION MZM_MF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN_MF operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
+!!      Original    05/07/94
 !!                   optimisation                 20/08/00 J. Escobar
 !!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
@@ -263,13 +263,13 @@ INTEGER,              INTENT(IN)       :: KKL    ! +1 if grid goes from ground t
 REAL, DIMENSION(:,:), INTENT(IN)       :: PA     ! variable at flux
                                                  !  side
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZF   ! result at mass
-                                                 ! localization 
+                                                 ! localization
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER :: JK           ! Loop index in z direction
-!         
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.    DEFINITION OF DZF
@@ -293,15 +293,15 @@ END FUNCTION DZF_MF
 !!
 !!    PURPOSE
 !!    -------
-!       The purpose of this function  is to compute a finite difference 
+!       The purpose of this function  is to compute a finite difference
 !     along the z direction (K index) for a field PA localized at a mass
 !     point. The result is localized at a z-flux point (w point).
 !
 !!**  METHOD
-!!    ------ 
+!!    ------
 !!        The result PDZM(:,j,:) is defined by (PA(:,:,k)-PA(:,:,k-1))
 !!        At k=1, PDZM(:,:,k) is defined by 0.
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -314,16 +314,16 @@ END FUNCTION DZF_MF
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation of Meso-NH (SHUMAN_MF operators)
-!!      Technical specifications Report of The Meso-NH (chapters 3)  
+!!      Technical specifications Report of The Meso-NH (chapters 3)
 !!
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Ducrocq       * Meteo France *
+!!      V. Ducrocq       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    05/07/94 
+!!      Original    05/07/94
 !!                   optimisation                 20/08/00 J. Escobar
 !!      S. Riette, Jan 2012: Simplification and suppression of array overflow
 !-------------------------------------------------------------------------------
@@ -347,7 +347,7 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: PDZM   ! result at flux
 !              -------------------------------
 !
 INTEGER :: JK            ! Loop index in z direction
-!           
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.    DEFINITION OF DZM

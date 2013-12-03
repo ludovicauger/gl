@@ -37,11 +37,11 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    
+!!      Original
 !!      P.Marguinaud : 11-09-2012 : Try to do something
 !-------------------------------------------------------------------------------
 !

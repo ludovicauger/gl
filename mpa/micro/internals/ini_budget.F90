@@ -2,7 +2,7 @@
       SUBROUTINE INI_BUDGET(KLUOUT, HLUOUT,PTSTEP,KSV,KRR,            &
       ONUMDIFU,ONUMDIFTH,ONUMDIFSV,                                   &
       OHORELAX_UVWTH,OHORELAX_RV,OHORELAX_RC,OHORELAX_RR,             &
-      OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE, & 
+      OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE, &
       OHORELAX_SV,OVE_RELAX,OCHTRANS,ONUDGING,ODRAGTREE,              &
       HRAD,HDCONV,HSCONV,HTURB,HTURBDIM,HCLOUD,                       &
       HMET_ADV_SCHEME,HSV_ADV_SCHEME)
@@ -15,44 +15,44 @@
 !!    PURPOSE
 !!    -------
 !       The purpose of this routine is to set or compute the parameters used
-!     by the MESONH budgets. Names of files for budget recording are processed 
-!     and storage arrays are initialized.               
+!     by the MESONH budgets. Names of files for budget recording are processed
+!     and storage arrays are initialized.
 !
 !!**  METHOD
 !!    ------
-!!      The essential of information is passed by modules. The choice of budgets 
-!!    and processes set by the user as integers is converted in "actions" 
-!!    readable  by the subroutine BUDGET under the form of string characters. 
-!!    For each complete process composed of several elementary processes, names 
+!!      The essential of information is passed by modules. The choice of budgets
+!!    and processes set by the user as integers is converted in "actions"
+!!    readable  by the subroutine BUDGET under the form of string characters.
+!!    For each complete process composed of several elementary processes, names
 !!    of elementary processes are concatenated in order to have an explicit name
-!!    in the comment of the recording file for budget. 
+!!    in the comment of the recording file for budget.
 !!
-!!      
+!!
 !!    EXTERNAL
-!!    --------   
+!!    --------
 !!      None
 !!
 !!    IMPLICIT ARGUMENTS
-!!    ------------------ 
+!!    ------------------
 !!      Module MODD_PARAMETERS: JPBUMAX,JPBUPROMAX
 !!
-!!      Module MODD_CONF: CCONF        
+!!      Module MODD_CONF: CCONF
 !!
-!!      Module MODD_DYN:  XSEGLEN 
+!!      Module MODD_DYN:  XSEGLEN
 !!
 !!
 !!    REFERENCE
 !!    ---------
 !!      Book2 of documentation (routine INI_BUDGET)
-!!      
+!!
 !!
 !!    AUTHOR
 !!    ------
-!!	P. Hereil      * Meteo France *
+!!      P. Hereil      * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original        01/03/95 
+!!      Original        01/03/95
 !!      J. Stein        25/06/95  put the sources in phase with the code
 !!      J. Stein        20/07/95  reset to FALSE of all the switches when
 !!                                CBUTYPE /= MASK or CART
@@ -61,7 +61,7 @@
 !!      J.-P. Pinty     13/12/96  Allowance of multiple SVs
 !!      J.-P. Pinty     11/01/97  Includes deep convection ice and forcing processes
 !!      J.-P. Lafore    10/02/98  Allocation of the RHODJs for budget
-!!      V. Ducrocq      04/06/99  //  
+!!      V. Ducrocq      04/06/99  //
 !!      N. Asencio      18/06/99  // MASK case : delete KIMAX and KJMAX arguments,
 !!                                GET_DIM_EXT_ll initializes the dimensions of the
 !!                                extended local domain.
@@ -77,11 +77,11 @@
 !!      C.Lac           10/08/07  Add ADV for PPM without contribution
 !!                                of each direction
 !!      C. Barthe       19/11/09  Add atmospheric electricity
-!!      C.Lac           01/07/11  Add vegetation drag        
+!!      C.Lac           01/07/11  Add vegetation drag
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
-!              ------------ 
+!              ------------
 !
 USE MODE_FM
 !
@@ -130,9 +130,9 @@ LOGICAL, INTENT(IN) :: OHORELAX_TKE    ! switch for the
                        ! horizontal relaxation for tke
 LOGICAL,DIMENSION(:),INTENT(IN):: OHORELAX_SV     ! switch for the
                        ! horizontal relaxation for scalar variables
-LOGICAL, INTENT(IN) :: OVE_RELAX        ! switch to activate the vertical 
+LOGICAL, INTENT(IN) :: OVE_RELAX        ! switch to activate the vertical
                                         ! relaxation
-LOGICAL, INTENT(IN) :: OCHTRANS         ! switch to activate convective 
+LOGICAL, INTENT(IN) :: OCHTRANS         ! switch to activate convective
                                         !transport for SV
 LOGICAL, INTENT(IN) :: ONUDGING         ! switch to activate nudging
 LOGICAL, INTENT(IN) :: ODRAGTREE        ! switch to activate vegetation drag
@@ -140,18 +140,18 @@ CHARACTER (LEN=*), INTENT(IN) :: HRAD   ! type of the radiation scheme
 CHARACTER (LEN=*), INTENT(IN) :: HDCONV ! type of the deep convection scheme
 CHARACTER (LEN=*), INTENT(IN) :: HSCONV ! type of the shallow convection scheme
 CHARACTER (LEN=*), INTENT(IN) :: HTURB  ! type of the turbulence scheme
-CHARACTER (LEN=*), INTENT(IN) :: HTURBDIM! dimensionnality of the turbulence 
+CHARACTER (LEN=*), INTENT(IN) :: HTURBDIM! dimensionnality of the turbulence
                                         ! scheme
 CHARACTER (LEN=*), INTENT(IN) :: HCLOUD ! type of microphysical scheme
-CHARACTER (LEN=*), INTENT(IN) :: HMET_ADV_SCHEME ! type of advection scheme    
+CHARACTER (LEN=*), INTENT(IN) :: HMET_ADV_SCHEME ! type of advection scheme
                                         ! for meteorological scalar variables
-CHARACTER (LEN=*), INTENT(IN) :: HSV_ADV_SCHEME ! type of advection scheme    
+CHARACTER (LEN=*), INTENT(IN) :: HSV_ADV_SCHEME ! type of advection scheme
                                         ! for tracer scalar variables
 !
 !*       0.2   declarations of local variables
-!                                                     
+!
 INTEGER, DIMENSION(JPBUMAX,JPBUPROMAX+1) :: IPROACTV      ! switches set by the
-                                                          ! user for process 
+                                                          ! user for process
                                                           ! activation
 INTEGER :: JI, JJ, JK , JJJ                               ! loop indices
 INTEGER :: IIMAX_ll, IJMAX_ll ! size of the physical global domain
@@ -172,8 +172,8 @@ LOGICAL :: GERROR                                         ! switch for error in
                                                           ! budget specifcation
 CHARACTER(LEN=7), DIMENSION(JPBUMAX) :: YEND_COMMENT      ! last part of comment
                                                           ! for budgets records
-CHARACTER(LEN=6), DIMENSION(JPBUMAX,JPBUPROMAX) :: YWORK2 ! used for 
-                                                          ! concatenattion of  
+CHARACTER(LEN=6), DIMENSION(JPBUMAX,JPBUPROMAX) :: YWORK2 ! used for
+                                                          ! concatenattion of
                                                           ! comments for budgets
 CHARACTER(LEN=40)                  :: YSTRING
 INTEGER                            :: ILEN
@@ -182,7 +182,7 @@ INTEGER :: IBUPROCNBR_SV_MAX ! Max number of processes for the SVs
 INTEGER :: ILAST_PROC_NBR    ! Index of the last process number
 INTEGER :: IINFO_ll ! return status of the interface routine
 INTEGER :: IRESP   ! Return code of FM-routines
-! 
+!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -215,12 +215,12 @@ IF (CBUTYPE=='CART') THEN              ! cartesian case only
   NBUWRNB = 1        ! after every budget period, we write the result on the
                      ! FM_FILE
 ! Following lines are not used in AROME
-!  IF (LBU_ICP) THEN 
+!  IF (LBU_ICP) THEN
 !    NBUIMAX_ll = 1
 !  ELSE
 !    NBUIMAX_ll = NBUIH - NBUIL +1
 !  END IF
-!  IF (LBU_JCP) THEN 
+!  IF (LBU_JCP) THEN
 !    NBUJMAX_ll = 1
 !  ELSE
 !    NBUJMAX_ll = NBUJH - NBUJL +1
@@ -234,19 +234,19 @@ IF (CBUTYPE=='CART') THEN              ! cartesian case only
   NBUSIH=NBUIH
   NBUSJH=NBUJH
   IINFO_ll=0
-  IF ( IINFO_ll /= 1 ) THEN ! 
-    IF (LBU_ICP) THEN 
+  IF ( IINFO_ll /= 1 ) THEN !
+    IF (LBU_ICP) THEN
       NBUIMAX = 1
     ELSE
       NBUIMAX = NBUSIH - NBUSIL +1
     END IF
-    IF (LBU_JCP) THEN 
+    IF (LBU_JCP) THEN
       NBUJMAX = 1
     ELSE
       NBUJMAX =  NBUSJH - NBUSJL +1
     END IF
-  ELSE ! the intersection is void 
-    CBUTYPE='SKIP'  ! no budget on this processor       
+  ELSE ! the intersection is void
+    CBUTYPE='SKIP'  ! no budget on this processor
     NBUIMAX = 0     ! in order to allocate void arrays
     NBUJMAX = 0
   ENDIF
@@ -254,11 +254,11 @@ IF (CBUTYPE=='CART') THEN              ! cartesian case only
    IBUDIM1=NBUIMAX
    IBUDIM2=NBUJMAX
    IBUDIM3=NBUKMAX
-! these variables are not be used 
+! these variables are not be used
    NBUWRNB=-1
    NBUMASK=-1
 !
-ELSEIF (CBUTYPE=='MASK') THEN          ! mask case only 
+ELSEIF (CBUTYPE=='MASK') THEN          ! mask case only
 !
   LBU_ENABLE=.TRUE.
   NBUWRNB = NINT (XBUWRI / XBULEN)  ! only after NBUWRNB budget periods, we write the
@@ -288,9 +288,9 @@ ELSEIF (CBUTYPE=='MASK') THEN          ! mask case only
  !  CALL GET_GLOBALDIMS_ll (IIMAX_ll,IJMAX_ll)
    NBUIL=1
    NBUIH=IIMAX_ll + 2 * JPHEXT
-   NBUJL=1 
+   NBUJL=1
    NBUJH=IJMAX_ll + 2 * JPHEXT
-   
+
 !
 ELSE                      ! default case
 !
@@ -316,7 +316,7 @@ ELSE                      ! default case
   IBUDIM2=0
   IBUDIM3=0
 !
-END IF  
+END IF
 !
 !
 !-------------------------------------------------------------------------------
@@ -332,10 +332,10 @@ ALLOCATE( CBURECORD(JPBUMAX, JPBUPROMAX) )
 NBUPROCCTR(:) = 0
 NBUCTR_ACTV(:) = 0
 NBUPROCNBR(:) = 0
-CBUACTION(:,:) = 'OF' 
+CBUACTION(:,:) = 'OF'
 CBURECORD(:,:) = ' '
 CBUCOMMENT(:,:) = ' '
-LBU_BEG =.TRUE. 
+LBU_BEG =.TRUE.
 !
 !-------------------------------------------------------------------------------
 !
@@ -357,9 +357,9 @@ IF (LBU_RU) THEN
   IF( NMODEL>1 ) IPROACTV(1,IPROC) = NNESTU
   IPROC=IPROC+1
   IPROACTV(1,IPROC) = NADVXU
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IPROACTV(1,IPROC) = NADVYU
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IPROACTV(1,IPROC) = NADVZU
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(1,IPROC)  = NFRCU
@@ -367,21 +367,21 @@ IF (LBU_RU) THEN
   IF( ONUDGING ) IPROACTV(1,IPROC)  = NNUDU
   IPROC=IPROC+1
   IF ( .NOT. LCARTESIAN ) THEN
-    IPROACTV(1,IPROC) = NCURVU 
+    IPROACTV(1,IPROC) = NCURVU
   ELSE
     IPROACTV(1,IPROC) = 4
   END IF
   IPROC=IPROC+1
-  IF ( LCORIO ) THEN  
-    IPROACTV(1,IPROC) = NCORU 
+  IF ( LCORIO ) THEN
+    IPROACTV(1,IPROC) = NCORU
   ELSE
     IPROACTV(1,IPROC) = 4
   END IF
   IPROC=IPROC+1
   IF ( ONUMDIFU ) IPROACTV(1,IPROC) = NDIFU
   IPROC=IPROC+1
-  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN   
-    IPROACTV(1,IPROC) = NRELU 
+  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN
+    IPROACTV(1,IPROC) = NRELU
   ELSE
     IF(OVE_RELAX .OR. OHORELAX_UVWTH .OR. OHORELAX_RV .OR.                 &
      OHORELAX_RC .OR. OHORELAX_RR .OR. OHORELAX_RI .OR. OHORELAX_RS .OR.   &
@@ -397,18 +397,18 @@ IF (LBU_RU) THEN
   IF ( HTURB /= 'NONE' ) IPROACTV(1,IPROC) = NVTURBU
   IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
-    IPROACTV(1,IPROC) = NHTURBU 
+    IPROACTV(1,IPROC) = NHTURBU
   ELSE
     IF ( HTURB /= 'NONE' ) THEN
       IPROACTV(1,IPROC) = 4
     ELSE
       IPROACTV(1,IPROC) = 3
     END IF
-  END IF 
+  END IF
   IPROC=IPROC+1
   IF ( HSCONV == 'EDKF' ) IPROACTV(1,IPROC) = NMAFLU
   IPROC=IPROC+1
-  IPROACTV(1,IPROC) = NPRESU 
+  IPROACTV(1,IPROC) = NPRESU
 !
   YWORK2(1,1) = 'INIF_'
   YWORK2(1,2) = 'ENDF_'
@@ -452,7 +452,7 @@ IF (LBU_RU) THEN
   CBUACTION(1,1) = 'IG'
   CBUACTION(1,2) = 'CC'
   CBUACTION(1,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(1,JJ) = ADJUSTL( ADJUSTR( YWORK2(1,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(1) ) )
@@ -464,35 +464,35 @@ END IF
 IF (LBU_RV) THEN
   IPROC=4
   IPROACTV(2,IPROC) = NASSEV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(2,IPROC) = NNESTV
-  IPROC=IPROC+1 
-  IPROACTV(2,IPROC) = NADVXV 
-  IPROC=IPROC+1 
-  IPROACTV(2,IPROC) = NADVYV 
-  IPROC=IPROC+1 
-  IPROACTV(2,IPROC) = NADVZV 
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
+  IPROACTV(2,IPROC) = NADVXV
+  IPROC=IPROC+1
+  IPROACTV(2,IPROC) = NADVYV
+  IPROC=IPROC+1
+  IPROACTV(2,IPROC) = NADVZV
+  IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(2,IPROC)  = NFRCV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF( ONUDGING ) IPROACTV(2,IPROC)  = NNUDV
   IPROC=IPROC+1
   IF ( .NOT. LCARTESIAN ) THEN
-    IPROACTV(2,IPROC) = NCURVV 
+    IPROACTV(2,IPROC) = NCURVV
   ELSE
     IPROACTV(2,IPROC) = 4
   END IF
-  IPROC=IPROC+1 
-  IF ( LCORIO ) THEN  
-    IPROACTV(2,IPROC) = NCORV 
+  IPROC=IPROC+1
+  IF ( LCORIO ) THEN
+    IPROACTV(2,IPROC) = NCORV
   ELSE
     IPROACTV(2,IPROC) = 4
   END IF
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( ONUMDIFU ) IPROACTV(2,IPROC) = NDIFV
-  IPROC=IPROC+1 
-  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN   
-    IPROACTV(2,IPROC) = NRELV 
+  IPROC=IPROC+1
+  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN
+    IPROACTV(2,IPROC) = NRELV
   ELSE
     IF(OVE_RELAX .OR. OHORELAX_UVWTH .OR. OHORELAX_RV .OR.                 &
      OHORELAX_RC .OR. OHORELAX_RR .OR. OHORELAX_RI .OR. OHORELAX_RS .OR.   &
@@ -506,55 +506,55 @@ IF (LBU_RV) THEN
   IF( ODRAGTREE ) IPROACTV(2,IPROC)  = NDRAGV
   IPROC=IPROC+1
   IF ( HTURB /= 'NONE' ) IPROACTV(2,IPROC) = NVTURBV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
-    IPROACTV(2,IPROC) = NHTURBV 
+    IPROACTV(2,IPROC) = NHTURBV
   ELSE
     IF ( HTURB /= 'NONE' ) THEN
       IPROACTV(2,IPROC) = 4
     ELSE
       IPROACTV(2,IPROC) = 3
     END IF
-  END IF 
-  IPROC=IPROC+1 
+  END IF
+  IPROC=IPROC+1
   IF ( HSCONV == 'EDKF' ) IPROACTV(2,IPROC) = NMAFLV
   IPROC=IPROC+1
-  IPROACTV(2,IPROC) = NPRESV 
+  IPROACTV(2,IPROC) = NPRESV
 !
   YWORK2(2,1) = 'INIF_'
   YWORK2(2,2) = 'ENDF_'
   YWORK2(2,3) = 'AVEF_'
   IPROC=4
   YWORK2(2,IPROC) = 'ASSE_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'NEST_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'ADVX_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'ADVY_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'ADVZ_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'FRC_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'NUD_'
   IPROC=IPROC+1
   YWORK2(2,IPROC) = 'CURV_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'COR_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'DIF_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'REL_'
   IPROC=IPROC+1
-  YWORK2(2,IPROC) = 'DRAG_' 
-  IPROC=IPROC+1 
+  YWORK2(2,IPROC) = 'DRAG_'
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'VTURB_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'HTURB_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'MAFL_'
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   YWORK2(2,IPROC) = 'PRES_'
 !
   YEND_COMMENT(2) = 'BU_RV'
@@ -563,7 +563,7 @@ IF (LBU_RV) THEN
   CBUACTION(2,1) = 'IG'
   CBUACTION(2,2) = 'CC'
   CBUACTION(2,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(2,JJ) = ADJUSTL( ADJUSTR( YWORK2(2,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(2) ) )
@@ -574,38 +574,38 @@ END IF
 !                        Budget of RW
 IF (LBU_RW) THEN
   IPROC=4
-  IPROACTV(3,IPROC) = NASSEW 
+  IPROACTV(3,IPROC) = NASSEW
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(3,IPROC) = NNESTW
   IPROC=IPROC+1
-  IPROACTV(3,IPROC) = NADVXW 
+  IPROACTV(3,IPROC) = NADVXW
   IPROC=IPROC+1
-  IPROACTV(3,IPROC) = NADVYW 
+  IPROACTV(3,IPROC) = NADVYW
   IPROC=IPROC+1
-  IPROACTV(3,IPROC) = NADVZW 
+  IPROACTV(3,IPROC) = NADVZW
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(3,IPROC)  = NFRCW
   IPROC=IPROC+1
   IF( ONUDGING ) IPROACTV(3,IPROC)  = NNUDW
   IPROC=IPROC+1
   IF ( .NOT. LCARTESIAN ) THEN
-    IPROACTV(3,IPROC) = NCURVW 
+    IPROACTV(3,IPROC) = NCURVW
   ELSE
     IPROACTV(3,IPROC) = 4
   END IF
   IPROC=IPROC+1
-  IF ( LCORIO ) THEN  
-    IPROACTV(3,IPROC) = NCORW 
+  IF ( LCORIO ) THEN
+    IPROACTV(3,IPROC) = NCORW
   ELSE
     IPROACTV(3,IPROC) = 4
   END IF
   IPROC=IPROC+1
   IPROACTV(3,IPROC) = NGRAVW
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( ONUMDIFU ) IPROACTV(3,IPROC) = NDIFW
   IPROC=IPROC+1
-  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN   
-    IPROACTV(3,IPROC) = NRELW 
+  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN
+    IPROACTV(3,IPROC) = NRELW
   ELSE
     IF(OVE_RELAX .OR. OHORELAX_UVWTH .OR. OHORELAX_RV .OR.                 &
      OHORELAX_RC .OR. OHORELAX_RR .OR. OHORELAX_RI .OR. OHORELAX_RS .OR.   &
@@ -619,16 +619,16 @@ IF (LBU_RW) THEN
   IF ( HTURB /= 'NONE' ) IPROACTV(3,IPROC) = NVTURBW
   IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
-    IPROACTV(3,IPROC) = NHTURBW 
+    IPROACTV(3,IPROC) = NHTURBW
   ELSE
     IF ( HTURB /= 'NONE' ) THEN
       IPROACTV(3,IPROC) = 4
     ELSE
       IPROACTV(3,IPROC) = 3
     END IF
-  END IF 
+  END IF
   IPROC=IPROC+1
-  IPROACTV(3,IPROC) = NPRESW 
+  IPROACTV(3,IPROC) = NPRESW
 !
   YWORK2(3,1) = 'INIF_'
   YWORK2(3,2) = 'ENDF_'
@@ -670,7 +670,7 @@ IF (LBU_RW) THEN
   CBUACTION(3,1) = 'IG'
   CBUACTION(3,2) = 'CC'
   CBUACTION(3,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(3,JJ) = ADJUSTL( ADJUSTR( YWORK2(3,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(3) ) )
@@ -681,21 +681,21 @@ END IF
 !                        Budget of RTH
 IF (LBU_RTH) THEN
   IPROC=4
-  IPROACTV(4,IPROC) = NASSETH 
+  IPROACTV(4,IPROC) = NASSETH
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(4,IPROC) = NNESTTH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &       
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(4,IPROC) = NADVTH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(4,IPROC) = NADVXTH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(4,IPROC) = NADVXTH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-       IPROACTV(4,IPROC) = NADVYTH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+       IPROACTV(4,IPROC) = NADVYTH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &   
-       IPROACTV(4,IPROC) = NADVZTH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+       IPROACTV(4,IPROC) = NADVZTH
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(4,IPROC)  = NFRCTH
   IPROC=IPROC+1
@@ -709,7 +709,7 @@ IF (LBU_RTH) THEN
   IPROC=IPROC+1
   IF ( ONUMDIFTH ) IPROACTV(4,IPROC) = NDIFTH
   IPROC=IPROC+1
-  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN   
+  IF ( OHORELAX_UVWTH .OR. OVE_RELAX ) THEN
     IPROACTV(4,IPROC) = NRELTH
   ELSE
     IF(OVE_RELAX .OR. OHORELAX_UVWTH .OR. OHORELAX_RV .OR.                 &
@@ -735,7 +735,7 @@ IF (LBU_RTH) THEN
     ELSE
       IPROACTV(4,IPROC) = 3
     END IF
-  END IF 
+  END IF
   IPROC=IPROC+1
   IF (HTURB /= 'NONE')     IPROACTV(4,IPROC) = NDISSHTH
   IPROC=IPROC+1
@@ -744,29 +744,29 @@ IF (LBU_RTH) THEN
   IF (HCLOUD /= 'NONE')     IPROACTV(4,IPROC) = NNEGATH
   IPROC=IPROC+1
   IF (HCLOUD(1:3) == 'ICE' .OR. HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO' ) &
-      IPROACTV(4,IPROC) = NHENUTH 
+      IPROACTV(4,IPROC) = NHENUTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NHONTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NHONTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NSFRTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NSFRTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDEPSTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDEPSTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDEPGTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDEPGTH
   IPROC=IPROC+1
   IF (((HCLOUD(1:3) == 'ICE') .AND. LWARM) .OR. ((HCLOUD == 'C2R2' &
    .OR. HCLOUD == 'KHKO') .AND. LRAIN) .OR. HCLOUD(1:3) == 'KES')             &
-        IPROACTV(4,IPROC) = NREVATH 
+        IPROACTV(4,IPROC) = NREVATH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NRIMTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NRIMTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NACCTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NACCTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NCFRZTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NCFRZTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NWETGTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NWETGTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDRYGTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NDRYGTH
   IPROC=IPROC+1
   IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NGMLTTH
   IPROC=IPROC+1
@@ -774,11 +774,11 @@ IF (LBU_RTH) THEN
   IPROC=IPROC+1
   IF (HCLOUD == 'ICE4') IPROACTV(4,IPROC) = NHMLTTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NIMLTTH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NIMLTTH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NBERFITH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NBERFITH
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NCDEPITH 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(4,IPROC) = NCDEPITH
   IPROC=IPROC+1
   IF (HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO' .OR. HCLOUD(1:3) == 'KES' .OR.   &
       HCLOUD == 'REVE')   IPROACTV(4,IPROC) = NCONDTH
@@ -865,7 +865,7 @@ IF (LBU_RTH) THEN
   CBUACTION(4,1) = 'IG'
   CBUACTION(4,2) = 'CC'
   CBUACTION(4,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(4,JJ) = ADJUSTL( ADJUSTR( YWORK2(4,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(4) ) )
@@ -876,19 +876,19 @@ END IF
 !                        Budget of RTKE
 IF (LBU_RTKE) THEN
   IPROC=4
-  IPROACTV(5,IPROC) = NASSETKE 
+  IPROACTV(5,IPROC) = NASSETKE
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &        
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(5,IPROC) = NADVTKE
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &       
-     IPROACTV(5,IPROC) = NADVXTKE 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(5,IPROC) = NADVXTKE
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(5,IPROC) = NADVYTKE 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(5,IPROC) = NADVYTKE
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &      
-     IPROACTV(5,IPROC) = NADVZTKE 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(5,IPROC) = NADVZTKE
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(5,IPROC)  = NFRCTKE
   IPROC=IPROC+1
@@ -908,13 +908,13 @@ IF (LBU_RTKE) THEN
   IPROC=IPROC+1
   IF( ODRAGTREE ) IPROACTV(5,IPROC)  = NDRAGTKE
   IPROC=IPROC+1
-  IPROACTV(5,IPROC) = NDPTKE 
+  IPROACTV(5,IPROC) = NDPTKE
   IPROC=IPROC+1
-  IPROACTV(5,IPROC) = NTPTKE  
+  IPROACTV(5,IPROC) = NTPTKE
   IPROC=IPROC+1
-  IPROACTV(5,IPROC) = NDISSTKE 
-  IPROC=IPROC+1 
-  IPROACTV(5,IPROC) = NTRTKE  
+  IPROACTV(5,IPROC) = NDISSTKE
+  IPROC=IPROC+1
+  IPROACTV(5,IPROC) = NTRTKE
 !
   YWORK2(5,1) = 'INIF_'
   YWORK2(5,2) = 'ENDF_'
@@ -952,7 +952,7 @@ IF (LBU_RTKE) THEN
   CBUACTION(5,1) = 'IG'
   CBUACTION(5,2) = 'CC'
   CBUACTION(5,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(5,JJ) = ADJUSTL( ADJUSTR( YWORK2(5,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(5) ) )
@@ -964,28 +964,28 @@ END IF
 IF (LBU_RRV) THEN
   IPROC=4
   IPROACTV(6,IPROC) = NASSERV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(6,IPROC) = NNESTRV
-  IPROC=IPROC+1 
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &          
+  IPROC=IPROC+1
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(6,IPROC) = NADVRV
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(6,IPROC) = NADVXRV 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(6,IPROC) = NADVXRV
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &      
-     IPROACTV(6,IPROC) = NADVYRV 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(6,IPROC) = NADVYRV
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &     
-     IPROACTV(6,IPROC) = NADVZRV 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(6,IPROC) = NADVZRV
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(6,IPROC)  = NFRCRV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF( ONUDGING ) IPROACTV(6,IPROC)  = NNUDRV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( ONUMDIFTH ) IPROACTV(6,IPROC) = NDIFRV
-  IPROC=IPROC+1 
-  IF ( OHORELAX_RV .OR. OVE_RELAX ) THEN  
+  IPROC=IPROC+1
+  IF ( OHORELAX_RV .OR. OVE_RELAX ) THEN
     IPROACTV(6,IPROC) = NRELRV
   ELSE
     IF(OVE_RELAX .OR. OHORELAX_UVWTH .OR. OHORELAX_RV .OR.                 &
@@ -996,11 +996,11 @@ IF (LBU_RRV) THEN
       IPROACTV(6,IPROC) = 3
     END IF
   END IF
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( HDCONV /= 'NONE' .OR. HSCONV == 'KAFR') IPROACTV(6,IPROC) = NDCONVRV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( HTURB /= 'NONE' ) IPROACTV(6,IPROC) = NVTURBRV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
     IPROACTV(6,IPROC) = NHTURBRV
   ELSE
@@ -1009,26 +1009,26 @@ IF (LBU_RRV) THEN
     ELSE
       IPROACTV(6,IPROC) = 3
     END IF
-  END IF 
-  IPROC=IPROC+1 
+  END IF
+  IPROC=IPROC+1
   IF ( HSCONV == 'EDKF' ) IPROACTV(6,IPROC) = NMAFLRV
-  IPROC=IPROC+1 
+  IPROC=IPROC+1
   IF ( HCLOUD /= 'NONE' ) IPROACTV(6,IPROC) = NNEGARV
-  IPROC=IPROC+1   
+  IPROC=IPROC+1
   IF (HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO' .OR. HCLOUD(1:3) == 'ICE')  &
         IPROACTV(6,IPROC) = NHENURV
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NDEPSRV 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NDEPSRV
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NDEPGRV 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NDEPGRV
   IPROC=IPROC+1
   IF (HCLOUD(1:3) == 'KES' .OR. ((HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO') .AND. LRAIN) .OR. &
-      ((HCLOUD(1:3) == 'ICE') .AND. LWARM)) IPROACTV(6,IPROC) = NREVARV 
+      ((HCLOUD(1:3) == 'ICE') .AND. LWARM)) IPROACTV(6,IPROC) = NREVARV
   IPROC=IPROC+1
   IF (HCLOUD(1:3) == 'KES'.OR. HCLOUD == 'REVE' .OR. &
       HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO' ) IPROACTV(6,IPROC) = NCONDRV
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NCDEPIRV 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(6,IPROC) = NCDEPIRV
   IPROC=IPROC+1
 !
   YWORK2(6,1) = 'INIF_'
@@ -1083,7 +1083,7 @@ IF (LBU_RRV) THEN
   CBUACTION(6,1) = 'IG'
   CBUACTION(6,2) = 'CC'
   CBUACTION(6,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(6,JJ) = ADJUSTL( ADJUSTR( YWORK2(6,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(6) ) )
@@ -1094,21 +1094,21 @@ END IF
 !                        Budget of RRC
 IF (LBU_RRC) THEN
   IPROC=4
-  IPROACTV(7,IPROC) = NASSERC 
+  IPROACTV(7,IPROC) = NASSERC
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(7,IPROC) = NNESTRC
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &      
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(7,IPROC) = NADVRC
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(7,IPROC) = NADVXRC 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(7,IPROC) = NADVXRC
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(7,IPROC) = NADVYRC 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(7,IPROC) = NADVYRC
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &           
-     IPROACTV(7,IPROC) = NADVZRC 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(7,IPROC) = NADVZRC
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(7,IPROC)  = NFRCRC
   IPROC=IPROC+1
@@ -1132,13 +1132,13 @@ IF (LBU_RRC) THEN
   IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
     IPROACTV(7,IPROC) = NHTURBRC
-  ELSE 
+  ELSE
     IF ( HTURB /= 'NONE' ) THEN
       IPROACTV(7,IPROC) = 4
     ELSE
       IPROACTV(7,IPROC) = 3
     END IF
-  END IF 
+  END IF
   IPROC=IPROC+1
   IF( HCLOUD /= 'NONE' ) IPROACTV(7,IPROC)  = NNEGARC
   IPROC=IPROC+1
@@ -1245,7 +1245,7 @@ IF (LBU_RRC) THEN
   CBUACTION(7,1) = 'IG'
   CBUACTION(7,2) = 'CC'
   CBUACTION(7,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(7,JJ) = ADJUSTL( ADJUSTR( YWORK2(7,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(7) ) )
@@ -1256,21 +1256,21 @@ END IF
 !                        Budget of RRR
 IF (LBU_RRR) THEN
   IPROC=4
-  IPROACTV(8,IPROC) = NASSERR 
+  IPROACTV(8,IPROC) = NASSERR
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(8,IPROC) = NNESTRR
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &        
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(8,IPROC) = NADVRR
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(8,IPROC) = NADVXRR 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(8,IPROC) = NADVXRR
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(8,IPROC) = NADVYRR 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(8,IPROC) = NADVYRR
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &        
-     IPROACTV(8,IPROC) = NADVZRR 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(8,IPROC) = NADVZRR
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(8,IPROC)  = NFRCRR
   IPROC=IPROC+1
@@ -1290,39 +1290,39 @@ IF (LBU_RRR) THEN
   IPROC=IPROC+1
   IF ( HCLOUD /= 'NONE' ) IPROACTV(8,IPROC) = NNEGARR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NSEDIRR 
+  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NSEDIRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NACCRRR 
+  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NACCRRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NAUTORR 
+  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NAUTORR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NREVARR 
+  IF (HCLOUD(1:3) == 'KES' )   IPROACTV(8,IPROC) = NREVARR
   IPROC=IPROC+1
 !
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NSFRRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NSFRRR
   IPROC=IPROC+1
   IF ((HCLOUD(1:3) == 'ICE' ) .AND. LWARM) &
                                                IPROACTV(8,IPROC) = NAUTORR
   IPROC=IPROC+1
   IF ((HCLOUD(1:3) == 'ICE' ) .AND. LWARM) &
-                                               IPROACTV(8,IPROC) = NACCRRR 
+                                               IPROACTV(8,IPROC) = NACCRRR
   IPROC=IPROC+1
   IF ((HCLOUD(1:3) == 'ICE' ) .AND. LWARM) &
-                                               IPROACTV(8,IPROC) = NREVARR 
+                                               IPROACTV(8,IPROC) = NREVARR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NACCRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NACCRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NCFRZRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NCFRZRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NWETGRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NWETGRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NDRYGRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NDRYGRR
   IPROC=IPROC+1
-  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NGMLTRR 
+  IF (HCLOUD(1:3) == 'ICE') IPROACTV(8,IPROC) = NGMLTRR
   IPROC=IPROC+1
-  IF (HCLOUD == 'ICE4') IPROACTV(8,IPROC) = NWETHRR 
+  IF (HCLOUD == 'ICE4') IPROACTV(8,IPROC) = NWETHRR
   IPROC=IPROC+1
-  IF (HCLOUD == 'ICE4') IPROACTV(8,IPROC) = NHMLTRR 
+  IF (HCLOUD == 'ICE4') IPROACTV(8,IPROC) = NHMLTRR
   IPROC=IPROC+1
   IF ((HCLOUD == 'C2R2' .OR. HCLOUD == 'KHKO') .AND. LRAIN)  IPROACTV(8,IPROC) = NAUTORR
   IPROC=IPROC+1
@@ -1402,7 +1402,7 @@ IF (LBU_RRR) THEN
   CBUACTION(8,1) = 'IG'
   CBUACTION(8,2) = 'CC'
   CBUACTION(8,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(8,JJ) = ADJUSTL( ADJUSTR( YWORK2(8,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(8) ) )
@@ -1413,21 +1413,21 @@ END IF
 !                        Budget of RRI
 IF (LBU_RRI) THEN
   IPROC=4
-  IPROACTV(9,IPROC) = NASSERI 
+  IPROACTV(9,IPROC) = NASSERI
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(9,IPROC) = NNESTRI
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &          
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(9,IPROC) = NADVRI
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &           
-     IPROACTV(9,IPROC) = NADVXRI 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(9,IPROC) = NADVXRI
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &           
-     IPROACTV(9,IPROC) = NADVYRI 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(9,IPROC) = NADVYRI
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &         
-     IPROACTV(9,IPROC) = NADVZRI 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(9,IPROC) = NADVZRI
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(9,IPROC)  = NFRCRI
   IPROC=IPROC+1
@@ -1451,13 +1451,13 @@ IF (LBU_RRI) THEN
   IPROC=IPROC+1
   IF ( HTURB /= 'NONE' .AND. HTURBDIM == '3DIM' ) THEN
     IPROACTV(9,IPROC) = NHTURBRI
-  ELSE 
+  ELSE
     IF ( HTURB /= 'NONE' ) THEN
       IPROACTV(9,IPROC) = 4
     ELSE
       IPROACTV(9,IPROC) = 3
     END IF
-  END IF 
+  END IF
   IPROC=IPROC+1
   IF( HCLOUD /= 'NONE' ) IPROACTV(9,IPROC) = NNEGARI
   IPROC=IPROC+1
@@ -1546,7 +1546,7 @@ IF (LBU_RRI) THEN
   CBUACTION(9,1) = 'IG'
   CBUACTION(9,2) = 'CC'
   CBUACTION(9,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(9,JJ) = ADJUSTL( ADJUSTR( YWORK2(9,JJ) ) // &
                                 ADJUSTL( YEND_COMMENT(9) ) )
@@ -1557,21 +1557,21 @@ END IF
 !                        Budget of RRS
 IF (LBU_RRS) THEN
   IPROC=4
-  IPROACTV(10,IPROC) = NASSERS 
+  IPROACTV(10,IPROC) = NASSERS
   IPROC=  IPROC+1
   IF( NMODEL>1 ) IPROACTV(10,IPROC) = NNESTRS
   IPROC=  IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &          
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(10,IPROC) = NADVRS
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &         
-     IPROACTV(10,IPROC) = NADVXRS 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(10,IPROC) = NADVXRS
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &         
-     IPROACTV(10,IPROC) = NADVYRS 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(10,IPROC) = NADVYRS
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &         
-     IPROACTV(10,IPROC) = NADVZRS 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(10,IPROC) = NADVZRS
   IPROC=  IPROC+1
   IF( LFORCING )  IPROACTV(10,IPROC)  = NFRCRS
   IPROC=  IPROC+1
@@ -1662,7 +1662,7 @@ IF (LBU_RRS) THEN
   CBUACTION(10,1) = 'IG'
   CBUACTION(10,2) = 'CC'
   CBUACTION(10,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(10,JJ) = ADJUSTL( ADJUSTR( YWORK2(10,JJ) ) // &
                                  ADJUSTL( YEND_COMMENT(10) ) )
@@ -1677,17 +1677,17 @@ IF (LBU_RRG) THEN
   IPROC=IPROC+1
   IF( NMODEL>1 ) IPROACTV(11,IPROC) = NNESTRG
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &         
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(11,IPROC) = NADVRG
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(11,IPROC) = NADVXRG 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(11,IPROC) = NADVXRG
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &            
-     IPROACTV(11,IPROC) = NADVYRG 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(11,IPROC) = NADVYRG
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &              
-     IPROACTV(11,IPROC) = NADVZRG 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(11,IPROC) = NADVZRG
   IPROC=IPROC+1
   IF( LFORCING ) IPROACTV(11,IPROC)  = NFRCRG
   IPROC=IPROC+1
@@ -1782,7 +1782,7 @@ IF (LBU_RRG) THEN
   CBUACTION(11,1) = 'IG'
   CBUACTION(11,2) = 'CC'
   CBUACTION(11,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(11,JJ) = ADJUSTL( ADJUSTR( YWORK2(11,JJ) ) // &
                                  ADJUSTL( YEND_COMMENT(11) ) )
@@ -1793,36 +1793,36 @@ END IF
 !                        Budget of RRH
 IF (LBU_RRH) THEN
   IPROC=4
-  IPROACTV(12,IPROC) = NASSERH 
+  IPROACTV(12,IPROC) = NASSERH
   IPROC=IPROC+1
   IF( NMODEL>1 ) THEN
-    IPROACTV(12,IPROC) = NNESTRH 
+    IPROACTV(12,IPROC) = NNESTRH
   ELSE
     IPROACTV(12,IPROC) = 3
   END IF
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &          
+  IF ( HMET_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(12,IPROC) = NADVRH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(12,IPROC) = NADVXRH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12,IPROC) = NADVXRH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &       
-     IPROACTV(12,IPROC) = NADVYRH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12,IPROC) = NADVYRH
   IPROC=IPROC+1
-  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &           
-     IPROACTV(12,IPROC) = NADVZRH 
+  IF ( HMET_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12,IPROC) = NADVZRH
   IPROC=IPROC+1
    IF( LFORCING ) THEN
     IPROACTV(12,IPROC)  = NFRCRH
   ELSE
     IPROACTV(12,IPROC)  = 3
-  END IF 
+  END IF
   IPROC=IPROC+1
   IF( ONUMDIFTH ) THEN
-    IPROACTV(12,IPROC) = NDIFRH 
+    IPROACTV(12,IPROC) = NDIFRH
   ELSE
-    IPROACTV(12,IPROC) = 3    
+    IPROACTV(12,IPROC) = 3
   END IF
   IPROC=IPROC+1
   IF ( OHORELAX_RH ) THEN
@@ -1838,9 +1838,9 @@ IF (LBU_RRH) THEN
   END IF
   IPROC=IPROC+1
   IF( HCLOUD /= 'NONE' ) THEN
-    IPROACTV(12,IPROC) = NNEGARH 
+    IPROACTV(12,IPROC) = NNEGARH
   ELSE
-    IPROACTV(12,IPROC) = 3    
+    IPROACTV(12,IPROC) = 3
   END IF
   IPROC=IPROC+1
   IF( HCLOUD == 'ICE4') IPROACTV(12,IPROC) = NWETGRH
@@ -1889,7 +1889,7 @@ IF (LBU_RRH) THEN
   CBUACTION(12,1) = 'IG'
   CBUACTION(12,2) = 'CC'
   CBUACTION(12,3) = 'ES'
-!  
+!
   DO JJ=1,3
     CBUCOMMENT(12,JJ) = ADJUSTL( ADJUSTR( YWORK2(12,JJ) ) // &
                                  ADJUSTL( YEND_COMMENT(12) ) )
@@ -1903,21 +1903,21 @@ IF (LBU_RSV) THEN
   IBUPROCNBR_SV_MAX = 0 ! initialize the Max nunmber of processes for the SVs
   DO JSV = 1,KSV
     IPROC=4
-    IPROACTV(12+JSV,IPROC) = NASSESV 
+    IPROACTV(12+JSV,IPROC) = NASSESV
     IPROC=IPROC+1
     IF( NMODEL>1 ) IPROACTV(12+JSV,IPROC) = NNESTSV
     IPROC=IPROC+1
-    IF ( HSV_ADV_SCHEME(1:3) == 'PPM' ) &       
+    IF ( HSV_ADV_SCHEME(1:3) == 'PPM' ) &
      IPROACTV(12+JSV,IPROC) = NADVSV
     IPROC=IPROC+1
-    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(12+JSV,IPROC) = NADVXSV 
+    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12+JSV,IPROC) = NADVXSV
     IPROC=IPROC+1
-    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(12+JSV,IPROC) = NADVYSV 
+    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12+JSV,IPROC) = NADVYSV
     IPROC=IPROC+1
-    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &          
-     IPROACTV(12+JSV,IPROC) = NADVZSV 
+    IF ( HSV_ADV_SCHEME(1:3) /= 'PPM' ) &
+     IPROACTV(12+JSV,IPROC) = NADVZSV
     IPROC=IPROC+1
     IF( LFORCING ) IPROACTV(12+JSV,IPROC)  = NFRCSV
     IPROC=IPROC+1
@@ -1948,7 +1948,7 @@ IF (LBU_RSV) THEN
       ELSE
         IPROACTV(12+JSV,IPROC) = 3
       END IF
-    END IF 
+    END IF
     IPROC=IPROC+1
     IF ( HSCONV == 'EDKF' ) IPROACTV(12+JSV,IPROC)= NMAFLSV
     IPROC=IPROC+1
@@ -1995,7 +1995,7 @@ IF (LBU_RSV) THEN
     CBUACTION(12+JSV,1) = 'IG'
     CBUACTION(12+JSV,2) = 'CC'
     CBUACTION(12+JSV,3) = 'ES'
-!  
+!
     DO JJ=1,3
       CBUCOMMENT(12+JSV,JJ) = ADJUSTL( ADJUSTR( YWORK2(12+JSV,JJ) ) // &
                                        ADJUSTL( YEND_COMMENT(12+JSV) ) )
@@ -2005,7 +2005,7 @@ IF (LBU_RSV) THEN
 END IF
 
 !-------------------------------------------------------------------------------
-!*       4.    COMPUTE THE INCREMENT BETWEEN TWO ACTIVE SOURCES 
+!*       4.    COMPUTE THE INCREMENT BETWEEN TWO ACTIVE SOURCES
 !              ------------------------------------------------
 !
 NBUINC(:,:) = 1
@@ -2014,12 +2014,12 @@ DO JI = 1, JPBUMAX
     DO JK = JJ+1,JPBUPROMAX
       IF ( IPROACTV(JI,JK) /= 3 ) EXIT
       NBUINC(JI,JJ) = NBUINC(JI,JJ) +1
-    END DO 
+    END DO
   END DO
 END DO
 !
 !-------------------------------------------------------------------------------
-!*       5.    COMPUTE PROCESSES ACTIONS AND NAMES OF BUDGET OUTPUT ARRAYS 
+!*       5.    COMPUTE PROCESSES ACTIONS AND NAMES OF BUDGET OUTPUT ARRAYS
 !              -----------------------------------------------------------
 !
 DO JI=1,JPBUMAX                                ! loop on the allowed budgets
@@ -2032,10 +2032,10 @@ DO JI=1,JPBUMAX                                ! loop on the allowed budgets
     WRITE(UNIT=KLUOUT,FMT= '("Error in budget specification of ",A7,/," &
     & The first source either is the first element of a group of sources or &
     & is not considered")')  YEND_COMMENT(JI)
-    WRITE(UNIT=KLUOUT,FMT= '("change this namelist element ")')  
+    WRITE(UNIT=KLUOUT,FMT= '("change this namelist element ")')
     GERROR = .TRUE.
   END IF
-!    
+!
   DO JJ=4,JPBUPROMAX                           ! loop on the allowed processes
     IF (IPROACTV(JI,JJ) == 0) THEN
       IF(IPROACTV(JI,JJ+NBUINC(JI,JJ)) == 0) THEN
@@ -2271,7 +2271,7 @@ USE MODD_NSV, ONLY : NSV_USER, NSV_C2R2BEG, NSV_C2R2END, &
       IPROACTV(12+JSV,ILAST_PROC_NBR) = 1
     END SELECT
     !
-  ELSEIF (JSV >= NSV_C2R2BEG .AND. JSV <= NSV_C2R2END) THEN  
+  ELSEIF (JSV >= NSV_C2R2BEG .AND. JSV <= NSV_C2R2END) THEN
     ! C2R2 or KHKO Case
     SELECT CASE(JSV-NSV_C2R2BEG+1)
     CASE (1)                               ! Concentration of activated nuclei
@@ -2524,7 +2524,7 @@ USE MODD_NSV, ONLY : NSV_USER, NSV_C2R2BEG, NSV_C2R2END, &
       ILAST_PROC_NBR = ILAST_PROC_NBR + 1
       YWORK2(12+JSV,ILAST_PROC_NBR)= 'CHEM_'
       IPROACTV(12+JSV,ILAST_PROC_NBR) = NCHEMSV
-    
+
   END IF
   !
   IF (LHOOK) CALL DR_HOOK('INI_BUDGET:BUDGET_OTHERPROC_SV',1,ZHOOK_HANDLE)
