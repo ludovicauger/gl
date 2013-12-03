@@ -1,18 +1,27 @@
 SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
-          &       PTS, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
+          &       PTN,PTS, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
 
 !     ------------------------------------------------------------------
 !           Computes the surface fluxes for the temperature, 
 !             vapor and  horizontal components of the wind  
 !                         in ideal cases
+!           Computes also a skin temperature consistent with the surface flux 
 !     ------------------------------------------------------------------
+
+!       Original : Yves Bouteloup
+!             
+!              modified by E. Bazile 18/07/2013 Ustar and Ts forcing
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMRIP   , ONLY : RSTATI
 USE YOMLSFORC, ONLY : NT_SH_ADV_TIME,NSH_FORC_DEB,NSH_FORC_NUM, &
-                    & NT_LH_ADV_TIME,NLH_FORC_DEB,NLH_FORC_NUM,RZ0_FORC  
+                    & NT_LH_ADV_TIME,NLH_FORC_DEB,NLH_FORC_NUM, &
+                    & RZ0_FORC, &
+                    & NT_US_ADV_TIME,NUS_FORC_DEB, NUS_FORC_NUM, &
+                    & NT_TS_ADV_TIME,NTS_FORC_DEB, NTS_FORC_NUM, &
+                    & LMUSCLFA,IMUSCLFA
 USE YOMPHYDS , ONLY : NSFORC
 
 USE YOMCST   , ONLY : RG, RD, RV, RPI, RCPD, RLVTT, RALPD, RALPS, RALPW, &
@@ -32,7 +41,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON)   ! Surface temperature 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTN(KLON)   ! PT(KLEV) in APLPAR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHETAS(KLON)  ! ThetaV en surface
 LOGICAL           ,INTENT(IN)    :: LDAROME
 
@@ -46,21 +56,90 @@ INTEGER(KIND=JPIM) :: JLON ,JT, IINDA, IINDB, JITER
 REAL(KIND=JPRB) :: ZA, ZB, ZEPS, ZINT, ZWIND(KLON), ZZ(KLON), ZZ0(KLON)
 REAL(KIND=JPRB) :: ZUSTAR(KLON),ZLMO(KLON),ZRS(KLON),ZQS(KLON),ZQ0(KLON),ZE0(KLON),ZLH(KLON)
 
+REAL(KIND=JPRB) :: ZSFBUO(KLON)   ! Buoyancy flux 
+REAL(KIND=JPRB) :: ZVP1,ZVP2,ZVP3,ZVPT0,ZVS,ZMAV  ! Constants for Stevens case (to convert 
+                                         ! buoyancy flux into latent and sensible heat flux
+                                         
+REAL(KIND=JPRB) :: ZE1,ZEP2,ZSFC,ZSFC_AIR,ZHFX,ZQFX
+REAL(KIND=JPRB), SAVE :: ZSKT=288._JPRB
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA,ZUNDEF
 
 !     ------------------------------------------------------------------
 #include "fcttrm.func.h"
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+! Lecture de la Ts prescrite utile pour calculer sigma*Ts**4
+    IF (NTS_FORC_NUM > 0 ) THEN
+      DO JLON=KIDIA,KFDIA
+         PTS(JLON)=PSFORC(JLON,NTS_FORC_DEB+NTS_FORC_NUM-1)
+      ENDDO
+      IINDA = 1
+      IINDB = 1
+      DO JT=2,NTS_FORC_NUM
+         !!! Compute tendency for RSTATI (current time) in between 
+         !!! NT_TS_ADV_TIME(JT-1) and NT_TS_ADV_TIME(JT)
+         IF (  NT_TS_ADV_TIME(JT)>=INT(RSTATI)) THEN
+            IINDA = NTS_FORC_DEB + JT-2
+            IINDB = NTS_FORC_DEB + JT-1
+            ZINT=REAL(NT_TS_ADV_TIME(JT),JPRB)-REAL(NT_TS_ADV_TIME(JT-1),JPRB)
+            DO JLON=KIDIA,KFDIA
+              ZA = ( PSFORC(JLON,IINDB)-PSFORC(JLON,IINDA) )/ZINT
+              ZB = PSFORC(JLON,IINDA)
+              PTS(JLON) = ZA*(RSTATI-REAL(NT_TS_ADV_TIME(JT-1),JPRB))+ZB
+            ENDDO
+            EXIT
+         ENDIF
+      ENDDO
+    ENDIF ! fin de ts 
 
+IF (NLH_FORC_NUM<0) THEN  ! Buoyancy forcing only one surface flux to be split into SH and LH
+
+! Constants initialization
+   
+    ZVP1=0.6112_JPRB
+    ZVP2=17.67_JPRB
+    ZVP3=29.65_JPRB
+    ZVPT0=273.15_JPRB
+    ZVS=0.01_JPRB
+    ZMAV=0.9_JPRB
+    ZEP2 = RD/RV
+    
+! Surface forcing via buoyancy flux, to convert to sensible and latent heat flux
+!  For Stevens case 
+    ZDELTA=0
+    DO JLON=KIDIA,KFDIA
+       ZSFBUO(JLON) = PSFORC(JLON,NSH_FORC_DEB+NSH_FORC_NUM-1)
+       ZLH(JLON)    = FOLH (PTN(JLON),ZDELTA)
+    ENDDO
+! Presently no time modulation of surface buoyancy flux (only Stevens case)
+    
+! Computation of vapor saturation pressure
+
+    ZE1  = ZVP1*EXP(ZVP2*(ZSKT-ZVPT0)/(ZSKT-ZVP3)) 
+    ZSFC = ZEP2*ZE1/(100._JPRB-ZE1)
+    ZSFC_AIR = ZMAV*ZSFC
+    
+! Computation of flux 
+
+    ZQFX = ZVS*(ZSFC_AIR-PQS(1))
+    ZHFX = ZSFBUO(1)*PTN(1)/RG - 0.608_JPRB*PTN(1)*ZQFX
+    
+    ZHFX = PRHOA(1)*RCPD*ZHFX
+
+    PSFTH(:) = ZHFX
+
+    ZQFX = ZQFX * PRHOA(1) * ZLH(1)
+    PSFTQ(:) = ZQFX
+    
+ELSE  ! NLH_FORC_NUM>=0
 !  Sensible heat  ==> enthalpy flux
     ZDELTA=0
     DO JLON=KIDIA,KFDIA
        PSFTH(JLON) = PSFORC(JLON,NSH_FORC_DEB+NSH_FORC_NUM-1)
-       ZLH(JLON)   = FOLH (PTS(JLON),ZDELTA)
+       ZLH(JLON)   = FOLH (PTN(JLON),ZDELTA)
     ENDDO
 
     IINDA = 1
@@ -108,6 +187,8 @@ IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
       ENDIF
     ENDDO
 
+ENDIF  ! NLH_FORC_NUM<0
+
 !  Wind Forcing
 
 ZEPS = (RV-RD)/RD
@@ -128,20 +209,60 @@ WHERE (ZQS(:)/=0._JPRB) ZRS(:) = 1._JPRB/(1._JPRB/ZQS(:) - 1._JPRB)
 ZQ0(:) = PSFTH(:) / RCPD / PRHOA(:)
 ZE0(:) = PSFTQ(:)        / PRHOA(:) / ZLH(:)
 
-! Connection with meso-nh constants
-!remove comments on the following lines (+ use modules) to run 1d model properly
-
 ZUSTAR(:) = 0._JPRB
 ZUNDEF = 1.E+20_JPRB
 ZLMO(:) = ZUNDEF
 
-ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
-ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
+! Ustar forcing
+IF (NUS_FORC_NUM > 0 ) THEN
+   DO JLON=KIDIA,KFDIA
+      ZUSTAR(JLON)=PSFORC(JLON,NUS_FORC_DEB+NUS_FORC_NUM-1)
+   ENDDO
+   IINDA = 1
+   IINDB = 1
+   DO JT=2,NUS_FORC_NUM
+      !!! Compute tendency for RSTATI (current time) in between 
+      !!! NT_TS_ADV_TIME(JT-1) and NT_TS_ADV_TIME(JT)
+      IF (  NT_US_ADV_TIME(JT)>=INT(RSTATI)) THEN
+         IINDA = NUS_FORC_DEB + JT-2
+         IINDB = NUS_FORC_DEB + JT-1
+         ZINT=REAL(NT_US_ADV_TIME(JT),JPRB)-REAL(NT_US_ADV_TIME(JT-1),JPRB)
+         DO JLON=KIDIA,KFDIA
+            ZA = ( PSFORC(JLON,IINDB)-PSFORC(JLON,IINDA) )/ZINT
+            ZB = PSFORC(JLON,IINDA)
+            ZUSTAR(JLON) = ZA*(RSTATI-REAL(NT_US_ADV_TIME(JT-1),JPRB))+ZB
+         ENDDO
+         EXIT
+      ENDIF
+   ENDDO
+ELSE
+   ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+   ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
 
-DO JITER=1,10
-  ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
-  ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
-ENDDO
+   DO JITER=1,10
+      ZLMO  (:) = LMO  (ZUSTAR(:),PTHETAS(:),ZRS(:),ZQ0(:),ZE0(:))
+      ZUSTAR(:) = USTAR(ZWIND(:),ZZ(:),ZZ0(:),ZLMO(:))
+   ENDDO
+   ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01_JPRB )
+ENDIF !! Fin forcage ustar
+
+! Computation of skin temperature consistent with surface flux  
+
+ZHFX = PSFTH(1)/PRHOA(1)/RCPD
+ZSKT = PTN(1) + ZHFX/ZUSTAR(1)
+
+IF(LMUSCLFA) THEN 
+   CALL LFAECRR(IMUSCLFA,'SKT',ZSKT,1)
+   CALL LFAECRR(IMUSCLFA,'LHSF',PSFTQ(1),1)
+   CALL LFAECRR(IMUSCLFA,'SHSF',PSFTH(1),1)
+ENDIF   
+
+! Overwrite APLPAR surface temperature !
+IF (NTS_FORC_NUM==0) THEN
+   DO JLON=KIDIA,KFDIA
+      PTS(JLON)=ZSKT
+   ENDDO
+ENDIF
 
 ! Some conversion ...
 

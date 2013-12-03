@@ -1,6 +1,7 @@
 !     ------------------------------------------------------------------
 NAMELIST / NAMGFL / YQ_NL,YI_NL,YL_NL,YLCONV_NL,YICONV_NL,YRCONV_NL,YSCONV_NL,&
-                   &YIRAD_NL,YLRAD_NL,YS_NL,YR_NL,YG_NL,YH_NL,YTKE_NL,&
+                   &YIRAD_NL,YLRAD_NL,YS_NL,YR_NL,YG_NL,YH_NL,&
+                   &YTKE_NL,YEFB1_NL,YEFB2_NL,YEFB3_NL,&
                    &YA_NL,YO3_NL,YEXT_NL,NGFL_EXT,YCPF_NL,YSPF_NL,YSRC_NL,&
                    &YGHG_NL,NGHG,YGRG_NL,NGRG,YGRGTEND_NL,YAERO_NL,NAERO,YTRAC_NL,NTRAC,NCHEM,YCHEM_NL,&
                    &NACTAERO,LAEROSFC,LAERODIU,LCO2SFC,YCVGQ_NL,LFIRE,&

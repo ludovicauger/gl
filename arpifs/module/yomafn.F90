@@ -36,6 +36,9 @@ TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPRO
 TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
 TYPE(FULLPOS_TYPE) :: TFP_HL    ! atmospheric hail
 TYPE(FULLPOS_TYPE) :: TFP_TKE   ! turbulent kinetic energy
+TYPE(FULLPOS_TYPE) :: TFP_EFB1  ! first variable for EFB scheme
+TYPE(FULLPOS_TYPE) :: TFP_EFB2  ! second variable for EFB scheme
+TYPE(FULLPOS_TYPE) :: TFP_EFB3  ! third variable for EFB scheme
 TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_CLF   ! cloud fraction

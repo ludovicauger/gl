@@ -5,7 +5,8 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
   &PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,&
   &PGZ0HF , &
   &PU     , PV     , PT     , PQ     , PQI     , PQL   , &
-  &PQSN   , PQR    , PQG    , PECT   , PCP    , PCVGQ   , PR    , &
+  &PQSN   , PQR    , PQG    , PECT   , PEFB1   , PEFB2 , PEFB3 ,&
+  &PCP    , PCVGQ   , PR    , &
   &PPBLH  ,&
   &PSNS   , PALBNS , PRHONS ,&
   &PTP    , PTS    , PWL    , PWP    , PWPI    , PWS   , PWSI   ,&
@@ -27,7 +28,8 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
  & PFEVV  , PFTR   , PFLWSP , PFONTE , PALBH  ,&
  & PFGEL  , PFGELS , PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS,&
  & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN, PFPEVPSL,PFPEVPSN,PFPEVPCL,&
- & PFPEVPCN,PFTKE  , PGZ0   , PGZ0H  , PNEIJ  , PVEG   , PQS    ,&
+ & PFPEVPCN,PFTKE  , PFEFB1 , PFEFB2 , PFEFB3  ,PGZ0   , PGZ0H  , &
+ & PNEIJ  , PVEG   , PQS    ,&
  & PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , &
  & PCLCC  , PCAPE  , KCLPH  , PCLPH  , PUGST  , PVGST  ,&
@@ -36,16 +38,17 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMVERT  , ONLY : YRVETA   
+
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 USE YOMPHY   , ONLY : LCONDWT  ,LSNV  ,LSOLV, LRAYFM, LECT, LECTFL, &
-                   &LPROCLD,LVGSN
+                   &LPROCLD,LVGSN,LEFB
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMCT0   , ONLY : LECMWF, LAROME
 USE YOMCST   , ONLY : RPI, RG, RCPD, RKAPPA, RETV, RATM, RTT, &
                    &RLVTT, RCPV, RCW, RLSTT, RCS, RALPW, RBETW, &
                    &RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, &
                    &RGAMD, RV 
 USE YOMPHY0  , ONLY : VKARMN
+USE YOMCT0   , ONLY : LECMWF, LAROME
 USE YOMARPHY , ONLY : LMSE
 
 !     **** *WRITEMUSC* - Ecriture des resultats de la physique.
@@ -95,7 +98,8 @@ REAL(KIND=JPRB),INTENT(IN) :: PALPH(KLON,KLEV)  ,PDELP(KLON,KLEV)   ,PLNPR(KLON,
      &PRDELP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN) :: PU(KLON,KLEV)     ,PV(KLON,KLEV)      ,&
      &PT(KLON,KLEV)     ,PQ(KLON,KLEV)      ,&
-     &PECT(KLON,KLEV)   ,PCP(KLON,KLEV),&
+     &PECT(KLON,KLEV)   ,PEFB1(KLON,KLEV)   ,PEFB2(KLON,KLEV)   ,PEFB3(KLON,KLEV)   ,&
+     &PCP(KLON,KLEV),&
      &PCVGQ(KLON,KLEV)  ,&
      &PR(KLON,KLEV)      ,PQI(KLON,KLEV),&
      &PQL(KLON,KLEV)    ,PQR(KLON,KLEV), PQSN(KLON,KLEV), PQG(KLON,KLEV)
@@ -126,7 +130,8 @@ REAL(KIND=JPRB),INTENT(IN) :: PDIFCS(KLON,0:KLEV),PDIFTS(KLON,0:KLEV),&
 REAL(KIND=JPRB),INTENT(IN) :: PFPFPSL(KLON,0:KLEV), PFPFPSN(KLON,0:KLEV),&
   & PFPFPCL(KLON,0:KLEV),PFPFPCN(KLON,0:KLEV),&
   & PFPEVPSL(KLON,0:KLEV),PFPEVPSN(KLON,0:KLEV),&
-  & PFPEVPCL(KLON,0:KLEV),PFPEVPCN(KLON,0:KLEV), PFTKE(KLON,0:KLEV)
+  & PFPEVPCL(KLON,0:KLEV),PFPEVPCN(KLON,0:KLEV), PFTKE(KLON,0:KLEV),&
+  & PFEFB1(KLON,0:KLEV),PFEFB2(KLON,0:KLEV),PFEFB3(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN) :: PPBLH(KLON)
 REAL(KIND=JPRB),INTENT(IN) :: PSTRMU(KLON,0:KLEV),PSTRMV(KLON,0:KLEV),&
          & PFRMH (KLON,0:KLEV), PFRMQ(KLON,0:KLEV)
@@ -185,12 +190,14 @@ REAL(KIND=JPRB) :: zrrtotal(KLON,0:KLEV)
 REAL(KIND=JPRB) :: zwthetal(KLON,0:KLEV)
 REAL(KIND=JPRB) :: zwpqlp(KLON,0:KLEV),zwpqip(KLON,0:KLEV),zlwpqtp(KLON,0:KLEV)
 REAL(KIND=JPRB) :: zwpqps(KLON),ZLH(KLON,0:KLEV)
-REAL(KIND=JPRB) :: zzuv,zzuvb,zalpha,zbeta,zz
+REAL(KIND=JPRB) :: ZRI(KLON,0:KLEV),ZDTRAD(KLON,KLEV)
+REAL(KIND=JPRB) :: zzuv,zzuvb,zalpha,zbeta,zz,ZDPHI,ZZRTI,ZCIS,ZDTETA,ZSTA
 REAL(KIND=JPRB) :: zmean_sat_def(KLON),ztop(klon),zbase(klon),zhcla
 REAL(KIND=JPRB) :: znebmax(klon),zmaxfrac(klon)
 REAL(KIND=JPRB) :: zdeltapsg,thetae_bolton,thetaes_bolton,zval,zdelta,zt
 
 INTEGER(KIND=JPIM) :: JLEV,JLON,ILEV, IUSCM
+REAL(KIND=JPRB) :: ZThetabot(klon),ZRbot(klon),ZLCL(klon)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ecr1d.intfb.h"
@@ -273,7 +280,7 @@ do jlon=kidia,kfdia
    ztheta(jlon,klev+1)=theta(paprs(jlon,klev),pts(jlon))
    zthetav(jlon,klev+1)=thetav(paprs(jlon,klev),pts(jlon),pqs(jlon))
    zthetas(jlon)=ztheta(jlon,klev+1)
-   zthetavl(jlon,klev+1)=thetavl(paprs(jlon,klev),pts(jlon),pqs(jlon),zqc(jlon,klev))
+!   zthetavl(jlon,klev+1)=thetavl(paprs(jlon,klev),pts(jlon),pqs(jlon),zqc(jlon,klev))
    zelevation(jlon,klev+1)=0.
 enddo
 CALL WRSCMR(IUSCM,'THETA',ZTHETA,KLON,KLEV)
@@ -282,6 +289,19 @@ CALL WRSCMR(IUSCM,'THETAL_KE',ZTHETAL_KE,KLON,KLEV)
 CALL WRSCMR(IUSCM,'THETAL_BS',ZTHETAL_LES,KLON,KLEV)
 CALL WRSCMR(IUSCM,'THETAL',ZTHETAL,KLON,KLEV)
 CALL WRSCMR(IUSCM,'THETAVL',ZTHETAVL,KLON,KLEV)
+ZRI(:,:)=0._JPRB
+DO JLEV=KTDIA,KLEV-1
+DO JLON=KIDIA,KFDIA
+     ZDPHI=PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
+     ZZRTI=2.0_JPRB/(PR(JLON,JLEV)*PT(JLON,JLEV)+PR(JLON,JLEV+1)*PT(JLON,JLEV+1))
+     ZCIS=MAX(1.E-14_JPRB,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2+(PV(JLON,JLEV)-PV(JLON,JLEV+1))**2)
+     ZDTETA=PR(JLON,JLEV)*PT(JLON,JLEV)-PR(JLON,JLEV+1)*PT(JLON,JLEV+1)+RKAPPA*ZDPHI
+     ZSTA=ZDPHI*ZDTETA*ZZRTI
+     ZRI(JLON,JLEV)=ZSTA/ZCIS
+ENDDO
+ENDDO
+CALL WRSCMR(IUSCM,'ZRI',ZRI,KLON,KLEV+1)
+
 IF (LAROME) THEN
    CALL WRSCMR(IUSCM,'PECT',PECT,KLON,KLEV)
 ELSEIF (LECT) THEN
@@ -297,6 +317,11 @@ ELSEIF (LECT) THEN
      CALL WRSCMR(IUSCM,'PECT',ZECT,KLON,KLEV+1)
   ENDIF
 ENDIF
+IF (LEFB) THEN
+   CALL WRSCMR(IUSCM,'PEFB1',PEFB1,KLON,KLEV)
+   CALL WRSCMR(IUSCM,'PEFB2',PEFB2,KLON,KLEV)
+   CALL WRSCMR(IUSCM,'PEFB3',PEFB3,KLON,KLEV)
+ENDIF   
 IF (LCONDWT.OR.LECMWF.OR.LAROME) THEN
   CALL WRSCMR(IUSCM,'PQI',PQI,KLON,KLEV)
   CALL WRSCMR(IUSCM,'PQL',PQL,KLON,KLEV)
@@ -386,7 +411,14 @@ CALL ECR1D(IUSCM,'PCLON',PCLON,1,KLON)
 CALL ECR1D(IUSCM,'PSLON',PSLON,1,KLON)
 CALL WRSCMR(IUSCM,'PFRSO',PFRSO,KLON,KLEV+1)
 CALL WRSCMR(IUSCM,'PFRTH',PFRTH,KLON,KLEV+1)
-
+DO JLEV=1,KLEV
+    DO JLON=1,KLON
+      ZDTRAD(JLON,JLEV)= RG*PRDELP(JLON,JLEV)/PCP(JLON,JLEV)* &
+                         & (PFRSO(JLON,JLEV-1,1)+PFRTH(JLON,JLEV-1,1)- &
+                         & PFRSO(JLON,JLEV,1)+PFRTH(JLON,JLEV,1))
+    ENDDO
+ENDDO
+CALL WRSCMR(IUSCM,'ZDTRAD',ZDTRAD,KLON,KLEV)
 CALL ECR1D(IUSCM,'PTCLS',PTCLS,1,KLON)
 CALL ECR1D(IUSCM,'PUCLS',PUCLS,1,KLON)
 CALL ECR1D(IUSCM,'PVCLS',PVCLS,1,KLON)
@@ -415,9 +447,9 @@ CALL ECR1D(IUSCM,'PFCLL',PFCLL,1,KLON)
 CALL ECR1D(IUSCM,'PFCLN',PFCLN,1,KLON)
 CALL ECR1D(IUSCM,'PFCS',PFCS,1,KLON)
 CALL WRSCMR(IUSCM,'PNEB',PNEB,KLON,KLEV)
+CALL ECR1D(IUSCM,'PCLPH',PCLPH,1,KLON)
 IF (.NOT.LAROME) THEN 
    CALL WRSCMR(IUSCM,'PQSAT',PQSAT,KLON,KLEV)
-   CALL ECR1D(IUSCM,'PCLPH',PCLPH,1,KLON)
    CALL ECR1D(IUSCM,'PRHCLS',PRHCLS,1,KLON)
 ENDIF
 
@@ -466,6 +498,10 @@ CALL WRSCMR(IUSCM,'PFPLSN',PFPLSN,KLON,KLEV+1)
 IF (LAROME) THEN
    CALL WRSCMR(IUSCM,'PFPLSG',PFPLSG,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFPLSHL',PFPLSHL,KLON,KLEV+1)
+   zrrtotal(:,:)=PFPLSN(:,:)+PFPLSG(:,:)+PFPLSHL(:,:)
+   CALL WRSCMR(IUSCM,'PREC_SOL',zrrtotal,KLON,KLEV+1)
+   zrrtotal(:,:)=PFPLSL(:,:)
+   CALL WRSCMR(IUSCM,'PREC_LIQ',zrrtotal,KLON,KLEV+1)
    zrrtotal(:,:)=PFPLSL(:,:)+PFPLSN(:,:)+PFPLSG(:,:)+PFPLSHL(:,:)
    CALL WRSCMR(IUSCM,'PREC_TOT',zrrtotal,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PQICE',PQI,KLON,KLEV)
@@ -473,11 +509,28 @@ IF (LAROME) THEN
 ELSE
    CALL WRSCMR(IUSCM,'PFPLCL',PFPLCL,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFPLCN',PFPLCN,KLON,KLEV+1)
+   zrrtotal(:,:)=PFPLSN(:,:)+PFPLCN(:,:)
+   CALL WRSCMR(IUSCM,'PREC_SOL',zrrtotal,KLON,KLEV+1)
+   zrrtotal(:,:)=PFPLSL(:,:)+PFPLCL(:,:)
+   CALL WRSCMR(IUSCM,'PREC_LIQ',zrrtotal,KLON,KLEV+1)
    zrrtotal(:,:)=PFPLSL(:,:)+PFPLSN(:,:)+PFPLCL(:,:)+PFPLCN(:,:)
    CALL WRSCMR(IUSCM,'PREC_TOT',zrrtotal,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PQICE',PQICE,KLON,KLEV)
    CALL WRSCMR(IUSCM,'PQLI',PQLI,KLON,KLEV)
 ENDIF
+
+!  Paramters for EDMF intercomparison
+
+ZThetabot(:)=ztheta(:,klev)
+ZRbot(:)=PQ(:,klev)/(1._JPRB-PQ(:,klev))
+ZLCL(:)=(20._JPRB + (PT(:,klev)-273.15_JPRB)/5._JPRB)*(100._JPRB - PRH(:,klev))  
+
+CALL ECR1D(IUSCM,'THETABOT',ZThetabot,1,KLON)
+CALL ECR1D(IUSCM,'RBOT',ZRbot,1,KLON)
+CALL ECR1D(IUSCM,'LCL',ZLCL,1,KLON)
+
+! END Paramters for EDMF intercomparison
+
 CALL WRSCMR(IUSCM,'PRH',PRH,KLON,KLEV) ! relative humidity.
 CALL ECR1D(IUSCM,'PTS',PTS,1,KLON)
 CALL ECR1D(IUSCM,'PQS',PQS,1,KLON)
@@ -517,6 +570,11 @@ IF (.NOT.LAROME) THEN
    CALL WRSCMR(IUSCM,'PFPEVPCL',PFPEVPCL,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFPEVPCN',PFPEVPCN,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFTKE',PFTKE,KLON,KLEV+1)
+   IF (LEFB) THEN
+      CALL WRSCMR(IUSCM,'PFEFB1',PFEFB1,KLON,KLEV+1)
+      CALL WRSCMR(IUSCM,'PFEFB2',PFEFB2,KLON,KLEV+1)
+      CALL WRSCMR(IUSCM,'PFEFB3',PFEFB3,KLON,KLEV+1)
+   ENDIF   
    CALL WRSCMR(IUSCM,'PSTRCU',PSTRCU,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PSTRCV',PSTRCV,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PSTRDU',PSTRDU,KLON,KLEV+1)
@@ -527,7 +585,7 @@ IF (.NOT.LAROME) THEN
    CALL WRSCMR(IUSCM,'PFRMQ',PFRMQ,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'PFCHOZ',PFCHOZ,KLON,KLEV+1)
 ENDIF
-IF (.NOT.LMSE) THEN  
+IF ((.NOT.LMSE).AND.(LSOLV)) THEN  
   CALL ECR1D(IUSCM,'PCD',PCD,1,KLON)
   CALL ECR1D(IUSCM,'PCDN',PCDN,1,KLON)
   CALL ECR1D(IUSCM,'PCH',PCH,1,KLON)
@@ -574,10 +632,7 @@ IF (.NOT.LMSE) THEN
   CALL ECR1D(IUSCM,'PCAPE',PCAPE,1,KLON)
   CALL ECR1D(IUSCM,'PUGST',PUGST,1,KLON)
   CALL ECR1D(IUSCM,'PVGST',PVGST,1,KLON)
-  CALL LFAECRR(IUSCM,'VETAH',YRVETA%VETAH,KLEV+1)
-  CALL LFAECRR(IUSCM,'VETAF',YRVETA%VETAF,KLEV+2)
 ! * surface variables time T (ARPEGE style)
-
   CALL WRSCMR(IUSCM,'PTP',PTP,KLON,KCSS)
   CALL ECR1D(IUSCM,'PWL',PWL,1,KLON)
   CALL ECR1D(IUSCM,'PWP',PWP,1,KLON)
@@ -585,6 +640,8 @@ IF (.NOT.LMSE) THEN
   CALL ECR1D(IUSCM,'PWSI',PWSI,1,KLON)
   CALL ECR1D(IUSCM,'PWS',PWS,1,KLON)
 ENDIF
+CALL LFAECRR(IUSCM,'VETAH',YRVETA%VETAH,KLEV+1)
+CALL LFAECRR(IUSCM,'VETAF',YRVETA%VETAF,KLEV+2)
 IF (LSNV.OR.LVGSN) THEN
   CALL ECR1D(IUSCM,'PALBNS',PALBNS,1,KLON)
   CALL ECR1D(IUSCM,'PRHONS',PRHONS,1,KLON)
@@ -637,23 +694,22 @@ do jlon=kidia,kfdia
    ZLH(JLON,KLEV)=FOLH (PTS(JLON),ZDELTA)
 enddo
 CALL WRSCMR(IUSCM,'ZLH_flux',ZLH,KLON,KLEV+1)
-IF (LAROME) THEN
-   ! CAR AROME UTILISE CES TABLEAUX SANS DIVISER PAR RHO !
-   do jlon=kidia,kfdia
-      zustar(jlon)=(PSTRTU(jlon,klev)**2+PSTRTV(jlon,klev)**2)**0.25
+!
+!   Calcul de Upwp, Vpwp et ZUSTAR
+do jlon=kidia,kfdia
+   zupwp(jlon,0)=0._JPRB
+   zvpwp(jlon,0)=0._JPRB
+   do jlev=1,klev
+      zupwp(jlon,jlev)=-PSTRTU(jlon,jlev)/zrhoflux(jlon,jlev)
+      zvpwp(jlon,jlev)=-PSTRTV(jlon,jlev)/zrhoflux(jlon,jlev)
    enddo
-ELSE
-   do jlon=kidia,kfdia
-      zupwp(jlon,0)=0._JPRB
-      zvpwp(jlon,0)=0._JPRB
-      do jlev=1,klev
-         zupwp(jlon,jlev)=-PSTRTU(jlon,jlev)/zrhoflux(jlon,jlev)
-         zvpwp(jlon,jlev)=-PSTRTV(jlon,jlev)/zrhoflux(jlon,jlev)
-      enddo
-      zustar(jlon)=(zupwp(jlon,klev)**2+zvpwp(jlon,klev)**2)**0.25
-   enddo
-   CALL WRSCMR(IUSCM,'ZUPWP_tur',zupwp,KLON,KLEV+1)
-   CALL WRSCMR(IUSCM,'ZVPWP_tur',zvpwp,KLON,KLEV+1)
+   zustar(jlon)=(zupwp(jlon,klev)**2+zvpwp(jlon,klev)**2)**0.25
+enddo
+CALL WRSCMR(IUSCM,'ZUPWP_tur',zupwp,KLON,KLEV+1)
+CALL WRSCMR(IUSCM,'ZVPWP_tur',zvpwp,KLON,KLEV+1)
+CALL ECR1D(IUSCM,'ZUSTAR',zustar,1,KLON)
+
+IF (.NOT.LAROME) THEN
    do jlon=kidia,kfdia
       zupwp(jlon,0)=0._JPRB
       zvpwp(jlon,0)=0._JPRB
@@ -670,10 +726,7 @@ ELSE
    endif
    enddo
    CALL ECR1D(IUSCM,'ZLMO',zlmo,1,KLON)
-ENDIF
-CALL ECR1D(IUSCM,'ZUSTAR',zustar,1,KLON)
 
-IF (.NOT.LAROME) THEN
    !! Part Turbulente 
    do jlon=kidia,kfdia
    zwpqp(jlon,0)=0._JPRB
@@ -916,7 +969,8 @@ do jlon=kidia,kfdia
    zmaxfrac(jlon)=0._JPRB
    do jlev=klev,ktdia,-1
       if(pneb(jlon,jlev) > 0.01_JPRB .and. &
-     &  ((paphif(jlon,jlev)/rg) < 5000._JPRB)) then
+     &  ((paphif(jlon,jlev)/rg) < 5000._JPRB) .and. &
+     &  ((paphif(jlon,jlev)/rg) > 50._JPRB)) then 
         ztop(jlon)=paphif(jlon,jlev)/rg
       endif
       if ((pneb(jlon,jlev) > znebmax(jlon)).and. &
@@ -926,7 +980,8 @@ do jlon=kidia,kfdia
       endif
    enddo
    do jlev=ktdia,klev
-      if(pneb(jlon,jlev) > 0.01_JPRB) then 
+      if(pneb(jlon,jlev) > 0.01_JPRB .and. &
+     &  ((paphif(jlon,jlev)/rg) > 50._JPRB)) then 
         zbase(jlon)=paphif(jlon,jlev)/rg
       endif
    enddo
@@ -934,6 +989,7 @@ enddo
 CALL ECR1D(IUSCM,'ZCLDTOP',ztop,1,KLON) 
 CALL ECR1D(IUSCM,'ZCLDBAS',zbase,1,KLON) 
 CALL ECR1D(IUSCM,'ZMAXFRAC',zmaxfrac,1,KLON) 
+CALL ECR1D(IUSCM,'ZNEBMAX',znebmax,1,KLON) 
 
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITEMUSC

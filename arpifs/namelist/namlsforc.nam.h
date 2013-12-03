@@ -1,6 +1,7 @@
 !    ------------------------------------------------------------------
 NAMELIST/NAMLSFORC/                                                            &
- & LGEOST_UV_FRC, RCORIO_FORC, RZ0_FORC, NL_GEOST_UV_TIME, NGEOST_UV_FREQ,         &
+ & LGEOST_UV_FRC, RCORIO_FORC, RZ0_FORC, RALB_FORC, REMIS_FORC, &
+ & NL_GEOST_UV_TIME, NGEOST_UV_FREQ,         &
  & NGEOST_U_DEB, NGEOST_U_NUM, NGEOST_V_DEB, NGEOST_V_NUM,                     &
  & LUV_ADV_FRC, NL_UV_ADV_TIME, NUV_ADV_FREQ, NU_ADV_DEB,  NU_ADV_NUM, NV_ADV_DEB,  NV_ADV_NUM,  &
  & LT_ADV_FRC, NL_T_ADV_TIME, NT_ADV_FREQ,NT_ADV_DEB,  NT_ADV_NUM,                           &
@@ -9,6 +10,8 @@ NAMELIST/NAMLSFORC/                                                            &
  & LSOMEGA_FRC, NL_LSOMEGA_TIME, NLSOMEGA_FREQ, NLSOMEGA_DEB, NLSOMEGA_NUM, &
  & NL_SH_ADV_TIME, NSH_FORC_DEB, NSH_FORC_NUM, &
  & NL_LH_ADV_TIME, NLH_FORC_DEB, NLH_FORC_NUM, &
+ & NL_TS_ADV_TIME, NTS_FORC_DEB, NTS_FORC_NUM, &
+ & NL_US_ADV_TIME, NUS_FORC_DEB, NUS_FORC_NUM, &
  & LT_NUDG, LQV_NUDG, LUV_NUDG, RELAX_TAUT, RELAX_TAUQ, RELAX_TAUU, &
  & NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG,&
  & LMUSCLFA
