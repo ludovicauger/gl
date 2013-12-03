@@ -1660,8 +1660,6 @@ IF(LLRAD1C) THEN
                     ZSKIN_NEW(1) = ZVAROUT(JOBS,IC2I(JOBS,ITSKIN_CHAN),1)
                     IF ((ZSKIN_NEW(1) > 90.0_JPRB).and.(ZSKIN_NEW(1) < 360.0_JPRB)) THEN
                       SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = ZSKIN_NEW(1)
-                      LLSET = GOM_SET(YDGOM, IPOSM, GID%RR_T, ZSKIN_NEW, & ! AJGDB doesn't like this at all
-                       & LD_NO_MULTIPOINT=.TRUE.) 
                     ENDIF
                   ENDIF
                 ENDIF

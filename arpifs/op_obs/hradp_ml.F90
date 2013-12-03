@@ -59,11 +59,12 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 !     A. Geer     26-Mar-2012 GOM modernisation
 !     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
+!     LF Meunier  14-Nov-2013: Ts control variable bg error becomes sensor specific
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LECMWF, LOBSREF, LOBSC1
+USE YOMCT0   , ONLY : LECMWF, LOBSC1
 USE YOMCMA   , ONLY : NRESUPD
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_IS_INTERPOLATED, GID
 USE YOMDIMV  , ONLY : NFLEVG
@@ -72,6 +73,7 @@ USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX5 ,TVTSBGE_LAND, &
  & TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE, MSENSOR_MSG, O3CLRT, RADPRE
 USE YOMVAR   , ONLY : LTOVSCV, NUPTRA, LCLDSINK, CTOPBGE, CAMTBGE
 USE YOMCOCTP , ONLY : NGTHRB, NSATOB
+USE YOMANCS  , ONLY : RMDI
 USE YOMOBSET , ONLY : MTYPOB
 USE YOM_YGFL , ONLY : NGRG,YGRG
 USE YOMDB
@@ -154,23 +156,25 @@ IF(LTOVSCV .AND. LLRAD1C) THEN
   DO JOBS = 1,KLEN
     IF(LOBSC1) THEN
       IF(NUPTRA == 0) THEN
-        SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = PTS5(JOBS) ! store 1st model trajectory tskin (active data will overwrite)
-        IF(PCI5(JOBS) > ZRCIMIN) THEN
-          ZTSER=TVTSBGE_SEA+PCI5(JOBS)*(TVTSBGE_ICE-TVTSBGE_SEA)
-        ELSE
-          ZTSER=TVTSBGE_SEA+PLS5(JOBS)*(TVTSBGE_LAND-TVTSBGE_SEA)
+        IF (KIND == 1) THEN ! When called from HRETR: skintemp_1 is not
+                            ! initialize yet
+          SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = PTS5(JOBS) ! store 1st model trajectory tskin
+        ELSE ! Called from HOP. skintemp_1 was initialized in HRETR (possibly
+             ! with a retrieved Ts)
+          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
         ENDIF
+        ZTSER=TVTSBGE_SEA(ISENSOR) + &
+            & PLS5(JOBS)*(TVTSBGE_LAND(ISENSOR)-TVTSBGE_SEA(ISENSOR)) + &
+            & PCI5(JOBS)*(TVTSBGE_ICE(ISENSOR)-TVTSBGE_SEA(ISENSOR))
         SATHDR(JOBS,MDB_SKINTEMPER_AT_RADIANCE)=ZTSER
       ELSE
         CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),ICOUNT,IRSTA)
         IF ( ((IRSTA(2) + IRSTA(3) + IRSTA(4)) == 0)  .AND.  (IRSTA(1) == 1) ) THEN  ! datum status is active 
-          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA)) ! sucessive loops use previously updated tskin
+          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+1)) ! sucessive loops use previously updated tskin
         ELSE
           PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! non-active data use tskin from 1st trajectory
         ENDIF
       ENDIF
-    ELSEIF(LOBSREF) THEN
-      PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
     ELSE
       ITOV = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
       PTS5(JOBS) = TOVSCVX5(ITOV,1)
