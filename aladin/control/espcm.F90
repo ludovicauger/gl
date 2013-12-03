@@ -62,6 +62,7 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLEP)
 !        R. El Khatib 18-Jul-2012 Fullpos move away
 !        A. Bogatchev 12-04-2013 phasing cy40, coherence with modified modules
 !                                and renamed namelists and functions
+!        B. Bochenek (Oct 2013): LESWLS,EWB1,EWB2 removed
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,7 +92,6 @@ USE YOMLDDH  , ONLY : LRSIDDH,LRHDDDH
 USE ELBC0A_MOD,ONLY : NEK0     ,NEK1     ,NEN1     ,NEN2     ,&
  & SPNUDVOR ,SPNUDDIV ,SPNUDT   ,SPNUDQ   ,SPNUDSP  ,LSPTENC  ,RNUTENC
 USE ELBC0B_MOD,ONLY : GT3SPBUF  ,NOFFGT3BSP,RNUDTFRAC,LSPNUSPDL,LNUDSPGFL
-USE ELBC3_MOD, ONLY : LESWLS,EWB1,EWB2
 USE OML_MOD  , ONLY : OML_GET_NUM_THREADS
 
 !     ------------------------------------------------------------------
@@ -271,7 +271,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
     ! ky: ESPSC2R is externalisable part of spectral nudging.
     CALL ESPSC2R(NS3D,NSPEC2,NFLEVL,YQ%MPSP,NOFFGT3BSP, &
-     & LESWLS,YQ_NL%LSP,LSPNUSPDL,LSPTENC,EWB1,EWB2,RNUDTFRAC,RNUTENC,GT3SPBUF, &
+     & YQ_NL%LSP,LSPNUSPDL,LSPTENC,RNUDTFRAC,RNUTENC,GT3SPBUF, &
      & ZSPVOR3,ZSPDIV3,ZSPT3,ZSPGFL3,ZSPSP3)
 
     IF (ANY(LNUDSPGFL)) THEN

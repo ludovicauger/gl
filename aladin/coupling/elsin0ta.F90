@@ -44,6 +44,8 @@ SUBROUTINE ELSIN0TA
 !      G. Radnoti,03-10-07: GT3BUF-->GMVCPL and its brothers
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      B. Bochenek (Oct 2013): computations of EWB1 and EWB2 removed
+!                              LLSWAP -> LLREADCOU
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -57,13 +59,13 @@ USE YOMDFI   , ONLY : NEDFI
 USE YOMLUN   , ONLY : NULOUT
 USE ELBC0A_MOD,ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA  ,LTENC
 USE ELBC0B_MOD,ONLY : NEFRCL  ,GMVCPL  ,GMVSCPL ,GFLCPL   ,GMVSTENC
-USE ELBC3_MOD, ONLY : EWB1    ,EWB2    ,NETLS1  ,NETLS2   ,LESWLS
+USE ELBC3_MOD, ONLY : NETLS1  ,NETLS2
 
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL :: LLCONF, LLSWAP
+LOGICAL :: LLCONF, LLREADCOU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -110,7 +112,7 @@ ENDIF
 
 IF (LDFI.AND.NEDFI == 6) THEN
   WRITE(NULOUT,*) 'WARNING IN ELSIN0TA: DFI COUPLING WEIGHTS',&
-   & ' EWB1/EWB2 AND TL/AD WEIGHTS WILL BE DIFFERENT'  
+   & ' EWB AND TL/AD WEIGHTS WILL BE DIFFERENT'  
 ENDIF
 
 !*   2. Setup time dependent coupling parameters
@@ -121,20 +123,12 @@ IF (NSTEP == NSTAR2) THEN
   NETLS1=NSTEP
   NETLS2=NETLS1+NEFRCL
 ENDIF
+
 !       Swapping time step
-LLSWAP=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
-IF (LLSWAP) THEN
+LLREADCOU=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
+IF (LLREADCOU) THEN
   NETLS1=NETLS2
   NETLS2=NETLS1+NEFRCL
-  LESWLS=.NOT.LESWLS
-ENDIF
-!       Compute the weights EWB1 and EWB2
-IF((NSTEP == NSTOP).AND.(NSTEP == NETLS2))THEN
-  EWB1=0.0_JPRB
-  EWB2=1.0_JPRB
-ELSE
-  EWB1=REAL(NETLS2-NSTEP,JPRB)/REAL(NEFRCL,JPRB)
-  EWB2=REAL(NSTEP-NETLS1,JPRB)/REAL(NEFRCL,JPRB)
 ENDIF
 
 !*   3. Set gt3buf to zero (no perturbation - no sensitivity on LBC)

@@ -34,6 +34,7 @@ SUBROUTINE ELSAC
 !      K. Yessad (Oct 2011): in-line former ELSIN + cleanings.
 !      A. Bogatchev 11-04-2014 phasing cy40, coherence with modidied modules
 !                              and renamed namelists and functions
+!      B. Bochenek (Oct 2013): cubic interpolation - read 3 LBC
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,9 +43,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : LDFI     ,LBIAS
-USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
+USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
-USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
+USE ELBC3_MOD, ONLY : NDD01
 USE YEMCT0   , ONLY : LSMIXBC, ERESBC, VEXPLSMIX
 USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
 USE YOMDIMV  , ONLY : NFLSUR, NFLEVL
@@ -107,6 +108,8 @@ IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.LDFI) ) THEN
   IF ( LBIAS ) THEN
     IFIC=0
     ISTEP=-1
+  ELSEIF (LCCPL) THEN
+    IFIC=3
   ELSE
     IFIC=2
   ENDIF
@@ -127,21 +130,17 @@ DO JFIC=1,IFIC,ISTEP
 
   CALL SUEINIF(JFIC,LLFIRST)
 
-  IF (JFIC == 1) THEN
-    LESWLS=.TRUE.
-  ELSE
-    LESWLS=.FALSE.
-  ENDIF
   IECLS=NEFLS+JFIC-1
 
   !*  ndd01 indicates the part of gt3buf, where 0 and T lbc will be written
-  IF (LQCPL.AND.(IFIC == 2)) THEN
+  IF ((LQCPL.OR.LCCPL).AND.((IFIC == 2).OR.(IFIC == 3))) THEN
     NDD01=JFIC
   ENDIF
   CALL ELSWA3
   NDD01=0
 
 ENDDO
+
 
 IF( LSMIXBC ) THEN
   LLMIXPS = VEXPLSMIX < 0.05_JPRB .OR. VEXPLSMIX > 8.001_JPRB

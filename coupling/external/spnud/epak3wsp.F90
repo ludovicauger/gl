@@ -1,4 +1,4 @@
-SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
+SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDSPTENC,PDATA,PGT3SPBUF)
 
 !**** EPAK3WSP
 !     --------
@@ -16,10 +16,6 @@ SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
 !      INPUT:
 !        KDIM         : horizontal dimension of PDATA.
 !        KFIELDS      : number of fields in PDATA.
-!        LDESWLS      : controls the ordering of sets of LBC in PGT3SPBUF.
-!                       For example, if there are two sets of LBC:
-!                       LDESWLS=T: start by second set, then first set.
-!                       LDESWLS=F: start by first set, then second set.
 !        PDATA        : input data to transfer.
 
 !      OUTPUT:
@@ -47,6 +43,7 @@ SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
 !     --------------
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      F. Voitus (Feb 2012): Introduce LSPTENC case for tendency interpolation.
+!      B. Bochenek (Oct 2013): LDESWLS removed
 !      --------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -58,7 +55,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ,INTENT(IN)  :: KDIM
 INTEGER(KIND=JPIM) ,INTENT(IN)  :: KFIELDS
-LOGICAL            ,INTENT(IN)  :: LDESWLS
 LOGICAL            ,INTENT(IN)  :: LDSPTENC
 REAL(KIND=JPRB)    ,INTENT(IN)  :: PDATA(KDIM,KFIELDS)
 REAL(KIND=JPRB)    ,INTENT(OUT) :: PGT3SPBUF(:)
@@ -79,11 +75,8 @@ IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
 !     1.     PREPARATIONS
 !            ------------
 
-IF (LDESWLS) THEN
-  ISWAP=0
-ELSE
-  ISWAP=KDIM*KFIELDS
-ENDIF
+
+ISWAP=KDIM*KFIELDS
 ISWAP1=2*KDIM*KFIELDS
 
 !     2.     STORE COUPLING DATA
@@ -93,6 +86,7 @@ IF (LDSPTENC) THEN
   DO JF=1,KFIELDS
     IGT3SP=(JF-1)*KDIM
     DO JS=1,KDIM
+      PGT3SPBUF(IGT3SP+JS)=PGT3SPBUF(IGT3SP+JS+ISWAP)
       PGT3SPBUF(IGT3SP+JS+ISWAP1)=PGT3SPBUF(IGT3SP+JS+ISWAP)
       PGT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
     ENDDO
@@ -101,6 +95,7 @@ ELSE
   DO JF=1,KFIELDS
     IGT3SP=(JF-1)*KDIM
     DO JS=1,KDIM
+      PGT3SPBUF(IGT3SP+JS)=PGT3SPBUF(IGT3SP+JS+ISWAP)
       PGT3SPBUF(IGT3SP+JS+ISWAP)=PDATA(JS,JF)
     ENDDO
   ENDDO

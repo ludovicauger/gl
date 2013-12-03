@@ -4,7 +4,7 @@
 SUBROUTINE CPG_GP( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,KSTC,KENDC,KBL,KSTGLO,LDLFSTEP,LDLDIAB,PDT,PTE, &
+ & CDCONF7,KST,KEND,KSTC,KENDC,KBL,KSTGLO,LDLFSTEP,LDLDIAB,PDT,PTE, &
  & YDGSGEOM,YDCSGEOM,YDOROG, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -58,6 +58,7 @@ SUBROUTINE CPG_GP( &
 
 !     INPUT:
 !     ------
+!        CDCONF7   : 'D' -> DFI computations
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
@@ -277,6 +278,7 @@ USE SPNG_MOD , ONLY : LNSPONGE
 
 IMPLICIT NONE
 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF7
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
@@ -532,7 +534,7 @@ IF (LTENC.AND.LRWSDLR) THEN
   CALL ABOR1('CPG_GP: LRWSDLR not yet coded for LTENC')
 ENDIF
 IF (NSTEP > 0.AND.LTENC) THEN
-  CALL ETENC(KENDC,KSTGLO,PGMVS(1,YT0%MSP),&
+  CALL ETENC(CDCONF7,KENDC,KSTGLO,PGMVS(1,YT0%MSP),&
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & PGMVS(1,YT9%MSP),PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))  
 ENDIF                 
