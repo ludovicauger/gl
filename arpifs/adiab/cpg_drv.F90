@@ -33,7 +33,7 @@ SUBROUTINE CPG_DRV(&
 !     INPUT:
 !     ------
 !        CDCONF       : configuration of work
-!        CDCONF7       : configuration of work - dfi
+!        CDCONF7      : configuration of work - dfi
 !        YDGSGEOM     : grid point geometry.
 !        YDCSGEOM     : transformed sphere definition.
 !        YDOROG       : grid point orography.

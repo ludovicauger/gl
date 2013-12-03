@@ -54,7 +54,6 @@ USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,GMGT3    ,EALFAGT3GMV,EALFAGT3GMVS,EAL
  & NIND_LIST, NIND_LEN ,NEFRCL   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
  & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1
 USE ELBC3_MOD ,ONLY : NETLS1
- 
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -62,7 +61,7 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !      -----------------------------------------------------------
- 
+
 INTEGER(KIND=JPIM) :: JGPBLKS,IPROMA,JIND,ICPL,JFL,JLEV
 INTEGER(KIND=JPIM) :: ITIMLEV, ISWAP
 
@@ -96,14 +95,14 @@ IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
 
 IF (NCONF == 701) THEN
 
-  ! Simple memory transfer, no temporal interpolation (horizontal derivatives are useless):
+ ! Simple memory transfer, no temporal interpolation (horizontal derivatives are useless):
   ISWAP=1
   ZGT3GMV(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM)=GMVCPL(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM,ISWAP)
   ZGT3GMVS(1:NEDLST,1:YYTGMVSCPL%NDIM)=GMVSCPL(1:NEDLST,1:YYTGMVSCPL%NDIM,ISWAP)
   ZGT3GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=GFLCPL(1:NEDLST,1:NFLEVG,1:NDIMCPL,ISWAP)
 
 ELSE
- 
+
   ! Provides temporally interpolated couplers for GMV, GMVS and GFL.
   ITIMLEV=1
   LLNO_TIME_INTER=(NECOTL /= -1).AND.(NCONF == 401.OR.NCONF == 501.OR.NCONF == 601)
@@ -138,7 +137,7 @@ IF(NCONF /= 701) CALL ESEIMPLS(GMGT3,ZGT3GMV,ZGT3GMVS)
 !*     2.1 Fill (ZGT1GMV,ZGT1GMVS,ZGT1GFL) from (GMVT1,GMVT1S,GFLT1).
 
 CALL GSTATS(1847,0)
- 
+
 !$OMP parallel
 !$OMP do private(IPROMA,ICPL,JLEV) schedule(dynamic,1)
 DO JGPBLKS=1,NGPBLKS
@@ -166,7 +165,7 @@ DO JGPBLKS=1,NGPBLKS
     ENDDO
   ENDDO
 
-  ! fill ZGT1GFL from GFLT1 fields.
+! fill ZGT1GFL from GFLT1 fields.
   ICPL=0
 !cdir noloopchg
   DO JFL=1,YGFL%NUMFLDS
@@ -222,7 +221,7 @@ DO JGPBLKS=1,NGPBLKS
     ENDDO
   ENDDO
 
-  ! fill GFLT1 from ZGFLGMV fields.
+! fill GFLT1 from ZGFLGMV fields.
   ICPL=0
 !cdir noloopchg
   DO JFL=1,YGFL%NUMFLDS

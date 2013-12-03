@@ -48,8 +48,8 @@ USE ELBC0A_MOD,ONLY : LCCPL
 USE ELBC0B_MOD,ONLY : NEFRCL
 USE YOMCT0   , ONLY : NSTOP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA ,NSPEC2 
-USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR 
+USE YOMDIM   , ONLY : NPROMA ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR
 USE YOMDIMF  , ONLY : NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YOMGEM   , ONLY : NGPTOT
@@ -132,7 +132,6 @@ ENDIF
 !----------------------------------------------------------------------
 
 !*    4   Restore SPA3, SPA2, SPA1, GFL and deallocations
-!         -----------------------------------------------
 
 SPA3 = ZSPA3BC
 SPA2 = ZSPA2BC

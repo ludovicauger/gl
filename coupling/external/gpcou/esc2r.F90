@@ -82,7 +82,7 @@ SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE ELBC0B_MOD,ONLY : EWB      ,EWBDFIFW    , EWBDFIBW 
+USE ELBC0B_MOD,ONLY : EWB      ,EWBDFIFW    , EWBDFIBW
 USE YOMCT3    ,ONLY : NSTEP
 
 !----------------------------------------------------------------------
@@ -117,7 +117,7 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PGT3GFL(:,:,:)
 !----------------------------------------------------------------------
 
 
-INTEGER(KIND=JPIM) :: ILBIAS 
+INTEGER(KIND=JPIM) :: ILBIAS
 LOGICAL :: LLDOGMV,LLDOGMVS,LLDOGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -196,7 +196,7 @@ IF (CDCONF=='D') THEN
 
   ENDIF
 
-ELSE 
+ELSE
 !----------------------------------------------------------------------
 
 !     2.     COMPUTE LARGE SCALE DATA FOR GMV

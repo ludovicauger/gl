@@ -131,6 +131,7 @@ IF (LLREADCOU) THEN
   NETLS2=NETLS1+NEFRCL
 ENDIF
 
+
 !*   3. Set gt3buf to zero (no perturbation - no sensitivity on LBC)
 !       ------------------
 

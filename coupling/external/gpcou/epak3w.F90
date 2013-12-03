@@ -1,7 +1,7 @@
 SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
  & KDD01,KEFRCL,LDQCPL,LDCCPL,LDTENC,LDALLTC,&
  & PGT3GMV,PGT3GMVS,PGT3GFL,PGMVCPL,PGMVSCPL,PGFLCPL)
- 
+
 !**** EPAK3W
 !     ------
 
@@ -52,7 +52,7 @@ SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
 !     Externals. 
 !     ---------
 !      none
- 
+
 !     Reference.
 !     ---------
 !      Arpege/Aladin documentation and also documentation of Arepeg/IFS
@@ -154,7 +154,7 @@ IF (LDCCPL) THEN
 
     ELSE
 
- !     fifth and next coupling files
+!     fifth and next coupling files
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)
@@ -189,7 +189,7 @@ ELSEIF (LDQCPL) THEN
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
 
-  ELSEIF (KDD01 == 0) THEN    
+  ELSEIF (KDD01 == 0) THEN
     IF (NSTEP/KEFRCL >= 2) THEN
 
 !   fourth and next coupling files
@@ -242,3 +242,4 @@ ENDIF
 !      --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EPAK3W',1,ZHOOK_HANDLE)
 END SUBROUTINE EPAK3W
+

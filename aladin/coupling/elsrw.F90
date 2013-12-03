@@ -53,7 +53,7 @@ USE ELBC3_MOD, ONLY : NETLS1   ,NETLS2
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDIFI 
+LOGICAL           ,INTENT(IN)    :: LDIFI
 
 !----------------------------------------------------------------------
 
@@ -83,7 +83,7 @@ ENDIF
 IF (LDFI.AND.NEDFI == 6) THEN
   LLREADCOU = (LDIFI.AND.(NSTEP == NETLS2).AND.(NSTEP /= NSTOP))&
    & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == NETLS2).AND.&
-   & (NSTEP /= NSTOP))  
+   & (NSTEP /= NSTOP))
 ELSE
   LLREADCOU=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
 ENDIF
