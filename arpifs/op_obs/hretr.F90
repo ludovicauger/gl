@@ -2119,7 +2119,7 @@ IF(LLRAD1C) THEN
                     SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
                     IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
                       ! White-list activation of cloud-affected radiance
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(6))
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
                     ENDIF
                   ENDIF

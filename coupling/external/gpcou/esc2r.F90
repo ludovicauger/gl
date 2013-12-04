@@ -269,19 +269,23 @@ ELSE
 !$OMP end parallel
     ELSE
       IF (LDTENC.AND.LDALLTC) THEN
+        IF ((NSTEP==KNETLS1).AND.(KTIMLEV==9)) THEN
 !$OMP parallel
 !$OMP workshare
-        IF ((NSTEP==KNETLS1).AND.(KTIMLEV==9)) THEN
           PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
            & EWB(NSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
            & EWB(NSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)
+!$OMP end workshare nowait
+!$OMP end parallel
         ELSE
+!$OMP parallel
+!$OMP workshare
           PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
            & EWB(NSTEP,1,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
            & EWB(NSTEP,2,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)
-        ENDIF
 !$OMP end workshare nowait
 !$OMP end parallel
+        ENDIF
       ELSE
 !$OMP parallel
 !$OMP workshare

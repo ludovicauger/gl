@@ -151,7 +151,6 @@ REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
 CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
 CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
 CHARACTER*80, INTENT(IN) :: CSUBG_PR_PDF
-CHARACTER*80, INTENT(IN) :: CSUBG_PR_PDF
 !
 !
 !*       0.2   Declarations of local variables :
@@ -169,8 +168,8 @@ INTEGER :: JRR           ! Loop index for the moist and scalar variables
 REAL, DIMENSION(KLON,1,KLEV):: ZT,ZLV,ZLS,ZCPH
 REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D
 REAL, DIMENSION(KLON,1,KLEV):: &
-   & ZRAINFR, ZHLC_HCF, ZHLC_LCF, ZHLC_HRC, ZHLC_LRC,&
-   & ZINPRC ! surf cloud sedimentation
+   & ZRAINFR, ZHLC_HCF, ZHLC_LCF, ZHLC_HRC, ZHLC_LRC
+REAL, DIMENSION(KLON,1):: ZINPRC    ! surf cloud sedimentation
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values

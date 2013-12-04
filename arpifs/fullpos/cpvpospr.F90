@@ -107,7 +107,7 @@ IF (CDCONF == 'M') THEN
     IPTRGPX         = IPTRGPX + QFPTYPE%ILEV(IJ)
   ENDDO
 
-ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L' 
+ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L' &
    & .OR. CDCONF == 'D') .AND. IFIT /= 2) THEN
 
 ! Compute pointers for %IGFP only (all fields in gridpoints)
