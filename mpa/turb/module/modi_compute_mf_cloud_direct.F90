@@ -4,7 +4,7 @@
 !
 INTERFACE
 !     #################################################################
-      SUBROUTINE COMPUTE_MF_CLOUD_DIRECT(KKE, KKL, &
+      SUBROUTINE COMPUTE_MF_CLOUD_DIRECT(KKB, KKE, KKL, &
                                         &KKLCL, PFRAC_UP, PRC_UP, PRI_UP,&
                                         &PRC_MF, PRI_MF, PCF_MF)
 !     #################################################################
@@ -12,6 +12,7 @@ INTERFACE
 !
 !*               1.1  Declaration of Arguments
 !
+INTEGER,                INTENT(IN)   :: KKB            ! near groud physical index
 INTEGER,                INTENT(IN)   :: KKE            ! uppest atmosphere physical index
 INTEGER,                INTENT(IN)   :: KKL            ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 INTEGER, DIMENSION(:),  INTENT(IN)   :: KKLCL          ! index of updraft condensation level

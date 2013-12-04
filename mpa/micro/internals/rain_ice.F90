@@ -145,7 +145,8 @@
 !!      (L. Bengtsson), 02-2013 Passing in land/sea mask and town fraction in
 !!                      order to use different cloud droplet number conc. over
 !!                      land, sea and urban areas in the cloud sedimentation.
-!!      (D. Degrauwe), 2013-11: Export upper-air precipitation fluxes PFPR. 
+!!      (D. Degrauwe), 2013-11: Export upper-air precipitation fluxes PFPR.
+!!      (S. Riette) Nov 2013 Protection against null sigma
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -436,7 +437,7 @@ IF( IMICRO >= 0 ) THEN
     IF ( KRR == 7 ) ZRHT(JL) = PRHT(I1(JL),I2(JL),I3(JL))
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
     IF ( HSUBG_AUCV == 'SIGM') THEN
-         ZSIGMA_RC(JL) = PSIGS(I1(JL),I2(JL),I3(JL)) * 2.
+         ZSIGMA_RC(JL) = MAX(PSIGS(I1(JL),I2(JL),I3(JL)) * 2., 1.E-12)
       ELSE IF ( HSUBG_AUCV == 'CLFR') THEN
          ZCF(JL) = PCLDFR(I1(JL),I2(JL),I3(JL))
     END IF
