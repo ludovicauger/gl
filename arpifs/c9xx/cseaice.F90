@@ -78,7 +78,7 @@ LOGICAL :: LLF
 !    NDAYDAT   date of the analysis
 !    NMXOBSAT  max. number of satellite observations (for arrays size)
 !    QCSLIM    ] seuils de SST pour detecter les [ --> eau libre  (conc. = 0%)
-!    QCILIM    ]   valeurs aberrantes (en °C)    [ --> glace  (conc. = 100%)
+!    QCILIM    ]   valeurs aberrantes (en ï¿½C)    [ --> glace  (conc. = 100%)
 !    QCSEU     max. variation of the concentration field from day to day
 !               (no control if negative)
 !    LHIST     if .TRUE. and no previous sea ice file --> ABORT
@@ -204,7 +204,7 @@ DO JGL = 1,NGPTOTG
     ENDIF
     IF (ZCQ(JGL) >= ZLIMS) THEN
       IABER(JGL)=1
-    ELSEIF (ZCQ(JGL) <= ZLIMI ) THEN
+    ELSEIF (ZCQ(JGL) <= ZLIMI) THEN
       IABER(JGL)=2
     ENDIF
   ENDIF
