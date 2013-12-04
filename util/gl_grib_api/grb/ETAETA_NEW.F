@@ -49,9 +49,8 @@ C
       INTEGER(KIND=jpim) JPHOR,JSCA,JBLK,NBLKS,NEND
       PARAMETER (JPHOR=1000)
 C
-! If you have problems compiling/running with OpenMP try to undefine
-! the symbol below (change #define to #undef)
-#define OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
+!     If you don't like the use of automatic arrays instead of
+!     allocatables you can define the symbol below in your config file
 #ifdef OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
       REAL(KIND=jprb), ALLOCATABLE ::
      X       ETAEC(:),   AHEC(:),   BHEC(:),
