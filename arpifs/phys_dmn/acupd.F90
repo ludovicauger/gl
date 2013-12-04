@@ -90,6 +90,7 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !        R. Brozkova (Jun 2012): sedimentation and flux correction
 !        R. Brozkova (Oct 2012): settings for detrainment
+!        R. Brozkova (Nov 2013): correction for negative rain
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -237,6 +238,12 @@ DO JLEV=KTDIA,KLEV
     PFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV-1)&
      &+(ZCFPLSL(JLON,JLEV)-ZCFPLSL(JLON,JLEV-1))&
      &-ZSTAL3(JLON)*(PFPEVPCL(JLON,JLEV)-PFPEVPCL(JLON,JLEV-1))
+
+!   PREVENT NEGATIVE RAIN
+    ZCOR=MIN(0._JPRB,PFPLSL(JLON,JLEV))
+
+    PFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)-ZCOR
+    PFPEVPCL(JLON,JLEV)=PFPEVPCL(JLON,JLEV) + ZCOR/ZSTAL3(JLON)
 
   ENDDO
 ENDDO
