@@ -30,7 +30,6 @@ SUBROUTINE SUINI
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
-!      L Auger :  15 Mai 2011 add LFIX_DFI2 , should be yes, false allow to reproduce bug
 !      before cy37
 !     -------------------------------------------------------------------------
 
@@ -38,7 +37,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LFPART2
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMINI   , ONLY : LDFI, LBIAS, LINCR, LINITER, LSCRINI, LFIX_DFI2
+USE YOMINI   , ONLY : LDFI, LBIAS, LINCR, LINITER, LSCRINI
 
 IMPLICIT NONE
 
@@ -58,7 +57,6 @@ LBIAS=.FALSE.
 LINCR=.FALSE.
 LINITER=.FALSE.
 LSCRINI=.FALSE.
-LFIX_DFI2=.TRUE.
 
 !*      2. READ NAMINI
 !          -----------
