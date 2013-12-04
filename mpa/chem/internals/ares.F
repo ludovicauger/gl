@@ -1143,7 +1143,7 @@
          part2=abs(rr)
          part3=(part1+part2)**one3rd
          crutes(1) =                                                    &
-     &        -sign(1.0D0,rr) * ( part3 + (qq/part3) ) - a2/3.
+     &        -sign(1._8,rr) * ( part3 + (qq/part3) ) - a2/3. 
          crutes(2)=0.
          crutes(3)=0.
       nr=1

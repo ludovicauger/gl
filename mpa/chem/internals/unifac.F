@@ -203,7 +203,6 @@
       IF((PHI(I)) .NE. 0. .AND. (THETA(I)) .NE. 0.) THEN
       ZOT4 = PHI(I)/X(I)
       ZOT5 = THETA(I)/PHI(I)
-!      YCLN(I) = ALOG(ZOT4) + ZHALF * Q(I) * ALOG(ZOT5) + RL(I) -
       YCLN(I) = LOG(ZOT4) + ZHALF * Q(I) * LOG(ZOT5) + RL(I) -          &
      & ZOT4 * SUMXL
       ELSE
@@ -368,7 +367,6 @@
       END IF
 520   CONTINUE
       IF (TTSIM(J1) .NE. 0.0) THEN
-!      GAMMLN(J1) = QG(J1) * (1. - ALOG(TTSIM(J1)) - ZOT10)
       GAMMLN(J1) = QG(J1) * (1. - LOG(TTSIM(J1)) - ZOT10)
 
 !     WRITE(6,7775)J1,GAMMLN(J1)
@@ -409,7 +407,6 @@
       END IF
 720   CONTINUE
       IF (TTSIP(J1) .NE. 0.0) THEN
-!      GAMPLN(I,J1) = QG(J1) * (1. - ALOG(TTSIP(J1)) - ZOT11)
       GAMPLN(I,J1) = QG(J1) * (1. - LOG(TTSIP(J1)) - ZOT11)
 !     WRITE(6,7776)I,J1,GAMPLN(I,J1)
 7776  FORMAT('GAMPLN',2I10,E12.5)
