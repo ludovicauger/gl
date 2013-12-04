@@ -6,7 +6,8 @@
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM, PSEA, PTOWN,   &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
-                                  PINPRG,PACPRG,PINPRH,PFPR              )
+                                  PINPRG,PACPRG,PINPRH,PFPR,     &
+                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF    )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -71,6 +72,7 @@
 !!      29/09/08 Y. Seity, add PEVAP for chemistry
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
+!!      2013-11 S. Riette, subgrid precipitation
 !!
 !-------------------------------------------------------------------------------
 !
@@ -146,7 +148,10 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
-
+CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
+CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
+CHARACTER*80, INTENT(IN) :: CSUBG_PR_PDF
+CHARACTER*80, INTENT(IN) :: CSUBG_PR_PDF
 !
 !
 !*       0.2   Declarations of local variables :
@@ -163,7 +168,9 @@ INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
 REAL, DIMENSION(KLON,1,KLEV):: ZT,ZLV,ZLS,ZCPH
 REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D
-REAL, DIMENSION(KLON,1):: ZINPRC    ! surf cloud sedimentation
+REAL, DIMENSION(KLON,1,KLEV):: &
+   & ZRAINFR, ZHLC_HCF, ZHLC_LCF, ZHLC_HRC, ZHLC_LRC,&
+   & ZINPRC ! surf cloud sedimentation
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values
@@ -319,6 +326,8 @@ IF (KRR==7) THEN
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
+                 &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
+                 &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
@@ -329,7 +338,9 @@ IF (KRR==7) THEN
                  &  PINPRC=ZINPRC,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
-                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR )
+                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
+                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
+                 &  HSUBG_PR_PDF=CSUBG_PR_PDF    )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
@@ -337,6 +348,8 @@ ELSE
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
+                 &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
+                 &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
@@ -346,7 +359,9 @@ ELSE
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZINPRC,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR     )          
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
+                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
+                 &  HSUBG_PR_PDF=CSUBG_PR_PDF    )
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC

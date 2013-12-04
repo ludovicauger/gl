@@ -46,7 +46,6 @@ INTEGER(KIND=JPIM) :: MLSM        !pointer on land-sea mask
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
 LOGICAL :: LOSUBG_COND ! switch to activate subgrid condensation
-CHARACTER (LEN=4) :: CSUBG_AUCV ! type of autoconversion schme
 LOGICAL :: LOSEDIC     ! activate cloud sedimentation
 LOGICAL :: LOWARM      ! see OWARM in mesoNH
 LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
@@ -125,6 +124,10 @@ INTEGER(KIND=JPIM) :: NDTCHEM
 LOGICAL :: LAROBU_ENABLE
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
-
+!* Subgrid precipitation scheme
+CHARACTER (LEN=4) :: CSUBG_AUCV ! type of autoconversion schme
+CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
+CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
+CHARACTER(LEN=80) :: CSUBG_PR_PDF ! PDF chosen
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

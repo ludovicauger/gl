@@ -2,11 +2,13 @@
       SUBROUTINE RAIN_ICE ( OSEDIC, HSEDIM, HSUBG_AUCV, OWARM,KKA,KKU,KKL,        &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
+                            PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
+                            PRHT, PRHM, PRHS, PINPRH, PFPR,                       &
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF         )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
@@ -147,7 +149,7 @@
 !!                      land, sea and urban areas in the cloud sedimentation.
 !!      (D. Degrauwe), 2013-11: Export upper-air precipitation fluxes PFPR.
 !!      (S. Riette) Nov 2013 Protection against null sigma
-!-------------------------------------------------------------------------------
+!!      (C. Abiven, Y. Léauté, V. Seigner, S. Riette) Phasing of Turner rain subgrid param
 !
 !*       0.    DECLARATIONS
 !              ------------
@@ -196,6 +198,19 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PPABST  ! absolute pressure at t
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PCIT    ! Pristine ice n.c. at t
 REAL, DIMENSION(:,:,:),     INTENT(IN)  :: PCLDFR! Convective Mass Flux Cloud fraction
 !
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PRAINFR  ! Rain fraction
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_HCF  ! HLCLOUDS cloud fraction 
+                                                    ! in high water content part
+!                                
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_LCF  ! HLCLOUDS cloud fraction 
+                                                    ! in low water content part
+!                                
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_HRC  ! HLCLOUDS cloud water content
+                                                    ! in high water content part
+!                                
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_LRC  ! HLCLOUDS cloud water content
+                                                    ! in low water content 
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PTHT    ! Theta at time t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRVT    ! Water vapor m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRCT    ! Cloud water m.r. at t
@@ -230,6 +245,9 @@ REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
+CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
+CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
+CHARACTER*80, INTENT(IN) :: HSUBG_PR_PDF ! pdf for subgrid precipitation
 !
 !*       0.2   Declarations of local variables :
 !
@@ -303,6 +321,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZRSS    ! Snow/aggregate m.r. source
 REAL, DIMENSION(:), ALLOCATABLE :: ZRGS    ! Graupel m.r. source
 REAL, DIMENSION(:), ALLOCATABLE :: ZRHS    ! Hail m.r. source
 REAL, DIMENSION(:), ALLOCATABLE :: ZTHS    ! Theta source
+REAL, DIMENSION(:), ALLOCATABLE :: ZTHT    ! Potential temperature
+REAL, DIMENSION(:), ALLOCATABLE :: ZTHLT   ! Liquid potential temperature
 REAL, DIMENSION(:), ALLOCATABLE :: ZCRIAUTI ! Snow-to-ice autoconversion thres.
 !
 REAL, DIMENSION(:), ALLOCATABLE &
@@ -318,11 +338,15 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZPRES,    & ! Pressure
                   ZEXNREF,  & ! EXNer Pressure REFerence
                   ZZW,      & ! Work array
+                  ZZW2,     & ! Work array
+                  ZZW3,     & ! Work array
                   ZLSFACT,  & ! L_s/(Pi_ref*C_ph)
                   ZLVFACT,  & ! L_v/(Pi_ref*C_ph)
                   ZUSW,     & ! Undersaturation over water
                   ZSSI,     & ! Supersaturation over ice
                   ZLBDAR,   & ! Slope parameter of the raindrop  distribution
+                  ZLBDAR_RF,& ! Slope parameter of the raindrop  distribution
+                                 ! for the Rain Fraction part
                   ZLBDAS,   & ! Slope parameter of the aggregate distribution
                   ZLBDAG,   & ! Slope parameter of the graupel   distribution
                   ZLBDAH,   & ! Slope parameter of the hail      distribution
@@ -334,6 +358,19 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZDV,      & ! Diffusivity of water vapor in the air
                   ZSIGMA_RC,& ! Standard deviation of rc at time t
                   ZCF,      & ! Cloud fraction
+                  ZRF,      & ! Rain fraction
+                  ZHLC_HCF, & ! HLCLOUDS : fraction of High Cloud Fraction in grid
+                  ZHLC_LCF, & ! HLCLOUDS : fraction of Low  Cloud Fraction in grid
+                              !    note that ZCF = ZHLC_HCF + ZHLC_LCF
+                  ZHLC_HRC, & ! HLCLOUDS : LWC that is High LWC in grid
+                  ZHLC_LRC, & ! HLCLOUDS : LWC that is Low  LWC in grid
+                              !    note that ZRC = ZHLC_HRC + ZHLC_LRC
+                ZHLC_RCMAX, & ! HLCLOUDS : maximum value for RC in distribution
+                  ZRCRAUTC, & ! RC value to begin rain formation =XCRIAUTC/RHODREF
+             ZHLC_HRCLOCAL, & ! HLCLOUDS : LWC that is High LWC local in HCF
+             ZHLC_LRCLOCAL, & ! HLCLOUDS : LWC that is Low  LWC local in LCF
+                              !    note that ZRC/CF = ZHLC_HRCLOCAL+ ZHLC_LRCLOCAL
+                              !                     = ZHLC_HRC/HCF+ ZHLC_LRC/LCF
                   ZCC,      & ! terminal velocity
                   ZFSEDC1D, & ! For cloud sedimentation
                   ZWLBDC,   & ! Slope parameter of the droplet  distribution
@@ -351,6 +388,7 @@ INTEGER , DIMENSION(SIZE(GMICRO)) :: I1,I2,I3 ! Used to replace the COUNT
 INTEGER                           :: JL       ! and PACK intrinsics
 CHARACTER (LEN=100) :: YCOMMENT   ! Comment string in LFIFM file
 CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
+REAL :: ZCOEFFRCM
 !
 !-------------------------------------------------------------------------------
 !
@@ -411,7 +449,7 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZRIT(IMICRO))
   ALLOCATE(ZRST(IMICRO))
   ALLOCATE(ZRGT(IMICRO))
- IF ( KRR == 7 ) ALLOCATE(ZRHT(IMICRO))
+  IF ( KRR == 7 ) ALLOCATE(ZRHT(IMICRO))
   ALLOCATE(ZCIT(IMICRO))
   ALLOCATE(ZRVS(IMICRO))
   ALLOCATE(ZRCS(IMICRO))
@@ -419,14 +457,26 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZRIS(IMICRO))
   ALLOCATE(ZRSS(IMICRO))
   ALLOCATE(ZRGS(IMICRO))
- IF ( KRR == 7 ) ALLOCATE(ZRHS(IMICRO))
+  IF ( KRR == 7 ) ALLOCATE(ZRHS(IMICRO))
   ALLOCATE(ZTHS(IMICRO))
+  ALLOCATE(ZTHT(IMICRO))
+  ALLOCATE(ZTHLT(IMICRO))
   ALLOCATE(ZRHODREF(IMICRO))
   ALLOCATE(ZZT(IMICRO))
   ALLOCATE(ZPRES(IMICRO))
   ALLOCATE(ZEXNREF(IMICRO))
   ALLOCATE(ZSIGMA_RC(IMICRO))
   ALLOCATE(ZCF(IMICRO))
+  ALLOCATE(ZRF(IMICRO))
+  ALLOCATE(ZHLC_HCF(IMICRO))
+  ALLOCATE(ZHLC_LCF(IMICRO))
+  ALLOCATE(ZHLC_HRC(IMICRO))
+  ALLOCATE(ZHLC_LRC(IMICRO))
+  ALLOCATE(ZHLC_RCMAX(IMICRO))
+  ALLOCATE(ZRCRAUTC(IMICRO))
+  ALLOCATE(ZHLC_HRCLOCAL(IMICRO))
+  ALLOCATE(ZHLC_LRCLOCAL(IMICRO))
+
   DO JL=1,IMICRO
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZRCT(JL) = PRCT(I1(JL),I2(JL),I3(JL))
@@ -436,12 +486,10 @@ IF( IMICRO >= 0 ) THEN
     ZRGT(JL) = PRGT(I1(JL),I2(JL),I3(JL))
     IF ( KRR == 7 ) ZRHT(JL) = PRHT(I1(JL),I2(JL),I3(JL))
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
-    IF ( HSUBG_AUCV == 'SIGM') THEN
-         ZSIGMA_RC(JL) = MAX(PSIGS(I1(JL),I2(JL),I3(JL)) * 2., 1.E-12)
-      ELSE IF ( HSUBG_AUCV == 'CLFR') THEN
-         ZCF(JL) = PCLDFR(I1(JL),I2(JL),I3(JL))
+    ZCF(JL) = PCLDFR(I1(JL),I2(JL),I3(JL))
+    IF ( HSUBG_AUCV == 'PDF ' .AND. HSUBG_PR_PDF == 'SIGM' ) THEN
+      ZSIGMA_RC(JL) = PSIGS(I1(JL),I2(JL),I3(JL)) * 2.
     END IF
-!
     ZRVS(JL) = PRVS(I1(JL),I2(JL),I3(JL))
     ZRCS(JL) = PRCS(I1(JL),I2(JL),I3(JL))
     ZRRS(JL) = PRRS(I1(JL),I2(JL),I3(JL))
@@ -453,10 +501,14 @@ IF( IMICRO >= 0 ) THEN
 !
     ZRHODREF(JL) = PRHODREF(I1(JL),I2(JL),I3(JL))
     ZZT(JL) = ZT(I1(JL),I2(JL),I3(JL))
+    ZTHT(JL) = PTHT(I1(JL),I2(JL),I3(JL))
+    ZTHLT(JL) = ZTHT(JL) - XLVTT * ZTHT(JL) / XCPD / ZZT(JL) * ZRCT(JL)
     ZPRES(JL) = PPABST(I1(JL),I2(JL),I3(JL))
     ZEXNREF(JL) = PEXNREF(I1(JL),I2(JL),I3(JL))
   ENDDO
   ALLOCATE(ZZW(IMICRO))
+  ALLOCATE(ZZW2(IMICRO))
+  ALLOCATE(ZZW3(IMICRO))
   ALLOCATE(ZLSFACT(IMICRO))
   ALLOCATE(ZLVFACT(IMICRO))
     ZZW(:)  = ZEXNREF(:)*( XCPD+XCPV*ZRVT(:)+XCL*(ZRCT(:)+ZRRT(:)) &
@@ -470,9 +522,10 @@ IF( IMICRO >= 0 ) THEN
                                                       ! Supersaturation over ice
 !
   ALLOCATE(ZLBDAR(IMICRO))
+  ALLOCATE(ZLBDAR_RF(IMICRO))
   ALLOCATE(ZLBDAS(IMICRO))
   ALLOCATE(ZLBDAG(IMICRO))
- IF ( KRR == 7 ) ALLOCATE(ZLBDAH(IMICRO))
+  IF ( KRR == 7 ) ALLOCATE(ZLBDAH(IMICRO))
   ALLOCATE(ZRDRYG(IMICRO))
   ALLOCATE(ZRWETG(IMICRO))
   ALLOCATE(ZAI(IMICRO))
@@ -480,16 +533,207 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZKA(IMICRO))
   ALLOCATE(ZDV(IMICRO))
 !
- IF ( KRR == 7 ) THEN
-  ALLOCATE(ZZW1(IMICRO,7))
-    ELSE IF( KRR == 6 ) THEN
-        ALLOCATE(ZZW1(IMICRO,6))
- ENDIF
+  IF ( KRR == 7 ) THEN
+    ALLOCATE(ZZW1(IMICRO,7))
+  ELSE IF( KRR == 6 ) THEN
+    ALLOCATE(ZZW1(IMICRO,6))
+  ENDIF
 !
   IF (LBU_ENABLE .OR. LLES_CALL) THEN
     ALLOCATE(ZRHODJ(IMICRO))
     ZRHODJ(:) = PACK( PRHODJ(:,:,:),MASK=GMICRO(:,:,:) )
   END IF
+!
+
+  !Cloud water split between high and low content part is done here
+  !according to autoconversion option
+  ZRCRAUTC(:)   = XCRIAUTC/ZRHODREF(:) ! Autoconversion rc threshold
+  IF (HSUBG_AUCV == 'NONE') THEN
+    !Cloud water is entirely in low or high part
+    WHERE (ZRCT(:) > ZRCRAUTC(:))
+      ZHLC_HCF(:) = 1.
+      ZHLC_LCF(:) = 0.0
+      ZHLC_HRC(:) = ZRCT(:)
+      ZHLC_LRC(:) = 0.0
+      ZRF(:)      = 1.
+    ELSEWHERE (ZRCT(:) > XRTMIN(2))
+      ZHLC_HCF(:) = 0.0
+      ZHLC_LCF(:) = 1.
+      ZHLC_HRC(:) = 0.0
+      ZHLC_LRC(:) = ZRCT(:)
+      ZRF(:)      = 0.
+    ELSEWHERE
+      ZHLC_HCF(:) = 0.0
+      ZHLC_LCF(:) = 0.0
+      ZHLC_HRC(:) = 0.0
+      ZHLC_LRC(:) = 0.0
+      ZRF(:)      = 0.
+    END WHERE
+
+  ELSEIF (HSUBG_AUCV == 'CLFR') THEN
+    !Cloud water is only in the cloudy part and entirely in low or high part
+    WHERE (ZCF(:) > 0. )
+      WHERE (ZRCT(:)/ZCF(:) > ZRCRAUTC(:))
+        ZHLC_HCF(:) = ZCF(:)
+        ZHLC_LCF(:) = 0.0
+        ZHLC_HRC(:) = ZRCT(:)
+        ZHLC_LRC(:) = 0.0
+        ZRF(:)      = ZCF(:)
+      ELSEWHERE (ZRCT(:) > XRTMIN(2))
+        ZHLC_HCF(:) = 0.0
+        ZHLC_LCF(:) = ZCF(:)
+        ZHLC_HRC(:) = 0.0
+        ZHLC_LRC(:) = ZRCT(:)
+        ZRF(:)      = 0.
+      ELSEWHERE
+        ZHLC_HCF(:) = 0.0
+        ZHLC_LCF(:) = 0.0
+        ZHLC_HRC(:) = 0.0
+        ZHLC_LRC(:) = 0.0
+        ZRF(:)      = 0.
+      END WHERE
+    ELSEWHERE
+      ZHLC_HCF(:) = 0.0
+      ZHLC_LCF(:) = 0.0
+      ZHLC_HRC(:) = 0.0
+      ZHLC_LRC(:) = 0.0
+      ZRF(:)      = 0.
+    END WHERE
+
+  ELSEIF (HSUBG_AUCV == 'PDF ') THEN
+    !Cloud water is split between high and low part according to a PDF
+    !    'HLCRECTPDF'    : rectangular PDF form
+    !    'HLCTRIANGPDF'  : triangular PDF form
+    !    'HLCQUADRAPDF'  : second order quadratic PDF form
+    !    'HLCISOTRIPDF'  : isocele triangular PDF
+    !    'SIGM'          : Redelsperger and Sommeria (1986)
+
+    IF ( HSUBG_PR_PDF == 'SIGM' ) THEN
+      ! Redelsperger and Sommeria (1986) but organised according to Turner (2011, 2012)
+      WHERE ( ZRCT(:) > ZRCRAUTC(:) + ZSIGMA_RC(:))
+        ZHLC_HCF(:) = 1.
+        ZHLC_LCF(:) = 0.0
+        ZHLC_HRC(:) = ZRCT(:)
+        ZHLC_LRC(:) = 0.0
+        ZRF(:)      = 1.
+      ELSEWHERE ( ZRCT(:) >  ( ZRCRAUTC(:) - ZSIGMA_RC(:) ) .AND. &
+                & ZRCT(:) <= ( ZRCRAUTC(:) + ZSIGMA_RC(:) )       )
+        ZHLC_HCF(:) = (ZRCT(:)+ZSIGMA_RC(:)-ZRCRAUTC(:))/ &
+                     &(2.*ZSIGMA_RC(:))
+        ZHLC_LCF(:) = MAX(0., ZCF(:)-ZHLC_HCF(:))
+        ZHLC_HRC(:) = (ZRCT(:)+ZSIGMA_RC(:)-ZRCRAUTC(:))* &
+                     &(ZRCT(:)+ZSIGMA_RC(:)+ZRCRAUTC(:))/ &
+                     &(4.*ZSIGMA_RC(:))
+        ZHLC_LRC(:) = MAX(0., ZRCT(:)-ZHLC_HRC(:))
+        ZRF(:)      = ZHLC_HCF(:)
+      ELSEWHERE
+        ZHLC_HCF(:) = 0.0
+        ZHLC_LCF(:) = 0.0
+        ZHLC_HRC(:) = 0.0
+        ZHLC_LRC(:) = 0.0
+        ZRF(:)      = 0.
+      END WHERE
+
+    ! Turner (2011, 2012)
+    ELSEIF ( HSUBG_PR_PDF== 'HLCRECTPDF' .OR. HSUBG_PR_PDF == 'HLCISOTRIPDF' .OR. &
+           & HSUBG_PR_PDF == 'HLCTRIANGPDF' .OR. HSUBG_PR_PDF == 'HLCQUADRAPDF' ) THEN
+      ! Calculate maximum value r_cM from PDF forms
+      IF ( HSUBG_PR_PDF == 'HLCRECTPDF' .OR. HSUBG_PR_PDF == 'HLCISOTRIPDF' ) THEN
+        ZCOEFFRCM = 2.0
+      ELSE IF ( HSUBG_PR_PDF == 'HLCTRIANGPDF' ) THEN
+        ZCOEFFRCM = 3.0
+      ELSE IF ( HSUBG_PR_PDF == 'HLCQUADRAPDF' ) THEN
+        ZCOEFFRCM = 4.0
+      END IF
+      WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0.)
+        ZHLC_RCMAX(:) = ZCOEFFRCM * ZRCT(:) / ZCF(:)
+      END WHERE
+
+      ! Split available water and cloud fraction in two parts
+      ! Calculate local mean values int he low and high parts for the 3 PDF forms:
+      IF ( HSUBG_PR_PDF == 'HLCRECTPDF' ) THEN
+        WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).GT.ZRCRAUTC(:))
+          ZHLC_LRCLOCAL(:) = 0.5*ZRCRAUTC(:)
+          ZHLC_HRCLOCAL(:) = ( ZHLC_RCMAX(:) + ZRCRAUTC(:)) / 2.0
+        END WHERE
+      ELSE IF ( HSUBG_PR_PDF == 'HLCTRIANGPDF' ) THEN
+        WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).GT.ZRCRAUTC(:))
+          ZHLC_LRCLOCAL(:) = ( ZRCRAUTC(:) *(3.0 * ZHLC_RCMAX(:) - 2.0 * ZRCRAUTC(:) ) ) &
+                          / (3.0 * (2.0 * ZHLC_RCMAX(:) - ZRCRAUTC(:)  ) )
+          ZHLC_HRCLOCAL(:) = (ZHLC_RCMAX(:) + 2.0*ZRCRAUTC(:)) / 3.0
+        END WHERE
+      ELSE IF ( HSUBG_PR_PDF == 'HLCQUADRAPDF' ) THEN
+        WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).GT.ZRCRAUTC(:))
+          ZHLC_LRCLOCAL(:) = (3.0 *ZRCRAUTC(:)**3 - 8.0 *ZRCRAUTC(:)**2 * ZHLC_RCMAX(:) &
+                          + 6.0*ZRCRAUTC(:) *ZHLC_RCMAX(:)**2 ) &
+                          / &
+                          (4.0* ZRCRAUTC(:)**2 -12.0*ZRCRAUTC(:) *ZHLC_RCMAX(:) &
+                          + 12.0 * ZHLC_RCMAX(:)**2 )
+          ZHLC_HRCLOCAL(:) =  (ZHLC_RCMAX(:) + 3.0*ZRCRAUTC(:)) / 4.0
+        END WHERE
+      ELSE IF ( HSUBG_PR_PDF == 'HLCISOTRIPDF' ) THEN
+        WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).GT.ZRCRAUTC(:))
+          WHERE ( (ZRCT(:) / ZCF(:)).LE.ZRCRAUTC(:) )
+            ZHLC_LRCLOCAL(:) = ( (ZHLC_RCMAX(:))**3 &
+                             - (12.0 * (ZHLC_RCMAX(:))*(ZRCRAUTC(:))**2) &
+                             + (8.0 * ZRCRAUTC(:)**3) ) &
+                             / ( (6.0 * (ZHLC_RCMAX(:))**2) &
+                             - (24.0 * (ZHLC_RCMAX(:)) * ZRCRAUTC(:)) &
+                             + (12.0 * ZRCRAUTC(:)**2) )
+            ZHLC_HRCLOCAL(:) = ( ZHLC_RCMAX(:) + 2.0 * ZRCRAUTC(:) ) / 3.0
+          ELSEWHERE
+            ZHLC_LRCLOCAL(:) = (2.0/3.0) * ZRCRAUTC(:)
+            ZHLC_HRCLOCAL(:) = (3.0*ZHLC_RCMAX(:)**3 - 8.0*ZRCRAUTC(:)**3) &
+                             / (6.0 * ZHLC_RCMAX(:)**2 - 12.0*ZRCRAUTC(:)**2)
+          END WHERE
+        END WHERE
+      END IF
+
+      ! Compare r_cM  to r_cR to know if cloud water content is high enough to split in two parts or not
+      WHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).GT.ZRCRAUTC(:))
+        ! Calculate final values for LCF and HCF:
+        ZHLC_LCF(:) = ZCF(:) &
+                       * ( ZHLC_HRCLOCAL - &
+                       ( ZRCT(:) / ZCF(:) ) ) &
+                       / (ZHLC_HRCLOCAL - ZHLC_LRCLOCAL)
+        ZHLC_HCF(:) = MAX(0., ZCF(:) - ZHLC_LCF(:))
+        !
+        ! Calculate final values for LRC and HRC:
+        ZHLC_LRC(:) = ZHLC_LRCLOCAL * ZHLC_LCF(:)
+        ZHLC_HRC(:) = MAX(0., ZRCT(:) - ZHLC_LRC(:))
+      ELSEWHERE (ZRCT(:).GT.0. .AND. ZCF(:).GT.0. .AND. ZHLC_RCMAX(:).LE.ZRCRAUTC(:))
+        ! Put all available cloud water and his fraction in the low part
+        ZHLC_LCF(:) = ZCF(:)
+        ZHLC_HCF(:) = 0.0
+        ZHLC_LRC(:) = ZRCT(:)
+        ZHLC_HRC(:) = 0.0
+      ELSEWHERE
+        ZHLC_LCF(:) = 0.
+        ZHLC_HCF(:) = 0.0
+        ZHLC_LRC(:) = 0.
+        ZHLC_HRC(:) = 0.0
+      END WHERE
+
+      ZRF(:)=ZHLC_HCF(:) !Precipitation fraction
+
+    ELSE
+      !wrong HSUBG_PR_PDF case
+      CALL ABORT
+      STOP 'wrong HSUBG_PR_PDF case'
+    ENDIF
+  ELSE
+    !wrong HSUBG_AUCV case
+    CALL ABORT
+    STOP 'wrong HSUBG_AUCV case'
+  ENDIF
+
+  !Diagnostic of precipitation fraction
+  ZW(:,:,:) = 0.
+  PRAINFR(:,:,:) = UNPACK( ZRF(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
+  CALL RAINFR_VERT(PRAINFR(:,:,:), PRRT(:,:,:))
+  DO JL=1,IMICRO
+    ZRF(JL)=PRAINFR(I1(JL),I2(JL),I3(JL))
+  END DO
 !
   CALL RAIN_ICE_SLOW
 !
@@ -501,8 +745,15 @@ IF( IMICRO >= 0 ) THEN
 !
 !*       3.1    compute the slope parameter Lbda_r
 !
+  !ZLBDAR will be used when we consider rain diluted over the grid box
   WHERE( ZRRT(:)>0.0 )
     ZLBDAR(:)  = XLBR*( ZRHODREF(:)*MAX( ZRRT(:),XRTMIN(3) ) )**XLBEXR
+  END WHERE
+  !ZLBDAR_RF will be used when we consider rain concentrated in its fraction
+  WHERE( ZRRT(:)>0.0 .AND. ZRF(:)>0.0 )
+    ZLBDAR_RF(:)  = XLBR*( ZRHODREF(:) *MAX( ZRRT(:)/ZRF(:)  , XRTMIN(3) ) )**XLBEXR
+  ELSEWHERE
+    ZLBDAR_RF(:)  = 0.
   END WHERE
 !
   IF( OWARM ) THEN    !  Check if the formation of the raindrops by the slow
@@ -571,6 +822,20 @@ IF( IMICRO >= 0 ) THEN
   ZW(:,:,:) = PCIT(:,:,:)
   PCIT(:,:,:) = UNPACK( ZCIT(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
 !
+  ZW(:,:,:) = PRAINFR(:,:,:)
+  PRAINFR(:,:,:) = UNPACK( ZRF(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
+!
+  ZW(:,:,:) = 0.
+  PHLC_HCF(:,:,:) = UNPACK( ZHLC_HCF(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
+!
+  ZW(:,:,:) = 0.
+  PHLC_LCF(:,:,:) = UNPACK( ZHLC_LCF(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
+!
+  ZW(:,:,:) = 0.
+  PHLC_HRC(:,:,:) = UNPACK( ZHLC_HRC(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
+!
+  ZW(:,:,:) = 0.
+  PHLC_LRC(:,:,:) = UNPACK( ZHLC_LRC(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:) )
 !
 !
   DEALLOCATE(ZZW1)
@@ -579,20 +844,25 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZRDRYG)
   DEALLOCATE(ZRWETG)
   DEALLOCATE(ZLBDAG)
- IF ( KRR == 7 ) DEALLOCATE(ZLBDAH)
+  IF ( KRR == 7 ) DEALLOCATE(ZLBDAH)
   DEALLOCATE(ZLBDAS)
   DEALLOCATE(ZLBDAR)
+  DEALLOCATE(ZLBDAR_RF)
   DEALLOCATE(ZSSI)
   DEALLOCATE(ZUSW)
   DEALLOCATE(ZLVFACT)
   DEALLOCATE(ZLSFACT)
   DEALLOCATE(ZZW)
+  DEALLOCATE(ZZW2)
+  DEALLOCATE(ZZW3)
   DEALLOCATE(ZEXNREF)
   DEALLOCATE(ZPRES)
   DEALLOCATE(ZRHODREF)
   DEALLOCATE(ZZT)
   IF(LBU_ENABLE .OR. LLES_CALL) DEALLOCATE(ZRHODJ)
   DEALLOCATE(ZTHS)
+  DEALLOCATE(ZTHT)
+  DEALLOCATE(ZTHLT)
   IF ( KRR == 7 ) DEALLOCATE(ZRHS)
   DEALLOCATE(ZRGS)
   DEALLOCATE(ZRSS)
@@ -612,6 +882,15 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZRVT)
   DEALLOCATE(ZSIGMA_RC)
   DEALLOCATE(ZCF)
+  DEALLOCATE(ZRF)
+  DEALLOCATE(ZHLC_HCF)
+  DEALLOCATE(ZHLC_LCF)
+  DEALLOCATE(ZHLC_HRC)
+  DEALLOCATE(ZHLC_LRC)
+  DEALLOCATE(ZHLC_RCMAX)
+  DEALLOCATE(ZRCRAUTC)
+  DEALLOCATE(ZHLC_HRCLOCAL)
+  DEALLOCATE(ZHLC_LRCLOCAL)
 !
   ELSE
 !
@@ -724,6 +1003,8 @@ ELSE
   CALL ABORT
   STOP
 END IF
+!sedimentation of rain fraction
+CALL RAINFR_VERT(PRAINFR, PRRS(:,:,:)*PTSTEP)
 
 !
 !
@@ -1970,7 +2251,6 @@ IMPLICIT NONE
 !
 IMPLICIT NONE
 !
-REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
 !-------------------------------------------------------------------------------
 !
@@ -1978,37 +2258,13 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
-    ZZW(:) = 0.0
-!
-    IF ( HSUBG_AUCV == 'CLFR' ) THEN
-      WHERE( (ZRCT(:)>0.0) .AND. (ZRCS(:)>0.0) .AND. (ZCF(:)>0.0) )
-       ZZW(:) = XTIMAUTC*MAX( ZRCT(:)/(ZCF(:)) -XCRIAUTC/ZRHODREF(:),0.0)
-       ZZW(:) = MIN( ZRCS(:),(ZCF(:))*ZZW(:))
-       ZRCS(:) = ZRCS(:) - ZZW(:)
-       ZRRS(:) = ZRRS(:) + ZZW(:)
-     END WHERE
-    ELSE IF ( HSUBG_AUCV == 'SIGM') THEN
-      DO JL=1,IMICRO
-        IF ( ZRCS(JL) > 0.0 ) THEN
-          ZCRIAUTC = XCRIAUTC / ZRHODREF(JL)
-          IF (  ZRCT(JL) > ( ZCRIAUTC + ZSIGMA_RC(JL) )  ) THEN
-            ZZW(JL) = MIN( ZRCS(JL) , XTIMAUTC* ( ZRCT(JL)-ZCRIAUTC ) )
-          ELSEIF ( ZRCT(JL) >  ( ZCRIAUTC - ZSIGMA_RC(JL) ) .AND. &
-                    ZRCT(JL) <= ( ZCRIAUTC + ZSIGMA_RC(JL) )       ) THEN
-            ZZW(JL) = MIN( ZRCS(JL) , XTIMAUTC*( ZRCT(JL)+ZSIGMA_RC(JL)-ZCRIAUTC )**2 &
-                                                /( 4. * ZSIGMA_RC(JL) )                 )
-          ENDIF
-          ZRCS(JL) = ZRCS(JL) - ZZW(JL)
-          ZRRS(JL) = ZRRS(JL) + ZZW(JL)
-        ENDIF
-      END DO
-    ELSE
-       WHERE( (ZRCT(:)>XRTMIN(2)) .AND. (ZRCS(:)>0.0) )
-        ZZW(:) = MIN( ZRCS(:),XTIMAUTC*MAX( ZRCT(:)-XCRIAUTC/ZRHODREF(:),0.0 ) )
-        ZRCS(:) = ZRCS(:) - ZZW(:)
-        ZRRS(:) = ZRRS(:) + ZZW(:)
-      END WHERE
-    END IF
+
+    WHERE( ZRCS(:)>0.0 .AND. ZHLC_HCF(:).GT.0.0 )
+      ZZW(:) = XTIMAUTC*MAX( ZHLC_HRC(:)/ZHLC_HCF(:)  - XCRIAUTC/ZRHODREF(:),0.0)
+      ZZW(:) = MIN( ZRCS(:),ZHLC_HCF(:)*ZZW(:))
+      ZRCS(:) = ZRCS(:) - ZZW(:)
+      ZRRS(:) = ZRRS(:) + ZZW(:)
+    END WHERE
 !
       IF (LBUDGET_RC) CALL BUDGET (                                               &
                        UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
@@ -2019,14 +2275,65 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
 !*       4.3    compute the accretion of r_c for r_r production: RCACCR
 !
-    ZZW(:) = 0.0
-    WHERE( (ZRCT(:)>XRTMIN(2)) .AND. (ZRRT(:)>XRTMIN(3)) .AND. (ZRCS(:)>0.0) )
-      ZZW(:) = MIN( ZRCS(:),XFCACCR * ZRCT(:)                &
-                                    * ZLBDAR(:)**XEXCACCR    &
-                                    * ZRHODREF(:)**(-XCEXVT) )
+    IF (HSUBG_RC_RR_ACCR=='NONE') THEN
+      !CLoud water and rain are diluted over the grid box
+      WHERE( ZRCT(:)>XRTMIN(2) .AND. ZRRT(:)>XRTMIN(3) .AND. ZRCS(:)>0.0 )
+        ZZW(:) = MIN( ZRCS(:), XFCACCR * ZRCT(:)                &
+                 * ZLBDAR(:)**XEXCACCR    &
+                 * ZRHODREF(:)**(-XCEXVT) )
+        ZRCS(:) = ZRCS(:) - ZZW(:)
+        ZRRS(:) = ZRRS(:) + ZZW(:)
+      END WHERE
+
+    ELSEIF (HSUBG_RC_RR_ACCR=='CLFR') THEN
+      !Cloud water is concentrated over its fraction
+      !Rain is diluted over the grid box
+      !Accretion is computed only inside the cloud
+      WHERE( ZRCT(:)>XRTMIN(2) .AND. ZRRT(:)>XRTMIN(3) .AND. ZRCS(:)>0.0 &
+            .AND. ZCF(:)>0 )
+        ZZW(:) = MIN( ZRCS(:), XFCACCR * (ZRCT(:) / ZCF(:))      &
+               * ZLBDAR(:)**XEXCACCR &
+               * ZRHODREF(:)**(-XCEXVT) &
+               * ZCF(:) )
+        ZRCS(:) = ZRCS(:) - ZZW(:)
+        ZRRS(:) = ZRRS(:) + ZZW(:)
+      END WHERE
+
+    ELSEIF (HSUBG_RC_RR_ACCR=='PRFR') THEN
+      !Cloud water is concentrated over its fraction with possibly to parts with high and low content as set for autoconversion
+      !Rain is concnetrated over its fraction
+      !Rain in high content area fraction: ZHLC_HCF
+      !Rain in low content area fraction:
+      ! if ZRF<ZCF (rain is entirely falling in cloud): ZRF-ZHLC_HCF
+      ! if ZRF>ZCF (rain is falling in cloud and in clear sky): ZCF-ZHLC_HCF
+      ! => min(ZCF, ZRF)-ZHLC_HCF
+      ZZW(:) = 0.
+      WHERE( ZHLC_HRC(:)>XRTMIN(2) .AND. ZRRT(:)>XRTMIN(3) .AND. ZRCS(:)>0.0 &
+            .AND. ZHLC_HCF(:)>0 )
+        !Accretion due to rain falling in high cloud content
+        ZZW(:) = XFCACCR * ( ZHLC_HRC(:)/ZHLC_HCF(:) )     &
+               * ZLBDAR_RF(:)**XEXCACCR &
+               * ZRHODREF(:)**(-XCEXVT) &
+               * ZHLC_HCF
+      END WHERE
+      WHERE( ZHLC_LRC(:)>XRTMIN(2) .AND. ZRRT(:)>XRTMIN(3) .AND. ZRCS(:)>0.0 &
+            .AND. ZHLC_LCF(:)>0 )
+        !We add acrretion due to rain falling in low cloud content
+        ZZW(:) = ZZW(:) + XFCACCR * ( ZHLC_LRC(:)/ZHLC_LCF(:) )     &
+                        * ZLBDAR_RF(:)**XEXCACCR &
+                        * ZRHODREF(:)**(-XCEXVT) &
+                        * (MIN(ZCF(:), ZRF(:))-ZHLC_HCF(:))
+      END WHERE
+      ZZW(:)=MIN(ZRCS(:), ZZW(:))
       ZRCS(:) = ZRCS(:) - ZZW(:)
       ZRRS(:) = ZRRS(:) + ZZW(:)
-    END WHERE
+
+    ELSE
+      !wrong HSUBG_RC_RR_ACCR case
+      CALL ABORT
+      STOP 'wrong HSUBG_RC_RR_ACCR case'
+    ENDIF
+
     IF (LBUDGET_RC) CALL BUDGET (                                               &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                               7,'ACCR_BU_RRC')
@@ -2036,19 +2343,70 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
 !*       4.4    compute the evaporation of r_r: RREVAV
 !
-    ZZW(:) = 0.0
-    WHERE( (ZRRT(:)>XRTMIN(3)) .AND. (ZRCT(:)<=XRTMIN(2)) )
-      ZZW(:)  = EXP( XALPW - XBETAW/ZZT(:) - XGAMW*ALOG(ZZT(:) ) ) ! es_w
-      ZUSW(:) = 1.0 - ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( (XMV/XMD) * ZZW(:) )
-                                                    ! Undersaturation over water
-      ZZW(:) = ( XLVTT+(XCPV-XCL)*(ZZT(:)-XTT) )**2 / ( ZKA(:)*XRV*ZZT(:)**2 ) &
-                                   + ( XRV*ZZT(:) ) / ( ZDV(:)*ZZW(:) )
-      ZZW(:) = MIN( ZRRS(:),( MAX( 0.0,ZUSW(:) )/(ZRHODREF(:)*ZZW(:)) ) *      &
-              ( X0EVAR*ZLBDAR(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZLBDAR(:)**XEX1EVAR ) )
-      ZRRS(:) = ZRRS(:) - ZZW(:)
-      ZRVS(:) = ZRVS(:) + ZZW(:)
-      ZTHS(:) = ZTHS(:) - ZZW(:)*ZLVFACT(:)
-    END WHERE
+    IF (HSUBG_RR_EVAP=='NONE') THEN
+      !Evaporation only when there's no cloud (RC must be 0)
+       WHERE( (ZRRT(:)>XRTMIN(3)) .AND. (ZRCT(:)<=XRTMIN(2)) )
+          ZZW(:)  = EXP( XALPW - XBETAW/ZZT(:) - XGAMW*ALOG(ZZT(:) ) ) ! es_w
+          ZUSW(:) = 1.0 - ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( (XMV/XMD) * ZZW(:) )
+                                                        ! Undersaturation over water
+          ZZW(:) = ( XLVTT+(XCPV-XCL)*(ZZT(:)-XTT) )**2 / ( ZKA(:)*XRV*ZZT(:)**2 ) &
+               + ( XRV*ZZT(:) ) / ( ZDV(:)*ZZW(:) )
+          ZZW(:) = MIN( ZRRS(:),( MAX( 0.0,ZUSW(:) )/(ZRHODREF(:)*ZZW(:)) ) *      &
+            ( X0EVAR*ZLBDAR(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZLBDAR(:)**XEX1EVAR ) )
+          ZRRS(:) = ZRRS(:) - ZZW(:)
+          ZRVS(:) = ZRVS(:) + ZZW(:)
+          ZTHS(:) = ZTHS(:) - ZZW(:)*ZLVFACT(:)
+       END WHERE
+
+    ELSEIF (HSUBG_RR_EVAP=='CLFR' .OR. HSUBG_RR_EVAP=='PRFR') THEN
+      !Evaporation in clear sky part
+      !With CLFR, rain is diluted over the grid box
+      !With PRFR, rain is concentrated in its fraction
+      !Use temperature and humidity in clear sky part like Bechtold et al. (1993)
+      IF (HSUBG_RR_EVAP=='CLFR') THEN
+        ZZW3(:)=ZLBDAR(:)
+      ELSE
+        ZZW3(:)=ZLBDAR_RF(:)
+      ENDIF
+
+      !ATTENTION
+      !Il faudrait recalculer les variables ZKA, ZDV, ZCJ en tenant compte de la température T^u
+      !Ces variables devraient être sorties de rain_ice_slow et on mettrait le calcul de T^u, T^s
+      !et plusieurs versions (comme actuellement, en ciel clair, en ciel nuageux) de ZKA, ZDV, ZCJ dans rain_ice
+      !On utiliserait la bonne version suivant l'option NONE, CLFR... dans l'évaporation et ailleurs
+
+      WHERE(  (ZRRT(:)>XRTMIN(3)) .AND. ( ZRF(:) > ZCF(:) ) )
+        ! outside the cloud (environment) the use of T^u (unsaturated) instead of T
+        ! Bechtold et al. 1993
+        !
+        ! T^u = T_l = theta_l * (T/theta)
+        ZZW2(:) =  ZTHLT(:) * ZZT(:) / ZTHT(:)
+        !
+        ! es_w with new T^u
+        ZZW(:)  = EXP( XALPW - XBETAW/ZZW2(:) - XGAMW*ALOG(ZZW2(:) ) )
+        !
+        ! S, Undersaturation over water (with new theta^u)
+        ZUSW(:) = 1.0 - ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( (XMV/XMD) * ZZW(:) )
+        !
+        ZZW(:) = ( XLVTT+(XCPV-XCL)*(ZZW2(:)-XTT) )**2 / ( ZKA(:)*XRV*ZZW2(:)**2 ) &
+               + ( XRV*ZZW2(:) ) / ( ZDV(:)*ZZW(:) )
+        !
+        ZZW(:) = MAX( 0.0,ZUSW(:) )/(ZRHODREF(:)*ZZW(:))  *      &
+               ( X0EVAR*ZZW3(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZZW3(:)**XEX1EVAR )
+        !
+        ZZW(:) = MIN( ZRRS(:),  ZZW(:) *( ZRF(:) - ZCF(:) ) )
+        !
+        ZRRS(:) = ZRRS(:) - ZZW(:)
+        ZRVS(:) = ZRVS(:) + ZZW(:)
+        ZTHS(:) = ZTHS(:) - ZZW(:)*ZLVFACT(:)
+      END WHERE
+
+    ELSE
+      !wrong HSUBG_RR_EVAP case
+      CALL ABORT
+      STOP 'wrong HSUBG_RR_EVAP case'
+    END IF
+
     IF (LBUDGET_TH) CALL BUDGET (                                               &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
                                                               4,'REVA_BU_RTH')
@@ -3034,6 +3392,38 @@ IMPLICIT NONE
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RI',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RI
+!
+SUBROUTINE RAINFR_VERT(ZPRFR, ZRR)
+
+IMPLICIT NONE
+REAL, DIMENSION(:,:,:),   INTENT(OUT)    :: ZPRFR !Precipitation fraction
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: ZRR !Rain field
+!
+!-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER :: JI, JJ, JK
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAINFR_VERT',0,ZHOOK_HANDLE)
+!
+DO JI = IIB,IIE
+   DO JJ = IJB, IJE
+      ZPRFR(JI,JJ,IKE)=0.
+      DO JK=IKE-KKL, IKB, -KKL
+         IF (ZRR(JI,JJ,JK) .GT. XRTMIN(3)) THEN
+            ZPRFR(JI,JJ,JK)=MAX(ZPRFR(JI,JJ,JK),ZPRFR(JI,JJ,JK+KKL))
+            IF (ZPRFR(JI,JJ,JK)==0) THEN
+               ZPRFR(JI,JJ,JK)=1.
+            END IF
+         ELSE
+            ZPRFR(JI,JJ,JK)=0.
+         END IF
+      END DO
+   END DO
+END DO
+!
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAINFR_VERT',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE RAINFR_VERT 
+!
 !
 !-------------------------------------------------------------------------------
 !

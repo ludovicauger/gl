@@ -6,11 +6,13 @@ INTERFACE
       SUBROUTINE RAIN_ICE ( OSEDIC,HSEDIM, HSUBG_AUCV, OWARM, KKA, KKU, KKL,      &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
                             PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR,&
+                            PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
+                            PRHT, PRHM, PRHS, PINPRH, PFPR,                       &
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF         )
 !
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
@@ -39,6 +41,20 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PPABST  ! absolute pressure at t
 !
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PCIT    ! Pristine ice n.c. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PCLDFR  ! Cloud fraction
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PRAINFR  ! Rain fraction
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_HCF  ! HLCLOUDS cloud fraction 
+                                                    ! in high water content part
+!                                
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_LCF  ! HLCLOUDS cloud fraction 
+                                                    ! in low water content part
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_HRC  ! HLCLOUDS cloud water content
+                                                    ! in high water content part
+!                                
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PHLC_LRC  ! HLCLOUDS cloud water content
+                                                    ! in low water content part
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PTHT    ! Theta at time t
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRVT    ! Water vapor m.r. at t 
@@ -75,8 +91,10 @@ REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHT    ! Hail m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
-
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
+CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
+CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
+CHARACTER*80, INTENT(IN) :: HSUBG_PR_PDF ! pdf for subgrid precipitation
 !
 END SUBROUTINE RAIN_ICE
 END INTERFACE
