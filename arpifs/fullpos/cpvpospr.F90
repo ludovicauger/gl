@@ -92,7 +92,8 @@ IVMOM=NFPIVECG+1
 ISCA0=2*NFPIVECG+1
 QFPTYPE%IGT1(:,:)=0
 QFPTYPE%IGFP(:)=0
-IF (CDCONF /= 'Z' .AND. CDCONF /= 'E' .AND. CDCONF /= 'L') THEN
+IF (CDCONF /= 'Z' .AND. CDCONF /= 'E' .AND. CDCONF /= 'L' &
+  & .AND. CDCONF /= 'D') THEN
 ! Reset pointers IGPX is allowed because they are not input data
   QFPTYPE%IGPX(:)=0
 ENDIF
@@ -106,7 +107,8 @@ IF (CDCONF == 'M') THEN
     IPTRGPX         = IPTRGPX + QFPTYPE%ILEV(IJ)
   ENDDO
 
-ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L') .AND. IFIT /= 2) THEN
+ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L' 
+   & .OR. CDCONF == 'D') .AND. IFIT /= 2) THEN
 
 ! Compute pointers for %IGFP only (all fields in gridpoints)
   DO J=1,NFPOSDYN  
@@ -166,7 +168,8 @@ ELSE
         ENDIF
       END SELECT
     ELSEIF(QFPTYPE%ISF(IJ) == 0) THEN 
-      IF (CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L') THEN
+      IF (CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L' &
+        & .OR. CDCONF == 'D') THEN
         QFPTYPE%IGFP(IJ)=IPTRGFP
         IPTRGFP=IPTRGFP+QFPTYPE%ILEV(IJ)
       ELSE

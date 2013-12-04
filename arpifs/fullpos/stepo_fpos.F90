@@ -389,7 +389,7 @@ ENDIF
 !*       6.    LAGGED VERTICAL INTERPOLATIONS
 !              ------------------------------
 
-IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L')) THEN
+IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L').OR.(CDL == 'D')) THEN
 
   CLCONF(6:6)=CDL
 
