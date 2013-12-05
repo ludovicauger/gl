@@ -229,8 +229,12 @@ if ($play) {
      # Save environment in case of later restarts
      open(ENV,">$envfile") or die "cannot open $envfile for writing";
      for (sort keys %ENV) {
-	print ENV "\$ENV{$_}='$ENV{$_}';\n";
+      # Skip function call defined in the environment
+      unless ( $ENV{$_} =~ /\(( ){0,}\)( ){0,}\{/ ) {
+       print ENV "\$ENV{$_}='$ENV{$_}';\n";
+      }
      }
+
      close(ENV);
   } else {
      # Run restarted from monitor, restore original environment 
