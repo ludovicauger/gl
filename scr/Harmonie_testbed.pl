@@ -244,6 +244,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/ELSCF${CNMEXP}ALBC@NNN@';
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
+ my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
  $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
  $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
@@ -256,7 +257,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2012061000' ;
  $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2012061012' ;
  $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
- 
+ $test_defs{'AROME_EPS_COMP'}{'OBDIR'}      = $obdir ;
+
  $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
 
