@@ -52,8 +52,24 @@ export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
 if [ $HOST0_COMP = ecgb ]; then
 
-   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
-   HARMONIE_CONFIG=ecgb			# GNU-make (FFLAGS, etc)
+  # Load appropriate modules for ecgb
+  source /usr/local/apps/module/init/bash
+
+  module load version/3.2.10
+  module load slurm/2.5.4
+  module load ecfs/2.0.13rc2
+  module load emos/393
+  module load ecmwf/1.0
+  module load verbose/true
+  module load jasper/1.900.1
+  module load python/2.7.3-02
+  module load ecaccess/4.0.2
+  module load mode/64
+  module load grib_api/1.10.0
+  module load perl/5.16.3-01
+
+  HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
+  HARMONIE_CONFIG=ecgb			# GNU-make (FFLAGS, etc)
 
 else
 
@@ -61,7 +77,7 @@ else
   HARMONIE_CONFIG=c2a
 
 
-  # Load appropriate modules
+  # Load appropriate modules for c2a 
   . /usr/local/apps/module/init/ksh.in
 
    module load version/1.114

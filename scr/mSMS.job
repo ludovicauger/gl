@@ -18,6 +18,13 @@ if [ ! -s $mSMS_env ]; then
 fi
 . $mSMS_env
 
+## Recover original HARMONIE system environment
+if [ ! -s $ENV_SYSTEM ]; then
+   echo "FATAL ERROR: HARMONIE system environment file $ENV_SYSTEM not found!"
+   exit 1
+fi
+. $ENV_SYSTEM
+
 ## The old monitor does not work if mSMS.pl runs in a batch job
 export mXCdp=DISABLE
 
