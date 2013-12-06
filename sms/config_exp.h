@@ -324,4 +324,3 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0
-export REFEXP=/scratch/ms/spsehlam/hlam/hm_home/ecgb_testbed_trunk_mkp_12482
