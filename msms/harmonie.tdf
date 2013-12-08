@@ -62,7 +62,7 @@ suite $ENV{EXP}
       endfamily # MARS
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
+         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
          trigger ( ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
@@ -198,7 +198,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
+         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
          complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) and \
                           ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD >= $ENV{EndDate}   ) and \
@@ -486,7 +486,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
+         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \

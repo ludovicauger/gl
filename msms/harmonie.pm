@@ -2,7 +2,7 @@
 ## Defaults are taken from sms/config_exp.h.
 ## All modifications should be done in the perl hash %env below.
 ## The keys of %env are environment variable names, e.g. "ANASURF", "ANAATMO", etc.
-## The values ($env{var}) can be given in three different ways:
+## The values ($env{var}) can be given in four different ways:
 ## 1. A hash reference, i.e., 'VAR' => { m1 => 'val1', m2 => 'val2', ... }
 ##    m1, m2, etc. are numbers (members listed in $ENSMSEL in config_exp.h, in any order).
 ## 2. An array reference, i.e., 'VAR' => [ 'val1','val2',... ]
@@ -11,27 +11,37 @@
 ##    e.g. 'PHYSICS' => [ 'arome','alaro' ] would mean that every second member
 ##    run with arome physics and the others with alaro.
 ## 3. A scalar, i.e., 'VAR' => 'string'. This string is subject to variable substitution,
-##    i.e., any appearance of @EEE@ is substituted with the corresponding 3-digit member number.
-##    Also, if &{...} is found in the string, ... is eval'ed (after @EEE@ substitution),
-##    and &{...} is replaced by the result of the eval. 
-##
+##    i.e., any appearance of @EEE@ is substituted with the corresponding 3-digit member
+##    number.
+## 4. A code reference, i.e., 'VAR' => sub { perl code; return something member specific; }
+##    This subroutine is given the same arguments as the invoking &Env('VAR',args) call
+##    (except 'VAR' of course) and should return a string which will then be the return
+##    value of this &Env call.
 
 %env = (
-        'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
-        'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
-        'FCINT'   => { 0 => 6,       1 => 6 },
-        'ENSBDMBR' => [ 0, 0, 1..20 ],
-        'PHYSICS' => [ 'arome','alaro','alaro','arome' ],
-        'ENSCTL'  => [ '000',  '001',  '001',  '000' ],
-        'ENSBDMBR' => [ 0, 0, 1..20 ],
+   'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
+   'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
+   'FCINT'   => { 0 => 6,       1 => 6 },
+   'ENSBDMBR' => [ 0, 0, 1..20 ],
+   'PHYSICS' => [ 'arome','alaro','alaro','arome' ],
+   'ENSCTL'  => [ '000',  '001',  '001',  '000' ],
 
 ### Normally NO NEED to change the variables below
-	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
-	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
-	'BDDIR' => '$BDDIR/mbr' . '&{sprintf("%03d",&Env("ENSBDMBR","@EEE@"))}',
-        'OBDIR' => '$OBDIR/mbr@EEE@',
-        'VFLDEXP' => '${EXP}mbr@EEE@',
-	);
+   'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
+   'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
+   'OBDIR' => '$OBDIR/mbr@EEE@',
+   'VFLDEXP' => '${EXP}mbr@EEE@',
+   'BDDIR' => sub { my $mbr = shift;
+		    if ($ENV{COMPCENTRE} eq 'ECMWF') {
+		       return '$BDDIR/mbr'.sprintf('%03d',$mbr);
+		    } else {
+		       return '$BDDIR/mbr'.sprintf('%03d',&Env('ENSBDMBR',$mbr));
+		    }
+                  },
+   'FirstHour' => sub { my $mbr = shift;
+			return $ENV{StartHour} % &Env('FCINT',$mbr);
+                      }
+    );
 
 
 ## ============================================================================
@@ -69,13 +79,12 @@ sub Env {
 	    my $alen = scalar(@{$env{$var}});
 	    my $aix = $i % $alen;   # cycle array if too short
 	    $val = $env{$var}[$aix];
+	 } elsif ( ref($env{$var}) eq 'CODE' ) {
+	    my $cref = $env{$var};
+	    $val = &{$cref}($mbr,$test,@_);
 	 } else {
 	    $val = $env{$var};
 	    $val =~ s|\@EEE\@|$eee|g;
-	    if ( $val =~ /^(.*)\&\{([^\{]+)\}(.*)$/ ) {
-		$val = $1 . eval($2) . $3;
-		die "&Env('$var','$mbr'): Bad &{...} expression: $@\n" if($@);
-	    }
 	    $val =~ s|/mbr\-1||g;
 	 }
       } else {
