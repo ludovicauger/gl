@@ -213,40 +213,6 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
 
     CALL EMIS_MW_N (K_ISENSOR,PANGL,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,&
                   & Z23R,Z31R,Z50R,Z89R,K_ISUR_M,ZEMIS)  
-
-
-    !* SSM/I, TMI, AMSRE, SSMIS, WindSat cloud and rain detection     
-    IF(K_ISENSOR == MSENSOR_SSMI  .OR. K_ISENSOR == MSENSOR_SSMIS .OR. &
-     & K_ISENSOR == MSENSOR_MWRI  .OR. &
-     & K_ISENSOR == MSENSOR_AMSRE .OR. K_ISENSOR == MSENSOR_TMI .OR. &
-     & K_ISENSOR == MSENSOR_WINDSAT ) THEN
-
-      DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (7mw)
-        IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
-          ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-          IF(ICHAN >= 1 .AND. ICHAN <= IMWCHANS) THEN
-            ZTB_MWIMAGER (ICHAN) = ROBODY(JBODY,MDBVAR)
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF ( P_ZLS5 < 0.01_JPRB ) THEN 
-        IF ( MWAVE_CLOUD( IMWCHANS, ZTB_MWIMAGER, P_ZANGL, K_ISENSOR, &
-          & ZLWP, LL_D37, LL_LWP, .FALSE.) ) THEN
-          IF (LL_LWP) K_ISUR_M = 10 ! ~ cloudy observation
-          IF (K_ISENSOR == MSENSOR_SSMIS .AND. ZLWP > 0.3_JPRB) THEN
-            K_ISUR_M = 13 ! SSMIS - some sounding channels have a higher threshold
-          ENDIF
-          IF (LL_D37) K_ISUR_M = 11 ! ~ rainy observation 
-        ENDIF  
-      ENDIF
-
-      SATHDR(KOBS,MDB_CLDPTOP1_AT_RADIANCE) = ZLWP
-
-      IF (K_ISENSOR == MSENSOR_SSMI .AND. P_ZLS5 >= 0.01_JPRB ) K_ISUR_M = 12
-      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
-
-    ENDIF
  
   ELSE
     CALL EMIS_MW (K_ISENSOR,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,ZEMIS)
