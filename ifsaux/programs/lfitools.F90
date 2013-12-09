@@ -50,14 +50,14 @@ ELSE
       CALL USAGE
     CASE ('fadiff')
       CALL FADIFF
-    CASE ('facplspec')
-      CALL FACPLSPEC
-    CASE ('fahis2cpl')
-      CALL FAHIS2CPL
-    CASE ('faconvcpl')
-      CALL FACONVCPL
-    CASE ('lfistress')
-      CALL LFISTRESS
+!   CASE ('facplspec')
+!     CALL FACPLSPEC
+!   CASE ('fahis2cpl')
+!     CALL FAHIS2CPL
+!   CASE ('faconvcpl')
+!     CALL FACONVCPL
+!   CASE ('lfistress')
+!     CALL LFISTRESS
     CASE ('lfi_alt_copy')
       CALL LFI_ALT_COPY
     CASE ('lfi_alt_pack')
@@ -86,16 +86,16 @@ ELSE
       CALL LFIDIFF
     CASE ('lfilist','list')
       CALL LFILIST
-    CASE ('testfagrib')
-      CALL TESTFAGRIB
+!   CASE ('testfagrib')
+!     CALL TESTFAGRIB
     CASE ('lfifactm')
       CALL LFIFACTM
-    CASE ('faconvgrib')
-      CALL FACONVGRIB
-    CASE ('lfitestread')
-      CALL LFITESTREAD
-    CASE ('lfitestwrite')
-      CALL LFITESTWRITE
+!   CASE ('faconvgrib')
+!     CALL FACONVGRIB
+!   CASE ('lfitestread')
+!     CALL LFITESTREAD
+!   CASE ('lfitestwrite')
+!     CALL LFITESTWRITE
     CASE ('lfixxxx')
       CALL LFIXXXX
     CASE DEFAULT

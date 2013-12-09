@@ -1,10 +1,10 @@
 ! Jan-2013 P. Marguinaud Use JNGEOM & JNEXPL parameters
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAITOU_MT64                                           &
+SUBROUTINE FAITOU_MT64                                             &
 &                     (FA,  KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU,  &
 &                      LDERFA, LDIMST, KNIMES, KNBARP, KNBARI,     &
-&                      CDNOMC )
+&                      CDNOMC)
 USE FA_MOD, ONLY : FA_COM, NEW_FICHIER, JPNIIL, JNGEOM, JNEXPL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -748,15 +748,15 @@ CHARACTER (LEN=*)      CDNOMC                                 ! IN
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAITOU_MT                                               &
+CALL FAITOU_MT                                                 &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
-&           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
+&            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 
 END SUBROUTINE
 
-SUBROUTINE FAITOU_MT                                         &
+SUBROUTINE FAITOU_MT                                           &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
-&           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
+&            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -785,8 +785,8 @@ INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 INBARP     = INT (    KNBARP, JPLIKB)
 
-CALL FAITOU_MT64                                             &
-&           (FA, IREP, INUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+CALL FAITOU_MT64                                              &
+&          (FA, IREP, INUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &           LDIMST, INIMES, INBARP, INBARI, CDNOMC)
 
 KREP       = INT (      IREP, JPLIKM)
