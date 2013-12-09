@@ -6,7 +6,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-
 void spawn_ (const char * cmd, int * kret, const unsigned long cmd_len)
 {
   char _cmd[cmd_len+1];
@@ -25,6 +24,7 @@ void spawn_ (const char * cmd, int * kret, const unsigned long cmd_len)
 
   errno = 0;
 
+#ifdef LINUX
   pid = vfork ();
 
   if (pid < 0)
@@ -46,6 +46,12 @@ void spawn_ (const char * cmd, int * kret, const unsigned long cmd_len)
       execl (_cmd, _cmd, (char *)NULL);
       _exit (1);
     }
+#else
+
+  if (system (_cmd) != 0)
+    goto error;
+
+#endif
 
   return;
 
@@ -55,4 +61,7 @@ error:
 
   return;
 }
+
+
+
 
