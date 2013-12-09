@@ -64,8 +64,8 @@ ELSE
       CALL LFI_ALT_PACK
     CASE ('lfi_alt_indx')
       CALL LFI_ALT_INDX
-    CASE ('faidx')
-      CALL FAIDX
+!   CASE ('faidx')
+!     CALL FAIDX
     CASE ('testfa')
       CALL TESTFA
     CASE ('tstlfi','test')
