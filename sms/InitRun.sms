@@ -35,9 +35,9 @@ if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
 if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
 if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
 
-# Update before we run check the options
-if ls $HM_WD/scr; then rsync -vau $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
-if ls $HM_WD/sms; then rsync -vau $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
+# Update before we check the options. HM_WD shoud always be used!
+if ls $HM_WD/scr; then rsync -va $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
+if ls $HM_WD/sms; then rsync -va $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
 
 # Check choices in config_exp.h
 # Make choices in include.ass available
