@@ -95,8 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     PMESUF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP**1.5,1.E-10),0. )
 PMESUF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
 PMESTF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
-!PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
-PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/PAPX,0.0_JPRB )
+PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAPX,1.E-10_JPRB),0.0_JPRB )
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
