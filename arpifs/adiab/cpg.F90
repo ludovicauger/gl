@@ -4,7 +4,7 @@
 SUBROUTINE CPG(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & LDCONFX,CDCONF7,LDRETCFOU,LDWRTCFOU0,LDFSTEP,LDRESET,LDDIAB,LDSLPHY,LDUSEPB1,&
+ & LDCONFX,LD_DFISTEP,LDRETCFOU,LDWRTCFOU0,LDFSTEP,LDRESET,LDDIAB,LDSLPHY,LDUSEPB1,&
  & KGPCOMP,KSTGLO,YDGSGEOM,YDCSGEOM,YDOROG, &
  & PDT,PDTPHY,PTE,PBETADT,YDSL,PGFLSLP,PSAVTEND,PGMVTNDHD_DDH,PGFLTNDHD_DDH,PGPSDT2D, &
  !---------------------------------------------------------------------
@@ -35,7 +35,7 @@ SUBROUTINE CPG(&
 !     ------
 !        LDCONFX      : T if this call to CPG is done only to do some diagnostics like CFU,XFU
 !                       (LDCONFX=T <==> former CDCONF='X')
-!        CDCONF7      : 'D' -> DFI computations
+!        LD_DFISTEP      : 'D' -> DFI computations
 !        LDRETCFOU    : .T. -> CPPFTTCINV is called under MF_PHYS.
 !        LDWRTCFOU0   : .T. -> CPPFTTCDIR is called under MF_PHYS.
 !        LDFSTEP      : .T. if first step.
@@ -243,7 +243,7 @@ USE YOMTRC   , ONLY : GDEOTI   ,GDEOTI2  ,GUEOTI   ,GUEOTI2  ,GEOLT    ,&
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDCONFX
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF7
+LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 LOGICAL           ,INTENT(IN)    :: LDRETCFOU
 LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0
 LOGICAL           ,INTENT(IN)    :: LDFSTEP
@@ -555,7 +555,7 @@ IENDC=ICENDE
 CALL CPG_GP(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF7,IST,IEND,ISTC,IENDC,IBL,ISTGLO,LDFSTEP,LDDIAB,PDT,PTE, &
+ & LD_DFISTEP,IST,IEND,ISTC,IENDC,IBL,ISTGLO,LDFSTEP,LDDIAB,PDT,PTE, &
  & YDGSGEOM,YDCSGEOM,YDOROG, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .

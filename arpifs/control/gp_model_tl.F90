@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE GP_MODEL_TL(CDCONF)
+SUBROUTINE GP_MODEL_TL(CDCONF,LD_DFISTEP)
 
 ! GP_MODEL_TL - Model (Tangent Linear)
 
@@ -88,7 +88,8 @@ USE EINT_MOD , ONLY : YRSL
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
+LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 
 !    -------------------------------------------------------------------
 

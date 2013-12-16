@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE GP_MODEL(CDCONF)
+SUBROUTINE GP_MODEL(CDCONF,LD_DFISTEP)
 !****-------------------------------------------------------------------
 !**** *GP_MODEL* - Grid-point model
 !****-------------------------------------------------------------------
@@ -141,7 +141,7 @@ USE YOMSPSDT , ONLY : YGPSDT
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
-
+LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
@@ -379,7 +379,7 @@ IF(.NOT.LECMWF .AND. LCUCONV_CA) CALL CUCONVCA(NSTEP)
 IF (.NOT.LR2D) THEN
 
   CALL CPG_DRV(&
-   & CDCONF(4:4),CDCONF(7:7),YRGSGEOM,YRCSGEOM,YROROG,YRSL,LLRETCFOU,LLWRTCFOU0, &
+   & CDCONF(4:4),LD_DFISTEP,YRGSGEOM,YRCSGEOM,YROROG,YRSL,LLRETCFOU,LLWRTCFOU0, &
    & IGPCOMP,GFLSLP,SAVTEND,GMVTNDHD_DDH,GFLTNDHD_DDH,YGPSDT%GP2D, &
    & GMV,GMVS,GFL,GFLPC,GFLPT, &
    & SP_SB,SP_SG,SP_RR,SD_VF,SD_VP,SD_VV,SD_VH,SD_VA,SD_VC, &

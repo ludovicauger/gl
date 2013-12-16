@@ -1,5 +1,5 @@
 SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
- & KDD01,KEFRCL,LDQCPL,LDCCPL,LDTENC,LDALLTC,&
+ & KDD01,KEFRCL,KSTEP,KSTOP,LDQCPL,LDCCPL,LDTENC,LDALLTC,&
  & PGT3GMV,PGT3GMVS,PGT3GFL,PGMVCPL,PGMVSCPL,PGFLCPL)
 
 !**** EPAK3W
@@ -26,6 +26,8 @@ SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
 !        KDD01        : indication of proper part of buffers PG..CPL for writing of LBC.
 !        KEFRCL       : frequency of updating the lateral boundary coupling fields.
 !                       The LBC fields will be updated every KEFRCL time steps.
+!        KSTEP        : The timestep of the coupling procedure 
+!        KSTOP        : Total number of timestep
 !        LDQCPL       : if T (resp. F), quadratic (resp. linear) temporal interpolation.
 !        LDCCPL       : if T (resp. F), cubic (resp. linear) temporal interpolation.
 !        LDTENC       : T if tendency coupling of surface pressure is switched on.
@@ -74,8 +76,6 @@ SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
 !                              cubic interpolation
 !      --------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : NSTOP
-USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      -------------------------------------------------------------------- 
 
@@ -88,6 +88,8 @@ INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GMVS
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GFL
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDD01
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KEFRCL
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTEP
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTOP
 LOGICAL                 ,INTENT(IN)    :: LDQCPL
 LOGICAL                 ,INTENT(IN)    :: LDCCPL
 LOGICAL                 ,INTENT(IN)    :: LDTENC
@@ -138,14 +140,14 @@ IF (LDCCPL) THEN
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
   ELSEIF (KDD01 == 0) THEN
-    IF (NSTEP/KEFRCL < 2) THEN
+    IF (KSTEP/KEFRCL < 2) THEN
 
 !     fourth coupling file
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
       PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,4)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,4)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
 
-    ELSEIF (NSTEP>=(NSTOP-KEFRCL)) THEN
+    ELSEIF (KSTEP>=(KSTOP-KEFRCL)) THEN
 
 !     last three coupling files
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)=PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
@@ -190,7 +192,7 @@ ELSEIF (LDQCPL) THEN
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
 
   ELSEIF (KDD01 == 0) THEN
-    IF (NSTEP/KEFRCL >= 2) THEN
+    IF (KSTEP/KEFRCL >= 2) THEN
 
 !   fourth and next coupling files
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)

@@ -79,6 +79,7 @@ INTEGER(KIND=JPIM) :: IJUM
 LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
+LOGICAL :: LL_DFISTEP
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -152,6 +153,12 @@ ELSE
   LLCPL=.FALSE.
 ENDIF
 
+IF (CDCONF(7:7)=='D') THEN
+  LL_DFISTEP=.TRUE.
+ELSE
+  LL_DFISTEP=.FALSE.
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       1.    READ TRAJECTORY (NOT NORMALLY DONE HERE ANY LONGER).
@@ -180,7 +187,7 @@ ENDIF
 !             ------------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL)
+  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL,LL_DFISTEP)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -197,7 +204,7 @@ ENDIF
 IF(CDCONF(7:8) /= '00')THEN
   CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    IF (LLCPL) CALL ECOUPL1(CDCONF(7:7))
+    IF (LLCPL) CALL ECOUPL1(LL_DFISTEP)
     CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE
     CALL TRANSDIRH(CLCONF_TRANSDIR)
