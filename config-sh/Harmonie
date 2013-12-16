@@ -8,7 +8,7 @@ $Default_release = "/home/ms/spsehlam/hlam/harmonie_release/trunk" ;
 # Set $Default_host to the default extension of the config-sh file
 # for your system
 
-$Default_host = "ecgate";
+$Default_host = "ecgb";
 
 # If you want to use your own file for a config-sh file, specify its
 # full path here. Make sure your prescribed file is executable for
