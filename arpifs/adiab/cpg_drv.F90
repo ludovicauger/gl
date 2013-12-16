@@ -12,6 +12,8 @@ SUBROUTINE CPG_DRV(&
  & PSP_SB,PSP_SG,PSP_RR,PSD_VF,PSD_VP,PSD_VV,PSD_VH,PSD_VA,PSD_VC, &
  & PSD_VD,PSD_SFL,PSD_SFO,PSD_XA, &
  & PEMTD,PEMTU,PTRSW,PRMOON,PGMVTNDSI_DDH, &
+ & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT, &
+ & PGRPROX,PGMIXP,PGFLUXC,PGRSURF, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PEXTRA, &
@@ -73,6 +75,18 @@ SUBROUTINE CPG_DRV(&
 !        PTRSW        : shortwave transmissivity
 !        PRMOON       : Moon radiation
 !        PGMVTNDSI_DDH: tendencies of semi-implicit scheme.
+!        PGDEOTI      : descending incremental optical depths, dB/dT(T0) weights
+!        PGDEOTI2     : descending incremental optical depths, B weights with
+!                       linear T_e correction
+!        PGUEOTI      : ascending incremental optical depths, dB/dT(T0) weights
+!        PGUEOTI2     : ascending incremental optical depths, B weights with
+!                       linear T_e correction
+!        PGEOLT       : local optical depths, dB/dT(T0) weights
+!        PGEOXT       : maximum optical depths for EBL-EAL, dB/dT(T0) weights
+!        PGRPROX      : correction term for adjacent exchanges
+!        PGMIXP       : non-statistical weights for bracketing
+!        PGFLUXC      : out of bracket part of EBL, resp. EBL-EAL flux
+!        PGRSURF      : corrective ratio for surface CTS contribution
 
 !     OUTPUT:
 !     -------
@@ -106,8 +120,9 @@ SUBROUTINE CPG_DRV(&
 
 ! Modifications
 ! -------------
-
-!     ------------------------------------------------------------------
+!   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -178,6 +193,16 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(NPROMA,1:NFLEVG+1,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSW(NPROMA,1:NFLEVG+1,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRMOON(NPROMA,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVTNDSI_DDH(NPROMA,NFLEVG,NDIMSIGMV,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGDEOTI2(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOTI(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGUEOTI2(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOLT(NPROMM,NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOXT(NPROMM,NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRPROX(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMIXP(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLUXC(NPROMM,0:NFLEVG,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRSURF(NPROMM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YDSL%NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS) 
@@ -275,6 +300,9 @@ DO JKGLO=1,KGPCOMP,NPROMA
     & PSD_VV(1,1,IBL),PSD_VH(1,1,IBL),PSD_VA(1,1,IBL),PSD_VC(1,1,IBL),PSD_VD(1,1,IBL), &
     & PSD_SFL(1,1,IBL),PSD_SFO(1,1,IBL),PSD_XA(1,1,1,IBL), &
     & PEMTD(1,1,IBL),PEMTU(1,1,IBL),PTRSW(1,1,IBL),PRMOON(1,IBL),PGMVTNDSI_DDH(1,1,1,IBL), &
+    & PGDEOTI(1,0,IBL),PGDEOTI2(1,0,IBL),PGUEOTI(1,0,IBL), &
+    & PGUEOTI2(1,0,IBL),PGEOLT(1,1,IBL),PGEOXT(1,1,IBL), &
+    & PGRPROX(1,0,IBL),PGMIXP(1,0,IBL),PGFLUXC(1,0,IBL),PGRSURF(1,IBL), &
     & PB1,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL),PEXTRA(1,1,1,IBL), &
     & PGMVTNDSL_DDH(1,1,1,IBL),PGFLTNDSL_DDH(1,1,1,IBL))
   
