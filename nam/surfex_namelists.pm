@@ -207,7 +207,7 @@
 
 %alaro_forecast=(
  NAM_DIAG_SURFn=>{
-   LCOEF => '.FALSE.,',
+   LCOEF => '.TRUE.,',
  },
 );
 
