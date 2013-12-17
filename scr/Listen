@@ -162,7 +162,8 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           case $TYPE in
             "his")
               if [ "$IO_SERVER" = yes ] ; then
-                FILEINS=""
+                FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+                [[ -s $FILEINS ]] || FILEINS=""
                 [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
