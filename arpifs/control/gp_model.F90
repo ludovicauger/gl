@@ -86,8 +86,9 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   10-May-2012   M. Diamantakis , add code for quasi-monotone mass fixer
 !   10-Nov-2012   M. Diamantakis , put mass fixers in separate subroutine
 !   K. Yessad (Nov 2012): simplify testings.
+!   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 ! End Modifications
-!------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -135,6 +136,9 @@ USE SURFACE_FIELDS_MIX , ONLY : SP_SB, SP_SG, SP_RR, SP_EP, SP_X2,&
  & SD_VC, SD_SFL, SD_SFO, SP_OM, SD_V2, SD_V3
 USE YOMRADF  , ONLY : EMTD, EMTU, TRSW, RMOON
 USE YOMSPSDT , ONLY : YGPSDT
+USE YOMTRC   , ONLY : GDEOTI   ,GDEOTI2  ,GUEOTI   ,GUEOTI2  ,GEOLT    ,&
+ &                    GEOXT    ,GRPROX   ,GMIXP    ,GFLUXC   ,GRSURF
+
 
 !     ------------------------------------------------------------------
 
@@ -385,6 +389,8 @@ IF (.NOT.LR2D) THEN
    & SP_SB,SP_SG,SP_RR,SD_VF,SD_VP,SD_VV,SD_VH,SD_VA,SD_VC, &
    & SD_VD,SD_SFL,SD_SFO,SD_XA, &
    & EMTD,EMTU,TRSW,RMOON,GMVTNDSI_DDH, &
+   & GDEOTI,GDEOTI2,GUEOTI,GUEOTI2,GEOLT,GEOXT, &
+   & GRPROX,GMIXP,GFLUXC,GRSURF, &
    & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,ZEXTRADYN, &
    & GMVTNDSL_DDH,GFLTNDSL_DDH)
 
