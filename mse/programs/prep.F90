@@ -31,6 +31,7 @@ PROGRAM PREP
 !!
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
+!!    F. Taillefer  12/2013 : enable selection of output fields to write
 !!
 !----------------------------------------------------------------------------
 !
@@ -46,10 +47,9 @@ USE MODD_IO_SURF_LFI
 USE MODD_IO_SURF_NC
 USE MODD_SURF_PAR
 USE MODD_SURF_CONF, ONLY : CSOFTWARE
-!
 USE MODD_SURF_ATM, ONLY : LCPL_ESM
-!
 USE MODD_SURF_ATM_n, ONLY : TTIME
+USE MODD_DIAG_SURF_ATM_n,ONLY : LPROVAR_TO_DIAG, LSELECT
 !
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
@@ -184,7 +184,7 @@ CFILEOUT_NC = ADJUSTL(ADJUSTR(CPREPFILE)//'.nc')
 !
  CALL PREP_SURF_TRIP(CSURF_FILETYPE)
 !
- CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+ CALL FLAG_UPDATE(.FALSE.,.TRUE.,LPROVAR_TO_DIAG,LSELECT)
 !
 !* opens the file
 IF (CSURF_FILETYPE=='FA    ') THEN
