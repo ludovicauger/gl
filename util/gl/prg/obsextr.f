@@ -11,7 +11,8 @@ c     19 February 1999
 c
 c-----------------------------------------------------------------------
 
-      integer(kind=jpim), parameter :: version_flag = 2
+      integer(kind=jpim), parameter :: version_flag = 4
+      integer(kind=jpim), parameter :: maxsvar      = 20
 
       real(kind=jprb), parameter :: rhlim = 102._jprb
 c
@@ -50,25 +51,25 @@ c-----------------------------------------------------------------------
 c
 c     arrays for SYNOP data
 c
-      integer(kind=jpim) n_dim_s,n_s,n_s_useful
+      integer(kind=jpim) n_dim_s,n_s,n_s_useful,n_v_useful
       parameter (n_dim_s=20000)
       integer(kind=jpim) stnr_s(n_dim_s)
 
       real(kind=jprb) lat_s(n_dim_s),lon_s(n_dim_s),
      x     height_s(n_dim_s)
-      real(kind=jprb) Ntotal_s(n_dim_s),DD_s(n_dim_s),
-     x         FF_s(n_dim_s),TT_s(n_dim_s),
-     x         TD_s(n_dim_s),RH_s(n_dim_s),
-     x         PP_s(n_dim_s),RR_s(n_dim_s),
-     x         VIS_s(n_dim_s),
-     x         QQ_s(n_dim_s),PS_s(n_dim_s),
+      real(kind=jprb), target :: allvar(maxsvar,n_dim_s)
+      real(kind=jprb), pointer :: Ntotal_s(:),DD_s(:),
+     x         FF_s(:),TT_s(:),TD_s(:),RH_s(:),
+     x         PP_s(:),RR_s(:,:),VIS_s(:),
+     x         QQ_s(:),PS_s(:),
 c     max/min temp
-     $         TX_s(n_dim_s),TM_s(n_dim_s),
+     $         TX_s(:),TM_s(:),
 c     highest gust latest 10min and longer period
-     $         GW_s(n_dim_s),GM_s(n_dim_s),
+     $         GW_s(:),GM_s(:),
 c     highest mean wind 
-     $         WX_s(n_dim_s)
-      logical useless_s(n_dim_s) 
+     $         WX_s(:)
+
+      logical :: useless_s(n_dim_s) ,useful_sv(maxsvar)
 c
 c-------------------------------------------------------------------------------
 c
@@ -77,6 +78,7 @@ c
       integer(kind=jpim) n_dim_t,n_t,n_t_useful
       parameter (n_dim_t=2000)
       character*20 nam_t(n_dim_t)
+      character(len=40 ) :: cformat
       integer(kind=jpim) stnr_t(n_dim_t)
       real(kind=jprb) lat_t(n_dim_t),lon_t(n_dim_t),height_t(n_dim_t)
       real(kind=jprb) fi_t(nlev_t_max,n_dim_t),
@@ -88,6 +90,11 @@ c
      x     ff_t(nlev_t_max,n_dim_t)
 
       logical useless_t(n_dim_t) 
+
+      real(kind=jprb), allocatable :: wvar(:)
+
+      character(LEN=6) :: desc(maxsvar)
+      integer(kind=jpim) :: acct(maxsvar)
 c
 c-------------------------------------------------------------------------------
 c
@@ -95,7 +102,7 @@ c     various declarations
 c
       integer(kind=jpim) ierr
       integer(kind=jpim) unit
-      integer(kind=jpim) j,jlev
+      integer(kind=jpim) j,jlev,k,kk
       character*20 filnam
 c
 c-------------------------------------------------------------------------------
@@ -151,25 +158,105 @@ c-------------------------------------------------------------------------------
 c
 c     Set output array to missing value indicator
 c
-      do j=1,n_dim_s
-         ntotal_s(j) = -99._jprb
-         dd_s(j) = -99._jprb
-         ff_s(j) = -99._jprb
-         tt_s(j) = -99._jprb
-         td_s(j) = -99._jprb
-         rh_s(j) = -99._jprb
-         qq_s(j) = -99._jprb
-         pp_s(j) = -99._jprb
-         ps_s(j) = -99._jprb
-         rr_s(j) = -99._jprb
-         vis_s(j) = -99._jprb
-         TX_s(j) = -99._jprb
-         TM_s(j) = -99._jprb
-         GW_s(j) = -99._jprb
-         GM_s(j) = -99._jprb
-         WX_s(j) = -99._jprb
-      end do
-c
+
+      allvar(:,:) = -99._jprb
+
+      j=1
+      ntotal_s => allvar(j,:) 
+      desc(j) = 'NN'
+      acct(j) = 0
+
+      j=j+1
+      dd_s => allvar(j,:)
+      desc(j) = 'DD'
+      acct(j) = 0
+
+      j=j+1
+      ff_s => allvar(j,:)
+      desc(j) = 'FF'
+      acct(j) = 0
+
+      j=j+1
+      tt_s => allvar(j,:) 
+      desc(j) = 'TT'
+      acct(j) = 0
+
+      j=j+1
+      td_s => allvar(j,:)
+      desc(j) = 'TD'
+      acct(j) = 0
+
+      j=j+1
+      rh_s => allvar(j,:) 
+      desc(j) = 'RH'
+      acct(j) = 0
+
+      j=j+1
+      qq_s => allvar(j,:) 
+      desc(j) = 'QQ'
+      acct(j) = 0
+
+      j=j+1
+      ps_s => allvar(j,:)
+      desc(j) = 'PSS'
+      acct(j) = 0
+
+      j=j+1
+      pp_s => allvar(j,:)
+      desc(j) = 'PS'
+      acct(j) = 0
+
+      j=j+1
+      vis_s => allvar(j,:)
+      desc(j) = 'VI'
+      acct(j) = 0
+
+      j=j+1
+      tx_s => allvar(j,:)
+      desc(j) = 'TX'
+      acct(j) = 0
+
+      j=j+1
+      tm_s => allvar(j,:)
+      desc(j) = 'TM'
+      acct(j) = 0
+
+      j=j+1
+      gw_s => allvar(j,:)
+      desc(j) = 'GW'
+      acct(j) = 0
+
+      j=j+1
+      gm_s => allvar(j,:)
+      desc(j) = 'GM'
+      acct(j) = 0
+
+      j=j+1
+      wx_s =>  allvar(j,:)
+      desc(j) = 'WX'
+      acct(j) = 0
+
+      j=j+1
+      rr_s => allvar(j:j+4,:)
+      desc(j) = 'PE1'
+      acct(j) = 1
+
+      j=j+1
+      desc(j) = 'PE3'
+      acct(j) = 3
+
+      j=j+1
+      desc(j) = 'PE6'
+      acct(j) = 6
+
+      j=j+1
+      desc(j) = 'PE'
+      acct(j) = 12
+
+      j=j+1
+      desc(j) = 'PE24'
+      acct(j) = 24
+
       do j=1,n_dim_t
          do jlev=1,nlev_t_max
             fi_t(jlev,j) = -99._jprb
@@ -329,27 +416,19 @@ c
       useless_s = .false.
       n_s_useful = 0
       do j=1,n_s
-         if ( abs( ntotal_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     dd_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     ff_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     tt_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     td_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     rh_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     qq_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     pp_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     ps_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     vis_s(j) + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     tx_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     tm_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     gw_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     gm_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     wx_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
-     +        abs(     rr_s(j)  + 99._jprb) < 1.e-6_jprb )  then
+         if ( ALL( abs( allvar(:,j) + 99._jprb) < 1.e-6_jprb ) ) then
             useless_s(j) = .true.
          else 
             n_s_useful = n_s_useful + 1
          endif
       end do
+
+      useful_sv = .true.
+      do j=1,maxsvar
+        useful_sv(j) =(ANY(abs(allvar(j,:)+99._jprb)>1.e-6_jprb))
+      end do
+      n_v_useful = count(useful_sv)
+      ALLOCATE(wvar(n_v_useful))
 c
       useless_t  = .false.
       n_t_useful = 0
@@ -371,29 +450,49 @@ c
 c     write output ascii file
 c
   998 format(1x,3i6)
-  999 format(1x,i5.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
-     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
  1000 format(1x,i5.5,2F9.3,F8.1)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 c
+      cformat='(1x,i5.5,2f9.3,f8.1,XXen13.4e2)'
+      write(cformat(21:22),'(I2.2)')n_v_useful
       write(filnam,'(a4,i4,3i2.2)')'vobs',year,month,day,hour
 c
       open(16,file=filnam,form='formatted',status='unknown')
 c
       write(16,998)n_s_useful,n_t_useful,version_flag
-      write(16,*)nlev_t
+      write(16,*)n_v_useful
+      do j=1,maxsvar
+        if ( useful_sv(j) )
+     x   write(16,*)desc(j),acct(j)
+      enddo
+
 c
       do j=1,n_s
          if ( useless_s(j)) cycle
-         write(16,999)stnr_s(j),lat_s(j),lon_s(j),
-     x                height_s(j),
-     x                Ntotal_s(j),
-     x                dd_s(j),ff_s(j),tt_s(j),rh_s(j),
-     x                pp_s(j),rr_s(j),qq_s(j),vis_s(j),
-     x                td_s(j),
-     $                TX_s(j),TM_s(j),GW_s(j),GM_s(j),WX_s(j)
+         kk = 1
+         do k=1,maxsvar
+           if ( useful_sv(k) ) then
+             wvar(kk) = allvar(k,j)
+             kk = kk + 1
+           endif
+         enddo
+
+         write(16,cformat)stnr_s(j),lat_s(j),lon_s(j),
+     x              height_s(j),wvar
+
       end do
 c
+      write(16,*)nlev_t
+      write(16,*)8
+      write(16,*)'PP',0
+      write(16,*)'FI',0
+      write(16,*)'TT',0
+      write(16,*)'RH',0
+      write(16,*)'DD',0
+      write(16,*)'FF',0
+      write(16,*)'QQ',0
+      write(16,*)'TD',0
+
       do j=1,n_t
          if ( useless_t(j)) cycle
          write(16,1000)stnr_t(j),lat_t(j),lon_t(j),
