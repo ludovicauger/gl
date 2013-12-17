@@ -40,6 +40,7 @@ SUBROUTINE CSEAICE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!        F.Taillefer (Dec 2013) : multi proc cleaning, no more TGSGEOM
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -49,8 +50,7 @@ USE YOMDIM   , ONLY : NDGLG, NDLON, NSMAX, NDGSAG, NDGENG
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMVERT  , ONLY : YRVAB
 USE YOMGEM   , ONLY : NGPTOTG, NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM, NPROC
+USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
 USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : NINDAT
 USE YOMOPH   , ONLY : CNMCA
@@ -127,7 +127,7 @@ LHIST=.FALSE.
 QCSLIM=1.0_JPRB
 QCILIM=-12.0_JPRB
 QCSEU=20.0_JPRB
-RIPORT=200000._JPRB
+RIPORT=200000.0_JPRB
 RIALPHA=0.08_JPRB
 
 NDAYDAT=NINDAT
@@ -196,11 +196,11 @@ DO JGL = 1,NGPTOTG
     ZCLI(JGL)=0.0_JPRB
   ELSE
     IF (ZCQ(JGL) <= TMERGL) THEN
-      ZCLI(JGL)=100._JPRB
+      ZCLI(JGL)=100.0_JPRB
     ELSEIF (ZCQ(JGL) > ZBID) THEN
       ZCLI(JGL)=0.0_JPRB
     ELSE
-      ZCLI(JGL)=60._JPRB
+      ZCLI(JGL)=60.0_JPRB
     ENDIF
     IF (ZCQ(JGL) >= ZLIMS) THEN
       IABER(JGL)=1
@@ -339,13 +339,13 @@ IF (MYPROC == 1) THEN
           ZICE(JGL)=0.0_JPRB
           ZNEWM(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
-          ZICE(JGL)=100._JPRB
+          ZICE(JGL)=100.0_JPRB
           ZNEWM(JGL)=0.0_JPRB
         ELSE
           IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             IF (IMASK(JGL) > 0) THEN
               ZV=RFICE(JGL)-ZCQ(JGL)
-              IF (QCSEU > 0 .AND. ABS(ZV) > QCSEU) THEN
+              IF (QCSEU > 0.0_JPRB .AND. ABS(ZV) > QCSEU) THEN
                 ZICE(JGL)=ZCQ(JGL)+SIGN(QCSEU,ZV)
               ELSE
                 ZICE(JGL)=RFICE(JGL)
@@ -370,7 +370,7 @@ IF (MYPROC == 1) THEN
         IF (IABER(JGL) == 1) THEN
           ZICE(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
-          ZICE(JGL)=100._JPRB
+          ZICE(JGL)=100.0_JPRB
         ELSE
           IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             ZICE(JGL)=RFICE(JGL)
@@ -413,7 +413,7 @@ IF (MYPROC == 1) THEN
     ZDATO(3)=NDD(IDAT)
   ELSE
     ZV=MAXVAL(ZNEWM)
-    IF (ZV < 1.0_JPRB) ZDATO(:)=0
+    IF (ZV < 1.0_JPRB) ZDATO(:)=0.0_JPRB
   ENDIF
   CALL FANDAR(IREP,NULCL2,IDATF)
   CALL FAISAN(IREP,NULCL2,'DATA.DATE',ZDATO,3)

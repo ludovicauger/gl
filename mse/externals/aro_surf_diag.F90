@@ -41,6 +41,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!                  SURFEX restart file added
 !!       Jul 2011 : P.Marguinaud : use YSURFEX_CACHE_OUT
 !!       Sep 2012 : P.Marguinaud : more initialization arguments + make them optional
+!!       Dec 2013 : F.Taillefer  : enable selection of output fields to write
 !-------------------------------------------------------------------------------
 
 USE MODD_SURF_PAR, ONLY : XUNDEF
@@ -58,7 +59,7 @@ USE MODD_IO_SURF_FA, ONLY : CFILEOUT_FA, NUNIT_FA, &
                           & CDNOMC, IVERBFA,       &
                           & CFILEIN_FA, LFANOCOMPACT 
 USE MODD_SURF_ATM, ONLY : LSAVE_PRECIP
-USE MODD_DIAG_SURF_ATM_n,ONLY : LFRAC
+USE MODD_DIAG_SURF_ATM_n,ONLY : LFRAC, LPROVAR_TO_DIAG, LSELECT
 
 USE MODI_FLAG_UPDATE
 USE MODI_FMWRIT
@@ -142,7 +143,7 @@ ENDIF
 IF (CFILETYPE/='FA') THEN
   DO NBLOCK = 1, NBLOCKTOT
     CALL GOTO_SURFEX(NBLOCK,.TRUE.)
-    CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+    CALL FLAG_UPDATE(.FALSE.,.TRUE.,LPROVAR_TO_DIAG,LSELECT)
   ENDDO
 ENDIF
 
@@ -436,7 +437,7 @@ IF (CFILETYPE == 'FA') THEN
    
       LSAVE_PRECIP=.TRUE.
       CALL RW_PRECIP_n('AROME ',ZRAIN(NINDX1:NINDX2),ZSNOW(NINDX1:NINDX2))
-      CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+      CALL FLAG_UPDATE(.FALSE.,.TRUE.,LPROVAR_TO_DIAG,LSELECT)
       ! To write patch fraction in restart file
       LFRAC=.TRUE.
    
