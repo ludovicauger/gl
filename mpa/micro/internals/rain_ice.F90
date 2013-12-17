@@ -2343,6 +2343,8 @@ IMPLICIT NONE
 !
 !*       4.4    compute the evaporation of r_r: RREVAV
 !
+    ZZW(:) = 0.0
+
     IF (HSUBG_RR_EVAP=='NONE') THEN
       !Evaporation only when there's no cloud (RC must be 0)
        WHERE( (ZRRT(:)>XRTMIN(3)) .AND. (ZRCT(:)<=XRTMIN(2)) )
