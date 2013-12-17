@@ -1,5 +1,5 @@
-SUBROUTINE ESPSC2R(KS3D,KSPEC2,KFLEV,KMPSP_Q,KOFFGT3BSP,LDSPQ,LDSPSP, &
- & LDSPTENC,PNUDTFRAC,PNUDTENC,PGT3SPBUF, &
+SUBROUTINE ESPSC2R(KS3D,KSPEC2,KFLEV,KMPSP_Q,KOFFGT3BSP,KSTEP,LDSPQ,LDSPSP, &
+ & LDSPTENC,PNUDTFRAC,PNUDTENC,PGT3SPBUF,PEWB, &
  & PSPVOR3,PSPDIV3,PSPT3,PSPGFL3,PSPSP3)
 
 !**** *ESPSC2R* - Computes coupler for spectral nudging (temporal interpolation)
@@ -21,10 +21,12 @@ SUBROUTINE ESPSC2R(KS3D,KSPEC2,KFLEV,KMPSP_Q,KOFFGT3BSP,LDSPQ,LDSPSP, &
 !          KFLEV          : Number of model levels.
 !          KMPSP_Q        : position of humidity in GFL spectral arrays.
 !          KOFFGT3BSP     : supposed to be half the size of PGT3SPBUF.
+!          KSTEP          : Timestep
 !          LDSPQ          : T if spectral nudging is done for specific humidity.
 !          LDSPSP         : T if spectral nudging is done for surface pressure and current proc.
 !          PNUDTFRAC      : Time fraction for spectral nudging.
 !          PGT3SPBUF      : Couplers read on files at instants "t1" and "t2".
+!          PEWB           : Weights for interpolations
 
 !         OUTPUT:
 !          PSP[X]3G       : Temporally interpolated couplers for variable X.
@@ -52,13 +54,12 @@ SUBROUTINE ESPSC2R(KS3D,KSPEC2,KFLEV,KMPSP_Q,KOFFGT3BSP,LDSPQ,LDSPSP, &
 !     --------------
 !     F.Voitus    Feb-2012: interpolation using temporal tendency of the spectral 
 !                           coupling data   
-!     B. Bochenek (Oct 2013): LDESWLS, PEWB1, PEWB2 removed
+!     B. Bochenek (Oct 2013): LDESWLS, PPEWB1, PPEWB2 removed
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE ELBC0B_MOD,ONLY : EWB
-USE YOMCT3    ,ONLY : NSTEP
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -68,12 +69,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMPSP_Q
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFFGT3BSP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 LOGICAL           ,INTENT(IN)    :: LDSPQ
 LOGICAL           ,INTENT(IN)    :: LDSPSP
 LOGICAL           ,INTENT(IN)    :: LDSPTENC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNUDTFRAC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNUDTENC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3SPBUF(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEWB(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR3(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV3(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT3(:,:)
@@ -96,17 +99,17 @@ ISWAP1=0
 ISWAP2=KOFFGT3BSP
 ISWAP3=2*KOFFGT3BSP
 
-ZWBT=-(PNUDTENC/2.0_JPRB)*(EWB(NSTEP,1,0)-PNUDTFRAC)&
-     &*(EWB(NSTEP,1,0)+PNUDTFRAC)
+ZWBT=-(PNUDTENC/2.0_JPRB)*(PEWB(KSTEP,1,0)-PNUDTFRAC)&
+     &*(PEWB(KSTEP,1,0)+PNUDTFRAC)
 
 
 IF (LDSPTENC) THEN
-  ZWB1=EWB(NSTEP,1,0)-PNUDTFRAC-2.0_JPRB*ZWBT
-  ZWB2=EWB(NSTEP,2,0)+PNUDTFRAC+ZWBT
+  ZWB1=PEWB(KSTEP,1,0)-PNUDTFRAC-2.0_JPRB*ZWBT
+  ZWB2=PEWB(KSTEP,2,0)+PNUDTFRAC+ZWBT
   ZWB3=ZWBT
 ELSE
-  ZWB1=EWB(NSTEP,1,0)-PNUDTFRAC
-  ZWB2=EWB(NSTEP,2,0)+PNUDTFRAC
+  ZWB1=PEWB(KSTEP,1,0)-PNUDTFRAC
+  ZWB2=PEWB(KSTEP,2,0)+PNUDTFRAC
 ENDIF
 
 IF (LDSPTENC) THEN

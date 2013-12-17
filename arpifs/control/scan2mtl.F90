@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MTL(CDCONF,LD_TST_GPGFL)
+SUBROUTINE SCAN2MTL(CDCONF,LD_TST_GPGFL,LD_DFISTEP)
 
 !**** *SCAN2MTL* - Interface to computations in grid-point space
 
@@ -89,6 +89,8 @@ IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
 LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
+LOGICAL         , INTENT(IN) :: LD_DFISTEP
+
 
 !    -------------------------------------------------------------------
 
@@ -295,7 +297,7 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (CDCONF(4:4) /= '0') THEN
-  CALL GP_MODEL_TL(CDCONF)
+  CALL GP_MODEL_TL(CDCONF,LD_DFISTEP)
   LL_GP_DONE = .TRUE.
 ENDIF
 
