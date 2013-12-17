@@ -896,6 +896,10 @@ DO JGFL=1,YGFL%NUMFLDS
     !  what is done in GPADDSLPHY and SUSLB.
     ! For the time being fields in interpolation buffer are counted even
     !  if they are useless.
+    LLCOMAD=(YGFLC(JGFL)%CSLINT == 'LIN(MAD)    ') .OR. &
+     &      (YGFLC(JGFL)%CSLINT == 'LAITQM(MAD) ') .OR. &
+     &      (YGFLC(JGFL)%CSLINT == 'LAITQMH(MAD)') .OR. &
+     &      (YGFLC(JGFL)%CSLINT == 'LAITRI(MAD) ') 
     IF (LLCOMAD ) THEN
       CALL LAITLI(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
        & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PLSCAW(1,1,YYTLSCAW%M_WDLOMAD+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVERMAD),&

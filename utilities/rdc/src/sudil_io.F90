@@ -1,4 +1,5 @@
 SUBROUTINE SUDIL_IO
+! ----- obsolete routine, to be deleted -----
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE

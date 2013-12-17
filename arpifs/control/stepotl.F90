@@ -17,7 +17,8 @@ SUBROUTINE STEPOTL(CDCONF)
 !   2+3 : configuration of (E)TRANSINVH  inverse transforms
 !   4   : configuration of SCAN2MTL      grid point computations   (under SCAN2M*)
 !   6   : configuration of OBS           comparison to observations(under SCAN2M*)
-!   7+8 : configuration of (E)TRANSDIRH  direct transforms
+!   7   : configuration of ECOUPL1       coupling for LAM models
+!   8   : configuration of (E)TRANSDIRH  direct transforms
 !   9   : configuration of (E)SPC..      spectral space computations
 
 !        Implicit arguments :
@@ -108,12 +109,6 @@ IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
 
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
-
-IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
-  ! Direct spectral transforms: CDCONF(7:7) and CDCONF(8:8) should be identical.
-  ! Values currently accepted for CDCONF(8:8): 0, A.
-  CALL ABOR1(' STEPOTL: CDCONF(7:7) and CDCONF(8:8) should be identical!')
-ENDIF
 
 ! Timestepping on grid-point GFL is done when both:
 ! - grid-point calculations are required
