@@ -1,4 +1,4 @@
-SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
+SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
  & PNVANG,PZEANG,KCOEF,&
  & PPRESH5,PTF5,PQF5,&
  & PLS5,PCI5,PPS5,PTS5,PT2M5,PQ2M5,PCTOP5,PCAMT5,PO3F5,YDGOM)  
@@ -18,7 +18,7 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 
 !        CALL HRADP_ML(...)
 
-!        Where KIND    = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
+!        Where KMODE   = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
 !              KDLEN   = First dimension (Number of observations)
 !              KLEN    = Actual number of observations
 !              KSET    = Number (numero) of the obs set to be treated
@@ -80,7 +80,7 @@ USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
@@ -156,7 +156,7 @@ IF(LTOVSCV .AND. LLRAD1C) THEN
   DO JOBS = 1,KLEN
     IF(LOBSC1) THEN
       IF(NUPTRA == 0) THEN
-        IF (KIND == 1) THEN ! When called from HRETR: skintemp_1 is not
+        IF (KMODE == 1) THEN ! When called from HRETR: skintemp_1 is not
                             ! initialize yet
           SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = PTS5(JOBS) ! store 1st model trajectory tskin
         ELSE ! Called from HOP. skintemp_1 was initialized in HRETR (possibly
@@ -189,7 +189,7 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
   DO JOBS = 1,KLEN
     IF(LOBSC1) THEN
       IF(NUPTRA == 0) THEN
-       IF(KIND == 1) THEN  ! when called by HRETR   
+       IF(KMODE == 1) THEN  ! when called by HRETR   
         ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)=1050.0_JPRB !no active estimates available yet   
         ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)= 0.0_JPRB !no active estimates available yet   
         ROBSU(JOBS,MDB_CTOPER_AT_CLOUD_SINK)=CTOPBGE 
@@ -240,7 +240,7 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
         PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
         PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
     ENDIF
-    IF(KIND /= 4) THEN
+    IF(KMODE /= 4) THEN
       ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)=PCTOP5(JOBS)                
       ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)=PCAMT5(JOBS)                   
     ENDIF
