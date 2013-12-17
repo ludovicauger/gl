@@ -78,7 +78,7 @@ DFI="none"                              # Digital filter initialization (idfi|fd
 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
-CROUGH="Z01D"                           # SSO scheme used in SURFEX "'Z01D'"|"'BE04'"
+CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 
 
 # **** Assimilation ****
