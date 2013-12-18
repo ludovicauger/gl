@@ -160,8 +160,13 @@ elif [ "$DOMAIN" = IBERIA ]; then
    f_JBBAL=stabfiltn_ensIB11_2006092000_136.bal
 elif [ "$DOMAIN" = IBERIA_2.5 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
-   f_JBBAL=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal
+   if [ "$VLEV" == "HIRLAM_60" ]; then
+     f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
+     f_JBBAL=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal
+   elif [ "$VLEV" == "65" ]; then
+     f_JBCV=WGSACVUNB_2.5_65L_1.5kstar_N235
+     f_JBBAL=WGSABalances_2.5_65L_1.5kstar_N235
+   fi
 elif [ "$DOMAIN" = IRELAND150 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_ireland150_20060920_168.cv
