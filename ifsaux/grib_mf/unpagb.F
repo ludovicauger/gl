@@ -3,7 +3,7 @@
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       USE LFI_PRECISION, ONLY : JPDBLR, JP_SIMPLE_ENTIER
-C
+!
 !
 !********************************************************************
 !*
