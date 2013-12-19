@@ -4112,7 +4112,7 @@ SUBROUTINE  bator_lbufr_radar_harm(nomfic,kobs,kw,kfic)
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
 
 !Ridal: Not using sensibility and constant  
-    if ((i_elev > 1) .and. (sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
+    if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
 &      ((vf < 1.).or.(vf > 6.)))then
        inlv=inlv+1
        ztwag(iw,4) = vt - 10.5 + vatt
@@ -4127,7 +4127,7 @@ SUBROUTINE  bator_lbufr_radar_harm(nomfic,kobs,kw,kfic)
 
 ! adding of relative humidity wagon ewb for each reflectivity wagon
 ! Ridal: Same conditions as for reflectivity
-    if ((i_elev > 1) .and. (sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
+    if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
 &      ((vf < 1.).or.(vf > 6.)))then
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
        ztwag(iw,4) = 0.
@@ -4157,7 +4157,7 @@ SUBROUTINE  bator_lbufr_radar_harm(nomfic,kobs,kw,kfic)
 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
 
-    IF ((i_elev > 1) .and. nint(zdoppler) == 1 .and. (vt <= wind_max_code) .and. &
+    IF (nint(zdoppler) == 1 .and. (vt <= wind_max_code) .and. &
      & ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs)) <= radvmaxdist) .and. &
      &  (zelev <= radvmaxelev)) THEN
        ztwag(iw,4) = vt*windgain + windoffset

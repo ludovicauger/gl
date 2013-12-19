@@ -101,7 +101,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   character(len=16)                 :: elevname, elevnamehow, elevnamewhat, elevnamewhere
   character(len=25)                 :: groupname, groupnamehow, groupnamewhat, groupnamewhere
   character(len=10)                 :: quantity
-! character(len=100)                :: qualityargs
+  character(len=100)                :: qualityargs
   character(len=60)                 :: tmpsource
   character(len=8)                  :: scandate,startdatetmp,stopdatetmp
   character(len=6)                  :: scantime,starttimetmp,stoptimetmp
@@ -118,7 +118,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   integer(KIND=jpim),allocatable    :: tmpdata(:,:)
   real(KIND=jprb)                   :: wavelength, beamwidth, pulsewidth, power, antennagain, radomeloss
   real(KIND=jprb)                   :: pi, cspeed, polarisation, tmpwl
-  real(KIND=jprb)                   :: anaprop
+  real(KIND=jprb)                   :: anaprop, zthreshold
   integer(KIND=jpim)                :: datasets, qualitysets, noquality, restorethresh
   integer(KIND=jpim)                :: elevindex(TREF_FICOBS(kfic)%nbsubset)
   real(KIND=jprb)                   :: sortangle(TREF_FICOBS(kfic)%nbsubset), &
@@ -140,6 +140,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   radvmaxdist = 160000.            ! Maximum range from radar to accept radial winds
   radvmaxelev = 10.                ! Maximum value of elevation angle to be used for radial wind
   zdoppler    = 0.
+  zthreshold  = 0.
 
   ! Values not used?
   polarisation = 0.
@@ -569,7 +570,7 @@ do noelev=1,nb_elev
            ! To get the restore threshold we need to read the how-group for the dataset
            !call read_hdf5_attribute_str (filename,trim(groupnamehow),"task_args",  dim, qualityargs)
 
-           restorethresh=250 ! Should be read from qualityargs
+           restorethresh=108 ! Should be read from qualityargs
 
            ! Fill the quality array
            do jj=1,ysize
@@ -727,6 +728,8 @@ do noelev=1,nb_elev
 !         write(batout,*) 'IOBSIND : ',iobs,iobsind,vt_vr
 
 ! Reflectivity
+!         zthreshold = sensitivity - radconstant + 40 +20.0*log10(sqrt(zdist(iobs))/1000.)
+
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 1
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
@@ -739,9 +742,8 @@ do noelev=1,nb_elev
          ztwag(iw,8) = vf_dbz
          ztwag(iw,1) = 192
          ztwag(iw,2) = zelev                                ! elevation du point
-         ztwag(iw,3) = int(zalt - RA + stahgt)                   ! Pixel height
+         ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
          ztwag(iw,12)= elevation_time
-
 
 ! Add a relative humidity wagon for each reflectivity obs
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 2
@@ -823,6 +825,7 @@ do noelev=1,nb_elev
 
 enddo  ! Next elevation
 
+
 !* Compactage
 !-------------
 kobs0 = kobs; kw0=kw
@@ -899,6 +902,7 @@ RETURN
 1146 format('dataset',i2.0,'/quality',i1.0,'/how')
 
 11111 format(i5)
+
 
 END SUBROUTINE bator_lhdf5_radar
 
@@ -1226,12 +1230,12 @@ subroutine read_hdf5_attribute_real(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-! INTEGER(HID_T) :: dset_id   ! Dataset identifier  
-! INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
+  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
+  INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
   INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes 
-! INTEGER(HSIZE_T), DIMENSION(2) :: dmaxdims ! Max. data dimension sizes
+!  INTEGER(HSIZE_T), DIMENSION(2) :: dmaxdims ! Max. data dimension sizes
 
 
   real(KIND=jprb) :: datafield 
@@ -1276,12 +1280,12 @@ subroutine read_hdf5_attribute_int(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-! INTEGER(HID_T) :: dset_id   ! Dataset identifier  
-! INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
+  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
+  INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
   INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes 
-! INTEGER(HSIZE_T), DIMENSION(2) :: dmaxdims ! Max. data dimension sizes
+!  INTEGER(HSIZE_T), DIMENSION(2) :: dmaxdims ! Max. data dimension sizes
 
 !  integer, dimension(dim) :: datafield 
   integer(KIND=jpim) :: datafield 
@@ -1318,7 +1322,7 @@ subroutine read_hdf5_attribute_str(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-! INTEGER(HID_T) :: dset_id   ! Dataset identifier  
+  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
   INTEGER(HID_T) :: aspace_id ! Attribute space identifier 
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
@@ -1361,14 +1365,14 @@ subroutine read_hdf5_elevationinfo(filename,groupname,sets,qualitysets)
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
 
-  !INTEGER(HID_T) :: storage_type             ! Type of storage for links in group:
-  !INTEGER(HID_T) :: nlinks                   ! Number of links in group
-  !INTEGER(HID_T) :: max_corder               ! Current maximum creation order value for group
+  INTEGER(HID_T) :: storage_type             ! Type of storage for links in group:
+  INTEGER(HID_T) :: nlinks                   ! Number of links in group
+  INTEGER(HID_T) :: max_corder               ! Current maximum creation order value for group
 
   character(len=20) :: objname
   character(len=4)  :: namecheck
   integer(HID_T)    :: nmembers,idx, obj_type
-  integer(HID_T)    :: sets, qualitysets !, qualityno
+  integer(HID_T)    :: sets, qualitysets
 
 
   ! Initialize FORTRAN predefined datatypes 

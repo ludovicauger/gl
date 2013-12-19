@@ -54,7 +54,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
   INTEGER(KIND=JPIM)                :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup
   INTEGER(KIND=JPIB)                :: kw0
-  INTEGER(KIND=JPIM)                :: ierr, iretalloc
+  INTEGER(KIND=JPIM)                :: iret, ierr, iretalloc
   INTEGER(KIND=JPIM),DIMENSION(6)   :: itdate
   REAL(KIND=JPRB), ALLOCATABLE      :: ztempo(:,:) 
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
