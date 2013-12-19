@@ -60,15 +60,41 @@ fi
 # No climate file found, create it #
 ####################################
 
-# ECOCLIMAP I files
-PGD_FILES="gtopo30 clay_fao sand_fao ecoclimats_v2"
-YCOVER="ecoclimats_v2"
 
-# Additional ECOCLIMAP II files
-if [ $ECOCLIMAP_VERSION -eq 2 ] ; then
-   PGD_FILES="$PGD_FILES ECOCLIMAP_II_EUROP"
-   YCOVER="ECOCLIMAP_II_EUROP"
-fi
+# Orography input
+YTOPO="gtopo30 "
+
+# Soil texture data
+case $SOIL_TEXTURE_VERSION in	
+ FAO)
+   YSAND="sand_fao"
+   YCLAY="clay_fao"
+   ;;
+ HWSD_v2)
+   YSAND="SAND_HWSD_MOY_v2"
+   YCLAY="CLAY_HWSD_MOY_v2"
+   ;;
+ *)
+   echo "No such option for SOIL_TEXTURE_VERSION: ${SOIL_TEXTURE_VERSION}"
+   exit 1
+   ;;
+esac
+
+# Land use 
+case $ECOCLIMAP_VERSION in	
+ 1.0|1.2|1.3|1.4|1.5)
+   YCOVER="ECOCLIMAP_I_GLOBAL_V${ECOCLIMAP_VERSION}"
+   ;;
+ 2.0|2.1|2.2)
+   YCOVER="ECOCLIMAP_II_EUROP_V${ECOCLIMAP_VERSION}"
+   ;;
+ *)
+   echo "No such option for ECOCLIMAP_VERIONS: $ECOCLIMAP_VERSION"
+   exit 1
+   ;;
+esac
+
+PGD_FILES="$YTOPO $YSAND $YCLAY $YCOVER"
 
 # Check and link the input data
 for PGD_FILE in $PGD_FILES ; do
@@ -107,6 +133,8 @@ Get_namelist sfx_pgd $NAMELIST
 sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
     -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
+    -e "s/YSAND=YSAND/YSAND=\"$YSAND\"/" \
+    -e "s/YCLAY=YCLAY/YCLAY=\"$YCLAY\"/" \
     -e "s/=NIMAX/=$NIMAX/g" \
     -e "s/=NJMAX/=$NJMAX/g" \
     $NAMELIST > OPTIONS.nam

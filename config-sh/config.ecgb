@@ -37,7 +37,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate and satellite coefficient data directories
 
 export HM_CLDATA HM_SAT_CONST
-HM_CLDATA=/project/hirlam/harmonie/climate/cy38h1       # Climate data directory
+HM_CLDATA=/project/hirlam/harmonie/climate/38h1.1       # Climate data directory
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1  # Satellite const directory
 
 

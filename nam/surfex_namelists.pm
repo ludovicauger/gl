@@ -33,9 +33,9 @@
 
 %isba_pgd=(
  NAM_ISBA=>{
-   YCLAY         => '"clay_fao",',
+   YCLAY         => 'YCLAY,',
    YCLAYFILETYPE => '"DIRECT",' ,
-   YSAND         => '"sand_fao",',
+   YSAND         => 'YSAND,',
    YSANDFILETYPE => '"DIRECT",'
  },
 );
