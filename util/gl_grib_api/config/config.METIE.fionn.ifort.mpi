@@ -1,0 +1,111 @@
+# Config file for gl using grib_api
+ARCH=ICHEC.stokes
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
+
+# C
+CC      := icc
+#CCFLAGS :=  -O2 -m64 -g  $(MACHINECPP) 
+CCFLAGS := -O3 -fp-model precise -fno-alias -ip -g -w -traceback
+
+# Fortran
+FC := ifort
+#MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
+MYFCFLAGS := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback -DLITTLE_ENDIAN -convert big_endian
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+#LDFLAGS     := -O2 -fpe0 -traceback -g 
+LDFLAGS     := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback -DLITTLE_ENDIAN -convert big_endian
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries
+# To compile without aladin functionality set ALADINFLAG empty
+#
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+
+ifeq ($(MAKEUP),yes)
+FAPATH     ?= $(HM_LIB)/$(ARCH)
+FAINC_PATH ?= $(FAPATH)/src
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
+                                -I$(FAINC_PATH)/arp/module \
+                                -I$(FAINC_PATH)/tfl/module \
+                                -I$(FAINC_PATH)/xrd/module \
+                                -I$(FAINC_PATH)/xrd/fa 
+
+FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
+                                -I$(FAINC_PATH)/tfl/interface \
+                                -I$(FAINC_PATH)/bip/interface \
+                                -I$(FAINC_PATH)/arp/namelist \
+                                -I$(FAINC_PATH)/odb/interface \
+                                -I$(FAINC_PATH)/.intfb/arp
+
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -ltal -ltfl -lxla -larp -lxrd -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+
+else
+FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
+
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
+                                -I$(FAINC_PATH)/src/local/arp/module \
+                                -I$(FAINC_PATH)/src/local/tfl/module \
+                                -I$(FAINC_PATH)/src/local/xrd/module \
+                                -I$(FAINC_PATH)/src/local/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/tal/module \
+                                -I$(FAINC_PATH)/src/main/arp/module \
+                                -I$(FAINC_PATH)/src/main/tfl/module \
+                                -I$(FAINC_PATH)/src/main/xrd/fa \
+                                -I$(FAINC_PATH)/src/main/xrd/module
+
+FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
+                                -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/bip/interface \
+                                -I$(FAINC_PATH)/src/local/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/odb/interface \
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
+                                -I$(FAINC_PATH)/src/main/tal/interface \
+                                -I$(FAINC_PATH)/src/main/tfl/interface \
+                                -I$(FAINC_PATH)/src/main/bip/interface \
+                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/main/odb/interface \
+                                -I$(FAINC_PATH)/src/main/.intfb/arp
+
+
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  -lunsxref-verbose.local
+
+endif
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN -DGRIB_API
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90 
+
+# grib_api, gribex, bufr
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
