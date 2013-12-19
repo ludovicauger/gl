@@ -18,6 +18,8 @@
 #
 # -t TARGET
 #
+# -k MODEL LL
+#
 #-------------------------------
 
 TARGET=UNDEFINED
@@ -27,12 +29,13 @@ LL=UNDEFINED
 COMMAND=RETRIEVE
 FILE=marsreq$$
 
-while getopts d:h:l:t: opt; do
+while getopts d:h:l:t:k: opt; do
    case $opt in
       d)    DATE=$OPTARG ;;
       h)      HH=$OPTARG ;;
       l)     LL=$OPTARG ;;
       t)  TARGET=$OPTARG ;;
+      k)      KK=$OPTARG ;;
    esac
 done
 
@@ -54,4 +57,4 @@ else
   FILE_PREFETCH=$WRK/mars_prefetch_${DATE}_${H4}+$LL
 fi
 
-MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
+MARS_get_bd -k $KK -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit

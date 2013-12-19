@@ -4,11 +4,11 @@
 # Scan a bdstrategy file and
 # check if interpolated boundary file, $int_bdfile, or 
 # original ECMWF file, $bdfile, is available.
-# If not we add the date and forecast length to the stage list
+# If not we add the date and forecast length to the stage/retrieve list
 # Since the analysis should be requested with TYPE=an it is 
-# treated in a separate MARS stage request.
+# treated in a separate MARS request.
 #
-# Ulf Andrae, SMHI, 2010
+# Ulf Andrae, SMHI, 2010,2013
 #
 
 # Input/output files
@@ -19,16 +19,16 @@ $mcmd  = $ARGV[2] or die "Please give the MARS command\n";
 open FILE, "< $ifile" or die "Could not open $ifile\n";
 
 # Initialis working variables
-%dates = ();
-%dates_00 = ();
 %oper_hours = ();
 %scda_hours = ();
+%date_hash = () ;
 
 @ensbdmbr = ();
 $ensctrl = -1;
 
 @non_scda_strategies = ('enda','eps_ec','era');
-$do_scda = 1;
+
+$do_scda     = 1;
 $is_ensemble = 0;
 
 # Scan the bdstrategy file
@@ -60,6 +60,12 @@ while ( <FILE> ) {
       $is_ensemble = 1;
     }
   
+ } elsif ( /HOST_MODEL:/  ) {
+    # Extract the host model
+    @TMP = split(' ');
+    $TMP[1] =~ s/ //g;
+    $host_model = $TMP[1] ;
+
  } elsif ( /^[0-9]{3}\|/  ) {
 
     @TMP = split(' ');
@@ -80,19 +86,22 @@ while ( <FILE> ) {
     #
 
     $date = $TMP[-6];
+    $kk   = $TMP[-8];
     $hh   = sprintf("%.2i",$TMP[-4]);
     $ll   = sprintf("%.3i",$TMP[-2]);
 
     # Treat forcecast length = 00 differently if not ensemble
-    if ( $ll == 0 && ! $is_ensemble) {
-      unless ( grep /$ll/,@{ $dates_00{$date} }) { push @{ $dates_00{$date} }, $ll; }
-    } else {
-      unless ( grep /$ll/,@{ $dates{$date} }) { push @{ $dates{$date} }, $ll; }
-    }
+    $myhash = "date" ;
+    if ( $kk == 0 ) { $myhash = $myhash."_00" } else { $myhash = $myhash."_NN" } 
+    if ( $ll == 0 ) { $myhash = $myhash."_00" } else { $myhash = $myhash."_NN" } 
+
+    ${date_hash}{${myhash}} = $kk ;
+
+    unless ( grep /$ll/,@{ ${$myhash}{$date} }) { push @{ ${$myhash}{$date} }, $ll; }
 
     # Separate 00/12 and 06/18 following ECMWFs STREAM convention
 
-    if ( ( $hh == 06 || $hh == 18 ) && $ENV{HOST_MODEL} eq "ifs" && $do_scda )  {
+    if ( ( $hh == 06 || $hh == 18 ) && $host_model eq "ifs" && $do_scda )  {
        unless ( grep /$hh/,@{ $scda_hours{$date} }) { push @{ $scda_hours{$date} }, $hh; }
     } else {
        unless ( grep /$hh/,@{ $oper_hours{$date} }) { push @{ $oper_hours{$date} }, $hh; }
@@ -104,23 +113,26 @@ while ( <FILE> ) {
 
 #
 # Build the MARS request
-# first for LL > 0
 #
 
-$number="";
-$ensmbr="";
-if ( $is_ensemble ) { 
-   if (scalar(@ensbdmbr) > 0 ) { 
-     $ensmbr = ' -m '. join('/', sort @ensbdmbr); 
-   }
-   $number = ".[number]"; 
-}
+for $myhash ( sort keys %{date_hash} ) {
 
-for $date ( sort keys %{dates} ) {
+ $number="";
+ $ensmbr="";
+ if ( $is_ensemble ) { 
+    if (scalar(@ensbdmbr) > 0 ) { 
+      $ensmbr = ' -m '. join('/', sort @ensbdmbr); 
+    }
+    $number = ".[number]"; 
+ }
 
-  $ll = join("/", @{ $dates{$date} });
 
-  $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile";
+ for $date ( sort keys %{$myhash} ) {
+
+  $ll = join("/", @{ $${myhash}{$date} });
+
+  $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile -k $date_hash{$myhash}";
+
   $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
 
   if ( exists ( $oper_hours{$date} ) ) {
@@ -147,29 +159,6 @@ for $date ( sort keys %{dates} ) {
     system("$syscall");
   }
 
-}
+ }
 
-#
-# and second for LL=0
-#
-
-for $date ( sort keys %{dates_00} ) {
-
-   $ll = join("/", @{ $dates_00{$date} } );
-
-   $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile";
-   $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
-
-   if ( exists ( $oper_hours{$date} ) ) {
-      $hh = join("/", @{ $oper_hours{$date} } );
-      $syscall = "$basecall -h $hh -s OPER -t ${basefile}" ;
-      print "$syscall \n";
-      system("$syscall");
-   }
-   if ( exists ( $scda_hours{$date} ) ) {
-      $hh = join("/", @{ $scda_hours{$date} } );
-      $syscall = "$basecall -h $hh -s SCDA -t ${basefile}" ;
-      print "$syscall \n";
-      system("$syscall");
-   }
 }

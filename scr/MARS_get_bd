@@ -27,19 +27,83 @@
 #
 #-------------------------------
 
+export MARS_NLEV=0
+
+function get_nlev {
+
+# Set correct number of vertical levels archived in MARS
+# depending on CLASS,STREAM,EXPVER
+
+
+case $CLASS in
+
+ OD)
+
+  # Operational data
+  case $STREAM in
+   OPER|SCDA)
+    if [ $DTG -ge 2013062506 ] ; then
+     MARS_NLEV=137
+    elif [ $DTG -ge 2006020206 ] ; then
+     MARS_NLEV=91
+    else
+     MARS_NLEV=60
+    fi
+   ;;
+   ENDA)
+   # Ensemble data assimilation 
+    if [ $DTG -ge 2013111906 ] ; then
+     MARS_NLEV=91
+    else
+     MARS_NLEV=62
+    fi
+    ;;
+   *)
+    echo "Cannot handle NLEV settings for STREAM=$STREAM"
+    exit 1
+    ;;
+  esac
+  ;;
+
+ RD)
+   # Selected RD experiments, for e.g. EPS runs
+  if [ $EXPVER=fsht -a $STREAM=ENFO -a $CLASS=RD  ] ; then
+   MARS_NLEV=62
+  fi
+  ;;
+
+ EI)
+   # ERA interim
+    MARS_NLEV=60
+  ;;
+
+ *)
+  echo "Cannot handle NLEV settings for CLASS=$CLASS"
+  exit 1
+  ;;
+
+esac
+
+if [ MARS_NLEV -eq 0 ] ; then
+ echo "MARS_get_bd did not return any useful number of levels, please check your MARS request and correct"
+ exit 1
+fi
+
+}
+
 unset SOURCE
   TARGET=UNDEFINED
     DATE=UNDEFINED
       HH=UNDEFINED
       LL=UNDEFINED
+      K=0
  COMMAND=RETRIEVE
   STREAM=""
     FILE=marsreq$$
-LEVELIST=ALL
 ENSMBR=${ENSMBR--1}
 [ "$ENSBDMBR" ] && ENSMBR=$ENSBDMBR
 
-while getopts c:f:d:h:i:l:m:s:t: opt; do
+while getopts c:f:d:h:i:l:m:s:t:k: opt; do
    case $opt in
       c) COMMAND=$OPTARG ;;
       f)    FILE=$OPTARG ;;
@@ -50,6 +114,7 @@ while getopts c:f:d:h:i:l:m:s:t: opt; do
       i)  SOURCE=$OPTARG ;;
       s)  STREAM=$OPTARG ;;
       t)  TARGET=$OPTARG ;;
+      k)      K=$OPTARG ;;
    esac
 done
 
@@ -103,22 +168,6 @@ if [ "$COMMAND" == RETRIEVE ] ; then
    MARS_COMMAND=$COMMAND
 
    LARGE_EC_BD=${LARGE_EC_BD-no}
-
-   if [ "$SOURCE" -a -s "$SOURCE" ] ; then
-
-     # Get the number of vertical levels from the input file
-     
-     $BINDIR/domain_prop_grib_api -NLEV $SOURCE > $WRK/foo$$ || exit
-     MARS_NLEV=$( cat $WRK/foo$$ | tail -1 )
-     rm -f $WRK/foo$$
-     LEVELIST="1/to/$MARS_NLEV"
-
-   else
-
-     # Fetch all levels
-     LEVELIST=ALL
-
-   fi
 
    if [ $LARGE_EC_BD == no ] ; then
 
@@ -223,6 +272,27 @@ else
     TYPE=$TYPE
 fi
 
+
+#
+# Determine if surface data should be extracted
+# Set MARS_FETCH_SURF_HOUR in sms/config_exp.h to
+# eg. MARS_FETCH_SURF_HOUR=00:03:06 to extract for
+# some forecast lengths only
+#
+
+KK=`perl -e "printf('%2.2i', '$K')"`
+MARS_FETCH_SURF_HOUR=${MARS_FETCH_SURF_HOUR-ALL}
+if [ $SIMULATION_TYPE == "climate" -o $KK -eq 0 ] ; then
+ MARS_GET_SURFACE=yes
+elif [[ $MARS_FETCH_SURF_HOUR =~ $KK ]] || [[ $MARS_FETCH_SURF_HOUR == "ALL" ]] ; then
+ MARS_GET_SURFACE=yes
+else
+ MARS_GET_SURFACE=no
+fi
+
+
+if [ $MARS_GET_SURFACE == "yes" ] ; then
+
 if [ $BDSTRATEGY == "enda" ]; then
    if [ $DTG -gt 2006091412 ] ; then
 
@@ -325,6 +395,11 @@ cat >> $FILE <<EOF
     PARAM      = $SURFPARAM
 EOF
 
+fi
+
+
+# Upper air parameters
+
 if [ $BDSTRATEGY == "enda" ] ; then
    #
    # Ensemble case
@@ -389,15 +464,55 @@ $MARS_COMMAND,
 EOF
 
 fi
+
+if [ $MARS_GET_SURFACE == "no" ] ; then
+
+# Date information
+
+cat >> $FILE <<EOF
+    DATE       = $DATE,
+    TIME       = $HH,
+EOF
+
+fi
+
+
+if [ "$COMMAND" == PREFETCH ] ; then
+
+cat >> $FILE <<EOF         
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
+EOF
+
+elif [ "$COMMAND" == RETRIEVE ] ; then
+
+cat >> $FILE <<EOF         
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
+EOF
+
+   # Use the prefetched file if it is available
+   # Make sure we have the 0 hour file ( for e.g. Z )
+
    if [ "$SOURCE" -a -s "$SOURCE" ] ; then
+   SOURCE0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
+   [[ -s "$SOURCE0" ]] || { echo "Missing file $SOURCE0, cannot continue" ; exit 1 ; }
 cat >> $FILE <<EOF         
    SOURCE     = "$SOURCE",
 EOF
    fi
 
+fi
+
 #
 # Model level fields
 #
+
+get_nlev
 
 cat >> $FILE <<EOF         
     CLASS      = $CLASS,
@@ -406,7 +521,7 @@ cat >> $FILE <<EOF
     EXPVER     = $EXPVER,
     STEP       = $LL,
     LEVTYPE    = ML,
-    LEVELIST   = $LEVELIST,
+    LEVELIST   = 1/to/$MARS_NLEV,
     REPRES     = ${REPRES-SH},
     PARAM      = $PARAM_UPPER_AIR
 EOF
