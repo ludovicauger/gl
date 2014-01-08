@@ -121,7 +121,7 @@ my $DECOMPOSITION = '2D';
   },
 
   'ecgb' => {
-   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
+   'BINDIR'     => '/scratch/ms/spsehlam/hlam/hm_home/ecgb_testbed_trunk_mkp_12599/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'no',
@@ -228,6 +228,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
  $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2,3' ;
+ $test_defs{'AROME_EPS'}{'ENSINIPERT'} = 'bnd' ;
  $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
  $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
  $test_defs{'AROME_EPS'}{'FCINT'}      = '12' ;

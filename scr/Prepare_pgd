@@ -2,7 +2,7 @@
 
 . header.sh
 
-[[ -s $WRK ]] || mkdir -p $WRK
+[[ -s $WRK ]] || $MKDIR $WRK
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -45,7 +45,11 @@ then
  trap - 0
  exit
 else
- [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
+ if [[ ! -s $CLIMDIR ]] ; then
+   $MKDIR $CLIMDIR || { 
+     sleep 1 ; [[ -s $CLIMDIR ]] || $MKDIR $CLIMDIR || exit
+   }
+ fi
  if [ "$TYPE" == "lfi" ]; then
     Access_lpfs -from $CLARCH/Const.Clim.sfx $CLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
  fi
