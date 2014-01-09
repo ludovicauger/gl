@@ -121,7 +121,7 @@ my $DECOMPOSITION = '2D';
   },
 
   'ecgb' => {
-   'BINDIR'     => '/scratch/ms/spsehlam/hlam/hm_home/ecgb_testbed_trunk_mkp_12599/bin',
+   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'no',
