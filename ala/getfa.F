@@ -550,11 +550,11 @@ c
          bfull(ilev) = 0.5_jprb * SUM(bhalf(ilev:ilev+1))
       ENDDO
 
-!     IF ( lvisibility ) THEN
-!       pf = afull(nlev) + bfull(nlev)*ps
-!       CALL visibility(nx,ny,cw,rain,snow,
-!    x       graupel,t(:,:,nlev),pf,vis)
-!     ENDIF
+      IF ( lvisibility ) THEN
+        pf = afull(nlev) + bfull(nlev)*ps
+        CALL visibility(nx,ny,cw,rain,snow,
+     x       graupel,t(:,:,nlev),pf,vis)
+      ENDIF
 c
 C-----------------------------------------------------------------------
 C
