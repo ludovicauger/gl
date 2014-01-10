@@ -31,6 +31,8 @@ $ensctrl = -1;
 $do_scda     = 1;
 $is_ensemble = 0;
 
+$mars_fetch_surf_hour = $ENV{MARS_FETCH_SURF_HOUR} or $mars_fetch_surf_hour = 'ALL' ;
+
 # Scan the bdstrategy file
 while ( <FILE> ) {
  
@@ -86,13 +88,13 @@ while ( <FILE> ) {
     #
 
     $date = $TMP[-6];
-    $kk   = $TMP[-8];
+    $kk   = sprintf("%.2i",$TMP[-8]);
     $hh   = sprintf("%.2i",$TMP[-4]);
     $ll   = sprintf("%.3i",$TMP[-2]);
 
     # Treat forcecast length = 00 differently if not ensemble
     $myhash = "date" ;
-    if ( $kk == 0 ) { $myhash = $myhash."_00" } else { $myhash = $myhash."_NN" } 
+    if ( $mars_fetch_surf_hour =~ /$kk/ ) { $myhash = $myhash."_".$kk } else { $myhash = $myhash."_NN" } 
     if ( $ll == 0 ) { $myhash = $myhash."_00" } else { $myhash = $myhash."_NN" } 
 
     ${date_hash}{${myhash}} = $kk ;
