@@ -1,4 +1,92 @@
-SUBROUTINE visibility(par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
+
+ !
+ ! Extract data for visibility calculations
+ !
+
+ USE glkind, ONLY: jpim,jprb
+ USE typez,            ONLY : geometry,gribkey
+ USE griblist,         ONLY : glist,soft_check_key,maxkey
+
+ IMPLICIT NONE
+
+ ! Input
+ INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
+ TYPE(gribkey),      INTENT(IN   ) :: readkey(nreadkey)
+ TYPE(geometry),     INTENT(IN   ) :: geo
+ REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+
+ INTEGER(KIND=jpim) :: jk
+ REAL(KIND=jprb) :: afull, bfull
+ TYPE(gribkey)  :: key
+
+ REAL(KIND=jprb) ::  &
+      cw(geo%nlon,geo%nlat), &
+    rain(geo%nlon,geo%nlat), &
+    snow(geo%nlon,geo%nlat), &
+   graup(geo%nlon,geo%nlat), &
+       t(geo%nlon,geo%nlat), &
+      pf(geo%nlon,geo%nlat), &
+     vis(geo%nlon,geo%nlat)
+
+ !
+
+ write(*,*)'in to visibility, ppp= ',readkey(par_ind)%ppp
+
+ ! 
+ ! Get lowest model level parameters
+ ! 
+
+ key%ttt = 109
+ key%lll = geo%nlev
+ key%tri = 000
+
+ key%ppp = 76
+ CALL soft_check_key(key,readkey,nreadkey)
+ cw(:,:) = allfld(:,:,key%pos)
+
+ key%ppp = 181
+ CALL soft_check_key(key,readkey,nreadkey)
+ rain(:,:) = allfld(:,:,key%pos)
+
+ key%ppp = 184
+ CALL soft_check_key(key,readkey,nreadkey)
+ snow(:,:) = allfld(:,:,key%pos)
+
+ key%ppp = 201
+ CALL soft_check_key(key,readkey,nreadkey)
+ graup(:,:) = allfld(:,:,key%pos)
+
+ key%ppp = 11
+ CALL soft_check_key(key,readkey,nreadkey)
+ t(:,:) = allfld(:,:,key%pos)
+
+ !
+ ! Copy surface pressure
+ !
+
+ key%ppp = 001
+ key%lll = 000
+ key%ttt = 105
+  
+ CALL soft_check_key(key,readkey,nreadkey)
+ pf = allfld(:,:,key%pos)
+
+ jk = geo%nlev
+ afull = 0.5_jprb*(glist%ahalf(jk) + glist%ahalf(jk+1))
+ bfull = 0.5_jprb*(glist%bhalf(jk) + glist%bhalf(jk+1))
+ pf(:,:) = afull+bfull*pf(:,:)
+
+ CALL visibility(geo%nlon,geo%nlat, &
+      cw,rain,snow,graup,t,pf,vis)
+
+ IF(readkey(par_ind)%ppp == 20) allfld(:,:,par_ind) = vis(:,:)
+
+ RETURN
+
+END SUBROUTINE prep_visibility
+
+SUBROUTINE visibility(nlon,nlat,cw,rain,snow,graup,t,pf,vis)
 
  ! Here the visibility is calculated from the cloud water (parameter 76),
  ! the concentration of rain water (62) and the concentration
@@ -22,100 +110,46 @@ SUBROUTINE visibility(par_ind,nreadkey,readkey,geo,allfld)
  ! Modifications and gl-implementation, Sami Niemela, FMI, 2012
 
  USE glkind, ONLY: jpim,jprb
- USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE konstants, ONLY : rair
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
- TYPE(gribkey),      INTENT(IN   ) :: readkey(nreadkey)
- TYPE(geometry),     INTENT(IN   ) :: geo
- REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ INTEGER(KIND=jpim) :: nlon,nlat
+ REAL(KIND=jprb),    INTENT(INOUT) :: &
+     cw(nlon,nlat),           &
+   rain(nlon,nlat),           &
+   snow(nlon,nlat),           &
+  graup(nlon,nlat),           &
+      t(nlon,nlat),           &
+     pf(nlon,nlat)
+
+ REAL(KIND=jprb),    INTENT(OUT) :: &
+    vis(nlon,nlat)
 
  ! Local
- INTEGER(KIND=jpim) :: jk
 
- REAL(KIND=jprb) :: afull, bfull
+ REAL(KIND=jprb)    ::  ec(nlon,nlat),          &
+                        er(nlon,nlat),          &
+                        es(nlon,nlat),          &
+                        eg(nlon,nlat)
 
- REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),          &
-                        cw(geo%nlon,geo%nlat),          &
-                        rain(geo%nlon,geo%nlat),        &
-                        snow(geo%nlon,geo%nlat),        &
-                        graup(geo%nlon,geo%nlat),       &
-                        t(geo%nlon,geo%nlat),           &
-                        pf(geo%nlon,geo%nlat),          &
-                        ec(geo%nlon,geo%nlat),          &
-                        er(geo%nlon,geo%nlat),          &
-                        es(geo%nlon,geo%nlat),          &
-                        eg(geo%nlon,geo%nlat),          &
-                        vis(geo%nlon,geo%nlat)
-
- TYPE(gribkey)  :: key
 
  
  ! ---------------------------------------------------------------------------
 
  !
- write(*,*)'in to visibility, ppp= ',readkey(par_ind)%ppp
-
-
- ! 
- ! Get lowest model level parameters
- ! 
-
- key%ttt = 109
- key%lll = geo%nlev
- key%tri = 000
-
- key%ppp = 76
- CALL soft_check_key(key,readkey,nreadkey)
- cw(:,:) = allfld(:,:,key%pos)
- cw = max(cw,0._jprb)
-
- key%ppp = 181
- CALL soft_check_key(key,readkey,nreadkey)
- rain(:,:) = allfld(:,:,key%pos)
- rain = max(rain,0._jprb)
-
- key%ppp = 184
- CALL soft_check_key(key,readkey,nreadkey)
- snow(:,:) = allfld(:,:,key%pos)
- snow = max(snow,0._jprb)
-
- key%ppp = 201
- CALL soft_check_key(key,readkey,nreadkey)
- graup(:,:) = allfld(:,:,key%pos)
- graup = max(graup,0._jprb)
-
- key%ppp = 11
- CALL soft_check_key(key,readkey,nreadkey)
- t(:,:) = allfld(:,:,key%pos)
-
- !
- ! Copy surface pressure
- !
-
- key%ppp = 001
- key%lll = 000
- key%ttt = 105
-  
- CALL soft_check_key(key,readkey,nreadkey)
- ps = allfld(:,:,key%pos)
-
- jk = geo%nlev
- afull = 0.5_jprb*(glist%ahalf(jk) + glist%ahalf(jk+1))
- bfull = 0.5_jprb*(glist%bhalf(jk) + glist%bhalf(jk+1))
- pf(:,:) = afull+bfull*ps(:,:)
-
- !
  ! From mixing ratios (kg/kg) to g/m3
  ! 
+    cw = max(cw,0._jprb)
+  rain = max(rain,0._jprb)
+  snow = max(snow,0._jprb)
+ graup = max(graup,0._jprb)
 
- cw    = 1000._jprb*cw*pf/(287._jprb*t)
- rain  = 1000._jprb*rain*pf/(287._jprb*t)
- snow  = 1000._jprb*snow*pf/(287._jprb*t)
- graup = 1000._jprb*graup*pf/(287._jprb*t)
+ cw    = 1000._jprb*cw*pf/(rair*t)
+ rain  = 1000._jprb*rain*pf/(rair*t)
+ snow  = 1000._jprb*snow*pf/(rair*t)
+ graup = 1000._jprb*graup*pf/(rair*t)
 
  ! 
  ! Calculate visibility (m). Contribution to extinction coefficient from
@@ -135,13 +169,6 @@ SUBROUTINE visibility(par_ind,nreadkey,readkey,geo,allfld)
  eg(:,:) = 2.4_jprb*graup(:,:)**0.78_jprb
 
  vis(:,:) = -1000._jprb*log(0.02_jprb)/(ec(:,:)+er(:,:)+es(:,:)+eg(:,:)+0.013_jprb)
-
-
- if(readkey(par_ind)%ppp == 20)then
-    
-    allfld(:,:,par_ind) = vis(:,:)
-
- endif
 
  RETURN
 

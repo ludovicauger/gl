@@ -76,6 +76,8 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
     inkey%tri  = readkey(j)%tri
+    inkey%f0   = readkey(j)%f0 
+
     inkey%nobits  = readkey(j)%nobits
 
     CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))

@@ -16,7 +16,7 @@ SUBROUTINE fl(infile,klun,framework)
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
- USE namelist_control, ONLY : rmisval,skipsurfex
+ USE namelist_control, ONLY : rmisval,skipsurfex,fstart
 
  IMPLICIT NONE 
 
@@ -240,6 +240,12 @@ SUBROUTINE fl(infile,klun,framework)
    key%lll = t%lev
    key%tri = t%tri
    key%nnn = 0
+
+   IF ( key%tri == 2 .AND. fstart(key%ppp) /= -1 ) THEN
+     key%f0 = fstart(key%ppp)
+   else
+     key%f0 = 0
+   ENDIF
 
    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
