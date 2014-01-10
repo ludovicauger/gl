@@ -61,7 +61,8 @@ LBDINT=$( expr $BDINT \* 3600)
 # Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
 # in namelists
 
- WRITELIST="-1,0"
+NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
+WRITELIST="-1,0"
 WRITESLIST="0"
 
 # Frequency of AROME radiation call in time steps (15 min)
@@ -110,6 +111,7 @@ if [ $DFI == "idfi" ] ; then
        -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
        -e "s/WRITESLIST/$WRITESLIST/" \
        -e "s/WRITELIST/$WRITELIST/" \
+       -e "s/NRAZTSLIST/$NRAZTSLIST/" \
        -e "s/ZNEN1/$ZNEN1/g" \
        -e "s/ZNEN2/$ZNEN2/g" \
        -e "s/ZNEK0/$ZNEK0/g" \
@@ -178,6 +180,7 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \
     -e "s/ZNEK0/$ZNEK0/g" \

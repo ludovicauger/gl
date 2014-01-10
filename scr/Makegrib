@@ -33,9 +33,9 @@ HH=$( mandtg -hour  $DTG )
 # Prepare namelists for grib conversion
 # 
 
-
 # FF is forecast length in hours or timestep if TFLAG=min
 FF=$MG
+
 if [ $TFLAG = "min" ] ; then
   time_unit=${GRIB_TIME_UNIT:-0}
   case $time_unit in
@@ -58,10 +58,19 @@ if [ $TFLAG = "min" ] ; then
   esac
   set +e
   FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
+  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
+  FR=$(( $FREQ_RESET *  60 / $TIME_SCALE ))
+  fstart=$(( ( ( $F - 1 ) / $FR ) * $FR ))
+
+  [[ $fstart -lt 0 ]] && fstart=0
   set -e 
 else
   # Hours
   time_unit=1
+  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
+  fstart=$(( ( ( $F - 1 ) / $FREQ_RESET ) * $FREQ_RESET ))
+
+  [[ $fstart -lt 0 ]] && fstart=0
 fi
 
 # Namelist for surfex
@@ -92,6 +101,10 @@ cat > namelist_makegrib${MG} << EOF
  pppkey(1:3)%lll =   0,  0,  0,
  pppkey(1:3)%tri =   0,  4,  4,
  skipsurfex = .TRUE.,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
 /
 EOF
 
@@ -161,6 +174,10 @@ cat > namelist_makegrib${MG}_pf << EOF
  pppkey(1:2)%ttt = 105,105,
  pppkey(1:2)%lll =   0,  0,
  pppkey(1:2)%tri =   4,  4,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
 /
 EOF
 

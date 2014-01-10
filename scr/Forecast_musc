@@ -12,6 +12,7 @@ WDIR=`hostname`$$
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
+NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 WRITELIST="-7,0,-1,-2,-3,-4,-5,-6,"
 WRITESLIST="-7,0,-1,-2,-3,-4,-5,-6,"
 
@@ -58,6 +59,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/.TRUE./" \
     -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \
     -e "s/ZNEK0/$ZNEK0/g" \

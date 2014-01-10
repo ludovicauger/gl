@@ -64,7 +64,7 @@ if ( @ARGV > 0 ) {
                      ($type eq "POSTLIST" ) || ($type eq "TDF_OUTLIST"  ) || ($type eq "TDF_POSTLIST") || 
                      ($type eq "SFXLIST"  ) || ($type eq "PP"           ) || ($type eq "MG"          ) || 
                      ($type eq "PP_TS"    ) || ($type eq "MG_TS"        ) || ($type eq "VL"          ) ||
-                     ($type eq "VL_TS"    ) || ($type eq "MIN_VERI_DIFF"));
+                     ($type eq "NRAZTS"   ) || ($type eq "VL_TS"        ) || ($type eq "MIN_VERI_DIFF"));
 }
 
 if ( ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "TDF_VERILIST" ) ) {
@@ -106,6 +106,40 @@ $fcll2 =~ s/^0+$fcll2//;
 # CREATE LISTS BASED INDIVIDUALLY FROM WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES and VERITIMES
 # OR FROM REGULAR OUTPUT INTERVAL
 #
+
+#
+# Define and print namelist variable NRAZTS
+#
+if ( $type eq "NRAZTS" ) {
+  # Build NRAZTS based on the reset frequency
+  $nrazts=$ENV{FREQ_RESET} or $nrazts=6;
+  if ( $ENV{TFLAG} eq "min" ) {
+    # TSTEP should be a factor of OUTINT*60 
+    $nrazts=$ENV{FREQ_RESET}*60 or $nrazts=360;
+    $nrazts=($nrazts*60)/$ENV{TSTEP};
+  } 
+  $nraztslist="";
+  for ( $ii=0; $ii<=$fcll; $ii=$ii+$nrazts ) {
+    # If TFLAG=min can only write full minutes 
+    if ( $ENV{TFLAG} eq "min" ) {
+      if ( ($ii * 60 ) % 60 == 0 ) {
+        # remove leading zeros
+        $ii =~ s/^0+$ii//;
+        $nraztslist="$nraztslist $ii";
+      }
+    } else {
+      $nraztslist="$nraztslist $ii";
+    }
+  }
+  @tmp=split(' ',$nraztslist);
+  $size=@tmp;
+  $nrazts="$sign"."$size".",";
+  if ( @tmp > 0 ) {
+    for ( $ii=0; $ii<$size-1; $ii++ ) { $nrazts=$nrazts.$sign.$tmp[$ii].","; }
+    $nrazts=$nrazts.$sign.$tmp[$size-1];
+  }
+  print "$nrazts\n";
+}
 
 # Historic files
 $histlist="";

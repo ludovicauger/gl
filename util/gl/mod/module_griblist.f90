@@ -977,7 +977,7 @@ MODULE griblist
     IF ( key%ggg > 0 ) THEN
       ! Add forecast start interval
       IF ( key%f0 /= 0 ) THEN
-         WRITE(f0,'(A1,I2.2)')'-',key%f0
+         WRITE(f0,'(I3.3,A1)')key%f0,'-'
       ELSE
          WRITE(f0,'(3X)')
       ENDIF
@@ -1008,7 +1008,7 @@ MODULE griblist
        WRITE(mmm,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
     ENDIF
 
-    wrk = TRIM(prefix)//par//TRIM(dtg)//TRIM(ll)//TRIM(f0)//tri//' '//TRIM(nnn)//' '//txt//' '//TRIM(mmm)
+    wrk = TRIM(prefix)//par//TRIM(dtg)//TRIM(f0)//TRIM(ll)//tri//' '//TRIM(nnn)//' '//txt//' '//TRIM(mmm)
     WRITE(6,'(A)')TRIM(wrk)
 
     RETURN

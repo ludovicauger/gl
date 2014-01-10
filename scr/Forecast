@@ -71,6 +71,7 @@ fi
 # Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
 # in namelists
 
+NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 WRITELIST=$( perl -S Output_freq.pl NHISTS )
 WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
 
@@ -150,6 +151,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \
     -e "s/ZNEK0/$ZNEK0/g" \

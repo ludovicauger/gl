@@ -1,5 +1,6 @@
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
-     x                 t2m,rh2m,u10m,v10m,gust,accprl,accprc,
+     x                 t2m,rh2m,u10m,v10m,gus6,accprl,accprc,
+     x                 vis,tmin,tmax,
      x                 ntotal,mask,land_limit,
      x                 key,
      x                 AFULL,BFULL,AHALF,BHALF,
@@ -32,8 +33,13 @@ C
      x     t2m(nx,ny),        rh2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x  ntotal(nx,ny),     gust(nx,ny),
-     x    work(nx,ny)
+     x    tmin(nx,ny),     tmax(nx,ny),
+     x  ntotal(nx,ny),     gus6(nx,ny),
+     x    work(nx,ny),     vis(nx,ny),
+     x      cw(nx,ny),
+     x    rain(nx,ny),
+     x    snow(nx,ny),
+     x graupel(nx,ny),pf(nx,ny)
 
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk1(:,:)
@@ -43,7 +49,7 @@ C
      x        err_ind
       INTEGER(KIND=jpim) LUNARC
 
-      LOGICAL :: mask(nx,ny),found_lsm
+      LOGICAL :: mask(nx,ny),found_lsm,lvisibility
 
       TYPE(gribkey ) :: key
 C
@@ -54,6 +60,8 @@ C
       INTEGER(KIND=jpim) ILEV,IERR
 C
 C-------------------------------------------------------------------
+
+      lvisibility = .FALSE.
 C
 C     Prepare the spectral reading
       IF ( input_format == 'FA' .AND.do_spectral)
@@ -154,7 +162,41 @@ C
 C
 
   500 CONTINUE
+
+      key%lll = nlev
+      
+      cw = err_ind
+      key%name = '#'
+      key%ppp = 076
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+      IF ( key%pos /= -1 ) cw(:,:) = fldwrk(1:nx,1:ny)
+
+      rain = err_ind
+      key%name = '#'
+      key%ppp = 181
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+      IF ( key%pos /= -1 ) rain(:,:) = fldwrk(1:nx,1:ny)
+
+      snow = err_ind
+      key%name = '#'
+      key%ppp = 184
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+      IF ( key%pos /= -1 ) snow(:,:) = fldwrk(1:nx,1:ny)
+
+      graupel = err_ind
+      key%name = '#'
+      key%ppp = 201
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+      IF ( key%pos /= -1 ) graupel(:,:) = fldwrk(1:nx,1:ny)
+
+      lvisibility = ( ALL(cw-err_ind>1.e-6)   .AND.
+     x                ALL(rain-err_ind>1.e-6) .AND.
+     x                ALL(snow-err_ind>1.e-6) .AND.
+     x                ALL(graupel-err_ind>1.e-6) )
+     x               
+
       ENDIF
+
 C
 C*             5.4  2 metre temperature
 C
@@ -419,9 +461,9 @@ c
         ENDIF
       ENDIF
 C
-C*             5.11  wind gust
+C*             5.11  Max wind gust
 C
-      IF ( any ( abs (gust(:,:) - err_ind) < 1.e-6_jprb)) THEN
+      IF ( any ( abs (gus6(:,:) - err_ind) < 1.e-6_jprb)) THEN
 c       CLSU.RAF.MOD.XFU
         key%name = '#'
         key%ttt = 105
@@ -431,7 +473,7 @@ c       CLSU.RAF.MOD.XFU
         CALL print_gribkey('Try',key)
         CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
         IF ( key%pos == -1 ) THEN
-           gust = err_ind
+           gus6 = err_ind
         ELSE
 c         CLSV.RAF.MOD.XFU
           key%name = '#'
@@ -443,13 +485,49 @@ c         CLSV.RAF.MOD.XFU
           CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk1)
           IF ( key%pos == -1 ) THEN
              CALL print_gribkey('Not found',key)
-             gust = err_ind
+             gus6 = err_ind
           ELSE
-             gust(:,:) = 
+             gus6(:,:) = 
      x       sqrt(fldwrk(1:nx,1:ny)**2+fldwrk1(1:nx,1:ny)**2)
           ENDIF
         ENDIF
 
+      ENDIF
+c
+c              5.12  Tmin
+c
+      IF ( any ( abs (tmin(:,:) - err_ind) < 1.e-6_jprb)) THEN
+        key%name = '#'
+        key%ttt = 105
+        key%ppp = 016
+        key%lll = 002
+        key%tri = 002
+        CALL print_gribkey('Try',key)
+        CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+        IF (key%pos == -1 ) THEN
+          CALL print_gribkey('Not found',key)
+          tmin = err_ind
+        ELSE
+          tmin = fldwrk(1:nx,1:ny)
+        ENDIF
+      ENDIF
+c
+c              5.13  Tmax
+c
+      IF ( any ( abs (tmax(:,:) - err_ind) < 1.e-6_jprb)) THEN
+        key%name = '#'
+        key%ttt = 105
+        key%ppp = 015
+        key%lll = 002
+        key%tri = 002
+        CALL print_gribkey('Try',key)
+        CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+        IF (key%pos == -1 ) THEN
+          CALL print_gribkey('Not found',key)
+          tmax = err_ind
+        ELSE
+          tmax = fldwrk(1:nx,1:ny)
+        ENDIF
       ENDIF
 C
 C-----------------------------------------------------------------------
@@ -471,6 +549,12 @@ c
          afull(ilev) = 0.5_jprb * SUM(ahalf(ilev:ilev+1))
          bfull(ilev) = 0.5_jprb * SUM(bhalf(ilev:ilev+1))
       ENDDO
+
+!     IF ( lvisibility ) THEN
+!       pf = afull(nlev) + bfull(nlev)*ps
+!       CALL visibility(nx,ny,cw,rain,snow,
+!    x       graupel,t(:,:,nlev),pf,vis)
+!     ENDIF
 c
 C-----------------------------------------------------------------------
 C

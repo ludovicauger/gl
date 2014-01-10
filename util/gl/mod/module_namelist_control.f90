@@ -70,7 +70,8 @@ MODULE namelist_control
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
 
- INTEGER(jpim)     :: iforce(256) = -1     ! Forcing mapping
+ INTEGER(KIND=jpim) :: iforce(256) = -1    ! Forcing mapping
+ INTEGER(KIND=jpim) :: fstart(0:256) = -1  ! Start forecast length for accumulated or max/min values
 
  INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
 
@@ -164,7 +165,7 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,forc_interv,forc_tstep,        &
-           yforcing_filetype,iforce,maxfl,         &
+           yforcing_filetype,iforce,fstart,maxfl,  &
            infile,outfile
  
  ! --------------------------------------------------------
@@ -271,7 +272,8 @@ MODULE namelist_control
   sfis   = rmisval
 
   iforce = -1
-  maxfl  = 0
+  fstart = -1
+  maxfl  =  0
 
   RETURN
 

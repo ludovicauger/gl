@@ -239,6 +239,8 @@ POSTP="inline"                          # Postprocessing by Fullpos (inline|offl
 PWRITUPTIMES="03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 FPOUTINT="-1"                           # Regular  interval if > 0. Not used if <= 0.
 
+FREQ_RESET=3                            # Reset frequency of max/min values in hours, controls NRAZTS
+
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
@@ -308,7 +310,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION
 export SIMULATION_TYPE
-export ARSTRATEGY
+export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 

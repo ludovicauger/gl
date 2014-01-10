@@ -643,6 +643,9 @@
 'LXTRT' => '.TRUE.,',
 'LXXDIAGH' => '.TRUE.,',
 'LXTTCLS' => '.TRUE.,',
+'NXGSTPERIOD' => '-1,',
+'NFRRAZ' => '1,',
+'NRAZTS' => 'NFAZTSLIST',
 },
  NEMELBC0A=>{
   'LESPCPL' => '.TRUE.',
@@ -1032,6 +1035,9 @@
   'LXTRT' => '.TRUE.,',
   'LXTTCLS' => '.TRUE.,',
   'LXXGST' => '.TRUE.,',
+  'NXGSTPERIOD' => '-1,',
+  'NFRRAZ' => '1,',
+  'NRAZTS' => 'NFAZTSLIST',
  },
  NEMELBC0A=>{
   'LQCPL' => '.TRUE.,',
