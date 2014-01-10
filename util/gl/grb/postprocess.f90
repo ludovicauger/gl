@@ -344,7 +344,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
           ! Calculate visibility
           !
 
-          CALL visibility(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          CALL prep_visibility(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE(67)
    
