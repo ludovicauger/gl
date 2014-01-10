@@ -227,6 +227,7 @@ if ( $ENV{SINGLEOBS} ) {
 #
 
 # mini-SMS itself
+$job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=long';
 $job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
 $job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
 $job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
