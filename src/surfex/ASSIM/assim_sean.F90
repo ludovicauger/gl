@@ -163,7 +163,7 @@ ENDIF
 ! Sum the increments
   ZSSTINC(:) = PSST(:) - ZSSTINC(:)
 
-WRITE(*,*) 'Mean SST increments over SEA   ',SUM(ZSSTINC)/KI
+WRITE(*,*) 'Mean SST increments over SEA   ',SUM(ZSSTINC)/KI,KI
 
 ! Setting modified variables
 XSST=PSST

@@ -34,14 +34,25 @@ $oi_main_cnt=0;
 $runminim_cnt=0;
 $forecast_cnt=0;
 $lnhdyn=0;
+
+print "ANASURF_INLINE:$ENV{ANASURF_INLINE} \n";
+
+if ( $ENV{ANASURF_INLINE} eq "no" ) {
+ $soda_string="Soda_oi_main" ;
+}else {
+ $soda_string="Canari" ;
+}
+
+print "soda_string:$soda_string \n";
+
 my $step  ;
 open FILE, "< $infile" or die "Could not open $infile \n";
 
 SEARCH : while ( <FILE> ) {
 
-  if ( $_ =~/NAME=(.*)OI_main\.((\d){1,})/ ) {
+  if ( $_ =~/NAME=(.*)$soda_string\.((\d){1,})/ ) {
    if ( $2 > $oi_main_cnt ) {
-    print "Start scan surfass from OI_main.$2 \n";
+    print "Start scan surfass from $soda_string.$2 \n";
     &scan_surfass ;
     print "Complete scan surfass \n\n";
     $oi_main_cnt = $2 ;
@@ -95,27 +106,55 @@ sub get_codetype() {
 sub scan_surfass(){
 
    %surfass = ();
+   %surftmp = ();
+
+   PRE_SCAN : while ( <FILE> ) {
+     if ( $_ =~/ASSIMILATIONS FOR (.*) POINTS/ ) { 
+        last PRE_SCAN ;
+     }; 
+   }
 
    SURF_SCAN : while ( <FILE> ) {
 
      # Terminate scan
-     if ( $_ =~/SODA ENDS CORRECTLY/ || $_ =~/after write in PREP file/ ) { 
+     if ( $_ =~/SODA ENDS CORRECTLY/ || $_ =~/after write in PREP file/ || $_ =~/Dir is / ) { 
+        print "End with:$_ \n";
         last SURF_SCAN ;
      }; 
 
      # Recognize and store the increments
-     if ( $_ =~ /Mean (.*) increments(.*) (-{0,}\d{1,}(.*))/ ) {
-       my $var   = $1;      
-       my $label = $2;      
-       my $val   = $3;      
-       $label=~s/( ){0,}(over){0,}( ){0,}//g;
-       $var="${var}_${label}";
-       $var =~ s/_$//;
-       $val =~ s/ //g;
-       $surfass{0}{$var} = $val ;
+     if ( $_ =~ /Mean (.*) increments(.*)/ ) {
+
+       @tmp = split(" ",$_);
+       shift(@tmp);
+
+       if ( $tmp[-2] =~ /(.*)\d{1,}(.*)/ ) {
+         $num = pop(@tmp) ;
+         $val = pop(@tmp) ;
+       } else {
+         $num = 1;
+         $val = pop(@tmp) ;
+       }
+       if ( $tmp[-1] =~ /increments/ ) {
+        $label = shift(@tmp);
+       } else {
+        $label = $tmp[0]."_".$tmp[3];
+       }
+
+       if ( exists( $surftmp{$label}{val} ) ) {
+         $surftmp{$label}{val} += $val*$num ;
+         $surftmp{$label}{num} += $num ;
+       } else {
+         $surftmp{$label}{val} = $val*$num ;
+         $surftmp{$label}{num} = $num ;
+       }
      } ;
 
    } ;
+
+   for $label ( sort keys %surftmp ) {
+     $surfass{0}{$label} = $surftmp{$label}{val} / $surftmp{$label}{num} ;
+   }
 
    $outfile="surfass_$date.dat" ;
    &print_norm($outfile,'surfass');

@@ -85,7 +85,7 @@ IF ( LINC ) THEN
   ! Calculate increments
   ZSWEINC(:) = ZSWE(:) - PSWE_ORIG(:)
   WRITE(*,'("  SURFRESERV.NEIGE - min, mean, max: ",3E13.4)') MINVAL(ZSWE),MAXVAL(ZSWE),SUM(ZSWE)/KI
-  WRITE(*,*) 'Mean SN increments over NATURE ',SUM(ZSWEINC)/KI
+  WRITE(*,*) 'Mean SN increments over NATURE ',SUM(ZSWEINC)/KI,KI
 
   ! Snow albedo and density are given initial values in points  
   ! which get initial snow in the snow analysis 

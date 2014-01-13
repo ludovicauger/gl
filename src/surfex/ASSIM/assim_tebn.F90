@@ -71,7 +71,7 @@ ZTCLS(:)=XAT2M_TEB(:)  ! T2M (TEB)
 
 ZT2INC(:) = PT2M_O(:) - ZTCLS(:)
 
-IF ( NPRINTLEV > 0 ) WRITE(*,*) 'Mean T2m increments over TOWN ',SUM(ZT2INC)/KI
+IF ( NPRINTLEV > 0 ) WRITE(*,*) 'Mean T2m increments over TOWN ',SUM(ZT2INC)/KI,KI
 
 
 ! Temperature analysis of TOWN points
@@ -81,7 +81,7 @@ WHERE (ZTRD3(:)/=XUNDEF)
 END WHERE
 !
 
-WRITE(*,*) 'Mean T_ROAD3 increments over TOWN ',SUM(ZT2INC)/KI
+WRITE(*,*) 'Mean T_ROAD3 increments over TOWN ',SUM(ZT2INC)/KI,KI
 
 ! Update modified variables
 XT_ROAD(:,3)=ZTRD3  ! T_ROAD3
