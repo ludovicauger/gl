@@ -645,7 +645,7 @@
 'LXTTCLS' => '.TRUE.,',
 'NXGSTPERIOD' => '-1,',
 'NFRRAZ' => '1,',
-'NRAZTS' => 'NFAZTSLIST',
+'NRAZTS' => 'NRAZTSLIST',
 },
  NEMELBC0A=>{
   'LESPCPL' => '.TRUE.',
@@ -1037,7 +1037,7 @@
   'LXXGST' => '.TRUE.,',
   'NXGSTPERIOD' => '-1,',
   'NFRRAZ' => '1,',
-  'NRAZTS' => 'NFAZTSLIST',
+  'NRAZTS' => 'NRAZTSLIST',
  },
  NEMELBC0A=>{
   'LQCPL' => '.TRUE.,',
