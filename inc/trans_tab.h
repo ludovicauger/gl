@@ -1338,7 +1338,7 @@ trans_tab( i ) = trans('COVER242',' ',' ',1,001,242,000,113,0,'INTERTIDAL_FLATS'
 i = i + 1
 trans_tab( i ) = trans('COVER243',' ',' ',1,001,243,000,113,0,'COASTAL_LAGOONS','')
 i = i + 1
-trans_tab( i ) = trans('COVER255',' ',' ',1,001,255,000,113,0,'MY_COVER','')
+trans_tab( i ) = trans('COVER255',' ',' ',1,001,244,000,113,0,'MY_COVER','')
 
 ! Ecoclimap II covers
 
@@ -1851,7 +1851,7 @@ trans_tab( i ) = trans('COVER553',' ',' ',1,001,253,000,114,0,'INLAND WATERS3','
 i = i + 1
 trans_tab( i ) = trans('COVER554',' ',' ',1,001,254,000,114,0,'INLAND WATERS4','')
 i = i + 1
-trans_tab( i ) = trans('COVER555',' ',' ',1,001,255,000,114,0,'INLAND WATERS5','')
+trans_tab( i ) = trans('COVER555',' ',' ',1,001,019,000,115,0,'INLAND WATERS5','')
 i = i + 1
 trans_tab( i ) = trans('COVER556',' ',' ',1,001,001,000,115,0,'INLAND WATERS6','')
 i = i + 1
@@ -2393,9 +2393,9 @@ trans_tab( i ) = trans('RSNOW_ROOF1     ',' ',' ',1,001,031,t%lev,105,0,'RSNOW_R
 i = i + 1
 trans_tab( i ) = trans('TSNOW_ROOF1     ',' ',' ',1,001,032,t%lev,105,0,'TSNOW_ROOF1','')
 i = i + 1
-trans_tab( i ) = trans('ASNOW_ROOF      ',' ',' ',1,001,333,t%lev,105,0,'ASNOW_ROOF','')
+trans_tab( i ) = trans('ASNOW_ROOF      ',' ',' ',1,001,233,t%lev,105,0,'ASNOW_ROOF','')
 i = i + 1
-trans_tab( i ) = trans('WSNOW_ROAD1     ',' ',' ',1,001,334,t%lev,105,0,'WSNOW_ROAD1','')
+trans_tab( i ) = trans('WSNOW_ROAD1     ',' ',' ',1,001,234,t%lev,105,0,'WSNOW_ROAD1','')
 i = i + 1
 trans_tab( i ) = trans('RSNOW_ROAD1     ',' ',' ',1,001,035,t%lev,105,0,'RSNOW_ROAD1','')
 i = i + 1
