@@ -4176,7 +4176,7 @@
 !
          ELSE IF (D.LE.EPS) THEN    ! -EPS <= D <= EPS  : D = ZERO
             IX   = 2
-            SSIG = SIGN (1.D0, R)
+            SSIG = SIGN (1._8, R)
             S    = SSIG*(ABS(R))**EXPON
             X(1) = 2.D0*S  - EXPON*A1
             X(2) =     -S  - EXPON*A1
@@ -4186,8 +4186,8 @@
          ELSE                       ! D > EPS  : D > ZERO
             IX   = 1
             SQD  = SQRT(D)
-            SSIG = SIGN (1.D0, R+SQD)       ! TRANSFER SIGN TO SSIG
-            TSIG = SIGN (1.D0, R-SQD)
+            SSIG = SIGN (1._8, R+SQD)       ! TRANSFER SIGN TO SSIG
+            TSIG = SIGN (1._8, R-SQD)
             S    = SSIG*(ABS(R+SQD))**EXPON ! EXPONENTIATE ABS()
             T    = TSIG*(ABS(R-SQD))**EXPON
             X(1) = S + T - EXPON*A1
@@ -4262,7 +4262,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNC (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2) .LT. ZERO) GOTO 20 ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2) .LT. ZERO) GOTO 20 ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -4282,7 +4282,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNC (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE

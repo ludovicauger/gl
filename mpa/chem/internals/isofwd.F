@@ -499,7 +499,7 @@
       DO 10 I=1,NDIV
          X2 = MAX(X1-DX, OMELO)
          Y2 = FUNCA2 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -517,7 +517,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCA2 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -826,7 +826,7 @@
       DO 10 I=1,NDIV
          Z2 = Z1+DZ
          Y2 = FUNCB3A (Z2, TLC, TNH42S4)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          Z1 = Z2
          Y1 = Y2
 10    CONTINUE
@@ -862,7 +862,7 @@
 20    DO 30 I=1,MAXIT
          Z3 = 0.5*(Z1+Z2)
          Y3 = FUNCB3A (Z3, TLC, TNH42S4)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             Z2    = Z3
          ELSE
@@ -1243,7 +1243,7 @@
       DO 10 I=1,NDIV
          X2 = X1-DX
          Y2 = FUNCB2B (X2,TNH4HS4,TLC)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -1279,7 +1279,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCB2B (X3,TNH4HS4,TLC)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -1655,7 +1655,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCC1 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2) .LT. ZERO) GOTO 20 ! (Y1*Y2 .LT. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2) .LT. ZERO) GOTO 20 ! (Y1*Y2 .LT. ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -1687,7 +1687,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCC1 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -1853,7 +1853,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCD3 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -1902,7 +1902,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCD3 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -1981,9 +1981,9 @@
          PSI3 = MIN(MAX(PSI3, ZERO), CHI3)
 !
          BB   = PSI4 - PSI3
-!CCOLD         AHI  = 0.5*(-BB + SQRT(BB*BB + 4.d0*A7)) ! This is correct also
-!CC         AHI  =2.0*A7/(BB+SQRT(BB*BB + 4.d0*A7)) ! Avoid overflow when HI->0
-         DENM = BB+SQRT(BB*BB + 4.d0*A7)
+!CCOLD         AHI  = 0.5*(-BB + SQRT(BB*BB + 4._8*A7)) ! This is correct also
+!CC         AHI  =2.0*A7/(BB+SQRT(BB*BB + 4._8*A7)) ! Avoid overflow when HI->0
+         DENM = BB+SQRT(BB*BB + 4._8*A7)
          IF (DENM.LE.TINY) THEN       ! Avoid overflow when HI->0
             ABB  = ABS(BB)
             DENM = (BB+ABB) + 2.0*A7/ABB ! Taylor expansion of SQRT
@@ -2097,7 +2097,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCD2 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) THEN
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) THEN
 !
 ! This is done, in case if Y(PSI4LO)>0, but Y(PSI4LO+DX) < 0 (i.e.undersat)
 !
@@ -2151,7 +2151,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCD2 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -2246,12 +2246,12 @@
 !
 ! Do not change computation scheme for H+, all others did not work well.
 !
-         DENM = BB+SQRT(BB*BB + 4.d0*A7)
+         DENM = BB+SQRT(BB*BB + 4._8*A7)
          IF (DENM.LE.TINY) THEN       ! Avoid overflow when HI->0
             ABB  = ABS(BB)
-            DENM = (BB+ABB) + 2.d0*A7/ABB ! Taylor expansion of SQRT
+            DENM = (BB+ABB) + 2._8*A7/ABB ! Taylor expansion of SQRT
          ENDIF
-         AHI = 2.d0*A7/DENM
+         AHI = 2._8*A7/DENM
 !
 ! *** SPECIATION & WATER CONTENT ***************************************
 !
@@ -2455,7 +2455,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCG5A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -2470,7 +2470,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCG5A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -2567,10 +2567,10 @@
 !
 !CC      IF(CHI4.GT.TINY) THEN
       IF(W(2).GT.TINY) THEN       ! Accounts for NH3 evaporation
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
-         CC   = CHI4*(PSI5+PSI6) - 2.d0*PSI2/A4
-         DD   = MAX(BB*BB-4.d0*CC,ZERO)           ! Patch proposed by Uma Shankar, 19/11/01
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
+         CC   = CHI4*(PSI5+PSI6) - 2._8*PSI2/A4
+         DD   = MAX(BB*BB-4._8*CC,ZERO)           ! Patch proposed by Uma Shankar, 19/11/01
+         PSI4 =0.5_8*(-BB - SQRT(DD))
       ELSE
          PSI4 = TINY
       ENDIF
@@ -2584,7 +2584,7 @@
       MOLAL (6) = ZERO
       MOLAL (7) = PSI5                                ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -2683,7 +2683,7 @@
       DO 10 I=1,NDIV
          X2  = X1+DX
          Y2  = FUNCG4A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1  = X2
          Y1  = Y2
 10    CONTINUE
@@ -2698,7 +2698,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCG4A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -2796,10 +2796,10 @@
 !
 !CC      IF(CHI4.GT.TINY) THEN
       IF(W(2).GT.TINY) THEN       ! Accounts for NH3 evaporation
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
-         CC   = CHI4*(PSI5+PSI6) - 2.d0*PSI2/A4
-         DD   = MAX(BB*BB-4.d0*CC,ZERO) ! Patch proposed by Uma shankar, 19/11/2001
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
+         CC   = CHI4*(PSI5+PSI6) - 2._8*PSI2/A4
+         DD   = MAX(BB*BB-4._8*CC,ZERO) ! Patch proposed by Uma shankar, 19/11/2001
+         PSI4 =0.5_8*(-BB - SQRT(DD))
       ELSE
          PSI4 = TINY
       ENDIF
@@ -2812,7 +2812,7 @@
       NO3I = PSI5
       NAI  = 2.0D0*PSI1
 !
-      CALL CALCPH(2.d0*SO4I+NO3I+CLI-NAI-NH4I, HI, OHI)
+      CALL CALCPH(2._8*SO4I+NO3I+CLI-NAI-NH4I, HI, OHI)
 !
 ! *** Na2SO4 DISSOLUTION
 !
@@ -2998,7 +2998,7 @@
          X2  = X1+DX
          Y2  = FUNCG3A (X2)
 !
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1  = X2
          Y1  = Y2
 10    CONTINUE
@@ -3013,7 +3013,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCG3A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -3129,10 +3129,10 @@
 !
 !CC      IF(CHI4.GT.TINY) THEN
       IF(W(2).GT.TINY) THEN       ! Accounts for NH3 evaporation
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
-         CC   = CHI4*(PSI5+PSI6) - 2.d0*PSI2/A4
-         DD   = MAX(BB*BB-4.d0*CC,ZERO)  ! Patch proposed by Uma Shankar, 19/11/01
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
+         CC   = CHI4*(PSI5+PSI6) - 2._8*PSI2/A4
+         DD   = MAX(BB*BB-4._8*CC,ZERO)  ! Patch proposed by Uma Shankar, 19/11/01
+         PSI4 =0.5_8*(-BB - SQRT(DD))
       ELSE
          PSI4 = TINY
       ENDIF
@@ -3151,7 +3151,7 @@
       MOLAL (6) = ZERO                                ! HSO4
       MOLAL (7) = PSI5                                ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -3325,7 +3325,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCG2A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -3340,7 +3340,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCG2A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -3472,7 +3472,7 @@
       MOLAL (7) = PSI5                             ! NO3I
 !
 !CC      MOLAL (1) = MAX(CHI5 - PSI5, TINY)*A5/PSI5   ! HI
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -3796,7 +3796,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCH6A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -3811,7 +3811,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCH6A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -3910,10 +3910,10 @@
       PSI5 = MAX(PSI5, TINY)
 !
       IF (CHI1.GT.TINY .AND. WATER.GT.TINY) THEN  ! First try 3rd order soln
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
          CC   = CHI4*(PSI5+PSI6)
-         DD   = BB*BB-4.d0*CC
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         DD   = BB*BB-4._8*CC
+         PSI4 =0.5_8*(-BB - SQRT(DD))
          PSI4 = MIN(PSI4,CHI4)
       ELSE
          PSI4 = TINY
@@ -3928,7 +3928,7 @@
       MOLAL (6) = ZERO                                  ! HSO4I
       MOLAL (7) = PSI5 + PSI8                           ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -4035,7 +4035,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCH5A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -4050,7 +4050,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCH5A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -4149,10 +4149,10 @@
       PSI5 = MAX(PSI5, TINY)
 !
       IF (CHI1.GT.TINY .AND. WATER.GT.TINY) THEN  ! First try 3rd order soln
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
          CC   = CHI4*(PSI5+PSI6)
-         DD   = BB*BB-4.d0*CC
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         DD   = BB*BB-4._8*CC
+         PSI4 =0.5_8*(-BB - SQRT(DD))
          PSI4 = MIN(PSI4,CHI4)
       ELSE
          PSI4 = TINY
@@ -4179,7 +4179,7 @@
       MOLAL (6) = ZERO
       MOLAL (7) = PSI5 + PSI8                            ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -4286,7 +4286,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCH4A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -4301,7 +4301,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCH4A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -4400,10 +4400,10 @@
       PSI5 = MAX(PSI5, TINY)
 !
       IF (CHI1.GT.TINY .AND. WATER.GT.TINY) THEN  ! First try 3rd order soln
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
          CC   = CHI4*(PSI5+PSI6)
-         DD   = BB*BB-4.d0*CC
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         DD   = BB*BB-4._8*CC
+         PSI4 =0.5_8*(-BB - SQRT(DD))
          PSI4 = MIN(PSI4,CHI4)
       ELSE
          PSI4 = TINY
@@ -4430,7 +4430,7 @@
       MOLAL (6) = ZERO
       MOLAL (7) = PSI5 + PSI8                            ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -4562,7 +4562,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCH3A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -4577,7 +4577,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCH3A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -4677,10 +4677,10 @@
       PSI5 = MAX(PSI5, TINY)
 !
       IF (CHI1.GT.TINY .AND. WATER.GT.TINY) THEN  ! First try 3rd order soln
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
          CC   = CHI4*(PSI5+PSI6)
-         DD   = BB*BB-4.d0*CC
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         DD   = BB*BB-4._8*CC
+         PSI4 =0.5_8*(-BB - SQRT(DD))
          PSI4 = MIN(PSI4,CHI4)
       ELSE
          PSI4 = TINY
@@ -4713,7 +4713,7 @@
       MOLAL (6) = ZERO
       MOLAL (7) = PSI5 + PSI8                         ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -4898,7 +4898,7 @@
       DO 10 I=1,NDIV
          X2 = X1+DX
          Y2 = FUNCH2A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -4913,7 +4913,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCH2A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -5015,10 +5015,10 @@
       PSI5 = MAX(PSI5, TINY)
 !
       IF (CHI1.GT.TINY .AND. WATER.GT.TINY) THEN  ! First try 3rd order soln
-         BB   =-(CHI4 + PSI6 + PSI5 + 1.d0/A4)
+         BB   =-(CHI4 + PSI6 + PSI5 + 1._8/A4)
          CC   = CHI4*(PSI5+PSI6)
-         DD   = BB*BB-4.d0*CC
-         PSI4 =0.5d0*(-BB - SQRT(DD))
+         DD   = BB*BB-4._8*CC
+         PSI4 =0.5_8*(-BB - SQRT(DD))
          PSI4 = MIN(PSI4,CHI4)
       ELSE
          PSI4 = TINY
@@ -5057,7 +5057,7 @@
       MOLAL (6) = ZERO                                    ! HSO4I
       MOLAL (7) = PSI5 + PSI8                             ! NO3I
 !
-      SMIN      = 2.d0*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
+      SMIN      = 2._8*MOLAL(5)+MOLAL(7)+MOLAL(4)-MOLAL(2)-MOLAL(3)
       CALL CALCPH (SMIN, HI, OHI)
       MOLAL (1) = HI
 !
@@ -5487,7 +5487,7 @@
       DO 10 I=1,NDIV
          X2 = X1-DX
          Y2 = FUNCI5A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -5510,7 +5510,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCI5A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -5700,7 +5700,7 @@
       DO 10 I=1,NDIV
          X2 = X1-DX
          Y2 = FUNCI4A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -5723,7 +5723,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCI4A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -5980,7 +5980,7 @@
       DO 10 I=1,NDIV
          X2 = MAX(X1-DX, PSI2LO)
          Y2 = FUNCI3A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -5995,7 +5995,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCI3A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -6086,7 +6086,7 @@
       DO 10 I=1,NDIV
          X2 = MAX(X1-DX, PSI4LO)
          Y2 = FUNCI3B (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -6101,7 +6101,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCI3B (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -6362,7 +6362,7 @@
       DO 10 I=1,NDIV
          X2 = MAX(X1-DX, PSI2LO)
          Y2 = FUNCI2A (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -6377,7 +6377,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCI2A (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -6773,7 +6773,7 @@
       DO 10 I=1,NDIV
          X2 = X1-DX
          Y2 = FUNCJ2 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -6796,7 +6796,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCJ2 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
@@ -6963,7 +6963,7 @@
       DO 10 I=1,NDIV
          X2 = X1-DX
          Y2 = FUNCJ1 (X2)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y2).LT.ZERO) GOTO 20  ! (Y1*Y2.LT.ZERO)
          X1 = X2
          Y1 = Y2
 10    CONTINUE
@@ -6986,7 +6986,7 @@
 20    DO 30 I=1,MAXIT
          X3 = 0.5*(X1+X2)
          Y3 = FUNCJ1 (X3)
-         IF (SIGN(1.d0,Y1)*SIGN(1.d0,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
+         IF (SIGN(1._8,Y1)*SIGN(1._8,Y3) .LE. ZERO) THEN  ! (Y1*Y3 .LE. ZERO)
             Y2    = Y3
             X2    = X3
          ELSE
