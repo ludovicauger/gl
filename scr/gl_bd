@@ -107,7 +107,7 @@ fi
 echo LOLDTESSEL=$LOLDTESSEL >> naminterp
 echo LSWICONV=$LSWICONV >> naminterp
 # Horisontal interpolation order could be made a config_exp.h option (1-3)
-echo ORDER=1 >> naminterp
+echo ORDER=3 >> naminterp
 
 #
 # We do not need to bother about surface fields for the
