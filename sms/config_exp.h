@@ -191,7 +191,7 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
                                         # climate file in case of hir2aro,ifs2aro processes.
 
 # Physiography input for SURFEX
-ECOCLIMAP_VERSION=2.0                   # Version of ECOCLIMAP for surfex (1,2)
+ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
                                         # Available versions are 1.1-1.5,2.0-2.2
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
