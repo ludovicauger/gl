@@ -840,7 +840,7 @@
   'YS_NL%LSLHD' => '.FALSE.,',
   'YS_NL%LSP' => '.FALSE.,',
   'YS_NL%NCOUPLING' => '-1,',
-  'YR_NL%REFVALC' => '0.,',
+  'YS_NL%REFVALC' => '0.,',
   'YS_NL%NREQIN' => '1,',
   'YTKE_NL%LADV' => '.TRUE.,',
   'YTKE_NL%LCDERS' => '.FALSE.,',
