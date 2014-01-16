@@ -974,6 +974,7 @@ if (OBSTYP = radar)  then
       if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
 
       if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
+      if (statid ='   01042') and (elevation < 1) then  fail(CONSTANT); endif;
       if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
       if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
       if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
