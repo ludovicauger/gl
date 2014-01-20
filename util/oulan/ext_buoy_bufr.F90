@@ -471,10 +471,11 @@ END IF
                  IDATE(J_STN,5) = AMIN
                  IDATE(J_STN,6) = 0
 
-                IF (nint(VALUES(4)) .GE. 0 .AND. nint(VALUES(4)) .LE. 3) THEN
+                ITYPE_S(J_STN) = 3
+                IF ( VALUES(4) < 1.e38 ) THEN
+                 IF (nint(VALUES(4)) .GE. 0 .AND. nint(VALUES(4)) .LE. 3) THEN
                    ITYPE_S(J_STN) = nint(VALUES(4))
-                ELSE
-                   ITYPE_S(J_STN) = 3
+                 END IF
                 END IF
 
                 HEIGHT_S(J_STN)=0.E+00
