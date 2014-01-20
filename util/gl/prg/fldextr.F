@@ -25,7 +25,9 @@ c
      x                             clear_rotation
       use griblist,         only : glist,lgribprint,print_geo,
      x                             clear_gribhead
-      use namelist_control, only : printlev,polster_projlat,input_format
+      use namelist_control, only : printlev,polster_projlat,
+     x                             input_format,
+     x                             rmisval
 #ifdef ALADIN
       use spectral,         only : clear_spectral
 #endif
@@ -243,6 +245,8 @@ c
       search_radius = 0
       lmaxmin = .false.
       input_format = 'FA'
+
+      rmisval = err_ind
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -712,6 +716,25 @@ c
         GU_s = err_ind
         G6_s = err_ind
         wx_s = err_ind
+
+      t2m_up_max = err_ind
+      t2m_up_min = err_ind
+      w10m_up_max = err_ind
+      w10m_up_min = err_ind
+      prec_up_max = err_ind
+      prec_up_min = err_ind
+ 
+      pmsl_s   = err_ind
+      ntotal_s = err_ind
+      q2m_s    = err_ind
+      td2m_s   = err_ind
+      t2m_s    = err_ind
+      rh2m_s   = err_ind
+      u10m_s   = err_ind
+      v10m_s   = err_ind
+      accprl_s = err_ind
+      accprc_s = err_ind
+
 c
 
 c
@@ -796,13 +819,6 @@ c-------------------------------------------------------------------------------
 c
 c horizontal interpolation for SYNOP stations
 c
-      t2m_up_max = err_ind
-      t2m_up_min = err_ind
-      w10m_up_max = err_ind
-      w10m_up_min = err_ind
-      prec_up_max = err_ind
-      prec_up_min = err_ind
-
       call horint_s(modgeo%nlon,modgeo%nlat,
      x              pmsl,ntotal,vis,q2m,td2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
