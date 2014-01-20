@@ -84,7 +84,7 @@ case $CLASS in
 
 esac
 
-if [ MARS_NLEV -eq 0 ] ; then
+if [ $MARS_NLEV -eq 0 ] ; then
  echo "MARS_get_bd did not return any useful number of levels, please check your MARS request and correct"
  exit 1
 fi
