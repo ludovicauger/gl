@@ -45,10 +45,10 @@ MODULE BATOR_DECODBUFR_MOD
 !              Acar    (fct en cours d'implementation)
 !              Amdar   (fct en cours d'implementation)
 !              Airep   (fct en cours d'implementation)
-!              bathy   (fct en cours d'implementation)
-!              BuoyOmm (fct en cours d'implementation)
+!              bathy
+!              BuoyOmm
 !              gpssol
-!              tesac (fct en cours d'implementation)
+!              tesac
 !              europrofil (fct en cours d'implementation)
 !              profiler (fct en cours d'implementation)
 !              Ew
@@ -177,6 +177,7 @@ CONTAINS
 !           20/02/2012 F. Guillaume       : add TempOmm's templates subroutine call
 !           02/10/2012 V. GUIDARD         : add Cris subroutine call
 !           14/10/2013 LF. Meunier        : add ATMS, AMSUB and SSMIS averaging
+!           02/12/2013 F. Guillaume       : change AMDAR & AIREP subroutine call
 !**************************************************************************************************
 SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 
@@ -299,10 +300,12 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
               CALL buoyomm(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('acar')
               CALL acar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
-            CASE ('amdar')
-              CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
-            CASE ('airep')
-              CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('amdar','airep')
+              IF ( ksec1(6) == 4 .AND. ksec1(7) == 144) THEN
+                CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+              ELSE
+                CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+              ENDIF
             CASE ('gpssol')
               CALL gpssol(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('bathy')
@@ -459,7 +462,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(BATOUT,'(a32,i8)') 'WARNING - Pb de base sur BUFR : ',iterr(10)
   CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pression nulle : ",4X,I9)') iterr(10)
-    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - dur�es RR douteuses : ",2X,I9)') iterr(11)
+    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - durees RR douteuses : ",2X,I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb identifiant OMM : ",4X,I9)') iterr(12)
   CASE ('acar','airep','amdar')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - vertical coordinate missing : ",X,I9)') iterr(10)
@@ -772,7 +775,7 @@ END FUNCTION SelChannels
 ! author              | F. Guillaume (CNRM/GMAP/OBS)
 ! creation date       | 31/03/2011
 !--------------------------------------------------------------------------------------------------
-! Description : calcul de l'humidit� � 2m � partir de T et Td
+! Description : calcul de l'humidite a 2m a partir de T et Td
 !--------------------------------------------------------------------------------------------------
 ! History :
 !
@@ -6279,6 +6282,7 @@ END SUBROUTINE Synop
 ! Description : acar data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           02/12/2013 F. Guillaume : add seconds to observation date
 !**************************************************************************************************
 SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6315,6 +6319,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation et controle de la date
     t_date(:) = 0
     inddate = tconfig%iindice(004001)
+    IF (values(j*kel+inddate+5) /= RABSI) t_date(6) = values(j*kel+inddate+5)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
     IF (ANY(t_date(1:5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
@@ -6421,6 +6426,7 @@ END SUBROUTINE Acar
 ! Description : amdar data Bufr to bator converter TO BE FINALISED
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           02/12/2013 F. Guillaume : add altitude datum in ZENT
 !**************************************************************************************************
 SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6468,7 +6474,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
     Pres = rabso
     IF (values(j*kel+tconfig%iindice(007002)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(007002))
-      iflag = 9999
+      iflag = 4096
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
@@ -6509,6 +6515,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Pres
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
@@ -6576,6 +6583,7 @@ END SUBROUTINE amdar
 ! Description : airep data Bufr to bator converter TO BE FINALISED
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           02/12/2013 F. Guillaume : add altitude datum in ZENT
 !**************************************************************************************************
 SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6623,7 +6631,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
     Pres = rabso
     IF (values(j*kel+tconfig%iindice(007002)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(007002))
-      iflag = 9999
+      iflag = 4096
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
@@ -6664,6 +6672,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Pres
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
@@ -7238,6 +7247,7 @@ END SUBROUTINE bathy
 ! Description : tesac data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           02/11/2013 F. Guillaume : bugfix for identification
 !**************************************************************************************************
 SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7249,8 +7259,9 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
-  INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, iflag
+  INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, iflag, iden_len
   INTEGER(KIND=jpim)                               :: i_ammend
+  CHARACTER(LEN=8)                                 :: s_ident
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Tmer, Pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
 
@@ -7285,13 +7296,22 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
     i_WmoRegion = 7
     i_WmoSubArea = 0
     i_BuoyIdent = 0
-    IF (values(j*kel+tconfig%iindice(001003)) == rabsi) THEN
-      i_WmoRegion = 0
-    ELSE IF (NINT(values(j*kel+tconfig%iindice(001003))) /= 0) THEN
-      i_WmoRegion = NINT(values(j*kel+tconfig%iindice(001003)))
+    s_ident     = ''
+    IF (tconfig%iindice(001003) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(001003)) == rabsi) THEN
+        i_WmoRegion = 0
+      ELSE IF (NINT(values(j*kel+tconfig%iindice(001003))) /= 0) THEN
+        i_WmoRegion = NINT(values(j*kel+tconfig%iindice(001003)))
+      ENDIF
+      IF (values(j*kel+tconfig%iindice(001200)) /= rabsi) i_WmoSubArea = NINT(values(j*kel+tconfig%iindice(001200)))
+      IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = NINT(values(j*kel+tconfig%iindice(001005)))
+      WRITE(s_ident,'(3x,i5.5)') (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
+    ELSE
+      IF (values(j*kel+tconfig%iindice(001011)) /= rabsi) THEN
+        iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001011))),1000)
+        s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001011)))/1000)(1:MIN(iden_len,8))
+      ENDIF
     ENDIF
-    IF (values(j*kel+tconfig%iindice(001200)) /= rabsi) i_WmoSubArea = NINT(values(j*kel+tconfig%iindice(001200)))
-    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = NINT(values(j*kel+tconfig%iindice(001005)))
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
@@ -7301,7 +7321,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
 
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIOCH) = 1000 * 3 + 64
-    WRITE(clsid(kobs),'(3x,i5.5)')  (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
+    clsid(kobs)       = s_ident
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
@@ -7431,7 +7451,7 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,iterr)
     Valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
       Valt = values(j*kel+tconfig%iindice(007001))
-      iflag = 9999
+      iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
@@ -7491,6 +7511,7 @@ END SUBROUTINE europrofil
 ! Description : profiler data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           02/11/2013 F. Guillaume : add altitude datum in ZENT
 !**************************************************************************************************
 SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7544,7 +7565,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
     Valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
       Valt = values(j*kel+tconfig%iindice(007001))
-      iflag = 9999
+      iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
@@ -7564,6 +7585,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Valt
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
