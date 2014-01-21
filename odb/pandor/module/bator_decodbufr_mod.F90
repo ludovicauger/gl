@@ -3135,6 +3135,7 @@ CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
 IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
 
 nb_elev = TREF_FICOBS(kfic)%nbsubset
+nb_obs  = 0
 ilw     = TREF_FICOBS(kfic)%ilwag
 
 ! Read in bufr file
@@ -3285,7 +3286,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
     vlon0 = values(13)
     IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
       WRITE(batout,*) "! Radar lost in the paralell universe !"
-      i_elev = i_elev-1
+      nb_obs = 0
       go to 100
     ENDIF
 
@@ -3305,7 +3306,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
     IF (ANY(values(4:9) == rabsi) .OR. &
         & .NOT.(VerifDate(int(values(4:9))))) THEN
       WRITE(batout,*) "! Pb with observation times !"
-      i_elev = i_elev-1
+      nb_obs = 0
       goto 100
     ENDIF
 
