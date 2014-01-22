@@ -3,11 +3,16 @@
 . header.sh
 . functions.ksh
 
+My_trap_handler () {
+    Cat_logs NODE.*
+    [ "$RUNNING_MODE" = operational ] && { echo "CANARI for $ANASURF failed!" >> $WRK/can_oper.dat; }
+}
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Cat_logs NODE.* ; Trapbody $WDIR " 0
+trap "My_trap_handler; Trapbody $WDIR" 0
 
 
 d_CANARI=$WRK/$WDIR
