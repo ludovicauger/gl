@@ -146,10 +146,15 @@ if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
    cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PARCH/.
 fi
 
-DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
-if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
-   cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
-fi
+CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
+
+while [ $CDTG -le $LDTG ]
+do
+  DATE=`mandtg -date $CDTG`
+  [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] && cp $VOBSDIR/vobs${DATE}.tar.gz $PARCH/.
+  CDTG=`mandtg $CDTG + 24`
+done
 
 #
 # Archive vfld/vobs on ECFS if we are at the end of the month
