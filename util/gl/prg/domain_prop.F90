@@ -356,9 +356,9 @@ PROGRAM domain_prop
      IF (glist%geo%lonc >    180._jprb ) glist%geo%lonc    = glist%geo%lonc    - 360._jprb
 
     WRITE(6,*)'NDLON=' ,glist%geo%nlon
-    WRITE(6,*)'NDLAT='  ,glist%geo%nlat
-    WRITE(6,*)'NDGUX=' ,glist%geo%nlon-glist%geo%nlon_e
-    WRITE(6,*)'NDLUX=' ,glist%geo%nlat-glist%geo%nlat_e
+    WRITE(6,*)'NDLAT=' ,glist%geo%nlat
+    WRITE(6,*)'NDLUX=' ,glist%geo%nlon-glist%geo%nlon_e
+    WRITE(6,*)'NDGUX=' ,glist%geo%nlat-glist%geo%nlat_e
     WRITE(6,*)'ELON1=' ,glist%geo%west
     WRITE(6,*)'ELAT1=' ,glist%geo%south
     WRITE(6,*)'ELON2=' ,glist%geo%east
