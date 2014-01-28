@@ -55,7 +55,7 @@ fi
 $BINDIR/domain_prop -f -4JB $climfile  > 4jb.txt
 NDLON=`grep NDLON 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 NDLAT=`grep NDLAT 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
-NDGUX=`grep NDGUX 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
+NDLUX=`grep NDLUX 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 PPDELTAX=`grep PPDELTAX 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELONC=`grep ELONC 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELATC=`grep ELATC 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
@@ -65,7 +65,7 @@ ELAT1=`grep ELAT1 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELON1=`grep ELON1 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELAT2=`grep ELAT2 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELON2=`grep ELON2 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
-NEZONE=$(( $NDLON - $NDGUX ))
+NEZONE=$(( $NDLON - $NDLUX ))
 
 cat > nl << *EOINFILE
  &namjbconv
