@@ -54,8 +54,10 @@ DATA &
 & YMCOEFF(6) /YCOEFF(11, 13, 14, 4.2405, 0.6027,   1.6150,   0.015,  0.2, 2.8, 280.0,   0.0,    0.0  )/, & ! Windsat
 !  LFM: JPRB were added to be bit-reproducible compared to the previous implementation
 !  Index of channel 22v 37v 37h        CONST            A              B     LWP    A-BIAS-B     T_ATMOS         AEMIS        BEMIS
-& YMCOEFF(7) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB,   2.622_JPRB, -1.846_JPRB)/, & ! AMSU-A  
-& YMCOEFF(8) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB,   2.622_JPRB, -1.846_JPRB)/, & ! ATMS
+& YMCOEFF(7) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB, &
+& 2.622_JPRB, -1.846_JPRB)/, & ! AMSU-A  
+& YMCOEFF(8) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB, &
+& 2.622_JPRB, -1.846_JPRB)/, & ! ATMS
 
 !  -- Used for diagnostics with all-sky 4D-Var 
 
