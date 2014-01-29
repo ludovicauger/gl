@@ -134,6 +134,7 @@ SUBROUTINE SU0PHY(KULOUT)
 !      F. Vana  15-Mar-2013  Removed NEPHYS_PCFULL, fix for lin. phys used in c001.
 !      2013-11, J. Masek: Introduction of ACRANEB2 scheme.
 !      Y. Bouteloup 28-11-2013 LEFB for EFB parameterization
+!      Y. Bouteloup (January 2014) : change initialization of LEDKFI from .TRUE. to .FALSE.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -286,7 +287,7 @@ LCVLIS=.FALSE.
 LCVPP=.FALSE.
 LCVPPKF=.FALSE.
 LEDKF=.FALSE.
-LEDKFI=.TRUE.
+LEDKFI=.FALSE.
 LCVGQKF=.TRUE.
 LCVDD=.FALSE.
 LNEIGE=.TRUE.

@@ -47,6 +47,7 @@ SUBROUTINE EBALVERTI(YDLAP,YDLEP,PSPZZP,YDSPEC)
 !      T. Montmerle (May 2011) : oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!      T. Moene (January 2014) : corrected 2nd dimension of ZGFL from NSPEC2V to NSPEC2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +80,7 @@ REAL(KIND=JPRB) :: ZBUF(NFLEVG),ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL(KIND=JPRB) :: ZSP(NSPEC2)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2V,1)
+REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2,1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
