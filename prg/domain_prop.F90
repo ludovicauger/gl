@@ -19,6 +19,7 @@ PROGRAM domain_prop
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE fa_and_grib
+ USE konstants, ONLY : ini_constants
  USE griblist
  USE namelist_control
  USE interpol
@@ -69,6 +70,7 @@ PROGRAM domain_prop
 
  ! Setup translations and turn off warnings and diagnostics
  
+ CALL ini_constants
  CALL init_naminterp
  CALL init_trans
  trans_printlev = 0

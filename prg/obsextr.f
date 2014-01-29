@@ -1,6 +1,7 @@
       PROGRAM obsextr
 c 
       use glkind, only: jpim,jprb
+      use konstants, only : ini_constants
       implicit none
 c
 c     Extraction of synop and radiosonde data for verification purposes
@@ -107,8 +108,9 @@ c
 c
 c-------------------------------------------------------------------------------
 c
-c     Water vapour saturation pressure tables
+c     Water vapour saturation pressure tables and constants
 c
+      call ini_constants
       call tabdef
 c
 c-------------------------------------------------------------------------------
