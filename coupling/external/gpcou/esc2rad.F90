@@ -1,5 +1,5 @@
 SUBROUTINE ESC2RAD(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
- & KEFRCL,KSTEP,LDBIAS,LDQCPL,PTSTEP,PEWB,&
+ & KSTOP,KEFRCL,KSTEP,LDBIAS,LDQCPL,PTSTEP,PEWB,&
  & PGMVCPL,PGMVSCPL,PGFLCPL,PGT3GMV,PGT3GMVS,PGT3GFL)
 
 !**** *ESC2RAD* - Read in Large scale gridpoint/spectal data: adjoint code
@@ -22,13 +22,14 @@ SUBROUTINE ESC2RAD(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 !        KDIMCPL_GMVS : number of coupled GMVS fields.
 !        KDIMCPL_GFL  : number of coupled GFL fields.
 !        KTIMLEV      : 0 or 1 if called from time t0 or t1 resp.
+!        KSTOP        : number of timesteps of model.
 !        KEFRCL       : frequency of updating the lateral boundary coupling fields.
 !                       The LBC fields will be updated every KEFRCL time steps.
 !        KSTEP        : Actual timestep
 !        LDBIAS       : T if used in incremental DFI.
 !        LDQCPL       : if T (resp. F), quadratic (resp. linear) temporal interpolation.
 !        PTSTEP       : timestep.
-!        PEWB         : Weights for the time interpolation
+!        PEWB         : Weights for time interpolation
 
 !      OPTIONAL (input in direct code):
 !        PGMVCPL      : input GMV coupler at instants where couplers are read on files.
@@ -82,12 +83,13 @@ INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GMV
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GMVS
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GFL
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KTIMLEV
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTOP
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KEFRCL
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTEP
 LOGICAL                 ,INTENT(IN)    :: LDBIAS
 LOGICAL                 ,INTENT(IN)    :: LDQCPL
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PTSTEP
-REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWB(:,:,:)
+REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWB(0:KSTOP,1:4,0:9)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PGMVCPL(:,:,:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PGMVSCPL(:,:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PGFLCPL(:,:,:,:)

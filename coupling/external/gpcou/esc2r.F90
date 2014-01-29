@@ -1,5 +1,5 @@
 SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
- & KSTAR2,KSTEP,KNETLS1,KEFRCL,LDBIAS,LDQCPL,LDCCPL,LDTENC,LDALLTC,&
+ & KSTOP,KSTDFIFW,KSTDFIBW,KSTEP,KNETLS1,KEFRCL,LDBIAS,LDQCPL,LDCCPL,LDTENC,LDALLTC,&
  & PTSTEP,PEWB,PEWBDFIFW,PEWBDFIBW,LDDFISTEP,&
  & PGMVCPL,PGMVSCPL,PGFLCPL,PGT3GMV,PGT3GMVS,PGT3GFL)
 
@@ -25,7 +25,9 @@ SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 !        KDIMCPL_GMVS : number of coupled GMVS fields.
 !        KDIMCPL_GFL  : number of coupled GFL fields.
 !        KTIMLEV      : 0, 1 o 9 if called from time t0, t1 ot t9 esp. 
-!        KSTAR2       : first timestep of model.
+!        KSTOP        : number of timesteps of model.
+!        KSTDFIFW     : number of forewards DFI timesteps.
+!        KSTDFIBW     : number of backwards DFI timesteps.
 !        KSTEP        : timestep numbering.
 !        KNETLS1      : time step number of the first set of lateral boundary fields.
 !        KEFRCL       : frequency of updating the lateral boundary coupling fields.
@@ -97,7 +99,9 @@ INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GMV
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GMVS
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KDIMCPL_GFL
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KTIMLEV
-INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTAR2
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTOP
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTDFIFW
+INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTDFIBW
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KNETLS1
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KEFRCL
@@ -107,9 +111,9 @@ LOGICAL                 ,INTENT(IN)    :: LDCCPL
 LOGICAL                 ,INTENT(IN)    :: LDTENC
 LOGICAL                 ,INTENT(IN)    :: LDALLTC
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PTSTEP
-REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWB(:,:,:)
-REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWBDFIFW(:,:,:,:)
-REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWBDFIBW(:,:,:,:)
+REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWB(0:KSTOP,1:4,0:9)
+REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWBDFIFW(0:2*KSTDFIFW,1:2,0:9,0:1)
+REAL(KIND=JPRB)         ,INTENT(IN)    :: PEWBDFIBW(0:2*KSTDFIBW,1:2,0:9,0:1)
 LOGICAL        ,OPTIONAL,INTENT(IN)    :: LDDFISTEP
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PGMVCPL(:,:,:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PGMVSCPL(:,:,:)
