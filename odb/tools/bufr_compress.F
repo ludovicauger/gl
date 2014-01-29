@@ -55,7 +55,7 @@
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-      IMPLICIT NONE
+!Disable because iargc() issue       IMPLICIT NONE
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !

@@ -424,7 +424,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
 !**************************************************************************************************
   LOGICAL                                         :: NaturalMergeSort
   INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-  INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
+  INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
 
   REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IWINDOWS_IDX(:)
@@ -501,8 +501,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! Find blocks of data that are already sorted
     SUBROUTINE NaturalMergeSortSetup(KOBS, KHDRVECTOR, WINDOWS_IDX, WINDOWS_N)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: WINDOWS_IDX(:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: WINDOWS_IDX(:)
       INTEGER(KIND=JPIM), INTENT(OUT)                 :: WINDOWS_N
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
@@ -536,8 +536,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! routine will merge the two blocks so that at the end indexes K0 -> KEND
     ! are sorted.
     SUBROUTINE BottomUpMerge(KHDRVECTOR, KHDRTEMP, K0, KMID, KEND)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRTEMP(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRTEMP(:,:)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: K0, KMID, KEND
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
