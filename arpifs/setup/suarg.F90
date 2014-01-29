@@ -160,7 +160,6 @@ NSTEPINI=0
 
 !        2     Set default values and read namelist
 !              --------------------------------
-
 LUELAM=.FALSE.
 NUCONF=1
 LUECMWF=.TRUE.
@@ -172,7 +171,6 @@ UTSTEP=600.0_JPRB
 
 CALL POSNAM(NULNAM,'NAMARG')
 READ(NULNAM,NAMARG)
-
 IF (LUECMWF .AND. NUCONF /= 901) NSUPERSEDE=0
 
 !        2.1   Information from NAMARG

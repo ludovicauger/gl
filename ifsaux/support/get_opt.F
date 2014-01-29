@@ -11,7 +11,7 @@
 !     Author : Vijay Saravane *METEO-FRANCE*
 !
       USE PARKIND1, ONLY : JPIM
-      IMPLICIT NONE
+!Disable because iargc() issue       IMPLICIT NONE
       INTEGER(KIND=JPIM) :: GET_OPT
       CHARACTER(LEN=*) :: clopt,clarg
       CHARACTER(LEN=len(clarg)) :: copt

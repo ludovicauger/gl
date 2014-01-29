@@ -8,7 +8,7 @@ MODULE XRD_UNIX_ENV
 !      Original : 11-09-2012
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPLM
-IMPLICIT NONE
+!Disable because iargc() issue IMPLICIT NONE
 
 CONTAINS
 
