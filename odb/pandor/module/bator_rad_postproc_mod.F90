@@ -96,7 +96,7 @@ SUBROUTINE PrintAvgMask(MASK)
       DO JITEM2=1, MASK%size_mask
         WRITE(BATOUT, FMT='(I3)', ADVANCE='no') MASK%mask_values(JITEM2, JITEM)
       ENDDO
-      WRITE(BATOUT, FMT="")
+      WRITE(BATOUT, FMT='(A)') ''
     ENDDO
     WRITE(BATOUT, FMT='("Averaging method: Channel#  Method")')
     DO JITEM=1, MASK%n_channels
@@ -424,7 +424,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
 !**************************************************************************************************
   LOGICAL                                         :: NaturalMergeSort
   INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-  INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
+  INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
 
   REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IWINDOWS_IDX(:)
@@ -501,8 +501,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! Find blocks of data that are already sorted
     SUBROUTINE NaturalMergeSortSetup(KOBS, KHDRVECTOR, WINDOWS_IDX, WINDOWS_N)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: WINDOWS_IDX(:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: WINDOWS_IDX(:)
       INTEGER(KIND=JPIM), INTENT(OUT)                 :: WINDOWS_N
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
@@ -536,8 +536,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! routine will merge the two blocks so that at the end indexes K0 -> KEND
     ! are sorted.
     SUBROUTINE BottomUpMerge(KHDRVECTOR, KHDRTEMP, K0, KMID, KEND)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRTEMP(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER                     :: KHDRTEMP(:,:)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: K0, KMID, KEND
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
@@ -719,15 +719,14 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
   INTEGER(KIND=JPIM), ALLOCATABLE       :: IMAP(:,:)
   INTEGER(KIND=JPIM)                    :: IPREDSAT, IPREDGEN, IPREDSCAN, ISAT
   INTEGER(KIND=JPIB), ALLOCATABLE       :: IWAGON_IDX(:)
-  TYPE(TDate)                           :: TDATE, TPREDDATE
+  TYPE(TDate)                           :: YTDATE, TPREDDATE
   REAL(KIND=JPRB)                       :: ZTDIFF
   LOGICAL                               :: LLRESET
   TYPE(DataBundle)                      :: OUTDATA
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',0,ZHOOK_HANDLE)
 
-  WRITE(batout,'("       Obs averaging is starting... ",I," headers ",I," bodies.")') &
-    & KOBS, KW
+  WRITE(batout,*) '       Obs averaging is starting... ',KOBS,' headers ',KW,' bodies.'
 
   ! Just in case there is nothing to do...
   IF (KOBS > 0) THEN
@@ -763,13 +762,13 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
       ! Give a more usable date and time...
       CALL BATOR_FORMDATE(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)), IDATE)
-      TDATE = New_DateFromArray(IDATE)
+      YTDATE = New_DateFromArray(IDATE)
 
       ! Fresh start...
       IF (LLRESET) THEN
         IPREDSAT = ISAT
         IPREDGEN = INT(ZENT(JHDR, NCIOCH))
-        TPREDDATE = TDATE
+        TPREDDATE = YTDATE
         IPREDSCAN = INT(ZENTSUP(JHDR, KSCANPOSIDX))
         IMAPLINE = 1
         IMAP(:, :) = RABSI
@@ -778,12 +777,12 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
       ! Detect scanline changes
       IF (IPREDSAT == ISAT .AND. IPREDGEN == INT(ZENT(JHDR, NCIOCH))) THEN
-        ZTDIFF = FLOAT(Diff_Date(TDATE, TPREDDATE))
+        ZTDIFF = FLOAT(Diff_Date(YTDATE, TPREDDATE))
         IF (INT(ZENTSUP(JHDR, KSCANPOSIDX)) < IPREDSCAN .OR. &
           & ZTDIFF > AVGDEF%ref_tdiff) THEN
           ! If we are here, there has been a scanline change...
           IMAPLINE = IMAPLINE + MAX(1,NINT(ZTDIFF/AVGDEF%ref_tdiff))
-          TPREDDATE = TDATE
+          TPREDDATE = YTDATE
           IF (IMAPLINE > AVGDEF%size_mask) THEN
             ! If we are here, the mapping array is full, we need to process it !
             LLRESET = .TRUE.
@@ -823,8 +822,7 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
   ENDIF
 
-  WRITE(batout,'("       Obs averaging is done...     ",I," headers ",I," bodies.")') &
-    & KOBS, KW
+  WRITE(batout,*) '       Obs averaging is done...     ',KOBS,' headers ',KW,' bodies.'
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',1,ZHOOK_HANDLE)
 
@@ -877,7 +875,7 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
                 ZNEWLAT(IACTIVEHDR) = ZENT(IIDX, NCILAT)
                 ZNEWLON(IACTIVEHDR) = ZENT(IIDX, NCILON)
                 ! Loop over the bodies (wagons)
-                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + ZENT(IIDX, NCINLV) -1
+                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + INT(ZENT(IIDX, NCINLV)) -1
                   ! Find the corresponding index in the AVGDEF%avg_method array
                   IINDIR = 1
                   DO WHILE (AVGDEF%avg_method(1, IINDIR) /= ZWAGON(JBODY, KCHIDX) &
