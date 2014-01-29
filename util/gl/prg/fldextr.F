@@ -18,7 +18,7 @@ c     fort.11    md-file from postprocessing
 c
 c
       use glkind, only: jpim,jprb
-      use konstants,        only : pi,gravit,tlapse
+      use konstants,        only : pi,gravit,tlapse,ini_constants
       use typez,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
      x                             rotate_a_field,rp_lat,rp_lon,
@@ -219,6 +219,7 @@ c     Make sure Dr Hook does not call MPI init
       call c_drhook_not_mpi()
 #endif
 
+      call ini_constants
 c
 c     Define default output pressure levels
 c

@@ -21,7 +21,7 @@ else
    GLLINK    := xtr $(GENLINK)
 endif
 
-OBSXLINK  := xtr grb
+OBSXLINK  := xtr grb mod
 XTOOLLINK := sal $(GENLINK)
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
@@ -41,7 +41,7 @@ clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
-OBSXLIBS  := xtr grb
+OBSXLIBS  := mod xtr grb
 
 ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
    GLLIBS := netcdf xtr
