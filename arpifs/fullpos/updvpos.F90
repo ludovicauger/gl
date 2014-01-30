@@ -241,7 +241,11 @@ ELSE
   ELSEIF(NFP3PV > 0) THEN
     CL2VH='V'
   ELSEIF(NFP3I > 0) THEN
-    CL2VH='K'
+    IF (LHPOS) THEN
+      CL2VH='D'
+    ELSE
+      CL2VH='K'
+    ENDIF
   ELSEIF(NFP3H > 0) THEN
     IF (LHPOS) THEN
       CL2VH='Z'
@@ -282,7 +286,11 @@ ELSE
       CL2CP='F'
     ENDIF
   ELSEIF(NFP3I > 0) THEN
-    CL2VH='D'
+    IF (LHPOS) THEN
+      CL2CP='D'
+    ELSE
+      CL2CP='K'
+    ENDIF
   ELSE
     CL2CP=' '
   ENDIF
