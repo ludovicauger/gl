@@ -41,6 +41,7 @@ TYPE(FAD) :: YFAVGEO ! V-Geographical wind
 TYPE(FAD) :: YFAT    ! Temperature
 TYPE(FAD) :: YFAPD   ! Pressure departure (NH)
 TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
+TYPE(FAD) :: YFANHX  ! X term for D4 (NH)
 TYPE(FAD) :: YFAQ    ! Specific humidity
 TYPE(FAD) :: YFAL    ! Liquid water
 TYPE(FAD) :: YFALCONV! Liquid water (CONV.PART)

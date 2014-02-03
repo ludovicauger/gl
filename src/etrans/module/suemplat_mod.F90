@@ -17,7 +17,7 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,LDEQ_REGIONS,&
 
 !     Explicit arguments - input :
 !     --------------------
-!                          KDGL       -last  latitude
+!                          KDGL       -last  latitude excluding the E' extension zone
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
 !                          LDSPLIT    -true for latitudes shared between sets
@@ -138,7 +138,7 @@ IF(LDWEIGHTED_DISTR.AND..NOT.LDEQ_REGIONS)THEN
   CALL ABORT_TRANS ('SUEMPLAT: LDWEIGHTED_DISTR=T AND  LDEQ_REGIONS=F NOT SUPPORTED')
 ENDIF
 
-CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN,LDSPLIT,&
+CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN-RALD%NNOEXTZX,LDSPLIT,&
  & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
  & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUX)  
 
@@ -219,7 +219,7 @@ DO JA=1,KPROCA
 ENDDO
 KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN
-  DO JGL=1,KDGL       
+  DO JGL=1,KDGL
     WRITE(NOUT,'("SUEMPLAT_MOD: JGL=",I3," KPTRLAT=",I3," LDSPLITLAT=",L4)')&
     & JGL,KPTRLAT(JGL),LDSPLITLAT(JGL)
   ENDDO

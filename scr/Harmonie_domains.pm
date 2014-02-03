@@ -17,7 +17,6 @@ use strict;
 #
 
 my $default_ezone=11;
-my $lnoextz=".FALSE.";
 
 sub Harmonie_domains{
   my $domain=shift;
@@ -478,6 +477,19 @@ sub Harmonie_domains{
       'LAT0'   => '40.0',
       'GSIZE'  => '2500.',
    },
+   'IBERIA_2.5_NOEXTZ11'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '576',
+      'NLAT'   => '480',
+      'LONC'   => '-2.5',
+      'LATC'   => '40.0',
+      'LON0'   => '-2.5',
+      'LAT0'   => '40.0',
+      'GSIZE'  => '2500.',
+      'NNOEXTZX' => '11',
+      'NNOEXTZY' => '11',
+      'LSPBDC' => '.TRUE.',
+   },
    'LACE'=>{
       'TSTEP'  => '400',
       'NLON'   => '320',
@@ -563,15 +575,23 @@ sub Harmonie_domains{
   # EZONE if not given by user
   unless ( $domains{$domain}{'EZONE'} ) { $domains{$domain}{'EZONE'}=$default_ezone; }
 
-  # LNOEXTZ if not given by user
-  unless ( $domains{$domain}{'LNOEXTZ'} ) { $domains{$domain}{'LNOEXTZ'}=$lnoextz; }
+  # NNOEXTZX if not given by user
+  unless ( $domains{$domain}{'NNOEXTZX'} ) { $domains{$domain}{'NNOEXTZX'}=0; }
+  # NNOEXTZY if not given by user
+  unless ( $domains{$domain}{'NNOEXTZY'} ) { $domains{$domain}{'NNOEXTZY'}=0; }
+  # LSPBDC if not given by user
+  # unless ( $domains{$domain}{'LSPBDC'} ) { $domains{$domain}{'LSPBDC'}=".FALSE."; }
 
   # Dimension of grid without extenzion zone
   my $NLON=$domains{$domain}{'NLON'};
   my $NLAT=$domains{$domain}{'NLAT'};
   my $EZONE=$domains{$domain}{'EZONE'};
+  my $NNOEXTZX=$domains{$domain}{'NNOEXTZX'};
+  my $NNOEXTZY=$domains{$domain}{'NNOEXTZY'};
   $domains{$domain}{'NDLUXG'}=$NLON - $EZONE ;
   $domains{$domain}{'NDGUXG'}=$NLAT - $EZONE ;
+  unless ( $NNOEXTZX == 0 ) { $domains{$domain}{'NDLUXG'}=$NLON - $NNOEXTZX ;}
+  unless ( $NNOEXTZY == 0 ) { $domains{$domain}{'NDGUXG'}=$NLAT - $NNOEXTZY ;}
 
   # Sinus of LAT0
   my $pi = 3.14159265358979;

@@ -17,9 +17,10 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
 !                                      (may be different from NDGSAG)
-!                          KDGL       -last  latitude
+!                          KDGL       -last  latitude in grid-point space
 !                          KPROCA     -number of processors in A direction
 !                          KLOENG     -actual number of longitudes per latitude.
+!                                       in grid-point space
 !                          LDSPLIT    -true for latitudes shared between sets
 !                          KDGUX      -last latitude for meaningful computations
 !                                      (suggested to pass NDGUX in gp-space, NDGL in Fourier space

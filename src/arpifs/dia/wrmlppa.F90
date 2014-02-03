@@ -63,6 +63,8 @@ SUBROUTINE WRMLPPA(CDCONF)
 !   P.Marguinaud : 26-Apr-2012 : Temperature & other parameters massage only for 
 !                                WRGPA (no need to do that here for WRSPECA
 !                                anymore)
+!   M. Hortal : 29-Apr-2013 : Application of boundary conditions in spectral
+!          space in case of no extension zone in grid-point space
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,12 +77,13 @@ USE YOMDYNA  , ONLY : LNHX     ,LRWSDLR
 USE YOMCT1   , ONLY : LRFILAF, LWRSPEC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
-USE YOMLUN   , ONLY : NULHWF   ,NULOUT
+USE YOMLUN   , ONLY : NULHWF   ,NULOUT  
 USE YOMMP    , ONLY : MYPROC   ,NDISTIO, LUSEWRGRIDALL
 USE YOMOP    , ONLY : CFNHWF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMPPC   , ONLY : LRSUP
 USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX    ,SPT      ,SPSP 
+USE YOMSPBD  , ONLY : LPREPSPBDC
 USE YOMXFU   , ONLY : LXFU
 USE YOM_YGFL , ONLY : YGFL
 USE YOMIO_SERV, ONLY : IO_SERV_C001
@@ -179,7 +182,7 @@ IF (LLWRSPECA) THEN
 
 ! * "Tv" is saved in ZSPT;
 !   one then computes "T" from "Tv" and "q" and fills SPT with "T".
-    IF (LSPRT) THEN
+    IF (LSPRT .AND..NOT.LPREPSPBDC) THEN
       ALLOCATE(ZSPT(NFLSUR,NSPEC2))
       ZSPT(1:NFLSUR,1:NSPEC2)=SPT(1:NFLSUR,1:NSPEC2)
       IF (LELAM) THEN
@@ -191,7 +194,7 @@ IF (LLWRSPECA) THEN
 
 !       2.2     COMPUTE PD,VD
 
-    IF (LNHDYN) THEN
+    IF (LNHDYN .AND..NOT.LPREPSPBDC) THEN
       IF (LRWSDLR) ALLOCATE(ZSPSP(NSPEC2))
       ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
       ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
@@ -214,14 +217,14 @@ IF (LLWRSPECA) THEN
 
 !       1.4    RESTORE Tv IN SPECTRAL ARRAYS
 
-    IF (LSPRT) THEN
+    IF (LSPRT .AND..NOT.LPREPSPBDC) THEN
       SPT(1:NFLSUR,1:NSPEC2)=ZSPT(1:NFLSUR,1:NSPEC2)
       DEALLOCATE(ZSPT)
     ENDIF
 
 !       2.4    RESTORE NH MODEL VARIABLES IN SPECTRAL ARRAYS
 
-    IF (LNHDYN) THEN
+    IF (LNHDYN .AND..NOT.LPREPSPBDC) THEN
       IF (LRWSDLR) SPSP(:)=ZSPSP(:)
       SPSPD(:,:)=ZSPSPD(:,:)
       SPSVD(:,:)=ZSPSVD(:,:)

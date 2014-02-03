@@ -90,6 +90,10 @@ SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMSPBD   , ONLY : LSPBDC, SPA3CPL, SPA3BD, SPA2CPL, SPA2BD, &
+  &LPREPSPBDC, SPA1CPL, SPA1BD
+USE YOMDIM    , ONLY : NFLEVL, NSPEC2
+
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -252,47 +256,64 @@ IF (.NOT.LD1T) THEN
     ENDIF
   ENDIF
 ENDIF
+IF(LPREPSPBDC) THEN
+  ZWB1=1._JPRB
+  ZWB2=0._JPRB
+ENDIF
 
 !----------------------------------------------------------------------
 
 !     2.     COMPUTE LARGE SCALE DATA FOR GMV
 !            --------------------------------
 
-IF (LLDOGMV) THEN
-  IF (LD1T) THEN
+IF(LSPBDC) THEN
 !$OMP parallel
 !$OMP workshare
-    PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
+  SPA3BD(1:NFLEVL,1:NSPEC2,:)=&
+   & ZWB1*SPA3CPL(1:NFLEVL,1:NSPEC2,:,ISWAP1)+&
+   & ZWB2*SPA3CPL(1:NFLEVL,1:NSPEC2,:,ISWAP2)
+  SPA1BD(1:NFLEVL,1:2)=&
+   & ZWB1*SPA1CPL(1:NFLEVL,1:2,ISWAP1)+&
+   & ZWB2*SPA1CPL(1:NFLEVL,1:2,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-  ELSE
-    IF (LDQCPL) THEN
+ELSE
+  IF (LLDOGMV) THEN
+    IF (LD1T) THEN
 !$OMP parallel
 !$OMP workshare
-      PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-       & ZWB0*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP0)+ &
-       & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP1)+ &
-       & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP2)
+      PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
     ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
+      IF (LDQCPL) THEN
 !$OMP parallel
 !$OMP workshare
         PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-         & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
-         & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)+ &
-         & ZWB3*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP3)
+         & ZWB0*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP0)+ &
+         & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP1)+ &
+         & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP2)
 !$OMP end workshare nowait
 !$OMP end parallel
       ELSE
+        IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-         & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
-         & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
+          PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+           & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
+           & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)+ &
+           & ZWB3*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP3)
 !$OMP end workshare nowait
 !$OMP end parallel
+        ELSE
+!$OMP parallel
+!$OMP workshare
+          PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+           & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
+           & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
+!$OMP end workshare nowait
+!$OMP end parallel
+        ENDIF
       ENDIF
     ENDIF
   ENDIF
@@ -303,46 +324,55 @@ ENDIF
 !     3.     COMPUTE LARGE SCALE DATA FOR GMVS
 !            ---------------------------------
 
-IF (LLDOGMVS) THEN
-  IF (LD1T) THEN
+IF(LSPBDC) THEN
 !$OMP parallel
 !$OMP workshare
-    PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)=PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
+  SPA2BD(1:NSPEC2,:)=&
+   & ZWB1*SPA2CPL(1:NSPEC2,:,ISWAP1)+&
+   & ZWB2*SPA2CPL(1:NSPEC2,:,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-  ELSE 
-    IF (LDQCPL) THEN
+ELSE 
+  IF (LLDOGMVS) THEN
+    IF (LD1T) THEN
 !$OMP parallel
 !$OMP workshare
-      PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-       & ZWB0*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP0)+ &
-       & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP1)+ &
-       & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP2)
+      PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)=PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-    ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
+    ELSE 
+      IF (LDQCPL) THEN
 !$OMP parallel
 !$OMP workshare
         PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-         & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
-         & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)+ &
-         & ZWB3*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP3)
+         & ZWB0*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP0)+ &
+         & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP1)+ &
+         & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP2)
 !$OMP end workshare nowait
 !$OMP end parallel
       ELSE
+        IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-         & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
-         & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
+          PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+           & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
+           & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)+ &
+           & ZWB3*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP3)
 !$OMP end workshare nowait
 !$OMP end parallel
+        ELSE
+!$OMP parallel
+!$OMP workshare
+            PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+             & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
+             & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
+!$OMP end workshare nowait
+!$OMP end parallel
+        ENDIF
       ENDIF
     ENDIF
   ENDIF
 ENDIF
-
 !----------------------------------------------------------------------
 
 !     4.     COMPUTE LARGE SCALE DATA FOR GFL

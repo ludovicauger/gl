@@ -5,7 +5,7 @@ SUBROUTINE LARCINA( &
  ! --- INPUT ---------------------------------------------------------
  & KST,KPROF,YDSL,KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
  & KTIP,KROT,LDPLANE,PLSDEPI,&
- & YDGSGEOM,YDCSGEOM,&
+ & YDGSGEOM,YDCSGEOM,KLATGPP,KLONGPP,&
  & PSCO,PLEV,&
  & PKAPPA,PKAPPAM,PKAPPAH,PURL0,PVRL0,PWRL0,&
  ! --- INPUT/OUTPUT --------------------------------------------------
@@ -63,6 +63,8 @@ SUBROUTINE LARCINA( &
 !          PLSDEPI   - (Number of points by latitude) / (2 * PI) .
 !          YDGSGEOM  - grid point geometry.
 !          YDCSGEOM  - computational sphere geometry.
+!          KLATGPP   - Global row number in a LAM
+!          KLONGPP   - Global column number in a LAM
 !          PSCO      - information about geographic position of interpol. point.
 !          PLEV      - vertical coordinate of the interpolation point.
 !          PKAPPA    - kappa function ("coefficient of SLHD") based on the
@@ -174,6 +176,7 @@ LOGICAL           ,INTENT(IN)    :: LDPLANE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLATGPP(NPROMA),KLONGPP(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(NPROMA,NFLEVG)
@@ -273,7 +276,8 @@ IF (LDPLANE) THEN
    & LDSLHD,LDSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,&
    & PSCO(1,1,YYTSCO%M_COSCO),PSCO(1,1,YYTSCO%M_SINCO),PLEV,&
    & YRVETA%VETAF,YRVETA%VETAH,YRVSLETA%NVAUTF,&
-   & YRVSLETA%VCUICO,YRVSLETA%VSLD,YRVSLETA%VSLDW,NRLEVX,YRVSLETA%VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
+   & YRVSLETA%VCUICO,YRVSLETA%VSLD,YRVSLETA%VSLDW,NRLEVX,YRVSLETA%VRLEVX,&
+   & PKAPPA,PKAPPAM,PKAPPAH,KLATGPP,KLONGPP,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(1)),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)),&
    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(1)),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)),&

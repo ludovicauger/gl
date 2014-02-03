@@ -1,6 +1,6 @@
 SUBROUTINE LAPINEA( &
  ! --- INPUT ------------------------------------------------------------------
- & KST,KPROF,YDSL,YDGSGEOM,YDCSGEOM,PB1,PB2, &
+ & KST,KPROF,YDSL,YDGSGEOM,YDCSGEOM,KLATGPP,KLONGPP,PB1,PB2, &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
@@ -29,6 +29,8 @@ SUBROUTINE LAPINEA( &
 !          YDSL      - SL_STRUCT definition.
 !          YDGSGEOM  - grid point geometry.
 !          YDCSGEOM  - computational sphere geometry.
+!          KLATGPP   - Global number of row in a LAM
+!          KLONGPP   - Global number of column in a LAM
 !          PB1       - SLBUF1-buffer for interpolations.
 !          PB2       - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 
@@ -149,6 +151,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLATGPP(NPROMA), KLONGPP(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(YDSL%NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
@@ -252,7 +255,7 @@ LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN
 
   CALL ELARMES(KST,KPROF,YDSL,ISTALAT,LLSETTLST,ZGMDTX,ZGMDTY,PB1,PB2,&
-   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+   & ZLSDEPI,YDGSGEOM,YDCSGEOM,KLATGPP,KLONGPP,&
    & KVSEPC,KVSEPL,PSCO,ZLEV,PCCO,PUF,PVF,&
    & KL0,KLH0,ILEV,PLSCAW,PRSCAW)  
 
@@ -315,7 +318,7 @@ LLINTV=.FALSE.
 
 CALL LARCINA(KST,KPROF,YDSL,IHVI,ISTALAT,LFINDVSEP,LSLHD,LSLHDQUAD,LLINTV,&
  & ITIP,IROT,LRPLANE,ZLSDEPI,&
- & YDGSGEOM,YDCSGEOM,&
+ & YDGSGEOM,YDCSGEOM,KLATGPP,KLONGPP,&
  & PSCO,ZLEV,&
  & PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPAM),PB2(1,MSLB2KAPPAH),ZURL0,ZVRL0,ZWRL0,&
  & KVSEPC,KVSEPL,PCCO,&

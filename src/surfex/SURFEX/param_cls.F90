@@ -125,7 +125,7 @@ ZTH(:) = PTA(:) / ZEXN(:)
 !
 !* Vapor mixing ratio
 !
-WHERE (PQA(:)/=0.)
+WHERE (PQA(:) > 1.E-20_JPRB)
   ZRV = 1./(1./PQA(:) - 1.)
 ELSEWHERE
   ZRV = 0.

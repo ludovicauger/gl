@@ -4,8 +4,8 @@
 !               NAMELIST FOR THE DIMENSIONS
 !
 !     ------------------------------------------------------------------
-NAMELIST/NEMDIM/ NBZONG,NBZONL, NBIPINCIX, NBIPINCIY,&
-               & NNOEXTZG,NNOEXTZL
+NAMELIST/NEMDIM/ NBZONY,NBZONX, NBIPINCIX, NBIPINCIY,&
+               & NNOEXTZY,NNOEXTZX
 !
 !     ------------------------------------------------------------------
 

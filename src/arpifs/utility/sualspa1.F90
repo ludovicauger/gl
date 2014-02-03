@@ -36,6 +36,7 @@ SUBROUTINE SUALSPA1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): remove useless variables.
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!        M. Hortal (Apr 2013): application of boundary conditions in spectral
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,6 +46,7 @@ USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LRUBC
 USE YOMDIM   , ONLY : NFD2D    ,NFC2D    ,NSPEC2   ,NS2D    
 USE YOMSP    , ONLY : SPA2     ,SPD2D    ,SPSP     ,SPC2D    ,&
  & SPOR     ,SPEVELT1  
+USE YOMSPBD  , ONLY : SPA2BD, LSPBDC, SPA2CPL, SPSPBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
 USE YOMSP_PTRS,ONLY : MSPTR_OR, MSPTR_SP
@@ -68,6 +70,10 @@ IU = NULOUT
 ALLOCATE(SPA2(NSPEC2,NS2D))
 IF(LLP)WRITE(IU,9) 'SPA2     ',SIZE(SPA2     ),SHAPE(SPA2     )
 SPA2(1:NSPEC2,1:NS2D)=0.0_JPRB
+IF(LSPBDC) THEN
+  ALLOCATE(SPA2BD(NSPEC2,NS2D))
+  ALLOCATE(SPA2CPL(NSPEC2,NS2D,2))
+ENDIF
 
 IF (.NOT.ALLOCATED(NGRBSP2)) ALLOCATE(NGRBSP2(NS2D))
 IF(LLP)WRITE(IU,9) 'NGRBSP2',SIZE(NGRBSP2),SHAPE(NGRBSP2)
@@ -76,6 +82,9 @@ IF(NFD2D > 0) THEN
   SPSP  => SPA2(1:NSPEC2,1)
   MSPTR_SP = 1
   NGRBSP2(1)=NGRBLNSP
+  IF(LSPBDC) THEN
+    SPSPBD => SPA2BD(1:NSPEC2,1)
+  ENDIF
   IF(LRUBC) THEN
     SPEVELT1  => SPA2(1:NSPEC2,2)
     SPEVELT1(:)=0.0_JPRB

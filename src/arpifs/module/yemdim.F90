@@ -18,23 +18,25 @@ SAVE
 
 !*    Width of coupling/relaxation belts
 
-!   NBZONG : half-difference between the size of inner and outer zone in y direction
-!   NBZONL : half-difference between the size of inner and outer zone in y direction
+!   NBZONY : half-difference between the size of inner and outer zone in y direction
+!   NBZONX : half-difference between the size of inner and outer zone in x direction
 
-!   NNOEXTZL : alternative extension zone (E') zonal dimension
-!   NNOEXTZG : alternative extension zone (E') meridional dimension
+!   NNOEXTZX : Number of points of the extension zone in X direction 
+!               eliminated from the grid-point representation
+!   NNOEXTZY : Number of rows in Y direction eliminated from 
+!               the grid-point representation
 
 !   NISNAX : zonal limit wavenumbers within the ellipse
 !   NISMAX : meridional limit wavenumbers within the ellipse
 
 INTEGER(KIND=JPIM) :: NSECPLG
 INTEGER(KIND=JPIM) :: NEDOM
-INTEGER(KIND=JPIM) :: NBZONG
-INTEGER(KIND=JPIM) :: NBZONL
+INTEGER(KIND=JPIM) :: NBZONY
+INTEGER(KIND=JPIM) :: NBZONX
 INTEGER(KIND=JPIM) :: NBIPINCIX
 INTEGER(KIND=JPIM) :: NBIPINCIY
-INTEGER(KIND=JPIM) :: NNOEXTZG
-INTEGER(KIND=JPIM) :: NNOEXTZL
+INTEGER(KIND=JPIM) :: NNOEXTZY
+INTEGER(KIND=JPIM) :: NNOEXTZX
 INTEGER(KIND=JPIM), ALLOCATABLE :: NISMAX(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NISNAX(:)
 

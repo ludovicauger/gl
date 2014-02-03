@@ -126,8 +126,18 @@ if [ $LNSMAX_LINE -eq 0 ] ; then
 fi 
 
 # C+I
-NDLUXG=`expr $LNLON - $EZONE`
-NDGUXG=`expr $LNLAT - $EZONE`
+echo 'NNOEXTZX='$NNOEXTZX
+echo 'NNOEXTZY='$NNOEXTZY
+if [ $NNOEXTZX -ne 0 ]; then
+  NDLUXG=`expr $LNLON - $NNOEXTZX`
+else
+  NDLUXG=`expr $LNLON - $EZONE`
+fi
+if [ $NNOEXTZY -ne 0 ]; then
+  NDGUXG=`expr $LNLAT - $NNOEXTZY`
+else
+  NDGUXG=`expr $LNLAT - $EZONE`
+fi
 
 # Check rotated Mercator LLMRT flag
 LLMRT=${LLMRT-.FALSE.}

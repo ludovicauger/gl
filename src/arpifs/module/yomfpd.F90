@@ -43,8 +43,8 @@ SAVE
 ! NCPLSIZE : size of compacting zone around the domain for coupling file compression
 ! NBITEXP  : number of bit for exponent coding for coupling file compression (must be <8)
 ! NBITMANT : number of bit for mantissa coding for coupling file compression (must be <23)
-! NFPNOEXTZL : alternative extension zone (E') zonal dimension
-! NFPNOEXTZG : alternative extension zone (E') meridional dimension
+! NFPNOEXTZX : alternative extension zone (E') zonal dimension
+! NFPNOEXTZY : alternative extension zone (E') meridional dimension
 
 !========== DEFINITION OF BOYD DOMAIN =============
 
@@ -67,8 +67,8 @@ REAL(KIND=JPRB) :: RLATN(JPOSDOM)
 REAL(KIND=JPRB) :: RLATS(JPOSDOM)
 REAL(KIND=JPRB) :: RLONW(JPOSDOM)
 REAL(KIND=JPRB) :: RLONE(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEG(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEL(JPOSDOM)
+INTEGER(KIND=JPIM) :: NFPSIZEY(JPOSDOM)
+INTEGER(KIND=JPIM) :: NFPSIZEX(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX
@@ -97,8 +97,8 @@ INTEGER(KIND=JPIM) :: NFPBSMAX
 REAL(KIND=JPRB) :: RFPBSCAL
 
 
-INTEGER(KIND=JPIM) :: NFPNOEXTZL
-INTEGER(KIND=JPIM) :: NFPNOEXTZG
+INTEGER(KIND=JPIM) :: NFPNOEXTZX
+INTEGER(KIND=JPIM) :: NFPNOEXTZY
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

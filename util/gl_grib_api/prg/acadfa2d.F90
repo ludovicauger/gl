@@ -51,7 +51,7 @@
 !     RVD00  	 reference vertical divergence
 !     NDLON, NDGLG : number of longitudes, latitudes of the domain (C+I+E)
 !     NDLUXG,NDGUXG: number of longitudes, latitudes of the domain (C+I)
-!     NBZONL,NBZONG: number of longitudes, latitudes for relaxation zone
+!     NBZONX,NBZONY: number of longitudes, latitudes for relaxation zone
 !     LMAP         : .F. means no mapping of the Earth is done.
 !     LROROG       : read the orography from a file (on C + I) zone
 !     LRORFA       : read the orography from a FA file (everywhere) 
@@ -118,7 +118,7 @@
                         &NDGUNG, NDGUXG, NDLON, NDLUNG, NDLUXG,&
                         &NDLSUR, NFLEVG, NSMAX, NMSMAX, NSEFRE,&
                         &NSPEC2, NSPEC2G, NSPECG, NDSUR1, NDLSM, NPROMA
-      USE YEMDIM   , ONLY : NSECPLG , NBZONL, NBZONG
+      USE YEMDIM   , ONLY : NSECPLG , NBZONX, NBZONY
       USE YOMGEM   , ONLY : NGPTOTG
       USE YOMLAP   , ONLY : NSPINDX
       USE YEMGEO   , ONLY : EDELX, EDELY, ELX, ELY, EXWN, EYWN, LMAP
@@ -295,7 +295,7 @@ REAL(KIND=JPRB) ::    ZKY,ZKYD,ZKYD2,ZKYD3,ZKYD4,ZKYD5,RWIDTH2
 !      Namelist definition
 !
        NAMELIST/NAMEL/ NDLON,NDGLG,NDLUXG,NDGUXG,NSMAX,NMSMAX,&
-      &NFLEVG, ELX , ELY ,NBZONL ,NBZONG ,CLFILEOUT, LMPHYS ,&
+      &NFLEVG, ELX , ELY ,NBZONX ,NBZONY ,CLFILEOUT, LMPHYS ,&
       &LREASUR, LNHDYN, LMAP, RAGNESI, ZPOSITION, RWIDTH,&
       &RT00, RSP00, RU00, RV00, RQ00, RPD00,RCORI,EDELZ,&
       &RVD00,LIZOT,RBRVAF,LPRECOORD,LAPACHE,NEPONBT,LROROG,&
@@ -368,8 +368,8 @@ END INTERFACE
       RY0  =32.5_jprb
       NSMAX=21
       NMSMAX=0
-      NBZONL=0
-      NBZONG=4
+      NBZONX=0
+      NBZONY=4
       NFLEVG=100
       ELX=100._jprb
       ELY=6400._jprb
@@ -1270,7 +1270,7 @@ ENDIF
      &               LLGARD,LDMRT,ZLON0,ZLAT0,ZLONC,ZLATC,EDELX,EDELY,&
      &               ZLON1,ZLAT1,ZLON2,ZLAT2,&
      &               ZRPK,ELX,ELY,EXWN,EYWN,&
-     &               NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,NFLEVG,&
+     &               NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONX,NBZONY,NFLEVG,&
      &               VP00,VALH,VBH,NDOM,ISUBTR)
 
       WRITE(*,*) 'SUEFRAME ZA'

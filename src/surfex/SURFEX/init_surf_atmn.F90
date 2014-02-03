@@ -421,10 +421,10 @@ CALL END_IO_SURF_n(HPROGRAM)
 !               ----------------------------------------
 !
 !* number of geographical points
-NSIZE_NATURE    = COUNT(XNATURE(:) > 0.0)
-NSIZE_TOWN      = COUNT(XTOWN(:)   > 0.0)
-NSIZE_WATER     = COUNT(XWATER(:)  > 0.0)
-NSIZE_SEA       = COUNT(XSEA(:)    > 0.0)
+NSIZE_NATURE    = COUNT(XNATURE(:) > 1.E-20_JPRB )
+NSIZE_TOWN      = COUNT(XTOWN(:)   > 1.E-20_JPRB )
+NSIZE_WATER     = COUNT(XWATER(:)  > 1.E-20_JPRB )
+NSIZE_SEA       = COUNT(XSEA(:)    > 1.E-20_JPRB )
 !
 ALLOCATE(NR_NATURE (NSIZE_NATURE))
 ALLOCATE(NR_TOWN   (NSIZE_TOWN  ))

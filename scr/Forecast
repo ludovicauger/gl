@@ -162,6 +162,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
+    -e "s/NNOEXTZX=0/NNOEXTZX=$NNOEXTZX/g" \
+    -e "s/NNOEXTZY=0/NNOEXTZY=$NNOEXTZY/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
@@ -212,9 +214,16 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf $FILE ELSCF${CNMEXP}ALBC$III
+  if [ $LSPBDC ]; then
+    ln -sf ${FILE}_2 ELSCF${CNMEXP}ALBC${III}_2
+  fi
   FF=$(( $FF + $BDINT ))
   II=$(( $II + 1 ))
 done
+if [ -n $LSPBDC ]; then
+  NNOEXTZX=0
+  NNOEXTZY=0
+fi
 
 ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC000
 

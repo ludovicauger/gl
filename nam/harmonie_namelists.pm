@@ -288,6 +288,13 @@
  NEMELBC0B=>{
   'TEFRCL' => 'BDINT,',
  },
+ NEMDIM=>{
+  'NNOEXTZX' => '0,',
+  'NNOEXTZY' => '0,',
+ },
+ NAMSPBD=>{
+  'LSPBDC' => ("$ENV{LSPBDC}" or '.FALSE.').',',
+ },
 );
 
 # Non-hydrostatic settings
@@ -1189,6 +1196,10 @@
  NAMAFN=>{
   'TFP_I%LLGP' => '.TRUE.,',
   'TFP_L%LLGP' => '.TRUE.,',
+ },
+ NAMSPBD=>{
+  'LSPBDC' => '.FALSE.,',
+  'LPREPSPBDC' => '.FALSE.,',
  },
  NAMARPHY=>{
   'LMSE' => '.TRUE.,',

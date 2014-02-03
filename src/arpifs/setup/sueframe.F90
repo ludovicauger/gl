@@ -2,7 +2,7 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
  & LDGARD,LDMRT,PELON0,PELAT0,PELONC,PELATC,PEDELX,PEDELY,&
  & PELON1,PELAT1,PELON2,PELAT2,&
  & PERPK,PELX,PELY,PEXWN,PEYWN,&
- & KDLUN,KDLUX,KDGUN,KDGUX,KBZONL,KBZONG,KFLEV,&
+ & KDLUN,KDLUX,KDGUN,KDGUX,KBZONX,KBZONY,KFLEV,&
  & PVP00,PVALH,PVBH,KDOM,KS)  
 
 !**** *SUEFRAME* - Set up the frame of ARPEGE/ALADIN file
@@ -43,8 +43,8 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !     KDLUX : upper first dimension of the domain of interest
 !     KDGUN : lower second dimension of the domain of interest
 !     KDGUX : upper second dimension of the domain of interest
-!     KBZONL: half-size of I zone in x
-!     KBZONG: half-size of I zone in y
+!     KBZONX: half-size of I zone in x
+!     KBZONY: half-size of I zone in y
 !     KFLEV : number of vertical levels
 !     PVP00 : ref. pressure
 !     PVALH : vertical function A
@@ -113,8 +113,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVP00
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVALH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV)
@@ -216,8 +216,8 @@ IDOM  (3)  = KDLUN
 IDOM  (4)  = KDLUX
 IDOM  (5)  = KDGUN
 IDOM  (6)  = KDGUX
-IDOM  (7)  = KBZONL
-IDOM  (8)  = KBZONG
+IDOM  (7)  = KBZONX
+IDOM  (8)  = KBZONY
 
 IF (KFLEV > 1) THEN
   CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
