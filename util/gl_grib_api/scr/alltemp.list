@@ -13,7 +13,7 @@
   2591                 57650  18350  VISBY AEROLOGISKA STATION 
   2836                 67366  26633  SODANKYLA ARCTIC RESEARCH CENTRE 
   2935                 62400  25683  JYVASKYLA AIRPORT 
-  2963                 60816  23500  JOKIOINEN 
+  2963                 60816  23500  JOKIOINEN OBSERVATORY 
   3005                 60139 358815  LERWICK 
   3023                 57357 352615  SOUTH UIST RANGE 
   3026                 58220 353690  STORNOWAY AIRPORT   
@@ -73,7 +73,7 @@
   8302                 39610   2710  MALLORCA-SON BONET 
   8430                 38002 358830  MURCIA 
   8495                 36150 354650  GIBRALTAR 
-  8507                 39100 331966  GRACIOSA/AERODROME 
+  8507                 39083 331966  GRACIOSA/AERODROME 
   8508                 38767 332914  LAJES (ACORES) 
   8522                 32633 343100  FUNCHAL 
   8579                 38766 350866  LISBOA/GAGO COUTINHO 
@@ -95,12 +95,12 @@
  10868                 48244  11552  MUENCHEN-OBERSCHLEISSHEIM 
  10954                 47836  10872  ALTENSTADT 
  10962                 47801  11011  HOHENPEISSENBERG 
- 11010                 48240  14191  LINZ/HOERSCHING-FLUGHAFEN 
+ 11010                 48235  14188  LINZ/HOERSCHING-FLUGHAFEN 
  11035                 48248  16356  WIEN/HOHE WARTE 
- 11120                 47257  11353  INNSBRUCK-FLUGHAFEN 
- 11240                 46988  15441  GRAZ-THALERHOF-FLUGHAFEN 
+ 11120                 47260  11343  INNSBRUCK-FLUGHAFEN 
+ 11240                 46993  15439  GRAZ-THALERHOF-FLUGHAFEN 
  11520                 50007  14446  PRAHA-LIBUS 
- 11747                 49450  17133  PROSTEJOV           
+ 11747                 49452  17134  PROSTEJOV 
  11952                 49033  20316  POPRAD-GANOVCE 
  12120                 54753  17534  LEBA 
  12374                 52407  20956  LEGIONOWO 
@@ -130,6 +130,7 @@
  16754                 35333  25183  HERAKLION (AIRPORT) 
  17030                 41283  36300  SAMSUN 
  17062                 40900  29150  ISTANBUL/GOZTEPE 
+ 17064                 40900  29150  ISTANBUL BOLGE (KARTAL) 
  17095                 39900  41283  ERZURUM BOLGE 
  17130                 39950  32883  ANKARA/CENTRAL 
  17220                 38433  27166  IZMIR/GUZELYALI 
@@ -286,6 +287,7 @@
  37018                 44100  39033  TUAPSE 
  37054                 44216  43100  MINERAL'NYE VODY 
  37055                 44216  43100  MINERAL'NYE VODY 
+ 37099                 43583  39766  SOTCHI 
  37259                 43000  47500  MAHACHKALA 
  37789                 40216  44501  YEREVAN AERO 
  37860                 40533  50000  MASHTAGA 
@@ -454,7 +456,7 @@
  51431                 43950  81333  YINING 
  51463                 43783  87616  WU LU MU QI 
  51644                 41716  82950  KUQA 
- 51709                 39466  75983  KASHI 
+ 51709                 39483  75750  KASHI 
  51777                 39033  88166  RUOQIANG 
  51828                 37133  79933  HOTAN 
  51839                 37066  82716  MINFENG 
@@ -469,7 +471,7 @@
  52866                 36716 101750  XINING 
  52983                 35866 104150  YU ZHONG 
  53068                 43633 111950  ERENHOT 
- 53463                 40816 111683  HOHHOT 
+ 53463                 40850 111566  HOHHOT 
  53513                 40733 107366  LINHE 
  53614                 38466 106200  YINCHUAN 
  53772                 37783 112550  TAIYUAN 
@@ -496,7 +498,7 @@
  56294                 30666 104016  CHENGDU             
  56571                 27900 102266  XICHANG 
  56691                 26866 104283  WEINING 
- 56739                 25116  98483  TENGCHONG 
+ 56739                 24983  98500  TENGCHONG 
  56778                 25016 102683  KUNMING 
  56964                 22766 100983  SIMAO 
  56985                 23383 103383  MENGZI 
@@ -504,9 +506,9 @@
  57083                 34716 113650  ZHENGZHOU 
  57127                 33066 107033  HANZHONG 
  57131                 34433 108966  JINGHE 
- 57178                 33033 112583  NANYANG 
+ 57178                 33100 112483  NANYANG 
  57447                 30283 109466  ENSHI 
- 57461                 30700 111300  YICHANG 
+ 57461                 30733 111366  YICHANG 
  57494                 30600 114050  WUHAN 
  57516                 29600 106400  CHONGQING 
  57679                 28200 113083  CHANGSHA 
@@ -516,11 +518,11 @@
  57972                 25800 113033  CHENZHOU 
  57993                 25866 115000  GANZHOU 
  58027                 34283 117150  XUZHOU 
- 58150                 33766 120250  SHEYANG 
+ 58150                 33750 120300  SHEYANG 
  58203                 32866 115733  FUYANG 
  58238                 31933 118900  NANJING 
  58362                 31416 121450  SHANGHAI (BAOSHAN) 
- 58424                 30533 117050  ANQING 
+ 58424                 30616 116966  ANQING 
  58457                 30233 120166  HANGZHOU 
  58606                 28600 115916  NANCHANG 
  58633                 28966 118866  QU XIAN 
@@ -681,7 +683,7 @@
  71934                 60026 248070  FORT SMITH UA, NWT 
  71945                 58833 237400  FORT NELSON UA, BC 
  71957                 68316 226483  INUVIK UA, NWT 
- 71964                 60733 224925  WHITEHORSE UA, YT 
+ 71964                 60732 224903  WHITEHORSE UA, YT 
  72201                 24552 278242  KEY WEST/INT., FL 
  72202                 25754 279616  MIAMI, FL 
  72206                 30483 278298  JACKSONVILLE/INTNL.,  FL. 
