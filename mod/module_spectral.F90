@@ -20,7 +20,8 @@ MODULE spectral
 
  SAVE
 
- INTEGER(KIND=JPIM) :: dimx,dimy,truncx,truncy,ngptot,nspec,ndgux
+ INTEGER(KIND=JPIM) :: dimx,dimy,truncx,truncy,ngptot,nspec,ndgux,NDLUX
+ INTEGER(KIND=JPIM) :: NNOEXTZX, NNOEXTZY
  INTEGER(KIND=JPIM), ALLOCATABLE :: ispecini(:),ispecfin(:)
  INTEGER(KIND=JPIM), ALLOCATABLE :: fspecini(:),fspecfin(:)
  INTEGER(KIND=JPIM), ALLOCATABLE :: ndim0g(:)
@@ -99,9 +100,24 @@ SUBROUTINE setup_spectral(geo)
  !
  truncx = geo%truncx
  truncy = geo%truncy
- dimx = GEO%NLON
- dimy = GEO%NLAT
- ndgux = dimy
+ ndgux = GEO%NLAT-GEO%NLAT_E
+ NDLUX = GEO%NLON-GEO%NLON_E
+ IF(GEO%NLAT_E == 0 .AND. GEO%TRUNCY > 0) THEN
+   DIMY=(GEO%TRUNCY+1)*2
+   NNOEXTZY=DIMY-ndgux
+ ELSE
+   DIMY=GEO%NLAT
+   NNOEXTZY=0
+   ndgux = DIMY
+ ENDIF
+ IF(GEO%NLON_E == 0 .AND. GEO%TRUNCX > 0) THEN
+   DIMX=(GEO%TRUNCX+1)*2
+   NNOEXTZX=DIMX-NDLUX
+ ELSE
+   dimx = GEO%NLON
+   NNOEXTZX=0
+   NDLUX = dimx
+ ENDIF
 
  ALLOCATE(insnax(0:truncx))
  ALLOCATE(insmax(0:truncy))
@@ -113,10 +129,11 @@ SUBROUTINE setup_spectral(geo)
  ! Define grid shape
  !
  
- ALLOCATE(kloen(dimy))
- kloen = dimx
+ ALLOCATE(kloen(NDGUX))
+ kloen = dimx-NNOEXTZX
  call esetup_trans(kmsmax=truncx,ksmax=truncy,kdgux=ndgux,kdgl=dimy,&
-   &kloen=kloen,pexwn=z_exwn,peywn=z_eywn)
+   &kloen=kloen,pexwn=z_exwn,peywn=z_eywn,&
+   &KNOEXTZX=NNOEXTZX,KNOEXTZY=NNOEXTZY)
 
  !
  ! Load spectral array index table
@@ -171,16 +188,19 @@ END INTERFACE
  !------------------------------------------------------
 
  IF ( kx /= dimx .OR. ky /= dimy ) THEN
+   IF(NNOEXTZY == 0 .AND. NNOEXTZX == 0) THEN
     WRITE(6,*)'Your field does not match the expected size'
     WRITE(6,*)'Input',kx,ky
     WRITE(6,*)'Setup',dimx,dimy
+    WRITE(6,*)'NNOEXTZY, NNOEXTZX',NNOEXTZY,NNOEXTZX
     CALL abort
+   ENDIF
  ENDIF
 
- ALLOCATE(zgpbuf(ngptot,1,1),zspbuf(1,nspec))
 
- DO jj=1,dimy
-  zgpbuf(dimx*(jj-1)+1:dimx*(jj-1)+dimx,1,1)=p2d(:,jj)
+ ALLOCATE(zgpbuf(ngptot,1,1),zspbuf(1,nspec))
+ DO jj=1,ky
+   zgpbuf(kx*(jj-1)+1:kx*(jj-1)+kx,1,1)=p2d(:,jj)
  ENDDO
 
  zspbuf=0._jprb
@@ -219,10 +239,13 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
  !------------------------------------------------------
 
  IF ( kx /= dimx .OR. ky /= dimy ) THEN
+   IF(NNOEXTZY == 0 .AND. NNOEXTZX == 0) THEN
     WRITE(6,*)'Your field does not match the expected size'
     WRITE(6,*)'Input',kx,ky
     WRITE(6,*)'Setup',dimx,dimy
+    WRITE(6,*)'NNOEXTZY, NNOEXTZX',NNOEXTZY,NNOEXTZX
     CALL abort
+   ENDIF
  ENDIF
 
  ALLOCATE(zspbuf(1,nspec),zgpbuf(ngptot,1,1))
@@ -232,8 +255,8 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
 
  ! Load gridpoint array, one row per latitude row
 
- DO jj=1,dimy
-  p2d(:,jj)=zgpbuf(dimx*(jj-1)+1:dimx*jj,1,1)
+ DO jj=1,ky
+  p2d(:,jj)=zgpbuf(kx*(jj-1)+1:kx*jj,1,1)
  ENDDO
 
  DEALLOCATE(zspbuf,zgpbuf)
