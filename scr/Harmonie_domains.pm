@@ -232,6 +232,16 @@ sub Harmonie_domains{
       'LAT0'   => '60.0',
       'GSIZE'  => '5500.',
    },
+   'SCANDINAVIA_25'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '720',
+      'NLAT'   => '800',
+      'LONC'   => '21.0',
+      'LATC'   => '62.4',
+      'LON0'   => '20.0',
+      'LAT0'   => '62.4',
+      'GSIZE'  => '2500.',
+   },
    'SWEDEN_NORTH'=>{
       'TSTEP'  => '60',
       'NLON'   => '288',
