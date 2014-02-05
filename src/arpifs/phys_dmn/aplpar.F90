@@ -3150,8 +3150,7 @@ IF(LMPHYS) THEN
        & PFRSO  , PFRTH  , PFRSODS , PFRTHDS,&
        & ZCEMTR , ZCTRSO , PFRSOC  , PFRTHC,&
        & ZSUDU  , ZSDUR  , ZDSRP   ,&
-       & ZSFSWDIR , ZSFSWDIF &
-       & )
+       & ZSFSWDIR , ZSFSWDIF, PFRSOPS, ZFRSOFS, PFRSOPT )
     ELSEIF (LRAYFM15) THEN
       CALL RADHEAT15 &
        & (  KIDIA  , KFDIA  , KLON   , KLEV  ,LLZERO,&
@@ -3328,7 +3327,6 @@ IF(LMPHYS) THEN
           & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),  &
           & ZFCLL(KIDIA:KFDIA),ZTOWNS(KIDIA:KFDIA), &
           & PCD(KIDIA:KFDIA)                        )
-
 
         DO JLON=KIDIA,KFDIA
           PGPAR(JLON,MGZ0)   = PGZ0 (JLON)
