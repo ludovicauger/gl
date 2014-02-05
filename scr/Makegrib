@@ -127,7 +127,7 @@ cat > namelist_rcr << EOF
 /
 EOF
 
-sed -e "/\///" namelist_makegrib${MG} >> namelist_rcr
+sed -e "s/\///" namelist_makegrib${MG} >> namelist_rcr
 cat >> namelist_rcr << EOF
  input_format='MEMORY'
  output_format='GRIB'

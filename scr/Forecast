@@ -91,9 +91,12 @@ if [ "$IO_SERVER" == "no" ]; then
   fi
 fi
 
+N1SFXHIS=0
 if [ "$SURFACE" == surfex ] ; then
+  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+  [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
+ 
   if [ "$IO_SERVER" == "no" -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
-    SFXLIST=$( perl -S Output_freq.pl SFXLIST )
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
       if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
@@ -150,6 +153,7 @@ Get_namelist forecast $NAMELIST
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/" \
     -e "s/WRITELIST/$WRITELIST/" \
     -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \

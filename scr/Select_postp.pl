@@ -221,6 +221,16 @@ if ( $ENV{PHYSICS} eq 'alaro' ) {
 
 if ( $ENV{FULLPOS_TYPE} eq 'offline' ) {
  $namfpc{GENERAL}{L_READ_MODEL_DATE} = '.FALSE.';
+
+ if ( $ENV{FULLPOS_LL} == 0 ) {
+  delete $namfpc{CFPCFU} ;
+  delete $namfpc{CFPXFU} ;
+  delete $namfpc{CFP2DF} ;
+  delete $namfpphy{CLCFU} ;
+  delete $namfpphy{CLXFU} ;
+  delete $namfpdy2{CL2DF} ;
+ } ;
+
 } ;
 
 # Write the addition to fort.4
@@ -245,7 +255,7 @@ for $files ("select_p1","select_p0") {
   for $namelist ( @slev ) { &write_slev($namelist) ; } ;
   for $namelist ( @mlev ) { &write_mlev($namelist) ; } ;
   
-close OUT ;
+  close OUT ;
 
 } ;
 

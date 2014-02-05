@@ -56,9 +56,13 @@ $NAMELIST > fort.4 || exit
 
 # Create the namelist
 export FULLPOS_TYPE=offline
+export FULLPOS_LL=$MLL
 perl -S Select_postp.pl || exit 
 
 ln -sf select_p0 xxt00000000
+
+# Make a list of the choices
+ls -1 xxt* > dirlst
 
 Cat_logs fort.4 select_p0
 

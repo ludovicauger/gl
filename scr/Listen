@@ -1,9 +1,9 @@
-#! /bin/bash
+#!/bin/bash
 #
 ############################################################################
 # Main listener                                                            #
 #                                                                          #
-# Listens to the model signalfile, and writes tasks for Listen2file        #
+# Listens to the model signalfile(s), and writes tasks for Listen2file     #
 #                                                                          #
 # Author: Trygve Aspelien (met.no)                                         #
 #                                                                          #
@@ -11,6 +11,105 @@
 
 . header.sh
 . functions.ksh
+
+function check_sig_exist () {
+
+ # Loop until we have found any signalfile, abortfile
+ # or simply give up
+ signalfiles=$1
+
+ while [ true ] ; do
+
+  for signalfile in $signalfiles; do
+
+   # Wait for any signalfile to exist 
+   if [ -s $signalfile ] ; then
+     # echo "Signalfile $signalfile found"
+     break 2
+   fi
+
+  done
+
+  if [ -s $abortfile ]; then
+   echo "Forecast aborted, stop listening ..."
+   echo "ABORTED" >> $WRK/listener.txt
+   exit 1
+  fi
+
+  
+  sleep $sleeptime
+  elapsedtime=`date +%s`
+  if [ "$elapsedtime" -gt "$timelimit" ]; then
+    echo "Ran out ouf patience. Time elapsed: $elapsedtime"
+    echo "ABORTED" >> $WRK/listener.txt
+    exit 1
+  fi
+
+ done
+
+}
+
+#############################################################################
+#############################################################################
+#############################################################################
+
+function check_sig_file () {
+
+ #
+ # Loop over given signalfiles
+ #
+
+ FC_STEP_MIN=-1
+
+ sigtype=$1
+ signalfiles=$2
+
+ found_all=1
+ for signalfile in $signalfiles; do
+
+  if [ -s $abortfile ]; then
+    echo "Forecast aborted, stop listening ..."
+    echo "ABORTED" >> $WRK/listener.txt
+    exit 1
+  fi
+
+  # Stop search if any signalfile is missing
+  if [ ! -s $signalfile ] ; then
+    found_all=0
+    break
+  fi
+
+  #echo "Signalfile $signalfile found"
+  FC_STEP_LONG=$( cat $signalfile )
+  # Set minimum first time
+  if [ $FC_STEP_MIN -eq -1 ]; then
+    FC_STEP_MIN=$FC_STEP_LONG
+  fi
+  # Adjust minimum if this length is less than previous value
+  [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
+
+ done
+
+ case $sigtype in 
+  HI)
+   FC_STEP_HI=$FC_STEP_MIN
+   FOUND_HI=$found_all
+  ;;
+  FP)
+   FC_STEP_FP=$FC_STEP_MIN
+   FOUND_FP=$found_all
+  ;;
+   *)
+   exit 1
+  ;;
+ esac
+
+}
+
+#############################################################################
+#############################################################################
+#############################################################################
+
 
 cd $WRK
 WDIR=`hostname`$$
@@ -30,16 +129,18 @@ sleeptime=5
 # To which file the listener should listen to
 if [ "$IO_SERVER" = yes ] ; then
  [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
- signalfiles=""
+ signalfiles_hi=""
+ signalfiles_fp=""
  IO_PROC=1
  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
    NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
-   signalfiles="$signalfiles $WRK/forecast/io_serv.${NIO_PROC}.d/hiwif"
-   signalfiles="$signalfiles $WRK/forecast/io_serv.${NIO_PROC}.d/$DOMAIN"
+   signalfiles_hi="$signalfiles_hi $WRK/forecast/io_serv.${NIO_PROC}.d/hiwif"
+   signalfiles_fp="$signalfiles_fp $WRK/forecast/io_serv.${NIO_PROC}.d/$DOMAIN"
    IO_PROC=$(( IO_PROC + 1 ))
  done
 else
- signalfiles=$WRK/fc_signals
+ signalfiles_hi=$WRK/fc_signals
+ signalfiles_fp=$signalfiles_hi
 fi
 abortfile=$WRK/fc_aborted
 
@@ -48,6 +149,10 @@ FILETYPES="his"
 export TYPE=""
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
 [ $POSTP == "inline" -o $POSTP == "offline" ] && FILETYPES="$FILETYPES fp"
+
+LIST_HI=`perl -S Output_freq.pl OUTLIST`
+LIST_FP=`perl -S Output_freq.pl POSTLIST`
+LIST_SFX=`perl -S Output_freq.pl SFXLIST`
 #########################################################
 #########################################################
 
@@ -67,6 +172,7 @@ if [ "$TFLAG" == "min" ]; then
   fi
 fi
 $SMSMETER progress -1 -1 $listenhour
+FC_SMSMETER=-1
 
 [ -f $WRK/listener.txt ] && rm $WRK/listener.txt
 
@@ -74,78 +180,41 @@ timelimit=$(( $starttime + $patience ))
 elapsedtime=`date +%s`
 [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1 
 
+# Check the existence of any signalfile
+check_sig_exist "$signalfiles_hi $signalfiles_fp"
 
-FC_STEP_MIN=-1
-for signalfile in $signalfiles; do
-  # Wait for signalfile to exist 
-  while [ ! -s $signalfile -a ! -s $abortfile ] ; do
-    sleep $sleeptime
-    elapsedtime=`date +%s`
-    if [ "$elapsedtime" -gt "$timelimit" ]; then
-      echo "Ran out ouf patience. Time elapsed: $elapsedtime"
-      echo "ABORTED" >> $WRK/listener.txt
-      exit 1
-    fi
-  done
-  if [ -s $abortfile ]; then
-    echo "Forecast aborted, stop listening ..."
-    echo "ABORTED" >> $WRK/listener.txt
-    exit 1
-  fi
+hourfound_fp=-1
+hourfound_sfx=-1
+hourfound_hi=-1
 
-  echo "Signalfile $signalfile found"
-  FC_STEP_LONG=0
-  [[ -s $signalfile ]] && FC_STEP_LONG=$( cat $signalfile )
-  # Set minimum first time
-  if [ $FC_STEP_MIN -eq -1 ]; then
-    FC_STEP_MIN=$FC_STEP_LONG
-  fi
-  # Adjust minimum if this length is less than previous value
-  [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
-done
-FC_STEP=`perl -e "printf('%4i', '$FC_STEP_MIN')"`
+while [ $listenhour -gt 0 ] ; do
 
-hourfound=-1
-while [ "$FC_STEP" -le "$listenhour" ] ; do
-  sleep $sleeptime
+  # Check the signal files
+  check_sig_file HI "$signalfiles_hi" 
+  check_sig_file FP "$signalfiles_fp"
 
-  # Check for the abortfile
-  if [ -s $abortfile ]; then
-    echo "Forecast aborted, stop listening ..."
-    echo "ABORTED" >> $WRK/listener.txt
-    exit 1
-  fi
+  done_anything=0
 
-  FC_STEP_MIN=-1
-  for signalfile in $signalfiles; do
-    FC_STEP_LONG=0
-    [[ -s $signalfile ]] && FC_STEP_LONG=$( cat $signalfile )
-    # Set minimum first time
-    if [ $FC_STEP_MIN -eq -1 ]; then
-      FC_STEP_MIN=$FC_STEP_LONG
-    fi
-    # Adjust minimum if this length is less than previous value
-    [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
-  done
-  FC_STEP=`perl -e "printf('%4i', '$FC_STEP_MIN')"`
-
-  # Update SMSMETER
-  $SMSMETER progress $FC_STEP
-  if [ "$hourfound" -lt "$FC_STEP" ]; then
-    echo "SMSMETER: Forecast $hourtext $FC_STEP" 
-
-    # Archive and write signal files for historic files from upper air and surface
-    for TYPE in $FILETYPES ; do
+  # Archive and write signal files for historic files from upper air and surface
+  for TYPE in $FILETYPES ; do
       case $TYPE in
         "his")
-          LIST=`perl -S Output_freq.pl OUTLIST`
-          POSTLIST=`perl -S Output_freq.pl POSTLIST`
+          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_HI')"`
+          hourfound=$hourfound_hi
+          FOUND=$FOUND_HI
+          LIST=$LIST_HI
         ;;
         "sfx")
-          LIST=`perl -S Output_freq.pl SFXLIST`
+          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_HI')"`
+          hourfound=$hourfound_sfx
+          FOUND=$FOUND_HI
+          LIST=$LIST_SFX
         ;;
         "fp")
-          LIST=`perl -S Output_freq.pl POSTLIST`
+          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_FP')"`
+          hourfound=$hourfound_fp
+          FOUND=$FOUND_FP
+          LIST=$LIST_FP
         ;;
         *)
           echo "File type $TYPE is not implemented"
@@ -153,207 +222,249 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
         ;;
       esac
 
+    if [ "$hourfound" -lt "$FC_STEP" -a $FOUND -eq 1 ]; then
+
+      # Update SMSMETER
+      if [ $FC_STEP -gt $FC_SMSMETER ] ; then
+       $SMSMETER progress $FC_STEP
+       FC_SMSMETER=$FC_STEP
+       echo "SMSMETER: Forecast $hourtext $FC_STEP" 
+      fi
+
       # Loop from last step found to this step in case some steps are in between
       # and not caught by the listener
       for FC_STEP_LOOP in $LIST; do
-        # Only process the new range
-        if [ "$FC_STEP_LOOP" -gt "$hourfound" -a "$FC_STEP_LOOP" -le "$FC_STEP" ]; then
-          FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP_LOOP')"`
-          case $TYPE in
-            "his")
+
+        [[ "$FC_STEP_LOOP" -gt "$FC_STEP" ]] && break
+
+        FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP_LOOP')"`
+        echo "Process $TYPE for step $FC_STEP4"
+
+        case $TYPE in
+          "his")
+            if [ "$IO_SERVER" = yes ] ; then
+              FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+              [[ -s $FILEINS ]] || FILEINS=""
+              IO_PROC=1
+              while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
+                FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+                IO_PROC=$(( IO_PROC + 1 ))
+              done
+              FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+            else
+              FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+              FILEOUT=$FILEINS
+            fi
+          ;;
+          "sfx")
+            if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+              FILEINS=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
+              FILEOUT=$FILEINS
+            else
               if [ "$IO_SERVER" = yes ] ; then
                 FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
-                [[ -s $FILEINS ]] || FILEINS=""
-                [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                   NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
                   FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
                   IO_PROC=$(( IO_PROC + 1 ))
                 done
-                FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
               else
-                FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 FILEOUT=$FILEINS
+              fi
+            fi
+          ;;
+          "fp")
+            if [ "$IO_SERVER" = yes ] ; then
+              FILEINS=""
+              IO_PROC=1
+              while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
+                FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}"
+                IO_PROC=$(( IO_PROC + 1 ))
+              done
+              FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+            else
+              FILEINS=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+              FILEOUT=$FILEINS
+            fi
+          ;;
+          *)
+            echo "File type $TYPE is not implemented"
+            exit 1
+          ;;
+        esac
+
+        # Check registry file if the file has been processed before and listener is restarted
+        regfile="$WRK/registry_listen"
+        do_cmd=0
+        if [ -f $regfile ]; then
+          grep "#${FILEOUT}#" $regfile || do_cmd=1
+        else
+          do_cmd=1
+        fi
+
+        if [ $do_cmd -eq 1 ]; then
+
+         done_anything=1
+
+         if [ "$IO_SERVER" = no -o "$SURFEX_OUTPUT_FORMAT" = lfi -a "$TYPE" = sfx ] ; then
+          # When we write with IO server the triggering is done when next IO step starts
+          # so there is no need for checking
+          for FILEIN in $FILEINS; do
+            wait_t=0
+            while [ ! -s $FILEIN ] ; do
+              sleep 5
+              wait_t=$(( $wait_t + 1 ))
+              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+            done
+            echo "File for $FILEIN $hourtext $FC_STEP found at `date`"
+
+            MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
+            MD5SUM1=0
+
+            #
+            # Wait until the file status has settled
+            #
+
+            wait_t=0
+            while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
+              MD5SUM1=$MD5SUM2
+              sleep 5
+              wait_t=$(( $wait_t + 1 ))
+              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+              MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
+            done
+            echo "md5sum for $FILEIN has stabilized at `date`"
+          done
+         fi
+
+         # Create a full FA File
+         if [ "$IO_SERVER" = yes ] ; then
+           if [ $TYPE = his -o $TYPE = fp -o $TYPE = sfx -a $SURFEX_OUTPUT_FORMAT = fa ] ; then
+             FAcat $FILEINS $FILEOUT || exit 1 
+           fi
+         fi
+
+         # Update registry
+         echo "#${FILEOUT}#" >> $regfile
+
+         # Write the signal files
+         case $TYPE in
+            "his")
+              # Historic files that should be converted to grib files
+              if [ "$MAKEGRIB" == "yes" ]; then
+                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                # Check if this hour is in file
+                ret=0
+                grep "Makegrib $FC_STEP_LOOP his" $WRK/listener.txt > /dev/null || ret=1
+                if [ $ret -eq 1 ]; then
+                  echo "Makegrib $FC_STEP_LOOP his" >> $WRK/listener.txt
+                fi
+              fi
+              # Files that should be post-processed from the historic files
+              # You need historic files for this
+              if [ "$POSTP" == "offline" ]; then
+                for POST_STEP_LOOP in $LIST_FP; do
+                  # Only process this step if in POSTLIST
+                  if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
+                    [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                    # Check if this hour is in file
+                    ret=0
+                    grep "Postpp $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
+                    if [ $ret -eq 1 ]; then
+                      echo "Postpp $FC_STEP_LOOP fp" >> $WRK/listener.txt
+                    fi 
+                    LIST_FP=$( echo " $LIST_FP " | sed "s/ ${FC_STEP_LOOP} / /" )
+                  fi
+                done
               fi
             ;;
             "sfx")
-              if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-                FILEINS=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
-                FILEOUT=$FILEINS
-              else
-                if [ "$IO_SERVER" = yes ] ; then
-                  FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
-                  [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
-                  IO_PROC=1
-                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
-                    NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
-                    FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
-                    IO_PROC=$(( IO_PROC + 1 ))
-                  done
-                  FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
-                else
-                  FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
-                  FILEOUT=$FILEINS
+              # Historic surfex files that should be converted to grib files
+              if [ "$MAKEGRIB" == "yes" ]; then
+                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                # Check if this hour is in file
+                ret=0
+                grep "Makegrib $FC_STEP_LOOP sfx" $WRK/listener.txt > /dev/null || ret=1
+                if [ "$ret" -eq "1" ]; then
+                  echo "Makegrib $FC_STEP_LOOP sfx" >> $WRK/listener.txt
                 fi
               fi
             ;;
             "fp")
-              if [ "$IO_SERVER" = yes ] ; then
-                FILEINS=""
-                [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
-                IO_PROC=1
-                while [ "$IO_PROC" -le "$NPROC_IO" ]; do
-                  NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
-                  FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}"
-                  IO_PROC=$(( IO_PROC + 1 ))
-                done
-                FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
-              else
-                FILEINS=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
-                FILEOUT=$FILEINS
+              # Inline-fullpos files that should be converted to grib files
+              if [ "$MAKEGRIB" == "yes" ]; then
+                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                # Check if this hour is in file
+                ret=0
+                grep "Makegrib $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
+                if [ "$ret" -eq "1" ]; then
+                  echo "Makegrib $FC_STEP_LOOP fp" >> $WRK/listener.txt
+                fi
               fi
             ;;
             *)
               echo "File type $TYPE is not implemented"
               exit 1
             ;;
-          esac
+         esac
 
-          # Check registry file if the file has been processed before and listener is restarted
-          regfile="$WRK/registry_listen"
-          do_cmd=0
-          if [ -f $regfile ]; then
-            grep "#${FILEOUT}#" $regfile || do_cmd=1
-          else
-            do_cmd=1
-          fi
-          if [ $do_cmd -eq 1 ]; then
-
-           if [ "$IO_SERVER" = no -o "$SURFEX_OUTPUT_FORMAT" = lfi -a "$TYPE" = sfx ] ; then
-            # When we write with IO server the triggering is done when next IO step starts
-            # so there is no need for checking
-            for FILEIN in $FILEINS; do
-              echo "Checking file: $FILEIN"
-              wait_t=0
-              while [ ! -s $FILEIN ] ; do
-                sleep 5
-                wait_t=$(( $wait_t + 1 ))
-                [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-              done
-              echo "File for $FILEIN $hourtext $FC_STEP found at `date`"
-
-              MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
-              MD5SUM1=0
-
-              #
-              # Wait until the file status has settled
-              #
-
-              wait_t=0
-              while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
-                MD5SUM1=$MD5SUM2
-                sleep 5
-                wait_t=$(( $wait_t + 1 ))
-                [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-                MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
-              done
-              echo "md5sum for $FILEIN has stabilized at `date`"
-            done
-           fi
-
-            # Create a full FA File
-            if [ "$IO_SERVER" = yes ] ; then
-             if [ $TYPE = his -o $TYPE = fp -o $TYPE = sfx -a $SURFEX_OUTPUT_FORMAT = fa ] ; then
-               FAcat $FILEINS $FILEOUT || exit 1 
-             fi
-            fi
-
-            # Update registry
-            echo "#${FILEOUT}#" >> $regfile
-
-            # Write the signal files
-            case $TYPE in
-              "his")
-                # Historic files that should be converted to grib files
-                if [ "$MAKEGRIB" == "yes" ]; then
-                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                  # Check if this hour is in file
-                  ret=0
-                  grep "Makegrib $FC_STEP_LOOP his" $WRK/listener.txt > /dev/null || ret=1
-                  if [ $ret -eq 1 ]; then
-                    echo "Makegrib $FC_STEP_LOOP his" >> $WRK/listener.txt
-                  fi
-                fi
-                # Files that should be post-processed from the historic files
-                # You need historic files for this
-                if [ "$POSTP" == "offline" ]; then
-                  for POST_STEP_LOOP in $POSTLIST; do
-                    # Only process this step if in POSTLIST
-                    if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
-                      [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                      # Check if this hour is in file
-                      ret=0
-                      grep "Postpp $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
-                      if [ $ret -eq 1 ]; then
-                        echo "Postpp $FC_STEP_LOOP fp" >> $WRK/listener.txt
-                      fi 
-                    fi
-                  done
-                fi
-              ;;
-              "sfx")
-                # Historic surfex files that should be converted to grib files
-                if [ "$MAKEGRIB" == "yes" ]; then
-                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                  # Check if this hour is in file
-                  ret=0
-                  grep "Makegrib $FC_STEP_LOOP sfx" $WRK/listener.txt > /dev/null || ret=1
-                  if [ "$ret" -eq "1" ]; then
-                    echo "Makegrib $FC_STEP_LOOP sfx" >> $WRK/listener.txt
-                  fi
-                fi
-              ;;
-              "fp")
-                # Inline-fullpos files that should be converted to grib files
-                if [ "$MAKEGRIB" == "yes" ]; then
-                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                  # Check if this hour is in file
-                  ret=0
-                  grep "Makegrib $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
-                  if [ "$ret" -eq "1" ]; then
-                    echo "Makegrib $FC_STEP_LOOP fp" >> $WRK/listener.txt
-                  fi
-                fi
-              ;;
-              *)
-                echo "File type $TYPE is not implemented"
-                exit 1
-              ;;
-            esac
-          fi
         fi
-      done
-    done
 
-    # Update the last hour processed
-    hourfound=$FC_STEP
+        # Remove this forecast length from the list
+        LIST=$( echo " $LIST " | sed "s/ ${FC_STEP_LOOP} / /" )
 
-    if [ "$FC_STEP" -eq "$listenhour" ]; then
-      echo "COMPLETE" >> $WRK/listener.txt   
-      echo "Last forecast $hourtext $listenhour found at `date`. Listener ends..."
-      cat $WRK/listener.txt
-      listenhour=-1
+      done # for TYPE in $FILETYPES ; do
+
+      case $TYPE in
+        "his")
+          hourfound_hi=$FC_STEP
+          FOUND=$FOUND_HI
+          LIST_HI=$LIST
+        ;;
+        "sfx")
+          hourfound_sfx=$FC_STEP
+          FOUND=$FOUND_SFX
+          LIST_SFX=$LIST
+        ;;
+        "fp")
+          hourfound_fp=$FC_STEP
+          LIST_FP=$LIST
+        ;;
+      esac
+
+#   else
+#
+#     # Remove this step from the list
+#     LIST=$( echo $LIST | sed "s/ ${FC_STEP_LOOP} / /" )
+#
+    fi # if [ "$hourfound" -lt "$FC_STEP" -a $FOUND -eq $1]; then
+
+  done
+
+  if [[ ! "$LIST_HI $LIST_FP $LIST_SFX" =~ [0-9]{1,} ]]; then
+    echo "COMPLETE" >> $WRK/listener.txt   
+    echo "Last forecast $hourtext $listenhour found at `date`. Listener ends..."
+    cat $WRK/listener.txt
+    listenhour=-1
+    break
+  fi
+
+  # If nothing is done sleep a bit and then test for patience
+  if [ $done_anything -eq 0 ] ; then
+    sleep $sleeptime
+    elapsedtime=`date +%s`
+    if [ "$elapsedtime" -gt "$timelimit" ]; then
+      echo "Ran out ouf patience. Time elapsed: $elapsedtime"
+      echo "ABORTED" >> $WRK/listener.txt
+      exit 1
     fi
   fi
 
-  # Test for patience
-  elapsedtime=`date +%s`
-  if [ "$elapsedtime" -gt "$timelimit" ]; then
-    echo "Ran out ouf patience. Time elapsed: $elapsedtime"
-    echo "ABORTED" >> $WRK/listener.txt
-    exit 1
-  fi
 done
 
 # Normal exit

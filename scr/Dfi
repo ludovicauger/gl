@@ -64,6 +64,7 @@ LBDINT=$( expr $BDINT \* 3600)
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 WRITELIST="-1,0"
 WRITESLIST="0"
+N1SFXHIS=0
 
 # Frequency of AROME radiation call in time steps (15 min)
 ZNRADFR=$(( 900 / $TSTEP ))
@@ -110,6 +111,7 @@ if [ $DFI == "idfi" ] ; then
        -e "s/LLINC/.TRUE./" \
        -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
        -e "s/WRITESLIST/$WRITESLIST/" \
+       -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/g" \
        -e "s/WRITELIST/$WRITELIST/" \
        -e "s/NRAZTSLIST/$NRAZTSLIST/" \
        -e "s/ZNEN1/$ZNEN1/g" \

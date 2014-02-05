@@ -1083,7 +1083,7 @@
   'NSFXHISTS' => 'WRITESLIST',
  },
  NAMCT1=>{
-  'N1SFXHIS' => '1',
+  'N1SFXHIS' => 'N1SFXHIS',
  },
  NAMXFU=>{
   'LXSOIL' => '.FALSE.,',

@@ -1,4 +1,4 @@
-#! /bin/bash
+#!/bin/bash
 #
 ############################################################################
 # Listener which does the processing.                                      #
@@ -119,8 +119,15 @@ while [ $fc_complete -eq 0 ] ; do
           esac
 
           # Keep the background process active to $maxpids
-          if [ "$numpids" -eq "$maxpids" ]; then
-            for pid in $pids; do
+          if [ "$numpids" -ge "$maxpids" ]; then
+            waitpids=""
+            while [ "$waitpids" == "" ] ; do
+             for pid in $pids; do
+               ps -p $pid -l > /dev/null || waitpids="$waitpids $pid"
+             done
+            done
+            echo "Complete pids are $waitpids"
+            for pid in $waitpids; do
               ok=1
               wait $pid || ok=0
               if [ "$ok" -ne "1" ]; then
@@ -147,7 +154,6 @@ while [ $fc_complete -eq 0 ] ; do
                   fi
                   rm $WRK/$pid.info
                 fi
-                break
               fi
             done
           fi
