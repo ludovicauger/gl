@@ -2597,8 +2597,8 @@
   'GCVPSI' => '0.,',
  },
  NEMDIM=>{
-  'NBZONG' => '8,',
-  'NBZONL' => '8,',
+  'NBZONY' => '8,',
+  'NBZONX' => '8,',
  },
 );
 
