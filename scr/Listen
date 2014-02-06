@@ -145,14 +145,20 @@ fi
 abortfile=$WRK/fc_aborted
 
 # File types to handle
-FILETYPES="his"
 export TYPE=""
-[ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
-[ $POSTP == "inline" -o $POSTP == "offline" ] && FILETYPES="$FILETYPES fp"
-
+FILETYPES="his"
 LIST_HI=`perl -S Output_freq.pl OUTLIST`
-LIST_FP=`perl -S Output_freq.pl POSTLIST`
-LIST_SFX=`perl -S Output_freq.pl SFXLIST`
+LIST_SFX=""
+if [ $SURFACE == "surfex" ] ; then
+ FILETYPES="$FILETYPES sfx"
+ LIST_SFX=`perl -S Output_freq.pl SFXLIST`
+fi
+LIST_FP=""
+if [ $POSTP == "inline" -o $POSTP == "offline" ] ; then
+ FILETYPES="$FILETYPES fp"
+ LIST_FP=`perl -S Output_freq.pl POSTLIST`
+fi
+
 #########################################################
 #########################################################
 
