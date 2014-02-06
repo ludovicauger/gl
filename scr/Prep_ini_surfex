@@ -126,6 +126,7 @@ else
    fi
    echo LOLDTESSEL=$LOLDTESSEL >> naminterp
    echo LSWICONV=$LSWICONV >> naminterp
+   echo ORDER=1 >> naminterp
    echo '/' >> naminterp
 
    #### First GRIB to ALADIN/FA by gl
