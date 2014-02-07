@@ -46,7 +46,7 @@ PROGRAM PREGPSSOL
 !                            observation closest to central time
 !     P.Poli      03052007 : Increased nmaxs and nmax
 !     P.Poli      07112007 : Update for AROME
- 
+!     J.Sanchez   11122013 : Update for Harmonie
 !     ------------------------------------------------------------------
 
   USE PARKIND1, ONLY:JPRB,JPIM
@@ -55,7 +55,7 @@ PROGRAM PREGPSSOL
 
   ! variables
 
-  logical, parameter :: ll_blacklist=.TRUE., ll_writerefdata=.TRUE.
+  logical, parameter :: ll_blacklist=.FALSE., ll_writerefdata=.FALSE.
   logical :: ll_timediff
 
   ! in the list of pre-selected stations
@@ -78,7 +78,7 @@ PROGRAM PREGPSSOL
 
   ! filenames
   character(len=100) :: fic_list_gpssol='list_gpssol', &
-                        fic_obsoul_gpssol='OBSOUL.conv', &
+                        fic_obsoul_gpssol='OBSOUL.gbgps', &
                         fic_obsoul_gpssol_out='OBSOUL.gpssol'
 
   ! external function

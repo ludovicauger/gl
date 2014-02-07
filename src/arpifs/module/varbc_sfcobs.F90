@@ -22,6 +22,7 @@ USE yomlun    , ONLY : NULOUT, NULNAM
 USE yomancs   , ONLY : RMDI
 USE yommkodb  , ONLY : N4DMIN
 USE varbc_pred, ONLY : NPREDCS_SFCOBS, NQCPARMS
+USE varbc_table, ONLY: CSTART_ZERO
 USE yomdb
 
 IMPLICIT NONE
@@ -204,7 +205,7 @@ DO is = 1, SIZE(yconfig,1)
   yconfig(is)%npredcs(:)   = NPREDCS_SFCOBS   ! available predictors for surface observations
   yconfig(is)%zparams(:)   = RMDI         ! a priori parameter estimates
   yconfig(is)%llconst(:)   = .false.      ! keep this parameter fixed
-  yconfig(is)%ncstart      = 2            ! cold start option
+  yconfig(is)%ncstart      = CSTART_ZERO  ! cold start option
   yconfig(is)%llmode       = .false.      ! correct mode of pdf, rather than mean
   yconfig(is)%dfgdep       = 3000._JPRB   ! histogram range +/- 15 hPa
   yconfig(is)%qcparms      = (/99999.0_JPRB,3000.0_JPRB/)  ! quality control parameters
@@ -769,7 +770,7 @@ DO is = 1, size(yconfig) ! For each subtype
   llfixedstation = yconfig(is)%llfixedstation
   clstatid(:) = ' '
   DO j = 1, NROWS_ROBSU ! .. find all distinct statid's
-    IF (ROBSU(j,MDB_SUBTYPE_AT_HDR)/=isubtype) CYCLE
+    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=isubtype) CYCLE
     ic = ic + 1
     clstatid  = TRANSFER(ROBSU(j,MDBSID), clstatid)
     IF (ic>jpmxns) THEN
@@ -974,7 +975,7 @@ DO jg = 1, kng
     clstid    = TRANSFER(ROBHDR(jobs,MDBSID), clstid)
 
     IF (clstid                             == clstatid .AND. &
-      & ROBHDR(jobs,MDB_SUBTYPE_AT_HDR)    == isubtype .AND. &
+      & ROBHDR(jobs,MDB_CODETYPE_AT_HDR)    == isubtype .AND. &
       & (  ( .not.(llfixedstation) ) .OR. &
       &    ( INT(ROBHDR(jobs,MY_V_MDBLAT)) == ilat .AND. &
       &      INT(ROBHDR(jobs,MY_V_MDBLON)) == ilon ) ) .AND. &

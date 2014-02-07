@@ -1646,7 +1646,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     !*          4.5.5e Call radiative transfer model, RTTOV5-Adjoint
 
-      ! Do not compute TL/AD of the radiative transfert for passive data 
+      ! Do not compute TL/AD of the radiative transfer for passive data 
       ICOUNTA(:) = 0                                                   
       DO JNLV=1,IMXCOUNT                                               
         DO JOBS=1,ILEN                                                 
@@ -2117,10 +2117,30 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       DEALLOCATE(ZXPPB, ZXPRED, IXVARBC)
 
+      ! Do not compute TL/AD of the radiative transfer for passive data
+      ICOUNTA(:)=0
+      DO JNLV=1,IMXCOUNT
+        DO JOBS=1,ILEN
+          IF (JNLV>ICOUNT(JOBS)) CYCLE
+          IBDY=IPNLV(JOBS,JNLV)
+          IBODY = MLNKH2B(JOBS)+(IBDY-1)
+          ! Get status of data
+          IDSTA = IBITS(INT(ROBODY(IBODY,MDBDSTA)), NCMDPABP, NCMDPAOC)
+          IF ( IDSTA /= 1 ) THEN
+            ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1
+            ! Overwrite arrays for non-passive data
+            ZVPOBS(JOBS,ICOUNTA(JOBS)) = ZVPOBS(JOBS,JNLV)
+            ZXPP(JOBS,ICOUNTA(JOBS),1) = ZXPP(JOBS,JNLV,1)
+          ENDIF
+        ENDDO
+      ENDDO
+
+
+
     ENDIF  ! VarBC for GPS APD/ZTD
 
     ZVPOBS5(:,:)=0.0_JPRB
-    CALL GPSZEN_DELAYAD(KDLEN,ILEN,IMXCOUNT,ICOUNT,&
+    CALL GPSZEN_DELAYAD(KDLEN,ILEN,IMXCOUNT,ICOUNTA,&
      &                   ZPRESH,ZGEOPH,ZTF,ZQF,ZOROGOB,ZVPOBS5,&
      &                   IDF,ZXPP,&
      &                   ZPRESH5,ZGEOPH5,ZTF5,ZQF5,ZVPOBS)

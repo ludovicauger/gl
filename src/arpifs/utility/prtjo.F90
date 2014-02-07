@@ -256,7 +256,7 @@ IF (LSCREEN) THEN
         WRITE(NULOUT,*)
       ENDIF
       DO JVAR=1,JPXVAR
-        ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%countall(JVAR,:))
+        ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
         IF(ICOUNT /= 0) THEN
           DO ISTAT = 1, JPST
             ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%status(JVAR,ISTAT),JPRB) &
