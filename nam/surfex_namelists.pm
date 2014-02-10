@@ -244,7 +244,7 @@
    LAESNM              => 'LAESNM,',
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
-   NPRINTLEV           => '3,',
+   NPRINTLEV           => '1,',
  },
 );
 

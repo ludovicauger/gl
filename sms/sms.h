@@ -47,7 +47,7 @@ EndOnERR
 trap ERROR 0
 trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
 trap '{ echo "CPU time exceeded"; ERROR XCPU; }' XCPU
-set -ex
+set -e
 
 smsinit $killcmd || { ERROR; exit 1; }
 cat << EndDoc

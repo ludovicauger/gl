@@ -1,7 +1,5 @@
 #!/bin/bash
 
- set -x 
-
 . header.sh
 . functions.ksh
 . include.ass

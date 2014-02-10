@@ -227,7 +227,7 @@
   'NFPOS' => 'NFPOS',
   'LTWOTL' => '.TRUE.,',
   'NFRDHFD' => '1,',
-  'NFRGDI' => '1,',
+  'NFRGDI' => '15,',
   'NFRHIS' => '1,',
   'NFRISP' => '2,',
   'NFRSDI' => '15,',

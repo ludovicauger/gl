@@ -191,7 +191,7 @@ IF (YDVARS%LLWRT .AND. (.NOT. YDVARS%LLSTOP)) THEN
 
         CALL FAITOU_MT (YDVARS%YLFA, IERR, IUNIT, .TRUE.,                 &
                       & TRIM(YDVARS%CLDIR)//'/'//TRIM(YDVARS%CFILENAME), &
-                      & 'UNKNOWN', .TRUE., .TRUE., 1_JPIM, 1_JPIM, INBARI, CLNC)
+                      & 'UNKNOWN', .TRUE., .FALSE., 1_JPIM, 1_JPIM, INBARI, CLNC)
  
         YDVARS%LLFOPEN (IDOM) = .TRUE.
 

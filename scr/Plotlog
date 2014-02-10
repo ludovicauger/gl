@@ -1,9 +1,6 @@
 #!/bin/bash
 
-set -x 
-
 trap "rm -f $EXTRARCH/WebgraF/.webgraf_lock" 0
-
 
 #
 # Plotlog, the main driver for parsing of IFS logfiles

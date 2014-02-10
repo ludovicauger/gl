@@ -232,8 +232,6 @@ EOH
 ulimit -S -s unlimited || ulimit -s
 ulimit -S -m unlimited || ulimit -m
 ulimit -S -d unlimited || ulimit -d
-
-ulimit -a
 EOH
 
    return $lines;
