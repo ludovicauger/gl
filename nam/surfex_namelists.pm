@@ -104,6 +104,7 @@
    LEXTRAP_WG    => '.TRUE.,',
    LEXTRAP_WGI   => '.TRUE.,',
    LEXTRAP_SN    => '.TRUE.,',
+   NDIM_EXTRAP   => '20,',
  },
  NAM_PREP_ISBA_SNOW=>{
    LSWEMAX       => '.TRUE.,',

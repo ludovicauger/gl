@@ -89,6 +89,8 @@ LOGICAL           :: LEXTRAP_WG     ! extrapolate WG points where LSM < 0.5 (buf
 LOGICAL           :: LEXTRAP_WGI    ! extrapolate WGI points where LSM < 0.5 (buffer only) 
 LOGICAL           :: LEXTRAP_SN     ! extrapolate SNOW (SWE/depth) points where LSM < 0.5 (buffer only) 
 
+INTEGER           :: NDIM_EXTRAP    ! Size of search domain for extrapolation
+
 END MODULE MODD_PREP_ISBA
 
 
