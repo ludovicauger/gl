@@ -44,6 +44,11 @@ if ls $HM_WD/sms; then rsync -va $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
 . include.ass
 perl -S CheckOptions.pl
 
+# Check options for individual ensemble members if relevant
+if [ $ENSSIZE -gt 0 ]; then
+   perl -S CheckMemberOptions.pl || exit
+fi
+
 # Get the updated environment variables
 . sms/config_updated.h
 
