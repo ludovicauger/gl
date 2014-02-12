@@ -1,4 +1,4 @@
-SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
+SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
  & PNVANG,PZEANG,KCOEF,&
  & PPRESH5,PTF5,PQF5,&
  & PLS5,PCI5,PPS5,PTS5,PT2M5,PQ2M5,PCTOP5,PCAMT5,PO3F5,YDGOM)  
@@ -18,7 +18,7 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 
 !        CALL HRADP_ML(...)
 
-!        Where KIND    = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
+!        Where KMODE   = Mode of call, 1=SCREEN, 2=FWD, 3=TL, 4=AD
 !              KDLEN   = First dimension (Number of observations)
 !              KLEN    = Actual number of observations
 !              KSET    = Number (numero) of the obs set to be treated
@@ -54,29 +54,33 @@ SUBROUTINE HRADP_ML(KIND,KDLEN,KLEN,KSET,&
 !     N. Bormann  20071215 : Renamed and revamped for RTTOV-9
 !     J. Hague    21-Mar-2011: YDGOM Derived type added
 !     V. Guidard  20110824 : Add O3 preparation for MF
+!     C. Lupu     22-Nov-2011: Add Met-9 cloud sink variable 
+!     B. Ruston   28Oct2011: Correct Tskin sink variable for radiometers
+!     A. Geer     26-Mar-2012 GOM modernisation
+!     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
+!     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
+!     LF Meunier  14-Nov-2013: Ts control variable bg error becomes sensor specific
+!     LF Meunier  28-Avr-2014: Fix uninitialized variable
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1
-USE YOMCT0B  , ONLY : LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF, LOBSC1
 USE YOMCMA   , ONLY : NRESUPD
-USE GOMS_MIX , ONLY : TYPE_GOMALL
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDIMO  , ONLY : NLSAT
-USE YOMTVRAD , ONLY : SATGRP_TABLE,TOVSCVX  ,&
- & TOVSCVX5 ,TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,&
- & SATOBGRP_TABLE, O3CLRT, RADPRE
-USE YOMVAR   , ONLY : LTOVSCV  ,NUPTRA, LCLDSINK , CTOPBGE , CAMTBGE
-USE YOMCOCTP , ONLY : NGTHRB   , NSATOB
+USE GOM_MOD  , ONLY : TYPE_GOM, GOM_IS_INTERPOLATED, GID
+USE YOMDIMV  , ONLY : NFLEVG
+USE SATS_MIX , ONLY : NLSAT
+USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX5 ,TVTSBGE_LAND, &
+ & TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE, MSENSOR_MSG, O3CLRT, RADPRE
+USE YOMVAR   , ONLY : LTOVSCV, NUPTRA, LCLDSINK, CTOPBGE, CAMTBGE
+USE YOMCOCTP , ONLY : NGTHRB, NSATOB
 USE YOMOBSET , ONLY : MTYPOB
-USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
+USE YOM_YGFL , ONLY : NGRG,YGRG
 USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
@@ -93,23 +97,22 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS5(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M5(KDLEN),PCTOP5(KDLEN),PCAMT5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO3F5(KDLEN,0:NFLEVG)
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOM) ,INTENT(IN) :: YDGOM
 
 INTEGER(KIND=JPIM) :: IOBSTYPE,ICDTYP_TOVS,IGRP,ISERIES
-INTEGER(KIND=JPIM) :: IPOSM
-INTEGER(KIND=JPIM) :: JOBS, JLEV, JLEV2, JLEVTOP
+INTEGER(KIND=JPIM) :: ISENSOR, ICOUNT, IRSTA(4), ITOV
+INTEGER(KIND=JPIM) :: JOBS, JLEV, JLEV2, JLEVTOP,JGRG,IND_GO3
 REAL(KIND=JPRB) :: ZTSER,ZRCIMIN
 LOGICAL :: LLRAD1C,LLSATOB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "hsatang.intfb.h"
+#include "ngersta.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -131,9 +134,18 @@ ELSE
   ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
   ISERIES     = SATGRP_TABLE(IGRP)%rtseries
   KCOEF       = SATGRP_TABLE(IGRP)%rtcoef_pos
+  ISENSOR     = SATGRP_TABLE(IGRP)%sensor
 ENDIF
 
 LLRAD1C = ICDTYP_TOVS == NGTHRB 
+
+!Switch for MACC O3
+IND_GO3=-1 !LFM: IND_GO3 shouldn't be left uninitialized !!!
+IF(NGRG > 0 ) THEN
+  DO JGRG=1,NGRG
+    IF(TRIM(YGRG(JGRG)%CNAME) =='GO3') IND_GO3=JGRG
+  ENDDO
+ENDIF
 
 !*          1.1   Compute satellite nadir and viewing angles.
 CALL HSATANG(KDLEN,KLEN,IOBSTYPE,ISERIES,ICDTYP_TOVS,IGRP,PNVANG,PZEANG)
@@ -143,29 +155,30 @@ IF(LTOVSCV .AND. LLRAD1C) THEN
 !OCL NOVREC
   DO JOBS = 1,KLEN
     IF(LOBSC1) THEN
-      IF(NUPTRA /= NRESUPD) &
-       & SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+1))=PTS5(JOBS)  
       IF(NUPTRA == 0) THEN
-        IF(PCI5(JOBS) > ZRCIMIN) THEN
-          ZTSER=TVTSBGE_SEA+PCI5(JOBS)*(TVTSBGE_ICE-TVTSBGE_SEA)
-        ELSE
-          ZTSER=TVTSBGE_SEA+PLS5(JOBS)*(TVTSBGE_LAND-TVTSBGE_SEA)
+        IF (KMODE == 1) THEN ! When called from HRETR: skintemp_1 is not
+                            ! initialize yet
+          SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = PTS5(JOBS) ! store 1st model trajectory tskin
+        ELSE ! Called from HOP. skintemp_1 was initialized in HRETR (possibly
+             ! with a retrieved Ts)
+          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
         ENDIF
+        ZTSER=TVTSBGE_SEA(ISENSOR) + &
+            & PLS5(JOBS)*(TVTSBGE_LAND(ISENSOR)-TVTSBGE_SEA(ISENSOR)) + &
+            & PCI5(JOBS)*(TVTSBGE_ICE(ISENSOR)-TVTSBGE_SEA(ISENSOR))
         SATHDR(JOBS,MDB_SKINTEMPER_AT_RADIANCE)=ZTSER
       ELSE
-        PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
+        CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),ICOUNT,IRSTA)
+        IF ( ((IRSTA(2) + IRSTA(3) + IRSTA(4)) == 0)  .AND.  (IRSTA(1) == 1) ) THEN  ! datum status is active 
+          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+1)) ! sucessive loops use previously updated tskin
+        ELSE
+          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) ! non-active data use tskin from 1st trajectory
+        ENDIF
       ENDIF
-    ELSEIF(LOBSREF) THEN
-      PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
     ELSE
-      IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-      IF((LTLINT .AND. LOBSTL) .OR. KIND == 4) THEN
-        PTS5(JOBS) = TOVSCVX5(IPOSM,1)
-      ELSE
-        PTS5(JOBS) = TOVSCVX(IPOSM,1)
-      ENDIF
+      ITOV = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+      PTS5(JOBS) = TOVSCVX5(ITOV,1)
     ENDIF
-    IF(KIND /= 4) SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))=PTS5(JOBS)
   ENDDO
 ENDIF
 
@@ -176,7 +189,7 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
   DO JOBS = 1,KLEN
     IF(LOBSC1) THEN
       IF(NUPTRA == 0) THEN
-       IF(KIND == 1) THEN  ! when called by HRETR   
+       IF(KMODE == 1) THEN  ! when called by HRETR   
         ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)=1050.0_JPRB !no active estimates available yet   
         ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)= 0.0_JPRB !no active estimates available yet   
         ROBSU(JOBS,MDB_CTOPER_AT_CLOUD_SINK)=CTOPBGE 
@@ -185,7 +198,9 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
         PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)
        ELSE                 ! when called by HOP
         IF(SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)>=0.0_JPRB .AND. &
-         & SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)<=0.99_JPRB) THEN
+         & SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)<=0.99_JPRB .AND. &
+         & (ISENSOR /= MSENSOR_MSG .OR. (ISENSOR==MSENSOR_MSG .AND. &
+         & SATHDR(JOBS, MDB_ASR_PCLOUDY_HIGH)/=101))) THEN
           ! active value but not overcast use clear system
           ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)= 555.0_JPRB                             
           ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)= 0.0_JPRB                                
@@ -201,9 +216,8 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
           ROBSU(JOBS,MDB_CTOPER_AT_CLOUD_SINK)=CTOPBGE       
           ROBSU(JOBS,MDB_CAMTER_AT_CLOUD_SINK)=CAMTBGE 
           PCTOP5(JOBS)=  ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)
-          PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)    
-          PCTOP5(JOBS)= MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure     
-        ELSE 
+          PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)        
+        ELSE         
           ! no active value use clear system   
           ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)= 555.0_JPRB
           ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)= 0.0_JPRB
@@ -216,18 +230,17 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
       ELSE
         PCTOP5(JOBS)=  ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)
         PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)
-        PCTOP5(JOBS)=  MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure
       ENDIF
       IF(NUPTRA /= NRESUPD) THEN
         ROBSU(JOBS,MDB_CTOP_AT_CLOUD_SINK(NUPTRA+1))=PCTOP5(JOBS)
         ROBSU(JOBS,MDB_CAMT_AT_CLOUD_SINK(NUPTRA+1))=PCAMT5(JOBS)
       ENDIF
     ELSE
-      IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-        PCTOP5(JOBS)=TOVSCVX5(IPOSM,2)
-        PCAMT5(JOBS)=TOVSCVX5(IPOSM,3)
+      ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+        PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
+        PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
     ENDIF
-    IF(KIND /= 4) THEN
+    IF(KMODE /= 4) THEN
       ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)=PCTOP5(JOBS)                
       ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)=PCAMT5(JOBS)                   
     ENDIF
@@ -236,8 +249,7 @@ ENDIF
 
 
 !*          1.3   Replace ozone with climate, if not avalable as model field.
-
-IF(.NOT.YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MO3)) THEN
+IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
   IF (LECMWF) THEN
     CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
   ELSE
@@ -246,7 +258,7 @@ IF(.NOT.YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MO3)) THEN
       DO JLEV = 1, NFLEVG
         IF (PPRESH5(JOBS,JLEV) <= RADPRE(1)) THEN
           PO3F5(JOBS,JLEV) = O3CLRT(1)
-        ELSE IF (PPRESH5(JOBS,JLEV) > RADPRE(NLSAT)) THEN
+        ELSEIF (PPRESH5(JOBS,JLEV) > RADPRE(NLSAT)) THEN
           PO3F5(JOBS,JLEV) = O3CLRT(NLSAT)
         ELSE
           JLEVTOP=1
@@ -275,4 +287,7 @@ PPS5(1:KLEN)=PPRESH5(1:KLEN,NFLEVG)
 
 
 IF (LHOOK) CALL DR_HOOK('HRADP_ML',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HRADP_ML

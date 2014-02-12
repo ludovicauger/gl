@@ -77,12 +77,13 @@ SUBROUTINE EINCLI1
 !                     due to Bf for map factor addressing on multiproc
 !      S. Ivatek-Sahdan : 06-07-06 map factor for ELISLAP just for (C+I)
 !      K.Essaouini  Jan. 2010 : Add envelop if orography read from a PGD file (LIPGD)
+!      A. Bogatchev 12-04-2013 YRVAB => YOMVERT
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMDIM   , ONLY : NBZONY   ,NBZONX
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,LIPGD   ,&
@@ -90,17 +91,19 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
  & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY   ,SMANQ
 USE YEMCLI   , ONLY : NJLCLI1  ,NJLCLI2
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
- & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NMSMAX   ,&
+ & NDLON    ,NDLUNG   ,NDLUXG  ,NMSMAX   ,&
  & NSMAX    ,NSEFRE   ,NSPEC2G
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT   ,NTSTAGP
+USE YOMGEM   , ONLY : NGPTOT   ,NTSTAGP
+USE YOMVERT  , ONLY : YRVAB 
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,&
  & ELAT1    ,ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,&
  & EDELX    ,EDELY    ,ELX      ,ELY      ,EXWN     ,&
  & EYWN     ,LMAP     ,LMRT
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XREV
-USE YOMOP    , ONLY : NCADFORM
+USE YOMOPH   , ONLY : NCADFORM
 USE YOMGC    , ONLY : YRGSGEOM_NB
 
 !----------------------------------------------------------------------
@@ -837,8 +840,8 @@ INIP(3) = NDLUNG
 INIP(4) = NDLUXG
 INIP(5) = NDGUNG
 INIP(6) = NDGUXG
-INIP(7) = NBZONX
-INIP(8) = NBZONY
+INIP(7) = NBZONL
+INIP(8) = NBZONG
 
 CALL FACADE (CLNOMC,ITYPTR,0.0_JPRB,0.0_JPRB,0.0_JPRB,ZCODIL,&
  & ITRONC,NDGLG,NDLON,INIP(1),INOZPA(1),ZSINLA(1),&

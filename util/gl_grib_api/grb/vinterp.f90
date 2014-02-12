@@ -1,5 +1,7 @@
-SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
-                   allfld,inafull,inbfull,fiout)
+SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
+                   intpgeo,allfld,                    &
+                   outafull,outbfull,inafull,inbfull, &
+                   fiout)
 
  ! 
  ! Interpolate model level fields vertically
@@ -9,7 +11,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : afull,bfull,mlevkey,printlev
+ USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -21,6 +23,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  TYPE(geometry),           INTENT(INOUT) :: intpgeo
  REAL(KIND=jprb), TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
  REAL(KIND=jprb),          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
+ REAL(KIND=jprb),          INTENT(IN   ) :: outafull(intpgeo%nlev),outbfull(intpgeo%nlev)
  REAL(KIND=jprb),          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
 
  ! Local
@@ -48,7 +51,9 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
          psprel(:,:),  &
           fi500(:,:)
 
- TYPE(grib_api_key)  :: key
+ TYPE(grib_api_key)  :: key,fikey
+
+ CHARACTER(LEN=20) :: clevtype
 
  ! ---------------------------------------------------------------------------
 
@@ -62,36 +67,39 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
          fi500(intpgeo%nlon,intpgeo%nlat),STAT=ierr)
 
  IF ( ierr /= 0 ) THEN
-    WRITE(6,*)'Could no allocate enough memory in vinterp'
+    WRITE(6,*)'Could not allocate enough memory in vinterp'
     CALL abort
  ENDIF
 
+ IF ( nplev > 0 ) THEN
+   clevtype = 'isobaricInhPa'
+ ELSE
+   clevtype = 'hybrid'
+ ENDIF
+
  !
- ! Set pointer to model level fields
+ ! Set pointer to the multi level fields
  !
 
  key=readkey(1)
 
- key%levtype = 'hybrid'
+ key%levtype = TRIM(clevtype)
  key%level   = 1
 
  key%shortname = 't'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  tin => allfld(:,:,key%pos:key%pos+nlevin-1)
-   
+
  key%shortname = 'u'
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  uin => allfld(:,:,key%pos:key%pos+nlevin-1)
    
  key%shortname = 'v'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  vin => allfld(:,:,key%pos:key%pos+nlevin-1)
    
  key%shortname = 'q'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  qin => allfld(:,:,key%pos:key%pos+nlevin-1)
 
 
@@ -118,7 +126,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
        key%shortname = mlevkey(ii)%shortname
        key%pid       = mlevkey(ii)%pid
        key%level     = 1
-       key%levtype   = 'hybrid'
+       key%levtype   = TRIM(clevtype)
        CALL soft_check_key(key,readkey,nreadkey)
        IF (key%pos == -1 ) CALL ABORT
 
@@ -156,8 +164,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  key%faname= 'SURFPRESSION'
   
- CALL soft_check_key_name(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
 
  psin =>  allfld(:,:,key%pos)
  ii_ps = key%pos
@@ -165,18 +172,27 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ! Make sure pressure is not logarithmic
  IF ( MAXVAL(psin) < 100._jprb ) psin = EXP(psin)
 
- key%faname = 'SPECSURFGEOPOTEN'
- CALL soft_check_key_name(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ fikey=key
+ fikey%faname = 'SPECSURFGEOPOTEN'
+ CALL soft_check_key_name(fikey,readkey,nreadkey,.TRUE.)
 
- fiin =>  allfld(:,:,key%pos)
- ii_geo = key%pos
+ fiin =>  allfld(:,:,fikey%pos)
+ ii_geo = fikey%pos
 
  !
  ! Interpolate
  !
 
  CALL tabdef
+
+ !
+ ! In case of perturbed fields, make a special check on specific humidity
+ !
+ IF (lpert) THEN
+    WRITE(6,*)'Control of specific humidity perturbations'
+    CALL limit_rh(intpgeo%nlon,intpgeo%nlat,nlevin, &
+         inafull,inbfull,psin,tin,qin)
+ ENDIF
 
  WRITE(6,*)'Interpolate between:',nlevin,'and',intpgeo%nlev,'levels'
 
@@ -187,7 +203,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
              tin,uin,vin,qin,                             &
              mlev_scain,                                  &
              intpgeo%nlev,                                &
-             afull(1:intpgeo%nlev),bfull(1:intpgeo%nlev), &
+             outafull,outbfull,                           &
              fiout,psout,                                 &
              tout,uout,vout,qout,                         &
              mlev_scaout,                                 &
@@ -199,27 +215,24 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ! main array
  !
 
- key%levtype = 'hybrid'
- key%level = 1
+ key%levtype = TRIM(clevtype)
+ key%level   = 1
+ key%tri     = readkey(ii_ps)%tri
 
  key%shortname = 't'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = tout
    
  key%shortname = 'u'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = uout
  
  key%shortname = 'v'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = vout
 
  key%shortname = 'q'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = qout
     
  !
@@ -234,7 +247,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
        key%shortname = mlevkey(ii)%shortname
        key%pid       = mlevkey(ii)%pid
        key%level     = 1
-       key%levtype   = 'hybrid'
+       key%levtype   = TRIM(clevtype)
        CALL soft_check_key(key,readkey,nreadkey)
        IF (key%pos == -1 ) CALL ABORT
 

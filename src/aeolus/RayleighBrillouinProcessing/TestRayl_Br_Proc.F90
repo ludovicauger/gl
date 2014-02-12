@@ -32,7 +32,8 @@ program Test_Rayl_Br_Proc
                                          Unload_Rayl_Brill_Tables
 
   USE Numerics,      only: r8_,missing_indicator_real_r8
-  USE ErrorHandler,  only: no_error, program_abort
+  USE ErrorHandler,  only: no_error
+  USE Logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none

@@ -30,11 +30,9 @@ INTEGER(KIND=JPIM), intent(out) :: kerror_code
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "allocate_msg.h"
 #include "memory_usage.h"
 #include "print_wtfuncs.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: i, j, k
 INTEGER(KIND=JPIM) :: log_io

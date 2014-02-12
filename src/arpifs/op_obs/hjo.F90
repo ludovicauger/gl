@@ -61,8 +61,10 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !                               + fg2big for ambiguous components bodies only, base 37t1_bf.02/37t1_r3b.05
 !     C.Payan MF      23/11/11 : Different specified errors on wind-components supported in Jo computation
 !                               (IADD formulation change), base 37t1_bf.04 and 38_main
+!      03-Jan-2012   A. Geer         New obstype for all-sky satellite radiances
 !     C.Payan MF      16/01/12 : Still some modifications in scatt winds flagging part (bf + extension 
 !                               LSCATT_UPWDFLAG), base 37t1_bf.04 and 38_main
+!      28-Aug-2012   C. Payan  : 38t1 and 38r2 merging
 !     End Modifications
 !  -----------------------------------------------------------------------------
 
@@ -72,7 +74,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1 ,LSCREEN
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,NGTHRB   ,NSATEM   ,&
+USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,&
+ & NGTHRB   ,NSATEM   , NALLSKY, &
  & MSQBYCTP ,NSATOB  ,NSCAT5   ,NSCAT6   ,NLIMB  ,NSSMI, NTCWC
 USE YOMCOSJO , ONLY : LQSCATT  ,LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJOADJ, &
@@ -87,6 +90,7 @@ USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LTARGDROP ,NSCAWSOLMAX
+USE ENKF_MIX , ONLY : LENKF
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
@@ -129,7 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cmoctmap.intfb.h"
 #include "setran.intfb.h"
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
@@ -159,7 +163,7 @@ ZSIGNVAL(:,:)=1.0_JPRB
 !                 deferred until all time slots are available.
 !      This is done by storing PHOFX for later use, then setting PHOFX=RMDI
 
-IF(LTC .AND. NTCOBS_L /= 0 .AND. &
+IF(LTC .AND. NTCOBS_L /= 0 .AND. (.NOT. LTESTADJH) .AND. &
    & (KOBSTYPE == NSYNOP .OR. KOBSTYPE == NDRIBU)) THEN  
 
 !*!OCL NOVREC
@@ -215,6 +219,32 @@ IF(LOBSC1 .AND. KSCAN==1) THEN
     ELSEIF(KOBSTYPE == NTEMP .AND. KCDTYP(JOBS) == NTDROP .AND. &
        & IIVAR == NVAR_U) THEN  
       IF(LTARGDROP) ZA=ZA/10000000.
+    ENDIF
+    IF (LENKF) THEN
+      LLHUBERQC=LHUBERMINQC(IIVAR,KOBSTYPE)
+      IF(LLHUBERQC) THEN
+!!$        ZABSDEP=SQRT(2.0_JPRB*ZFJON)
+!!$        ZSIGN=ZSIGNVAL(JOBS,JBODY)
+        ZPRES=ROBODY(IBODY,MDBPPP)
+        IF (ZPRES /= RMDI) THEN
+          IF (ZPRES>85000.) THEN
+            ILEVTYPE=3
+          ELSEIF (ZPRES>10000.) THEN
+            ILEVTYPE=2
+          ELSE
+            ILEVTYPE=1
+          ENDIF
+        ELSE
+          ILEVTYPE=3
+        ENDIF
+        IOBSTYPE=KOBSTYPE
+        ICDTYP=KCDTYP(JOBS)
+        CALL CMOCTMAP('CODETOSQ',NULOUT,IOBSTYPE,ICDTYP,IOBT,ICDT)
+        ZHUBERLEFT=RHUBERLEFT(IIVAR,ICDT,IOBT,ILEVTYPE)
+        ZHUBERRIGHT=RHUBERRIGHT(IIVAR,ICDT,IOBT,ILEVTYPE)
+        ZA = -ZHUBERRIGHT
+        ZL = -ZHUBERLEFT 
+      ENDIF
     ENDIF
 
     ROBODY(IBODY,MDB_QC_A)=ZA
@@ -292,8 +322,8 @@ IF ( KOBSTYPE==NSCATT ) THEN
   LLFLAG_DEPAR=LLFIN.OR.LLSCATT_UPWDFLAG
   IF ( (LSCREEN .OR. LLFLAG_DEPAR) .AND. KSCAN==1 ) THEN
   ! screening OR minim(3DVar)/last traj(4DVar) OR at each updating traj
-    IFLAG=10                   ! departure from first-guess (screening)
-    IF(LLFLAG_DEPAR)IFLAG=11   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
+    IFLAG=ND1EVENT%FG2BIG                      ! departure from first-guess (screening)
+    IF(LLFLAG_DEPAR)IFLAG=ND1EVENT%DEPAR2BIG   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
     ! ... current traj if LLSCATT_UPWDFLAG is set)
   
     INBSCAWSOL(:)=0
@@ -330,12 +360,12 @@ IF ( KOBSTYPE==NSCATT ) THEN
       ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing done in HQSCATT (pure quadratic 3dvar-minimization)
       IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
         IF(LSCREEN.OR.LLFLAG_DEPAR) &
-          &ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
+          &ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
         IF(LLFIN) &
           &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
       ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
       !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
-        ROBODY(IBODY,MDBDEV1) = ZCLEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
+        ROBODY(IBODY,MDBDEV1) = ZCLEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
       ENDIF
     ENDDO
   ENDIF
@@ -411,6 +441,7 @@ IF(LLITERQC) THEN
     LLU=IIVNM == NVNUMB(01).OR.IIVNM == NVNUMB(56).OR.IIVNM == NVNUMB(62)
 
     IF(LLVARQC .AND. ZFJOS(JOBS,JBODY) /= RMDI) THEN
+      LLHUBERQC=LHUBERMINQC(IIVAR,KOBSTYPE)
 
 !*          1.5.1 Get A and L.
       ZA=ROBODY(IBODY,MDB_QC_A)
@@ -631,7 +662,17 @@ IF(LLUPDVQC) THEN
     IIVAR=KVAR(JOBS,JBODY)
 
     IF(IIVAR == NMDI) CYCLE ! Fix for obscure problem
-    IF((LVARQC(IIVAR,KOBSTYPE) .OR. LHUBERMINQC(IIVAR,KOBSTYPE)) .AND. PHOFX(JOBS,JBODY) /= RMDI) THEN 
+
+    IF(IIVAR == NVAR_RAD .AND. (KCDTYP(JOBS) == NGTHRB &
+      &                    .OR. KCDTYP(JOBS) == NSSMI .OR.  KCDTYP(JOBS) == NTCWC)) THEN   ! 1C-Radiances
+      LLVARQC=LVARQC_RAD1C(KSENSOR)
+    ELSE
+      LLVARQC=LVARQC(IIVAR,KOBSTYPE)
+    ENDIF
+
+    LLHUBERQC=LHUBERMINQC(IIVAR,KOBSTYPE)
+
+    IF((LLVARQC .OR. LLHUBERQC) .AND. PHOFX(JOBS,JBODY) /= RMDI) THEN 
 !        1.6.1    Aposteriori probability of gross error = ZPGE.
       ZPGE=1.0_JPRB-ZQCW(JOBS,JBODY)
       ROBODY(IBODY,MDB_QC_PGE)=ZPGE
@@ -658,7 +699,7 @@ IF(LLUPDVQC) THEN
       ENDIF
 
 !        1.6.3    Set event to record that VarQC has been performed
-      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(27))
+      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%VARQC_PERFORMED)
     ELSE
       ROBODY(IBODY,MDB_QC_PGE)=RMDI
     ENDIF
@@ -713,7 +754,7 @@ DO JOBS=1,ILEN
     ENDIF
     
     IF(KOBSTYPE == NSATEM .OR. KOBSTYPE == NSATOB .OR. &
-       & KOBSTYPE == NLIMB .OR. KOBSTYPE == NSCATT) THEN
+       & KOBSTYPE == NLIMB .OR. KOBSTYPE == NALLSKY .OR. KOBSTYPE == NSCATT) THEN
       IGRP = MOD(MTYPOB(KSET)/100,100)
       ICTPSQ  = IGRP
     ELSE
@@ -780,4 +821,7 @@ IF (ALLOCATED(ZRANDOM)) DEALLOCATE(ZRANDOM)
 !$ CALL OML_UNSET_LOCK()
 
 IF (LHOOK) CALL DR_HOOK('HJO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HJO

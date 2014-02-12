@@ -1,6 +1,6 @@
 use POSIX ;
 require($ENV{'HM_LIB'}."/scr/Harmonie_domains.pm");
-require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
+require($ENV{'HM_LIB'}."/scr/utils.pm");
 
 #
 # Check consistency of choices in config_exp.h
@@ -20,18 +20,24 @@ for my $var ( sort keys %domain_props ) {
 # Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HM_LIB 
+                   SIMULATION_TYPE
                    DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF
-                   FCINT BDINT 
+                   FCINT BDINT
                    HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
-                   TFLAG OUTINT
+                   TFLAG SCHEDULER
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
-                   ENSMSEL
+                   ENSMSEL ENSINIPERT
                    TESTBED_LIST
+                   HWRITUPTIMES SWRITUPTIMES
+                   SURFEX_SEA_ICE
+                   SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
+                   SURFEX_DUMP_STATE_STEPS
+                   HH_LIST LL_LIST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -72,6 +78,28 @@ if ( not $dry ) {
 # 3.  check options
 # -----------------
 
+# Check validity/consistency of HH_LIST and LL_LIST
+my @cycles = &gen_list($HH_LIST,"%d");
+my @fclen = split(',',$LL_LIST);   #TODO: improve
+if ( scalar(@cycles) % scalar(@fclen) != 0 ) {
+   $error .= "The HH_LIST and LL_LIST lists have incompatible lengths!\n"
+       . "   HH_LIST has length: ".scalar(@cycles)."\n"
+       . "   LL_LIST  has length: ".scalar(@fclen)."\n\n";
+}
+if ( scalar(@cycles) > 1 ) {
+   $FCINT = $cycles[0] + 24 - $cycles[-1];
+   for (my $i=1; $i<=$#cycles; $i++) {
+      my $fcint = $cycles[$i] - $cycles[$i-1];
+      if ($fcint != $FCINT) {
+	 $error .= "The HH_LIST array does not give a fixed forecast interval FCINT!\n"
+	     . "   This is currently not allowed.\n\n";
+	 last;
+      }
+   }
+} else {
+   $FCINT = 24;
+}
+$ENV{FCINT} = $FCINT;
 
 #
 # Define physics options
@@ -100,6 +128,15 @@ if ( not $dry ) {
 
 );
 
+#
+# Check IFS LBCs
+#
+$dtg = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
+$playfile = $ENV{PLAYFILE} or $playfile="harmonie";
+if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
+($playfile eq "harmonie")) {
+  $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+};
 
 #
 # Check PHYSICS
@@ -136,6 +173,15 @@ if ( $HOST_SURFEX ne "yes"  && $HOST_MODEL eq "aro" ) {
   $error .= " HOST_MODEL=$HOST_MODEL does not have meaning without having SURFEX as surface model!\n";
 };
 
+# SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi
+if ( $SURFACE eq "surfex" && $SURFEX_LSELECT eq "yes"  && $SURFEX_OUTPUT_FORMAT eq "lfi" ) {
+  $error .= " SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi!\n";
+};
+
+# SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs
+if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
+  $error .= " SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs!\n";
+};
 
 #
 # Check DFI
@@ -143,10 +189,6 @@ if ( $HOST_SURFEX ne "yes"  && $HOST_MODEL eq "aro" ) {
 if ( $ANAATMO eq none && $DFI eq idfi ) {
   $error .= " IDFI is not meaningful with ANAATMO=none \n";
 }
-
-if ( $PHYSICS eq AROME && $DFI ne none ) {
-  $error .= " DFI does not work properly yet together with PHYSICS=AROME \n";
-};
 
 # Reject JB_ENS_MEMBER
    if ( exists $ENV{'JB_ENS_MEMBER'} ) {
@@ -161,17 +203,15 @@ if ( 3600 % $TSTEP != 0 ) {
   $error .= " The time step TSTEP should be a factor of one hour (3600 seconds) \n";
 };
 
-if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 )) {
-   $error .= " If minutly output with regular intervall is activated the time step TSTEP should be a factor of OUTINT * 60\n";
-} 
+if ( $SIMULATION_TYPE eq 'nwp' ) {
 
-#
-# Check upper air assimilation options
-#
+ #
+ # Check upper air assimilation options
+ #
 
-$bdcycle = &get_bdcycle ;
+ $bdcycle = &get_bdcycle ;
 
-if ( $ANAATMO =~ /VAR/ ) {
+ if ( $ANAATMO =~ /VAR/ ) {
    if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
       $error .= " Please set f_JBCV and f_JBBAL\n";
@@ -180,24 +220,24 @@ if ( $ANAATMO =~ /VAR/ ) {
    if ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
       $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle\n Assimilation cycle cannot be shorter than available boundary data frequency!\n";
    }
-} else {
+ } else {
    if ( $LSMIXBC eq 'yes' ) {
       $error .= " LSMIXBC=yes is not meaningful with ANAATMO=$ANAATMO\n";
    }
-}
+ }
 
-if ( $ANAATMO eq '4DVAR' ) {
-   if ( $FCINT != 6 ) {
-      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment\n";
+ if ( $ANAATMO eq '4DVAR' ) {
+   if ( $FCINT < 1 ) {
+       $error .= " 4D-Var only works for FCINT>=1 at the moment\n";
    }
-}
+ }
 
 
-#
-# Check surface assimilation options
-#
+ #
+ # Check surface assimilation options
+ #
 
-if ( $ANASURF =~ /CANARI/ ) {
+ if ( $ANASURF =~ /CANARI/ ) {
 
    if ( ( $ANASURF eq 'CANARI_OI_MAIN' || $ANASURF eq 'CANARI_EKF_SURFEX' ) && $SURFACE eq 'old_surface' ) {
       $error .= " ANASURF=CANARI_OI_MAIN has do be run together with SURFACE=surfex \n";
@@ -211,24 +251,67 @@ if ( $ANASURF =~ /CANARI/ ) {
       $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
    }
 
-} ;
+ } ;
 
-if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
+ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
   $error .= " ANASURF_MODE=both is not allowed for 3D-Var \n";  
-}
-if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
+ }
+ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
   $error .= " Sorry CANARI does not work yet for an analysis having forecast length equal zero :-( \n";
-}
+ }
 
 
-#
-# Check assimilation combinations options
-#
+ #
+ # Check assimilation combinations options together with EPS options
+ #
 
-if ( $ANAATMO eq 'none' and $ANASURF ne "none" ) {
-  $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
-}
+ if ( $ANAATMO eq 'none' and $ANASURF ne 'none' and $ENSINIPERT ne 'randb' ) {
+  if ( $ENSMSEL eq '' ) {
+    $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
+  } elsif ( $ENSINIPERT  !~ /bnd/ ) {
+    $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination if ENSINIPERT=$ENSINIPERT\n";
+  }
+ }
 
+
+ #
+ # Check that necessary first guess files are produced for continued runs
+ #
+ my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
+ my $dtgend = $ENV{DTGEND} || $ENV{DTG};
+ chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
+ if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
+  # Check HWRITUPTIMES
+  my $found = 0;
+  my $fac = $FCINT ;
+  if ( $TFLAG eq "min" ) { $fac = $FCINT * 3600 / $TSTEP ; }
+  for my $ll ( split(':',&gen_list($HWRITUPTIMES)) ) {
+    if ( $ll == $fac ) { $found = 1; last; }
+  }
+  if ( not $found ) {
+    $error .= " FCINT=$fac not found in HWRITUPTIMES, first guess will be missing at $dtgcont !\n";
+  }
+  # Check SWRITUPTIMES if necessary
+  if ( $SURFACE eq 'surfex' ) {
+    my $found = 0;
+    if ( $SURFEX_LSELECT eq "no" ) {
+     for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
+       if ( $ll == $fac ) { $found = 1; last; }
+     }
+     if ( not $found ) {
+       $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+     }
+    }
+  }
+ }
+
+} else {
+
+ if ( $SCHEDULER ne MSMS ) {
+   $error .= " SIMULATION_TYPE=$SIMULATION_TYPE does not yet work with SCHEDULER=$SCHEDULER \n";
+ }
+
+}# End check SIMULATION_TYPE
 
 #
 # Check verification options
@@ -323,12 +406,15 @@ if ( not $dry and $ensmbr < 0 ) {
   #
   # Update the sms/config_update.h file
   #
-  print CU "\n\n# Domain definitions for domain ".$DOMAIN."\n";
+  print CU "\n# Domain definitions for domain ".$DOMAIN."\n";
   for my $var ( sort keys %domain_props ) {
     print CU "export $var=".$domain_props{$var}."\n";
   }
 
-  print CU "\n\n# Other definitions for domain ".$DOMAIN."\n";
+  print CU "\n# Other definitions for domain ".$DOMAIN."\n";
+
+  # Default forecast interval
+  print CU "export FCINT=$FCINT\n";
 
   # Archive path
   print CU 'export ARCHIVE=$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/'."\n";
@@ -341,18 +427,25 @@ if ( not $dry and $ensmbr < 0 ) {
 
   # Expand and set EPS variables
   $ENSMSELX = `Ens_util.pl ENSMSEL $ENSMSEL` ;
- 
   print CU "export ENSMSELX=$ENSMSELX\n";
 
+  # Insert computation of forecast length
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) {
+     print CU 'LL=$( Update_LL )'."\n";
+  } else {
+     print CU 'LL=$( HH2LL.pl $HH $ENSMBR )'."\n";
+  }
+  print CU "export LL\n";
+
   #
-  # Manipulate LL if we are within the warmup period
+  # Overwrite LL if we are within the warmup period
   #
   $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
   $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
-  if ( $warmup gt 0 ) {
-    $warmup = $warmup * 24 ;
-    $dew    = `mandtg $dtg + $warmup`; chop $dew ;
-    print CU "if [ \$DTG -lt $dew ] ; then\n";   
+  if ( $warmup > 0 ) {
+    $warmup *= 24;
+    chomp($dew = qx(mandtg $dtg + $warmup));
+    print CU "if [ \$DTG -lt $dew ]; then\n";   
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
   }

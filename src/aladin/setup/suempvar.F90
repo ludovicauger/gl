@@ -36,12 +36,13 @@ SUBROUTINE SUEMPVAR
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETW
+USE YOMMP0    , ONLY : MYSETW
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRINTLEV ,NPRTRW    ,LOUTPUT
 USE YEMMP    , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&

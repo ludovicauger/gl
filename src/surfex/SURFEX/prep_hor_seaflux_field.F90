@@ -30,7 +30,9 @@ SUBROUTINE PREP_HOR_SEAFLUX_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,
 !
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, XLAT_OUT, XLON_OUT, &
                                 XX_OUT, XY_OUT, CMASK
-USE MODD_SEAFLUX_n,      ONLY : XSST
+USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, &
+                              XLAP, XLOP, XCOEF
+USE MODD_SEAFLUX_n,      ONLY : XSST, XSIC
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
 USE MODD_DATA_SEAFLUX_n, ONLY : LSST_DATA
 USE MODD_SEAFLUX_GRID_n, ONLY : XLAT, XLON
@@ -46,6 +48,7 @@ USE MODI_PREP_SEAFLUX_EXTERN
 USE MODI_PREP_SST_INIT
 !
 USE MODI_PREP_HOR_OCEAN_FIELDS
+
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -55,61 +58,73 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
-CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
-CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
-CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
+ CHARACTER(LEN=28),  INTENT(IN)  :: HATMFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
+ CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
-CHARACTER(LEN=28)             :: YFILE     ! name of file
-CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
-CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
+ CHARACTER(LEN=6)              :: YFILETYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILE     ! name of file
+ CHARACTER(LEN=6)              :: YFILEPGDTYPE ! type of input file
+ CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, POINTER, DIMENSION(:,:) :: ZFIELDIN  ! field to interpolate horizontally
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZFIELDOUT ! field interpolated   horizontally
-INTEGER                       :: ILUOUT    ! output listing logical unit
+INTEGER                           :: ILUOUT    ! output listing logical unit
 !
-LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL                           :: GUNIF     ! flag for prescribed uniform field
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+!REAL, POINTER     :: ZP(:,:)
+!REAL, ALLOCATABLE :: sdf(:,:)
+!INTEGER           :: i
 !-------------------------------------------------------------------------------------
 !
 !
 !*      1.     Reading of input file name and type
 !
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_SEAFLUX_FIELD',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-CALL READ_PREP_SEAFLUX_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
+ CALL READ_PREP_SEAFLUX_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,&
                             HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,ILUOUT,GUNIF)
-!
+
+IF( HSURF == 'SIC    ' ) THEN
+  WRITE(*,*) 'SWITCHING TO SIC FILE'
+  YFILETYPE = HATMFILETYPE
+  YFILE = HATMFILE
+ENDIF
+
 CMASK = 'SEA'
+WRITE(*,*) '|'//YFILETYPE//'|'
 !--------------------------------------------------------------------- ----------------
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
-IF (GUNIF) THEN
+IF (GUNIF .AND. HSURF /= 'SIC    ' ) THEN
   CALL PREP_SEAFLUX_UNIF(ILUOUT,HSURF,ZFIELDIN)
 ELSE IF (YFILETYPE=='GRIB  ') THEN
   CALL PREP_SEAFLUX_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
-ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') THEN        
+ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ' .OR. YFILETYPE=='FA    ') THEN        
    CALL PREP_SEAFLUX_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='BUFFER') THEN
    CALL PREP_SEAFLUX_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
 ELSE IF (YFILETYPE=='NETCDF') THEN
   CALL PREP_SEAFLUX_NETCDF(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
 ELSE
-  CALL ABOR1_SFX('PREP_HOR_SEAFLUX_FIELD: data file type not supported : '//YFILETYPE)
+  CALL ABOR1_SFX('PREP_HOR_SEAFLUX_FIELD: data file type not supported : |'//YFILETYPE//'|')
 END IF
 !
 !
 !*      4.     Horizontal interpolation
 !
 ALLOCATE(ZFIELDOUT(SIZE(XLAT),SIZE(ZFIELDIN,2)))
+
 !
-CALL HOR_INTERPOL(ILUOUT,ZFIELDIN,ZFIELDOUT)
+ CALL HOR_INTERPOL(ILUOUT,ZFIELDIN,ZFIELDOUT)
 !
 !*      5.     Return to historical variable
 !
@@ -126,14 +141,16 @@ SELECT CASE (HSURF)
   IF (LMERCATOR) THEN
     CALL PREP_HOR_OCEAN_FIELDS(HPROGRAM,HSURF,YFILE,YFILETYPE,ILUOUT,GUNIF)
   ENDIF
+ CASE('SIC    ')
+  IF( .NOT. ASSOCIATED(XSIC) ) ALLOCATE(XSIC(SIZE(ZFIELDOUT,1)))
+  XSIC(:) = ZFIELDOUT(:,1)
 END SELECT
 !
 !-------------------------------------------------------------------------------------
 !
 !*      6.     Deallocations
 !
-DEALLOCATE(ZFIELDIN )
-DEALLOCATE(ZFIELDOUT)
+DEALLOCATE(ZFIELDIN, ZFIELDOUT )
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_SEAFLUX_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

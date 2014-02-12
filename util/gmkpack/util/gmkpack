@@ -35,11 +35,13 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 #     0. Get this version of gmkpack
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.5.14/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.6.0/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
@@ -96,6 +98,9 @@ if [ "$GMK_OPT" ] ; then
 fi
 export GMK_OPT=$GMK_OPT_DF
 
+GMK_PACK_PREFIX=$PACK_PREFIX
+GMK_PACK_EXT=$PACK_EXT
+
 LIBFRT_DF=
 GMKMAIN=main
 if [ "$GMKFILE" ] ; then
@@ -107,6 +112,9 @@ if [ "$GMKFILE" ] ; then
     export LIBFRT_DF=$LIBFRT
   fi
 fi
+
+PACK_PREFIX=$GMK_PACK_PREFIX
+PACK_EXT=$GMK_PACK_EXT
 #
 RELEASE=
 RELATIVE_TARGET_PACK=
@@ -114,8 +122,6 @@ BRANCH=${GMKMAIN}
 VERSION=
 LIBFRT=$LIBFRT_DF
 LIBOPT=$GMK_OPT
-GMK_PACK_PREFIX=$PACK_PREFIX
-GMK_PACK_EXT=$PACK_EXT
 PROGRAMS=
 MODE=normal
 MAINPACK=
@@ -384,60 +390,12 @@ fi
 #
 export LIBFRT
 export ROOTPACK
-#
-#
+
 #-----------------------------------------------------------------------
-#
-#     6. Evaluate target pack name
-#        -------------------------
-#
-if [ "$RELATIVE_TARGET_PACK" ] ; then
-  OPTION_U="u"
-else
-  unset OPTION_U
-fi
-if [ "$RELATIVE_TARGET_PACK" ] && [ "$ROOTPACK" != "$HOMEPACK" ] ; then
-# Normal users provide -u option to nickname the pack 
-  LOCAL_TARGET_PACK=$RELATIVE_TARGET_PACK
-else
-# Main pack or no nickname
-# Default local pack name is based on the source pack:
-  if [ ! "$RELATIVE_TARGET_PACK" ] ; then
-    RELATIVE_TARGET_PACK=$BRANCH
-  fi
-  PREFIX=${RELEASE}_${RELATIVE_TARGET_PACK}
-  SUFFIX="${LIBFRT}.${LIBOPT}${PACK_EXT}"
-  if [ "$NEXT" = "  " ] || [ "$NEXT" = "++" ] ; then
-#   Find the last existing version
-    if [ $(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | wc -l) -eq 0 ] ; then
-#     No existing version, this one is the first :
-      VERSUS=01
-    else
-      VERSUS=$(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | cut -d"." -f2 | tail -1)
-      if [ "$NEXT" = "++" ] ; then
-        VERSUS=$(($VERSUS+1))
-        if [ $VERSUS -le 9 ] ; then
-          VERSUS="0${VERSUS}"
-        elif [ $VERSUS -gt 99 ] ; then
-          echo "Too much versions for this pack !!" >&2
-          \rm -rf $GMKWRKDIR
-          exit 1
-        fi
-      fi
-    fi 
-  else
-    VERSUS=$NEXT
-  fi
-  LOCAL_TARGET_PACK=${PREFIX}.${VERSUS}.${SUFFIX}
-fi
-#
-export TARGET_PACK=${HOMEPACK}/${LOCAL_TARGET_PACK}
-#
-#-----------------------------------------------------------------------
-#
+
 #     7. Evaluate source pack
 #        --------------------
-#
+
 if [ ! "$MAINPACK" ] ; then
   if [ $(\ls -1 $ROOTPACK | grep ^${RELEASE} | wc -l) -eq 0 ] ; then
     echo "Release ${RELEASE} does not exist for rootpack directory ${ROOTPACK}." >&2
@@ -525,7 +483,59 @@ if [ ! "$MAINPACK" ] ; then
     fi
   fi
 fi
-#
+
+#-----------------------------------------------------------------------
+
+#     6. Evaluate target pack name
+#        -------------------------
+
+if [ "$RELATIVE_TARGET_PACK" ] ; then
+  OPTION_U="u"
+else
+  unset OPTION_U
+fi
+if [ "$RELATIVE_TARGET_PACK" ] && [ "$ROOTPACK" != "$HOMEPACK" ] ; then
+# Normal users provide -u option to nickname the pack 
+  if [ "$GMK_USER_PACKNAME_STYLE" ] ; then
+    LOCAL_TARGET_PACK=$(eval echo ${GMK_USER_PACKNAME_STYLE})
+  else
+    LOCAL_TARGET_PACK=$RELATIVE_TARGET_PACK
+  fi
+else
+# Main pack or no nickname
+# Default local pack name is based on the source pack:
+  if [ ! "$RELATIVE_TARGET_PACK" ] ; then
+    RELATIVE_TARGET_PACK=$BRANCH
+  fi
+  PREFIX=${RELEASE}_${RELATIVE_TARGET_PACK}
+  SUFFIX="${LIBFRT}.${LIBOPT}${PACK_EXT}"
+  if [ "$NEXT" = "  " ] || [ "$NEXT" = "++" ] ; then
+#   Find the last existing version
+    if [ $(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | wc -l) -eq 0 ] ; then
+#     No existing version, this one is the first :
+      VERSUS=01
+    else
+      VERSUS=$(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | cut -d"." -f2 | tail -1)
+      if [ "$NEXT" = "++" ] ; then
+        VERSUS=$(($VERSUS+1))
+        if [ $VERSUS -le 9 ] ; then
+          VERSUS="0${VERSUS}"
+        elif [ $VERSUS -gt 99 ] ; then
+          echo "Too much versions for this pack !!" >&2
+          \rm -rf $GMKWRKDIR
+          exit 1
+        fi
+      fi
+    fi 
+  else
+    VERSUS=$NEXT
+  fi
+  LOCAL_TARGET_PACK=${PREFIX}.${VERSUS}.${SUFFIX}
+fi
+export TARGET_PACK=${HOMEPACK}/${LOCAL_TARGET_PACK}
+
+#-----------------------------------------------------------------------
+
 if [ "$MAINPACK" ] ; then
   SOURCE_PACK=$TARGET_PACK
   RELATIVE_SOURCE_PACK=$LOCAL_TARGET_PACK
@@ -538,6 +548,7 @@ if [ -f $SOURCE_PACK/$GMKSRC/$GMKMAIN/gmak.pl ] ; then
 else
   GCO=gmkpack
 fi
+
 #-----------------------------------------------------------------------
 #
 #     8. Make target pack
@@ -808,6 +819,12 @@ if [ "$MODE" = "normal" ] ; then
     Text="$Text -l $LIBFRT -o $LIBOPT"
     if [ "$PROGSYS" ] ; then
       Text="$Text -s"
+    fi
+    if [ "$PACK_PREFIX" ] ; then
+      Text="$Text -g $PACK_PREFIX"
+    fi
+    if [ "$PACK_EXT" ] ; then
+      Text="$Text -e $PACK_EXT"
     fi
     if [ "$PROGRAMS" ] ; then
       Text="$Text -p $PROGRAMS"
@@ -1394,12 +1411,28 @@ echo "# ----------------------------------------------" | tee -a $ICS_SYS >> $IC
 ICS_LIST_DEFAULT=yes
 echo "export ICS_LIST=$ICS_LIST_DEFAULT" | tee -a $ICS_SYS >> $ICS
 echo "#" >> $ICS
-echo "# Norms checker severity :"                 >> $ICS
-echo "# ----------------------  "                 >> $ICS
-echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
-echo "# ICS_NC_SUPPRESS = \"MESS-n:MESS-m\" : suppressed messages" >> $ICS
-echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
-echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/arp/suppress_message)\"" >> $ICS
+echo "# Compilation timing report:"                 >> $ICS
+echo "# ------------------------- "                 >> $ICS
+echo "# ICS_TIMING_REPORT = 0 (No report) = N (N most time consuming files)" >> $ICS
+echo "export ICS_TIMING_REPORT=0" >> $ICS
+echo "#" >> $ICS
+if [ "$GMK_NORMS_CHECKER" != "2003" ] ; then
+  echo "# Norms checker 2011 severity :"                 >> $ICS
+  echo "# ---------------------------  "                 >> $ICS
+  echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
+  echo "# ICS_NC_SUPPRESS = \"section.item:section.item\" : suppressed messages" >> $ICS
+  echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
+  echo "export ICS_NC_SUPPRESS=\"\"" >> $ICS
+  echo "export WHITELIST=$WHITELIST" >> $ICS
+  echo "export GEN_WHITELIST=0" >> $ICS
+else
+  echo "# Norms checker severity :"                 >> $ICS
+  echo "# ----------------------  "                 >> $ICS
+  echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
+  echo "# ICS_NC_SUPPRESS = \"MESS-n:MESS-m\" : suppressed messages" >> $ICS
+  echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
+  echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/arp/suppress_message)\"" >> $ICS
+fi
 echo "#" | tee -a $ICS_SYS >> $ICS
 echo "# Do you want to output the load map(s) ? (yes/no)" | tee -a $ICS_SYS >> $ICS
 echo "# -------------------------------------" | tee -a $ICS_SYS >> $ICS

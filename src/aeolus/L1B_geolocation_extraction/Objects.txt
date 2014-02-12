@@ -1,0 +1,3 @@
+DEP_L1B_DATA_EXTRACTION = ../L1B_geolocation_extraction/
+OBJECTS_L1B_DATA_EXTRACTION = \
+   $(DEP_L1B_DATA_EXTRACTION)l1b_data_extraction.o

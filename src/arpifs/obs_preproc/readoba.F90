@@ -28,22 +28,20 @@ SUBROUTINE READOBA
 !        P.Marguinaud  07/11/12 : Fix uninitialized variable
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCOCTP
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LSCREEN  ,LCANARI
-USE YOMCT0B, ONLY : LECMWF
-USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
- & MOBDD2   ,COBDD1   ,COBDD2  
+USE YOMCT0   , ONLY : LECMWF, NPROC, NPRINTLEV, LALLOPR, LSCREEN, LCANARI
+USE YOMOBA   , ONLY : ROBDD1, ROBDD2, MOBDD1, MOBDD2, COBDD1, COBDD2  
 USE YOMCMDDR
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDB
-USE YOMCMA   , ONLY : LECFIO   ,NRESUPD
+USE YOMCMA   , ONLY : LECFIO, NRESUPD
 USE MPL_MODULE
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
+USE YOMGRIB  , ONLY : NENSFNB
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
@@ -53,8 +51,7 @@ INTEGER(KIND=JPIM) :: IRET,ILENDDRS
 INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
 character(len=20) ::  CL_dbname, CL_dbmode
-logical, save :: LLflpcheck = .FALSE.
-logical, save :: LLfirst_time = .TRUE.
+character(len=200) ::  CL_member
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=1) ::  CL_print_ddrs
 INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
@@ -69,7 +66,6 @@ logical :: LL_ecmwf
 logical :: LLfintraj_ECMA, LLsink
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -80,7 +76,6 @@ INTERFACE
 #include "matchupdb.h"
 #include "grid_nearest.h"
 #include "distribute_odb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "convddr.intfb.h"
@@ -94,9 +89,14 @@ IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
 LL_ecmwf = .TRUE.
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
-CALL getenv('ODB_CMA', CL_dbname)
+CALL ec_getenv('NENSFNB', CL_member)
+NENSFNB=0
+if (CL_member /= ' ') then
+  read(CL_member,*) NENSFNB
+endif
+CALL ec_getenv('ODB_CMA', CL_dbname)
 if (CL_dbname /= ' ') then
-  CALL getenv('ODB_CMA_MODE', CL_dbmode)
+  call ec_getenv('ODB_CMA_MODE', CL_dbmode)
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
   if (ANY(LMKCMARPL) .and. LRPLSWAPOUT .and. &
@@ -115,7 +115,8 @@ if (CL_dbname /= ' ') then
   endif
 
   inmxupd = info(2)
-  if (LECMWF .and. .not. LLSCREEN .and. CL_dbname == 'CCMA') then
+!  write(0,*) 'READOBA LECMWF = ', LECMWF, ' LLSCREEN = ', LLSCREEN, ' CL_dbname = ', trim(CL_dbname), LMONITOR_OBSTATFC
+  if (LECMWF .and. .not. LLSCREEN .and. CL_dbname == 'CCMA' .OR. LMONITOR_OBSTATFC) then
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
     CALL GSTATS(1778,0)
     call grid_nearest(.FALSE.) !LDtransform = .FALSE. 
@@ -149,23 +150,25 @@ if (CL_dbname /= ' ') then
       CALL GSTATS(1791,1)
     endif
   
-   imxupd = -1
-    CALL GSTATS(1774,0)
-    call distribute_odb(NULOUT, CL_dbname, &
-       & LLSAVE, LLSWAPOUT, &
-       & inandat, inantim, imxupd, &
-       & ileft_margin, iright_margin, &
-       & itslots)
-    CALL GSTATS(1774,1)
-!*AF debug only    CALL CLOSEDB(.TRUE.)  
+   if (.NOT. LMONITOR_OBSTATFC) then
+     imxupd = -1
+      CALL GSTATS(1774,0)
+      call distribute_odb(NULOUT, CL_dbname, &
+         & LLSAVE, LLSWAPOUT, &
+         & inandat, inantim, imxupd, &
+         & ileft_margin, iright_margin, &
+         & itslots)
+      CALL GSTATS(1774,1)
+    endif
+!*AF    CALL CLOSEDB(.TRUE.)  
   elseif (.not. LLSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
-    CALL getenv('ODB_MATCHUP_DIRECT', clenv)
+    call ec_getenv('ODB_MATCHUP_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
 
     if (ienv == 1) then ! perform incore matchusink and keep database open
-      CALL getenv('MXUP_TRAJ', clenv)
+      call ec_getenv('MXUP_TRAJ', clenv)
       if (clenv /= ' ') read(clenv,*) imxupd  !Max number of update
       LLfintraj_ECMA = .TRUE. ! use ECMA for the last trajectory
       LLsink = .TRUE. 
@@ -177,7 +180,7 @@ if (CL_dbname /= ' ') then
 
 !*AF last trajectory 
   elseif ((LLSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
-    CALL getenv('ODB_MERGEODB_DIRECT', clenv)
+    call ec_getenv('ODB_MERGEODB_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
 
@@ -187,7 +190,7 @@ if (CL_dbname /= ' ') then
       LLFULL = .FALSE. ! default value to make it neutral (anyway useless for merge)
 
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
-      CALL getenv('MXUP_TRAJ', clenv)
+      call ec_getenv('MXUP_TRAJ', clenv)
       NRESUPD = info(2) ! from OPENDB; the best we can offer as an initial value
       imxupd = -1
       if (clenv /= ' ') then
@@ -196,21 +199,21 @@ if (CL_dbname /= ' ') then
       endif
   
       !-- Share some settings from CCMA (small change to ifstraj-script required)
-      CALL getenv('ODB_CCMA_TSLOTS', clenv)
+      call ec_getenv('ODB_CCMA_TSLOTS', clenv)
       itslots = 1
       if (clenv /= ' ') read(clenv,*) itslots
       
-      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+      call ec_getenv('ODB_CCMA_LEFT_MARGIN', clenv)
       ileft_margin = 0
       if (clenv /= ' ') read(clenv,*) ileft_margin
   
-      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+      call ec_getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
       iright_margin = 0
       if (clenv /= ' ') read(clenv,*) iright_margin
   
       !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
       if (LL_ECMWF) then
-        CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
+        call ec_getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
         if (clenv /= ' ') then
           read(clenv,'(i8,i2)') inandat, inantim
           inantim = inantim * 10000
@@ -318,8 +321,9 @@ IF (IRET > 0) THEN
     IF (iobstype == NPAOB)   ZDDRS(NCD1NPA)  =  ZDDRS(NCD1NPA) + 1
     IF (iobstype == NSCATT)  ZDDRS(NCD1SC)   =  ZDDRS(NCD1SC)  + 1
     IF (iobstype == NLIMB)   ZDDRS(NCD1NLM)  =  ZDDRS(NCD1NLM) + 1
+    IF (iobstype == NRALT)   ZDDRS(NCD1NRAL) =  ZDDRS(NCD1NRAL)+ 1
 ! SATEM obstype
-    IF (iobstype == NSATEM) THEN
+    IF (iobstype == NSATEM .or. iobstype == NALLSKY) THEN
       icodetype = ROBHDR(ii,MDB_CODETYPE_AT_HDR)
       if (icodetype == NSTMCD .or. icodetype == NSTOVS) then
         ZDDRS(NCD1NSM)  =  ZDDRS(NCD1NSM) + 1
@@ -350,7 +354,7 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
 ENDIF
 
-CALL getenv('ODB_PRINT_DDRS', CL_print_ddrs)
+call ec_getenv('ODB_PRINT_DDRS', CL_print_ddrs)
 if (CL_print_ddrs == '1') then
   write(nulout,*) '*** READOBA: print of ddrs on pe#',myproc,' ***'
   write(nulout,*) 'start of ddr#1:'
@@ -373,4 +377,7 @@ CALL CONVDDR(1,ZDDRS,&
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE READOBA

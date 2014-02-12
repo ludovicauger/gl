@@ -12,6 +12,11 @@ FRTNAME = frt
 
 VCCNAME = vcc
 
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = vcc
+
 # Native C compiler
 # -----------------
 
@@ -88,8 +93,8 @@ LIST_EXTENSION = list
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -Wp,-DVPP5000,-DVPP,-DADDRESS64
-MACROS_CC = -DVPP5000 -DVPP
+MACROS_FRT = -Wp,-DVPP5000,-DVPP,-DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DVPP5000 -DVPP -DGRIB_API_1
 MACROS_ODB98 = -DVPP5000 -DVPP
 MACROS_BL95 = -DVPP5000 -DVPP -DIS_MAIN_PROG -DSTATIC_LINKING
 
@@ -101,6 +106,7 @@ GMK_FCFLAGS_SATRAD = -Wp,-D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -Wp,-D_RTTOV_DO_DISTRIBCOEF
 
 GMK_FCFLAGS_XRD = -Wp,-DHIGHRES
+GMK_FCFLAGS_IFSAUX = -Wp,-DHIGHRES
 GMK_CFLAGS_XRD = -DPOINTER_64
 GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
 GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
@@ -170,6 +176,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -402,3 +412,5 @@ GMK_AEOLUS_F90 = generic
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
+GMK_CFLAGS_IFSAUX = -DPOINTER_64

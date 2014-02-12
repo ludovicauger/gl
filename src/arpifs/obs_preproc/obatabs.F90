@@ -18,27 +18,29 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 
 !**   MODIFICATIONS
 !     -------------
-!      M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
-!      S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
-!      C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
-!      C. Fischer 04-10-07 : print warning if obs outside LAM domain
-!                            with a 'grepgeom' tag for listing check
-!      JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
+!        M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
+!        S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
+!        C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
+!        C. Fischer 04-10-07 : print warning if obs outside LAM domain
+!                              with a 'grepgeom' tag for listing check
+!        JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
 !      R. Randriamampianina 28-May-2009 : Skip first area check of obs, if LRPLANE
-!      K. Yessad (Jan 2010): remove useless variables.
+!        K. Yessad (Jan 2010): remove useless variables.
+!        A. Geer   (Jan 2012): new obstype for all-sky
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE  ,NPRINTLEV
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCST   , ONLY : RPI      
 USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRESAT   ,&
- & NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI   ,NSCATT, NSMOS, NTCWC 
+ & NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI   ,NSCATT, NSMOS, NTCWC ,&
+ & NALLSKY 
 USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,&
  & EDELX    ,EDELY    ,ELON0    ,ELAT0    ,ELONC    ,ELATC    ,&
@@ -74,7 +76,7 @@ INTEGER(KIND=JPIM) :: IAD, ICDTYP, ICHECK, ILEN, INONTOVS, INOOBS, INOTOVS, &
 REAL(KIND=JPRB) :: Z2PI, ZCLAP, ZCLOP, ZELAT1, ZELAT2, ZELON1,&
  & ZELON2, ZEXT, ZFACDI, ZLAT, ZLON, ZSLAP, &
  & ZSLOP, ZTLON, ZX, ZX1, ZX2, ZY, ZY1, ZY2, ZINFO(1)  
-REAL(KIND=JPRB) :: ZLON1, ZLAT1, ZLON0, ZLAT0, ZLONC, ZLATC, Z180SPI
+REAL(KIND=JPRB) :: ZLON1, ZLAT1, ZLON0, ZLAT0, ZLONC, ZLATC, Z180SPI, ZPIS180
 REAL(KIND=JPRB) , ALLOCATABLE :: ZGELAM(:), ZGELAT(:), ZGNORX(:), ZGNORY(:)
 
 LOGICAL, SAVE :: LLFIRST_TIME = .TRUE.
@@ -83,11 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "elalo2xy.intfb.h"
@@ -129,12 +129,12 @@ INOTOVS  = KOFFTOV
 INONTOVS = KOFFNTV
 ISCATT   = KOFFSCA
 Z2PI     = 2.0_JPRB*RPI
-Z180SPI  = 180._JPRB/RPI
+Z180SPI  = 180.0_JPRB/RPI
+ZPIS180  = RPI/180.0_JPRB
 
 !*          1.1
 
 DO JOBS = 1 , KOBTOT
-  IOBS = KOFFTOT+JOBS
   INOOBS = INOOBS + 1
 
 !*          1.1.4 FIND OUT OBS. TYPE
@@ -147,7 +147,7 @@ DO JOBS = 1 , KOBTOT
 
 !*          1.1.5 MAPPING OF OBS. ARRAY TO MODEL ARRAYS
 
-  IF (IOTP == NSATEM) THEN
+  IF (IOTP == NSATEM .OR. IOTP == NALLSKY) THEN
     ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP == NGTHR1 .OR. ICDTYP == NGTHR2 .OR.&
        & ICDTYP == NGTHRB .OR.&
@@ -200,7 +200,7 @@ IF ( .NOT.LELAM ) THEN
     DO JOBS = 1 , KOBTOT
       IAD = JOBS
       ROBHDR(IAD,MDBTLA) = ASIN(ZSLAC(JOBS))
-      IF ( ZSLOC(JOBS) < 0 ) THEN
+      IF ( ZSLOC(JOBS) < 0.0_JPRB ) THEN
         ROBHDR(IAD,MDBTLO) = Z2PI - ACOS(ZCLOC(JOBS))
       ELSE
         ROBHDR(IAD,MDBTLO) = ACOS(ZCLOC(JOBS))
@@ -212,7 +212,7 @@ ELSE
 
 !         For the limited area model ALADIN
 
-  ZEXT = (15._JPRB*RPI)/180._JPRB
+  ZEXT = 15._JPRB*ZPIS180
   ZELAT1 = ELAT1 - ZEXT
   ZELAT2 = ELAT2 + ZEXT
   ZELON1 = ELON1 - ZEXT
@@ -241,9 +241,7 @@ ELSE
     ZLAT = ROBHDR(IAD,MDBLAT)
     ZLON = ROBHDR(IAD,MDBLON)
     IF (ZLON < 0.0_JPRB) ZLON = ZLON + Z2PI
-    IF (ELON1 < 0.0_JPRB .OR. ELON1 > Z2PI) CALL ABOR1('ELON1')
-    IF (ELON2 < 0.0_JPRB .OR. ELON2 > Z2PI) CALL ABOR1('ELON2')
-    IF (ZLON < 0.0_JPRB .OR. ZLON > Z2PI) CALL ABOR1('ZLON')
+    IF (ZLON > Z2PI) ZLON = ZLON - Z2PI
     ZTLON = (ZLON-ZELON1)*(ZLON-ZELON2)*(ZELON2-ZELON1)
     IF ((ZLAT >= ZELAT1.AND.ZLAT <= ZELAT2.AND.ZTLON <= 0.0_JPRB) &
      &  .OR.LRPLANE) THEN
@@ -278,6 +276,7 @@ ELSE
   ENDIF
 
 !  Initial. of the (X,Y) coord. for the obs. inside the C+I domain
+  IOBS = 0
   DO JOBS = 1 , ILEN
     IAD = IOBNUMA(JOBS)
     ZY  = Z_PGY(JOBS) / EDELY
@@ -287,10 +286,20 @@ ELSE
       ROBHDR(IAD,MDBTLA) = ZY
       ROBHDR(IAD,MDBTLO) = ZX
     ELSE
-      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
-       & ' lon = ',ROBHDR(IAD,MDBLON),' not found in C+I '
+      IOBS = IOBS + 1
+      ZSLOR(IOBS)=ROBHDR(IAD,MDBLON)
+      ZCLOR(IOBS)=ROBHDR(IAD,MDBLAT)
     ENDIF
   ENDDO
+  IF (IOBS > 0) THEN
+    WRITE(NULOUT,*) '  OBATABS : ',IOBS,' obs not found in C+I '
+    IF (NPRINTLEV > 0) THEN
+      DO JOBS = 1,IOBS
+        WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZCLOR(JOBS),&
+                      & ' lon = ',ZSLOR(JOBS)
+      ENDDO
+    ENDIF
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -349,4 +358,7 @@ IF (KTSLOTNO == -1) LLCALLED(1:NACTIM) = .TRUE.
 
 !     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBATABS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE OBATABS

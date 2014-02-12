@@ -26,12 +26,17 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/loadpack
 if [ ! -d $MyTmp ] ; then
   mkdir -p $MyTmp
 fi
 cd $MyTmp
 \rm -rf *
+
+export GMK_BINARY_NAME=$3
+
 MAX_CYCLE=2
 MAX_CYCLE=1
 target=$(uname -s | tr '[A-Z]' '[a-z]')

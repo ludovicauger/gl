@@ -4,7 +4,7 @@
 #                                                           #
 #    Written by:  Jos de Kloe                               #
 #    created:     01-Aug-2006                               #
-#    last change: 12-Jun-2008                               #
+#    last change: 31-Oct-2012                               #
 #-----------------------------------------------------------#
 
 # implemented tests:
@@ -17,10 +17,6 @@
 
 # General settings and compiler options
 include  ../../Makeoptions
-
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../AuxClim_file_handling/
@@ -35,6 +31,10 @@ OUTPUTFILE     = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
 OUTPUTFILE_HDR = $(OUTPUTFILE).HDR
 OUTPUTFILE_DBL = $(OUTPUTFILE).DBL
 OUTPUTFILE_TXT = $(OUTPUTFILE).TXT
+
+DIREXPFILE = $(TESTINGDIR)
+ORIGEXPFILE_HDR = $(OUTPUTFILE_HDR)
+ORIGEXPFILE_DBL = $(OUTPUTFILE_DBL)
 EXPECTEDOUTPUTFILE_HDR = $(OUTPUTFILE_HDR).expected
 EXPECTEDOUTPUTFILE_DBL = $(OUTPUTFILE_DBL).expected
 EXPECTEDOUTPUTFILE_TXT = $(OUTPUTFILE_TXT).expected
@@ -73,10 +73,9 @@ $(TEST1a): $(TESTOUTPUT1)
 # the HDR file contains the creation date/time stamp which will 
 # be different ofcourse for every call, so create 2 tmp
 # files in which this line is removed, before comparing
-$(TEST1b): $(OUTPUTFILE_HDR)
+$(TEST1b): $(OUTPUTFILE_HDR) $(EXPECTEDOUTPUTFILE_HDR) $(EXPECTEDOUTPUTFILE_DBL)
 	@cat $(OUTPUTFILE_HDR)         | \
              grep -v Creation_Date | grep -v Proc_Time > $(OUTPUTFILE_HDR).tmp
-	@../check_datafile_exists $(EXPECTEDOUTPUTFILE_HDR)
 	@cat $(EXPECTEDOUTPUTFILE_HDR) | \
              grep -v Creation_Date | grep -v Proc_Time > \
              $(EXPECTEDOUTPUTFILE_HDR).tmp
@@ -114,7 +113,7 @@ $(TEST3b): $(OUTPUTFILE_TXT)
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
-$(TESTOUTPUT1) $(OUTPUTFILE_HDR): $(EXECUTABLE1)
+$(TESTOUTPUT1) $(OUTPUTFILE_DBL) $(OUTPUTFILE_HDR): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 
@@ -142,6 +141,20 @@ $(EXECUTABLE2):
 $(EXECUTABLE3): 
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE3)
+
+#--------------------------------------------------------------------
+# make symlinks to some datafiles
+#--------------------------------------------------------------------
+
+$(EXPECTEDOUTPUTFILE_HDR):
+	@-../check_datafile_exists $(DIREXPFILE)/$(ORIGEXPFILE_HDR)
+	@-$(LN) $(LNFLAGS) $(DIREXPFILE)/$(ORIGEXPFILE_HDR) \
+                $(EXPECTEDOUTPUTFILE_HDR)
+
+$(EXPECTEDOUTPUTFILE_DBL):
+	@-../check_datafile_exists $(DIREXPFILE)/$(ORIGEXPFILE_DBL)
+	@-$(LN) $(LNFLAGS) $(DIREXPFILE)/$(ORIGEXPFILE_DBL) \
+                $(EXPECTEDOUTPUTFILE_DBL)
 
 #--------------------------------------------------------------------
 # some code to clean up 

@@ -3,21 +3,6 @@ SUBROUTINE CPG25(CDCONF,KNUMB,KSTGLO,PB15,PB2,&
  & PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
  & PSPT0,PSPT0L,PSPT0M)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA
-USE YOMCT0   , ONLY : LTWOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,LELTRA
-USE YOMSC2   , ONLY : NFLDSLB15 ,NFLDSLB2
-USE YOMTRSL  , ONLY : NTRSLTYPE
-USE PTRSLB15  , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
- & MSLB1U05 ,MSLB1V05 ,MSLB1SP05,MSLB1UR05,MSLB1VR05  
-USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
- & MSLB2VSI5,MSLB2URL5,MSLB2VRL5  
-USE YOMGC    , ONLY : TGSGEOM  ,TOROG
-
 !**** *CPG25* - Grid point calculations - 2-D model.
 
 !     Purpose.
@@ -63,7 +48,6 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 !     ----------
 !        Calls RDSLTRAJ to get stored trajectory information.
 !        Calls LACDYNSHW if SL scheme.
-!        Is called by SCAN2MSM (if SM) or SCAN2M (if DM).
 
 !     Reference.
 !     ----------
@@ -80,6 +64,22 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMCT0   , ONLY : LTWOTL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TDT      ,LELTRA
+USE YOMSC2   , ONLY : NFLDSLB15 ,NFLDSLB2
+USE YOMVWRK  , ONLY : NTRSLTYPE
+USE PTRSLB15 , ONLY : MSLB1U95, MSLB1V95, MSLB1SP95, &
+ & MSLB1U05, MSLB1V05, MSLB1SP05, MSLB1UR05, MSLB1VR05  
+USE PTRSLB2  , ONLY : MSLB2U15, MSLB2V15, MSLB2USI5, &
+ & MSLB2VSI5, MSLB2URL5, MSLB2VRL5  
+USE YOMGC    , ONLY : TGSGEOM, TOROG
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -136,8 +136,6 @@ IF (LHOOK) CALL DR_HOOK('CPG25',0,ZHOOK_HANDLE)
 
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
-ELSEIF(CDCONF == 'E')THEN
-  ZDT=1.0_JPRB
 ELSEIF(CDCONF == 'B')THEN
   ZDT=0.0_JPRB
 ELSE

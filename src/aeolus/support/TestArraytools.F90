@@ -15,7 +15,11 @@ program TestArraytools
   !                         Also multiples of the same values (like 3 zeros)
   !                         are printed like 3*0.E+0, which obviously also
   !                         causes failures in our test suite.
-  
+  ! 08-Feb-2012 J. de Kloe  add 2 new test cases for matrix inversion
+  ! 21-Mar-2012 J. de Kloe  convert a REALACC into a REALABSACC
+  !                         for the 3rd matrix inversion test
+  ! 20-Jun_2012 J. de Kloe  move to finvert_simple
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
   USE StringTools, only: write_complex_number
@@ -27,8 +31,8 @@ program TestArraytools
                              & 45._r8_,-487.6_r8_,1.e-4_r8_,1.e2_r8_/), &
                              v2_r
   real(r8_)               :: angle=60._r8_/180._r8_*3.1416_r8_
-  real(r8_), dimension(3,3) :: matA
-  real(r8_), dimension(3,3) :: tmp_mat
+  real(r8_), dimension(3,3) :: matA, tmp_matA
+  real(r8_), dimension(5,5) :: matB, tmp_matB
   real(r8_), dimension(10)  :: temp_farray
   complex(r8_),dimension(8) :: v1_c, v1_c_cumprod
   complex(r8_),dimension(7) :: v1_c_fdiff
@@ -130,11 +134,13 @@ program TestArraytools
   ! modified to ensure the commas are not glued to the reals (JK)
   print *,'TestArraytools: Testing finvert ========================'
   print *,'REALACC(12)'
-  tmp_mat = finvert(matA)
-  print *,'finvert( ',&
+  !tmp_matA = finvert(matA)
+  ! to be replaced by:
+  tmp_matA = finvert_simple(matA)
+  print *,'finvert_simple( ',&
        ((matA(i,j),' ',i=1,3),' ',j=1,3),&
        ' ) = ',&
-       ((tmp_mat(i,j),' ',i=1,3),' ',j=1,3)
+       ((tmp_matA(i,j),' ',i=1,3),' ',j=1,3)
   print *,'ENDREALACC'
 
   print *,'TestArraytools: Testing fsign =========================='
@@ -167,5 +173,45 @@ program TestArraytools
   print *,"c1 = ",trim(teststr)
   print *,"ENDREALACC"
   print *,"end of extra test"
+
+
+  print *,'TestArraytools: Testing finvert 2nd ========================'
+
+  matA(1,1:3)=(/ 2._r8_, 1._r8_,-1._r8_/)
+  matA(2,1:3)=(/-3._r8_,-1._r8_, 2._r8_/)
+  matA(3,1:3)=(/-2._r8_, 1._r8_, 2._r8_/)
+
+  print *,'REALACC(12)'
+  !tmp_matA = finvert(matA)
+  ! to be replaced by:
+  tmp_matA = finvert_simple(matA)
+  print *,'finvert_s( ',(matA(1,j),' ',j=1,3),') = ',(tmp_matA(1,j),' ',j=1,3)
+  print *,'finvert_s( ',(matA(2,j),' ',j=1,3),') = ',(tmp_matA(2,j),' ',j=1,3)
+  print *,'finvert_s( ',(matA(3,j),' ',j=1,3),') = ',(tmp_matA(3,j),' ',j=1,3)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing finvert 3rd ========================'
+
+  matB(1,1:5)=(/ 1._r8_, 2._r8_, 3._r8_, 4._r8_, 5._r8_/)
+  matB(2,1:5)=(/ 6._r8_, 7._r8_, 8._r8_, 9._r8_,10._r8_/)
+  matB(3,1:5)=(/11._r8_,12._r8_,13._r8_,14._r8_,16._r8_/)
+  matB(4,1:5)=(/15._r8_,17._r8_,18._r8_,29._r8_,20._r8_/)
+  matB(5,1:5)=(/22._r8_,22._r8_,23._r8_,24._r8_,35._r8_/)
+
+  ! typical inversion errors are in the order of 1.e-15
+  ! so comparing with absacc 1.e-12 should be safe
+  ! (note that this only causes trouble if the inverted matrix
+  !  would contain zeroes, otherwise they are usually handled just fine
+  !  with a relative acc of 1:1.e-12)
+  print *,'REALABSACC(1.e-12)'
+  !tmp_matB = finvert(matB)
+  ! to be replaced by:
+  tmp_matB = finvert_simple(matB)
+  print *,'finvert_s( ',(matB(1,j),' ',j=1,5),') = ',(tmp_matB(1,j),' ',j=1,5)
+  print *,'finvert_s( ',(matB(2,j),' ',j=1,5),') = ',(tmp_matB(2,j),' ',j=1,5)
+  print *,'finvert_s( ',(matB(3,j),' ',j=1,5),') = ',(tmp_matB(3,j),' ',j=1,5)
+  print *,'finvert_s( ',(matB(4,j),' ',j=1,5),') = ',(tmp_matB(4,j),' ',j=1,5)
+  print *,'finvert_s( ',(matB(5,j),' ',j=1,5),') = ',(tmp_matB(5,j),' ',j=1,5)
+  print *,'ENDREALABSACC'  
 
 end program TestArraytools

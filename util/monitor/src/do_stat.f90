@@ -20,7 +20,9 @@ SUBROUTINE do_stat(per_ind,p1,p2)
  TYPE (statistics), ALLOCATABLE  :: statall(:,:,:)
 
  CHARACTER(LEN=4 ) :: ttype = 'TIME'
- CHARACTER(LEN=31) :: text  = '    BIAS    RMSE    STDV     N'
+ CHARACTER(LEN=38) :: text  = '    BIAS    MAE     RMSE    STDV     N'
+ CHARACTER(LEN=5 ) :: clev
+ CHARACTER(LEN=len_lab ) :: cid
 !---------------------------------
 
  timing_id = 0
@@ -114,19 +116,20 @@ SUBROUTINE do_stat(per_ind,p1,p2)
 
     DO j=1,nparver
 
+       cid = TRIM(varprop(j)%id)//TRIM(clev(varprop(j)%lev))
        onestat = statistics(0.,0.,0.,0,0,0.,0.,0.,0.,0.)
 
        DO k=1,ntimver
 
           IF (leach_station) &
-          CALL write_stat(varprop(j)%id,vertime(k),stat(i)%s(:,j,k),nexp)
+          CALL write_stat(cid,vertime(k),stat(i)%s(:,j,k),nexp)
           DO o=1,nexp
-             CALL   acc_stat(onestat(o),stat(i)%s(o,j,k),1,1,1)
+             CALL acc_stat(onestat(o),stat(i)%s(o,j,k),1,1,1)
           ENDDO
 
        ENDDO
 
-       IF(leach_station) CALL write_stat(varprop(j)%id,999,onestat,nexp)
+       IF(leach_station) CALL write_stat(cid,999,onestat,nexp)
 
     ENDDO
 
@@ -172,6 +175,7 @@ SUBROUTINE do_stat(per_ind,p1,p2)
  IF ( print_bias_map ) CALL print_map(0,minval(p1),maxval(p2),0,per_ind,rar_active)
  IF ( print_rmse_map ) CALL print_map(0,minval(p1),maxval(p2),1,per_ind,rar_active)
  IF ( print_stdv_map ) CALL print_map(0,minval(p1),maxval(p2),3,per_ind,rar_active)
+ IF ( print_mabe_map ) CALL print_map(0,minval(p1),maxval(p2),4,per_ind,rar_active)
 
  IF ( print_obs_map  ) CALL print_map(0,minval(p1),maxval(p2),2,per_ind,rar_active)
 
@@ -205,11 +209,12 @@ SUBROUTINE do_stat(per_ind,p1,p2)
 
     LOOP_NPARVER : DO j=1,nparver
 
+       cid = TRIM(varprop(j)%id)//TRIM(clev(varprop(j)%lev))
        onestat = statistics(0.,0.,0.,0,0,0.,0.,0.,0.,0.)
 
        DO k=1,ntimver
 
-          CALL write_stat(varprop(j)%id,vertime(k),statall(:,j,k),nexp)
+          CALL write_stat(cid,vertime(k),statall(:,j,k),nexp)
 
           DO o=1,nexp
              CALL acc_stat(onestat(o),statall(o,j,k),1,1,1)
@@ -217,7 +222,7 @@ SUBROUTINE do_stat(per_ind,p1,p2)
 
        ENDDO
 
-       CALL write_stat(varprop(j)%id,999,onestat,nexp)
+       CALL write_stat(cid,999,onestat,nexp)
 
     ENDDO LOOP_NPARVER
 
@@ -315,8 +320,8 @@ SUBROUTINE write_stat(p,t,s,n)
 
  INTEGER :: o
  REAL    :: rn(n)
- CHARACTER(LEN=30) :: form1='(2A6,x(3f8.3,I7))'
- CHARACTER(LEN=30) :: form2='(A6,I5,x(3f8.3,I7))'
+ CHARACTER(LEN=30) :: form1='(2A6,x(4f8.3,I7))'
+ CHARACTER(LEN=30) :: form2='(A6,I5,x(4f8.3,I7))'
  
 !------------------------------------------
 
@@ -339,7 +344,7 @@ SUBROUTINE write_stat(p,t,s,n)
 
        WRITE(lunstat,form1)p,cc,              &
            (      s(o)%bias/rn(o),            &
-!                 s(o)%mabe/rn(o),            &
+                  s(o)%mabe/rn(o),            &
              sqrt(s(o)%rmse/rn(o)),           &
              sqrt(ABS(s(o)%rmse/rn(o)         &
                     -(s(o)%bias/rn(o))**2)),  &
@@ -348,7 +353,7 @@ SUBROUTINE write_stat(p,t,s,n)
  ELSE
        WRITE(lunstat,form2)p,t,               &
            (      s(o)%bias/rn(o),            &
-!                 s(o)%mabe/rn(o),            &
+                  s(o)%mabe/rn(o),            &
              sqrt(s(o)%rmse/rn(o)),           &
              sqrt(ABS(s(o)%rmse/rn(o)         &
                     -(s(o)%bias/rn(o))**2)),  &
@@ -357,3 +362,19 @@ SUBROUTINE write_stat(p,t,s,n)
 
  RETURN
 END SUBROUTINE write_stat
+!--------------------------------------------------
+CHARACTER(LEN=5) FUNCTION clev(lev)
+ IMPLICIT NONE
+
+ INTEGER :: lev,magn
+ CHARACTER(LEN=4) :: cform = '(IX)'
+
+ clev = ''
+
+ IF (lev > 0 ) THEN
+   magn=FLOOR(LOG10(FLOAT(lev)))+1
+   WRITE(cform(3:3),'(I1)')magn
+   WRITE(clev,cform)lev
+ ENDIF
+
+END FUNCTION clev

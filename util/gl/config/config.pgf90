@@ -46,7 +46,7 @@ FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   :=  -Wl,--start-group  -L$(FALIB_PATH)  -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local
+FALIB   :=  -Wl,--start-group  -L$(FALIB_PATH)  -lbiper.local -lifsaux.local -letrans.local -ltrans.local -lalgor.local -larpifs.local -lsurfex.local
 -lmse.local -Wl,--end-group
 
 endif

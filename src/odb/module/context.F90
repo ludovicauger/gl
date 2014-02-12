@@ -132,6 +132,7 @@ if (icase >= 1 .and. icase <= JPMAXCASE) then
 else
   str = ' '
 endif
+#undef STR7
 END FUNCTION case2str
 
 END MODULE context

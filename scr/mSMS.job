@@ -1,4 +1,3 @@
-
 # Run mini-SMS through a batch queueing system
 # This job script is supposed to be processed by scr/Submit.pl
 # (which again sources submission.db and Env_submit)
@@ -25,19 +24,70 @@ if [ ! -s $ENV_SYSTEM ]; then
 fi
 . $ENV_SYSTEM
 
-## The old monitor does not work if mSMS.pl runs in a batch job
-export mXCdp=DISABLE
 
-## What extra mSMS options do we need? For a run restarted from the
-## monitor they are different from those of the first invocation
-mSMS_opts=./.msmsopts
-if [ ! -s $mSMS_opts ]; then
+if [ $SCHEDULER == "ECFLOW" ] ; then
+
+ ## Start server and determine ECF_HOST and ECF_PORT
+ 
+ usernumber=`id -u`
+ username=`id -nu`
+
+ ## Default ECF_HOST and ECF_PORT   
+
+ export ECF_PORT=$((1500+usernumber))
+ export ECF_NODE=$(hostname)
+
+ ## Checking if the server is running if not start it 
+ ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
+ ecflow_start.sh -d $JOBOUTDIR
+ 
+ ## The default values are recovered from ecflow_start.sh 
+ ## ECF_NODE = ECF_HOST
+
+ cd $HM_DATA 
+ echo "ecflow_client --port "$ECF_PORT" --host "$ECF_NODE" --begin" $EXP
+
+ ## Delete suite before we launch it
+ 
+ ecflow_client --port $ECF_PORT --host $ECF_NODE --delete=force yes /$EXP || true
+
+ ## Load and play the suite
+
+ ecflow_client --port $ECF_PORT --host $ECF_NODE --load=${PLAYFILE}.def
+ ecflow_client --port $ECF_PORT --host $ECF_NODE --begin $EXP
+
+ ## Set up the server for ecflowview
+ 
+ echo 'connect:true' > $HOME/.ecflowrc/$username.options 
+ grep $username $HOME/.ecflowrc/servers || echo $username $ECF_NODE $ECF_PORT > $HOME/.ecflowrc/servers
+
+ ## Start log server (should be externalized to Env_submit for ecgate-cca)
+
+ joboutdirh1=$(echo $JOBOUTDIR | sed 's/\/hpc//')
+ ssh $ECF_LOGHOST start_logserver -d $joboutdirh1 -m $JOBOUTDIR:$joboutdirh1 -l $joboutdirh1/logsvr.log
+ 
+ ## Start ecflowview if not already running
+ export DISPLAY
+ 
+ ps -u $username | grep -q ecflowview || ecflowview  
+
+else
+
+ ## The old monitor does not work if mSMS.pl runs in a batch job
+ export mXCdp=DISABLE
+
+ ## What extra mSMS options do we need? For a run restarted from the
+ ## monitor they are different from those of the first invocation
+
+ mSMS_opts=./.msmsopts
+ if [ ! -s $mSMS_opts ]; then
    echo "FATAL ERROR: mSMS option file $mSMS_opts not found!"
    echo "Cannot (re)start mini-SMS scheduler!"
    echo "Current working directory is $PWD"
    exit 1
-fi
-msmsopts=$( cat $mSMS_opts )
+ fi
+ msmsopts=$( cat $mSMS_opts )
 
-## Start the scheduler (does not really need PERL_TK)
-${PERL_TK-perl} -S mSMS.pl $SMSOPTS $msmsopts --play $PLAYFILE
+ ## Start the scheduler (does not really need PERL_TK)
+ ${PERL_TK-perl} -S mSMS.pl $SMSOPTS $msmsopts --play $PLAYFILE
+fi

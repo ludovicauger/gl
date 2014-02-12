@@ -41,6 +41,7 @@
 !!    -------------
 !!      Original    02/2006
 !       S. Riette   06/2010 PSSO_STDEV and PTWSNOW added
+!       B. Decharme 09/2012 Argument added in GET_FLUX_n
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -72,7 +73,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
+ CHARACTER(LEN=6),   INTENT(IN)            :: HPROGRAM    
 INTEGER,            INTENT(IN)            :: KI         ! number of points
 INTEGER,            INTENT(IN)            :: KS         ! number of points
 !
@@ -139,7 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*   0. Logical unit for writing out
 !
 IF (LHOOK) CALL DR_HOOK('GET_SURF_VAR_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*   1. Fraction of each tile
 !
@@ -160,8 +161,8 @@ END IF
 !
 IF ( PRESENT(PT2M) .OR. PRESENT(PQ2M) ) THEN
    !
-   CALL GET_FLUX_n(HPROGRAM, KI, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD2, ZFIELD3, &
-                                 ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4)
+   CALL GET_FLUX_n(HPROGRAM, KI, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD1, ZFIELD2, &
+                                 ZFIELD3, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4, ZFIELD4 )
    !
    IF (PRESENT(PT2M)   ) PT2M    = ZFIELD2
    IF (PRESENT(PQ2M)   ) PQ2M    = ZFIELD3

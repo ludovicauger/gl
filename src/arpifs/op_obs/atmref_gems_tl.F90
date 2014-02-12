@@ -9,6 +9,7 @@ SUBROUTINE ATMREF_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, phirad, &
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+  USE YOMLUN   , ONLY : NULOUT
   USE rt6svalues, ONLY : kmu, knp, knt, knang
 
   IMPLICIT NONE
@@ -87,7 +88,7 @@ SUBROUTINE ATMREF_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, phirad, &
 
   promixd = z_pxlm2d(kmu, 1)/pxmus
   promix = z_pxlm2(kmu, 1)/pxmus
-  PRINT*, 'PROMIX,PXMUS = ', promix, pxmus
+  WRITE (NULOUT,*) 'PROMIX,PXMUS = ', promix, pxmus
 
  IF (LHOOK) CALL DR_HOOK('ATMREF_GEMS_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE ATMREF_GEMS_TL

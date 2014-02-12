@@ -34,7 +34,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE QAPAVU   , ONLY : JPPXT    ,JPPXU    ,JPPXV
 USE YOMCST   , ONLY : ROMEGA   ,RD
 USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NATT     ,NAUV
@@ -87,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "caneva.intfb.h"
 
-#include "qavari.h"
+#include "qavari.func.h"
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.

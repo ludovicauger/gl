@@ -20,6 +20,9 @@
 #
 ########################################################################
 #
+
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/Pviewpack
 mkdir -p $MyTmp
 #

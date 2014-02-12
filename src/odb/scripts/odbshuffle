@@ -265,8 +265,8 @@ function compile {
 
       typeset sqllist=""
       if [[ $thecase = bufr2odb ]] ; then
-        sqllist="bufrdata_presence \
-                 update_hdr_1 update_hdr_2 update_hdr_3 \
+        sqllist="update_hdr_1 \
+                 update_hdr_2 update_hdr_3 \
                  update_ddrs date_time tslot \
                  reprod_seqno_1 reprod_seqno_2 reprod_seqno_3 reprod_seqno_4 \
                  update_desc_1 update_desc_2 \

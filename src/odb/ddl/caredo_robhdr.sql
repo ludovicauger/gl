@@ -10,6 +10,7 @@ CREATE VIEW caredo_robhdr AS
   SELECT seqno,
          body.len,
          obstype,
+         codetype,
          date,
          time,
          statid,

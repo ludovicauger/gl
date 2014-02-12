@@ -63,7 +63,6 @@ REAL(KIND=JPRB) :: str_real8
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: resat(:,:)
 REAL(KIND=JPRB), allocatable :: resat_ak(:,:)
@@ -71,7 +70,6 @@ REAL(KIND=JPRB), allocatable :: errstat(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_resat, ncols_resat
 INTEGER(KIND=JPIM) :: nrows_resat_ak, ncols_resat_ak
@@ -184,7 +182,7 @@ INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/007004, 008090, 01
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, errstat_offset
 INTEGER(KIND=JPIM)                                :: resat_offset, resat_ak_offset
 
@@ -210,7 +208,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 
 !--------------------------------------------------------------------------------------
@@ -224,6 +222,18 @@ kobs=0
 ibufr=0
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
+
 
 ierr=0
 ksec1(7)=0
@@ -422,12 +432,8 @@ rc = ODB_getsize(h, '@resat_averaging_kernel', nrows_resat_ak, ncols_resat_ak,po
 !   write(0,*) 'No. of columns in "resat_averaging_kernel"-table: ',ncols_resat_ak
 !   write(0,*) 'No. of rows    in "resat_averaging_kernel"-table: ',nrows_resat_ak
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 resat_offset=nrows_resat
@@ -479,10 +485,6 @@ resat=0
 nrows_resat_ak=number_of_variables*number_of_levels*number_of_subsets
 if(.not. allocated(resat_ak))  allocate(resat_ak(nrows_resat_ak, 0:ncols_resat_ak))
 resat_ak=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 
 !   Allocate memory for identifiers
@@ -635,8 +637,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -646,8 +648,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
 
 
@@ -656,8 +658,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_005001 /= 0 ) then
     br=i_005001
   else
-    print*,'Latitude is missing'
-    call bexit(2)
+    print*,'Latitude is missing subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
   ival=0
   irval=0
@@ -670,8 +672,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_006001 /= 0 ) then
     br=i_006001
   else
-    print*,'Longitude is missing'
-    call bexit(2)
+    print*,'Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
 
   ival=0
@@ -692,8 +694,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
   hdr(iobs,i_stalt) = -nvind    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -784,8 +786,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         case(0)  ! Ozone
            val = g_grg5
         case default
-           print*,''
-           call bexit(2)
+           print*,' chemical species unknown ', nint(vals(i_008043))
+           Lwrong_report=.TRUE.
         end select
 
         body(jobs,j_varno)  = val
@@ -878,14 +880,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -904,9 +902,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -950,20 +945,37 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
 
 
 !   Write data into ODB
@@ -994,7 +1006,6 @@ if (Lwrong_report) then
   deallocate(sat)
   deallocate(resat)
   deallocate(resat_ak)
-  deallocate(bufr)
 else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1034,14 +1045,13 @@ else
   rc = ODB_put(h, '@resat_averaging_kernel', resat_ak, nrows_resat_ak, poolno=pool_number)
   deallocate(resat_ak)
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
 
 endif
 
 if(allocated(csgn)) deallocate(csgn)
 if(allocated(values1)) deallocate(values1)
 
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_GCH2',1,ZHOOK_HANDLE)
 

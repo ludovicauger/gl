@@ -26,6 +26,10 @@ sub Harmonie_configurations{
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'BDINT'       => '3',
+      'HH_LIST'      => '0-21:3',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
@@ -41,21 +45,32 @@ sub Harmonie_configurations{
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'BDINT'       => '3',
+      'HH_LIST'      => '0-21:3',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
+      'SURFEX_LSELECT'  => 'no',
     },
 
     # Default ALARO with blending
     'ALARO' => { 
       'description' => 'Standard ALARO settings without upper air DA',
       'PHYSICS'     => 'alaro',
-      'DYNAMICS'    => 'h',
+      'ALARO_VERSION' => '0',
+      'DYNAMICS'    => 'nh',
       'SURFACE'     => 'surfex',
       'ANAATMO'     => 'blending',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA_5.5',
+      'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'BDINT'       => '3',
+      'HH_LIST'      => '0-21:3',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
+      'SURFEX_LSELECT'  => 'no',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
@@ -74,22 +89,30 @@ sub Harmonie_configurations{
       'DOMAIN'      => 'DKCOEXP',
       'BDINT'       => '6',
       'VLEV'        => '65',
+      'BDSTRATEGY'  => 'era',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
     },
 
 
     # Standard ALARO 3DVAR
     'ALARO_3DVAR' => {
-      'description' => 'Harmonie 3DVAR aladin',
+      'description' => 'Harmonie 3DVAR alaro',
       'PHYSICS'     => 'alaro',
+      'ALARO_VERSION' => '0',
       'SURFACE'     => 'surfex',
-      'DYNAMICS'    => 'h',
+      'DYNAMICS'    => 'nh',
       'ANAATMO'     => '3DVAR',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA_5.5',
+      'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'BDINT'       => '3',
+      'HH_LIST'      => '0-21:3',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '',
+      'ENSINIPERT'  => '',
     },
   ) ;
 

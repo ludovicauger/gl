@@ -5,9 +5,8 @@ SUBROUTINE CANTIK
 !      called by CANARI
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPNVX
 USE YOMDIMO  , ONLY : NOBTOT
@@ -22,7 +21,7 @@ USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NCQFCO   ,NCQFPC   ,&
 USE QAVARA   , ONLY : NVXINV
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 IMPLICIT NONE
 
@@ -64,11 +63,9 @@ INTEGER(KIND=JPIM) :: IADH, IADQ, IADT, IADU, IADV, IADW,&
  & JWT, JWU, JWV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
-INTERFACE
+#include "qabitu.func.h"
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "casnd1.intfb.h"
 
@@ -594,4 +591,7 @@ ENDIF
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANTIK',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CANTIK

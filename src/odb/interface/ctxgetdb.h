@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
                     LDexecv, kexecv, &
                     kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
@@ -17,3 +18,4 @@ INTEGER(KIND=JPIM), intent(out) :: kretcode
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 END SUBROUTINE ctxgetdb
+END INTERFACE

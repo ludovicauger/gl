@@ -5,8 +5,10 @@
       &  phys_ph_fw  , &  ! in: pressure half levels
       &  phys_t_fw   , &  ! in: temperature
       &  phys_q_fw   , &  ! in: spec. humidity
-      &  phys_rfl_fw , &  ! in: rain flux 
-      &  phys_sfl_fw , &  ! in: snow flux
+      &  phys_rain_fw , &  ! in: rain mmr 
+      &  phys_snow_fw , &  ! in: snow mmr
+      &  phys_crain_fw, &  ! in: rain mmr (convective)
+      &  phys_csnow_fw, &  ! in: snow mmr (convective)
       &  phys_cwc_fw , &  ! in: cloud water content 
       &  phys_cic_fw , &  ! in: cloud ice content 
       &  phys_cc_fw  , &  ! in: cloud coverage    
@@ -25,8 +27,10 @@
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
       &  phys_q_tl   , &  ! in: spec. humidity, TL
-      &  phys_rfl_tl , &  ! in: rain flux, TL 
-      &  phys_sfl_tl , &  ! in: snow flux, TL
+      &  phys_rain_tl , &  ! in: rain mmr (large scale), TL 
+      &  phys_snow_tl , &  ! in: snow mmr, TL
+      &  phys_crain_tl , &  ! in: rain mmr (convective), TL 
+      &  phys_csnow_tl , &  ! in: snow mmr, TL
       &  phys_cwc_tl , &  ! in: cloud water content, TL 
       &  phys_cic_tl , &  ! in: cloud ice content, TL 
       &  phys_cc_tl  , &  ! in: cloud coverage, TL    
@@ -64,6 +68,7 @@
 !     09-Mar-2009   W.Bell      Add azimuth angle for windsat-like sensors
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
+!     13-Dec-2012   Alan Geer   Snow and rain in terms of mass mixing ratio [kg/kg]
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -101,7 +106,8 @@
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw  , &
-                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw, &
+                                                                      &  phys_snow_fw , phys_rain_fw, &
+                                                                      &  phys_csnow_fw , phys_crain_fw, phys_cwc_fw, &
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm, &
@@ -110,7 +116,8 @@
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
-                                                                      &  phys_sfl_tl , phys_rfl_tl, phys_cwc_tl, &
+                                                                      &  phys_snow_tl , phys_rain_tl, &
+                                                                      &  phys_csnow_tl , phys_crain_tl, phys_cwc_tl, &
                                                                       &  phys_cic_tl , phys_cc_tl    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_tl , phys_q2m_tl, &
                                                                       &  phys_u10_tl , phys_v10_tl, &
@@ -189,6 +196,7 @@
        profiles_fw (i_proma) % q   => p__q   (:,i_proma) 
 
        cld_profiles_fw (i_proma) % use_totalice = .false.
+       cld_profiles_fw (i_proma) % mmr_snowrain = .true.
        cld_profiles_fw (i_proma) % nlevels = kflevg 
        cld_profiles_fw (i_proma) % ph  => cp__ph   (:,i_proma)
        cld_profiles_fw (i_proma) % cc  => cp__cc   (:,i_proma)
@@ -204,6 +212,7 @@
        profiles_tl (i_proma) % q   => ptl__q   (:,i_proma) 
 
        cld_profiles_tl (i_proma) % use_totalice = .false.
+       cld_profiles_tl (i_proma) % mmr_snowrain = .true.
        cld_profiles_tl (i_proma) % nlevels = kflevg 
        cld_profiles_tl (i_proma) % ph  => cptl__ph   (:,i_proma)
        cld_profiles_tl (i_proma) % cc  => cptl__cc   (:,i_proma)
@@ -253,8 +262,8 @@
 
 !* Control variable + other fields 
        cld_profiles_fw (i_proma) % ph   (1:kflevg+1) = phys_ph_fw  (i_proma,1:kflevg+1) / 100.0_JPRB
-       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rfl_fw (i_proma,1:kflevg)
-       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_sfl_fw (i_proma,1:kflevg)                                          
+       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rain_fw (i_proma,1:kflevg) + phys_crain_fw (i_proma,1:kflevg)
+       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_snow_fw (i_proma,1:kflevg) + phys_csnow_fw (i_proma,1:kflevg)                                         
        cld_profiles_fw (i_proma) % clw  (1:kflevg)   = phys_cwc_fw (i_proma,1:kflevg)
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
@@ -298,8 +307,8 @@
 
 !* Control variable + other fields 
        cld_profiles_tl (i_proma) % ph   (1:kflevg+1) = phys_ph_tl  (i_proma,1:kflevg+1) / 100.0_JPRB
-       cld_profiles_tl (i_proma) % rain (1:kflevg)   = phys_rfl_tl (i_proma,1:kflevg)
-       cld_profiles_tl (i_proma) % sp   (1:kflevg)   = phys_sfl_tl (i_proma,1:kflevg)                                          
+       cld_profiles_tl (i_proma) % rain (1:kflevg)   = phys_rain_tl (i_proma,1:kflevg) + phys_crain_tl (i_proma,1:kflevg)
+       cld_profiles_tl (i_proma) % sp   (1:kflevg)   = phys_snow_tl (i_proma,1:kflevg) + phys_csnow_tl (i_proma,1:kflevg)                                       
        cld_profiles_tl (i_proma) % clw  (1:kflevg)   = phys_cwc_tl (i_proma,1:kflevg)
        cld_profiles_tl (i_proma) % ciw  (1:kflevg)   = phys_cic_tl (i_proma,1:kflevg)                                        
        cld_profiles_tl (i_proma) % cc   (1:kflevg)   = phys_cc_tl  (i_proma,1:kflevg)
@@ -362,7 +371,6 @@
                        & emissivity_tl,      &! inout
                        & radiance_fw,        &! inout
                        & radiance_tl,        &! inout 
-                       & lnewcld = .true.,   &! in
                        & lusercfrac = .true.) ! in (we'll supply the cfrac via cld_profiles_)
 
     if (errorstatus == errorstatus_fatal) then

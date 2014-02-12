@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 
 #
 # Prepare boundaries from HIRLAM/ECMWF to ALADIN
@@ -59,8 +59,8 @@ FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN','TKE','GRAUPEL'"
 # NH switch
 # For diagnose of vertical divergence, i.e. do not procude
 # bogus NH fields with gl
-if [ $DYNAMICS = "nh" ] ; then
-  if [ $LSPBDC ]; then
+if [ "$DYNAMICS" = "nh" ] ; then
+  if [ "$LSPBDC" = "yes" ]; then
     ln -sf $BDCLIM/m$CM climate_aladin
   fi
   GLFLAG="-d"
@@ -102,13 +102,16 @@ fi
 
 LOLDTESSEL=F
 LSWICONV=T
+LDEMAND_ALL_LEVELS=T
 if [ $BDSTRATEGY = "eps_ec" ]; then
   LSWICONV=F
+  LDEMAND_ALL_LEVELS=F
 elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
   LOLDTESSEL=T
 fi
 echo LOLDTESSEL=$LOLDTESSEL >> naminterp
 echo LSWICONV=$LSWICONV >> naminterp
+echo LDEMAND_ALL_LEVELS=$LDEMAND_ALL_LEVELS >> naminterp
 # Horisontal interpolation order could be made a config_exp.h option (1-3)
 echo ORDER=3 >> naminterp
 
@@ -120,8 +123,38 @@ if [ $MLL -gt 0 -a $SIMULATION_TYPE = "nwp" ] ; then
    echo LSKIP_SURFACE=T, >> naminterp
 fi
 
+#
+# Add SLAF perturbations if requested and this is not the initial file
+#
+if [ $SLAFLAG -gt 0 ] ; then
 
+ 
+  echo LPERT=T, >> naminterp
+  echo SLAFK=$SLAFK >> naminterp
+
+  # First SLAF file
+  SLL=$(( 10#$MLL + $SLAFLAG ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE2=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
+
+  # Second SLAF file
+  SLL=$(( 10#$SLL - $SLAFDIFF ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE1=$( grep "${SLL}|" $WRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
+
+  echo "Use the following files for SLAF with SLAFLAG:$SLAFLAG"
+  echo "  1:$FILE1"
+  echo "  2:$FILE2"
+
+  ln -sf $FILE1 file1
+  ln -sf $FILE2 file2
+
+fi
+
+# Terminate the namelist
 echo ' /' >> naminterp
+
+Cat_logs naminterp
 
 # Climate file
 CDTG=$( mandtg $DTG + $MLL )
@@ -129,10 +162,36 @@ CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMATE/m$CM climate_aladin
 
 # Run the interpolation
+echo "Start interpolation with $INFILE from host model $HOST_MODEL"
+echo "$INFILE points to"
+ls -l $INFILE
 
 $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 
 mv ./tmpfile $OUTFILE
+
+
+if [ "$SIMULATION_TYPE" == "climate" ];then
+
+ #Interpolation of SST and SIC with land-sea mask
+ #out: SURFSEA.TEMPERA
+
+ echo " "
+ echo "SIMULATION_TYPE=climate "
+ echo "Run gl_grib_api -sst "
+ echo "Output: ECMWF_SST_SIC "
+  
+ AAA=`expr $MLL \/ $BDINT` || AAA="000"
+ AAA=`perl -e "printf('%3.3i', '$AAA')"`
+
+
+ $MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $WRK/ECMWF_SST_SIC$AAA || exit
+
+ if [ ! -f $WRK/ECMWF_SST_SIC$AAA ];then
+  echo " gl_grib_api -sst FAILED"
+ fi
+
+fi
 
 # Normal exit
 cd ..

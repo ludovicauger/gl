@@ -1,5 +1,5 @@
-SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
- & KNFD,KFLDOFF,KHDRS)  
+SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KSTAF,PREALG,KFPD1,&
+ & KNFD,KFLDOFF)  
 
 !**** *EXTFPF*  - extracts 2-D fields from gridpoint post-processing file
 
@@ -26,8 +26,6 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 !          KNFL     - (local) number of global field treated by my proc.
 !          KFIELDS  - number of fields in work file
 !          PGPBUF   - memory buffer ( used in case of no real IO)
-!          KLENGPB  - length of memory buffer
-!          KSTAGPB  - start adresses in memory buffer.
 !          KSTAF    - first field to be extracted
 !          KFPD1    - first dimension of output array PREALG
 !          KNFD     - number of fields for each processor
@@ -64,11 +62,13 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !      P.Marguinaud : 26-04-2012 Add extra agument KHDRS (IO server header size)
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      P.Marguinaud : 10-10-2013 Remove KHDRS argument
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
 USE YOMCT0   , ONLY : NPROC
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
@@ -79,21 +79,18 @@ USE YOMTAG   , ONLY : MTAGDISTGP
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLENGPB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPD1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPBUF(KLENGPB) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAGPB(NFPBLOCS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPBUF(:,:,:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:) ! KHDRS+KFPD1,KNFL
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:) ! KFPD1,KNFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
-INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KHDRS
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,KNFG)
+REAL(KIND=JPRB) :: ZREALL(NFPRGPL,KNFG)
 
 INTEGER(KIND=JPIM) :: IEND, IFLD, IST, JBLOC, JFLD, JFP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -101,7 +98,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "diwrgrfp.intfb.h"
-#include "sc2rdgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -116,13 +112,10 @@ DO JBLOC=1,NFPBLOCS
   
   IST =NFPSTART(JBLOC)
   IEND=NFPEND(JBLOC)
-
-  CALL SC2RDGFP(NFPROMA,KFIELDS,PGPBUF,KSTAGPB(JBLOC),IST,IEND,ZGFP)
-
   DO JFLD=1,KNFG
     IFLD=JFLD+KSTAF-1
     DO JFP=IST,IEND
-      ZREALL(NFPSORT(JFP,JBLOC),JFLD)=ZGFP(JFP,IFLD)
+      ZREALL(NFPSORT(JFP,JBLOC),JFLD)=PGPBUF(JFP,IFLD,JBLOC)
     ENDDO
   ENDDO
 
@@ -134,7 +127,7 @@ ENDDO
 !           -------------------------------------
 
 CALL DIWRGRFP(MTAGDISTGP,KNFG,KFPD1,NFPRGPL,NFPRGPLX,KNFL, &
- & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG,KHDRS)
+ & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG)
 
 !     ------------------------------------------------------------------
 

@@ -66,4 +66,6 @@ CASE DEFAULT
 END SELECT
 WRITE (*,*) '*******************************'
 
+#include "mykind_undef.h"
+
 END PROGRAM ALTO

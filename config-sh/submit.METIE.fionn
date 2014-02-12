@@ -19,7 +19,7 @@ $kill = "canceljob \$PBS_JOBID";
 # You only need to change only nprocx & nprocy
 # The rest _should_ be automatic 
 ########################################################
-$nprocx = 14;
+$nprocx = 8;
 $nprocy = 24;
 
 $nprocvarx = 1;
@@ -58,14 +58,14 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
   'SMSHOST'   => $ENV{HOST0},
   'HOST'      => '0',
   'NODES'     => $submit_type.' -l nodes=1:ppn='.$ntasks,
-  'WALLTIME'  => $submit_type.' -l walltime=01:00:00',
+  'WALLTIME'  => $submit_type.' -l walltime=00:30:00',
   'OUTPFILE'  => $submit_type.'  -o '.$jobout,
   'OUTPUT'    => $submit_type.'  -j oe',
   'NAME'      => $submit_type.'  -N '.$job,
   'ACCOUNT'   => $submit_type.' -A met_dev',
-  'QUEUE'     => $submit_type.' -q MetDevQ',
+  'QUEUE'     => $submit_type.' -q DevQ',
   'VARS'      => $submit_type.' -V',
-  'ZMPPEXEC'  => 'export MPPEXEC="mpiexec -verbose -np 1 "' ,
+  'ZMPPEXEC'  => 'export MPPEXEC="mpiexec -np 1 "' ,
   'ZMPPGL'    => 'export MPPGL=""' ,
   'ZNPROC'    => 'export NPROC=1'  ,
   'ZNPROCX'   => 'export NPROCX=1' ,
@@ -87,9 +87,9 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
 #
 
 %par_job = %scalar_job ;
-$par_job{'WALLTIME'}        = $submit_type.' -l walltime=01:00:00',
+$par_job{'WALLTIME'}        = $submit_type.' -l walltime=00:30:00',
 $par_job{'NODES'}           = $submit_type.' -l nodes='.$nodes.':ppn='.$ntasks ;
-$par_job{'ZMPPEXEC'}        = 'export MPPEXEC="mpiexec -verbose -np '.$nproc.' "' ;
+$par_job{'ZMPPEXEC'}        = 'export MPPEXEC="mpiexec -np '.$nproc.' "' ;
 $par_job{'ZNPROC'}          = 'export NPROC='.$nproc ;
 $par_job{'ZNPROCX'}         = 'export NPROCX='.$nprocx ;
 $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
@@ -104,12 +104,12 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 @backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Follow_exp','Make_gl','Make_oulan','Make_monitor',
                 'Prepare_cycle','ExtractBD','FirstGuess','Wait4file','Listen','Archive_fc','CollectLogs','Fetch_assim_data',
                 'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api',
-                'Makeup','Build_rootpack',
+                'Makeup','Build_rootpack','Make_sqlite3',
                 'Boundary_strategy','Listen4Makegrib',
                 'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs',
                 'MARS_stage_obs','MARS_prefetch_bd','RunInit','Finalize_test_case');
-@scalar_list = ('RunBatodb','Run_fldver','FetchOBS','gl_bd','odb2ascii','default');
-@par_list    = ('Dfi','Forecast','Postpp','RunScreening','RunMinim','4DVscreen','4DVminim','4DVtraj','RunCanari','Prep_ini_surfex');
+@scalar_list = ('Prep_ini_surfex', 'Batodb','Run_fldver','FetchOBS','gl_bd','odb2ascii','default');
+@par_list    = ('Dfi','Forecast','Postpp','RunScreening','RunMinim','4DVscreen','4DVminim','4DVtraj','RunCanari');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -130,7 +130,7 @@ $job_list{'RunCanari'}{'NODES'}    = $submit_type.' -l nodes=1:ppn='.$ntasks ;
 $job_list{'RunCanari'}{'ZNPROC'}   = 'export NPROC='.$npools;
 $job_list{'RunCanari'}{'ZNPROCX'}  = 'export NPROCX=1' ;
 $job_list{'RunCanari'}{'ZNPROCY'}  = 'export NPROCY='.$npools;
-$job_list{'RunCanari'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec -verbose -np '.$npools.' "' ;
+$job_list{'RunCanari'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec -np '.$npools.' "' ;
 
 $job_list{'RunScreening'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 $job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';

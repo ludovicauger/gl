@@ -10,12 +10,10 @@ USE odbmp, only : ODBMP_myproc
 USE context, only : mctx_debug_proc
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "getactivedb.h"
 #include "ctxputdb.h"
 #include "append_num.h"
-END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
 INTEGER(KIND=JPIM)      ,    intent(in) :: kversion
@@ -113,5 +111,8 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 endif
 
 IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE putdb

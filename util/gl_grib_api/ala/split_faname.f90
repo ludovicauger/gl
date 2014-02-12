@@ -19,7 +19,7 @@ SUBROUTINE split_faname(full_name,t)
   !----------------------------------------------
 
   ! Set defaults
-  t = trans('#','#','#',0,-1,'#','#',-1,'#')
+  t = trans('#','#','#',0,-1,-1,-1,'#',-1,'#','#')
 
   slev = .TRUE.
 
@@ -63,5 +63,3 @@ FUNCTION is_numeric(string)
   READ(string,*,IOSTAT=e) x
   is_numeric = e == 0
 END FUNCTION is_numeric
-
-

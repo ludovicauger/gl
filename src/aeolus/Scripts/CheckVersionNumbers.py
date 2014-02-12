@@ -32,6 +32,12 @@
 #                           definitions in the aeolusconstants.F90 file
 #   04-Jan-2010 J. de Kloe  small fix in handling of version numbers
 #                           for some TLE related files.
+#   23-May-2011 J. de Kloe  backported to python v2.2.3 
+#   22-Jun-2011 J. de Kloe  added new SuperBRC Creation task
+#   31-Aug-2011 J. de Kloe  remove SuperBRC Creation task again
+#   23-Mar-2012 J. de Kloe  adapt to underscore in version in datapackname
+#   02-Nov-2012 J. de Kloe  add check on new install_installtest.sc script
+#   28-Nov-2012 J. de Kloe  add special rules for AuxMet/AuxClim IODD versions
 #
 #  #]
 #  #[ imported modules
@@ -70,7 +76,8 @@ TestFile2 = "ThinLayer/WorkstationConfigurationFile.xml"
 TestFile3 = "ThinLayer/order.5.xml"
 TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
-TestFile6 = "install_binary_datapack"
+TestFile6 = "Scripts/install_binary_datapack.sc"
+TestFile7 = "Scripts/install_installtest.sc"
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -223,9 +230,9 @@ Xpath = "/Task_Table/List_of_Pools/Pool[1]/List_of_Tasks/Task/File_Name"
 nodes = MyXpathEvaluate(Xpath,ParsedFile)
 pathname = nodes[0].firstChild.nodeValue
 # typically yields something like
-# /usr/acs/processors/Test_L2BP_V1.3/bin/L2B_ReportGenerator.py
+# /usr/acs/processors/Test_L2BP_V1.50/bin/run_L2BP.sc
 dirname = pathname.split('/')[4]
-# yields Test_L2BP_V1.3
+# yields Test_L2BP_V1.50
 Version_Task_IPF2B_L1B_L2B_TTF = dirname.split('V')[1]
 
 # this is the version of the L2B_ReportGenerator
@@ -249,10 +256,12 @@ print "Version_Processor_AE_L1B_L2B_WIND_TT  = ["+\
       Version_Processor_AE_L1B_L2B_WIND_TT+"]"
 print "Version_Cfg_File                      = ["+\
       Version_Cfg_File+"]"
+
 print "Version_Task_IPF2B_L1B_L2B_TT         = ["+\
       Version_Task_IPF2B_L1B_L2B_TT+"]"
 print "Version_Task_IPF2B_L1B_L2B_TTF        = ["+\
       Version_Task_IPF2B_L1B_L2B_TTF+"]"
+
 print "Version_Task_IPF2_REP_GEN_TT         = ["+\
       Version_Task_IPF2_REP_GEN_TT+"]"
 print "Version_Task_IPF2_REP_GEN_TTF        = ["+\
@@ -311,28 +320,31 @@ def get_F90_IODD_value(file,def_string):
     IODD_value = "undefined"
     lines = open(file).readlines()
     #print 'nlines = ',len(lines)
-    for (i,l) in enumerate(lines):
+    for i in range(len(lines)):
+        this_line = lines[i]
         # discard empty lines
-        if not (l.strip()==''):
+        if not (this_line.strip()==''):
             # discard comments
-            if not (l.strip()[0]=='!'):
+            if not (this_line.strip()[0]=='!'):
                 # extract the IODD string
-                if def_string in l:
-                    if (l.strip()[-1]=='&'):
+                if this_line.find(def_string) != -1:
+                    # allow for one line continuation for now
+                    if (this_line.strip()[-1]=='&'):
                         #print 'line continuation detected'
-                        #print "inspecting line ",i,":",l,
-                        l=lines[i].strip()[:-1]+lines[i+1].strip()
-                        #print 'continued line: ',l,
+                        #print "inspecting line ",i,":",this_line,
+                        this_line = lines[i].strip()[:-1] + \
+                                    lines[i+1].strip()
+                        #print 'continued line: ',this_line,
                     if (IODD_value=="undefined"):
                         # try splitting on double quotes
-                        parts = l.split('"')
+                        parts = this_line.split('"')
                         #print '1:parts=',parts
                         if (len(parts)>1):
                             IODD_value = parts[1]
                             break
                     if (IODD_value=="undefined"):
                         # try splitting on single quotes
-                        parts = l.split("'")
+                        parts = this_line.split("'")
                         #print '2:parts=',parts
                         if (len(parts)>1):
                             IODD_value = parts[1]
@@ -340,7 +352,8 @@ def get_F90_IODD_value(file,def_string):
 
     if (IODD_value=="undefined"):
         print 'IODD value not found'
-        print 'probably this is a bug in CheckVersionNumbers.py; please report and/or fix this'
+        print 'probably this is a bug in CheckVersionNumbers.py; '
+        print 'please report and/or fix this'
         sys.exit(1)
     
     return IODD_value
@@ -362,6 +375,12 @@ os.system(Command)
 # retrieve the L2B IODD version number
 Version_IODD_L2BC = get_F90_IODD_value(File,"iodd_version_L2B_N")
 
+# retrieve the AuxMet IODD version number
+Version_IODD_AuxMet = get_F90_IODD_value(File,"iodd_version_AuxMet")
+
+# retrieve the AuxClim IODD version number
+Version_IODD_AuxClim = get_F90_IODD_value(File,"iodd_version_AuxClim")
+
 # retrieve the RBC IODD version number
 Version_IODD_RBC = get_F90_IODD_value(File,"iodd_version_AuxRBC")
 
@@ -370,6 +389,10 @@ print "Version_Task_IPF2B_L1B_L2B_F90        = ["+\
       Version_Task_IPF2B_L1B_L2B_F90+"]"
 print "iodd_version_L2B_N                    = ["+\
       Version_IODD_L2BC+"]"
+print "iodd_version_AuxMet                   = ["+\
+      Version_IODD_AuxMet+"]"
+print "iodd_version_AuxClim                  = ["+\
+      Version_IODD_AuxClim+"]"
 print "iodd_version_AuxRBC                   = ["+\
       Version_IODD_RBC+"]"
 
@@ -391,20 +414,35 @@ print "Python results:"
 print "Version_Task_IPF2_REP_GEN_PY         = ["+\
       Version_Task_IPF2_REP_GEN_PY+"]"
 #  #]
-#  #[ check version numbers in file 6 (install_binary_datapack)
+#  #[ check version numbers in file 6 (install_binary_datapack.sc)
 File = os.path.join(RootDir,TestFile6)
 print "testing file: "+File
 
 for line in open(File).readlines():
     if (line[:13] == "datapackname="):
         #print "line:"+line
-        parts = line.split("Release")
+        parts = line.split("Release_")
         #print "parts: ",parts
         SecondPart = parts[1].replace("\n","")
-        Version_DataPack =  "0"+SecondPart[:4]
+        Version_DataPack =  "0"+SecondPart[:4].replace('_','.')
 
-print "install_binary_datapack, L2B release version = ["+\
+print "install_binary_datapack.sc, L2B release version = ["+\
       Version_DataPack+"]"
+#  #]
+#  #[ check version numbers in file 7 (install_installtest.sc)
+File = os.path.join(RootDir,TestFile7)
+print "testing file: "+File
+
+for line in open(File).readlines():
+    if (line[:16] == "installtestname="):
+        #print "line:"+line
+        parts = line.split("Release_")
+        #print "parts: ",parts
+        SecondPart = parts[1].replace("\n","")
+        Version_InstallTest = "0"+SecondPart[:4].replace('_','.')
+
+print "install_installtest.sc, L2B release version = ["+\
+      Version_InstallTest+"]"
 #  #]
 #  #[ cross-checking the results
 ProblemsFound = False
@@ -459,12 +497,12 @@ if (Version_Task_IPF2B_L1B_L2B_TT !=
           Version_Task_IPF2B_L1B_L2B_F90+"]"
     ProblemsFound = True
     
-if (Version_Task_IPF2B_L1B_L2B_TT !=
+if (Version_Task_IPF2B_L1B_L2B_TTF !=
     Version_Task_IPF2_REP_GEN_TTF   ):
     print "ERROR in CheckVersionNumbers.py:"
     print "version numbering for Task IPF2_REP_GEN is inconsistent!"
     print "The TaskTable uses:                 ["+\
-          Version_Task_IPF2B_L1B_L2B_TT+"]"
+          Version_Task_IPF2_REP_GEN_TT+"]"
     print "While the processor path defined in the same TaskTable uses: ["+\
           Version_Task_IPF2_REP_GEN_TTF+"]"
     ProblemsFound = True
@@ -484,9 +522,19 @@ if (Version_DataPack != Version_Task_IPF2B_L1B_L2B_F90):
     print "version numbering for Task IPF2B_L1B_L2B is inconsistent!"
     print "The TaskTable uses:                          ["+\
           Version_Task_IPF2B_L1B_L2B_TT+"]"
-    print "While the install_binary_datapack file uses: ["+\
+    print "While the install_binary_datapack.sc file uses: ["+\
           Version_DataPack+"]"
     ProblemsFound = True
+
+if (Version_InstallTest != Version_Task_IPF2B_L1B_L2B_F90):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Task IPF2B_L1B_L2B is inconsistent!"
+    print "The TaskTable uses:                          ["+\
+          Version_Task_IPF2B_L1B_L2B_TT+"]"
+    print "While the install_installtest.sc file uses: ["+\
+          Version_InstallTest+"]"
+    ProblemsFound = True
+
 #  #]
 #  #[ check version numbers in all JobOrders in the L2BP
 print "Checking all JobOrder files in this package ..."
@@ -639,22 +687,22 @@ def ExtractNameSpace(SchemaFile):
 print "Checking: "+AuxClm_SchemaFile
 NS = ExtractNameSpace(os.path.join(RootDir,
                                    os.path.join("schemas",AuxClm_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_L2BC
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_AuxClim
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxClm_SchemaFile
     print "has namespace: "+NS
-    print "however, the expected namespace based on the current L2BC IODD"
+    print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
 
 print "Checking: "+AuxMet_SchemaFile
 NS = ExtractNameSpace(os.path.join(RootDir,
                                    os.path.join("schemas",AuxMet_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_L2BC
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_AuxMet
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxMet_SchemaFile
     print "has namespace: "+NS
-    print "however, the expected namespace based on the current L2BC IODD"
+    print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
 

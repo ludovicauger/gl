@@ -1,6 +1,7 @@
 SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
  & KSTGLO, KSTEP,&
- & PVSM_ML, PT2M_TEMP, PTD2M_TEMP)
+ & PVSM_ML, PT2M_TEMP, PTD2M_TEMP,&
+ & PTB_CMEM)
 
 !**** *STORE_SEKF_CV*  - store soil moisture and 2 m temperature fields from 
 !                        the fg and perturbed SEKF model runs
@@ -16,6 +17,7 @@ SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
 !     PVSM_ML    :  Multi layer volumetric soil moisture at time t
 !     PT2M_TEMP  :  Temperature at 2 m at time t
 !     PTD2M_TEMP :  Dew point temperature at 2 m at time t
+!     PTB_CMEM   :  Microwave radiances computed with CMEM at time t
 
 !     Purpose.
 !     --------
@@ -48,23 +50,28 @@ SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
 
 !     Modifications.
 !     --------------
+!        J. Munoz Sabater  Jan-2012 :  store perturbed TB in L-band
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
-USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
+USE YOMANCS  , ONLY : RMDI
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, TTB_FG, NSLAY, N_SEKF_PT
+USE YOMSMOS  , ONLY : NPOL_MAX, NANG_MAX
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
 REAL(KIND=JPRB), INTENT(IN)     ::  PVSM_ML(NPROMA,NSLAY)
 REAL(KIND=JPRB), INTENT(IN)     ::  PT2M_TEMP(NPROMA), PTD2M_TEMP(NPROMA)
-
+REAL(KIND=JPRB), INTENT(IN)     ::  PTB_CMEM(NGPTOT,0:NPOL_MAX-1,NANG_MAX)
 INTEGER(KIND=JPIM), INTENT(IN)  ::  KLON, KIDIA, KFDIA, KSTEP
 INTEGER(KIND=JPIM), INTENT(IN)  ::  KSTGLO
 INTEGER(KIND=JPIM)              ::  IBLK, JL, JK
+INTEGER(KIND=JPIM)              ::  IPOL, IANG, IROF
 
 !     ------------------------------------------------------------------
 
@@ -80,9 +87,17 @@ ENDDO
 
 ! store screen level parameters
 IBLK=(KSTGLO-1)/KLON + 1
+TTB_FG(:,IBLK,:,:,KSTEP,N_SEKF_PT+1) = RMDI
 DO JL=KIDIA,KFDIA
   T2M_FG(JL,IBLK,KSTEP,N_SEKF_PT+1) = PT2M_TEMP(JL)
   TD2M_FG(JL,IBLK,KSTEP,N_SEKF_PT+1) = PTD2M_TEMP(JL)
+
+  IROF = JL+(IBLK-1)*KLON
+   DO IPOL = 0, NPOL_MAX-1
+     DO IANG = 1, NANG_MAX
+       IF (PTB_CMEM(IROF,IPOL,IANG) /= RMDI) TTB_FG(JL,IBLK,IPOL,IANG,KSTEP,N_SEKF_PT+1) = PTB_CMEM(IROF,IPOL,IANG)
+     ENDDO
+   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

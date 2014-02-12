@@ -184,7 +184,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cubidiag.intfb.h"
 #include "cubidiagad.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !-----------------------------------------------------------------------
 

@@ -110,8 +110,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -189,8 +189,8 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
 
   IAUX = JALL
   IVNM = ROBODY(IAUX  ,MDBVNM)
-  WRITE(NULOUT,'('' GEOSRIN; UNEXPECTED VARIABLE: '',I10)') IVNM
-  LDMESAGE = .TRUE.
+! WRITE(NULOUT,'('' GEOSRIN; UNEXPECTED VARIABLE: '',I10)') IVNM
+  LDMESAGE = .FALSE.
 
 !*          3.2.1.1     SET/GET
 
@@ -362,4 +362,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('GEOSRIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GEOSRIN

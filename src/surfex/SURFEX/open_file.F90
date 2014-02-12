@@ -33,7 +33,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-#ifdef ASC
+#if defined(ASC) || defined(ARO) || defined(MNH)
 USE MODI_OPEN_FILE_ASC
 #endif
 #ifdef FA
@@ -42,40 +42,47 @@ USE MODI_OPEN_FILE_FA
 #ifdef LFI
 USE MODI_OPEN_FILE_LFI
 #endif
+#ifdef NC
+USE MODI_OPEN_FILE_NC
+#endif
 #ifdef OL
 USE MODI_OPEN_FILE_OL
 #endif
+#ifdef MNH
+USE MODI_OPEN_FILE_MNH
+#endif
 !
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)           :: HPROGRAM ! main program
+ CHARACTER(LEN=6),  INTENT(IN)           :: HPROGRAM ! main program
 INTEGER,           INTENT(OUT)          :: KUNIT    ! logical unit
-CHARACTER(LEN=*),  INTENT(IN)           :: HFILE    ! file to open
-CHARACTER(LEN=*),  INTENT(IN)           :: HFORM    ! type of file
-CHARACTER(LEN=*),  INTENT(IN), OPTIONAL :: HACTION  ! action
-CHARACTER(LEN=*),  INTENT(IN), OPTIONAL :: HACCESS  ! access type
+ CHARACTER(LEN=*),  INTENT(IN)           :: HFILE    ! file to open
+ CHARACTER(LEN=*),  INTENT(IN)           :: HFORM    ! type of file
+ CHARACTER(LEN=*),  INTENT(IN), OPTIONAL :: HACTION  ! action
+ CHARACTER(LEN=*),  INTENT(IN), OPTIONAL :: HACCESS  ! access type
 INTEGER,           INTENT(IN), OPTIONAL :: KRECL    ! record length
 
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=28) :: YFILE
-CHARACTER(LEN=11) :: YFORM
-CHARACTER(LEN=9)  :: YACTION
-CHARACTER(LEN=6)  :: YACCESS
+ CHARACTER(LEN=28) :: YFILE
+ CHARACTER(LEN=11) :: YFORM
+ CHARACTER(LEN=9)  :: YACTION
+ CHARACTER(LEN=6)  :: YACCESS
 INTEGER           :: IRECL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('OPEN_FILE',0,ZHOOK_HANDLE)
+!
 YFILE = HFILE
 YFORM = HFORM
 IF (PRESENT(HACTION)) THEN
@@ -103,18 +110,23 @@ ELSE IF (HPROGRAM=='OFFLIN') THEN
   CALL OPEN_FILE_OL(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
 #endif
 ELSE IF (HPROGRAM=='ASCII ' .OR. HPROGRAM=='AROME ') THEN
-#ifdef ASC || ARO
+#if defined(ASC) || defined(ARO) || defined(MNH)
   CALL OPEN_FILE_ASC(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
 #endif
 ELSE IF (HPROGRAM=='FA    ') THEN
 #ifdef FA
   CALL OPEN_FILE_FA(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
 #endif
+ELSE IF (HPROGRAM=='NC    ') THEN
+#ifdef NC
+  CALL OPEN_FILE_NC(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
+#endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
 #ifdef LFI
   CALL OPEN_FILE_LFI(KUNIT,YFILE,YFORM,YACTION,YACCESS,'ASIS  ',IRECL)
 #endif
 END IF
+!
 IF (LHOOK) CALL DR_HOOK('OPEN_FILE',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

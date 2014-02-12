@@ -59,13 +59,17 @@ subroutine sumpini
 !   A. Alias (Feb 2011): LSFXLSM added
 !   R. El Khatib 10-Aug-2011 LIOLEVG management
 !   D. Degrauwe  (Feb 2012): LARPEGEF_WRGP_HIST added
-!      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
-!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!   R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
+!   R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!   P. Marguinaud: 11-Sep-2012 : More namelist parameters
+!   P. Marguinaud: 15-May-2013 : Remove LARPEGEF_WRGP_HIST
+!   P. Marguinaud: 10-Oct-2013 : Add NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN namelist
+!   parameters
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMLUN , ONLY : NULNAM
+USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
  &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
@@ -78,31 +82,32 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
  &                    NSPECRESMIN        , &
  &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
- &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
+ &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
+ &                    LMONITORING                                      , &
  &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
  &                    LPC_NESCT,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
  &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LARPEGEF_WRGP_HIST,LCALLSFX,LSFXLSM,&
- &                    LIOLEVG
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
+ &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
+ &                    LIOLEVG, &
+ &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
+ &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
- & NUMLL    ,NPSURF   ,MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
+USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
+ & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
-USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
+USE YOMOPH   , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
 USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT ,MPL_MYRANK ,&
@@ -139,9 +144,9 @@ logical :: llinfo
 #include "posnam.intfb.h"
 #include "pe2set.intfb.h"
 
-#include "nampar0.h"
-#include "namct0.h"
-#include "nam_distributed_vectors.h"
+#include "nampar0.nam.h"
+#include "namct0.nam.h"
+#include "nam_distributed_vectors.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -320,8 +325,6 @@ ENDIF
 
 !    Allocate arrays used in initial phase of distributed memory control
 
-ALLOCATE(NUMLL(NPRTRV+1))
-ALLOCATE(NPSURF(NPRTRV))
 ALLOCATE(NPRCIDS(NPROC))
 
 !    Sets up distributed memory environment if required

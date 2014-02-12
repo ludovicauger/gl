@@ -18,22 +18,23 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi
+ USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
- USE konstants, ONLY : refpres,degm,radi
+ USE konstants, ONLY : degm,gravit
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       print_allkeys,lmakemean,clear_gribhead
+                       print_allkeys,lmakemean,clear_gribhead,mem,      &
+                       soft_check_key_name
 
  USE fa_and_grib,  ONLY : find_fa
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
-                       gp_lat,gp_lon,lat_ind,lon_ind,int_print,         &
-                       missing_data
+                       gp_lat,gp_lon,int_print,                         &
+                       set_interpol_misval
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
                        clear_rotation,do_prepare_rotation
@@ -43,10 +44,8 @@ SUBROUTINE any2any(infile,outfile)
                               input_format,output_format,               &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
-                              write_gmt,ldemand_inside,lresample,       &
-                              rmisval,iforce
-
- USE konstants, ONLY : gconv,rd1
+                              ldemand_inside,lresample,                 &
+                              rmisval,lcheck_misval,lpgdfile
 
  USE output_control, ONLY : setup_output
 
@@ -81,7 +80,10 @@ SUBROUTINE any2any(infile,outfile)
  REAL(KIND=jprb), TARGET, ALLOCATABLE :: infld(:,:)
 
  REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
-                         allfld(:,:,:),tmpfld(:,:,:)
+                         allfld(:,:,:)
+#ifdef ALADIN
+ REAL(KIND=jprb), ALLOCATABLE :: tmpfld(:,:,:)
+#endif
 
  REAL(KIND=jprb), POINTER :: infldp(:,:)
 
@@ -94,7 +96,8 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: geo_diff,rot_diff,keep_rotate
  
- LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem,has_surfex_winds
+ LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
+            has_surfex_winds
 
  ! ----------------------------------------------------------------
  lunit = 30
@@ -119,11 +122,14 @@ SUBROUTINE any2any(infile,outfile)
  CASE('GRIB','grib')
     CALL gropen(lunit,infile)
 #ifdef ALADIN
+ CASE('MUSC_ATM_ASCII')
+    CALL open_musc_atm_ascii(lunit,infile)
  CASE('FA','fa','LFI','lfi')
     CALL fa_or_lfi(infile,lunit)
+    lcheck_misval = ( lcheck_misval .OR. lxundef_is_set )
 #endif
  CASE DEFAULT
-    WRITE(6,*)'This should not happen in any2any'
+    WRITE(6,*)'This should not happen in any2any', TRIM(INPUT_FORMAT)
     CALL abort
  END SELECT 
 
@@ -204,7 +210,7 @@ SUBROUTINE any2any(infile,outfile)
 
     ! Setup the interpolation weights
     CALL clear_interpol
-    missing_data = rmisval
+    CALL set_interpol_misval(rmisval)
 
     ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
     ltmp = .TRUE.
@@ -276,7 +282,7 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  ! Allocate fields
- ALLOCATE(infld( ingeo%nlon, ingeo%nlat))
+ ALLOCATE(infld(ingeo%nlon,ingeo%nlat))
 
  IF ( low_mem ) THEN
     ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,1))
@@ -290,8 +296,8 @@ SUBROUTINE any2any(infile,outfile)
  !
 
  
- j=1
-  READ_LOOP : DO 
+  j=1
+ READ_LOOP : DO 
 
     ! Copy key information
     inkey     = readkey(j)
@@ -309,6 +315,8 @@ SUBROUTINE any2any(infile,outfile)
     CASE('GRIB')
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
 #ifdef ALADIN
+    CASE('MUSC_ATM_ASCII')
+       CALL read_musc_atm_ascii(filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('FA')
        CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
        IF (inkey%ppp == 001 .AND.      &
@@ -371,6 +379,26 @@ SUBROUTINE any2any(infile,outfile)
              CALL resample(ingeo,outgeo,infld,allfld(:,:,jj),ltmp)
           ELSE
              IF (printlev > 1 ) CALL print_gribkey('Interpolate:',inkey)
+
+             IF ( lcheck_misval ) THEN
+               CALL clear_interpol
+
+               is_a_field = linterp_field
+
+               IF ( .NOT. linterp_field ) THEN
+                 IF (.NOT. ALLOCATED(gp_lat)) &
+                 ALLOCATE(gp_lat(outgeo%nlon),gp_lon(outgeo%nlon))
+                 gp_lat = gplat(1:outgeo%nlon)
+                 gp_lon = gplon(1:outgeo%nlon)
+               ENDIF
+
+               CALL set_interpol_misval(rmisval)
+               CALL setup_interpol(ingeo,outgeo)
+               ltmp = .TRUE.
+               WHERE(ABS(infld-rmisval)<1.e-6_jprb) ltmp = .FALSE.
+               CALL setup_weights(order,outgeo,ingeo,ltmp)
+             ENDIF
+
              CALL interpolate(order,                  &
                 ingeo%nlon, ingeo%nlat, infld,        &
                outgeo%nlon,outgeo%nlat,allfld(:,:,jj))
@@ -394,6 +422,7 @@ SUBROUTINE any2any(infile,outfile)
          CALL general_output(ounit,readkey(j),allfld,output_format)
 
        ENDIF
+
        j = j + 1
        IF ( j > nreadkey ) EXIT READ_LOOP
 
@@ -463,7 +492,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- IF (rot_diff .AND. keep_rotate ) THEN
+ IF (rot_diff .AND. keep_rotate .AND. .NOT. lpgdfile) THEN
 
     
     !
@@ -593,13 +622,13 @@ SUBROUTINE any2any(infile,outfile)
  !        
  ! Calculate derived quantities
  !
- 
+
  IF ( npppkey /= 0 ) THEN
 
     nreadkey = nreadkey + npppkey
     CALL postprocess(nreadkey,npppkey,do_plev,allfld)
 
- ENDIF ! npppkey /= 0
+ ENDIF
 
 
  !        
@@ -607,7 +636,9 @@ SUBROUTINE any2any(infile,outfile)
  !
 
 #ifdef ALADIN
- IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. ingeo%projection == 1) THEN
+ IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. &
+     ingeo%projection == 1 .AND. &
+     .NOT. TRIM(output_format) == 'MUSC_ATM_ASCII' ) THEN
 
     !
     ! This is a MUSC input
@@ -682,11 +713,13 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
     CASE('LFI')
+
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.lfi'
        CALL  output_2_lfi(inkey,        &
                           nreadkey,     &
                           outfile,      &
                           allfld)
+
     CASE('MUSC_FORCING_LFI')
        outgeo%projection = -1
        outgeo%latc       = gplat(1)
@@ -705,41 +738,47 @@ SUBROUTINE any2any(infile,outfile)
                           allfld)
     CASE('FA')
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
+
        CALL  output_2_fa(inkey,         &
                          nreadkey,      &
                          outfile,       &
                          allfld)
-    CASE('FORCING')
-       CALL  output_2_surfex_forcing(nreadkey,      &
-                                     allfld)
-
-    CASE('MUSC_FORCING_FA')
+    CASE('MUSC_FORCING_FA','MUSC_ATM_ASCII')
 
        !
        ! Set the geometry parameters for MUSC
        !
 
-       outgeo%projection = -1
-       outgeo%truncx     = 0
-       outgeo%truncy     = 1
-       outgeo%latc       = gplat(1)
-       outgeo%lonc       = gplon(1)
-       outgeo%south      = gplat(1)
-       outgeo%west       = gplon(1)
-       outgeo%north      = gplat(1)
-       outgeo%east       = gplon(1)
-       outgeo%projlat    = gplat(1)
-       outgeo%projlon    = gplon(1)
+       IF ( geo_diff .OR. rot_diff ) THEN
+         outgeo%projection = -1
+         outgeo%truncx     = 0
+         outgeo%truncy     = 1
+         outgeo%latc       = gplat(1)
+         outgeo%lonc       = gplon(1)
+         outgeo%south      = gplat(1)
+         outgeo%west       = gplon(1)
+         outgeo%north      = gplat(1)
+         outgeo%east       = gplon(1)
+         outgeo%projlat    = gplat(1)
+         outgeo%projlon    = gplon(1)
+       ENDIF
 
-       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
-       CALL  output_2_fa(inkey,         &
+       IF ( TRIM(output_format) == 'MUSC_FORCING_FA' ) THEN
+
+         IF (LEN(TRIM(outfile)) == 0 ) &
+         outfile = TRIM(infile)//'.fa'
+
+         CALL  output_2_fa(inkey,       &
                          nreadkey,      &
                          outfile,       &
                          allfld)
+       ELSE
 
-    CASE('MUSC_FORCING')
-        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc_forcing'
-        CALL output_2_musc_forcing(allfld,nreadkey,outfile)
+         IF (LEN(TRIM(outfile)) == 0 ) &
+         outfile = TRIM(infile)//'.musc_atm_ascii'
+         CALL output_2_musc_atm_ascii(allfld,nreadkey,outfile)
+
+       ENDIF
 
 #endif
 #ifdef USE_NETCDF
@@ -754,7 +793,13 @@ SUBROUTINE any2any(infile,outfile)
 
        CALL output_2_gp(allfld,nreadkey,outfile)
 
-    CASE('MEMORY')
+    CASE('MEMORY','FIXZS')
+
+       IF ( TRIM(output_format) == 'FIXZS' ) THEN
+         inkey%name='ZS'
+         CALL soft_check_key_name(inkey,readkey,nreadkey)
+         allfld(:,:,inkey%pos) = mem%fld(:,:,1)/gravit
+       ENDIF
 
        CALL output_2_memory(allfld,nreadkey,outgeo)
 

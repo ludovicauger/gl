@@ -75,7 +75,7 @@ ZTSLOT = ZANPER / (KNOTSLOTS-1)
 !*       1.2   Time slot mid times
 
 DO JTSL = 1 , KNOTSLOTS
-  ZMIDT(JTSL) = (JTSL-1) * ZTSLOT
+  ZMIDT(JTSL) = KSTART*PSTEP+(JTSL-1) * ZTSLOT
 ENDDO
 
 !*       1.3   Time slot vs Time step

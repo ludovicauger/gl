@@ -32,6 +32,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original      25/05/08 
+!!      Modified      09/2009  B. Decharme: limitation of Ri in surface_ri.F90
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -49,7 +50,7 @@ USE MODI_WIND_THRESHOLD
 USE MODE_SURF_FLOOD_FRAC
 USE MODE_THERMOS
 !
-USE MODD_SURF_ATM,    ONLY : LDRAG_COEF_ARP, XVCHRNK, XVZ0CM, XRIMAX
+USE MODD_SURF_ATM,    ONLY : LDRAG_COEF_ARP, XVCHRNK, XVZ0CM
 !
 USE MODI_PACK_SAME_RANK
 USE MODI_UNPACK_SAME_RANK
@@ -138,23 +139,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_PROPERTIES',0,ZHOOK_HANDLE)
 !        
-CALL GET_1D_MASK(KNI,SIZE(PFFLOOD(:)),PFFLOOD(:),IMASK(:))
+ CALL GET_1D_MASK(KNI,SIZE(PFFLOOD(:)),PFFLOOD(:),IMASK(:))
 !
-CALL PACK_SAME_RANK(IMASK(:),PZ0_FLOOD(:),ZZ0_FLOOD(:))
-CALL PACK_SAME_RANK(IMASK(:),PFFLOOD  (:),ZFFLOOD  (:))
-CALL PACK_SAME_RANK(IMASK(:),PFFROZEN (:),ZFFROZEN (:))
-CALL PACK_SAME_RANK(IMASK(:),PVEG     (:),ZVEG     (:))
-CALL PACK_SAME_RANK(IMASK(:),PLAI     (:),ZLAI     (:))
-CALL PACK_SAME_RANK(IMASK(:),PVMOD    (:),ZVMOD    (:))
-CALL PACK_SAME_RANK(IMASK(:),PTG      (:),ZTG      (:))
-CALL PACK_SAME_RANK(IMASK(:),PPS      (:),ZPS      (:))
-CALL PACK_SAME_RANK(IMASK(:),PEXNS    (:),ZEXNS    (:))
-CALL PACK_SAME_RANK(IMASK(:),PEXNA    (:),ZEXNA    (:))
-CALL PACK_SAME_RANK(IMASK(:),PTA      (:),ZTA      (:))
-CALL PACK_SAME_RANK(IMASK(:),PQA      (:),ZQA      (:))
-CALL PACK_SAME_RANK(IMASK(:),PZREF    (:),ZZREF    (:))
-CALL PACK_SAME_RANK(IMASK(:),PUREF    (:),ZUREF    (:))
-CALL PACK_SAME_RANK(IMASK(:),PDIRCOSZW(:),ZDIRCOSZW(:)) 
+ CALL PACK_SAME_RANK(IMASK(:),PZ0_FLOOD(:),ZZ0_FLOOD(:))
+ CALL PACK_SAME_RANK(IMASK(:),PFFLOOD  (:),ZFFLOOD  (:))
+ CALL PACK_SAME_RANK(IMASK(:),PFFROZEN (:),ZFFROZEN (:))
+ CALL PACK_SAME_RANK(IMASK(:),PVEG     (:),ZVEG     (:))
+ CALL PACK_SAME_RANK(IMASK(:),PLAI     (:),ZLAI     (:))
+ CALL PACK_SAME_RANK(IMASK(:),PVMOD    (:),ZVMOD    (:))
+ CALL PACK_SAME_RANK(IMASK(:),PTG      (:),ZTG      (:))
+ CALL PACK_SAME_RANK(IMASK(:),PPS      (:),ZPS      (:))
+ CALL PACK_SAME_RANK(IMASK(:),PEXNS    (:),ZEXNS    (:))
+ CALL PACK_SAME_RANK(IMASK(:),PEXNA    (:),ZEXNA    (:))
+ CALL PACK_SAME_RANK(IMASK(:),PTA      (:),ZTA      (:))
+ CALL PACK_SAME_RANK(IMASK(:),PQA      (:),ZQA      (:))
+ CALL PACK_SAME_RANK(IMASK(:),PZREF    (:),ZZREF    (:))
+ CALL PACK_SAME_RANK(IMASK(:),PUREF    (:),ZUREF    (:))
+ CALL PACK_SAME_RANK(IMASK(:),PDIRCOSZW(:),ZDIRCOSZW(:)) 
 !
 !-------------------------------------------------------------------------------
 !
@@ -171,6 +172,11 @@ ZFFV_NOSNOW(:) = FLOOD_FRAC_VEG(ZLAI,ZPSNV,ZFFLOOD)
 !       2.     roughness length
 !              ----------------
 !
+! * Richardson number (and possible limitation)
+!
+ CALL SURFACE_RI(ZTG,ZQSAT,ZEXNS,ZEXNA,ZTA,ZQA,  &
+                  ZZREF,ZUREF,ZDIRCOSZW,ZVMOD,ZRI)  
+!
 ! * Wind threshold
 !
 ZVMOD(:)=WIND_THRESHOLD(ZVMOD(:),ZUREF(:))
@@ -178,13 +184,6 @@ ZVMOD(:)=WIND_THRESHOLD(ZVMOD(:),ZUREF(:))
 ! * Saturated specified humidity near the water surface
 !
 ZQSAT(:) = QSAT(ZTG(:),ZPS(:))
-!
-! * Richardson number (and possible limitation)
-!
-CALL SURFACE_RI(ZTG,ZQSAT,ZEXNS,ZEXNA,ZTA,ZQA,  &
-                  ZZREF,ZUREF,ZDIRCOSZW,ZVMOD,ZRI)  
-!
-ZRI(:) = MIN(ZRI(:),XRIMAX)
 !
 ! * Detection of flood ice
 !
@@ -226,10 +225,10 @@ ELSE
   !
 ENDIF
 !
-CALL UNPACK_SAME_RANK(IMASK(:),ZZ0_FLOOD(:),PZ0_FLOOD(:),XZ0SN)
+ CALL UNPACK_SAME_RANK(IMASK(:),ZZ0_FLOOD(:),PZ0_FLOOD(:),XZ0SN)
 !
-CALL UNPACK_SAME_RANK(IMASK(:),ZFFG_NOSNOW(:),PFFG_NOSNOW(:),ZMISS)
-CALL UNPACK_SAME_RANK(IMASK(:),ZFFV_NOSNOW(:),PFFV_NOSNOW(:),ZMISS)
+ CALL UNPACK_SAME_RANK(IMASK(:),ZFFG_NOSNOW(:),PFFG_NOSNOW(:),ZMISS)
+ CALL UNPACK_SAME_RANK(IMASK(:),ZFFV_NOSNOW(:),PFFV_NOSNOW(:),ZMISS)
 !
 IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_PROPERTIES',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------

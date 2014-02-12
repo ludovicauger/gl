@@ -55,17 +55,18 @@ Subroutine rttov_iniedd (&
   ! Modules used:
   ! Imported Type Definitions:
 
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-  
   Use rttov_types, Only :    &
        & geometry_Type        ,&
-       & profile_cloud_Type   ,&
        & profile_scatt_aux 
 
+  Use parkind1, Only : jpim
+!INTF_OFF
   Use rttov_const, Only : min_ssa, ccthres
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jprb
 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -86,7 +87,7 @@ Subroutine rttov_iniedd (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INIEDD',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD',0_jpim,zhook_handle)
 
   scatt_aux % delta   = 0.0_JPRB
   scatt_aux % lambda  = 0.0_JPRB
@@ -151,6 +152,6 @@ Subroutine rttov_iniedd (&
     end do
   end do
   
-  if (lhook) call dr_hook('RTTOV_INIEDD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD',1_jpim,zhook_handle)
   
 End subroutine rttov_iniedd

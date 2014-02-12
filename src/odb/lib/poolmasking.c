@@ -146,7 +146,7 @@ permanent_poolmask(const int *handle,
       if (myproc == 1) {
 	int j;
 	fprintf(stderr,
-	"***Warning: Only the following pools will be accessed (dbname='%s', count=%d, nperm=%d)\n", 
+	"***INFO: Only the following pools will be accessed (dbname='%s', count=%d, nperm=%d)\n", 
 	dbname, n, pdb->nperm);
 	fprintf(stderr,
 		"            ODB_PERMAMENT_POOLMASK_%s=%s\n==>",dbname,perm_pm);
@@ -312,7 +312,7 @@ codb_init_poolmask_(const int *handle,
       codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
       if (myproc == 1) 
 	fprintf(stderr,
-		"***Warning: Poolmasking ignored altogether for database '%s'\n",
+		"***INFO: Poolmasking ignored altogether for database '%s'\n",
 		p_dbname);
   }
   else if (maxval > 0) {

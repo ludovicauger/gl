@@ -1,6 +1,6 @@
 SUBROUTINE UVRADI &
   &( KIDIA, KFDIA, KLON, KTDIA, KLEV , KAER , KSW  , KUV  , &
-  &  PAERO, PALBD, PALBP, PAPH, PAP  , PCCNL, PCCNO, PCCO2, PCLDF, &
+  &  PAERO, PALBD, PALBP, PAPH, PAP  , PCCNL, PCCNO, PCLDF, &
   &  PGELAM,PCLON, PSLON, PDP , PGEMU, PMU0 , POZ  , PQ   , PQSAT , &
   &  PQICE, PQLI , PLSM, PT   , PTL  , PUVC , PUVT , &
   &  PUVCTOT,PUVTTOT, PGFL) 
@@ -29,7 +29,6 @@ SUBROUTINE UVRADI &
 ! PAP    (KLON,KLEV)   : FULL-LEVEL PRESSURE (Pa)
 ! PCCNL  (KLON)        : NUMBER OF CCN OVER LAND  (m-3)
 ! PCCNO  (KLON)        : NUMBER OF CCN OVER OCEAN (m-3)
-! PCCO2                : CO2 CONCENTRATION (kg/kg)
 ! PCLDF  (KLON,KLEV)   : CLOUD FRACTION
 ! PGELAM (KLON)        : LONGITUDE (radian)
 ! PCLON  (KLON)        : COSINE OF LONGITUDE
@@ -79,6 +78,7 @@ SUBROUTINE UVRADI &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2005-10-04 based on *RADLSW* and *SW* but top to bottom
+!     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,6 +105,7 @@ USE YOE_UVRAD, ONLY : RMUZUV, RK250, RTUV1, RTUV2, RSUVB, RAYUVB, &
 !              & LUVTDEP, LUVDBG
               & LUVTDEP, LUVAERP 
 USE YOM_YGFL, ONLY : YGFL, NACTAERO, YUVP
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -118,7 +119,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KAER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUV
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,KSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,KSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(KLON,KLEV,NACTAERO)
@@ -138,7 +138,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV),PTL(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVC(KLON,KUV), PUVT(KLON,KUV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVCTOT(KLON) , PUVTTOT(KLON) 
 
-REAL(KIND=JPRB), INTENT(INOUT)      :: PGFL(KLON,KLEV,YGFL%NDIM)
+REAL(KIND=JPRB), INTENT(INOUT)   :: PGFL(KLON,KLEV,YGFL%NDIM)
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +163,7 @@ REAL(KIND=JPRB) :: ZAKI(KLON,2) &
   &, ZCOZ(KLON)          , ZRAYL(KLON)      &
   &, ZUD(KLON,2,KLEV+1)  , ZUDAC(KLON,2)    &
   &, ZGAER(KLON,6,KLEV)  , ZOAER(KLON,6,KLEV)&
-  &, ZG340(KLON,KLEV)    , ZO340(KLON,KLEV)
+  &, ZG340(KLON,KLEV)    , ZO340(KLON,KLEV) , ZDUM(KLON)
 
 REAL(KIND=JPRB) :: ZTCRAY(KLON,KUV),ZTCO3(KLON,KUV),ZTCAER(KLON,KUV),ZUVTSI(KLON)
 
@@ -182,7 +182,6 @@ REAL(KIND=JPRB) :: ZALND  , ZASEA  , ZD     , ZDEN  , ZNTOT, ZNUM  , ZRATIO, &
 INTEGER(KIND=JPIM) :: INWAVL, ITWAVL(19)
 INTEGER(KIND=JPIM) :: JAER, JAEUV, JALUV, JCLUV, JK, JL, JPUV, JUV
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZUVPOUT(KLON,KLEV), ZT340(KLON,KLEV)
 
@@ -192,6 +191,7 @@ REAL(KIND=JPRB) :: ZUVPOUT(KLON,KLEV), ZT340(KLON,KLEV)
 ! #include "radozc.intfb.h"
 #include "uvflxa.intfb.h"
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UVRADI',0,ZHOOK_HANDLE)
 
@@ -304,7 +304,8 @@ ENDDO
 
 CALL  RADACA ( KIDIA  , KFDIA, KLON , KLEV,&
   & PAPH , PGELAM, PGEMU, PCLON, PSLON, ZTH , &
-  & ZQAER, ZQOZC )  
+  & ZQAER, ZQOZC, ZDUM,  &
+  & ZDUM, ZDUM, ZDUM, ZDUM, ZDUM, ZDUM ) 
 
 DO JAER = 1 , 6
   DO JK = 1 , KLEV
@@ -338,7 +339,7 @@ ENDIF
 
 !-- NB: the UV processor uses the prognostic ozone POZ if it is active
 
-ZCSTO = 1.E-20_JPRB*RNAVO / (RMO3*RG*10._JPRB)
+ZCSTO = 1.E-20_JPRB*RNAVO / (RMO3*(RG/RPLRG)*10._JPRB)
 
 ! factor 1.E-20 as O3 cross-section does not include this factor
 DO JL=KIDIA,KFDIA
@@ -422,7 +423,7 @@ DO JK=1,KLEV
       ZLWGKG=0.0_JPRB
       ZIWGKG=0.0_JPRB
     ENDIF
-    ZDPOG=PDP(JL,JK)/RG
+    ZDPOG=PDP(JL,JK)/(RG/RPLRG)
     ZFLWP(JL,JK)= ZLWGKG*ZDPOG
     ZFIWP(JL,JK)= ZIWGKG*ZDPOG
     ZPODT=PAP(JL,JK)/(RD*PT(JL,JK))
@@ -564,7 +565,7 @@ DO JPUV=1,KUV
 !                 -----------------------------------------
 
 ! factor 10 to convert Rayleigh scattering cross section (cm2) to optical thickness (N.D.)
-  ZCSTR = RAYUVB(JUV) * RNAVO / (RMD*RG*10._JPRB)
+  ZCSTR = RAYUVB(JUV) * RNAVO / (RMD*(RG/RPLRG)*10._JPRB)
 
   DO JL = KIDIA,KFDIA
     IF (PMU0(JL) >= RMUZUV) THEN 

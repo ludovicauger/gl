@@ -166,10 +166,10 @@ REAL(KIND=JPRB) :: ZESAT5,ZESP5,ZQSAT5
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
-#include "fcttrmtl.h"
-#include "fctdoitl.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fcttrmtl.func.h"
+#include "fctdoitl.func.h"
+#include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
 

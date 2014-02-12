@@ -27,7 +27,7 @@ SET  $PILOT = 6;
 SET  $SATEM = 7;
 SET  $PAOB = 8;
 SET  $SCATT = 9;
-
+SET  $ALLSKY = 16;
 
 TYPEDEF obschar_t = (
   codetype bit9,                        // OBS. CODE TYPE 

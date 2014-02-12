@@ -104,12 +104,12 @@ USE QALORI   , ONLY : LMESCAN
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KH
 LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:JPNINV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KH)
 REAL(KIND=JPRB),INTENT(IN)       :: PPBAS(JPNOTP,KH), PPHAUT(JPNOTP,KH)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXSELG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXWAG
@@ -135,7 +135,7 @@ LOGICAL :: LLWAG1(KMXWAG,KMXSELG), LLWAG2(KMXWAG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------
@@ -397,4 +397,7 @@ ENDDO ! KH
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CASPIA

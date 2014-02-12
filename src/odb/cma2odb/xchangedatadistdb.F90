@@ -21,7 +21,6 @@ USE odbutil, only   : ODB_getval
 USE yomparallel, only : MYPROC
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "setactivedb.h"
 #include "getdb.h"
@@ -30,7 +29,6 @@ INTERFACE
 #include "putatdb.h"
 #include "mapdb.h"
 #include "ctxinitdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in)  :: khandle_in
 INTEGER(KIND=JPIM), intent(in)  :: kall, ktype, kidx, kpools, kpes, khdr_min
@@ -50,7 +48,7 @@ INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM)              :: jpool, j, jcol, jrow, jpoolid, iret, jup, itype
 INTEGER(KIND=JPIM)              :: nrows, nra, ncols, icount, ime, isum
 INTEGER(KIND=JPIM)              :: itgtidx, iwinidx, ksetidx, mapommidx, abnobidx, tslotidx
-INTEGER(KIND=JPIM)              :: ifailmsg, idctx, imxupd, imxenkf, imxfcdiag, iexecv
+INTEGER(KIND=JPIM)              :: ifailmsg, idctx, imxupd, imxenkf, imxenda, imxfcdiag, iexecv
 INTEGER(KIND=JPIM)              :: iobstype, icodetype, isensor
 REAL(KIND=JPRB)                 :: ZINFO(0)
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
@@ -77,9 +75,11 @@ LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY
 LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
 LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_' .or. clwhat == 'AUXILIARY_BODY')
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT' .or. clwhat == 'MODSURF' .or. &
-             clwhat == 'ALLSKY' .or.  clwhat == 'GBRAD' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION')
+             clwhat == 'ALLSKY' .or.  clwhat == 'GBRAD' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION' .or. &
+             clwhat == 'RAINGG')
 LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'ALLSKY_BODY' .or. clwhat == 'GBRAD_BODY' .or. &
-             clwhat == 'RADIANCE_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL')
+             clwhat == 'RADIANCE_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL' .or. &
+             clwhat == 'RAINGG_BODY')
 LLsatpred = (clwhat == 'SATPRED')
 
 if (clwhat == 'INDEX') then
@@ -116,8 +116,9 @@ CALL ctxid(COPENDB(NACTIVEDB), clview, itype, idctx, ifailmsg, iret)
 if (iret < 0) then
   imxupd = ODB_getval(khandle_in, '$nmxupd')
   imxenkf = ODB_getval(khandle_in, '$nmxenkf')
+  imxenda = ODB_getval(khandle_in, '$nmxenda')
   imxfcdiag = ODB_getval(khandle_in, '$nmxfcdiag')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, itype, imxupd, imxenkf, imxfcdiag)
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, itype, imxupd, imxenkf, imxenda, imxfcdiag)
   CALL ctxid(COPENDB(NACTIVEDB), clview, itype, idctx, ifailmsg, iret)
 endif
 
@@ -354,5 +355,8 @@ do jj=1,kcols
   CALL mapdb(clvar(jj), jj)
 enddo
 END SUBROUTINE quick_mapvardb
+
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE xchangedatadistdb

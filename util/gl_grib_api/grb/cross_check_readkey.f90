@@ -34,7 +34,10 @@
      ! Skip already checked fields
      IF ( lreadk(i)           ) CYCLE
      ! Skip fields with no GRIB parameter 
-     IF ( readkey(i)%shortname == '#' ) CYCLE
+     IF ( readkey(i)%shortname == '#' ) THEN
+       !WRITE(6,*)'SKIP',readkey(i)%shortname
+       CYCLE
+     ENDIF
 
      nfound = 0
      J_LOOP : DO j=nreadkey,1,-1
@@ -42,13 +45,15 @@
         IF ( lreadk(j) ) CYCLE
 
         IF (                                    &
-        readkey(i)%t2v == readkey(j)%t2v .AND.  &
-        readkey(i)%levtype == readkey(j)%levtype .AND.  &
-        readkey(i)%shortname == readkey(j)%shortname .AND.  &
-        readkey(i)%level == readkey(j)%level .AND.  &
-        readkey(i)%date  == readkey(j)%date  .AND.  &
-        readkey(i)%time  == readkey(j)%time  .AND.  &
-        readkey(i)%endstep  == readkey(j)%endstep  .AND.  &
+        readkey(i)%t2v        == readkey(j)%t2v       .AND.  &
+        readkey(i)%levtype    == readkey(j)%levtype   .AND.  &
+        readkey(i)%shortname  == readkey(j)%shortname .AND.  &
+        readkey(i)%pid        == readkey(j)%pid       .AND.  &
+        readkey(i)%level      == readkey(j)%level     .AND.  &
+        readkey(i)%date       == readkey(j)%date      .AND.  &
+        readkey(i)%time       == readkey(j)%time      .AND.  &
+        readkey(i)%tri        == readkey(j)%tri       .AND.  &
+        readkey(i)%endstep    == readkey(j)%endstep   .AND.  &
         readkey(i)%startstep  == readkey(j)%startstep ) THEN 
 
             IF ( i == j .AND. nfound == 0 ) THEN

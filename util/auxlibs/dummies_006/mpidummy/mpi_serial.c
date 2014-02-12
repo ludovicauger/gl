@@ -95,12 +95,6 @@ mpi_abort_()
   raise(SIGABRT);
 }
 void
-mpi_type_size_()
-{
-  fprintf(stderr,"mpi_type_size_()@%s: You were not supposed to call this MPI routine\n",__FILE__);
-  raise(SIGABRT);
-}
-void
 mpi_file_close_()
 {
   fprintf(stderr,"mpi_file_close_()@%s: You were not supposed to call this MPI routine\n",__FILE__);

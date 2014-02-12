@@ -25,7 +25,7 @@ if [[ "$abort" = "yes" ]] ; then
   exit 1
 fi
 
-for ((numstr=1;numstr<$nmxenkf;numstr++))
+for ((numstr=1;numstr<$nmxenkf+1;numstr++))
 do
   file=update_hprior_$numstr.sql
 

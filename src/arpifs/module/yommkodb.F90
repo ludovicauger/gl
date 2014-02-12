@@ -233,6 +233,9 @@ INTEGER(KIND=JPIM) :: NBIASCOR
 !     LALIMB      L       LIMB OBSERVATIONS
 !     LCD250      L       RADIO OCCULTATION
 !     LCD251      L       LIMB RADIANCES
+!     LRALT       L       RADAR ALTIMETER
+!     LCD220      L       RALT CODE 220 (SIGNIFICANT WAVE HEIGHT)
+!     LCD221      L       RALT CODE 221 (WIND SPEED)
 !     LRADAR      L       RADAR
 !     LCD192      L       RADAR reflectivity BUFR CODE 192
 
@@ -325,6 +328,9 @@ LOGICAL :: LCD251
 LOGICAL :: LRADAR
 LOGICAL :: LCD192
 LOGICAL :: LASCATSM
+LOGICAL :: LRALT
+LOGICAL :: LCD220
+LOGICAL :: LCD221
 !-----------------------------------------------------------------------
 
 END MODULE YOMMKODB

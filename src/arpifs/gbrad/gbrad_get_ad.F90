@@ -49,10 +49,8 @@ INTEGER(KIND=JPIM) :: JBODY, INFO(2), IRET, IBODY
 INTEGER(KIND=JPIM) :: ICMBDY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(0)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -168,5 +166,7 @@ ELSE
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GBRAD_GET_AD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE GBRAD_GET_AD

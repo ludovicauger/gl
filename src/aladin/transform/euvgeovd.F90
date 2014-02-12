@@ -44,12 +44,14 @@ SUBROUTINE EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 !        03-05-13 R. El Khatib B-level distribution + cleanings
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-07-22 fix OMP directive
+!        A. Bogatchev 14-04-2013 NFLEVG => YOMDIMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
+USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMMP    , ONLY : NBSETLEV
@@ -74,10 +76,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EUVGEOVD',0,ZHOOK_HANDLE)

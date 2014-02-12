@@ -123,9 +123,9 @@ REAL(KIND=JPRB) :: ZQVIN(KPROMA,KLEV)
 !---------
 
 !  FUNCTIONS
-#include "fctast.h"
-#include "fcttrm.h"
-#include "fcttim.h"
+#include "fctast.func.h"
+#include "fcttrm.func.h"
+#include "fcttim.func.h"
 
 IF (LHOOK) CALL DR_HOOK('FPCINCAPE',0,ZHOOK_HANDLE)
 

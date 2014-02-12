@@ -25,17 +25,17 @@ SUBROUTINE OBSVTL
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV
+USE YOMCT0   , ONLY : LECMWF, NCONF, NPRINTLEV
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : YECVAR
 USE YOMOBSET , ONLY : NSETOT
-USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
+USE TESTVAR_MIX , ONLY: LTESTADJH
+USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
 
 IMPLICIT NONE
 
@@ -43,7 +43,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
 #include "ecset.intfb.h"
-#include "prtgom.intfb.h"
 #include "taskobtl.intfb.h"
 
 !*    ------------------------------------------------------------------
@@ -82,7 +81,8 @@ CALL GSTATS(41,1)
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC) THEN
+IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC .AND. &
+ & (.NOT. LTESTADJH)) THEN
   CALL GSTATS(91,0)
   CALL COMTC
   CALL GSTATS(91,1)
@@ -91,18 +91,16 @@ ENDIF
 !*    ------------------------------------------------------------------
 
 !*    5. Diagnostic print of the GOM arrays (Useful for debugging).
-!*       In the normal incremental 3D-Var this will give three
-!*       sets of output:
-!*       1) RMS of FG at observation points (model levels)
-!*       2) RMS of gradient, first simulation
-!*       3) RMS of gradient, last  simulation
-!*       NDIAG.NE.0 avoids print during GRTEST
+
 !        ---------------------------------------------------------
 
 IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
-   & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN  
-  WRITE(NULOUT,*)' - OBSVTL CALLING PRTGOM,NSIM4D=',NSIM4D
-  IF(LECMWF.OR.NPRINTLEV/= 0)CALL PRTGOM(1,NSETOT)
+   & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN 
+
+  WRITE(NULOUT,*) '------------------------------------------------------'
+  WRITE(NULOUT,*)'OBSERVATION POOL TL GOM ARRAYS, NSIM4D=',NSIM4D
+  IF(LECMWF.OR.NPRINTLEV/= 0) CALL GOM_PRINT_RMS(GOM)
+
 ENDIF
 
 !     ------------------------------------------------------------------

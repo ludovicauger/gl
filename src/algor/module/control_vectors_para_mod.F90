@@ -14,6 +14,7 @@ MODULE CONTROL_VECTORS_PARA_MOD
 !     Original   25-Jul-2004 Split from CONTROL_VECTORS
 !     M.Hamrud   25-Aug-2009 Remove use of DOT_PRODUCT_CTLVEC for most cases,
 !                use simple dot-product or reproducible sum instead
+!     M.Fisher   15-Feb-2013 Put globals into structures
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPRB, JPIM
@@ -22,8 +23,6 @@ USE MPL_MODULE, ONLY: MPL_ALLREDUCE,MPL_MYRANK,MPL_NPROC,MPL_ABORT
 USE ORDER_INDEPENDENT_SUMMATION_MOD, ONLY  : ORDER_INDEP_DOT_PRODUCT
 USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, &
                               & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, CHECK
-USE CONTROL_VECTORS_DATA_MIX, ONLY: LREPRO,myproc,mysetw,nproc,nprtrw,&
- & nflevl,nflevg
 IMPLICIT NONE
 PRIVATE
 PUBLIC DOT_PRODUCT, MAXVAL, MINVAL, SUM, CTLVEC_SQNORM, CTLVEC_NORM
@@ -65,7 +64,7 @@ IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DOT_PRODUCT_CV_CV',0,ZHOOK_HAN
 CALL check(ydcv1,ydcv2)
 
 CALL DPLENS(ydcv1,ilen,ileng)
-IF(lrepro) THEN
+IF(ydcv1%struct%lrepro) THEN
   dot_product_cv_cv= ORDER_INDEP_DOT_PRODUCT(ydcv1%data(1:ilen),ydcv2%data(1:ilen),KNG=ileng)
 ELSE
   call gstats(1962,0)
@@ -98,7 +97,7 @@ IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DOT_PRODUCT_CVS_CV',0,ZHOOK_HA
 CALL check(ydcv1(1),ydcv2)
 isize1=size(ydcv1)
 CALL DPLENS(ydcv2,ilen,ileng)
-IF(lrepro) THEN
+IF(ydcv2%struct%lrepro) THEN
   DO JA=1,isize1
     dot_product_cvs_cv(JA)= ORDER_INDEP_DOT_PRODUCT(ydcv1(JA)%data(1:ilen),ydcv2%data(1:ilen),KNG=ileng)
   ENDDO
@@ -136,7 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DOT_PRODUCT_WEIGHT',0,ZHOOK_HANDLE)
 CALL check(ydcv1,ydcv2)
 CALL DPLENS(ydcv1,ilen,ileng)
-IF(lrepro) THEN
+IF(ydcv1%struct%lrepro) THEN
   dot_product_weight = &
    & ORDER_INDEP_DOT_PRODUCT(ydcv1%data(1:ilen),ydcv2%data(1:ilen),pw=ydw%data(1:ilen),KNG=ileng)
 ELSE
@@ -271,7 +270,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DPLENS',0,ZHOOK_HANDLE)
 
 ! Avoid counting VarBC ctl var more than once
-if(myproc == 1) then
+if(ydcv%struct%myproc == 1) then
   klen=ydcv%nsizel
 else
   klen=ydcv%nsizel-ydcv%npara
@@ -279,14 +278,14 @@ endif
 IF (ydcv%lam1d) THEN
   !CALL MPL_ABORT('NEEDS ALADIN CHECKING /MH')
   !Avoid counting mean winds more than once (not tested)
-  if(mysetw /= 1) then
-    klen=klen-nflevl*ydcv%ns1d
+  if(ydcv%struct%mysetw /= 1) then
+    klen=klen-ydcv%struct%nflevl*ydcv%ns1d
   endif
 ENDIF
-IF(lrepro) THEN
+IF(ydcv%struct%lrepro) THEN
 !Adjustments to global length should reflect those above for local lenghts
-  kleng=ydcv%nsizeg-(nproc-1)*ydcv%npara  
-  IF (ydcv%lam1d)  kleng=kleng-(nprtrw-1)*nflevg*ydcv%ns1d
+  kleng=ydcv%nsizeg-(ydcv%struct%nproc-1)*ydcv%npara  
+  IF (ydcv%lam1d)  kleng=kleng-(ydcv%struct%nprtrw-1)*ydcv%struct%nflevg*ydcv%ns1d
 ENDIF
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DPLENS',1,ZHOOK_HANDLE)
 END SUBROUTINE dplens

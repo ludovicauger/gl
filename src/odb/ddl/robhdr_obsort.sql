@@ -16,4 +16,6 @@ CREATE VIEW robhdr_obsort AS
 	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2) )
       AND distribtype = $hdr_min
+   ORDERBY sensor,distribid, gp_number
+
 ;

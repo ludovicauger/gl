@@ -13,19 +13,13 @@ SUBROUTINE STEPOTL(CDCONF)
 !        Explicit arguments :
 !        --------------------
 !     CHARACTER*9 CDCONF                (in)
-!   1 : configuration of IOPACK      write the trajectory
-!   2 : configuration of TRANSINVH  inverse Legendre transform
-!   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
-!   3 : configuration of TRANSINVH  inverse Fourier transform
-!   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
-!   4 : configuration of SCAN2MTL   lin. tan. grid point computations
-!   5 : configuration of POSTL      post processing
-!   6 : configuration of OBSVTL     comparison to observations
-!   7 : configuration of TRANSDIRH  direct Fourier transform
-!   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
-!   8 : configuration of TRANSDIRH  direct Legendre transform
-!   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
-!   9 : configuration of (E)SPC..   spectral space computations
+!   1   : configuration of IOPACK        IO handling
+!   2+3 : configuration of (E)TRANSINVH  inverse transforms
+!   4   : configuration of SCAN2MTL      grid point computations   (under SCAN2M*)
+!   6   : configuration of OBS           comparison to observations(under SCAN2M*)
+!   7   : configuration of ECOUPL1       coupling for LAM models
+!   8   : configuration of (E)TRANSDIRH  direct transforms
+!   9   : configuration of (E)SPC..      spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -60,13 +54,15 @@ SUBROUTINE STEPOTL(CDCONF)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LR2D     ,NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCT0   , ONLY : LR2D, NCONF, NSTART, NSTOP, LOPDIS, LELAM, LRUBC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL
+USE YEMLAP   , ONLY : YRLEP
+USE YOMLAP   , ONLY : YRLAP
+USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
+USE ELBC0A_MOD,ONLY : NECRIPL, NECOTL
 USE ELBC0B_MOD,ONLY : LECOBI
 
 !     ------------------------------------------------------------------
@@ -77,20 +73,21 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
+CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
 INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLESPCL
-LOGICAL :: LLCPL
+LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
+LOGICAL :: LLCPL        ! do coupling in LAM models
+LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
+LOGICAL :: LL_DFISTEP
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
@@ -114,6 +111,11 @@ IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
+! Timestepping on grid-point GFL is done when both:
+! - grid-point calculations are required
+! - direct spectral transforms are required
+LL_TST_GPGFL=(CDCONF(7:8) /= '00')
+
 call gstats(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -130,14 +132,13 @@ ENDIF
 call gstats(1889,1)
 
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
-  LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) &
-   &.AND.&
+  LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) .AND.&
    & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
    & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
    & .AND.&
@@ -145,6 +146,12 @@ IF (LELAM) THEN
    & NCONF/100 == 7.OR.NCONF == 801.OR. NECOTL < 0)
 ELSE
   LLCPL=.FALSE.
+ENDIF
+
+IF (CDCONF(7:7)=='D') THEN
+  LL_DFISTEP=.TRUE.
+ELSE
+  LL_DFISTEP=.FALSE.
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -174,11 +181,10 @@ ENDIF
 !*       3.    GRIDPOINT COMPUTATIONS.
 !             ------------------------
 
-IF(CDCONF(3:7) /= '00000') THEN
-
-  CALL SCAN2MTL(CDCONF)
-
+IF(CDCONF(3:8) /= '000000') THEN
+  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL,LL_DFISTEP)
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       4.    JO COMPUTATION
@@ -190,16 +196,16 @@ ENDIF
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
 
-IF(CDCONF(8:8) /= '0')THEN
-
+IF(CDCONF(7:8) /= '00')THEN
+  CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    IF (LLCPL) CALL ECOUPL1
-    CALL ETRANSDIRH(CDCONF)
+    IF (LLCPL) CALL ECOUPL1(LL_DFISTEP)
+    CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE
-    CALL TRANSDIRH(CDCONF)
+    CALL TRANSDIRH(CLCONF_TRANSDIR)
   ENDIF
-
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       9.    SPECTRAL COMPUTATIONS.
@@ -215,13 +221,13 @@ IF(CDCONF(9:9) /= '0')THEN
       LLESPCL=.FALSE.
       ISPEC2=0
       ISPEC2V=0
-      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V)
+      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V,YRLAP,YRLEP)
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2M(CDCONF(9:9))
+      CALL SPC2M(CDCONF(9:9),YRLAP)
     ELSE
-      CALL SPCM(CDCONF(9:9))
+      CALL SPCM(CDCONF(9:9),YRLAP)
     ENDIF
   ENDIF
 

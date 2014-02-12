@@ -11,7 +11,7 @@
 
 !        Explicit arguments :
 !        --------------------
-!        SENSOR_ID - sensor ID (as defined in ifs/module/yomtvrad.F90) (IN)
+!        SENSOR_ID - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
 !        CHAN      - channel number (IN)
 !        SCANPOS   - scan position (relevant for cross-track instruments) (IN)
 !        M         - size of observation space (IN)
@@ -54,7 +54,7 @@ SUBROUTINE EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
 
   USE PARKIND1, ONLY: JPIM, JPRB
   USE YOMANCS, ONLY: RMDI
-  USE YOMTVRAD
+  USE YOMSATS
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 
   IMPLICIT NONE

@@ -3,25 +3,31 @@ SUBROUTINE RRTM_INIT_140GP
 !***************************************************************************
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
+!     JJMorcrette 20110613 flexible number of g-points
+
 ! Parameters
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPGPT
+USE PARRRTM  , ONLY : JPBAND   ,JPG
+USE YOERRTM  , ONLY : JPGPT
 USE YOERRTWN , ONLY : NG       
 USE YOERRTFTR, ONLY : NGC      ,NGN      ,NGM     , WT
 ! Output
 USE YOERRTBG2, ONLY : CORR1    ,CORR2
 USE YOERRTRWT, ONLY : FREFA    ,FREFB    ,FREFADF  ,FREFBDF   ,RWGT
-
+!USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
-REAL(KIND=JPRB) :: Z_WTSM(JPG)
+REAL(KIND=JPRB) :: ZWTSM(JPG)
 
 INTEGER(KIND=JPIM) :: I, IBND, IG, IGC, IGCSM, IND, IPR, IPRSM, IPT
 
-REAL(KIND=JPRB) :: Z_FP, Z_RTFP, Z_WTSUM
+REAL(KIND=JPRB) :: ZFP, ZRTFP, ZWTSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!#include "surrtmcf.intfb.h"
+#include "surrtftr.intfb.h"
 
 #include "rrtm_kgb1.intfb.h"
 #include "rrtm_kgb10.intfb.h"
@@ -59,6 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RRTM_INIT_140GP',0,ZHOOK_HANDLE)
 
+!CALL SURRTMCF
+CALL SURRTFTR
+
 ! Read the absorption-related coefficients over the 16 x 16 g-points
 
 CALL RRTM_KGB1
@@ -85,10 +94,10 @@ CORR1(200) = 1.0_JPRB
 CORR2(0) = 1.0_JPRB
 CORR2(200) = 1.0_JPRB
 DO I = 1,199
-  Z_FP = 0.005_JPRB*REAL(I)
-  Z_RTFP = SQRT(Z_FP)
-  CORR1(I) = Z_RTFP/Z_FP
-  CORR2(I) = (1.0_JPRB-Z_RTFP)/(1.0_JPRB-Z_FP)
+  ZFP = 0.005_JPRB*REAL(I)
+  ZRTFP = SQRT(ZFP)
+  CORR1(I) = ZRTFP/ZFP
+  CORR2(I) = (1.0_JPRB-ZRTFP)/(1.0_JPRB-ZFP)
 ENDDO
 
 !  Perform g-point reduction from 16 per band (256 total points) to
@@ -97,21 +106,36 @@ ENDDO
 !  Compute relative weighting for new g-point combinations.
 
 IGCSM = 0
+!WRITE(NULOUT,9001) JPBAND,JPG,JPGPT
+9001 format(1x,'rrtm_init JPBAND=',I3,' JPG=',I3,' JPGPT=',I3)
 DO IBND = 1,JPBAND
   IPRSM = 0
+!  WRITE(NULOUT,9002) IBND,NGC(IBND)
+9002 format(1x,'rrtm_init NGC(',I3,')=',I3)
   IF (NGC(IBND) < 16) THEN
     DO IGC = 1,NGC(IBND)
       IGCSM = IGCSM + 1
-      Z_WTSUM = 0.0_JPRB
+      ZWTSUM = 0.0_JPRB
+!      WRITE(NULOUT,9003) IGC,IGCSM,NGN(IGCSM)
+9003  format(1x,'rrtm_init IGC=',I3,' NGN(',I3,')=',I3)
       DO IPR = 1, NGN(IGCSM)
         IPRSM = IPRSM + 1
-        Z_WTSUM = Z_WTSUM + WT(IPRSM)
+!        WRITE(NULOUT,9004) IPR,IPRSM,WT(IPRSM)
+9004    format(1x,'rrtm_init IPR=',I3,' WT(',I3,')=',E14.7)
+        ZWTSUM = ZWTSUM + WT(IPRSM)
       ENDDO
-      Z_WTSM(IGC) = Z_WTSUM
+!      WRITE(NULOUT,9005) IGC,ZWTSUM
+9005  format(1x,'rrtm_init WTSM(',I3,')=',E14.7)
+      ZWTSM(IGC) = ZWTSUM
     ENDDO
+
+!    WRITE(NULOUT,9006) IBND,NG(IBND)
+9006 format(1x,'rrtm_init NG(',I3,')=',I3)
     DO IG = 1,NG(IBND)
       IND = (IBND-1)*16 + IG
-      RWGT(IND) = WT(IG)/Z_WTSM(NGM(IND))
+      RWGT(IND) = WT(IG)/ZWTSM(NGM(IND))
+!      WRITE(NULOUT,9007) IND,NGM(IND),IG,WT(IG),ZWTSM(NGM(IND)),IND,RWGT(IND)
+9007 format(1x,'rrtm_init NGM(',I3,')=',I3,' WT(',I3,')=',E13.7,' WTSM=',E13.7,' RWGT(',I3,')=',E13.7)
     ENDDO
   ELSE
     DO IG = 1,NG(IBND)

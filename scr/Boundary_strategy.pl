@@ -1,6 +1,6 @@
 #!/usr/bin/perl 
 
-require($ENV{HM_LIB}.'/scr/bd_settings.pm');
+require($ENV{HM_LIB}.'/scr/utils.pm');
 require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 # Find best fitted boundaries in BDPATH
@@ -10,7 +10,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # Strategies defined are:
 #
 # available    : Search for available files in BDDIR, try to keep forecast consistency
-#                This is ment to be used operationally
+#                This is meant to be used operationally
 # same_forecast: Use all boundaries from the same forecast, start from analysis
 # enda         : Same as same_forecast but for ECMWF ENDA data 
 #                06 and 18 UTC: same cycle
@@ -81,13 +81,21 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
    },
  ) ;
 
+ # For EC EPS use GLAMEPS ECFS archive
+ if ( $ENV{BDSTRATEGY} eq "eps_ec" ) { $rules{'ifs'}{'EXT_ACCESS'}='ECFS_getbd_mbr'; }
+
+
 # Set if the initial value input file for surfex should come from surfex or not
 if ( $ENV{HOST_SURFEX} eq "yes" ) {
   if ( $ENV{SURFEX_INPUT_FORMAT} eq "lfi" ) {
     $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
     $rules{'ald'}{'AN_SFX'}='PREP.lfi';
   }else{
+  if ( $ENV{SURFEX_LSELECT} eq "yes" ) {
+    $rules{'ald'}{'FC_SFX'}='ICMSHFULL+0@LLL@.sfx';
+  }else{
     $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
+  }
     $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
   }
 }else{
@@ -104,14 +112,13 @@ $rules{'aro'} = $rules{'ald'} ;
 
 $dtg        = $ENV{DTG} or die "DTG not set, unable to continue \n";;
 $hh         = $dtg % 100 ;
+$ll         = $ENV{LL} ; 
 
-if ( $ENV{LLMAIN} ) { 
-   # Account for shorter forecasts at 06/18 if LLMAIN is set 
-   $llshort = sprintf("%02d", $ENV{FCINT}); 
-   if ( $hh % 12 ) { $ll = $llshort; } else { $ll = $ENV{LLMAIN}; } 
-} else { 
-  $ll=$ENV{LL} ; 
-} ; 
+if ( $ENV{LLSHIFT} ) { 
+  $llshift = $ENV{LLSHIFT};
+} else {
+  $llshift = -1 ;
+} ;
  
 $strategy   = $ENV{BDSTRATEGY};
 $bdint      = $ENV{BDINT};
@@ -133,6 +140,7 @@ print " Boundary strategy\n" ;
 print "\n";
 print "       DTG: $dtg\n";
 print "        LL: $ll\n";
+if ( $ENV{LLSHIFT} ) { print "   LLSHIFT: $llshift\n"; } ;
 print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
@@ -182,10 +190,13 @@ if ( ( $strategy eq 'enda' )
      $hh_offset = 0;
    } ;
 } elsif ( $strategy eq 'eps_ec' ) { 
-   if ( $hh == 0 || $hh == 12 ) { 
-      $hh_offset = 0;
-   } else { 
-      $hh_offset = 6;
+## For EC-EPS at 00/06/12/18:
+   if ( $hh >= 0 && $hh < 6 ) {
+     $hh_offset = 12 + $hh;
+   } elsif ( $hh >= 6 && $hh < 18 ) {
+     $hh_offset = $hh;
+   } elsif ( $hh >= 18 && $hh < 24 ) {
+     $hh_offset = $hh - 12;
    } ;
 } else {
    $hh_offset = $hh % $bdcycle;
@@ -313,6 +324,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       '@MM@'   => substr($mdtg,4,2),
       '@DD@'   => substr($mdtg,6,2),
       '@HH@'   => substr($mdtg,8,2),
+      '@LLLL@'  => $ii,
       '@LLL@'  => $ii,
       '@LL@'   => $ii,
       '@NNN@'  => $i / $bdint,
@@ -323,6 +335,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       '@MM@'   => substr($dtg,4,2),
       '@DD@'   => substr($dtg,6,2),
       '@HH@'   => substr($dtg,8,2),
+      '@LLLL@'  => $ii,
       '@LLL@'  => $ii,
       '@LL@'   => $ii,
       '@NNN@'  => $i / $bdint,
@@ -344,7 +357,9 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
     };
 
     if ( $write_surf_ini ) {
-      if ( exists ( $rules{$host_model}{BDFILE} ) ) {
+      if ( $ENV{BDPATH_SFX} ) {
+        $bdpath_sfx    = $ENV{BDPATH_SFX};
+      } elsif ( exists ( $rules{$host_model}{BDFILE} ) ) {
         $bdpath_sfx    = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
         $bdpath_an_sfx = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
       } else {
@@ -452,31 +467,31 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
        if ( $rules{$host_model}{EXT_ACCESS} || $rules{$host_model}{EXT_BDDIR} ) {
 
           if ( ( $host_model eq 'ifs' ) && ( ! $ext_access_changed ) &&
-               ( $ENV{COMPCENTRE} eq 'ECMWF' || $ENV{COMPCENTRE} eq 'SMHI' || $ENV{COMPCENTRE} eq 'METNO' )
+               ( $ENV{COMPCENTRE} eq 'ECMWF' || $ENV{COMPCENTRE} eq 'SMHI' || $ENV{COMPCENTRE} eq 'METNO' || $ENV{COMPCENTRE} eq 'METIE'  )
              ) {
 
              # Build boundary strategy rule for ECMWF data
              $mdate= substr($mdtg,0,8) ;
              $mhour= substr($mdtg,8,2) ;
              if ( $write_sfx_in ) {
-               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";
+               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -b $bdpath -k $i -d $mdate -h $mhour -l $ii -t\n";
                $write_surf_ini = 0;
              }
-             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";} 
+             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -b $bdpath -k $i -d $mdate -h $mhour -l $ii -t\n";} 
           } else {
              if ( $write_sfx_in ) {
                print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} $ext_bdpath_sfx \n";
                $write_surf_ini = 0;
              }
              # Build boundary strategy rule for other data
-             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n";} 
+             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n";} 
           } ;
        } else {
          if ( $write_sfx_in ) {
            print "SURFEX_INI| $int_sini_file $bdpath_sfx\n";
            $write_surf_ini = 0;
          }
-          if ( $write_bd ) { print "$pi|$vdtg $bdpath\n";} 
+          if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $bdpath\n";} 
        }
        
        if ( $write_bd ) { $found_file_bd = 1;}

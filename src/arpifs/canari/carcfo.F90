@@ -29,10 +29,8 @@ INTEGER(KIND=JPIM) :: INWAG, INFO(1), IRET, IVNM, JW
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "writeoba.intfb.h"
 
@@ -88,4 +86,7 @@ WRITE (NULOUT,402)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARCFO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CARCFO

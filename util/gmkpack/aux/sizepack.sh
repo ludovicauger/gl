@@ -19,6 +19,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 ii=0
 for element in $(cat $1) ; do
   branch=$(echo $element | cut -d"@" -f1)

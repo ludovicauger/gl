@@ -15,9 +15,8 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        KSTEP   : TIME STEP INDEX
 !        PTDT    : TIME STEP LEAPFROG
 !        PTSTEP  : TIME STEP
-!        LDCLUPD : .TRUE. IF CALLED DURING A MODEL RUN EITHER:
-!                       1) DURING INITIALISATION OF TENDENCIES
-!                    OR 2) AFTER NMI IS COMPLETED
+!        LDCLUPD : .TRUE. IF CALLED DURING A MODEL RUN DURING 
+!                    INITIALISATION OF TENDENCIES
 !                    (ONLY RELEVANT FOR A CLIMATE FILE UPDATE)
 
 !        Implicit arguments :
@@ -68,13 +67,19 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !                                  (next time step value for LMSE not for LMPA) (A.Voldoire)
 !        D.Lindstedt 20101124: New updcli_mse for SURFEX and climate runs. Frequency
 !                              of updating is the interval of LBC
+!        JJMorcrette 20110726 volcanic eruptions in MACC configuration
+!        S. YANG, H. Hersbach: 09-08-2010: CALL SUECOZV for varying ozone in AMIP runs
+!        JJMorcrette 20111007  Possibility of different frequency of full rad. for EPS
+!        Linus Magnusson 12-07-13: Modifications to the relaxation part
+!        P Bechtold add invariant RDAYI for SW radiation
+!        N.Semane+P.Bechtold 04-10-2012 replace 86400/RDAYI by RDAY and 3600 by RHOUR consistently with phys_ec/updtier.F90
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOECMIP5 , ONLY : LEO3VAR
-USE YOMDIM   , ONLY : NSMAX    ,NTOTFNUDG
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMF  , ONLY : NTOTFNUDG
 USE YOMCT0   , ONLY : LTWOTL   ,NFRCO    ,LSCMEC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
@@ -85,7 +90,8 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU ,&
  & RCODECN  ,RSIDECN  ,RCOVSRN  ,RSIVSRN  ,LASTRF   ,&
  & RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF 
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
+USE YOMCST   , ONLY : RPI      ,RDAY     ,RHOUR   ,&
+ & REA      ,REPSM    ,&
  & RA       ,RI0      ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
@@ -96,14 +102,16 @@ USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LRMU0M  ,LSOLV ,LRAYFM15, LR
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
 USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL , NPCO2_1 , NPCO2_2,&
- & CLIMRCO2  ,LMCC01_MSE
+ & CLIMRCO2  ,LMCC01_MSE, LNEMO1WAY
 USE YOMNUD   , ONLY : NFNUDG  ,NFRNUDG   ,LNUDG    ,LWNUDG
 USE YOMSNU   , ONLY : XPNUDG   ,XWNUDG
+USE YOMRLX   , ONLY : NFRLXG   ,NFRLXU   ,LRLXG
+USE YOMSRLX  , ONLY : XPRLXG
 USE YOMDYN   , ONLY : TSTEP
-USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU   ,LEOCML
+USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU   ,LNEEONLINE, LEOCML
 USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,NUV ,&
  & LERAD1H  ,LHVOLCA  ,LNEWAER  ,LECO2VAR, LHGHG, NLNGR1H , NHINCSOL,LPERPET,&
- & NGHGRAD, LESO4HIS
+ & NGHGRAD, LESO4HIS  ,NRADE1H  ,NRADE3H , NRADELG
 USE YOE_UVRAD, ONLY : RSUVB0   ,RSUVB    ,LUVPROC
 USE YOMDYNCORE, ONLY : LAQUA
 USE YOERDI  , ONLY : RSOLINC   ,RCARDI
@@ -112,6 +120,8 @@ USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : NAERO
+USE YOEAERVOL, ONLY : NVOLERUP
 USE YOMARPHY , ONLY : LMSE, LMPA
 USE ELBC0B_MOD, ONLY : TEFRCL
 
@@ -127,7 +137,7 @@ LOGICAL           ,INTENT(IN)    :: LDCLUPD
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IGP_MSE, IMINUT, IOZOCL15, IPR, ISTADD,&
- & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS
+ & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS, IFRLXG
 INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
 
@@ -140,6 +150,8 @@ REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZDEL,&
 INTEGER(KIND=JPIM) :: JUV
 INTEGER(KIND=JPIM) :: IFRNUDG
 INTEGER(KIND=JPIM) :: IJ0,IM0,IA0,IMOIS,IJOUR,IAN,ILMOIS(12)
+
+INTEGER(KIND=JPIM) :: IRLXI   ! number of intervals between two reference fields
 
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -167,12 +179,14 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
 #include "updnud.intfb.h"
+#include "updrlxref.intfb.h"
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
+#include "su_aervole.intfb.h"
 
-#include "fctast.h"
-#include "fcttim.h"
-#include "fcttrm.h"
+#include "fctast.func.h"
+#include "fcttim.func.h"
+#include "fcttrm.func.h"
 #include "updcal.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -347,8 +361,8 @@ IF(LNUDG)THEN
 !       CALCULATION OF THE TIME WEIGTHS FOR NUDGING
 !      one assumes that the frequency of input restart
 !      is the same as the output restart, but at least once a day
-  IFRHIS=MIN(NFRNUDG,86400/NINT(TSTEP))
-ZUNIT=3600._JPRB
+  IFRHIS=MIN(NFRNUDG,NINT(RDAY)/NINT(TSTEP))
+ZUNIT=RHOUR
 IF ((TSTEP > 0.0_JPRB).AND.(NFRNUDG < 0)) THEN
    NFRNUDG=NINT((REAL(-NFRNUDG,JPRB)*ZUNIT)/TSTEP)
 ENDIF
@@ -402,6 +416,40 @@ ENDIF
   ENDIF
 ENDIF
 
+!  CALCULATION OF THE TIME WEIGTHS FOR RELAXATION
+!  one assumes that the frequency of input restart
+!  is the same as the output restart, but at least once a day
+IF(LRLXG)THEN
+IF (.not.ALLOCATED (XPRLXG)) ALLOCATE(XPRLXG(NFRLXG))
+
+
+! IRLXI: Number of intervals between two reference fields
+  IRLXI=NINT(REAL(NFRLXU)/(TSTEP/3600.0))
+
+  IFRHIS=MIN(IRLXI,86400/NINT(TSTEP))
+  IF(NFRLXG == 2 ) THEN
+    IFRLXG=43200/(IFRHIS*NINT(TSTEP))
+  ENDIF
+  IF(NFRLXG /= IFRLXG)THEN
+    WRITE(NULOUT,'('' ERROR NFRLXG != '',I2)')IFRLXG
+    CALL ABOR1('UPDTIM: ABOR1 CALLED')
+  ENDIF
+  DO JSTEP=1,NFRLXG
+    XPRLXG(JSTEP)=0.0_JPRB
+  ENDDO
+! ISTPF: LENGTH BETWEEN TWO OBSERVATIONS (S)
+  ISTPF=IFRHIS*ITIME
+! ISTP1: TIME OF THE STEP (S)
+  ISTP1=MOD((KSTEP)*ITIME,NINT(RDAY))
+  ZDEL=REAL(ISTP1,JPRB)/REAL(ISTPF,JPRB)-REAL(ISTP1/ISTPF,JPRB)
+  IF (NFRLXG == 2) THEN
+    IBASE=1
+    XPRLXG(IBASE)=1.0_JPRB-ZDEL
+    XPRLXG(IBASE+1)=ZDEL
+  ENDIF
+  WRITE(NULOUT,'(''TEST: XPRLXG='',2F9.3)')XPRLXG(1),XPRLXG(NFRLXG)
+ENDIF
+
 !          2.   PARAMETERS FOR ECMWF-STYLE INTERMITTENT RADIATION 
 !               -------------------------------------------------
 
@@ -409,10 +457,21 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 
   CALL GSTATS(1904,0)
   IF (NSMAX >= 63 .AND. LERAD1H) THEN
-    IF (KSTEP*TSTEP  <  NLNGR1H*3600._JPRB) THEN
+    IF (KSTEP*TSTEP  <  NLNGR1H*RHOUR) THEN
       NRADFR=NRADSFR
     ELSE
       NRADFR=NRADNFR
+    ENDIF
+  ENDIF
+
+!-- For EPS (characterized by NRADELG > 0), possibility of having different 
+!   frequency for full radiation computations during the first part of the 
+!   forecast (of length NRADELG hours)
+  IF (NRADELG > 0) THEN
+    IF (KSTEP*TSTEP < NRADELG*RHOUR) THEN
+      NRADFR=NRADE1H
+    ELSE
+      NRADFR=NRADE3H
     ENDIF
   ENDIF
 
@@ -572,7 +631,7 @@ ELSEIF (LRAYFM15) THEN
 
   IOZOCL15=1
   IF (NSMAX >= 63.AND. LERAD6H15) THEN
-    IF (KSTEP*TSTEP  <  6._JPRB*3600._JPRB) THEN
+    IF (KSTEP*TSTEP  <  6._JPRB*RHOUR) THEN
       NRADFR15=NRADSFR15
     ELSE
       NRADFR15=NRADNFR15
@@ -640,11 +699,26 @@ ELSEIF (LRAYFM15) THEN
 
 ENDIF
 
+
+
+!          2.5    PARAMETERS FOR POTENTIAL VOLCANIC ERUPTIONS
+!                 -------------------------------------------
+
+IF (NAERO /=0 .AND. NVOLERUP == 2) THEN
+!--NB: test for only the April 2010 Icelandic erupting volcano 
+  IF (NINDAT >= 20100414 .AND. NINDAT <= 20100524) THEN
+    IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
+
+    CALL SU_AERVOLE ( NINDAT, IMINUT )
+  ENDIF
+ENDIF
+
+
 !          3.     PARAMETERS USED FOR CLIMATE-TYPE RUNS
 !                 -------------------------------------
 
 ! Update every time new LBC exits and from start
-IF (LMCC01_MSE) THEN
+IF (LMCC01_MSE .AND. LMSE) THEN
   IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
 !     only SST for the moment
       IGP_MSE=1
@@ -692,6 +766,17 @@ IF (LNUDG .AND. MOD(KSTEP,NFRNUDG) == 0 .AND. NFNUDG == 2 ) THEN
   CALL UPDNUD(IGP)
 ENDIF
 
+IF (LRLXG) THEN
+  IRLXI=NINT(REAL(NFRLXU)/(TSTEP/3600.0))
+   IF (LRLXG .AND. MOD(KSTEP,IRLXI) == 0 .AND. NFRLXG == 2 ) THEN 
+    WRITE(NULOUT,*) 'Here we read data soon, KSTEP='',1X,I6)',KSTEP
+    CALL FLUSH(NULOUT)
+    CALL UPDRLXREF
+    WRITE(NULOUT,*) 'UPDRLXREF sucessfully finished'
+    CALL FLUSH(NULOUT)
+  ENDIF
+ENDIF
+
 LLCPL=LMCC03.OR.LMCC05
 
 IF (NFRCPL>0) THEN
@@ -710,7 +795,7 @@ ENDIF
 !  For coupled integrations, update SSTs at the frequency of
 !  the ocean-atmosphere coupling instead of once a day.
 
-IF (LMCC04) THEN
+IF (LMCC04.AND.(.NOT.LNEMO1WAY)) THEN
   ISTASS0=MOD(IZT,NFRCO*ITIME)
   IF(ISTASS0 < ITIME)THEN
     IF (LMCCEC.AND.LDCLUPD) THEN
@@ -740,7 +825,7 @@ IF(LECO2DIU.AND.KSTEP ==  0.AND.LDCLUPD) THEN
 ENDIF
 
 IF(LECO2DIU.AND.KSTEP >= 0.AND.LDCLUPD) THEN
-  IF(.NOT.LSCMEC) THEN
+  IF((.NOT.LSCMEC) .AND. (.NOT.LNEEONLINE)) THEN
     CALL UPDCLIE_CO2(PTSTEP)
   ENDIF
 ENDIF
@@ -750,10 +835,7 @@ IF(ISTASS < ITIME)THEN
 
 !        Updates climatology (SST) ECMWF style
 
-!  ***   NB: THE CHECK ON LDCLUPD PRECLUDES THE CALL
-!            DURING THE ITERATIONS OF NMI;
-
- IF (.NOT.LMCC04 .AND. .NOT.LEOCML) THEN
+ IF (.NOT.(LMCC04.AND.(.NOT.LNEMO1WAY)) .AND. .NOT.LEOCML) THEN
    IF (LMCCEC.AND.LDCLUPD) THEN
      IF(.NOT.LSCMEC) THEN
        CALL UPDCLIE(PTSTEP)

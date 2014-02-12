@@ -103,15 +103,14 @@ SUBROUTINE VDIFLCZAD (KIDIA, KFDIA, KLON, KLEV,&
 !      K.Yessad (Nov 2008): replace TRIDIALCZ by TRIDIA + cleanings
 !     -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOEVDF   , ONLY : RLAM     ,RKAP
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD
-USE YOPHLC   , ONLY : AH0      ,USTARL   ,USTARS   ,ALANDZ0  ,&
- & ASEAZ0   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP    ,&
- & LVDFDS   ,LSDRDS  
-USE YOMGEM   , ONLY : YRVAB
+USE YOEVDF   , ONLY : RLAM, RKAP
+USE YOMCST   , ONLY : RG, RD, RCPD
+USE YOPHLC   , ONLY : AH0, USTARL, USTARS, ALANDZ0, ASEAZ0, &
+ & LVDFLC, LSDRLC, LZMCON, LKEXP, LVDFDS, LSDRDS  
+USE YOMVERT  , ONLY : YRVAB
 
 !     -----------------------------------------------------------------
 

@@ -29,13 +29,13 @@ SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 
 !  ARGUMENTS DE SORTIE :
 !  -------------------
-!     Implicite : - QASSET : tableau ESIG (ecart-types d'erreur guess).
+!     Implicite : - QASSET : tableau ESIG (ecart-types d'erreur guess). 
 !                 - QAGPSF : tableaux RSGPHI et RSGHUM.
 !****----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE QAPASS   , ONLY : JPNVS
 USE QASSET   , ONLY : ESIG
 USE QALORI   , ONLY : QCAGUE
@@ -77,7 +77,7 @@ DO JN = NFLEVG , 1 , -1
     ESIG(JN,KPOS)=ESIG(JN,KPOS)*QCAGUE(1,KPOS)
     ESIG(ILEVHU,KPOS)=ESIG(ILEVHU,KPOS)*QCAGUE(1,KPOS)
     RSGPHI(JN,KPOS)=ESIG(JN,KPOS)
-    RSGHUM(JN,KPOS)=ESIG(ILEVHU,KPOS)
+    RSGHUM(JN,KPOS)=ESIG(ILEVHU,KPOS)  
   ELSE
 !  Recherche du niveau de pression immediatement superieur a JN
     ILEV=ILEV-1

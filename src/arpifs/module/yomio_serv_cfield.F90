@@ -1,27 +1,3 @@
 MODULE YOMIO_SERV_CFIELD
-
-!**** *YOMIO_SERV_CFIELD*  - Defines io_serv write payhold derived type
-
-!     Author. 
-!     ------- 
-!      Philippe Marguinaud *METEO-FRANCE*
-!      Original : 01-01-2011
-
-
-USE PARKIND1,       ONLY : JPRB, JPIM
-USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR
-IMPLICIT NONE
-
-TYPE IO_SERV_CFIELD
-  REAL (KIND=JPRB), POINTER :: PBUF(:) => NULL ()
-  INTEGER (KIND=JPIM)       :: NLONGD = -1_JPIM
-  INTEGER (KIND=JPIM)       :: NLNOMA = -1_JPIM
-  CHARACTER (LEN=16)        :: CNOMA  = "XXXXXXXXXXXXXXXX"
-  TYPE (IO_SERV_HDR)        :: YHDR
-END TYPE
-
-SAVE
-
+! Obsolete; to be removed
 END MODULE YOMIO_SERV_CFIELD
-
-

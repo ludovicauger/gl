@@ -36,14 +36,14 @@ SUBROUTINE SMPFIL(PDT,KSTEP,LDWIND,PHW,PHW0)
 !        P. Termonia : 15-Dec-08 Modifs for SSDFI
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LELAM
-USE YOMDIM    ,ONLY : NSPEC2   ,NUMP
-USE YEMLAP    ,ONLY : NCPL4M
-USE YOMLAP    ,ONLY : MYMS
-USE YOMDFI    ,ONLY : RDFIS
-USE YEMGEO    ,ONLY : ELX      ,ELY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NSPEC2, NUMP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMLAP   , ONLY : YRLAP
+USE YOMDFI   , ONLY : RDFIS
+USE YEMGEO   , ONLY : ELX, ELY
 
 !----------------------------------------------------------------------
 
@@ -120,8 +120,8 @@ IF (LELAM) THEN
   ZPI=2.0_JPRB*ASIN(1.0_JPRB)
   ICNT=0
   DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-    DO JN=0,(NCPL4M(IM)/4)-1
+    IM=YRLAP%MYMS(JMLOC)
+    DO JN=0,(YRLEP%NCPL4M(IM)/4)-1
       ZKAP=2._JPRB*ZPI*SQRT(REAL(IM,JPRB)**2/(ELX**2)+REAL(JN,JPRB)**2/(ELY**2))
       DO JC=1,4
         ICNT=ICNT+1

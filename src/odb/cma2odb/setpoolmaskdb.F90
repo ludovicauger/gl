@@ -10,9 +10,7 @@ USE oml_mod  ! Needed by the OpenMP
 USE context
 
 implicit none
-INTERFACE
 #include "apply_poolmasking.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kctxid, kversion, kvlabel
 character(len=*), intent(in) :: cdlabel
@@ -41,5 +39,7 @@ CALL apply_poolmasking(khandle, iversion, &
 !$ CALL OML_UNSET_LOCK
 
 IF (LHOOK) CALL DR_HOOK('SETPOOLMASKDB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE setpoolmaskdb

@@ -3,28 +3,13 @@
 #endif
 SUBROUTINE SUSI(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
- & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
- & SIPR     ,SITR     ,SITIME   ,&
- & VNORM    ,LSIDG   
-USE YEMDYN   , ONLY : LESIDG 
-USE YOMCST   , ONLY : RD       
-USE YOMJG    , ONLY : JB_STRUCT ! SIBI
-USE INTDYN_MOD,ONLY : YYTXYB
-
 !**** *SUSI*   - Initialize constants and control for the dynamics:
-!                NMI and semi-implicit scheme operators.
+!                semi-implicit scheme operators.
 
 !     Purpose.
 !     --------
 !        Computes the operator B=mu*nu+gamma*tau which is used in
-!        the semi-implicit scheme and in the NMI initialisation
-!        in order to work on the Hough space.
+!        the semi-implicit scheme in order to work on the Hough space.
 !        The inverse 1/B and also the eigenvalues and the eigenvectors
 !        of B are computed.
 !        * B is stored in array SIB.
@@ -67,7 +52,21 @@ USE INTDYN_MOD,ONLY : YYTXYB
 !   Original : 08-Dec-2004
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !   K. Yessad (Dec 2011): Use GPHPRE.
-!------------------------------------------------------------------------------
+!   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMVERT  , ONLY : YRVAB
+USE YOMDYN   , ONLY : SIALPH, SILNPR, SIDELP, SIRDEL, SITLAH, SITLAF, &
+ & SIDPHI, SIB, SIMO, SIMI, SIVP, SIPR, SITR, SITIME, VNORM, LSIDG   
+USE YEMDYN   , ONLY : LESIDG 
+USE YOMCST   , ONLY : RD       
+USE YOMJBSIBI_MOD, ONLY : SIBI
+USE INTDYN_MOD,ONLY : YYTXYB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -288,7 +287,7 @@ ENDIF
 
 DO JL1=1,NFLEVG
   DO JL2=1,NFLEVG
-    JB_STRUCT%JB_DATA%SIBI(JL1,JL2) = SIB(JL1,JL2)
+    SIBI(JL1,JL2) = SIB(JL1,JL2)
   ENDDO
 ENDDO
 
@@ -298,26 +297,26 @@ ENDDO
 !  ZDIAG_AVG to rescale matrix
 ZDIAG_AVG=0.0_JPRB
 DO JL1=1,NFLEVG
-  ZDIAG_AVG = ZDIAG_AVG + ABS(JB_STRUCT%JB_DATA%SIBI(JL1,JL1))
+  ZDIAG_AVG = ZDIAG_AVG + ABS(SIBI(JL1,JL1))
 ENDDO
 ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
 ! rescaling
 IF( ZDIAG_AVG > 0.0_JPRB )THEN
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG
-      JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+      SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
     ENDDO
   ENDDO
 ENDIF
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-CALL MINV(JB_STRUCT%JB_DATA%SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
+CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
 
 ! rescaling back to original values
 IF( ZDIAG_AVG > 0.0_JPRB )THEN
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG
-      JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+      SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
     ENDDO
   ENDDO
 ENDIF

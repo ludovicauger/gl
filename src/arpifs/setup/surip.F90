@@ -42,20 +42,18 @@ SUBROUTINE SURIP(KULOUT)
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMARG   , ONLY : NARGS    ,NUDATE   ,NUSSSS
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMARG   , ONLY : NSUPERSEDE,NUDATE   ,NUSSSS
 USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
+USE YOMRIP   , ONLY :  NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
  & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
  & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
  & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
  & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU,&
  & LASTRF   ,RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
-USE YOMCT0   , ONLY : LFPART2
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY :  LFPART2  ,LECMWF
 
 IMPLICIT NONE
 
@@ -64,8 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namrip.h"
-#include "fcttim.h"
+#include "namrip.nam.h"
+#include "fcttim.func.h"
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMRIP.
@@ -85,11 +83,11 @@ ELSE
 ENDIF
 
 !*       1.3   READ NAMELIST.
-IF (NARGS == 0.AND..NOT.LFPART2) THEN
+IF (NSUPERSEDE==0.AND..NOT.LFPART2) THEN
   CALL POSNAM(NULNAM,'NAMRIP')
   READ(NULNAM,NAMRIP)
 
-!*       1.4   OVERWRITE NAMELIST WITH COMMAND LINE ARGUMENTS
+!*       1.4   OVERWRITE NAMELIST WITH VALUES COMPUTED IN SUARG
 ELSE
   NINDAT=NUDATE
   NSSSSS=NUSSSS

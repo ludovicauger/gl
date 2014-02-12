@@ -133,7 +133,7 @@ elif [ "$SYSNAME" = "super-ux" ] ; then
   echo "You should better use a cross-compilation platform."
   exit 1
 else
-  FORTRAN_LIST="mpiifort ifort sxf90 pgf90 pathf95 gfortran g95"
+  FORTRAN_LIST="mpiifort ifort sxf90 pgf90 pathf95 gfortran g95 ftn"
   for FORTRAN in $FORTRAN_LIST ; do
     type $FORTRAN > /dev/null 2>&1
     if [ $? -eq 0 ] ; then
@@ -306,6 +306,7 @@ if [ "$MPICH" = "mpif90" ] ; then
 # Subsitute mpif90 to the compiler name :
   MPIF90=mpif90
   MPICC=mpicc
+  MPICXX=mpicxx
   for VAR in FRTNAME LNK_MPI ; do
     sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
     echo "$VAR = $MPIF90" > ${GMKFILE}.middle
@@ -313,16 +314,23 @@ if [ "$MPICH" = "mpif90" ] ; then
     cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
     \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
   done
-   for VAR in VCCNAME LNK_CC ; do
-     sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
-     echo "$VAR = $MPICC" > ${GMKFILE}.middle
-     sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
-     cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
-     \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
-   done
-#  Stamp the version (better than an extension I think)
-   sed "s/^LIBFRT = echo /LIBFRT = echo MPI/" ${GMKFILE} > ${GMKFILE}.mpi
-   \mv ${GMKFILE}.mpi  ${GMKFILE}
+  for VAR in VCCNAME LNK_CC ; do
+    sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
+    echo "$VAR = $MPICC" > ${GMKFILE}.middle
+    sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
+    cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+    \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+  done
+  for VAR in CXXNAME ; do
+    sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
+    echo "$VAR = $MPICXX" > ${GMKFILE}.middle
+    sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
+    cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+    \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+  done
+# Stamp the version (better than an extension I think)
+  sed "s/^LIBFRT = echo /LIBFRT = echo MPI/" ${GMKFILE} > ${GMKFILE}.mpi
+  \mv ${GMKFILE}.mpi  ${GMKFILE}
 fi
 
 # FTN wrapper substitution :
@@ -359,7 +367,7 @@ fi
 if [ "$CROSS" = "yes" ] ; then
   ORIGIN="native "
   TARGET="cross "
-  VAR_LIST="RANLIB AWK CPP AR ARNATIVE NMOPTS LEX CCNATIVE VCCNAME LNK_CC"
+  VAR_LIST="RANLIB AWK CPP AR ARNATIVE NMOPTS LEX CCNATIVE VCCNAME LNK_CC CXXNAME"
 else
   ORIGIN=""
   TARGET=""
@@ -367,7 +375,7 @@ else
 fi
 echo
 for VAR in $VAR_LIST  ; do
-  if [ "$VAR" = "AR" ] || [ "$VAR" = "NMOPTS" ] || [ "$VAR" = "VCCNAME" ] || [ "$VAR" = "LNK_CC" ] ; then 
+  if [ "$VAR" = "AR" ] || [ "$VAR" = "NMOPTS" ] || [ "$VAR" = "VCCNAME" ] || [ "$VAR" = "LNK_CC" ] || [ "$VAR" = "CXXNAME" ] ; then 
     NATURE=$TARGET
   else
     NATURE=$ORIGIN
@@ -376,6 +384,8 @@ for VAR in $VAR_LIST  ; do
     PURPOSE=" for compiling"
   elif [ "$VAR" = "LNK_CC" ] ; then 
     PURPOSE=" for linking"
+  elif [ "$VAR" = "CXXNAME" ] ; then 
+    PURPOSE=" for compiling/linking"
   fi
   RAW_COMMAND=$(grep "^$VAR = " ${GMKFILE} | cut -d " " -f3)
 # A trick to resolve the exported variables :
@@ -529,6 +539,8 @@ GRIB_API=$(grep "^LD_USR_GRIB_API" $GMKFILE | grep  grib_api | egrep -v grib_api
 MPI_DUMMY=$(grep "^LD_MPI_DUMMY" $GMKFILE | grep  mpi_dummy | cut -d " " -f1)
 MAGPLUS=$(grep "^LD_USR_MAGPLUS" $GMKFILE | grep MagPlus | grep -v MagPlusSingle | cut -d " " -f1)
 MAGICS=$(grep "^LD_USR_MAGICS" $GMKFILE | grep MagPlusSingle | cut -d " " -f1)
+XML=$(grep "^LD_USR_XML" $GMKFILE | grep xml | cut -d " " -f1)
+BOOST_UNIT_TEST_FRAMEWORK=$(grep "^LD_USR_BOOST_UNIT_TEST_FRAMEWORK" $GMKFILE | grep boost_unit_test_framework | cut -d " " -f1)
 for LIBNUM in $GRIBEX $BUFR $(egrep "(^LD_USR|^LD_LANG|^LD_SYS|^LD_MPI)" $GMKFILE | egrep -v "(gribex|bufr)" | cut -d " " -f1) ; do
   LIB=$(grep "^$LIBNUM = " $GMKFILE | cut -d " " -f3-)
   if [ "$LIB" ] ; then
@@ -661,9 +673,9 @@ for LIBNUM in $GRIBEX $BUFR $(egrep "(^LD_USR|^LD_LANG|^LD_SYS|^LD_MPI)" $GMKFIL
   fi
 done
 
-# Include path for grib_api.h and fortint.h :
+# Include path for external headers :
 echo
-for header in grib_api.h fortint.h netcdf.h; do
+for header in grib_api.h fortint.h netcdf.h libxml ; do
   ierr=1
   while [ $ierr -ne 0 ] ; do
     if [ "$header" = "fortint.h" ] ; then
@@ -672,6 +684,9 @@ for header in grib_api.h fortint.h netcdf.h; do
     elif [ "$header" = "netcdf.h" ] ; then
       echo "Netcdf headers are needed if you intend to build Surfex or Obt/Obstat projects"
       echo "Please type the directory name where to find $(basename $header .h) headers, or ignore :"
+    elif [ "$header" = "libxml" ] ; then
+      echo "libxml headers are needed if you intend to build oops project"
+      echo "Please type the directory name where to find libxml/*.h headers, or ignore :"
     else
       echo "Please type the directory name where to find $(basename $header .h) headers, or ignore :"
     fi
@@ -681,6 +696,13 @@ for header in grib_api.h fortint.h netcdf.h; do
     if [ "$EXPANDED_INCPATH" ] ; then
       if [ -d $EXPANDED_INCPATH ] ; then
         if [ -f $EXPANDED_INCPATH/$header ] ; then
+	  VALID=1
+	elif [ $(find $EXPANDED_INCPATH -name "*.h" -follow -print 2>/dev/null | wc -l) -ne 0 ] ; then
+	  VALID=1
+	else
+	  VALID=0
+	fi
+        if [ $VALID -eq 1 ] ; then
           sed "/^INCLUDEPATH/,$ d" ${GMKFILE} > ${GMKFILE}.top
           if [ $includepathfound -eq 0 ] ; then
             echo "INCLUDEPATH = $EXPANDED_INCPATH" | sed "s/\/$//" > ${GMKFILE}.middle
@@ -764,7 +786,6 @@ fi
 if [ "$LIBTEST" != "BROKEN" ] ; then
   $COMPILER $LDOPT libtest.o -lncurses  2>/dev/null
   itest=$?
-  echo "libncurses has been found"
 else
   itest=1
 fi
@@ -775,6 +796,8 @@ if [ $itest -ne 0 ] ; then
   grep "^GMK_CFLAGS_ODB" ${GMKFILE} | sed "s/$/ -DNO_CURSES/" > ${GMKFILE}.middle
   cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
   \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+else
+  echo "libncurses has been found"
 fi
 
 

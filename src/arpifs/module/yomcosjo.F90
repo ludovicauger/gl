@@ -1,14 +1,13 @@
 MODULE YOMCOSJO
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE PARDIMO ,ONLY : JPXVAR, JPNOTP, JPHUBLEV
-USE PARERR  ,ONLY : JPMXESLV
-USE PARCMA  ,ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
-USE YOMTVRAD,ONLY : MXSENSOR
-USE YOM_YGFL,ONLY : JPGHG, JPGRG
-USE PARERSCA,ONLY : JPQCELL,JPICELL
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARDIMO  , ONLY : JPXVAR, JPNOTP, JPHUBLEV
+USE PARERR   , ONLY : JPMXESLV
+USE PARCMA   , ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
+USE YOMSATS  , ONLY : MXSENSOR
+USE YOM_YGFL , ONLY : JPGHG, JPGRG,JPCHEM_ASSIM
+USE PARERSCA , ONLY : JPQCELL,JPICELL
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
@@ -64,7 +63,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_AOD=30 ! aerosol optical depth at 0.55 mic
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRA=31
 
 INTEGER(KIND=JPIM), PARAMETER    :: &
- & NVAR_GRG(JPGRG)=(/32, 33, 34, 35, 36/)
+ & NVAR_CHEM(JPCHEM_ASSIM)=(/32, 33, 34, 35, 36/)
 
 INTEGER(KIND=JPIM), PARAMETER    :: &
  & NVAR_GHG(JPGHG)=(/37, 38, 39/)
@@ -78,6 +77,10 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_SM =45 !soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SMN=46 !normalised soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_LBS=49 !aerosol lidar backscatter
+
+INTEGER(KIND=JPIM), PARAMETER    :: &
+ & NVAR_GRG(JPGRG)=(/50,51,52,53,54/)
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -86,27 +89,30 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_PS ,NVAR_CC ,NVAR_CLW,NVAR_Q  ,NVAR_FFS&
  & ,NVAR_S0 ,NVAR_X  ,NVAR_PWC,NVAR_TO3,NVAR_TCW&
  & ,NVAR_RFL,NVAR_APD,NVAR_RO ,NVAR_HLS,NVAR_AOD&
- & ,NVAR_LRA,NVAR_GRG,NVAR_GHG,NVAR_COD&
+ & ,NVAR_LRA,NVAR_CHEM,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR /)  
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS,NVAR_GRG /)
 
- CHARACTER(len=3), PARAMETER  :: &
- & CVAR_GRG(JPGRG)=(/'NOX',    'SO2',    'CO ',    'For',    'GO3'  /)
+CHARACTER(len=10), PARAMETER  :: &
+ & CVAR_GRG(JPGRG)=(/'NOX       ',    'SO2       ',    'CO        ',    'For       ',    'GO3       '  /)
 
- CHARACTER(len=3), PARAMETER  :: &
- & CVAR_GHG(JPGHG)=(/'CO2',    'CH4',    'N2O'/)
+CHARACTER(len=10), PARAMETER  :: &
+ & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
 
-CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
- &      'U  ',    'U10',    'DD ',    'FF ',    'H  '&
- & ,    'H2 ',    'T  ',    'Z  ',    'DZ ',    'LH '&
- & ,    'T2 ',    'TS ',    'RAD',    'SN ',    'RR '&
- & ,    'PS ',    'CC ',    'CLW',    'Q  ',    'FFS'&
- & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW'&
- & ,    'RFL',    'APD',    'RO ',    'HLS',    'AOD'&
- & ,    'LRA',CVAR_GRG,CVAR_GHG ,     'COD',    'RAO'&
- & ,    'RFA',    'ODA',    'DOW',    'SM ',    'SMN'&
- & ,    'SFR',    'LRR' /)
+CHARACTER(len=10), PARAMETER  :: &
+ & CVAR_GHG(JPGHG)=(/'CO2       ',    'CH4       ',    'N2O       '/)
+
+CHARACTER(len=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
+ &      'U         ',    'U10       ',    'DD        ',    'FF        ',    'H         '&
+ & ,    'H2        ',    'T         ',    'Z         ',    'DZ        ',    'LH        '&
+ & ,    'T2        ',    'TS        ',    'RAD       ',    'SN        ',    'RR        '&
+ & ,    'PS        ',    'CC        ',    'CLW       ',    'Q         ',    'FFS       '&
+ & ,    'S0        ',    'X         ',    'PWC       ',    'TO3       ',    'TCW       '&
+ & ,    'RFL       ',    'APD       ',    'RO        ',    'HLS       ',    'AOD       '&
+ & ,    'LRA       ',CVAR_CHEM       ,CVAR_GHG        ,    'COD       ',    'RAO       '&
+ & ,    'RFA       ',    'ODA       ',    'DOW       ',    'SM        ',    'SMN       '&
+ & ,    'SFR       ',    'LRR       ',    'LBS       ',CVAR_GRG /)
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 
@@ -266,6 +272,8 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NACTIM_START(:), NACTIM_END(:)
 REAL(KIND=JPRB)    :: OBSLATDIAG
 REAL(KIND=JPRB)    :: OBSLONDIAG
 REAL(KIND=JPRB)    :: OBSHSCALE
+
+REAL(KIND=JPRB)    :: REDSIGO_HEIGHT
 
 !* SYNOP/DRIBU time correlation
 !     LTC         L    SWITCH FOR TIME CORRELATION

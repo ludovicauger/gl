@@ -7,6 +7,7 @@ use strict;
 # For each domain the following properties should be set
 #
 # TSTEP    Time step
+#          optional  TSTEP_LINEAR,TSTEP_QUADRATIC,TSTEP_CUBIC : overrules TSTEP
 # NLON     Number of points (x)
 # NLAT     Number of points (y)
 # LONC     Longitude of domain centre (degrees)
@@ -17,11 +18,52 @@ use strict;
 #
 
 my $default_ezone=11;
+my $lnoextz=".FALSE.";
 
 sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'TRAINING_10' =>{
+      'TSTEP'  => '240',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '10000.',                               # Grid size in meters (x,y)
+   },
+   'TRAINING_2.5' =>{
+      'TSTEP'  => '60',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                               # Grid size in meters (x,y)
+   },
+   'TRAINING_2.0' =>{
+      'TSTEP'  => '45',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                               # Grid size in meters (x,y)
+   },
+   'HarmEPS_1'=>{
+      'TSTEP'  => '60',                                # Time step
+      'NLON'   => '450',                               # Number of points (x)
+      'NLAT'   => '540',                               # Number of points (y)
+      'LONC'   => '8.0',                               # Longitude of domain centre (degrees)
+      'LATC'   => '51.7',                              # Latitude of domain center (degrees)
+      'LON0'   => '8.0',                               # Reference longitude of the projection (degrees)
+      'LAT0'   => '51.7',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
+   },
    'TURKEY_2.5'=>{
       'TSTEP'  => '60',
       'NLON'   => '1000',
@@ -62,8 +104,8 @@ sub Harmonie_domains{
       'LAT0'   => '59.2',
       'GSIZE'  => '2500.', 
       'EZONE'  => '0',
-      'NMSMAX_LINE' => '1',
-      'NSMAX_LINE' => '0',
+      'NMSMAX' => '1',
+      'NSMAX' => '0',
    },
    'SWEDEN_2.5'=>{
       'TSTEP'  => '60',                                 
@@ -76,9 +118,19 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',                              
    },
    'TEST_11'=>{
-      'TSTEP'  => '300',                               
+      'TSTEP'  => '300',
       'NLON'   => '50',                                
       'NLAT'   => '50',                                
+      'LONC'   => '14.0',                              
+      'LATC'   => '59.2',                              
+      'LON0'   => '-10.0',                             
+      'LAT0'   => '59.2',                              
+      'GSIZE'  => '11000.',                            
+   },
+   'TEST_11_4DVAR'=>{
+      'TSTEP'  => '300',
+      'NLON'   => '60',                                
+      'NLAT'   => '60',                                
       'LONC'   => '14.0',                              
       'LATC'   => '59.2',                              
       'LON0'   => '-10.0',                             
@@ -164,8 +216,8 @@ sub Harmonie_domains{
       'LON0'   => '0.0',
       'LAT0'   => '90.0',
       'GSIZE'  => '16000.0',
-      'NMSMAX_LINE' => '269',
-      'NSMAX_LINE'  => '224',
+      'NMSMAX' => '269',
+      'NSMAX'  => '224',
    },
    'RCR_POLAR'=>{
       'TSTEP'  => '360',
@@ -176,8 +228,8 @@ sub Harmonie_domains{
       'LON0'   => '0.0',
       'LAT0'   => '90.0',
       'GSIZE'  => '16000.0',
-      'NMSMAX_LINE' => '323',
-      'NSMAX_LINE'  => '269',
+      'NMSMAX' => '323',
+      'NSMAX'  => '269',
    },
    'AROME_2.5'=>{
       'TSTEP'  => '60',
@@ -188,8 +240,8 @@ sub Harmonie_domains{
       'LON0'   => '8.0',
       'LAT0'   => '58.0',
       'GSIZE'  => '2500.',
-      'NMSMAX_LINE' => '399',
-      'NSMAX_LINE'  => '399',
+      'NMSMAX' => '399',
+      'NSMAX'  => '399',
    },
    'TEST_2.5'=>{
       'TSTEP'  => '60',
@@ -322,6 +374,16 @@ sub Harmonie_domains{
       'LAT0'   => '45.0',
       'GSIZE'  => '11000.',
    },
+   'GLAMEPSV2'=>{
+      'TSTEP'  => '300',
+      'NLON'   => '864',
+      'NLAT'   => '720',
+      'LONC'   => '-3.514364',
+      'LATC'   => '55.229520',
+      'LON0'   => '28.0',
+      'LAT0'   => '42.8',
+      'GSIZE'  => '8900.',
+   },
    'NORWAY'=>{
       'TSTEP'  => '300',
       'NLON'   => '270',
@@ -331,8 +393,8 @@ sub Harmonie_domains{
       'LON0'   => '-40.0',
       'LAT0'   => '66.2',
       'GSIZE'  => '11000.',
-      'NSMAX_LINE'  => '199',
-      'NMSMAX_LINE' => '134',
+      'NSMAX'  => '199',
+      'NMSMAX' => '134',
    },
    'NORWAY_2.5KM'=>{
       'TSTEP'  => '60',
@@ -375,7 +437,10 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',
    },
    'DKCOEXP'=>{
-      'TSTEP'  => '60',
+      'TSTEP'  => '75',
+#      'TSTEP_LINEAR'  => '60',
+#      'TSTEP_QUADRATIC'  => '90',
+#      'TSTEP_CUBIC'  => '120',
       'NLON'   => '648',
       'NLAT'   => '648',
       'LONC'   => '9.9',
@@ -394,6 +459,27 @@ sub Harmonie_domains{
       'LAT0'   => '56.7',
       'GSIZE'  => '2500.',
   },
+   'NEA'=>{
+      'TSTEP'  => '75',
+      'NLON'   => '1200',
+      'NLAT'   => '1080',
+      'LONC'   => '7.0',
+      'LATC'   => '60.0',
+      'LON0'   => '25.0',
+      'LAT0'   => '60.0',
+      'GSIZE'  => '2500.',
+  },
+  'IGA'=>{
+      'TSTEP'  => '75',
+      'NLON'   => '1000',
+      'NLAT'   => '800',
+      'LONC'   => '-36',
+      'LATC'   => '64',
+      'LON0'   => '-55.0',
+      'LAT0'   => '65.0',
+      'GSIZE'  => '2500.',
+      'EZONE'  => '11',
+   },
    'GREENLAND'=>{
       'TSTEP'  => '150',
       'NLON'   => '576',
@@ -447,10 +533,20 @@ sub Harmonie_domains{
       'LAT0'   => '58.0',
       'GSIZE'  => '2500.',
    },
-   'ICELAND'=>{
+   'ICELAND0'=>{
       'TSTEP'  => '60',
       'NLON'   => '300',
       'NLAT'   => '240',
+      'LONC'   => '-19.0',
+      'LATC'   => '64.7',
+      'LON0'   => '-19.0',
+      'LAT0'   => '64.7',
+      'GSIZE'  => '2500.',
+   },
+   'ICELAND'=>{
+      'TSTEP'  => '45',
+      'NLON'   => '500',
+      'NLAT'   => '480',
       'LONC'   => '-19.0',
       'LATC'   => '64.7',
       'LON0'   => '-19.0',
@@ -487,7 +583,7 @@ sub Harmonie_domains{
       'LAT0'   => '40.0',
       'GSIZE'  => '2500.',
    },
-   'IBERIA_2.5_NOEXTZ11'=>{
+   'IBERIA_2.5_30_24'=>{
       'TSTEP'  => '60',
       'NLON'   => '576',
       'NLAT'   => '480',
@@ -496,9 +592,28 @@ sub Harmonie_domains{
       'LON0'   => '-2.5',
       'LAT0'   => '40.0',
       'GSIZE'  => '2500.',
-      'NNOEXTZX' => '11',
-      'NNOEXTZY' => '11',
-      'LSPBDC' => '.TRUE.',
+      'NNOEXTZX' => '30',
+      'NNOEXTZY' => '24',
+   },
+   'IBERIAxxm_2.5'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '800',
+      'NLAT'   => '648',
+      'LONC'   => '-4.5',
+      'LATC'   => '40.0',
+      'LON0'   => '-4.5',
+      'LAT0'   => '40.0',
+      'GSIZE'  => '2500.',
+   },
+   'IBERIAxl_2.5'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '1152',
+      'NLAT'   => '864',
+      'LONC'   => '-5.0',
+      'LATC'   => '40.0',
+      'LON0'   => '-5.0',
+      'LAT0'   => '40.0',
+      'GSIZE'  => '2500.',
    },
    'LACE'=>{
       'TSTEP'  => '400',
@@ -541,7 +656,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',  
    },
    'METCOOP25B'=>{
-      'TSTEP'  => '60',  
+      'TSTEP'  => '75',  
       'NLON'   => '750', 
       'NLAT'   => '960', 
       'LONC'   => '15.0',
@@ -549,6 +664,26 @@ sub Harmonie_domains{
       'LON0'   => '15.0',  
       'LAT0'   => '63.0',   
       'GSIZE'  => '2500.',  
+   },
+   'AROME_ARCTIC'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '750',
+      'NLAT'   => '960',
+      'LONC'   => '23.0',
+      'LATC'   => '75.4',
+      'LON0'   => '-25.0',
+      'LAT0'   => '77.5',
+      'GSIZE'  => '2500.',
+   },
+   'AROME_ARCTIC_ACCESS'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '750',
+      'NLAT'   => '960',
+      'LONC'   => '35.1',
+      'LATC'   => '76.8',
+      'LON0'   => '-25.0',
+      'LAT0'   => '77.5',
+      'GSIZE'  => '2500.',
    },
    'LITHUANIA'=>{
       'TSTEP'  => '60',    
@@ -584,33 +719,48 @@ sub Harmonie_domains{
 
   # EZONE if not given by user
   unless ( $domains{$domain}{'EZONE'} ) { $domains{$domain}{'EZONE'}=$default_ezone; }
-
   # NNOEXTZX if not given by user
   unless ( $domains{$domain}{'NNOEXTZX'} ) { $domains{$domain}{'NNOEXTZX'}=0; }
   # NNOEXTZY if not given by user
   unless ( $domains{$domain}{'NNOEXTZY'} ) { $domains{$domain}{'NNOEXTZY'}=0; }
-  # LSPBDC if not given by user
-  # unless ( $domains{$domain}{'LSPBDC'} ) { $domains{$domain}{'LSPBDC'}=".FALSE."; }
 
   # Dimension of grid without extenzion zone
   my $NLON=$domains{$domain}{'NLON'};
   my $NLAT=$domains{$domain}{'NLAT'};
   my $EZONE=$domains{$domain}{'EZONE'};
-  my $NNOEXTZX=$domains{$domain}{'NNOEXTZX'};
-  my $NNOEXTZY=$domains{$domain}{'NNOEXTZY'};
   $domains{$domain}{'NDLUXG'}=$NLON - $EZONE ;
   $domains{$domain}{'NDGUXG'}=$NLAT - $EZONE ;
-  unless ( $NNOEXTZX == 0 ) { $domains{$domain}{'NDLUXG'}=$NLON - $NNOEXTZX ;}
-  unless ( $NNOEXTZY == 0 ) { $domains{$domain}{'NDGUXG'}=$NLAT - $NNOEXTZY ;}
 
   # Sinus of LAT0
   my $pi = 3.14159265358979;
   my $LAT0=$domains{$domain}{'LAT0'};
   $domains{$domain}{'SINLAT0'}=sin($LAT0 * $pi/180. ) ;
 
+  # GRID_TYPE settings
+  my %grid_type = (
+     LINEAR => {
+      trunc => 2 ,
+     },
+     QUADRATIC => {
+      trunc => 3 ,
+     },
+     CUBIC => {
+      trunc => 4 ,
+     },
+  );
+
+  my $tstep_type = 'TSTEP_'.$ENV{GRID_TYPE};
+  if ( exists($domains{$domain}{$tstep_type})) {
+    print " TSTEP changed from  $domains{$domain}{'TSTEP'} to $domains{$domain}{$tstep_type} using $tstep_type \n";
+    $domains{$domain}{'TSTEP'} = $domains{$domain}{$tstep_type} ;
+  } ;
+
+
   # Truncation of grid if not given by user
-  unless ( $domains{$domain}{'NMSMAX_LINE'} ) { $domains{$domain}{'NMSMAX_LINE'}=floor(( $NLON -2 ) / 2) ; } ;
-  unless ( $domains{$domain}{'NSMAX_LINE'} )  { $domains{$domain}{'NSMAX_LINE'}=floor(( $NLAT -2 ) / 2) ; } ;
+  unless ( $domains{$domain}{'NMSMAX'} ) { $domains{$domain}{'NMSMAX'}=floor(( $NLON -2 ) / $grid_type{$ENV{GRID_TYPE}}{trunc} ) ; } ;
+  unless ( $domains{$domain}{'NSMAX'}  ) { $domains{$domain}{'NSMAX'} =floor(( $NLAT -2 ) / $grid_type{$ENV{GRID_TYPE}}{trunc} ) ; } ;
+
+  # S
   
   # Assign the return hash
   my %dom=();

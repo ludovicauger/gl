@@ -11,93 +11,19 @@ SAVE
 
 ! ---------------------------------------
 
-!  mp_type     :  1=blocked   (MPI_SEND/RECV)
-!              :  2=buffered  (MPI_BSEND/MPI_BRECV)
-!              :  3=immediate (MPI_ISEND/MPI_IRECV)
-!  mbx_size    :  user-provided mailbox size
-
-!  myproc      :  logical processor id (is in the range 1 to nproc)
-!  myseta      :  own processor set a (is in the range 1 to nprgpns)
-!  mysetb      :  own processor set b (is in the range 1 to nprgpew)
+!  n_regions_ns:  number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
+!  n_regions_ew:  maximum number of partitions for all regions
+!  n_regions   :  number of partitions in each region
 !  my_region_ns:  own processor set a (is in the range 1 to n_regions_ns)
 !  my_region_ew:  own processor set b (is in the range 1 to n_regions_ew)
-!  mysetw      :  own processor set a in wave space (1..nprtrw)   
-!  mysetv      :  own processor set b in wave space (1..nprtrv)    
-!  mysetm      :  own processor set a in spectral space (1..nprtrm)    
-!  mysetn      :  own processor set b in spectral space (1..nprtrn)    
-!  mysetaf     :  own processor set a in Fourier space (is in the range
-!                   1 to nprocc)
 !  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
-!  nslpad      :  number of pad words initialised to a huge number at either
-!                 of side of the sl halo, used to trap halo problems.
-!                 The default is 0. 
-!  nouttype    :  type of output (post) processing to be performed
-!              :  1=pbio
-!              :  2=output to FDB
-!              :  3=shared blocking MPI-I/O
-!              :  4=shared blocking collective MPI-I/O
-!              :  5=shared non-blocking MPI_I/O
-!              :  6=shared non-blocking collective MPI_I/O
-!  nstrin      :  number of processors required to perform input processing
-!  nstrout     :  number of processors required to perform output processing
-!  nwrtout     :  to be described
-!  nfldin      :  number of input  fields to be buffered during distribution
-!  nprcids(nproc) : array containing the process ids. It is the mapping
-!                 between the process numbering in the application
-!                 (from 1 to NPROC) and the numbering used by the
-!                 underlying communication library.
-!  ndistio(1)   : if set to 1, then fields with be written in separate files
-!                (1 file per nstrout proc and per forecast term). 
-!                 if set to 2, then fields with be written in separate files
-!                (1 file per nstrout proc; all forecast terms in)
-!  ndistio(2)   : disable write by proc #1
-!  ndistio(3)   : disable field gathering on proc #1
-!  ndistio(4)   : disable field compression
-!  lusewrgridall     : re-create all grid point fields in one shot
-!  lwrgridalltoall   : use mpi_alltoall instead of diwgrid_mod
-!  lwrgridunscramble : re-order field elements after wrgridalltoall
-!  lwrgridopenmp  : activation dans wrgp2fa d'openmp F par defaut 
-!  ndistio     : if set to 1, then fields with be written in separate files
-!                (1 file/nstrout proc).
-!  lsplit      :  true - latitudes are shared between a-sets
-!                 false - a latitude belongs to only one a-set
-!  leq_regions :  true - use new eq_regions partitioning
-!                 false - use old NPRGPNS x NPRGPEW partitioning
-!  lsplitout   :  output data provided in sequential files (.true.) or
-!                 in directories (.false.)
-!  lsync_slcom : true: activate a barrier in SL communications
-!  lsync_trans : true: activate a barrier in spectral transforms
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPRCIDS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NGPSET2PE(:,:)
-LOGICAL :: LSPLIT
-LOGICAL :: LEQ_REGIONS
-LOGICAL :: LSPLITOUT
-LOGICAL :: LSYNC_SLCOM
-LOGICAL :: LSYNC_TRANS
-
-INTEGER(KIND=JPIM) :: MP_TYPE
-INTEGER(KIND=JPIM) :: MBX_SIZE
-INTEGER(KIND=JPIM) :: MYPROC
-INTEGER(KIND=JPIM) :: MYSETA
-INTEGER(KIND=JPIM) :: MYSETB
-INTEGER(KIND=JPIM) :: MYSETW
-INTEGER(KIND=JPIM) :: MYSETV
-INTEGER(KIND=JPIM) :: MYSETM
-INTEGER(KIND=JPIM) :: MYSETN
+INTEGER(KIND=JPIM), POINTER :: NGPSET2PE(:,:) => NULL()
+INTEGER(KIND=JPIM) :: N_REGIONS_NS
+INTEGER(KIND=JPIM) :: N_REGIONS_EW
+INTEGER(KIND=JPIM), POINTER :: N_REGIONS(:) => NULL()
 INTEGER(KIND=JPIM) :: MY_REGION_NS
 INTEGER(KIND=JPIM) :: MY_REGION_EW
-INTEGER(KIND=JPIM) :: NSTRIN
-INTEGER(KIND=JPIM) :: NSTROUT
-INTEGER(KIND=JPIM) :: NFLDIN
-INTEGER(KIND=JPIM) :: NSLPAD
-INTEGER(KIND=JPIM) :: NOUTTYPE
-INTEGER(KIND=JPIM) :: NWRTOUT
-INTEGER(KIND=JPIM) :: NDISTIO(10)
-LOGICAL            :: LUSEWRGRIDALL
-LOGICAL            :: LWRGRIDALLTOALL
-LOGICAL            :: LWRGRIDUNSCRAMBLE
-LOGICAL            :: LWRGRIDOPENMP
 
 ! ----------------------------------------------------------------------
 
@@ -109,7 +35,7 @@ LOGICAL            :: LWRGRIDOPENMP
 ! ----------------------------------------------------
 
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
-!             transforms, nmi, and spectral space calculations for a
+!             transforms, and spectral space calculations for a
 !             certain wave number m
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
@@ -119,7 +45,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !             FULL-POS (DM-DEP).
 !  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
-!  numxpp(n_regions_ns) : Similar to NUMPP() but for NXMAX.
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
 !             nated together to give all wave numbers in a-set order.
 !             Used when global spectral norms have to be gathered.
@@ -154,8 +79,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !  nptrsv(nprtrw+1) :  pointer to first spectral wave column to be
 !             handled by each b-set. Used for semi-implicit calculations
 !             and Jb vertical transforms, and only really if nprtrv>1.
-!  nptrcv(nprtrv+1) :  As nptrsv but for ncmax arrays
-!  nptrtv(nprtrv+1) :  As nptrsv but for ntmax arrays
 !  nptrsvf(nprtrv+1) :  As nptrsv but for the case where full m-columns
 !             have to be treated by one processor for the vertical
 !             spectral calculations. This is the case if implicit
@@ -167,9 +90,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !  numll(nprtrv+1) :  distribution of levels among b-sets for Legendre
 !             transforms, FFT and horizontal diffusion.
 !             To simplify coding numll(nprtrv+1) is defined to zero.
-!  numvmo(nprtrv) :  number of vertical normal modes on each b-set
-!  numvmojb(nprtrv) : number of vertical normal modes on each b-set for
-!             Jb computations
 !  nptrll(nprtrv+1) :  defines the first level treated on each b-set
 !             To simplify coding nptrll(nprtrv+1)=nptrll(nprtrv)
 !  npsp    :  =1 if surface pressure is handled by this processor for
@@ -181,14 +101,8 @@ LOGICAL            :: LWRGRIDOPENMP
 !  nbsetsp :  the b-set on which the surface pressure belongs.
 !  mylevs(nflevl) :  mapping between local and global numbering for the
 !             levels handled by this process.
-!  nvmodist(nvmodmxpp,nprtrv) : normal modes mapped to the different
-!             b-sets. The same distribution strategy is used for NMI and
-!             Jb calculations. The number of modes is usually larger
-!             for Jb caluclations.
 !  nspec2v :  number of spectral columns treated by this process for
 !             semi-implicit calculations and other vertical transforms
-!  ncpec2v :  like nspec2v for NCMAX arrays
-!  ntpec2v :  like nspec2v for NTMAX arrays
 !  nspec2vf:  number of spectral columns treated by this process for
 !             semi-implicit calculations for the full m-column cases.
 !             See nptrsvf().
@@ -210,9 +124,9 @@ LOGICAL            :: LWRGRIDOPENMP
 !             structure.
 !             belong to it in fourier space. Available for all n_regions_ew
 !             processors within this processors a-set.
-!  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
 !               : used for debugging
+!  nglobalat    : global latitude index (i.e. in NLOENG) for each local grid point
 !  nglobalproc  : global data structure containing proc distribution
 !                 an ngptotg array that maps owning proc
 !  nlocalindex  : global data structure containing local index
@@ -220,53 +134,40 @@ LOGICAL            :: LWRGRIDOPENMP
 !                 ngptot array for the owning proc
 ! ------------------------------------------------------------------
 
-!  ncombflen : Size of communication buffer. This is the maximum per
-!              processor buffer space (in words) that the IFS should use
-!              for one or more sends before receives are issued from
-!              destination processors.
+INTEGER(KIND=JPIM), POINTER :: NUMPP(:)         => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPROCM(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMPROCFP(:)     => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMPROCFP_DEP(:) => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRMS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NALLMS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRSV(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRSVF(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRMF(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NSPSTAF(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMLL(:)         => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: MYLEVS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPSURF(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NSTA(:,:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NONL(:,:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRFRSTLAT(:)   => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLSTLAT(:)    => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLAT(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NFRSTLAT(:)      => NULL()
+INTEGER(KIND=JPIM), POINTER :: NLSTLAT(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NBSETLEV(:)      => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALINDEX(:)  => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALAT(:)     => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALPROC(:)   => NULL()
+INTEGER(KIND=JPIM), POINTER :: NLOCALINDEX(:)   => NULL()
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMXPP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPROCM(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP_DEP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRMS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NALLMS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRSV(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRCV(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRTV(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRSVF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRMF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NSPSTAF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMLL(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLL(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMO(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMOJB(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MYLEVS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPSURF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NSTA(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NONL(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NPTRFRSTLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLSTLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NFRSTLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NLSTLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBSETLEV(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALINDEX(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALPROC(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NLOCALINDEX(:)
+LOGICAL, POINTER :: LSPLITLAT(:)                => NULL()
 
-LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
+INTEGER(KIND=JPIM), POINTER :: MYLATS(:)        => NULL()
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: MYLATS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NVMODIST(:,:)
-
-INTEGER(KIND=JPIM) :: NUMXP
 INTEGER(KIND=JPIM) :: NPSP
 INTEGER(KIND=JPIM) :: NSPEC2V
-INTEGER(KIND=JPIM) :: NCPEC2V
-INTEGER(KIND=JPIM) :: NTPEC2V
 INTEGER(KIND=JPIM) :: NSPEC2VF
 INTEGER(KIND=JPIM) :: NSPEC2VDDH
 INTEGER(KIND=JPIM) :: NSPEC2V_NH
@@ -276,18 +177,222 @@ INTEGER(KIND=JPIM) :: NFRSTLOFF
 INTEGER(KIND=JPIM) :: MYFRSTACTLAT
 INTEGER(KIND=JPIM) :: MYLSTACTLAT
 INTEGER(KIND=JPIM) :: NPTRFLOFF
-INTEGER(KIND=JPIM) :: NCOMBFLEN
+
+!     ------------------------------------------------------------------
+
+!*    Global view variables mainly used to handle reading and
+!     writing of grib data
+
+! NPOSSP    : Defines partitioning of global spectral fields among PEs
+! NDIM0G    : Defines partitioning of global spectral fields among PEs 
+
+INTEGER(KIND=JPIM), POINTER :: NPOSSP(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NDIM0G(:)        => NULL()
 
 ! ----------------------------------------------------------------------
 
-!     -- for use by diwrgrid*.F90 routine(s) : Override this via nampar1.h
 
-INTEGER(KIND=JPIM) :: M_BARRINC_DIWRGRID = 3 
+TYPE :: TYPE_YOMMP
+PRIVATE
+INTEGER(KIND=JPIM), POINTER :: NGPSET2PE(:,:)   => NULL()
+INTEGER(KIND=JPIM) :: N_REGIONS_NS
+INTEGER(KIND=JPIM) :: N_REGIONS_EW
+INTEGER(KIND=JPIM), POINTER :: N_REGIONS(:)     => NULL()
+INTEGER(KIND=JPIM) :: MY_REGION_NS
+INTEGER(KIND=JPIM) :: MY_REGION_EW
 
-#ifdef RS6K
-LOGICAL :: L_GATHERV_WRGP = .FALSE.
-#else
-LOGICAL :: L_GATHERV_WRGP = .TRUE.
-#endif
+INTEGER(KIND=JPIM), POINTER :: NUMPP(:)         => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPROCM(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMPROCFP(:)     => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMPROCFP_DEP(:) => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRMS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NALLMS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRSV(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRSVF(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRMF(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NSPSTAF(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NUMLL(:)         => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: MYLEVS(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPSURF(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NSTA(:,:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NONL(:,:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRFRSTLAT(:)   => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLSTLAT(:)    => NULL()
+INTEGER(KIND=JPIM), POINTER :: NPTRLAT(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NFRSTLAT(:)      => NULL()
+INTEGER(KIND=JPIM), POINTER :: NLSTLAT(:)       => NULL()
+INTEGER(KIND=JPIM), POINTER :: NBSETLEV(:)      => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALINDEX(:)  => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALAT(:)     => NULL()
+INTEGER(KIND=JPIM), POINTER :: NGLOBALPROC(:)   => NULL()
+INTEGER(KIND=JPIM), POINTER :: NLOCALINDEX(:)   => NULL()
+
+LOGICAL, POINTER :: LSPLITLAT(:)                => NULL()
+
+INTEGER(KIND=JPIM), POINTER :: MYLATS(:)        => NULL()
+
+INTEGER(KIND=JPIM) :: NPSP
+INTEGER(KIND=JPIM) :: NSPEC2V
+INTEGER(KIND=JPIM) :: NSPEC2VF
+INTEGER(KIND=JPIM) :: NSPEC2VDDH
+INTEGER(KIND=JPIM) :: NSPEC2V_NH
+INTEGER(KIND=JPIM) :: NSPEC2V_NHX
+INTEGER(KIND=JPIM) :: NBSETSP
+INTEGER(KIND=JPIM) :: NFRSTLOFF
+INTEGER(KIND=JPIM) :: MYFRSTACTLAT
+INTEGER(KIND=JPIM) :: MYLSTACTLAT
+INTEGER(KIND=JPIM) :: NPTRFLOFF
+
+INTEGER(KIND=JPIM), POINTER :: NPOSSP(:)        => NULL()
+INTEGER(KIND=JPIM), POINTER :: NDIM0G(:)        => NULL()
+END TYPE TYPE_YOMMP
+
+!     ------------------------------------------------------------------
+
+CONTAINS
+
+SUBROUTINE SET_YOMMP(T)
+  
+  USE PARKIND1  ,ONLY : JPRB
+  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+  IMPLICIT NONE
+
+  TYPE(TYPE_YOMMP), INTENT(IN) :: T
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('YOMMP:SET_YOMMP',0,ZHOOK_HANDLE)
+
+  NGPSET2PE     => T%NGPSET2PE
+  N_REGIONS_NS   = T%N_REGIONS_NS
+  N_REGIONS_EW   = T%N_REGIONS_EW
+  N_REGIONS     => T%N_REGIONS
+  MY_REGION_NS   = T%MY_REGION_NS
+  MY_REGION_EW   = T%MY_REGION_EW
+
+  NUMPP         => T%NUMPP
+  NPROCM        => T%NPROCM
+  NUMPROCFP     => T%NUMPROCFP
+  NUMPROCFP_DEP => T%NUMPROCFP_DEP
+  NPTRMS        => T%NPTRMS
+  NALLMS        => T%NALLMS
+  NPTRLS        => T%NPTRLS
+  NPTRSV        => T%NPTRSV
+  NPTRSVF       => T%NPTRSVF
+  NPTRMF        => T%NPTRMF
+  NSPSTAF       => T%NSPSTAF
+  NUMLL         => T%NUMLL
+  NPTRLL        => T%NPTRLL
+  MYLEVS        => T%MYLEVS
+  NPSURF        => T%NPSURF
+  NSTA          => T%NSTA
+  NONL          => T%NONL
+  NPTRFRSTLAT   => T%NPTRFRSTLAT
+  NPTRLSTLAT    => T%NPTRLSTLAT
+  NPTRLAT       => T%NPTRLAT
+  NFRSTLAT      => T%NFRSTLAT
+  NLSTLAT       => T%NLSTLAT
+  NBSETLEV      => T%NBSETLEV
+  NGLOBALINDEX  => T%NGLOBALINDEX
+  NGLOBALAT     => T%NGLOBALAT
+  NGLOBALPROC   => T%NGLOBALPROC
+  NLOCALINDEX   => T%NLOCALINDEX
+
+  LSPLITLAT     => T%LSPLITLAT
+
+  MYLATS        => T%MYLATS
+
+  NPSP           = T%NPSP
+  NSPEC2V        = T%NSPEC2V
+  NSPEC2VF       = T%NSPEC2VF
+  NSPEC2VDDH     = T%NSPEC2VDDH
+  NSPEC2V_NH     = T%NSPEC2V_NH
+  NSPEC2V_NHX    = T%NSPEC2V_NHX
+  NBSETSP        = T%NBSETSP
+  NFRSTLOFF      = T%NFRSTLOFF
+  MYFRSTACTLAT   = T%MYFRSTACTLAT
+  MYLSTACTLAT    = T%MYLSTACTLAT
+  NPTRFLOFF      = T%NPTRFLOFF
+
+  NPOSSP        => T%NPOSSP
+  NDIM0G        => T%NDIM0G
+
+  IF (LHOOK) CALL DR_HOOK('YOMMP:SET_YOMMP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SET_YOMMP
+
+!     ------------------------------------------------------------------
+
+SUBROUTINE SAVE_YOMMP(T)
+  
+  USE PARKIND1  ,ONLY : JPRB
+  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+  IMPLICIT NONE
+
+  TYPE(TYPE_YOMMP), INTENT(INOUT) :: T
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('YOMMP:SAVE_YOMMP',0,ZHOOK_HANDLE)
+
+  T%NGPSET2PE     => NGPSET2PE
+  T%N_REGIONS_NS   = N_REGIONS_NS
+  T%N_REGIONS_EW   = N_REGIONS_EW
+  T%N_REGIONS     => N_REGIONS
+  T%MY_REGION_NS   = MY_REGION_NS
+  T%MY_REGION_EW   = MY_REGION_EW
+
+  T%NUMPP         => NUMPP
+  T%NPROCM        => NPROCM
+  T%NUMPROCFP     => NUMPROCFP
+  T%NUMPROCFP_DEP => NUMPROCFP_DEP
+  T%NPTRMS        => NPTRMS
+  T%NALLMS        => NALLMS
+  T%NPTRLS        => NPTRLS
+  T%NPTRSV        => NPTRSV
+  T%NPTRSVF       => NPTRSVF
+  T%NPTRMF        => NPTRMF
+  T%NSPSTAF       => NSPSTAF
+  T%NUMLL         => NUMLL
+  T%NPTRLL        => NPTRLL
+  T%MYLEVS        => MYLEVS
+  T%NPSURF        => NPSURF
+  T%NSTA          => NSTA
+  T%NONL          => NONL
+  T%NPTRFRSTLAT   => NPTRFRSTLAT
+  T%NPTRLSTLAT    => NPTRLSTLAT
+  T%NPTRLAT       => NPTRLAT
+  T%NFRSTLAT      => NFRSTLAT
+  T%NLSTLAT       => NLSTLAT
+  T%NBSETLEV      => NBSETLEV
+  T%NGLOBALINDEX  => NGLOBALINDEX
+  T%NGLOBALAT     => NGLOBALAT
+  T%NGLOBALPROC   => NGLOBALPROC
+  T%NLOCALINDEX   => NLOCALINDEX
+
+  T%LSPLITLAT     => LSPLITLAT
+
+  T%MYLATS        => MYLATS
+
+  T%NPSP           = NPSP
+  T%NSPEC2V        = NSPEC2V
+  T%NSPEC2VF       = NSPEC2VF
+  T%NSPEC2VDDH     = NSPEC2VDDH
+  T%NSPEC2V_NH     = NSPEC2V_NH
+  T%NSPEC2V_NHX    = NSPEC2V_NHX
+  T%NBSETSP        = NBSETSP
+  T%NFRSTLOFF      = NFRSTLOFF
+  T%MYFRSTACTLAT   = MYFRSTACTLAT
+  T%MYLSTACTLAT    = MYLSTACTLAT
+  T%NPTRFLOFF      = NPTRFLOFF
+
+  T%NPOSSP        => NPOSSP
+  T%NDIM0G        => NDIM0G
+
+  IF (LHOOK) CALL DR_HOOK('YOMMP:SAVE_YOMMP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SAVE_YOMMP
 
 END MODULE YOMMP

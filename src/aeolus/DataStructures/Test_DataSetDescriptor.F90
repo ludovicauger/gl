@@ -10,7 +10,8 @@ program TestDataSetDescriptor
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                GetByteSize_DSD_KVT
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
   TYPE(DSD_type), pointer :: test_DSD

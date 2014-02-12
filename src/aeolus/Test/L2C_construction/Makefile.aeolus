@@ -1,10 +1,13 @@
 #--------------------------------------------------------#
 #    makefile to run the tests on the L2C_construction   #
 #    module for the ADM L2B processor                    #
+#--------------------------------------------------------#
+# Written by:  Blazej Krzeminski                         #
+# created:     02-Aug-2010                               #
 #                                                        #
-#    Written by:  Blazej Krzeminski                      #
-#    created:     02-Aug-2010                            #
-#    last change: 02-Aug-2010                            #
+# Modifications:                                         #
+# J. de Kloe  01-Jun-2011 update clean target            #
+#                                                        #
 #--------------------------------------------------------#
 
 # remark: the @ makes the commands silent
@@ -12,10 +15,6 @@
 
 # General settings and compiler options
 include  ../../Makeoptions
-
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../L2C_construction/
@@ -57,7 +56,6 @@ $(TEST1): $(TESTOUTPUT1)
 	@-../check_datafile_exists $(EXPECTEDTESTOUTPUT1)
 	@-../compare_result_reals $(TESTOUTPUT1) \
             $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
-
 $(TEST2a): $(TESTOUTPUT2A)
 	@-../check_datafile_exists $(EXPECTEDTESTOUTPUT2A)
 	@-../compare_result_reals $(TESTOUTPUT2A) \
@@ -70,24 +68,25 @@ $(TEST2b): $(TESTOUTPUT2B)
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------
-# the text output contains the creation date/time stamp which will 
-# be different ofcourse for every call, so remove them using grep
-#             grep -v Creation_Date | grep -v Proc_Time 
 
-# generate the output L2BC files
+# generate the output L2C files
 $(TESTOUTPUT1) $(OUTPUTFILE_L2BC_HDR) $(OUTPUTFILE_L2BC_DBL): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) $(EXECUTABLE1_ARGS) > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 
-$(TESTOUTPUT2A): $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL) $(EXECUTABLE2)
+# Note: the text output contains the creation date/time stamp which will 
+#        be different ofcourse for every call, so remove them from the ascii 
+#        output using these grep commands:
+#             grep -v Creation_Date | grep -v Proc_Time 
+
+# convert the L2C files to ascii to allow inspection of their contents
+$(TESTOUTPUT2A) $(TESTOUTPUT2B): $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL) $(EXECUTABLE2)
 	@-./$(EXECUTABLE2) $(TESTOUTPUT_L2BC) -dsr 1 | \
 		grep -v Creation_Date | grep -v Proc_Time > $(TESTOUTPUT2A).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT2A).tmp $(TESTOUTPUT2A) > /dev/null
 	@-mv $(TESTOUTPUT2B) $(TESTOUTPUT2B).tmp
 	@-cat $(TESTOUTPUT2B).tmp | grep -v Creation_Date | grep -v Proc_Time > \
           $(TESTOUTPUT2B)
-
-$(TESTOUTPUT2B): $(TESTOUTPUT2A)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -109,6 +108,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2a) $(TEST2b)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2A) $(TESTOUTPUT2B)
+	@$(RM) $(RMFLAGS) $(OUTPUTFILE_L2BC_HDR) $(OUTPUTFILE_L2BC_DBL)
 	@$(RM) $(RMFLAGS) *.tmp
 
 # Note that all executables in this directory are symlinks

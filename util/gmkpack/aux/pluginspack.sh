@@ -15,6 +15,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/pluginspack
 mkdir -p $MyTmp
 cd $MyTmp

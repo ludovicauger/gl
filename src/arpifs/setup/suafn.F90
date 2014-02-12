@@ -51,7 +51,7 @@ USE YOMAFN
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "namafn.h"
+#include "namafn.nam.h"
 
 #include "posnam.intfb.h"
 #include "suafn1.intfb.h"

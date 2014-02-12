@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE xchangedatadistdb(cdwhat, cdtable, cdview,            &
                          cdname_in, khandle_in,                  &
                          kall, ktype, kidx, kobstype, kcodetype, &
@@ -10,3 +11,4 @@ INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)
 INTEGER(KIND=JPIM), intent(in) :: kobstype(:), kcodetype(:), ksensor(:), kwindow_offset(:)
 character(len=*), intent(in)   :: cdwhat, cdtable, cdview, cdname_in
 END SUBROUTINE xchangedatadistdb
+END INTERFACE

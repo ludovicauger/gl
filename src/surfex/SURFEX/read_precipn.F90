@@ -45,9 +45,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_ATM_n    ,     ONLY : NSIZE_FULL
+USE MODD_SURF_ATM_n    ,     ONLY : NSIZE_FULL,LINIT_PRECIP
 !
-USE MODD_SURF_ATM,           ONLY : LRW_PRECIP,LINIT_PRECIP,LSAVE_PRECIP
+USE MODD_SURF_ATM,           ONLY : LRW_PRECIP,LSAVE_PRECIP
 USE MODD_DIAG_SURF_ATM_n,    ONLY : XRW_RAIN, XRW_SNOW
 !
 USE MODI_READ_SURF
@@ -62,8 +62,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=3),  INTENT(IN)  :: HINIT    ! choice of fields to initialize
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
+ CHARACTER(LEN=3),  INTENT(IN)  :: HINIT    ! choice of fields to initialize
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -72,7 +72,7 @@ CHARACTER(LEN=3),  INTENT(IN)  :: HINIT    ! choice of fields to initialize
 !
 INTEGER           :: IRESP      ! Error code after redding
 ! 
-CHARACTER(LEN=16) :: YRECFM     ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM     ! Name of the article to be read
 !
 INTEGER           :: IVERSION   ! surface version
 INTEGER           :: IBUGFIX    ! surface bugfix

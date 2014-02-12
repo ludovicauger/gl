@@ -11,6 +11,7 @@
       J. de Kloe  18-Sep-2008 added new types introduced by Christophe Caspar
       J. de Kloe  27-Jan-2010 added test for type FAdoxy_deg
       J. de Kloe  15-Dec-2010 added test for type IntAul_ps
+      J. de Kloe  25-May-2011 added new lines for new tests for new datatypes
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -47,6 +48,8 @@
 	<xs:element name="IntAulTest_km"         type="tee:IntAul_km"         />
 	<xs:element name="IntAulTest_a_u"        type="tee:IntAul_a_u"        />
 	<xs:element name="IntAlTest_bytes"       type="tee:IntAl_bytes"       />
+	<xs:element name="IntAlTest_DegN"        type="tee:IntAl_DegN"        />
+	<xs:element name="IntAlTest_DegE"        type="tee:IntAl_DegE"        />
 	<xs:element name="IntAdTest_bytes"       type="tee:IntAd_bytes"       />
 
 	<xs:element name="FAdoxyTest_GHz"         type="tee:FAdoxy_GHz"        />
@@ -64,6 +67,7 @@
 	<xs:element name="FAdoxyTest_m_s"         type="tee:FAdoxy_m_s"        />
 	<xs:element name="FAdoxyTest_a_u"         type="tee:FAdoxy_a_u"        />
 	<xs:element name="FAdoxyTest_deg"         type="tee:FAdoxy_deg"        />
+	<xs:element name="FAdoxyTest_degrees"     type="tee:FAdoxy_degrees"    />
 
       </xs:sequence>
     </xs:complexType>
@@ -91,6 +95,8 @@
   <xs:element name="IntAulTest_km"         type="tee:IntAul_km"         />
   <xs:element name="IntAulTest_a_u"        type="tee:IntAul_a_u"        />
   <xs:element name="IntAlTest_bytes"       type="tee:IntAl_bytes"       />
+  <xs:element name="IntAlTest_DegN"        type="tee:IntAl_DegN"        />
+  <xs:element name="IntAlTest_DegE"        type="tee:IntAl_DegE"        />
   <xs:element name="IntAdTest_bytes"       type="tee:IntAd_bytes"       />
 
   <xs:element name="FAdoxyTest_GHz"         type="tee:FAdoxy_GHz" />
@@ -108,5 +114,6 @@
   <xs:element name="FAdoxyTest_m_s"         type="tee:FAdoxy_m_s" />
   <xs:element name="FAdoxyTest_a_u"         type="tee:FAdoxy_a_u" />
   <xs:element name="FAdoxyTest_deg"         type="tee:FAdoxy_deg" />
+  <xs:element name="FAdoxyTest_degrees"     type="tee:FAdoxy_degrees" />
 
 </xs:schema>

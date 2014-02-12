@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     10-Nov-2006                          #
-#    last change: 19-Jun-2009                          #
+#    last change: 02-Nov-2011                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -79,11 +79,11 @@ $(TESTOUTPUT3): $(EXECUTABLE1) $(JOBORDER3)
 # make symlinks to the executables and datafiles
 #--------------------------------------------------------------------
 $(JOBORDER1):
-	cd ../main; make test101.done
+	cd ../main; $(MAKE) -f Makefile.aeolus test101.done
 $(JOBORDER2):
-	cd ../main; make test102.done
+	cd ../main; $(MAKE) -f Makefile.aeolus test102.done
 $(JOBORDER3):
-	cd ../main; make test103.done
+	cd ../main; $(MAKE) -f Makefile.aeolus test103.done
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles

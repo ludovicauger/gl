@@ -1,0 +1,86 @@
+ 
+set -e # stop the shell on first error
+#set -u # fail when using an undefined variable
+#set -x # echo script lines as they are executed
+
+
+# Defines the variables that are needed for any communication with ECF
+
+ECF_PORT=%ECF_PORT%  export ECF_PORT  # The server port number
+ECF_NODE=%ECF_NODE%   export ECF_NODE # The name of ecf host that issued this task
+ECF_NAME=%ECF_NAME% export ECF_NAME   # The name of this current task
+ECF_PASS=%ECF_PASS%  export ECF_PASS  # A unique password
+ECF_RID=$$ export ECF_RID
+
+
+# Define the path where to find ecflow_client
+# make sure client and server use the *same* version.
+# Important when there are multiple versions of ecFlow
+
+PATH=/usr/local/apps/ecflow/%ECF_VERSION%/bin:$PATH export PATH
+
+# Tell ecFlow we have started
+ecflow_client --init=$$
+ecflow_client --alter add variable ECF_KILL_CMD "$killcmd" %ECF_NAME%
+
+
+# Define a error handler
+ERROR() {
+   set +e                      # Clear -e flag, so we don't fail
+                               # Syncing logs between cca/ccb  and ecgb
+      cat << \EndOnERR
+ERROR:SMSABORT_HM
+</PRE>
+<PRE>
+EndOnERR
+
+   ecflow_client --abort=trap  # Notify ecFlow that something went wrong, using 'trap' as the reason
+   trap 0                      # Remove the trap
+   exit 0                      # End the script
+}
+
+
+# Trap any calls to exit and errors caught by the -e flag
+trap ERROR 0
+
+
+# Trap any signal that may cause the script to fail
+trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
+
+#####################
+# From HARM sms.h   #
+#####################
+
+TASK=%TASK%             export TASK
+SMSTRYNO=%ECF_TRYNO%	export SMSTRYNO
+HH=%HH%                 export HH
+YMD=%YMD%               export YMD
+HM_REV=%HM_REV%         export HM_REV
+LBCN=%LBCN%             export LBCN
+
+# HH needs two characters. From that, define DTG etc
+HH=`echo %HH% | awk '{printf "%%2.2d",$1}'`
+DTG=%YMD%$HH                    export DTG
+DTGPP=%YMD%$HH                  export DTGPP
+DTGEND=%DTGEND%                 export DTGEND
+DTGBEG=%DTGBEG%                 export DTGBEG
+
+YY=`echo %YMD% | awk '{print substr($1,1,4)}'`
+MM=`echo %YMD% | awk '{print substr($1,5,2)}'`
+DD=`echo %YMD% | awk '{print substr($1,7,2)}'`
+export YY MM DD
+
+CYCLEDIR=%YMD%_$HH              export CYCLEDIR
+CYCLEDATE=%YMD%_$HH             export CYCLEDATE
+ENSMBR=%ENSMBR%
+if [ ${ENSMBR--1} -ge 0 ]; then
+  ENSMBR=`echo %ENSMBR% | awk '{printf "%%3.3d",$1}'`
+  CYCLEDIR=%YMD%_${HH}/mbr$ENSMBR
+fi
+export ENSMBR
+
+EXP=%EXP%               export EXP
+export SMSPARENT SMSGRANDPARENT
+SMSPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-1]' )
+SMSGRANDPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-2]' )
+export FORGIVE_ME=0

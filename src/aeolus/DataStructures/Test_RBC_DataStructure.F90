@@ -1,11 +1,12 @@
 program Test_RBC_DataStructure
   !  #[ Description
   !     a simple test program to test the RBC_DataStructure module
-  !     created:     15-02-2006, by: J. de Kloe
+  !     created:     15-Feb-2006, by: J. de Kloe
   !
   !     Modifications:
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      16-Jan-2008 J. de Kloe phase out integer kind i_
+  !      05-Jul-2011 J. de Kloe adapt to changes in rbc_datastructure.F90
   !
   !  #]
   !  #[ modules used
@@ -28,7 +29,8 @@ program Test_RBC_DataStructure
        RBC_DS_type, Init_RBC_DS, Print_RBC_DS, Delete_RBC_DS, &
        GetByteSize_RBC_DS
   USE EE_CFI_Datatypes, only: IntAl, IntAs
-  USE ErrorHandler, only: no_error, program_abort, error_allocate
+  USE ErrorHandler, only: no_error, error_allocate
+  USE Logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none
@@ -54,7 +56,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Spec_Grid_TF")
 
-  call Print_Spec_Grid_TF(Spec_Grid_TF,"Spec_Grid_TF",error_flag)
+  call Print_Spec_Grid_TF(Spec_Grid_TF,"Spec_Grid_TF",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Spec_Grid_TF")
 
@@ -72,7 +74,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Spec_Grid_PTF")
 
-  call Print_Spec_Grid_PTF(Spec_Grid_PTF,"Spec_Grid_PTF",error_flag)
+  call Print_Spec_Grid_PTF(Spec_Grid_PTF,"Spec_Grid_PTF",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Spec_Grid_PTF")
 
@@ -90,7 +92,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Fcalib_TR")
 
-  call Print_Fcalib_TR(Fcalib_TR,"Fcalib_TR",error_flag)
+  call Print_Fcalib_TR(Fcalib_TR,"Fcalib_TR",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Fcalib_TR")
 
@@ -107,7 +109,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Fcalib_PTR")
 
-  call Print_Fcalib_PTR(Fcalib_PTR,"Fcalib_PTR",error_flag)
+  call Print_Fcalib_PTR(Fcalib_PTR,"Fcalib_PTR",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Fcalib_PTR")
 
@@ -125,7 +127,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Nab_TFd")
 
-  call Print_Nab_TFd(Nab_TFd,"Nab_TFd",error_flag)
+  call Print_Nab_TFd(Nab_TFd,"Nab_TFd",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Nab_TFd")
 
@@ -144,7 +146,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Nab_PTFd")
 
-  call Print_Nab_PTFd(Nab_PTFd,"Nab_PTFd",error_flag)
+  call Print_Nab_PTFd(Nab_PTFd,"Nab_PTFd",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_Nab_PTFd")
 
@@ -166,7 +168,7 @@ program Test_RBC_DataStructure
        call program_abort(error_flag,"Init_RBC_DS")
 
   ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
-  call Print_RBC_DS(RBC_DS,"RBC_DS",error_flag,PrintAll=.false.)
+  call Print_RBC_DS(RBC_DS,"RBC_DS",.false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_RBC_DS")
 
@@ -191,7 +193,7 @@ program Test_RBC_DataStructure
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_RBC_DS")
 
-  call Print_RBC_DataStructure(RBC, "RBC", error_flag,PrintAll=.false.)
+  call Print_RBC_DataStructure(RBC, "RBC", .false.,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_RBC_DataStructure")
 

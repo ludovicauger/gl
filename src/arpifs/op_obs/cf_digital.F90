@@ -10,7 +10,8 @@ SUBROUTINE CF_DIGITAL( &
 &    K__Window_Width,   &
 &    K__Cloud_Flag,     &
 &    K__Cloud_Level,    &
-&    K__Clear_Level)  
+&    K__Clear_Level,    &
+&    K__Imager_Flag)  
 
 !*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
 !                     OR CHI-SQUARED METHODS
@@ -38,6 +39,7 @@ SUBROUTINE CF_DIGITAL( &
 !          K__Cloud_Flag   : Cloud flag by channel; 0=clear, 1=cloudy
 !          K__Cloud_Level  : Index of the highest cloud-contaminated channel
 !          K__Clear_Level  : Index of the lowest clear channel
+!          K__Imager_Flag  : Input flag from collocated imager data
 
 !**  EXTERNALS
 !    ---------
@@ -65,11 +67,13 @@ SUBROUTINE CF_DIGITAL( &
 !                                  the output parameters.
 !        R.Eresmaa     02-Mar-2011 Don't allow change of start channel if
 !                                  gradient is larger than -threshold
- 
+!        R.Eresmaa     12-Feb-2013 Allow quick exit only if collocated imager
+!                                  data supports hypothesis of a clear FOV
+
+
 USE PARKIND1,  ONLY : JPIM     ,JPRB
 USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
-
-USE YOMIASI, ONLY : S__Cloud_Detect_Setup
+USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup
 
 
 IMPLICIT NONE
@@ -95,6 +99,7 @@ INTEGER(KIND=JPIM),INTENT(IN) :: K__Chan_Windows(2)     ! Two channels defining
 INTEGER(KIND=JPIM),INTENT(INOUT) :: K__Cloud_Flag(K__NumChans) ! cloud flags
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K__Cloud_Level      ! Index of highest cloudy channel
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K__Clear_Level      ! Index of lowest clear channel
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__Imager_Flag      ! Input flag from imager data
 
 
 ! Local variables
@@ -111,6 +116,7 @@ INTEGER(KIND=JPIM) :: I__Max_Channel         ! Used in Quick Exit
 INTEGER(KIND=JPIM) :: I 
 
 LOGICAL :: LLCOLD, LL__WINDOW_GRAD_CHECK, LL__StartChannelChanged
+LOGICAL :: LL__Search_for_Cloud_Top
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! These carry the values in S__Cloud_Detect_Setup
@@ -194,111 +200,114 @@ IF (ALL(K__Chan_Windows > 0)) LL__WINDOW_GRAD_CHECK = &
 &    Z__DBT_Smoothed(K__INDEX(K__Chan_Windows(2)))) &
 &    < Z__Window_Grad_Threshold)
 
+LL__Search_for_Cloud_Top=.TRUE.
+
 IF (ABS(Z__DBT_Smoothed(I__Start_Channel_Surf)) < Z__BT_Threshold .AND. &
 &    ABS(Z__DBT_Smoothed(I__Start_Channel)) < Z__BT_Threshold .AND. &
 &    ABS(Z__DBT_Smoothed(I__Max_Channel)) < Z__BT_Threshold .AND. &
 &    ABS(Z__DBT_Smoothed(K__NumChans)) < Z__BT_Threshold .AND. &
 &    LL__WINDOW_GRAD_CHECK .AND. &
+&    K__Imager_Flag==0 .AND. &
 &    S__Cloud_Detect_Setup(K__SENSOR) % L__Do_Quick_Exit) THEN
    !Quick exit
    K__Cloud_Flag(K__INDEX(1:K__NumChans)) = 0
    K__Cloud_Level = 0               ! Special Indicator of Clear FOV
    K__Clear_Level = 0
-   IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',1,ZHOOK_HANDLE)
-   RETURN
+   LL__Search_for_Cloud_Top=.FALSE.
 
 ELSEIF (ABS(Z__DBT_Smoothed(I__Start_Channel)) < Z__BT_Threshold .AND. &
      &    Z__DBT_Smoothed(K__NumChans) > Z__BT_Threshold ) THEN
-   !Warm cloud start at next-to-bottom channel (allowing one channel for 
+   !Warm cloud start at next-to-bottom channel (allowing one channel for
    !gradient calculations).
    LLCOLD = .FALSE.
    I__Start_Channel = K__NumChans-1
 ELSEIF (Z__DBT_Smoothed(I__Start_Channel) < -Z__BT_Threshold ) THEN
-   LLCOLD = .TRUE. 
+   LLCOLD = .TRUE.
 ELSEIF (Z__DBT_Smoothed(I__Start_Channel) > Z__BT_Threshold ) THEN
    LLCOLD = .FALSE.
 ELSE
    LLCOLD = .TRUE.
 ENDIF
 
-JCH=I__Start_Channel
+
+IF (LL__Search_for_Cloud_Top) THEN
+
+  JCH=I__Start_Channel
 
 ! If I__Start_Channel and I__Start_Channel_Surf differ, check that cloud is 
 ! detected at I__Start_Channel.  If not, set I__Start_Channel to 
 ! I__Start_Channel_Surf and redo warm/cold-start tests (but no quick exit)
 
-IF (I__Start_Channel /= I__Start_Channel_Surf) THEN
+  IF (I__Start_Channel /= I__Start_Channel_Surf) THEN
 
-   LL__StartChannelChanged  = .FALSE.
-   IF (LLCOLD .AND. ( (Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) < &
-&       Z__Grad_Threshold .AND. &
-&       Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1) < &
-&       Z__Grad_Threshold .AND. &
-&       ABS(Z__DBT_Smoothed(JCH)) < Z__BT_Threshold)) THEN
-           I__Start_Channel = I__Start_Channel_Surf
-           LL__StartChannelChanged  = .TRUE.
-   ENDIF
+     LL__StartChannelChanged  = .FALSE.
+     IF (LLCOLD .AND. ( (Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) < &
+&         Z__Grad_Threshold .AND. &
+&         Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1) < &
+&         Z__Grad_Threshold .AND. &
+&         ABS(Z__DBT_Smoothed(JCH)) < Z__BT_Threshold)) THEN
+             I__Start_Channel = I__Start_Channel_Surf
+             LL__StartChannelChanged  = .TRUE.
+     ENDIF
 
-   IF (LL__StartChannelChanged) THEN
+     IF (LL__StartChannelChanged) THEN
 
-      IF (ABS(Z__DBT_Smoothed(I__Start_Channel)) < Z__BT_Threshold .AND. &
-&          Z__DBT_Smoothed(K__NumChans) > Z__BT_Threshold ) THEN
-         !Warm cloud start at next-to-bottom channel (allowing one channel for 
-         !gradient calculations).
-         LLCOLD = .FALSE.
-         I__Start_Channel = K__NumChans-1
-      ELSEIF (Z__DBT_Smoothed(I__Start_Channel) < -Z__BT_Threshold ) THEN
-         LLCOLD = .TRUE. 
-      ELSEIF (Z__DBT_Smoothed(I__Start_Channel) > Z__BT_Threshold ) THEN
-         LLCOLD = .FALSE.
-      ELSE
-         LLCOLD = .TRUE.
-      ENDIF
-      JCH = I__Start_Channel
-      
-   ENDIF
-ENDIF
+        IF (ABS(Z__DBT_Smoothed(I__Start_Channel)) < Z__BT_Threshold .AND. &
+&            Z__DBT_Smoothed(K__NumChans) > Z__BT_Threshold ) THEN
+           !Warm cloud start at next-to-bottom channel (allowing one channel for
+           !gradient calculations).
+           LLCOLD = .FALSE.
+           I__Start_Channel = K__NumChans-1
+        ELSEIF (Z__DBT_Smoothed(I__Start_Channel) < -Z__BT_Threshold ) THEN
+           LLCOLD = .TRUE. 
+        ELSEIF (Z__DBT_Smoothed(I__Start_Channel) > Z__BT_Threshold ) THEN
+           LLCOLD = .FALSE.
+        ELSE
+           LLCOLD = .TRUE.
+        ENDIF
+        JCH = I__Start_Channel
+
+     ENDIF
+  ENDIF
 
 
 ! 3.2a if Cold then Progress towards higher channels whilst -ve difference is 
 !     decreasing  
-IF (LLCOLD) THEN
+  IF (LLCOLD) THEN
 
-   DO WHILE (( (Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) > &
-&               Z__Grad_Threshold .OR. &
-&      (Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1)) > &
-&               Z__Grad_Threshold .OR. &
-&      ABS(Z__DBT_Smoothed(JCH)) > Z__BT_Threshold) .AND. JCH > 1 )  
-      JCH = JCH-1
-   ENDDO
-ELSE
+     DO WHILE (( (Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) > &
+&                 Z__Grad_Threshold .OR. &
+&        (Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1)) > &
+&                 Z__Grad_Threshold .OR. &
+&        ABS(Z__DBT_Smoothed(JCH)) > Z__BT_Threshold) .AND. JCH > 1 )  
+        JCH = JCH-1
+     ENDDO
+  ELSE
 ! 3.2b if Warm then Progress towards higher channels whilst +ve difference is 
 !     decreasing
- 
-   DO WHILE ( ((Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) < &
-&               -1.0_JPRB*Z__Grad_Threshold .OR. &
-&        (Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1)) <  &
-&               -1.0_JPRB*Z__Grad_Threshold .OR. &
-&        ABS(Z__DBT_Smoothed(JCH)) > Z__BT_Threshold) .AND. JCH > 1 )
-      JCH = JCH-1 
-   ENDDO
-ENDIF
-K__Cloud_Level = JCH
 
-!3.4 Check final position is not at higher level than chan_high
-! check removed for PSCs and TSCs ...
-!          IF (K__Cloud_Level < K__Chan_High) K__Cloud_Level=K__Chan_High
+     DO WHILE ( ((Z__DBT_Smoothed(JCH-1)-Z__DBT_Smoothed(JCH+1)) < &
+&                 -1.0_JPRB*Z__Grad_Threshold .OR. &
+&          (Z__DBT_Smoothed(JCH-I__GradChkInterval)-Z__DBT_Smoothed(JCH+1)) <  &
+&                 -1.0_JPRB*Z__Grad_Threshold .OR. &
+&          ABS(Z__DBT_Smoothed(JCH)) > Z__BT_Threshold) .AND. JCH > 1 )
+        JCH = JCH-1 
+     ENDDO
+  ENDIF
+  K__Cloud_Level = JCH
 
-!   K__Cloud_Flag(K__INDEX(K__Cloud_Level:K__NumChans))=1
-IF (K__Cloud_Level /= 1) K__Cloud_Flag(K__INDEX(1:K__Cloud_Level-1))=0
+
+  IF (K__Cloud_Level /= 1) K__Cloud_Flag(K__INDEX(1:K__Cloud_Level-1))=0
 
 ! Output channel numbers for the highest cloud and lowest clear levels
-IF (K__Cloud_Level>1) THEN
-   K__Clear_Level=K__INDEX(K__Cloud_Level-1)
-ELSE
-   K__Clear_Level=K__INDEX(K__Cloud_Level)
-ENDIF
-K__Cloud_Level=K__INDEX(K__Cloud_Level)
+  IF (K__Cloud_Level>1) THEN
+    K__Clear_Level=K__INDEX(K__Cloud_Level-1)
+  ELSE
+    K__Clear_Level=K__INDEX(K__Cloud_Level)
+  ENDIF
+  K__Cloud_Level=K__INDEX(K__Cloud_Level)
+
+ENDIF    ! Search for cloud top
 
 IF (LHOOK) CALL DR_HOOK('CF_DIGITAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CF_DIGITAL

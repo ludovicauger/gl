@@ -10,36 +10,26 @@ default.sms:  the default SMS container
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
  MLL=$(( $LBCN + $MLL * $BDINT ))
  
-
- if [ $SIMULATION_TYPE = "climate" ] ; then
-   LL=$( Update_LL )
- fi
-
  # Only run if this is a used forecast length
  BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
  if [ $MLL -le $BDLLMAX ] ; then
 
-    # Create output file name
-    N=`perl -e "printf('%%3.3i', '$MLL')"`
-    OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   # Interpolate boundary with fullpos
+   # Create output file name
+   N=`perl -e "printf('%%3.3i', '$MLL')"`
+   OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-
-
-
-
-  # Interpolate boundary with fullpos
-    if [ $LSPBDC ] ; then
-      FULL_POS_BD -i $OUTFILE -o ${OUTFILE}_2  
-    else
-      if [[ -s $OUTFILE ]] ; then
-        echo E927: Found $OUTFILE
-      else
-  # Define inputfile
-        INFILE=$WRK/bdinput_${MLL}
-        E927 -h $MLL -i $INFILE -o $OUTFILE -v $VLEV || exit
-      fi
-    fi
-
+   if [ "$LSPBDC" = yes ] ; then
+     FULL_POS_BD -i $OUTFILE -o ${OUTFILE}_2  
+   else
+     if [[ -s $OUTFILE ]] ; then
+       echo E927: Found $OUTFILE
+     else
+       # Define inputfile
+       INFILE=$WRK/bdinput_${MLL}  
+       E927 -h $MLL -i $INFILE -o $OUTFILE -v $VLEV || exit
+     fi
+   fi
 
  fi
 

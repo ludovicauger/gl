@@ -56,6 +56,9 @@ SUBROUTINE SUFPD
 !      D. Degrauwe (feb 2012): boyd periodization
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
+!      R. El Khatib : 27-Jul-2012 More prints
+!      R. El Khatib : 05-Sep-2012 Cleanings
+!      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,20 +66,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, &
- & LFPBOYD
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD  ,&
+ & LAGGED_BIPER, LRAW_BIPER
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
- & RFPMS    ,NFPLUX   ,NFPGUX   ,NCPLSIZE ,NBITEXP  ,NBITMANT,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN    ,LWRITECOMPACT, &
- & NFPBWX, NFPBLX, NFPBUX, NFPBMSMAX, NFPBEX,&
- & NFPBWY, NFPBLY, NFPBUY, NFPBSMAX, NFPBEY, RFPBSCAL,&
- & NFPNOEXTZY, NFPNOEXTZX
+ & RFPMS    ,NFPLUX   ,NFPGUX   ,&
+ & RLONW    ,RLONE    ,RLATS    ,RLATN    , &
+ & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
+ & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
+ & NFPNOEXTZG, NFPNOEXTZL
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
  & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
  & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD
 USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMARG   , ONLY : NARGS    ,UGEMU
+USE YOMARG   , ONLY : NSUPERSEDE,UGEMU
 
 !     ------------------------------------------------------------------
 
@@ -96,15 +99,13 @@ LOGICAL                       :: LLMRT
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "eggx_n.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namfpd.h"
-#include "nemgeo.h"
+#include "namfpd.nam.h"
+#include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
@@ -132,10 +133,10 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   ! * Arrival grid = LELAM grid
   !   (RDELX,RDELY) is given in metres.
-  !   Read namelist or command line, waiting for a cleanup
+  !   Read namelist or use value computed in suarg, waiting for a cleanup
   CALL POSNAM(NULNAM,'NEMGEO')
   READ(NULNAM,NEMGEO)
-  IF (NARGS /= 0.OR.LFPART2) THEN
+  IF (NSUPERSEDE==1.OR.LFPART2) THEN
     ELATC=MOD(UGEMU(6)*ZRD2DG,360._JPRB)
     ELONC=MOD(UGEMU(5)*ZRD2DG,360._JPRB)
     IF (UGEMU(2) < 0.0_JPRB) THEN
@@ -420,7 +421,7 @@ ELSE
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
         ! Find largest LALON domain included
-        IF (NARGS /= 0.OR.LFPART2) THEN
+        IF (NSUPERSEDE==1.OR.LFPART2) THEN
           ZLON0=UGEMU(3)
           ZLAT0=UGEMU(4)
           ZLONC=UGEMU(5)
@@ -522,26 +523,30 @@ ELSE
   NFPGUX=0
 ENDIF
 
-!Setup of comapcting parameter for frame coupling file compacting
-LWRITECOMPACT=.FALSE.
-NCPLSIZE=20
-NBITEXP=6
-NBITMANT=11
 ! width of E' zone
-NFPNOEXTZX=0
-NFPNOEXTZY=0
+NFPNOEXTZL=0
+NFPNOEXTZG=0
 
+IF (NFPBOYD == -1) THEN
 ! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
-NFPBWX=11
-NFPBWY=11
-NFPBLX=-1
-NFPBMSMAX=-1
-NFPBLY=-1
-NFPBUX=-1
-NFPBUY=-1
-NFPBSMAX=-1
-NFPBEX=-1
-NFPBEY=-1
+  NFPBWX=11
+  NFPBWY=11
+  NFPBLX=-1
+  NFPBLY=-1
+  NFPBUX=-1
+  NFPBUY=-1
+  NFPBEX=-1
+  NFPBEY=-1
+ELSE
+  NFPBWX=0
+  NFPBWY=0
+  NFPBEX=NLON(1)-NFPLUX
+  NFPBEY=NLAT(1)-NFPGUX
+  NFPBLX=1
+  NFPBLY=1
+  NFPBUX=NFPLUX
+  NFPBUY=NFPGUX
+ENDIF
 RFPBSCAL=3.
 
 !*       2. READ NAMELIST
@@ -553,6 +558,37 @@ IF (CFPFMT /= 'MODEL') THEN
   IF (CFPFMT /= 'LELAM') THEN
     NFPLUX=0
     NFPGUX=0
+    NFPBWX=0
+    NFPBWY=0
+  ENDIF
+  IF (NFPBOYD == -1) THEN
+!   Old-style management
+    NLAT(:)=NFPGUX
+    NLON(:)=NFPLUX
+    IF (NFPBLX<0) NFPBLX=NFPBWX+1
+    IF (NFPBUX<0) NFPBUX=NFPLUX-NFPBWX
+    IF (NFPBEX<0) NFPBEX=NFPBWX
+    IF (NFPBLY<0) NFPBLY=NFPBWY+1
+    IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
+    IF (NFPBEY<0) NFPBEY=NFPBWY
+  ELSEIF (NFPBOYD == 1 .AND.((.NOT.LAGGED_BIPER).AND.LRAW_BIPER)) THEN
+    NFPBEX=NLON(1)-NFPLUX
+    NFPBEY=NLAT(1)-NFPGUX
+    NFPBLX=NFPBWX+1
+    NFPBLY=NFPBWY+1
+    NFPBUX=NFPBWX+NFPLUX
+    NFPBUY=NFPBWY+NFPGUX
+  ELSE
+!   Ignore a possible window. => interpolation and target grids will be identical,
+!   with a dummy E zone in the interpolation grid
+    NFPBWX=0
+    NFPBWY=0
+    NFPBEX=NLON(1)-NFPLUX
+    NFPBEY=NLAT(1)-NFPGUX
+    NFPBLX=1
+    NFPBLY=1
+    NFPBUX=NFPLUX
+    NFPBUY=NFPGUX
   ENDIF
 ENDIF
 
@@ -669,27 +705,15 @@ IF (CFPFMT == 'LELAM') THEN
   ENDDO
 ENDIF
 
-! Boyd checks and defaults
-IF (LFPBOYD.AND..NOT.LFPART2) THEN
-  ! defaults
-  IF (NFPBLX<0) NFPBLX=NFPBWX+1
-  IF (NFPBUX<0) NFPBUX=NFPLUX-NFPBWX
-  IF (NFPBEX<0) NFPBEX=NFPBWX
-  IF (NFPBMSMAX<0) NFPBMSMAX=(NFPBUX-NFPBLX+1)/2 ! linear truncation as default
-  IF (NFPBLY<0) NFPBLY=NFPBWY+1
-  IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
-  IF (NFPBEY<0) NFPBEY=NFPBWY
-  IF (NFPBSMAX<0) NFPBSMAX=(NFPBUY-NFPBLY+1)/2 ! linear truncation as default
-  ! write out
-  WRITE (NULOUT,*) 'NFPBWX = ',NFPBWX,'; NFPBLX = ',NFPBLX,'; NFPBUX = ',NFPBUX,'; NFPBEX = ',NFPBEX
-  WRITE (NULOUT,*) 'NFPBWY = ',NFPBWY,'; NFPBLY = ',NFPBLY,'; NFPBUY = ',NFPBUY,'; NFPBEY = ',NFPBEY
+! Boyd checks (only for old-style management)
+IF (NFPBOYD == -1) THEN
   ! check if G+P zone is still in C+I zone
   IF (NFPBLX<=NFPBWX.OR.NFPBLY<=NFPBWY) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX > NFPBLX and/or NFPBWY > NFPBLY'')') 
     WRITE(NULERR,*) CL
   ENDIF
-  WRITE (NULOUT,*) NFPBUX,'>',NFPLUX-NFPBWX,' or ',NFPBUY,'>',NFPGUX-NFPBWY
+  ! check what ?
   IF (NFPBUX>NFPLUX-NFPBWX.OR.NFPBUY>NFPGUX-NFPBWY) THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='(''ERROR : NFPBUX > NFPLUX-NFPBWX and/or NFPBUY > NFPGUX-NFPBWY'')')
@@ -731,8 +755,10 @@ IF(LTRACEFP) THEN
        & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J),&
        & J=1,NFPDOM)  
     ENDIF
-    WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4)') &
-     & NFPLUX,NFPGUX  
+    WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4, &
+     & '' NFPNOEXTZL = '',I4,'' NFPNOEXTZG = '',I4)') NFPLUX,NFPGUX,NFPNOEXTZL,NFPNOEXTZG
+    WRITE (NULOUT,*) 'NFPBWX = ',NFPBWX,'; NFPBLX = ',NFPBLX,'; NFPBUX = ',NFPBUX,'; NFPBEX = ',NFPBEX
+    WRITE (NULOUT,*) 'NFPBWY = ',NFPBWY,'; NFPBLY = ',NFPBLY,'; NFPBUY = ',NFPBUY,'; NFPBEY = ',NFPBEY
   ENDIF
 ENDIF
 

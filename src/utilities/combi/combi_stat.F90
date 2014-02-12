@@ -10,28 +10,30 @@
 !**   Interface.
 !     ----------
 !        *CALL* *COMBI_STAT(..)
-
+!
 !        Explicit arguments :
 !        --------------------
 !        OUTPUT:
 !          PCOEFF : coefficient to be used in the SVs combination.
-
+!        INPUT:
+!          NRPERT : 1 for SV, 2 for breeding
+!
 !     Method.
 !     -------
 !        See documentation
-
+!
 !     Externals.
 !     ----------
 !        None
-
+!
 !     Reference.
 !     ----------
 !        PEACE documentation.
-
+!
 !     Author.
 !     -------
 !        J. NICOLAU (METEO FRANCE/DPREVI/COMPAS/P) 
-
+!
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
@@ -39,379 +41,278 @@
 !                                    passage en implicit none
 !        Aout 2007 : L. Descamps - introduction du calcul d un deuxieme 
 !                                    coefficient pour le breeding
+!        July 2013 : P. Cébron - implementation of coding standards
+!                                  and GRIB API and optimization/OpenMP
 !  ------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!  ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN ,ONLY : NULOUT, NULERR
+USE GRIB_API
+! ------------------------------------------------------------------
 IMPLICIT NONE
-      INTEGER(KIND=JPIM),PARAMETER               :: JPACK=280000
-      INTEGER(KIND=JPIM),PARAMETER               :: NPMAX=25000,NPOINT=17676
-      INTEGER(KIND=JPIM),PARAMETER               :: NVAR=5
-      INTEGER(KIND=JPIM),INTENT(IN)              :: NRPERT
-      INTEGER(KIND=JPIM)                         :: ISEC0(2)
-      INTEGER(KIND=JPIM)                         :: ISEC1(1024)
-      INTEGER(KIND=JPIM)                         :: ISEC2(1024)
-      INTEGER(KIND=JPIM)                         :: ISEC3(2)
-      INTEGER(KIND=JPIM)                         :: ISEC4(512)
-      INTEGER(KIND=JPIM)                         :: INBUFF(JPACK)
-      INTEGER(KIND=JPIM)                         :: IFILE, JCOUNT,TEST !FILEW,
-      INTEGER(KIND=JPIM)                         :: KRET,LENOUT
-      INTEGER(KIND=JPIM)                         :: IERR,ILENB
-      INTEGER(KIND=JPIM)                         :: IPUNP,IWORD
-      INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,MYER
-      INTEGER(KIND=JPIM)                         :: NBCL,MYERT,TYPNIV,NBRUN
-      INTEGER(KIND=JPIM)                         :: JLEV,JVAR,JRUN,JPOINT,JP
-      INTEGER(KIND=JPIM),DIMENSION(NVAR)         :: NBLEV,NBLEVL,NLEVMAX
-      REAL(KIND=JPRB)                            :: ZSEC2(512)
-      REAL(KIND=JPRB)                            :: ZSEC3(2)
-      REAL(KIND=JPRB)                            :: PCOEFF
-      REAL(KIND=JPRB)                            :: RCT,RCU,RCV,RCP
-      REAL(KIND=JPRB)                            :: RCOEFFMAX
-      REAL(KIND=JPRB)                            :: XTAB(NPMAX),SIGMAP(NPMAX)
-      REAL(KIND=JPRB)                            :: MOYP(NPMAX),DISPP(NPMAX)
-      CHARACTER*1                                :: YOPER
-      CHARACTER*3                                :: CPER
-      CHARACTER (LEN=9)                          :: ficout
-      CHARACTER (LEN=15)                         :: mform
-!     ------------------------------------------------------------------      
-      REAL(KIND=JPRB), ALLOCATABLE               :: P(:,:),PERTP(:,:)
-      REAL(KIND=JPRB), ALLOCATABLE               :: U(:,:,:),V(:,:,:),T(:,:,:)
-      REAL(KIND=JPRB), ALLOCATABLE               :: MOYU(:,:),MOYV(:,:),MOYT(:,:)
-      REAL(KIND=JPRB), ALLOCATABLE               :: DISPU(:,:),DISPV(:,:),DISPT(:,:)
-      REAL(KIND=JPRB), ALLOCATABLE               :: PERTU(:,:,:),PERTV(:,:,:),PERTT(:,:,:)
-      REAL(KIND=JPRB), ALLOCATABLE               :: SIGMAU(:,:),SIGMAV(:,:),SIGMAT(:,:)
-      CHARACTER (LEN=100), ALLOCATABLE           :: CNAME(:)
-      LOGICAL					 :: LVERB
-!     ------------------------------------------------------------------
-!
+
+INTEGER(KIND=JPIM),INTENT(IN)              :: NRPERT
+LOGICAL,PARAMETER                          :: LMODERN=.FALSE. ! true : new breeding, computing with the analysis
+INTEGER(KIND=JPIM),PARAMETER               :: NVAR=5_JPIM ! number of variables
+INTEGER(KIND=JPIM),PARAMETER               :: NVARV=NVAR-1_JPIM ! ...minus humidity, non used
+INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,NBCL,NBCL2,NPOINT ! resp. number of SV, members, perturbations, 
+                                                                              ! perturbations+1, grid values
+INTEGER(KIND=JPIM)                         :: JVAR,JRUN,IPERT1,IPERT2,IPER1,IPER2
+INTEGER(KIND=JPIM)                         :: NBLEVL(NVAR),NBLEV(NVAR),NLEVMAX(NVAR) ! for levels
+INTEGER(KIND=JPIM)                         :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
+REAL(KIND=JPRB)                            :: RCOEFFMAX,PCOEFF,COEFF_PTUV(NVARV) ! inflation coefficients
+REAL(KIND=JPRB)                            :: RC(NVARV) ! weight of SV zones, order P T U V
+REAL(KIND=JPRB)                            :: RCP,RCT,RCU,RCV
+REAL(KIND=JPRB)                            :: ZHOOK_HANDLE ! doctor hook
+CHARACTER(LEN=3_JPIM)                      :: CPER*3,PRENAME*5,MFORM*15 ! for file's names and format
+LOGICAL					   :: LVERB=.FALSE. ! verbose boolean
+! ------------------------------------------------------------------   
+REAL(KIND=JPRB), ALLOCATABLE               :: PTUV(:,:,:,:) ! contains fields pressure, temperature, composants of wind
+REAL(KIND=JPRB), ALLOCATABLE               :: PERT_PTUV(:,:,:,:) ! idem for perturbations
+REAL(KIND=JPRB), ALLOCATABLE               :: INFL_PTUV(:,:,:) ! idem for quotient between spread and uncertainty
+CHARACTER (LEN=20_JPIM), ALLOCATABLE       :: CNAME(:) ! for file's names
 ! --------------------------------------------------------------------
 #include "abor1.intfb.h"
 ! --------------------------------------------------------------------
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NBPACK
 NAMELIST/NAMSTAT/RCT,RCU,RCV,RCP,RCOEFFMAX
 !
-LVERB=.FALSE.
-
-OPEN(4,FILE='namcombi')
-REWIND (4)
-READ(4,NAMENS)
-READ(4,NAMSTAT)
-CLOSE (4)
+IF (LHOOK) CALL DR_HOOK('COMBI_STAT',0_JPIM,ZHOOK_HANDLE)
 !
-NBRUN=2*NBPERT+1
+WRITE(NULOUT,'('' [COMBI_STAT] ---- START ---- NRPERT : '',I1)') NRPERT
 !
-ALLOCATE(CNAME(0:NBRUN))
-ALLOCATE(U(NBRUN,NBLEVL(2),NPMAX))
-ALLOCATE(V(NBRUN,NBLEVL(2),NPMAX))
-ALLOCATE(T(NBRUN,NBLEVL(2),NPMAX)) 
-ALLOCATE(P(NBRUN,NPMAX))
-ALLOCATE(MOYU(NBLEVL(2),NPMAX))
-ALLOCATE(MOYV(NBLEVL(2),NPMAX))
-ALLOCATE(MOYT(NBLEVL(2),NPMAX))
-ALLOCATE(DISPU(NBLEVL(2),NPMAX))
-ALLOCATE(DISPV(NBLEVL(2),NPMAX))
-ALLOCATE(DISPT(NBLEVL(2),NPMAX))
-ALLOCATE(PERTU((NBPERT+1),NBLEVL(2),NPMAX))
-ALLOCATE(PERTV((NBPERT+1),NBLEVL(2),NPMAX))
-ALLOCATE(PERTT((NBPERT+1),NBLEVL(2),NPMAX))
-ALLOCATE(PERTP((NBPERT+1),NPMAX))
-ALLOCATE(SIGMAU(NBLEVL(2),NPMAX))
-ALLOCATE(SIGMAV(NBLEVL(2),NPMAX))
-ALLOCATE(SIGMAT(NBLEVL(2),NPMAX))
-U=0.0_JPRB
-V=0.0_JPRB
-T=0.0_JPRB
-P=0.0_JPRB
-MOYU=0.0_JPRB
-MOYV=0.0_JPRB
-MOYT=0.0_JPRB
-DISPU=0.0_JPRB
-DISPV=0.0_JPRB
-DISPT=0.0_JPRB
-PERTU=0.0_JPRB
-PERTV=0.0_JPRB
-PERTT=0.0_JPRB
-PERTP=0.0_JPRB
-SIGMAU=0.0_JPRB
-SIGMAV=0.0_JPRB
-SIGMAT=0.0_JPRB
+OPEN(4_JPIM,FILE='namcombi')
+READ(4_JPIM,NAMENS)
+READ(4_JPIM,NAMSTAT)
+CLOSE (4_JPIM)
 !
-CNAME(0)="sigma"
-MYER=0_JPIM
-IF(NRPERT==1) THEN
-  NBCL=NBPERT+1
-ELSE
-  NBCL=NBRUN
-ENDIF
-
-DO JRUN=1, NBCL
-  WRITE(CPER,FMT='(I3.3)') JRUN-1
-  IF(NRPERT==1) THEN
-    CNAME(JRUN)='ICLR_'//TRIM(ADJUSTL(CPER))//'.grb'
-  ELSE
-    CNAME(JRUN)='BMLR_'//TRIM(ADJUSTL(CPER))//'.grb'
-  ENDIF
-  print*,JRUN,"  ",CNAME(JRUN)
-ENDDO
+RC(2_JPIM)=RCT
+RC(3_JPIM)=RCU
+RC(4_JPIM)=RCV
+RC(1_JPIM)=RCP
+NBCL=NBPERT+1_JPIM
+SELECT CASE (NRPERT)
+  CASE (1_JPIM)
+    PRENAME='ICLR_'
+    NBCL2=NBCL
+    IPER1=0_JPIM
+    IPER2=0_JPIM
+  CASE (2_JPIM)
+    PRENAME='BMLR_'
+    NBCL2=NBPERT+NBCL
+    IPER1=1_JPIM
+    IF(LMODERN)THEN
+      IPER2=0_JPIM
+    ELSE
+      IPER2=1_JPIM
+    ENDIF
+  CASE DEFAULT
+    CALL ABOR1('ERROR : WRONG NRPERT') 
+END SELECT
 !
-PRINT*,"ENTRE STAT"
-
-DO JRUN=0, NBCL
-  CALL PBOPEN(IFILE,CNAME(JRUN),'R',KRET)
-  IF(KRET/=0) THEN
-    print*,'pb ouverture fichier code retour = ',KRET,CNAME(JRUN)
-    CALL PBCLOSE(IFILE, KRET)
-    PRINT*,"ERR PBOPEN"
-    CALL ABOR1('ERREUR : PBOPEN')
-    STOP 
-  ENDIF
-  print*,JRUN,"  ",CNAME(JRUN)
-  ILENB = JPACK
-  IPUNP = JPACK * 4
-  ILENB = ILENB*4
-  JCOUNT = 0_JPIM
-  PRINT*,"KRET",KRET
-  DO
-    JCOUNT=JCOUNT+1
-      CALL PBGRIB( IFILE, INBUFF, ILENB, LENOUT, KRET )
-      IF(KRET<0) THEN
-        IF(KRET==-1) THEN
-           PRINT*,"LEC TERMINEE - NB CHMPS LUS = ",JCOUNT
-	   EXIT
-        ELSE
-           PRINT*,"ERREUR SUR FICH NUM",JRUN
-           PRINT*,"ERREUR SUR CHAMP NUM",JCOUNT
-           MYER=-1_JPIM
-           EXIT
-        ENDIF
-      ENDIF
-      YOPER = 'D'
-      IERR = 1_JPIM
-      CALL GRIBEX (ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,&
-     &ZSEC3,ISEC4,XTAB,IPUNP,INBUFF,ILENB,&
-     &IWORD,YOPER,IERR)
-     
-     
-     IF(IERR==-6) THEN
-         PRINT*,"OK",JCOUNT
-     ENDIF
-
-      JLEV=ISEC1(8)
-     IF(IERR>0) THEN
-       PRINT*,"ERR GRIBEX CHAMP",JCOUNT
-       PRINT*,"ERR GRIBEX NIV",JLEV
-       PRINT*,"ERR GRIBEX FILE",CNAME(JRUN)
-       MYER=-1_JPIM
-       EXIT
-     ENDIF
-      TYPNIV=ISEC1(7)
-      
-      
-      SELECT CASE (ISEC1(6))
-        CASE (33,131)
-          IF ( JRUN == 0 ) THEN
-            SIGMAU(JLEV,:)=XTAB
-          ELSE
-            U(JRUN,JLEV,:)=XTAB
-          ENDIF
-	  
-        CASE (34,132)
-          IF ( JRUN == 0 ) THEN
-            SIGMAV(JLEV,:)=XTAB
-          ELSE
-            V(JRUN,JLEV,:)=XTAB
-          ENDIF
-	  
-        CASE (11,130)
-          IF ( JRUN == 0 ) THEN
-            SIGMAT(JLEV,:)=XTAB
-          ELSE
-            T(JRUN,JLEV,:)=XTAB
-          ENDIF
-	 
-        CASE (2)
-          P(JRUN,:)=0
-          WHERE ( XTAB > 0 ) P(JRUN,:)=LOG(XTAB)
-        CASE (152)
-          IF ( JRUN == 0 ) THEN
-            SIGMAP(:)=XTAB
-          ELSE
-            P(JRUN,:)=XTAB
-          ENDIF
-		
-      END SELECT
-  ENDDO
-  CALL PBCLOSE(IFILE, KRET)
-  IF(MYER< 0) THEN
-    PRINT*,"ERR PBGRIB"
-    CALL ABOR1('ERREUR : PBGRIB')
-    STOP 
-  ELSE
-    PRINT*,"FIC",JRUN,"NB CH",JCOUNT
-  ENDIF
+ALLOCATE(CNAME(0_JPIM:NBCL2))
+CNAME(0_JPIM)="sigma"
+DO JRUN=1_JPIM, NBCL2
+  WRITE(CPER,FMT='(I3.3)') JRUN-1_JPIM
+  CNAME(JRUN)=PRENAME//TRIM(ADJUSTL(CPER))//'.grb'
+  IF (LVERB) WRITE(NULOUT,'('' [COMBI_STAT] JRUN = '',I3,'' NAME = '',A)') JRUN,CNAME(JRUN)
 ENDDO
 
+CALL GET_GRIB_DATA() ! read the input grib files
 
-!
+DEALLOCATE(CNAME)
 !
 !   Perturbations
 !   -------------
 !
-IF(NRPERT==1) THEN
-  DO JRUN=2, NBPERT+1
-    PERTU(JRUN,:,:)=U(1,:,:)-U(JRUN,:,:)
-    PERTV(JRUN,:,:)=V(1,:,:)-V(JRUN,:,:)
-    PERTT(JRUN,:,:)=T(1,:,:)-T(JRUN,:,:)
-    PERTP(JRUN,:)=P(1,:)-P(JRUN,:)
+WRITE(NULOUT,'('' [COMBI_STAT] NBPERT = '',I3)') NBPERT
+ALLOCATE(PERT_PTUV(NPOINT,NBLEVL(2_JPIM),NVARV,2_JPIM:NBCL))
+
+!$OMP PARALLEL 
+!$OMP DO PRIVATE(IPERT1,IPERT2)
+DO JRUN=2_JPIM, NBCL
+  IPERT1=JRUN+IPER1*(JRUN-2_JPIM) ! JRUN (IPER1=0) or 2*(JRUN-1) (IPER1=1)
+  IPERT2=1_JPIM+IPER2*IPERT1 ! analysis (IPER2=0) or 2*JRUN-1 (IPER1=1 and IPER2=1)
+  DO JVAR=1_JPIM,NVARV
+    PERT_PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,JRUN)=PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,IPERT1)-PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,IPERT2)
   ENDDO
-ELSE
-  NBCL=0
-  DO JRUN=2, NBRUN-1,2
-    PERTU((JRUN-NBCL),:,:)=0.5*(U(JRUN,:,:)-U(JRUN+1,:,:))
-    PERTV((JRUN-NBCL),:,:)=0.5*(V(JRUN,:,:)-V(JRUN+1,:,:))
-    PERTT((JRUN-NBCL),:,:)=0.5*(T(JRUN,:,:)-T(JRUN+1,:,:))
-    PERTP((JRUN-NBCL),:)=0.5*(P(JRUN,:)-P(JRUN+1,:))
-    NBCL=NBCL+1
-  ENDDO
-ENDIF
-  
-
-
-
+ENDDO
+!$OMP END DO NOWAIT
 !
-!   Traitement
+!   Traitement (computing the inflation factor : spread must remain lower than uncertainty)
 !   ----------
 !
-TEST=0_JPIM
-IF(NRPERT==1) THEN
-  PCOEFF=RCOEFFMAX
-ELSE
-  PCOEFF=1.0_JPRB
-ENDIF
+!$OMP SINGLE
+ALLOCATE(INFL_PTUV(NPOINT,NBLEVL(2_JPIM),NVARV))
+!$OMP END SINGLE
 
-DO WHILE ( TEST==0 )
-  TEST=1_JPIM
-  print*,'PCOEFF=',PCOEFF
-  JPOINT=0_JPIM
-  DISPU=0.0_JPRB
-  DISPV=0.0_JPRB
-  DISPT=0.0_JPRB
-  DISPP=0.0_JPRB
-!
-! Perturbations positives
-
-
-!
-  DO JRUN=2, NBPERT+1
-    U(JRUN,:,:)=U(1,:,:)+PCOEFF*PERTU(JRUN,:,:)
-    V(JRUN,:,:)=V(1,:,:)+PCOEFF*PERTV(JRUN,:,:)
-    T(JRUN,:,:)=T(1,:,:)+PCOEFF*PERTT(JRUN,:,:)
-    P(JRUN,:)=P(1,:)+PCOEFF*PERTP(JRUN,:)
-  ENDDO
-!
-! Perturbations negatives
-!
-  DO JRUN=NBPERT+2, NBRUN
-    U(JRUN,:,:)=U(1,:,:)-PCOEFF*PERTU((JRUN-NBPERT),:,:)
-    V(JRUN,:,:)=V(1,:,:)-PCOEFF*PERTV((JRUN-NBPERT),:,:)
-    T(JRUN,:,:)=T(1,:,:)-PCOEFF*PERTT((JRUN-NBPERT),:,:)
-    P(JRUN,:)=P(1,:)-PCOEFF*PERTP((JRUN-NBPERT),:)
-  ENDDO
-  
-  
-  JPOINT=0_JPIM 
-  MYER=0_JPIM
-  MYERT=0_JPIM
-  PRINT*,"MYER",MYER
-  DO JP=1,NPOINT
-      JPOINT=JPOINT+1_JPIM
-      DO JLEV=1,NBLEVL(2)
-        MOYU(JLEV,JPOINT)=SUM(U(1:NBRUN,JLEV,JP))/NBRUN
-        MOYV(JLEV,JPOINT)=SUM(V(1:NBRUN,JLEV,JP))/NBRUN
-        MOYT(JLEV,JPOINT)=SUM(T(1:NBRUN,JLEV,JP))/NBRUN
-        DISPU(JLEV,JPOINT)=SQRT(SUM((MOYU(JLEV,JPOINT)-U(:,JLEV,JP))**2)/NBRUN)
-        DISPV(JLEV,JPOINT)=SQRT(SUM((MOYV(JLEV,JPOINT)-V(:,JLEV,JP))**2)/NBRUN)
-        DISPT(JLEV,JPOINT)=SQRT(SUM((MOYT(JLEV,JPOINT)-T(:,JLEV,JP))**2)/NBRUN)
-	
-		
-        IF ( DISPT(JLEV,JPOINT) > RCT*SIGMAT(JLEV,JPOINT) ) THEN
-          IF(LVERB) THEN
-	    print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
-          ENDIF
-          TEST=0_JPIM
-          MYERT=1_JPIM
-        ENDIF
-        IF ( DISPU(JLEV,JPOINT) > RCU*SIGMAU(JLEV,JPOINT) ) THEN
-          IF(LVERB) THEN
-            print*,'U trop fort',' ',JP,' ',JLEV,' ',DISPU(JLEV,JPOINT),'  ',RCU*SIGMAU(JLEV,JPOINT)
-          ENDIF
-          TEST=0_JPIM
-          MYERT=1_JPIM
-        ENDIF
-        IF ( DISPV(JLEV,JPOINT) > RCV*SIGMAV(JLEV,JPOINT) ) THEN
-          IF(LVERB) THEN
-            print*,'V trop fort',' ',JP,' ',JLEV,' ',DISPV(JLEV,JPOINT),'  ',RCV*SIGMAV(JLEV,JPOINT)
-          ENDIF
-          TEST=0_JPIM
-          MYERT=1_JPIM
-        ENDIF
-      ENDDO
-!      print*,'max DISPU=',maxval(DISPU),'  max sig=',maxval(RCU*SIGMAU)
-      MOYP(JPOINT)=SUM(P(1:NBRUN,JP))/NBRUN
-      DISPP(JPOINT)=SQRT(SUM((MOYP(JPOINT)-P(:,JP))**2)/NBRUN)
-      IF ( DISPP(JPOINT) > RCP*SIGMAP(JPOINT) ) THEN
-        IF(LVERB) THEN
-          print*,'P trop fort',' ',JP,' ',JLEV,' ',DISPP(JPOINT),'  ',RCP*SIGMAP(JPOINT)
-        ENDIF
-        TEST=0_JPIM
-        MYERT=1_JPIM
-      ENDIF
-      IF(MYERT==1) THEN
-        MYER=MYER+1
-        MYERT=0_JPIM
-      ENDIF
-!    ENDIF
-  ENDDO
-  IF ( TEST==0 ) THEN
-    IF(PCOEFF>1.0) THEN
-      PCOEFF=PCOEFF-1.0_JPRB
-      IF(PCOEFF<7.0) THEN
-        TEST=1_JPIM
-      ENDIF
-    ELSE
-      IF(MYER>=5000) THEN
-        PCOEFF=PCOEFF*0.5_JPRB
-      ELSE
-        IF(MYER>=500) THEN
-          PCOEFF=PCOEFF*0.75_JPRB
-        ELSE
-          PCOEFF=PCOEFF*0.9_JPRB
-        ENDIF
-      ENDIF
-      IF(PCOEFF<0.05) THEN
-         TEST=1_JPIM
-      ENDIF
-    ENDIF
-  ENDIF
+!$OMP DO
+DO JVAR=1_JPIM,NVARV
+    INFL_PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR)=&
+      & SUM(PERT_PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,:)*PERT_PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,:),3_JPIM)/&
+      & (PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,0_JPIM)*PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR,0_JPIM))
 ENDDO
+!$OMP END DO
 
-IF(PCOEFF>=10.0) THEN
-  mform='(T4,a8,f5.2,a1)'
-ELSE
-  mform='(T4,a8,f4.2,a1)'
-ENDIF
-OPEN(4,FILE='N_namcombi',POSITION='append')
-!write(4,'(a7)')'&NAMCOEFF'
-IF(NRPERT==1) THEN
-  PRINT*,"POUR VS",PCOEFF
-  write(4,'(T2,a10)')'&NAMCOEFVS'
-  write(4,FMT=mform)'RCOEFVS=',PCOEFF,','
-  write(4,'(a1)')"/"
-ELSE
-  PRINT*,"POUR BM",PCOEFF
-  write(4,'(T2,a10)')'&NAMCOEFBM'
-  write(4,FMT=mform)'RCOEFBM=',PCOEFF,','
-  write(4,'(a1)')"/"
-ENDIF
-CLOSE(4)
-  print*,'Fin COMBI_STAT'
+!$OMP DO
+DO JVAR=1_JPIM,NVARV
+  COEFF_PTUV(JVAR)=RC(JVAR)*SQRT(NBPERT/MAXVAL(INFL_PTUV(:,1_JPIM:NBLEVL(JVAR),JVAR)))
+ENDDO
+!$OMP END PARALLEL 
+
+DEALLOCATE(PERT_PTUV)
+DEALLOCATE(PTUV)
+DEALLOCATE(INFL_PTUV)
+
+PCOEFF=MINVAL(COEFF_PTUV)
+
+WRITE(NULOUT,'('' [COMBI_STAT] COEFFP = '',F6.2,'' COEFFU '',F6.2,'' COEFFV '',F6.2,'' COEFFT '',F6.2)') &
+& COEFF_PTUV(1_JPIM),COEFF_PTUV(3_JPIM),COEFF_PTUV(4_JPIM),COEFF_PTUV(2_JPIM)
+
+!* writing the inflation factor *!
+OPEN(4_JPIM,FILE='N_namcombi',POSITION='append')
+SELECT CASE (NRPERT)
+  CASE (1_JPIM)
+    PCOEFF=MIN(RCOEFFMAX,real(MAX(7_JPIM,FLOOR(PCOEFF)),JPRB))
+    IF(PCOEFF>=10.0_JPRB) THEN
+      MFORM='(T4,a8,f5.2,a1)'
+    ELSE
+      MFORM='(T4,a8,f4.2,a1)'
+    ENDIF
+    WRITE(NULOUT,'('' [COMBI_STAT] RCOEFFVS  = '',F5.2)') PCOEFF
+    WRITE(4_JPIM,'(T2,a10)')'&NAMCOEFVS'
+    WRITE(4_JPIM,FMT=MFORM)'RCOEFVS=',PCOEFF,','
+  CASE (2_JPIM)
+    IF(.NOT.(LMODERN)) PCOEFF=PCOEFF*2_JPRB
+    PCOEFF=MIN(1._JPRB,REAL(FLOOR(PCOEFF*100_JPRB),JPRB)/100._JPRB)
+    MFORM='(T4,a8,f4.2,a1)'
+    WRITE(NULOUT,'('' [COMBI_STAT] RCOEFBM  = '',F5.2)') PCOEFF
+    WRITE(4_JPIM,'(T2,a10)')'&NAMCOEFBM'
+    WRITE(4_JPIM,FMT=MFORM)'RCOEFBM=',PCOEFF,','
+END SELECT
+WRITE(4_JPIM,'(a1)')"/"
+CLOSE(4_JPIM)
+WRITE(NULOUT,'('' [COMBI_STAT] ---- END ---- '')')
+
+IF (LHOOK) CALL DR_HOOK('COMBI_STAT',1_JPIM,ZHOOK_HANDLE)
+
+!-----------
+CONTAINS
+
+  ! read the grib files
+  SUBROUTINE GET_GRIB_DATA()
+  !
+  IMPLICIT NONE
+  !
+  INTEGER(KIND=JPIM),DIMENSION(0:NBCL2)::ICENTRE ! number of center for each member and sigma
+  INTEGER(KIND=JPIM)::NPOINT2,JRUN ! number of values and loop
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE1 ! doctor hook
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%GET_GRIB_DATA',0,ZHOOK_HANDLE1)
+  !
+  ! find the origin of grib
+  CALL INIT_LECT_GRIB(CNAME(0_JPIM),ICENTRE(0_JPIM),NPOINT)
+  CALL INIT_LECT_GRIB(CNAME(1_JPIM),ICENTRE(1_JPIM),NPOINT2)
+  IF (NPOINT/=NPOINT2) CALL ABOR1("GET_GRIB_DATA: error, numbers of values different")
+  ICENTRE(2_JPIM:NBCL2)=ICENTRE(1_JPIM)
+  !
+  ! allocate fields array and fill it
+  ALLOCATE(PTUV(NPOINT,NBLEVL(2_JPIM),NVARV,0_JPIM:NBCL2))
+  DO JRUN=0_JPIM,NBCL2
+    CALL LECT_GRIB(JRUN,ICENTRE(JRUN))
+  ENDDO
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%GET_GRIB_DATA',1,ZHOOK_HANDLE1)
+  !
+  END SUBROUTINE GET_GRIB_DATA
+
+!--------------
+  ! exhibits the origin center of grib
+  SUBROUTINE INIT_LECT_GRIB(HGRIB,KCENTER,NBVAL)
+  !
+  IMPLICIT NONE
+  !
+  CHARACTER(LEN=*),INTENT(IN) :: HGRIB ! grib's name
+  INTEGER(KIND=JPIM),INTENT(OUT)::KCENTER,NBVAL ! numbers of center and values
+  INTEGER(KIND=JPIM)::IFILE,IGRIB,IRET,ICENTER ! grib (temp.) variables
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE2 ! doctor hook
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%INIT_LECT_GRIB',0,ZHOOK_HANDLE2)
+  !
+  WRITE (NULOUT,'(A)') HGRIB
+  CALL GRIB_OPEN_FILE(IFILE,HGRIB,'r')
+  CALL GRIB_NEW_FROM_FILE(IFILE,IGRIB,IRET)
+  CALL GRIB_GET(IGRIB,'centre',ICENTER,IRET)
+  IF (IRET /= 0)  CALL ABOR1('INIT_LECT_GRIB: Error in reading center')
+  SELECT CASE (ICENTER)
+    CASE (98)
+      WRITE (NULOUT,'(A)') ' | Grib file from European Center for Medium-range Weather Forecast'
+      KCENTER = 1_JPIM
+    CASE (85)
+      KCENTER = 0_JPIM
+      WRITE (NULOUT,'(A)') ' | Grib file from French Weather Service - Arpege model'
+    CASE DEFAULT
+      CALL ABOR1('INIT_LECT_GRIB: GRIB FILE FORMAT NOT SUPPORTED, ARPEGE AND ECMWF ONLY')
+  END SELECT
+  CALL GRIB_GET_SIZE(IGRIB,'values',NBVAL,IRET)
+  CALL GRIB_RELEASE(IGRIB)
+  CALL GRIB_CLOSE_FILE(IFILE)
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%INIT_LECT_GRIB',1,ZHOOK_HANDLE2)
+  !
+  END SUBROUTINE INIT_LECT_GRIB
+!
+!------------
+  ! fill the array "PTUV" from the member's grib
+  SUBROUTINE LECT_GRIB(KRUN,KCENTRE)
+  !
+  IMPLICIT NONE
+  !
+  INTEGER(KIND=JPIM),INTENT(IN)::KRUN,KCENTRE ! resp. numbers of member and center
+  INTEGER(KIND=JPIM),DIMENSION(NVARV*2_JPIM),PARAMETER :: PARAM=(/2_JPIM,11_JPIM,33_JPIM,34_JPIM,&
+  & 152_JPIM,130_JPIM,131_JPIM,132_JPIM/) ! grib numbers for this variables (Arpege first, ECMWF next)
+  INTEGER(KIND=JPIM) :: IRET,NIDX,IGRIB ! grib (temp.) variables
+  INTEGER(KIND=JPIM) :: NBLEVEL ! number of levels in grib
+  INTEGER(KIND=JPIM) :: JLEV,JVAR ! loop
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE3 ! doctor hook
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%LECT_GRIB',0,ZHOOK_HANDLE3)
+  !
+  ! index on parameters and levels
+  CALL GRIB_INDEX_CREATE(NIDX,CNAME(KRUN),'indicatorOfParameter,level',IRET)
+  IF (IRET/=GRIB_SUCCESS) CALL ABOR1("LECT_GRIB: error while creating the grib index")
+  !
+  ! check the number of levels
+  CALL GRIB_INDEX_GET_SIZE(NIDX,'level',NBLEVEL)
+  IF (NBLEVEL<NBLEVL(2_JPIM)) CALL ABOR1("LECT_GRIB: error whith the number of levels")
+  !
+  ! for pressure
+  CALL GRIB_INDEX_SELECT(NIDX,'indicatorOfParameter',PARAM(1_JPIM+KCENTRE*NVARV))
+  CALL GRIB_INDEX_SELECT(NIDX,'level',KCENTRE)
+  CALL GRIB_NEW_FROM_INDEX(NIDX,IGRIB, IRET)
+  IF (IRET/=GRIB_SUCCESS) CALL ABOR1("LECT_GRIB: error while extracting with index")
+  CALL GRIB_GET(IGRIB,'values',PTUV(:,1_JPIM,1_JPIM,KRUN),IRET)
+  CALL GRIB_RELEASE(IGRIB)
+  IF (IRET/=GRIB_SUCCESS) CALL ABOR1("LECT_GRIB: error while getting the grib values")
+  ! if Arpege, use the log
+  IF (KCENTRE==0_JPIM) PTUV(:,1_JPIM,1_JPIM,KRUN)=LOG(PTUV(:,1_JPIM,1_JPIM,KRUN))
+  !
+  ! others parameters
+  DO JVAR=2_JPIM,NVARV
+    CALL GRIB_INDEX_SELECT(NIDX,'indicatorOfParameter',PARAM(JVAR+KCENTRE*NVARV))
+    DO JLEV=1_JPIM,NBLEVL(JVAR)
+      CALL GRIB_INDEX_SELECT(NIDX,'level',JLEV)
+      CALL GRIB_NEW_FROM_INDEX(NIDX,IGRIB, IRET)
+      CALL GRIB_GET(IGRIB,'values',PTUV(:,JLEV,JVAR,KRUN),IRET)
+      IF (IRET/=GRIB_SUCCESS) CALL ABOR1("LECT_GRIB: error while getting the grib values")
+      CALL GRIB_RELEASE(IGRIB)
+    ENDDO
+  ENDDO
+  ! enf of the index
+  CALL GRIB_INDEX_RELEASE(NIDX)
+  !
+  IF (LHOOK) CALL DR_HOOK('COMBI_STAT%LECT_GRIB',1,ZHOOK_HANDLE3)
+  !
+  END SUBROUTINE LECT_GRIB
+!
 END 

@@ -1,16 +1,13 @@
-SUBROUTINE SUBFPOS
+SUBROUTINE SUBFPOS(KMDLRESOL)
 
 !**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
 
 !     PURPOSE.
 !     --------
-!        INITIALIZE MODULE YOMFPG WHICH DESCRIBES THE OUTPUT GEOMETRY
 !        INITIALIZE MODULE YOMFPF WHICH DESCRIBES THE SPECTRAL FILTER TO
 !            BE APPLIED
 !        INITIALIZE MODULE YOMFPOP WHICH CONTAINS POST-PROCESSING
 !            FILE-HANDLING PARAMETERS
-!        INITIALIZE MODULES YOMSC2/YOMFPSC2 WHICH CONTAIN THE CONTROL ARRAYS
-!            FOR HORIZONTAL POST-PROCESSING ROWS
 !        INITIALIZE MODULES YOMRFPDS, YOMWFPDS, PTRFPB2 WHICH CONTAIN
 !            RESPECTIVELY THE DESCRIPTORS OF BUFFERS/WORKFILE OF 
 !            - CLIMATOLOGY & GEOMETRY
@@ -25,7 +22,7 @@ SUBROUTINE SUBFPOS
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        NONE.
+!        KMDLRESOL : model spectral resolution indicator
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -57,156 +54,133 @@ SUBROUTINE SUBFPOS
 !      K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+!      R. El Khatib  24-Jul-2012 move out geometry setup + modularization of distribution
+!      R. El Khatib  31-Jul-2012 Setup spectral transforms
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NFPOS
-USE YOMFPC   , ONLY : LTRACEFP
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPDIM , ONLY : NFPAUXB
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  , &
- & NFPBLOFF ,NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,NFPSORT_DEP, &
- & NFPBLOFF_DEP
-USE YOMFPG   , ONLY : LFPDISTRIB
-USE EINT_MOD , ONLY : YRFP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
+INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
+
+CHARACTER (LEN = 35) ::  CLINE=' '
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "sualfpos.intfb.h"
 #include "sufpf.intfb.h"
-#include "sufpg.intfb.h"
+#include "sufptrans.intfb.h"
 #include "sufpios.intfb.h"
 #include "sufpoph.intfb.h"
-#include "sufpsc2.intfb.h"
-#include "sufpsc2_dep.intfb.h"
+#include "sufpdistrib.intfb.h"
 #include "sufptr2.intfb.h"
 #include "sufpwide.intfb.h"
 #include "sufprfpds.intfb.h"
 #include "sufpwfpds.intfb.h"
-#include "sufprfpbuf.intfb.h"
+#include "sufprfpbuf_clim.intfb.h"
+#include "sufprfpbuf_geom.intfb.h"
 #include "sufpwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
+#include "sufpmapf.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
+
 CALL GSTATS(2001,0)
 
 !     ------------------------------------------------------------------
 
-IF (NFPOS /= 0) THEN
-
 !*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
 !           ----------------------------------------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : control of surface fields pointers == ',CLINE
   CALL FPINIPHY
 
 !*       2. MISCELLANEOUS ALLOCATIONS
 !           -------------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : allocate time-dependent arrays == ',CLINE
   CALL SUALFPOS
 
-!*       3. INITIALIZE MODULE YOMFPG
-!           ------------------------
+!*       3. SETUP OUTPUT SPECTRAL TRANSFORMS
+!           --------------------------------
 
-  CALL SUFPG
+  WRITE(NULOUT,*) ' == Full-Pos : setup output spectral transforms == ',CLINE
+  CALL SUFPTRANS(KMDLRESOL)
 
-!*       4. INITIALIZE MODULE YOMWFDS
-!           -------------------------
 
+!*       4. INITIALIZE DISTRIBUTION AND SLICING
+!           -----------------------------------
+
+  WRITE(NULOUT,*) ' == Full-Pos : setup horizontal distribution == ',CLINE
+  CALL SUFPDISTRIB
+
+
+!*       5. SETUP HORIZONTAL WEIGHTS (STD)
+!           ------------------------------
+
+  WRITE(NULOUT,*) ' == Full-Pos : setup interpolation weights == ',CLINE
   CALL SUFPWFPDS
 
-!*       5. INITIALIZE MODULE YOMSC2
-!           ------------------------
+!*       6. SETUP HORIZONTAL HALOS
+!           ----------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : setup halo for horizontal interpolations == ',CLINE
   CALL SUFPWIDE
 
-!*       6. INITIALIZE MODULE YOMFPF
-!           ------------------------
+!*       7. INITIALIZE SPECTRAL FILTERS
+!           ---------------------------
 
-  CALL SUFPF
+  WRITE(NULOUT,*) ' == Full-Pos : setup spectral filters == ',CLINE
+  CALL SUFPF(KMDLRESOL)
 
-!*       7. INITIALIZE MODULE YOMFPOP
-!           -------------------------
+!*       8. INITIALIZE OUTPUT FILES HANDLING
+!           --------------------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : setup output files handling == ',CLINE
   CALL SUFPOPH
-
-!*       8. INITIALIZE MODULE YOMFPSC2
-!           --------------------------
-
-  CALL SUFPSC2_DEP
-
-  IF (LFPDISTRIB) THEN
-
-    CALL SUFPSC2
-
-  ELSE
-
-    NFPROMA=NFPROMA_DEP
-    NFPBLOCS=NFPBLOCS_DEP
-
-    IF (ALLOCATED(NFPSTART)) DEALLOCATE(NFPSTART)
-    ALLOCATE(NFPSTART(NFPBLOCS))
-    IF (ALLOCATED(NFPEND)) DEALLOCATE(NFPEND)
-    ALLOCATE(NFPEND(NFPBLOCS))
-    IF (ALLOCATED(NFPBLOFF)) DEALLOCATE(NFPBLOFF)
-    ALLOCATE(NFPBLOFF(NFPBLOCS))
-    IF (LTRACEFP) THEN
-      WRITE(NULOUT,CLFMT) 'NFPSTART ',SIZE(NFPSTART),SHAPE(NFPSTART)
-      WRITE(NULOUT,CLFMT) 'NFPEND   ',SIZE(NFPEND),SHAPE(NFPEND)
-      WRITE(NULOUT,CLFMT) 'NFPBLOFF ',SIZE(NFPBLOFF),SHAPE(NFPBLOFF)
-    ENDIF
-    IF (ALLOCATED(NFPSORT)) DEALLOCATE(NFPSORT)
-    ALLOCATE(NFPSORT(NFPROMA,NFPBLOCS))
-    IF (LTRACEFP) WRITE(NULOUT,CLFMT) 'NFPSORT   ',SIZE(NFPSORT),SHAPE(NFPSORT)
-
-    NFPSTART(:)=NFPSTART_DEP(:)
-    NFPEND(:)=NFPEND_DEP(:)
-    NFPSORT(:,:)=NFPSORT_DEP(:,:)
-    NFPBLOFF(:)=NFPBLOFF_DEP(:)
-
-    WRITE(NULOUT,'(A)') ' SUBFPOS: case LFPDISTRIB=F '
-    WRITE(NULOUT,'(A)') ' NFPROMA=NFPROMA_DEP; NFPBLOCS=NFPBLOCS_DEP '
-    WRITE(NULOUT,'(A)') ' NFPSTART=NFPSTART_DEP; NFPEND=NFPEND_DEP '
-    WRITE(NULOUT,'(A)') ' NFPSORT=NFPSORT_DEP; NFPBLOFF=NFPBLOFF_DEP '
-
-  ENDIF
 
 !*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : setup auxilary data == ',CLINE
   CALL SUFPRFPDS
   CALL SUFPTR2
 
-!*      10. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
-!           --------------------------------------------------
+!*      10 . INITIALIZE MODULE YOMFPIOS
+!           ---------------------------
 
+  WRITE(NULOUT,*) ' == Full-Pos : setup I/O handling == ',CLINE
   CALL SUFPIOS
 
-  IF (NRFPOS > 0) CALL SUFPRFPBUF
+!*      11 . MAP FACTOR 
+!           -----------
+  WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
+  CALL SUFPMAPF
 
+!*      12 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
+!           ----------------------------------------
+
+  WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE
+  IF (NRFPOS > 0) THEN
+    CALL SUFPRFPBUF_CLIM
+    CALL SUFPRFPBUF_GEOM
+  ENDIF
   CALL SUFPWFPBUF
-
-ELSE
-
-  YRFP%NSLWIDE=0
-  YRFP%NASLB1=0
-  NFPAUXB=0
-
-ENDIF
 
 !     ------------------------------------------------------------------
 
 CALL GSTATS(2001,1)
+
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUBFPOS

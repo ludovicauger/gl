@@ -63,12 +63,12 @@ Subroutine rttov_integratesource (&
        & profile_scatt_aux    ,&
        & geometry_Type 
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only: ccthres
  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-
-  Use parkind1, Only : jpim     ,jprb
-
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -97,7 +97,7 @@ Subroutine rttov_integratesource (&
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',0_jpim,ZHOOK_HANDLE)
   
 !* Channels * Profiles      
 do ilayer=1,nlevels
@@ -166,6 +166,6 @@ do ilayer=1,nlevels
   end do 
  end do 
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE',1_jpim,ZHOOK_HANDLE)
 
 End subroutine rttov_integratesource

@@ -67,7 +67,7 @@ for (@ARGV) {
 
     if (!$has_use_yomhook) {
 	for (@lines) {
-	    if (m/^\s*USE\s+YOMHOOK\b/i) {
+	    if (m/^\s*USE\s+YOMHOOK\b/i or m/^\!\@no_insert_drhook/i) {
 		$has_use_yomhook = 1;
 		last;
 	    }

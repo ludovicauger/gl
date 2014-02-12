@@ -36,13 +36,14 @@ SUBROUTINE DISGRID_SURF_EXT2(KTAG,PFIELD,KGPTOT,PREAL)
 !        04-03-18 : Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Marguinaud  20-Jul-2010 Change interface and distribute fields
+!        P.Marguinaud  11-Sep-2012 Handle NPROC==1 case
 !     ------------------------------------------------------------------
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE MODD_IO_SURF_ARO    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,&
                     & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE,NLOENG   ,&
-                    & NGPTOT   ,NGPTOTMX, N_REGIONS ,N_REGIONS_NS
+                    & NGPTOT   ,NGPTOTMX, N_REGIONS ,N_REGIONS_NS, NPROC
 
 USE MPL_SEND_MOD, ONLY : MPL_SEND
 USE MPL_RECV_MOD, ONLY : MPL_RECV
@@ -65,6 +66,12 @@ INTEGER :: J, JA, JB, JGL, JI, JLON
 REAL :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DISGRID_SURF_EXT',0,ZHOOK_HANDLE)
+
+IF (NPROC == 1) THEN
+  PFIELD = PREAL
+  IF (LHOOK) CALL DR_HOOK('DISGRID_SURF_EXT',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !WRITE(0,*)'sous disgrid_surfext'
 !WRITE(0,*)'MYPROC=',MYPROC

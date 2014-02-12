@@ -164,7 +164,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtq.intfb.h"
 #include "cuadjtqs.intfb.h"
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 !----------------------------------------------------------------------
 
 !     0.           INITIALIZATION OF CONSTANTS AND ARRAYS

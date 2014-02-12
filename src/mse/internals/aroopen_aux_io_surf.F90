@@ -1,7 +1,19 @@
 !     ######spl
-      SUBROUTINE AROOPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE AROOPEN_AUX_IO_SURF(HFILE,HFILETYPE,HMASK)
+
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+
+USE MODI_GET_1D_MASK
+
+USE MODD_IO_SURF_ARO, ONLY : NMASK, CMASK, NKPROMA
+
+IMPLICIT NONE
+
+CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
+CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
+CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
+
 !     #######################################################
 !
 !!****  *AROOPEN_AUX_IO_SURF* - routine to open surface IO files (AROME universe)
@@ -25,11 +37,12 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    
+!!      Original
+!!      P.Marguinaud : 11-09-2012 : Try to do something
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -37,14 +50,21 @@
 !
 !
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AROOPEN_AUX_IO_SURF',0,ZHOOK_HANDLE)
-print*,' ROUTINE AROOPEN_AUX_IO_SURF non ecrite'
-print*,' contacter S.Malardel si vous passez par la'
-stop
-!
+REAL, DIMENSION(:),ALLOCATABLE :: ZFULL  ! total cover
+INTEGER :: IL
 
-!-------------------------------------------------------------------------------
-!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('AROOPEN_AUX_IO_SURF',0,ZHOOK_HANDLE)
+
+IL = NKPROMA
+
+CMASK = HMASK
+ALLOCATE (ZFULL (IL))
+ALLOCATE (NMASK (IL))
+ZFULL=1.
+CALL GET_1D_MASK(IL,IL,ZFULL,NMASK)
+CMASK = HMASK
+
 IF (LHOOK) CALL DR_HOOK('AROOPEN_AUX_IO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE AROOPEN_AUX_IO_SURF

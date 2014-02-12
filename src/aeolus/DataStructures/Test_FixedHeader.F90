@@ -8,7 +8,8 @@ program TestFixedHeader
   !  #]    
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
   TYPE(FH_type), pointer :: test_FH

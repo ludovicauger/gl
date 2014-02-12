@@ -16,7 +16,7 @@
 #   -H    : The same as -h mpa:mse:surfex, but in one go i.e. simpler to supply
 #   -L LIBDISK : Location for executables & libraries (default: LIBDISK = src-dir)
 #   -M MPIDIR  : Provide root MPI-dir under which lib/libmpi* and include/mpif.h normally recide 
-#                (default : MPIDIR = <from config-file> or /usr  or $MPICH_DIR if that's defined)
+#                (default : MPIDIR = <from config-file> or /usr or $MPI_ROOT if that's defined)
 #                You can also point to mpif.h dir location by setting env var MPIDIR_INCL in advance
 #   -G    : Configure util/gl -stuff, too (by default not built nor included in the project list) 
 #   -s    : Speed option : skip module mapping & include path regeneration if you think it is alright from previous configures
@@ -54,6 +54,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 ODBS=${ODBS:="CCMA ECMA"}
+MAKE=${MAKE:-make}
 
 #-- Parse args
 FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:Y"
@@ -69,7 +70,7 @@ gen_intfb=0
 hook=""
 LIBDISK=${LIBDISK:=notdef}
 # MPI root dir 
-MPIDIR=${MPICH_DIR:-notdef}
+MPIDIR=${MPI_ROOT:-notdef}
 utilgl=0
 speed=0
 xn=""
@@ -167,8 +168,8 @@ fi
 
 
 if [[ $musc -eq 1 ]] ; then
-GL_EXES="\$(LIBDISK)/gl"
-AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D"
+ GL_EXES="\$(LIBDISK)/gl"
+ AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D \$(LIBDISK)/CONVERT_ECOCLIMAP_PARAM \$(LIBDISK)/SFXTOOLS"
 fi
 
 found=1
@@ -526,19 +527,19 @@ fi
 grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
-#PROJ=${PROJ:="xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti odb aeo"}
-PROJ=${PROJ:="xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti odb odbport odbdummy odbmain mpi_serial .programs $ODBS"}
+#PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities odb aeo"}
+PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad utilities odb odbport odbdummy odbmain mpi_serial .programs $ODBS"}
 
 [[ $emosetc -eq 0 ]] || PROJ="rgb gribex bufr $PROJ"
 [[ $utilgl -eq 0  ]] || PROJ="$PROJ utilgl"
 [[ $monitor -eq 0  ]] || PROJ="$PROJ utilmonitor"
 [[ $oulan -eq 0  ]] || PROJ="$PROJ utiloulan"
 INCLPROJ="$PROJ"
-INCL="module include interface common namelist function ddh lfi fa mt fi_pthread"
+INCL="module include interface common namelist function ddh lfi fa mt fi_pthread hack io_serv"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
-surfex_moddirs="ideal aux pgd canopy prep phys surfex init io assim isba internals io_serv new offlin trip OFFLIN SURFEX TRIP ASSIM dia programs"
+surfex_moddirs="ASSIM OFFLIN SURFEX TRIP TOPD internals"
 INCL="$INCL $surfex_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
@@ -580,7 +581,7 @@ done
 if [[ $grib_api -eq 1 ]] ; then
   d=grib_api
   /bin/rm -f $d # Just a symbolic link to $GAROOT/${d}-<latest_version>
-  dlatest=$(\cd $GAROOT; \ls -dC1 ${d}-* | sort | tail -1)
+#  dlatest=$(\cd $GAROOT; \ls -dC1 ${d}-* | sort | tail -1)
   REL_GAROOT=$(echo "$GAROOT" | sed "s|$BASEROOT|..|")
   ln -s $REL_GAROOT $d
 fi
@@ -595,7 +596,7 @@ fi
 
 #-- Generate interface blocks (if not available)
 
-dirs_intfb="arp ald sat xrd/ddh surfex"
+dirs_intfb="arpifs aladin satrad ifsaux/ddh surfex"
 
 if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
   # Phase #1
@@ -627,7 +628,7 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
           export LOC_INTFBDIR=$ROOT/.intfb
           export INTFBDIR=$ROOT/.intfb        
         fi
-        for f in $($FIND $ROOT/$d -name '*.F90' -type f -print | fgrep -v .svn)
+        for f in $($FIND $ROOT/$d -name '*.F90' -type f -print | fgrep -v .svn | fgrep -v modi_ )
         do
                                  perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
           #env VPATH="$envVPATH" perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
@@ -640,7 +641,7 @@ fi
 #-- Finish up with interface block generation subprocesses (unless -S was used)
 
 date
-echo "Waiting ..."
+echo "Waiting for interface block generation to complete ..."
 wait
 pids=""
 date
@@ -668,7 +669,7 @@ if [[ ! -f $modmap ]] ; then
     cat /dev/null > $modmap.$d
     {
       dirnames="-name module -o -name mod -o -name src"
-      if [[ $d = @(surfex|mpa|mse|arp|uti) ]] ; then
+      if [[ $d = @(surfex|mpa|mse|arpifs|utilities) ]] ; then
         dirnames="$dirnames $surfex_mods"
       fi
       for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api|netcdf/)' )
@@ -697,7 +698,7 @@ fi
 #-- Finish up with modmap subprocesses (unless -S was used)
 
 date
-echo "Waiting ..."
+echo "Waiting for modmap subprocesses to complete ..."
 wait
 pids=""
 date
@@ -752,13 +753,13 @@ if [[ ! -f $inclpath ]] ; then
     fi
   done
 
-  INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
+  INCLDIRS="-I. -I\$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I\$ROOT|g')"
   INCLPACK="-I . -I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb ${netcdfinc} $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
+  VPATH="\$(VPATH_INCL) \$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
@@ -815,12 +816,12 @@ LIBSFULL=""
 mkdir -p .programs/programs 2>/dev/null || :
 $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
-   -type f | $xargs_plain -n1 --replace=XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
+   -type f -o -type l | $xargs_plain -n1 -I XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
 
 # Create soft links for main programs in unexpected locations
-ln -fs ../../uti/addsurf/proajout.F       .programs/programs/addsurf.F     2>/dev/null || :
-ln -fs ../../uti/aca/acadfa1D_main.F90    .programs/programs/acadfa1d.F90  2>/dev/null || :
-ln -fs ../../uti/pregpssol/pregpssol.F90  .programs/programs/pregpssol.F90 2>/dev/null || :
+ln -fs ../../utilities/addsurf/proajout.F       .programs/programs/addsurf.F     2>/dev/null || :
+ln -fs ../../utilities/aca/acadfa1D_main.F90    .programs/programs/acadfa1d.F90  2>/dev/null || :
+ln -fs ../../utilities/pregpssol/pregpssol.F90  .programs/programs/pregpssol.F90 2>/dev/null || :
 
 for d in $PROJ
 do
@@ -843,7 +844,8 @@ do
   if [[ -d $d ]] ; then
     cd $d
     echo "Processing $d under $(pwd) ..."
-
+    export FDEFS=$($MAKE DEFAULTS="${CMDROOT}/defaults.mk" CONFIG="$config" PROJ=$d fdefs -f ${CMDROOT}/subsub.mk)
+    echo FDEFS $d: $FDEFS 
     _Makefile=_Makefile.$d
 
     $FIND . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
@@ -860,7 +862,7 @@ do
       excl="programs|"
     fi
 
-    if [[ "$d" = @(surfex|mse|mpa|arp|uti) ]] ; then
+    if [[ "$d" = @(surfex|mse|mpa|arpifs|uti) ]] ; then
       surfex_also="$surfex_mods"
     else
       surfex_also=""
@@ -921,7 +923,7 @@ do
 	    if [[ "$i" = "flu" ]] ; then
   	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | egrep -v '^gp')
 	    else
-  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null )
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null )
 	    fi
 	  elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
 	    case "$d" in
@@ -935,7 +937,8 @@ do
 
 	  #-- Make dependencies
           if [[ "$files" != "" ]] ; then
-            $mkdepend -f $mkfile2.$d $INCLDIRS -- $files 2>/dev/null || :
+            export INCLDIRS
+            $mkdepend -f $mkfile2.$d -- $files || exit 
           fi
 
           if [[ "$d" = "$wb" && -f $mkfile2.$d ]] ; then
@@ -988,18 +991,7 @@ do
 		uniq $_Makefile.4 > $_Makefile.5
               fi
 
-	      if [[ "$d" = "utilmonitor" ]] ; then
-		if [[ "$i" = "prg" ]] ; then
-		  perl -pe 's/\b(odbstat)/_\1/g' < $_Makefile.5 > $mkfile2.$d
-		  ff=odbstat.F
-		  /bin/rm -f _$ff
-		  ln -s $ff _$ff
-		else
-		  mv $_Makefile.5 $mkfile2.$d
-		fi
-	      else
 		mv $_Makefile.5 $mkfile2.$d
-	      fi
 
 	      if [[ -f $mkfile2.$d ]] ; then
                 # Preserve line uniqueness
@@ -1107,8 +1099,7 @@ ln -s $REL_CMDROOT/*.mk .
 
 #-- Local master makefile
 
-meik=$(basename $(ksh whence gmake 2>/dev/null || echo "make"))
-
+meik=$MAKE
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
 cat >> makefile <<'EOF'
@@ -1119,9 +1110,11 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all bindir libdir masterodb musc_exes aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
+All: all bindir libdir
+
+all bindir libdir masterodb musc_exes aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean projclean tidy veryclean precompiled rsync intfb:
 	@date
-	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
+	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) clean_dirt_roads $(THIS_HURTS) $@
 	@date
 
 fclibs show_fclibs modpath:
@@ -1185,7 +1178,7 @@ echo "AUX_EXES=$AUX_EXES" >> $configmk
 echo ""                   >> $configmk
 }
 
-[[ $utilgl -eq 1 && musc -eq 1 ]] && {
+[[ $utilgl -eq 1 && $musc -eq 1 ]] && {
 echo "GL_EXES=$GL_EXES"  >> $configmk
 echo ""                  >> $configmk
 }
@@ -1220,6 +1213,7 @@ jasperlib="${JASPERLIB:-}"
 if [[ X"$jasperlib" = X ]] ; then
   echo 'GRIB_API_CONFIG_OPTS += --disable-jpeg' >> $configmk
 fi
+echo 'GRIB_API_CONFIG_OPTS += --disable-shared' >> $configmk # Linking against shared GRIB-libs may cause problems if they are not found
 echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran/.libs -lgrib_api_f90 -L$(GRIB_API_ROOT)/src/.libs -lgrib_api '"$jasperlib" >> $configmk
 echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
 echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
@@ -1236,7 +1230,7 @@ echo ""                  >> $configmk
 }
 
 FCLIBS=$($meik fclibs)
-[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
+#[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk
 

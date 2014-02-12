@@ -15,6 +15,7 @@
     'LVERIFY'          => 'F',
     'PRINT_READ'       => 1,
     'PERIOD_TYPE'      => $ENV{PERIOD_TYPE},
+    'PERIOD_FREQ'      => $ENV{PERIOD_FREQ},
     'OUTPUT_TYPE'      => $ENV{OUTPUT_TYPE},
     'OUTPUT_MODE'      => 2,
  },
@@ -37,6 +38,7 @@
      'PLOT_BIAS_MAP' =>'F',
      'PLOT_RMSE_MAP' =>'F',
      'PLOT_STDV_MAP' =>'F',
+     'PLOT_MABE_MAP' =>'F',
      'LFCVER'        =>'T',
      'LDIFF'         => 'T',
      'SHOW_OBS'      => 'F',
@@ -65,6 +67,7 @@
  'SIGN_TIME_DIFF' => '-1',
  'LPLOT_STAT' => 'T',
  'SHOW_BIAS' => 'T',
+ 'SHOW_MABE' => 'F',
  'SHOW_RMSE' => 'F',
  'SHOW_STDV' => 'T',
  'SHOW_VAR'  => 'T',
@@ -72,6 +75,7 @@
 
  'MAP' => {
  # Map plots
+ 'PLOT_MABE_MAP' => 'F',
  'PLOT_BIAS_MAP' => 'T',
  'PLOT_RMSE_MAP' => 'T',
  'LSTAT_GEN'     => 'T',
@@ -84,6 +88,10 @@
  'TIME' => {
   # Timeseries
   'LTIMESERIE_STAT'=> 'T',
+  'SHOW_MABE' => 'F',
+  'SHOW_BIAS' => 'T',
+  'SHOW_STDV' => 'T',
+  'SHOW_RMSE' => 'F',
   'USE_FCLEN' => join(',',split(' ',$ENV{FCLEN_TIME})),
  },
 
@@ -116,4 +124,3 @@
  },
 
 );
-

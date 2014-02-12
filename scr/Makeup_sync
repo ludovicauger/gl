@@ -27,8 +27,8 @@ if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
 
       echo "Using precompiled binaries ..."
 
-      rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
-      rsync -au $RSYNC_EXCLUDE --exclude=gmkpack $PRECOMPILED/util . || exit
+      ${RSYNC-rsync} -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
+      ${RSYNC-rsync} -au $RSYNC_EXCLUDE --exclude=gmkpack $PRECOMPILED/util . || exit
       echo "Syncronized to $PRECOMPILED at $( date ) " > $HM_DATA/.already_in_sync
    fi
 
@@ -48,11 +48,11 @@ fi
 [ -f $HM_DATA/.makeup_changes ] && rm $HM_DATA/.makeup_changes
 if [[ -s $HM_LIB/src ]] ; then
    for PROJ in $( ls $HM_LIB/src ) ; do
-          rsync -aui $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ >> $HM_DATA/.makeup_changes || exit
+          ${RSYNC-rsync} -aui $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ >> $HM_DATA/.makeup_changes || exit
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   rsync -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=gl_grib_api --exclude=monitor/bin --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   ${RSYNC-rsync} -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=sqlite3 --exclude=gl_grib_api --exclude=monitor/bin --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 
 if [ "$HM_LIB" = "$MAKEUP_BUILD_DIR" ] ; then

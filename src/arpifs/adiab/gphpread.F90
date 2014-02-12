@@ -48,14 +48,12 @@ SUBROUTINE GPHPREAD(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,PRESH5,LDSI,PXYB,PXYB5
 !     --------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPIM     ,JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0    , ONLY : LAPRXPK
-USE YOMDYN    , ONLY : NDLNPR
-USE YOMCST    , ONLY : RD       ,RCVD
-USE YOMCVER   , ONLY : LVERTFE  ,LRNHC1
-USE YOMGEM    , ONLY : TVAB
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA   , ONLY : LAPRXPK, NDLNPR
+USE YOMCVER   , ONLY : LVERTFE, LRNHC1
+USE YOMCST    , ONLY : RD, RCVD
+USE YOMVERT   , ONLY : TVAB
 USE INTDYN_MOD, ONLY : YYTXYB
 
 !     ------------------------------------------------------------------

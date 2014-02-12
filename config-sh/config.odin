@@ -46,6 +46,7 @@ HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 HM_CLDATA=/home/xiaohua/clim_database
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HL_OPRDAT=/oprdata/hiropr/hirlam/database/tmp/  # location of conventional data
 HL_SATDAT=/oprdata/hiropr/SATdata/              # location of satellite data
 export HL_OPRDAT HL_SATDAT
@@ -67,12 +68,14 @@ BUFRTAB_DEV=~hiropr/fm/hirlam/data/20080129/bufrtab36       # directory with BUF
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
 
-# 3.  Path
+export MAKEUP=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
 
+# Add HARMONIE to the path
 export PATH
-
-# add HARMONIE to the path
-
 PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
@@ -83,8 +86,6 @@ export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
 
-export FULLSMS
-FULLSMS=no
 
 # 4.2 For (mini-)SMS
 
@@ -175,9 +176,5 @@ HM_COMDAT=$HM_DATA/..
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
-export MAKEUP=no
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
-
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

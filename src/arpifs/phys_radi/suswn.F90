@@ -42,19 +42,19 @@ SUBROUTINE SUSWN (KTSW, KSW)
 !      01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
 !      03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOERAD   , ONLY : NTSW     ,LONEWSW  ,LRAYL    
 USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,&
- & RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,&
- & RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,&
- & D        ,RROMA    ,RROMB    ,RRASY    ,&
- & REXPO3   ,&
- & RADJUST  ,NEXPO3  
+ & RSUN2    ,RPDH1   ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,&
+ & RSWCP    ,RTDH2O  ,RTDUMG   ,RTH2O    ,RTUMG    ,D        ,&
+ & REXPO3   ,RADJUST ,NEXPO3  
+USE YOMDYNCORE, ONLY : RPLRG
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -63,24 +63,23 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 INTEGER(KIND=JPIM) :: IMPSRTM(14)
 
 !     ----------------------------------------------------------------
+REAL(KIND=JPRB) :: ZSUN1
+
 REAL(KIND=JPRB) :: ZAPAD2(2,3,7)  , ZBPAD2(2,3,7)  , ZD2(2,3)&
  & ,  ZRAY2(2,6)     , ZSUN2(2)       , ZSWCE2(2)  , ZSWCP2(2)&
- & ,  ZROMA2(2)      , ZROMB2(2)  , ZRASY2(2)&
  & ,  ZRA2(2)        , ZRB2(2)        , ZRC2(2)&
  & ,  ZRD2(2)        , ZRE2(2)        , ZRF2(2)  
 
 REAL(KIND=JPRB) :: ZAPAD4(4,3,7)  , ZBPAD4(4,3,7)  , ZD4(4,3)&
  & ,  ZRAY4(4,6)     , ZSUN4(4)       , ZSWCE4(4)  , ZSWCP4(4)&
- & ,  ZROMA4(4)      , ZROMB4(4)  , ZRASY4(4)&
  & ,  ZRA4(4)        , ZRB4(4)        , ZRC4(4)&
  & ,  ZRD4(4)        , ZRE4(4)        , ZRF4(4)  
   
 REAL(KIND=JPRB) :: ZAPAD6(6,3,7)  , ZBPAD6(6,3,7)  , ZD6(6,3)&
  & ,  ZRAY6(6,6)     , ZSUN6(6)       , ZSWCE6(6)  , ZSWCP6(6)&
- & ,  ZROMA6(6)      , ZROMB6(6)  , ZRASY6(6)&
  & ,  ZRA6(6)        , ZRB6(6)        , ZRC6(6)&
  & ,  ZRD6(6)        , ZRE6(6)        , ZRF6(6)&
- & ,  ZRBY6(6,6)  
+ & ,  ZRBY6(6,6)     , ZSUN2KM6(6)
   
 
 INTEGER(KIND=JPIM) :: JC3, JC6, JI, JJ, JW, I_K, ISW6
@@ -137,6 +136,10 @@ ZPDH2IS = 0.90_JPRB
 ZPDU2IS = 0.75_JPRB
 ZPRH2IS = 101300._JPRB
 ZPRU2IS = 101300._JPRB
+
+!* 1 SW band
+
+ZSUN1=1._JPRB
 
 !* 1st spectral interval: U.V. and Visible (0.25 - 0.69 Micron)
 
@@ -942,6 +945,7 @@ ZPRU6IS = 101300._JPRB
 !* 1st spectral interval: U.V.  (0.18 - 0.25 Micron)
 
 ZSUN6(1) = 0.001917_JPRB
+ZSUN2KM6(1) = 0.00_JPRB
 
 ZD6(1,:)= (/ 1.000000000_JPRB, 1.000000000_JPRB, 0.000000000_JPRB /)
 
@@ -1018,6 +1022,7 @@ REXPO3(1, 2, :) =(/&
 !* 2nd spectral interval: U.V.  (0.25 - 0.44 Micron)
 
 ZSUN6(2) = 0.135708_JPRB
+ZSUN2KM6(2) = 0.1149_JPRB
 
 ZD6(2,:)= (/ 1.000000000_JPRB, 1.000000000_JPRB, 0.000000000_JPRB /)
 
@@ -1094,6 +1099,7 @@ REXPO3(2, 2, :) =(/&
 !* 3rd spectral interval: Visible  (0.44 - 0.69 Micron)
 
 ZSUN6(3) = 0.322135_JPRB
+ZSUN2KM6(3) = 0.3813_JPRB
 
 ZD6(3,:)= (/ 0.800000000_JPRB, 0.900000000_JPRB, 0.000000000_JPRB /)
 
@@ -1178,6 +1184,7 @@ REXPO3(3, 2, :) =(/&
 !* UMG is O2 only
 
 ZSUN6(4) = 0.326158_JPRB
+ZSUN2KM6(4) = 0.3509_JPRB
 
 ZD6(4,:)= (/ 0.000000000_JPRB, 0.900000000_JPRB, 1.000000000_JPRB /)
 
@@ -1258,6 +1265,7 @@ REXPO3(4, 2, :) =(/&
 !* UMG is CO2 only
 
 ZSUN6(5) = 0.180608_JPRB
+ZSUN2KM6(5) = 0.1487_JPRB
 
 ZD6(5,:)= (/ 0.000000000_JPRB, 0.800000000_JPRB, 1.000000000_JPRB /)
 
@@ -1336,6 +1344,7 @@ REXPO3(5, 2, :) =(/&
 !* 2.38 - 4.00 Microns
 
 ZSUN6(6) = 0.033474_JPRB
+ZSUN2KM6(6) = 0.0042_JPRB
 
 ZD6(6,:)= (/ 0.000000000_JPRB, 0.000000000_JPRB, 0.000000000_JPRB /)
 
@@ -1415,10 +1424,6 @@ REXPO3(6, 2, :) =(/&
 
 ZRTO1 =  0.003_JPRB
 ZRTO2 = -0.22_JPRB
-! CAUTION JUST TEMPORARY PARAMETERS      
-ZROMA2(1:2)= (/ 0.00008_JPRB , 0.264_JPRB  /)
-ZROMB2(1:2)= (/ 0.23_JPRB    , 0.09_JPRB   /)
-ZRASY2(1:2)= (/ 0.88_JPRB    , 0.94_JPRB   /)
 
 ZRA2(1:2)= (/ 1.5_JPRB     , 1.5_JPRB    /)
 ZRB2(1:2)= (/ 0.50_JPRB    , 1.13_JPRB   /)
@@ -1427,20 +1432,12 @@ ZRD2(1:2)= (/ 1.25E-7_JPRB , 1.28E-3_JPRB/)
 ZRE2(1:2)= (/ 0.841_JPRB   , 0.786_JPRB  /)
 ZRF2(1:2)= (/ 2.08E-3_JPRB , 5.32E-3_JPRB/)
 
-ZROMA4(1:4)= (/ 0.00008_JPRB , 0.0105_JPRB , 0.264_JPRB  , 0.465_JPRB   /)
-ZROMB4(1:4)= (/ 0.23_JPRB    , 0.22_JPRB   , 0.09_JPRB   , 0.001_JPRB   /)
-ZRASY4(1:4)= (/ 0.88_JPRB    , 0.89_JPRB   , 0.94_JPRB   , 0.97_JPRB    /)
-
 ZRA4(1:4)= (/ 1.5_JPRB     , 1.5_JPRB    , 1.5_JPRB    , 1.5_JPRB     /)
 ZRB4(1:4)= (/ 0.50_JPRB    , 0.78_JPRB   , 1.13_JPRB   , 2.00_JPRB    /)
 ZRC4(1:4)= (/ 5.58E-7_JPRB , 2.18E-5_JPRB, 8.55E-4_JPRB, 1.94E-1_JPRB /)
 ZRD4(1:4)= (/ 1.25E-7_JPRB , 2.25E-5_JPRB, 1.28E-3_JPRB, 8.04E-3_JPRB /)
 ZRE4(1:4)= (/ 0.841_JPRB   , 0.821_JPRB  , 0.786_JPRB  , 0.820_JPRB   /)
 ZRF4(1:4)= (/ 2.08E-3_JPRB , 3.06E-3_JPRB, 5.32E-3_JPRB, 5.59E-3_JPRB /)
-
-ZROMA6(1:6)= (/ 0.00008_JPRB , 0.00008_JPRB , 0.00008_JPRB , 0.0105_JPRB , 0.264_JPRB  , 0.465_JPRB   /)
-ZROMB6(1:6)= (/ 0.23_JPRB    , 0.23_JPRB    , 0.23_JPRB    , 0.22_JPRB   , 0.09_JPRB   , 0.001_JPRB   /)
-ZRASY6(1:6)= (/ 0.88_JPRB    , 0.88_JPRB    , 0.88_JPRB    , 0.89_JPRB   , 0.94_JPRB   , 0.97_JPRB    /)
 
 ZRA6(1:6)= (/ 1.5_JPRB     , 1.5_JPRB     , 1.5_JPRB     , 1.5_JPRB    , 1.5_JPRB    , 1.5_JPRB     /)
 ZRB6(1:6)= (/ 0.50_JPRB    , 0.50_JPRB    , 0.50_JPRB    , 0.78_JPRB   , 1.13_JPRB   , 2.00_JPRB    /)
@@ -1488,15 +1485,17 @@ ENDIF
 
 RPDH1=ZPDH2O+1.0_JPRB
 RPDU1=ZPDUMG+1.0_JPRB
-ZH2O=1.0_JPRB/( 10._JPRB* RG * RPDH1 )
-ZUMG=1.0_JPRB/( 10._JPRB* RG * RPDU1 )
+ZH2O=1.0_JPRB/( 10._JPRB* (RG/RPLRG) * RPDH1 )
+ZUMG=1.0_JPRB/( 10._JPRB* (RG/RPLRG) * RPDU1 )
 RPNU = ZUMG/(ZPRUMG**ZPDUMG)
 RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 
 IF(.NOT.ALLOCATED(RSUN)) ALLOCATE (RSUN(NTSW))
+IF(.NOT.ALLOCATED(RSUN2)) ALLOCATE (RSUN2(NTSW))
 
 DO JW=1,ISW6
   RSUN(JW)=0.0_JPRB
+  RSUN2(JW)=0.0_JPRB
   RSWCE(JW)=0.0_JPRB
   RSWCP(JW)=0.0_JPRB
   
@@ -1514,7 +1513,11 @@ DO JW=1,ISW6
   ENDDO
 ENDDO
 
-IF (KSW == 2) THEN
+IF (KSW == 1) THEN
+   RSUN(1)=ZSUN1
+   RSUN2(1)=ZSUN1
+
+ELSEIF (KSW == 2) THEN
   ZPDH2O = ZPDH2IS
   ZPDUMG = ZPDU2IS
   ZPRH2O = ZPRH2IS
@@ -1526,14 +1529,12 @@ IF (KSW == 2) THEN
   
   RADJUST=ZADJUS2
   DO JW=1,KSW
+
     RSUN (JW)=ZSUN2(JW)
+    RSUN2 (JW)=ZSUN2(JW)
 
     RSWCE(JW)=ZSWCE2(JW)
     RSWCP(JW)=ZSWCP2(JW)
-
-    RROMA(JW)=ZROMA2(JW)
-    RROMB(JW)=ZROMB2(JW)
-    RRASY(JW)=ZRASY2(JW)
 
     DO JC3=1,3
       D(JW,JC3)=ZD2(JW,JC3)
@@ -1562,13 +1563,10 @@ ELSEIF (KSW == 4) THEN
   RADJUST=ZADJUS4
   DO JW=1,KSW
     RSUN (JW)=ZSUN4(JW)
+    RSUN2 (JW)=ZSUN4(JW)
 
     RSWCE(JW)=ZSWCE4(JW)
     RSWCP(JW)=ZSWCP4(JW)
-
-    RROMA(JW)=ZROMA4(JW)
-    RROMB(JW)=ZROMB4(JW)
-    RRASY(JW)=ZRASY4(JW)
 
     DO JC3=1,3
       D(JW,JC3)=ZD4(JW,JC3)
@@ -1597,13 +1595,10 @@ ELSEIF (KSW == 6) THEN
   RADJUST=ZADJUS6
   DO JW=1,KSW
     RSUN (JW)=ZSUN6(JW)
+    RSUN2(JW)=ZSUN2KM6(JW)
 
     RSWCE(JW)=ZSWCE6(JW)
     RSWCP(JW)=ZSWCP6(JW)
-
-    RROMA(JW)=ZROMA6(JW)
-    RROMB(JW)=ZROMB6(JW)
-    RRASY(JW)=ZRASY6(JW)
 
     DO JC3=1,3
       D(JW,JC3)=ZD6(JW,JC3)
@@ -1626,10 +1621,10 @@ ELSEIF (KSW == 6) THEN
   ENDDO
   
 ELSEIF (KTSW == 14 .AND. KSW == 14) THEN
-  PRINT *,'SUSWN: 14-SPECTRAL INTERVALS --> RRTM_SW'
+  WRITE (NULOUT,*) 'SUSWN: 14-SPECTRAL INTERVALS --> RRTM_SW'
   
 ELSE
-  PRINT *,'SUSWN: NTSW, NSW: ',KTSW,KSW
+  WRITE (NULOUT,*) 'SUSWN: NTSW, NSW: ',KTSW,KSW
   CALL ABOR1('SUSWN: WRONG NUMBER OF SW INTERVALS')
 ENDIF
 
@@ -1641,7 +1636,7 @@ ENDIF
 !     PRINT 9700,RPDH1,RPDU1,RPNU,RPNH
 !9700 FORMAT(1X,'RPDH1,RPDU1,RPNU,RPNH ',4F10.5)      
 !     DO JW=1,KSW      
-!       PRINT *,' SW INTERVAL ',JW
+!       WRITE (NULOUT,*) ' SW INTERVAL ',JW
 !       PRINT 9701,JW,RSUN(JW),RSWCE(JW),RSWCP(JW)
 !9701   FORMAT(1X,I3,F10.7,2F10.5)
 !       PRINT 9702,JW,(D(JW,JC3),JC3=1,3)
@@ -1650,7 +1645,6 @@ ENDIF
 !9703   FORMAT(1X,I3,6E15.8)
 !       PRINT 9704,JW,(JABS,(APAD(JW,JABS,JJ),JJ=1,7),JABS=1,3)
 !9704   FORMAT(1X,I3,(I3,7E15.8))
-!       PRINT 9706,JW,RROMA(JW),RROMB(JW),RRASY(JW)
 !     ENDDO
 
 !     ----------------------------------------------------------------

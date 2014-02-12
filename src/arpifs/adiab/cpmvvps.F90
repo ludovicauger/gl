@@ -70,10 +70,9 @@ SUBROUTINE CPMVVPS (LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 !      K. Yessad (Jan 2011): remove useless calculations.
 !    ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : YRVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------

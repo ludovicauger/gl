@@ -16,10 +16,13 @@
 !   See also PUBLIC section of lexer_type definition for
 !   other interface elements;
 !
-! 27-Aug-2005    B.Krzeminski   initial version.
-! 22-Jun-2010    B.Krzeminski   Adapted for ADM Aeolus L2C Processor
-! 02-Dec-2010    J. de Kloe     make one int-to-real conversion explicit
-! 2011-02-04    M. Rennie      Added use Parkindl
+! 27-Aug-2005  B.Krzeminski   initial version.
+! 22-Jun-2010  B.Krzeminski   Adapted for ADM Aeolus L2C Processor
+! 02-Dec-2010  J. de Kloe     make one int-to-real conversion explicit
+! 04-Feb-2011  M. Rennie      Added use Parkindl
+! 13-Apr-2012  J. de Kloe     implement a workarount for rfmt(s%toklen) as
+!                             suggested by Christophe Payan to circumvent a
+!                             gfortran bug in older versions (see his email 3-Apr-2012)
 !
 ! ============================================================================
 
@@ -133,6 +136,7 @@ module lexer
 
   !lookup table for real number format strings
   character(len=8) :: rfmt(80)
+  character(len=8) :: rmft_current
 
   !lookup table for integer format strings
   character(len=4) :: ifmt(80)
@@ -502,7 +506,10 @@ subroutine lexer_gettoken (s)
       !We assume that a real number has a dot somewhere
       if (s%ascii(i) == 46) then
         !real number?
-        read(s%cval, rfmt(s%toklen), iostat=ios) rval
+        ! the 2 step passing of rfmt(s%toklen) to the read statement
+        ! is needed to circumvent a bug in older gfortran versions
+        rmft_current=rfmt(s%toklen) 
+        read(s%cval, rmft_current, iostat=ios) rval
         if (ios == 0) then
           s%token = tok_real
           s%rval = rval

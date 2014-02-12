@@ -72,7 +72,7 @@ USE YOMPHY    ,ONLY : LRAYFM15
 USE YOMNSV    ,ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
  &                    NSV_AERBEG, NSV_AEREND, NSV_CO2,NSV_DSTDEPBEG, &
  &                    NSV_DSTDEPEND
-USE YOMMP     ,ONLY : MYPROC
+USE YOMMP0    ,ONLY : MYPROC
 USE YOMDIM    ,ONLY : NPROMA
 
 !     ------------------------------------------------------------------
@@ -90,14 +90,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "suphmse_surface.intfb.h"
-#include "fctast.h"
-#include "fcttim.h"
+#include "fctast.func.h"
+#include "fcttim.func.h"
 !#include "aroini_frommpa.h"
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 #include "aroini_surf.h"
 !#include "aroini_wet_dep.h"
+#include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)

@@ -12,20 +12,22 @@ SUBROUTINE DJBDY(kiter,kmaxit,YDCGLWK,pwork,YDVAZX,YDVAZ0)
 !     Modifications.
 !     --------------
 !        Original : 22-Feb-2008
+!        M.Fisher : 15-Feb-2013 SCALP_STRUCT and CVA_DATA
 ! ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY: JPIM     ,JPRB
-USE YOMHOOK  , ONLY: LHOOK,   DR_HOOK
-USE YOMVAR   , ONLY: NUPTRA,  LJCDFI
-USE YOMCOSJO , ONLY: FJOADJ, LADJOBS, MOBSENS
-USE YOMCVA   , ONLY: YSCALP, NVA3D, NVA2D
-USE YOMDIM   , ONLY: NFLEVL, NSPEC2
-USE YOMDIMO  , ONLY: NOBTOT
-USE YOMLUN   , ONLY: NULOUT
-USE YOMJG    , ONLY: JB_STRUCT ! LSUBBG, LCTLFG
-USE YOMCT0   , ONLY: LGUESS
-USE YOMMODEL_ERROR, ONLY: NDIM_MODERR
-USE MPL_MODULE, ONLY: MPL_ALLREDUCE
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVAR   , ONLY : NUPTRA, LJCDFI
+USE YOMCOSJO , ONLY : FJOADJ, LADJOBS, MOBSENS
+USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_DATA
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIMO  , ONLY : NOBTOT
+USE YOMLUN   , ONLY : NULOUT
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMCT0   , ONLY : LGUESS
+USE YOMMODERR, ONLY : NDIM_MODERR
+USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
 
 ! ------------------------------------------------------------------
@@ -89,13 +91,13 @@ DO jgrad=1,igrad
     clj='Full'
   CASE(2)       ! Jb
     IF (JB_STRUCT%CONFIG%LCTLFG) THEN
-      YLVAZX%initcv(:)=YDVAZX%initcv(:)
+      YLVAZX%initcv%data(:)=YDVAZX%initcv%data(:)
     ELSE
-      YLVAZX%initcv(:)=YDVAZX%initcv(:)-YDVAZ0%initcv(:)
+      YLVAZX%initcv%data(:)=YDVAZX%initcv%data(:)-YDVAZ0%initcv%data(:)
     ENDIF
     clj='Jb  '
   CASE DEFAULT  ! Jq
-    il=(NFLEVL*NVA3D+NVA2D)*NSPEC2
+    il=(NFLEVL*CVA_DATA%NVA3D+CVA_DATA%NVA2D)*NSPEC2
     ii=jerr*il
     write(nulout,*)'djbdy: il,ii,nerr=',il,ii,SIZE(YLVAZX%moderr(:))
     DO jj=1,il
@@ -115,7 +117,7 @@ DO jgrad=1,igrad
 
 ! Scalar product in control space
 ! -------------------------------
-  zx=0.5_JPRB*DOT_PRODUCT(YLVAZX,YLVAZX,YSCALP)
+  zx=0.5_JPRB*DOT_PRODUCT(YLVAZX,YLVAZX,SCALP_STRUCT%YSCALP)
 
 ! Apply adjoint of minimisation matrix
 ! ------------------------------------
@@ -125,7 +127,7 @@ DO jgrad=1,igrad
 ! Correction due to previous outer loops
 ! --------------------------------------
   zb=0.0_JPRB
-  IF (NUPTRA>0) zb=0.5_JPRB*DOT_PRODUCT(YLVAZX,YDVAZ0,YSCALP)
+  IF (NUPTRA>0) zb=0.5_JPRB*DOT_PRODUCT(YLVAZX,YDVAZ0,SCALP_STRUCT%YSCALP)
 
 ! Apply R^{-1}.H
 ! --------------

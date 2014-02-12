@@ -1,13 +1,13 @@
 MODULE BATOR_DECODBUFR_MOD
 
 !**************************************************************************************************
-! Source Filename  | bator_util_mod.F90
+! Source Filename  | bator_decodbufr_mod.F90
 ! Author           | D. PUECH (CNRM/GMAP/AAD)
-! Creation Date    | 
+! Creation Date    |
 !--------------------------------------------------------------------------------------------------
 ! Description : decoding BUFR files module
 !--------------------------------------------------------------------------------------------------
-! Subroutines : 
+! Subroutines :
 !              ExpandBufrFile
 !              PrintMessages
 !              ControlBufrType
@@ -25,49 +25,60 @@ MODULE BATOR_DECODBUFR_MOD
 !              Geowind
 !              Sev
 !              Qscat
-!              Kuscat (Oscat (to be removed 39t1 onwards))
+!              Kuscat (previously oscat)
 !              Gpsro
 !              Ssmi
 !              Ersuwi
 !              Ascat
-!              bator_lbufr_radar 
+!              bator_lbufr_radar
 !              bator_lbufr_radar_harm 
 !              Iasi
 !              Ssmis
 !              Aeolus
-!              Synop_1 (fct en cours d'implementation)     ---|
-!              Synop_2 (fct en cours d'implementation)     ---|
-!              Synop_3 (fct en cours d'implementation)     ---|
-!              Synop_4 (fct en cours d'implementation)     ---|
-!              Synop_5 (fct en cours d'implementation)     ---|
-!              Synop_6 (fct en cours d'implementation)     ---|
-!              Synop_7 (fct en cours d'implementation)     ---|
-!              Synop   (fct en cours d'implementation)     ---| common code for synop
-!              Acar    (fct en cours d'implementation)
-!              Amdar   (fct en cours d'implementation)
-!              Airep   (fct en cours d'implementation)
-!              bathy   (fct en cours d'implementation)
-!              BuoyOmm (fct en cours d'implementation)
+!              Synop_1 
+!              Synop_2
+!              Synop_3
+!              Synop_4
+!              Synop_5
+!              Synop_6
+!              Synop_7
+!              Synop_8
+!              Synop  common code for synop
+!              Acar    
+!              Amdar   
+!              Airep   
+!              bathy
+!              BuoyOmm
 !              gpssol
-!              tesac (fct en cours d'implementation)
-!              europrofil (fct en cours d'implementation)
-!              profiler (fct en cours d'implementation)
+!              tesac
+!              europrofil 
+!              profiler 
 !              Ew
 !              Post_Gpssol
+!              Post_Atms
+!              Post_Amsub
+!              Post_Ssmis
 !              Atms
 !              Temp                  --> temp template 309052
+!              Temptac               --> temp template 309007
 !              TempDrop              --> tempdrop template 309053 (to be validated with data)
 !              PilotPa               --> pilot template 309050
 !              PilotM                --> pilot template 309051
 !              Radiosondage          --> common pretreatment code for Temp and Pilot
-!              Post_Radiosondage     --> vertical sounding or trajectory implementation
+!              Post_Radiosondage1    --> vertical sounding implementation
+!              Post_Radiosondage2    --> splitted vertical sounding implementation
+!              Post_Radiosondage3    --> trajectory implementation
 !              Metar (en cours d'implementation)
 !              Cris
+!              Saphir
+!              DriftBuoy
+!              Moored
+!              Buoytac               --> temp template 308003
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
-USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ &
+USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ &
                          &,NSCAT6 ,NSCAT6SQ ,NPILOT ,NDWLPCD
 USE YOMOBS, ONLY         : LMKCMARPL
 USE PARERSCA, ONLY       : JPANT,JPACELL ,JPACELL_HR
@@ -82,17 +93,21 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
                          & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod, &
                          & nabso, radians, nulout,zsampl_radar,abor1,inbslot,it_date_slot,CenterSlots,&
-                         & bufrfileconfig, NScaWSolMax_DcdAscat,NReadMode_SatobFreq, &
+                         & bufrfileconfig, NScaWSolMax_DcdAscat,NReadMode_SatobFreq,LSCAT_REORDER, &
                          & naeolus_channel, naeolus_profile, naeolus_class_2b, naeolus_spectrometer, &
                          & naeolus_tripod_corr, naeolus_frequency_step, naeolus_variable, &
                          & aeolus_hdr, aeolus_hdr_cal, aeolus_1b, aeolus_2b, aeolus_auxmet, &
                          & idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                          & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, &
                          & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                         & NbTempMaxLevels, TempSondOrTraj
+                         & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, &
+                         & SATMINALTI,NFREQVERT_TPHR, NbMinLevelHr, ElimTemp0, ElimPilot0, LPacome, &
+                         & Origine
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
-                         & VerifDate, UVCOM
+                         & VerifDate, UVCOM, bator_formdate
+USE BATOR_RAD_POSTPROC_MOD, ONLY : AvgMaskDef, PrintAvgMask, ReadAvgMask, &
+                                 & FreeAvgMask, RadAvgBodies
 
 USE BATOR_DATETIME_MOD
 
@@ -122,6 +137,7 @@ TYPE Header
   REAL(KIND=jprb)    :: latitude
   REAL(KIND=jprb)    :: longitude
   REAL(KIND=jprb)    :: Tmer
+  INTEGER(KIND=jpim) :: FcqInfo    ! pour fcqodb
 END TYPE Header
 
 TYPE Body
@@ -134,7 +150,7 @@ TYPE Body
   REAL(KIND=jprb)    :: DeltaTime
   REAL(KIND=jprb)    :: dd
   REAL(KIND=jprb)    :: ff
-  REAL(kind=jprb)    :: Flag
+  REAL(KIND=jprb)    :: Flag
 END TYPE Body
 
 TYPE TempOmm
@@ -157,7 +173,7 @@ CONTAINS
 !               according to the sensor.
 !               err         : (not used yet !) 0 all is OK
 !                            -1 end of file reached
-!                            
+!
 !--------------------------------------------------------------------------------------------------
 ! Global Variables : tconfig (bator_module.F90)
 !                    INbTypeObs (bator_module.F90 - can be previously initialized via namelist)
@@ -171,6 +187,8 @@ CONTAINS
 !           08/02/2012 F. Guillaume       : add atms subroutine call
 !           20/02/2012 F. Guillaume       : add TempOmm's templates subroutine call
 !           02/10/2012 V. GUIDARD         : add Cris subroutine call
+!           14/10/2013 LF. Meunier        : add ATMS, AMSUB and SSMIS averaging
+!           02/12/2013 F. Guillaume       : change AMDAR & AIREP subroutine call
 !**************************************************************************************************
 SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 
@@ -234,69 +252,79 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
           IF (iret == 0) THEN
             SELECT CASE (tconfig(NoConfig)%ssensor)
             CASE ('airs')
-              CALL airs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL airs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('aqua')
               IF (filename=='BUFR.airsbt') THEN
-                CALL airs_amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+                CALL airs_amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
               ELSE
-                CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+                CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
               ENDIF
             CASE ('amsua')
-              CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
-            CASE ('amsub')
-              CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('amsub','saphir')
+              CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('hirs')
-              CALL hirs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL hirs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('ascat')
-              CALL ascat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL ascat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('ersuwi')
-              CALL ersuwi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL ersuwi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('geowind')
-              CALL geowind(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL geowind(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('sev')
-              CALL sev(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL sev(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('qscat')
-              CALL qscat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL qscat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('kuscat','oscat')
-              CALL kuscat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL kuscat(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('gpsro')
-              CALL gpsro(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL gpsro(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('ssmi')
-              CALL ssmi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL ssmi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('ssmis')
-              CALL ssmis(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL ssmis(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('radarv','radar_sp')
               CALL pbclose(nulbufr,iret)
               CALL bator_lbufr_radar(filename,kobs,kw,kfic)
               EXIT
             CASE ('iasi')
-              CALL iasi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL iasi(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('cris')
               CALL cris(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('aeolus')
-              CALL aeolus(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL aeolus(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_1')
-              CALL synop_1(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_1(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_2')
-              CALL synop_2(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_2(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_3')
-              CALL synop_3(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_3(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_4')
-              CALL synop_4(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_4(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_5')
-              CALL synop_5(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_5(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_6')
-              CALL synop_6(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_6(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('synop_7')
-              CALL synop_7(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
+              CALL synop_7(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('synop_8')
+              CALL synop_8(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('buoyomm')
               CALL buoyomm(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('drift')
+              CALL DriftBuoy(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('moored')
+              CALL Moored(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('buoytac')
+              CALL Buoytac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('acar')
               CALL acar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
-            CASE ('amdar')
-              CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
-            CASE ('airep')
-              CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('amdar','airep')
+              IF ( ksec1(6) == 4 .AND. ksec1(7) == 144) THEN
+                CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+              ELSE
+                CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+              ENDIF
             CASE ('gpssol')
               CALL gpssol(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('bathy')
@@ -311,6 +339,9 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
               CALL atms(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('temp')
               CALL temp(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
+            CASE ('temptac')
+              WRITE(batout,'(">>>>>  INFO : Calling temptac")')
+              CALL temptac(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotPa')
               CALL PilotPa(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:))
             CASE ('PilotM')
@@ -324,7 +355,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
             END SELECT
           ELSE
             kerrtype = kerrtype + 1
-            print *,"     WARNING - template inconnu :",ktdlst(1:ktdlen)
+            print *,"     WARNING - template inconnu : ",ktdlst(1:ktdlen)
           ENDIF
         ELSE
           kerrcount = kerrcount + 1
@@ -340,6 +371,12 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
   SELECT CASE (tconfig(NoConfig)%ssensor)
   CASE ('gpssol')
     CALL Post_Gpssol(kobs,kw,iterr)
+  CASE ('amsub')
+    CALL Post_Amsub(kobs,kw,iterr)
+  CASE ('atms')
+    CALL Post_Atms(kobs,kw,iterr)
+  CASE ('ssmis')
+    CALL Post_Ssmis(kobs,kw,iterr)
   END SELECT
 
 ! 04 print decoding error and warning messages
@@ -445,10 +482,13 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Rejected surface type : ",I9)') iterr(10)
   CASE ('aeolus')
     IF (iterr(10) > 0) WRITE(BATOUT,'(a32,i8)') 'WARNING - Pb de base sur BUFR : ',iterr(10)
-  CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7')
-    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pression nulle : ",4X,I9)') iterr(10)
-    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - durées RR douteuses : ",2X,I9)') iterr(11)
+  CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7','synop_8')
+    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pmer nulle : ",8X,I9)') iterr(10)
+    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - durees RR douteuses : ",2X,I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb identifiant OMM : ",4X,I9)') iterr(12)
+    IF (iterr(13) > 0) WRITE(batout,'(5X,"WARNING - Pression nulle : ",4X,I9)') iterr(13)
+    IF (iterr(14) > 0) WRITE(batout,'(5X,"WARNING - rejet radomeh  : ",4X,I9)') iterr(14)
+    IF (iterr(15) > 0) WRITE(batout,'(5X,"WARNING - rejet origine  : ",4X,I9)') iterr(15)
   CASE ('acar','airep','amdar')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - vertical coordinate missing : ",X,I9)') iterr(10)
   CASE ('gpssol')
@@ -463,6 +503,10 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Incorrect nb channels : ",I9)') iterr(10)
   CASE ('temp')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
+    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
+  CASE ('temptac')
+    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - No levels : ",17X,I9)') iterr(10)
+    IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - level out : ",17X,I9)') iterr(11)
   CASE ('metar')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - altitude missing : ",11X,I9)') iterr(10)
   CASE DEFAULT
@@ -482,25 +526,29 @@ END SUBROUTINE PrintMessages
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           16/06/2010 F. Guillaume       : Dr_Hook call added.
-!           08/07/2010 F. Guillaume       : check the whole unexpanded descriptor array
+!           08/07/2010 F. Guillaume       : check the whole unexpanded descriptors array
+!           20/02/2014 F. Guillaume       : add the possibility to check a partial unexpanded
+!                                           descriptors array(n) (from 1 to (n - ignored))
 !**************************************************************************************************
 SUBROUTINE ControlBufrType(NoConfig,iret)
 
   INTEGER(KIND=jpim),INTENT(OUT)   :: iret
   INTEGER(KIND=jpim),INTENT(INOUT) :: NoConfig
-  INTEGER(KIND=jpim)               :: i, imin
+  INTEGER(KIND=jpim)               :: i, imin, ignored
   REAL(KIND=jprb)                  :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('ControlBufrType',0,zhook_handle)
 
   iret = 1
-  imin = MIN(ktdlen, SIZE(tconfig(NoConfig)%ictrlcodage))
+  ignored = COUNT(tconfig(NoConfig)%ictrlcodage(:) .LT. 0)
+  imin = MIN(ktdlen, SIZE(tconfig(NoConfig)%ictrlcodage) - ignored)
   SELECT CASE (SIZE(tconfig(NoConfig)%ictrlcodage) == ktdlen .AND. ALL(tconfig(NoConfig)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin)))
   CASE (.TRUE.)
     iret = 0
   CASE DEFAULT
     DO i=1,INbTypeObs
-      imin = MIN(ktdlen, SIZE(tconfig(i)%ictrlcodage))
+      ignored = COUNT(tconfig(i)%ictrlcodage(:) .LT. 0)
+      imin = MIN(ktdlen, SIZE(tconfig(i)%ictrlcodage) - ignored)
       IF (SIZE(tconfig(i)%ictrlcodage) == ktdlen .AND. ALL(tconfig(i)%ictrlcodage(1:imin) .EQ. ktdlst(1:imin))) THEN
         NoConfig = i
         iret     = 0
@@ -623,7 +671,7 @@ END SUBROUTINE Print_Satsid
 ! author              | F. Guillaume (CNRM/GMAP/OBS)
 ! creation date       | 08/07/2009
 !--------------------------------------------------------------------------------------------------
-! Description : impression du numero de sensor de substitution (fic.BUFR -> ODB) d'un satellite 
+! Description : impression du numero de sensor de substitution (fic.BUFR -> ODB) d'un satellite
 !               s'il existe.
 !--------------------------------------------------------------------------------------------------
 ! History :
@@ -639,7 +687,7 @@ SUBROUTINE Print_Satsens(struct,sid,sensor)
   IF (lhook) CALL Dr_Hook('Print_Satsens',0,zhook_handle)
 
   IF (struct%LPrint) WRITE(batout,*) ">>>>>  INFO : sensor ",sensor," for SID ",sid," becomes ", &
-                                   & struct%ModSensor 
+                                   & struct%ModSensor
   struct%LPrint = .FALSE.
 
   IF (lhook) CALL Dr_Hook('Print_Satsens',1,zhook_handle)
@@ -760,10 +808,10 @@ END FUNCTION SelChannels
 ! author              | F. Guillaume (CNRM/GMAP/OBS)
 ! creation date       | 31/03/2011
 !--------------------------------------------------------------------------------------------------
-! Description : calcul de l'humidité à 2m à partir de T et Td
+! Description : calcul de l'humidite a 2m a partir de T et Td
 !--------------------------------------------------------------------------------------------------
 ! History :
-!           
+!
 !**************************************************************************************************
 FUNCTION Ew(Tempe)
 
@@ -787,13 +835,14 @@ END FUNCTION Ew
 ! Author              | D. PUECH (CNRM/GMAP/OBS)
 ! Creation Date       | 01/06/2004
 !--------------------------------------------------------------------------------------------------
-! Description : ancienne routine de décodage des AMSUA Aqua (couplage avec les AIRS)
+! Description : ancienne routine de dï¿½codage des AMSUA Aqua (couplage avec les AIRS)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
- 
+
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
@@ -805,17 +854,17 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: inbkw,ifov,iscl
   REAL(KIND=jprb)                                  :: vlat, vlon
   REAL(KIND=jprb)                                  :: zhook_handle
- 
+
   IF (lhook) CALL Dr_Hook('AIRS_AMSUA',0,zhook_handle)
- 
+
   inbsaut    = 1
   isaut      = 0
   nbchannels = 15
   iobs0      = kobs
- 
+
 ! - boucle sur les subsets
-    DO j=0, ksup(6)-1 
- 
+    DO j=0, ksup(6)-1
+
 ! --- recuperation et test du Field Of View et Scanline Number
       IF (values(j*kel+1379) /= rabsi .AND. values(j*kel+3) /= rabsi) THEN
         ifov = NINT(values(j*kel+1379))
@@ -823,7 +872,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       ELSE
         iterr(4) = iterr(4) + 1
         isaut    = isaut + 1
-        CYCLE 
+        CYCLE
       ENDIF
 
 ! --- controle lat/lon
@@ -842,7 +891,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         isaut    = isaut + 1
         CYCLE
       ENDIF
- 
+
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
@@ -867,6 +916,11 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+6)     ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+7)     ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,ncialt) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0   = kw
       inbkw = 0
 
@@ -881,7 +935,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         ENDIF
       ENDDO
 
-! --- selection des données : 1 / inbsaut
+! --- selection des donnï¿½es : 1 / inbsaut
       IF (isaut < inbsaut-1) THEN
         isaut = isaut + 1
         kobs  = kobs - 1
@@ -898,7 +952,7 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         isaut = 0
       ENDIF
     ENDDO
- 
+
   IF (lhook) CALL Dr_Hook('AIRS_AMSUA',1,zhook_handle)
 
 END SUBROUTINE airs_amsua
@@ -909,11 +963,12 @@ END SUBROUTINE airs_amsua
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 01/04/2007
 !--------------------------------------------------------------------------------------------------
-! Description : 
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1003,6 +1058,11 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,ncialt) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0 = 0
 
       DO jc=0, tconfig%icheck(1)- 1
@@ -1036,12 +1096,14 @@ END SUBROUTINE hirs
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 01/04/2006
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !           12/10/2012 L.F. MEUNIER : add Tb checking
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
+!           16/09/2013 P.Chambon & F. Guillaume : adaptation for megha-tropiques satellite
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1052,7 +1114,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
-  INTEGER(KIND=jpim)                :: ifov,iscl
+  INTEGER(KIND=jpim)                :: ifov,iscl, jump, map_channel
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn
@@ -1127,7 +1189,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF
 
-! --- recuperation du sensor et traitement 
+! --- recuperation du sensor et traitement
       IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
         sensor = NINT(values(j*kel+tconfig%iindice(002048)))
         SELECT CASE (ts_amsub(num_sat)%t_satsens%ModSensor)
@@ -1178,16 +1240,29 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0     = 0
 
+      IF (num_sat == 440) THEN
+        map_channel = 53
+        jump        =  9
+      ELSE
+        map_channel = 42
+        jump        =  6
+      ENDIF
+      
       DO jc=0, tconfig%icheck(1) - 1
-        Tb = values(j*kel+tconfig%iindice(012063)+(jc*6))
-        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
+        Tb = values(j*kel+tconfig%iindice(012063)+(jc*jump))
+        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*jump)))-map_channel,TS_AMSUB(num_sat)%t_select)) THEN
           IF (Tb > 100. .AND. Tb < 350.) THEN
             kw0                = kw0 + 1
             zwagon((kw0+kw),1) = 119
-            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-42    ! numero de canal
-            zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
+            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*jump))-map_channel    ! numero de canal
+            zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
             zwagon((kw0+kw),5) = 32783
           ENDIF
         ENDIF
@@ -1213,12 +1288,13 @@ END SUBROUTINE amsub
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 01/04/2006
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !           12/10/2012 L.F. MEUNIER : add Tb checking
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1323,7 +1399,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       IF (diffzen > 5) THEN
         iterr(4) = iterr(4) + 1
         CYCLE
-      ENDIF 
+      ENDIF
 
 ! --- recuperation et controle du sous-centre d'origine
       iprodsec = ksec1(16)
@@ -1357,6 +1433,11 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
+
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
 
       kw0     = 0
 
@@ -1393,11 +1474,12 @@ END SUBROUTINE amsua
 ! Author              | D. PUECH (CNRM/GMAP/OBS)
 ! Creation Date       | 01/04/2006
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine et adaptation
-!                                                     du mode de sélection des Foc et Scl.
+!                                                     du mode de sï¿½lection des Foc et Scl.
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1433,7 +1515,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
          & NINT(values(j*kel+tconfig%iindice(031002))) == tconfig%icheck(1)) THEN
         nbchannels = NINT(values(j*kel+tconfig%iindice(031002)))
       ELSE
-        iterr(10) = iterr(10) + 1 
+        iterr(10) = iterr(10) + 1
         CYCLE
       ENDIF
 
@@ -1441,7 +1523,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       vlat = values(j*kel+tconfig%iindice(005001))
       vlon = values(j*kel+tconfig%iindice(006001))
       IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
-        iterr(5) = iterr(5) + 1 
+        iterr(5) = iterr(5) + 1
         CYCLE
       ENDIF
 
@@ -1456,7 +1538,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- rejet si  5% < nebulosite < 100%
       cover = values(j*kel+tconfig%iindice(020010)) ! cloud cover (total)
 !   IF ( (cover > 5).and.(cover < 100) ) THEN
-!     iterr(3)=iterr(3)+1 
+!     iterr(3)=iterr(3)+1
 !     CYCLE subset
 !   ENDIF
 
@@ -1481,7 +1563,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCIRFL) = 11111
       zent(kobs,NCIOCH) = 160210
       WRITE(clsid(kobs),'(5x,i3.3)') INT(values(j*kel+tconfig%iindice(001007)))
-      zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001)) 
+      zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
       zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
       zent(kobs,NCILAT) = vlat
@@ -1492,7 +1574,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,1)   = cover
       zentsup(kobs,2)   = values(j*kel+tconfig%iindice(005040))  ! orbite
       zentsup(kobs,3)   = values(j*kel+tconfig%iindice(005041))  ! scan line
-      zentsup(kobs,4)   = values(j*kel+tconfig%iindice(025070))  ! major frame count	
+      zentsup(kobs,4)   = values(j*kel+tconfig%iindice(025070))  ! major frame count
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))  ! hauteur station
       zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007025))  ! solar zenith angle
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005022))  ! solar azimuth
@@ -1500,6 +1582,11 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007024)) ! satellite zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021)) ! azimuth (bearing)
       zentsup(kobs,11)  = values(j*kel+tconfig%iindice(005043)) ! fov
+
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
 
       iw0 = kw
 
@@ -1534,7 +1621,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! rejet si  Tb(914) <= 270 K
 !     IF ( (nint(zwagon(kw,2)) == 914).and.(zwagon(kw,4) <= 270.) ) THEN
-!       iterr(6)=iterr(6)+1 
+!       iterr(6)=iterr(6)+1
 !       kobs=kobs-1 ; kw=iw0
 !       CYCLE subset
 !     ENDIF
@@ -1552,9 +1639,9 @@ END SUBROUTINE Airs
 ! Author              | F. Guillaume & C. PAYAN (CNRM/GMAP/OBS)
 ! Creation Date       | 01/03/2005
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !**************************************************************************************************
 SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
@@ -1569,9 +1656,9 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim) :: isatid, iprod, iprodsec, icanal, icanalcep, id_freq, ibufrtyp
   REAL(KIND=jprb)    :: zlat, zlon, qi1, qi2, qi3
   REAL(KIND=jprb)    :: zhook_handle
- 
+
   IF (lhook) CALL Dr_Hook('GEOWIND',0,zhook_handle)
- 
+
   nbwagons = 2_jpim
   iobs0    = kobs
 
@@ -1592,7 +1679,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 ! - rejet si latitude ou longitude hors sphere
     zlat  = values(j*kel+tconfig%iindice(005001))
     zlon  = values(j*kel+tconfig%iindice(006001))
-    IF (ABS(zlat) > 90._jprb .OR. ABS(zlon) > 180._jprb) THEN 
+    IF (ABS(zlat) > 90._jprb .OR. ABS(zlon) > 180._jprb) THEN
       iterr(5) = iterr(5)+1
       CYCLE
     ENDIF
@@ -1616,7 +1703,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! - research of bufrtyp for QI template
     ibufrtyp = ts_geowind(isatid)%t_select%qitemplate(iprod)
-    
+
 ! - for each centre the order of QI values is different, but should be harmonized here to put the following
 ! - QI_1: MPEF FG-QI
 ! - QI_2: rff
@@ -1650,7 +1737,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCILAT) = zlat
     zent(kobs,NCILON) = zlon
     zent(kobs,NCINLV) = nbwagons
-    zent(kobs,NCIRLN) = ktdlst(1) 
+    zent(kobs,NCIRLN) = ktdlst(1)
 
     zentsup(kobs,1) = qi1                          ! QIs
     zentsup(kobs,2) = qi2
@@ -1666,7 +1753,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! - update of the computational Method for satellites with more than one channel per band (computational Method)
     CALL SATOBFREQ_BYNAM(NReadMode_SatobFreq,ts_geowind(isatid)%t_select%cseries, &
-   &                      values(j*kel+tconfig%iindice(002153)),id_freq) ! satid, channel freq, cep id_freq 
+   &                      values(j*kel+tconfig%iindice(002153)),id_freq) ! satid, channel freq, cep id_freq
     zentsup(kobs,5) = icanalcep + 100 * id_freq                          ! comp_method@satob !have to be duplicated in sensor@hdr
     zentsup(kobs, 6) = values(j*kel+tconfig%iindice(002153))             ! chan_freq@satob
     zentsup(kobs, 7) = values(j*kel+tconfig%iindice(012071))             ! tb@satob
@@ -1705,14 +1792,15 @@ END SUBROUTINE Geowind
 ! Author              | T. MONTMERLE (CNRM/GMAP/OBS)
 ! Creation Date       | 01/02/2005
 !--------------------------------------------------------------------------------------------------
-! Description : MSG/Seviri Clear Sky Radiances data Bufr to bator converter 
+! Description : MSG/Seviri Clear Sky Radiances data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/02/2005 D. PUECH (CNRM/GMAP/OBS)     : adaptation au format standard de decodage
 !                                                     et odb.
 !           01/04/2007 P. MOLL  (CNRM/GMAP/OBS)     : ajout controle angle zenithal et tb
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
-!           26/06/2012 F. Guillaume (CNRM/GMAP/OBS) : preparation pour les données GOES.
+!           26/06/2012 F. Guillaume (CNRM/GMAP/OBS) : preparation pour les donnï¿½es GOES.
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1748,7 +1836,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     vlat = values(j*kel+tconfig%iindice(005001))
     vlon = values(j*kel+tconfig%iindice(006001))
     IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
-      iterr(5) = iterr(5) + 1  
+      iterr(5) = iterr(5) + 1
       CYCLE
     ENDIF
 
@@ -1766,7 +1854,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
       CYCLE
     ENDIF
 
-! --- traitement du sensor 
+! --- traitement du sensor
     sensor = 21
     SELECT CASE (ts_seviri(num_sat)%t_satsens%ModSensor)
       CASE (-1)
@@ -1806,7 +1894,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIRFL) = 111111
 !   zent(kobs,NCIOCH) = 211210
     zent(kobs,NCIOCH) = NINT(values(j*kel+tconfig%iindice(001031))) * 1000 + 210
-    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(010002)) ! hauteur station
+    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(010002))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCINLV) = 0
@@ -1818,6 +1906,11 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,5) = values(j*kel+tconfig%iindice(010002)) ! hauteur station
     zentsup(kobs,6) = values(j*kel+tconfig%iindice(007024)) ! satellite zenith angle
     zentsup(kobs,9) = values(j*kel+tconfig%iindice(007025)) ! solar zenith angle
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
 
 ! - Wagons
     NumOdbChannel = 0
@@ -1853,23 +1946,29 @@ END SUBROUTINE Sev
 ! Subroutine/Function | Qscat
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | D. PUECH & C. PAYAN (CNRM/GMAP/OBS)
-! Creation Date       | 
+! Creation Date       |
 !--------------------------------------------------------------------------------------------------
-! Description : 
+! Description :
+!           ECMWF pre-processing Qscat product decoding (iprod=98), OSI-SAF SWDP product handling (Harmonie requirement).
+!             WARNING: check the param.cfg before to switch between the both products.
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
+! Modifications :
+!           05/02/2012 C. Payan (CNRM/GMAP/OBS) : English comments, clean the use of llreorder (now
+!             independent of llmkcmarpl), OSI-SAF SWDP product handling (to test with true data),
+!             get around a bug on MLE values in OSI SAF product (with data processed before 05/02/2013)
 !**************************************************************************************************
 SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
 
-  INTEGER(KIND=jpim),PARAMETER :: jpmxwbodies=144 
+  INTEGER(KIND=jpim),PARAMETER :: jpmxwbodies=144
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, jmxwind, inc, inbwbodies
-  INTEGER(KIND=jpim)                :: ilev, iflag, iobs0, iprod, inddate, nbwsolbufr
+  INTEGER(KIND=jpim)                :: ilev, iflag, iobs0, iprod, isatid, inddate, nbwsolbufr
   INTEGER(KIND=jpib)                :: iw0
   INTEGER(KIND=jpim) ,DIMENSION(0:jpmxwbodies-1)   :: idxord
   REAL(KIND=jprb)                   :: vlat, vlon, zff, zdd, zu, zv
@@ -1879,27 +1978,29 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
 
   IF (lhook) CALL Dr_Hook('QSCAT',0,zhook_handle)
 
-  iprod      = 85   ! producteur LFPW
-  inbwbodies = tconfig%icheck(1)    ! nb max de bodies vents par obs 
-  iflag      = 15   ! flag qualite wagon (3 en 1) et (3 en 3)
+! iprod      = 85   ! producer LFPW !CP old hard-coded value, now (39t1 onwards) deduced from ksec1(3)
+  inbwbodies = tconfig%icheck(1)    ! max nb of wind bodies per obs
+  iflag      = 15   ! body quality flag (3 in 1) and (3 in 3)
   iobs0      = kobs
+! note: Qscat is supposed to decode only one Code Type (NSCAT5 for Qscat data)
+!   So, llmkcmarpl and llreorder may be defined out the subset loop
   llmkcmarpl = LMKCMARPL(NSCAT5SQ,NSCATTSQ) !Qscat
-  llreorder  = llmkcmarpl ! temporary? for testing
+  llreorder  = LSCAT_REORDER(NSCAT5SQ) !tune the call to SortScatIdx
 
   DO j=0,ksup(6)-1
 
-! qq initialisations avant de lire le subset
+! some initializations before to read the subset
     idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
 
-! - controle lat/lon
+! - lat/lon checking
     vlat = values(j*kel+tconfig%iindice(005002))
     vlon = values(j*kel+tconfig%iindice(006002))
     IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
-      iterr(5) = iterr(5) + 1 
+      iterr(5) = iterr(5) + 1
       CYCLE
     ENDIF
 
-! - recuperation et controle de la date
+! - date retrieval and checking
     inddate = tconfig%iindice(004001)
     IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5))))) THEN
@@ -1911,16 +2012,20 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
 
     zent(kobs,NCIOTP) = NSCATT
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = iprod*1000+NSCAT5   ! iprod=85 (LFPW)
-    WRITE(clsid(kobs),'(5x,i3.3)') NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) ) ! ident
+    iprod = ksec1(3)
+    zent(kobs,NCIOCH) = iprod*1000+NSCAT5   ! iprod=98 (ECMWF if home-made pre-processing)/iprod=99 (OSI-SAF product)
+    isatid= NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) ) ! ident
+    WRITE(clsid(kobs),'(5x,i3.3)') isatid ! ident
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCIRLN) = ktdlst(1) ! type de codage bufr
+    zent(kobs,NCIRLN) = ktdlst(1) ! bufr type code
     zentsup(kobs,1)   = 313       ! sensor
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number
-    zentsup(kobs,4)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
+    if(iprod/=98) zentsup(kobs,2) = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
+    zentsup(kobs,4) = 0 ! home-made cell quality flag default value
+    if(iprod==98) zentsup(kobs,4) = values(j*kel+tconfig%iindice(021109))  ! home-made pre-processing cell quality flag
     nbwsolbufr        = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
     zentsup(kobs,5)   = nbwsolbufr  ! number of vector ambiguities
 
@@ -1932,8 +2037,7 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
     ilev = 0
 
     IF ((nbwsolbufr >= 1.AND. inbwbodies >= nbwsolbufr) .OR. llmkcmarpl) THEN
-!on a du vent a traiter            
-      IF (llreorder) llmkcmarpl=.false. !if reorder, mkcmarpl is no longer necessary (to clean later if necessary)
+!there is wind data to process
       IF (llmkcmarpl) THEN
         jmxwind = inbwbodies
       ELSE
@@ -1941,20 +2045,26 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
       ENDIF
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Qscat : number wind solutions > number supported')
       inc  = 5
-      IF (inbwbodies > 2.AND.llreorder) THEN
+      IF (inbwbodies > 2.AND.llreorder.AND..NOT.llmkcmarpl) THEN
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
         zddtab(0:inbwbodies-1)   = &
          & values((/(j*kel+jc,jc=tconfig%iindice(011011),tconfig%iindice(011011)+(inbwbodies-1)*inc,inc)/))
         zwmletab(0:inbwbodies-1) = &
          & ABS(values((/(j*kel+jc,jc=tconfig%iindice(021104),tconfig%iindice(021104)+(inbwbodies-1)*inc,inc)/)))
+!CP get around hereafter a bug in the OSI-SAF SWDP product on MLE values filling when values are high
+!  (327.66 is the highest permitted value in the fix) else SortScatIdx will abort.
+!  Fixed for data PROCESSED by SWDP (offline) 05/02/2013 onwards.
+        WHERE(zddtab(0:inbwbodies-1)>=0._jprb.AND.zddtab(0:inbwbodies-1)<=360._jprb) &
+         &  zwmletab(:)=MIN(zwmletab(:),327.66_jprb)
+!CPend get around
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begins at 0
-      ENDIF           
+      ENDIF
 
       DO jc=0,jmxwind - 1
         zu  = rabsi
-        zv  = rabsi             ! reste a RABSI si llmkcmarpl ;initialisation dans screening
+        zv  = rabsi             ! remains to RABSI if llmkcmarpl: computed in screening from (dd,ff)
         zff = values(j*kel+tconfig%iindice(011012)+(idxord(jc)*inc))
         zdd = values(j*kel+tconfig%iindice(011011)+(idxord(jc)*inc))
         IF (.NOT.llmkcmarpl) THEN
@@ -1967,7 +2077,7 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
           ilev         = ilev + 2
           zwagon(kw,1) = 111
           zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! mle residual - invresid
-          zwagon(kw,4) = zdd                                             ! dd en deg dans llmkcmarpl  
+          zwagon(kw,4) = zdd                                             ! dd en deg dans llmkcmarpl
           zwagon(kw,5) = iflag
           kw           = kw + 1
           zwagon(kw,1) = 112
@@ -1979,21 +2089,21 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
         ilev         = ilev + 2
         zwagon(kw,1) = 125
         zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! mle residual - invresid
-        zwagon(kw,4) = zu                                                 ! vent zonal 
+        zwagon(kw,4) = zu                                                 ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw           = kw + 1
         zwagon(kw,1) = 124
         zwagon(kw,2) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! mle residual - invresid
-        zwagon(kw,4) = zv                                                 ! vent meridien
+        zwagon(kw,4) = zv                                                 ! meridional wind
         IF (zv /= rabsi) zwagon(kw,5) = iflag
       ENDDO
     ENDIF
 
     IF ( ilev == 0 ) THEN
-      iterr(7) = iterr(7) + 1 
+      iterr(7) = iterr(7) + 1
       kobs     = kobs - 1
       kw       = iw0
-    ELSE 
+    ELSE
       zent(kobs,NCINLV)=ilev
     ENDIF
   ENDDO
@@ -2008,14 +2118,21 @@ END SUBROUTINE Qscat
 ! Author              | C. PAYAN (CNRM/GMAP/OBS)
 ! Creation Date       | 03/03/2011 for cy37t1
 !--------------------------------------------------------------------------------------------------
-! Description : 
+! Description :
+!           OSCAT OSI-SAF product decoding, ECMWF pre-processing handling (iprod=98)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           03/03/2011 C. Payan (CNRM/GMAP/OBS) : from Qscat routine (very close template)
+! Modifications :
+!           05/02/2012 C. Payan (CNRM/GMAP/OBS) : English comments, clean the use of llreorder (now
+!             independant of llmkcmarpl), product from ECMWF pre-processing handling
+!             get around a bug on MLE values in OSI SAF product (with data processed before 07/02/2013)
+!           21/02/2014 C. Payan (CNRM/GMAP/OBS) : offset from param.cfg introduced 
+!             base 40_op1.02, targets 03 + 40_t1.05
 !**************************************************************************************************
 SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
 
-  INTEGER(KIND=jpim),PARAMETER :: jpmxwbodies=144 
+  INTEGER(KIND=jpim),PARAMETER :: jpmxwbodies=144
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -2023,6 +2140,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, jmxwind, inc, inbwbodies
   INTEGER(KIND=jpim)                :: ilev, iflag, iobs0, inddate, nbwsolbufr
+  INTEGER(KIND=jpib)                :: iprod, isatid, idate
   INTEGER(KIND=jpib)                :: iw0
   INTEGER(KIND=jpim) ,DIMENSION(0:jpmxwbodies-1)   :: idxord
   REAL(KIND=jprb)                   :: vlat, vlon, zff, zdd, zu, zv
@@ -2032,26 +2150,29 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
 
   IF (lhook) CALL Dr_Hook('KUSCAT',0,zhook_handle)
 
-  inbwbodies = tconfig%icheck(1)    ! nb max de bodies vents par obs 
-  iflag      = 15   ! flag qualite wagon (3 en 1) et (3 en 3)
+  inbwbodies = tconfig%icheck(1)    ! max nb of wind bodies per obs
+  iflag      = 15   ! body quality flag (3 in 1) and (3 in 3)
   iobs0      = kobs
+! note: Kuscat is supposed currently to decode only one Code Type (NSCAT6 for Oscat data)
+!   if a new platform (as hy2a) has an other codetype, llmkcmarpl and llreorder must be defined in
+!   subset loop, from LMKCMARPL/LSCAT_REORDER values and a-priori from satid value from BUFR file (see Ascat routine)
   llmkcmarpl = LMKCMARPL(NSCAT6SQ,NSCATTSQ) !Oscat
-  llreorder  = llmkcmarpl ! temporary? for testing
+  llreorder  = LSCAT_REORDER(NSCAT6SQ) !tune the call to SortScatIdx
 
   DO j=0,ksup(6)-1
 
-! qq initialisations avant de lire le subset
+! some initializations before to read the subset
     idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
 
-! - controle lat/lon
+! - lat/lon checking
     vlat = values(j*kel+tconfig%iindice(005002))
     vlon = values(j*kel+tconfig%iindice(006002))
     IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
-      iterr(5) = iterr(5) + 1 
+      iterr(5) = iterr(5) + 1
       CYCLE
     ENDIF
 
-! - recuperation et controle de la date
+! - date retrieval and checking
     inddate = tconfig%iindice(004001)
     IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5))))) THEN
@@ -2063,18 +2184,21 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
 
     zent(kobs,NCIOTP) = NSCATT
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = ksec1(4)*100000+ksec1(3)*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
-    WRITE(clsid(kobs),'(5x,i3.3)') NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) ) ! ident
-    zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
+    iprod = ksec1(3)
+    zent(kobs,NCIOCH) = ksec1(4)*100000+iprod*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
+    isatid= NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) ) ! ident
+    WRITE(clsid(kobs),'(5x,i3.3)') isatid ! ident
+    idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
+    zent(kobs,NCIDAT) = idate
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCIRLN) = ktdlst(1) ! type de codage bufr
+    zent(kobs,NCIRLN) = ktdlst(1) ! bufr type code
     zentsup(kobs,1)   = 288       ! sensor
-    zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! wind vector cell quality flag
+    zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number
-    !zentsup(kobs,4)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
-    zentsup(kobs,4)   = 0   ! home-made cell quality flag ! not informed (yet?) !TOCH
+    zentsup(kobs,4)   = 0   ! home-made cell quality flag default value
+    if(iprod==98) zentsup(kobs,4) = values(j*kel+tconfig%iindice(021109))  ! home-made pre-processing cell quality flag !TOCH
     nbwsolbufr        = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
     zentsup(kobs,5)   = nbwsolbufr  ! number of vector ambiguities
 
@@ -2085,19 +2209,16 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
     iw0  = kw
     ilev = 0
 
-!CP temporary fixing for 38t1op1, full revision in 39t1
-!    IF ((nbwsolbufr >= 1.AND. inbwbodies >= nbwsolbufr) .OR. llmkcmarpl) THEN
-    IF (nbwsolbufr >= 1.AND. inbwbodies >= nbwsolbufr) THEN
-!on a du vent a traiter            
-      IF (llreorder) llmkcmarpl=.false. !if reorder, mkcmarpl is no longer necessary (to clean later if necessary)
+    IF ((nbwsolbufr >= 1.AND. inbwbodies >= nbwsolbufr) .OR. llmkcmarpl) THEN
+!there is wind data to process
       IF (llmkcmarpl) THEN
         jmxwind = inbwbodies
       ELSE
         jmxwind = nbwsolbufr
       ENDIF
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Kuscat : number wind solutions > number supported')
-      inc  = 5
-      IF (inbwbodies > 2.AND.llreorder) THEN
+      inc  = tconfig%ioffset(1)
+      IF (inbwbodies > 2.AND.llreorder.AND..NOT.llmkcmarpl) THEN
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
         zddtab(0:inbwbodies-1)   = &
@@ -2106,17 +2227,18 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
          & ABS(values((/(j*kel+jc,jc=tconfig%iindice(011053),tconfig%iindice(011053)+(inbwbodies-1)*inc,inc)/)))
 !CP get around hereafter a bug in the OSI-SAF ODWP product on MLE values filling when values are high
 !  (327.66 is the highest permitted value in the fix) else SortScatIdx will abort.
-!  Fixed for data PROCESSED by OWDP 06/02/2013 onwards. Note: clean revision in 39t1
-        WHERE(zddtab(0:inbwbodies-1)>=0._jprb.AND.zddtab(0:inbwbodies-1)<=360._jprb) &
+!  Fixed for data PROCESSED by OWDP 06/02/2013 onwards.
+        IF(iprod==99_jpim.AND.isatid==421_jpim.AND.idate<20130207_jpim) &
+         & WHERE(zddtab(0:inbwbodies-1)>=0._jprb.AND.zddtab(0:inbwbodies-1)<=360._jprb) &
          & zwmletab(:)=MIN(zwmletab(:),327.66_jprb)
 !CPend get around
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begins at 0
-      ENDIF           
+      ENDIF
 
       DO jc=0,jmxwind - 1
         zu  = rabsi
-        zv  = rabsi             ! reste a RABSI si llmkcmarpl ;initialisation dans screening
+        zv  = rabsi             ! remains to RABSI if llmkcmarpl: computed in screening from (dd,ff)
         zff = values(j*kel+tconfig%iindice(011012)+(idxord(jc)*inc))
         zdd = values(j*kel+tconfig%iindice(011011)+(idxord(jc)*inc))
         IF (.NOT.llmkcmarpl) THEN
@@ -2130,7 +2252,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
           zwagon(kw,1) = 111
           zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))  ! mle residual - invresid
           zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))  ! likelihood producteur
-          zwagon(kw,4) = zdd                                             ! dd en deg dans llmkcmarpl  
+          zwagon(kw,4) = zdd                                             ! dd in deg if llmkcmarpl
           zwagon(kw,5) = iflag
           kw           = kw + 1
           zwagon(kw,1) = 112
@@ -2144,22 +2266,22 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
         zwagon(kw,1) = 125
         zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))    ! mle residual - invresid
         zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))    ! likelihood producteur
-        zwagon(kw,4) = zu                                                ! vent zonal 
+        zwagon(kw,4) = zu                                                ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw           = kw + 1
         zwagon(kw,1) = 124
         zwagon(kw,2) = values(j*kel+tconfig%iindice(011053)+(idxord(jc)*inc))     ! mle residual - invresid
         zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc))     ! likelihood producteur
-        zwagon(kw,4) = zv                                                ! vent meridien
+        zwagon(kw,4) = zv                                                ! meridional wind
         IF (zv /= rabsi) zwagon(kw,5) = iflag
       ENDDO
     ENDIF
 
     IF ( ilev == 0 ) THEN
-      iterr(7) = iterr(7) + 1 
+      iterr(7) = iterr(7) + 1
       kobs     = kobs - 1
       kw       = iw0
-    ELSE 
+    ELSE
       zent(kobs,NCINLV)=ilev
     ENDIF
   ENDDO
@@ -2174,9 +2296,9 @@ END SUBROUTINE Kuscat
 ! Author              | D. PUECH & P. POLI (CNRM/GMAP/OBS)
 ! Creation Date       | 01/04/2006
 !--------------------------------------------------------------------------------------------------
-! Description : 
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           24/08/2006 P. POLI : Added gross QC checks on all variables,
 !                                each level = one observation with one body
 !           07/09/2006 P. POLI : Added reading of refractivity and height, geoid undulation, and
@@ -2193,8 +2315,8 @@ END SUBROUTINE Kuscat
 !           11/12/2007 P. POLI : Throw out profiles with confidence < 100%
 !           05/06/2008 P. POLI : Adaptations for METOP GRAS
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
-!           30/03/2010 N. SAINT-RAMOND : correctif dans le test de code qualité
-!           28/11/2011 F. Guillaume : remise en forme + correctif sur la prise en compte des 
+!           30/03/2010 N. SAINT-RAMOND : correctif dans le test de code qualitï¿½
+!           28/11/2011 F. Guillaume : remise en forme + correctif sur la prise en compte des
 !                                     temperature + correctifs sur calculs dn/dz et d2n/dz2
 !**************************************************************************************************
 SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
@@ -2244,7 +2366,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - QC: remove the following:
-! - profiles marked as bad (either at top level, or during 
+! - profiles marked as bad (either at top level, or during
 ! - bending angle processing, or during excess phase processing)
 ! - profiles which are in fact "background"
     iprofile_qc       = NINT(values(j*kel+tconfig%iindice(033039)))
@@ -2252,7 +2374,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
     IF (IBITS(iprofile_qc,12,1) == 1) iterr(33) = iterr(33) + 1  ! Excess Phase processing non nominal
     IF (IBITS(iprofile_qc,11,1) == 1) iterr(34) = iterr(34) + 1  ! Bending Angle processing non nominal
     IF (IBITS(iprofile_qc, 1,1) == 1) iterr(35) = iterr(35) + 1  ! Background (i.e. not retrieved) profile present
-    IF (IAND(38914,iprofile_qc) /= 0) THEN 
+    IF (IAND(38914,iprofile_qc) /= 0) THEN
       CYCLE subset
     ENDIF
 
@@ -2317,7 +2439,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
       vlat_prof = values(j*kel+tconfig%iindice(005001)) ! profile's lat
       vlon_prof = values(j*kel+tconfig%iindice(006001)) ! profile's lon
       IF (ABS(vlat_prof) > 90. .OR. ABS(vlon_prof) > 180.) THEN
-        iterr(5) = iterr(5) + 1  
+        iterr(5) = iterr(5) + 1
         CYCLE subset
       ENDIF
     ENDIF
@@ -2379,7 +2501,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
       ENDIF
 
       jump0 = jump0 +tconfig%ioffset(4) + NINT(values(jump0+jump+4))*tconfig%ioffset(5) + 1
-      
+
       IF (.NOT.l_fmean) THEN
         iterr(17) = iterr(17) + 1
         CYCLE levels
@@ -2395,7 +2517,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
 
       kobs = kobs + 1
       kw   = kw + 1
-      
+
       zent(kobs,NCIOTP) = 10
       zent(kobs,NCIRFL) = 11111
       zent(kobs,NCIOCH) = 250
@@ -2406,13 +2528,13 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCILAT) = vlat
       zent(kobs,NCILON) = vlon
       zent(kobs,NCINLV) = 1
-      
+
       zentsup(kobs,1) = earth_radius_curvature
       zentsup(kobs,2) = azimuth
       zentsup(kobs,3) = REAL(isoundingid,jprb)
       zentsup(kobs,4) = REAL(iprofile_qc,jprb)
       zentsup(kobs,5) = geoid_undulation
-      
+
       zwagon(kw,1) = 162
       zwagon(kw,2) = impact
       zwagon(kw,4) = bending
@@ -2456,7 +2578,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
         ENDIF
       ENDIF
     ENDDO levels
-    
+
     IF (l_refrac) THEN
       dndz(:)   = 0._jprb
       d2ndz2(:) = 0._jprb
@@ -2470,13 +2592,14 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
           zwagon(jw,6) = dndz(jw0) * 1.E-3_jprb   ! dN/dz observation in m-1
         ENDIF
       ENDDO
-      IF (kw-iw0 == 1) THEN  ! si on a qu'un seul wagon 
+      IF (kw-iw0 <= 1) THEN  ! si on a qu'un seul wagon
         dndz(1) = rabso
       ELSE
         dndz(kw-iw0) = dndz(kw-iw0-1)
         zwagon(kw,6) = zwagon(kw-1,6)
       ENDIF
-      
+
+!DEC$ NOVECTOR
       DO jw = iw0+1, kw-1   ! calcul d2n/dz2
         jw0 = jw - iw0
         IF (ANY(dndz(jw0:jw0+1) == rabso)) THEN
@@ -2485,12 +2608,12 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
           d2ndz2(jw0) = (dndz(jw0+1) - dndz(jw0)) / MAX(1.0E-3_jprb,(zwagon(jw+1,3) - zwagon(jw,3)) * 1.E-3)
         ENDIF
       ENDDO
-      IF (kw-iw0 == 1) THEN  ! si on a qu'un seul wagon
+      IF (kw-iw0 <= 1) THEN  ! si on a qu'un seul wagon
         d2ndz2(1) = rabso
       ELSE
         d2ndz2(kw-iw0) = d2ndz2(kw-iw0-1)
       ENDIF
-      
+
 ! --- get qc2, and qc3
       lqc2(:) = .TRUE.
       lqc3(:) = .TRUE.
@@ -2520,7 +2643,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
         ENDIF
       ENDDO
     ENDIF
-      
+
   ENDDO subset
 
   IF (lhook) CALL Dr_Hook('GPSRO',1,zhook_handle)
@@ -2534,9 +2657,9 @@ END SUBROUTINE Gpsro
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 01/03/2007
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/07/2009 F. Guillaume (CNRM/GMAP/OBS) : obs selection changed
 !           14/08/2009 F. Guillaume : remise en forme de la subroutine
 !**************************************************************************************************
@@ -2669,18 +2792,18 @@ END SUBROUTINE Ssmi
 ! Subroutine/Function | Ersuwi
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | C. PAYAN (CNRM/GMAP/OBS)
-! Creation Date       | 
+! Creation Date       |
 !--------------------------------------------------------------------------------------------------
-! Description : ERS data from ESA (ersuwi bdm table) reading 
+! Description : ERS data from ESA (ersuwi bdm table) reading
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/12/2008 C. PAYAN : Cleaning (.not.llmkcmarpl case removed, only 2 ambiguous winds
 !                                 permitted)
 !           01/07/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !**************************************************************************************************
 SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
 
-  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2 
+  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(KIND=jpim) :: isatid ,nbwsol ,inc
@@ -2706,7 +2829,7 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
       vlat = values(j*kel+25)
       vlon = values(j*kel+26)
       IF (ABS(vlat) > 90._jprb .OR. ABS(vlon) > 180._jprb) THEN
-        iterr(5) = iterr(5) + 1 
+        iterr(5) = iterr(5) + 1
         CYCLE
       ENDIF
 
@@ -2723,7 +2846,7 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCIRFL) = 11111
       isatid            = NINT( MIN( MAX(0._jprb,values(j*kel+1)),REAL(NABSO,jprb) ) )        ! ident (ERS1,ERS2)=(/1,2/)
       zent(kobs,NCIOCH) = values(j*kel+3)*1000+ksec1(7) ! code producteur (ESA=210) + ODB codetype == ERSUWI BUFR subtype
-      WRITE(clsid(kobs),'(5x,i3.3)') isatid 
+      WRITE(clsid(kobs),'(5x,i3.3)') isatid
       zent(kobs,NCIDAT) = values(j*kel+19)*10000+values(j*kel+20)*100+values(j*kel+21)
       zent(kobs,NCIETM) = values(j*kel+22)*10000+values(j*kel+23)*100+values(j*kel+24)
       zent(kobs,NCILAT) = vlat
@@ -2738,7 +2861,7 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
 !Respect the order for a good screening run and some complete prints
       iw0  = kw
       ilev = 0
- 
+
       jmxwind = jpmxinvwind
       inc     = 2
       DO jc=0,jmxwind-1  ! on initialise les bodies u/v des vents ambigus
@@ -2779,10 +2902,10 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
       ENDDO
 
       IF( ilev == 0 ) THEN
-        iterr(7) = iterr(7) + 1 
+        iterr(7) = iterr(7) + 1
         kobs     = kobs - 1
         kw       = iw0
-      ELSE     
+      ELSE
         zent(kobs,NCINLV) = ilev
       ENDIF
     ENDDO
@@ -2795,30 +2918,38 @@ END SUBROUTINE Ersuwi
 ! Subroutine/Function | Ascat
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | C. PAYAN (CNRM/GMAP/OBS)
-! Creation Date       | 
+! Creation Date       |
 !--------------------------------------------------------------------------------------------------
-! Description :  
-!                forcage prod et llmkcmarpl:
-!                 - prod=Eumetsat (L1 Ascat) ---> llmkcmarpl=.T.
-!                 - prod=KNMI (L2 Ascat) et llmkcmarpl=.T. ---> prod=LFPW
+! Description :
+!           forcing prod and llmkcmarpl:
+!             - prod=Eumetsat (L1B Ascat) ---> llmkcmarpl=.T.
+!             - prod=KNMI (L2B Ascat) and llmkcmarpl=.T. ---> prod=-prod
+!           note: body term is ambiguous here, meaning generally one wind components couple
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/07/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+! Modifications :
+!           05/02/2012 C. Payan (CNRM/GMAP/OBS) : English comments, clean the use of llreorder (now
+!             independent of llmkcmarpl)
+!           21/02/2014 C. Payan (CNRM/GMAP/OBS) : ASCAT BUFR template completly configurable by 
+!             param.cfg => prepare to Ascat BUFR template evolution +various minor cleanings
+!             base 40_op1.02, targets 03 + 40_t1.05
 !**************************************************************************************************
 SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
-  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxinvwind=2 ,jpmxwbodies=144 
+  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxinvwind=2 ,jpmxwbodies=144
   REAL(KIND=jprb),PARAMETER    :: ppdpi=180._jprb
 
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
-  INTEGER(KIND=jpim) :: isatid ,kflag ,nbwsolbufr ,nbwsol ,icellmx
+  INTEGER(KIND=jpim) :: iflag_l1b ,nbwsolbufr ,nbwsol ,icellmx
   INTEGER(KIND=jpim) :: inc ,inbwbodies
   INTEGER(KIND=jpim) :: j ,jc ,jmxwind
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) :: ilev, iflag, iobs0, iprod, iprodsec, icodmes, icell
+  INTEGER(KIND=jpim) :: ilev, iflag, iobs0, inddate
+  INTEGER(KIND=jpim) :: iprod, iprodsec, isatid, idate, icodmes, icell
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) ,DIMENSION(0:jpmxwbodies-1)   :: idxord
 
@@ -2826,49 +2957,50 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
   REAL(KIND=jprb)    ,DIMENSION(0:jpmxwbodies-1)   :: zddtab ,zwmletab
   REAL(KIND=jprb) :: zhook_handle
 
-  LOGICAL         :: llmkcmarpl, llfirst
+  LOGICAL         :: llmkcmarpl, llreorder
 
   IF (lhook) CALL Dr_Hook('ASCAT',0,zhook_handle)
 
   iflag      = 15 ! flag qualite wagon (3 en 1) et (3 en 3)
   iobs0      = kobs
-  llmkcmarpl = .FALSE.
-
+  llmkcmarpl = .FALSE. !updated in subset loop, function of codetype
+  llreorder  = .FALSE. !updated in subset loop, function of codetype
 
   subset : DO j=0,ksup(6)-1
 
-! qq initialisations avant de lire le subset
-    nbwsol      = 0 ! valeur min de solutions vents par defaut, info actualisee par NScaWSolMax_DcdAscat versus bufr 
-    inbwbodies  = 0 ! idem, init nb bodies vent bufr
+! some initializations before to read the subset
+    nbwsol      = 0 ! min value of wind solutions by default, updated by NScaWSolMax_DcdAscat versus bufr
+    inbwbodies  = 0 ! idem, init nb of wind bodies in bufr (couple of (dd,ff))
     idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
 
-! controle lat/lon
-    vlat = values(j*kel+13)
-    vlon = values(j*kel+14)
+! lat/lon checking
+    vlat = values(j*kel+tconfig%iindice(005001))
+    vlon = values(j*kel+tconfig%iindice(006001))
     IF (ABS(vlat) > 90._jprb .OR. ABS(vlon) > 180._jprb) THEN
-      iterr(5) = iterr(5) + 1 
+      iterr(5) = iterr(5) + 1
       CYCLE subset
     ENDIF
 
-! controle date
-    IF (ANY(values(j*kel+7:j*kel+12) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+7:j*kel+12))))) THEN
+! - date retrieval and checking
+    inddate = tconfig%iindice(004001)
+    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5))))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
 
-! controle cell xygrid size
-    IF (values(j*kel+15) /= ASCAT_XYGRID) THEN
-      iterr(10) = iterr(10) + 1 
+! cell xygrid size checking
+    IF (values(j*kel+tconfig%iindice(005033)) /= ASCAT_XYGRID) THEN
+      iterr(10) = iterr(10) + 1
       CYCLE subset
     ENDIF
 
-! controle icell integer et 1<= icell <=icellmx(42|82)
+! icell integer and 1<= icell <=icellmx(42|82) checking
     icell   = NABSO
     icellmx = 0
     IF (ASCAT_XYGRID == 25000._jprb) icellmx = JPACELL
     IF (ASCAT_XYGRID == 12500._jprb) icellmx = JPACELL_HR
-    icell = NINT( MIN( MAX(0._jprb,values(j*kel+17)),REAL(NABSO,jprb) ) )
+    icell = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(006034))),REAL(NABSO,jprb) ) )
     IF (icell == nabso .OR. icell < 1 .OR. icell > icellmx ) THEN
       IF (icellmx == 0) THEN
         iterr(11) = iterr(11) + 1
@@ -2883,43 +3015,48 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIOTP) = NSCATT
     zent(kobs,NCIRFL) = 11111
 
-    iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+1)),REAL(NABSO,jprb) ) )  ! producteurs (Eumetsat|KNMI)=(254|99)
-    iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+2)),REAL(NABSO,jprb) ) )  ! sous-code producteur
-    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+4)),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-2(A)|METOP-B)=(2|4|3)
-    WRITE(clsid(kobs),'(5x,i3.3)') isatid 
-    IF (isatid == 2) THEN                   
-      icodmes    = NSCAT2                !ERS      
+    iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001033))),REAL(NABSO,jprb) ) )  ! producers (Eumetsat|KNMI)=(254|99)
+    iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001034))),REAL(NABSO,jprb) ) )  ! sub-centre code producer
+    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-2(A)|METOP-B)=(2|4|3)
+    WRITE(clsid(kobs),'(5x,i3.3)') isatid
+    IF (isatid == 2) THEN
+      icodmes    = NSCAT2                !ERS
       llmkcmarpl = LMKCMARPL(NSCAT2SQ,NSCATTSQ)
+      llreorder  = LSCAT_REORDER(NSCAT2SQ) !tune the call to SortScatIdx
     ELSE
-      icodmes    = NSCAT3                !ASCAT sur Metop
+      icodmes    = NSCAT3                !ASCAT on Metop
       llmkcmarpl = LMKCMARPL(NSCAT3SQ,NSCATTSQ)
+      llreorder  = LSCAT_REORDER(NSCAT3SQ) !tune the call to SortScatIdx
     ENDIF
-    IF (iprod == 254) llmkcmarpl = .TRUE.        !producteur Eumetsat (vent a inverser dans screening)
-    IF (llmkcmarpl .AND. iprod == 99) iprod = 85 !inversion vent partir flux KNMI, producteur MF
-    zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+icodmes  !ASCAT sur Metop
-    zent(kobs,NCIDAT) = values(j*kel+7)*10000+values(j*kel+8)*100+values(j*kel+9)
-    zent(kobs,NCIETM) = values(j*kel+10)*10000+values(j*kel+11)*100+values(j*kel+12)
+    IF (iprod == 254) llmkcmarpl = .TRUE.   !producer Eumetsat (wind inversion to do in screening)
+    IF (llmkcmarpl .AND. iprod == 99) iprod = -iprod !OSI-SAF L2B wind product ignored, replaced by wind product in screening
+    zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+icodmes  !ASCAT on Metop
+    idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
+    zent(kobs,NCIDAT) = idate
+    zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCIRLN) = ktdlst(1)       ! type de codage bufr
+    zent(kobs,NCIRLN) = ktdlst(1)       ! bufr type code
     zentsup(kobs,1)   = 190             ! sensor
-    zentsup(kobs,3)   = values(j*kel+17)  ! cell number
+    zentsup(kobs,3)   = icell           ! cell number
 
-    IF (.NOT.llmkcmarpl) THEN         ! partie vent KNMI
-      zentsup(kobs,2) = values(j*kel+89)                         ! wind vector cell quality flag
-      nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+90)),REAL(NABSO,jprb) ) )
-      nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb amb vectors we keep
-      zentsup(kobs,5) = nbwsol 
-      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,NINT(MIN( MAX(0._jprb,values(j*kel+92)),REAL(NABSO,jprb))) )) ! nb bodies vent bufr (entre 1 et 144 !)
-!Flag maison pour scaqc (adaptation de iniersca + ascatif)
-!                           BIT I+1*JPANT: LAND FRACTION EXCEEDED 
-      inc     = 14
-      kflag   = 0_jpim                    ! init flag de production "home-made" prodflag 
+    IF (.NOT.llmkcmarpl) THEN         ! OSI-SAF L2B wind product part
+      zentsup(kobs,2) = values(j*kel+tconfig%iindice(021155))                         ! cell quality flag
+      nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
+      nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb of amb vectors we keep
+      zentsup(kobs,5) = nbwsol
+      ! nb of wind bodies in bufr (between 1 and 144 !)
+      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,&
+      NINT(MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(031001))),REAL(NABSO,jprb))) ))
+      !Home-made flag for scaqc (iniersca + ascatif adaptation, in kflag in ascatif)
+      !                           BIT I+1*JPANT: LAND FRACTION EXCEEDED
+      inc     = tconfig%ioffset(1)
+      iflag_l1b = 0_jpim                    ! init flag of "home-made" prodflag
       XLFRMAX = 0._jprb
       prodflag : DO jc=0,jpmxbeam-1
-        IF (values(j*kel+34+(jc*inc)) > XLFRMAX) kflag = IBSET(kflag,jc)
+        IF (values(j*kel+tconfig%iindice(021166)+(jc*inc)) > XLFRMAX) iflag_l1b = IBSET(iflag_l1b,jc)
       ENDDO prodflag
-      zentsup(kobs,4) = kflag           ! prodflag
+      zentsup(kobs,4) = iflag_l1b           ! prodflag
     ENDIF
 
 !ASCAT bodies, in short:
@@ -2930,30 +3067,32 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     ilev = 0
 
     IF ((nbwsol >= 1 .AND. inbwbodies >= nbwsol) .OR. llmkcmarpl) THEN
-!on a du vent a traiter            
+!there is wind data to process
       IF (llmkcmarpl) THEN
         jmxwind = jpmxinvwind
       ELSE
         jmxwind = nbwsol        !jmxwind <= nbwsolbufr
-      ENDIF      
+      ENDIF
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Ascat : number wind solutions > number supported')
-      inc = 4
-      IF (inbwbodies > 2 .AND. .NOT.llmkcmarpl) THEN 
-!si nb body vent>2 dans bufr, on cherche le + probable, l'oppose puis le reste (si jmxwind>2)
+      inc = tconfig%ioffset(2)
+      IF (inbwbodies > 2 .AND. llreorder .AND. .NOT.llmkcmarpl) THEN
+!if nb wind bodies>2 in bufr, bodies are reordered, the first is the most likely then the opposite, then the rest (if jmxwind>2)
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
-        zddtab(0:inbwbodies-1)   = values((/(j*kel+jc,jc=94,94+(inbwbodies-1)*inc,inc)/))
-        zwmletab(0:inbwbodies-1) = ABS(values((/(j*kel+jc,jc=95,95+(inbwbodies-1)*inc,inc)/)))
+        zddtab(0:inbwbodies-1)   = &
+        values((/(j*kel+jc,jc=tconfig%iindice(011011),tconfig%iindice(011011)+(inbwbodies-1)*inc,inc)/))
+        zwmletab(0:inbwbodies-1) = &
+        ABS(values((/(j*kel+jc,jc=tconfig%iindice(021156),tconfig%iindice(021156)+(inbwbodies-1)*inc,inc)/)))
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begins at 0
       ENDIF
-      wagons_ambwinds : DO jc=0,jmxwind-1 ! on initialise les bodies pour inv vent ds screening
+      wagons_ambwinds : DO jc=0,jmxwind-1 ! initialization of wind bodies
         zu = rabsi
-        zv = rabsi           ! reste a RABSI si llmkcmarpl ;initialisation dans screening
-        IF (.NOT.llmkcmarpl) THEN     ! on prend les vents producteur (KNMI)
-          zff = values(j*kel+93+(idxord(jc)*inc))
+        zv = rabsi           ! remains to RABSI if llmkcmarpl ;(dd,ff) processing in screening
+        IF (.NOT.llmkcmarpl) THEN     ! OSI-SAF L2B wind product retrieval
+          zff = values(j*kel+tconfig%iindice(011012)+(idxord(jc)*inc))
           IF (zff < 0._jprb .OR. zff > 50._jprb) CYCLE wagons_ambwinds
-          zdd = values(j*kel+94+(idxord(jc)*inc))     ! dd en deg
+          zdd = values(j*kel+tconfig%iindice(011011)+(idxord(jc)*inc))     ! dd in deg
           IF (zdd < 0._jprb .OR. zdd > 360._jprb) CYCLE wagons_ambwinds
           CALL uvcom(zdd,zff,zu,zv)
         ENDIF
@@ -2961,70 +3100,70 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         ilev = ilev + 2
         zwagon(kw,1) = 125
         IF (zu /= rabsi) THEN
-          zwagon(kw,2) = values(j*kel+95+(idxord(jc)*inc)) ! mle residual - invresid
-          zwagon(kw,3) = values(j*kel+96+(idxord(jc)*inc)) ! likelihood producteur
+          zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
+          zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
         ENDIF
-        zwagon(kw,4) = zu                          ! vent zonal                 
+        zwagon(kw,4) = zu                          ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw = kw + 1
         zwagon(kw,1) = 124
         IF (zv /= rabsi) THEN
-          zwagon(kw,2) = values(j*kel+95+(idxord(jc)*inc)) ! mle residual - invresid
-          zwagon(kw,3) = values(j*kel+96+(idxord(jc)*inc)) ! likelihood producteur
+          zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
+          zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
         ENDIF
-        zwagon(kw,4) = zv                          ! vent meridien              
+        zwagon(kw,4) = zv                          ! meridional wind
         IF (zv /= rabsi) zwagon(kw,5) = iflag
       ENDDO wagons_ambwinds
     ENDIF
 
     IF (llmkcmarpl) THEN
-      inc = 14
+      inc = tconfig%ioffset(1)
       wagons_sigma0s : DO jc=0,jpmxbeam-1
         kw   = kw + 1
         ilev = ilev + 1
         zwagon(kw,1)  = 122
-        zwagon(kw,4)  = values(j*kel+24+(jc*inc))  ! backscatter value (dB)
+        zwagon(kw,4)  = values(j*kel+tconfig%iindice(021062)+(jc*inc))  ! backscatter value (dB)
         zwagon(kw,5)  = iflag
-        zwagon(kw,7)  = values(j*kel+23+(jc*inc))  ! angle azimuth (deg)
-        zwagon(kw,8)  = values(j*kel+22+(jc*inc))  ! angle incidence (deg)
-        zwagon(kw,9)  = values(j*kel+25+(jc*inc))  ! Kp noise value (%)
-        zwagon(kw,10) = values(j*kel+26+(jc*inc))  ! Kp estimate quality flag
-        zwagon(kw,11) = values(j*kel+27+(jc*inc))  ! sigma0 usability flag
-        zwagon(kw,12) = values(j*kel+34+(jc*inc))  ! land fraction 
+        zwagon(kw,7)  = values(j*kel+tconfig%iindice(002134)+(jc*inc))  ! angle azimuth (deg)
+        zwagon(kw,8)  = values(j*kel+tconfig%iindice(002111)+(jc*inc))  ! angle incidence (deg)
+        zwagon(kw,9)  = values(j*kel+tconfig%iindice(021063)+(jc*inc))  ! Kp noise value (%)
+        zwagon(kw,10) = values(j*kel+tconfig%iindice(021158)+(jc*inc))  ! Kp estimate quality flag
+        zwagon(kw,11) = values(j*kel+tconfig%iindice(021159)+(jc*inc))  ! sigma0 usability flag
+        zwagon(kw,12) = values(j*kel+tconfig%iindice(021166)+(jc*inc))  ! land fraction 
       ENDDO wagons_sigma0s
     ENDIF
 
 !wagons normalized soil moisture + soil moisture
-    IF (llmkcmarpl .OR. values(j*kel+65) /= rabsi) THEN
+    IF (llmkcmarpl .OR. values(j*kel+tconfig%iindice(040001)) /= rabsi) THEN
       kw   = kw + 1
       ilev = ilev + 1
       zwagon(kw,1)  = 179
-      zwagon(kw,4)  = values(j*kel+65)             ! normalized soil moisture (%)
+      zwagon(kw,4)  = values(j*kel+tconfig%iindice(040001))             ! normalized soil moisture (%)
       zwagon(kw,5)  = iflag
-      zwagon(kw,13) = values(j*kel+66)             ! soilmoisture std
-      zwagon(kw,14) = values(j*kel+76)             ! sm correction flag
-      zwagon(kw,15) = values(j*kel+77)             ! sm processing flag
-      zwagon(kw,16) = values(j*kel+81)             ! wetland fraction flag
-      zwagon(kw,17) = values(j*kel+82)             ! topographic complexity flag
+      zwagon(kw,13) = values(j*kel+tconfig%iindice(040002))             ! soilmoisture std
+      zwagon(kw,14) = values(j*kel+tconfig%iindice(040005))             ! sm correction flag
+      zwagon(kw,15) = values(j*kel+tconfig%iindice(040006))             ! sm processing flag
+      zwagon(kw,16) = values(j*kel+tconfig%iindice(040009))             ! wetland fraction flag
+      zwagon(kw,17) = values(j*kel+tconfig%iindice(040010))             ! topographic complexity flag
       kw   = kw + 1
       ilev = ilev + 1
       zwagon(kw,1)  = 180                          ! body for soil moisture
       !COMMENT zwagon(kw,4)  = rabsi               ! soil moisture (%), computed out of Bator
       ! following values duplication from normalized soil moisture (as bufr2odb_ascat)
-      zwagon(kw,5)  = iflag                        
+      zwagon(kw,5)  = iflag
       fill_sm: DO jc=12,16
         zwagon(kw,jc) = zwagon(kw-1,jc)
       ENDDO fill_sm
     ENDIF
-!end wagon 
+!end wagon
 
     IF (ilev == 0) THEN
-      iterr(7) = iterr(7) + 1 
+      iterr(7) = iterr(7) + 1
       zent(kobs,:)    = rabsi
       zentsup(kobs,:) = rabsi
       kobs = kobs - 1
       kw   = iw0
-    ELSE     
+    ELSE
       zent(kobs,NCINLV) = ilev
     ENDIF
   ENDDO subset
@@ -3039,16 +3178,16 @@ END SUBROUTINE Ascat
 ! Author              | F. GUILLAUME (CNRM/GMAP/OBS)
 ! Creation Date       | 01/09/2006
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
-!           01/02/2007 T. MONTMERLE (CNRM/GMAP/OBS) 
-!           01/05/2007 D. PUECH (CNRM/GMAP/OBS) : reecriture à la norme Bator
+! History :
+!           01/02/2007 T. MONTMERLE (CNRM/GMAP/OBS)
+!           01/05/2007 D. PUECH (CNRM/GMAP/OBS) : reecriture ï¿½ la norme Bator
 !           01/07/2007 F. GUILLAUME : correctif
 !           01/10/2007 F. GUILLAUME : prise en compte des nouvelles tables BUFR de la DSO
 !           01/02/2008 C. FACCANI : ajout de l'azimuth dans ztwag
 !           01/06/2008 F. GUILLAUME : prise en compte du nouveau format BUFR (subset)
-!           20/08/2009 F. GUILLAUME : preparation à la remise en forme de la subroutine
+!           20/08/2009 F. GUILLAUME : preparation ï¿½ la remise en forme de la subroutine
 !           25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           18/01/2011 R. EL KHATIB : Radar sampling controlled by namelist
@@ -3107,6 +3246,7 @@ CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
 IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
 
 nb_elev = TREF_FICOBS(kfic)%nbsubset
+nb_obs  = 0
 ilw     = TREF_FICOBS(kfic)%ilwag
 
 ! Read in bufr file
@@ -3230,7 +3370,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
           WRITE(batout,*) "! Missing azimuth !"
           goto 100
        ENDIF
-       ispindir=1       ! Scanning direction: clockwise 
+       ispindir=1       ! Scanning direction: clockwise
        IF ( values(30) == 2 ) ispindir=-1   ! counter-clockwise
     case default
        WRITE(batout,*) ' USING UNKNOWN GRID -> SKIPPING ELEV'
@@ -3257,7 +3397,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
     vlon0 = values(13)
     IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
       WRITE(batout,*) "! Radar lost in the paralell universe !"
-      i_elev = i_elev-1
+      nb_obs = 0
       go to 100
     ENDIF
 
@@ -3277,7 +3417,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
     IF (ANY(values(4:9) == rabsi) .OR. &
         & .NOT.(VerifDate(int(values(4:9))))) THEN
       WRITE(batout,*) "! Pb with observation times !"
-      i_elev = i_elev-1
+      nb_obs = 0
       goto 100
     ENDIF
 
@@ -3372,7 +3512,7 @@ ilw     = TREF_FICOBS(kfic)%ilwag
       ELSE                      ! Polar case
 
          zdist(iobs) = (zdimhpix * (jlev - 0.5) + zdso)**2  ! (m2)
-         zazim(iobs) = ispindir * zdimhpiy * ( jpac - 0.5) + zaznorth ! degrees 
+         zazim(iobs) = ispindir * zdimhpiy * ( jpac - 0.5) + zaznorth ! degrees
          zalt = RA + sin(zelev*RADIANS) * sqrt(zdist(iobs)) + zdist(iobs)/2./rae
 
          if ( ABS((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) <= 1.) THEN
@@ -3593,7 +3733,7 @@ RETURN
 endif ! if-statement to check if infle is from harmonie
 
 END SUBROUTINE bator_lbufr_radar
-                                                    
+
 
 !**************************************************************************************************
 ! Subroutine/Function | bator_lbufr_radar (Radarv)
@@ -3770,32 +3910,30 @@ SUBROUTINE  bator_lbufr_radar_harm(nomfic,kobs,kw,kfic)
      if(i_elev == 1) then
         ISKIP=8*8
         CALL GBYTES(kbuff,IDUM,ISKIP,24,0,1)
-!        WRITE(6,*)'EW: LENGTH OF SEC1 = ', IDUM(1)
         IRAD=IDUM(1)-16
-!        WRITE(6,*)'EW: IRAD = ', IRAD
         ISKIP=25*8
         CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
         nx_org=IDUM(1)
         ! Ridal: Data thinning fix (see also bator_lecbufr0)
         if (nx_org > 800) then
            nx=nx_org/8
-	else
-	   nx=nx_org
-	endif
-        WRITE(6,*)'EW: nx         = ', nx
+        else
+          nx=nx_org
+        endif
+        WRITE(BATOUT,*)'RADAR: nx         = ', nx
         ISKIP=27*8
         CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
         ny=IDUM(1)
-        WRITE(6,*)'EW: ny         = ', ny
+        WRITE(BATOUT,*)'RADAR: ny         = ', ny
      endif
      ISKIP=29*8
      CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
      igain=IDUM(1)
-     WRITE(6,*)'EW: igain      = ', igain
+     WRITE(BATOUT,*)'RADAR: igain      = ', igain
      ISKIP=31*8
      CALL GBYTES(kbuff,IDUM(1),ISKIP,8,0,1)
      K=IDUM(1)
-     WRITE(6,*)'EW: K          = ', K
+     WRITE(BATOUT,*)'RADAR: K          = ', K
 
      windgain = real(igain)/10.**real(k)
 
@@ -4284,11 +4422,11 @@ END SUBROUTINE bator_lbufr_radar_harm
 ! Subroutine/Function | Iasi
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | V. GUIDARD (CNRM/GMAP/OBS)
-! Creation Date       | 
+! Creation Date       |
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           26/02/2008 V. GUIDARD   : fix out of range data
 !           04/03/2008 V. GUIDARD   : fix sensor Id
 !           17/07/2009 F. Guillaume : new obs selection methods
@@ -4296,6 +4434,7 @@ END SUBROUTINE bator_lbufr_radar_harm
 !           30/03/2010 V. GUIDARD   : correctif sur le code qualite utilise
 !           05/05/2010 F. Guillaume : adaptation pour traiter le nouveau template (code qualite)
 !           30/08/2010 V. Guidard   : nouvelle utilisation des flags
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -4308,7 +4447,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim) ::  num_sat, inddate
   INTEGER(KIND=jpib) :: iw0
-  INTEGER(KIND=jpim) :: ifov, iscl, iflag 
+  INTEGER(KIND=jpim) :: ifov, iscl, iflag
   INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
   REAL(KIND=jprb) :: cover, vlat, vlon
   REAL(KIND=jprb) :: zhook_handle
@@ -4336,6 +4475,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
 INTEGER(KIND=JPIM) :: I__channels(MaxChans)
 INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
 INTEGER(KIND=JPIM) :: ierr
+INTEGER(KIND=JPIM) :: Maxwagon
 REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
 
 NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
@@ -4468,7 +4608,7 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + 210
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
-    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001)) ! hauteur station
+    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
@@ -4487,6 +4627,11 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov
     zentsup(kobs,12)  = cover                   ! cloud cover from AVHRR
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
     
     DO Itruc=1,10
       Channel_Scale_Factor(1,Itruc) = values(j*kel+tconfig%iindice(025140)+(Itruc-1)*3)
@@ -4495,7 +4640,14 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     ENDDO
 
     iw0 = kw
-    wagons : DO jc=1,MaxChans
+    IF (tconfig%iindice(040020) /= -1) THEN
+      ! EUMETCast case
+      Maxwagon=NINT(values(j*kel+tconfig%iindice(031002)))
+    ELSE
+      !MARS case
+      Maxwagon=MaxChans
+    END IF
+    wagons : DO jc=1,Maxwagon
 !!
 !!RR  This is important to check through the full spectra from MARS
 !!
@@ -4503,7 +4655,6 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
      IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
-
         kw           = kw + 1
         zwagon(kw,1) = 119
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
@@ -4574,9 +4725,10 @@ END SUBROUTINE Iasi
 ! Author              | V. GUIDARD (CNRM/GMAP/OBS)
 ! Creation Date       | 13 August 2012
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -4733,6 +4885,11 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov
     zentsup(kobs,12)  = cover                   ! cloud cover from AVHRR
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
     
    iw0 = kw
     wagons : DO jc=1,NINT(values(j*kel+tconfig%iindice(031002)))
@@ -4779,7 +4936,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
 
   IF (lhook) CALL Dr_Hook('CrIS',1,zhook_handle)
 
-END SUBROUTINE Cris 
+END SUBROUTINE Cris
 
 !**************************************************************************************************
 ! Subroutine/Function | Ssmis
@@ -4787,9 +4944,9 @@ END SUBROUTINE Cris
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 01/03/2007
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/07/2009 F. Guillaume : obs selection changed
 !           14/08/2009 F. Guillaume : remise en forme de la subroutine
 !**************************************************************************************************
@@ -4838,7 +4995,7 @@ SUBROUTINE Ssmis(kobs,kw,kel,kfic,tconfig,iterr)
     ELSE
       iterr(4) = iterr(4) + 1
       CYCLE
-    ENDIF  
+    ENDIF
 
 ! - selection des observations en FOV et SCANLINE
     IF (.NOT.(SelSclAndFov(iscl,ifov,ts_ssmis(sid_prov)%t_select))) THEN
@@ -4914,9 +5071,9 @@ END SUBROUTINE Ssmis
 ! Author              | Ch. Desportes
 ! Creation Date       | 2009
 !--------------------------------------------------------------------------------------------------
-! Description :  
+! Description :
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           01/05/2010 C. Payan : cy36t2/cy37 adaptation
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           28/02/2011 C. Payan : aeolus personal branch in 36t1 merged to 37t1
@@ -5139,7 +5296,7 @@ INTEGER(KIND=JPIM)                 :: subsequence_number
 !INTEGER(KIND=JPIM)                 :: total_bufr_size
 INTEGER(KIND=JPIM)                 :: start,delta
 
-! indices to scroll the data 
+! indices to scroll the data
 !INTEGER(KIND=JPIM)                 :: iclass
 !INTEGER(KIND=JPIM)                 :: jmeas
 !INTEGER(KIND=JPIM)                 :: ichan
@@ -5185,7 +5342,7 @@ character(len= 64)                 :: productname
 logical,save :: LLfirst_time = .TRUE.
 
 ! subroutine arguments (in bufr2odb_aeolus)
-!INTEGER(KIND=JPIM),intent(inout)    :: h 
+!INTEGER(KIND=JPIM),intent(inout)    :: h
 !INTEGER(KIND=JPIM),intent(inout)    :: message_number
 !INTEGER(KIND=JPIM),intent(inout)    :: kerr
 INTEGER(KIND=JPIM)                   :: kmodlev
@@ -5229,7 +5386,7 @@ number_of_model_level = kmodlev+1
 
   number_of_subsets=ksup(6) !ksup(6)>0 has been checked in ExpandBufrFile
   !if (Ktdlst(1) .ne. 001007) go to 100  ! controle du type de codage TOCH:
-  !migration dans ControlBufrType modif 
+  !migration dans ControlBufrType modif
 
 
   ! allocate
@@ -5256,7 +5413,7 @@ number_of_model_level = kmodlev+1
 
   ! dimension: number of subsets * (NCHANNEL * B_MEAS_MAXNUMBER * (NPROFILE+1))
   !            - (NPROFILE+1) --> to keep upper boundary
-  !            - we don't know delayed replication yet, so allow maximum 
+  !            - we don't know delayed replication yet, so allow maximum
   !            - ODB_put only actual data --> number of subsets * ( NCHANNEL * number_of_measurements * (NPROFILE+1) )
   if (.not. allocated(aeolus_1b)) then
     nrows_aeolus_1b = TREF_FICOBS(kfic)%nbsubset * (NCHANNEL * B_MEAS_MAXNUMBER * (NPROFILE+1))
@@ -5276,7 +5433,7 @@ number_of_model_level = kmodlev+1
     aeolus_auxmet=rabso
     aeolus_auxmet_offset=0 !nrows_aeolus_auxmet
   endif
- 
+
   ! dimension: number of subsets * (NCHANNEL * (NCLASS_2B+1) * NPROFILE)
   !            - original L1B + 5x L2B classification
   if (.not. allocated(aeolus_2b)) then
@@ -5294,7 +5451,7 @@ number_of_model_level = kmodlev+1
 
   ! Loop number of subsets
   !     ------------------------
-  
+
   icall=icall+1 !TORM
   print*,"TOPT avant subset loop:",icall !TORM
   print*,"TOPT ksup(6)",ksup(6),"ksec3(1)",ksec3(3),"number_of_subsets=",number_of_subsets !TORM
@@ -5305,10 +5462,10 @@ number_of_model_level = kmodlev+1
 
   !iret=0
   !call bubox(j,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
-  ! & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,iret) 
+  ! & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,iret)
   !if(iret /= 0) then
   !  print*,'**ERROR aeolus : bubox error=', iret
-  !  STOP 1 
+  !  STOP 1
   !endif
 
 
@@ -5330,7 +5487,7 @@ number_of_model_level = kmodlev+1
     endif
 ! ----------------------------
 ! 3.2 fetch header elements
-    
+
 ! controle date
     if (ANY(values(j*kel+6:j*kel+11) == rabsi) .or. &
         & .not.(VerifDate(INT(values(j*kel+6:j*kel+11))))) then
@@ -5338,17 +5495,17 @@ number_of_model_level = kmodlev+1
       CALL Abor1('') !TORM
       cycle subset
     endif
-    
+
 ! controle lat/lon
     rlat_dem=values(j*kel+13)
     rlon_dem=values(j*kel+14)
     if ((ABS(rlat_dem) > 90._jprb).or.(ABS(rlon_dem) > 180._jprb)) then
-      iterr(5)=iterr(5)+1 
+      iterr(5)=iterr(5)+1
       CALL Abor1('') !TORM
       cycle subset
     endif
 
-! DEM altitude    
+! DEM altitude
     ralt_dem=values(j*kel+15)
 
 ! productname
@@ -5381,8 +5538,8 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 
     ! fetch some calibration elements
     start=B_OBS_CC_START(1)
-    
-    if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(8)) then 
+
+    if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(8)) then
        print*,'aeolus: obs scale calibration/characterization section not found in subset=',j+1
        iterr(10) = iterr(10) + 1
        CALL Abor1('') !TORM
@@ -5411,7 +5568,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
     enddo
     rlaser_wavlen            = values(j*kel +B_obs_cc_idx(1))
 
-    rmie_error_quantifier(1) = values(j*kel +B_obs_cc_idx(2))   ! triple for Mie 
+    rmie_error_quantifier(1) = values(j*kel +B_obs_cc_idx(2))   ! triple for Mie
     rmie_error_quantifier(2) = values(j*kel +B_obs_cc_idx(2)+1)
     rmie_error_quantifier(3) = values(j*kel +B_obs_cc_idx(2)+2)
 
@@ -5430,7 +5587,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 
 ! 4.0.1 ground wind detection
        start=B_OBS_GWD_START(1)
-       if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(4)) then 
+       if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(4)) then
           print*,'aeolus: obs scale ground wind section not found / jchan=',jchan
           iterr(10) = iterr(10) + 1
           CALL Abor1('') !TORM
@@ -5483,7 +5640,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
        ! fetch values
        icalibration_valid(jchan) = values(j*kel +B_obs_cc_idx(4))
 
-       do iarray=1,NFREQUENCY_STEP 
+       do iarray=1,NFREQUENCY_STEP
           rfrequency_offset(jchan,iarray)       = values(j*kel +B_obs_cc_idx(5) +(iarray-1)*B_OBS_CC_LENGTH)
           rmeas_response(jchan,iarray)          = values(j*kel +B_obs_cc_idx(6) +(iarray-1)*B_OBS_CC_LENGTH)
           rmeas_response_err(jchan,iarray)      = values(j*kel +B_obs_cc_idx(7) +(iarray-1)*B_OBS_CC_LENGTH)
@@ -5502,11 +5659,11 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! ----------------------------
 ! 4.1 calculate indices / obs scale
 
-! 4.1.1 geolocation 
+! 4.1.1 geolocation
 
           ! find section
           start=B_OBS_GEO_START(1)
-          if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(2)) then 
+          if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(2)) then
              print*,'aeolus: obs scale geolocation section not found / jchan=',jchan,' jlev=',jlev
              iterr(10) = iterr(10) + 1
              CALL Abor1('')
@@ -5514,7 +5671,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
           endif
           ! fetch channel --> sensor
           start=B_OBS_GEO_START(jchan+1)
-          if(ktdexp(start) /= B_DESC_CHAN) then 
+          if(ktdexp(start) /= B_DESC_CHAN) then
              print*,'aeolus: obs scale geolocation channel not found / jchan=',jchan,' jlev=',jlev
              iterr(10) = iterr(10) + 1
              CALL Abor1('')
@@ -5548,11 +5705,11 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
             iterr(10) = iterr(10) + 1
             CALL Abor1('')
           endif
-!print*,"TOPT ibin_value=",ibin_value !TORM          
+!print*,"TOPT ibin_value=",ibin_value !TORM
           rheight    = values(j*kel +B_obs_geo_idx(3))
           razimuth   = values(j*kel +B_obs_geo_idx(4))
 
-! exclude top boundary for obs scale tables          
+! exclude top boundary for obs scale tables
           if (ibin_value >= 1 .and. ibin_value <= NPROFILE) then
 
 ! 4.1.2 wind velocity error estimate
@@ -5560,7 +5717,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 
 ! find section
              start=B_OBS_PCD_START(1)
-             if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(3)) then 
+             if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(3)) then
                 print*,'** ERROR aeolus: obs scale product confidence section not found',&
                        ' / jchan=',jchan,' jlev=',jlev
                 iterr(10) = iterr(10) + 1
@@ -5570,7 +5727,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! calculate indices ! here we are skipping the first subsection relative to "bin index"=0 !TOCH
              !start=B_OBS_PCD_START(jchan+1) + 1 + (ibin_value-1) * B_OBS_PCD_LENGTH
              start=B_OBS_PCD_START(jchan+1) + 1 + ibin_value * B_OBS_PCD_LENGTH
-!if(j==0) print*,"TOPT pcd start=",start,"adm_height_bin_index=",values(j*kel +start)      !TORM        
+!if(j==0) print*,"TOPT pcd start=",start,"adm_height_bin_index=",values(j*kel +start)      !TORM
 !             delta=B_OBS_PCD_LENGTH -1 !delta=2
 !TORM             B_obs_pcd_idx = 0
              B_obs_pcd_idx = (/start+2/) !TOPR
@@ -5591,13 +5748,13 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
              enddo
 ! fetch los velocity error
              rlos_error = values(j*kel +B_obs_pcd_idx(1))
-            
-             
+
+
 ! 4.1.3 wind velocity
 
 ! find section
              start=B_OBS_WV_START(1) !TOPR
-             if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(7)) then 
+             if(ktdexp(start) /= B_DESC_DATA .or. values(j*kel +start) /= B_CODE_DATA(7)) then
                 print*,'** ERROR aeolus: obs scale wind velocity section not found',&
                        ' / jchan=',jchan,' jlev=',jlev
                 iterr(10) = iterr(10) + 1
@@ -5643,7 +5800,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
                    rlos_error = RABSO
                    rheight    = RABSO
                 endif
-                
+
 ! ----------------------------
 ! 5.1 Create hdr
                 kobs=kobs+1
@@ -5679,14 +5836,14 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! --> subsequence_number
 !                        hdr(iobs,i_subseqno )  = subsequence_number
 ! <<<< END TODO:
-                
+
 ! ----------------------------
-! 5.2 Create body                
+! 5.2 Create body
                 kw=kw+1
                 ZWAGON(kw,1)=187 ! varno
                 rheight_above_geoid=-nabso
                 if (rheight/=-nabso .and. rgeoid_seprtn/=-nabso) then
-                  rheight_above_geoid=rheight - rgeoid_seprtn 
+                  rheight_above_geoid=rheight - rgeoid_seprtn
                 endif
                 ! Comment (DT): Init for iclass>0 in Sec 5 uses -nvind, not rvind
                 ZWAGON(kw,2)=rheight_above_geoid         ! <=> body(iobs,j_press)
@@ -5705,7 +5862,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
     do iarray=0,7
        aeolus_hdr(ibrc,idx_aeolus_hdr%l_productname_1+iarray) = transfer(productname(iarray*8+1 : (iarray+1)*8),str_real8)
     enddo
-    aeolus_hdr(ibrc,idx_aeolus_hdr%l_geoid_seprtn) = rgeoid_seprtn    
+    aeolus_hdr(ibrc,idx_aeolus_hdr%l_geoid_seprtn) = rgeoid_seprtn
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_mie_gwdhls)   = rground_wind(1)
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_mie_gwdhlswt) = rground_wind_weight(1)
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_ray_gwdhls)   = rground_wind(2)
@@ -5732,7 +5889,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv) = rref_pulse_mean_sensitivity(2)
     !aeolus_hdr(ibrc,idx_aeolus_hdr%l_dem_int_lat)  = rlat_dem ! Value already stored as lat@hdr
     !aeolus_hdr(ibrc,idx_aeolus_hdr%l_dem_int_lon)  = rlon_dem ! Value already stored as lon@hdr
-    aeolus_hdr(ibrc,idx_aeolus_hdr%l_dem_int_alt)  = ralt_dem       
+    aeolus_hdr(ibrc,idx_aeolus_hdr%l_dem_int_alt)  = ralt_dem
     ! --> aeolus_hdr_cal
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_aeolus_hdr_cal)   = aeolus_hdr_cal_offset + (ibrc-1) * NFREQUENCY_STEP
     aeolus_hdr(ibrc,idx_aeolus_hdr%l_aeolus_hdr_cal+1) = NFREQUENCY_STEP
@@ -5751,7 +5908,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
     do iarray=0,NFREQUENCY_STEP-1
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_calib_stepno) = iarray + 1
     enddo
-    ! --> Mie    
+    ! --> Mie
     do iarray=0,NFREQUENCY_STEP-1
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_frequency_offset)       = rfrequency_offset(       1, 1+iarray)
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_meas_response)          = rmeas_response(          1, 1+iarray)
@@ -5759,7 +5916,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_ref_pulse_response)     = rref_pulse_response(     1, 1+iarray)
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_ref_pulse_response_err) = rref_pulse_response_err( 1, 1+iarray)
     enddo
-    ! --> Rayleigh    
+    ! --> Rayleigh
     do iarray=0,NFREQUENCY_STEP-1
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_frequency_offset)       = rfrequency_offset(       2, 1+iarray)
        aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_meas_response)          = rmeas_response(          2, 1+iarray)
@@ -5772,7 +5929,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 !           6. process measurement scale
 ! ----------------------------
 
-! Loop measurements 
+! Loop measurements
 ! ------------------------
 
     measurements : do jmeas=1,number_of_measurements
@@ -5812,30 +5969,30 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
        ! fetch values
        ! Mie reference pulse spectrometer data
        start=B_MEAS_START + B_MEAS_MDS_START(2) + (jmeas-1) * B_MEAS_LENGTH
-       do iarray=1,NSPECTROMETER 
+       do iarray=1,NSPECTROMETER
           iy = start + iarray
           if(ktdexp(iy) /= B_meas_mds(1)) then
              write(batout,*) "** ERROR aeolus: meas Mie measurement data element not found:",B_meas_mds(1)," / jmeas=",jmeas
              CALL Abor1('')
           endif
-          rmie_ref_pulse(iarray) = values(j*kel +iy) 
+          rmie_ref_pulse(iarray) = values(j*kel +iy)
        enddo
        ! Ray A
        start=B_MEAS_START + B_MEAS_MDS_START(3) + (jmeas-1) * B_MEAS_LENGTH
-       iy = start + 1 
+       iy = start + 1
        if(ktdexp(iy) /= B_meas_mds(1)) then
           write(batout,*) "** ERROR aeolus: meas Ray A measurement data element not found:",B_meas_mds(1)," / jmeas=",jmeas
           CALL Abor1('')
        endif
-       rray_a_ref_pulse = values(j*kel +iy) 
+       rray_a_ref_pulse = values(j*kel +iy)
        ! Ray B
        start=B_MEAS_START + B_MEAS_MDS_START(4) + (jmeas-1) * B_MEAS_LENGTH
-       iy = start + 1 
+       iy = start + 1
        if(ktdexp(iy) /= B_meas_mds(1)) then
           write(batout,*) "** ERROR aeolus: meas Ray B measurement data element not found:",B_meas_mds(1)," / jmeas=",jmeas
           CALL Abor1('')
        endif
-       rray_b_ref_pulse = values(j*kel +iy) 
+       rray_b_ref_pulse = values(j*kel +iy)
        ! Mie atmospheric-measurement spectrometer data is done as "6.1.3 measurement data" because
        ! it loops over vertical levels (range bins,index jlev)
 
@@ -5852,7 +6009,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 !      ------------------------
        meas_bychannels : do jchan=1,NCHANNEL
 !         Loop through all levels + upper boundary
-!         ------------------------       
+!         ------------------------
           meas_bylevels : do jlev=1,NPROFILE+1
 
 ! ----------------------------
@@ -5861,7 +6018,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! 6.1.1 geolocation
 ! fetch channel --> sensor
              start=B_MEAS_START + B_MEAS_GEO_START(jchan+1) + (jmeas-1) * B_MEAS_LENGTH
-             if(ktdexp(start) /= B_DESC_CHAN .or. values(j*kel +start) /= B_CODE_CHAN(jchan)) then 
+             if(ktdexp(start) /= B_DESC_CHAN .or. values(j*kel +start) /= B_CODE_CHAN(jchan)) then
                 write(batout,*) "** ERROR aeolus: meas scale geolocation channel not found",&
                        " / jmeas=",jmeas," jchan=",jchan," jlev=",jlev
                 CALL Abor1('')
@@ -5888,8 +6045,8 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
              enddo
 
 ! 6.1.2 product confidence
-             if (jchan == 1) then ! channel independant 
-! fetch scattering_ratio 
+             if (jchan == 1) then ! channel independant
+! fetch scattering_ratio
                 start=B_MEAS_START + B_MEAS_PCD_START(1) + (jmeas-1) * B_MEAS_LENGTH + (jlev-1) * B_MEAS_PCD_LENGTH + 10
                 B_meas_pcd_idx(1) =  start
 !TORM                do ix=1,size(B_meas_pcd)
@@ -5959,14 +6116,14 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! as it loops through the layers, +1 is added to "start" (compared to the beginning of the section of channel)
 ! "start" is the number line of the "ADM HEIGHT BIN INDEX" field
                 start=B_MEAS_START + B_MEAS_MDS_START(5) + 1 + (jmeas-1) * B_MEAS_LENGTH + (jlev-1) * B_MEAS_MDS_LENGTH
-                do iarray=1,NSPECTROMETER 
+                do iarray=1,NSPECTROMETER
                    iy = start + iarray
                    if(ktdexp(iy) /= B_meas_mds(2)) then
                       write(batout,*) "** ERROR aeolus: meas Mie meas data element not found:",B_meas_mds(2),&
                              " / jmeas=",jmeas," jlev=",jlev
                       CALL Abor1('')
                    endif
-                   rmie_data(iarray) = values(j*kel +iy) 
+                   rmie_data(iarray) = values(j*kel +iy)
                 enddo
              endif
 
@@ -5984,7 +6141,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
                           " / jmeas=",jmeas," jlev=",jlev
                    CALL Abor1('')
                 endif
-                rmie_useful_signal = values(j*kel +iy) 
+                rmie_useful_signal = values(j*kel +iy)
              elseif (jchan == 2) then ! Rayleigh
 ! as it loops through the layers, +1 is added to "start" (compared to the beginning of the section of channel)
 ! "start" is the number line of the "ADM HEIGHT BIN INDEX" field
@@ -5996,7 +6153,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
                           " / jmeas=",jmeas," jlev=",jlev
                    CALL Abor1('')
                 endif
-                rray_a_useful_signal = values(j*kel +iy) 
+                rray_a_useful_signal = values(j*kel +iy)
                 ! rayleigh b
                 iy = start + 5
                 if (ktdexp(iy) /= B_meas_us(1)) then
@@ -6004,7 +6161,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
                           " / jmeas=",jmeas," jlev=",jlev
                    CALL Abor1('')
                 endif
-                rray_b_useful_signal = values(j*kel +iy) 
+                rray_b_useful_signal = values(j*kel +iy)
              endif
 
 ! 6.1.5 to 6.1.8  Not used
@@ -6077,7 +6234,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
 ! 7.2 L2B processor results
 
 !   Loop receiver channels (Mie, Rayleigh)
-!   ------------------------    
+!   ------------------------
     do jchan=1,NCHANNEL
 
 
@@ -6095,7 +6252,7 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
              aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_bin2b)       = jlev
              aeolus_2b(iaeolus_2b,idx_aeolus_2b%m_hlos_method) = jclass
 
-!         end: loop of classifications             
+!         end: loop of classifications
           enddo
 
 !      end: loop of levels
@@ -6109,10 +6266,10 @@ if (j==0) print*,"TOPT values(jk+17)=",values(j*kel +17), & !TORM
   enddo subset
 
   print*,"TOPT apres subset loop:",icall !TORM
-  print*,"TOPT kobs=",kobs,"kw=",kw,"ibrc=",ibrc,"icalib=",icalib !TORM 
+  print*,"TOPT kobs=",kobs,"kw=",kw,"ibrc=",ibrc,"icalib=",icalib !TORM
 
 write(BATOUT,*) !TOCH
-write(BATOUT,'(a39,i8)') '*** AEOLUS Nb d''obs selectionnees : ',kobs-iobs0 !TOCH 
+write(BATOUT,'(a39,i8)') '*** AEOLUS Nb d''obs selectionnees : ',kobs-iobs0 !TOCH
 
 IF (lhook) CALL DR_HOOK('AEOLUS',1,zhook_handle)
 
@@ -6126,7 +6283,7 @@ END SUBROUTINE Aeolus
 !--------------------------------------------------------------------------------------------------
 ! Description : for synop template 307080, 081, 086, 090, 083, 082
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_1(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6138,27 +6295,30 @@ SUBROUTINE Synop_1(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(2,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship,l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_1',0,zhook_handle)
 
 ! - boucle sur les subsets
   DO j=0, ksup(6)-1
 
-    iobs0  = kobs
-    iw0    = kw
-    l_ship = .FALSE.
+    iobs0     = kobs
+    iw0       = kw
+    l_ship    = .FALSE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
 
 ! - calcul des sauts
     jump(1,1) = (NINT(values(j*kel+tconfig%iindice(031001)))-1) * tconfig%ioffset(1)
     jump(1,2) = jump(1,1)
-    jump(2,1) = (NINT(values(j*kel+tconfig%icheck(1)+jump(1,2)))-1) * tconfig%ioffset(2)
+    IF (tconfig%icheck(1) /= -1) THEN
+      jump(2,1) = (NINT(values(j*kel+tconfig%icheck(1)+jump(1,2)))-1) * tconfig%ioffset(2)
+    ENDIF
     jump(2,2) = jump(1,2) + jump(2,1)
     iter_rr   = tconfig%icheck(2)
-    
+
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(2,2),0,jump(2,2),0,jump(2,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(2,2),0,jump(2,2),0,jump(2,2),iter_rr,l_ship,l_radome)
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6180,7 +6340,7 @@ END SUBROUTINE Synop_1
 !--------------------------------------------------------------------------------------------------
 ! Description : for synop template 308009
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_2(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6192,7 +6352,7 @@ SUBROUTINE Synop_2(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(1,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_2',0,zhook_handle)
 
@@ -6202,6 +6362,7 @@ SUBROUTINE Synop_2(kobs,kw,kel,kfic,tconfig,iterr)
     iobs0  = kobs
     iw0    = kw
     l_ship = .TRUE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
 
 ! - calcul des sauts
@@ -6210,7 +6371,7 @@ SUBROUTINE Synop_2(kobs,kw,kel,kfic,tconfig,iterr)
     iter_rr   = tconfig%icheck(1)
 
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,jump(1,2),jump(1,2),0,jump(1,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,jump(1,2),jump(1,2),0,jump(1,2),iter_rr,l_ship,l_radome)
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6232,7 +6393,7 @@ END SUBROUTINE Synop_2
 !--------------------------------------------------------------------------------------------------
 ! Description : for synop template 307084
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_3(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6244,7 +6405,7 @@ SUBROUTINE Synop_3(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(3,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_3',0,zhook_handle)
 
@@ -6254,6 +6415,7 @@ SUBROUTINE Synop_3(kobs,kw,kel,kfic,tconfig,iterr)
     iobs0  = kobs
     iw0    = kw
     l_ship = .FALSE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
 
 ! - calcul des sauts
@@ -6264,9 +6426,9 @@ SUBROUTINE Synop_3(kobs,kw,kel,kfic,tconfig,iterr)
     jump(3,1) = (NINT(values(j*kel+tconfig%icheck(2)+jump(2,2)))-1) * tconfig%ioffset(3)
     jump(3,2) = jump(2,2) + jump(3,1)
     iter_rr   = tconfig%icheck(3)
-    
+
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(2,2),0,jump(3,2),0,jump(3,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(2,2),0,jump(3,2),0,jump(3,2),iter_rr,l_ship,l_radome)
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6286,9 +6448,9 @@ END SUBROUTINE Synop_3
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 05/05/2011
 !--------------------------------------------------------------------------------------------------
-! Description : for synop template 307079 
+! Description : for synop template 307079
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_4(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6300,7 +6462,7 @@ SUBROUTINE Synop_4(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(7,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_4',0,zhook_handle)
 
@@ -6310,6 +6472,7 @@ SUBROUTINE Synop_4(kobs,kw,kel,kfic,tconfig,iterr)
     iobs0  = kobs
     iw0    = kw
     l_ship = .FALSE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
 
 ! - calcul des sauts
@@ -6331,7 +6494,7 @@ SUBROUTINE Synop_4(kobs,kw,kel,kfic,tconfig,iterr)
     iter_rr   = tconfig%icheck(7)
 
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(4,2),jump(6,2),jump(7,2),0,jump(7,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(4,2),jump(6,2),jump(7,2),0,jump(7,2),iter_rr,l_ship,l_radome)
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6353,30 +6516,31 @@ END SUBROUTINE Synop_4
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 05/05/2011
 !--------------------------------------------------------------------------------------------------
-! Description : for synop template 307096 
+! Description : for synop template 307096
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :  12/02/2014 F. Guillaume : bugfix adressage des descripteurs
 !**************************************************************************************************
 SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
-  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: iobs0, j, iw0
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(14,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_5',0,zhook_handle)
 
 ! - boucle sur les subsets
   DO j=0, ksup(6)-1
 
-    iobs0  = kobs
-    iw0    = kw
-    l_ship = .FALSE.
+    iobs0     = kobs
+    iw0       = kw
+    l_ship    = .FALSE.
+    l_radome  = .TRUE.
     jump(:,:) = 0
 
 ! - calcul des sauts
@@ -6385,10 +6549,13 @@ SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
     jump(2,1)  = (NINT(values(j*kel+tconfig%icheck(1)+jump(1,2)))-1) * tconfig%ioffset(2)
     jump(2,2)  = jump(1,2) + jump(2,1)
     jump(3,1)  = (NINT(values(j*kel+tconfig%icheck(2)+jump(2,2)))-1) * tconfig%ioffset(3)
+    IF (NINT(values(j*kel+tconfig%icheck(2)+jump(2,2))) /= 0) tconfig%iindice(022043) = tconfig%icheck(15)
     jump(3,2)  = jump(2,2) + jump(3,1)
     jump(4,1)  = (NINT(values(j*kel+tconfig%icheck(3)+jump(3,2)))-1) * tconfig%ioffset(4)
+    IF (NINT(values(j*kel+tconfig%icheck(3)+jump(3,2))) /= 0) tconfig%iindice(013013) = tconfig%icheck(16)
     jump(4,2)  = jump(3,2) + jump(4,1)
     jump(5,1)  = (NINT(values(j*kel+tconfig%icheck(4)+jump(4,2)))-1) * tconfig%ioffset(5)
+    IF (NINT(values(j*kel+tconfig%icheck(4)+jump(4,2))) /= 0) tconfig%iindice(020010) = tconfig%icheck(17)
     jump(5,2)  = jump(4,2) + jump(5,1)
     jump(6,1)  = (NINT(values(j*kel+tconfig%icheck(5)+jump(5,2)))-1) * tconfig%ioffset(6)
     jump(6,2)  = jump(5,2) + jump(6,1)
@@ -6408,10 +6575,23 @@ SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
     jump(13,2) = jump(12,2) + jump(13,1)
     jump(14,1) = (NINT(values(j*kel+tconfig%icheck(13)+jump(13,2)))-1) * tconfig%ioffset(14)
     jump(14,2) = jump(13,2) + jump(14,1)
+    IF (NINT(values(j*kel+tconfig%icheck(13)+jump(13,2))) /= 0) THEN
+      tconfig%iindice(013011) = tconfig%icheck(18)
+      tconfig%iindice(004024) = tconfig%icheck(19)
+      tconfig%icheck(14)     = 5
+    ENDIF
     iter_rr    = tconfig%icheck(14)
 
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(3,2),jump(2,2),jump(13,2),jump(4,2),jump(13,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(3,2),jump(2,2),jump(13,2),jump(4,2),jump(13,2),iter_rr,l_ship,l_radome)
+
+! reinit de certaines valeurs dans tconfig (pas beau... mais)
+    tconfig%iindice(022043) = -1
+    tconfig%iindice(013013) = -1
+    tconfig%iindice(020010) = -1
+    tconfig%iindice(013011) = -1
+    tconfig%iindice(004024) = -1
+    tconfig%icheck(14)      = -1
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6431,9 +6611,9 @@ END SUBROUTINE Synop_5
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 05/05/2011
 !--------------------------------------------------------------------------------------------------
-! Description : for synop template 307091 
+! Description : for synop template 307091
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_6(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6445,7 +6625,7 @@ SUBROUTINE Synop_6(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(9,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_6',0,zhook_handle)
 
@@ -6455,8 +6635,9 @@ SUBROUTINE Synop_6(kobs,kw,kel,kfic,tconfig,iterr)
     iobs0  = kobs
     iw0    = kw
     l_ship = .FALSE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
-    
+
 ! - calcul des sauts
     jump(1,1) = (NINT(values(j*kel+tconfig%iindice(031000)))-1) * tconfig%ioffset(1)
     jump(1,2) = jump(1,1)
@@ -6479,7 +6660,7 @@ SUBROUTINE Synop_6(kobs,kw,kel,kfic,tconfig,iterr)
     jump(8,2) = jump(7,2) + jump(8,1)
     jump(9,1) = (NINT(values(j*kel+tconfig%icheck(8)+jump(8,2)))-1) * tconfig%ioffset(9)
     jump(9,2) = jump(8,2) + jump(9,1)
-    IF (NINT(values(j*kel+tconfig%icheck(8)+jump(8,2))) /= 0) THEN 
+    IF (NINT(values(j*kel+tconfig%icheck(8)+jump(8,2))) /= 0) THEN
       tconfig%iindice(013011) = tconfig%icheck(13)
       tconfig%iindice(004024) = tconfig%icheck(14)
       tconfig%icheck(9)       = 1
@@ -6487,7 +6668,7 @@ SUBROUTINE Synop_6(kobs,kw,kel,kfic,tconfig,iterr)
     iter_rr   = tconfig%icheck(9)
 
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(3,2),jump(2,2),jump(8,2),jump(4,2),jump(8,2),iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(3,2),jump(2,2),jump(8,2),jump(4,2),jump(8,2),iter_rr,l_ship,l_radome)
 
 ! reinit de certaines valeurs dans tconfig (pas beau... mais)
     tconfig%iindice(022043) = -1
@@ -6517,7 +6698,7 @@ END SUBROUTINE Synop_6
 !--------------------------------------------------------------------------------------------------
 ! Description : for synop template 308004
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Synop_7(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6529,7 +6710,7 @@ SUBROUTINE Synop_7(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iter_rr
   INTEGER(KIND=jpim),DIMENSION(1,2)                :: jump
   REAL(KIND=jprb)                                  :: zhook_handle
-  LOGICAL                                          :: l_ship
+  LOGICAL                                          :: l_ship, l_radome
 
   IF (lhook) CALL Dr_Hook('SYNOP_7',0,zhook_handle)
 
@@ -6539,6 +6720,7 @@ SUBROUTINE Synop_7(kobs,kw,kel,kfic,tconfig,iterr)
     iobs0  = kobs
     iw0    = kw
     l_ship = .TRUE.
+    l_radome  = .FALSE.
     jump(:,:) = 0
 
 ! - calcul des sauts
@@ -6554,7 +6736,7 @@ SUBROUTINE Synop_7(kobs,kw,kel,kfic,tconfig,iterr)
     tconfig%iindice(011002) = tconfig%iindice(011012)
 
 ! - appel de la subroutine de decodage principal
-    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,0,0,0,0,iter_rr,l_ship)
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,0,0,0,0,iter_rr,l_ship,l_radome)
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -6569,6 +6751,66 @@ SUBROUTINE Synop_7(kobs,kw,kel,kfic,tconfig,iterr)
 END SUBROUTINE Synop_7
 
 !**************************************************************************************************
+! Subroutine/Function | Synop_8
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 09/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : for synop template 307005
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+
+SUBROUTINE Synop_8(kobs,kw,kel,kfic,tconfig,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0, j, iw0
+  INTEGER(KIND=jpim)                               :: iter_rr
+  INTEGER(KIND=jpim),DIMENSION(1,2)                :: jump
+  REAL(KIND=jprb)                                  :: zhook_handle
+  LOGICAL                                          :: l_ship, l_radome
+
+  IF (lhook) CALL Dr_Hook('SYNOP_8',0,zhook_handle)
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+    iobs0  = kobs
+    iw0    = kw
+    l_ship = .FALSE.
+    l_radome  = .FALSE.
+    jump(:,:) = 0
+
+! - calcul des sauts
+    iter_rr   = tconfig%icheck(1)
+
+! - remapage des descripteurs
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012004)
+    tconfig%iindice(012103) = tconfig%iindice(012006)
+    tconfig%iindice(022043) = tconfig%iindice(022042)
+    tconfig%iindice(011001) = tconfig%iindice(011011)
+    tconfig%iindice(011002) = tconfig%iindice(011012)
+
+! - appel de la subroutine de decodage principal
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,0,0,0,0,iter_rr,l_ship,l_radome)
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+
+  ENDDO
+
+  IF (lhook) CALL DR_HOOK('SYNOP_8',1,zhook_handle)
+
+END SUBROUTINE Synop_8
+
+!**************************************************************************************************
 ! Subroutine/Function | Synop
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
@@ -6576,48 +6818,57 @@ END SUBROUTINE Synop_7
 !--------------------------------------------------------------------------------------------------
 ! Description : common decoding process for synop data
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           29/01/2014 suppression du code pays dans le statid (stocke dans i_pays_orig)
+!           30/01/2014 cas des plateformes sur liste (heritage oulan) + codetype radome
+!           08/04/2015 traitement particulier des radomes francais
 !**************************************************************************************************
-SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_rr,l_ship)
+SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_rr,l_ship,l_radome)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   INTEGER(kind=jpim), INTENT(IN)                   :: kel,j,iter_rr
   INTEGER(kind=jpim), INTENT(IN)                   :: jump1,jump2,jump3,jump4,jump5
-  LOGICAL, INTENT(INOUT)                           :: l_ship
+  LOGICAL, INTENT(INOUT)                           :: l_ship, l_radome
   TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: i_Prescd, i_valid, Nebul, dd, i
-  INTEGER(KIND=jpim)                               :: i_indic_omm, inddate, i_TypeSta, i_ammend, i_cod
+  INTEGER(KIND=jpim)                               :: i_indic_omm, i_pays_orig, inddate, i_TypeSta, i_ammend, i_cod
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
   REAL(KIND=jprb),DIMENSION(5,2)                   :: t_rr
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, valt, pmer, pres, Hu, ff, snow
   REAL(KIND=jprb)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh,tmer
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
-  character(len=80) :: toto
-
-#include "fcttrm.h"
+  CHARACTER(len=80)                                :: chaine
+  LOGICAL                                          :: l_synor
+  INTEGER(kind=jpim), DIMENSION(20)                :: PlatformList    ! a deplacer en variable 'module'
+  INTEGER(kind=jpim), DIMENSION(5)                 :: FrenchStates
+#include "fcttrm.func.h"
 
   IF (lhook) CALL Dr_Hook('SYNOP',0,zhook_handle)
-  
-  i_valid = 0
-  kobs = kobs + 1
+
+  i_valid            = 0
+  PlatformList(:)    = -1
+!  Origine(:) = -1
+  PlatformList(1:12) = (/1300,1400,1401,2517,6252,6254,6320,6321,10004,10007,10015,10124/)
+  FrenchStates(1:5)  = (/118,306,412,504,614/)
+!  Origine(1:8) = (/80,81,89,180,181,202,212,242/)
+  l_synor            = .FALSE.
+  kobs               = kobs + 1
 
 ! --- recuperation identifiant
   i_indic_omm = 0
+  i_pays_orig = 0
   s_ident = ""
   IF (tconfig%iindice(001001) /= -1) THEN
-    IF (values(j*kel+tconfig%iindice(001001))/=rabsi .AND. values(j*kel+tconfig%iindice(001002))/=rabsi) THEN
+    IF (values(j*kel+tconfig%iindice(001001))/=rabsi .AND. values(j*kel+tconfig%iindice(001002))/=rabsi &
+       & .AND. values(j*kel+tconfig%iindice(001001))/= 0._jprb) THEN
       i_indic_omm = NINT(values(j*kel+tconfig%iindice(001001)))*1000+NINT(values(j*kel+tconfig%iindice(001002)))
+      IF (tconfig%iindice(001101) /= -1) i_pays_orig  = NINT(values(j*kel+tconfig%iindice(001101)))
       WRITE(clsid(kobs),'(3x,i5.5)') i_Indic_Omm
     ELSEIF (values(j*kel+tconfig%iindice(001101))/=rabsi .AND. values(j*kel+tconfig%iindice(001102))/=rabsi) THEN
-      print *, NINT(values(j*kel+tconfig%iindice(001101))),NINT(values(j*kel+tconfig%iindice(001102)))
-!      print *,values(j*kel+tconfig%iindice(005001)),values(j*kel+tconfig%iindice(006001))
-      IF (NINT(values(j*kel+tconfig%iindice(001101))) /= NINT(values(j*kel+tconfig%iindice(001102)))) THEN
-        i_indic_omm = NINT(values(j*kel+tconfig%iindice(001101)))*10000+NINT(values(j*kel+tconfig%iindice(001102)))
-      ELSE
-        i_indic_omm = NINT(values(j*kel+tconfig%iindice(001102)))
-      ENDIF
+      i_pays_orig  = NINT(values(j*kel+tconfig%iindice(001101)))
+      i_indic_omm = NINT(values(j*kel+tconfig%iindice(001102)))
       WRITE(clsid(kobs),'(i8.8)') i_Indic_Omm
     ELSE
       iterr(12) = iterr(12) + 1
@@ -6633,14 +6884,37 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     ENDIF
   ENDIF
 
-!FGFG problème des plateformes
-if (tconfig%iindice(001015) /= -1) then
-toto=cvals(nint(values(j*kel+tconfig%iindice(001015)))/1000)(1:80)
-if (index(toto,'Platform') > 0 .OR. index(toto,'platform') > 0 .OR. index(toto,'PLATFORM') > 0) then
-print *, "platform in name for ",i_indic_omm, s_ident
-l_ship = .TRUE.
-endif
-endif
+!FGFG probleme des radome et synor
+  IF (l_radome) THEN
+    IF (ksec1(7) == 50) THEN
+      l_synor = .TRUE.
+      l_radome = .FALSE.
+    ELSE
+      SELECT CASE (LPacome)
+      CASE (.TRUE.)
+        IF (ANY(FrenchStates(:) .EQ. i_pays_orig) .AND. .NOT.ANY(Origine(:) .EQ. ksec1(7))) THEN
+          i_valid   = 1
+          iterr(15) = iterr(15) + 1
+        ENDIF
+      CASE (.FALSE.)
+        IF (ANY(FrenchStates(:) .EQ. i_pays_orig)) THEN
+          i_valid   = 1
+          iterr(14) = iterr(14) + 1
+        ENDIF
+      END SELECT
+    ENDIF
+  ENDIF
+
+!FGFG probleme des plateformes
+  if (tconfig%iindice(001015) /= -1) then
+    chaine = cvals(nint(values(j*kel+tconfig%iindice(001015)))/1000)(1:80)
+    if (index(chaine,'Platform') > 0 .OR. index(chaine,'platform') > 0 .OR. index(chaine,'PLATFORM') > 0) then
+      l_ship = .TRUE.
+    endif
+  endif
+  if (ANY(PlatformList(:) .EQ. i_indic_omm)) THEN
+    l_ship = .TRUE.
+  endif
 !FGFG
 
 ! --- controle lat/lon
@@ -6659,12 +6933,17 @@ endif
 ! --- recuperation et controle de la date
   t_date(:) = 0
   inddate = tconfig%iindice(004001)
-  t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
-  IF (ANY(t_date(1:5) == rabsi) .OR. &
-      & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+  IF (ANY(values(j*kel+inddate:j*kel+inddate+4) == rabsi)) THEN
     iterr(3) = iterr(3) + 1
     i_valid = 1
+  ELSE  
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
   ENDIF
+
+  IF ( .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+    iterr(3) = iterr(3) + 1
+    i_valid = 1
+  ENDIF 
 
   IF (i_valid == 0) THEN
 
@@ -6675,7 +6954,9 @@ endif
       i_TypeSta = NINT(values(j*kel+tconfig%iindice(002001)))
       IF (i_TypeSta == 0) i_cod = 14
     ENDIF
-    IF (l_ship) i_cod = i_cod + 10
+    IF (l_synor) i_cod  = 15
+    IF (l_radome) i_cod = 16
+    IF (l_ship) i_cod   = i_cod + 10
 
 ! --- recuperation de l'altitude
     valt = rabso
@@ -6696,7 +6977,8 @@ endif
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIALT) = valt
-    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+    zent(kobs,NCIRLN) = 1              ! bufrtype de type solomm
+    zentsup(kobs,1)   = i_pays_orig
 
 !FGFG impression
 !write(batout,'(A8,X,I2,X,I2,X,F9.4,X,F9.4,X,F7.1,X,I8,I6)') clsid(kobs),i_cod,i_ammend,vlat,vlon,valt, &
@@ -6717,7 +6999,7 @@ endif
       Pres = values(j*kel+tconfig%iindice(010004))
       i_Prescd = 1
     ELSE
-      iterr(10) = iterr(10) + 1
+      iterr(13) = iterr(13) + 1
     ENDIF
 !FGFG
 !print *, "pres : ",j*kel+tconfig%iindice(010004)," = ",Pres
@@ -6730,33 +7012,35 @@ endif
           i_Prescd = 2
         CASE (70000)
           i_Prescd = 3
+        CASE (90000)
+          i_Prescd = 9
+        CASE (100000)
+          i_Prescd = 10
         CASE (50000)
           i_Prescd = 11
         CASE (92500)
           i_Prescd = 12
-        CASE (100000)
-          i_Prescd = 10
         END SELECT
       ENDIF
 !FGFG
 !print *, "nive : ",j*kel+tconfig%iindice(007004)," = ",i_prescd
 !FGFG
     ENDIF
-    
+
     zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
 
     SELECT CASE (l_ship)
     CASE (.TRUE.)
       IF (Pmer /= rabso) THEN
         kw = kw + 1
-        zwagon(kw,1) = 3
+        zwagon(kw,1) = 1
         zwagon(kw,2) = -Pmer
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
       ELSE IF (valt /= rabso .AND. Pres /= rabso) THEN
         kw = kw + 1
-        zwagon(kw,1) = 3
+        zwagon(kw,1) = 1
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = valt * RG
@@ -6783,7 +7067,7 @@ endif
         zwagon(kw,1) = 1
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
         zwagon(kw,3) = rabso
-        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009))
+        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
         zwagon(kw,5) = 2048
       ENDIF
     END SELECT
@@ -6795,7 +7079,7 @@ endif
       T2m = values(j*kel+tconfig%iindice(012101))
       kw = kw + 1
       zwagon(kw,1) = 39
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = 2048
@@ -6810,7 +7094,7 @@ endif
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100._jprb * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = 58
@@ -6834,21 +7118,23 @@ endif
         zwagon(kw,5) = 2048
       ENDIF
     ENDIF
-    
+
 ! --- recuperation et controle de nebulosite totale
-    Nebul = nabso
-    IF (values(j*kel+tconfig%iindice(020010)+jump4) /=rabsi) THEN
-      Nebul = NINT(values(j*kel+tconfig%iindice(020010)+jump4))
-      kw = kw + 1
-      zwagon(kw,1) = 91
-      zwagon(kw,2) = Pres
-      zwagon(kw,3) = rabso
-      zwagon(kw,4) = Nebul
-      zwagon(kw,5) = 2048
-    ENDIF
+    IF (tconfig%iindice(020010) /= -1) THEN
+      Nebul = nabso
+      IF (values(j*kel+tconfig%iindice(020010)+jump4) /=rabsi) THEN
+        Nebul = NINT(values(j*kel+tconfig%iindice(020010)+jump4))
+        kw = kw + 1
+        zwagon(kw,1) = 91
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = Nebul
+        zwagon(kw,5) = 2048
+      ENDIF
 !FGFG
 !print *, "Neb : ",j*kel+tconfig%iindice(020010)+jump4," = ",Nebul
 !FGFG
+    ENDIF
 
 ! --- recuperation et controle de DD et FF
     dd = nabso
@@ -6885,7 +7171,7 @@ endif
 !print *, "snow : ",j*kel+tconfig%iindice(013013)+jump1," = ",snow
 !FGFG
     ENDIF
-    
+
 ! --- recuperation et controle de Tmer
     IF (tconfig%iindice(022043) /= -1) THEN
       tmer = rabso
@@ -6903,7 +7189,7 @@ endif
 !print *, "tmer : ",j*kel+tconfig%iindice(022043)+jump2," = ",tmer
 !FGFG
     ENDIF
-    
+
 ! --- recuperation et controle des precipitations (6 3 12 24 hh)
     t_rr(:,:) = rabsi
     IF (tconfig%iindice(013023) /= -1) THEN
@@ -6933,7 +7219,7 @@ endif
         CASE (-60)
           t_rr(5,2) = ABS(NINT(values(j*kel+tconfig%iindice(004024)+jump5+i*2)))*60.
           t_rr(5,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
-        CASE (0:)
+        CASE (0)
           iterr(11) = iterr(11) + 1
           print *, "incorrect Time period for RR rejected : ",clsid(kobs)(1:8), &
                  & NINT(values(j*kel+tconfig%iindice(004024)+jump5+i*2))
@@ -6972,7 +7258,10 @@ END SUBROUTINE Synop
 !--------------------------------------------------------------------------------------------------
 ! Description : acar data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           02/12/2013 F. Guillaume : add seconds to observation date
+!           27/05/2015 F. Guillaume : add flight number as statid when identification is missing
+!           25/08/2015 F. Guillaume : delete <NULL> characters in s_ident
 !**************************************************************************************************
 SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -6985,7 +7274,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_trans_system
-  INTEGER(KIND=jpim)                               :: i_ammend, iden_len, iflag
+  INTEGER(KIND=jpim)                               :: i_ammend, iden_len, iflag, ichar0
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
@@ -7009,13 +7298,14 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation et controle de la date
     t_date(:) = 0
     inddate = tconfig%iindice(004001)
+    IF (values(j*kel+inddate+5) /= RABSI) t_date(6) = values(j*kel+inddate+5)
     t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
     IF (ANY(t_date(1:5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de la pression ou de l'altitude
     Pres = rabso
     IF (values(j*kel+tconfig%iindice(007004)) /= rabsi) THEN
@@ -7024,11 +7314,14 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
     ELSE IF (values(j*kel+tconfig%iindice(010070)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010070))
       iflag = 4111
+    ELSE IF (values(j*kel+tconfig%iindice(007010)) /= rabsi) THEN
+       Pres = values(j*kel+tconfig%iindice(007010))
+       iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
-    
+
 ! --- recuperation phase de vol
     i_phase_vol = 7
     IF (values(j*kel+tconfig%iindice(008004)) /= rabsi) THEN
@@ -7037,7 +7330,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
         i_phase_vol = NINT(values(j*kel+tconfig%iindice(008004)))
       END SELECT
     ENDIF
-    
+
 ! --- recuperation systeme de retransmission
     i_trans_system = 7
     IF (values(j*kel+tconfig%iindice(002062)) /= rabsi) THEN
@@ -7049,15 +7342,21 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
     IF (tconfig%iindice(001008) /= rabsi) THEN
       iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001008))),1000)
       s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001008)))/1000)(1:MIN(iden_len,8))
+    ELSE
+      iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001006))),1000)
+      s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000)(1:MIN(iden_len,8))
     ENDIF
+    ichar0 = index(s_ident,ACHAR(0))
+    IF (ichar0 > 0) s_ident(ichar0:8) = REPEAT(" ",(8 - ichar0 + 1))
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0   = kw
-  
+
     zent(kobs,NCIOTP) = 2
+    zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_trans_system + 145
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -7073,7 +7372,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
       T2m = values(j*kel+tconfig%iindice(012001))
       kw = kw + 1
       zwagon(kw,1) = 2
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = iflag
@@ -7099,7 +7398,7 @@ SUBROUTINE Acar(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(7) = iterr(7) + 1
       kobs = kobs - 1
     ENDIF
-    
+
   ENDDO
 
   IF (lhook) CALL Dr_Hook('ACAR',1,zhook_handle)
@@ -7114,7 +7413,9 @@ END SUBROUTINE Acar
 !--------------------------------------------------------------------------------------------------
 ! Description : amdar data Bufr to bator converter TO BE FINALISED
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           02/12/2013 F. Guillaume : add altitude datum in ZENT
+!           25/08/2015 F. Guillaume : delete <NULL> characters in s_ident
 !**************************************************************************************************
 SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7127,7 +7428,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_navi_system, iden_len, iflag
-  INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu, ichar0
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
@@ -7157,17 +7458,17 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de l'altitude
     Pres = rabso
     IF (values(j*kel+tconfig%iindice(007002)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(007002))
-      iflag = 9999
+      iflag = 4096
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
-    
+
 ! --- recuperation phase de vol
     i_phase_vol = 7
     IF (values(j*kel+tconfig%iindice(008004)) /= rabsi) THEN
@@ -7176,7 +7477,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
         i_phase_vol = NINT(values(j*kel+tconfig%iindice(008004)))
       END SELECT
     ENDIF
-    
+
 ! --- recuperation systeme de navigation
     i_navi_system = 7
     IF (values(j*kel+tconfig%iindice(002061)) /= rabsi) THEN
@@ -7189,20 +7490,24 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
       iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001006))),1000)
       s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000)(1:MIN(iden_len,8))
     ENDIF
+    ichar0 = index(s_ident,ACHAR(0))
+    IF (ichar0 > 0) s_ident(ichar0:8) = REPEAT(" ",(8 - ichar0 + 1))
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0   = kw
-  
+
     zent(kobs,NCIOTP) = 2
     zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 144
+    zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Pres
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
@@ -7213,7 +7518,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
       T2m = values(j*kel+tconfig%iindice(012192))
       kw = kw + 1
       zwagon(kw,1) = 2
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = iflag
@@ -7221,10 +7526,14 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
     IF (values(j*kel+tconfig%iindice(012194))/=rabsi) THEN
       Td  = values(j*kel+tconfig%iindice(012194))
     ENDIF
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
 
 ! --- calcul de l'humidite relative
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = 29
@@ -7254,7 +7563,7 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(7) = iterr(7) + 1
       kobs = kobs - 1
     ENDIF
-    
+
   ENDDO
 
   IF (lhook) CALL Dr_Hook('AMDAR',1,zhook_handle)
@@ -7269,7 +7578,9 @@ END SUBROUTINE amdar
 !--------------------------------------------------------------------------------------------------
 ! Description : airep data Bufr to bator converter TO BE FINALISED
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           02/12/2013 F. Guillaume : add altitude datum in ZENT
+!           25/08/2015 F. Guillaume : delete <NULL> characters in s_ident
 !**************************************************************************************************
 SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7282,7 +7593,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
   INTEGER(KIND=jpim)                               :: i_phase_vol, i_navi_system, iden_len, iflag
-  INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu, ichar0
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
@@ -7312,17 +7623,17 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de l'altitude
     Pres = rabso
     IF (values(j*kel+tconfig%iindice(007002)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(007002))
-      iflag = 9999
+      iflag = 4096
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
-    
+
 ! --- recuperation phase de vol
     i_phase_vol = 7
     IF (values(j*kel+tconfig%iindice(008004)) /= rabsi) THEN
@@ -7331,7 +7642,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
         i_phase_vol = NINT(values(j*kel+tconfig%iindice(008004)))
       END SELECT
     ENDIF
-    
+
 ! --- recuperation systeme de navigation
     i_navi_system = 7
     IF (values(j*kel+tconfig%iindice(002061)) /= rabsi) THEN
@@ -7344,42 +7655,51 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
       iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001006))),1000)
       s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000)(1:MIN(iden_len,8))
     ENDIF
+    ichar0 = index(s_ident,ACHAR(0))
+    IF (ichar0 > 0) s_ident(ichar0:8) = REPEAT(" ",(8 - ichar0 + 1))
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0   = kw
-  
+
     zent(kobs,NCIOTP) = 2
     zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 141
+    zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Pres
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
 ! --- recuperation et controle de T et TD
     T2m = rabso
-    Td  = rabso
     IF (values(j*kel+tconfig%iindice(012192))/=rabsi) THEN
       T2m = values(j*kel+tconfig%iindice(012192))
       kw = kw + 1
       zwagon(kw,1) = 2
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = iflag
     ENDIF
+
+    Td  = rabso
     IF (values(j*kel+tconfig%iindice(012194))/=rabsi) THEN
       Td  = values(j*kel+tconfig%iindice(012194))
     ENDIF
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
 
 ! --- calcul de l'humidite relative
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = 29
@@ -7409,7 +7729,7 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(7) = iterr(7) + 1
       kobs = kobs - 1
     ENDIF
-    
+
   ENDDO
 
   IF (lhook) CALL Dr_Hook('AIREP',1,zhook_handle)
@@ -7424,7 +7744,7 @@ END SUBROUTINE airep
 !--------------------------------------------------------------------------------------------------
 ! Description : gpssol data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7446,7 +7766,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
   IF (lhook) CALL Dr_Hook('GPSSOL',0,zhook_handle)
 
   iobs0 = kobs
-  
+
 ! - boucle sur les subsets
   subset : DO j=0, ksup(6)-1
 
@@ -7467,7 +7787,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(5) = iterr(5) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de l'altitude
     Valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
@@ -7498,15 +7818,15 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
     IF (values(j*kel+tconfig%iindice(008021)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(008021))) /= 23) THEN
       iterr(11) = iterr(11) + 1
       CYCLE
-    ENDIF   
+    ENDIF
 
 ! --- recuperation et controle de la periode
     IF (values(j*kel+tconfig%iindice(004025)) == rabsi) THEN
       iterr(12) = iterr(12) + 1
       CYCLE
-    ENDIF   
+    ENDIF
     Period = NINT(values(j*kel+tconfig%iindice(004025)))
-    IF (Period < 5 .AND. Period > 60) THEN 
+    IF (Period < 5 .AND. Period > 60) THEN
       iterr(12) = iterr(12) + 1
       CYCLE
     ENDIF
@@ -7515,7 +7835,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
     IF (values(j*kel+tconfig%iindice(007021)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(007021))) /= 90) THEN
       iterr(14) = iterr(14) + 1
       CYCLE
-    ENDIF   
+    ENDIF
 
 ! --- recuperation du retard de propagation
     retard = values(j*kel+tconfig%iindice(015031))
@@ -7528,7 +7848,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
 
     zent(kobs,NCIOTP) = 1
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1003110                ! version blacklistée
+    zent(kobs,NCIOCH) = 1003110                ! version blacklistï¿½e
     clsid(kobs)(1:8)  = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -7541,7 +7861,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation retard de propagation
     kw = kw + 1
     zwagon(kw,1) = 128
-    zwagon(kw,2) = Period 
+    zwagon(kw,2) = Period
     zwagon(kw,3) = values(j*kel+tconfig%iindice(015032))
     zwagon(kw,4) = retard
     IF (values(j*kel+tconfig%iindice(033038)) /= rabsi) THEN
@@ -7565,7 +7885,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
                 iterr(15) = iterr(15) + 1
               ENDIF
               SELECT CASE (GpssolMethod)
-              CASE ('CENT')  ! plus près du centre
+              CASE ('CENT')  ! plus prï¿½s du centre
                 TS_Gpssol(i)%SlotList(k+1)%NbSlotObs  = 1
                 SELECT CASE ((idate/10000) - (CenterSlots(k+1,1)-20000000))
                 CASE (0)
@@ -7581,7 +7901,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
                   TS_Gpssol(i)%SlotList(k+1)%delta_time = deltacenter
                   TS_Gpssol(i)%SlotList(k+1)%Sumvalues  = retard
                 ENDIF
-              CASE ('MEAN')   ! moyenné
+              CASE ('MEAN')   ! moyennï¿½
                 IF (MOD(idate,10000) == CenterSlots(k+1,2)/100) THEN
                   TS_Gpssol(i)%SlotList(k+1)%IndexKobs  = kobs
                   TS_Gpssol(i)%SlotList(k+1)%IndexKw    = kw
@@ -7674,6 +7994,126 @@ SUBROUTINE Post_Gpssol(kobs,kw,iterr)
 END SUBROUTINE Post_Gpssol
 
 !**************************************************************************************************
+! Subroutine/Function | Post_Atms
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for ATMS data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Atms(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Atms',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : ATMS post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('atms')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | Ch# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON -----
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of ATMS post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Atms',1,zhook_handle)
+
+END SUBROUTINE Post_Atms
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Amsub
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for AMSUB data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Amsub(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Amsub',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : AMSU-B post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('amsub')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | CH# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON ----- 
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of AMSU-B post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Amsub',1,zhook_handle)
+
+END SUBROUTINE Post_Amsub
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Ssmis
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for SSMIS data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Ssmis(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Ssmis',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : SSMIS post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('ssmis')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | CH# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON ----- 
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of SSMIS post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Ssmis',1,zhook_handle)
+
+END SUBROUTINE Post_Ssmis
+
+!**************************************************************************************************
 ! Subroutine/Function | bathy
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
@@ -7681,7 +8121,7 @@ END SUBROUTINE Post_Gpssol
 !--------------------------------------------------------------------------------------------------
 ! Description : bathy data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7738,9 +8178,10 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,iterr)
 
     kobs = kobs + 1
     iw0   = kw
-  
+
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIOCH) = 1000 * 3 + 63
+    zent(kobs,NCIRFL) = 11111
     clsid(kobs)(1:8) = ADJUSTL(s_ident)
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -7755,7 +8196,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,iterr)
       T2m = values(j*kel+tconfig%iindice(012195))
       kw = kw + 1
       zwagon(kw,1) = 39
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = iflag
@@ -7778,7 +8219,7 @@ SUBROUTINE bathy(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! --- recuperation et controle de Tmer
     Tmer = rabso
-    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi) THEN 
+    IF (values(j*kel+tconfig%iindice(007062)) /= rabsi) THEN
       IF (NINT(values(j*kel+tconfig%iindice(007062))) == 0 .AND. &
         & values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
         Tmer = values(j*kel+tconfig%iindice(022043))
@@ -7811,7 +8252,8 @@ END SUBROUTINE bathy
 !--------------------------------------------------------------------------------------------------
 ! Description : tesac data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           02/11/2013 F. Guillaume : bugfix for identification
 !**************************************************************************************************
 SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7823,8 +8265,9 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
-  INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, iflag
+  INTEGER(KIND=jpim)                               :: i_WmoRegion, i_WmoSubArea, i_BuoyIdent, iflag, iden_len
   INTEGER(KIND=jpim)                               :: i_ammend
+  CHARACTER(LEN=8)                                 :: s_ident
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Tmer, Pres, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
 
@@ -7859,23 +8302,34 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
     i_WmoRegion = 7
     i_WmoSubArea = 0
     i_BuoyIdent = 0
-    IF (values(j*kel+tconfig%iindice(001003)) == rabsi) THEN
-      i_WmoRegion = 0
-    ELSE IF (NINT(values(j*kel+tconfig%iindice(001003))) /= 0) THEN
-      i_WmoRegion = NINT(values(j*kel+tconfig%iindice(001003)))
+    s_ident     = ''
+    IF (tconfig%iindice(001003) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(001003)) == rabsi) THEN
+        i_WmoRegion = 0
+      ELSE IF (NINT(values(j*kel+tconfig%iindice(001003))) /= 0) THEN
+        i_WmoRegion = NINT(values(j*kel+tconfig%iindice(001003)))
+      ENDIF
+      IF (values(j*kel+tconfig%iindice(001200)) /= rabsi) i_WmoSubArea = NINT(values(j*kel+tconfig%iindice(001200)))
+      IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = NINT(values(j*kel+tconfig%iindice(001005)))
+      WRITE(s_ident,'(3x,i5.5)') (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
+    ELSE
+      IF (values(j*kel+tconfig%iindice(001011)) /= rabsi) THEN
+        iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001011))),1000)
+        s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001011)))/1000)(1:MIN(iden_len,8))
+      ENDIF
     ENDIF
-    IF (values(j*kel+tconfig%iindice(001200)) /= rabsi) i_WmoSubArea = NINT(values(j*kel+tconfig%iindice(001200)))
-    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) i_BuoyIdent = NINT(values(j*kel+tconfig%iindice(001005)))
 
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0   = kw
-  
+
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIOCH) = 1000 * 3 + 64
-    WRITE(clsid(kobs),'(3x,i5.5)')  (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
+    zent(kobs,NCIRFL) = 11111
+!   WRITE(clsid(kobs),'(3x,i5.5)')  (i_WmoRegion * 10000 + i_WmoSubArea * 1000 + i_BuoyIdent)
+    clsid(kobs)       = s_ident
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
@@ -7889,7 +8343,7 @@ SUBROUTINE tesac(kobs,kw,kel,kfic,tconfig,iterr)
       T2m = values(j*kel+tconfig%iindice(012195))
       kw = kw + 1
       zwagon(kw,1) = 39
-      zwagon(kw,2) = Pres 
+      zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = T2m
       zwagon(kw,5) = iflag
@@ -7945,7 +8399,7 @@ END SUBROUTINE tesac
 !--------------------------------------------------------------------------------------------------
 ! Description : europrofil data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -7953,7 +8407,7 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
   TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim)                               :: iobs0,j,i, jump
+  INTEGER(KIND=jpim)                               :: iobs0,j,i, jump, iws, indic_sec1
   INTEGER(KIND=jpib)                               :: iw0
   INTEGER(KIND=jpim)                               :: inddate
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
@@ -7961,22 +8415,40 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: i_ammend, iflag
   REAL(KIND=jprb)                                  :: vlat, vlon, valt
   REAL(KIND=jprb)                                  :: zhook_handle
+  INTEGER(KIND=jpim), DIMENSION(jsec1)             :: isect1
+  CHARACTER (LEN=jsec1*4)                          :: csec1
+  EQUIVALENCE (isect1,csec1)
 
   IF (lhook) CALL Dr_Hook('EUROPROFIL',0,zhook_handle)
 
   iobs0     = kobs
+  isect1    = ksec1
 
 ! - boucle sur les subsets
   DO j=0, ksup(6)-1
-      
+
 ! --- recuperation identifiant
     IF (values(j*kel+tconfig%iindice(001001)) /= rabsi .AND. values(j*kel+tconfig%iindice(001002)) /= rabsi) THEN
       i_Indic = NINT(values(j*kel+tconfig%iindice(001001))) * 1000 + NINT(values(j*kel+tconfig%iindice(001002)))
-    ELSE 
+    ELSE
       iterr(1) = iterr(1) + 1
       CYCLE
     ENDIF
-      
+! --- eventuellement de la section 1 du BUFR
+    indic_sec1 = 0
+    IF (ksec1(1) > 18 .and. ksec0(3) < 4) THEN
+      IF (ksec0(3) < 3) THEN
+        iws = 15
+      ELSE
+        iws = 17
+      ENDIF
+      indic_sec1 = 1
+    ENDIF
+    IF (ksec1(1) >23 .and. ksec0(3) == 4) THEN
+      iws = 22
+      indic_sec1 = 1
+    ENDIF
+
 ! --- recuperation type de message
     i_type_mess = 15
     IF (values(j*kel+tconfig%iindice(002003)) /= rabsi) THEN
@@ -8000,27 +8472,32 @@ SUBROUTINE europrofil(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de l'altitude
     Valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
       Valt = values(j*kel+tconfig%iindice(007001))
-      iflag = 9999
+      iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0  = kw
-    
+
     zent(kobs,NCIOTP) = 6
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 134 + 1000 * i_type_mess
-    WRITE(clsid(kobs),'(3x,i5.5)') i_Indic ! identifiant bouee
+    IF (indic_sec1 == 1) THEN
+      clsid(kobs)(1:3) = repeat(" ",3)
+      clsid(kobs)(4:8) = csec1(iws*4+1:iws*4+5)
+    ELSE
+      WRITE(clsid(kobs),'(3x,i5.5)') i_Indic ! identifiant bouee
+    ENDIF
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
@@ -8064,7 +8541,8 @@ END SUBROUTINE europrofil
 !--------------------------------------------------------------------------------------------------
 ! Description : profiler data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           02/11/2013 F. Guillaume : add altitude datum in ZENT
 !**************************************************************************************************
 SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -8087,11 +8565,11 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! - boucle sur les subsets
   DO j=0, ksup(6)-1
-      
+
 ! --- recuperation identifiant
     IF (values(j*kel+tconfig%iindice(001001)) /= rabsi .AND. values(j*kel+tconfig%iindice(001002)) /= rabsi) THEN
       i_Indic = NINT(values(j*kel+tconfig%iindice(001001))) * 1000 + NINT(values(j*kel+tconfig%iindice(001002)))
-    ELSE 
+    ELSE
       iterr(1) = iterr(1) + 1
       CYCLE
     ENDIF
@@ -8113,23 +8591,23 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation et controle de l'altitude
     Valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
       Valt = values(j*kel+tconfig%iindice(007001))
-      iflag = 9999
+      iflag = 4111
     ELSE
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0  = kw
-    
+
     zent(kobs,NCIOTP) = 6
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 34
@@ -8138,6 +8616,7 @@ SUBROUTINE profiler(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Valt
     zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
@@ -8228,7 +8707,7 @@ END SUBROUTINE profiler
 !--------------------------------------------------------------------------------------------------
 ! Description : Buoy data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !           24/04/2012 F. Guillaume (CNRM/GMAP/OBS) : i_WmoRegion = 0 for antartica (instead of 7)
 !**************************************************************************************************
 SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
@@ -8255,7 +8734,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
 
     i_Nb1 = NINT(values(j*kel+tconfig%iindice(031001)))
     i_Nb2 = NINT(values(j*kel+tconfig%iindice(031001)+2+1+tconfig%ioffset(1)*i_Nb1))
-      
+
 ! --- recuperation identifiant
     i_WmoRegion = 7
     i_WmoSubArea = 0
@@ -8288,13 +8767,13 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
+
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
     kobs = kobs + 1
     iw0  = kw
-    
+
     zent(kobs,NCIOTP) = 4
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 165
@@ -8361,9 +8840,13 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
       Td = values(j*kel+tconfig%iindice(012103)+(i_Nb1+i_Nb2-2)*tconfig%ioffset(1))
     ENDIF
 
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = 40
@@ -8395,7 +8878,7 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(7) = iterr(7) + 1
       kobs = kobs - 1
     ENDIF
-      
+
   ENDDO
 
   IF (lhook) CALL Dr_Hook('BUOYOMM',1,zhook_handle)
@@ -8410,7 +8893,8 @@ END SUBROUTINE BuoyOmm
 !--------------------------------------------------------------------------------------------------
 ! Description :  Decoding software for ATMS data
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -8472,7 +8956,7 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF
 
-! --- recuperation du sensor et traitement 
+! --- recuperation du sensor et traitement
       IF (values(j*kel+tconfig%iindice(002019)) /= rabsi) THEN
         sensor = NINT(values(j*kel+tconfig%iindice(002019)))
         SELECT CASE (ts_atms(num_sat)%t_satsens%ModSensor)
@@ -8525,6 +9009,11 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0     = 0
 
       DO jc=0, inbchannels - 1
@@ -8563,7 +9052,7 @@ END SUBROUTINE atms
 !--------------------------------------------------------------------------------------------------
 ! Description : temp (309052)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Temp(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -8576,19 +9065,60 @@ SUBROUTINE Temp(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
   INTEGER(KIND=jpib)                               :: iw0
   REAL(KIND=jprb)                                  :: zhook_handle
-  
+
   IF (lhook) CALL Dr_Hook('Temp',0,zhook_handle)
-  
+
   IdRadiosonde       = 255
   TypeMessage        = 5
   SousTypeMessage    = (/35,36,37/)
   Vertical_Unit_Flag = 11
-  
+
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
-  
+
   IF (lhook) CALL Dr_Hook('Temp',1,zhook_handle)
 
 END SUBROUTINE Temp
+
+!**************************************************************************************************
+! Subroutine/Function | temptac
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 05/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : temp (309007)
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE TempTac(kobs,kw,kel,kfic,tconfig,iterr)
+
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim), DIMENSION(3)                 :: SousTypeMessage
+  INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
+  INTEGER(KIND=jpib)                               :: iw0
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('TempTac',0,zhook_handle)
+
+  IdRadiosonde       = 255
+  TypeMessage        = 5
+  SousTypeMessage    = (/35,36,37/)
+  Vertical_Unit_Flag = 11
+
+! - remapage des descripteurs
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012001)
+    tconfig%iindice(012103) = tconfig%iindice(012003)
+    tconfig%iindice(031002) = tconfig%iindice(031001)
+
+  CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
+
+  IF (lhook) CALL Dr_Hook('TempTac',1,zhook_handle)
+
+END SUBROUTINE TempTac
 
 
 !**************************************************************************************************
@@ -8599,7 +9129,7 @@ END SUBROUTINE Temp
 !--------------------------------------------------------------------------------------------------
 ! Description : temp (309053)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE TempDrop(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -8612,16 +9142,16 @@ SUBROUTINE TempDrop(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
   INTEGER(KIND=jpib)                               :: iw0
   REAL(KIND=jprb)                                  :: zhook_handle
-  
+
   IF (lhook) CALL Dr_Hook('TempDrop',0,zhook_handle)
-  
+
   IdRadiosonde       = 255
   TypeMessage        = 5
   SousTypeMessage    = (/135,135,135/)
   Vertical_Unit_Flag = 11
-  
+
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
-  
+
   IF (lhook) CALL Dr_Hook('TempDrop',1,zhook_handle)
 
 END SUBROUTINE TempDrop
@@ -8635,7 +9165,7 @@ END SUBROUTINE TempDrop
 !--------------------------------------------------------------------------------------------------
 ! Description : Pilot (309050)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE PilotPa(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -8648,16 +9178,16 @@ SUBROUTINE PilotPa(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
   INTEGER(KIND=jpib)                               :: iw0
   REAL(KIND=jprb)                                  :: zhook_handle
-  
+
   IF (lhook) CALL Dr_Hook('PilotPa',0,zhook_handle)
-  
+
   IdRadiosonde       = 15
   TypeMessage        = 6
-  SousTypeMessage    = (/32,33,34/)
+  SousTypeMessage    = (/32,33,132/)
   Vertical_Unit_Flag = 11
-  
+
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
-  
+
   IF (lhook) CALL Dr_Hook('PilotPa',1,zhook_handle)
 
 END SUBROUTINE PilotPa
@@ -8671,7 +9201,7 @@ END SUBROUTINE PilotPa
 !--------------------------------------------------------------------------------------------------
 ! Description : PilotM (309051)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE PilotM(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -8684,16 +9214,16 @@ SUBROUTINE PilotM(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
   INTEGER(KIND=jpib)                               :: iw0
   REAL(KIND=jprb)                                  :: zhook_handle
-  
+
   IF (lhook) CALL Dr_Hook('PilotM',0,zhook_handle)
-  
+
   IdRadiosonde       = 15
   TypeMessage        = 6
-  SousTypeMessage    = (/32,33,34/)
+  SousTypeMessage    = (/32,33,132/)
   Vertical_Unit_Flag = 12
-  
+
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
-  
+
   IF (lhook) CALL Dr_Hook('PilotM',1,zhook_handle)
 
 END SUBROUTINE PilotM
@@ -8707,7 +9237,7 @@ END SUBROUTINE PilotM
 !--------------------------------------------------------------------------------------------------
 ! Description : temp, tempdrop, pilot data Bufr to bator converter (309050 309051 309052 309053)
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag)
 
@@ -8718,17 +9248,37 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
   INTEGER(KIND=jpim), DIMENSION(3), INTENT(IN)     :: SousTypeMessage
   INTEGER(KIND=jpim),INTENT(IN)                    :: IdRadiosonde, Vertical_Unit_Flag, TypeMessage
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim)                               :: iobs0,j,i,iretalloc
+  INTEGER(KIND=jpim)                               :: iobs0,j,i,iretalloc,i1,i2,iz
   INTEGER(KIND=jpib)                               :: iw0
-  INTEGER(KIND=jpim)                               :: inddate, iflag_omm, iflag_odb
+  INTEGER(KIND=jpim)                               :: inddate, iflag_omm, iflag_odb, NbValidLevel,FcqInfo
   REAL(KIND=jprb),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: Pos_null
-! INTEGER(KIND=jpim)                               :: NbNiv
-  REAL(KIND=jprb)                                  :: zhook_handle
+  REAL(KIND=jprb)                                  :: zhook_handle,zz1,zz2,zdeltaz,ZLimit
+  REAL(KIND=jprb), DIMENSION(103)                  :: zatmstd
   CHARACTER(LEN=20)                                :: s_nom_brut
+  INTEGER(KIND=jpim)                               :: force_profil
+  INTEGER(KIND=jpim), DIMENSION(:),ALLOCATABLE     :: ielimine,ilayer
+  INTEGER(KIND=jpim), DIMENSION(12), PARAMETER     :: NivStdMod = (/95000,90000,80000,75000,65000,60000,55000,45000,35000,&
+                                                      & 27500,22500,17500/)
   TYPE(TempOmm) :: Message
-  
+
   IF (lhook) CALL Dr_Hook('RADIOSONDAGE',0,zhook_handle)
+
+  zatmstd(1:103)=(/                            0._JPRB,   40._JPRB,   80._JPRB,  120._JPRB,  160._JPRB, &
+       &             200._JPRB,  243._JPRB,  287._JPRB,  333._JPRB,  384._JPRB,  440._JPRB,  500._JPRB, &
+       &             566._JPRB,  637._JPRB,  714._JPRB,  798._JPRB,  888._JPRB,  986._JPRB, 1092._JPRB, &
+       &            1206._JPRB, 1328._JPRB, 1459._JPRB, 1600._JPRB, 1750._JPRB, 1910._JPRB, 2080._JPRB, &
+       &            2261._JPRB, 2452._JPRB, 2653._JPRB, 2865._JPRB, 3087._JPRB, 3319._JPRB, 3561._JPRB, &
+       &            3811._JPRB, 4079._JPRB, 4335._JPRB, 4607._JPRB, 4885._JPRB, 5168._JPRB, 5455._JPRB, &
+       &            5745._JPRB, 6038._JPRB, 6331._JPRB, 6624._JPRB, 6915._JPRB, 7205._JPRB, 7494._JPRB, &
+       &            7783._JPRB, 8072._JPRB, 8361._JPRB, 8650._JPRB, 8941._JPRB, 9232._JPRB, 9524._JPRB, &
+       &            9817._JPRB,10110._JPRB,10403._JPRB,10696._JPRB,10987._JPRB,11278._JPRB,11569._JPRB, &
+       &           11861._JPRB,12157._JPRB,12455._JPRB,12675._JPRB,13062._JPRB,13371._JPRB,13684._JPRB, &
+       &           14000._JPRB,14319._JPRB,14640._JPRB,14962._JPRB,15289._JPRB,15633._JPRB,16001._JPRB, &
+       &           16403._JPRB,16846._JPRB,17337._JPRB,17881._JPRB,18484._JPRB,19147._JPRB,19876._JPRB, &
+       &           20671._JPRB,21535._JPRB,22476._JPRB,23514._JPRB,24666._JPRB,25945._JPRB,27362._JPRB, &
+       &           28926._JPRB,30642._JPRB,32511._JPRB,34538._JPRB,36719._JPRB,39048._JPRB,41518._JPRB, &
+       &           44118._JPRB,46836._JPRB,49658._JPRB,52561._JPRB,55511._JPRB,58495._JPRB,65005._JPRB /)
 
   iobs0     = kobs
 
@@ -8738,17 +9288,15 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 ! --- recuperation du nombre de niveaux
     IF (values(j*kel+tconfig%iindice(031002)) /= rabsi .AND. values(j*kel+tconfig%iindice(031002)) > 0._jprb) THEN
       Message%Head%NbLevels = NINT(values(j*kel+tconfig%iindice(031002)))
-!     NbNiv = Message%Head%NbLevels
       ALLOCATE(Message%Bodies(Message%Head%NbLevels),STAT=iretalloc)
       IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot allocate Message%Bodies(:)")
 
-! --- recuperation et controle de la date
+! --- recuperation et controle de la date uniquement si = rabsi
       t_date(:) = 0
       inddate = tconfig%iindice(004001)
       t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
       IF (t_date(6) == rabsi ) t_date(6) = 0._jprb
-      IF (ANY(t_date(1:6) == rabsi) .OR. &
-          & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+      IF (ANY(t_date(1:6) == rabsi)) THEN
         iterr(3) = iterr(3) + 1
         DEALLOCATE(Message%Bodies,STAT=iretalloc)
         IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
@@ -8784,7 +9332,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 ! --- recuperation du type de message
     Message%Head%TypeMessage = TypeMessage
 
-! --- recuperation du sous type de message (pour BUFR v.3 et v.4) 
+! --- recuperation du sous type de message (pour BUFR v.3 et v.4)
     IF (Ksec1(2) == 4) THEN
       SELECT CASE (Ksec1(17))
       CASE (1,4)
@@ -8796,34 +9344,51 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       CASE (7)
         Message%Head%STypeMessage = SousTypeMessage(1)
       CASE DEFAULT
-        print *, "*** ERREUR : type de message incorrect ksec1(17)= ",ksec1(17), &
+        Message%Head%STypeMessage = SousTypeMessage(1)
+        print *, "*** WARNING : sous-type incorrect ksec1(17)= ",ksec1(17), &
                & " Identifiant : ", NINT(values(j*kel+tconfig%iindice(001001)))*1000 &
                &                  + NINT(values(j*kel+tconfig%iindice(001002)))
-        DEALLOCATE(Message%Bodies,STAT=iretalloc)
-        IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
-        CYCLE
+        print *, "*** force au sous-type :",SousTypeMessage(1)
       END SELECT
     ELSE
       SELECT CASE (Ksec1(7))
-      CASE (1,4)
+      CASE (1,4,101,109)
         Message%Head%STypeMessage = SousTypeMessage(1)
-      CASE (2,5)
+      CASE (2,5,111)
         Message%Head%STypeMessage = SousTypeMessage(2)
       CASE (3,6)
         Message%Head%STypeMessage = SousTypeMessage(3)
       CASE (7)
         Message%Head%STypeMessage = SousTypeMessage(1)
       CASE DEFAULT
-        print *, "*** ERREUR : type de message incorrect ksec1(7)= ",ksec1(7), &
+        Message%Head%STypeMessage = SousTypeMessage(1)
+        print *, "*** WARNING :sous-type incorrect ksec1(7)= ",ksec1(7), &
                & " Identifiant : ", NINT(values(j*kel+tconfig%iindice(001001)))*1000 &
                &                  + NINT(values(j*kel+tconfig%iindice(001002)))
-        DEALLOCATE(Message%Bodies,STAT=iretalloc)
-        IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
-        CYCLE
+        print *, "*** force au sous-type :",SousTypeMessage(1)
       END SELECT
     ENDIF
 
-! --- recuperation WMO number ou de l'identifiant 
+! --- informations necessaires pour fcqodb.F90
+    FcqInfo = Message%Head%TypeMessage * 100000 + &
+            & Message%Head%STypeMessage * 100 + &
+            & Vertical_Unit_Flag
+    SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
+    CASE (503511,503611,503711)
+      Message%Head%FcqInfo = 52
+      ZLimit = 10000._jprb
+    CASE (513511)
+      Message%Head%FcqInfo = 53
+      ZLimit = 10000._jprb
+    CASE (603211,603311,613211)
+      Message%Head%FcqInfo = 50
+      ZLimit = 10000._jprb
+    CASE (603212,603312,613212)
+      Message%Head%FcqInfo = 51
+      ZLimit = -16179.7_jprb
+    END SELECT
+
+! --- recuperation WMO number ou de l'identifiant
     Message%Head%identifiant = ""
     IF (Message%Head%STypeMessage == 7) THEN
       s_nom_brut = ADJUSTL(CVALS(NINT(values(j*kel+tconfig%iindice(001011)))/1000))
@@ -8842,15 +9407,14 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           Message%Head%identifiant(1:Pos_null-1) = s_nom_brut(1:Pos_null-1)
         ELSE IF (Pos_null == 0) THEN
           Message%Head%identifiant(1:MIN(LEN_TRIM(s_nom_brut),8)) = s_nom_brut(1:MIN(LEN_TRIM(s_nom_brut),8))
-!          Message%Head%identifiant(1:LEN_TRIM(s_nom_brut)) = s_nom_brut(1:LEN_TRIM(s_nom_brut))
         ENDIF
       ELSE
         WRITE(Message%Head%identifiant,'(3x,i5.5)')  NINT(values(j*kel+tconfig%iindice(001001)))*1000 &
                                                  & + NINT(values(j*kel+tconfig%iindice(001002)))
       ENDIF
-    ENDIF 
+    ENDIF
 
-! --- recuperation et controle de la température de la mer
+! --- recuperation et controle de la temperature de la mer
     Message%Head%Tmer = rabso
     IF (tconfig%iindice(022043) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
@@ -8862,7 +9426,8 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
     Message%Head%altitude = rabso
     IF (values(j*kel+tconfig%iindice(007007)) /= rabsi) THEN
       Message%Head%altitude = values(j*kel+tconfig%iindice(007007))
-    ELSEIF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
       Message%Head%altitude = values(j*kel+tconfig%iindice(007030))
     ENDIF
 
@@ -8877,30 +9442,63 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
     Message%bodies(:)%ff        = rabso
     Message%bodies(:)%Flag      = rabso
 
+    force_profil = 0  ! on force de faire un profil au depart
+    NbValidLevel = Message%Head%NbLevels
     DO i = 0, Message%Head%NbLevels - 1
       SELECT CASE (Vertical_Unit_Flag)
       CASE (11)
         IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007004)) /= rabsi .AND. &
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007004)) > 0._jprb) THEN
           Message%bodies(i+1)%NivPress = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007004))
+          iflag_odb = 0
+          IF (ANY(NINT(Message%bodies(i+1)%NivPress) .EQ. NivStdMod(:))) iflag_odb = IBSET(iflag_odb,8)
         ELSE
-          Message%Head%NbLevels = Message%Head%NbLevels - 1
+          NbValidLevel = NbValidLevel - 1
           CYCLE
         ENDIF
       CASE(12)
         IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009)) /= rabsi .AND. &
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009)) > 0._jprb) THEN
-          Message%bodies(i+1)%NivPress = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009))
+          Message%bodies(i+1)%NivPress = -(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(007009)) * RG)
+          iflag_odb = 0
         ELSE
-          Message%Head%NbLevels = Message%Head%NbLevels - 1
+          NbValidLevel = NbValidLevel - 1
           CYCLE
         ENDIF
       END SELECT
-      
+
+! Vertical sounding significance (ECMWF TEMP BUFR)
+      IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)) /= rabsi) THEN
+        iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)))
+        IF (iflag_omm /= 127) THEN
+!          iflag_odb = 0
+          IF (IBITS(iflag_omm,6,1) == 1) iflag_odb = IBSET(iflag_odb,9) !surface
+          IF (IBITS(iflag_omm,5,1) == 1) iflag_odb = IBSET(iflag_odb,8) !standard level
+          IF (IBITS(iflag_omm,4,1) == 1) iflag_odb = IBSET(iflag_odb,7) !tropopause
+          IF (IBITS(iflag_omm,3,1) == 1) iflag_odb = IBSET(iflag_odb,6) !max wind level
+          IF (IBITS(iflag_omm,2,1) == 1) iflag_odb = IBSET(iflag_odb,5) !significant tempe level
+          IF (IBITS(iflag_omm,1,1) == 1) iflag_odb = IBSET(iflag_odb,4) !significant wind level
+          iflag_odb = IBSET(iflag_odb,Vertical_Unit_Flag)                ! vertical coordinate in Pa or m.
+          IF (IBITS(iflag_odb,8,1) == 1 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,14) ! Part C
+          ENDIF
+          IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part D
+              iflag_odb = IBSET(iflag_odb,14) ! Part D
+          ENDIF
+           IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress >= ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part B
+          ENDIF
+          IF (Vertical_Unit_Flag == 12) Message%bodies(i+1)%NivPress = ABS(Message%bodies(i+1)%NivPress)
+          Message%Bodies(i+1)%Flag = iflag_odb
+        ENDIF
+      ENDIF
+
+! Extended vertical sounding significance
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)))
         IF (iflag_omm /= 262143) THEN
-          iflag_odb = 0
+!          iflag_odb = 0
           IF (IBITS(iflag_omm,17,1) == 1) iflag_odb = IBSET(iflag_odb,9) !surface
           IF (IBITS(iflag_omm,16,1) == 1) iflag_odb = IBSET(iflag_odb,8) !standard level
           IF (IBITS(iflag_omm,15,1) == 1) iflag_odb = IBSET(iflag_odb,7) !tropopause
@@ -8908,10 +9506,21 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           IF (IBITS(iflag_omm,13,1) == 1) iflag_odb = IBSET(iflag_odb,5) !significant tempe level
           IF (IBITS(iflag_omm,11,1) == 1) iflag_odb = IBSET(iflag_odb,4) !significant wind level
           iflag_odb = IBSET(iflag_odb,Vertical_Unit_Flag)                ! vertical coordinate in Pa or m.
+          IF (IBITS(iflag_odb,8,1) == 1 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,14) ! Part C
+          ENDIF
+          IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part D
+              iflag_odb = IBSET(iflag_odb,14) ! Part D
+          ENDIF
+           IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress >= ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part B
+          ENDIF
+          IF (Vertical_Unit_Flag == 12) Message%bodies(i+1)%NivPress = ABS(Message%bodies(i+1)%NivPress)
           Message%Bodies(i+1)%Flag = iflag_odb
         ENDIF
       ENDIF
-      
+
       SELECT CASE (Message%Head%TypeMessage)
       CASE (5)
         IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012101)) /= rabsi .AND. &
@@ -8922,18 +9531,29 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103)) > 0._jprb) THEN
           Message%bodies(i+1)%Td = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103))
         ENDIF
-        IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi) THEN
+        IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi .AND. &
+          & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) > 0._jprb) THEN
           Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
+        ENDIF
+        IF ( (IBITS(iflag_odb,8,1) == 1) .AND. &
+          &  (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi) .AND. &
+          &  (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb) ) THEN
+          Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
+        ELSE
+          Message%bodies(i+1)%Geopo = rabso
         ENDIF
       END SELECT
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
+        force_profil = 1 ! on autorise un traitement type 'avion'
       ENDIF
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaLon = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015))
+        force_profil = 1 ! on autorise un traitement type 'avion'
       ENDIF
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaTime = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086))
+        force_profil = 1 ! on autorise un traitement type 'avion'
       ENDIF
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001)) /= rabsi) THEN
         Message%bodies(i+1)%dd = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001))
@@ -8942,8 +9562,112 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         Message%bodies(i+1)%ff = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011002))
       ENDIF
     ENDDO
+    Message%Head%NbLevels = NbValidLevel
 
-    CALL Post_Radiosondage(kobs,kw,Message,t_date,iterr)
+!FGFG type de temp 0=TAC, 1=std, 2=HR
+    IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels > NbMinLevelHr) Message%Head%FcqInfo  = Message%Head%FcqInfo+200
+    IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels <= NbMinLevelHr) Message%Head%FcqInfo = Message%Head%FcqInfo+100
+
+!FGFG on supprime tout ce qui n'est pas avec delta lat/lon/time pour les temp
+    SELECT CASE (Message%Head%TypeMessage*10+force_profil)
+    CASE (50)
+      IF (ElimTemp0) THEN
+        DEALLOCATE(Message%Bodies,STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
+        CYCLE
+      ENDIF
+    CASE (60)
+      IF (ElimPilot0) THEN
+        DEALLOCATE(Message%Bodies,STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
+        CYCLE
+      ENDIF
+    END SELECT
+
+    select case (Message%Head%TypeMessage)
+    case (5)
+    if (Message%Head%NbLevels > NbMinLevelHr) then
+      allocate(ielimine(Message%Head%NbLevels),stat=iretalloc)
+      allocate(ilayer(Message%Head%NbLevels),stat=iretalloc)
+      ielimine(:)=0
+      do i1 = 1, Message%Head%NbLevels
+        ilayer(i1)=103
+        do iz=2,103
+          if(Message%bodies(i1)%Geopo < (zatmstd(iz)*9.81_JPRB) ) then
+            ilayer(i1)=iz-1
+            exit
+          endif
+        enddo
+      enddo
+      do i1 = 2, Message%Head%NbLevels
+        if (IBITS(NINT(Message%Bodies(i1)%Flag),8,1) == 1) cycle
+        zz1=Message%bodies(i1)%Geopo
+        zdeltaz=(zatmstd(ilayer(i1)+1)-zatmstd(ilayer(i1)))*9.81_JPRB/(real(NFREQVERT_TPHR)/51._JPRB)
+        do i2 = 1,i1-1
+          if ( ielimine(i2) == 0 ) then
+            zz2=Message%bodies(i2)%Geopo
+            if ( abs(zz2-zz1) < zdeltaz ) then
+              ielimine(i1)=1
+              Message%bodies(i1)%T2m       = rabso
+              Message%bodies(i1)%Td        = rabso
+              Message%bodies(i1)%NivPress  = rabso
+              Message%bodies(i1)%Geopo     = rabso
+              Message%bodies(i1)%dd        = rabso
+              Message%bodies(i1)%ff        = rabso
+              Message%bodies(i1)%Flag      = rabso
+              exit
+            endif
+          endif
+        enddo
+      enddo
+      do i1 = 2, Message%Head%NbLevels
+        if (IBITS(NINT(Message%Bodies(i1)%Flag),8,1) == 1) cycle
+        if ( ielimine(i1) == 0 ) then
+          zz1=Message%bodies(i1)%Geopo
+          zdeltaz=(zatmstd(ilayer(i1)+1)-zatmstd(ilayer(i1)))*9.81_JPRB/(real(NFREQVERT_TPHR)/102._JPRB)
+          do i2 = 1,i1-1
+            if ( (ielimine(i2) == 0) .AND. (ilayer(i2) == ilayer(i1)) ) then
+              zz2=Message%bodies(i2)%Geopo
+              if ( abs(zz2-zz1) < zdeltaz ) then
+                ielimine(i1)=1
+                Message%bodies(i1)%T2m       = rabso
+                Message%bodies(i1)%Td        = rabso
+                Message%bodies(i1)%NivPress  = rabso
+                Message%bodies(i1)%Geopo     = rabso
+                Message%bodies(i1)%dd        = rabso
+                Message%bodies(i1)%ff        = rabso
+                Message%bodies(i1)%Flag      = rabso
+                exit
+              endif
+            endif
+          enddo
+        endif
+      enddo
+
+      write(0,*) ' ON CONSERVE ',Message%Head%NbLevels-sum(ielimine),' NIVEAUX SUR ',Message%Head%NbLevels
+      deallocate(ielimine,stat=iretalloc)
+      deallocate(ilayer,stat=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate ielimine(:)")
+    endif
+    end select
+
+    IF (TempSondOrTraj) THEN
+      IF (force_profil == 1 .and. TempSondSplit) THEN
+        print *, ">>>>>>>>>>> on demande un profil avec decoupage"
+        CALL Post_Radiosondage2(kobs,kw,Message,t_date,iterr)
+      ELSE
+!        print *, ">>>>>>>>>>> on demande un profil simple"
+        CALL Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
+      ENDIF
+    ELSE
+      IF (force_profil == 0) THEN
+!        print *, ">>>>>>>>>>> on force un profil simple"
+        CALL Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
+      ELSE
+        print *, ">>>>>>>>>>> on demande une trajectoire"
+        CALL Post_Radiosondage3(kobs,kw,Message,t_date,iterr)
+      ENDIF
+    ENDIF
 
     DEALLOCATE(Message%Bodies,STAT=iretalloc)
     IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
@@ -8956,39 +9680,40 @@ END SUBROUTINE Radiosondage
 
 
 !**************************************************************************************************
-! Subroutine/Function | Post_temp
+! Subroutine/Function | Post_Radiosondage1
 ! Source Filename     | bator_decodbufr_mod.F90
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
 ! Creation Date       | 15/02/2012
 !--------------------------------------------------------------------------------------------------
-! Description : post-processing for Temp(Omm) data : driven by namelist variable 'TempSondOrTraj'
-!               .TRUE.  -> vertical sounding
-!               .FALSE. -> trajectory (independant observation for each level)
+! Description : post-processing for Temp(Omm) data : driven by namelist variables 'TempSondOrTraj'
+!                                                    and 'TempSondSplit' to get vertical sounding.
+!                                                    - TempSondOrTraj = .TRUE.
+!                                                    - TempSondSplit = .FALSE.
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
-SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
+SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   TYPE(TempOmm), INTENT(IN)                        :: Message
-! INTEGER(KIND=jpim),INTENT(IN)                    :: NbNiv
   REAL(KIND=jprb),DIMENSION(6),INTENT(IN)          :: t_date
-  INTEGER,DIMENSION(6)                             :: t_date_level
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: i,kw0
   REAL(KIND=jprb)                                  :: Hu
   REAL(KIND=jprb)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh
   REAL(KIND=jprb)                                  :: zhook_handle
-  TYPE(TDate)                                      :: datum
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
-  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE',0,zhook_handle)
-  
-  IF (TempSondOrTraj) THEN    ! version sondage vertical
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE1',0,zhook_handle)
+
+! --- controle de la date uniquement si dans fenetre d'assimilation
+  IF (.NOT.(VerifDate(INT(t_date(1:6))))) THEN
+    iterr(3) = iterr(3) + 1
+  ELSE
 
     kobs = kobs + 1
-  
+
     zent(kobs,NCIOTP) = Message%Head%Typemessage
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 1000 * Message%Head%Radiosonde + Message%Head%STypemessage
@@ -8997,8 +9722,8 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
     zent(kobs,NCILAT) = Message%Head%latitude
     zent(kobs,NCILON) = Message%Head%longitude
     zent(kobs,NCIALT) = Message%Head%altitude
-    zent(kobs,NCIRLN) = ktdlst(1)                      
-    zent(kobs,NCISTD) = Message%Head%ammendement       
+    zent(kobs,NCIRLN) = Message%Head%FcqInfo
+    zent(kobs,NCISTD) = Message%Head%ammendement
     clsid(kobs)       = Message%Head%identifiant
 
     kw0 = kw
@@ -9011,7 +9736,7 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
       zwagon(kw,5) = 10752
     ENDIF
 
-    IF (Message%Head%NbLevels > NbTempMaxLevels) THEN 
+    IF (Message%Head%NbLevels > NbTempMaxLevels) THEN
       WRITE(batout,'(A8," : nbniv (",I5,") > max (",I5,") ")') clsid(kobs),Message%Head%NbLevels,NbTempMaxLevels
     ENDIF
     DO i=1,MIN(Message%Head%NbLevels,NbTempMaxLevels)
@@ -9036,7 +9761,7 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
         zwagon(kw,3)   = rabso
         zwagon(kw,4)   = Message%Bodies(i)%T2m
         zwagon(kw,5)   = Message%Bodies(i)%Flag
-        
+
 ! --- calcul de l'humidite a 2m
         IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
           kw             = kw + 1
@@ -9087,15 +9812,232 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
     IF (kw - kw0 > 0) THEN
       zent(kobs,NCINLV) = kw - kw0
     ELSE
-      IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) print *, "*** SURFACE SUPPRIMEE"
       kobs = kobs - 1
     ENDIF
-  ELSE
+  ENDIF
 
-    IF (Message%Head%NbLevels > NbTempMaxLevels) THEN 
+
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE1',1,zhook_handle)
+
+END SUBROUTINE Post_Radiosondage1
+
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Radiodondage2 - EXPERIMENTAL no analysis flags can be returned in BDM
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 15/02/2012
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for Temp(Omm) data : driven by namelist variable 'TempSondOrTraj'
+!                                                    and 'TempSondSplit' to get splitted vertical
+!                                                    sounding according timeslots.
+!                                                    - TempSondOrTraj = .TRUE.
+!                                                    - TempSondSplit = .TRUE.
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  TYPE(TempOmm), INTENT(IN)                        :: Message
+  REAL(KIND=jprb),DIMENSION(6),INTENT(IN)          :: t_date
+  INTEGER,DIMENSION(6)                             :: t_date_tmp, t_date_level
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: i_slot, kw0, PreviousLevel, TimeOffset
+  REAL(KIND=jprb)                                  :: Hu
+  REAL(KIND=jprb)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh
+  REAL(KIND=jprb)                                  :: zhook_handle
+  TYPE(TDate)                                      :: LaunchDate,LevelDate,WindowBegin,SlotEnd
+
+#include "fcttrm.func.h"
+
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE2',0,zhook_handle)
+  
+
+  IF (Message%Head%NbLevels > NbTempMaxLevels) THEN 
+    WRITE(batout,'(A8," : nbniv (",I5,") > max (",I5,") ")') Message%Head%identifiant,Message%Head%NbLevels,NbTempMaxLevels
+  ENDIF
+    
+  LaunchDate    = New_DateFromArray(INT(t_date(:)))
+  CALL bator_formdate(IT_DATE_SLOT(0,1),IT_DATE_SLOT(0,2),t_date_tmp(:))
+  WindowBegin   = New_DateFromArray(t_date_tmp(:))
+  PreviousLevel = 1
+
+  LevelDate     = Add_date(LaunchDate,INT(Message%bodies(PreviousLevel)%DeltaTime))
+  out : DO WHILE (Diff_Date(LevelDate,WindowBegin) < 0)
+    PreviousLevel = PreviousLevel + 1
+    iterr(11)     = iterr(11) + 1
+    IF (PreviousLevel > MIN(Message%Head%NbLevels,NbTempMaxLevels)) EXIT out
+    LevelDate     = Add_date(LaunchDate,INT(Message%bodies(PreviousLevel)%DeltaTime))
+  ENDDO out
+
+  IF (PreviousLevel <= MIN(Message%Head%NbLevels,NbTempMaxLevels)) THEN
+    slot_loop : DO i_slot=0, INBSLOT - 1
+!      CALL bator_formdate(CenterSlots(i_slot + 1,1),CenterSlots(i_slot + 1,2),t_date_tmp(:))
+!      TimeOffset    = Diff_Date(New_DateFromArray(INT(t_date_tmp(:))),LaunchDate)
+
+      CALL bator_formdate(IT_DATE_SLOT(i_slot+1,1),IT_DATE_SLOT(i_slot+1,2),t_date_tmp(:))
+      SlotEnd       = New_DateFromArray(t_date_tmp(:))
+
+!        LevelDate     = Add_date(LaunchDate,INT(Message%bodies(PreviousLevel)%DeltaTime))
+
+      kobs = kobs + 1
+      kw0 = kw
+
+      zent(kobs,NCIOTP) = Message%Head%Typemessage
+      zent(kobs,NCIRFL) = 11111
+      zent(kobs,NCIOCH) = 1000 * Message%Head%Radiosonde + Message%Head%STypemessage
+      zent(kobs,NCIDAT) = CenterSlots(i_slot + 1,1)
+      zent(kobs,NCIETM) = CenterSlots(i_slot + 1,2)
+      zent(kobs,NCILAT) = Message%Head%latitude  + Message%Bodies(PreviousLevel)%DeltaLat
+      zent(kobs,NCILON) = Message%Head%longitude + Message%Bodies(PreviousLevel)%DeltaLon
+      zent(kobs,NCIALT) = Message%Head%altitude
+!      zent(kobs,NCIRLN) = SIGN(Message%Head%FcqInfo,Timeoffset)  + TimeOffset * 1000
+      zent(kobs,NCIRLN) = Message%Head%FcqInfo
+      zent(kobs,NCISTD) = Message%Head%ammendement       
+      clsid(kobs)       = Message%Head%identifiant
+
+! --- controle de la date du niveau si dans le timeslot
+      level_loop : DO WHILE (Diff_Date(LevelDate,SlotEnd) < 0)
+
+        IF (Message%Head%Tmer /= rabso .AND. IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
+          kw = kw + 1
+          zwagon(kw,1) = 11
+          zwagon(kw,4) = Message%Head%Tmer
+          zwagon(kw,5) = 10752
+        ENDIF
+
+        IF (Message%Bodies(PreviousLevel)%Geopo /= rabso) THEN
+          kw             = kw + 1
+          zwagon(kw,1)   = 1
+          zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
+          zwagon(kw,3)   = rabso
+          zwagon(kw,4)   = Message%Bodies(PreviousLevel)%Geopo
+          zwagon(kw,5)   = Message%Bodies(PreviousLevel)%Flag
+        ENDIF
+
+! --- recuperation et controle de T et TD
+        IF (Message%Bodies(PreviousLevel)%T2m /= rabso) THEN
+          kw             = kw + 1
+          IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
+            zwagon(kw,1) = 39
+          ELSE
+            zwagon(kw,1) = 2
+          ENDIF
+          zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
+          zwagon(kw,3)   = rabso
+          zwagon(kw,4)   = Message%Bodies(PreviousLevel)%T2m
+          zwagon(kw,5)   = Message%Bodies(PreviousLevel)%Flag
+        
+! --- calcul de l'humidite a 2m
+          IF (Message%Bodies(PreviousLevel)%Td /= rabso .AND. &
+            & Message%Bodies(PreviousLevel)%Td <= Message%Bodies(PreviousLevel)%T2m) THEN
+            kw             = kw + 1
+            IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
+              zwagon(kw,1) = 58
+            ELSE
+              zwagon(kw,1) = 29
+            ENDIF
+            Hu = NINT(100._jprb * (EW(Message%Bodies(PreviousLevel)%Td) / EW(Message%Bodies(PreviousLevel)%T2m)))
+            zwagon(kw,2)   = Message%Bodies(PreviousLevel)%NivPress
+            zwagon(kw,3)   = rabso
+            zwagon(kw,4)   = Hu
+            zwagon(kw,5)   = Message%Bodies(PreviousLevel)%Flag
+
+! --- calcul de l'humidite specifique
+            IF (Message%Bodies(PreviousLevel)%NivPress /= rabso) THEN
+              zdelta       = MAX(0._jprb,SIGN(1._jprb,RTT - Message%Bodies(PreviousLevel)%T2m)) ! O=eau  1= glace
+              zes          = FOEW(Message%Bodies(PreviousLevel)%T2m,zdelta)
+              zesop        = zes / Message%Bodies(PreviousLevel)%NivPress
+              zqs          = FOQS(zesop)
+              zq           = FOQS(Hu/100._jprb*zesop)
+              zqeefh       = zqs * 0.14_jprb
+              kw           = kw + 1
+              zwagon(kw,1) = 7
+              zwagon(kw,2) = Message%Bodies(PreviousLevel)%NivPress
+              zwagon(kw,3) = zqeefh
+              zwagon(kw,4) = zq
+              zwagon(kw,5) = Message%Bodies(PreviousLevel)%Flag
+            ENDIF
+          ENDIF
+        ENDIF
+
+! --- recuperation et controle de DD et FF
+        IF (Message%Bodies(PreviousLevel)%dd /= rabso .AND. Message%Bodies(PreviousLevel)%ff /= rabso) THEN
+          kw = kw + 1
+          IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
+            zwagon(kw,1) = 41
+          ELSE
+            zwagon(kw,1) =  3
+          ENDIF
+          zwagon(kw,2) = Message%Bodies(PreviousLevel)%NivPress
+          zwagon(kw,3) = Message%Bodies(PreviousLevel)%ff
+          zwagon(kw,4) = Message%Bodies(PreviousLevel)%dd
+          zwagon(kw,5) = Message%Bodies(PreviousLevel)%Flag
+        ENDIF
+
+        PreviousLevel = PreviousLevel + 1
+        IF (PreviousLevel > MIN(Message%Head%NbLevels,NbTempMaxLevels)) EXIT level_loop
+        LevelDate     = Add_date(LaunchDate,INT(Message%bodies(PreviousLevel)%DeltaTime))
+      ENDDO level_loop
+
+      IF (kw - kw0 > 0) THEN
+        zent(kobs,NCINLV) = kw - kw0
+      ELSE
+        kobs = kobs - 1
+      ENDIF
+      IF (PreviousLevel > MIN(Message%Head%NbLevels,NbTempMaxLevels)) EXIT slot_loop
+    ENDDO slot_loop
+  ELSE
+    iterr(3) = iterr(3) + 1
+  ENDIF
+
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE2',1,zhook_handle)
+
+END SUBROUTINE Post_Radiosondage2
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Radiodondage3
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 15/02/2012
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for Temp(Omm) data : driven by namelist variable 'TempSondOrTraj'
+!                                                    to get trajectory.
+!                                                    - TempSondOrTraj = .FALSE.
+!                                                    - TempSondSplit = N/A
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  TYPE(TempOmm), INTENT(IN)                        :: Message
+  REAL(KIND=jprb),DIMENSION(6),INTENT(IN)          :: t_date
+  INTEGER,DIMENSION(6)                             :: t_date_level
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: i,kw0
+!  INTEGER(KIND=jpib)                               :: idateSond
+  REAL(KIND=jprb)                                  :: Hu
+  REAL(KIND=jprb)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh
+  REAL(KIND=jprb)                                  :: zhook_handle
+  TYPE(TDate)                                      :: datum
+
+#include "fcttrm.func.h"
+
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE3',0,zhook_handle)
+  
+
+    IF (Message%Head%NbLevels > NbTempMaxLevels) THEN
       WRITE(batout,'(A8," : nbniv (",I5,") > max (",I5,") ")') Message%Head%identifiant,Message%Head%NbLevels,NbTempMaxLevels
     ENDIF
-    
+
+!FGFG
+!      print *, "on va couper le profil par timeslot pour ",Message%Head%identifiant
+!      idateSond = Message%Head%Date * 1000000 + Message%Head%Heure
+!      print *,"date de lache de ballon = ",idateSond 
+!FGFG
+
     DO i=1,MIN(Message%Head%NbLevels,NbTempMaxLevels)
 
       t_date_level = Return_DateArray(Add_date(New_DateFromArray(INT(t_date(:))),INT(Message%bodies(i)%DeltaTime)))
@@ -9115,8 +10057,8 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
       zent(kobs,NCILAT) = Message%Head%latitude + Message%bodies(i)%DeltaLat
       zent(kobs,NCILON) = Message%Head%longitude + Message%bodies(i)%DeltaLon
       zent(kobs,NCIALT) = Message%Head%altitude
-      zent(kobs,NCIRLN) = ktdlst(1)                      
-      zent(kobs,NCISTD) = Message%Head%ammendement       
+      zent(kobs,NCIRLN) = Message%Head%FcqInfo                     
+      zent(kobs,NCISTD) = Message%Head%ammendement
       clsid(kobs)       = Message%Head%identifiant
 
       IF (Message%Head%Tmer /= rabso .AND. IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
@@ -9147,7 +10089,7 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
         zwagon(kw,3)   = rabso
         zwagon(kw,4)   = Message%Bodies(i)%T2m
         zwagon(kw,5)   = Message%Bodies(i)%Flag
-        
+
 ! --- calcul de l'humidite a 2m
         IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
           kw             = kw + 1
@@ -9197,15 +10139,14 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
       IF (kw - kw0 > 0) THEN
         zent(kobs,NCINLV) = kw - kw0
       ELSE
-        IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) print *, "*** SURFACE SUPPRIMEE"
         kobs = kobs - 1
       ENDIF
     ENDDO
-  ENDIF
-  
-  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE',1,zhook_handle)
 
-END SUBROUTINE Post_Radiosondage
+  IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE3',1,zhook_handle)
+
+END SUBROUTINE Post_Radiosondage3
+
 
 !**************************************************************************************************
 ! Subroutine/Function | Metar
@@ -9215,7 +10156,7 @@ END SUBROUTINE Post_Radiosondage
 !--------------------------------------------------------------------------------------------------
 ! Description : Metar data Bufr to bator converter
 !--------------------------------------------------------------------------------------------------
-! History : 
+! History :
 !**************************************************************************************************
 SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -9254,8 +10195,8 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
       iterr(3) = iterr(3) + 1
       CYCLE
     ENDIF
-      
-      
+
+
 ! --- recuperation et controle de l'altitude
     valt = rabso
     IF (values(j*kel+tconfig%iindice(007001)) /= rabsi) THEN
@@ -9302,7 +10243,7 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
       T2m = values(j*kel+tconfig%iindice(012001))
 !      kw = kw + 1
 !      zwagon(kw,1) = 39
-!      zwagon(kw,2) = Pres 
+!      zwagon(kw,2) = Pres
 !      zwagon(kw,3) = rabso
 !      zwagon(kw,4) = T2m
 !      zwagon(kw,5) = 2048
@@ -9312,9 +10253,13 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100._jprb * (EW(Td) / EW(T2m)))
 !      kw = kw + 1
 !      zwagon(kw,1) = 58
@@ -9369,5 +10314,530 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,iterr)
   IF (lhook) CALL Dr_Hook('METAR',1,zhook_handle)
 
 END SUBROUTINE Metar
+
+!**************************************************************************************************
+! Subroutine/Function | DriftBuoy
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 11/05/2015
+!--------------------------------------------------------------------------------------------------
+! Description : Drifting Buoy data Bufr to bator converter
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0,j,i
+  INTEGER(KIND=jpib)                               :: iw0
+  INTEGER(KIND=jpim)                               :: inddate
+  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  INTEGER(KIND=jpim)                               :: statid, i_TypeSta, jump1
+  INTEGER(KIND=jpim)                               :: i_ammend
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Tmer, Pres, Pmer, dd, ff
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('DRIFTBUOY',0,zhook_handle)
+
+  iobs0     = kobs
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+    jump1 = 0
+    IF (NINT(values(j*kel+tconfig%iindice(031000))) /=0) THEN
+      jump1 = 5 + NINT(values(j*kel+tconfig%iindice(031001)))*3
+    ENDIF
+    
+! --- recuperation identifiant
+    IF (values(j*kel+tconfig%iindice(001087)) /= rabsi) THEN
+      statid = NINT(values(j*kel+tconfig%iindice(001087)))
+    ELSE
+      iterr(1) = iterr(1) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation du type de station n'existe plus 
+    i_TypeSta = 3
+
+! --- controle lat/lon
+    vlat = values(j*kel+tconfig%iindice(005001))
+    vlon = values(j*kel+tconfig%iindice(006001))
+    IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
+      iterr(5) = iterr(5) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de la date
+    t_date(:) = 0
+    inddate = tconfig%iindice(004001)
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
+    IF (ANY(t_date(1:5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+      iterr(3) = iterr(3) + 1
+      CYCLE
+    ENDIF
+      
+! --- recuperation de l'ammendement
+    i_ammend = ksec1(4)
+
+    kobs = kobs + 1
+    iw0  = kw
+    
+    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIRFL) = 11111
+    zent(kobs,NCIOCH) = 165
+    WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
+    zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
+    zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
+    zent(kobs,NCILAT) = vlat
+    zent(kobs,NCILON) = vlon
+    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+
+! --- recuperation et controle de la pression et de la pmer
+    Pres = rabso
+    Pmer = rabso
+    IF (values(j*kel+tconfig%iindice(010004)+jump1) /= rabsi) THEN
+      Pres = values(j*kel+tconfig%iindice(010004)+jump1)
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ELSE IF (values(j*kel+tconfig%iindice(010051)+jump1) /= rabsi) THEN
+      Pmer = values(j*kel+tconfig%iindice(010051)+jump1)
+      Pres = -Pmer
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de Tmer
+    Tmer = rabso
+    IF (values(j*kel+tconfig%iindice(022043)) /= rabsi) THEN
+      Tmer = values(j*kel+tconfig%iindice(022043))
+      kw = kw + 1
+      zwagon(kw,1) = 11
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Tmer
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de T
+    IF (NINT(values(j*kel+tconfig%iindice(010051)+jump1+1)) == 1) THEN  ! position par rapport a Pmer
+      T2m = rabso
+      IF (values(j*kel+tconfig%iindice(012101)+jump1) /= rabsi) THEN
+        T2m = values(j*kel+tconfig%iindice(012101)+jump1)
+        kw = kw + 1
+        zwagon(kw,1) = 39
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = T2m
+        zwagon(kw,5) = 2048
+      ENDIF
+    ENDIF
+
+! --- recuperation et controle de DD et FF
+    IF (NINT(values(j*kel+tconfig%iindice(012101)+jump1+1)) == 1) THEN  ! position par rapport a T2m
+      dd = rabso
+      ff = rabso
+      IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi) THEN
+        dd = values(j*kel+tconfig%iindice(011001)+jump1)
+        kw = kw + 1
+        zwagon(kw,1) = 41
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = dd
+        zwagon(kw,5) = 2048
+      ENDIF
+      IF (values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
+        ff = values(j*kel+tconfig%iindice(011002)+jump1)
+        zwagon(kw,3) = ff
+      ENDIF
+    ENDIF
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+      
+  ENDDO
+
+  IF (lhook) CALL Dr_Hook('DRIFTBUOY',1,zhook_handle)
+
+END SUBROUTINE DriftBuoy
+
+!**************************************************************************************************
+! Subroutine/Function | moored
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 11/05/2015
+!--------------------------------------------------------------------------------------------------
+! Description : Moored Buoy data Bufr to bator converter
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0,j,i
+  INTEGER(KIND=jpib)                               :: iw0
+  INTEGER(KIND=jpim)                               :: inddate
+  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  INTEGER(KIND=jpim)                               :: statid, i_TypeSta
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Tmer, Pres, Pmer, dd, ff
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('MOORED',0,zhook_handle)
+
+  iobs0     = kobs
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+! --- recuperation identifiant
+    IF (values(j*kel+tconfig%iindice(001087)) /= rabsi) THEN
+      statid = NINT(values(j*kel+tconfig%iindice(001087)))
+    ELSE
+      iterr(1) = iterr(1) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation du type de station
+    i_TypeSta = 3
+
+! --- controle lat/lon
+    vlat = values(j*kel+tconfig%iindice(005001))
+    vlon = values(j*kel+tconfig%iindice(006001))
+    IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
+      iterr(5) = iterr(5) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de la date
+    t_date(:) = 0
+    inddate = tconfig%iindice(004001)
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
+    IF (ANY(t_date(1:5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+      iterr(3) = iterr(3) + 1
+      CYCLE
+    ENDIF
+      
+! --- recuperation de l'ammendement
+    i_ammend = ksec1(4)
+
+    kobs = kobs + 1
+    iw0  = kw
+    
+    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIRFL) = 11111
+    zent(kobs,NCIOCH) = 165
+    WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
+    zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
+    zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
+    zent(kobs,NCILAT) = vlat
+    zent(kobs,NCILON) = vlon
+    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+
+! --- recuperation et controle de la pression et de la pmer
+    Pres = rabso
+    Pmer = rabso
+    IF (values(j*kel+tconfig%iindice(010004)) /= rabsi) THEN
+      Pres = values(j*kel+tconfig%iindice(010004))
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ELSE IF (values(j*kel+tconfig%iindice(010051)) /= rabsi) THEN
+      Pmer = values(j*kel+tconfig%iindice(010051))
+      Pres = -Pmer
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de Tmer
+    Tmer = rabso
+    IF (values(j*kel+tconfig%iindice(022049)) /= rabsi) THEN
+      Tmer = values(j*kel+tconfig%iindice(022049))
+      kw = kw + 1
+      zwagon(kw,1) = 11
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Tmer
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de T et TD
+    T2m = rabso
+    Td  = rabso
+    IF (values(j*kel+tconfig%iindice(012101)) /= rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012101))
+      kw = kw + 1
+      zwagon(kw,1) = 39
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = T2m
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(012103)) /= rabsi) THEN
+      Td = values(j*kel+tconfig%iindice(012103))
+    ENDIF
+
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
+! --- calcul de l'humidite a 2m
+    Hu = nabso
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
+      Hu = NINT(100. * (EW(Td) / EW(T2m)))
+      kw = kw + 1
+      zwagon(kw,1) = 40
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Hu
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de DD et FF
+    dd = rabso
+    ff = rabso
+    IF (values(j*kel+tconfig%iindice(011001)) /= rabsi) THEN
+      dd = values(j*kel+tconfig%iindice(011001))
+      kw = kw + 1
+      zwagon(kw,1) = 41
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = dd
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
+      ff = values(j*kel+tconfig%iindice(011002))
+      zwagon(kw,3) = ff
+    ENDIF
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+      
+  ENDDO
+
+  IF (lhook) CALL Dr_Hook('MOORED',1,zhook_handle)
+
+END SUBROUTINE Moored
+
+!**************************************************************************************************
+! Subroutine/Function | buoytac
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 11/05/2015
+!--------------------------------------------------------------------------------------------------
+! Description : TAC Buoy data (308003) Bufr to bator converter
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE Buoytac(kobs,kw,kel,kfic,tconfig,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0,j,i
+  INTEGER(KIND=jpib)                               :: iw0
+  INTEGER(KIND=jpim)                               :: inddate
+  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  INTEGER(KIND=jpim)                               :: statid, i_TypeSta
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Tmer, Pres, Pmer, dd, ff, Nebul
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('BUOYTAC',0,zhook_handle)
+
+  iobs0     = kobs
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+! --- recuperation identifiant
+    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) THEN
+      statid = NINT(values(j*kel+tconfig%iindice(001005)))
+    ELSE
+      iterr(1) = iterr(1) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation du type de station
+    i_TypeSta = 3
+
+! --- controle lat/lon
+    vlat = values(j*kel+tconfig%iindice(005002))
+    vlon = values(j*kel+tconfig%iindice(006002))
+    IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
+      iterr(5) = iterr(5) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de la date
+    t_date(:) = 0
+    inddate = tconfig%iindice(004001)
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
+    IF (ANY(t_date(1:5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
+      iterr(3) = iterr(3) + 1
+      CYCLE
+    ENDIF
+      
+! --- recuperation de l'ammendement
+    i_ammend = ksec1(4)
+
+!FGFG impression
+!write(batout,'(A8,X,I2,X,F9.4,X,F9.4,X,I8,I6)') clsid(kobs),i_ammend,vlat,vlon, nint(zent(kobs,NCIDAT)),nint(zent(kobs,NCIETM))
+!FGFG
+    kobs = kobs + 1
+    iw0  = kw
+    
+    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIRFL) = 11111
+    zent(kobs,NCIOCH) = 165
+    WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
+    zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
+    zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
+    zent(kobs,NCILAT) = vlat
+    zent(kobs,NCILON) = vlon
+    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+
+! --- recuperation et controle de la pression et de la pmer
+    Pres = rabso
+    Pmer = rabso
+    IF (values(j*kel+tconfig%iindice(010004)) /= rabsi) THEN
+      Pres = values(j*kel+tconfig%iindice(010004))
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ELSE IF (values(j*kel+tconfig%iindice(010051)) /= rabsi) THEN
+      Pmer = values(j*kel+tconfig%iindice(010051))
+      Pres = -Pmer
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de Tmer
+    Tmer = rabso
+    IF (values(j*kel+tconfig%iindice(022042)) /= rabsi) THEN
+      Tmer = values(j*kel+tconfig%iindice(022042))
+      kw = kw + 1
+      zwagon(kw,1) = 11
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Tmer
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de T et TD
+    T2m = rabso
+    Td  = rabso
+    IF (values(j*kel+tconfig%iindice(012004)) /= rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012004))
+      kw = kw + 1
+      zwagon(kw,1) = 39
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = T2m
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(012006)) /= rabsi) THEN
+      Td = values(j*kel+tconfig%iindice(012006))
+    ENDIF
+
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012192)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
+! --- calcul de l'humidite a 2m
+    Hu = nabso
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
+      Hu = NINT(100. * (EW(Td) / EW(T2m)))
+      kw = kw + 1
+      zwagon(kw,1) = 40
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Hu
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de nebulosite totale
+    IF (tconfig%iindice(020010) /= -1) THEN
+      Nebul = nabso
+      IF (values(j*kel+tconfig%iindice(020010)) /=rabsi) THEN
+        Nebul = NINT(values(j*kel+tconfig%iindice(020010)))
+        kw = kw + 1
+        zwagon(kw,1) = 91
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = Nebul
+        zwagon(kw,5) = 2048
+      ENDIF
+    ENDIF
+
+! --- recuperation et controle de DD et FF
+    dd = rabso
+    ff = rabso
+    IF (values(j*kel+tconfig%iindice(011011)) /= rabsi) THEN
+      dd = values(j*kel+tconfig%iindice(011011))
+      kw = kw + 1
+      zwagon(kw,1) = 41
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = dd
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(011012)) /= rabsi) THEN
+      ff = values(j*kel+tconfig%iindice(011012))
+      zwagon(kw,3) = ff
+    ENDIF
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+      
+  ENDDO
+
+  IF (lhook) CALL Dr_Hook('BUOYTAC',1,zhook_handle)
+
+END SUBROUTINE BUOYTAC
 
 END MODULE BATOR_DECODBUFR_MOD

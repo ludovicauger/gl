@@ -54,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ngedsta.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -112,7 +112,7 @@ ALLREP_LOOP: DO JOBS = 1 , ILEN
   IF(LLZ) THEN
     IF(LLPS) THEN
       ROBODY(IIZ ,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IIZ ,MDBDSTA))
-      ROBODY(IIZ ,MDBDEV1) = ZCHEV1( ROBODY(IIZ ,MDBDEV1),ND1EVENT(13))
+      ROBODY(IIZ ,MDBDEV1) = ZCHEV1( ROBODY(IIZ ,MDBDEV1),ND1EVENT%DATUM_REDUNDANT)
     ENDIF
   ENDIF
 ENDDO ALLREP_LOOP
@@ -122,4 +122,7 @@ ENDDO ALLREP_LOOP
 !        3.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('REDMO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDMO

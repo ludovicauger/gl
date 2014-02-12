@@ -53,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngedsta.intfb.h"
 #include "updta.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -106,4 +106,7 @@ ENDDO
 !        3.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('STORD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE STORD

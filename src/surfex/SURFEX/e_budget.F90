@@ -1,6 +1,6 @@
 !     #########
-      SUBROUTINE E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, PSODELX,       &
-                            PUREF, PPEW_A_COEF, PPEW_B_COEF,                     &
+      SUBROUTINE E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, HIMPLICIT_WIND,  &
+                            PSODELX, PUREF, PPEW_A_COEF, PPEW_B_COEF,            &
                             PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,  &
                             PVMOD, PCD,                                          &
                             PTG, PTSTEP, PSNOWALBM,                              &
@@ -13,10 +13,10 @@
                             PGRNDFLUX, PSMELTFLUX, PSNOW_THRUFAL,                &
                             PD_G, PDZG, PDZDIF, PSOILCONDZ, PSOILHCAPZ,          &
                             PALBT, PEMIST, PQSAT, PDQSAT,                        &
-                            PFROZEN1, PTDEEP, PGAMMAT,                           &
-                            PTA_IC, PQA_IC, PVMOD_IC,                            &
+                            PFROZEN1, PTDEEP_A, PTDEEP_B, PGAMMAT,               &
+                            PTA_IC, PQA_IC, PUSTAR2_IC,                          &
                             PSNOWFREE_ALB_VEG, PPSNV_A,PSNOWFREE_ALB_SOIL,       &
-                            PFFG, PFFV, PFF, PFFROZEN, PFALB, PFEMIS, PDELTAT    )  
+                            PFFG, PFFV, PFF, PFFROZEN, PFALB, PFEMIS, PDEEP_FLUX )  
 !     ##########################################################################
 !
 !!****  *E_BUDGET*  
@@ -77,6 +77,8 @@
 !!      (B. Decharme)        09/09 When LCPL_ARP, do not calculate x2 each coef
 !!      (A.Boone)            03/10 Add delta fnctions to force LEG ans LEGI=0
 !!                                 when hug(i)Qsat < Qa and Qsat > Qa
+!!      (B. Decharme)        09/12 new wind implicitation
+!!      (V. Masson)          01/13 Deep soil flux implicitation
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -93,7 +95,6 @@ USE MODE_THERMOS
 !
 USE MODI_SOIL_HEATDIF 
 USE MODI_SOIL_TEMP_ARP
-!USE MODI_WIND_THRESHOLD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -104,18 +105,23 @@ IMPLICIT NONE
 !
 !
 !
-CHARACTER(LEN=*),   INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+ CHARACTER(LEN=*),   INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
 !                                           ! '2-L'
 !                                           ! '3-L'
 !                                           ! 'DIF'   ISBA-DF
 !
-CHARACTER(LEN=*),    INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+ CHARACTER(LEN=*),    INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                              !         (Douville et al. 1995)
 !                                              ! '3-L' = 3-L snow scheme (option)
 !                                              !         (Boone and Etchevers 2000)
 LOGICAL, INTENT(IN)               :: OFLOOD    ! Activation of the flooding scheme
 LOGICAL, INTENT(IN)               :: OTEMP_ARP ! True  = time-varying force-restore soil temperature (as in ARPEGE)
                                                ! False = No time-varying force-restore soil temperature (Default)
+!
+ CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
+!                                               
 REAL, DIMENSION(:), INTENT (IN)   ::  PSODELX  ! Pulsation for each layer (Only used if LTEMP_ARP=True)
                                                
 !
@@ -143,8 +149,8 @@ REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PPS, PRHOA, PTA, PQA, PCD,
 REAL, DIMENSION(:), INTENT(IN)  :: PPEW_A_COEF, PPEW_B_COEF,                   &
                                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
                                      PPEQ_B_COEF  
-!                                  PPEW_A_COEF = A-wind coefficient
-!                                  PPEW_B_COEF = B-wind coefficient
+!                                  PPEW_A_COEF = A-wind coefficient (m2s/kg)
+!                                  PPEW_B_COEF = B-wind coefficient (m/s)
 !                                  PPET_A_COEF = A-air temperature coefficient
 !                                  PPET_B_COEF = B-air temperature coefficient
 !                                  PPEQ_A_COEF = A-air specific humidity coefficient
@@ -167,11 +173,17 @@ REAL, DIMENSION(:), INTENT(IN)   :: PPSNV, PPSNG
 REAL, DIMENSION(:), INTENT(IN)     :: PFROZEN1
 !                                     PFROZEN1 = ice fraction in supurficial soil
 !
-REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP, PGAMMAT
-!                                     PTDEEP   = Deep soil temperature (prescribed)
-!                                                which models heating/cooling from
-!                                                below the diurnal wave penetration
-!                                                (surface temperature) depth.
+REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP_A, PTDEEP_B, PGAMMAT
+!                                      PTDEEP_A = Deep soil temperature
+!                                                 coefficient depending on flux
+!                                      PTDEEP_B = Deep soil temperature (prescribed)
+!                                               which models heating/cooling from
+!                                               below the diurnal wave penetration
+!                                               (surface temperature) depth. If it
+!                                               is FLAGGED as undefined, then the zero
+!                                               flux lower BC is applied.
+!                                      Tdeep = PTDEEP_B + PTDEEP_A * PDEEP_FLUX
+!                                              (with PDEEP_FLUX in W/m2)
 !                                     PGAMMAT  = Deep soil heat transfer coefficient:
 !                                                assuming homogeneous soil so that
 !                                                this can be prescribed in units of 
@@ -203,14 +215,14 @@ REAL, DIMENSION(:), INTENT(INOUT)   :: PLEG_DELTA, PLEGI_DELTA
 !                                      PLEG_DELTA = soil evaporation delta fn
 !                                      PLEGI_DELTA = soil evaporation delta fn
 !
-REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC, PVMOD_IC
+REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC, PUSTAR2_IC
 !                                     PTA_IC = near-ground air temperature
 !                                     PQA_IC = near-ground air specific humidity
-!                                     PVMOD_IC = near-ground wind speed
+!                                     PUSTAR2_IC = near-ground wind friction (m2/s2)
 !                                           (modified if implicit coupling with
 !                                            atmosphere used)
 !
-REAL, DIMENSION(:), INTENT(INOUT)   :: PRA
+REAL, DIMENSION(:), INTENT(IN)   :: PRA
 !                                     PRA = aerodynamic surface resistance for
 !                                           heat transfers
 !
@@ -236,10 +248,7 @@ REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFG, PFALB, PFEMIS, PFFROZEN
 !
 REAL, DIMENSION(:), INTENT(INOUT)  :: PLSTT, PLVTT
 !
-REAL, DIMENSION(:,:), INTENT(OUT) :: PDELTAT
-!                                    PDELTAT = change in temperature over the time
-!                                              step before adjustment owing to phase 
-!                                              changes (K)
+REAL, DIMENSION(:), INTENT(OUT)   :: PDEEP_FLUX ! Heat flux at bottom of ISBA (W/m2)
 !
 !*      0.2    declarations of local variables
 !
@@ -256,12 +265,9 @@ REAL, DIMENSION(SIZE(PALB)) ::  ZCONDAVG, ZTERM2, ZTERM1
 !
 ! implicit atmospheric coupling coefficients: (modified-form)
 !
-REAL, DIMENSION(SIZE(PALB)) :: ZPEW_A_COEF, ZPEW_B_COEF,                   &
-                                 ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF,      &
-                                 ZPEQ_B_COEF, Z_CCOEF, ZHUMS, ZHUMA, ZLAVG,  &
-                                 ZHUMSD, ZHUMAD 
-!                              ZPEW_A_COEF = A-wind coefficient
-!                              ZPEW_B_COEF = B-wind coefficient
+REAL, DIMENSION(SIZE(PALB)) :: ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF,      &
+                               ZPEQ_B_COEF, Z_CCOEF, ZHUMS, ZHUMA, ZLAVG,  &
+                               ZHUMSD, ZHUMAD 
 !                              ZPET_A_COEF = A-air temperature coefficient
 !                              ZPET_B_COEF = B-air temperature coefficient
 !                              ZPEQ_A_COEF = A-air specific humidity coefficient
@@ -269,8 +275,8 @@ REAL, DIMENSION(SIZE(PALB)) :: ZPEW_A_COEF, ZPEW_B_COEF,                   &
 !                              Z_CCOEF     = C-working variable
 !
 REAL, DIMENSION(SIZE(PALB)) :: ZUSTAR2, ZVMOD
-!                              ZUSTAR2 = friction
-!                              ZVMOD   = wind modulus
+!                              ZUSTAR2 = friction     (m2/s2)
+!                              ZVMOD   = wind modulus (m/s)
 REAL, DIMENSION(SIZE(PALB)) :: ZXCPV_XCL_AVG, ZPTG_OLD
 REAL, DIMENSION(SIZE(PALB)) :: ZCNHUMA, ZPEQA2, ZDPQB, ZCDQSAT, ZINCR, ZTRAD, &
                                 ZCHUMS, ZCHUMA, ZPETA2, ZPETB2,ZTEMP, ZFGNFRZ, &
@@ -290,7 +296,6 @@ ZCONDAVG(:)  = 0.0
 ZTERM2(:)    = 0.0
 ZTERM1(:)    = 0.0
 ZPTG_OLD(:)  = PTG(:,1)
-PDELTAT(:,:) = 0.0
 ZHUMSD(:)    = 0.0
 ZHUMAD(:)    = 0.0
 !
@@ -308,19 +313,25 @@ PDQSAT(:) = DQSAT(PTG(:,1),PPS(:),PQSAT(:))
 ! Modify flux-form implicit coupling coefficients:
 ! - wind components:
 !
-ZTEMP(:) = PRHOA(:)*PCD(:)*PVMOD(:)
-ZUSTAR2(:)     = (ZTEMP(:) * PPEW_B_COEF(:)) /  (1.0- ZTEMP(:) *PPEW_A_COEF(:)) 
+ZTEMP  (:) = PCD(:)*PVMOD(:)
 !
-ZVMOD(:)    = PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+IF(HIMPLICIT_WIND=='OLD')THEN
+! old implicitation (m2/s2)
+  ZUSTAR2(:) = ZTEMP(:) * PPEW_B_COEF(:) / (1.0- ZTEMP(:)*PRHOA(:)*PPEW_A_COEF(:)) 
+ELSE
+! new implicitation (m2/s2)
+  ZUSTAR2(:) = ZTEMP(:) * (2.*PPEW_B_COEF(:)-PVMOD(:)) / (1.0-2.0*ZTEMP(:)*PRHOA(:)*PPEW_A_COEF(:)) 
+ENDIF
 !
-ZVMOD = MAX(ZVMOD,0.)
+!wind modulus at t+1 (m/s)
+ZVMOD(:) = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+ZVMOD(:) = MAX(ZVMOD(:),0.)
 !
-WHERE (PPEW_A_COEF(:) /= 0.) &
-  ZUSTAR2(:) = MAX( ( ZVMOD(:) - PPEW_B_COEF(:) ) / PPEW_A_COEF(:), 0.)  
+WHERE(PPEW_A_COEF(:)/= 0.)
+      ZUSTAR2(:) = MAX( ( ZVMOD(:) - PPEW_B_COEF(:) ) / (PRHOA(:)*PPEW_A_COEF(:)), 0.)
+ENDWHERE
 !
-! Modify the aerodynamic resistance with the new wind speed:
-!
-!PRA(:)      = PRA(:)*WIND_THRESHOLD(PVMOD,PUREF)/WIND_THRESHOLD(ZVMOD,PUREF)
+ZUSTAR2(:) = MAX(ZUSTAR2(:),0.)
 !
 ZRORA(:)    = PRHOA(:) / PRA(:)
 !
@@ -496,7 +507,7 @@ ZPETB2(:) = ZPET_B_COEF(:)/PEXNA(:)
 ! NOTE for now, the meltwater advection term (heat source/sink)
 ! is OFF because the corresponding energy should be compensated for
 ! (but code is retained for possible future activation).
-
+!
 ZA(:) = 1. / PTSTEP + PCT(:) *                            &
          ((ZFNSNOW(:) *                                    &
            ( 4.*ZTRAD(:) + ZRORA(:)*ZCPS(:)*ZPETA2(:) ))   &
@@ -510,8 +521,6 @@ ZC(:) = 2. * XPI * PTG(:,2) / XDAY + PCT(:) *              &
        ( ZRORA(:)*ZCPS(:)*ZPETB2(:)                         &
        + PSW_RAD(:)*(1.-PALBT(:)) + PLW_RAD(:)*PEMIST(:))   &
        - (ZCHUMS(:)*PQSAT(:) - ZCHUMA(:)*ZPEQ_B_COEF(:)))           
-!
-
 !
 IF(HSNOW_ISBA == '3-L' .OR. HSNOW_ISBA == 'CRO' .OR. HISBA == 'DIF')THEN                                 
 !
@@ -575,39 +584,29 @@ IF(HISBA == 'DIF')THEN
 !
 ! First determine terms needed for implicit linearization of surface:
 !
+
    ZCONDAVG(:) = (PDZG(:,1)*PSOILCONDZ(:,1) + PDZG(:,2)*PSOILCONDZ(:,2))/PD_G(:,2)  
    ZA(:)       = ZA(:) - (2. * XPI / XDAY) + 2.*ZCONDAVG(:)*PCT(:)/PD_G(:,2)  
    ZTERM2(:)   = 2.*ZCONDAVG(:)*PCT(:)/(ZA(:)*PD_G(:,2))
    ZTERM1(:)   = (PTG(:,1)*ZB(:) + (ZC(:) - (2. * XPI * PTG(:,2) / XDAY)) )/ZA(:)  
 !
-! Save initial temperature profile (K):
-!
-   PDELTAT(:,:) = PTG(:,:)
-!
 ! Determine the soil temperatures:
 !
-   CALL SOIL_HEATDIF(PTSTEP,PD_G,PDZG,PDZDIF,PSOILCONDZ,      &
-                     PSOILHCAPZ,PCT,ZTERM1,ZTERM2,PTDEEP,PTG  )  
-!
-! Compute the change in temperature over the time
-! step before adjustment owing to phase changes (K)
-! (Used in the diffusion soil phase change computations)
-!                                              
-   PDELTAT(:,:) = PTG(:,:) - PDELTAT(:,:) ! K
-!
+   CALL SOIL_HEATDIF(PTSTEP,PDZG,PDZDIF,PSOILCONDZ,      &
+                     PSOILHCAPZ,PCT,ZTERM1,ZTERM2,PTDEEP_A,PTDEEP_B,PTG,PDEEP_FLUX  )  
 !
 ELSE
 !
    IF(OTEMP_ARP)THEN
 !
-      CALL SOIL_TEMP_ARP(PTSTEP,ZA,ZB,ZC,PGAMMAT,PTDEEP,PSODELX,PTG)
+      CALL SOIL_TEMP_ARP(PTSTEP,ZA,ZB,ZC,PGAMMAT,PTDEEP_B,PSODELX,PTG)
 !
    ELSE
 !
       PTG(:,1) = ( PTG(:,1)*ZB(:) + ZC(:) ) / ZA(:)
 !
-      WHERE(PTDEEP(:) /= XUNDEF .AND. PGAMMAT(:) /= XUNDEF)
-            PTG(:,2) = (PTG(:,2) + (PTSTEP/XDAY)*(PTG(:,1) + PGAMMAT(:)*PTDEEP(:)))/ &
+      WHERE(PTDEEP_B(:) /= XUNDEF .AND. PGAMMAT(:) /= XUNDEF)
+            PTG(:,2) = (PTG(:,2) + (PTSTEP/XDAY)*(PTG(:,1) + PGAMMAT(:)*PTDEEP_B(:)))/ &
                          (1.+(PTSTEP/XDAY)*(1.0+PGAMMAT(:)))  
       ELSEWHERE
             PTG(:,2) = (PTG(:,2) + (PTSTEP/XDAY)*PTG(:,1))/                          &
@@ -628,7 +627,7 @@ PQA_IC(:) =  ZPEQ_A_COEF(:)*PTG(:,1)   + ZPEQ_B_COEF(:)
 !
 PTA_IC(:) =  ZPET_A_COEF(:)*PTG(:,1)   + ZPET_B_COEF(:)
 !
-PVMOD_IC(:) =  ZVMOD(:)
+PUSTAR2_IC(:) =  ZUSTAR2(:)
 !
 !--------------------------------------------------------------------------------------
 !*       8.     Update of LSTT and LVTT for Arpege

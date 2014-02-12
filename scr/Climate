@@ -19,12 +19,12 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 
-# Get CLIMDIR NLON NLAT from input
+# Get CLIMDIR NLON NLAT NSMAX NMSMAX as arguments
 LCLIMDIR=${1?"Give CLIMDIR in config_exp.h before running Climate"}
 LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
-LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
-LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
+LNSMAX=${4?"Give NSMAX in config_exp.h before running Climate"}
+LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
 
 ######################################
 # Set LCLIMDIR and HM_CLDATA
@@ -32,7 +32,7 @@ LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
 
-CLARCH=$HM_EXP/climate
+CLARCH=$HM_EXP/$( basename $LCLIMDIR )
 [ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
 
 ##########################################
@@ -55,16 +55,19 @@ MONTHS=""
 
 echo $MONTHS
 
+#############################################################
+
 function convert2fa {
+
   # Generate Const.Clim.sfx
+
   MM_MAIN=`mandtg -month $DTG`
-  ln -sf $CLIMDIR/m$MM_MAIN      .
-  ln -sf $CLIMDIR/PGD.lfi        .
+  ln -sf $LCLIMDIR/m$MM_MAIN      .
+  ln -sf $LCLIMDIR/PGD.lfi        .
   [ -f Const.Clim.sfx ] && rm Const.Clim.sfx
-  $MPPEXEC $BINDIR/lfitools faempty m$MM_MAIN Const.Clim.sfx
-  $MPPEXEC $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file Const.Clim.sfx --sfx-lfi-file PGD.lfi || rm Const.Clim.sfx
+  conv sfxlfi2fa Const.Clim.sfx PGD.lfi m$MM_MAIN || rm Const.Clim.sfx
   if [ -f Const.Clim.sfx ]; then
-    mv Const.Clim.sfx $CLIMDIR/.
+    mv Const.Clim.sfx $LCLIMDIR/.
   else
     echo "Something went wrong when converting PGD.lfi to Const.Clim.sfx"
     exit
@@ -77,15 +80,53 @@ function convert2fa {
   fi
 }
 
-if [ "$MONTHS" = "" ]
-then
- [ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
- echo "Climate file(s) found... exit Climate"
- cd ..
- rm -fr $WDIR
- trap - 0
- exit
-fi
+#############################################################
+
+function fix_pgd_oro {
+
+ #
+ # Ensure consistency in orography between the atmosphere and surfex
+ # Read gribpoint orography from the atmosphaeric file
+ # and insert it in the PGD.lfi file.
+ #
+
+ [ -s Const.Clim.$MM ] || ln -sf $LCLIMDIR/m$MM Const.Clim.$MM
+ ln -sf $LCLIMDIR/PGD_prel.lfi .
+
+cat > namgl << EOF
+&naminterp
+ INPUT_FORMAT='FA'
+ OUTPUT_FORMAT='memory',
+ INFILE='Const.Clim.${MM}'
+ READKEY(1:1)%FANAME='SURFGEOPOTENTIEL',
+ ISTOP=-$EZONE,
+ JSTOP=-$EZONE,
+/
+&naminterp
+ OUTPUT_FORMAT='FIXZS',
+ INPUT_FORMAT='lfi'
+ INFILE='PGD_prel.lfi'
+/
+&naminterp
+ INPUT_FORMAT='memory'
+ OUTPUT_FORMAT='lfi',
+ OUTFILE='PGD'
+/
+EOF
+
+env | grep GRIB
+
+ $MPPGL $BINDIR/gl_grib_api -n namgl || exit 1
+
+ mv PGD.lfi $LCLIMDIR/PGD.lfi
+
+
+ # Recreate  Const.Clim.sfx to be used in the forecast model
+ if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+   rm -f  $LCLIMDIR/Const.Clim.sfx
+   convert2fa
+ fi
+}
 
 
 ######################################
@@ -103,6 +144,13 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
+  if [ "$SURFACE" == "surfex" ]; then
+    [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
+    if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+     [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+    fi
+  fi
+  echo "Climate file(s) found... exit Climate"
   cd ..
   rm -fr $WDIR
   trap - 0
@@ -113,17 +161,38 @@ fi
 
 ###############################################
 ###############################################
-# Redefining the truncation and C+I zone
+# Determine use of smoothing or not
+case $GRID_TYPE in
+     "LINEAR" )
+       LSPSMORO=.TRUE.
+       TRUNC=2
+   ;;
+     "QUADRATIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=3
+   ;;
+     "CUBIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=4
+   ;;
+   *)
+     echo "Wrong grid type"$GRID_TYPE
+     exit 1
+   ;;
+esac
+
+# Redefining the spectral truncation and C+I zone
 # if not given by user
-if [ $LNMSMAX_LINE -eq 0 ] ; then
-   TMPVAR=`expr $LNLON - 2`
-   LNMSMAX_LINE=`expr ${TMPVAR} / 2 `
+if [ $LNMSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLON - 2`
+  LNMSMAX=`expr ${TMPVAR} / $TRUNC `
 fi
 
-if [ $LNSMAX_LINE -eq 0 ] ; then
-   TMPVAR=`expr $LNLAT - 2`
-   LNSMAX_LINE=`expr ${TMPVAR} / 2 `
+if [ $LNSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLAT - 2`
+  LNSMAX=`expr ${TMPVAR} / $TRUNC `
 fi 
+
 
 # C+I
 echo 'NNOEXTZX='$NNOEXTZX
@@ -145,7 +214,7 @@ LLMRT=${LLMRT-.FALSE.}
 
 ###############################################
 
-# Handle reading of external PGD.fa file
+# Handle reading of external PGD_prel.fa file
 if [ "$SURFACE" == "surfex" ]; then
    LNORO=.TRUE.
    LNLSM=.TRUE.
@@ -171,7 +240,7 @@ cat << EOF > nam923_smoothing_description
    LKEYF=.TRUE.,
    LNEWORO=.FALSE.,
    LNEWORO2=.FALSE.,
-   LSPSMORO=.TRUE.,
+   LSPSMORO=$LSPSMORO,
    LNORO=$LNORO,
    LNLSM=$LNLSM,
    LIPGD=$LIPGD,
@@ -180,11 +249,11 @@ cat << EOF > nam923_smoothing_description
  &NAMDIM
    NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
-   NSMAX=$LNSMAX_LINE
+   NSMAX=$LNSMAX,
    NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
-   NMSMAX=$LNMSMAX_LINE
+   NMSMAX=$LNMSMAX,
  /
  &NAMGEM
    NHTYP=0,
@@ -219,11 +288,11 @@ cat << EOF > nam923_description
  &NAMDIM
    NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
-   NSMAX=$LNSMAX_LINE,
+   NSMAX=$LNSMAX,
    NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
-   NMSMAX=$LNMSMAX_LINE,
+   NMSMAX=$LNMSMAX,
  /
  &NAMGEM
    NHTYP=0,
@@ -334,9 +403,9 @@ cp nam923_1_smoothing fort.4
 Cat_logs fort.4
 
 if [ $SURFACE == "surfex" ] ; then
-   [[ -s  $LCLIMDIR/PGD.fa ]] || \
-   { echo "Could not find input  $LCLIMDIR/PGD.fa file " ; exit 1 ; }
-   ln -s $LCLIMDIR/PGD.fa Neworog
+   [[ -s  $LCLIMDIR/PGD_prel.fa ]] || \
+   { echo "Could not find input  $LCLIMDIR/PGD_prel.fa file " ; exit 1 ; }
+   ln -s $LCLIMDIR/PGD_prel.fa Neworog
 fi
 
 echo "Executing PART 0"
@@ -436,7 +505,7 @@ gunzip rel_GL.Z
 for MM in $MONTHS
 do
 
-  mv  Const.Clim.${MM}  Const.Clim
+  mv Const.Clim.${MM} Const.Clim
 
   ln -sf ${cdb2}/veg${MM}_GL  veg_GL
   ln -sf ${cdb2}/lai${MM}_GL  lai_GL
@@ -523,8 +592,10 @@ do
 
 done
 
-# Generate Const.Clim.sfx
-[ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
+
+if [ $SURFACE == "surfex" -a ! -s $LCLIMDIR/PGD.lfi ] ; then
+  fix_pgd_oro || exit
+fi
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
@@ -532,6 +603,9 @@ if [ "$HM_EXP" ] ; then
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
+  if [ $SURFACE == "surfex" ] ; then
+    Access_lpfs -to $LCLIMDIR/PGD.lfi $CLARCH/PGD.lfi || exit
+  fi
 fi
 
 cd ..

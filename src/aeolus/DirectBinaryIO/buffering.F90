@@ -145,8 +145,8 @@ contains
     integer, intent(out) :: error_flag
 
     ! local variables
-    character(len=25)  :: txt_mpi_num_procs
-    character(len=25)  :: txt_mpi_id
+    character(len=30)  :: txt_mpi_num_procs
+    character(len=30)  :: txt_mpi_id
     integer            :: mpi_error
 
     error_flag = no_error
@@ -1300,7 +1300,7 @@ contains
     ! for a list of possible error codes that MPI may return
 
     ! local variables
-    character(len=25)                   :: txt_mpi_error
+    character(len=30)                   :: txt_mpi_error
     character(len=MPI_MAX_ERROR_STRING) :: mpi_error_text
     integer                             :: mpi_error_text_len
     integer                             :: mpi_error2

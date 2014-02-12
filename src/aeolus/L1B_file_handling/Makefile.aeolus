@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     22-Jun-2005               #
-#    last change: 25-Jan-2008               #
+#    last change: 19-Jul-2011               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -38,6 +42,8 @@ MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = TestReadL1Bdata
+EXECUTABLE2 = TestWriteL1Bdata
+EXECUTABLE3 = TestReadAndWriteL1Bdata
 
 # objects needed by the executables
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
@@ -47,22 +53,45 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DIRECTBINARYIO)
 
 OBJECTS1    = readl1bdata.o $(DEP_OBJECTS1)
+OBJECTS2    = writel1bdata.o $(DEP_OBJECTS1)
+OBJECTS3    = readl1bdata.o writel1bdata.o $(DEP_OBJECTS1)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
+
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                $(LIBS_DIR) $(LIBS)
+
+# link the third executable
+$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+                $(EXECUTABLE3).o $(OBJECTS3) \
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
-# make the classification module
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+
+$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+
+# make the read L1B data module
 readl1bdata.o: readl1bdata.F90  $(DEP_OBJECTS1)
+
+# make the write L1B data module
+writel1bdata.o: writel1bdata.F90  $(DEP_OBJECTS2)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -85,7 +114,7 @@ $(OBJECTS_DIRECTBINARYIO):
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; ./Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -102,6 +131,6 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 #--------------------------------------------------------------------
 

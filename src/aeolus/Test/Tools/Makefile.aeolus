@@ -5,9 +5,14 @@
 #    Written by:  Jos de Kloe/David Tan                           #
 #    created:     24-Aug-2005                                     #
 #-----------------------------------------------------------------#
+#                                                                 #
 # Modifications:                                                  #
 # 07-Dec-2010 J. de Kloe  ensure all tests are compared now using #
 #                         our own difftool                        #
+# 29-Apr-2011 J. de Kloe  moved all test input files into the     #
+#                         Test/Tools directory                    #
+# 02-May-2011 J. de Kloe  added new test nr 14                    #
+# 22-Dec-2011 J. de Kloe  added 2 calls to simplify_logging_lines #
 #                                                                 #
 #-----------------------------------------------------------------#
 
@@ -17,8 +22,8 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE variable)
-include  ../TestMakeoptions
+# defines the OSNAME variable
+include  ../../Systemsettings
 
 # directory in which the program to be tested can be found
 TESTINGDIR  = ../../Tools/
@@ -54,6 +59,8 @@ DATAFILE12a = testfile5.difftool1.txt
 DATAFILE12b = testfile5.difftool2.txt
 DATAFILE13a = testfile6.difftool1.txt
 DATAFILE13b = testfile6.difftool2.txt
+DATAFILE14a = testfile7.difftool1.txt
+DATAFILE14b = testfile7.difftool2.txt
 
 TESTOUTPUT0         = testoutput0.$(EXECUTABLE0)
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
@@ -69,6 +76,7 @@ TESTOUTPUT10        = testoutput10.$(EXECUTABLE1)
 TESTOUTPUT11        = testoutput11.$(EXECUTABLE1)
 TESTOUTPUT12        = testoutput12.$(EXECUTABLE1)
 TESTOUTPUT13        = testoutput13.$(EXECUTABLE1)
+TESTOUTPUT14        = testoutput14.$(EXECUTABLE1)
 
 EXPECTEDTESTOUTPUT0 = $(TESTOUTPUT0).expected
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
@@ -84,6 +92,9 @@ EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
 EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
 EXPECTEDTESTOUTPUT12 = $(TESTOUTPUT12).expected
 EXPECTEDTESTOUTPUT13 = $(TESTOUTPUT13).expected
+EXPECTEDTESTOUTPUT14 = $(TESTOUTPUT14).expected
+
+LINEBREAKINGPROPERTIES_TEST14 = linebreaking_properties.txt.sun
 
 TEST0 = test0.done
 TEST1 = test1.done
@@ -99,10 +110,11 @@ TEST10 = test10.done
 TEST11 = test11.done
 TEST12 = test12.done
 TEST13 = test13.done
+TEST14 = test14.done
 
 all: $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4) \
      $(TEST7) $(TEST8) $(TEST9) \
-     $(TEST10) $(TEST11) $(TEST12) $(TEST13)
+     $(TEST10) $(TEST11) $(TEST12) $(TEST13) $(TEST14)
 # $(TEST5) $(TEST6)
 
 #--------------------------------------------------------------------
@@ -160,6 +172,9 @@ $(TEST12): $(TESTOUTPUT12) $(TEST0)
 $(TEST13): $(TESTOUTPUT13) $(TEST0)
 	@-../compare_result_reals $(TESTOUTPUT13) $(EXPECTEDTESTOUTPUT13) 13; \
         touch $(TEST13)
+$(TEST14): $(TESTOUTPUT14) $(TEST0)
+	@-../compare_result_reals $(TESTOUTPUT14) $(EXPECTEDTESTOUTPUT14) 14; \
+        touch $(TEST14)
 
 #--------------------------------------------------------------------
 # execute the executables to be tested
@@ -182,54 +197,66 @@ $(TESTOUTPUT0): $(EXECUTABLE0) $(EXECUTABLE2)
 	@-csplit $(TESTOUTPUT0).tmp "%executing%" > /dev/null
 	@-mv xx00 $(TESTOUTPUT0)
 
-$(TESTOUTPUT1): $(EXECUTABLE1) $(DATAFILE1) $(DATAFILE2)
+$(TESTOUTPUT1): $(EXECUTABLE1)
 	@-echo "./$(EXECUTABLE1) $(DATAFILE1) $(DATAFILE2)" >  $(TESTOUTPUT1)
 	@-echo "------------------------------------------" >> $(TESTOUTPUT1)
 	@-./$(EXECUTABLE1) $(DATAFILE1) $(DATAFILE2)        >> $(TESTOUTPUT1)
-$(TESTOUTPUT2): $(EXECUTABLE1) $(DATAFILE1) $(DATAFILE3)
+$(TESTOUTPUT2): $(EXECUTABLE1)
 	@-echo "./$(EXECUTABLE1) $(DATAFILE1) $(DATAFILE3)" >  $(TESTOUTPUT2)
 	@-echo "------------------------------------------" >> $(TESTOUTPUT2)
 	@-./$(EXECUTABLE1) $(DATAFILE1) $(DATAFILE3)        >> $(TESTOUTPUT2)
 $(TESTOUTPUT3): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) -h                               >  $(TESTOUTPUT3)
-$(TESTOUTPUT4): $(EXECUTABLE1) $(DATAFILE4) $(DATAFILE5)
+$(TESTOUTPUT4): $(EXECUTABLE1)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT4)
 	@-./$(EXECUTABLE1) $(DATAFILE4) $(DATAFILE5)        >> $(TESTOUTPUT4)
 
 # no longer needed since --ifort1 option has been removed from the tool
-#$(TESTOUTPUT5): $(EXECUTABLE1) $(DATAFILE6) $(DATAFILE7)
+#$(TESTOUTPUT5): $(EXECUTABLE1)
 #	@-echo "------------------------------------------" >  $(TESTOUTPUT5)
 #	@-./$(EXECUTABLE1) $(DATAFILE6) $(DATAFILE7)        >> $(TESTOUTPUT5)
 #
 # no longer needed since --ifort1 option has been removed from the tool
-#$(TESTOUTPUT6): $(EXECUTABLE1) $(DATAFILE6) $(DATAFILE7)
+#$(TESTOUTPUT6): $(EXECUTABLE1)
 #	@-echo "------------------------------------------" >  $(TESTOUTPUT6)
 #	@-./$(EXECUTABLE1) --ifort1 $(DATAFILE6) $(DATAFILE7) >> $(TESTOUTPUT6)
 
 $(TESTOUTPUT7): $(EXECUTABLE2)
 	@-./$(EXECUTABLE2) > $(TESTOUTPUT7)
-$(TESTOUTPUT8): $(EXECUTABLE1) $(DATAFILE8) $(DATAFILE9)
+$(TESTOUTPUT8): $(EXECUTABLE1)
 	@-echo "./$(EXECUTABLE1) $(DATAFILE8) $(DATAFILE9)" > $(TESTOUTPUT8)
 	@-echo "------------------------------------------" >>  $(TESTOUTPUT8)
 	@-./$(EXECUTABLE1) $(DATAFILE8) $(DATAFILE9) >> $(TESTOUTPUT8)
 $(TESTOUTPUT9): $(EXECUTABLE3)
 	@-./$(EXECUTABLE3) > $(TESTOUTPUT9)
 
-$(TESTOUTPUT10): $(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)
-	@-echo "------------------------------------------" >  $(TESTOUTPUT10)
-	@-./$(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)    >> $(TESTOUTPUT10)
-$(TESTOUTPUT11): $(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)
-	@-echo "------------------------------------------" >  $(TESTOUTPUT11)
-	@-./$(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)    >> $(TESTOUTPUT11)
-$(TESTOUTPUT12): $(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)
+$(TESTOUTPUT10): $(EXECUTABLE1)
+	@-echo "------------------------------------------" >  \
+        $(TESTOUTPUT10).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)    >> \
+        $(TESTOUTPUT10).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10)
+$(TESTOUTPUT11): $(EXECUTABLE1)
+	@-echo "------------------------------------------" >  \
+        $(TESTOUTPUT11).tmp
+	@-./$(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)    >> \
+        $(TESTOUTPUT11).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT11).tmp $(TESTOUTPUT11)
+$(TESTOUTPUT12): $(EXECUTABLE1)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT12)
 	@-./$(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)    >> $(TESTOUTPUT12)
-$(TESTOUTPUT13): $(EXECUTABLE1) $(DATAFILE13a) $(DATAFILE13b)
+$(TESTOUTPUT13): $(EXECUTABLE1)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT13)
 	@-./$(EXECUTABLE1) $(DATAFILE13a) $(DATAFILE13b)    >> $(TESTOUTPUT13)
+$(TESTOUTPUT14): $(EXECUTABLE1)
+	@-cp linebreaking_properties.txt linebreaking_properties.txt.orig
+	@-cp linebreaking_properties.txt.sun linebreaking_properties.txt
+	@-echo "------------------------------------------" >  $(TESTOUTPUT14)
+	@-./$(EXECUTABLE1) $(DATAFILE14a) $(DATAFILE14b)    >> $(TESTOUTPUT14)
+	@-cp linebreaking_properties.txt.orig linebreaking_properties.txt
 
 #--------------------------------------------------------------------
-# make symlinks to the executables and datafiles
+# make symlinks to the executables
 #--------------------------------------------------------------------
 $(EXECUTABLE0):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE0)
@@ -243,63 +270,6 @@ $(EXECUTABLE2):
 $(EXECUTABLE3):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE3)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE3) $(EXECUTABLE3)
-$(DATAFILE1):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE1)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE1) $(DATAFILE1)
-$(DATAFILE2):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE2)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE2) $(DATAFILE2)
-$(DATAFILE3):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE3)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE3) $(DATAFILE3)
-$(DATAFILE4):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE4)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE4) $(DATAFILE4)
-$(DATAFILE5):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE5)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE5) $(DATAFILE5)
-#$(DATAFILE6):
-#	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6)
-#	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6) $(DATAFILE6)
-#$(DATAFILE7):
-#	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE7)
-#	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE7) $(DATAFILE7)
-$(DATAFILE8):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE8)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE8) $(DATAFILE8)
-$(DATAFILE9):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE9)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE9) $(DATAFILE9)
-$(DATAFILE10a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE10a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE10a) $(DATAFILE10a)
-$(DATAFILE10b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE10b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE10b) $(DATAFILE10b)
-$(DATAFILE11a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE11a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE11a) $(DATAFILE11a)
-$(DATAFILE11b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE11b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE11b) $(DATAFILE11b)
-$(DATAFILE12a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE12a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE12a) $(DATAFILE12a)
-$(DATAFILE12b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE12b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE12b) $(DATAFILE12b)
-$(DATAFILE13a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE13a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE13a) $(DATAFILE13a)
-$(DATAFILE13b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE13b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE13b) $(DATAFILE13b)
-
-#--------------------------------------------------------------------
-# a rule to make ../TestMakeoptions in case it is missing
-#--------------------------------------------------------------------
-../TestMakeoptions:
-	cd ..; ./Set_TestMakeoptions
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -312,20 +282,14 @@ clean:
 #	@$(RM) $(RMFLAGS) $(TESTOUTPUT5) $(TESTOUTPUT6)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11) $(TESTOUTPUT12)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT13)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT13) $(TESTOUTPUT14)
 	@$(RM) $(RMFLAGS) $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4)
 	@$(RM) $(RMFLAGS) $(TEST5) $(TEST6) $(TEST7) $(TEST8) $(TEST9)
-	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11) $(TEST12)
-	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
-	@$(RM) $(RMFLAGS) $(DATAFILE4) $(DATAFILE5)
-#	@$(RM) $(RMFLAGS) $(DATAFILE6) $(DATAFILE7)
-	@$(RM) $(RMFLAGS) $(DATAFILE8) $(DATAFILE9)
-	@$(RM) $(RMFLAGS) $(DATAFILE10a) $(DATAFILE10b)
-	@$(RM) $(RMFLAGS) $(DATAFILE11a) $(DATAFILE11b)
-	@$(RM) $(RMFLAGS) $(DATAFILE12a) $(DATAFILE12b)
+	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11) $(TEST12) $(TEST13) $(TEST14)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE0) $(EXECUTABLE1)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE2) $(EXECUTABLE3)
 	@$(RM) $(RMFLAGS) linebreaking_properties.txt
+	@$(RM) $(RMFLAGS) linebreaking_properties.txt.orig
 	@$(RM) $(RMFLAGS) testfile_longlines.txt testfile_longlines2.txt
 	@$(RM) $(RMFLAGS) *.tmp xx*
 #--------------------------------------------------------------------

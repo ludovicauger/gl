@@ -18,14 +18,8 @@ SMSHOST=%SMSHOST%	export SMSHOST
 SMSNODE=%SMSNODE%	export SMSNODE
 SMSHOME=%SMSHOME%	export SMSHOME
 SMSFLAGDIR=%SMSFLAGDIR%	export SMSFLAGDIR
-TASK=%TASK%		export TASK
-SMS_PROG=%SMS_PROG%	export SMS_PROG
-SMSTRYNO=%SMSTRYNO%	export SMSTRYNO
-HH=%HH%			export HH
-YMD=%YMD%		export YMD
-HM_REV=%HM_REV% 	export HM_REV
-LBCN=%LBCN%             export LBCN
 
+# Define a error handler
 ERROR() {
    if [ "$1" = XCPU ]; then
       echo '</pre><h2>CPU time limit exceeded</h2>'
@@ -42,24 +36,33 @@ EndOnERR
    exit 1
 }
 
-[ "$SMSTRYNO" -gt 1 ] && { set -vx; env; }
-
 trap ERROR 0
 trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
 trap '{ echo "CPU time exceeded"; ERROR XCPU; }' XCPU
-set -e
 
+# Call smsinit
+eval "set -e$SH_FLAGS" || { smsinit; smsabort; }
 smsinit $killcmd || { ERROR; exit 1; }
+
+TASK=%TASK%		export TASK
+##SMS_PROG=%SMS_PROG%	export SMS_PROG
+SMSTRYNO=%SMSTRYNO%	export SMSTRYNO
+HH=%HH%			export HH
+YMD=%YMD%		export YMD
+HM_REV=%HM_REV% 	export HM_REV
+LBCN=%LBCN%             export LBCN
+
 cat << EndDoc
 </PRE>
 <PRE id="_logtop">
 EndDoc
 
 # HH needs two characters. From that, define DTG etc
-HH=`echo 0%HH% | awk '{printf "%%2.2d",$1}'`
-DTG=%YMD%$HH		        export DTG
-DTGEND=%DTGEND%		        export DTGEND
-DTGBEG=%DTGBEG%		        export DTGBEG
+HH=`echo %HH% | awk '{printf "%%2.2d",$1}'`
+DTG=%YMD%$HH                export DTG
+DTGPP=%YMD%$HH              export DTGPP
+DTGEND=%DTGEND%             export DTGEND
+DTGBEG=%DTGBEG%             export DTGBEG
 
 YY=`echo %YMD% | awk '{print substr($1,1,4)}'`
 MM=`echo %YMD% | awk '{print substr($1,5,2)}'`

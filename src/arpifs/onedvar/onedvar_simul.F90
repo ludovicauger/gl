@@ -38,9 +38,9 @@ subroutine onedvar_simul &
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook,   dr_hook     
-use yomdim  , only: nflevg
+use parkind1,   only: jpim, jprb
+use yomhook,    only: lhook, dr_hook
+use yomdimv,    only: nflevg
 use paronedvar, only: rt_min, rt_max, rq_min, rq_max
 use yomonedvar, only: ifail_minim_inc, ifail_minim_wind, ifail_minim_t, &
  & ifail_minim_q

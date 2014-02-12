@@ -30,8 +30,8 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -q64=largetype -qextname -NS32648 -qarch=pwr6 -qnoescape
-VCCFLAGS = -c -q64 -qarch=pwr5
+FRTFLAGS = -c -q64=largetype -qextname -NS32648 -qarch=pwr5
+VCCFLAGS = -c -q64 -qarch=pwr5 -qsmp=omp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -69,6 +69,11 @@ DBG_FRTFLAGS = -g -O0
 
 BCD_FRTFLAGS = -C
 
+# NaN pre-initialisation flag
+# ---------------------------
+
+NAN_FRTFLAGS = -qinitauto=7FF77777 -qsigtrap -qflttrap=inv:en
+
 # Listing compilation flag
 # ------------------------
 
@@ -83,10 +88,17 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt
-MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK
+MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5 -DGRIB_API_1
+MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK -DGRIB_API_1
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
+
+GMK_FCFLAGS_MPA = -qautodbl=dbl4 -qdpc=e
+GMK_FCFLAGS_MSE = -qrealsize=8 -WF,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DFA=fa,-DLFI=lfi,-DAIX64
+GMK_FCFLAGS_SURFEX = -qrealsize=8 -qnoescape -WF,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DFA=fa,-DLFI=lfi,-DAIX64
+
+GMK_FCFLAGS_SATRAD = -WF,-DRTTOV_ECMWF
+GMK_FCFLAGS_SAT = -WF,-DRTTOV_ECMWF
 
 # Fortran (cross-)linker
 # ----------------------
@@ -114,11 +126,6 @@ LNK_FLAGS = -b64 -qsmp=omp -bbigtoc -bmaxstack:0x8000000000
 LNK_STARTG = -breorder
 LNK_ENDG   =
 
-# Fortran Flag for allowing multiple defined symbols (if the loader as one)
-# -------------------------------------------------------------------------
-
-LNK_MULDEFS = -bobjreorder
-
 # Load map flag
 # -------------
 
@@ -128,9 +135,9 @@ LNK_MAP = -bmap:./map.$$ -bloadmap:./loadmap.$$
 # ------------------------------------------------
 
 # "Read Grib from BDAP":
-LD_USR01 = /project/hirald/auxlibs/lib/librgb.a
+LD_USR01 = /project/hirlam/harmonie/auxlibs/38h1.1/librgb.a
 # "Bufr decoding":
-LD_USR02 = /project/hirald/auxlibs/lib/libbufr.a
+LD_USR02 = /project/hirlam/harmonie/auxlibs/38h1.1/libbufr.a
 # "ec":
 LD_USR03 =
 # "Gribex (or emos)":
@@ -173,9 +180,9 @@ LD_LANG02 =
 
 LD_SYS01 = essl
 LD_SYS02 = /usr/local/apps/szip/2.1/LP64/lib/libsz.a
-LD_SYS03 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_fortran.a
-LD_SYS04 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5.a
-LD_SYS05 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_hl.a
+LD_SYS03 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5_fortran.a
+LD_SYS04 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5.a
+LD_SYS05 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5_hl.a
 LD_SYS06 = z
 LD_SYS07 = mass
 LD_SYS08 = massvp6
@@ -187,7 +194,7 @@ LD_SYS09 = pmapi
 LD_MPI01 =
 LD_MPI02 =
 
-LD_MPI_DUMMY = /project/hirald/auxlibs/lib/libmpidummy.a
+LD_MPI_DUMMY = /project/hirlam/harmonie/auxlibs/38h1.1/libmpi_serial.a
 
 # Precompiler libraries
 # ----------------------
@@ -199,7 +206,7 @@ LD_LIBVFL =
 # External include pathes (path1:path2:...)
 # ------------------------------------------
 
-INCLUDEPATH = /usr/local/apps/netcdf4/4.2/LP64/include:/usr/local/lib/metaps/lib/grib_api/1.9.16/include
+INCLUDEPATH = /usr/local/apps/netcdf4/4.2/LP64/include:/usr/local/lib/metaps/lib/grib_api/1.9.16/include:/usr/local/apps/hdf5/1.8.9/LP64/include
 
 # ranlib
 # ------

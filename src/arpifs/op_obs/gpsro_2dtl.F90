@@ -52,16 +52,14 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMANCS, ONLY : rdegrees,RMDI
-USE YOMDIM, ONLY : nflevg
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMANCS  , ONLY : RDEGREES, RMDI
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMLIMB, ONLY : dtheta
-
+USE YOMLIMB  , ONLY : DTHETA
 
 IMPLICIT NONE
 
@@ -233,5 +231,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DTL',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpsro_2dTL
+#include "openmp_obs_undef.h"
 
+END SUBROUTINE gpsro_2dTL

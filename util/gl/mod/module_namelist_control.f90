@@ -7,7 +7,7 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxkey     = 2000   ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 10000  ! Maximum number of fields in readkey
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
@@ -26,11 +26,9 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
  ! NetCDF
- !INTEGER(KIND=jpim), PARAMETER :: hours_month1    = 744 ! Hours in months with 31 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
- INTEGER(KIND=jpim), PARAMETER :: out_int         = 6   ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: out_int                         ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: start_date                      ! start date for netcdf
+ INTEGER(KIND=jpim):: end_date                        ! end date for netcdf
 
                                                       ! IFS orography extracted from MARS
 
@@ -39,12 +37,7 @@ MODULE namelist_control
  CHARACTER(LEN=200) :: outfile = ' '
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
-
- ! Namelist variables for generating offline surex forcing
- INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing interval in hours or timesteps (depending on lffmin)
- REAL(KIND=jprb)    :: forc_tstep=3600.             ! Timestep for forcing
- CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"   ! output file type:'ASCII ', 'BINARY', 'NETCDF'
-
+ INTEGER(KIND=jpim) :: cape_version                   ! Method of CAPE to be computed
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),               &
@@ -89,15 +82,16 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
+ LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for output
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
                                            ! from the input file. Allows more flexibility
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
  LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
-
 
  LOGICAL :: change_keys   = .FALSE.
  LOGICAL :: qgropen
@@ -109,9 +103,12 @@ MODULE namelist_control
 
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
+ LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
+                                           ! looks like a wind field
+                                           ! This is due to dirty SURFEX grib1 conventions
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
- CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
+ CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
  CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
@@ -130,7 +127,8 @@ MODULE namelist_control
 
 
  namelist /naminterp/outgeo,order,                 &
-           printlev,                               &
+           printlev,out_int,                       &
+           start_date,end_date,                    &
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
@@ -142,7 +140,9 @@ MODULE namelist_control
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
+           lcheck_misval,                          &
            lignore_duplicates,                     &
+           luse_full_name,                         &
            lswiconv,                               &
            luse_any_sfc_time,                      &
            lskip_surface,                          &
@@ -164,9 +164,8 @@ MODULE namelist_control
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
            user_trans,                             &
-           mlevlist,forc_interv,forc_tstep,        &
-           yforcing_filetype,iforce,fstart,maxfl,  &
-           infile,outfile
+           mlevlist,iforce,fstart,maxfl,           &
+           infile,outfile,cape_version
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -229,6 +228,7 @@ MODULE namelist_control
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
+  lcheck_misval  = .FALSE.
   lresample      = .FALSE.
   qgropen        = .FALSE.
 
@@ -236,6 +236,7 @@ MODULE namelist_control
   lskip_surface      = .FALSE.
   ldemand_all_levels = .TRUE.
   lignore_duplicates = .FALSE.
+  luse_full_name     = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
@@ -246,6 +247,7 @@ MODULE namelist_control
   lmisval       = .FALSE.
   clear_mem_buf = .FALSE.
   skipsurfex    = .FALSE.
+  lpgdfile      = .FALSE.
 
   ! SAL settings
   rmisval   = -99999._jprb
@@ -274,6 +276,14 @@ MODULE namelist_control
   iforce = -1
   fstart = -1
   maxfl  =  0
+
+  ! NETCDF output
+  start_date = -1
+  end_date   = -1
+  out_int    = 1
+
+  !Default CAPE version
+  cape_version=0
 
   RETURN
 

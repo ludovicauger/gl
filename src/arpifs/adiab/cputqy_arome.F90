@@ -44,10 +44,10 @@ SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL, &
 !   26-Apr-2010 Modif par Y.Bouteloup (Only one call to cputqy_arome in mf_phys)
 ! ----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LSLAG
-USE YOMDIM   , ONLY : NFLSA
+USE YOMDIMV  , ONLY : NFLSA
 USE YOM_YGFL , ONLY : YGFL, YGFLC
 USE YOMGMV   , ONLY : YT1
 USE YOMSC2   , ONLY : NFLDSLB1

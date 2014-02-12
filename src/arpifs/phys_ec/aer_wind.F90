@@ -1,5 +1,5 @@
 SUBROUTINE AER_WIND ( &
- & KIDIA , KFDIA , KLON  , KTILES, KSTEP , &
+ & KIDIA , KFDIA , KLON  , KTILES, &
  & PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, &
  & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,PFRTI , PZ0M, &
  & PWS    ,PGUST  ,PUST)  
@@ -27,7 +27,6 @@ SUBROUTINE AER_WIND ( &
 !     *KFDIA*        End index
 !     *KLON*         Number of grid points per packet
 !     *KTILES*       Number of tiles
-!     *KSTEP*        Step index
 
 !     INPUT PARAMETERS (REAL):
 
@@ -63,6 +62,7 @@ USE YOMHOOK   ,ONLY : LHOOK,DR_HOOK
 
 USE YOMCST   , ONLY : RG,RD,RCPD,RETV
 USE YOEVDF   , ONLY : REPDU2,RKAP
+USE YOMCT3   , ONLY : NSTEP
 
 IMPLICIT NONE
 
@@ -70,7 +70,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(KLON) 
@@ -122,7 +121,7 @@ ENDDO
 !*       2.     Time step 0 does not have fluxes yet (neutral estimate)
 !               ---- ---- - ---- --- ---- ------ --- -------- ---------
 
-IF (KSTEP == 0) THEN
+IF (NSTEP == 0) THEN
   DO JTILE=1,KTILES
     DO JL=KIDIA,KFDIA
       ZDUA=SQRT(ZDU2(JL))

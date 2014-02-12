@@ -1,9 +1,8 @@
 !     ######spl
-      SUBROUTINE AROINI_SURFC(KSV,KSWB, &
-                              PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD, PSW_BANDS, &
-                              OMCC03, PITM, LDOUT)
-      USE PARKIND1, ONLY : JPRB, JPIM
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT, CDINIT)
+USE PARKIND1, ONLY : JPRB, JPIM
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *INI_SURF* - routine to initialize externalised surface things for AROME
@@ -28,7 +27,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -50,6 +49,7 @@
 !!     P.Marguinaud 07/2011 - Use YSURFEX_CACHE_IN
 !!     P.Marguinaud 01/2012 - Create from aroini_surf.F90
 !!     P.Marguinaud 04/2012 - Disable call to SURFEX cache dump
+!!     P.Marguinaud 09/2012 - More initialization arguments + make them optional
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -58,14 +58,14 @@
 !
 !
 !
-USE MODD_SURF_PAR,   ONLY   : XUNDEF
+USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
                            & SURFEX_FIELD_BUF_RESET,                &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
                            & SURFEX_FIELD_BUF_DUMP,                 &
-                           & YSURFEX_CACHE_IN,                      &
-                           & LFMWRIT, LFMREAD,                      &
+                           & YSURFEX_CACHE_IN, COUT,                &
+                           & LFMWRIT, LFMREAD, CFILE, CFILEPGD,     &
                            & NDATE_IN, XTIME_IN,CFILETYPE,CFILE,MYPROC,CFILEPGD
 USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_AERBEG_MSE, NSV_AEREND_MSE,            &
@@ -96,19 +96,19 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KSV        ! number of passiv scalars 
-                                                 !for chemical scheme
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KSWB       ! number of SW bands
-REAL(KIND=JPRB),     INTENT(IN)    :: PCO2       ! CO2 concentration (kg/kg)
-REAL(KIND=JPRB),     INTENT(IN),   DIMENSION(NGPTOT)      :: PMU0      ! cos of zenithal angle at t  +dt
-REAL(KIND=JPRB),     INTENT(OUT),  DIMENSION(NGPTOT,KSWB) :: PDIR_ALB  ! direct albedo for each band
-REAL(KIND=JPRB),     INTENT(OUT),  DIMENSION(NGPTOT,KSWB) :: PSCA_ALB  ! diffuse albedo for each band
-REAL(KIND=JPRB),     INTENT(OUT),  DIMENSION(NGPTOT)      :: PEMIS     ! emissivity
-REAL(KIND=JPRB),     INTENT(OUT),  DIMENSION(NGPTOT)      :: PTSRAD    ! radiative temperature
-REAL(KIND=JPRB),     INTENT(IN),   DIMENSION(KSWB)        :: PSW_BANDS ! centers of spectral bands
-REAL(KIND=JPRB),     INTENT(OUT),  DIMENSION(NGPTOT)      :: PITM      ! land-sea mask
-LOGICAL,             INTENT(IN)    :: OMCC03    ! Oceanic variables are given by the coupler
-LOGICAL,             INTENT(IN), OPTIONAL :: LDOUT
+INTEGER(KIND=JPIM),  INTENT(IN),  OPTIONAL         :: KSV                               ! number of passiv scalars for chemical scheme
+INTEGER(KIND=JPIM),  INTENT(IN),  OPTIONAL         :: KSWB                              ! number of SW bands
+REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL         :: PCO2                              ! CO2 concentration (kg/kg)
+REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PMU0      (:)   !   (NGPTOT)      ! cos of zenithal angle at t  +dt
+REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PDIR_ALB  (:,:) !   (NGPTOT,KSWB) ! direct albedo for each band
+REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PSCA_ALB  (:,:) !   (NGPTOT,KSWB) ! diffuse albedo for each band
+REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PEMIS     (:)   !   (NGPTOT)      ! emissivity
+REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PTSRAD    (:)   !   (NGPTOT)      ! radiative temperature
+REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)        ! centers of spectral bands
+REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
+LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
+LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
+CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 
 !
 !*       0.2   Declarations of local variables
@@ -124,8 +124,17 @@ REAL, DIMENSION(:), ALLOCATABLE  :: ZSEA, ZTOWN, ZWATER, ZNATURE
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
 INTEGER :: JLAYER
 LOGICAL :: LLOUT,LLAND_USE
+INTEGER :: IREP
 !
-INTEGER :: IBLOCK
+INTEGER       :: IBLOCK
+INTEGER       :: ISV
+INTEGER       :: ISWB
+REAL, POINTER :: ZSW_BANDS (:)
+REAL, TARGET  :: ZSW_BANDS0 (1)
+REAL, POINTER :: ZMU0 (:)
+REAL, TARGET  :: ZMU00 (NGPTOT)
+LOGICAL       :: LLOMCC03
+REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
 !
@@ -140,9 +149,40 @@ IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',0,ZHOOK_HANDLE)
 LLOUT = .TRUE.
 IF (PRESENT (LDOUT)) LLOUT = LDOUT
 
+ISV = 0
+IF (PRESENT (KSV)) ISV = KSV
+
+IF (PRESENT (KSWB)) THEN
+  ISWB = KSWB
+  ZSW_BANDS => PSW_BANDS
+ELSE
+  ZSW_BANDS0 (1) = 999.
+  ISWB = 1
+  ZSW_BANDS => ZSW_BANDS0
+ENDIF
+
+IF (PRESENT (PMU0)) THEN
+  ZMU0 => PMU0
+ELSE
+  ZMU00 = 1.
+  ZMU0 => ZMU00
+ENDIF
+
+IF (PRESENT (OMCC03)) THEN
+  LLOMCC03 = OMCC03
+ELSE
+  LLOMCC03 = .FALSE.
+ENDIF
+
+IF (PRESENT (PCO2)) THEN
+  ZCO20 = PCO2
+ELSE
+  ZCO20 = 0.
+ENDIF
+
 IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 
-ALLOCATE(YSV(KSV))
+ALLOCATE(YSV(ISV))
 
 ALLOCATE(ZCO2(NGPTOT))
 ALLOCATE(ZRHODREF(NGPTOT))
@@ -152,25 +192,25 @@ ALLOCATE(ZAZIM   (NGPTOT))
 ! ZRHODREF used only for chemistry, not used in AROME prototype
 ZRHODREF(:)=1.16
 !
-ZCO2(:)=PCO2
+ZCO2(:) = ZCO20
 !
 !
 ! Astronomic parameter initialisation
 !
-ZZENITH (:) = ACOS( PMU0 (:) )
+ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
 ! Earth System Model key initialisation
 !
-LCPL_ESM=OMCC03
+LCPL_ESM=LLOMCC03
 
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
 !                 6 short-wave spectral bands
 !
-IF (KSV > 0) THEN
+IF (ISV > 0) THEN
   YSV(:) = "     "
   DO JLAYER=1,SIZE(CSV_MSE,1)
     YSV(JLAYER)(1:6) = CSV_MSE(JLAYER)(1:6)
@@ -194,11 +234,11 @@ ENDIF
 ! Model number initialisation (or later NPROMA bloc number)
 !
 IF (LLOUT) THEN
-  PDIR_ALB = XUNDEF
-  PSCA_ALB = XUNDEF
-  PEMIS    = XUNDEF
-  PTSRAD   = XUNDEF
-  PITM     = 0.
+  IF (PRESENT (PDIR_ALB)) PDIR_ALB = XUNDEF
+  IF (PRESENT (PSCA_ALB)) PSCA_ALB = XUNDEF
+  IF (PRESENT (PEMIS   )) PEMIS    = XUNDEF
+  IF (PRESENT (PTSRAD  )) PTSRAD   = XUNDEF
+  IF (PRESENT (PITM    )) PITM     = 0.
 ENDIF
 !init LLAND_USE
 LLAND_USE=.FALSE.
@@ -222,7 +262,7 @@ DO IBLOCK = 2, NBLOCKTOT
 
 END DO
 
-IF (LLOUT) &
+IF (LLOUT .AND. PRESENT (PITM)) &
 & PITM(:) = ZNATURE(:) + ZTOWN(:)
 
 DEALLOCATE(YSV)
@@ -238,20 +278,13 @@ DEALLOCATE(ZTOWN         )
 
 IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
                                        & KUNIT=20, LDREADONLY=.TRUE.)
-CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
+IF (LFMREAD) CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
 
 CALL GOTO_SURFEX(1,.TRUE.)
 
-! Close file
-IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
-  IF (MYPROC == 1) THEN
-    IF (CFILETYPE=='FA') THEN
-      CALL FAIRME(IRESP,NUNIT_FA,'UNKNOWN')
-    ELSE
-      IF (LFMWRIT) CALL FMCLOS(CFILE,'KEEP',COUT,IRESP)
-      IF (LFMWRIT) CALL FMCLOS(CFILEPGD,'KEEP',COUT,IRESP)
-    ENDIF
-  ENDIF
+IF (LFMREAD) THEN
+  IF (CFILE /= '') CALL FMCLOS (CFILE, 'KEEP', COUT, IREP)
+  CALL FMCLOS (CFILEPGD, 'KEEP', COUT, IREP)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
@@ -264,6 +297,7 @@ INTEGER, INTENT(IN) :: IBLOCK
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
 REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
+CHARACTER (LEN=3)                 :: CLINIT
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
 
@@ -274,29 +308,31 @@ INTEGER                           :: IOBS
 
   CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 
-  ALLOCATE(ZW1(NKPROMA,KSWB))
-  ALLOCATE(ZW2(NKPROMA,KSWB))
-  ALLOCATE(ZW3(NKPROMA))
-  ALLOCATE(ZW4(NKPROMA))
+  ALLOCATE (ZW1(NKPROMA,ISWB), ZW2(NKPROMA,ISWB), ZW3(NKPROMA), ZW4(NKPROMA))
 
-  CALL INIT_SURF_ATM_n('AROME ','ALL',LLAND_USE,                              &
-                       NKPROMA,                                               &
-                       KSV, KSWB,                                             &
-                       YSV,ZCO2(NINDX1:NINDX2),ZRHODREF(NINDX1:NINDX2),       &
-                       ZZENITH(NINDX1:NINDX2),ZAZIM(NINDX1:NINDX2),PSW_BANDS, &
-                       ZW1, ZW2, ZW3, ZW4,                                    &
-                       NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,       &
-                       '                            ','      ',               &
-                       'OK'                                                   )
+  IF (PRESENT (CDINIT)) THEN
+    CLINIT = CDINIT
+  ELSEIF (CFILE == '') THEN
+    CLINIT = 'PGD'
+  ELSE
+    CLINIT = 'ALL'
+  ENDIF
+
+  CALL INIT_SURF_ATM_n ('AROME ', CLINIT, LLAND_USE, NKPROMA, ISV, ISWB,         &
+                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),       &
+                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS, &
+                      & ZW1, ZW2, ZW3, ZW4,                                      &
+                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,         &
+                      & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
-    DO JLAYER =1, KSWB
-      PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(:,JLAYER)
-      PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(:,JLAYER)
+    DO JLAYER =1, ISWB
+      IF (PRESENT (PDIR_ALB)) PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(:,JLAYER)
+      IF (PRESENT (PSCA_ALB)) PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(:,JLAYER)
+      IF (PRESENT (PEMIS   )) PEMIS (NINDX1:NINDX2) = ZW3(:)
+      IF (PRESENT (PTSRAD  )) PTSRAD(NINDX1:NINDX2) = ZW4(:)
     END DO
-   
-    PEMIS (NINDX1:NINDX2) = ZW3(:)
-    PTSRAD(NINDX1:NINDX2) = ZW4(:)
+
   ENDIF
 
   CALL GET_FRAC_n('AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
@@ -347,10 +383,8 @@ INTEGER                           :: IOBS
     ENDIF
     ZIVAR=ZIVAR+1
   ENDIF  
-  DEALLOCATE(ZW1)
-  DEALLOCATE(ZW2)
-  DEALLOCATE(ZW3)
-  DEALLOCATE(ZW4)
+
+  DEALLOCATE (ZW1, ZW2, ZW3, ZW4)
 
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 

@@ -77,6 +77,9 @@ INTEGER(KIND=JPIM) :: UNDEFDB_actual = UNDEFDB
 INTEGER(KIND=JPIM), parameter :: ODB_NMDI =  2147483647
 REAL(KIND=JPRB),    parameter :: ODB_RMDI = -2147483647.0_JPRB
 
+INTEGER(KIND=JPIM), parameter :: ODB_HDR_ALIGNED = 1
+INTEGER(KIND=JPIM), parameter :: ODB_BODY_ALIGNED = 2
+
 !--   Newline after certain no. of columns (in prtdata)
 INTEGER(KIND=JPIM), parameter :: def_wrapcol = 2147483647
 INTEGER(KIND=JPIM)            ::     wrapcol = def_wrapcol
@@ -94,13 +97,18 @@ INTEGER(KIND=JPIM), parameter :: def_maxhandle = 10
 INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
-#if defined(VPP) || defined(NECSX)
-!-- Vector machines
-INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
-#else
-!-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
-INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
-#endif
+
+! -- Commented out by SS/30-Jan-2015 -- now lda_method *always* by default == 1
+!    Can still be overridden by export ODB_LDA_METHOD=<0,1 or 2>
+!#if defined(VPP) || defined(NECSX)
+!!-- Vector machines
+!INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
+!#else
+!!-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
+!INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
+!#endif
+
+INTEGER(KIND=JPIM), parameter :: def_lda_method = 1 ! Do *not* add +1 to dim1 (fixed prev SS/30-Jan-2015)
 INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
 
 !-- Used in odb_*array_dump()-routines
@@ -661,5 +669,13 @@ CALL cdummy_load()
 
 db_initialized = .TRUE.
 END SUBROUTINE init_db
+
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
 
 END MODULE odbshared

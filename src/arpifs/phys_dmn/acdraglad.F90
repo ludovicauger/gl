@@ -232,8 +232,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAGLAD',0,ZHOOK_HANDLE)

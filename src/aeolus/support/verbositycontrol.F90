@@ -1,3 +1,13 @@
+! WARNING:
+! this module is to be phased out, since it is a double
+! The logging functionality with the debug setting does the
+! same (and is required anyway by the thinlayer interface 
+! that ESA imposes on us)
+!
+! SO: don't use this functionality anymore in any new code,
+!     and try to remove it from any file that you touch for
+!     some other reason.
+
 module VerbosityControl
   !  #[ Description
   !     a little module to help with verbosity control

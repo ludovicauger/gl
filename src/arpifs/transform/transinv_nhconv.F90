@@ -62,15 +62,13 @@ SUBROUTINE TRANSINV_NHCONV(&
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_PDVD ,LNH_GEOGW,LRWSDLR
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
+USE YOMDYNA  , ONLY : NVDVAR, NPDVAR, LNH_PDVD, LNH_GEOGW, LRWSDLR
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPL      , &
- &                    SPI      ,SPSPD    ,SPSVD    ,SPSP
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPQ, SPL, SPI, SPSPD, SPSVD, SPSP
+USE YOM_YGFL , ONLY : YQ, YL, YI
 
 !------------------------------------------------------------------------------
 

@@ -66,6 +66,11 @@ SUBROUTINE SUFPC(CDPATH)
 !    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
 !      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
 !    D. Degrauwe (Feb 2012) : Boyd periodization
+!    R. El Khatib : 19-Jul-2012 LFIT* => NFIT* + NFITH, NFITS + control with NFPOS
+!                               Control of CFPFMT with NFPOS
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
+!      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,24 +84,24 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & CFP3DF   ,CFP2DF   ,CFPPHY   ,CFPCFU   ,CFPXFU   ,&
  & CFP3DFS  ,CFP3DFP  ,CFP3DFT  ,CFP3DFH  ,CFP3DFV  ,CFP3DFI  ,CFP3DFF ,&
  & C1FP3DF  ,C1FP2DF  ,C1FPPHY  ,C1FPCFU  ,C1FPXFU  ,&
- & C1FP3DFS ,C1FP3DFP ,C1FP3DFT ,C1FP3DFH ,C1FP3DFV ,C1FP3DFI ,C1FP3DFF ,&
+ & C1FP3DFS ,C1FP3DFP ,C1FP3DFT ,C1FP3DFH ,C1FP3DFV ,C1FP3DFI ,C1FP3DFF,&
  & C1FPDOM  ,MFP2DF   ,MFPPHY   ,NFPXLEV  ,NFPDPHY  ,&
- & MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,MFP3DFI  ,MFP3DFF ,&
- & RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,RFP3I    ,RFP3F ,&
+ & MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,MFP3DFI ,MFP3DFF  ,&
+ & RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,RFP3I    ,RFP3F  ,&
  & NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFPPHY   ,&
- & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI  ,NFP3DFF ,&
- & NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3I    ,NFP3F ,&
- & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,&
+ & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI ,NFP3DFF  ,&
+ & NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3I    ,NFP3F   ,&
+ & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,LAGGED_BIPER,LRAW_BIPER     ,&
  & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,NFPMASK  ,&
- & RFPCORR  ,RFPVCAP  ,LFITP    ,LFITI    ,LFITF ,&
- & LFITT    ,LFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
+ & RFPCORR  ,RFPVCAP  ,NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITF    ,&
+ & NFITT    ,NFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
  & LFPMOIS  ,LMOCONVAR,RENTRA   ,FPRHMIN  ,FPRHMAX  ,&
- & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,&
+ & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LALLOFP  ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX,&
- & LFPISOPV ,NITERPV  ,NFPCHKDAT ,LFPTTOP, L_READ_MODEL_DATE,&
+ & LFPISOPV ,NITERPV  ,NFPCHKDAT ,L_READ_MODEL_DATE,&
  & LFPML_STD,LFPML_LAN,LFPML_SEA ,RFPCR_STD,RFPCR_LAN,RFPCR_SEA,&
- & LFPCLSTOGMV, LCRITSNOWTEMP,LFPBOYD
+ & LFPCLSTOGMV, LCRITSNOWTEMP,NFPBOYD
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
  & GFP_STL1   ,GFP_SSW   ,GFP_SWL1 ,GFP_CLSS ,GFP_CCSF ,GFP_CTO3   , &
  & GFP_CLSG   ,GFP_CCSG  ,GFP_CLSH ,GFP_CCSH , &
@@ -107,10 +112,9 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
 USE YOMARG   , ONLY : NUFLEV
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
@@ -139,7 +143,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "namfpc.h"
+#include "namfpc.nam.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
@@ -150,6 +154,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 CFPDIR='PF'
 CFPIDEN='FULLPOS'
 LTRACEFP=.NOT.LECMWF
+LALLOFP=.FALSE.
 IF (LECMWF) THEN
   NFPGRIB=2
 ELSE
@@ -265,15 +270,35 @@ RFPCD2=0.001_JPRB
 
 RENTRA=0.0_JPRB
 
-LFITP=.TRUE.
-LFITT=.TRUE.
-LFITV=.TRUE.
-LFITI=.TRUE.
-LFITF=.TRUE.
+IF (NFPOS==1) THEN
+  NFITP=1
+  NFITT=1
+  NFITV=1
+  NFITI=0
+  NFITS=1
+  NFITH=0
+  NFITF=0
+ELSEIF(NFPOS/10==92) THEN
+  NFITP=1
+  NFITT=1
+  NFITV=1
+  NFITI=1
+  NFITS=1
+  NFITH=1
+  NFITF=1
+ELSE
+  NFITP=2
+  NFITT=2
+  NFITV=2
+  NFITI=2
+  NFITS=2
+  NFITH=0
+  NFITF=0
+ENDIF
+
 LFPCAPEX=.FALSE.
 LMOCONVAR=.FALSE.
 LPUTZS=.TRUE.
-LFPTTOP=.FALSE.
 L_READ_MODEL_DATE=.FALSE.
 LFPML_STD=.FALSE.
 LFPML_LAN=.FALSE.
@@ -288,7 +313,7 @@ RFPCR_SEA(2)=0.0_JPRB
 LFPCLSTOGMV=.FALSE.
 
 ! Don't use Boyd by default
-LFPBOYD=.FALSE.
+NFPBOYD=0
 
 IF (LECMWF) THEN
   NFP3DF=0
@@ -335,6 +360,8 @@ FPRHMIN=0.0_JPRB
 
 LCRITSNOWTEMP=.TRUE.
 
+LAGGED_BIPER=.FALSE.
+
 !*       2. READ NAMELIST
 !           -------------
 
@@ -379,6 +406,8 @@ ELSE
   LFPCNT=.TRUE.
 ENDIF
 
+LRAW_BIPER=.FALSE.
+
 !     ------------------------------------------------------------------
 
 !*       3. COMPUTE INTERNAL VARIABLES
@@ -403,45 +432,30 @@ DO JJ=1, JPOSXFU
   C1FPXFU(16*(JJ-1)+1:16*JJ) = CFPXFU(JJ)(1:16)
 ENDDO
 
-!     Control the "bogussing" :
-IF (LELAM) THEN
-  IF (CFPFMT == 'GAUSS') THEN
-!         NFPINCR=1
-  ELSEIF(CFPFMT == 'MODEL') THEN
-    NFPINCR=0
-  ELSE
-    NFPINCR=MAX(0,MIN(1,NFPINCR))
-  ENDIF
-ELSE
-  NFPINCR=0
-ENDIF
-
 !     Case "927" :
-IF (NFPOS > 1) THEN
+IF (NFPOS/10==92) THEN
   IF (NFPCT0 /= 0) THEN
-!         Correct initialization of internal variable NFPCT0/first part :
-    IF (NFPINCR == 0) THEN
-      NFPCT0=-1
-    ELSE
-      NFPCT0=-2
-    ENDIF
-!         Special initialization for the first part :
+!   Special initialization for the first part :
+    NFPCT0=-1
     IF (NFPSURFEX==1) THEN
        NFPMASK=2
        LMSE=.TRUE.
     ENDIF
-
+!   No packing in the intermediate file
     NFPGRIB=0
     IF (.NOT.LECMWF) THEN
       LFPLOSP=.FALSE.
     ENDIF
+!   make sure spectral fit is disabled in the horizontal step
+    NFITS=0
 !   Trick to emulate the post-processing ... will be cleaned one of these days
     NRFP3S(1)=1
     DO J=2, JPOS3S
       NRFP3S(J)=-9
     ENDDO
   ELSE
-!         Special initialization for the second part :
+!   Special initialization for the second part :
+    NFPBOYD=0
     CFPFMT='MODEL'
     NFPCLI=0
     NFPLAKE=0
@@ -452,12 +466,29 @@ IF (NFPOS > 1) THEN
   ENDIF
 ELSE
 ! Correct initialization of internal variable NFPCT0/standart post-processing :
-  IF (NFPINCR == 0) THEN
-    NFPCT0=1
-  ELSE
-    NFPCT0=2
-  ENDIF
+  NFPCT0=1
 ENDIF
+
+! NFIT* validity
+IF (NFPOS==1) THEN
+! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
+  IF (NFITS==1) NFITS=0
+  IF (NFITH==1) NFITH=0
+  IF (NFITI==1) NFITI=0
+  IF (NFITF==1) NFITF=0
+ELSEIF (NFPOS==2) THEN
+! Spectral fit on model geometry is excluded ; => change to 2 if not 0 :
+  IF (NFITP /= 0) NFITP=2
+  IF (NFITT /= 0) NFITT=2
+  IF (NFITV /= 0) NFITV=2
+  IF (NFITI /= 0) NFITI=2
+  IF (NFITS /= 0) NFITS=2
+  IF (NFITH /= 0) NFITH=2
+  IF (NFITF /= 0) NFITF=2
+ENDIF
+
+NFPBOYD=MAX(MIN(NFPBOYD,1),-1)
+IF (NFPBOYD==1) LRAW_BIPER=.TRUE.
 
 DO J=1, JPOSDOM
   IF (CFPDOM(J) == ' ') EXIT
@@ -748,6 +779,10 @@ ENDIF
 !*       4. CHECK NAMELIST VALUES
 !           ---------------------
 
+IF (NFPOS==1.AND.CFPFMT=='MODEL') THEN
+  CALL ABOR1('SUFPC : FROM NOW, CFPFMT=MODEL REQUIRES NFPOS=2')
+ENDIF
+
 !*       4.1 Fatal errors
 
 IF (LECMWF) THEN
@@ -950,14 +985,14 @@ IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' LTRACEFP = '',L2,&
    & '' LFPCNT = '',L2,'' LFPMOIS = '',L2,&
    & '' NFPGRIB = '',I2,&
-   & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')&
+   & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2,'' LALLOFP = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
-   & LFPNHPD,LFPNHVD,LFPNHVW
-  WRITE(UNIT=NULOUT,FMT='('' LFITP = '',L2,              &
-   & '' LFITT = '',L2,'' LFITV = '',L2,'' LFITI = '',L2,'' LFITF = '',L2,&
-   & '' NFPLAKE = '',I2,'' NFPCLI = '',I1,'' NFPINCR = '',I3,&
-   & '' NFPMASK = '',I3)') LFITP,LFITT,LFITV,LFITI,LFITF,NFPLAKE,NFPCLI,&
-   & NFPINCR, NFPMASK
+   & LFPNHPD,LFPNHVD,LFPNHVW,LALLOFP
+  WRITE(UNIT=NULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2, &
+   & '' NFITI = '',I2,'' NFITH = '',I2,'' NFITS = '',I2,'' NFITF = '',I2)') &
+   & NFITP, NFITT, NFITV,NFITI, NFITH, NFITS, NFITF
+  WRITE(UNIT=NULOUT,FMT='('' NFPLAKE = '',I2,'' NFPCLI = '',I1,'' NFPINCR = '',&
+   & I3,'' NFPMASK = '',I3)') NFPLAKE, NFPCLI,NFPINCR, NFPMASK
   WRITE(UNIT=NULOUT,FMT='('' LFPCAPEX = '',L2,'' NFPCAPE = '',I3)')&
    & LFPCAPEX, NFPCAPE
   WRITE(UNIT=NULOUT,FMT='('' LFPISOPV = '',L2,'' NITERPV = '',I3)')&
@@ -968,13 +1003,16 @@ IF(LTRACEFP) THEN
    & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
    & ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2)')&
    & LFPQ, LFPLOSP, LFPRH100,RFPCSAB,RFPCD2,FPBL, RFPCORR
+   IF (LAGGED_BIPER)  THEN
+     WRITE(UNIT=NULOUT,FMT='('' WARNING : LAGGED_BIPER HAS BEEN SET TO '',L2)') LAGGED_BIPER
+   ENDIF
   WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2 &
    & ,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2 &
    & ,'' NFPXFU = '',I2)')&
    & NFPDOM, NFP3DF, NFP2DF, NFPPHY, NFPCFU, NFPXFU
   WRITE(UNIT=NULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2 &
-   & ,'' NFP3TH = '',I2,'' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3,&
-   & '' NFP3I = '',I3)') NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFP3I,NFP3F
+   & ,'' NFP3TH = '',I2,'' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3, &
+   & '' NFP3F = '',I3)') NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFP3I,NFP3F
   WRITE(UNIT=NULOUT,FMT='('' NFPXLEV = '',I4, '' NFPDPHY = '',I4)') NFPXLEV, &
    & NFPDPHY
   WRITE(UNIT=NULOUT,FMT='('' RENTRA  = '',E13.6 )') &
@@ -1078,7 +1116,6 @@ IF (NFP3DFF > 0) THEN
      & (J,CFP3DFF(J), J=1,NFP3DFF)
   ENDIF
 ENDIF
-
 IF (NFP2DF > 0) THEN
   IF (LECMWF) THEN
     WRITE(NULOUT,'('' THE FOLLOWING '',I3,&
@@ -1099,11 +1136,11 @@ IF (NFPPHY > 0) THEN
      & '' PHY.SURFACE FIELDS'','' WILL BE WRITTEN OUT '')')NFPPHY
     WRITE(NULOUT,'(20(1X,I6))') (MFPPHY(J),J=1,NFPPHY)
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPPHY )'')')
-    WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&
+    WRITE(UNIT=NULOUT,FMT='(6('' ('',I3,1X,A16,'')''))')&
      & (J,CFPPHY(J), J=1,NFPPHY)
   ELSE
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPPHY )'')')
-    WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&
+    WRITE(UNIT=NULOUT,FMT='(6('' ('',I3,1X,A16,'')''))')&
      & (J,CFPPHY(J), J=1,NFPPHY)
   ENDIF
 ENDIF
@@ -1165,7 +1202,7 @@ IF(LTRACEFP) THEN
    & NFPINPHY
 ENDIF
 
-WRITE (NULOUT,*) 'LFPBOYD = ',LFPBOYD
+WRITE (NULOUT,*) 'NFPBOYD = ',NFPBOYD
 
 
 !     ------------------------------------------------------------------

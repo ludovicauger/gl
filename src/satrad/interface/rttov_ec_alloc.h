@@ -5,7 +5,7 @@ SUBROUTINE RTTOV_EC_ALLOC( &
      & lcloud, linterp,ltracer, &
      & asw)
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jpim
 
   IMPLICIT NONE
 

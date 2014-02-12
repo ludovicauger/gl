@@ -6,9 +6,7 @@ USE odb_module
 implicit none
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOOLNO 
 INTEGER(KIND=JPIM) :: ihandle, iret
-INTERFACE
-#include "getactivedb.h"
-END INTERFACE 
+#include "getactivedb.h" 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ADDPOOLSDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()

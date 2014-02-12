@@ -6,16 +6,16 @@
 
       IMPLICIT NONE
 
-C input:
+! input:
       INTEGER n
       REAL x(n)
 
-C function value:
+! function value:
       REAL fsum
 
-C local:
+! local:
       INTEGER i
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('FSUM',0,ZHOOK_HANDLE)
@@ -23,8 +23,8 @@ C_______________________________________________________________________
       DO 10, i = 1, n
          fsum=fsum+x(i)
    10 CONTINUE
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('FSUM',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDFUNCTION FSUM

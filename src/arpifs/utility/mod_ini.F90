@@ -1,19 +1,16 @@
 SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
  & KSTEPINI,PTSTEP,KULOUT)  
 
-!**** *TGBSEC1*   - Routine to translate grib section 1 into date for Arpege/Ifs
+!**** *MOD_INI*
 
 !     Purpose.
 !     --------
 !           Initialize date of model
 !**   Interface.
 !     ----------
-!        *CALL* *TGBSEC1
 
 !        Explicit arguments :
 !        --------------------
-!          KSEC1 : grib section 1  
-!          KLEN1 : dimension of KSEC1
 !          KUDATE: date in model           
 !          KUSSSS: time in model           
 !          KUCONF: configuration            
@@ -51,9 +48,10 @@ SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
 !        Carla Cardinali    13 January 2009 KUDATE not update for 801
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0B   ,ONLY : LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF
+!USE YOMCST   , ONLY : RDAY
 
 IMPLICIT NONE
 
@@ -78,7 +76,7 @@ INTEGER(KIND=JPIM) :: ICD, ID1, IDD, IHOUR, IHOUR1, IM1, IMM, INSSS,&
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
@@ -92,12 +90,7 @@ IF (LHOOK) CALL DR_HOOK('MOD_INI',0,ZHOOK_HANDLE)
 ZEPS=1.E-10_JPRB
 ISHOUR=3600
 
-!*        2. Translate date and time 
-
-!KUDATE=(KSEC1(21)-1)*10**6+KSEC1(10)*10**4+KSEC1(11)*10**2+KSEC1(12)
-!KUSSSS=ISHOUR*KSEC1(13)
-
-!*        3. Update the current date and time with forecast time
+!*        2. Update the current date and time with forecast time
 
 IF(KUCONF == 2.OR. (KUCONF/100) == 1) THEN
   IYYYY=NCCAA(KUDATE)
@@ -141,6 +134,8 @@ WRITE (KULOUT,*)' 801 mod_ini NINDAT=', kudate, 'HOUR= ',KUSSSS
   ISSS = INSSS - ISECRUN + KSTEP
   DO WHILE (ISSS < 0)
     ISSS = ISSS+86400
+! Do not set to RDAY as this has not been set yet!
+!   ISSS = ISSS+INT(RDAY)
     ICD  = ICD-1
   ENDDO
 

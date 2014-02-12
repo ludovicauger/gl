@@ -73,12 +73,8 @@ export BUFR_TABLES=/devhome/aldtst/lib/bufrtables/
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
 
-# 3.  Path
-
+# Add HARMONIE to the path
 export PATH
-
-# add HARMONIE to the path
-
 PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
@@ -89,8 +85,6 @@ export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
 
-export FULLSMS
-FULLSMS=no
 
 # 4.2 For (mini-)SMS
 
@@ -184,3 +178,5 @@ HM_COMDAT=$HM_DATA/..
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

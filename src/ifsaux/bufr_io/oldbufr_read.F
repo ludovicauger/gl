@@ -1,64 +1,64 @@
-      SUBROUTINE oldBUFR_READ(kunit,
-     $                        kbuf, kbufsize, 
-     $                        kbuflen, kbuflensize,
-     $                        kwhat, kret)
-      USE PARKIND1, ONLY : JPRB
+      SUBROUTINE oldBUFR_READ(kunit,                                    &
+     &                        kbuf, kbufsize,                           &
+     &                        kbuflen, kbuflensize,                     &
+     &                        kwhat, kret)
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
-c
-c***  SUBROUTINE BUFR_READ(kunit,
-c    $                     kbuf, kbufsize, 
-c    $                     kbuflen, kbuflensize,
-c    $                     kwhat, kret)
-c
-c     Sami Saarinen, ECMWF, 19/10/95
-c
-c***  Purpose:
-c
-c     To read data from the BUFR file
-c
-c***  Externals:
-c
-c     PBBUFR    - Reads the next BUFR-report (message) from BUFR-file
-c
-c***  Notes:
-c
-c     Coded in Fortran-90
-c
-c***  Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
-      integer, intent(in) :: kwhat ! Type of read:
+!
+!***  SUBROUTINE BUFR_READ(kunit,
+!    $                     kbuf, kbufsize,
+!    $                     kbuflen, kbuflensize,
+!    $                     kwhat, kret)
+!
+!     Sami Saarinen, ECMWF, 19/10/95
+!
+!***  Purpose:
+!
+!     To read data from the BUFR file
+!
+!***  Externals:
+!
+!     PBBUFR    - Reads the next BUFR-report (message) from BUFR-file
+!
+!***  Notes:
+!
+!     Coded in Fortran-90
+!
+!***  Input variables
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of read:
                                    ! 1 = Read the next report
                                    ! n = Read the 'n' next reports
                                    !-1 = Read all the remaining reports
-      integer, intent(in) :: kbufsize    ! Length of the input kbuf-array
-      integer, intent(in) :: kbuflensize ! Length of the BUFR-length array
-c***  Output variables
-      integer, intent(out):: kbuf(kbufsize)       ! Input array for BUFR-data
-      integer, intent(out):: kbuflen(kbuflensize) ! BUFR-length array
-      integer, intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), intent(in) :: kbufsize    ! Length of the input kbuf-array
+      INTEGER(KIND=JPIM), intent(in) :: kbuflensize ! Length of the BUFR-length array
+!***  Output variables
+      INTEGER(KIND=JPIM), intent(out):: kbuf(kbufsize)       ! Input array for BUFR-data
+      INTEGER(KIND=JPIM), intent(out):: kbuflen(kbuflensize) ! BUFR-length array
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
                                    !   >= 0 , # of BUFR-reports read
                                    ! -1 = Error in reading data
                                    ! -2 = kbufsize was not large
                                    !      enough to hold all the data
                                    ! -3 = kbuflensize was not large
                                    !      enough to hold the BUFR-lengths
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      integer,  parameter :: jp_bignum = 2147483647
-      integer iret_pbio
-      integer i_reports, i_reports_read, i_report_len
-      integer j, i_ptrbufr
-      integer nobytes
+      INTEGER(KIND=JPIM), PARAMETER :: jp_bignum = 2147483647
+      INTEGER(KIND=JPIM) :: iret_pbio
+      INTEGER(KIND=JPIM) :: i_reports, i_reports_read, i_report_len
+      INTEGER(KIND=JPIM) :: j, i_ptrbufr
+      INTEGER(KIND=JPIM) :: nobytes
 
-c-----------------------------------------------------------------------
-c
-c     1. Read BUFR-reports (messages) from BUFR-file
-c        -------------------------------------------
-c
+!-----------------------------------------------------------------------
+!
+!     1. Read BUFR-reports (messages) from BUFR-file
+!        -------------------------------------------
+!
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',0,ZHOOK_HANDLE)
@@ -76,9 +76,9 @@ c
       kbuf(:) = 0
 
       do j=1,i_reports
-         call PBBUFR(kunit, 
-     $        kbuf(i_ptrbufr + 1), nobytes*(kbufsize - i_ptrbufr),
-     $        i_report_len, iret_pbio)
+         call PBBUFR(kunit,                                             &
+     &        kbuf(i_ptrbufr + 1), nobytes*(kbufsize - i_ptrbufr),      &
+     &        i_report_len, iret_pbio)
 
          if (iret_pbio == -1) then
             if (kwhat < 0) exit ! do j=1,i_reports
@@ -98,7 +98,7 @@ c
             return
          endif
 
-c--         i_report_len = i_report_len/nobytes + 1
+!--         i_report_len = i_report_len/nobytes + 1
          i_report_len = (i_report_len+nobytes-1)/nobytes
          kbuflen(j) = i_report_len
          i_ptrbufr = i_ptrbufr + i_report_len

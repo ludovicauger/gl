@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     22-May-2005              #
-#    last change: 16-May-2006              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -12,6 +12,15 @@ include  ../Makeoptions
 
 # include a little file defining which support objects to use
 include ../support/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+# NOTE that this is a bit counterintuitive, but some support modules
+# may depend on the cfi_library (i.e. latlon handling),
+# so the build system requires that the LIBS_DIR and LIBS variables
+# have been defined, even if they are not needed for xml handling
+include ../Systemsettings
+include ../library_definition
 
 # include the dependency to the support modules in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
@@ -31,7 +40,7 @@ all: $(EXECUTABLE)
 $(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
-                $(EXECUTABLE).o $(OBJECTS)
+                $(EXECUTABLE).o $(OBJECTS) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE).o: $(EXECUTABLE).F90 $(OBJECTS)

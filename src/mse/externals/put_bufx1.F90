@@ -29,11 +29,12 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
+!!      P.Marguinaud : 11-09-2012 : Fix uninitialized variable
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -69,6 +70,7 @@ KRET=0
 IF (.NOT. ALLOCATED(XBUFX1)) THEN
    ALLOCATE(XBUFX1(KDIM,JPDIMBUFX1))
    ALLOCATE(CX1NAME(JPDIMBUFX1))
+   CX1NAME=''
    NWX1=1
 ELSE
 NWX1 = NWX1+1
@@ -91,7 +93,7 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWX1-1
-   IF (HNAME == CX1NAME(JI))  THEN 
+   IF (HNAME == CX1NAME(JI))  THEN
      IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
      RETURN
    ENDIF

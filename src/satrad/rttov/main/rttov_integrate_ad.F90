@@ -374,6 +374,14 @@ Else
 
     aux_prof_ad % s (chanprof(i)%prof) % pfraction_ctp = aux_prof_ad % s (chanprof(i)%prof) % pfraction_ctp +&
       & (rad%overcast(lay-1,i)  - rad%overcast(lay,i)) * rad_ad%cloudy(i)
+
+    lay = aux_prof % s (chanprof(i)%prof) % nearestlev_surf-1
+    zup_ad(lay,0,i) = zup_ad(lay,0,i) + rad_ad % overcast(lay,i)
+    transmission_aux_ad % tau_surf(0,i) = transmission_aux_ad % tau_surf(0,i) + &
+      & rad_ad % overcast(lay,i) * auxrad%surfair(i)
+    rad_surfair_ad(i) = rad_surfair_ad(i) + &
+      & rad_ad % overcast(lay,i) *  transmission_aux % tau_surf(0,i)
+    rad_ad % overcast(lay,i) = 0.0_JPRB
 !redundant
 !    lev = aux_prof(    chanprof(i)%prof ) % nearestlev_surf
 !    aux_nearestlev_surf(i) = lev
@@ -966,6 +974,7 @@ Do i = 1, nchannels
 
     meanrad_up_ad(i) =meanrad_up_ad(i)                                               + &
       & zup_ad(aux_prof % s (chanprof(i)%prof) % nearestlev_surf-1,ist,i)
+    zup_ad(aux_prof % s (chanprof(i)%prof) % nearestlev_surf-1,ist,i) = 0.0_JPRB
       meanrad_up_ad(i)=meanrad_up_ad(i)+auxrad_stream_ad%cloudy(ist,i)
 
       meanrad_down_ad(i)    =meanrad_down_ad(i)+ auxrad_stream_ad%cloudy(ist,i)* &
@@ -1472,6 +1481,7 @@ Do i = 1, nchannels
 
   meanrad_up_ad(i) =meanrad_up_ad(i)                                    + &
     & zup_ad(aux_prof % s (chanprof(i)%prof) % nearestlev_surf-1,ist,i)
+  zup_ad(aux_prof % s (chanprof(i)%prof) % nearestlev_surf-1,ist,i) = 0.0_JPRB
     meanrad_down_ad(i) = meanrad_down_ad(i)+  rad_ad % reflclear(i)     * &
       & transmission_aux % tau_surf(ist,i)*transmission_aux % tau_surf(ist,i) * &
       & reflectivity(i)

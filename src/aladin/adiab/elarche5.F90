@@ -1,7 +1,7 @@
 !option! -O nomove
 !OCL NOEVAL
 SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
- & LDCOMPUTE_OMVAK_O,YDGSGEOM,&
+ & LDCOMPUTE_OMVAK_O,YDSL,YDGSGEOM,&
  & PSCO5,PCCO5,&
  & PXX5, PYY5, PRR25, PRR5, PAA5, PSINLAT5, PCOSLAT5,&
  & PSINLATS5, PCOSLATS5, PSINLATP5, PCOSLATP5,&
@@ -47,6 +47,7 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 !       KFLEV       - vertical dimension
 !       KLEV        - current level 
 !       LDCOMPUTE_OMVAK_O  - to compute the 2 omega x R vector
+!       YDSL        - SL_STRUCT definition.
 !       YDGSGEOM    - grid point geometry
 !       PSCO5       - information about position of interpol. point in the
 !                     fractional system (not in metres!).
@@ -109,13 +110,13 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMRT
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
 USE YOMGC    , ONLY : TGSGEOM
+USE EINT_MOD , ONLY : SL_STRUCT
 
 ! ----------------------------------------------------------------------
 
@@ -127,6 +128,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDCOMPUTE_OMVAK_O
+TYPE(SL_STRUCT)   ,INTENT(IN)    :: YDSL
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO5(KPROMA,KFLEV,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(KPROMA,KFLEV,YYTCCO%NDIM)
@@ -184,8 +186,8 @@ IF (LHOOK) CALL DR_HOOK('ELARCHE5',0,ZHOOK_HANDLE)
 !        ------------------
 
 ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
-ZDLUN   = REAL(NDLUNG,JPRB)
-ZDGUN   = REAL(NDGUNG,JPRB)
+ZDLUN   = REAL(YDSL%NDLUNG,JPRB)
+ZDGUN   = REAL(YDSL%NDGUNG,JPRB)
 
 ! ----------------------------------------------------------------------
 

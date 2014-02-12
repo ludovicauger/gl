@@ -132,7 +132,10 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
     IF (printlev > 0 ) CALL print_grib_api_key('Read: ',glist(gid)%key(inkey%pos))
 
  ELSE
+    inkey%desc = ''
+    inkey%unit = ''
     CALL print_grib_api_key('Not found: ',inkey)
+    inkey%pos = -1 
  ENDIF
 
  RETURN

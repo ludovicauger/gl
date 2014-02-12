@@ -37,9 +37,9 @@ SUBROUTINE INTERP_GP(KINTERP,KPARAM,KLEVEL,KDGLG_I,KLOENG_I,PLATIG_I,&
 !                             changed to use surface pressure
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMGRB   , ONLY : NGRBV,NGRBU
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMGRIB  , ONLY : NGRBV, NGRBU
 USE YOM_GRID_BICONSERV, ONLY : RGPPRS_HR, RGPPRS_LR
 
 IMPLICIT NONE

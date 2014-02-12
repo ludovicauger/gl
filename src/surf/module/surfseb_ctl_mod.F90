@@ -5,9 +5,11 @@ SUBROUTINE SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
  & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
+ & PTHKICE,PSNTICE,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
- & PSL,PQL)  
+ & PSL,PQL, &
+ & LNEMOLIMTHK)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -43,6 +45,7 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !    E. Dutra/G.Balsamo   01-05-08 add lake tile
+!    Linus Magnusson      10-09-28 Sea-ice
 
 !  INTERFACE: 
 
@@ -74,6 +77,8 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !      PBSL    :    Bsl in Sl=Asl*Js+Bsl                       (J/kg)
 !      PAQL    :    Aql in Ql=Aql*Jq+Bql                       (m2s/kg)
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
+!      PTHKICE :    Sea ice thickness                          (m)
+!      PSNTICE :    Thickness of snow layer on sea ice         (m)
 
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
@@ -128,6 +133,8 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PBSL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PAQL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PHLICE(:)  
+REAL(KIND=JPRB),    INTENT(in)  :: PTHKICE(:)
+REAL(KIND=JPRB),    INTENT(in)  :: PSNTICE(:)
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PJS(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PJQ(:,:)
@@ -139,6 +146,7 @@ REAL(KIND=JPRB),    INTENT(OUT) :: PSTR(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PG0(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PSL(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PQL(:)
+LOGICAL        ,    INTENT(IN)  :: LNEMOLIMTHK
 
 !        Local variables
 
@@ -242,6 +250,34 @@ DO JT=1,KTILES
     DO JL=KIDIA,KFDIA
       ZLAMSK(JL,JT)=ZLARGE
     ENDDO
+  CASE(2) ! Sea ice with possibly a snow layer on top of it
+     IF (LNEMOLIMTHK) THEN
+        DO JL=KIDIA,KFDIA
+           IF (PSNTICE(JL) > 0.0_JPRB) THEN
+              ! For now use same conductivity as snow on land
+              ! Possible refinement: take fractional snow cover for thin layers of snow into account
+              IF (PTSKM1M(JL,JT) >= PTSRF(JL,JT).AND.PTSKM1M(JL,JT) > ZRTTMEPS) THEN
+                 ZLAMSK(JL,JT)=ZLARGESN
+              ELSE
+                 ZLAMSK(JL,JT)=RVLAMSK(5) ! Snow tile!!
+              ENDIF
+           ELSE
+              IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+                 ZLAMSK(JL,JT)=RVLAMSKS(JT)
+              ELSE
+                 ZLAMSK(JL,JT)=RVLAMSK(JT)
+              ENDIF
+           ENDIF
+        ENDDO
+     ELSE
+        DO JL=KIDIA,KFDIA
+           IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+              ZLAMSK(JL,JT)=RVLAMSKS(JT)
+           ELSE
+              ZLAMSK(JL,JT)=RVLAMSK(JT)
+           ENDIF
+        ENDDO
+     ENDIF
   CASE DEFAULT
     DO JL=KIDIA,KFDIA
       IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN

@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE EGGRVS (PRPI, PRA, PDELX, PDELY, KPROF,&
  & KBEG, KEND, KULOUT, PGELAM, PGELAT, PGM, PGNORX, PGNORY)  
 !---------------------------------------------------------------------
@@ -19,3 +20,4 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORX(KPROF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORY(KPROF) 
 !-------------------------------------------------------------------
 END SUBROUTINE EGGRVS
+END INTERFACE

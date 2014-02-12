@@ -1,0 +1,384 @@
+SUBROUTINE COD_OP_TM5 &
+ & ( KDLEN  , KLEN  , KMXCOUNT, &
+ &   PQF, PTF, PAP, PPRESH, PPRESF, &
+ &   PLSF, PWND,  PLWCF, PIWCF, &
+ &   PCLD_REFF,PCOD, PTAUC, PPMCLD )
+
+!*** *COD_OP_TM5* Operator routine for cloud optical depth observations at 550 nm,
+!*** copied from COD_OP - Vincent Huijnen
+
+!**   INTERFACE.
+!     ----------
+!          *COD_OP_TM5* IS CALLED FROM *CHEM_TM5*.
+!     CALL COD_OP(KDLEN,ILEN,IMXCOUNT,ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5, ZCLWF5,ZCIWF5,ZXPP)
+!     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
+!           KLEN       = Number of aerosol optical depth obs (INPUT)
+!           IMXCOUNT   = Number of channels (INPUT)
+!           ZQF5       =  Specific humidity at observation points, model levels (INPUT)
+!           ZTF5       =  Temperature at observation points, model levels (INPUT)
+!           ZPRESH5,ZPRESF5 =   Half/Full level pressure values at obs points, model levels (INPUT)
+!           ZLS5       = land-sea mask
+!           ZCLWF5     = cloud liquid water (INPUT)
+!           ZCIWF5     = cloud ice water (INPUT)
+!           ZXPP       = TOTAL Cloud optical depth at 550 nm (OUTPUT)
+!
+
+
+!**   INTERFACE.
+!     ----------
+!          *COD_OP* IS CALLED FROM *HOP*.
+
+!     AUTHOR.
+!     -------
+!        ANGELA BENEDETTI  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        20060303 - adaptation of Jean-Jacques Morcrette's cloprop550.F90
+!        20071114 - output of PTAUC for each layer, naj
+!        20090428 - J. Flemming: Add default formulation NRADIP=3
+!        20120830 - V. Huijnen: Change standard cloud droplet size,
+!                               change output.
+
+!     PURPOSE.
+!     --------
+!     Process cloud optical thickness at 0.55 um from mass mixing ratio
+!     of liquid and ice water
+
+!-----------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST    ,ONLY : RD, RG, RPI, RTT
+USE YOECLOP550,ONLY : RSA55, RSB55, RFA55
+USE YOERAD    ,ONLY : RCCNLND, RCCNSEA, RRe2De , RMINICE, LCCNL  , LCCNO
+USE YOERDU    ,ONLY : REPLOG, REPSCW
+USE YOETHF   , ONLY : RTICE
+USE YOMLUN    ,ONLY : NULERR
+USE YOMDIMV   ,ONLY : NFLEVG
+
+IMPLICIT NONE
+!-----------------------------------------------------------------------
+
+!*       0.1   ARGUMENTS
+!              ---------
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT
+
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:NFLEVG)    ! temperature FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,0:NFLEVG)    ! specific humidity FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KDLEN,NFLEVG)      ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSF(KDLEN)             ! Land-sea mask
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWND(KDLEN)             ! surface wind
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWCF(KDLEN,0:NFLEVG)  ! liquid water content FROM TRAJ (kg/kg)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIWCF(KDLEN,0:NFLEVG)  ! ice water content FROM TRAJ (kg/kg)
+
+
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLD_REFF(KDLEN,KMXCOUNT)   ! CLOUD effective radius
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOD(KDLEN,KMXCOUNT)         ! TOTAL CLOUD OPT DEPTH
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUC(KDLEN,NFLEVG,KMXCOUNT) ! CLOUD OPT DEPTH per layer
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPMCLD(KDLEN,NFLEVG)   ! CLOUD asymmetry factor
+
+!*       0.5   LOCAL VARIABLES
+!              ---------------
+
+INTEGER(KIND=JPIM) :: JK, JL, JJ
+
+REAL(KIND=JPRB) :: ZDESR(KDLEN), ZIWC, ZLWC
+REAL(KIND=JPRB) :: ZRADIP(KDLEN), ZRADLP(KDLEN)
+REAL(KIND=JPRB) :: ZNTOT, ZDEN(KDLEN)
+!REAL(KIND=JPRB) :: ZTAUC(KDLEN,NFLEVG)
+
+REAL(KIND=JPRB) :: Z1RADI, ZBETAI, ZDefRe, &
+                  & ZDPOG, ZNUM,  &
+                  & ZPODT, ZQIP, ZQLP, ZRefDe, ZTEMPC, ZTOI, ZTOL
+REAL(KIND=JPRB) :: ZRGI, ZRDI
+REAL(KIND=JPRB) :: ZTCELS, ZAIWC, ZBIWC, ZFSR
+
+REAL(KIND=JPRB) :: ZCCNL(KDLEN),ZCCNO(KDLEN)
+REAL(KIND=JPRB) :: ZK, ZQ, ZEXPO, ZEXPL, ZTEMP, ZREFAC, ZD
+INTEGER(KIND=JPIM) :: IRADLP
+
+! Slingo E and F coefficients for asymmetry parameter for first wavelength band
+REAL(KIND=JPRB) :: ZGC
+REAL(KIND=JPRB),PARAMETER :: RSE1=0.829
+REAL(KIND=JPRB),PARAMETER :: RSF1=2.482e-03
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('COD_OP_TM5',0,ZHOOK_HANDLE)
+
+!-- Select method for cloud radius calculation
+IRADLP = 4_JPIM
+
+!VH I noted that 'IFS standard' option IRADLP=2 leads to
+!VH far too low effective cloud droplet radius, on average 4 um, rather than ~8um.
+
+!-- units:
+!   ------
+! PLWCF  is the liquid water mass mixing ratio      kg kg-1
+! PIWCF  is the ice water ,ass mixing ratio         kg kg-1
+
+ZRefDe = RRe2De
+ZDefRe = 1.0_JPRB / ZRefDe
+ZRGI = 1.0_JPRB/RG
+ZRDI = 1.0_JPRB/RD
+
+PCOD(:,:) = 0._JPRB
+
+IF(KMXCOUNT /= 1) THEN
+ WRITE(NULERR,*) 'COD_OP_TM5: ROUTINE CANNOT HANDLE MORE THAN WAVELENGHT'
+ WRITE(NULERR,*) 'PROGRAM WILL STOP'
+ CALL ABOR1('')
+ENDIF
+
+IF (IRADLP==2) THEN
+
+IF (LCCNO) THEN
+  DO JL=1,KLEN
+    IF (PWND(JL) > 30._JPRB) THEN
+      ZQ=327._JPRB
+    ELSEIF (PWND(JL) > 15._JPRB) THEN
+      ZQ=EXP(0.13_JPRB*PWND(JL)+1.89_JPRB)
+    ELSE
+      ZQ=EXP(0.16_JPRB*PWND(JL)+1.44_JPRB)
+    ENDIF
+    ZEXPO=1.2_JPRB+0.5_JPRB*LOG10(ZQ)
+    ZCCNO(JL)=10._JPRB**ZEXPO
+    ZCCNO(JL)= MIN(  287._JPRB,MAX( 32._JPRB,ZCCNO(JL)))
+  ENDDO
+ELSE
+  DO JL=1,KLEN
+    ZCCNO(JL)=RCCNSEA
+  ENDDO
+ENDIF
+
+IF (LCCNL) THEN
+  DO JL=1,KLEN
+    IF (PWND(JL) <= 15._JPRB) THEN
+      ZQ=EXP(0.16_JPRB*PWND(JL)+1.45_JPRB)
+    ELSE
+      ZQ=EXP(0.13_JPRB*PWND(JL)+1.89_JPRB)
+    ENDIF
+    ZEXPL=2.21_JPRB+0.3_JPRB*LOG10(ZQ)
+    ZCCNL(JL)=10._JPRB**ZEXPL
+    ZCCNL(JL) = MIN( 1743._JPRB,MAX(292._JPRB,ZCCNL(JL)))
+  ENDDO
+ELSE
+  DO JL=1,KLEN
+    ZCCNL(JL)=RCCNLND
+  ENDDO
+ENDIF
+
+DO JL=1,KLEN
+  IF (PLSF(JL) < 0.5_JPRB) THEN
+    ! Spectral dispersion of the droplet size distribution over sea
+    ! ZD = 0.33_JPRB
+    ! Constant (k) relating volume radius to effective radius rv^3=k*re^3
+    ! k = (1.0+ZD*ZD)^3)/((1.0+3.0*ZD*ZD)^2)
+    ! ZK=(1.0_JPRB+ZD*ZD)**3/(1.0_JPRB+3.0_JPRB*ZD*ZD)**2
+    ZK = 0.77_JPRB
+
+    ! Cloud droplet concentration in cm-3 (activated CCN) over ocean
+    ZNTOT=-1.15E-03_JPRB*ZCCNO(JL)*ZCCNO(JL)+0.963_JPRB*ZCCNO(JL)+5.30_JPRB
+  ELSE
+    ! Spectral dispersion (d) of the droplet size distribution over land
+    ! ZD=0.43_JPRB
+    ! Constant (k) relating volume radius to effective radius rv^3=k*re^3
+    ! k = (1.0+ZD*ZD)^3)/((1.0+3.0*ZD*ZD)^2)
+    ! ZK=(1.0_JPRB+ZD*ZD)**3/(1.0_JPRB+3.0_JPRB*ZD*ZD)**2
+    ZK = 0.69_JPRB
+
+    ! Cloud droplet concentration in cm-3 (activated CCN) over land
+    ZNTOT=-2.10E-04_JPRB*ZCCNL(JL)*ZCCNL(JL)+0.568_JPRB*ZCCNL(JL)-27.9_JPRB
+
+  ENDIF
+  ZDEN(JL)=4.0_JPRB*RPI*ZNTOT*ZK ! *density of water 1000 kg m-3
+ENDDO
+
+ENDIF ! preparation for IRADLP == 2
+
+DO JJ=1,KMXCOUNT
+  DO JK=1,NFLEVG
+    DO JL=1,KLEN
+      IF ( PAP(JL,JK) >=0.001_JPRB ) THEN
+        ZTEMP=1.0_JPRB/PAP(JL,JK)
+        ZDPOG=ZRGI*(PPRESH(JL,JK)-PPRESH(JL,JK-1))
+
+!-- cloud and ice water path in g m-2
+        !VH ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK)*ZTEMP)
+        !VH ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK)*ZTEMP)
+        ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK))
+        ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK))
+!-- cloud and ice water content in g m-3
+        ZPODT=ZRDI*PPRESF(JL,JK)/PTF(JL,JK)
+        ZIWC=1.E+03_JPRB*PIWCF(JL,JK)*ZPODT*ZTEMP
+        ZLWC=1.E+03_JPRB*PLWCF(JL,JK)*ZPODT*ZTEMP
+
+      ELSE
+        ZQIP = 0._JPRB
+        ZQLP = 0._JPRB
+        ZLWC = 0._JPRB
+        ZIWC = 0._JPRB
+      ENDIF
+
+!-- cloud and ice water content in g m-3
+      !VH ZPODT = PPRESF(JL,JK)/(RD*PTF(JL,JK))
+      !VH ZIWC= ZQLP*ZPODT
+      !VH ZLWC= ZQIP*ZPODT
+
+
+
+      IF ( IRADLP == 1 ) THEN
+        ! Very simple approximation...
+
+        ! simple distinction between land (10) and ocean (13) Zhang and Rossow
+        ! VH these cloud droplet sizes are globally too high.
+        ! VH Suggestion to use something lower
+
+        IF (PLSF(JL) < 0.5_JPRB) THEN
+          ZRADLP(JL)=10.0_JPRB
+        ELSE
+          ZRADLP(JL)=7.0_JPRB
+        ENDIF
+
+      ELSEIF ( IRADLP == 2 ) THEN
+        ZNUM  = 3.0_JPRB*ZLWC
+        !VH ZNUM  = 3.0_JPRB*(ZLWC+ZRWC)
+        ZTEMP = 1.0_JPRB/ZDEN(JL)
+        ! So for ZTEMP in SI units
+        ! g m-3 and cm-3 units cancel out with density of water 10^6/(1000*1000)
+        ! Need a factor of 10^6 to convert to microns
+        ! and cubed root is factor of 100 which appears in ZRADLP equation below
+
+        ! Adjustment to Martin_et_al(1994) effective radius
+        ! from Wood(2000) param (Eq. 19)
+        !VH - switch this off... I don't have ZRWC
+    ! IF (ZLWC > REPSCW) THEN
+        !  !   IF (ZLWC(JL,JK) > REPSCW .AND. PLSM(JL) < 0.5_JPRB) THEN
+        !  ZRLRATIO  = ZRWC(JL,JK)/ZLWC(JL,JK)
+        !  ZKL       = 0.222_JPRB
+        !  ZKRATIO   = (ZKL/ZK)**0.333_JPRB
+        !  ZREFACDEN = 1.0_JPRB+0.2_JPRB*ZKRATIO*ZRLRATIO
+        !  ZREFAC    = ((1.0_JPRB+ZRLRATIO)**0.666_JPRB)/ZREFACDEN
+        ! ELSE
+         ZREFAC    = 1.0_JPRB
+        ! ENDIF
+
+        IF((ZNUM*ZTEMP) > REPLOG)THEN
+
+          ! R_eff=100*(ZNUM/ZDEN)^0.333, factor of 100 to convert from m to microns
+          ZRADLP(JL)=100._JPRB*ZREFAC*EXP(0.333_JPRB*LOG(ZNUM*ZTEMP))
+
+          ! Limit effective radius to within defined range
+          ZRADLP(JL)=MAX(ZRADLP(JL), 4.0_JPRB)
+          ! Limit maximum to ~16. 30 seems too high.
+          ZRADLP(JL)=MIN(ZRADLP(JL),16.0_JPRB)
+        ELSE
+          ZRADLP(JL)=4.0_JPRB
+        ENDIF
+!
+      ELSEIF (IRADLP ==3) THEN
+
+!-- droplet effective radius
+        ZD = 0.333_JPRB
+        ZNTOT=-1.15E-03_JPRB*RCCNSEA*RCCNSEA+0.963_JPRB*RCCNSEA+5.30_JPRB
+        ZDEN(JL)=4.0_JPRB*RPI*ZNTOT*(1.0_JPRB+ZD*ZD)**3
+        ZNUM=3.0_JPRB*ZLWC*(1.0_JPRB+3.0_JPRB*ZD*ZD)**2
+        IF((ZNUM/ZDEN(JL)) > REPLOG)THEN
+          ZRADLP(JL)=100.0_JPRB*EXP(0.333_JPRB*LOG(ZNUM/ZDEN(JL)))
+          ZRADLP(JL)=MAX(ZRADLP(JL), 4.0_JPRB)
+          ZRADLP(JL)=MIN(ZRADLP(JL),16.0_JPRB)
+        ELSE
+          ZRADLP(JL)=4.0_JPRB
+        ENDIF
+
+      ELSEIF (IRADLP == 4) THEN
+         ! Simple scaling based on liquid water path...
+         ZRADLP(JL)=4.0_JPRB + 11.0_JPRB*ZQLP
+         ZRADLP(JL)=MIN(ZRADLP(JL),12.0_JPRB)
+      ENDIF   ! ( IRADLP == 4 )
+
+      PCLD_REFF(JL,JK)=ZRADLP(JL)
+
+!-- ice particle effective size
+
+      IF (PTF(JL,JK) < RTICE) THEN
+        ZTEMPC=PTF(JL,JK)-RTT
+      ELSE
+        ZTEMPC=RTICE-RTT
+      ENDIF
+      ZRADIP(JL)=326.3_JPRB+ZTEMPC*(12.42_JPRB + ZTEMPC*(0.197_JPRB + ZTEMPC*&
+       & 0.0012_JPRB))
+      ZRADIP(JL)=MAX(ZRADIP(JL),30.0_JPRB)
+      ZRADIP(JL)=MIN(ZRADIP(JL),60.0_JPRB)
+      ZDESR(JL)= ZDefRe * ZRADIP(JL)
+
+!- default formulation NRADIP=3
+      ZTEMPC=PTF(JL,JK)-83.15_JPRB
+      ZTCELS=PTF(JL,JK)-RTT
+      ZFSR=1.2351_JPRB+0.0105_JPRB*ZTCELS
+      ZAIWC=45.8966_JPRB*ZIWC**0.2214_JPRB
+      ZBIWC=0.7957_JPRB *ZIWC**0.2535_JPRB
+      ZDESR(JL)=ZFSR*(ZAIWC+ZBIWC*ZTEMPC)
+      ZDESR(JL)=MIN(MAX(ZDESR(JL),RMINICE), 155.0_JPRB)
+
+!-- cloud optical properties
+
+      ZTOL=0.0_JPRB
+      ZTOI=0.0_JPRB
+      ZGC =0.0_JPRB
+
+!-- for liquid water clouds (Slingo, 1989)
+
+      IF (ZQLP > REPSCW) THEN
+        ZTOL = ZQLP *(RSA55 + RSB55 /ZRADLP(JL))
+        ZGC  = RSE1 + RSF1*ZRADLP(JL)
+      ENDIF
+
+!-- for ice water clouds (Fu, 1996)
+
+      IF (ZQIP > REPSCW) THEN
+        Z1RADI = 1.0_JPRB / ZDESR(JL)
+        ZBETAI = RFA55(1) + Z1RADI * RFA55(2)
+        ZTOI = ZQIP * ZBETAI
+      ENDIF
+
+      !VH ZTAUC(JL,JK)=ZTOI+ZTOL
+      PTAUC(JL,JK,JJ)=ZTOI+ZTOL
+      PCOD(JL,JJ)=PCOD(JL,JJ)+ PTAUC(JL,JK,JJ)
+
+      !VH TM5 requires optical depth per layer rather than integrated from above.
+      !VH PTAUC(JL,JK,JJ)=PCOD(JL,JJ)
+
+!-- Asymmetry factor
+
+      IF (PTAUC(JL,JK,JJ) > 0.) THEN
+        PPMCLD(JL,JK)=ZGC
+      ELSE
+        PPMCLD(JL,JK)=0._JPRB
+      ENDIF
+
+   ENDDO
+ ENDDO
+ENDDO
+
+! BEN - add check for optical depth above 100.
+DO JJ=1,KMXCOUNT
+  DO JL=1,KLEN
+   IF(PCOD(JL,JJ) > 100._JPRB ) THEN
+    PCOD(JL,JJ) = 100.0_JPRB
+   ENDIF
+  ENDDO
+ENDDO
+
+
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('COD_OP_TM5',1,ZHOOK_HANDLE)
+END SUBROUTINE COD_OP_TM5
+

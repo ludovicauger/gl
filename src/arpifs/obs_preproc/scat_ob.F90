@@ -56,17 +56,15 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 !        10-04-02 Chris Payan: 36t2 MDB_INSTTYPE_AT_HDR replaced by MDB_GEN_CENTRE_AT_SAT (well!)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMCOCTP , ONLY :       NSCATT        &
- &,NSCAT1   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5   ,NSCAT6  &
- &,NSCATTSQ ,NSCAT1SQ ,NSCAT2SQ ,NSCAT3SQ ,NSCAT4SQ ,NSCAT5SQ ,NSCAT6SQ
+USE YOMCOCTP , ONLY : NSCATT, NSCAT1, NSCAT2, NSCAT3, NSCAT4, NSCAT5, NSCAT6, &
+ & NSCATTSQ, NSCAT1SQ, NSCAT2SQ, NSCAT3SQ, NSCAT4SQ, NSCAT5SQ, NSCAT6SQ
 USE YOMOBS   , ONLY : LMKCMARPL
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMMKODB , ONLY : LASCATSM
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -86,10 +84,8 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
@@ -234,4 +230,7 @@ CALL PUTDB('SCAT',1,IRET,INFO,0,ZINFO,0)
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('SCAT_OB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SCAT_OB

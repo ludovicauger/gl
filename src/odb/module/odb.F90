@@ -29,11 +29,9 @@ PRIVATE
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
-INTERFACE
 #include "fodb_checkviewreg.h"
 #include "msgpass_loaddata.h"
 #include "msgpass_storedata.h"
-END INTERFACE
 
 INTERFACE ODB_distribute
 MODULE PROCEDURE & 
@@ -2316,5 +2314,13 @@ endif
 99999 continue
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_RELEASE',1,ZHOOK_HANDLE)
 END FUNCTION ODB_release
+
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
 
 END MODULE odb

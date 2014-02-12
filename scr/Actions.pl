@@ -15,6 +15,8 @@
 # ----------------------------
 if ( $ARGV[0] =~ s/^\s*Prod\s*$/Prod/i ) {			# Prod
    $ARGV[0] = "Prod";
+} elsif ( $ARGV[0] =~ /obsmonprod/ ) {                          # obsmonprod
+   $ARGV[0] = "Prod";
 } elsif ( $ARGV[0] =~ s/^\s*CleanUp\s*$/CleanUp/i ) {		# CleanUp
    $ARGV[0] = "CleanUp";
    foreach ( @ARGV ) { s/REMOVE=/REMOVE:/ }
@@ -143,7 +145,7 @@ sub CleanUp{
      }
   }
 # get required environment
-   foreach $var ( qw / EXP HM_DATA ENV_SYSTEM /) {
+   foreach $var ( qw / EXP HM_DATA HM_LIB ENV_SYSTEM /) {
       $$var=$ENV{$var} || die "$var not in the environment; stopped";
    }
 # get the optional environment
@@ -160,7 +162,7 @@ sub CleanUp{
 # diagnose:
   print $go	? "removing " : "listing (give '-go' to remove) ",
         $all	? "directories " : "files " . join(", ", @args, @dirs) . "\nin ",
-        $keep	? "" : "HM_EXP, and ", "HM_DATA on hosts: ",
+        $keep	? "" : "HM_EXP, HM_LIB and ", "HM_DATA on hosts: ",
         join(", ", @hosts), "\n";
 
 # action: list, unless -go was set
@@ -176,7 +178,7 @@ sub CleanUp{
 	 @hm_exps = ( "ec:$HM_EXP", "ectmp:$HM_EXP" );
       }
       for my $hm_exp ( @hm_exps ) {
-	 print "treating HM_EXP ($hm_exp):\n";
+	 print "\nTreating HM_EXP ($hm_exp):\n";
 	 if ( $all ) {
 #           system( qw/ perl -S Clean_lpfs.pl/, $action, "--", "*" );
 	    my $act = $go ? "-rm" : "-ls";
@@ -196,41 +198,51 @@ sub CleanUp{
    $bck   = $all ? "/.." : "";		# remove hm_data from parent directory
 
 # cleanup HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+  my @cleandirs = ('HM_LIB','HM_DATA','PARCH');
+
+  foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
       next if ( $host eq $SMSNODE || $host eq $myhost );
-      $hm_data=`( SMSHOST=$host bvn=5.1.2; . $ENV_SYSTEM; echo \$HM_DATA )`;
+      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
-      print "treating HM_DATA on $host ($hm_data):\n";
+      next if ( $hm_data eq ""  ) ;
+      print "\nTreating $cleand on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
-      system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
+      system "$rsh", $host, "bash", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
    }
+  }
 # now do this host
-   foreach my $host ( @hosts ) {
+  foreach my $host ( @hosts ) {
+   foreach my $cleankey ( @cleandirs  ) {
+      $cleand = $${cleankey} ;
       next unless ( $host eq $myhost );
-      if ( -d $HM_DATA ) {
-         print "treating HM_DATA on $host ($HM_DATA):\n";
-         $files = $HM_DATA if $all;	# remove the whole directory
-         chdir "$HM_DATA$bck";
-         system "sh", "-c", "$action $files 2>/dev/null";
+      if ( -d $cleand ) {
+         print "\nTreating $cleankey on $host ($cleand):\n";
+         $files = $cleand if $all;	# remove the whole directory
+         chdir "$cleand$bck";
+         system "bash", "-c", "$action $files 2>/dev/null";
       }
       my $dir = "$ENV{ JOBOUTDIR }/$EXP";
       if ( -d $dir ) {
-         print "treating JOBOUTDIR on $host ($dir):\n";
+         print "\nTreating JOBOUTDIR on $host ($dir):\n";
          $files = $dir if $all;	# remove the whole directory
          chdir "$dir$bck";
-         system "sh", "-c", "$action $files 2>/dev/null";
+         system "bash", "-c", "$action $files 2>/dev/null";
       }
    }
+  }
 # finally, do SMSNODE, unless this is myhost
+  foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
       next unless ( $host eq $SMSNODE );
       next if ( $host eq $myhost );
-      $hm_data=`( SMSHOST=$host bvn=5.1.2; . $ENV_SYSTEM; echo \$HM_DATA )`;
+      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
-      print "treating HM_DATA on $host ($hm_data):\n";
+      print "\nTreating $celand on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
-      system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
+      system "$rsh", $host, "bash", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
    }
+  }
 }
 # ------------------------------------------------------------------------------
 sub echo{
@@ -354,7 +366,6 @@ sub Prod{
    }
 # get optional environment
 #	some have  a default
-   $ENV{PLAYFILE} = $ENV{PLAYFILE} || "harmonie";
    $ENV{PROD}     = $ENV{PROD}     || 1;
 #	transfer into the corresponding local variables
    foreach ( @env ) {

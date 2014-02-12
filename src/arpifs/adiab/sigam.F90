@@ -51,16 +51,17 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 !      Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                 value of LVERTFE in the SI linear model.
 !      F. Vana + NEC 28-Apr-2009: OpenMP
+!      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
+USE YOMDYN   , ONLY : SIALPH, SILNPR, SIRPRG
+USE YOMVERT  , ONLY : YRVETA
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1, LVFE_INTB
+USE YOMVERTFE, ONLY : RINTE, RINTBF11
 
 !     ------------------------------------------------------------------
 
@@ -77,6 +78,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KNLON)
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSPHI(KNLON,0:KFLEVG), ZOUT(KNLON,0:KFLEVG)
+REAL(KIND=JPRB) :: ZIN  (KNLON,0:KFLEVG+1)
 LOGICAL :: LLVFE
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -101,6 +103,7 @@ ELSE
 ENDIF
 
 IF(LLVFE) THEN
+
 !cdir outerunroll=8
 !$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,KFLEVG
@@ -112,7 +115,16 @@ IF(LLVFE) THEN
 !$OMP END DO
   ENDDO
 !$OMP END PARALLEL
-  CALL VERINT(KNLON,1,KNLON,KFLEVG,ZSPHI(1,1),ZOUT,1)
+
+  IF( LVFE_INTB )THEN
+    ZIN(1:KNLON,0)=0.0_JPRB
+    ZIN(1:KNLON,KFLEVG+1)=0.0_JPRB
+    ZIN(1:KNLON,1:KFLEVG)=ZSPHI(1:KNLON,1:KFLEVG)
+    CALL VERINT(KNLON,1,KNLON,KFLEVG+2,KFLEVG+1,RINTBF11,ZIN,ZOUT,1)
+  ELSE
+    CALL VERINT(KNLON,1,KNLON,KFLEVG,KFLEVG+1,RINTE,ZSPHI(1,1),ZOUT,1)
+  ENDIF
+
 !cdir outerunroll=8
 !$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,KFLEVG
@@ -124,7 +136,9 @@ IF(LLVFE) THEN
 !$OMP END DO
   ENDDO
 !$OMP END PARALLEL
+
 ELSE
+
   ZSPHI(:,KFLEVG)=0.0_JPRB
 
 !cdir outerunroll=8
@@ -139,6 +153,7 @@ ELSE
 !$OMP END DO
   ENDDO
 !$OMP END PARALLEL
+
 ENDIF
 
 !      -----------------------------------------------------------------

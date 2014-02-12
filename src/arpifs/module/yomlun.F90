@@ -17,7 +17,7 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
         & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, &
         & NINIGG, NFGISH, NULTRAJBG, NBIAS, NPPPSH, NPDIRL, NULHWF, &
         & NULRCF, NULUSR1, NULUSR2, NULUSR3, NULUSR4, NULUSR5, &
-        & NUIO_SERV_LOG, NUIO_SERV_WRT, &
+        & NULBDESH, NULBDEGP, NUIO_SERV_LOG, &
         & NPRT0,  NPRT1,  NPRT2,  NPRT3,  NPRT4,&
         & RESERVE_LUN, FREE_LUN, FOPEN
 
@@ -78,7 +78,6 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
 !     NULTRAJHR: unit number for high resolution trajectory (option LTRAJHR)
 !     NULTRAJBG: unit number for background (option LBACKGR)
 !     NUIO_SERV_LOG: unit number of IO server log
-!     NUIO_SERV_WRT: unit numbers of IO server output
 
 ! NB:
 !   NULERR is initialised to zero in YOMLUN_IFSAUX
@@ -86,6 +85,9 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
 
 ! JP_RESERVE_FIRST = Lowest unit number that can be reserved by RESERVE_LUN
 ! JP_RESERVE_LAST  = Highest unit number that can be reserved by RESERVE_LUN
+
+! NULBDESH  = offset for boundary pert spectral space
+! NULBDEGP  = offset for boundary pert grid-point space
 
 ! Modifications:
 !   2011-03-04 M. Fisher   : Unit numbers are now parameters.
@@ -153,7 +155,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NTIDE   = 56
 ! --- Reserved for RESERVE_LUN ----------- 65
 ! --- Reserved for RESERVE_LUN ----------- 66
 INTEGER(KIND=JPIM), PARAMETER :: NUIO_SERV_LOG = 67
-INTEGER(KIND=JPIM), PARAMETER :: NUIO_SERV_WRT(10) = (/68,69,70,-1,-1,-1,-1,-1,-1,-1/)
 INTEGER(KIND=JPIM), PARAMETER :: NTRJSH  = 71
 
 ! NB: NULTRAJHR is not a parameter because read_surfgrid_traj_fromfa resets it.
@@ -188,6 +189,9 @@ INTEGER(KIND=JPIM), PARAMETER :: NULUSR2 = 96
 INTEGER(KIND=JPIM), PARAMETER :: NULUSR3 = 97
 INTEGER(KIND=JPIM), PARAMETER :: NULUSR4 = 98
 INTEGER(KIND=JPIM), PARAMETER :: NULUSR5 = 99
+INTEGER(KIND=JPIM), PARAMETER :: NULBDEGP = 100
+INTEGER(KIND=JPIM), PARAMETER :: NULBDESH = 200
+
 
 INTEGER(KIND=JPIM), PARAMETER :: JP_RESERVE_FIRST=57
 INTEGER(KIND=JPIM), PARAMETER :: JP_RESERVE_LAST =70
@@ -213,9 +217,12 @@ SUBROUTINE FOPEN(KUNIT,CDFILE,CDFORM,CDTEXT)
 
 ! Local vars
   LOGICAL          :: LLOPENED
+  INTEGER(KIND=JPIM), PARAMETER  :: FREE_FIRST = 301
+  INTEGER(KIND=JPIM), PARAMETER  :: FREE_LAST  = 1000
+  
 
 !- Assign a free unit number
-   DO KUNIT=101,1000
+   DO KUNIT=FREE_FIRST,FREE_LAST
       IF(MOD(KUNIT,100)==0)CYCLE   ! Avoid units that are a multiple of 100
       INQUIRE(UNIT=KUNIT,OPENED=LLOPENED)
       IF (.NOT.LLOPENED) EXIT

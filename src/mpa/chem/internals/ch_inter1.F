@@ -6,18 +6,18 @@
 
       IMPLICIT NONE
 
-C input:
+! input:
       INTEGER n, ng
       REAL xg(ng)
       REAL x(n), y(n)
 
-C output:
+! output:
       REAL yg(ng)
 
-C local:
+! local:
       REAL slope
       INTEGER jsave, i, j
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('CH_INTER1',0,ZHOOK_HANDLE)
@@ -29,15 +29,15 @@ C_______________________________________________________________________
             IF ((x(j) .GT. xg(i)) .OR. (xg(i) .GE. x(j+1))) THEN
                j = j+1
                IF (j .LE. n-1) GOTO 10
-C        ---- end of loop 10 ----
+!        ---- end of loop 10 ----
             ELSE
                slope = (y(j+1)-y(j)) / (x(j+1)-x(j))
                yg(i) = y(j) + slope * (xg(i) - x(j))
                jsave = j
              ENDIF
    20 CONTINUE
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('CH_INTER1',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE CH_INTER1

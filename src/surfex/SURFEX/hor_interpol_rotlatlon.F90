@@ -25,10 +25,11 @@ SUBROUTINE HOR_INTERPOL_ROTLATLON(KLUOUT,PFIELDIN,PFIELDOUT)
 !
 !
 !
-USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT
+USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT, LINTERP
 USE MODD_GRID_ROTLATLON
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_GRID_GRIB,  ONLY : NNI
+USE MODI_HOR_EXTRAPOL_SURF
 
 !
 !
@@ -45,6 +46,12 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !
 !*      0.2    declarations of local variables
 !
+
+REAL,    DIMENSION(:), ALLOCATABLE :: ZLA       ! input "latitude"  coordinate
+REAL,    DIMENSION(:), ALLOCATABLE :: ZLO       ! input "longitude" coordinate
+INTEGER                            :: JIPOS     ! Input position
+INTEGER                            :: JLAT      ! latitude  loop counter
+INTEGER                            :: JLON      ! longitude loop counter
 
  INTEGER, ALLOCATABLE :: ii(:),jj(:)
 
@@ -94,10 +101,27 @@ ALLOCATE(LMASK(NNI))
     WRITE(KLUOUT,*)'XRAT_OUT',XRAT_OUT(10:10)
     WRITE(KLUOUT,*)'XRON_OUT',XRON_OUT(10:10)
 
+    IF ( XRILA1 > XRILA2 .AND. XRILO1 < XRILO2 ) THEN  
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRILA1 - XRAT_OUT(IJ) ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRON_OUT(IJ) - XRILO1 ) / XRDX + 1.
+      ENDDO
+    ELSEIF ( XRILA1 < XRILA2 .AND. XRILO1 < XRILO2 ) THEN
     DO IJ=1,INO
        XLAT_IND(IJ) = ( XRAT_OUT(IJ) - XRILA1) / XRDY + 1.
        XLON_IND(IJ) = ( XRON_OUT(IJ) - XRILO1) / XRDX + 1.
     ENDDO
+    ELSEIF ( XRILA1 > XRILA2 .AND. XRILO1 > XRILO2 ) THEN
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRILA1 - XRAT_OUT(IJ) ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRILO1 - XRON_OUT(IJ) ) / XRDX + 1.
+      ENDDO
+    ELSEIF ( XRILA1 < XRILA2 .AND. XRILO1 > XRILO2 ) THEN
+      DO IJ=1,INO
+        XLAT_IND(IJ) = ( XRAT_OUT(IJ) - XRILA1 ) / XRDY + 1.
+        XLON_IND(IJ) = ( XRILO1 - XRON_OUT(IJ) ) / XRDX + 1.
+      ENDDO
+    ENDIF
 
     PFIELDOUT(:,:) = XUNDEF
 
@@ -158,25 +182,62 @@ ALLOCATE(LMASK(NNI))
           IJ10 = k+1 + NRX*(l   -1)
           IJ11 = k+1 + NRX*(l+1 -1)
 
-          WRITE(KLUOUT,*)PFIELDIN(IJ00,JL)
+!          WRITE(KLUOUT,*)PFIELDIN(IJ00,JL)
 
+          wsum = w00(IJ) + w01(IJ) + &
+                   w10(IJ) + w11(IJ)
+          IF ( ABS(wsum) < 1.e-6 ) THEN
+            PFIELDOUT(IJ,JL) = XUNDEF
+          ELSE
           PFIELDOUT(IJ,JL) = w00(IJ)*PFIELDIN(IJ00,JL) +       &
                                w01(IJ)*PFIELDIN(IJ01,JL) +       &
                                w10(IJ)*PFIELDIN(IJ10,JL) +       &
                                w11(IJ)*PFIELDIN(IJ11,JL)  
+          ENDIF
  
        ENDDO
     ENDDO
 
 
 !
-!*      5.    Deallocations
+!*      5.    Extrapolations if some points were not interpolated
+!
+ALLOCATE(ZLA(NRX * NRY))
+ALLOCATE(ZLO(NRX * NRY))
+DO JL=1,SIZE(PFIELDIN,2)
+   !* no missing point
+   IF (COUNT(PFIELDOUT(:,JL)==XUNDEF .AND. LINTERP(:))==0) CYCLE
+
+   !* no data point
+   IF (COUNT(PFIELDIN(:,JL)/=XUNDEF)==0) CYCLE
+
+   WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
+   WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELDIN(:,JL)/=XUNDEF)
+   WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PFIELDOUT(:,JL)==XUNDEF .AND. LINTERP(:))
+
+   !* input grid coordinates
+
+   JIPOS = 0
+   DO JLAT=1,NRY
+      DO JLON=1,NRX
+         JIPOS = JIPOS + 1
+         ZLA(JIPOS) = XRILA1 + (JLAT-1) * XRDY
+         ZLO(JIPOS) = XRILO1 + (JLON-1) * XRDX
+      END DO
+   END DO
+
+   CALL HOR_EXTRAPOL_SURF(KLUOUT,'LALO',ZLA,ZLO,PFIELDIN(:,JL),XLAT_OUT,XLON_OUT,PFIELDOUT(:,JL),LINTERP)
+
+ENDDO
+!
+!*      6.    Deallocations
 !
 DEALLOCATE(XRAT_OUT,XRON_OUT,    &
              XLAT_IND,XLON_IND,    &
              II,JJ,                &
              W00,W01,W10,W11,      &
-             LMASK)  
+             LMASK,                &
+             ZLA,ZLO)  
 !
 IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_ROTLATLON',1,ZHOOK_HANDLE)
 CONTAINS

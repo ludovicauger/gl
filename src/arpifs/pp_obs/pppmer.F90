@@ -46,6 +46,7 @@ SUBROUTINE PPPMER(KPROMA,KSTART,KPROF,PRPRESS,POROG,PTSTAR,PT0,PMSLPPP,&
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,13 +76,6 @@ REAL(KIND=JPRB) :: ZDTDZSG, ZOROG, ZT0, ZTX, ZTY, ZX, ZY, ZY2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLQNH
 
-!     ------------------------------------------------------------------
-
-IF (PRESENT(LDQNH)) THEN
-  LLQNH=LDQNH
-ELSE
-  LLQNH=.FALSE.
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -91,6 +85,13 @@ ENDIF
 !*       1.1   COMPUTATION OF MODIFIED ALPHA AND TSTAR.
 
 IF (LHOOK) CALL DR_HOOK('PPPMER',0,ZHOOK_HANDLE)
+
+IF (PRESENT(LDQNH)) THEN
+  LLQNH=LDQNH
+ELSE
+  LLQNH=.FALSE.
+ENDIF
+
 ZTX=290.5_JPRB
 ZTY=255.0_JPRB
 ZDTDZSG=-RDTDZ1/RG

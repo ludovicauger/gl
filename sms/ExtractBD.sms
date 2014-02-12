@@ -9,17 +9,25 @@ default.sms:  the default SMS container
  LBCN=%LBCN%
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
  MLL=$(( $LBCN + $MLL * $BDINT ))
-   N=`perl -e "printf('%%3.3i', '$MLL')"`
+ N=`perl -e "printf('%%3.3i', '$MLL')"`
  
- if [ $SIMULATION_TYPE == "climate" ] ; then
-  LL=$( Update_LL )
- fi
-
  # Get boundary
 
  BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
  if [ $MLL -le $BDLLMAX ] ; then
-    ExtractBD $MLL || exit
+   ExtractBD $MLL $WRK/bdstrategy bd || exit
+
+   if [ "$SLAFLAG" -gt 0 ] ; then 
+
+    # Extract two extra boundary files in case of SLAF
+
+    MLL=$(( $MLL + $SLAFLAG ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf slaf || exit
+
+    MLL=$(( $MLL - $SLAFDIFF ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf_2 slaf || exit
+
+  fi
  fi
 
 %include <end.h>

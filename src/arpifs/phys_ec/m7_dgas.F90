@@ -56,7 +56,7 @@ USE YO_AERO_M7,ONLY : wh2so4,  rerg,                     &
   &                   nmod,    naermod,                  &
   &                   iso4ns,  iso4ks,  iso4as,  iso4cs
 
-!no_diag USE YO_DIA_M7  ,ONLY : d_cond_so4	! ??????
+!no_diag USE YO_DIA_M7  ,ONLY : d_cond_so4 ! ??????
 USE YOMCST    ,ONLY : RPI
 
   IMPLICIT NONE

@@ -76,15 +76,14 @@ SUBROUTINE GNHDLRA( &
 ! End Modifications
 !---------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCST   , ONLY : RA       ,RG 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD, RA, RG 
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
-USE PAR_RDLR , ONLY : JP_DIMR  ,JP_RSAF  ,JP_RSAH  ,JP_ASRF  ,JP_ASRH
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE PAR_RDLR , ONLY : JP_DIMR, JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH
 USE INTDYN_MOD,ONLY : YYTXYB
-
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
 
@@ -172,12 +171,14 @@ IF (PRESENT(PGFL)) THEN
   ! use PGFL. 
   CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PGFL=PGFL,PR=ZR,KGFLTYP=KGFLTYP)
 ELSE
-  ! use individual GFL: PQ,PI,PL...
-  IF (.NOT.(PRESENT(PQ).AND.PRESENT(PL).AND.PRESENT(PI).AND.PRESENT(PR) &
-   & .AND.PRESENT(PS).AND.PRESENT(PG))) &
-   & CALL ABOR1(' GNHDLRA: missing optional input PQ to PG')
-  CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS, &
-   & PQG=PG,PR=ZR)  
+  IF (PRESENT(PQ).AND.PRESENT(PL).AND.PRESENT(PI).AND.PRESENT(PR) &
+   & .AND.PRESENT(PS).AND.PRESENT(PG)) THEN
+    ! use individual GFL: PQ,PI,PL...
+    CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG,PR=ZR)  
+  ELSE
+    ! ignore hydrometeores to compute ZR: ZR=R_dry.
+    ZR(KST:KEND,1:NFLEVG)=RD
+  ENDIF
 ENDIF
 
 ! * Compute 'pre-presim' quantities.

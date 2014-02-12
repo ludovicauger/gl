@@ -37,11 +37,9 @@ INTEGER(KIND=JPIM) :: JOBS, JSET, JTYP, IRET, INFO(1)
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -134,4 +132,7 @@ ENDIF
 CALL PUTDB('CASTOR',0, IRET, INFO, 0, ZINFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('CASTOR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CASTOR

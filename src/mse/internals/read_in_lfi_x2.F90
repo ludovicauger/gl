@@ -36,6 +36,7 @@
 !!
 !!      original                                                     dec 2005
 !!      A.Alias June 2007 - Reading a GAussian GRid field (ARPEGE)
+!!      P.Marguinaud Sep 2012 - Use LFI2XXYY
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -51,7 +52,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),      INTENT(IN) :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),       INTENT(IN) :: HREC     ! name of the article to be read
 INTEGER,                INTENT(IN) :: KI       !  number of points
 INTEGER,                INTENT(IN) :: KJ       !  number of points
 REAL, DIMENSION(KI,KJ), INTENT(OUT):: PFIELD   ! array containing the data field
@@ -159,12 +160,13 @@ SUBROUTINE READ_IN_LFI_XYCOOR
 !----------------------------------------------------------------------------
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! 1D work array read in the file
-REAL                :: ZDECAL               ! decalage a retrancher pour paraitre modele pere
-INTEGER             :: JI, JJ               ! loop counters
-CHARACTER(LEN=16)   :: YREC1D
+CHARACTER(LEN=12)   :: YREC1D
 !
 !----------------------------------------------------------------------------
 !
+
+#include "lfi2xxyy.h"
+
 !! reading of a 1D field in the file
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X2:READ_IN_LFI_XYCOOR',0,ZHOOK_HANDLE)
@@ -182,31 +184,7 @@ CHARACTER(LEN=16)   :: YREC1D
 !
   CALL ERROR_READ(NLUOUT,YREC,KRESP)
 
-  IF (NMASDEV<=45) THEN
-   ZDECAL=0.5*(ZWORK1D(1)+ZWORK1D(2))
-   ZWORK1D=ZWORK1D-ZDECAL
-  ENDIF
-
-  PFIELD(:,:) = 0.
-
-  SELECT CASE(YREC)
-    CASE('XX                  ')
-      DO JJ = 1,KJ
-        PFIELD(:,JJ) = 0.5 * ZWORK1D(NIB:NIE) + 0.5 * ZWORK1D(NIB+1:NIE+1)
-      END DO
-    CASE('DX                  ')
-      DO JJ = 1,KJ
-        PFIELD(:,JJ) = - ZWORK1D(NIB:NIE) + ZWORK1D(NIB+1:NIE+1)
-      END DO
-    CASE('YY                  ')
-      DO JI = 1,KI
-        PFIELD(JI,:) = 0.5 * ZWORK1D(NJB:NJE) + 0.5 * ZWORK1D(NJB+1:NJE+1)
-      END DO
-    CASE('DY                  ')
-      DO JI = 1,KI
-        PFIELD(JI,:) = - ZWORK1D(NJB:NJE) + ZWORK1D(NJB+1:NJE+1)
-      END DO
-  END SELECT
+  CALL LFI2XXYY (PFIELD, ZWORK1D, YREC, NIB, NIE, NIU, NJB, NJE, NJU, NMASDEV)
 
   DEALLOCATE(ZWORK1D)
 !

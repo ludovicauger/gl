@@ -7,7 +7,6 @@
 READONLY;
 
 SET $tslot = -1;
-SET $sensor = -1;
 
 CREATE VIEW pre_thinn_robhdr_4 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
@@ -33,7 +32,6 @@ CREATE VIEW pre_thinn_robhdr_4 AS
     AND  (obstype = $satob)
     AND  ((codetype =  88)
     OR    (codetype =  89))
-    AND  ($sensor == -1 OR sensor == $sensor)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
 ;

@@ -3,7 +3,7 @@
 #                                           #
 #    Written by:  Jos de Kloe               #
 #    created:     18-May-2005               #
-#    last change: 24-Apr-2007               #
+#    last change: 19-Jul-2011               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -16,30 +16,9 @@ include ../Systemsettings
 # include a little file defining which support objects to use
 include ../support/Objects.txt
 
-# import the ALLTARGETS_EE_CFI_WRAPPER_MODULE variable
-# (the other variables of this include file are overwritten below
-#  if ee_cfi_lib is installed)
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
 include ../library_definition
-
-OS         = LINUX
-#EE_DIR     = ../ee_cfi_software/
-EE_XML_DIR = $(EE_DIR)explorer_file_handling/
-EE_TOOLS   = $(EE_DIR)aux_tools/libxml/$(OS)/lib/
-EE_LIB     = $(EE_DIR)lib/$(OS)/
-EE_INC     = $(EE_DIR)include/
-#EE_XML_INC = ../ee_cfi_software/aux_tools/libxml/include/libxml2/
-# or use the default installed file for this machine
-#EE_XML_INC = /usr/include/libxml2/
-INC        = -I$(EE_INC) -I$(EE_XML_INC)
-
-LIBS_DIR = -L$(EE_LIB) -L$(EE_TOOLS)
-
-LIBS     = -lxml2 -lexplorer_file_handling -lm -lc
-
-# this definition has become obsolete. 
-# It is also present in the explorer_file_handling.h header file
-# which is included in all c-code now. (see also p.5 of FileHandlingSUM.pdf)
-#MYCFLAGS = -DXF_EARTH_EXPLORER_HEADER
 
 EXECUTABLE1 = simple_read_test
 EXECUTABLE2 = simple_write_test
@@ -98,7 +77,7 @@ dummy:
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

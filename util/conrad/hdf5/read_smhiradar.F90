@@ -96,7 +96,8 @@ subroutine read_smhi(noelevs,wrkdir,polardata,quant,bufrfilename)
      read(scantime(5:6),1112) startsecond
 1112 format(i6.0)
 
-     polardata%polar%scan_start_epoch = datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
+     polardata%polar%scan_start_epoch = &
+     datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
 
 
      ! Fill slices
@@ -224,8 +225,10 @@ subroutine read_smhi(noelevs,wrkdir,polardata,quant,bufrfilename)
               read(stoptimetmp(5:6),1116) stopsecond
 1116          format(i6.0)
 
-              polardata%polar%slices(noelev)%start_epoch = datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
-              polardata%polar%slices(noelev)%end_epoch   = datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
+              polardata%polar%slices(noelev)%start_epoch = &
+              datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
+              polardata%polar%slices(noelev)%end_epoch   = &
+              datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
               
               polardata%product_epoch = polardata%polar%slices(noelev)%start_epoch
 
@@ -321,8 +324,10 @@ subroutine read_smhi(noelevs,wrkdir,polardata,quant,bufrfilename)
               read(stoptimetmp(5:6),1117) stopsecond
 1117          format(i6.0)
 
-              polardata%polar%slices(noelev)%start_epoch = datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
-              polardata%polar%slices(noelev)%end_epoch   = datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
+              polardata%polar%slices(noelev)%start_epoch = &
+              datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
+              polardata%polar%slices(noelev)%end_epoch   = &
+              datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
               
               polardata%product_epoch = polardata%polar%slices(noelev)%start_epoch
 

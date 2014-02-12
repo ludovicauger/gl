@@ -99,6 +99,8 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !        P. Smolikova 02-09-30 : AUX_PROC for d4 in NH
 !               Y. Seity and G. Radnoti : 03-09-29 : phasing for AL27
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev 19-04-2013 Comparison of ubound(pspdiv,1) 
+!                                with ubound(pspvor,1)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -306,7 +308,7 @@ IF (IF_UV > 0) THEN
   IF(.NOT. PRESENT(PSPDIV) ) THEN
     CALL ABORT_TRANS('DIR_TRANS : PSPVOR PRESENT BUT PSPDIV MISSING')
   ENDIF
-  IF(UBOUND(PSPDIV,1) /= IF_UV) THEN
+  IF(UBOUND(PSPDIV,1) /= UBOUND(PSPVOR,1)) THEN
     WRITE(NERR,*)'DIR_TRANS : UBOUND(PSPDIV,1) < IF_UV ',UBOUND(PSPDIV,1),IF_UV
     CALL ABORT_TRANS('DIR_TRANS : INCONSISTENT FIRST DIM. OF PSPVOR AND PSPDIV')
   ENDIF
@@ -496,4 +498,3 @@ IF (LHOOK) CALL DR_HOOK('EDIR_TRANS',1,ZHOOK_HANDLE)
 !endif INTERFACE
 
 END SUBROUTINE EDIR_TRANS
-

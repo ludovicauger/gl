@@ -41,7 +41,6 @@ TYPE(FAD) :: YFAVGEO ! V-Geographical wind
 TYPE(FAD) :: YFAT    ! Temperature
 TYPE(FAD) :: YFAPD   ! Pressure departure (NH)
 TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
-TYPE(FAD) :: YFANHX  ! X term for D4 (NH)
 TYPE(FAD) :: YFAQ    ! Specific humidity
 TYPE(FAD) :: YFAL    ! Liquid water
 TYPE(FAD) :: YFALCONV! Liquid water (CONV.PART)
@@ -74,6 +73,18 @@ TYPE(FAD) :: YFADOM  ! Downdraught vertic velocity
 TYPE(FAD) :: YFADAL  ! Downdraught mesh fraction
 TYPE(FAD) :: YFAUEN  ! Updraught entrainment
 TYPE(FAD) :: YFAUNEBH! Pseudo Hist Conv cloud fraction
+
+! EFB variables
+TYPE(FAD) :: YFAEFB1 ! First variable for EFB turbulent paramterization
+TYPE(FAD) :: YFAEFB2 ! Second variable for EFB turbulent paramterization
+TYPE(FAD) :: YFAEFB3 ! Third variable for EFB turbulent paramterization
+
+! TOUCANS variables
+TYPE(FAD) :: YFATTE  ! Total turbulent energy   
+TYPE(FAD) :: YFAMXL  ! Prognostic mixing length 
+TYPE(FAD) :: YFASHTUR ! Shear source term for turbulence
+TYPE(FAD) :: YFAFQTUR ! Flux form source term for turbulence -moisture
+TYPE(FAD) :: YFAFSTUR ! Flux form source term for turbulence -enthalpy
 
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5

@@ -36,6 +36,10 @@
 
 use strict;
 use File::Path;
+use File::Find;
+use List::Util qw(max);
+
+require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 ########## SETTINGS ################
 my $keep_cycle=0; 
@@ -92,6 +96,9 @@ if ( $CLEANING_LEVEL eq "default" ) {
  $keep_bd=12;
  $keep_ob=24*2;
  $keep_log=24*7;
+
+ # Make sure we do not remove boundaries required for SLAF
+ $keep_bd += &Env('SLAFLAG','max');
 
 } elsif ( $CLEANING_LEVEL eq "slow" ) {
 
@@ -179,7 +186,7 @@ if ($keep_ob >= 0){
 }
 
 ##################################################################################
-# FIELD EXTRACTS 
+# FIELD EXTRACTS
 ###################################################################################
 if ($keep_extr >= 0 ){
   print "Checking field extracts....\n";

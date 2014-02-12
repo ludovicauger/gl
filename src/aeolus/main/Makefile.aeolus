@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     25-Feb-2005              #
-#    last change: 05-Oct-2010              #
+#    last change: 25-Aug-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -44,6 +44,10 @@ include ../MolScat/Objects.txt
 # Definition of the objects for LiteTestData
 include ../LiteTestData/Objects.txt
 
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
+
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
@@ -82,6 +86,9 @@ include ../InputScreening/Objects.txt
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -105,8 +112,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_INPUT_SCREENING)
-#              $(MODINCFLAG)$(DEP_PREPROC)
+              $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -134,8 +141,8 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 	      $(OBJECTS_AMD_FILE_HANDLING) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
-              $(OBJECTS_INPUT_SCREENING)
-#              $(OBJECTS_PREPROC)
+              $(OBJECTS_INPUT_SCREENING) \
+              $(OBJECTS_BRC_GROUPING)
 
 OBJECTS1 = $(DEP_OBJECTS) l2bp_module.o
 
@@ -147,7 +154,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -225,6 +232,9 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 #--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing
 #--------------------------------------------------------------------
@@ -235,7 +245,7 @@ $(OBJECTS_INPUT_SCREENING):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -252,6 +262,5 @@ clean:
 	@$(RM) $(RMFLAGS) *.mod
 	@$(RM) $(RMFLAGS) *.o
 	@$(RM) $(RMFLAGS) *~
-	@$(RM) $(RMFLAGS) NWPmetaData.*
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

@@ -1,5 +1,3 @@
-# $Id: mSMS.pl 7211 2009-09-30 11:17:30Z ovignes $
-#
 # mini SMS.  Gerard Cats.  May/June 2000.     -*- perl -*-
 
 use FileHandle;
@@ -200,6 +198,10 @@ if ( $webOK ) {
       print STDERR "Remote monitoring (over http) enabled.\n";
    }
 }
+if ( not $webOK and $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
+   die "mSMS_SIGNAL_TRANSPORT=http requires a working web server - ABORT!\n";
+}
+
 
 # useless to continue if this is an unmonitored `follow' run
 die  "a 'follow-run' is useless without monitoring; stopped" if ( !$xmon && $folo == 1 );
@@ -221,7 +223,11 @@ if ($play) {
 
   # Trap the most common signals, and rewrite checkpoint file before exit
   for my $signal ( 'TERM','QUIT','XCPU','INT','ILL','TRAP','BUS','SEGV' ) {
-     $SIG{$signal} = sub { &RewriteCKP; die "Got signal: $_[0], exiting!\n"; };
+     $SIG{$signal} = sub { 
+	 &RewriteCKP;
+	 print LOGFILE "ABORTED\n";
+	 die "Got signal: $_[0], exiting!\n";
+     };
   }
 
   my $envfile = "_mSMS_env";
@@ -233,6 +239,8 @@ if ($play) {
       unless ( $ENV{$_} =~ /\(( ){0,}\)( ){0,}\{/ ) {
        print ENV "\$ENV{$_}='$ENV{$_}';\n";
       }
+     # Ensure $envfile returns a "true" value
+     print ENV "1;\n";
      }
 
      close(ENV);
@@ -307,7 +315,7 @@ sub DefaultCLA{
 # author: Gerard Cats, 15 June 2000
    $DEBUG = 0;
    $Die   = 24 * 3600;
-   $SLEEP = 120;
+   $SLEEP = 10;
    $prep  = 0;
    $halted= 0;
    $help  = 0;
@@ -423,7 +431,8 @@ sub Gcondition{
       $var = $&;
       if ( ! $VAR_T{$var} ) { ErrMsg(3, "undefined variable $var"); return undef;}
       if ($VAR_T{$var} eq D ) {
-         s!($var)\s*([+-])\s*(\d*)!newdate($1,$2$3)!g;}
+         s!($var)\s*([+-])\s*(\d*)!newdate($1,$2$3)!g;
+      }
    }
 # add to lists of triggers and completes (for debugging purposes)
    my @vars = ( m/(\/[\/\w:]+)/g );
@@ -443,6 +452,16 @@ sub Gcondition{
    return $_;
 }
 # ------------------------------------------------------------------------------
+sub Gaddline{
+# Gaddline: add a single line to the scheduler code
+# synopsis: Gaddline($code[,$noindent])
+# Introduced to improve the readability of the other G-routines
+# author: Ole Vignes, 26 Jan 2014
+   my($code,$noindent) = @_;
+   $LNr++;
+   $SCHEDULER .= ($noindent ? "" : $indent) . $code . " #$LNr\n";
+}
+# ------------------------------------------------------------------------------
 sub Geventsmonitor{
 # Geventsmonitor: generate the events monitor
 # synopsis: Geventsmonitor()
@@ -454,7 +473,7 @@ sub Geventsmonitor{
    my $fdir = JeditString($ecm{"%SMSFLAGDIR%"});
    for $path ( keys %METERS ) {
       for $meter ( keys %{$METERS{$path}} ) {
-         $LNr++; $SCHEDULER .= "Smeter( \"$path\", \"$meter\", \"$fdir\" ); #$LNr\n";
+	 Gaddline("Smeter('$path', '$meter', '$fdir');");
       }
    }
 }
@@ -463,16 +482,16 @@ sub Gpostamble{
 # Gpostamble: generate the postamble to the scheduler
 # synopsis: Gpostamble()
 # author: Gerard Cats, 9 June 2000
-  $LNr++; $SCHEDULER .= "SCDPcmd;#$LNr\n";
-  $LNr++; $SCHEDULER .= "}#$LNr\n";
+  Gaddline('SCDPcmd;');
+  Gaddline('}');
 }
 # ------------------------------------------------------------------------------
 sub Gpreamble{
 # Gpreamble: generate the preamble to the scheduler
 # synopsis: Gpreamble()
 # author: Gerard Cats, 9 June 2000
-  $LNr++; $SCHEDULER .= "SCDPclean;#$LNr\n";
-  $LNr++; $SCHEDULER .= 'while ( &Srunning ) { '."#$LNr\n";
+  Gaddline('SCDPclean;');
+  Gaddline('while ( &Srunning ) {');
 }
 # ------------------------------------------------------------------------------
 sub Gscheduler{
@@ -493,8 +512,8 @@ sub Gscheduler{
   $repeat   = $REPEAT{$path};
 
 # treat check complete: skip this node completely if complete or suspended
-  $LNr++; $SCHEDULER .= "# ===============$path#$LNr\n";
-  $LNr++; $SCHEDULER .= $indent.'if ( $VAR_V{"'.$path.'"} != $STSGNF{complete} && $VAR_state{"'.$path.'"} != 1'." ){ # complete or suspended?#$LNr\n";
+  Gaddline("# ===============$path",1);
+  Gaddline("if (\$VAR_V{'$path'} != $STSGNF{complete} && \$VAR_state{'$path'} != 1) { # complete or suspended?");
   $indent = "  " x $NDt;
   $NDt++;
 
@@ -503,32 +522,32 @@ sub Gscheduler{
 # initial status: unknown for tasks, complete for families
 # (so empty families are complete, but others acquire the highest kids' status)
   if ( $type eq "task" || $SUBNODES{$path} ) {
-     $LNr++; $SCHEDULER .= $indent. "local (\$status) = ".$STSGNF{"unknown"}.";#$LNr\n";
+     Gaddline('local($status)='.$STSGNF{"unknown"}.';');
   } else {
-     $LNr++; $SCHEDULER .= $indent. "local (\$status) = ".$STSGNF{"complete"}.";#$LNr\n";
+     Gaddline('local($status)='.$STSGNF{"complete"}.';');
   }
-  $LNr++; $SCHEDULER .= $indent. "local (\$newstatus,\$oldstatus);#$LNr\n";
+  Gaddline('local($newstatus,$oldstatus);');
+  if ($SUBNODES{$path}) {
+     Gaddline('local($nfailed)=0;');
+  }
 
 # obtain the current status
-  $LNr++; $SCHEDULER .= $indent. '$oldstatus = $VAR_V{"'.$path.'"};'."#$LNr\n";
+  Gaddline('$oldstatus = $VAR_V{"'.$path.'"};');
 # treat a trigger, if instructed so
   if ( $trigger ) {
-      $trigger = Pcondition($trigger,$path, 'TRIGGER' );
-      $LNr++; $SCHEDULER .= $indent. "if ( $trigger ) { # trigger for $path#$LNr\n";
+     $trigger = Pcondition($trigger,$path,'TRIGGER' );
+     Gaddline("if ( $trigger ) { # trigger for $path");
   }
 # treat a complete, if instructed so
   if ( $complete ) {
-      $complete = Pcondition($complete,$path, 'COMPLETE');
-      $LNr++; $SCHEDULER .= $indent. "if ( $complete ) { # complete for $path#$LNr\n";
-        $LNr++; $SCHEDULER .= $indent . "SubnodesStC( \"$path\", \"complete\"); #$LNr\n";
-        if ($DEBUG > 4 ) {
-        $LNr++; $SCHEDULER .= $indent
-          .'print DBFILE "Line '.$LNr.':node '.$path.' was instructed to be complete\n";'
-          ."#$LNr\n";
-        }
-        $LNr++; $SCHEDULER .= $indent
-          .'} else {'
-          ."#$LNr\n";
+      $complete = Pcondition($complete,$path,'COMPLETE');
+      Gaddline("if ( $complete ) { # complete for $path");
+      Gaddline("SubnodesStC('$path','complete');");
+      if ($DEBUG > 4 ) {
+	 my $lnr = $LNr + 1;
+	 Gaddline('print DBFILE "Line '.$lnr.': node '.$path.' was instructed to be complete\n";');
+      }
+      Gaddline('} else {');
   }
 
 # loop over all lines for this node
@@ -542,46 +561,37 @@ sub Gscheduler{
         Gscheduler(split(/\s+/,$_,2));
 
 # status of the subnode: modify status of the parent accordingly
-        $LNr++; $SCHEDULER .= $indent. '$newstatus = $VAR_V{"'.$subnode.'"};'."#$LNr\n";
+	Gaddline('$newstatus = $VAR_V{"'.$subnode.'"};');
         if ($DEBUG > 5 ) {
-           $LNr++; $SCHEDULER .= $indent
-             .'print DBFILE "Line '.$LNr.':subnode '.$subnode.' status was $newstatus, node status was $status\n";'
-             ."#$LNr\n";
+	   Gaddline('print DBFILE "Line '.$LNr.':subnode '.$subnode.' status was $newstatus, node status was $status\n";');
         }
-           $LNr++; $SCHEDULER .= $indent. '$status = $newstatus if ($newstatus > $status );'."#$LNr\n";
+# status propagation is not trivial in case of fault tolerance, hence a new subroutine
+	Gaddline('SnewStatus('."'$path'".',$newstatus,\$status,\$nfailed);');   # note the use of references
         next;
      }
   }
 
 # submit if a task
-     if ( $type eq "task" ) {
-        $LNr++; $SCHEDULER .= $indent
-          . 'Stask("'.$path.'");'
-          ."#$LNr\n";
-        $LNr++; $SCHEDULER .= $indent
-          . '$status=$VAR_V{"'.$path.'"};'
-          ."#$LNr\n";
-     }
+  if ( $type eq "task" ) {
+     Gaddline('Stask("'.$path.'");');
+     Gaddline('$status=$VAR_V{"'.$path.'"};');
+  }
 # register the status change; but not for the root if it was shutdown or halted
 
-     if ( $path eq '/' ) {
-       $LNr++; $SCHEDULER .= $indent .'SnodeStC("'.$path.'",$STSGNF[$status]) ' .
-          "unless ( \$VAR_V{'/'} == $STSGNF{'halted'} || \$VAR_V{'/'} == $STSGNF{'shutdown'} ); #$LNr\n";
-     } else {
-        $LNr++; $SCHEDULER .= $indent .'SnodeStC("'.$path.'",$STSGNF[$status]);' . "#$LNr\n";
-     }
-# closing
-  if($complete) { $LNr++; $SCHEDULER .= $indent. "} # close complete#$LNr\n";}
-  if($trigger) { $LNr++; $SCHEDULER .= $indent. "} # close trigger#$LNr\n";}
-# repeat if instructed so
-  if ($repeat) {
-     $LNr++; $SCHEDULER .= $indent
-       . 'Srepeat("'.$path.'",0);'
-       ."#$LNr\n";
+  if ( $path eq '/' ) {
+     Gaddline('SnodeStC("'.$path.'",$STSGNF[$status]) ' .
+	      "unless ( \$VAR_V{'/'} == $STSGNF{'halted'} || \$VAR_V{'/'} == $STSGNF{'shutdown'} );");
+  } else {
+     Gaddline('SnodeStC("'.$path.'",$STSGNF[$status]);');
   }
+# closing
+  Gaddline('} # close complete') if($complete);
+  Gaddline('} # close trigger') if($trigger);
+# repeat if instructed so
+  Gaddline('Srepeat("'.$path.'",0);') if($repeat);
   $NDt--;
   $indent = "  " x $NDt;
-  $LNr++; $SCHEDULER .= $indent. "} # close $path#$LNr\n";
+  Gaddline("} # close $path");
 
   if ($DEBUG > 1){print LOGFILE "---------------------for $type $path:\n";
                    if ( $trigger ) { print LOGFILE "  trigger: $trigger\n"; }
@@ -708,6 +718,18 @@ sub InitCKP{
             }
          } else {
              $VAR_V{$var} = $val;
+	     if ($type eq C or $type eq E) {
+		my($path,$rv) = split(':',$var);
+		($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});
+		my @a = split(',',$rint);
+		for(my $i=0;$i<$rend;$i++) {
+		   if ( ($type eq C and $a[$i] eq $val) or
+			($type eq E and $a[$i] == $val) ) {
+		      $VAR_index{$var} = $i;
+		      last;
+		   }
+		}
+	     }
          }
 # consistency: if the previous run was interrupted somewhere
 # in Srepeat, complete the missing part of Srepeat
@@ -720,7 +742,7 @@ sub InitCKP{
 
 # consistency: if the previous run was interrupted somewhere
 # during the submission process of the task, let the user sort it
-#out!
+# out!
       while (($var,$val) = each %VAR_V ) {
          if ( $val == 990) {
 	    if ( $monitored ) {
@@ -1140,17 +1162,38 @@ sub Jsubmit{
    $SKIP{$Task} = $ecm{'%_mSMS_skip%'} if (exists $ecm{'%_mSMS_skip%'});
    unless ( $DEBUG > 9 || $SKIP{$Task} ) {
      local $SIG{CHLD} = '';     # submitted jobs must not ignore their child signals
-     system "$smscmd{$Task}";
+###old:     system "$smscmd{$Task}";
+## NOTE: cannot use "system" in case $mSMS_SIGNAL_TRANSPORT=http, since "system" blocks
+##       until Submit.pl is complete. This would deadlock for tasks set immediately complete
+##       by submission.db, since these use msms_client to send signals over http, and will
+##       wait for a response from the mSMS server. Therefore the fork.
+     my $pid = fork();
+     if ( $pid == 0 ) {
+	## The child submits the job, and never returns
+	exec "$smscmd{$Task}";
+     } elsif ( defined($pid) ) {
+	## The parent serves http requests in the meantime
+	use POSIX ":sys_wait_h";
+	my $kid;
+	do {
+	   $kid = waitpid($pid,WNOHANG);    #check child non-blocking
+	   &Wserve() if $webOK;             #serve http requests
+	   select(undef,undef,undef,0.2);   #sleep 0.2 seconds
+	} while ($kid != $pid);
+     } else {
+	## fork failed, so submission failed
+	return -1;
+     }
    }
    if ($Taskmax > 0 && ! $SKIP{$Task}) {
      $taskcounter++;
      print DBFILE "Jsubmit: number of running tasks increased to $taskcounter\n" if ( $DEBUG > 4 );
    }
 
-# 8.3 status changed
+# status changed
    SnodeStC($Task,"submitted");
 
-# 9. finish
+# success
    return 1;
 }
 # ------------------------------------------------------------------------------
@@ -1272,7 +1315,14 @@ sub Ledit{
             }
          }
       }
-      $$var{$path} = $val;
+      if ( $var =~ /maxfailed$/ ) {
+	 $MaxFailed{$path} = $val;
+	 ErrMsg(3,"illegal value for _mSMS_maxfailed: $val; line nr $.\n")
+	     if ($val !~ /^\d+$/);
+	 return;   # not going into ECM
+      } else {
+	 $$var{$path} = $val;
+      }
    }
    $ECM{$path} .= "$var $val\n";
 }
@@ -1307,26 +1357,42 @@ sub Lrepeat{
 # synopsis: Lrepeat($Line)
 # author: Gerard Cats, 5 June 2000
    my $Line=shift(@_);
-   local ($type, $rvar, $rstart, $rend, $rint);
+   local ($type, $rvar, $rstart, $rend, $rint, $rtxt);
    $_=$Line;
    if ( $REPEAT{$path} ) {ErrMsg(3,"Line $.: more than 1 repeat for node $path");return}
-   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d)*/ )
-       {ErrMsg(3,"Line $.: repeat line not understood: repeat $_"); return; }
+   if ( /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d+)?/ ) {
 # extract 4 or 5 words
-   ($type,$rvar,$rstart,$rend,$rint)=split;
+      ($type,$rvar,$rstart,$rend,$rint)=split;
+   } elsif ( /^(string|enumerated)\s+(\w+)\s+([\w\s]+)/ ) {
+      ($type,$rvar,$rtxt)=($1,$2,$3);
+      my @rlist = split(' ',$rtxt);
+      $rstart = $rlist[0];
+      $rend = scalar(@rlist);
+      $rint = join(',',@rlist);
+   } else {
+      ErrMsg(3,"Line $.: repeat line not understood: repeat $_");
+      return;
+   }
 # check if variable name is still free
    if ($VAR_T{"$path:$rvar"} ) {
       ErrMsg(3,"Line $.: variable $path:$rvar already in use");
       return;
    }
    $VAR_V{"$path:$rvar"} = $rstart;
-   if ( $type eq "date" )    {
+   if ( $type eq "date" ) {
       $VAR_T{"$path:$rvar"}="D";
       if ("$rstart-$rend" !~ /^\d{8}-\d{8}$/)
         {ErrMsg(3,"Line $.: illegal start or end date: repeat $_"); return; }
+   } elsif ( $type eq "integer" ) {
+      $VAR_T{"$path:$rvar"}="I";
+   } elsif ( $type eq "string" ) {
+      $VAR_T{"$path:$rvar"}="C";  # S already in use
+      $VAR_index{"$path:$rvar"}=0;  # first element
+   } elsif ( $type eq "enumerated" ) {
+      $VAR_T{"$path:$rvar"}="E";
+      $VAR_index{"$path:$rvar"}=0;
    }
-   if ( $type eq "integer" ) { $VAR_T{"$path:$rvar"}="I";}
-   if ( ! $rint ) {$rint = 1; }
+   if ( ! $rint ) { $rint = 1; }
 # fill repeat array
    $REPEAT{$path}="$rvar $rstart $rend $rint";
    Lvarcount( $path, ":$rvar" );
@@ -1408,11 +1474,18 @@ sub MSMS{
    local (%SUBNODES)=();        # subnodes for a node
    local (%VAR_V);              # values of the variables found in the definition file
    local (%VAR_T);              # types of the variables found in the definition file
+   local (%VAR_state);          # state of variables, 0 = not suspended, 1 = suspended
+   local (%VAR_index);          # used only by repeat string|enumerated
    local (%SKIP);               # tasks to be skipped
    local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
+   local (%VIEW_CMD)=();        # command to view log of active task, possibly given to smsinit()
+   local (%WSIGNAL)=();         # work array for job signals received via HTTP
+   local (%EOJ_CMD)=();         # end command for the job, possibly given to smsabort/smscomplete
+   local (%WAIT_PID)=();        # pids of forked children (e.g., as result of eoj commands)
+   local (%MaxFailed)=();       # Fault tolerance: max number of failed subnodes accepted
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
-   local $wsfile;               # File that indicates a running server
+##   local $wsfile;               # File that indicates a running server
    local $weblog;               # name of log file for web server
    local *WEBLOG;               # filehandle for web server log file
    local $wconntime=0;          # time of last web client connection
@@ -1480,7 +1553,23 @@ sub MSMS{
    $xmon = Xinit() if $xmon;
 
 # initialize remote connections
-   $webOK = Winit() if $webOK;
+   #$webOK = Winit() if $webOK;
+   if ( $webOK ) {
+     $webOK = Winit() ;
+     # Save environment in case of later restarts
+     my $envfile = "_mSMS_env";
+     open(ENV,">$envfile") or die "cannot open $envfile for writing";
+     for (sort keys %ENV) {
+      # Skip function call defined in the environment
+      unless ( $ENV{$_} =~ /\(( ){0,}\)( ){0,}\{/ ) {
+       print ENV "\$ENV{$_}='$ENV{$_}';\n";
+      }
+     }
+     # Ensure $envfile returns a "true" value
+     print ENV "1;\n";
+   }
+
+     close(ENV);
 
 # a follow-run merely follows:
    ( &Follower, exit ) if ( $folo == 1 );
@@ -1497,7 +1586,7 @@ sub MSMS{
       exit if ($wchild);  # forked child
       close(WEBLOG);
       &WsaveData();
-      unlink $wsfile if ( -f $wsfile );
+##      unlink $wsfile if ( -f $wsfile );
    }
 
 # report error status
@@ -1566,6 +1655,8 @@ sub NewNode{
       $ECM{$path}     .= "SMSNAME $path\n";
       $SMSTRYNO{$path} = 0;
       $smscmd{$path} = "";
+   } else {
+      $MaxFailed{$path} = 0;
    }
 
 # for support and help
@@ -1778,7 +1869,7 @@ sub PrepDef{
    local (@index,@frmt,@llnr);    # loop properties
    local (@ii,@ff);               # loop index properties
    local $pbuf = "";              # a print out buffer
-
+   local $contline = '';          # continuation line buffer for if/elsif-statements
 
 # find template in path
    $inp = findpath($ENV{PATH}, "$suite.tdf", 'rx' ) ||
@@ -1800,8 +1891,27 @@ sub PrepDef{
       $LNr++;
       $LNu = 0;
 
+# treat continuation lines, but only in if/elsif
+      if ( $pre and /\\$/ ) {
+	 if ( /^\s*(if|elsif)/ or $contline ) {
+	    chomp; chop;  # remove terminating \
+	    s/^\s{2,}/ /;  # squash multiple leading spaces
+	    $contline .= $_;
+	    next LINE;
+	 }
+      }
+      if ($contline) {
+	 s/^\s{2,}/ /;  # squash multiple leading spaces
+	 $_ = $contline . $_;
+	 $contline = '';
+      }
+
 # flush print buffer from former scan
       if ($pbuf) {
+        if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+          $pbuf =~ s/SMSTRIES/ECF_TRIES/g  ;
+          $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
+        } 
         print OUT $pbuf;
         $pbuf = "";
       }
@@ -1849,7 +1959,7 @@ sub PrepDef{
 # print a line number line to OUT if not between <PRE>'s
       if ( /^<PRE>$/ ) {
          $pre=1;
-         print OUT "#line $LNc - $LNr: comment\n" unless $loop;
+         print OUT "#line $LNc - $LNr: comment\n" unless ( $loop || $DEBUG == 0 ) ;
          push @{$LoopBody[$loop][$count]}, $_ if $loop; # add to loop body for correct line count
          next LINE;
       }
@@ -1872,7 +1982,7 @@ sub PrepDef{
 			   && ! /^\s*(els)?if\b/ && ! /^\s*complete\s*\[/ ;
       if ( $do_replace ) {
          while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
-            die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
+            die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless exists $ENV{$1};
          }
       }
 
@@ -1902,7 +2012,7 @@ sub PrepDef{
             $frmt[$loop][$count] = '';
          }
          $llnr[$loop][$count] = $LNr - 1; # the -1 is to account for the following info line
-         push @{$LoopBody[$loop][$count]}, "#line $LNr loop ${loop}.${count} -- $index[$loop][$count] = \@$index[$loop][$count]\@\n";
+         push @{$LoopBody[$loop][$count]}, "#line $LNr loop ${loop}.${count} -- $index[$loop][$count] = \@$index[$loop][$count]\@\n" if $DEBUG > 0;
          next LINE;
       }
       if ( /^nestloop (\d+) (\S+) (\S+) (\S+)$/ ) {
@@ -1912,11 +2022,11 @@ sub PrepDef{
          $count[$inloop] = $1; # identifiy the nested loop
          $count = $count[$inloop];
          # reestablish nested loop command line
-         $istart[$inloop][$count] = $2;
-         $istop[$inloop][$count] = $3;
-         $istep[$inloop][$count] = $4;
+         $istart[$inloop][$count] = eval $2; die "Bad nested loop start: $@\n" if($@);
+         $istop[$inloop][$count] = eval $3; die "Bad nested loop stop: $@\n" if($@);
+         $istep[$inloop][$count] = eval $4; die "Bad nested loop step: $@\n" if($@);
          # variable substitution in nested loop command
-         for $loop (1 .. $inloop - 1) {
+         for my $loop (1 .. $inloop - 1) {
             $istart[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             $istop[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             $istep[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
@@ -1970,12 +2080,12 @@ sub PrepDef{
       }
       if ( $inloop ) {
          # do variable substitution down to current nesting level
-         for $loop (1 .. $inloop) {
+         for my $loop (1 .. $inloop) {
             s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             # substitute any pointer to a former index of the loop
 	    while ( /\@$index[$loop][$count[$loop]]-(\d+)\@/ ) {
 	       my $i = $1;
-	       $_ = $` . $ff[$loop][$i] . $';
+	       $_ = $` . $ff[$loop][$i] . $';   #'
 	       if ( $activeblock && $i && $ii[$loop] - $i < 0 ) {
 		  die "FATAL ERROR, loop index in line $LNr (\@$index[$loop][$count[$loop]]-$1\@) points outside the loop range\n";
 	       } 
@@ -1995,7 +2105,7 @@ sub PrepDef{
                @{$LineBuf[$inloop]} = @{$LoopBody[$inloop][$count]};
                $LNu = $llnr[$inloop][$count];
             } else {
-               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1;
+               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1 if $DEBUG > 0 ;
                $inloop--;
                # clean the loop buffers, if all loops are processed
                if ($inloop == 0) {
@@ -2014,9 +2124,9 @@ sub PrepDef{
                }
             }
          }
-         if ( ! $activeblock && /^#line (\d+) loop/ ) {
+         if ( ! $activeblock && /^\#line (\d+) loop/ && $DEBUG > 0) {
             # print indication for inactive loops for the sake of completeness
-            s/#line (\d+) loop/#line $1 inactive loop/;
+            s/\#line (\d+) loop/\#line $1 inactive loop/;
             $pbuf = $_;
             next LINE;
          }
@@ -2027,7 +2137,7 @@ sub PrepDef{
          while ( /\&[\w_]+\([^\)]+\)/ ) {
             my $result = eval $&;
 	    die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
-	    $_ = $` . $result . $';
+	    $_ = $` . $result . $';   #'
          }
       }
 
@@ -2048,63 +2158,63 @@ sub PrepDef{
 # treat inactive if-blocks
       if ( $iflevel && $activeblock[$iflevel] < 1 ) {
          if ( /^\s*endif/ ) {
-            print OUT "#line $LNr endif ($iflevel)\n";
+            print OUT "#line $LNr endif ($iflevel)\n" if $DEBUG > 0 ;
             $iflevel--;
             next LINE;
          }
          if ( /^\s*if(eq|ne|lt|gt|le|ge|like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             $iflevel++;
-            print OUT "#line $LNr inactive if $2 $1 $3 ($iflevel)\n";
+            print OUT "#line $LNr inactive if $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             $activeblock[$iflevel] = -1;
             next LINE;
          }
          if ( /^\s*if\s*\((.+)\)/ ) {
             $iflevel++;
-            print OUT "#line $LNr inactive if '$1' ($iflevel)\n";
+            print OUT "#line $LNr inactive if '$1' ($iflevel)\n" if $DEBUG > 0 ;
             $activeblock[$iflevel] = -1;
             next LINE;
          }
          if ( /^\s*elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 1 if (eval "\"$2\" $1 \"$3\"" ? 1 : 0);
             } else {
-               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*elsif\s*\((.+)\)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif '$1' ($iflevel)\n";
+               print OUT "#line $LNr elsif '$1' ($iflevel)\n" if $DEBUG > 0 ;
 	       my $test = $1;
 	       my $ret = eval $test;
-               print STDERR "elsif: '$test': $@" if($@);
+               die "line $LNr elsif: '$test': $@\n" if($@);
                $activeblock[$iflevel] = 1 if ($ret);
             } else {
-               print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif$1 after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 1 if ($1 eq "like" && $2 =~ /$3/);
                $activeblock[$iflevel] = 1 if ($1 eq "notlike" && $2 !~ /$3/);
             } else {
-               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*else/ ) { # if the else block is the "true branch"
             die "FATAL ERROR, found extra else after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr else ($iflevel)\n";
+               print OUT "#line $LNr else ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 2;
             } else {
-               print OUT "#line $LNr inactive else ($iflevel)\n";
+               print OUT "#line $LNr inactive else ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
@@ -2114,7 +2224,7 @@ sub PrepDef{
 # test if condition and active block treatment
       if ( /^\s*if(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if $2 $1 $3 ($iflevel)\n";
+         print OUT "#line $LNr if $2 $1 $3 ($iflevel)\n"  if $DEBUG > 0 ;
          if ( eval "\"$2\" $1 \"$3\"" ? 1 : 0 ) {
            $activeblock[$iflevel] = 1;
          } else {
@@ -2124,16 +2234,16 @@ sub PrepDef{
       }
       if ( /^\s*if\s*\((.+)\)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if '$1' ($iflevel)\n";
+         print OUT "#line $LNr if '$1' ($iflevel)\n" if $DEBUG > 0 ;
 	 my $test = $1;
 	 my $ret = eval $test ? 1 : 0;
-	 print STDERR "if: '$test': $@" if($@);
+	 die "line $LNr if: '$test': $@\n" if($@);
 	 $activeblock[$iflevel] = $ret;
          next LINE;
       }
       if ( /^\s*if(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n";
+         print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n" if $DEBUG > 0 ;
          if ( $1 eq "like" ) {
             if ( $2 =~ /$3/ ) {
                $activeblock[$iflevel] = 1;
@@ -2150,7 +2260,7 @@ sub PrepDef{
          next LINE;
       }
       if ( /^\s*endif/ ) {
-         print OUT "#line $LNr endif ($iflevel)\n";
+         print OUT "#line $LNr endif ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = 0;
          $iflevel--;
          next LINE;
@@ -2162,13 +2272,13 @@ sub PrepDef{
            /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
            /^\s*elsif\s*\((.+)\)/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
-         print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+         print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = -1;
          next LINE;
       }
       if ( /^\s*else/ ) {
          die "FATAL ERROR, cannot associate else to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
-         print OUT "#line $LNr inactive else ($iflevel)\n";
+         print OUT "#line $LNr inactive else ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = -2;
          next LINE;
       }
@@ -2180,11 +2290,15 @@ sub PrepDef{
 	 my $test = $2;
          my $ret = eval $test ? 1 : 0;
 	 die "FATAL ERROR, line $LNr, [ $test ]: $@" if($@);
-	 print OUT "#line $LNr [ $test ] -> '$ret'\n";
+	 print OUT "#line $LNr [ $test ] -> '$ret'\n" if $DEBUG > 0 ;
          next LINE unless $ret;   # no need to include 'complete 0'
 	 $_ = "$comp 1\n";
       }
 
+      if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+        s/SMSTRIES/ECF_TRIES/g  ;
+        s/complete( {1,})1/defstatus complete/g  ;
+      }
       print OUT;
 
    }
@@ -2290,15 +2404,23 @@ sub SCDPfile{
 # SCDPfile: read CDP commands from a CDP input file
 # synopsis: SCDPfile($CDPfile)
 # author: Gerard Cats, 26 March 2002
-   my $file = shift;
+# modified: Ole Vignes, 26 May 2014 for http signal transfer
+   my($file,$method) = @_;
 
-   open (CDPFIL, "<$file") || return;
-   while ( <CDPFIL> ) {
-      last unless chomp;        # half-hearted attempt to handle race conditions
-      SCDP( $_ );
+   if ( $method eq 'http' ) {
+      my $cmd = $WSIGNAL{$file};
+      SCDP( $cmd ) if $cmd;
+      delete $WSIGNAL{$file};
+      if ( $DEBUG > 5 ) { print DBFILE "deleting WSIGNAL $file\n"; }
+   } else {
+      open (CDPFIL, "<$file") || return;
+      while ( <CDPFIL> ) {
+	 last unless chomp;        # half-hearted attempt to handle race conditions
+	 SCDP( $_ );
+      }
+      close CDPFIL;
+      unlink $file;
    }
-   close CDPFIL;
-   unlink $file;
 }
 # ------------------------------------------------------------------------------
 sub SCDPcmd{
@@ -2401,6 +2523,34 @@ sub Smeter{
         }
      }
   }
+}
+# ------------------------------------------------------------------------------
+sub SnewStatus{
+# SnewStatus: update status and number of child failures of a node
+# synopsis: SnewStatus($Path,$NewStatus,$ref2status,$ref2nfailed);
+# Without fault tolerance, task propagation from child to parent is simple,
+# but with fault tolerance a separate scheduler subroutine is needed.
+# author: Ole Vignes, 27 Jan 2015
+   my($Path,$news,$stref,$nfref) = @_;
+   if ($news != $STSGNF{"aborted"} or $MaxFailed{$Path} == 0) {
+      # no fault tolerance, use the old logic
+      $$stref = $news if ($news > $$stref);
+      return;
+   }
+   # New status must be "aborted" to reach here, increment nfailed
+   $$nfref++;
+   if ($$nfref > $MaxFailed{$Path}) {
+      # We should really propagate aborted in this case
+      $$stref = $news if ($news > $$stref);
+      if ($DEBUG > 2) {
+	 print DBFILE "SnewStatus('$Path') now aborted, nfailed=$$nfref\n";
+      }
+   } else {
+      # New status not propagated, nothing more to do
+      if ($DEBUG > 2) {
+	 print DBFILE "SnewStatus('$Path') not propagating abort, nfailed=$$nfref\n";
+      }
+   }
 }
 # ------------------------------------------------------------------------------
 sub SnodeStC{
@@ -2556,7 +2706,7 @@ sub Srepeat{
 #                                          do not checkpoint if > 0
 # author: Gerard Cats, 13 June 2000
    my $Path = shift(@_);
-   my $NoAdv  = shift(@_) || 0;
+   my $NoAdv = shift(@_) || 0;
    my ($repeat,$rvar,$rstart,$rend,$rint);
    my ($var);
    $repeat = $REPEAT{$Path};
@@ -2566,36 +2716,54 @@ sub Srepeat{
       if ( $NoAdv or $VAR_V{$Path} == $STSGNF{"complete"} ) {
 # avoid advancing (notably: if this is a recovery from CKPFILE)
          if ( $NoAdv > 0 ) {
-            $VAR_state{$var} = 0;
+            $VAR_state{$var} = 0;  ##??
          } elsif ( $NoAdv == 0 ) {
             if ( $VAR_T{$var} eq D ) {  # increment date
               if ( $rint < 0 ) { 
- 	           # Make sure we only pass the month 
- 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
- 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
- 	           $VAR_V{$var} = newdate($VAR_V{$var}, 31); 
- 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
- 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
- 	          } else { 
- 	           $VAR_V{$var} = newdate($VAR_V{$var}, $rint); 
- 	          }  
-            } else {
-	           $VAR_V{$var} = $VAR_V{$var} + ($rint);
- 	        }  
+		 # Make sure we only pass the month 
+		 $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+		 $VAR_V{$var} = $VAR_V{$var}."01"; 
+		 $VAR_V{$var} = newdate($VAR_V{$var}, 31); 
+		 $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+		 $VAR_V{$var} = $VAR_V{$var}."01"; 
+	      } else { 
+		 $VAR_V{$var} = newdate($VAR_V{$var}, $rint); 
+	      }
+            } elsif ( $VAR_T{$var} eq I ) {  # increment integer
+	       $VAR_V{$var} = $VAR_V{$var} + ($rint);
+	    } else {  # increment string or enum
+	       my @a = split(',',$rint);
+	       my $ix = $VAR_index{$var};
+	       $VAR_index{$var}++;
+	       $VAR_V{$var} = $a[($ix+1)%$rend];
+	    }
 # checkpointing: record the advanced value
             print CKPFILE "$var $VAR_V{$var} %rep%\n"; $CKPlines++;
             $TouchCKPtim = $nowtime;
          }
          print LOGFILE "# LOG:$curlog repeat:$var to $VAR_V{$var}\n";
 
-         if ( $VAR_V{$var} <= $rend ) {  # re-q all subnodes
-            SubnodesStC($Path,"queued", $NoAdv);
-         } else {                        # this loop is complete
-            $VAR_V{$var} = $rstart;      # reset counter
-            SnodeStC( $Path, "complete", $NoAdv );
-         }
+	 if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	    # type string/enum needs special handling
+	    if ( $VAR_index{$var} < $rend ) {  # re-q all subnodes
+	       SubnodesStC($Path,"queued", $NoAdv);
+	    } else {                           # this loop is complete
+	       $VAR_index{$var} = 0;           # reset counter
+	       SnodeStC( $Path, "complete", $NoAdv );
+	    }
+	 } else {  # date or integer
+	    if ( $VAR_V{$var} <= $rend ) {  # re-q all subnodes
+	       SubnodesStC($Path,"queued", $NoAdv);
+	    } else {                        # this loop is complete
+	       $VAR_V{$var} = $rstart;      # reset counter
+	       SnodeStC( $Path, "complete", $NoAdv );
+	    }
+	 }
          if ($DEBUG > 4 ) {
             print DBFILE "Srepeat: new counter value $var=$VAR_V{$var}\n";
+	    if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	       print DBFILE "Srepeat: new index value $var=$VAR_index{$var}\n";
+	    }
          }
       }
       if ( $NoAdv < 0 ) { # record new value (notably: if changed by the GUI)
@@ -2729,6 +2897,15 @@ sub SrunningActions{
 # service remote socket connections
    &Wserve() if $webOK;
 
+# reap forked children that are done
+   for my $pid ( keys %WAIT_PID ) {
+      use POSIX ":sys_wait_h";
+      my $kid = waitpid($pid,WNOHANG);    #check child non-blocking
+      if ($kid == $pid) {
+	 delete $WAIT_PID{$pid};
+      }
+   }
+
 # die after long inactivity
    if ( $nowtime - $last_activity > $Die ) {
       print STDERR "mini-SMS will die because of long-lasting inactivity\n";
@@ -2759,30 +2936,50 @@ sub Stask{
       $p = "$fdir/$p" if $fdir;
       $SEMAPHORE_H{ $Path } = $p;
    }
-   local $wait    = $SEMAPHORE_H{ $Path };
+   my $method = $ENV{mSMS_SIGNAL_TRANSPORT} || 'file';
+   local $wait    = $method eq 'file' ? $SEMAPHORE_H{$Path} : $Path;
    local $status  = $VAR_V{$Path};
    local $waitfor;
    local $test;
 
 # interaction with activated tasks
-   foreach $test ( "aborted", "complete", "active"){
+   foreach $test ( "aborted", "complete", "active") {
 # remove the semaphore left over (can only happen after inconsistent user interference)
       unlink "$wait.$test" if ( $status == $STSGNF{$test} );
 # promote the status by one step when the semaphore is there
       if ( $status == $STSGNF{$SEQST{$test}} ) {
          $waitfor = "$wait.$test";
-         if ( -r $waitfor ) {
+         if ( -r $waitfor or exists $WSIGNAL{$waitfor} ) {
 
 # process the cdp file, if there, when complete or aborted
             if ( $test eq "aborted" || $test eq "complete" ) {
-               SCDPfile( "$wait.cdp" ) if -r "$wait.cdp";
+               SCDPfile( "$wait.cdp",$method ) if ( -r "$wait.cdp" or exists $WSIGNAL{"$wait.cdp"} );
 	       delete $KILL_CMD{$Path};
-            } elsif ( $test eq "active" and -s $waitfor > 5) {
-	       chomp( my $killcmd = qx(cat $waitfor) );
-	       if ( $killcmd !~ /^\s*$/ ) {
-		 $KILL_CMD{$Path} = $killcmd;
-		 print DBFILE "$Path kill_cmd: " . $KILL_CMD{$Path} . "\n" if ($DEBUG > 2);
+	       delete $VIEW_CMD{$Path};
+	       my $eojcmd = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
+	       chomp($eojcmd);
+	       if ( $eojcmd !~ /^\s*$/ ) {
+		 $EOJ_CMD{$Path} = $eojcmd;
+		 print DBFILE "$Path eoj_cmd: " . $EOJ_CMD{$Path} . "\n" if ($DEBUG > 2);
+		 ## TODO: check for possibly dangerous shell metacharacters(?)
+		 my $pid = &Fork($eojcmd);
+		 $WAIT_PID{$pid} = 1 if $pid;   #reap later
 	       }
+            } elsif ( $test eq "active" ) {
+	       my $buffer = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
+	       for my $line ( split(/\&\&/,$buffer) ) {
+		  next if ($line =~ /^\s*$/);
+		  if ($line =~ /^kill=(.*)$/) {
+		     $KILL_CMD{$Path} = $1 if($1);
+		     print DBFILE "$Path kill_cmd: '" . $KILL_CMD{$Path} . "'\n" if ($DEBUG > 2);
+		  } elsif ($line =~ /^view=(.*)$/) {
+		     $VIEW_CMD{$Path} = $1 if($1);
+		     print DBFILE "$Path view_cmd: '" . $VIEW_CMD{$Path} . "'\n" if ($DEBUG > 2);
+		  } else {
+		     print STDERR "Unrecognized smsinit line for path $Path: '$line'\n";
+		  }
+	       }
+	       delete $EOJ_CMD{$Path};
             }
 
 # reduce task counter if task status was active, or if in dry run mode
@@ -2796,11 +2993,23 @@ sub Stask{
 # change the status
             SnodeStC($Path,$test);
             select(undef,undef,undef,0.2);    #sleep 0.2 seconds
-            unlink $waitfor;
+            if ($method eq 'file') {
+	       unlink $waitfor;
+	    } else {
+	       if ($DEBUG > 5) { print DBFILE "deleting WSIGNAL $waitfor\n"; }
+	       delete $WSIGNAL{$waitfor};
+	    }
          } elsif ( $SKIP{$Path} and $test ne 'aborted' ) {
             SnodeStC($Path,$test);
          } else {
             if ( $DEBUG > 5 ) { print DBFILE "waiting for $waitfor\n"; }
+	    if ( $DEBUG > 6 ) {
+	       print DBFILE "WSIGNALS:\n";
+	       for my $key (keys %WSIGNAL) {
+		  my $val = $WSIGNAL{$key};
+		  print DBFILE "$key => $val\n";
+	       }
+	    }
             if ( $DEBUG > 8 ) { print "waiting for $waitfor\n"; }
             if ( $DEBUG > 9 ) {
               SnodeStC($Path,$test);
@@ -3005,6 +3214,9 @@ sub settimes{
    $R_ECM{YYYY}         =$year;
    $R_ECM{SMSDATE}      =$curdate;
    $R_ECM{SMSTIME}      ="$hour:$min";
+
+# touch pIDfile
+   utime $nowtime,$nowtime,$pIDfile;
 }
 # ------------------------------------------------------------------------------
 sub dirname{
@@ -3150,7 +3362,7 @@ sub Fork{
    print DBFILE  "Submitted by Fork: @_\n" if ( $DEBUG > 2 );
 #   use Errno qw(EAGAIN);
 FORK: {
-      if ( $pid = fork ) {
+      if ( my $pid = fork ) {
          return $pid;
       } elsif ( defined $pid) {
 # if output redirect or background: allow shell interpretation
@@ -3164,7 +3376,7 @@ FORK: {
 #     sleep 5;
 #     redo FORK;
       } else {
-         print "can't fork @_: $!\n";
+         print STDERR "Can't fork: @_: $!\n";
          return 0;
       }
    }
@@ -3410,12 +3622,12 @@ sub ResolveInc{
             die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
         open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
         print STDERR " include $inc \n";
-        print OUT "# Start of $inc \n" ;
+        print OUT "# Start of $inc \n" if $DEBUG > 0 ;
         while ( <INC> ) {
            print OUT $_ ;
         }
         close(INC);
-        print OUT "# End of $inc \n" ;
+        print OUT "# End of $inc \n" if $DEBUG > 0 ;
       }
      print OUT $_ ;
 

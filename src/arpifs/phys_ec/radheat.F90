@@ -1,16 +1,16 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE RADHEAT &
- & (  KIDIA  , KFDIA  , KLON   , KLEV,&
- & PAPHM1 ,&
- & PEMIS  , PEMTED , PMU0,&
- & PQM1,&
- & PTE    , PTRSOL , PTRSOD , PTSM1M , PTSPHY,&
- & PTRSODIR, PTRSODIF, PALBD , PALBP,&
- & PFRSO  , PFRTH  , PFRSOD , PFRTHD,&
- & PCEMTR , PCTRSO , PFRSOC , PFRTHC,&
- & PSUDU  , PSDUR  , PDSRP,          &
- & PSFSWDIR , PSFSWDIF,              &
- & PFRSOPS, PFRSOFS, PFRSOPT           &
+SUBROUTINE RADHEAT                    &
+ & (  KIDIA , KFDIA  , KLON   , KLEV, &
+ & PAPHM1   ,                         &
+ & PEMIS    , PEMTED , PMU0,          &
+ & PQM1     ,                         &
+ & PTE      , PTRSOL  , PTRSOD  , PTSM1M , PTSPHY, &
+ & PTRSODIR , PTRSODIF, PALBD   , PALBP  ,         &
+ & PFRSO    , PFRTH   , PFRSODS , PFRTHDS,         &
+ & PCEMTR   , PCTRSO  , PFRSOC  , PFRTHC ,         &
+ & PSUDU    , PSDUR   , PDSRP   ,                  &
+ & PSFSWDIR , PSFSWDIF,                            &
+ & PFRSOPS  , PFRSOFS , PFRSOPT                    &
  & )  
 
 !**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
@@ -78,6 +78,7 @@ SUBROUTINE RADHEAT &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMPHY   , ONLY : LHLRADUPD
 USE YOMPHY3  , ONLY : RII0
 USE YOMARPHY  ,ONLY : LMSE
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
@@ -107,8 +108,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSODS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHDS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEMTR(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTRSO(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOC(KLON,2) 
@@ -118,9 +119,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIR(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIF(KLON,NSW)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOPT(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOFS(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOPS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: PFRSOPT(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: PFRSOFS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: PFRSOPS(KLON) 
 
 
 !-----------------------------------------------------------------------
@@ -153,9 +154,9 @@ ZRII0=RII0
 !*         1.     SECURITIES.
 !                 -----------
 DO JL=KIDIA,KFDIA
-   PFRSOD  (JL)=0.0_JPRB
-   PFRSOFS  (JL)=0.0_JPRB
-   PFRSOPS  (JL)=0.0_JPRB
+   PFRSODS  (JL)=0.0_JPRB
+   IF (PRESENT(PFRSOFS)) PFRSOFS  (JL)=0.0_JPRB
+   IF (PRESENT(PFRSOPS)) PFRSOPS  (JL)=0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -232,36 +233,47 @@ ENDDO
 
 !*   4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE AND TOA
 
-!IF(LMSE)THEN
-  DO JSW=1,NSW
-    DO JL=KIDIA,KFDIA
-      ! Direct net
-      ZFSO(JL)=MAX(ZI0(JL)*PTRSODIR(JL,JSW),1.E-15_JPRB)
-      ! Direct Down
-      PSFSWDIR(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBP(JL,JSW))
-      ! Diffu net
-      ZFSO(JL)=MAX(ZI0(JL)*PTRSODIF(JL,JSW),1.E-15_JPRB)
-      ! Diffu Down
-      PSFSWDIF(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBD(JL,JSW))
-      !Direct downward diag
-      PFRSOPS(JL)=PFRSOPS(JL)+PSFSWDIR(JL,JSW)
-      !Diffuse downward diag
-      PFRSOFS(JL)=PFRSOFS(JL)+PSFSWDIF(JL,JSW)
-    ENDDO
-  ENDDO
-!ENDIF
+IF (LMSE.OR.LHLRADUPD) THEN
+   DO JSW=1,NSW
+      DO JL=KIDIA,KFDIA
+         ! Direct net
+         ZFSO(JL)=MAX(ZI0(JL)*PTRSODIR(JL,JSW),1.E-15_JPRB)
+         ! Direct Down
+         PSFSWDIR(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBP(JL,JSW))
+         ! Diffu net
+         ZFSO(JL)=MAX(ZI0(JL)*PTRSODIF(JL,JSW),1.E-15_JPRB)
+         ! Diffu Down
+         PSFSWDIF(JL,JSW)=ZFSO(JL)/(1.0_JPRB-PALBD(JL,JSW))
+         ! Broadband downward diag
+         IF(LHLRADUPD)THEN
+            PFRSOPS(JL)=PFRSOPS(JL)+PSFSWDIR(JL,JSW)
+            !Diffuse downward diag
+            PFRSOFS(JL)=PFRSOFS(JL)+PSFSWDIF(JL,JSW)
+            !Global radiation
+            PFRSODS(JL)=PFRSODS(JL)+PSFSWDIF(JL,JSW)+PSFSWDIR(JL,JSW) 
+         ENDIF
+      ENDDO
+   ENDDO
+ELSE
+   DO JL=KIDIA,KFDIA 
+      PFRSODS(JL)=ZI0(JL)*PTRSOD(JL)
+   ENDDO
+ENDIF
+
 DO JL=KIDIA,KFDIA
-  PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
-  PDSRP(JL)=ZI0(JL)*PSUDU(JL)
-  IF (PDSRP(JL) >= RSUNDUR) THEN
-    PSDUR(JL)=1.0_JPRB
-  ELSE
-    PSDUR(JL)=0.0_JPRB
-  ENDIF
-  ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
-  PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
-!Total downward diag top and sfc
-  PFRSOPT(JL)=ZI0(JL)
+   
+   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
+   IF (PDSRP(JL) >= RSUNDUR) THEN
+      PSDUR(JL)=1.0_JPRB
+   ELSE
+      PSDUR(JL)=0.0_JPRB
+   ENDIF
+
+   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
+   PFRTHDS(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
+
+   !Total downward diag top
+   IF (PRESENT(PFRSOPT)) PFRSOPT(JL)=ZI0(JL)
 ENDDO
 
 !     ------------------------------------------------------------------

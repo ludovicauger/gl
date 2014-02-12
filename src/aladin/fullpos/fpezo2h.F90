@@ -1,4 +1,4 @@
-SUBROUTINE FPEZO2H(CDCONF)
+SUBROUTINE FPEZO2H(LDBOYD,LDRAW,CDCONF,PDATA,PDATA_DEP)
 
 !**** *FPEZO2H: Post-processing of extension zone
 
@@ -9,6 +9,8 @@ SUBROUTINE FPEZO2H(CDCONF)
 !          Fill a buffer with fields to biperiodicise
 !          then biperiodicise, then finally apply a correction to control
 !          the non-physical overshoots of biperiodicisation.
+!          The whole computation is performed over C+I+E but over C+I it is (it
+!          must !) be neutral
 
 !**   Interface.
 !     ----------
@@ -16,10 +18,21 @@ SUBROUTINE FPEZO2H(CDCONF)
 
 !     Explicit arguments :
 !     --------------------
+!        LDBOYD : .TRUE. if Boyd biperiodicization algorithm should be used
+!        LDRAW  : .TRUE. if the biperiodicization should be straightforward 
+!              on the input (raw) data ; otherwise the biperiodicization should
+!              be preceeded by a modification of the input fields (possibly with
+!              respect to a reference like climatology), and followed by a correction 
+!              on the biperiodicized fields to recover the original field and
+!              possibly remove non-physical overshoots.
 !        CDCONF - Configuration of work :
-!                 'A' : dynamic fields
+!                 'A' : gp dynamic fields
+!                 'F' : spectrally fitted dynamic fields
+!                 'B' : dynamic fields (gp and fitted) in a single array
 !                 'G' : auxilary surface fields
 !                 'P' : surface fields
+!        PDATA : input/output data array
+!        PDATA_DEP : input data array if present
 
 !     Implicit arguments :  See modules above
 !     --------------------
@@ -29,7 +42,7 @@ SUBROUTINE FPEZO2H(CDCONF)
 
 !     Externals.
 !     ----------
-!      SUFPSC2B, FPEZONE, PREFPBIPOS, POSFPBIPOS, SUEFPBIP.
+!      FPEZONE, PREFPBIPOS, POSFPBIPOS, SUEFPBIP.
 
 !     Reference.
 !     ----------
@@ -46,40 +59,42 @@ SUBROUTINE FPEZO2H(CDCONF)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Degrauwe : 02-2012 Boyd Biperiodization
+!      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 06-Sept-2013 Modularization
+!      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPDIM , ONLY : NFPBFOUT
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA, NFPSTART ,NFPEND
-USE YOMFPEZO , ONLY : NFPEBLKS
-USE YOMDFPB  , ONLY : NELENHFP ,HEFPBUF  ,NESTAHFP, HFPBUF   ,NSTAHFPB
-USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
-
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
-USE YOMAFN   , ONLY : TFP_SP
-
-USE YOMCT0, ONLY : LFPART2
-USE YOMFPC   , ONLY : LFPBOYD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPDIM , ONLY : NFPAUXB  ,NFPGT1  ,NFPDYNB
+USE YOM4FPOS , ONLY : NFPOSPHY
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPSC2 , ONLY : NFPSTART ,NFPEND
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+LOGICAL           ,INTENT(IN)    :: LDBOYD
+LOGICAL           ,INTENT(IN)    :: LDRAW
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDATA(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL, INTENT(IN) :: PDATA_DEP(:,:,:)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:), ZBUF2(:)  ! biperiodicisation buffers
-REAL(KIND=JPRB) :: ZROW(NFPROMA,NFPBFOUT) ! row of post-processed fields
-REAL(KIND=JPRB) :: ZEGP(NFPROMA,NFPBFOUT) ! row of fields to biperiodicize
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:,:), ZBUF2(:,:,:)  ! biperiodicisation buffers
 
-INTEGER(KIND=JPIM) :: ILENBUF                 ! lenghth of biperiodicisation buffer
 INTEGER(KIND=JPIM) :: JBLOC                   ! Working block index
-INTEGER(KIND=JPIM), ALLOCATABLE :: ISTABUF(:) ! start adress of block in buffer
-INTEGER(KIND=JPIM) :: ICOD(NFPBFOUT), IJ, JI, IST, IEND, JL, IPTR, JF
-LOGICAL :: LLBIP(NFPBFOUT)           ! .T. if biperiodicisation must be performed
+INTEGER(KIND=JPIM) :: IST, IEND, IFLD
+INTEGER(KIND=JPIM) :: IFIELDS ! Number of fields in input array
+INTEGER(KIND=JPIM) :: IFPBLOCS ! Number of gridpoint blocks in array
+INTEGER(KIND=JPIM) :: IFPROMA ! maximum size of a gridpoint blocks
+LOGICAL, ALLOCATABLE :: LLBIP(:)              ! .T. if biperiodicisation must be performed
+LOGICAL :: LLDEP2A
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -89,97 +104,76 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "prefpbipos.intfb.h"
 #include "fpezone.intfb.h"
 #include "suefpbip.intfb.h"
-#include "sufpsc2b.intfb.h"
-#include "sc2rdgfp.intfb.h"
-#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!        1.   Allocate and setup input buffer
+IFIELDS=SIZE(PDATA,2)
 
-ALLOCATE(ISTABUF(NFPBLOCS))
-CALL SUFPSC2B(NFPBFOUT,ISTABUF,ILENBUF,NFPROMA,NFPBLOCS)
-ALLOCATE(ZBUF(ILENBUF),ZBUF2(ILENBUF))
-
-!        2.   Fill input buffer
-
-DO JBLOC=1,NFPBLOCS
-  CALL PREFPBIPOS(JBLOC,CDCONF,ZBUF,ILENBUF,ISTABUF(JBLOC))
-ENDDO
-
-!        3.   Biperiodicize fields
-
-! Notice : LLBIP is used to save cpu time. Its usefulness is not sure !
-SELECT CASE (CDCONF)
-CASE ('A')
-  LLBIP(:)=.TRUE.
-  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP, & 
-   & .TRUE.,ZBUF2)
-CASE ('G')
-  CALL SUEFPBIP(.FALSE.,LLBIP)
-  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,GEFPBUF,NELENGFP,NESTAGFP, &
-   & .FALSE.,ZBUF2)
-CASE  ('P')
-  CALL SUEFPBIP(.TRUE.,LLBIP)
-  CALL FPEZONE(LLBIP,ZBUF,ILENBUF,ISTABUF,HEFPBUF,NELENHFP,NESTAHFP, &
-   & .FALSE.,ZBUF2)
-CASE DEFAULT
-  CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
-END SELECT
-
-! Boyd business: put zbuf2 into hfpbuf
-IF (LFPBOYD.AND..NOT.LFPART2) THEN
-  
-  DO JBLOC=1,NFPBLOCS
-
-    ! inverse of prefpbipos
-    IST =NFPSTART(JBLOC)
-    IEND=NFPEND  (JBLOC)
-    ! inverse of sc2wrgfp
-    CALL SC2RDGFP(NFPROMA,NFPBFOUT,ZBUF2,ISTABUF(JBLOC),IST,IEND,ZEGP)
-
-    IF (CDCONF=='A') THEN
-      ! inverse of fpfillb
-      IPTR=0
-      DO JF=1,NFPOSDYN
-        IJ=NFPTRDYN(JF)
-        DO JL=1,QFPTYPE%ILEV(IJ)
-          IPTR=IPTR+1
-          ICOD(IPTR)=IJ
-        ENDDO
-      ENDDO
-      IF (IPTR /= NFPBFOUT) CALL ABOR1('FPEZO2H : INTERNAL ERROR IN IPTR')
-      DO JF=1,NFPBFOUT
-        IF (ICOD(JF) == TFP_SP%ICOD) THEN
-          ! Replace Ln(Ps) by Ps :
-          DO JI=IST,IEND
-            ZROW(JI,JF)=EXP(ZEGP(JI,JF))
-          ENDDO
-        ELSE
-          DO JI=IST,IEND
-            ZROW(JI,JF)=ZEGP(JI,JF)
-          ENDDO
-        ENDIF
-      ENDDO
-      ! inverse of sc2rdgfp
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZROW)  
+IF (IFIELDS > 0) THEN
+  WRITE(NULOUT,'('' FPEZO2H('',A1,'')'')') CDCONF
+  ALLOCATE(LLBIP(IFIELDS))
+  IF (LDRAW) THEN
+    LLBIP(:)=.TRUE. ! a great simplification ; or we should fetch info from fposhor
+    IF (PRESENT(PDATA_DEP)) THEN
+      IF (SIZE(PDATA_DEP,2) /= IFIELDS) THEN
+        WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' SIZE(PDATA_DEP,2) = '',I4)') &
+         & IFIELDS,SIZE(PDATA_DEP,2)
+        CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/PDATA_DEP')
+      ENDIF
+      LLDEP2A=.TRUE.
+      CALL FPEZONE(LLDEP2A,LLBIP,PDATA_DEP,IFIELDS,LDBOYD,PDATA)
+    ELSE
+      LLDEP2A=.FALSE.
+      CALL FPEZONE(LLDEP2A,LLBIP,PDATA,IFIELDS,LDBOYD,PDATA)
     ENDIF
-
-  ENDDO
+  ELSE
+    IF (PRESENT(PDATA_DEP)) THEN
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP PRESENT WITH LDRAW=F')
+    ENDIF
+    SELECT CASE (CDCONF)
+    CASE ('F')
+      IFLD=NFPGT1
+    CASE ('A')
+      IFLD=NFPAUXB
+    CASE ('B')
+      IFLD=NFPDYNB
+    CASE ('G')
+      IFLD=NFPVT0
+    CASE ('P')
+      IFLD=NFPOSPHY
+    CASE DEFAULT
+      CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+    END SELECT
+    IF (IFLD /= IFIELDS) THEN
+      WRITE(NULOUT,'('' SIZE(PDATA,2) = '',I4,'' IFLD = '',I4)') IFIELDS,IFLD
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/CDCONF')
+    ENDIF
+    CALL SUEFPBIP(IFIELDS,CDCONF,LLBIP)
+    IF (ANY(LLBIP(:))) THEN
+      IFPROMA=SIZE(PDATA,1)
+      IFPBLOCS=SIZE(PDATA,3)
+      ALLOCATE(ZBUF(IFPROMA,IFIELDS,IFPBLOCS))
+      DO JBLOC=1,IFPBLOCS
+        IST=NFPSTART(JBLOC)
+        IEND=NFPEND(JBLOC)
+        CALL PREFPBIPOS(JBLOC,IST,IEND,IFIELDS,CDCONF,PDATA(:,:,JBLOC),ZBUF(:,:,JBLOC))
+      ENDDO
+      ALLOCATE(ZBUF2(IFPROMA,IFIELDS,IFPBLOCS))
+      LLDEP2A=.FALSE.
+      CALL FPEZONE(LLDEP2A,LLBIP,ZBUF,IFIELDS,LDBOYD,ZBUF2)
+      DEALLOCATE(ZBUF)
+      DO JBLOC=1,IFPBLOCS
+        IST=NFPSTART(JBLOC)
+        IEND=NFPEND(JBLOC)
+        CALL POSFPBIPOS(IST,IEND,JBLOC,IFIELDS,CDCONF,ZBUF2(:,:,JBLOC),PDATA(:,:,JBLOC))
+      ENDDO
+      DEALLOCATE(ZBUF2)
+    ENDIF
+  ENDIF
+  DEALLOCATE(LLBIP)
 ENDIF
-
-!        4.   Deallocate input buffer
-
-DEALLOCATE(ZBUF,ZBUF2)
-DEALLOCATE(ISTABUF)
-
-!        5;   Corrections on biperiodicized fields
-
-DO JBLOC=1,NFPEBLKS
-  CALL POSFPBIPOS(JBLOC,CDCONF)
-ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)

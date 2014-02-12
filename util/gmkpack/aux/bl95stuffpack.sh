@@ -24,6 +24,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 packlist=$1
 
 if [ $(grep ^bla\/ $packlist | wc -l) -ne 0 ] ; then
@@ -32,6 +34,9 @@ if [ $(grep ^bla\/ $packlist | wc -l) -ne 0 ] ; then
 elif [ $(grep ^bl\/ $packlist | wc -l) -ne 0 ] ; then
 # ECMWF naming convention
   VOB=bl
+elif [ $(grep ^blacklist\/ $packlist | wc -l) -ne 0 ] ; then
+# GCO naming convention
+  VOB=blacklist
 else
 # No blacklist stuff
   exit 0

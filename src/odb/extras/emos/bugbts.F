@@ -165,7 +165,7 @@ C            WRITE(YTABC,'(A1,I5.5,I2.2,I2.2)') 'C',IXX,IYY,IZZ
             WRITE(YTABD,'(A1,I5.5,I2.2,I2.2)') 'D',IXX,IYY,IZZ
          END IF
 C
-          WRITE(KNTN,'(A,1X,A,A,A,A))') 'BUFR TABLES TO BE LOADED ',
+          WRITE(KNTN,'(A,1X,A,A,A,A)') 'BUFR TABLES TO BE LOADED ',
      1    YTABB,',',YTABD
 C
 C     ----------------------------------------------------------------

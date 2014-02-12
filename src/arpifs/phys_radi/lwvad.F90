@@ -93,6 +93,7 @@ SUBROUTINE LWVAD &
 !                                  additional arguments passed from
 !                                  the routine for AD computation
 !        M. Janiskova  19-May-2008 using shorter NPROMALW instead of KLON
+!        M. Janiskova  02-Mar-2012 initialization for PCNTRB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -224,6 +225,10 @@ DO JA=1,NSIL
     ZDWFSU5 (JL,JA) = 0.0_JPRB
     ZDWFSU15(JL,JA) = 0.0_JPRB
   ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PCNTRB5(JL,KLEV+1,KLEV+1) = 0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------

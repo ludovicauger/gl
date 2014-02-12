@@ -14,7 +14,7 @@ SUBROUTINE gropen(handle,gribfile)
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(OUT) :: handle
+ INTEGER(KIND=jpim), INTENT(INOUT) :: handle
  CHARACTER(LEN=*),   INTENT(IN ) :: gribfile
 
  ! Local
@@ -26,8 +26,8 @@ SUBROUTINE gropen(handle,gribfile)
  CALL grib_open_file(lunit,gribfile,"r")
 
  ! Allocate header
- CALL allocate_grib_api_head(i)
- handle = i
+ IF ( handle <= 0 ) CALL allocate_grib_api_head(handle)
+ i = handle
  glist(i)%fname = TRIM(gribfile)
  glist(i)%unit  = lunit
  IF (lgribprint ) WRITE(6,'(2A)')'Open:', TRIM(glist(i)%fname)

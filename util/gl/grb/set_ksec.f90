@@ -30,7 +30,7 @@ SUBROUTINE set_ksec(inkey,ingeo,time_unit,    &
   !
   IF (ingeo%center    == -1) ingeo%center    = 233
   IF (ingeo%subcenter == -1) ingeo%subcenter = 255 
-  IF (ingeo%process   == -1) ingeo%process   = 38
+  IF (ingeo%process   == -1) ingeo%process   = 40
 
   oisec1 = 0
 

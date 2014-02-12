@@ -51,6 +51,7 @@ USE SRFROOTFR_MOD
 !     S. Boussetta/G.Balsamo May 2010 Add CTESSEL for CO2
 !     I. Sandu                    May 2010   modify momentum and heat roughness length tables 
 !     S. Boussetta/G.Balsamo June 2011 Add LEAGS for modularity of CO2&Evap
+!     I. Sandu                    March 2013   strength of coupling in unstable cond for high veg 
 !     ------------------------------------------------------------------
 
 
@@ -141,7 +142,10 @@ RLAIINT=PRLAIINT
 
 ZSNOW=7._JPRB
 ZLARGE=1.E10_JPRB
-RLHAERO=15._JPRB
+!
+RLHAERO=35._JPRB
+!38r2
+!RLHAERO=15._JPRB
 RLHAEROS=10._JPRB
 
 ! Unstable skin layer conductivity

@@ -1,4 +1,4 @@
-SUBROUTINE RDCLIMO(LDEZON,PFIELDE,KGPE,PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
+SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI)
 
 !**** *RDCLIMO*  - READ OUTPUT CLIMATOLOGY
 
@@ -13,16 +13,12 @@ SUBROUTINE RDCLIMO(LDEZON,PFIELDE,KGPE,PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        LDEZONE: TRUE if ezone reading is necessary
-!        PFIELDE: OUTPUT EZONE FIELD  ARRAY
-!        KGPE   : NUMBER OF OUTPUT POINTS IN EZONE
 !        PFIELD : OUTPUT FIELDS ARRAY
 !        KGP    : NUMBER OF OUTPUT POINTS
 !        KFIELDS: NUMBER OF OUTPUT FIELDS
 !        KCOD   : FIELDS CODES
 !        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
 !                                     2 or 3 => monthly values)
-!        LDMASK : logical mask in order to skip fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -51,6 +47,10 @@ SUBROUTINE RDCLIMO(LDEZON,PFIELDE,KGPE,PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !      R. El Khatib : 05-03-15 Cleanings
+!      R. El Khatib 31-Aug-2012 new E-zone management
+!      P.Marguinaud : Refactor using FPSELEZO
+!      R. El Khatib 01-Aug-2013 remove LDMASK
+!      P.Marguinaud : Change INI3WRFP arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,24 +58,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE PARFPOS  , ONLY : JPOSLEN
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LFPMOIS
-USE YOMCT0   , ONLY : LELAM
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPG   , ONLY : NFPRGRI  ,LFPOSBUF
+USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM   ,LFPMOIS  
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMAFN   , ONLY : GFP_PHYDS
+USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-LOGICAL           ,INTENT(IN)    :: LDEZON 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDE(KGPE,KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(KGP,KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLI 
-LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
 ! IULFP    : logical unit number of output files
 ! IPTR     : pointer of each subdomain in the general output array
 ! ZREAL    : field read on a file ARPEGE(/ALADIN), 
@@ -83,7 +77,7 @@ LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
 ! CLLEC    : name of the frame of an output climate file
 ! IDTIME   : time indicator for SUPPDATE
 
-INTEGER(KIND=JPIM) :: IDATE(11), IULFP(NFPDOM)
+INTEGER(KIND=JPIM) :: IDATE(22), IULFP(NFPDOM)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:)
 
@@ -99,8 +93,7 @@ LOGICAL :: LLDYN
 INTEGER(KIND=JPIM) :: IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 INTEGER(KIND=JPIM) :: IFIELDST, IBARP
 
-INTEGER(KIND=JPIM) :: ILENZ, IND, IND1,IOFF, IREP, ISTAE,ISTART, ISTCI,IXLAT,&
- & IXLON, JD, JFLD, JFPGL, JFPLON,JI, IDTIME, IFPCT0  
+INTEGER(KIND=JPIM) :: ILENZ, IREP, JD, JFLD, IDTIME, IFPCT0  
 INTEGER(KIND=JPIM) :: IFXLAT, IFXLON ! number of latitudes & longitudes in file
 
 LOGICAL :: LLFICP
@@ -110,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ini3wrfp.intfb.h"
 #include "openfpfa.intfb.h"
 #include "suppdate.intfb.h"
+#include "fpselezo.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -122,7 +116,9 @@ CLCONF='0'
 CALL INI1WRFP(CLCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
 IFPCT0=-9
-CALL INI3WRFP(CLFPFN,CLLEC,IULFP,IBARP,IFPCT0)
+NDYNFPL=0
+NFPSPBG=0
+CALL INI3WRFP(KFPCT0=IFPCT0,CDFPFN=CLFPFN,CDLEC=CLLEC,KUNIT=IULFP,KBARP=IBARP)
 
 IF (LFPMOIS) THEN
 ! Date of the starting file
@@ -150,65 +146,13 @@ DO JD=1,NFPDOM
 
     CLNAME=GFP_PHYDS(KCOD(JFLD))%CLNAME
 
-    IF (LDMASK(JFLD)) THEN
-      WRITE(NULOUT,FMT='('' OUTPUT '',A16,'' SKIPPED BY MYPROC '')') CLNAME
-      CYCLE
-    ELSE
-      WRITE(NULOUT,FMT='('' OUTPUT '',A16, &
-       & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)') CLNAME, CFPDOM(JD)  
-    ENDIF
+    WRITE(NULOUT,FMT='('' OUTPUT '',A16, &
+     & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)') CLNAME, CFPDOM(JD)  
 
     CALL FACILE(IREP,IULFP(JD),CLNAME(1:4),1,CLNAME(5:16),ZREAL,.FALSE.)
 
-    IF (CFPFMT == 'GAUSS'.OR.(.NOT.LELAM.AND.CFPFMT == 'MODEL')) THEN
-!           Gaussian grid
-      IF (LLFICP) THEN
-!             forget the poles
-        IOFF=NFPRGRI(1)
-      ELSE
-!             straight copy
-        IOFF=0
-      ENDIF
-      DO JI=1,KGP
-        PFIELD(JI,JFLD)=ZREAL(JI+IOFF)
-      ENDDO
-    ELSE
-!           Limited area grid            
-!           Select the "core" area  from the "extension" : 
-      IF (CFPFMT == 'LALON') THEN
-        IXLAT=NLAT(JD)
-        IXLON=NLON(JD)
-      ELSE
-        IF (LFPOSBUF) THEN
-          IXLAT=NFPGUX
-          IXLON=NFPLUX
-        ELSE
-          IXLAT=NLAT(JD)
-          IXLON=NLON(JD)
-        ENDIF
-      ENDIF
-      ISTCI=0
-      ISTAE=0
-      DO JFPGL=1,IXLAT
-        DO JFPLON=1,IXLON
-          PFIELD(ISTCI+JFPLON+IPTR(JD)-1,JFLD)=ZREAL(ISTAE+JFPLON)
-        ENDDO
-        ISTAE=ISTAE+IFXLON
-        ISTCI=ISTCI+IXLON
-      ENDDO
-!           Select the extension
-      IF (LDEZON) THEN
-        IND1=1
-        DO JFPGL=1,NLAT(1)
-          ISTART=1+NFPLUX*MIN(1,NFPGUX/JFPGL)
-          DO JFPLON=ISTART,NLON(1)
-            IND=(JFPGL-1)*NLON(1)+JFPLON
-            PFIELDE(IND1,JFLD)=ZREAL(IND)
-            IND1=IND1+1
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDIF
+    CALL FPSELEZO (JD, KGP, IFXLAT, IFXLON, LLFICP, IPTR (JD), &
+                 & ZREAL, PFIELD (:,JFLD))
 
   ENDDO
   DEALLOCATE(ZREAL)

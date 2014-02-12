@@ -215,10 +215,6 @@ if [[ $config_only -eq 1 ]] ; then
 fi
 
 if [[ $rc -eq 0 && $make_only -eq 1 ]] ; then
-  cd $wpdir
-  /bin/cp -fp $BASEROOT/README.txt . || :
-  /bin/cp -fp $BASEROOT/musctest.tgz . || :
-
   cd $wpdir/src
 
   if [[ $npes -eq 0 ]] ; then
@@ -256,8 +252,8 @@ if [[ $rc -eq 0 && $make_only -eq 1 ]] ; then
   $meik $npes $nosubshell $ignore_errors musc_exes >$output 2>&1 || rc=$?
 
   if [[ $rc -eq 0 ]] ; then
-#    for x in PREP PGD MASTERODB acadfa_exe prepsurf_exe gl
-    for x in PREP PGD MASTERODB ACADFA gl
+    for x in PREP PGD MASTERODB ACADFA1D CONVERT_ECOCLIMAP_PARAM gl \
+             SFXTOOLS
     do
       (set -x; /bin/cp -f $x $bindir/ || :)
     done

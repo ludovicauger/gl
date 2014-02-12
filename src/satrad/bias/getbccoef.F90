@@ -36,8 +36,8 @@ USE COMBCOR , ONLY : nx, bccoef, jpsetupb
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN)  :: kseries,ksatid,ksubtype,kchan,kchoff
-REAL(KIND=JPRB),    INTENT(OUT) :: pbcf(0:knpred)
 INTEGER(KIND=JPIM), INTENT(IN)  :: knpred
+REAL(KIND=JPRB),    INTENT(OUT) :: pbcf(0:knpred)
 
 INTEGER(KIND=JPIM) :: ip, jp, jmx
 

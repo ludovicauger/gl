@@ -153,9 +153,9 @@ REAL(KIND=JPRB) :: ZMORO(1), ZMLSM(1)
 #include "canaco.intfb.h"
 #include "caneva.intfb.h"
 
-#include "qastat.h"
-#include "qavari.h"
-#include "qabitu.h"
+#include "qastat.func.h"
+#include "qavari.func.h"
+#include "qabitu.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)

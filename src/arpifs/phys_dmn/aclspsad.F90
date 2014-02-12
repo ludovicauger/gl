@@ -91,7 +91,7 @@ USE YOMCST   , ONLY : RG       ,RV     ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT 
-USE YOMGEM  , ONLY : YRVAB
+USE YOMVERT , ONLY : YRVAB
 USE YOMSTA  , ONLY : STPRE
 
 IMPLICIT NONE
@@ -131,8 +131,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSL5(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSN5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSN(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCSQL5(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCSQN5(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQL5(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQN5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCSQL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCSQN(KLON,0:KLEV) 
 REAL(KIND=JPRB) :: ZVETAF(KLEV) 
@@ -165,10 +165,10 @@ REAL(KIND=JPRB) :: ZMODULQCPROG
 REAL(KIND=JPRB) :: ZFLUXCOR,ZIGEL
 INTEGER(KIND=JPIM) ::  JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-#include "fctdoi.h"
-#include "fctdoiad.h"
-#include "fcttrm.h"
-#include "fcttrmad.h"
+#include "fctdoi.func.h"
+#include "fctdoiad.func.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
 #include "acnebsm.intfb.h"
 #include "acnebsmad.intfb.h"
 #include "acmicroad.intfb.h"

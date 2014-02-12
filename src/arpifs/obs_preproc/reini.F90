@@ -28,13 +28,12 @@ SUBROUTINE REINI
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMSCC   , ONLY : LSRERUN
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMDB
 
 IMPLICIT NONE
@@ -44,13 +43,11 @@ INTEGER(KIND=JPIM) :: ILEV, INFO(1), IRET, JOBS
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 !*
@@ -136,4 +133,7 @@ CALL PUTDB('REINI', 0, IRET, INFO, 0,ZINFO,0)
 
 5 CONTINUE
 IF (LHOOK) CALL DR_HOOK('REINI',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REINI

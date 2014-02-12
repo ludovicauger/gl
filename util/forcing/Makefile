@@ -8,11 +8,11 @@ LOC_BINDIR=bin
 
 INC=-I$(PWD)/.intfb $(NCINC)
 LIBS=$(PREFIX) $(NCLIB)
-ifeq ($(DUSE_FIMEX),-DUSE_FIMEX)
+ifeq "$(strip $(DUSE_FIMEX))" "-DUSE_FIMEX"
   INC   += $(FIMEXINC)
   LIBS  += $(FIMEXLIBS)
 endif
-ifeq ($(DUSE_GL),-DUSE_GL)
+ifeq "$(strip $(DUSE_GL))" "-DUSE_GL"
   INC   += $(GLINC)
   LIBS  += $(GLLIBS)
 endif

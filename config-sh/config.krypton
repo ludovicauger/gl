@@ -14,7 +14,6 @@ export HARMONIE_CONFIG=krypton
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=/nobackup/smhid10/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/repository_copy		                  # Directory for scripts, compiled objects, executables
-export HM_EXP=$HM_DATA/$EXP
 
 # Makeup settings
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -29,14 +28,15 @@ export MAKE_OWN_PRECOMPILED=no
 # Load misc modules
 source /etc/cmod/bash.init
 module add build-environment/nsc-recommended
-module load intel/13.0.1
+module load intel/14.0.2
 module load netcdf/4.2-i1214-hdf5-1.8.9
 module load hdf5/1.8.9-i1214
+module load subversion/1.8.10
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 if [ "$MAKEUP" == "yes" ] ; then
    # BUFR
-   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
    # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
@@ -44,7 +44,7 @@ if [ "$MAKEUP" == "yes" ] ; then
    export GRIB_API=$HM_LIB/util/grib_api
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
    export GRIB_SAMPLES_PATH=$GRIB_API/samples
-   export GRIB_DEFINITION_PATH=$GRIB_API/definitions
+   export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
    export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
    export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
    export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
@@ -66,7 +66,7 @@ fi
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:/software/apps/hdf5/1.8.9/i1214/lib/
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
+export ROOTPACK=/nobackup/smhid10/sm_uandr/rootpack
 export GMKROOT=$HM_LIB/util/gmkpack
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
@@ -79,7 +79,8 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | s
 export HDF5_DIR=/software/apps/hdf5/1.8.9/i1214/
 
 # Climate and satellite data location
-export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1.1
+export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/40h1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=/nobackup/smhid9/sm_uandr/HARMONIE/data/sat_const/38h1
 
 # Perl and location of Perl-Tk toolkit
@@ -123,7 +124,6 @@ export MAKE=make
 export MKDIR="mkdir -p"
 
 # mini-SMS
-export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles

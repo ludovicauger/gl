@@ -355,8 +355,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "acntclstl.intfb.h"
 
-#include "fcttrm.h"
-#include "fcttrmtl.h"
+#include "fcttrm.func.h"
+#include "fcttrmtl.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTTL',0,ZHOOK_HANDLE)

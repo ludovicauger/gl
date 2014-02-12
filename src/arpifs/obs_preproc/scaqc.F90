@@ -41,9 +41,11 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
 !                        KNMI added
 !     2009-09 H.Hersbach : Add Oceansat-2
-!     2010-05 H.Hersbach : Add QC for celno out of range
+!     2010-05 H.Hersbach : Add QC for cellno out of range
 !     2011-03 C.Payan : KNMI Oscat/Oceansat-2 product handling, base cy37_t1.03
-!                          USE GOMS_MIX removed, no longer used
+!                         USE GOMS_MIX removed, no longer used
+!     2012-10 C.Payan : base 38t1_bf, LOSCAT_OUTERSWATH_REJ added, 
+!                         KNMI lsm and ice flags no longer used, in agreement with PUM 1.1
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +60,8 @@ USE YOMDB
 USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5,  NSCAT6,&
  & NSCAT2SQ   ,NSCAT3SQ   ,NSCAT4SQ   ,NSCAT5SQ,  NSCAT6SQ
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
-USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,LOSCATAZI,NSCAWSOLMAX
+USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,LOSCATAZI, LOSCAT_OUTERSWATH_REJ,&
+ & NSCAWSOLMAX
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 USE MPL_MODULE
@@ -66,9 +69,7 @@ USE LOCAL_TRAFOS
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
@@ -88,7 +89,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
 REAL(KIND=JPRB) :: ZRCIMIN,ZRTMELTSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
@@ -184,7 +185,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 !*          1.1.0 Reject report if cellno is out of range
   IF (ICELLN<1 .OR. ICELLN>INBINS) THEN
      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
+     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%BAD_PRACTICE)
      CYCLE OBS_LOOP1
   ENDIF
 
@@ -205,14 +206,14 @@ OBS_LOOP1: DO JOBS = 1, KLEN
      ENDIF
      IF (IUV>IAMBMAX) THEN
           ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-          ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
+          ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%LEVELS2MANY)
      ENDIF
   ENDDO BODIES_LOOP
 
 !*          1.1.2 Reject report if less than two ambiguous winds or one v-comp missing
   IF (IUBODIES<2 .OR. IVBODIES<2 .OR. IUBODIES/=IVBODIES) THEN
      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
+     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%BAD_PRACTICE)
      CYCLE OBS_LOOP1
   ENDIF
 
@@ -229,7 +230,8 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 ! x x x X                                                        X x x x
 
     IF( (LLQSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 35)) .OR. &
-      & (LLOSCAT.AND.(ICELLN <= 4 .OR.  ICELLN >= 33)) ) THEN
+      & (LOSCAT_OUTERSWATH_REJ.AND.LLOSCAT.AND. &
+      &  (ICELLN <= 4 .OR.  ICELLN >= 33)) ) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
       IDBREV2 = ROBHDR(JOBS,MDBREV2)
       CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(3,IOTSQNO),1)
@@ -305,17 +307,16 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 ! (home-made product)
     IF (IBITS(ISCATQC,6,1)==1_JPIM) LLREJ = .TRUE.
 
-! CHECK QUALITY FLAG from KNMI (according to SeaWinds Product User Manual,
-! Eumetsat Sea-Ice SAF, Version 1.9, August 2009) 
-! /12,11,10,9,8,7/=/Monitoring Flag, Monitoring Value, KNMI QC (rain), Var QC, land, ice/
+! CHECK QUALITY FLAG from KNMI (according to Oscat Product User Manual,
+! Eumetsat Sea-Ice SAF, Version 1.1, June 2012) 
+! /12,11,10,9/=/Monitoring Flag, Monitoring Value, KNMI QC (rain), Var QC/
     IF ( IPRODCD == IPROD_KNMI ) &
       & LLREJ=(.NOT.BTEST(IWVC_QC,12).AND.BTEST(IWVC_QC,11)).OR. &
-             & BTEST(IWVC_QC,10).OR. BTEST(IWVC_QC, 9) .OR. &
-             & BTEST(IWVC_QC, 8).OR. BTEST(IWVC_QC, 7)
+             & BTEST(IWVC_QC,10).OR. BTEST(IWVC_QC, 9)
 
     IF (LLREJ) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
+      ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%QC_FAILED)
     ENDIF
 
   ELSE
@@ -369,7 +370,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
     IF (LLREJ) THEN
        ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
+       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%QC_FAILED)
        CYCLE OBS_LOOP1
     ENDIF
 
@@ -444,7 +445,7 @@ IF (CD_MODE == 'ERS' .OR. CD_MODE == 'ASCAT'  .OR. CD_MODE == 'NSCAT' ) THEN
       DO JOBS = 1, KLEN
         IF(LL_TYPE(JOBS)) THEN
           ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-          ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
+          ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT%QC_FAILED)
         ENDIF
       ENDDO
     ENDIF
@@ -458,4 +459,7 @@ ENDIF
 DEALLOCATE(IGLNUM,ZGLDIS,ZLIMIT)
 
 IF (LHOOK) CALL DR_HOOK('SCAQC',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SCAQC

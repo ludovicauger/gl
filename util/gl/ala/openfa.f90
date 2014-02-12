@@ -75,6 +75,10 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
       IF (ALLOCATED(icad7)) DEALLOCATE(icad7)
       ALLOCATE(icad7(ilen))
       CALL lfilas(iret,klun,cname,icad7,ilen)  !read it
+   CASE('DATX-DES-DONNEES')
+      IF (ALLOCATED(icad8)) DEALLOCATE(icad8)
+      ALLOCATE(icad8(ilen))
+      CALL lfilas(iret,klun,cname,icad8,ilen)  !read it
    CASE DEFAULT
       EXIT
    END SELECT

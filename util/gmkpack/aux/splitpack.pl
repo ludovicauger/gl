@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.14/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.6.0/aux
 
 use strict;
 use File::Path;

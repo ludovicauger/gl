@@ -40,13 +40,13 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 !      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA   ,NSPEC2    ,NFLEVL  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMGFL   , ONLY : GFL
 USE YOMMP    , ONLY : NBSETLEV
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL, YGFLC
 
 !     ------------------------------------------------------------------
 
@@ -60,9 +60,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM
 INTEGER(KIND=JPIM) ::  IPT,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)

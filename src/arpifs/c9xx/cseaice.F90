@@ -40,26 +40,23 @@ SUBROUTINE CSEAICE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!        F.Taillefer (Dec 2013) : multi proc cleaning, no more TGSGEOM
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULCL1   ,NULCL2   , &
- & NINISH  
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSMAX    , &
- & NFLEVG   ,NDGSAG   ,NDGENG  
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOTG  ,NLOENG   ,NMENG    , &
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NULCL1, NULCL2, NINISH
+USE YOMDIM   , ONLY : NDGLG, NDLON, NSMAX, NDGSAG, NDGENG
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NGPTOTG, NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
+USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
 USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : NINDAT
-USE YOMOP    , ONLY : CNMCA
-USE YOMMP    , ONLY : MYPROC
+USE YOMOPH   , ONLY : CNMCA
+USE YOMMP0   , ONLY : MYPROC
 USE YOMPHY1  , ONLY : TMERGL
-USE YOMICE   , ONLY : RIPORT   ,RIALPHA  ,NREAOBS  ,RSATLON  ,RSATLAT  , &
- & RSATICE  ,RFICE    ,ROBMASK  
+USE YOMICE   , ONLY : RIPORT, RIALPHA, NREAOBS, RSATLON, RSATLAT, RSATICE, RFICE, ROBMASK
 
 !-----------------------------------------------------------------------
 
@@ -81,7 +78,7 @@ LOGICAL :: LLF
 !    NDAYDAT   date of the analysis
 !    NMXOBSAT  max. number of satellite observations (for arrays size)
 !    QCSLIM    ] seuils de SST pour detecter les [ --> eau libre  (conc. = 0%)
-!    QCILIM    ]   valeurs aberrantes (en °C)    [ --> glace  (conc. = 100%)
+!    QCILIM    ]   valeurs aberrantes (en ï¿½C)    [ --> glace  (conc. = 100%)
 !    QCSEU     max. variation of the concentration field from day to day
 !               (no control if negative)
 !    LHIST     if .TRUE. and no previous sea ice file --> ABORT
@@ -102,9 +99,7 @@ NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
 
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
@@ -112,7 +107,7 @@ END INTERFACE
 #include "posnam.intfb.h"
 #include "updcal.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CSEAICE',0,ZHOOK_HANDLE)
@@ -132,7 +127,7 @@ LHIST=.FALSE.
 QCSLIM=1.0_JPRB
 QCILIM=-12.0_JPRB
 QCSEU=20.0_JPRB
-RIPORT=200000._JPRB
+RIPORT=200000.0_JPRB
 RIALPHA=0.08_JPRB
 
 NDAYDAT=NINDAT
@@ -144,9 +139,9 @@ READ(NULNAM,NAMICE)
 
 WRITE(NULOUT,FMT='(/,'' namelist NAMICE :'',/,''    NMXOBSAT '',I7, &
  & '' / NLIMDAT '',I2,'' / QCSEU '',F5.1,'' / LHIST '',L2, &
- & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2,/)') &
+ & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2)') &
  & NMXOBSAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA  
-WRITE(NULOUT,FMT='(''  QCSLIM '',F5.1,'' / QCILIM '',F5.1,/)') QCSLIM,QCILIM
+WRITE(NULOUT,FMT='(''    QCSLIM '',F5.1,'' / QCILIM '',F5.1,/)') QCSLIM,QCILIM
 
 ZLIMS=273.15_JPRB+QCSLIM
 ZLIMI=273.15_JPRB+QCILIM
@@ -167,21 +162,16 @@ IAA=NCCAA(NINDAT)
 IMM=NMM(NINDAT)
 IJJ=NDD(NINDAT)
 INC=-1
-CALL UPDCAL(IJJ,IMM,IAA,INC,IJ1,IM1,IA1,ILMO,NULOUT)
+CALL UPDCAL(IJJ,IMM,IAA,INC,IJ1,IM1,IA1,ILMO,-1)
 IDALIM1=IA1*10000+IM1*100+IJ1
-WRITE(NULOUT,'(/,''  date of the analysis : '',I8)') NINDAT
-WRITE(NULOUT,'(''  expected date of the data : '',I8)') IDALIM1
+WRITE(NULOUT,'(''  date of the analysis : '',I8)') NINDAT
+WRITE(NULOUT,'(''  expected date of the data : '',I8,/)') IDALIM1
 
 !**      1.5  Arrays definition
 
-WRITE(NULOUT,*) '   '
 ALLOCATE(RSATLON(NMXOBSAT))
-WRITE(NULOUT,2990) ' RSATLON  ',SIZE(RSATLON),SHAPE(RSATLON)
 ALLOCATE(RSATLAT(NMXOBSAT))
-WRITE(NULOUT,2990) ' RSATLAT  ',SIZE(RSATLAT),SHAPE(RSATLAT)
 ALLOCATE(RSATICE(NMXOBSAT))
-WRITE(NULOUT,2990) ' RSATICE  ',SIZE(RSATICE),SHAPE(RSATICE)
-WRITE(NULOUT,*) '   '
 
 !**---------------------------------------------------------------------
 !**      2.    READING THE CLIMATOLOGICAL FILE.
@@ -206,15 +196,15 @@ DO JGL = 1,NGPTOTG
     ZCLI(JGL)=0.0_JPRB
   ELSE
     IF (ZCQ(JGL) <= TMERGL) THEN
-      ZCLI(JGL)=100._JPRB
+      ZCLI(JGL)=100.0_JPRB
     ELSEIF (ZCQ(JGL) > ZBID) THEN
       ZCLI(JGL)=0.0_JPRB
     ELSE
-      ZCLI(JGL)=60._JPRB
+      ZCLI(JGL)=60.0_JPRB
     ENDIF
     IF (ZCQ(JGL) >= ZLIMS) THEN
       IABER(JGL)=1
-    ELSEIF (ZCQ(JGL) <= ZLIMI .AND. YRGSGEOM_NB%GELAT(JGL) < 0.0_JPRB) THEN
+    ELSEIF (ZCQ(JGL) <= ZLIMI) THEN
       IABER(JGL)=2
     ENDIF
   ENDIF
@@ -328,7 +318,7 @@ IF (MYPROC == 1) THEN
   WRITE(NULOUT,'(/,'' Final ice field computation '')')
   IF (IDAOOBS > 0) THEN
     INC=-NLIMDAT
-    CALL UPDCAL(IJ1,IM1,IA1,INC,IJ2,IM2,IA2,ILMO,NULOUT)
+    CALL UPDCAL(IJ1,IM1,IA1,INC,IJ2,IM2,IA2,ILMO,-1)
     IDALIM1=IA2*10000+IM2*100+IJ2
     IMASK(:)=NINT(ZOLDM(:))
     DO JGL = 1,NGPTOTG
@@ -349,13 +339,13 @@ IF (MYPROC == 1) THEN
           ZICE(JGL)=0.0_JPRB
           ZNEWM(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
-          ZICE(JGL)=100._JPRB
+          ZICE(JGL)=100.0_JPRB
           ZNEWM(JGL)=0.0_JPRB
         ELSE
           IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             IF (IMASK(JGL) > 0) THEN
               ZV=RFICE(JGL)-ZCQ(JGL)
-              IF (QCSEU > 0 .AND. ABS(ZV) > QCSEU) THEN
+              IF (QCSEU > 0.0_JPRB .AND. ABS(ZV) > QCSEU) THEN
                 ZICE(JGL)=ZCQ(JGL)+SIGN(QCSEU,ZV)
               ELSE
                 ZICE(JGL)=RFICE(JGL)
@@ -380,7 +370,7 @@ IF (MYPROC == 1) THEN
         IF (IABER(JGL) == 1) THEN
           ZICE(JGL)=0.0_JPRB
         ELSEIF (IABER(JGL) == 2) THEN
-          ZICE(JGL)=100._JPRB
+          ZICE(JGL)=100.0_JPRB
         ELSE
           IF (ROBMASK(JGL) > 0.5_JPRB) THEN
             ZICE(JGL)=RFICE(JGL)
@@ -423,7 +413,7 @@ IF (MYPROC == 1) THEN
     ZDATO(3)=NDD(IDAT)
   ELSE
     ZV=MAXVAL(ZNEWM)
-    IF (ZV < 1.0_JPRB) ZDATO(:)=0
+    IF (ZV < 1.0_JPRB) ZDATO(:)=0.0_JPRB
   ENDIF
   CALL FANDAR(IREP,NULCL2,IDATF)
   CALL FAISAN(IREP,NULCL2,'DATA.DATE',ZDATO,3)

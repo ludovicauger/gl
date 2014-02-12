@@ -35,6 +35,24 @@ ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
 	@echo   "$(CC) $(CCFLAGS) -c $<"
 	@$(CC) $(INCL) $(CCFLAGS) -c $<
 
+ifeq ($(PROJ),mse)
+%.o : %.f90
+	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBLSFX) -c $<"
+	@set -e; \cd $(<D); bn=$(<F:.f90=); \
+	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.f90; \
+	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBLSFX) -c .$$bn.F90 && \
+		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else 
+ifeq ($(PROJ),surfex)
+%.o : %.f90
+	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBLSFX) -c $<"
+	@set -e; \cd $(<D); bn=$(<F:.f90=); \
+	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.f90; \
+	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBLSFX) -c .$$bn.F90 && \
+		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else
 %.o : %.f90
 	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
 	@set -e; \cd $(<D); bn=$(<F:.f90=); \
@@ -42,6 +60,8 @@ ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
 	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c .$$bn.F90 && \
 		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
+endif
 
 ifeq ($(PROJ),utilgl)
 %.o : %.f
@@ -54,25 +74,56 @@ ifeq ($(PROJ),utilgl)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
 endif
 
+ifeq ($(PROJ),mse)
+%.o : %.F
+	@echo "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBLSFX) -c $<"
+	@set -e; incl="$(INCL)" ; egrep -i '(use |include )' $< >/dev/null 2>&1 || incl="" ; \
+	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBLSFX) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else 
+ifeq ($(PROJ),surfex)
+%.o : %.F
+	@echo "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBLSFX) -c $<"
+	@set -e; incl="$(INCL)" ; egrep -i '(use |include )' $< >/dev/null 2>&1 || incl="" ; \
+	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBLSFX) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else
 %.o : %.F
 	@echo "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<"
 	@set -e; incl="$(INCL)" ; egrep -i '(use |include )' $< >/dev/null 2>&1 || incl="" ; \
 	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
+endif
 
-ifeq ($(filter mse mpa surfex,$(PROJ)),)
+ifeq ($(filter mpa mse surfex,$(PROJ)),)
 %.o : %.F90
-	@set -e; ls -n `echo $<` | grep -E "/mse/|/mpa/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	@set -e; \
+	ls -n `echo $<` | grep -E "/mpa/"          >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	ls -n `echo $<` | grep -E "/mse/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBLSFX)"; \
 	 echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
 	 \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
 else
+ifeq ($(filter mpa,$(PROJ)),)
 %.o : %.F90
-	@set -e; ls -n `echo $<` | grep -E "/mse/|/mpa/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
-	 ls -n `echo $<` | grep -v '/' >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
-	 echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
-	 \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
+	@set -e; \
+	ls -n `echo $<` | grep -E "/mpa/"          >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	ls -n `echo $<` | grep -E "/mse/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBLSFX)"; \
+	ls -n `echo $<` | grep -v '/' >/dev/null 2>&1 && adbl="$(AUTODBLSFX)"; \
+	echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
+	\cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else
+%.o : %.F90
+	@set -e; \
+	ls -n `echo $<` | grep -E "/mpa/"          >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	ls -n `echo $<` | grep -E "/mse/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBLSFX)"; \
+	ls -n `echo $<` | grep -v '/' >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
+	\cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
 endif
 
 clean:  tidy
@@ -110,6 +161,9 @@ tidy:
 	@find . -follow -name '*.o'      -size 0 | $(XARGS) /bin/rm -f
 	@find . -follow -name "*.$(MOD)" -size 0 | $(XARGS) /bin/rm -f
 
+fdefs:	
+	@echo $(FCFLAGS) | sed "s/,/ /g" | awk '{for(i=1;i<=NF;i++){if($$i ~ /-D|U/){printf $$i" "} } {print ""} }'
+
 ifeq ($(PROJ),utilgl)
 FCFLAGS += $(DALADIN)
 FCFLAGS += $(AUTODBL)
@@ -134,10 +188,13 @@ FCFLAGS += $(BUFR_FCFLAGS)
 CCFLAGS += $(BUFR_CCFLAGS)
 endif
 
-# These main programs does not have KIND declarations
-driver_off_omp.o:   FCFLAGS += $(AUTODBL)
-ncpost.o:           FCFLAGS += $(AUTODBL)
-offline.o:          FCFLAGS += $(AUTODBL)
-soda.o:             FCFLAGS += $(AUTODBL)
-convert_ecoclimap_param.o:          FCFLAGS += $(AUTODBL)
+# These main programs do not have KIND declarations
+driver_off_omp.o:   FCFLAGS += $(AUTODBLSFX)
+ncpost.o:           FCFLAGS += $(AUTODBLSFX)
+pgd.o:              FCFLAGS += $(AUTODBLSFX)
+prep.o:             FCFLAGS += $(AUTODBLSFX)
+offline.o:          FCFLAGS += $(AUTODBLSFX)
+soda.o:             FCFLAGS += $(AUTODBLSFX)
+soda_makeup.o:      FCFLAGS += $(AUTODBLSFX)
+convert_ecoclimap_param.o:          FCFLAGS += $(AUTODBLSFX)
 

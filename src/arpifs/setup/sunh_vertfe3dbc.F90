@@ -43,15 +43,14 @@ SUBROUTINE SUNH_VERTFE3DBC
 !   K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : RDERB
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RINTE ,RDERB
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +77,7 @@ REAL(KIND=JPRB)    :: ZSF(NFLEVG+4,NFLEVG+4)
 REAL(KIND=JPRB)    :: ZSFINV(NFLEVG+4,NFLEVG+4)
 REAL(KIND=JPRB)    :: ZSD(NFLEVG+4,NFLEVG+4)
 REAL(KIND=JPRB)    :: ZIN(NFLEVG,NFLEVG+2)
-REAL(KIND=JPRB)    :: ZOU1(NFLEVG,NFLEVG+2)
+REAL(KIND=JPRB)    :: ZOU1(NFLEVG,NFLEVG)
 REAL(KIND=JPRB)    :: ZOU2(NFLEVG,NFLEVG+2)
 REAL(KIND=JPRB)    :: ZOUD(NFLEVG,NFLEVG+2)
 REAL(KIND=JPRB)    :: ZEPS, ZALPHA(4,4), ZBETA(2,2), ZHH(4,4)
@@ -545,15 +544,13 @@ IF(MYPROC == 1.AND.(NPRINTLEV >= 1)) THEN
 
   ! check that, when we apply RDERB then RINTE, we obtain something not
   ! too far from identity, and that the management of boundaries is OK
-  ! (for example, not too big drift at the bottom when prescribing the top 
-  ! value).
+  ! (for example, not too big drift at the bottom when prescribing the top value).
   ZIN(1:NFLEVG,1:NFLEVG+2)=0.0_JPRB
   DO JR=1,NFLEVG
     ZIN(JR,JR+1)=1.0_JPRB
   ENDDO
-  CALL VERDER(NFLEVG,1,NFLEVG,NFLEVG+2,ZIN,ZOU1,.TRUE.)
-  CALL VERINT(NFLEVG,1,NFLEVG,NFLEVG,ZOU1(1:NFLEVG,2:NFLEVG+1), &
-   & ZOU2(1:NFLEVG,2:NFLEVG+2),0)
+  CALL VERDER(NFLEVG,1,NFLEVG,NFLEVG+2,NFLEVG,RDERB,ZIN,ZOU1)
+  CALL VERINT(NFLEVG,1,NFLEVG,NFLEVG,NFLEVG+1,RINTE,ZOU1,ZOU2(1:NFLEVG,2:NFLEVG+2),0)
   ZOU2(1:NFLEVG,1)=0.0_JPRB
   ZOUD(1:NFLEVG,1:NFLEVG+2)=ZOU2(1:NFLEVG,1:NFLEVG+2)-ZIN(1:NFLEVG,1:NFLEVG+2)
   ! print ZOUD

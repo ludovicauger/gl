@@ -1,0 +1,112 @@
+SUBROUTINE LATTE_STDDIS(KST,KPROF,PDT,LDCOMADH,LDCOMADV,PGMV,PB2)
+
+!**** *LATTE_STDDIS* input for corrected SL scheme COMAD.
+!                    Computation of the stretching/shrinking functions
+!                    in the fluid (based on the derivative of the velocity,
+!                    cf definition of the 1D divergence/deformation)
+!                    Functions are stored in PB2 to be used later under CALL_SL.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *LATTE_STDDIS(..)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KST      - first element of work.
+!          KPROF    - depth of work.
+!          PDT      - time step 
+!          LDCOMADH - COMAD for horizontal SL interpolations
+!          LDCOMADV - COMAD for vertical   SL interpolations
+!          PGMV     - variables at time t, only wind derivatives will be used in PGMV
+
+!        INPUT/OUTPUT:
+!          PB2      - "SLBUF2" buffer.
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Arpege documentation about semi-Lagrangian scheme.
+
+!     Author.
+!     -------
+!        Original (S.Malardel): november 2013
+
+!     Modifications.
+!     --------------
+
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0
+USE YOMSC2   , ONLY : NFLDSLB2
+USE PTRSLB2  , ONLY : MSLB2STDDISU,MSLB2STDDISV,MSLB2STDDISW
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+LOGICAL           ,INTENT(IN)    :: LDCOMADH,LDCOMADV
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
+
+!     -------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: JLEV
+
+! stretching/shrinking deformation along zonal direction
+REAL(KIND=JPRB)    :: ZSTDDISU(NPROMA,NFLEVG) 
+! stretching/shrinking deformation along meridional direction
+REAL(KIND=JPRB)    :: ZSTDDISV(NPROMA,NFLEVG) 
+! stretching/shrinking deformation along vertical direction
+REAL(KIND=JPRB)    :: ZSTDDISW(NPROMA,NFLEVG)
+ 
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+!     -------------------------------------------------------
+
+#include "gp_stddis.intfb.h"
+
+!     -------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LATTE_STDDIS',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------
+
+!*       1.   Stretching functions computation
+
+CALL GP_STDDIS(NPROMA,KST,KPROF,NFLEVG,PDT,&
+ & LDCOMADH,LDCOMADV,&
+ & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MDIV),&
+ & ZSTDDISU,ZSTDDISV,ZSTDDISW)
+
+!*       2.   Fill PB2 with functions
+
+DO JLEV=1,NFLEVG
+  PB2(KST:KPROF,MSLB2STDDISU+JLEV-1)=ZSTDDISU(KST:KPROF,JLEV)
+  PB2(KST:KPROF,MSLB2STDDISV+JLEV-1)=ZSTDDISV(KST:KPROF,JLEV)
+  PB2(KST:KPROF,MSLB2STDDISW+JLEV-1)=ZSTDDISW(KST:KPROF,JLEV)
+ENDDO
+
+!    --------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LATTE_STDDIS',1,ZHOOK_HANDLE)
+END SUBROUTINE LATTE_STDDIS

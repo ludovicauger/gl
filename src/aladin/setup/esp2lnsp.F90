@@ -36,6 +36,7 @@ SUBROUTINE ESP2LNSP(PSPEC)
 !     --------------
 !        Original : 02-02-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev 15-04-2013 MYSETV => YOMMP0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +44,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMMP    , ONLY : NBSETSP
+USE YOMMP0   , ONLY : MYSETV  
 
 !     ------------------------------------------------------------------
 
@@ -58,10 +60,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',0,ZHOOK_HANDLE)

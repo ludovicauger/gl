@@ -53,9 +53,8 @@ SUBROUTINE GPRH_2D(LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
 !      A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -65,7 +64,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 !     ------------------------------------------------------------------
 
@@ -94,8 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
-#include "fcttrm.h"
+#include "fcttre.func.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 

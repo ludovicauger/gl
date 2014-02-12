@@ -13,6 +13,7 @@ CREATE VIEW satbody_atovs AS
          emis_rtin READONLY, 
          emis_fg UPDATED,
          tausfc UPDATED,
+         channel_qc READONLY,              // r/o                
   FROM   timeslot_index, index, hdr, body, radiance_body
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

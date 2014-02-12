@@ -1,4 +1,3 @@
-
 /* generate.c */
 
 /* cfptrash is a workaround by Eric Sevault and Ryad El Khatib 02-Mar-2007 */
@@ -560,7 +559,7 @@ PUBLIC void BL_generate_C_code()
     printf("*** Compiling \"%s\"\n",cfile);
 
     remove(gen_main ? "./C_code.x" : "./C_code.o");
-    sprintf(unix_cmd,
+    snprintf(unix_cmd, sizeof(unix_cmd),
             "%s %s %s %s %s %s",
             pcc ? pcc : "cc", 
             gen_main ? "":"-c",

@@ -30,6 +30,7 @@ SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,    &
 !!      Modified    01/2010 by B. Decharme : new diag
 !!      Modified      04-09 by A.L. Gibelin : Add carbon diagnostics
 !!      Modified      05-09 by A.L. Gibelin : Add carbon spinup
+!!      Modified    08/2012 by B. Decharme : optimization
 !!
 !!------------------------------------------------------------------
 !
@@ -62,6 +63,8 @@ USE MODD_PACK_DIAG_ISBA, ONLY :   XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, 
                                   XP_LE_FLOOD, XP_LEI_FLOOD, XP_ICEFLUX,        &
                                   XP_RRVEG, XP_GPP, XP_RESP_AUTO, XP_RESP_ECO,  &
                                   XP_FAPAR, XP_FAPIR, XP_FAPAR_BS, XP_FAPIR_BS, &
+                                  XP_IRRIG_FLUX,XP_DWG,XP_DWGI,XP_DSWE,         &
+                                  XP_WATBUD,                                    &                                  
                                   XBLOCK_SIMPLE, XBLOCK_GROUND, XBLOCK_SNOW,    &
                                   XBLOCK_KSW, XBLOCK_ABC, XBLOCK_0, XBLOCK_00
 !
@@ -127,10 +130,8 @@ IF (KNPATCH==1) THEN
     XFMU   (:, KPATCH)    = XP_FMU        (:)
     XFMV   (:, KPATCH)    = XP_FMV        (:)
     !
-    DO JSW=1,SIZE(XSWBD,2)
-      XSWBD   (:, JSW, KPATCH) = XP_SWBD  (:,JSW)
-      XSWBU   (:, JSW, KPATCH) = XP_SWBU  (:,JSW)
-    END DO
+    XSWBD   (:, :, KPATCH) = XP_SWBD  (:,:)
+    XSWBU   (:, :, KPATCH) = XP_SWBU  (:,:)
     !
   END IF
   !
@@ -260,16 +261,20 @@ ELSE
   !
   IF(TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO')THEN
     DO JJ=1,KSIZE
-      JI                              = KMASK             (JJ)
-      TSNOW%TEMP(JI,:,KPATCH)            = XP_SNOWTEMP(JJ,:)
-      TSNOW%TS    (JI,KPATCH)            = XP_SNOWTEMP(JJ,1)
-    END DO          
+      JI                       = KMASK             (JJ)
+      TSNOW%TS    (JI,KPATCH)  = XP_SNOWTEMP(JJ,1)
+      DO JSW=1,SIZE(TSNOW%TEMP,2)
+        TSNOW%TEMP(JI,JSW,KPATCH)  = XP_SNOWTEMP(JJ,JSW)
+      ENDDO
+    ENDDO          
   ENDIF
   !  
   IF (CPHOTO/='NON') THEN
     DO JJ=1,KSIZE
-      JI                              = KMASK             (JJ)
-      XIACAN(JI,:,KPATCH) = XP_IACAN(JJ,:)
+      JI                  = KMASK   (JJ)
+      DO JSW=1,SIZE(XIACAN,2)
+         XIACAN(JI,JSW,KPATCH) = XP_IACAN(JJ,JSW)
+      ENDDO
     ENDDO
   ENDIF
   !
@@ -308,6 +313,7 @@ XP_SNOWFREE_ALB => NULL()
 XP_HORT         => NULL()
 XP_DRIP         => NULL()
 XP_RRVEG        => NULL()
+XP_IRRIG_FLUX   => NULL()
 !
 XP_SWBD         => NULL()
 XP_SWBU         => NULL()
@@ -393,6 +399,10 @@ XP_TDSNOW       => NULL()
 !
 XP_ICEFLUX      => NULL()
 !
+XP_DWG          => NULL()
+XP_DWGI         => NULL()
+XP_DSWE         => NULL()
+XP_WATBUD       => NULL()
 !
 DEALLOCATE(XBLOCK_SIMPLE)
 DEALLOCATE(XBLOCK_GROUND)

@@ -13,6 +13,7 @@ PUBLIC int BL_print_symbol_table = 0;
    a tiny main program which calls bl95main() as follows:
    
    echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' > main.c
+
 */
 
 int 

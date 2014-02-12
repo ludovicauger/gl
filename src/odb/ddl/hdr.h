@@ -37,7 +37,6 @@ CREATE TABLE hdr AS (
 
   report_status          STATUS_t,            // REPORT'S STATUS
   report_event1          REPORT_EVENT1_t,     // REPORT'S EVENTS (PART 1)
-  report_description[4]  string,              // Satellite name (4 words, up to 32 bytes; see suobarea.F90)
   report_rdbflag         REPORT_RDBFLAG_t,    // REPORT'S FLAGS
   report_blacklist       REPORT_BLACKLIST_t,  // REPORT'S BLACKLIST EVENTS
   report_event2          REPORT_EVENT2_t,     // REPORT EVENTS (PART 2) WORD POS.
@@ -64,13 +63,12 @@ CREATE TABLE hdr AS (
   errstat                @LINK,             // errstat table to be cleaned...
   update[1:$NMXUPD]      @LINK,             // update tables to be cleaned...
   auxiliary              @LINK,             // only created if ODB_AUXILIARY=1
-  bufr                   @LINK,             // Link to BUFR-data
-  enkf[1:$NMXENKF]       @LINK,             // one enkf table per ensemble
+  ensemble               @LINK,             // one enkf or enda table per ensemble
 
   gbrad                  @LINK,             // ground-based radar
+  raingg                 @LINK,             // rain gauges
 
-  enda_count             pk1int,            // Number of enda-members active for this hdr-entry
-
+  surfbody_feedback      @LINK,             // storage of feedbacks from the surface analysis
 
  // for subwindows
   window_offset          pk1int,  // use for subwindows to identify the subwindow 

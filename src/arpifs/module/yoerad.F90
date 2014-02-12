@@ -20,6 +20,8 @@ INTEGER(KIND=JPIM) :: NRADINT
 INTEGER(KIND=JPIM) :: NRADRES
 INTEGER(KIND=JPIM) :: NRADNFR
 INTEGER(KIND=JPIM) :: NRADSFR
+INTEGER(KIND=JPIM) :: NRADE1H, NRADE3H
+INTEGER(KIND=JPIM) :: NRADELG
 INTEGER(KIND=JPIM) :: NOVLP
 INTEGER(KIND=JPIM) :: NRPROMA
 INTEGER(KIND=JPIM) :: NSW
@@ -28,8 +30,10 @@ INTEGER(KIND=JPIM) :: NSWTL
 INTEGER(KIND=JPIM) :: NTSW
 INTEGER(KIND=JPIM) :: NUV
 INTEGER(KIND=JPIM) :: NCSRADF
-INTEGER(KIND=JPIM) :: NICEOPT
-INTEGER(KIND=JPIM) :: NLIQOPT
+INTEGER(KIND=JPIM) :: NSWICEOPT
+INTEGER(KIND=JPIM) :: NSWLIQOPT
+INTEGER(KIND=JPIM) :: NLWICEOPT
+INTEGER(KIND=JPIM) :: NLWLIQOPT
 INTEGER(KIND=JPIM) :: NRADIP
 INTEGER(KIND=JPIM) :: NRADLP
 INTEGER(KIND=JPIM) :: NINHOM
@@ -44,6 +48,8 @@ INTEGER(KIND=JPIM) :: NGHGRAD
 INTEGER(KIND=JPIM) :: NDECOLAT
 INTEGER(KIND=JPIM) :: NMINICE
 INTEGER(KIND=JPIM) :: NVOLCVERT
+INTEGER(KIND=JPIM) :: NREDGLW
+INTEGER(KIND=JPIM) :: NREDGSW
 
 LOGICAL :: LERAD1H
 LOGICAL :: LEPO3RA
@@ -62,7 +68,7 @@ LOGICAL :: LHGHG
 LOGICAL :: LEMODAL
 LOGICAL :: LESO4HIS
 LOGICAL :: LETRACGMS
-LOGICAL :: LAERCLIM
+LOGICAL :: LAERCLIM, LAERVISI
 LOGICAL :: LVOLCSPEC
 LOGICAL :: LVOLCDAMP
 LOGICAL :: LDIAGFORCING
@@ -80,6 +86,7 @@ REAL(KIND=JPRB) :: RPERTOZ, RRe2De
 REAL(KIND=JPRB) :: RLWINHF, RSWINHF
 REAL(KIND=JPRB) :: RMINICE
 REAL(KIND=JPRB) :: RVOLCSPEC(3)
+REAL(KIND=JPRB) :: RNs, RSIGAIR
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
 
@@ -107,6 +114,9 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 ! NRADRES: INTEGER : RADIATION GRID SPECTRAL RESOLUTION
 ! NRADNFR: INTEGER : NORMAL   FREQUENCY OF RADIATION STEPS
 ! NRADSFR: INTEGER : START-UP FREQUENCY OF RADIATION STEPS
+! NRADE1H: INTEGER : START-UP FREQUENCY OF RADIATION STEPS FOR EPS
+! NRADE3H: INTEGER : SUBSEQUENT FREQUENCY OF RADIATION STEPS FOR EPS
+! NRADELG: INTEGER : LENGTH IN HOURS DURING WHICH THE FREQUENCY OF RADIATION IS INCREASED FOR EPS
 ! NOVLP  : INTEGER : CLOUD OVERLAP CONFIGURATION
 ! NRPROMA: INTEGER : VECTOR LENGTH FOR RADIATION CALCULATIONS
 ! NSW    : INTEGER : NUMBER OF SHORTWAVE SPECTRAL INTERVALS
@@ -122,9 +132,9 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 !          0=EbCu/SmSh  1=EbCu/EbCu  2=FuLi/FuLi  3=Fu/Fu&al
 ! NRADLP : INTEGER : INDEX FOR DIAGNOSIS OF LIQ. CLOUD EFFECTIVE RADIUS
 !          0=YF/SmSh    1=ASl/HSa    2=ASl/LiLi
-! NICEOPT: INTEGER : INDEX FOR ICE CLOUD OPTICAL PROPERTIES
+! NSW/LWICEOPT: INTEGER : INDEX FOR ICE CLOUD OPTICAL PROPERTIES
 !          0=40u        1=40-130     2=30-60      3=Sun'01
-! NLIQOPT: INTEGER : INDEX FOR LIQUID WATER CLOUD OPTICAL PROPERTIES
+! NSW/LWLIQOPT: INTEGER : INDEX FOR LIQUID WATER CLOUD OPTICAL PROPERTIES
 !          0=f(P)       1=10/13      2=Martin_et_al
 
 ! LONEWSW: LOGICAL : .T. IF NEW SW CODE IS ACTIVE
@@ -185,6 +195,7 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 !                    16: CO2+CH4+N2O+CFC11+CFC12
 ! LETRACGMS: LOGICAL : F=Cariolle climatol. T=GEMS-derived clim for CO2, CH4, O3
 ! LAERCLIM : LOGICAL : .T. for output of the climatological aerosol optical depth at 550 nm
+! LAERVISI : LOGICAL : .T. for output of the visibility (from diagnsotic or prognostic aerosols)
 ! NVOLCVERT: INTEGER : Vertical distribution of volcanic aerosol
 !                       0: original profile, diagnosed from T
 !                       1: original profile, but upper boundary at 10hPa
@@ -192,6 +203,14 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 ! LVOLCSPEC: LOGICAL : T for specified volcanic aerosol
 ! LVOLCDAMP: LOGICAL : T for damping of specified volcanic aerosol from initial value
 ! RVOLCSPEC: REAL    : Specified volcanic aerosol (total optical depth) in NH/Tropics/SH
+! RNs                : derived from Avogadro
+! RSIGAIR: invariant terms in expression of Rayleigh scattering cross-section
+! NREDGSW  : LOGICAL : 0 full resolution for RRTM_SW (224)
+!                      1 ECMWF High resolution model configuration (_SW: 112)
+!                      2 ECMWF EPS configuration (_SW: 56)
+! NREDGLW  : LOGICAL : 0 full resolution for RRTM_LW (256)
+!                      1 ECMWF High resolution model configuration (_LW: 140)
+!                      2 ECMWF EPS configuration (_LW: 70)
 ! LDIAGFORCING : LOGICAL : T Write input ozone, ghg and aerosol forcing to 3D fields 
 !                            To be used for diagnostics only; do not use in production runs
 !     ------------------------------------------------------------------

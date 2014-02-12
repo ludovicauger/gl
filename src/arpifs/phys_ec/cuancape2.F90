@@ -1,7 +1,7 @@
 SUBROUTINE CUANCAPE2(KIDIA,  KFDIA,  KLON,  KLEV,&
-                   &PAP,    PAPH,   PT,    PQ,     PCAPE)
+                   &PAP,    PAPH,   PT,    PQ,     PCAPE,   PCIN)
 
-!***** CUANCAPE2 - COMPUTE APPROXIMATE CAPE USING THETAE AND THETAES
+!***** CUANCAPE2 - COMPUTE APPROXIMATE CAPE,CIN  USING THETAE AND THETAES
 
 !     E. HOLM + P. BECHTOLD     E.C.M.W.F.     13/10/2005
 
@@ -38,7 +38,12 @@ SUBROUTINE CUANCAPE2(KIDIA,  KFDIA,  KLON,  KLEV,&
 
 !    OUTPUT PARAMETERS (REAL):
 
-!    *CAPE*         CONVECTIVE AVAILABLE POT. ENERGY          J/KG
+!    *PCAPE*        CONVECTIVE AVAILABLE POT. ENERGY          J/KG
+!    *PCIN*         CONVECTIVE INHIBITION                     J/KG
+
+!          MODIFICATIONS
+!          -------------
+!     24-06-2011 :  Add CIN    P. Bechtold
 
 !-------------------------------------------------------------------------------
 
@@ -64,11 +69,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCIN(KLON)
 
-INTEGER(KIND=JPIM) :: JL, JK, JKK
+INTEGER(KIND=JPIM) :: JL, JK, JKK!  , JDEP(KLON)
 
 REAL(KIND=JPRB), DIMENSION(KLON) :: ZPMIX, ZTMIX, ZTHMIX, ZQMIX, ZTHETEU
-REAL(KIND=JPRB)                  :: ZCAPE(KLON,KLEV)
+REAL(KIND=JPRB)                  :: ZCAPE(KLON,KLEV), ZCIN(KLON,KLEV),ZCIN2(KLON)
 REAL(KIND=JPRB) :: ZDP, ZTHETES, ZQS, ZDZ, ZTEMP, ZRPAP
 
 REAL(KIND=JPRB) :: ZTHETAD(KLON,KLEV)
@@ -76,11 +82,15 @@ LOGICAL         :: LLZ(KLON), LLPAP(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUANCAPE2',0,ZHOOK_HANDLE)
 
-PCAPE(:)=0.0_JPRB
+DO JL=KIDIA,KFDIA
+  PCAPE(JL)=0.0_JPRB
+  PCIN(JL) =0.0_JPRB
+  ZCIN2(JL)=-1000.0_JPRB
+ENDDO
 
 
   DO JK=KLEV-1,NJKT2,-1
@@ -102,6 +112,7 @@ DO JKK=KLEV-1,NJKT1,-1
 
   DO JL=KIDIA,KFDIA
     ZCAPE(JL,JKK)=0.0_JPRB
+    ZCIN(JL,JKK) =0.0_JPRB
     IF (PAPH(JL,KLEV+1)-PAPH(JL,JKK-1)<60.E2_JPRB) THEN
       ZTMIX(JL)=0.0_JPRB
       ZTHMIX(JL)=0.0_JPRB
@@ -133,34 +144,39 @@ DO JKK=KLEV-1,NJKT1,-1
 
   DO JK=JKK,NJKT2,-1
      DO JL=KIDIA,KFDIA
-!      IF(PAP(JL,JK)>80.E2_JPRB.AND. &
-!            & (PAPH(JL,KLEV+1)-PAPH(JL,JKK))<350.E2_JPRB) THEN
-!         ZRPAP=1.0_JPRB/PAP(JL,JK)
-!         ZQS = FOEEWM(PT(JL,JK))*ZRPAP
-!         ZQS = MAX(1.E-8_JPRB,ZQS)
-!         ZQS = ZQS/(1.0_JPRB-RETV*ZQS) ! small correction
-!         ZTHETES=PT(JL,JK)*(RATM*ZRPAP)**RKAPPA*&
-!                &EXP( FOELDCP(PT(JL,JK))*ZQS/PT(JL,JK) ) 
-!         ZTEMP=ZTHETEU(JL)/ZTHETES-1.0_JPRB
        IF(LLPAP(JL,JK) .AND. LLZ(JL)) THEN
           ZRPAP=1.0_JPRB/PAP(JL,JK)
           ZTEMP=ZTHETEU(JL)*ZTHETAD(JL,JK)-1.0_JPRB
-          IF(ZTEMP > 0.0_JPRB)THEN
-            ZDZ=(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRPAP*RD*PT(JL,JK)*&
+          ZDZ=(PAPH(JL,JK+1)-PAPH(JL,JK))*ZRPAP*RD*PT(JL,JK)*&
              &(1.0_JPRB+RETV*PQ(JL,JK))
-!            WRITE(NULERR,*) 'CUANCAPE2 ',ZRPAP,ZTEMP,ZDZ
+          IF(ZTEMP > 0.0_JPRB)THEN
             ZCAPE(JL,JKK)=ZCAPE(JL,JKK)+ZTEMP*ZDZ
+          ELSEIF(ZTEMP<0.0_JPRB.AND.ZCAPE(JL,JKK)<100._JPRB) THEN
+            ZCIN(JL,JKK)=ZCIN(JL,JKK)+ZTEMP*ZDZ
           ENDIF
        ENDIF
      ENDDO
-   ENDDO
+  ENDDO
    
 ENDDO
 
-      ! chose maximum CAPE value
-
+      ! chose maximum CAPE and CIN values
+!JDEP(:)=KLEV-1
+DO JK=KLEV-1,NJKT1,-1
+  DO JL=KIDIA,KFDIA
+    IF(ZCAPE(JL,JK)>PCAPE(JL)) THEN
+      PCAPE(JL)=ZCAPE(JL,JK)
+!     JDEP(JL)=JK
+    ENDIF
+    IF(ZCIN(JL,JK)>ZCIN2(JL).AND.ZCIN(JL,JK)<0.0_JPRB) THEN
+      ZCIN2(JL)=ZCIN(JL,JK)
+    ENDIF
+  ENDDO
+ENDDO
 DO JL=KIDIA,KFDIA
-  PCAPE(JL)=MAXVAL(ZCAPE(JL,NJKT1:KLEV-1))
+! JKK=JDEP(JL)
+! PCIN(JL) =-ZCIN(JL,JKK)
+  PCIN(JL) =-ZCIN2(JL)
 ENDDO
 
 !-------------------------------------------------------------------------------

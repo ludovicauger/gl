@@ -73,7 +73,7 @@ REAL     :: ZFIELD  ! current found field value
 REAL     :: ZNDIST  ! smallest distance to valid point
 REAL     :: ZCOSLA  ! cosine of latitude
 REAL     :: ZZS_OUT ! altitude of nearest grid point
-REAL,PARAMETER :: ZLIMMAX = 3.  ! Maximum distance allowed (in degrees)
+REAL,PARAMETER :: ZLIMMAX = 1.  ! Maximum distance allowed (in degrees)
 !
 INTEGER  :: JI    ! loop index on points
 INTEGER  :: JISC  ! loop index on valid points
@@ -107,9 +107,6 @@ IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
 !
 JZLIMCNT = 0
 !
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &
-!$OMP& PRIVATE(JI,JISC,JISC1,JISC2,ZNDIST,ZLAT,ZLON,ZFIELD,ZCOSLA,ZZS_OUT,ZLONSC,ZDLAT,ZDLON,ZDIST) &
-!$OMP& REDUCTION(+:JZLIMCNT)
 DO JI=1,NDIM
   IF (PFIELD(JI)/=XUNDEF) CYCLE
   IF (.NOT. OINTERP(JI))  CYCLE
@@ -168,7 +165,6 @@ DO JI=1,NDIM
   ENDIF  
 
 END DO
-!$OMP END PARALLEL DO
 
 IF ( JZLIMCNT > 0 ) THEN
   PRINT *,'Points with extrapolation distance > ',ZLIMMAX,' degrees are ',JZLIMCNT

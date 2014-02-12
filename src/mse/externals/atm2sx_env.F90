@@ -25,11 +25,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    03/2005 
+!!      Original    03/2005
 !!      Y.Seity     08/2006 Correction for NEC prepsurfex (pbs len/=6)
 !!      A.Alias     06/2007 Addition of KGPGLO(YNAME=NGPGLO) for a Gaussian Grid (ARPEGE)
 !!      Y.Seity     04/2010 call add_forecast_to_date
@@ -40,7 +40,7 @@
 !
 !
 USE MODI_GET_LUOUT
-USE MODD_IO_SURF_ARO, ONLY : NLUOUT 
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 
 !

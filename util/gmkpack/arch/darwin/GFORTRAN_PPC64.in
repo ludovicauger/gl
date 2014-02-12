@@ -12,6 +12,11 @@ FRTNAME = gfortran
 
 VCCNAME = gcc
 
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = g++
+
 # Native C compiler
 # -----------------
 
@@ -30,8 +35,8 @@ LIBFRT = echo GNU$(gfortran -dumpversion | head -1 | tr -cs "[A-Z][a-z][0-9]". "
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -fconvert=big-endian -fno-second-underscore -fbacktrace -mlongcall -fopenmp
-VCCFLAGS = -c
+FRTFLAGS = -c -fconvert=big-endian -fno-second-underscore -fbacktrace -mlongcall -fopenmp -fno-sign-zero
+VCCFLAGS = -c -fopenmp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -88,8 +93,8 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DLINUX -DDARWIN -DPOWERPC -DADDRESS64
-MACROS_CC = -DLINUX -DDARWIN -DPOWERPC
+MACROS_FRT = -DLINUX -DDARWIN -DPOWERPC -DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DLINUX -DDARWIN -DPOWERPC -DGRIB_API_1
 MACROS_ODB98 = -DLINUX -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DPOWERPC -DDARWIN
 MACROS_BL95 = -DLINUX -DIS_MAIN_PROG -DSTATIC_LINKING -DPOWERPC -DDARWIN
 
@@ -101,7 +106,8 @@ GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
-GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
+GMK_FCFLAGS_IFSAUX = -DHIGHRES -DBLAS
+GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK -fno-var-tracking-assignments
 GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
 
 # Fortran (cross-)linker
@@ -169,6 +175,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -405,3 +415,4 @@ GMK_AEOLUS_F90 = gfortran
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H

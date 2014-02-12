@@ -5,12 +5,17 @@
 # Fortran (cross-)compiler
 # ------------------------
 
-FRTNAME = $GMK_SUPPORT/wrapper/mpxlf90_r
+FRTNAME = $GMK_SUPPORT/wrapper/mpxlf95_r
 
 # C (cross-)compiler
 # ------------------
 
 VCCNAME = mpcc_r
+
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = mpCC_r
 
 # Native C compiler
 # -----------------
@@ -25,13 +30,13 @@ LNK_MPCCNATIVE =
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo $(xlf90 -qversion | cut -d"(" -f1 | awk '{print $NF}' | head -1 | sed 's/\.//' | sed 's/V/XLF/')
+LIBFRT = echo $(xlf95 -qversion | cut -d"(" -f1 | awk '{print $NF}' | head -1 | sed 's/\.//' | sed 's/V/XLF/')
 
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -q64=largetype -qextname -NS32648
-VCCFLAGS = -c -q64
+FRTFLAGS = -c -q64=largetype -qextname -NS32648 -qxlf90=nosignedzero
+VCCFLAGS = -c -q64 -qsmp=omp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -39,7 +44,7 @@ ODBFLAGS = -C -O3
 
 # Fortran double precision flags
 # ------------------------------
-DBL_FRTFLAGS = -qautodbl=dbl4 -qdpc=e
+DBL_FRTFLAGS = -qrealsize=8
 
 # Fortran Cpp + extensions flags
 # ------------------------------
@@ -88,19 +93,20 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DRS6K,-DADDRESS64
-MACROS_CC = -DRS6K -DHPM
+MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DGRIB_API_1
+MACROS_CC = -DRS6K -DHPM -DGRIB_API_1
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
 
-GMK_FCFLAGS_MPA = -qautodbl=dbl4 -qdpc=e
-GMK_FCFLAGS_MSE = -qautodbl=dbl4 -qdpc=e
-GMK_FCFLAGS_SURFEX = -qautodbl=dbl4 -qdpc=e -qnoescape -WF,-DARO,-DOL,-DASC,-DTXT,-DFA,-DLFI
+GMK_FCFLAGS_MPA = -qrealsize=8 -qdpc=e
+GMK_FCFLAGS_MSE = -qrealsize=8 -WF,-DAIX64
+GMK_FCFLAGS_SURFEX = -qrealsize=8 -qnoescape -WF,-DARO,-DOL,-DASC,-DTXT,-DFA,-DLFI,-DAIX64
 
 GMK_FCFLAGS_SATRAD = -WF,-D_RTTOV_DO_DISTRIBCOEF,-DRTTOV_ECMWF
 GMK_FCFLAGS_SAT = -WF,-D_RTTOV_DO_DISTRIBCOEF,-DRTTOV_ECMWF
 
 GMK_FCFLAGS_XRD = -WF,-DHIGHRES
+GMK_FCFLAGS_IFSAUX = -WF,-DHIGHRES
 GMK_CFLAGS_XRD = -DPOINTER_64
 GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
 GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
@@ -108,12 +114,12 @@ GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALL
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = xlf90_r
+LNK_STD = xlf95_r
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
 
-LNK_MPI = mpxlf90_r
+LNK_MPI = mpxlf95_r
 
 # C (cross-)linker
 # -----------------
@@ -170,6 +176,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -406,3 +416,5 @@ GMK_AEOLUS_F90 = aix
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
+GMK_CFLAGS_IFSAUX = -DPOINTER_64

@@ -20,7 +20,11 @@ $TARGETNODE  = $SMSHOST;
 # Number of processors and pools
 $nprocx=24;
 $nprocy=24;
-$nproc_io=16;
+if ( $ENV{IO_SERVER} eq 'yes' ) {
+  $nproc_io=16;
+} else {
+  $nproc_io=0;
+} ;
 $nproc = $nprocx * $nprocy ;
 $maxtasks=16 ;
 $ntasks=16 ;
@@ -37,8 +41,8 @@ $nnode_fc =( $nprocx * $nprocy + $nproc_io ) / $ntasks ;
 $npools= $nprocx * $nprocy ;
 
 # Canari pools, could be different
-$npools_canari= 32;
-$npools_canari = $nproc if ( $npools_canari gt $nproc );
+$npools_canari= 4;
+$npools_canari = $nproc if ( $npools_canari > $nproc );
 $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
@@ -107,6 +111,7 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Prepare_pgd_fa','Prepare_pgd_lfi',
+                'Offline','EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                 'Oulan','odb2ascii');
 
 # Parallell jobs

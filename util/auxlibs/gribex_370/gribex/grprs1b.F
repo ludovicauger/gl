@@ -517,7 +517,7 @@ C
           WRITE(GRPRSM,1105) KSEC1(44)
           WRITE(HVERSION, '(A8)' ) KSEC1(45)
           WRITE(GRPRSM,1106)
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
      X      HVERSION(8:8),
      X      HVERSION(7:7),
      X      HVERSION(6:6),
@@ -709,7 +709,7 @@ C
           WRITE(GRPRSM,1803) KSEC1(44)
           WRITE(HVERSION, '(A8)' ) KSEC1(45)
           WRITE(GRPRSM,1804)
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
      X      HVERSION(8:8),
      X      HVERSION(7:7),
      X      HVERSION(6:6),
@@ -726,7 +726,7 @@ C
           DO JLOOP = 1, KSEC1(46)
             WRITE(HVERSION, '(A8)' ) KSEC1(46+JLOOP)
             WRITE(GRPRSM,1806)
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
      X      HVERSION(8:8),
      X      HVERSION(7:7),
      X      HVERSION(6:6),
@@ -787,7 +787,7 @@ C
           WRITE(GRPRSM,2115) KSEC1(56)
           WRITE(GRPRSM,2116) KSEC1(57)
           WRITE(HVERSION, '(A8)' ) KSEC1(58)
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
           WRITE(GRPRSM,2117) HVERSION(5:5)
 #else
           WRITE(GRPRSM,2117) HVERSION(8:8)

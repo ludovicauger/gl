@@ -25,29 +25,25 @@ SUBROUTINE read_vobs_temp
             max_found_stat,             &
             wrk(mparver),               &
             version_flag,               &
-            old_version_flag,           &
             ipr,ifi,ninvar,             &
             old_ninvar
  
- INTEGER, ALLOCATABLE :: inacc(:)
- 
  REAL :: lat,lon,hgt
- REAL, ALLOCATABLE :: val(:)
+ REAL, ALLOCATABLE :: val(:),inacc(:)
 
  LOGICAL :: use_stnlist
 
- CHARACTER(LEN=200) :: fname =' '
+ CHARACTER(LEN=200) :: fname =' ',path
  CHARACTER(LEN= 10) :: ndate =' '
  CHARACTER(LEN= 10), ALLOCATABLE :: invar(:)
 
 !----------------------------------------------------------
 
- ! Init 
- ipr = -1 
- ifi = -1 
+ ! Init
+ ipr = -1
+ ifi = -1
  stations       = 0
  max_found_stat = 0
- old_version_flag = -1
  version_flag   = 0
  old_ninvar     = -1
  ninvar         = 0
@@ -77,7 +73,8 @@ SUBROUTINE read_vobs_temp
 
  IF (print_read>1) WRITE(6,*)'TIME:',cdate,ctime/10000
  WRITE(ndate,'(I8.8,I2.2)')cdate,ctime/10000
- fname = TRIM(obspath)//'vobs'//ndate
+ path = obspath
+ fname = TRIM(path)//'vobs'//ndate
 
  !
  ! Read obs data
@@ -105,7 +102,6 @@ SUBROUTINE read_vobs_temp
        version_flag = 0
 
        READ(lunin,'(1x,3I6)',IOSTAT=ierr)num_stat,num_temp,version_flag
-       WRITE(6,'(1x,3I6)',IOSTAT=ierr)num_stat,num_temp,version_flag
        IF ( ierr /= 0 ) THEN
          WRITE(6,*)'Error reading first line of vobs file',ierr
          CALL abort
@@ -141,47 +137,47 @@ SUBROUTINE read_vobs_temp
           WRITE(6,*)'Cannot handle this version flag',version_flag
        END SELECT
 
-       IF ( version_flag /= old_version_flag ) THEN
-           SELECT CASE(version_flag)
-           CASE(0)
-             ninvar=7
-             IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
-             ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
-             invar = (/'PR','FI','TT','RH','DD','FF','QQ'/)
-             ipr = 1
-             ifi = 2
-           CASE(1:2)
-             ninvar=8
-             IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
-             ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
-             invar = (/'PR','FI','TT','RH','DD','FF','QQ','TD'/)
-             ipr = 1
-             ifi = 2
-           CASE(4)
-             ipr = -1 
-             ifi = -1 
-             READ(lunin,*)num_temp_lev
-             READ(lunin,*)ninvar
-              IF ( ninvar /= old_ninvar ) THEN
-                IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
-                ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
-             ENDIF
-             DO i=1,ninvar
-               READ(lunin,*)invar(i),inacc(i)
-               IF ( invar(i) == 'PR' ) ipr = i
-               IF ( invar(i) == 'PP' ) ipr = i
-               IF ( invar(i) == 'FI' ) ifi = i
-             ENDDO
-             IF ( ipr == -1 .OR. ifi == -1 ) THEN
-               WRITE(6,*)'FI or PR/PP not found'
-               CALL abort
-             ENDIF
-          CASE DEFAULT
-             WRITE(6,*)'Cannot handle this vobs-file version',version_flag
-             CALL abort
-          END SELECT
-       ENDIF
+       SELECT CASE(version_flag)
+        CASE(0)
+         ninvar=7
+         IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+         ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+         invar = (/'PR','FI','TT','RH','DD','FF','QQ'/)
+         ipr = 1
+         ifi = 2
+        CASE(1:2)
+         ninvar=8
+         IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+         ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+         invar = (/'PR','FI','TT','RH','DD','FF','QQ','TD'/)
+         ipr = 1
+         ifi = 2
+        CASE(4)
+         ipr = -1 
+         ifi = -1 
+         READ(lunin,*)num_temp_lev
+         READ(lunin,*)ninvar
+          IF ( ninvar /= old_ninvar ) THEN
+            IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+            ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+         ENDIF
+         DO i=1,ninvar
+           READ(lunin,*)invar(i),inacc(i)
+           IF ( invar(i) == 'PR' ) ipr = i
+           IF ( invar(i) == 'PP' ) ipr = i
+           IF ( invar(i) == 'FI' ) ifi = i
+         ENDDO
+         IF ( ipr == -1 .OR. ifi == -1 ) THEN
+           WRITE(6,*)'FI or PR/PP not found'
+           CALL abort
+         ENDIF
+        CASE DEFAULT
+         WRITE(6,*)'Cannot handle this vobs-file version',version_flag
+         CALL abort
+       END SELECT
 
+       old_ninvar = ninvar
+       
        READ_STATION_OBS : DO k=1,num_temp
 
           SELECT CASE(version_flag)
@@ -277,7 +273,7 @@ SUBROUTINE read_vobs_temp
 
           kk_lev = 0
           DO kkk=1,my_temp_lev
-             IF (ABS(val(1) -lev_lst(kkk)) < 1.e-6 ) kk_lev = kkk
+             IF (ABS(val(ipr) - lev_lst(kkk)) < 1.e-6) kk_lev = kkk
           ENDDO
           IF ( kk_lev == 0 ) CYCLE READ_LEV_OBS
 

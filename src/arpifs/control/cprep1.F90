@@ -61,32 +61,28 @@ SUBROUTINE CPREP1
 ! Mate Mile & JM Audoin (2011-02-01) : use grib-api subroutines
 ! -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSAG   ,NDGENG   ,&
- & NDLON    ,NFLEVG   ,NSMAX    ,NSEFRE   ,&
- & NSPEC    ,NSPEC2   ,NS3D     ,NS2D  
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF
-USE YOMCST   , ONLY : RG       ,R        ,RPI
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH    
-USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NGPTOTG
-USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDGNH, NDGSAG, NDGENG, &
+ & NDLON, NSMAX, NSEFRE, NSPEC, NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NS3D, NS2D  
+USE YOMCT0   , ONLY : CNMEXP, NCONF
+USE YOMCST   , ONLY : RG, R,RPI
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NPOSSH    
+USE YOMGEM   , ONLY : NLOENG, NHTYP, NGPTOTG
+USE YOMLAP   , ONLY : YRLAP
 USE SURFACE_FIELDS_MIX, ONLY : &
  & YSP_SB, YSP_SBD, YSP_SG, YSP_SGD, YSP_RR, YSP_RRD, &
- & YSD_WS, YSD_WSD, YSD_WW, YSD_WWD, YSP_EP, YSP_EPD, YSP_X2, YSP_X2D,&
+ & YSD_WS, YSD_WSD, YSD_WW, YSD_WWD, YSP_EP, YSP_EPD, YSP_X2, YSP_X2D, &
  & YSD_VF, YSD_VFD, YSD_VP, YSD_VPD
-
-USE YOMGRB   , ONLY : NGRBSWVL1 ,NGRBSD   ,NGRBSDOR ,NGRBSWVL2 ,&
- & NGRBSR   ,NGRBSWVL3 ,NGRBSRC  ,NGRBSWVL4, NGRBCVL ,&
- & NGRBCVH  , NGRBTVL, NGRBTVH  
-USE YOMOP    , ONLY : CNMCA
+USE YOMGRIB  , ONLY : NGRBSWVL1, NGRBSD, NGRBSDOR, NGRBSWVL2, NGRBSR, &
+ & NGRBSWVL3, NGRBSRC , NGRBSWVL4, NGRBCVL, NGRBCVH, NGRBTVL, NGRBTVH  
+USE YOMOPH   , ONLY : CNMCA
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMPHY1  , ONLY :      RSMAX    ,NTVMER,  RD1,&
- & RD2MER, GCONV  
-USE YOMCLI   , ONLY : SARGN    ,SSABN, SDEPX
+USE YOMPHY1  , ONLY : RSMAX, NTVMER, RD1, RD2MER, GCONV  
+USE YOMCLI   , ONLY : SARGN, SSABN, SDEPX
 USE YOEVDF   , ONLY : NVTYPES
-
 USE grib_api , ONLY : grib_open_file,grib_new_from_file,grib_get,&
   & grib_get_size,grib_release,grib_close_file,GRIB_END_OF_FILE
 
@@ -235,9 +231,7 @@ INTEGER(KIND=JPIM) :: JGRIB, IFILE, IEDITION
 
 ! -------------------------------------------------------------------
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "openfa.intfb.h"
@@ -249,7 +243,7 @@ END INTERFACE
 
 ! -------------------------------------------------------------------
 
-#include "nammars.h"
+#include "nammars.nam.h"
 
 ! -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPREP1',0,ZHOOK_HANDLE)
@@ -1067,7 +1061,7 @@ DO JFILN=1,JPFILN
 
         WRITE(NULOUT,*) 'Modify 3D spectral fields spectrum.'
         DO JNM=1,NSPEC2
-          ZFASP(JNM)=ZFASP(JNM)*RLAPIN(NVALUE(JNM))
+          ZFASP(JNM)=ZFASP(JNM)*YRLAP%RLAPIN(YRLAP%NVALUE(JNM))
         ENDDO
       ENDIF
 

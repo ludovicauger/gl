@@ -256,8 +256,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtqs.intfb.h"
 #include "cuadjtqsad.intfb.h"
 
-#include "fcttre.h"
-#include "fcttread.h"
+#include "fcttre.func.h"
+#include "fcttread.func.h"
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUASCN2AD',0,ZHOOK_HANDLE)

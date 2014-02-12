@@ -1,8 +1,8 @@
 program TestWriteRBCdata
   !  #[ Documentation
-  !     a test program for the ReadRBCdata module
+  !     a test program for the WriteRBCdata module
   !     written by: J. de Kloe
-  !     created:    15-02-2006
+  !     created:    15-Feb-2006
   !
   !     Modifications:
   !     16-Feb-2006  J. de Kloe  Added MPH handling
@@ -17,6 +17,8 @@ program TestWriteRBCdata
   !     25-Feb-2008  D. Tan      Proc_Center from FixedHeader.System
   !     25-Feb-2008  J. de Kloe  merged in a comment
   !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !     06-Jul-2011  J. de Kloe  phase out verbosity module
+  !     14-Nov-2012  J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -28,11 +30,8 @@ program TestWriteRBCdata
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, maxlen_file_class, &
                           maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
-
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
-  USE Compiler_Features, only: newline
-  USE ErrorHandler, only: no_error, program_abort, error_allocate
+  USE ErrorHandler, only: no_error, error_allocate
+  USE Logging, only: program_abort
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: IntAs, PrintDateTime, SetDateTime, &
                               IntAl, &
@@ -93,8 +92,7 @@ program TestWriteRBCdata
 
 !  call InitWriteRBCfileModule(error_flag)
   call InitWriteRBCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag, &
-                              ChoosenVerbosity=VerbosityReport)
+                              error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 
@@ -185,10 +183,6 @@ program TestWriteRBCdata
        error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Fill_RBC_Headers()")
-
-  !call Init_L2B_PCD_ADS(L2B(iBRC)%PCD_ADS, &
-  !        int(N_Meas,IntAs), int(N_Obs_Max_Rayleigh,IntAs), &
-  !        int(N_Range_Gates,IntAs), error_flag)
 
   print *,'TestWriteRBCdata: calling WriteRBCfile'
   call WriteRBCfile(RBC, error_flag)

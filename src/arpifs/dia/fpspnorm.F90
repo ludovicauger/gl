@@ -1,4 +1,4 @@
-SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
+SUBROUTINE FPSPNORM(PSPEC,KVSET,KMASTER,KRESOL,PMET,PNORM)
 
 !**** *FPSPNORM*  - COMPUTE SPECTRAL NORMS - FULLPOS
 
@@ -13,13 +13,13 @@ SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!          PSPEC   : Spectral array                                 (in)
-!          KFLDLOC : Local number of fields                         (in)
-!          KFLDG   : Global number of fields                        (in)
-!          KOUTPROC: processor to receive the global norms          (in)
-!          KSETV   : V-set each global field belongs to             (in)
-!          KLOC    : local adress for each global field             (in)
-!          PAVEG   : global norms of the fields                     (in)
+!     PSPEC(:,:)  - Spectral array
+!     KVSET(:)    - "B-Set" for each field
+!     KMASTER     - processor to recieve norms
+!     KRESOL      - resolution tag  which is required ,default is the
+!                   first defined resulution (input)
+!     PMET(:)     - metric
+!     PNORM(:)    - Norms (output for processor KMASTER)
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -48,81 +48,47 @@ SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
 !        M.Hamrud : 01-Oct-2003 CY28 Cleaning
 !     J. Cedelnik : 26-Feb-2008 Bugfix
 !     K. Yessad   : Sept 2010 : simplify modularisation, + cleanings.
+!    R. El Khatib 09-Aug-2012 Use spectral transforms exclusively
 !     --------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
-USE YOMMP    , ONLY : MYPROC
-USE YOMCT0   , ONLY : LELAM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !     --------------------------------------------------------------------------
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDLOC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KFLDLOC,NSPEC2) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOUTPROC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSETV(KFLDG) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOC(KFLDG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEG(KFLDG) 
+
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PSPEC(:,:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KVSET(:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KMASTER
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PMET(:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KRESOL
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PNORM(:)
 
 !     --------------------------------------------------------------------------
-!     ZSNAL  : local  spectrum at constant n
-!     ZSMAL  : local  spectrum at constant m
-!     ZSMAG  : global spectrum at constant m
-!     ZMET   : Metric
-!     ZAVE   : average of all norms
-!     INSMAX : zonal truncation
-REAL(KIND=JPRB) :: ZMET(NSPECG), ZAVE, ZDUM
-REAL(KIND=JPRB) :: ZSNAL(KFLDLOC,NUMP), ZSMAL(KFLDLOC,NUMP)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSMAG(:,:), ZMETDER(:), ZMETKE(:)
-LOGICAL :: LLKE, LLNWAVE
-INTEGER(KIND=JPIM) :: INSMAX
+
+LOGICAL :: LLETRANS
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     --------------------------------------------------------------------------
 
-#include "commspnorm1.intfb.h"
-#include "spnormave.intfb.h"
-#include "spnormbm.intfb.h"
-#include "suemetric.intfb.h"
-#include "sumetric.intfb.h"
+#include "specnorm.h"
+#include "especnorm.h"
+
+#include "updtrans.intfb.h"
 
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPSPNORM',0,ZHOOK_HANDLE)
 !     --------------------------------------------------------------------------
 
-!*    1. PREPARATIONS
-!        ------------
+CALL UPDTRANS(KRESOL,LLETRANS)
 
-LLNWAVE=.FALSE.
-ALLOCATE(ZMETDER(NSPECG))
-ALLOCATE(ZMETKE (NSPECG))
-IF (LELAM) THEN
-  CALL SUEMETRIC(INSMAX,ZMET,ZMETDER,ZMETKE)
+IF (LLETRANS) THEN
+  CALL ESPECNORM(KRESOL=KRESOL,PSPEC=PSPEC,KVSET=KVSET,KMASTER=KMASTER,PNORM=PNORM)
 ELSE
-  CALL SUMETRIC(INSMAX,ZMET,ZMETDER,ZMETKE)
+  CALL SPECNORM(KRESOL=KRESOL,PSPEC=PSPEC,KVSET=KVSET,KMASTER=KMASTER,PNORM=PNORM)
 ENDIF
-DEALLOCATE(ZMETDER)
-DEALLOCATE(ZMETKE)
-ALLOCATE(ZSMAG(KFLDG,0:INSMAX))
-
-!*    2. COMPUTE SPECTRAL NORMS
-!        ----------------------
-
-CALL SPNORMBM(PSPEC,ZSNAL,ZSMAL,KFLDLOC,ZMET,KFLDLOC,KFLDLOC,LLNWAVE)
-CALL COMMSPNORM1(KFLDLOC,KFLDG,ZSMAL,ZSMAG,INSMAX,KOUTPROC,KSETV,KLOC)
-IF (MYPROC == KOUTPROC) THEN
-  LLKE=.FALSE.
-  CALL SPNORMAVE(INSMAX,ZSMAG,KFLDG,KFLDG,LLKE,PAVEG,ZAVE)
-ELSE
-  ! so that PAVEG is never Nan - not to cause trouble in wrsfp
-  PAVEG(:)=HUGE(ZDUM)
-ENDIF
-
-DEALLOCATE(ZSMAG)
 
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPSPNORM',1,ZHOOK_HANDLE)

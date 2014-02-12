@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE DISTRIBUTE_ODB(log_io, dbase, &
                        force_writable, force_swapout, &
                        kandat, kantim, knmxupd, &
@@ -13,3 +14,4 @@ INTEGER(KIND=JPIM), intent(in) :: ktbmar, ktfmar, knmxupd
 logical  , intent(in) :: force_writable, force_swapout
 character(len=*), intent(in) :: dbase
 END SUBROUTINE DISTRIBUTE_ODB
+END INTERFACE

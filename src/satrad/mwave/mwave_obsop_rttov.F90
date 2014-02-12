@@ -1,11 +1,14 @@
     SUBROUTINE mwave_obsop_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels 
       &  ksat        , &  ! in: satellite index
+      &  kcol        , &  ! in: number of independent columns (1 = normal RTTOV-SCATT; >1 is not compatible with TL/AD)
       &  phys_p_fw   , &  ! in: pressure
       &  phys_ph_fw  , &  ! in: pressure half levels
       &  phys_t_fw   , &  ! in: temperature
       &  phys_q_fw   , &  ! in: spec. humidity
-      &  phys_rfl_fw , &  ! in: rain flux 
-      &  phys_sfl_fw , &  ! in: snow flux
+      &  phys_rain_fw , &  ! in: rain mmr 
+      &  phys_snow_fw , &  ! in: snow mmr (large scale)
+      &  phys_crain_fw, &  ! in: rain mmr 
+      &  phys_csnow_fw, &  ! in: snow mmr (convective)
       &  phys_cwc_fw , &  ! in: cloud water content 
       &  phys_cic_fw , &  ! in: cloud ice content 
       &  phys_cc_fw  , &  ! in: cloud coverage    
@@ -20,7 +23,8 @@
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen, &      ! in: satellite zenith angle
       &  prad_azi, &      ! in: satellite azimuth angle
-      &  prad_ee_fw, &    ! inout: emissivity
+      &  prad_ee_fw, &    ! in: emissivity
+      &  prad_ee_out, &   ! rttov emissivity out
       &  prad_tb_fw, &    ! out: TB's
       &  prad_tb_clr)     ! out: clear sky TB's - diagnostic, forward only
 
@@ -46,6 +50,8 @@
 !     10-Jun-2009   Alan Geer   Output clear sky TBs for diagnostic purposes
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann  RTTOV-10
+!     13-Dec-2012   Alan Geer   Independent column mode (for trajectories only; normally off)
+!     01-Feb-2013   F. Baordo   allow rttov emis out
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -79,18 +85,18 @@
 !* IN/OUTPUT
     integer (kind=jpim), intent    (in) :: kflevg, kproma, kchannels
     integer (kind=jpim), intent    (in) :: ksat 
+    integer (kind=jpim), intent    (in) :: kcol  
     
-       
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw  , &
-                                                                      &  phys_sfl_fw,  phys_rfl_fw, phys_cwc_fw, &
-                                                                      &  phys_cic_fw , phys_cc_fw    
+      & phys_snow_fw,  phys_rain_fw, phys_cwc_fw, phys_cic_fw , phys_cc_fw, phys_crain_fw, phys_csnow_fw   
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation       
     real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi  
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_clr   
-    real    (kind=jprb), intent   (inout), dimension (kproma,kchannels) :: prad_ee_fw 
+    real    (kind=jprb), intent   (in),  dimension (kproma,kchannels) :: prad_ee_fw 
+    real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_out
     real    (kind=jprb), intent   (in), dimension (kproma)             :: pcfrac_fw   
    
 !* RTTOV/RTTOVSCATT   
@@ -117,13 +123,14 @@
     integer (kind=jpim) :: nchannels
    
     real    (kind=jprb), allocatable :: emissivity_fw(:) 
+    real    (kind=jprb), allocatable :: emissivity_out(:) 
     integer (kind=jpim), allocatable :: frequencies(:)
     logical            , allocatable :: calcemiss(:)
 
 !* OTHER    
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
     integer (kind=jpim) :: errorstatus, erroralloc
-    integer (kind=jpim) :: i_proma, i_chan, i_btout, jj
+    integer (kind=jpim) :: i_proma, i_chan, i_btout, jj, icol
 !* Adjustment variables
     real (kind=jprb) :: zhook_handle
     
@@ -131,6 +138,7 @@
 #include "rttov_scatt.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
 #include "rttov_scatt_setupindex.intfb.h"
+#include "rttov_distribute_hydro.intfb.h"
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV',0,zhook_handle)
 
@@ -147,6 +155,7 @@
        profiles_fw (i_proma) % q   => p__q   (:,i_proma) 
 
        cld_profiles_fw (i_proma) % use_totalice = .false.
+       cld_profiles_fw (i_proma) % mmr_snowrain = .true.
        cld_profiles_fw (i_proma) % nlevels = kflevg 
        cld_profiles_fw (i_proma) % ph  => cp__ph   (:,i_proma)
        cld_profiles_fw (i_proma) % cc  => cp__cc   (:,i_proma)
@@ -158,7 +167,7 @@
        
 !* Fill in RTTOV/RTTOVSCATT arrays once per profile
     do i_proma = 1, kproma
-!*** Forward Part    
+ 
        profiles_fw (i_proma) % p (1:kflevg) = phys_p_fw (i_proma,1:kflevg) / 100.0_JPRB
        profiles_fw (i_proma) % t (1:kflevg) = phys_t_fw (i_proma,1:kflevg)
        profiles_fw (i_proma) % q (1:kflevg) = phys_q_fw (i_proma,1:kflevg) * q_mixratio_to_ppmv
@@ -195,11 +204,9 @@
        profiles_fw (i_proma) % be  = 0.0_JPRB
        profiles_fw (i_proma) % cosbk  = 0.0_JPRB
 
-
-!* Control variable + other fields 
        cld_profiles_fw (i_proma) % ph   (1:kflevg+1) = phys_ph_fw  (i_proma,1:kflevg+1) / 100.0_JPRB
-       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rfl_fw (i_proma,1:kflevg)
-       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_sfl_fw (i_proma,1:kflevg)                                          
+       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rain_fw (i_proma,1:kflevg) + phys_crain_fw (i_proma,1:kflevg)
+       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_snow_fw (i_proma,1:kflevg) + phys_csnow_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % clw  (1:kflevg)   = phys_cwc_fw (i_proma,1:kflevg)
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
@@ -210,17 +217,19 @@
     !* Calculate RTTOV "all channels" dimension and setup index arrays
     nchannels = kproma * kchannels
 
-    allocate( emissivity_fw(nchannels), frequencies(nchannels), calcemiss  (nchannels), &
+    allocate( emissivity_fw(nchannels), emissivity_out(nchannels), frequencies(nchannels), calcemiss  (nchannels), &
               chanprof(nchannels) )
 
     call rttov_scatt_setupindex (kproma, kchannels, coef_pointer % coef, &
       & nchannels, chanprof, frequencies)       
 
+    ! Emissivity 
     do i_btout = 1, nchannels
        i_proma = chanprof(i_btout) % prof
        i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
 
        emissivity_fw(i_btout)= prad_ee_fw (i_proma,i_chan)
+       emissivity_out(i_btout) = rmdi
 
     end do    
 
@@ -237,8 +246,24 @@
     endif 
 
 !* RTTOVSCATT
-    errorstatus = errorstatus_success
-    call rttov_scatt (errorstatus,          & ! out 
+    prad_tb_fw   (:,:) = 0.0_JPRB   
+    prad_ee_out  (:,:) = 0.0_JPRB   
+    do icol = 1, kcol
+
+      if (kcol > 1) then
+        do i_proma = 1, kproma
+
+          ! Overwrite hydro profiles to simulate multiple independent columns
+          call rttov_distribute_hydro(kcol, icol, kflevg, phys_cwc_fw(i_proma,:), &
+            & phys_cic_fw(i_proma,:), phys_cc_fw(i_proma,:), &
+            & phys_rain_fw(i_proma,:), phys_snow_fw(i_proma,:), phys_crain_fw(i_proma,:), phys_csnow_fw(i_proma,:), &
+            & 0.05_JPRB, cld_profiles_fw(i_proma)) ! AJGDB 0.05
+
+        enddo
+      endif 
+
+      errorstatus = errorstatus_success
+      call rttov_scatt (errorstatus,          & ! out 
                     & kflevg,               & ! in
                     & chanprof,             & ! in
                     & frequencies,          & ! in
@@ -248,25 +273,27 @@
                     & scatt_coef_pointer,   & ! in
                     & calcemiss,            & ! in
                     & emissivity_fw,        & ! inout
+                    & emissivity_out,       & ! out
                     & radiance_fw,          & ! inout 
-                    & lnewcld = .true.,     & ! in (use revised cloud partitioning)
                     & lusercfrac = .true.)    ! in (we'll supply the cfrac via cld_profiles_fw)
 
-    if (errorstatus == errorstatus_fatal) then
-       write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error'
-    endif        
+      if (errorstatus == errorstatus_fatal) then
+        write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error'
+      endif        
 
-    do i_btout = 1, nchannels
-       i_proma = chanprof(i_btout) % prof
-       i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
+      do i_btout = 1, nchannels
+        i_proma = chanprof(i_btout) % prof
+        i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
     
-        
-       prad_tb_fw  (i_proma,i_chan) = radiance_fw % bt (i_btout)    
-       prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  
-
-    end do    
-    
-    emissivity_fw (1:nchannels) = 0.0_jprb
+        prad_tb_fw  (i_proma,i_chan) = prad_tb_fw  (i_proma,i_chan) + radiance_fw % bt (i_btout)    
+        prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  ! The same for all independent columns        
+        prad_ee_out (i_proma,i_chan) = prad_ee_out (i_proma,i_chan) + emissivity_out(i_btout)
+ 
+      enddo    
+    enddo
+ 
+    prad_tb_fw(:,:)  = prad_tb_fw(:,:) / kcol
+    prad_ee_out(:,:) = prad_ee_out(:,:) / kcol
 
     ! De-allocate radiance results arrays 
     call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, ideallocate)
@@ -274,7 +301,7 @@
       call ABOR1('ONEDVAR_OBSOP_RTTOV: memory deallocation failed')
     endif 
  
-    deallocate( emissivity_fw, frequencies, calcemiss, chanprof)
+    deallocate( emissivity_fw, emissivity_out, frequencies, calcemiss, chanprof)
        
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV',1,zhook_handle)        
     

@@ -165,11 +165,13 @@ cmdb_name_(const char *colname,
 	  codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
 	  is_formula = strstr(p_colname,"@Formula") ? true : false; /* bailout if a formula */
           rc = -2;
+/*
 	  if (!is_formula || (is_formula && myproc == 1)) {
 	    fprintf(stderr,
 		    "cmdb_name_:  Unrecognized column name '%s' for it#%d [rc=-2]\n",
 		    p_colname, it);
 	  }
+*/
           goto finish; /* Unrecognized column name */
         }
       } /* while (p && p->colname) */  

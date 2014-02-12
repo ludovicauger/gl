@@ -20,6 +20,8 @@ module ReadJobOrderData
   !     18-Oct-2007 J. de Kloe added a nullify statement
   !     13-Nov-2007 J. de Kloe added a remark on the checking of xmlns
   !     01-Oct-2008 J. de Kloe remove a no longer used workaround
+  !     22-Jun-2011 J. de Kloe add TaskName parameter to ReadJobOrderFile()
+  !
   !  #]
   !  #[ Modules used:
 
@@ -43,13 +45,14 @@ module ReadJobOrderData
   !  #]
 contains
   !-------------------------------------------------
-  subroutine ReadJobOrderFile(JobOrderData,filename_JobOrder,&
-                              Task_Number, error_flag)
+  subroutine ReadJobOrderFile(JobOrderData, filename_JobOrder, TaskName, &
+                              TaskNumber, error_flag)
     !  #[
 
     TYPE(JobOrderData_type), intent(out) :: JobOrderData
-    character(len=*),        intent(in)  :: filename_JobOrder
-    integer,                 intent(out) :: Task_Number
+    character(len=*),        intent(in)  :: filename_JobOrder ! input
+    character(len=*),        intent(in)  :: TaskName          ! input
+    integer,                 intent(out) :: TaskNumber
     integer,                 intent(out) :: error_flag
 
     ! local variables
@@ -116,8 +119,8 @@ contains
 
     ! copy and check xml items
 
-    call Get_JobOrderData_from_xml(xml_tree, JobOrderData, Task_Number, &
-                                   error_flag)
+    call Get_JobOrderData_from_xml(xml_tree, TaskName, &
+                                   JobOrderData, TaskNumber, error_flag)
     IF (error_flag .ne. no_error) return
 
     ! cleaning up

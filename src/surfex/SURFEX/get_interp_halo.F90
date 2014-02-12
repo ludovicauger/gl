@@ -37,6 +37,9 @@
 #ifdef OL
 USE MODI_GET_INTERP_HALO_OL
 #endif
+#ifdef MNH
+USE MODI_GET_INTERP_HALO_MNH
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -46,8 +49,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),      INTENT(IN) :: HPROGRAM ! program calling SURFEX
-CHARACTER(LEN=10),     INTENT(IN) :: HGRID    ! grid type
+ CHARACTER(LEN=6),      INTENT(IN) :: HPROGRAM ! program calling SURFEX
+ CHARACTER(LEN=10),     INTENT(IN) :: HGRID    ! grid type
 INTEGER,               INTENT(OUT):: KHALO
 !
 !*       0.2   Declarations of local variables

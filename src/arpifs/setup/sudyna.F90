@@ -14,12 +14,8 @@ SUBROUTINE SUDYNA(KULOUT)
 !           SU0YOMB.
 
 !           This routine will later collect the initialization of some
-!           dynamical variables currently set-up in SUCT0.
-!           The variables of YOMCT0/SUCT0/NAMCT0 which would be good candidates
-!           to be moved towards YOMDYNA/SUDYNA/NAMDYNA in the future are:
-!            LSLAG,LAPRXPK,LTWOTL,LSPRT,LRUBC,LREGETA,
-!            LVERTFE,LPC_NESC,LPC_FULL.
-!           The moving of LRFRIC,LNHDYN,LVERCOR is also questionable. 
+!           dynamical variables currently set-up in SUCT0 and SUDYN:
+!           most of variables which do not depend on model geometry.
 
 !**   Interface.
 !     ----------
@@ -68,23 +64,30 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   F. Vana  22-Feb-2011: option L3DTURB
 !   K. Yessad (Nov 2011): introduce LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
+!   N. Wedi (Nov 2011): LGRADSP
+!   K. Yessad (Sep 2013): final value of LSLHD, and LSLHDQUAD set-up there.
+!   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+!   S. Malardel (Nov 2013): setup COMAD switches and tests
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE  ,&
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNDIFF, ONLY : LGRADSP
+USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, &
  & NPRINTLEV,LRFRIC   ,LVERCOR
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
 USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LSLHD_OLD,&
- & LSLHD_STATIC       ,SLHDKMIN ,SLHDKMAX ,SLHDEPSH ,SLHDEPSV ,&
- & ND4SYS   ,LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
- & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA,L3DTURB,&
- & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
+USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
+ & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
+ & LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, &
+ & ND4SYS, NFOST,GRID_TYPE_LCQ, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
+ & LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
+ & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR, &
+ & LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1, &
+ & LCOMAD,LCOMADH,LCOMADV,&
+ & LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL, &
+ & NFOST
 
 !------------------------------------------------------------------
 
@@ -102,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyncore.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "namdyna.h"
+#include "namdyna.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -113,10 +116,14 @@ IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 !*       1.    Set default values.
 !              -------------------
 
+LVSPLIP=.FALSE. ! Provisional value, may be modified via NAMGFL.
+
 LGWADV=.FALSE.
 NGWADVSI=1
 LGWOPT1=.FALSE.
 NPDVAR=2
+NFOST=0
+GRID_TYPE_LCQ=.FALSE.
 IF (LNHDYN) THEN
   NVDVAR=4
   LRDBBC=LSLAG
@@ -128,15 +135,29 @@ LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
 LSLHD_SPD =.FALSE.
 LSLHD_SVD =.FALSE.
+LSLHD_GFL =.FALSE.
 LSLHD_OLD =.TRUE.
 LSLHD_STATIC=.FALSE.
 SLHDKMIN=0.0_JPRB
 SLHDKMAX=1.0_JPRB
 SLHDEPSH=0.0_JPRB
 SLHDEPSV=0.0_JPRB
-! LSLHD defaults for GFLs are set in SUDIM1, before reading NAMGFL!!!
+! LSLHD defaults for GFLs are set in SUDEFO_GFLATTR, before reading NAMGFL!!!
+LCOMAD    =.FALSE.
+LCOMADH   =.FALSE.
+LCOMADV   =.FALSE.
+LCOMAD_W  =.FALSE.
+LCOMAD_T  =.FALSE.
+LCOMAD_SPD=.FALSE.
+LCOMAD_SVD=.FALSE.
+LCOMAD_SP =.FALSE.
+LCOMAD_GFL =.FALSE.
 
+LGRADSP=.FALSE.
 IF (LECMWF) THEN
+  IF (LSLAG) THEN
+    LGRADSP=.TRUE.
+  ENDIF
   IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
     ND4SYS=2
   ELSE
@@ -150,10 +171,27 @@ LRWSDLW=.FALSE.
 LRWSDLR=.FALSE.
 LRWSDLR2=.FALSE.
 LRWSDLG=.FALSE.
+NITPRHS=8
+RC_PD1=1.0_JPRB
 
 LSLDIA=.FALSE.
 
 L3DTURB=.FALSE.
+
+IF (LECMWF) THEN
+  LAPRXPK=.TRUE.
+  RHYDR0=LOG(2._JPRB)
+ELSE
+  LAPRXPK=.FALSE.
+  RHYDR0=1._JPRB
+ENDIF
+
+IF (LRUBC) THEN
+  NDLNPR=1
+ELSE
+  NDLNPR=0
+ENDIF
+
 LRALTVDISP=.FALSE.
 IF (LECMWF) THEN
   LRPRSLTRJ=.TRUE.
@@ -219,6 +257,9 @@ ELSE
   LGWOPT1=.FALSE.
 ENDIF
 
+IF (.NOT.LRWSDLR) NITPRHS=0
+IF (.NOT.(LNHDYN.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
+
 ! * Take account of W vec(V) curvature terms (deep-layer formulations)?
 IF (LVERCOR.OR.LRWSDLW) THEN
   IF (.NOT.LSLAG) THEN
@@ -235,14 +276,13 @@ IF (.NOT.LRFRIC) THEN
   LRFRICISOTR=.FALSE.
 ENDIF
 
-!*       2.3   Provisional set up of model internal key LSLHD
+!*       2.3   Final set up of model internal keys LSLHD and COMAD
 
-! LSLHD value can be further modified in SUCTRL_GFLATTR, depending on %LSLHD
-! attribute of advected GFL fields.
+! LSLHD/LCOMAD SHOULD NOT be modified further, but additional checkings will be required in SUCTRL_GFLATTR.
+LSLHD =LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD .OR. LSLHD_GFL
+LCOMAD=LCOMAD_W .OR. LCOMAD_T .OR. LCOMAD_SPD .OR. LCOMAD_SVD .OR. LCOMAD_SP .OR. LCOMAD_GFL
 
-LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD
-
-!*       2.4   Adjusting of SLHDKMIN
+!*       2.4   Adjusting of SLHDKMIN, set-up LSLHDQUAD
 
 IF ( LSLHD_OLD.AND.(SLHDKMIN /= 0.0_JPRB) ) THEN
   SLHDKMIN=0.0_JPRB
@@ -256,6 +296,9 @@ ENDIF
 ! Computation of modified interpolation weights uses same auxiliary
 ! quantities as the new SLHD interpolators. Their initialization
 ! is controlled by internal key LSLHDQUAD.
+
+LSLHDQUAD=(SLHDKMIN /= 0.0_JPRB) .OR. &
+ & (LSLHD.AND.(.NOT.LSLHD_OLD).AND.(SLHDKMAX /= 0.0_JPRB))
 
 !*       2.5   Additional settings
 
@@ -335,14 +378,43 @@ IF (LRDBBC.AND.(.NOT.LSLAG)) THEN
   WRITE(KULOUT,*) ' LRDBBC=true is the S.-L. discretization of BBC'
 ENDIF
 
-!* --- Tests on LSLHD ---
+!* --- Tests on SLHD variables ---
 
+! Use SLHD scheme with Eulerian advection?
+IF (LSLHD.AND.(.NOT.LSLAG)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' SLHD scheme acts only with SL advection!'
+ENDIF
+
+! Use SLHD in Arpege?
+IF (LSLHD.AND.(.NOT.(LELAM.OR.LECMWF))) THEN
+  WRITE(KULOUT,*) ' SUDYNA: Warning!'
+  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched geometry.'
+ENDIF
+
+! Use nonzero SLHDKMIN outside of SLHD scheme?
+IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
+  WRITE(KULOUT,*) ' SUDYNA: Warning!'
+  WRITE(KULOUT,*) '   Nonzero SLHDKMIN redefines high order SL interpolator'
+  WRITE(KULOUT,*) '   even if SLHD scheme is off.'
+ENDIF
+
+! Use SLHD with SLHDKMIN > SLHDKMAX?
+IF ((LSLHD.AND.(.NOT.LSLHD_STATIC)).AND.(SLHDKMIN > SLHDKMAX)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' SLHDKMIN must not be greater than SLHDKMAX in diffusion mode!'
+ENDIF
+
+! Is SLHDKMIN out of bounds?
 IF ((SLHDKMIN < -2.0_JPRB ).OR.(SLHDKMIN > 12.0_JPRB)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' SLHDKMIN is restricted to interval <-2,12>.'
 ENDIF
 
+! Is SLHDKMAX out of bounds?
 IF (LSLHD_OLD) THEN
   IF ((SLHDKMAX < 0.0_JPRB ).OR.(SLHDKMAX > 5.0_JPRB)) THEN
     IERR=IERR+1
@@ -357,7 +429,7 @@ ELSE
   ENDIF
 ENDIF
 
-!* --- Test on SLHDEPSH, SLHDEPSV ---
+! Is SLHDEPSH out of bounds?
 IF ((SLHDEPSH < 0.0_JPRB ).OR.(SLHDEPSH > 0.5_JPRB )) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
@@ -365,11 +437,39 @@ IF ((SLHDEPSH < 0.0_JPRB ).OR.(SLHDEPSH > 0.5_JPRB )) THEN
    & ' SLHDEPSH must be within interval <0,0.5>.'
 ENDIF
 
+! Is SLHDEPSV out of bounds?
 IF ((SLHDEPSV < 0.0_JPRB ).OR.(SLHDEPSV > 0.5_JPRB )) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) &
    & ' SLHDEPSV must be within interval <0,0.5>.'
+ENDIF
+
+!* --- Tests on COMAD variables ---
+! Use LCOMAD with Eulerian advection?
+IF (LCOMAD.AND.(.NOT.LSLAG)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LCOMAD acts only with SL advection!'
+ENDIF
+! LCOMADH or LCOMADV has to be .T. if LCOMAD=.T.
+IF (LCOMAD .AND.((.NOT. LCOMADH) .AND. (.NOT. LCOMADV)) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) 'LCOMADH or LCOMADV has to be .T. if LCOMAD=.T.'
+ENDIF
+! LCOMADH and LCOMADV must to be .F. if LCOMAD=.F.
+IF ((.NOT. LCOMAD) .AND.(LCOMADH .OR. LCOMADV) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) 'LCOMADH and LCOMADV have to be .F. if LCOMAD=.F.'
+ENDIF
+! must not have COMAD_x and SLHD_x together
+IF ((LCOMAD_W .AND. LSLHD_W).OR.(LCOMAD_T .AND. LSLHD_T) &
+ & .OR.(LCOMAD_SPD .AND. LSLHD_SPD).OR.(LCOMAD_SVD .AND. LSLHD_SVD) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) 'COMAD and SLHD can not be used at the same time for the same variable'
 ENDIF
 
 !* --- Tests on ND4SYS ---
@@ -383,15 +483,6 @@ IF (.NOT.(ND4SYS == 1 .OR. ND4SYS == 2)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' Allowed values for ND4SYS are 1 or 2.'
-ENDIF
-
-!* --- Tests on LVERTFE ---
-
-IF( LNH_GEOGW.AND.(.NOT.LVERTFE) ) THEN
-  ! * FD vertical discretisation used in a Phi-gw NH model?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' Phi-gw NH model is currently coded only for VFE.'
 ENDIF
 
 !* --- Tests on Wood & Staniforth deep-layer equations keys ---
@@ -460,12 +551,24 @@ ENDIF
 
 CALL SUDYNCORE
 
+!*      2.8   YOMCVER setup (VFE keys)
+
+CALL SUCVER
+
+! * (LAPRXPK,NDLNPR) reset to (T,0) if LVERTFE=T
+IF (LVERTFE) THEN
+  LAPRXPK=.TRUE.
+  WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => LAPRXPK reset to TRUE '')')
+  NDLNPR=0
+  WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
 !              -------------------
 
-WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
+WRITE(UNIT=KULOUT,FMT='('' Printings of YOMDYNA/NAMDYNA variables '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
@@ -477,12 +580,24 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD_W       = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T       = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD     = '',L2)') LSLHD_SPD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SVD     = '',L2)') LSLHD_SVD
+WRITE(UNIT=KULOUT,FMT='('' LSLHD_GFL     = '',L2)') LSLHD_GFL
+WRITE(UNIT=KULOUT,FMT='('' LSLHD         = '',L2)') LSLHD
+WRITE(UNIT=KULOUT,FMT='('' LSLHDQUAD     = '',L2)') LSLHDQUAD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_OLD     = '',L2)') LSLHD_OLD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_STATIC  = '',L2)') LSLHD_STATIC
 WRITE(UNIT=KULOUT,FMT='('' SLHDKMIN      = '',E10.4)') SLHDKMIN
 WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX      = '',E10.4)') SLHDKMAX
 WRITE(UNIT=KULOUT,FMT='('' SLHDEPSH      = '',E10.4)') SLHDEPSH
 WRITE(UNIT=KULOUT,FMT='('' SLHDEPSV      = '',E10.4)') SLHDEPSV
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD        = '',L2)') LCOMAD
+WRITE(UNIT=KULOUT,FMT='('' LCOMADH       = '',L2)') LCOMADH
+WRITE(UNIT=KULOUT,FMT='('' LCOMADV       = '',L2)') LCOMADV
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_W      = '',L2)') LCOMAD_W
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_T      = '',L2)') LCOMAD_T
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_SPD    = '',L2)') LCOMAD_SPD
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_SVD    = '',L2)') LCOMAD_SVD
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_SP     = '',L2)') LCOMAD_SP 
+WRITE(UNIT=KULOUT,FMT='('' LCOMAD_GFL    = '',L2)') LCOMAD_GFL
 WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
 WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
@@ -491,12 +606,19 @@ WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
+WRITE(UNIT=KULOUT,FMT='('' NITPRHS = '',I8)') NITPRHS
+WRITE(UNIT=KULOUT,FMT='('' RC_PD1 = '',E14.8)') RC_PD1
 WRITE(UNIT=KULOUT,FMT='('' LSLDIA = '',L2)') LSLDIA
+WRITE(UNIT=KULOUT,FMT='('' LGRADSP = '',L2)') LGRADSP
 WRITE(UNIT=KULOUT,FMT='('' L3DTURB = '',L2)') L3DTURB
+WRITE(UNIT=KULOUT,FMT='('' LAPRXPK = '',L2,'' NDLNPR = '',I2,'' RHYDR0 = '',E10.4)') &
+ & LAPRXPK,NDLNPR,RHYDR0
 WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
 WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
 WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
 WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRICISOTR = '',L2)') LRFRICISOTR
+
+CALL PRT_CVER
 
 !     ------------------------------------------------------------------
 

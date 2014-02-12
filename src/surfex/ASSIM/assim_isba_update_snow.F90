@@ -57,13 +57,12 @@ ELSE
 ENDIF
 
 IF ( LINITSNOW ) THEN
-  ZSWE(:)=TSNOW%WSNOW(:,NLAYER,NPATCH)
   ZTS(:)=XTG(:,1,NPATCH)
-  PSWE_ORIG(:)=ZSWE(:)
+  PSWE_ORIG(:)=TSNOW%WSNOW(:,NLAYER,NPATCH)
 
   ZSWE=PSWE
   ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
-  WHERE ( PSWE(:)/=XUNDEF .AND. PSWE(:)<1.0E-10 .AND. ZTS(:)>XTT )
+  WHERE ( PSWE_ORIG(:)<1.0E-10 .AND. ZTS(:)>XTT )
      ZSWE(:)   = 0.0
   END WHERE
   TSNOW%WSNOW(:,NLAYER,NPATCH)=ZSWE
@@ -85,7 +84,7 @@ IF ( LINC ) THEN
   ! Calculate increments
   ZSWEINC(:) = ZSWE(:) - PSWE_ORIG(:)
   WRITE(*,'("  SURFRESERV.NEIGE - min, mean, max: ",3E13.4)') MINVAL(ZSWE),MAXVAL(ZSWE),SUM(ZSWE)/KI
-  WRITE(*,*) 'Mean SN increments over NATURE ',SUM(ZSWEINC)/KI,KI
+  WRITE(*,*) 'Mean SN increments over NATURE ',SUM(ZSWEINC)/KI
 
   ! Snow albedo and density are given initial values in points  
   ! which get initial snow in the snow analysis 

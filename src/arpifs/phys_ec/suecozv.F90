@@ -45,13 +45,14 @@ SUBROUTINE SUECOZV ( KINDAT, KMINUT )
 !     MODIFICATIONS.
 !     --------------
 !     Hans Hersbach ECMWF 09/09/2010 Update input fields at year changes
+!     P. Bechtold         14/05/2012 replace 86400 by RDAY
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RPI
+USE YOMCST   , ONLY : RPI, RDAY
 USE YOERDI   , ONLY : RO3
 USE YOECMIP5 , ONLY : RSINC1  ,ROZT1  ,RPROC1 ,NLON1   ,NLAT1 ,NLV1  ,&
  & RLATCLI ,RLONCLI , CO3DATADIR ,CO3DATAFIL, NRCP
@@ -89,7 +90,7 @@ INTEGER(KIND=JPIM),SAVE :: IYROLD=-999
 #include "abor1.intfb.h"
 #include "updcalsec.intfb.h"
 
-#include "fcttim.h"      
+#include "fcttim.func.h"      
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECOZV',0,ZHOOK_HANDLE)
@@ -109,7 +110,7 @@ IDD=KMINUT/1440_JPIM ! The number of days since KINDAT
 ISS=Modulo(KMINUT,1440_JPIM)*60_JPIM ! The number of seconds since the start of the current day
 CALL UPDCALSEC(IH0,IJ0,IM0,IA0,IDD,ISS, IHR,IMIN,ISC,IDY,IMN,IYR,ILMOIS,-1)
 
-ZXTIME=IDY-1+(60*(60*IHR+IMIN)+ISC)/86400.0_JPRB - 0.5*ILMOIS(IMN) ! Number of days relative to center of the current month
+ZXTIME=IDY-1+(60*(60*IHR+IMIN)+ISC)/RDAY - 0.5*ILMOIS(IMN) ! Number of days relative to center of the current month
 IF (ZXTIME < 0.0_JPRB) THEN
   IM1=Modulo(IMN-2,12)+1
   IM2=IMN

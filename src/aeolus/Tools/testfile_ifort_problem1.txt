@@ -1,8 +1,0 @@
- Writing xml data to: 
- /Earth_Explorer_File/Earth_Explorer_Header/Variable_Header/SPH/List_of_Dsds/Dsd
- [1]
- Writing xml data to: 
- dt: WARNING: sin_incidence_angle             assumes elevation given in radians
- REALACC(6)
- 1.234567
- ENDREALACC

@@ -13,9 +13,7 @@ character*(*), intent(in) :: cdtable_name
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "memory_usage.h"
-END INTERFACE
 
 !--      write(klog_io,*)'FREEMEM_OBSORT: Table="'//cdtable_name//'"'
 

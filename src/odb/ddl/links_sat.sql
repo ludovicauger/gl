@@ -11,6 +11,6 @@ UPDATED;
 CREATE VIEW links_sat AS
   SELECT sat, body
     FROM hdr
-  WHERE obstype=$satem 
+  WHERE ((obstype=$satem) OR (obstype=$allsky))
     AND  (($codetype == -1) OR (codetype == $codetype))
 ;

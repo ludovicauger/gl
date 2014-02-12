@@ -103,18 +103,22 @@ SUBROUTINE UPDVPOS(CDCONF,&
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by nfpos/lfpart2
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 09-Aug-2013 Bugfix
+!      R. El Khatib 03-Mar-2015 Bugfix for the cases when only 2D fields are requested
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT0   , ONLY : LFPART2
-USE YOMFPC   , ONLY : NFPXLEV  ,CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
- & RFP3PV   ,RFP3F   ,NRFP3S   ,NFPDOM   ,NFP2DF   ,&
- & NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,NFP3DFF  ,&
- & NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFP3F    ,&
- & RFP3I    ,NFP3DFI  ,NFP3I
+USE YOMCT0   , ONLY : LECMWF   ,LFPART2   ,NFPOS
+USE YOMFPC   , ONLY : NFPXLEV  ,RFP3P    ,RFP3H    ,RFP3TH   ,&
+ & RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP2DF   ,RFP3F   ,&
+ & NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,NFP3DFF ,&
+ & NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFP3F   ,&
+ & RFP3I    ,NFP3DFI  ,NFP3I    ,CFPFMT
+USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
 
@@ -187,41 +191,117 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDVPOS',0,ZHOOK_HANDLE)
-IF (CFPFMT == 'MODEL') THEN
+
+! The purpose of this piece of code is to attribute the 2D fields to a 3D pp step in
+! order to save computational time ; otherwise we would need 2 supplementary pp
+! steps : one for 2D surface-independent fields (like msl pressure) and one for the 2D
+! surface-dependent fields (like surface pressure).
+! The trick (yes it is tricky) is to "guess" if the pp request is for a change
+! of geometry (then we prefer the pp on eta levels) or for backend
+! post-processing (then we prefer the pp on pressure levels).
+IF (NFPOS==2 .OR. LFPART2) THEN
   IF (NFP3S > 0) THEN
-    CL2VH='S'
+    IF (LHPOS) THEN
+      CL2VH='E'
+    ELSE
+      CL2VH='S'
+    ENDIF
   ELSEIF(NFP3H > 0) THEN
-    CL2VH='H'
-  ELSEIF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0 .AND. NFP3I == 0 .AND. NFP3F == 0)) THEN
+    IF (LHPOS) THEN
+      CL2VH='Z'
+    ELSE
+      CL2VH='H'
+    ENDIF
+  ELSEIF(NFP3F > 0) THEN
+    IF (LHPOS) THEN
+      CL2VH='L'
+    ELSE
+      CL2VH='F'
+    ENDIF
+  ELSEIF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0 .AND. NFP3I == 0)) THEN
     CL2VH='B'
   ELSEIF(NFP3TH > 0) THEN
     CL2VH='T'
   ELSEIF(NFP3PV > 0) THEN
     CL2VH='V'
   ELSEIF(NFP3I > 0) THEN
-    CL2VH='K'
-  ELSEIF(NFP3F > 0) THEN
-    CL2VH='F'
+    IF (LHPOS) THEN
+      CL2VH='D'
+    ELSE
+      CL2VH='K'
+    ENDIF
+  ELSE ! no upper air pp => arbitrary scan type
+    IF (LHPOS) THEN
+      CL2VH='E'
+    ELSE
+      CL2VH='S'
+    ENDIF
   ENDIF
   CL2CP=CL2VH
 ELSE
-  IF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0 .AND. NFP3I == 0 .AND. NFP3F == 0) ) THEN
+  IF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0 .AND. NFP3I == 0) ) THEN
     CL2VH='B'
   ELSEIF(NFP3TH > 0) THEN
     CL2VH='T'
   ELSEIF(NFP3PV > 0) THEN
     CL2VH='V'
   ELSEIF(NFP3I > 0) THEN
-    CL2VH='K'
-  ELSEIF(NFP3F > 0) THEN
-    CL2VH='F'
+    IF (LHPOS) THEN
+      CL2VH='D'
+    ELSE
+      CL2VH='K'
+    ENDIF
+  ELSEIF(NFP3H > 0) THEN
+    IF (LHPOS) THEN
+      CL2VH='Z'
+    ELSE
+      CL2VH='H'
+    ENDIF
+  ELSEIF (NFP3S > 0) THEN
+    IF (LHPOS) THEN
+      CL2VH='E'
+    ELSE
+      CL2VH='S'
+    ENDIF
+  ELSEIF (NFP3F > 0) THEN
+    IF (LHPOS) THEN
+      CL2VH='L'
+    ELSE
+      CL2VH='F'
+    ENDIF
+  ELSE ! no upper air pp => arbitrary scan type
+    CL2VH='B'
   ENDIF
-  IF (NFP3H > 0 .OR. (NFP3S == 0 .AND. NFP3F == 0) ) THEN
-    CL2CP='Z'
-  ELSEIF(NFP3S > 0) THEN
-    CL2CP='E'
-  ELSEIF(NFP3F > 0) THEN
-    CL2CP='L'
+  IF(NFP3H > 0) THEN
+    IF (LHPOS) THEN
+      CL2CP='Z'
+    ELSE
+      CL2CP='H'
+    ENDIF
+  ELSEIF (NFP3S > 0) THEN
+    IF (LHPOS) THEN
+      CL2CP='E'
+    ELSE
+      CL2CP='S'
+    ENDIF
+  ELSEIF (NFP3F > 0) THEN
+    IF (LHPOS) THEN
+      CL2CP='L'
+    ELSE
+      CL2CP='F'
+    ENDIF
+  ELSEIF(NFP3I > 0) THEN
+    IF (LHPOS) THEN
+      CL2CP='D'
+    ELSE
+      CL2CP='K'
+    ENDIF
+  ELSE ! no upper air pp => arbitrary scan type
+    IF (LHPOS) THEN
+      CL2CP='Z'
+    ELSE
+      CL2CP='H'
+    ENDIF
   ENDIF
 ENDIF
 
@@ -229,6 +309,7 @@ LLSURF = (CDCONF == CL2VH .OR. CDCONF == CL2CP)
 ! The following statements are there because of obscure historical reasons
 ! At ECMWF we can't store spectral fields as level type surface so some
 ! spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
+
 IF(LECMWF) THEN
   IF(.NOT. LFPART2) THEN
     IF(CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
@@ -269,6 +350,9 @@ ELSEIF (CDCONF == 'K') THEN
 ELSEIF (CDCONF == 'L') THEN
   CALL SUVPOS(CDCONF,RFP3F,NFP3F,KC2FP,KOFP2F,KCFFP,KTFPF,KFFP,KOFPF,&
    & PLEV,KFPLEV,KAFPF,KOFP2A,KIFFP,KI2FP,LLSURF)
+ELSEIF (CDCONF == 'D') THEN
+  CALL SUVPOS(CDCONF,RFP3I,NFP3I,KC2FP,KOFP2F,KCIFP,KTFPI,KIFP,KOFPI,&
+   & PLEV,KFPLEV,KAFPI,KOFP2A,KIIFP,KI2FP,LLSURF)
 ELSEIF (CDCONF == 'F') THEN
   CALL SUVPOS(CDCONF,RFP3F,NFP3F,KC2FP,KOFP2F,KCFFP,KTFPF,KFFP,KOFPF,&
    & PLEV,KFPLEV,KAFPF,KOFP2A,KIFFP,KI2FP,LLSURF)

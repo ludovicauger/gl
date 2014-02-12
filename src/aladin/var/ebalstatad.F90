@@ -1,4 +1,4 @@
-SUBROUTINE EBALSTATAD(KSMAX,KESM0,KSPEC2,PVOR,PZZP,PFACT)
+SUBROUTINE EBALSTATAD(KSMAX,KMYMS,KNCPL4M,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 
 !**** *EBALSTATAD*  - statistical linear balance equation,adjoint
 
@@ -53,19 +53,21 @@ SUBROUTINE EBALSTATAD(KSMAX,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 !     --------------
 !        Original : 98-04-21 M. Siroka
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLSUR   ,NUMP
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M
+USE YOMDIM   , ONLY : NUMP     ,NMSMAX
+USE YOMDIMV  , ONLY : NFLSUR
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNCPL4M(0:NMSMAX)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMYMS(NUMP)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KESM0(0:KSMAX) 
@@ -92,8 +94,8 @@ IF (LHOOK) CALL DR_HOOK('EBALSTATAD',0,ZHOOK_HANDLE)
 !ms      ENDDO
 
 DO JMLOC=1,NUMP
-  JM=MYMS(JMLOC)
-  DO JN=0,NCPL4M(JM)-1
+  JM=KMYMS(JMLOC)
+  DO JN=0,KNCPL4M(JM)-1
     INM=KESM0(JM)+JN
     PVOR(:,INM)=PVOR(:,INM)+PFACT(INM)*PZZP(:,INM)
   ENDDO

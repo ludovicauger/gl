@@ -42,14 +42,15 @@ SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 !                              (zeros produce corrupted TL tests in e501)
 !      Y.Tremolet   03-08-04 : Avoid generating the same vector at each call.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher     15-Feb-2013 SCALP_STRUCT and CVA_DATA
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0, ONLY: LELAM
-USE YOMDIM, ONLY: NFLEVG, NSPEC2G
-USE YOMCVA, ONLY: YRSCALPSQRT, NVA3D, NVA2D
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NSPEC2G
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_DATA
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS_MIX
 
@@ -86,7 +87,7 @@ CALL UNIFORM_DISTRIBUTION(ZRAND2,YL_RANDOM_STREAM)
 
 ! 2D fields first
 ii=0
-DO jf=1,NVA2D
+DO jf=1,CVA_DATA%NVA2D
   DO jj=1,NSPEC2G
     ii=ii+1
     ZRAND(ii)=ZRAND2(jj)
@@ -95,7 +96,7 @@ ENDDO
 
 ! Then 3D fields
 CALL UNIFORM_DISTRIBUTION(ZRAND3,YL_RANDOM_STREAM)
-DO jf=1,NVA3D
+DO jf=1,CVA_DATA%NVA3D
   DO jj=1,NSPEC2G*NFLEVG
     ii=ii+1
     ZRAND(ii)=ZRAND3(jj)
@@ -109,7 +110,7 @@ DEALLOCATE(ZRAND)
 
 ! Back to distributed computations.
 YD_PERTURB%data(:) = pval * (1.0_JPRB-2.0_JPRB*YD_PERTURB%data(:))
-YD_PERTURB%data(:) = YD_PERTURB%data(:) * YRSCALPSQRT%data(:)
+YD_PERTURB%data(:) = YD_PERTURB%data(:) * SCALP_STRUCT%YRSCALPSQRT%data(:)
 
 IF (YD_PERTURB%ltovscv) YD_PERTURB%tovscv(:) = 0.0_JPRB
 IF (YD_PERTURB%npara>0) YD_PERTURB%params(:) = 0.0_JPRB

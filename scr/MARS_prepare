@@ -7,6 +7,37 @@
 # 3. Call MARS to retrieve/stage the missing files.
 #
 
+function slaf_strat () {
+
+ # Generate list for the SLAF boundary files
+ SSDTG=$DTG
+ SSLL=$LL
+
+ # Determine the right LL from HH
+ HH=$( mandtg -hour $SSDTG )
+ LL=$( HH2LL.pl $HH )
+
+ # First SLAF file
+ DTG=$( mandtg $DTG + -$SLAFLAG )
+ LL=$(( $LL + $SLAFLAG ))
+ export LLSHIFT=$SLAFLAG
+
+ Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ # Second SLAF file
+ DTG=$( mandtg $DTG + $SLAFDIFF )
+ LL=$(( $LL - $SLAFDIFF ))
+ export LLSHIFT=$(( $SLAFLAG - $SLAFDIFF ))
+
+ Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+
+ DTG=$SSDTG
+ LL=$SSLL
+ unset LLSHIFT
+
+}
+
 # Mode is STAGE or PREFETCH
 
 MODE=$1
@@ -19,14 +50,14 @@ if [ $MODE == "STAGE" ] ; then
   # Step to the current DTG
   #
 
-  if [ $DTG -lt $DTGBEG ]; then
-    DTG=$DTGBEG
+  if [ $DTG -lt $StartDate$StartHour ]; then
+    DTG=$StartDate$StartHour
   fi
 
 fi
 
 HH=$( mandtg -hour $DTG ) 
-MAXDIFF=$(( 24 - $HH ))
+MAXDIFF=$(( 24 - 10#$HH ))
 SDTG=$DTG
 DIFF=0
 LWRK=$WRK
@@ -45,23 +76,28 @@ LOOP=0
 while [ $LOOP -eq 0 ] ; do
 
  if [ "$ENSMSEL" == "" ] ; then
-    Boundary_strategy.pl >> $WRK/bdstrat_$MODE
+   Boundary_strategy.pl >> $WRK/bdstrat_$MODE
  else
    for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
 
-      WRK=$LWRK/mbr$ENSMBR
-      BDDIR=${LBDDIR}mbr$ENSMBR
-      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
-      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
+     BDDIR=${LBDDIR}
+     source $HM_LIB/sms/config_mbr$ENSMBR.h
 
-      Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+     WRK=$LWRK/mbr$ENSMBR
+     INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
+     INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
+
+     Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+     # Generate the SLAF strategy if requested
+     [[ $SLAFLAG -gt 0 ]] && slaf_strat
 
    done
  fi
 
- if [ MODE == "STAGE" ] ; then
-   DTG=$( mandtg $DTG + $FCINT ) 
-   DIFF=$( mandtg $DTG - $SDTG ) 
+ if [ $MODE == "STAGE" ] ; then
+    DTG=$( mandtg $DTG + $FCINT ) 
+   DIFF=$( mandtg $DTG - $SDTG  )
    [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] || LOOP=1
  else
    LOOP=1
@@ -73,6 +109,8 @@ WRK=$LWRK
 BDDIR=$LBDDIR
 INT_BDFILE=$LINT_BDFILE
 INT_SINI_FILE=$LINT_SINI_FILE
+
+[[ -s $WRK/bdstrat_$MODE ]] && cat $WRK/bdstrat_$MODE
 
 #
 # Create a list of fields we need to stage

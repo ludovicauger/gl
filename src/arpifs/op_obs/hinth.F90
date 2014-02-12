@@ -36,15 +36,14 @@ SUBROUTINE HINTH(KDLEN,KLEN,KDBDY,KMXBDY,KCMBDY,KOBSTYPE,&
 !     Erik Andersson  01/04/99 : Original
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NDRIBU   ,NSYNOP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCOCTP , ONLY : NTEMP, NPILOT, NDRIBU, NSYNOP
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -61,7 +60,7 @@ INTEGER(KIND=JPIM) :: JBDY,JOBS
 REAL(KIND=JPRB) :: ZANMH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
@@ -103,4 +102,7 @@ DO JBDY=1,KMXBDY
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('HINTH',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HINTH

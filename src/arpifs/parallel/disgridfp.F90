@@ -1,4 +1,4 @@
-SUBROUTINE DISGRIDFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
+SUBROUTINE DISGRIDFP(KTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
  & KGPIND,KGPD,KNFD,KFLDOFF,PREALG,PREALL)
 
 !**** *DISGRIDFP* - Routine to send and receive all distributed output 
@@ -17,7 +17,7 @@ SUBROUTINE DISGRIDFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !        --------------------
 
 !        * INPUT:
-!        KMTAGDISTGP: tag for processor communication.
+!        KTAGDISTGP: tag for processor communication.
 !        KNFG   : global number of fields
 !        KDIMGP : first dimension of PREALG (over-dimensioning for gridpoints)
 !        KGPL   : number of gridpoints on the processor at output distribution
@@ -57,20 +57,20 @@ SUBROUTINE DISGRIDFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
+!      R. El Khatib 07-Aug-2013 Optimization
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : MYPROC, NPRCIDS
 USE YOMCT0   , ONLY : NPROC
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMTAGDISTGP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTAGDISTGP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPL 
@@ -85,17 +85,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALL(KGPL,KNFG)
 
 !     -------------------------------------------------------------------------
 
-!     LLWAITRECV : .TRUE. if I wait for a message from processor JROC 
-!     LLGDONE    : .TRUE. when all messages have been received.
-!     ZBUF       : message
-!     LLEXIST    : .TRUE. if the requested message is available
-!     LLWAIT     : .FALSE. in order not to wait until the requested message is available
+INTEGER(KIND=JPIM) :: ITAG, JROC, IR, IRMAX, II, IFLDLOC, IFLDG, JI
+INTEGER(KIND=JPIM) :: ISENDS(NPROC), IRECVS(NPROC), IOFFPROC
+
+REAL(KIND=JPRB) :: ZDUM(2)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IREQ(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
-
-LOGICAL :: LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
-
-INTEGER(KIND=JPIM) :: I, IFLD, ILEN, ILENB, IRCV, ITAG, JFLD, JJ, JROC  
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,7 +106,7 @@ IF (LHOOK) CALL DR_HOOK('DISGRIDFP',0,ZHOOK_HANDLE)
 
 !     -------------------------------------------------------------------------
 
-!*     1. PREPARATIONS
+!*     0. PREPARATIONS
 !         ------------
 
 IF (KNFL /= KNFD(MYPROC)) THEN
@@ -124,80 +121,75 @@ ENDIF
 
 !     -------------------------------------------------------------------------
 
-!*     2. LOOP TO SEND FIELD-DISTRIBUTED GRIDPOINTS 
-!         -----------------------------------------
+!*     1. NON-BLOCKING PEER-TO-PEER COMMUNICATIONS
+!         ----------------------------------------
 
-IF (KNFL > 0) THEN
-  ALLOCATE(ZBUF(KGPLX*KNFL))
-  DO JROC = 1, NPROC
-    IF (KGPD(JROC) > 0) THEN
-      IF (JROC == MYPROC) THEN
-        ! local contribution to PREALL : 
-        DO JFLD=1,KNFL
-          IFLD=KFLDOFF(MYPROC)+JFLD
-          DO JJ=1,KGPL
-            PREALL(JJ,IFLD)=PREALG(KGPIND(JJ,JROC),JFLD)
-          ENDDO
-        ENDDO
-      ELSE
-        ! Send the chunk of fields :                          
-        DO JFLD=1,KNFL
-          DO JJ=1,KGPD(JROC)
-            I=JJ+KGPD(JROC)*(JFLD-1)
-            ZBUF(I)=PREALG(KGPIND(JJ,JROC),JFLD)
-          ENDDO
-        ENDDO
-        ITAG = KMTAGDISTGP + MYPROC
-        ILEN=KGPD(JROC)*KNFL
-        CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-         & CDSTRING='DISGRIDFP:')  
-      ENDIF
-    ENDIF
-  ENDDO
-  DEALLOCATE(ZBUF)
-ENDIF
+IRMAX=2*NPROC*KNFG ! Maximum number of send/recv requests
+ALLOCATE(IREQ(IRMAX))
+IR=0
 
-!     -------------------------------------------------------------------------
+!      1.1 Post recv first
 
-!*     3. LOOP TO RECEIVE GRIDPOINT-DISTRIBUTED FIELDS 
-!         --------------------------------------------
+DO JROC = 1, NPROC
+  IRECVS(JROC)=KGPL*KNFD(JROC)
+ENDDO
+DO JROC = 1, NPROC
+  IF (IRECVS(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    ITAG = KTAGDISTGP + JROC
+    IR=IR+1
+    CALL MPL_RECV(PREALL(:,KFLDOFF(JROC)+1:KFLDOFF(JROC)+KNFD(JROC)), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ(IR), &
+     & KOUNT=IRECVS(JROC),KSOURCE=NPRCIDS(JROC),KTAG=ITAG,CDSTRING='DISGRIDFP:')  
+  ENDIF
+ENDDO
 
-IF (KGPL > 0) THEN
-  ALLOCATE(ZBUF(KGPL*MAXVAL(KNFD)))
-  LLWAITRECV(:)=.TRUE.
-  LLWAITRECV(MYPROC)=.FALSE.
-  LLGDONE= .FALSE.
-  LLWAIT = .FALSE.
-  DO WHILE (.NOT.LLGDONE)
-    LLGDONE=.TRUE.
-    DO JROC = 1, NPROC
-      IF (KNFD(JROC) > 0.AND.LLWAITRECV(JROC)) THEN
-        IRCV = JROC
-        ITAG = KMTAGDISTGP + IRCV
-        ILENB=KGPL*KNFD(JROC)
-        CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
-         & CDSTRING='DISGRIDFP:')  
-        IF (LLEXIST) THEN
-          CALL MPL_RECV(ZBUF(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-           & CDSTRING='DISGRIDFP:')  
-          LLWAITRECV(JROC)=.FALSE.
-          DO JFLD=1,KNFD(JROC)
-            IFLD=KFLDOFF(JROC)+JFLD
-            DO JJ=1,KGPL
-              I=JJ+KGPL*(JFLD-1)
-              PREALL(JJ,IFLD)=ZBUF(I)
-            ENDDO
-          ENDDO
-        ELSE
-          LLGDONE=.FALSE.
-        ENDIF
-      ENDIF
+!      1.2 Sends
+
+DO JROC = 1, NPROC
+  ISENDS(JROC)=KGPD(JROC)*KNFL
+ENDDO
+ALLOCATE(ZBUF(SUM(ISENDS(:))))
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (ISENDS(JROC) > 0 .AND. JROC /= MYPROC) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JI,IFLDLOC,II)
+    DO JI=1,KGPD(JROC)*KNFL
+      IFLDLOC=(JI-1)/KGPD(JROC)+1
+      II=JI-((IFLDLOC-1)*KGPD(JROC))
+      ZBUF(JI+IOFFPROC)=PREALG(KGPIND(II,JROC),IFLDLOC)
     ENDDO
+!$OMP END PARALLEL DO
+    ITAG = KTAGDISTGP + MYPROC
+    IR=IR+1
+    CALL MPL_SEND(ZBUF(IOFFPROC+1:IOFFPROC+ISENDS(JROC)),KDEST=NPRCIDS(JROC), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQ(IR), &
+     & KTAG=ITAG,CDSTRING='DISGRIDFP:')  
+    IOFFPROC=IOFFPROC+ISENDS(JROC)
+  ENDIF
+ENDDO
+
+!      1.3 Local contribution
+
+IF (KGPL*KNFL > 0) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JI,IFLDLOC,II,IFLDG)
+  DO JI=1,KGPL*KNFL
+    IFLDLOC=(JI-1)/KGPL+1
+    II=JI-((IFLDLOC-1)*KGPL)
+    IFLDG=KFLDOFF(MYPROC)+IFLDLOC
+    PREALL(II,IFLDG)=PREALG(KGPIND(II,MYPROC),IFLDLOC)
   ENDDO
-  DEALLOCATE(ZBUF)
+!$OMP END PARALLEL DO
 ENDIF
 
-!     -------------------------------------------------------------------------
+!      1.4 Wait completion of communications
+
+IF (IR > 0) THEN
+  CALL MPL_WAIT(ZDUM,KREQUEST=IREQ(1:IR),CDSTRING='DISGRIDFP: WAIT FOR SENDS/RECVS')
+ENDIF
+DEALLOCATE(IREQ)
+DEALLOCATE(ZBUF)
+
+!     ------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DISGRIDFP',1,ZHOOK_HANDLE)
 END SUBROUTINE DISGRIDFP

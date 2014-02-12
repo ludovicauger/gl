@@ -46,7 +46,7 @@ while( $_ = $ARGV[0],/^-./ ) {
 ## Initialize
 $ppid = &mygetppid;       # my parent pid
 $mSpidf = 'mSMS.pid';     # mSMS pid-file
-$wsfile = '.webserver';   # file giving URL of server
+###$wsfile = '.webserver';   # file giving URL of server
 $msms = $ENV{PLAYFILE} if (exists $ENV{PLAYFILE});
 ## export mXCdp_fork=0 in Env_system if the child worker causes problems on some systems
 $Fork_child = ( exists $ENV{mXCdp_fork} ? $ENV{mXCdp_fork} : 1 );
@@ -57,12 +57,14 @@ $Parent_timeout = 600;    # how long the child waits for a parent request before
 my $maxtry = 15;
 for (my $ntry=0; $ntry<$maxtry; $ntry++) {
    if (-s $mSpidf) {    # the scheduler is running
+      sleep 1;  #in case http server initialization takes a while
       if ( not $msms and open(PID,$mSpidf) ) {
 	 chomp($mpID = <PID>);  # first line is mSMS pid
 	 chomp($msms = <PID>);  # second line is suite def name
+	 chomp($webhome = <PID>);  # third line is URL of server
 	 close(PID);
       }
-      last if (-s $wsfile);     # wait also for http server to start
+      last;
    }
    last if $ppid;       # started with "Harmonie mon"
    sleep 1;
@@ -268,9 +270,13 @@ if ( $SPID > 0 ) {
 
 sub WgetServerURL {
 # check if the mini-SMS server accepts HTTP connections
-   my $webhome;
-   if (-r $wsfile) {
-      chomp($webhome = qx(cat $wsfile));
+   my $webhome,$dum;
+   if (-s $mSpidf) {
+      if ( open(PID,$mSpidf) ) {
+	 $dum = <PID>; $dum = <PID>;  # skip first two lines
+	 chomp($webhome = <PID>);  # third line is URL of server
+	 close(PID);
+      }
    } else {
       $webhome = "$HX_DATA/";
    }
@@ -526,14 +532,14 @@ sub WgetState {
 # update status for suite/family/task
 	 my($num,$nvarv,$nstat) = split(',',$1);
 	 my $path = $VarNumber[$num];
-##	 my $ovarv = $VAR_V{$path};
-##	 my $ostat = $VAR_state{$path};
-##	 if ( $nvarv != $ovarv or $nstat != $ostat ) {
-	 $VAR_V{$path} = $nvarv;
-	 $VAR_state{$path} = $nstat;
-	 XshowEmoticon($path,$nvarv);
-	 XnodeStC($path,$STSGNF[$nvarv]);
-##       }
+	 my $ovarv = $VAR_V{$path};
+	 my $ostat = $VAR_state{$path};
+	 if ( $nvarv != $ovarv or $nstat != $ostat ) {
+	    $VAR_V{$path} = $nvarv;
+	    $VAR_state{$path} = $nstat;
+	    XshowEmoticon($path,$nvarv);
+	    XnodeStC($path,$STSGNF[$nvarv]);
+	 }
       } elsif ($line =~ /^R:(.+)$/) {
 # update repeat counter
 	 my($num,$rvar,$key,$state) = split(',',$1);
@@ -559,7 +565,7 @@ sub WgetState {
 sub WcheckServer {
 ## Check if the mSMS server is up and running
    return 0 unless ( -s $mSpidf );
-   return 0 unless ( -s $wsfile );
+###   return 0 unless ( -s $wsfile );
    $webhome = &WgetServerURL();
    if ($webhome =~ /^http/) {
       return &WsendRequest('',\&WevalPL);
@@ -613,6 +619,14 @@ sub WrecoverData {
    }
 }
 
+sub WshFlags {
+# tell server about script tracing selection
+   my $flags = $_[0];
+   $ENV{SH_FLAGS} = $flags;   #not used by mXCdp, but ...
+   my $content = "\$ENV{'SH_FLAGS'}='$flags'";
+   &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+}
+
 sub alert {
 # pop up a message window (as in JavaScript)
    my $text = $_[0];
@@ -653,6 +667,10 @@ sub AllSameStatus {
    my($path,$nstat) = @_;
    if ($VAR_V{$path} != $nstat) {
        return 0;
+   } elsif (exists $Manually_submitted{$path}) {
+      return 0;
+   } elsif ($VAR_state{$path} == 1) {
+      return 0;
    } elsif ($VAR_T{$path} eq 'S') {
       for my $child ( split(' ',$SUBNODES{$path}) ) {
 	 if ( not &AllSameStatus($child,$nstat) ) {
@@ -1071,6 +1089,18 @@ sub Xinit {
    $xmctrlSD =
    $xmctrl->command(-label=>'Shut down',
                     -command=>[ \&XStC, "/", "shutdown" ], -underline=>5);
+
+   $xmctrlTR = $xmctrl->Menu(-title => "Script tracing");
+   $xmctrlTR -> add('command',-label => "none (off)",
+		    -command => [ \&WshFlags, '' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "executed lines (set -x)",
+		    -command => [ \&WshFlags, 'x' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "verbose (set -vx)",
+		    -command => [ \&WshFlags, 'vx' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "verbose + dump environment (set -vx; env)",
+		    -command => [ \&WshFlags, 'vx;env' ], -underline => 0 );
+   $xmctrl -> cascade(-label=>"Script tracing", -menu => $xmctrlTR, -underline => 0);
+
    $xmctrlLC =
    $xmctrl->command( -label => 'Set update frequency',
 		     -command=> [ \&XEntry, "an integer >= $minSleep", \$main::Sleep,
@@ -1931,11 +1961,17 @@ sub XEnv {
 # if called with a valid name, request the value for that environment variable
 # else, request the name and call again, but now with a name
   my $name = shift;
+  my $value;
   if ( defined ($name) && $name =~ /^[a-z_A-Z]+\w*$/ ) {
-      $ENV{$name} = $ENV{$name} || "";
-      XEntry('text', \$ENV{$name},
+      $value = $ENV{$name} || "";
+      XEntry('text', \$value,
              "value of environment variable $name\n",
-             "modify \$$name"
+             "modify \$$name",
+	     [ sub { my $ref = \$value;
+		     $ENV{$name} = $$ref;
+		     my $content = "\$ENV{'$name'}='$ENV{$name}'";
+		     &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+	       } ]
             );
    } else {
       XEntry('an identifier',
@@ -2012,7 +2048,10 @@ sub XVar {
   if ( defined ($name) && $name =~ /^[a-z_A-Z]+\w*$/ ) {
       XEntry('text', \$$name,
              "value of variable $name\n",
-             "modify \$$name"
+             "modify \$$name",
+	     [ sub { my $content = "\$$name='$$name'";
+		     &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+	       } ]
             );
    } else {
       XEntry('an identifier',
@@ -2058,7 +2097,7 @@ sub Xrepeat {
       $rvar = "$path:$rvar";
       if ($VAR_T{$rvar} eq 'D' ) {
          $text .= sprintf ": %8.8i", $VAR_V{$rvar};
-      } elsif ( 0 <= $VAR_V{$rvar} && $VAR_V{$rvar} < 10) {
+      } elsif ($VAR_T{$rvar} eq 'I' && 0 <= $VAR_V{$rvar} && $VAR_V{$rvar} < 10) {
          $text .= ": 0$VAR_V{$rvar}";
       } else {
          $text .= ": $VAR_V{$rvar}";
@@ -2104,7 +2143,6 @@ sub XnodeStC {
       $_ = $path;
       my $depth = s(/)()g;
       if ( $xAutoCloseDepth[$depth] || $xAutoCloseDepth[0] > 0 ) {
-###         if ( $status eq 'complete' or $status eq 'queued' ) {
          if ( &AllSameStatus($path,$STSGNF{'complete'}) or
 	      &AllSameStatus($path,$STSGNF{'queued'}) ) {
 	    $xtree->setmode($path,'close');
@@ -2403,7 +2441,7 @@ sub Xpopup1 {
                             -menu => $xmpopStC);
 
 # modify `repeat' variables
-      if ( exists($REPEAT{$p}) ) {
+      if ( exists($REPEAT{$p}) && $VAR_T{$p} ne 'C' && $VAR_T{$p} ne 'E' ) {
          my ($rvar,@values) = split(' ',$REPEAT{$p});
          my @names = ( "start value", "stop value", "increment");
          my $var = "$p:$rvar";
@@ -2792,9 +2830,11 @@ sub XviewFile {
 ## synopsis: XviewFile($file,$tail)  # refresh continuously if $tail
 ## author: Ole Vignes, 14 November 2000
    my ($file,$tail,$title) = @_;
+   my $is_cmd = 0;
+   $is_cmd++ while ($file =~ m/ /g);
    local(*FH);
    my $rotext;
-   if (not -r $file) {
+   if (not $is_cmd and not -r $file) {
 
 # try an earlier file
       $_ = $file;
@@ -2817,14 +2857,14 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
          return 0;
       }
    }
-   if (not -s $file and not $tail) {
+   if (not $is_cmd and not -s $file and not $tail) {
       $XMW->Dialog(-title => "$SuiteList: Empty file:",
                 -text  => "$file is empty",
                 -bitmap => 'info',
                 -buttons => [ 'OK' ])->Show;
       return 0;
    }
-   $title  = $title  || $file;
+   $title  = $title || $file;
    if (exists $Xtaildata{$file}) {
       my $aref = $Xtaildata{$file};
       (*FH,$rotext) = @$aref;
@@ -2859,15 +2899,24 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
    $fb->Button(-text=>'PgDn',-command=>sub { $rotext->yview('scroll',1,'pages') })->pack(-side=>'left',-padx=>8,-pady=>3);
    $fb->Button(-text=>'Search...',-command=>[ \&XsetupSearch, $rotext, $file ])->pack(-side=>'left',-padx=>8,-pady=>3);
    $fb->Button(-text=>'Close',-command=>sub { $xvgeometry = $tl->geometry; $tl->destroy() })->pack(-side=>'right',-padx=>8,-pady=>3);
-   open(FH,"$file");
-   if ($tail) {
-      # save filehandle and textwidget reference
-      $Xtaildata{$file} = [ *FH, $rotext ];
+   if ( open(FH,"$file") ) {
+      FH->autoflush(1);
+      FH->blocking(0);
+      if ($tail) {
+	 # save filehandle and textwidget reference
+	 $Xtaildata{$file} = [ *FH, $rotext ];
+      }
+      while( my $line = <FH> ) {
+	 $rotext->insert('end', $line);
+      }
+      close(FH) unless $tail;
+   } else {
+      my $error = $!;
+      $XMW->Dialog(-title => "$SuiteList: Error:",
+		   -text  => "Failed on '$file': $error",
+		   -bitmap => 'error',
+		   -buttons => [ 'OK' ])->Show;
    }
-   while( my $line = <FH> ) {
-      $rotext->insert('end', $line);
-   }
-   close(FH) unless $tail;
 }
 # ------------------------------------------------------------------------------
 sub XviewFileI {
@@ -2886,8 +2935,10 @@ sub XviewFileI {
    ## Must ask the server for some (dynamic) info here
    if ($wrunning) {
       my $content = "\$SMSTRYNO\{'$path'\}\n"
-	  . "\$xjobfile\{'$path'\}\n" . "\$xoutfile\{'$path'\}\n";
+	  . "\$xjobfile\{'$path'\}\n" . "\$xoutfile\{'$path'\}\n"
+	  . "\$VIEW_CMD\{'$path'\}\n";
       &WsendRequest('_eval',\&WevalPL,$content);
+      delete $VIEW_CMD{$path} unless ($VIEW_CMD{$path});  #Remove empty string
    }
    my($file,$smstryno,$str,$pre,$suf) = (0,$SMSTRYNO{$path} || 2,"","","");
    my $joboutdir = $ENV{JOBOUTDIR} or "";
@@ -2906,12 +2957,17 @@ sub XviewFileI {
       for (my $i=$smstryno; $i>0; $i--) {
 	 my $f = $file;
 	 $f =~ s/$smstryno$suf$/$i$suf/ if ($i < $smstryno);
-	 push @list, $f if (-r $f);
+	 if ( -r $f ) {
+	    push @list, $f;
+	 } elsif ( exists $VIEW_CMD{$path} and $VAR_V{$path} == $STSGNF{'active'} ) {
+	    push @list, $VIEW_CMD{$path};
+	 }
       }
       if ($#list > 0) {
 	 $xmpop = $XMW->Menu(-tearoff => 0);
 	 for my $f (@list) {
-	    $xmpop->add('command',-label=>basename($f),
+	    my $label = ( -r $f ? basename($f) : 'Running job' );
+	    $xmpop->add('command',-label=>$label,
 			-background => $XdefBgColor,
                         -command=>[ sub { XviewFile($f,$type) } ] );
 	 }
@@ -2919,6 +2975,9 @@ sub XviewFileI {
 	 $xmpop->Post($ev->X,$ev->Y);
 	 return;
       }
+   }
+   if ( not -r $file and exists $VIEW_CMD{$path} and $VAR_V{$path} == $STSGNF{'active'} ) {
+      $file = $VIEW_CMD{$path};
    }
    unless ( $file ) {
       $path =~ s|^/||;
@@ -3198,7 +3257,7 @@ sub XstartmSMS {
 	 close(FH);
 	 sleep 1;
       }
-      $cmd = ". $HX_DATA/.mSMS_env_sh ; env __mSMS__=0 JOBOUTDIR=$HX_DATA perl -S Submit.pl $HX_DATA/mSMS.job";
+      $cmd = ". $HX_DATA/.mSMS_env_sh ; env __mSMS__=0 JOBOUTDIR=$HX_DATA perl -S Submit.pl -d $HX_DATA $HX_DATA/mSMS.job";
    } else {
       $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
       my $msmsopts = "--monitored --halted --debug $DEBUG --play $msms";
@@ -3234,12 +3293,30 @@ sub XstartmSMS {
    for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }  # force repaint
    &WsendRequest('_state',\&WgetState);  # no delay here
    $XMW->Unbusy;
-   my $text = "mini-SMS is restarted in the halted state. You may need to sort out eventual inconsistencies before resuming. To do so, press 'OK' now and resume by choosing 'Control' -> 'Resume normal exectution' from the menu later. If happy with the current state press 'Resume now'.";
-   my $pressed = $XMW->Dialog(-title => "Server halted",
-			      -text  => $text,
-			      -bitmap => 'info',
-			      -buttons => [ 'OK', 'Resume now' ])->Show;
-   if ( $pressed eq 'Resume now' ) {
+## Warn about tasks with uncertain state
+   my $nwarn = 0;
+   for (my $i=1; $i<=$VarNumber; $i++) {
+      my $path = $VarNumber[$i];
+      next unless $VAR_T{$path} eq 'T';
+      my $state = $STSGNF[$VAR_V{$path}];
+      if ( $state eq 'unknown' ) {
+	 &XwarnUnknown($path); $nwarn++;
+      } elsif ($state eq 'submitted') {
+	 &XwarnSubmitted($path); $nwarn++;
+      } elsif( $state eq 'active' ) {
+	 &XwarnActive($path); $nwarn++;
+      }
+   }
+   if ( $nwarn > 0 ) {
+      my $text = "mini-SMS was restarted in the halted state (pink). Sort out the inconsistencies" .
+	  " before resuming. To do so, press 'OK' now and resume by choosing" .
+	  " 'Control' -> 'Resume normal execution' from the menu when finished cleaning up.";
+      my $pressed = $XMW->Dialog(-title => "Server halted",
+				 -text  => $text,
+				 -bitmap => 'info',
+				 -buttons => [ 'OK' ])->Show;
+   } else {
+      ## No need to start halted when no warnings (?)
       &XStC('/','queued');
    }
 }
@@ -3319,6 +3396,50 @@ sub XshowEmoticon {
 	delete $Xemoticon{$path};
     }
     &XfastUpdate();
+}
+# ------------------------------------------------------------------------------
+sub XwarnUnknown {
+#
+   my $task = shift;
+   my $text = "Task '$task' has status 'unknown'. This is likely caused by a" .
+       " lost signal between the task and mini-SMS. You must sort this out" .
+       " manually.";
+   my $pressed = $XMW->Dialog(-title => "Unknown task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'Requeue task','OK (resolve later)' ])->Show;
+   if ($pressed eq 'Requeue task') {
+      &XStC($task,'queued');
+   }
+}
+# ------------------------------------------------------------------------------
+sub XwarnSubmitted {
+#
+   my $task = shift;
+   my $text = "Task '$task' has status 'submitted'. You should check manually" .
+       " whether this is correct. If the task started execution after mini-SMS" .
+       " was last terminated, you must correct the status manually. If the task is" .
+       " still active you must wait until it finishes, and then set it to either " .
+       " 'complete' or 'aborted'." .
+       " If it is already finished, you can do the same right now. Check the log file!" .
+       " If there is no log file and the job is not submitted, set it to 'queued'.";
+   my $pressed = $XMW->Dialog(-title => "Uncertain task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'OK' ])->Show;
+}
+# ------------------------------------------------------------------------------
+sub XwarnActive {
+#
+   my $task = shift;
+   my $text = "Task '$task' had status 'active' when mini-SMS last terminated." .
+       " Please check whether this is correct. If the task finished in the mean time," .
+       " this signal is likely to be lost, and you must manually give the task the" .
+       " correct status to continue. Check the log file!";
+   my $pressed = $XMW->Dialog(-title => "Uncertain task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'OK' ])->Show;
 }
 # ------------------------------------------------------------------------------
 sub JfindEdit{
@@ -3464,6 +3585,7 @@ sub Init {
    %VAR_T = ();
    %VAR_V = ();
    %VAR_state = ();
+   %VAR_index = ();
    %REPEAT = ();
 
 # keywords for STatus SiGNiFicance
@@ -3646,23 +3768,39 @@ sub Lrepeat{
    local ($type, $rvar, $rstart, $rend, $rint);
    $_=$Line;
    if ( $REPEAT{$path} ) {ErrMsg(3,"Line $.: more than 1 repeat for node $path");return}
-   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?[0-9]+)\s+([-+]?[0-9]+)(\s+[-+]?[0-9])*/ )
-       {ErrMsg(3,"Line $.: repeat line not understood: repeat $_"); return; }
+   if ( /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d+)?/ ) {
 # extract 4 or 5 words
-   ($type,$rvar,$rstart,$rend,$rint)=split;
+      ($type,$rvar,$rstart,$rend,$rint)=split;
+   } elsif ( /^(string|enumerated)\s+(\w+)\s+([\w\s]+)/ ) {
+      ($type,$rvar,$rtxt)=($1,$2,$3);
+      my @rlist = split(' ',$rtxt);
+      $rstart = $rlist[0];
+      $rend = scalar(@rlist);
+      $rint = join(',',@rlist);
+   } else {
+      ErrMsg(3,"Line $.: repeat line not understood: repeat $_");
+      return;
+   }
 # check if variable name is still free
    if ($VAR_T{"$path:$rvar"} ) {
       ErrMsg(3,"Line $.: variable $path:$rvar already in use");
       return;
    }
    $VAR_V{"$path:$rvar"} = $rstart;
-   if ( $type eq "date" )    {
+   if ( $type eq "date" ) {
       $VAR_T{"$path:$rvar"}="D";
-      if ("$rstart-$rend" !~ /^[0-9]{8}-[0-9]{8}$/)
+      if ("$rstart-$rend" !~ /^\d{8}-\d{8}$/)
         {ErrMsg(3,"Line $.: illegal start or end date: repeat $_"); return; }
+   } elsif ( $type eq "integer" ) {
+      $VAR_T{"$path:$rvar"}="I";
+   } elsif ( $type eq "string" ) {
+      $VAR_T{"$path:$rvar"}="C";  # S already in use
+      $VAR_index{"$path:$rvar"}=0;  # first element
+   } elsif ( $type eq "enumerated" ) {
+      $VAR_T{"$path:$rvar"}="E";
+      $VAR_index{"$path:$rvar"}=0;
    }
-   if ( $type eq "integer" ) { $VAR_T{"$path:$rvar"}="I";}
-   if ( ! $rint ) {$rint = 1; }
+   if ( ! $rint ) { $rint = 1; }
 # fill repeat array
    $REPEAT{$path}="$rvar $rstart $rend $rint";
    Lvarcount( $path, ":$rvar" );
@@ -3852,10 +3990,14 @@ sub readCKPF {
 # propagate status upwards
 	    next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
 	    next if (exists $Manually_submitted{$path});  # this also
+	    next if ($STSGNF[$status] eq 'aborted' and exists $MaxFailed{$path}
+		     and $MaxFailed{$path} > 0);  # and this
 	    my $i = $VarNumber{$path};
 	    do {
 	       $i = $VarParent[$i];
 	       my $path = $VarNumber[$i];
+	       last if ($STSGNF[$status] eq 'aborted' and exists $MaxFailed{$path}
+			and $MaxFailed{$path} > 0);
 	       my $maxstat = 0;
 	       for my $child ( split(' ',$SUBNODES{$path}) ) {
 		  if ($VAR_V{$child} > $maxstat) {
@@ -3950,13 +4092,27 @@ sub Srepeat{
          } elsif ( $NoAdv == 0 ) {
             if ( $VAR_T{$var} eq 'D' ) {  # increment date
                $VAR_V{$var} = newdate($VAR_V{$var}, $rint);
-            } else {
+            } elsif ( $VAR_T{$var} eq I ) {  # increment integer
                $VAR_V{$var} = $VAR_V{$var} + ($rint);
+	    } else {  # increment string or enum
+	       my @a = split(',',$rint);
+	       my $ix = $VAR_index{$var};
+	       $VAR_index{$var}++;
+	       $VAR_V{$var} = $a[($ix+1)%$rend];
             }
          }
-         if ( $VAR_V{$var} > $rend ) {   # this loop is complete
-            $VAR_V{$var} = $rstart;      # reset counter
-         }
+	 if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	    # type string/enum needs special handling
+	    if ( $VAR_index{$var} >= $rend ) {
+	       my @a = split(',',$rint);
+	       $VAR_index{$var} = 0;
+	       $VAR_V{$var} = $a[0];
+	    }
+	 } else {
+	    if ( $VAR_V{$var} > $rend ) {   # this loop is complete
+	       $VAR_V{$var} = $rstart;      # reset counter
+	    }
+	 }
          if ($DEBUG > 4 ) {
             print DBFILE "Srepeat: new counter value $var=$VAR_V{$var}\n";
          }

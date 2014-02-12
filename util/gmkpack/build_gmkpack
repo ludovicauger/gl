@@ -100,7 +100,7 @@ fi
 
 echo Directories/files permissions :
 #    -----------------------------
-DIRS="arch aux conf doc dummy intfb libs licensed link man mpsh norms support util"
+DIRS="arch aux conf doc dummy intfb libs licensed link man mpsh norms support util vimpack*"
 find $DIRS -type f -name "*" -print | xargs chmod 644
 chmod 644 README
 #
@@ -148,9 +148,16 @@ done
 cd ..
 #
 cd util
-for file in $(\ls -1 | egrep -v "(berootpack|behomepack)") ; do
+for file in $(\ls -1 | egrep -v "(berootpack|behomepack|\.pl$)") ; do
   echo util/$file ...
   echo "#!"$SHELL > $GMKWRKDIR/tmpfile
+  sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
+  \cp $GMKWRKDIR/tmpfile $GMKROOT/util/$file
+  \rm $GMKWRKDIR/tmpfile
+done
+for file in $(\ls -1 | grep "\.pl$") ; do
+  echo util/$file ...
+  echo "#!$PERL  -w" > $GMKWRKDIR/tmpfile
   sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
   \cp $GMKWRKDIR/tmpfile $GMKROOT/util/$file
   \rm $GMKWRKDIR/tmpfile
@@ -180,9 +187,19 @@ for file in *.pl ; do
   \cp $GMKWRKDIR/tmpfile $GMKROOT/mpsh/spl/$file
   \rm $GMKWRKDIR/tmpfile
 done
-
 \rm -f $GMKWRKDIR/tmpfile
 cd ../..
+
+echo vimpack ...
+for VERSION in 0 1 ; do
+  cd vimpack.${VERSION}
+  echo "#!$PERL -w" > $GMKWRKDIR/tmpfile
+  sed "1,1 d" vimpack >> $GMKWRKDIR/tmpfile
+  \cp $GMKWRKDIR/tmpfile vimpack
+  \rm $GMKWRKDIR/tmpfile
+  chmod 755 vimpack
+  cd ..
+done
 
 find aux util mpsh/spl -name "*" -print | xargs chmod 755
 

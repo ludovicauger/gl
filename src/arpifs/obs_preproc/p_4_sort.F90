@@ -52,7 +52,7 @@ INTEGER(KIND=JPIM) ::  &
  & IVNM, IPASS, JLEV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -93,4 +93,7 @@ GO TO 210
 !                 ------
 3 CONTINUE
 IF (LHOOK) CALL DR_HOOK('P_4_SORT',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE P_4_SORT

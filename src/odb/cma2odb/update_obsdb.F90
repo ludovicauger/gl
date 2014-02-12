@@ -6,7 +6,7 @@ USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA    , ONLY : JPMXOTP, JPMXUP
-USE yomct0b   , only : LECMWF 
+USE yomct0    , only : LECMWF 
 USE yomdb
 USE odb_module
 USE YOMCMDDR
@@ -15,7 +15,6 @@ USE odbutil   , only : ODB_getval
 USE yomcma    , only : NRESUPD
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
@@ -27,7 +26,6 @@ INTERFACE
 #include "uniquenumdb.h"
 #include "setactivedb.h"
 #include "grid_nearest.h"
-END INTERFACE
 
 character(len=*)  , intent(in)  :: dbname_in, dbname_out
 logical           , intent(out) :: LDtransform
@@ -40,7 +38,7 @@ INTEGER(KIND=JPIM)              :: istart_pool, iend_pool
 INTEGER(KIND=JPIM)              :: len_pred, len_slev, len_mlev, len_body
 INTEGER(KIND=JPIM)              :: info(4)
 REAL(KIND=JPRB)                 :: zinfo(0)
-logical                         :: LLbufrdata_present, LLsimulated_present, LLtransform
+logical                         :: LLsimulated_present, LLtransform
 logical                         :: LLECMA_update_case, LLddr_init, LLmake_tslotindex
 logical                         :: LLhas_errstat, LL_onego
 INTEGER(KIND=JPIM)              :: ibufrtype, isubtype, iobstype, icodetype
@@ -81,29 +79,7 @@ if (LECMWF) then   ! no bufr table at meteo-france
   if (CLENV /= ' ') read(clenv,*) isimulobs
   LLsimulated_present = (isimulobs == 1)
 
-  if (.not.LLsimulated_present) then
-    iret = 0
-    iversion = 0
-    CALL GETDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0, &
-     & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
-
-    LLbufrdata_present = .FALSE.
-    if (iret > 0) then
-      ! Check if the first bufr.len@hdr in any pool is greater than zero ==> BUFR-present
-      LLbufrdata_present = (maxval(ROBSU(1:iret,MLNK_HDR2BUFR(2))) > 0)
-    endif
-
-    CALL PUTDB('BUFRDATA_PRESENCE', iversion, iret, info, 0, ZINFO, 0)
-
-    if (.not. LLbufrdata_present) then
-      if (ODBMP_myproc == 1) write(0,*)'***Warning in UPDATE_OBSDB: BUFR-data not present'
-      LDtransform = .FALSE.
-      IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
-      return
-    else
-      if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: BUFR-data is indeed present'
-    endif
-  else
+  if (LLsimulated_present) then
     if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: Simulated data has been detected'
   endif
 else   
@@ -177,6 +153,7 @@ if (LECMWF) then
       ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
       ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
       ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
+      ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
       ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
       ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
     ENDDO
@@ -254,7 +231,7 @@ enddo
 !*AF
 !************ Should redistribute data on model grid here
 !             before creating other tables
-if (LECMWF .and. force_writable) then
+if (LECMWF .and. force_writable .and. LIFS) then
     call distribute_odb(klog_io, dbname_in, force_writable, &
                       & force_swapout, kandat, kantim, imxupd, -1, -1, knumtsl)
 end if
@@ -392,7 +369,7 @@ do jpool=1,nmypools
    & LLtransform, LLddr_init, LLmake_tslotindex) 
 
 !== check integrity of (some) @LINKs
-  CALL check_linksdb(ihandle, ipoolno, imxupd)
+!!  CALL check_linksdb(ihandle, ipoolno, imxupd)
 
 !== Flush to disk the recent updates
 !!  CALL storedb(ipoolno)
@@ -492,5 +469,7 @@ if (LLECMA_update_case) then
 endif
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE update_obsdb

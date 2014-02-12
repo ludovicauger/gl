@@ -90,7 +90,7 @@ export BL_CPP="/lib/cpp"
 
 export BL_CFLAGS="$include $cflags $debug_flags"
 
-export ARCH=${ARCH:=$(arch)}
+export ARCH=${ARCH:=$(uname -m)}
 
 if [[ X"$ARCH" = X@(ibm_power*|rs6000|RS6K) ]] ; then
    export BL_CC=${BL_CC:=xlc_r}

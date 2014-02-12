@@ -38,8 +38,8 @@ INTEGER(KIND=JPIM), parameter :: datatype = GEN_MSGTYPE
 INTEGER(KIND=JPIM) :: msgtag_send, msgtag_recv, j, rc, info(8)
 INTEGER(KIND=JPIM) :: recv_count, recv_from, recv_tag
 INTEGER(KIND=JPIM) :: nlastrow_local, freerows
-INTEGER(KIND=JPIM) :: ireq(ncols+1), nreq
-INTEGER(KIND=JPIM) :: ireq_zerodata(ncols+1), nreq_zerodata
+INTEGER(KIND=JPIM) :: ireq(1+ncols), nreq
+INTEGER(KIND=JPIM) :: ireq_zerodata(1+ncols), nreq_zerodata
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -239,7 +239,3 @@ END SUBROUTINE
 #endif
 
 #endif
-
-
-
-

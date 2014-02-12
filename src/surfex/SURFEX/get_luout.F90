@@ -41,13 +41,16 @@ USE PARKIND1  ,ONLY : JPRB
 #ifdef LFI
 USE MODI_LFIGET_LUOUT
 #endif
+#ifdef MNH
+USE MODI_MNHGET_LUOUT
+#endif
 !
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling GROUND
 INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !

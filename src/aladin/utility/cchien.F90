@@ -39,18 +39,20 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !       R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
+!       A. Bogatchev 12-04-2013 phasing cy40, YRVAB=>YOMVERT
+!      R. El Khatib 27-Sep-2013 Boyd window in frame
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NIOLEVG   ,NMSMAX   ,NSMAX    ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NMSMAX   ,NSMAX    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  
-USE YEMDIM   , ONLY : NNOEXTZX  ,NNOEXTZY
+USE YOMDIMV  , ONLY : NIOLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOP    , ONLY : VALHIO, VBHIO
-USE YOMGEM   , ONLY : YRVAB
-USE YEMDIM   , ONLY : NBZONY   ,NBZONX   ,NEDOM
+USE YOMOPH   , ONLY : VALHIO, VBHIO
+USE YOMVERT  , ONLY : YRVAB
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM, NBIPINCIX, NBIPINCIY
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
  & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&
  & ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
@@ -71,7 +73,6 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: KINF
 !-----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
-INTEGER(KIND=JPIM) :: IDGLG, IDLON
 INTEGER(KIND=JPIM) :: IMAXLEV, IMAXTRUNC, IMAXGL, IMAXLON
 INTEGER(KIND=JPIM) :: I2NLOP(JPXPAH)
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
@@ -85,9 +86,7 @@ LOGICAL :: LLFACIES
 
 !-----------------------------------------------------------------------------
 
-INTERFACE
 #include "echien.h"
-END INTERFACE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
@@ -141,8 +140,8 @@ Z2SINLA(13) = ELON1
 Z2SINLA(14) = ELAT1
 Z2SINLA(15) = ELON2
 Z2SINLA(16) = ELAT2
-Z2SINLA(17) = 0.0_JPRB
-Z2SINLA(18) = 0.0_JPRB
+Z2SINLA(17) = REAL(NBIPINCIX,KIND=JPRB)
+Z2SINLA(18) = REAL(NBIPINCIY,KIND=JPRB)
 
 ! No subtrucation packing for 2D plane model
 IF ((NDLON <= 4.AND.NMSMAX <= 1).OR.(NDGLG <= 4.AND.NSMAX <= 1))THEN
@@ -157,8 +156,8 @@ I2NLOP(6) = NDGUXG
 ! Some fields are not checked if KINF=-2 (e.g. C/I/E partition)
 IF (KINF > -2) THEN
   I2NLOP(2) = NEDOM
-  I2NLOP(7) = NBZONX
-  I2NLOP(8) = NBZONY
+  I2NLOP(7) = NBZONL
+  I2NLOP(8) = NBZONG
 ENDIF
 
 !        4. Check
@@ -166,10 +165,8 @@ ENDIF
 
 ZEPS=1.E-6_JPRB
 IINF = MAX(KINF,-1)
-IDGLG=NDGLG-NNOEXTZY
-IDLON=NDLON-NNOEXTZX
-CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,IDGLG,IDLON,&
- & I2NLOP,Z2SINLA,NIOLEVG,YRVAB%VP00,VALHIO,VBHIO,IINF,ZEPS,NULOUT)  
+CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,Z2SINLA,&
+ & NIOLEVG,YRVAB%VP00,VALHIO,VBHIO,IINF,ZEPS,NULOUT)  
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)

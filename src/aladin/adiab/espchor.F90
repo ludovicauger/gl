@@ -1,4 +1,4 @@
-SUBROUTINE ESPCHOR(KSTA,KEND,KOFF,&
+SUBROUTINE ESPCHOR(YDLAP,YDLEP,KSTA,KEND,KOFF,&
  & PSPVORG,PSPDIVG,PSPTG,PSPSPDG,PSPSVDG,PSPSNHXG,PSPGFL,PSPSPG,&
  & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,&
  & PSPTNDHD_SPD,PSPTNDHD_SVD,PSPTNDHD_SNHX,PSPTNDHD_GFL)
@@ -20,7 +20,7 @@ SUBROUTINE ESPCHOR(KSTA,KEND,KOFF,&
 !         INPUT:
 !          KSTA         : First column processed
 !          KEND         : Last columns processed
-!          KOFF         : Offset for arrays MVALUE and NVALUE
+!          KOFF         : Offset for arrays YDLEP%MVALUE and NVALUE
 
 !         INOUT:
 !          PSPVORG      : Vorticity columns
@@ -59,19 +59,22 @@ SUBROUTINE ESPCHOR(KSTA,KEND,KOFF,&
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): new sponge; tests on CDCONF in the caller.
+!        A.bogatchev 11-04-2013 - Phasing cy40, coherence with modified modules
+!                                 and renamed namelista and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : LSPT     ,NFLEVG
+USE YOMDIMF  , ONLY : LSPT  
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TDT
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : NPME     ,MVALUE
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YL       ,YI       , &
  & YA       ,YO3
 USE YOMLDDH  , ONLY : LRHDDDH
@@ -82,6 +85,8 @@ USE SPNG_MOD , ONLY : LNSPONGE ,RSPONGF
 
 IMPLICIT NONE
 
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF
@@ -123,9 +128,9 @@ IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 !              --------------------
 
 DO JSP=KSTA,KEND
-  IN=NVALUE(JSP+KOFF)
-  IM=MVALUE(JSP+KOFF)
-  ISP_VEC(JSP)=NPME(IM)+IN
+  IN=YDLAP%NVALUE(JSP+KOFF)
+  IM=YDLEP%MVALUE(JSP+KOFF)
+  ISP_VEC(JSP)=YDLEP%NPME(IM)+IN
   ! ZCOEF=0. for (m,n)=(0,0), 1. otherwise.
   ZCOEF(JSP)=MAX(MIN(REAL(IN,JPRB)+REAL(IM,JPRB),1._JPRB),0._JPRB)
 ENDDO

@@ -4,17 +4,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
-USE yomct0b   , only : LECMWF
+USE yomct0    ,only : LECMWF
 use odb_module
 
 IMPLICIT NONE
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO
 INTEGER(KIND=JPIM), INTENT(IN)  :: KANDAT, KANTIM, KNUMTSL
 INTEGER(KIND=JPIM), INTENT(IN)  :: KTSL(0:KNUMTSL,2)
@@ -110,6 +108,7 @@ DO J=1,IREP
   ROBHDR(J,MDB_TSLOT_AT_INDEX) = ITSLOT(J)
   ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
   ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
+  ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
   ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
 !*AF  write(0,*) 'ROBHDR(J,MDB_TSLOT_AT_INDEX) = ', kpoolno, J, MDB_TSLOT_AT_INDEX, ROBHDR(J,MDB_TSLOT_AT_INDEX) 
 ENDDO
@@ -121,5 +120,7 @@ CALL PUTATDB('@INDEX', -1, INFO, 2) ! Will/must be sorted w.r.t. MDB_TSLOT_AT_IN
 DEALLOCATE(ITSLOT)
 end if
 IF (LHOOK) CALL DR_HOOK('TSLOTINDEX',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE tslotindex

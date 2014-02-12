@@ -36,7 +36,7 @@ SUBROUTINE read_vobs
  REAL :: lat,lon,hgt,sub,sca
  REAL, ALLOCATABLE :: val(:)
 
- CHARACTER(LEN=200) :: fname =' '
+ CHARACTER(LEN=200) :: path,fname =' '
  CHARACTER(LEN= 10) :: ndate =' '
  CHARACTER(LEN= 10), ALLOCATABLE :: invar(:)
 
@@ -76,7 +76,9 @@ SUBROUTINE read_vobs
 
  IF (print_read > 1) WRITE(6,*)'TIME:',cdate,ctime/10000
  WRITE(ndate(1:10),'(I8.8,I2.2)')cdate,ctime/10000
- fname = TRIM(obspath)//'vobs'//ndate
+ path = obspath
+ CALL check_path(cdate,path)
+ fname = TRIM(path)//'vobs'//ndate
 
  i = i + 1
 
@@ -152,6 +154,8 @@ SUBROUTINE read_vobs
           ENDIF
           DO i=1,ninvar
             READ(lunin,*)invar(i),inacc(i)
+            IF ( invar(i)(1:2) == 'TM' ) &
+            invar(i)(1:2) = 'TN'
           ENDDO
        END SELECT
        old_ninvar = ninvar
@@ -277,6 +281,15 @@ SUBROUTINE read_vobs
                obs(stat_i)%o(i)%val(m) = obs(stat_i)%lat
               CASE('HG')
                obs(stat_i)%o(i)%val(m) = obs(stat_i)%hgt
+              CASE('PE12')
+               ! Use PE if PE12 not found
+               mm = find_var(ninvar,invar,varprop(m)%id(1:2))
+               IF ( mm > 0 ) THEN
+                IF ( qca(val(mm),mflag)            .AND. &
+                     qclr(val(mm),varprop(m)%llim) .AND. &
+                     qcur(val(mm),varprop(m)%ulim) )     &
+                obs(stat_i)%o(i)%val(m) = val(mm)
+               ENDIF
               CASE('TTHA','TNHA','TXHA')
                ! Convert to celcius
                mm = find_var(ninvar,invar,varprop(m)%id(1:2))
@@ -294,6 +307,12 @@ SUBROUTINE read_vobs
                     qcur(val(m2),varprop(m)%ulim) )     &
                  obs(stat_i)%o(i)%val(m) =              &
                  val(m2) - val(mm)
+              CASE('NN')
+                IF ( qca(obs(stat_i)%o(i)%val(m),err_ind) ) THEN
+                 ! Translate clould cover to discrete eights
+                 obs(stat_i)%o(i)%val(m) =              &
+                 FLOAT(NINT(obs(stat_i)%o(i)%val(m)))
+                ENDIF
             END SELECT
 
           ENDDO PARVER_LOOP

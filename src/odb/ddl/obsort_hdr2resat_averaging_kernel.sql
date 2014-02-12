@@ -15,8 +15,7 @@ CREATE VIEW obsort_hdr2resat_averaging_kernel AS
   SELECT target, seqno
     FROM index, hdr, sat, resat, body, resat_averaging_kernel
    WHERE (   ($all = 1)
-          OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-          OR ($all = 2 ) )
+          OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
 
 // the following are always true and needed in order to make sure that:

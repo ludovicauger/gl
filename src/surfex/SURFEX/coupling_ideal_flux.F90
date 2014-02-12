@@ -41,6 +41,7 @@ SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING, PTIMEC,                     
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      Modified    09/2012  : J. Escobar , SIZE(PTA) not allowed without-interface , replace by KI
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -67,8 +68,8 @@ IMPLICIT NONE
 !
 !*       0.1   declarations of arguments
 ! 
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
 REAL,                INTENT(IN)  :: PTIMEC    ! cumulated time since beginning of simulation
@@ -90,7 +91,7 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                     
 REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
 !                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
 !                                             !
-CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
@@ -128,21 +129,21 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
-CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 
 !
 !
 !*       0.2   declarations of local variables
 !
-REAL, DIMENSION(SIZE(PTA))  :: ZZ0     ! roughness length
-REAL, DIMENSION(SIZE(PTA))  :: ZLMO    ! Monin-Obuhkov length
-REAL, DIMENSION(SIZE(PTA))  :: ZTHA    ! air potential temperature
-REAL, DIMENSION(SIZE(PTA))  :: ZRVA    ! water vapor mixing ratio
-REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR  ! friction velocity
-REAL, DIMENSION(SIZE(PTA))  :: ZWIND   ! wind
-REAL, DIMENSION(SIZE(PTA))  :: ZQ0     ! surface temperature flux (mK/s)
-REAL, DIMENSION(SIZE(PTA))  :: ZE0     ! surface vapor flux (mkg/kg/s)
-REAL, DIMENSION(SIZE(PTA))  :: ZQA     ! specific humidity (kg/kg)
+REAL, DIMENSION(KI)  :: ZZ0     ! roughness length
+REAL, DIMENSION(KI)  :: ZLMO    ! Monin-Obuhkov length
+REAL, DIMENSION(KI)  :: ZTHA    ! air potential temperature
+REAL, DIMENSION(KI)  :: ZRVA    ! water vapor mixing ratio
+REAL, DIMENSION(KI)  :: ZUSTAR  ! friction velocity
+REAL, DIMENSION(KI)  :: ZWIND   ! wind
+REAL, DIMENSION(KI)  :: ZQ0     ! surface temperature flux (mK/s)
+REAL, DIMENSION(KI)  :: ZE0     ! surface vapor flux (mkg/kg/s)
+REAL, DIMENSION(KI)  :: ZQA     ! specific humidity (kg/kg)
 !
 REAL                        :: ZALPHA  ! interpolation coefficient
 INTEGER                     :: IHOURF  ! number of hours since midnight
@@ -165,7 +166,7 @@ END IF
 !*       2.    COMPUTE TIME
 !              ------------
 !
-CALL TEMP_FORC_DISTS (PTIMEC,NFORCF,XTIMEF,IHOURF,ZALPHA)
+ CALL TEMP_FORC_DISTS (PTIMEC,NFORCF,XTIMEF,IHOURF,ZALPHA)
 !
 !----------------------------------------------------------------------------------
 !
@@ -266,7 +267,7 @@ PSFCO2(:) = XSFCO2(IHOURF) + ( XSFCO2(IHOURF+1)-XSFCO2(IHOURF) )*ZALPHA
 !*       8.    OTHER OUTPUTS (RADIATIVE QUANTITIES) SET TO A CONSTANT VALUE
 !              ------------------------------------
 !
-CALL TEMP_FORC_DISTS (PTIMEC,NFORCT,XTIMET,IHOURT,ZALPHA)
+ CALL TEMP_FORC_DISTS (PTIMEC,NFORCT,XTIMET,IHOURT,ZALPHA)
 !
 PTRAD(:) = XTSRAD(IHOURT) + ( XTSRAD(IHOURT+1)-XTSRAD(IHOURT) )*ZALPHA
 !

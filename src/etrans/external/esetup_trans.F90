@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
- & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY,KNOEXTZX,KNOEXTZY)  
+ & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY,KNOEXTZL,KNOEXTZG)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -16,8 +16,8 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     Explicit arguments : KLOEN,LDSPLIT,LDLINEAR_GRID are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
-!     KDGL  - number of rows in the C+I+E area
-!     KLOEN(:) - number of points on each row in the X direction
+!     KDGL  - number of Gaussian latitudes
+!     KLOEN(:) - number of points on each Gaussian latitude [2*KDGL]
 !     LDSPLIT - true if split latitudes in grid-point space [false]
 !     LDLINEAR_GRID - true if linear grid
 !     KTMAX - truncation order for tendencies?
@@ -25,10 +25,6 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
 !     LDGRIDONLY - true if only grid space is required
-!     KNOEXTZY: Number of rows in the extension zone not represented
-!                in grid-point space (E')
-!     KNOEXTZX: Number of points in X direction, in the extension zone 
-!                not represented in grid-point space (E')
 
 
 !     LDSPLIT describe the distribution among processors of
@@ -60,6 +56,8 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        A.Bogatchev   16-Sep-2010 Phasing cy37
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !        R. El Khatib 02-Mar-2012 Support for mixed multi-resolutions
+!        R. El Khatib 09-Aug-2012 %LAM in GEOM_TYPE
+!        R. El Khatib 14-Jun-2013 LENABLED
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,12 +66,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !ifndef INTERFACE
 
 USE TPM_GEN         ,ONLY : NERR, NOUT, NPRINTLEV, MSETUP0,    &
-     &                      NCUR_RESOL, NDEF_RESOL, NMAX_RESOL
+     &                      NCUR_RESOL, NDEF_RESOL, NMAX_RESOL, LENABLED
 USE TPM_DIM         ,ONLY : R, DIM_RESOL
 USE TPM_DISTR       ,ONLY : D, DISTR_RESOL
 USE TPM_GEOMETRY    ,ONLY : G, GEOM_RESOL
 USE TPM_FIELDS      ,ONLY : FIELDS_RESOL
 USE TPM_FFT         ,ONLY : FFT_RESOL
+USE TPM_FLT         ,ONLY : FLT_RESOL
 
 USE TPMALD_DIM      ,ONLY : RALD, ALDDIM_RESOL
 USE TPMALD_DISTR    ,ONLY : ALDDISTR_RESOL
@@ -110,8 +109,8 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEXWN
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEYWN
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PWEIGHT(:)
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZX
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZY
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZL
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZG
 
 !ifndef INTERFACE
 
@@ -142,6 +141,10 @@ IF(.NOT. ALLOCATED(DIM_RESOL)) THEN
   ALLOCATE(GEOM_RESOL(NMAX_RESOL))
   ALLOCATE(DISTR_RESOL(NMAX_RESOL))
   ALLOCATE(FFT_RESOL(NMAX_RESOL))
+  ALLOCATE(FLT_RESOL(NMAX_RESOL))
+  GEOM_RESOL(:)%LAM=.FALSE.
+  ALLOCATE(LENABLED(NMAX_RESOL))
+  LENABLED(:)=.FALSE.
 ELSE
   NDEF_RESOL = NDEF_RESOL+1
   IF(NDEF_RESOL > NMAX_RESOL) THEN
@@ -172,8 +175,6 @@ G%LREDUCED_GRID = .FALSE.
 G%LINEAR_GRID = .FALSE.
 D%LGRIDONLY = .FALSE.
 D%LSPLIT = .FALSE.
-RALD%NNOEXTZX=0
-RALD%NNOEXTZY=0
 
 ! NON-OPTIONAL ARGUMENTS
 R%NSMAX = KSMAX
@@ -183,26 +184,17 @@ R%NDGL  = KDGL
 RALD%NDGLSUR=KDGL+2
 R%NDLON =KLOEN(1)
 
+! IMPLICIT argument :
+G%LAM = .TRUE.
+
 IF (KDGL <= 0) THEN
   CALL ABORT_TRANS ('ESETUP_TRANS: KDGL IS NOT A POSITIVE NUMBER')
 ENDIF
 
 ! Optional arguments
 
-IF(PRESENT(KNOEXTZY)) THEN
-  RALD%NNOEXTZY=KNOEXTZY
-  IF(KNOEXTZY > 0 .AND. (RALD%NDGUX + RALD%NNOEXTZY) /= R%NDGL) THEN
-    CALL ABORT_TRANS ('ESETUP_TRANS: Inconsistent NDGUX, NNOEXTZY and NDGL')
-  ENDIF
-ENDIF
-IF(PRESENT(KNOEXTZX)) THEN
-  RALD%NNOEXTZX=KNOEXTZX
-  RALD%NDLUX=R%NDLON
-  R%NDLON=R%NDLON+KNOEXTZX
-ENDIF
-
 ALLOCATE(G%NLOEN(R%NDGL))
-IF(LLP2)WRITE(NOUT,9) 'G%NLOEN   ',SIZE(G%NLOEN   ),SHAPE(G%NLOEN   )
+IF(LLP2)WRITE(NOUT,9) 'NLOEN   ',SIZE(G%NLOEN   ),SHAPE(G%NLOEN   )
 
 IF (G%LREDUCED_GRID) THEN
   G%NLOEN(:) = KLOEN(1:R%NDGL)
@@ -249,6 +241,18 @@ IF(PRESENT(LDGRIDONLY)) THEN
   D%LGRIDONLY=LDGRIDONLY
 ENDIF
 
+IF (PRESENT(KNOEXTZL)) THEN
+  R%NNOEXTZL=KNOEXTZL
+ELSE
+  R%NNOEXTZL=0
+ENDIF
+
+IF (PRESENT(KNOEXTZG)) THEN
+  R%NNOEXTZG=KNOEXTZG
+ELSE
+  R%NNOEXTZG=0
+ENDIF
+
 !     Setup resolution dependent structures
 !     -------------------------------------
 
@@ -268,6 +272,10 @@ CALL SUEMP_TRANS
 ! Initialize Fast Fourier Transform package
 CALL SUEFFT
 CALL GSTATS(1802,1)
+
+! Signal the current resolution is active
+LENABLED(NDEF_RESOL)=.TRUE.
+
 IF (LHOOK) CALL DR_HOOK('ESETUP_TRANS',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

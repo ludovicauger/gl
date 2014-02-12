@@ -53,10 +53,10 @@ SUBROUTINE PPLETA(KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,PVAH,P
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPIM     ,JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-USE YOMCVER   , ONLY : LVERTFE
-USE YOMGEM    , ONLY : TVAB     ,YRVAB    ,DEALLO_TVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMVERT  , ONLY : TVAB, YRVAB, DEALLO_TVAB
 
 !     ------------------------------------------------------------------
 

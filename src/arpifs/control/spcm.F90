@@ -1,4 +1,4 @@
-SUBROUTINE SPCM(CDCONF)
+SUBROUTINE SPCM(CDCONF,YDLAP)
 
 !------------------------------------------------------------------------------
 ! SPCM* - Interface to spectral calculations
@@ -12,7 +12,6 @@ SUBROUTINE SPCM(CDCONF)
 !            CDCONF='0': nothing done
 !            CDCONF='A': SI scheme and horizontal diffusion done.
 !            CDCONF='I': SI scheme done; no horizontal diffusion.
-!            CDCONF='P': call to SPOS
 
 ! Externals
 ! ---------
@@ -43,34 +42,39 @@ SUBROUTINE SPCM(CDCONF)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !   K. Yessad (Feb 2012): simplifications for tests and CDCONF.
-!   P. Marguinaud (Nov 2012): Fix unallocated array arguments
+!   01-Nov-2011 N. Wedi :     introduce LGRADSP
+!   R. El Khatib 18-Jul-2012 Fullpos move away
+!   P. Marguinaud (Sep 2012): make ZSPAUXG argument of SPCSI optional 
+!                             to avoid passing a NULL pointer
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR3D     ,LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP   
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : LIMPF    ,LSIDG    ,NSITER   ,NCURRENT_ITER
-USE YOMLAP   , ONLY : MYMS     ,NASM0
-USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
- &                    NSPEC2VF ,MYSETW   ,NPROCM 
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
- &                    SPNHX    ,SPSP     ,SPGFL  
+USE YOMDIM   , ONLY : NSMAX, NSPEC2, NUMP   
+USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMDYNA  , ONLY : LNH_PDVD, LNH_GEOGW
+USE YOMDYNDIFF,ONLY : LGRADSP
+USE YOMDYN   , ONLY : LIMPF, LSIDG, NSITER, NCURRENT_ITER
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMMP0   , ONLY : MYSETN, MYSETW
+USE YOMMP    , ONLY : NPROCM, NPTRMF, NSPSTAF, NPSP, NSPEC2V, NSPEC2VF  
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPSPD, SPSVD, SPNHX, SPSP, &
+ & SPGFL, SPVOR_FLT, SPDIV_FLT
 USE YOMMASS  , ONLY : LMASCOR 
+USE YOMLDDH  , ONLY : LRSIDDH
 USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
  &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
  &                    SPTNDSI_T        ,SPTNDHD_SPD      ,SPTNDHD_SVD  , &
  &                    SPTNDHD_SNHX     ,SPTNDSI_SPD      ,SPTNDSI_SVD
-USE YOMLDDH  , ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 
 !     ------------------------------------------------------------------
 
@@ -105,9 +109,9 @@ REAL(KIND=JPRB) ::  Z, ZHOOK_HANDLE
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
 #include "spnhsi_geogw.intfb.h"
-#include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
+#include "spfilt.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
@@ -121,13 +125,7 @@ ENDIF
 
 ISPEC2V=MAX(NSPEC2V,NSPEC2VF)
 
-IF (CDCONF == 'P') THEN
-
-  ! * FILTERING OF FULL-POS SPECTRAL FIELDS.
-
-  CALL SPOS
-
-ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
+IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
  IF (LR3D) THEN
 
@@ -137,7 +135,7 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
   LLDO=(MYSETW == NPROCM(0).AND.(NPSP==1))
   LLMASCOR=LMASCOR.AND.(CDCONF == 'A'.OR.CDCONF == 'I').AND.LLDO.AND.(NCURRENT_ITER==NSITER)
-  IF( LLMASCOR ) CALL SPCMASCOR
+  IF( LLMASCOR ) CALL SPCMASCOR(YDLAP)
 
   ! * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
   LLDOSI=(CDCONF == 'A'.OR.CDCONF == 'I')
@@ -175,8 +173,8 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       CALL GSTATS(1022,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
       DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        ISTA=NASM0(IM)
+        IM=YDLAP%MYMS(JMLOC)
+        ISTA=YDLAP%NASM0(IM)
         IEND=ISTA+2*(NSMAX+1-IM)-1
         CALL SPCIMPFINIT(IM,ISTA,IEND,SPVOR,ZSPAUX)  
       ENDDO
@@ -210,28 +208,30 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       !     - Each zonal wave number has to be treated separately
 
       CALL GSTATS(1023,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
       DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-        IM=MYMS(JMLOC)
+        IM=YDLAP%MYMS(JMLOC)
         ISTA=NSPSTAF(IM)
         IEND=ISTA+2*(NSMAX+1-IM)-1
         IF (LNHDYN) THEN
           IF (LNH_PDVD) THEN
-            CALL SPNHSI(IM,JMLOC,ISTA,IEND,LLONEM,&
+            CALL SPNHSI(YDLAP,IM,JMLOC,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
           ELSEIF (LNH_GEOGW) THEN
-            CALL SPNHSI_GEOGW(IM,JMLOC,ISTA,IEND,LLONEM,&
+            CALL SPNHSI_GEOGW(YDLAP,IM,JMLOC,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
-        ELSEIF (LIMPF) THEN
-          CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
-              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
-              & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)
         ELSE
-          CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
-           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
-           & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
+          IF (LIMPF) THEN
+            CALL SPCSI(YDLAP,IM,JMLOC,ISTA,IEND,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG,PSPAUXG=ZSPAUXG)  
+          ELSE
+            CALL SPCSI(YDLAP,IM,JMLOC,ISTA,IEND,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
+          ENDIF
         ENDIF
       ENDDO
 !$OMP END PARALLEL DO
@@ -246,21 +246,23 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
         IMLOC=-999
         IF (LNHDYN) THEN
           IF (LNH_PDVD) THEN
-            CALL SPNHSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
+            CALL SPNHSI(YDLAP,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
           ELSEIF (LNH_GEOGW) THEN
-            CALL SPNHSI_GEOGW(IM,IMLOC,1,NSPEC2V,LLONEM,&
+            CALL SPNHSI_GEOGW(YDLAP,IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
-        ELSEIF (LIMPF) THEN
-          CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
-           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
-           & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)
         ELSE
-          CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
-           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
-           & ZSPTNDSI_DIVG,ZSPTNDSI_TG)
+          IF (LIMPF) THEN
+            CALL SPCSI(YDLAP,IM,IMLOC,1,NSPEC2V,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG,PSPAUXG=ZSPAUXG)
+          ELSE
+            CALL SPCSI(YDLAP,IM,IMLOC,1,NSPEC2V,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)
+          ENDIF
         ENDIF
       ENDIF
 
@@ -294,12 +296,12 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       CALL GSTATS(1024,0)
       IF (LRSIDDH) SPTNDSI_VOR(:,:)=SPTNDSI_VOR(:,:)-SPVOR(:,:)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        ISTA=NASM0(IM)
-        IEND=ISTA+2*(NSMAX+1-IM)-1
-        CALL SPCIMPFPOST(IM,ISTA,IEND,SPDIV,SPVOR)  
-      ENDDO
+        DO JMLOC=1,NUMP
+          IM=YDLAP%MYMS(JMLOC)
+          ISTA=YDLAP%NASM0(IM)
+          IEND=ISTA+2*(NSMAX+1-IM)-1
+          CALL SPCIMPFPOST(IM,ISTA,IEND,SPDIV,SPVOR)  
+        ENDDO
 !$OMP END PARALLEL DO
       IF (LRSIDDH) SPTNDSI_VOR(:,:)=SPTNDSI_VOR(:,:)+SPVOR(:,:)
       CALL GSTATS(1024,1)
@@ -330,7 +332,12 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
   IF (LLDOHD .AND. NSPEC2 > 0) THEN
 
-    CALL SPCHOR(1,NSPEC2,SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPNHX, &
+    IF( LGRADSP ) THEN
+      CALL SPFILT(YDLAP,1,NSPEC2,SPVOR_FLT,SPDIV_FLT)
+    ENDIF
+
+    CALL SPCHOR(1,NSPEC2,YDLAP, &
+     & SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPNHX, &
      & SPGFL,SPSP,SPTNDHD_VOR,SPTNDHD_DIV,SPTNDHD_T, &
      & SPTNDHD_SPD,SPTNDHD_SVD,SPTNDHD_SNHX,SPTNDHD_GFL)
     

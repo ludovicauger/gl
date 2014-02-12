@@ -1,8 +1,7 @@
 !+ Initialize fast radiative transfer model.
 !
 Subroutine RTTVI(                                                             &
-     & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,               &
-     & kpnav, kpnsav, kpnssv, kpncv,                                          &
+     & knproc,kmyproc, kerr,                                                  &
      & nrttovid, linterp, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
@@ -70,6 +69,7 @@ Subroutine RTTVI(                                                             &
   !        07/01/2011 T.Wilhelmsson - Distributed file IO for RTTOV-10
   !        08/03/2011  N. Bormann   - RTTOV-10
   !        21/07/2011  N. Bormann   - Correct single-processor case
+  !        20/07/2011  Update IFS/RTTOV interface (N. Bormann)
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -82,28 +82,7 @@ Subroutine RTTVI(                                                             &
   Use MOD_CPARAM, Only : &
        ! Imported Paramters:
        & jpnsat ,     &! Total max sats to be used
-       & jplev  ,     &! No. of pressure levels
-       & jpnav  ,     &! No. of profile variables
-       & jpnsav ,     &! No. of surface air variables
-       & jpnssv ,     &! No. of skin variables
-       & jpncv  ,     &! No. of cloud variables
-       & jppf   ,     &! Max no. profiles
-       & jpch   ,     &! Max. no. of tovs channels
-       & jpchus ,     &! Max. no. of channels used tovs
-       & jpchpf ,     &! Max no. of profs * chans used
-       & nulout ,     &! unit for error messages
-       & coef   ,     &
-       ! Imported Scalar Variables with intent (in):
-       & njpnsat  ,   &! Total max sats to be used
-       & njplev   ,   &! No. of pressure levels
-       & njpnav   ,   &! No. of profile variables
-       & njpnsav  ,   &! No. of surface air variables
-       & njpnssv  ,   &! No. of skin variables
-       & njpncv   ,   &! No. of cloud variables
-       & njppf    ,   &! Max no. profiles
-       & njpch    ,   &! Max. no. of tovs channels 
-       & njpchus  ,   &! Max. no. of channels used tovs
-       & njpchpf       ! Max no. of profs * chans used
+       & coef   
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #ifdef NECSX
@@ -169,16 +148,6 @@ use rttov_options_default_mod
   ! ............. for each RTTOVid
   Integer(Kind=jpim), Intent(inout) :: numchans(nrttovid)  ! Number of channels initialised
   !
-  ! Scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent(out) :: kppf   ! max no. profiles processed in parallel
-  Integer(Kind=jpim), Intent(out) :: kpnsat ! max no. of satellites
-  Integer(Kind=jpim), Intent(out) :: kplev  ! no of rt levels
-  Integer(Kind=jpim), Intent(out) :: kpch   ! max no. of channels  
-  Integer(Kind=jpim), Intent(out) :: kpchus ! max no. of channels used 
-  Integer(Kind=jpim), Intent(in)  :: kpnav  ! max no of profile variables 
-  Integer(Kind=jpim), Intent(out) :: kpnsav ! max no of surface variables 
-  Integer(Kind=jpim), Intent(out) :: kpnssv ! max no of skin variables 
-  Integer(Kind=jpim), Intent(out) :: kpncv  ! max no of cloud variables 
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim), Intent(out) :: kerr(nrttovid) ! error flag, returns kerr /= 0 if error
@@ -194,7 +163,6 @@ use rttov_options_default_mod
 
   ! Local scalars:
   Integer(Kind=jpim) :: msat                 ! indice for RTTOV ids
-  Integer(Kind=jpim) :: ref_ind              ! reference index for min/max 
 
   type(rttov_options) :: opts                ! RTTOV options
 
@@ -227,27 +195,6 @@ use rttov_options_default_mod
 
   iofld=0
   kerr   = 0
-  kppf   = jppf
-  kpnsat = jpnsat
-  kplev  = jplev
-  kpch   = jpch
-  kpchus = jpchus
-!rje  kpnav  = jpnav
-  kpnsav = jpnsav
-  kpnssv = jpnssv
-  kpncv  = jpncv
-  !
-  njpnsat = jpnsat
-  njplev  = jplev
-!rje  njpnav  = jpnav
-  njpnav  = kpnav
-  njpnsav = jpnsav
-  njpnssv = jpnssv
-  njpncv  = jpncv
-  njppf   = jppf
-  njpch   = jpch
-  njpchus = jpchus
-  njpchpf = jpchpf
 
   ! Error Handling setup routine
   call rttov_errorhandling(NULERR, -1)
@@ -267,20 +214,11 @@ use rttov_options_default_mod
      THROW(.true.)
   End If
   
-  If (.Not. linterp .And. nlev /= jplev) Then
-     WRITE(NULERR, *) 'ERROR in RTTVI: IFS expects wrong number of RT-levels'
-     WRITE(NULERR, *) '  nlev = ',nlev
-     WRITE(NULERR, *) '  jplev = ',jplev
-     kerr=-4
-     THROW(.true.)
-  End If
-
   !
   !*    1.2  Set up satellite-specific data for tovs/meteosat/goes
   !
   !      Reading the file on one specific PEs
   !
-  ref_ind = 0
   Do msat = 1, nrttovid
    if (satcoef(msat) .ne. -9 )then
      in_inst(1)  = platform(msat)
@@ -364,13 +302,10 @@ use rttov_options_default_mod
 
      THROW(kerr(msat) /= 0)
 
-     If (ref_ind == 0) ref_ind = msat
-
-     If( .Not. linterp .And. jplev /= coef(msat) % coef % nlevels ) Then
+     If( .Not. linterp .And. nlev /= coef(msat) % coef % nlevels ) Then
         WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
-        WRITE(NULERR, *) ' with a level number other than ',jplev
+        WRITE(NULERR, *) ' with a level number other than ',nlev
         WRITE(NULERR, *) ' if the IFS-interpolation is used.'
-        WRITE(NULERR, *) ' JPLEV =',jplev
         WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % coef % nlevels
         WRITE(NULERR, *) ' coef % id_platform',coef(msat) % coef % id_platform
         WRITE(NULERR, *) ' coef % id_sat',coef(msat) % coef % id_sat
@@ -385,7 +320,7 @@ use rttov_options_default_mod
        Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
      End If
 
-     ! If the internal RTTOV-internal interpolation is used, the RT integration
+     ! If the internal RTTOV interpolation is used, the RT integration
      ! is performed on IFS model levels. Work out here how many RTTOV levels are
      ! above the IFS model top. The profile used inside RTTOV will be extended
      ! in rttov_ec by this number of levels, with values taken from the RTTOV 
@@ -418,16 +353,11 @@ use rttov_options_default_mod
 
   Do msat = 1, nrttovid
     If (satcoef(msat) .ne. -9) then
-      If( coef(msat) % coef % nlevels == jplev)then
-        preslev(1:jplev) = coef(msat) % coef % ref_prfl_p(1:jplev)*100._JPRB    ! (Pa)
+      If( coef(msat) % coef % nlevels == nlev)then
+        preslev(1:nlev) = coef(msat) % coef % ref_prfl_p(1:nlev)*100._JPRB    ! (Pa)
       Endif
     Endif
   End Do
-  If (ref_ind == 0) Then
-     kerr = -2
-     Write(nulout,*) 'rttvi: reference profiles index zero'
-     THROW(.true.)
-  Endif
   !
   !
   !

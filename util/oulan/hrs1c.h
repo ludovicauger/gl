@@ -80,7 +80,7 @@
 !                      10^6 x (nochannel central wavenumber)
 !                      10^6 x (nochannel constant 1)
 !                      10^6 x (nochannel constant 2)
-!                  (scaling factor for wavenumber changes to 10^5         
+!                  (scaling factor for wavenumber changes to 10^5
 !                   for channels 13-19 inclusive)
       integer*4    hrs1c_h_20solfiltirrad
 !                  10^6 x (albedo-radiance ch20 solar filtered irradiance,W/m2)
@@ -90,14 +90,14 @@
 !
       integer*4 hrs1c_hd(array_size_h1c)
       equivalence(hrs1c_hd(1),hrs1c_h_site)
-      common /hrs1chd/ hrs1c_h_site, hrs1c_h_cfill1, hrs1c_h_1bsite,
-     & hrs1c_h_cfill2, hrs1c_h_versnb, hrs1c_h_versyr, hrs1c_h_versdy,
-     & hrs1c_h_hdrcnt, hrs1c_h_satid, hrs1c_h_instrument, hrs1c_h_satht,
-     & hrs1c_h_period, hrs1c_h_startorbit, hrs1c_h_startdatayr,
-     & hrs1c_h_startdatady, hrs1c_h_startdatatime, hrs1c_h_endorbit,
-     & hrs1c_h_enddatayr, hrs1c_h_enddatady, hrs1c_h_enddatatime,
-     & hrs1c_h_scnlin, hrs1c_h_misscnlin, hrs1c_h_spare,
-     & hrs1c_h_tempradcnv, hrs1c_h_20solfiltirrad,
+      common /hrs1chd/ hrs1c_h_site, hrs1c_h_cfill1, hrs1c_h_1bsite,    &
+     & hrs1c_h_cfill2, hrs1c_h_versnb, hrs1c_h_versyr, hrs1c_h_versdy,  &
+     & hrs1c_h_hdrcnt, hrs1c_h_satid, hrs1c_h_instrument, hrs1c_h_satht,&
+     & hrs1c_h_period, hrs1c_h_startorbit, hrs1c_h_startdatayr,         &
+     & hrs1c_h_startdatady, hrs1c_h_startdatatime, hrs1c_h_endorbit,    &
+     & hrs1c_h_enddatayr, hrs1c_h_enddatady, hrs1c_h_enddatatime,       &
+     & hrs1c_h_scnlin, hrs1c_h_misscnlin, hrs1c_h_spare,                &
+     & hrs1c_h_tempradcnv, hrs1c_h_20solfiltirrad,                      &
      & hrs1c_h_20equifiltwidth, hrs1c_h_filler
 !
 !##############################################################################
@@ -203,7 +203,7 @@
 !                  bit 29-21: spare   <zero fill>
 !                  bit 20-1: bit n set to 1 if brightness temperature in
 !                            channel n is physically unreasonable or has
-!                            not been calculated due to calibration  
+!                            not been calculated due to calibration
 !                            problems.
 !                  bit 0:    set if all channels missing
 
@@ -211,9 +211,9 @@
 
       integer*4 hrs1c_dt(array_size_h1c)
       equivalence(hrs1c_dt(1),hrs1c_scnlin)
-      common /hrs1cdt/ hrs1c_scnlin, hrs1c_scnlinyr, hrs1c_scnlindy,
-     & hrs1c_scnlintime, hrs1c_mjfrcnt, hrs1c_qualind, hrs1c_scanqual,
-     & hrs1c_chanqual, hrs1c_instrtemp, hrs1c_spare1,hrs1c_latlon,
-     & hrs1c_angles, hrs1c_scalti, hrs1c_spare2, hrs1c_btemps,
+      common /hrs1cdt/ hrs1c_scnlin, hrs1c_scnlinyr, hrs1c_scnlindy,    &
+     & hrs1c_scnlintime, hrs1c_mjfrcnt, hrs1c_qualind, hrs1c_scanqual,  &
+     & hrs1c_chanqual, hrs1c_instrtemp, hrs1c_spare1,hrs1c_latlon,      &
+     & hrs1c_angles, hrs1c_scalti, hrs1c_spare2, hrs1c_btemps,          &
      & hrs1c_dataqual, hrs1c_filler
 !-

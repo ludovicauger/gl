@@ -43,7 +43,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOT
 INTEGER(KIND=JPIM) :: ISLOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 !     ------------------------------------------------------------------
 
 !        1.       FIRST DDR.

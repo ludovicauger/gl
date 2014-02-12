@@ -105,8 +105,8 @@ INTEGER(KIND=JPIM), DIMENSION(1) :: IKS1
 REAL(KIND=JPRB), DIMENSION(KLEV) :: ZRX
 
 #include "abor1.intfb.h"
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 
 !-----------------------------------------------------------------------
 

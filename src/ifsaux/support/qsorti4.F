@@ -1,10 +1,17 @@
 ! Sort character strings
       SUBROUTINE QSORTI4 (N,ORD,A)
-      IMPLICIT INTEGER (A-Z)
+      USE PARKIND1, ONLY : JPIM, JPRB
+!      IMPLICIT INTEGER (A-Z)
+      IMPLICIT NONE
 
-      INTEGER(KIND=4) A(N)
-      DIMENSION ORD(N),POPLST(2,20)
-      INTEGER(KIND=4) X,XX,Z,ZZ,Y
+      INTEGER(KIND=4) :: N
+      INTEGER(KIND=4) :: A(N)
+      INTEGER(KIND=4) :: ORD(N)
+      INTEGER(KIND=4) :: X,XX,Z,ZZ,Y
+
+      INTEGER(KIND=JPIM) :: I,IP,IQ,IX,IZ,L,L1,NDEEP,P
+      INTEGER(KIND=JPIM) :: POPLST(2,20)
+      INTEGER(KIND=JPIM) :: Q,U,U1,YP
 
       NDEEP=0
       U1=N
@@ -100,4 +107,4 @@
       NDEEP=NDEEP-1
       GO TO 18
 
-      END
+      ENDSUBROUTINE QSORTI4

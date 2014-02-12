@@ -11,32 +11,12 @@ MODULE grib_api_list
 
  IMPLICIT NONE
 
- ! GRIB_API search settings
- INTEGER, PARAMETER :: nie  = 8 ! Number of index entries
- INTEGER, PARAMETER :: clen = 100
-
- ! List of keys to index over
- CHARACTER(LEN=clen), PARAMETER :: &
- cin(nie) = (/'editionNumber',     &
-              'dataDate     ',     &
-              'dataTime     ',     &
-              'startStep    ',     &
-              'endStep      ',     &
-              'typeOfLevel  ',     &
-              'shortName    ',     &
-              'level        '/)
-
- ! Type 
- ! 1 Integer
- ! 2 Character
- INTEGER, PARAMETER :: tin(nie)  = (/1,1,1,1,1,2,2,1/)
-
-
  SAVE
 
  INTEGER(KIND=jpim), PARAMETER :: maxfiles = 10
 
- INTEGER :: nhead = 0
+ INTEGER :: nhead = 0      ! Number of glist headers allocated
+ INTEGER :: memid = -1     ! Handle index for the memory storage
  INTEGER :: glist_maxkey
 
  TYPE (grib_api_head), TARGET :: glist(maxfiles)
@@ -45,6 +25,11 @@ MODULE grib_api_list
  LOGICAL :: lgribprint   = .TRUE.
  LOGICAL :: lmakemean    = .FALSE.
  LOGICAL :: do_set_ksec  = .TRUE.
+
+ ! Table 4 conventions and conversion units
+
+ INTEGER(KIND=jpim) :: &
+ unit_of_time(0:15) = (/ 1,60,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,15,30,-1/)
 
  CONTAINS
 
@@ -85,7 +70,7 @@ MODULE grib_api_list
  !------------------------------------------------
  !
 
- SUBROUTINE soft_check_key_name(k,g,n)
+ SUBROUTINE soft_check_key_name(k,g,n,f)
 
     IMPLICIT NONE
 
@@ -93,13 +78,21 @@ MODULE grib_api_list
     INTEGER(KIND=jpim), INTENT(IN   ) :: n
     TYPE(grib_api_key), INTENT(IN   ) :: g(glist_maxkey)
     TYPE(grib_api_key), INTENT(INOUT) :: k
+    LOGICAL, OPTIONAL,  INTENT(IN)    :: f
 
     ! Local
     INTEGER(KIND=jpim) :: i,nnn,nbit
-    LOGICAL            :: found,lwrite
+    LOGICAL            :: found,lwrite,lf
     CHARACTER(LEN=16)  :: cname
+    CHARACTER(LEN=30)  :: c
 
     !--------------------------------------------
+
+    IF ( PRESENT(f) ) THEN
+     lf = f
+    ELSE
+     lf = .FALSE.
+    ENDIF
 
     ! Set and store data
     k%pos  = -1
@@ -126,13 +119,19 @@ MODULE grib_api_list
 
     ENDDO CHECK
 
+    IF ( lf .AND. k%pos == -1 ) THEN
+     c='Not Found '//TRIM(k%faname)//' '
+     CALL print_grib_api_key(c,k)
+     CALL abort
+    ENDIF
+
     RETURN
 
  END SUBROUTINE soft_check_key_name
  !
  !------------------------------------------------
  !
- SUBROUTINE soft_check_key(k,g,n)
+ SUBROUTINE soft_check_key(k,g,n,f)
 
     IMPLICIT NONE
 
@@ -140,13 +139,20 @@ MODULE grib_api_list
     INTEGER(KIND=jpim), INTENT(IN   ) :: n
     TYPE(grib_api_key), INTENT(IN   ) :: g(glist_maxkey)
     TYPE(grib_api_key), INTENT(INOUT) :: k
+    LOGICAL, OPTIONAL,  INTENT(IN)    :: f
 
     ! Local
     INTEGER(KIND=jpim) :: i,nnn,nbit
-    LOGICAL            :: found,lwrite
+    LOGICAL            :: found,lwrite,lf
     CHARACTER(LEN=16)  :: cname
 
     !--------------------------------------------
+
+    IF ( PRESENT(f) ) THEN
+     lf = f
+    ELSE
+     lf = .FALSE.
+    ENDIF
 
     ! Set and store data
     k%pos  = -1
@@ -155,12 +161,14 @@ MODULE grib_api_list
     lwrite = k%lwrite
     nbit   = k%nbit
 
-    IF ( k%shortname == 'unknown' ) THEN
+    IF ( k%shortname == 'unknown' .OR. &
+         k%shortname == '#' ) THEN
 
      CHECK_PID : DO i=1,n
 
       found = (                           &
       k%levtype   == g(i)%levtype  .AND.  &
+      k%tri       == g(i)%tri      .AND.  &
       k%pid       == g(i)%pid      .AND.  &
       k%level     == g(i)%level )
 
@@ -185,6 +193,7 @@ MODULE grib_api_list
 
       found = (                            &
       k%levtype   == g(i)%levtype   .AND.  &
+      k%tri       == g(i)%tri       .AND.  &
       k%shortname == g(i)%shortname .AND.  &
       k%level     == g(i)%level )
 
@@ -203,6 +212,11 @@ MODULE grib_api_list
 
      ENDDO CHECK_NAME
 
+    ENDIF
+
+    IF ( lf .AND. k%pos == -1 ) THEN
+      CALL print_grib_api_key('Not found:',k)
+      CALL abort
     ENDIF
 
     RETURN

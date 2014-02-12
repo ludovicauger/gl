@@ -1,10 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif 
 SUBROUTINE SRTM_KGB26
 
 !     Originally by J.Delamere, Atmospheric & Environmental Research.
@@ -15,10 +8,9 @@ SUBROUTINE SRTM_KGB26
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOESRTA26, ONLY : SFLUXREF, RAYL 
+USE PARKIND1  , ONLY : JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOESRTA26 , ONLY : SFLUXREF, RAYL 
 
 !     ------------------------------------------------------------------
 

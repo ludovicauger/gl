@@ -32,12 +32,15 @@ SUBROUTINE SUELLJK(KULOUT)
 !     --------------
 !        Original :    01-Apr-2004
 !        K. Yessad (Jan 2010): remove useless variables.
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM    ,ONLY : NFLSUR   ,NSPEC2   ,NMSMAX   ,NFD2D    ,NS3D
+USE YOMDIM    ,ONLY : NSPEC2   ,NMSMAX
+USE YOMDIMF  , ONLY : NFD2D    ,NS3D
+USE YOMDIMV  , ONLY : NFLSUR
 USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
  & VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP
 

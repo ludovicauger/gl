@@ -39,16 +39,22 @@ SUBROUTINE ETRANSDIR_MDL(CDCONF)
 !        R. Brozkova Jul-2005 VDAUX structure => standard GMV structures:
 !                             cleaning the specific VDAUX structure
 !        K. Yessad (Aug 2009): cleaning
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NFTHER ,NSPEC2 , NPROMA , NFLSUR,NFLEVL
-USE YOMMP     ,ONLY : NBSETLEV,NBSETSP,MYSETV
-USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3,SPUB      ,SPVB
+USE YOMDIM    ,ONLY : NSPEC2 , NPROMA
+USE YOMDIMF   ,ONLY : NFTHER
+USE YOMDIMV   ,ONLY : NFLEVL ,NFLSUR
+USE YOMMP     ,ONLY : NBSETLEV,NBSETSP
+USE YOMMP0    ,ONLY : MYSETV
+USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3,&
+       &SPUB      ,SPVB   ,SPVOR_FLT,SPDIV_FLT,  SPUB_FLT, SPVB_FLT
 USE YOMGFL    ,ONLY : GFLT1
 USE YOM_YGFL  ,ONLY : YGFL
-USE YOMGMV    ,ONLY : GMVT1,GMVT1S,YT1
+USE YOMGMV    ,ONLY : GMV,GMVT1,GMVT1S,YT0,YT1
+USE YOMDYNDIFF  , ONLY : LGRADSP
 
 !     ------------------------------------------------------------------
 
@@ -67,9 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "euvgeovd.intfb.h"
@@ -116,6 +120,14 @@ IF(LLG.OR.LLU) THEN
      & PGP3A=GMVT1(:,:,1:IDIMT1,:))  
   ENDIF
 ELSEIF(YT1%NDIM>2) THEN
+
+  IF( LGRADSP ) THEN
+    CALL EDIR_TRANS(PSPVOR=SPVOR_FLT,PSPDIV=SPDIV_FLT, &
+     & KVSETUV=NBSETLEV,KPROMA=NPROMA,&
+     & PGPUV=GMV(:,:,YT0%MSGRTL:YT0%MSGRTM,:),&
+     & PMEANU=SPUB_FLT,PMEANV=SPVB_FLT)
+  ENDIF
+
 ! Normal configuration (u,v grid-point to vor,div spectral)
   IF(YGFL%NUMSPFLDS1>0) THEN
     CALL EDIR_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPSC2=ZSP(1:IST,:),PSPSC3A=SPHV,&
@@ -133,6 +145,11 @@ ELSEIF(YT1%NDIM>2) THEN
      & PGP3A=GMVT1(:,:,3:IDIMT1,:),PMEANU=SPUB,PMEANV=SPVB)
   ENDIF
 ELSE
+  IF( LGRADSP ) THEN
+    CALL EDIR_TRANS(PSPVOR=SPVOR_FLT,PSPDIV=SPDIV_FLT,KVSETUV=NBSETLEV,&
+     & KPROMA=NPROMA,PGPUV=GMV(:,:,YT0%MSGRTL:YT0%MSGRTM,:),&
+     & PMEANU=SPUB_FLT,PMEANV=SPVB_FLT)
+  ENDIF
 ! Normal configuration (u,v grid-point to vor,div spectral)
   IF(YGFL%NUMSPFLDS1>0) THEN
     CALL EDIR_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPSC2=ZSP(1:IST,:),&

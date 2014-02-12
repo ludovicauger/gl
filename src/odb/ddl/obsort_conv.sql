@@ -18,9 +18,7 @@ CREATE VIEW obsort_conv AS
    WHERE conv.len > 0
      AND conv.len == hdr.len
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 ) )
-     AND obstype IN (1,2,4,5,6) // groupid = 17
+	  OR ($all = 0 AND report_status.active = 1) )
+     AND ( groupid = 17 OR obstype IN ($synop,$airep,$dribu,$temp,$pilot) ) //IFS OR AAA-H
      AND  paral($pe, target)
 ;
-

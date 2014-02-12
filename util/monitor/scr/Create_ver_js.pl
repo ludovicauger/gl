@@ -22,7 +22,8 @@
 
  # Experiment
 
- my @exp=split(' ',$ENV{EXP});
+ $exp = $ENV{DISPLAY_EXP} or $exp = $ENV{EXP} ;
+ my @exp=split(' ',$exp);
  $nexp = scalar(@exp) ;
  $expname ='\''.join('\',\'',@exp).'\'';
  $nlev = 0 ; 
@@ -38,8 +39,17 @@
 
  # Time handling
  $period_type = $ENV{PERIOD_TYPE}; 
- @period_v = ('','\'00000000\'','\'gen_date\',\'00YYYYMM\',\'00'.$ENV{EDATE}.'\',\'00'.$ENV{IDATE}.'\'');
- @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$ENV{EDATE}.'\',\''.$ENV{IDATE}.'\'');
+ $period_freq = $ENV{PERIOD_FREQ} or $period_freq = 1 ;
+ @period_v = ('','\'00000000\'',
+              '\'gen_date\',\'00YYYYMM\',\'00'.$ENV{EDATE}.'\',\'00'.$ENV{IDATE}.'\'',
+              '\'month_num\',1,'.12/$period_freq.',1,7') ;
+ if ( $period_freq eq 3 ) {
+   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$ENV{EDATE}.'\',\''.$ENV{IDATE}.'\'',
+              '\'season_txt\',1,'.12/$period_freq.',1') ;
+ } else {
+   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$ENV{EDATE}.'\',\''.$ENV{IDATE}.'\'',
+              '\'month_txt\',1,'.12/$period_freq.','.$period_freq) ;
+ } 
 
  # Stations
  if ( $ENV{STNLIST_PLOT} ne -1 ) {
@@ -216,19 +226,32 @@ sub map {
  my @mp  = ();
  my @mpt = ();
 
+ if ( exists $selectionloop{'MAP'}{'PLOT_MABE_MAP'} ) {
+  if ( $selectionloop{'MAP'}{'PLOT_MABE_MAP'} eq 'T' ) {
+    @mp  = (@mp ,'a'   );
+    @mpt = (@mpt,'Mae');
+  } ;
+ } ;
+
  if ( exists $selectionloop{'MAP'}{'PLOT_BIAS_MAP'} ) {
+  if ( $selectionloop{'MAP'}{'PLOT_BIAS_MAP'} eq 'T' ) {
     @mp  = (@mp ,'b'   );
     @mpt = (@mpt,'Bias');
+  } ;
  } ;
 
  if ( exists $selectionloop{'MAP'}{'PLOT_RMSE_MAP'} ) {
+  if ( $selectionloop{'MAP'}{'PLOT_RMSE_MAP'} eq 'T' ) {
     @mp  = (@mp ,'r'   );
     @mpt = (@mpt,'Rmse');
+  } ;
  } ;
 
  if ( exists $selectionloop{'MAP'}{'PLOT_STDV_MAP'} ) {
+  if ( $selectionloop{'MAP'}{'PLOT_STDV_MAP'} eq 'T' ) {
     @mp  = (@mp ,'s'   );
     @mpt = (@mpt,'Stdv');
+  } ;
  } ;
 
  $mp  ='\''.join('\',\'',@mp ).'\'';

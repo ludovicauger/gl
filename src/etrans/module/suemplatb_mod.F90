@@ -17,10 +17,9 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
 !                                      (may be different from NDGSAG)
-!                          KDGL       -last  latitude in grid-point space
+!                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KLOENG     -actual number of longitudes per latitude.
-!                                       in grid-point space
 !                          LDSPLIT    -true for latitudes shared between sets
 !                          KDGUX      -last latitude for meaningful computations
 !                                      (suggested to pass NDGUX in gp-space, NDGL in Fourier space
@@ -85,8 +84,8 @@ INTEGER(KIND=JPIM),INTENT(OUT)  :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KRESTM
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KINDIC(KPROCA)
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KLAST(KPROCA)
-INTEGER(KIND=JPIM),INTENT(OUT)  :: KPROCAGP(KPROCA)
-REAL(KIND=JPRB),INTENT(OUT)     :: PMEDIAP
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPROCAGP(KPROCA)
+REAL(KIND=JPRB),INTENT(IN)     :: PMEDIAP
 
 INTEGER(KIND=JPIM) :: IPP1(KPROCA),ILAST1(KPROCA)
 INTEGER(KIND=JPIM) :: IPP(KPROCA)

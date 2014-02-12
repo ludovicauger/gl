@@ -70,7 +70,7 @@ ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 #
 
 export DR_HOOK=1
-$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 
 NODEFILE="NODE.001_01"

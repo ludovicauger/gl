@@ -32,6 +32,7 @@ SAVE
 !     LMKCMARPLO  L  RUN MAKECMA REPLACEMENT ONLY
 !     LRPLSWAPOUT L  SWAP OUT DB AFTER MKCMARPL
 !     LSATOBTHIN  L  NEW SATOB THINNING
+!     LGPSRO_NEW_THIN  L NEW GPSRO VERTICAL THINNING
 !     LTHINNER_PRINT   L LOCAL PRINTING SWITCH
 !     LSATOBTHIN_NO_SQ L SATOB THINNING BUT NOT USING OBS SQ NO.
 !     LSATAMTHIN_NO_SQ L SATAM(SATOB) THINNING BUT NOT USING OBS SQ NO.
@@ -66,6 +67,7 @@ SAVE
 !     LRLOI                    L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
 !     LAIREP_DtDp             L CALCULATE Dp/Dt for AIREPs
 !     L_SMOOTH_DpDt           L Smooth AIREP's Dp/Dt
+!     LSAATOPZTD              L Use ZTD Saastamoinen formulation for the top layer 
 !*
 !     Cruse1_level_code       I Cruse (1) level code
 !     Cruse1_level_code       I Cruse (2) level code
@@ -73,6 +75,7 @@ SAVE
 !     Descending_code         I Descending code
 !     NO_PASSES               I No. of Smoothing passes for Airep's DpDt
 !     Land_Take_off_time_limit I Assumed time diference between landing and again taking off
+!     L_AOD_DUALCV_OP         L Use the "dual CV" version of the aerosol optical depth obs operator
 !*
 
 LOGICAL :: LINCREM
@@ -87,6 +90,7 @@ LOGICAL :: LCORGRADT
 LOGICAL :: LMKCMARPL(JPMXOCT,JPMXOTP)
 LOGICAL :: LMKCMARPLO
 LOGICAL :: LRPLSWAPOUT
+LOGICAL :: LGPSRO_NEW_THIN
 LOGICAL :: LTHINNER_PRINT
 LOGICAL :: LSATOBTHIN_NO_SQ
 LOGICAL :: LSATAMTHIN_NO_SQ
@@ -116,10 +120,12 @@ LOGICAL :: LVDFTRAJ
 LOGICAL :: LVDFMIN
 LOGICAL :: LZ0FC
 LOGICAL :: LRLOI
+LOGICAL :: LSAATOPZTD
 LOGICAL :: LAIREP_DpDt
 LOGICAL :: LDO_AIREP_SECONDS
 LOGICAL :: LUNDO_AIREP_SECONDS
 LOGICAL :: L_SMOOTH_DpDt
+LOGICAL :: L_AOD_DUALCV_OP
 !*
 INTEGER(KIND=JPIM) :: NOBSHOR
 !*

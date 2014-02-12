@@ -54,7 +54,7 @@ REAL(KIND=JPRB), ALLOCATABLE    :: zpreds(:)    ! Predictors needed
 LOGICAL, ALLOCATABLE :: llgood_preds(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -170,4 +170,7 @@ IF(ch4bc_info(jcor)%npreds > 0)THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CH4BCOR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CH4BCOR

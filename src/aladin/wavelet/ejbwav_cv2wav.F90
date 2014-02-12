@@ -16,12 +16,13 @@ SUBROUTINE EJBWAV_CV2WAV(PCV,KDIM)
 !     --------------
 !      29-Sep-2008     Original
 !      18-May-2011     OOPS
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIM    ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : NFLEVG
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------

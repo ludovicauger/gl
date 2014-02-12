@@ -89,7 +89,7 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
-'NAME'          => $submit_type_ecgb.' --job-name='.$job,
+'ERROR'         => $submit_type_ecgb.' --job-name='.$job,
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
@@ -227,10 +227,9 @@ if ( $ENV{SINGLEOBS} ) {
 #
 
 # mini-SMS itself
-$job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=long';
-$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
-$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
-$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
+$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.'--job-name='.$ENV{EXP};
+$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.'--export=NONE';
+$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.'--workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 
 
@@ -289,7 +288,7 @@ $job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_o
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
 $job_list{'Build_rootpack'}{'NODE'}          = $submit_type.'node = 1' ;
-$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
+$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(3000 MB)' ;
 $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
 

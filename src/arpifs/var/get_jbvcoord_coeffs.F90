@@ -3,9 +3,9 @@ SUBROUTINE GET_JBVCOORD_COEFFS (P_ZAH,P_ZBH,P_ZCH,P_ZDH,KBLLEV)
 !--- this routine is a temporary fix. The coefficients should eventually be
 !--- stored in the Jb statistics file, and read from there.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
 

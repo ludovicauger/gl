@@ -77,9 +77,7 @@ REAL(KIND=JPRB)    :: ZUST(KLON), ZWS(KLON), &
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

@@ -33,12 +33,14 @@ SUBROUTINE SUEJBCOV
 !      02-03-26 : M. Jerczynski : removal of LNONSEP
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT ! NJBVERB, LJBTEST
 USE YOMLUN   , ONLY : NULOUT
 

@@ -2310,7 +2310,7 @@ contains
     character(len=5120) :: plot_cmd_datasets
     character(len=5120) :: long_command
     character(len=512)  :: system_command
-    character(len=25)   :: cnt_str,clr_str,smb_str, lt_str, lvl_str
+    character(len=30)   :: cnt_str,clr_str,smb_str, lt_str, lvl_str
     character(len=64)   :: rotate_str
     character(len=64)   :: title_str
     character(len=64)   :: val1_str, val2_str, val3_str

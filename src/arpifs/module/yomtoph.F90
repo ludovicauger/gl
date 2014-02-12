@@ -32,6 +32,7 @@ SAVE
 !       XDRMTP  : Bottom pressure for T
 !       XDRMQK  : Mesospheric drag coefficient for Q
 !       XDRMQP  : Bottom pressure for Q
+!       XDRMQX  : Maximum mesospheric drag coefficient for Q
 
 !       RMESOU(NFLEVG) : Vertical mesospheric drag profil for U and V
 !       RMESOT(NFLEVG) : Vertical mesospheric drag profil for T
@@ -88,6 +89,7 @@ REAL(KIND=JPRB) :: XDRMTX
 REAL(KIND=JPRB) :: XDRMTP
 REAL(KIND=JPRB) :: XDRMQK
 REAL(KIND=JPRB) :: XDRMQP
+REAL(KIND=JPRB) :: XDRMQX
 
 REAL(KIND=JPRB) :: RCLX
 

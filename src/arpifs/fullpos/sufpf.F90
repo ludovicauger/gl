@@ -1,4 +1,4 @@
-SUBROUTINE SUFPF
+SUBROUTINE SUFPF(KRESOL)
 
 !**** *SUFPF*  - SET UP POST-PROCESSING SPECTRAL FILTER
 
@@ -12,7 +12,7 @@ SUBROUTINE SUFPF
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!           None.
+!          KRESOL : resolution indicator for the model spectral transforms 
 
 !       IMPLICIT ARGUMENTS
 !        --------------------
@@ -45,128 +45,155 @@ SUBROUTINE SUFPF
 !     R. El Khatib : 03-Feb-2009 Bugfix Filters in Arpege applied only if the
 !                    target geometry is coarser than the model one.
 !     K. Yessad    : Nov 2010 new treatment for stretched geometry.
+!    R. El Khatib : 19-Jul-2012 NSPFIL*
+!    R. El Khatib : 08-Aug-2012 Move the setup of gaussian filters to sposgf
+!                               + replace model variables by transforms variables
+!    R. El Khatib : 22-Aug-2012 LFPFIL switched off via the computation of NFMAX
+!                   if spectral outputs because then the role of low-pass filter
+!                   should be played by the target truncations. Anyway this
+!                   filter can be re-activated by setting NFMAX in namelist
+!    R. El Khatib : 12-Apr-2012 NFPREADALL
+!    R. El Khatib : 27-May-2013 Compute matrixes here
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!    R. El Khatib : 09-Aug-2013 Protection against useless matrix usage
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : NCMAX    ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMGEM   , ONLY : RSTRET
-USE YOMCT0   , ONLY : LELAM
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
+USE YOMCT0   , ONLY : NFPOS
+USE PARFPOS  , ONLY : JPOSDYN
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP ,CFPDOM  ,NFP3P    ,NFP3H    ,&
+ & NFP3I    ,NFP3F    ,NFP3TH   ,NFP3PV  ,NFP3S  ,CFP2DF   ,CFP3DF   ,&
+ & NFP2DF   ,NFP3DF
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,RLONE  
-USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET  ,NMFPMAX
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
- & LFPBED  ,LFPMAT   ,LFPWRFIL ,LFPRDFIL ,NFPCMAX  ,NFPGLFI  ,RFPEXPC  ,&
- & LNEWFPUF ,LSTRFPF  ,NEXPMFPSF,RFPSEL
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : MVALUE
+USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET
+USE YOMFPF   , ONLY : NFMAX    ,RFPBED   ,RFPLTF   ,LFPFIL   ,NFPCMAX  ,&
+ & LFPBED  ,LFPMAT   ,LFPWRFIL ,LFPRDFIL ,NFPGLFI  ,NFPREADALL,RFPMAXDEV,&
+ & NSPFILP  ,NSPFILT  ,NSPFILV  ,NSPFILI  ,NSPFILH  ,NSPFILS ,NSPFILF  ,&
+ & CFPDILA  ,CFPCONT  ,CFPMATRD ,CFPMATWR ,LNEWFPUF ,NEXPMFPSF,RFPSEL
+USE YOMAFN   , ONLY : TFP_P      ,TFP_T     ,TFP_PV   ,TFP_TH, TFP_DYNDS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL :: LLSTRSG
-INTEGER(KIND=JPIM) :: J, JDOM, JN, IN, IM
+INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
 
-REAL(KIND=JPRB) :: Z1, Z2, ZEPS, ZK, ZNFMAX, Z1SNX2, Z1SMX2
-REAL(KIND=JPRB) :: ZEPS2
+LOGICAL :: LLETRANS
+LOGICAL :: LLFILTER_ACTIVE
+LOGICAL :: LLSTRFPF ! .TRUE. if use of a diffusive filter 
+INTEGER(KIND=JPIM) :: J, ISPFILMAX, ISMAX, IMSMAX, ISPEC2, IERR, JFLD
+INTEGER(KIND=JPIM) :: ICMAX(NFPDOM) ! what is actually get from matrixes files
+
+REAL(KIND=JPRB) :: Z1, Z2, ZEPS, ZNFMAX
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "posnam.intfb.h"
+#include "trans_inq.h"
+#include "etrans_inq.h"
 
-#include "namfpf.h"
+#include "posnam.intfb.h"
+#include "updtrans.intfb.h"
+#include "cpfpfilter.intfb.h"
+#include "wrfpfilter.intfb.h"
+#include "rdfpfilter.intfb.h"
+#include "fpfilter.intfb.h"
+#include "sufpuf.intfb.h"
+
+#include "abor1.intfb.h"
+
+#include "namfpf.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+CALL UPDTRANS(KRESOL,LLETRANS)
+IF (LLETRANS) THEN
+  CALL ETRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KSPEC2=ISPEC2,KMSMAX=IMSMAX)
+ELSE
+  CALL TRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KSPEC2=ISPEC2)
+ENDIF
+
 ZEPS=1.E-10_JPRB
 
 !*       1.    SET DEFAULT VALUES
 !              ------------------
 
+IF (CFPFMT=='MODEL') THEN
+  NSPFILP=1
+  NSPFILT=1
+  NSPFILV=1
+  NSPFILI=1
+  NSPFILH=1
+  NSPFILF=1
+  NSPFILS=1
+ELSE
+  NSPFILP=TFP_P%ISF
+  NSPFILT=TFP_TH%ISF
+  NSPFILV=TFP_PV%ISF
+  NSPFILI=TFP_T%ISF
+  NSPFILH=1
+  NSPFILF=1
+  NSPFILS=1
+ENDIF
+
 LFPBED=.TRUE.
 NFPGLFI=12
-Z1SNX2=1.0_JPRB/REAL(NSMAX**2,JPRB)
 
 LNEWFPUF=.FALSE.
 DO J=1,NFPDOM
   NEXPMFPSF(J)=2
 ENDDO
 
-ALLOCATE(RFPEXPC(NSPEC2))
+LFPWRFIL=.FALSE.
+LFPRDFIL=.FALSE.
 
-SELECT CASE (LELAM)
-CASE(.TRUE.)
+RFPSEL(:)=1.0_JPRB
+
+IF (LLETRANS) THEN
   RFPBED=0.0_JPRB
   RFPLTF=6._JPRB
-  IF (CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
-    DO J=1,NFPDOM
-      NFMAX(J)=MIN(NFPMAX(J),NMFPMAX)
-    ENDDO
-  ELSE
-    DO J=1,NFPDOM
-      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB) &
-       & /3._JPRB
-      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB) &
-       & /3._JPRB
-      ZNFMAX=MIN(Z1,Z2)
-      NFMAX(J)=INT(ZNFMAX)
-    ENDDO
-  ENDIF
-  LFPWRFIL=.FALSE.
-  LFPRDFIL=.FALSE.
-  SELECT CASE (NMSMAX)
-  CASE (0)
-    Z1SMX2=0.0_JPRB
-  CASE DEFAULT
-    Z1SMX2=1.0_JPRB/REAL(NMSMAX,JPRB)**2
-  END SELECT
-  DO J=1,NSPEC2
-    IN=NVALUE(J)
-    Z1=REAL(IN,JPRB)**2
-    IM=MVALUE(J)
-    Z2=REAL(IM,JPRB)**2
-    RFPEXPC(J)=(Z1*Z1SNX2)+(Z2*Z1SMX2)
-  ENDDO
-CASE DEFAULT
-  ! Default value of RFPBED for continuity with the previous formulation ;
-  ! gives roughly RFPBED = 3.08
+ELSE
+! Default value of RFPBED for continuity with the previous formulation ;
+! gives roughly RFPBED = 3.08
   RFPBED=-LOG(LOG(9._JPRB)/48._JPRB)
   RFPLTF=4._JPRB
-  IF (CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
+ENDIF
+
+NFMAX(:)=0
+IF (NFPOS==1) THEN
+  IF (CFPFMT == 'GAUSS') THEN
     DO J=1,NFPDOM
       NFMAX(J)=NINT(REAL(NFPMAX(J),JPRB)*FPSTRET)
     ENDDO
   ELSE
     DO J=1,NFPDOM
       Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB) &
-       & /3._JPRB  
+       & /3._JPRB
       Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB) &
-       & /3._JPRB  
+       & /3._JPRB
       ZNFMAX=MIN(Z1,Z2)
       NFMAX(J)=INT(ZNFMAX)
     ENDDO
   ENDIF
-  LFPWRFIL=.FALSE.
-  LFPRDFIL=.FALSE.
-  DO J=1,NSPEC2
-    IN=NVALUE(J)
-    Z2=REAL(IN,JPRB)**2
-    RFPEXPC(J)=Z2*Z1SNX2
-  ENDDO
-END SELECT
+ENDIF
 
-DO J=NFPDOM+1,JPOSDOM
-  NFMAX(J)=0
-ENDDO
+NFPCMAX=0
+RFPMAXDEV=1.E-10_JPRB
 
-DO J=1,JPOSDOM
-  RFPSEL(J)=1.0_JPRB
+NFPREADALL=1
+
+CFPDILA='MATDILA'
+CFPCONT='MATCONT'
+DO J=1,NFPDOM
+  CFPMATRD(J)='matrix.fil.'//CFPDOM(J)
+  CFPMATWR(J)='matrix.fil.'//CFPDOM(J)
 ENDDO
 
 !*       2.    READ NAMELIST
@@ -175,104 +202,159 @@ ENDDO
 CALL POSNAM(NULNAM,'NAMFPF')
 READ(NULNAM,NAMFPF)
 
-!*       3.    CHECK NAMELIST VALUES AND COMPUTE FILTER
-!              ----------------------------------------
+!*       3.    CHECK NAMELIST VALUES
+!              ---------------------
 
-IF (LNEWFPUF) THEN
-  ! NFPCMAX is equal to NSMAX (ensures LFPMAT=F).
-  NFPCMAX=NSMAX
-  ! reset LFPWRFIL and LFPRDFIL to F.
+! NSPFIL* validity
+IF (CFPFMT=='MODEL') THEN
+  ISPFILMAX=2
+ELSE
+  ISPFILMAX=3
+ENDIF
+NSPFILP=MIN(ISPFILMAX,MAX(1,NSPFILP))
+NSPFILT=MIN(ISPFILMAX,MAX(1,NSPFILT))
+NSPFILV=MIN(ISPFILMAX,MAX(1,NSPFILV))
+NSPFILI=MIN(ISPFILMAX,MAX(1,NSPFILI))
+NSPFILH=MIN(ISPFILMAX,MAX(1,NSPFILH))
+NSPFILF=MIN(ISPFILMAX,MAX(1,NSPFILF))
+NSPFILS=MIN(ISPFILMAX,MAX(1,NSPFILS))
+
+NFPREADALL=MIN(1,MAX(0,NFPREADALL))
+
+IF (LLETRANS .OR.LNEWFPUF) THEN
   LFPWRFIL=.FALSE.
   LFPRDFIL=.FALSE.
-ELSE
-  ! For compatibility : consider NCMAX if matrixes are used.
-  NFPCMAX=MAX(NCMAX,NINT(REAL(NSMAX,KIND=JPRB)*RSTRET))
 ENDIF
 
-ZEPS2=100.0_JPRB*TINY(1.0_JPRB)
-LLSTRSG=(.NOT.LELAM).AND.(ABS(RSTRET-1.0_JPRB)>ZEPS2)
-LSTRFPF=LNEWFPUF.AND.LLSTRSG
-
-ALLOCATE(LFPFIL(NFPDOM))
-
-LFPFIL(:)=.FALSE.
-
-SELECT CASE (LELAM)
-CASE (.TRUE.)
-  ALLOCATE(RFPFIL(NSPEC2,NFPDOM))
-  LFPMAT=.FALSE.
-  DO JDOM=1,NFPDOM
-    IF (NFMAX(JDOM) > 0) THEN
-      LFPFIL(JDOM)=.TRUE.
-      ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NSMAX,NMSMAX,NFMAX(JDOM))**2,JPRB)
-      DO JN=1,NSPEC2
-        IN=NVALUE(JN)
-        IM=MVALUE(JN)
-        RFPFIL(JN,JDOM)=EXP(ZK*((REAL(IN,JPRB)**2)+(REAL(IM,JPRB)**2)))
-      ENDDO
+IERR=0
+IF (LFPWRFIL .AND. LFPRDFIL) THEN
+  DO J=1,NFPDOM
+    IF (TRIM(CFPMATRD(J))==TRIM(CFPMATWR(J))) THEN
+      IERR=IERR+1
+      WRITE(NULOUT,*) 'CFPMATRD(',J,')=',TRIM(CFPMATRD(J))
+      WRITE(NULOUT,*) 'CFPMATWR(',J,')=',TRIM(CFPMATWR(J))
     ENDIF
   ENDDO
+  IF (IERR > 0) THEN
+    CALL ABOR1('SUFPF : FILTERING MATRIXES SHOULD NOT BE OVERWRITTEN')
+  ENDIF
+ENDIF
+
+!*       4.    COMPUTE FILTER
+!              --------------
+
+ALLOCATE(LFPFIL(NFPDOM))
+LFPFIL(:)=.FALSE.
+
+IF (LLETRANS) THEN
+  NFPCMAX=ISMAX
+  LLSTRFPF=.FALSE.
+  DO J=1,NFPDOM
+    LFPFIL(J)=(NFMAX(J) > 0)
+  ENDDO
+  CALL FPFILTER(KRESOL,ISMAX)
   IF (.NOT.ANY(LFPFIL)) THEN
     WRITE(NULOUT,'(2A)') ' GAUSSIAN FILTER ON DERIVATIVES HAS BEEN DISABLED', &
      & ' BY NEGATIVE OR NULL TRUNCATIONS IN NAMELIST'
   ENDIF
-CASE (.FALSE.)
-  ALLOCATE(RFPFIL(0:NFPCMAX,NFPDOM))
-  SELECT CASE (LFPBED)
-  CASE (.TRUE.)
-    ! "THX" filters only if the output resolution is coarser than the model :
-    DO JDOM=1,NFPDOM
-      ZK=EXP(-RFPBED*RFPSEL(JDOM))
-      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NFPCMAX) THEN
-        LFPFIL(JDOM)=.TRUE.
-        DO JN=0,NFPCMAX
-          RFPFIL(JN,JDOM)=0.5_JPRB*(1.0_JPRB-TANH(ZK*REAL(JN-NFMAX(JDOM),JPRB)))
-        ENDDO
-      ENDIF
-    ENDDO
-    IF (.NOT.ANY(LFPFIL)) THEN
-      WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
-       & ' THAN THE MODEL RESOLUTION'  
-    ENDIF
-  CASE DEFAULT
-    ! New gaussian filter applied on all (sub)domains :
-    DO JDOM=1,NFPDOM
-      IF (NFMAX(JDOM) > 0 .AND. NFMAX(JDOM) < NFPCMAX) THEN
-        LFPFIL(JDOM)=.TRUE.
-        ZK=-0.5_JPRB*RFPLTF/REAL(MIN(NFPCMAX,NFMAX(JDOM))**2,JPRB)
-        DO JN=0,NFPCMAX
-          RFPFIL(JN,JDOM)=EXP(ZK*REAL(JN,JPRB)**2)
-        ENDDO
-      ENDIF
-    ENDDO
-    IF (.NOT.ANY(LFPFIL)) THEN
-      WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
-       & ' THAN THE MODEL RESOLUTION'  
-    ENDIF
-  END SELECT 
-  IF (LSTRFPF) THEN
-    LFPMAT=.FALSE.
+ELSE
+  IF (LNEWFPUF) THEN
+    NFPCMAX=ISMAX
+    LLSTRFPF=(ABS(RSTRET-1.0_JPRB)>100.0_JPRB*TINY(1.0_JPRB))
   ELSE
-    LFPMAT=(NFPCMAX > NSMAX)
+    NFPCMAX=MAX(NFPCMAX,NINT(REAL(ISMAX,KIND=JPRB)*RSTRET))
+    LLSTRFPF=.FALSE.
   ENDIF
-END SELECT
+  DO J=1,NFPDOM
+    LFPFIL(J)=(NFMAX(J) > 0 .AND. NFMAX(J) < NFPCMAX)
+  ENDDO
+  IF (NFPCMAX <= ISMAX) THEN
+    CALL FPFILTER(KRESOL,ISMAX)
+  ENDIF
+  IF (ANY(LFPFIL)) THEN
+    LLFILTER_ACTIVE=.FALSE.
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILP == 3 .AND. NFP3P > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILT == 3 .AND. NFP3TH > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILV == 3 .AND. NFP3PV > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILI == 3 .AND. NFP3I > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILF == 3 .AND. NFP3F > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILH == 3 .AND. NFP3H > 0)
+    LLFILTER_ACTIVE=LLFILTER_ACTIVE .OR. (NSPFILS == 3 .AND. NFP3S > 0)
+    IF (.NOT.LLFILTER_ACTIVE) THEN
+      DO JFLD=1,NFP3DF
+        DO J=1,JPOSDYN
+          IF (CFP3DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:12)) EXIT
+        ENDDO
+        IF (J <= JPOSDYN) THEN
+          IF (TFP_DYNDS(J)%ISF == 3) THEN
+            LLFILTER_ACTIVE=.TRUE.
+            EXIT
+          ENDIF
+        ENDIF
+      ENDDO
+      IF (.NOT.LLFILTER_ACTIVE) THEN
+        DO JFLD=1,NFP2DF
+          DO J=1,JPOSDYN
+            IF (CFP2DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:16)) EXIT
+          ENDDO
+          IF (J <= JPOSDYN) THEN
+            IF (TFP_DYNDS(J)%ISF == 3) THEN
+              LLFILTER_ACTIVE=.TRUE.
+              EXIT
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+    IF (LLFILTER_ACTIVE) THEN
+      IF (LFPRDFIL) THEN
+        CALL RDFPFILTER(KRESOL,NFPCMAX,ICMAX)
+      ELSE
+        IF (NFPCMAX > ISMAX) THEN
+          CALL CPFPFILTER(KRESOL,NFPCMAX,ICMAX,RSTRET,RFPMAXDEV)
+        ELSEIF(LLSTRFPF) THEN
+          CALL SUFPUF
+        ENDIF
+      ENDIF
+      IF (LFPWRFIL) THEN
+!       Use ICMAX instead of NFPCMAX (normally they are equal) to avoid 
+!       any risk of changing the matrixes if they are re-written (read+write)
+        CALL WRFPFILTER(KRESOL,ICMAX)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING REQUEST IS SUCH THAT', &
+       & ' THE STRETCHED FILTERS ARE INACTIVE'  
+      LFPFIL(:)=.FALSE.
+    ENDIF
+  ELSE
+    WRITE(NULOUT,'(2A)') ' THE POST-PROCESSING RESOLUTION IS NEVER COARSER', &
+     & ' THAN THE MODEL RESOLUTION'  
+  ENDIF
+ENDIF
 
-!*       4.    PRINT OUT FINAL VALUES
+LFPMAT=(NFPCMAX > ISMAX).OR.LLSTRFPF
+
+!*       5.    PRINT OUT FINAL VALUES
 !              ----------------------
 
 IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' MODULE YOMFPF'')')
+  WRITE(UNIT=NULOUT,FMT='('' NSPFILP = '',I2,'' NSPFILT = '',I2,'' NSPFILV = '', &
+   & I2,'' NSPFILI = '',I2,'' NSPFILH = '',I2, '' NSPFILS = '',I2, &
+   & '' NSPFILF = '',I2)') NSPFILP, NSPFILT, NSPFILV,NSPFILI, NSPFILH, NSPFILS, NSPFILF
   WRITE(UNIT=NULOUT,FMT='('' LFPMAT = '',L2,'' LFPBED = '',L2,'' RFPBED = '', &
-   & E14.7,'' RFPLTF = '',E14.7,'' NFPCMAX = '',I5)') LFPMAT, LFPBED, RFPBED, &
-   & RFPLTF, NFPCMAX
+   & E14.7,'' RFPLTF = '',E14.7,'' NFPCMAX = '',I5,'' RFPMAXDEV = '',E14.7)') &
+   & LFPMAT, LFPBED, RFPBED, RFPLTF, NFPCMAX, RFPMAXDEV
   WRITE(UNIT=NULOUT,FMT='('' LFPWRFIL = '',L2,'' LFPRDFIL = '',L2, &
-   & '' NFPGLFI = '',I3)') LFPWRFIL, LFPRDFIL, NFPGLFI
-  WRITE(UNIT=NULOUT,FMT='('' LNEWFPUF = '',L2,'' LSTRFPF = '',L2)') LNEWFPUF,LSTRFPF
+   & '' NFPGLFI = '',I3, '' NFPREADALL = '',I2)') LFPWRFIL, LFPRDFIL, NFPGLFI, NFPREADALL
+  WRITE(UNIT=NULOUT,FMT='('' LNEWFPUF = '',L2,'' LLSTRFPF = '',L2)') LNEWFPUF,LLSTRFPF
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J, NFMAX, LFPFIL, RFPSEL) '')')
-    WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,1X,I5,1X,L2,1X,E20.14'')''))') &
-     & (J,NFMAX(J),LFPFIL(J),RFPSEL(J), J=1,NFPDOM)  
-    IF (LNEWFPUF .AND. LSTRFPF) THEN
+    DO J=1,NFPDOM
+      WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,1X,I5,1X,L2,1X,E20.14'')''))') &
+       & J,NFMAX(J),LFPFIL(J),RFPSEL(J)  
+    ENDDO
+    IF (LNEWFPUF .AND. LLSTRFPF) THEN
       WRITE(UNIT=NULOUT,FMT='('' (J, NEXPMFPSF) '')')
       DO J=1,NFPDOM
         WRITE(UNIT=NULOUT,FMT='(I2,3X,I5)') J,NEXPMFPSF(J)

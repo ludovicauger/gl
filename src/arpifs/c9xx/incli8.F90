@@ -38,15 +38,16 @@ SUBROUTINE INCLI8
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,NFLEVG   ,NSMAX
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDGSAG, NDGENG, NDLON, NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NQUAD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : YRVAB     ,NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
+USE YOMCLI   , ONLY : LIEEE, NPINT, NDATX, NDATY   
 
 IMPLICIT NONE
 
@@ -77,9 +78,7 @@ LOGICAL :: LLCOSP, LLIMST, LLOP, LLOZ, LLPOLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "geo923.intfb.h"

@@ -3,22 +3,6 @@
 #endif
 SUBROUTINE SUNHSI(KULOUT,LDEB)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
- & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
- & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
-USE YEMDYN   , ONLY : LESIDG
-USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
-USE YOMJG    , ONLY : JB_STRUCT ! SIBI
-USE YOMCVER  , ONLY : LRNHC1
-USE INTDYN_MOD,ONLY : YYTXYB
-
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
 !                  NH model.
@@ -73,7 +57,26 @@ USE INTDYN_MOD,ONLY : YYTXYB
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !   K. Yessad (Dec 2011): Use GPHPRE.
-!------------------------------------------------------------------------------
+!   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
+!   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMVERT  , ONLY : YRVAB
+USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
+USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
+ & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
+ & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG
+USE YEMDYN   , ONLY : LESIDG
+USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
+USE YOMJBSIBI_MOD, ONLY : SIBI
+USE YOMCVER  , ONLY : LRNHC1
+USE INTDYN_MOD,ONLY : YYTXYB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -91,16 +94,16 @@ REAL(KIND=JPRB) :: ZWORK(2*NFLEVG)
 REAL(KIND=JPRB) :: ZWO(NFLEVG+1),ZA(NFLEVG,NFLEVG),ZFR(NFLEVG)
 REAL(KIND=JPRB) :: ZFI(NFLEVG),ZMO(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZFN(NFLEVG)
-REAL(KIND=JPRB) :: ZIN(NFLEVG,NFLEVG),ZOU(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZID(NFLEVG,NFLEVG),ZCOR(NFLEVG,NFLEVG),ZCOR2(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZDIAG(NFLEVG,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IWO(NFLEVG+1)
 INTEGER(KIND=JPIM) :: IER, ISIGN, JL1, JL2, JLEV, JLON, J
 
-REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES
+REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES, ZTER
 REAL(KIND=JPRB) :: ZDIAG_AVG
 
-LOGICAL :: LLNH_NOC1
+LOGICAL :: LLNH_NOC1C2
 LOGICAL :: LLSI
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -163,18 +166,19 @@ IF (LDEB) THEN
 
   SITIME=-1.0_JPRB
 
-  ! * Case where the C1 constraint is not matched.
-  LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
-  IF (LLNH_NOC1) THEN
+  ! * Case where the C1 or C2 constraints are not matched.
+  LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+  IF (LLNH_NOC1C2) THEN
 
     ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
+    !   Additionally, compute ZCOR2=(g**2/(N**2 C**2)) Lv* A2
     DO JLEV=1,NFLEVG
       DO JLON=1,NFLEVG
-        ZIN(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
-        ZIN(JLON,JLEV)=ZIN(JLON,JLEV)*RCVD/(RD*RCPD*SITR)
+        ZID(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
+        ZID(JLON,JLEV)=ZID(JLON,JLEV)*RCVD/(RD*RCPD*SITR)
       ENDDO
     ENDDO
-    CALL SI_CCCOR(1,NFLEVG,NFLEVG,ZIN,ZOU)
+    CALL SI_CCCOR(1,NFLEVG,NFLEVG,ZID,ZCOR,POU2=ZCOR2)
 
     IF (NPRINTLEV > 0) THEN
       WRITE(KULOUT,'(A)') ''
@@ -182,22 +186,31 @@ IF (LDEB) THEN
       DO JLEV=1,NFLEVG
         DO JLON=1,NFLEVG
           WRITE(KULOUT,'(A,I3,A,I3,A,E10.4)') &
-           & ' COR(',JLON,',',JLEV,') = ',ZOU(JLON,JLEV)
+           & ' COR(',JLON,',',JLEV,') = ',ZCOR(JLON,JLEV)
         ENDDO
         WRITE(KULOUT,'(A)') ''
       ENDDO
     ENDIF
 
     ! * Compute the eigenvalues of COR.
-    CALL EIGSOL(NFLEVG,NFLEVG,ZOU,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
+    CALL EIGSOL(NFLEVG,NFLEVG,ZCOR,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
 
     DO JLEV=1,NFLEVG
       ZFN(JLEV)=SQRT(ZFR(JLEV)*ZFR(JLEV)+ZFI(JLEV)*ZFI(JLEV))
     ENDDO
 
     WRITE(KULOUT,'(A)') ''
-    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR:', &
-     & MAXVAL(ZFN)
+    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR:', MAXVAL(ZFN)
+
+    ! * Compute the eigenvalues of COR2-Id.
+    CALL EIGSOL(NFLEVG,NFLEVG,ZCOR2-ZID,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
+
+    DO JLEV=1,NFLEVG
+      ZFN(JLEV)=SQRT(ZFR(JLEV)*ZFR(JLEV)+ZFI(JLEV)*ZFI(JLEV))
+    ENDDO
+
+    WRITE(KULOUT,'(A)') ''
+    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of ZCOR2 - I:', MAXVAL(ZFN)
 
   ENDIF
 
@@ -284,6 +297,7 @@ IF(SITIME /= TDT)THEN
   ENDDO
 
   ZTES=MAXVAL(ZFI)
+  ZTER=MINVAL(ZFR)
 
   !        1.4   NORMALIZE THE VERTICAL MODES
   !                               --
@@ -377,6 +391,7 @@ IF(SITIME /= TDT)THEN
     ! * For the non-zero imaginary parts, print the eigenvectors.
     DO JL2=1,NFLEVG
       IF (ABS(ZFI(NFLEVG+1-JL2)) > 0.0_JPRB) THEN
+        WRITE(KULOUT,'(''IMAGINARY PART OF EIGENVALUE :'',E20.14)') ZFI(NFLEVG+1-JL2)
         WRITE(UNIT=KULOUT,FMT='(1X)')
         WRITE(KULOUT,FMT='(A,I4)') ' SIMO for VP number ',JL2
         WRITE(KULOUT,FMT='(14(1X,E8.2))')(SIMO(JL1,JL2),JL1=1,NFLEVG)
@@ -384,6 +399,12 @@ IF(SITIME /= TDT)THEN
     ENDDO
     WRITE(UNIT=KULOUT,FMT='(1X)')
     CALL ABOR1(' SUNHSI: Eigenvalues of B are not all real > 0')
+  ELSE
+    IF (ZTER <= 0.0_JPRB) THEN
+      WRITE(KULOUT,*) ' SUNHSI: B has some real eigenvalues < or = 0! Linear system may be unstable! '
+    ELSE
+      WRITE(KULOUT,*) ' SUNHSI: B has all its eigenvalues real and >0; that is OK. '
+    ENDIF
   ENDIF
 
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
@@ -408,33 +429,33 @@ IF(SITIME /= TDT)THEN
 
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG
-      JB_STRUCT%JB_DATA%SIBI(JL1,JL2) = SIB(JL1,JL2)
+      SIBI(JL1,JL2) = SIB(JL1,JL2)
     ENDDO
   ENDDO
 
   !* rescaling with ZDIAG_AVG: see comment above.
   ZDIAG_AVG=0.0_JPRB
   DO JL1=1,NFLEVG
-    ZDIAG_AVG = ZDIAG_AVG + ABS(JB_STRUCT%JB_DATA%SIBI(JL1,JL1))
+    ZDIAG_AVG = ZDIAG_AVG + ABS(SIBI(JL1,JL1))
   ENDDO
   ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
   ! rescaling
   IF( ZDIAG_AVG > 0.0_JPRB )THEN
     DO JL1=1,NFLEVG
       DO JL2=1,NFLEVG
-        JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
       ENDDO
     ENDDO
   ENDIF
 
   ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-  CALL MINV(JB_STRUCT%JB_DATA%SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
+  CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
 
   ! rescaling back to original values
   IF( ZDIAG_AVG > 0.0_JPRB )THEN
     DO JL1=1,NFLEVG
       DO JL2=1,NFLEVG
-        JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
       ENDDO
     ENDDO
   ENDIF

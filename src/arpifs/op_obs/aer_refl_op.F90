@@ -40,10 +40,9 @@
 !     ----------------
 !--------------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM, ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 
 !!!!!!!! REMEMBER KLON and KWL must always be equal to 1 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

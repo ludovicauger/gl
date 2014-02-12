@@ -55,10 +55,9 @@ SUBROUTINE GPNOXAD(KPROMA,KSTART,KPROF,KFLEV,PNO2,PO3,PNOX,PSOL,&
 !        A.Dethof      04-Jan-2007 Adapt for NOx operator
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPPM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMF  , ONLY : NPPM
 USE YOMCST   , ONLY : RG, RD, RNAVO,RPI
 USE YOMANCS  , ONLY : RMDI
 

@@ -18,19 +18,22 @@ SUBROUTINE CABANE
 !  MODIFICATIONS :
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        R. El Khatib 01-04-2011 Bugfix for B-level distribution
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   R. El Khatib 01-04-2011 Bugfix for B-level distribution
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   K. Yessad (Nov 2012): call GPHPRE.
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NDGENL
+USE YOMDIM   , ONLY : NDGENL
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMGEM   , ONLY : YRVAB    ,NSTAGP
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NSTAGP
 USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
 USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : NSTA     ,NONL     ,MY_REGION_EW   ,NPTRFLOFF
+USE YOMMP    , ONLY : NONL     ,MY_REGION_EW   ,NPTRFLOFF
 USE QALORI   , ONLY : QCAGUE   ,RCALPH
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QAREF    , ONLY : REF_STAT ,REF_A_SST,REF_A_T2 ,REF_A_H2 ,REF_A_SN ,&
@@ -39,12 +42,13 @@ USE QAREF    , ONLY : REF_STAT ,REF_A_SST,REF_A_T2 ,REF_A_H2 ,REF_A_SN ,&
  & REF_MU1  ,REF_MU2  ,REF_MU3  ,REF_NU1  ,&
  & REF_NU2  ,REF_NU3  ,REF_PHUD ,REF_PHHU ,&
  & REF_PVH  ,REF_COEFN,REF_COEFT,REF_COEFS,REF_AP_SN  
-  
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,&
  & XPOHUD   ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
  & XPOVZ    ,XPOVH    ,XPOHT2   ,XPOHH2   ,&
  & XPOVORBL ,XPODIVBL ,XNUBL    ,XKPBL    ,&
  & XPOHSN   ,XPOHPSN  
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,14 +63,18 @@ REAL(KIND=JPRB) :: ZCOEFN, ZCOEFS, ZCOEFT, ZFPHHU, ZFPHUD, &
  & ZFPHZ, ZFPVH, ZFPVZ, ZGM, ZXL, ZCOEF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-------------------------------------------------------------------------------
+
 #include "cabine.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
+
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CABANE',0,ZHOOK_HANDLE)
 
 !**----------------------------------------------------------------------------
 !**  - 1 - Initialisation de coefficients.
 !**        ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CABANE',0,ZHOOK_HANDLE)
 ZFPHZ  = 1.0_JPRB
 ZFPHUD = REF_PHUD
 ZFPHHU = REF_PHHU
@@ -166,7 +174,7 @@ ENDDO
 
 ! NB : cela fait que les data sont en niveaux sigma variable avec YRVAB%VAH et YRVAB%VBH !
 ZPRESH(NFLEVG)=101325._JPRB
-CALL GPPRE(1, 1, 1, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRESF)
+CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 
 ISTLAT=1
 IENDLAT=NDGENL

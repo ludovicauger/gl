@@ -13,10 +13,8 @@ USE yomvar, only : NUPTRA
 USE str, only : stransfer
 
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD
 
@@ -65,5 +63,7 @@ endif
 
 CALL putdb('UPDATE_DESC', iversion, iret, info, 0, zinfo, 0)
 IF (LHOOK) CALL DR_HOOK('UPDATE_DESC',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE update_desc

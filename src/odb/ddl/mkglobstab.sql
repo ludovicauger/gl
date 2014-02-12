@@ -1,20 +1,21 @@
 //
 //-- ODB/SQL file 'mkglobstab.sql'
 //
-//   Last updated:  05-Jul-2002
-//
-
-READONLY;
 
 CREATE VIEW mkglobstab AS
-  SELECT seqno,timeslot, 
-         obstype,
-         codetype,
-         instrument_type,
-         retrtype,
-         areatype,
-	     abnob, mapomm,
-         lat, lon, trlat, trlon,
+  SELECT seqno READONLY,
+         timeslot READONLY,
+         obstype READONLY,
+         codetype READONLY,
+         instrument_type READONLY,
+         retrtype READONLY,
+         areatype READONLY,
+	       abnob READONLY, 
+         mapomm,
+         lat READONLY, 
+         lon READONLY, 
+         trlat READONLY,
+         trlon READONLY,
     FROM index, hdr
  ORDERBY timeslot, seqno
 ;

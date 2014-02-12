@@ -131,7 +131,7 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIZ',0,ZHOOK_HANDLE)
 
            IF (pttn(jl,jk,jmod) > 0.0_JPRB .AND. zaerelse < 1.E-15_JPRB) THEN
 
-	      !
+              !
               !--- 2.1) Calculation of the ambient particle properties: -----------
               !      
               !--- Constrain ambient temperature to conditions for which the 

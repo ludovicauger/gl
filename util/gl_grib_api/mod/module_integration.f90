@@ -67,7 +67,6 @@ MODULE integration
       allocate(ilev_out(kdim1,nlev_out,maxlev_ilev))
       allocate(weights_out(kdim1,nlev_out,maxlev_ilev))
 !
-!$omp critical
       ah(nlev_out+1) = 0._jprb
       bh(nlev_out+1) = 1._jprb
 
@@ -81,14 +80,13 @@ MODULE integration
 !
       ahec(nlev_in+1) = 0._jprb
       bhec(nlev_in+1) = 1._jprb
-      do jlev=nlev_in,1,-1
-         ahec(jlev) = 2._jprb*afec(jlev) - ahec(jlev+1)
-         bhec(jlev) = 2._jprb*bfec(jlev) - bhec(jlev+1)
+      do jlev=nlev_in,2,-1
+         ahec(jlev) = 0.5_jprb*(afec(jlev) + afec(jlev-1))
+         bhec(jlev) = 0.5_jprb*(bfec(jlev) + bfec(jlev-1))
       end do
 !
       ahec(1) = afec(1)/sqrt(2._jprb)
       bhec(1) = 0._jprb
-!$omp end critical
 !
       do jlev=1,nlev_out
          do jhor=1,kdim1

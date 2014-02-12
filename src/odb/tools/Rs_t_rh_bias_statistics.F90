@@ -94,6 +94,8 @@ endif
 
 stop
 END PROGRAM Rs_t_bias_statistics
+!
+!
 subroutine bias_statistics(iout,rmdi,nmdi,cexp,CPARAM,RUN_DATE,multiple)
 use odb_module
 IMPLICIT NONE
@@ -355,6 +357,8 @@ caLL CLOSE_DB(iout,DBNAME_1,H_1,.false.)
 
 return
 END subroutine bias_statistics
+!
+!
 SUBROUTINE MAP_ODB(CDPARAM,l_eva_bias,&
                   &KROW,LDFOUND,multiple,&
                   &TABLE_HDR,NO_VIEW_1_ROWS,NO_VIEW_1_COLS,&
@@ -503,7 +507,7 @@ IFBL(:,:) = 0
     RETURN
   endif
 
-  IF(irejR == 1 .AND.iev1R (10)==1) then
+  IF(irejR == 1 .AND.iev1R (5)==1) then
     RETURN
   endif
 
@@ -601,10 +605,10 @@ IFBL(:,:) = 0
       iev2D(jev) = IBITS(d_event2, Jev-1, 1)
     ENDDO
 
-    IF(irejd == 1 .AND.iev1D (26)==1) then
+    IF(irejd == 1 .AND.iev1D (20)==1) then
       CYCLE ECMA_BODY_LOOP
     endif
-    if(irejD == 1 .AND. iev1D (13)==1        ) then
+    if(irejD == 1 .AND. iev1D (11)==1        ) then
       CYCLE ECMA_BODY_LOOP
     endif
 
@@ -727,6 +731,8 @@ IFBL(:,:) = 0
 LDFOUND = .TRUE.
 RETURN
 END SUBROUTINE MAP_ODB
+!
+!
 SUBROUTINE OPEN_DB(iout,DBNAME,MODE,NO_POOLS,H)
 use odb_module
 IMPLICIT NONE
@@ -742,7 +748,9 @@ call flush(iout)
 H      = ODB_OPEN(DBNAME,mode,no_pools)
 
 RETURN
-end SUBROUTINE OPEN_DB
+END SUBROUTINE OPEN_DB
+!
+!
 SUBROUTINE CLOSE_DB(kout,DBNAME,H,ld_save)
 use odb_module
 IMPLICIT NONE
@@ -762,6 +770,8 @@ endif
 
 RETURN
 end SUBROUTINE CLOSE_DB
+!
+!
 SUBROUTINE VIEW_CANCEL(H,VIEW,kpool)
 use odb_module
 IMPLICIT NONE
@@ -774,6 +784,8 @@ RC = ODB_CANCEL   (H, VIEW,poolno=kpool)
 
 RETURN
 end SUBROUTINE VIEW_CANCEL
+!
+!
 SUBROUTINE SWAPOUT_VIEW(H,VIEW,kpool)
 use odb_module
 IMPLICIT NONE
@@ -786,7 +798,9 @@ CHARACTER(*) VIEW
 RC = ODB_SWAPOUT  (H,VIEW,poolno=kpool)
 
 RETURN
-end SUBROUTINE SWAPOUT_VIEW
+END SUBROUTINE SWAPOUT_VIEW
+!
+!
 SUBROUTINE View_SELECT(H,VIew,NO_VIEW_ROWS,NO_VIEW_COLS,kpool)
 use odb_module
 IMPLICIT NONE
@@ -798,7 +812,9 @@ character(*) :: VIew
 RC    = ODB_SELECT(H,VIEW,NO_VIEW_ROWS,NO_VIEW_COLS,poolno=kpool)
 
 RETURN
-end SUBROUTINE View_SELECT
+END SUBROUTINE View_SELECT
+!
+!
 SUBROUTINE View_get(H,VIew,ARRAY,NO_VIEW_ROWS,NO_VIEW_COLS,kpool)
 use odb_module
 IMPLICIT NONE
@@ -811,7 +827,9 @@ character(*) :: VIew
 RC    = ODB_GET   (H,VIEW,ARRAY,NO_VIEW_ROWS,poolno=kpool)
 
 RETURN
-end SUBROUTINE View_get
+END SUBROUTINE View_get
+!
+!
 SUBROUTINE ADD_VIEW(H,VIew)
 use odb_module
 IMPLICIT NONE
@@ -823,7 +841,9 @@ character(*) :: VIew
 RC    = ODB_ADDVIEW(H, VIEW)
 
 RETURN
-end SUBROUTINE ADD_VIEW
+END SUBROUTINE ADD_VIEW
+!
+!
 SUBROUTINE PUT_ODB(H,VIew,parray,krows,kcols,K_poolno)
 use odb_module
 IMPLICIT NONE
@@ -839,7 +859,9 @@ colput(:) = .true.
 RC    = ODB_PUT(H,VIEW,parray,krows,ncols=kcols,colput=colput,poolno=K_poolno)
 
 RETURN
-end SUBROUTINE PUT_ODB
+END SUBROUTINE PUT_ODB
+!
+!
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 SUBROUTINE VRTPRFL(CEXP,CPARAM,l_eva_bias                        ,&
                   &IOUT,multiple                                 ,&
@@ -1470,9 +1492,9 @@ if(lttype) then
 ENDIF
 
 RETURN
-end SUBROUTINE VRTPRFL
-
-
+END SUBROUTINE VRTPRFL
+!
+!
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
       SUBROUTINE solar ( iyr,month,iday,hour,flat,flon,z )
 
@@ -1593,6 +1615,8 @@ end SUBROUTINE VRTPRFL
    10 CONTINUE
       RETURN
       END  SUBROUTINE SETTBL
+!
+!
       SUBROUTINE YMDHMS(IY,IM,ID,IH,MN,ISEQ)
 !***********************************************************************
 !
@@ -1608,6 +1632,9 @@ end SUBROUTINE VRTPRFL
 !
 !     Imported from JMA/NPD CDA Routine to ECMWF  1998.5.l8  K.ONOGI
 !***********************************************************************
+      IMPLICIT NONE
+      INTEGER :: IY,ID,IM,IH,MN,ISEQ
+      INTEGER :: IENT,IM1,IY1
 !
       IENT=1
       GO TO 10
@@ -1648,7 +1675,9 @@ end SUBROUTINE VRTPRFL
 !
       ISEQ=ISEQ*60+MN
       RETURN
-      end SUBROUTINE YMDHMS
+      END SUBROUTINE YMDHMS
+!
+!
 SUBROUTINE BIAS_GROUPS(Ld_FILES_NOT_READ,LDGRP,ldlllim,&
                       &CD_CIDENT,Klat,klon,&
                       &K_IMISS,P_RMISS,kout,&
@@ -1982,6 +2011,8 @@ write(kout,'('' NOT FOUND '')')
 
 RETURN
 END SUBROUTINE BIAS_GROUPS
+!
+!
 SUBROUTINE emulate_BIASCOR_ODB(PPRES                                              ,&
  &                             CDIDENT,     KY,   KM,KD,  KH,PLAT,PLON,PALT,KRSTYP,&
  &                             NMDI   ,RMDI                                       ,&  
@@ -2347,6 +2378,8 @@ ENDIF
 !                   4.  RETURN
 !                       ------
 END SUBROUTINE EMULATE_BIASCOR_ODB
+!
+!
 SUBROUTINE EMULATE_GET_RS_T_BIAS(nulout,&
                                 &INO_HEADER_ROWS,INO_HEADER_COLS,&
                                 &INO_BODY_ROWS  ,INO_BODY_COLS  ,&
@@ -2512,6 +2545,8 @@ ENDIF
 
 RETURN
 END SUBROUTINE EMULATE_GET_RS_T_BIAS
+!
+!
 SUBROUTINE EMULATE_RS_BIAS_VALIDITY(P_IN_DATE_TIME,KSONDE,LD_VALID,&
                                    &nulout,nmdi,rmdi              ,&
                                    &NO_T_BIAS_SONDES              ,&
@@ -2672,6 +2707,8 @@ ENDIF
 RETURN
 
 END SUBROUTINE EMULATE_RS_BIAS_VALIDITY
+!
+!
 SUBROUTINE emulate_DIURNAL(K_MM,K_DD,K_HH,P_DLAT,P_DLON,P_ANGLE)
 
 !**** *DIURNAL*
@@ -2752,6 +2789,8 @@ P_ANGLE = ASIN(Z_SINE) * 180. / Z_PI
 RETURN
 
 END SUBROUTINE emulate_DIURNAL
+!
+!
 SUBROUTINE emulate_PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 
 !**** *PNTERP*

@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # a little script to automatically cut the date-time, PID and hostname
 # fields from the logging lines produced by the ThinLayer logging
@@ -13,7 +13,7 @@ set RESULT  = "xxxx-xx-xxTxx:xx:xx\.xxxxxx nohost L2BP vv\.vv \[xxxxxxxxxx\]: "
 # files by redirected output.
 \rm -f $2
 
-echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
+# echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
 cat $1 | sed -e "s/${PATTERN}/${RESULT}/g" > $2
 
 

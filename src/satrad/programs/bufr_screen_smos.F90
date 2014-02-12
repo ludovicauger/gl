@@ -1,4 +1,10 @@
       PROGRAM BUFR_SCREEN_SMOS
+
+      CALL DO_BUFR_SCREEN_SMOS
+
+      CONTAINS
+
+      SUBROUTINE DO_BUFR_SCREEN_SMOS
 !
 !**** *BUFR_SCREEN_SMOS*
 !
@@ -48,6 +54,8 @@
 !     --------------
 !
 !         J. MUNOZ SABATER  *ECMWF*    Mars 2011   Thinning approach improved and subset lenght optimized 
+!         J. MUNOZ SABATER  *ECMWF*    Aprl 2012   Add option to select only smos gps collocated to ECMWF reduced GG
+!         P. Marguinaud *Meteo-France* Mar. 2013   Move MPI code in a subroutine
 !
 !
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
@@ -87,6 +95,7 @@
       integer, dimension(jkey)  :: key
       real*8,    dimension(kvals) :: values, vals
       integer                   :: valw,valf
+      integer                   :: valgp
       real*8                    :: val,val1
       integer, dimension(kelem) :: ktdlst
       integer, dimension(kelem) :: ktdexp
@@ -123,14 +132,18 @@
       INTEGER :: ST_SOURCE,ST_TAG,ST_COUNT,TAG1,TAG2,TAG3
       INTEGER :: TAG4,TAG5,TAG6
       INTEGER :: IUNIT2(32),IUN(32)
+      INTEGER, ALLOCATABLE    :: I__smos_grdpt_id(:)
+      INTEGER                 :: Igpt, iv_count, i_totalnbrgpt, iv_i
       INTEGER, DIMENSION(160) :: INCIDENCE_ANGLE
       INTEGER                 :: NO_ANGLES
       INTEGER                 :: WATER_FRACTION
       INTEGER                 :: SMOS_IF         ! smos info flag 025174 flag table entry
       INTEGER, DIMENSION(  4) :: POLARISATION
-      REAL*8                    :: delta
+      REAL*8                  :: delta
+      LOGICAL                 :: lsmosids
+      LOGICAL                 :: found
 
-      NAMELIST/INC/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF
+      NAMELIST/INC/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF,LSMOSIDS
 !
 !     EXTERNAL GETARG
 !                                                                       
@@ -218,6 +231,41 @@
 !
       READ (47,NML=INC)
       WRITE(*,NML=INC)
+
+!
+!*          1.2b READ SELECTED GRID POINTS FOR THIS RESOLUTION
+!               ----------------------------------------------
+     
+     IF (lsmosids) THEN
+
+       open(unit=88,file='smosids',status='old')
+       iv_count=0
+       do
+!      read size of file
+         read(88,*,iostat=ios,end=500) i_totalnbrgpt 
+          if (ios /= 0) THEN
+            WRITE(0,*)'file with smos ids corrupted. Please, revise'           
+            call bexit(2)
+          endif
+          iv_count=iv_count+1
+       end do
+ 500   continue
+       rewind(88)
+       print*, 'number of registers:',iv_count
+
+       allocate(I__smos_grdpt_id(iv_count))
+       I__smos_grdpt_id(:)=0
+
+!      Read grid ids
+       do iv_i = 1,iv_count
+         read(88,*) I__smos_grdpt_id(iv_i)
+!         print*, iv_i, ' id is:',I__smos_grdpt_id(iv_i)
+       end do
+
+       close(88)
+
+     END IF
+
 !
 !---------------------------------------------------------------------
 !*          1.3 OPEN FILE CONTAINING BUFR DATA.
@@ -469,9 +517,28 @@
          DO I=1,KSEC3(3)
           IJ=(I-1)*KEl
           VAL=VALUES(24+IJ)
+          valgp=VALUES(4+IJ)
           val1=VALUES(22+IJ)
           valw=VALUES(23+IJ)
           valf=values(31+IJ)
+
+!   Check if grid point identifier is in the list
+
+         found=.false.
+
+         IF (lsmosids) THEN
+           do ix=1,iv_count
+              if(valgp == I__smos_grdpt_id(ix)) then
+                found=.true.
+!                print*,'gridpoint_id=',valgp
+                exit
+              end if
+           end do
+         ELSE
+           found=.true.
+         END IF
+
+         IF (found) THEN
           DO J=1,NO_ANGLES
            IF(valw >= 0 .and. valw <= WATER_FRACTION ) THEN 
 !            IF(iand(valf,1024) .eq. SMOS_IF ) THEN  !Milan code not correct in this line
@@ -490,10 +557,11 @@
                  END IF
                 END DO  ! iw
                END IF   ! val
-!             END IF     ! valf
-           END IF       ! valw
-          END DO     ! J
-         END DO      ! I
+!             END IF    ! valf
+            END IF      ! valw
+           END DO       ! J
+          END IF        ! found
+         END DO         ! I
          
          KSEC31(1)=KSEC3(1)
          KSEC31(2)=KSEC3(2)
@@ -608,4 +676,6 @@
 !
       CALL MPI_FINALIZE(IERR)
 !
-      END    
+      END SUBROUTINE DO_BUFR_SCREEN_SMOS
+
+      END

@@ -14,6 +14,8 @@ module LatLon_Handling
   ! 11-Jun-2009 J. de Kloe   bugfix in get_angle_distance_grcircle
   !                          (prevent reporting of neg. values)
   ! 10-Aug-2009 J. de Kloe   added ensure_lon_range_180_180
+  ! 19-Jul-2011 J. de Kloe   made interface identical to latlon_handling_eecfi
+  ! 11-Nov-2011 J. de Kloe   added error_flag to InitLatLonhandlingModule
   !
   !---------------------------------------------------
 
@@ -35,9 +37,11 @@ module LatLon_Handling
   ! so 1 degree corresponds to 40075.098/360.=111.3 km
   ! see http://nl.wikipedia.org/wiki/Aarde
 
-  real(r8_),  parameter :: pi =  3.14159265358979323846_r8_ ! = pi
+  real(r8_), parameter :: pi =  3.14159265358979323846_r8_ ! = pi
   real(r8_), parameter :: deg2rad = pi/180._r8_
   real(r8_), parameter :: rad2deg = 180._r8_/pi
+
+  logical, save :: show_warnings
   !  #]
   !  #[ interface definition
   ! choose which of the routines will be exported to the user
@@ -60,6 +64,28 @@ module LatLon_Handling
   ! latlon2xyz_radius1, xyz2latlon_radius1
   !  #]
 contains ! routines to handle the data in this module
+  !--------------------------------
+  subroutine InitLatLonhandlingModule(error_flag,show_warnings_in)
+    !  #[
+    ! REMARK: this is a dummy routine for now
+    !         only added to make the interface identical
+    !         to the one in latlon_handling_eecfi
+
+    ! This routine retrieves some some global constants 
+    ! from the ee_cfi header files
+
+    integer, intent(out)          :: error_flag
+    logical, intent(in), optional :: show_warnings_in
+    
+    ! error_flag is not used here, but needed for compatibility
+    ! with the latlon_handling_eecfi.F90 version of this module
+    error_flag = no_error
+
+    show_warnings = .true.
+    if (present(show_warnings_in)) show_warnings = show_warnings_in
+
+  end subroutine InitLatLonhandlingModule
+    !  #]
   !--------------------------------
   subroutine get_midpoint_vector(lat1,lon1,lat2,lon2,& ! inputs
                                  lat_mid,lon_mid)      ! outputs
@@ -171,7 +197,7 @@ contains ! routines to handle the data in this module
     ! 2 latlon pairs to a km distance
 
     real(r8_) :: lat1,lon1,lat2,lon2 ! input
-    real(r8_) :: distance            ! result
+    real(r8_) :: distance            ! result [km]
 
     ! local variables
     real(r8_) :: angle_distance
@@ -196,7 +222,7 @@ contains ! routines to handle the data in this module
     ! 2 latlon pairs to a km distance
 
     real(r8_) :: lat1,lon1,lat2,lon2 ! input
-    real(r8_) :: distance            ! result
+    real(r8_) :: distance            ! result [km]
 
     ! local variables
     real(r8_) :: angle_distance

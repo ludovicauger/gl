@@ -44,7 +44,7 @@ qscat_bufr
 qscat_dconeqc
 qscat_filter
 rgrid
-rttov_ascii2bin_coef
+rttov_conv_coef
 sxpost
 testadj
 test_biper

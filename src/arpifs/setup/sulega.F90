@@ -54,9 +54,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JGL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE 
-#include "trans_inq.h" 
-END INTERFACE 
+#include "trans_inq.h"  
 
 !     ------------------------------------------------------------------ 
 IF (LHOOK) CALL DR_HOOK('SULEGA',0,ZHOOK_HANDLE)

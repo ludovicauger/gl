@@ -65,8 +65,8 @@ IMPLICIT NONE
 
 !       Interface
 EXTERNAL SIMUL,SCAPR
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX,KDIM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDXINI,PX(KDIM),PF,PG(KDIM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX,KDIM
 
 !       Main local variables
 REAL(KIND=JPRB) :: ZH(KDIM)                                            ! test direction

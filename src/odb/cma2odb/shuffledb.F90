@@ -7,16 +7,14 @@ USE odbmp, only    : ODBMP_myproc
 USE odb, only      : ODB_swapout, ODB_pack
 USE odbutil, only  : ODB_getnames, ODB_poolinfo
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
-                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NALLSKY, NSSMI, &
+                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO, NRAINGG
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "xchangedatadb.h"
 #include "append_num.h"
 #include "copie_radsta.h"
-END INTERFACE
 
 character(len=*), intent(in)    :: cdname_in, cdname_out
 INTEGER(KIND=JPIM), intent(in)  :: kall, kandat, kantim, knmxupd, kpes
@@ -47,7 +45,7 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
 
 nsatparent = size(satparent)
-satparent(1) = 'ssmi'  ; nsatobt(1) = NSATEM ; nsatcdt(1) = NSSMI
+satparent(1) = 'ssmi'  ; nsatobt(1) = NALLSKY ; nsatcdt(1) = NSSMI
 satparent(2) = 'resat' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSTRESAT
 satparent(3) = 'scatt' ; nsatobt(3) = NSCATT ; nsatcdt(3) = -1 ! i.e. any
 satparent(4) = 'satob' ; nsatobt(4) = NSATOB ; nsatcdt(4) = -1 ! i.e. any
@@ -60,7 +58,7 @@ satchild(1) = 'body'
 satchild(2) = 'averaging_kernel'
 
 nradparent = size(radparent)
-radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
+radparent(1) = 'allsky'     ; nradobt(1) = NALLSKY ; nradcdt(1) = NSSMI
 radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
 radparent(3) = 'collocated_imager_information'  ; nradobt(3) = NSATEM ; nradcdt(3) =  NGTHRB  ! i.e. any
 
@@ -78,7 +76,7 @@ if (j > 0) then
   ihandle_in = NHANDLEDB(j)
 else
   CALL abortdb('SHUFFLEDB','Incoming database "'//&
-   & trim(cdname_in)//'" is not opened',1) 
+   & trim(cdname_in)//'" is not opened',1)
 endif
 
 j = isopendb(cdname_out)
@@ -86,7 +84,7 @@ if (j > 0) then
   ihandle_out = NHANDLEDB(j)
 else
   CALL abortdb('SHUFFLEDB','Outgoing database "'//&
-   & trim(cdname_out)//'" is not opened',2) 
+   & trim(cdname_out)//'" is not opened',2)
 endif
 
 !== How many and which are my pools ?
@@ -152,7 +150,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
 endif
 
@@ -165,7 +163,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
 endif
 
@@ -188,7 +186,7 @@ do jloop=1,n
     CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
      & cdname_in, cdname_out, &
      & ihandle_in, ihandle_out, &
-     & kall, itype, nmypools, mypoolids, kpes) 
+     & kall, itype, nmypools, mypoolids, kpes)
     LLdone(j) = .true.
     if (L_swapout) iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
   endif
@@ -219,7 +217,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
 endif
 
@@ -243,7 +241,7 @@ if (j > 0) then
    & trim(obsort_)//target,          &! cdview
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
   if (L_swapout) then
       iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
@@ -265,7 +263,7 @@ do jloop=1,nsatparent
      & trim(obsort_)//target,    &! cdview
      & cdname_in, cdname_out, &
      & ihandle_in, ihandle_out, &
-     & kall, itype, nmypools, mypoolids, kpes) 
+     & kall, itype, nmypools, mypoolids, kpes)
     LLdone(j) = .true.
 
     do j2loop=1,nsatchild
@@ -301,7 +299,7 @@ do jloop=1,nsatparent
         call copie_radsta(cdname_in, cdname_out,nmypools, mypoolids)
         LLdone(j2) = .true.
         if (L_swapout) then
-	  iret = ODB_swapout(ihandle_in,'@radar_station', poolno=-1)
+          iret = ODB_swapout(ihandle_in,'@radar_station', poolno=-1)
         endif
       endif
     endif
@@ -332,7 +330,7 @@ if (j > 0) then
    & trim(obsort_)//target,          &! cdview
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
   if (L_swapout) then
       iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
@@ -359,7 +357,34 @@ if (j > 0) then
    & trim(obsort_)//target,          &! cdview
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes) 
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+  if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+  endif
+endif
+
+!== raingg tables
+target='raingg'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = NRADRR * imult + NRAINGG
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+endif
+
+target = 'raingg_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  CALL xchangedatadb(target,    &! cdwhat
+   & '@'//target,                &! cdtable
+   & trim(obsort_)//target,          &! cdview
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
   LLdone(j) = .true.
   if (L_swapout) then
       iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
@@ -384,7 +409,7 @@ do jloop=1,nradparent
      & trim(obsort_)//target,    &! cdview
      & cdname_in, cdname_out, &
      & ihandle_in, ihandle_out, &
-     & kall, itype, nmypools, mypoolids, kpes) 
+     & kall, itype, nmypools, mypoolids, kpes)
     LLdone(j) = .true.
 
     do j2loop=1,nradchild
@@ -396,7 +421,7 @@ do jloop=1,nradparent
          & trim(obsort_)//target,          &! cdview
          & cdname_in, cdname_out, &
          & ihandle_in, ihandle_out, &
-         & kall, itype, nmypools, mypoolids, kpes) 
+         & kall, itype, nmypools, mypoolids, kpes)
         LLdone(j2) = .true.
         if (L_swapout) then
           iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
@@ -428,7 +453,7 @@ deallocate(mypoolids)
 
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,': SHUFFLEDB from '//trim(cdname_in)// &
-   & ' to '//trim(cdname_out)//' completed.' 
+   & ' to '//trim(cdname_out)//' completed.'
 endif
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',1,ZHOOK_HANDLE)
 

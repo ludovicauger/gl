@@ -38,7 +38,7 @@ use parkind1     , only: jpim, jprb
 use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-use yomdim       , only: nflevg 
+use yomdimv      , only: nflevg 
 
 implicit none 
 

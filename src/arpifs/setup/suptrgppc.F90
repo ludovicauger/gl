@@ -8,7 +8,7 @@ SUBROUTINE SUPTRGPPC(KGPPC,&
 !             See PTRGPPC for comments of dummy arguments.
 !             KGPPCF_.. are used for LPC_CHEAP.
 !             KFGPPC is the number of 2D fields contained in GPPCBUF.
-!             (matches with NFGPPC of YOMDIM).
+!             (matches with NFGPPC of PTRGPPC).
 
 !             These pointers must later to be put in GMV+GMVS (new attributes
 !             to create), and also GFL for KGPPCF_GFLP.
@@ -47,14 +47,15 @@ SUBROUTINE SUPTRGPPC(KGPPC,&
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LNHDYN   ,LPC_CHEAP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYN   , ONLY : LSLINLC1
-USE YOMDYNA  , ONLY : LRDBBC   ,LNHX
-USE YOMDIM   , ONLY : NFLEVG   ,NUNDEFLD
+USE YOMDYNA  , ONLY : LRDBBC, LNHX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NUNDEFLD
 USE YOM_YGFL , ONLY : YGFL
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !------------------------------------------------------------------------------
 

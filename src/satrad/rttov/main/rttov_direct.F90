@@ -120,6 +120,7 @@ SUBROUTINE rttov_direct( &
 !        18/10/2010  Add control on regression channels for PC calcs (P Brunel)
 !        14/12/2010  Use traj0_sta%sun array to flag channels for which solar calculations
 !                    should be performed (J Hocking)
+!        02/02/2012  Protect against non-existent channels (A Geer) 
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -239,6 +240,7 @@ use rttov_options_default_mod
   INTEGER(KIND=jpim)  :: npcscores
   INTEGER(KIND=jpim)  :: ERR
   INTEGER(KIND=JPIM)  :: dc(size(chanprof)/size(profiles))
+  CHARACTER(LEN=4)    :: chan_number
 
   REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 
@@ -278,6 +280,16 @@ use rttov_options_default_mod
        & ERR                )
     THROWM( ERR .NE. 0 , "rttov_checkpcchan fatal error")
   ENDIF
+
+  ! Protect ourselves against invalid channel numbers
+  do j = 1, nchannels
+    chan = chanprof(j)%chan
+    if( chan < 1 .OR. chan > coefs%coef%fmv_chn ) then
+      write(chan_number,'(i4)') chan
+      err = errorstatus_fatal
+      THROWM(.true.,"Channel "//chan_number//" not in coefs for "//trim(coefs%coef%id_common_name))
+    endif
+  enddo
 
   NULLIFY (traj0, traj0_dyn, traj0_sta)
 !-----------------------------------------------------------------------

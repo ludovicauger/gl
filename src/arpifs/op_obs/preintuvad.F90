@@ -1,8 +1,8 @@
 SUBROUTINE PREINTUVAD(KLEN,KHORIZ,YDGOM,YDGOM5)
 !****  PREINTUVAD  - CONVERSION OF U,V FROM MODEL GRID AXES TO GEOGRAPHICAL AXES
 
-!     A. MARY           2012/07/20       METEO-FRANCE
-!      after section 2.2 of OBSHOR*, moved here.
+!     A. MARY           2012/07/23       METEO-FRANCE
+!      after section 2.2 of OBSHOR, moved here.
 
 !     PURPOSE
 !     -------
@@ -12,12 +12,13 @@ SUBROUTINE PREINTUVAD(KLEN,KHORIZ,YDGOM,YDGOM5)
 !**   INTERFACE
 !     ---------
 
-!        CALL PREINTUVAD(ILEN,..)
+!        CALL PREINTUVAD(KLEN,..)
 
-!        WHERE KLEN   = ACTUAL NUMBER OF OBSERVATIONS
+!        WHERE KLEN   = Actual number of observations, this set
+!              KHORIZ = Number of horizontal locations for 2D upper-air operators
 !              KHORIZ = Number of horizontal locations for 2D upper-air operators 
             
-!        PREINTUV IS CALLED ONLY IF NSTTYP>1 OR LELAM
+!        PREINTUVAD IS CALLED ONLY IF NSTTYP>1 OR LELAM
 
 !**   METHOD
 !     ------
@@ -27,161 +28,98 @@ SUBROUTINE PREINTUVAD(KLEN,KHORIZ,YDGOM,YDGOM5)
 
 !**   MODIFICATIONS
 !     -------------
-!     V.Guidard  28-Sep-2012  Add 2D-GOM handling
-!     C.Payan    27-Nov-2012  Add GOMS and 2D-GOMS (Surface)
-
+!     V. Guidard  24-Aug-2012  Adaptation to new GOM (after obshor)
+!     A. Mary     02-Oct-2012  Phasing cy39
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_GET, GOM_SET
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
-INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM5
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEN
+INTEGER(KIND=JPIM),INTENT(IN) :: KHORIZ
+TYPE(TYPE_GOM) ,INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOM) ,INTENT(INOUT) :: YDGOM5
 
-INTEGER(KIND=JPIM) :: JOBS,IPOSM,JLEV,JJ
-REAL(KIND=JPRB)    :: ZEPS,ZRAY,ZDL2,ZDM2
-REAL(KIND=JPRB), ALLOCATABLE :: ZRAY_2D(:),ZDL2_2D(:),ZDM2_2D(:)
+INTEGER(KIND=JPIM)              :: JOBS, JLEV, JH
+REAL(KIND=JPRB)                 :: ZEPS
+INTEGER(KIND=JPIM)              :: IPOSM(KLEN)
+REAL(KIND=JPRB)                 :: ZRAY(KHORIZ), ZDL2(KHORIZ), ZDM2(KHORIZ)
+REAL(KIND=JPRB)                 :: ZGNORDL(KHORIZ), ZGNORDM(KHORIZ), ZUL(KHORIZ), ZVL(KHORIZ)
+REAL(KIND=JPRB)                 :: ZU(NFLEVG,KHORIZ), ZV(NFLEVG,KHORIZ)
+LOGICAL                         :: LLGOT_DL, LLGOT_DM, LLGOT_U, LLGOT_V
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINTUVAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 ZEPS=1.E-8_JPRB
-IF (KHORIZ <= 1) THEN
-  ! Loop over obs
-  DO JOBS = 1 , KLEN
-    IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  
-    ZRAY=SQRT(YDGOM5%YEC(IPOSM)%ECDL**2+YDGOM5%YEC(IPOSM)%ECDM**2)
 
-    ! ensure enough precision on the norm of compas(DL,DM
-    IF (ZRAY < ZEPS*SQRT(2.0_JPRB)) THEN
-      YDGOM5%YEC(IPOSM)%ECDL=SIGN(ZEPS,YDGOM5%YEC(IPOSM)%ECDL)
-      YDGOM5%YEC(IPOSM)%ECDM=SIGN(ZEPS,YDGOM5%YEC(IPOSM)%ECDM)
-    ENDIF
-    ZRAY=MAX(ZRAY,ZEPS*SQRT(2.0_JPRB))
-
-    ! ensure (DL**2+DM**2)=1
-    YDGOM5%YEC(IPOSM)%ECDL=YDGOM5%YEC(IPOSM)%ECDL/ZRAY 
-    YDGOM5%YEC(IPOSM)%ECDM=YDGOM5%YEC(IPOSM)%ECDM/ZRAY 
-
-    ! convert (rotate) U,V
-    ! .NOT.YDGOM%YUA(IPOSM)%LU/LV means YDGOM%YS(IPOSM)%UL/VL used
-    ! 2 blocks if/endif preferred to if/else/endif for optimization purposes
-    ! upper air gom
-    IF (YDGOM%YUA(IPOSM)%LU.AND.YDGOM%YUA(IPOSM)%LV) THEN
-      DO JLEV = 1 , NFLEVG
-        ZDL2=YDGOM%YUA(IPOSM)%U(JLEV)*YDGOM5%YEC(IPOSM)%ECDM &
-         & +YDGOM%YUA(IPOSM)%V(JLEV)*YDGOM5%YEC(IPOSM)%ECDL
-        ZDM2=-YDGOM%YUA(IPOSM)%U(JLEV)*YDGOM5%YEC(IPOSM)%ECDL &
-         & +YDGOM%YUA(IPOSM)%V(JLEV)*YDGOM5%YEC(IPOSM)%ECDM
-        YDGOM%YUA(IPOSM)%U(JLEV)=ZDL2
-        YDGOM%YUA(IPOSM)%V(JLEV)=ZDM2
-      ENDDO
-    ENDIF
-    ! surface gom
-    IF (.NOT.(YDGOM%YUA(IPOSM)%LU.AND.YDGOM%YUA(IPOSM)%LV)) THEN
-      ! lowest model level wind
-      ZDL2=YDGOM%YS(IPOSM)%UL*YDGOM5%YEC(IPOSM)%ECDM &
-       & +YDGOM%YS(IPOSM)%VL*YDGOM5%YEC(IPOSM)%ECDL
-      ZDM2=-YDGOM%YS(IPOSM)%UL*YDGOM5%YEC(IPOSM)%ECDL &
-       & +YDGOM%YS(IPOSM)%VL*YDGOM5%YEC(IPOSM)%ECDM
-      YDGOM%YS(IPOSM)%UL=ZDL2
-      YDGOM%YS(IPOSM)%VL=ZDM2
-! needs more checking
-!      ! surface current vector (oceanic surface)
-!      ZDL2=YDGOM%YS(IPOSM)%U0*YDGOM5%YEC(IPOSM)%ECDM &
-!       & +YDGOM%YS(IPOSM)%V0*YDGOM5%YEC(IPOSM)%ECDL
-!      ZDM2=-YDGOM%YS(IPOSM)%U0*YDGOM5%YEC(IPOSM)%ECDL &
-!       & +YDGOM%YS(IPOSM)%V0*YDGOM5%YEC(IPOSM)%ECDM
-!      YDGOM%YS(IPOSM)%U0=ZDL2
-!      YDGOM%YS(IPOSM)%V0=ZDM2
-!      ! 10m neutral wind
-!      ZDL2=YDGOM%YS(IPOSM)%U10N*YDGOM5%YEC(IPOSM)%ECDM &
-!       & +YDGOM%YS(IPOSM)%V10N*YDGOM5%YEC(IPOSM)%ECDL
-!      ZDM2=-YDGOM%YS(IPOSM)%U10N*YDGOM5%YEC(IPOSM)%ECDL &
-!       & +YDGOM%YS(IPOSM)%V10N*YDGOM5%YEC(IPOSM)%ECDM
-!      YDGOM%YS(IPOSM)%U10N=ZDL2
-!      YDGOM%YS(IPOSM)%V10N=ZDM2
-    ENDIF
-  ENDDO
-ELSE
-  ! Loop over obs
-  DO JOBS = 1 , KLEN
-    IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-    ALLOCATE(ZRAY_2D(SIZE(YDGOM5%YEC_2D(IPOSM)%ECDL)))
-    ZRAY_2D=SQRT(YDGOM5%YEC_2D(IPOSM)%ECDL**2+YDGOM5%YEC_2D(IPOSM)%ECDM**2)
+! Loop over obs
+DO JOBS = 1 , KLEN
+  IPOSM(JOBS) = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
+  LLGOT_DL = GOM_GET(YDGOM5, IPOSM(JOBS), GID%GNORDL, ZGNORDL)
+  LLGOT_DM = GOM_GET(YDGOM5, IPOSM(JOBS), GID%GNORDM, ZGNORDM)
+  IF (LLGOT_DL .AND. LLGOT_DM) THEN
 
     ! ensure enough precision on the norm of compas(DL,DM)
-    DO JJ=1, SIZE(YDGOM%YEC_2D(IPOSM)%ECDL)
-      IF (ZRAY_2D(JJ) < ZEPS*SQRT(2.0_JPRB)) THEN
-        YDGOM5%YEC_2D(IPOSM)%ECDL=SIGN(ZEPS,YDGOM5%YEC_2D(IPOSM)%ECDL)
-        YDGOM5%YEC_2D(IPOSM)%ECDM=SIGN(ZEPS,YDGOM5%YEC_2D(IPOSM)%ECDM)
+    ! and that (DL**2+DM**2)=1
+    DO JH = 1, KHORIZ
+      ZRAY(JH)=SQRT(ZGNORDL(JH)**2 + ZGNORDM(JH)**2)
+      IF (ZRAY(JH) < ZEPS*SQRT(2.0_JPRB)) THEN
+        ZGNORDL(JH) = SIGN(ZEPS,ZGNORDL(JH))
+        ZGNORDM(JH) = SIGN(ZEPS,ZGNORDM(JH))
       ENDIF
-      ZRAY_2D(JJ)=MAX(ZRAY_2D(JJ),ZEPS*SQRT(2.0_JPRB))
+      ZRAY(JH)=MAX(ZRAY(JH),ZEPS*SQRT(2.0_JPRB))
+      ZGNORDL(JH) = ZGNORDL(JH) / ZRAY(JH)
+      ZGNORDM(JH) = ZGNORDM(JH) / ZRAY(JH)
     ENDDO
+    LLGOT_DL = GOM_SET(YDGOM5, IPOSM(JOBS), GID%GNORDL, ZGNORDL)
+    LLGOT_DM = GOM_SET(YDGOM5, IPOSM(JOBS), GID%GNORDM, ZGNORDM)
 
-    ! ensure (DL**2+DM**2)=1
-    YDGOM5%YEC_2D(IPOSM)%ECDL=YDGOM5%YEC_2D(IPOSM)%ECDL/ZRAY_2D
-    YDGOM5%YEC_2D(IPOSM)%ECDM=YDGOM5%YEC_2D(IPOSM)%ECDM/ZRAY_2D
-    DEALLOCATE(ZRAY_2D)
+    ! convert (rotate) UL,VL
+    LLGOT_U = GOM_GET(YDGOM, IPOSM(JOBS), GID%UL, ZUL)
+    LLGOT_V = GOM_GET(YDGOM, IPOSM(JOBS), GID%VL, ZVL)
+    IF (LLGOT_U .AND. LLGOT_V) THEN
+      ZDL2(:) = ZUL(:) * ZGNORDM(:) + ZVL(:) * ZGNORDL(:)
+      ZDM2(:) = - ZUL(:) * ZGNORDL(:) + ZVL(:) * ZGNORDM(:)
+      ZUL(:) = ZDL2(:)
+      ZVL(:) = ZDM2(:)
+      LLGOT_U = GOM_SET(YDGOM, IPOSM(JOBS), GID%UL, ZUL)
+      LLGOT_V = GOM_SET(YDGOM, IPOSM(JOBS), GID%VL, ZVL)
+    ENDIF
 
     ! convert (rotate) U,V
-    ! upper air gom
-    IF (YDGOM%YUA_2D(IPOSM)%LU.AND.YDGOM%YUA_2D(IPOSM)%LV) THEN
-    ALLOCATE(ZDL2_2D(SIZE(YDGOM%YUA_2D(IPOSM)%U,2)))
-    ALLOCATE(ZDM2_2D(SIZE(YDGOM%YUA_2D(IPOSM)%U,2)))
-    DO JLEV = 1 , NFLEVG
-      ZDL2_2D=YDGOM%YUA_2D(IPOSM)%U(JLEV,:)*YDGOM5%YEC_2D(IPOSM)%ECDM &
-       & +YDGOM%YUA_2D(IPOSM)%V(JLEV,:)*YDGOM5%YEC_2D(IPOSM)%ECDL
-      ZDM2_2D=-YDGOM%YUA_2D(IPOSM)%U(JLEV,:)*YDGOM5%YEC_2D(IPOSM)%ECDL &
-       & +YDGOM%YUA_2D(IPOSM)%V(JLEV,:)*YDGOM5%YEC_2D(IPOSM)%ECDM
-      YDGOM%YUA_2D(IPOSM)%U(JLEV,:)=ZDL2_2D
-      YDGOM%YUA_2D(IPOSM)%V(JLEV,:)=ZDM2_2D
-    ENDDO
-    DEALLOCATE(ZDL2_2D,ZDM2_2D)
+    LLGOT_U = GOM_GET(YDGOM, IPOSM(JOBS), GID%U, ZU)
+    LLGOT_V = GOM_GET(YDGOM, IPOSM(JOBS), GID%V, ZV)
+    IF (LLGOT_U .AND. LLGOT_V) THEN
+      DO JLEV = 1 , NFLEVG
+        ZDL2(:) = ZU(JLEV,:) * ZGNORDM(:) + ZV(JLEV,:) * ZGNORDL(:)
+        ZDM2(:) = - ZU(JLEV,:) * ZGNORDL(:) + ZV(JLEV,:) * ZGNORDM(:)
+        ZU(JLEV,:)=ZDL2(:)
+        ZV(JLEV,:)=ZDM2(:)
+      ENDDO 
+      LLGOT_U = GOM_SET(YDGOM, IPOSM(JOBS), GID%U, ZU)
+      LLGOT_V = GOM_SET(YDGOM, IPOSM(JOBS), GID%V, ZV)
     ENDIF
-    ! surface gom
-    IF (.NOT.(YDGOM%YUA_2D(IPOSM)%LU.AND.YDGOM%YUA_2D(IPOSM)%LV)) THEN
-      ALLOCATE(ZDL2_2D(SIZE(YDGOM%YS_2D(IPOSM)%UL(:))))
-      ALLOCATE(ZDM2_2D(SIZE(YDGOM%YS_2D(IPOSM)%UL(:))))
-      ! lowest model level wind
-      ZDL2_2D=YDGOM%YS_2D(IPOSM)%UL(:)*YDGOM5%YEC_2D(IPOSM)%ECDM &
-       & +YDGOM%YS_2D(IPOSM)%VL(:)*YDGOM5%YEC_2D(IPOSM)%ECDL
-      ZDM2_2D=-YDGOM%YS_2D(IPOSM)%UL(:)*YDGOM5%YEC_2D(IPOSM)%ECDL &
-       & +YDGOM%YS_2D(IPOSM)%VL(:)*YDGOM5%YEC_2D(IPOSM)%ECDM
-      YDGOM%YS_2D(IPOSM)%UL(:)=ZDL2_2D
-      YDGOM%YS_2D(IPOSM)%VL(:)=ZDM2_2D
-! needs more checking
-! not sure AD part is required? But as it has been written, just here for remind
-! surface current and neutral wind not (still) used at MF (38t1), part to check in 39main/t1 or later
-!      ! surface current vector (oceanic surface)
-!      ZDL2_2D=YDGOM%YS_2D(IPOSM)%U0(:)*YDGOM5%YEC_2D(IPOSM)%ECDM &
-!       & +YDGOM%YS_2D(IPOSM)%V0(:)*YDGOM5%YEC_2D(IPOSM)%ECDL
-!      ZDM2_2D=-YDGOM%YS_2D(IPOSM)%U0(:)*YDGOM5%YEC_2D(IPOSM)%ECDL &
-!       & +YDGOM%YS_2D(IPOSM)%V0(:)*YDGOM5%YEC_2D(IPOSM)%ECDM
-!      YDGOM%YS_2D(IPOSM)%U0(:)=ZDL2_2D
-!      YDGOM%YS_2D(IPOSM)%V0(:)=ZDM2_2D
-!      ! 10m neutral wind
-!      ZDL2_2D=YDGOM%YS_2D(IPOSM)%U10N(:)*YDGOM5%YEC_2D(IPOSM)%ECDM &
-!       & +YDGOM%YS_2D(IPOSM)%V10N(:)*YDGOM5%YEC_2D(IPOSM)%ECDL
-!      ZDM2_2D=-YDGOM%YS_2D(IPOSM)%U10N(:)*YDGOM5%YEC_2D(IPOSM)%ECDL &
-!       & +YDGOM%YS_2D(IPOSM)%V10N(:)*YDGOM5%YEC_2D(IPOSM)%ECDM
-!      YDGOM%YS_2D(IPOSM)%U10N(:)=ZDL2_2D
-!      YDGOM%YS_2D(IPOSM)%V10N(:)=ZDM2_2D
-    ENDIF
-  ENDDO
-ENDIF
-
+  ELSE
+    CALL ABOR1('PREINTUVAD : GOM COMPAS(GNORDL,GNORDM) IS NOT ACCESSIBLE !')
+  ENDIF
+ENDDO
+    
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINTUVAD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PREINTUVAD

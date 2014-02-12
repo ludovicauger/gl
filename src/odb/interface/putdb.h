@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE putdb(cdretr, kversion, kret, &
                   kinfo, kinfolen, pinfo, kpinfolen)
 
@@ -12,3 +13,4 @@ INTEGER(KIND=JPIM)         , intent(in) :: kinfolen, kpinfolen
 INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
 REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 END SUBROUTINE putdb
+END INTERFACE

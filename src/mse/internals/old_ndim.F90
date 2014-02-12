@@ -27,7 +27,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT) :: KFIELD   ! the integer to be read
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 !
@@ -37,7 +37,7 @@ LOGICAL, DIMENSION(255) :: GCOVER
 INTEGER, DIMENSION(255) :: ICOVER_IDX
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOVER, ZCOVER_SUM
 INTEGER :: JCOVER, JCOVER_NIDX, JJ
-CHARACTER(LEN=16) :: YRECFM
+CHARACTER(LEN=12)  :: YRECFM
 CHARACTER(LEN=100) :: YCOMMENT
 !!
 INTEGER           :: IGRID          ! IGRID : grid indicator

@@ -1,44 +1,48 @@
  SUBROUTINE allocate_grib_api_head(i)
 
+    !
+    ! Allocate and initialize a file TOC handle
+    !
+    ! Ulf Andrae, SMHI, 2013
+    !
+
     USE glkind
-    USE typez, ONLY : grib_api_key
+    USE typez, ONLY : grib_api_key,init_geo
     USE grib_api_list, ONLY : glist,nhead,glist_maxkey
     USE namelist_control, ONLY : maxkey
 
     IMPLICIT NONE
 
-    INTEGER, INTENT(OUT) :: i
-
-     ! Local 
-
-    INTEGER :: j
+    INTEGER, INTENT(INOUT) :: i
 
     !------------------------------------------
 
-    ! Increase the head pointer
-    nhead = nhead + 1
-    i = nhead
+    IF ( i > 0 ) THEN
+      IF ( glist(i)%allocated ) THEN
+        WRITE(6,*)'Handle already in use in allocate_grib_api'
+        CALL abort
+      ENDIF
+      IF ( i > nhead ) nhead = i
+    ELSE
+      ! Increase the head pointer
+      nhead = nhead + 1
+      i = nhead
+    ENDIF
     glist_maxkey=maxkey
 
     IF (glist(i)%allocated) DEALLOCATE(glist(i)%key)
     ALLOCATE(glist(i)%key(maxkey))
 
-    DO j=1,maxkey
-       glist(i)%key(j) =grib_api_key('#','#','#',   &
-                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
-                        0._jprb,0._jprb,0._jprb,0._jprb,           &
-                        .TRUE.,.FALSE.)
-    ENDDO
+    CALL init_grib_api_key(maxkey,glist(i)%key)
 
     glist(i)%nkey       = 0
-    glist(i)%allocated  = .true.
-    glist(i)%get_vlev   = .true.
+    glist(i)%allocated  = .TRUE.
+    glist(i)%get_vlev   = .TRUE.
 
     glist(i)%u_ind      = 0
     glist(i)%v_ind      = 0
     glist(i)%o_ind      = 0
  
-    ALLOCATE(glist(i)%geo)
     CALL init_geo(glist(i)%geo)
 
     IF (ASSOCIATED(glist(i)%ahalf)) DEALLOCATE(glist(i)%ahalf)

@@ -1,6 +1,6 @@
-#ifdef NOTYETFIXED
-SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
+SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                                 ah,bh,af,bf,allfld)
+
  ! 
  ! Interpolate model level fields to
  ! pressure levels + mslp
@@ -12,12 +12,12 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
  USE konstants,        ONLY : tzero,gravit
- USE namelist_control, ONLY : vint_z_order,misval,do_shp,sfis
+ USE namelist_control, ONLY : vint_z_order,misval,do_shp,sfis,printlev
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey,npppkey
  TYPE(grib_api_key),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
  REAL(KIND=jprb),           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
@@ -25,10 +25,9 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii,npar,ntyp,     &
-            parpos(999),        &
-            parind(999),        &
-            mslp_ind
+ INTEGER(KIND=jpim) :: i,j,ii,npar,     &
+            parpos(nreadkey),        &
+            mslp_ind,vd_ind,u_ind,v_ind,gp_ind
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
 
@@ -37,9 +36,13 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    fis(:,:),             &
    shp(:,:),             &
     ps(:,:),             &
+    w1(:,:),             &
+    w2(:,:),             &
+  dzdx(:,:),             &
+  dzdy(:,:),             &
    t2m(:,:),             &
-  work(:,:),             &
      t(:,:,:),           &
+     w(:,:,:),           &
      q(:,:,:),           &
     rh(:,:,:),           &
     td(:,:,:),           &
@@ -47,19 +50,20 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    fif(:,:,:),           &
     ph(:,:,:),           &
     pf(:,:,:),           &
- twork(:,:,:),           &
  fwork(:,:,:),           &
  zweights(:,:,:),        &
-    xx(:,:,:,:)
+    xx(:,:,:,:),         &
+   ahl(:)
 
  REAL(KIND=jprb) :: zh(1)
 
  LOGICAL :: do_t,do_q,do_fi,do_rh,do_mslp,   &
             do_z,do_p,do_td,input_is_ecmwf,  &
-            do_fif
+            do_fif,do_w
  
 
  TYPE(grib_api_key)  :: key
+ CHARACTER(LEN=30)   :: parname(nreadkey)
  
  ! ---------------------------------------------------------------------------
 
@@ -76,23 +80,26 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  do_p    = .FALSE.
  do_td   = .FALSE.
  do_fif  = .FALSE.
+ do_w    = .FALSE.
 
- parpos = -1
- parind = -1
- npar   = 0
+ parpos  = -1
+ parname = '#'
+ npar    = 0
 
  input_is_ecmwf =.FALSE.
+
+ CALL init_grib_api_key(1,key)
 
  !
  ! Find which parameters to postprocess
  !
 
- DO i=1,nreadkey
+ DO i=nreadkey-npppkey+1,nreadkey
  
     ! Check for mslp
-    IF ( readkey(i)%shortname == 'ps'     .AND. &
-         readkey(i)%level == 000          .AND. &  
-         readkey(i)%levtype ==  'meanSea' .AND. &
+    IF ( readkey(i)%shortname == 'pres'           .AND. &
+         readkey(i)%level     == 0                .AND. &  
+         readkey(i)%levtype   == 'heightAboveSea' .AND. &
          readkey(i)%pos == -1  ) THEN
           do_mslp = .TRUE.
           do_t    = .TRUE.
@@ -100,11 +107,11 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           mslp_ind = i
     ENDIF
 
-    IF ( readkey(i)%levtype /= 'isobaricInhPa'     .AND. &
-         readkey(i)%levtype /= 'heightAboveGround' .AND. &
+    IF ( readkey(i)%levtype /= 'isobaricInhPa'                  .AND. &
+         readkey(i)%levtype /= 'heightAboveGroundHighPrecision' .AND. &
          readkey(i)%levtype /= 'hybrid' ) CYCLE
 
-    IF ( readkey(i)%levtype == 'heightAboveGround' ) THEN
+    IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
        ! If a height is expected we need this:
        do_fi = .TRUE.
        do_t  = .TRUE.
@@ -114,45 +121,56 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ENDIF
 
     SELECT CASE(readkey(i)%shortname)
-    CASE('ps')
-       IF ( readkey(i)%levtype == 'heightAboveGround' ) do_p  = .TRUE.
-    CASE('z')
+    CASE('pres')
+       IF ( readkey(i)%levtype == 'heightAboveGround' .OR. &
+            readkey(i)%levtype == 'heightAboveGroundHighPrecision') do_p  = .TRUE.
+    CASE('z','gh','h')
+       do_fif= .TRUE.
        do_fi = .TRUE.
        do_t  = .TRUE.
        do_q  = .TRUE.
     CASE('t')
        do_t  = .TRUE.
+    CASE('tw')
+       do_w  = .TRUE.
     CASE('td')
        do_td  = .TRUE.
        do_t   = .TRUE.
        do_q   = .TRUE.
     CASE('q')
        do_q  = .TRUE.
-    CASE('rh')
+    CASE('r')
        do_rh  = .TRUE.
        do_t   = .TRUE.
        do_q   = .TRUE.
     CASE DEFAULT
-!      IF ( parpos(readkey(i)%shortname) == '#' ) THEN
 
-!         ! 
-!         ! Only add if we have any model levels for this parameter
-!         ! 
+      ! 
+      ! Only add if we have any model levels for this parameter
+      ! 
 
-!         key     = readkey(i)
-!         key%levtype = 'hybrid'
-!         CALL soft_check_key(key,readkey,nreadkey)
+      key         = readkey(i)
+      key%levtype = 'hybrid'
+      key%level   = 1
+      CALL soft_check_key(key,readkey,nreadkey)
 
-!         IF (key%pos /= -1 ) THEN
-!            npar = npar + 1 
-!            parpos(readkey(i)%shortname) = npar
-!            parind(npar) = readkey(i)%shortname
-!         ENDIF
-!      ENDIF
+      IF (key%pos /= -1 ) THEN
+        DO ii=1,npar
+         IF ( parname(ii) == readkey(i)%shortname ) THEN
+           parpos(i) = ii
+           EXIT
+         ENDIF
+        ENDDO
+        IF ( parpos(i) == -1 ) THEN
+          npar = npar + 1 
+          parpos(i) = npar
+          parname(npar) = readkey(i)%shortname
+        ENDIF
+      ENDIF
+
     END SELECT
 
  ENDDO
-
 
  IF ( npar > 0 ) ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
 
@@ -160,52 +178,80 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  ! Find ps, fis and t2m 
  !
 
- ALLOCATE(ps(geo%nlon,geo%nlat))
-
- key%shortname = 'ps'
- key%level = 000
- key%levtype = 'surface'
+ key%shortname = 'pres'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
-    key%shortname = 'lnps'
-    key%level = 001
-    key%levtype = 'hybrid'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos == -1 ) THEN
-       WRITE(6,*)'Could not find PS'
-       CALL abort
-    ENDIF
+   key%shortname = 'lnsp'
+   key%level     = 1
+   key%levtype   = 'hybrid'
+   CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  ENDIF
+
+ ALLOCATE(ps(geo%nlon,geo%nlat))
 
  ps(:,:) = allfld(:,:,key%pos)
  IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
 
  ALLOCATE(fis(geo%nlon,geo%nlat))
  key%shortname = 'z'
- key%level = 000
- key%levtype = 'surface'
- CALL soft_check_key(key,readkey,nreadkey)
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
+
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  fis(:,:) = allfld(:,:,key%pos)
 
  ALLOCATE(t2m(geo%nlon,geo%nlat))
 
- key%shortname = 't2m'
- key%level = 002
- key%levtype = 'surface'
+ key%shortname = 't'
+ key%level     = 2
+ key%levtype   = 'heightAboveGround'
+
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
-    key%shortname = 'ts'
-    key%level = 000
-    key%levtype = 'surface'
-    CALL soft_check_key(key,readkey,nreadkey)
+    key%shortname = 't'
+    key%level     = 0
+    key%levtype   = 'heightAboveGround'
+    CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  ENDIF 
 
- IF ( key%pos == -1 ) THEN
-    WRITE(6,*)'Could not find T2M or TS'
-    CALL abort
- ENDIF
-
  t2m(:,:) = allfld(:,:,key%pos)
+
+ ! Compute grad(zs) (should have been done in spectral space ...)
+ IF ( do_w ) THEN
+   ! SPECSURFGEOPOTEN
+   key%shortname = 'z'
+   key%level     = 0
+   key%levtype   = 'heightAboveGround'
+
+   CALL soft_check_key(key,readkey,nreadkey)
+   gp_ind=-1
+   IF (key%pos /= -1 ) THEN
+     gp_ind=key%pos
+   ELSE
+     CALL print_grib_api_key('Missing:',key)
+   ENDIF
+
+   ! Check if all fields are found
+   IF ( gp_ind /= -1 ) THEN
+
+     ALLOCATE(dzdx(geo%nlon,geo%nlat))
+     ALLOCATE(dzdy(geo%nlon,geo%nlat))
+     ALLOCATE(w1(geo%nlon,geo%nlat))
+     ALLOCATE(w2(geo%nlon,geo%nlat))
+
+     dzdx = 0.0_jprb
+     dzdy = 0.0_jprb
+
+     DO i=2,geo%nlon-1
+       DO j=2,geo%nlat-1
+         dzdx(i,j) = 0.5_jprb*(allfld(i+1,j,gp_ind)-allfld(i-1,j,gp_ind))/(gravit*geo%dlon)
+         dzdy(i,j) = 0.5_jprb*(allfld(i,j+1,gp_ind)-allfld(i,j-1,gp_ind))/(gravit*geo%dlat)
+       ENDDO
+     ENDDO
+   ENDIF
+ ENDIF
 
  !
  ! Find appropriate atmospheric fields
@@ -213,7 +259,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
  key%levtype = 'hybrid'
 
- DO i=1,geo%nlev
+ DO i=geo%nlev,1,-1
 
     key%level = i
 
@@ -240,15 +286,74 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        ENDIF
     ENDIF
 
+    IF ( do_w ) THEN
+      IF ( .NOT. ALLOCATED(w)) ALLOCATE(w(geo%nlon,geo%nlat,geo%nlev))
+      IF (( i == geo%nlev ) .AND. ( printlev > 1 )) WRITE(*,*) 'Calculating w from vertical divergence'
+
+      ! U
+      u_ind=-1
+      key%shortname = 'u'
+      CALL soft_check_key(key,readkey,nreadkey)
+      IF (key%pos /= -1 ) THEN
+        u_ind=key%pos
+      ENDIF
+
+      ! V
+      v_ind=-1
+      key%shortname = 'v'
+      CALL soft_check_key(key,readkey,nreadkey)
+      IF (key%pos /= -1 ) THEN
+        v_ind=key%pos
+      ENDIF
+
+      ! Vertical divergence
+      vd_ind=-1
+      key%shortname = 'vdiv'
+      CALL soft_check_key(key,readkey,nreadkey)
+      IF (key%pos /= -1 ) THEN
+        vd_ind=key%pos
+      ENDIF
+
+      ! Check if all fields are found
+      IF (( u_ind /= -1 ) .AND. (v_ind /= -1) .AND. (vd_ind /= -1) .AND. (gp_ind /= -1) ) THEN
+
+        ! convert "vertical divergence" ( -G(dw) ) to w
+        IF ( i == geo%nlev ) THEN
+          ! compute "surface" vertical velocity, w = u*dzdx + v*dzdy
+          w1=allfld(:,:,u_ind)*dzdx(:,:) + allfld(:,:,v_ind)*dzdy(:,:)
+        ENDIF
+        w2=w1+allfld(:,:,vd_ind)/gravit
+        w(:,:,i)=0.5_JPRB*(w1+w2)
+        IF ( printlev > 2 ) THEN
+          WRITE(*,*) 'w1 Level ',i,minval(w1(:,:)),maxval(w1(:,:)),sum(w1(:,:))/size(w1(:,:))
+          WRITE(*,*) 'w2 Level ',i,minval(w2(:,:)),maxval(w2(:,:)),sum(w2(:,:))/size(w2(:,:))
+        ENDIF
+        IF ( printlev > 1 ) WRITE(*,*) '   Level ',i,minval(w(:,:,i)),maxval(w(:,:,i)),sum(w(:,:,i))/size(w(:,:,i))
+        w1=w2
+
+        ! Don't need working arrays anymore
+        IF ( i == 1 ) THEN
+          DEALLOCATE(dzdx)
+          DEALLOCATE(dzdy)
+          DEALLOCATE(w1)
+          DEALLOCATE(w2)
+        ENDIF
+      ELSE
+        w(:,:,i)=misval
+      ENDIF
+    ENDIF
+
+    !
     ! Extract the rest of the variables
+    !
+
     DO ii=1,npar
-!      key%shortname = parind(ii)
+       key%shortname = parname(ii)
        CALL soft_check_key(key,readkey,nreadkey)
        IF ( key%pos == -1 ) THEN
-          CALL print_grib_api_key('Missing:',key)
-!          xx(:,:,i,parpos(key%shortname)) = misval
+         xx(:,:,i,ii) = misval
        ELSE
-!          xx(:,:,i,parpos(key%shortname)) = allfld(:,:,key%pos)
+         xx(:,:,i,ii) = allfld(:,:,key%pos)
        ENDIF
     ENDDO
 
@@ -276,7 +381,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     CALL pmslcom(ps,fis,t2m,mslp,               &
                  geo%nlon,geo%nlat)
-    CALL mslphor(geo%nlon,geo%nlat,geo%nlev,     &
+    CALL mslphor(geo%nlon,geo%nlat,geo%nlev,1,   &
                  fis,pf,ph,t,q,mslp)
 
     allfld(:,:,mslp_ind) = mslp(:,:)
@@ -295,7 +400,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     IF ( do_rh ) THEN
        ALLOCATE(rh(geo%nlon,geo%nlat,geo%nlev))
-       CALL qtorh(q,rh,t,ps,af,bf,geo%nlon,geo%nlat,geo%nlev)
+       CALL qtorh(q,rh,t,ps,af,bf,geo%nlon,geo%nlat,geo%nlev,1)
     ENDIF
 
     IF ( do_td ) THEN
@@ -310,10 +415,14 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ALLOCATE(fi(geo%nlon,geo%nlat,geo%nlev+1))
 
     !
-    ! Calculate geopotential
+    ! Calculate geopotential and make sure the top is well defined
     !
 
-    CALL gpocom(fis,ps,t,q,fi,ah,bh,geo%nlon,geo%nlat,geo%nlev)
+    ALLOCATE(ahl(geo%nlev+1)) 
+    ahl = ah
+    ahl(1) = ah(2)/4._JPRB
+    CALL gpocom(fis,ps,t,q,fi,ahl,bh,geo%nlon,geo%nlat,geo%nlev,1)
+    DEALLOCATE(ahl)
  
  ENDIF
 
@@ -350,7 +459,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  
  !
  ! Loop through all variables and interpolate 
- ! to pressure levels
+ ! to given levels and level types
  !
 
  IF ( do_z ) THEN
@@ -358,22 +467,14 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
              zweights(geo%nlon,geo%nlat,1))
  ENDIF
 
- DO i=1,nreadkey
+ DO i=nreadkey-npppkey+1,nreadkey
 
-    LEVEL_TYPE : IF ( readkey(i)%levtype == 'heightAboveGround' ) THEN
+    LEVEL_TYPE : IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
 
        !
        ! Do the z interpolations
        ! readkey(i)%level is in cm
        !
-
-       IF ( .NOT. ALLOCATED(fif) ) THEN
-          ALLOCATE(fif(geo%nlon,geo%nlat,geo%nlev+1))
-          fif(:,:,geo%nlev+1) = fi(:,:,geo%nlev+1)
-          DO ii=geo%nlev,1,-1
-             fif(:,:,ii) = 0.5_jprb * (fi(:,:,ii) + fi(:,:,ii+1))
-          ENDDO
-       ENDIF
 
        zh = 0.01_jprb*readkey(i)%level*gravit
        
@@ -391,7 +492,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        END SELECT
        
        SELECT CASE(readkey(i)%shortname)
-       CASE('ps')
+       CASE('pres')
           ALLOCATE(fwork(geo%nlon,geo%nlat,geo%nlev+1))
           fwork(:,:,1:geo%nlev) = pf
           IF ( do_shp ) THEN
@@ -408,7 +509,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
                     zweights,zindex,1,               &
                     fi,allfld(:,:,i))
           allfld(:,:,i)=(allfld(:,:,i)-fis(:,:))
-       CASE('height')
+       CASE('h')
           CALL zint(geo%nlon,geo%nlat,geo%nlev+1,    &
                     zweights,zindex,1,               &
                     fif,allfld(:,:,i))
@@ -425,34 +526,51 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     td,allfld(:,:,i))
+       CASE('tw')
+          CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
+                    zweights,zindex,1,               &
+                    w,allfld(:,:,i))
        CASE('q')
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     q,allfld(:,:,i))
-       CASE('rh')
+       CASE('r')
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     rh,allfld(:,:,i))
        CASE DEFAULT
 
-!         IF ( parpos(readkey(i)%shortname ) == -1 ) THEN
-!            allfld(:,:,i) = misval
-!         ELSE
-!            CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
-!                   zweights,zindex,1,                &
-!                   xx(:,:,:,parpos(readkey(i)%shortname)), &
-!                   allfld(:,:,i))
-!         ENDIF
+          IF ( ALL(parname == '#') ) THEN
+            allfld(:,:,i) = misval
+          ELSE
+            CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
+                    zweights,zindex,1,                &
+                    xx(:,:,:,parpos(i)), &
+                    allfld(:,:,i))
+          ENDIF
 
        END SELECT
 
     ELSEIF ( readkey(i)%levtype == 'hybrid' ) THEN
 
        SELECT CASE(readkey(i)%shortname)
+       CASE('pres')
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%level ) allfld(:,:,i) = pf(:,:,ii)
+             ENDDO
+          ENDIF
        CASE('z')
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
-                IF ( ii == readkey(i)%level ) allfld(:,:,i) = fi(:,:,ii)
+                IF ( ii == readkey(i)%level ) allfld(:,:,i) = fif(:,:,ii)
+             ENDDO
+          ENDIF
+       CASE('h')
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%level ) allfld(:,:,i) = &
+                (fif(:,:,ii) - fis(:,:)) / gravit
              ENDDO
           ENDIF
        CASE('td')
@@ -461,7 +579,19 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
                 IF ( ii == readkey(i)%level ) allfld(:,:,i) = td(:,:,ii)
              ENDDO
           ENDIF
-       CASE('rh')
+       CASE('tw')
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%level ) allfld(:,:,i) = w(:,:,ii)
+             ENDDO
+          ENDIF
+       CASE('q')
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%level ) allfld(:,:,i) = q(:,:,ii)
+             ENDDO
+          ENDIF
+       CASE('r')
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
                 IF ( ii == readkey(i)%level ) allfld(:,:,i) = rh(:,:,ii)
@@ -474,49 +604,66 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     !
     ! Do not reinterpolate variables found in file
     !
+
     IF ( readkey(i)%pos /= -1  ) CYCLE
 
     SELECT CASE(readkey(i)%shortname)
 
-    CASE('z')
-
-       CALL fipint(fi,ps,fis,t2m,t,                    &
-                   geo%nlon,geo%nlat,geo%nlev,         &
-                   100._jprb*readkey(i)%level,           &
-                   allfld(:,:,i),ah,bh,bf)
+    CASE('z','gh')
+       !
+       ! Calculate geopotential and make sure the top is well defined
+       !
+       ALLOCATE(ahl(geo%nlev+1))
+       ahl = ah
+       ahl(1) = ah(2)/4._JPRB
+       CALL fipint(fi,ps,fis,t2m,                     &
+                   geo%nlon,geo%nlat,geo%nlev,1,      &
+                   100._jprb*readkey(i)%level,        &
+                   allfld(:,:,i),ahl,bh)
+ 
+       ! Geopotential height
+       SELECT CASE(readkey(i)%shortname)
+         CASE('gh')
+           allfld(:,:,i)=allfld(:,:,i)/gravit
+       END SELECT
+       DEALLOCATE(ahl)
  
     CASE('t')
 
        CALL tpint(t,ps,t2m,fis,                        &
-                  geo%nlon,geo%nlat,geo%nlev,          &
-                  100._jprb*readkey(i)%level,            &
+                  geo%nlon,geo%nlat,geo%nlev,1,        &
+                  100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),af,bf)
  
     CASE('td')
 
-       CALL xpint(ps,td,geo%nlon,geo%nlat,geo%nlev,    &
-                  100._jprb*readkey(i)%level,            &
+       CALL xpint(ps,td,geo%nlon,geo%nlat,geo%nlev,1,  &
+                  100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
- 
+
+     CASE('tw')
+       CALL xpint(ps,w,geo%nlon,geo%nlat,geo%nlev,1,   &
+                  100._jprb*readkey(i)%level,          &
+                  allfld(:,:,i),1.0_jprb,af,bf)
+
     CASE('q')
-
-       CALL xpint(ps,q,geo%nlon,geo%nlat,geo%nlev,     &
-                  100._jprb*readkey(i)%level,            &
+       CALL xpint(ps,q,geo%nlon,geo%nlat,geo%nlev,1,   &
+                  100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
-    CASE('rh')
+    CASE('r')
 
-       CALL xpint(ps,rh,geo%nlon,geo%nlat,geo%nlev,    &
-                  100._jprb*readkey(i)%level,            &
+       CALL xpint(ps,rh,geo%nlon,geo%nlat,geo%nlev,1,  &
+                  100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
     CASE DEFAULT
 
        ! All other variables
-!      CALL xpint(ps,xx(:,:,:,parpos(readkey(i)%shortname)), &
-!                 geo%nlon,geo%nlat,geo%nlev,          &
-!                 100._jprb*readkey(i)%level,            &
-!                 allfld(:,:,i),1.0_jprb,af,bf)
+       CALL xpint(ps,xx(:,:,:,parpos(i)), &
+                  geo%nlon,geo%nlat,geo%nlev,1,          &
+                  100._jprb*readkey(i)%level,            &
+                  allfld(:,:,i),1.0_jprb,af,bf)
  
     END SELECT
 
@@ -530,6 +677,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
  IF (ALLOCATED(q)   ) DEALLOCATE(q)
  IF (ALLOCATED(t)   ) DEALLOCATE(t)
+ IF (ALLOCATED(w)   ) DEALLOCATE(w)
  IF (ALLOCATED(ph)  ) DEALLOCATE(ph)
  IF (ALLOCATED(pf)  ) DEALLOCATE(pf)
  IF (ALLOCATED(rh)  ) DEALLOCATE(rh)
@@ -540,10 +688,10 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IF (ALLOCATED(shp) ) DEALLOCATE(shp)
  IF (ALLOCATED(fis) ) DEALLOCATE(fis)
  IF (ALLOCATED(fif) ) DEALLOCATE(fif)
+ IF (ALLOCATED(t2m) ) DEALLOCATE(t2m)
  IF (ALLOCATED(zindex) ) DEALLOCATE(zindex)
  IF (ALLOCATED(zweights) ) DEALLOCATE(zweights)
 
  RETURN
 
 END SUBROUTINE postp_pressure_level
-#endif

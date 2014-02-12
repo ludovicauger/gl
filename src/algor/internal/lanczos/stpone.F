@@ -1,70 +1,68 @@
       SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
-C
-C    .... This routine performs the first step of the Lanczos algorithm.
-C     .... It performs a step of extended local re-orthogonalization.
-C
-C     .... N      dimension of the eigenproblem
-C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
-C   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
-C     .... ALF    diagonal elements of T
-C     .... NQ(4)  location pointers for the array R
-C
-C     .... BLAS routines:    DATX,DAXPY,DDOT,DSCAL
-C     .... subroutines:      STARTV
-C     .... user-supplied:    OPK,OPM,STORE
-C
-C
-C
-C     .. Scalar Arguments ..
-      INTEGER           IERR, MSGLVL, N
-      LOGICAL           LDOBSC
-C     .. Array Arguments ..
-      REAL ALF(1), R(5*N), WRK(N)
+!
+!    .... This routine performs the first step of the Lanczos algorithm.
+!     .... It performs a step of extended local re-orthogonalization.
+!
+!     .... N      dimension of the eigenproblem
+!     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
+!   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
+!     .... ALF    diagonal elements of T
+!     .... NQ(4)  location pointers for the array R
+!
+!     .... BLAS routines:    DATX,DAXPY,DDOT,DSCAL
+!     .... subroutines:      STARTV
+!     .... user-supplied:    OPK,OPM,STORE
+!
+!
+!
+      IMPLICIT NONE
+!     .. Scalar Arguments ..
+      INTEGER(KIND=JPIM) :: IERR, MSGLVL, N
+      LOGICAL :: LDOBSC
+!     .. Array Arguments ..
+      REAL(KIND=JPRB) :: ALF(1)
+      REAL(KIND=JPRB) :: R(5*N)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
-      INTEGER           NQ(4)
-C     .. Scalars in Common ..
-      REAL ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS,
-     *                  RNM, TOL
-C     .. Local Scalars ..
-      REAL ONE, T, ZERO
-C     .. External Functions ..
-      REAL DDOT, STARTV
-      EXTERNAL          DDOT, STARTV
-C     .. External Subroutines ..
-      EXTERNAL          DATX, DAXPY, DSCAL, OPK, OPM,
-     *       OPK_OBSCOR, OPM_OBSCOR
-C     .. Intrinsic Functions ..
-      INTRINSIC         ABS, SQRT
-C     .. Common blocks ..
-      COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
-     *                  REPS, EPS34
-C     .. Data statements ..
-      DATA              ONE, ZERO/1.0E0, 0.0E0/
-C     .. Executable Statements ..
-C
-C     .... get initial vector, default is random
-C
+      INTEGER(KIND=JPIM) :: NQ(4)
+      INTEGER(KIND=JPIM) :: NQN
+!     .. Scalars in Common ..
+      REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
+      REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
+!     .. Local Scalars ..
+      REAL(KIND=JPRB) :: ONE, T, ZERO
+!     .. External Functions ..
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV
+!     .. Common blocks ..
+      COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,&
+     &                  REPS, EPS34
+!     .. Data statements ..
+      DATA              ONE, ZERO/1.0_JPRB, 0.0_JPRB/
+!     .. Executable Statements ..
+!
+!     .... get initial vector, default is random
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('STPONE',0,ZHOOK_HANDLE)
       RNM = STARTV(N,LDOBSC,1,R,WRK,NQ,EPS,MSGLVL)
-      IF (RNM.EQ.ZERO)  THEN 
+      IF (RNM.EQ.ZERO)  THEN
         IF (LHOOK) CALL DR_HOOK('STPONE',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
-C
-C     .... normalize starting vector
-C
+!
+!     .... normalize starting vector
+!
       T = ONE/RNM
       CALL DATX(N,T,R,1,R(NQ(1)),1)
       CALL DSCAL(N,T,R(NQ(3)),1)
-C
-C     .... take the first step
-C
+!
+!     .... take the first step
+!
       IF (.NOT.LDOBSC) THEN
         CALL ALLOCATE_CTLVEC(ZVAZY)
         CALL ALLOCATE_CTLVEC(ZVAZH)
@@ -78,9 +76,9 @@ C
       ENDIF
       ALF(1) = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
-C
-C     .... restore local orthogonality
-C
+!
+!     .... restore local orthogonality
+!
       T = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
       ALF(1) = ALF(1) + T
@@ -98,6 +96,6 @@ C
       RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
       ANORM = RNM + ABS(ALF(1))
       TOL = EPSN*ANORM
-C
+!
       IF (LHOOK) CALL DR_HOOK('STPONE',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE STPONE

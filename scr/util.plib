@@ -8,49 +8,7 @@
 #===============================================================================
 # Environment
 #===============================================================================
-sub g_setenv{
-# g_setenv: read a variable from the Hirlam pseudo-envt file and return its value
-# synopsis: $value = g_setenv( $VARIABLE );
-# method:
-# simply execute the pseudo-envt file
-# author: Gerard Cats, 29 June 2002
-
-   my $setenv=$ENV{SETENV};
-   print STDERR "SETENV: $setenv\n";
-   if ( -r $setenv ) {
-      $_ = `. $setenv; echo \$$_[0]`;
-      chomp;
-      print STDERR "SETENV: $_\n";
-      return $_;
-   }
-}
-# ------------------------------------------------------------------------------
-sub setenv{
-
-   # read a variable from the Hirlam pseudo-envt file and return its value
-
-   # naive: special shell characters are taken into the value, except #. So the line
-   #        VAR1=VAL1; VAR2=VAL2  # is not recognised to set VAR2 and sets VAR1 to
-   #        VAL1; VAR2=VAL2
-
-# g_setenv is less naive but rather more expensive, and requires full HIRLAM path
-
-   my $asign;
-   $setenv=$ENV{SETENV};
-   $variable=$_[0];
-   open(SETENV, $setenv) || warn "can not open $setenv" ;
-   while(<SETENV>){
-      chomp;
-      s/^\s*//;
-      s/\s*#.*//;
-      s/\s*$//;
-      s/^$variable=// and $asign = $_;
-   }
-
-   return $asign;
-
-};
-
+# cleaned away, Ole V., 11.11.2015
 
 #===============================================================================
 # Archives

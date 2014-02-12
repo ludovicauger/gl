@@ -44,12 +44,14 @@ SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 !                   G. Radnoti 01-03-17 adjustment totranspack
 !        03-05-13 R. El Khatib B-level distribution + cleanings
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev 14-04-2013 NFLEVG => YODIMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
+USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMMP    , ONLY : NBSETLEV
@@ -74,10 +76,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)

@@ -23,6 +23,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 SRCFILE=$1
 LISTING=$2
 REPORT=$3
@@ -32,7 +34,13 @@ if [ $ICS_ECHO -gt 2 ] ; then
   echo arpifs_norms_checker on $SRCFILE
 fi
 
-$GMKROOT/aux/my_check_norm.pl $SRCFILE 1> $REPORT 2>&1
+if [ "$GMK_NORMS_CHECKER" != "2003" ] ; then
+# INTFBDIR is here (as dummy) just to please the norms checker ; but it is not used, actually.
+  export INTFBDIR=$GMKINTFB
+  $GMKROOT/aux/check_norm_2011.pl $SRCFILE 1> $REPORT 2>&1
+else
+  $GMKROOT/aux/my_check_norm.pl $SRCFILE 1> $REPORT 2>&1
+fi
 if [ -s $REPORT ] ; then
   if [ -f $LISTING ] ; then
     echo >> $LISTING

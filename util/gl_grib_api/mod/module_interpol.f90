@@ -7,7 +7,7 @@ MODULE interpol
  ! setup_interpol : projects output gridpoints on
  !                  input grid
  ! setup_weights  : Calculate weights according to 
- !                  order of interpolation (-1,0,1,2,3)
+ !                  order of interpolation (-2,-1,0,1,2,3)
  !                  -1 means mrgp method
  ! interpolate    : Interpolation
  ! 
@@ -28,7 +28,12 @@ MODULE interpol
  SAVE
 
  ! Nearest gridpoint index
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_0(:,:),jj_0(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_0(:,:),jj_0(:,:)
+
+ ! MIN/MAX search variables
+ INTEGER(KIND=jpim) :: sr          = 0
+ CHARACTER(LEN=10)  :: search_type = 'UNDEF'
+ LOGICAL            :: ltrunk_search = .FALSE.
 
  ! Output grid lat lon
  REAL(KIND=jprb),    ALLOCATABLE :: lat(:,:),lon(:,:)
@@ -38,15 +43,18 @@ MODULE interpol
 
  ! Bi linear index/weights
  REAL(KIND=jprb),    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_1(:,:),jj_1(:,:)
 
- ! Bi quadratic index/weights
+ ! MIN/MAX search index
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_m(:,:),jj_m(:,:)
+
+ ! Bi quadratic index/weights 
  REAL(KIND=jprb),    ALLOCATABLE :: w2(:,:,:)
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_2(:,:),jj_2(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_2(:,:),jj_2(:,:)
 
  ! Bi cubic index/weights
  REAL(KIND=jprb),    ALLOCATABLE :: w3(:,:,:)
- INTEGER(KIND=jpim), ALLOCATABLE :: ii_3(:,:),jj_3(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_3(:,:),jj_3(:,:)
 
  ! Most representative grid point arrays
  INTEGER(KIND=jpim), ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
@@ -59,11 +67,13 @@ MODULE interpol
 
  ! Inside domain flag
  LOGICAL,              POINTER ::  inside(:,:)
- LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:),inside_2(:,:),inside_3(:,:)
+ LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:), &
+                                   inside_2(:,:),inside_3(:,:), &
+                                   inside_m(:,:)
 
  ! Logical flags
  LOGICAL :: done_setup         = .FALSE.,       &
-            done_weights(-1:3) = .FALSE.,       &
+            done_weights(-2:3) = .FALSE.,       &
             is_a_field         = .TRUE. ,       &
             demand_inside      = .TRUE.
 
@@ -95,6 +105,8 @@ MODULE interpol
   IF (ALLOCATED(jj_0)     ) DEALLOCATE(jj_0)
   IF (ALLOCATED(ii_1)     ) DEALLOCATE(ii_1)
   IF (ALLOCATED(jj_1)     ) DEALLOCATE(jj_1)
+  IF (ALLOCATED(ii_m)     ) DEALLOCATE(ii_m)
+  IF (ALLOCATED(jj_m)     ) DEALLOCATE(jj_m)
   IF (ALLOCATED(ii_2)     ) DEALLOCATE(ii_2)
   IF (ALLOCATED(jj_2)     ) DEALLOCATE(jj_2)
   IF (ALLOCATED(ii_3)     ) DEALLOCATE(ii_3)
@@ -113,6 +125,7 @@ MODULE interpol
   IF (ALLOCATED(inside_1) ) DEALLOCATE(inside_1)
   IF (ALLOCATED(inside_2) ) DEALLOCATE(inside_2)
   IF (ALLOCATED(inside_3) ) DEALLOCATE(inside_3)
+  IF (ALLOCATED(inside_m) ) DEALLOCATE(inside_m)
   IF (ALLOCATED(lat_ind)  ) DEALLOCATE(lat_ind)
   IF (ALLOCATED(lon_ind)  ) DEALLOCATE(lon_ind)
   IF (ALLOCATED(mrgp_ii)  ) DEALLOCATE(mrgp_ii)
@@ -129,7 +142,27 @@ MODULE interpol
 
   missing_data = -9999._jprb
 
+  sr            = 0
+  search_type   = 'UNDEF'
+  ltrunk_search = .FALSE.
+
  END SUBROUTINE clear_interpol
+
+ !
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !
+
+ SUBROUTINE set_interpol_misval(rmisval)
+
+  IMPLICIT NONE
+
+  REAL(KIND=jprb) :: rmisval
+
+  missing_data = rmisval
+
+ END SUBROUTINE set_interpol_misval
 
  !
  !---------------------------------------------------
@@ -153,7 +186,7 @@ MODULE interpol
  ! Local
  INTEGER(KIND=jpim) :: i,j
 
- REAL(KIND=jprb) :: x0,y0
+ REAL(KIND=jprb) :: x0,y0,rtmlat,rtmlon
  REAL(KIND=jprb) :: rat(outgeo%nlon,outgeo%nlat),ron(outgeo%nlon,outgeo%nlat)
 
 
@@ -239,14 +272,22 @@ MODULE interpol
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
-    ! Rotated Tilted Mercator
+    ! ( Rotated Tilted ) Mercator
+    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
+      rtmlat = outgeo%latc
+      rtmlon = outgeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
-    CALL RTMERCATOR(outgeo%west,outgeo%south,   &
+    CALL rtmercator(outgeo%west,outgeo%south,   &
                     x0,y0,1,1,                  &
-                    outgeo%lonc,outgeo%latc,    &
-                    outgeo%projlon,1)
+                    outgeo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    1)
 
     DO j = 1,outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -255,10 +296,11 @@ MODULE interpol
        ENDDO
     ENDDO
     
-    CALL RTMERCATOR(lon,lat,ron,rat,             &
-                    outgeo%nlon,outgeo%nlat,     &
-                    outgeo%lonc,outgeo%latc,     &
-                    outgeo%projlon,-1)
+    CALL rtmercator(lon,lat,ron,rat,            &
+                    outgeo%nlon,outgeo%nlat,    &
+                    outgeo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    -1)
 
  CASE DEFAULT
 
@@ -278,11 +320,11 @@ MODULE interpol
  IF ( (ingeo%west+2*ingeo%dlon) <-180._jprb) ingeo%west = ingeo%west + 360._jprb
  IF ( (ingeo%west-2*ingeo%dlon) > 180._jprb) ingeo%west = ingeo%west - 360._jprb
 
- IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%gridtype
+ IF ( int_print > 0 ) WRITE(6,*)'From output to latlon ',outgeo%gridtype
 
  ELSE
-         lat(1:outgeo%nlon,1) = gp_lat(1:outgeo%nlon)
-         lon(1:outgeo%nlon,1) = gp_lon(1:outgeo%nlon)
+  lat(1:outgeo%nlon,1) = gp_lat(1:outgeo%nlon)
+  lon(1:outgeo%nlon,1) = gp_lon(1:outgeo%nlon)
  ENDIF
 
  ! Allocate index arrays
@@ -304,7 +346,7 @@ MODULE interpol
     WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
 
     ! Pure Lat/Lon grid
-    WHERE(lon(:,:)<ingeo%west) lon(:,:) = lon(:,:) + 360._jprb
+    WHERE(lon(:,:)<(ingeo%west+ingeo%dlon)) lon(:,:) = lon(:,:) + 360._jprb
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
@@ -317,6 +359,14 @@ MODULE interpol
 
     ! Lambert Conformal, secant or tangent, 
     ! conical or bipolar (normal or oblique) Projection Grid 
+
+    ! To avoid singularities around the pole shift the position sligthly
+    ! Since lambert is really not defined at the pole it only makes
+    ! a difference when we try to find the geographical North/South pole
+    ! position in the model grid
+
+    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-3_jprb ) lat = lat - 1.e-3_jprb
+    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-3_jprb ) lat = lat + 1.e-3_jprb
 
     CALL reglambert2(ingeo%west,ingeo%south,             &
                      x0,y0,1,1,                          &
@@ -369,21 +419,31 @@ MODULE interpol
        ENDDO
     ENDDO
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
     !
-    ! Rotated Tilted Mercator
+    ! ( Rotated Tilted ) Mercator
     ! 
 
-    CALL RTMERCATOR(ingeo%west,ingeo%south,    &
-                    x0,y0,1,1,                 &
-                    ingeo%lonc,ingeo%latc,      &
-                    ingeo%projlon,1)
+    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
+      rtmlat = ingeo%latc
+      rtmlat = ingeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
-    CALL RTMERCATOR(lon,lat,ron,rat,           &
+    CALL rtmercator(ingeo%west,ingeo%south,    &
+                    x0,y0,1,1,                 &
+                    ingeo%lonc,                &
+                    rtmlat,rtmlon,             &
+                    1)
+
+    CALL rtmercator(lon,lat,ron,rat,           &
                     outgeo%nlon,outgeo%nlat,   &
-                    ingeo%lonc,ingeo%latc,     &
-                    ingeo%projlon,1)
+                    ingeo%lonc,                &
+                    rtmlat,rtmlon,             &
+                    1)
 
     DO j = 1,outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -440,12 +500,15 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l,lsr
 
  REAL(KIND=jprb)    :: wx,wy,wsum,      &
             zxm,zxc,zxp,zxp2,zym,zyc,zyp,zyp2, &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
+
+ !Index pointer
+ INTEGER(KIND=jpim), POINTER :: ii(:,:),jj(:,:)
 
  !-----------------------------------------
 
@@ -462,14 +525,29 @@ MODULE interpol
     lat_ind_max = ingeo%nlat     - iex
     lon_ind_min = 1              + iex
     lon_ind_max = ingeo%nlon     - iex
+ CASE(-2)
+    IF ( ltrunk_search ) THEN
+       lsr=0
+    ELSE
+       lsr=sr
+    ENDIF
+    lat_ind_min = 1              + iex + lsr
+    lat_ind_max = ingeo%nlat     - iex - lsr
+    lon_ind_min = 1              + iex + lsr
+    lon_ind_max = ingeo%nlon     - iex - lsr
  END SELECT
 
  SELECT CASE(order)
 
- CASE(0)
+ CASE(0,-2)
 
- IF (.NOT.ALLOCATED(inside_0)) ALLOCATE(inside_0(outgeo%nlon,outgeo%nlat))
- inside => inside_0
+ IF ( order == 0 ) THEN
+   IF (.NOT.ALLOCATED(inside_0)) ALLOCATE(inside_0(outgeo%nlon,outgeo%nlat))
+   inside => inside_0
+ ELSE
+   IF (.NOT.ALLOCATED(inside_m)) ALLOCATE(inside_m(outgeo%nlon,outgeo%nlat))
+   inside => inside_m
+ ENDIF
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
@@ -482,7 +560,6 @@ MODULE interpol
        IF ( inside(i,j) ) inside(i,j)= mask(k,l)
     ENDDO
  ENDDO
-
 
  CASE(1)
 
@@ -560,22 +637,31 @@ MODULE interpol
 
  SELECT CASE(order)
 
- CASE(0)
+ CASE(0,-2)
 
     !
     ! Nearest gridpoint
     !
 
-    IF (.NOT.ALLOCATED(ii_0)) ALLOCATE(ii_0(outgeo%nlon,outgeo%nlat))
-    IF (.NOT.ALLOCATED(jj_0)) ALLOCATE(jj_0(outgeo%nlon,outgeo%nlat))
+    IF ( order == 0 ) THEN
+       IF (.NOT.ALLOCATED(ii_0)) ALLOCATE(ii_0(outgeo%nlon,outgeo%nlat))
+       IF (.NOT.ALLOCATED(jj_0)) ALLOCATE(jj_0(outgeo%nlon,outgeo%nlat))
+       ii => ii_0
+       jj => jj_0
+    ELSE
+       IF (.NOT.ALLOCATED(ii_m)) ALLOCATE(ii_m(outgeo%nlon,outgeo%nlat))
+       IF (.NOT.ALLOCATED(jj_m)) ALLOCATE(jj_m(outgeo%nlon,outgeo%nlat))
+       ii => ii_m
+       jj => jj_m
+    ENDIF
 
-    ii_0 = 0
-    jj_0 = 0
+    ii = 0
+    jj = 0
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-         ii_0(i,j) = NINT(lon_ind(i,j))
-         jj_0(i,j) = NINT(lat_ind(i,j))
+         ii(i,j) = NINT(lon_ind(i,j))
+         jj(i,j) = NINT(lat_ind(i,j))
        ENDDO
     ENDDO
 
@@ -603,8 +689,8 @@ MODULE interpol
          ii_1(i,j) = INT(lon_ind(i,j))
          jj_1(i,j) = INT(lat_ind(i,j))
 
-         wx = lon_ind(i,j) - real(ii_1(i,j),jprb)
-         wy = lat_ind(i,j) - real(jj_1(i,j),jprb)
+         wx = lon_ind(i,j) - REAL(ii_1(i,j),jprb)
+         wy = lat_ind(i,j) - REAL(jj_1(i,j),jprb)
 
          IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
 
@@ -787,6 +873,10 @@ MODULE interpol
  
  END SELECT 
 
+ ! Clear pointers
+ IF (ASSOCIATED(ii)      ) NULLIFY(ii)
+ IF (ASSOCIATED(jj)      ) NULLIFY(jj)
+
  IF (int_print > 0 ) WRITE(6,*)'Prepared interpolation order ', order
 
  done_weights(order) = .TRUE.
@@ -813,8 +903,8 @@ MODULE interpol
 
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN) :: order,          &
-                        ilon,ilat,      &
+ INTEGER(KIND=jpim), INTENT(IN) :: order,     &
+                        ilon,ilat,            &
                         olon,olat
 
  REAL(KIND=jprb), INTENT(IN   ) :: ifld(ilon,ilat)
@@ -822,7 +912,8 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l,km,kp,kp2,lm,lp,lp2
+ INTEGER(KIND=jpim) :: i,j,k,l,is,ie,js,je, &
+                       km,kp,kp2,lm,lp,lp2
 
  !-------------------------------------------------------------
 
@@ -862,7 +953,11 @@ MODULE interpol
 
     DO j=1,olat
        DO i=1,olon
-          IF (inside(i,j)) ofld(i,j) = ifld(ii_0(i,j),jj_0(i,j)) 
+          IF (inside(i,j)) THEN
+            ofld(i,j) = ifld(ii_0(i,j),jj_0(i,j)) 
+          ELSE
+            ofld(i,j) = missing_data
+          ENDIF
        ENDDO
     ENDDO
 
@@ -878,7 +973,10 @@ MODULE interpol
     DO j=1,olat
        DO i=1,olon
 
-          IF (.NOT. inside(i,j)) CYCLE
+          IF (.NOT. inside(i,j)) THEN
+            ofld(i,j) = missing_data
+            CYCLE
+          ENDIF
 
           k = ii_1(i,j)
           l = jj_1(i,j)
@@ -891,6 +989,43 @@ MODULE interpol
        ENDDO
     ENDDO
 !$omp end parallel do
+
+ CASE(-2)
+
+    !
+    ! Search radius
+    !
+
+    inside => inside_m
+
+    DO j=1,olat
+       DO i=1,olon
+
+          IF (.NOT. inside(i,j)) CYCLE
+
+          is=ii_m(i,j)-sr
+          ie=ii_m(i,j)+sr
+          js=jj_m(i,j)-sr
+          je=jj_m(i,j)+sr
+
+          IF ( ltrunk_search ) THEN
+             is = MAX(is,1)
+             ie = MIN(ie,ilon)
+             js = MAX(js,1)
+             je = MIN(je,ilat)
+          ENDIF
+
+          SELECT CASE(TRIM(search_type))
+            CASE('MIN')
+               ofld(i,j) = MINVAL(ifld(is:ie,js:je))
+            CASE('MAX')
+               ofld(i,j) = MAXVAL(ifld(is:ie,js:je))
+            CASE DEFAULT
+               WRITE(6,*)'Uknown search_type',TRIM(search_type)
+               CALL abort
+          END SELECT
+       ENDDO
+    ENDDO
 
  CASE(2)
 
@@ -1141,7 +1276,7 @@ MODULE interpol
 
   ! Local
 
-  INTEGER(KIND=jpim) :: i,j,k,l,minpos(2),     &
+  INTEGER(KIND=jpim) :: i,j,minpos(2),     &
              istart,istop,          &
              jstart,jstop
 
@@ -1153,6 +1288,9 @@ MODULE interpol
   mrgp_ii = -1
   mrgp_jj = -1
 
+  ! Point inside to the nearest gridpoint mask
+  inside => inside_0
+
   !
   ! For each observation point, search for the minimum vertical
   ! difference in the neighbourhood
@@ -1163,18 +1301,15 @@ MODULE interpol
 
       IF (.NOT. inside(i,j)) CYCLE
 
-      k = NINT(lon_ind(i,j))
-      l = NINT(lat_ind(i,j))
+      istart = MAX(1         ,ii_0(i,j)-scan_radius)
+      istop  = MIN(ingeo%nlon,ii_0(i,j)+scan_radius)
+      jstart = MAX(1         ,jj_0(i,j)-scan_radius)
+      jstop  = MIN(ingeo%nlat,jj_0(i,j)+scan_radius)
 
-      istart = MAX(1         ,ii_0(k,l)-scan_radius)
-      istop  = MIN(ingeo%nlon,ii_0(k,l)+scan_radius)
-      jstart = MAX(1         ,jj_0(k,l)-scan_radius)
-      jstop  = MIN(ingeo%nlat,jj_0(k,l)+scan_radius)
+      minpos = MINLOC(ABS(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j)))
 
-      minpos = MINLOC(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j))
-
-      mrgp_ii(i,j) = minpos(1)
-      mrgp_jj(i,j) = minpos(2)
+      mrgp_ii(i,j) = minpos(1) + istart - 1 
+      mrgp_jj(i,j) = minpos(2) + jstart - 1
 
   ENDDO 
   ENDDO 

@@ -205,6 +205,7 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,KVCLIV,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2009-09, Modifications on LZ0HSREL depending on LSNV - F. Bouyssel
 !      2009-09, Correction of z0neige & acntcls under LZ0HSREL - J.F. Gueremy
+!      2014-10, Fixing bug in moist gustiness - R. Brozkova
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -329,7 +330,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "acntcls.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMT',0,ZHOOK_HANDLE)
@@ -704,6 +705,7 @@ DO JLON=KIDIA,KFDIA
     PCD(JLON)=PCD(JLON)*ZRRCOR
     PCH(JLON)=PCH(JLON)*ZRRCOR
     PCDN(JLON)=PCDN(JLON)*ZRRCOR
+    ZCDNH(JLON)=ZCDNH(JLON)*ZRRCOR
     ZCDMR(JLON)=ZCDMR(JLON)*ZRRCOR
   ENDIF
 
@@ -760,6 +762,7 @@ IF (LDHMT) THEN
 
 ENDIF
 
+#undef FZH
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMT

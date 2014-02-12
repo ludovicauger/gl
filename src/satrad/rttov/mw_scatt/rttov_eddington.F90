@@ -7,7 +7,8 @@ Subroutine rttov_eddington ( &
      & angles,            &! in
      & profiles,          &! in
      & scatt_aux,         &! in
-     & cld_bt)             ! out 
+     & cld_bt,            &! out 
+     & sfc_terms)          ! out, optional, ! Downward radiance source terms, Upward radiance source terms, Total transmittancs
 
   ! Description:
   ! to compute Eddington approximation to RT
@@ -50,6 +51,7 @@ Subroutine rttov_eddington ( &
   !  1.7       07/2008   Clear sky speed-ups (A. Geer)
   !  1.8       06/2009   Bug fixed in index (T. Wilhelmsson)
   !  1.9       03/2010   Use mclayer rather than min_ssa (A. Geer)
+  !  2.0       02/2013   Return radiance source terms (OPTIONAL): downward&upward radiance, total transmittance (F. Baordo)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -60,19 +62,19 @@ Subroutine rttov_eddington ( &
   ! Modules used:
   ! Imported Type Definitions:
   
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-
   Use rttov_types, Only :      &
        & geometry_Type        ,&
        & profile_Type         ,&
-       & profile_cloud_Type   ,&
-       & profile_scatt_aux    
+       & profile_scatt_aux    ,&
+       & eddington_sfc_type    
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only:       &
        & tcosmic, ccthres
 
-  Use parkind1, Only : jpim     ,jprb
-  
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -86,6 +88,9 @@ Subroutine rttov_eddington ( &
   Type (profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
   Real (Kind=jprb),           Intent (out) :: cld_bt    (nchannels) ! Radiances
 
+  ! Downward radiance source terms, Upward radiance source terms, Total transmittances
+  Type (eddington_sfc_type), optional, Intent (out) :: sfc_terms       
+      
 !INTF_END
 
 !* Local variables
@@ -111,7 +116,7 @@ Subroutine rttov_eddington ( &
 #include "rttov_boundaryconditions.intfb.h"
 #include "rttov_integratesource.intfb.h"
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0,ZHOOK_HANDLE)        
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0_jpim,ZHOOK_HANDLE)        
 
   j_up (:,:) = 0.0_JPRB
   j_do (:,:) = 0.0_JPRB
@@ -211,6 +216,13 @@ Subroutine rttov_eddington ( &
 
   cld_bt (:) = irad_up (:) + scatt_aux % ref_cld (:) * irad_do (:) * tau_t (:)
     
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1,ZHOOK_HANDLE)
+  if(present(sfc_terms)) then
+    sfc_terms % t_down = irad_do (:)
+    sfc_terms % t_up   = irad_up (:)
+    sfc_terms % tau    = tau_t   (:)
+  endif
+  
+
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington

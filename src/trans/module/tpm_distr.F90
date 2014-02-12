@@ -39,6 +39,7 @@ TYPE DISTR_TYPE
 LOGICAL   :: LGRIDONLY          ! TRUE - only grid space structures are available
 LOGICAL   :: LWEIGHTED_DISTR    ! TRUE - weighted distribution
 LOGICAL   :: LSPLIT             ! TRUE - latitudes are shared between a-sets
+LOGICAL   :: LCPNMONLY          ! TRUE - Compute Legendre polynomials only, not FFTs
 
 ! SPECTRAL SPACE
 
@@ -73,8 +74,8 @@ INTEGER(KIND=JPIM) ,POINTER :: NPTRMS(:) ! Pointer to the first wave number of a
 
 ! Legendre polynomials
 
-INTEGER(KIND=JPIM) ,POINTER :: NLATLS(:) ! First latitude for which each a-set calcul.
-INTEGER(KIND=JPIM) ,POINTER :: NLATLE(:) ! Last latitude for which each a-set calcul.
+INTEGER(KIND=JPIM) ,POINTER :: NLATLS(:,:) ! First latitude for which each a-set,bset calcul.
+INTEGER(KIND=JPIM) ,POINTER :: NLATLE(:,:) ! Last latitude for which each a-set,bset calcul.
 
 INTEGER(KIND=JPIM) ,POINTER :: NPMT(:) ! Adress for legendre polynomial for
                               ! given M (NTMAX)

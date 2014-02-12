@@ -86,7 +86,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,nm7aer) 
 
 !*       0.5  LOCAL VARIABLES
-!  	      ---------------
+!        ---------------
 
 INTEGER(KIND=JPIM) :: JL, JT
 

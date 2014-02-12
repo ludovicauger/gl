@@ -12,6 +12,11 @@ FRTNAME = pathf95
 
 VCCNAME = pathcc
 
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = pathCC
+
 # Native C compiler
 # -----------------
 
@@ -31,7 +36,7 @@ LIBFRT = echo PATHSCALE
 # -----------------------
 
 FRTFLAGS = -c -m64 -byteswapio -mp
-VCCFLAGS = -c -m64
+VCCFLAGS = -c -m64 -mp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -88,8 +93,8 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCNL -D_ABI64 -DPOINTER_64 -DADDRESS64
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCNL -D_ABI64 -DPOINTER_64
+MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCNL -D_ABI64 -DPOINTER_64 -DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCNL -D_ABI64 -DPOINTER_64 -DGRIB_API_1
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 
@@ -101,6 +106,7 @@ GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_IFSAUX = -DHIGHRES -DBLAS
 GMK_FCFLAGS_XLA = -DBLAS
 GMK_FCFLAGS_ALGOR = -DBLAS
 GMK_CFLAGS_XRD = -DPOINTER_64
@@ -173,6 +179,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -409,3 +419,4 @@ GMK_AEOLUS_F90 = generic
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H

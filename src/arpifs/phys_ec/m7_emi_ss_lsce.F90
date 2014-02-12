@@ -12,7 +12,7 @@ SUBROUTINE M7_EMI_SS_LSCE &
 
 !     AUTHOR.
 !     -------
-!       M. Schulz  , LSCE 				   20020802
+!       M. Schulz  , LSCE                                  20020802
 !       P. Stier   , MPI (Adaption to ECHAM/HAM structure) 20040511
 
 !     MODIFICATIONS.
@@ -64,7 +64,7 @@ DO JL=KIDIA,KFDIA
   INDX = MAX(0,MIN(IWCL(JL),40))
   ZDSP(JL)=PWIND(JL)-REAL(INDX,JPRB) 
 
-!*       1.    EMITTED MASS-FLUX;   2.	  EMITTED NUMBER-FLUX
+!*       1.    EMITTED MASS-FLUX;   2.  EMITTED NUMBER-FLUX
 !              ----------------------------------------------
   
   IF (PLSM(JL) == 1._JPRB) THEN

@@ -1,41 +1,41 @@
       SUBROUTINE oldBUFR_REWIND(kunit, kret)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
-c
-c***  SUBROUTINE BUFR_REWIND(kunit, kret)
-c
-c     Sami Saarinen, ECMWF, 19/10/95
-c
-c***  Purpose:
-c
-c     To rewind the BUFR file
-c
-c***  Externals:
-c
-c     PBSEEK    - Repositions file to the beginning
-c
-c***  Notes:
-c
-c     Coded in Fortran-90
-c
-c*** Input variables
-      integer, intent(in) :: kunit ! PBIO file pointer
-c*** Output variables
-      integer, intent(out):: kret  ! Return code
+!
+!***  SUBROUTINE BUFR_REWIND(kunit, kret)
+!
+!     Sami Saarinen, ECMWF, 19/10/95
+!
+!***  Purpose:
+!
+!     To rewind the BUFR file
+!
+!***  Externals:
+!
+!     PBSEEK    - Repositions file to the beginning
+!
+!***  Notes:
+!
+!     Coded in Fortran-90
+!
+!*** Input variables
+      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+!*** Output variables
+      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code
                                    !  0 = OK
                                    ! -1 = File handling error
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
-      
-      integer iret_pbio
 
-c
-c     1. Rewind the file to the beginning and set the return code
-c        --------------------------------------------------------
-c
+      INTEGER(KIND=JPIM) :: iret_pbio
+
+!
+!     1. Rewind the file to the beginning and set the return code
+!        --------------------------------------------------------
+!
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_REWIND',0,ZHOOK_HANDLE)

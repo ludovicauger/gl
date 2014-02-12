@@ -56,7 +56,10 @@ USE YOMANCS  , ONLY :           RADIANS  ,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES    ,RTT        
 USE YOMCOCTP , ONLY : NSHSCD   ,NABSCD   ,NSHRED   ,&
- & NATSHS   ,NMETAR  ,NPGPS
+ & NATSHS    ,NMETAR  ,NPGPS    ,NSYNOPSQ ,NSHSCDSQ ,&
+ & NABSCDSQ  ,NSHREDSQ,NATSHSSQ ,NMETARSQ ,NPGPSSQ  ,&
+ & NSRSCDSQ,NATSCDSQ
+USE YOMOBS   , ONLY : LMKCMARPL
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -80,8 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 !        1.             BRANCH OFF
@@ -92,21 +95,29 @@ IF(KCDTYP == NSHSCD .OR. &
    & KCDTYP == NABSCD .OR. &
    & KCDTYP == NSHRED .OR. &
    & KCDTYP == NATSHS       ) THEN  
+  IF(LMKCMARPL(NSHSCDSQ,NSYNOPSQ) .OR. &
+    & LMKCMARPL(NABSCDSQ,NSYNOPSQ) .OR. &
+    & LMKCMARPL(NSHREDSQ,NSYNOPSQ) .OR. &
+    & LMKCMARPL(NATSHSSQ,NSYNOPSQ)) THEN
   CALL SHIPIN (KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)  
-ELSEIF(KCDTYP == NMETAR) THEN
+  ENDIF
+ELSEIF(KCDTYP == NMETAR .AND. LMKCMARPL(NMETARSQ,NSYNOPSQ)) THEN
   CALL METARIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)
-ELSEIF(KCDTYP == NPGPS) THEN
+ELSEIF(KCDTYP == NPGPS .AND. LMKCMARPL(NPGPSSQ,NSYNOPSQ)) THEN
   CALL PGPSIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)
 ELSE
+  IF(LMKCMARPL(NSRSCDSQ,NSYNOPSQ) .OR. &
+    & LMKCMARPL(NATSCDSQ,NSYNOPSQ)) THEN
   CALL LNDSYIN(KSYNP,&
    & KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
    & LDMESAGE,LDTAKEN)  
+  ENDIF
 ENDIF
 !*
 !-----------------------------------------------------------------------
@@ -116,4 +127,7 @@ ENDIF
 
 2 CONTINUE
 IF (LHOOK) CALL DR_HOOK('SYNOPIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SYNOPIN

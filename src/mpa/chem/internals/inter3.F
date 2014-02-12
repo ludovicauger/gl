@@ -5,24 +5,24 @@
 
 
       IMPLICIT NONE
-      
-C input:
+
+! input:
       INTEGER n, ng
       REAL xg(ng)
       REAL x(n), y(n)
 
       INTEGER FoldIn
 
-C output:
+! output:
       REAL yg(ng)
 
-C local:
+! local:
       REAL a1, a2, sum
       REAL tail
       INTEGER jstart, i, j, k
-C_______________________________________________________________________
+!_______________________________________________________________________
 
-C check whether flag given is legal
+! check whether flag given is legal
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('INTER3',0,ZHOOK_HANDLE)
       IF ((FoldIn .NE. 0) .AND. (FoldIn .NE. 1)) THEN
@@ -31,7 +31,7 @@ C check whether flag given is legal
          STOP
       ENDIF
 
-C do interpolation
+! do interpolation
 
       jstart = 1
 
@@ -49,14 +49,14 @@ C do interpolation
                 jstart = j
                 j = j+1
                 IF (j .LE. n-1) GO TO 20
-             ENDIF               
+             ENDIF
 
    25      CONTINUE
 
              IF ((x(j) .LE. xg(i+1)) .AND. (j .LE. n-1)) THEN
 
-                a1 = AMAX1(x(j),xg(i))
-                a2 = AMIN1(x(j+1),xg(i+1))
+                a1 = MAX(x(j),xg(i))
+                a2 = MIN(x(j+1),xg(i+1))
 
                 sum = sum + y(j) * (a2-a1)/(x(j+1)-x(j))
                 j = j+1
@@ -64,14 +64,14 @@ C do interpolation
 
              ENDIF
 
-           yg(i) = sum 
+           yg(i) = sum
 
          ENDIF
 
    30 CONTINUE
 
 
-C if wanted, integrate data "overhang" and fold back into last bin
+! if wanted, integrate data "overhang" and fold back into last bin
 
       IF (FoldIn .EQ. 1) THEN
 
@@ -79,7 +79,7 @@ C if wanted, integrate data "overhang" and fold back into last bin
          a1 = xg(ng)     ! upper limit of last interpolated bin
          a2 = x(j+1)     ! upper limit of last input bin considered
 
-C        do folding only if grids don't match up and there is more input 
+!        do folding only if grids don't match up and there is more input
          IF ((a2 .GT. a1) .OR. (j+1 .LT. n)) THEN
            tail = y(j) * (a2-a1)/(x(j+1)-x(j))
            DO k = j+1, n-1
@@ -89,8 +89,8 @@ C        do folding only if grids don't match up and there is more input
          ENDIF
 
       ENDIF
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('INTER3',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE INTER3

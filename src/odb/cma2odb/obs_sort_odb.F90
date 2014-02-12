@@ -28,13 +28,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)    :: log_io, knumtsl
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "print_obs_odb.h"
 #include "globe_split_odb.h"
 #include "print_split_odb.h"
 #include "ref_time.h"
 #include "check_duplicates_odb.h"
-END INTERFACE
 
 INTERFACE COLLECT
 #include "int_collect.h"
@@ -76,7 +74,7 @@ INTEGER(KIND=JPIM) :: igrps, jgrp, irefval
 INTEGER(KIND=JPIM) :: k1,k2,k3,k4,k5,k6,k7,k8
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "timerdefs.h"
+#include "timerdefs.func.h"
 
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',0,ZHOOK_HANDLE)
 it = get_thread_id()
@@ -594,4 +592,7 @@ if (myproc == 1) write(log_io,9000)'=== OBS_SORT_ODB', t2r-t1r
 deallocate(title)
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',1,ZHOOK_HANDLE)
 
+#include "yomdb_defs_undef.h"
+
 END SUBROUTINE obs_sort_odb
+

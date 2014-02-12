@@ -31,14 +31,17 @@ SUBROUTINE EJBWAV_WAV2GP(PGP2,PGP3)
 !    01-Oct-2008   ORIGINAL
 !    13-Sep-2010   A. Deckmyn : corrections
 !    18-May-2011   OOPS
+!    B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 ! ----------------------------------------------------------------
 
 USE PARKIND1   ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE WAV_LIFTING_MOD, ONLY : EJBWAV_DIRTRANS_AD
-USE YOMMP     ,ONLY : MYPROC     ,NFRSTLAT,NLSTLAT
-USE YOMDIM   , ONLY : NDLON,    NDGLG   ,NPROMA   ,NFLEVG, NDLUXG,NDGUXG
+USE YOMMP     ,ONLY : NFRSTLAT  ,NLSTLAT
+USE YOMMP0    ,ONLY : MYPROC
+USE YOMDIM   , ONLY : NDLON,    NDGLG   ,NPROMA   ,NDLUXG  ,NDGUXG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM    ,ONLY : NGPTOT
 USE YOMCT0,    ONLY : NPROC
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
@@ -68,9 +71,7 @@ INTEGER(KIND=JPIM)   :: IPERIODIC
 
 ! ----------------------------------------------------------------
 
-INTERFACE
 #include "etibihie.h"
-END INTERFACE
 
 ! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2GP',0,ZHOOK_HANDLE)

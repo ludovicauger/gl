@@ -95,6 +95,9 @@ fi
 # Get and modify the namelist. This is a normal offline reference SURFEX run.
 NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
 Get_namelist sfx_ekf_main $NAMELIST
+# Hard code LPERSURF to be .FALSE.
+lpertsurf=.FALSE.
+
 CSURF_FILETYPE="LFI   "
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -102,6 +105,8 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LPRT=LPRT/LPRT=.FALSE./" \
     -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
     -e "s/=LAROME/=.FALSE./" \
@@ -113,17 +118,18 @@ $NAMELIST > OPTIONS.nam
 Cat_logs OPTIONS.nam
 
 echo 'SURFEX run with reference vars...'
-$BINDIR/SURFEX || exit
+$MPPEXEC $BINDIR/SURFEX || exit
 CDATE=$(mandtg -date $DTG )
 CHOUR=$(mandtg -hour $DTG )
 cp SURFOUT.${CDATE}_${CHOUR}h00.lfi PREP.lfi
-cp PREP.lfi $ARCHIVE/PREP_EKF_PERT0.lfi
 
 # Convert to FA if needed
 if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
   MM_MAIN=`mandtg -month $DTG`
-  conv sfxlfi2fa $ARCHIVE/PREP_EKF_PERT0.fa $ARCHIVE/PREP_EKF_PERT0.lfi $CLIMDIR/m$MM_MAIN
+  conv sfxlfi2fa PREP.fa PREP.lfi $CLIMDIR/m$MM_MAIN
+  mv PREP.fa $ARCHIVE/PREP_EKF_PERT0.fa
 fi
+mv PREP.lfi $ARCHIVE/PREP_EKF_PERT0.lfi
 
 Cat_logs LISTING_OUTPUT
 

@@ -1,0 +1,114 @@
+SUBROUTINE EXHEIZ2P_LIDAR(LDGETDB,KDIM1,KDIM2,KOBS,KSET,KCOUNT,PHEIGH,LDZORPHI)
+
+!**** EXHEIZ2P_LIDAR - EXTRACT OBSERVATION LEVEL IF GIVEN IN HEIGHT
+
+!     HEIKKI JARVINEN        ECMWF           15/8/95
+
+!     PURPOSE
+!     -------
+
+!        EXHEIZ2P EXTRACTS OBSERVATION LEVEL IF GIVEN IN HEIGHT.  THAT
+!     IS USED WHEN CHANGING THE VERTICAL COORDINATE FROM Z TO P.  THE
+!     FIRST GUESS PRESSURE CORRESPONDING TO THE HEIGHT IS INSERTED TO
+!     CMA (OVERWRITES THE HEIGHT).
+
+!**   INTERFACE
+!     ---------
+
+!        CALL EXHEIZ2P_LIDAR(CDACT,KDIM1,KDIM2,KOBS,KSET,KCOUNT,PHEIGH)
+!     WHERE CDACT  : 'GETHVC' - EXTRACT HEIGHT (STANDARD CASE),
+!                    'PUTHVC' - INSERT PRESSURE (STANDARD CASE),
+!                    'GETNSU' - EXTRACT HEIGHT (NEAR SURFACE CASE),
+!                    'PUTNSU' - INSERT PRESSURE (NEAR SURFACE CASE)
+!           KDIM1  : FIRST DIMENSION
+!           KDIM2  : SECOND DIMENSION
+!           KOBS   : A GIVEN OBSERVATION IN THE OBS. SET
+!           KSET   : OBS. SET NUMBER
+!           KCOUNT : COUNTER FOR THE PARTICULAR OBS. PARAMETER
+!           PHEIGH : VERTICAL COORDINATE
+!                    - IF 'GET' PHEIGH IS HEIGHT   OF OBSERVATION
+!                    - IF 'PUT' PHEIGH IS PRESSURE OF OBSERVATION
+
+!**   METHOD
+!     ------
+
+!**   MODIFICATIONS
+!     -------------
+!    
+!     A.Benedetti: 27-Aug-2010: adapted to aerosol lidar backscattering
+
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMCST   , ONLY : RG
+USE YOMDB
+
+IMPLICIT NONE
+
+LOGICAL           ,INTENT(IN)    :: LDGETDB
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2 
+!CHARACTER(LEN=6)  ,INTENT(IN)    :: CDACT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCOUNT(KDIM1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHEIGH(KDIM1,KDIM2) 
+LOGICAL           ,INTENT(IN)    :: LDZORPHI 
+INTEGER(KIND=JPIM) :: ICDTYPE, &
+ & IOBT, IVCO, IVNM, J  
+
+REAL(KIND=JPRB) :: ZORPHI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!*
+#include "fcobs.func.h"
+
+#include "openmp_obs.h"
+
+!     ------------------------------------------------------------------
+!           1.       EXTRACT PRESSURES
+!                    -----------------
+
+IF (LHOOK) CALL DR_HOOK('EXHEIZ2P_LIDAR',0,ZHOOK_HANDLE)
+ZORPHI=1.
+IF(LDZORPHI) ZORPHI=RG
+
+!*             1.0   GET REPORT INFORMATION
+
+IOBT   = ROBHDR(KOBS,MDBOTP)
+ICDTYPE= ROBHDR(KOBS,MDB_CODETYPE_AT_HDR)
+
+!*             1.1   LOOP OVER THE REPORT
+
+REPORT_LOOP: DO J= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
+  IVCO = ROBODY(J,MDBVCO)
+  IVNM = ROBODY(J,MDBVNM)
+
+!*             1.2.1  SET COUNTERS/POINTERS
+
+! BEN - only do this for aerosol lidar backscattering (NVNUMB(101), varno@body=222 )
+   IF(IVNM == NVNUMB(101)) THEN 
+        KCOUNT(KOBS)=KCOUNT(KOBS)+1
+        IF(LDGETDB) THEN
+          PHEIGH(KOBS,KCOUNT(KOBS)) = ROBODY(J,MDBPPP) * ZORPHI
+        ELSE
+          ROBODY(J,MDBVCO) = 1
+          ROBODY(J,MDBPPP) = MAX(1.0_JPRB,PHEIGH(KOBS,KCOUNT(KOBS)))
+        ENDIF
+    ENDIF
+
+ENDDO REPORT_LOOP
+
+!     ------------------------------------------------------------------
+!        2.       RETURN
+!                 ------
+2 CONTINUE
+
+IF (LHOOK) CALL DR_HOOK('EXHEIZ2P_LIDAR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE EXHEIZ2P_LIDAR

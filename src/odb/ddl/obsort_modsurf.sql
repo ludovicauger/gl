@@ -13,8 +13,7 @@ CREATE VIEW obsort_modsurf AS
   SELECT target, seqno, "*@modsurf"
     FROM index, hdr, modsurf
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active = 1) )
      AND  modsurf.len == 1
      AND  paral($pe, target)
 ;

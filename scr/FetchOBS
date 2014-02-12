@@ -36,8 +36,8 @@ if [ $OBSEXTR == bufr ] ; then
 Link_bufrtables
 
 # Get station list
-ln -fs $HM_LIB/util/gl/scr/allsynop.list synop.list
-ln -fs $HM_LIB/util/gl/scr/alltemp.list  temp.list
+ln -fs $HM_LIB/util/gl_grib_api/scr/allsynop.list synop.list
+ln -fs $HM_LIB/util/gl_grib_api/scr/alltemp.list  temp.list
 
 # Check the already extracted data for this period
 
@@ -108,7 +108,7 @@ for FF in $VERILIST; do
         #--- Get the domain ---#
         export SOUTHEC WESTEC NORTHEC EASTEC
 
-        $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo$$
+        $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > foo$$
 
          EASTEC=$( tail -1 foo$$ | head -1 | sed 's/ //g' )
         NORTHEC=$( tail -2 foo$$ | head -1 | sed 's/ //g' )

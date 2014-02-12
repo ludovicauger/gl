@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fgchk.intfb.h"
 #include "fgwnd.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -122,17 +122,16 @@ OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/
 !                                       GPSRO/LRA/GRG(JPGRG)/GHG/APD/RFL
-!                                       /APD/HLoS/RAO/RFA/ODA/DOW
+!                                       /APD/HLoS/RAO/RFA/ODA/DOW/LBS
 
     ELSEIF(ANY(ICMVNM ==&
        & (/NVNUMB( 3),NVNUMB(47),NVNUMB( 4),NVNUMB( 8)&
        & ,NVNUMB(10),NVNUMB(63),NVNUMB( 5),NVNUMB( 7)&
        & ,NVNUMB(50),NVNUMB(68),NVNUMB( 6),NVNUMB(74),NVNUMB(75),NVNUMB(76),NVNUMB(77)&
-       & ,NVNUMB(78),NVNUMB(79),NVNUMB(80),NVNUMB(82),NVNUMB(83)&
+       & ,NVNUMB(78),NVNUMB(79),NVNUMB(80),NVNUMB(83)&
        & ,NVNUMB(84),NVNUMB(85),NVNUMB(86),NVNUMB(87),NVNUMB(88)&
-       & ,NVNUMB(93),NVNUMB(94),NVNUMB(95),NVNUMB(100)/))) THEN  
+       & ,NVNUMB(93),NVNUMB(94),NVNUMB(95),NVNUMB(100),NVNUMB(101)/))) THEN  
 
-      CALL FGCHK(JOBS,ILEV,IGRP)
       CALL FGCHK(JOBS,ILEV,IGRP)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK
@@ -161,16 +160,19 @@ ENDDO OBS_LOOP
 
 !*          4.3   PRINT LIST OF VARIABLES MISSING FROM F.G. CHECK
 
-IF(LLNOTFND) THEN
-  WRITE(NULOUT,*) ' IN FIRST: NO BGQC FOR VARIABLES: '
-  DO JV = 1, JPNUMV
-    IF(IVRBLS(JV) /= 0) WRITE(NULOUT,*) '       - ', NVNUMB(JV)
-  ENDDO
-ENDIF
+!IF(LLNOTFND) THEN
+!  WRITE(NULOUT,*) ' IN FIRST: NO BGQC FOR VARIABLES: '
+!  DO JV = 1, JPNUMV
+!    IF(IVRBLS(JV) /= 0) WRITE(NULOUT,*) '       - ', NVNUMB(JV)
+!  ENDDO
+!ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('FIRST',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE FIRST

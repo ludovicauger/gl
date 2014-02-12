@@ -73,7 +73,7 @@ PRIVATE const int badnum = 2147483647;
 { if (ptbl) { \
     Free_INCORE(ptbl, 0); \
     ptbl->n_incore = nbytes; \
-    ptbl->n_alloc  = DIMLEN + RNDUP(ptbl->n_incore, roundup); \
+    ptbl->n_alloc = RNDUP(DIMLEN + ptbl->n_incore, roundup); \
     ALLOC(ptbl->incore, ptbl->n_alloc); \
     ptbl->incore_ptr = DIMLEN; \
     ptbl->in_use = 1; \
@@ -578,7 +578,7 @@ newio_Write32(int *fp_idx,
 		      bytes, ptbl->n_alloc, ptbl->incore_ptr, ptbl->n_incore, ptbl->incore);
 	      TableDump(stderr, ptbl->mypool, ptbl);
 	    }
-	    ptbl->n_alloc = ptbl->n_alloc + RNDUP(bytes, io_bufsize);
+	    ptbl->n_alloc = RNDUP(ptbl->n_alloc + bytes, io_bufsize);
 	    REALLOC(ptbl->incore, ptbl->n_alloc);
 	  }
 	  memcpy(&ptbl->incore[ptbl->incore_ptr], data, bytes);

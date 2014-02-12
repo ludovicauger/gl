@@ -29,15 +29,17 @@ SUBROUTINE SUFGLIM
 !      07-02-21 Hans Hersbach  - Reintroduce additional check on sea-ice for scat
 !      10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, RSCATLI, RSCACLI no longer used
 !      K. Yessad (Jan 2010): remove useless variables.
+!      G. De Chiara (Nov 2011)  - Add OSCAT, backphased on 38t1_op by CP (under LECWMF key)
+!                     Tuning by namelist NAMTHLIM added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-USE YOMTHLIM , ONLY : RSCAWLI  ,RREDTSL  ,RSHIDIS  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  , RSCAWLO  ,RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS, NNSCAWVC ,RNSCADIS  ,NQSCAWVC ,NOSCAWVC ,RQSCADIS, ROSCADIS  
 
@@ -46,6 +48,17 @@ USE YOMTHLIM , ONLY : RSCAWLI  ,RREDTSL  ,RSHIDIS  ,&
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+!     ------------------------------------------------------------------
+! Namelist
+!     ------------------------------------------------------------------
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO,NASCAWVC
+
+#include "posnam.intfb.h"
+
+!     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFGLIM',0,ZHOOK_HANDLE)
@@ -86,9 +99,28 @@ RH3700 =   3700._JPRB
 !*       3.       LIMITS FOR DATA THINNING
 !                 ------------------------
 
-!*          3.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
+!*          3.1.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
 RSCAWLI = 35._JPRB
+RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
+
+!*          3.1.2   LIMIT FOR ASCAT AVERAGE MLE
+NASCAWVC    = 42
+
+!        3.1.3      READ NAMELIST NAMTHLIM
+!                 ----------------------
+WRITE(NULOUT,'('' READ NAMELIST NAMTHLIM'')')
+CALL FLUSH(NULOUT)
+CALL POSNAM(NULNAM,'NAMTHLIM')
+READ(NULNAM,NAMTHLIM)
+WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
+CALL FLUSH(NULOUT)
+WRITE(NULOUT,&
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2)') RSCAWLI ,RSCAWLO
+WRITE(NULOUT,&
+ & '('' NASCAWVC ='',I5)') NASCAWVC
+!     ------------------------------------------------------------------
+
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
@@ -123,9 +155,8 @@ RSCATDIS(17) = 1.42_JPRB
 RSCATDIS(18) = 1.52_JPRB
 RSCATDIS(19) = 1.64_JPRB
 
-!*          3.4   LIMIT FOR ASCAT AVERAGE MLE
+!*          3.4   ALLOCATE ASCAT AVERAGE MLE
 
-NASCAWVC    = 42
 ALLOCATE(RASCADIS(NASCAWVC))
 WRITE(NULOUT,9990) 'RASCADIS ',SIZE(RASCADIS ),SHAPE(RASCADIS )
 
@@ -179,7 +210,6 @@ RREDTSL = 5000._JPRB
 RSHIDIS = 111000._JPRB
 
 !     ------------------------------------------------------------------
-
 !        4.       RETURN
 !                 ------
 WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')

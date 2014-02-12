@@ -81,10 +81,12 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !     04-2007, L. Gerard 
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!     R. Brozkova (Jan 2013): moving LNEBINS to module.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMPHY   , ONLY : LNEBINS
 USE YOMPHY0  , ONLY : GRRMINA
 
 ! ----------------------------------------------------------------------
@@ -125,7 +127,6 @@ REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
 
 ! ----------------------------------------------------------------------
 
-LOGICAL :: LLNEBINS
 INTEGER (KIND=JPIM) :: JLEV, JLON
 REAL (KIND=JPRB) :: ZFCQING(KLON,0:KLEV)
 REAL (KIND=JPRB) :: ZFCQLNG(KLON,0:KLEV)
@@ -146,7 +147,6 @@ IF (LHOOK) CALL DR_HOOK('ACUPU',0,ZHOOK_HANDLE)
 
 ZEPS0=1.E-12_JPRB
 
-LLNEBINS=.FALSE.
 ZFCQING=0._JPRB
 ZFCQLNG=0._JPRB
 ZFCQVNG=0._JPRB
@@ -216,7 +216,7 @@ DO JLEV=KTDIA,KLEV
     PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
 ! Micro-physical (Current time step)  ZNEBC:
 
-   IF (LLNEBINS) THEN
+   IF (LNEBINS) THEN
      ZNEBC=PDETFI(JLON,JLEV)+PUDAL(JLON,JLEV)
    ELSE
      ZNEBC=PUNEBH(JLON,JLEV)+PUDAL(JLON,JLEV)

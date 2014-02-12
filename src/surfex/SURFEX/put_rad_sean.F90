@@ -46,7 +46,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
 INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
 REAL, DIMENSION(KI), INTENT(IN)  :: PSST     
 REAL, DIMENSION(KI), INTENT(IN)  :: PTICE     
@@ -64,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PUT_RAD_SEA_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
 IF ( SIZE(PSST) /= SIZE(XSST) ) THEN
@@ -74,7 +74,7 @@ IF ( SIZE(PSST) /= SIZE(XSST) ) THEN
   STOP
 ELSE
   XSST    (:)=PSST    (:)
-  XTICE   (:)=PTICE   (:)
+  XTICE   (:,1)=PTICE   (:)
   XDIR_ALB(:)=PDIR_ALB(:)
   XSCA_ALB(:)=PSCA_ALB(:)
   XICE_ALB(:)=PICE_ALB(:)

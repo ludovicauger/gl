@@ -11,27 +11,31 @@ module L1B_Geoloc_ADS
   !     Written by J. de Kloe, KNMI 
   !     created:     13-07-2005
   !
-  !     Modifications:
-  !      02-Sep-2005 D. Tan     Upgrade to DLR TDS v1.2
-  !      10-Jan-2006 J. de Kloe new DateTime type
-  !      21-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
-  !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      03-Nov-2006 P. Poli    use proper missing real/integer indicators;
-  !                             moved and cleaned-up reading part
-  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
-  !                             more robust
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !      25-Sep-2008 J. de Kloe adapted to L1B v1.11
-  !      07-Nov-2008 J. de Kloe rename Geoid_Separation_of_Height_Bin to 
-  !                             Geoid_Separation to be follow what is used 
-  !                             in the L1B IODD, v5.0
-  !      08-Jul-2010 J. de Kloe added AsciiWrite subroutines
-  !      15-Jul-2010 J. de Kloe added GetByteSize functions and
-  !                             Write subroutines
-  !      23-Jul-2010 J. de Kloe corrected some mistakes in the GetByteSize
-  !                             functions and updated IODD reference comments
-  !      02-Dec-2010 J. de Kloe make some integer conversions explicit
+  !  Modifications:
+  !  02-Sep-2005 D. Tan     Upgrade to DLR TDS v1.2
+  !  10-Jan-2006 J. de Kloe new DateTime type
+  !  21-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
+  !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  03-Nov-2006 P. Poli    use proper missing real/integer indicators;
+  !                         moved and cleaned-up reading part
+  !  03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                         more robust
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  25-Sep-2008 J. de Kloe adapted to L1B v1.11
+  !  07-Nov-2008 J. de Kloe rename Geoid_Separation_of_Height_Bin to 
+  !                         Geoid_Separation to be follow what is used 
+  !                         in the L1B IODD, v5.0
+  !  08-Jul-2010 J. de Kloe added AsciiWrite subroutines
+  !  15-Jul-2010 J. de Kloe added GetByteSize functions and
+  !                         Write subroutines
+  !  23-Jul-2010 J. de Kloe corrected some mistakes in the GetByteSize
+  !                         functions and updated IODD reference comments
+  !  02-Dec-2010 J. de Kloe make some integer conversions explicit
+  !  06-Apr-2011 J. de Kloe reordered some parameter lists to make them more
+  !                         consistent with the other datasets
+  !  07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ Modules used
@@ -53,7 +57,7 @@ module L1B_Geoloc_ADS
        SetIntAus_or_missing, SetFAdoFull_or_missing, &
        SetIntAl_or_missing, SetIntAs_or_missing, &
        c_bytelen_DateTime, c_bytelen_FAdoxy, c_bytelen_IntAl, &
-       c_bytelen_IntAs, c_bytelen_IntAus
+       c_bytelen_IntAs, c_bytelen_IntAus, DateTimeMissing
   USE DirectBinaryIO, only: SetFilePointer
   USE LunManager, only: fileunit_stdout
   USE Logging, only: Init_Logging, logmsg, &
@@ -122,16 +126,10 @@ module L1B_Geoloc_ADS
 
   ! see sec. 5.3.1, tables 5-21+5-22+5-23, of L1B_iodd v3.10
   TYPE Obs_Geolocation_type 
-     TYPE(Rangebin_Obs_Geoloc_type),dimension(:),pointer:: Mie_Rangebin_Geoloc
-     TYPE(Rangebin_Obs_Geoloc_type),dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
-     !
-     ! in files of L1B version 1.10 and before these 3 elements occur
-     integer(IntAl) :: lat_of_DEM_intersection ! 10^-6 deg N
-     integer(IntAl) :: lon_of_DEM_intersection ! 10^-6 deg E
-     real(FAdoxy)   :: alt_of_DEM_intersection ! m
-     !
-     ! in files of L1B version 1.11 and above, this is replaced by 
-     ! the following type (holding 4 elements)
+     TYPE(Rangebin_Obs_Geoloc_type), &
+          dimension(:),pointer:: Mie_Rangebin_Geoloc
+     TYPE(Rangebin_Obs_Geoloc_type), &
+          dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
      TYPE(Geoloc_of_DEM_Intersect_type) :: Geoloc_of_DEM_Intersection
      !
      real(FAdoxy)   :: Line_of_Sight_Velocity  ! m/s
@@ -141,16 +139,10 @@ module L1B_Geoloc_ADS
 
   ! see sec. 5.3.1, tables 5-26+5-27+5-28, of L1B_iodd v3.10
   TYPE Meas_Geolocation_type  
-     TYPE(Rangebin_Meas_Geoloc_type),dimension(:),pointer:: Mie_Rangebin_Geoloc
-     TYPE(Rangebin_Meas_Geoloc_type),dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
-     !
-     ! in files of L1B version 1.10 and before these 3 elements occur
-     integer(IntAl) :: lat_of_DEM_intersection ! 10^-6 deg N
-     integer(IntAl) :: lon_of_DEM_intersection ! 10^-6 deg E
-     real(FAdoxy)   :: alt_of_DEM_intersection ! m
-     !
-     ! in files of L1B version 1.11 and above, this is replaced by 
-     ! the following type (holding 4 elements)
+     TYPE(Rangebin_Meas_Geoloc_type), &
+          dimension(:),pointer:: Mie_Rangebin_Geoloc
+     TYPE(Rangebin_Meas_Geoloc_type), &
+          dimension(:),pointer:: Rayleigh_Rangebin_Geoloc
      TYPE(Geoloc_of_DEM_Intersect_type) :: Geoloc_of_DEM_Intersection
      !
      real(FAdoxy)   :: AOCS_LOS_Velocity  ! m/s
@@ -212,7 +204,11 @@ contains
     error_flag = no_error
 
     ! print the date and time
-    str_datetime = Construct_KVT_DateTime(Obs_AOCS%obs_centroid_datetime)
+    if (DateTimeMissing(Obs_AOCS%obs_centroid_datetime)) then
+       str_datetime = "[missing]"
+    else
+       str_datetime = Construct_KVT_DateTime(Obs_AOCS%obs_centroid_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%obs_centroid_datetime = "//trim(str_datetime)
     
@@ -285,7 +281,7 @@ contains
     !  #]
   function GetByteSize_Obs_AOCS() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 1*c_bytelen_DateTime + &
                  9*c_bytelen_FAdoxy   + & ! 10 items in total
@@ -297,10 +293,10 @@ contains
 
   end function GetByteSize_Obs_AOCS
     !  #]
-  subroutine Write_Obs_AOCS(fileunit,Obs_AOCS,error_flag)
+  subroutine Write_Obs_AOCS(Obs_AOCS, fileunit, error_flag)
     !  #[
-    integer,             intent(in)  :: fileunit     ! input
     TYPE(Obs_AOCS_type), intent(in)  :: Obs_AOCS     ! input
+    integer,             intent(in)  :: fileunit     ! input
     integer,             intent(out) :: error_flag   ! output
 
     error_flag = no_error
@@ -463,7 +459,11 @@ contains
     error_flag = no_error
 
     ! print the date and time
-    str_datetime = Construct_KVT_DateTime(Meas_AOCS%meas_centroid_datetime)
+    if (DateTimeMissing(Meas_AOCS%meas_centroid_datetime)) then
+       str_datetime = "[missing]"
+    else
+       str_datetime = Construct_KVT_DateTime(Meas_AOCS%meas_centroid_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%meas_centroid_datetime = "//trim(str_datetime)
 
@@ -536,7 +536,7 @@ contains
     !  #]
   function GetByteSize_Meas_AOCS() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 1*c_bytelen_DateTime + &
                  9*c_bytelen_FAdoxy   + & ! 10 items in total
@@ -548,11 +548,11 @@ contains
 
   end function GetByteSize_Meas_AOCS
     !  #]
-  subroutine Write_Meas_AOCS(fileunit,Meas_AOCS,error_flag)
+  subroutine Write_Meas_AOCS(Meas_AOCS, fileunit, error_flag)
     !  #[
-    integer,              intent(in)  :: fileunit     ! input
     TYPE(Meas_AOCS_type), intent(in)  :: Meas_AOCS    ! input
-    integer,              intent(out) :: error_flag   ! result
+    integer,              intent(in)  :: fileunit     ! input
+    integer,              intent(out) :: error_flag   ! output
 
     error_flag = no_error
 
@@ -794,7 +794,7 @@ contains
     !  #]
   function GetByteSize_RangeBinObsGeoloc() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 2*c_bytelen_IntAl  + &
                  3*c_bytelen_FAdoxy + &
@@ -807,11 +807,11 @@ contains
     
   end function GetByteSize_RangeBinObsGeoloc
     !  #]
-  subroutine Write_Rangebin_Obs_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
+  subroutine Write_Rangebin_Obs_Geoloc(Rangebin_Geoloc,fileunit,error_flag)
     !  #[
-    integer,                        intent(in)  :: fileunit        ! input
     TYPE(Rangebin_Obs_Geoloc_type), intent(in)  :: Rangebin_Geoloc ! input
-    integer,                        intent(out) :: error_flag      ! result
+    integer,                        intent(in)  :: fileunit        ! input
+    integer,                        intent(out) :: error_flag      ! output
     
     error_flag = no_error
 
@@ -987,7 +987,7 @@ contains
     !  #]
   function GetByteSize_GeolocDEM_Intersect() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 2*c_bytelen_IntAl  + &
                  1*c_bytelen_FAdoxy + &
@@ -999,12 +999,13 @@ contains
     
   end function GetByteSize_GeolocDEM_Intersect
     !  #]
-  subroutine Write_Geoloc_of_DEM_Intersect(fileunit,Geoloc_of_DEM_Intersect,&
+  subroutine Write_Geoloc_of_DEM_Intersect(Geoloc_of_DEM_Intersect, fileunit, &
                                            error_flag)
     !  #[
-    integer,                            intent(in)  :: fileunit        ! input
-    TYPE(Geoloc_of_DEM_Intersect_type), intent(in)  :: Geoloc_of_DEM_Intersect ! input
-    integer,                            intent(out) :: error_flag      ! result
+    TYPE(Geoloc_of_DEM_Intersect_type), &
+             intent(in)  :: Geoloc_of_DEM_Intersect ! input
+    integer, intent(in)  :: fileunit                ! input
+    integer, intent(out) :: error_flag              ! output
     
     error_flag = no_error
 
@@ -1101,8 +1102,8 @@ contains
     integer,                         intent(out) :: error_flag        ! output
 
     ! local variables
-    character(len=maxlen_IntAl)  :: str_IntAl
-    character(len=25)            :: str_FAdoxy
+    character(len=maxlen_IntAl)       :: str_IntAl
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
 
     error_flag = no_error
 
@@ -1139,7 +1140,7 @@ contains
     !  #]
   function GetByteSize_RangebinMeasGeoloc() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 2*c_bytelen_IntAl  + &
                  1*c_bytelen_FAdoxy   ! 3 items in total
@@ -1150,11 +1151,11 @@ contains
     
   end function GetByteSize_RangebinMeasGeoloc
     !  #]
-  subroutine Write_Rangebin_Meas_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
+  subroutine Write_Rangebin_Meas_Geoloc(Rangebin_Geoloc, fileunit, error_flag)
     !  #[
-    integer,                         intent(in)  :: fileunit        ! input
     TYPE(Rangebin_Meas_Geoloc_type), intent(in)  :: Rangebin_Geoloc ! input
-    integer,                         intent(out) :: error_flag      ! result
+    integer,                         intent(in)  :: fileunit        ! input
+    integer,                         intent(out) :: error_flag      ! output
     
     error_flag = no_error
 
@@ -1244,12 +1245,6 @@ contains
        END DO
     END IF
 
-    ! only used for file versions 1.10 and before
-    Obs_Geoloc%lat_of_DEM_intersection        = missing_indicator_IntAl
-    Obs_Geoloc%lon_of_DEM_intersection        = missing_indicator_IntAl
-    Obs_Geoloc%alt_of_DEM_intersection        = missing_indicator_FAdoxy
-
-    ! only used for file versions 1.11 and later
     call Init_Geoloc_of_DEM_Intersect(Obs_Geoloc%Geoloc_of_DEM_Intersection)
 
     Obs_Geoloc%Line_of_Sight_Velocity = missing_indicator_FAdoxy
@@ -1274,39 +1269,31 @@ contains
   end subroutine Delete_Obs_Geolocation
     !  #]
   subroutine Print_Obs_Geolocation(Obs_Geoloc, &
-                                   prefix, PrintAll, error_flag, &
-                                   workaround_pre_1_11)
+                                   prefix, PrintAll, error_flag)
     !  #[
     TYPE(Obs_Geolocation_type), intent(in)  :: Obs_Geoloc  ! input
     character(len=*),           intent(in)  :: prefix      ! input
     logical,                    intent(in)  :: PrintAll    ! input
     integer,                    intent(out) :: error_flag  ! output
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in) :: workaround_pre_1_11
 
     call AsciiWrite_Obs_Geolocation(Obs_Geoloc, fileunit_stdout, &
-                                    prefix, PrintAll, error_flag, &
-                                    workaround_pre_1_11)
+                                    prefix, PrintAll, error_flag)
 
   end subroutine Print_Obs_Geolocation
     !  #]
   subroutine AsciiWrite_Obs_Geolocation(Obs_Geoloc, fileunit, &
-                                        prefix, PrintAll, error_flag, &
-                                        workaround_pre_1_11)
+                                        prefix, PrintAll, error_flag)
     !  #[
     TYPE(Obs_Geolocation_type), intent(in)  :: Obs_Geoloc  ! input
     integer,                    intent(in)  :: fileunit    ! input
     character(len=*),           intent(in)  :: prefix      ! input
     logical,                    intent(in)  :: PrintAll    ! input
     integer,                    intent(out) :: error_flag  ! output
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in) :: workaround_pre_1_11
 
     ! local variables
-    integer                      :: s, r, step
-    character(len=maxlen_IntAl)  :: str_IntAl
-    character(len=25)            :: str_FAdoxy
-    character(len=2)             :: str_cntr
+    integer                           :: s, r, step
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+    character(len=2)                  :: str_cntr
 
     error_flag = no_error
 
@@ -1354,40 +1341,10 @@ contains
             trim(prefix)//"%Rayleigh_Rangebin_Geoloc(:) [not associated]"
     END IF
 
-    if (workaround_pre_1_11) then
-       ! only used for file versions 1.10 and before
-
-       call SetIntAl_or_missing(Obs_Geoloc%lat_of_DEM_intersection,&
-                                str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%lat_of_DEM_intersection = "//&
-            trim(str_IntAl)//" [10^-6 degN]"
-
-       call SetIntAl_or_missing(Obs_Geoloc%lon_of_DEM_intersection,&
-                                str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%lon_of_DEM_intersection = "//&
-            trim(str_IntAl)//" [10^-6 degE]"
-
-       write(fileunit,"(a)",err=999) "REALACC(12)"
-       
-       call SetFAdoFull_or_Missing(Obs_Geoloc%alt_of_DEM_intersection,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%alt_of_DEM_intersection = "//&
-            trim(str_FAdoxy)//" [m]"
-
-       write(fileunit,"(a)",err=999) "ENDREALACC"
-    else
-       ! only used for file versions 1.11 and later
-       call AsciiWrite_Geoloc_DEM_Intersect(&
-                    Obs_Geoloc%Geoloc_of_DEM_Intersection, fileunit, &
-                    trim(prefix)//"%Geoloc_of_DEM_Intersection", error_flag)
-       if (error_flag .ne. no_error) return
-    end if
+    call AsciiWrite_Geoloc_DEM_Intersect(&
+              Obs_Geoloc%Geoloc_of_DEM_Intersection, fileunit, &
+              trim(prefix)//"%Geoloc_of_DEM_Intersection", error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -1421,61 +1378,43 @@ contains
 
   end subroutine AsciiWrite_Obs_Geolocation
     !  #]
-  function GetByteSize_Obs_Geolocation(Obs_Geoloc,&
-                                       workaround_pre_1_11) result(c_bytesize)
+  function GetByteSize_Obs_Geolocation(Obs_Geoloc) result(c_bytesize)
     !  #[
     TYPE(Obs_Geolocation_type), intent(in) :: Obs_Geoloc  ! input
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in) :: workaround_pre_1_11
-    integer(IntAl)                         :: c_bytesize ! result
+    integer                                :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
+    c_bytesize = 0
 
     if (associated(Obs_Geoloc%Mie_Rangebin_Geoloc)) then
        c_bytesize = c_bytesize + &
-            int(size(Obs_Geoloc%Mie_Rangebin_Geoloc)*&
-                GetByteSize_RangeBinObsGeoloc(),IntAl)
+            size(Obs_Geoloc%Mie_Rangebin_Geoloc)*&
+            GetByteSize_RangeBinObsGeoloc()
     end if
 
     if (associated(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)) then
        c_bytesize = c_bytesize + &
-            int(size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)*&
-                GetByteSize_RangeBinObsGeoloc(),IntAl)
+            size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)*&
+            GetByteSize_RangeBinObsGeoloc()
     end if
     
-    if (workaround_pre_1_11) then
-       ! only used for file versions 1.10 and before
-       c_bytesize = c_bytesize + &
-                    2_IntAl*c_bytelen_IntAl + &
-                    1_IntAl*c_bytelen_FAdoxy
-    else
-       ! only used for file versions 1.11 and later
-       c_bytesize = c_bytesize + &
-                    GetByteSize_GeolocDEM_Intersect()
-    end if
+    c_bytesize = c_bytesize + &
+                 GetByteSize_GeolocDEM_Intersect()
 
     c_bytesize = c_bytesize         + &
                  2_IntAl*c_bytelen_FAdoxy + &
                  8_IntAl ! spare bytes
 
-    ! typical sizes (for file versions 1.10 and before)
-    ! memory size = 25*42 + 25*42 + (2*4 + 1*8) + 2*8     = 2132 bytes
-    ! file   size = 25*42 + 25*42 + (2*4 + 1*8) + 2*8 + 8 = 2140 bytes
-
-    ! typical sizes (for file versions 1.11 and later)
+    ! typical sizes:
     ! memory size = 25*42 + 25*42 + (20) + 2*8     = 2136 bytes
     ! file   size = 25*42 + 25*42 + (20) + 2*8 + 8 = 2144 bytes
     
   end function GetByteSize_Obs_Geolocation
     !  #]
-  subroutine Write_Obs_Geolocation(fileunit, Obs_Geoloc, error_flag, &
-                                   workaround_pre_1_11)
+  subroutine Write_Obs_Geolocation(Obs_Geoloc, fileunit, error_flag)
     !  #[
+    TYPE(Obs_Geolocation_type), intent(in)  :: Obs_Geoloc          ! input
     integer,                    intent(in)  :: fileunit            ! input
-    TYPE(Obs_Geolocation_type), intent(in)  :: Obs_Geoloc          ! result
     integer,                    intent(out) :: error_flag          ! result
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in)  :: workaround_pre_1_11 ! input
 
     ! local variables
     integer        :: r
@@ -1492,40 +1431,23 @@ contains
 
     ! write the Rangebin_geoloc structure for the 24+1 Mie rangegates
     DO r=1, size(Obs_Geoloc%Mie_Rangebin_Geoloc) ! 24+1
-       call Write_Rangebin_Obs_Geoloc(fileunit,&
-                                      Obs_Geoloc%Mie_Rangebin_Geoloc(r),&
+       call Write_Rangebin_Obs_Geoloc(Obs_Geoloc%Mie_Rangebin_Geoloc(r),&
+                                      fileunit,&
                                       error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
     ! write the Rangebin_geoloc structure for the 24+1 Rayleigh rangegates
     DO r=1,size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc) ! 24+1
-       call Write_Rangebin_Obs_Geoloc(fileunit,&
-                                      Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r),&
+       call Write_Rangebin_Obs_Geoloc(Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r),&
+                                      fileunit,&
                                       error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
-    if (workaround_pre_1_11) then
-       ! write lat_of_DEM_intersection
-       call write_IntAl_to_bin_file(fileunit,&
-                           Obs_Geoloc%lat_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       ! write lon_of_DEM_intersection
-       call write_IntAl_to_bin_file(fileunit,&
-                           Obs_Geoloc%lon_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       ! write alt_of_DEM_intersection
-       call write_FAdoxy_to_bin_file(fileunit,&
-                            Obs_Geoloc%alt_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    else
-       call Write_Geoloc_of_DEM_Intersect(fileunit,&
-                Obs_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    call Write_Geoloc_of_DEM_Intersect(&
+         Obs_Geoloc%Geoloc_of_DEM_Intersection,fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! write Line_of_Sight_Velocity
     call write_FAdoxy_to_bin_file(fileunit,&
@@ -1544,21 +1466,18 @@ contains
   end subroutine Write_Obs_Geolocation
     !  #]
   subroutine Read_Obs_Geolocation(fileunit, Obs_Geoloc, N_range_gates, &
-                                  error_flag, workaround_pre_1_11)
+                                  error_flag)
     !  #[
     integer,                    intent(in)    :: fileunit            ! input
     TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc          ! result
     integer,                    intent(in)    :: N_range_gates       ! input
     !                           (used for checking validity of the dataset !)
     integer,                    intent(out)   :: error_flag          ! result
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in)    :: workaround_pre_1_11 ! input
 
     ! local variables
     integer           :: r
-    integer(IntAl)    :: value_IntAl
     real(FAdoxy)      :: value_FAdoxy
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
@@ -1597,26 +1516,9 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    if (workaround_pre_1_11) then
-       ! read lat_of_DEM_intersection
-       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-       IF (error_flag .ne. no_error) return
-       Obs_Geoloc%lat_of_DEM_intersection = value_IntAl
-       
-       ! read lon_of_DEM_intersection
-       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-       IF (error_flag .ne. no_error) return
-       Obs_Geoloc%lon_of_DEM_intersection = value_IntAl
-       
-       ! read alt_of_DEM_intersection
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Obs_Geoloc%alt_of_DEM_intersection = value_FAdoxy
-    else
-       call Read_Geoloc_of_DEM_Intersect(fileunit,&
-                Obs_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    call Read_Geoloc_of_DEM_Intersect(fileunit,&
+              Obs_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read Line_of_Sight_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -1686,12 +1588,6 @@ contains
        END DO
     END IF
 
-    ! only used for file versions 1.10 and before
-    Meas_Geoloc%lat_of_DEM_intersection        = missing_indicator_IntAl
-    Meas_Geoloc%lon_of_DEM_intersection        = missing_indicator_IntAl
-    Meas_Geoloc%alt_of_DEM_intersection        = missing_indicator_FAdoxy
-
-    ! only used for file versions 1.11 and later
     call Init_Geoloc_of_DEM_Intersect(Meas_Geoloc%Geoloc_of_DEM_Intersection)
 
     Meas_Geoloc%AOCS_LOS_Velocity              = missing_indicator_FAdoxy
@@ -1715,37 +1611,29 @@ contains
   end subroutine Delete_Meas_Geolocation
     !  #]
   subroutine Print_Meas_Geolocation(Meas_Geoloc, &
-                                    prefix, PrintAll, error_flag, &
-                                    workaround_pre_1_11)
+                                    prefix, PrintAll, error_flag)
     !  #[
     TYPE(Meas_Geolocation_type), intent(in)  :: Meas_Geoloc ! input
     character(len=*),            intent(in)  :: prefix      ! input
     logical,                     intent(in)  :: PrintAll    ! input
     integer,                     intent(out) :: error_flag  ! output
-    ! temporary workaround (to be phased out)
-    logical,                     intent(in)  :: workaround_pre_1_11
 
     call AsciiWrite_Meas_Geolocation(Meas_Geoloc, fileunit_stdout, &
-                                     prefix, PrintAll, error_flag, &
-                                     workaround_pre_1_11)
+                                     prefix, PrintAll, error_flag)
     
   end subroutine Print_Meas_Geolocation
     !  #]
   subroutine AsciiWrite_Meas_Geolocation(Meas_Geoloc, fileunit, &
-                                         prefix, PrintAll, error_flag, &
-                                         workaround_pre_1_11)
+                                         prefix, PrintAll, error_flag)
     !  #[
     TYPE(Meas_Geolocation_type), intent(in)  :: Meas_Geoloc ! input
     integer,                     intent(in)  :: fileunit    ! input
     character(len=*),            intent(in)  :: prefix      ! input
     logical,                     intent(in)  :: PrintAll    ! input
     integer,                     intent(out) :: error_flag  ! output
-    ! temporary workaround (to be phased out)
-    logical,                     intent(in)  :: workaround_pre_1_11
 
     ! local variables
     integer                           :: s, r, step
-    character(len=maxlen_IntAl)       :: str_IntAl
     character(len=maxlen_Fadoxy_full) :: str_FAdoxy
     character(len=2)                  :: str_cntr
 
@@ -1793,40 +1681,10 @@ contains
             trim(prefix)//"%Rayleigh_Rangebin_Geoloc(:) [not associated]"
     END IF
 
-    if (workaround_pre_1_11) then
-       ! only used for file versions 1.10 and before
-
-       call SetIntAl_or_missing(Meas_Geoloc%lat_of_DEM_intersection,&
-                                str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%lat_of_DEM_intersection = "//&
-            trim(str_IntAl)//" [10^-6 degN]"
-
-       call SetIntAl_or_missing(Meas_Geoloc%lon_of_DEM_intersection,&
-                                str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%lon_of_DEM_intersection = "//&
-            trim(str_IntAl)//" [10^-6 degE]"
-
-       write(fileunit,"(a)",err=999) "REALACC(12)"
-       
-       call SetFAdoFull_or_Missing(Meas_Geoloc%alt_of_DEM_intersection,&
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%alt_of_DEM_intersection = "//&
-            trim(str_FAdoxy)//" [m]"
-
-       write(fileunit,"(a)",err=999) "ENDREALACC"
-    else
-       ! only used for file versions 1.11 and later
-       call AsciiWrite_Geoloc_DEM_Intersect(&
-                    Meas_Geoloc%Geoloc_of_DEM_Intersection, fileunit, &
-                    trim(prefix)//"%Geoloc_of_DEM_Intersection", error_flag)
-       if (error_flag .ne. no_error) return
-    end if
+    call AsciiWrite_Geoloc_DEM_Intersect(&
+              Meas_Geoloc%Geoloc_of_DEM_Intersection, fileunit, &
+              trim(prefix)//"%Geoloc_of_DEM_Intersection", error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
@@ -1853,61 +1711,43 @@ contains
 
   end subroutine AsciiWrite_Meas_Geolocation
     !  #]
-  function GetByteSize_Meas_Geolocation(Meas_Geoloc,&
-                                        workaround_pre_1_11) result(c_bytesize)
+  function GetByteSize_Meas_Geolocation(Meas_Geoloc) result(c_bytesize)
     !  #[
     TYPE(Meas_Geolocation_type), intent(in) :: Meas_Geoloc  ! input
-    ! temporary workaround (to be phased out)
-    logical,                    intent(in) :: workaround_pre_1_11
-    integer(IntAl)                         :: c_bytesize ! result
+    integer                                 :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
+    c_bytesize = 0
 
     if (associated(Meas_Geoloc%Mie_Rangebin_Geoloc)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_Geoloc%Mie_Rangebin_Geoloc)*&
-                GetByteSize_RangeBinMeasGeoloc(),IntAl)
+            size(Meas_Geoloc%Mie_Rangebin_Geoloc)*&
+            GetByteSize_RangeBinMeasGeoloc()
     end if
 
     if (associated(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)*&
-                GetByteSize_RangeBinMeasGeoloc(),IntAl)
+            size(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)*&
+            GetByteSize_RangeBinMeasGeoloc()
     end if
     
-    if (workaround_pre_1_11) then
-       ! only used for file versions 1.10 and before
-       c_bytesize = c_bytesize + &
-                    2_IntAl*c_bytelen_IntAl + &
-                    1_IntAl*c_bytelen_FAdoxy
-    else
-       ! only used for file versions 1.11 and later
-       c_bytesize = c_bytesize + &
-                    GetByteSize_GeolocDEM_Intersect()
-    end if
+    c_bytesize = c_bytesize + &
+                 GetByteSize_GeolocDEM_Intersect()
 
     c_bytesize = c_bytesize + &
-                 1_IntAl*c_bytelen_FAdoxy + &
-                 8_IntAl ! spare bytes
+                 c_bytelen_FAdoxy + &
+                 8 ! spare bytes
 
-    ! typical sizes (for file versions 1.10 and before)
-    ! memory size = 25*16 + 25*16 + (2*4 + 1*8) + 1*8     = 824 bytes
-    ! file   size = 25*16 + 25*16 + (2*4 + 1*8) + 1*8 + 8 = 832 bytes
-
-    ! typical sizes (for file versions 1.11 and later)
+    ! typical sizes:
     ! memory size = 25*16 + 25*16 + (20) + 1*8     = 828 bytes
     ! file   size = 25*16 + 25*16 + (20) + 1*8 + 8 = 836 bytes
     
   end function GetByteSize_Meas_Geolocation
     !  #]
-  subroutine Write_Meas_Geolocation(fileunit, Meas_Geoloc, error_flag, &
-                                    workaround_pre_1_11)
+  subroutine Write_Meas_Geolocation(Meas_Geoloc, fileunit, error_flag)
     !  #[
+    TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! input
     integer,                     intent(in)    :: fileunit       ! input
-    TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! result
-    integer,                     intent(out)   :: error_flag          ! result
-    ! temporary workaround (to be phased out)
-    logical,                     intent(in)    :: workaround_pre_1_11 ! input
+    integer,                     intent(out)   :: error_flag     ! output
     
     ! local variables
     integer        :: r
@@ -1924,40 +1764,21 @@ contains
 
     ! write the Rangebin_geoloc structure for the 24+1 Mie rangegates
     DO r=1,size(Meas_Geoloc%Mie_Rangebin_Geoloc) ! 24+1
-       call Write_Rangebin_Meas_Geoloc(fileunit, &
-                                 Meas_Geoloc%Mie_Rangebin_Geoloc(r),&
-                                 error_flag)
+       call Write_Rangebin_Meas_Geoloc(&
+            Meas_Geoloc%Mie_Rangebin_Geoloc(r),fileunit,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
     ! write the Rangebin_geoloc structure for the 24+1 Rayleigh rangegates
     DO r=1,size(Meas_Geoloc%Rayleigh_Rangebin_Geoloc) ! 24+1
-       call Write_Rangebin_Meas_Geoloc(fileunit, &
-                                 Meas_Geoloc%Rayleigh_Rangebin_Geoloc(r),&
-                                 error_flag)
+       call Write_Rangebin_Meas_Geoloc(&
+            Meas_Geoloc%Rayleigh_Rangebin_Geoloc(r),fileunit,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
-    if (workaround_pre_1_11) then
-       ! write lat_of_DEM_intersection
-       call write_IntAl_to_bin_file(fileunit,&
-                           Meas_Geoloc%lat_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       ! write lon_of_DEM_intersection
-       call write_IntAl_to_bin_file(fileunit,&
-                           Meas_Geoloc%lon_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       ! write alt_of_DEM_intersection
-       call write_FAdoxy_to_bin_file(fileunit,&
-                           Meas_Geoloc%alt_of_DEM_intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    else
-       call Write_Geoloc_of_DEM_Intersect(fileunit,&
-                      Meas_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    call Write_Geoloc_of_DEM_Intersect(&
+            Meas_Geoloc%Geoloc_of_DEM_Intersection,fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! write AOCS_LOS_Velocity
     call write_FAdoxy_to_bin_file(fileunit,&
@@ -1969,23 +1790,21 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine Write_Meas_Geolocation
+
     !  #]
   subroutine Read_Meas_Geolocation(fileunit, Meas_Geoloc, N_range_gates, &
-                                   error_flag, workaround_pre_1_11)
+                                   error_flag)
     !  #[
     integer,                     intent(in)    :: fileunit       ! input
     TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! result
     integer,                     intent(in)    :: N_range_gates  ! input
     !                            (used for checking validity of the dataset !)
     integer,                     intent(out)   :: error_flag          ! result
-    ! temporary workaround (to be phased out)
-    logical,                     intent(in)    :: workaround_pre_1_11 ! input
     
     ! local variables
     integer           :: r
-    integer(IntAl)    :: value_IntAl
     real(FAdoxy)      :: value_FAdoxy
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2027,26 +1846,9 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    if (workaround_pre_1_11) then
-       ! read lat_of_DEM_intersection
-       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-       IF (error_flag .ne. no_error) return
-       Meas_Geoloc%lat_of_DEM_intersection = value_IntAl
-       
-       ! read lon_of_DEM_intersection
-       call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
-       IF (error_flag .ne. no_error) return
-       Meas_Geoloc%lon_of_DEM_intersection = value_IntAl
-       
-       ! read alt_of_DEM_intersection
-       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-       IF (error_flag .ne. no_error) return
-       Meas_Geoloc%alt_of_DEM_intersection = value_FAdoxy
-    else
-       call Read_Geoloc_of_DEM_Intersect(fileunit,&
-                      Meas_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    call Read_Geoloc_of_DEM_Intersect(fileunit,&
+              Meas_Geoloc%Geoloc_of_DEM_Intersection,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read AOCS_LOS_Velocity
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -2164,34 +1966,26 @@ contains
 
   end subroutine Delete_L1B_Geoloc_ADS
     !  #]
-  subroutine Print_L1B_Geoloc_ADS(Geoloc_ADS, prefix,&
-                                  PrintAll, error_flag, &
-                                  workaround_pre_1_11)
+  subroutine Print_L1B_Geoloc_ADS(Geoloc_ADS, prefix, PrintAll, error_flag)
     !  #[
     TYPE(L1B_Geoloc_ADS_type), pointer    :: Geoloc_ADS ! input
     character(len=*),          intent(in) :: prefix     ! input
     logical,                   intent(in) :: PrintAll   ! input
     integer,                   intent(out) :: error_flag ! output
-    ! temporary workaround (to be phased out)
-    logical,                   intent(in) :: workaround_pre_1_11 ! input
 
     call AsciiWrite_L1B_Geoloc_ADS(Geoloc_ADS, fileunit_stdout, prefix,&
-                                   PrintAll, error_flag, &
-                                   workaround_pre_1_11)
+                                   PrintAll, error_flag)
     
   end subroutine Print_L1B_Geoloc_ADS
     !  #]
   subroutine AsciiWrite_L1B_Geoloc_ADS(Geoloc_ADS, fileunit, prefix,&
-                                       PrintAll, error_flag, &
-                                       workaround_pre_1_11)
+                                       PrintAll, error_flag)
     !  #[
     TYPE(L1B_Geoloc_ADS_type), pointer    :: Geoloc_ADS ! input
     integer,                   intent(in) :: fileunit   ! input
     character(len=*),          intent(in) :: prefix     ! input
     logical,                   intent(in) :: PrintAll   ! input
     integer,                   intent(out) :: error_flag ! output
-    ! temporary workaround (to be phased out)
-    logical,                   intent(in) :: workaround_pre_1_11 ! input
 
     ! local variables
     integer :: m, s, step
@@ -2207,7 +2001,11 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%start_of_obs_datetime)
+    if (DateTimeMissing(Geoloc_ADS%start_of_obs_datetime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime   = "//trim(DateTimeString)
 
@@ -2243,8 +2041,7 @@ contains
     END IF
 
     call AsciiWrite_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc, fileunit, &
-                   trim(prefix)//"%Obs_Geoloc", PrintAll, error_flag, &
-                   workaround_pre_1_11)
+                   trim(prefix)//"%Obs_Geoloc", PrintAll, error_flag)
     if (error_flag .ne. no_error) return
 
     IF (associated(Geoloc_ADS%Meas_Geoloc)) THEN
@@ -2256,13 +2053,12 @@ contains
           step = s-1
        END IF
 
-       DO m=1,s,s-1
+       DO m=1,s,step
           write(str_cntr,"(i2.2)",err=998) m
           call AsciiWrite_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(m),&
                           fileunit, &
                           trim(prefix)//"%Meas_Geoloc("//trim(str_cntr)//")", &
-                          PrintAll, error_flag, &
-                          workaround_pre_1_11)
+                          PrintAll, error_flag)
           if (error_flag .ne. no_error) return
        END DO
 
@@ -2285,39 +2081,32 @@ contains
 
   end subroutine AsciiWrite_L1B_Geoloc_ADS
     !  #]
-  function GetByteSize_L1B_Geoloc_ADS(Geoloc_ADS,&
-                                      workaround_pre_1_11) result(c_bytesize)
+  function GetByteSize_L1B_Geoloc_ADS(Geoloc_ADS) result(c_bytesize)
     !  #[
     TYPE(L1B_Geoloc_ADS_type), pointer    :: Geoloc_ADS ! input
-    ! temporary workaround (to be phased out)
-    logical,                   intent(in) :: workaround_pre_1_11
-    integer(IntAl)                        :: c_bytesize ! result
+    integer                               :: c_bytesize ! result
 
     ! local variable
-    integer(IntAl) :: s
+    integer :: s
     
     c_bytesize = c_bytelen_DateTime
 
-    if (.not. workaround_pre_1_11) then
-       c_bytesize = c_bytesize + c_bytelen_IntAus
-    end if
+    c_bytesize = c_bytesize + c_bytelen_IntAus
     
     c_bytesize = c_bytesize + GetByteSize_Obs_AOCS()
 
     if (associated(Geoloc_ADS%Meas_AOCS)) then
-       s = int(size(Geoloc_ADS%Meas_AOCS),IntAl)
+       s = size(Geoloc_ADS%Meas_AOCS)
        c_bytesize = c_bytesize + s*GetByteSize_Meas_AOCS()
     end if
     
     c_bytesize = c_bytesize + &
-                 GetByteSize_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc,&
-                                             workaround_pre_1_11)
+                 GetByteSize_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc)
     
     if (associated(Geoloc_ADS%Meas_Geoloc)) then
-       s = int(size(Geoloc_ADS%Meas_Geoloc),IntAl)
+       s = size(Geoloc_ADS%Meas_Geoloc)
        c_bytesize = c_bytesize + &
-            s * GetByteSize_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(1),&
-                                             workaround_pre_1_11)
+            s * GetByteSize_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(1))
     end if
 
     ! typical sizes (for file versions 1.10 and before)
@@ -2330,14 +2119,11 @@ contains
     
   end function GetByteSize_L1B_Geoloc_ADS
     !  #]
-  subroutine Write_L1B_Geoloc_ADS(fileunit, Geoloc_ADS, error_flag, &
-                                  workaround_pre_1_11)
+  subroutine Write_L1B_Geoloc_ADS(Geoloc_ADS, fileunit, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit      ! input
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS    ! input
+    integer,                   intent(in)  :: fileunit      ! input
     integer,                   intent(out) :: error_flag    ! result
-    ! temporary workaround (to be phased out)
-    logical,                   intent(in)  :: workaround_pre_1_11
 
     ! local variables
     integer           :: m
@@ -2356,15 +2142,12 @@ contains
          Geoloc_ADS%start_of_obs_datetime,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! this element was added in L1BP v1.11
-    if (.not. workaround_pre_1_11) then
-       call write_IntAus_to_bin_file(fileunit,&
-                            Geoloc_ADS%Raw_Instrument_Function,error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    call write_IntAus_to_bin_file(fileunit,&
+               Geoloc_ADS%Raw_Instrument_Function,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! write the AOCS structure for the observation
-    call Write_Obs_AOCS(fileunit,Geoloc_ADS%Obs_AOCS,error_flag)
+    call Write_Obs_AOCS(Geoloc_ADS%Obs_AOCS,fileunit,error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (.not. associated(Geoloc_ADS%Meas_AOCS)) THEN
@@ -2377,13 +2160,12 @@ contains
 
     ! write the AOCS structure for the 67 measurements
     DO m=1,size(Geoloc_ADS%Meas_AOCS) ! 67
-       call Write_Meas_AOCS(fileunit,Geoloc_ADS%Meas_AOCS(m),error_flag)
+       call Write_Meas_AOCS(Geoloc_ADS%Meas_AOCS(m),fileunit,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
     ! write the Obs_Geoloc: 848/1306 bytes
-    call Write_Obs_Geolocation(fileunit, Geoloc_ADS%Obs_Geoloc, &
-                               error_flag, workaround_pre_1_11)
+    call Write_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc, fileunit, error_flag)
     IF (error_flag .ne. no_error) return
 
      IF (.not. associated(Geoloc_ADS%Meas_Geoloc)) THEN
@@ -2396,16 +2178,15 @@ contains
 
     ! write the Meas_Geoloc structure for the 67 measurements
     DO m=1, size(Geoloc_ADS%Meas_Geoloc) ! 67
-       call Write_Meas_Geolocation(fileunit,Geoloc_ADS%Meas_Geoloc(m), &
-                                   error_flag, workaround_pre_1_11)
+       call Write_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(m), fileunit, &
+                                   error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
   end subroutine Write_L1B_Geoloc_ADS
     !  #]
   subroutine Read_L1B_Geoloc_ADS(fileunit, N_Meas_Max,&
-                                 N_range_gates, Geoloc_ADS, error_flag, &
-                                 workaround_pre_1_11)
+                                 N_range_gates, Geoloc_ADS, error_flag)
     !  #[
     integer,                   intent(in)  :: fileunit      ! input
     integer,                   intent(in)  :: N_Meas_Max    ! input
@@ -2414,13 +2195,11 @@ contains
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS    ! result
     integer,                   intent(out) :: error_flag    ! result
-    ! temporary workaround (to be phased out)
-    logical,                   intent(in)  :: workaround_pre_1_11
 
     ! local variables
     integer           :: m
     integer(IntAus)   :: value_IntAus
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     IF (.not. associated(Geoloc_ADS)) THEN
        call logmsg(log_error,"ERROR in Read_L1B_Geoloc_ADS: "//&
@@ -2434,12 +2213,9 @@ contains
          Geoloc_ADS%start_of_obs_datetime,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! this element was added in L1BP v1.11
-    if (.not. workaround_pre_1_11) then
-       call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       Geoloc_ADS%Raw_Instrument_Function = value_IntAus
-    end if
+    call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
+    IF (error_flag .ne. no_error) return
+    Geoloc_ADS%Raw_Instrument_Function = value_IntAus
 
     ! read the AOCS structure for the observation
     call Read_Obs_AOCS(fileunit,Geoloc_ADS%Obs_AOCS,error_flag)
@@ -2474,7 +2250,7 @@ contains
 
     ! read the Obs_Geoloc: 848/1306 bytes
     call Read_Obs_Geolocation(fileunit, Geoloc_ADS%Obs_Geoloc, &
-                          N_range_gates, error_flag, workaround_pre_1_11)
+                              N_range_gates, error_flag)
     IF (error_flag .ne. no_error) return
 
      IF (.not. associated(Geoloc_ADS%Meas_Geoloc)) THEN
@@ -2501,7 +2277,7 @@ contains
     ! read the Meas_Geoloc structure for the 67 measurements
     DO m=1,N_Meas_Max ! 67
        call Read_Meas_Geolocation(fileunit,Geoloc_ADS%Meas_Geoloc(m), &
-                             N_range_gates, error_flag, workaround_pre_1_11)
+                                  N_range_gates, error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 

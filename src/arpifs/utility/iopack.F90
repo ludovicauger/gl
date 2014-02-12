@@ -45,21 +45,20 @@ SUBROUTINE IOPACK(CDCONF)
 !      A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
 !      K. Yessad: Sep 2010 : simplify organigramme.
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
+!      R. El Khatib 17-Jul-2012 Fullpos move away
+!      K. Yessad: Feb 2013 : remove obsolete case LLV.
+!      P.Marguinaud Oct 2013 Move SURFEX IO after model IO
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU, &
- & LGRBOP   ,LECFPOS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LARPEGEF, NCONF, NSTOP, LFDBOP, LELAM, LWRTCFOU, &
+ & LGRBOP, LECFPOS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
-USE YOMFPC   , ONLY : CFPFMT
-USE YOMMP    , ONLY : NOUTTYPE
+USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
-USE YOMDIM   , ONLY : NFLEVL
-USE YOMSP    , ONLY : SPA1
 
 !     ------------------------------------------------------------------
 
@@ -71,34 +70,26 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
-LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLHS,&
- & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
+LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLI, LLJ, LLL, LLR, LLS, LLT, LLW 
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "aro_surf_diagh.h"
+
 #include "abor1.intfb.h"
-#include "add3to5.intfb.h"
 #include "coptra.intfb.h"
 #include "ecoptra.intfb.h"
 #include "rd801.intfb.h"
 #include "rdrinc.intfb.h"
-#include "suspe0.intfb.h"
-#include "wrhfp.intfb.h"
 #include "wrinc.intfb.h"
-#include "wrmlfp.intfb.h"
 #include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "wrmlppa.intfb.h"
 #include "wrmlpplg.intfb.h"
-#include "wrplfp.intfb.h"
-#include "wrpvlfp.intfb.h"
 #include "wrresf.intfb.h"
-#include "wrsfp.intfb.h"
 #include "wrtcfou.intfb.h"
-#include "wrthlfp.intfb.h"
-#include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
 CLIOPACK='IOPACK<'//CDCONF//'>'
@@ -110,7 +101,10 @@ IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 
 CALL GSTATS(11,0)
 
-! still unused letters: C,G,H,N,O,P,X
+! currently unused letters: C,E,G,H,K,M,N,O,P,U,V,X,Y,Z
+IF (.NOT. ANY(SPREAD(CDCONF,1,12)==(/'A','B','D','F','I','J','L','Q','R','S','T','W'/))) &
+ & CALL ABOR1(' IOPACK: wrong value for CDCONF ')
+
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'
 LLI  = CDCONF == 'I'
@@ -119,10 +113,7 @@ LLR  = CDCONF == 'F'.OR.CDCONF == 'R'.OR.CDCONF == 'L'
 LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
-LLV  = CDCONF == 'V'
-LLHS = CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
- & CDCONF == 'M'.OR.CDCONF == 'Z'.OR.CDCONF == 'K'.OR.&
- & CDCONF == 'H'
+LLW  = CDCONF == 'W'
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
 IF(NCONF/100 == 1) THEN
@@ -132,15 +123,15 @@ IF(NCONF/100 == 1) THEN
   NOUTTYPE=1
 ENDIF
 
-IF (LLT) THEN
-  CALL COPTRA(CDCONF)
-  IF (LELAM) CALL ECOPTRA(CDCONF)
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       2.   READ TRAJECTORY.
 !             ----------------
+
+IF (LLT) THEN
+  CALL COPTRA(CDCONF)
+  IF (LELAM) CALL ECOPTRA(CDCONF)
+ENDIF
 
 IF(LLB) THEN
   IF (LL801.AND. NJROPT == 1) THEN
@@ -155,21 +146,6 @@ IF(LLB) THEN
     IF (LELAM) CALL ECOPTRA(CDCONF)
   ENDIF
 ENDIF
-IF(LLV) THEN
-  IF((NCONF == 801).AND.(NJROPT == 1))THEN
-    IF(.NOT. LTRREF) THEN
-      CALL COPTRA(CDCONF)
-      IF (LELAM) THEN
-        CALL ECOPTRA(CDCONF)
-        CALL ADD3TO5
-        CALL SUSPE0
-        SPA1(1:NFLEVL,1:2)=0.0_JPRB
-      ENDIF
-    ELSE
-      CALL RD801
-    ENDIF
-  ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -178,6 +154,15 @@ ENDIF
 
 IF (LLR) THEN
   CALL WRRESF
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    WRITE MODEL SURFACE DATA.
+!              -----------------------
+
+IF (LLS) THEN
+   CALL ARO_SURF_DIAGH
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -202,40 +187,6 @@ IF (LLL) THEN
     ENDIF
   ELSE
     CALL ABOR1('IOPACK : CONFIGURATION ''L'' NOT EXPECTED')
-  ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       6.    WRITE MODEL SURFACE DATA.
-!              -----------------------
-
-IF (LLS) THEN
-   CALL ARO_SURF_DIAGH
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       7.    WRITE FULL POST-PROCESSING DATA
-!              -------------------------------
-
-IF(LLHS) THEN
-  IF (.NOT.LARPEGEF) THEN
-    IF (CDCONF == 'E') THEN
-      CALL WRPLFP(CDCONF)
-    ELSEIF (CDCONF == 'Y') THEN
-      CALL WRPVLFP(CDCONF)
-    ELSEIF (CDCONF == 'M') THEN
-      CALL WRTHLFP(CDCONF)
-    ELSE
-      CALL WRMLFP(CDCONF)
-    ENDIF
-  ELSE
-    IF (CFPFMT == 'MODEL') THEN
-      CALL WRSFP(CDCONF)
-    ELSE
-      CALL WRHFP(CDCONF)
-    ENDIF
   ENDIF
 ENDIF
 

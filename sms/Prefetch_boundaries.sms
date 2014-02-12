@@ -1,0 +1,21 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+
+Call MARS to prefetch boundary data for the current date
+
+%end
+
+if [ $BDSTRATEGY = "eps_ec" ] ; then
+  ECFS_getbd || exit 
+else
+  MARS_prepare PREFETCH || exit
+fi
+
+
+%include <end.h>
+
+%comment
+$Id$
+%end

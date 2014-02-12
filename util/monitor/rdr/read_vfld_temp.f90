@@ -33,32 +33,34 @@ SUBROUTINE read_vfld_temp
             max_found_stat,             &
             wrk(mparver),               &
             version_flag,               &
-            old_version_flag,           &
-            ipr,ifi,ninvar
+            ipr,ifi,ninvar,             &
+            old_ninvar,nvars
  
  REAL :: lat,lon,hgt
- REAL, ALLOCATABLE :: val(:)
-
+ REAL, ALLOCATABLE :: val(:),inacc(:)
 
  LOGICAL :: allocated_this_time(maxstn),&
             found_any_time,use_stnlist,lfound
 
- CHARACTER(LEN=200) :: fname = ' '
+ CHARACTER(LEN=299) :: fname = ' ',path
  CHARACTER(LEN= 10) :: cwrk  ='yyyymmddhh',cwrko
  CHARACTER(LEN= 03) :: cfclen  ='  ',cfcleno
- CHARACTER(LEN=  6), ALLOCATABLE :: invar(:)
+ CHARACTER(LEN= 10), ALLOCATABLE :: invar(:)
 
 
 !----------------------------------------------------------
 
+ ! Init
+ hgt            = err_ind
  ipr = -1
  ifi = -1
  stations       = 0
  max_found_stat = 0
- use_stnlist    = ( MAXVAL(stnlist) > 0 ) 
- hgt            = err_ind
- old_version_flag = -1
-     version_flag = 0
+ version_flag   = 0
+ old_ninvar     = -1
+ ninvar         = 0
+
+ use_stnlist =( MAXVAL(stnlist) > 0 )
 
  CALL allocate_mod
 
@@ -71,7 +73,7 @@ SUBROUTINE read_vfld_temp
  WHERE( lev_lst > 0 ) wrk = 1
  my_temp_lev = SUM(wrk)
 
- IF (lprint_read) WRITE(6,*)'MY_TEMP_LEV',my_temp_lev
+ IF (print_read>1) WRITE(6,*)'MY_TEMP_LEV',my_temp_lev
 
  !
  ! Loop over all times
@@ -104,6 +106,10 @@ SUBROUTINE read_vfld_temp
 
     SUB_EXP_LOOP : DO ll=1,nexp
 
+       path = modpath(ll)
+       CALL check_path(cdate,path)
+
+       IF ( fexpname(ll) == '#' ) fexpname(ll) = expname(ll)
        IF ( exp_offset(ll) /= 0 ) THEN
          CALL adddtg(cdate,ctime,-exp_offset(ll)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
@@ -112,9 +118,9 @@ SUBROUTINE read_vfld_temp
          ELSE
            WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(ll)
          ENDIF
-         fname = TRIM(modpath(ll))//'vfld'//TRIM(expname(ll))//cwrko//TRIM(cfcleno)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrko//TRIM(cfcleno)
        ELSE
-         fname = TRIM(modpath(ll))//'vfld'//TRIM(expname(ll))//cwrk//TRIM(cfclen)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrk//TRIM(cfclen)
        ENDIF
 
        INQUIRE(FILE=fname,EXIST=lfound)
@@ -127,6 +133,9 @@ SUBROUTINE read_vfld_temp
 
     EXP_LOOP : DO l=1,nexp
 
+       path = modpath(l)
+       CALL check_path(cdate,path)
+
        IF ( exp_offset(l) /= 0 ) THEN
          CALL adddtg(cdate,ctime,-exp_offset(l)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
@@ -135,9 +144,9 @@ SUBROUTINE read_vfld_temp
          ELSE
            WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(l)
          ENDIF
-         fname = TRIM(modpath(l))//'vfld'//TRIM(expname(l))//cwrko//TRIM(cfcleno)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrko//TRIM(cfcleno)
        ELSE
-         fname = TRIM(modpath(l))//'vfld'//TRIM(expname(l))//cwrk//TRIM(cfclen)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrk//TRIM(cfclen)
        ENDIF
 
        OPEN(lunin,file=fname,status='old',iostat=ierr)
@@ -152,6 +161,8 @@ SUBROUTINE read_vfld_temp
          WRITE(6,*)'Error reading first line of vfld file',ierr
          CALL abort
        ENDIF
+       IF (print_read > 1 ) WRITE(6,*)'NUM_STAT,NUM_TEMP,VERSION_FLAG',&
+       num_stat,num_temp,version_flag
 
        IF ( num_temp == 0 ) THEN
           CLOSE(lunin)
@@ -159,38 +170,66 @@ SUBROUTINE read_vfld_temp
        ENDIF
 
        SELECT CASE (version_flag)
-       CASE(0:3)
+        CASE(0:3)
           READ(lunin,*)num_temp_lev
 
           DO k=1,num_stat
             READ(lunin,*)
           ENDDO
-       CASE DEFAULT
+        CASE(4)
+          READ(lunin,*)nvars
+          DO k=1,nvars
+            READ(lunin,*)
+          ENDDO
+          DO k=1,num_stat
+            READ(lunin,*)
+          ENDDO
+        CASE DEFAULT
           WRITE(6,*)'Cannot handle this version flag',version_flag
        END SELECT 
 
-       IF ( version_flag /= old_version_flag ) THEN
-         IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val)
-           SELECT CASE(version_flag)
-           CASE(0)
-             ninvar=7
-             ALLOCATE(invar(ninvar),val(ninvar))
-             invar = (/'PR','FI','TT','RH','DD','FF','QQ'/)
-             ipr = 1
-             ifi = 2
-           CASE(1:3)
-             ninvar=8
-             ALLOCATE(invar(ninvar),val(ninvar))
-             invar = (/'PR','FI','TT','RH','DD','FF','QQ','TD'/)
-             ipr = 1
-             ifi = 2
-          CASE DEFAULT
-             WRITE(6,*)'Cannot handle this vfld-file version',version_flag
-             CALL abort
-          END SELECT
-       ENDIF
+       SELECT CASE(version_flag)
+        CASE(0)
+          ninvar=7
+          IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+          ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+          invar = (/'PR','FI','TT','RH','DD','FF','QQ'/)
+          ipr = 1
+          ifi = 2
+        CASE(1:3)
+          ninvar=8
+          IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+          ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+          invar = (/'PR','FI','TT','RH','DD','FF','QQ','TD'/)
+          ipr = 1
+          ifi = 2
+        CASE(4)
+          ipr = -1 
+          ifi = -1 
+          READ(lunin,*)num_temp_lev
+          READ(lunin,*)ninvar
+          IF (print_read>1)WRITE(6,*)'NUM_TEMP_LEV,NINVAR',&
+          num_temp_lev,ninvar
+          IF ( ninvar /= old_ninvar ) THEN
+            IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+            ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+          ENDIF
+          DO i=1,ninvar
+            READ(lunin,*)invar(i),inacc(i)
+            IF ( invar(i) == 'PR' ) ipr = i
+            IF ( invar(i) == 'PP' ) ipr = i
+            IF ( invar(i) == 'FI' ) ifi = i
+          ENDDO
+          IF ( ipr == -1 .OR. ifi == -1 ) THEN
+            WRITE(6,*)'FI or PR/PP not found'
+            CALL abort
+          ENDIF
+        CASE DEFAULT
+          WRITE(6,*)'Cannot handle this vfld-file version',version_flag
+          CALL abort
+       END SELECT
 
-       old_version_flag = version_flag
+       old_ninvar = ninvar
 
        READ_STATION_MOD : DO k=1,num_temp
 
@@ -198,13 +237,16 @@ SUBROUTINE read_vfld_temp
           CASE(0)
              READ(lunin,*,iostat=ierr)istnr,lat,lon
              hgt = err_ind
-          CASE(1:3)
+          CASE(1:4)
              READ(lunin,*,iostat=ierr)istnr,lat,lon,hgt
           CASE DEFAULT
+             WRITE(6,*)'Cannot handle this vfld-file version',version_flag
+             CALL abort
           END SELECT 
 
           IF (ierr /= 0) CYCLE READ_STATION_MOD
 
+          IF (print_read>1) WRITE(6,*)'Treat station',istnr
           !
           ! Find station index
           ! Search the first experiment only
@@ -299,20 +341,22 @@ SUBROUTINE read_vfld_temp
           val = mflag
 
           SELECT CASE(version_flag)
-          CASE(0:3)
+          CASE(0:4)
              READ(lunin,*,iostat=ierr)val
           END SELECT 
 
-          IF (ierr /= 0 ) CYCLE READ_LEV_MOD
+          IF (ierr /= 0 ) THEN
+            IF (print_read>1) WRITE(6,*)'Error reading val'
+            CYCLE READ_LEV_MOD
+          ENDIF
 
           kk_lev = 0
-
           DO kkk=1,my_temp_lev
              IF (ABS(val(ipr) - lev_lst(kkk)) < 1.e-6) kk_lev = kkk
           ENDDO
           IF (kk_lev == 0 ) CYCLE READ_LEV_MOD
 
-          IF (lprint_read) WRITE(6,*)'KK_LEV',kk_lev,val(1),lev_lst(kk_lev)
+          IF (print_read>1) WRITE(6,*)'KK_LEV',kk_lev,val(1),lev_lst(kk_lev)
 
           ! Do not use levels below model topography
           IF ( (ABS(hgt    - err_ind ) > 1.e-6) .AND. &
@@ -343,6 +387,7 @@ SUBROUTINE read_vfld_temp
 
               ENDIF
             ENDDO INVAR_LOOP
+            IF (print_read>1) WRITE(6,*)varprop(m)%id,hir(stat_i)%o(i)%nal(l,j,m)
           ENDDO PARVER_LOOP
 
        ENDDO READ_LEV_MOD

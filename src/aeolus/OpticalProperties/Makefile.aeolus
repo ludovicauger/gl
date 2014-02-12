@@ -5,7 +5,7 @@
 #    Written by:  Jos de Kloe, David Tan and    #
 #                 Gert-Jan Marseille            #
 #    created:     05-Jan-2006                   #
-#    last change: 13-Jan-2010                    #
+#    last change: 02-Dec-2011                   #
 #-----------------------------------------------#
 
 # General settings and compiler options
@@ -19,6 +19,10 @@ include ../DataStructures/Objects.txt
 
 # include a file defining which RayleighBrillouinProcessing objects to use
 #include ../RayleighBrillouinProcessing/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -37,6 +41,9 @@ include ../LiteTestData/Objects.txt
 # include MolScat
 include ../MolScat/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)        \
@@ -46,7 +53,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)        \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_LITETESTDATA)   \
 	      $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA)
+              $(MODINCFLAG)$(DEP_LITETESTDATA) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -60,7 +68,8 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_DIRECTBINARYIO) \
-	       $(OBJECTS_MOLSCAT_MODULE)
+	       $(OBJECTS_MOLSCAT_MODULE) \
+               $(OBJECTS_BRC_GROUPING)
 
 OBJECTS1    = opticalproperties.o $(DEP_OBJECTS1) lut_raycalib_handling.o
 
@@ -86,14 +95,14 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 		
 # link the second executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
                 $(EXECUTABLE2).o $(OBJECTS2) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -130,6 +139,9 @@ $(OBJECTS_LITETESTDATA):
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 #--------------------------------------------------------------------
 # make a symlink to a datafile, needed for testing
 #--------------------------------------------------------------------
@@ -140,7 +152,7 @@ $(DATAFILE): $(DATADIR)$(DATAFILE_SC)
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

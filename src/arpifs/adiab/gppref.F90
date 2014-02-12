@@ -61,14 +61,12 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PALPH,PRESH,PRESF,LDSI)
 !                 value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model. 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LAPRXPK
-USE YOMDYN   , ONLY : NDLNPR
-USE YOMCST   , ONLY : RD       ,RCVD
-USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
-USE YOMGEM   , ONLY : YRVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA  , ONLY : LAPRXPK, NDLNPR
+USE YOMCST   , ONLY : RD, RCVD
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

@@ -73,20 +73,23 @@ SUBROUTINE LW &
 
 !     AUTHOR.
 !     -------
-!      JEAN-JACQUES MORCRETTE  *ECMWF*
-!      ORIGINAL : 89-07-14
+!        JEAN-JACQUES MORCRETTE  *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M. Janiskova  22-Nov-2006 Added KTOPC and PCLFR
+!        ORIGINAL : 89-07-14
+!        99-05-25   JJMorcrette    Revised aerosols
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Janiskova  22-Nov-2006 Added KTOPC and PCLFR
+!        M. Janiskova  02-Mar-2012 Option for shorter NPROMALW loops
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOELW    , ONLY : NUA, NSIL
 USE YOEPHLI   ,ONLY : LPHYLIN
-USE YOPHNC    ,ONLY : LH2OCO2, LWLOPT
+USE YOPHNC    ,ONLY : LERADLW2, LH2OCO2, LWLOPT
+USE YOELWRAD  ,ONLY : NPROMALW, NLOOPLWO
 
 IMPLICIT NONE
 
@@ -115,9 +118,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMIT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLUC(KLON,2,KLEV+1) 
-
 !-----------------------------------------------------------------------
 
+!*       0.1   ARGUMENTS
+!              ---------
+
+!-------------------------------------------------------------------------
+
+!              ------------
 REAL(KIND=JPRB) :: ZABCU(KLON,NUA,3*KLEV+1)&
  & ,  ZBINT(KLON,KLEV+1)        , ZBSUI(KLON)&
  & ,  ZCNTRB(KLON,KLEV+1,KLEV+1)  
@@ -153,6 +161,10 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZXDIVA1(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZXDIVB1(:,:,:)
 REAL(KIND=JPRB) :: ZTTPA1(KLON,KLEV+1)
 REAL(KIND=JPRB) :: ZTTPB1(KLON,KLEV+1)
+
+INTEGER(KIND=JPIM) :: JLOOP
+INTEGER(KIND=JPIM) :: IIDIA, IFDIA
+INTEGER(KIND=JPIM) :: ILOOPLWO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -205,25 +217,46 @@ CALL LWU &
 
 !     ------------------------------------------------------------------
 
+! Loops for shorter NPROMALW to achieve KLON dimension
+
+IF (LPHYLIN .AND. LERADLW2) THEN
+  IF((KFDIA-KIDIA+1) <= NPROMALW)THEN
+    ILOOPLWO=1
+  ELSE
+    ILOOPLWO=NLOOPLWO
+  ENDIF
+ELSE
+  ILOOPLWO=1
+ENDIF
+
+DO JLOOP = 1, ILOOPLWO
+
+   IIDIA=((KFDIA-KIDIA+1)*(JLOOP-1))/ILOOPLWO+1
+   IFDIA=((KFDIA-KIDIA+1)*(JLOOP))/ILOOPLWO
+
+!     ------------------------------------------------------------------
+
 !*         2.    COMPUTES PLANCK FUNCTIONS
 !                -------------------------
 !                PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
-CALL LWBV &
- & ( KIDIA, KFDIA, KLON , KLEV  , KMODE, KTRAER, &
- & PDT0 , PEMIS, PEMIW, PTL   , PTAVE,&
- & PEMIT, PFLUC,&
- & ZABCU, ZBINT, ZBSUI, ZCNTRB, &
+  CALL LWBV &
+   & ( IIDIA, IFDIA, KLON , KLEV  , KMODE, KTRAER, &
+   & PDT0 , PEMIS, PEMIW, PTL   , PTAVE,&
+   & PEMIT, PFLUC,&
+   & ZABCU, ZBINT, ZBSUI, ZCNTRB, &
 ! for adjoint computation
- & ZB, ZBSUR, ZBTOP, ZDBSL, &
- & ZGA, ZGB, ZGASUR, ZGBSUR, ZGATOP, ZGBTOP, &
- & ZADJD, ZADJU, ZDBDT, ZDISD, ZDISU, ZDWFSU, &
- & ZCOND  , ZTTPA  , ZTTPB , ZTTA , ZTTB  ,&
- & ZZZA   , ZZZB   , ZXNA  , ZXNB , ZXDIVA,&
- & ZXDIVB , ZZZA1  , ZZZB1 , ZXNA1, ZXNB1 ,&
- & ZXDIVA1, ZXDIVB1, ZTTPA1, ZTTPB1 &
- & )  
+   & ZB, ZBSUR, ZBTOP, ZDBSL, &
+   & ZGA, ZGB, ZGASUR, ZGBSUR, ZGATOP, ZGBTOP, &
+   & ZADJD, ZADJU, ZDBDT, ZDISD, ZDISU, ZDWFSU, &
+   & ZCOND  , ZTTPA  , ZTTPB , ZTTA , ZTTB  ,&
+   & ZZZA   , ZZZB   , ZXNA  , ZXNB , ZXDIVA,&
+   & ZXDIVB , ZZZA1  , ZZZB1 , ZXNA1, ZXNB1 ,&
+   & ZXDIVA1, ZXDIVB1, ZTTPA1, ZTTPB1 &
+   & )  
+
+ENDDO ! end of loop for shorter NPROMALW
 
 !     ------------------------------------------------------------------
 

@@ -1,21 +1,16 @@
 Interface
 
 SUBROUTINE RTTOV_EC_AD( &
-     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels, &
-     & channels, lprofiles,                                          &
-     & ppres,   pav,   psav,   pssv, ksurf, emissivity,   pcv,       &
-     & ppres_ad,pav_ad,psav_ad,pssv_ad,     emissivity_ad,pcv_ad,    &
-     & pzenith, pazimuth, psolzenith, psolazimuth,                   &
-     & plat, plon, porog,                                            &
-     & lcloud, linterp, ltracer,                                     &
-     & ptb, ptb_ad)
-
-  !
-  USE MOD_CPARAM, ONLY : &
-  & njpnav   ,   &! No. of profile variables
-  & njpnsav  ,   &! No. of surface air variables
-  & njpnssv  ,   &! No. of skin variables
-  & njpncv  
+     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels,      &
+     & channels, lprofiles,                                               &
+     & ppres,   pav,   pt2m, pq2m, ppsurf, pu10m, pv10m,                  &
+     & pctp, pcfrac, ptskin, ksurf, emissivity,                           &
+     & ppres_ad, pav_ad, pt2m_ad, pq2m_ad, ppsurf_ad, pu10m_ad, pv10m_ad, &
+     & pctp_ad, pcfrac_ad, ptskin_ad, emissivity_ad,                      &
+     & pzenith, pazimuth, psolzenith, psolazimuth,                        &
+     & plat, plon, porog,                                                 &
+     & lcloud, linterp, ltracer,                                          &
+     & ptb, ptb_ad, pcape)
 
   Use parkind1, Only : jpim     ,jprb
 
@@ -37,17 +32,27 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb)    , INTENT(in) :: ppres(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
 
-  Real(Kind=jprb) , INTENT(in)    :: pav(nlevels,njpnav+2,nprofiles)! Atmosp. profile variables
-  Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,nprofiles)    ! Surface air variables
-  Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,nprofiles)    ! Surface skin variables
+  Real(Kind=jprb) , INTENT(in)    :: pav(:,:,:)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(in)    :: pt2m(nprofiles)! 2m-temperature
+  Real(Kind=jprb) , INTENT(in)    :: pq2m(nprofiles)! 2m-humidity
+  Real(Kind=jprb) , INTENT(in)    :: ppsurf(nprofiles)! Surface pressure [hPa]
+  Real(Kind=jprb) , INTENT(in)    :: pu10m(nprofiles)! 10m-wind (u-component)
+  Real(Kind=jprb) , INTENT(in)    :: pv10m(nprofiles)! 10m-wind (v-component)
+  Real(Kind=jprb) , INTENT(in)    :: pctp (nprofiles) ! Cloud top pressure [hPa]
+  Real(Kind=jprb) , INTENT(in)    :: pcfrac(nprofiles)! Cloud fraction
+  Real(Kind=jprb) , INTENT(in)    :: ptskin(nprofiles) ! Surface skin temperature
   Real(Kind=jprb) , INTENT(inout) :: ppres_ad(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
-  Real(Kind=jprb) , INTENT(inout) :: pav_ad(nlevels,njpnav+2,nprofiles)! Atmosp. profile variables
-  Real(Kind=jprb) , INTENT(inout) :: psav_ad(njpnsav,nprofiles)    ! Surface air variables
-  Real(Kind=jprb) , INTENT(inout) :: pssv_ad(njpnssv,nprofiles)    ! Surface skin variables
+  Real(Kind=jprb) , INTENT(inout) :: pav_ad(:,:,:)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(inout) :: pt2m_ad(nprofiles)! 2m-temperature
+  Real(Kind=jprb) , INTENT(inout) :: pq2m_ad(nprofiles)! 2m-humidity
+  Real(Kind=jprb) , INTENT(inout) :: ppsurf_ad(nprofiles)! Surface pressure [hPa]
+  Real(Kind=jprb) , INTENT(inout) :: pu10m_ad(nprofiles)! 10m-wind (u-component)
+  Real(Kind=jprb) , INTENT(inout) :: pv10m_ad(nprofiles)! 10m-wind (v-component)
+  Real(Kind=jprb) , INTENT(inout) :: pctp_ad(nprofiles) ! Cloud top pressure [hPa]
+  Real(Kind=jprb) , INTENT(inout) :: pcfrac_ad(nprofiles)! Cloud fraction
+  Real(Kind=jprb) , INTENT(inout) :: ptskin_ad(nprofiles)  ! Surface skin temperature
   Integer(Kind=jpim) , INTENT(in) :: ksurf(nprofiles)      ! Surface type index
-  Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,nprofiles)      ! Cloud variables
-  Real(Kind=jprb) , INTENT(inout) :: pcv_ad(njpncv,nprofiles)      ! Cloud variables
   Real(Kind=jprb) , INTENT(in)    :: pzenith(nprofiles)! Local satellite zenith angle (deg)
   Real(Kind=jprb) , INTENT(in)    :: pazimuth(nprofiles)! Local satellite azimuth angle (deg)
   Real(Kind=jprb) , INTENT(in)    :: psolzenith(nprofiles)! Solar zenith angle (deg)
@@ -70,6 +75,8 @@ SUBROUTINE RTTOV_EC_AD( &
 
   Real(Kind=jprb) , INTENT(inout) :: ptb(nchannels)! brightness temperatures (K)
   Real(Kind=jprb) , INTENT(in)    :: ptb_ad(nchannels)! brightness temperatures (K)
+
+  Real(Kind=jprb) , OPTIONAL, INTENT(in) :: pcape(nprofiles)
 
 END SUBROUTINE RTTOV_EC_AD
 End Interface

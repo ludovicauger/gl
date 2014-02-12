@@ -65,13 +65,13 @@ SUBROUTINE SIVDERI(KNLON,KTYP,&
 !   Original : Nov 2007
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR
-USE YOMGEM   , ONLY : YRVETA
+USE YOMVERT  , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RDERI, RDERB
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
@@ -181,15 +181,15 @@ IF(LVERTFE) THEN
 
     ! * dX/d eta
     !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,ZIN(1:KNLON,0:NFLEVG+1),&
-     & ZINDETA(1:KNLON,0:NFLEVG+1),.TRUE.)
+    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERB,ZIN(1,0),ZINDETA(1,1))
+    ZINDETA(1:KNLON,0)=0.0_JPRB
+    ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
   ELSE 
 
     ! * dX/d eta
     !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-    CALL VERDER(KNLON,1,KNLON,NFLEVG,ZIN(1:KNLON,1:NFLEVG),&
-     & ZINDETA(1:KNLON,1:NFLEVG))
+    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN(1,1),ZINDETA(1,1))
     ZINDETA(1:KNLON,0)=0.0_JPRB
     ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
@@ -238,15 +238,15 @@ IF(LVERTFE) THEN
 
       ! * dX/d eta
       !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-      CALL VERDER(KNLON,1,KNLON,NFLEVG+2,ZIN(1:KNLON,0:NFLEVG+1),&
-       & ZINDETA(1:KNLON,0:NFLEVG+1),.TRUE.)
+      CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERB,ZIN(1,0),ZINDETA(1,1))
+      ZINDETA(1:KNLON,0)=0.0_JPRB
+      ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
     ELSE 
 
       ! * dX/d eta
       !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-      CALL VERDER(KNLON,1,KNLON,NFLEVG,ZIN(1:KNLON,1:NFLEVG),&
-       & ZINDETA(1:KNLON,1:NFLEVG))
+      CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN(1,1),ZINDETA(1,1))
       ZINDETA(1:KNLON,0)=0.0_JPRB
       ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 

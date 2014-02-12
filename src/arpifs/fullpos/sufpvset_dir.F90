@@ -1,4 +1,4 @@
-SUBROUTINE SUFPVSET_DIR(KVSETSC,KVSETVD)
+SUBROUTINE SUFPVSET_DIR(KFPTRV,KVSETSC,KVSETVD)
 
 !**** *SUFPVSET_DIR * - Setup V-set for Full-Pos direct transforms.
 
@@ -11,6 +11,7 @@ SUBROUTINE SUFPVSET_DIR(KVSETSC,KVSETVD)
 
 !     Explicit arguments : 
 !     --------------------
+!        KFPTRV  : Number of MPI tasks for fields distribution
 !        KVSETSC : V-set for each scalar field
 !        KVSETVD : V-set for each pair of field (Vorticity,Divergence)
 !                  (they MUST be on the same V-set)
@@ -31,19 +32,20 @@ SUBROUTINE SUFPVSET_DIR(KVSETSC,KVSETVD)
 !     --------------
 !        Original : 03-02-11 From TRANSDIR_FP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Ryad El Khatib 03-Aug-2012 Cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMFPDIM , ONLY : NFPSCAG  ,NFPVECG
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETSC(NFPSCAG) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETVD(NFPVECG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPTRV 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETSC(:) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETVD(:) 
+
 INTEGER(KIND=JPIM) :: J, JF, JLEV, IJ, IPSCA, IPVEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -52,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPVSET_DIR',0,ZHOOK_HANDLE)
-SELECT CASE (NPRTRV)
+SELECT CASE (KFPTRV)
 CASE (1)
   KVSETSC(:)=1
   KVSETVD(:)=1
@@ -87,10 +89,10 @@ CASE (2:)
       ENDDO
     END SELECT
   ENDDO 
-  IF (IPSCA /= NFPSCAG) CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR IPSCA')
-  IF (IPVEC /= NFPVECG) CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR IPVEC')
+  IF (IPSCA /= SIZE(KVSETSC)) CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR IPSCA')
+  IF (IPVEC /= SIZE(KVSETVD)) CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR IPVEC')
 CASE DEFAULT
-  CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR NPRTRV')
+  CALL ABOR1('SUFPVSET_DIR : INTERNAL ERROR KFPTRV')
 END SELECT
 
 !     ------------------------------------------------------------------

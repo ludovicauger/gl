@@ -1,5 +1,5 @@
-set -e$SH_FLAGS
-[ "${SMSTRYNO-2}" -gt 1 ] && { set -vx; env; }
+###set -e$SH_FLAGS
+###[ "${SMSTRYNO-2}" -gt 1 ] && { set -vx; env; }
 ls -l $0 |\
 awk '{print "script:",$NF," - last modified:",$(NF-3),$(NF-2),$(NF-1)}' 1>&2
 
@@ -14,17 +14,17 @@ Workdir () {
 Trapbody () {
    _this_=`basename $0`$2
    if [ $RUNNING_MODE = "operational" -a $FORGIVE_ME -eq 1 ] ; then
-    echo "$_this_ failed " >> $HM_DATA/severe_warnings.txt
+    echo "$( date +"%Y-%m-%d %T" ) $_this_ failed " >> $HM_DATA/severe_warnings.txt
     exit 0
    else
-   echo $0 failed
-   ls -l
-   if [ "$1" ]; then
+    echo $0 failed
+    ls -l
+    if [ "$1" ]; then
       cd ..
       rm -rf Failed_${SMSPARENT}_$_this_
       mv $1 Failed_${SMSPARENT}_$_this_
       echo "$0: moved working directory to `pwd`/Failed_$_this_"
-   fi
+    fi
     exit 1
    fi
 }
@@ -38,6 +38,10 @@ function conv {
   FA=$2
   LFI=$3
 
+  DR_HOOK_NOT_MPI=${DR_HOOK_NOT_MPI:-1}
+  export DR_HOOK_NOT_MPI=$DR_HOOK_NOT_MPI
+  MPPEXEC_CONV=${MPPEXEC_CONV-$MPPEXEC}
+
   case $CONV_MODE in
     "sfxlfi2fa")
       if [ "$#" -ne "4" ]; then
@@ -47,7 +51,7 @@ function conv {
         [ -f $FA ] && rm $FA
         FA_PARENT=$4
         # Create empty FA file first
-        $MPPEXEC $BINDIR/lfitools faempty $FA_PARENT $FA
+        $MPPEXEC_CONV $BINDIR/lfitools faempty $FA_PARENT $FA
       fi
     ;;
     "sfxfa2lfi")
@@ -59,9 +63,8 @@ function conv {
     ;;
   esac
 
-  $MPPEXEC $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
+  $MPPEXEC_CONV $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
 
   # Diagnostics
   #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI
 }
-

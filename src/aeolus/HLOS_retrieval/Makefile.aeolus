@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     31-Aug-2006               #
-#    last change: 05-Oct-2007               #
+#    last change: 20-Sep-2011               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -31,6 +31,10 @@ include ../RayleighBrillouinProcessing/Objects.txt
 # include a file defining which RBC_FileHandling objects to use
 include ../RBC_FileHandling/Objects.txt
 
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
+
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
@@ -53,6 +57,9 @@ include ../OpticalProperties/Objects.txt
 # include a little file defining which MolScat objects to use
 include ../MolScat/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -67,7 +74,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_LITETESTDATA) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO)
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -86,7 +94,8 @@ DEP_OBJECTS  = $(OBJECTS_SUPPORT) \
                $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO)
+               $(OBJECTS_DIRECTBINARYIO) \
+               $(OBJECTS_BRC_GROUPING)
 
 OBJECTS1    = hlos_retrieval.o $(DEP_OBJECTS)
 
@@ -97,7 +106,7 @@ all: $(EXECUTABLE1)
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -149,11 +158,14 @@ $(OBJECTS_OPTICALPROPERTIES):
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

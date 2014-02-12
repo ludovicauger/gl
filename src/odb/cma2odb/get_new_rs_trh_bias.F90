@@ -66,21 +66,21 @@ INTEGER(KIND=JPIM)     :: JCOUNTRY, JSONDE, JBODY , JLEVEL, JBCOR, JBCORP, jpr, 
 LOGICAL                :: LLPRINT
 
 !
-! 
+!
 !  -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GET_NEW_RS_TRH_BIAS',0,ZHOOK_HANDLE)
 
-!        0. 	GENERAL PRESET
+!        0.     GENERAL PRESET
 !               --------------
 !
-LLPRINT         = .TRUE.
+LLPRINT         = .FALSE.
 WRITE(NULOUT,'(''0GET_NEW_RS_TRH_BIAS; START '')')
 CALL FLUSH(NULOUT)
-! 
+!
 !  -------------------------------------------------------------------
 
-!        1. 	COUNTRY WIDE RIDIOSONDE T/RH BIAS CORRECTION DATA BASE
+!        1.     COUNTRY WIDE RIDIOSONDE T/RH BIAS CORRECTION DATA BASE
 !               ------------------------------------------------------
 
 WRITE(NULOUT,'('' COUNTRY WIDE RIDIOSONDE T and RH BIAS DATA BASE '')')
@@ -330,10 +330,10 @@ COUNTRY_CHANGE_LOOP: DO JCOUNTRY = 1 ,  NO_TRH_BIAS_COUNTRIES
   ENDDO COUNTRY_LEVEL_CHANGE_LOOP
 ENDDO COUNTRY_CHANGE_LOOP
 !
-! 
+!
 !  -------------------------------------------------------------------
 
-!        2. 	SONDE TYPE WIDE RIDIOSONDE T/RH BIAS CORRECTION DATA BASE
+!        2.     SONDE TYPE WIDE RIDIOSONDE T/RH BIAS CORRECTION DATA BASE
 !               ---------------------------------------------------------
 
 
@@ -386,7 +386,7 @@ CALL FLUSH(NULOUT)
   ALLOCATE(M_SONDE_SQN (NO_TRH_BIAS_SONDES))
   ALLOCATE(M_SONDE_CODE(NO_TRH_BIAS_SONDES))
   ALLOCATE(C_SONDE_NAME(NO_TRH_BIAS_SONDES))
-  
+
 !*          2.3.2       VIEW2 SELECT/ALLOCATE/GET
 
   IC               = ODB_SELECT(IH,CLVIEW2,INO_BODY_ROWS,INO_BODY_COLS,REPLICATE_PE=-1,poolno=ipool)
@@ -746,7 +746,7 @@ ENDDO SONDE_CHANGE_LOOP
 
 !  -------------------------------------------------------------------
 
-!        3. 	RETURN
+!        3.     RETURN
 !               ------
 
 WRITE(NULOUT,'(''0GET_NEW_RS_TRH_BIAS; END '')')

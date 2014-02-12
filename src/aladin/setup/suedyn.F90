@@ -50,21 +50,18 @@ SUBROUTINE SUEDYN
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A. Mary (Jan 2012) : remove XKCOEF (useless) and add LESIDG and
 !       semi-implicit initialization
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SITIME
+USE YOMCT0   , ONLY : NCONF
 USE YEMDYN   , ONLY : TCDIS    ,RTHRESIDG,LESIDG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : RSTRET
 USE YEMGEO   , ONLY : LMRT
-USE YOMINI   , ONLY : NEINI
-USE YOMLDDH  , ONLY : LSDDH
-USE YOEWCOU  , ONLY : LWCOU
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nemdyn.h"
+#include "nemdyn.nam.h"
 
 !     ------------------------------------------------------------------
 

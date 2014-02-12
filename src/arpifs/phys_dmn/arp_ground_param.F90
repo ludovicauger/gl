@@ -206,15 +206,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LFGEL    ,LDIFCONS ,&
- & LPHSPSH  ,LCOEFK_RIM
+ & LPHSPSH  ,LCOEFKTKE
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RV       ,RCPD     ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RDT  
 USE YOMMCC   , ONLY : LMCC02
-USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,VZIUSTAR0,RDTFAC  ,&
- & GCISMIN
+USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,VZIUSTAR0,RDTFAC
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,NCHSP  
 USE YOMPHY2  , ONLY : TSPHY    
 
@@ -337,8 +336,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ARP_GROUND_PARAM',0,ZHOOK_HANDLE)
@@ -866,7 +865,7 @@ DO JLON=KIDIA,KFDIA
   PFRTH(JLON,KTDIA-1)=PFRTH(JLON,KTDIA-1)+ZRCOR(JLON)
 ENDDO
 
-IF(LCOEFK_RIM) THEN
+IF(LCOEFKTKE) THEN
   DO JLON=KIDIA,KFDIA
     PQSH(JLON)=ZQT(JLON,KLEV)-PDIFWQ(JLON)&
      &/(PCHROV(JLON)*PXHROV(JLON))

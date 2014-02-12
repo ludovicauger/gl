@@ -110,10 +110,8 @@ NAMELIST /NAMVARBC_AIREP/ yconfig, &
                       & lconst, lmode, ncstart_airep
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -449,6 +447,8 @@ CALL putdb('GETAIREPID', 0, iret, info, 0, zinfo, 0)
 
 IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_SENSORS',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -560,10 +560,11 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
+INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs
 INTEGER(KIND=JPIM) :: isensor
 REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
 CHARACTER (LEN=len_statid) :: clstatid, clstid
@@ -589,8 +590,7 @@ DO jg = 1, kng
     IF (clstid                           == clstatid .AND. &
       & ROBHDR(jobs,MDB_CODETYPE_AT_HDR) == isensor        ) THEN 
 
-      ibody = MLNKH2B(jobs+1) - 1
-      ROBODY(ibody,MDB_VARBC_IX_AT_BODY) = kix(jg)
+      ROBHDR(jobs,MDB_VARBC_IX_AT_BODY) = kix(jg)
 
     ENDIF
 
@@ -602,8 +602,9 @@ CALL PUTDB('VARBC_AIREP',0,iret,info,0,zinfo,0)
 
 IF (LHOOK) CALL dr_hook('VARBC_AIREP:SET_VARBCIX',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_AIREP
-

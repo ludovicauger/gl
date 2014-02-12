@@ -54,11 +54,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPL      ,SPI
 USE YOMSPJB  , ONLY : SP7T
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS  ,NSPEC2
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMCST   , ONLY : RD
-USE YOMGMV   , ONLY : GMV5,GMV5S, YT5
-USE YOMGFL   , ONLY : GFL,GFL5
+USE YOMGMV5  , ONLY : GMV5,GMV5S, YT5
+USE YOMGFL   , ONLY : GFL
+USE YOMGFL5  , ONLY : GFL5
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG
 USE TRAJECTORY_MOD,ONLY : LTRAJGP, GET_TRAJ_GRID
 USE YOMCT3   , ONLY : NSTEP
@@ -91,10 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 #include "gprcp.intfb.h"
 #include "abor1.intfb.h"

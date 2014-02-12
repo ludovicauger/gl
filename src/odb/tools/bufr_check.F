@@ -1,231 +1,275 @@
       PROGRAM BUFRCHECK
-C
-C**** *BUFR*
-C
-C
-C     PURPOSE.
-C     --------
-C         CHECKS UP BUFR MESSAGE. THE SIZES OF SECTION AND POSITION OF 
-C         7777 IS CHECKED
-C
-C
-C**   INTERFACE.
-C     ----------
-C
-C          NONE.
-C
-C     METHOD.
-C     -------
-C
-C          NONE.
-C
-C
-C     EXTERNALS.
-C     ----------
-C
-C         CALL BUSEL
-C         CALL BUFREX
-C         CALL BUFREN
-C         CALL BUPRS0
-C         CALL BUPRS1
-C         CALL BUPRS2
-C         CALL BUPRS3
-C         CALL BUPRT
-C         CALL BUUKEY
-C
-C     REFERENCE.
-C     ----------
-C
-C          NONE.
-C
-C     AUTHOR.
-C     -------
-C
-C          M. DRAGOSAVAC    *ECMWF*       15/09/87.
-C
-C
-C     MODIFICATIONS.
-C     --------------
-C
-C          NONE.
-C
-C
+!
+!**** *BUFR*
+!
+!
+!     PURPOSE.
+!     --------
+!         CHECKS UP BUFR MESSAGE. THE SIZES OF SECTION AND POSITION OF
+!         7777 IS CHECKED
+!
+!
+!**   INTERFACE.
+!     ----------
+!
+!          NONE.
+!
+!     METHOD.
+!     -------
+!
+!          NONE.
+!
+!
+!     EXTERNALS.
+!     ----------
+!
+!         CALL BUSEL
+!         CALL BUFREX
+!         CALL BUFREN
+!         CALL BUPRS0
+!         CALL BUPRS1
+!         CALL BUPRS2
+!         CALL BUPRS3
+!         CALL BUPRT
+!         CALL BUUKEY
+!
+!     REFERENCE.
+!     ----------
+!
+!          NONE.
+!
+!     AUTHOR.
+!     -------
+!
+!          M. DRAGOSAVAC    *ECMWF*       15/09/87.
+!
+!
+!     MODIFICATIONS.
+!     --------------
+!
+!          NONE.
+!
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+!      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+!Disable because iargc() issue       IMPLICIT NONE
+!
+      INTEGER(KIND=JPIM),PARAMETER :: JSUP  =9
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC0 =3
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC1 =40
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC2 =64
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC3 =4
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC4 =2
+      INTEGER(KIND=JPIM),PARAMETER :: JELEM =20000
+      INTEGER(KIND=JPIM),PARAMETER :: JSUBS =400
+      INTEGER(KIND=JPIM),PARAMETER :: JCVAL =150
+      INTEGER(KIND=JPIM),PARAMETER :: JBUFL =20000
+      INTEGER(KIND=JPIM),PARAMETER :: JBPW  =32
+      INTEGER(KIND=JPIM),PARAMETER :: JTAB  =1000
+      INTEGER(KIND=JPIM),PARAMETER :: JCTAB =120
+      INTEGER(KIND=JPIM),PARAMETER :: JCTST =1800
+      INTEGER(KIND=JPIM),PARAMETER :: JCTEXT=1200
+      INTEGER(KIND=JPIM),PARAMETER :: JWORK =80000
+      INTEGER(KIND=JPIM),PARAMETER :: JKEY  =46
+      INTEGER(KIND=JPIM),PARAMETER :: JBYTE =80000
+!
+      INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
+      INTEGER(KIND=JPIM) :: KBUFL,KLEN
+      INTEGER(KIND=JPIM) :: II,IERR,IRET,IUNIT,J,N,NARG,NBYTPW,NVIND
+      REAL(KIND=JPRB) :: RVIND
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=20000,JSUBS=400,JCVAL=150 ,JBUFL=20000,
-     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
-     3          JWORK=80000,JKEY=46,JBYTE=80000)
-C
-C 
-      DIMENSION KBUFF(JBUFL)
-C
-      CHARACTER*256 CF,COUT,CARG(4)
-C
-      EXTERNAL GETARG
-C                                                                       
-C     ------------------------------------------------------------------
-C*          1. INITIALIZE CONSTANTS AND VARIABLES.
-C              -----------------------------------
+!
+      CHARACTER(LEN=256) :: CF,COUT,CARG(4)
+!
+      EXTERNAL :: GETARG
+!
+!     ------------------------------------------------------------------
+!*          1. INITIALIZE CONSTANTS AND VARIABLES.
+!              -----------------------------------
       IF (LHOOK) CALL DR_HOOK('BUFRCHECK',0,ZHOOK_HANDLE)
  100  CONTINUE
-C
-C     MISSING VALUE INDICATOR
-C 
+!
+!     MISSING VALUE INDICATOR
+!
       NBYTPW=JBPW/8
       RVIND=1.7E38
       NVIND=2147483647
       N=0
       CF=' '
-C
-C     INPUT FILE NAME
-C
-C     GET INPUT AND OUTPUT FILE NAME.
-C
+!
+!     INPUT FILE NAME
+!
+!     GET INPUT AND OUTPUT FILE NAME.
+!
       NARG=IARGC()
-C
+!
       IF(NARG.NE.2) THEN
-         PRINT*,'USAGE -- bufr_check -i infile ' 
+         PRINT*,'USAGE -- bufr_check -i infile '
          STOP
       END IF
-C
+!
       DO 101 J=1,NARG
       CALL GETARG(J,CARG(J))
  101  CONTINUE
-C
-      IF(CARG(1).NE.'-i'.AND.CARG(1).NE.'-I'.OR.
-     1   CARG(2).EQ.' ') THEN
+!
+      IF(CARG(1).NE.'-i'.AND.CARG(1).NE.'-I'.OR.                        &
+     &   CARG(2).EQ.' ') THEN
          PRINT*,'USAGE -- bufr_check -i infile '
          GOTO 500
       END IF
-C
+!
       CF=CARG(2)
       II=INDEX(CF,' ')
-C
-C*          1.2 OPEN FILE CONTAINING BUFR DATA.
-C               -------------------------------
+!
+!*          1.2 OPEN FILE CONTAINING BUFR DATA.
+!               -------------------------------
  120  CONTINUE
-C
-      IRET=0 
+!
+      IRET=0
       CALL PBOPEN(IUNIT,CF(1:II),'R',IRET)
       IF(IRET.EQ.-1) STOP 'OPEN FAILED'
       IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
       IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-C
-C
-C     ----------------------------------------------------------------- 
-C*          3.  READ BUFR MESSAGE.
-C               ------------------
+!
+!
+!     -----------------------------------------------------------------
+!*          3.  READ BUFR MESSAGE.
+!               ------------------
  300  CONTINUE
-C
+!
       IERR=0
       KBUFL=0
       IRET=0
-C
-      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET) 
+!
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
       IF(IRET.EQ.-1) THEN
          PRINT*,'NUMBER OF BUFR MESSAGES PROCCESSED-',N
          STOP 'EOF'
       END IF
-      IF(IRET.EQ.-2) STOP 'FILE HANDLING PROBLEM' 
+      IF(IRET.EQ.-2) STOP 'FILE HANDLING PROBLEM'
       IF(IRET.EQ.-3) STOP 'ARRAY TOO SMALL FOR PRODUCT'
-C
+!
       N=N+1
-C
-C     -----------------------------------------------------------------
-C*          4. EXPAND BUFR MESSAGE.
-C              --------------------
+!
+!     -----------------------------------------------------------------
+!*          4. EXPAND BUFR MESSAGE.
+!              --------------------
  400  CONTINUE
-C
+!
       CALL RECL(N,KBUFL,KBUFF,KLEN,IERR)
       GO TO 300
-C
+!
  500  CONTINUE
       IF (LHOOK) CALL DR_HOOK('BUFRCHECK',1,ZHOOK_HANDLE)
-      END
+      ENDPROGRAM BUFRCHECK
+!
+!
       SUBROUTINE RECL(K,KBUFL,KBUFF,KLEN,KERR)
-C                                                                       
-C**** *RECL*                                                         
-C                                                                       
-C                                                                       
-C     PURPOSE.                                                          
-C     --------                                                          
-C          GET TOTAL BUFR MESSAGE LENGTH.
-C                                                                       
-C**   INTERFACE.                                                        
-C     ----------                                                        
-C                                                                       
-C          *CALL* *RECL(KBUFL,KBUFF,KLEN,KERR)*
-C
-C        INPUT :
-C               *KBUFL*   -  LENGTH OF BUFR MESSAGE (WORDS)
-C               *KBUFF*   -  ARRAY CONTAINING BUFR MESSAGE
-C        OUTPUT:
-C               *KLEN*    -  TOTAL BUFR LENGTH
-C               *KERR*    -  RETURNED ERROR CODE
-C                            0 - OK.
-C                            
-C     METHOD.                                                           
-C     --------                                                          
-C                                                                       
-C          NONE.                                                       
-C                                                                       
-C     EXTERNALS.                                                        
-C     ----------                                                        
-C                                                                       
-C          BUNPKS          - UNPACK BIT PATTERN IN REPEATED WAY
-C          BUNPCK          - UNPACK BIT PATTERN         
-C                                                                       
-C     REFERENCE.                                                        
-C     ----------                                                        
-C                                                                       
-C          NONE.                                                        
-C                                                                       
-C     AUTHOR.                                                           
-C     -------                                                           
-C                                                                       
-C          M. DRAGOSAVAC    *ECMWF*       15/09/91.                  
-C                                                                       
-C                                                                       
-C     MODIFICATIONS.                                                    
-C     --------------                                                    
-C                                                                       
-C          NONE.                                                        
-C                                                                       
-C                                                                       
+!
+!**** *RECL*
+!
+!
+!     PURPOSE.
+!     --------
+!          GET TOTAL BUFR MESSAGE LENGTH.
+!
+!**   INTERFACE.
+!     ----------
+!
+!          *CALL* *RECL(KBUFL,KBUFF,KLEN,KERR)*
+!
+!        INPUT :
+!               *KBUFL*   -  LENGTH OF BUFR MESSAGE (WORDS)
+!               *KBUFF*   -  ARRAY CONTAINING BUFR MESSAGE
+!        OUTPUT:
+!               *KLEN*    -  TOTAL BUFR LENGTH
+!               *KERR*    -  RETURNED ERROR CODE
+!                            0 - OK.
+!
+!     METHOD.
+!     --------
+!
+!          NONE.
+!
+!     EXTERNALS.
+!     ----------
+!
+!          BUNPKS          - UNPACK BIT PATTERN IN REPEATED WAY
+!          BUNPCK          - UNPACK BIT PATTERN
+!
+!     REFERENCE.
+!     ----------
+!
+!          NONE.
+!
+!     AUTHOR.
+!     -------
+!
+!          M. DRAGOSAVAC    *ECMWF*       15/09/91.
+!
+!
+!     MODIFICATIONS.
+!     --------------
+!
+!          NONE.
+!
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)                       
+!      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      IMPLICIT NONE
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C                                                                       
-C                                                                       
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=20000,JSUBS=400,JCVAL=150 ,JBUFL= 8192,
-     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-     3          JWORK=80000,JKEY=46)
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-      DIMENSION KBUFF(*)
-      DIMENSION IBUFR(4)                                                
-C
-      CHARACTER*4 YBUFR
-C
-C     ------------------------------------------------------------------
-C*          1.   EXPAND SECTION 0.                                      
-C                -----------------                                      
+!
+!
+      INTEGER(KIND=JPIM),PARAMETER :: JSUP  =9
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC0 =3
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC1 =40
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC2 =64
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC3 =4
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC4 =2
+      INTEGER(KIND=JPIM),PARAMETER :: JELEM =20000
+      INTEGER(KIND=JPIM),PARAMETER :: JSUBS =400
+      INTEGER(KIND=JPIM),PARAMETER :: JCVAL =150
+      INTEGER(KIND=JPIM),PARAMETER :: JBUFL =8192
+      INTEGER(KIND=JPIM),PARAMETER :: JBPW  =32
+      INTEGER(KIND=JPIM),PARAMETER :: JTAB  =1000
+      INTEGER(KIND=JPIM),PARAMETER :: JCTAB =120
+      INTEGER(KIND=JPIM),PARAMETER :: JCTST =1800
+      INTEGER(KIND=JPIM),PARAMETER :: JCTEXT=200
+      INTEGER(KIND=JPIM),PARAMETER :: JWORK =80000
+      INTEGER(KIND=JPIM),PARAMETER :: JKEY  =46
+!
+      INTEGER(KIND=JPIM) :: IB,IBPT,IBPW,IBUFL
+      INTEGER(KIND=JPIM) :: IBUFR(4)
+      INTEGER(KIND=JPIM) :: IWPT,IDUMMY,IED,IFLAG
+      INTEGER(KIND=JPIM) :: ILEN0,ILEN1,ILEN2,ILEN3,ILEN4,ILEN5
+      INTEGER(KIND=JPIM) :: K
+      INTEGER(KIND=JPIM) :: KBUFL
+      INTEGER(KIND=JPIM) :: KBUFF(*)
+      INTEGER(KIND=JPIM) :: KLEN
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK
+      INTEGER(KIND=JPIM) :: NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP
+      REAL(KIND=JPRB) :: EPS
+!
+      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)          &
+     &,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
+!
+      CHARACTER(LEN=4) :: YBUFR
+!
+!     ------------------------------------------------------------------
+!*          1.   EXPAND SECTION 0.
+!                -----------------
       IF (LHOOK) CALL DR_HOOK('RECL',0,ZHOOK_HANDLE)
- 100  CONTINUE                                                          
-C                                                                       
+ 100  CONTINUE
+!
       KERR=0
       NBPW=JBPW
       IBPW=JBPW/8
-      NWPT = 1                                                          
-      NBPT = 0                                                          
+      NWPT = 1
+      NBPT = 0
       KLEN=0
       ILEN0=0
       ILEN1=0
@@ -233,48 +277,48 @@ C
       ILEN3=0
       ILEN4=0
       ILEN5=0
-C                                                                       
-C*          1.2  UNPACK FIRST FOUR OCTETS CONTAINING *BUFR*.            
-C                -------------------------------------------            
-C                                                                       
+!
+!*          1.2  UNPACK FIRST FOUR OCTETS CONTAINING *BUFR*.
+!                -------------------------------------------
+!
       CALL BUNPKS(NBPW,KBUFF,IBUFR,NWPT,NBPT,8,0,4,KERR)
       IF(KERR.NE.0 .AND. LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
       IF(KERR.NE.0) RETURN
-C                                                                       
-C*          1.3  CHECK IF FIRST FOUR OCTETS ARE 'BUFR'.
-C                --------------------------------------
-      YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//
-     1      CHAR(IBUFR(3))//CHAR(IBUFR(4))
+!
+!*          1.3  CHECK IF FIRST FOUR OCTETS ARE 'BUFR'.
+!                --------------------------------------
+      YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//                            &
+     &      CHAR(IBUFR(3))//CHAR(IBUFR(4))
       IF(YBUFR.NE.'BUFR') THEN
          PRINT*,'FIRST FOUR CHARACTERS ARE NOT BUFR.'
          KERR=1
          IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
-         RETURN                                 
-      END IF                                    
-C
-C*          1.4 UNPACK BUFR EDITION NUMBER (IT IS 8TH BYTE ).
-C               ---------------------------------------------
-C
+         RETURN
+      END IF
+!
+!*          1.4 UNPACK BUFR EDITION NUMBER (IT IS 8TH BYTE ).
+!               ---------------------------------------------
+!
       IWPT=56/NBPW+1
       IBPT=56-(IWPT-1)*NBPW
-C
+!
       CALL BUNPCK(NBPW,KBUFF,IED,IWPT,IBPT,8,KERR)
-C
+!
       IF(IED.GE.2) THEN
-C                                                                       
-C*          1.5 UNPACK TOTAL LENGTH OF BUFR MESSAGE.
-C               ------------------------------------
-C
+!
+!*          1.5 UNPACK TOTAL LENGTH OF BUFR MESSAGE.
+!               ------------------------------------
+!
          CALL BUNPCK(NBPW,KBUFF,KLEN,NWPT,NBPT,24,KERR)
-C
-C
-C*          2.9  CHECK IF LAST FOUR OCTETS ARE '7777'.
-C                --------------------------------------
+!
+!
+!*          2.9  CHECK IF LAST FOUR OCTETS ARE '7777'.
+!                --------------------------------------
          NWPT = KLEN/IBPW
          NBPT = (KLEN-NWPT*IBPW)*8
          CALL BUNPKS(NBPW,KBUFF,IBUFR,NWPT,NBPT,8,0,4,KERR)
-         YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//
-     1         CHAR(IBUFR(3))//CHAR(IBUFR(4))
+         YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//                         &
+     &         CHAR(IBUFR(3))//CHAR(IBUFR(4))
          IF(YBUFR(1:4).NE.'7777') THEN
             PRINT*,'WRONG BUFR MESSAGE---------------------------',K
             PRINT*,'7777 NOT AT WRITE PLACE.',YBUFR,' FOUND INSTEAD.'
@@ -282,98 +326,98 @@ C                --------------------------------------
             IB=KBUFL
             PRINT*,'INPUT BUFR MESSAGE LENGTH ',IB,' BYTES'
             IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
-            RETURN                                 
-         END IF                                    
+            RETURN
+         END IF
          IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
          RETURN
       END IF
-C                                                                       
-C*          1.7 SET LENGTH OF SECTION 0.
-C               ------------------------
-C
+!
+!*          1.7 SET LENGTH OF SECTION 0.
+!               ------------------------
+!
       ILEN0= 4
-C
-C                                                                       
-C*          1.8 UNPACK LENGTH OF SECTION 1.                             
-C               ----------------------------                            
-C
+!
+!
+!*          1.8 UNPACK LENGTH OF SECTION 1.
+!               ----------------------------
+!
       CALL BUNPCK(NBPW,KBUFF,ILEN1,NWPT,NBPT,24,KERR)
-C                                                                       
-C*          1.9 SET THE POINTERS NWPTB AND NBPTB.                     
-C               ---------------------------------                     
-C               TO BEGINING OF THE NEXT SECTION.                      
-C               --------------------------------                      
-C
-      CALL BUNEXS(ILEN1)                                             
-C                                                                       
-C
-C*          2.0  UNPACK BUFR EDITION NUMBER/MASTER TABLE USED.
-C                ---------------------------------------------
-C
+!
+!*          1.9 SET THE POINTERS NWPTB AND NBPTB.
+!               ---------------------------------
+!               TO BEGINING OF THE NEXT SECTION.
+!               --------------------------------
+!
+      CALL BUNEXS(ILEN1)
+!
+!
+!*          2.0  UNPACK BUFR EDITION NUMBER/MASTER TABLE USED.
+!                ---------------------------------------------
+!
       CALL BUNPCK(NBPW,KBUFF,IDUMMY,NWPT,NBPT, 8,KERR)
-C                                                                       
-C*          2.1  UNPACK ORIGINATING CENTRE.                             
-C                --------------------------                             
+!
+!*          2.1  UNPACK ORIGINATING CENTRE.
+!                --------------------------
       CALL BUNPCK(NBPW,KBUFF,IDUMMY,NWPT,NBPT,16,KERR)
-C                                                                       
-C*          2.2  UNPACK UPDATE SEQUENCE NUMBER.                         
-C                ------------------------------                         
-C
+!
+!*          2.2  UNPACK UPDATE SEQUENCE NUMBER.
+!                ------------------------------
+!
       CALL BUNPCK(NBPW,KBUFF,IDUMMY,NWPT,NBPT, 8,KERR)
-C                                                                       
-C*          2.3  UNPACK INTEGER VALUE OF THE OCTET CONTAINING           
-C                --------------------------------------------           
-C                 FLAG BITS(ZERO IF SECTION TWO IS NOT PRESENT).        
-C                 ----------------------------------------------        
-C
+!
+!*          2.3  UNPACK INTEGER VALUE OF THE OCTET CONTAINING
+!                --------------------------------------------
+!                 FLAG BITS(ZERO IF SECTION TWO IS NOT PRESENT).
+!                 ----------------------------------------------
+!
       CALL BUNPCK(NBPW,KBUFF,IFLAG,NWPT,NBPT, 8,KERR)
-C                            
-C*          2.4 SET THE POINTERS NWPT AND NBPT AT THE BEGINING OF SECTION.
-C              -----------------------------------------------------------
-C
-      NWPT = NWPTB                                                      
-      NBPT = NBPTB                                                      
-C                                                                       
+!
+!*          2.4 SET THE POINTERS NWPT AND NBPT AT THE BEGINING OF SECTION.
+!              -----------------------------------------------------------
+!
+      NWPT = NWPTB
+      NBPT = NBPTB
+!
       IF(IFLAG.NE.0) THEN
-C
-C*          2.5  UNPACK LENGTH OF SECTION 2.                            
-C                ---------------------------                            
+!
+!*          2.5  UNPACK LENGTH OF SECTION 2.
+!                ---------------------------
          CALL BUNPCK(NBPW,KBUFF,ILEN2,NWPT,NBPT,24,KERR)
-C                                                                       
-         CALL BUNEXS(ILEN2)                                             
-C
+!
+         CALL BUNEXS(ILEN2)
+!
       END IF
-C                                                                       
-C                                                                       
-C*          2.6   UNPACK LENGTH OF SECTION 3.                           
-C                 ---------------------------                           
-C                                                                       
-      NWPT = NWPTB                                                      
-      NBPT = NBPTB                                                      
+!
+!
+!*          2.6   UNPACK LENGTH OF SECTION 3.
+!                 ---------------------------
+!
+      NWPT = NWPTB
+      NBPT = NBPTB
       CALL BUNPCK(NBPW,KBUFF,ILEN3,NWPT,NBPT,24,KERR)
-C
-      CALL BUNEXS(ILEN3)                                             
-C                                                                       
-C                                                                       
-C*          2.7  UNPACK LENGTH OF SECTION 4.                            
-C                ---------------------------                            
-      NWPT = NWPTB                                                      
-      NBPT = NBPTB                                                      
+!
+      CALL BUNEXS(ILEN3)
+!
+!
+!*          2.7  UNPACK LENGTH OF SECTION 4.
+!                ---------------------------
+      NWPT = NWPTB
+      NBPT = NBPTB
       CALL BUNPCK(NBPW,KBUFF,ILEN4,NWPT,NBPT,24,KERR)
-C
-      CALL BUNEXS(ILEN4) 
-C
-C*          2.8  UNPACK LAST FOUR OCTETS CONTAINING '7777'.            
-C                ------------------------------------------            
-C                                                                       
-      NWPT = NWPTB                                                      
-      NBPT = NBPTB                                                      
+!
+      CALL BUNEXS(ILEN4)
+!
+!*          2.8  UNPACK LAST FOUR OCTETS CONTAINING '7777'.
+!                ------------------------------------------
+!
+      NWPT = NWPTB
+      NBPT = NBPTB
       CALL BUNPKS(NBPW,KBUFF,IBUFR,NWPT,NBPT,8,0,4,KERR)
-C                                                                       
-C*          2.9  CHECK IF FIRST FOUR OCTETS ARE 'BUFR'.
-C                --------------------------------------
-      YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//
-     1      CHAR(IBUFR(3))//CHAR(IBUFR(4))
+!
+!*          2.9  CHECK IF FIRST FOUR OCTETS ARE 'BUFR'.
+!                --------------------------------------
+      YBUFR=CHAR(IBUFR(1))//CHAR(IBUFR(2))//                            &
+     &      CHAR(IBUFR(3))//CHAR(IBUFR(4))
       IF(YBUFR(1:4).NE.'7777') THEN
          PRINT*,'WRONG BUFR MESSAGE---------------------------',K
          PRINT*,' LENGTH OF SECTION 0',ILEN0
@@ -385,12 +429,12 @@ C                --------------------------------------
          IB=KBUFL
          PRINT*,' INPUT RECORD LENGTH',IB,' BYTES'
          IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
-         RETURN                                 
-      END IF                                    
-C
+         RETURN
+      END IF
+!
       ILEN5=4
       KLEN=ILEN0+ILEN1+ILEN2+ILEN3+ILEN4+ILEN5
-C
+!
       IBUFL=KBUFL
       IF(KLEN.GT.IBUFL) THEN
          PRINT*,'WRONG BUFR MESSAGE---------------------------',K
@@ -406,9 +450,9 @@ C
          IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
          RETURN
       END IF
-C
-C     	  -----------------------------------------------------------------
-C
+!
+!         -----------------------------------------------------------------
+!
       IF (LHOOK) CALL DR_HOOK('RECL',1,ZHOOK_HANDLE)
-      RETURN                                      
-      END                                                               
+      RETURN
+      ENDSUBROUTINE RECL

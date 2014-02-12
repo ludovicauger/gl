@@ -23,23 +23,22 @@ SUBROUTINE Cloud_Detect_Setup
 !     01/02/06  Original code.     A. Collard
 !     27/04/10  Modified the default channel selection for AIRS: Channel
 !               1852 to band 3, and 1937 to band 5.  R. Eresmaa
+!     10/10/11  Added CRIS TonyMC                  
+!     12/02/13  Added setup for imager-assisted cloud detection.  R.Eresmaa
 
-USE PARKIND1,  ONLY : JPIM     ,JPRB
-
-USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
-USE YOMLUN ,   ONLY : NULOUT, NULUSR3
-
-USE YOMCT0,    ONLY : NPROC
-USE YOMCT0B,   ONLY : LECMWF
-USE YOMMP,     ONLY : MYPROC 
+USE PARKIND1,  ONLY : JPIM, JPRB
+USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+USE YOMLUN,    ONLY : NULOUT, NULUSR3
+USE YOMCT0,    ONLY : NPROC, LECMWF
+USE YOMMP0,    ONLY : MYPROC 
 USE MPL_MODULE,ONLY : MPL_BROADCAST
-
-USE YOMIASI, ONLY   : S__Cloud_Detect_Setup, &
+USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Min_Sensor_Index,  &
 &                     JP__Max_Sensor_Index,  &
-&                     MSENSOR_AIRS,          &
-&                     MSENSOR_IASI,          &
 &                     JP__Digital_Filter
+USE YOMSATS , ONLY  : MSENSOR_AIRS,          &
+&                     MSENSOR_IASI,          &
+&                     MSENSOR_CRIS
 
 
 IMPLICIT NONE
@@ -79,6 +78,16 @@ REAL(KIND=JPRB)     :: R__Window_Grad_Threshold(JP__Max_Bands)
 LOGICAL             :: L__Do_Quick_Exit  
 LOGICAL             :: L__Do_CrossBand
 INTEGER(KIND=JPIM)  :: N__BandToUse(JP__Max_Bands)
+
+! Imager cloud detection
+LOGICAL            :: L__Do_Imager_Cloud_Detection
+INTEGER(KIND=JPIM) :: N__Num_Imager_Chans
+INTEGER(KIND=JPIM) :: N__Num_Imager_Clusters
+INTEGER(KIND=JPIM) :: N__Imager_Chans(JP__Max_Bands)
+REAL(KIND=JPRB)    :: R__Stddev_Threshold(JP__Max_Bands)
+REAL(KIND=JPRB)    :: R__Coverage_Threshold
+REAL(KIND=JPRB)    :: R__FG_Departure_Threshold
+
 ! Aerosol:
 LOGICAL            :: L__Do_AerosolDetection   
 INTEGER(KIND=JPIM) :: N__Num_Aerosol_Tests
@@ -89,12 +98,12 @@ REAL(KIND=JPRB)    :: R__Aerosol_Threshold(JP__Max_Bands)
 REAL(KIND=JPRB)    :: R__AerosolMinNorm(JP__Max_Bands)
 
 ! Buffers used in broadcasting between processing elements.
-INTEGER(KIND=JPIM) :: IBUF(8,JP__Max_Bands)
-REAL(KIND=JPRB)    :: ZBUF(5,JP__Max_Bands)
+INTEGER(KIND=JPIM) :: IBUF(10,JP__Max_Bands)
+REAL(KIND=JPRB)    :: ZBUF(7,JP__Max_Bands)
 
 
 #include "abor1.intfb.h"
-#include "namclddet.h"
+#include "namclddet.nam.h"
 
 !============================================================================
 
@@ -258,6 +267,16 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
         N__BandToUse(1:N__Num_Bands) = (/ 1,2,1,4,5 /)
       ENDIF
 
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .FALSE.
+      N__Num_Imager_Chans = 0
+      N__Num_Imager_Clusters = 0
+      N__Imager_Chans(:) = 0
+      R__Stddev_Threshold(:) = 0.0
+      R__Coverage_Threshold = 0.0
+      R__FG_Departure_Threshold = 0.0
+
       ! This is aerosol:
 
       IF (LECMWF) THEN
@@ -408,6 +427,22 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__BandToUse(:) = 0
       N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,1,1 /)
 
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .TRUE.
+
+      N__Num_Imager_Chans = 2
+      N__Num_Imager_Clusters = 7
+
+      N__Imager_Chans(:) = 0
+      N__Imager_Chans(1:N__Num_Imager_Chans) = (/ 2, 3 /)
+
+      R__Stddev_Threshold(:) = 0.0
+      R__Stddev_Threshold(1:N__Num_Imager_Chans) = (/ 0.75, 0.80 /)
+
+      R__Coverage_Threshold = 0.03
+      R__FG_Departure_Threshold = 1.0
+
       ! This is aerosol:
       IF (LECMWF) THEN
         L__Do_AerosolDetection = .TRUE.
@@ -421,6 +456,155 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__Aerosol_Chans(:,:) = 0
       N__Aerosol_Chans(1:N__Num_Aerosol_Chans(1),1) = &
 &           (/ 1791, 1834, 1880, 1914, 1946, 2289, 2334, 2344 /)
+      R__Aerosol_Abscissae(:,:) = 0.0
+      R__Aerosol_Abscissae(1:N__Num_Aerosol_Chans(1),1) = &
+&           (/ 1.70747, 1.58687, 1.47237, 1.34777, 1.23624, 0.518735, &
+&              0.508225, 0.522959 /)
+      R__Aerosol_Threshold(:) = 0.0
+      R__Aerosol_Threshold(1:N__Num_Aerosol_Tests) = (/ 0.4 /)
+      R__AerosolMinNorm(:) = 0.0
+      R__AerosolMinNorm(1:N__Num_Aerosol_Tests) = (/ 2.0 /)
+
+   CASE(MSENSOR_CRIS)
+      !====================
+      ! Set up CRIS
+      !====================
+
+      CL__InstrumentName='CRIS'
+      CL__Cloud_Detection_File = 'CRIS_CLDDET.NL'
+
+      N__Filter_Method = JP__Digital_Filter
+      
+      N__Num_Bands = 4
+
+      N__Band_Size(:) = 0
+
+      IF (LECMWF) THEN
+        N__Band_Size(1:N__Num_Bands) =(/ 126, 53, 108, 13 /)
+      ELSE
+        N__Band_Size(1:N__Num_Bands) =(/ 157, 53, 108, 13 /)
+      ENDIF
+
+      IF (MAXVAL(N__Band_Size(:)) > JP__Max_Channels) &
+&              CALL ABOR1('Too many channels specified in cloud '//&
+&                      'detection - increase JP__Max_Channels')
+
+      N__Bands(:,:)= 0
+
+      IF (LECMWF) THEN
+      ! Use the "CRIS 300" Subset
+      N__Bands(1:N__Band_Size(1),1) = &
+&    (/    1,    5,    9,   13,   17,   21,   25,   29,   33,   37, &
+&         41,   45,   49,   53,   57,   61,   65,   69,   73,   77, &
+&         81,   85,   89,   93,   97,  101,  105,  109,  113,  117, &
+&        121,  125,  129,  133,  137,  141,  145,  149,  153,  157, &
+&        161,  165,  169,  173,  177,  181,  185,  189,  193,  197, &
+&        201,  205,  209,  213,  217,  221,  225,  229,  233,  237, &
+&        241,  245,  249,  253,  257,  261,  265,  269,  273,  277, &
+&        281,  285,  289,  293,  297,  301,  305,  309,  313,  317, &
+&        321,  325,  329,  333,  337,  341,  345,  349,  353,  357, &
+&        361,  365,  369,  373,  377,  381,  385,  389,  393,  397, &
+&        401,  405,  409,  413,  417,  421,  425,  429,  433,  437, &
+&        441,  445,  449,  453,  457,  461,  465,  469,  473,  477, &
+&        481,  485,  489,  493,  497,  501 /)
+
+      ELSE
+
+      ! Use the MF "CRIS 331" Subset
+      N__Bands(1:N__Band_Size(1),1) = &
+&    (/    1,    3,    5,    7,    9,   11,   13,   15,   17,   19, &
+&         21,   23,   25,   27,   29,   31,   33,   35,   37,   39, &
+&         41,   43,   45,   47,   49,   51,   53,   55,   57,   59, &
+&         61,   63,   65,   67,   69,   71,   73,   75,   77,   79, &
+&         81,   83,   85,   87,   89,   91,   93,   95,   97,   99, &
+&        101,  103,  105,  107,  109,  111,  113,  117, &
+&        121,  125,  127,  129,  131,  133,  137,  141,  145,  147, &
+&        149,  153,  157, &
+&        161,  165,  169,  173,  177,  181,  185,  189,  193,  197, &
+&        201,  205,  209,  213,  217,  221,  225,  229,  233,  237, &
+&        241,  245,  249,  253,  257,  261,  265,  269,  273,  277, &
+&        281,  285,  289,  293,  297,  301,  305,  309,  313,  317, &
+&        321,  325,  329,  333,  337,  341,  345,  349,  353,  357, &
+&        361,  365,  369,  373,  377,  381,  385,  389,  393,  397, &
+&        401,  405,  409,  413,  417,  421,  425,  429,  433,  437, &
+&        441,  445,  449,  453,  457,  461,  465,  469,  473,  477, &
+&        481,  485,  489,  493,  497,  501 /)
+
+      ENDIF
+
+      N__Bands(1:N__Band_Size(2),2) = &
+&    (/  505,  509,  513,  517,  521,  525,  529,  533,  537,  541, &
+&        545,  549,  553,  557,  561,  565,  569,  573,  577,  581, &
+&        585,  589,  593,  597,  601,  605,  609,  613,  617,  621, &
+&        625,  629,  633,  637,  641,  645,  649,  653,  657,  661, &
+&        665,  669,  673,  677,  681,  685,  689,  693,  697,  701, &
+&        705,  709,  713 /)
+
+      N__Bands(1:N__Band_Size(3),3) = &
+&    (/  717,  721,  725,  729,  733,  737,  741,  745,  749,  753, &
+&        757,  761,  765,  769,  773,  777,  781,  785,  789,  793, &
+&        797,  801,  805,  809,  813,  817,  821,  825,  829,  833, &
+&        837,  841,  845,  849,  853,  857,  861,  865,  869,  873, &
+&        877,  881,  885,  889,  893,  897,  901,  905,  909,  913, &
+&        917,  921,  925,  929,  933,  937,  941,  945,  949,  953, &
+&        957,  961,  965,  969,  973,  977,  981,  985,  989,  993, &
+&        997, 1001, 1005, 1009, 1013, 1017, 1021, 1025, 1029, 1033, &
+&       1037, 1041, 1045, 1049, 1053, 1057, 1061, 1065, 1069, 1073, &
+&       1077, 1081, 1085, 1089, 1093, 1097, 1101, 1105, 1109, 1113, &
+&       1117, 1121, 1125, 1129, 1133, 1137, 1141, 1145 /)
+
+      N__Bands(1:N__Band_Size(4),4) = &
+&    (/ 1149, 1153, 1157, 1161, 1165, 1169, 1173, 1177, 1181, 1185, &
+&       1189, 1193, 1251 /)
+
+
+      N__GradChkInterval(:) = 0
+      N__GradChkInterval(1:N__Num_Bands) = (/ 5,5,5,5 /)
+
+      N__Window_Width(:) = 0
+      N__Window_Width(1:N__Num_Bands) = (/ 10,6,8,8 /)
+
+      N__Window_Bounds(:,:) = 0
+      N__Window_Bounds(1,1) = 229
+      N__Window_Bounds(1,2) = 537
+
+      R__BT_Threshold(:) = 0.
+      R__BT_Threshold(1:N__Num_Bands) = (/ 0.5, 0.5, 0.5, 0.5/)
+
+      R__Grad_Threshold(:) = 0.
+      R__Grad_Threshold(1:N__Num_Bands) = (/ 0.02, 0.02, 0.02, 0.02 /)
+
+      R__Window_Grad_Threshold(:) = 0.
+      R__Window_Grad_Threshold(1) = 0.4
+
+      L__Do_Quick_Exit = .TRUE.
+
+      ! This is cross-band:
+
+      L__Do_CrossBand = .TRUE.
+
+      N__BandToUse(:) = 0
+      N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,1 /)
+
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .FALSE.
+      N__Num_Imager_Chans = 0
+      N__Num_Imager_Clusters = 0
+      N__Imager_Chans(:) = 0
+      R__Stddev_Threshold(:) = 0.0
+      R__Coverage_Threshold = 0.0
+      R__FG_Departure_Threshold = 0.0
+
+      ! This is aerosol:
+      L__Do_AerosolDetection = .FALSE.
+
+      N__Num_Aerosol_Tests = 1
+      N__Num_Aerosol_Chans(:) = 0
+      N__Num_Aerosol_Chans(1:N__Num_Aerosol_Tests) = (/ 8 /)
+      N__Aerosol_Chans(:,:) = 0
+      N__Aerosol_Chans(1:N__Num_Aerosol_Chans(1),1) = &
+&           (/  704,  707,  709,  714,  728,  730,  732,  734 /)
       R__Aerosol_Abscissae(:,:) = 0.0
       R__Aerosol_Abscissae(1:N__Num_Aerosol_Chans(1),1) = &
 &           (/ 1.70747, 1.58687, 1.47237, 1.34777, 1.23624, 0.518735, &
@@ -445,7 +629,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE=CL__Cloud_Detection_File, &
 &                   IOSTAT=IOS)
       IF (IOS == 0) THEN
-         READ(INIU1,nml=Cloud_Detect_Coeffs,IOSTAT=IOS)
+         READ(INIU1,NML=NAMCLDDET,IOSTAT=IOS)
          IF (IOS == 0) THEN
             WRITE(NULOUT,*) CL__InstrumentName,' CLOUD DETECTION FILE READ OK'
          ELSE
@@ -490,6 +674,11 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
             IBUF(1,6)   = 0
          ENDIF
          IBUF(1,7) = N__Num_Aerosol_Tests  
+         IF (L__Do_Imager_Cloud_Detection) THEN
+            IBUF(1,8)   = 1
+         ELSE
+            IBUF(1,8)   = 0
+         ENDIF
          IBUF(2,:) = N__Band_Size 
          IBUF(3,:) = N__Window_Width 
          IBUF(4,:) = N__GradChkInterval
@@ -497,12 +686,18 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
          IBUF(6,:) = N__Num_Aerosol_Chans
          IBUF(7,:) = N__Window_Bounds(:,1)
          IBUF(8,:) = N__Window_Bounds(:,2)
-         
+         IBUF(9,1) = N__Num_Imager_Chans
+         IBUF(9,2) = N__Num_Imager_Clusters
+         IBUF(10,:) = N__Imager_Chans(:)
+
          ZBUF(1,:)                = R__BT_Threshold  
          ZBUF(2,:)                = R__Grad_Threshold 
          ZBUF(3,:)                = R__Aerosol_Threshold 
          ZBUF(4,:)                = R__AerosolMinNorm
          ZBUF(5,:)                = R__Window_Grad_Threshold 
+         ZBUF(6,:)                = R__Stddev_Threshold(:)
+         ZBUF(7,1)                = R__Coverage_Threshold
+         ZBUF(7,2)                = R__FG_Departure_Threshold
       ENDIF
       
    ENDIF MasterProcessor
@@ -550,13 +745,24 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__Num_Aerosol_Chans  = IBUF(6,:)
       N__Window_Bounds(:,1) = IBUF(7,:)
       N__Window_Bounds(:,2) = IBUF(8,:)
+      IF (IBUF(1,8) == 1) THEN
+         L__Do_Imager_Cloud_Detection = .TRUE.
+      ELSE
+         L__Do_Imager_Cloud_Detection = .FALSE.
+      ENDIF
+      N__Num_Imager_Chans    = IBUF(9,1)
+      N__Num_Imager_Clusters = IBUF(9,2)
+      N__Imager_Chans(:)     = IBUF(10,:)
 
       R__BT_Threshold      = ZBUF(1,:)
       R__Grad_Threshold    = ZBUF(2,:)
       R__Aerosol_Threshold = ZBUF(3,:)
       R__AerosolMinNorm    = ZBUF(4,:)
       R__Window_Grad_Threshold = ZBUF(5,:)
-     
+      R__Stddev_Threshold(:)    = ZBUF(6,:)
+      R__Coverage_Threshold     = ZBUF(7,1)
+      R__FG_Departure_Threshold = ZBUF(7,2)
+
       ITAG=5557
       CALL MPL_BROADCAST(  &
 &          N__Bands(1:MAXVAL(N__Band_Size(:)),1:N__Num_Bands), &
@@ -654,7 +860,36 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
    ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % N__BandToUse(N__Num_Bands) )
    S__Cloud_Detect_Setup(J__SENSOR) % N__BandToUse(:) = &
 &        N__BandToUse(1:N__Num_Bands) 
-      
+
+   !-------------
+   ! Imager cloud detection
+   !-------------
+
+   S__Cloud_Detect_Setup(J__SENSOR) % L__Do_Imager_Cloud_Detection = &
+&        L__Do_Imager_Cloud_Detection
+
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Num_Imager_Chans = &
+&        N__Num_Imager_Chans
+
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Num_Imager_Clusters = &
+&        N__Num_Imager_Clusters
+
+   ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % &
+&        N__Imager_Chans(N__Num_Imager_Chans))
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Imager_Chans(:) = &
+&        N__Imager_Chans(1:N__Num_Imager_Chans)
+
+   ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % &
+&        R__Stddev_Threshold(N__Num_Imager_Chans))
+   S__Cloud_Detect_Setup(J__SENSOR) % R__Stddev_Threshold(:) = &
+&        R__Stddev_Threshold(1:N__Num_Imager_Chans)
+
+   S__Cloud_Detect_Setup(J__SENSOR) % R__Coverage_Threshold = &
+&        R__Coverage_Threshold
+
+   S__Cloud_Detect_Setup(J__SENSOR) % R__FG_Departure_Threshold = &
+&        R__FG_Departure_Threshold
+
    !-------------
    ! Aerosol
    !-------------

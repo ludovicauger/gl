@@ -49,32 +49,36 @@ SUBROUTINE WRSFP(CDCONF)
 !      R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !      R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
 !      G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
-!    P.Marguinaud : 28-05-10 Change SUMPIOH interface
+!      P.Marguinaud : 28-05-10 Change SUMPIOH interface
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
+!      R. El Khatib: 20-Aug-2012 trwvtof now uses (e)gath_spec
+!      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
+!      P.Marguinaud: 08-Feb-2013 Add LDCLOSE argument to WRHFP
+!      P.Marguinaud: 10-Oct-2013 Use FACTX & WRGATHFLNM
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,N3DINI   ,LELAM
-USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB, L_READ_MODEL_DATE
-USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMFPOP  , ONLY : CFPCA
+USE YOMCT0   , ONLY : NPROC   
+USE YOMFPC   , ONLY : NFPGRIB, NFPDOM
+USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSSETG
 USE YOMFPSP  , ONLY : SPBFP
-USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+USE YOMFPTRANS,ONLY : NFPRESOL
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMXFU   , ONLY : NRAZTS   ,JPFUXT   ,NFRRAZ   ,N1RAZ    ,LXFU
+USE FACTX_MOD, ONLY : FACTX, NEWFACTX, FREEFACTX
+USE MFIOOPTS_MOD, ONLY : MFIOOPTS, MFIOOPTS_GETOPTS
+USE YOMIO_SERV, ONLY : IO_SERV_C001
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE IOCPTDESC_MOD, ONLY : IOCPTDESC
+USE YOMTAG, ONLY : MTAG_MFIO_WRSFP
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-!     CLP     : prefix of field names
-!     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
-!     INBIT   : Number of bits for coding
 !     IPTR    : pointer of each subdomain in the global overdimensionned
 !               output array
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
@@ -85,10 +89,6 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     IFILE  : kind of file to open
 !     IDTIME : time indicator ;
 !              1 = date of the starting file + model forecast range
-!     IDATEF : date in initial file
-!     CLFPFN : complete filename
-!     IULFP  : logical unit number of output files
-
 !     INFG   : total number of spectral fields to write out
 
 !     INFL   : local number of spectral fields in packing distribution
@@ -96,67 +96,46 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     INFD   : number of spectral fields for each processor in packing
 !              distribution (NSTROUT)
 !     IFLDOFF: fields offset after distribution among NSTROUT procs.
+!     IOPROC : processor number each field belongs
 !     IFLDA  : absolute field pointer to be extracted
 
-!     ZSPECFL: field-distributed spectral array
-
-!     CLNMAL : local fields names 
-!     ILOGAL : actual length of a field for local fields
-!     INOMAL : actual length of a field name for local fields
-!     IMASKL : binary mask ; always =1 here
-!     ZSPECFD: reordered specteal fields for a processor-set of fields
-!     CLNMAD : fields names for a processor-set of field
-!     ILOGAD : actual length of fields for a processor-set of fields
-!     INOMAD : actual length of a field name for a processor-set of fields
-!     IMASKD : binary mask ; always =1 here
-
+!     ZVALCO: field-distributed spectral array of packed data
+!     ZSPECG : gathered field-distributed spectral array
 !     ZAVEG  : global norms of the fields
-
-INTEGER(KIND=JPIM) :: IPTR(1), IREC(1), ISIZEG(1), ISIZPK(1)
-
-CHARACTER (LEN=JPOSDIR+4+JPOSLEN+5) :: CLFPFN(1)
-CHARACTER (LEN = 16) ::  CLPRINT, CLFPCA(1)
-INTEGER(KIND=JPIM) :: IULFP(1), IDATEF(11)
 
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 
-REAL(KIND=JPRB),     ALLOCATABLE :: ZSPECFL(:,:), ZSPECFD(:,:)
 REAL(KIND=JPRB),     ALLOCATABLE :: ZAVEG(:)
-INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAL(:,:), ILOGAL(:,:)
-INTEGER(KIND=JPIM),  ALLOCATABLE :: INOMAD(:,:), ILOGAD(:,:)
-INTEGER(KIND=JPIM),  ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
-INTEGER(KIND=JPIM),  ALLOCATABLE :: ILEV(:), INBIT(:)
-CHARACTER(LEN=16),ALLOCATABLE :: CLNMAL(:,:), CLNMAD(:,:)
-CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
-CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
+REAL(KIND=JPRB),     ALLOCATABLE :: ZVALCO(:,:), ZSPECG(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: IMASK(:,:)
+INTEGER(KIND=JPIM),  ALLOCATABLE :: IOPROC(:)
 
-INTEGER(KIND=JPIM) :: IDOM, INBARP, INFG, INFL,&
- & INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
- & JROC, IDTIME, IFILE, ILEN  
+LOGICAL,            PARAMETER :: LLCOSP = .TRUE.
 
-LOGICAL :: LLCOSP, LLDYN, LLIMST, LLNORM, LLEXIST, LLFICP
+INTEGER(KIND=JPIM) :: IRESOL, INFG, INFL, JFLD, JROC, IDOM
+INTEGER(KIND=JPIM) :: JFLDG, JFLDG1, JFLDG2
+INTEGER(KIND=JPIM) :: IPTR(NFPDOM), IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 
-REAL(KIND=JPRB) :: ZAVED(1,1), ZAVEL(1,1), ZMAXD(1,1), ZMAXL(1,1)
-REAL(KIND=JPRB) :: ZMIND(1,1), ZMINL(1,1)
-REAL(KIND=JPRB) :: ZEPS
+LOGICAL :: LLDYN
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:)
+TYPE (IOCPTDESC), ALLOCATABLE :: YLCPDSC (:,:)
+INTEGER(KIND=JPIM) :: IREP
+INTEGER(KIND=JPIM) :: ILNOMA
+CHARACTER(LEN=16)  :: CLNOMA, CLPRINT
+
+TYPE (FACTX)       :: YLFACTX (NFPDOM)
+TYPE (MFIOOPTS)    :: YLIOOPTS
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "specnorm.h"
-#include "especnorm.h"
-END INTERFACE
-
-#include "gathflnm.intfb.h"
+#include "wrgathflnm.intfb.h"
 #include "ini1wrfp.intfb.h"
 #include "ini2wrfp.intfb.h"
-#include "ini3wrfp.intfb.h"
-#include "newfa.intfb.h"
-#include "openfpfa.intfb.h"
 #include "prepacka.intfb.h"
 #include "sumpioh.intfb.h"
-#include "suppdate.intfb.h"
 #include "trwvtof.intfb.h"
 #include "wrhfp.intfb.h"
+#include "fpspnorm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -164,201 +143,123 @@ END INTERFACE
 !        ------------
 
 IF (LHOOK) CALL DR_HOOK('WRSFP',0,ZHOOK_HANDLE)
-LLCOSP=.TRUE.
+
+IF (NFPDOM > 1) CALL ABOR1('WRSFP : NOT READY FOR MULTI-SPECTRAL GATHERING')
+
 CALL INI1WRFP(CDCONF,LLCOSP,INFG,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
-IDOM=1
+CALL MFIOOPTS_GETOPTS (YLIOOPTS, IO_SERV_C001)
 
-IOUTPROC=1
-
-!*    2. EXTRACT AND COPY SPECTRAL FIELDS
-!        --------------------------------
+DO IDOM = 1, NFPDOM
+  CALL NEWFACTX (YLFACTX (IDOM), YLIOOPTS, KDOM=IDOM, KFPCT0=NFPCT0)
+ENDDO
 
 IF (INFG > 0) THEN
 
+  ALLOCATE (YLFLDSC (INFG), IMASK (INFG, NFPDOM))
+
+  CALL INI2WRFP (CDCONF, LLDYN, LLCOSP, INFG, NFPDOM, 0_JPIM, YLFLDSC%CPREF,YLFLDSC%CSUFF, &
+               & YLFLDSC%ILEVG,YLFLDSC%IBPDG, IMASK)  
+  YLFLDSC%LSPEC = LLCOSP
+  YLFLDSC%NGRIBL = NFPGRIB
+
 !*      2.1 SETUP CONTIGUS DISTRIBUTION AMONG "I/O" PROCS (<=> INFL>0)
 
-  CALL SUMPIOH(NPROC,NSTROUT,INFG,INFD,IFLDOFF)
+  ALLOCATE (IOPROC (INFG))
+  CALL SUMPIOH(KPROC=NPROC,KPRIO=NSTROUT,KFLG=INFG,KFLD=INFD,KFLDOFF=IFLDOFF)
+! We can use ioproc retrived from sumpioh as long as infd(:)/ifldoff are used, assuming
+! the distribution is contiguous ; therefore we have to recompute locally ioproc :
+  IOPROC(:)=0
+  DO JROC=1,NPROC
+    IF (INFD(JROC) > 0) THEN
+      IOPROC(IFLDOFF(JROC)+1:IFLDOFF(JROC)+INFD(JROC))=JROC
+    ENDIF
+  ENDDO
+  DO JFLD=1,INFG
+    IF (IOPROC(JFLD) > NPROC .OR. IOPROC(JFLD) < 1) THEN
+      CALL ABOR1('WRSFP : INTERNAL ERROR ON IOPROC')
+    ENDIF
+  ENDDO
+
   INFL=INFD(MYPROC)
 
 !*      2.3 COMPUTE SPECTRAL NORMS AND SEND TO OUTPUT PROCESSOR
 
-  ALLOCATE(ZAVEG(INFG))
-  IF (LELAM) THEN
-    CALL ESPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=IOUTPROC,PNORM=ZAVEG)
-  ELSE
-    CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=IOUTPROC,PNORM=ZAVEG)
-  ENDIF
-  ZEPS=EPSILON(1._JPRB)
-  DO JFLD=1,INFG
-    IF (ABS(ZAVEG(JFLD)) < ZEPS) ZAVEG(JFLD)=0._JPRB
-  ENDDO
+  ALLOCATE (ZAVEG (INFG))
+  IF (NFPDOM > 1) CALL ABOR1('WRSFP : NOT READY FOR MULTI-SPECTRAL NORMS')
+  IRESOL = NFPRESOL(1)
+  CALL FPSPNORM (KRESOL=IRESOL, PSPEC=SPBFP, KVSET=NFPSSETG, KMASTER=1_JPIM, PNORM=ZAVEG)
+  WHERE (ZAVEG < EPSILON(1._JPRB)) ZAVEG = 0._JPRB
 
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE 
 !           FIELD-DISTRIBUTED SET OF SPECTRA
 
-  ALLOCATE(ZSPECFL(ISIZPK(1),INFL))
-  CALL TRWVTOF(NFPSSETG,NFPSLOCG,INFG,SPBFP,NFPSPBL,ZSPECFL,INFL,INFD, &
-   & IFLDOFF,ISIZPK(1))
-  DEALLOCATE(SPBFP)
+  ALLOCATE (ZSPECG (ISIZEG(1), INFL))
+
+  IRESOL=NFPRESOL(1)
+
+  CALL TRWVTOF(KRESOL=IRESOL,PSPECG=ZSPECG(:,:),KFGATHG=INFG,KTO=IOPROC(:), &
+     & KVSET=NFPSSETG,PSPEC=SPBFP(:,:))
+
+  DEALLOCATE(IOPROC)
 
 !       2.5 IO PROCESSORS PRECONDITION DATA
 
-  IF (INFL > 0) THEN
+  ALLOCATE (ZVALCO (ISIZPK(1), INFL), YLCPDSC (INFL, NFPDOM))
 
 !*        2.5.3 Setup parameters for packing and field name construction
 
-    ALLOCATE(CLP(INFL))
-    ALLOCATE(ILEV(INFL))
-    ALLOCATE(CLSUFF(INFL))
-    ALLOCATE(INBIT(INFL))
-    ALLOCATE(IMASKL(INFL,IDOM))
-
-    IOFFL=IFLDOFF(MYPROC)
-    CALL INI2WRFP(CDCONF,LLDYN,LLCOSP,INFL,IDOM,IOFFL,CLP,CLSUFF,&
-     & ILEV,INBIT,IMASKL)  
+  JFLDG1 = IFLDOFF(MYPROC)+1
+  JFLDG2 = IFLDOFF(MYPROC)+INFL
 
 !         2.5.4 Pack data & buid field names
 
-    ALLOCATE(ILOGAL(INFL,IDOM))
-    ALLOCATE(CLNMAL(INFL,1))
-    ALLOCATE(INOMAL(INFL,1))
+  IRESOL=NFPRESOL(1)
 
-    CALL PREPACKA(1,ZSPECFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL, &
-     & LLCOSP,NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK)  
+  CALL PREPACKA (YLFACTX, 1, YLFLDSC (JFLDG1:JFLDG2), INFL, IMASK (JFLDG1:JFLDG2,:), &
+               & YLCPDSC, IPTR, ISIZEG, PFIELD=ZSPECG, PVALCO=ZVALCO, KRESOL=IRESOL)
 
-!*        2.5.5 Send packed data & names in a single message
+  CALL WRGATHFLNM (1, INFL, ISIZPK(1), INFD, IFLDOFF, ZVALCO, YLCPDSC, KPTR=IPTR, &
+                 & KMASK=IMASK(JFLDG1:JFLDG2,:), YDFACTXS=YLFACTX, KTAG=MTAG_MFIO_WRSFP)
 
-    IF (MYPROC /= IOUTPROC) THEN
-      LLNORM=.FALSE.
-      ITAG=MYPROC
-      CALL GATHFLNM(0,ITAG,INFL,IDOM,CLNMAL,INOMAL,ZSPECFL,&
-       &ILOGAL,IMASKL,ISIZPK(1),ZAVEL,ZMINL,ZMAXL,LLNORM,IPTR)
-      DEALLOCATE(IMASKL)
-      DEALLOCATE(ILOGAL)
-      DEALLOCATE(CLNMAL)
-      DEALLOCATE(INOMAL)      
-    ENDIF
 
-!*        2.5.6 Release useless arrays
-
-    DEALLOCATE(INBIT)
-    DEALLOCATE(CLSUFF)
-    DEALLOCATE(ILEV)
-    DEALLOCATE(CLP)
-
-  ENDIF
-
-  IF (MYPROC /= IOUTPROC) DEALLOCATE(ZSPECFL)
-
-!*      2.6 OUTPUT PROCESSOR COLLECTS DATA AND WRITE OUT TO FILES
-
-  IF (MYPROC == IOUTPROC) THEN
-
-!*        2.6.2 Open file
-
-    INIMES = 0
-    LLIMST=.TRUE.
-    CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
-    IF (L_READ_MODEL_DATE) THEN
-      IDTIME=0
-    ELSE
-      IDTIME=1-N3DINI
-    ENDIF
-
-    IF (LXFU) THEN
-      CALL SUPPDATE(IDTIME,NRAZTS,JPFUXT,NFRRAZ,N1RAZ,IDATEF)
-    ELSE
-      CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
-    ENDIF
-
-    INQUIRE(FILE=CLFPFN(1),EXIST=LLEXIST)
-    IF (LLEXIST) THEN
-      IFILE=0
-      CALL OPENFPFA(1,IULFP(1),CLFPFN(1),IFILE,IDATEF,.FALSE.,&
-       & ILEN,ILEN,LLFICP)
-    ELSE
-      CALL NEWFA(INBARP,CLFPCA(1),IULFP(1),CLFPFN(1),LLIMST,INIMES,&
-       & CFPIDEN,IDATEF)  
-    ENDIF
-
+  IF (MYPROC == 1_JPIM)  THEN
 !   Print title the first time : 
-    WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
 
-!*        2.6.3 Write out data and norms
+    WRITE (NULOUT,FMT='(''FULL-POS SPNORMS'')')
 
-    DO JROC=1,NPROC
-      IF (INFD(JROC) > 0) THEN
-
-        IF (JROC == MYPROC) THEN
-!               use my own data
-          DO JFLD=1,INFL
-            CALL FAISAN(IREP,IULFP(1),&
-             & CLNMAL(JFLD,1)(1:INOMAL(JFLD,1)),ZSPECFL(1,JFLD),&
-             & ILOGAL(JFLD,1))  
-            CLPRINT=CLNMAL(JFLD,1)(1:INOMAL(JFLD,1))//' '
-            WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-             & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
-          ENDDO
-          DEALLOCATE(ZSPECFL)
-          DEALLOCATE(CLNMAL)
-          DEALLOCATE(ILOGAL)
-          DEALLOCATE(INOMAL)
-          DEALLOCATE(IMASKL)
-        ELSE
-!               collect data from the other I/O processors :
-          ALLOCATE(ZSPECFD(ISIZPK(1),INFD(JROC)))
-          ALLOCATE(ILOGAD(INFD(JROC),IDOM))
-          ALLOCATE(INOMAD(INFD(JROC),1))
-          ALLOCATE(CLNMAD(INFD(JROC),1))
-          ALLOCATE(IMASKD(INFD(JROC),IDOM))
-          LLNORM=.FALSE.
-          ITAG=JROC
-          CALL GATHFLNM(1,ITAG,INFD(JROC),IDOM,CLNMAD,INOMAD,&
-           &ZSPECFD,ILOGAD,IMASKD,ISIZPK(1),ZAVED,ZMIND,ZMAXD,&
-           &LLNORM,IPTR)
-          DO JFLD=1,INFD(JROC)
-            CALL FAISAN(IREP,IULFP(1),&
-             & CLNMAD(JFLD,1)(1:INOMAD(JFLD,1)),ZSPECFD(1,JFLD),&
-             & ILOGAD(JFLD,1))  
-            CLPRINT=CLNMAD(JFLD,1)(1:INOMAD(JFLD,1))//' '
-            WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-             & CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)  
-          ENDDO
-          DEALLOCATE(ZSPECFD)
-          DEALLOCATE(CLNMAD)
-          DEALLOCATE(ILOGAD)
-          DEALLOCATE(INOMAD)
-          DEALLOCATE(IMASKD)
-        ENDIF
-
-      ENDIF
+    DO JFLDG = 1, INFG
+      CALL FANFAN (IREP, YLFACTX (1)%IUNITCP, YLFLDSC (JFLDG)%CPREF, YLFLDSC (JFLDG)%ILEVG, &
+                 & YLFLDSC (JFLDG)%CSUFF, CLNOMA, ILNOMA)
+      CLPRINT=ADJUSTL(CLNOMA(1:ILNOMA))
+      WRITE (NULOUT, FMT='(1X, A16,'' : '',E21.15)') CLPRINT, ZAVEG(JFLDG)  
     ENDDO
 
-!*        2.6.4 Close file
-
-    IF (LRFILAF) THEN
-      CALL LFILAF(IREP,IULFP,.FALSE.)
-    ENDIF
-    CALL LFIMST(IREP,IULFP,.FALSE.)
-    CALL FAIRME(IREP,IULFP,'KEEP')
-
   ENDIF
 
-!*      2.7 RELEASE ARRAYS
+  DEALLOCATE (ZAVEG)
 
-  DEALLOCATE(ZAVEG)
+  DEALLOCATE (ZVALCO, YLCPDSC)
 
-ENDIF ! INFG
+
+  DEALLOCATE (ZSPECG)
+  DEALLOCATE (YLFLDSC, IMASK)
+
+ENDIF
 
 !*    3. EXTRACT AND COPY GRID POINT UNFITTED FIELDS
 !        -------------------------------------------
 
 IF (NDYNFPL > 0) THEN
-  CALL WRHFP(CDCONF)
+  CALL WRHFP (CDCONF, YDFACTX=YLFACTX)
 ENDIF
+
+DO IDOM = 1, NFPDOM
+  CALL FREEFACTX (YLFACTX (IDOM))
+ENDDO
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRSFP',1,ZHOOK_HANDLE)
+
 END SUBROUTINE WRSFP

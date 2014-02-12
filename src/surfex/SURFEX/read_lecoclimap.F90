@@ -13,14 +13,14 @@ IMPLICIT NONE
 !* dummy arguments
 !  ---------------
 !
-CHARACTER(LEN=6),     INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=6),     INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
 LOGICAL,              INTENT(OUT)   :: OECOCLIMAP! flag for ecoclimap
 !
 !
 !* local variables
 !  ---------------
 !
-CHARACTER(LEN=16) :: YRECFM     ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM     ! Name of the article to be read
 INTEGER           :: IRESP      ! reading return code
 !
 INTEGER           :: IVERSION   ! surface version
@@ -32,11 +32,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_LECOCLIMAP',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 YRECFM='BUG'
-CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
-IF (IVERSION<1 .OR. IVERSION==1 .AND. IBUGFIX==0) THEN
+IF (IVERSION<1 .OR. (IVERSION==1 .AND. IBUGFIX==0)) THEN
   OECOCLIMAP = .TRUE.
 ELSE
   YRECFM='ECOCLIMAP'

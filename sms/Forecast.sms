@@ -5,10 +5,6 @@
 default.sms:  the default SMS container
 %end
 
-if [ $SIMULATION_TYPE == "climate" ] ; then
-  LL=$( Update_LL )
-fi
-
 %ENVT% %TASK% %ARGS%
 
 %include <end.h>

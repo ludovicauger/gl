@@ -150,7 +150,7 @@ SUBROUTINE rttov_opdpscattir( &
   INTEGER(KIND=jpim) :: nprofiles                                                             ! Number of profiles
   INTEGER(KIND=jpim) :: nchannels                                                             ! Number of radiances computed (channels used * profiles)
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
-!-----End of header-------------------------------------------------------------
+ !-----End of header-------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_OPDPSCATTIR', 0_jpim, ZHOOK_HANDLE)
   nprofiles   = size(profiles)
   nchannels   = size(chanprof)
@@ -407,6 +407,9 @@ SUBROUTINE rttov_opdpscattir( &
       sum1 = 0._jprb
       sum2 = 0._jprb
       sum3 = 0._jprb
+      
+     
+      
 !            IOFF=NUMAE
       DO lay = 1, nlayers
         lev = lay + 1
@@ -632,8 +635,11 @@ SUBROUTINE rttov_opdpscattir( &
 !-----Compute optical parameters for each stream------------------------------------------
 !      if(opts%addaerosl.or.opts%addclouds )then
   transmission_scatt_ir_stream%SSA = 0._jprb
+
+
   DO J = 1, nchannels
     ICH = chanprof(J)%chan
+
 !opd=0
     IPF = chanprof(J)%prof
     DO ISTREAM = 0, ircld%NSTREAM(IPF)
@@ -745,11 +751,13 @@ SUBROUTINE rttov_opdpscattir( &
         ENDIF
 ! opts%addclouds
       ENDIF
+ 
 ! istream
 !if(j==1421)print*,opd,istream
     ENDDO
 ! istream
   ENDDO
+  
 ! channels/j
   IF (LHOOK) CALL DR_HOOK('RTTOV_OPDPSCATTIR', 1_jpim, ZHOOK_HANDLE)
 !      endif

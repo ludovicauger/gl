@@ -60,10 +60,8 @@ INTEGER(KIND=JPIM) :: IRET,INFO(1),IPRE,IWAG,JOBS
 REAL(KIND=JPRB) :: ZINFO(1) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "caratk.intfb.h"
 #include "carnak.intfb.h"
@@ -166,4 +164,7 @@ DEALLOCATE(ZOBODY)
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVODK',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAVODK

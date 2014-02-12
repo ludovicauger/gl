@@ -44,9 +44,7 @@ SAVE
 ! RSQM2     : SQRT(R1MU2)     cos(theta)
 ! RLATIG    : arcsin(mu)      theta  GLOBAL VIEW
 ! RLATI     : arcsin(mu)      theta
-! RIPI0     : bi-cubic interpolation coefficients
-! RIPI1     : bi-cubic interpolation coefficients
-! RIPI2     : bi-cubic interpolation coefficients
+! RIPI      : bi-cubic interpolation coefficients
 
 TYPE RADIATION_GRID_STRUCT
 INTEGER(KIND=JPIM)                            :: NRESOL_ID, NGPTOT, NGPTOTG, &
@@ -58,10 +56,10 @@ INTEGER(KIND=JPIM)                            :: NRESOL_ID, NGPTOT, NGPTOTG, &
  & MYFRSTACTLAT, MYLSTACTLAT  
 INTEGER(KIND=JPIM), POINTER, DIMENSION(:)     :: NRGRI, NLOENG, NPTRFRSTLAT, NFRSTLAT, &
  & NLSTLAT, MYMS, NASM0  
-INTEGER(KIND=JPIM), POINTER, DIMENSION(:,:)   :: NSTA, NONL
-REAL(KIND=JPRB),    POINTER, DIMENSION(:)     :: GELAM, GELAT, GECLO, GESLO, GEMU, &
- & RMU, RSQM2, RLATIG, RLATI, &
- & RIPI0, RIPI1, RIPI2  
+INTEGER(KIND=JPIM), POINTER, DIMENSION(:,:):: NSTA, NONL
+REAL(KIND=JPRB),    POINTER, DIMENSION(:)  :: GELAM, GELAT, GECLO, GESLO, GEMU,&
+                                             & RMU, RSQM2, RLATIG, RLATI
+REAL(KIND=JPRB),    POINTER, DIMENSION(:,:):: RIPI
 END TYPE RADIATION_GRID_STRUCT
 
 TYPE(RADIATION_GRID_STRUCT) :: RADGRID

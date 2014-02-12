@@ -26,6 +26,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 cd $2
 branch=$3
 if [ "$branch" = "$GMKLOCAL" ] ; then
@@ -46,6 +48,10 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
   CplOpts="$FLAGS $(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
   for file in $(grep "^${vob}/" $1) ; do
     base=$(basename $file)
+    if [ $ICS_TIMING_REPORT -gt 0 ] ; then
+      TIMEFILE=$(basename $base .c).${GMK_TIMEFILE_EXTENSION}
+      CplOpts="/usr/bin/time -f %e:$file -o $TIMEFILE $CplOpts"
+    fi
     echo "${CplOpts} ${ICS_ECHO_INCDIR} ${branch}/${file}"
     \ln -s $MKTOP/$branch/$file $base
     $CplOpts $ICS_INCPATH $base

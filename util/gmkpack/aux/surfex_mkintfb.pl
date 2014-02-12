@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.14/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.6.0/aux
 #
 #
 use strict;
@@ -309,7 +309,7 @@ sub make_intfbl
 
 sub make_intfbl1
 {
-  use surfex_Fortran90_stuff;
+  use Fortran90_stuff;
 
   my @files = @_;
 
@@ -343,8 +343,8 @@ sub make_intfbl1
     unless($prog_info{is_module}) 
       {
         $fname=~s#.*/(.+)$#$1#;
-        &create_interface_block(\@statements,\@interface_block,$fname);
-        &cont_lines (\@interface_block,\@lines,\@line_hash);
+        &create_interface_module(\@statements,\@interface_block,$fname);
+        &cont_lines_surfex (\@interface_block,\@lines,\@line_hash);
         my $int_block_fname = $fname;
         $int_block_fname =~ s/^/modi_/;
         my $ofname = "$intfbldir/$int_block_fname";

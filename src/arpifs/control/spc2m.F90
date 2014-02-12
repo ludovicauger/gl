@@ -1,10 +1,10 @@
-SUBROUTINE SPC2M(CDCONF)
+SUBROUTINE SPC2M(CDCONF,YDLAP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NUMP
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : TYPE_LAP
 
 !**** *SPC2M* - Multi tasking interface to SPC2
 
@@ -46,6 +46,7 @@ USE YOMLAP   , ONLY : MYMS
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 
 !     ------------------------------------------------------------------
 
@@ -66,8 +67,8 @@ IF (LHOOK) CALL DR_HOOK('SPC2M',0,ZHOOK_HANDLE)
 !              -----------------------------
 
 DO JM=1,NUMP
-  IM=MYMS(JM)
-  CALL SPC2(CDCONF,IM,JM)
+  IM=YDLAP%MYMS(JM)
+  CALL SPC2(CDCONF,IM,JM,YDLAP)
 ENDDO
 
 !     ------------------------------------------------------------------

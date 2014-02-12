@@ -114,16 +114,18 @@ SUBROUTINE GNH_TNDLAGADIAB_GW( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   K. Yessad (Jan 2011): bug correction for (LRWSDLR,LGWADV)=(T,F).
+!   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !     ------------------------------------------------------------------
 
-USE YOMCST   , ONLY : RG       ,RA
-USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW,NVDVAR  ,LRWSDLW  ,&
- & LRWSDLR  ,LRWSDLR2 ,LRWSDLG
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW  ,LVFE_LAPL,LVFE_LAPL_BC
-USE YOMGEM   , ONLY : YRVAB
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_RSAH  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RA
+USE YOMDYNA  , ONLY : LGWADV, LNH_PDVD, LNH_GEOGW, NVDVAR, LRWSDLW, &
+ & LRWSDLR, LRWSDLR2, LRWSDLG
+USE YOMCVER  , ONLY : LVERTFE, LVFE_GW, LVFE_LAPL, LVFE_LAPL_BC, LVFE_DELNHPRE, LVFE_DERIB, LVFE_INT_ECMWF
+USE YOMVERT  , ONLY : YRVAB, YRVETA
+USE YOMVERTFE, ONLY : RDERBH00
+USE PAR_RDLR , ONLY : JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH, JP_DIMR
 
 !     ------------------------------------------------------------------
 
@@ -163,12 +165,15 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PDBBC(KPROMA)
 
 INTEGER(KIND=JPIM) :: JROF,JLEV
 REAL(KIND=JPRB) :: ZRG2,Z2SAG,ZJACOB,ZACUGF,ZACVGF,ZGWS,ZDPRESDPREHYD
+REAL(KIND=JPRB) :: ZIN (KPROMA,0:KFLEV+1)
+REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV  )
 REAL(KIND=JPRB) :: ZDBBC(KPROMA)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
+#include "verder.intfb.h"
 #include "abor1.intfb.h"
 
 ! -----------------------------------------------------------------------------
@@ -433,22 +438,58 @@ ELSEIF (LNH_PDVD.AND.LGWADV) THEN
     IF (LRWSDLR) THEN
       IF (.NOT.(PRESENT(PRDLR))) & 
        & CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Bf: missing optional input arg!')
-      DO JLEV=1,KFLEV-1
-        DO JROF=KSTART,KPROF
-          ZDPRESDPREHYD=(PDEP(JROF,JLEV+1)+PREF(JROF,JLEV+1)-PDEP(JROF,JLEV) &
-           & -PREF(JROF,JLEV))/(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
-          PTNDGWH_LAP(JROF,JLEV)=ZRG2* &
-           & (PRDLR(JROF,JLEV,JP_RSAH)*PRDLR(JROF,JLEV,JP_RSAH) &
-           & *ZDPRESDPREHYD - 1.0_JPRB)
+
+      IF(LVERTFE .AND. .NOT.LVFE_INT_ECMWF .AND. LVFE_DELNHPRE )THEN
+        CALL ABOR1(' GNH_TNDLAGADIAB_GW 2Bf2: option not yet coded!')
+      ELSE
+        DO JLEV=1,KFLEV-1
+          DO JROF=KSTART,KPROF
+            ZDPRESDPREHYD=(PDEP(JROF,JLEV+1)+PREF(JROF,JLEV+1)-PDEP(JROF,JLEV) &
+             & -PREF(JROF,JLEV))/(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
+            PTNDGWH_LAP(JROF,JLEV)=ZRG2* &
+             & (PRDLR(JROF,JLEV,JP_RSAH)*PRDLR(JROF,JLEV,JP_RSAH) &
+             & *ZDPRESDPREHYD - 1.0_JPRB)
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
+
     ELSE
-      DO JLEV=1,KFLEV-1
-        DO JROF=KSTART,KPROF
-          PTNDGWH_LAP(JROF,JLEV)=ZRG2*(PDEP(JROF,JLEV+1)-PDEP(JROF,JLEV)) &
-           & /(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
+
+      IF(LVERTFE .AND. .NOT.LVFE_INT_ECMWF .AND. LVFE_DELNHPRE )THEN
+
+        ! pressure departure is derivated using VFE operator from full levels to half levels
+        ! but still through transformation from d4->gw and back is FD style
+        DO JLEV=1,KFLEV
+          DO JROF=KSTART,KPROF
+            ZIN(JROF,JLEV)=PDEP(JROF,JLEV)
+          ENDDO
         ENDDO
-      ENDDO
+        IF (LVFE_DERIB) THEN
+          ! TBC
+          ZIN(KSTART:KPROF,0)=0.0_JPRB
+          ! BBC
+          ZIN(KSTART:KPROF,KFLEV+1)=ZIN(KSTART:KPROF,KFLEV)
+          CALL VERDER(KPROMA,KSTART,KPROF,KFLEV+2,KFLEV+1,RDERBH00,ZIN,ZOUT)
+        ELSE
+          CALL ABOR1(" GNH_TNDLAGADIAB_GW 2Bf3: LVFE_DELNHPRE working with LVF_DERIB only ")
+        ENDIF
+
+        DO JLEV=1,KFLEV-1
+          DO JROF=KSTART,KPROF
+            PTNDGWH_LAP(JROF,JLEV)=ZRG2*ZOUT(JROF,JLEV)*(YRVETA%VFE_ETAF(JLEV+1) - YRVETA%VFE_ETAF(JLEV)) &
+             & /(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
+          ENDDO
+        ENDDO
+
+      ELSE
+        DO JLEV=1,KFLEV-1
+          DO JROF=KSTART,KPROF
+            PTNDGWH_LAP(JROF,JLEV)=ZRG2*(PDEP(JROF,JLEV+1)-PDEP(JROF,JLEV)) &
+             & /(PREF(JROF,JLEV+1)-PREF(JROF,JLEV))
+          ENDDO
+        ENDDO
+      ENDIF
+
     ENDIF
     PTNDGWH_OTH(KSTART:KPROF,1:KFLEV-1)=0.0_JPRB
 

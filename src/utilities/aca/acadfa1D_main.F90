@@ -52,7 +52,7 @@
 !
 !     ZP00      = surface reference pressure
 !
-!     Characteristics of the aladin geometry: 
+!     Characteristics of the aladin geometry:
 !     ---------------------------------------
 !
 !     IROTEQ       : rotation parameter
@@ -81,12 +81,12 @@
 !     ISUBTR       : unpacked subtruncation
 !     CLMCA        : frame name
 !
-!     Miscellaneous tunable variables: 
+!     Miscellaneous tunable variables:
 !     --------------------------------
 !
 !     CLFILEOUT    : output file name
 !
-!     Logical unit numbers:       
+!     Logical unit numbers:
 !     ---------------------
 !
 !     IULNAM       : namelist unit number
@@ -167,7 +167,7 @@
       IULNAM = 10
       IULOUT = 11
       LLGARD = .FALSE.
-      
+
       ! not tunable aladin variables => compulsary values:
       CLMCA  = 'CADRE.STANDARD.E'
       IROTEQ = 0
@@ -212,13 +212,13 @@
       IDAY=31
       IHH= 0
       IMIN=0
-      ZLON0 = 0. 
+      ZLON0 = 0.
       ZLAT0 = 44.
       ZLON1 = 0.
       ZLAT1 = 43.
       ZLON2 = 0.
       ZLAT2 = 45.
-      ZLONR = 0. 
+      ZLONR = 0.
       ZLATR = 45.
       ! 2.2 Read namelist
 
@@ -253,7 +253,7 @@
       IDOM   = 1
       ISUBTR = 0
       INART  = 6*IFLEV+1
-      
+
       ! ---------------------------------------
       ! 3. prepare the frame of output FA file
       ! ---------------------------------------
@@ -287,15 +287,15 @@
       IKNTMP(0) = INSMAX
 
       ! 3.4 Computing zonal limit wavenumbers along meridional wavenumbers
-             
+
       ALLOCATE(IKMTMP(0:INSMAX))
       IKMTMP(0:INSMAX) = 0
-           
+
       ! 3.5 Computing resulting indexation
 
       ALLOCATE(NCPL4N(0:INSMAX))
       ALLOCATE(NESN0 (0:INSMAX))
-      
+
       NCPL4N(0:INSMAX) = 4
 
       NESN0(0) = 1
@@ -329,7 +329,7 @@
       LLIMST = .FALSE.
       INIMES = 1
       IBARP  = INART
-      
+
 !      IFACTM = 1
 !      CALL LFIFMD(IFACTM)
 
@@ -342,7 +342,7 @@
 
 
       ! 4.4 Impose no GRIB encoding (no packing)
-                                                                                
+
       INGRIG = 0
       CALL FAVEUR(IREP,IUFD,INGRIB,INBPDG,INBCSP, &
      &  ISTRON,IPUILA,IDMOPL)
@@ -364,7 +364,7 @@
 !      IDATE(2)  = 6
 !      IDATE(3)  = 21
 !      IDATE(4)  = 11
-!      IDATE(5)  = 30 
+!      IDATE(5)  = 30
 !      IDATE(6)  = 1
 !      IDATE(7)  = 0
 !      IDATE(8)  = 0
@@ -386,9 +386,9 @@
 
       CALL FANDAR(IREP,IUFD,IDATE)
       IF (IREP.NE.0) STOP
-      
+
       ! 4.4 Impose no GRIB encoding (no packing)
-          
+
 !      INGRIG = 0
 !      CALL FAVEUR(IREP,IUFD,INGRIB,INBPDG,INBCSP,
 !     &  ISTRON,IPUILA,IDMOPL)
@@ -409,7 +409,7 @@
 
       !  Preparation for GP fields
       !
-      LLCOSP = .FALSE.      
+      LLCOSP = .FALSE.
       ALLOCATE(ZOUT (IDGL))
       ZOUT(:) = 0.
 
@@ -433,25 +433,25 @@
       WRITE(6,'(A)') '--------------------'
       DO J = 1,IDGL
         WRITE(6,'(I3,1X,3F10.2)') J,ZOUT(J)
-      ENDDO     
-      !  
-      DEALLOCATE (ZOUT)  
+      ENDDO
+      !
+      DEALLOCATE (ZOUT)
 
       ! Preparation for spectral fields
 
       ALLOCATE(ZOUT (NSEFRE))
       ALLOCATE(ZFFT (IDGL)  )
-      
-      LLCOSP =.TRUE.  
+
+      LLCOSP =.TRUE.
 
       !
       ! 5.2 Spectral Surface Geopotential
-      ! 
+      !
 
       DO J = 1,IDGL
         ZFFT(J) = ZOROG*ZG
       ENDDO
-    
+
        call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
 
       WRITE(6,*)'GEOP=',ZFFT(1)
@@ -465,7 +465,7 @@
       DO J = 1,IDGL
         ZFFT(J) = ZSPT0
       ENDDO
-        
+
        call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
       WRITE(6,*)'Ps=',ZFFT(1)
       WRITE(6,*)'ZOUT=',ZOUT
@@ -473,30 +473,30 @@
 
       !
       ! 5.4 Spectral U-Wind
-      !             
+      !
       READ(10,*)
 !
       DO JLEV =1, IFLEV
-         READ(10,*) ZU 
+         READ(10,*) ZU
          DO J = 1,IDGL
             ZFFT(J) = ZU
          ENDDO
          WRITE (6,*)'JLEV UWIND',JLEV,ZFFT(1)
-    
+
         call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
-     
+
          CALL FAIENC (IREP,IUFD,'S',JLEV,'WIND.U.PHYS',ZOUT,LLCOSP)
       END DO
-        
-      ! 
+
+      !
       ! 5.5 Spectral V-Wind
       !
       READ(10,*)
 !
       DO JLEV =1, IFLEV
-             READ(10,*) ZV 
+             READ(10,*) ZV
         DO J = 1,IDGL
-           ZFFT(J)=ZV 
+           ZFFT(J)=ZV
         ENDDO
         WRITE (6,*)'JLEV VWIND',JLEV,ZFFT(1)
 
@@ -511,9 +511,9 @@
       READ(10,*)
 !
       DO JLEV =1, IFLEV
-          READ(10,*)ZT 
+          READ(10,*)ZT
         DO J = 1,IDGL
-          ZFFT(J)=ZT 
+          ZFFT(J)=ZT
         ENDDO
         WRITE(6,*)'JLEV TEMPE',JLEV,ZFFT(1)
 
@@ -529,30 +529,30 @@
       !
          DO JLEV =1, IFLEV
           ! Pressure Departure
-          !      
+          !
             DO J = 1,IDGL
                ZFFT(J) = 0.0
             ENDDO
 
            call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
-	
+
             CALL FAIENC (IREP,IUFD,'S',JLEV,'PRESS.DEPARTURE',ZOUT,LLCOSP)
-     
+
           ! Vertical divergence
           !
             DO J = 1,IDGL
                ZFFT(J) = 0.0
             ENDDO
-        
+
            call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
-   	
+
             CALL FAIENC (IREP,IUFD,'S',JLEV,'VERTIC.DIVERGENC',ZOUT,LLCOSP)
 
          END DO
       ENDIF
       ! Finish 3D-spectral data
 
-      DEALLOCATE (ZOUT) 
+      DEALLOCATE (ZOUT)
       DEALLOCATE (ZFFT)
       !
       ! 5.7 Grid point or Spectral Humidity
@@ -565,7 +565,7 @@ print*,'LSPRT=',LSPRT
 
    IF ( LSPRT ) THEN
       ! Grid point specific humidity
-      LLCOSP = .FALSE.      
+      LLCOSP = .FALSE.
       ALLOCATE(ZOUT (IDGL))
       ZOUT(:) = 0.
 
@@ -578,7 +578,7 @@ print*,'LSPRT=',LSPRT
          WRITE (6,*)' JLEV HUMI',JLEV,ZOUT(1)
          CALL FAIENC (IREP,IUFD,'S',JLEV,'HUMI.SPECIFI',ZOUT,LLCOSP)
       ENDDO
-      DEALLOCATE (ZOUT) 
+      DEALLOCATE (ZOUT)
    ELSEIF (.NOT. LSPRT) THEN
       !
       ! 5.6 Spectral Humidity
@@ -588,8 +588,8 @@ print*,'QV en spectral'
       ALLOCATE(ZOUT (NSEFRE))
       ALLOCATE(ZFFT (IDGL)  )
       ALLOCATE(ZWORK(IDGL+1))
-      
-      LLCOSP =.TRUE.  
+
+      LLCOSP =.TRUE.
 
       READ(10,*)
 !
@@ -599,15 +599,15 @@ print*,'QV en spectral'
           ZFFT(J)=ZQ
         ENDDO
         WRITE(6,*)'JLEV HUMI',JLEV,ZFFT(1)
-           
+
         call real2spec(idgl,nsefre,insmax,trigs, ifax, ZFFT, ZOUT)
 
         CALL FAIENC (IREP,IUFD,'S',JLEV,'HUMI.SPECIFI',ZOUT,LLCOSP)
       END DO
 
-      DEALLOCATE (ZOUT) 
+      DEALLOCATE (ZOUT)
       DEALLOCATE (ZFFT)
-      DEALLOCATE (ZWORK) 
+      DEALLOCATE (ZWORK)
    ENDIF
 
 !ENDIF
@@ -615,8 +615,8 @@ print*,'QV en spectral'
       !
       ! 5.8 Grid point specific cloud content
       !
-      IF(LQCGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LQCGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
          READ(10,*)
@@ -629,14 +629,14 @@ print*,'QV en spectral'
           WRITE (6,*)' JLEV QL',JLEV,ZOUT(1)
           CALL FAIENC (IREP,IUFD,'S',JLEV,'CLOUD_WATER',ZOUT,LLCOSP)
           CALL FAIENC (IREP,IUFD,'S',JLEV,'LIQUID_WATER',ZOUT,LLCOSP)
-        ENDDO 
-        DEALLOCATE (ZOUT) 
+        ENDDO
+        DEALLOCATE (ZOUT)
       ENDIF
       !
       ! 5.9 Grid point specific ice cristal content
-      ! 
+      !
       IF(LQIGRP) THEN
-         LLCOSP = .FALSE.      
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
          READ(10,*)
@@ -648,7 +648,7 @@ print*,'QV en spectral'
            ENDDO
           WRITE (6,*)' JLEV ICE_CRYSTAL',JLEV,ZOUT(1)
           CALL FAIENC (IREP,IUFD,'S',JLEV,'ICE_CRYSTAL',ZOUT,LLCOSP)
-        ENDDO  
+        ENDDO
 !
 !for LOPEZ
 !
@@ -658,14 +658,14 @@ print*,'QV en spectral'
            ENDDO
           WRITE (6,*)' JLEV SOLID_WATER',JLEV,ZOUT(1)
           CALL FAIENC (IREP,IUFD,'S',JLEV,'SOLID_WATER',ZOUT,LLCOSP)
-         ENDDO 
-         DEALLOCATE (ZOUT) 
-      ENDIF 
+         ENDDO
+         DEALLOCATE (ZOUT)
+      ENDIF
       !
       ! 5.10 Grid point specific rain content
       !
-      IF(LQRGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LQRGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
 
@@ -676,16 +676,16 @@ print*,'QV en spectral'
             WRITE (6,*)' JLEV RAIN',JLEV,ZOUT(1)
             CALL FAIENC (IREP,IUFD,'S',JLEV,'RAIN',ZOUT,LLCOSP)
          ENDDO
-         DEALLOCATE (ZOUT) 
+         DEALLOCATE (ZOUT)
       ENDIF
       !
       ! 5.11 Grid point specific snow content
       !
-      IF(LQSGRP) THEN  
-         LLCOSP = .FALSE.      
+      IF(LQSGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
-         
+
          DO JLEV=1,IFLEV
             DO J = 1,IDGL
                ZOUT(J)=0.0
@@ -693,16 +693,16 @@ print*,'QV en spectral'
             WRITE (6,*)' JLEV SNOW',JLEV,ZOUT(1)
             CALL FAIENC (IREP,IUFD,'S',JLEV,'SNOW',ZOUT,LLCOSP)
          ENDDO
-         DEALLOCATE (ZOUT) 
+         DEALLOCATE (ZOUT)
       ENDIF
       !
       ! 5.12 Grid point specific graupel content
       !
-      IF(LQGGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LQGGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
-         
+
          DO JLEV=1,IFLEV
             DO J = 1,IDGL
                ZOUT(J)=0.0
@@ -710,16 +710,16 @@ print*,'QV en spectral'
             WRITE (6,*)' JLEV GRAUPEL',JLEV,ZOUT(1)
             CALL FAIENC (IREP,IUFD,'S',JLEV,'GRAUPEL',ZOUT,LLCOSP)
          ENDDO
-         DEALLOCATE (ZOUT) 
+         DEALLOCATE (ZOUT)
       ENDIF
       !
       ! 5.13 Grid point cloud fraction
       !
-      IF(LCFGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LCFGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
-         
+
          DO JLEV=1,IFLEV
             DO J = 1,IDGL
                ZOUT(J)=0.0
@@ -732,11 +732,11 @@ print*,'QV en spectral'
       !
       ! 5.14 Grid point SRC
       !
-      IF(LSRCGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LSRCGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
-         
+
          DO JLEV=1,IFLEV
             DO J = 1,IDGL
                ZOUT(J)=0.0
@@ -747,10 +747,10 @@ print*,'QV en spectral'
          DEALLOCATE (ZOUT)
       ENDIF
       !
-      ! 7.15 Grid point TKE 
+      ! 7.15 Grid point TKE
       !
-      IF(LTKEGRP) THEN 
-         LLCOSP = .FALSE.      
+      IF(LTKEGRP) THEN
+         LLCOSP = .FALSE.
          ALLOCATE(ZOUT (IDGL))
          ZOUT(:) = 0.
          READ(10,*)
@@ -777,7 +777,7 @@ print*,'QV en spectral'
       !
       !  Preparation for GP fields
       !
-      LLCOSP = .FALSE.      
+      LLCOSP = .FALSE.
       ALLOCATE(ZOUT (IDGL))
       ZOUT(:) = 0.
       !
@@ -796,7 +796,7 @@ print*,'QV en spectral'
             ENDDO
             WRITE (6,*)YRECFM,JLEV,ZOUT(1)
             CALL FAIENC (IREP,IUFD,'S',JLEV,YRECFM,ZOUT,LLCOSP)
-         ENDDO            
+         ENDDO
       !
       ENDDO
       !
@@ -807,15 +807,15 @@ print*,'QV en spectral'
       ! ----------------------------
       !
       ! Surface fields if Arpege/Aladin physics
-      !  
+      !
       ! Champs pour le rayonnement: aerosol et ozone
       !
-      LLCOSP = .FALSE.      
+      LLCOSP = .FALSE.
       ALLOCATE(ZOUT (IDGL))
       ZOUT(:) = 0.
       DO I=1,100
          READ(10,'(A16)')CHAMP
-         IF (CHAMP.EQ.'STOP') THEN 
+         IF (CHAMP.EQ.'STOP') THEN
                  GOTO 999
          ENDIF
          READ(10,*)ZZ

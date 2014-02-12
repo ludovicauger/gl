@@ -34,11 +34,13 @@ SUBROUTINE SUEMODJK
 !     Modifications.
 !     --------------
 !        Original :    10-June-2008
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NS3D
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NS3D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSTA   , ONLY : STPRE
 USE YEMJK    , ONLY : ZALPHAK, &

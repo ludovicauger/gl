@@ -43,15 +43,17 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !        R. El Khatib  21-Apr-2011 Use emptb3 for 3D fields
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMTPHY  , ONLY : NLENGT95B,TRAJPHYS
-USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMTPHY  , ONLY : TRAJPHYS
+USE YOMIOP   , ONLY : NPCKFT95, NEXPBT95
 USE YOMSIMPHL, ONLY : LPROCLDTL
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
@@ -68,7 +70,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP95(NPROMA)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS
+INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTAGPB, IWORDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -90,7 +92,6 @@ IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER
 
-ILENB   = NLENGT95B
 IJUMP=KJUMP-1
 IF (NPCKFT95 == 1) THEN
   ISTAGPB = 1+IJUMP*KFIELDS
@@ -128,7 +129,7 @@ ENDIF
 !        1.4      SURFACE 2D FIELDS
 
 CALL EMPTB(IWORDS,PSP95(KSTA),TRAJPHYS(:,KSTEP),&
- & ILENB,ISTAGPB,NPCKFT95,NEXPBT95)  
+ & ISTAGPB,NPCKFT95,NEXPBT95)  
 
 !     ------------------------------------------------------------------
 

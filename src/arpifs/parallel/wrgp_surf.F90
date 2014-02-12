@@ -45,11 +45,10 @@ SUBROUTINE WRGP_SURF(PBUF,PGPG,KYPROC,KCOUNTW)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMMP    , ONLY : MYPROC   ,L_GATHERV_WRGP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMMP0   , ONLY : MYPROC, L_GATHERV_WRGP
 
 !     ------------------------------------------------------------------
 

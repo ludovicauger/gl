@@ -17,6 +17,9 @@
 #   15-Jun-2009 J. de Kloe move GetByteSizeDefaultInteger.F90          #
 #                          GetByteSizeInt.c and GetByteSizeLong.c from #
 #                          BUFR_install/ to support/                   #
+#   05-Sep-2011 J. de Kloe adapt clean target to take current BUFR     #
+#                          library version from ../Systemsettings      #
+#                                                                      #
 #----------------------------------------------------------------------#
 
 # remark: the @ makes the commands silent
@@ -24,6 +27,9 @@
 
 # insert the portability makeoptions file
 include      ../Makeoptions
+
+# this one includes the BUFR library version number $BUFR_VERSION
+include      ../Systemsettings
 
 # include a little file defining which support objects to use
 include ../support/Objects.txt
@@ -35,15 +41,12 @@ include ../support/Objects.txt
 all: libbufr.a
 
 libbufr.a: $(OBJECTS_SUPPORT)
-	-./make.bufr.lib
+	-./make.bufr.lib.sc
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
 
 clean:
 	@$(RM) $(RMFLAGS) libbufr.a
-	@$(RM) $(RMFLAGS) -r bufr_000310
-	@$(RM) $(RMFLAGS) -r bufr_000350
-	@$(RM) $(RMFLAGS) -r bufr_000351
-	@$(RM) $(RMFLAGS) -r bufr_000360
+	@$(RM) $(RMFLAGS) -r bufr_$(BUFR_VERSION)
 	@$(RM) $(RMFLAGS) config.linux_compiler

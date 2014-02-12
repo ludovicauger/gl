@@ -52,19 +52,16 @@ SUBROUTINE AOD_OP &
 ! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!! CHECK PERIODICALLY !!!
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : NAERO, NACTAERO, JPAERO
-USE YOMDIM, ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
-
-USE YOMCST    ,ONLY : RG
-USE YOMLUN    ,ONLY : NULERR
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
-USE YOEAERSNK ,ONLY : RRHTAB
-USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, NBIN, NTYP 
-
+USE YOMCST   , ONLY : RG
+USE YOMLUN   , ONLY : NULERR
+USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
+USE YOEAERSNK, ONLY : RRHTAB
+USE YOEAERSRC, ONLY : NMAXTAER, NTYPAER, NBIN, NTYP 
 USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF, NGEMS
 
 IMPLICIT NONE
@@ -93,7 +90,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FU
 !INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 ! IWAVL: Index for MODIS channels - based on latest su_aerop.F90
 !INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/6, 9, 11, 14, 17, 18, 19/) 
-INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (NACTAERO-1, for now) 
 INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
@@ -106,6 +102,7 @@ REAL(KIND=JPRB), ALLOCATABLE   :: ZAERF(:,:,:) ! aer mixing ratios from traj (in
 REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERTMR ! total aer mixing ratios from traj 
 REAL(KIND=JPRB), ALLOCATABLE :: ZALF(:)
 REAL(KIND=JPRB)    :: ZRHCL(KLEN,NFLEVG), ZAEREXT, ZDP
+INTEGER(KIND=JPIM) :: IIRH, IEFRH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -127,12 +124,11 @@ ENDIF
 ! Remember to put in a check for maximum IBIN allowed per aerosol type
 
 
-IACTAEROP=NACTAERO-1 ! Number of optically active aerosol species
 
-ALLOCATE(ZAERF(KLEN,NFLEVG,IACTAEROP))
-ALLOCATE(ITYPE(IACTAEROP))
-ALLOCATE(ZAERTAU(KLEN,IACTAEROP))
-ALLOCATE(ZALF(IACTAEROP))
+ALLOCATE(ZAERF(KLEN,NFLEVG,NACTAERO))
+ALLOCATE(ITYPE(NACTAERO))
+ALLOCATE(ZAERTAU(KLEN,NACTAERO))
+ALLOCATE(ZALF(NACTAERO))
 
 ZAERF(:,:,:)=0.0
 ITYPE(:)=0
@@ -152,8 +148,10 @@ IF(NAERO > 0) THEN
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
       IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210009 .OR. &
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011)  JP=5 ! SO4 
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210013) JP=7 ! Stratospheric background
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011 .OR. &
+       & YDGEMSPROF(JLEN,JF)%IGRIB == 210012)  JP=5 ! SO4 and SO2
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210013) JP=6 ! Volcanic ashes 
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210014) JP=7 ! Stratospheric background
       
       IF(JP > 0) THEN
         IAER=IAER+1
@@ -193,6 +191,9 @@ DO JK=1,NFLEVG
     ENDDO
   ENDDO
 ENDDO
+
+!-- the effective relative humidity is the low value (20%) assumed for hydrophobic component of OM
+IEFRH=3
   
 IF(KMXCOUNT ==1) IWAVLINDEX=9   ! 550nm
 
@@ -204,12 +205,11 @@ DO JJ=1,KMXCOUNT
 !     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
-   DO JAER=1,IACTAEROP  ! SO2 does not contribute to aerosol optical depth
+   DO JAER=1,NACTAERO
 
 !-- ITYP is the aerosol type 1:SeaSalt,   2:DesertDust,   3:OrganicMatter, 4: BlackCarbon,
 !                            5:Sulphates, 6:FlyingAshes
 !   IBIN is the bin index: 1-3:SS, 1-3:DD, 1:OM, 1:BC, 2:SU, 1:FA 
-!   Only one "bin" is used for sulphates (SO4) as SO2 does not contribute to the aerosol optical depth. 
 ! This indeces are defined in su_aerw.F90 
 
          ITYP=NTYP(JAER)
@@ -220,7 +220,7 @@ DO JJ=1,KMXCOUNT
           CALL ABOR1('') 
          ENDIF
          IF(ITYP /= ITYPE(JAER)) THEN
-          WRITE(NULERR,*)'AOD_OP: AEROSOL TYPE IS NOT MATCHING', ITYP
+          WRITE(NULERR,*)'AOD_OP: AEROSOL TYPE IS NOT MATCHING', ITYP, ITYPE(JAER)
           WRITE(NULERR,*) 'PROGRAM WILL STOP'
           CALL ABOR1('')
          ENDIF
@@ -231,16 +231,28 @@ DO JJ=1,KMXCOUNT
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
+      
+         IIRH=IRH(JL,JK)
+
          IF (ITYP == 1) THEN
-          ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+          ZALF(JAER)=ALF_SS(IIRH,IWAVLINDEX,IBIN)
          ELSEIF (ITYP == 2) THEN
           ZALF(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
-          ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
-         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+      !-- for bin 2 (hydrophobic), use the 20% value of the OM optical properties
+          IF (IBIN == 2) IIRH=IEFRH
+          ZALF(JAER)=ALF_OM(IIRH,IWAVLINDEX)
+         ELSEIF (ITYP == 4) THEN
           ZALF(JAER)=ALF_BC(IWAVLINDEX)
          ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
-          ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+          ZALF(JAER)=ALF_SU(IIRH,IWAVLINDEX)
+          !-- SO2 does not contribute to optical depth, only SO4 does.
+          IF (IBIN == 2) THEN
+            ZALF(JAER)=0._JPRB
+          ENDIF
+         ELSEIF (ITYP == 6) THEN ! volcanic ashes
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALF_DD(3,IWAVLINDEX)
          ENDIF
                
 ! convert units from m^2/g to m^2/kg

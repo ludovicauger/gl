@@ -21,6 +21,8 @@
 
   !-----------------------------------------
 
+  WRITE(6,*)'Cross me'
+
   ! Set up all definitions
   IF (set_trans_tab) CALL init_trans
 
@@ -45,7 +47,8 @@
         IF ( itrans(j) ) CYCLE
 
         IF (trans_tab(i)%t2v == trans_tab(j)%t2v .AND. &
-            trans_tab(i)%shortname == trans_tab(j)%shortname .AND. &
+            trans_tab(i)%pid == trans_tab(j)%pid .AND. &
+            trans_tab(i)%tri == trans_tab(j)%tri .AND. &
             trans_tab(i)%level == trans_tab(j)%level .AND. &
             trans_tab(i)%levtype == trans_tab(j)%levtype) THEN
 
@@ -55,12 +58,14 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(1X,A),1X,4(1X,I3.3),1X,A)')j,'is',  &
+               WRITE(6,'(I4,2(1X,A),1X,3(1X,I3.3),1X,A,I3.3,1X,A)')&
+               j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%t2v,                          &
-               trans_tab(j)%shortname,                          &
+               trans_tab(j)%pid,                          &
                trans_tab(j)%level,                          &
                trans_tab(j)%levtype,                          &
+               trans_tab(j)%tri,                          &
                TRIM(trans_tab(j)%txt)
    
                itrans(j) = .TRUE.
@@ -96,7 +101,8 @@
         IF ( itrans(j) ) CYCLE
 
         IF (TRIM(trans_tab(i)%full_name) == TRIM(trans_tab(j)%full_name) .AND.   &
-           trans_tab(i)%t2v == trans_tab(j)%t2v ) THEN
+            TRIM(trans_tab(i)%full_name) /= '#'                          .AND.   &
+            trans_tab(i)%t2v == trans_tab(j)%t2v) THEN
 
             IF ( i == j .AND. nfound == 0 ) THEN
 
@@ -104,12 +110,14 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(1X,A),1X,4(1X,I3.3),1X,A)')j,'is',  &
+               WRITE(6,'(I4,2(1X,A),1X,3(1X,I3.3),1X,A,I3.3,1X,A)') &
+               j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%t2v,                          &
-               trans_tab(j)%shortname,                          &
+               trans_tab(j)%pid,                          &
                trans_tab(j)%level,                          &
                trans_tab(j)%levtype,                          &
+               trans_tab(j)%tri,                          &
                TRIM(trans_tab(j)%txt)
    
                itrans(j) = .TRUE.

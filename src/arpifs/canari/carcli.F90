@@ -23,7 +23,7 @@ LOGICAL :: LLEX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 #include "sugridva.intfb.h"
 

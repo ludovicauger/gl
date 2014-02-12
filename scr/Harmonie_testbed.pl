@@ -42,7 +42,7 @@ if ( $config eq "undefined" ) {
 
 my $dtg       = 2008093018;
 my $dtgend    = 2008100100;
-my $ll        =06;
+my $ll        = 6;
 
 #
 # Find host
@@ -51,18 +51,15 @@ my $ll        =06;
 my $host;
 $host=`hostname` or $host="default";
 chomp $host; 
-# Login nodes on njord are f02n07l & f05n07l
-if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
-# Login nodes on stokes are ....
-if ( $host =~ /stokes/ ) { $host="stokes"; }
-# Login nodes on stoney are ....
-if ( $host =~ /stoney/ ) { $host="stoney"; }
+# Login nodes on fionn are ....
+if ( $host =~ /fionn/ ) { $host="fionn"; }
+# Met Éireann PCs
+if ( $host =~ /realin/ ) { $host="realin"; }
+if ( $host =~ /eddy/ ) { $host="realin"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force ecgbNN hostname to ecgb
 if ( $host =~ /ecgb/ ) { $host="ecgb"; }
-# Force svcs1 and svcs2 hostname to ve
-if ( $host =~ /svcs/ ) { $host="ve"; }
 # Force service1 and service2 hostname to vilje
 if ( $host =~ /service/ ) { $host="vilje"; }
 
@@ -87,14 +84,14 @@ my $DECOMPOSITION = '2D';
 # These will be added to any chosen configuration
 #
 
- my %host_defs = (
+my %host_defs = (
 
   'default' => {
-   'LL'             => $ll,
+   'LL_LIST'          => $ll,
    'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
-   'MAKEGRIB'       => 'yes',
+   'CONVERTFA'      => 'yes',
    'POSTP'          => 'inline',
    'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
@@ -103,6 +100,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
+   'SMSTASKMAX'     => '-1',
   },
 
   'uv2' => {
@@ -133,15 +131,22 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
    'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
-  'armoin' => {
-   'BDDIR'      => '/users/library/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
-   'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
+
+  'realin' => {
+   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB',
+   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations',
+   'JBDIR'      => '/opt/metdata/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
   },
 
-  'stokes' => {
+  'reaserve' => {
+   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB',
+   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations',
+   'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+  },
+
+  'fionn' => {
    'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
@@ -149,13 +154,6 @@ my $DECOMPOSITION = '2D';
    'OBSMONITOR' => 'no',
   },
 
-  'stoney' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
-   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
-  },
   'vilje' => {
    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
@@ -174,6 +172,20 @@ my $DECOMPOSITION = '2D';
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
+  'pc4495' => {
+   'BDDIR'      => '/disk1/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
+   'SMSTASKMAX'=> '2',
+  },
+  'pc4161' => {
+   'BDDIR'      => '/disk1/HM_const/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '/disk1/HM_const/testbed_data/38h1/observations/',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
+   'SMSTASKMAX' => '2',
+  },
  );
 
 unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
@@ -191,7 +203,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  unless ( exists $host_defs{$host}{'DTGEND'} )        { $host_defs{$host}{'DTGEND'}        = $dtgend ; } ;
  unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
  unless ( exists $host_defs{$host}{'VLEV'} )          { $host_defs{$host}{'VLEV'}          = $VLEV ; } ;
- unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
  unless ( exists $host_defs{$host}{'CLIMDIR'} )       { $host_defs{$host}{'CLIMDIR'}       = $CLIMDIR ; } ;
  unless ( exists $host_defs{$host}{'DECOMPOSITION'} ) { $host_defs{$host}{'DECOMPOSITION'} = $DECOMPOSITION ; } ;
 
@@ -208,9 +219,21 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
- $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100',
- $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200',
+ $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100';
+ $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200';
 
+ # AROME 4DVAR
+ $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_3DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'ANAATMO'}        = '4DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'TEST_11_4DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'ANASURF_MODE'}   = 'after' ;
+ $test_defs{'AROME_4DVAR'}{'JB_INTERPOL'}    = 'yes' ;
+ $test_defs{'AROME_4DVAR'}{'SURFEX_LSELECT'} = 'no' ;
+ $test_defs{'AROME_4DVAR'}{'OBSMONITOR'}     = 'plotlog' ;
+ $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
+ $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
+
+ # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
  $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_MUSC'}{'ANASURF'}    = 'none' ;
@@ -224,47 +247,49 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
+ $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
- $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_EPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
- $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2,3' ;
- $test_defs{'AROME_EPS'}{'ENSINIPERT'} = 'bnd' ;
- $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
- $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
- $test_defs{'AROME_EPS'}{'FCINT'}      = '12' ;
- $test_defs{'AROME_EPS'}{'OBSMONITOR'} = '' ;
- $test_defs{'AROME_EPS'}{'SWRITUPTIMES'} = '"06 12"' ;
- $test_defs{'AROME_EPS'}{'WRITUPTIMES'} = '"06 12"' ;
- $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'AROME_EPS'}{'BDSTRATEGY'} = 'eps_ec' ;
- $test_defs{'AROME_EPS'}{'PLAYFILE'}   = 'harmonie' ;
- $test_defs{'AROME_EPS'}{'DTG'}        = '2012061000' ;
- $test_defs{'AROME_EPS'}{'DTGEND'}     = '2012061012' ;
- $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
- $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/SURFXINI.$SURFEX_OUTPUT_FORMAT';
- $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/ELSCF${CNMEXP}ALBC@NNN@';
+ # HarmonEPS
+ $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
+ $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
+ $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
+ $test_defs{'HarmonEPS'}{'ENSINIPERT'} = 'bnd' ;
+ $test_defs{'HarmonEPS'}{'DFI'}        = 'none' ;
+ $test_defs{'HarmonEPS'}{'LL_LIST'}      = '12' ;
+ $test_defs{'HarmonEPS'}{'HH_LIST'}     = '0,12' ;
+ $test_defs{'HarmonEPS'}{'OBSMONITOR'} = 'no' ;
+ $test_defs{'HarmonEPS'}{'SWRITUPTIMES'} = '"06,12"' ;
+ $test_defs{'HarmonEPS'}{'HWRITUPTIMES'} = '"06,12"' ;
+ $test_defs{'HarmonEPS'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'HarmonEPS'}{'BDSTRATEGY'} = 'simulate_operational' ;
+ $test_defs{'HarmonEPS'}{'PLAYFILE'}   = 'harmonie' ;
+ $test_defs{'HarmonEPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
+ $test_defs{'HarmonEPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
+ $test_defs{'HarmonEPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+ $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
+ $test_defs{'HarmonEPS'}{'ALARO_VERSION'} = '0' ;
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
  $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
  $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
- $test_defs{'AROME_EPS_COMP'}{'LL'}         = '06' ;
- $test_defs{'AROME_EPS_COMP'}{'FCINT'}      = '06' ;
+ $test_defs{'AROME_EPS_COMP'}{'LL_LIST'}      = '6' ;
  $test_defs{'AROME_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
- $test_defs{'AROME_EPS_COMP'}{'SWRITUPTIMES'} = '"06"' ;
- $test_defs{'AROME_EPS_COMP'}{'WRITUPTIMES'} = '"06"' ;
- $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2012061000' ;
- $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2012061012' ;
+ $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = $test_defs{'HarmonEPS'}{'BDSTRATEGY'} ;
  $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
  $test_defs{'AROME_EPS_COMP'}{'OBDIR'}      = $obdir ;
 
- $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
- $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
-
- $test_defs{'AROME_HIRLAM_60'}{'config'}  = 'AROME' ;
- $test_defs{'AROME_HIRLAM_60'}{'VLEV'}    = 'HIRLAM_60' ;
+ $bddir=$host_defs{$host}{'BDDIR'}.'/mbr001';
+ $obdir=$host_defs{$host}{'OBDIR'}.'/mbr001';
+ $test_defs{'ALARO_EPS_COMP'}{'config'}     = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_EPS_COMP'}{'description'}= 'ALARO EPS control comparison' ;
+ $test_defs{'ALARO_EPS_COMP'}{'DFI'}        = 'none' ;
+ $test_defs{'ALARO_EPS_COMP'}{'LL_LIST'}      = '6' ;
+ $test_defs{'ALARO_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'ALARO_EPS_COMP'}{'BDSTRATEGY'} = $test_defs{'HarmonEPS'}{'BDSTRATEGY'} ;
+ $test_defs{'ALARO_EPS_COMP'}{'BDDIR'}      = $bddir ;
+ $test_defs{'ALARO_EPS_COMP'}{'OBDIR'}      = $obdir ;
 
  # AROME -> AROME_BD_ARO 
  $test_defs{'AROME_BD_ARO'}{'config'}     = 'AROME' ;
@@ -311,7 +336,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # ALARO_3DVAR -> AROME_BD_ALA
  $test_defs{'AROME_BD_ALA'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_BD_ALA'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'AROME_BD_ALA'}{'BDLIB'}      = 'ALARO_3DVAR' ;
+ $test_defs{'AROME_BD_ALA'}{'BDLIB'}      = 'ALARO' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_MODEL'} = 'ala' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_SURFEX'}= 'yes' ;
  $test_defs{'AROME_BD_ALA'}{'SURFEX_PREP'}= 'yes' ;
@@ -322,7 +347,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/alaro/' ;
- $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_'. $test_defs{'AROME_BD_ALA'}{'BDLIB'}.'/@YYYY@/@MM@/@DD@/@HH@/';
 
  # ALARO_3DVAR -> AROME_BD_ALA -> AROME_BD_AROME_ALA
  $test_defs{'AROME_BD_ALA_ARO'}{'config'}     = 'AROME' ;
@@ -335,64 +360,16 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_2WAY ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALA/@YYYY@/@MM@/@DD@/@HH@/';
 
- # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT)
- $test_defs{'AROME_3DVAR_FA'}{'config'}                           = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA'}{'SURFEX_OUTPUT_FORMAT'}             = 'fa' ;
-
- # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT + IO SERVER)
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'config'}                 = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'SURFEX_OUTPUT_FORMAT'}   = 'fa' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'IO_SERVER'}              = 'yes' ;
-
- # AROME_OI_MAIN_FA_INLINE
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'config'}                  = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANAATMO'}                 = 'blending' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF'}                 = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF_INLINE'}          = 'yes' ;
-
- # AROME_OI_MAIN_LFI_OFFLINE
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'config'}                = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANAATMO'}               = 'blending' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANASURF'}               = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}  = 'lfi' ;
-
- # AROME_OI_MAIN_LFI_INLINE
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'config'}                 = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANAATMO'}                = 'blending' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF'}                = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}   = 'lfi' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF_INLINE'}         = 'yes' ;
-
  # AROME_EKF
  $test_defs{'AROME_EKF'}{'config'}                                = 'AROME' ;
  $test_defs{'AROME_EKF'}{'ANAATMO'}                               = 'blending' ;
  $test_defs{'AROME_EKF'}{'ANASURF'}                               = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF'}{'OUTINT'}                                = '1' ;
-
- # AROME_EKF_FA_INLINE
- $test_defs{'AROME_EKF_FA_INLINE'}{'config'}                      = 'AROME' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANAATMO'}                     = 'blending' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF'}                     = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'OUTINT'}                      = '1' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF_INLINE'}              = 'yes' ;
-
- # AROME_EKF_LFI_OFFLINE
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'config'}                    = 'AROME' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANAATMO'}                   = 'blending' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANASURF'}                   = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'OUTINT'}                    = '1' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}      = 'lfi' ;
-
- # AROME_EKF_LFI_INLINE
- $test_defs{'AROME_EKF_LFI_INLINE'}{'config'}                     = 'AROME' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANAATMO'}                    = 'blending' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF'}                    = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'OUTINT'}                     = '1' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}       = 'lfi' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF_INLINE'}             = 'yes' ;
+ $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                          = '0-12:1' ;
+ $test_defs{'AROME_EKF'}{'CONVERTFA'}                             = 'yes' ;
 
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
@@ -422,9 +399,11 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'ALARO_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
+ $test_defs{'ALARO_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
+ $test_defs{'ALARO_1D'}{'IO_SERVER'}      = 'yes' ;
 
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
@@ -432,12 +411,30 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_OLD'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_OLD'}{'ANASURF'} = 'CANARI';
- $test_defs{'ALARO_OLD'}{'ANASURF_INLINE'} = 'no';
 
  $test_defs{'ALARO_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
- $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF_INLINE'} = 'no';
+
+ $test_defs{'ALARO1_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO1_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
+ $test_defs{'ALARO1_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
+ $test_defs{'ALARO1_3DVAR_OLD'}{'ALARO_VERSION'} = '1';
+
+ $test_defs{'ALARO_OLD_MUSC'}{'config'}     = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFACE'}    = 'old_surface';
+ $test_defs{'ALARO_OLD_MUSC'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'ANASURF'}    = 'none' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'PLAYFILE'}   = 'musc' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'HOST_MODEL'} = 'ala' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'DOMAIN'}     = 'MUSC' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR_OLD/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  # ALARO_EKF
  $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;
@@ -459,15 +456,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_NONE'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_NONE'}{'ANAATMO'} = 'none' ;
  $test_defs{'ALARO_NONE'}{'ANASURF'} = 'none' ;
-
- $test_defs{'ALARO_NH'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
-
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'HOST_MODEL'} = 'hir';
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'}      = 'RCRa';
 
  #
  # Set the configuration
@@ -546,7 +534,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  while ( <CI> ) {
    chomp ;
    for my $role ( sort keys %{ $test_defs{$config} } ) {
-      if ( $_ =~ /$role=/ ) {
+      if ( $_ =~ /^( ){0,}$role=/ ) {
          my @tmp = split(' #',$_) ;
          my @subcheck = split('=',$tmp[0]);
          $subcheck[0] =~ s/^\s+//;
@@ -565,11 +553,36 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # Print extra settings
  for my $role ( sort keys %{ $test_defs{$config} } ) {
    if (!defined($changed_settings{$config}{$role}) ) {
-     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" ) {
+     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" || $role eq "SMSTASKMAX" ) {
        print " Add new settings $role=$test_defs{$config}{$role} \n";
        print CO "export $role=$test_defs{$config}{$role}\n";
      } ;
    } ;
+ } ;
+
+ close CI ;
+ close CO ;
+
+ #
+ # Change the information in harmonie.pm
+ #
+ $config_input=$HM_WD."/msms/harmonie.pm";
+ $config_output="msms/harmonie.pm";
+ 
+ open CI, "< $config_input" or die "cannot open $config_input \n";
+ open CO, "> $config_output" or die "cannot open $config_output \n";
+
+ print "\n";
+ print " Input $config_input \n";
+ print " Output $config_output \n\n";
+
+ while ( <CI> ) {
+   chomp ;
+      if ( $_ =~ /TSTEP/ ) {
+         print CO "# $_\n";
+      } else {
+        print CO "$_\n";
+      }
  } ;
 
  close CI ;
@@ -662,15 +675,22 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # child experiment
  #
 
- my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR ; ";
+ my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
  if ( -s "config-sh/Harmonie" ){
-   $starter .= "config-sh/Harmonie start ";
+   $starter .= "config-sh/Harmonie start HM_REV=$HM_LIB ";
  }else{
-   $starter .= "$hm_rev/config-sh/Harmonie start ";
+   $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 " ;
+ $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
+ # Set SMSTASKMAX if wanted
+ if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
+   if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {
+     $starter .= "SMSTASKMAX=$test_defs{$config}{'SMSTASKMAX'} ";
+   }
+ }
+
  if ( $ENV{CONT_ON_FAILURE} ) { $starter .= "AUTOABORT=1 mSMS_WEBPORT=2 "; } ;
 
  print"\nStarting new experiment with:\n  $starter\n";
@@ -690,6 +710,7 @@ sub submission_host_defs{
   # Default size
   $mod_size="BIG";
   if ( $sub_domain eq "TEST_11"  || $sub_domain eq "TEST_8"      || 
+       $sub_domain eq "TEST_11_4DVAR" || 
        $sub_domain eq "TEST_2.5" || $sub_domain eq "TEST_11_BIG" || 
        $sub_domain eq "IRELAND150" || $sub_domain eq "MUSC" ) {
     $mod_size="SMALL";
@@ -739,7 +760,32 @@ sub submission_host_defs{
          },
        },
     },
-    'armoin' => {
+    'realin' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+         },
+         '2D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+         },
+         '2D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+         },
+       },
+    },
+    'reaserve' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
@@ -756,38 +802,17 @@ sub submission_host_defs{
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
-           'nprocy' =>  '4',
+           'nprocy' =>  '24',
+           'nproc_io' =>  '4',
          },
          '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
+           'nprocx' =>  '4',
+           'nprocy' =>  '6',
+           'nproc_io' =>  '4',
          },
        },
     },
-    'stoney' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },  
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },  
-       },  
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '96',
-         },  
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '12',
-         },  
-       },  
-    },
-    'stokes' => {
+    'fionn' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
@@ -865,6 +890,33 @@ sub submission_host_defs{
        },
     },
     'pc4384' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '4',
+           'nproc_io' =>  '2',
+         },
+         '2D' => {
+           'nprocx'   =>  '2',
+           'nprocy'   =>  '2',
+           'nproc_io' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '64',
+           'nproc_io' =>  '2',
+         },
+         '2D' => {
+           'nprocx'   =>  '8',
+           'nprocy'   =>  '8',
+           'nproc_io' =>  '2',
+         },
+       },
+    },
+    'pc4495' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {

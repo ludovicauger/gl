@@ -1,4 +1,4 @@
-SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
+SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
  !
  ! Adjust output area according to namelist choices
@@ -14,17 +14,24 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
                               lphys_area,input_format,     &
                               linterp_field,printlev,      &
-                              outgeo
+                              ahalf,bhalf
+ USE grib_api_list, ONLY : glist
 
  IMPLICIT NONE
 
- TYPE(geometry), INTENT(INOUT) :: ingeo,newgeo
+ INTEGER,        INTENT(IN   ) :: fid
+ TYPE(geometry), INTENT(INOUT) :: newgeo
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
  CHARACTER :: arakawa 
- REAL(KIND=jprb) :: wx,wy,west,south
+ REAL(KIND=jprb) :: wx,wy,west,south,rtmlat,rtmlon
+ TYPE(geometry), POINTER :: ingeo
+ 
+ INTEGER :: i
 
  !-----------------------------------------------
+
+ ingeo => glist(fid)%geo
 
  !
  ! Adjust input geo
@@ -48,15 +55,6 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
        !
-       ! Make sure ingeo%west < ingeo%east
-       !
-
-       IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360._jprb
-          ingeo%east = ingeo%east - 360._jprb
-       ENDIF
-
-       !
        ! Add one column at each end 
        !
 
@@ -65,9 +63,19 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
        CALL print_geo(ingeo)
 
        lwrap      = .TRUE.
-       ingeo%nlon = ingeo%nlon+2
-       ingeo%east = ingeo%east + ingeo%dlon
-       ingeo%west = ingeo%west - ingeo%dlon
+       i = 4
+       ingeo%nlon = ingeo%nlon + i
+       ingeo%east = ingeo%east + (i/2)*ingeo%dlon
+       ingeo%west = ingeo%west - (i/2)*ingeo%dlon
+
+       !
+       ! Make sure ingeo%west < ingeo%east
+       !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
+       ENDIF
 
        WRITE(6,*)'New geometry'
        CALL print_geo(ingeo)
@@ -80,7 +88,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  !
  ! Setup output geometry
  !
-
+ 
  IF ( newgeo%gridtype == '#' ) THEN
 
     ! If projection is == -1 copy geometry
@@ -131,7 +139,15 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
     CASE('regular_ll')
 
-    ! No check performed for regulat lat lon projection
+       ! Adjust lower left corner
+       IF ( istart > 1 .OR. jstart > 1 ) THEN
+          newgeo%west  = newgeo%west  + newgeo%dlon * (istart - 1)
+          newgeo%south = newgeo%south + newgeo%dlat * (jstart - 1)
+       ENDIF
+
+       ! Adjust upper right corner
+       newgeo%east  = newgeo%west  + newgeo%dlon * (newgeo%nlon - 1)
+       newgeo%north = newgeo%south + newgeo%dlat * (newgeo%nlat - 1)
 
     CASE('lambert')
 
@@ -209,58 +225,64 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
        IF ( istart > 1 .OR. jstart > 1 ) THEN
           ! Adjust lower left corner
-          outgeo%west  = outgeo%west  + outgeo%dlon * (istart - 1)
-          outgeo%south = outgeo%south + outgeo%dlat * (jstart - 1)
+          newgeo%west  = newgeo%west  + newgeo%dlon * (istart - 1)
+          newgeo%south = newgeo%south + newgeo%dlat * (jstart - 1)
        ENDIF
 
        ! Adjust upper right corner
-       outgeo%east  = outgeo%west  + outgeo%dlon * (outgeo%nlon - 1)
-       outgeo%north = outgeo%south + outgeo%dlat * (outgeo%nlat - 1)
+       newgeo%east  = newgeo%west  + newgeo%dlon * (newgeo%nlon - 1)
+       newgeo%north = newgeo%south + newgeo%dlat * (newgeo%nlat - 1)
 
-     CASE('rotated_mercator')
+     CASE('rotated_mercator','mercator')
 
       ! Adjust lower left corner
+      IF ( newgeo%gridtype == 'rotated_mercator' ) THEN
+        rtmlat = newgeo%latc
+        rtmlon = newgeo%projlon
+      ELSE
+        rtmlat = 0.0_jprb
+        rtmlon = 0.0_jprb
+      ENDIF
 
       IF ( istart > 1 .OR. jstart > 1 ) THEN
 
-        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+        CALL rtmercator(newgeo%west,newgeo%south,       &
             wx,wy,1,1,                                  &
-            newgeo%lonc,                             &
-            newgeo%latc,                             &
-            newgeo%projlon,                            &
+            newgeo%lonc,                                &
+            rtmlat,                                     &
+            rtmlon,                                     &
             1)
 
         wx = wx + newgeo%dlon*(istart-1)
         wy = wy + newgeo%dlat*(jstart-1)
 
-        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+        CALL rtmercator(newgeo%west,newgeo%south,       &
             wx,wy,1,1,                                  &
-            newgeo%lonc,                             &
-            newgeo%latc,                             &
-            newgeo%projlon,                            &
+            newgeo%lonc,                                &
+            rtmlat,                                     &
+            rtmlon,                                     &
             -1)
 
       ENDIF
 
       ! Adjust upper right corner
 
-      CALL RTMERCATOR(newgeo%west,newgeo%south,  &
-         wx,wy,1,1,                             &
-         newgeo%lonc,                        &
-         newgeo%latc,                        &
-         newgeo%projlon,                       &
+      CALL rtmercator(newgeo%west,newgeo%south,  &
+         wx,wy,1,1,                              &
+         newgeo%lonc,                            &
+         rtmlat,                                 &
+         rtmlon,                                 &
          1)
 
       wx = wx + (newgeo%nlon - 1 ) * newgeo%dlon
       wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
-
-      CALL RTMERCATOR(newgeo%east,newgeo%north,  &
-         wx,wy,1,1,                             &
-         newgeo%lonc,                        &
-         newgeo%latc,                        &
-         newgeo%projlon,                       &
+ 
+      CALL rtmercator(newgeo%east,newgeo%north,  &
+         wx,wy,1,1,                              &
+         newgeo%lonc,                            &
+         rtmlat,                                 &
+         rtmlon,                                 &
          -1)
-
 
     CASE DEFAULT
 
@@ -278,6 +300,16 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     IF ( ABS(newgeo%dlon) < 1.e-6_jprb ) newgeo%dlon    = ingeo%dlon 
     IF ( ABS(newgeo%dlat) < 1.e-6_jprb ) newgeo%dlat    = ingeo%dlat 
 
+ ENDIF
+
+ ! Store input ahal/bhalf in namelist ahalf/bhalf for output
+ IF ( newgeo%nlev == ingeo%nlev    .AND. & 
+      ASSOCIATED(glist(fid)%ahalf) .AND. &
+      ALL( ahalf < 1.e-6_jprb )    .AND. &
+      ALL( bhalf < 1.e-6_jprb )                  ) THEN
+
+   ahalf(1:newgeo%nlev+1) = glist(fid)%ahalf
+   bhalf(1:newgeo%nlev+1) = glist(fid)%bhalf
  ENDIF
 
  CALL check_geo(newgeo)
@@ -300,5 +332,9 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     ENDIF
 
  ENDIF
+
+ NULLIFY(ingeo)
+
+ RETURN
 
 END SUBROUTINE adjust_area

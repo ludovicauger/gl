@@ -119,6 +119,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2011-06: M. Jerczynski - some cleaning to meet norms
+!      2012-12: E. Bazile and E. Brun - change of soil inertia for ice Cap.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -133,7 +134,7 @@ USE YOMPHY1  , ONLY : RCTVEG   ,EA       ,EC2REF   ,GA       ,&
  & RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,WCRINC   ,&
  & WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,LIMW     ,&
  & LC1VAP   ,NTVGLA   ,NTVMER  
-USE YOMPHY   , ONLY : LSNV     ,LFGEL
+USE YOMPHY   , ONLY : LSNV     ,LFGEL    ,LGLACIERS
 USE YOMCST   , ONLY : RG       ,RTT
 
 !-----------------------------------------------------------------------
@@ -191,7 +192,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACSOL',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
-
 ZEPS=1.E-1_JPRB
 ZEPS1=1.E-5_JPRB
 ZEPW=1.E-2_JPRB
@@ -345,8 +345,16 @@ IF ( .NOT. LDHMT ) THEN
   
       ELSE
         PCG(JLON) = RCTGLA
-        PCN(JLON) = RCTGLA
-        PCT(JLON) = RCTGLA
+        IF (LGLACIERS) THEN
+           ZNEIJC = MIN(1.0_JPRB,PSNS(JLON)/WCRINC)
+           PCN(JLON) = 2.0_JPRB*SQRT( GSNC1/(PRHONS(JLON)**GSNC2) )
+           PCT(JLON) = 1.0_JPRB/&
+             & ( (1.0_JPRB-ZNEIJC) /PCG(JLON)&
+             & + ZNEIJC   /PCN(JLON))
+        ELSE
+           PCN(JLON) = RCTGLA
+           PCT(JLON) = RCTGLA
+        ENDIF
         PC1(JLON) = 0.0_JPRB
         PC2(JLON) = 0.0_JPRB
         PC3(JLON) = 0.0_JPRB

@@ -171,7 +171,7 @@ ENDIF
 ! Sum the increments
 ZLSTINC(:) = ZLST(:) - ZLSTINC(:)
 
-WRITE(*,*) 'Mean LST increments over inland water   ',SUM(ZLSTINC)/KI,KI
+WRITE(*,*) 'Mean LST increments over inland water   ',SUM(ZLSTINC)/KI
 
 ! Setting modified variables
 XTS=ZLST

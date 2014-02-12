@@ -36,18 +36,22 @@ ln -sf  ${CLIMDIR}/m$CM const.clim.000
 # Link the host forecast
 ln -sf $INFILE ICMSH${CNMEXP}INIT
 
-# Build a list of 3D fields dependent on PHYSICS
+# Build a list of 3D fields dependent on PHYSICS and availability
 # We only create extra fields at initial time
 
 CFP3DF="'TEMPERATURE','HUMI.SPECIFIQUE','WIND.U.PHYS','WIND.V.PHYS'"
+export NREQIN_GRAUPEL=0
+export NREQIN=0
 if [ $MLL -eq 0 ] ; then
  NREQIN=1
- case $PHYSICS in
-   aladin|alaro) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'" ;;
-    arome) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','GRAUPEL','TKE'" ;;
- esac
-else
- NREQIN=0
+ CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'"
+ if [ $PHYSICS == "arome" ] ; then
+   CFP3DF="$CFP3DF,'GRAUPEL','CLOUD_FRACTI'" 
+   $BINDIR/gl_grib_api -l ICMSHHARMINIT 2> /dev/null 1> foo
+   grep -q S001GRAUPEL foo && NREQIN_GRAUPEL=1
+   grep -q S001CLOUD_FRACTI foo && NREQIN_CLOUD_FRACTI=1
+   rm -f foo
+ fi
 fi
 
 
@@ -61,7 +65,7 @@ NAMELIST=$WRK/$WDIR/namelist_e927
 Get_namelist e927 $NAMELIST
 
 # Check if Q input is in gridpoint or spectral space
-if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+if [ $( $BINDIR/domain_prop_grib_api -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
    YQ_NL_LGP='.FALSE.'
    YQ_NL_LSP='.TRUE.'
    LSPRT='.FALSE.'
@@ -72,7 +76,7 @@ else
 fi
 
 # Check if input field is NH
-if [ $( $BINDIR/domain_prop -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+if [ $( $BINDIR/domain_prop_grib_api -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
    LNHDYN='.TRUE.'
 else
    LNHDYN='.FALSE.'
@@ -80,7 +84,7 @@ fi
 
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then
- export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT -f -NLEV | tail -1 )
+ export BDNLEV=$( $BINDIR/domain_prop_grib_api ICMSH${CNMEXP}INIT -f -NLEV | tail -1 )
 fi
   NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
@@ -93,9 +97,13 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/YQ_NL_LSP/${YQ_NL_LSP}/g" \
     -e "s/LSPRT=LSPRT/LSPRT=${LSPRT}/g" \
     -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
-    -e "s/NREQIN=NREQIN/NREQIN=${NREQIN}/g" \
     -e "s/NRFP3S=NRFP3S/NRFP3S=${NRFP3S}/g" \
     -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \
+    -e "s/NCONF=NCONF/NCONF=001/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=1./g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     $NAMELIST > namprov
 
 # NAMFPD NAMFPG
@@ -112,9 +120,9 @@ cat << EOF > namdim
  /
  &NAMFPG
    NFPLEV=$NLEV,
-   LFPDISTRIB=.TRUE.,
-   NFPMAX=$NSMAX_LINE, 
-   NMFPMAX=$NMSMAX_LINE, 
+   NFPDISTRIB=1,
+   NFPMAX=$NSMAX,
+   NMFPMAX=$NMSMAX,
    FPLAT0=$LAT0, 
    FPLON0=$LON0, 
 EOF
@@ -131,7 +139,7 @@ Cat_logs fort.4
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -ft0 -t1. || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 

@@ -10,7 +10,7 @@
 
 !        Explicit arguments :
 !        --------------------
-!        MSENSOR - sensor ID (as defined in ifs/module/yomtvrad.F90) (IN)
+!        MSENSOR - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
 
 !        Implicit arguments :
 !        --------------------
@@ -41,7 +41,7 @@ SUBROUTINE EMISKF_WRITE_SENSOR (MSENSOR)
 
   USE PARKIND1, ONLY: JPIM, JPRB
   USE MOD_EMISKF
-  USE YOMTVRAD, ONLY : MSENSOR_MHS, CHSENSOR
+  USE YOMSATS, ONLY : MSENSOR_MHS, CHSENSOR
 
   IMPLICIT NONE
 

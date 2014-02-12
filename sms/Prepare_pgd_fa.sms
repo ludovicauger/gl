@@ -5,9 +5,14 @@
 default.sms:  the default SMS container
 %end
 
+LNDLUXG=$NDLUXG
+LNDGUXG=$NDGUXG
+LGSIZE=$GSIZE
+LCLIMDIR=$CLIMDIR
+
 # Avoid race conditions between fa/lfi generation
 sleep 5
-Prepare_pgd fa || exit
+Prepare_pgd fa $LNDLUXG $LNDGUXG $LGSIZE $LCLIMDIR  || exit
 
 %include <end.h>
 

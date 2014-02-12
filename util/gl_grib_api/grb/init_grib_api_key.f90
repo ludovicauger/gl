@@ -5,8 +5,8 @@ SUBROUTINE init_grib_api_key(n,key)
 
  IMPLICIT NONE
  
- INTEGER,            INTENT(IN ) :: n
- TYPE(grib_api_key), INTENT(OUT) :: key(n)
+ INTEGER,            INTENT(IN   ) :: n
+ TYPE(grib_api_key), INTENT(INOUT) :: key(n)
 
  INTEGER :: i
 
@@ -14,9 +14,13 @@ SUBROUTINE init_grib_api_key(n,key)
 
  DO i=1,n
  
-  key(n) = grib_api_key('#','#','#',                               &
-                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
-                        0._jprb,0._jprb,0._jprb,0._jprb,           &
+  key(i) = grib_api_key('#','#','#','#','#', &
+                        '#','#',             &
+                        -1,-1,-1,-1,-1,      &
+                        -1,-1,-1,-1,-1,      &
+                        -1,-1,-1,-1, 0,      &
+                        0._jprb,0._jprb,     &
+                        0._jprb,0._jprb,     &
                         .TRUE.,.FALSE.)
 
  ENDDO

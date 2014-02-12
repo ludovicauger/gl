@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     29-Aug-2005               #
-#    last change: 13-Jan-2010               #
+#    last change: 19-Jul-2011               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -58,13 +62,13 @@ all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # link the 2nd executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE2).o $(OBJECTS2) $(LIBS_DIR) $(LIBS)
 
 # the 3rd executable is just a symlink to the 2nd one
 $(EXECUTABLE3): $(EXECUTABLE2)
@@ -102,7 +106,7 @@ $(OBJECTS_DIRECTBINARYIO):
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; ./Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

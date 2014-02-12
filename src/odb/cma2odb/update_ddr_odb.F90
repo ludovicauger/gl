@@ -6,7 +6,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXOTP
-USE YOMCT0B, ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMCMDDR 
 USE YOMSTDIN , ONLY : NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS
 USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD,TIME_SLOT_HHMMSS
@@ -17,13 +17,11 @@ USE odb_module
 ! P.Marguinaud : 07-Nov-2012 Fix unallocated array argument
 
 IMPLICIT NONE
-INTERFACE
 #include "setactivedb.h"
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
 #include "shuffle_rest.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM)       , intent(in) :: log_io, kandat, kantim, kpoolno, knmxupd
 character(len=*), intent(in) :: cdname_in, cdname_out
@@ -33,12 +31,10 @@ logical         , intent(in) :: LDtransform, LDddr_init, LDmake_tslotindex
 
 INTEGER(KIND=JPIM) :: numtsl, t, j
 INTEGER(KIND=JPIM) :: tsl(0:NUM_TIME_SLOTS,2)
-INTEGER(KIND=JPIM) :: info(0)
-INTEGER(KIND=JPIM) :: lenddr, iret, jpool, ipoolno, numpools, glob_numpools
+INTEGER(KIND=JPIM) :: lenddr, jpool, ipoolno, numpools, glob_numpools
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 INTEGER(KIND=JPIM) :: mypools0(0)
-character(len=128) :: retrieval_name
-REAL(KIND=JPRB) :: zddr(NLENCD1+NLENCD2), zinfo(0)
+REAL(KIND=JPRB) :: zddr(NLENCD1+NLENCD2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
@@ -98,5 +94,7 @@ enddo ! jpool=1,numpools
 deallocate(mypools)
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_DDR_ODB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE update_ddr_odb

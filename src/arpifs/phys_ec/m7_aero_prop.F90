@@ -1,7 +1,7 @@
 SUBROUTINE m7_aero_prop &
   &( KIDIA, KFDIA, KLON, KLEV, & ! ECMWF indices
   &  pxtm1       , pxtte     , & !   "   tracers
-  &  pdensaer  	 , prwet     , & 
+  &  pdensaer    , prwet     , & 
   &  PTSPHY                    &
   &)
 

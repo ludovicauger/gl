@@ -12,6 +12,11 @@ FRTNAME = mpiifort
 
 VCCNAME = mpiicc -shared-intel
 
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = mpiicpc
+
 # Native C compiler
 # -----------------
 
@@ -30,8 +35,8 @@ LIBFRT = echo INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\.//g')
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -convert big_endian -assume byterecl -traceback -fpic -openmp -openmp-threadprivate compat -fp-model precise
-VCCFLAGS = -c
+FRTFLAGS = -c -convert big_endian -assume byterecl -align array64byte -traceback -fpic -openmp -openmp-threadprivate compat -openmp-report2 -fp-model source -assume nominus0
+VCCFLAGS = -c -openmp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -56,8 +61,8 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -ip -vec-report3
-OPT_VCCFLAGS = -O2 
+OPT_FRTFLAGS = -g -O2 -finline-functions -finline-limit=500 -Winline
+OPT_VCCFLAGS = -g -O2 
 
 # Debugging compilation flag
 # --------------------------
@@ -72,7 +77,7 @@ BCD_FRTFLAGS = -check bounds
 # NaN pre-initialisation flag
 # ---------------------------
 
-NAN_FRTFLAGS = -fp-stack-check -ftrapuv -fpe0 -fp-speculation=strict -check uninit
+NAN_FRTFLAGS = -fp-stack-check -ftrapuv -fpe0 -fp-speculation=strict -check uninit -check pointers
 
 # Listing compilation flag
 # ------------------------
@@ -88,8 +93,8 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DADDRESS64
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE
+MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DGRIB_API_1
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 
@@ -101,6 +106,7 @@ GMK_FCFLAGS_MSE = -r8
 GMK_FCFLAGS_MPA = -r8
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_IFSAUX = -DHIGHRES -DBLAS
 GMK_FCFLAGS_XLA = -DBLAS
 GMK_FCFLAGS_ALGOR = -DBLAS
 GMK_CFLAGS_XRD = -DPOINTER_64
@@ -173,6 +179,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -409,3 +419,4 @@ GMK_AEOLUS_F90 = ifort
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H

@@ -1,10 +1,16 @@
       function isrcheq(n,array,inc,target)
-c     cray function isrcheq
-c     description see manual SR-2081
-c
-      integer array, target
-c
-      dimension array(1+inc*(n-1))
+!     cray function isrcheq
+!     description see manual SR-2081
+!
+      USE PARKIND1, ONLY : JPIM
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: isrcheq
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: INC
+      INTEGER(KIND=JPIM) :: ARRAY(1+inc*(n-1))
+      INTEGER(KIND=JPIM) :: TARGET
+      INTEGER :: I, J
+!
       j=1
       isrcheq=0
       if(n.le.0) return
@@ -15,5 +21,4 @@ c
  100  continue
  200  isrcheq=i
       return
-      end
-
+      endfunction isrcheq

@@ -7,11 +7,14 @@
 # Modifications:
 # 13-Feb-2006 J. de Kloe   original version
 # 18-Apr-2007 J. de Kloe   added ALLTARGETS_EE_CFI_WRAPPER_MODULE
+# 19-Jul-2011 J. de Kloe   added EELIBWRAPPERWITHPATH
 
 INC          =
 LIBS_DIR     =
 LIBS         =
 EELIBWRAPPER = 
+EELIBWRAPPERWITHPATH = 
+
 #
 # some includes to allow the makefile in the ee_cfi_wrapper_module
 # directory to switch to dummy mode (i.e. doing nothing)

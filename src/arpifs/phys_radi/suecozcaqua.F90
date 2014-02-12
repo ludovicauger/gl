@@ -76,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 #include "abor1.intfb.h"
 
-#include "fcttim.h"      
+#include "fcttim.func.h"      
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECOZCAQUA',0,ZHOOK_HANDLE)

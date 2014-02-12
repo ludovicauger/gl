@@ -43,9 +43,7 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !        KNOZPA        ...   Max. wave number at a parallel
 !        KHTYP         ...   Type of collocation grid
 !                            0 ==>   regular grid
-!                            1 ==>   reduced grid towards the poles
 !                            2 ==>   reduced grid towards the poles
-!                                    ECMWF grid
 !        KFLEV         ...   Number of vertical levels
 !        PREF          ...   Reference pressure
 !        PVALH         ...   "A" coefficients of vertical system
@@ -190,8 +188,7 @@ ALLOCATE(ZVBH(0:IMAXLEV))
 
 WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
 CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
- & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
- & ZVBH,LLGARD)  
+ & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,LLGARD)  
 
 IF (KINF == 1) THEN
   IF (INLATI > KDGEN-KDGSA+1) THEN
@@ -219,18 +216,13 @@ IF(INLOPA(1) == INLOPA(INT(INLATI/2))) THEN
   IHTYP = 0
   WRITE(KULOUT,*) 'FILE HAS REGULAR GRID '
 ELSE
-  IF(INLOPA(1) == 16) THEN
-    IHTYP = 1
-    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
-  ELSE
-    IHTYP = 2
-    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID - ECMWF '
-  ENDIF
+  IHTYP = 2
+  WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
 ENDIF
 
 !              Poles story
 
-ZMUNPOL = 1.0_JPRB - PEPS
+ZMUNPOL = 0.9999999999_JPRB
 IF(ZSINLA(1) >= ZMUNPOL) THEN
   WRITE(KULOUT,*) ' FILE CONTAINS THE POLES '
   LDFICP = .TRUE.

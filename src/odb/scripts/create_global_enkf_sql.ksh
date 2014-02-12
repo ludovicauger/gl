@@ -50,13 +50,25 @@ CREATE VIEW global_enkf_$numstr AS
     lon,
     obstype,
     codetype,
-    press,
-    biasctrl,
+    reportype,
+    varno,
+    vertco_reference_1,
+    stalt,
+    orography,
+    fg_depar,
+    an_depar  UPDATED,
+    biascorr_fg,
     biascorr,
     obs_error,
+    qc_a,
+    qc_l,
+    qc_pge  UPDATED,
     obsvalue,
-    hprior@enkf[1:$numstr],
-   FROM hdr,body,errstat,enkf[1:$numstr]
+    jacobian_peak,
+    jacobian_hpeak,
+    hprior@enkf[1:min(\$NMXENKF,$numstr)],
+   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min(\$NMXENKF,$numstr)]
+   WHERE datum_status.passive = 0
 ;
 
 EOF

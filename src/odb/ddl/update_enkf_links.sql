@@ -9,6 +9,6 @@ UPDATED;
 CREATE VIEW update_enkf_links AS
   SELECT 
      body READONLY,         // r/o (offset + length)
-     enkf[1:$NMXENKF],     // updated (offset + length)
+     ensemble,                  // updated (offset + length)
     FROM hdr
 ;

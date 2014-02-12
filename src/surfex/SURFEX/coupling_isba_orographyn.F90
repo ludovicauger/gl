@@ -41,19 +41,17 @@ USE MODD_ISBA_n, ONLY : XSSO_SLOPE, XEMIS_NAT, XTSRAD_NAT, XZS
 USE MODD_SURF_ATM, ONLY : LNOSOF, LVERTSHIFT
 !
 USE MODI_FORCING_VERT_SHIFT
-! 
+USE MODI_COUPLING_ISBA_CANOPY_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-!
-USE MODI_COUPLING_ISBA_CANOPY_n
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
 INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
@@ -74,7 +72,7 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                     
 REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
 !                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
 !                                             !
-CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
@@ -113,35 +111,31 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
-CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(SIZE(PTA))  :: ZTA    ! Temperature at forcing height above surface orography
-REAL, DIMENSION(SIZE(PTA))  :: ZPA    ! Pressure    at forcing height above surface orography
-REAL, DIMENSION(SIZE(PTA))  :: ZPS    ! Pressure    at surface orography
-REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! Humidity    at forcing height above surface orography
-REAL, DIMENSION(SIZE(PTA))  :: ZRHOA  ! Density     at forcing height above surface orography
+REAL, DIMENSION(KI)  :: ZTA    ! Temperature at forcing height above surface orography
+REAL, DIMENSION(KI)  :: ZPA    ! Pressure    at forcing height above surface orography
+REAL, DIMENSION(KI)  :: ZPS    ! Pressure    at surface orography
+REAL, DIMENSION(KI)  :: ZQA    ! Humidity    at forcing height above surface orography
+REAL, DIMENSION(KI)  :: ZRHOA  ! Density     at forcing height above surface orography
 !
 !
-REAL, DIMENSION(SIZE(PSFTH))    :: Z3D_TOT_SURF ! ratio between actual surface
+REAL, DIMENSION(KI)    :: Z3D_TOT_SURF ! ratio between actual surface
 !                                               ! and horizontal surface
-REAL, DIMENSION(SIZE(PSFTH))    :: ZSFTH   ! surface temperature flux per m2 of actual surface
-REAL, DIMENSION(SIZE(PSFTQ))    :: ZSFTQ   ! surface water vapor flux per m2 of actual surface
-REAL, DIMENSION(SIZE(PSFTS,1),SIZE(PSFTS,2)) &
-                                  :: ZSFTS   ! surface scalar flux per m2 of actual surface  
-REAL, DIMENSION(SIZE(PSFCO2))   :: ZSFCO2  ! surface CO2 flux per m2 of actual surface
-REAL, DIMENSION(SIZE(PDIR_SW,1),SIZE(PSW_BANDS))::ZDIR_SW ! incoming direct SW radiation
+REAL, DIMENSION(KI)    :: Z3D_TOT_SURF_INV
+REAL, DIMENSION(KI,KSW)::ZDIR_SW ! incoming direct SW radiation
 !                                                         ! per m2 of actual surface
-REAL, DIMENSION(SIZE(PSCA_SW,1),SIZE(PSW_BANDS))::ZSCA_SW ! incoming diffuse SW radiation
+REAL, DIMENSION(KI,KSW)::ZSCA_SW ! incoming diffuse SW radiation
 !                                                         ! per m2 of actual surface
-REAL, DIMENSION(SIZE(PLW))      :: ZLW     ! incoming LW radiation per m2 of actual surface
+REAL, DIMENSION(KI)      :: ZLW     ! incoming LW radiation per m2 of actual surface
 !
-REAL, DIMENSION(SIZE(PRAIN))    :: ZRAIN   ! liquid precipitation per m2 of actual surface
-REAL, DIMENSION(SIZE(PSNOW))    :: ZSNOW   ! solid  precipitation per m2 of actual surface
+REAL, DIMENSION(KI)    :: ZRAIN   ! liquid precipitation per m2 of actual surface
+REAL, DIMENSION(KI)    :: ZSNOW   ! solid  precipitation per m2 of actual surface
 !
-REAL, DIMENSION(SIZE(PPEQ_B_COEF))  ::  ZPEQ_B_COEF   ! 1st explicit coefficient
-REAL, DIMENSION(SIZE(PPET_B_COEF))  ::  ZPET_B_COEF   ! 2nd explicit coefficient
+REAL, DIMENSION(KI)  ::  ZPEQ_B_COEF   ! 1st explicit coefficient
+REAL, DIMENSION(KI)  ::  ZPET_B_COEF   ! 2nd explicit coefficient
 !
 INTEGER                         :: ISWB    ! number of shortwave spectral bands
 INTEGER                         :: JSWB    ! loop on shortwave spectral bands
@@ -204,8 +198,10 @@ ENDIF
 !
 IF(LNOSOF)THEN
    Z3D_TOT_SURF(:) = 1.
+   Z3D_TOT_SURF_INV(:) = 1.
 ELSE
    Z3D_TOT_SURF(:) = SQRT(1.+XSSO_SLOPE(:)**2)
+   Z3D_TOT_SURF_INV(:) = 1./Z3D_TOT_SURF(:)
 ENDIF
 !
 !
@@ -221,11 +217,11 @@ ISWB = SIZE(PSW_BANDS)
 DO JSWB=1,ISWB
 ! correcting for the slope angle (scaterred SW flux)
 !
-  ZSCA_SW(:,JSWB) =  PSCA_SW(:,JSWB) / Z3D_TOT_SURF(:)
+  ZSCA_SW(:,JSWB) =  PSCA_SW(:,JSWB) * Z3D_TOT_SURF_INV(:)
 
 ! correcting for the slope angle (scaterred SW flux)
 !
-  ZDIR_SW(:,JSWB) =  PDIR_SW(:,JSWB) / Z3D_TOT_SURF(:)
+  ZDIR_SW(:,JSWB) =  PDIR_SW(:,JSWB) * Z3D_TOT_SURF_INV(:)
 END DO
 !
 ! part of LW flux is received from the surface itself, so the outgoing flux
@@ -233,8 +229,8 @@ END DO
 !
 ! correction for LW flux.
 !
-ZLW(:) =  PLW(:)                                *     1./Z3D_TOT_SURF(:)&
-          + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-1./Z3D_TOT_SURF(:))  
+ZLW(:) =  PLW(:)                                  *     Z3D_TOT_SURF_INV(:) &
+          + XSTEFAN*XEMIS_NAT(:)*XTSRAD_NAT(:)**4 * (1.-Z3D_TOT_SURF_INV(:))  
 !
 !-------------------------------------------------------------------------------------
 !
@@ -243,24 +239,24 @@ ZLW(:) =  PLW(:)                                *     1./Z3D_TOT_SURF(:)&
 !
 ! correction for RAIN flux.
 !
-ZRAIN(:) = PRAIN(:) / Z3D_TOT_SURF(:)
+ZRAIN(:) = PRAIN(:) * Z3D_TOT_SURF_INV(:)
 !
 ! correction for SNOW flux.
 !
-ZSNOW(:) = PSNOW(:) / Z3D_TOT_SURF(:)
+ZSNOW(:) = PSNOW(:) * Z3D_TOT_SURF_INV(:)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     Call of ISBA
 !              ------------
 !
-CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                           &
+ CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                           &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
                KI, KSV, KSW,                                                                 &
                PTSUN, PZENITH, PZENITH2, PAZIM,                                              &
                PZREF, PUREF, PZS, PU, PV, ZQA, ZTA, ZRHOA, PSV, PCO2, HSV,                   &
                ZRAIN, ZSNOW, ZLW, ZDIR_SW, ZSCA_SW, PSW_BANDS, ZPS, ZPA,                     &
-               ZSFTQ, ZSFTH, ZSFTS, ZSFCO2, PSFU, PSFV,                                      &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                      &
                PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                             &
                PPEW_A_COEF, PPEW_B_COEF,                                                     &
                PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                           &
@@ -271,11 +267,11 @@ CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                
 !*      6.     Modification of turbulent energy and gaz fluxes
 !              -----------------------------------------------
 !
-PSFTH (:)  = ZSFTH (:) * Z3D_TOT_SURF(:)
-PSFTQ (:)  = ZSFTQ (:) * Z3D_TOT_SURF(:)
-PSFCO2(:)  = ZSFCO2(:) * Z3D_TOT_SURF(:)
+PSFTH (:)  = PSFTH (:) * Z3D_TOT_SURF(:)
+PSFTQ (:)  = PSFTQ (:) * Z3D_TOT_SURF(:)
+PSFCO2(:)  = PSFCO2(:) * Z3D_TOT_SURF(:)
 DO JSV=1,SIZE(PSFTS,2)
-  PSFTS(:,JSV)  = ZSFTS(:,JSV) * Z3D_TOT_SURF(:)
+  PSFTS(:,JSV)  = PSFTS(:,JSV) * Z3D_TOT_SURF(:)
 END DO
 IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',1,ZHOOK_HANDLE)
 !

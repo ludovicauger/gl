@@ -22,7 +22,7 @@ CREATE VIEW pre_thinn_robody_2 AS
          vertco_reference_1,           // r/o
          vertco_reference_2,           // r/o
          csr_pclear,                   // r/o
-  FROM   timeslot_index, index, hdr, body, errstat, radiance, radiance_body
+  FROM   timeslot_index, index, hdr, sat, radiance, body, errstat, radiance_body
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  (codetype = $atovs)

@@ -25,21 +25,13 @@ MODULE BATOR_DECODHDF5_MOD
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
-USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ
-USE YOMOBS, ONLY         : LMKCMARPL
-USE PARERSCA, ONLY       : JPANT,JPACELL ,JPACELL_HR
-USE YOMERSCA, ONLY       : XLFRMAX
 USE YOMCST, ONLY         : RPI, RA
 USE BUFR_MODULE
-USE BATOR_MODULE, ONLY   : nmxsur,&
-                         & batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
-                         & ncialt, ncilon, ncidat, zentsup, zwagon, ncietm, &
-                         & ncilat, ncirln, ncinlv, ncietm, rabso, ncilet, &
+USE BATOR_MODULE, ONLY   : batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
+                         & ncialt, ncilon, ncidat, zwagon, ncietm, &
+                         & ncilat, ncirln, ncinlv, rabso, ncilet, &
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
-                         & nabso, radians, nulout, &
-                         & bufrfileconfig 
-USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, &
-                         & BATOR_RADAR_WIND_CLEANER, VerifDate, UVCOM
+                         & nabso, radians, nulout
 USE HDF5
 !USE H5IM
 
@@ -50,12 +42,6 @@ PUBLIC :: bator_lhdf5_radar,read_hdf5_2d_integer,read_hdf5_1d_real,read_hdf5_2d_
  & read_hdf5_3d_real,read_hdf5_attribute_real,read_hdf5_attribute_int, &
  & read_hdf5_attribute_str,read_hdf5_elevationinfo
 
-!INTERFACE PrintSelect
-!  MODULE PROCEDURE Print_Satsel
-!  MODULE PROCEDURE Print_Satsid
-!  MODULE PROCEDURE Print_Satsens
-!  MODULE PROCEDURE Print_Satsurf
-!END INTERFACE PrintSelect
 
 CONTAINS
 
@@ -71,7 +57,6 @@ CONTAINS
 ! History : 
 
 !**************************************************************************************************
-!SUBROUTINE Radarv(nomfic,kobs,kw,kel,kfic,tconfig,iterr)
 SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
 
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
@@ -79,22 +64,19 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   INTEGER(KIND=jpim), INTENT(IN)    :: kfic
   CHARACTER(LEN=12),  INTENT(IN)    :: filename
   INTEGER(KIND=jpim)                :: i, j, ii, jj, nb_obs, nb_elev, dim
-  INTEGER(KIND=jpim)                :: i_elev,ifreq, i0, i1, ilw, kobs0
+  INTEGER(KIND=jpim)                :: elevnumber,i_elev,ifreq, i0, i1, ilw, kobs0
   INTEGER(KIND=jpib)                :: nray, noquant
   INTEGER(KIND=jpib)                :: kw0, nbw, iw
-  INTEGER(KIND=jpim), DIMENSION(50) :: iterr
   INTEGER(KIND=jpim)                :: iobs
   INTEGER(KIND=jpim)                :: nbin, inlv
   INTEGER(KIND=jpim)                :: iretalloc
-  LOGICAL                           :: empty    ! .FALSE. = doppler radar --> wind available
   REAL(KIND=jprb)                   :: sensitivity, radconstant
-  REAL(KIND=jprb)                   :: vlat0, vlon0, vt_dbz, vf_dbz, vt_vr, vf_vr, zlat, zlon, rae, zdoppler
+  REAL(KIND=jprb)                   :: vlat0, vlon0, zlat, zlon, rae, zdoppler
   REAL(KIND=jprb)                   :: zalt, zelev, stahgt
   REAL(KIND=jprb)                   :: zhook_handle
   REAL(KIND=jprb), DIMENSION(:,:),ALLOCATABLE :: ztent, ztwag
   REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazim, zdist
-  REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazimtmp, zdisttmp, zlattmp, zlontmp, zalttmp,dKM
-  INTEGER(KIND=jpim)                :: nbin2, iobsind, thinrange, noelev
+  INTEGER(KIND=jpim)                :: noelev, vt_dbz, vt_vr, vf_dbz, vf_vr
   REAL(KIND=jprb)                   :: dist, cosDist
   REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
   REAL(KIND=jprb)                   :: alpha_dbz, beta_dbz, alpha_vr, beta_vr
@@ -106,6 +88,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   character(len=8)                  :: scandate,startdatetmp,stopdatetmp
   character(len=6)                  :: scantime,starttimetmp,stoptimetmp
   integer(KIND=jpim)                :: wmoid
+  integer(KIND=jpim)                :: tmpxsize, tmpysize
   integer(KIND=jpim)                :: xsize, ysize, xsize1, ysize1
   integer(KIND=jpim)                :: scanstartyear,scanstartmonth,scanstartday,scanstarthour
   integer(KIND=jpim)                :: scanstartminute,scanstartsecond
@@ -117,7 +100,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   integer(KIND=jpim),allocatable    :: bufferarray_dbz(:), bufferarray_vr(:), bufferarray_qc(:)
   integer(KIND=jpim),allocatable    :: tmpdata(:,:)
   real(KIND=jprb)                   :: wavelength, beamwidth, pulsewidth, power, antennagain, radomeloss
-  real(KIND=jprb)                   :: pi, cspeed, polarisation, tmpwl
+  real(KIND=jprb)                   :: pi, cspeed, polarisation
   real(KIND=jprb)                   :: anaprop, zthreshold
   integer(KIND=jpim)                :: datasets, qualitysets, noquality, restorethresh
   integer(KIND=jpim)                :: elevindex(TREF_FICOBS(kfic)%nbsubset)
@@ -131,20 +114,18 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   WRITE(batout,*) "====>> RADAR"
 
 ! Initialtisation and parameters that will be moved to a namelist
-  iterr(:)    = 0
   ifreq       = 5                  ! 1 profil/ifreq copie dans les bases
-  thinrange   = 3                  ! For polar grid thinning. 
-                                   ! Beyond nx/thinrange all azimuth angles are kept
   reflmaxdist = 120000.            ! Maximum range from radar to accept reflectivities
   maxrefl     = 254.               ! Maximum value of refelctivity to be used
-  radvmaxdist = 160000.            ! Maximum range from radar to accept radial winds
-  radvmaxelev = 10.                ! Maximum value of elevation angle to be used for radial wind
+  radvmaxdist = 120000.            ! Maximum range from radar to accept radial winds
+  radvmaxelev = 20.                ! Maximum value of elevation angle to be used for radial wind
   zdoppler    = 0.
   zthreshold  = 0.
 
   ! Values not used?
   polarisation = 0.
   anaprop      = rabsi
+
 
   nb_obs=TREF_FICOBS(kfic)%coobs
   nb_elev=TREF_FICOBS(kfic)%nbsubset
@@ -178,6 +159,7 @@ ENDIF
 ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
 ztwag(:,:)=RABSO
 zazim(:)=RABSO
+zdist(:)=RABSI
 
 allocate(bufferarray_dbz(nb_obs))
 allocate(bufferarray_vr(nb_obs))
@@ -195,11 +177,7 @@ call read_hdf5_attribute_real(filename,"where","height",  dim, stahgt)
 call read_hdf5_attribute_str (filename,"what","date",     dim, scandate)
 call read_hdf5_attribute_str (filename,"what","time",     dim, scantime)
 call read_hdf5_attribute_str (filename,"what","source",   dim, tmpsource)
-! MDA I set these three lines here to avoid hardcoding these values for DMI radars
-!call read_hdf5_attribute_real(filename,"how","antennagain", dim, antennagain)
-! call read_hdf5_attribute_real(filename,"how","pulsewidth", dim, pulsewidth)
-!call read_hdf5_attribute_real(filename,"how","wavelength", dim, tmpwl)
-!wavelength =100.0*tmpwl
+
 ! Date and time are defined as character
 read(scandate(1:4),1110) scanstartyear 
 read(scandate(5:6),1110) scanstartmonth
@@ -211,52 +189,20 @@ read(scantime(5:6),1110) scanstartsecond
 write(*,*) 'DATE',scandate
 write(*,*) 'YEAR',scanstartyear
 
-read(tmpsource(5:9),11111) wmoid
+obsdate  = scanstartyear*10000+scanstartmonth*100+scanstartday
+obstime  = scanstarthour*10000+scanstartminute*100+scanstartsecond
+
+!read(tmpsource(5:9),11111) wmoid
+read(filename(6:10),11111) wmoid
 
 write(BATOUT,*)'vlat0   : ',vlat0
 write(BATOUT,*)'vlon0   : ',vlon0
 
 IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
-   iterr(3) = iterr(3)+1
    i_elev   = i_elev-1
    write(BATOUT,*)'Area error'
    return
 ENDIF
-
-
-
-! Trying to cope with differences in the hdf5 format temporarily!! MDA
-  SELECT CASE (wmoid)
-    CASE (12220,12331,12151,12514)
-       antennagain=45.0 ! Polish Radars lack this number at the moment! MDA 
-       pulsewidth=beamwidth ! Polish Radars lack this number at the moment! MDA
-       call read_hdf5_attribute_real(filename,"how","wavelength", dim, tmpwl)
-       wavelength =100.0*tmpwl
-    CASE (6194,6103,6173,6034,6096)
-       call read_hdf5_attribute_real(filename,"how","pulsewidth", dim, pulsewidth)
-       call read_hdf5_attribute_real(filename,"how","antennagain", dim, antennagain)
-       call read_hdf5_attribute_real(filename,"how","wavelength", dim, tmpwl)
-       wavelength =100.0*tmpwl
-    CASE (2975,2925) ! MDA in the volumedata these parameters are one level down
-       call read_hdf5_attribute_real(filename,"dataset1/how","pulsewidth", dim, pulsewidth)
-       call read_hdf5_attribute_real(filename,"dataset1/how","antgain", dim, antennagain)
-       call read_hdf5_attribute_real(filename,"dataset1/how","wavelength", dim, wavelength)
-    CASE (2606,2666,2588,2570,2600,2451,2430,2334,2200,2262,2032,2092)! MDA in the volumedata these parameters are one level down
-! Ridal: Hard coded temporarily
-!       call read_hdf5_attribute_real(filename,"dataset1/how","pulsewidth", dim, pulsewidth)
-!       call read_hdf5_attribute_real(filename,"dataset1/how","antgain", dim, antennagain)
-!       call read_hdf5_attribute_real(filename,"dataset1/how","wavelength", dim, wavelength)
-       pulsewidth  = 0.5
-       antennagain = 44.7
-       wavelength  = 5.35
-    CASE DEFAULT
-       call read_hdf5_attribute_real(filename,"how","pulsewidth", dim, pulsewidth)
-       call read_hdf5_attribute_real(filename,"how","antgain", dim, antennagain)
-       call read_hdf5_attribute_real(filename,"how","wavelength", dim, wavelength)
-  END SELECT
-
-obsdate  = scanstartyear*10000+scanstartmonth*100+scanstartday
-obstime  = scanstarthour*10000+scanstartminute*100+scanstartsecond
 
 JPXRADS = JPXRADS + 1   ! pas d'unicite - voir bator_saisieradsta
 TREF_RADAR(JPXRADS)%ident = wmoid
@@ -266,73 +212,56 @@ TREF_RADAR(JPXRADS)%lon       = vlon0
 TREF_RADAR(JPXRADS)%stalt     = stahgt-1.
 TREF_RADAR(JPXRADS)%antenht   = 1.
 
-! made a change here to set the wavelength before this piece of code!
-TREF_RADAR(JPXRADS)%beamwidth = beamwidth     ! That of the lowest elevation
-TREF_RADAR(JPXRADS)%frequency = wavelength    ! That of the lowest elevation
-
-
-
-
-! Check for multiple defined elevations.
-!  DO i = 1, i_elev - 1
-!     IF ( zelev == xelev(i) ) THEN
-!       i_elev = i_elev - 1
-!       WRITE(batout,*) '*** ELEVATION ',xelev(i),' already processed. Go to the next one'
-!       goto 100
-!     ENDIF
-!  ENDDO
-!  xelev(i_elev)=zelev
-
 
 ! Temporarily set the radar sensibility. This is different for each radar
 ! and can change when the radar is calibrated. Values are valid for 2011.
-! This should be included in the HDF5 ODIM files
-if (wmoid .eq. 2606) sensitivity = -114.
-if (wmoid .eq. 2451) sensitivity = -115.
-if (wmoid .eq. 2588) sensitivity = -116.
-if (wmoid .eq. 2334) sensitivity = -117.
-if (wmoid .eq. 2666) sensitivity = -118.
-if (wmoid .eq. 2032) sensitivity = -116.
-if (wmoid .eq. 2430) sensitivity = -118.
-if (wmoid .eq. 2092) sensitivity = -118.
-if (wmoid .eq. 2262) sensitivity = -118.
-if (wmoid .eq. 2200) sensitivity = -118.
-if (wmoid .eq. 2600) sensitivity = -117.
-if (wmoid .eq. 2570) sensitivity = -118.
+! Left here not to get lost...
+!if (wmoid .eq. 2606) sensitivity = -114.
+!if (wmoid .eq. 2451) sensitivity = -115.
+!if (wmoid .eq. 2588) sensitivity = -116.
+!if (wmoid .eq. 2334) sensitivity = -117.
+!if (wmoid .eq. 2666) sensitivity = -118.
+!if (wmoid .eq. 2032) sensitivity = -116.
+!if (wmoid .eq. 2430) sensitivity = -118.
+!if (wmoid .eq. 2092) sensitivity = -118.
+!if (wmoid .eq. 2262) sensitivity = -118.
+!if (wmoid .eq. 2200) sensitivity = -118.
+!if (wmoid .eq. 2600) sensitivity = -117.
+!if (wmoid .eq. 2570) sensitivity = -118.
 
-! DK radars temporarily set by MDA
-if (wmoid .eq. 6194) sensitivity = -108. ! Bornholm
-if (wmoid .eq. 6103) sensitivity = -108. ! Virring
-if (wmoid .eq. 6173) sensitivity = -108. ! Stendel
-if (wmoid .eq. 6034) sensitivity = -108. ! Sindal
-if (wmoid .eq. 6096) sensitivity = -108. ! Rømø
 
-! PL radars temporarily set by MDA Should be done properly!
-if (wmoid .eq. 12514) sensitivity = -108. ! plram
-if (wmoid .eq. 12151) sensitivity = -108. ! plgda
-if (wmoid .eq. 12331) sensitivity = -108. ! plpoz
-if (wmoid .eq. 12220) sensitivity = -108. ! plswi
-
-! FI radars temporarily set by MDA Should be done properly!
-if (wmoid .eq. 2975) sensitivity = -108. ! plram
-if (wmoid .eq. 2925) sensitivity = -108. ! plgda
-
-! Calculate the radar constant. Should also be included in the data files.
-! Values hardcoded for Swedish radars
 pi           = 4.*atan(1.)
 cspeed       = 3.0*1E8
 power        = 250.
-!antennagain  = 44.7 ! MDA commented this out
 radomeloss   = 1.
-!pulsewidth   = 0.5  ! MDA commented this out
-!wavelength   = 5.35 ! MDA commented this out
 
-radconstant = 10*log10((2.025*2**14*log(2.)*wavelength**2)/ &
- & (pi**5*1E-23*cspeed*power*beamwidth**2*pulsewidth*0.93)) &
- & -2*antennagain+2*radomeloss
+! Before we start, get the largest number och bins (x-direction)
+! ---------------------------------------------------------------
+datasets     = 0
+qualitysets  = 0
+xsize1       = 0
+ysize1       = 0
+tmpxsize     = 0
+tmpysize     = 0
 
+! Get information about number of elevations in the file
+call read_hdf5_elevationinfo(filename,"/",datasets,qualitysets)
 
-write(*,*) 'CONSTANT ', wmoid, radconstant, wavelength,beamwidth,pulsewidth
+! Get the largest number of bins and rays
+do elevnumber=1,datasets
+   if(elevnumber .lt. 10) then
+      write(elevnamewhere,1114) elevnumber
+   else
+      write(elevnamewhere,1124) elevnumber
+   end if
+
+   call read_hdf5_attribute_int(filename,elevnamewhere,"nbins", 1, tmpxsize)
+   call read_hdf5_attribute_int(filename,elevnamewhere,"nrays", 1, tmpysize)
+
+   if(tmpxsize > xsize1) xsize1=tmpxsize
+   if(tmpysize > ysize1) ysize1=tmpysize
+enddo
+
 
 
 ! Make sure the elevation angles are read in order. Lowest first.
@@ -370,6 +299,18 @@ do ii=1,nb_elev
    enddo
 enddo
 
+! Read once for the first elevation. For all others further down.
+if(elevindex(1) .lt. 10) then
+   write(elevnamehow,1112) elevindex(1)
+else
+   write(elevnamehow,1122) elevindex(1)
+end if
+call read_hdf5_attribute_real(filename,elevnamehow,"wavelength", dim, wavelength)
+
+TREF_RADAR(JPXRADS)%beamwidth = beamwidth     
+TREF_RADAR(JPXRADS)%frequency = wavelength    ! That of the lowest elevation
+
+
 
 do noelev=1,nb_elev
    i_elev = elevindex(noelev)
@@ -400,26 +341,32 @@ do noelev=1,nb_elev
    write(*,*) 'SETS ',datasets,qualitysets
 
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"elangle", dim, zelev)
+   write(*,*) 'xsize 1: ',xsize, ysize, xsize1, ysize1
    call read_hdf5_attribute_int (filename,trim(elevnamewhere),"nbins", dim, xsize)
    call read_hdf5_attribute_int (filename,trim(elevnamewhere),"nrays", dim, ysize)
+   write(*,*) 'xsize 2: ',xsize, ysize, xsize1, ysize1
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"rscale", dim, xscale)
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"rstart", dim, ystart)
 
-  SELECT CASE (wmoid)
-    CASE (12220,12331,12151,12514,2975,2925) ! Polish and Finnish data
-     call read_hdf5_attribute_real(filename,trim(elevnamehow),"NI", dim, unambigvelo)
-!   CASE DEFAULT
-!    write(*,*) 'Not Polish'
-  END SELECT
    
+   ! For calculation of the radar constant
+   call read_hdf5_attribute_real(filename,trim(elevnamehow),"pulsewidth", dim, pulsewidth)
+   call read_hdf5_attribute_real(filename,trim(elevnamehow),"wavelength", dim, wavelength)
+   call read_hdf5_attribute_real(filename,trim(elevnamehow),"antgain", dim, antennagain)
+   call read_hdf5_attribute_real(filename,trim(elevnamehow),"sensitivity", dim, sensitivity)
+!   call read_hdf5_attribute_real(filename,trim(elevnamehow),"beamwidth", dim, beamwidth)
+
+   radconstant = 10*log10((2.025*2**14*log(2.)*wavelength**2)/ &
+    & (pi**5*1E-23*cspeed*power*beamwidth**2*pulsewidth*0.93)) &
+    & -2*antennagain+2*radomeloss
+
+   write(*,*) 'CONSTANT ', wmoid, radconstant, wavelength,beamwidth,pulsewidth
+
    call read_hdf5_attribute_str (filename,trim(elevnamewhat),"startdate", dim, startdatetmp)
    call read_hdf5_attribute_str (filename,trim(elevnamewhat),"starttime", dim, starttimetmp)
    call read_hdf5_attribute_str (filename,trim(elevnamewhat),"enddate",  dim, stopdatetmp)
    call read_hdf5_attribute_str (filename,trim(elevnamewhat),"endtime",  dim, stoptimetmp)
-   ! For calculation of the radar constant ALL DONE ABOVE! MDA
-!   call read_hdf5_attribute_real(filename,trim(elevnamehow),"pulsewidth", dim, pulsewidth)
-!   call read_hdf5_attribute_real(filename,trim(elevnamehow),"wavelength", dim, wavelength)
-!   call read_hdf5_attribute_real(filename,trim(elevnamehow),"beamwidth", dim, beamwidth)
+
 
    ! Convert time to epochs
    ! Date and time are defined as character
@@ -448,22 +395,25 @@ do noelev=1,nb_elev
       write(batout,*) 'OBSTIME :',obsdate,obstime
 !   endif
 
+! Now taken care of at the very start!!
    ! Let the size of the lowest elevation define the grid
-   if(noelev == 1) then
-      xsize1  = xsize
-      ysize1  = ysize
-      xscale1 = xscale
-   endif
+!   if(noelev == 1) then
+!      xsize1  = xsize
+!      ysize1  = ysize
+!      xscale1 = xscale
+!      xsize1  = 40
+!      ysize1  = 120
+!      xscale1 = 6000
+!   endif
 
    WRITE(batout,*) '  '
-   WRITE(batout,*) '**** ELEVATION :  ', zelev, xsize, ysize, xsize1, ysize1
+   WRITE(batout,*) '**** ELEVATION :  ', zelev, xsize, ysize, xsize1, ysize1, xscale
 
    ! Initialize the buffer arrays in case the in files only 
    ! contains one parameter
-   bufferarray_dbz = RABSO
-   bufferarray_vr  = RABSO
+   bufferarray_dbz = -1
+   bufferarray_vr  = -1
    bufferarray_qc  = 1
-   iobsind         = 0
 
    ! Read the quantity specific parameters and data
    ! -----------------------------------------------
@@ -552,6 +502,9 @@ do noelev=1,nb_elev
 
    ! Read the quality information and translate inot MF-flag values
    ! ---------------------------------------------------------------
+   if (allocated(tmpdata)) deallocate(tmpdata)
+   allocate(tmpdata(xsize,ysize))
+
    ! Assuming less than 10 quality indecies
    if(qualitysets > 0) then
       do noquality=1,qualitysets
@@ -562,6 +515,7 @@ do noelev=1,nb_elev
             write(groupname,1145) i_elev,noquality
             write(groupnamehow,1146) i_elev,noquality
          endif
+
 
         ! Currently we assumue that all the information we need (all flags) 
         ! are collected in quality index 1
@@ -618,8 +572,9 @@ do noelev=1,nb_elev
 
    do nray=1,ysize
       do nbin=1,xsize
-         iobs=iobs+1 ; inlv=0
-         
+!         iobs=iobs+1 ; inlv=0
+         iobs=nbin+(nray-1)*xsize1 ; inlv=0   
+
          ! For the lowest elevation
          IF (noelev == 1) THEN
             zazim(iobs) = nray * 360./ysize *RPI/180.  ! Azimuth in rad
@@ -637,8 +592,8 @@ do noelev=1,nb_elev
             ztent(iobs,NCIRFL)= 11111
             ztent(iobs,NCIOCH)= 2
             ztent(iobs,NCIALT)= stahgt        ! Station height
-!            ztent(iobs,NCIDAT)= obsdate       ! Observation date
-!            ztent(iobs,NCIETM)= obstime       ! Observation time
+            ztent(iobs,NCIDAT)= obsdate       ! Observation date
+            ztent(iobs,NCIETM)= obstime       ! Observation time
 !            ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
         
             zdist(iobs) = zdist(iobs)**2      ! To be consistent with later use
@@ -650,177 +605,86 @@ do noelev=1,nb_elev
             ztwag(i0:i1,11)= anaprop              ! anaprop
         
          ELSE
-            ! For all other elevations
-            ! Check if the same scan strategy is used (xscale). If not interpolation to 
-            ! the lat and lon for the lowest elevation is made.
+            ! For all other elevations, only the altitude changes.
+	    ! The data is set incase it is missing for the lowest elevation
 
-!Ridal: Temporary fix for missing dat for some of the elevations
-            if (obsdate > 0) then
-               ztent(iobs,NCIDAT)= obsdate       ! Observation date
-               ztent(iobs,NCIETM)= obstime       ! Observation time
-            endif
+            ztent(iobs,NCIDAT)= obsdate       ! Observation date
+            ztent(iobs,NCIETM)= obstime       ! Observation time
 
-            IF (xscale /= xscale1) THEN
-               if (allocated(zdisttmp)) deallocate(zdisttmp)
-               if (allocated(zazimtmp)) deallocate(zazimtmp)
-               if (allocated(zlattmp)) deallocate(zlattmp)
-               if (allocated(zlontmp)) deallocate(zlontmp)
-               if (allocated(zalttmp)) deallocate(zalttmp)
-               if (allocated(dKM)) deallocate(dKM)
-               
-               allocate (zdisttmp(xsize),zazimtmp(xsize),zlattmp(xsize),zlontmp(xsize),zalttmp(xsize),dKM(xsize))
-               
-               DO nbin2=1,xsize
-                  zdisttmp(nbin2) = nbin2 * xscale * cos(zelev*RPI/180)
-                  zalttmp(nbin2)  = RA + zdisttmp(nbin2) * sin(zelev*RADIANS) + (zdisttmp(nbin2)**2)/2./rae
-                  
-                  zlattmp(nbin2) = asin(sin(vlat0*RADIANS) * cos(zdisttmp(nbin2)/zalttmp(nbin2)) + &
-                       &           cos(vlat0*RADIANS)*sin(zdisttmp(nbin2)/zalttmp(nbin2))*cos(zazim(iobs)))/RADIANS
-                  zlontmp(nbin2) = vlon0 + atan2(sin(zazim(iobs))*sin(zdisttmp(nbin2)/zalttmp(nbin2))*cos(vlat0*RADIANS), &
-                       &           cos(zdisttmp(nbin2)/zalttmp(nbin2))-sin(vlat0*RADIANS)*sin(zlattmp(nbin2)*RADIANS))/RADIANS
-                  
-                  ! Calculate the distance between the observation at lowest elevation and the current
-                  ! and choose the closest one
-                  cosDist = sin(ztent(iobs,NCILAT)*RPI/180) * sin(zlattmp(nbin2)*RPI/180) + &
-                       &    cos(ztent(iobs,NCILAT)*RPI/180) * cos(zlattmp(nbin2)*RPI/180) * &
-                       &    cos((zlontmp(nbin2)-ztent(iobs,NCILON))*RPI/180);
-                  dist=acos(cosDist);
-                  dKM(nbin2) = dist*zalttmp(nbin2);
-                  
-!                  WRITE(batout,*) 'dKM  : ',dKM(nbin2),ztent(iobs,NCILAT),zlattmp(nbin2),ztent(iobs,NCILON),zlontmp(nbin2)
-                  IF (nbin2 > 1) THEN 
-                     IF (dKM(nbin2) > dKM(nbin2-1) .and. dKM(nbin2-1) < xscale) THEN
-                        iobsind = nbin2-1+(nray-1)*xsize1
-                        zalt = zalttmp(nbin2-1)
-!                        if (iobs==1 .and. nray==1) WRITE(batout,*) 'IOBS5 : ',dKM(nbin2-1),zdisttmp(nbin2-1)
-!                        if (iobs==50 .and. nray==1) WRITE(batout,*) 'IOBS50: ',dKM(nbin2-1),zdisttmp(nbin2-1)
-                        exit
-                     ELSEIF (nbin2 == xsize .and. dKM(nbin2) < xscale) THEN   ! If the last one is the closest
-                        iobsind = nbin2+(nray-1)*xsize1
-                        zalt = zalttmp(nbin2)
-                     ELSE
-                        iobsind = -9    ! Means that the lowest level observation is beyond the range of the higher elevations
-                     ENDIF
-                  ENDIF
-               ENDDO
-!               WRITE(batout,*) 'IOBSIND: ',iobsind,dKM(iobsind)
-            ELSE
-               zalt = RA + sqrt(zdist(iobs)) * sin(zelev*RADIANS) + (zdist(iobs))/2./rae ! alt. du centre Terre
-            ENDIF
+            zalt = RA + sqrt(zdist(iobs)) * sin(zelev*RADIANS) + (zdist(iobs))/2./rae ! alt. du centre Terre
          ENDIF
      
 
-         IF (xscale1 == xscale) THEN
-            vt_dbz = bufferarray_dbz(iobs)
-            vt_vr  = bufferarray_vr(iobs)
-            vf_dbz = bufferarray_qc(iobs)
-            vf_vr  = bufferarray_qc(iobs)
-         ELSEIF (xscale1 /= xscale .and. iobsind > 0) THEN
-            vt_dbz = bufferarray_dbz(iobsind)
-            vt_vr  = bufferarray_vr(iobsind)
-            vf_dbz = bufferarray_qc(iobsind)
-            vf_vr  = bufferarray_qc(iobsind)
-         ELSE
-            vt_dbz=RABSO
-            vt_vr=RABSO
-         ENDIF
+         vt_dbz = bufferarray_dbz(iobs)
+         vt_vr  = bufferarray_vr(iobs)
+         vf_dbz = bufferarray_qc(iobs)
+         vf_vr  = bufferarray_qc(iobs)
 
-!         write(batout,*) 'IOBSIND : ',iobs,iobsind,vt_vr
 
 ! Reflectivity
-!         zthreshold = sensitivity - radconstant + 40 +20.0*log10(sqrt(zdist(iobs))/1000.)
+!         zthreshold = sensitivity - radconstant + 20.0*log10(sqrt(zdist(iobs))/1000.)
 
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 1
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
-              &   (vt_dbz /= RABSO) .and.             &
-              &   (vt_dbz /= nodata_dbz) .and.        &
-              &   ((vf_dbz < 1.).or.(vf_dbz > 6.)))then
+              &   (vt_dbz /= -1) .and.             &
+              &   (float(vt_dbz) /= nodata_dbz) .and.        &
+              &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             inlv=inlv+1
-            ztwag(iw,4) = vt_dbz*alpha_dbz + beta_dbz
-         endif
-         ztwag(iw,8) = vf_dbz
+            ztwag(iw,4) = float(vt_dbz)*alpha_dbz + beta_dbz
+!         endif
+           ztwag(iw,8) = float(vf_dbz)
          ztwag(iw,1) = 192
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
          ztwag(iw,12)= elevation_time
+	 endif
 
 ! Add a relative humidity wagon for each reflectivity obs
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 2
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
-              &   (vt_dbz /= RABSO) .and.             &
-              &   (vt_dbz /= nodata_dbz) .and.        &
-              &   ((vf_dbz < 1.).or.(vf_dbz > 6.)))then
+              &   (vt_dbz /= -1) .and.             &
+              &   (float(vt_dbz) /= nodata_dbz) .and.        &
+              &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             ztwag(iw,4) = 0.
             inlv = inlv + 1
-         endif
+!         endif
          ztwag(iw,1) = 29
          ztwag(iw,2) = zelev                             ! elevation du point
          ztwag(iw,3) = 100000
-         ztwag(iw,8) = vf_dbz
+         ztwag(iw,8) = float(vf_dbz)
          ztwag(iw,12)= elevation_time
+	 endif
 
 ! Radial wind
          iw = 3 * ((noelev-1) + nb_elev * (iobs-1)) + 3
 
          IF (nint(zdoppler) == 1 .and.                    &
-              &  (vt_vr /= RABSO) .and.                   &
-              &  (vt_vr /= nodata_vr) .and.               &
-              &  (vt_vr /= undetect_vr) .and.             &
-              &  ((vf_vr < 1.) .or. (vf_vr > 6.)) .and.     &
+              &  (vt_vr /= -1) .and.                      &
+              &  (float(vt_vr) /= nodata_vr) .and.               &
+              &  (float(vt_vr) /= undetect_vr) .and.             &
+              &  (vf_dbz == 8) .and.     &
               &  (sqrt(zdist(iobs)) <= radvmaxdist) .and. &
               &  (zelev <= radvmaxelev)) THEN
 
-            ztwag(iw,4) = -(vt_vr*alpha_vr + beta_vr) 
+
+            ztwag(iw,4) = -(float(vt_vr)*alpha_vr + beta_vr) 
 !           write(batout,*) 'ztwag(iw,4)= ',ztwag(iw,4), vt_vr, alpha_vr, beta_vr
 !             if(iobs == 50) write(batout,*) 'WINDOBS : ',vt,vt*windgain + windoffset
             inlv=inlv+1
-         ENDIF
-         ztwag(iw,8) = vf_vr
+!         ENDIF
+           ztwag(iw,8) = float(vf_vr)
          ztwag(iw,1) = 195
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
          ztwag(iw,12)= elevation_time
+	 endif 
 
          ztent(iobs,NCINLV)=ztent(iobs,NCINLV)+inlv
 
       enddo ! nbin
    enddo ! nray
-
-
-!* Spatial Filtering of DOW
-!---------------------------
-  IF (nint(zdoppler) == 1 ) THEN
-     WRITE(batout,*) 'Before cleaner',nb_obs,NCILET,nbw,ilw,noelev,nb_elev,xsize1,ysize1
-     call bator_radar_wind_cleaner('DOPW',ztent,ztwag,nbw,ilw,noelev,nb_elev,xsize1,ysize1,.TRUE.,empty) ! initialiser empty
-     IF (.not.empty) THEN
-        call bator_filter_radar('DOPW',ztent,ztwag,nbw,ilw,noelev,nb_elev,xsize1,ysize1)
-        call bator_radar_wind_cleaner('DOPW',ztent,ztwag,nbw,ilw,noelev,nb_elev,xsize1,ysize1,.FALSE.,empty)
-     ELSE
-        WRITE(batout,*) 'Wind data not avalaible. ELEVATION REJECTED'
-     ENDIF
-  ENDIF
-! WRITE(batout,*) 'After cleaner'
-
-!* Sub-sampling of every radar data
-!-----------------------------------
-  DO j=1,ysize1
-     DO i=1,xsize1/thinrange
-        iobs=i + (j-1)*xsize1
-        IF ((mod(j,ifreq) /= 0).or.(mod(i,ifreq) /= 0))THEN
-           ztent(iobs,NCINLV) = 0
-        ENDIF
-     ENDDO
-  ENDDO
-  DO j=1,ysize1
-     DO i=xsize1/thinrange+1,xsize1
-        iobs=i + (j-1)*xsize1
-        IF ((mod(i,ifreq) /= 0))THEN
-           ztent(iobs,NCINLV) = 0
-        ENDIF
-     ENDDO
-  ENDDO
 
 
 enddo  ! Next elevation
@@ -861,14 +725,19 @@ WRITE(batout,*) "nbre d'obs             = ",kobs-kobs0
 WRITE(batout,*) "nbre d'obs total       = ",kobs
 WRITE(batout,*) "nbre de radars total   = ",JPXRADS
 
-IF (allocated(ztent)) deallocate (ztent)
-IF (allocated(ztwag)) deallocate (ztwag)
+
+! Deallocate arrays
+if (allocated(ztent)) deallocate (ztent)
+if (allocated(ztwag)) deallocate (ztwag)
+!if (allocated(zdist)) deallocate(zdist)
+!if (allocated(zazim)) deallocate(zazim)
+!if (allocated(bufferarray_dbz)) deallocate(bufferarray_dbz)
+!if (allocated(bufferarray_vr)) deallocate(bufferarray_vr)
+!if (allocated(bufferarray_qc)) deallocate(bufferarray_qc)
+!if (allocated(tmpdata)) deallocate(tmpdata)
+
 
 WRITE(batout,*)
-IF(iterr(2)>0) WRITE(batout,'(a34,i8,"\n")') 'nombre pixels non conforme : ',iterr(2)
-IF(iterr(1)>0) WRITE(batout,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
-IF(iterr(3)>0) WRITE(batout,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
-IF(iterr(4)>0) WRITE(batout,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
 
 IF (lhook) CALL Dr_Hook('RADAR',1,zhook_handle)
 
@@ -902,6 +771,7 @@ RETURN
 1146 format('dataset',i2.0,'/quality',i1.0,'/how')
 
 11111 format(i5)
+11112 format(a)
 
 
 END SUBROUTINE bator_lhdf5_radar
@@ -913,7 +783,8 @@ subroutine read_hdf5_2d_integer(filename,groupname,dsetname,nlons,nlats,datafiel
 
   implicit none
 
-  integer          :: nlats,nlons,error
+  integer          :: error
+  integer          :: nlats,nlons
   character(len=*) :: filename
   character(len=*) :: groupname
   character(len=*) :: dsetname 
@@ -1102,7 +973,8 @@ subroutine read_hdf5_2d_real(filename,groupname,dsetname,nlons,nlats,datafield)
 
   implicit none
 
-  integer          :: nlats,nlons,error
+  integer          :: error
+  integer          :: nlats,nlons
   character(len=*) :: filename
   character(len=*) :: groupname
   character(len=*) :: dsetname
@@ -1239,8 +1111,9 @@ subroutine read_hdf5_attribute_real(filename,groupname,attrname,dim,datafield)
 
 
   real(KIND=jprb) :: datafield 
-! real :: datafield1 
+!  real :: datafield1 
 
+  ddims(1)=1
 
   ! Initialize FORTRAN predefined datatypes 
   CALL h5open_f (error) 
@@ -1284,13 +1157,15 @@ subroutine read_hdf5_attribute_int(filename,groupname,attrname,dim,datafield)
   INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
-  INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes 
+  INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes
+!  INTEGER :: ddims    ! Data dimension sizes 
 !  INTEGER(HSIZE_T), DIMENSION(2) :: dmaxdims ! Max. data dimension sizes
 
 !  integer, dimension(dim) :: datafield 
-  integer(KIND=jpim) :: datafield 
+  integer :: datafield 
 
-
+  ddims(1)=1
+  
   ! Initialize FORTRAN predefined datatypes 
   CALL h5open_f (error) 
 
@@ -1302,9 +1177,11 @@ subroutine read_hdf5_attribute_int(filename,groupname,attrname,dim,datafield)
   CALL H5Aget_type_f(attr_id,type_id,error)
 
   ! Read the attribute
-  CALL h5aread_f (attr_id, type_id, datafield, ddims, error) !Dahlbom Use probed value instead of hardcoding
-! CALL h5aread_f (attr_id, H5T_NATIVE_INTEGER, datafield, ddims, error)
+!  CALL h5aread_f (attr_id, type_id, datafield, ddims, error) 
+  CALL h5aread_f (attr_id, H5T_NATIVE_INTEGER, datafield, ddims, error)
 
+!  datafild=40
+!  write(batout,*) 'ATTR_INT : ',ddims, datafield
 
 end subroutine read_hdf5_attribute_int
 
@@ -1372,7 +1249,7 @@ subroutine read_hdf5_elevationinfo(filename,groupname,sets,qualitysets)
   character(len=20) :: objname
   character(len=4)  :: namecheck
   integer(HID_T)    :: nmembers,idx, obj_type
-  integer(HID_T)    :: sets, qualitysets
+  integer(HID_T)    :: sets, qualitysets, datano, qualityno
 
 
   ! Initialize FORTRAN predefined datatypes 

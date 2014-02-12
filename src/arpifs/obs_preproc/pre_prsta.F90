@@ -35,14 +35,15 @@ SUBROUTINE PRE_PRSTA(KLEN)
 
 !     Author.
 !     -------
-!      Heikki Jarvinen *ECMWF*
+!        Heikki Jarvinen *ECMWF*
 !      Original : 95-03-15
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      A.Geer        25-Nov-2010 Screening summary in JO table 
-!      A.Geer        11-Mar-2011 Screening summary now threadsafe
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Geer        25-Nov-2010 Screening summary in JO table 
+!        A.Geer        11-Mar-2011 Screening summary now threadsafe
+!        A.Geer        03-Jan-2012 New ALLSKY obstype
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,12 +57,12 @@ USE YOMSCREE , ONLY :    NRDBRR   ,NRDBRD   ,&
  & NDEPNE     
 USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : MSQBYCTP, NSATEM, NSATOB, NLIMB 
+USE YOMCOCTP , ONLY : MSQBYCTP, NSATEM, NSATOB, NLIMB, NALLSKY
 USE YOMCOSJO , ONLY : JOT
 USE YOMOBSET_THSAFE, ONLY : OBSET
 USE YOMDB
 USE MPL_MODULE
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK, OML_MY_THREAD
+USE OML_MOD, ONLY : OML_MY_THREAD !! ,OML_SET_LOCK, OML_UNSET_LOCK
 
 IMPLICIT NONE
 
@@ -81,7 +82,7 @@ INTEGER(KIND=JPIM) :: &
     &   I_NDEPNE (SIZE(NDEPNE ,DIM=1),SIZE(NDEPNE ,DIM=2)), &
     &   I_NDEPEX (SIZE(NDEPEX ,DIM=1),SIZE(NDEPEX ,DIM=2))
 
-CHARACTER (LEN = 3) ::  CLV(JPMXVAR)
+CHARACTER (LEN = 10) ::  CLV(JPMXVAR)
 REAL(KIND=JPRB) :: ZLAYL(JPMXVAR,2)
 INTEGER(KIND=JPIM) :: IVARL(JPMXVAR)
 
@@ -94,7 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngersta.intfb.h"
 #include "hvnmtlt.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -218,7 +219,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
    
     ! Tricky indexing copied/amalgamated from hop / hjo   
     IF(IOBTYP == NSATEM .OR. IOBTYP == NSATOB .OR. &
-        & IOBTYP == NLIMB ) THEN   
+     & IOBTYP == NLIMB  .OR. IOBTYP == NALLSKY ) THEN   
       JSET   = ROBHDR(JOBS,MDB_KSET_AT_INDEX)      
       ! Unlike hjo need to use indexing from ecset_thsafe, not ecset!                 
       ICTPSQ = MOD(OBSET(ITID)%MTYPOB(JSET)/100,100)
@@ -281,4 +282,7 @@ NDEPEX (:,:) = NDEPEX (:,:) + I_NDEPEX (:,:)
 
 6 CONTINUE
 IF (LHOOK) CALL DR_HOOK('PRE_PRSTA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PRE_PRSTA

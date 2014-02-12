@@ -28,7 +28,7 @@ INTEGER(KIND=JPIM) :: iy0,im0,id0,inc,imon(12)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "updcal.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 ! ----------------------------------------------------------------------
 

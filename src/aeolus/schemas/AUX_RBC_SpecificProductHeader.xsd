@@ -10,8 +10,9 @@
     -DsdListType
 
     Modifications:
-      J. de Kloe  22-Sep-2008 initial version 
+    22-Sep-2008  J. de Kloe  initial version 
                               (copy of AMD_SpecificProductHeader.xsd)
+    28-Nov-2012  J. de Kloe  update to fileformat v2.0
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -25,7 +26,7 @@
 
   <xs:complexType name="DsdListType">
     <xs:sequence>
-      <xs:element name="Dsd" type="DsdType" minOccurs="2" maxOccurs="2"/>
+      <xs:element name="Dsd" type="DsdType" minOccurs="3" maxOccurs="3"/>
     </xs:sequence>
     <xs:attribute name="count" use="required" type="xs:int"/>
   </xs:complexType>

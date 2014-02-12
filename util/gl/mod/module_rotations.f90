@@ -157,7 +157,7 @@ MODULE rotations
        ENDDO
     ENDDO
 
- CASE(3)
+ CASE(-3,3)
 
     !
     ! Lambert projection
@@ -181,7 +181,7 @@ MODULE rotations
          outgeo%projlon,outgeo%projlat,      &
          outgeo%projlat2,-1)
 
- CASE(5)
+ CASE(-5,5)
 
     !
     ! Polar stereographic
@@ -199,7 +199,7 @@ MODULE rotations
                outgeo%dlon,outgeo%south,outgeo%west,     &
                outgeo%projlat,outgeo%projlon)
 
- CASE(10)
+ CASE(-10,10)
 
     !      
     ! Rotated Lat lon
@@ -217,10 +217,10 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
- CASE(1,11)
+ CASE(-11,-1,1,11)
 
     !
-    ! Rotated Tilted Mercator
+    ! (Rotated Tilted) Mercator
     !
 
     IF ( outgeo%projection == 11 ) THEN
@@ -353,7 +353,7 @@ MODULE rotations
  CASE(1,11)
 
     !
-    ! Rotated Tilted Mercator projection
+    ! (Rotated Tilted) Mercator projection
     !
 
     IF ( outgeo%projection == 11 ) THEN
@@ -417,7 +417,7 @@ MODULE rotations
  
  SELECT CASE (outgeo%projection)
 
- CASE(0)
+ CASE(-11:0)
 
  CASE(3)
 
@@ -529,7 +529,7 @@ MODULE rotations
                     0.0_jprb,                 &
                     0.0_jprb,0.0_jprb,        &
                     -1)
- 
+
     DO j = 1, outgeo%nlat
        DO i = 1, outgeo%nlon
           c_alpha = (c_beta*(c_lat0*cosd(lat(i,j)) +   &
@@ -555,8 +555,8 @@ MODULE rotations
  ! Clear memory
  !
 
- IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2)
- DEALLOCATE(diff,wrk)
+ IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2,lamb,thet)
+ DEALLOCATE(lat,lon,diff,wrk)
 
  WRITE(6,*)'Rotation prepared from ', ingeo%projection,  &
                               ' to ',outgeo%projection
@@ -586,13 +586,16 @@ MODULE rotations
 
  ! Local
 
- REAL(KIND=jprb), ALLOCATABLE :: uwrk(:,:),vwrk(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: uwrk(:,:),vwrk(:,:), &
+                                  lat(:,:), lon(:,:)
  ! ------------------------------------------------------
 
  IF (do_prepare_rotation) CALL prepare_rotation(ingeo,outgeo)
 
- ALLOCATE(uwrk(outgeo%nlon,outgeo%nlat),     &
-          vwrk(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(lat(outgeo%nlon,outgeo%nlat),     &
+          lon(outgeo%nlon,outgeo%nlat),     &
+         uwrk(outgeo%nlon,outgeo%nlat),     &
+         vwrk(outgeo%nlon,outgeo%nlat))
  !
  ! Rotate from ingeo to lat/lon winds
  !
@@ -648,7 +651,7 @@ MODULE rotations
  
  SELECT CASE (outgeo%projection)
 
- CASE(0)
+ CASE(-11:0)
     !
     ! Lat lon projection
     ! Do nothing
@@ -683,7 +686,7 @@ MODULE rotations
  CASE(1,11)
 
     !
-    ! Rotated Tilted Mercator projection
+    ! (Rotated Tilted) Mercator projection
     !
 
     uout = uwrk*COS(out_alpha) - vwrk*SIN(out_alpha)
@@ -698,7 +701,7 @@ MODULE rotations
  WHERE(ABS(uin-rmisval)<1.e-4_jprb) uout = rmisval
  WHERE(ABS(vin-rmisval)<1.e-4_jprb) vout = rmisval
 
- DEALLOCATE(uwrk,vwrk)
+ DEALLOCATE(lat,lon,uwrk,vwrk)
 
  RETURN
 

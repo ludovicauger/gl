@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # this -v option is very usefull for debugging: #!/bin/csh -v
 
@@ -14,6 +14,10 @@
 # 27-Jul-2009 J. de Kloe  added an unlimit command
 # 22-Mar-2010 J. de Kloe  added AuxCal file as L2BP input
 # 18-Mar-2011 J. de Kloe  removed workaround for test 106
+# 29-Apr-2011 J. de Kloe  adapted to the original csh shell which only
+#                         accepts variable names upto 20 characters long
+# 25-Aug-2011 J. de kloe  reorder statements a bit to have usefull output
+#                         even in case of processor failure
 #
 ####################################################################
 
@@ -100,43 +104,43 @@ set STATUS_AUXPAR_FILE = ${status}
 set AUXCLM_FILE_HDR = "${AUXCLM_FILE}.HDR"
 set AUXCLM_FILE_DBL = "${AUXCLM_FILE}.DBL"
 ../check_datafile_exists ${AUXCLM_FILE_HDR}
-set STATUS_AUXCLM_FILE_HDR = ${status}
+set STATUS_AUXCLM_HDR = ${status}
 ../check_datafile_exists ${AUXCLM_FILE_DBL}
-set STATUS_AUXCLM_FILE_DBL = ${status}
+set STATUS_AUXCLM_DBL = ${status}
 
 set AUXCAL_FILE_HDR = "${AUXCAL_FILE}.HDR"
 set AUXCAL_FILE_DBL = "${AUXCAL_FILE}.DBL"
 ../check_datafile_exists ${AUXCAL_FILE_HDR}
-set STATUS_AUXCAL_FILE_HDR = ${status}
+set STATUS_AUXCAL_HDR = ${status}
 ../check_datafile_exists ${AUXCAL_FILE_DBL}
-set STATUS_AUXCAL_FILE_DBL = ${status}
+set STATUS_AUXCAL_DBL = ${status}
 
-if ( ${STATUS_L1B_FILE_HDR}    != "0" ) goto filemissing
-if ( ${STATUS_L1B_FILE_DBL}    != "0" ) goto filemissing
-if ( ${STATUS_AMD_FILE_HDR}    != "0" ) goto filemissing 
-if ( ${STATUS_AMD_FILE_DBL}    != "0" ) goto filemissing
-if ( ${STATUS_RBC_FILE_HDR}    != "0" ) goto filemissing
-if ( ${STATUS_RBC_FILE_DBL}    != "0" ) goto filemissing
-if ( ${STATUS_AUXPAR_FILE}     != "0" ) goto filemissing
-if ( ${STATUS_AUXCLM_FILE_HDR} != "0" ) goto filemissing
-if ( ${STATUS_AUXCLM_FILE_DBL} != "0" ) goto filemissing
-if ( ${STATUS_AUXCAL_FILE_HDR} != "0" ) goto filemissing
-if ( ${STATUS_AUXCAL_FILE_DBL} != "0" ) goto filemissing
+if ( ${STATUS_L1B_FILE_HDR} != "0" ) goto filemissing
+if ( ${STATUS_L1B_FILE_DBL} != "0" ) goto filemissing
+if ( ${STATUS_AMD_FILE_HDR} != "0" ) goto filemissing 
+if ( ${STATUS_AMD_FILE_DBL} != "0" ) goto filemissing
+if ( ${STATUS_RBC_FILE_HDR} != "0" ) goto filemissing
+if ( ${STATUS_RBC_FILE_DBL} != "0" ) goto filemissing
+if ( ${STATUS_AUXPAR_FILE}  != "0" ) goto filemissing
+if ( ${STATUS_AUXCLM_HDR}   != "0" ) goto filemissing
+if ( ${STATUS_AUXCLM_DBL}   != "0" ) goto filemissing
+if ( ${STATUS_AUXCAL_HDR}   != "0" ) goto filemissing
+if ( ${STATUS_AUXCAL_DBL}   != "0" ) goto filemissing
 
 # construct some additional settings
 set OUTPUTFILE_HDR = ${OUTPUTFILE}.HDR
 set OUTPUTFILE_DBL = ${OUTPUTFILE}.DBL
 set OUTPUTFILE_TXT = ${OUTPUTFILE}.TXT
 set EXPECTEDTESTOUTPUT = ${TESTOUTPUT}.expected
-set EXPECTED_OUTPUTFILE_TXT = ${OUTPUTFILE_TXT}.${TESTNAME}.expected
+set EXP_OUTPUTFILE_TXT = ${OUTPUTFILE_TXT}.${TESTNAME}.expected
 set L2C_TESTOUTPUT = ${TESTOUTPUT}.L2C
-set EXPECTED_L2C_TESTOUTPUT = ${L2C_TESTOUTPUT}.expected
+set EXP_L2C_TESTOUTPUT = ${L2C_TESTOUTPUT}.expected
 set TESTNR = `echo ${TESTNAME} | cut -c5-`
 set L2C_OUTPUTFILE = `echo ${OUTPUTFILE} | sed -e "s/U_N_2B/U_N_2C/g"`
 set L2C_OUTPUTFILE_HDR = ${L2C_OUTPUTFILE}.HDR
 set L2C_OUTPUTFILE_DBL = ${L2C_OUTPUTFILE}.DBL
 set L2C_OUTPUTFILE_TXT = ${L2C_OUTPUTFILE}.TXT
-set EXPECTED_L2C_OUTPUTFILE_TXT = ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.expected
+set EXP_L2C_OUTFILE_TXT = ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.expected
 
 # adapt the Joborder template to create a valid L2B
 # JobOrder file with correctly filled filenames and start/stop times
@@ -149,12 +153,12 @@ set VAL_JO_ENDDATETIME       = ${STOPDATETIME}
 # note that we need to escape any `/` characters that might be present
 # in the path specification of these filenames (which will be used
 # in the replace clause of sed below), hence the use of sed here as well
-set VAL_JO_L1BFILENAME       = `echo ${L1B_FILE}    | sed -e 's/\//\\\//g' `
-set VAL_JO_L2BAUXPARFILENAME = `echo ${AUXPAR_FILE} | sed -e 's/\//\\\//g' `
-set VAL_JO_AUXMETFILENAME    = `echo ${AMD_FILE}    | sed -e 's/\//\\\//g' `
-set VAL_JO_AUXRBCFILENAME    = `echo ${RBC_FILE}    | sed -e 's/\//\\\//g' `
-set VAL_JO_AUXCLMFILENAME    = `echo ${AUXCLM_FILE} | sed -e 's/\//\\\//g' `
-set VAL_JO_AUXCALFILENAME    = `echo ${AUXCAL_FILE} | sed -e 's/\//\\\//g' `
+set VAL_JO_L1BFILENAME   = `echo ${L1B_FILE}    | sed -e 's/\//\\\//g' `
+set VAL_JO_L2BAUXPAR     = `echo ${AUXPAR_FILE} | sed -e 's/\//\\\//g' `
+set VAL_JO_AUXMETFILE    = `echo ${AMD_FILE}    | sed -e 's/\//\\\//g' `
+set VAL_JO_AUXRBCFILE    = `echo ${RBC_FILE}    | sed -e 's/\//\\\//g' `
+set VAL_JO_AUXCLMFILE    = `echo ${AUXCLM_FILE} | sed -e 's/\//\\\//g' `
+set VAL_JO_AUXCALFILE    = `echo ${AUXCAL_FILE} | sed -e 's/\//\\\//g' `
 
 set JOBORDERTEMPLATEFILE = JobOrder.template.xml
 set JOBORDER             = JobOrder.${TESTNAME}.xml
@@ -166,11 +170,11 @@ cat ${JOBORDERTEMPLATEFILE} | \
       sed -e "s/JO_STARTDATETIME/${VAL_JO_STARTDATETIME}/g"   | \
       sed -e "s/JO_ENDDATETIME/${VAL_JO_ENDDATETIME}/g"       | \
       sed -e "s/JO_L1BFILENAME/${VAL_JO_L1BFILENAME}/g"       | \
-      sed -e "s/JO_L2BAUXPARFILENAME/${VAL_JO_L2BAUXPARFILENAME}/g" | \
-      sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILENAME}/g" | \
-      sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILENAME}/g" | \
-      sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILENAME}/g" | \
-      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILENAME}/g" > ${JOBORDER}
+      sed -e "s/JO_L2BAUXPARFILENAME/${VAL_JO_L2BAUXPAR}/g" | \
+      sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILE}/g" | \
+      sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
+      sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \
+      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" > ${JOBORDER}
 
 # cleanup any old results
 ${RM_command} ${RM_flags} ${TESTOUTPUT}
@@ -181,8 +185,8 @@ ${RM_command} ${RM_flags} ${OUTPUTFILE_TXT}
 ${RM_command} ${RM_flags} ${OUTPUTFILE_TXT}.tmp
 ${RM_command} ${RM_flags} ${L2C_OUTPUTFILE_TXT}
 ${RM_command} ${RM_flags} ${L2C_OUTPUTFILE_TXT}.tmp
-${RM_command} ${RM_flags} ${EXPECTED_OUTPUTFILE_TXT}.tmp
-${RM_command} ${RM_flags} ${EXPECTED_L2C_OUTPUTFILE_TXT}.tmp
+${RM_command} ${RM_flags} ${EXP_OUTPUTFILE_TXT}.tmp
+${RM_command} ${RM_flags} ${EXP_L2C_OUTFILE_TXT}.tmp
 
 # NOTE: the unlimit stacksize command is needed to prevent segmentation
 #       faults in test106C in main when compiling with ifort.
@@ -194,10 +198,15 @@ ${RM_command} ${RM_flags} ${TESTOUTPUT}.tmp
 ./${L2B_PROCESSOR} ${JOBORDER} ${L2B_OPTIONS} > ${TESTOUTPUT}.tmp
 # check the text output of the test run
 set STATUS_TEST_RUN = ${status}
-if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
+# then first do the log line simplification to enable using xdiff
+# on the output, even in case of a failure (which usually is the
+# main readon for inspecting the output with xdiff anyway ...)
 ../simplify_logging_lines ${TESTOUTPUT}.tmp ${TESTOUTPUT} > /dev/null
 ${RM_command} ${RM_flags} ${TESTOUTPUT}.tmp
+
+# now abort in case of failure
+if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
 # convert the HDR/DBL file pair to ascii
 echo "executing command: ${ASCIICONVERTER} ${OUTPUTFILE}"
@@ -210,10 +219,15 @@ ${RM_command} ${RM_flags} ${L2C_TESTOUTPUT}.tmp
 
 # check the text output of the test run
 set STATUS_TEST_RUN = ${status}
-if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
+# then first do the log line simplification to enable using xdiff
+# on the output, even in case of a failure (which usually is the
+# main readon for inspecting the output with xdiff anyway ...)
 ../simplify_logging_lines ${L2C_TESTOUTPUT}.tmp ${L2C_TESTOUTPUT} > /dev/null
 ${RM_command} ${RM_flags} ${L2C_TESTOUTPUT}.tmp
+
+# now abort in case of failure
+if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
 # convert the HDR/DBL file pair to ascii
 echo "executing command: ${ASCIICONVERTER} ${L2C_OUTPUTFILE}"
@@ -238,25 +252,25 @@ cat ${OUTPUTFILE_TXT}.${TESTNAME}     | \
         grep -v Creation_Date | \
         grep -v Proc_Time     > ${OUTPUTFILE_TXT}.${TESTNAME}.tmp
 
-../check_datafile_exists ${EXPECTED_OUTPUTFILE_TXT}
+../check_datafile_exists ${EXP_OUTPUTFILE_TXT}
 set STATUS_TEST_RUN = ${status}
 if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
-${RM_command} ${RM_flags} ${EXPECTED_OUTPUTFILE_TXT}.tmp
-cat ${EXPECTED_OUTPUTFILE_TXT} | \
+${RM_command} ${RM_flags} ${EXP_OUTPUTFILE_TXT}.tmp
+cat ${EXP_OUTPUTFILE_TXT} | \
        grep -v Creation_Date       | \
        grep -v Proc_Time           > \
-       ${EXPECTED_OUTPUTFILE_TXT}.tmp
+       ${EXP_OUTPUTFILE_TXT}.tmp
 
 ../compare_result_reals ${OUTPUTFILE_TXT}.${TESTNAME}.tmp \
-            ${EXPECTED_OUTPUTFILE_TXT}.tmp ${TESTNR}A
+            ${EXP_OUTPUTFILE_TXT}.tmp ${TESTNR}A
 set STATUS_TEST_RUN = ${status}
 if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
 touch ${TESTNAME}A.done
 
 ../compare_result_reals ${L2C_TESTOUTPUT} \
-       ${EXPECTED_L2C_TESTOUTPUT} ${TESTNR}B
+       ${EXP_L2C_TESTOUTPUT} ${TESTNR}B
 # check the text output of the test run
 set STATUS_TEST_RUN = ${status}
 if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
@@ -275,18 +289,18 @@ cat ${L2C_OUTPUTFILE_TXT}.${TESTNAME}     | \
         grep -v Creation_Date | \
         grep -v Proc_Time     > ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.tmp
 
-../check_datafile_exists ${EXPECTED_L2C_OUTPUTFILE_TXT}
+../check_datafile_exists ${EXP_L2C_OUTFILE_TXT}
 set STATUS_TEST_RUN = ${status}
 if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
-${RM_command} ${RM_flags} ${EXPECTED_L2C_OUTPUTFILE_TXT}.tmp
-cat ${EXPECTED_L2C_OUTPUTFILE_TXT} | \
+${RM_command} ${RM_flags} ${EXP_L2C_OUTFILE_TXT}.tmp
+cat ${EXP_L2C_OUTFILE_TXT} | \
        grep -v Creation_Date       | \
        grep -v Proc_Time           > \
-       ${EXPECTED_L2C_OUTPUTFILE_TXT}.tmp
+       ${EXP_L2C_OUTFILE_TXT}.tmp
 
 ../compare_result_reals ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.tmp \
-            ${EXPECTED_L2C_OUTPUTFILE_TXT}.tmp ${TESTNR}C
+            ${EXP_L2C_OUTFILE_TXT}.tmp ${TESTNR}C
 set STATUS_TEST_RUN = ${status}
 if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 
@@ -332,17 +346,17 @@ filemissing:
   if ( ${STATUS_AUXPAR_FILE}  != "0" ) then
     echo "The AUX PAR file seems missing"
   endif
-  if ( ${STATUS_AUXCLM_FILE_HDR}  != "0" ) then
+  if ( ${STATUS_AUXCLM_HDR}  != "0" ) then
     echo "The AUX CLM HDR file seems missing"
   endif
-  if ( ${STATUS_AUXCLM_FILE_DBL}  != "0" ) then
+  if ( ${STATUS_AUXCLM_DBL}  != "0" ) then
     echo "The AUX CLM DBL file seems missing"
   endif
 
-  if ( ${STATUS_AUXCAL_FILE_HDR}  != "0" ) then
+  if ( ${STATUS_AUXCAL_HDR}  != "0" ) then
     echo "The AUX CAL HDR file seems missing"
   endif
-  if ( ${STATUS_AUXCAL_FILE_DBL}  != "0" ) then
+  if ( ${STATUS_AUXCAL_DBL}  != "0" ) then
     echo "The AUX CAL DBL file seems missing"
   endif
 

@@ -192,7 +192,8 @@ subroutine read_fmiopera(noelevs,wrkdir,polardata,quant)
               polardata%radarinfo%antenna_height               = 1.
               
               polardata%polar%n_of_slices                      = noelevs
-              polardata%polar%scan_start_epoch                 = datetimeToEpochSecs(scanstartyear,scanstartmonth,scanstartday,scanstarthour,scanstartminute,scanstartsecond)
+              polardata%polar%scan_start_epoch                 = &
+              datetimeToEpochSecs(scanstartyear,scanstartmonth,scanstartday,scanstarthour,scanstartminute,scanstartsecond)
               
               polardata%polar%slices(noelev)%datatype          = 'dbz'
               polardata%polar%slices(noelev)%n_of_bins         = tmpxsize1
@@ -234,8 +235,10 @@ subroutine read_fmiopera(noelevs,wrkdir,polardata,quant)
 
 
               ! Convert time to epochs
-              polardata%polar%slices(noelev)%start_epoch = datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
-              polardata%polar%slices(noelev)%end_epoch   = datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
+              polardata%polar%slices(noelev)%start_epoch = &
+              datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
+              polardata%polar%slices(noelev)%end_epoch   = &
+              datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
            
               polardata%product_epoch = polardata%polar%slices(noelev)%start_epoch
 
@@ -278,7 +281,8 @@ subroutine read_fmiopera(noelevs,wrkdir,polardata,quant)
               polardata%radarinfo%antenna_height               = 1.
 
               polardata%polar%n_of_slices                      = noelevs
-              polardata%polar%scan_start_epoch                 = datetimeToEpochSecs(scanstartyear,scanstartmonth,scanstartday,scanstarthour,scanstartminute,scanstartsecond)
+              polardata%polar%scan_start_epoch                 = &
+              datetimeToEpochSecs(scanstartyear,scanstartmonth,scanstartday,scanstarthour,scanstartminute,scanstartsecond)
 
               polardata%polar%slices(noelev)%datatype          = 'dbz'
               polardata%polar%slices(noelev)%n_of_bins         = tmpxsize1
@@ -319,8 +323,10 @@ subroutine read_fmiopera(noelevs,wrkdir,polardata,quant)
 
 
               ! Convert time to epochs
-              polardata%polar%slices(noelev)%start_epoch = datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
-              polardata%polar%slices(noelev)%end_epoch   = datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
+              polardata%polar%slices(noelev)%start_epoch = &
+              datetimeToEpochSecs(startyear,startmonth,startday,starthour,startminute,startsecond)
+              polardata%polar%slices(noelev)%end_epoch   = &
+              datetimeToEpochSecs(stopyear,stopmonth,stopday,stophour,stopminute,stopsecond)
               
               polardata%product_epoch = polardata%polar%slices(noelev)%start_epoch
               

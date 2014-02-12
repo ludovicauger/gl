@@ -12,8 +12,6 @@
 #
 
 export GMK_SUPPORT=$GMKROOT/support
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA
 export SHELL=/bin/ksh
 
 # Name of the master
@@ -68,7 +66,7 @@ cd $HOMEPACK/gmkpack_build/
 
 # Copy gmkpack compile binary to HARMONIE BINDIR. Make directory in case Build_gl has not done it already 
 [ -d $BINDIR ] || mkdir $BINDIR
-mv $HM_DATA/gmkpack_build/bin/* $BINDIR/. 
+mv $HOMEPACK/gmkpack_build/bin/* $BINDIR/. 
 
 # Normal exit
 trap - 0

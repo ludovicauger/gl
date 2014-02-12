@@ -44,7 +44,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
@@ -54,6 +54,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('END_IO_SURF_OL_N',0,ZHOOK_HANDLE)
+!
+!$MPI BARRIER
+!
 LMASK = .FALSE.
 IF (LHOOK) CALL DR_HOOK('END_IO_SURF_OL_N',1,ZHOOK_HANDLE)
 !

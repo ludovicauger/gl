@@ -43,7 +43,6 @@ d_CANARI=$WRK/$WDIR
 #   Globals: ...
 #-----------------------------------------------------------
 
-
 . include.ass
 
 #--- Get Local vars
@@ -58,13 +57,21 @@ else
   export d_DBCAN=$WRK/odb_can
 fi
 
-InitDir ${d_DB} ${d_DBMERGE}
+#
+# ** In case of observation perturbation, the initilation below
+# ** is done in Pertobs script. There is no need to do it again
+#
 
-#--- Merge the ODB sub-bases i.e. create an
-#    ECMA virtual base if no 3dvar
-Merge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
+if [ "$PERTSURF" != 'ECMA' ]; then
 
-InitDir ${d_DBMERGE} ${d_DBCAN}
+ InitDir ${d_DB} ${d_DBMERGE}
+
+ #--- Merge the ODB sub-bases i.e. create an
+ #    ECMA virtual base if no 3dvar
+ Merge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
+
+ InitDir ${d_DBMERGE} ${d_DBCAN}
+fi
 
 #-- enter the working dir
 cd ${d_CANARI}
@@ -73,17 +80,23 @@ cd ${d_CANARI}
 
 # First guess for CANARI is from 4DVtraj if 4DVAR and ANASURF_MODE is not before 
 if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
-  ln -sf $WRK/ICMSHTRAJ+0003 ICMSHANALINIT
-  ln -sf $WRK/ICMSHTRAJ+0003 ELSCFANALALBC000
+  ln -sf $WRK/first_guess ICMSHANALINIT
+  ln -sf $WRK/first_guess ELSCFANALALBC000
+  NREQIN=0
+  LREQOUT=.FALSE.
 elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
   # If AnSFC is done after 3D-Var
   ln -sf  $WRK/fc_start ICMSHANALINIT
   ln -sf ICMSHANALINIT ELSCFANALALBC000
+  NREQIN=1
+  LREQOUT=.TRUE.
 else
   # Normal AnSFC before AnUA
   INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
   ln -sf  $WRK/first_guess ICMSHANALINIT
   ln -sf $INT_BDFILE ELSCFANALALBC000
+  NREQIN=1
+  LREQOUT=.TRUE.
 fi
 
 if [ ! -f ./ICMSHANALINIT ] ; then
@@ -113,7 +126,8 @@ ln -sf ${HM_SAT_CONST}/* .
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-ln -sf $HM_LIB/const/bias_corr/var.amv.bias_info.01 amv_bias_info
+#--- fetching consts
+cp ${HM_LIB}/const/bias_corr/*amv* .
 
 #--- check odb
 CheckDir ${d_DBCAN}
@@ -153,6 +167,7 @@ else
   export BASETIME=$DTG
 fi
 export ODB_IO_METHOD=1
+export ODB_LDA_METHOD=1
 export ODB_STATIC_LINKING=1
 export ODB_MERGEODB_DIRECT=1
 export ODB_ECMA_CREATE_POOLMASK=1
@@ -190,7 +205,7 @@ lsmixbc=.FALSE.
 [ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
 
 # Activate call to SODA from CANARI
-if [ "$ANASURF_INLINE" == "yes" ]; then
+if [ "$ANASURF" != "CANARI" ]; then
   LAEICS_SX=.TRUE.
 else
   LAEICS_SX=.FALSE.
@@ -208,6 +223,14 @@ else
   LFAPGD=.TRUE.
 fi
 
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+   ICLOUDFRACTI="1"
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1"
+   LCLOUDFRACTI=".FALSE."
+fi
+
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist_canari
 Get_namelist canari $NAMELIST
@@ -218,17 +241,26 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/LAEICS_SX=LAEICS_SX/LAEICS_SX=$LAEICS_SX/g" \
     -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/=LAESNM/=$LAESNM/" \
     -e "s/=LSMIXBC/=$lsmixbc/" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFMWRIT/=${LFMWRIT}/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/NCONF=NCONF/NCONF=701/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"ANAL\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+    -e "s/=NREQIN/=$NREQIN/g" \
+    -e "s/=LREQOUT/=$LREQOUT/g" \
     $NAMELIST > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
 Cat_logs fort.4
 
-if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
+if [ "$ANASURF" != "CANARI" ]; then
 
   log="OUTPUT_LISTING.txt"
 
@@ -287,6 +319,8 @@ if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
     sed -e "s/=LAROME/=$LAROME/" \
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
+      -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
       $NAMELIST > EXSEG1.nam
 
   elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
@@ -307,17 +341,23 @@ if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
 
     # Get and modify the namelist
     Get_namelist sfx_ekf_main $NAMELIST
+# Hard code LPERSURF to be .FALSE.
+    lpertsurf=.FALSE.
     sed -e "s/IVAR=VV/IVAR=1/" \
       -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
       -e "s/LSIM=LSIM/LSIM=.FALSE./" \
       -e "s/LPRT=LPRT/LPRT=.FALSE./" \
       -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
       -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
       -e "s/INCV=INCV/INCV=$INCV/" \
       -e "s/INCO=INCO/INCO=$INCO/" \
       -e "s/=LAROME/=$LAROME/" \
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
+      -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+      -e "s/CFORECAST_GRIB=CFORECAST_GRIB/CFORECAST_GRIB=\"sst_sic_grib\"/g"\
        $NAMELIST > EXSEG1.nam
     
     for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
@@ -328,12 +368,42 @@ if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
       [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
     done
   fi
+
+  if [ $SURFEX_SEA_ICE == "sice" ] ; then
+
+    $BINDIR/gl -p $WRK/ECMWF_CANARI_SST_SIC -o $WRK/ECMWF_CANARI_SST_SIC.grb
+    ln -sf $WRK/ECMWF_CANARI_SST_SIC.grb CFILE_SIC
+
+    if grep "CSEA_ICE" EXSEG1.nam | awk -F'=' '{print $2}' | grep -qv 'NONE'; then
+      # Forecasts of SIC and TICE_01 to be used in extrapolation 
+      cat > namelist_makegrib_sfx << EOF
+&naminterp
+ outkey%yy=$( mandtg -year  $DTG ),
+ outkey%mm=$( mandtg -month $DTG ),
+ outkey%dd=$( mandtg -day   $DTG ),
+ outkey%hh=$( mandtg -hour  $DTG ),
+ outkey%mn=00,
+ outkey%ff=00,
+ time_unit=00,
+ readkey(1:2)%ppp =   11,11,
+ readkey(1:2)%ttt =  105,105,
+ readkey(1:2)%lll =  720,731,
+ readkey(1:2)%tri =  0,0,
+/
+EOF
+      RUN="T" && grep "LMISSING_ICE_VARIABLES" EXSEG1.nam | awk -F'=' '{print $2}' | grep -q 'T' && RUN="F"
+      if [ $RUN == "T" ]; then
+        $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
+      fi  
+    fi
+
+  fi
+
   # Show namelist
   Cat_logs EXSEG1.nam
 fi
 
-$MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
-                        -ft0 -asli -procs ${NPROC} || exit
+$MPPEXEC $BINDIR/$MODEL || exit 1
 
 if [ ! -f ICMSHANAL+0000 ]; then
   echo "CANARI didn't produce analysis file!"
@@ -363,7 +433,7 @@ else
   ls -l $WRK/first_guess
 fi
 
-if [ "$ANASURF_INLINE" == yes ]; then
+if [ "$ANASURF" != "CANARI" ]; then
   if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 
     mv ANAL_INCR*  $WRK/.
@@ -387,7 +457,7 @@ if [ "$ANASURF_INLINE" == yes ]; then
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
   else
-    mv PREP.lfi $ARCHIVE/PREP.lfi # store LFI file
+    mv AROMOUT_.0000.lfi $ARCHIVE/PREP.lfi # store LFI file
     # Update the pointer to the first guess / fc start
     ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
     ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx

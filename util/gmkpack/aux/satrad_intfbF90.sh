@@ -29,6 +29,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 # Precompile
 # ----------
 if [ $ICS_ECHO -gt 2 ] ; then
@@ -40,13 +42,16 @@ $GMKROOT/aux/my_check_inc_intfb.pl $1 1> intfb_report 2>&1
   grep "^INCLUDE [^ ]" intfb_list | cut -d" " -f2 | sort -u > include
   grep "^CALL [^ ]" intfb_list | cut -d" " -f2 | sort -u > calls
   \rm -f intfb_fatal
-  for subroutine in $(comm -23 include calls) ; do
-    echo USELESS INTERFACE BLOCK - REMOVE LINE : \#include \"${subroutine}.intfb.h\" >> intfb_fatal
-  done
+# The following test cannot work as soon as the (satrad) interface generator makes interfaces for
+# function (this never happens for arpege/ifs) ; until the check_inc_intfb.pl becomes able to detect
+# functions. Not-modular headers as is the coding style in satrad makes this test even less reliable.
+#  for subroutine in $(comm -23 include calls) ; do
+#    echo USELESS INTERFACE BLOCK - REMOVE LINE : \#include \"${subroutine}.intfb.h\" >> intfb_fatal
+#  done
   for subroutine in $(comm -13 include calls) ; do
     if [ $(grep -c ${subroutine}.h explicit) -eq 0 ] ; then
-      if [ -f $MKTOP/*/$GMKINTFB/*/${subroutine}.intfb.h ] ; then
-        echo MISSING INTERFACE BLOCK - ADD LINE : \#include \"${subroutine}.intfb.h\" >> intfb_fatal
+      if [ $(find $MKTOP/*/$GMKINTFB/* -name "${subroutine}.intfb.h" -print | wc -l) -ne 0 ] ; then
+        echo MISSING INTERFACE BLOCK FOR SUBROUTINE - ADD LINE : \#include \"${subroutine}.intfb.h\" >> intfb_fatal
       fi
     fi
   done
@@ -77,4 +82,3 @@ $GMKROOT/aux/my_check_inc_intfb.pl $1 1> intfb_report 2>&1
   done
   \rm -f calls include explicit
 \rm -f intfb_report intfb_fatal intfb_list err
-#

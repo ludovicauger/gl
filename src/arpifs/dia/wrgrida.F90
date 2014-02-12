@@ -1,4 +1,4 @@
-SUBROUTINE WRGRIDA(KNUMER)
+SUBROUTINE WRGRIDA(YDFACTX)
 
 !     Purpose.
 !     --------
@@ -32,58 +32,57 @@ SUBROUTINE WRGRIDA(KNUMER)
 !     Modifications.
 !     --------------
 !   Original 18-Mar-2010 (From WRMLPPA)
-!            14-Jan-2011 Use WRGRIDA_MOD (P.Marguinaud)
+!            14-Jan-2011 Use IOGRIDA_MOD (P.Marguinaud)
+!            11-Sep-2012 Use IOFLDDESC_MOD (P.Marguinaud)
+!            10-Oct-2013 Use FACTX (P.Marguinaud)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1   ,ONLY : JPIM     ,JPRB
 USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
 
-USE WRGRIDA_MOD, ONLY : WRGRIDA_COUNT, WRGRIDA_SELECT
+USE IOGRIDA_MOD, ONLY : IOGRIDA_COUNT,     &
+                      & IOGRIDA_SELECTD,   &
+                      & IOGRIDA_SELECTF,   &
+                      & NIOGRIDACT_WRITE
 USE YOMGEM     , ONLY : NGPTOT
+USE YOMTAG     , ONLY : MTAG_MFIO_WRGRIDA
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
+USE FACTX_MOD, ONLY : FACTX
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KNUMER
-
-!     ------------------------------------------------------------------
-
-REAL (KIND=JPRB),    ALLOCATABLE :: ZREAL (:,:)
-CHARACTER (LEN=8),   ALLOCATABLE :: CLPREF (:)
-CHARACTER (LEN=16),  ALLOCATABLE :: CLSUFF (:)
-INTEGER (KIND=JPIM), ALLOCATABLE :: ILEV (:)
-INTEGER (KIND=JPIM) :: IFNUM, IFCUR
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
+TYPE (FACTX), INTENT (INOUT) :: YDFACTX
 
 #include "wrgp2fa.intfb.h"
 
-!     ------------------------------------------------------------------
+REAL (KIND=JPRB), ALLOCATABLE :: ZREAL (:,:)
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
+INTEGER (KIND=JPIM)           :: IFNUM
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('WRGRIDA',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 IFNUM = 0
-CALL WRGRIDA_COUNT (IFNUM)
+CALL IOGRIDA_COUNT (NIOGRIDACT_WRITE, IFNUM)
 
 IF (IFNUM > 0) THEN
 
-  ALLOCATE (ZREAL (NGPTOT, IFNUM), CLPREF (IFNUM), &
-          & CLSUFF (IFNUM), ILEV (IFNUM))
+  ALLOCATE (YLFLDSC (IFNUM))
 
-  IFCUR = 0
-  CALL WRGRIDA_SELECT (ZREAL, CLPREF, CLSUFF, ILEV, IFCUR)
+  CALL IOGRIDA_SELECTD (NIOGRIDACT_WRITE, YLFLDSC)
+ 
+  ALLOCATE (ZREAL (NGPTOT, IFNUM))
+  CALL IOGRIDA_SELECTF (NIOGRIDACT_WRITE, ZREAL, YLFLDSC)
+  CALL WRGP2FA (IFNUM, ZREAL, YLFLDSC, YDFACTX, KTAG=MTAG_MFIO_WRGRIDA)
+  DEALLOCATE (ZREAL)
 
-  CALL WRGP2FA (ZREAL, CLPREF, ILEV, CLSUFF, IFNUM, KNUMER)
-
-  DEALLOCATE (ZREAL, CLPREF, CLSUFF, ILEV)
+  DEALLOCATE (YLFLDSC)
 
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRGRIDA',1,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 END SUBROUTINE WRGRIDA
-
-

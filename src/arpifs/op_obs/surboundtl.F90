@@ -57,16 +57,13 @@ SUBROUTINE SURBOUNDTL(&
 !      M. Ko"hler    03-Dec-2004 delete unsafe redefinition of RVTMP2
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCST   , ONLY : RPI      ,RV       ,RCPD     ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF
+USE YOMCST   , ONLY : RPI, RV, RCPD, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
+ & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD  
 USE YOETHF   , ONLY : RVTMP2
-USE YOMPHY1  , ONLY : WCRIN    ,WSMX
+USE YOMPHY1  , ONLY : WCRIN, WSMX
 
 IMPLICIT NONE
 
@@ -111,13 +108,11 @@ REAL(KIND=JPRB) :: ZCPVMD, ZDEW, ZEW, ZQWSBCR, ZRHMAX, ZRHMIN,&
  & ZWLMXI, ZWLMXI5, ZWS, ZWS5, ZRQSNCR  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "gprhtl.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------

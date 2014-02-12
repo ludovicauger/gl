@@ -41,7 +41,7 @@ INTEGER(KIND=JPIM) :: IADW, ICQFCO, ICQUTIL, IDISTTTT, IFLG, ILA,&
 REAL(KIND=JPRB) :: ZLAT, ZPCTD, ZPCTU, ZPIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
@@ -297,4 +297,7 @@ ENDDO
 !--------------------------------------------------------------------
 500 CONTINUE
 IF (LHOOK) CALL DR_HOOK('CAVIAR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAVIAR

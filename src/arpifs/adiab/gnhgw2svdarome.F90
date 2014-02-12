@@ -9,15 +9,6 @@ SUBROUTINE GNHGW2SVDAROME( &
  & PSVD    &! (O) vertical divergence variable svd (d3 or d4) at full levels
  & )  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST , ONLY : RD
-USE YOMDIM , ONLY : NPROMA   ,NFLEVG
-USE YOMGEM , ONLY : YRVETA
-USE YOMDYNA, ONLY : NVDVAR 
-USE YOMCVER, ONLY : LVERTFE  ,LVFE_GWMPA
-
 !* GNHGW2SVDAROME - Conversion gw ---> svd.
 !                   Simplified version of GNHGW2SVD
 !                   called after the AROME physics.
@@ -55,6 +46,17 @@ USE YOMCVER, ONLY : LVERTFE  ,LVFE_GWMPA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      25-Jan-2005 Cleanings
 !        J. Vivoda and K. Yessad (Oct 2007): VFE in NH model
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RDERI
+USE YOMDYNA  , ONLY : NVDVAR 
+USE YOMCVER  , ONLY : LVERTFE, LVFE_GWMPA
 
 !     ------------------------------------------------------------------
 
@@ -105,7 +107,7 @@ IF( LVERTFE.AND.LVFE_GWMPA )THEN
       ZGWF(JROF,JLEV)=-PGW(JROF,JLEV)
     ENDDO
   ENDDO
-  CALL VERDER(NPROMA,KSTART,KEND,NFLEVG,ZGWF,ZGDW)
+  CALL VERDER(NPROMA,KSTART,KEND,NFLEVG,NFLEVG,RDERI,ZGWF,ZGDW)
   DO JLEV=1,NFLEVG
     DO JROF=KSTART,KEND
       ZGDW(JROF,JLEV)=ZGDW(JROF,JLEV)/YRVETA%VFE_RDETAH(JLEV)

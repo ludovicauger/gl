@@ -34,22 +34,22 @@ subroutine preppcm
 !    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !    T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
+!    M.Fisher      15-Feb-2013 SCALP_STRUCT
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR,NPROC
-USE YOMDIM   , ONLY : NFD2D
-USE YOMCVA   , ONLY : YSCALPSQRT
-USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
- & R_MAX_CNUM_PC  
-USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMSP    , ONLY : SPA3, SPA2
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, NPROC
+USE YOMDIMF  , ONLY : NFD2D
+USE YOMCVA   , ONLY : SCALP_STRUCT
+USE YOMVAR   , ONLY : CFNPCV, NPCVECS, LMPCGL, LEVECCNTL, LEVECGRIB, R_MAX_CNUM_PC  
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
+USE YOMVCGL  , ONLY : YVCGLPC, RCGLPC, NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
-                          & DOT_PRODUCT, ASSIGNMENT(=)
+ & DOT_PRODUCT, ASSIGNMENT(=)
 USE CONTROL_VECTORS_COMM_MOD, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 
@@ -121,7 +121,7 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
       call GSTATS(1235,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
       do jk=1,ylcglwk(jvec)%nsizel
-        ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * YSCALPSQRT%data(jk)
+        ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * SCALP_STRUCT%YSCALPSQRT%data(jk)
       enddo
 !$OMP END PARALLEL DO
       call GSTATS(1235,1)
@@ -157,7 +157,7 @@ do jvec=1,NPCVECS
   call GSTATS(1235,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
   do jk=1,ylcglwk(jvec)%nsizel
-    ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * YSCALPSQRT%data(jk)
+    ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * SCALP_STRUCT%YSCALPSQRT%data(jk)
   enddo
 !$OMP END PARALLEL DO
   call GSTATS(1235,1)

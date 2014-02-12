@@ -31,30 +31,31 @@ SUBROUTINE ECSET_THSAFE(KTSLOTNO,KOBTOT,KOFFTOT)
 
 !     MODIFICATIONS
 !     -------------
-!      E.Andersson 010207 : Fully vectorized version.
-!                           Sets defined according to SAT_data_groups
-!      S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      S. Saarinen   : 15-Dec-2004 initial version hacked from ecset.F90
-!      N.Bormann     01-Mar-2005 RARAD becomes LIMB; NLIMBGRP sets for LIMB
-!      D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
-!      P. Lopez      09-Mar-2009 Added ground-based radar rain observations
+!     E.Andersson 010207 : Fully vectorized version.
+!                          Sets defined according to SAT_data_groups
+!        S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        S. Saarinen   : 15-Dec-2004 initial version hacked from ecset.F90
+!        N.Bormann     01-Mar-2005 RARAD becomes LIMB; NLIMBGRP sets for LIMB
+!        D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
+!        P. Lopez      09-Mar-2009 Added ground-based radar rain observations
+!        M. Rennie     03-Jun-2011 Aeolus moved from PILOT to LIDAR
+!        A. Inness     22-Sep-2011 Add new observation type ISAC
+!        A. Geer       03-Jan-2012 New obstype for all-sky satellite  radiances
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMCT0   , ONLY : LELAM    
 USE YOMOBSET_THSAFE
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
- & NTEMP    ,NPILOT   ,NSATEM  ,NPAOB    ,&
- & NSCATT   ,NRADAR   ,NLIMB   ,NGBRAD 
+USE YOMCOCTP , ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU, NTEMP, NPILOT, NSATEM, &
+ & NPAOB, NSCATT, NRADAR, NLIMB, NGBRAD, NLIDAR, NRALT, NISAC, NALLSKY, NIMSIMS, NRAINGG
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
-USE YOMTVRAD , ONLY : NSATGRP  ,NSATOBGRP
+USE YOMSATS  , ONLY : NSATGRP, NSATOBGRP
 USE YOMLIMB  , ONLY : NLIMBGRP
 USE YOMERSCA , ONLY : NSCATSNS
 USE OML_MOD, ONLY : OML_MY_THREAD
@@ -80,11 +81,9 @@ INTEGER(KIND=JPIM) :: ITID
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 !include "settc.intfb.h"
@@ -174,20 +173,25 @@ ENDDO
 !     subgroups are treated separately.
 !     RTTOV for example, can only do one SatID at a time.
 
-ITYPLIST( 1)=NSCATT   ; INGRP( 1)=NSCATSNS
-ITYPLIST( 2)=NAIREP   ; INGRP( 2)=1
-ITYPLIST( 3)=NDRIBU   ; INGRP( 3)=1
-ITYPLIST( 4)=NPAOB    ; INGRP( 4)=1
-ITYPLIST( 5)=NSYNOP   ; INGRP( 5)=1
-ITYPLIST( 6)=NGBRAD   ; INGRP( 6)=1
-ITYPLIST( 7)=NSATOB   ; INGRP( 7)=NSATOBGRP
-ITYPLIST( 8)=NPILOT   ; INGRP( 8)=1+1 ! Increase for Aeolus
-ITYPLIST( 9)=NTEMP    ; INGRP( 9)=1
-ITYPLIST(10)=NLIMB    ; INGRP(10)=NLIMBGRP
-ITYPLIST(11)=NRADAR   ; INGRP(11)=1
-ITYPLIST(12)=NSATEM   ; INGRP(12)=NSATGRP
-ILISTLEN=12
-
+ITYPLIST( 1)=NIMSIMS  ; INGRP( 1)=1
+ITYPLIST( 2)=NRALT    ; INGRP( 2)=1
+ITYPLIST( 3)=NSCATT   ; INGRP( 3)=NSCATSNS
+ITYPLIST( 4)=NAIREP   ; INGRP( 4)=1
+ITYPLIST( 5)=NDRIBU   ; INGRP( 5)=1
+ITYPLIST( 6)=NPAOB    ; INGRP( 6)=1
+ITYPLIST( 7)=NSYNOP   ; INGRP( 7)=1
+ITYPLIST( 8)=NGBRAD   ; INGRP( 8)=1
+ITYPLIST( 9)=NSATOB   ; INGRP( 9)=NSATOBGRP
+ITYPLIST(10)=NPILOT   ; INGRP(10)=1
+ITYPLIST(11)=NLIDAR   ; INGRP(11)=1
+ITYPLIST(12)=NTEMP    ; INGRP(12)=1
+ITYPLIST(13)=NLIMB    ; INGRP(13)=NLIMBGRP
+ITYPLIST(14)=NRADAR   ; INGRP(14)=1
+ITYPLIST(15)=NISAC    ; INGRP(15)=1
+ITYPLIST(16)=NSATEM   ; INGRP(16)=NSATGRP
+ITYPLIST(17)=NALLSKY  ; INGRP(17)=NSATGRP
+ITYPLIST(18)=NRAINGG  ; INGRP(18)=1
+ILISTLEN=18
 !*          1.3   The bins are charaterized by their ObsType/Group combination
 !                 These will be called BinTags in the following
 
@@ -324,4 +328,7 @@ CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
 !IF (LTC) CALL SETTC
 
 IF (LHOOK) CALL DR_HOOK('ECSET_THSAFE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE ECSET_THSAFE

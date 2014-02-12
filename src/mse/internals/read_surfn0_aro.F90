@@ -36,6 +36,7 @@
 !!      A.Alias  06/2010 Modification for reading FA file (ARPEGE/ALADIN)
 !!      A.Alias  02/2011 Moved call to error_read
 !!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
+!!      P.Marguinaud 09/2012 Fix bug
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -46,7 +47,8 @@ USE MODI_FMREAD
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
                                & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
                                & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
-                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN,      &
+                               & LFMREAD
 USE MODE_READ_SURF_FA
 !
 !
@@ -54,7 +56,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT) :: KFIELD   ! the integer to be read
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
@@ -71,7 +73,7 @@ LOGICAL :: LLNOREAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',0,ZHOOK_HANDLE)
 
-LLNOREAD = NBLOCK > 1
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
 IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
@@ -98,7 +100,7 @@ IF (MYPROC == 1) THEN
     CALL READ_SURF0_FA(HREC,KFIELD,KRESP,HCOMMENT)
   END IF
 
-IF (KRESP/=0) THEN
+  IF (KRESP/=0) THEN
     IF (HREC=='VERSION' .OR. HREC=='BUG') THEN
       KRESP = 0
       KFIELD= 0

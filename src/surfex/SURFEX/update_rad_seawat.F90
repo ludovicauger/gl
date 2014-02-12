@@ -30,6 +30,8 @@ SUBROUTINE UPDATE_RAD_SEAWAT(HALB,PSST,PZENITH,PTT,PEMIS,PDIR_ALB,PSCA_ALB,     
 USE MODD_WATER_PAR
 USE MODD_CSTS,       ONLY : XTT
 USE MODD_SURF_ATM,   ONLY : LCPL_ESM
+
+USE MODD_SEAFLUX_n,  ONLY : XICE
 !
 USE MODI_ALBEDO_TA96
 USE MODI_ALBEDO_MK10
@@ -41,7 +43,7 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=4),       INTENT(IN)   :: HALB
+ CHARACTER(LEN=4),       INTENT(IN)   :: HALB
 !
 REAL, DIMENSION(:),     INTENT(IN)   :: PSST      ! Sea surface temperature
 REAL, DIMENSION(:),     INTENT(IN)   :: PZENITH   ! Zenithal angle at t+1
@@ -59,7 +61,7 @@ REAL, DIMENSION(:),     INTENT(OUT)  :: PTRAD          ! radiative temp at t+1 f
 !*      0.2    declarations of local variables
 !
 INTEGER :: JSWB
-REAL, DIMENSION(SIZE(PSST)) :: ZALBEDO
+REAL, DIMENSION(SIZE(PSST)) :: ZALBEDO, SURF_TMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -129,8 +131,9 @@ ELSE
   !
 ENDIF
 !
-!-------------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
+
 DO JSWB=1,SIZE(PDIR_ALB_ATMOS,2)
   PDIR_ALB_ATMOS(:,JSWB) = PDIR_ALB(:)
   PSCA_ALB_ATMOS(:,JSWB) = PSCA_ALB(:)
@@ -141,7 +144,7 @@ PTRAD      (:) = PSST (:)
 !
 IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',1,ZHOOK_HANDLE)
 !
-!-------------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
 END SUBROUTINE UPDATE_RAD_SEAWAT
 

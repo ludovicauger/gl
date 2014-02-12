@@ -36,8 +36,12 @@
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, LINTERPOL_SST, &
-                                  CINTERPOL_SST, XSST_MTH, TTIME  
+                                CINTERPOL_SST, XSST_MTH, &
+                                TTIME, XSIC, LHANDLE_SIC, LSIC_FROM_FILE, &
+                                LMISSING_ICE_VARIABLES, XPERTFLUX, &
+                                LPERTFLUX
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
+USE MODD_CSTS,           ONLY : XTT
 !
 USE MODI_READ_SURF
 USE MODI_INTERPOL_SST_MTH
@@ -52,19 +56,19 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER           :: JMTH, INMTH
-CHARACTER(LEN=2 ) :: YMTH
+ CHARACTER(LEN=2 ) :: YMTH
 !
 INTEGER           :: ILU          ! 1D physical dimension
 !
 INTEGER           :: IRESP          ! Error code after redding
 !
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -74,14 +78,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
-CALL GET_TYPE_DIM_n('SEA   ',ILU)
+ CALL GET_TYPE_DIM_n('SEA   ',ILU)
 !
 !*       2.     Prognostic fields:
 !               -----------------
 !
 !* water temperature
 !
-ALLOCATE(XSST(ILU))
+ALLOCATE(XSST        (ILU))
+ALLOCATE(XSIC        (ILU))
 !
 IF(LINTERPOL_SST)THEN
 !
@@ -107,6 +112,29 @@ ELSE
   CALL READ_SURF(HPROGRAM,YRECFM,XSST(:),IRESP)
 !
 ENDIF
+
+IF( LHANDLE_SIC ) THEN
+    WHERE( XSST(:) > XTT - 1 )
+        XSIC = 0.
+    ELSEWHERE
+        XSIC = (XTT - 1.0 - XSST)/0.6
+    END WHERE
+    WHERE( XSIC > 1. ) XSIC = 1.
+END IF
+
+IF (LHANDLE_SIC.AND.LSIC_FROM_FILE) THEN
+  IF(.NOT. LMISSING_ICE_VARIABLES) THEN
+    YRECFM='SIC'
+    CALL READ_SURF(HPROGRAM,YRECFM,XSIC(:),IRESP)
+  ELSE
+    XSIC(:) = 0.0
+  ENDIF
+END IF
+!
+!* stochastic flux perturbation pattern
+!
+ALLOCATE(XPERTFLUX(ILU))
+IF( LPERTFLUX ) CALL READ_SURF(HPROGRAM,'PERTSEAFLUX',XPERTFLUX(:),IRESP)
 !
 !-------------------------------------------------------------------------------
 !
@@ -118,7 +146,7 @@ ENDIF
 ALLOCATE(XZ0(ILU))
 YRECFM='Z0SEA'
 XZ0(:) = 0.001
-CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
 IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------

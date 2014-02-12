@@ -36,13 +36,15 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !       F. Taillefer : 16-01-12 use new QACOST structure
 !       C. Soci      : 27-02-12 Model orog and lsm for Mesan corr fct added
 !       U. Andrae    : 25-04-12 add graupels (PGT) in the call to caclsi
+!       K. Yessad (Nov 2012): call GPHPRE.
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : YRVAB
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
 USE QACTEX   , ONLY : LAEPDS   ,LAEUVT   ,LAEHUM   ,LAET2M   ,&
  & LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,LAEICS   ,&
  & LAECDS   ,RCLIMCA  ,RCLISST
@@ -50,9 +52,10 @@ USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA
 USE QACOST   , ONLY : TYPE_QACOST
 USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_SG, YSP_RRD,YSD_VVD, &
- & YSD_VFD,  YSP_CID, YSP_CI, YSP_X2D, YSP_SBD, &
- & YSD_VXD
-!lg
+ & YSD_VFD,  YSP_CID, YSP_CI, YSP_X2D, YSP_SBD, YSD_VXD
+
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPT
@@ -89,6 +92,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESIG(2*NFLEVG+5,KNBPT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGPHI(NFLEVG,KNBPT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGHUM(NFLEVG,KNBPT)
 
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INPR(KNBPT), JROF
 REAL(KIND=JPRB) :: ZOLDT(KNBPT,NFLEVG), ZPSPS(NPROMA), ZPSLN(NPROMA)
 REAL(KIND=JPRB) :: ZPRESH(KNBPT,0:NFLEVG), ZPRESF(KNBPT,NFLEVG)
@@ -99,6 +104,8 @@ TYPE(TYPE_QACOST) :: YLCOST(KNBPT)
 
 INTEGER(KIND=JPIM) :: IQUOI, ITYP, Ixx(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 #include "cacdgu.intfb.h"
 #include "caclsi.intfb.h"
@@ -112,13 +119,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cat2as.intfb.h"
 #include "cav1as.intfb.h"
 #include "cavtax.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAPOTX',0,ZHOOK_HANDLE)
 
 !**------------------------------------------------------------------------
 !**  - 1 - PREPARATIFS.
 !**        -----------
-
-IF (LHOOK) CALL DR_HOOK('CAPOTX',0,ZHOOK_HANDLE)
 
 ZPSPS(1:KNBPT) = EXP(PSPT(1:KNBPT))
 ZPSLN(1:KNBPT) = PSPT(1:KNBPT)
@@ -173,7 +181,7 @@ IF ( LAEUVT .OR. LAEHUM ) THEN
   DO JROF = 1 , KNBPT
     ZPRESH(JROF,NFLEVG) = ZPSPS(JROF)
   ENDDO
-  CALL GPPRE(KNBPT,1,KNBPT, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRESF)
+  CALL GPHPRE(KNBPT,NFLEVG,1,KNBPT,YRVAB,ZPRESH,PRESF=ZPRESF)
   ZPRESFLN(1:KNBPT,:) = LOG (ZPRESF(1:KNBPT,:))
 ENDIF
 

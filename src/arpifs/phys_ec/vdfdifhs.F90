@@ -3,6 +3,7 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
  & PFRTI    ,PSSRFLTI,PSLRFL   ,PEMIS   ,PEVAPSNW,&
  & PCPTGZ  ,PTM1    ,PQM1     ,&
  & PAPHM1  ,PCFH    ,PCFHTI   ,PCFQTI ,&
+ & PTHKICE, PSNTICE, &
  & PTDIF   ,PQDIF   ,PCPTSTI  ,PQSTI  ,&
  & PCAIRTI ,PCSATTI ,PDQSTI   ,PTSKTI ,PTSKRAD ,&
  & PTSM1M  ,PTSNOW  ,PTICE    ,PSST    ,&
@@ -61,6 +62,8 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !                     time step                              (Trajectory)
 !     *PTSM1M*      TOP SOIL LAYER TEMPERATURE              (Trajectory)
 !     *PTSNOW*      SNOW TEMPERATURE                        (Trajectory) 
+!     *PTHKICE*      Sea ice thickness                             m
+!     *PSNTICE*      Thickness of snow layer on sea ice            m
 !     *PTICE*       ICE TEMPERATURE (TOP SLAB)              (Trajectory)
 !     *PSST*         (OPEN) SEA SURFACE TEMPERATURE          (Trajectory)
 !     *PTE*         TEMPERATURE TENDENCY                    (Trajectory)
@@ -96,6 +99,7 @@ SUBROUTINE VDFDIFHS (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !     MODIFICATIONS.
 !     --------------
 !      P. LOPEZ           E.C.M.W.F.    25-02-05 (Nonlinear version for trajectory in adjoint)
+!      L. Magnusson 28-09-2010 For NEMO-LIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,12 +107,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEVDF   , ONLY : RVDIFTS
 USE YOMCST   , ONLY : RCPD    ,RG,  RLSTT
 USE YOETHF   , ONLY : RVTMP2
+USE YOMMCC   , ONLY : LNEMOLIMTHK
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surfseb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -147,6 +150,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTIP1(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSTIP1(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPTSTIP1(KLON,KTILES) 
@@ -273,9 +278,10 @@ CALL SURFSEB(KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,&
            &PHLICE=ZHLICE,&
            &PSLRFL=PSLRFL,PTSKRAD=PTSKRAD,PEMIS=PEMIS,&
            &PASL=ZASL,PBSL=ZBSL,PAQL=ZAQL,PBQL=ZBQL,&
+           &PTHKICE=PTHKICE,PSNTICE=PSNTICE,&
            &PJS=ZJS,PJQ=PJQ,PSSK=ZSSK,PTSK=ZTSK,&
            &PSSH=PSSH,PSLH=PSLH,PSTR=PSTR,PG0=PG0,&
-           &PSL=ZSL,PQL=ZQL)
+           &PSL=ZSL,PQL=ZQL,LNEMOLIMTHK=LNEMOLIMTHK)
 
 
 !*         3.2a    ADD SNOW EVAPORATION TO FLUXES

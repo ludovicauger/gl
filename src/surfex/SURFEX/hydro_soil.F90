@@ -5,10 +5,10 @@
                          PWDRAIN,                                           &
                          PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
                          PD_G2, PD_G3, PWSAT, PWFC,                         &
-                         PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
-                         PTG,                                               &
+                         PDWGI1, PDWGI2, PLEGI, PD_G1, PCG, PCT,            &
+                         PTG, PTG2,                                         &
                          PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                         PDRAIN, HKSAT, PWWILT                              )  
+                         PRUNOFF, PDRAIN, HKSAT, PWWILT                     )  
 !     #####################################################################
 !
 !!****  *HYDRO_SOIL*  
@@ -63,6 +63,8 @@
 !!                                      single bulk-soil option...i.e. for
 !!                                      cases when HISBA=2-L or d2>=d3 (HISBA=3-L)
 !!                                      for tighter water budget closure 
+!!                  07/08/12 B. Decharme : Soil ice energy conservation
+!!                     04/13 B. Decharme : Apply physical limits on wg here instead of in hydro.F90
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -80,7 +82,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of ISBA version:
+ CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of ISBA version:
 !                                             ! '2-L' (default)
 !                                             ! '3-L'
 !
@@ -99,12 +101,13 @@ REAL, DIMENSION(:), INTENT(IN)    :: PLETR, PLEG, PPG, PEVAPCOR
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3 m-3)
 !
-REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCT
+REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCG, PCT
 REAL, DIMENSION(:,:), INTENT(IN)  :: PC3
 !                                      soil coefficients
 !                                      C1, C2 = coefficients for the moisture calculations (-)
 !                                      C3     = coefficient for drainage calculation (m)
 !                                      PWGEQ  = equilibrium surface volumetric moisture (m3 m-3)
+!                                      PCG    = soil heat capacity
 !                                      PCT    = grid-averaged heat capacity (K m2 J-1)
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PD_G2, PD_G3, PWSAT, PWFC
@@ -127,19 +130,22 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDWGI1, PDWGI2, PLEGI
 !                                      PLEGI  = surface soil ice sublimation (W m-2)
 !
 !
-REAL, DIMENSION(:), INTENT(INOUT) :: PTG
-!                                      PTG = surface temperature at 't' (K)
+REAL, DIMENSION(:), INTENT(INOUT) :: PTG, PTG2
+!                                    PTG  = surface temperature at 't' (K)
+!                                    PTG2 = soil temperature at 't' (K)
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PWG1, PWG2, PWG3, PWGI1, PWGI2
-REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN
 !                                      PWG1   = near-surface soil moisture at 't+dt' (m3 m-3)
 !                                      PWG2   = bulk root-soil moisture at 't+dt' (m3 m-3)
 !                                      PWG3   = bulk deep-soil moisture at 't+dt' (m3 m-3)
 !                                      PWGI1  = bulk surface-soil ice at 't+dt' (m3 m-3)
 !                                      PWGI2  = bulk deep-soil ice at 't+dt' (m3 m-3)
-!                                      PDRAIN = drainage (kg m-2 s-1)
 !
-CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF, PDRAIN
+!                                      PRUNOFF = runoff (kg m-2 s-1)
+!                                      PDRAIN  = drainage (kg m-2 s-1)
+!
+ CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
 !                                               ! 'DEF'  = ISBA homogenous soil
 !                                               ! 'SGH'  = ksat exponential decay
 !
@@ -189,7 +195,8 @@ ZWSAT(:)     = 0.
 ZWFC(:)      = 0.
 ZWWILT(:)    = 0.
 !
-PDRAIN(:)    = 0.
+PDRAIN (:)   = 0.
+PRUNOFF(:)   = 0.
 !
 ZDRAIN2(:)   = 0.
 ZDRAINCF2(:) = 0.
@@ -263,7 +270,7 @@ DO JJ=1,SIZE(PTG)
 !
 ENDDO
 !
-IF(HKSAT=='SGH') THEN
+IF(HKSAT=='SGH' .OR. HKSAT=='EXP') THEN
   ZWLIM2(:)=ZWWILT(:)
   ZWLIM3(:)=PWWILT(:)
 ELSE
@@ -448,7 +455,7 @@ DO JJ=1,SIZE(PTG)
 ! Make sure that ice has not raised above 
 ! saturation (minus XWGMIN) due to sublimation.
 ! If it has, then melt the needed frozen water 
-! (thus cooling the layer) to ensure sublimation 
+! (thus cooling the layer) to ensure sublimation
 ! is accomodated, then extract this from frozen water store.
 !
   ZEXCESSF(JJ) = MIN(0.0, PWSAT(JJ) - XWGMIN - PWGI1(JJ))
@@ -497,9 +504,12 @@ DO JJ=1,SIZE(PTG)
 ! Make sure that ice has not dropped below
 ! zero due to sublimation (as above).
 !
+  ZEXCESSFC(JJ)= 0.0
+!
   ZEXCESSF(JJ) = MAX(0.0, -PWGI2(JJ))
   PWG2(JJ)     = PWG2(JJ)  - ZEXCESSF(JJ)
   PWGI2(JJ)    = PWGI2(JJ) + ZEXCESSF(JJ)
+  ZEXCESSFC(JJ)= ZEXCESSFC(JJ) - ZEXCESSF(JJ)
 !
 ! Budget check of minimum threshold for liquid
 ! water as for surface: MUCH LESS likely
@@ -509,12 +519,49 @@ DO JJ=1,SIZE(PTG)
   ZEXCESSF(JJ) = MAX(0.0, XWGMIN - PWG2(JJ))
   PWGI2(JJ)    = PWGI2(JJ)  - ZEXCESSF(JJ)
   PWG2(JJ)     = PWG2(JJ)   + ZEXCESSF(JJ)
+  ZEXCESSFC(JJ)= ZEXCESSFC(JJ) + ZEXCESSF(JJ)
 !
 ! removes very small values due to computation precision
 !
-  IF (PWGI2(JJ) < 1.0E-10 * PTSTEP) PWGI2(JJ) = 0.
+  IF (PWGI2(JJ) < 1.0E-10 * PTSTEP) THEN
+      ZEXCESSF(JJ) = PWGI2(JJ)
+      PWG2 (JJ)    = PWG2(JJ) + ZEXCESSF(JJ)
+      PWGI2(JJ)    = 0.
+      ZEXCESSFC(JJ)= ZEXCESSFC(JJ) + ZEXCESSF(JJ)
+  ENDIF
+!
+! Cummulative phase change for the ice/liquid budget corrections:
+!
+  PTG2(JJ) = PTG2(JJ) - ZEXCESSFC(JJ)*XLMTT*PCG(JJ)*XRHOLW*PD_G2(JJ)
+!
 !
 ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+!*       8.     PHYSICAL LIMITS AND RUNOFF
+!               --------------------------
+!
+! runoff of second layer
+!
+PRUNOFF(:) = MAX( 0., PWG2(:)+PWGI2(:)-PWSAT(:) )*PD_G2(:) * XRHOLW / PTSTEP
+!
+! now apply limits:
+!
+PWG1(:) = MIN( PWG1(:), PWSAT(:) - PWGI1(:) )
+PWG1(:) = MAX( PWG1(:), XWGMIN              )
+!
+PWG2(:) = MIN( PWG2(:), PWSAT(:) - PWGI2(:) )
+PWG2(:) = MAX( PWG2(:), XWGMIN              )
+!
+!runoff of third layer added to drainage
+!
+IF (HISBA=='3-L') THEN
+   PDRAIN(:) = PDRAIN(:) + MAX( 0., PWG3(:)-PWSAT(:) )* (PD_G3(:)-PD_G2(:)) * XRHOLW / PTSTEP  
+   PWG3(:) = MIN( PWG3(:), PWSAT(:)         )
+   PWG3(:) = MAX( PWG3(:), XWGMIN           )
+END IF
+!
 IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !

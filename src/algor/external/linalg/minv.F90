@@ -1,0 +1,136 @@
+SUBROUTINE MINV(PAB,KDIMN,KDBA,PZSCRA,PDET1,PTOL,KDIMM,KMODE)
+
+!     Author
+!     ------
+!       Filip Vana (c) ECMWF, based on previous F77 routine minv.F
+
+!     Modifications.
+!     --------------
+
+
+USE PARKIND1, ONLY : JPRB,  JPIM
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+
+!-----------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN)    :: KDIMN
+INTEGER(KIND=JPIM), INTENT(IN)    :: KDBA
+INTEGER(KIND=JPIM), INTENT(IN)    :: KDIMM
+INTEGER(KIND=JPIM), INTENT(IN)    :: KMODE
+REAL(KIND=JPRB),    INTENT(IN)    :: PTOL
+REAL(KIND=JPRB),    INTENT(OUT)   :: PDET1
+REAL(KIND=JPRB),    INTENT(INOUT) :: PAB(KDBA,KDIMN+KDIMM)
+REAL(KIND=JPRB),    INTENT(INOUT) :: PZSCRA(2*KDIMN)  ! not used
+
+
+!-----------------------------------------------------------------------
+REAL(KIND=JPRB)   :: ZRCOND, ZALPHA, ZBETA
+REAL(KIND=JPRB)   :: ZSCRATCH(4*KDIMN), ZMAT(KDBA,KDIMN), ZX(KDIMN), ZY(KDBA)
+CHARACTER*1        CTRANS
+INTEGER(KIND=JPIM) ::  INCX, JL, JC, JSYS
+INTEGER(KIND=JPIM) ::  IPVT(KDIMN)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('MINV',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+IF (KDBA.NE.KDIMN) CALL ABOR1 ('  ERROR IN MINV -- Matrix MUST be square ')
+
+IF (KDIMM < 0) CALL ABOR1 ('  ERROR IN MINV -- KDIMM MUST BE >= 0  ')
+
+!    Extraction de la matrice ZMAT a factoriser
+DO JL = 1,KDBA
+  DO JC = 1,KDIMN
+    ZMAT(JL,JC) = PAB(JL,JC)
+  ENDDO
+ENDDO
+CALL GECO
+IF(ZRCOND <= PTOL) CALL ABOR1(' MINV : MATRIX IS SINGULAR  ')
+
+!    Inversion de ZMAT
+CALL GEDI
+
+PDET1 =  1._JPRB 
+
+!    Remplacement de A (ou ZMAT) par son inverse:
+
+IF (KMODE /= 0) THEN
+  DO JL = 1,KDBA
+    DO JC = 1,KDIMN
+      PAB(JL,JC) = ZMAT(JL,JC)
+    ENDDO
+  ENDDO
+ENDIF
+
+!    Resolution des differents systemes lineaires
+
+IF (KDIMM > 0) THEN
+  CTRANS = 'N'
+  ZALPHA = 1._JPRB
+  ZBETA  = 0._JPRB
+  INCX = 1
+  DO JSYS = 1,KDIMM
+    !    Extraction du second membre X
+    DO JL = 1,KDBA
+      ZX(JL) = PAB(JL,KDIMN+JSYS)
+    ENDDO
+    Zy = 0._JPRB
+    CALL DGEMV(CTRANS,KDBA,KDIMN,ZALPHA,ZMAT,KDBA,ZX,INCX,ZBETA,ZY,INCX)
+    !    Sauvegarde de la solution
+    DO JL = 1,KDBA
+      PAB(JL,KDIMN+JSYS) = ZY(JL)
+    ENDDO
+  ENDDO
+ENDIF
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MINV',1,ZHOOK_HANDLE)
+
+CONTAINS
+SUBROUTINE GECO
+
+!--- simulate LINPAC routines SGECO/DGECO using LAPACK
+
+INTEGER(KIND=JPIM) ::  J, INFO
+INTEGER(KIND=JPIM) ::  IWORK(KDIMN)
+REAL(KIND=JPRB) :: ZANORM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('MINV:GECO',0,ZHOOK_HANDLE)
+
+ZANORM= 0._JPRB
+DO J = 1, KDIMN
+  ZANORM = MAX(ZANORM,SUM(ZMAT(1:KDIMN,J)))
+ENDDO
+
+CALL DGETRF (KDIMN,KDIMN,ZMAT,KDBA,IPVT,INFO)
+IF (INFO < 0) CALL ABOR1 ('DGETRF RETURNS NEGATIVE INFO')
+
+CALL DGECON ('1',KDIMN,ZMAT,KDBA,ZANORM,ZRCOND,ZSCRATCH,IWORK,INFO)
+IF (INFO /= 0) CALL ABOR1 ('DGECON RETURNS NON-ZERO INFO')
+
+IF (LHOOK) CALL DR_HOOK('MINV:GECO',1,ZHOOK_HANDLE)
+END SUBROUTINE GECO
+
+SUBROUTINE GEDI
+
+!--- simulate LINPAC routines SGEDI/DGEDI using LAPACK
+
+INTEGER(KIND=JPIM) :: INFO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('MINV:GEDI',0,ZHOOK_HANDLE)
+
+CALL DGETRI (KDIMN,ZMAT,KDBA,IPVT,ZSCRATCH,SIZE(ZSCRATCH),INFO)
+IF (INFO /= 0) CALL ABOR1 ('DGETRI RETURNS NON-ZERO INFO')
+      
+IF (LHOOK) CALL DR_HOOK('MINV:GEDI',1,ZHOOK_HANDLE)
+END SUBROUTINE GEDI
+      
+END SUBROUTINE MINV

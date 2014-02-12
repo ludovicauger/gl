@@ -43,7 +43,7 @@ IMPLICIT NONE
 !
 !*       0.1   declarations of arguments
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! Program name
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! Program name
 INTEGER,           INTENT(IN)  :: KLU      ! number of points
 INTEGER,           INTENT(IN)  :: KCH      ! logical unit of input chemistry file
 REAL, DIMENSION(:),INTENT(IN)  :: PRHOA    ! air density
@@ -52,30 +52,31 @@ REAL, DIMENSION(:),INTENT(IN)  :: PRHOA    ! air density
 !
 INTEGER             :: IRESP                 !   File 
 INTEGER             :: ILUOUT                ! output listing logical unit
-CHARACTER (LEN=16)  :: YRECFM                ! management
-CHARACTER (LEN=100) :: YCOMMENT              ! variables
+ CHARACTER (LEN=16)  :: YRECFM                ! management
+ CHARACTER (LEN=100) :: YCOMMENT              ! variables
 INTEGER             :: JSPEC                 ! Loop index for cover data
 INTEGER             :: IIND1,IIND2           ! Indices counter
 !
-CHARACTER(LEN=40)                 :: YSPEC_NAME ! species name
+ CHARACTER(LEN=40)                 :: YSPEC_NAME ! species name
+ CHARACTER(LEN=6), DIMENSION(:),ALLOCATABLE :: YEMIS_NAME ! species name
 INTEGER,DIMENSION(:),ALLOCATABLE  :: INBTIMES! number of emission times array
 INTEGER,DIMENSION(:),ALLOCATABLE  :: ITIMES  ! emission times for a species
 INTEGER,DIMENSION(:),ALLOCATABLE  :: IOFFNDX ! index array of offline emission species
 INTEGER                           :: INBTS   ! number of emission times for a species
 INTEGER                           :: INBOFF  ! Number of offline emissions
 INTEGER                           :: IVERB   ! verbose level
-CHARACTER(LEN=3)                  :: YSURF   ! surface type
+ CHARACTER(LEN=3)                  :: YSURF   ! surface type
 !
 INTEGER           :: IVERSION       ! version of surfex file being read
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CH_INIT_EMISSION_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 WRITE(ILUOUT,*) '------ Beginning of CH_INIT_EMISSION ------'
 !
 !* ascendant compatibility
 YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 !*      2.     Chemical Emission fields
 !              ------------------------
@@ -109,6 +110,7 @@ END IF
 
 IF (.NOT. ASSOCIATED(CEMIS_AREA))   ALLOCATE(CEMIS_AREA(NEMISPEC_NBR))
 IF (.NOT. ASSOCIATED(NEMIS_TIME))   ALLOCATE(NEMIS_TIME(NEMIS_NBR))
+NEMIS_TIME(:) = -1
 !
 ALLOCATE(ITIMES(NEMIS_NBR))
 ALLOCATE(INBTIMES(NEMISPEC_NBR))
@@ -130,7 +132,11 @@ DO JSPEC = 1,NEMISPEC_NBR ! Loop on the number of species
   IF (IRESP/=0) THEN
     CALL ABOR1_SFX('CH_INIT_EMISSIONN: PROBLEM WHEN READING NAME OF EMITTED CHEMICAL SPECIES')
   END IF
-  READ(YCOMMENT,'(A3,24x,I5)') YSURF, INBTS
+
+  WRITE(YRECFM,'("EMISAREA",I3.3)') JSPEC
+  CALL READ_SURF(HPROGRAM,YRECFM,YSURF,IRESP,YCOMMENT)
+  WRITE(YRECFM,'("EMISNBT",I3.3)') JSPEC
+  CALL READ_SURF(HPROGRAM,YRECFM,INBTS,IRESP,YCOMMENT)
   WRITE(ILUOUT,*) ' Emission ',JSPEC,' : ',TRIM(YSPEC_NAME),'(',INBTS,' instants )'
 !
 ! Read emission times for species number JSPEC
@@ -158,6 +164,8 @@ DO JSPEC = 1,NEMISPEC_NBR ! Loop on the number of species
     END IF
   END IF
 !
+NTIME_MAX = MAXVAL(NEMIS_TIME)
+!
 ! INBTIMES, CEMIS_AREA and CEMIS_NAME 
 ! are updated for ALL species
   CEMIS_NAME(JSPEC) = YSPEC_NAME
@@ -173,10 +181,15 @@ IVERB=6
 
 IF (INBOFF > 0) THEN
   ALLOCATE(TSEMISS(INBOFF))
+  ALLOCATE(YEMIS_NAME(INBOFF))
 
   CALL BUILD_EMISSTAB_n(HPROGRAM,KCH,CEMIS_NAME,INBTIMES,NEMIS_TIME,&
          IOFFNDX,TSEMISS,KLU,ILUOUT,IVERB,PRHOA)  
-  CALL BUILD_PRONOSLIST_n(TSEMISS,TSPRONOSLIST,KCH,ILUOUT,IVERB)
+  DO JSPEC = 1,INBOFF ! Loop on the number of species
+    YEMIS_NAME(JSPEC) = TSEMISS(JSPEC)%CNAME(1:6)
+  END DO
+  CALL BUILD_PRONOSLIST_n(SIZE(TSEMISS),YEMIS_NAME,TSPRONOSLIST,KCH,ILUOUT,IVERB)
+  DEALLOCATE(YEMIS_NAME)
 ELSE
   ALLOCATE(TSEMISS(0))
   NULLIFY(TSPRONOSLIST)

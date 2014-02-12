@@ -17,6 +17,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 packlist=$1
 #
 # "Shrink" packlist by removing what is not-used

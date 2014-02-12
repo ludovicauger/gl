@@ -22,6 +22,8 @@ SUBROUTINE SUAEOLUS
 !     Modifications
 !     -------------
 !         12 Aug 2008    Tan/Poli     Original code
+!         04 Apr 2012    M Rennie     Comment out for now, may need
+!                                     in future
 
 !     ------------------------------------------------------------------
 
@@ -46,8 +48,9 @@ IF (LHOOK) CALL DR_HOOK('SUAEOLUS',0,ZHOOK_HANDLE)
 !*       1. SET UP LOGISTIC PARAMETERS
 !           --------------------------
 
-call aeolus_l2bp_setup_ec(i_error_flag)
+!call aeolus_l2bp_setup_ec(i_error_flag)
 
+i_error_flag = 0
 if (i_error_flag /= 0) then
    WRITE(NULOUT,*) 'aeolus_l2bp_setup_ec returned an error',i_error_flag
 else

@@ -15,19 +15,22 @@ program TestMpiBuffering
   !                             standalone switch in Init/CloseBuffering
   !     17-Jul-2008  J. de Kloe remove a no longer used variable
   !     14-Oct-2008  D. Tan     remove Use MPI/mpi_init, no longer used
+  !     02-Nov-2012  J. de Kloe remove unused use imports
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Buffering
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            Init_DirectBinaryIO_module, LittleEndian, &
+                            Init_DirectBinaryIO_module, & !LittleEndian, &
                             read_int4_from_bin_file, read_int1_from_bin_file,&
                             write_int4_to_bin_file,  write_int1_to_bin_file
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   USE DateTimeMod, only: get_current_date_time, time2string_sep_ms, &
                          date2string_sep,date_type, time_type, &
                          convert_time_to_real
-  USE numerics, only: r8_, i4_, i1_
+  USE numerics, only: r8_, i4_ ! , i1_
   !use mpi, only: MPI_Init
   !  #]
   !  #[ variables and parameters

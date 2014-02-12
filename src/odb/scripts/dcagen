@@ -276,7 +276,7 @@ EOF
   tables=$(\cd $dbdir >/dev/null 2>&1; \
           (echo "$tables" | perl -pe 's/\s*(\w+)/0 $1\n/g;' ; \
            find [0-9]* -type f -follow 2>/dev/null | $xargs_r ls -C1s) | \
-           perl -w $sizes | sort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
+           perl -w $sizes | sort -nr -k1,1 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
 
   rm -f $sizes
 else
@@ -384,7 +384,7 @@ function dcagen_parallel {
     else
       if [[ $bin -eq 0 ]] ; then  
         egrep '^#DCA' $dcafile_out | head -1 > $dcafile_out.$$
-        egrep -v '^#' $dcafile_out | sort -n +0 +5 >> $dcafile_out.$$
+        egrep -v '^#' $dcafile_out | sort -n -k1,1 -k6,6 >> $dcafile_out.$$
         mv $dcafile_out.$$ $dcafile_out
       fi
 

@@ -213,8 +213,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -300,7 +300,7 @@ CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
 !*          3.1.0       CHECK FOR MISSING ALTITUTE
 
 IF(ZALT == RMDI) THEN
-  ROBHDR(KTEMP,MDBREV1) = ZCHEV1( ROBHDR(KTEMP,MDBREV1),NR1EVENT(13))
+  ROBHDR(KTEMP,MDBREV1) = ZCHEV1( ROBHDR(KTEMP,MDBREV1),NR1EVENT%STALT_MISSING)
 ENDIF
 
 !*          3.1.1       UPDATE REPORT STATUS
@@ -873,7 +873,7 @@ IF(LBIASCV)   THEN
         IF(ZBIASCTB(JBODR) /= RMDI)     THEN
           ROBODY(IBODP,MDBVAR) = ZBIASCTB(JBODR)
           IF(LSTOBIAS) THEN
-            IF(CLera40 == 'UNDEF') call getenv('OBPATH',CLera40)
+            IF(CLera40 == 'UNDEF') call ec_getenv('OBPATH',CLera40)
             if (CLera40 == 'era40') then
               ROBODY(IBODP,MDBRER ) = ZBIASCTB(JBODR) - ZBIASCTO(JBODR)
             ENDIF
@@ -1520,4 +1520,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('TEMPIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE TEMPIN

@@ -30,8 +30,10 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
  USE MODD_SURF_ATM_n,    ONLY : NSIZE_NATURE,NDIM_FULL
  USE YOMHOOK,            ONLY : LHOOK,DR_HOOK
  USE PARKIND1,           ONLY : JPRB
-#ifdef ARO   
- USE YOMMP,              ONLY : MYPROC 
+#ifdef ARO
+ USE MODD_IO_SURF_ARO,   ONLY : MYPROC
+#else
+ USE MODD_SURFEX_MPI,    ONLY : MYPROC
 #endif
  USE MODI_ABOR1_SFX
  USE MODI_ADD_FORECAST_TO_DATE_SURF
@@ -78,8 +80,8 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
  REAL,DIMENSION(:,:,:),ALLOCATABLE          :: XINCR                      ! Analysis increment
  REAL,DIMENSION(:,:),ALLOCATABLE            :: VECT                       ! The analysed variable
  CHARACTER(LEN=30)                          :: BGFILE
- CHARACTER(LEN=9)                           :: HFNAME
- CHARACTER(LEN=17)                          :: LFNAME
+ CHARACTER(LEN=30)                          :: HFNAME
+ CHARACTER(LEN=25)                          :: LFNAME
  INTEGER                                    :: IND                        
  INTEGER                                    :: LTEST                       
 !
@@ -523,7 +525,7 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
  DO L=1,NVAR
    DO K=1, NOBSTYPE
      WRITE(LCHAR,'(I1)') K
-     HFNAME='HO_'//XVAR(L)//'_v'//LCHAR
+     HFNAME='HO_'//XVAR(L)//'_v'//LCHAR//'.'//CMYPROC
      OPEN(UNIT=111,FILE=HFNAME,FORM='FORMATTED',STATUS='NEW',IOSTAT=istat)
      DO I=1,NSIZE_NATURE
        DO J=1,PATCH_NUMBER

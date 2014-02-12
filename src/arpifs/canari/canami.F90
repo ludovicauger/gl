@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "capredi.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nampre.h"
+#include "nampre.nam.h"
 
 !**--------------------------------------------------------------------------
 !**       1. DEFINITION DES PREDICTANDS ET DES PREDICTEURS ENVISAGEABLES.

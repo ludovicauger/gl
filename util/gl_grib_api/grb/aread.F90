@@ -1,4 +1,4 @@
-SUBROUTINE aread(lunit,nlon,nlat,key,fld)
+SUBROUTINE aread(fid,nlon,nlat,key,fld)
  
  !
  ! General read interface for a grib/fa/lfi file
@@ -11,12 +11,13 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : input_format
+ USE grib_api_list, ONLY : glist
 
  IMPLICIT NONE
 
  ! Input
 
- INTEGER(KIND=jpim)       :: lunit,nlon,nlat
+ INTEGER(KIND=jpim)       :: fid,nlon,nlat
  TYPE(grib_api_key) :: key
  REAL(KIND=jprb)          :: fld(nlon,nlat)
 
@@ -24,12 +25,12 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
 
  SELECT CASE(TRIM(input_format))
     CASE('GRIB')
-       CALL gread(lunit,nlon,nlat,key,fld)
+       CALL gread(fid,nlon,nlat,key,fld)
 #ifdef ALADIN
     CASE('FA')
-       CALL fread(lunit,nlon,nlat,key,fld)
+       CALL fread(glist(fid)%unit,nlon,nlat,key,fld)
     CASE('LFI')
-       CALL lfiread(lunit,nlon,nlat,key,fld)
+       CALL lfiread(glist(fid)%unit,fid,nlon,nlat,key,fld)
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in aread'

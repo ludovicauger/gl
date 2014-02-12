@@ -23,6 +23,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
 
 $GMKROOT/aux/licensepack.sh

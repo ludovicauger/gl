@@ -58,6 +58,7 @@ SUBROUTINE FPCLIPHY(KFLD,KST,KEND,KFPROMA,KFLDCLI,PCLI,PROW,LDCLI)
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: 31-01-2007 Cleanings + optional calcul. of PCLI,PROW,LDCLI
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +78,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDCLI 
-REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PCLI(KFPROMA,KFLDCLI) 
+REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PCLI(KFPROMA,0:KFLDCLI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)  , OPTIONAL :: PROW(KFPROMA,KFLD) 
 LOGICAL           ,INTENT(OUT)  , OPTIONAL :: LDCLI(KFLD) 
 

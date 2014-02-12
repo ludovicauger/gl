@@ -1,19 +1,19 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE GP_MODEL(CDCONF)
+SUBROUTINE GP_MODEL(CDCONF,LD_DFISTEP)
 !****-------------------------------------------------------------------
 !**** *GP_MODEL* - Grid-point model
 !****-------------------------------------------------------------------
-!     Purpose.   Computations in grid-point space 
-!     --------   
+!     Purpose.   Computations in grid-point space
+!     --------
 
 !**   Interface.
 !     ----------
 !        *CALL* *GP_MODEL (..)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        --------------------  
+!        --------------------
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -34,7 +34,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 
 ! Modifications
 ! -------------
-!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
+!   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !   K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !    average of transmission coefficients + cleanings.
 !   P.Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
@@ -71,98 +71,112 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   09-Mar-2009 W. Bell    : Add azimuth angle for windsat
 !   10-Jun-2009 A. Geer   Rainy 4D-Var passive mode and diagnostics
 !   K. Yessad (Nov 2009): prune lpc_old.
-!   16-Dec-2009   F. Karbou	 Allow surface emissivity handling
-!   27-Sep-2010   O. Spaniel,K. Yessad	 Fix of the allocation of ZPB[X]P9 arrays
+!   16-Dec-2009   F. Karbou  Allow surface emissivity handling
+!   27-Sep-2010   O. Spaniel,K. Yessad  Fix of the allocation of ZPB[X]P9 arrays
 !   21-Sep-2010 A. Geer   Streamline the all-sky code
 !   Jan 2011    G.Mozdzynski  OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !   K. Yessad (Dec 2011): various contributions.
+!   22-Sep-2011   J. Flemming, GFL mass fixer in separate routine
+!   22-Sep-2011   J. Flemming , call to NOx family advection
+!   N. Wedi (Nov 2011) : add LGPSTRESS option
+!   11-Jan-2011 A. Geer   Remove all-sky operator (MWAVE) - it's in HOP now
+!   G. Mozdzynski (May 2012): further cleaning
+!   10-Aug-2012 P. Lopez : Added rain gauge assimilation
+!   10-May-2012   M. Diamantakis , add code for quasi-monotone mass fixer
+!   10-Nov-2012   M. Diamantakis , put mass fixers in separate subroutine
+!   K. Yessad (Nov 2012): simplify testings.
+!   2013-11, J. Masek: Passing intermittency arrays for ACRANEB2.
 ! End Modifications
-!------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMVAR , ONLY: NUPTRA, MUPTRA
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NDGENL   ,&
- & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL  
-USE YEMDIM  , ONLY : NNOEXTZY
-USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
- & LR2D     ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL, LSCREEN, LCOUPLO4_ENV, &
- & LIFSTRAJ ,LIFSMIN
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMVAR   , ONLY : NUPTRA, MUPTRA
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : NSTOP, LSLAG, NPROC, LRETCFOU, LWRTCFOU, NCONF, LR2D, &
+ & LELAM, LCANARI, LPC_FULL, LTWOTL, LSCREEN, LCOUPLO4_ENV, LIFSTRAJ, LIFSMIN, &
+ & LECMWF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : YRCSGEOM  ,YRVAB   ,NLOENG   ,NGPTOT  ,NGPTOT_CAP
+USE YOMDYNDIFF,ONLY : LGPSTRESS
+USE YOMGEM   , ONLY : YRCSGEOM  ,NGPTOT  ,NGPTOT_CAP
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMGC    , ONLY : YRGSGEOM ,YROROG
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOERAD   , ONLY : NRADFR
-USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,NEPHYS_PCFULL ,&
- & LEMWAVE, LESMOS, LEGBRAD, NPRACCL
-USE YOMMP    , ONLY : NFRSTLOFF ,MYFRSTACTLAT ,MYLSTACTLAT
-USE PTRSLB1  , ONLY : RPARSL1   
+USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,&
+ & LESMOS, LEGBRAD, NPRACCL, LERAINGG
+USE PTRSLB1  , ONLY : RPARSL1
 USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1,YPH9
-USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC
+USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC,GFLSLP
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
-USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSLPHY , ONLY : LSLPHY,SAVTEND
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOM_YGFL , ONLY : YGFL, YGHG, LTRCMFIX, NGHG
-USE OML_MOD, ONLY : OML_MAX_THREADS
-USE YOMCPG   , ONLY : LCPG_SPLIT
+USE YOM_YGFL , ONLY : YGFL, LADVNEGFIX, LTRCMFIX, LTRCMFBC, LTRCMFPR, LTRCMFMG
 USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE, M_TB_OB
-USE YOMMWAVE , ONLY : LEMWAVE_ACTIVE, MWAVE_RAD_TYPE
-USE YOMSMOS  , ONLY : LESMOS_ACTIVE, NPOL_MAX, NANG_MAX
+USE YOMSMOS  , ONLY : LESMOS_ACTIVE, LESMOS_SEKF, NPOL_MAX, NANG_MAX
+USE YOMSEKF  , ONLY : LUSE_SMOS
 USE YOMGBRAD , ONLY : LEGBRAD_ACTIVE
+USE YOMRAINGG, ONLY : LERAINGG_ACTIVE, NACCLX
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
-USE YOMONEDVAR , ONLY : LERAIN_LB, STREAM1D_NUM, STREAM1D_MODE,STREAM1D_ACTIVE
-USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
-USE YOMDYNCORE, ONLY : LAQUA, LHELDSUAREZ
-USE YOMTVRAD , ONLY : MNSERIES 
+USE YOMONEDVAR,ONLY : LERAIN_LB, STREAM1D_NUM, STREAM1D_MODE,STREAM1D_ACTIVE
+USE MPL_MODULE,ONLY : MPL_BARRIER, MPL_ALLGATHERV
+USE YOMDYNCORE,ONLY : LAQUA, LHELDSUAREZ
+USE YOMSATS  , ONLY : LRTSETUP
 USE YOMPHY2  , ONLY : TSPHY
 USE EINT_MOD , ONLY : YRSL
-USE YOMGPDDH , ONLY : GMVTNDSL_DDH, GFLTNDSL_DDH
+USE YOMGPDDH , ONLY : GMVTNDSI_DDH, GFLTNDHD_DDH, GMVTNDHD_DDH, GFLTNDSL_DDH, GMVTNDSL_DDH
+USE INTDYN_MOD,ONLY : YYTLSCAW
+USE CHEM_MIX , ONLY : LCHEM_NOXADV
 USE YOE_CUCONVCA  , ONLY : LCUCONV_CA
+USE SURFACE_FIELDS_MIX , ONLY : SP_SB, SP_SG, SP_RR, SP_EP, SP_X2,&
+ & SD_VF, SD_VN, SD_VD, SD_WS, SD_WW, SD_XA, SD_X2, SD_VP, SD_VV, SD_VH, SD_VA, &
+ & SD_VC, SD_SFL, SD_SFO, SP_OM, SD_V2, SD_V3
+USE YOMRADF  , ONLY : EMTD, EMTU, TRSW, RMOON
+USE YOMSPSDT , ONLY : YGPSDT
+USE YOMTRC   , ONLY : GDEOSI   ,GUEOSI   ,GMU0     ,GMU0_MIN ,GMU0_MAX ,&
+ &                    GDEOTI   ,GDEOTI2  ,GUEOTI   ,GUEOTI2  ,GEOLT    ,&
+ &                    GEOXT    ,GRPROX   ,GMIXP    ,GFLUXC   ,GRSURF
+
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
+LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 !     ------------------------------------------------------------------
-
-TYPE (MWAVE_RAD_TYPE), POINTER :: YL_MWAVE_RAD (:)
 
 REAL(KIND=JPRB) :: ZEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 
 !   --- PHYSICS TENDENCIES TO BE INTERPOLATED AT THE ORIGIN POINT ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
- & ZPBGFLP9(:,:,:,:)  
+ & ZPBGFLP9(:,:,:,:)
 !   --- MISCELLANEOUS ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:),ZSLBUF1(:,:),ZSLBUF2(:,:,:)
 
-INTEGER(KIND=JPIM) :: IBL,ICEND,JKGLO,JROF,IGPCOMP,IBLKS
+INTEGER(KIND=JPIM) :: IBL,ICEND,JKGLO,JROF,IGPCOMP
 
 INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
-LOGICAL :: LLADNMI,LLINC,LLRETCFOU,LLWRTCFOU0
+LOGICAL :: LLINC,LLRETCFOU,LLWRTCFOU0
 LOGICAL :: LL_CALLRADDRV
+LOGICAL :: LL_CALL_SL
+LOGICAL :: LLCONFX
 
 REAL(KIND=JPRB) :: ZZZ
 
-INTEGER(KIND=JPIM) :: IST, IEND, JLEV , JGFL,  ISTGLO
-REAL(KIND=JPRB) :: ZPRE9(NPROMA,0:NFLEVG),ZPRE1(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZOUT(NPROMA,NFLEVG,2,NGPBLKS)
 
-REAL(KIND=JPRB) :: ZSPT1(NPROMA),ZSPT9(NPROMA)
-
-REAL(KIND=JPRB) :: ZFIELD3DT1(NPROMA,NFLEVG),ZFIELD3DT0(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZFIELD2DT1(NPROMA,0:NFLEVG),ZFIELD2DT0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB) :: ZFIELD1D(NPROMA,2*NGHG,NGPBLKS) ,ZNORMS(3,2*NGHG) 
-
+!------ Arrays for Bermejo-Conde mass fixer  ----------------
+INTEGER(KIND=JPIM), ALLOCATABLE :: IL0 (:,:,:,:)    ! index for interp. grid.
+REAL(KIND=JPRB), ALLOCATABLE :: ZLSCAW(:,:,:,:)     ! cf. PLSCAW in LAPINEB
 
 !------ Timing and Printout Variables ----------------
-CHARACTER(LEN=1) :: CLCONF 
+CHARACTER(LEN=1) :: CLCONF
 INTEGER(KIND=JPIM) :: ICNTA(NPROC)
 INTEGER(KIND=JPIM) :: J,ICNT,IFIRST=0,JSTREAM1D
 
@@ -170,8 +184,13 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSMOS_OBS_BUF(:,:,:), ZSMOS_TB_BUF(:,:,:),&
   & ZSMOS_ANGLE(:,:,:), ZSMOS_FARAD(:,:,:), ZSMOS_GEOMET(:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISMOS_BUF(:,:,:)
 
+! Arrays for radar assimilation
 REAL(KIND=JPRB), ALLOCATABLE :: ZGBRAD_OBS_BUF(:), ZGBRAD_RR_BUF(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGBRAD_BUF(:)
+
+! Arrays for rain gauge assimilation
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAINGG_OBS_BUF(:,:), ZRAINGG_RR_BUF(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IRAINGG_BUF(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -179,7 +198,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "call_sl.intfb.h"
-#include "cpg.intfb.h"
+#include "cpg_drv.intfb.h"
 #include "cpg2.intfb.h"
 #include "cpg2lag.intfb.h"
 #include "cpglag.intfb.h"
@@ -187,14 +206,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_ssmi.intfb.h"
 #include "gp_ssmi_inv.intfb.h"
 #include "gp_ptr_ssmi.intfb.h"
-#include "mwave_get.intfb.h"
-#include "mwave_put.intfb.h"
-#include "mwave_get_tl.intfb.h"
 #include "smos_process.intfb.h"
 #include "smos_update.intfb.h"
 #include "gbrad_get.intfb.h"
 #include "gbrad_put.intfb.h"
 #include "gbrad_get_tl.intfb.h"
+#include "raingg_get.intfb.h"
+#include "raingg_put.intfb.h"
+#include "raingg_get_tl.intfb.h"
 #include "ec_phys_drv.intfb.h"
 ! #include "surfext.intfb.h"
 #include "raddrv.intfb.h"
@@ -202,10 +221,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpol.intfb.h"
 #include "onedvar_raintb_prc.intfb.h"
 #include "couplo4_exchange.intfb.h"
-#include "gpnorm1.intfb.h"
-#include "gppwc.intfb.h"
-#include "gphpre.intfb.h"
+#include "chem_noxadv.intfb.h"
+#include "gpstress.intfb.h"
 #include "cuconvca.intfb.h"
+#include "trmfixers.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -214,7 +233,7 @@ IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
-!*       1.    INITIALISATION 
+!*       1.    INITIALISATION
 !     ------------------------------------------------------------------
 
 ZEXTRADYN(:,:,:,:)=0.0_JPRB
@@ -231,11 +250,11 @@ ELSE
 ENDIF
 
 LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
- & .AND.LRETCFOU  
+ & .AND.LRETCFOU
 LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
  & .AND.(CDCONF(4:4) == 'A')&
  & .AND.(.NOT.(LPC_FULL.AND. NCURRENT_ITER > 0)) &
- & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU  
+ & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU
 
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(YGFL%NUMFLDS>0.AND..NOT.ASSOCIATED(GFL)) THEN
@@ -246,7 +265,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   ENDIF
   IF(LPC_FULL.AND..NOT.LTWOTL.AND..NOT.ASSOCIATED(GFLPC)) THEN
     CALL ABOR1('GP_MODEL: GFLPC NOT ALLOCATED FOR 3TL PC SCHEME')
-  ENDIF  
+  ENDIF
 ENDIF
 
 CALL GSTATS(1228,0)
@@ -297,17 +316,18 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1228,1)
 
-IF(CDCONF(6:6) == 'V' .AND. MNSERIES > 0 .AND. LEMWAVE)THEN
-  LEMWAVE_ACTIVE=.TRUE.
-ELSE
-  LEMWAVE_ACTIVE=.FALSE.
-ENDIF
-
 IF(CDCONF(6:6) == 'V' .AND. LESMOS) THEN
   LESMOS_ACTIVE=.TRUE.
 ELSE
   LESMOS_ACTIVE=.FALSE.
 ENDIF
+
+IF(NCONF==302 .AND. LUSE_SMOS) THEN
+  LESMOS_SEKF=.TRUE.
+ELSE
+  LESMOS_SEKF=.FALSE.
+ENDIF
+
 ALLOCATE( ZSMOS_OBS_BUF(NGPTOT,0:NPOL_MAX-1,NANG_MAX) )
 ALLOCATE( ISMOS_BUF(NGPTOT,0:NPOL_MAX-1,NANG_MAX) )
 ALLOCATE( ZSMOS_TB_BUF(NGPTOT,0:NPOL_MAX-1,NANG_MAX) )
@@ -325,6 +345,16 @@ ALLOCATE( ZGBRAD_OBS_BUF(NGPTOT) )
 ALLOCATE( ZGBRAD_RR_BUF(NGPTOT) )
 ALLOCATE( IGBRAD_BUF(NGPTOT) )
 
+IF( (LIFSTRAJ .OR. LIFSMIN) .AND. LERAINGG .AND. &
+ & MOD((NSTEP+1)*NINT(TSPHY),3600) == 0 .AND. NSTEP < NSTOP)THEN
+  LERAINGG_ACTIVE=.TRUE.
+ELSE
+  LERAINGG_ACTIVE=.FALSE.
+ENDIF
+ALLOCATE( ZRAINGG_OBS_BUF(NGPTOT,NACCLX) )
+ALLOCATE( ZRAINGG_RR_BUF(NGPTOT,NACCLX) )
+ALLOCATE( IRAINGG_BUF(NGPTOT,NACCLX) )
+
 !     ------------------------------------------------------------------
 !*       2.    AROME/ALARO EXTERNALIZED SURFACE
 !     -----------------------------------------------------------------
@@ -333,6 +363,11 @@ ALLOCATE( IGBRAD_BUF(NGPTOT) )
 
 IF(LPC_FULL.AND.LTWOTL.AND.LEPHYS)THEN
   CALL DEFINE_POINTERS_MP9
+ENDIF
+
+! fill NOXA array - has to be done before CPG because SL Buffers are set in there
+IF (LCHEM_NOXADV) THEN
+  CALL CHEM_NOXADV( 1, GFL, GFLT1)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -348,17 +383,18 @@ IF(.NOT.LECMWF .AND. LCUCONV_CA) CALL CUCONVCA(NSTEP)
 
 IF (.NOT.LR2D) THEN
 
-  IF(LCPG_SPLIT) THEN
-    IBLKS=NGPBLKS
-  ELSE
-    IBLKS=OML_MAX_THREADS()
-  ENDIF
-
-  CALL CPG(&
-   & CDCONF(4:4),YRSL,LLRETCFOU,LLWRTCFOU0, &
-   & IGPCOMP,IBLKS,LCPG_SPLIT, &
-   & GMV,GMVS, &
-   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,ZEXTRADYN)
+  CALL CPG_DRV(&
+   & CDCONF(4:4),LD_DFISTEP,YRGSGEOM,YRCSGEOM,YROROG,YRSL,LLRETCFOU,LLWRTCFOU0, &
+   & IGPCOMP,GFLSLP,SAVTEND,GMVTNDHD_DDH,GFLTNDHD_DDH,YGPSDT%GP2D, &
+   & GMV,GMVS,GFL,GFLPC,GFLPT, &
+   & SP_SB,SP_SG,SP_RR,SD_VF,SD_VP,SD_VV,SD_VH,SD_VA,SD_VC, &
+   & SD_VD,SD_SFL,SD_SFO,SD_XA, &
+   & EMTD,EMTU,TRSW,RMOON,GMVTNDSI_DDH, &
+   & GDEOSI,GUEOSI,GMU0,GMU0_MIN,GMU0_MAX, &
+   & GDEOTI,GDEOTI2,GUEOTI,GUEOTI2,GEOLT,GEOXT, &
+   & GRPROX,GMIXP,GFLUXC,GRSURF, &
+   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,ZEXTRADYN, &
+   & GMVTNDSL_DDH,GFLTNDSL_DDH)
 
 ELSE
 !$OMP parallel private(ICEND,IBL,ZSLBUF1AUX)
@@ -381,9 +417,9 @@ ELSE
      & GMVS(:,YT9%MSP,IBL)  ,GMVS(:,YT9%MSPL,IBL),&
      & GMVS(:,YT9%MSPM,IBL),&
      & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL),&
-     & GMVT1S(:,YT1%MSP,IBL))  
+     & GMVT1S(:,YT1%MSP,IBL))
 
-!          move data from blocked form to latitude (NASLB) form
+    ! move data from blocked form to latitude (NASLB) form
     IF (LSLAG) THEN
       DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
         ZSLBUF1(YRSL%NSLCORE(JROF),:)=ZSLBUF1AUX(JROF-JKGLO+1,:)
@@ -393,24 +429,19 @@ ELSE
 !$OMP end do
   IF (ALLOCATED(ZSLBUF1AUX)) DEALLOCATE(ZSLBUF1AUX)
 !$OMP end parallel
-ENDIF
-
-LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
+ENDIF ! LR2D
 
 !     ------------------------------------------------------------------
 !*       4.     ECMWF RADIATION
 !     ------------------------------------------------------------------
 
 IF (.NOT.LR2D) THEN
-  IF ( (LEPHYS.OR.LAQUA) .AND. LAGPHY .AND. .NOT.LLADNMI .AND. &
-     & LERADI .AND. CDCONF(4:4) /= 'T') THEN
+  IF ((LEPHYS.OR.LAQUA).AND.LAGPHY.AND.LERADI) THEN
     IF (NRADFR == 0 ) THEN
       CALL ABOR1('GP_MODEL: NRADFR=0 !')
     ELSEIF (MOD(NSTEP,NRADFR) == 0) THEN
       IF (LPC_FULL) THEN
-        IF (NEPHYS_PCFULL == 3) &
-         & LL_CALLRADDRV=(NCURRENT_ITER == NSITER)
-        IF (NEPHYS_PCFULL == 2) LL_CALLRADDRV=(NCURRENT_ITER == 0)
+        LL_CALLRADDRV=(NCURRENT_ITER == NSITER)
       ELSE
         LL_CALLRADDRV=.TRUE.
       ENDIF
@@ -420,14 +451,17 @@ IF (.NOT.LR2D) THEN
         CALL RADDRV(NGPTOT,NFLDSLB2,NGPBLKS,GMV,GMVS,ZSLBUF2,GFL)
         CALL GSTATS(13,1)
         CALL GSTATS(8,3)
+        ! UNCOMMENT THE FOLLOWING LINE TO GET FORECAST DAYS PER DAY STATS
+        ! SINCE THE PREVIOUS RADIATION STEP (USEFUL WHEN BENCHMARKING)
+        ! IF( NCONF==1 ) CALL FORECAST_DAYS_CALC
       ENDIF
     ENDIF
   ENDIF
 ENDIF
 
 IF (LCOUPLO4_ENV) THEN
-! call of oasis4 exchange - get chemistry
-   CALL COUPLO4_EXCHANGE(1)
+  ! call of oasis4 exchange - get chemistry
+  CALL COUPLO4_EXCHANGE(1)
 ENDIF
 
 
@@ -436,18 +470,20 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LSLAG) THEN
-    IF (LSLPHY) THEN
-      ALLOCATE (ZPBUP9(NPROMA,NFLEVG,NGPBLKS))
-      ALLOCATE (ZPBVP9(NPROMA,NFLEVG,NGPBLKS))
-      ALLOCATE (ZPBTP9(NPROMA,NFLEVG,NGPBLKS))
-      ALLOCATE (ZPBGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS))
-    ELSE
-      ! minimal alloc to avoid false alarms with bound checking option
+  IF (LSLPHY) THEN
+    ALLOCATE (ZPBUP9(NPROMA,NFLEVG,NGPBLKS))
+    ALLOCATE (ZPBVP9(NPROMA,NFLEVG,NGPBLKS))
+    ALLOCATE (ZPBTP9(NPROMA,NFLEVG,NGPBLKS))
+    ALLOCATE (ZPBGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS))
+  ELSE
+    ! minimal alloc to avoid false alarms with bound checking option
+    IF (.NOT.LR2D) THEN
       ALLOCATE (ZPBUP9(1,NFLEVG,NGPBLKS))
       ALLOCATE (ZPBVP9(1,NFLEVG,NGPBLKS))
       ALLOCATE (ZPBTP9(1,NFLEVG,NGPBLKS))
       ALLOCATE (ZPBGFLP9(1,NFLEVG,YGFL%NUMFLDS,NGPBLKS))
     ENDIF
+  ENDIF
 ENDIF
 
 
@@ -456,15 +492,18 @@ IF (.NOT.LR2D) THEN
   IVSEPC(:) = 0
   IVSEPL(:) = 0
 
-  IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) &
-   & THEN
+  LL_CALL_SL=LSLAG
+  IF(LL_CALL_SL) THEN
 
-!FIELDS: ZSLBUF1 contains PB1 fields to be interpolated (input)
-!FIELDS: ZSLBUF2 contains PB2 fields (input and output)
+    ALLOCATE(IL0(NPROMA,NFLEVG,0:3,NGPBLKS))
+    ALLOCATE(ZLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM,NGPBLKS))
 
-    CALL CALL_SL(CDCONF(4:4),YRSL,&
-     & IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,GFLT1,&
-     & ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
+    !FIELDS: ZSLBUF1 contains PB1 fields to be interpolated (input)
+    !FIELDS: ZSLBUF2 contains PB2 fields (input and output)
+
+    CALL CALL_SL(GFL,YRSL,&
+     & IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,GFLPC,&
+     & IL0,ZLSCAW,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
 
     IF(ALLOCATED(ZSLBUF1))DEALLOCATE(ZSLBUF1)
 
@@ -473,139 +512,111 @@ IF (.NOT.LR2D) THEN
   CALL GSTATS(8,2)
   CALL GSTATS(10,0)
 
-!     ------------------------------------------------------------------
-!*     TRACER MASS FIXER - MADE OPTIONAL THROUGH LTRCMFIX
-!      A FIX FOR A LOSS OR GAIN OF MASS DUE TO THE ADVECTION SCHEME ONLY
-!     ------------------------------------------------------------------
+  !   ------------------------------------------------------------------
+  !*   TRACER MASS FIXER - MADE OPTIONAL THROUGH LTRCMFIX
+  !    A FIX FOR A LOSS OR GAIN OF MASS DUE TO THE ADVECTION SCHEME ONLY
+  !   ------------------------------------------------------------------
 
-  IF(LTRCMFIX) THEN
-    DO JGFL=1,NGHG
-      DO JKGLO=1,NGPTOT,NPROMA
-        ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        IBL=(JKGLO-1)/NPROMA+1
+ IF (LTRCMFIX.OR.LADVNEGFIX) &
+    & CALL TRMFIXERS(LL_CALL_SL,IL0,ZLSCAW,ZSLBUF1,YRSL,GMVS,GMVT1S,GFL, &
+    &                GFLT1,ZEXTRADYN)
 
-! FIELD3DT0 AND FIELD3DT1 ARE RESP. THE FIELDS BEFORE AND AFTER ADVECTION
+  IF (ALLOCATED(IL0)) DEALLOCATE(IL0)
+  IF (ALLOCATED(ZSLBUF1)) DEALLOCATE(ZSLBUF1)
+  IF (ALLOCATED(ZLSCAW)) DEALLOCATE(ZLSCAW)
 
-        DO JLEV=1,NFLEVG
-          DO JROF=1,NPROMA
-            ZFIELD3DT1(JROF,JLEV)=GFLT1(JROF,JLEV,YGHG(JGFL)%MP1,IBL)
-            ZFIELD3DT0(JROF,JLEV)=GFL(JROF,JLEV,YGHG(JGFL)%MP,IBL)
-          ENDDO
-        ENDDO
-
-        IST=1
-        IEND=ICEND
-
-        DO JROF=IST,IEND
-          ZSPT9(JROF)=GMVS(JROF,YPH9%MSP,IBL)
-          ZPRE9 (JROF,NFLEVG) = EXP(ZSPT9(JROF))
-          ZSPT1(JROF)=GMVT1S(JROF,YT1%MSP,IBL)
-          ZPRE1 (JROF,NFLEVG) = EXP(ZSPT1(JROF))
-        ENDDO
-
-        CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE9)
-        CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
-
-        CALL GPPWC(NPROMA,IST,IEND,NFLEVG,ZFIELD2DT0,ZFIELD3DT0,ZPRE9)
-        CALL GPPWC(NPROMA,IST,IEND,NFLEVG,ZFIELD2DT1,ZFIELD3DT1,ZPRE1)
-
-        DO JROF=IST,IEND
-          ZFIELD1D(JROF,2*JGFL-1,IBL)=ZFIELD2DT0(JROF,NFLEVG)
-          ZFIELD1D(JROF,2*JGFL,IBL)=ZFIELD2DT1(JROF,NFLEVG)
-        ENDDO
-      ENDDO
-    ENDDO
-
-    CALL GPNORM1(ZFIELD1D,2*NGHG,.FALSE.,PNORMS=ZNORMS)
-
-! gm says not necessary, norms are broadcast already if PNORMS=ZNORMS specified
-!   CALL MPL_BROADCAST (PBUF=ZNORMS,KTAG=99,KROOT=1,CDSTRING='GP_MODEL:')
-
-    DO JGFL=1,NGHG
-      GFLT1(:,:,YGHG(JGFL)%MP1,:)=GFLT1(:,:,YGHG(JGFL)%MP1,:) * &
-       & ZNORMS(1,2*JGFL-1)/ZNORMS(1,2*JGFL)
-    ENDDO
-
+  ! reset NO and NO2 arrays
+  IF (LCHEM_NOXADV) THEN
+    CALL CHEM_NOXADV(2,GFL,GFLT1)
   ENDIF
 
-!* END PART FOR TRACER MASS FIXER
-
-
-IF(LEMWAVE_ACTIVE) THEN
-  IF(LSCREEN)THEN
-    CALL MWAVE_GET(YL_MWAVE_RAD)
-  ELSE
-    CALL MWAVE_GET_TL(YL_MWAVE_RAD)
-  ENDIF
-ELSE
-  ALLOCATE( YL_MWAVE_RAD(0) )
-ENDIF
-
-IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. MNSERIES > 0 .AND. &
+  IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. LRTSETUP .AND. &
      &   (NUPTRA == 0 .OR. NUPTRA == MUPTRA) ) THEN
 
-  LERAIN_ACTIVE=.TRUE.
+    LERAIN_ACTIVE=.TRUE.
 
-  ! Prevent load balancing on final trajectory (no 
-  ! time-consuming 1D-Var retrievals are made.)
-  IF (NUPTRA == MUPTRA) LERAIN_LB=.FALSE. 
+    ! Prevent load balancing on final trajectory (no
+    ! time-consuming 1D-Var retrievals are made.)
+    IF (NUPTRA == MUPTRA) LERAIN_LB=.FALSE.
 
-  CALL GP_PTR_SSMI
-  CALL GP_SSMI
+    CALL GP_PTR_SSMI
+    CALL GP_SSMI
 
-  ! Count number of active observations
-  ICNT=0
-  DO J=1,NGPTOT
-    DO JSTREAM1D=1,STREAM1D_NUM
-      IF (STREAM1D_MODE(JSTREAM1D) == STREAM1D_ACTIVE ) THEN
-        IF(RAIN_2DCHAN_GP(J,JSTREAM1D,1,M_TB_OB) /= 0.0_JPRB) THEN
-          ICNT=ICNT+1
+    ! Count number of active observations
+    ICNT=0
+    DO J=1,NGPTOT
+      DO JSTREAM1D=1,STREAM1D_NUM
+        IF (STREAM1D_MODE(JSTREAM1D) == STREAM1D_ACTIVE ) THEN
+          IF(RAIN_2DCHAN_GP(J,JSTREAM1D,1,M_TB_OB) /= 0.0_JPRB) THEN
+            ICNT=ICNT+1
+          ENDIF
         ENDIF
-      ENDIF
+      ENDDO
     ENDDO
-  ENDDO
-  IFIRST=IFIRST+1
-  CALL GSTATS(704,0)
-  CALL MPL_BARRIER(CDSTRING='GP_MODEL:')
-  CALL GSTATS(704,1)
+    IFIRST=IFIRST+1
+    CALL GSTATS(704,0)
+    CALL MPL_BARRIER(CDSTRING='GP_MODEL:')
+    CALL GSTATS(704,1)
 
-  CALL MPL_ALLGATHERV(ICNT,ICNTA,CDSTRING='GP_MODEL:')
+    CALL MPL_ALLGATHERV(ICNT,ICNTA,CDSTRING='GP_MODEL:')
 
-  !--- Load Balancing
-  IF(LERAIN_LB) CALL ONEDVAR_RAINTB_PRC(ICNTA)
-                ! Set up helper processors
-ELSE
-  LERAIN_ACTIVE=.FALSE.
-ENDIF
-
-! COLLECT SMOS DATA IN GRID POINT 
-IF(LESMOS_ACTIVE) THEN
-  IF(LSCREEN)THEN
-       CALL SMOS_PROCESS(ZSMOS_OBS_BUF,ISMOS_BUF,ZSMOS_ANGLE,&
-                       & ZSMOS_FARAD,  ZSMOS_GEOMET)
-  ENDIF
-ENDIF
-
-IF(LEGBRAD_ACTIVE) THEN
-  IF(LSCREEN)THEN
-    CALL GBRAD_GET(ZGBRAD_OBS_BUF,IGBRAD_BUF)
+    !--- Load Balancing
+    IF(LERAIN_LB) CALL ONEDVAR_RAINTB_PRC(ICNTA)
   ELSE
-    CALL GBRAD_GET_TL(ZGBRAD_OBS_BUF,IGBRAD_BUF)
+    LERAIN_ACTIVE=.FALSE.
+  ENDIF
+
+  ! COLLECT SMOS DATA IN GRID POINT
+  IF(LESMOS_ACTIVE.OR.LESMOS_SEKF) THEN
+    IF(LSCREEN.OR.LESMOS_SEKF)THEN
+      CALL SMOS_PROCESS(ZSMOS_OBS_BUF,ISMOS_BUF,ZSMOS_ANGLE,ZSMOS_FARAD,ZSMOS_GEOMET)
+    ENDIF
+  ENDIF
+
+  IF(LEGBRAD_ACTIVE) THEN
+    IF(LSCREEN)THEN
+      CALL GBRAD_GET(ZGBRAD_OBS_BUF,IGBRAD_BUF)
+    ELSE
+      CALL GBRAD_GET_TL(ZGBRAD_OBS_BUF,IGBRAD_BUF)
+    ENDIF
+  ENDIF
+
+IF(LERAINGG_ACTIVE) THEN
+  IF(LSCREEN)THEN
+    CALL RAINGG_GET(ZRAINGG_OBS_BUF,IRAINGG_BUF)
+  ELSE
+    CALL RAINGG_GET_TL(ZRAINGG_OBS_BUF,IRAINGG_BUF)
   ENDIF
 ENDIF
-!     ------------------------------------------------------------------
-!*       6.    ECMWF Physics
-!     ------------------------------------------------------------------
 
-  IF(((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY .AND. .NOT. LLADNMI)) THEN
-    IF (LCUCONV_CA) CALL CUCONVCA(NSTEP) !update CA
-    CLCONF=CDCONF(4:4)
-    CALL EC_PHYS_DRV(CLCONF,ZSLBUF2,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9,ZEXTRADYN, &
-      &   YL_MWAVE_RAD, &
-      &   ZSMOS_OBS_BUF,ZSMOS_TB_BUF,ZSMOS_ANGLE,ZSMOS_FARAD,ZSMOS_GEOMET,&
-      &   ISMOS_BUF,&
-      &   ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF,&
-      &   IGBRAD_BUF)
+  !   ------------------------------------------------------------------
+  !*     6.    ECMWF Physics
+  !   ------------------------------------------------------------------
+
+  IF( LGPSTRESS ) THEN
+    CALL GPSTRESS(GMV,GMVS,POUT=ZOUT)
+  ENDIF
+
+  IF((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY) THEN
+    IF ((LPC_FULL.AND.(NCURRENT_ITER == NSITER)).OR.(.NOT.LPC_FULL)) THEN
+      IF (LCUCONV_CA) CALL CUCONVCA(NSTEP) !update CA
+      CLCONF=CDCONF(4:4)
+      CALL EC_PHYS_DRV(CLCONF,ZSLBUF2,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9,ZEXTRADYN, &
+        &   GMV,GMVS,GMVT1,GMVT1S,&
+        &   GFLT1,GFLPT,GFL,GFLSLP,&
+        &   SP_SB,SP_SG,SP_RR,&
+        &   SP_EP,SP_X2,&
+        &   SD_VF,SD_VN,SD_VD,&
+        &   SD_WS,SD_WW,&
+        &   SD_XA,SD_X2,&
+        &   SP_OM,SD_V2,SD_V3,&  !KPP
+        &   ZSMOS_OBS_BUF,ZSMOS_TB_BUF,ZSMOS_ANGLE,ZSMOS_FARAD,ZSMOS_GEOMET,&
+        &   ISMOS_BUF,&
+        &   ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF,&
+        &   IGBRAD_BUF,&
+        &   ZRAINGG_OBS_BUF,ZRAINGG_RR_BUF,&
+        &   IRAINGG_BUF)
+    ENDIF
   ENDIF
 
   IF (ALLOCATED(ZPBUP9)) DEALLOCATE(ZPBUP9)
@@ -613,51 +624,38 @@ ENDIF
   IF (ALLOCATED(ZPBTP9)) DEALLOCATE(ZPBTP9)
   IF (ALLOCATED(ZPBGFLP9)) DEALLOCATE(ZPBGFLP9)
 
-IF(LEMWAVE_ACTIVE)THEN
-  CALL MWAVE_PUT(YL_MWAVE_RAD)
-ENDIF
-DEALLOCATE(YL_MWAVE_RAD)
-
-IF (LESMOS_ACTIVE)THEN
-  IF (LSCREEN) THEN
-     CALL SMOS_UPDATE(ZSMOS_TB_BUF,ISMOS_BUF)
+  IF (LESMOS_ACTIVE)THEN
+    IF (LSCREEN) THEN
+       CALL SMOS_UPDATE(ZSMOS_TB_BUF,ISMOS_BUF)
+    ENDIF
   ENDIF
+
+  IF(LERAIN_ACTIVE)THEN
+    CALL GP_SSMI_INV
+  ENDIF
+
+  IF(LEGBRAD_ACTIVE)THEN
+    CALL GBRAD_PUT(ZGBRAD_RR_BUF,IGBRAD_BUF)
+  ENDIF
+
+  IF (LCOUPLO4_ENV) THEN
+    ! call of oasis4 exchange - put meteo
+    CALL COUPLO4_EXCHANGE(2)
+  ENDIF
+
+IF(LERAINGG_ACTIVE)THEN
+  CALL RAINGG_PUT(ZRAINGG_RR_BUF,IRAINGG_BUF)
 ENDIF
 
-IF(LERAIN_ACTIVE)THEN
-  CALL GP_SSMI_INV
-ENDIF
+  !   ------------------------------------------------------------------
+  !*     7.    TRANSFER TO PUT1 ARRAYS
+  !   ------------------------------------------------------------------
 
-IF(LEGBRAD_ACTIVE)THEN
-  CALL GBRAD_PUT(ZGBRAD_RR_BUF,IGBRAD_BUF)
-ENDIF
 
-IF (LCOUPLO4_ENV) THEN
-!   call of oasis4 exchange - put meteo
-   CALL COUPLO4_EXCHANGE(2)
-ENDIF
-
-!     ------------------------------------------------------------------
-!*       7.    TRANSFER TO PUT1 ARRAYS
-!     ------------------------------------------------------------------
-
-  CALL GSTATS(1040,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,ISTGLO)
-  DO JKGLO=1,IGPCOMP,NPROMA
-    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    ISTGLO=JKGLO
-
-    CALL CPGLAG(CDCONF(4:4),ICEND,ISTGLO,IBL,&
-     & YRGSGEOM(IBL),YROROG(IBL),&
-     & GMV(:,:,:,IBL),GMVS(:,:,IBL),&
-     & ZSLBUF2(1,1,IBL),GFLT1(:,:,:,IBL),&
-     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL),GFL(:,:,:,IBL),&
-     & GMVTNDSL_DDH(1,1,1,IBL),GFLTNDSL_DDH(1,1,1,IBL))
-
-  ENDDO
-!$OMP END PARALLEL DO
-  CALL GSTATS(1040,1)
+  LLCONFX=(CDCONF(4:4)=='X')
+  CALL CPGLAG(IGPCOMP,LLCONFX,YRGSGEOM,YROROG,&
+     & GMV,GMVS,ZSLBUF2,GFLT1,GMVT1,GMVT1S,GFL,&
+     & GMVTNDSL_DDH,GFLTNDSL_DDH,PGPSTRESS=ZOUT)
 
   CALL GSTATS(10,1)
   CALL GSTATS(8,3)
@@ -676,28 +674,26 @@ ELSE
       LLINC = .FALSE.
       CALL SLCOMM(YRSL,IDUMARR,NFLDSLB1,LLINC,0,ZSLBUF1)
     ENDIF
-    CALL SLEXTPOL(YRSL,NDGSAG,NDGENG-NNOEXTZY,NDGSAL,NDGENL,NFLDSLB1,&
-     & NDGLG-NNOEXTZY,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-     & RPARSL1,ZSLBUF1) 
+    CALL SLEXTPOL(YRSL,NFLDSLB1,IDUMARR,1,RPARSL1,ZSLBUF1)
   ENDIF
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     CALL CPG2LAG(ICEND,YRSL,YRGSGEOM(IBL),YRCSGEOM(IBL),&
      & ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),&
-     & GMVT1(:,:,YT1%MU,IBL)  ,GMVT1(:,:,YT1%MV,IBL),&
-     & GMVT1S(:,YT1%MSP,IBL))  
+     & GMVT1(:,:,YT1%MU,IBL),GMVT1(:,:,YT1%MV,IBL),GMVT1S(:,YT1%MSP,IBL))
   ENDDO
-ENDIF
+
+ENDIF ! LR2D
 
 IF (ALLOCATED(ZSLBUF1)) DEALLOCATE(ZSLBUF1)
 IF (ALLOCATED(ZSLBUF2)) DEALLOCATE(ZSLBUF2)
 
-DEALLOCATE ( ZGBRAD_OBS_BUF, ZGBRAD_RR_BUF, IGBRAD_BUF  )
+DEALLOCATE(ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF,IGBRAD_BUF)
+DEALLOCATE(ZRAINGG_OBS_BUF,ZRAINGG_RR_BUF,IRAINGG_BUF)
+DEALLOCATE(ZSMOS_OBS_BUF,ISMOS_BUF,ZSMOS_TB_BUF,ZSMOS_ANGLE, &
+         &  ZSMOS_FARAD,ZSMOS_GEOMET)
 
-DEALLOCATE ( ZSMOS_OBS_BUF, ISMOS_BUF, ZSMOS_TB_BUF, ZSMOS_ANGLE, &
-  & ZSMOS_FARAD, ZSMOS_GEOMET )
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GP_MODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE GP_MODEL

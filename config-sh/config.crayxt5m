@@ -37,6 +37,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 export HM_CLDATA
 HM_CLDATA="/lustre/apps/hirlam2/Harmonie/harmonie_climate"	# climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # 2.3 Experiment identifier and directories
 
@@ -54,12 +55,8 @@ HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_DATA/$EXP		# experiment archive directory
 HM_CMODS=	 		# user modifications to all experiments
 
-# 3.  Path
-
-export PATH
-
 # Add HARMONIE directories to the path
-
+export PATH
 PATH=$HM_LIB/scr:$HM_LIB/msms:$HM_HOME/$EXP:$PATH
 
 # 4. Utilities
@@ -72,8 +69,6 @@ MKDIR="mkdir -p"
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 
 export SMSMETER CDP
 SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
@@ -114,3 +109,5 @@ HM_COMDAT=$HM_DATA/..
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
 
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

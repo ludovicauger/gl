@@ -1,7 +1,9 @@
 SUBROUTINE COBSAD(KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,&
- & PGMV,PGMVS,PGFL,PB1,YDGOM)  
+ & PGMV,PGMVS,PGFL,PSD_VD,&
+ & YDGOM,LDAFTER_GP_MODEL)
 
-!**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS (AD code)
+!**** *COBSAD* - Extracts adjoints from observation space (GOM) and sums them into
+!                into the model fields.
 
 !     Interface.
 !     ----------
@@ -14,38 +16,44 @@ SUBROUTINE COBSAD(KSTART,KPROF,YDSL,KSTGLO,YDGSGEOM,&
 !         YDSL    : SL_STRUCT definition                                      (INOUT)
 !         KSTGLO  : global offset into nproma buffer                          (IN)
 !         YDGSGEOM: Grid point geometry                                       (IN)
-!         PGMV    : GMV variables
-!         PGMVS   : GMVS variables
-!         PGFL    : GFL variables
-!         PB1     : fields buffer for horiz interpolation at obs points
+!         PGMV    : GMV variables                                             (INOUT)
+!         PGMVS   : GMVS variables                                            (INOUT)
+!         PGFL    : GFL variables                                             (INOUT)
+!         PSD_VD  : Vdiag diagonstic surface variables                        (INOUT)          
+!         LDAFTER_GP_MODEL : to gather GFL inputs both before and after GP model (IN)
 
 !     Author.
 !     -------
-!      Mats Hamrud and Drasko Vasiljevic  *ECMWF*
+!        Mats Hamrud and Drasko Vasiljevic  *ECMWF*
 !      Original   : 92-03-31
 
 !     Modifications.
 !     --------------
-!      C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
-!      M.Hamrud    03-08-01 : GFL introduction
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!      K. Yessad (Jan 2010): revised code (first draft)
-!      H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
-!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!      J.Hague     21-Mar-2011 YDGOM Derived type added
+!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
+!     M.Hamrud    03-08-01 : GFL introduction
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!     K. Yessad (Jan 2010): revised code (first draft)
+!     H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
+!     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!     J.Hague     21-Mar-2011 YDGOM Derived type added
+!     J.Hague     12-Aug-2011 YOBB1 part of YDGOM
+!     W. Bell     17-Nov-2011 initialise cloud vars at start (nstep == nstop)
+!     A.Geer      20-Dec-2011 Called before and after physics, to get diagnostic fields
+!     J.Hague     02-May-2012 Updated for new_gom
+!     A.Inness    09-Jan-2013 Introduce CHEM fields
 !    -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
-USE YOMSC2   , ONLY : NFLDOBB1_TLAD
-USE SURFACE_FIELDS_MIX, ONLY : SD_VD, YSD_VD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA 
+USE YOMDIMV  , ONLY : NFLEVG
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VD, YSD_VDD
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
-USE YOM_YGFL , ONLY : YGFL
-USE GOMS_MIX   , ONLY : TYPE_GOMALL
-USE MODULE_OBB1_MIX,ONLY : YOBB1_TLAD
+USE YOM_YGFL , ONLY : YGFL, JPPHYS, &
+   & YQ, YO3, YL, YI, YA, YGHG, YGRG, YAERO, YPHYS, NGHG, NGRG, NAERO,YCHEM,NCHEM
+USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_MODEL_GET, GOM_PRE_ON
 USE EINT_MOD , ONLY : SL_STRUCT
 USE YOMGC    , ONLY : TGSGEOM
 
@@ -61,13 +69,15 @@ TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(YDSL%NASLB1,NFLDOBB1_TLAD) 
-TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSD_VD(NPROMA,YSD_VDD%NDIM)
+TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
+LOGICAL           ,INTENT(IN)    :: LDAFTER_GP_MODEL
 
 !    -------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
-INTEGER(KIND=JPIM) :: IBLK, IEND, IST, ILEV, JLEV, JROF,IROF,JGFL
+INTEGER(KIND=JPIM) :: IEND, IST, JROF,IROF, I3D
+INTEGER(KIND=JPIM) :: IMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -81,68 +91,84 @@ IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
 
 IST   = KSTART
 IEND  = KPROF
-IBLK=(KSTGLO-1)/NPROMA+1
-
-!    -------------------------------------------------------------------
-
-!*       2.    Interface to global arrays.
-!              --------------------------
-
-! nothing to do there for the time being.
-
-!    -------------------------------------------------------------------
-
-!*       3.    FILL OBBUFFERS.
-!              --------------
 
 DO JROF=IST,IEND
   IROF=YDSL%NSLCORE(KSTGLO+JROF-1)
   ISLCORE(JROF)=IROF
 ENDDO
 
-!*       3.1   COPY
+!    -------------------------------------------------------------------
+!*   GOM Interface to global model arrays (GOM**5).
+!    -------------------------------------------------------------------
+
+DO JROF=IST,IEND
+
+  IROF=ISLCORE(JROF)
+
+  IF (.NOT. LDAFTER_GP_MODEL) THEN
 
 !*       3.1.1 GMV
 
-DO JLEV=1,NFLEVG
-!OCL NOVREC
-  DO JROF=IST,IEND
-    IROF=ISLCORE(JROF)
-    IF (YOBB1_TLAD%LINTU) THEN
-      PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU)+PB1(IROF,YOBB1_TLAD%MPTRU+JLEV-1)*YDGSGEOM%GM(JROF)
-    ENDIF
-    IF (YOBB1_TLAD%LINTV) THEN
-      PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV)+PB1(IROF,YOBB1_TLAD%MPTRV+JLEV-1)*YDGSGEOM%GM(JROF)
-    ENDIF
-    IF (YOBB1_TLAD%LINTT) THEN
-      PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)+PB1(IROF,YOBB1_TLAD%MPTRT+JLEV-1)
-    ENDIF
-  ENDDO
-ENDDO
+    IF (GOM_PRE_ON(YDGOM,GID%U)) &
+      & CALL GOM_MODEL_GET(YDGOM, IROF, GID%U, PGMV(JROF,:,YT0%MU),YDGSGEOM%GM(JROF))
+    IF (GOM_PRE_ON(YDGOM,GID%V)) &
+      & CALL GOM_MODEL_GET(YDGOM, IROF, GID%V, PGMV(JROF,:,YT0%MV),YDGSGEOM%GM(JROF))
+    IF (GOM_PRE_ON(YDGOM,GID%T))   CALL GOM_MODEL_GET(YDGOM, IROF, GID%T,  PGMV(JROF,:,YT0%MT),1.0_JPRB)
 
 !*       3.1.2 GFL
 
-IF (YOBB1_TLAD%LINTGFL) THEN
-  DO JGFL=1,YDGOM%NGOMGFL
-    DO JLEV=1,NFLEVG
-      ILEV=YOBB1_TLAD%MPTRGFL+(JGFL-1)*NFLEVG+JLEV-1
-      DO JROF=IST,IEND
-        IROF=ISLCORE(JROF)
-        PGFL(JROF,JLEV,YDGOM%YGOMGFL(JGFL)%MPMDL)=PGFL(JROF,JLEV,YDGOM%YGOMGFL(JGFL)%MPMDL) &
-         & + PB1(IROF,ILEV)
+    IF (GOM_PRE_ON(YDGOM,GID%Q))  CALL GOM_MODEL_GET(YDGOM, IROF, GID%Q,  PGFL(JROF,:,YQ%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%O3)) CALL GOM_MODEL_GET(YDGOM, IROF, GID%O3, PGFL(JROF,:,YO3%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%L))  CALL GOM_MODEL_GET(YDGOM, IROF, GID%L,  PGFL(JROF,:,YL%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%I))  CALL GOM_MODEL_GET(YDGOM, IROF, GID%I,  PGFL(JROF,:,YI%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%A))  CALL GOM_MODEL_GET(YDGOM, IROF, GID%A,  PGFL(JROF,:,YA%MP),1.0_JPRB)
+
+    IF (GOM_PRE_ON(YDGOM,GID%GHG)) THEN
+      I3D=0
+      DO IMP=1,NGHG
+        IF(YGHG(IMP)%LACTIVE) THEN
+          I3D=I3D+1
+          CALL GOM_MODEL_GET(YDGOM, IROF, GID%GHG, I3D, PGFL(JROF,:,YGHG(IMP)%MP),1.0_JPRB)
+        ENDIF
       ENDDO
-    ENDDO
-  ENDDO
-ENDIF
+    ENDIF
+    IF (GOM_PRE_ON(YDGOM,GID%GRG)) THEN
+      I3D=0
+      DO IMP=1,NGRG
+        IF(YGRG(IMP)%LACTIVE) THEN
+          I3D=I3D+1
+          CALL GOM_MODEL_GET(YDGOM, IROF, GID%GRG, I3D, PGFL(JROF,:,YGRG(IMP)%MP),1.0_JPRB)
+        ENDIF
+      ENDDO
+    ENDIF
+    IF (GOM_PRE_ON(YDGOM,GID%AERO)) THEN
+      I3D=0
+      DO IMP=1,NAERO
+        IF(YAERO(IMP)%LACTIVE) THEN
+          I3D=I3D+1
+          CALL GOM_MODEL_GET(YDGOM, IROF, GID%AERO, I3D, PGFL(JROF,:,YAERO(IMP)%MP),1.0_JPRB)
+        ENDIF
+      ENDDO
+    ENDIF
+    IF (GOM_PRE_ON(YDGOM,GID%CHEM_ASSIM)) THEN
+      I3D=0
+      DO IMP=1,NCHEM
+        IF(YCHEM(IMP)%LACTIVE .AND. YCHEM(IMP)%LASSIM) THEN
+          I3D=I3D+1
+          CALL GOM_MODEL_GET(YDGOM, IROF, GID%CHEM_ASSIM, I3D, PGFL(JROF,:,YCHEM(IMP)%MP),1.0_JPRB)
+        ENDIF
+      ENDDO
+    ENDIF
 
 !*       3.1.3 GMVS (SURFACE PRESSURE)
 
-IF (YOBB1_TLAD%LINTSP) THEN
-  DO JROF=IST,IEND
-    IROF=ISLCORE(JROF)
-    PGMVS(JROF,YT0%MSP)=PGMVS(JROF,YT0%MSP)+PB1(IROF,YOBB1_TLAD%MPTRSP)
-  ENDDO
-ENDIF
+    IF (GOM_PRE_ON(YDGOM,GID%UL)) &
+      & CALL GOM_MODEL_GET(YDGOM, IROF, GID%UL, PGMV(JROF,NFLEVG,YT0%MU),YDGSGEOM%GM(JROF))
+    IF (GOM_PRE_ON(YDGOM,GID%VL)) &
+       & CALL GOM_MODEL_GET(YDGOM, IROF, GID%VL, PGMV(JROF,NFLEVG,YT0%MV),YDGSGEOM%GM(JROF))
+    IF (GOM_PRE_ON(YDGOM,GID%TL)) CALL GOM_MODEL_GET(YDGOM, IROF, GID%TL, PGMV(JROF,NFLEVG,YT0%MT),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%QL)) CALL GOM_MODEL_GET(YDGOM, IROF, GID%QL, PGFL(JROF,NFLEVG,YQ%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%SP)) CALL GOM_MODEL_GET(YDGOM, IROF, GID%SP, PGMVS(JROF,YT0%MSP),1.0_JPRB)
 
 !*       3.1.4 PHYSICAL AND CONSTANT FIELDS
 ! AD not yet coded.
@@ -150,19 +176,32 @@ ENDIF
 !*       3.1.5 DIFFERENT GROUPS OF SURFACE VARIABLES
 
 ! * Surface variables (group VD=VDIAG):
-!OCL NOVREC
-DO JROF=IST,IEND
-  IROF=ISLCORE(JROF)
-  IF (YOBB1_TLAD%LINTVD_10NU) SD_VD(JROF,YSD_VD%Y10NU%MP,IBLK) &
-   & =SD_VD(JROF,YSD_VD%Y10NU%MP,IBLK)+PB1(IROF,YOBB1_TLAD%MPTRVD_10NU)
-  IF (YOBB1_TLAD%LINTVD_10NV) SD_VD(JROF,YSD_VD%Y10NV%MP,IBLK) &
-   & =SD_VD(JROF,YSD_VD%Y10NV%MP,IBLK)+PB1(IROF,YOBB1_TLAD%MPTRVD_10NV)
-ENDDO
+
+    IF (GOM_PRE_ON(YDGOM,GID%VD_10NU)) &
+        & CALL GOM_MODEL_GET(YDGOM, IROF, GID%VD_10NU, PSD_VD(JROF,YSD_VD%Y10NU%MP),1.0_JPRB)
+    IF (GOM_PRE_ON(YDGOM,GID%VD_10NV)) &
+        & CALL GOM_MODEL_GET(YDGOM, IROF, GID%VD_10NV, PSD_VD(JROF,YSD_VD%Y10NV%MP),1.0_JPRB)
+
 
 ! AD not yet coded for other groups.
 
 !*       3.1.6 MODEL ERRORS FIELDS
 ! AD not yet coded.
+
+  ELSE
+
+  ! LAFTER_GP_MODEL = .true.
+
+  ! Get diagnostic fields AFTER the grid point model has run
+    IF (GOM_PRE_ON(YDGOM,GID%PHYS)) THEN
+      DO IMP=1,JPPHYS
+        CALL GOM_MODEL_GET(YDGOM, IROF, GID%PHYS, IMP, PGFL(JROF,:,YPHYS(IMP)%MP),1.0_JPRB)
+      ENDDO
+    ENDIF
+
+  ENDIF
+
+ENDDO
 
 !    -------------------------------------------------------------------
 

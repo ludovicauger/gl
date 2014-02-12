@@ -12,8 +12,8 @@ SUBROUTINE FLAKERAD&
 !
 ! Description:
 !
-!  Computes the radiation fluxes 
-!  at the ice-water, air-water, 
+!  Computes the radiation fluxes
+!  at the ice-water, air-water,
 !  mixed layer-thermocline and water column-bottom sediment interfaces,
 !  the mean radiation flux over the mixed layer,
 !  and the mean radiation flux over the thermocline.
@@ -27,9 +27,9 @@ SUBROUTINE FLAKERAD&
 ! History:
 ! Version    Date       Name
 ! ---------- ---------- ----
-! 1.00       2005/11/17 Dmitrii Mironov 
+! 1.00       2005/11/17 Dmitrii Mironov
 !  Initial release
-! <Modifications> 
+! <Modifications>
 ! !VERSION!  !DATE!     <Your name>
 ! 1.01T    27-Feb-2008  V. M. Stepanenko
 ! The code relevant to snow is dropped
@@ -47,7 +47,7 @@ SUBROUTINE FLAKERAD&
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
-USE YOS_FLAKE ,        ONLY :  & 
+USE YOS_FLAKE ,        ONLY :  &
  & RH_ICE_MIN_FLK             , & ! Minimum ice thickness [m]
  & RH_ML_MIN_FLK              , & ! Minimum mixed-layer depth [m]
  & ROPTICPAR_MEDIUM               ! The derived type
@@ -71,7 +71,7 @@ REAL (KIND = JPRB), INTENT(IN) :: PDEPTH_W     (:)  ! The lake depth [m]
 
 REAL (KIND = JPRB), INTENT(IN) :: PI_ATM_FLK   (:)
 REAL (KIND = JPRB), INTENT(IN) :: PH_ICE_P_FLK (:)
-REAL (KIND = JPRB), INTENT(IN) :: PH_ML_P_FLK  (:)                   
+REAL (KIND = JPRB), INTENT(IN) :: PH_ML_P_FLK  (:)
 
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_WATER ! Optical characteristics of water
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_ICE   ! Optical characteristics of ice
@@ -105,23 +105,23 @@ DO JPOINT = KIDIA, KFDIA
       PI_ICE_FLK(JPOINT) = PI_ATM_FLK(JPOINT)
       PI_BOT_FLK(JPOINT) = 0._JPRB
       DO J=1, POPTICPAR_ICE%NBAND_OPTIC
-        PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +      & 
+        PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +      &
        & POPTICPAR_ICE%RFRAC_OPTIC(J)*                 &
-	   & EXP(-POPTICPAR_ICE%REXTINCOEF_OPTIC(J)*PH_ICE_P_FLK(JPOINT)) 
-      END DO 
+       & EXP(-POPTICPAR_ICE%REXTINCOEF_OPTIC(J)*PH_ICE_P_FLK(JPOINT))
+      END DO
       PI_W_FLK(JPOINT) = PI_ICE_FLK(JPOINT)*PI_BOT_FLK(JPOINT)
     ELSE                                                      ! No ice cover
       PI_ICE_FLK(JPOINT) = PI_ATM_FLK(JPOINT)
       PI_W_FLK  (JPOINT) = PI_ATM_FLK(JPOINT)
-    END IF 
+    END IF
 
     IF(PH_ML_P_FLK(JPOINT).GE.RH_ML_MIN_FLK) THEN             ! Radiation flux at the bottom of the mixed layer
       PI_BOT_FLK(JPOINT) = 0._JPRB
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
-        PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +            & 
+        PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +            &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)*                     &
-	   & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT)) 
-      END DO 
+       & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT))
+      END DO
       PI_H_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_BOT_FLK(JPOINT)
     ELSE                                                      ! Mixed-layer depth is less then a minimum value
       PI_H_FLK(JPOINT) = PI_W_FLK(JPOINT)
@@ -129,10 +129,10 @@ DO JPOINT = KIDIA, KFDIA
 
     PI_BOT_FLK(JPOINT) = 0._JPRB                              ! Radiation flux at the lake bottom
     DO J=1, POPTICPAR_WATER%NBAND_OPTIC
-      PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +              & 
+      PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +              &
      & POPTICPAR_WATER%RFRAC_OPTIC(J)*                       &
-     & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*ZDEPTH_W) 
-    END DO 
+     & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*ZDEPTH_W)
+    END DO
     PI_BOT_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_BOT_FLK(JPOINT)
 
     IF(PH_ML_P_FLK(JPOINT).GE.RH_ML_MIN_FLK) THEN           ! Integral-mean radiation flux over the mixed layer
@@ -141,21 +141,21 @@ DO JPOINT = KIDIA, KFDIA
         PI_INTM_0_H_FLK(JPOINT) = PI_INTM_0_H_FLK(JPOINT) +                   &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)/POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*  &
        & (1._JPRB - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT)) )
-      END DO 
+      END DO
       PI_INTM_0_H_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_INTM_0_H_FLK(JPOINT)/     &
      & PH_ML_P_FLK(JPOINT)
     ELSE
       PI_INTM_0_H_FLK(JPOINT) = PI_H_FLK(JPOINT)
     END IF
-    
+
     IF(PH_ML_P_FLK(JPOINT).LE.(ZDEPTH_W-RH_ML_MIN_FLK)) THEN   ! Integral-mean radiation flux over the thermocline
-      PI_INTM_H_D_FLK(JPOINT) = 0._JPRB 
+      PI_INTM_H_D_FLK(JPOINT) = 0._JPRB
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
         PI_INTM_H_D_FLK(JPOINT) = PI_INTM_H_D_FLK(JPOINT) +                   &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)/POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*  &
        & ( EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT))      &
        & - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*ZDEPTH_W) )
-      END DO 
+      END DO
       PI_INTM_H_D_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_INTM_H_D_FLK(JPOINT)/     &
      & (ZDEPTH_W-PH_ML_P_FLK(JPOINT))
     ELSE

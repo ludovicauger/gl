@@ -10,7 +10,6 @@ integer (kind=jpim), parameter :: nmax_channels = 30  ! max. number of channels
 
 integer (kind=jpim), parameter :: n_max      = 20    ! max. number of 1d-var iterations
 integer (kind=jpim), parameter :: npred_bias =  3    ! polyn. degree for bias correction
-integer (kind=jpim), parameter :: n_err      =  2    ! polyn. degree for AN error fit
 integer (kind=jpim), parameter :: n_mode     =  0
 
 integer (kind=jpim), parameter :: nmax_satsens = 10   ! max. number of satellites*sensors

@@ -25,8 +25,8 @@ CREATE VIEW black_robody_6 AS
          final_obs_error,              // r/o
          fg_error,                     // r/o
   FROM   timeslot_index, index, hdr, body, errstat
-  WHERE	 (obstype = $satem)
-    AND  (codetype = $ssmi OR codetype=$tcwc)
+  WHERE	 (((obstype = $satem)  AND (codetype=$tcwc))
+    OR    ((obstype = $allsky) AND (codetype = $ssmi)))
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

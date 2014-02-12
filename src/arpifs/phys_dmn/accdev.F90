@@ -161,8 +161,8 @@ USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
 USE YOMPHY   , ONLY : LSTRAPRO, LNEIGE, LSMNIMBT, LSMGCDEV, LXRCDEV,&
- & LRKCDEV   , LSMITH_CDEV, LCVPPKF
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, GCVTAUDE
+ & LRKCDEV   , LSMITH_CDEV
+USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, ADJTAU
 USE YOMPHY2  , ONLY : TSPHY
 !-----------------------------------------------------------------------
 
@@ -250,8 +250,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "hlevapprec.intfb.h"
 #include "hlsnowmelt.intfb.h"
 #include "acnebsm.intfb.h"
-#include "fctdoi.h"
-#include "fcttrm.h"
+#include "fctdoi.func.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCDEV',0,ZHOOK_HANDLE)
@@ -276,7 +276,7 @@ ELSE
   ZNEIGE=0.0_JPRB
 ENDIF
 
-ZWEIGHT=1.0_JPRB-EXP(-TSPHY/GCVTAUDE)
+ZWEIGHT=1.0_JPRB-EXP(-TSPHY/ADJTAU)
 !*
 !     ------------------------------------------------------------------
 !     II - CALCULS PRELIMINAIRES DE L'EPAISSEUR EN PRESSION DES COUCHES

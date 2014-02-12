@@ -35,6 +35,9 @@ module ErrorHandler
   !                             exit_aeolus() to fix the pgf90 portability
   !     02-Feb-2011 M Rennie    bugfix in get_error_text in case error_flag
   !                             equals request_program_to_stop
+  !     02-Nov-2011 J. de Kloe  added stop_iteration as special flag value
+  !     24-Nov-2011 J. de Kloe  added error_deleting_file
+  !
   !  #]
   !  #[ Modules used
   USE Compiler_Features, only: exit_aeolus
@@ -45,6 +48,7 @@ module ErrorHandler
 
   ! these are not really errors, but conditions that
   ! may be signalled using the error_flag as well
+  integer, parameter :: stop_iteration          = -3
   integer, parameter :: end_of_file_reached     = -2
   integer, parameter :: request_program_to_stop = -1
 
@@ -56,15 +60,16 @@ module ErrorHandler
   integer, parameter :: error_closing_file        = 2
   integer, parameter :: error_reading_file        = 3
   integer, parameter :: error_writing_file        = 4
-  integer, parameter :: error_allocate            = 5
-  integer, parameter :: error_deallocate          = 6
-  integer, parameter :: error_programming         = 7
-  integer, parameter :: error_cmdline_options     = 8
-  integer, parameter :: error_program_usage       = 9
-  integer, parameter :: error_not_yet_implemented = 10
-  integer, parameter :: error_phased_out          = 11
-  integer, parameter :: error_out_of_valid_range  = 12
-  integer, parameter :: error_no_data_selected    = 13
+  integer, parameter :: error_deleting_file       = 5
+  integer, parameter :: error_allocate            = 6
+  integer, parameter :: error_deallocate          = 7
+  integer, parameter :: error_programming         = 8
+  integer, parameter :: error_cmdline_options     = 9
+  integer, parameter :: error_program_usage       = 10
+  integer, parameter :: error_not_yet_implemented = 11
+  integer, parameter :: error_phased_out          = 12
+  integer, parameter :: error_out_of_valid_range  = 13
+  integer, parameter :: error_no_data_selected    = 14
 
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
@@ -131,7 +136,7 @@ contains
     character(len=512)            :: error_text
 
     ! local variable
-    character(len=25) :: error_flag_txt
+    character(len=30) :: error_flag_txt
 
     ! initialise
     error_text(:) = ' '
@@ -141,6 +146,8 @@ contains
                       trim(subroutine_name)//"; "
 
     select case(error_flag)
+    case(stop_iteration)
+       error_text = trim(error_text)//"Stop-Iteration was signalled"
     case(end_of_file_reached)
        error_text = trim(error_text)//"End-of-file reached"
     case(request_program_to_stop)
@@ -156,6 +163,8 @@ contains
        error_text = trim(error_text)//"error while reading data from a file"
     case(error_writing_file)
        error_text = trim(error_text)//"error while writing data to a file"
+    case(error_deleting_file)
+       error_text = trim(error_text)//"error while deleting a file"
     case(error_allocate)
        error_text = trim(error_text)//"error while allocating memory"
     case(error_deallocate)
@@ -290,8 +299,15 @@ contains
 
   end function get_error_text
     !  #]
-  subroutine program_abort(error_flag,subroutine_name)
+  subroutine program_abort1(error_flag,subroutine_name)
     !  #[
+    ! note on usage: this program_abort1 routine was deliberately
+    ! renamed to mark that it should only be used inside the support
+    ! directory, and only by those modules that cannot use the logging
+    ! module (due to possibly circular dependency problems)
+    ! All other code should use program_abort as defined in the
+    ! logging module.
+
     integer,          intent(in) :: error_flag
     character(len=*), intent(in) :: subroutine_name
 
@@ -312,7 +328,7 @@ contains
        return
     END IF
 
-  end subroutine program_abort
+  end subroutine program_abort1
     !  #]
   subroutine abort_with_given_code(error_flag)
     !  #[
@@ -327,10 +343,11 @@ contains
     integer, intent(in) :: error_flag ! input
 
     select case(error_flag)
-    case(no_error,request_program_to_stop)
+    case(no_error,request_program_to_stop,stop_iteration)
        call exit_aeolus(0) ! normal exit
     case(end_of_file_reached,error_opening_file,error_closing_file,&
-         error_reading_file,error_writing_file,error_xml)
+         error_reading_file,error_writing_file,error_xml, &
+         error_deleting_file)
        call exit_aeolus(128) ! file related trouble
     case(error_allocate,error_deallocate)
        call exit_aeolus(129) ! allocation related trouble
@@ -364,15 +381,23 @@ contains
     
   end subroutine abort_with_given_code
     !  #]
-  subroutine catch_error(error_flag,subroutine_name)
+  subroutine catch_error1(error_flag,subroutine_name)
     !  #[
+    ! note on usage: this catch_error1 routine was deliberately
+    ! renamed to mark that it should only be used inside the support
+    ! directory, and only by those modules that cannot use the logging
+    ! module (due to possibly circular dependency problems)
+    ! (TestErrorHandler seems the only one for now)
+    ! All other code should use catch_error as defined in the
+    ! logging module.
+
     integer,          intent(in) :: error_flag
     character(len=*), intent(in) :: subroutine_name
 
     IF (error_flag .ne. no_error) &
-         call program_abort(error_flag,subroutine_name)
+         call program_abort1(error_flag,subroutine_name)
 
-  end subroutine catch_error
+  end subroutine catch_error1
     !  #]
  !-----------------------------------
 end module ErrorHandler

@@ -43,6 +43,7 @@ SUBROUTINE SCREEN
 
 !**   MODIFICATIONS
 !     -------------
+!     P.Marguinaud : 05-02-2013 : Setup of FGCHK before OpenMP loop
 
 !     ------------------------------------------------------------------
 
@@ -76,10 +77,8 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHOOK_TS_LOOP
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "blinit.intfb.h"
 #include "dealmod.intfb.h"
@@ -95,6 +94,7 @@ END INTERFACE
 #include "sufglim.intfb.h"
 #include "suscre1.intfb.h"
 #include "upecma.intfb.h"
+#include "fgchk_setup.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -178,6 +178,8 @@ IF (LL_OPENMP_SCREEN) THEN
   CALL PUTDB('OBSCOUNT',1,IRET,INFO,0,ZINFO,0)
   CALL GSTATS(1790,1)
 ENDIF
+
+CALL FGCHK_SETUP
 
 !--Vow, what an OpenMP-loop; just the MPL-routines must be made
 !  thread-safe and then ... voila whatta speedup!! SS/17-Dec-2004
@@ -405,4 +407,7 @@ WRITE(NULOUT,'('' *** FINISH SCREENING OF OBSERVATIONS '')')
 WRITE(NULOUT,'(''     -------------------------------- '')')
 
 IF (LHOOK) CALL DR_HOOK('SCREEN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SCREEN

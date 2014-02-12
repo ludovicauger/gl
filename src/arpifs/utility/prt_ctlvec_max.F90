@@ -13,18 +13,21 @@ SUBROUTINE PRT_CTLVEC_MAX(YDCV,CDGREP)
 !     Modifications.
 !     --------------
 !        Original : 02-Nov-2004
+!        M.Fisher : 15-Feb-2013 CVA_DATA
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMCVA  , ONLY: NGRBVAR, NVA3D, NVA2D
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
-USE YOMLUN  , ONLY: NULOUT, NULERR
-USE YOMJG, ONLY: JB_STRUCT ! WJBDATA%N_WAVELET_SCALES, GRID_DEFINITION
-USE YOMMODEL_ERROR, ONLY: NGRBMERRCTL, NVE3D
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCVA   , ONLY : CVA_DATA
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMMODERR, ONLY : NGRBMERRCTL, NVE3D
+USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_MAX_LEVS
-USE MPL_MODULE , ONLY: MPL_ALLREDUCE
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
+ & DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_MAX_LEVS
 
 IMPLICIT NONE
 
@@ -51,7 +54,7 @@ IF (LHOOK) CALL DR_HOOK('PRT_CTLVEC_MAX',0,ZHOOK_HANDLE)
 ! -----------------
 IF (YDCV%linitcv) THEN
   IF (YDCV%lwaveletjb) THEN
-    INFIELDS=NVA3D*NFLEVG+NVA2D
+    INFIELDS=CVA_DATA%NVA3D*NFLEVG+CVA_DATA%NVA2D
 
     ALLOCATE(ZBUF(INFIELDS))
     ZBUF(:)=0.0_JPRB
@@ -63,10 +66,10 @@ IF (YDCV%linitcv) THEN
           ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
           IBL=(JKGLO-1)/NPROMA+1
       
-          ISTART = YDCV%ibgn_scale(JSCALE) + (JFLD-1)*NPROMA + (IBL-1)*NPROMA*INFIELDS
+          ISTART = YDCV%initcv%ibgn_scale(JSCALE) + (JFLD-1)*NPROMA + (IBL-1)*NPROMA*INFIELDS
           IEND  =ISTART-1+ICEND
       
-          zzz = MAXVAL(ABS(YDCV%initcv(ISTART:IEND)))
+          zzz = MAXVAL(ABS(YDCV%initcv%data(ISTART:IEND)))
           ZBUF(JFLD)=MAX(ZBUF(JFLD),zzz)
         ENDDO
       ENDDO
@@ -74,17 +77,17 @@ IF (YDCV%linitcv) THEN
 
     CALL MPL_ALLREDUCE (PSENDBUF=ZBUF,CDOPER='MAX',CDSTRING='PRT_CTLVEC_MAX')
 
-    ALLOCATE(zini2(NVA2D))
-    ALLOCATE(zini3(NFLEVG,NVA3D))
+    ALLOCATE(zini2(CVA_DATA%NVA2D))
+    ALLOCATE(zini3(NFLEVG,CVA_DATA%NVA3D))
 
     IBUF=1
-    DO JFLD=1,NVA3D
+    DO JFLD=1,CVA_DATA%NVA3D
       DO JLEV=1,NFLEVG
         ZINI3(JLEV,JFLD) = ZBUF(IBUF)
         IBUF=IBUF+1
       ENDDO
     ENDDO
-    DO JFLD=1,NVA2D
+    DO JFLD=1,CVA_DATA%NVA2D
       ZINI2(JFLD) = ZBUF(IBUF)
       IBUF=IBUF+1
     ENDDO
@@ -92,8 +95,8 @@ IF (YDCV%linitcv) THEN
     DEALLOCATE (ZBUF)
   ELSE
     CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,NGRBVAR)
-    YLSP=YDCV%initcv
+                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%initcv%data
     ALLOCATE(zini2(ylsp%ns2g))
     ALLOCATE(zini3(ylsp%nflevg,ylsp%ns3d))
     CALL SPECTRAL_MAX_LEVS(YLSP,zini3(:,:),zini2(:))
@@ -170,14 +173,14 @@ DO jj=1,inumax
   SELECT CASE (ii)
   CASE(1)
     iloc1=MAXLOC(zini2(:))
-    ifld=NGRBVAR(NVA3D+iloc1(1))
+    ifld=CVA_DATA%NGRBVAR(CVA_DATA%NVA3D+iloc1(1))
     WRITE(NULOUT,*)clmax,'in initial condition ',&
                  & 'surface field',ifld
     zini2(iloc1(1))=0.0_JPRB
   CASE(2)
     iloc2=MAXLOC(zini3(:,:))
     ilev=iloc2(1)
-    ifld=NGRBVAR(iloc2(2))
+    ifld=CVA_DATA%NGRBVAR(iloc2(2))
     WRITE(NULOUT,*)clmax,'in initial condition ',&
                  & '3D field',ifld,'level=',ilev
     zini3(iloc2(1),iloc2(2))=0.0_JPRB

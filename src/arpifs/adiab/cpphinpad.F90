@@ -33,10 +33,10 @@ SUBROUTINE CPPHINPAD(KST,KEND,&
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ---------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NPROMM
+USE YOMDIMV  , ONLY : NFLEVG
 
 ! ---------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 
-# ARCHITECTURE FILE FOR CRAY X1 (64 bits) WITH FTN COMPILER
-# =========================================================
+# ARCHITECTURE FILE FOR CRAY XC30 WITH FTN COMPILER
+# =================================================
 
 # Fortran (cross-)compiler
 # ------------------------
@@ -10,28 +10,33 @@ FRTNAME = ftn
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = gcc
+VCCNAME = cc -h PIC
+
+# C++ (cross-)compiler
+# ------------------
+
+CXXNAME = cc -h PIC
 
 # Native C compiler
 # -----------------
 
-CCNATIVE = gcc
+CCNATIVE = gcc -fpic
 
 # Native C linker flags
 # ---------------------
 
-LNK_MPCCNATIVE = gcc
+LNK_MPCCNATIVE =
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo FTN
+LIBFRT = echo CRAYFTN$(ftn -V 2>&1 | cut -d " " -f5 | sed "s/\.//g")
 
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -O ssp -F -dy -eQ
-VCCFLAGS = -c -h ssp
+FRTFLAGS = -c -h byteswapio -h PIC -hflex_mp=conservative -hadd_paren -emf
+VCCFLAGS = -c -h PIC
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -39,12 +44,12 @@ ODBFLAGS = -C -O3
 
 # Fortran double precision flags
 # ------------------------------
-DBL_FRTFLAGS = -sreal64 -dp
+DBL_FRTFLAGS = -s real64
 
 # Fortran Cpp + extensions flags
 # ------------------------------
 F77_CPPFLAG =
-F90_CPPFLAG = -eZ
+F90_CPPFLAG =
 F77_NOCPPFLAG =
 F90_NOCPPFLAG =
 
@@ -56,13 +61,13 @@ FIXED_FRTFLAG = -f fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O2
-OPT_VCCFLAGS = -g -O2
+OPT_FRTFLAGS = -G1 -hfp1
+OPT_VCCFLAGS = -G1 -hfp1
 
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -g
+DBG_FRTFLAGS = -G0 -hfp0
 
 # NaN pre-initialisation flag
 # -------------------------------
@@ -72,12 +77,12 @@ BCD_FRTFLAGS = -Rb
 # NaN pre-initialisation flag
 # -------------------------------
 
-NAN_FRTFLAGS = 
+NAN_FRTFLAGS = -Ktrap=divz,inv
 
 # Listing compilation flag
 # ------------------------
 
-LIST_FRTFLAGS = -ra
+LIST_FRTFLAGS = -r am
 LIST_VCCFLAGS =
 
 # Filename extension for listing
@@ -88,19 +93,20 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -UCRAY -DSV2 -DUSE_CTRIM -DUSE_MALLOC_H -D_ABI64 -DADDRESS64
-MACROS_CC = -UCRAY -DSV2 -DUSE_CTRIM -DUSE_MALLOC_H -D_ABI64
-MACROS_ODB98 = -UCRAY -DSV2 -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
-MACROS_BL95 = -UCRAY -DSV2 -DIS_MAIN_PROG -DSTATIC_LINKING
+MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DGRIB_API_1
+MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
+MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 
-GMK_FCFLAGS_MPA = -sreal64 -dp
-GMK_FCFLAGS_MSE = -sreal64 -dp
-GMK_FCFLAGS_SURFEX = -sreal64 -dp -DARO -DOL -DASC -DTXT -DFA -DLFI
+GMK_FCFLAGS_SURFEX = -s real64 -DARO -DOL -DASC -DTXT -DFA -DLFI
+GMK_FCFLAGS_MSE = -s real64
+GMK_FCFLAGS_MPA = -s real64
 
 GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_IFSAUX = -DHIGHRES -DBLAS
 GMK_FCFLAGS_XLA = -DBLAS
 GMK_FCFLAGS_ALGOR = -DBLAS
 GMK_CFLAGS_XRD = -DPOINTER_64
@@ -121,23 +127,23 @@ LNK_MPI = ftn
 # cc (cross-)linker
 # -----------------
 
-LNK_CC = gcc
+LNK_CC = cc
 
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -h ssp
+LNK_FLAGS = -h byteswapio -dynamic
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
 
-LNK_STARTG =
-LNK_ENDG   =
+LNK_STARTG = -Wl,--start-group
+LNK_ENDG   = -Wl,--end-group
 
 # Load map flag
 # -------------
 
-LNK_MAP =
+LNK_MAP = -Wl,-M
 
 # User libraries (absolute filename or short name) :
 # ------------------------------------------------
@@ -173,6 +179,10 @@ LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
 LD_USR_MAGPLUS = MagPlus
 LD_USR_MAGICS = MagPlusSingle
+# "xml :"
+LD_USR_XML = xml
+# "Boost unit test framework" :
+LD_USR_BOOST_UNIT_TEST_FRAMEWORK = boost_unit_test_framework
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -409,3 +419,4 @@ GMK_AEOLUS_F90 = generic
 # ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
 
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H

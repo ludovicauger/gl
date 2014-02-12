@@ -110,7 +110,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM  (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM   (KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PAPHI (KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHI (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5 (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5    (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)    :: PT    (KLON,KLEV)
@@ -125,7 +125,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)    :: PQL   (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)    :: PQI   (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)    :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)    :: PCP   (KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PR    (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT)  :: PR    (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCS5  (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCS  (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNEBS5 (KLON,KLEV) 
@@ -160,10 +160,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
-#include "fctdoiad.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
+#include "fctdoiad.func.h"
+#include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
 

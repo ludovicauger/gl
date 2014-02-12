@@ -4,7 +4,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  ! Setup readkey and pppkey depending on users choice
  ! Use exclkey to exclude keys
  !
- ! Ulf Andrae, SMHI, 2007
+ ! Ulf Andrae, SMHI, 2007 - 2011
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -13,9 +13,11 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates,outkey,              &
-                              nobits_default,input_format
- USE grib_api_list,    ONLY : glist,soft_check_key
- USE fa_and_grib,      ONLY : find_fa
+                              nobits_default,input_format,            &
+                              mlevlist,maxl
+ USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name
+ USE fa_and_grib,      ONLY : fill_grib_info,find_fa
+ USE grib_api
 
 
  IMPLICIT NONE
@@ -27,8 +29,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  LOGICAL,            INTENT(INOUT) :: do_plev
 
  ! Local
- INTEGER(KIND=jpim)       :: i,j,k,nloop,nobits
- TYPE(grib_api_key) :: tmpkey(maxkey)
+ INTEGER(KIND=jpim)       :: i,j,k,nloop,nobits,tid
+ TYPE(grib_api_key) :: tmpkey(maxkey),key
  TYPE(trans)   :: t
 
  CHARACTER(LEN=30) :: ctmp = ' '
@@ -36,6 +38,11 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  LOGICAL :: use_key
 
  ! ----------------------------------------------------------
+
+! Clone a GRIB1 message from a suitable example
+ CALL grib_new_from_samples(tid,'GRIB1')
+ CALL grib_set(tid,'centre',glist(gid)%geo%center)
+
 
  ! Copy the input to tmp array
  DO i=1,maxkey
@@ -52,11 +59,12 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  !
 
  READKEY_TEST : IF ( tmpkey(1)%shortname == '#' .AND.    &
+                     tmpkey(1)%pid       == -1  .AND.    &
                      tmpkey(1)%levtype   == '#' .AND.    &
-                     tmpkey(1)%faname      == '#'      ) THEN
+                     tmpkey(1)%faname    == '#'      ) THEN
 
     !
-    ! readkey is not defined by user. Extract all data in file
+    ! The readkey is not defined by user. Extract all data in file
     !
 
     IF (printlev > 1 ) WRITE(6,*)'Copy all fields from input file'
@@ -64,6 +72,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     j = 0
     DO i=1,glist(gid)%nkey
 
+       ! Skip HIRLAM ASIMOF field
        IF ( glist(gid)%key(i)%shortname == 'asimof' ) CYCLE
        use_key = .TRUE.
 
@@ -86,7 +95,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
        IF ( use_key ) THEN
           j = j + 1
           nobits=readkey(j)%nbit
-          readkey(j) = glist(gid)%key(i)
+          readkey(j)     = glist(gid)%key(i)
+          readkey(j)%pos = j
           IF ( nobits /= -1 ) readkey(j)%nbit = nobits
           IF (printlev > 1 ) CALL print_grib_api_key('Found:',readkey(j))
        ENDIF
@@ -112,35 +122,67 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
 
           !
           ! Search first by FA/lfi names
+          ! Multilevel fields are expanded
           !
 
-          CALL find_fa(tmpkey(i)%faname,t)
-          tmpkey(i)%t2v = t%t2v
-          tmpkey(i)%shortname = t%shortname
-          tmpkey(i)%level = t%level
-          tmpkey(i)%levtype = t%levtype
-
-          CALL soft_check_key(tmpkey(i),glist(gid)%key,glist(gid)%nkey)
-
-          IF (tmpkey(i)%pos == -1 ) THEN
-             CALL print_grib_api_key('Not found in file',tmpkey(i))
+          IF ( tmpkey(i)%faname(1:4) == 'SNNN' ) THEN
+             nloop = glist(gid)%geo%nlev
+             IF ( ALL( mlevlist == -1 )  ) THEN
+                IF ( glist(gid)%geo%nlev > maxl ) THEN
+                   WRITE(6,*)'Number of levels > maxl, increase maxl'
+                   CALL ABORT
+                ENDIF
+                DO j=1,nloop
+                   mlevlist(j) = j
+                ENDDO
+             ENDIF
           ELSE
-             ctmp = 'Found name '//TRIM(tmpkey(i)%faname)
-             IF (printlev > 0 ) CALL print_grib_api_key(ctmp,tmpkey(i))
-             nreadkey = nreadkey + 1 
-             readkey(nreadkey) = tmpkey(i)
-             IF ( readkey(nreadkey)%nbit == -1 ) &
-                  readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
+             nloop = 1
           ENDIF
 
-       ELSEIF (tmpkey(i)%shortname /= '#' ) THEN
+          DO j=1,nloop
+
+            IF ( nloop > 1 .AND. .NOT. ANY(mlevlist == j) ) CYCLE
+
+            key = tmpkey(i)
+            IF ( nloop > 1 ) THEN
+              key%level = j
+              WRITE(key%faname(2:4),'(I3.3)')j
+            ENDIF
+
+            CALL fill_grib_info(tid,key)
+            CALL soft_check_key_name(key,glist(gid)%key,glist(gid)%nkey)
+
+            IF (key%pos == -1 ) THEN
+              CALL print_grib_api_key('Not found in file',tmpkey(i))
+            ELSE
+              ctmp = 'Found name '//TRIM(key%faname)//' '
+              IF (printlev > 0 ) CALL print_grib_api_key(ctmp,key)
+              nreadkey = nreadkey + 1 
+              readkey(nreadkey) = key
+              IF ( readkey(nreadkey)%nbit == -1 ) &
+                   readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
+            ENDIF
+          ENDDO
+
+       ELSEIF (tmpkey(i)%shortname /= '#' .OR. &
+               tmpkey(i)%pid       /= -1 ) THEN
 
           !
-          ! Search by GRIB parameters
+          ! Search by GRIB parameters and expand multilevel fields
           !
 
           IF ( tmpkey(i)%levtype == 'hybrid' .AND. tmpkey(i)%level == -1 ) THEN
              nloop = glist(gid)%geo%nlev
+             IF ( ALL( mlevlist == -1 )  ) THEN
+                IF ( glist(gid)%geo%nlev > maxl ) THEN
+                   WRITE(6,*)'Number of levels > maxl, increase maxl'
+                   CALL ABORT
+                ENDIF
+                DO j=1,nloop
+                   mlevlist(j) = j
+                ENDDO
+             ENDIF
           ELSE
              nloop = 1
           ENDIF
@@ -148,6 +190,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
           DO j=1,nloop
 
              IF ( nloop > 1 ) tmpkey(i)%level = j
+             IF ( nloop > 1 .AND. .NOT. ANY(mlevlist == j) ) CYCLE
 
              CALL soft_check_key(tmpkey(i),glist(gid)%key,glist(gid)%nkey)
 
@@ -194,25 +237,30 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  !
 
  npppkey = 0
- IF (pppkey(1)%shortname /= '#' .OR. lpp_2d ) THEN
+ IF (pppkey(1)%shortname /= '#' .OR. lpp_2d .OR. ANY(pppkey%faname /= '#')) THEN
 
-    ! This is a special treatment for caclulations in flux
-    IF ( pppkey(1)%shortname == '#' .AND. lpp_2d ) THEN
-       pppkey(1:glist(gid)%geo%nlev)%shortname ='w'
-       pppkey(1:glist(gid)%geo%nlev)%levtype = 'hybrid'
-       DO j=1,glist(gid)%geo%nlev
-          pppkey(j)%level = j
-       ENDDO
-    ENDIF
- 
     j = 0
     DO i=1,maxkey
-       IF( pppkey(i)%shortname == '#' ) EXIT
+
+       IF( pppkey(i)%shortname == '#' .AND. &
+           pppkey(i)%faname    == '#' .AND. &
+           pppkey(i)%pid       == -1 ) EXIT
 
        IF ( pppkey(i)%levtype == 'hybrid' .AND.pppkey(i)%level == -1 ) THEN
           nloop = glist(gid)%geo%nlev
        ELSE
           nloop = 1
+       ENDIF
+
+       IF ( pppkey(i)%faname /= '#' ) THEN
+         CALL find_fa(pppkey(i)%faname,t)
+         IF ( t%pid > 0 ) THEN
+           pppkey(i)%t2v     = t%t2v
+           pppkey(i)%pid     = t%pid
+           pppkey(i)%level   = t%level
+           pppkey(i)%levtype = t%levtype
+           pppkey(i)%tri     = t%tri
+         ENDIF
        ENDIF
 
        DO k=1,nloop
@@ -227,17 +275,28 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
           ENDIF
 
           IF (  pppkey(i)%t2v /= -1 ) &
-          readkey(nreadkey+j)%t2v    = pppkey(i)%t2v
-          readkey(nreadkey+j)%shortname    = pppkey(i)%shortname
-          readkey(nreadkey+j)%levtype    = pppkey(i)%levtype
-          readkey(nreadkey+j)%pos    = -1
-          readkey(nreadkey+j)%faname   = '#'
-          readkey(nreadkey+j)%lwrite = pppkey(i)%lwrite
-          readkey(nreadkey+j)%nbit = pppkey(i)%nbit
+          readkey(nreadkey+j)%t2v       = pppkey(i)%t2v
+          readkey(nreadkey+j)%shortname = pppkey(i)%shortname
+          readkey(nreadkey+j)%levtype   = pppkey(i)%levtype
+          readkey(nreadkey+j)%pid       = pppkey(i)%pid
+          readkey(nreadkey+j)%tri       = pppkey(i)%tri
+          readkey(nreadkey+j)%pos       = -1
+          readkey(nreadkey+j)%lwrite    = pppkey(i)%lwrite
+          readkey(nreadkey+j)%nbit      = pppkey(i)%nbit
+          readkey(nreadkey+j)%nnn    = pppkey(i)%nnn
+          readkey(nreadkey+j)%desc    = pppkey(i)%desc
+          readkey(nreadkey+j)%unit    = pppkey(i)%unit
 
-       ENDDO
+          IF ( pppkey(i)%faname /= '#' .AND. nloop > 1 ) THEN
+            readkey(nreadkey+j)%faname = pppkey(i)%faname
+            WRITE(readkey(nreadkey+j)%faname(2:4),'(I3.3)') k
+          ELSE
+            readkey(nreadkey+j)%faname = pppkey(i)%faname
+          ENDIF
 
        IF (printlev > 1 ) CALL print_grib_api_key('NEW KEY:',readkey(nreadkey+j))
+
+       ENDDO
 
     ENDDO
     npppkey = j
@@ -263,6 +322,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     readkey(:)%nbit = outkey%nbit
  ENDIF
 
+
  IF ( npppkey > 0 ) THEN
 
    !
@@ -274,16 +334,16 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     if ((TRIM(input_format) == 'LFI') .or. (TRIM(input_format) == 'lfi')) EXIT
     k=j+nreadkey
 
-    do_plev = ( readkey(k)%levtype == 'heightAboveGround' .OR.      &
-                readkey(k)%shortname == 'z' .OR.      &
-                readkey(k)%shortname == 'td' .OR.      &
-                readkey(k)%shortname == 'rh' .OR.      &
-              ( readkey(k)%shortname == 'ps' .AND.     &  
-                readkey(k)%level == 000 .AND.     &  
-                readkey(k)%levtype == 'heightAboveGround' ).OR.     &
-                readkey(k)%levtype == 'isobaricInhPa'  .AND.    &
-                .NOT. (readkey(k)%shortname == '32'  .OR.  &
-                       readkey(k)%shortname == '31'))
+    do_plev = ( ( readkey(k)%levtype == 'heightAboveGroundHighPrecision' .OR.      &
+                  readkey(k)%shortname == 'z'  .OR.      &
+                  readkey(k)%shortname == 'td' .OR.      &
+                  readkey(k)%shortname == 'rh' .OR.      &
+                ( readkey(k)%shortname == 'pres' .AND.     &  
+                  readkey(k)%level == 000 .AND.     &  
+                  readkey(k)%levtype == 'heightAboveSea' ).OR.     &
+                  readkey(k)%levtype == 'isobaricInhPa' ) .AND.    &
+                .NOT. (readkey(k)%shortname == 'wd'  .OR.  &
+                       readkey(k)%shortname == 'ws'))
 
     IF ( do_plev ) EXIT
 
@@ -291,11 +351,15 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
 
  ENDIF
 
+ CALL get_pid(maxkey,nreadkey,npppkey,readkey,glist(gid)%geo)
+
  IF ( .NOT. lignore_duplicates ) CALL cross_check_readkey(nreadkey,readkey)
 
  IF (printlev > 0 ) WRITE(6,*)
  IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey'
  IF (printlev > 0 ) WRITE(6,*)
+
+ CALL grib_release(tid)
 
  RETURN
 

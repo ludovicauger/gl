@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # a simple script that read from stdin and only
 # writes non-blank lines to stdout

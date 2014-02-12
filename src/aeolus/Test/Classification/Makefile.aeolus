@@ -1,11 +1,16 @@
-#------------------------------------------------------#
-#    makefile to run the tests on the Classification   #
-#    module for the ADM L2B processor                  #
-#                                                      #
-#    Written by:  Jos de Kloe/David Tan                #
-#    created:     28-07-2005                           #
-#    last change: 02-01-2006                           #
-#------------------------------------------------------#
+#------------------------------------------------------------------#
+#    makefile to run the tests on the Classification               #
+#    module for the ADM L2B processor                              #
+#                                                                  #
+#  Written by:  Jos de Kloe/David Tan                              #
+#  created:     28-07-2005                                         #
+#                                                                  #
+#------------------------------------------------------------------#
+#  Modifications:                                                  #
+#  J. de Kloe 01-Jun-2011 add simplify_logging_lines to remove the #
+#                         date-time stamps from the output files   #
+#                                                                  #
+#------------------------------------------------------------------#
 
 # implemented tests:
 # run the TestClassification program with 8 different input testdatafiles
@@ -27,19 +32,20 @@ EXECUTABLE1 = TestClassification
 DATADIR     = ../../input_rpt/
 DATAFILE    = backscatterdata.dat
 
-#------------------------------------------------------------------------------------
-# run the 4 tests on the single BRC datafiles adapted from adm5 to adm9 fileformat
+#--------------------------------------------------------------------------
+# run the 4 tests on the single BRC datafiles adapted from adm5 to adm9 
+# fileformat
 # these datafiles have indentical rangebin definition for Mie and Rayleigh
-#------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------
 DATAFILE1   = backscatterdata_23layers_adapted_from_amd5_to_amd8.dat
 DATAFILE2   = backscatterdata_convective_clouds_adapted_from_amd5_to_amd8.dat 
 DATAFILE3   = backscatterdata_lowcloud_adapted_from_amd5_to_amd8.dat
 DATAFILE4   = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
 
-#------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------
 # run the 4 tests on the multiple BRC datafiles introduced in view amd9
 # these datafiles have differing rangebin definition for Mie and Rayleigh
-#------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------
 DATAFILE5   = backscatterdata_scene_C_convective_clouds.dat
 DATAFILE6   = backscatterdata_scene_D_mountains.dat 
 DATAFILE7   = backscatterdata_scene_H_lowcloud.dat
@@ -120,34 +126,44 @@ $(TEST10): $(TESTOUTPUT10)
 #--------------------------------------------------------------------
 $(TESTOUTPUT1): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE1) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1)
 $(TESTOUTPUT2): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE2) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT2)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2)
 $(TESTOUTPUT3): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE3) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT3)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT3).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT3).tmp $(TESTOUTPUT3)
 $(TESTOUTPUT4): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE4) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT4)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT4).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT4).tmp $(TESTOUTPUT4)
 $(TESTOUTPUT5): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE5) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT5)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT5).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT5).tmp $(TESTOUTPUT5)
 $(TESTOUTPUT6): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE6) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT6)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT6).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT6).tmp $(TESTOUTPUT6)
 $(TESTOUTPUT7): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE7) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT7)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT7).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT7).tmp $(TESTOUTPUT7)
 $(TESTOUTPUT8): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE8) $(DATAFILE)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT8)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT8).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT8).tmp $(TESTOUTPUT8)
 $(TESTOUTPUT9): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE8) $(DATAFILE)
-	@-./$(EXECUTABLE1) -30 > $(TESTOUTPUT9)
+	@-./$(EXECUTABLE1) -30 > $(TESTOUTPUT9).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT9).tmp $(TESTOUTPUT9)
 $(TESTOUTPUT10): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE8) $(DATAFILE)
-	@-./$(EXECUTABLE1) -nocloud > $(TESTOUTPUT10)
+	@-./$(EXECUTABLE1) -nocloud > $(TESTOUTPUT10).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -200,5 +216,6 @@ clean:
 	@$(RM) $(RMFLAGS) $(DATAFILE7) $(DATAFILE8)
 	@$(RM) $(RMFLAGS) $(DATAFILE)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) *.tmp
 
 #--------------------------------------------------------------------

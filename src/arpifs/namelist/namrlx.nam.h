@@ -1,0 +1,9 @@
+
+!     ------------------------------------------------------------
+NAMELIST/NAMRLX/&
+ & LRLXG, NFRLXG &
+ & , LRLXVO, LRLXDI, LRLXTE, LRLXQ, LRLXLP &
+ & ,LRLXQI,LRLXQL,LRLXQC &
+ & , XRLXVO, XRLXDI, XRLXTE,XRLXQ, XRLXLP &
+ & , ALATRLX1, ALATRLX2, ALONRLX1, ALONRLX2 &
+ & , NRLXLMIN, NRLXLMAX, AXRLX ,AYRLX ,AZRLX 

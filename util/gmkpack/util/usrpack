@@ -18,6 +18,8 @@
 #
 # Either use -h or have HOMEPACK exported :
 
+export LC_ALL=C
+
 HOMEPACK=${HOMEPACK:=$HOME/pack}
 TO=$HOMEPACK
 errflg=0

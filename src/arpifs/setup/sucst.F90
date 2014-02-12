@@ -46,26 +46,28 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !      A.Alias   : 07-29-11 read values from NAMSCEN
 !      A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
 !        A.Voldoire: 11-03    LASTRF to prevent any drift in insolation
+!      N. Semane+P.Bechtold   add RDAYI/RHOUR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
- & RNAVO    ,RDAY     ,REA      ,REPSM    ,RSIYEA   ,&
+ & RNAVO    ,RDAY     ,RDAYI   ,RHOUR    ,REA      ,REPSM    ,RSIYEA   ,&
  & RSIDAY   ,ROMEGA   ,RA       ,RG       ,R1SA     ,&
  & RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
  & RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
  & RMCO2    ,RMCH4    ,RMN2O    ,RMCO     ,RMHCHO   ,&
- & RMSO2    ,RMSO4    ,RMNO2    ,RMSF6    ,&
+ & RMSO2    ,RMSO4    ,RMNO2    ,&
  & RCVD     ,RCVV     ,RKAPPA   ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
  & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,CSNAN    ,&
+ & RSNAN
 USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : RTIMST   ,RTIMTR    ,LASTRF
-USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI
+USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI, RPLRG
 
 IMPLICIT NONE
 
@@ -78,11 +80,11 @@ INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J, IA2
 REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fctast.h"
-#include "fcttrm.h"
-#include "fcttim.h"
+#include "fctast.func.h"
+#include "fcttrm.func.h"
+#include "fcttim.func.h"
 
-#include "namscen.h"
+#include "namscen.nam.h"
 #include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------
@@ -91,6 +93,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCST',0,ZHOOK_HANDLE)
+RPLRADI=1._JPRB/RPLRADI
+RCORIOI=1._JPRB/RCORIOI
+RPLRG=1._JPRB/RPLRG
 RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RCLUM=299792458._JPRB
 RHPLA=6.6260755E-34_JPRB
@@ -102,7 +107,9 @@ RNAVO=6.0221367E+23_JPRB
 !*       2.    DEFINE ASTRONOMICAL CONSTANTS.
 !              ------------------------------
 
+RDAYI=86400._JPRB
 RDAY=86400._JPRB*RCORIOI
+RHOUR=3600._JPRB*RCORIOI
 REA=149597870000._JPRB
 IF( LAQUA ) THEN
   ! aqua-planet special, obliquity == 0.0
@@ -149,7 +156,7 @@ ZRSREL=ZRS/REA
 
 RA=6371229._JPRB*RPLRADI
 IF( LAQUA ) THEN
-  RG=9.79764_JPRB
+  RG=9.79764_JPRB*RPLRG
 ! intercomparison RA=6371000.
 ELSE
   RG=9.80665_JPRB
@@ -192,7 +199,6 @@ RETV=RV/RD-1.0_JPRB
 RMCO2=44.0095_JPRB
 RMCH4=16.04_JPRB
 RMN2O=44.013_JPRB
-RMSF6=146.05_JPRB
 RMCO=28.01_JPRB
 RMHCHO=30.03_JPRB
 RMNO2=46.01_JPRB
@@ -318,8 +324,9 @@ IF (KPRINTLEV >= 1) THEN
   WRITE(KULOUT,'(10(1X,E10.4))') (ES (RTT+10._JPRB*J),J=-4,4)
 ENDIF
 
-!     ------------------------------------------------------------------
+! NAN value
+RSNAN = TRANSFER (CSNAN, RSNAN)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCST
-

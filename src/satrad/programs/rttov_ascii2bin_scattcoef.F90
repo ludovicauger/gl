@@ -21,7 +21,8 @@ PROGRAM rttov_ascii2bin_scattcoef
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       29/04/2010  Based on rttov_ascii2bin_coef (T Wilhelmsson)
+  !  1.0   29/04/2010  Based on rttov_ascii2bin_coef (T Wilhelmsson)
+  !  1.1   06/12/2011  Update to RTTOV10 style (T Wilhelmsson)          
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -32,18 +33,13 @@ PROGRAM rttov_ascii2bin_scattcoef
   ! Modules used:
   ! Imported Type Definitions:
 
-  Use rttov_types, Only :  &
-        & rttov_coef      ,&
-        & rttov_scatt_coef
+#include "throw.h"
+  Use parkind1, Only : jpim, jprb
+  Use rttov_types, Only : rttov_coef, rttov_scatt_coef
+  Use rttov_const, Only : rttov_magic_string, rttov_magic_number
+  Use rttov_getoptions
+  Use rttov_unix_env, Only : rttov_iargc, rttov_exit
 
-  Use rttov_const, Only :   &
-       & rttov_magic_string  ,     rttov_magic_number  ,&
-       & errorstatus_info    ,&
-       & errorstatus_success ,&
-       & errorstatus_fatal
-
-  Use yomhook   ,Only : lhook,   dr_hook
-  Use parkind1, Only : jpim     ,jprb
   Implicit None
 
 #include "rttov_opencoeff.intfb.h"
@@ -60,30 +56,31 @@ PROGRAM rttov_ascii2bin_scattcoef
   ! Logical units for input/output
   Integer(Kind=jpim) :: file_id
   ! error return code for subroutines
-  Integer(Kind=jpim) :: errorstatus,io_status
+  Integer(Kind=jpim) :: err,io_status
 
-  Character (len=80)    :: identifier
-  Character (len=32)    :: nameofroutine = 'rttov_ascii2bin_scattcoef' ! name for error message
-  Character (len=132)   :: errmessage    ! error message string
-  Character (len=256)   :: coeffname     ! file name for coefficient file
+  Character (len=256)   :: f_coef_in = '', f_coef_out = ''
 
 
   Real(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
-  ! let the subroutine choose a logical unit for the file
-  If (LHOOK) Call DR_HOOK('RTTOV_ASCII2BIN_SCATTCOEF',0_jpim,ZHOOK_HANDLE)
+  TRY
 
-  Write(*,*) 'enter platform_instrument'
-  Read(*,*)  identifier
+  If( rttov_iargc() .eq. 0 ) Then
+    Print *, "Usage: --coef-in  ... --coef-out  ... "
+    Stop
+  EndIf
+
+  Call getoption( "--coef-in",  f_coef_in  )
+  Call getoption( "--coef-out", f_coef_out )
 
   file_id = 10
-
-  coeffname = 'mietable_'//Trim(identifier)//'.dat'
-  Write(*,*) 'ASCII coefficient file ',coeffname
-  Call rttov_opencoeff (errorstatus, coeffname, file_id)
-  Call rttov_read_scattcoeffs(errorstatus, coef_rttov, coef_scatt, file_id=file_id)
+  Call rttov_opencoeff (err, f_coef_in, file_id)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening input file '//f_coef_in)
+  INFO('Reading from ASCII coefficient file '//f_coef_in)
+  Call rttov_read_scattcoeffs(err, coef_rttov, coef_scatt, file_id)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error reading file '//f_coef_in)
   Close ( unit = file_id )
 
   coef_scatt%conv_rain(:) = 1._JPRB/coef_scatt%conv_rain(:)
@@ -91,9 +88,9 @@ PROGRAM rttov_ascii2bin_scattcoef
   coef_scatt%scale_water = 1._JPRB/coef_scatt%scale_water
   coef_scatt%offset_water = - coef_scatt%offset_water
 
-  coeffname = 'mietable_'//Trim(identifier)//'.bin'
-  Write(*,*) 'Binary coefficient file ',coeffname
-  Call rttov_opencoeff (errorstatus, coeffname, file_id, for_output=.True., lbinary=.True.)
+  INFO('Writing to binary coefficient file '//f_coef_out)
+  Call rttov_opencoeff (err, f_coef_out, file_id, for_output=.True., lbinary=.True.)
+  THROWM(err /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Error opening output file '//f_coef_out)
 
   ! Write a string that could be displayed
   ! Write a real number to be able to check single/double precision
@@ -129,15 +126,10 @@ PROGRAM rttov_ascii2bin_scattcoef
 
   Close ( unit = file_id )
 
-  If( io_status /= 0 ) Then
-     Write( errMessage, '( "write IO error")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Call abort
-  Else
-     Write( errMessage, '( "end of write scatt coefficient")' ) 
-     Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
-  End If
+  THROWM(io_status /= 0, 'RTTOV_ASCII2BIN_SCATTCOEF: Write IO error')
 
-  If (LHOOK) Call DR_HOOK('RTTOV_ASCII2BIN_SCATTCOEF',1_jpim,ZHOOK_HANDLE)
+  INFO('RTTOV_ASCII2BIN_SCATTCOEF: Done')
+
+  PCATCH
 
 End Program rttov_ascii2bin_scattcoef

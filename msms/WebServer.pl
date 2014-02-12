@@ -45,16 +45,17 @@ sub Winit {
       return 0;
    }
    $wURL = $wServ->url;
+   $ENV{mSMS_URL} = $wURL;
    my $host = qx(hostname); chomp($host);
 ##   print STDERR "Listening for HTTP connections on $wURL\n";  #removed for security
 
    ## This is to let the mXCdp client know how to contact us
    chomp($webHome = qx(pwd));
-   $wsfile = "$webHome/.webserver";
-   open(WS,">$wsfile");
+   $wsfile = "$webHome/mSMS.pid";
+   open(WS,">>$wsfile");
    print WS "$wURL\n";
    close(WS);
-   chmod(0600,$wsfile);   # Only readable by user
+###   chmod(0600,$wsfile);   # Only readable by user
    $weblog = "$webHome/http.log";
    open(WEBLOG,">$weblog");
    WEBLOG->autoflush(1);
@@ -87,7 +88,7 @@ sub Wserve {
    my $nreq = 0;
 
    # Consume all pending requests (non-blocking)
-   $wConn = $wServ->accept();
+   my $wConn = $wServ->accept();
    while ( defined($wConn) ) {
       $wReq = $wConn->get_request;
       if ( defined($wReq) ) {
@@ -138,8 +139,8 @@ sub Wprocess {
    my $agent = $req->header('User-Agent');
    print WEBLOG "$curlog: $method $uri  $agent\n";
    print WEBLOG $req->as_string if ($DEBUG > 1);
-   ## The mXCdp client speaks perl, others speak JavaScript 
-   my $lang = ( $agent =~ /^mXCdp/ ? 'PL' : 'JS' ); 
+   ## The mXCdp and msms_client speaks perl, others speak JavaScript 
+   my $lang = ( $agent =~ /^(mXCdp|msms_client)/ ? 'PL' : 'JS' ); 
 
    ## Handle the various possible requests that we understand.
    ## Fork a child to handle those that only ask for information.
@@ -167,7 +168,11 @@ sub Wprocess {
    } elsif ( $uri =~ m{/_tail\?t\=([^&]+)&p\=(\d+)$} ) {
       &WtailFile($req,$resp,$1,$2);   ## JS only
    } elsif ( $uri =~ m{/_ctrl/set\?t\=([^&]+)&s\=([-\d]+)$} ) {
-      &WsetStatus($lang,$req,$resp,$1,$2);
+      &WsetStatus($lang,$req,$resp,$agent,$1,$2);
+   } elsif ( $uri =~ m{/_ctrl/set\?t\=([^&]+)&m\=(\w+)$} ) {
+      &WsetMeter($lang,$req,$resp,$1,$2);
+   } elsif ( $uri =~ m{/_ctrl/set\?t\=([^&]+)&a\=(.+)$} ) {
+      &WtreatCDP($lang,$req,$resp,$1,$2);
    } elsif ( $uri eq '/_ctrl/eval' and $method eq 'POST' ) {
       return unless ( &WcheckAuth($req,$resp) );
       &WevalPL($req,$resp,1);   ## PL only
@@ -292,7 +297,8 @@ sub WsendFile {
 sub WsetStatus {
 # Change status of task or family on client request
 # synopsis: WsetStatus(language,request,response,path,signal)
-   my($lang,$req,$resp,$path,$num) = @_;
+   my($lang,$req,$resp,$agent,$path,$num) = @_;
+   if ($DEBUG > 5) { print DBFILE "WsetStatus: $lang $agent $path $num\n"; }
 
    return unless ( &WcheckAuth($req,$resp) );
    $resp->header('Content-Type','text/plain');
@@ -314,6 +320,10 @@ sub WsetStatus {
 # if the change was away from aborted: reduce SMSTRYNO
 #why?	 $SMSTRYNO{$path}=0 if ( $VAR_V{$path} == $STSGNF{aborted} );
 # if the change was to aborted: set SMSTRYNO to avoid repeated submission
+	 if ($agent eq 'msms_client') {
+	    $WSIGNAL{"$path.$news"} = $req->content;
+	    return;   # handle by Stask later
+	 }
 	 local %ecm=();               # collect edit commands for this node
 	 JfindEdit($path,"/");
 	 if ( $news eq "aborted" and $SMSTRYNO{$path} < $ecm{"%SMSTRIES%"} ) {
@@ -328,11 +338,53 @@ sub WsetStatus {
    my $content;
    if ($lang eq 'JS') {
       $content = "refresh();";
-   } else {
-      $content = "&SrunningActions();";
+##   } else {
+##      $content = "&SrunningActions();";
    }
    $resp->content($content);
+   if ($DEBUG > 5) { print DBFILE "WsetStatus: exit OK\n"; }
 }
+# -----------------------------------------------------------------------------
+
+sub WsetMeter {
+# Update meter
+# synopsis: WsetMeter(language,request,response,path,meter)
+   my($lang,$req,$resp,$path,$meter) = @_;
+
+   $resp->header('Content-Type','text/plain');
+
+   my($val,$newstart,$newend) = split(' ',$req->content);
+   $val += 0;   # remove leading zeroes
+   my ( $start, $end, $threshold ) = @{$METERS{$path}{$meter}};
+   my $name = "$path:$meter";
+   if ( $val =~ /^[+-]?\d+$/ && $val > $VAR_V{$name} ) {
+      $VAR_V{$name} = $val;
+      print CKPFILE "$name $val\n"; $CKPlines++; $TouchCKPtim = $nowtime;
+      print LOGFILE "# LOG:$curlog meter:$name to $val\n";
+   }
+   if ($newstart or $newend) {
+      $start = $newstart if ( $newstart =~ /^[+-]?\d+$/ );
+      $end = $newend if ( $newend =~ /^[+-]?\d+$/ );
+      $METERS{$path}{$meter} = [ $start,$end,$threshold ];
+   }
+   if ( $DEBUG > 4 ) {
+      print DBFILE "WsetMeter: $name increased, to $_; other parms: $start, $end, $threshold\n";
+   }
+}
+
+# -----------------------------------------------------------------------------
+
+sub WtreatCDP {
+# Treat a CDP action request
+# synopsis: WtreatCDP(language,request,response,path,cdp)
+   my($lang,$req,$resp,$path,$cdp) = @_;
+
+   $resp->header('Content-Type','text/plain');
+
+   my $action = $req->content;
+##?? what more??
+}
+
 # -----------------------------------------------------------------------------
 
 sub WexitSMS {
@@ -424,9 +476,9 @@ EOD
       foreach my $array ('STSGNF','VarNumber','VarParent','MyCOMPLETE') {
 	 $content .= Data::Dumper->Dump([\@{$array}],["*$array"]) . "\n";
       }
-      foreach my $hash ('STSGNF','VarNumber','VAR_V','VAR_T','VAR_state','REPEAT',
+      foreach my $hash ('STSGNF','VarNumber','VAR_V','VAR_T','VAR_state','VAR_index','REPEAT',
 			'TIME','DATE','DAY','TRIGGER','COMPLETE','SUBNODES',
-			'METERS','DEF','ECM','R_ECM') {
+			'METERS','DEF','ECM','R_ECM','MaxFailed') {
 	 $content .= Data::Dumper->Dump([\%{$hash}],["*$hash"]) . "\n";
       }
       foreach my $evar ('HM_SDOC','STDOUT_PREFIX','JOBOUTDIR') {

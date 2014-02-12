@@ -38,6 +38,7 @@ SUBROUTINE DIWRGRID_SURF_EXT2(KIOPROC,KNUM,KIND,KDIM,PREAL,LD_GATHERV)
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
+!        P.Marguinaud  11-Sep-2012 Handle NPROC==1 case
 !     ------------------------------------------------------------------
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -87,6 +88,11 @@ REAL :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK(CLDIWRGRID_SURF_EXT(KIND),0,ZHOOK_HANDLE)
+
+IF (NPROC == 1) THEN
+  IF (LHOOK) CALL DR_HOOK(CLDIWRGRID_SURF_EXT(KIND),1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !     ------------------------------------------------------------------
 

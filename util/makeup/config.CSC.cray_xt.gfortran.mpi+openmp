@@ -15,7 +15,7 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt     
+DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1     
 
 CC=cc -g -m64 -fopenmp
 CCFLAGS=$(COPT) $(DEFS) -mcmodel=medium -dynamic
@@ -26,6 +26,7 @@ FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO) -mcmodel=medium -dynamic
 FCFREE=-ffree-form
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+AUTODBLSFX=$(AUTODBL)
 
 #LIBDISK=/dev/shm/$(USER)
 

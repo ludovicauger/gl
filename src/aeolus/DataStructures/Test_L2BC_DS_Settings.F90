@@ -15,8 +15,8 @@ program TestL2BC_DS_Settings
                                 Get_Cmdline_Options_L2BCds,  &
                                 Print_L2BCds_Settings, &
                                 set_L2BC_string
-  USE ErrorHandler, only: no_error, program_abort
-  USE Logging, only: logmsg,log_error
+  USE ErrorHandler, only: no_error
+  USE Logging, only: logmsg, log_error, program_abort
 
   integer            :: error_flag
   logical            :: L2C_flag

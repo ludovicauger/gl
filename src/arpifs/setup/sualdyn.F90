@@ -1,16 +1,14 @@
 SUBROUTINE SUALDYN
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV,LRFRIC   ,LALLOPR  ,LNHDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : RCORDIT ,RCORDIH ,RCORDIF  ,&
  & RKRF     ,SIALPH   ,SILNPR  ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB     ,SIMO     ,SIMI     ,SIVP     ,&
  & SIFAC    ,SIFACI
-USE YOMJG    , ONLY : JB_STRUCT ! SIBI
 
 !**** *SUALDYN * - Routine to allocate space for dynamics
 
@@ -53,6 +51,7 @@ USE YOMJG    , ONLY : JB_STRUCT ! SIBI
 !      K. YESSAD (Feb 2005): NH in ARPEGE
 !      K. Yessad (Aug 2009): remove LSITRIC option
 !      K. Yessad (Jan 2010): remove useless variables.
+!      M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 
@@ -94,9 +93,7 @@ ALLOCATE(SIMI(NFLEVG,NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIMI     ',SIZE(SIMI),SHAPE(SIMI)
 ALLOCATE(SIVP(NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIVP     ',SIZE(SIVP),SHAPE(SIVP)
-ALLOCATE(JB_STRUCT%JB_DATA%SIBI(NFLEVG,NFLEVG))
-IF(LLP)  WRITE(IU,9) 'SIBI     ',SIZE(JB_STRUCT%JB_DATA%SIBI), &
-                                &SHAPE(JB_STRUCT%JB_DATA%SIBI)
+
 IF (LNHDYN) THEN
   ALLOCATE(SIFAC(NFLEVG,NFLEVG))
   IF(LLP)WRITE(IU,9) 'SIFAC    ',SIZE(SIFAC),SHAPE(SIFAC)

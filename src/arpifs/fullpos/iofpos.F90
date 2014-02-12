@@ -1,0 +1,127 @@
+SUBROUTINE IOFPOS(CDW)
+
+!**** *IOFPOS*  - Controls Fullpos I/Os
+
+!     Purpose.
+!     --------
+!        CONTROLS THE POST-PROCESSING.
+
+!**   Interface.
+!     ----------
+!        *CALL* *IOFPOS(CDW)
+
+!        Explicit arguments :
+!        --------------------
+!         CDW : configuration of I/Os for post-processing (in)
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.    see includes below.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Ryad El Khatib  *Meteo-France*
+!      Original : 10-Aug-2012 from IOPACK
+
+! Modifications
+! -------------
+!       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 09-Aug-2013 preemptive mpi barrier
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP0   , ONLY : NOUTTYPE
+USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS, LFPART2
+USE YOMFPG   , ONLY : FPRPK
+USE YOMFPC   , ONLY : CFPFMT
+USE MPL_MODULE, ONLY: MPL_BARRIER
+
+!      -----------------------------------------------------------
+
+IMPLICIT NONE
+
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
+
+LOGICAL :: LLFDBOP
+INTEGER(KIND=JPIM) :: IOUTTYPE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------
+
+#include "espfp.intfb.h"
+#include "wrhfp.intfb.h"
+#include "wrsfp.intfb.h"
+#include "wrmlfp.intfb.h"
+#include "wrplfp.intfb.h"
+#include "wrpvlfp.intfb.h"
+#include "wrthlfp.intfb.h"
+#include "abor1.intfb.h"
+
+!      -----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('IOFPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       8.    IO
+!              --
+
+IF (LARPEGEF) THEN
+  IF (NFPOS==2.OR.LFPART2) THEN
+    IF (CFPFMT == 'MODEL' .AND. NFPOS /= 928 .AND. SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
+      CALL ESPFP
+    ENDIF
+    CALL WRSFP(CDW)
+  ELSE
+    CALL WRHFP(CDW)
+  ENDIF
+ELSE
+  IF(NCONF/100 == 1) THEN
+    LLFDBOP=LFDBOP
+    LFDBOP=.FALSE.
+    IOUTTYPE=NOUTTYPE
+    NOUTTYPE=1
+  ENDIF 
+  IF (CDW == 'E') THEN
+    CALL WRPLFP
+  ELSEIF (CDW == 'Y') THEN
+    CALL WRPVLFP
+  ELSEIF (CDW == 'M') THEN
+    CALL WRTHLFP
+  ELSEIF (CDW == 'H') THEN
+    CALL ABOR1('IOFPOS : Flight levels I/Os not written')
+  ELSEIF (CDW == 'K') THEN
+    CALL ABOR1('IOFPOS : isothermic levels I/Os not written')
+  ELSE
+    CALL WRMLFP(CDW)
+  ENDIF
+  IF(NCONF/100 == 1) THEN
+    LFDBOP=LLFDBOP
+    NOUTTYPE=IOUTTYPE
+  ENDIF
+ENDIF
+
+! Load imbalance absorber
+CALL MPL_BARRIER(CDSTRING='IOFPOS:')
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('IOFPOS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE IOFPOS

@@ -33,10 +33,9 @@ SUBROUTINE AMV_REASSIGN(kdlen,klen,kgrp,plat,plon,pdp)
 !     -------------
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE yomtvrad, ONLY : satobgrp_table
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE yomsats  , ONLY : satobgrp_table
 USE yom_amv_reassign, ONLY : tpc_info, npc_info
 USE yomlun   , ONLY : nulout
 USE yomdb
@@ -175,4 +174,7 @@ ENDIF
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE amv_reassign

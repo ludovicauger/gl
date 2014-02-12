@@ -7,7 +7,9 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
                    & PTHLUH  , PQTUH   , PTHTVUH, & 
                    & PQCUH, PQIUH, PUUH, PVUH, &
                    & KGFL_EZDIAG, PEZDIAG, &
-                   & PTENDQVUP, PTENDTUP, PSURFPREP, PSURFSNOW)
+                   & PTENDQVUP, PTENDTUP, PSURFPREP, PSURFSNOW, &
+                   & ZLENGTH_M, &
+                   & ZLENGTH_H, PTKE)
                      
 !     ------------------------------------------------------------------
 
@@ -84,6 +86,7 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
 !     Wim de Rooy                     August 2008
 !                include tendencies due to updraft rain/snow, and export
 !                surface precipitation/snow
+!     Wim de Rooy Modifications for LHARATU July 2015
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 
 !     ------------------------------------------------------------------
@@ -135,20 +138,22 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQVUP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSURFPREP(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSURFSNOW(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTUP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTUP(KLON,KLEV)
+! variables RACMO turbulence (=LHARATU)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_M(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_H(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(KLON,KLEV) 
 
 !*         0.2    LOCAL VARIABLES
 
 REAL(KIND=JPRB)      :: ZPFPLVN(KLON,0:KLEV) 
 REAL(KIND=JPRB)      :: ZPFPLVL(KLON,0:KLEV) 
 REAL(KIND=JPRB)      :: ZKMFL(KLON)
-REAL(KIND=JPRB), ALLOCATABLE :: ZEXTR2(:,:), ZEXTRA(:,:,:)
-INTEGER(KIND=JPIM)   :: IFLDX2, ILEVX, IFLDX
 REAL(KIND=JPRB)      :: ZSLGUH(KLON,0:KLEV,KDRAFT),ZFRACB(KLON,KDRAFT), &
   & ZZPTOP(KLON,KDRAFT),ZZPLCL(KLON,KDRAFT)
 INTEGER(KIND=JPIM)   :: IPLCL(KLON,KDRAFT), IPTOP(KLON,KDRAFT), IPLZB(KLON,KDRAFT)
-REAL(KIND=JPRB)      :: ZWUAVG(KLON), ZRICUI(KLON), ZMCU(KLON), ZBIR(KLON), &
-  & ZWQT(KLON,0:KLEV), ZWQT2(KLON,0:KLEV)
+REAL(KIND=JPRB)      :: ZRICUI(KLON), ZBIR(KLON)
+
 LOGICAL              :: LLODNODECP(KLON), LLODRUNDRY(KLON) 
 INTEGER(KIND=JPIM)   :: IPBLTYPE(KLON) 
 
@@ -180,6 +185,9 @@ PSURFPREP=0._JPRB
 PSURFSNOW=0._JPRB
 PTENDQVUP=0._JPRB
 PTENDTUP=0._JPRB
+!
+PQCUH=0._JPRB
+PQIUH=0._JPRB
 
 CALL VDFHGHTNHL ( &
   & KIDIA , KFDIA, KLON, KLEV, KDRAFT, PTMST, KSTEP,&
@@ -191,7 +199,8 @@ CALL VDFHGHTNHL ( &
   & ZRICUI, &
   & ZPFPLVL, ZPFPLVN, &
   & ZBIR, LLODNODECP, LLODRUNDRY, IPBLTYPE, &
-  & KGFL_EZDIAG, PEZDIAG )
+  & KGFL_EZDIAG, PEZDIAG, &
+  & ZLENGTH_M, ZLENGTH_H, PTKE )
 
 
 ! Convert SLGUH to THLUH
@@ -209,9 +218,6 @@ DO JDRAFT=2,KDRAFT
     ENDDO
   ENDDO
 ENDDO
-
-PQCUH=0._JPRB
-PQIUH=0._JPRB
 
 !  Calculate tendencies in qv, and T due to vertical flux
 !  divergence of updraft precipitation (snow and rain), i.e. ZPFPLVL and ZPFPLVN

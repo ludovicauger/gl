@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -62,7 +62,7 @@ ALLOCATE(Z1D(SIZE(P2D)))
 Z1D(:) = XUNDEF
 !
 DO JI=1,SIZE(P1D)
-  Z1D(KM(JI)) = P1D(JI) 
+  Z1D(KM(JI)) = P1D(JI)
 ENDDO
 !
 P2D=RESHAPE(Z1D, (/ SIZE(P2D,1), SIZE(P2D,2) /) )

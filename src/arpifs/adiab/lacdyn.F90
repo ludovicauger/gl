@@ -145,24 +145,25 @@ SUBROUTINE LACDYN( &
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Dec 2011): various contributions.
+!   S. Malardel (Nov 2013): LATTE_STDDIS for COMAD corrections
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_FULL ,LPC_CHEAP
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,NPROMDLR , &
- & NFLEVG
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT1
-USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,LSLHD    ,LNH_PDVD ,LNH_GEOGW
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LNHDYN, LPC_FULL, LPC_CHEAP
+USE YOMDIM   , ONLY : NPROMA, NPROMNH, NPROMVC, NPROMDLW, NPROMDLR
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
+USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS, YT0, YT1
+USE YOMDYNA  , ONLY : LGWADV, LRDBBC, LSLHD, LNH_PDVD, LNH_GEOGW,&
+ &                    LCOMAD, LCOMADH, LCOMADV
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL
-USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
+USE PAR_RDLR , ONLY : JP_DIMR0, JP_DIMR9
 USE YOMMDDH  , ONLY : NDIMSIGMV
-USE YOMGC    , ONLY : TGSGEOM  ,TOROG
-USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTHW0   ,YYTCTY0
+USE YOMGC    , ONLY : TGSGEOM, TOROG
+USE INTDYN_MOD,ONLY : YYTVC0, YYTTND, YYTHW0, YYTCTY0
 
 !   ---------------------------------------------------------------
 
@@ -233,6 +234,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lasure.intfb.h"
 #include "latte_bbc.intfb.h"
 #include "latte_kappa.intfb.h"
+#include "latte_stddis.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
 #include "lavabo.intfb.h"
@@ -247,8 +249,11 @@ IF (LHOOK) CALL DR_HOOK('LACDYN',0,ZHOOK_HANDLE)
 !*       0.    ALLOCATIONS:
 !              ------------
 
-IF( LNHDYN.AND.LGWADV ) ALLOCATE( ZDPD0(NPROMNH,NFLEVG) )
-IF( LNHDYN.AND.LGWADV.AND.(.NOT.LTWOTL) ) ALLOCATE( ZDPD9(NPROMNH,NFLEVG) )
+!J IF( LNHDYN.AND.LGWADV ) ALLOCATE( ZDPD0(NPROMNH,NFLEVG) )
+!J IF( LNHDYN.AND.LGWADV.AND.(.NOT.LTWOTL) ) ALLOCATE( ZDPD9(NPROMNH,NFLEVG) )
+
+ALLOCATE( ZDPD0(NPROMNH,NFLEVG) )
+ALLOCATE( ZDPD9(NPROMNH,NFLEVG) )
 
 !     ------------------------------------------------------------------
 
@@ -284,7 +289,8 @@ ENDIF
 IF ((NCURRENT_ITER == 0).OR. &
  & (NCURRENT_ITER > 0 .AND. LPC_FULL .AND.(.NOT.LPC_CHEAP) )) THEN
 
-  CALL LAVENT(KST,KPROF,LL2TLFF1,PVCRS0,PRDLR0,ZDTS2,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
+  CALL LAVENT(KST,KPROF,LL2TLFF1,PVCRS0,PRDLR0,&
+   & ZDTS2,PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
    & PGMV,PB1,PB2)
 
 ENDIF
@@ -335,6 +341,16 @@ CALL LATTES(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
 IF (LSLHD) THEN
   CALL LATTE_KAPPA(KST,KPROF,ZDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
    & PUVH0,PRES0(1,NFLEVG),PRDELP0,PB2)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       7.    COMPUTATION OF "STDDIS" for each direction
+!              AND STORE THEM IN  "SLBUF2".
+!              -----------------------------------------------------------
+
+IF (LCOMAD) THEN
+  CALL LATTE_STDDIS(KST,KPROF,ZDTS2,LCOMADH,LCOMADV,PGMV,PB2)
 ENDIF
 
 !     ------------------------------------------------------------------

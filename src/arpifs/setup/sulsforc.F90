@@ -65,7 +65,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namlsforc.h"
+#include "namlsforc.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +78,8 @@ IF (LHOOK) CALL DR_HOOK('SULSFORC',0,ZHOOK_HANDLE)
 LGEOST_UV_FRC = .FALSE.
 RCORIO_FORC = 0._JPRB
 RZ0_FORC = 0._JPRB
+RALB_FORC = 0.15
+REMIS_FORC = 0.98
 NL_GEOST_UV_TIME(:) =999
 NGEOST_UV_FREQ = 999
 NGEOST_U_DEB = 1
@@ -132,8 +134,16 @@ NV_NUDG=0
 !  Surface forcing
 NSH_FORC_DEB = 1
 NSH_FORC_NUM = 0
+NL_SH_ADV_TIME(:) = 999
 NLH_FORC_DEB = 1
 NLH_FORC_NUM = 0
+NL_LH_ADV_TIME(:) = 999
+NTS_FORC_DEB = 1
+NTS_FORC_NUM = 0
+NL_TS_ADV_TIME(:) = 999
+NUS_FORC_DEB = 1
+NUS_FORC_NUM = 0
+NL_US_ADV_TIME(:) = 999
 
 LMUSCLFA=.FALSE.
 IMUSCLFA=86
@@ -267,6 +277,16 @@ IF (NL_LH_ADV_TIME(1)/=999 ) THEN
   NT_LH_ADV_TIME(1:NLH_FORC_NUM)=NL_LH_ADV_TIME(1:NLH_FORC_NUM)
 ENDIF
 
+IF (NL_TS_ADV_TIME(1)/=999 ) THEN
+  ALLOCATE(NT_TS_ADV_TIME(NTS_FORC_NUM))
+  NT_TS_ADV_TIME(1:NTS_FORC_NUM)=NL_TS_ADV_TIME(1:NTS_FORC_NUM)
+ENDIF
+
+IF (NL_US_ADV_TIME(1)/=999 ) THEN
+  ALLOCATE(NT_US_ADV_TIME(NUS_FORC_NUM))
+  NT_US_ADV_TIME(1:NUS_FORC_NUM)=NL_US_ADV_TIME(1:NUS_FORC_NUM)
+ENDIF
+
 
 !         5. Check print
 
@@ -307,6 +327,26 @@ WRITE(UNIT=KULOUT,FMT='(''  LQV_NUDG = '',L5,                           &
 WRITE(UNIT=KULOUT,FMT='(''  LUV_NUDG = '',L5,                           &
  & '' NU_NUDG = '',I5,'' NV_NUDG = '',I5,'' RELAX_TAUU = '',F8.1)') &
  & LUV_NUDG, NU_NUDG, NV_NUDG, RELAX_TAUU
+
+WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Sens. Heat  '',         &
+ & '' NSH_FORC_DEB = '',I5,'' NSH_FORC_NUM = '',I5)') &
+ & NSH_FORC_DEB, NSH_FORC_NUM
+
+WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Lat. Heat  '', &
+ & '' NLH_FORC_DEB = '',I5,'' NLH_FORC_NUM = '',I5)') &
+ & NLH_FORC_DEB, NLH_FORC_NUM
+
+WRITE(UNIT=KULOUT,FMT='(''  Ts  '',         &
+ & '' NTS_FORC_DEB = '',I5,'' NTS_FORC_NUM = '',I5)') &
+ & NTS_FORC_DEB, NLH_FORC_NUM
+
+WRITE(UNIT=KULOUT,FMT='(''  Ustar  '',         &
+ & '' NUS_FORC_DEB = '',I5,'' NUS_FORC_NUM = '',I5)') &
+ & NUS_FORC_DEB, NUS_FORC_NUM
+
+WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7, &
+ & '' RALB_FORC = '',E14.7,'' REMIS_FORC  = '',E14.7)') &
+ & RZ0_FORC, RALB_FORC, REMIS_FORC
 
 ! -----------------------------------------------------------------------
 

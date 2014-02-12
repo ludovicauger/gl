@@ -58,9 +58,6 @@ program conrad_mfbufr_readwrite
 
   implicit none
 
-
-  intrinsic::iargc
-  intrinsic::getarg
   integer(kind=4)::iargc
 
 

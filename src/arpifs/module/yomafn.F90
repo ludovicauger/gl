@@ -1,7 +1,7 @@
 MODULE YOMAFN
 
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSGRG , JPOSTRAC, JPOSERA40, JPOSNOGW, &
+ & JPOSAERO, JPOSGHG, JPOSGRG ,JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
  & JPOSAEROUT, JPOSUVP
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -36,6 +36,9 @@ TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPRO
 TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
 TYPE(FULLPOS_TYPE) :: TFP_HL    ! atmospheric hail
 TYPE(FULLPOS_TYPE) :: TFP_TKE   ! turbulent kinetic energy
+TYPE(FULLPOS_TYPE) :: TFP_EFB1  ! first variable for EFB scheme
+TYPE(FULLPOS_TYPE) :: TFP_EFB2  ! second variable for EFB scheme
+TYPE(FULLPOS_TYPE) :: TFP_EFB3  ! third variable for EFB scheme
 TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_CLF   ! cloud fraction
@@ -52,7 +55,6 @@ TYPE(FULLPOS_TYPE) :: TFP_P     ! Pressure
 TYPE(FULLPOS_TYPE) :: TFP_MG    ! Montgomery geopotential
 TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
-TYPE(FULLPOS_TYPE) :: TFP_NHX   ! X term of D4 (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_THV   ! virtual theta (microphysics)
@@ -61,20 +63,31 @@ TYPE(FULLPOS_TYPE) :: TFP_RKTH  ! Rasch-Kristjansson enthalpy tendency
 TYPE(FULLPOS_TYPE) :: TFP_RKTQV ! Rasch-Kristjansson water vapour tendency
 TYPE(FULLPOS_TYPE) :: TFP_RKTQC ! Rasch-Kristjansson condensates tendency
 
-! Prognostic convection:
+! Prognostic convection & turbulence:
 TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
 TYPE(FULLPOS_TYPE) :: TFP_DOM   ! Downdraught velocity
 TYPE(FULLPOS_TYPE) :: TFP_UAL   ! Updraught mesh fraction
 TYPE(FULLPOS_TYPE) :: TFP_UOM   ! Updraught velocity
 TYPE(FULLPOS_TYPE) :: TFP_UEN   ! Updraught entrainment
 TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
+TYPE(FULLPOS_TYPE) :: TFP_LCONV ! Convective liquid water
+TYPE(FULLPOS_TYPE) :: TFP_ICONV ! Convective solid water
+TYPE(FULLPOS_TYPE) :: TFP_RCONV ! Convective rain
+TYPE(FULLPOS_TYPE) :: TFP_SCONV ! Convective snow
+!----------------------
+TYPE(FULLPOS_TYPE) :: TFP_TTE   ! Total turbulent energy
+TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
+TYPE(FULLPOS_TYPE) :: TFP_SHTUR ! Shear source term for turbulence           
+TYPE(FULLPOS_TYPE) :: TFP_FQTUR ! Flux form source term for turbulence -moisture 
+TYPE(FULLPOS_TYPE) :: TFP_FSTUR ! Flux form source term for turbulence -enthalpy 
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
-TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers (SF6 and Ra)
+TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers
 TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases
+TYPE(FULLPOS_TYPE) :: TFP_CHEM(JPOSCHEM) ! Chemistry fields 
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
 TYPE(FULLPOS_TYPE) :: TFP_LRCH4 ! CH4 loss rate
 TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
@@ -177,8 +190,6 @@ TYPE(FPDSPHY) :: GFP_CO2APF  !CO2 surface flux - anthropogenic emission
 TYPE(FPDSPHY) :: GFP_CO2FIRE  !CO2 surface flux - fire emissions
 TYPE(FPDSPHY) :: GFP_CH4AG   !CH4 surface fluxes - all sources aggregated except fire emissions
 TYPE(FPDSPHY) :: GFP_CH4F    !CH4 surface fluxes - fire emissions
-TYPE(FPDSPHY) :: GFP_SF6   !SF6 surface flux
-TYPE(FPDSPHY) :: GFP_Ra   !Radon surface flux
 TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
 TYPE(FPDSPHY) :: GFP_GFIS  !OUTPUT Grid-point orography (times g)
 TYPE(FPDSPHY) :: GFP_SFIS  !INPUT Grid-point orography (times g)
@@ -299,10 +310,13 @@ TYPE(FPDSPHY) :: GFP_TCW   !Total water content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCWV  !Total water vapor content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSRD  !Downward surface solar radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_STRD  !Downward surface thermic radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSRDC !Clear-sky downward surface solar radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_STRDC !Clear-sky downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG) ! Total column greenhouse Gases
 TYPE(FPDSPHY) :: GFP_TCGRG(JPOSGRG) ! Total column reactive Gases
-TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers (SF6 and Ra)
+TYPE(FPDSPHY) :: GFP_TCCHEM(JPOSCHEM) ! Total column chemical fields
+TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers
 TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
@@ -357,6 +371,9 @@ TYPE(FPDSPHY) :: GFP_VIMD  !Vertically integrated mass divergence
 TYPE(FPDSPHY) :: GFP_CBASE !Cloud base level
 TYPE(FPDSPHY) :: GFP_0DEGL !Zero deg. level
 TYPE(FPDSPHY) :: GFP_VISIH !Horizontal visibility
+TYPE(FPDSPHY) :: GFP_CIN   !Convective Inhibition
+TYPE(FPDSPHY) :: GFP_KINDEX!Convective K-Index 
+TYPE(FPDSPHY) :: GFP_TTINDEX!Convective TT-Index
 
 TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCFF  ! Black carbon fossil fuel flux     (ECMWF)
@@ -368,6 +385,15 @@ TYPE(FPDSPHY) :: GFP_VOLC  ! Volcanic continuous flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_VOLE  ! Volcanic explosive flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOA   ! Secondary organic components flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCGF  ! Black carbon GFED flux            (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODTO  ! Optical depth total aerosols      (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODSS  ! Optical depth sea salt aerosols   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODDU  ! Optical depth dust aerosols       (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODOM  ! Optical depth organic m. aerosols (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODBC  ! Optical depth black C aerosols    (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODSU  ! Optical depth sulphate aerosols   (ECMWF)
+TYPE(FPDSPHY) :: GFP_AEPM1 ! Partic.Matter le 1 um             (ECMWF)
+TYPE(FPDSPHY) :: GFP_AEPM25! Partic.Matter le 2.5 um           (ECMWF)
+TYPE(FPDSPHY) :: GFP_AEPM10! Partic.Matter le 10 um            (ECMWF)
 TYPE(FPDSPHY) :: GFP_GRGFLX(JPOSGRG) ! surface flux reactive Gases (ECMWF)
 TYPE(FPDSPHY) :: GFP_TRACFLX(JPOSTRAC) ! surface flux flexible tracers (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux          (ECMWF)
@@ -443,6 +469,7 @@ TYPE(FPDSPHY) :: GFP_CSOP  !Surface parallel solar flux
 TYPE(FPDSPHY) :: GFP_CTOP  !Top parallel solar flux
 TYPE(FPDSPHY) :: GFP_CSOD  !Surface down solar flux
 TYPE(FPDSPHY) :: GFP_CTHD  !Surface down thermic flux
+TYPE(FPDSPHY) :: GFP_CDNI  !Surface direct normal irradiance
 TYPE(FPDSPHY) :: GFP_CFON  !Melt snow
 TYPE(FPDSPHY) :: GFP_CCHS  !Heat flux in soil
 TYPE(FPDSPHY) :: GFP_CEAS  !Water flux in soil

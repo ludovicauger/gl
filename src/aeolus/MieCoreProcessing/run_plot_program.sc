@@ -1,4 +1,5 @@
-#!/bin/csh
+#!/usr/bin/env csh
+
 PlotMieCoreAtmDBScanResult \
    -f MieCoreAtmDBScanResult_ALL_LITE_SCENES.dat \
    -var1 Windspeed_Error \

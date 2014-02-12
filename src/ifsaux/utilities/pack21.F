@@ -25,7 +25,7 @@
 !     -------
 !        See documentation
 
-!     Externals. 
+!     Externals.
 !     ----------
 !        None
 
@@ -42,10 +42,14 @@
 !        Original : 98-01-01
 !     ------------------------------------------------------------------
 
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KDUM1,KDUM2
-      REAL (KIND=8) PIN(KWRDS)
-      REAL (KIND=4) PPACKED(KWRDS)
+      USE PARKIND1, ONLY : JPIM
+!      IMPLICIT LOGICAL (L)
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KWRDS
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KDUM1
+      INTEGER(KIND=JPIM), INTENT(IN)    :: KDUM2
+      REAL (KIND=8) :: PIN(KWRDS)
+      REAL (KIND=4) :: PPACKED(KWRDS)
 
 !     ------------------------------------------------------------------
 

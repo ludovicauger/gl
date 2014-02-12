@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    01/2003 
 !!      Modified    01/2006 : sea flux parameterization.
+!!      Modified    04/2014 : sea ice namelists
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -45,6 +46,7 @@ USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 !
 USE MODN_SEAFLUX_n
+USE MODN_SIMPL_ICE
 !
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -58,7 +60,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -74,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* get output listing file logical unit
 !
 IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_CONF_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IMI=GET_CURRENT_MODEL_INDEX_SURFEX()
 !
@@ -102,14 +104,25 @@ IF (LNAM_READ) THEN
  IF (GFOUND) READ(UNIT=INAM,NML=NAM_CH_SEAFLUXn)
  CALL POSNAM(INAM,'NAM_DIAG_OCEANN',GFOUND,ILUOUT)
  IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_OCEANn)
+ CALL POSNAM(INAM,'NAM_DIAG_SEAICEN',GFOUND,ILUOUT)
+ IF (GFOUND) READ(UNIT=INAM,NML=NAM_DIAG_SEAICEn)
  !
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSEA_FLUX',CSEA_FLUX,'DIRECT','ITERAT','ECUME ','COARE3')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CSEA_ALB',CSEA_ALB,'UNIF','TA96','MK10')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CCH_DRY_DEP',CCH_DRY_DEP,'      ','WES89 ','NONE  ')
  CALL TEST_NAM_VAR_SURF(ILUOUT,'CINTERPOL_SST',CINTERPOL_SST,'ANNUAL','MONTH ','NONE  ')
+ 
+ CALL TEST_NAM_VAR_SURF(ILUOUT,'CSEA_ICE', CSEA_ICE, SIMPL_ICE,'NONE')
+ 
+ SELECT CASE( CSEA_ICE )
+   CASE( SIMPL_ICE )
+     CALL POSNAM( INAM, 'NAM_SIMPLE_ICE', GFOUND, ILUOUT )
+     IF( GFOUND ) READ( UNIT = INAM, NML = NAM_SIMPLE_ICE )  
+ END SELECT
  !
  !* close namelist file
  !
+ 
  CALL CLOSE_NAMELIST(HPROGRAM,INAM)
  !
 ENDIF

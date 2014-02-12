@@ -32,7 +32,8 @@
 !!      P.Marguinaud 07/2010 use cache + cleaning
 !!      P.Marguinaud 09/2010 Broadcast small parameters
 !!      A.ALias  02/2011 Moved call to error_read                                  
-!!      P.Marguinaud 07/2001 Use YSURFEX_CACHE_IN + cleaning
+!!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
+!!      P.Marguinaud 09/2012 Fix bug
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,7 +44,8 @@ USE MODI_FMREAD
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
                                & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
                                & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
-                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN,      &
+                               & LFMREAD
 USE MODE_READ_SURF_FA
 !
 !
@@ -51,7 +53,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
 LOGICAL,            INTENT(OUT) :: OFIELD   ! array containing the data field
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
@@ -68,7 +70,7 @@ LOGICAL :: LLNOREAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ARO',0,ZHOOK_HANDLE)
 
-LLNOREAD = NBLOCK > 1
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
 IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN

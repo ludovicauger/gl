@@ -71,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
 
-#include "namfpphy.h"
+#include "namfpphy.nam.h"
 
 IF (LHOOK) CALL DR_HOOK('SUFPPHY',0,ZHOOK_HANDLE)
 IXD=JPOSDOM

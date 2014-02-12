@@ -65,21 +65,14 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: resat(:,:)
-REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_resat, ncols_resat
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
-
-INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
-INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
-
 
 !   Local variable
 
@@ -138,8 +131,6 @@ INTEGER(KIND=JPIM)                 :: i_033211h, i_033210h, i_008024h, i_008023h
 INTEGER(KIND=JPIM)                 :: f_obs_fg
 INTEGER(KIND=JPIM)                 :: f_obs_an
 
-INTEGER(KIND=JPIM), dimension(:,:), allocatable    :: f_update
-
 ! Used in errstat table
 
 INTEGER(KIND=JPIM)                 :: f_final_obs_error, f_obs_error
@@ -182,12 +173,10 @@ INTEGER(KIND=JPIM), dimension( 5)                 :: B_list=(/007004, 015020, 01
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, resat_offset, errstat_offset
 
-INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
-
-INTEGER(KIND=JPIM)                                :: iobs, jobs, kobs, ibufr
+INTEGER(KIND=JPIM)                                :: iobs, jobs, kobs
 INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
@@ -207,7 +196,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------
 
@@ -217,9 +206,19 @@ nbytpw=jbpw/8
 iobs=0
 jobs=0
 kobs=0
-ibufr=0
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -282,7 +281,7 @@ if(ksec1(7) == 205 ) then
    & nint(values(sat_inst_idx)) ==  386 ) number_of_variables=3 
 else
   print*,'Wrong subtype for 205 data ', ksec1(7)
-  call bexit(2)
+  Lwrong_report=.true.
 ENDIF
 
 
@@ -416,12 +415,7 @@ rc = ODB_getsize(h, '@resat', nrows_resat, ncols_resat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "resat"-table: ',ncols_resat
 !   write(0,*) 'No. of rows    in "resat"-table: ',nrows_resat
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
-
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 resat_offset=nrows_resat
@@ -467,11 +461,6 @@ sat=0
 nrows_resat=number_of_subsets
 if(.not. allocated(resat))  allocate(resat(nrows_resat, 0:ncols_resat))
 resat=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
-
 
 !   Allocate memory for identifiers
 
@@ -543,7 +532,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
     f_obs_fg=0
     f_obs_an=0
-    if(allocated(f_update)) f_update=0      ! is array
 
     f_final_obs_error=0
     f_obs_error=0
@@ -632,8 +620,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -643,8 +631,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
 
@@ -655,8 +643,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   ival=0
   irval=0
@@ -671,8 +659,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=',ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   ival=0
@@ -696,8 +684,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=',ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   hdr(iobs,i_stalt) = -nvind    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -816,6 +804,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
         body(jobs,j_nlayer)=k
 
+        errstat(jobs, m_obs_error      ) = vals(i_015020+klen)
+
       case( 012101)
 
 !          Temprerature
@@ -843,6 +833,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
         body(jobs,j_nlayer)=k
 
+        errstat(jobs, m_obs_error      ) = vals(i_012101+klen)
+
       case( 013098)
 
 !          PWC
@@ -869,6 +861,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=vals(i_013098)
 
         body(jobs,j_nlayer)=k
+
+        errstat(jobs, m_obs_error      ) = vals(i_013098+klen)
 
       case default
 
@@ -912,14 +906,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -939,9 +929,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -985,21 +972,36 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
    hdr(iobs,i_codetype) = icodetype
    hdr(iobs,i_reportype) = ireportype
    hdr(iobs,i_groupid) = igroupid
+   if (ireportype == -nvind) then
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
 
 !*AF     sat(iobs, k_satinst) = isatinst ! WMO satellite instrument
 !*AF END 
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
 
 
 !   Write data into ODB
@@ -1029,7 +1031,6 @@ if (Lwrong_report) then
   deallocate(body)
   deallocate(sat)
   deallocate(resat)
-  deallocate(bufr)
 else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1062,17 +1063,12 @@ else
   rc = ODB_put(h, '@resat', resat, nrows_resat, poolno=pool_number)
   deallocate(resat)
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
-
 endif
 
-if(allocated(nrows_update)) deallocate(nrows_update)
-if(allocated(ncols_update)) deallocate(ncols_update)
-if(allocated(update_offset))deallocate(update_offset)
-if(allocated(f_update)) deallocate(f_update)
 if(allocated(csgn)) deallocate(csgn)
 if(allocated(values1)) deallocate(values1)
+
+if (Lunknown_reportype) close(88)
 
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_205',1,ZHOOK_HANDLE)

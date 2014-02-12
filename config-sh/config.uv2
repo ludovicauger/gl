@@ -29,7 +29,7 @@ if [ "$MAKEUP" == "yes" ] ; then
    export MAKE_OWN_PRECOMPILED=yes             # Create own precompiled directory
    export PRECOMPILED=$HM_DATA/precompiled     # Path to precompilfed directory
    # BUFR
-   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
    # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
@@ -37,7 +37,7 @@ if [ "$MAKEUP" == "yes" ] ; then
    export GRIB_API=$HM_LIB/util/grib_api
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
    export GRIB_SAMPLES_PATH=$GRIB_API/samples
-   export GRIB_DEFINITION_PATH=$GRIB_API/definitions
+   export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
    export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
    export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
    export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
@@ -81,6 +81,7 @@ export DR_HOOK_IGNORE_SIGNALS=8
 
 # Climate data location
 export HM_CLDATA=/mkap30/home/shthm/hm_clim/38h1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=/mkap30/home/shthm/hm_clim/sat_const
 
 # Perl and location of Perl-Tk toolkit
@@ -115,7 +116,6 @@ export MAKE=make
 export MKDIR="mkdir -p"
 
 # mini-SMS
-export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles

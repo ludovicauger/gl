@@ -8,6 +8,8 @@
 # Modifications:
 # 15-Dec-2010  J. de Kloe  added several exceptions for old files
 #                          that should be skipped
+# 25-May-2011  J. de Kloe  update excluded lists
+# 23-Sep-2011  J. de Kloe  update excluded lists
 #
 #  #]
 #  #[ modules used
@@ -33,21 +35,10 @@ ExcludedDirs  = ["../schemas",
                  "../Test/Scripts/long_filename_test/"+\
                  "a_subdir_with_an_unusually_long_name_aaaaaaaaaaaaaaaaaa"+\
                  "bbbbbbbbbbbbbbbcccccccccccccdddddddddddddddeeeeeeeeeeeeeeefffffffffffffff",
-                 "../input_data/l1bv105_example02_20070309_cloudlayers",
-                 "../input_data/l1bv105_example02_20070309_cloudlayers/aux_met_format_v01.30",
-                 "../input_data/l1bv501_e2sv208_20090506",
-                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0106_LITE_scene_C",
-                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0110_LITE_scene_D",
-                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0113_LITE_scene_H",
-                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S",
-                 "../input_data/l1bv501_e2sv208_20090506/Test_Pauls_4BRC_case",
-                 "../input_data/l1bv505P1_e2sv211Au1/Test_TN3_1_0054",
-                 "../input_data/l1bv505P1_e2sv211Au1/Test_TN3_1_0055",
-                 "../dummy"
+                 "../Test/L2C_construction"
                  ]
 ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expected",
                  "../Test/ee_cfi_wrapper_module/simple_testdata_written2.xml.expected",
-                 "../simple_xml/simple_testdata.xml",
                  "../ee_cfi_wrapper_module/simple_testdata.xml",
                  "../Test/simple_xml/parsing_result.xml",
                  "../Test/simple_xml/parsing_result.xml.expected",
@@ -56,29 +47,11 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
                  "../ThinLayer/AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000.EEF",
                  "../ThinLayer/WorkstationConfigurationFile.xml",
                  "../ThinLayer/order.5.xml",
-                 "../main/NWPmetaData_2004120100_example.hdr",
-                 "../Test/main/NWPmetaData.hdr",
-                 "../Test/main/NWPmetaData.hdr.expected",
-                 "../dummyfile.txt"]
+                 "../Test/L1B_geolocation_extraction/NWPmetaData.hdr",
+                 "../Test/L1B_geolocation_extraction/NWPmetaData.hdr.expected",
+                 ]
 
-ExcludedPatterns = ["../input_data/l1bv504_e2sv209_patched_20091012/tn31_0002/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0027_Pauls_4BRC_cloudlayers/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0105_LITE_scene_S/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0106_LITE_scene_C/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0110_LITE_scene_D/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0113_LITE_scene_H/*.orig",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0002/*preL1BPv506",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0027_Pauls_4BRC_cloudlayers/*preL1BPv506",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0105_LITE_scene_S/*preL1BPv506",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0106_LITE_scene_C/*preL1BPv506",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0110_LITE_scene_D/*preL1BPv506",
-                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0113_LITE_scene_H/*preL1BPv506",
-                    "../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_*.HDR_preL1BPv506",
-                    "../Test/AMD_file_handling/AE_TEST_AUX_MET_*preL1BPv506",
-                    "../Test/AuxClim_file_handling/AE_TEST_AUX_CLM_*preL1BPv506",
-                    "../Test/RBC_FileHandling/AE_TEST_AUX_RBC_*preL1BPv506",
-                    "../Test/L2C_construction/AE_TEST_ALD_U_N_2B_*_preL1BPv506",
-                    "../somedummypattern.*"
+ExcludedPatterns = ["../simple_xml/simple_testdata.*",
                     ]
 #  #]
 #  #[ init bookkeeping
@@ -236,7 +209,7 @@ for (dirpath,dirnames,filenames) in walkresult:
 
 for (file,schema) in fs:
     Cmd = "xmllint --noout --schema "+schema+" "+file
-    #print "running command: "+Cmd
+    print "running command: "+Cmd
     ExitStatus = os.system(Cmd)
     if (ExitStatus != 0):
         print "\n\nERROR detected !!!"
@@ -261,9 +234,20 @@ print "inspected "+str(xmlfilecount)+" xml files"
 print "inspected "+str(hdrfilecount)+" HDR files"
 print "inspected "+str(eeffilecount)+" EEF files"
 
-print '\nNot used excluded files and patterns:'
-print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_files_usage.iteritems() if v==0)
+# count not used dirs, files and patterns
+exclude_files_or_patterns_not_used = False
+for (k,v) in excluded_files_usage.iteritems():
+    if v==0: exclude_files_or_patterns_not_used = True
 
-print '\nNot used excluded dirs:'
-print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_dirs_usage.iteritems() if v==0)
+if exclude_files_or_patterns_not_used:
+    print '\nNot used excluded files and patterns:'
+    print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_files_usage.iteritems() if v==0)
+
+exclude_dirs_not_used = False
+for (k,v) in excluded_dirs_usage.iteritems():
+    if v==0: exclude_dirs_not_used = True
+
+if exclude_dirs_not_used:
+    print '\nNot used excluded dirs:'
+    print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_dirs_usage.iteritems() if v==0)
 #  #]

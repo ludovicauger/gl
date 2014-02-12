@@ -1,0 +1,316 @@
+#ifdef RS6K
+! compiler bug on RS6000
+@PROCESS NOOPTIMIZE
+#endif
+SUBROUTINE SUVSLETA(LDNEED,LDVERBOSE)
+
+!**** *SUVSLETA*  - Routine to initialize structure VSLETA
+!                   (externalisable part of interpolator)
+
+!     Purpose.
+!     --------
+!           Routine to initialize structure VSLETA.
+!           Intermediate quantities used for vertical interpolations.
+
+!**   Interface.
+!     ----------
+
+!     *CALL* SUVSLETA
+
+!        Explicit arguments :
+!        --------------------
+!        LDNEED    : selects what is needed.
+!                    LDNEED(1): attributes VCUICO, VSLD, VSLDW are required.
+!                    LDNEED(2): attributes VCUICOH, VSLDH, VSLDWH are required.
+!                    LDNEED(3): attribute NVAUTF is required.
+!                    LDNEED(4): attribute NVAUTH is required.
+!                    LDNEED(5): attribute VRDETAR is required.
+!        LDVERBOSE : more printings.
+
+!        Implicit arguments :
+!        --------------------
+!        see the modules used above.
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Mats Hamrud and Philippe Courtier  *ECMWF* (87-10-15) in routine SUVERT.
+!      K. Yessad (2012) after SUVERT.
+
+!     Modifications.
+!     --------------
+! End Modifications
+!-------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN_IFSAUX, ONLY : NULOUT
+
+! arp/ifs dependencies to be solved later.
+USE YOMDIMV  , ONLY : NFLEVG   ,NRLEVX
+USE YOMVERT  , ONLY : YRVETA
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSV
+
+USE EINT_MOD , ONLY : YRVSLETA
+
+!-------------------------------------------------------------------------------
+
+IMPLICIT NONE
+LOGICAL,INTENT(IN) :: LDNEED(5)
+LOGICAL,INTENT(IN) :: LDVERBOSE
+
+!-------------------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IREF, JL, JLEV
+
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6, ZFAC  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUVSLETA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*            1. SET UP VERTICAL SYSTEM: YRVSLETA.
+!             ------------------------------------
+
+! * attributes VCUICO, VSLD, VSLDW:
+IF (LDNEED(1)) THEN
+  DO JLEV=1,NFLEVG-3
+    ZD1=YRVETA%VETAF(JLEV  )-YRVETA%VETAF(JLEV+1)
+    ZD2=YRVETA%VETAF(JLEV  )-YRVETA%VETAF(JLEV+2)
+    ZD3=YRVETA%VETAF(JLEV  )-YRVETA%VETAF(JLEV+3)
+    ZD4=YRVETA%VETAF(JLEV+1)-YRVETA%VETAF(JLEV+2)
+    ZD5=YRVETA%VETAF(JLEV+1)-YRVETA%VETAF(JLEV+3)
+    ZD6=YRVETA%VETAF(JLEV+2)-YRVETA%VETAF(JLEV+3)
+    YRVSLETA%VCUICO(1,JLEV)= 1.0_JPRB/(ZD1*ZD2*ZD3)
+    YRVSLETA%VCUICO(2,JLEV)=-1.0_JPRB/(ZD1*ZD4*ZD5)
+    YRVSLETA%VCUICO(3,JLEV)= 1.0_JPRB/(ZD2*ZD4*ZD6)
+    YRVSLETA%VCUICO(4,JLEV)=-1.0_JPRB/(ZD3*ZD5*ZD6)
+    IF (LSLHDQUAD) THEN
+      YRVSLETA%VSLD(1,JLEV)=(ZD6-ZD2)/ZD4
+      YRVSLETA%VSLD(2,JLEV)=(ZD1-ZD5)/ZD4
+      YRVSLETA%VSLD(3,JLEV)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
+    ENDIF
+    IF (LSLHD) THEN
+      YRVSLETA%VSLDW(1,1,JLEV)=1.0_JPRB-2.0_JPRB*SLHDEPSV*ZD4/ZD1
+      YRVSLETA%VSLDW(1,2,JLEV)=2.0_JPRB*SLHDEPSV*ZD4/ZD5
+      YRVSLETA%VSLDW(1,3,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDW(2,1,JLEV)=2.0_JPRB*SLHDEPSV*ZD4/ZD2
+      YRVSLETA%VSLDW(2,2,JLEV)=1.0_JPRB-2.0_JPRB*SLHDEPSV*ZD4/ZD6
+      YRVSLETA%VSLDW(2,3,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDW(3,1,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDW(3,2,JLEV)=2.0_JPRB*SLHDEPSV*(ZD4*ZD4)/(ZD5*ZD6)
+      YRVSLETA%VSLDW(3,3,JLEV)=1.0_JPRB
+    ENDIF
+  ENDDO
+  IF (LDVERBOSE) THEN
+    WRITE(NULOUT,*) ''
+    WRITE(NULOUT,*) ' * VCUICO at full levels:'
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(1,JLEV) '')')
+    DO JLEV=1,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICO(1,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(2,JLEV) '')')
+    DO JLEV=1,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICO(2,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(3,JLEV) '')')
+    DO JLEV=1,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICO(3,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(4,JLEV) '')')
+    DO JLEV=1,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICO(4,JLEV)
+    ENDDO
+    IF (LSLHDQUAD) THEN
+      WRITE(NULOUT,*) ''
+      WRITE(NULOUT,*) ' * VSLD at full levels:'
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLD(1,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLD(1,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLD(2,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLD(2,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLD(3,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLD(3,JLEV)
+      ENDDO
+    ENDIF
+    IF (LSLHD) THEN
+      WRITE(NULOUT,*) ''
+      WRITE(NULOUT,*) ' * VSLDW at full levels:'
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''    VSLDW(1,:,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')JLEV,YRVSLETA%VSLDW(1,:,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''    VSLDW(2,:,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')JLEV,YRVSLETA%VSLDW(2,:,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''    VSLDW(3,:,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')JLEV,YRVSLETA%VSLDW(3,:,JLEV)
+      ENDDO
+    ENDIF
+  ENDIF
+ENDIF ! LDNEED(1)
+
+! * attributes VCUICOH, VSLDH, VSLDWH:
+IF (LDNEED(2)) THEN
+  DO JLEV=0,NFLEVG-3
+    ZD1=YRVETA%VETAH(JLEV  )-YRVETA%VETAH(JLEV+1)
+    ZD2=YRVETA%VETAH(JLEV  )-YRVETA%VETAH(JLEV+2)
+    ZD3=YRVETA%VETAH(JLEV  )-YRVETA%VETAH(JLEV+3)
+    ZD4=YRVETA%VETAH(JLEV+1)-YRVETA%VETAH(JLEV+2)
+    ZD5=YRVETA%VETAH(JLEV+1)-YRVETA%VETAH(JLEV+3)
+    ZD6=YRVETA%VETAH(JLEV+2)-YRVETA%VETAH(JLEV+3)
+    YRVSLETA%VCUICOH(1,JLEV)= 1.0_JPRB/(ZD1*ZD2*ZD3)
+    YRVSLETA%VCUICOH(2,JLEV)=-1.0_JPRB/(ZD1*ZD4*ZD5)
+    YRVSLETA%VCUICOH(3,JLEV)= 1.0_JPRB/(ZD2*ZD4*ZD6)
+    YRVSLETA%VCUICOH(4,JLEV)=-1.0_JPRB/(ZD3*ZD5*ZD6)
+    IF (LSLHDQUAD) THEN
+      YRVSLETA%VSLDH(1,JLEV)=(ZD6-ZD2)/ZD4
+      YRVSLETA%VSLDH(2,JLEV)=(ZD1-ZD5)/ZD4
+      YRVSLETA%VSLDH(3,JLEV)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
+    ENDIF
+    IF (LSLHD) THEN
+      YRVSLETA%VSLDWH(1,1,JLEV)=1.0_JPRB-2.0_JPRB*SLHDEPSV*ZD4/ZD1
+      YRVSLETA%VSLDWH(1,2,JLEV)=2.0_JPRB*SLHDEPSV*ZD4/ZD5
+      YRVSLETA%VSLDWH(1,3,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDWH(2,1,JLEV)=2.0_JPRB*SLHDEPSV*ZD4/ZD2
+      YRVSLETA%VSLDWH(2,2,JLEV)=1.0_JPRB-2.0_JPRB*SLHDEPSV*ZD4/ZD6
+      YRVSLETA%VSLDWH(2,3,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDWH(3,1,JLEV)=0.0_JPRB
+      YRVSLETA%VSLDWH(3,2,JLEV)=2.0_JPRB*SLHDEPSV*(ZD4*ZD4)/(ZD5*ZD6)
+      YRVSLETA%VSLDWH(3,3,JLEV)=1.0_JPRB
+    ENDIF
+  ENDDO
+  IF (LDVERBOSE) THEN
+    WRITE(NULOUT,*) ''
+    WRITE(NULOUT,*) ' * VCUICOH at half levels:'
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(1,JLEV)'')')
+    DO JLEV=0,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICOH(1,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(2,JLEV)'')')
+    DO JLEV=0,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICOH(2,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(3,JLEV)'')')
+    DO JLEV=0,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICOH(3,JLEV)
+    ENDDO
+    WRITE(NULOUT,*) ''
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(4,JLEV)'')')
+    DO JLEV=0,NFLEVG-3
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VCUICOH(4,JLEV)
+    ENDDO
+    IF (LSLHDQUAD) THEN
+      WRITE(NULOUT,*) ''
+      WRITE(NULOUT,*) ' * VSLDH at half levels:'
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLDH(1,JLEV)'')')
+      DO JLEV=0,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLDH(1,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLDH(2,JLEV)'')')
+      DO JLEV=0,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLDH(2,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VSLDH(3,JLEV)'')')
+      DO JLEV=0,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,YRVSLETA%VSLDH(3,JLEV)
+      ENDDO
+    ENDIF
+    IF (LSLHD) THEN
+      WRITE(NULOUT,*) ''
+      WRITE(NULOUT,*) ' * VSLDWH at half levels:'
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''   VSLDWH(1,:,JLEV) '')')
+      DO JLEV=0,NFLEVG-3 
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))') &
+         & JLEV,YRVSLETA%VSLDWH(1,:,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''   VSLDWH(2,:,JLEV) '')')
+      DO JLEV=0,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))') &
+         & JLEV,YRVSLETA%VSLDWH(2,:,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''   VSLDWH(3,:,JLEV) '')')
+      DO JLEV=0,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))') &
+         & JLEV,YRVSLETA%VSLDWH(3,:,JLEV)
+      ENDDO
+    ENDIF
+  ENDIF
+ENDIF ! LDNEED(2)
+
+! * attribute VRLEVX.
+YRVSLETA%VRLEVX=REAL(NRLEVX,JPRB)
+ZFAC=(YRVETA%VETAF(NFLEVG+1)-YRVETA%VETAF(0))/YRVSLETA%VRLEVX
+
+! * attribute NVAUTF.
+IF (LDNEED(3)) THEN
+  IF (ASSOCIATED(YRVSLETA%NVAUTF)) DEALLOCATE(YRVSLETA%NVAUTF)
+  ALLOCATE(YRVSLETA%NVAUTF(0:NRLEVX))
+  IREF=1
+  DO JL=0,NRLEVX
+    IF(JL*ZFAC >= YRVETA%VETAF(IREF+1).AND.IREF < NFLEVG-1) IREF=IREF+1
+    YRVSLETA%NVAUTF(JL)=IREF
+  ENDDO
+ENDIF ! LDNEED(3)
+
+! * attribute NVAUTH.
+IF (LDNEED(4)) THEN
+  IF (ASSOCIATED(YRVSLETA%NVAUTH)) DEALLOCATE(YRVSLETA%NVAUTH)
+  ALLOCATE(YRVSLETA%NVAUTH(0:NRLEVX))
+  IREF=0
+  DO JL=0,NRLEVX
+    IF(JL*ZFAC >= YRVETA%VETAH(IREF+1).AND.IREF < NFLEVG-2) IREF=IREF+1
+    YRVSLETA%NVAUTH(JL)=IREF
+  ENDDO
+ENDIF ! LDNEED(4)
+
+! * attribute VRDETAR.
+IF(LDNEED(5)) THEN
+  DO JLEV=NFLEVG,2,-1
+    YRVSLETA%VRDETAR(JLEV)=(YRVETA%VETAH(JLEV)-YRVETA%VETAH(JLEV-1))/(YRVETA%VETAH(JLEV-1)-YRVETA%VETAH(JLEV-2))
+  ENDDO
+  YRVSLETA%VRDETAR(1)=1.0_JPRB
+ENDIF ! LDNEED(5)
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUVSLETA',1,ZHOOK_HANDLE)
+END SUBROUTINE SUVSLETA

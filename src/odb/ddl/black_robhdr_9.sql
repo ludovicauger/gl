@@ -28,6 +28,7 @@ CREATE VIEW black_robhdr_9 AS
          orography,                       // r/o
          statid,                       // r/o
          reportype,
+         source,                       // r/o
   FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (obstype = $radar)
     AND  (kset = $kset)

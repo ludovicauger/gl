@@ -31,19 +31,74 @@ if [ $DFI == "none" ] ; then
  exit 1
 fi
 
+# Consistency check
+NPROC_IO=${NPROC_IO:-0}
+if [ $IO_SERVER = yes -a $NPROC_IO -eq 0 ] ; then
+  echo "IO server requested, but without any IO procs. Set NPROC_IO in Env_submit"
+fi
+
+########################
+CFNHWF="hiwif"
+CFPATH="ICMSH"
+#######################
+
 # Environment
 export DR_HOOK=1
+
+# Clean cycle directory for old forecast files and listener file
+rm -f $WRK/fc_aborted
+rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
+rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
+rm -f $ARCHIVE/AROMOUT_.*.lfi
+
+NCONF=001	         	# IFS configuration
+LSLAG=".TRUE."          # SL Advection
+NFOST=0                 # Setings for Linear/Quadratic grid
+GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+LL=00
+
+case $GRID_TYPE in
+  "LINEAR" )
+;;
+  "QUADRATIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+  "CUBIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+*)
+  echo "Wrong grid type"$GRID_TYPE
+  exit 1
+;;
+esac
+echo ' TSTEP='$TSTEP
 
 #
 # Setup SURFEX files if applicable
 #
 if [ $SURFACE = "surfex" ] ; then
-  # Copy namelist
-  Get_namelist sfx_dfi $WRK/$WDIR/EXSEG1.nam
 
-  # Link surfex file
-  ln -sf $WRK/fc_start_sfx TEST.lfi
-  cp $CLIMDIR/PGD.lfi .
+  NSTEP_DUMP_STATES="-1"
+
+  # Copy namelist
+  NAMELIST=$WRK/$WDIR/namelist_sfx_dfi
+  Get_namelist sfx_dfi
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=.FALSE./" \
+  sed -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=.FALSE./" \
+  "$NAMELIST" > EXSEG1.nam
+
+  # Copy the surfex file
+  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+    cp $WRK/fc_start_sfx TEST.lfi
+    cp $CLIMDIR/PGD.lfi .
+  else
+    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+    ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+  fi
+
   ln -sf $HM_CLDATA/PGD/*.bin .
 fi
 
@@ -66,46 +121,35 @@ WRITELIST="-1,0"
 WRITESLIST="0"
 N1SFXHIS=0
 
-# Frequency of AROME radiation call in time steps (15 min)
-ZNRADFR=$(( 900 / $TSTEP ))
-
-# Domain dependent settings for transition zones in AROME spectral nudging
-# horizontally it is approximately 50 and 100 km in wavelength
-# vertically a height correspnding to around 50 and 100 hpa
-
-gs=`echo $GSIZE | cut -f 1 -d .`
-ZNEK0=`expr \( $NLON \* $gs \) / 100000  || echo ""`
-ZNEK1=`expr \( $NLON \* $gs \) / 50000 || echo ""`
-
-if [ "$VLEV" = MF_60 ]; then
-   ZNEN1=6
-   ZNEN2=9
-else
-   ZNEN1=3
-   ZNEN2=6
-fi
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
 
 # Surfex output format
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
   LFMWRIT=.TRUE.
   LFMREAD=.TRUE.
+  LFAPGD=.FALSE.
 else
   LFMWRIT=.FALSE.
   LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_dfi
 Get_namelist dfi $NAMELIST
 
-ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+# Link RRTM files
+ln -sf "$HM_LIB"/const/rrtm_const/* .
 
 if [ $DFI == "idfi" ] ; then
 
    #
    # Run first part of the incremental DFI, F(fg) - fg
    #
+   ICLOUDFRACTI="-1"
+   LCLOUDFRACTI=".FALSE."
+   ITKE="-1"
 
    sed -e "s/BDINT/$TAUS/" \
        -e "s/LLINC/.TRUE./" \
@@ -127,6 +171,9 @@ if [ $DFI == "idfi" ] ; then
        -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
        -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
        -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+       -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+       -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+       -e "s/ITKE/$ITKE/g" \
        -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
        -e "s/LBIAS=LBIAS/LBIAS=.TRUE./g" \
        -e "s/LINCR=LINCR/LINCR=.FALSE./g" \
@@ -136,6 +183,14 @@ if [ $DFI == "idfi" ] ; then
        -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
        -e "s/=LFMWRIT/=$LFMWRIT/g" \
        -e "s/=LFMREAD/=$LFMREAD/g" \
+       -e "s/=LFAPGD/=$LFAPGD/g" \
+       -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
+       -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+       -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+       -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+       -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
+       -e "s/=LGRADSP/=$lgradsp/g" \
+       -e "s/=LUNBC/=$lunbc/g" \
        $NAMELIST > fort.4
 
    Cat_logs fort.4
@@ -152,7 +207,7 @@ if [ $DFI == "idfi" ] ; then
    # Execute
    #
 
-   $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t$TSTEP -fh00 -asli || exit
+   $MPPEXEC $BINDIR/$MODEL || exit
    
    Cat_logs NODE.001_01
 
@@ -177,10 +232,25 @@ else
    LINCR=.FALSE.
 fi
 
+if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+   ITKE="1"
+else
+   ITKE="-1"
+fi
+
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+   ICLOUDFRACTI="1"
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1"
+   LCLOUDFRACTI=".FALSE."
+fi
+
 sed -e "s/BDINT/$TAUS/" \
     -e "s/LLINC/.TRUE./" \
     -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/g" \
     -e "s/WRITELIST/$WRITELIST/" \
     -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
@@ -196,6 +266,9 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+    -e "s/ITKE/$ITKE/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     -e "s/LBIAS=LBIAS/LBIAS=.FALSE./g" \
     -e "s/LINCR=LINCR/LINCR=$LINCR/g" \
@@ -205,6 +278,14 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4
@@ -223,7 +304,7 @@ ln -sf $BDFILE       ELSCF${CNMEXP}ALBC001
 # Execute
 #
 
-$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t$TSTEP -fh00 -asli || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 

@@ -36,14 +36,17 @@ SUBROUTINE SUPRECOV(KPRT,LDSIG,PSIG,LDINTP,PVI,PRESS,KNBP,KLV100)
 !     Modifications :
 !     ---------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -55,6 +58,8 @@ LOGICAL           ,INTENT(IN)    :: LDINTP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVI(NFLEVG+1,KNBP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KNBP) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLV100 
+
+!     ------------------------------------------------------------------
 
 !       Specific data for (T,Ps)->(P) conversion
 REAL(KIND=JPRB) :: ZSP1(NFLEVG),ZSP2(NFLEVG),ZSPS1(1)
@@ -72,17 +77,20 @@ LOGICAL :: LLBELO(KNBP,NFLEVG+1),   LLBLOW(NFLEVG+1),&
 INTEGER(KIND=JPIM) :: J1, J2, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "gppre.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "gphpre.intfb.h"
 #include "ppflev.intfb.h"
 #include "ppinit.intfb.h"
 #include "ppintp.intfb.h"
 #include "sigam.intfb.h"
 
-!     -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPRECOV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !              1. Prepare the matrix of operator SIGAM
 
-IF (LHOOK) CALL DR_HOOK('SUPRECOV',0,ZHOOK_HANDLE)
 IF(LDSIG)THEN
   WRITE(NULOUT,*) '   Initializing SIGAM operator matrix'
   DO J2=1,NFLEVG
@@ -121,7 +129,7 @@ IF(LDINTP)THEN
 !       Prepare post-processing on standard levels
   CALL PPINIT(KNBP,1,KNBP,KNBP,NPPM,ZPRSHI,ZPRSFI,ZPXP,ZPXPD)
   ZPRESH(NFLEVG)=YRVAB%VP00
-  CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+  CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
   ZPRESF(NFLEVG+1)=YRVAB%VP00
   DO JLEV=1,NFLEVG+1
     ZPPP(:,JLEV) = ZPRESF(JLEV)
@@ -153,11 +161,12 @@ ENDIF
 !              3. Find lowest level above 100hPa
 
 ZPRESH(NFLEVG)=YRVAB%VP00
-CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 KLV100=0
 DO JLEV=1,NFLEVG
   IF(ZPRESF(JLEV) < 100.E02_JPRB) KLV100=JLEV
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPRECOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPRECOV

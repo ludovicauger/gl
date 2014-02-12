@@ -41,6 +41,8 @@
 # It causes maintenance problems, unless we can agree to have this list maintained inside
 # Aeolus.
 
+export LC_ALL=C
+
 packlist=$1
 
 if [ $(grep ^aeo\/ $packlist | wc -l) -ne 0 ] ; then

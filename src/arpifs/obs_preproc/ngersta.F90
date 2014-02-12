@@ -46,7 +46,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KRSTA(4)
 INTEGER(KIND=JPIM) :: IACT, IBLA, ICMRST, IPAS, IREJ, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -100,5 +100,7 @@ KCOUNT = IACT + IPAS + IREJ + IBLA
 !                 ------
 3 CONTINUE
 IF (LHOOK) CALL DR_HOOK('NGERSTA',1,ZHOOK_HANDLE)
-END SUBROUTINE NGERSTA
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE NGERSTA

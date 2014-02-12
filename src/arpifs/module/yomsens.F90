@@ -10,7 +10,6 @@ SAVE
 
 !*    Control for SENSitivity job
 
-!     LMINI   = .T. : OPTIMISATION (821/801)
 !     LGRVOL = .T.  : ACTIVATE GRADIENT NORMALIZATION BY SIDELP TO WRITE
 !                        FILES OF 3D DENSITY OF GRADIENT
 !     NJROPT        : TYPE OF COST FUNCTION:
@@ -20,7 +19,6 @@ SAVE
 
 LOGICAL :: LGRVOL
 INTEGER(KIND=JPIM) :: NJROPT
-LOGICAL :: LMINI
 LOGICAL :: LBSENS
 
 !     --------------------------------------------------

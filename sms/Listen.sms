@@ -7,9 +7,7 @@ Listen to the forecast and updates the meter
 Is a wrapper around the script Listener
 %end
 
-$SMSMETER progress -1 -1 $LL
-
- Listen SMSMETER 
+ Listen
 
 %include <end.h>
 

@@ -21,21 +21,21 @@ SUBROUTINE RRTM_ECRT_140GP &
 !     JJMorcrette 20071015  3D fields of CO2, CH4, N2O and NO2
 !        NEC           25-Oct-2007 Optimisations
 !     2008-08-25 Yann Seity : add  missing cases NOVLP > 4
+!     PBechtold+NSemane        09-Jul-2012 Gravity
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,&
- & JPINPX  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
 USE YOERAD   , ONLY : NOVLP
+USE YOMCST   , ONLY : RG
 USE YOESW    , ONLY : RAER
-
-!------------------------------Arguments--------------------------------
-
-USE YOMDIM , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYNCORE,ONLY : RPLRG
 
 IMPLICIT NONE
+
+!------------------------------Arguments--------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
@@ -113,7 +113,6 @@ data ZAMC12 / 120.9140_JPRB   /
 data ZAMC22 /  86.4690_JPRB   /
 data ZAMCL4 / 153.8230_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
-data ZGRAVIT/ 9.80665E02_JPRB /
 
 INTEGER(KIND=JPIM) :: IATM, IMOL, IXMAX, J1, J2, IAE, JB, JK, JL, JLEV
 INTEGER(KIND=JPIM), PARAMETER :: I_NMOL = 6
@@ -146,6 +145,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      NXMOL=KXMOL
 
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP',0,ZHOOK_HANDLE)
+
+ZGRAVIT=(RG/RPLRG)*1.E2_JPRB
 
 DO J1=1,35
 ! IXINDX(J1)=0

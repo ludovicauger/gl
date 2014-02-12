@@ -22,8 +22,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMXNEI=36 ! maximum number of neighbouring
                                             ! points for averaging or
                                             ! interpolation
 
-! ky: attributes RIPI0 to RIPI2 must be later replaced by RIPI(:,:) in this
-!     structure to match with what I did in the SL and the observation interpolators.
 TYPE PHYS_GRID_STRUCT
   INTEGER(KIND=JPIM) :: NGPTOT         ! number of physics points in the task
   INTEGER(KIND=JPIM) :: NGPTOTG        ! total number of points (global)
@@ -68,7 +66,7 @@ TYPE PHYS_GRID_STRUCT
   REAL(KIND=JPRB), POINTER   :: RSQM2(:)  ! SQRT(1-mu**2), i.e. cos(Theta)
   REAL(KIND=JPRB), POINTER   :: RLATIG(:) ! Theta=arcsin(mu)
   REAL(KIND=JPRB), POINTER   :: RLATI(:)  ! local version of RLATIG
-  REAL(KIND=JPRB), POINTER   :: RIPI0(:), RIPI1(:), RIPI2(:) ! bi-cubic interpolation coefficients
+  REAL(KIND=JPRB), POINTER   :: RIPI(:,:) ! bi-cubic interpolation coefficients
   INTEGER(KIND=JPIM), POINTER, DIMENSION(:)   :: NPTRLSTLAT ! pointer to the last latitude of each a-set in NSTA and NONL arrays
 
   REAL(KIND=JPRB), POINTER :: GEMU(:)    ! sine of geographic latitude "sin(theta)"

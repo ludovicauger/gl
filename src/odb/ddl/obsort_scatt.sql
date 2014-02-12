@@ -17,7 +17,6 @@ CREATE VIEW obsort_scatt AS
     FROM index, hdr, sat, scatt
    WHERE obstype = $scatt
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active = 1) )
      AND  paral($pe, target)
 ;

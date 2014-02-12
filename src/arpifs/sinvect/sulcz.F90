@@ -1,4 +1,4 @@
-SUBROUTINE SULCZ
+SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
 
 !**** *SULCZ*   - Routine to initialize Lanczos common variables
 
@@ -11,11 +11,11 @@ SUBROUTINE SULCZ
 
 !        Explicit arguments :
 !        --------------------
-!        None
+!        LD_ALLOC_RLANBUF  : allocate RLANBUF if T                           (in)
+!        KSIZEG            : size of control vector (i.e. YVAZX%NSIZEG)      (in)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMLCZ
 
 !     Method.
 !     -------
@@ -37,57 +37,75 @@ SUBROUTINE SULCZ
 !     --------------
 !      M. Leutbecher : 2003-06 LRENORMALIZE switch added
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      C.Soci     08-Oct-2004 CY29 phasing
+!      M. Jidane     03-06-2008 CY34 phasing
+!      M.Fisher 15-Feb-2013 Get size of RLANBUF from VAZX
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed namelist
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX   ,NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NSMAX    ,NPROMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LBACKG  ,NSTOP
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,LBACKG   ,LELAM    ,NSTOP    ,LARPEGEF
 USE YOMCST   , ONLY : RPI
-USE YOMLCZ   , ONLY : RLANBUF   ,NITERL   ,NWEIGL   ,&
- & NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,&
- & NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,&
- & NEWNORMT0,NINNER   ,NJDSTOP  ,N_DIM_SUBSPACE,&
- & XKAPA    ,XMIN_RITZ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
- & COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
- & LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
- & LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
- & LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
- & LFORCE   ,LFORCEWR ,LRAIN    ,RLRAIN   ,NRAINSTART,&
- & LSYMCHECK,L_SOS    ,L_EOFS   ,L_BALANCED_REDUCTION,&
- & L_USE_CONGRAD      ,L_UNPREDICTABLE_COMPONENTS,&
- & L_SUBSPACE_SVS, &
- & YSTATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
- & LRENORMALIZE, LSMSSIG_SVINI
-USE YOMCVA   , ONLY : YVAZX
-USE YOMNMIA  , ONLY : LNMIRQ
+USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
+ & NLANCOUNT,NLANTYPE   ,NLANNORM ,NEIGEVO       ,NLEVMIN  ,      &
+ & NLEVMAX  ,NWTRMIN0   ,NWTRMAX0 ,NWTRMIN1      ,NWTRMAX1 ,      &
+ & NEWNORMT0,NINNER     ,NJDSTOP  ,N_DIM_SUBSPACE,                &
+ & XKAPA    ,XMIN_RITZ  ,ALAT1    ,ALON1         ,ALAT3    ,ALON3,&
+ & COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC        ,LSCALC   ,      &
+ & LOCNORM  ,LSPTRLC0   ,LSPTRLC1 ,LSELU         ,                &
+ & LSELV    ,LSELT      ,LSELQ    ,LSELSP        ,LNEWNORMT0,     &
+ & LJACDAV  ,MEMBFGS    ,GREDBFGS ,LCHSYMEIG     ,                &
+ & LFORCE   ,LFORCEWR   ,LRAIN    ,RLRAIN        ,NRAINSTART,     &
+ & LSYMCHECK,L_SOS      ,L_EOFS   ,L_BALANCED_REDUCTION,          &
+ & L_USE_CONGRAD        ,L_UNPREDICTABLE_COMPONENTS,              &
+ & L_SUBSPACE_SVS,                                                &
+ & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
+ & LRENORMALIZE         , LSMSSIG_SVINI
 USE YOMDYN   , ONLY : TSTEP
+USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
  & NGRIB_HANDLE_GG_ML
 
+!     -----------------------------------------------------------------
+
 IMPLICIT NONE
 
+LOGICAL           , INTENT(IN) :: LD_ALLOC_RLANBUF
+INTEGER(KIND=JPIM), INTENT(IN) :: KSIZEG
+
+!     -----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
+
+LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
+REAL(KIND=JPRB) :: ZZALAT1, ZZALAT3, ZZALON1, ZZALON3, ZZELAT1, ZZELAT2, ZZELON1, ZZELON2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suforce.intfb.h"
 
-#include "namlcz.h"
-!     ------------------------------------------------------------------
+#include "namlcz.nam.h"
+
+!     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
+!     -----------------------------------------------------------------
 
 !*    1. Set default values.
 !     ----------------------
 
 !     1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
 LANCZOS=.TRUE.
 LJACDAV=.FALSE.
 LFORCE=.FALSE.
@@ -155,8 +173,8 @@ LSELQ=.TRUE.
 LSELSP=.TRUE.
 
 !     Define variables to truncate the state vector in spectral space
-!     Spectral components with total wave number outside 
-!     the window defined by NWTRMIN and NWTRMAX are set to zero 
+!     Spectral components with total wave number outside
+!     the window defined by NWTRMIN and NWTRMAX are set to zero
 !     (<NWTRMIN or >NWTRMAX)
 
 NWTRMIN0=0
@@ -211,19 +229,19 @@ IF (LECMWF .AND..NOT.(L_USE_CONGRAD.OR.L_BALANCED_REDUCTION)) THEN
 
 !       To avoid the possibility of memory overwriting when computing
 !       the most unstable perturbations using the Lanczos code,
-!       the number of wanted eigenvectors have been set equal to the 
-!       number of iterations (in any case, NWEIGL works in the Lanczos 
-!       code only when XKAPA is equal to the accuracy of the machine) 
+!       the number of wanted eigenvectors have been set equal to the
+!       number of iterations (in any case, NWEIGL works in the Lanczos
+!       code only when XKAPA is equal to the accuracy of the machine)
 !       (R Buizza 02-11-94).
 
   NWEIGL=NITERL
   WRITE(NULOUT,*) 'WARNING: NWEIGL has been reset to ',NWEIGL, &
-   & ' to avoid overwriting memory'  
+   & ' to avoid overwriting memory'
 ENDIF
 
 !       Check LBACKG in YOMCT0 (F Bouttier 96-02-06)
 IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND. &
-   & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN  
+   & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN
   WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
   LBACKG=.TRUE.
 ENDIF
@@ -248,25 +266,25 @@ IF (L_BALANCED_REDUCTION .OR. L_EOFS .OR. L_SOS) THEN
   IF (COUNT((/ L_BALANCED_REDUCTION, L_EOFS, L_SOS /))>1) THEN
     WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive'
     WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS=', &
-     & L_BALANCED_REDUCTION, L_EOFS, L_SOS  
-    CALL ABOR1 ('L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive')
+     & L_BALANCED_REDUCTION, L_EOFS, L_SOS
+    CALL ABOR1('SULCZ: L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive')
   ENDIF
 
-  NSTEPS_PER_STATE = TSTEP_STATE_4D/TSTEP 
+  NSTEPS_PER_STATE = TSTEP_STATE_4D/TSTEP
 
   IF (ABS(NSTEPS_PER_STATE*TSTEP-TSTEP_STATE_4D)>SQRT(TINY(TSTEP))) THEN
     WRITE (NULOUT,*) 'TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP'
     WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
-    CALL ABOR1 ('TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP')
+    CALL ABOR1('SULCZ: TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP')
   ENDIF
 
   IF (NSTEPS_PER_STATE*(NSTOP/NSTEPS_PER_STATE) /= NSTOP) THEN
     WRITE (NULOUT,*) 'NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP'
     WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
     WRITE (NULOUT,*) 'NSTEPS_PER_STATE=',NSTEPS_PER_STATE
-    CALL ABOR1 ('NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP')
+    CALL ABOR1('SULCZ: NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP')
   ENDIF
- 
+
   WRITE (NULOUT,*) 'ALLOCATING 4D STATE VECTOR'
 
   ALLOCATE (YSTATE_VECTOR_4D(NSTOP/NSTEPS_PER_STATE-1))
@@ -274,6 +292,61 @@ IF (L_BALANCED_REDUCTION .OR. L_EOFS .OR. L_SOS) THEN
     WRITE (NULOUT,*) 'Allocate 4d state: step=',J*NSTEPS_PER_STATE,' J=',J
     CALL ALLOCATE_CTLVEC (YSTATE_VECTOR_4D(J))
   ENDDO
+ENDIF
+
+!       Check for Aladin boundaries (C+I domain only)
+
+IF (LELAM.AND.LOCNORM) THEN
+  ZZALON1=ALON1
+  ZZALON3=ALON3
+  IF (ZZALON1 < 0) ZZALON1=ZZALON1+360._JPRB
+  IF (ZZALON3 < 0) ZZALON3=ZZALON3+360._JPRB
+  ZZALAT1=ALAT1
+  ZZALAT3=ALAT3
+  ZZELON1=ELON1*180._JPRB/RPI
+  ZZELON2=ELON2*180._JPRB/RPI
+  IF (ZZELON1 < 0) ZZELON1=ZZELON1+360._JPRB
+  IF (ZZELON2 < 0) ZZELON2=ZZELON2+360._JPRB
+  ZZELAT1=ELAT1*180._JPRB/RPI
+  ZZELAT2=ELAT2*180._JPRB/RPI
+  LLBWEST=((ZZELON1 <= ZZALON1).AND.((ZZALON1-ZZELON1) < 180._JPRB)&
+   & .OR.   (ZZELON1 >= ZZALON1).AND.((ZZELON1-ZZALON1) > 180._JPRB))
+  LLBEAST=((ZZELON2 >= ZZALON3).AND.((ZZELON2-ZZALON3) < 180._JPRB)&
+   & .OR.   (ZZELON2 <= ZZALON3).AND.((ZZALON3-ZZELON2) > 180._JPRB))
+  LLBNORTH=(ZZELAT2 >= ZZALAT1)
+  LLBSOUTH=(ZZELAT1 <= ZZALAT3)
+  IF (.NOT.LLBWEST) THEN
+    WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE WESTERN ',&
+     & 'EDGE OF THE ALADIN DOMAIN'
+    WRITE(NULOUT,*) 'ELON1 = ',ELON1,' ALON1 = ',ALON1
+    CALL ABOR1('SULCZ: WRONG ALON1 OR ELON1')
+  ENDIF
+  IF (.NOT.LLBEAST) THEN
+    WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE EASTERN ',&
+     & 'EDGE OF THE ALADIN DOMAIN'
+    WRITE(NULOUT,*) 'ELON2 = ',ELON2,' ALON3 = ',ALON3
+    CALL ABOR1('SULCZ: WRONG ALON3 OR ELON2')
+  ENDIF
+  IF (.NOT.LLBNORTH) THEN
+    WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE NORTHERN ',&
+     & 'EDGE OF THE ALADIN DOMAIN'
+    WRITE(NULOUT,*) 'ELAT2 = ',ELAT2,' ALAT1 = ',ALAT1
+    CALL ABOR1('SULCZ: WRONG ALAT1 OR ELAT2')
+  ENDIF
+  IF (.NOT.LLBSOUTH) THEN
+    WRITE(NULOUT,*) 'GRIDPOINT PROJECTION EXCEEDS THE SOUTHERN ',&
+     & 'EDGE OF THE ALADIN DOMAIN'
+    WRITE(NULOUT,*) 'ELAT1 = ',ELAT1,' ALAT3 = ',ALAT3
+    CALL ABOR1('SULCZ: WRONG ALAT3 OR ELAT1')
+  ENDIF
+ELSEIF (LELAM.AND.(.NOT.LOCNORM).AND.(NCONF == 601)) THEN
+  WRITE(NULOUT,*) 'GRIDPOINT PROJECTION ON THE WHOLE ALADIN ','DOMAIN'
+  ALON1=ELON1*180._JPRB/RPI
+  ALON3=ELON2*180._JPRB/RPI
+  ALAT1=ELAT2*180._JPRB/RPI
+  ALAT3=ELAT1*180._JPRB/RPI
+  ! the line below will not be activated presently (cf)
+  IF (LOCNORM) LOCNORM=.TRUE.
 ENDIF
 
 !     -----------------------------------------------------------------
@@ -309,8 +382,7 @@ WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
 IF(LOCNORM) THEN
   WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')ALAT1,ALAT3
   WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')ALON1,ALON3
-  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))')&
-   & NLEVMIN,NLEVMAX  
+  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))') NLEVMIN,NLEVMAX
   ALAT1=ALAT1*RPI/180._JPRB
   ALAT3=ALAT3*RPI/180._JPRB
   ALON1=ALON1*RPI/180._JPRB
@@ -323,12 +395,12 @@ ENDIF
 
 IF(LSPTRLC0) THEN
   WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')&
-   & NWTRMIN0, NWTRMAX0  
+   & NWTRMIN0, NWTRMAX0
 ENDIF
 
 IF(LSPTRLC1) THEN
   WRITE(NULOUT,'('' Min-max total wave num tend ='',2(1X,I4))')&
-   & NWTRMIN1, NWTRMAX1  
+   & NWTRMIN1, NWTRMAX1
 ENDIF
 
 IF(LNEWNORMT0) THEN
@@ -340,20 +412,20 @@ IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced red
 IF (L_SOS) WRITE (NULOUT,*) 'Calculating (finite time) Stochastic Optimals'
 IF (L_EOFS) WRITE (NULOUT,*) 'Calculating (finite time) EOFs'
 WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
+
 !     -----------------------------------------------------------------
 
 !*    4. Open workfile
 !     ----------------
 
-IF(NCONF/100 == 6) THEN
-  ALLOCATE(RLANBUF(YVAZX%NSIZEG,NITERL+2))
+IF(LD_ALLOC_RLANBUF) THEN
+  ALLOCATE(RLANBUF(KSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
 
 ! tendency perturbations
 
 IF(LFORCE) THEN
-  IF (LNMIRQ.AND.NCONF/100 == 6) CALL ABOR1('ASSYMETRIC OPK')
   CALL SUFORCE
 ENDIF
 
@@ -408,6 +480,7 @@ IF (NCONF == 601 .AND. .NOT.LARPEGEF) THEN
     CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfSingularVectorsEvolved',NEIGEVO)
   ENDDO
 ENDIF
+
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)

@@ -166,10 +166,10 @@ SUBROUTINE check_namelist
              i = 1
     nini_hours = 0
     DO 
-       ini_hours(i)=(i-1) * fcint
+       ini_hours(i)=(i-1) * fcint+stime
        nini_hours = nini_hours + 1
        i=i+1
-       IF ( ((i-1) * fcint) == 24 ) EXIT
+       IF ( ((i-1) * fcint+stime) >= 24 ) EXIT
     ENDDO
     cini_hours = '_ALL'
  ELSE
@@ -235,6 +235,7 @@ SUBROUTINE check_namelist
     output_type = 0
 
     lprint_timeserie_stat = ltimeserie_stat 
+    print_mabe_map        = plot_mabe_map
     print_bias_map        = plot_bias_map
     print_rmse_map        = plot_rmse_map
     print_stdv_map        = plot_stdv_map

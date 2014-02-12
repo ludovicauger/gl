@@ -71,20 +71,32 @@ SUBROUTINE RADLSWTL &
 
 !     AUTHORS.
 !     --------
-!      ORIGINAL       : 97-07-01
-!      J.-F. MAHFOUF          *ECMWF*
-!      adapted from J.-J. MORCRETTE        *ECMWF*
+!        J.-F. MAHFOUF          *ECMWF*
+
+!        adapted from 
+
+!        J.-J. MORCRETTE        *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!      JJMorcrette 011029 CCNs
-!      2002-05-08 M. Janiskova - nearly completely re-written
-!                                due to all modifications of JJM      
-!                              - call for linearized LW   
-!      JJMorcrette 041202 new ice optical properties 
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      2006-02-03 M. Janiskova - call to LWTL instead of LWPTL
-!      2008-04-18 M. Janiskova - cleaning & modified computation of net fluxes
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!        ORIGINAL       : 97-07-01
+!        CY18r3 version : 97-12-16         
+
+!        Modified: 2000-02-25 M.Janiskova - adoption for modifications
+!                                    for effect.radius, inhomogenity 
+!                                    factors and RRTM-140gp
+!                  JJMorcrette 011029 CCNs
+
+!                  2002-05-08 M. Janiskova - nearly completely re-written
+!                                    due to all modifications of JJM      
+!                                          - call for linearized LW   
+!                  JJMorcrette 041202 new ice optical properties 
+!                  2006-02-03 M. Janiskova - call to LWTL instead of LWPTL
+!                  2008-04-18 M. Janiskova - cleaning & modified computation
+!                                            of net fluxes
+!                  2012-03-02 M. Janiskova - cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,8 +104,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,LRRTM    ,LCCNL    , LCCNO  ,LDIFFC  ,&
- & NRADIP , NRADLP , NICEOPT, NLIQOPT, NINHOM, RCCNLND, RCCNSEA, &
- & RLWINHF, RSWINHF, RRe2De  
+ & NRADIP , NRADLP , NINHOM, RCCNLND, RCCNSEA, &
+ & RLWINHF, RSWINHF, RRe2De,NSWLIQOPT,NLWLIQOPT, NSWICEOPT, NLWICEOPT  
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
 USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
@@ -170,8 +182,20 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
-
 !-----------------------------------------------------------------------
+
+!     -----------------------------------------------------------------
+
+!*       0.1   ARGUMENTS.
+!              ----------
+!     ==== COMPUTED IN RADLSW ===
+!     -----------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS.
+!              -------------
+!     -----------------------------------------------------------------
+
+!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 !   1.0  Trajectory arrays 
 
@@ -235,7 +259,7 @@ REAL(KIND=JPRB) ::&
 REAL(KIND=JPRB) :: ZBICFU (KLON), ZKICFU (KLON)
 
 REAL(KIND=JPRB) :: ZCLFR(KLON,KLEV)
-INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JSW,JRTM
+INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JL, JNU, JSW,JRTM
 
 REAL(KIND=JPRB) ::  ZRII0,  &
  & ZASYMX, ZASYMX5, ZDIFFD, ZDIFFD5, ZGI, &
@@ -332,9 +356,7 @@ DO JL = KIDIA,KFDIA
 ENDDO
 
 DO JK = 1 , KLEV
-  JKP1 = JK + 1
   JKL = KLEV+ 1 - JK
-  JKLP1 = JKL + 1
   DO JL = KIDIA,KFDIA
     ZPMB (JL,JK+1)=PAPH (JL,JKL)/100.0_JPRB
     ZPMB5(JL,JK+1)=PAPH5(JL,JKL)/100.0_JPRB
@@ -674,7 +696,7 @@ DO JK = 1 , KLEV
         ZOR5 =0.0_JPRB
         IF (ZFLWP5(JL)+ZFIWP5(JL)+ZFRWP5(JL) >= REPSCW ) THEN
           IF (ZFLWP5(JL)  >= REPSCW ) THEN
-            IF (NLIQOPT /= 0 ) THEN
+            IF (NSWLIQOPT /= 0 ) THEN
 !-- SW: Slingo, 1989
               ZTOL  = ZFLWP(JL)&
                & * (RASWCA(JSW)+RASWCB(JSW)/ZRADLP5(JL))&
@@ -702,7 +724,7 @@ DO JK = 1 , KLEV
           ENDIF
 
           IF (ZFIWP5(JL)  >=  REPSCW ) THEN
-            IF (NICEOPT <= 1) THEN
+            IF (NSWICEOPT <= 1) THEN
 !-- SW: Ebert-Curry
               ZTOI  = ZFIWP (JL)&
                & *(REBCUA(JSW)+REBCUB(JSW)/ZRADIP5(JL))&
@@ -721,7 +743,7 @@ DO JK = 1 , KLEV
               ENDIF
 ! end modif
 
-            ELSEIF (NICEOPT == 2) THEN  
+            ELSEIF (NSWICEOPT == 2) THEN  
 !-- SW: Fu-Liou
               Z1RADI  = -ZDESR(JL)/ZDESR5(JL)**2
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
@@ -748,7 +770,7 @@ DO JK = 1 , KLEV
                & + (1.0_JPRB-ZFDEL5)*ZOMGP/3.0_JPRB  
               ZGI5  = ((1.0_JPRB-ZFDEL5)*ZOMGP5 + ZFDEL5*3.0_JPRB)/3.0_JPRB
             
-            ELSEIF (NICEOPT == 3) THEN
+            ELSEIF (NSWICEOPT == 3) THEN
 !-- SW: Fu 1996
               Z1RADI  = -ZDESR(JL)/ZDESR5(JL)**2
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
@@ -829,7 +851,7 @@ DO JK = 1 , KLEV
         ZTICE (JL)= ZTAVE (JL,JK)/TSTAND
         ZTICE5(JL)=(ZTAVE5(JL,JK)-TSTAND)/TSTAND
         ZBICFU (JL)=0.0_JPRB
-        IF (NICEOPT == 1) THEN
+        IF (NLWICEOPT == 1) THEN
           ZBICFU5(JL)=1.0_JPRB
         ELSE
           ZBICFU5(JL)=0.0_JPRB
@@ -857,7 +879,7 @@ DO JK = 1 , KLEV
         ENDDO
       ENDDO
 
-      IF (NICEOPT == 2 .OR. NICEOPT == 3) THEN 
+      IF (NLWICEOPT == 2 .OR. NLWICEOPT == 3) THEN 
 !-- Fu-type parametrisations with M'91 (and Neuro-Net) LW scheme
           DO JL=KIDIA,KFDIA
             IF (PT5(JL,IKL) < 160.0_JPRB) THEN
@@ -886,7 +908,7 @@ DO JK = 1 , KLEV
             IF (ZIWC5(JL) > 0.0_JPRB ) THEN
               ZRATIO  = -ZDESR(JL)/(ZDESR5(JL)*ZDESR5(JL))
               ZRATIO5 = 1.0_JPRB /  ZDESR5(JL)
-              IF (NICEOPT == 2) THEN
+              IF (NLWICEOPT == 2) THEN
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
                 ZMABSD  = ZRATIO &
                  & * (RFULIO(JRTM,2) + 2.0_JPRB*ZRATIO5*RFULIO(JRTM,3))
@@ -894,7 +916,7 @@ DO JK = 1 , KLEV
                  & * (RFULIO(JRTM,2) + ZRATIO5*RFULIO(JRTM,3))
 
 ! ice cloud spectral emissivity a la Fu et al. (1998)
-              ELSEIF (NICEOPT == 3) THEN
+              ELSEIF (NLWICEOPT == 3) THEN
                 ZMABSD  = ZRATIO &
                  & * (RFUETA(JRTM,2) + 2.0_JPRB*ZRATIO5*RFUETA(JRTM,3))
                 ZMABSD5 = RFUETA(JRTM,1) + ZRATIO5 &
@@ -921,7 +943,7 @@ DO JK = 1 , KLEV
                 
         IF (ZFLWP5(JL)+ZFIWP5(JL) >=  REPSCW ) THEN
           
-          IF (NLIQOPT == 0) THEN
+          IF (NLWLIQOPT == 0) THEN
 ! water cloud emissivity a la Smith-Shi
             ZMULTL =   -0.006_JPRB*ZRADLP (JL)
             ZMULTL5=1.2_JPRB-0.006_JPRB*ZRADLP5(JL)
@@ -937,7 +959,7 @@ DO JK = 1 , KLEV
             ZMSALD5= 1.2154_JPRB*ZMSALU5
           ENDIF
 
-          IF (NICEOPT == 0) THEN
+          IF (NLWICEOPT == 0) THEN
 ! ice cloud emissivity a la Smith & Shi (1992)
             ZMULTI = -0.006_JPRB*ZRADIP(JL)
             ZMULTI5=1.2_JPRB-0.006_JPRB*ZRADIP5(JL)
@@ -945,7 +967,7 @@ DO JK = 1 , KLEV
             ZMSAID5= 0.113_JPRB*ZMULTI5
             ZMSAIU = 0.093_JPRB*ZMULTI
             ZMSAIU5= 0.093_JPRB*ZMULTI5
-          ELSEIF (NICEOPT == 1) THEN
+          ELSEIF (NLWICEOPT == 1) THEN
 ! ice cloud emissivity a la Ebert & Curry (1992)
             ZMSAID = 1.66_JPRB*(ZALFICE (JL)+ZGAMICE (JL)/ZRADIP5(JL))-&
              & 1.66_JPRB* ZGAMICE5(JL)*ZRADIP(JL)/ZRADIP5(JL)**2     
@@ -953,7 +975,7 @@ DO JK = 1 , KLEV
             ZMSAIU = ZMSAID
             ZMSAIU5= ZMSAID5
 ! ice cloud emissivity a la Fu & Fiou (1993) or Fu et al. (1998)
-          ELSEIF (NICEOPT == 2 .OR. NICEOPT == 3) THEN
+          ELSEIF (NLWICEOPT == 2 .OR. NLWICEOPT == 3) THEN
             ZMSAID = 1.66_JPRB * ZKICFU(JL)
             ZMSAID5= 1.66_JPRB * ZKICFU5(JL)
             ZMSAIU = ZMSAID
@@ -1024,19 +1046,19 @@ DO JK = 1 , KLEV
 
           IF (ZFLWP5(JL)+ZFIWP5(JL) >= REPSCW ) THEN
 
-            IF (NLIQOPT == 0 .OR. NLIQOPT >= 3) THEN
+            IF (NLWLIQOPT == 0 .OR. NLWLIQOPT >= 3) THEN
 ! water cloud total emissivity a la Smith and Shi (1992)
               ZMULTL  = -0.006_JPRB*ZRADLP(JL)
               ZMULTL5 = 1.2_JPRB-0.006_JPRB*ZRADLP5(JL)
               ZRSALD  = 0.144_JPRB*ZMULTL / 1.66_JPRB
               ZRSALD5 = 0.144_JPRB*ZMULTL5 / 1.66_JPRB
-            ELSEIF (NLIQOPT == 1) THEN            
+            ELSEIF (NLWLIQOPT == 1) THEN            
 ! water cloud spectral emissivity a la Savijarvi (1997)
               ZRSALD = (RHSAVI(JRTM,2)+2.0_JPRB*RHSAVI(JRTM,3)&
                & *ZRADLP5(JL))* ZRADLP(JL)  
               ZRSALD5= RHSAVI(JRTM,1) + ZRADLP5(JL)&
                & *(RHSAVI(JRTM,2) + ZRADLP5(JL)*RHSAVI(JRTM,3))  
-            ELSEIF (NLIQOPT == 2) THEN
+            ELSEIF (NLWLIQOPT == 2) THEN
 ! water cloud spectral emissivity a la Lindner and Li (2000)
               Z1RADL = - ZRADLP(JL)/ZRADLP5(JL)**2
               Z1RADL5 = 1.0_JPRB / ZRADLP5(JL)
@@ -1060,18 +1082,18 @@ DO JK = 1 , KLEV
               ZRSALD5 = Z1MOMG5 * ZEXTCF5
             ENDIF
 
-            IF (NICEOPT == 0) THEN
+            IF (NLWICEOPT == 0) THEN
 ! ice cloud spectral emissivity a la Smith & Shi (1992)
               ZMULTI = -0.006_JPRB*ZRADIP(JL)
               ZMULTI5= 1.2_JPRB-0.006_JPRB*ZRADIP5(JL)
               ZRSAID = 0.103_JPRB*ZMULTI / 1.66_JPRB
               ZRSAID5= 0.103_JPRB*ZMULTI5 / 1.66_JPRB  
-            ELSEIF (NICEOPT == 1) THEN
+            ELSEIF (NLWICEOPT == 1) THEN
 ! ice cloud spectral emissivity a la Ebert-Curry (1992)
               ZRSAID  = -REBCUG(JRTM)*ZRADIP(JL)/ZRADIP5(JL)**2
               ZRSAID5 = REBCUH(JRTM)+REBCUG(JRTM)/ZRADIP5(JL)
 
-            ELSEIF (NICEOPT == 2) THEN                         
+            ELSEIF (NLWICEOPT == 2) THEN                         
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
               Z1RADI  = -ZDESR(JL)/ZDESR5(JL)**2 
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)
@@ -1079,7 +1101,7 @@ DO JK = 1 , KLEV
                & * (RFULIO(JRTM,2) + 2.0_JPRB*Z1RADI5 * RFULIO(JRTM,3))
               ZRSAID5 = RFULIO(JRTM,1) + Z1RADI5 &
                & * (RFULIO(JRTM,2) +          Z1RADI5 * RFULIO(JRTM,3))  
-            ELSEIF (NICEOPT == 3) THEN
+            ELSEIF (NLWICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998)
               Z1RADI  = - ZDESR(JL)/ZDESR5(JL)**2
               Z1RADI5 = 1.0_JPRB / ZDESR5(JL)

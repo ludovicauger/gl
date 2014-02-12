@@ -337,7 +337,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "accvimpdgy.intfb.h"
 #include "wrscmr.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGY',0,ZHOOK_HANDLE)

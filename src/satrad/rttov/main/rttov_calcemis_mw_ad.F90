@@ -95,6 +95,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !INTF_END
 
 #include "rttov_fastem4_ad.intfb.h"
+#include "rttov_fastem5_ad.intfb.h"
 
 !local constants:
   REAL(KIND=jprb)            , PARAMETER             :: windscale = 999999.0_JPRB
@@ -668,7 +669,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !Set values for temperature polynomials (convert from kelvin to celsius)
         tcelsius_ad       = tcelsius_ad + tcelsius_cu_ad * 3 * tcelsius_sq
         tcelsius_ad       = tcelsius_ad + tcelsius_sq_ad * 2 * tcelsius
-      CASE (4)
+      CASE (4:5)
 ! using rttov_fastem4
         jreflectivity_ad(:) = reflectstokes_ad(i, :)
         jemissivity_ad(:)   = emissstokes_ad(i, :)
@@ -688,7 +689,8 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         Temperature_ad      = 0.0_JPRB
         Wind_Speed_ad       = 0.0_JPRB
         Salinity_ad         = 0.0_JPRB
-        CALL rttov_fastem4_AD( &
+        If (wanted_fastem_ver == 4)Then
+          Call rttov_fastem4_AD( &
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -705,6 +707,25 @@ SUBROUTINE rttov_calcemis_mw_ad( &
               & Rel_Azimuth,      &
               & Transmittance_ad, &
               & Rel_Azimuth_ad)! Output
+        Else
+          Call rttov_fastem5_AD( &
+              & freq_ghz,         &
+              & Zenith_Angle,     &
+              & prof%skin%t,      &
+              & Salinity,         &
+              & Wind_Speed,       &
+              & jemissivity_ad,   &
+              & jreflectivity_ad, &
+              & Temperature_ad,   &
+              & Salinity_ad,      &
+              & Wind_Speed_ad,    &
+              & jemissivity,      &
+              & jreflectivity,    &
+              & Transmittance,    &
+              & Rel_Azimuth,      &
+              & Transmittance_ad, &
+              & Rel_Azimuth_ad)! Output
+        Endif
         prof_ad%skin%salinity              = prof_ad%skin%salinity + Salinity_ad
         tcelsius_ad                        = tcelsius_ad + Temperature_ad
         wind10_ad                          = wind10_ad + Wind_Speed_ad

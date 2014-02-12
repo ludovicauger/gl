@@ -44,6 +44,16 @@ module ReadL2BCdata
   !   30-Nov-2006 D. Tan      Two typos (one bugfix, one printing)
   !   25-Jun-2010 J. de Kloe  changed print statements into logmsg calls,
   !                           phase out Verbosity switch
+  !   27-May-2011 J. de Kloe  remove unused N_Meas fields from the L2C datasets
+  !   01-Sep-2011 J. de Kloe  more consistent use of N_range_gates constant
+  !   14-Sep-2011 J. de Kloe  adapted to changed interfaces
+  !   24-Nov-2011 J. de Kloe  adapted to l2b_pcd changes
+  !   29-Feb-2012 J. de Kloe  adapted to reorganised L2B format
+  !   08-Mar-2012 J. de Kloe  adapted to l2b_meas_pcd changes
+  !   15-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping datasets
+  !   30-Nov-2011 M. Rennie   Added CloseReadL2BCfileModule
+  !   10-May-2012 J. de Kloe  adapt to changed interfaces
+  !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -56,21 +66,37 @@ module ReadL2BCdata
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset ! Print_DSD
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType
   USE L2BC_SPH, only: Init_L2BC_SPH, Get_L2BC_SPH_from_xml_tree, &
-                      Print_L2BC_SPH, Read_L2BC_SPH_from_KVT, &
-                      Get_M_Meas, Get_M_Mie, Get_M_Rayleigh
+       Print_L2BC_SPH, Read_L2BC_SPH_from_KVT, &
+       Get_NumMeasurements, &
+       Get_NumMieGroups, Get_NumRayleighGroups, &
+       Get_NumMieWindResults, Get_NumRayleighWindResults, &
+       Get_NumMieProfiles, Get_NumRayleighProfiles, Get_NumAMDprofiles
   USE L2BC_DS_Settings, only: set_L2BC_string
+  USE L2B_Meas_Map_ADS, only: Read_L2B_Meas_Map_ADS, Init_L2B_Meas_Map_ADS, &
+       Get_ByteSize_L2B_Meas_Map_ADS
+  USE L2B_Grouping_ADS, only: Read_L2B_Grouping_ADS, Init_L2B_Grouping_ADS, &
+       Get_ByteSize_L2B_Grouping_ADS
   USE L2B_Geoloc_ADS, only: Read_L2B_Geoloc_ADS, GetByteSize_L2B_Geoloc_ADS, &
                             Init_L2B_Geoloc_ADS
-  USE L2B_PCD_ADS, only: Read_L2B_PCD_ADS, GetByteSize_L2B_PCD_ADS, &
-                         Init_L2B_PCD_ADS
+  USE L2B_AMD_PCD_ADS, only: Read_L2B_AMD_PCD_ADS, &
+       GetByteSize_L2B_AMD_PCD_ADS, Init_L2B_AMD_PCD_ADS
+  USE L2B_Meas_PCD_ADS, only: Read_L2B_Meas_PCD_ADS, &
+       GetByteSize_L2B_Meas_PCD_ADS, Init_L2B_Meas_PCD_ADS
+  USE L2B_Mie_Wind_PCD_ADS, only: Read_L2B_Mie_Wind_PCD_ADS, &
+       GetByteSize_L2B_MieWind_PCD_ADS, Init_L2B_Mie_Wind_PCD_ADS
+  USE L2B_Rayleigh_Wind_PCD_ADS, only: Read_L2B_Rayleigh_Wind_PCD_ADS, &
+       GetByteSize_L2BRaylWind_PCDADS, Init_L2B_Rayleigh_Wind_PCD_ADS
   USE L2B_Mie_MDS, only: Read_L2B_Mie_MDS, Get_ByteSize_L2B_Mie_MDS, &
                          Init_L2B_Mie_MDS
   USE L2B_Rayleigh_MDS, only: Read_L2B_Rayleigh_MDS, &
                               Get_ByteSize_L2B_Rayleigh_MDS, &
                               Init_L2B_Rayleigh_MDS
-  USE L2C_AssimPCD_ADS, only: Init_L2C_AssimPCD_ADS, &
-                              GetByteSize_L2C_AssimPCD_ADS, &
-                              Read_L2C_AssimPCD_ADS
+  USE L2B_Wind_Profiles_MDS, only: Init_L2B_Wind_Profile_MDS, &
+       GetByteSize_L2B_WindProfile_MDS, Read_L2B_Wind_Profile_MDS
+  USE L2C_Mie_AssimPCD_ADS, only: Init_L2C_Mie_AssimPCD_ADS, &
+       GetByteSize_L2C_Mie_AssPCD_ADS, Read_L2C_Mie_AssimPCD_ADS
+  USE L2C_Rayleigh_AssimPCD_ADS, only: Init_L2C_Rayleigh_AssimPCD_ADS, &
+       GetByteSize_L2C_RaylAssPCD_ADS, Read_L2C_Rayleigh_AssimPCD_ADS
   USE L2C_MieVec_MDS, only: Init_L2C_MieVec_MDS, &
                             Get_ByteSize_L2C_MieVec_MDS, &
                             Read_L2C_MieVec_MDS
@@ -82,22 +108,22 @@ module ReadL2BCdata
                         xml_tree_print, delete_xml_tree, ee_h_name, &
                         uri_ns_header, xml_tree_get_namespace
 
-  USE KVT_module, only: max_str_len, Init_KVT_module !, &
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile,&
-                            SetFilePointer
-  USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAs, IntAd, &
+                            SetFilePointer, Close_DirectBinaryIO_module
+  USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAs, IntAd, IntAul, &
                               GetIntAuc, GetIntAus
   USE Logging, only: logmsg, & ! for debugging only: init_logging, 
                      log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
-  USE AeolusConstants, only: iodd_version_L2B_N, iodd_version_L2C_N
+  USE AeolusConstants, only: iodd_version_L2B_N, iodd_version_L2C_N, &
+                             N_Range_Gates
 !  USE c_support, only: get_filesize
+  USE StringTools, only: Split_path_and_filename
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -107,53 +133,28 @@ module ReadL2BCdata
   ! make all module contents private, unless explicitely stated otherwise
   private
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, save :: LocalVerbosity = VerbosityError
-
   ! remember the initialisation state of the module
   logical, save :: module_is_initialised = .false.
 
-  ! TODO: move this to support/aeolus_constants.F90
-  integer(IntAuc), parameter :: N_range_gates = 24
-  ! this is a constant for this project, but it might differ 
-  ! for future missions ...
-
   !  #]
   !  #[ Module interface
-  public :: ReadL2BCfile, InitReadL2BCfileModule
+  public :: ReadL2BCfile, InitReadL2BCfileModule, CloseReadL2BCfileModule
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadL2BCfileModule(standalone_version, error_flag, &
-                                    ChoosenVerbosity)
+  subroutine InitReadL2BCfileModule(standalone_version, error_flag)
     !  #[
     logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
 
     error_flag = no_error
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-    ! to be replaced by the global: Stdout_Log_Level/Stderr_Log_Level
-    ! switches defined in the JobOrder file
-    ! locally this can be overridden by using:
-    ! call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
-    !                  Stderr_Log_Level_txt="NOOP",&
-    !                  error_flag=error_flag)
-    ! (but don't forget to restore the JobOrder settings for the
-    !  remainder of the program!)
-
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         call print_verbosity_setting(LocalVerbosity,ModuleName="ReadL2BCdata")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
-    call Init_XML(error_flag) !(ChoosenVerbosity=VerbosityReport)
+    call Init_XML(error_flag)
     if (error_flag .ne. no_error) return
 
     module_is_initialised = .true.
@@ -161,31 +162,49 @@ contains
   end subroutine InitReadL2BCfileModule
 
     !  #]
-  subroutine ReadL2BCfile(L2BC_Headers, filename, error_flag, L2BC, Which_DSR,&
-       L2C_flag,&
-       ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
-       ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
+  subroutine ReadL2BCfile(L2BC_Headers, filename, error_flag, &
+       L2BC, L2C_flag,&
+       ReadAll, ReadHeaders, &
+       ReadMeasMap, ReadMieGrouping, ReadRayleighGrouping, &
+       ReadMieGeoloc, ReadRayleighGeoloc, &
+       ReadAMDPCD, ReadMeasPCD, ReadMieWindPCD, ReadRayleighWindPCD, &
+       ReadMieWind, ReadRayleighWind,&
+       ReadMieWindProfile, ReadRayleighWindProfile, &
+       ReadMieAssimPCD, ReadRayleighAssimPCD, &
+       ReadMieVecWind, ReadRaylVecWind)
     !  #[
-
-    type(L2BC_HDR_DataType),intent(inout):: L2BC_Headers
-    character(len=*),      intent(in)    :: filename ! without extension
-    integer,               intent(out)   :: error_flag
-    type(L2BC_BRC_DataType),optional,    intent(inout) :: L2BC
-    integer,     optional, intent(in)    :: Which_DSR
-    logical,     optional, intent(in)    :: L2C_flag
-    logical,     optional, intent(in)    :: ReadAll ! headers and datasets
-    logical,     optional, intent(in)    :: ReadHeaders
-    logical,     optional, intent(in)    :: ReadGeoloc
-    logical,     optional, intent(in)    :: ReadPCD
-    logical,     optional, intent(in)    :: ReadMie
-    logical,     optional, intent(in)    :: ReadRayleigh
-    logical,     optional, intent(in)    :: ReadAssimPCD    ! L2C only
-    logical,     optional, intent(in)    :: ReadMieVecWind  ! L2C only
-    logical,     optional, intent(in)    :: ReadRaylVecWind ! L2C only
-
+    type(L2BC_HDR_DataType), &
+                       intent(inout) :: L2BC_Headers
+    character(len=*),  intent(in)    :: filename ! without extension
+    integer,           intent(out)   :: error_flag
+    type(L2BC_BRC_DataType), &
+             optional, intent(inout) :: L2BC
+    logical, optional, intent(in)    :: L2C_flag
+    logical, optional, intent(in)    :: ReadAll ! headers and datasets
+    logical, optional, intent(in)    :: ReadHeaders
+    logical, optional, intent(in)    :: ReadMeasMap
+    logical, optional, intent(in)    :: ReadMieGrouping
+    logical, optional, intent(in)    :: ReadRayleighGrouping
+    logical, optional, intent(in)    :: ReadMieGeoloc
+    logical, optional, intent(in)    :: ReadRayleighGeoloc
+    logical, optional, intent(in)    :: ReadAMDPCD
+    logical, optional, intent(in)    :: ReadMeasPCD
+    logical, optional, intent(in)    :: ReadMieWindPCD
+    logical, optional, intent(in)    :: ReadRayleighWindPCD
+    logical, optional, intent(in)    :: ReadMieWind
+    logical, optional, intent(in)    :: ReadRayleighWind
+    logical, optional, intent(in)    :: ReadMieWindProfile
+    logical, optional, intent(in)    :: ReadRayleighWindProfile
+    logical, optional, intent(in)    :: ReadMieAssimPCD      ! L2C only
+    logical, optional, intent(in)    :: ReadRayleighAssimPCD ! L2C only
+    logical, optional, intent(in)    :: ReadMieVecWind       ! L2C only
+    logical, optional, intent(in)    :: ReadRaylVecWind      ! L2C only
+ 
     ! local variables
     character(len=max_str_len) :: filename_hdr
     character(len=max_str_len) :: filename_dbl
+    character(len=max_str_len) :: l2b_file_path
+    character(len=max_str_len) :: l2b_file_bare_name
     logical                    :: do_ReadHeaders
     logical                    :: L2C_flag_local
     character(len=3)           :: L2BC_string
@@ -194,16 +213,16 @@ contains
     error_flag = no_error
 
     IF (.not. module_is_initialised) THEN
-       call logmsg(log_error,"Error in ReadL2BCfile(): "//&
-            "the ReadL2BCdata module must be initialised before use ...")
+       call logmsg(log_error,"Error in ReadL2BCfile: "//&
+            "the ReadL2BCdata module must be initialised before use !")
        error_flag = error_programming
        return
     END IF
 
-! for debugging only
-!    call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
-!                      Stderr_Log_Level_txt="NOOP",&
-!                      error_flag=error_flag)
+    ! for debugging only (its better to do this in the test program!)
+    ! call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
+    !                   Stderr_Log_Level_txt="NOOP",&
+    !                   error_flag=error_flag)
 
     filename_hdr = trim(filename)//".HDR"
     filename_dbl = trim(filename)//".DBL"
@@ -227,7 +246,10 @@ contains
        IF (error_flag .ne. no_error) return
 
        ! sanity check on the filename
-       IF (trim(L2BC_Headers%FH%File_Name) .ne. trim(filename)) THEN
+       call Split_path_and_filename(path_and_filename=filename,&
+                                    path=l2b_file_path,&
+                                    filename=l2b_file_bare_name)
+       IF (trim(L2BC_Headers%FH%File_Name) .ne. trim(l2b_file_bare_name)) THEN
           call logmsg(log_warn,"Warning in ReadL2BCfile: "//&
                trim(L2BC_string)//" filename "//&
                "differs from the name specified in the Fixed Header."//&
@@ -240,9 +262,15 @@ contains
     ! needs to be called for every BRC present in a set of HDR/DBL files
     call ReadL2BCfile_DBL(L2BC_Headers, filename_dbl, L2C_flag_local, &
          error_flag, &
-         L2BC, Which_DSR, &
-         ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
-         ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
+         L2BC, &
+         ReadAll, ReadHeaders, &
+         ReadMeasMap, ReadMieGrouping, ReadRayleighGrouping, &
+         ReadMieGeoloc, ReadRayleighGeoloc, &
+         ReadAMDPCD, ReadMeasPCD, ReadMieWindPCD, ReadRayleighWindPCD, &
+         ReadMieWind, ReadRayleighWind,&
+         ReadMieWindProfile, ReadRayleighWindProfile, &
+         ReadMieAssimPCD, ReadRayleighAssimPCD, &
+         ReadMieVecWind, ReadRaylVecWind)
     IF (error_flag .ne. no_error) return
 
     return
@@ -250,12 +278,12 @@ contains
   end subroutine ReadL2BCfile
     !  #]
   subroutine ReadL2BCfile_HDR(L2BC_Headers, filename_hdr, L2C_flag, error_flag)
-    !  #[
+    !  #[ read all XML values
 
     type(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers
-    character(len=*),    intent(in)    :: filename_hdr
-    logical,             intent(in)    :: L2C_flag
-    integer,             intent(out)   :: error_flag
+    character(len=*),        intent(in)    :: filename_hdr
+    logical,                 intent(in)    :: L2C_flag
+    integer,                 intent(out)   :: error_flag
 
     ! local variables
     character(len=256)           :: path
@@ -296,6 +324,7 @@ contains
     END IF
 
     ! check whether this namespace is really present in the input file
+    xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
        call logmsg(log_error,"ERROR in ReadL2BCfile_HDR: "//&
@@ -304,6 +333,7 @@ contains
        return
     end if
 
+    ! check whether this namespace is what we expect
     if (trim(xml_namespace_L2BC) .ne. trim(xml_namespace_uri)) then
        call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
             "expected an xmlns attribute with content: "//&
@@ -319,7 +349,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the FH datastructure")
+    call logmsg(log_debug,"copying items to the FH datastructure")
     IF (.not. associated(L2BC_Headers%FH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
             "L2BC_Headers%FH seems not associated ! "//&
@@ -334,7 +364,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the MPH datastructure")
+    call logmsg(log_debug,"copying items to the MPH datastructure")
 
     IF (.not. associated(L2BC_Headers%MPH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -349,7 +379,7 @@ contains
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    call logmsg(log_info,"copying items to the SPH datastructure")
+    call logmsg(log_debug,"copying items to the L2BC SPH datastructure")
 
     IF (.not. associated(L2BC_Headers%SPH)) THEN
        call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
@@ -366,7 +396,7 @@ contains
     ! done                         
     !------------------------------
 
-    call logmsg(log_debug,"deallocating xml items")
+    call logmsg(log_debug,"deallocating xml tree")
 
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
@@ -379,102 +409,189 @@ contains
   end subroutine ReadL2BCfile_HDR
     !  #]
   subroutine ReadL2BCfile_DBL(L2BC_Headers, filename_dbl, L2C_flag, &
-       error_flag, L2BC, Which_DSR, &
-       ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
-       ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
-    !  #[
-    TYPE(L2BC_HDR_DataType),intent(inout):: L2BC_Headers
-    character(len=*),      intent(in)    :: filename_dbl
-    logical,               intent(in)    :: L2C_flag
-    integer,               intent(out)   :: error_flag
-    TYPE(L2BC_BRC_DataType), optional, intent(inout) :: L2BC
-    integer,     optional, intent(in)    :: Which_DSR
-    logical,     optional, intent(in)    :: ReadAll     ! headers and datasets
-    logical,     optional, intent(in)    :: ReadHeaders
-    logical,     optional, intent(in)    :: ReadGeoloc
-    logical,     optional, intent(in)    :: ReadPCD
-    logical,     optional, intent(in)    :: ReadMie
-    logical,     optional, intent(in)    :: ReadRayleigh
-    logical,     optional, intent(in)    :: ReadAssimPCD    ! L2C only
-    logical,     optional, intent(in)    :: ReadMieVecWind  ! L2C only
-    logical,     optional, intent(in)    :: ReadRaylVecWind ! L2C only
+       error_flag, L2BC, &
+       ReadAll, ReadHeaders, &
+       ReadMeasMap, ReadMieGrouping, ReadRayleighGrouping, &
+       ReadMieGeoloc, ReadRayleighGeoloc, &
+       ReadAMDPCD, ReadMeasPCD, ReadMieWindPCD, ReadRayleighWindPCD, &
+       ReadMieWind, ReadRayleighWind,&
+       ReadMieWindProfile, ReadRayleighWindProfile, &
+       ReadMieAssimPCD, ReadRayleighAssimPCD, &
+       ReadMieVecWind, ReadRaylVecWind)
+    !  #[ read all SVT and binary values
+
+    TYPE(L2BC_HDR_DataType), &
+                       intent(inout) :: L2BC_Headers
+    character(len=*),  intent(in)    :: filename_dbl
+    logical,           intent(in)    :: L2C_flag
+    integer,           intent(out)   :: error_flag
+    TYPE(L2BC_BRC_DataType), &
+             optional, intent(inout) :: L2BC
+    logical, optional, intent(in)    :: ReadAll     ! headers and datasets
+    logical, optional, intent(in)    :: ReadHeaders
+    logical, optional, intent(in)    :: ReadMeasMap
+    logical, optional, intent(in)    :: ReadMieGrouping
+    logical, optional, intent(in)    :: ReadRayleighGrouping
+    logical, optional, intent(in)    :: ReadMieGeoloc
+    logical, optional, intent(in)    :: ReadRayleighGeoloc
+    logical, optional, intent(in)    :: ReadAMDPCD
+    logical, optional, intent(in)    :: ReadMeasPCD
+    logical, optional, intent(in)    :: ReadMieWindPCD
+    logical, optional, intent(in)    :: ReadRayleighWindPCD
+    logical, optional, intent(in)    :: ReadMieWind
+    logical, optional, intent(in)    :: ReadRayleighWind
+    logical, optional, intent(in)    :: ReadMieWindProfile
+    logical, optional, intent(in)    :: ReadRayleighWindProfile
+    logical, optional, intent(in)    :: ReadMieAssimPCD      ! L2C only
+    logical, optional, intent(in)    :: ReadRayleighAssimPCD ! L2C only
+    logical, optional, intent(in)    :: ReadMieVecWind       ! L2C only
+    logical, optional, intent(in)    :: ReadRaylVecWind      ! L2C only
 
     ! local variables
-    integer            :: fileunit, AllocStatus
-    integer            :: DataSetRecord_to_read
-    integer            :: nbytes_expected
-    integer(IntAuc)    :: N_Obs_Mie
-    integer(IntAuc)    :: N_Obs_Rayleigh
-    integer(IntAuc)    :: N_meas
-    integer            :: pos_start, pos_end
+    integer :: fileunit, AllocStatus, i
+    integer :: nbytes_expected
+    integer :: NumMeasurements, NumMieGroups, NumRayleighGroups
+    integer :: NumMieWindResults, NumRayleighWindResults
+    integer :: NumMieProfiles, NumRayleighProfiles, NumAMDprofiles
+    integer :: pos_start, pos_end
+    integer(IntAus) :: tmp_IntAus
+    integer(IntAul) :: tmp_IntAul
     character(len=3)   :: L2BC_string
-    character(len=25)  :: dsr_txt
+    character(len=30)  :: dsr_txt
 
     ! switches to copy the optional input switches to
-    logical            :: do_ReadHeaders
-    logical            :: do_ReadGeoloc
-    logical            :: do_ReadPCD
-    logical            :: do_ReadMie
-    logical            :: do_ReadRayleigh
+    logical :: do_ReadHeaders
+    logical :: do_ReadMeasMap
+    logical :: do_ReadMieGrouping
+    logical :: do_ReadRayleighGrouping
+    logical :: do_ReadMieGeoloc
+    logical :: do_ReadRayleighGeoloc
+    logical :: do_ReadAMDPCD
+    logical :: do_ReadMeasPCD
+    logical :: do_ReadMieWindPCD
+    logical :: do_ReadRayleighWindPCD
+    logical :: do_ReadMieWind
+    logical :: do_ReadRayleighWind
+    logical :: do_ReadMieWindProfile
+    logical :: do_ReadRayleighWindProfile
 
-    logical            :: do_ReadAssimPCD    ! L2C only
-    logical            :: do_ReadMieVecWind  ! L2C only
-    logical            :: do_ReadRaylVecWind ! L2C only
+    logical :: do_ReadMieAssimPCD      ! L2C only
+    logical :: do_ReadRayleighAssimPCD ! L2C only
+    logical :: do_ReadMieVecWind       ! L2C only
+    logical :: do_ReadRaylVecWind      ! L2C only
     
-    ! the current binary dataset definition that has been implemented
-    ! is the version described in L2BC_iodd version 1.3, dd. 20070223
-
     ! init
     error_flag = no_error
     L2BC_string=set_L2BC_string(L2C_flag)
+    NumMeasurements = 0
+    NumMieGroups = 0
+    NumRayleighGroups = 0
+    NumMieWindResults = 0
+    NumRayleighWindResults = 0
+    NumMieProfiles = 0
+    NumRayleighProfiles = 0
+    NumAMDprofiles = 0
 
     IF (.not. module_is_initialised) THEN
-       call logmsg(log_error,"ERROR in ReadL2BCfile_DBL(): "//&
+       call logmsg(log_error,"ERROR in ReadL2BCfile_DBL: "//&
             "the ReadL2BCdata module should be initialised before use !")
        error_flag = error_programming
        return
     END IF
 
-    DataSetRecord_to_read = 1 ! by default just read the 1st dataset
-    IF (present(Which_DSR)) THEN
-       DataSetRecord_to_read = Which_DSR
-    END IF
-
-    do_ReadHeaders  = .false.
-    do_ReadGeoloc   = .false.
-    do_ReadPCD      = .false.
-    do_ReadMie      = .false.
-    do_ReadRayleigh = .false.
-    do_ReadAssimPCD    = .false. ! L2C only
-    do_ReadMieVecWind  = .false. ! L2C only
-    do_ReadRaylVecWind = .false. ! L2C only
+    do_ReadHeaders             = .false.
+    do_ReadMeasMap             = .false.
+    do_ReadMieGrouping         = .false.
+    do_ReadRayleighGrouping    = .false.
+    do_ReadMieGeoloc           = .false.
+    do_ReadRayleighGeoloc      = .false.
+    do_ReadAMDPCD              = .false.
+    do_ReadMeasPCD             = .false.
+    do_ReadMieWindPCD          = .false.
+    do_ReadRayleighWindPCD     = .false.
+    do_ReadMieWind             = .false.
+    do_ReadRayleighWind        = .false.
+    do_ReadMieWindProfile      = .false.
+    do_ReadRayleighWindProfile = .false.
+    do_ReadMieAssimPCD         = .false. ! L2C only
+    do_ReadRayleighAssimPCD    = .false. ! L2C only
+    do_ReadMieVecWind          = .false. ! L2C only
+    do_ReadRaylVecWind         = .false. ! L2C only
 
     IF (present(ReadAll)) THEN
-       do_ReadHeaders  = .true.
-       do_ReadGeoloc   = .true.
-       do_ReadPCD      = .true.
-       do_ReadMie      = .true.
-       do_ReadRayleigh = .true.
+       do_ReadHeaders             = .true.
+       do_ReadMeasMap             = .true.
+       do_ReadMieGrouping         = .true.
+       do_ReadRayleighGrouping    = .true.
+       do_ReadMieGeoloc           = .true.
+       do_ReadRayleighGeoloc      = .true.
+       do_ReadAMDPCD              = .true.
+       do_ReadMeasPCD             = .true.
+       do_ReadMieWindPCD          = .true.
+       do_ReadRayleighWindPCD     = .true.
+       do_ReadMieWind             = .true.
+       do_ReadRayleighWind        = .true.
+       do_ReadMieWindProfile      = .true.
+       do_ReadRayleighWindProfile = .true.
        IF (L2C_flag) THEN
-          do_ReadAssimPCD    = .true. ! L2C only
-          do_ReadMieVecWind  = .true. ! L2C only
-          do_ReadRaylVecWind = .true. ! L2C only
+          do_ReadMieAssimPCD      = .true. ! L2C only
+          do_ReadRayleighAssimPCD = .true. ! L2C only
+          do_ReadMieVecWind       = .true. ! L2C only
+          do_ReadRaylVecWind      = .true. ! L2C only
        END IF
     END IF
 
-    IF (present(ReadHeaders )) do_ReadHeaders  = ReadHeaders
-    IF (present(ReadGeoloc  )) do_ReadGeoloc   = ReadGeoloc
-    IF (present(ReadPCD     )) do_ReadPCD      = ReadPCD
-    IF (present(ReadMie     )) do_ReadMie      = ReadMie
-    IF (present(ReadRayleigh)) do_ReadRayleigh = ReadRayleigh
+    IF (present(ReadHeaders)) &
+         do_ReadHeaders  = ReadHeaders
+    IF (present(ReadMeasMap)) &
+         do_ReadMeasMap   = ReadMeasMap
+    IF (present(ReadMieGrouping)) &
+         do_ReadMieGrouping =ReadMieGrouping
+    IF (present(ReadRayleighGrouping)) &
+         do_ReadRayleighGrouping = ReadRayleighGrouping
+    IF (present(ReadMieGeoloc)) &
+         do_ReadMieGeoloc   = ReadMieGeoloc
+    IF (present(ReadRayleighGeoloc)) &
+         do_ReadRayleighGeoloc   = ReadRayleighGeoloc
+    IF (present(ReadAMDPCD)) &
+         do_ReadAMDPCD   = ReadAMDPCD
+    IF (present(ReadMeasPCD)) &
+         do_ReadMeasPCD  = ReadMeasPCD
+    IF (present(ReadMieWindPCD)) &
+         do_ReadMieWindPCD  = ReadMieWindPCD
+    IF (present(ReadRayleighWindPCD)) &
+         do_ReadRayleighWindPCD  = ReadRayleighWindPCD
+    IF (present(ReadMieWind)) &
+         do_ReadMieWind = ReadMieWind
+    IF (present(ReadRayleighWind)) &
+         do_ReadRayleighWind = ReadRayleighWind
+    IF (present(ReadMieWindProfile)) &
+         do_ReadMieWindProfile = ReadMieWindProfile
+    IF (present(ReadRayleighWindProfile)) &
+         do_ReadRayleighWindProfile = ReadRayleighWindProfile
 
-    IF (present(ReadAssimPCD)) THEN
+    IF (present(ReadMieAssimPCD)) THEN
        IF (L2C_flag) THEN
-          do_ReadAssimPCD    = ReadAssimPCD
+          do_ReadMieAssimPCD = ReadMieAssimPCD
        ELSE
-          IF (ReadAssimPCD) THEN
+          IF (ReadMieAssimPCD) THEN
              call logmsg(log_error,"ERROR in ReadL2BCfile_DBL: "//&
-                  "ReadAssimPCD flag is present but L2C_flag is false.  "//&
+                  "ReadMieAssimPCD flag is present but L2C_flag is false.  "//&
+                  "This is not allowed since this is a L2C dataset !!!")
+             error_flag = error_programming
+             goto 999
+          END IF
+       END IF
+    END IF
+
+    IF (present(ReadRayleighAssimPCD)) THEN
+       IF (L2C_flag) THEN
+          do_ReadRayleighAssimPCD = ReadRayleighAssimPCD
+       ELSE
+          IF (ReadRayleighAssimPCD) THEN
+             call logmsg(log_error,"ERROR in ReadL2BCfile_DBL: "//&
+                  "ReadRayleighAssimPCD flag is present but L2C_flag "//&
+                  "is false.  "//&
                   "This is not allowed since this is a L2C dataset !!!")
              error_flag = error_programming
              goto 999
@@ -511,29 +628,49 @@ contains
     END IF
 
     ! if nothing was selected to be read, just read everything
-    IF ( .not. do_ReadHeaders     .and. &
-         .not. do_ReadGeoloc      .and. &
-         .not. do_ReadPCD         .and. &
-         .not. do_ReadMie         .and. &
-         .not. do_ReadRayleigh    .and. &
-         .not. do_ReadAssimPCD    .and. &
-         .not. do_ReadMieVecWind  .and. &
-         .not. do_ReadRaylVecWind        ) THEN
-       do_ReadHeaders  = .true.
-       do_ReadGeoloc   = .true.
-       do_ReadPCD      = .true.
-       do_ReadMie      = .true.
-       do_ReadRayleigh = .true.
+    IF ( .not. do_ReadHeaders             .and. &
+         .not. do_ReadMeasMap             .and. &
+         .not. do_ReadMieGrouping         .and. &
+         .not. do_ReadRayleighGrouping    .and. &
+         .not. do_ReadMieGeoloc           .and. &
+         .not. do_ReadRayleighGeoloc      .and. &
+         .not. do_ReadAMDPCD              .and. &
+         .not. do_ReadMeasPCD             .and. &
+         .not. do_ReadMieWindPCD          .and. &
+         .not. do_ReadRayleighWindPCD     .and. &
+         .not. do_ReadMieWind             .and. &
+         .not. do_ReadRayleighWind        .and. &
+         .not. do_ReadMieWindProfile      .and. &
+         .not. do_ReadRayleighWindProfile .and. &
+         .not. do_ReadMieAssimPCD         .and. &
+         .not. do_ReadRayleighAssimPCD    .and. &
+         .not. do_ReadMieVecWind          .and. &
+         .not. do_ReadRaylVecWind               ) THEN
+       do_ReadHeaders             = .true.
+       do_ReadMeasMap             = .true.
+       do_ReadMieGrouping         = .true.
+       do_ReadRayleighGrouping    = .true.
+       do_ReadMieGeoloc           = .true.
+       do_ReadRayleighGeoloc      = .true.
+       do_ReadAMDPCD              = .true.
+       do_ReadMeasPCD             = .true.
+       do_ReadMieWindPCD          = .true.
+       do_ReadRayleighWindPCD     = .true.
+       do_ReadMieWind             = .true.
+       do_ReadRayleighWind        = .true.
+       do_ReadMieWindProfile      = .true.
+       do_ReadRayleighWindProfile = .true.
        IF (L2C_flag) THEN
-          do_ReadAssimPCD    = .true. ! L2C only
-          do_ReadMieVecWind  = .true. ! L2C only
-          do_ReadRaylVecWind = .true. ! L2C only
+          do_ReadMieAssimPCD      = .true. ! L2C only
+          do_ReadRayleighAssimPCD = .true. ! L2C only
+          do_ReadMieVecWind       = .true. ! L2C only
+          do_ReadRaylVecWind      = .true. ! L2C only
        END IF
     END IF
 
-    write(dsr_txt,*,err=998) DataSetRecord_to_read
-    call logmsg(log_info,"Reading DSR #"//trim(adjustl(dsr_txt))//&
-         " from "//L2BC_string//" binary file: "//trim(filename_dbl))
+    !------------------------------
+    ! open the binaryfile
+    !------------------------------
 
     call OpenDirectBinaryFile(filename_dbl,"read",fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999
@@ -594,10 +731,22 @@ contains
        !  #]
     END IF ! do_ReadHeaders
 
-    IF ( do_ReadGeoloc .or. do_ReadPCD .or. do_ReadMie .or. &
-         do_ReadRayleigh .or. do_ReadAssimPCD .or. do_ReadMieVecWind .or. &
-         do_ReadRaylVecWind ) THEN
+    !------------------------------
+    ! read the binary data sets 
+    !------------------------------
+
+    ! some code/checks only applicable to the binary datasets
+    IF ( do_ReadMeasMap .or. &
+         do_ReadMieGrouping .or. do_ReadRayleighGrouping .or. &
+         do_ReadMieGeoloc .or. do_ReadRayleighGeoloc .or. &
+         do_ReadAMDPCD .or. do_ReadMeasPCD .or. &
+         do_ReadMieWindPCD .or. do_ReadRayleighWindPCD .or. &
+         do_ReadMieWind .or. do_ReadRayleighWind .or. &
+         do_ReadMieWindProfile .or. do_ReadRayleighWindProfile .or. &
+         do_ReadMieAssimPCD .or. do_ReadRayleighAssimPCD .or. &
+         do_ReadMieVecWind .or. do_ReadRaylVecWind ) THEN
        !  #[
+
        IF (.not. associated(L2BC_Headers%SPH)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
                "L2BC%SPH seems not associated ! "//&
@@ -607,14 +756,42 @@ contains
           return
        END IF
 
-       call Get_M_Meas(    L2BC_Headers%SPH, N_meas,         error_flag)
+       ! extract array dimensions needed for allocation of the L2B
+       ! datastructure, prior to reading the binary data
+
+       call Get_NumMeasurements(L2BC_Headers%SPH, tmp_IntAus, error_flag)
        IF (error_flag .ne. no_error) return
-       call Get_M_Mie(     L2BC_Headers%SPH, N_Obs_Mie,      error_flag)
-       IF (error_flag .ne. no_error) return 
-       call Get_M_Rayleigh(L2BC_Headers%SPH, N_Obs_Rayleigh, error_flag)
-       IF (error_flag .ne. no_error) return 
-       
-       ! check that L2BC data part is present
+       NumMeasurements = int(tmp_IntAus)
+
+       call Get_NumMieGroups(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumMieGroups = int(tmp_IntAus)
+
+       call Get_NumRayleighGroups(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumRayleighGroups = int(tmp_IntAus)
+
+       call Get_NumMieWindResults(L2BC_Headers%SPH, tmp_IntAul, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumMieWindResults = int(tmp_IntAul)
+
+       call Get_NumRayleighWindResults(L2BC_Headers%SPH,tmp_IntAul,error_flag)
+       IF (error_flag .ne. no_error) return
+       NumRayleighWindResults = int(tmp_IntAul)
+
+       call Get_NumMieProfiles(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumMieProfiles = int(tmp_IntAus)
+
+       call Get_NumRayleighProfiles(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumRayleighProfiles = int(tmp_IntAus)
+
+       call Get_NumAMDprofiles(L2BC_Headers%SPH, tmp_IntAus, error_flag)
+       IF (error_flag .ne. no_error) return
+       NumAMDprofiles = int(tmp_IntAus)
+
+       ! check that the optional L2BC data parameter is present
        IF (.not.(present(L2BC))) THEN
           call logmsg(log_error,"ERROR in ReadL2BCfile_DBL(): "//&
                "L2BC data argument is missing")
@@ -625,18 +802,22 @@ contains
       !  #]
     END IF
 
-    IF (do_ReadGeoloc) THEN
-       !  #[
-       IF (associated(L2BC%Geoloc_ADS)) THEN
+    ! read the 13 L2B datasets
+
+    IF (do_ReadMeasMap) THEN
+       !  #[ DS 1
+       call logmsg(log_debug,"start reading L2BC%Meas_Map_ADS(:)")
+
+       IF (associated(L2BC%Meas_Map_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
-               "the L2BC%Geoloc_ADS seems already allocated. "//&
+               "the L2BC%Meas_Map_ADS seems already allocated. "//&
                "It should not be allocated before trying to read it "//&
                "because this read routine tries to allocate it...")
           error_flag = error_programming
           return
        END IF
 
-       allocate(L2BC%Geoloc_ADS,stat=AllocStatus)
+       allocate(L2BC%Meas_Map_ADS(NumMeasurements),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -644,101 +825,55 @@ contains
           return
        ENDIF
        
-       call Init_L2B_Geoloc_ADS(L2BC%Geoloc_ADS, &
-            int(N_Obs_Mie,IntAs), int(N_Obs_Rayleigh,IntAs), &
-            int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
+       do i=1,NumMeasurements
+          call Init_L2B_Meas_Map_ADS(L2BC%Meas_Map_ADS(i))
+       end do
 
-       call seek_dataset(L2BC_Headers%SPH%Geolocation_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2B", "Geolocation_ADS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       if (NumMeasurements .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Meas_Map_DSD, 1, fileunit, &
+               "L2B", "Meas_Map_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       call logmsg(log_info,"reading L2BC%Geoloc_ADS dataset nr. "//&
-                   trim(adjustl(dsr_txt)))
+       do i=1,NumMeasurements
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Meas_Map_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
 
-       inquire(unit=fileunit,nextrec=pos_start)
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Meas_Map_ADS(fileunit,L2BC%Meas_Map_ADS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
 
-       call logmsg(log_debug,"ReadL2BCfile_DBL: calling Read_L2B_Geoloc_ADS")
-       call Read_L2B_Geoloc_ADS(fileunit,L2BC%Geoloc_ADS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
 
-       inquire(unit=fileunit,nextrec=pos_end)
+          nbytes_expected = Get_ByteSize_L2B_Meas_Map_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Meas_Map_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "Meas_Map_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
 
-       nbytes_expected     = GetByteSize_L2B_Geoloc_ADS(L2BC%Geoloc_ADS,&
-                                                 N_Obs_Mie, N_Obs_Rayleigh)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Geolocation_DSD,&
-                                  pos_start, pos_end, nbytes_expected, &
-                                  "L2B", "Geolocation_ADS", error_flag)
-       if (error_flag .ne. no_error) goto 999
-
-       call logmsg(log_info,"done reading L2BC%Geoloc_ADS")
+       call logmsg(log_info,"done reading L2BC%Meas_Map_ADS(:)")
        !  #]
-    END IF ! do_ReadGeoloc
+    END IF ! do_ReadMeasMap
 
-    IF (do_ReadPCD) THEN
-       !  #[
-       IF (associated(L2BC%PCD_ADS)) THEN
+    IF (do_ReadMieGrouping) THEN
+       !  #[ DS 2
+       call logmsg(log_debug,"start reading L2BC%Mie_Grouping_ADS(:)")
+
+       IF (associated(L2BC%Mie_Grouping_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
-               "the L2BC%PCD_ADS seems already allocated. "//&
+               "the L2BC%Mie_Grouping_ADS seems already allocated. "//&
                "It should not be allocated before trying to read it "//&
                "because this read routine tries to allocate it...")
           error_flag = error_programming
           return
        END IF
 
-       allocate(L2BC%PCD_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          call logmsg(log_error,"Allocation failure in subroutine "//&
-               "ReadL2BCfile_DBL...")
-          error_flag = error_allocate
-          return
-       ENDIF
-
-       call Init_L2B_PCD_ADS(L2BC%PCD_ADS, int(N_meas,IntAs), &
-            int(N_Obs_Mie,IntAs), int(N_Obs_Rayleigh,IntAs), &
-            int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call seek_dataset(L2BC_Headers%SPH%PCD_DSD, DataSetRecord_to_read, &
-                         fileunit, "L2B", "PCD_ADS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call logmsg(log_info,"reading L2BC%PCD_ADS dataset nr. "//&
-                   trim(adjustl(dsr_txt)))
-
-       inquire(unit=fileunit,nextrec=pos_start)
-
-       call Read_L2B_PCD_ADS(fileunit,L2BC%PCD_ADS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       inquire(unit=fileunit,nextrec=pos_end)
-
-       nbytes_expected     = GetByteSize_L2B_PCD_ADS(L2BC%PCD_ADS,&
-                                 N_Meas_to_write         = N_Meas,&
-                                 N_Obs_Mie_to_write      = N_Obs_Mie, &
-                                 N_Obs_Rayleigh_to_write = N_Obs_Rayleigh)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%PCD_DSD,&
-                                  pos_start, pos_end, nbytes_expected, &
-                                  "L2B", "PCD_ADS", error_flag)
-       if (error_flag .ne. no_error) goto 999
-
-       call logmsg(log_info,"done reading L2BC%PCD_ADS")
-       !  #]
-    END IF ! do_ReadPCD
-    
-    IF (do_ReadMie) THEN
-       !  #[
-       IF (associated(L2BC%Mie_MDS)) THEN
-          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
-               "the L2BC%Mie_MDS seems already allocated. "//&
-               "It should not be allocated before trying to read it "//&
-               "because this read routine tries to allocate it...")
-          error_flag = error_programming
-          return
-       END IF
-
-       allocate(L2BC%Mie_MDS,stat=AllocStatus)
+       allocate(L2BC%Mie_Grouping_ADS(NumMieGroups),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -746,49 +881,56 @@ contains
           return
        ENDIF
        
-       call Init_L2B_Mie_MDS(L2BC%Mie_MDS, int(N_meas,IntAs), &
-            int(N_Obs_Mie,IntAs), int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-    
-       call seek_dataset(L2BC_Headers%SPH%Mie_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2B", "Mie_MDS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       do i=1,NumMieGroups
+          call Init_L2B_Grouping_ADS(L2BC%Mie_Grouping_ADS(i))
+       end do
 
-       
-       call logmsg(log_info,"reading L2BC%Mie_MDS dataset nr. "//&
-                   trim(adjustl(dsr_txt)))
+       if (NumMieGroups .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Grouping_DSD, 1, fileunit, &
+               "L2B", "Mie_Grouping_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       inquire(unit=fileunit,nextrec=pos_start)
+       do i=1,NumMieGroups
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Mie_Grouping_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
 
-       call Read_L2B_Mie_MDS(fileunit,L2BC%Mie_MDS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Grouping_ADS(fileunit,L2BC%Mie_Grouping_ADS(i),&
+                                     error_flag)
+          IF (error_flag .ne. no_error) goto 999
 
-       inquire(unit=fileunit,nextrec=pos_end)
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
 
-       nbytes_expected     = Get_ByteSize_L2B_Mie_MDS(L2BC%Mie_MDS,&
-                                                      N_Meas, N_Obs_Mie)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_DSD,&
-                                  pos_start, pos_end, nbytes_expected, &
-                                  "L2B", "Mie_MDS", error_flag)
-       if (error_flag .ne. no_error) goto 999
+          nbytes_expected = Get_ByteSize_L2B_Grouping_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Grouping_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "Mie_Grouping_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
 
-       call logmsg(log_info,"done reading L2BC%Mie_MDS")
+       call logmsg(log_info,"done reading L2BC%Mie_Grouping_ADS(:)")
        !  #]
-    END IF ! do_ReadMie
-    
-    IF (do_ReadRayleigh) THEN
-       !  #[
-       IF (associated(L2BC%Rayleigh_MDS)) THEN
+    END IF ! do_ReadMieGrouping
+
+    IF (do_ReadRayleighGrouping) THEN
+       !  #[ DS 3
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Grouping_ADS(:)")
+
+       IF (associated(L2BC%Rayleigh_Grouping_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
-               "the L2BC%Rayleigh_MDS seems already allocated. "//&
+               "the L2BC%Rayleigh_Grouping_ADS seems already allocated. "//&
                "It should not be allocated before trying to read it "//&
                "because this read routine tries to allocate it...")
           error_flag = error_programming
           return
        END IF
 
-       allocate(L2BC%Rayleigh_MDS,stat=AllocStatus)
+       allocate(L2BC%Rayleigh_Grouping_ADS(NumRayleighGroups),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -796,49 +938,57 @@ contains
           return
        ENDIF
        
-       call Init_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS, int(N_meas,IntAs), &
-            int(N_Obs_Rayleigh,IntAs), int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-    
-       call seek_dataset(L2BC_Headers%SPH%Rayleigh_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2B", "Rayleigh_MDS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       do i=1,NumRayleighGroups
+          call Init_L2B_Grouping_ADS(L2BC%Rayleigh_Grouping_ADS(i))
+       end do
 
-       call logmsg(log_info,"reading L2BC%Rayleigh_MDS dataset nr. "//&
-                   trim(adjustl(dsr_txt)))
+       if (NumRayleighGroups .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Grouping_DSD, 1, &
+               fileunit, "L2B", "Rayleigh_Grouping_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       inquire(unit=fileunit,nextrec=pos_start)
+       do i=1,NumRayleighGroups
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Rayleigh_Grouping_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
 
-       call Read_L2B_Rayleigh_MDS(fileunit,L2BC%Rayleigh_MDS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Grouping_ADS(fileunit,L2BC%Rayleigh_Grouping_ADS(i),&
+                                     error_flag)
+          IF (error_flag .ne. no_error) goto 999
 
-       inquire(unit=fileunit,nextrec=pos_end)
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
 
-       nbytes_expected     = Get_ByteSize_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS,&
-                                                       N_Meas, N_Obs_Rayleigh)
+          nbytes_expected = Get_ByteSize_L2B_Grouping_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Grouping_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "Rayleigh_Grouping_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
 
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_DSD,&
-                                  pos_start, pos_end, nbytes_expected, &
-                                  "L2B", "Rayleigh_MDS", error_flag)
-       if (error_flag .ne. no_error) goto 999
-
-       call logmsg(log_info,"done reading L2BC%Rayleigh_MDS")
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Grouping_ADS(:)")
        !  #]
-    END IF ! do_ReadRayleigh
+    END IF ! do_ReadRayleighGrouping
 
-    IF (do_ReadAssimPCD) THEN
-       !  #[
-       IF (associated(L2BC%Assim_PCD_ADS)) THEN
+    IF (do_ReadMieGeoloc) THEN
+       !  #[ DS 4
+       call logmsg(log_debug,"start reading L2BC%Mie_Geoloc_ADS(:)")
+
+       IF (associated(L2BC%Mie_Geoloc_ADS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
-               "the L2BC%Assim_PCD_ADS seems already allocated. "//&
+               "the L2BC%Mie_Geoloc_ADS seems already allocated. "//&
                "It should not be allocated before trying to read it "//&
                "because this read routine tries to allocate it...")
           error_flag = error_programming
           return
        END IF
 
-       allocate(L2BC%Assim_PCD_ADS,stat=AllocStatus)
+       allocate(L2BC%Mie_Geoloc_ADS(NumMieWindResults),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -846,40 +996,682 @@ contains
           return
        ENDIF
        
-       call Init_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS, int(N_meas,IntAs), &
-            int(N_Obs_Mie,IntAs), int(N_Obs_Rayleigh,IntAs), &
-            int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-    
-       call seek_dataset(L2BC_Headers%SPH%Assim_PCD_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2C", "Assim_PCD_ADS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       do i=1,NumMieWindResults
+          call Init_L2B_Geoloc_ADS(L2BC%Mie_Geoloc_ADS(i))
+       end do
+       if (NumMieWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Geolocation_DSD, 1, fileunit, &
+               "L2B", "Mie_Geolocation_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       call logmsg(log_info,"reading L2BC%Assim_PCD_ADS dataset nr. "//&
+       do i=1,NumMieWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Mie_Geoloc_ADS dataset nr. "//&
+               trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Geoloc_ADS(fileunit,L2BC%Mie_Geoloc_ADS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2B_Geoloc_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Geolocation_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "Mie_Geolocation_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Mie_Geoloc_ADS(:)")
+       !  #]
+    END IF ! do_ReadMieGeoloc
+
+    IF (do_ReadRayleighGeoloc) THEN
+       !  #[ DS 5
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Geoloc_ADS(:)")
+
+       IF (associated(L2BC%Rayleigh_Geoloc_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Rayleigh_Geoloc_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Rayleigh_Geoloc_ADS(NumRayleighWindResults),&
+            stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumRayleighWindResults
+          call Init_L2B_Geoloc_ADS(L2BC%Rayleigh_Geoloc_ADS(i))
+       end do
+
+       if (NumRayleighWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Geolocation_DSD, &
+               1, fileunit, &
+               "L2B", "Rayleigh_Geolocation_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumRayleighWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+               "reading L2BC%Rayleigh_Geoloc_ADS dataset nr. "//&
+               trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Geoloc_ADS(fileunit,L2BC%Rayleigh_Geoloc_ADS(i),&
+                                   error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2B_Geoloc_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Geolocation_DSD,&
+                                pos_start, pos_end, nbytes_expected, &
+                                "L2B", "Rayleigh_Geolocation_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Geoloc_ADS(:)")
+       !  #]
+    END IF ! do_ReadRayleighGeoloc
+
+    IF (do_ReadAMDPCD) THEN
+       !  #[ DS 6
+       call logmsg(log_debug,"start reading L2BC%AMD_PCD_ADS(:)")
+
+       IF (associated(L2BC%AMD_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%AMD_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%AMD_PCD_ADS(NumAMDprofiles),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+
+       do i=1,NumAMDprofiles
+          call Init_L2B_AMD_PCD_ADS(L2BC%AMD_PCD_ADS(i))
+       end do
+
+       if (NumAMDprofiles .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%AMD_PCD_DSD, 1, &
+               fileunit, "L2B", "AMD_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumAMDprofiles
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%AMD_PCD_ADS dataset nr. "//&
+               trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_AMD_PCD_ADS(fileunit,L2BC%AMD_PCD_ADS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2B_AMD_PCD_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%AMD_PCD_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "AMD_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%AMD_PCD_ADS(:)")
+       !  #]
+    END IF ! do_ReadAMDPCD
+    
+    IF (do_ReadMeasPCD) THEN
+       !  #[ DS 7
+       call logmsg(log_debug,"start reading L2BC%Meas_PCD_ADS(:)")
+
+       IF (associated(L2BC%Meas_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Meas_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Meas_PCD_ADS(NumMeasurements),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+
+       do i=1,NumMeasurements
+          call Init_L2B_Meas_PCD_ADS(L2BC%Meas_PCD_ADS(i))
+       end do
+
+       if (NumMeasurements .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Meas_PCD_DSD, 1, &
+               fileunit, "L2B", "Meas_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumMeasurements
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Meas_PCD_ADS dataset nr. "//&
+               trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Meas_PCD_ADS(fileunit,L2BC%Meas_PCD_ADS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2B_Meas_PCD_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Meas_PCD_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2B", "Meas_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Meas_PCD_ADS(:)")
+       !  #]
+    END IF ! do_ReadMeasPCD
+    
+    IF (do_ReadMieWindPCD) THEN
+       !  #[ DS 8
+       call logmsg(log_debug,"start reading L2BC%Mie_Wind_PCD_ADS")
+
+       IF (associated(L2BC%Mie_Wind_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Mie_Wind_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Mie_Wind_PCD_ADS(NumMieWindResults),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+
+       do i=1,NumMieWindResults
+          call Init_L2B_Mie_Wind_PCD_ADS(L2BC%Mie_Wind_PCD_ADS(i))
+       end do
+
+       if (NumMieWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Wind_PCD_DSD, 1, &
+               fileunit, "L2B", "Mie_Wind_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumMieWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Mie_Wind_PCD_ADS dataset nr. "//&
                    trim(adjustl(dsr_txt)))
 
-       inquire(unit=fileunit,nextrec=pos_start)
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
 
-       call Read_L2C_AssimPCD_ADS(fileunit,L2BC%Assim_PCD_ADS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       inquire(unit=fileunit,nextrec=pos_end)
-
-       nbytes_expected     = GetByteSize_L2C_AssimPCD_ADS(&
-                                L2BC%Assim_PCD_ADS,&
-                                N_Obs_Mie, N_Obs_Rayleigh)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Assim_PCD_DSD,&
+          call Read_L2B_Mie_Wind_PCD_ADS(fileunit,L2BC%Mie_Wind_PCD_ADS(i),&
+                                         error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2B_MieWind_PCD_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Wind_PCD_DSD,&
                                   pos_start, pos_end, nbytes_expected, &
-                                  "L2C", "Assim_PCD_ADS", error_flag)
-       if (error_flag .ne. no_error) goto 999
+                                  "L2B", "Mie_Wind_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
 
-       call logmsg(log_info,"done reading L2BC%Assim_PCD_ADS")
+       call logmsg(log_info,"done reading L2BC%Mie_Wind_PCD_ADS")
        !  #]
-    END IF ! do_ReadAssimPCD
+    END IF ! do_ReadMieWindPCD
+    
+    IF (do_ReadRayleighWindPCD) THEN
+       !  #[ DS 9
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_PCD_ADS")
+
+       IF (associated(L2BC%Rayleigh_Wind_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Rayleigh_Wind_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Rayleigh_Wind_PCD_ADS(NumRayleighWindResults),&
+                stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+
+       do i=1,NumRayleighWindResults
+          call Init_L2B_Rayleigh_Wind_PCD_ADS(L2BC%Rayleigh_Wind_PCD_ADS(i))
+       end do
+
+       if (NumRayleighWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Wind_PCD_DSD, 1, &
+               fileunit, "L2B", "Rayleigh_Wind_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumRayleighWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+
+          call Read_L2B_Rayleigh_Wind_PCD_ADS(fileunit,&
+                    L2BC%Rayleigh_Wind_PCD_ADS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2BRaylWind_PCDADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Wind_PCD_DSD,&
+                                  pos_start, pos_end, nbytes_expected, &
+                                  "L2B", "Rayleigh_Wind_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Wind_PCD_ADS")
+       !  #]
+    END IF ! do_ReadRayleighWindPCD
+    
+    IF (do_ReadMieWind) THEN
+       !  #[ DS 10
+       call logmsg(log_debug,"start reading L2BC%Mie_Wind_MDS")
+
+       IF (associated(L2BC%Mie_Wind_MDS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Mie_Wind_MDS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Mie_Wind_MDS(NumMieWindResults),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumMieWindResults
+          call Init_L2B_Mie_MDS(L2BC%Mie_Wind_MDS(i))
+       end do
+    
+       if (NumMieWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Wind_DSD, 1, fileunit, &
+               "L2B", "Mie_Wind_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumMieWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Mie_Wind_MDS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Mie_MDS(fileunit,L2BC%Mie_Wind_MDS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+ 
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+
+          nbytes_expected = Get_ByteSize_L2B_Mie_MDS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Wind_DSD,&
+                                  pos_start, pos_end, nbytes_expected, &
+                                  "L2B", "Mie_Wind_MDS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Mie_Wind_MDS")
+       !  #]
+    END IF ! do_ReadMieWind
+    
+    IF (do_ReadRayleighWind) THEN
+       !  #[ DS 11
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_MDS")
+
+       IF (associated(L2BC%Rayleigh_Wind_MDS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Rayleigh_Wind_MDS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Rayleigh_Wind_MDS(NumRayleighWindResults),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumRayleighWindResults
+          call Init_L2B_Rayleigh_MDS(L2BC%Rayleigh_Wind_MDS(i))
+       end do
+
+       if (NumRayleighWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Wind_DSD, 1, fileunit, &
+               "L2B", "Rayleigh_Wind_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumRayleighWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Rayleigh_Wind_MDS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Rayleigh_MDS(fileunit,&
+                                     L2BC%Rayleigh_Wind_MDS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = Get_ByteSize_L2B_Rayleigh_MDS()
+
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Wind_DSD,&
+                                  pos_start, pos_end, nbytes_expected, &
+                                  "L2B", "Rayleigh_Wind_MDS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Wind_MDS")
+       !  #]
+    END IF ! do_ReadRayleighWind
+
+    IF (do_ReadMieWindProfile) THEN
+       !  #[ DS 12
+       call logmsg(log_debug,"start reading L2BC%Mie_Wind_Profile_MDS")
+
+       IF (associated(L2BC%Mie_Wind_Profile_MDS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Mie_Wind_Profile_MDS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Mie_Wind_Profile_MDS(NumMieProfiles),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumMieProfiles
+          call Init_L2B_Wind_Profile_MDS(L2BC%Mie_Wind_Profile_MDS(i))
+       end do
+    
+       if (NumMieProfiles .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Profile_DSD, &
+               1, fileunit, &
+               "L2B", "Mie_Wind_Profile_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumMieProfiles
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Mie_Wind_Profile_MDS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Wind_Profile_MDS(fileunit,&
+                    L2BC%Mie_Wind_Profile_MDS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+ 
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+
+          nbytes_expected = GetByteSize_L2B_WindProfile_MDS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Profile_DSD,&
+                                  pos_start, pos_end, nbytes_expected, &
+                                  "L2B", "Mie_Wind_Profile_MDS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Mie_Wind_Profile_MDS")
+       !  #]
+    END IF ! do_ReadMieWindProfile
+    
+    IF (do_ReadRayleighWindProfile) THEN
+       !  #[ DS 13
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Wind_Profile_MDS")
+
+       IF (associated(L2BC%Rayleigh_Wind_Profile_MDS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Rayleigh_Wind_Profile_MDS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Rayleigh_Wind_Profile_MDS(NumRayleighProfiles),&
+                stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumRayleighProfiles
+          call Init_L2B_Wind_Profile_MDS(L2BC%Rayleigh_Wind_Profile_MDS(i))
+       end do
+    
+       if (NumRayleighProfiles .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Profile_DSD, &
+               1, fileunit, &
+               "L2B", "Rayleigh_Wind_Profile_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumRayleighProfiles
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2B_Wind_Profile_MDS(fileunit,&
+                    L2BC%Rayleigh_Wind_Profile_MDS(i),error_flag)
+          IF (error_flag .ne. no_error) goto 999
+ 
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+
+          nbytes_expected = GetByteSize_L2B_WindProfile_MDS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Profile_DSD,&
+                               pos_start, pos_end, nbytes_expected, &
+                               "L2B", "Rayleigh_Wind_Profile_MDS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Wind_Profile_MDS")
+       !  #]
+    END IF ! do_ReadRayleighWindProfile
+    
+    ! read the 4 L2C datasets
+
+    IF (do_ReadMieAssimPCD) THEN
+       !  #[ DS 14
+       call logmsg(log_debug,"start reading L2BC%Mie_Assim_PCD_ADS")
+
+       IF (associated(L2BC%Mie_Assim_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Mie_Assim_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Mie_Assim_PCD_ADS(NumMieWindResults),stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumMieWindResults
+          call Init_L2C_Mie_AssimPCD_ADS(L2BC%Mie_Assim_PCD_ADS(i))
+       end do
+    
+       if (NumMieWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_Assim_PCD_DSD, 1, fileunit, &
+               "L2C", "Mie_Assim_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumMieWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Mie_Assim_PCD_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2C_Mie_AssimPCD_ADS(fileunit,&
+                            L2BC%Mie_Assim_PCD_ADS(i), error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2C_Mie_AssPCD_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Assim_PCD_DSD,&
+                                     pos_start, pos_end, nbytes_expected, &
+                                     "L2C", "Mie_Assim_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Mie_Assim_PCD_ADS")
+       !  #]
+    END IF ! do_ReadMieAssimPCD
+
+    IF (do_ReadRayleighAssimPCD) THEN
+       !  #[ DS 15
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_Assim_PCD_ADS")
+
+       IF (associated(L2BC%Rayleigh_Assim_PCD_ADS)) THEN
+          call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
+               "the L2BC%Rayleigh_Assim_PCD_ADS seems already allocated. "//&
+               "It should not be allocated before trying to read it "//&
+               "because this read routine tries to allocate it...")
+          error_flag = error_programming
+          return
+       END IF
+
+       allocate(L2BC%Rayleigh_Assim_PCD_ADS(NumRayleighWindResults),&
+                stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "ReadL2BCfile_DBL...")
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumRayleighWindResults
+          call Init_L2C_Rayleigh_AssimPCD_ADS(L2BC%Rayleigh_Assim_PCD_ADS(i))
+       end do
+    
+       if (NumRayleighWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_Assim_PCD_DSD, &
+               1, fileunit, &
+               "L2C", "Rayleigh_Assim_PCD_ADS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
+
+       do i=1,NumRayleighWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,&
+                      "reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. "//&
+                      trim(adjustl(dsr_txt)))
+
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2C_Rayleigh_AssimPCD_ADS(fileunit,&
+                            L2BC%Rayleigh_Assim_PCD_ADS(i), error_flag)
+          IF (error_flag .ne. no_error) goto 999
+          
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = GetByteSize_L2C_RaylAssPCD_ADS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Assim_PCD_DSD,&
+                                  pos_start, pos_end, nbytes_expected, &
+                                  "L2C", "Rayleigh_Assim_PCD_ADS", error_flag)
+          if (error_flag .ne. no_error) goto 999
+       end do
+
+       call logmsg(log_info,"done reading L2BC%Rayleigh_Assim_PCD_ADS")
+       !  #]
+    END IF ! do_ReadMieAssimPCD
 
     IF (do_ReadMieVecWind) THEN
-       !  #[
+       !  #[ DS 16
+       call logmsg(log_debug,"start reading L2BC%Mie_VecWind_MDS")
+
        IF (associated(L2BC%Mie_VecWind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
                "the L2BC%Mie_VecWind_MDS seems already allocated. "//&
@@ -889,7 +1681,7 @@ contains
           return
        END IF
 
-       allocate(L2BC%Mie_VecWind_MDS,stat=AllocStatus)
+       allocate(L2BC%Mie_VecWind_MDS(NumMieWindResults),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -897,39 +1689,46 @@ contains
           return
        ENDIF
        
-       call Init_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS, int(N_meas,IntAs), &
-            int(N_Obs_Mie,IntAs), int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-    
+       do i=1,NumMieWindResults
+          call Init_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS(i))
+       end do
 
-       call seek_dataset(L2BC_Headers%SPH%Mie_VecWind_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2C", "Mie_VecWind_MDS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       if (NumMieWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Mie_VecWind_DSD, 1, fileunit, &
+               "L2C", "Mie_VecWind_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       call logmsg(log_info,"reading L2BC%Mie_VecWind_MDS dataset nr. "//&
-                   trim(adjustl(dsr_txt)))
+       do i=1,NumMieWindResults
+          write(dsr_txt,*,err=998) i
+          call logmsg(log_debug,"reading L2BC%Mie_VecWind_MDS dataset nr. "//&
+               trim(adjustl(dsr_txt)))
 
-       inquire(unit=fileunit,nextrec=pos_start)
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2C_MieVec_MDS(fileunit,L2BC%Mie_VecWind_MDS(i),&
+                                   error_flag)
+          IF (error_flag .ne. no_error) goto 999
 
-       call Read_L2C_MieVec_MDS(fileunit,L2BC%Mie_VecWind_MDS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       inquire(unit=fileunit,nextrec=pos_end)
-
-       nbytes_expected     = Get_ByteSize_L2C_MieVec_MDS(&
-                                       L2BC%Mie_VecWind_MDS, N_Obs_Mie)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_VecWind_DSD,&
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = Get_ByteSize_L2C_MieVec_MDS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_VecWind_DSD,&
                                   pos_start, pos_end, nbytes_expected, &
                                   "L2C", "Mie_VecWind_MDS", error_flag)
-       if (error_flag .ne. no_error) goto 999
+          if (error_flag .ne. no_error) goto 999
+       end do
 
        call logmsg(log_info,"done reading L2BC%Mie_VecWind_MDS")
        !  #]
     END IF ! do_ReadMieVecWind
 
     IF (do_ReadRaylvecWind) THEN
-       !  #[
+       !  #[ DS 17
+       call logmsg(log_debug,"start reading L2BC%Rayleigh_VecWind_MDS")
+
        IF (associated(L2BC%Rayleigh_VecWind_MDS)) THEN
           call logmsg(log_error,"Error in ReadL2BCfile_DBL: "//&
                "the L2BC%Rayleigh_VecWind_MDS seems already allocated. "//&
@@ -939,7 +1738,8 @@ contains
           return
        END IF
 
-       allocate(L2BC%Rayleigh_VecWind_MDS,stat=AllocStatus)
+       allocate(L2BC%Rayleigh_VecWind_MDS(NumRayleighWindResults), &
+                stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in subroutine "//&
                "ReadL2BCfile_DBL...")
@@ -947,39 +1747,46 @@ contains
           return
        ENDIF
        
-       call Init_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS, &
-                          int(N_meas,IntAs), int(N_Obs_Rayleigh,IntAs), &
-                          int(N_Range_Gates,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
+       do i=1,NumRayleighWindResults
+          call Init_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS(i))
+       end do
     
-       call seek_dataset(L2BC_Headers%SPH%Rayleigh_VecWind_DSD, &
-                         DataSetRecord_to_read, fileunit, &
-                         "L2C", "Rayleigh_VecWind_MDS", error_flag)
-       IF (error_flag .ne. no_error) goto 999
+       if (NumRayleighWindResults .gt. 0) then
+          call seek_dataset(L2BC_Headers%SPH%Rayleigh_VecWind_DSD, &
+               1, fileunit, &
+               "L2C", "Rayleigh_VecWind_MDS", error_flag)
+          IF (error_flag .ne. no_error) goto 999
+       end if
 
-       call logmsg(log_info,"reading L2BC%Rayleigh_VecWind_MDS dataset nr. "//&
+       do i=1,NumRayleighWindResults
+          call logmsg(log_debug,&
+                   "reading L2BC%Rayleigh_VecWind_MDS dataset nr. "//&
                    trim(adjustl(dsr_txt)))
 
-       inquire(unit=fileunit,nextrec=pos_start)
-
-       call Read_L2C_RayleighVec_MDS(fileunit,L2BC%Rayleigh_VecWind_MDS,&
+          ! store the reading start location
+          inquire(unit=fileunit,nextrec=pos_start)
+          
+          call Read_L2C_RayleighVec_MDS(fileunit,L2BC%Rayleigh_VecWind_MDS(i),&
                                      error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       inquire(unit=fileunit,nextrec=pos_end)
-
-       nbytes_expected     = Get_ByteSize_L2C_RaylVec_MDS(&
-                                 L2BC%Rayleigh_VecWind_MDS, N_Obs_Rayleigh)
-       call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,&
+          IF (error_flag .ne. no_error) goto 999
+          
+          ! store the reading stop location
+          inquire(unit=fileunit,nextrec=pos_end)
+          
+          nbytes_expected = Get_ByteSize_L2C_RaylVec_MDS()
+          call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,&
                                   pos_start, pos_end, nbytes_expected, &
                                   "L2C", "Rayleigh_VecWind_MDS", error_flag)
-       if (error_flag .ne. no_error) goto 999
+          if (error_flag .ne. no_error) goto 999
+       end do
 
        call logmsg(log_info,"done reading L2BC%Rayleigh_VecWind_MDS")
        !  #]
     END IF ! do_ReadRaylvecWind
 
     call CloseDirectBinaryFile(fileunit)
+    call logmsg(log_progress,&
+         "done reading "//trim(L2BC_string)//" datafile")
 
     return
 
@@ -993,6 +1800,19 @@ contains
     return
 
   end subroutine ReadL2BCfile_DBL
+    !  #]
+  subroutine CloseReadL2BCfileModule(standalone_version, error_flag)
+    !  #[
+    logical,           intent(in)  :: standalone_version
+    integer,           intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call Close_DirectBinaryIO_module(standalone_version=standalone_version,&
+                                     error_flag=error_flag)
+    if (error_flag .ne. no_error) return
+
+  end subroutine CloseReadL2BCfileModule
     !  #]
   !---------------------------------
 end module ReadL2BCdata

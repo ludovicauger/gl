@@ -24,6 +24,8 @@
 #
 ##########################################################################
 
+export LC_ALL=C
+
 echo
 echo ------ Make/Update user libraries -----------------------------------
 echo
@@ -42,13 +44,7 @@ fi
 
 cd $MyTmp
 for project in $ICS_PROJLIBS ; do
-# prepare background section :
-  \rm -f all_dirs
-  for dir in $(\ls -1 $MKTOP/$GMKLOCAL/$project 2> /dev/null) ; do
-    if [ -d $MKTOP/$GMKLOCAL/$project/$dir ] ; then
-      echo $dir >> all_dirs
-    fi
-  done
+  find $MKTOP/$GMKLOCAL/$project -type d | sed "s ^$MKTOP/$GMKLOCAL/$project  " | grep "^/" | sed "s:^/::" > all_dirs
   sort -u all_dirs > all_dirs.su 2>/dev/null
   \mv all_dirs.su all_dirs
   cat $GMKROOT/libs/$project/* 2>/dev/null | sort -u > sub_dirs
@@ -67,35 +63,11 @@ for project in $ICS_PROJLIBS ; do
     if [ "$section" = "" ] ; then
       for object in $(\ls -1 $MKTOP/$GMKLOCAL/$project/*.o 2> /dev/null) ; do
         if [ -f $(basename $object) ] ; then
-          echo
-          echo " *** ambigus file $(basename $object) for archive $loclib ***"
-          echo
-          echo "Remove library $loclib ..."
-          \rm -f $abslib
-          echo "Remove binaries ..."
-          for file in $MKLINK/* ; do
-            if [ ! -L $file ] ; then
-              \rm -f $file
-            fi
-          done
-          echo "Abort job."
-          cd $GMKWRKDIR
-          \rm -rf userlibspack
-          exit 1
-        else
-          \cp -p $object .
-        fi
-      done
-    fi
-#   Normal ones :
-    for dir in $dirlist ; do
-      if [ -d $MKTOP/$GMKLOCAL/$project/$dir ] ; then 
-#       Because dir might not exist if source dir had not been fully filled
-        for object in $(find $MKTOP/$GMKLOCAL/$project/$dir -name "*.o" -print) ; do
-          if [ -f $(basename $object) ] ; then
-            echo 
-            echo " *** ambigus file $(basename $object) for archive $loclib ***"
-            echo 
+          cmp -s $object $(basename $object)
+          if [ $? -ne 0 ] ; then
+            echo
+            echo " *** ambiguous file $(basename $object) for archive $loclib ***"
+            echo
             echo "Remove library $loclib ..."
             \rm -f $abslib
             echo "Remove binaries ..."
@@ -109,7 +81,42 @@ for project in $ICS_PROJLIBS ; do
             \rm -rf userlibspack
             exit 1
           else
-            \cp -p $object .
+            echo " *** ignoring identical object file $(basename $object) for archive $loclib ***"
+          fi
+        else
+          \cp -p $object .
+        fi
+      done
+    fi
+#   Normal ones :
+    for dir in $dirlist ; do
+      if [ -d $MKTOP/$GMKLOCAL/$project/$dir ] ; then 
+#       Because dir might not exist if source dir had not been fully filled
+        for object in $(\ls -1 $MKTOP/$GMKLOCAL/$project/$dir | grep "\.o$") ; do
+          if [ -f $object ] ; then
+#           An object of the same name already exists : check if it is a duplicate or not
+            cmp -s $MKTOP/$GMKLOCAL/$project/$dir/$object $object
+            if [ $? -ne 0 ] ; then
+              echo 
+              echo " *** ambiguous file $object for archive $loclib ***"
+              echo 
+              echo "Remove library $loclib ..."
+              \rm -f $abslib
+              echo "Remove binaries ..."
+              for file in $MKLINK/* ; do
+                if [ ! -L $file ] ; then
+                  \rm -f $file
+                fi
+              done
+              echo "Abort job."
+              cd $GMKWRKDIR
+              \rm -rf userlibspack
+              exit 1
+            else
+              echo " *** ignoring identical object file $(basename $object) for archive $loclib ***"
+            fi
+          else
+            \cp -p $MKTOP/$GMKLOCAL/$project/$dir/$object .
           fi
         done
       fi

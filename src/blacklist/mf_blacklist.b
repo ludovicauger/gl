@@ -16,7 +16,7 @@
 !    23/10/2009  C.Payan : Polar Winds (satob case) from NOAAs added
 !    20/01/2010  C.Payan : Polar Winds (satob case) from Metops added, Metop-B for scatt added
 !    02/04/2010  C.Payan : 36t2 ice-sea QC now handled in blacklist, scattsst limit
-!    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don't use data below 8km (10 km in tropics)
+!    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don t use data below 8km (10 km in tropics)
 !    07/06/2010  N.Saint-Ramond : modify selection of rh2m : remove ship and coastal stations.
 !    20/07/2010  N.Saint-Ramond : extand GPS-RO assimilation upper limit from 25 km to 36 km
 !    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
@@ -24,6 +24,13 @@
 !    03/11/2011  C.Payan : GOES-15 in GOES-W position added (satob)
 !    10/05/2012  C.Payan : MET-10 (MSG3) added (satob)
 !    31/10/2012  C.Payan : NPP added (satob)
+!    05/09/2012  LF.Meunier : Add ATMS
+!    05/09/2012  LF.Meunier : Add SSMIS soundinf channels
+!    05/09/2012  LF.Meunier : Allow N19/MHS
+!    22/01/2013  A.Mary : add External non special variables 46-52 (added by ECMWF in blinit)
+!    12/02/2013  C.Payan : Arome team requirement, arometop_thld const introduction
+!    21/11/2013  LF.Meunier, P Chambon : Add SAPHIR
+!    27/11/2013  LF.Meunier : AMSU-A/B, SSMIS and ATMS window channel check moved away
 !
 
 ! FAILCODE :
@@ -80,8 +87,10 @@ const vtpr2 = 8;
 const airs = 11;
 const iasi = 16;
 const atms = 19;
+const saphir = 34;
 const meteosat = 20;
 const goesimg  = 22;
+const cris = 27;
 const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
@@ -191,7 +200,7 @@ const scat_cha = 4;
 !RLSMASK
 const tovsland = 0.01;
 const satobland = 0.0;
-const scattland = 0.1;
+const scattland = 0.0;
 
 !ICEMASK
 const scattsst = 272.15;
@@ -227,6 +236,9 @@ const st_rs80_usa=52;
 const st_rs80=61;
 const st_rs90=71;
 const st_viz=51;
+
+!MODEL TOP threshold (in hPa)
+const arometop_thld=0.5;
 
 ! External variables (non-special, i.e. related to obs. header & model fields)
 external obstyp;       !  1) = 'OBSTYP'  ! observation type
@@ -271,9 +283,16 @@ external retrsource;   ! 39) = 'RETRSOURCE' ! retrieval source
 external surftype  ;   ! 40) = 'SURFTYPE' ! surface type indicator
 external sza       ;   ! 41) = 'SZA'     ! solar zenith angle
 external reportype ;   ! 42) = 'REPORTYPE'
-external solar_hour;   ! 43) = 'SOLAR_HOUR
+external solar_hour;   ! 43) = 'SOLAR_HOUR'
 external station_identifier;! 44) = 'STATION_IDENTIFIER'
 external satellite_identifier;! 45) = 'SATELLITE_IDENTIFIER'
+external asr_pclear;             ! 46) = 'ASR_PCLEAR'        ! amount segment cloud free ASR GEOS
+external asr_pcloudy;            ! 47) = 'ASR_PCLOUDY'       ! cloud amount in segment (low+middle+high)
+external asr_pcloudy_low;        ! 48) = 'ASR_PCLOUDY_LOW'   ! cloud amount in segment low-clouds
+external asr_pcloudy_middle;     ! 49) = 'ASR_PCLOUDY_MIDDLE'! cloud amount in segment middle-clouds
+external asr_pcloudy_high;       ! 50) = 'ASR_PCLOUDY_HIGH'  ! cloud amount in segment high-clouds
+external_CHAR source;            ! 51) = 'SOURCE'                ! source@hdr (character)
+external collection_identifier;  ! 52) = 'COLLECTION_IDENTIFIER' ! collection identifier@conv (integer) valid for conventional only
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -419,6 +438,7 @@ if (OBSTYP = scatt) then
 !  421 - OCEANSAT-2
 
     if (STATID) notin ("     002","     004","     003","     254","     281","     421") then fail (CONSTANT); endif;
+
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
 !  land-sea mask
@@ -454,6 +474,7 @@ if (OBSTYP = satem) then
         if (STATID = "     207") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
         if (STATID = "     208") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
         if (STATID = "     223") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
+        if (STATID = "     003") and (PRESS in (3,4,5))  then fail(EXPERIMENTAL); endif;
 
         if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
           then fail(CONSTANT); endif;
@@ -462,8 +483,6 @@ if (OBSTYP = satem) then
         if (PRESS = 2) then fail(CONSTANT); endif;
 
         if (RLSMASK < 0.1) then  ! mer
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then
-            fail(CONSTANT);endif;
             if (PRESS in (3,4,5)) and (MODTS < 243.) then
             fail(CONSTANT);endif;
         endif;
@@ -473,17 +492,14 @@ if (OBSTYP = satem) then
              if (PRESS = 5) then fail(CONSTANT); endif;
              if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
              if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-             if (PRESS in (3,4)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
           else
             if (PRESS = 5) and (MODORO > 1000 ) then fail(CONSTANT); endif;
             if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
             if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
           endif;
         endif;
 
         if (STATID in ("     003")) then fail(EXPERIMENTAL); endif;
-!       if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR amsub/mhs
 
@@ -497,56 +513,106 @@ if (OBSTYP = satem) then
        
     endif;       ! SENSOR = SSMI
 !
+!      SSMIS selection ----------------------------------------------------
+
     if (SENSOR = ssmis_sensor) then
+
+      ! Problem on DMSP17
+      if ((STATID = "     285") and (PRESS in (4))) then fail(CONSTANT); endif;
+      ! Problem on DMSP18
+      if ((STATID = "     286") and (PRESS in (8))) then fail(CONSTANT); endif;
 
       ! Blacklist mesospheric channels
        if PRESS in (19,20,21,22,23,24)
           then fail(CONSTANT); endif;
 
-       if RLSMASK > 0.01 then
-         ! Blacklist AMSU-like window chanels over land
-         if PRESS in (1,2,3,4,8,9,10,11)
-           then fail(CONSTANT); endif;
+      ! Blacklist unused AMSU-like window chanels
+      if PRESS in (1)
+        then fail(CONSTANT); endif;
 
-         ! Blacklist SSMI-like window chanels over land
-         if PRESS in (12,13,14,15,16,17,18)
-           then fail(CONSTANT); endif;
-       endif;
+      ! Bias correction for QC window channels
+      if ((PRESS in (2)) and (MODORO > 1500)) then fail(CONSTANT); endif;
+      if ((PRESS in (8)) and (MODORO > 1500)) then fail(CONSTANT); endif;
+      if (PRESS in (2,8)) then fail(EXPERIMENTAL); endif;
 
-       if(abs(WINCHAN_DEP) > .70)  then
-         if PRESS in (1,2,3,4)
-           then fail(CONSTANT);
-         endif;
-       endif;
+      ! Blacklist channels depending on the model level top 
+      ! Model top below arometop_thld
+      if (MODTOP > arometop_thld) then
+        if (PRESS in (3,5,6,7)) then fail(CONSTANT); endif;
+      endif;
 
-       ! Use SSMI-like channels only
-       if PRESS notin (12,13,14,15,16,17,18)
+      if RLSMASK > 0.01 then ! Land
+
+        ! Blacklist SSMI-like window chanels over land
+        if PRESS in (12,13,14,15,16,17,18)
           then fail(CONSTANT); endif;
 
-       if ((abs(LAT) > 55. or MODTS < 278.) and (PRESS in (12,13,14,15,16,17,18)) ) then fail(CONSTANT);endif;
+        ! Blacklist sounding channels depending on the model orography
+        if (PRESS in (3))    and (MODORO > 500)  then fail(CONSTANT); endif;
+        if (PRESS in (4,5))  and (MODORO > 1500) then fail(CONSTANT); endif;
+        if (PRESS in (9,10)) and (MODORO > 1000) then fail(CONSTANT); endif;
+        if (PRESS in (11))   and (MODORO > 1500) then fail(CONSTANT); endif;
 
-     endif;   ! sensor = SSMIS
+        ! Avoid snow covered lands for near surface sounding channels
+        if ((abs(LAT) > 55. or MODTS < 278.)) and (PRESS in (3,4,9))
+           then fail(CONSTANT); endif;
+
+      else ! Sea
+
+        ! Avoid sea-ice for SSMI like surface channels
+        if (MODTS < 278.) and (PRESS in (12,13,14,15,16,17,18))
+           then fail(CONSTANT); endif;
+
+        ! Avoid sea-ice for near surface sounding channels
+        ! if (MODTS < 278.) and (PRESS in (3,4,9))
+           ! then fail(CONSTANT); endif;
+
+      endif;
+
+      ! Channel 6 & 7 only monitored
+      if (PRESS in (6,7)) then fail(EXPERIMENTAL); endif;
+
+      ! cautious: because of the trick on the window channel
+      if ((STATID = "     286") and (PRESS in (9,10,11))) then fail(EXPERIMENTAL); endif;
+       
+      ! For now, just monitor SSMIS...
+      if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
+
+    endif;   ! sensor = SSMIS
 
 
 !      AIRS  selection ----------------------------------------------------
 
     if (SENSOR = airs) then
-        if (RLSMASK > 0.1) then
-          fail(CONSTANT);
-        else
-          if (MODTS < 271.45)  then ! test glace de mer de base
-! test nuageux de base
-                 fail(CONSTANT); endif;
-        endif;
 
        if (FOV > 80) then fail(CONSTANT); endif;
        if (FOV < 10) then fail(CONSTANT); endif;
 
-       if (PRESS notin (7,15,20,21,22,27,28,40,52,69,92,93,98,99,104,105,110,111,116,117,138,139,144,145,150,151,156,157,162,168,169,172,173,174,179,180,185,186,190,192,193,198,201,204,207,210,213,215,216,218,224,239,250,251))
-        then fail(EXPERIMENTAL); 
+       if (MODTOP > arometop_thld) then
+         if (PRESS > 0) then fail(CONSTANT); endif;
        endif;
 
-    endif;       ! SENSOR = AIRS 
+       if (RLSMASK > 0.1) then ! terre
+         if (PRESS notin (1,6,7,15,16,20,21,22,27,28,39,40,51,52,59,68,69,86,92,93,98,99,104,105,110,111,116,117,123,124,128,129,138,139,144,145,150,151,156,157,159,162,165,168,169,170,172,173,174,175,177,179,180,182,185,186))
+           then fail(CONSTANT);
+         endif;
+       else
+         if (MODTS < 271.45)  then ! glace de mer
+           if (PRESS notin (1,6,7,15,16,20,21,22,27,28,39,40,51,52,59,68,69,86,92,93,98,99,104,105,110,111,116,117,123,124,128,129,138,139,144,145,150,151,156,157,159,162,165,168,169,170,172,173,174,175,177,179,180,182,185,186))
+             then fail(CONSTANT);
+           endif;
+         else ! mer libre
+           if (PRESS notin (1,6,7,15,16,20,21,22,27,28,39,40,51,52,59,68,69,86,92,93,98,99,104,105,110,111,116,117,123,124,128,129,138,139,144,145,150,151,156,157,159,162,165,168,169,170,172,173,174,175,177,179,180,182,185,186,190,192,193,198,201,204,207,210,213,215,216,218,224,239,250,251)) then
+                 if (SPECIFIC > 0.) then ! we monitor channels
+                   fail(EXPERIMENTAL);
+                 else ! we reject channels
+                   fail(CONSTANT);
+                 endif;
+           endif;
+         endif;
+       endif;
+
+    endif;       ! SENSOR = AIRS
 
 !      HIRS selection -----------------------------------------------------
 
@@ -559,6 +625,10 @@ if (OBSTYP = satem) then
         if PRESS in (1,2,3,8,9,10,13) or (PRESS >=16) then fail(CONSTANT); endif;
 
         if FOV in (1,2,3,54,55,56)   then fail(CONSTANT); endif;                  
+
+        if (MODTOP > arometop_thld) then
+          if (PRESS in (4,5,6,7,9,12,15)) then fail(CONSTANT); endif;
+        endif;
 
         if (RLSMASK >= 0.1) then    ! terre
             if (PRESS /= 12) then fail(CONSTANT); endif;
@@ -635,40 +705,94 @@ if (OBSTYP = satem) then
 
     if (SENSOR = amsua) then
 
-        if (STATID = "     206") and (PRESS in (6,11))    then fail(CONSTANT); endif;
-        if (STATID = "     207") and (PRESS in (5,6,7,8)) then fail(CONSTANT); endif;
-        if (STATID = "     222") and (PRESS in (7))       then fail(CONSTANT); endif;
-        if (STATID = "     004") and (PRESS in (7))       then fail(CONSTANT); endif;
-        if (STATID = "     223") and (PRESS in (8))       then fail(CONSTANT); endif;
+        if (STATID = "     004") and (PRESS in (7))               then fail(CONSTANT); endif;
+        if (STATID = "     206") and (PRESS in (6,11))            then fail(CONSTANT); endif;
+        if (STATID = "     207") and (PRESS in (5,6,7,8,9,10,12)) then fail(CONSTANT); endif;
+        if (STATID = "     222") and (PRESS in (7))               then fail(CONSTANT); endif;
+        if (STATID = "     223") and (PRESS in (8))               then fail(CONSTANT); endif;
+        if (STATID = "     004") and (PRESS in (7,8))             then fail(CONSTANT); endif;
+        if (STATID = "     223") and (PRESS in (7,8))             then fail(CONSTANT); endif;
+        if (STATID = "     003") and (PRESS in (6,7,8,9))         then fail(EXPERIMENTAL); endif;
 
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
-        if PRESS in (1,2,3,4,5,11,12,13,14,15) then fail(CONSTANT); endif;
+        if PRESS in (1,2,3,4,5,10,11,12,13,14,15) then fail(CONSTANT); endif;
 
-        if (RLSMASK >= 0.1) then    ! terre
+        ! Blacklist channels depending on the model level top 
+        ! Model top below arometop_thld
+        if (MODTOP > arometop_thld) then
+          if (PRESS in (10,11,12,13)) then fail(CONSTANT); endif;
+        endif;
+
+        if (RLSMASK >= 0.5) then    ! terre
             if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;
             if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
-        else
-            if (abs(WINCHAN_DEP) > .70) and PRESS in (5,6) then fail(CONSTANT); endif;
-        endif; 
-! SPECIFIC=clwp sur mer   sinon rmdi
-        if (abs(WINCHAN_DEP) > .70) or (SPECIFIC > 0.1) then 
-            if PRESS in (5,6,7) then fail(MONTHLY); endif;
-            if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
+        else ! ocean and coasts
+            if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
         endif;
-! monitor METOP-B data
-        if  STATID in ("     003") then fail(EXPERIMENTAL); endif;
+
+!OV begin passive
+!!        fail(EXPERIMENTAL);
+!OV end passive
 
     endif;   ! SENSOR = AMSUA
 
 !      ATMS selection -----------------------------------------------------------
  
     if (SENSOR = atms) then
- 
-         if PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22) then fail(EXPERIMENTAL); endif;
+
+        ! Remove the FOVs located near the edge of the swath
+        IF (FOV <= 8) or (FOV >=89) then fail(CONSTANT); endif;
+
+        ! Remove unused window channels
+        if PRESS in (1,2,3,4,16) then fail(CONSTANT); endif;
+
+        ! Bias correction for QC channels
+        if ((PRESS in (5) ) and (MODORO > 1500)) then fail(CONSTANT); endif;
+        if ((PRESS in (17)) and (MODORO > 1500)) then fail(CONSTANT); endif;
+        if (PRESS in (5,17)) then fail(EXPERIMENTAL); endif;
+
+        ! Blacklist channels depending on the model level top 
+        ! Model top below arometop_thld
+        if (MODTOP > arometop_thld) then
+          if (PRESS in (10,11,12,13,14,15)) then fail(CONSTANT); endif;
+        endif;
+
+        ! Blacklisting over lands
+        if (RLSMASK >= 0.1) then
+            ! Elevation check
+            if (MODORO >  500) and (PRESS in (6))         then fail(CONSTANT); endif;
+            if (MODORO > 1000) and (PRESS in (18,19,20))  then fail(CONSTANT); endif;
+            if (MODORO > 1500) and (PRESS in (7,21,22))   then fail(CONSTANT); endif;
+            ! No near-surface H2O channels at high lattitudes
+            if (abs(LAT) > 55.) and (PRESS in (18)) then fail(CONSTANT); endif;
+
+        ! Blacklisting over sea
+        ! else
+            ! Reject H2O channels over sea-ice
+            ! if (PRESS >= 18) and (MODTS < 271.45) then fail(CONSTANT); endif;
+        
+        endif;
+     
+        ! Monitor upper stratosphere channels
+        if PRESS in (15) then fail(EXPERIMENTAL); endif; 
  
     endif;  ! SENSOR = ATMS
+
+!    SAPHIR selection -------------------------------------------------
+
+    if (SENSOR = saphir) then
+
+        if (RLSMASK >= 0.1) then  ! land
+          if (PRESS = 6)        and (MODORO > 500  ) then fail(CONSTANT); endif;
+	        if (PRESS in (3,4,5)) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+          if (PRESS = 2)        and (MODORO > 1500 ) then fail(CONSTANT); endif;
+        endif;
+
+        fail(EXPERIMENTAL);
+
+    endif;     ! SENSOR saphir
 
 !      METEOSAT selection -------------------------------------------------------
 
@@ -682,12 +806,13 @@ if (OBSTYP = satem) then
 
     if (SENSOR = msg_hr) then
 
-        if PRESS in (1,5,8) then fail(CONSTANT); endif;
+        if PRESS in (1,5) then fail(CONSTANT); endif;
 
         if (RLSMASK >= 0.1) then  ! terre
-           if PRESS in (4,6,7) then fail(CONSTANT); endif;
+           if PRESS in (6) then fail(CONSTANT); endif;
+           if PRESS in (4,7,8)  and ((MODORO >= 1000) or (RLSMASK<0.8)) then fail(CONSTANT); endif;
         else ! sea
-           if (MODTS < 271.45) and PRESS in (4,6,7) then fail(CONSTANT); endif;
+           if (MODTS < 271.45) and PRESS in (4,6,7,8) then fail(CONSTANT); endif;
         endif; 
 
     endif;  ! SENSOR = MSG_hr
@@ -703,6 +828,20 @@ if (OBSTYP = satem) then
         endif;
 
         if PRESS in (4,6,7) then fail(EXPERIMENTAL); endif;
+
+   endif;
+
+   if (SENSOR = goesimg) then
+ 
+        if PRESS in (1) then fail(CONSTANT); endif;
+ 
+        if (RLSMASK >= 0.1) then  ! terre
+           if PRESS in (3,4) then fail(CONSTANT); endif;
+        else ! sea
+           if (MODTS < 271.45) and PRESS in (3,4) then fail(CONSTANT); endif;
+        endif;
+ 
+        if PRESS in (3,4) then fail(EXPERIMENTAL); endif;
 
    endif;
 
@@ -821,7 +960,7 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
       endif;
    endif;
 
-   if (PRESS_RL <= 1000.) or (PRESS_RL >= 36000.) then
+   if (PRESS_RL <= 1000.) or (PRESS_RL >= 46000.) then
        fail(CONSTANT);
    endif;
 
@@ -847,24 +986,77 @@ endif;  ! GPSRO
 
        if (PRESS >= 0) then
           if (RLSMASK >= 0.1) then ! land
-             if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
+             if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
+                            193,  199,  205,  207,  212,  224,  230,  236,  239,  242,
+                            243,  249,  296,  345,  386,  389,  432, 2701, 2819, 2910,
+                           2919, 2991, 2993, 3002, 3098, 3281, 3309, 3442, 3484, 3491,
+                           3499, 3506, 3575, 3582, 3658, 4032) then ! not assimilated
                 fail(CONSTANT);
              endif;
+!             else
+!                fail(EXPERIMENTAL);
+!             endif;
           else ! sea
              if (MODTS < 271.45) then ! seaice
-                if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 212, 214, 219, 226, 239, 246, 260, 265, 269, 275, 294, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
+                if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
+                               199,  205,  207,  212,  224,  239, 2701,2819, 2910, 2991,
+                              2993, 3002, 3008,3014) then ! not assimilated
                    fail(CONSTANT);
                 endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
              else ! open sea
-                if PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,111,113,125,131,133,138,144,146,151,157,163,170,176,303,109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 242, 254, 260, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 347, 354, 360, 366, 373, 386, 414, 426, 515, 1191, 1194,1271,2701,2819,2910,2991,2993,3002,3008,3014,3027, 457,445,439,434,432,428,410,407,404,401,398,383,375,356,350,345,327) then ! not assimilated
-                   fail(EXPERIMENTAL);
+                if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173, 180,  185,
+                               193,  199,  205,  207,  212,  224,  230,  236, 239,  242,
+                               243,  249,  296,  333,  337,  345,  352,  386, 389,  432,
+                              2701, 2819, 2910, 2919, 2991, 2993, 3002, 3008,3014, 3098,
+                              3207, 3228, 3281, 3309, 3322, 3438, 3442, 3484,3491, 3499,
+                              3506, 3575, 3582, 3658, 4032) then ! not assimilated
+                   fail(CONSTANT);
                 endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
              endif;
           endif;
+
+!          fail(EXPERIMENTAL);
+
        endif;
-! monitor METOP-B data
-        if  STATID in ("     003") then fail(EXPERIMENTAL); endif;
+
     endif;       ! SENSOR = IASI
+
+!------------------ CrIS  selection ------------------------------------------
+
+    if (SENSOR = cris) then
+
+      if (MODTOP > arometop_thld) then
+        if (PRESS > 0) then fail(CONSTANT); endif;
+      endif;
+
+      ! channels assimilated whatever the surface type
+      if (PRESS notin (1,3,5,7,9,11,13,15,17,19,23,25,27,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,73,113)) then
+        if (RLSMASK >= 0.1) then ! land
+          fail(CONSTANT);
+        else ! sea
+          if (MODTS < 271.45) then ! seaice
+            fail(CONSTANT);
+          else ! open sea
+            ! channels assimilated only over sea
+            if (PRESS notin (75,77,79,81,85,89,93)) then
+              if (SPECIFIC > 0.) then ! we monitor channels
+                fail(EXPERIMENTAL);
+              else ! we reject channels
+                fail(CONSTANT);
+              endif;
+            endif;
+          endif;
+        endif;
+      endif;
+
+    endif;       ! SENSOR = CrIS
+
  
 !-------------------- RADAR DATA SELECTION ------------------------
 
@@ -885,26 +1077,29 @@ if (OBSTYP = radar)  then
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
 
-       if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-       if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove humitity from radar
@@ -922,26 +1117,29 @@ if (OBSTYP = radar)  then
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
 
-       if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-       if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove bad stations for doppler wind
@@ -958,29 +1156,34 @@ if (OBSTYP = radar)  then
       if (statid ='   07436') then fail(CONSTANT); endif; ! Grezes
       if (statid ='   07706') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
-      if (statid ='   07572') then  fail(CONSTANT); endif;
+!      if (statid ='   07572') then  fail(CONSTANT); endif;
 
-      if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+      if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-      if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01042') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
+      if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+
+      ! All winds are in passive mode!
+      fail(EXPERIMENTAL);
     endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
@@ -992,6 +1195,9 @@ if (OBSTYP = radar)  then
 !          endif;
 !   endif;
 !  endif;
+
+!To run radar in passive mode
+!   fail(EXPERIMENTAL);
 
 endif;  ! RADAR
 

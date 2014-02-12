@@ -83,25 +83,23 @@ SUBROUTINE INCLI3
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDGSAG, NDGENG, NDLON, NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE SURFACE_FIELDS_MIX , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCT0   , ONLY : NQUAD
-USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOMCST   , ONLY : RPI, RG, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, &
+ & RTT, RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD  
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
-USE YOMPHY1  , ONLY : SODELX   ,TMERGL
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
+USE YOMPHY1  , ONLY : SODELX, TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
- & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
+USE YOMCLI   , ONLY : LIEEE, NPINT, NDATX, NDATY, NTPMER, NTPGLA, NTPLAC, &
+ & SMASK, SALBB, SALBM, SEMIB, SEMIM, SZZ0B, SZZ0M  
 
 IMPLICIT NONE
 
@@ -155,7 +153,7 @@ LOGICAL :: LLPACK(YSP_SBD%NLEVS+JPNC)
 
 !     ------------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 ! Relative humidity function (from Td and T).
 FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
@@ -169,9 +167,7 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "geo923.intfb.h"

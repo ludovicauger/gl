@@ -11,11 +11,9 @@ USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 USE str, only : sadjustr, sadjustl, stransfer
 
 IMPLICIT NONE
-INTERFACE
 #include "getdb.h"
 #include "create_statid.h"
 #include "putdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 logical  , intent(in) :: LDfwd
@@ -90,5 +88,7 @@ endif
 CALL PUTDB('UPDATE_HDR', iversion, iret, &
  & info, 0, ZINFO, 0) 
 IF (LHOOK) CALL DR_HOOK('DOTRANSF',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE dotransf

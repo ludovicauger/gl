@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.20">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_02.00">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</File_Name>
     <File_Description>RBC look-up table file</File_Description>
@@ -16,21 +16,21 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.33</Creator_Version>
-      <Creation_Date>UTC=2008-09-12T07:46:03</Creation_Date>
+      <Creator_Version>02.00</Creator_Version>
+      <Creation_Date>UTC=2012-11-28T09:12:58</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
       <Product>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>RBC IODD Iss. 01.20</Ref_Doc>
+      <Ref_Doc>RBC IODD Iss. 02.00</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
       <Proc_Center>LOCAL</Proc_Center>
-      <Proc_Time>UTC=2008-09-12T07:46:03.877000</Proc_Time>
-      <Software_Ver>01.33</Software_Ver>
+      <Proc_Time>UTC=2012-11-28T09:12:58.699000</Proc_Time>
+      <Software_Ver>02.00</Software_Ver>
       <Spare_2>
 </Spare_2>
       <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
@@ -63,8 +63,8 @@ additional remarks</Notes>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size unit="bytes">35582507</Tot_Size>
-      <Sph_Size unit="bytes">1398</Sph_Size>
+      <Tot_Size unit="bytes">35582795</Tot_Size>
+      <Sph_Size unit="bytes">1686</Sph_Size>
       <Num_Dsd>2</Num_Dsd>
       <Dsd_Size unit="bytes">288</Dsd_Size>
       <Num_Data_Sets>1</Num_Data_Sets>
@@ -101,12 +101,12 @@ additional remarks</Notes>
       <Average_Error_FP_Response_B>0.000000</Average_Error_FP_Response_B>
       <Spare_3>
 </Spare_3>
-      <List_of_Dsds count="2">
+      <List_of_Dsds count="3">
         <Dsd>
           <Ds_Name>Rayleigh_Brillouin_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset unit="bytes">+00000000000000002645</Ds_Offset>
+          <Ds_Offset unit="bytes">+00000000000000002933</Ds_Offset>
           <Ds_Size unit="bytes">+0035579862</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
           <Dsr_Size unit="bytes">+0035579862</Dsr_Size>
@@ -115,10 +115,22 @@ additional remarks</Notes>
 </Spare_1>
         </Dsd>
         <Dsd>
+          <Ds_Name>PAR_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>RBC_AuxPar_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000035582795</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
           <Ds_Name>Fabry_Perot_MDS</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>ISR_or_IAT_file</Filename>
-          <Ds_Offset unit="bytes">+00000000000035582507</Ds_Offset>
+          <Ds_Offset unit="bytes">+00000000000035582795</Ds_Offset>
           <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
           <Dsr_Size unit="bytes">+0000000000</Dsr_Size>

@@ -32,12 +32,14 @@ SUBROUTINE SUJBCOV
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher      15-Feb-2013 Move call to SUJBEST up a level
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : JB_STRUCT ! LJBTEST  ,LJBENER  ,NJBVERB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -59,7 +61,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujbcor.intfb.h"
 #include "sujbdat.intfb.h"
 #include "sujbstd.intfb.h"
-#include "sujbtest.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -131,11 +132,6 @@ ENDIF
 
 WRITE(NULOUT,*) 'Jb covariances have been set up now'
 WRITE(NULOUT,*) ' '
-
-!        4. Debugging
-
-!     Test the correctness of Jb code (activate by hand)
-IF (JB_STRUCT%CONFIG%LJBTEST) CALL SUJBTEST(JB_STRUCT%CONFIG%NJBVERB)
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOV

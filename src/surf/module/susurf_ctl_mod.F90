@@ -1,12 +1,12 @@
 MODULE SUSURF_CTL_MOD
 CONTAINS
-SUBROUTINE SUSURF_CTL(KSW,KCSS,KSIL,KTILES,KTSW,&
- & LD_LEFLAKE, LD_LEOCML,&       
+SUBROUTINE SUSURF_CTL(KSW,KCSS,KSIL,KCOM,KTILES,KTSW,&
+ & LD_LEFLAKE, LD_LEOCML,LD_LOCMLTKE,&       
  & LD_LLCCNL,LD_LLCCNO,LD_LEVGEN,LD_LESSRO,LD_LELAIV,LD_LECTESSEL,LD_LEAGS,LD_LESN09,&
  & LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,LD_LEOCLA,LD_LLE4ALB,&
  & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,&
  & PTHRFRTI,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
- & PRLAIINT,PRSUN)
+ & PRLAIINT,PRSUN,PRCORIOI,PRPLRG)
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -27,6 +27,7 @@ USE SUVEXC_MOD
 USE SUVEXCS_MOD
 USE SUSFLAKE_MOD 
 USE SUSOCEAN_ML_MOD 
+USE SUGRIDMLM_MOD
 
 !**   *SUSURF* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOESOIL*
 
@@ -78,11 +79,11 @@ USE SUSOCEAN_ML_MOD
 !     G. Balsamo   ECMWF   13-10-2008  Include switch for liquid water in snow
 !     E. Dutra             12-11.2008  Include new snow parameterization
 !     Y. Takaya    ECMWF   21-08-2009  Include Langmuir effect to skin layer model
-!     S. Boussetta/G.Balsamo May 2010 Add CTESSEL for CO2
-!     S. Boussetta/G.Balsamo June 2011  Include switch LEAGS (for modularity of evap&CO2)
-
 !     S. Boussetta/G.Balsamo May 2009 Add lai
 !     E. Dutra             16-11-2009  snow 2009 cleaning
+!     S. Boussetta/G.Balsamo May 2010 Add CTESSEL for CO2
+!     P. Bechtold          26-03-2012  Add small planet PRCORIOI PRPLRG
+
 !  INTERFACE: 
 
 !    Integers (In):
@@ -90,6 +91,7 @@ USE SUSOCEAN_ML_MOD
 !      KSW       : NUMBER OF SHORTWAVE SPECTRAL INTERVALS
 !      KCSS      : Number of soil levels
 !      KSIL      : NUMBER OF (infrared) SPECTRAL INTERVALS
+!      KCOM      : Number of layers in mixed layer model
 !      KTILES    : Number of surface tiles
 !      KTSW      : Maximum possible number of sw spectral intervals
 
@@ -112,6 +114,7 @@ USE SUSOCEAN_ML_MOD
 !      LD_LLE4ALB: .T. IF MODIS ALBEDO IS USED
 !      LD_LEFLAKE: .T. IF FLAKE PARAMETRIZATION USED FOR LAKES 
 !      LD_LEOCML : .T. IF OCEAN MIXED LAYER MODEL (KPP) ACTIVATE
+!      LD_LOCMLTKE : .T. IF OCEAN MIXED LAYER MODEL WITH TKE SCHEME ACTIVATE
 
 !    Reals (In):
 
@@ -122,6 +125,8 @@ USE SUSOCEAN_ML_MOD
 !      PRCCNLND  : ! NUMBER CONCENTRATION (CM-3) OF CCNs OVER LAND
 !      PRLAIINT  : ! INTERACTIVE LAI COEFFICIENT (1=Interactive ; 0=climatology)
 !      PRSUN     : ! SOLAR FRACTION IN SPECTRAL INTERVALS
+!      PRCORIOI  : ! REDUCTION FACTOR IN LENGTH OF DAY FOR SMALL PLANET
+!      PRPLRG    : ! FACTOR FOR GRAVITY
 
 !     ------------------------------------------------------------------
 
@@ -134,6 +139,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRFRTI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSIL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTSW 
 LOGICAL           ,INTENT(IN)    :: LD_LLCCNL 
@@ -153,6 +159,7 @@ LOGICAL           ,INTENT(IN)    :: LD_LSCMEC
 LOGICAL           ,INTENT(IN)    :: LD_LROUGH
 LOGICAL           ,INTENT(IN)    :: LD_LEFLAKE
 LOGICAL           ,INTENT(IN)    :: LD_LEOCML 
+LOGICAL           ,INTENT(IN)    :: LD_LOCMLTKE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0M
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0H
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAND 
@@ -161,6 +168,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCCNSEA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCCNLND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRLAIINT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSUN(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIOI
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -176,7 +185,7 @@ NMONTH=12
 
 ! Initialise fundamental constants
 
-CALL SUSCST
+CALL SUSCST(PRCORIOI,PRPLRG)
 
 ! Initialise constants defined from fundamental constants
 
@@ -203,7 +212,7 @@ ENDIF
 ! Initialise surface exchange coefficient constants
 
 CALL SUVEXC(LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,LD_LEOCLA,&
-          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H)
+          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,PRPLRG)
 
 ! Initialise static stability functions constant
 
@@ -211,9 +220,15 @@ CALL SUVEXCS
 
 CALL SUSFLAKE(LD_LEFLAKE) 
 
-! Initialize the ocean mixed layer model.
+! Initialize kpp ocean mixed layer model.
 
 CALL SUSOCEAN_ML(LD_LEOCML)
+
+! Initialize tke based ocean mixed layer model.
+
+IF (LD_LOCMLTKE) THEN
+  CALL SUGRIDMLM(LD_LOCMLTKE,KCOM)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUSURF_CTL_MOD:SUSURF_CTL',1,ZHOOK_HANDLE)
 

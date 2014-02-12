@@ -58,7 +58,7 @@ REAL(KIND=JPRB),POINTER:: SPC2DBD(:,:)               ! boundary data.
 REAL(KIND=JPRB),POINTER:: SPORBD(:)                  ! surface orography.
 
 ! === Switches for application of spectral boundary conditions ===
-LOGICAL :: LSPBDC     ! Boundary conditions applied in spectral space
+LOGICAL :: LSPBDC=.FALSE.     ! Boundary conditions applied in spectral space
 LOGICAL :: LPREPSPBDC ! Preparation of spectral boundary conditions
 INTEGER(KIND=JPIM) :: IRECUR=0
 !     ------------------------------------------------------------------

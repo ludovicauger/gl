@@ -64,14 +64,12 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: rad(:,:)
 REAL(KIND=JPRB), allocatable :: collocated_imager_info(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_collocated_imager_info, ncols_collocated_imager_info
 INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
@@ -87,8 +85,9 @@ INTEGER(KIND=JPIM)  :: channel_scale_factor(Max_size_of_csf)
 !   Local variable
 
 INTEGER(KIND=JPIM), PARAMETER      :: MaxChans = 8461
-INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRChans = 6
-INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRClusters = 7
+INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERChans = 6
+INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERClusters = 7
+INTEGER(KIND=JPIM), PARAMETER      :: NumPlatforms = 2
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 
@@ -98,15 +97,21 @@ REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
 REAL(Kind=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB         
 
-REAL(KIND=JPRB)  :: AVHRR_Mean(NumAVHRRChans, NumAVHRRClusters)
-REAL(KIND=JPRB)  :: AVHRR_StdDev(NumAVHRRChans, NumAVHRRClusters)
-REAL(KIND=JPRB)  :: Total_AVHRR_Mean(NumAVHRRChans)
-REAL(KIND=JPRB)  :: Total_AVHRR_StdDev(NumAVHRRChans)
-REAL(KIND=JPRB)  :: Cluster_Fraction(NumAVHRRClusters)
+REAL(KIND=JPRB)  :: IMAGER_Mean(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: IMAGER_Mean_BT(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: IMAGER_StdDev(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: IMAGER_StdDev_BT(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: Total_IMAGER_Mean(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Total_IMAGER_Mean_BT(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Total_IMAGER_StdDev(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Total_IMAGER_StdDev_BT(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Cluster_Fraction(NumIMAGERClusters)
+REAL(KIND=JPRB)  :: IMAGER_Wavenumber(NumIMAGERChans,NumPlatforms)
 
 
-INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,j,k,iy,iz,ichan
+INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,j,k,iy,iz,ichan,iplatform
 INTEGER(KIND=JPIM)                 :: imax_cluster, num_clusters 
+INTEGER(KIND=JPIM)                 :: i_cluster_size_order(NumIMAGERClusters)
 INTEGER(KIND=JPIM)                 :: ierr, ios
 INTEGER(KIND=JPIM)                 :: ibst
 INTEGER(KIND=JPIM)                 :: ik
@@ -129,6 +134,7 @@ REAL(KIND=JPRB)                    :: Planck_Coeffs_2(MaxChans)
 REAL(KIND=JPRB)                    :: Radiance
 REAL(KIND=JPRB)                    :: sumsq
 REAL(KIND=JPRB)                    :: max_cluster
+REAL(KIND=JPRB)                    :: r_dummy
 
 INTEGER(KIND=JPIM)                 :: ikel
 INTEGER(KIND=JPIM)                 :: iikel
@@ -209,7 +215,7 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/005042, 014046 /)
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, collocated_imager_info_offset, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -219,7 +225,7 @@ INTEGER(KIND=JPIM)                                :: sequence_number, entry_numb
 INTEGER(KIND=JPIM)                                :: start,inc
 
 character(len=256), dimension(:), allocatable     :: csgn
-LOGICAL                                           :: found, found_avhrr
+LOGICAL                                           :: found, found_imager
 
 ! subroutine arguments
 
@@ -230,7 +236,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report 
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 SAVE I__channels, I__number_of_channels
 
@@ -242,6 +248,18 @@ nbytpw=jbpw/8
 ! READ in namelist of channels to load
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
+
 
 if(read_channels) then
 
@@ -269,6 +287,16 @@ DO IChan = 1,MaxChans
    Planck_Coeffs_1(IChan) = plcon1 * Wavenumber**3
    Planck_Coeffs_2(IChan) = plcon2 * Wavenumber
 END DO
+
+IMAGER_Wavenumber(:,:)=0.0
+
+IMAGER_Wavenumber(4,1)=2687.0   ! For Metop-A
+IMAGER_Wavenumber(5,1)=927.2
+IMAGER_Wavenumber(6,1)=837.7
+
+IMAGER_Wavenumber(4,2)=2661.5   ! For Metop-B
+IMAGER_Wavenumber(5,2)=931.3
+IMAGER_Wavenumber(6,2)=837.9
 
 iobs=0
 jobs=0
@@ -453,12 +481,8 @@ rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
 !   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
 !   write(0,*) 'No. of rows    in "radiance"-table: ',nrows_rad
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 collocated_imager_info_offset=nrows_collocated_imager_info
@@ -525,10 +549,6 @@ if(.not. allocated(collocated_imager_info))  &
   allocate(collocated_imager_info(nrows_collocated_imager_info, &
            0:ncols_collocated_imager_info))
 collocated_imager_info=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 
 !   Allocate memory for identifiers
@@ -674,17 +694,21 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   ENDIF
 
+  iplatform=1
   if(i_001007 /= 0) then
     ibst=my_nint(vals(i_001007))
     write(csgn(i),'(i8)') ibst
+    IF (ibst==3) THEN
+      iplatform=2
+    ENDIF
   ENDIF
 
 
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -694,8 +718,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -706,8 +731,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -722,8 +748,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -746,8 +773,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude is not found subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   hdr(iobs,i_stalt) = vals(i_007001)    ! station height
@@ -778,8 +806,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       start=62
       f_start=f_001032+1
     case default
-      print*,'Unexpected satellite instrument type.'
-      call bexit(2)
+      print*,'Unexpected satellite instrument type subtype=', ksec1(7)
+      Lwrong_report=.true.
     end select
   ENDIF
 
@@ -854,8 +882,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_005042  /= 0) then
           body(jobs,j_vertco_type) = g_cha_number
         else
-          print*,'There is no channel number as vertical coordinate'
-          call bexit(2)
+          print*,'There is no channel number as vertical coordinate subtype=', ksec1(7)
+          Lwrong_report=.true.
         ENDIF
 
         br=i_014046
@@ -870,8 +898,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_005042 /= 0) then
           body(jobs,j_press)=vals(i_005042)
         else
-          print*,'Channel number not found'
-          call bexit(2)
+          print*,'Channel number not found subtype=', ksec1(7)
+          Lwrong_report=.true.
         ENDIF
            
         body(jobs,j_press_rl)=-nvind
@@ -902,35 +930,60 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
  ENDDO ChannelLoop   ! 1 to number of levels
 
-found_avhrr=.false.
+found_imager=.false.
 
 do iy=1,kbox
 if(kboxr(iy) == 002019) then
    if(nint(vals(iy)) == 591) then
 !     AVHRR/3 found
-      found_avhrr=.true.
+      found_imager=.true.
       exit
    end if
 end if
 end do
 
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters)       = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster)        = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis)           = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis)         = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters)        = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster)         = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis)          = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir)            = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir)          = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir2)          = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc)              = vals(i_033060)
+collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc)                = vals(i_033060)
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl1)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl2)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl3)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl4)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl5)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl6)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl7)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl1)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl2)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl3)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl4)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl5)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl6)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl7)           = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl1)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl2)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl3)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl4)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl5)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl6)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl7)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_fg_ir1)              = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_fg_ir2)              = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_cloud_flag)          = rvind
 
-if (found_avhrr) then
+if (found_imager) then
 
    cluster_fraction(:)=0.0
    max_cluster = 0
  
-   ClusterLoop: do k=1,NumAVHRRClusters
+   ClusterLoop: do k=1,NumIMAGERClusters
     
       do while(kboxr(iy) /= 0025085) ! Find cluster fraction
          iy =iy + 1
@@ -938,20 +991,23 @@ if (found_avhrr) then
       
       cluster_fraction(k)= vals(iy)
 
-      if (cluster_fraction(k) > max_cluster) imax_cluster = k 
+      if (cluster_fraction(k) > max_cluster) then
+        imax_cluster = k 
+        max_cluster=cluster_fraction(k)
+      endif
 
-      do ichan = 1,NumAVHRRChans
+      do ichan = 1,NumIMAGERChans
          
          if (nint(vals(iy+1)) /= ichan) then
-            WRITE(*,*) 'Unexpected AVHRR channel number: ', ichan, &
+            WRITE(*,*) 'Unexpected IMAGER channel number: ', ichan, &
                  nint(vals(iy+1))
-            cluster_fraction(:)=0. ! Causes all AVHRR ODB variables to be RMDI
+            cluster_fraction(:)=0. ! Causes all IMAGER ODB variables to be RMDI
             EXIT ClusterLoop
          endif
          
          ! The value 5 below is a unit conversion:
-         avhrr_mean(ichan,k)   = vals(iy+3)*10**(5.-vals(iy+2))
-         avhrr_stddev(ichan,k) = vals(iy+5)*10**(5.-vals(iy+4))
+         imager_mean(ichan,k)   = vals(iy+3)*10**(5.-vals(iy+2))
+         imager_stddev(ichan,k) = vals(iy+5)*10**(5.-vals(iy+4))
 
          iy = iy + 5
       enddo
@@ -961,52 +1017,159 @@ if (found_avhrr) then
    IF (SUM(cluster_fraction(:)) > eps) THEN
       cluster_fraction(:) = cluster_fraction(:)/SUM(cluster_fraction(:))
 
-      ! As some clusters can have zero size due to rounding errors, use the
-      ! number of non-zero channel 5 mean radiances to count them.
-      num_clusters = COUNT(avhrr_mean(5,:) > eps)
+      ! Count only non-zero-sized clusters. Those with zero size are
+      ! outside the FOV.
 
-      do ichan=1,NumAVHRRChans
-         if (ANY(ABS(avhrr_mean(ichan,:)) > 1.e10) .OR. &
-              ANY(ABS(avhrr_stddev(ichan,:)) > 1.e10)) THEN
-            total_avhrr_mean(ichan) = rvind
-            total_avhrr_stddev(ichan) = rvind
+      num_clusters = COUNT(cluster_fraction(:) > eps)
+
+      do ichan=1,NumIMAGERChans
+         if (ANY(ABS(imager_mean(ichan,:)) > 1.e10) .OR. &
+              ANY(ABS(imager_stddev(ichan,:)) > 1.e10)) THEN
+            total_imager_mean(ichan) = rvind
+            total_imager_stddev(ichan) = rvind
          else
-            sumsq = SUM(cluster_fraction(:)*(avhrr_stddev(ichan,:)**2 + &
-                 avhrr_mean(ichan,:)**2 ))
-            total_avhrr_mean(ichan) = &
-                 SUM(cluster_fraction(:)*avhrr_mean(ichan,:))
-            total_avhrr_stddev(ichan) = sumsq - total_avhrr_mean(ichan)**2
-            if (total_avhrr_stddev(ichan) < 0.) THEN
-               total_avhrr_stddev(ichan) = 0.0
+            sumsq = SUM(cluster_fraction(:)*(imager_stddev(ichan,:)**2 + &
+                 imager_mean(ichan,:)**2 ))
+            total_imager_mean(ichan) = &
+                 SUM(cluster_fraction(:)*imager_mean(ichan,:))
+            total_imager_stddev(ichan) = sumsq - total_imager_mean(ichan)**2
+            if (total_imager_stddev(ichan) < 0.) THEN
+               total_imager_stddev(ichan) = 0.0
             else
-               total_avhrr_stddev(ichan) = SQRT(total_avhrr_stddev(ichan))
+               total_imager_stddev(ichan) = SQRT(total_imager_stddev(ichan))
             endif
          endif
       end do
-      
+
+
+! Conversion from radiances to brightness temperatures
+
+      do ichan=4,NumIMAGERChans
+
+        if (total_imager_mean(ichan)>eps .and. total_imager_mean(ichan)<1.e10) then
+          total_imager_mean_bt(ichan)=plcon2*IMAGER_Wavenumber(ichan,iplatform) / &
+&           LOG(1.0 + (1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3/total_imager_mean(ichan)) )
+          total_imager_stddev_bt(ichan) = total_imager_stddev(ichan) * &
+&          ( 1.0e5*plcon1 * plcon2 * IMAGER_Wavenumber(ichan,iplatform)**4 / &
+&          ( total_imager_mean(ichan) * &
+&           (total_imager_mean(ichan)+1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3) * &
+&          ( LOG ( 1.0 + 1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3 / &
+&            total_imager_mean(ichan) ) )**2) )
+        else
+          total_imager_mean_bt(ichan)=rvind
+          total_imager_stddev_bt(ichan)=rvind
+        endif
+
+        do ii=1,NumIMAGERClusters
+
+          if (imager_mean(ichan,ii)>eps .and. imager_mean(ichan,ii)<1.0e10) then
+            imager_mean_bt(ichan,ii)=plcon2*IMAGER_Wavenumber(ichan,iplatform) / &
+&             LOG(1.0 + (1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3/imager_mean(ichan,ii)) )
+            imager_stddev_bt(ichan,ii) = imager_stddev(ichan,ii) * &
+&            ( 1.0e5*plcon1 * plcon2 * IMAGER_Wavenumber(ichan,iplatform)**4 / &
+&            ( imager_mean(ichan,ii) * &
+&             (imager_mean(ichan,ii)+1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3) * &
+&            ( LOG ( 1.0 + 1.0e5*plcon1*IMAGER_Wavenumber(ichan,iplatform)**3 / &
+&              imager_mean(ichan,ii) ) )**2) )
+          else
+            imager_mean_bt(ichan,ii)=rvind
+            imager_stddev_bt(ichan,ii)=rvind
+          endif
+
+        enddo
+
+      enddo
+
+
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters) = num_clusters
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis) = total_avhrr_mean(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir) = total_avhrr_mean(5)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis) = total_imager_mean(1)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis) = total_imager_stddev(1)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir) = total_imager_mean_bt(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_imager_stddev_bt(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir2) = total_imager_stddev_bt(6)
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = &
-           & MAXVAL(avhrr_mean(5,:),MASK=(avhrr_mean(5,:) < 1.e10))
+           & MAXVAL(imager_mean_bt(5,:),MASK=(imager_mean(5,:) < 1.e10))
       if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) > 1.e10) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
       endif
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = &
-           & MINVAL(avhrr_mean(5,:),MASK=((avhrr_mean(5,:) < 1.e10) &
-           & .AND. (avhrr_mean(5,:) > 0.0)))
+           & MINVAL(imager_mean_bt(5,:),MASK=((imager_mean(5,:) < 1.e10) &
+           & .AND. (imager_mean(5,:) > 0.0)))
       if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) > 1.e10) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
       endif
-      if (avhrr_mean(5,imax_cluster) > 1.e10) then
+      if (imager_mean(5,imax_cluster) > 1.e10) then
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
       else
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = &
-              avhrr_mean(5,imax_cluster)
+              imager_mean_bt(5,imax_cluster)
       end if
+
+
+! Sorting according to descending fractional coverage
+
+      do k=1,NumIMAGERClusters
+        i_cluster_size_order(k)=k
+      enddo
+
+      do k=1,NumIMAGERClusters-1
+        do j=k+1,NumIMAGERClusters
+          if (cluster_fraction(j)>cluster_fraction(k)) then
+            r_dummy=cluster_fraction(j)
+            cluster_fraction(j)=cluster_fraction(k)
+            cluster_fraction(k)=r_dummy
+            ii=i_cluster_size_order(j)
+            i_cluster_size_order(j)=i_cluster_size_order(k)
+            i_cluster_size_order(k)=ii
+          endif
+        enddo
+      enddo
+
+
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl1) = &
+&       imager_mean_bt(5,i_cluster_size_order(1))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl2) = &
+&       imager_mean_bt(5,i_cluster_size_order(2))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl3) = &
+&       imager_mean_bt(5,i_cluster_size_order(3))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl4) = &
+&       imager_mean_bt(5,i_cluster_size_order(4))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl5) = &
+&       imager_mean_bt(5,i_cluster_size_order(5))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl6) = &
+&       imager_mean_bt(5,i_cluster_size_order(6))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir1_cl7) = &
+&       imager_mean_bt(5,i_cluster_size_order(7))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl1) = &
+&       imager_mean_bt(6,i_cluster_size_order(1))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl2) = &
+&       imager_mean_bt(6,i_cluster_size_order(2))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl3) = &
+&       imager_mean_bt(6,i_cluster_size_order(3))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl4) = &
+&       imager_mean_bt(6,i_cluster_size_order(4))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl5) = &
+&       imager_mean_bt(6,i_cluster_size_order(5))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl6) = &
+&       imager_mean_bt(6,i_cluster_size_order(6))
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_m_ir2_cl7) = &
+&       imager_mean_bt(6,i_cluster_size_order(7))
+
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl1) = &
+&       cluster_fraction(1)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl2) = &
+&       cluster_fraction(2)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl3) = &
+&       cluster_fraction(3)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl4) = &
+&       cluster_fraction(4)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl5) = &
+&       cluster_fraction(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl6) = &
+&       cluster_fraction(6)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl7) = &
+&       cluster_fraction(7)
 
    END IF
 
@@ -1016,14 +1179,10 @@ end if
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -1042,9 +1201,6 @@ end if
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -1093,6 +1249,33 @@ end if
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
   rad(iobs, idx_rad%r_scanline)          =vals(i_005041)
@@ -1102,15 +1285,6 @@ end if
   rad(iobs, idx_rad%r_cldcover)          =-nvind    !missing
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
 
 !   Thinning and QC
 !   -------------------
@@ -1151,7 +1325,6 @@ if( iobs /=0 ) then
     deallocate(sat)
     deallocate(rad)
     deallocate(collocated_imager_info)
-    deallocate(bufr)
   else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1191,8 +1364,6 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@collocated_imager_information', collocated_imager_info, nrows_collocated_imager_info, poolno=pool_number)
   deallocate(collocated_imager_info)
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
 
  endif
 else
@@ -1202,11 +1373,12 @@ else
   deallocate(sat)
   deallocate(collocated_imager_info)
   deallocate(rad)
-  deallocate(bufr)
 ENDIF
 
 close(50)
 close(51)
+
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_IASI',1,ZHOOK_HANDLE)
 

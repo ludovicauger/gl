@@ -1,109 +1,153 @@
       PROGRAM BUFR_ADD_BIAS
-C
-C**** *BUFR_ADD_BIAS*
-C
-C
-C     PURPOSE.
-C     --------
-C         Add bias information to the existing synop bufr data
-C
-C
-C**   INTERFACE.
-C     ----------
-C
-C          NONE.
-C
-C     METHOD.
-C     -------
-C
-C          NONE.
-C
-C
-C     EXTERNALS.
-C     ----------
-C
-C         CALL BUSEL
-C         CALL BUFREX
-C         CALL BUFREN
-C         CALL BUPRS0
-C         CALL BUPRS1
-C         CALL BUPRS2
-C         CALL BUPRS3
-C         CALL BUPRT
-C         CALL BUUKEY
-C
-C     REFERENCE.
-C     ----------
-C
-C          NONE.
-C
-C     AUTHOR.
-C     -------
-C
-C          M. DRAGOSAVAC    *ECMWF*       /17/03/2004.
-C
-C
-C     MODIFICATIONS.
-C     --------------
-C
-C          NONE.
-C
-C
+!
+!**** *BUFR_ADD_BIAS*
+!
+!
+!     PURPOSE.
+!     --------
+!         Add bias information to the existing synop bufr data
+!
+!
+!**   INTERFACE.
+!     ----------
+!
+!          NONE.
+!
+!     METHOD.
+!     -------
+!
+!          NONE.
+!
+!
+!     EXTERNALS.
+!     ----------
+!
+!         CALL BUSEL
+!         CALL BUFREX
+!         CALL BUFREN
+!         CALL BUPRS0
+!         CALL BUPRS1
+!         CALL BUPRS2
+!         CALL BUPRS3
+!         CALL BUPRT
+!         CALL BUUKEY
+!
+!     REFERENCE.
+!     ----------
+!
+!          NONE.
+!
+!     AUTHOR.
+!     -------
+!
+!          M. DRAGOSAVAC    *ECMWF*       /17/03/2004.
+!
+!
+!     MODIFICATIONS.
+!     --------------
+!
+!          NONE.
+!
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+!      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+!Disable because iargc() issue       IMPLICIT NONE
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=40000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
-     3          JWORK=360000,JKEY=46,JBYTE=80000)
-C
-      PARAMETER (KELEM=40000)
-      PARAMETER (KVALS=360000)
-      PARAMETER (NSTATIONS=15000)
-C 
-      DIMENSION KBUFF(JBUFL)
-      DIMENSION KBUFR(JBUFL)
-      DIMENSION KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
-      DIMENSION KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
-      DIMENSION KEY  (JKEY),KREQ(2)
-C
-      DIMENSION VALUES(KVALS),VALUE(KVALS)
-      DIMENSION KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM),RQV(KELEM)
-      DIMENSION KDATA(200)
-      DIMENSION IOUT(12800)
-C
-      CHARACTER*256 CF(100),COUT,CFIN,CLIST
-      CHARACTER*64 CNAMES(KELEM)
-      CHARACTER*24 CUNITS(KELEM)
-      CHARACTER*80 CVALS(KVALS)
-      CHARACTER*80 YENC
-      CHARACTER*256 CARG(10)
-      CHARACTER*8   CIDENT, CTEMP
-      INTEGER DATE
-      DIMENSION ITYPE(NSTATIONS)
-      DIMENSION ISBT(NSTATIONS)
-      DIMENSION IPC(NSTATIONS)
-      DIMENSION BIAS(NSTATIONS)
-      CHARACTER*8 CID(NSTATIONS)
-C
+!
+      INTEGER(KIND=JPIM),PARAMETER :: JSUP  =9
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC0 =3
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC1 =40
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC2 =64
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC3 =4
+      INTEGER(KIND=JPIM),PARAMETER :: JSEC4 =2
+      INTEGER(KIND=JPIM),PARAMETER :: JELEM =40000
+      INTEGER(KIND=JPIM),PARAMETER :: JSUBS =400
+      INTEGER(KIND=JPIM),PARAMETER :: JCVAL =150
+      INTEGER(KIND=JPIM),PARAMETER :: JBUFL =64000
+      INTEGER(KIND=JPIM),PARAMETER :: JBPW  =32
+      INTEGER(KIND=JPIM),PARAMETER :: JTAB  =1000
+      INTEGER(KIND=JPIM),PARAMETER :: JCTAB =120
+      INTEGER(KIND=JPIM),PARAMETER :: JCTST =1800
+      INTEGER(KIND=JPIM),PARAMETER :: JCTEXT=1200
+      INTEGER(KIND=JPIM),PARAMETER :: JWORK =360000
+      INTEGER(KIND=JPIM),PARAMETER :: JKEY  =46
+      INTEGER(KIND=JPIM),PARAMETER :: JBYTE =80000
+!
+      INTEGER(KIND=JPIM),PARAMETER :: KELEM =40000
+      INTEGER(KIND=JPIM),PARAMETER :: KVALS =360000
+      INTEGER(KIND=JPIM),PARAMETER :: NSTATIONS=15000
+!
+      INTEGER(KIND=JPIM) :: I_007004,I_010004,I_010051,I_222000
+      INTEGER(KIND=JPIM) :: I,ICODE,IEND,IERR,II,IKBUFL
+      INTEGER(KIND=JPIM) :: IL,ILL,ILN,IN,IO,IOBS
+      INTEGER(KIND=JPIM) :: IP,IRET,IST,ITL,ITLEN
+      INTEGER(KIND=JPIM) :: IOS,IUNIT,IUNIT1,IZ,J,JJ,JZ,K
+      INTEGER(KIND=JPIM) :: ITYPE(NSTATIONS)
+      INTEGER(KIND=JPIM) :: ISBT(NSTATIONS)
+      INTEGER(KIND=JPIM) :: IPC(NSTATIONS)
+      INTEGER(KIND=JPIM) :: IOUT(12800)
+      INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
+      INTEGER(KIND=JPIM) :: KBUFL
+      INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
+      INTEGER(KIND=JPIM) :: KDATA(200)
+      INTEGER(KIND=JPIM) :: KDLEN
+      INTEGER(KIND=JPIM) :: KEL,KERR
+      INTEGER(KIND=JPIM) :: KEY(JKEY)
+      INTEGER(KIND=JPIM) :: KK,KKK,KPMISS,KPRUS
+      INTEGER(KIND=JPIM) :: KREQ(2)
+      INTEGER(KIND=JPIM) :: KRQ(KELEM)
+      INTEGER(KIND=JPIM) :: KRQL
+      INTEGER(KIND=JPIM) :: KSEC0(JSEC0)
+      INTEGER(KIND=JPIM) :: KSEC1(JSEC1)
+      INTEGER(KIND=JPIM) :: KSEC2(JSEC2)
+      INTEGER(KIND=JPIM) :: KSEC3(JSEC3)
+      INTEGER(KIND=JPIM) :: KSEC4(JSEC4)
+      INTEGER(KIND=JPIM) :: KSUP(JSUP)
+      INTEGER(KIND=JPIM) :: KTDEXL
+      INTEGER(KIND=JPIM) :: KTDEXP(JELEM)
+      INTEGER(KIND=JPIM) :: KTDLEN
+      INTEGER(KIND=JPIM) :: KTDLST(JELEM)
+      INTEGER(KIND=JPIM) :: N,NARG,NBYTES,NCOM,NFILE
+      INTEGER(KIND=JPIM) :: NOKEY,NR,NUM_STATIONS
+      INTEGER(KIND=JPIM) :: NVIND,NW
+      LOGICAL :: OCOMP,OENC,OO,OPRT,OSEC3,OSURF
+!
+      REAL(KIND=JPRB) :: BIAS(NSTATIONS)
+      REAL(KIND=JPRB) :: BIAS_VALUE0,BIAS_VALUE1
+      REAL(KIND=JPRB) :: RQV(KELEM)
+      REAL(KIND=JPRB) :: RVIND,TRESHOLD
+      REAL(KIND=JPRB) :: VALUE(KVALS)
+      REAL(KIND=JPRB) :: VALUES(KVALS)
+      CHARACTER(LEN=8) :: CLINE
+!
+      CHARACTER(LEN=256) :: CF(100),COUT,CFIN,CLIST
+      CHARACTER(LEN=64)  :: CNAMES(KELEM)
+      CHARACTER(LEN=24)  :: CUNITS(KELEM)
+      CHARACTER(LEN=80)  :: CVALS(KVALS)
+      CHARACTER(LEN=80)  :: YENC
+      CHARACTER(LEN=256) :: CARG(10)
+      CHARACTER(LEN=8)   :: CIDENT, CTEMP
+      INTEGER(KIND=JPIM) :: DATE
+      CHARACTER(LEN=8)   :: CID(NSTATIONS)
+!
       EXTERNAL GETARG
-C                                                                       
-C     ------------------------------------------------------------------
-C*          1. INITIALIZE CONSTANTS AND VARIABLES.
-C              -----------------------------------
+!
+!     ------------------------------------------------------------------
+!*          1. INITIALIZE CONSTANTS AND VARIABLES.
+!              -----------------------------------
       IF (LHOOK) CALL DR_HOOK('BUFR_ADD_BIAS',0,ZHOOK_HANDLE)
  100  CONTINUE
-C
-C     MISSING VALUE INDICATOR
-C 
+!
+!     MISSING VALUE INDICATOR
+!
       ITLEN=6400
       ITL=0
       JZ=0
       NW=0
       NBYTES=JBPW/8
-      RVIND=1.7E38
+      RVIND=1.7E38_JPRB
       NVIND=2147483647
       IOBS=0
       KRQL=0
@@ -114,16 +158,16 @@ C
       RQV(I)=RVIND
       KRQ(I)=NVIND
  102  CONTINUE
-C
-C     INPUT FILE NAMES
-C
+!
+!     INPUT FILE NAMES
+!
       NARG=IARGC()
       IF(NARG.LT.4) THEN
          PRINT*,'USAGE -- bufr_add_bias -i infile -o outfile -l list'
          STOP
       END IF
       NFILE=NARG
-C
+!
       DO 104 J=1,NARG
       CALL GETARG(J,CARG(J))
  104  CONTINUE
@@ -145,104 +189,104 @@ C
          PRINT*,'USAGE -- bufr_add_bias -i infile -o outfile -l list'
          STOP
       END IF
-C
+!
       COUT=CARG(IO+1)
       CFIN=CARG(IN+1)
       CLIST=CARG(IL+1)
-C
+!
       JJ=INDEX(COUT,' ')
-C
+!
       CALL PBOPEN(IUNIT1,COUT(1:JJ),'W',IRET)
       IF(IRET.EQ.-1) STOP 'OPEN FAILED ON BUFR.DAT'
       IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
       IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-C
+!
       ILN=INDEX(CFIN,' ')
-C
-C*          1.2 OPEN FILE CONTAINING BUFR DATA.
-C               -------------------------------
+!
+!*          1.2 OPEN FILE CONTAINING BUFR DATA.
+!               -------------------------------
  120  CONTINUE
-C
-      IRET=0 
+!
+      IRET=0
       CALL PBOPEN(IUNIT,CFIN(1:ILN),'R',IRET)
       IF(IRET.EQ.-1) STOP 'OPEN FAILED'
       IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
       IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
-C
+!
       IF(IL.NE.0) THEN
          ILL=INDEX(CLIST,' ')
-C
-         OPEN(UNIT=37,FILE=CLIST(1:ILL-1),IOSTAT=IOS,
-     1        STATUS='OLD',FORM='FORMATTED')
-C
+!
+         OPEN(UNIT=37,FILE=CLIST(1:ILL-1),IOSTAT=IOS,                   &
+     &        STATUS='OLD',FORM='FORMATTED')
+!
          READ(37,'(A)') CLINE
          READ(37,'(10x,I10.10)') DATE
          READ(37,'(16x,I12.12)') NUM_STATIONS
          READ(37,'(19x,F8.2)')   TRESHOLD
          READ(37,'(A)') CLINE
          READ(37,'(A)') CLINE
-C
+!
          if(NUM_STATIONS.GT.NSTATIONS) THEN
             print*,'Error: too many stations in the list.'
             call exit(2)
          end if
          DO I=1,NUM_STATIONS
-         READ(37,'(A8,I4,I5,I3,F11.2)') CID(I), ITYPE(I),ISBT(I),
-     1                                  IPC(I),BIAS(I)
-C        write(*,*) CID(I), ITYPE(I),ISBT(I),IPC(I),BIAS(I)
+         READ(37,'(A8,I4,I5,I3,F11.2)') CID(I), ITYPE(I),ISBT(I),       &
+     &                                  IPC(I),BIAS(I)
+!        write(*,*) CID(I), ITYPE(I),ISBT(I),IPC(I),BIAS(I)
          END DO
 
       END IF
-C
-C     ----------------------------------------------------------------- 
-C*          2. SET REQUEST FOR EXPANSION.
-C              --------------------------
+!
+!     -----------------------------------------------------------------
+!*          2. SET REQUEST FOR EXPANSION.
+!              --------------------------
  200  CONTINUE
-C
+!
       OPRT=.FALSE.
       OENC=.TRUE.
       NCOM=1
       OCOMP=.FALSE.
       NR=0
       OSEC3=.FALSE.
-C
-C*          2.1 SET REQUEST FOR PARTIAL EXPANSION.
-C               ----------------------------------
+!
+!*          2.1 SET REQUEST FOR PARTIAL EXPANSION.
+!               ----------------------------------
  210  CONTINUE
-C
-C     SET VARIABLE TO PACK BIG VALUES AS MISSING VALUE INDICATOR
-C
+!
+!     SET VARIABLE TO PACK BIG VALUES AS MISSING VALUE INDICATOR
+!
       KPMISS=1
       KPRUS=0
       NOKEY=0
       CALL BUPRQ(KPMISS,KPRUS,NOKEY)
-C
-C     -----------------------------------------------------------------
-C*          3.  READ BUFR MESSAGE.
-C               ------------------
+!
+!     -----------------------------------------------------------------
+!*          3.  READ BUFR MESSAGE.
+!               ------------------
  300  CONTINUE
-C
+!
       IERR=0
       KBUFL=0
-C
+!
       IRET=0
-      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET) 
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
       IF(IRET.EQ.-1) THEN
           GO TO 900
       END IF
-      IF(IRET.EQ.-2) STOP 'FILE HANDLING PROBLEM' 
+      IF(IRET.EQ.-2) STOP 'FILE HANDLING PROBLEM'
       IF(IRET.EQ.-3) STOP 'ARRAY TOO SMALL FOR PRODUCT'
-C
+!
       N=N+1
       IKBUFL=KBUFL
       KBUFL=KBUFL/NBYTES+1
       IF(N.LT.NR) GO TO 300
-C
-C     -----------------------------------------------------------------
-C*          4. EXPAND BUFR MESSAGE.
-C              --------------------
+!
+!     -----------------------------------------------------------------
+!*          4. EXPAND BUFR MESSAGE.
+!              --------------------
  400  CONTINUE
-C
+!
       CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
       IF(KERR.NE.0) THEN
          PRINT*,'ERROR IN BUS012: ',KERR
@@ -250,7 +294,7 @@ C
          KERR=0
          GO TO 300
       END IF
-C
+!
       OSURF=.false.
       IF(ksec1(6).ne.0.and.ksec1(6).ne.1) then
          CALL PBWRITE(IUNIT1,KBUFF,IKBUFL,IERR)
@@ -265,85 +309,85 @@ C
          if(ksec1(7).eq. 21) OSURF=.true.
          if(ksec1(7).eq.140) OSURF=.true.
       end if
-C
+!
       if(.not.OSURF) then
          CALL PBWRITE(IUNIT1,KBUFF,IKBUFL,IERR)
          go to 300
       end if
-C
+!
       IF(KSUP(6).GT.1) THEN
          KEL=JWORK/KSUP(6)
       ELSE
          KEL=KELEM
       END IF
-C
-      CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,
-     1            KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
-C
+!
+      CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,    &
+     &            KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+!
       IF(IERR.NE.0) THEN
          IF(IERR.EQ.45) GO TO 300
          CALL EXIT(2)
       END IF
       IOBS=IOBS+KSEC3(3)
-C
+!
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
       IF(KERR.NE.0) CALL EXIT(2)
-C
-C*          4.1 PRINT CONTENT OF EXPANDED DATA.
-C               -------------------------------
+!
+!*          4.1 PRINT CONTENT OF EXPANDED DATA.
+!               -------------------------------
  410  CONTINUE
-C
+!
       IF(.NOT.OPRT) GO TO 500
       IF(.NOT.OSEC3) GO TO 450
-C
-C*          4.2 PRINT SECTION ZERO OF BUFR MESSAGE.
-C               -----------------------------------
+!
+!*          4.2 PRINT SECTION ZERO OF BUFR MESSAGE.
+!               -----------------------------------
  420  CONTINUE
-C
+!
 
       CALL BUPRS0(KSEC0)
-C
-C*          4.3 PRINT SECTION ONE OF BUFR MESSAGE.
-C               -----------------------------------
+!
+!*          4.3 PRINT SECTION ONE OF BUFR MESSAGE.
+!               -----------------------------------
  430  CONTINUE
-C
+!
       CALL BUPRS1(KSEC1)
-C
-C
-C*          4.4 PRINT SECTION TWO OF BUFR MESSAGE.
-C               -----------------------------------
+!
+!
+!*          4.4 PRINT SECTION TWO OF BUFR MESSAGE.
+!               -----------------------------------
  440  CONTINUE
-C
-C              AT ECMWF SECTION 2 CONTAINS RDB KEY.
-C              SO UNPACK KEY
-C
+!
+!              AT ECMWF SECTION 2 CONTAINS RDB KEY.
+!              SO UNPACK KEY
+!
       CALL BUUKEY(KSEC1,KSEC2,KEY,KSUP,KERR)
-C
-C              PRINT KEY
-C
+!
+!              PRINT KEY
+!
       CALL BUPRS2(KSUP ,KEY)
-C
-C*          4.5 PRINT SECTION 3 OF BUFR MESSAGE.
-C               -----------------------------------
+!
+!*          4.5 PRINT SECTION 3 OF BUFR MESSAGE.
+!               -----------------------------------
  450  CONTINUE
-C
-C               FIRST GET DATA DESCRIPTORS
-C
+!
+!               FIRST GET DATA DESCRIPTORS
+!
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
       IF(KERR.NE.0) CALL EXIT(2)
-C
-C               PRINT  CONTENT
-C
+!
+!               PRINT  CONTENT
+!
       IF(OSEC3) THEN
          CALL BUPRS3(KSEC3,KTDLEN,KTDLST,KTDEXL,KTDEXP,KEL,CNAMES)
       END IF
-C
-C*         4.6 PRINT SECTION 4 (DATA).
-C              -----------------------
+!
+!*         4.6 PRINT SECTION 4 (DATA).
+!              -----------------------
  460  CONTINUE
-C
-C          IN THE CASE OF MANY SUBSETS DEFINE RANGE OF SUBSETS
-C
+!
+!          IN THE CASE OF MANY SUBSETS DEFINE RANGE OF SUBSETS
+!
       IF(.NOT.OO) THEN
       WRITE(*,'(A,$)') ' STARTING SUBSET TO BE PRINTED : '
       READ(*,'(BN,I4)')   IST
@@ -351,71 +395,71 @@ C
       READ(*,'(BN,I4)')   IEND
       OO=.FALSE.
       END IF
-C
-C              PRINT DATA
-C
+!
+!              PRINT DATA
+!
       ICODE=0
-      CALL BUPRT(ICODE,IST,IEND,KEL,CNAMES,CUNITS,CVALS,
-     1           KVALS,VALUES,KSUP,KSEC1,IERR)
-C
-C              RESOLVE BIT MAPS 
-C
-c     IF(IEND.GT.KSEC3(3)) IEND=KSEC3(3)
-C
-c     DO 461 IK=IST,IEND
-C 
-c     CALL BUBOX(IK,KSUP,KEL,KTDEXP,CNAMES,CUNITS,KVALS,VALUES,
-c    1           KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
-C
-c     CALL BUPRTBOX(KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU)
-C
-c461  CONTINUE
-C
-C     -----------------------------------------------------------------
-C*          5. COLLECT DATA FOR REPACKING.
-C              ---------------------------
+      CALL BUPRT(ICODE,IST,IEND,KEL,CNAMES,CUNITS,CVALS,                &
+     &           KVALS,VALUES,KSUP,KSEC1,IERR)
+!
+!              RESOLVE BIT MAPS
+!
+!     IF(IEND.GT.KSEC3(3)) IEND=KSEC3(3)
+!
+!     DO 461 IK=IST,IEND
+!
+!     CALL BUBOX(IK,KSUP,KEL,KTDEXP,CNAMES,CUNITS,KVALS,VALUES,
+!    1           KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU,IERR)
+!
+!     CALL BUPRTBOX(KBOX,KAPP,KLEN,KBOXR,VALS,CBOXN,CBOXU)
+!
+!461  CONTINUE
+!
+!     -----------------------------------------------------------------
+!*          5. COLLECT DATA FOR REPACKING.
+!              ---------------------------
  500  CONTINUE
-C      
+!
       IF(.NOT.OENC) GO TO 300
-C
-C               FIRST GET DATA DESCRIPTORS
-C
+!
+!               FIRST GET DATA DESCRIPTORS
+!
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
       IF(KERR.NE.0) CALL EXIT(2)
-C
-C     -----------------------------------------------------------------
-C*          6. PACK BUFR MESSAGE BACK INTO BUFR.
-C              ---------------------------------
+!
+!     -----------------------------------------------------------------
+!*          6. PACK BUFR MESSAGE BACK INTO BUFR.
+!              ---------------------------------
  600  CONTINUE
-C
-    
+!
+
       KKK=0
       KBUFL=JBUFL
-C
-C     GET REPLICATION FACTORS
-C
+!
+!     GET REPLICATION FACTORS
+!
       KK=0
       DO 601 K=1,KSUP(5)
-      IF(KTDEXP(K).EQ.31001.OR.KTDEXP(K).EQ.31002.OR.
-     1   KTDEXP(K).EQ.31000) THEN
+      IF(KTDEXP(K).EQ.31001.OR.KTDEXP(K).EQ.31002.OR.                   &
+     &   KTDEXP(K).EQ.31000) THEN
          KK=KK+1
          KDATA(KK)=NINT(VALUES(K))
       END IF
  601  CONTINUE
-C
+!
       KDLEN=2
       IF(KK.NE.0) KDLEN=KK
-C
-C     --------------------------------
-C     |Modification to sections 3
-C     --------------------------------
-C
+!
+!     --------------------------------
+!     |Modification to sections 3
+!     --------------------------------
+!
       i_222000=0
       do i=1,ksup(5)
         if(ktdexp(i) .eq. 222000) i_222000=i
       end do
       ip=ktdlen
-c
+!
       ip=ip+1
       ktdlst(ip)=225000
       ip=ip+1
@@ -438,18 +482,18 @@ c
       end if
       ip=ip+1
       ktdlst(ip)=225255
-c
+!
       ktdlen=ip
-c
-c     Add a new bit map and bias
-c
+!
+!     Add a new bit map and bias
+!
       ip=ksup(5)
 
       ip=ip+1
-      values(ip)=0.0
+      values(ip)=0.0_JPRB
       ip=ip+1
-      values(ip)=0.0
-c
+      values(ip)=0.0_JPRB
+!
       i_010004=0
       i_010051=0
       i_007004=0
@@ -458,21 +502,21 @@ c
         if(ktdexp(i) .eq. 010051) i_010051=i
         if(ktdexp(i) .eq. 007004) i_007004=i
       end do
-c
+!
       do iz=1,i_222000-1
        ip=ip+1
-       values(ip)=1.
-       if(iz.eq.i_010004) values(ip)=0.
-       if(iz.eq.i_010051) values(ip)=0.
-       if(iz.eq.i_007004) values(ip)=0.
+       values(ip)=1.0_JPRB
+       if(iz.eq.i_010004) values(ip)=0.0_JPRB
+       if(iz.eq.i_010051) values(ip)=0.0_JPRB
+       if(iz.eq.i_007004) values(ip)=0.0_JPRB
       end do
 
       ip=ip+1
-      values(ip)=98.
+      values(ip)=98.0_JPRB
       ip=ip+1
-      values(ip)=10.
+      values(ip)=10.0_JPRB
       ip=ip+1
-      values(ip)=40.      ! bias
+      values(ip)=40.0_JPRB      ! bias
       ip=ip+1
       if(IL.eq.0) then
          values(ip)=rvind
@@ -481,22 +525,22 @@ c
            values(ip)=rvind
          end if
       else
-c        create identifier
+!        create identifier
          if(ksec1(7).eq.1.or.ksec1(7).eq.3) then
             cident=' '
             if(values(1).eq.rvind.or.values(2).eq.rvind) then
                print*,values(1),' ',values(2)
                cident=' '
             else
-            write(cident,'(i2.2,i3.3)',iostat=ios) nint(values(1)),
-     1      nint(values(2))
+            write(cident,'(i2.2,i3.3)',iostat=ios) nint(values(1)),     &
+     &      nint(values(2))
             if(ios.ne.0) then
                print*,'internal write error=',ios
                call exit(2)
             end if
             end if
-         elseif(ksec1(7).eq.9.or.ksec1(7).eq.11.or.
-     1       ksec1(7).eq.13.or.ksec1(7).eq.19) then
+         elseif(ksec1(7).eq.9.or.ksec1(7).eq.11.or.                     &
+     &       ksec1(7).eq.13.or.ksec1(7).eq.19) then
              cident=cvals(1)
          elseif(ksec1(7).eq.21) then
              cident=' '
@@ -512,156 +556,170 @@ c        create identifier
              cident=' '
          end if
          ctemp=adjustr(cident)
-         call get_bias(ctemp,ksec1,NUM_STATIONS,cid,itype,
-     1        isbt,ipc,bias,bias_value0,bias_value1,ierr)
+         call get_bias(ctemp,ksec1,NUM_STATIONS,cid,itype,              &
+     &        isbt,ipc,bias,bias_value0,bias_value1,ierr)
          values(ip)=bias_value1
          if(ksec1(7).ne.140) then
             ip=ip+1
             values(ip)=bias_value0
-         end if 
+         end if
       end if
 
       kel =ip
-C
-C*          6.2 ENCODE DATA INTO BUFR MESSAGE.
-C               ------------------------------
+!
+!*          6.2 ENCODE DATA INTO BUFR MESSAGE.
+!               ------------------------------
  620  CONTINUE
-C
+!
       KSEC3(4)=128
       IF(KSEC3(3).GT.1) KSEC3(4)=192
-      CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,
-     1             KTDLEN,KTDLST,KDLEN,KDATA,KEL,        
-     2             KVALS,VALUES,CVALS,KBUFL,KBUFR,KERR)
-C
+      CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,                       &
+     &             KTDLEN,KTDLST,KDLEN,KDATA,KEL,                       &
+     &             KVALS,VALUES,CVALS,KBUFL,KBUFR,KERR)
+!
       IF(KERR.GT.0) THEN
          PRINT*,'ERROR DURING ENCODING.'
          CALL EXIT(2)
       END IF
 
       NW=NW+1
-C
-C           6.3 WRITE PACKED BUFR MESSAGE INTO FILE.
-C               ------------------------------------
+!
+!           6.3 WRITE PACKED BUFR MESSAGE INTO FILE.
+!               ------------------------------------
  630  CONTINUE
-C
+!
       IKBUFL=KBUFL*4
       CALL PBWRITE(IUNIT1,KBUFR,IKBUFL,IERR)
       IF(IERR.LT.0) THEN
          PRINT*,'ERROR WRITING INTO TARGET FILE.'
          CALL EXIT(2)
       END IF
-C
-C
+!
+!
       GO TO 300
-C     -----------------------------------------------------------------
-C
+!     -----------------------------------------------------------------
+!
  810  CONTINUE
-C
+!
       WRITE(*,'(1H ,A)') 'OPEN ERROR ON INPUT FILE'
       GO TO 900
-C      
+!
  800  CONTINUE
-C
+!
       IF(IRET.EQ.-1) THEN
          PRINT*,'NUMBER OF RECORDS PROCESSED ',N
          PRINT*,'NUMBER OF RECORDS CONVERTED ',NW
-c
+!
       ELSE
          PRINT*,' BUFR : ERROR= ',IERR
       END IF
-C
+!
  900  CONTINUE
-C
+!
       PRINT*,'NUMBER OF RECORDS PROCESSED ',N
       PRINT*,'NUMBER OF RECORDS CONVERTED ',NW
-C
+!
       CALL PBCLOSE(IUNIT,IRET)
-C
+!
       CALL PBCLOSE(IUNIT1,IRET)
-C
+!
       IF (LHOOK) CALL DR_HOOK('BUFR_ADD_BIAS',1,ZHOOK_HANDLE)
-      END
-      SUBROUTINE  BUCREKEY(KELEM,KTDEXP,KSUP,KSEC1,KSEC3,KEY,
-     1                     VALUES,CVALS,KERR)
-C**** *BUCREKEY*
-C
-C
-C     PURPOSE.
-C     --------
-C
-C          EXTRACT ELEMENTS NEEDED FOR RDB KEY DEFINITION
-C          FROM VALUES AND CVALS ARRAYS.
-C
-C
-C**   INTERFACE.
-C     ----------
-C
-C          NONE.
-C
-C     METHOD.
-C     -------
-C
-C          NONE.
-C
-C
-C     EXTERNALS.
-C     ----------
-C
-C          NONE.
-C
-C     REFERENCE.
-C     ----------
-C
-C          NONE.
-C
-C     AUTHOR.
-C     -------
-C
-C
-C          M. DRAGOSAVAC    *ECMWF*       06/02/95.
-C
-C
-C     MODIFICATIONS.
-C     --------------
-C
-C          NONE.
-C
-C
+      ENDPROGRAM BUFR_ADD_BIAS
+!
+!
+      SUBROUTINE  BUCREKEY(KELEM,KTDEXP,KSUP,KSEC1,KSEC3,KEY,           &
+     &                     VALUES,CVALS,KERR)
+!**** *BUCREKEY*
+!
+!
+!     PURPOSE.
+!     --------
+!
+!          EXTRACT ELEMENTS NEEDED FOR RDB KEY DEFINITION
+!          FROM VALUES AND CVALS ARRAYS.
+!
+!
+!**   INTERFACE.
+!     ----------
+!
+!          NONE.
+!
+!     METHOD.
+!     -------
+!
+!          NONE.
+!
+!
+!     EXTERNALS.
+!     ----------
+!
+!          NONE.
+!
+!     REFERENCE.
+!     ----------
+!
+!          NONE.
+!
+!     AUTHOR.
+!     -------
+!
+!
+!          M. DRAGOSAVAC    *ECMWF*       06/02/95.
+!
+!
+!     MODIFICATIONS.
+!     --------------
+!
+!          NONE.
+!
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+!      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      IMPLICIT NONE
+!
+      INTEGER(KIND=JPIM) :: KELEM
+      INTEGER(KIND=JPIM) :: KTDEXP(*)
+      INTEGER(KIND=JPIM) :: KSUP(*)
+      INTEGER(KIND=JPIM) :: KSEC1(*)
+      INTEGER(KIND=JPIM) :: KSEC3(*)
+      INTEGER(KIND=JPIM) :: KEY(*)
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: I,J,INCH,IP,IPAID,IPARN,IPBLOK,IPBUOY
+      INTEGER(KIND=JPIM) :: IPDAY,IPHOUR,IPLAT,IPMINUTE,IPMONTH,IPSECOND
+      INTEGER(KIND=JPIM) :: IPSHIP,IPSID,IPLON,IPSTAT,IPYEAR
+      REAL(KIND=JPRB) :: VALUES(*)
+      REAL(KIND=JPRB) :: EPS,RMAXLAT,RMAXLON,RMINLAT,RMINLON,RVIND
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C
-C     -------------------------------------------------------------
-      DIMENSION KEY(*),KSUP(*),KSEC1(*),VALUES(*),KTDEXP(*)
-      DIMENSION KSEC3(*)
-      CHARACTER*(*)CVALS(*)
-      CHARACTER*5 CBLOCK
-C
+!
+!     -------------------------------------------------------------
+      CHARACTER(LEN=*) :: CVALS(*)
+      CHARACTER(LEN=5) :: CBLOCK
+!
       IF (LHOOK) CALL DR_HOOK('BUCREKEY',0,ZHOOK_HANDLE)
  100  CONTINUE
-C
-C     IPAID - AIRCRAFT FLIGHT NUMBER INDEX
-C     IPSID - SATELLITE IDENTIFIER INDEX
-C     IPBUOY - BUOY/PLATFORM IDENTIFIER INDEX
-C     IPARN - AIRCRAFT REGISTRATION NUMBER INDEX
-C     IPSHIP - SHIPS' CALL SIGN INDEX
-C     IPBLOK - WMO BLOCK NUMBER INDEX
-C     IPSTAT - WMO STATION NUMBER INDEX
-C     IPYEAR - YEAR INDEX
-C     IPMONTH - MONTH INDEX
-C     IPDAY - DAY INDEX
-C     IPHOUR - HOUR INDEX
-C     IPMINUTE - MINUTE INDEX
-C     IPSECOND - SECOND INDEX
-C     IPLAT - LATITUDE INDEX
-C     IPLON - LONGITUDE INDEX
-C     IPLAT - LATITUDE INDEX
-C     IPLON - LONGITUDE INDEX
-C
+!
+!     IPAID - AIRCRAFT FLIGHT NUMBER INDEX
+!     IPSID - SATELLITE IDENTIFIER INDEX
+!     IPBUOY - BUOY/PLATFORM IDENTIFIER INDEX
+!     IPARN - AIRCRAFT REGISTRATION NUMBER INDEX
+!     IPSHIP - SHIPS' CALL SIGN INDEX
+!     IPBLOK - WMO BLOCK NUMBER INDEX
+!     IPSTAT - WMO STATION NUMBER INDEX
+!     IPYEAR - YEAR INDEX
+!     IPMONTH - MONTH INDEX
+!     IPDAY - DAY INDEX
+!     IPHOUR - HOUR INDEX
+!     IPMINUTE - MINUTE INDEX
+!     IPSECOND - SECOND INDEX
+!     IPLAT - LATITUDE INDEX
+!     IPLON - LONGITUDE INDEX
+!     IPLAT - LATITUDE INDEX
+!     IPLON - LONGITUDE INDEX
+!
       KERR=0
-      EPS=10.E-11
-      RVIND=1.7E38
+      EPS=10.E-11_JPRB
+      RVIND=1.7E38_JPRB
       IPAID=0
       IPSID=0
       IPBUOY=0
@@ -680,13 +738,13 @@ C
       DO 107 I=16,24
       KEY(I)=32
  107  CONTINUE
-C
+!
       DO 101 I=1,26
       IF(KTDEXP(I).EQ.001006) IPAID=I
       IF(KTDEXP(I).EQ.001007) IPSID=I
       IF(KTDEXP(I).EQ.001005) IPBUOY=I
-C     IF(KTDEXP(I).EQ.001008) IPARN=I
-C     IF(KTDEXP(I).EQ.001011) IPSHIP=I
+!     IF(KTDEXP(I).EQ.001008) IPARN=I
+!     IF(KTDEXP(I).EQ.001011) IPSHIP=I
       IF(KTDEXP(I).EQ.001001) IPBLOK=I
       IF(KTDEXP(I).EQ.001002) IPSTAT=I
       IF(KTDEXP(I).EQ.004001) IPYEAR=I
@@ -700,41 +758,41 @@ C     IF(KTDEXP(I).EQ.001011) IPSHIP=I
       IF(KTDEXP(I).EQ.005002) IPLAT=I
       IF(KTDEXP(I).EQ.006002) IPLON=I
  101  CONTINUE
-C
+!
       KEY(4)=VALUES(IPYEAR)
       KEY(5)=VALUES(IPMONTH)
       KEY(6)=VALUES(IPDAY)
       KEY(7)=VALUES(IPHOUR)
       KEY(8)=VALUES(IPMINUTE)
       IF(IPSECOND.NE.0) KEY(9)=VALUES(IPSECOND)
-C
-      IF((ABS(VALUES(IPLON)-RVIND)).LT.EPS.OR.
-     1   (ABS(VALUES(IPLAT)-RVIND)).LT.EPS) THEN
+!
+      IF((ABS(VALUES(IPLON)-RVIND)).LT.EPS.OR.                          &
+     &   (ABS(VALUES(IPLAT)-RVIND)).LT.EPS) THEN
           KERR=1
           PRINT*,'FOUND VALUES(IPLON)=',VALUES(IPLON)
           PRINT*,'FOUND VALUES(IPLAT)=',VALUES(IPLAT)
           IF (LHOOK) CALL DR_HOOK('BUCREKEY',1,ZHOOK_HANDLE)
           RETURN
       ELSE
-         CALL FMMH( IPLAT,IPLON,KELEM,VALUES,KSEC3,RMINLAT,RMINLON,
-     1           RMAXLAT,RMAXLON)
+         CALL FMMH( IPLAT,IPLON,KELEM,VALUES,KSEC3,RMINLAT,RMINLON,     &
+     &           RMAXLAT,RMAXLON)
 
-         KEY(10)=NINT(RMINLON*100000.+18000000)
-         KEY(11)=NINT(RMINLAT*100000.+9000000)
-         KEY(12)=NINT(RMAXLON*100000.+18000000)
-         KEY(13)=NINT(RMAXLAT*100000.+9000000)
+         KEY(10)=NINT(RMINLON*100000.0_JPRB+18000000)
+         KEY(11)=NINT(RMINLAT*100000.0_JPRB+9000000)
+         KEY(12)=NINT(RMAXLON*100000.0_JPRB+18000000)
+         KEY(13)=NINT(RMAXLAT*100000.0_JPRB+9000000)
       END IF
-C
+!
       KEY(14)=KSEC3(3)
-C
-C        SATELITTE ID
-C
+!
+!        SATELITTE ID
+!
       IF(IPSID.NE.0) THEN
          KEY(15)=VALUES(IPSID)
       END IF
-C
-C        WMO BLOCK AND STATION NUMBER
-C
+!
+!        WMO BLOCK AND STATION NUMBER
+!
       IF(IPBLOK.NE.0) THEN
          KEY(16)=NINT(VALUES(IPBLOK))*1000+NINT(VALUES(IPSTAT))
          WRITE(CBLOCK,'(I5.5)') KEY(16)
@@ -743,9 +801,9 @@ C
          KEY(J+I)=ICHAR(CBLOCK(I:I))
  105     CONTINUE
       END IF
-C
-C        BUOY/PALTFORM ID
-C
+!
+!        BUOY/PALTFORM ID
+!
       IF(IPBUOY.NE.0) THEN
          KEY(16)=NINT(VALUES(IPBUOY))
          WRITE(CBLOCK,'(I5.5)') KEY(16)
@@ -754,9 +812,9 @@ C
          KEY(J+I)=ICHAR(CBLOCK(I:I))
  106     CONTINUE
       END IF
-C
-C        AIRCRAFT IDENTIFIER
-C
+!
+!        AIRCRAFT IDENTIFIER
+!
       IF(IPAID.NE.0) THEN
         IP=(VALUES(IPAID)/1000)
         INCH=NINT(VALUES(IPAID)-IP*1000)
@@ -765,9 +823,9 @@ C
         KEY(J+I)=ICHAR(CVALS(IP)(I:I))
  102    CONTINUE
       END IF
-C
-C        AIRCRAFT REGISTRATION NUMBER
-C
+!
+!        AIRCRAFT REGISTRATION NUMBER
+!
       IF(IPARN.NE.0) THEN
         IP=(VALUES(IPARN)/1000)
         INCH=NINT(VALUES(IPARN)-IP*1000)
@@ -776,9 +834,9 @@ C
         KEY(J+I)=ICHAR(CVALS(IP)(I:I))
  103    CONTINUE
       END IF
-C
-C       SHIP'S CALL SIGN
-C
+!
+!       SHIP'S CALL SIGN
+!
       IF(IPSHIP.NE.0) THEN
         IP=(VALUES(IPSHIP)/1000)
         INCH=NINT(VALUES(IPSHIP)-IP*1000)
@@ -789,67 +847,75 @@ C
       END IF
       IF (LHOOK) CALL DR_HOOK('BUCREKEY',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE  BUCREKEY
+!
+!
       SUBROUTINE CUTZERO(CHARPAR,KMIN)
-C
-C**** CUTZERO - SUBROUTINE TO REMOVE ZERO CHARACTERS.
-C
-C**   PURPOSE
-C     -------
-C
-C     TO REMOVE ZERO-FILL CHARACTERS FROM THE END OF A CHARACTER
-C     VARIABLE.
-C
-C     INTERFACE
-C     ---------
-C
-C     CALL CUTZERO(CHARPAR,KMIN)
-C
-C          CHARPAR  - CHARACTER VARIABLE WHICH MAY HAVE ZEROS AT THE
-C                     END OF THE VALID CHARACTERS, WHICH NEED TO BE
-C                     REMOVED;
-C                     RETURNED WITH THE ZERO CHARACTERS CONVERTED TO
-C                     BLANK.
-C
-C          KMIN     - INTEGER VARIABLE INDICATING A MINIMUM NUMBER OF
-C                     CHARACTERS AT THE BEGINNING OF THE STRING WHICH
-C                     MUST NOT BE CHANGED
-C
-C     THUS:
-C
-C     CHARPAR='ABC0000'
-C     CALL CUTZERO(CHARPAR,4)
-C
-C     WOULD RETURN THE VALUE 'ABC0   ' IN CHAR, AND WOULD NOT
-C     ALTER THE FIRST 4 CHARACTERS.
-C
-C     METHOD
-C     ------
-C
-C     THE STRIG IS TESTED FOR THE EXISTANCE OF A ZERO CHARACTER.
-C     IF NONE IS FOUND, NO CHANGE TAKES PLACE.
-C     IF ONE OR MORE ZERO CHARACTERS ARE PRESENT, THE END OF THE
-C     STRING IS LOCATED. WORKING BACKWARDS FROM THE END TO THE
-C     KMIN-1 POSITION, CHARACTERS ARE TESTED FOR ZERO. IF A ZERO
-C     IS FOUND, IT IS REPLACED BY BLANK. IF A NON-ZERO IS FOUND,
-C     THE REPLACEMENT LOOP TERMINATES.
-C
-C     MODIFICATIONS
-C     -------------
-C
-C     ORIGINAL VERSION - 25.01.95 - REX GIBSON - ECMWF.
-C
+!
+!**** CUTZERO - SUBROUTINE TO REMOVE ZERO CHARACTERS.
+!
+!**   PURPOSE
+!     -------
+!
+!     TO REMOVE ZERO-FILL CHARACTERS FROM THE END OF A CHARACTER
+!     VARIABLE.
+!
+!     INTERFACE
+!     ---------
+!
+!     CALL CUTZERO(CHARPAR,KMIN)
+!
+!          CHARPAR  - CHARACTER VARIABLE WHICH MAY HAVE ZEROS AT THE
+!                     END OF THE VALID CHARACTERS, WHICH NEED TO BE
+!                     REMOVED;
+!                     RETURNED WITH THE ZERO CHARACTERS CONVERTED TO
+!                     BLANK.
+!
+!          KMIN     - INTEGER VARIABLE INDICATING A MINIMUM NUMBER OF
+!                     CHARACTERS AT THE BEGINNING OF THE STRING WHICH
+!                     MUST NOT BE CHANGED
+!
+!     THUS:
+!
+!     CHARPAR='ABC0000'
+!     CALL CUTZERO(CHARPAR,4)
+!
+!     WOULD RETURN THE VALUE 'ABC0   ' IN CHAR, AND WOULD NOT
+!     ALTER THE FIRST 4 CHARACTERS.
+!
+!     METHOD
+!     ------
+!
+!     THE STRIG IS TESTED FOR THE EXISTANCE OF A ZERO CHARACTER.
+!     IF NONE IS FOUND, NO CHANGE TAKES PLACE.
+!     IF ONE OR MORE ZERO CHARACTERS ARE PRESENT, THE END OF THE
+!     STRING IS LOCATED. WORKING BACKWARDS FROM THE END TO THE
+!     KMIN-1 POSITION, CHARACTERS ARE TESTED FOR ZERO. IF A ZERO
+!     IS FOUND, IT IS REPLACED BY BLANK. IF A NON-ZERO IS FOUND,
+!     THE REPLACEMENT LOOP TERMINATES.
+!
+!     MODIFICATIONS
+!     -------------
+!
+!     ORIGINAL VERSION - 25.01.95 - REX GIBSON - ECMWF.
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      CHARACTER*(*) CHARPAR
+!
+      IMPLICIT NONE
+!
+      INTEGER(KIND=JPIM) :: KMIN
+      INTEGER(KIND=JPIM) :: I1,I2,I3,J
+      CHARACTER(LEN=*) :: CHARPAR
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      CHARACTER*1   YZERO
-      INTEGER LEN
-C
-C     -----------------------------------------------------------
-C
-C*     1.     FIND AND REPLACE THE ZERO CHARACTERS.
-C
+      CHARACTER(LEN=1) :: YZERO
+!RJ: fishy...
+      INTEGER(KIND=JPIM) :: LEN
+!
+!     -----------------------------------------------------------
+!
+!*     1.     FIND AND REPLACE THE ZERO CHARACTERS.
+!
       IF (LHOOK) CALL DR_HOOK('CUTZERO',0,ZHOOK_HANDLE)
   100 CONTINUE
       YZERO=CHAR(0)
@@ -869,80 +935,93 @@ C
              GO TO 114
          ENDIF
   112    CONTINUE
-C
+!
   114    CONTINUE
       ENDIF
-C
-C     -----------------------------------------------------------
-C
-C*     2.     RETURN.
-C
+!
+!     -----------------------------------------------------------
+!
+!*     2.     RETURN.
+!
   200 CONTINUE
-C
+!
       IF (LHOOK) CALL DR_HOOK('CUTZERO',1,ZHOOK_HANDLE)
-      END
-      SUBROUTINE  GET_BIAS(CIDENT,KSEC1,K_STATIONS,CID,KTYPE,KSBT,
-     1          KPC,BIAS,BIAS_VALUE0,BIAS_VALUE1,KERR)
-C**** *GET_BIAS*
-C
-C
-C     PURPOSE.
-C     --------
-C
-C          Get bias value for particular station
-C
-C
-C**   INTERFACE.
-C     ----------
-C
-C          NONE.
-C
-C     METHOD.
-C     -------
-C
-C          NONE.
-C
-C
-C     EXTERNALS.
-C     ----------
-C
-C          NONE.
-C
-C     REFERENCE.
-C     ----------
-C
-C          NONE.
-C
-C     AUTHOR.
-C     -------
-C
-C
-C          M. DRAGOSAVAC    *ECMWF*       06/11/2004.
-C
-C
-C     MODIFICATIONS.
-C     --------------
-C
-C          NONE.
-C
-C
+      ENDSUBROUTINE CUTZERO
+!
+!
+      SUBROUTINE  GET_BIAS(CIDENT,KSEC1,K_STATIONS,CID,KTYPE,KSBT,      &
+     &          KPC,BIAS,BIAS_VALUE0,BIAS_VALUE1,KERR)
+!**** *GET_BIAS*
+!
+!
+!     PURPOSE.
+!     --------
+!
+!          Get bias value for particular station
+!
+!
+!**   INTERFACE.
+!     ----------
+!
+!          NONE.
+!
+!     METHOD.
+!     -------
+!
+!          NONE.
+!
+!
+!     EXTERNALS.
+!     ----------
+!
+!          NONE.
+!
+!     REFERENCE.
+!     ----------
+!
+!          NONE.
+!
+!     AUTHOR.
+!     -------
+!
+!
+!          M. DRAGOSAVAC    *ECMWF*       06/11/2004.
+!
+!
+!     MODIFICATIONS.
+!     --------------
+!
+!          NONE.
+!
+!
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+!      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      IMPLICIT NONE
+!
+      INTEGER(KIND=JPIM) :: KSEC1(*)
+      INTEGER(KIND=JPIM) :: K_STATIONS
+      INTEGER(KIND=JPIM) :: KTYPE(*)
+      INTEGER(KIND=JPIM) :: KSBT(*)
+      INTEGER(KIND=JPIM) :: KERR
+      INTEGER(KIND=JPIM) :: KPC(*)
+      INTEGER(KIND=JPIM) :: I
+      REAL(KIND=JPRB) :: BIAS(*)
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-C
-C     -------------------------------------------------------------
+!
+!     -------------------------------------------------------------
 
-      CHARACTER*8 CIDENT
-      DIMENSION KSEC1(*), KTYPE(*), KSBT(*), KPC(*),BIAS(*)
-      CHARACTER*(*) CID(*)
-      REAL BIAS_VALUE0, BIAS_VALUE1
-      
+      CHARACTER(LEN=8) :: CIDENT
+      CHARACTER(LEN=*) :: CID(*)
+      REAL(KIND=JPRB) :: BIAS_VALUE0
+      REAL(KIND=JPRB) :: BIAS_VALUE1
+
       IF (LHOOK) CALL DR_HOOK('GET_BIAS',0,ZHOOK_HANDLE)
       KERR=0
-      BIAS_VALUE0=1.7E38
-      BIAS_VALUE1=1.7E38
-C
+      BIAS_VALUE0=1.7E38_JPRB
+      BIAS_VALUE1=1.7E38_JPRB
+!
       IF (K_STATIONS.EQ.0) THEN
          IF (LHOOK) CALL DR_HOOK('GET_BIAS',1,ZHOOK_HANDLE)
          RETURN
@@ -950,15 +1029,15 @@ C
 
       DO I=1,K_STATIONS
         if(CIDENT.eq.CID(I)) THEN
-           IF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.
-     1        KPC(i).EQ.0) THEN
+           IF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.         &
+     &        KPC(i).EQ.0) THEN
               BIAS_VALUE0=BIAS(I)
-           ELSEIF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.
-     1        KPC(I).EQ.1) THEN
+           ELSEIF(KSEC1(6).EQ.KTYPE(I).AND.KSEC1(7).EQ.KSBT(I).AND.     &
+     &        KPC(I).EQ.1) THEN
               BIAS_VALUE1=BIAS(I)
            END IF
         END IF
       END DO
       IF (LHOOK) CALL DR_HOOK('GET_BIAS',1,ZHOOK_HANDLE)
       RETURN
-      END
+      ENDSUBROUTINE  GET_BIAS

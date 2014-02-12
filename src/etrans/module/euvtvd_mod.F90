@@ -8,7 +8,7 @@ SUBROUTINE EUVTVD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !     --------
 !        To compute vorticity and divergence from u and v in spectral
 !       space. Input u and v from KM to NTMAX+1, output vorticity and
-!       divergence from KM to NTMAX.
+!       divergence from KM to NTMAX - calculation part.
 
 !**   Interface.
 !     ----------
@@ -50,6 +50,7 @@ SUBROUTINE EUVTVD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
+!        N. Lopes & R. El Khatib 15-Jun-2012 Scalability enhancement
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +73,7 @@ REAL(KIND=JPRB), INTENT(INOUT) :: PU  (:,:),PV  (:,:)
 REAL(KIND=JPRB), INTENT(OUT)   :: PVOR(:,:),PDIV(:,:)
 
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)  :: KFLDPTR(:)
-REAL(KIND=JPRB),    OPTIONAL, INTENT(OUT) :: PSPMEANU(:),PSPMEANV(:)
+REAL(KIND=JPRB),    OPTIONAL, INTENT(IN) :: PSPMEANU(:),PSPMEANV(:)
 
 INTEGER(KIND=JPIM) :: II, IN, IR, J, JN
 
@@ -84,24 +85,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EUVTVD_MOD:EUVTVD',0,ZHOOK_HANDLE)
+
 !*       1.    COMPUTE U V FROM VORTICITY AND DIVERGENCE.
 !              ------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EUVTVD_MOD:EUVTVD',0,ZHOOK_HANDLE)
+
 ZKM=REAL(KM,JPRB)*GALD%EXWN
-!$OMP PARALLEL PRIVATE(J,JN,IR,II,IN,ZIN)
-!$OMP DO
 DO J=1,KFIELD
   IR=2*J-1
   II=IR+1
-  DO JN=1,R%NDGL
+  DO JN=1,R%NDGL+R%NNOEXTZG
     PDIV(JN,IR)=-ZKM*PU(JN,II)
     PDIV(JN,II)= ZKM*PU(JN,IR)
     PVOR(JN,IR)=-ZKM*PV(JN,II)
     PVOR(JN,II)= ZKM*PV(JN,IR)
   ENDDO
 ENDDO
-!$OMP END DO
-!$OMP DO
 DO J=1,2*KFIELD
   DO JN=1,DALD%NCPL2M(KM),2
     IN=(JN-1)/2
@@ -112,71 +111,7 @@ DO J=1,2*KFIELD
     PDIV(JN+1,J)=PDIV(JN+1,J)+ZIN*PV(JN  ,J)
   ENDDO
 ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
-IF (KM == 0) THEN
-  IF (PRESENT(KFLDPTR)) THEN
-    DO J = 1, KFIELD
-      IR = 2*J-1
-      IFLD=KFLDPTR(J)
-      PSPMEANU(IFLD)=PU(1,IR)
-      PSPMEANV(IFLD)=PV(1,IR)
-    ENDDO
-  ELSE
-    DO J = 1, KFIELD
-      IR = 2*J-1
-      PSPMEANU(J)=PU(1,IR)
-      PSPMEANV(J)=PV(1,IR)
-    ENDDO
-  ENDIF
-ENDIF
-IF (NPRTRW > 1 .AND. KFIELD > 0) THEN
-  IF (KM == 0) THEN
-    IF (PRESENT(KFLDPTR)) THEN
-      DO J=1,KFIELD
-        IFLD=KFLDPTR(J)
-        ZSPU(J)=PSPMEANU(IFLD)
-        ZSPU(KFIELD+J)=PSPMEANV(IFLD)
-      ENDDO
-    ELSE
-      DO J=1,KFIELD
-        ZSPU(J)=PSPMEANU(J)
-        ZSPU(KFIELD+J)=PSPMEANV(J)
-      ENDDO
-    ENDIF
-    DO JA=1,NPRTRW
-      IF (JA /= MYSETW) THEN
-        CALL SET2PE(ISND,0,0,JA,MYSETV)
-        ISND=NPRCIDS(ISND)
-        ITAG=300000+KFIELD*NPROC+ISND
-        CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=ISND,KTAG=ITAG,CDSTRING='EUVTVD:')
-      ENDIF
-    ENDDO
-  ELSE
-    IF (KMLOC == 1) THEN
-      IF (D%NPROCM(0) /= MYSETW) THEN
-        CALL SET2PE(ISND,0,0,D%NPROCM(0),MYSETV)
-        ISND=NPRCIDS(ISND)
-        ITAG=300000+KFIELD*NPROC+MYPROC
-        CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=ISND,&
-         & KTAG=ITAG,KOUNT=ILEN,CDSTRING='EUVTVD:')
-        IF (ILEN /= 2*KFIELD) CALL ABORT_TRANS('EUVTVD: RECV INVALID RECEIVE MESSAGE LENGHT')
-        IF (PRESENT(KFLDPTR)) THEN
-          DO J=1,KFIELD
-            IFLD=KFLDPTR(J)
-            PSPMEANU(IFLD)=ZSPU(J)
-            PSPMEANV(IFLD)=ZSPU(KFIELD+J)
-          ENDDO
-        ELSE
-          DO J=1,KFIELD
-            PSPMEANU(J)=ZSPU(J)
-            PSPMEANV(J)=ZSPU(KFIELD+J)
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDIF
-  ENDIF
-ENDIF
+
 IF (LHOOK) CALL DR_HOOK('EUVTVD_MOD:EUVTVD',1,ZHOOK_HANDLE)
 
 END SUBROUTINE EUVTVD

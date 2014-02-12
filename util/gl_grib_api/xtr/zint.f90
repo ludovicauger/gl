@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 SUBROUTINE zint(nlon,nlat,nlev,zw,zi,nz,xin,xout)
 
  USE glkind, ONLY: jpim,jprb
@@ -41,4 +40,3 @@ SUBROUTINE zint(nlon,nlat,nlev,zw,zi,nz,xin,xout)
  RETURN
 
 END SUBROUTINE zint
-#endif

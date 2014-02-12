@@ -24,8 +24,12 @@ MODULE BATOR_MODULE
 !          22/02/2012 Guillaume F. : adding NbTempMaxLevels, TempSondOrTraj
 !          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
 !          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
-!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
+!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
+!          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
+!          15/01/2015 Guillaume F. : adding NbMinLevelHr
+!          31/03/2015 F. Guillaume : adding ElimTemp0 and ElimPilot0
+!          08/04/2015 F.Guillaume  : adding LPacome and Origine
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -108,7 +112,7 @@ INTEGER(KIND=jpim) :: nsatidata
 
 ! scatterometer data
 INTEGER(KIND=JPIM) :: NScaWSolMax_DcdAscat
-LOGICAL,DIMENSION(JPEOTO) :: LSCAT_UVBYCELL 
+LOGICAL,DIMENSION(JPEOTO) :: LSCAT_REORDER ,LSCAT_UVBYCELL 
 ! UVBYCELL ECTERR arrays declaration (last R for ratio)
 REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
 REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
@@ -119,8 +123,12 @@ LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
 INTEGER(KIND=jpim) :: NbMaxLevels
 
 ! for tempomm data
-INTEGER(KIND=jpim) :: NbTempMaxLevels
-LOGICAL            :: TempSondOrTraj
+INTEGER(KIND=jpim) :: NbTempMaxLevels, NbMinLevelHr, NFREQVERT_TPHR
+LOGICAL            :: TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0
+
+! for solomm data
+LOGICAL                          :: LPacome
+INTEGER(KIND=jpim),DIMENSION(20) :: Origine
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
@@ -136,6 +144,9 @@ REAL(KIND=JPRB),DIMENSION(JPNVAS) :: RATMSZ, RATMST, RATMSP, RDTDZ
 
 ! niveaux pressions paob
 REAL(KIND=JPRB),DIMENSION(3)    :: PRPAOB
+
+! altitude minimale pour un satellite
+REAL(KIND=JPRB)                 :: SATMINALTI 
 
 ! indices tableaux pointeurs fichier oulan
 INTEGER(KIND=JPIM) :: NCILET, NCILBO, NCIRLN, NCIOTP, NCIOCH, NCILAT, NCILON, NCIDAT
@@ -163,7 +174,7 @@ REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZDATALOC, ZDATAWAG  ! tableaux de 
 ! pointeurs, compteurs de donnees
 INTEGER(KIND=JPIM) :: INBOBS, INBWAG, INBSLOT, INBPOOL, NUMPOOL
 INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
-INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
+INTEGER(KIND=JPIB) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM),DIMENSION(JPNOTP)          :: INBOTP        ! nb d'obs par type d'obs
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE   :: ITNBOPO
 INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: CenterSlots  ! 

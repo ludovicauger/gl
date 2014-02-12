@@ -23,11 +23,6 @@ IMPLICIT NONE
 CONTAINS 
 
   SUBROUTINE trans_init(NTRONC,NSPEC2,NGPTOT,NLOEN,NDGL,NDIM0G,KMU)
-    INTERFACE
-#include "setup_trans0.h"
-#include "setup_trans.h"
-#include "trans_inq.h"
-    END INTERFACE
     ! arguments de la procédure
     INTEGER :: NSPEC2,NGPTOT,NTRONC
     INTEGER ::NDGL
@@ -37,6 +32,10 @@ CONTAINS
     ! définition des variables locales
     INTEGER(KIND=JPIM)::NUMP
     INTEGER(KIND=JPIM),POINTER::MYMS(:),NASM0(:)
+
+#include "setup_trans0.h"
+#include "setup_trans.h"
+#include "trans_inq.h"
 
     !****************************
     ! Transformation : initialisation

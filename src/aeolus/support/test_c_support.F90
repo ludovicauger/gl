@@ -12,7 +12,7 @@ program test_c_support
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: get_filesize, get_hostname, get_process_id, &
                        remove_file, is_dir, system_cmd
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error, program_abort1
   USE LunManager, only: get_lun, free_lun
   !  #]
   !  #[ variables
@@ -69,7 +69,7 @@ program test_c_support
 
   call remove_file(filename, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"remove_file")
+       call program_abort1(error_flag,"remove_file")
 
   print *,"successfully removed test file..."
   !  #]
@@ -82,14 +82,14 @@ program test_c_support
   if (get_filesize(system_cmd_testoutputfile) .ge. 0) then
      call remove_file(system_cmd_testoutputfile, error_flag)
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"remove_file")
+          call program_abort1(error_flag,"remove_file")
   end if
 
   command = "cat Makefile.aeolus | head -8 > "//trim(system_cmd_testoutputfile)
   print *,"executing command: "//trim(command)
   call system_cmd(command,error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"system_cmd")
+       call program_abort1(error_flag,"system_cmd")
 
   goto 1000
   !  #]

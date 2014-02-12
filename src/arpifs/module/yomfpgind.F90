@@ -17,6 +17,11 @@ SAVE
 !                 NFPRGPIND(iloc,jroc) gives the DM-global index "iglo"
 !                 in a NFPRGPG-array.
 ! See YOMFPG for comments about NFPRGPL and NFPRGPG.
+! NFP2SEND      : Number of points my source distribution will send to the target distribution
+! NFP2RECV      : Number of points my target distribution will get from the source distribution
+! NFPSOURCE     : local indexes of the gridpoints in my source task to send to the target distribution
+! NFPTARGET     : Local indexes of the gridpoints in my target task to get from the source distribution
+
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRGPNUM(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRGPIND(:,:)
 
@@ -27,5 +32,9 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRGPIND(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRGPNUM_DEP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPRGPIND_DEP(:,:)
 
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFP2SEND(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFP2RECV(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPSOURCE(:,:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPTARGET(:,:)
 !     ------------------------------------------------------------------      
 END MODULE YOMFPGIND

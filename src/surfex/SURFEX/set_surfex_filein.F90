@@ -47,6 +47,13 @@ USE MODI_SET_SURFEX_FILE_NAME_FA
 USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI_SAVE, CFILEPGD_LFI
 USE MODI_SET_SURFEX_FILE_NAME_LFI
 #endif
+#ifdef NC
+USE MODD_IO_SURF_NC, ONLY : CFILEIN_NC_SAVE, CFILEPGD_NC
+USE MODI_SET_SURFEX_FILE_NAME_NC
+#endif
+#ifdef MNH
+USE MODI_SET_SURFEX_FILE_NAME_MNH
+#endif
 !
 USE MODI_ABOR1_SFX
 !
@@ -58,14 +65,14 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-CHARACTER(LEN=4),  INTENT(IN)  :: HMASK
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+ CHARACTER(LEN=4),  INTENT(IN)  :: HMASK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=28)              :: YFILE
+ CHARACTER(LEN=28)              :: YFILE
 !
 !-------------------------------------------------------------------------------
 !
@@ -111,6 +118,20 @@ IF (HPROGRAM=='LFI   ' ) THEN
 #endif  
 !
 ENDIF
+!
+IF (HPROGRAM=='NC    ' ) THEN
+!
+#ifdef NC
+  IF(HMASK=='PGD')THEN
+    YFILE=CFILEPGD_NC
+  ELSE
+    YFILE=CFILEIN_NC_SAVE
+  ENDIF 
+  CALL SET_SURFEX_FILE_NAME_NC(HNAME_IN=YFILE)
+#endif  
+!
+ENDIF
+
 !
 IF (HPROGRAM=='AROME ' ) THEN
 #ifdef ARO

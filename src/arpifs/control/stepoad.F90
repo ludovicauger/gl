@@ -13,19 +13,13 @@ SUBROUTINE STEPOAD(CDCONF)
 !        Explicit arguments :
 !        --------------------
 !     CHARACTER*9 CDCONF             (in)
-!   1 : configuration of IOPACK       write or read the trajectory
-!   2 : configuration of TRANSINVHAD  inverse Legendre transform
-!   2 : configuration of ETRANSINVHAD inverse North/South Fourier tr. (LAM)
-!   3 : configuration of TRANSINVHAD  inverse Fourier transform
-!   3 : configuration of ETRANSINVHAD inverse East/West Fourier tr. (LAM)
-!   4 : configuration of SCAN2MAD     grid point computations
-!  (5 : configuration of POS          post processing           )
-!  (6 : configuration of OBS          grid point calculations for analysis)
-!   7 : configuration of TRANSDIRHAD  direct Fourier transform
-!   7 : configuration of ETRANSDIRHAD direct East/West Fourier tr. (LAM)
-!   8 : configuration of TRANSDIRHAD  direct Legendre transform
-!   8 : configuration of ETRANSDIRHAD direct North/South Fourier tr. (LAM)
-!   9 : configuration of (E)SPC..AD   spectral space computations
+!   1   : configuration of IOPACK          IO handling
+!   2+3 : configuration of (E)TRANSINVHAD  inverse transforms
+!   4   : configuration of SCAN2MAD        grid point computations   (under SCAN2M*)
+!   6   : configuration of OBS             comparison to observations(under SCAN2M*)
+!   7   : configuration of ECOUPL1AD       coupling for LAM models
+!   8   : configuration of (E)TRANSDIRHAD  direct transforms
+!   9   : configuration of (E)SPC..AD      spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -58,17 +52,19 @@ SUBROUTINE STEPOAD(CDCONF)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LR2D     ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LR2D, NSTART, NSTOP, LOPDIS, LELAM
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMDYN   , ONLY : TDT
-USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
-USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOAD
+USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
+USE ELBC0A_MOD,ONLY : NECRIPL, NECOAD
 USE ELBC0B_MOD,ONLY : LECOBI
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
 USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
@@ -80,18 +76,18 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 !     ------------------------------------------------------------------
 
 TYPE(CONTROL_VECTOR) :: YL_ZVAGR
+CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLCPL
+LOGICAL :: LLCPL        ! do coupling in LAM models
+LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
@@ -116,6 +112,11 @@ IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
 
+! Timestepping on grid-point GFL is done when both:
+! - grid-point calculations are required
+! - direct spectral transforms are required
+LL_TST_GPGFL=(CDCONF(7:8) /= '00')
+
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -129,7 +130,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)') NSTEP,CDCONF
 ENDIF
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
@@ -161,13 +162,13 @@ IF(CDCONF(9:9) /= '0')THEN
     IF (LR2D) THEN
       CALL ABOR1('STEPOAD : ESPC2MAD DOES NOT EXIST')
     ELSE
-      CALL ESPCMAD(CDCONF(9:9))
+      CALL ESPCMAD(CDCONF(9:9),YRLAP,YRLEP)
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2MAD(CDCONF(9:9))
+      CALL SPC2MAD(CDCONF(9:9),YRLAP)
     ELSE
-      CALL SPCMAD(CDCONF(9:9))
+      CALL SPCMAD(CDCONF(9:9),YRLAP)
     ENDIF
     IF(LFORCE) THEN 
       IF(NSTEP==NSTOP2-1) YSPFORCE=0.0_JPRB
@@ -183,12 +184,13 @@ ENDIF
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
 
-IF(CDCONF(8:8) /= '0')THEN
+IF(CDCONF(7:8) /= '00')THEN
+  CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    CALL ETRANSDIRHAD(CDCONF)
+    CALL ETRANSDIRHAD(CLCONF_TRANSDIR)
     IF (LLCPL) CALL ECOUPL1AD
   ELSE
-    CALL TRANSDIRHAD(CDCONF)
+    CALL TRANSDIRHAD(CLCONF_TRANSDIR)
   ENDIF
 ENDIF
 
@@ -202,8 +204,8 @@ ENDIF
 !*       3.   GRIDPOINT COMPUTATIONS.
 !             -----------------------
 
-IF(CDCONF(3:7) /= '00000') THEN
-  CALL SCAN2MAD(CDCONF)
+IF(CDCONF(3:8) /= '000000') THEN
+  CALL SCAN2MAD(CDCONF,LL_TST_GPGFL)
 ENDIF
 
 !     ------------------------------------------------------------------

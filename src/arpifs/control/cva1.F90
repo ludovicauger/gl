@@ -1,34 +1,5 @@
 SUBROUTINE CVA1
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LAVCGL   ,L3DFGAT, LFCOBS
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS , &
- & LOBSREF    
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT1   , ONLY : N1POS    ,LRFILAF
-USE YOMLUN   , ONLY : NULOUT
-USE YOMECTAB , ONLY : YECVAR
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
-USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2 ,LENCLD2
-USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
-USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
- & LHMTO    ,LNEBCO   ,LRAY     ,LSFHYD  ,&
- & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   ,LCONDWT
-USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE,RHCRIT1,RHCRIT2
-USE YOMPHY2  , ONLY : XMULAF
-USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS,LSTRASP,LSTRASPN,RHCRIT1S,RHCRIT2S
-USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
-USE YOMCST   , ONLY : RV, RD
-USE YOERAD   , ONLY : NTSW, NSW
-USE YOMJG    , ONLY : JB_STRUCT ! SKFCONF%LROKF
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
-
-
 !     *CVA1*  - Controls variational assimilation job at level 1.
 
 !     Purpose.
@@ -46,8 +17,6 @@ USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 !                  CVA2   - Minimization
 !                  TEST_VAR        - Test variational subroutines
 !                  FORECAST_ERROR  - Forecast error computation
-!                  ROKFCOVAR       - Propagate the covariance matrix for the Farrell/Ioannou
-!                                    Reduced-Order Kalman Filter.
 
 !     Reference.
 !     ----------
@@ -69,8 +38,32 @@ USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 !      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!        .Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LBGPERT
+USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
+USE YOMCT1   , ONLY : N1POS    ,LRFILAF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMECTAB , ONLY : YECVAR
+USE YOEPHY   , ONLY : LEPHYS, LAGPHY
+USE YOPHLC   , ONLY : LSPHLC, LVDFLC, LSDRLC, LZMCON, LKEXP
+USE YOPHNC   , ONLY : LETRAJP, LERADSW2, LENCLD2
+USE YOMVRTL  , ONLY : L131TL, LDRYTL
+USE YOMPHY   , ONLY : LMPHYS, LNEIGE, LCVRA, LGWD, LHMTO, LNEBCO, LRAY, LSFHYD, &
+ & LSTRA, LTHERMO, LVDIF, LNEBN, LCVPP, LCONDWT
+USE YOMPHY0  , ONLY : ECMNP, GWDCD, GWDSE, RHCRIT1, RHCRIT2
+USE YOMPHY2  , ONLY : XMULAF
+USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS, LSTRASP, LSTRASPN, RHCRIT1S, RHCRIT2S
+USE YOMCST   , ONLY : RV, RD
+USE YOERAD   , ONLY : NTSW, NSW
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
+USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
+USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 
 IMPLICIT NONE
 
@@ -81,7 +74,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cnt2.intfb.h"
 #include "cva2.intfb.h"
 #include "forecast_error.intfb.h"
-#include "rokfcovar.intfb.h"
 #include "su1yom.intfb.h"
 #include "suaersn.intfb.h"
 #include "suclopn.intfb.h"
@@ -90,6 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobs.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
+#include "bgpert.intfb.h"
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
@@ -246,10 +240,10 @@ WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
 call spnorm(0)
 IF (LAVCGL) THEN
   CALL FORECAST_ERROR
-ELSEIF (JB_STRUCT%SKFCONF%LROKF) THEN
-  CALL ROKFCOVAR
 ELSEIF (LFCOBS) THEN
   CALL CFCSENS2OBS
+ELSEIF (LBGPERT) THEN
+  CALL BGPERT
 ELSE
   CALL CVA2
 ENDIF

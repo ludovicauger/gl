@@ -1,6 +1,6 @@
-SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
+SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV_IN,KFLEV_OUT,PDERI,PIN,POUT)
 
-!**** *VERDER*   Vertical derivative for VFE
+!**** *VERDER*   Vertical derivative for VFE.
 
 !     Purpose.
 !     --------
@@ -16,19 +16,16 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
-!          KPROF   - depth of work.
-!          KFLEV   - number of model layers.
-!          PIN     - Input field
+!          KPROMA   - horizontal dimension.
+!          KSTART   - first element of work.
+!          KPROF    - depth of work.
+!          KFLEV_IN - number of input model layers
+!          KFLEV_OUT- number of output model layers
+!          PDERI    - derivative operator (first or second order)
+!          PIN      - Input field
 
 !        OUTPUT:
-!          POUT    : d(PIN)/d(eta)   at each model level
-
-!        OPTIONAL INPUT:
-!          LDBC    : T: use matrix RDERB (takes account of upper and lower BC)
-!                    F: use matrix RDERI (no external BC provided)
-!                    Not present=F
+!          POUT     - d(PIN)/d(eta) or d2(PIN)/d(eta)2  at each model level
 
 !        Implicit arguments :
 !        --------------------
@@ -40,7 +37,6 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
 !     Externals.
 !     ----------
 !           none
-!           Called by
 
 !     Reference.
 
@@ -50,33 +46,31 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
 
 !     Modifications.
 !     --------------
-!        Original : OCT 2004
-!    N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!         P. Smolikova and J. Vivoda (Oct 2013): more flexible version
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVER  , ONLY : LVERTFE  ,RDERI    ,RDERB
-USE YOMDIM   , ONLY : NFLEVG 
+USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDBC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV_IN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV_OUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDERI(KFLEV_OUT,KFLEV_IN)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KPROMA,KFLEV_IN)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV_OUT)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDB
-LOGICAL            :: LLBC
-REAL(KIND=JPRB) :: ZDER(KFLEV,KFLEV)
+! INTEGER(KIND=JPIM) ::  JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -89,34 +83,26 @@ IF (LHOOK) CALL DR_HOOK('VERDER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!      * 1/  Checkings
-
 IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERDER !!!')
 
-IF (PRESENT(LDBC)) THEN
-  LLBC=LDBC
-ELSE
-  LLBC=.FALSE.
-ENDIF
+! MATRIX MULTIPLY REPLACED BY BLAS ROUTINE
 
-!      * 2/  Matrix product 
+!DO JLEV=1,KFLEV_OUT
+!  DO JROF=KSTART,KPROF
+!    POUT(JROF,JLEV)=0._JPRB
+!  ENDDO
+!ENDDO
+!DO JLE=1,KFLEV_IN
+!  DO JLEV=1,KFLEV_OUT
+!    DO JROF=KSTART,KPROF
+!      POUT(JROF,JLEV)=POUT(JROF,JLEV)+PDERI(JLEV,JLE)*PIN(JROF,JLE)
+!    ENDDO
+!  ENDDO
+!ENDDO
 
-IF (LLBC) THEN
-  ! In this case KFLEV should be equal to NFLEVG+2
-  IF (KFLEV /= NFLEVG+2) CALL ABOR1('VERDER 2a: wrong value of KFLEV')
-  ZDER(2:KFLEV-1,1:KFLEV)=RDERB(1:KFLEV-2,1:KFLEV)
-  ZDER(1,1:KFLEV)=0.0_JPRB
-  ZDER(KFLEV,1:KFLEV)=0.0_JPRB
-ELSE
-  ! In this case KFLEV should be equal to NFLEVG
-  IF (KFLEV /= NFLEVG) CALL ABOR1('VERDER 2b: wrong value of KFLEV')
-  ZDER(1:KFLEV,1:KFLEV)=RDERI(1:KFLEV,1:KFLEV)
-ENDIF
-IDB=SIZE(ZDER,DIM=1)
-IF (KPROF >= KSTART) THEN
-  CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV,KFLEV, &
-   & 1.0_JPRB,PIN,KPROMA,ZDER,IDB,0.0_JPRB,POUT,KPROMA)
-ENDIF
+IDB=SIZE(PDERI,DIM=1)
+CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV_OUT,KFLEV_IN, &
+ & 1.0_JPRB,PIN,KPROMA,PDERI,IDB,0.0_JPRB,POUT,KPROMA)  
 
 !     ------------------------------------------------------------------
 

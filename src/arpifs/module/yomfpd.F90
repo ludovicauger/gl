@@ -2,7 +2,7 @@ MODULE YOMFPD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE PARFPOS
+USE PARFPOS  ,ONLY : JPOSDOM
 
 IMPLICIT NONE
 
@@ -31,20 +31,15 @@ SAVE
 ! RFPMS: resolution of the output grid, always given in metres
 !  (squared average between zonal and meridian resolutions).
 
-! NFPSIZEG : number of points in each complete core of subdomain.
-! NFPSIZEL : number of points in each complete extension zone of subdomain.
+! NFPSIZEG : number of points in each complete subdomain.
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
 ! NFPLUX: actual last row of longitude.
 ! NFPGUX: actual last row of latitude.
 
-! LWRITECOMPACT : activate compact writing of coupling file
-! NCPLSIZE : size of compacting zone around the domain for coupling file compression
-! NBITEXP  : number of bit for exponent coding for coupling file compression (must be <8)
-! NBITMANT : number of bit for mantissa coding for coupling file compression (must be <23)
-! NFPNOEXTZX : alternative extension zone (E') zonal dimension
-! NFPNOEXTZY : alternative extension zone (E') meridional dimension
+! NFPNOEXTZL : alternative extension zone (E') zonal dimension
+! NFPNOEXTZG : alternative extension zone (E') meridional dimension
 
 !========== DEFINITION OF BOYD DOMAIN =============
 
@@ -52,12 +47,10 @@ SAVE
 !     NFPBLX     : first point of Boyd domain in x dir.
 !     NFPBUX     : last point of Boyd domain in x dir.
 !     NFPBEX     : width of technical extension zone in x dir.
-!     NFPBMSMAX  : spectral truncation for Boyd in x direction
 !     NFPBWY     : width of Boyd extension zone in y direction
 !     NFPBLY     : first point of Boyd domain in y dir.
 !     NFPBUY     : last point of Boyd domain in y dir.
 !     NFPBEY     : width of technical extension zone in y dir.
-!     NFPBSMAX   : spectral truncation for Boyd in y direction
 !     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 
 
@@ -67,8 +60,7 @@ REAL(KIND=JPRB) :: RLATN(JPOSDOM)
 REAL(KIND=JPRB) :: RLATS(JPOSDOM)
 REAL(KIND=JPRB) :: RLONW(JPOSDOM)
 REAL(KIND=JPRB) :: RLONE(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEY(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEX(JPOSDOM)
+INTEGER(KIND=JPIM) :: NFPSIZEG(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX
@@ -79,11 +71,6 @@ REAL(KIND=JPRB) :: RDELX(JPOSDOM)
 REAL(KIND=JPRB) :: RDELY(JPOSDOM)
 REAL(KIND=JPRB) :: RFPMS(JPOSDOM)
 
-LOGICAL         :: LWRITECOMPACT
-INTEGER(KIND=JPIM) :: NCPLSIZE
-INTEGER(KIND=JPIM) :: NBITEXP
-INTEGER(KIND=JPIM) :: NBITMANT
-
 INTEGER(KIND=JPIM) :: NFPBWX
 INTEGER(KIND=JPIM) :: NFPBWY
 INTEGER(KIND=JPIM) :: NFPBLX
@@ -92,13 +79,11 @@ INTEGER(KIND=JPIM) :: NFPBLY
 INTEGER(KIND=JPIM) :: NFPBUX
 INTEGER(KIND=JPIM) :: NFPBUY
 INTEGER(KIND=JPIM) :: NFPBEY
-INTEGER(KIND=JPIM) :: NFPBMSMAX
-INTEGER(KIND=JPIM) :: NFPBSMAX
 REAL(KIND=JPRB) :: RFPBSCAL
 
 
-INTEGER(KIND=JPIM) :: NFPNOEXTZX
-INTEGER(KIND=JPIM) :: NFPNOEXTZY
+INTEGER(KIND=JPIM) :: NFPNOEXTZL
+INTEGER(KIND=JPIM) :: NFPNOEXTZG
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

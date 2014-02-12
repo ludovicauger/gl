@@ -1,4 +1,4 @@
-SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
+SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,LDHPOS)
 
 !**** *SUFPCONF*  - INITIALIZE FULL-POS CONFIGURATION LETTERS FOR STEPO
 
@@ -18,7 +18,8 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
 !        CDHFP : Configuration for horizontal post-processing
 !        CDLFP : Configuration for lagged post-processing
 !        CDWFP : Configuration for IOPACK
-!        CDFMT: Output format : no horizontal interpolations if CDFMT='MODEL'
+!        LDHPOS: .TRUE. if horizontal interpolations
+!                 (but not necessarily change of spectral truncation)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -43,6 +44,8 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 21-Aug 2012 LDHPOS
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +58,7 @@ CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDVFP
 CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDHFP
 CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDLFP
 CHARACTER(LEN=1)  ,INTENT(OUT)   :: CDWFP
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFMT
+LOGICAL           ,INTENT(IN)    :: LDHPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -74,7 +77,7 @@ IF     (KSCAN == 0) THEN
 ELSEIF (KSCAN == 1) THEN
 !        Post-processing on P levels :
   CDVFP='B'
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDHFP='0'
   ELSE
     CDHFP='A'
@@ -83,7 +86,7 @@ ELSEIF (KSCAN == 1) THEN
   CDWFP='E'
 ELSEIF (KSCAN == 2) THEN
 !        Post-processing on H levels :
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDVFP='H'
     CDHFP='0'
     CDLFP='0'
@@ -96,7 +99,7 @@ ELSEIF (KSCAN == 2) THEN
 ELSEIF (KSCAN == 3) THEN
 !        Post-processing on PV levels :
   CDVFP='V'
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDHFP='0'
   ELSE
     CDHFP='A'
@@ -106,7 +109,7 @@ ELSEIF (KSCAN == 3) THEN
 ELSEIF (KSCAN == 4) THEN
 !        Post-processing on TH levels :
   CDVFP='T'
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDHFP='0'
   ELSE
     CDHFP='A'
@@ -115,7 +118,7 @@ ELSEIF (KSCAN == 4) THEN
   CDWFP='M'
 ELSEIF (KSCAN == 5) THEN
 !        Post-processing on eta levels :
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDVFP='S'
     CDHFP='0'
     CDLFP='0'
@@ -127,18 +130,19 @@ ELSEIF (KSCAN == 5) THEN
   CDWFP='Z'
 ELSEIF (KSCAN == 6) THEN
 !        Post-processing on T levels :
-  CDVFP='K'
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
+    CDVFP='K'
     CDHFP='0'
-  ELSE 
-    CDHFP='A'
+    CDLFP='0'
+  ELSE
+    CDVFP='M'
+    CDHFP='I'
+    CDLFP='D'
   ENDIF
-  CDLFP='0' 
   CDWFP='K'
 ELSEIF (KSCAN == 7) THEN
 !        Post-processing on Flight levels :
-  CDVFP='F'
-  IF (CDFMT == 'MODEL') THEN
+  IF (.NOT.LDHPOS) THEN
     CDVFP='F'
     CDHFP='0'
     CDLFP='0'

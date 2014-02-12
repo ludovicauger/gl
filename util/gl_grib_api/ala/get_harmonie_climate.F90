@@ -19,7 +19,7 @@ SUBROUTINE get_harmonie_climate( &
  USE grib_api_list
  USE konstants, ONLY : refpres
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
-   & espareord,spg,truncx,lnoextz
+   & espareord,spg,truncx
  USE fa_and_grib
 
  IMPLICIT NONE
@@ -36,7 +36,7 @@ SUBROUTINE get_harmonie_climate( &
 
  INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i
+ INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i,hnrec
  INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
 
  TYPE(geometry)     :: climgeo
@@ -56,7 +56,7 @@ SUBROUTINE get_harmonie_climate( &
  !
 
  use_saved_cadre = .TRUE.
- CALL openfa(klun,climfil,climgeo,key,knrec)
+ CALL openfa(klun,climfil,climgeo,key,knrec,hnrec)
 
  IF (climgeo%nlon /= nlon+nlon_e .OR.           &
      climgeo%nlat /= nlat+nlat_e ) THEN
@@ -79,12 +79,10 @@ SUBROUTINE get_harmonie_climate( &
  ! 
 
  IF (do_spectral) CALL setup_spectral(climgeo)
- IF(.NOT.lnoextz) THEN
-   IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
-   ALLOCATE(sp_oro(nspec))
-   WRITE(6,*)'Read spectral orography in get_harmonie_climate'
-   CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
- ENDIF
+ IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
+ ALLOCATE(sp_oro(nspec))
+ WRITE(6,*)'Read spectral orography in get_harmonie_climate'
+ CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
 
  !
  ! Gridpoint orography 

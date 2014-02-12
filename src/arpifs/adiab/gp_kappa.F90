@@ -84,12 +84,11 @@ SUBROUTINE GP_KAPPA( &
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV,SLHDHOR
-USE YOMGEM   , ONLY : YRVAB
+USE YOMDYN   , ONLY : SLHDB, SLHDDIV, SLHDRATDDIV, SLHDHOR
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

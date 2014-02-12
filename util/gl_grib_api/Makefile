@@ -7,53 +7,57 @@ include $(ROOTDIR)/config/config.$(ARCH)
 
 .DELETE_ON_ERROR:
 
-ifeq ($(ALADINFLAG),-DALADIN)
-   GENLINK   := ala grb mod
-   GLLINK    := $(GENLINK)
-   ACADLINK  := aca ala
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+   GENLINK   := netcdf 
 else
-   GENLINK   := grb mod
-   GLLINK    := $(GENLINK)
+   GENLINK   := 
 endif
 
-OBSXLINK  := grb
+ifeq ($(ALADINFLAG),-DALADIN)
+   GENLINK   := ala $(GENLINK) grb mod
+   GLLINK    := xtr $(GENLINK)
+else
+   GENLINK   := $(GENLINK) grb mod
+   GLLINK    := xtr $(GENLINK)
+endif
+
+OBSXLINK  := xtr grb mod
 XTOOLLINK := sal $(GENLINK)
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
 LIBSGL    := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
-LIBSACAD  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(ACADLINK))
 LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 #default: gl fldextr obsextr domain_prop xtool
-default: gl_grib_api domain_prop_grib_api
+default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr hires_topog_gather_tiles_convert
 
-all: default htbextr acadfa2d acadfa3d dumpfld
+all: default htbextr
 
 clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
-OBSXLIBS  := grb
+OBSXLIBS  := mod xtr grb
+
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+   GLLIBS := netcdf xtr
+else
+   GLLIBS := xtr
+endif
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLLIBS := ala 
+   GLLIBS := ala $(GLLIBS)
    XTOOLLIBS  := sal ala
 else
-   GLLIBS := 
+   GLLIBS := xtr
    XTOOLLIBS  := sal 
 endif
-
-ACADLIBS   := aca
 
 $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
 $(GLLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
-	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
-	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
-
-$(ACADLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
@@ -66,36 +70,28 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
 
-.PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTOOLLIBS) prg
+.PHONY : $(GENLIBS) $(GLLIBS) $(XTOOLLIBS) prg
 
 gl_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+fldextr_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 htbextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 obsextr: $(OBSXLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-ifeq ($(ALADINFLAG),-DALADIN)
-acadfa2d: $(ACADLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
-
-acadfa3d: $(ACADLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
-endif
-
-xtool: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
+xtool_grib_api: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTOOL) $(FALIB) $(LIBSXTOOL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 domain_prop_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-dumpfld: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+hires_topog_gather_tiles_convert: ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
 ./$(ARCH):

@@ -1,10 +1,16 @@
 #!/bin/bash
 
 #
-# Extract first guess for upper air and SURFEX
+# Extract first guess for upper air and SURFEX depending on
+# SIMULATION_TYPE (nwp|climate) 
+# ANAATMO (3DVAR|4DVAR|blending)
+# ANASURF (none)
+# DTG relative DTGBEG
 #
 # FG  : FA     first guess
 # FGS : SURFEX first guess
+#
+# The very first guess can be defined by the user through FIRST_FG/FIRST_FGS
 #
 
 . header.sh
@@ -18,7 +24,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 # Check first guess
 
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
+if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF != none  ]; then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
    FGYY=$( mandtg -year $FGDTG )
@@ -38,6 +44,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    fi
    if [ $ANAATMO = 4DVAR ] ; then
       LLL=$( perl -e "printf('%4.4i', $ZFCINT/2)" )
+      LLL=$( perl -e "printf('%4.4i', $ZFCINT -1 )" )
       LLLDFI=$( perl -e "printf('%4.4i', $ZFCINT)" )
    else
       LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
@@ -82,7 +89,6 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       # Use first boundary file the first cycle
 
       FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "Use $FG as first guess file"
       [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
       ln -sf $FG $WRK/first_guess
 
@@ -92,6 +98,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       exit 1
 
    fi
+
+   echo "Use $FG as first guess file"
 
    # Point to the very first guess and forecast start
    # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
@@ -107,7 +115,11 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
         FGS=$adir/AROMOUT_.${LLL}.lfi
       else
+       if [ $SURFEX_LSELECT = "yes" ] ; then
+        FGS=$adir/ICMSHFULL+$LLL.sfx
+       else
         FGS=$adir/ICMSH${CNMEXP}+$LLL.sfx
+       fi
       fi
 
       if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
@@ -141,7 +153,6 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       elif [ $DTG -eq $DTGBEG ] ; then
    
          FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-         echo "Use $FGS as SURFEX first guess file"
          [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }
          ln -sf $FGS $WRK/first_guess_sfx
 
@@ -151,6 +162,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
          exit 1
 
       fi
+
+      echo "Use $FGS as SURFEX first guess file"
 
       # Point to the very first guess and forecast start for SURFEX
       # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
@@ -189,9 +202,28 @@ else
       FGMM=$( mandtg -month $FGDTG )
       FGDD=$( mandtg -day   $FGDTG )
       FGHH=$( mandtg -hour  $FGDTG )
+      FGLL=$( mandtg $DTG - $FGDTG )
+      FGLL=$( perl -e "printf('%4.4i', $FGLL)" )
+      adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
 
-      FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess
-      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+      FG=$adir/next_first_guess
+
+      if [ ! -s $FG ] ; then
+        FG=$adir/ICMSH${CNMEXP}+$FGLL
+        if [ ! -s $FG ] ; then
+         FF=$( basename $FG  )
+         FGD=$( dirname $FG  )
+         [[ -s $FGD ]] || { 
+          $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+         } 
+ 
+         adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+         Access_lpfs -from $adir/$FF $FG || {
+          echo " Could not find $FG "
+          exit 1
+         }
+        fi
+      fi
 
    fi
 
@@ -209,7 +241,35 @@ else
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
          FGS=$FIRST_FGS
       elif [ $DTG -gt $DTGBEG -a $SIMULATION_TYPE == "climate" ] ; then
-         FGS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess_sfx
+
+        adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+        FGS=$adir/next_first_guess_sfx
+
+        if [ ! -s $FGS ] ; then
+         if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+          FGS=$adir/AROMOUT_.${FGLL}.lfi
+         else
+          if [ $SURFEX_LSELECT = "yes" ] ; then
+           FGS=$adir/ICMSHFULL+$FGLL.sfx
+          else
+           FGS=$adir/ICMSH${CNMEXP}+$FGLL.sfx
+          fi
+         fi
+        fi
+
+        if [ ! -s $FGS ] ; then
+          FF=$( basename $FGS )
+         FGD=$( dirname  $FGS )
+         [[ -s $FGD ]] || { 
+          $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+         } 
+ 
+         adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+         Access_lpfs -from $adir/$FF $FGS || {
+          echo " Could not find $FGS "
+          exit 1
+         }
+        fi
       fi
 
       [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }
@@ -249,8 +309,8 @@ if [ $ANAATMO = "blending" ] ; then
    adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
    BG=$adir/ICMSH${CNMEXP}+$LLL
    FC_START=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-   echo "Use $FC_START as initial file for blending"
    [[ -s $FC_START ]] || { echo "Could not find $FC_START" ; exit 1 ; }
+   echo "Use $FC_START as initial file for blending"
    ln -sf $FC_START $WRK/fc_start
 
    # Check the upper air BG
@@ -261,7 +321,6 @@ if [ $ANAATMO = "blending" ] ; then
    elif [ $DTG -eq $DTGBEG ] ; then
 
       BG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "Use $BG as blend first guess file"
       [[ -s $BG ]] || { echo "Could not find $BG" ; exit 1 ; }
       ln -sf $BG $WRK/blend_first_guess
 
@@ -271,6 +330,7 @@ if [ $ANAATMO = "blending" ] ; then
       exit 1
 
    fi
+   echo "Use $BG as blend first guess file"
 fi
 
 # Normal exit

@@ -18,7 +18,8 @@ program TestL2B_AMD_SPH
                          Print_L2B_AMD_SPH, Delete_L2B_AMD_SPH, &
                          GetByteSize_AMD_SPH_KVT
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none

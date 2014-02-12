@@ -16,6 +16,7 @@ J. de Kloe  22-Sep-2008 added new tests for data types with unit
 J. de Kloe  11-Dec-2008 added some more tests with units
 J. de Kloe  27-Jan-2010 added some more FAdoxy tests
 J. de Kloe  24-Mar-2010 added CheckFAdoxy_PixelIndex_GHz tests
+J. de Kloe  25-May-2011 added new tests for new datatypes
 """
 #  #]
 #  #[ modules used
@@ -24,7 +25,7 @@ from minixsv import *   # imports XsvalError
 import unittest
 #  #]
 
-#  #[ 36 test classes for each Earth Explorer datatype defining 104 tests
+#  #[ 39 test classes for each Earth Explorer datatype defining 139 tests
 class CheckDateTime(unittest.TestCase):
     #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
@@ -462,6 +463,30 @@ class CheckIntAl_bytes(unittest.TestCase):
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
+class CheckIntAl_DegN(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAl_DegN_missing_unit(self):
+        XmlTxt = "<IntAlTest_DegN "+self.XmlNs+">0</IntAlTest_DegN>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAl_DegN_Ok(self):
+        XmlTxt = "<IntAlTest_DegN unit='10-6DegN' "+self.XmlNs+">0</IntAlTest_DegN>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAl_DegE(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAl_DegE_missing_unit(self):
+        XmlTxt = "<IntAlTest_DegE "+self.XmlNs+">0</IntAlTest_DegE>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAl_DegE_Ok(self):
+        XmlTxt = "<IntAlTest_DegE unit='10-6DegE' "+self.XmlNs+">0</IntAlTest_DegE>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
 class CheckIntAd_bytes(unittest.TestCase):
     #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
@@ -768,10 +793,30 @@ class CheckFAdoxy_deg(unittest.TestCase):
         XmlTxt = "<FAdoxyTest_deg unit='Pa' "+self.XmlNs+">1.0</FAdoxyTest_deg>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testFAdoxy_deg_missing_value(self):
-        XmlTxt = "<FAdoxyTest_deg unit='degrees' "+self.XmlNs+"></FAdoxyTest_deg>"
+        XmlTxt = "<FAdoxyTest_deg unit='deg' "+self.XmlNs+"></FAdoxyTest_deg>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testFAdoxy_deg_Ok(self):
-        XmlTxt = "<FAdoxyTest_deg unit='degrees' "+self.XmlNs+">1.234</FAdoxyTest_deg>"
+        XmlTxt = "<FAdoxyTest_deg unit='deg' "+self.XmlNs+">1.234</FAdoxyTest_deg>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_degrees(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "deg"
+    def testFAdoxy_degrees_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_degrees "+self.XmlNs+">1.0</FAdoxyTest_degrees>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_degrees_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_degrees unit='Pa' "+self.XmlNs+">1.0</FAdoxyTest_degrees>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_degrees_missing_value(self):
+        XmlTxt = "<FAdoxyTest_degrees unit='degrees' "+self.XmlNs+"></FAdoxyTest_degrees>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_degrees_Ok(self):
+        XmlTxt = "<FAdoxyTest_degrees unit='degrees' "+self.XmlNs+">1.234</FAdoxyTest_degrees>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]

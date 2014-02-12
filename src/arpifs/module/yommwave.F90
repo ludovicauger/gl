@@ -2,7 +2,8 @@ module yommwave
       
 use parkind1, only: jpim, jprb
 use parmwave, only: nmwave_diag, nmwave_p, nmwave_gnrm, nmax_chan
-use yomtvrad, only: msensor_amsua
+use yomsats  , only: msensor_amsua
+use yomancs  , only: radians
 
 implicit none
 
@@ -15,34 +16,26 @@ real    (kind=jprb) :: rlimit_obs_err ! max obs. err. for which to compute gradi
 
 real (kind=jprb) :: rsplit_obs_err ! proportion of error model allocated to obs or fg []
 
-real (kind=jprb) :: rscale_snow ! Rescaling factor for possibly excessive snow from model
+! There is the possibility of using the indepedent column approximation (ICA) in RTTOV-SCATT
+! in the direct model, but not TL or AD. The idea is to improve the outer loop trajectory.
+! nica_number should normally be set to 1, indicating no ICA and just standard cloud overlap, 
+! but otherwise set this to the number of independent columns required. The recommended 
+! minimum is 20, given that otherwise it would be impossible to properly represent
+! the 5% precipitation fraction associated with convection.
+integer (kind=jpim) :: nica_number 
 
-logical             :: lemwave_active
 logical             :: ldmwave_test
 logical             :: ldmwave_sens
 logical             :: ldmwave_land
 
-
-integer (kind=jpim), allocatable :: ob_from    (:,:,:)
-integer (kind=jpim), allocatable :: ob_jobs    (:,:,:)
-integer (kind=jpim), allocatable :: ob_jrof_gp (:,:,:)
-integer (kind=jpim), allocatable :: ob_index   (:,:)
-integer (kind=jpim), allocatable :: gp_count   (:,:)
-integer (kind=jpim), allocatable :: ob_count   (:)
-
-integer (kind=jpim), allocatable :: mwave_step(:,:,:)
-integer (kind=jpim), allocatable :: mwave_buf_step(:,:,:)
-real    (kind=jprb), allocatable :: mwave_oerr_step (:,:,:,:)
-real    (kind=jprb), allocatable :: mwave_zen_buf_step (:,:,:)
-integer (kind=jpim) :: mwave_max_idim_ob = 0
-integer (kind=jpim) :: mwave_max_chan = 0
+! EMIS RET LIMIT TO AVOID CLOUD CONTAMINATION AT 91H and 91V
+real (kind=jprb) :: emis_limit = 0.30_JPRB
 
 integer (kind=jpim) :: n_satsens = 0            ! Number of satellites being processed
 integer (kind=jpim) :: ichan_sens               ! Number of satellites being processed
 
 type mwave_phys_type
   integer (kind=jpim) :: nlevels                ! number of atmospheric levels
-  integer (kind=jpim) :: jrof                   ! grid-point index
 
   real    (kind=jprb), pointer :: p   (:)       ! full-level model pressure (hPa)
   real    (kind=jprb), pointer :: ph  (:)       ! half-level model pressure (hPa)
@@ -58,17 +51,14 @@ type mwave_phys_type
   real    (kind=jprb), pointer :: cc  (:)       ! cloud cover (0-1)
   real    (kind=jprb), pointer :: pfrc (:)      ! stratiform precip fraction (0-1)
 
-  real    (kind=jprb) :: u10                    ! 10m wind speed, u (m/s)
-  real    (kind=jprb) :: v10                    ! 10m wind speed, v (m/s)
-  real    (kind=jprb) :: t2m                    ! 2m temperature (K)
-  real    (kind=jprb) :: q2m                    ! 2m specific humidity (kg/kg)
-  real    (kind=jprb) :: tsk                    ! skin temperature (K)
-  real    (kind=jprb) :: lsm                    ! land-sea mask ()
-  real    (kind=jprb) :: sim                    ! sea-ice mask ()
-  real    (kind=jprb) :: slat                   ! sin (latitude) ()
-  real    (kind=jprb) :: slon                   ! sin (longitude) ()
-  real    (kind=jprb) :: clon                   ! cos (longitude) ()
-  real    (kind=jprb) :: orog                   ! surface elevation (m)
+  real    (kind=jprb), pointer :: u10           ! 10m wind speed, u (m/s)
+  real    (kind=jprb), pointer :: v10           ! 10m wind speed, v (m/s)
+  real    (kind=jprb), pointer :: t2m           ! 2m temperature (K)
+  real    (kind=jprb), pointer :: q2m           ! 2m specific humidity (kg/kg)
+  real    (kind=jprb), pointer :: tsk           ! skin temperature (K)
+  real    (kind=jprb), pointer :: lsm           ! land-sea mask ()
+  real    (kind=jprb), pointer :: sim           ! sea-ice mask ()
+  real    (kind=jprb), pointer :: orog          ! surface elevation (m * gravity g)
 end type mwave_phys_type  
 
 type mwave_rad_type
@@ -89,6 +79,7 @@ type mwave_rad_type
 
   integer (kind=jpim) :: mapomm                 ! mapping index to access GOM arrays
   integer (kind=jpim) :: jrof                   ! model gridpoint index
+  integer (kind=jpim) :: proc                   ! PE associated with that gridpoint
   integer (kind=jpim) :: varbc_ix (nmax_chan)   ! VarBC index
 
   integer (kind=jpim) :: tbcloud                ! Cloud / rain test bitfield
@@ -102,17 +93,9 @@ type mwave_rad_type
   real    (kind=jprb) :: oerr (nmax_chan)       ! observation error (K)
 
 ! add entrees for emissivity
-
-! AJGDB: pointer attribute to save space since we don't use these operationally - 
-! it's a sort of commenting out that still allows mwave_emis to compile.
-  real    (kind=jprb), pointer :: eesat    (:)              ! emissivity from satellite
-  real    (kind=jprb), pointer :: eemod    (:)              ! emissivity from model
-  real    (kind=jprb), pointer :: trans    (:)              ! atmospheric transmission 
-  real    (kind=jprb), pointer :: eesurf   (:)              ! atmospheric transmission 
-  real    (kind=jprb) :: pers1   (nmax_chan)              ! emissivity used in fw model 
-  real    (kind=jprb), pointer :: pers2   (:)              ! emissivity used in fw model (for test)
-
-
+  real    (kind=jprb) :: emis_rtin(nmax_chan)             ! emissivity rttov in
+  real    (kind=jprb) :: emis_rtout(nmax_chan)            ! emissivity rttov out 
+  real    (kind=jprb) :: emis_rtret(nmax_chan)            ! emissivity retrieved over land 
 end type mwave_rad_type  
 
 type mwave_ids
@@ -123,6 +106,7 @@ type mwave_ids
   integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
   integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
   integer (kind=jpim) :: nchan_sens ! channel for sensitivity test
+  logical             :: land_passive ! Trigger obs over land passive
   logical             :: lgridpoint ! Trigger for grid-point or per-obs processing
   integer (kind=jpim) :: i37v, i37h  ! channel indices for 37v/h
   real    (kind=jprb) :: rtot_err_clr(nmax_chan) ! Total error by channel (clear sky)  [K]
@@ -135,6 +119,21 @@ type mwave_ids
 end type mwave_ids
 
 type (mwave_ids), allocatable :: mwave_id (:)  ! Sensor Information Array
+
+! SSMIS CHANNELS USED in mwave_emis.F90
+integer (kind=jpim), parameter :: &
+     & i50h     = 1 , & 
+     & i150h    = 8 , & 
+     & i183pm7  = 9 , & 
+     & i183pm3  = 10, & 
+     & i183pm1  = 11, &
+     & i19h     = 12, &
+     & i19v     = 13, &
+     & i22v     = 14, &
+     & i37h     = 15, &
+     & i37v     = 16, &
+     & i91v     = 17, &
+     & i91h     = 18
 
 ! Channel classification
 integer (kind=jpim), parameter :: &
@@ -160,14 +159,17 @@ integer (kind=jpim), parameter :: &
  & mwave_cold_sector   = 13, & ! Winter cold sectors: model has too little water cloud
  & mwave_excess_snow   = 14, & ! RTTOV-SCATT is way too responsive to snow at higher freq.
  & mwave_missing_tb    = 15, & ! Observation value is missing (=RMDI)
- & mwave_unusable      = 16, & ! Unuseable due to mwave_obsop_tl not called
- & mwave_done_tl       = 17, & ! Used to establish whether TL has been done or not
- & mwave_contaminated  = 18    ! When the once-per-gridpoint R/T paradigm fails
+ & mwave_contaminated  = 16, & ! When the once-per-gridpoint R/T paradigm fails
+ & mwave_new_cold_sector = 17,&! Winter cold sectors: model has too much water cloud
+ & mwave_last_timestep   = 18, & ! Last timestep, when the TL/AD gp model doesn't run
+ & mwave_ocean           = 20, & ! Ocean in model
+ & mwave_coast           = 21, & ! lsm in model not in agreement with land/ocean assimilation
+ & mwave_em_ret_failure  = 22    ! land emissivity retrieval failure
 
 ! Signalling flags don't indicate a failure
 integer (kind=jpim), parameter :: signalling = &
- &   ibset(0,mwave_active)      + ibset(0,mwave_passive) &
- & + ibset(0,mwave_done_tl)     
+ &   ibset(0,mwave_active) + ibset(0,mwave_passive)  &
+ & + ibset(0,mwave_ocean)  + ibset(0,mwave_land) 
 
 ! The following list of "non-serious errors" are ones for which we would
 ! still like to calculate FG and analysis departures, for monitoring purposes.
@@ -175,13 +177,13 @@ integer (kind=jpim), parameter :: notserious = signalling &
  & + ibset(0,mwave_cold_sector) + ibset(0,mwave_excess_snow) &
  & + ibset(0,mwave_latitude)    + ibset(0,mwave_contaminated) &
  & + ibset(0,mwave_ifs_sea_ice) + ibset(0,mwave_obs_sea_ice) &
- & + ibset(0,mwave_tsfc)
+ & + ibset(0,mwave_tsfc)        + ibset(0,mwave_new_cold_sector) 
 
 ! The following list contains statuses for which no departures should be
 ! calculated, but which should not cause rejection of the whole
 ! observation
 integer (kind=jpim), parameter :: norejectobs = &
- &   ibset(0,mwave_missing_tb ) &
+ &   ibset(0,mwave_missing_tb ) + ibset(0,mwave_em_ret_failure ) &
  & + ibset(0,mwave_no_obs     ) + ibset(0,mwave_obs_tb     ) 
 
 ! Cloud and rain tests bitfield. The record is partitioned as follows:
@@ -208,17 +210,6 @@ integer (kind=jpim), parameter :: norejectobs = &
 integer (kind=jpim), parameter :: cldbit_shift = 16 
 integer (kind=jpim), parameter :: cldbit_cloud = 0 
 integer (kind=jpim), parameter :: cldbit_rain  = 2
- 
-! AMSU-A observation error scaling - AJGDB put in a data file?
-integer (kind=jpim), parameter :: nscan_scale  = 12
-real (kind=jprb), parameter :: amsua_scale_3(nscan_scale) = (/ &
-  & 1.000_JPRB, 0.996_JPRB, 0.989_JPRB, 0.971_JPRB, &
-  & 0.945_JPRB, 0.914_JPRB, 0.880_JPRB, 0.840_JPRB, &
-  & 0.795_JPRB, 0.752_JPRB, 0.720_JPRB, 0.699_JPRB/)
-real (kind=jprb), parameter :: amsua_scale_4(nscan_scale) = (/ &
-  & 1.000_JPRB, 0.990_JPRB, 0.968_JPRB, 0.934_JPRB, &
-  & 0.889_JPRB, 0.834_JPRB, 0.774_JPRB, 0.713_JPRB, &
-  & 0.652_JPRB, 0.600_JPRB, 0.566_JPRB, 0.548_JPRB/)
  
 ! ---------------------------------------------------------------------
 
@@ -300,30 +291,30 @@ end function mwave_rejectobs
 
 ! ---------------------------------------------------------------------
 
-function mwave_ok_a3 (klen, kobs, kuse, yd_mwave_rad) 
+function mwave_ok_a3 (klen, kobs, yd_mwave_rad) 
 
 ! Test status flag to see if any observation is OK to process.
 ! Function works for 3 dimensional "array" created by checking
 ! the screening flag for the used part of yd_mwave_rad structure
 
-integer (kind=jpim)   , intent (in) :: klen, kobs, kuse(kobs)
+integer (kind=jpim)   , intent (in) :: klen, kobs
 type (mwave_rad_type) , intent (in) :: yd_mwave_rad(klen)       
 logical              :: mwave_ok_a3
 
-integer (kind=jpim) :: j
+integer (kind=jpim) :: i
 
 mwave_ok_a3 = .false.
 
-do j = 1, kobs
+do i = 1, kobs
   mwave_ok_a3 = mwave_ok_a3 .or. mwave_ok_a1( &
-    & yd_mwave_rad(kuse(j)) % screen(1:mwave_id(yd_mwave_rad(kuse(j)) % isat) % nchannels))
+    & yd_mwave_rad(i) % screen(1:mwave_id(yd_mwave_rad(i) % isat) % nchannels))
 enddo
 
 end function mwave_ok_a3
 
 ! ---------------------------------------------------------------------
 
-function mwave_error_model (pcprox, ksat, kch, kscanpos, ldobs) 
+function mwave_error_model (pcprox, ksat, kch, pzenith, ldobs) 
 
 ! This function returns an estimate of the background or observation error, 
 ! in observation space.
@@ -340,13 +331,14 @@ function mwave_error_model (pcprox, ksat, kch, kscanpos, ldobs)
 real(kind=jprb),    intent(in) :: pcprox ! Mean cloud/clr proxy
 integer(kind=jpim), intent(in) :: ksat  ! Satellite number in mwave_id table
 integer(kind=jpim), intent(in) :: kch   ! Channel
-integer(kind=jpim), intent(in) :: kscanpos ! Scan position (used for AMSU-A only)
+real(kind=jprb),    intent(in) :: pzenith ! Zenith angle (used for AMSU-A only)
 logical,            intent(in) :: ldobs  ! .true. = return obs error ; .false. = fg error
 real(kind=jprb)                :: mwave_error_model ! Error [K]
 
 real(kind=jprb) :: zclr_tot, zcld_tot, zclr_cprox, zcld_cprox
 real(kind=jprb) :: zremains, ztot_err
 real(kind=jprb) :: zclr_obs, zclr_fg,  zcld_obs, zcld_fg
+real(kind=jprb) :: zscale
 
 ! Total error, as a function of P37 or LWP, based on our model.
 zclr_tot = mwave_id (ksat) % rtot_err_clr(kch)
@@ -357,16 +349,6 @@ ztot_err = ( (zclr_cprox - pcprox) * zcld_tot + (pcprox - zcld_cprox) * zclr_tot
          & / (zclr_cprox - zcld_cprox)
 ztot_err = min(ztot_err, zcld_tot)
 ztot_err = max(ztot_err, zclr_tot)
-
-! AMSU-A - certain channels have strong cross-scan variation of
-! FG departures. Rescale.
-if (mwave_id (ksat) % sensid == msensor_amsua) then
-  if (kch == 3 .or. kch == 4) then
-    ztot_err = ztot_err * mwave_amsua_scale(kch,kscanpos)
-    zclr_tot = zclr_tot * mwave_amsua_scale(kch,kscanpos)  
-    zcld_tot = zcld_tot * mwave_amsua_scale(kch,kscanpos)    
-  endif
-endif
 
 ! Clear sky FG & obs errors (not rescaled in AMSU-A case)
 zclr_fg  = mwave_id (ksat) % rfg_err_clr(kch)
@@ -381,6 +363,14 @@ zcld_obs = sqrt(             rsplit_obs_err  * zremains )
 ! Current FG & obs errors
 zcld_fg  = sqrt(  zclr_fg**2 +  zcld_fg**2 )
 zcld_obs = sqrt( zclr_obs**2 + zcld_obs**2 )
+
+! AMSU-A - certain channels have strong cross-scan variation of
+! FG departures. Rescale if necessary.
+if (mwave_id (ksat) % sensid == msensor_amsua) then
+  zscale = mwave_amsua_scale(kch,pzenith)
+  zcld_fg  = zcld_fg  * zscale 
+  zcld_obs = zcld_obs * zscale     
+endif
 
 ! Return calculated error to the user
 if (ldobs) then
@@ -414,26 +404,28 @@ end function mwave_getsat
 
 ! ---------------------------------------------------------------------
 
-function mwave_amsua_scale (kch, kscanpos) 
+function mwave_amsua_scale (kch, pzenith) 
 
 ! This function returns a scaling factor for AMSU-A observation
-! error appropriate to a particular scan position (applicable to
-! channels 2 and 3 only)
+! error appropriate to a particular zenith angle (applicable to
+! channels 3 and 4 only)
 
-integer (kind=jpim), intent(in) :: kch, kscanpos
+integer (kind=jpim), intent(in) :: kch
+real    (kind=jprb), intent(in) :: pzenith
 real    (kind=jprb) :: mwave_amsua_scale
 
-integer (kind=jpim) :: icentred_scanpos
-
-icentred_scanpos = min( int(abs(kscanpos - 15.5_JPRB) + 0.5_JPRB) , nscan_scale)
+real    (kind=jprb) :: zbeta
 
 if (kch == 3) then 
-  mwave_amsua_scale = amsua_scale_3(icentred_scanpos)
+  zbeta = 1.25_JPRB
 elseif (kch == 4) then 
-  mwave_amsua_scale = amsua_scale_4(icentred_scanpos)
+  zbeta = 2.00_JPRB
 else
-  mwave_amsua_scale = 1.0_JPRB
+  zbeta = 0.00_JPRB
 endif  
+
+mwave_amsua_scale = 0.3_JPRB &
+                & + 0.7_JPRB * exp( -0.5_JPRB * (zbeta * radians * pzenith) ** 2 )
 
 end function mwave_amsua_scale
 

@@ -2,7 +2,7 @@ MODULE ADD_OP
 
 ! Version 2005.1118 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE NEW_TYPES, ONLY : TRUNC, ARRAYDEF, FACAD, VALOUTEGGX

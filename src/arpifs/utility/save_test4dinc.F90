@@ -16,6 +16,7 @@ SUBROUTINE SAVE_TEST4DINC(kstep)
 !        Y.Tremolet    07-Jun-2004 Re-wrote for GMV/GFL
 !        Y.Tremolet    17-Feb-2005 Conserving interp., change file names
 !       M.Drusch      18-Jan-2007 introduce nconf 302
+!       M.Fisher 15-Feb-2013 CVA_DATA
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -25,10 +26,11 @@ USE YOMCT0  , ONLY: NCONF, LOBSC1
 USE YOMVAR  , ONLY: NUPTRA
 USE YOMDYN  , ONLY: TSTEP
 USE YOM_YGFL, ONLY: YGFLC, YGFL
-USE YOMCVA  , ONLY: NVA2D, NVA3D, NGRBVAR
-USE YOMGRB  , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
-USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
-USE YOMGMV  , ONLY: GMV, GMVS, YT0, GMV5S, YT5
+USE YOMCVA  , ONLY: CVA_DATA
+USE YOMGRIB , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
+USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ngrb_testinc, ltestsppa
+USE YOMGMV  , ONLY: GMV, GMVS, YT0
+USE YOMGMV5 , ONLY: GMV5S, YT5
 USE YOMGFL  , ONLY: GFL
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, DEALLOCATE_GRID, ALLOCATE_GRID, HUGIFY_ENDGRID
 
@@ -74,14 +76,14 @@ IF (lstep_testinc(kstep)) THEN
   WRITE(clfile(23:24),'(I2.2)')im
   WRITE(clfile(25:26),'(I2.2)')is
 
-  ALLOCATE(igrib(NVA3D+NVA2D))
-  igrib(:)=NGRBVAR(:)
+  ALLOCATE(igrib(CVA_DATA%NVA3D+CVA_DATA%NVA2D))
+  igrib(:)=CVA_DATA%NGRBVAR(:)
   WHERE (igrib(:)==NGRBVO) igrib(:)=NGRBU
   WHERE (igrib(:)==NGRBD ) igrib(:)=NGRBV
   IF (ltestsppa) WHERE (igrib(:)==NGRBLNSP) igrib(:)=NGRBSP
   write(nulout,*)'SAVE_TEST4DINC: igrib=',igrib
 
-  CALL ALLOCATE_GRID(YLGRID,NVA3D,NVA2D,igrib)
+  CALL ALLOCATE_GRID(YLGRID,CVA_DATA%NVA3D,CVA_DATA%NVA2D,igrib)
   DEALLOCATE(igrib)
 
   DO jf=1,YLGRID%NG3D
@@ -161,7 +163,7 @@ IF (lstep_testinc(kstep)) THEN
 
   CALL PRTIME('SAVE_TEST4DINC')
   write(nulout,*)'SAVE_TEST4DINC: writing to file ',clfile
-  CALL WRITE_GRID_GRIB(clfile,YLGRID,ygrb_testinc,interp_test, &
+  CALL WRITE_GRID_GRIB(clfile,YLGRID,ngrb_testinc,interp_test, &
                      & PGPSP=ZLNSPREF)
   CALL DEALLOCATE_GRID(YLGRID)
 

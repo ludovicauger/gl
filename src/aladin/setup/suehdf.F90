@@ -57,13 +57,17 @@ SUBROUTINE SUEHDF
 !      F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
 !      F. Vana + NEC: 28-Apr-2009 OpenMP
 !      K. Yessad (Jan 2012): shallow-water code removed, more flexibility in vert profiles.
+!      A. Bogatchev 12-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
-
+USE YOMMP0 , ONLY : MYPROC
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
+USE YOMLUN   , ONLY : NULOUT,  NULERR 
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP
+USE YOMDIMV  , ONLY : NFLEVG 
+USE YOMDIMF  , ONLY : LSPT
 USE YOMCT0   , ONLY : LNHDYN   ,NPROC
 USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
  & LSLHD_STATIC ,LSLHD
@@ -73,8 +77,9 @@ USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
  & NPROFILEHD,SLEVDH1,SLEVDHS1,SLEVDH2,SLEVDHS2,LRDISPE_EC
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPLM    ,NPME
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMDYNDIFF , ONLY : LGRADSP, REFILV, REFILD
 USE YEMDIM   , ONLY : NSECPLG
 USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
 
@@ -86,11 +91,13 @@ REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV_SLD(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEVS(NFLEVG)
 REAL(KIND=JPRB) :: ZX, ZEFOLV, ZEFOLD
+REAL(KIND=JPRB) :: ZFACX, ZFACY, ZFAC
 
 INTEGER(KIND=JPIM) :: INSHDI(NFLEVG),INSHDS(NFLEVG)
 INTEGER(KIND=JPIM) :: INMSHDI(NFLEVG),INMSHDS(NFLEVG)
 
 INTEGER(KIND=JPIM) :: IM, IN, IL, JLEV, JMLOC, JN, ISTDV2
+INTEGER(KIND=JPIM) :: IGGX, IGGY, ISHIFTX, ISHIFTY
 
 LOGICAL :: LLSLHD, LLSLHD_W ,LLSLHD_T ,LLSLHD_Q ,LLSLHD_O3 ,LLSLHD_SVD ,LLSLHD_SPD
 LOGICAL :: LLMESO
@@ -122,7 +129,7 @@ IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
 !*       1.    PRELIMINARY INITIALISATIONS AND VERTICAL PROFILES.
 !              --------------------------------------------------
 
-! * 1.1: Initialization of SLHD keys
+! * 1.1: Initialization of SLHD keys, and filtering constants
 
 LLSLHD    = (.NOT.LSLHD_STATIC) .AND. LSLHD
 LLSLHD_W  = (.NOT.LSLHD_STATIC) .AND. LSLHD_W
@@ -131,6 +138,10 @@ LLSLHD_Q  = (.NOT.LSLHD_STATIC) .AND. YQ_NL%LSLHD
 LLSLHD_O3 = (.NOT.LSLHD_STATIC) .AND. YO3_NL%LSLHD
 LLSLHD_SVD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SVD
 LLSLHD_SPD= (.NOT.LSLHD_STATIC) .AND. LSLHD_SPD
+IGGX=NINT(REAL(2*NMSMAX,JPRB)/3._JPRB)-1
+IGGY=NINT(REAL(2*NSMAX,JPRB)/3._JPRB)-1
+ISHIFTX = NINT(0.83_JPRB*REAL(NMSMAX,JPRB))-IGGX
+ISHIFTY = NINT(0.83_JPRB*REAL(NSMAX,JPRB))-IGGY
 
 ! * 1.2: Vertical profiles Z_PDILEV..
 
@@ -172,20 +183,37 @@ IF (.NOT.LRDISPE_EC) THEN
     !*       2.2.1 3D variables:
 
 !$OMP PARALLEL DO &
-!$OMP& PRIVATE(JLEV,JMLOC,JN,IM,IN)
+!$OMP& PRIVATE(JLEV,JMLOC,JN,IM,IN,ZFACX,ZFACY,ZFAC)
     DO JLEV=1,NFLEVG
-
       DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+        IM=YRLAP%MYMS(JMLOC)
 
 #ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex
 #endif
-        DO JN=0,NCPLM(IM)-1
+        DO JN=0,YRLEP%NCPLM(IM)-1
 
-          IN=NPME(IM)+JN
+          IN=YRLEP%NPME(IM)+JN
+
+          IF(LGRADSP) THEN
+            IF(IM + ISHIFTX > IGGX) THEN
+              ZFACX = 32._JPRB*EXP(-0.5_JPRB*REAL(IM+ISHIFTX-NMSMAX,JPRB)**2/&
+               &REAL(IM+ISHIFTX-IGGX,JPRB)**2)
+            ELSE
+              ZFACX = 0._JPRB
+            ENDIF
+            IF(JN+ISHIFTY > IGGY) THEN
+              ZFACY = 32._JPRB*EXP(-0.5_JPRB*REAL(JN+ISHIFTY-NSMAX,JPRB)**2/&
+                &REAL(JN+ISHIFTY-IGGY,JPRB)**2)
+            ELSE
+              ZFACY = 0._JPRB
+            ENDIF
+            ZFAC=(ZFACX*ZFACX+ZFACY*ZFACY)
+            REFILV(JLEV,IN)=1._JPRB/(1._JPRB+ZFAC)
+            REFILD(JLEV,IN)=1._JPRB/(1._JPRB+ZFAC/5000._JPRB)
+          ENDIF
 
           ! * vorticity
           IF (LLSLHD_W) THEN
@@ -263,14 +291,14 @@ IF (.NOT.LRDISPE_EC) THEN
     ! so the SLHD scheme has not been implemented.
 
     DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
+      IM=YRLAP%MYMS(JMLOC)
 #ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex
 #endif
-      DO JN=0,NCPLM(IM)-1
-        IN=NPME(IM)+JN
+      DO JN=0,YRLEP%NCPLM(IM)-1
+        IN=YRLEP%NPME(IM)+JN
         RDISPE(IN)=BDISPE(IM,JN,NMSMAX,NSMAX,REXPDH)*HRDIRSP
       ENDDO ! JN
     ENDDO ! JMLOC
@@ -294,16 +322,16 @@ IF ((.NOT.LRDISPE_EC).AND.(LLSLHD_W.OR.LLSLHD_SVD)) THEN
     DO JLEV=1,NFLEVG
     
       DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+        IM=YRLAP%MYMS(JMLOC)
 
 #ifdef NECSX
 !cdir NOVECTOR
 #else 
 !ocl noeval, nopreex
 #endif
-        DO JN=0,NCPLM(IM)-1
+        DO JN=0,YRLEP%NCPLM(IM)-1
 
-          IN=NPME(IM)+JN
+          IN=YRLEP%NPME(IM)+JN
 
           ! * vorticity and divergence:
           IF (LLSLHD_W) THEN

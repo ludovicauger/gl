@@ -39,6 +39,7 @@
 !!                  01/2008 : coupling with 1D ocean
 !!      B. Decharme 08/2009 : specific treatment for sea/ice in the Earth System Model 
 !!      B. Decharme 07/2011 : read pgd+prep 
+!!      Y. Batrak   04/2014 : init sea ice scheme
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -56,7 +57,10 @@ USE MODD_SEAFLUX_n,      ONLY : XCOVER, XDIR_ALB, XSCA_ALB,    &
                                   NGRVWAVES, XSST_INI, LSBL,     &
                                   XZ0, XZ0H, XUMER, XVMER,       &
                                   XICHCE, CINTERPOL_SST,         &
-                                  LINTERPOL_SST, XICE_ALB  
+                                  LINTERPOL_SST, XICE_ALB,       &
+                                  CSEA_ICE, NICE_LAYER, xIce,    &
+                                  XSIC, XSIC_MAX, XSIC_MIN,      &
+                                  LMISSING_ICE_VARIABLES
 USE MODD_OCEAN_n,        ONLY : LPROGSST,NTIME_COUPLING,LMERCATOR,LCURRENT
 USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, L2M_MIN_ZS, &
                                   LCOEF, LSURF_VARS, LSURF_BUDGETC, LRESET_BUDGETC  
@@ -94,6 +98,10 @@ USE MODI_ABOR1_SFX
 !
 USE MODI_SET_SURFEX_FILEIN
 !
+
+USE DEFAULT_ICE
+USE SIMPLE_ICE
+
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -103,30 +111,30 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
- CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
-INTEGER,                          INTENT(IN)  :: KI        ! number of points
-INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
-INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
-CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
-REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
-REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
-REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
-REAL,             DIMENSION(KI),  INTENT(IN)  :: PAZIM     ! solar azimuthal angle (rad from N, clock)
-REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
-REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
-REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
-REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
-REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
-INTEGER,                          INTENT(IN)  :: KYEAR     ! current year (UTC)
-INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
-INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
-REAL,                             INTENT(IN)  :: PTIME     ! current time since
-                                                          !  midnight (UTC, s)
+CHARACTER(LEN=6),                    INTENT(IN ) :: HPROGRAM    ! program calling surf. schemes
+CHARACTER(LEN=3),                    INTENT(IN ) :: HINIT       ! choice of fields to initialize
+INTEGER,                             INTENT(IN ) :: KI          ! number of points
+INTEGER,                             INTENT(IN ) :: KSV         ! number of scalars
+INTEGER,                             INTENT(IN ) :: KSW         ! number of short-wave spectral bands
+CHARACTER(LEN=6), DIMENSION(KSV   ), INTENT(IN ) :: HSV         ! name of all scalar variables
+REAL,             DIMENSION(KI    ), INTENT(IN ) :: PCO2        ! CO2 concentration (kg/m3)
+REAL,             DIMENSION(KI    ), INTENT(IN ) :: PRHOA       ! air density
+REAL,             DIMENSION(KI    ), INTENT(IN ) :: PZENITH     ! solar zenithal angle
+REAL,             DIMENSION(KI    ), INTENT(IN ) :: PAZIM       ! solar azimuthal angle (rad from N, clock)
+REAL,             DIMENSION(KSW   ), INTENT(IN ) :: PSW_BANDS   ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW), INTENT(OUT) :: PDIR_ALB    ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW), INTENT(OUT) :: PSCA_ALB    ! diffuse albedo for each band
+REAL,             DIMENSION(KI    ), INTENT(OUT) :: PEMIS       ! emissivity
+REAL,             DIMENSION(KI    ), INTENT(OUT) :: PTSRAD      ! radiative temperature
+INTEGER,                             INTENT(IN ) :: KYEAR       ! current year (UTC)
+INTEGER,                             INTENT(IN ) :: KMONTH      ! current month (UTC)
+INTEGER,                             INTENT(IN ) :: KDAY        ! current day (UTC)
+REAL,                                INTENT(IN ) :: PTIME       ! current time since
+                                                                !  midnight (UTC, s)
 !
-CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+CHARACTER(LEN=28),                   INTENT(IN ) :: HATMFILE    ! atmospheric file name
+CHARACTER(LEN=6),                    INTENT(IN ) :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=2),                    INTENT(IN ) :: HTEST       ! must be equal to 'OK'
 !
 !
 !*       0.2   Declarations of local variables
@@ -135,14 +143,14 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 INTEGER           :: ILU    ! sizes of SEAFLUX arrays
 INTEGER           :: ILUOUT ! unit of output listing file
 INTEGER           :: IRESP  ! return code
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB)   :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !         Initialisation for IO
 !
 IF (LHOOK) CALL DR_HOOK('INIT_SEAFLUX_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('INIT_SEAFLUXN: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -169,7 +177,8 @@ IF (LNAM_READ) THEN
  
  CALL DEFAULT_SEAFLUX(XTSTEP,XOUT_TSTEP,CSEA_ALB,CSEA_FLUX,LPWG,       &
                         LPRECIP,LPWEBB,NGRVWAVES,LPROGSST,NTIME_COUPLING,&
-                        XICHCE,CINTERPOL_SST          )  
+                        XICHCE,CINTERPOL_SST,CSEA_ICE,NICE_LAYER, &
+                        XSIC_MAX, XSIC_MIN, LMISSING_ICE_VARIABLES  )  
  !                     
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP) 
  !            
@@ -180,12 +189,12 @@ ENDIF
 !
 !        0.2. Defaults from file header
 !    
-CALL READ_DEFAULT_SEAFLUX_n(HPROGRAM)
+ CALL READ_DEFAULT_SEAFLUX_n(HPROGRAM)
 !
 !*       1.1    Reading of configuration:
 !               -------------------------
 !
-CALL READ_SEAFLUX_CONF_n(HPROGRAM)
+ CALL READ_SEAFLUX_CONF_n(HPROGRAM)
 !
 LINTERPOL_SST=.FALSE.
 IF(LCPL_ESM)THEN       
@@ -225,15 +234,15 @@ END SELECT
 !
 !         Initialisation for IO
 !
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
+ CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
 !
 !         Reading of the fields
 !
-CALL READ_PGD_SEAFLUX_n(HPROGRAM)
+ CALL READ_PGD_SEAFLUX_n(HPROGRAM)
 !
-CALL END_IO_SURF_n(HPROGRAM)
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+ CALL END_IO_SURF_n(HPROGRAM)
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !-------------------------------------------------------------------------------
 !
 !* if only physiographic fields are to be initialized, stop here.
@@ -247,25 +256,26 @@ END IF
 !
 !         Initialisation for IO
 !
-CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
+ CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
 !
 !*       2.     Prognostic fields:
 !               ----------------
 !
-CALL READ_SEAFLUX_n(HPROGRAM)
+ CALL READ_SEAFLUX_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
 !*       2.1    Ocean fields:
 !               -------------
 !
-CALL READ_OCEAN_n(HPROGRAM)
+ CALL READ_OCEAN_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
 ILU = SIZE(XCOVER,1)
 !
 ALLOCATE(XSST_INI    (ILU))
+
 XSST_INI(:) = XSST(:)
 !
 ALLOCATE(XZ0H(ILU))
@@ -281,24 +291,40 @@ ENDWHERE
 !
 IF(LCPL_ESM)THEN       
 ! 
-  ALLOCATE(XTICE   (ILU))
+  ALLOCATE(XTICE   (ILU, NICE_LAYER))
   ALLOCATE(XICE_ALB(ILU))
   ALLOCATE(XUMER   (ILU))
   ALLOCATE(XVMER   (ILU))
 !
-  XTICE   (:)=XUNDEF
+  XTICE   (:,:)=XUNDEF
   XICE_ALB(:)=XUNDEF
   XUMER   (:)=XUNDEF
   XVMER   (:)=XUNDEF
 !
 ELSE
-! 
-  ALLOCATE(XTICE   (0))
-  ALLOCATE(XICE_ALB(0))
+  ALLOCATE(XTICE   (ILU,NICE_LAYER))
+  ALLOCATE(XICE_ALB(ILU))
+!
+  XTICE   (:,:)=XUNDEF
+  XICE_ALB(:)  =XUNDEF
+!
   ALLOCATE(XUMER   (0))
   ALLOCATE(XVMER   (0))
-!
+
 ENDIF
+
+SELECT CASE( CSEA_ICE )
+  CASE( 'SICE' )
+    allocate( tSimple_ice  :: xIce )
+  CASE DEFAULT
+    allocate( tDefault_ice :: xIce )
+END SELECT
+CALL XICE%CONSTRUCT(ilu)
+CALL XICE%GET_MODEL_FIELDS( XICE%MF )
+IF(.NOT. LMISSING_ICE_VARIABLES) THEN
+  CALL XICE%IO( XICE%MF, HPROGRAM, IS_READ = .TRUE. )
+ENDIF
+
 !
 !*       4.     Albedo, emissivity and output radiative fields on open sea and sea ice
 !               ----------------------------------------------------------------------
@@ -310,7 +336,7 @@ XDIR_ALB = 0.0
 XSCA_ALB = 0.0
 XEMIS    = 0.0
 !
-CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH,XTTS,XEMIS,XDIR_ALB,&
+ CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH,XTTS,XEMIS,XDIR_ALB,&
                          XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )  
 !
 !-------------------------------------------------------------------------------
@@ -318,14 +344,14 @@ CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH,XTTS,XEMIS,XDIR_ALB,&
 !*       5.     SBL air fields:
 !               --------------
 !
-CALL READ_SEAFLUX_SBL_n(HPROGRAM)
+ CALL READ_SEAFLUX_SBL_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
 !*       6.     Chemistry /dust
 !               ---------
 !
-CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
+ CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
                      NSV_CHSBEG, NSV_CHSEND, NSV_AERBEG, NSV_AEREND, &
                      CCH_NAMES, CAER_NAMES, NDSTEQ, NSV_DSTBEG,      &
                      NSV_DSTEND, NSLTEQ, NSV_SLTBEG, NSV_SLTEND,     &
@@ -344,13 +370,13 @@ END IF
 !*       7.     diagnostics initialization
 !               --------------------------
 !
-CALL DIAG_SEAFLUX_INIT_n(HPROGRAM,ILU,KSW)
+ CALL DIAG_SEAFLUX_INIT_n(HPROGRAM,ILU,KSW)
 !
 !-------------------------------------------------------------------------------
 !
 !         End of IO
 !
-CALL END_IO_SURF_n(HPROGRAM)
+ CALL END_IO_SURF_n(HPROGRAM)
 IF (LHOOK) CALL DR_HOOK('INIT_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !

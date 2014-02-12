@@ -49,9 +49,15 @@ USE YOEAERSRC , ONLY : RSSFLX, NMAXTAER, NTYPAER
 USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, &
   &  RRHTAB, RMMD_DD, &
   &  RFRBC , RFRIF , RFROM  , RFRSO4 , RFRDD  , RFRSS , RHO_WAT, RHO_ICE, &
-  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE
+  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC, &
+  &  RVSEDSS, RVSEDDU, RVSEDOM, RVSEDBC, RVSEDSU , &
+  &  RVDEPSS, RVDEPDU, RVDEPOM, RVDEPBC, RVDEPSU , &
+  &  RWDEPSS, RWDEPDU, RWDEPOM, RWDEPBC, RWDEPSU , &
+  &  RSUCV1 , RSUCV2 , RSO2CV1, RSO2CV2
 
 USE YOEAERATM , ONLY : RGRATE, RMASSE
+USE YOEAERVOL , ONLY : RVSEDVOL, RVDEPVOL, RWDEPVOL
+USE YOMLUN    , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -60,6 +66,7 @@ IMPLICIT NONE
 !              ---------------
 
 INTEGER(KIND=JPIM) :: IDU, ISS
+INTEGER(KIND=JPIM) :: JL
 
 !-- sea-salt (3 or 9 bins)
 REAL(KIND=JPRB) :: ZSSFLX3(3),ZMMD_SS3(3),ZFRSS3(3),ZVDEPOCS3(3),ZVDEPSIS3(3),ZVDEPLDS3(3),ZVDEPLIS3(3)
@@ -72,6 +79,8 @@ REAL(KIND=JPRB) :: ZMMD_DD3(3),ZRHO_DD3(3),ZFRDD3(3),ZVDEPOCD3(3),ZVDEPSID3(3),Z
 REAL(KIND=JPRB) :: ZMMD_DD9(9),ZRHO_DD9(9),ZFRDD9(9),ZVDEPOCD9(9),ZVDEPSID9(9),ZVDEPLDD9(9),ZVDEPLID9(9)
 REAL(KIND=JPRB) :: ZVSEDOCD3(3),ZVSEDSID3(3),ZVSEDLDD3(3),ZVSEDLID3(3)
 REAL(KIND=JPRB) :: ZVSEDOCD9(9),ZVSEDSID9(9),ZVSEDLDD9(9),ZVSEDLID9(9)
+
+LOGICAL :: LLSS, LLDU, LLOM, LLBC, LLSU, LLVOL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
@@ -93,9 +102,10 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !      (RVSEDOCE)
 
 !-- parameters are:
-! RFRxx    efficiency for scavenging
-! RVDPyy   efficiency for dry deposition
-! RVSEDyy  efficiency for sedimentation
+! RFRxx       efficiency for in-cloud scavenging
+! RALPHAR, S  efficiency for below-cloud scavenging
+! RVDPyy      speed relevant to dry deposition
+! RVSEDzz     speed relevant to sedimentation
 
 
 
@@ -115,6 +125,12 @@ RVDPLIC(:) = 0._JPRB
 
 RVSEDOCE(:)= 0._JPRB
 
+LLSS=.FALSE.
+LLDU=.FALSE.
+LLOM=.FALSE.
+LLBC=.FALSE.
+LLSU=.FALSE.
+LLVOL=.FALSE.
 
 
 !*      1.    PARAMETERS RELATED TO AEROSOL TYPES
@@ -126,6 +142,16 @@ NMAXTAER=8
 
 !*      2.    PARAMETERS RELATED TO SOURCES/SINKS
 !             -----------------------------------
+
+!- Rules of thummb for potential adjustment:
+! *  FRxx efficiency parameter for in-cloud scavenging 
+!         the greater, the more efficient (via an negative exponential)
+! *  ALPHAR, ALPHAS efficiency for below-cloud scavenging
+!         the greater, the more efficient (directly proportional)
+! *  VSED sedimentation coefficient
+!         the greater, the larger the sedimentation flux
+! *  VDEP dry deposition 
+!         the greater, the larger the loss in the lowermost layer
 
 R_R = 0.001_JPRB
 R_S = 0.001_JPRB
@@ -151,22 +177,36 @@ RHO_ICE = 500._JPRB
 ZSSFLX3  = (/ 4.85963536E-09_JPRB, 4.15358556E-07_JPRB, 5.04905813E-07_JPRB /)
 
 ZMMD_SS3 = (/ 0.30_JPRB, 3.00_JPRB, 10.00_JPRB /)
+
+!-- related to wet deposition
 ZFRSS3   = (/  0.5_JPRB,  0.5_JPRB,   0.5_JPRB /)
+!-- for tests with "no" wet deposition
+!!ZFRSS3   = (/  0.1E-09_JPRB,  0.1E-09_JPRB,   0.1E-09_JPRB /)
 
-!-  computed off-line by gems_ss.f (in vsed_ss.txt, 9th colum is 80%)
-
+!--  related to sedimentation: 
+!   computed off-line by gems_ss.f (in vsed_ss.txt, 9th colum is 80%)
+!-- original LMD
 ZVSEDOCS3 = (/  0.240E-04_JPRB,  0.195E-02_JPRB,  0.180E-01_JPRB /)
 ZVSEDSIS3 = (/  0.240E-04_JPRB,  0.195E-02_JPRB,  0.180E-01_JPRB /)
 ZVSEDLDS3 = (/  0.240E-04_JPRB,  0.195E-02_JPRB,  0.180E-01_JPRB /)
 ZVSEDLIS3 = (/  0.240E-04_JPRB,  0.195E-02_JPRB,  0.180E-01_JPRB /)
+!-- for tests with "no" sedimentation of sea salt aerosol
+!ZVSEDOCS3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDSIS3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDLDS3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDLIS3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
 
-
+!-- related to dry deposition
 ! adapted from LMDZ   (m s-1)
-
 ZVDEPOCS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPSIS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLDS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLIS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
+!-- for tests with "no" deposition of sea salt aerosol
+!ZVDEPOCS3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPSIS3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPLDS3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPLIS3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
 
 !N.B. Fluxes of sea salt for each size bin are given in mg m-2 s-1 at wind 
 !     speed of 1 m s-1 at 10m height (at 80% RH) in OB's seasalt.F
@@ -216,6 +256,9 @@ IF (ISS == 9) THEN
   RVDPLIC(1:9) = ZVDEPLIS9(1:9)
 
   RVSEDOCE(1:9)= ZVSEDOCS9(1:9)
+  RVSEDSIC(1:9)= ZVSEDSIS9(1:9)
+  RVSEDLND(1:9)= ZVSEDLDS9(1:9)
+  RVSEDLIC(1:9)= ZVSEDLIS9(1:9)
 ELSE
   RSSFLX(1:3)  = ZSSFLX3(1:3)
   RFRSS(1:3)   = ZFRSS3(1:3)
@@ -226,6 +269,9 @@ ELSE
   RVDPLIC(1:3) = ZVDEPLIS3(1:3)
 
   RVSEDOCE(1:3)= ZVSEDOCS3(1:3)
+  RVSEDSIC(1:3)= ZVSEDSIS9(1:3)
+  RVSEDLND(1:3)= ZVSEDLDS9(1:3)
+  RVSEDLIC(1:3)= ZVSEDLIS9(1:3)
 ENDIF
 
 
@@ -242,24 +288,40 @@ ENDIF
 !- parameters related to DESERT DUST  (ECMWF 3 bins)
 !  bins are 0.03 - 0.55 -  0.9  - 20 microns
 
-ZMMD_DD3(1:3) = (/  0.32_JPRB,  0.75_JPRB,   9.0_JPRB /)
+ZMMD_DD3(1:3) = (/ 0.54997_JPRB, 0.82554_JPRB, 19.9988_JPRB /)
 ZRHO_DD3(1:3) = (/ 2600._JPRB, 2600._JPRB, 2600._JPRB /)
+
+!-- related to wet deposition
+!-- based on LMD-Z
 ZFRDD3(1:3)   = (/   0.5_JPRB,   0.5_JPRB,   0.5_JPRB /)
+!-- for tests with "no" wet deposition
+!!ZFRDD3(1:3)   = (/   0.1E-09_JPRB,   0.1E-09_JPRB,   0.1E-09_JPRB /)
 
+!-- related to sedimentation
+!-- based on LMD-Z; original GEMS
 !-  computed off-line by gems_dust.f  (in vsed_ss.txt, 9th colum is 80%)
-
 ZVSEDOCD3 = (/ 0.6904E-04_JPRB, 0.1982E-03_JPRB, 0.1962E-02_JPRB /)
 ZVSEDSID3 = (/ 0.6904E-04_JPRB, 0.1982E-03_JPRB, 0.1962E-02_JPRB /)
 ZVSEDLDD3 = (/ 0.6904E-04_JPRB, 0.1982E-03_JPRB, 0.1962E-02_JPRB /)
 ZVSEDLID3 = (/ 0.6904E-04_JPRB, 0.1982E-03_JPRB, 0.1962E-02_JPRB /)
+!-- for tests with "no" sedimentation of dust aerosols
+!ZVSEDOCD3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDSID3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDLDD3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
+!ZVSEDLID3 = (/  0.100E-09_JPRB,  0.100E-09_JPRB,  0.100E-09_JPRB /)
 
+!-- related to dry deposition
+!-- based on LMD-Z; original GEMS
 !-- same values as sea-salt as in full and simplified LMD models
 ZVDEPOCD3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPSID3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLDD3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLID3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
-
-
+!-- for tests with "no" dry deposition of dust aerosols
+!ZVDEPOCD3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPSID3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPLDD3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
+!ZVDEPLID3  = (/ 0.100E-09_JPRB , 0.100E-09_JPRB ,  0.100E-09_JPRB /)
 
 !-- ECMWF 9 bins of desert dust
 !  bins are 0.03 - 0.05 - 0.10 - 0.20 - 0.50 - 1.00 - 2.00 - 5.00 - 10.00 - 20.00 microns
@@ -307,6 +369,9 @@ IF (IDU == 9) THEN
   RVDPLIC(1:9) = ZVDEPLID9(1:9)
 
   RVSEDOCE(1:9)= ZVSEDOCD9(1:9)
+  RVSEDSIC(1:9)= ZVSEDSID9(1:9)
+  RVSEDLND(1:9)= ZVSEDLDD9(1:9)
+  RVSEDLIC(1:9)= ZVSEDLID9(1:9)
 ELSE
   RMMD_DD(1:3) = ZMMD_DD3(1:3)
   RFRDD(1:3)   = ZFRDD3(1:3)
@@ -317,6 +382,9 @@ ELSE
   RVDPLIC(4:6) = ZVDEPLID3(1:3)
 
   RVSEDOCE(4:6)= ZVSEDOCD3(1:3)
+  RVSEDSIC(4:6)= ZVSEDSID9(1:3)
+  RVSEDLND(4:6)= ZVSEDLDD9(1:3)
+  RVSEDLIC(4:6)= ZVSEDLID9(1:3)
 ENDIF
 
 
@@ -329,37 +397,74 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 !- particulate organic matter POM (-philic, -phobic)
 !-- efficiency for scavenging: revised from original LMD-Z full model
   RFROM = (/  0.7_JPRB,  0.05_JPRB /)
+!-- for tests with "no" wet deposition
+!  RFROM = (/  0.1E-09_JPRB,  0.1E-09_JPRB /)
 
-!-- dry deposition
+!-- related to dry deposition
+!-- based on LMD-Z; original GEMS
   RVDPOCE(7:8) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
   RVDPSIC(7:8) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
   RVDPLND(7:8) = (/   0.14E-02_JPRB,   0.14E-02_JPRB /)
   RVDPLIC(7:8) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
+!-- for tests with "no" sedimentation
+!  RVDPOCE(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPSIC(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPLND(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPLIC(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
-
-  RVSEDOCE(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+!-- related to sedimentation
+! (m s-1)     NB: no explicit sedimentation originally accounted for in LMD-Z
+!-- a la M7
+  RVSEDOCE(7:8) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDSIC(7:8) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDLND(7:8) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDLIC(7:8) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+!-- for tests with "no" sedimentation
+!  RVSEDOCE(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDSIC(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDLND(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDLIC(7:8) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
 
 
 !- black carbon BC (-philic, -phobic)
 !-- efficiency for scavenging: revised from original LMD-Z full model
   RFRBC = (/  0.7_JPRB,  0.05_JPRB /)
+!-- for tests with "no" wet deposition
+!  RFRBC = (/  0.1E-09_JPRB,  0.1E-09_JPRB /)
 
-!-- dry deposition
+!-- related to dry deposition
+!-- based on LMD-Z; original GEMS
   RVDPOCE(9:10) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
   RVDPSIC(9:10) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
   RVDPLND(9:10) = (/   0.14E-02_JPRB,   0.14E-02_JPRB /)
   RVDPLIC(9:10) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
+!-- for tests with "no" dry deposition
+!  RVDPOCE(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPSIC(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPLND(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVDPLIC(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
-
-  RVSEDOCE(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+!-- related to sedimentation
+! (m s-1)     NB: no explicit sedimentation originally accounted for in LMD-Z
+!-- a la M7
+  RVSEDOCE(9:10) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDSIC(9:10) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDLND(9:10) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+  RVSEDLIC(9:10) = (/   0.30E-03_JPRB,   0.10E-03_JPRB /)
+!-- for tests with "no" sedimentation
+!  RVSEDOCE(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDSIC(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDLND(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
+!  RVSEDLIC(9:10) = (/   0.10E-09_JPRB,   0.10E-09_JPRB /)
 
 
 !- sulfate (SO4 / SO2)
 !-- efficiency for scavenging: revised from original LMD-Z full model
 ! for SO4 directly from LMD-Z, for SO2 averaged of the explicit LMD-Z
-  RFRSO4 = (/ 0.7_JPRB, 0.1_JPRB /)
+  RFRSO4 = (/ 0.8_JPRB, 0.2_JPRB /)
+!-- for tests with "no" wet deposition
+!  RFRSO4 = (/ 0.1E-09_JPRB, 0.1E-09_JPRB /)
+
 !- for info: M.Schulz (private comm.)  global numbers from HTAP model simulations
 !  dry dep.SO2 > wet dep.SO2 (ratio 4:1)
 !  dry dep.SO4 < wet.dep.SO4 (ratio 1:6)
@@ -380,42 +485,87 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVDPSIC(11:12) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
   RVDPLND(11:12) = (/ 0.25E-02_JPRB, 0.50E-02_JPRB /)
   RVDPLIC(11:12) = (/ 0.25E-02_JPRB, 0.10E-02_JPRB /)
+!-- for tests with "no" dry deposition
+!  RVDPOCE(11:12) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPSIC(11:12) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPLND(11:12) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPLIC(11:12) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for SO2
+!-- related to sedimentation
+! (m s-1)     NB: no explicit sedimentation originally accounted for SO2 in LMD-Z
+!-- a la M7
+  RVSEDOCE(11:12) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+  RVSEDSIC(11:12) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+  RVSEDLND(11:12) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+  RVSEDLIC(11:12) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+!-- for tests with "no" sedimentation
+!  RVSEDOCE(11:12) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDSIC(11:12) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLND(11:12) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLIC(11:12) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
 
-  RVSEDOCE(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-
+!-- coefficients describing the transfer from SO2 to SO4 as function of latitude
+! -- GEMS original from LMD model
+!  RSO2CV1 = 8.0_JPRB
+!  RSO2CV2 = 5.0_JPRB
+! -- adjusted     
+  RSO2CV1 = 7.5_JPRB
+  RSO2CV2 = 7.0_JPRB    
 
 !- fly ash
   RFRIF  = 0.8_JPRB
 
+!-- related to dry deposition
   RVDPOCE(13) = 0.20E-02_JPRB
   RVDPSIC(13) = 0.20E-02_JPRB
   RVDPLND(13) = 0.20E-02_JPRB
   RVDPLIC(13) = 0.20E-02_JPRB
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
-
-  RVSEDOCE(13) = 0.20E-02_JPRB
-
+!-- related to sedimentation
+!  LMDZ: no explicit sedimentation accounted for for fly ash
+!-- adjusted visually ... but depends very much on how the source strength is defined
+  RVSEDOCE(13) = 0.50E-01_JPRB
+  RVSEDSIC(13) = 0.50E-01_JPRB
+  RVSEDLND(13) = 0.50E-01_JPRB
+  RVSEDLIC(13) = 0.50E-01_JPRB
 
 ENDIF
 
 
 
-
-!- NB: 15 values for all possible types of ECMWF aerosols (all the same except 12=SO2)
+!-- related to wet deposition (below cloud scavenging)
+!- NB: in LMD-Z, 15 values for all possible types of ECMWF aerosols (all the same except 12=SO2)
+! original values from LMD model
+!RALPHAR = (/ &
+! & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, &
+! & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.000_JPRB, 0.005_JPRB, 0.001_JPRB, 0.001_JPRB /)
+!RALPHAS = (/ &
+! &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB, &
+! &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.00_JPRB,  0.05_JPRB,  0.01_JPRB,  0.01_JPRB /)
+!-- a la M7
 RALPHAR = (/ &
- & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, &
- & 0.001_JPRB, 0.001_JPRB, 0.001_JPRB, 0.000_JPRB, 0.001_JPRB, 0.001_JPRB, 0.001_JPRB /)
+ & 0.100E-2_JPRB, 0.100E-2_JPRB, 0.100E-2_JPRB, 0.100E-2_JPRB, 0.100E-2_JPRB, 0.100E-2_JPRB, &
+ & 1.000E-4_JPRB, 5.000E-5_JPRB, 1.000E-4_JPRB, 5.000E-5_JPRB, 1.000E-3_JPRB, 3.500E-4_JPRB, &
+ & 1.000E-3_JPRB, 1.000E-3_JPRB, 1.000E-3_JPRB /)
 RALPHAS = (/ &
- &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB, &
- &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.00_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB /)
+ & 0.100E-1_JPRB, 0.100E-1_JPRB, 0.100E-1_JPRB, 0.100E-1_JPRB, 0.100E-1_JPRB, 0.100E-1_JPRB, &
+ & 1.000E-3_JPRB, 5.000E-4_JPRB, 1.000E-3_JPRB, 5.000E-4_JPRB, 1.000E-2_JPRB, 3.500E-3_JPRB, &
+ & 1.000E-2_JPRB, 1.000E-2_JPRB, 1.000E-2_JPRB /)
+!-- for tests with "no" wet deposition whatsoever
+!RALPHAR = (/ &
+! & 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, &
+! & 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, &
+! & 0.1E-09_JPRB, 0.000_JPRB  , 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB /)
+!RALPHAS = (/ &
+! & 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, &
+! & 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB, &
+! & 0.1E-09_JPRB, 0.00_JPRB   , 0.1E-09_JPRB, 0.1E-09_JPRB, 0.1E-09_JPRB /)
 
 
 !*      3.    PARAMETERS RELATED TO TRANSPORT WITHIN THE FREE ATMOSPHERE
 !             ----------------------------------------------------------
 
+!-- related to conversion between -phobic and -philic
 RGRATE = 7.1E-06_JPRB
 
 RMASSE = (/ &
@@ -423,6 +573,169 @@ RMASSE = (/ &
   &, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB &
   &, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB /)
 
+
+
+
+
+
+!*      4.    FOR SENSITIVITY STUDIES, ADJUSTED PARAMETERS FOR VARIOUS AEROSOL PROCESSES
+!             --------------------------------------------------------------------------
+
+IF (RVSEDSS(1) /= 0._JPRB .OR. RVSEDSS(2) /= 0._JPRB .OR. RVSEDSS(3) /= 0._JPRB) THEN
+  LLSS=.TRUE.
+  RVSEDOCE(1:3) = RVSEDSS(1:3)
+  RVSEDSIC(1:3) = RVSEDSS(1:3)
+  RVSEDLND(1:3) = RVSEDSS(1:3)
+  RVSEDLIC(1:3) = RVSEDSS(1:3)
+ENDIF
+IF (RVDEPSS(1) /= 0._JPRB .OR. RVDEPSS(2) /= 0._JPRB .OR. RVDEPSS(3) /= 0._JPRB) THEN
+  LLSS=.TRUE.
+  RVDPOCE(1:3) = RVDEPSS(1:3)
+  RVDPSIC(1:3) = RVDEPSS(1:3)
+  RVDPLND(1:3) = RVDEPSS(1:3)
+  RVDPLIC(1:3) = RVDEPSS(1:3)
+ENDIF
+IF (RWDEPSS(1) /= 0._JPRB .OR. RWDEPSS(2) /= 0._JPRB .OR. RWDEPSS(3) /= 0._JPRB) THEN
+  LLSS=.TRUE.
+  RALPHAR(1:3) = RWDEPSS(1:3)
+  RALPHAS(1:3) = RWDEPSS(1:3)*10._JPRB
+ENDIF
+
+IF (RVSEDDU(1) /= 0._JPRB .OR. RVSEDDU(2) /= 0._JPRB .OR. RVSEDDU(3) /= 0._JPRB) THEN
+  LLDU=.TRUE.
+  RVSEDOCE(1:3) = RVSEDDU(1:3)
+  RVSEDSIC(1:3) = RVSEDDU(1:3)
+  RVSEDLND(1:3) = RVSEDDU(1:3)
+  RVSEDLIC(1:3) = RVSEDDU(1:3)
+ENDIF
+IF (RVDEPDU(1) /= 0._JPRB .OR. RVDEPDU(2) /= 0._JPRB .OR. RVDEPDU(3) /= 0._JPRB) THEN
+  LLDU=.TRUE.
+  RVDPOCE(4:6) = RVDEPDU(1:3)
+  RVDPSIC(4:6) = RVDEPDU(1:3)
+  RVDPLND(4:6) = RVDEPDU(1:3)
+  RVDPLIC(4:6) = RVDEPDU(1:3)
+ENDIF
+IF (RWDEPDU(1) /= 0._JPRB .OR. RWDEPDU(2) /= 0._JPRB .OR. RWDEPDU(3) /= 0._JPRB) THEN
+  LLDU=.TRUE.
+  RALPHAR(4:6) = RWDEPDU(1:3)
+  RALPHAS(4:6) = RWDEPDU(1:3)*10._JPRB
+ENDIF
+
+IF (RVSEDOM(1) /= 0._JPRB .OR. RVSEDOM(2) /= 0._JPRB) THEN
+  LLOM=.TRUE.
+  RVSEDOCE(7:8) = RVSEDOM(1:2)
+  RVSEDSIC(7:8) = RVSEDOM(1:2)
+  RVSEDLND(7:8) = RVSEDOM(1:2)
+  RVSEDLIC(7:8) = RVSEDOM(1:2)
+ENDIF
+IF (RVDEPOM(1) /= 0._JPRB .OR. RVDEPOM(2) /= 0._JPRB) THEN
+  LLOM=.TRUE.
+  RVDPOCE(7:8) = RVDEPOM(1:2)
+  RVDPSIC(7:8) = RVDEPOM(1:2)
+  RVDPLND(7:8) = RVDEPOM(1:2)
+  RVDPLIC(7:8) = RVDEPOM(1:2)
+ENDIF
+IF (RWDEPOM(1) /= 0._JPRB .OR. RWDEPOM(2) /= 0._JPRB) THEN
+  LLOM=.TRUE.
+  RALPHAR(7:8) = RWDEPOM(1:2)
+  RALPHAS(7:8) = RWDEPOM(1:2)*10._JPRB
+ENDIF
+
+IF (RVSEDBC(1) /= 0._JPRB .OR. RVSEDBC(2) /= 0._JPRB) THEN
+  LLBC=.TRUE.
+  RVSEDOCE(9:10) = RVSEDBC(1:2)
+  RVSEDSIC(9:10) = RVSEDBC(1:2)
+  RVSEDLND(9:10) = RVSEDBC(1:2)
+  RVSEDLIC(9:10) = RVSEDBC(1:2)
+ENDIF
+IF (RVDEPBC(1) /= 0._JPRB .OR. RVDEPBC(2) /= 0._JPRB) THEN
+  LLBC=.TRUE.
+  RVDPOCE(9:10) = RVDEPBC(1:2)
+  RVDPSIC(9:10) = RVDEPBC(1:2)
+  RVDPLND(9:10) = RVDEPBC(1:2)
+  RVDPLIC(9:10) = RVDEPBC(1:2)
+ENDIF
+IF (RWDEPBC(1) /= 0._JPRB .OR. RWDEPBC(2) /= 0._JPRB) THEN
+  LLBC=.TRUE.
+  RALPHAR(9:10) = RWDEPBC(1:2)
+  RALPHAS(9:10) = RWDEPBC(1:2)*10._JPRB
+ENDIF
+
+!-- NB: no gravitational sedimentation on SO2
+IF (RVSEDSU(1) /= 0._JPRB .OR. RVSEDSU(2) /= 0._JPRB) THEN
+  LLSU=.TRUE.
+  RVSEDOCE(11:12) = RVSEDSU(1:2)
+  RVSEDSIC(11:12) = RVSEDSU(1:2)
+  RVSEDLND(11:12) = RVSEDSU(1:2)
+  RVSEDLIC(11:12) = RVSEDSU(1:2)
+ENDIF
+IF (RVDEPSU(1) /= 0._JPRB .OR. RVDEPSU(2) /= 0._JPRB) THEN
+  LLSU=.TRUE.
+  RVDPOCE(11:12) = RVDEPSU(1:2)
+  RVDPSIC(11:12) = RVDEPSU(1:2)
+  RVDPLND(11:12) = RVDEPSU(1:2)
+  RVDPLIC(11:12) = RVDEPSU(1:2)
+ENDIF
+!-- NB: no wet deposition on SO2
+IF (RWDEPSU(1) /= 0._JPRB .OR. RWDEPSU(2) /= 0._JPRB) THEN
+  LLSU=.TRUE.
+  RALPHAR(11:12) = RWDEPSU(1:2)
+  RALPHAS(11:12) = RWDEPSU(1:2)*10._JPRB
+ENDIF
+IF (RSUCV1 /= 0._JPRB .AND. RSUCV2 /= 0._JPRB) THEN
+  LLSU=.TRUE.
+  RSO2CV1=RSUCV1
+  RSO2CV2=RSUCV2
+ENDIF
+
+IF (RVSEDVOL /= 0._JPRB) THEN
+  LLVOL=.TRUE.
+  RVSEDOCE(13) = RVSEDVOL
+  RVSEDSIC(13) = RVSEDVOL
+  RVSEDLND(13) = RVSEDVOL
+  RVSEDLIC(13) = RVSEDVOL
+ENDIF
+IF (RVDEPVOL /= 0._JPRB) THEN
+  LLVOL=.TRUE.
+  RVDPOCE(13) = RVDEPVOL
+  RVDPSIC(13) = RVDEPVOL
+  RVDPLND(13) = RVDEPVOL
+  RVDPLIC(13) = RVDEPVOL
+ENDIF
+IF (RWDEPVOL /= 0._JPRB) THEN
+  LLVOL=.TRUE.
+  RALPHAR(13) = RWDEPVOL
+  RALPHAS(13) = RWDEPVOL*10._JPRB
+ENDIF
+
+IF (LLSS) THEN
+  WRITE(NULOUT,FMT='(" RVSEDSS(1:3)=",3E10.3," RVDEPSS(1:3)=",3E10.3," RALPHAR_S(1:3)=",6E10.3)') &
+    & (RVSEDOCE(JL),JL=1,3),(RVDPOCE(JL),JL=1,3),(RALPHAR(JL),RALPHAS(JL),JL=1,3)
+ENDIF
+IF (LLDU) THEN
+  WRITE(NULOUT,FMT='(" RVSEDDU(1:3)=",3E10.3," RVDEPDU(1:3)=",3E10.3," RALPHAR_S(4:6)=",6E10.3)') &
+    & (RVSEDOCE(JL),JL=4,6),(RVDPOCE(JL),JL=4,6),(RALPHAR(JL),RALPHAS(JL),JL=4,6)
+ENDIF
+IF(LLOM) THEN
+  WRITE(NULOUT,FMT='(" RVSEDOM(7:8)=",2E10.3," RVDEPOM(7:8)=",2E10.3," RALPHAR_S(7:8)=",4E10.3)') &
+    & (RVSEDOCE(JL),JL=7,8),(RVDPOCE(JL),JL=7,8),(RALPHAR(JL),RALPHAS(JL),JL=7,8)
+ENDIF
+IF(LLBC) THEN
+  WRITE(NULOUT,FMT='(" RVSEDBC(9:10)=",2E10.3," RVDEPBC(9:10)=",2E10.3," RALPHAR_S(9:10)=",4E10.3)') &
+    & (RVSEDOCE(JL),JL=9,10),(RVDPOCE(JL),JL=9,10),(RALPHAR(JL),RALPHAS(JL),JL=9,10)
+ENDIF
+IF(LLSU) THEN
+  WRITE(NULOUT,FMT='(" RVSEDSU(11:12)=",2E10.3," RVDEPSU(11:12)=",2E10.3," RALPHAR_S(11:12)=",4E10.3)') &
+    & (RVSEDOCE(JL),JL=11,12),(RVDPOCE(JL),JL=11,12),(RALPHAR(JL),RALPHAS(JL),JL=11,12)
+ENDIF
+IF(LLSU .OR. LLVOL) THEN
+  WRITE(NULOUT,FMT='(" RSO2CV1=",1E10.3," RSO2CV2=",1E10.3)') &
+    & RSO2CV1,RSO2CV2
+ENDIF
+IF (LLVOL) THEN
+  WRITE(NULOUT,FMT='(" RVSEDVOL=",E10.3," RALPHAR_S=",2E10.3)') &
+    & RVSEDVOL,RALPHAR(13),RALPHAS(13)
+ENDIF
 !     ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERP',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_AERP

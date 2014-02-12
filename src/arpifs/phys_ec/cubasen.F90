@@ -103,6 +103,7 @@ SUBROUTINE CUBASEN &
 !                 D.Salmond &  J. Hague
 !      03-07-03 : Tuning for p690     J. Hague
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N.Semane+P.Bechtold    04-10-2012 Add RPLRG/RPLDARE factors for small planet
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,12 +112,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, NJKT1, NJKT2 !,ENTRPEN
+USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, ENTSTPC1, ENTSTPC2, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
+USE YOMDYNCORE, ONLY : RPLRG,RPLDARE
 
 IMPLICIT NONE
 
@@ -178,7 +180,7 @@ REAL(KIND=JPRB) ::    ZLU(KLON,KLEV),   ZQU(KLON,KLEV),&
 
 REAL(KIND=JPRB) :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level
 
-REAL(KIND=JPRB) :: ZBUOF, ZC2, ZEPSADD ! ,ZZ
+REAL(KIND=JPRB) :: ZBUOF     ! BUOYANCY
 REAL(KIND=JPRB) :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
 REAL(KIND=JPRB) :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS       ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
@@ -197,7 +199,7 @@ REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
@@ -205,10 +207,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN',0,ZHOOK_HANDLE)
-ZC2    = 0.55_JPRB
 ZAW    = 1.0_JPRB
 ZBW    = 1.0_JPRB
-ZEPSADD= 1.E-4_JPRB
 
 DO JL=KIDIA,KFDIA
   PWUBASE(JL)=0.0_JPRB
@@ -281,15 +281,15 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
-          ZKHVFL= (PAHFS(JL,JKK+1)*ZRCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/ZRHO
+          ZKHVFL= (PAHFS(JL,JKK+1)*ZRCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/(ZRHO*RPLRG*RPLDARE)
 !          ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),ZREPUST)     !u* (repust=10e-4)
 !          ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
           ZWS=0.001_JPRB - 1.5_JPRB*RKAP*ZKHVFL*(PGEOH(JL,KLEV)-PGEOH(JL,KLEV+1))/PTEN(JL,KLEV)
           IF( ZKHVFL < 0.0_JPRB ) THEN
             ZWS=1.2_JPRB*ZWS**.3333_JPRB
             ILAB(JL,JKK)= 1
-            ZTEXC     = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
-            ZQEXC     = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS),0.0_JPRB)
+            ZTEXC     = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD*RPLRG*RPLDARE),0.0_JPRB)
+            ZQEXC     = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS*RPLRG*RPLDARE),0.0_JPRB)
             ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
             ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
             ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEXC
@@ -370,8 +370,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
           ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-          ZEPS       = ZC2/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG) + ZEPSADD
-          ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*ZEPS
+          ZEPS       = ENTSTPC1/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG*RPLRG) + ENTSTPC2
+          ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*RPLRG*ZEPS
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
           ZTMP = 1.0_JPRB/(1.0_JPRB+ZMIX(JL))
@@ -393,7 +393,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
-        ! ZMIX(JL)=2.0_JPRB*ENTRPEN*ZDZ(JL)*(PAPH(JL,JK)/PAPH(JL,KLEV+1))**3
           ZMIX(JL)=0.4_JPRB*ENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
           ZQU(JL,JK)= ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZQF*ZMIX(JL)
           ZSUH(JL,JK)= ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZSF*ZMIX(JL)

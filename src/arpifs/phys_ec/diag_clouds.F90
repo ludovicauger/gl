@@ -1,8 +1,8 @@
 SUBROUTINE DIAG_CLOUDS&
  & ( KIDIA,  KFDIA,  KLON,   KLEV,  &
- &   LDCUM,  KCBOT,  PGEO,   PGEOH,&   
- &   PT,     PL,     PI,     PA,&
- &   PCBASE, P0DEGL )
+ &   LDCUM,  KCBOT,  PAP,    PGEO,   PGEOH,&   
+ &   PT,     PQ,     PL,     PI,     PA,&
+ &   PCBASE, P0DEGL, PCONVIND )
 
 !    P.BECHTOLD     E.C.M.W.F.     02/2010
 
@@ -36,9 +36,11 @@ SUBROUTINE DIAG_CLOUDS&
 
 !     INPUT PARAMETERS (REAL)
 
+!    *PAP*          PRESSURE                                       PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
 !    *PT*           TEMPERATURE                                    K
+!    *PQ*           SPECIFIC HUMIDITY                             KG/KG
 !    *PL*           LIQUID WATER CONTENT                          KG/KG
 !    *PI*           ICE WATER CONTENT                             KG/KG
 !    *PA*           CLOUD FRACTION
@@ -47,17 +49,20 @@ SUBROUTINE DIAG_CLOUDS&
 
 !    *PCBASE*      CLOUD BASE                                       M
 !    *P0DEGL*      0 DEGREE CELSIUS LEVEL                           M 
+!    *PCONVIND*    CONVECTIVE INDICES                             deg C 
 
 !          MODIFICATIONS
 !          -------------
+!    06/2011: Add convective Indices (Total Totals, K-Index) P.BECHTOLD
 
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG, RTT
-USE YOECUMF  , ONLY : NJKT2
+USE YOMCST   , ONLY : RG, RTT  
+USE YOETHF   , ONLY : R2ES,  R3LES, R4LES
+USE YOECUMF  , ONLY : NJKT2, NJKT4, NJKT5, NJKT6
 
 IMPLICIT NONE
 
@@ -69,19 +74,23 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON)
 
 LOGICAL,           INTENT(IN)    :: LDCUM(KLON)
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KLON,KLEV) 
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCBASE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P0DEGL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCONVIND(KLON,2) 
 
 LOGICAL :: LLSTB(KLON)
 INTEGER(KIND=JPIM) :: JL, JK, IC0L(KLON)
-REAL(KIND=JPRB) ::     ZRG, ZBASE0, ZBASEC(KLON), ZBASES(KLON)
+REAL(KIND=JPRB) ::     ZRG, ZBASE0, ZBASEC(KLON), ZBASES(KLON),&
+                     & ZA, ZTD8, ZTD7, ZP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
@@ -96,6 +105,7 @@ DO JL=KIDIA,KFDIA
   ZBASEC(JL)=ZBASE0 ! convective cloud base
   ZBASES(JL)=ZBASE0 ! "stratiform" or cloud scheme based cloud base
   P0DEGL(JL)=0.0_JPRB
+  PCONVIND(JL,:)=0.0_JPRB
 
   LLSTB(JL)=.TRUE.
   IC0L(JL)=0
@@ -134,6 +144,19 @@ ENDDO
 DO JL=KIDIA,KFDIA
   PCBASE(JL)=ZBASES(JL)
   IF(ZBASEC(JL)<ZBASE0.AND.ZBASES(JL)<ZBASE0) PCBASE(JL)=MIN(ZBASEC(JL),ZBASES(JL))
+ENDDO
+
+! Convective Indices
+ZP=1.0_JPRB/R2ES
+DO JL=KIDIA,KFDIA
+! Total Totals Index =T850+Td850-2*T500
+  ZA=LOG(MAX(1.E-9_JPRB,PQ(JL,NJKT4))*PAP(JL,NJKT4)*ZP)
+  ZTD8=(R4LES*ZA-R3LES*RTT)/(ZA-R3LES)
+  PCONVIND(JL,1)=PT(JL,NJKT4)+ZTD8-2*PT(JL,NJKT5)
+! K Index =T850-T500+Td850-(T700-Td700)
+  ZA=LOG(MAX(1.E-9_JPRB,PQ(JL,NJKT6))*PAP(JL,NJKT6)*ZP)
+  ZTD7=(R4LES*ZA-R3LES*RTT)/(ZA-R3LES)
+  PCONVIND(JL,2)=PT(JL,NJKT4)-PT(JL,NJKT5)+ZTD8-PT(JL,NJKT6)+ZTD7-RTT
 ENDDO
 
 !-----------------------------------------------------------------------------

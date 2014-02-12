@@ -20,6 +20,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 if [ "$ENVIRONMENT" = "INTERACTIVE" ] || [ "$ENVIRONMENT" != "BATCH" ] ; then
   if [ -f $GMKROOT/licensed/$GMKFILE ] ; then
     if [ $(grep -c "^$LOGNAME$" $GMKROOT/licensed/$GMKFILE) -eq 0 ] ; then

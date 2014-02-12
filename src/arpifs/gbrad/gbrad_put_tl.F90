@@ -45,12 +45,10 @@ INTEGER(KIND=JPIM) :: ICMBDY
 REAL(KIND=JPRB) :: ZINFO(0), ZOBSERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('GBRAD_PUT_TL',0,ZHOOK_HANDLE)
@@ -113,5 +111,7 @@ ELSE
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GBRAD_PUT_TL',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE GBRAD_PUT_TL

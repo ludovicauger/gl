@@ -24,6 +24,11 @@ module LiteDataModule
   !     17-Jul-2008 J. de Kloe   make some constants double precision (r8_)
   !     06-Jan-2010 J. de Kloe   added some (commented out) code to enable
   !                              phasing out this module
+  !     01-Sep-2011 J. de Kloe   adapted to interface changes
+  !     01-Dec-2011 J. de Kloe   adapted to changes in workingdata
+  !     04-Jan-2012 J. de Kloe   adapted to changes in workingdata
+  !     26-Jan-2012 J. de Kloe   adapted to changes in workingdata
+  !     08-Mar-2012 J. de Kloe   adapted to interface changes
   !
   !  #]
   !  #[ Modules used:
@@ -32,6 +37,7 @@ module LiteDataModule
   USE Working_DataStructure, only: WorkingDataType, &
        WD_MieRangeGateType       => MieRangeGateType, &
        WD_RayleighRangeGateType  => RayleighRangeGateType 
+  USE L2B_Meas_PCD_ADS, only: L1B_Rayl_Bin_OK, L1B_Mie_Bin_OK
   USE EE_CFI_Datatypes, only: SetDateTime
   ! support modules
   USE numerics, only: r8_, missing_indicator_real
@@ -39,6 +45,8 @@ module LiteDataModule
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_opening_file, error_reading_file,&
                           error_phased_out
+  USE AeolusConstants, only: N_range_gates
+
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -210,18 +218,22 @@ contains
     END IF
 
     ! check if they coincide with the values set by the initialisation
-    IF (nr_of_measurements_in_file .ne. WorkingData%nr_of_measurements) THEN
-       IF (nr_of_measurements_in_file .gt. WorkingData%nr_of_measurements) THEN
+    IF (nr_of_measurements_in_file .ne. &
+         size(WorkingData%Meas_Level_Data) ) THEN
+       IF (nr_of_measurements_in_file .gt. &
+            size(WorkingData%Meas_Level_Data)) THEN
           print *,"WARNING in ReadMeasData:"
           print *,"the WorkingData datastructure was initialised for using"
-          print *,"nr_of_measurements = ",WorkingData%nr_of_measurements
+          print *,"nr_of_measurements = ",&
+               size(WorkingData%Meas_Level_Data)
           print *,"measurement profiles, but this file "
           print *,"contains: ",nr_of_measurements_in_file," measurements !!!"
           print *,"excess measurement data will be skipped ..."
        ELSE
           print *,"ERROR in ReadMeasData:"
           print *,"the WorkingData datastructure was initialised for using"
-          print *,"nr_of_measurements = ",WorkingData%nr_of_measurements
+          print *,"nr_of_measurements = ",&
+               size(WorkingData%Meas_Level_Data)
           print *,"measurement profiles, but this file only seems"
           print *,"to contain: ",nr_of_measurements_in_file," measurements !!!"
           
@@ -230,25 +242,21 @@ contains
        END IF
     END IF
 
-    IF ( nr_of_range_gates_in_file .lt. &
-         WorkingData%MieMeas(1)%nr_of_range_gates) THEN
+    IF ( nr_of_range_gates_in_file .lt. N_range_gates) THEN
        IF (LocalVerbosity >= VerbosityWarn) THEN
           print *,"WARNING in ReadMeasData:"
           print *,"the Mie measurement datastructure was initialised for using"
-          print *,"nr_of_range_gates = ",&
-               WorkingData%MieMeas(1)%nr_of_range_gates
+          print *,"nr_of_range_gates = ",N_range_gates
           print *,"range gates per profile, but this file only seems"
           print *,"to contain: ",nr_of_range_gates_in_file,&
                " range gates per profile !!!"
           print *,"the remaining range gates will contain missing values !"
        END IF
     ELSE
-       IF ( nr_of_range_gates_in_file .gt. &
-            WorkingData%MieMeas(1)%nr_of_range_gates) THEN
+       IF ( nr_of_range_gates_in_file .gt. N_range_gates) THEN
           print *,"ERROR in ReadMeasData:"
           print *,"the Mie measurement datastructure was initialised for using"
-          print *,"nr_of_range_gates = ",&
-               WorkingData%MieMeas(1)%nr_of_range_gates
+          print *,"nr_of_range_gates = ",N_range_gates
           print *,"range gates per profile, but this file seems"
           print *,"to contain: ",nr_of_range_gates_in_file,&
                " range gates per profile !!!"
@@ -259,25 +267,21 @@ contains
        END IF
     END IF
 
-    IF ( nr_of_range_gates_in_file .lt. &
-         WorkingData%RayleighMeas(1)%nr_of_range_gates) THEN
+    IF ( nr_of_range_gates_in_file .lt. N_range_gates) THEN
        IF (LocalVerbosity >= VerbosityWarn) THEN
           print *,"WARNING in ReadMeasData:"
           print *,"the Rayleigh measurement datastructure was initialised for"
-          print *,"using nr_of_range_gates = ",&
-               WorkingData%RayleighMeas(1)%nr_of_range_gates
+          print *,"using nr_of_range_gates = ",N_range_gates
           print *,"range gates per profile, but this file only seems"
           print *,"to contain: ",nr_of_range_gates_in_file,&
                " range gates per profile !!!"
           print *,"the remaining range gates will contain missing values !"
        END IF
     ELSE
-       IF ( nr_of_range_gates_in_file .gt. &
-            WorkingData%RayleighMeas(1)%nr_of_range_gates) THEN
+       IF ( nr_of_range_gates_in_file .gt. N_range_gates) THEN
           print *,"ERROR in ReadMeasData:"
           print *,"the Rayleigh measurement datastructure was initialised for"
-          print *,"using nr_of_range_gates = ",&
-               WorkingData%RayleighMeas(1)%nr_of_range_gates
+          print *,"using nr_of_range_gates = ",N_range_gates
           print *,"range gates per profile, but this file seems"
           print *,"to contain: ",nr_of_range_gates_in_file,&
                " range gates per profile !!!"
@@ -309,7 +313,7 @@ contains
        read(fileunit,"(a)",iostat=ios) dummyline
        IF (ios .ne. 0) goto 98
 
-       N_meas = WorkingData%nr_of_measurements
+       N_meas = size(WorkingData%Meas_Level_Data)
 
        meas_loop: DO p=1,nr_of_measurements_in_file 
           !  #[ read the Rayleigh data
@@ -325,20 +329,28 @@ contains
              ! the 37 profiles are skipped if N_meas=30
              IF (p .le. N_meas) THEN
                 ! point to this RangeGate for shorter notation
-                WD_RayleighRangeGate => WorkingData%RayleighMeas(p)%RangeGate(a_r)
+                WD_RayleighRangeGate => WorkingData%Meas_Level_Data(p)%&
+                                            RayleighMeas%RangeGate(a_r)
 
                 ! copy the data into the "WorkingData" datastructure and
                 ! round the altitudes to integer numbers to prevent the checks
                 ! below to fail in case of numerical inaccuracies
-                WD_RayleighRangeGate%alt_start        = 1._r8_*nint(data(1))
-                WD_RayleighRangeGate%alt_end          = 1._r8_*nint(data(2))
+                WD_RayleighRangeGate%alt_bottom_from_geoid = &
+                     1._r8_*nint(data(1))
+                WD_RayleighRangeGate%alt_top_from_geoid = &
+                     1._r8_*nint(data(2))
                 WD_RayleighRangeGate%obs_signal_level = data(6)
 
                 ! take missing values into account
                 ! (typically happens if we are below the orography)
-                IF (WD_RayleighRangeGate%obs_signal_level .le. -0.5_r8_) &
-                     WD_RayleighRangeGate%obs_signal_level = &
-                                          missing_indicator_real
+                IF (WD_RayleighRangeGate%obs_signal_level .le. -0.5_r8_) THEN
+                   WD_RayleighRangeGate%obs_signal_level = &
+                        missing_indicator_real
+                ELSE
+                   WorkingData%Meas_Level_Data(p)%&
+                        L1B_Input_Screening%Rayl_Meas%&
+                        Bin_Screening(a_r)%Bin_QC = L1B_Rayl_Bin_OK
+                END IF
 
                 ! suppress the -0.00 values that are in the test datafile
                 WD_RayleighRangeGate%obs_signal_level = &
@@ -346,7 +358,6 @@ contains
 
              END IF
           END DO rangegate_loop1
-
           !  #]
           !  #[ read the Mie data
           rangegate_loop2: DO a_m=1,nr_of_range_gates_in_file
@@ -360,19 +371,26 @@ contains
              ! to 37 profiles are skipped if N_meas=30
              IF (p .le. N_meas) THEN
                 ! point to this RangeGate for shorter notation
-                WD_MieRangeGate      => WorkingData%MieMeas(p)%RangeGate(a_m)
+                WD_MieRangeGate => WorkingData%Meas_Level_Data(p)%&
+                                         MieMeas%RangeGate(a_m)
 
                 ! copy the data into the "WorkingData" datastructure and
                 ! round the altitudes to integer numbers to prevent the checks
                 ! below to fail in case of numerical inaccuracies
-                WD_MieRangeGate%alt_start            = 1._r8_*nint(data(1))
-                WD_MieRangeGate%alt_end              = 1._r8_*nint(data(2))
+                WD_MieRangeGate%alt_bottom_from_geoid = &
+                     1._r8_*nint(data(1))
+                WD_MieRangeGate%alt_top_from_geoid = &
+                     1._r8_*nint(data(2))
                 WD_MieRangeGate%obs_signal_level     = data(5)
                 
                 ! take missing values into account
                 ! (typically happens if we are below the orography)
-                IF (WD_MieRangeGate%obs_signal_level .le. -0.5_r8_) &
+                IF (WD_MieRangeGate%obs_signal_level .le. -0.5_r8_) THEN
                      WD_MieRangeGate%obs_signal_level = missing_indicator_real
+                ELSE
+                   WorkingData%Meas_Level_Data(p)%L1B_Input_Screening%Mie_Meas%&
+                        Bin_Screening(a_m)%Bin_QC = L1B_Mie_Bin_OK
+                END IF
 
                 ! suppress the -0.00 values that are in the test datafile
                 WD_MieRangeGate%obs_signal_level = &
@@ -427,25 +445,22 @@ contains
     lon_start = 5.0_r8_
     lat_step = 0.6_r8_ * 1._r8_/111._r8_ ! 111 km/degree, so 1./111. degree/km
     lon_step = 0.8_r8_ * 1._r8_/111._r8_ ! 111 km/degree, so 1./111. degree/km
-    DO p=1,WorkingData%nr_of_measurements
+    DO p=1,size(WorkingData%Meas_Level_Data)
        ! set the datetime stamp such that collocation will be successfull
-       call SetDateTime(WorkingData%MieMeas(p)%datetime,&
+       call SetDateTime(WorkingData%Meas_Level_Data(p)%&
+                        meas_centroid_datetime,&
                         2004,12,01,0,0,0._r8_)
        ! 01-DEC-2004 00:00:00.000000
-       DO a=1,WorkingData%MieMeas(1)%nr_of_range_gates
+       DO a=1,N_range_gates
           ! point to this RangeGate for shorter notation
-          MieRangeGate      => WorkingData%MieMeas(p)%RangeGate(a)
+          MieRangeGate => WorkingData%Meas_Level_Data(p)%MieMeas%RangeGate(a)
           ! copy the data into the "L2B" datastructure
           MieRangeGate%lat      = lat_start + (p-1)*lat_step
           MieRangeGate%lon      = lon_start + (p-1)*lon_step
-       END DO
-       ! set the datetime stamp such that collocation will be successfull
-       call SetDateTime(WorkingData%RayleighMeas(p)%datetime,&
-                        2004,12,01,0,0,0._r8_)
-       ! 01-DEC-2004 00:00:00.000000
-       DO a=1,WorkingData%RayleighMeas(1)%nr_of_range_gates
+
           ! point to this RangeGate for shorter notation
-          RayleighRangeGate => WorkingData%RayleighMeas(p)%RangeGate(a)
+          RayleighRangeGate => WorkingData%Meas_Level_Data(p)%&
+                                    RayleighMeas%RangeGate(a)
           ! copy the data into the "L2B" datastructure
           RayleighRangeGate%lat = lat_start + (p-1)*lat_step
           RayleighRangeGate%lon = lon_start + (p-1)*lon_step

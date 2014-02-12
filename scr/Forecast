@@ -1,5 +1,4 @@
 #!/bin/bash
-
 #
 # This is the main script for running the forecast model
 #
@@ -8,86 +7,127 @@
 . header.sh
 . functions.ksh
 
-cd $WRK
+cd "$WRK"
 rm -rf forecast
 WDIR=forecast
 Workdir $WDIR
 
 FC_SIGNALS=$WRK/fc_signals
+FP_SIGNALS=$WRK/fp_signals
+rm -f $WRK/fc_complete
 
 trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody $WDIR ; exit 1" 0
 
 
 # Consistency check
 NPROC_IO=${NPROC_IO:-0}
-if [ $IO_SERVER = yes -a $NPROC_IO -eq 0 ] ; then
+if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
  echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
  exit 1
 fi
 
-# Print out some warning messages
-if [ $OUTINT -gt 0 ] ; then
-  echo "WARNING: OUTINT > 0! Regular interval requested"
-  echo "         WRITELISTS will NOT be used!"
-fi
-
-
 ########################
-CFNHWF="hiwif"
 CFPATH="ICMSH"
 #######################
 
 # Clean cycle directory for old forecast files and listener file
+
 rm -f $WRK/fc_aborted
 rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
 rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
 rm -f $ARCHIVE/AROMOUT_.*.lfi
-rm -f $FC_SIGNALS
-ln -sf $FC_SIGNALS $CFNHWF
+rm -f $FC_SIGNALS $FP_SIGNALS
+ln -sf $FC_SIGNALS hiwif
+ln -sf $FP_SIGNALS ncf927
 [ -f $WRK/listener.txt ] && rm $WRK/listener.txt
 [ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
 #
 #
 
-NCONF=001		# IFS configuration
-VERSION=meteo		# Version
-ADVEC=sli		# Advection
+NCONF=001	         	# IFS configuration
+LSLAG=".TRUE."          # SL Advection
+NFOST=0                 # Setings for Linear/Quadratic grid
+GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
 
+case $GRID_TYPE in
+  "LINEAR" )
+  [ $DTG -eq $DTGBEG ] && NFOST=6
+;;
+  "QUADRATIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+  "CUBIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+*)
+  echo "Wrong grid type"$GRID_TYPE
+  exit 1
+;;
+esac
+echo ' TSTEP='$TSTEP
 
 #
 # Modify namelist
 #
 
 # Boundary file interval
-LBDINT=$(( $BDINT * 3600 ))
+LBDINT=$(( BDINT * 3600 ))
 
-# Settings for hourly based and minute (time-step) based output 
-if [ $TFLAG = "min" ] ; then
-  LLINC=".FALSE."
-else
-  LLINC=".TRUE."
-fi
 
 # Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
 # in namelists
 
-NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
-WRITELIST=$( perl -S Output_freq.pl NHISTS )
-WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
+perl -S Output_freq.pl TEST || exit 1
 
-if [ "$IO_SERVER" == "no" ]; then
+NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
+HWRITELIST=$( perl -S Output_freq.pl NHISTS )
+SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
+
+if [ "$IO_SERVER" == no ]; then
   # Create links for output files
   OUTLIST=$( perl -S Output_freq.pl OUTLIST )
   for FF in $OUTLIST; do
     IIII=$( perl -e "printf('%4.4i', '$FF')" )
-    ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
+    ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII" "${CFPATH}${CNMEXP}"+"$IIII"
   done
   if [ "$POSTP" == inline ]; then
     FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
     for FF in $FPOUTLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
-      ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
+      ln -sf "$ARCHIVE"/PF"${CNMEXP}${DOMAIN}"+"$IIII" PF"${CNMEXP}${DOMAIN}"+"$IIII"
     done
+  fi
+fi
+
+# Input data for MSG cloud initialization
+export LMSGINIT=.FALSE. 
+if [ "$USE_MSG" = yes ] ; then
+  MSGFILE=$MSG_PATH/MSGcloud$DTG
+  if [ -e $MSGFILE ] ; then
+   LMSGINIT=.TRUE.
+   ln -sf $MSGFILE ICMSHHARMANIN
+  else
+   LMSGINIT=.FALSE.
+  fi
+fi
+
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  IIII=$( perl -e "printf('%4.4i', '$LL')" )
+
+  # Create pointer to the first guess of next month
+  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII $ARCHIVE/next_first_guess
+
+  if [ $SURFACE == "surfex" -a "$SURFEX_LSELECT" == "yes" ] ; then
+    # Create link for SURFEX restart file
+    ln -sf $ARCHIVE/${CFPATH}"FULL+"$IIII.sfx $ARCHIVE/next_first_guess_sfx
+  else
+    if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
+      ln -sf $ARCHIVE/AROMOUT_.$IIII.lfi $ARCHIVE/next_first_guess_sfx
+    else
+      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
+    fi
   fi
 fi
 
@@ -96,19 +136,33 @@ if [ "$SURFACE" == surfex ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
-  if [ "$IO_SERVER" == "no" -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+   if [ $SIMULATION_TYPE = "climate" ] ;then
+    LLDUMP=$LL
+   else
+    LLDUMP=$FCINT
+   fi
+  fi
+  if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
       if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-        ln -sf $ARCHIVE/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+        ln -sf "$ARCHIVE"/AROMOUT_."${IIII}".lfi AROMOUT_."${IIII}".lfi
       else
-        ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
+        ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
+        if [ $SURFEX_LSELECT = "yes" ] ; then
+          for F in $SURFEX_DUMP_STATE_STEPS $LLDUMP ; do
+           if [ $FF -eq $F ] ; then
+             ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII"
+           fi
+         done
+        fi
       fi
     done
   fi
 
   # Surfex output format
-  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
     LFMWRIT=.TRUE.
     LFMREAD=.TRUE.
     LFAPGD=.FALSE.
@@ -119,42 +173,49 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 fi
 
-# Frequency of AROME radiation call in time steps (15 min)
-ZNRADFR=$(( 900 / $TSTEP ))
-
-# Domain dependent settings for transition zones in AROME spectral nudging
-# horizontally it is approximately 50 and 100 km in wavelength
-# vertically a height correspnding to around 50 and 100 hpa
-
-gs=$( echo $GSIZE | cut -f 1 -d . )
-ZNEK0=$( expr \( $NLON \* $gs \) / 100000  || echo "" )
-ZNEK1=$( expr \( $NLON \* $gs \) / 50000 || echo "" )
-
-if [ "$VLEV" = MF_60 ]; then
-  ZNEN1=6
-  ZNEN2=9
-else
-  ZNEN1=3
-  ZNEN2=6
-fi
-
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
 
 # selective namelists
 NFPOS=0
+NPOSTS=0
 if [ "$POSTP" = inline ]; then
   NFPOS=1
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
 
+
+if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+   ITKE="1"
+else
+   ITKE="-1"
+fi
+
+
+LCLOUDFRACTI=".FALSE."
+ICLOUDFRACTI="-1"
+if [ $PHYSICS = "arome" ] ; then
+ if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
+  LCLOUDFRACTI=".TRUE."
+ else
+  LCLOUDFRACTI=".FALSE."
+ fi
+ if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   ICLOUDFRACTI="1"
+ else
+   ICLOUDFRACTI="-1"
+ fi
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
-Get_namelist forecast $NAMELIST
+Get_namelist forecast "$NAMELIST"
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
-    -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/WRITESLIST/$SWRITELIST/" \
     -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/" \
-    -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/WRITELIST/$HWRITELIST/" \
     -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \
@@ -166,14 +227,26 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
-    -e "s/NNOEXTZX=0/NNOEXTZX=$NNOEXTZX/g" \
-    -e "s/NNOEXTZY=0/NNOEXTZY=$NNOEXTZY/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
-    $NAMELIST > fort.4
+    -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+    -e "s/ITKE/$ITKE/g" \
+    -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
+    -e "s/NFOST=0/NFOST=$NFOST/g" \
+    -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
+    "$NAMELIST" > fort.4
 
-if [ $POSTP == "inline" ]; then       # selective namelists
+# Setup inline fullpos ( amendment to fort.4 )
+if [ "$POSTP" == inline ]; then  
   Setup_inline_postp
 fi
 
@@ -181,24 +254,52 @@ fi
 # Setup SURFEX files if applicable
 #
 if [ "$SURFACE" = surfex ] ; then
+
+  NSTEP_DUMP_STATES="-1"
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+    # Dump at for the first guess
+    NSTEP_DUMP_STATES=""
+    for F in $SURFEX_DUMP_STATE_STEPS ; do
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $F * 3600 / $TSTEP ))"
+    done
+    if [ $SIMULATION_TYPE == "climate" ] ; then
+     # Always dump at the end of the forecast
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $LL * 3600 / $TSTEP ))"
+    else
+     # Always dump at $FCINT
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $FCINT * 3600 / $TSTEP ))"
+    fi
+    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+
+  fi
+  lpertsurf=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+      [ "$ENSMBR" != "$ENSCTL" -a $DTG -gt $DTGBEG ] && lpertsurf=.TRUE.
+  fi
+
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
+  Get_namelist sfx_forecast 
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+  "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    cp $WRK/fc_start_sfx TEST.lfi
-    cp $CLIMDIR/PGD.lfi .
+    ln -sf $WRK/fc_start_sfx  TEST.lfi
+    ln -sf "$CLIMDIR"/PGD.lfi .
   else
-    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-    ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+    ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx
+    ln -sf "$WRK"/fc_start_sfx ICMSH"${CNMEXP}"INIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf "$HM_CLDATA"/PGD/*.bin .
 
 fi
 
 # Link RRTM files
-ln -sf $HM_LIB/const/rrtm_const/* .
+ln -sf "$HM_LIB"/const/rrtm_const/* .
 
 #
 #
@@ -207,56 +308,56 @@ ln -sf $HM_LIB/const/rrtm_const/* .
 #
 
 echo "fc_start is :"
-ls  -l $WRK/fc_start
-ln -sf $WRK/fc_start ICMSH${CNMEXP}INIT
+ls  -l "$WRK"/fc_start
+ln -sf "$WRK"/fc_start ICMSH"${CNMEXP}"INIT
 
 II=0
 FF=0
-BDLL=$(( $LL + $BDINT - 1 ))
+BDLL=$(( LL + BDINT - 1 ))
 while [ $FF -le $BDLL ] ; do
   FFF=$( perl -e "printf('%3.3i', '$FF')" )
   III=$( perl -e "printf('%3.3i', '$II')" )
-  FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
-  ln -sf $FILE ELSCF${CNMEXP}ALBC$III
-  if [ $LSPBDC ]; then
-    ln -sf ${FILE}_2 ELSCF${CNMEXP}ALBC${III}_2
+  FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
+  ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
+  if [ "$LSPBDC" = yes ]; then
+    ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi
-  FF=$(( $FF + $BDINT ))
-  II=$(( $II + 1 ))
+  [[ $SIMULATION_TYPE == "climate" ]] && \
+  ln -sf $WRK/ECMWF_SST_SIC$III  ECMWF_SST_SIC$III
+  FF=$(( FF + BDINT ))
+  II=$(( II + 1 ))
 done
-if [ -n $LSPBDC ]; then
-  NNOEXTZX=0
-  NNOEXTZY=0
-fi
 
-ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC000
+ln -sf "$WRK"/fc_start ELSCF"${CNMEXP}"ALBC000
 
 # Remove possible registry files
 # When starting a new forecast we assume we would like the listener 
 # to process the new files as well
-rm -f $WRK/registry_*
+rm -f "$WRK"/registry_*
 
 #
 # Execute
 #
 
 Cat_logs fort.4
-if [ $SURFACE = "surfex" ] ; then
+if [ "$SURFACE" = surfex ] ; then
   Cat_logs EXSEG1.nam
 fi
 
-export DR_HOOK=1
-$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.* OUTPUT_LISTING
 
-[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+[[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
 # Store data in $ARCHIVE
 
-for F in $( ls -1 DHFDL${CNMEXP}+* ) ; do
-  mv $F $ARCHIVE/.
+for F in $( ls -1 DHFDL"${CNMEXP}"+* ) ; do
+  mv "$F" "$ARCHIVE"/.
 done
+
+# Create a signal file for Listen
+echo COMPLETE > $WRK/fc_complete
 
 # Normal exit, but keep the directory so that 
 # the listener can finish

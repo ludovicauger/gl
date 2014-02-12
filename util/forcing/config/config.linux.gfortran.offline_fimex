@@ -1,5 +1,3 @@
-# ARCH=linux.gfortran.offline_fimex
-
 ARCH?=linux.gfortran.offline_fimex
 
 # Use Fimex
@@ -11,7 +9,11 @@ DUSE_HM_SFX="no"
 
 F90=gfortran
 CC=gcc
-CPPFLAGS=-cpp $(DUSE_FIMEX) $(DUSE_GL)
+ifeq "$(DUSE_HM_SFX)" "yes"
+  CPPFLAGS=-cpp $(DUSE_FIMEX) $(DUSE_GL)
+else
+  CPPFLAGS=-cpp $(DUSE_FIMEX) $(DUSE_GL) -DOFFLINE_SURFEX
+endif
 F90FLAGS=-g -fdefault-real-8 -fopenmp
 
 AR=ar
@@ -21,20 +23,18 @@ PREFIX=-Wl,--start-group
 SUFFIX=-Wl,--end-group
 
 # Fimex
+FIMEXF90=/usr/include
 FIMEXINC=-I$(FIMEXF90)
-FIMEXF90=/disk1/neighbour/F90/
-FIMEXLIBS=$(FIMEXF90)/fimex.o -L/usr/lib -lfimex
+FIMEXLIBS=-L/usr/lib -lfimexf -lfimex
 
 # Gl + SURFEX
 # Make sure that you have compatible surfex versions with the files in FORC
-HM_LIB ?= /disk1/scratch/hm_home/obsmon/lib/
-HARMONIE_CONFIG ?= linux.gfortran.mpi
-GLDIR=$(HM_LIB)/$(HARMONIE_CONFIG)/src/
-GLINC=-I$(GLDIR)/.modpath/
-ifeq ($(DUSE_HM_SFX),"yes")
-  GLLIBS=-L$(GLDIR) -lutilgl -lbip -ltal -ltfl -lxla -larp -lmse -lmpa -lgribex -lbufr -lmpi_serial -lxrd -lodb -lsurfex
+GLDIR=/vol/fou/atmos2/gl/cy40/lib
+GLINC=-I/vol/fou/atmos2/gl/cy40/mod
+ifeq "$(DUSE_HM_SFX)" "yes"
+  GLLIBS=-L$(GLDIR) -lutilgl -lbiper -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lgribex -lbufr -lmpi_serial -lifsaux -lodb -lsurfex
 else
-  GLLIBS=-L$(GLDIR) -lutilgl -lbip -ltal -ltfl -lxla -larp -lmse -lmpa -lgribex -lbufr -lmpi_serial -lxrd -lodb
+  GLLIBS=-L$(GLDIR) -lutilgl -lbiper -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lgribex -lbufr -lmpi_serial -lifsaux -lodb
 endif
 
 # Netcdf
@@ -44,12 +44,12 @@ NCLIB=-L/usr/lib -lnetcdf -lnetcdff
 # Offline surfex
 # Needed if you don't have SURFEX library from HARMONIE
 # Make sure that you have compatible surfex versions with the files in FORC
-ifeq ($(DUSE_HM_SFX),"yes")
+ifeq "$(DUSE_HM_SFX)" "yes"
   SFXINC=
   SFXLIB=
 else
-  SRC_SURFEX ?= /disk1/EXPORT_r1341/
+  SRC_SURFEX ?= /vol/fou/atmos2/SURFEX/EXPORT_v7_3_0/
   XYZ ?= -LXgfortran-SFX-V7-3-0-NOMPI-O2
   SFXINC=-I$(SRC_SURFEX)/src/dir_obj$(XYZ)/MASTER/MOD -I$(SRC_SURFEX)/src/LIB/drhook_CY31R2.032/
-  SFXLIBS=$(SRC_SURFEX)/src/dir_obj$(XYZ)/FORC/lib$(XYZ)-FORC.a $(SRC_SURFEX)/src/LIB/drhook_CY31R2.032/libdrhook.a $(SRC_SURFEX)/src/LIB/drhook_CY31R2.032/libmpi_serial.a
+  SFXLIBS=$(SRC_SURFEX)/src/dir_obj$(XYZ)/MASTER/lib$(XYZ)-MASTER.a-copy $(SRC_SURFEX)/src/LIB/drhook_CY31R2.032/libdrhook.a $(SRC_SURFEX)/src/LIB/drhook_CY31R2.032/libmpi_serial.a
 endif

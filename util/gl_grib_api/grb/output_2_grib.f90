@@ -1,38 +1,43 @@
-SUBROUTINE output_2_grib(inkey,         &
-                         nreadkey,      &
-                         outfile,       &
+SUBROUTINE output_2_grib(inkey,     &
+                         nreadkey,  &
+                         outfile,   &
                          allfld)
  
  !
- ! Output to GRIB
+ ! Output to GRIB1
  !
- ! Ulf Andrae, 2004-2005, SMHI
+ ! Ulf Andrae, 2012, SMHI
  !
 
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin,   &
-                              rmisval,imisval
- USE grib_api_list,         ONLY : do_set_ksec
+ USE grib_api
+ USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
+                              rmisval
 
  IMPLICIT NONE
 
+ REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
+
  ! Input
- TYPE (grib_api_key),   INTENT(INOUT) :: inkey
- INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
- CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ TYPE (grib_api_key),  INTENT(INOUT) :: inkey
+ INTEGER(KIND=jpim),   INTENT(IN   ) :: nreadkey
+ CHARACTER(LEN=*),     INTENT(INOUT) :: outfile
+ REAL(KIND=jprb),      INTENT(IN   ) :: allfld(outgeo%nlon*outgeo%nlat,nreadkey)
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,ounit
- LOGICAL :: lbitmap
- 
+ INTEGER(KIND=jpim) :: j,iret,oid,gid
+ REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
+ LOGICAL :: call_prep = .TRUE.
+ !
+
  ! ----------------------------------------------------------------
 
- lbitmap = .FALSE.
+ ! Init
+ call_prep = .TRUE.
 
  !        
  ! Create a new gribfile
@@ -43,7 +48,7 @@ SUBROUTINE output_2_grib(inkey,         &
     RETURN 
  ENDIF
 
- !CALL pbopen(ounit,outfile,'W',iret)
+ CALL grib_open_file(oid,outfile,'w',iret)
  IF (iret /= 0 ) THEN
     WRITE(6,*)'Could not open ',TRIM(outfile),iret
     CALL abort
@@ -51,43 +56,86 @@ SUBROUTINE output_2_grib(inkey,         &
 
  IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
 
- do_set_ksec = .TRUE.
-
  !
- ! Check if we have any missing data
+ ! Loop over all fields and write the selected ones
  !
 
  DO j=1,nreadkey
-    IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
-       lbitmap = .TRUE.
-       WRITE(6,*)'Bitmap is on and missing data set to',rmisval
-       EXIT
-    ENDIF
- ENDDO
 
- DO j=1,nreadkey
-
-    IF ( readkey(j)%shortname == '#' .OR.      &
+    IF ( (readkey(j)%shortname == '#' .AND.      &
+          readkey(j)%pid       <= 0 ) .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
-    inkey%faname = readkey(j)%faname
-    inkey%t2v  = readkey(j)%t2v
-    inkey%shortname  = readkey(j)%shortname
-    inkey%levtype  = readkey(j)%levtype
-    inkey%level  = readkey(j)%level
-    inkey%nbit  = readkey(j)%nbit
+    inkey%faname    = readkey(j)%faname
+    inkey%shortname = readkey(j)%shortname
+    inkey%pid       = readkey(j)%pid
+    inkey%tri       = readkey(j)%tri
+    inkey%levtype   = readkey(j)%levtype
+    inkey%level     = readkey(j)%level
+    inkey%nbit      = readkey(j)%nbit
+    inkey%unit      = readkey(j)%unit
+    inkey%desc      = readkey(j)%desc
+    inkey%stepunits = readkey(j)%stepunits
 
-    IF ( do_set_ksec ) THEN
-       CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)
-       CALL set_zsec2(outgeo)
-       do_set_ksec = .FALSE.
+    IF ( call_prep ) THEN
+
+      !
+      ! Set all constant variables for this file
+      !
+
+      inkey%t2v       = readkey(j)%t2v
+
+      CALL grib_new_from_samples(gid,'GRIB1')
+      CALL prep_grib1(gid,inkey,outgeo)
+      call_prep = .FALSE.
+
     ENDIF
 
-    CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))
+    IF ( inkey%shortname /= 'unknown' .AND. &
+         inkey%shortname /= '#'       ) CALL grib_set(gid,'shortName'  ,inkey%shortname)
+    IF ( inkey%pid       /= -1 )        CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
+
+    CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
+    CALL grib_set(gid,'level'               ,inkey%level    )
+
+    CALL grib_set(gid,'dataDate'            ,inkey%date     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time     )
+    CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
+    CALL grib_set(gid,'stepUnits'           ,stepUnits      )
+    CALL grib_set(gid,'startStep'           ,inkey%startstep)
+    CALL grib_set(gid,'endStep'             ,inkey%endstep  )
+    CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
+
+    ! Set bitmap on/off
+    tmp(:) = allfld(:,j)
+    IF ( ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
+      WHERE ( ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
+      tmp(:) = gmisval
+      CALL grib_set(gid,'missingValue',gmisval)
+      CALL grib_set(gid,'bitmapPresent',1)
+    ELSE
+      CALL grib_set(gid,'bitmapPresent',0)
+    ENDIF
+
+    ! Set the data
+    CALL grib_set(gid,'values',tmp)
+
+    ! Update description
+    CALL grib_get(gid,'units',inkey%unit)
+    CALL grib_get(gid,'name',inkey%desc)
+
+    CALL print_grib_api_key('WRITE: ',inkey)
+    CALL grib_write(gid,oid)
 
  ENDDO
 
- !CALL pbclose(ounit,iret)
+ !
+ ! Close and cleanup
+ !
+ CALL grib_close_file(oid)
+ CALL grib_release(gid)
+
+ IF (printlev > 0 ) WRITE(6,*)'Completed writing to:',TRIM(outfile)
 
  RETURN
 

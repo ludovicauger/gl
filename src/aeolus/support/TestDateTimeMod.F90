@@ -7,6 +7,8 @@ program test_DateTimeMod
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !     16-May-2011  J. de Kloe   force some real constants to have 8-byte
+  !                               precision, and introduce REALACC commands
   !
   !  #]
   !  #[ use statements
@@ -36,13 +38,15 @@ program test_DateTimeMod
   !  #[ time tests
   print *,"time-tests"
   call init_time(time1)
-  h=14; m=22; s=3.7
+  h=14; m=22; s=3.7_r8_
   time1 = set_time(h,m,s)
   call print_time(time1)
   time_real = convert_time_to_real(time1)
-  print "(a,f8.2)","time_real        = ",time_real
-  time_real = time_real + 77.2
-  print "(a,f8.2)","time_real + 77.2 = ",time_real
+  print *,"REALACC(12)"
+  print *,"time_real        = ",time_real
+  time_real = time_real + 77.2_r8_
+  print *,"time_real + 77.2 = ",time_real
+  print *,"ENDREALACC"
   time2 = convert_real_to_time(time_real)
   call print_time(time2)
   call get_hms(time2,h,m,s)
@@ -137,17 +141,19 @@ program test_DateTimeMod
   print *,"all OK"
   !  #]
   !  #[ time increment test
-  h=23; m=59; s=57.7
+  h=23; m=59; s=57.7_r8_
   time = set_time(h,m,s)
   year = 1999; month=12; day=31
   date = set_date(year,month,day)
-  time_increment = 5.22 ! seconds
+  time_increment = 5.22_r8_ ! seconds
 
   print *,"before:"
   call print_time(time)
   call print_date(date)
   call increment_datetime(date,time,time_increment)
-  print "(a,f4.2,a)","after incrementing by: ",time_increment," seconds"
+  print *,"REALACC(12)"
+  print *,"after incrementing by: ",time_increment," seconds"
+  print *,"ENDREALACC"
   call print_time(time)
   call print_date(date)
 
@@ -169,7 +175,7 @@ program test_DateTimeMod
   print *,"test of function date2string: ",datestr
   datestr = date2string_sep(date,'-')
   print *,"test of function date2string_sep: ",datestr
-  h=23; m=59; s=57.7
+  h=23; m=59; s=57.7_r8_
   time = set_time(h,m,s)
   timestr = time2string(time)
   print *,"test of function time2string: ",timestr

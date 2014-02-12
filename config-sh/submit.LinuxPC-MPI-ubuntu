@@ -13,7 +13,7 @@ sub get_job
    $host        = 0;
 
    $nprocx=2;
-   $nprocy=3;
+   $nprocy=2;
    if ( $ENV{IO_SERVER} eq "yes" ){
      $nproc_io=2;
    }else{
@@ -33,6 +33,7 @@ sub get_job
      'ZNPROCY'       => 'export NPROCY=1' ,
      'ZNPOOLS'       => 'export NPOOLS=1' ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"',
+     'ZMPPEXEC_CONV' => 'export MPPEXEC_CONV=""',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
@@ -63,6 +64,9 @@ sub get_job
 
    $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+
+   $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
+   $job_list{'Canari'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
   
    $job_list{'Minim'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;

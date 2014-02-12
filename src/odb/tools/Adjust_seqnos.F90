@@ -60,5 +60,5 @@ if (seqno_inc /= 0) then
   rc = ODB_close(h, save=.TRUE.)
 
 endif
-
+call mpl_end()
 END PROGRAM adjust_seqnos

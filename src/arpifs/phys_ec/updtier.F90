@@ -39,6 +39,9 @@ SUBROUTINE UPDTIER(KSTEP,KRADFR,PTSTEP)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P Bechtold 18/05/2012   Introduce invariant RDAYI for ZWSOVRM
+!                              otherwise SW wrong for small planet
+!      N.Semane+P.Bechtold 04-10-2012 replace RDAYI by RDAY consistently with utility/updtim.F90
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,9 +73,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suecozo.intfb.h"
 
-#include "fctast.h"
-#include "fcttim.h"
-#include "fcttrm.h"
+#include "fctast.func.h"
+#include "fcttim.func.h"
+#include "fcttrm.func.h"
 !     ------------------------------------------------------------------
 
 !          1.  TIME EQUATION

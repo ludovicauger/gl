@@ -71,10 +71,9 @@ SUBROUTINE PPVVEL(KPROMA,KST,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !      K. Yessad (Feb 2009) : remove call to GPCTY.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : YRVETA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------

@@ -133,7 +133,6 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
                  pttn(jl,jk,iocks)=0._JPRB
               ENDIF
            ENDIF
-           !	    
            IF (jmod == 3) THEN
               IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibcas)  >  1.e-15_JPRB) THEN
                  pttn(jl,jk,ibcas)=paerml(jl,jk,ibcas)/paernl(jl,jk,jmod)*1.E-6_JPRB
@@ -156,7 +155,6 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
                  pttn(jl,jk,iduas)=0._JPRB
               ENDIF
            ENDIF
-           !	    
            IF (jmod == 4) THEN
               IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibccs)  >  1.e-15_JPRB) THEN
                  pttn(jl,jk,ibccs)=paerml(jl,jk,ibccs)/paernl(jl,jk,jmod)*1.E-6_JPRB
@@ -179,7 +177,6 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
                  pttn(jl,jk,iducs)=0._JPRB
               ENDIF
            ENDIF
-           !	    
            IF (jmod == 5) THEN
               IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibcki)  >  1.e-15_JPRB) THEN
                  pttn(jl,jk,ibcki)=paerml(jl,jk,ibcki)/paernl(jl,jk,jmod)*1.E-6_JPRB
@@ -192,7 +189,6 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
                  pttn(jl,jk,iocki)=0._JPRB
               ENDIF
            ENDIF
-           !	    
            IF (jmod == 6) THEN
               IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iduai)  >  1.e-15_JPRB) THEN
                  pttn(jl,jk,iduai)=paerml(jl,jk,iduai)/paernl(jl,jk,jmod)*1.E-6_JPRB

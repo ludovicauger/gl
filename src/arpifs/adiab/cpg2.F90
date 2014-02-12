@@ -6,22 +6,6 @@ SUBROUTINE CPG2(CDCONF,KNUMB,KSTGLO,PB1,PB2,PGMV,PGMVS,&
  & PSPT9,PSPT9L,PSPT9M,&
  & PUT1,PVT1,PSPT1)  
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1SP9 ,MSLB1U0  ,MSLB1V0  , &
- &                    MSLB1SP0 ,MSLB1UR0 ,MSLB1VR0 ,MSLBUF1
-USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2URL ,MSLB2VRL ,MSLBUF2  
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA   ,LUVDER   ,LVOR
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LELTRA   ,LIMPF    ,LSIDG
-USE YOMGEM   , ONLY : RSTRET , TCSGEOM
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
-USE YOMTRSL  , ONLY : NTRSLTYPE
-USE YOMGC    , ONLY : TGSGEOM  ,TOROG
-
-
 !**** *CPG2* - Grid point calculations - 2-D model.
 
 !     Purpose.
@@ -65,7 +49,6 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 !     ----------
 !        Calls LACDYNSHD if SL scheme.
 !        Calls WRSLTRAJ if writing semi-Lagrangian trajectory.
-!        Is called by SCAN2MSM (if SM) or SCAN2M (if DM).
 
 !     Reference.
 !     ----------
@@ -88,7 +71,25 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TOROG
 ! End Modifications
-!------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PTRSLB1  , ONLY : MSLB1U9, MSLB1V9, MSLB1SP9, MSLB1U0, MSLB1V0, &
+ & MSLB1SP0, MSLB1UR0, MSLB1VR0, MSLBUF1
+USE PTRSLB2  , ONLY : MSLB2USI, MSLB2VSI, MSLB2URL, MSLB2VRL, MSLBUF2  
+USE YOMCT0   , ONLY : LRSHW ,LRVEQ, NCONF, LSLAG, LTWOTL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMF  , ONLY : LUVDER, LVOR
+USE YOMDYN   , ONLY : SIVP, TDT, BETADT, LELTRA, LIMPF, LSIDG
+USE YOMGEM   , ONLY : RSTRET, TCSGEOM
+USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS
+USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
+USE YOMVWRK  , ONLY : NTRSLTYPE
+USE YOMGC    , ONLY : TGSGEOM, TOROG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -127,7 +128,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA)
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZDUM(NPROMA)
 INTEGER(KIND=JPIM) :: IEND, IST, JROF
-LOGICAL :: LLFSTEP, LLSHW, LLVEQ
+LOGICAL :: LLFSTEP
 REAL(KIND=JPRB) :: ZBT, ZDT, ZTE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -150,18 +151,12 @@ IF (LHOOK) CALL DR_HOOK('CPG2',0,ZHOOK_HANDLE)
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
   ZTE=1.0_JPRB
-ELSEIF(CDCONF == 'E')THEN
-  ZDT=1.0_JPRB
-  ZTE=0.0_JPRB
 ELSEIF(CDCONF == 'B')THEN
   ZDT=0.0_JPRB
   ZTE=1.0_JPRB
 ELSE
   CALL ABOR1(' CPG2 - UNKNOWN CONFIGURATION ')
 ENDIF
-
-LLSHW= NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ= NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 
 IF(NSTEP > 0) THEN
   LLFSTEP=.FALSE.
@@ -182,7 +177,6 @@ IEND=KNUMB
 CALL GPTF2(&
  ! --- INPUT ---------------------------------------------------------
  & IST,IEND,LLFSTEP,&
- ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. ----------------------- 
  ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
  & PGMV,PGMVS,ZDUM)
 
@@ -219,7 +213,7 @@ ENDDO
 !*       3.    SHALLOW WATER MODEL.
 !              --------------------
 
-IF(LLSHW)THEN
+IF(LRSHW)THEN
 
   IF(.NOT.LSLAG) THEN
 
@@ -327,7 +321,7 @@ IF(LLSHW)THEN
 !*       4.    VORTICITY EQUATION MODEL.
 !              -------------------------
 
-ELSEIF(LLVEQ)THEN
+ELSEIF(LRVEQ)THEN
   DO JROF=IST,IEND
     PUT1(JROF)=PUT9(JROF)*ZTE+ZDT*(&
      & PVORT0(JROF)*PVT0(JROF)&

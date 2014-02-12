@@ -28,14 +28,14 @@ MODULE SATS_MIX
 ! Modifications :
 ! -------------
 ! Original : 23-Jul-2009
+! 23/11/11 C. Lupu:  Add Met-9 radiance calculations to be performed in hretr
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
-USE YOMCT0    ,ONLY : NPRINTLEV
-USE YOMTVRAD  ,ONLY : MXSENSOR
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMSATS  , ONLY : MXSENSOR
 
 IMPLICIT NONE
 SAVE
@@ -72,8 +72,8 @@ LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
  &   .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.TRUE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.TRUE.,.FALSE./)
@@ -111,6 +111,10 @@ LOGICAL :: LCO2_DIAG_IASI = .FALSE.
 ! Switch for RTTOV-internal interpolation
 LOGICAL  :: LRTTOV_INTERPOL = .TRUE.
 
+! Expected number of fixed pressure levels for RTTOV if
+! IFS-interpolation is used
+INTEGER(KIND=JPIM) :: NLSAT = 44
+
 ! Switch whether a fatal error in RTTOV should trigger an abort
 LOGICAL   :: LABORT_RTTOV_FAILURE = .FALSE.
 
@@ -119,6 +123,9 @@ LOGICAL   :: LNEW_HIRSCLD = .FALSE.
 TYPE(SATID_TABLE_T) :: YLSATID_TABLE(JPMXSATIDS)
 
 TYPE(SUBT_TABLE_T) :: YLSUBT_TABLE(JPMXSUBTS)
+
+! Cloud sink variable: closest proximity of cloud top to surface pressure [hPa]
+REAL(KIND=JPRB) :: CTOP_SFC_OFFSET = 20.0_JPRB
 
 !-----------------------------------------------------------------------------
 
@@ -133,7 +140,7 @@ INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KMISS
 INTEGER(KIND=JPIM) :: IMISS, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "namsats.h"
+#include "namsats.nam.h"
 
 #include "posnam.intfb.h"
 
@@ -160,6 +167,7 @@ READ(NULNAM,NAMSATS)
 WRITE(NULOUT, '('' MEMIS_SW = '',I2,'' LRTTOV_INTERPOL = '',L2, &
  & '' LABORT_RTTOV_FAILURE = '',L2,'' LNEW_HIRSCLD = '',L2 )') &
  & MEMIS_SW, LRTTOV_INTERPOL, LABORT_RTTOV_FAILURE,LNEW_HIRSCLD
+IF(.NOT.LRTTOV_INTERPOL) WRITE(NULOUT, '('' NLSAT = '',I2)') NLSAT
 WRITE(NULOUT, '('' LRTCALC_HRETR = '',32L2)') LRTCALC_HRETR
 WRITE(NULOUT, '('' LCLD_RTCALC_SCREEN = '',32L2)') LCLD_RTCALC_SCREEN
 WRITE(NULOUT, '('' LCLD_RTCALC_ASSIM = '',32L2)') LCLD_RTCALC_ASSIM
@@ -177,6 +185,7 @@ IF (NPRINTLEV > 1) THEN
      & YLSUBT_TABLE(J)%ICODETYPE,YLSUBT_TABLE(J)%IRTSUBTYPE
   ENDDO
 ENDIF
+WRITE(NULOUT, '('' CTOP_SFC_OFFSET [hPa] = '',F7.2)') CTOP_SFC_OFFSET
 
 IF (LHOOK) CALL DR_HOOK('SATS_MIX:SUSATS',1,ZHOOK_HANDLE)
 

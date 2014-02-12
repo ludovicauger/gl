@@ -58,7 +58,7 @@ INTEGER(KIND=JPIM) :: JOBS,IBODY,JBDY
 REAL(KIND=JPRB) :: ZDEPBU,ZDEPBV,ZDIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -99,4 +99,7 @@ DO JBDY=1,KMXBDY,2
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('HQSCATT',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HQSCATT

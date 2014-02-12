@@ -4,7 +4,7 @@
 #                                              #
 #    Written by:  Jos de Kloe                  #
 #    created:     04-Oct-2007                  #
-#    last change: 13-Jan-2010                  #
+#    last change: 19-Jul-2011                  #
 #----------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -38,7 +42,6 @@ MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = TestSelAndWeighMeasurements
-EXECUTABLE2 = TestWarmupPulses
 
 # objects needed by the executables
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
@@ -47,14 +50,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO)
        
-DEP_OBJECTS2 = $(OBJECTS_SUPPORT) \
-               $(OBJECTS_DATASTRUCTURES) \
-               $(OBJECTS_XML) \
-               $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO)
-
 OBJECTS1    = select_and_weigh_measurements.o $(DEP_OBJECTS1)
-OBJECTS2    = warmuppulses.o $(DEP_OBJECTS2)
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1) $(EXECUTABLE2)
@@ -64,26 +60,14 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
-
-# link the second executable
-$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
-$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
-
 # make the classification module
 select_and_weigh_measurements.o: select_and_weigh_measurements.F90 \
                                  $(DEP_OBJECTS1)
-
-# make the warmuppulses module
-warmuppulses.o: warmuppulses.F90 $(DEP_OBJECTS2)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -117,5 +101,5 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

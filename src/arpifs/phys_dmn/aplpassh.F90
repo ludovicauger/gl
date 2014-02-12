@@ -138,7 +138,7 @@ REAL(KIND=JPRB) :: ZDEW, ZEW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     -------------------------------------------------------------------
 !      - COMPUTATION OF SURFACE SPECIFIC HUMIDITY

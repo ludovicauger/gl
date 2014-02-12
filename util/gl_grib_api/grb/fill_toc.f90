@@ -6,28 +6,53 @@
   ! Ulf Andrae, SMHI, 2010
   !
 
+  USE glkind, ONLY : jpim,jprb
   USE grib_api
   USE grib_api_list
+  USE namelist_control, ONLY : nobits_default
 
   IMPLICIT NONE
 
+  ! GRIB_API search settings
+  INTEGER, PARAMETER :: nie  = 9 ! Number of index entries
+  INTEGER, PARAMETER :: clen = 100
+
+  ! List of keys to index over
+  CHARACTER(LEN=clen), PARAMETER ::      &
+  cin(nie) = (/'editionNumber     ',     &
+               'dataDate          ',     &
+               'dataTime          ',     &
+               'startStep         ',     &
+               'endStep           ',     &
+               'typeOfLevel       ',     &
+               'shortName         ',     &
+               'timeRangeIndicator',     &
+               'level             '/)
+ 
+  ! Type 
+  ! 1 Integer
+  ! 2 Character
+  INTEGER, PARAMETER :: tin(nie)  = (/1,1,1,1,1,2,2,1,1/)
+
+
   ! Input
-  INTEGER, INTENT(IN) :: gid   ! GRIB header ID
+  INTEGER(KIND=jpim), INTENT(IN) :: gid   ! GRIB header ID
 
   ! Local
   TYPE gt
-      INTEGER                      :: t
-      INTEGER,             POINTER :: v(:)
+      INTEGER(KIND=jpim)                      :: t
+      INTEGER(KIND=jpim),             POINTER :: v(:)
       CHARACTER(LEN=clen), POINTER :: c(:)
   END TYPE gt
 
   TYPE(gt) :: gi(nie)
 
-  INTEGER              :: nies(nie),csvi(nie)
-  INTEGER              :: i,j,k,ierr,idx,igrib,k_last,kk
+  INTEGER(KIND=jpim)              :: nies(nie),csvi(nie)
+  INTEGER(KIND=jpim)              :: i,j,k,ierr,idx,igrib,k_last,kk
+                                     
   CHARACTER(LEN=200)   :: ctmp
 
-  REAL, ALLOCATABLE :: fld(:)
+  REAL(KIND=jprb), ALLOCATABLE :: fld(:)
 
   LOGICAL :: ldebug
 
@@ -46,7 +71,6 @@
   CALL grib_index_create(idx,glist(gid)%fname,TRIM(ctmp))
   glist(gid)%idx = idx
 
-
   DO i=1,nie
 
     !
@@ -61,9 +85,11 @@
     CASE(1)
        ALLOCATE(gi(i)%v(nies(i)))
        CALL grib_index_get(idx,cin(i),gi(i)%v)
+       !WRITE(6,*)cin(i),':',gi(i)%v
     CASE(2)
        ALLOCATE(gi(i)%c(nies(i)))
        CALL grib_index_get(idx,cin(i),gi(i)%c)
+       !WRITE(6,*)cin(i),':',gi(i)%c
     CASE DEFAULT
        WRITE(6,*)'Unknown type',tin(i)
        CALL abort
@@ -112,14 +138,19 @@
 
         key%levtype = ""
 
+        key%stepUnits="#"
         CALL grib_get(igrib,'editionNumber'       ,key%gv       )
         CALL grib_get(igrib,'shortName'           ,key%shortname)
-        CALL grib_get(igrib,'dataDate'            ,key%date     )
-        CALL grib_get(igrib,'dataTime'            ,key%time     )
         CALL grib_get(igrib,'startStep'           ,key%startstep)
         CALL grib_get(igrib,'endStep'             ,key%endstep  )
+        CALL grib_get(igrib,'stepUnits'           ,key%stepUnits)
+        CALL grib_get(igrib,'dataDate'            ,key%date     )
+        CALL grib_get(igrib,'dataTime'            ,key%time     )
         CALL grib_get(igrib,'typeOfLevel'         ,key%levtype  )
         CALL grib_get(igrib,'level'               ,key%level    )
+        CALL grib_get(igrib,'timeRangeIndicator'  ,key%tri      )
+        CALL grib_get(igrib,'units'               ,key%unit     )
+
 
         IF ( lmakemean ) THEN 
            CALL grib_get(igrib,'numberOfPoints',i)
@@ -136,13 +167,18 @@
         IF ( key%gv == 1 ) THEN
            CALL grib_get(igrib,'table2Version' ,key%t2v      )
            CALL grib_get(igrib,'indicatorOfParameter',key%pid)
+           CALL grib_get(igrib,'name'                ,key%desc     )
+           CALL grib_get(igrib,'units'               ,key%unit     )
         ELSE
            key%t2v  = -1
            key%pid  = -1
+           CALL grib_get(igrib,'parameterUnits' ,key%unit     )
+           CALL grib_get(igrib,'parameterName' ,key%desc      )
         ENDIF
 
         ! Don't yet know how to treat the packing
-        key%nbit = -1
+        CALL grib_get(igrib,'bitsPerValue'            ,key%nbit,ierr)
+        IF ( ierr /= grib_success ) key%nbit = nobits_default
 
         CALL grib_get(igrib,'marsType'            ,key%marstype,ierr)
         IF ( ierr /= grib_success ) key%marstype = -1 
@@ -152,25 +188,31 @@
         ! identification
         !
 
-        IF ( glist(gid)%u_ind == 0 .OR.    &
-             glist(gid)%v_ind == 0 .OR.    &
+        IF ( glist(gid)%u_ind == 0 .OR. &
+             glist(gid)%v_ind == 0 .OR. &
              glist(gid)%o_ind == 0  ) THEN
                
           ! U
-          IF ( glist(gid)%u_ind == 0  .AND. TRIM(key%shortname) == 'u' .AND. &
-                     key%level <= glist(gid)%geo%nlev ) THEN
+          IF ( glist(gid)%u_ind == 0         .AND.  &
+               TRIM(key%shortname) == 'u'    .AND.  &
+               TRIM(key%levtype) == 'hybrid' .AND.  &
+               key%level <= glist(gid)%geo%nlev ) THEN
 
+            
             glist(gid)%u_ind=k
 
           ! V
-          ELSEIF ( glist(gid)%v_ind == 0 .AND. TRIM(key%shortname) == 'v' .AND.  &
-                          key%level <= glist(gid)%geo%nlev ) THEN
+          ELSEIF ( glist(gid)%v_ind == 0         .AND.  &
+                   TRIM(key%shortname) == 'v'    .AND.  &
+                   TRIM(key%levtype) == 'hybrid' .AND.  &
+                   key%level <= glist(gid)%geo%nlev ) THEN
 
             glist(gid)%v_ind=k
 
           ! Any other field
-          ELSEIF ( glist(gid)%o_ind == 0 .AND.                             &
-                   .NOT. ( TRIM(key%shortname) == 'u' .OR. TRIM(key%shortname) == 'v' )) THEN
+          ELSEIF ( glist(gid)%o_ind == 0 .AND.                                          &
+                   .NOT. ( TRIM(key%shortname) == 'u' .OR. TRIM(key%shortname) == 'v' ) &
+             .AND. .NOT. ( key%pid == 254 .AND. key%levtype == 'hybrid' ) ) THEN
 
             glist(gid)%o_ind=k
 
@@ -185,14 +227,18 @@
         kk = kk + 1
 
      ENDDO 
+     CALL grib_release(igrib)
+
      IF  (ldebug) THEN
        DO kk=k_last,k
-       ! CALL print_grib_api_key('Duplicate:',glist(gid)%key(kk))
+         CALL print_grib_api_key('Duplicate:',glist(gid)%key(kk))
        ENDDO
      ENDIF
 
 
      DO i=nie,1,-1
+
+        ! Create a new search
          
         IF ( csvi(i) < nies(i) ) THEN
           csvi(i) = csvi(i) + 1

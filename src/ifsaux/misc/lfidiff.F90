@@ -66,37 +66,37 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
 
     IF (CLNOM1 (I1) /= CLNOM2 (I2)) CYCLE LF2
 
-      CLNOM = CLNOM1 (I1)
+    CLNOM = CLNOM1 (I1)
 
     IF (ILON1 (I1) /= ILON2 (I2)) THEN
       WRITE (*, '(" !S ",A16," ",I8,I8)') CLNOM, ILON1 (I1), ILON2 (I2)
-            ENDIF
+    ENDIF
 
     ILON = MIN (ILON1 (I1), ILON2 (I2))
 
     ALLOCATE (IBUF1 (ILON1 (I1)), IBUF2 (ILON2 (I2)))
 
-          IBUF1 = 0
-          IBUF2 = 0
+    IBUF1 = 0
+    IBUF2 = 0
 
     CALL LFILEC (IREP, ILUN1, CLNOM, IBUF1, ILON1 (I1))
-          TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF1))
+    TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF1))
     CALL LFILEC (IREP, ILUN2, CLNOM, IBUF2, ILON2 (I2))
-          TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
+    TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
 
     IF (ANY (IBUF1 (1:ILON) /= IBUF2 (1:ILON))) THEN
-            WRITE (*, *) '!= '//TRIM (CLNOM)
+      WRITE (*, *) '!= '//TRIM (CLNOM)
   
-            K = 0
-            DO J = 1, ILON
-              IF (IBUF1 (J) /= IBUF2 (J)) THEN
-                K = K + 1
+      K = 0
+      DO J = 1, ILON
+        IF (IBUF1 (J) /= IBUF2 (J)) THEN
+          K = K + 1
           IF (K == IMAXPRINT+1) THEN
-                  WRITE (*, '("    ...")')
+            WRITE (*, '("    ...")')
             CYCLE
           ELSEIF (K > IMAXPRINT) THEN
             CYCLE
-              ENDIF
+          ENDIF
 
           Z1 = TRANSFER (IBUF1 (J), Z1)
           Z2 = TRANSFER (IBUF2 (J), Z2)
@@ -111,8 +111,8 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
 
           WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E20.13," "),2(A1," "))') &
          & J, IBUF1 (J), IBUF2 (J), Z1, Z2, CL1, CL2
-        
-      ENDIF
+
+        ENDIF
       ENDDO
       IF (K > 0) WRITE (*, '(I6," DIFFs")') K
 
@@ -120,12 +120,12 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
 
     DEALLOCATE (IBUF1, IBUF2)
 
-      CLNOM1 (I1) = ''
-      CLNOM2 (I2) = ''
-      ILON1 (I1) = 0
-      ILON2 (I2) = 0
+    CLNOM1 (I1) = ''
+    CLNOM2 (I2) = ''
+    ILON1 (I1) = 0
+    ILON2 (I2) = 0
 
-      CYCLE LF1
+    CYCLE LF1
 
   ENDDO LF2
 
@@ -170,7 +170,7 @@ INTEGER(KIND=JPIM) :: IREP, INBARI
 INTEGER(KIND=JPIM) :: ILONG, IPOSEX
 CHARACTER(LEN=LEN(CDNOM)) :: CLNOMA
 
-  CALL LFIOUV(IREP,KLUN,.TRUE.,TRIM(CDF),'OLD',.TRUE.,.FALSE.,0_JPIM,200_JPIM,INBARI)
+CALL LFIOUV(IREP,KLUN,.TRUE.,TRIM(CDF),'OLD',.TRUE.,.FALSE.,0_JPIM,200_JPIM,INBARI)
 
 TESTIREP("CANNOT OPEN "//TRIM(CDF))
 CALL LFIPOS(IREP,KLUN)

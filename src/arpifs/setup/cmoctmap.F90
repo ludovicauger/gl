@@ -43,6 +43,10 @@ SUBROUTINE CMOCTMAP(CDMAP  ,KOUT   ,KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO )
 !        Anne Fouilloux 31/03/2010 Add a new codetype for MERIS data (NTCWC)
 !        Anne Fouilloux 29/07/2010 Add new codetype for GBRAD data
 !        Patricia de Rosnay 16/05/2011 Add new codetype for Additional Land Data
+!        M. Rennie      03/06/2011 Add obstype for LIDAR and move DWL
+!        Saleh Abdalla  16/06/2011 Add new codetype for RADAR ALTIMETER data
+!        Antje Inness   22/09/2011 Add new observation type for in-situ atm. composition data (ISAC)
+!        A. Geer        03-Jan-2012 New obstype for all-sky satellite radiances
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,7 +67,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NROCOB   ,NROCOBSQ ,NROCSH   ,NROCSHSQ ,NMBTMP   ,&
  & NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,NPILOT   ,NPILOTSQ ,&
  & NLDPCD   ,NLDPCDSQ ,NSHPCD   ,NSHPCDSQ ,NWPPCD   ,&
- & NWPPCDSQ ,NDWLPCD  ,NDWLPCDSQ,&
+ & NWPPCDSQ ,&
  & NSATEM   ,NSATEMSQ ,NSTMCD   ,NSTMCDSQ ,&
  & NSTOVS   ,NSTOVSSQ ,NSTRESAT   ,NSTRESATSQ ,&
  & NSTDWL,&
@@ -82,7 +86,14 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NGPSRO   ,NGPSROSQ ,NLRAD    ,NLRADSQ            ,&
  & NRADAR   ,NRADARSQ ,NRADA1   ,NRADA1SQ           ,&
  & NSMOS    ,NSMOSSQ  , NTCWC   , NTCWCSQ           ,&
- & NGBRAD   ,NGBRADSQ ,NRADRR   ,NRADRRSQ             
+ & NGBRAD   ,NGBRADSQ ,NRADRR   ,NRADRRSQ           ,&
+ & NISAC    ,NISACSQ  ,NISAC1   ,NISAC1SQ           ,&
+ & NLIDAR   ,NLIDARSQ ,NDWLPCD  ,NDWLPCDSQ          ,&
+ & NRALT    ,NRALTSQ  ,NRALT1   ,NRALT1SQ ,NRALT2   ,&
+ & NRALT2SQ ,NRALT3   ,NRALT3SQ ,NRALT4   ,NRALT4SQ ,&
+ & NRALT5   ,NRALT5SQ ,NALLSKY  ,NALLSKYSQ          ,&
+ & NIMSIMS  ,NIMSIMSSQ                              ,&
+ & NRAINGG  ,NRAINGGSQ
 
 IMPLICIT NONE
 
@@ -94,9 +105,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KOTSQNO
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCDSQNO 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 
 !*
 !-----------------------------------------------------------------------
@@ -377,11 +386,6 @@ IF(CDMAP == 'CODETOSQ' )       THEN
 !    ELSEIF(KCDTYP == NMBPLT)       THEN
 !      KCDSQNO = NMBPLTSQ
 
-!*          1.6.6b  DOPPLER WIND LIDAR
-
-    ELSEIF(KCDTYP == NDWLPCD)       THEN
-      KCDSQNO = NDWLPCDSQ
-
 !*          1.6.9  UNKNOWN CMA CODE TYPE
 
     ELSE
@@ -451,12 +455,7 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NGTHR2)       THEN
       KCDSQNO = NGTHR2SQ
 
-!*          1.7.11 SSMI/TRMM REPORT
-
-    ELSEIF(KCDTYP == NSSMI )       THEN
-      KCDSQNO = NSSMISQ
-
-!*          1.7.12 RETRIEVED ATMOSPHERIC PARAMETER REPORT
+!*          1.7.11 RETRIEVED ATMOSPHERIC PARAMETER REPORT
 !*                 INCLUDES: Ozone, GRG variables,
 !*                 AEROSOL observations (AOD, RAO, RFA, ODA) and
 !*                 CLOUD OPTICAL DEPTH 
@@ -464,12 +463,12 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NSTRESAT )       THEN
       KCDSQNO = NSTRESATSQ
 
-!*          1.7.13 SMOS
+!*          1.7.12 SMOS
 
     ELSEIF(KCDTYP == NSMOS )       THEN
       KCDSQNO = NSMOSSQ
 
-!*          1.7.14 MERIS
+!*          1.7.13 MERIS
 
     ELSEIF(KCDTYP == NTCWC )       THEN
       KCDSQNO = NTCWCSQ
@@ -579,15 +578,67 @@ IF(CDMAP == 'CODETOSQ' )       THEN
       CALL ABORTDB('CMOCTMAP','UNKNOWN CMA CODE TYPE',KCDTYP)
     ENDIF
 
-!*          1.11 
+!*          1.11 ISAC: In-situ atmospheric composition (ECMWF)
+ 
+  ELSEIF(KOBTYP == NISAC) THEN
+    KOTSQNO = NISACSQ
+
+!*          1.11.1 BUFR IAGOS aircraft data (ISAC 1)
+
+    IF(KCDTYP == NISAC1)  THEN
+      KCDSQNO = NISAC1SQ
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABORTDB('CMOCTMAP','UNKNOWN CMA CODE TYPE',KCDTYP)
+    ENDIF
+
+!*          1.11.9 UNKNOWN CMA CODE TYPE
 
     ELSEIF(KOBTYP == 11) THEN
       KOTSQNO  = 11
 
-!*          1.12 
+!*          1.12   RADAR ALTIMETER
 
-    ELSEIF(KOBTYP == 12) THEN
-      KOTSQNO = 12
+  ELSEIF(KOBTYP == NRALT )       THEN
+    KOTSQNO = NRALTSQ
+
+!*          1.12.1 RADAR ALTIMETER CODE 1
+
+    IF(KCDTYP == NRALT1)            THEN
+      KCDSQNO = NRALT1SQ
+
+!*          1.12.2 RADAR ALTIMETER CODE 2
+
+    ELSEIF(KCDTYP == NRALT2)            THEN
+      KCDSQNO = NRALT2SQ
+
+!*          1.12.3 RADAR ALTIMETER CODE 3
+
+    ELSEIF(KCDTYP == NRALT3)            THEN
+      KCDSQNO = NRALT3SQ
+
+!*          1.12.4 RADAR ALTIMETER CODE 4
+
+    ELSEIF(KCDTYP == NRALT4)            THEN
+      KCDSQNO = NRALT4SQ
+
+!*          1.12.5 RADAR ALTIMETER CODE 5
+
+    ELSEIF(KCDTYP == NRALT5)            THEN
+      KCDSQNO = NRALT5SQ
+
+!*          1.12.6 UNKNOWN CMA CODE TYPE
+
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN RADAR ALTIMETER CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABORTDB('CMOCTMAP','UNKNOWN RADAR ALTIMETER CMA CODE TYPE',KCDTYP)
+    ENDIF
 
 !*          1.13 RADAR
 
@@ -629,12 +680,65 @@ IF(CDMAP == 'CODETOSQ' )       THEN
       CALL ABORTDB('CMOCTMAP','UNKNOWN CMA CODE TYPE',KCDTYP)
     ENDIF
 
-!*         1.15
+!*          1.14 RAIN GAUGES (ECMWF)
+ 
+    ELSEIF(KOBTYP == NRAINGG) THEN
+      KOTSQNO = NRAINGGSQ
 
-   ELSEIF(KOBTYP == 15) THEN 
-      KOTSQNO = 15
+!*          1.14.1 BUFR RAIN GAUGE DATA (ECMWF)
 
-!*          1.16   UNKNOWN CMA TYPE
+    IF(KCDTYP == NRADRR)  THEN
+      KCDSQNO = NRADRRSQ
+
+!*          1.14.9 UNKNOWN CMA CODE TYPE
+
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABORTDB('CMOCTMAP','UNKNOWN CMA CODE TYPE',KCDTYP)
+    ENDIF
+
+!*         1.15 LIDAR OBSERVATIONS
+
+  ELSEIF(KOBTYP == NLIDAR) THEN 
+    KOTSQNO = NLIDARSQ
+
+!*          1.15.1 DOPPLER WIND LIDAR
+
+    IF(KCDTYP == NDWLPCD)  THEN
+      KCDSQNO = NDWLPCDSQ
+!*          1.17   UNKNOWN CMA TYPE
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABORTDB('CMOCTMAP','UNKNOWN CMA CODE TYPE',KCDTYP)
+    ENDIF
+
+!*         1.16 ALL-SKY SATELLITE RADIANCES
+   ELSEIF(KOBTYP == NALLSKY) THEN 
+      KOTSQNO = NALLSKYSQ
+
+      IF(KCDTYP == NSSMI ) THEN
+        KCDSQNO = NSSMISQ
+      ELSE
+        CALL ABORTDB('CMOCTMAP','UNKNOWN ALLSKY  CMA CODE TYPE',KCDTYP)
+      ENDIF
+
+!*         1.18 Interactive Multisensor Snow and Ice Mapping System 
+   ELSEIF(KOBTYP == NIMSIMS) THEN
+      KOTSQNO = NIMSIMSSQ
+
+      IF(KCDTYP == NIMSIMS ) THEN
+        KCDSQNO = NIMSIMSSQ
+      ELSE
+        CALL ABORTDB('CMOCTMAP','UNKNOWN IMS CMA CODE TYPE',KCDTYP)
+      ENDIF
+
+!*          1.17   UNKNOWN CMA TYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
@@ -644,6 +748,7 @@ IF(CDMAP == 'CODETOSQ' )       THEN
   ENDIF
 !*
 !-----------------------------------------------------------------------
+
 !        5.       UNKNOWN MAPPING TYPE
 !                 --------------------
 

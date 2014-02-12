@@ -65,17 +65,19 @@ Subroutine rttov_mieproc_ad (&
   ! Modules used:
   ! Imported Type Definitions:
 
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-  
   Use rttov_types, Only :    &
        & profile_scatt_aux    ,&
        & profile_Type   ,&
-       & rttov_scatt_coef     
+       & rttov_scatt_coef
 
+  Use parkind1, Only : jpim
+!INTF_OFF
   Use rttov_const, Only: adk_adjoint, adk_k, ccthres
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jprb
 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -108,7 +110,7 @@ Subroutine rttov_mieproc_ad (&
 
   !- End of header --------------------------------------------------------      
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',0_jpim,zhook_handle)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -318,84 +320,84 @@ Subroutine rttov_mieproc_ad (&
 
         endif
 
-        ntype_loop4: do itype = coef_scatt % nhydro, 1, -1
+          ntype_loop4: do itype = coef_scatt % nhydro, 1, -1
 
-          if (iwc(itype) >= 1) then
-            s_k = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)+1) &
-              & - coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype))
-            s_a = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)+1) &
-              & - coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype))
-            s_g = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)+1) &
-              & - coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype))
+            if (iwc(itype) >= 1) then
+              s_k = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                & - coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype))
+              s_a = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                & - coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype))
+              s_g = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)+1) &
+                & - coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype))
 
-            kp  = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)) + s_k * (wc(itype) - iwc(itype))
-            ap  = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)) + s_a * (wc(itype) - iwc(itype))
-            gp  = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)) + s_g * (wc(itype) - iwc(itype))
-         else
-            ! For small water contents, interpolate linearly to zero 
-            s_k   = coef_scatt % ext (ifreq,itype,itemp(itype),1) 
-            s_a   = coef_scatt % ssa (ifreq,itype,itemp(itype),1) 
-            s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),1) 
+              kp  = coef_scatt % ext (ifreq,itype,itemp(itype),iwc(itype)) + s_k * (wc(itype) - iwc(itype))
+              ap  = coef_scatt % ssa (ifreq,itype,itemp(itype),iwc(itype)) + s_a * (wc(itype) - iwc(itype))
+              gp  = coef_scatt % asp (ifreq,itype,itemp(itype),iwc(itype)) + s_g * (wc(itype) - iwc(itype))
+           else
+              ! For small water contents, interpolate linearly to zero 
+              s_k   = coef_scatt % ext (ifreq,itype,itemp(itype),1) 
+              s_a   = coef_scatt % ssa (ifreq,itype,itemp(itype),1) 
+              s_g   = coef_scatt % asp (ifreq,itype,itemp(itype),1) 
 
-            kp  = max( s_k * wc(itype), 1E-10_JPRB )              
-            if (wc(itype) > 1E-10_JPRB) then
-              ap = s_a * wc(itype)  
-              gp = s_g * wc(itype)   
-            else
-              ap = 0.0_JPRB
-              gp = 0.0_JPRB
-            endif              
+              kp  = max( s_k * wc(itype), 1E-10_JPRB )              
+              if (wc(itype) > 1E-10_JPRB) then
+                ap = s_a * wc(itype)  
+                gp = s_g * wc(itype)   
+              else
+                ap = 0.0_JPRB
+                gp = 0.0_JPRB
+              endif              
 
-         endif
+           endif
 
-         kp_ad   = 0.0_JPRB
-         ap_ad   = 0.0_JPRB
-         gp_ad   = 0.0_JPRB
-         wc_ad   = 0.0_JPRB
+           kp_ad   = 0.0_JPRB
+           ap_ad   = 0.0_JPRB
+           gp_ad   = 0.0_JPRB
+           wc_ad   = 0.0_JPRB
 
-         kp_ad = kp_ad + ap * gp * scatt_aux_ad % asm (ichan,ilayer)
-         ap_ad = ap_ad + kp * gp * scatt_aux_ad % asm (ichan,ilayer)
-         gp_ad = gp_ad + kp * ap * scatt_aux_ad % asm (ichan,ilayer)
+           kp_ad = kp_ad + ap * gp * scatt_aux_ad % asm (ichan,ilayer)
+           ap_ad = ap_ad + kp * gp * scatt_aux_ad % asm (ichan,ilayer)
+           gp_ad = gp_ad + kp * ap * scatt_aux_ad % asm (ichan,ilayer)
 
-         kp_ad = kp_ad +      ap * scatt_aux_ad % ssa (ichan,ilayer) 
-         ap_ad = ap_ad +      kp * scatt_aux_ad % ssa (ichan,ilayer)
+           kp_ad = kp_ad +      ap * scatt_aux_ad % ssa (ichan,ilayer) 
+           ap_ad = ap_ad +      kp * scatt_aux_ad % ssa (ichan,ilayer)
 
-         kp_ad = kp_ad +           scatt_aux_ad % ext (ichan,ilayer)
+           kp_ad = kp_ad +           scatt_aux_ad % ext (ichan,ilayer)
 
-         if (iwc(itype) >= 1) then
+           if (iwc(itype) >= 1) then
 
-           wc_ad = wc_ad + s_g * gp_ad
-           gp_ad = 0.0_JPRB
-           wc_ad = wc_ad + s_a * ap_ad
-           ap_ad = 0.0_JPRB
-           wc_ad = wc_ad + s_k * kp_ad
-           kp_ad = 0.0_JPRB
-
-         else
-
-           if (wc(itype) > 1E-10_JPRB) then
              wc_ad = wc_ad + s_g * gp_ad
              gp_ad = 0.0_JPRB
              wc_ad = wc_ad + s_a * ap_ad
              ap_ad = 0.0_JPRB
+             wc_ad = wc_ad + s_k * kp_ad
+             kp_ad = 0.0_JPRB
+
+           else
+
+             if (wc(itype) > 1E-10_JPRB) then
+               wc_ad = wc_ad + s_g * gp_ad
+               gp_ad = 0.0_JPRB
+               wc_ad = wc_ad + s_a * ap_ad
+               ap_ad = 0.0_JPRB
+             endif
+             if( kp > 1E-10_JPRB) wc_ad = wc_ad + s_k * kp_ad
+             kp_ad = 0.0_JPRB
+
            endif
-           if( kp > 1E-10_JPRB) wc_ad = wc_ad + s_k * kp_ad
-           kp_ad = 0.0_JPRB
- 
-         endif
 
-         cont_ad(itype) = 0.0_JPRB
-         if (cont(itype) >= cont_min) then 
-           cont_ad(itype) = cont_ad(itype) + coef_scatt % scale_water * wc_ad / (zln10 * cont(itype)) 
-         else if (cont(itype) < cont_min .and. cont(itype) > 0.0_JPRB) then
-           cont_ad(itype) = cont_ad(itype) + wc_ad / cont_min 
-  !        else
-  !          cont_ad(itype) = cont_ad(itype) + 0.0_JPRB
-         endif
+           cont_ad(itype) = 0.0_JPRB
+           if (cont(itype) >= cont_min) then 
+             cont_ad(itype) = cont_ad(itype) + coef_scatt % scale_water * wc_ad / (zln10 * cont(itype)) 
+           else if (cont(itype) < cont_min .and. cont(itype) > 0.0_JPRB) then
+             cont_ad(itype) = cont_ad(itype) + wc_ad / cont_min 
+  !          else
+  !            cont_ad(itype) = cont_ad(itype) + 0.0_JPRB
+           endif
 
-         wc_ad = 0.0_JPRB
+           wc_ad = 0.0_JPRB
 
-       enddo ntype_loop4
+         enddo ntype_loop4
 
        if (scatt_aux    % rain (iprof,ilayer) > 0.0_JPRB) &
         & scatt_aux_ad % rain (iprofad,ilayer) = scatt_aux_ad % rain (iprofad,ilayer) + cont_ad(1)
@@ -415,6 +417,6 @@ Subroutine rttov_mieproc_ad (&
     enddo nchan_loop2
   enddo nlayer_loop2
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC_AD',1_jpim,zhook_handle)
 
 End subroutine rttov_mieproc_ad

@@ -42,24 +42,26 @@ SUBROUTINE CUCONVCA(KSTEP)
 !        F. Vana  Jan-2011 : optimization - reordered arrays, exchanged loops,
 !                            NPROMA slicing, more OpenMP... 
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        L. Bengtsson (Aug 2014): Spin-up correction if LCA_GLOBAL, correction if GOL=TRUE
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
 USE RANDOM_NUMBERS_MIX, ONLY : UNIFORM_DISTRIBUTION
-USE YOE_CUCONVCA , ONLY :  NLIVES,NIJH,&
- & RCUCONVCA, RNLCONVCA, RWASALIVE,&
- & NCELLCU, NFERTCU, RWGHTCU,yd_random_stream_CA,&
+USE YOE_CUCONVCA , ONLY : NLIVES,NIJH, &
+ & RCUCONVCA, RNLCONVCA, RWASALIVE, &
+ & NCELLCU, NFERTCU, RWGHTCU, yd_random_stream_CA, &
  & LCA_ADVECT, CA_WIND, LCA_TEST, NFRCASEED, LCA_GLOBAL, RCA_SEEDPROB, &
  & INITIALIZE_CELLS, write_field, CA_PROB, &
  & UPDCELAUT_RGG, NTESTPROC, NTESTGP, &
  & NDXUNREAL, NDYUNREAL, NSPINUP, LCA_RANTROP, LCA_EXTRACT
-USE YOMGMV   , ONLY : YPH9 , GMV
+USE YOMGMV   , ONLY : YPH9, GMV
 USE YOECUMF  , ONLY : NJKT4, NJKT5
-USE STOPH_MIX , ONLY : RSTOPHCA, LSTOPH_CASBS
-USE YOMMP , ONLY : MYPROC, NGLOBALINDEX
+USE STOPH_MIX, ONLY : RSTOPHCA, LSTOPH_CASBS
+USE YOMMP0   , ONLY : MYPROC
+USE YOMMP    , ONLY : NGLOBALINDEX
 USE EINT_MOD , ONLY : YRSL, SL_STRUCT
 
 !     ------------------------------------------------------------------
@@ -183,7 +185,7 @@ ENDIF
 !     ------------------------------------------------------
 
 IF (LCA_GLOBAL) THEN
-  IF (KSTEP==1) THEN
+  IF (KSTEP==0) THEN
     ISPINUP=NSPINUP
   ELSE
     ISPINUP=1
@@ -193,9 +195,9 @@ ELSE
   IF (LCA_RANTROP .AND. KSTEP==1) ISPINUP=NSPINUP
 ENDIF
 
-DO IT=1,ISPINUP
+
   IF (LCA_GLOBAL) THEN
-    IF(MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0 .OR. KSTEP == 1) THEN
+    IF((MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0) .OR. KSTEP == 0) THEN
       CALL UNIFORM_DISTRIBUTION (ZRAND1DLSG,YD_RANDOM_STREAM_CA)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
       DO JK=1,NGPTOT,NPROMA
@@ -255,10 +257,6 @@ DO IT=1,ISPINUP
 !*       3.1  Initialise the cellular automaton from convection
 !     ------------------------------------------------------
 
-  IF (CA_PROB=='GOL')THEN
-    NFERTCU=NCELLCU
-  ENDIF
-
   IF (LCA_GLOBAL) THEN
     IF(KSTEP==0) CALL INITIALIZE_CELLS(IINI,ILIVES,NCELLCU,NFERTCU)
   ELSE
@@ -278,6 +276,8 @@ DO IT=1,ISPINUP
 
 !*       3.2  get halo for CA
 !     ------------------------------------------------------
+
+DO IT=1,ISPINUP
 
   ZPB1=0
   ZFERT=0

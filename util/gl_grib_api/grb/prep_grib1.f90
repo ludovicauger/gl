@@ -1,0 +1,120 @@
+SUBROUTINE prep_grib1(gid,key,geo)
+
+  !
+  ! Set the basic GRIB1 information assumed 
+  ! valid for all fields in the output file.
+  !
+  ! Ulf Andrae, SMHI, 2013
+  !
+
+  USE glkind, ONLY : jpim,jprb
+  USE grib_api
+  USE typez, ONLY : geometry,grib_api_key
+  !USE grib_api_list,
+  USE namelist_control, ONLY : ahalf,bhalf,outkey
+
+  IMPLICIT NONE
+
+  ! Input
+  INTEGER(KIND=jpim), INTENT(IN   ) :: gid  
+  TYPE(grib_api_key), INTENT(INOUT) :: key  
+  TYPE(geometry),     INTENT(IN   ) :: geo
+
+  ! Local
+  REAL(KIND=jprb), ALLOCATABLE :: pv(:)
+  
+
+  !-------------------------------------------------------------
+
+  WRITE(6,*)'Prepare a grib1 file'
+
+  key%gv = 1
+
+  ! 
+  IF ( key%t2v == 0 ) key%t2v = 253
+
+  ! Set GRIB1 basic stuff
+  CALL grib_set(gid,'editionNumber'                ,1             )
+  CALL grib_set(gid,'table2Version'                ,key%t2v       )
+  CALL grib_set(gid,'centre'                       ,geo%center    )
+  CALL grib_set(gid,'subCentre'                    ,geo%subcenter )
+  CALL grib_set(gid,'generatingProcessIdentifier'  ,geo%process   )
+
+  ! Set general date/time information
+  CALL grib_set(gid,'dataDate'            ,key%date      )
+  CALL grib_set(gid,'dataTime'            ,key%time      )
+  CALL grib_set(gid,'startStep'           ,key%startstep )
+  CALL grib_set(gid,'endStep'             ,key%endstep   )
+
+  ! Set geometry and scanning direction
+  CALL grib_set(gid,'iScansPositively',1)
+  CALL grib_set(gid,'jScansPositively',1)
+  CALL grib_set(gid,'uvRelativeToGrid',1)
+
+  CALL grib_set(gid,'longitudeOfFirstGridPointInDegrees',geo%west  )
+  CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%south )
+  CALL grib_set(gid,'longitudeOfLastGridPointInDegrees' ,geo%east  )
+  CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%north )
+  CALL grib_set(gid,'Nx'                                ,geo%nlon  )
+  CALL grib_set(gid,'Ny'                                ,geo%nlat  )
+
+  CALL grib_set(gid,'gridType' ,geo%gridtype)
+
+  SELECT CASE(TRIM(geo%gridtype))
+
+    CASE('regular_ll')
+
+      CALL grib_set(gid,'iDirectionIncrementInDegrees'      ,geo%dlon )
+      CALL grib_set(gid,'jDirectionIncrementInDegrees'      ,geo%dlat )
+
+    CASE('rotated_ll')
+
+      CALL grib_set(gid,'iDirectionIncrementInDegrees'      ,geo%dlon )
+      CALL grib_set(gid,'jDirectionIncrementInDegrees'      ,geo%dlat )
+      CALL grib_set(gid,'latitudeOfSouthernPoleInDegrees'   ,geo%polat)
+      CALL grib_set(gid,'longitudeOfSouthernPoleInDegrees'  ,geo%polon)
+
+    CASE('polar_stereographic')
+      CALL grib_set(gid,'orientationOfTheGridInDegrees',geo%projlon )
+      IF( geo%projlat /= 60. ) THEN
+         WRITE(6,*)'Cannot handle non-standard LaDinDegrees=',geo%projlat
+         CALL abort
+      END IF
+      !CALL grib_set(gid,'LaDInDegrees',geo%projlat ) Hardcoded LaDinDegrees == 60.
+      CALL grib_set(gid,'DxInMetres',geo%dlon )
+      CALL grib_set(gid,'DyInMetres',geo%dlat )
+    CASE('lambert')
+
+      CALL grib_set(gid,'LoVInDegrees',geo%projlon )
+      CALL grib_set(gid,'Latin1InDegrees',geo%projlat )
+      CALL grib_set(gid,'DxInMetres',geo%dlon )
+      CALL grib_set(gid,'DyInMetres',geo%dlat )
+      CALL grib_set(gid,'Latin2InDegrees',geo%projlat2 )
+
+    CASE DEFAULT
+
+       WRITE(6,*)'Cannot handle this projection',TRIM(geo%gridtype)
+       CALL abort
+
+  END SELECT
+
+  ! Set vertical level information
+  IF (ALL(ahalf < 1.e-6_jprb ) .AND. &
+      ALL(bhalf < 1.e-6_jprb ) ) THEN
+    CALL grib_set(gid,'PVPresent',0)
+  ELSE
+
+    ALLOCATE(pv((geo%nlev+1)*2))
+    pv(1:geo%nlev+1) = ahalf(1:geo%nlev+1)
+    pv(geo%nlev+2:)  = bhalf(1:geo%nlev+1)
+
+    CALL grib_set(gid,'PVPresent',1)
+    CALL grib_set(gid,'pv',pv)
+
+    DEALLOCATE(pv)
+
+  ENDIF
+
+  RETURN
+
+END SUBROUTINE prep_grib1

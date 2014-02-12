@@ -13,6 +13,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML &   
+ & , PTHKICE, PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -33,6 +34,9 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
+ & , PRPLRG &
+! LIM switch
+ & , LNEMOLIMTHK &
  & )
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -82,6 +86,8 @@ USE VSFLX_MOD
 !    G. Balsamo       15/09/2009  Fix lake tile temperature initialization
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
 !    I. Sandu        May 2010 Reduce blending height for post-processing
+!     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
+!    Linus Magnusson      10-09-28 Sea-ice
 
 !  INTERFACE: 
 
@@ -159,6 +165,8 @@ USE VSFLX_MOD
 !      PHLICE   :    Lake ice thickness                               m
 !      PTLICE   :    Lake ice temperature                             K
 !      PTLWML   :    Lake mean water temperature                      K
+!      PTHKICE  :    Sea-ice thickness
+!      PSNTICE  :    Snow thickness on sea-ice
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -292,6 +300,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)   
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -351,6 +361,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
+
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK                          
 
 ! Local variables
 !ZLIQ is passed to compute soil moisture scaling factor in Reco (CO2 routine) CTESSEL
@@ -457,7 +470,6 @@ ENDIF
 !*         1.2  UPDATE Z0
 
 CALL VUPDZ0(KIDIA,KFDIA,KLON,KTILES,KSTEP,CDCONF,&
-   & PRVDIFTS,&
    & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
    & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,&
    & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,&
@@ -490,7 +502,7 @@ DO JTILE=2,KTILES
 ENDDO
 
 !*         Use tile average (log) Z0 for M and H
-ZBLENDZ0=10._JPRB
+ZBLENDZ0=10._JPRB/PRPLRG
 ZCBLENDM(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)&
            &/(LOG(ZBLENDZ0/ZZ0MTI(KIDIA:KFDIA,1)))**2
 ZCBLENDH(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)&
@@ -651,6 +663,7 @@ CALL COMPUTE_DDH
 
 !*         3.1  SURFACE EXCHANGE COEFFICIENTS
 
+
 LLINIT=KSTEP == 0
 IF (KSTEP <= 3) THEN
   IITT=3
@@ -790,10 +803,12 @@ IF (KSTEP == 0) THEN
    & PHLICE,&
    & PSLRFL,PTSKM1M,PEMIS,&
    & ZASL,ZBSL,ZAQL,ZBQL,&
+   & PTHKICE, PSNTICE, &
    !out
    & ZJS,ZJQ,ZSSK,ZTSK,&
    & ZSSH,ZSLH,ZSTR,ZG0,&
-   & ZSL,ZQL)  
+   & ZSL,ZQL,&
+   & LNEMOLIMTHK)  
 
   DO JTILE=1,KTILES
     DO JL=KIDIA,KFDIA
@@ -831,8 +846,8 @@ ENDDO
 !          SURFACE ROUGHNESS LENGTH. THE LOCAL ONES ARE FOR
 !          WMO-TYPE WIND STATIONS I.E. OPEN TERRAIN WITH GRASS
 
-ZBLENDWMO=40._JPRB
-ZZ0MWMO=0.03_JPRB
+ZBLENDWMO=40._JPRB/PRPLRG
+ZZ0MWMO=0.03_JPRB/PRPLRG
 DO JL=KIDIA,KFDIA
   IF (PZ0M(JL)  >  ZZ0MWMO) THEN
     PZ0MW(JL)=ZZ0MWMO

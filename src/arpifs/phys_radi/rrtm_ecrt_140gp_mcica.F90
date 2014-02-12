@@ -18,17 +18,18 @@ SUBROUTINE RRTM_ECRT_140GP_MCICA &
 !     2000-05-15 Deborah Salmond  Speed-up
 !     JJMorcrette 20050110  McICA version
 !        NEC           25-Oct-2007 Optimisations
+!     PBechtold+NSemane        09-Jul-2012 Gravity
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG
 USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
 USE YOESW    , ONLY : RAER
 USE YOEAERATM, ONLY : LAERRRTM
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYNCORE,ONLY : RPLRG
 
 !------------------------------Arguments--------------------------------
-
-USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 
@@ -96,7 +97,7 @@ REAL(KIND=JPRB) :: ZAMC12                ! Molecular weight of CFC12 (g/mol) - C
 REAL(KIND=JPRB) :: ZAMC22                ! Molecular weight of CFC22 (g/mol) - CHF2CL
 REAL(KIND=JPRB) :: ZAMCL4                ! Molecular weight of CCl4  (g/mol) - CCL4
 REAL(KIND=JPRB) :: ZAVGDRO               ! Avogadro's number (molecules/mole)
-REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/sec2)
+REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/s**2)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
@@ -111,7 +112,6 @@ data ZAMC12 / 120.9140_JPRB   /
 data ZAMC22 /  86.4690_JPRB   /
 data ZAMCL4 / 153.8230_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
-data ZGRAVIT/ 9.80665E02_JPRB /
 
 INTEGER(KIND=JPIM) :: IATM, JMOL, IXMAX, J1, J2, IAE, IKL, JK, JCOLS, JL, JLW
 INTEGER(KIND=JPIM) :: ITMOL, INXMOL
@@ -146,6 +146,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      NXMOL=KXMOL
 
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP_MCICA',0,ZHOOK_HANDLE)
+
+ZGRAVIT=(RG/RPLRG)*1.E2_JPRB
 
 DO JL = KIDIA, KFDIA
   KREFLECT(JL)=0

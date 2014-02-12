@@ -262,7 +262,22 @@ NPSTLOC  = 1
 !*
 !-----------------------------------------------------------------------
 
-!        11.      RETURN
+!        11.      SKIPPED
+!                 -------
+!*
+!-----------------------------------------------------------------------
+
+!        12.      RADAR ALTIMETER
+!                 ---------------
+
+!*          12.1  DATUM EVENTS (PART 2)
+!                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
+!                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
+
+!*
+!-----------------------------------------------------------------------
+
+!        13.      RETURN
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('SUCMBDTP',1,ZHOOK_HANDLE)

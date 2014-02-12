@@ -1,4 +1,4 @@
-SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,K1EVENT,KPPDATE)
+SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KEVENTTSMIN,KDIME,KFREVENT,K1EVENT,KPPDATE)
 
 !**** *SUPPDATE*  - Setup post-processind date
 
@@ -18,10 +18,11 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !                    1 <=> date of the starting file + model forecast range
 !                   (resulting date will differ if the starting file is already
 !                    a forecast)
+!                    2 <=> date of the input file (unchanged)
 !         KEVENTTS - array of time step events
 !         KDIME    - dimension of KEVENTTS array
 !         KFREVENT - frequency events
-!         K1EVENT   - overriding switch for events
+!         K1EVENT  - overriding switch for events
 !         KPPDATE  - date in output file
 
 !        Implicit arguments :
@@ -53,260 +54,297 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !      R. El Khatib : 03-09-12 : fix for negative NSTEP
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 05-02-21 : bugfixes on this mess ...
+!      F. Taillefer : 21-03-2013 : add case 2 for KDTIME
+!      P. Marguinaud: 10-10-2013 : Avoid reading again input file
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NINISH   ,NULOUT   ,NPPPSH
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LFPART2  ,NSTOP
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NINISH, NULOUT, NPPPSH
+USE YOMCT0   , ONLY : NCONF, NSTART, LFPART2, NSTOP
+USE YOMRIP   , ONLY : NINDAT, NSSSSS, RSTATI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMINI   , ONLY : NEINI
-USE YOMOP    , ONLY : CFNISH   ,LTIMEP0  ,CFNPL
+USE YOMINI   , ONLY : LDFI
+USE YOMOPH   , ONLY : CFNISH, LTIMEP0, CFNPL, NTIMEFMT
+USE FA_MOD   , ONLY : &
+                      & JD_YEA, JD_MON, JD_DAY, &  
+                      & JD_HOU, JD_MIN, JD_TUN, &  
+                      & JD_THO, JD_GR8, JD_IAN, &  
+                      & JD_CU1, JD_CU2,         &  
+                      & JD_DEX,         JD_SEM, &  
+                      & JD_SET, JD_CE1, JD_CE2, &  
+                      & JD_TST, JD_FMT,         &  
+                      & JD_SIZ
+
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KDIME 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KDTIME 
 INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KEVENTTS(0:KDIME) 
+INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KEVENTTSMIN(0:KDIME) 
 INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KFREVENT
 INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: K1EVENT
-INTEGER(KIND=JPIM),INTENT(OUT)          :: KPPDATE(11) 
-! IHH0  : forecast time range in the initial file (in hours)
-! IHH   : forecast time range since the initial file date (in hours)
-! IDATEF: date in starting file (if KDTIME=1 only) 
-
-INTEGER(KIND=JPIM) :: IDATEF(11)
-INTEGER(KIND=JPIM), ALLOCATABLE :: IEVENTS(:)
-
-INTEGER(KIND=JPIM) :: IHH, IHH0, INBARI, IREP, JS, IPRESTEP, ISS, ILS
-
-REAL(KIND=JPRB) :: ZISS, ZISSX, ZLS, ZTSTEP
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-CHARACTER (LEN = 16) ::  CLLEC
+INTEGER(KIND=JPIM),INTENT(OUT)          :: KPPDATE(:) 
 
 #include "abor1.intfb.h"
+#include "monio_t.intfb.h"
+#include "fcttim.func.h"
 
-#include "fcttim.h"
+INTEGER(KIND=JPIM), ALLOCATABLE :: IEVENTS(:)
+
+INTEGER(KIND=JPIM) :: IDATEM (JD_SIZ) ! Model
+INTEGER(KIND=JPIM) :: IDATEF (JD_SIZ) ! File
+INTEGER(KIND=JPIM) :: IDATEP (JD_SIZ) ! Result
+
+INTEGER(KIND=JPIM) :: ISS0, J
+
+REAL (KIND=JPRB) :: ZTT_PRE
+INTEGER (KIND=JPIM) :: ISS_PRE, IHH_PRE, ISTEP_PRE
+REAL (KIND=JPRB) :: ZTT_NOW
+INTEGER (KIND=JPIM) :: ISS_NOW, IHH_NOW, ISTEP_NOW
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',0,ZHOOK_HANDLE)
 
+IDATEP = 0
+
+IDATEM = 0
+IDATEM (JD_YEA) = NCCAA(NINDAT)
+IDATEM (JD_MON) = NMM(NINDAT)
+IDATEM (JD_DAY) = NDD(NINDAT)
+IDATEM (JD_HOU) = NSSSSS / 3600
+IF (NTIMEFMT > 0) THEN
+  IDATEM (JD_MIN) = (NSSSSS - IDATEM (JD_HOU) * 3600) / 60
+ELSE
+  IDATEM (JD_MIN) = 0
+ENDIF
+IDATEM (JD_DEX) = 1
+IDATEM (JD_SEM) = NSSSSS
+IDATEM (JD_SET) = INT (RSTATI, JPIM)
+IDATEM (JD_CE1) = 0
+IDATEM (JD_CE2) = 0
+IDATEM (JD_TST) = TSTEP
+IDATEM (JD_FMT) = NTIMEFMT
+
+ISTEP_NOW = NSTEP
+
 !*    1.    DECIDE SUITABLE DATE
 !           --------------------
 
+SELECT CASE (KDTIME) 
 
-IF (KDTIME == 0) THEN
+  CASE (0)
 
-! Year : 
-  KPPDATE(1) = NCCAA(NINDAT)
-! Month : 
-  KPPDATE(2) = NMM(NINDAT)
-! Day : 
-  KPPDATE(3) = NDD(NINDAT)
-! Hour in the day (0 or 12) : 
-  KPPDATE(4) = NSSSSS / 3600
-! Minute in the hour (0) : 
-  KPPDATE(5) = 0
-  IHH0=0
+    IDATEP = IDATEM 
+    ISS0 = 0
 
-ELSEIF(KDTIME == 1) THEN
+  CASE (1) 
 
-  CLLEC='CADRE LECTURE   '
-  INBARI=0
-  IF (.NOT.LFPART2) THEN
-    CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
-    CALL LFIMST(IREP,NINISH,.FALSE.)
-    CALL FADIES(IREP,NINISH,IDATEF)
-    CALL FAIRME(IREP,NINISH,'UNKNOWN')
-  ELSE
-    CALL FAITOU(IREP,NPPPSH,.TRUE.,CFNPL,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
-    CALL LFIMST(IREP,NPPPSH,.FALSE.)
-    CALL FADIES(IREP,NPPPSH,IDATEF)
-    CALL FAIRME(IREP,NPPPSH,'UNKNOWN')
-  ENDIF
-! Year : 
-  KPPDATE(1) = IDATEF(1)
-! Month : 
-  KPPDATE(2) = IDATEF(2)
-! Day : 
-  KPPDATE(3) = IDATEF(3)
-! Hour in the day (0 or 12) : 
-  KPPDATE(4) = IDATEF(4)
-! Minute in the hour (0) : 
-  KPPDATE(5) = IDATEF(5)
-  IF (IDATEF(7) == 0) THEN
-!   Analysis : 
-    IHH0=0
-  ELSE
-!   forecast : 
-    IF (IDATEF(6) == 1) THEN
-      IHH0=IDATEF(7)*3600
-    ELSEIF(IDATEF(6) == 2) THEN
-      IHH0=IDATEF(7)*3600*24
+    IF (.NOT.LFPART2) THEN
+      CALL SUPPDATE_READ (CFNISH, NINISH, IDATEF)
     ELSE
-      CALL ABOR1 (' SUPPDATE : UNKNOWN VALUE IDATEF(6)')
+      CALL SUPPDATE_READ (CFNPL, NPPPSH, IDATEF)
     ENDIF
-  ENDIF
+    
+    IDATEP (JD_YEA:JD_MIN) = IDATEF (JD_YEA:JD_MIN)
+    IDATEP (JD_DEX:JD_SIZ) = IDATEF (JD_DEX:JD_SIZ)
 
-ELSE
+    ISS0 = IDATEF (JD_SET)
 
-  CALL ABOR1('SUPPDATE : UNKNOWN VALUE KDTIME')
+  CASE (2) 
 
-ENDIF
+    CALL SUPPDATE_READ (CFNISH, NINISH, IDATEF)
+    IDATEP = IDATEF
 
-IHH=NINT((REAL(NSTEP,JPRB)*TSTEP+IHH0)/3600._JPRB)
-IF (IHH <= 0) THEN
-  IF (KDTIME == 0) THEN
-    KPPDATE(6) = 1
-    KPPDATE(7) = 0
-    KPPDATE(8) = 0
-  ELSE
-    KPPDATE(6) = IDATEF(6)
-    KPPDATE(7) = IDATEF(7)
-    KPPDATE(8) = IDATEF(8)
-  ENDIF
-  IF (LTIMEP0) THEN
-!   Time for 4D-Var 
-    KPPDATE(9) = 1
-  ELSE
-!   Old times of analysis ...
-    IF (NCONF == 701 .OR. NCONF == 131) THEN
-!     Unitialised analysis : 
-      KPPDATE(9) = 0
-    ELSEIF (NEINI == 0) THEN
-!     If the initial file is initialized, then the output file is 
-!     necessarily initialized (we cannot remove the initialization of 
-!     initialized data !
-      IF (KDTIME == 0) THEN
-        CLLEC='CADRE LECTURE   '
-        INBARI=0
-        CALL FAITOU(IREP,NINISH,.TRUE.,CFNISH,'OLD',.TRUE.,.TRUE.,1,1,INBARI,&
-         & CLLEC)  
-        CALL LFIMST(IREP,NINISH,.FALSE.)
-        CALL FADIES(IREP,NINISH,IDATEF)
-        CALL FAIRME(IREP,NINISH,'UNKNOWN')
-      ENDIF
-      KPPDATE(9) = IDATEF(9)
+  CASE DEFAULT
+
+    CALL ABOR1('SUPPDATE: UNKNOWN VALUE KDTIME')
+
+END SELECT
+
+IF (KDTIME < 2) THEN
+
+  ZTT_NOW = REAL (ISTEP_NOW, JPRB) * TSTEP + REAL (ISS0, JPRB)
+  ISS_NOW = NINT (ZTT_NOW)
+  IHH_NOW = NINT (ZTT_NOW / 3600._JPRB)
+
+  IF (ISS_NOW <= 0) THEN
+
+    IF (KDTIME == 0) THEN
+      IDATEP (JD_TUN:JD_GR8) = (/ 1, 0, 0 /)
+      IDATEP (JD_SET) = 0
     ELSE
-!     Initialised analysis in any case : 
-      KPPDATE(9) = 1
+      IDATEP (JD_TUN:JD_GR8) = IDATEF (JD_TUN:JD_GR8)  
+      IDATEP (JD_SET) = IDATEF (JD_SET)
     ENDIF
-  ENDIF
-  IF (KDTIME == 0) THEN
-    KPPDATE(10) = 0
-    KPPDATE(11) = 0
-  ELSE
-    KPPDATE(10) = IDATEF(10)
-    KPPDATE(11) = IDATEF(10)
-  ENDIF
-ELSE
-! Forecast : 
-  IF (IHH < 65000) THEN
-!   In hours : 
-    KPPDATE(6) = 1
-    KPPDATE(7) = IHH
-  ELSE
-!   In days :
-    KPPDATE(6) = 2
-    KPPDATE(7) = IHH/24
-  ENDIF
-  KPPDATE(8) = 0
-  KPPDATE(9) = 10
-  IF (NSTEP <= NSTART) THEN
-    IF (KDTIME == 1) THEN
-       KPPDATE(10) = IDATEF(10)
-       KPPDATE(11) = IDATEF(11)
+
+    IF (LTIMEP0) THEN
+!     Time for 4D-Var 
+      IDATEP (JD_IAN) = 1
     ELSE
-      KPPDATE(10)=0
-      KPPDATE(11)=0
-    ENDIF
-  ELSEIF (PRESENT(KEVENTTS).AND.PRESENT(K1EVENT).AND.PRESENT(KFREVENT)) THEN
-!   Compute previous time of output since model start
-    ALLOCATE(IEVENTS(0:NSTOP/KFREVENT))
-    IEVENTS(:)=0
-    IPRESTEP=NSTART
-    IF (KEVENTTS(0) >= 1) THEN
-      DO JS=1,KEVENTTS(0)
-        ISS=KEVENTTS(JS)*KFREVENT
-        IF(ISS >= NSTART.AND.ISS <= NSTOP)THEN
-          IEVENTS(KEVENTTS(JS))=K1EVENT
+!     Old times of analysis ...
+      IF (NCONF == 701 .OR. NCONF == 131) THEN
+!       Unitialised analysis : 
+        IDATEP (JD_IAN) = 0
+      ELSEIF (.NOT. LDFI) THEN
+!       If the initial file is initialized, then the output file is 
+!       necessarily initialized (we cannot remove the initialization of 
+!       initialized data !
+        IF (KDTIME == 0) THEN
+          CALL SUPPDATE_READ (CFNISH, NINISH, IDATEF)
         ENDIF
-      ENDDO
-      DO JS=KEVENTTS(0),1,-1
-        ISS=KEVENTTS(JS)*KFREVENT
-        IF(ISS >= NSTART.AND.ISS < NSTEP)THEN
-          IF (IEVENTS(KEVENTTS(JS)) /= 0) THEN
-            IPRESTEP=ISS
-            EXIT
-          ENDIF
-        ENDIF
-      ENDDO
-    ELSEIF(KEVENTTS(0) <= -1) THEN
-      IF(ABS(TSTEP) < TINY(ZLS))THEN
-        ZTSTEP=TINY(ZLS)
+        IDATEP (JD_IAN) = IDATEF (JD_IAN)
       ELSE
-        ZTSTEP=TSTEP
+!       Initialised analysis in any case : 
+        IDATEP (JD_IAN) = 1
       ENDIF
-      ZISSX=REAL(HUGE(ILS),JPRB)
-      DO JS=1,-KEVENTTS(0)
-        ZISS=3600._JPRB*REAL(-KEVENTTS(JS),JPRB)*REAL(KFREVENT,JPRB)/ZTSTEP
-        ISS=NINT(MIN(ZISSX,ZISS))
-        IF(ISS >= NSTART.AND.ISS <= NSTOP)THEN
-          IEVENTS(ISS/KFREVENT)=K1EVENT
-        ENDIF
-      ENDDO
-      DO JS=-KEVENTTS(0),1,-1
-        ZISS=3600._JPRB*REAL(-KEVENTTS(JS),JPRB)*REAL(KFREVENT,JPRB)/ZTSTEP
-        ISS=NINT(MIN(ZISSX,ZISS))
-        IF(ISS >= NSTART.AND.ISS < NSTEP)THEN
-          IF (IEVENTS(ISS/KFREVENT) /= 0) THEN
-            IPRESTEP=ISS
-            EXIT
-          ENDIF
-        ENDIF
-      ENDDO
+    ENDIF
+
+    IF (KDTIME == 0) THEN
+      IDATEP (JD_CU1) = 0
+      IDATEP (JD_CU2) = 0
+      IDATEP (JD_CE1) = 0
+      IDATEP (JD_CE2) = 0
     ELSE
-      DO JS=NSTART,NSTOP
-        IF(MOD(JS,KFREVENT) == 0)THEN
-          IEVENTS(JS/KFREVENT)=K1EVENT
-        ENDIF
-      ENDDO 
-      DO JS=NSTEP-1, NSTART, -1
-        IF(MOD(JS,KFREVENT) == 0)THEN
-          IF (IEVENTS(JS/KFREVENT) /= 0) THEN
-            IPRESTEP=JS
-            EXIT
-          ENDIF
-        ENDIF
-      ENDDO
+      IDATEP (JD_CU1) = IDATEF (JD_CU1)
+      IDATEP (JD_CU2) = IDATEF (JD_CU1)
+      IDATEP (JD_CE1) = IDATEF (JD_CE1)
+      IDATEP (JD_CE2) = IDATEF (JD_CE2)
     ENDIF
-    IHH=NINT((REAL(IPRESTEP,JPRB)*TSTEP+IHH0)/3600._JPRB)
-    IF (KPPDATE(6) == 1) THEN
-!     In hours :
-      KPPDATE(10) = IHH
-    ELSEIF(KPPDATE(6) == 2) THEN
-!     In days :
-      KPPDATE(10) = IHH/24
-    ENDIF
-    KPPDATE(11) = 0
-    DEALLOCATE(IEVENTS)
+
   ELSE
-!   No past event, put 0.
-    KPPDATE(10) = 0
-    KPPDATE(11) = 0
+
+!   Forecast : 
+    IF (IHH_NOW < 65000) THEN
+!     In hours : 
+      IDATEP (JD_TUN) = 1
+      IDATEP (JD_THO) = IHH_NOW
+    ELSE
+!     In days :
+      IDATEP (JD_TUN) = 2
+      IDATEP (JD_THO) = IHH_NOW / 24
+    ENDIF
+
+    IDATEP (JD_GR8) = 0
+    IDATEP (JD_IAN) = 10
+
+    IDATEP (JD_SET) = ISS_NOW
+
+    IF (ISTEP_NOW <= NSTART) THEN
+
+      IF (KDTIME == 1) THEN
+        IDATEP (JD_CU1) = IDATEF (JD_CU1)
+        IDATEP (JD_CU2) = IDATEF (JD_CU2)
+        IDATEP (JD_CE1) = IDATEF (JD_CE1)
+        IDATEP (JD_CE2) = IDATEF (JD_CE2)
+      ELSE
+        IDATEP (JD_CU1) = 0
+        IDATEP (JD_CU2) = 0
+        IDATEP (JD_CE1) = 0
+        IDATEP (JD_CE2) = 0
+      ENDIF
+
+    ELSEIF (PRESENT(KEVENTTS) .AND. PRESENT(K1EVENT) .AND. PRESENT(KFREVENT)) THEN
+
+!     Compute previous time of output since model start
+      ALLOCATE (IEVENTS (0:NSTOP/KFREVENT))
+      IEVENTS = 0
+
+      CALL MONIO_T (IEVENTS, K1EVENT, KFREVENT, KEVENTTS, &
+                  & KN___TSMIN=KEVENTTSMIN)
+
+      DO J = ISTEP_NOW/KFREVENT-1, NSTART/KFREVENT, -1
+        IF (IEVENTS (J) /= 0) EXIT
+      ENDDO
+      ISTEP_PRE = J * KFREVENT
+
+      DEALLOCATE (IEVENTS)
+
+      ZTT_PRE = REAL (ISTEP_PRE, JPRB) * TSTEP + REAL (ISS0, JPRB)
+      ISS_PRE = NINT (ZTT_PRE)
+      IHH_PRE = NINT (ZTT_PRE / 3600._JPRB)
+
+      IF (IDATEP (JD_TUN) == 1) THEN
+!       In hours :
+        IDATEP (JD_CU1) = IHH_PRE
+      ELSEIF(IDATEP (JD_TUN) == 2) THEN
+!       In days :
+        IDATEP (JD_CU1) = IHH_PRE / 24
+      ENDIF
+
+      IDATEP (JD_CE1) = ISS_PRE
+
+      IDATEP (JD_CU2) = 0
+      IDATEP (JD_CE2) = 0
+
+    ELSE
+!     No past event, put 0.
+      IDATEP (JD_CU1) = 0
+      IDATEP (JD_CE1) = 0
+      IDATEP (JD_CU2) = 0
+      IDATEP (JD_CE2) = 0
+    ENDIF
+
   ENDIF
+
 ENDIF
 
 !*    2.    PRINT OUT THE DATE
 !           ------------------
 
-WRITE(NULOUT,*) 'SUPPDATE WRITES OUT IDATEF = ',KPPDATE
+WRITE(NULOUT,*) 'SUPPDATE WRITES OUT IDATEF = ',IDATEP
+
+KPPDATE = IDATEP (1:SIZE (KPPDATE))
 
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE SUPPDATE_READ (CDFILE, KUNIT, KDATEF)
+
+USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH, IDATEF_CFNPL
+
+CHARACTER (LEN=*),   INTENT (IN)  :: CDFILE
+INTEGER (KIND=JPIM), INTENT (IN)  :: KUNIT
+INTEGER (KIND=JPIM), INTENT (OUT) :: KDATEF (JD_SIZ)
+
+INTEGER (KIND=JPIM) :: IREP, INBARI
+INTEGER (KIND=JPIM), POINTER :: IDATEF (:)
+CHARACTER (LEN=16), PARAMETER ::  CLLEC='CADRE LECTURE   '
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('SUPPDATE:SUPPDATE_READ',0,ZHOOK_HANDLE)
+
+IF (CDFILE == CFNISH) THEN
+  IDATEF => IDATEF_CFNISH
+ELSEIF (CDFILE == CFNPL) THEN
+  IDATEF => IDATEF_CFNPL
+ELSE
+  CALL ABOR1 ('SUPPDATE:SUPPDATE_READ: UNKNOWN FILE')
+ENDIF
+
+IDATEF (1:JD_SIZ) = 0
+
+IF (ALL (IDATEF == 0)) THEN
+
+  INBARI=0
+  CALL FAITOU(IREP,KUNIT,.TRUE.,CDFILE,'OLD',.TRUE.,.TRUE.,1,1,INBARI,CLLEC)
+  CALL LFIMST(IREP,KUNIT,.FALSE.)
+  CALL FADIEX(IREP,KUNIT,IDATEF)
+  CALL FAIRME(IREP,KUNIT,'UNKNOWN')
+
+ENDIF
+
+KDATEF = IDATEF 
+
+IF (LHOOK) CALL DR_HOOK('SUPPDATE:SUPPDATE_READ',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SUPPDATE_READ
 
 END SUBROUTINE SUPPDATE

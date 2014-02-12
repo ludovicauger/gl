@@ -17,6 +17,11 @@ MODULE varbc_rad
 !   11/03/2009   W. Bell  Windsat changes
 !   Paul Poli   2011/03/03   Specify quality control parameters, RAD-only coldstart
 !   22/03/2011   Niels Bormann  Add ATMS
+!   23/11/2011  C. Lupu Add ch8 for Met-9 ASR
+!   01/10/2012   LF Meunier  New predictors for ATMS and SSMIS window channels
+!   21/11/2013   LF Meunier P Chambon: Add SAPHIR
+!   24/02/2014   V Guidard   New predictors for all sensors for low model top
+!   25/04/2014   LF Meunier  New predictors for all sensors for low model top (bugfix)
 !------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -25,16 +30,17 @@ USE yomlun  , ONLY : NULOUT, NULNAM
 USE yomancs , ONLY : RMDI 
 USE yomcosjo, ONLY : JOT
 USE yomcoctp, ONLY : NSATEM, NGTHRB
-USE yomct0b , ONLY : LECMWF
-USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
+USE yomct0  , ONLY : LECMWF
+USE yomsats , ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_HIRS, msensor_MSU, msensor_SSU, &
                    & msensor_IRAS, msensor_MWTS, msensor_MWHS, msensor_MWRI, &
                    & msensor_AMSUA, msensor_AMSUB, msensor_MHS, msensor_SSMI, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
                    & msensor_MTSATIMG, msensor_MSG, msensor_MSG_HR, msensor_VISSR, &
                    & msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
-                   & msensor_IASI, msensor_WINDSAT, msensor_ATMS,  &
-                   & AIRSCHAN, IASICHAN, M__NumIASICHANs
+                   & msensor_IASI, msensor_CRIS, msensor_WINDSAT, msensor_ATMS,  &
+                   & msensor_SAPHIR, &
+                   & AIRSCHAN, IASICHAN, M__NumIASICHANs, CRISCHAN, M__NumCRISCHANs
 USE varbc_pred, ONLY: NPREDCS_RAD, NQCPARMS
 USE varbc_table, ONLY: CSTART_ZERO, CSTART_MODE
 
@@ -51,7 +57,7 @@ PUBLIC varbc_rad_varbcix, varbc_rad_pred
 PUBLIC varbc_rad_min, varbc_rad_groupdescr
 PUBLIC lbc_amsua, lbc_amsub, lbc_mhs, lbc_ssmi, lbc_hirs
 PUBLIC lbc_iras, lbc_mwts, lbc_mwhs, lbc_mwri
-PUBLIC lbc_atms
+PUBLIC lbc_atms, lbc_saphir
 
 PUBLIC ncld_AIRS
 PUBLIC yconfig
@@ -119,14 +125,16 @@ TYPE(type_config)  :: yconfig(0:MXSENSOR,1:JPMXTOCH)
 LOGICAL            :: lbc_rad, lcoldstart_rad
 LOGICAL            :: lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
                     & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
-                    & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
+                    & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI, lbc_CRIS, lbc_GOESIMG, &
                     & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
-                    & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS
+                    & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, &
+                    & lbc_SAPHIR
 INTEGER(KIND=JPIM) :: nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                     & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
-                    & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
+                    & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI, nbg_CRIS,  nbg_GOESIMG, &
                     & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
-                    & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS
+                    & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS, &
+                    & nbg_SAPHIR
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
@@ -139,25 +147,26 @@ NAMELIST /NAMVARBC_RAD/ yconfig, &
                 & lcoldstart_rad, &
                 & lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
                 & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
-                & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
+                & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,   lbc_CRIS, lbc_GOESIMG, &
                 & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
                 & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, & 
+                & lbc_SAPHIR, & 
                 & nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                 & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
-                & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
+                & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_CRIS, nbg_GOESIMG, &
                 & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                 & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS,&
+                & nbg_SAPHIR, &
                 & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "read_iasichans.intfb.h"
+#include "read_crischans.intfb.h"
 
 ! ========
 CONTAINS
@@ -210,19 +219,41 @@ DO is = 0, MXSENSOR
   ENDDO
 ENDDO
 
-DO ic = 1, 15
-  SELECT case (ic)
-  case (1:7,9:13)
-    yconfig(msensor_HIRS, ic)%nparam = 8
-    yconfig(msensor_HIRS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  case (14,15)
-    yconfig(msensor_HIRS, ic)%nparam = 9
-    yconfig(msensor_HIRS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
-  case (8)
-    yconfig(msensor_HIRS,  8)%nparam = 4
-    yconfig(msensor_HIRS,  8)%npredcs(1:4) = (/0,8,9,10/)
-  END SELECT 
-ENDDO
+IF (LECMWF) THEN
+  DO ic = 1, 15
+    SELECT case (ic)
+    case (1:7,9:13)
+      yconfig(msensor_HIRS, ic)%nparam = 8
+      yconfig(msensor_HIRS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    case (14,15)
+      yconfig(msensor_HIRS, ic)%nparam = 9
+      yconfig(msensor_HIRS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+    case (8)
+      yconfig(msensor_HIRS,  8)%nparam = 4
+      yconfig(msensor_HIRS,  8)%npredcs(1:4) = (/0,8,9,10/)
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 1, 15
+    SELECT case (ic)
+    case (1:7,9,12)
+      yconfig(msensor_HIRS, ic)%nparam = 8
+      yconfig(msensor_HIRS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    case(10,11,13)
+      yconfig(msensor_HIRS, ic)%nparam = 6
+      yconfig(msensor_HIRS, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+    case (14)
+      yconfig(msensor_HIRS, ic)%nparam = 7
+      yconfig(msensor_HIRS, ic)%npredcs(1:7) = (/0,1,2,8,9,10,12/)
+    case (15)
+      yconfig(msensor_HIRS, ic)%nparam = 9
+      yconfig(msensor_HIRS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+    case (8)
+      yconfig(msensor_HIRS,  8)%nparam = 4
+      yconfig(msensor_HIRS,  8)%npredcs(1:4) = (/0,8,9,10/)
+    END SELECT
+  ENDDO
+ENDIF
 
 DO ic = 1, 4
   yconfig(msensor_MSU, ic)%nparam = 8
@@ -272,44 +303,92 @@ DO ic = 1, 10
   yconfig(msensor_MWRI, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
 ENDDO
 
-DO ic = 3, 14
-  SELECT case (ic)
-  case (3)
-    yconfig(msensor_AMSUA, ic)%nparam = 4
-    yconfig(msensor_AMSUA, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (4)
-    yconfig(msensor_AMSUA, ic)%nparam = 8
-    yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
-  case (5)
-    yconfig(msensor_AMSUA, ic)%nparam = 12
-    yconfig(msensor_AMSUA, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
-  case (6:14)
-    yconfig(msensor_AMSUA, ic)%nparam = 8
-    yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  END SELECT 
-ENDDO
+IF (LECMWF) THEN
+  DO ic = 3, 14
+    SELECT case (ic)
+    case (3)
+      yconfig(msensor_AMSUA, ic)%nparam = 4
+      yconfig(msensor_AMSUA, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (4)
+      yconfig(msensor_AMSUA, ic)%nparam = 8
+      yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+    case (5)
+      yconfig(msensor_AMSUA, ic)%nparam = 12
+      yconfig(msensor_AMSUA, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+    case (6:14)
+      yconfig(msensor_AMSUA, ic)%nparam = 8
+      yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 3, 14
+    SELECT case (ic)
+    case (3)
+      yconfig(msensor_AMSUA, ic)%nparam = 4
+      yconfig(msensor_AMSUA, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (4)
+      yconfig(msensor_AMSUA, ic)%nparam = 8
+      yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+    case (5)
+      yconfig(msensor_AMSUA, ic)%nparam = 10
+      yconfig(msensor_AMSUA, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
+    case (6:8)
+      yconfig(msensor_AMSUA, ic)%nparam = 6
+      yconfig(msensor_AMSUA, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+    case (9:14)
+      yconfig(msensor_AMSUA, ic)%nparam = 8
+      yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT
+  ENDDO
+ENDIF
 
-DO ic = 2, 5
-  SELECT case (ic)
-  case (2)
-    yconfig(msensor_AMSUB, ic)%nparam = 4
-    yconfig(msensor_AMSUB, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (3:5)
-    yconfig(msensor_AMSUB, ic)%nparam = 8
-    yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  END SELECT 
-ENDDO
+IF (LECMWF) THEN
+  DO ic = 2, 5
+    SELECT case (ic)
+    case (2)
+      yconfig(msensor_AMSUB, ic)%nparam = 4
+      yconfig(msensor_AMSUB, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (3:5)
+      yconfig(msensor_AMSUB, ic)%nparam = 8
+      yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 2, 5
+    SELECT case (ic)
+    case (2)
+      yconfig(msensor_AMSUB, ic)%nparam = 4
+      yconfig(msensor_AMSUB, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (3:5)
+      yconfig(msensor_AMSUB, ic)%nparam = 6
+      yconfig(msensor_AMSUB, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+    END SELECT
+  ENDDO
+ENDIF
 
-DO ic = 2, 5
-  SELECT case (ic)
-  case (2)
-    yconfig(msensor_MHS, ic)%nparam = 4
-    yconfig(msensor_MHS, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (3:5)
-    yconfig(msensor_MHS, ic)%nparam = 8
-    yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  END SELECT 
-ENDDO
+IF (LECMWF) THEN
+  DO ic = 2, 5
+    SELECT case (ic)
+    case (2)
+      yconfig(msensor_MHS, ic)%nparam = 4
+      yconfig(msensor_MHS, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (3:5)
+      yconfig(msensor_MHS, ic)%nparam = 8
+      yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 2, 5
+    SELECT case (ic)
+    case (2)
+      yconfig(msensor_MHS, ic)%nparam = 4
+      yconfig(msensor_MHS, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (3:5)
+      yconfig(msensor_MHS, ic)%nparam = 6
+      yconfig(msensor_MHS, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+    END SELECT
+  ENDDO
+ENDIF
 
 DO ic = 1, 7
   yconfig(msensor_SSMI, ic)%nparam = 7
@@ -321,12 +400,12 @@ yconfig(msensor_METEOSAT, 1)%npredcs(1:4) = (/0,1,2,4/)
 yconfig(msensor_METEOSAT, 2)%nparam = 1
 yconfig(msensor_METEOSAT, 2)%npredcs(1:1) = (/0/)
 
-DO ic = 2, 7
+DO ic = 2, 8
   SELECT case (ic)
   case (2:3)
     yconfig(msensor_MSG, ic)%nparam = 4
     yconfig(msensor_MSG, ic)%npredcs(1:4) = (/0,1,2,4/)
-  case (6)
+  case (6,8)
     yconfig(msensor_MSG, ic)%nparam = 1
     yconfig(msensor_MSG, ic)%npredcs(1:1) = (/0/)
   case (4,7)
@@ -337,11 +416,11 @@ DO ic = 2, 7
   END SELECT 
 ENDDO
 
-DO ic = 2, 7
+DO ic = 2, 8
   SELECT case (ic)
-  case (2:4,6:7)
-    yconfig(msensor_MSG_HR, ic)%nparam = 4
-    yconfig(msensor_MSG_HR, ic)%npredcs(1:4) = (/0,1,2,4/)
+  case (2:4,6:8)
+    yconfig(msensor_MSG_HR, ic)%nparam = 5
+    yconfig(msensor_MSG_HR, ic)%npredcs(1:5) = (/0,1,2,3,4/)
   END SELECT 
 ENDDO
 
@@ -380,33 +459,114 @@ IF (.NOT.(ALLOCATED(IASICHAN))) THEN
 ENDIF
 
 IF (M__NumIASICHANs > 0) THEN
-DO i = 1, SIZE(IASICHAN)
-  ic = IASICHAN(i)
-  SELECT case (ic)
-  case (380:1180,1820:2200)
-! case (380:2620)
-    yconfig(msensor_IASI, ic)%nparam = 4
-    yconfig(msensor_IASI, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case default
-    yconfig(msensor_IASI, ic)%nparam = 8
-    yconfig(msensor_IASI, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  END SELECT
-ENDDO
+  IF (LECMWF) THEN
+    DO i = 1, SIZE(IASICHAN)
+      ic = IASICHAN(i)
+      SELECT case (ic)
+      case (380:1180,1820:2200)
+        yconfig(msensor_IASI, ic)%nparam = 4
+        yconfig(msensor_IASI, ic)%npredcs(1:4) = (/0,8,9,10/)
+      case default
+        yconfig(msensor_IASI, ic)%nparam = 8
+        yconfig(msensor_IASI, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+      END SELECT
+    ENDDO
+  ELSE
+    DO i = 1, SIZE(IASICHAN)
+      ic = IASICHAN(i)
+      SELECT case (ic)
+      case (380:1180,1820:2200)
+        yconfig(msensor_IASI, ic)%nparam = 4
+        yconfig(msensor_IASI, ic)%npredcs(1:4) = (/0,8,9,10/)
+      case (327,345,350,356,375,1191:1271,1786:1805,2213:3093,3105:3165,3175:3244,&
+       &3252:3263,3303,3312:3375,3411:3440,3446,3458:3484,3497:3504,3509:3518,&
+       &3527:3540,3580,3586,3599,3658,3943,5130:6003,6982:8007)
+        yconfig(msensor_IASI, ic)%nparam = 6
+        yconfig(msensor_IASI, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+      case default
+        yconfig(msensor_IASI, ic)%nparam = 8
+        yconfig(msensor_IASI, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+      END SELECT
+    ENDDO
+  ENDIF
 ENDIF
 
-DO ic = 1, 24
-  SELECT case (ic)
-  case (1,3:11,19:24)
-    yconfig(msensor_SSMIS, ic)%nparam = 9
-    yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
-  case (2)
-    yconfig(msensor_SSMIS, ic)%nparam = 4
-    yconfig(msensor_SSMIS, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (12:18)
-    yconfig(msensor_SSMIS, ic)%nparam = 8
-    yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
-  END SELECT 
-ENDDO
+IF (.NOT.(ALLOCATED(CRISCHAN))) THEN
+  CALL read_crischans(ierr)        ! Get the cris channels if required
+  IF (ierr==1) CALL ABOR1(myname//': Problem reading crisCHAN')
+ENDIF
+
+IF (M__NumCRISCHANs > 0) THEN
+  IF (LECMWF) THEN
+    DO i = 1, SIZE(CRISCHAN)
+      ic = CRISCHAN(i)
+      SELECT case (ic)
+      case (149:733)
+        yconfig(msensor_CRIS, ic)%nparam = 4
+        yconfig(msensor_CRIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+      case (1147:1305)
+        yconfig(msensor_CRIS, ic)%nparam = 9
+        yconfig(msensor_CRIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+      case default
+        yconfig(msensor_CRIS, ic)%nparam = 8
+        yconfig(msensor_CRIS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+      END SELECT
+    ENDDO
+  ELSE
+    DO i = 1, SIZE(CRISCHAN)
+      ic = CRISCHAN(i)
+      SELECT case (ic)
+      case (149:733)
+        yconfig(msensor_CRIS, ic)%nparam = 4
+        yconfig(msensor_CRIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+      case (734:785,793:877,885:909,917,921,929,933,941,949,957:969,&
+          & 985,989,997,1005:1041,1049:1061,1073:1077,1085,1089,1097,&
+          & 1101,1109,1113,1125,1129,1137,1141)
+       yconfig(msensor_CRIS, ic)%nparam = 6
+        yconfig(msensor_CRIS, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+      case (1147:1305)
+        yconfig(msensor_CRIS, ic)%nparam = 7
+        yconfig(msensor_CRIS, ic)%npredcs(1:7) = (/0,1,2,8,9,10,12/)
+      case default
+        yconfig(msensor_CRIS, ic)%nparam = 8
+        yconfig(msensor_CRIS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+      END SELECT
+    ENDDO
+  ENDIF
+ENDIF
+
+IF (LECMWF) THEN
+  DO ic = 1, 24
+    SELECT case (ic)
+    case (1,3:7,9:11,19:24)
+      yconfig(msensor_SSMIS, ic)%nparam = 9
+      yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
+    case (2,8)
+      yconfig(msensor_SSMIS, ic)%nparam = 2
+      yconfig(msensor_SSMIS, ic)%npredcs(1:2) = (/0,15/)
+    case (12:18)
+      yconfig(msensor_SSMIS, ic)%nparam = 8
+      yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 1, 24
+    SELECT case (ic)
+    case (1,4,9:11)
+      yconfig(msensor_SSMIS, ic)%nparam = 7
+      yconfig(msensor_SSMIS, ic)%npredcs(1:7) = (/0,1,2,8,9,10,11/)
+    case (3,5:7,19:24)
+      yconfig(msensor_SSMIS, ic)%nparam = 9
+      yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
+    case (2,8)
+      yconfig(msensor_SSMIS, ic)%nparam = 2
+      yconfig(msensor_SSMIS, ic)%npredcs(1:2) = (/0,15/)
+    case (12:18)
+      yconfig(msensor_SSMIS, ic)%nparam = 8
+      yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+    END SELECT
+  ENDDO
+ENDIF
 
 DO ic = 1, 12
   yconfig(msensor_AMSRE, ic)%nparam = 8
@@ -423,21 +583,48 @@ DO ic = 1, 16
   yconfig(msensor_WINDSAT, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
-DO ic = 1, 22
-  SELECT case (ic)
-  case (1:4,16,17)
-    yconfig(msensor_ATMS, ic)%nparam = 4
-    yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (5)
-    yconfig(msensor_ATMS, ic)%nparam = 8
-    yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
-  case (6)
-    yconfig(msensor_ATMS, ic)%nparam = 12
-    yconfig(msensor_ATMS, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
-  case (7:15,18:22)
-    yconfig(msensor_ATMS, ic)%nparam = 8
-    yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
-  END SELECT 
+IF (LECMWF) THEN
+  DO ic = 1, 22
+    SELECT case (ic)
+    case (1:4,16)
+      yconfig(msensor_ATMS, ic)%nparam = 4
+      yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (5,17)
+      yconfig(msensor_ATMS, ic)%nparam = 8
+      yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+    case (6)
+      yconfig(msensor_ATMS, ic)%nparam = 12
+      yconfig(msensor_ATMS, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+    case (7:15,18:22)
+      yconfig(msensor_ATMS, ic)%nparam = 8
+      yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT 
+  ENDDO
+ELSE
+  DO ic = 1, 22
+    SELECT case (ic)
+    case (1:4,16)
+      yconfig(msensor_ATMS, ic)%nparam = 4
+      yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
+    case (5,17)
+      yconfig(msensor_ATMS, ic)%nparam = 8
+      yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+    case (6)
+      yconfig(msensor_ATMS, ic)%nparam = 10
+      yconfig(msensor_ATMS, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
+    case (7:9,18:22)
+      yconfig(msensor_ATMS, ic)%nparam = 6 
+      yconfig(msensor_ATMS, ic)%npredcs(1:6) = (/0,1,2,8,9,10/)
+    case (10:15)
+      yconfig(msensor_ATMS, ic)%nparam = 8
+      yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    END SELECT
+  ENDDO
+ENDIF
+
+DO ic = 1, 6
+  yconfig(msensor_SAPHIR, ic)%nparam = 8
+  yconfig(msensor_SAPHIR, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
 ! Switches by sensor:
@@ -461,11 +648,13 @@ lbc_MTSATIMG = .true.
 lbc_VISSR    = .true.
 lbc_AIRS     = .true.
 lbc_IASI     = .true.
+lbc_CRIS     = .true.
 lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
 lbc_TMI      = .true.
 lbc_WINDSAT  = .true.
 lbc_ATMS     = .true.
+lbc_SAPHIR   = .true.
 lbc_RAD      = .true.
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
@@ -493,11 +682,13 @@ nbg_MTSATIMG = 5000
 nbg_VISSR    = 5000
 nbg_AIRS     = 5000
 nbg_IASI     = 5000
+nbg_CRIS     = 5000
 nbg_SSMIS    = 5000
 nbg_AMSRE    = 5000
 nbg_TMI      = 5000
 nbg_WINDSAT  = 5000
 nbg_ATMS     = 5000
+nbg_SAPHIR   = 5000
 
 ! All parameters constant:
 ! -----------------------
@@ -547,11 +738,13 @@ IF (.NOT. lbc_MTSATIMG) yconfig(msensor_MTSATIMG,:)%nparam = 0
 IF (.NOT. lbc_VISSR   ) yconfig(msensor_VISSR   ,:)%nparam = 0
 IF (.NOT. lbc_AIRS    ) yconfig(msensor_AIRS    ,:)%nparam = 0  
 IF (.NOT. lbc_IASI    ) yconfig(msensor_IASI    ,:)%nparam = 0  
+IF (.NOT. lbc_CRIS    ) yconfig(msensor_CRIS    ,:)%nparam = 0  
 IF (.NOT. lbc_SSMIS   ) yconfig(msensor_SSMIS   ,:)%nparam = 0 
 IF (.NOT. lbc_AMSRE   ) yconfig(msensor_AMSRE   ,:)%nparam = 0 
 IF (.NOT. lbc_TMI     ) yconfig(msensor_TMI     ,:)%nparam = 0
 IF (.NOT. lbc_WINDSAT ) yconfig(msensor_WINDSAT ,:)%nparam = 0
 IF (.NOT. lbc_ATMS )    yconfig(msensor_ATMS    ,:)%nparam = 0
+IF (.NOT. lbc_SAPHIR )  yconfig(msensor_SAPHIR  ,:)%nparam = 0
 
 yconfig(msensor_HIRS    ,:)%nbgstdv = nbg_HIRS    
 yconfig(msensor_MSU     ,:)%nbgstdv = nbg_MSU     
@@ -572,11 +765,13 @@ yconfig(msensor_MTSATIMG,:)%nbgstdv = nbg_MTSATIMG
 yconfig(msensor_VISSR   ,:)%nbgstdv = nbg_VISSR   
 yconfig(msensor_AIRS    ,:)%nbgstdv = nbg_AIRS    
 yconfig(msensor_IASI    ,:)%nbgstdv = nbg_IASI    
+yconfig(msensor_CRIS    ,:)%nbgstdv = nbg_CRIS    
 yconfig(msensor_SSMIS   ,:)%nbgstdv = nbg_SSMIS   
 yconfig(msensor_AMSRE   ,:)%nbgstdv = nbg_AMSRE   
 yconfig(msensor_TMI     ,:)%nbgstdv = nbg_TMI     
 yconfig(msensor_WINDSAT ,:)%nbgstdv = nbg_WINDSAT     
-yconfig(msensor_ATMS    ,:)%nbgstdv = nbg_ATMS     
+yconfig(msensor_ATMS    ,:)%nbgstdv = nbg_ATMS   
+yconfig(msensor_SAPHIR  ,:)%nbgstdv = nbg_SAPHIR   
 
 DO is = 0, MXSENSOR
   DO ic = 1, JPMXTOCH
@@ -866,6 +1061,8 @@ CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
 IF (lhook) CALL dr_hook('VarBC_rad:find_sensors',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -931,7 +1128,8 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
 INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ilev, jlev
@@ -975,6 +1173,8 @@ ENDDO
 CALL PUTDB('VARBC_RAD',0,iret,info,0,zinfo,0)
 
 IF (lhook) CALL dr_hook('VarBC_rad:set_varbcix',1,zhook_handle)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

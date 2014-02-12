@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM) :: JBO, JLA, JLO
 INTEGER(KIND=JPIM) :: IKLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qadits.h"
+#include "qadits.func.h"
 
 !**----------------------------------------------------------------------------
 !**  - 1 - Determination des boites distantes de moins de PDIST de (PLAT,PLON)

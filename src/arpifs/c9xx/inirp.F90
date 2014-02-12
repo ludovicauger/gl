@@ -30,13 +30,12 @@ SUBROUTINE INIRP
 !      D. Giard  05-04-04 semi-envelope removed
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
-USE YOMLAP   , ONLY : NASN0
-USE YEMLAP   , ONLY : NCPLM 
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
 USE YOMCLA   , ONLY : NLISSP   ,FLISA    ,FLISB
 USE PTRSPOR  , ONLY : XPDL
 
@@ -47,7 +46,7 @@ INTEGER(KIND=JPIM) :: I, J, JM, JN
 REAL(KIND=JPRB) :: ZKR, ZPDL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fkr923.h"
+#include "fkr923.func.h"
 
 
 IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
@@ -65,7 +64,7 @@ IF (NLISSP == 2) THEN
 ! Weights as a function of the radial wavenumber for ALADIN
     I=1
     DO JM=0,NMSMAX
-      DO JN=0,NCPLM(JM)-1
+      DO JN=0,YRLEP%NCPLM(JM)-1
         ZKR=FKR923(JN,JM,NSMAX,NMSMAX)-FLISB
         ZPDL=EXP(SIGN(1.0_JPRB,ZKR)*(ABS(ZKR)**FLISA))
         DO J=0,3
@@ -80,7 +79,7 @@ IF (NLISSP == 2) THEN
       ZKR=REAL(JN,JPRB)-FLISB
       ZPDL=EXP(SIGN(1.0_JPRB,ZKR)*(ABS(ZKR)**FLISA))
       DO JM=-JN,JN
-        XPDL(NASN0(JN)+JM)=ZPDL
+        XPDL(YRLAP%NASN0(JN)+JM)=ZPDL
       ENDDO
     ENDDO
   ENDIF

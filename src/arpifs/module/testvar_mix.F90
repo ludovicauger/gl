@@ -20,7 +20,8 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
 USE YOMCT0  , ONLY: NSTART, NSTOP
 USE YOMLUN  , ONLY: NULOUT, NULERR, NULNAM
-USE GRIB_HEADER_MIX
+USE IOSTREAM_MIX, ONLY: SETUP_IOSTREAM,SETUP_IOREQUEST,IO_INQUIRE, &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
 
 IMPLICIT NONE
 SAVE
@@ -29,7 +30,7 @@ PRIVATE
 PUBLIC SETUP_TESTVAR, &
  & ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
  & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestadjb, &
- & ltestinc, lstep_testinc, interp_test, ygrb_testinc, ltestsppa, &
+ & ltestinc, lstep_testinc, interp_test, ngrb_testinc, ltestsppa, &
  & ltwintruth, ltwinexp, twindepart
 
 LOGICAL :: ltltest   ! Test of tangent linear model
@@ -61,7 +62,7 @@ REAL(KIND=JPRB) :: tstep_testbgn     ! Interval of additional incr. 4D-Var test
 REAL(KIND=JPRB) :: tstop_testbgn     ! Stop time   additional incr. 4D-Var test
 INTEGER(KIND=JPIM) :: interp_test    ! Interpolation algo for incr. 4D-Var test
 LOGICAL, ALLOCATABLE :: lstep_testinc(:)   ! Active steps for incr. 4D-Var test
-TYPE(GRIB_HEADER) :: ygrb_testinc
+INTEGER(KIND=JPIM) :: ngrb_testinc
 LOGICAL :: ltestsppa                 ! Surf pressure in Pa (LNSP otherwise)
 
 LOGICAL :: ltwintruth          ! Running "truth" for identical twin experiment
@@ -85,6 +86,8 @@ SUBROUTINE SETUP_TESTVAR
 
 INTEGER(KIND=JPIM) :: istep_testinc, istep_testbgn, istop_testbgn, ii, jj
 CHARACTER(LEN=12) :: clfile
+TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',0,ZHOOK_HANDLE)
@@ -148,10 +151,13 @@ IF (ltestinc) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: TSTEP_TESTBGN, TSTOP_TESTBGN=', &
                          & TSTEP_TESTBGN, TSTOP_TESTBGN
   WRITE(NULOUT,*)'TESTVAR_MIX: LSTEP_TESTINC=',lstep_testinc(:)
-
   clfile='test4dinc_gg'
-  CALL allocate_grib_header(ygrb_testinc)
-  CALL init_grib_header(clfile,.true.,ygrb_testinc)
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',CLFILE,'r',KIOMASTER=1)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
+  CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=ngrb_testinc)
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
 ENDIF
 
 WRITE(NULOUT,*)'TESTVAR_MIX: LTWINTRUTH= ',LTWINTRUTH,', LTWINEXP= ',LTWINEXP

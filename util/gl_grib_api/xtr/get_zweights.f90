@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 SUBROUTINE get_zweights(nlon,nlat,nlev,     &
                         fi,                 &
                         heights,nheights,   &
@@ -86,4 +85,3 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
  RETURN
 
 END SUBROUTINE get_zweights
-#endif

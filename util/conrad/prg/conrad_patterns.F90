@@ -42,8 +42,6 @@ program conrad_patterns
        & getReplacementKeys
 
   implicit none
-  !intrinsic::iargc
-  intrinsic::getarg
   integer(kind=4)::iargc
 
   !> Use either of these. Each will contain dBZ OR Vr values:

@@ -56,21 +56,18 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !      R. El Khatib : 23-04-2010 use disgrid_mod
+!      P. Marguinaud: 18-06-2012 use facile_compact & faget_compact
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMMP    , ONLY : MYPROC   ,NSTRIN
-USE YOMDIM   , ONLY : NDLON    ,NDGLG,  NDGUXG, NDLUXG, &
-  & NDGUNG, NDLUNG
-USE YEMDIM  , ONLY : NNOEXTZX  ,NNOEXTZY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMMP0   , ONLY : MYPROC, NSTRIN
+USE YOMCT0   , ONLY : NPROC, NFPOS
 USE YOMCT1   , ONLY : LRFILAF
-USE YOMCT0   , ONLY : LOUTPUT
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
-USE YOMFPD   , ONLY : NCPLSIZE, NBITEXP, NBITMANT
+USE YOMFPIOS , ONLY : NFPXFLD
+USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !     ------------------------------------------------------------------
 
@@ -84,131 +81,100 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 
 !     ------------------------------------------------------------------
 
+!     INFD     : number of fields in the current chunk for each processor
+!     IFLDOFF  : fields offset after distribution among procs in charge of biperiodicisation.
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
+INTEGER(KIND=JPIM) :: IBFA, ICHUNKS, IEFA, IBFAL, IEFAL
+INTEGER(KIND=JPIM) :: IFLDA, IFLDSCH, INFG, INFL, JCH, JFIELD, JROC
+
 INTEGER(KIND=JPIM) :: IDATEF(11)
-REAL(KIND=JPRB) :: ZREALG((NDGLG+2)*NDLON), ZFIELD(NGPTOTG)
-REAL(KIND=JPRB) :: ZBUF((NDGLG+2)*NDLON)
-INTEGER(KIND=JPIM) :: IASPIO(KFIELDS),II,IJ,IPACK
-INTEGER(KIND=JPIM) :: ILPRFU, ILSUFU, ILNOMU,IRANG,IB1PAR(20),IPOSEX
-INTEGER (KIND=8), ALLOCATABLE :: IVALCO(:)
-CHARACTER(LEN=16) :: CLNOMA
+REAL(KIND=JPRB), ALLOCATABLE :: ZREALG(:,:)
 
-INTEGER(KIND=JPIM) :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, &
-  & JNUM,ILONGA, IDGLG, IDLON, IPOS, INDEX
-LOGICAL :: LLREADCOMPACT
-REAL(KIND=JPRB) :: ZCHMID(4),Z1,Z2,Z3,Z4
+INTEGER(KIND=JPIM) :: IDEB, IFIN, IINDEX, IREP, IUNTIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTERFACE
-#include "uncompact.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
-
+#include "sumpioh.intfb.h"
 #include "openfa.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!*    1.    PREPARATIONS
-!           ------------
-
-DO JF=1,KFIELDS
-  IASPIO(JF)=MOD(JF-1,NSTRIN)+1
-ENDDO
-IFIELDS=0
-DO JF=1,KFIELDS
-  IF (IASPIO(JF) == MYPROC) THEN
-    IFIELDS=IFIELDS+1
-  ENDIF
-ENDDO
-IF (LOUTPUT) THEN
-  WRITE(NULOUT,*) 'RDPXFA : IFIELDS = ',IFIELDS, ' IASPIO = '
-  WRITE(NULOUT,'(15(1X,I4))') IASPIO
-ENDIF
-
-!*    2.    OPEN AND CHECK FILE.
+!*    1.    OPEN AND CHECK FILE.
 !           --------------------
+
+IF (KFIELDS > 0) THEN
 
 IF (MYPROC <= NSTRIN) THEN
   CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
-
-  !check weather this is a compressed frame file or not
-  CALL LFILEC (IREP,IUNTIN,'CADRE-FRANKSCHMI',ZCHMID,4)
-  IF (ZCHMID(1)==-2.0_JPRB) THEN
-     LLREADCOMPACT=.TRUE.
-  ELSE
-     LLREADCOMPACT=.FALSE.
-  ENDIF
 ENDIF
+
+!*    2.    PREPARATIONS
+!           ------------
+
+!     Maximum size of fields chunks :
+IF (NFPOS == 0) THEN
+! nfpxfld has not been initialized
+  IFLDSCH=KFIELDS
+ELSEIF (NFPXFLD <= 0) THEN
+  IFLDSCH=KFIELDS
+ELSE
+  IFLDSCH=NFPXFLD
+ENDIF
+ICHUNKS=(KFIELDS-1)/IFLDSCH+1
+
+DO JCH=1,ICHUNKS
+
+!*       2.1 SETUP DISTRIBUTION AMONG PROCESSOR
+
+  IBFA=(JCH-1)*IFLDSCH+1
+  IEFA=MIN(JCH*IFLDSCH,KFIELDS)
+  INFG=IEFA-IBFA+1
+  CALL SUMPIOH(NPROC,NSTRIN,INFG,INFD,IFLDOFF)
+  INFL=INFD(MYPROC)
+
+!*       2.2 ALLOCATE FIELD-DISTRIBUTED ARRAYS
+
+  ALLOCATE(ZREALG(NGPTOTG,INFL))
 
 !     3.    READ & SEND FIELDS
 !           ------------------
 
-DO JNUM=1,KFIELDS
-  IF (IASPIO(JNUM) == MYPROC) THEN
-    IF (LLREADCOMPACT) THEN
-         CALL FANUMU (IUNTIN,IRANG)
-         CALL FANFAR (IREP,IRANG,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),CLNOMA,IB1PAR(6),&
-              &         ILPRFU,ILSUFU,ILNOMU)
-         CALL LFINFO (IREP,IUNTIN,CLNOMA(1:ILNOMU),ILONGA,IPOSEX)
-         IF (.NOT. ALLOCATED(IVALCO))     ALLOCATE (IVALCO (ILONGA))
-         CALL LFILEC (IREP,IUNTIN,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
-         ILONGA=ILONGA-2
-         !attention le premier elelent sorti de lfilec n'est pas informatif (par ce que le
-         !champs a C)tC) C)critC) par facile et rajoute une information en dC)but 
-         CALL UNCOMPACT(ZBUF,NGPTOTG,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
-         IPACK=0
-         ZREALG=0.
-         DO IJ=1,NDGLG
-            DO II=1,NDLON
-               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
-                    &(II>=NDLON-NCPLSIZE)) THEN
-                  IPACK=IPACK+1
-                  ZREALG((IJ-1)*NDLON+II)=ZBUF(IPACK)
-               ENDIF
-            ENDDO
-         ENDDO
-         DO IJ=NCPLSIZE+1,NDGLG-NCPLSIZE-1
-            DO II=NCPLSIZE+1,NDLON-NCPLSIZE-1
-               Z1=1.0/(IJ-NCPLSIZE)
-                  Z2=1.0/(NDGLG-NCPLSIZE-IJ)
-                  Z3=1.0/(II-NCPLSIZE)
-                  Z4=1.0/(NDLON-NCPLSIZE-II)
-                  ZREALG((IJ-1)*NDLON+II)=(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
-                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON+II)&
-                       &+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
-                       &+Z4*ZREALG((IJ-1)*NDLON+NDLON-NCPLSIZE))&
-                       &/(Z1+Z2+Z3+Z4) 
-             ENDDO
-         ENDDO
-    ELSE
-       CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),&
-        & ZREALG,.FALSE.)  
-    ENDIF
-    IDGLG=NDGLG-NNOEXTZY
-    IDLON=NDLON-NNOEXTZX
-    IPOS=1
-    INDEX=IINDEX
-    DO IJ=1,IDGLG
-      DO II=1,IDLON
-        ZFIELD(IPOS)=ZREALG(INDEX+II)
-        IPOS=IPOS+1
-      ENDDO
-      INDEX=INDEX+NDLON
+  IF (INFL > 0) THEN
+
+    IBFAL=IBFA+IFLDOFF(MYPROC)
+    IEFAL=IBFA-1+IFLDOFF(MYPROC)+INFL
+
+    DO JFIELD=1,INFL
+      IFLDA=IBFAL-1+JFIELD
+      CALL FACILE         &
+     &   (IREP, IUNTIN, CDPREF (IFLDA), KLEV (IFLDA), CDSUFF (IFLDA), ZREALG (:,JFIELD), .FALSE.)  
+
     ENDDO
-    CALL DISGRID_SEND(1,ZFIELD(1),JNUM,PFIELDS(1,JNUM))
+
+    CALL DISGRID_SEND(INFL,ZREALG,JCH,PFIELDS(:,IBFAL:IEFAL))
+
   ENDIF
-ENDDO
 
 !     4.    RECIEVE FIELDS
 !           --------------
 
-DO JNUM=1,KFIELDS
-  IF (IASPIO(JNUM) /= MYPROC) THEN
-    CALL DISGRID_RECV(IASPIO(JNUM),1,PFIELDS(1,JNUM),JNUM)
-  ENDIF
+  DO JROC=1,NPROC
+    IF (INFD(JROC) > 0) THEN
+      IBFAL=IBFA+IFLDOFF(JROC)
+      IEFAL=IBFA-1+IFLDOFF(JROC)+INFD(JROC)
+      IF (JROC /= MYPROC) THEN
+        CALL DISGRID_RECV(JROC,INFD(JROC),PFIELDS(:,IBFAL:IEFAL),JCH)
+      ENDIF  
+    ENDIF  
+  ENDDO
+
+  DEALLOCATE(ZREALG)
+
+  CALL MPL_BARRIER(CDSTRING='RDPXFA:')
+
 ENDDO
 
 !*    5.    CLOSE FILE
@@ -221,6 +187,7 @@ IF (MYPROC <= NSTRIN) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 ENDIF
 
+ENDIF ! KFIELDS > 0
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RDPXFA',1,ZHOOK_HANDLE)

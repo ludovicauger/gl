@@ -22,6 +22,7 @@
 !     23.05.08 -- A.Storto: Support to Scatterometers data
 !     22.09.08 -- A.Storto: Better handling of TEMP subtypes
 !     25.09.12 -- E.Whelan: Better handling of BUFR types/subtypes 
+!     19.06.15 -- B.Amstrup: adding WIGOS AMDAR/E-AMDAR
 !
 !
 !     SYNOP (land/auto)      -> synop
@@ -34,6 +35,7 @@
 !     BUOY  (dribu)          -> buoy
 !     AIREP                  -> airep
 !     AMDAR                  -> amdar
+!     E-AMDAR (WIGOS)        -> eamda
 !     ACARS                  -> acars
 !     SATOB/AMV              -> satob2,3,4,5,6,7  
 !     ATOVS                  -> amsua, amsub, mhs, atms
@@ -49,7 +51,7 @@
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=27
+      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=28
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
@@ -73,10 +75,15 @@
       INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
 !--- Counters
       INTEGER :: KSHIP,KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
-      INTEGER :: NSYN,NSYNLAND,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
-    & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
-    & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
-    & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
+      INTEGER :: NSYN,NSYNLAND,NSYNLANDB,NSYNLANDB2,NSYNLANDBR6,&
+    & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NMETAR,NTEM,NTELAND,&
+    & NTESHIP,NTEDROP,NTEMOBI,NTELANDB,NTESHIPB,NTEDROPB,NTEMOBIB,&
+    & NPIL,NPILAND,NPISHIP,NPILANDB,NPISHIPB,NBUOY,NBUOYB,NDRIBU,&
+    & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
+    & NDOCEAN,NBOCEAN,NTOCEAN,NGCSR,NSTORM,NTROPC,&
+    & NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NAIRCRAFT,&
+    & NCODAR,NAIRC,NSOILTEMP,NOSTIA,&
+    & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
 !--- Verbose ATOVS
@@ -100,15 +107,26 @@
       NSYNAUTO=0 
       NSYNREC=0 
       NSYNAUREC=0 
+      NSYNLANDB=0 
+      NSYNLANDB2=0 
+      NSYNLANDBR6=0 
+
       NTEM=0 
       NTELAND=0 
       NTESHIP=0 
       NTEDROP=0 
       NTEMOBI=0 
+      NTELANDB=0 
+      NTESHIPB=0 
+      NTEDROPB=0 
+      NTEMOBIB=0 
       NPIL=0 
       NPILAND=0 
+      NPILANDB=0 
       NPISHIP=0 
+      NPISHIPB=0 
       NBUOY=0 
+      NBUOYB=0 
       NDRIBU=0
       NSHIP=0 
       NSA=0 
@@ -117,12 +135,29 @@
       NSSR=0 
       NSR=0 
       NSAR=0
+      NSB=0 
+
       NOTHER=0
+      NSYNLANDB1H=0 
+      NMETAR=0 
+      NDOCEAN=0
+      NBOCEAN=0
+      NTOCEAN=0
+      NOSTIA=0 
+      NSOILTEMP=0
+      NUSP=0
+      NGCSR=0
+      NSTORM=0
+      NTROPC=0
+      NUOTHER=0
 
       NAIRCRAFT=0
       NAIR=0
       NEUROP=0
       NAMD=0
+      NEAMD=0
+      NCODAR=0
+      NAIRC=0
       NACAR=0
 
       NSATOB=0
@@ -235,7 +270,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=26
+      NTOTF=27
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -262,6 +297,7 @@
       COUTFILE(24)='gpsro'
       COUTFILE(25)='atms'
       COUTFILE(26)='cris'
+      COUTFILE(27)='eamda'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -336,6 +372,42 @@
          ELSE
            NSUBTYPE=KSEC1(7)
          ENDIF
+! WMO CATEGORY 0 (SURFACE DATA - LAND) BUFR CAN HAVE 
+! KSEC1(17) = 0/1/2 (KSEC1(7) IS SET TO 0 FOR GTS)
+! RAW GTS BUFR REPORTS -- SET TO SUBTYPE 170
+         IF((NTYPE.EQ.0.AND.KSEC1(7).EQ.0).AND.&
+     &     (KSEC1(17).EQ.0.OR.&
+     &      KSEC1(17).EQ.1.OR.&
+     &      KSEC1(17).EQ.2)) NSUBTYPE=170
+
+! WMO CATEGORY 1 (SURFACE DATA - SEA) BUFR CAN HAVE 
+! KSEC1(17) = 0 (KSEC1(7) IS SET TO 0 FOR GTS) FOR SYNOP SHIP
+! RAW GTS BUFR REPORTS -- SET TO SUBTYPE 180
+         IF((NTYPE.EQ.1.AND.&
+     &      (KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255)).AND.&
+     &     (KSEC1(17).EQ.0)) NSUBTYPE=180
+
+! WMO CATEGORY 1 (SURFACE DATA - SEA) BUFR CAN HAVE 
+! KSEC1(17) = 25 (KSEC1(7) IS SET TO 0 FOR GTS) FOR BUOY
+! RAW GTS BUFR REPORTS -- SET TO SUBTYPE 180
+         IF((NTYPE.EQ.1.AND.&
+     &      (KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255)).AND.&
+     &     (KSEC1(17).EQ.25)) NSUBTYPE=25 
+
+! WMO CATEGORY 4 (SINGLE LEVEL UPPER-AIR) BUFR CAN HAVE 
+! KSEC1(17) = 0 (KSEC1(7) IS SET TO 0 FOR GTS) FOR ASDAR/ACARS (AMDAR)
+! RAW GTS BUFR REPORTS -- SET TO SUBTYPE 144 (AMDAR)
+         IF((NTYPE.EQ.4.AND.&
+     &      (KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255)).AND.&
+     &     (KSEC1(17).EQ.0)) NSUBTYPE=144
+! BJA:
+! at DMI WIGOS AMDAR has KSEC1(7).eq.255 and ksec1(17).eq.0 so not really useful
+! so next 3 lines might be useful some places. At DMI WIGOS AMDAR is already
+! in a separate file.
+!         IF((NTYPE.EQ.4.AND.&
+!     &      (KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255)).AND.&
+!     &     (KSEC1(17).EQ.0)) NSUBTYPE=146
+
          NDATTYPE=(NTYPE*1000)+NSUBTYPE
 
 !--- HERE THE INFORMATION ABOUT OBS SUBTYPE IS COLLECTED
@@ -363,6 +435,7 @@
               NCRIS=NCRIS + 1
               KTYPE=26
             ELSE
+              NUOTHER = NUOTHER + 1
               NOTHER = NOTHER + 1
               SKIPTHISMES=.TRUE.
             ENDIF
@@ -380,6 +453,7 @@
             NSYN=NSYN+1
             KTYPE=1  
            ELSE 
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -397,9 +471,41 @@
             NSYN=NSYN+1
             KTYPE=1
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
+
+           CASE(7)   !--- SOIL TEMPERATURES (ECMWF)
+           
+            NOTHER = NOTHER + 1
+            NSOILTEMP=NSOILTEMP+1
+            SKIPTHISMES=.TRUE.
+
+           CASE(170)   !--- BUFR LAND SYNOP (ECMWF)
+           
+            NSYNLANDB=NSYNLANDB+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(172)   !--- BUFR LAND SYNOP 2 (ECMWF)
+           
+            NSYNLANDB2=NSYNLANDB2+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(176)   !--- BUFR LAND SYNOP RA VI (ECMWF)
+           
+            NSYNLANDBR6=NSYNLANDBR6+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(178)   !--- BUFR LAND SYNOP 1 HOURLY (ECMWF)
+           
+            NSYNLANDB1H=NSYNLANDB1H+1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+
 
            CASE(2091)   !--- PILOT LAND
            
@@ -439,19 +545,19 @@
 
             CASE(2004)   !--- TEMP LAND (BUFR)
            
-            NTELAND=NTELAND+1
+            NTELANDB=NTELANDB+1
             NTEM=NTEM+1
             KTYPE=3
 
             CASE(2005)   !--- TEMP SHIP (BUFR)
            
-            NTESHIP=NTESHIP+1
+            NTESHIPB=NTESHIPB+1
             NTEM=NTEM+1
             KTYPE=9
             
             CASE(2006)   !--- TEMP MOBILE (BUFR)
            
-            NTEMOBI=NTEMOBI+1
+            NTEMOBIB=NTEMOBIB+1
             NTEM=NTEM+1
             KTYPE=23
 
@@ -461,11 +567,47 @@
             NTEM=NTEM+1
             KTYPE=23
 
+            CASE(2109)   !--- LAND HI-RES TEMP (ECMWF)
+           
+            NTELANDB=NTELANDB+1
+            NTEM=NTEM+1
+            KTYPE=3
+
+            CASE(2111)   !--- SHIP HI-RES TEMP (ECMWF)
+           
+            NTESHIPB=NTESHIPB+1
+            NTEM=NTEM+1
+            KTYPE=9
+
+           CASE(2112)    !--- BUFR PILOT LAND
+
+            NOTHER = NOTHER + 1
+            NPILANDB = NPILANDB + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(2113)    !--- BUFR PILOT SHIP
+
+            NOTHER = NOTHER + 1
+            NPISHIPB = NPISHIPB + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(4141)    !--- CODAR
+
+            NOTHER = NOTHER + 1
+            NCODAR = NCODAR + 1
+            SKIPTHISMES=.TRUE.
+
             CASE(4142)   !--- AIREP
 
             NAIRCRAFT=NAIRCRAFT+1
             NAIR=NAIR+1
             KTYPE=5
+
+            CASE(4143)   !--- AIREP COLBA
+
+            NOTHER = NOTHER + 1
+            NAIRC=NAIRC+1
+            SKIPTHISMES=.TRUE.
 
             CASE(4144)   !--- AMDAR
 
@@ -479,6 +621,19 @@
             NACAR=NACAR + 1
             KTYPE=7
 
+            CASE(4004)   !--- GTS ACARS
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NACAR=NACAR + 1
+            KTYPE=7
+
+            CASE(4146)   !--- WIGOS AMDAR (or E-AMDAR)
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NEAMD=NEAMD+1
+            KTYPE=27
+! BJA:
+! KTYPE=6 should also work I think (bja)
  
             CASE(1009)     !--- SYNOP SHIP ABBREV.
              
@@ -487,6 +642,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -499,6 +655,31 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(180)    !--- BUFR SHIP SYNOP
+
+           IF (LSHIP) THEN
+            NSB=NSB+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NUOTHER = NUOTHER + 1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(1180)    !--- WMO BUFR SHIP SYNOP
+
+           IF (LSHIP) THEN
+            NSB=NSB+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -510,6 +691,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -521,6 +703,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -532,6 +715,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -543,6 +727,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -566,6 +751,17 @@
 
             NDRIBU=NDRIBU+1
             KTYPE=4
+
+            CASE(1025)    !--- WMO BUFR BUOY MOORED/DRIFTING
+
+            NBUOYB=NBUOYB+1
+            KTYPE=4
+
+           CASE(1026)   !--- OSTIA
+           
+            NOSTIA=NOSTIA+1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
 
             CASE(3082)    !--- SATOB2
 
@@ -600,10 +796,28 @@
             CASE(5087)    !--- High density unified format satellite winds
 
             NSATOB=NSATOB+1
-            NSATO6=NSATO6+1
-            KTYPE=15
+            NSATO6=NSATO7+1
+            KTYPE=16
  
-            CASE(3010)    !--- High density unified format satwind
+            CASE(5089)    !--- GEOSTATIONARY CLEAR SKY RADIANCES
+
+            NOTHER = NOTHER + 1
+            NGCSR= NGCSR+ 1
+            SKIPTHISMES=.TRUE.
+ 
+            CASE(7031)    !--- STORM
+
+            NOTHER = NOTHER + 1
+            NSTORM= NSTORM+ 1
+            SKIPTHISMES=.TRUE.
+ 
+            CASE(7032)    !--- TROPICAL CYCLONE
+
+            NOTHER = NOTHER + 1
+            NTROPC= NTROPC+ 1
+            SKIPTHISMES=.TRUE.
+ 
+            CASE(5010)    !--- High density unified format satwind
 
             NSATOB=NSATOB+1
             NSATO7=NSATO7+1
@@ -614,6 +828,7 @@
             NATOVS=NATOVS+1
 
             IF (.NOT.LAMSU) THEN
+                NUOTHER = NUOTHER + 1
                 NOTHER = NOTHER + 1
                 SKIPTHISMES=.TRUE.
             ELSE
@@ -658,28 +873,28 @@
                 & .and. ISATID .le. 10 ) THEN
                         KTYPE=18        
                         NMHS=NMHS+1
-		ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 & 	! METOP-MHS
-		& .and. ISATID .le. 10 ) THEN
-			KTYPE=18	
-			NMHS=NMHS+1
-        ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
-        & .and. ISATID .le. 224 ) THEN
-            KTYPE=18
-            NMHS=NMHS+1
-        ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 206 &  ! ATOVS-MHS
-        & .and. ISATID .le. 224 ) THEN
-            KTYPE=18
-            NMHS=NMHS+1
-                ELSE                                             ! SKIP
-                        NATOTHER=NATOTHER+1
-                        SKIPTHISMES=.TRUE.
+                ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 &   ! METOP-MHS
+                & .and. ISATID .le. 10 ) THEN
+                        KTYPE=18
+                        NMHS=NMHS+1
+                ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 & ! ATOVS-MHS
+                & .and. ISATID .le. 224 ) THEN
+                    KTYPE=18
+                    NMHS=NMHS+1
+                ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 206 & ! ATOVS-MHS
+                & .and. ISATID .le. 224 ) THEN
+                    KTYPE=18
+                    NMHS=NMHS+1
+                ELSE                                            ! SKIP
+                    NATOTHER=NATOTHER+1
+                    SKIPTHISMES=.TRUE.
                 END IF
-        IF (ISENSOR .eq. 0 .and. ICHANNR .eq. 15) THEN
-           KTYPE=18
-           NMHS=NMHS+1
-        ENDIF
+                IF (ISENSOR .eq. 0 .and. ICHANNR .eq. 15) THEN
+                   KTYPE=18
+                   NMHS=NMHS+1
+                ENDIF
 
-                IF (      (ISATID .ne. 4 ) .and. &        ! METOP-A has number 4 !
+                IF((ISATID .ne. 4 ) .and. &        ! METOP-A has number 4 !
                 &  (ISATID .ne. 3 ) .and. &        ! METOP-B has number 3 !
                 &  (ISATID .ne. 5 ) .and. &        ! METOP-C
                 &  (ISATID .ne.200) .and. &        ! NOAA-8
@@ -724,9 +939,40 @@
             NIASI=NIASI+1
             KTYPE=19
 
+           CASE(140)   !--- METAR
+           
+            NOTHER = NOTHER + 1
+            NMETAR=NMETAR+1
+            SKIPTHISMES=.TRUE.
+
+           CASE(2095)    !--- US profiler data
+
+            NOTHER = NOTHER + 1
+            NUSP = NUSP + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(31131)    !--- DRIBU Oceanographic data
+
+            NOTHER = NOTHER + 1
+            NDOCEAN = NDOCEAN + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(31132)    !--- BATHY Oceanographic data
+
+            NOTHER = NOTHER + 1
+            NBOCEAN = NBOCEAN + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(31133)    !--- TESAC Oceanographic data
+
+            NOTHER = NOTHER + 1
+            NTOCEAN = NTOCEAN + 1
+            SKIPTHISMES=.TRUE.
+
  
            CASE DEFAULT !--- OTHER TYPES
- 
+
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
 
@@ -790,6 +1036,9 @@
       WRITE(*,*) '      SYNOP LAND RECORD       :',  NSYNREC
       WRITE(*,*) '      SYNOP AUTO LAND RECORD  :',  NSYNAUREC
   END IF
+      WRITE(*,*) '      SYNOP LAND BUFR         :',  NSYNLANDB
+      WRITE(*,*) '      SYNOP LAND BUFR 2       :',  NSYNLANDB2
+      WRITE(*,*) '      SYNOP LAND BUFR RA VI   :',  NSYNLANDBR6
   IF (LSHIP.AND.NSOPT.EQ.1) THEN
       WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
       WRITE(*,*) '      SYNOP SHIP              :',  NSS
@@ -799,6 +1048,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
       WRITE(*,*) ' '
@@ -818,6 +1068,10 @@
       WRITE(*,*) '      TEMP SHIP               :',  NTESHIP
       WRITE(*,*) '      TEMP DROP               :',  NTEDROP
       WRITE(*,*) '      TEMP MOBILE             :',  NTEMOBI
+      WRITE(*,*) '      TEMP LAND BUFR          :',  NTELANDB
+      WRITE(*,*) '      TEMP SHIP BUFR          :',  NTESHIPB
+      WRITE(*,*) '      TEMP DROP BUFR          :',  NTEDROPB
+      WRITE(*,*) '      TEMP MOBILE BUFR        :',  NTEMOBIB
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
@@ -831,6 +1085,7 @@
       WRITE(*,*) 'AIRCR: ', NAIRCRAFT, ' reports:'
       WRITE(*,*) '      AIREP                   :',  NAIR
       WRITE(*,*) '      AMDAR                   :',  NAMD
+      WRITE(*,*) '      E-AMDAR (WIGOS AMDAR)   :',  NEAMD
       WRITE(*,*) '      ACAR                    :',  NACAR
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
@@ -876,6 +1131,7 @@
       WRITE(*,*) ' '
       WRITE(*,*) 'BUOY : ', NBUOY, ' reports:'
       WRITE(*,*) '      DRIBU SURFACE           :',  NDRIBU
+      WRITE(*,*) '      BUFR BUOY               :',  NBUOYB
   IF (LSHIP.AND.NSOPT.EQ.2) THEN
       WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
       WRITE(*,*) '      SYNOP SHIP              :',  NSS
@@ -885,6 +1141,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
   IF (LSHIP.AND.NSOPT.EQ.3) THEN
@@ -900,6 +1157,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
       WRITE(*,*) ' '
@@ -913,7 +1171,23 @@
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
-      WRITE(*,*) 'OTHERS TYPES, NOT EXTRACTED: ', NOTHER 
+      WRITE(*,*) 'OTHER TYPES:', NOTHER, 'reports not extracted:'
+      WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
+      WRITE(*,*) '      SOIL TEMPERATURE        :',  NSOILTEMP
+      WRITE(*,*) '      METAR                   :',  NMETAR
+      WRITE(*,*) '      US PROFILER             :',  NUSP
+      WRITE(*,*) '      BUFR PILOT LAND         :',  NPILANDB
+      WRITE(*,*) '      BUFR PILOT SHIP         :',  NPISHIPB
+      WRITE(*,*) '      OSTIA                   :',  NOSTIA 
+      WRITE(*,*) '      DRIBU OCEAN             :',  NDOCEAN 
+      WRITE(*,*) '      BATHY OCEAN             :',  NBOCEAN 
+      WRITE(*,*) '      GEOS CLEAR SKY RADIANCES:',  NGCSR
+      WRITE(*,*) '      TESAC OCEAN             :',  NTOCEAN 
+      WRITE(*,*) '      STORM                   :',  NSTORM
+      WRITE(*,*) '      TOPICAL CYCLONE         :',  NTROPC
+      WRITE(*,*) '      CODAR                   :',  NCODAR 
+      WRITE(*,*) '      AIREP COLBA             :',  NAIRC
+      WRITE(*,*) '      UNKNOWN                 :',  NUOTHER
       WRITE(*,*) ' '
       WRITE(*,*) '=================================================='
       WRITE(*,*) ' '

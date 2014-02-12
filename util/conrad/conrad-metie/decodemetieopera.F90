@@ -515,7 +515,8 @@ subroutine decodemetieopera(inputfile,loutfile,outputfile,verbosity,conrad_polar
         do k=1,ncol
            conrad_polar%polar%slices(sliceno)%buffer((j-1)*ncol+k) = imgdata(sliceno,j,k)
            if (verbosity > 8 ) then
-             write(*,*) "conrad_polar%polar%slices(",sliceno,")%buffer(",(j-1)*ncol+k,")=", conrad_polar%polar%slices(sliceno)%buffer((j-1)*ncol+k)
+             write(*,*) "conrad_polar%polar%slices(",sliceno,")%buffer(",(j-1)*ncol+k,")=", &
+             conrad_polar%polar%slices(sliceno)%buffer((j-1)*ncol+k)
            endif
          enddo
        enddo
@@ -547,8 +548,10 @@ subroutine decodemetieopera(inputfile,loutfile,outputfile,verbosity,conrad_polar
   endif
 ! Let the conrad module open the file for writing
   if ( .not. loutfile ) then
-!    write(outputfile,'(a2,i4.4,i2.2,i2.2,i2.2,i2.2,a1,i2.2,i3.3,a1,a2,a4)')'ob',int(year),int(mnth),int(dday),int(hour),int(mint),'.',int(wmob),int(wmos),'.',datatype(1:2),'.rad'
-    write(outputfile,'(a2,i4.4,i2.2,i2.2,i2.2,a1,i2.2,i3.3,a1,a2,a4)')'ob',int(year),int(mnth),int(dday),int(hour),'.',int(wmob),int(wmos),'.',datatype(1:2),'.rad'
+!    write(outputfile,'(a2,i4.4,i2.2,i2.2,i2.2,i2.2,a1,i2.2,i3.3,a1,a2,a4)')'ob', &
+!    int(year),int(mnth),int(dday),int(hour),int(mint),'.',int(wmob),int(wmos),'.',datatype(1:2),'.rad'
+    write(outputfile,'(a2,i4.4,i2.2,i2.2,i2.2,a1,i2.2,i3.3,a1,a2,a4)')'ob', &
+    int(year),int(mnth),int(dday),int(hour),'.',int(wmob),int(wmos),'.',datatype(1:2),'.rad'
   endif
   end subroutine decodemetieopera
 #endif

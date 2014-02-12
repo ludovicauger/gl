@@ -32,11 +32,11 @@ subroutine scalefe (pscale)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMJG    , ONLY : JB_STRUCT ! NOFCEF, FCEBUF
+USE YOMJG    , ONLY : JB_STRUCT
 
 IMPLICIT NONE
 

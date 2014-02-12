@@ -1,23 +1,23 @@
 SUBROUTINE SUFA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
- & YFARCONV ,YFASCONV ,YFAI     ,YFANHX   ,NVERBOSE , &
+ & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
+ & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
- & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD
-USE YOMARG   , ONLY : NARGS    ,CUNMEXP
+ & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
+ & YFAMXL   ,YFASHTUR  ,YFAFQTUR, YFAFSTUR
+USE YOMARG   , ONLY : NSUPERSEDE,CUNMEXP=>CNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMOP    , ONLY : CFNPL
+USE YOMOPH   , ONLY : CFNPL
 USE TYPE_FADS, ONLY : YSUFAD
 
 
@@ -38,13 +38,6 @@ USE TYPE_FADS, ONLY : YSUFAD
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        NONE
-
-!        IMPLICIT ARGUMENTS
-!        --------------------
-!        MODULE YOMLUN
-!        MODULE YOMCT0B
-!        MODULE YOMFA
-!        NAMELIST NAMFA
 
 !     METHOD.
 !     -------
@@ -98,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namfa.h"
+#include "namfa.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -133,7 +126,6 @@ YFAVGEO =YSUFAD('WIND.V.PHYS     ',-1)
 YFAT    =YSUFAD('TEMPERATURE     ',-1)
 YFAPD   =YSUFAD('PRESS.DEPART    ',-1)
 YFAVD   =YSUFAD('VERTIC.DIVER    ',-1)
-YFANHX  =YSUFAD('NHX             ',-1)
 YFAFSP1 =YSUFAD('CUF1PRESSURE    ',-1)
 YFAFSP2 =YSUFAD('CUF2PRESSURE    ',-1)
 YFAFSP3 =YSUFAD('CUF3PRESSURE    ',-1)
@@ -159,6 +151,9 @@ CASE (.TRUE.)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
+  YFAEFB1 =YSUFAD('EFB1            ',-1)
+  YFAEFB2 =YSUFAD('EFB2            ',-1)
+  YFAEFB3 =YSUFAD('EFB3            ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
   YFAQVA  =YSUFAD('QVA_AMPLITUDE   ',-1)
@@ -170,6 +165,11 @@ CASE (.TRUE.)
   YFADAL  =YSUFAD('                ',-1)
   YFAUEN  =YSUFAD('                ',-1)
   YFAUNEBH=YSUFAD('                ',-1)
+  YFATTE  =YSUFAD('                ',-1)
+  YFAMXL  =YSUFAD('                ',-1)
+  YFASHTUR=YSUFAD('                ',-1)
+  YFAFQTUR=YSUFAD('                ',-1)
+  YFAFSTUR=YSUFAD('                ',-1)
   YFARKTH =YSUFAD('                ',-1)
   YFARKTQV=YSUFAD('                ',-1)
   YFARKTQC=YSUFAD('                ',-1)
@@ -192,6 +192,9 @@ CASE DEFAULT
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
+  YFAEFB1 =YSUFAD('EFB1            ',-1)
+  YFAEFB2 =YSUFAD('EFB2            ',-1)
+  YFAEFB3 =YSUFAD('EFB3            ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
   YFAQVA  =YSUFAD('QVA_AMPLITUDE   ',-1)
@@ -203,6 +206,11 @@ CASE DEFAULT
   YFADAL  =YSUFAD('DD_MESH_FRAC    ',-1)
   YFAUEN  =YSUFAD('UD_ENTRAINMENT  ',-1)
   YFAUNEBH=YSUFAD('PSHI_CONV_CLOUD ',-1)
+  YFATTE  =YSUFAD('TOTAL_TUR_ENERGY',-1)
+  YFAMXL  =YSUFAD('MIXING_LENGTH   ',-1)
+  YFASHTUR=YSUFAD('SHEAR TERM TURB ',-1)
+  YFAFQTUR=YSUFAD('Q SRC TERM TURB ',-1)
+  YFAFSTUR=YSUFAD('S SRC TERM TURB ',-1)
   YFARKTH =YSUFAD('RK_TEMPTEND     ',-1)
   YFARKTQV=YSUFAD('RK_QVTEND       ',-1)
   YFARKTQC=YSUFAD('RK_QCTEND       ',-1)
@@ -220,6 +228,9 @@ IF (LAROME) THEN
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
+  YFAEFB1 =YSUFAD('EFB1            ',-1)
+  YFAEFB2 =YSUFAD('EFB2            ',-1)
+  YFAEFB3 =YSUFAD('EFB3            ',-1)
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
 ENDIF
@@ -256,13 +267,16 @@ IF (LARPEGEF) THEN
   IF (YFAG%NBITS    < 0) YFAG%NBITS=NBITPG
   IF (YFAH%NBITS    < 0) YFAH%NBITS=NBITPG
   IF (YFATKE%NBITS  < 0) YFATKE%NBITS=NBITPG
+  IF (YFAEFB1%NBITS < 0) YFAEFB1%NBITS=NBITPG
+  IF (YFAEFB2%NBITS < 0) YFAEFB2%NBITS=NBITPG
+  IF (YFAEFB3%NBITS < 0) YFAEFB3%NBITS=NBITPG
   IF (YFAO3%NBITS   < 0) YFAO3%NBITS=NBITPG
   IF (YFACPF%NBITS  < 0) YFACPF%NBITS=NBITPG
   IF (YFASPF%NBITS  < 0) YFASPF%NBITS=NBITPG
   
 ! Try to find out which values are used  : to achieve this : one should 
 ! create a new file environement
-  IF (NCONF /= 901 .AND. (NARGS > 0.OR.NFPCT0==0)) THEN
+  IF (NCONF /= 901 .AND. (NSUPERSEDE==1.OR.NFPCT0==0)) THEN
     IF (NFPCT0 /= 0) THEN
       CLFNISH='ICMSH'//CUNMEXP//'INIT'
       IUNTIN=NINISH
@@ -296,9 +310,10 @@ WRITE(UNIT=NULOUT,FMT=&
  & NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP  
 WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
- & YFAT     ,YFAPD    ,YFAVD    ,YFANHX   ,YFAQ     ,YFAL     ,YFAI     , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFALRAD  ,YFAIRAD  ,  &
- & YFAR     ,YFAS     ,YFAG     ,YFAH     ,YFATKE   ,YFASRC   , & 
+ & YFAR     ,YFAS     ,YFAG     ,YFAH     ,YFATKE   ,YFAEFB1   , &
+ & YFAEFB2  ,YFAEFB3  ,YFASRC   , & 
  & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ  , &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &

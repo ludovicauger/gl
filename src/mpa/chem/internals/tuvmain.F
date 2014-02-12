@@ -1,134 +1,134 @@
 !     ######spl
-      subroutine tuvmain (asza, idate,
-     +           albnew, dobnew,
-     +           nlevel, az, lwc,
-     +           njout, jout, jlabelout)
+      subroutine tuvmain (asza, idate,                                  &
+     &           albnew, dobnew,                                        &
+     &           nlevel, az, lwc,                                       &
+     &           njout, jout, jlabelout)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C_______________________________________________________________________
-C     PROGRAM tuv
-C     Tropospheric Ultraviolet-Visible radiation model
-C     version 3.9
-C     Feb. 97 by Madronich et al.
-C_______________________________________________________________________
-C DATE:    Mon Mar 15 09:50:41 MET 1999
-C FILE:    tuv39.f
-C MODIFIED BY: Karsten Suhre as follows
-C - all modifications are indicated by *KS: or *ks:
-C - concatenate all sources in one file
-C - insert all include 'params' directly into the code
-C   and change the following parameters: iout=6, kin=78, kz=151, kw=150
-C - modify tuv.f to become a subroutine called tuvmain.f
-C - save ALL variables (on HP) and only concerned variables (on LINUX pgf90)
-C
-C_______________________________________________________________________
-C-----------------------------------------------------------------------------*
-C= This program is free software;  you can redistribute it and/or modify     =*
-C= it under the terms of the GNU General Public License as published by the  =*
-C= Free Software Foundation;  either version 2 of the license, or (at your   =*
-C= option) any later version.                                                =*
-C= The TUV package is distributed in the hope that it will be useful, but    =*
-C= WITHOUT ANY WARRANTY;  without even the implied warranty of MERCHANTIBI-  =*
-C= LITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public     =*
-C= License for more details.                                                 =*
-C= To obtain a copy of the GNU General Public License, write to:             =*
-C= Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.   =*
-C-----------------------------------------------------------------------------*
-C= To contact the authors, please mail to:                                   =*
-C= Sasha Madronich, NCAR/ACD, P.O.Box 3000, Boulder, CO, 80307-3000, USA  or =*
-C= send email to:  sasha@ucar.edu                                            =*
-C-----------------------------------------------------------------------------*
-C= Copyright (C) 1994,95,96  University Corporation for Atmospheric Research =*
-C-----------------------------------------------------------------------------*
+!_______________________________________________________________________
+!     PROGRAM tuv
+!     Tropospheric Ultraviolet-Visible radiation model
+!     version 3.9
+!     Feb. 97 by Madronich et al.
+!_______________________________________________________________________
+! DATE:    Mon Mar 15 09:50:41 MET 1999
+! FILE:    tuv39.f
+! MODIFIED BY: Karsten Suhre as follows
+! - all modifications are indicated by *KS: or *ks:
+! - concatenate all sources in one file
+! - insert all include 'params' directly into the code
+!   and change the following parameters: iout=6, kin=78, kz=151, kw=150
+! - modify tuv.f to become a subroutine called tuvmain.f
+! - save ALL variables (on HP) and only concerned variables (on LINUX pgf90)
+!
+!_______________________________________________________________________
+!-----------------------------------------------------------------------------*
+!= This program is free software;  you can redistribute it and/or modify     =*
+!= it under the terms of the GNU General Public License as published by the  =*
+!= Free Software Foundation;  either version 2 of the license, or (at your   =*
+!= option) any later version.                                                =*
+!= The TUV package is distributed in the hope that it will be useful, but    =*
+!= WITHOUT ANY WARRANTY;  without even the implied warranty of MERCHANTIBI-  =*
+!= LITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public     =*
+!= License for more details.                                                 =*
+!= To obtain a copy of the GNU General Public License, write to:             =*
+!= Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.   =*
+!-----------------------------------------------------------------------------*
+!= To contact the authors, please mail to:                                   =*
+!= Sasha Madronich, NCAR/ACD, P.O.Box 3000, Boulder, CO, 80307-3000, USA  or =*
+!= send email to:  sasha@ucar.edu                                            =*
+!-----------------------------------------------------------------------------*
+!= Copyright (C) 1994,95,96  University Corporation for Atmospheric Research =*
+!-----------------------------------------------------------------------------*
 
       IMPLICIT NONE
       SAVE
 
-C include parameter file
+! include parameter file
 
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C ___ SECTION 1: VARIABLES AND PARAMETERS ______________________________
-C
-C interface variables:
-C
-C INPUT:
-C       ALAT  - latitude in decimal degrees
-C       ALONG - longitude in decimal degrees
-C       IDATE - Date at Greenwich - specify year (yy), month (mm), day (dd)
-C               format is six-digit integer:  yymmdd
-C               (only a test if yy is a factor of 4 will be perfomed,
-C                so there is no year 2000 problem!)
-C       UT    - Greenwich mean time - decimal military eg.
-C               22.75 = 45 min after ten pm UT
-C       ALBNEW- surface albedo, if negative the default value will be used
-C       DOBNEW- scale the O3 profile to the given Dobson unit 
-C                (no scaling is done if this variable is negative)
-C       NLEVEL- number of points in AZ
-C       AZ    - vector of altitudes (in m) where J-values are calculated
-C               (supposed to be ordered in increasing order!), mass level,
-C               dimension = NLEVEL
-C       LWC   - liquid water content (kg/m3),
-C               dimension = NLEVEL
-C
-C OUTPUT:
-C       NJOUT - number of J-values to be returned (actually 21)
-C       JOUT  - array of J-values (dimension must be at least 21)
-C               1st dimension = NLEVEL, 2nd dimension >= NJOUT
-C       JLABELOUT - array of labels for J-values (dimension must be at least 21)
-C               dimension >= NJOUT
-C
-C method:
-C
-C     on first call, all necessary data will be read from the files
-C     in directories DATA0, DATA4, and DATAX;
-C     all variables are saved for future calls to TUV
-C
+! ___ SECTION 1: VARIABLES AND PARAMETERS ______________________________
+!
+! interface variables:
+!
+! INPUT:
+!       ALAT  - latitude in decimal degrees
+!       ALONG - longitude in decimal degrees
+!       IDATE - Date at Greenwich - specify year (yy), month (mm), day (dd)
+!               format is six-digit integer:  yymmdd
+!               (only a test if yy is a factor of 4 will be perfomed,
+!                so there is no year 2000 problem!)
+!       UT    - Greenwich mean time - decimal military eg.
+!               22.75 = 45 min after ten pm UT
+!       ALBNEW- surface albedo, if negative the default value will be used
+!       DOBNEW- scale the O3 profile to the given Dobson unit
+!                (no scaling is done if this variable is negative)
+!       NLEVEL- number of points in AZ
+!       AZ    - vector of altitudes (in m) where J-values are calculated
+!               (supposed to be ordered in increasing order!), mass level,
+!               dimension = NLEVEL
+!       LWC   - liquid water content (kg/m3),
+!               dimension = NLEVEL
+!
+! OUTPUT:
+!       NJOUT - number of J-values to be returned (actually 21)
+!       JOUT  - array of J-values (dimension must be at least 21)
+!               1st dimension = NLEVEL, 2nd dimension >= NJOUT
+!       JLABELOUT - array of labels for J-values (dimension must be at least 21)
+!               dimension >= NJOUT
+!
+! method:
+!
+!     on first call, all necessary data will be read from the files
+!     in directories DATA0, DATA4, and DATAX;
+!     all variables are saved for future calls to TUV
+!
       REAL,         INTENT(IN) :: asza
-C      REAL,         INTENT(IN) :: ut
+!      REAL,         INTENT(IN) :: ut
       INTEGER,      INTENT(IN) :: idate
       INTEGER,      INTENT(IN) :: nlevel
       REAL,         INTENT(IN) :: dobnew, albnew
@@ -137,52 +137,52 @@ C      REAL,         INTENT(IN) :: ut
       INTEGER,      INTENT(IN) :: njout
       REAL,         INTENT(OUT) :: jout(nlevel,njout)
       CHARACTER*40, INTENT(OUT) :: jlabelout(njout)
-C
+!
       LOGICAL LFIRSTCALL
       DATA LFIRSTCALL /.TRUE./
-C
-C
-C geometry
+!
+!
+! geometry
 
       REAL zen
 
-C altitude grid:
+! altitude grid:
 
       INTEGER nz, iz
       REAL z(kz)
 
-C slant path lengths in spherical geometry
+! slant path lengths in spherical geometry
 
       INTEGER nid(0:kz)
       REAL dsdh(0:kz,kz)
 
-C wavelength grid:
+! wavelength grid:
 
       INTEGER nw, iw
       REAL wl(kw), wc(kw), wu(kw)
 
-C extra terrestrial solar flux and earth-Sun distance ^-2
+! extra terrestrial solar flux and earth-Sun distance ^-2
 
       REAL f(kw)
       REAL esrm2
 
-C ozone absorption cross section and ozone optical depth:
+! ozone absorption cross section and ozone optical depth:
 
       REAL xso3(kw), s226(kw), s263(kw), s298(kw)
 
-C O2 absorption cross section
+! O2 absorption cross section
 
       REAL xso2(kz,kw)
 
-C SO2 absorption cross section
-     
+! SO2 absorption cross section
+
       REAL xsso2(kw)
 
-C NO2 absorption cross section
-     
+! NO2 absorption cross section
+
       REAL xsno2(kw)
 
-C atmospheric optical parameters:
+! atmospheric optical parameters:
 
       REAL tlev(kz), tlay(kz)
       REAL airlev(kz), colinc(kz)
@@ -192,20 +192,20 @@ C atmospheric optical parameters:
       REAL dtaer(kz,kw), omaer(kz,kw), gaer(kz,kw)
       REAL albedo(kw)
 
-C spectral irradiance and actinic flux (scalar irradiance):
+! spectral irradiance and actinic flux (scalar irradiance):
 
       REAL edir(kz), edn(kz), eup(kz)
       REAL fdir(kz), fdn(kz), fup(kz)
 
-C! j-values:
+!! j-values:
 
       INTEGER nj, ij
       REAL sj(kj,kz,kw), valj(kj,kz)
       REAL saflux, deltaj
       CHARACTER*40 jlabel(kj)
 
-C User-defined
-C new sea level pressure, surface dobson, etc.
+! User-defined
+! new sea level pressure, surface dobson, etc.
 
       REAL azim
 
@@ -213,110 +213,110 @@ C new sea level pressure, surface dobson, etc.
 
       integer i, j
 
-C________________________________________________________________________
-C BEGIN OF INITIALIZATION (only executed on firstcall of tuvmain)
-C________________________________________________________________________
+!________________________________________________________________________
+! BEGIN OF INITIALIZATION (only executed on firstcall of tuvmain)
+!________________________________________________________________________
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('TUVMAIN',0,ZHOOK_HANDLE)
       IF (LFIRSTCALL) THEN
-  
+
         WRITE(kout,*) 'running TUVMAIN, version 3.9'
 
-C ___ SECTION 2: SET GRIDS _________________________________________________
+! ___ SECTION 2: SET GRIDS _________________________________________________
 
-C wavelengths
+! wavelengths
 
       CALL gridw(nw,wl,wc,wu)
 
-C altitudes
+! altitudes
 
       CALL gridz(nz,z,az,nlevel)
 
-C ___ SECTION 3: SPECTRAL DATA ____________________________
+! ___ SECTION 3: SPECTRAL DATA ____________________________
 
-C read (and grid) extra terrestrial flux data:
-      
+! read (and grid) extra terrestrial flux data:
+
       CALL rdetfl(nw,wl,f)
 
-C read cross section data for 
-C    ozone (temperature-dependent)
-C    SO2 
-C    NO2
+! read cross section data for
+!    ozone (temperature-dependent)
+!    SO2
+!    NO2
 
       CALL rdo3xs(nw,wl,xso3,s226,s263,s298)
       CALL rdso2xs(nw,wl,xsso2)
       CALL rdno2xs(nw,wl,xsno2)
 
-C ___ SECTION 4: SET MODEL ATMOSPHERE __________________________________
+! ___ SECTION 4: SET MODEL ATMOSPHERE __________________________________
 
-C temperature profile
+! temperature profile
 
-      CALL settmp(nz,z,
-     $     tlev,tlay)
+      CALL settmp(nz,z,                                                 &
+     &     tlev,tlay)
 
-C  air profile and rayleigh optical depths
+!  air profile and rayleigh optical depths
 
       pmbnew = -999.
-      CALL setair(pmbnew,
-     $     nz,z,nw,wl,
-     $     airlev,dtrl,colinc)
+      CALL setair(pmbnew,                                               &
+     &     nz,z,nw,wl,                                                  &
+     &     airlev,dtrl,colinc)
 
 
-C!  now can select (altitude-dependent) photolysis reaction spectra  
-C  (cross section)x(quantum yield)
-C  (must know airlev, tlev from setair, settmp)
-C reserve last slot for O2 photolysis (extra because of Schuman-Runge band 
-C parameterization -> zenith angle dependence of effective cross section)
+!!  now can select (altitude-dependent) photolysis reaction spectra
+!  (cross section)x(quantum yield)
+!  (must know airlev, tlev from setair, settmp)
+! reserve last slot for O2 photolysis (extra because of Schuman-Runge band
+! parameterization -> zenith angle dependence of effective cross section)
 
       ij = 0
-      CALL jspec1(nw,wl,nz,tlev,airlev,
-     $     ij,sj,jlabel)
+      CALL jspec1(nw,wl,nz,tlev,airlev,                                 &
+     &     ij,sj,jlabel)
       CALL o2spec(ij,jlabel)
       nj = ij
 
-C ozone optical depths (must give temperature)
+! ozone optical depths (must give temperature)
 
-      CALL setozo(dobnew,
-     $     nz,z,nw,wl,
-     $     xso3,s226,s263,s298,tlay,
-     $     dto3)
+      CALL setozo(dobnew,                                               &
+     &     nz,z,nw,wl,                                                  &
+     &     xso3,s226,s263,s298,tlay,                                    &
+     &     dto3)
 
-C SO2 optical depth (also has temperature correction)
-C so2new = new column SO2, in Dobson Units
+! SO2 optical depth (also has temperature correction)
+! so2new = new column SO2, in Dobson Units
 
       so2new =  0.
-      CALL setso2(so2new,
-     $     nz,z,nw,wl,
-     $     xsso2, tlay,
-     $     dtso2)
+      CALL setso2(so2new,                                               &
+     &     nz,z,nw,wl,                                                  &
+     &     xsso2, tlay,                                                 &
+     &     dtso2)
 
-C NO2 optical depth (also has temperature correction)
-C no2new = new column NO2, in Dobson Units
+! NO2 optical depth (also has temperature correction)
+! no2new = new column NO2, in Dobson Units
 
       no2new =  0.
-      CALL setno2(no2new,
-     $     nz,z,nw,wl,
-     $     xsno2, tlay,
-     $     dtno2)
+      CALL setno2(no2new,                                               &
+     &     nz,z,nw,wl,                                                  &
+     &     xsno2, tlay,                                                 &
+     &     dtno2)
 
-C  aerosol optical depths:
+!  aerosol optical depths:
 
-      CALL setaer(nz,z,nw,wl,
-     $     dtaer,omaer,gaer)
+      CALL setaer(nz,z,nw,wl,                                           &
+     &     dtaer,omaer,gaer)
 
         LFIRSTCALL = .FALSE.
       ENDIF
 
-C________________________________________________________________________
-C END OF INITIALIZATION (only executed on firstcall of tuvmain)
-C________________________________________________________________________
+!________________________________________________________________________
+! END OF INITIALIZATION (only executed on firstcall of tuvmain)
+!________________________________________________________________________
 
-C UPG:CM 08/06/01 surface albedo calculation taken out of firstcall loop
-C surface albedo:
+! UPG:CM 08/06/01 surface albedo calculation taken out of firstcall loop
+! surface albedo:
 
       if (albnew .ge. 0.) then
-C        WRITE(kout,*)'wavelength-independent albedo = ', albnew
+!        WRITE(kout,*)'wavelength-independent albedo = ', albnew
         DO iw = 1, nw - 1
           albedo(iw) = albnew
         enddo
@@ -324,73 +324,73 @@ C        WRITE(kout,*)'wavelength-independent albedo = ', albnew
         CALL setalb(nw,wl,albedo)
       endif
 
-C  cloud optical depth (may be modified at each call, so it has ben moved
-C  outside the if(firstcall) section:
+!  cloud optical depth (may be modified at each call, so it has ben moved
+!  outside the if(firstcall) section:
 
-      CALL setcld(nz,z,nw,wl,
-     $     lwc,nlevel,
-     $     dtcld,omcld,gcld)
+      CALL setcld(nz,z,nw,wl,                                           &
+     &     lwc,nlevel,                                                  &
+     &     dtcld,omcld,gcld)
 
-C ___ SECTION 5: TIME AND LOCATION _____________________________________
+! ___ SECTION 5: TIME AND LOCATION _____________________________________
 
-C date, earth-sun distance
+! date, earth-sun distance
 
       CALL sundis(idate,esrm2)
-C      WRITE(kout,*) 'idate = ', idate,' esrm2 = ', esrm2
+!      WRITE(kout,*) 'idate = ', idate,' esrm2 = ', esrm2
 
-C solar zenith angle calculation:
+! solar zenith angle calculation:
 
-C      WRITE(kout,*)'lat = ',alat,' long = ',along
-C
-C      CALL zenith(alat,along,idate,ut,azim,zen)
+!      WRITE(kout,*)'lat = ',alat,' long = ',along
+!
+!      CALL zenith(alat,along,idate,ut,azim,zen)
       zen = asza
-C      WRITE(kout,*) 'ut = ', ut, 'azimuth = ', azim, ' zen = ', zen
-C      WRITE(kout,*) ' zen = ', zen
+!      WRITE(kout,*) 'ut = ', ut, 'azimuth = ', azim, ' zen = ', zen
+!      WRITE(kout,*) ' zen = ', zen
 
-C ____ SECTION 6: CALCULATE ZENITH-ANGLE DEPENDENT QUANTITIES __________
+! ____ SECTION 6: CALCULATE ZENITH-ANGLE DEPENDENT QUANTITIES __________
 
-C slant path lengths for spherical geometry
+! slant path lengths for spherical geometry
 
       CALL sphers(nz, z, zen, dsdh, nid)
 
-C! effective O2 optical depth (SR bands, must know zenith angle!)
-C reassign O2 cross section to sj(nj,*,*)
+!! effective O2 optical depth (SR bands, must know zenith angle!)
+! reassign O2 cross section to sj(nj,*,*)
 
        CALL zero2(dto2,kz,kw)
        CALL zero2(xso2,kz,kw)
        CALL seto2(nz,z,nw,wl,colinc,zen,dto2,xso2)
        CALL sto2xs(nz,nw,xso2,nj,sj)
 
-C ____ SECTION 7: WAVELENGTH LOOP ______________________________________
+! ____ SECTION 7: WAVELENGTH LOOP ______________________________________
 
-C initialize for wavelength integration
+! initialize for wavelength integration
 
        call zero2(valj,kj,kz)
 
       DO 10, iw = 1, nw-1
 
-C monochromatic radiative transfer:
+! monochromatic radiative transfer:
 
-         CALL rtlink(nz,z,
-     $        iw, albedo(iw), zen,
-     $        dsdh,nid,
-     $        dtrl,
-     $        dto3,
-     $        dto2,
-     $        dtso2,
-     $        dtno2,
-     $        dtcld, omcld, gcld,
-     $        dtaer,omaer,gaer,
-     $        edir, edn, eup, fdir, fdn, fup)
+         CALL rtlink(nz,z,                                              &
+     &        iw, albedo(iw), zen,                                      &
+     &        dsdh,nid,                                                 &
+     &        dtrl,                                                     &
+     &        dto3,                                                     &
+     &        dto2,                                                     &
+     &        dtso2,                                                    &
+     &        dtno2,                                                    &
+     &        dtcld, omcld, gcld,                                       &
+     &        dtaer,omaer,gaer,                                         &
+     &        edir, edn, eup, fdir, fdn, fup)
 
-C**** spherical irradiance (actinic flux)
-C as a function of altitude
-C convert to quanta s-1 nm-1 cm-2
-C ( 1.e-4 * (wc*1e-9) / (hc = 6.62E-34 * 2.998E8) )
+!**** spherical irradiance (actinic flux)
+! as a function of altitude
+! convert to quanta s-1 nm-1 cm-2
+! ( 1.e-4 * (wc*1e-9) / (hc = 6.62E-34 * 2.998E8) )
 
          DO 17 iz = 1, nz
-            saflux = f(iw) * esrm2 * 5.039e11 * wc(iw) *
-     $           (fdir(iz) + fdn(iz) + fup(iz))
+            saflux = f(iw) * esrm2 * 5.039e11 * wc(iw) *                &
+     &           (fdir(iz) + fdn(iz) + fup(iz))
             DO 16, ij = 1, nj
                deltaj = saflux * sj(ij,iz,iw)
                valj(ij,iz) = valj(ij,iz) + deltaj * (wu(iw) - wl(iw))
@@ -399,33 +399,33 @@ C ( 1.e-4 * (wc*1e-9) / (hc = 6.62E-34 * 2.998E8) )
 
  10   CONTINUE
 
-C^^^^^^^^^^^^^^^^ end wavelength loop
+!^^^^^^^^^^^^^^^^ end wavelength loop
 
-C ____ SECTION 8: OUTPUT _______________________________________________
-C
-C     iz = 1
-C     DO 36, ij = 1, nj
-C        WRITE(kout,99) ij, jlabel(ij), valj(ij,iz)
-C36   CONTINUE
-C
-C copy labels into output array
-C (to be compatible with TUV39, photolysis raction 1-20 will be transfered
-C  as 2-21, and the first will be set to zero (former user-added CH3I))
+! ____ SECTION 8: OUTPUT _______________________________________________
+!
+!     iz = 1
+!     DO 36, ij = 1, nj
+!        WRITE(kout,99) ij, jlabel(ij), valj(ij,iz)
+!36   CONTINUE
+!
+! copy labels into output array
+! (to be compatible with TUV39, photolysis raction 1-20 will be transfered
+!  as 2-21, and the first will be set to zero (former user-added CH3I))
 
          if (njout .ne. 21) then
-	   WRITE(kout,*) 'There should be 21 J-Values to be updated!'
-	   WRITE(kout,*) 'We better stop here ... in tuvmain.f'
+           WRITE(kout,*) 'There should be 21 J-Values to be updated!'
+           WRITE(kout,*) 'We better stop here ... in tuvmain.f'
            STOP 1
-	 endif
+         endif
 
          jlabelout(1) = 'not used'
          DO ij = 2, njout
            jlabelout(ij) = jlabel(ij-1)
          ENDDO
-C
-C return J values on AZ grid
-C
-C        for each individual J value do..
+!
+! return J values on AZ grid
+!
+!        for each individual J value do..
          DO iz = 1, nlevel
            jout(iz,1) = 0.0
          ENDDO
@@ -434,10 +434,10 @@ C        for each individual J value do..
              jout(iz,ij) = valj(ij-1,iz)
            ENDDO
          ENDDO
-C
-C_______________________________________________________________________
+!
+!_______________________________________________________________________
    99 FORMAT(I4,1X,A40,1X,1PE10.3)
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('TUVMAIN',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE TUVMAIN

@@ -7,17 +7,26 @@
 if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_sync
       task Makeup_configure
-         trigger ( Makeup_sync == complete ) 
+         trigger ( Makeup_sync == complete and Utilities/Make_sqlite3 == complete ) 
       task Makeup
-         trigger ( Makeup_configure == complete )
+         trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities
+         task Make_sqlite3
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
   if ( $ENV{HOST1} )
-         task Make_monitor
+         task Make_monitor_no_obsmon
+         task Make_gl_grib_api_simple
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
          task Make_conrad
-           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
+           complete [ $ENV{RADAR_OBS} eq '0' ]
+          trigger ( ../Makeup == complete )
+         task Make_cloudinfo
+           complete [ $ENV{USE_MSG} eq 'no' ]
+           trigger ( ../Makeup == complete )
+         task Make_forcing
+           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
            trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
@@ -43,19 +52,23 @@ else
          task Make_gl_grib_api
             trigger ( ../Build_master == complete )
          task Make_conrad
-           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
+           complete [ $ENV{RADAR_OBS} eq '0' ]
+        task Make_sqlite3
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
          task Make_monitor
+           trigger ( ../Build_master == complete and Make_sqlite3 == complete )
          task Make_oulan
-  if( $ENV{HOST0} =~ /^ecga/ )
-         task Make_gl_ecgate
-  endif
-  if( $ENV{HOST1} =~ /^c2a/ )
-         task Make_monitor_c2a
+         task Make_forcing
+           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
+           trigger ( ../Build_master == complete and Make_gl == complete )
+  if( $ENV{HOST1} )
+         task Make_monitor_no_obsmon
+         task Make_gl_grib_api_simple
   endif
       endfamily # Utilities
 endif
    endfamily # Build
 
    task CollectLogs
-      trigger ( Build == aborted or Build == complete )
+      trigger ( ( Build == aborted or Build == complete ) and InitRun == complete )
       edit ENVT 'FROM=Build'

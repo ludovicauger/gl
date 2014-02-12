@@ -4,8 +4,9 @@ SUBROUTINE get_cadre(geo,key)
   USE typez 
   USE cadre 
   USE konstants 
+  USE sections
   USE griblist, ONLY : glist
-  USE namelist_control, ONLY : printlev 
+  USE namelist_control, ONLY : printlev,time_unit 
 
   IMPLICIT NONE
 
@@ -14,7 +15,7 @@ SUBROUTINE get_cadre(geo,key)
   TYPE(gribkey ), INTENT(INOUT) :: key
 
   ! Local
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i,mn,mnff,hhff
 
   REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
   ! ---------------------------------------------------
@@ -271,7 +272,30 @@ SUBROUTINE get_cadre(geo,key)
            WRITE(6,*)i,icad7(i)
         ENDDO
      ENDIF
-     key = gribkey(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),00,icad7(7),0,0,0,0,0,0,&
+     mn   = 0
+     mnff = 0
+     hhff = icad7(7)
+     IF (ALLOCATED(icad8)) THEN
+       IF ( lfainfo ) THEN
+        WRITE(6,*)'icad8'
+        DO i = 1,UBOUND(icad8,1)
+           WRITE(6,*)i,icad8(i)
+        ENDDO
+       ENDIF
+       mn   = MOD(icad8(3),3600)/60
+       mnff = MOD(icad8(4),3600)/60
+       hhff = icad8(4)/3600
+     ENDIF
+     IF ( mn /= 0 .OR. mnff /= 0 ) THEN
+       IF ( time_unit == 1 ) THEN
+         time_unit = 13
+         IF ( MOD(mnff,unit_of_time(time_unit)) /= 0 ) CALL abort
+       ENDIF
+       mnff = (hhff*60+mnff)/unit_of_time(time_unit)
+     ELSE
+       mnff = icad7(7)
+     ENDIF
+     key = gribkey(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),mn,mnff,0,0,0,0,0,0,&
                    -1,0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
   ELSE
      key = gribkey(0,0,0,0,2000,01,01,00,00,00,0,0,0,0,0,0,                            &

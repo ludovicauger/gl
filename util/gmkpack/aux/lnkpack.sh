@@ -19,6 +19,8 @@
 #            GMKUNSX   : directory of unsatisfied external references
 #
 ########################################################################
+export LC_ALL=C
+
 $GMKROOT/aux/licensepack.sh
 if [ $? -ne 0 ] ; then
   exit 1
@@ -85,9 +87,9 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
           echo Blacklist runtime library:
           BLACKLIST=blacklist
           \rm -f $MyTmp/$BLACKLIST
-										if [ "$ICS_BL_GENERATOR" ] ; then
+          if [ "$ICS_BL_GENERATOR" ] ; then
             $ICS_BL_GENERATOR > $MyTmp/$BLACKLIST
-												NEWEST_BLACKLIST=$MyTmp/$BLACKLIST
+            NEWEST_BLACKLIST=$MyTmp/$BLACKLIST
           else
             NEWEST_BLACKLIST=$(\ls -1t $MKTOP/*/$BLACKLIST_CODE 2>/dev/null | head -1)
             if [ "$NEWEST_BLACKLIST" ] ; then

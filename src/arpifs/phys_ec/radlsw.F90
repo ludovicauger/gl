@@ -102,6 +102,7 @@ SUBROUTINE RADLSW &
 !      M.Janiskova : 22-Nov-2006 Modified call for LW
 !      JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
 !        A.Voldoire  2011-02  sulfate indirect effect computation 
+!        M.Janiskova : 02-Mar-2012 Initialization of cloud LW properties for RRTM+cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -109,7 +110,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,LRRTM    ,LCCNL    ,LCCNO, LDIFFC, &
- & NRADIP , NRADLP , NICEOPT, NLIQOPT, NINHOM ,NLAYINH ,&
+ & NRADIP , NRADLP , NINHOM ,NLAYINH ,&
+ & NSWICEOPT,NSWLIQOPT,NLWICEOPT,NLWLIQOPT,&
  & RCCNLND, RCCNSEA, RLWINHF, RSWINHF, RRe2De ,&  
  & LEDBUG , LNEWAER 
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
@@ -120,7 +122,8 @@ USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RFLAA1   ,RFLBB0   ,RFLBB1   ,RFLBB2   ,RFLBB3   ,&
  & RFLCC0   ,RFLCC1   ,RFLCC2   ,RFLCC3   ,RFLDD0   ,&
  & RFLDD1   ,RFLDD2   ,RFLDD3   ,RFUETA   ,RFUETB   ,RFUETC  ,RASWCA   ,&
- & RASWCB   ,RASWCC   ,RASWCD   ,RASWCE   ,RASWCF   ,&
+ & RASWCB   ,RASWCC   ,RASWCD   ,RASWCE   ,RASWCF   ,RKPNWCA ,RKPNWCB  ,&
+ & RKPNWCC  ,RKPNWCD  ,RKPNWCE  ,RKPNWCF  ,RKPNWCG  ,RKPNWCH ,&
  & RFUAA0   ,RFUAA1   ,RFUBB0   ,RFUBB1   ,RFUBB2   ,&
  & RFUBB3   ,RFUCC0   ,RFUCC1   ,RFUCC2   ,RFUCC3   ,& 
  & RLILIA   ,RLILIB  
@@ -134,6 +137,29 @@ USE YOELWRAD , ONLY : NLEVLWC  ,LWLCLHR
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
+
+!  Cloud liquid and ice optical properties (N{SW,LW}{LIQ,ICE}OPT
+!  Default values set in ../phys_radi/suecrad.F90,
+!  modified in namelist &NAERAD
+
+!  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
+!                     1: Slingo      (SW), Savijarvi   (LW)
+!                     2: Slingo      (SW), Lindner-Li  (LW)
+!                     3: Nielsen     (SW), Smith-Shi   (LW)
+!  ice water cloud    0: Ebert-Curry (SW), Smith-Shi   (LW)
+!                     1: Ebert-Curry (SW), Ebert-Curry (LW)
+!                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
+!                     3: Fu'96       (SW), Fu et al'98 (LW)
+
+! Cloud liquid/ice effective radius/diameter (NRADLP, NRADIP)
+
+!  liquid water cloud 0: f(P) 10 to 45
+!                     1: 13: ocean; 10: land
+!                     2: Martin et al. CCN 50 over ocean, 900 over land
+!  ice water cloud    0: 40 microns
+!                     1: f(T) 40 to 130 microns
+!                     2: f(T) 30 to 60
+!                     3: f(T,IWC) Sun'01: 22.5 to 175 microns
 
 IMPLICIT NONE
 
@@ -231,7 +257,7 @@ REAL(KIND=JPRB) :: ZCOND(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCO2(KLON,KLEV), ZCH4(KLON,KLEV), ZN2O(KLON,KLEV), &
  & ZNO2(KLON,KLEV), ZC11(KLON,KLEV), ZC12(KLON,KLEV), ZC22(KLON,KLEV), ZCL4(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JRTM, JSW, INDLAY
+INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JL, JNU, JRTM, JSW, INDLAY
 
 REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
  & ZMSAID, ZMSAIU, ZMSALD, ZMSALU, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD, &
@@ -320,9 +346,7 @@ DO JL = KIDIA,KFDIA
 ENDDO
 
 DO JK = 1 , KLEV
-  JKP1 = JK + 1
   JKL = KLEV+ 1 - JK
-  JKLP1 = JKL + 1
   DO JL = KIDIA,KFDIA
     ZPMB(JL,JK+1)=PAPH(JL,JKL)/100.0_JPRB
 
@@ -338,6 +362,12 @@ DO JK = 1 , KLEV
     ZFLUX(JL,2,JK) = 0.0_JPRB
     ZFLUC(JL,1,JK) = 0.0_JPRB
     ZFLUC(JL,2,JK) = 0.0_JPRB
+  ENDDO
+ENDDO
+
+DO JK = 1 , KLEV
+  DO JL = KIDIA,KFDIA
+    ZTAUCLD(JL,JK,:) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -423,9 +453,11 @@ DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
 ! --- EFFECTIVE RADIUS FOR WATER, ICE AND RAIN PARTICLES
 
-! very old parametrization as f(pressure)
+    IF (NRADLP == 9) THEN
+! --- fixed re for liquid drops (for testing purposes)
+      ZRADLP(JL)=10.0_JPRB
 
-    IF (NRADLP == 0) THEN
+    ELSEIF (NRADLP == 0) THEN
 !-- very old parametrization as f(pressure) ERA-15
       ZRADLP(JL)=10.0_JPRB + (100000.0_JPRB-PAP(JL,IKL))*3.5_JPRB
 
@@ -545,8 +577,8 @@ DO JK = 1 , KLEV
       & 0.0012_JPRB))    
 
     IF (NRADIP == 0) THEN
-!-- fixed 40 micron effective radius
-      ZRADIP(JL)= 40.0_JPRB
+!-- fixed 50 micron effective radius
+      ZRADIP(JL)= 50.0_JPRB
       ZDESR(JL) = ZDefRe * ZRADIP(JL)
       
     ELSEIF (NRADIP == 1) THEN 
@@ -573,9 +605,10 @@ DO JK = 1 , KLEV
         ZAIWC = 45.8966_JPRB * ZIWC(JL)**0.2214_JPRB
         ZBIWC = 0.7957_JPRB * ZIWC(JL)**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
-!-new        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB)
-        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB)
+        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB) ! new
+        ! ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB) ! old
         ZRADIP(JL)= ZRefDe * ZDESR(JL)
+	ZRADIP(JL)= ZRADIP(JL) + 15._jprb
       ELSE
 !        ZDESR(JL) = 92.5_JPRB
         ZDESR(JL) = 80.0_JPRB
@@ -605,12 +638,7 @@ DO JK = 1 , KLEV
       ZOR =0.0_JPRB
       IF (ZFLWP(JL)+ZFIWP(JL)+ZFRWP(JL) > 2.0_JPRB * REPSCW ) THEN
         IF (ZFLWP(JL) >= REPSCW ) THEN
-          IF (NLIQOPT /= 0 ) THEN
-!-- SW: Slingo, 1989
-            ZTOL = ZFLWP(JL)*(RASWCA(JSW)+RASWCB(JSW)/ZRADLP(JL))
-            ZGL  = RASWCE(JSW)+RASWCF(JSW)*ZRADLP(JL)
-            ZOL  = 1. - RASWCC(JSW)-RASWCD(JSW)*ZRADLP(JL)
-          ELSE          
+          IF (NSWLIQOPT == 0 ) THEN
 !-- SW: Fouquart, 1991
             ZTOL = ZFLWP(JL)*(RYFWCA(JSW)+RYFWCB(JSW)/ZRADLP(JL))
             ZGL  = RYFWCF(JSW)
@@ -618,17 +646,28 @@ DO JK = 1 , KLEV
 !-- NB: RSWINHF is there simply for making the CY29R2 branch bit compatible with 
 ! the previous. Should be cleaned when RRTM_SW becomes active
             ZOL  = RYFWCC(JSW)-RYFWCD(JSW)*EXP(-RYFWCE(JSW)*ZTOL*RSWINHF)
+          ELSE IF (NSWLIQOPT == 3) THEN
+!-- SW: Nielsen, 2013
+            ZTOL = ZFLWP(JL)*RKPNWCA(JSW)*ZRADLP(JL)**(-RKPNWCB(JSW))
+            ZGL  = RKPNWCE(JSW) + RKPNWCF(JSW)*ZRADLP(JL) - &
+                 & RKPNWCG(JSW)*EXP(-RKPNWCH(JSW)*ZRADLP(JL))
+            ZOL  = RKPNWCC(JSW) - RKPNWCD(JSW)*ZRADLP(JL)
+          ELSE    
+!-- SW: Slingo, 1989
+            ZTOL = ZFLWP(JL)*(RASWCA(JSW)+RASWCB(JSW)/ZRADLP(JL))
+            ZGL  = RASWCE(JSW)+RASWCF(JSW)*ZRADLP(JL)
+            ZOL  = 1. - RASWCC(JSW)-RASWCD(JSW)*ZRADLP(JL)
           ENDIF 
         ENDIF
 
         IF (ZFIWP(JL) >= REPSCW ) THEN
-          IF (NICEOPT <= 1) THEN
+          IF (NSWICEOPT <= 1) THEN
 !-- SW: Ebert-Curry          
             ZTOI = ZFIWP(JL)*(REBCUA(JSW)+REBCUB(JSW)/ZRADIP(JL))
             ZGI  = REBCUE(JSW)+REBCUF(JSW)*ZRADIP(JL)
             ZOI  = 1.0_JPRB - REBCUC(JSW)-REBCUD(JSW)*ZRADIP(JL)
             
-          ELSEIF (NICEOPT == 2) THEN  
+          ELSEIF (NSWICEOPT == 2) THEN  
 !-- SW: Fu-Liou 1993
             Z1RADI = 1.0_JPRB / ZDESR(JL)
             ZBETAI = RFLAA0(JSW)+Z1RADI* RFLAA1(JSW)
@@ -642,7 +681,7 @@ DO JK = 1 , KLEV
              & *(RFLDD2(JSW)+ZRADIP(JL)* RFLDD3(JSW) ))   
             ZGI  = ((1.0_JPRB -ZFDEL)*ZOMGP + ZFDEL*3.0_JPRB) / 3.0_JPRB
             
-          ELSEIF (NICEOPT == 3) THEN  
+          ELSEIF (NSWICEOPT == 3) THEN  
 !-- SW: Fu 1996
             Z1RADI = 1.0_JPRB / ZDESR(JL)
             ZBETAI = RFUAA0(JSW)+Z1RADI* RFUAA1(JSW)
@@ -653,8 +692,10 @@ DO JK = 1 , KLEV
             ZGI  = RFUCC0(JSW)+ZDESR(JL)*(RFUCC1(JSW) + ZDESR(JL) &
              &   *(RFUCC2(JSW)+ZDESR(JL)* RFUCC3(JSW) )) 
             ZGI  = MIN(1.0_JPRB, ZGI)
-      
-          ENDIF
+           ELSE
+              WRITE(NULOUT,*) 'UNDEFINED NSWLIQOPT =',NSWLIQOPT,' NSWICEOPT =',NSWICEOPT
+           ENDIF
+   
         ENDIF
 
 !        IF (ZFRWP(JL) >= REPSCW ) THEN
@@ -690,7 +731,7 @@ DO JK = 1 , KLEV
 
   IF (.NOT.LRRTM) THEN
 
-    IF (NICEOPT == 1) THEN
+    IF (NLWICEOPT == 1) THEN
       ZBICFU_INIT = 1.0_JPRB
     ELSE
       ZBICFU_INIT = 0.0_JPRB
@@ -718,7 +759,7 @@ DO JK = 1 , KLEV
     ENDDO
     
 !-- Fu et al. (1998) with M'91 LW scheme    
-    IF (NICEOPT == 2 .OR. NICEOPT == 3) THEN
+    IF (NLWICEOPT == 2 .OR. NLWICEOPT == 3) THEN
       DO JRTM=1,16
         DO JL=KIDIA,KFDIA
           IF (PT(JL,IKL) < 160.0_JPRB) THEN
@@ -738,13 +779,13 @@ DO JK = 1 , KLEV
         
           IF (ZIWC(JL) > 0.0_JPRB ) THEN
             ZRATIO =  1.0_JPRB / ZDESR(JL) 
-            IF (NICEOPT == 2) THEN
+            IF (NLWICEOPT == 2) THEN
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
               ZMABSD = RFULIO(JRTM,1) + ZRATIO &
                & *(RFULIO(JRTM,2) + ZRATIO*RFULIO(JRTM,3))  
           
 ! ice cloud spectral emissivity a la Fu et al (1998)
-            ELSEIF (NICEOPT == 3) THEN 
+            ELSEIF (NLWICEOPT == 3) THEN 
               ZMABSD = RFUETA(JRTM,1) + ZRATIO &
                & *(RFUETA(JRTM,2) + ZRATIO*RFUETA(JRTM,3))  
             ENDIF
@@ -761,7 +802,7 @@ DO JK = 1 , KLEV
       
       IF (ZFLWP(JL)+ZFIWP(JL) > REPSCW) THEN
 
-        IF (NLIQOPT == 0) THEN
+        IF (NLWLIQOPT == 0 .OR. NLWLIQOPT >= 3 ) THEN
 ! water cloud emissivity a la Smith & Shi (1992)
           ZMULTL=1.2_JPRB-0.006_JPRB*ZRADLP(JL)
           ZMSALD= 0.158_JPRB*ZMULTL
@@ -774,18 +815,18 @@ DO JK = 1 , KLEV
           
         ENDIF  
           
-        IF (NICEOPT == 0) THEN          
+        IF (NLWICEOPT == 0) THEN          
 ! ice cloud emissivity a la Smith & Shi (1992)
           ZMULTI=1.2_JPRB-0.006_JPRB*ZRADIP(JL)
           ZMSAID= 0.113_JPRB*ZMULTI
           ZMSAIU= 0.093_JPRB*ZMULTI
 
-        ELSEIF (NICEOPT == 1) THEN
+        ELSEIF (NLWICEOPT == 1) THEN
 ! ice cloud emissivity a la Ebert & Curry (1992)
           ZMSAID= 1.66_JPRB*(ZALFICE(JL)+ZGAMICE(JL)/ZRADIP(JL))
           ZMSAIU= ZMSAID
           
-        ELSEIF (NICEOPT == 2 .OR. NICEOPT == 3) THEN  
+        ELSEIF (NLWICEOPT == 2 .OR. NLWICEOPT == 3) THEN  
 ! ice cloud emissivity a la Fu & Liou (1993) or Fu et al. (1998)
           ZMSAID= 1.66_JPRB*ZKICFU(JL)
           ZMSAIU= ZMSAID          
@@ -820,50 +861,50 @@ DO JK = 1 , KLEV
 ! The detailed spectral structure does not require defining upward and
 ! downward effective optical properties
     ICE_WATER_CLOUD_TOT_EMIS = -1
-    IF (NLIQOPT == 0 .OR. NLIQOPT >= 3 ) THEN
+    IF (NLWLIQOPT == 0 .OR. NLWLIQOPT >= 3 ) THEN
       ! water cloud total emissivity a la Smith and Shi (1992)
-      IF (NICEOPT == 0) THEN
+      IF (NLWICEOPT == 0) THEN
         ! ice cloud spectral emissivity a la Smith & Shi (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 1
-      ELSEIF (NICEOPT == 1) THEN
+      ELSEIF (NLWICEOPT == 1) THEN
         ! ice cloud spectral emissivity a la Ebert-Curry (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 2
-      ELSEIF (NICEOPT == 2) THEN
+      ELSEIF (NLWICEOPT == 2) THEN
         ! ice cloud spectral emissivity a la Fu & Liou (1993)
         ICE_WATER_CLOUD_TOT_EMIS = 3
-      ELSEIF (NICEOPT == 3) THEN
+      ELSEIF (NLWICEOPT == 3) THEN
         ! ice cloud spectral emissivity a la Fu et al (1998) including 
         ! parametrisation for LW scattering effect  
         ICE_WATER_CLOUD_TOT_EMIS = 4
       ENDIF    
-    ELSEIF (NLIQOPT == 1) THEN
+    ELSEIF (NLWLIQOPT == 1) THEN
       ! water cloud spectral emissivity a la Savijarvi (1997)
-      IF (NICEOPT == 0) THEN
+      IF (NLWICEOPT == 0) THEN
         ! ice cloud spectral emissivity a la Smith & Shi (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 5
-      ELSEIF (NICEOPT == 1) THEN
+      ELSEIF (NLWICEOPT == 1) THEN
         ! ice cloud spectral emissivity a la Ebert-Curry (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 6
-      ELSEIF (NICEOPT == 2) THEN
+      ELSEIF (NLWICEOPT == 2) THEN
         ! ice cloud spectral emissivity a la Fu & Liou (1993)
         ICE_WATER_CLOUD_TOT_EMIS = 7
-      ELSEIF (NICEOPT == 3) THEN
+      ELSEIF (NLWICEOPT == 3) THEN
         ! ice cloud spectral emissivity a la Fu et al (1998) including 
         ! parametrisation for LW scattering effect  
         ICE_WATER_CLOUD_TOT_EMIS = 8
       ENDIF    
-    ELSEIF (NLIQOPT == 2) THEN
+    ELSEIF (NLWLIQOPT == 2) THEN
       ! water cloud spectral emissivity a la Lindner and Li (2000)
-      IF (NICEOPT == 0) THEN
+      IF (NLWICEOPT == 0) THEN
         ! ice cloud spectral emissivity a la Smith & Shi (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 9
-      ELSEIF (NICEOPT == 1) THEN
+      ELSEIF (NLWICEOPT == 1) THEN
         ! ice cloud spectral emissivity a la Ebert-Curry (1992)
         ICE_WATER_CLOUD_TOT_EMIS = 10
-      ELSEIF (NICEOPT == 2) THEN
+      ELSEIF (NLWICEOPT == 2) THEN
         ! ice cloud spectral emissivity a la Fu & Liou (1993)
         ICE_WATER_CLOUD_TOT_EMIS = 11
-      ELSEIF (NICEOPT == 3) THEN
+      ELSEIF (NLWICEOPT == 3) THEN
         ! ice cloud spectral emissivity a la Fu et al (1998) including 
         ! parametrisation for LW scattering effect  
         ICE_WATER_CLOUD_TOT_EMIS = 12
@@ -1079,7 +1120,8 @@ DO JK = 1 , KLEV
          
             ! ice cloud spectral emissivity a la Ebert-Curry (1992)
             ZRSAID= REBCUH(JRTM)+REBCUG(JRTM)/ZRADIP(JL)
-            
+
+            ZTAUCLD(JL,JK,JRTM) = ZRSALD*ZFLWP(JL)+ZRSAID*ZFIWP(JL)            
           ENDIF
         ENDDO
       ENDDO
@@ -1141,7 +1183,7 @@ DO JK = 1 , KLEV
         ENDDO
       ENDDO
     CASE DEFAULT
-      WRITE(NULOUT,*) ' NLIQOPT =',NLIQOPT,' NICEOPT =',NICEOPT
+      WRITE(NULOUT,*) ' NLWLIQOPT =',NLWLIQOPT,' NLWICEOPT =',NLWICEOPT
       CALL ABOR1("radlsw : incorrect value for emissivity")
     END SELECT
         

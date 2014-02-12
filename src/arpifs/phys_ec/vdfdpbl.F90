@@ -46,7 +46,11 @@ SUBROUTINE VDFDPBL(KIDIA,KFDIA,KLON,KLEV,&
 
 !     Troen and Mahrt method using bulk Richardson criterion
 !     (see documentation)
-
+!
+!     MODIFICATIONS.
+!     --------------
+!      N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factor for small planet
+!     I.Sandu 15/03/2013 new algorithm based on Seidel et al. 2012
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,6 +58,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RETV
 USE YOEVDF   , ONLY : REPDU2
+USE YOMDYNCORE  , ONLY : RPLRG,RPLDARE
 
 IMPLICIT NONE
 
@@ -74,8 +79,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHPBL(KLON)
 !             ----- -------
 
 LOGICAL :: LLDONE(KLON)
-REAL(KIND=JPRB) ::    ZRI(KLON),ZDU2(KLON),ZUST(KLON),&
- & ZSVBOT(KLON),ZSVBOTP(KLON),ZSVINC(KLON),ZKHVFL(KLON),&
+REAL(KIND=JPRB) ::    ZRI(KLON),ZDU2(KLON),&
+ & ZSVBOT(KLON),ZSVBOTP(KLON),ZSVINC(KLON),&
  & ZWS(KLON)  
 
 INTEGER(KIND=JPIM) :: ILEVM1, ITOT, JIT, JK, JL
@@ -85,9 +90,7 @@ REAL(KIND=JPRB) :: ZBUST, ZCONS13, ZCONS14, ZCONS15, ZDRORO,&
  & ZSV,ZREPUST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -102,8 +105,7 @@ ZCONS15= ZPAR1*RG
 ZEPS   = 1.E-10_JPRB
 ZBUST  = 100._JPRB
 ZRICRI = 0.25_JPRB
-ZPARZI = 1000._JPRB
-ZEPS   = 0.5_JPRB*RCPD
+ZPARZI = 1000._JPRB/RPLRG
 
 CALL SURF_INQ(PREPUST=ZREPUST)
 
@@ -115,8 +117,6 @@ ILEVM1 = KLEV-1
 !              ------- ------- ----------
 
 DO JL=KIDIA,KFDIA
-  ZUST(JL)=MAX(SQRT(PKMFL(JL)),ZREPUST)
-  ZKHVFL(JL)=PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL)
   ZSVBOT(JL)=RCPD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV))+PGEOM1(JL,KLEV)
   PDHPBL(JL)=ZPARZI
 ENDDO
@@ -125,7 +125,7 @@ ENDDO
 !              -- - -- - ---------- -- --- ------
 
 !*************************************
-DO JIT=1,2
+JIT=1
 !*************************************
 
 !        2.1   UPDATE VELOCITY SCALE AND EXCESS TEMPERATURE
@@ -134,15 +134,7 @@ DO JIT=1,2
   DO JL=KIDIA,KFDIA
     LLDONE(JL)=.FALSE.
     ZRI(JL)=0.0_JPRB
-    IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
-      ZWS(JL)=(ZUST(JL)**3 &
-       & -ZCONS15*ZKHVFL(JL)*PDHPBL(JL)/PTM1(JL,KLEV))**ZCONS13  
-      ZSVINC(JL)=-ZCONS14*ZKHVFL(JL)/ZWS(JL)
-    ELSE
-      ZWS(JL)=ZUST(JL)
-      ZSVINC(JL)=0.0_JPRB
-    ENDIF
-    ZSVBOTP(JL)=ZSVBOT(JL)+ZSVINC(JL)+ZEPS
+    ZSVBOTP(JL)=ZSVBOT(JL)+ZEPS
   ENDDO
 
 !        2.2    VERTICAL SCAN TO DETERMINE MIXED LAYER DEPTH
@@ -156,11 +148,10 @@ DO JIT=1,2
     DO JL=KIDIA,KFDIA
       IF (.NOT. LLDONE(JL)) THEN
         ZSV=RCPD*PTM1(JL,JK)*(1.0_JPRB+RETV*PQM1(JL,JK))+PGEOM1(JL,JK)
-        ZDU2(JL)=MAX(REPDU2, (PUM1(JL,JK)-PUM1(JL,KLEV))**2 &
-         & +(PVM1(JL,JK)-PVM1(JL,KLEV))**2 &
-         & +ZBUST*ZUST(JL)**2 )  
-        ZDRORO=2.0_JPRB*(ZSV-ZSVBOTP(JL))&
-         & /(ZSV+ZSVBOT(JL)-PGEOM1(JL,JK)-PGEOM1(JL,KLEV))  
+        ZDU2(JL)=MAX(REPDU2, PUM1(JL,JK)**2+PVM1(JL,JK)**2) 
+        ZDRORO=(ZSV-ZSVBOTP(JL)) &
+         & /(ZSV-PGEOM1(JL,JK)) 
+!
         ZRILEV=(PGEOM1(JL,JK)-PGEOM1(JL,KLEV))*ZDRORO/ZDU2(JL)
         IF (ZRILEV  >  ZRICRI) THEN
           PDHPBL(JL)=( (ZRILEV-ZRICRI)*PGEOM1(JL,JK+1)&
@@ -181,7 +172,6 @@ DO JIT=1,2
 !***
 
 !*************************************
-ENDDO
 !*************************************
 
 IF (LHOOK) CALL DR_HOOK('VDFDPBL',1,ZHOOK_HANDLE)

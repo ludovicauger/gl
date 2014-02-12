@@ -10,6 +10,8 @@
 #
 #
 
+export LC_ALL=C
+
 set -eu
 
 if [[ $# -lt 1 ]] ; then

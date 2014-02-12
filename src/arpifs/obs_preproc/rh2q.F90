@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: ZDENOM, ZDENOM2,&
  & ZEPESRP, ZEPS, ZQERRFTL, ZQS, ZRETV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "stmfun_ifs.h"
+#include "stmfun_ifs.func.h"
 !*
 
 !        1.       INITIATE

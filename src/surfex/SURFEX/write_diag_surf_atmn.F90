@@ -27,7 +27,10 @@ USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA,  NDIM_TOWN,  NDIM_NATURE,  NDIM_WATER, &
                                   XSEA    ,  XTOWN    ,  XNATURE    ,  XWATER,     &
                                   TTIME  
-
+!
+USE MODD_CH_SURF_n,      ONLY : LCH_EMIS, LCH_SURF_EMIS, CCH_EMIS
+USE MODD_SV_n,           ONLY : NBEQ
+!
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DIAG_SURF_ATM_n,ONLY : XDIAG_TSTEP, LFRAC, LDIAG_GRID
 !
@@ -42,6 +45,8 @@ USE MODI_WRITE_DIAG_TOWN_n
 !
 USE MODI_WRITE_DIAG_SEB_SURF_ATM_n
 !
+USE MODI_WRITE_DIAG_CH_AGGR_n
+USE MODI_WRITE_DIAG_CH_SNAP_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -50,14 +55,14 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
+ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
 !                                            ! 'ALL' : all fields are written
 !
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=100) :: YCOMMENT
+ CHARACTER(LEN=100) :: YCOMMENT
 INTEGER            :: IRESP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
@@ -88,6 +93,15 @@ IF (XDIAG_TSTEP==XUNDEF .OR. ABS(NINT(TTIME%TIME/XDIAG_TSTEP)*XDIAG_TSTEP-TTIME%
   END IF
   !
   IF (HWRITE/='PGD'.AND.LDIAG_GRID) CALL WRITE_DIAG_SEB_SURF_ATM_n(HPROGRAM)
+  !
+  IF (LCH_EMIS .AND. NBEQ>0 .AND. LCH_SURF_EMIS) THEN
+    IF (CCH_EMIS=='AGGR') THEN 
+      CALL WRITE_DIAG_CH_AGGR_n(HPROGRAM)
+    ELSE IF (CCH_EMIS=='SNAP') THEN
+      CALL WRITE_DIAG_CH_SNAP_n(HPROGRAM)
+    END IF
+  END IF
+  !  
 END IF
 IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SURF_ATM_N',1,ZHOOK_HANDLE)
 !

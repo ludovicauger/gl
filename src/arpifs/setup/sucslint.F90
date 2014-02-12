@@ -1,4 +1,4 @@
-SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
+SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
   & CDSLINT)
 
 !**** *SUCSLINT*   - Set kind of semi-Lagrangian interpolation
@@ -17,6 +17,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !        --------------------
 !       Input:
 !        LDSLHD    -  key to activate SLHD. 
+!        LDCOMAD   -  key to activate COMAD. 
 !        LDVSPLIP  -  key to use vertical monotonic spline for the
 !                     high order SL interpolation.
 !        LDHV      -  key to use vertical hermite cubic interpolation
@@ -57,6 +58,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !   28-Aug-2007 F. Vana: removing LRSPLINE attribute
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   30-Mar-2011 S. Malardel  add LDINTLIN
+!   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -67,6 +69,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
 LOGICAL,INTENT(IN)            :: LDSLHD
+LOGICAL,INTENT(IN)            :: LDCOMAD
 LOGICAL,INTENT(IN)            :: LDVSPLIP
 LOGICAL,INTENT(IN)            :: LDHV
 LOGICAL,INTENT(IN)            :: LDQM
@@ -106,7 +109,11 @@ ELSE
   IF(LDVSPLIP) THEN
       CDSLINT='LAITVSPCQM  '
   ELSEIF(LDINTLIN) THEN
+    IF(LDCOMAD) THEN
+      CDSLINT='LIN(MAD)    '
+    ELSE
       CDSLINT='LIN         '
+    ENDIF
   ELSEIF(LDHV) THEN
     IF(LDQM) THEN
       CDSLINT='LAIHVTQM    '
@@ -117,11 +124,23 @@ ELSE
     ENDIF
   ELSE
     IF(LDQM) THEN
-      CDSLINT='LAITQM      '
+      IF(LDCOMAD) THEN
+        CDSLINT='LAITQM(MAD) '
+      ELSE
+        CDSLINT='LAITQM      '
+      ENDIF
     ELSEIF(LDQMH) THEN
-      CDSLINT='LAITQMH     '
+      IF(LDCOMAD) THEN
+        CDSLINT='LAITQMH(MAD)'
+      ELSE
+        CDSLINT='LAITQMH     '
+      ENDIF
     ELSE
-      CDSLINT='LAITRI      '
+      IF(LDCOMAD) THEN
+        CDSLINT='LAITRI(MAD) '
+      ELSE
+        CDSLINT='LAITRI      '
+      ENDIF
     ENDIF
   ENDIF
 

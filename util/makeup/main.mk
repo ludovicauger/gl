@@ -9,18 +9,15 @@ MAKE=make
 MKFILE=.Makefile
 MKFILE2=.Makefile2
 
-PROJ=xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti aeo odb mpi_serial utilgl
+PROJ=ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities aeolus odb mpi_serial utilgl
 ROOT=.
 CMDROOT=.
 VPATH=
 INCL=
-LIBS=-L$(LIBDISK) -lxrd -lxla -ltfl -ltal -lsur -larp -lald -lbla -lmpa -lmse -lsurfex -lbip -lsat -luti -laeo -lodb
+LIBS=-L$(LIBDISK) -lifsaux -lalgor -ltrans -letrans -lsurf -larpifs -laladin -lblacklist -lmpa -lmse -lsurfex -lbiper -lsatrad -lutilities -laeolus -lodb
 LIBSFULL=Karl_Build
 FCLIBS=
 PRECOMPILED=.
-
-BINDIR=/dev/null
-LIBDIR=/dev/null
 
 XARGS=xargs
 
@@ -29,11 +26,10 @@ BUILD_MONITOR=no
 BUILD_OULAN=no
 
 BUILD_GRIB_API=no
-GRIB_API_SUBDIRS=src fortran
-GRIB_API_CONFIG_OPTS=
 
 BUILD_NETCDF=no
-NETCDF_CONFIG_OPTS=
+
+BUILD_BINUTILS=no
 
 #-- Possible bufr,gribex,rgb auxlibs to be supplied before SYSLIBS
 #   usually the command ./configure -E .. triggers and writes MY_SYSLIBS to the generated "config.mk"
@@ -48,24 +44,27 @@ include $(DEFAULTS)
 #-- Bring in system specific overrides
 include $(CONFIG)
 
+AM_MAKEFLAGS_GRIB_API?=-j $(NPES)
+
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
 all: rsync extlibs masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
-extlibs: grib_api netcdf
+extlibs: binutils grib_api netcdf
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
-	-/bin/cp $(ALL_EXES) $(BINDIR)/
-	-/bin/mv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
-	-/bin/mv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
-	-/bin/mv $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
+	-/bin/cp -p $(ALL_EXES) $(BINDIR)/
+	-/bin/cp -p $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
+	-/bin/cp -p $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	-/bin/cp -p $(BINDIR)/dcagen   $(BINDIR)/dcagen.x
+	-/bin/cp -p $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
 	ls -l $(BINDIR)
 
 libdir:
 	[[ -d $(LIBDIR) ]] || mkdir -p $(LIBDIR)
-	-/bin/cp $(LIBSFULL) $(LIBDIR)/
+	-/bin/cp -p $(LIBSFULL) $(LIBDIR)/
 	ls -l $(LIBDIR)
 
 aux_exes: $(AUX_EXES)
@@ -105,7 +104,7 @@ $(ODB_C_EXES): $(EXE) $(LIBSFULL)
 	  for X in $(ODB_C_EXES) ; do \
 	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libodbmain.a $$x.o ; \
-	    $(LDCC) $(LDFLAGS) $$x.o $(PRESEARCH) -lodb -lxrd $(POSTSEARCH) dummies.o \
+	    $(LDCC) $(LDFLAGS) $$x.o $(PRESEARCH) -lodb -lifsaux $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) $(FCLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -118,13 +117,13 @@ $(GL_EXES): $(EXE) $(LIBSFULL)
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
-$(MON_EXES): $(EXE) $(LIBSFULL)
+$(MON_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
 	set -ex; [[ $(BUILD_MONITOR) = no ]] || \
 	  for X in $(MON_EXES) ; do \
-	    x=`basename $$X | perl -pe 's/^(odbstat)/_\1/'` ; \
+	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilmonitor.a $$x.o ; \
-	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
-		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
+	    $(LDSERIAL) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
+		-L$(LIBDISK) -lmpi_serial -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
 $(OU_EXES): $(EXE) $(LIBSFULL)
@@ -136,16 +135,27 @@ $(OU_EXES): $(EXE) $(LIBSFULL)
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
+binutils:
+	@if [[ $(BUILD_BINUTILS) = yes ]] ; then \
+	  set -ex; exec 1>&2; \
+	  [[ -d $(INSTALL_DIR)/gnu ]] || $(BASEROOT)/util/binutils/GNU_build $(INSTALL_DIR)/gnu $(MAKE) $(NPES); \
+	fi
+
 grib_api:
 	@if [[ $(BUILD_GRIB_API) = yes ]] ; then \
 	  set -ex; exec 1>&2; \
 	  cd $(GRIB_API_ROOT); \
 	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
 	  if [[ $$config -ne 0 ]] ; then \
-		$(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" clean || : ; \
-		./configure $(GRIB_API_CONFIG_OPTS) CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)"; \
+		$(MAKE) clean || : ; \
+		/bin/rm -f config.log.error ; \
+		./configure CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" \
+			    $(GRIB_API_CONFIG_OPTS) ; \
+	  	$(MAKE) AM_MAKEFLAGS="$(AM_MAKEFLAGS_GRIB_API)" || (/bin/mv -fv config.log config.log.error ; $(MAKE) -i clean) ; \
+		if [[ "$(GRIB_API_INSTALL)" = yes ]] && [[ -f config.log ]] ; then \
+		  $(MAKE) install ; \
+		fi ; \
 	  fi ; \
-	  $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" || $(MAKE) SUBDIRS="$(GRIB_API_SUBDIRS)" -i clean all ; \
 	fi
 
 netcdf:
@@ -155,10 +165,14 @@ netcdf:
 	  config=0; egrep '^configure: exit 0' config.log >/dev/null 2>&1 || config=1 ; \
 	  if [[ $$config -ne 0 ]] ; then \
 		$(MAKE) clean || : ; \
-		./configure $(NETCDF_CONFIG_OPTS) \
-			CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" ; \
+		/bin/rm -f config.log.error ; \
+		./configure CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" \
+			    $(NETCDF_CONFIG_OPTS) ; \
+	  	$(MAKE) AM_MAKEFLAGS="-j $(NPES)" || (/bin/mv -fv config.log config.log.error ; $(MAKE) -i clean) ; \
+		if [[ "$(NETCDF_INSTALL)" = yes ]] && [[ -f config.log ]] ; then \
+		  $(MAKE) install ; \
+		fi ; \
 	  fi ; \
-	  $(MAKE) || $(MAKE) -i clean all ; \
 	fi
 
 masterodb: extlibs $(EXE)
@@ -168,15 +182,15 @@ $(EXE): Build
 	$(MAKE) -f $(CMDROOT)/main.mk $(OPTS) EXE=$(EXE) $(THIS_HURTS) Link2
 
 $(BLCOMP):
-	set -e; cd $(ROOT)/bla/compiler; \
+	set -e; cd $(ROOT)/blacklist/compiler; \
 	$(LEX) lex.l ; \
 	$(YACC) yacc.y ; \
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP) bla/mf_blacklist.b
+C_code.o: $(BLCOMP) blacklist/mf_blacklist.b
 	set -e; cd $(ROOT); \
-	ln -s bla/mf_blacklist.b . 2>/dev/null || : ; \
+	ln -s blacklist/mf_blacklist.b . 2>/dev/null || : ; \
 	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -f "$(CCFLAGS)" -x $(BLCOMP) mf_blacklist.b
 
 $(ODBSQL):
@@ -204,7 +218,7 @@ Build : C_code.o $(ODBSQL)
 	done
 
 master.F90:
-	@ln -s arp/programs/master.F90 . 2>/dev/null || :
+	@ln -s arpifs/programs/master.F90 . 2>/dev/null || :
 
 master.o: master.F90 $(LIBSFULL)
 	@echo   "$(FC) $(FCFLAGS) -c master.F90"
@@ -236,10 +250,15 @@ $(ODBGLUE).o: $(ODBGLUE).c
 
 dummies.c: Link1 $(LIBSFULL)
 	$(CMDROOT)/gen_libdummy $(UNDEFS) "$(UNDEF_GREPSTR)" "$(KEEP_THESE)" $(EXTRA_DUMMIES)
+	-/bin/cp dummies.c .dummies.c || :
+	-/bin/cat dummies.c || :
 
 dummies.o: dummies.c
 	@echo   "$(CC) $(CCFLAGS) -c dummies.c"
 	@$(CC) $(INCL) $(CCFLAGS) -c dummies.c
+
+clean_dirt_roads:
+	/bin/rm -f dummies.* Link1 Link2
 
 fclibs: extlibs
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
@@ -261,9 +280,9 @@ intfb:
 	export LOC_INTFBDIR=$(ROOT)/.intfb ; \
 	export INTFBDIR=$(ROOT)/.intfb ; \
 	cd $(ROOT) ; \
-	$(FIND) arp ald sat xrd/ddh -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
+	$(FIND) arpifs aladin satrad ifsaux/ddh -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
 	@cd $(ROOT) ; \
-	echo "Projects/dirs arp,ald,sat,xrd/ddh : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
+	echo "Projects/dirs arpifs,aladin,satrad,ifsaux/ddh : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
 modpath:
 	@echo "Linking module path contents up to date in $(MODPATH) ..."
@@ -284,12 +303,18 @@ veryclean:  clean
 	-$(FIND) . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
 	/bin/rm -f config.mk makefile Makefile
 
-clean:  tidy
+clean:  tidy projclean
 	@echo "Processing 'make $@' ..."
+	@if [[ $(BUILD_BINUTILS) = yes ]] ; then \
+	  /bin/rm -rf $(INSTALL_DIR)/gnu; \
+	fi
 	@for d in grib_api netcdf ; do \
 	  [[ ! -d $$d ]] || (cd $$d ; /bin/rm -f config.log; $(MAKE) -i clean || :) \
 	done
 	@/bin/rm -f $(ALL_EXES)
+
+projclean:
+	@echo "Processing 'make $@' ..."
 	@for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) \
 		BASEROOT="$(BASEROOT)" \
@@ -320,7 +345,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes musc_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes musc_exes clean projclean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs clean_dirt_roads binutils
 
 #-- Less important stuff below this line 
 

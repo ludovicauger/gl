@@ -77,13 +77,13 @@ SUBROUTINE GNH_TNDLAGADIAB_SPD( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG
 USE YOMCVER  , ONLY : LVERTFE 
-USE YOMDYNA  , ONLY : NPDVAR   ,LRWSDLR
-USE YOMDYN   , ONLY : RC_PD1   ,RCORPDH
-USE YOMGEM   , ONLY : YRVAB
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
+USE YOMSTADLR, ONLY : RCORPDH
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

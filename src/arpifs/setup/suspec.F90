@@ -59,16 +59,17 @@ SUBROUTINE SUSPEC(PSPA3,PSPA2,PSPA1,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !      E.Holm        13-Nov-2008 (KFILE=12)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
- &  N3DINI   ,LRETCFOU ,NPRINTLEV 
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-USE YOMSP_PTRS , ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD,&
+USE YOMCT0   , ONLY : LR2D, LARPEGEF, N3DINI, LRETCFOU, NPRINTLEV, LECMWF
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMSP_PTRS,ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD, &
  & MSPTR_SVD, MSPTR_GFL, MSPTR_SP, MSPTR_OR, MSPTR_UB, MSPTR_VB
 USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,9 +85,7 @@ LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLDATA,LLINOR,LLSPOR,LLRDGRIDSP
-REAL(KIND=JPRB) :: ZSPNHX(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: JLEV,JSP
 
 !     ------------------------------------------------------------------
 
@@ -127,21 +126,17 @@ ENDIF
 !*       1.    INITIALIZE SPECTRAL FIELDS FOR BAROTROPIC MODELS.
 !              -------------------------------------------------
 
-IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521.OR.&
-   & NCONF == 202.OR.NCONF == 422.OR.NCONF == 522) THEN  
+IF (LR2D) THEN
 
-  CALL SUSPECB(KFILE,PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
-   & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR))
-  LDSPOR=.TRUE.
+  CALL SUSPECB(KFILE,PSPA3,PSPA2)
+  LLINOR=.TRUE.
+  LLSPOR=.TRUE.
 
 !      -----------------------------------------------------------
 
 !*       2.    INITIALIZE SPECTRAL FIELDS (3D)
 !              -------------------------------
 
-!ELSEIF(NCONF == 1 .OR.NCONF == 302 &
-!   & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
-!   & .OR.NCONF == 701.OR.NCONF == 131.OR.NCONF == 801) THEN  
 ELSE
 
   IF (LARPEGEF.AND.(N3DINI == 0)) THEN
@@ -166,7 +161,7 @@ ELSE
        & PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
        & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
        & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
-       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),ZSPNHX,&
+       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),&
        & PSPA1(:,MSPTR_UB),PSPA1(:,MSPTR_VB),LLINOR)  
       IF (NPRINTLEV >=2) THEN
         WRITE(NULOUT,*) ' SUSPEC: SUSPECA called '
@@ -246,7 +241,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-
 CALL GSTATS(19,1)
 
 IF (LHOOK) CALL DR_HOOK('SUSPEC',1,ZHOOK_HANDLE)

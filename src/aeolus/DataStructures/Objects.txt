@@ -20,14 +20,21 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)l2bc_sph.o \
   $(DEP_DATASTRUCTURES)l2b_mie_mds.o \
   $(DEP_DATASTRUCTURES)l2b_rayleigh_mds.o \
+  $(DEP_DATASTRUCTURES)l2b_wind_profiles_mds.o \
+  $(DEP_DATASTRUCTURES)l2b_grouping_ads.o \
   $(DEP_DATASTRUCTURES)l2b_parameters.o \
   $(DEP_DATASTRUCTURES)l2b_proc_settings.o \
   $(DEP_DATASTRUCTURES)l2b_geoloc_ads.o \
-  $(DEP_DATASTRUCTURES)l2b_pcd_ads.o \
-  $(DEP_DATASTRUCTURES)l2c_assimpcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2b_meas_pcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2b_mie_wind_pcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2b_rayleigh_wind_pcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2b_amd_pcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2c_mie_assimpcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2c_rayleigh_assimpcd_ads.o \
+  $(DEP_DATASTRUCTURES)l2c_common_assimpcd.o \
   $(DEP_DATASTRUCTURES)l2c_mievec_mds.o \
   $(DEP_DATASTRUCTURES)l2c_rayleighvec_mds.o \
-  $(DEP_DATASTRUCTURES)meas_map.o \
+  $(DEP_DATASTRUCTURES)l2b_meas_map_ads.o \
   $(DEP_DATASTRUCTURES)amd_datastructure.o \
   $(DEP_DATASTRUCTURES)amd_geoloc_ads.o \
   $(DEP_DATASTRUCTURES)amd_met_mds.o \
@@ -39,4 +46,6 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)auxclim_datastructure.o \
   $(DEP_DATASTRUCTURES)joborder_datastructure.o \
   $(DEP_DATASTRUCTURES)working_datastructure.o \
-  $(DEP_DATASTRUCTURES)virtual_das.o
+  $(DEP_DATASTRUCTURES)virtual_das.o \
+  $(DEP_DATASTRUCTURES)auxcal_datastructure.o \
+  $(DEP_DATASTRUCTURES)auxcal_sph.o

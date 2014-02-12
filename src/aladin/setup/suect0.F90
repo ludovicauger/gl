@@ -45,8 +45,8 @@ SUBROUTINE SUECT0(KULOUT)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        O. Vignes  : 11-05-09  Added LSMIXBC option
-!      M. Hortal : 29-04-13 Boundary conditions applied in spectral space
-!            in case of no extension zone in grid-point space
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,8 +54,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF
-USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX
-USE YOMSPBD  , ONLY : LSPBDC, LPREPSPBDC
+USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX, &
+                    & L_GPQ_BDIFF
 
 !      ----------------------------------------------------------------
 
@@ -73,8 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-#include "nemct0.h"
-#include "namspbd.h"
+#include "nemct0.nam.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
@@ -84,13 +83,14 @@ IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 !              -------------------
 
 LEQLIMSAT = .FALSE.
-LSPBDC=.FALSE.
-LPREPSPBDC=.FALSE.
 
 ! Large scale mixing of boundary fields (in Canari)
 LSMIXBC=.FALSE.
 ERESBC=0.15
 VEXPLSMIX=2.0
+
+! FEMARSD calculations
+L_GPQ_BDIFF=.FALSE.
 
 !      ----------------------------------------------------------------
 
@@ -100,8 +100,6 @@ VEXPLSMIX=2.0
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
 LSMIXBC = LSMIXBC.AND.NCONF==701
-CALL POSNAM(NULNAM,'NAMSPBD')
-READ(NULNAM,NAMSPBD)
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -114,9 +112,7 @@ IF (LSMIXBC) THEN
   WRITE(KULOUT,*) 'ERESBC = ',ERESBC
   WRITE(KULOUT,*) 'VEXPLSMIX = ',VEXPLSMIX
 ENDIF
-WRITE(UNIT=KULOUT,FMT='('' MODULE YOMSPBD '')')
-WRITE(UNIT=KULOUT,FMT='('' LSPBDC = '',L2)') LSPBDC
-WRITE(UNIT=KULOUT,FMT='('' LPREPSPBDC = '',L2)') LPREPSPBDC
+WRITE(UNIT=KULOUT,FMT='('' L_GPQ_BDIFF = '',L2)') L_GPQ_BDIFF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

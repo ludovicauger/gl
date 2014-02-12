@@ -66,16 +66,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RTT      ,RG
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
-USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,          &
- & WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL   ,&
- & RZHZ0G
+USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,&
+ & WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL   ,RZHZ0G
 USE YOMDAG   , ONLY : NECHGU
-USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    , &
- & SZZ0B
+USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B
 USE QACLIM   , ONLY : LCLIM
-USE QACTEX   , ONLY : LAEICS   ,RCLIMCA  ,RCLISST , &
+USE QACTEX   , ONLY : LAEICS   ,RCLIMCA  ,RCLISST  ,LECSST   ,&
  & RSNSA, RSNSB, RWPIA, RWPIB
-USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
+USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,&
  & VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
  & VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
  & VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,&
@@ -84,8 +82,8 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
  & V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
  & SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
  & NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
- & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
- & RCLIMV   ,SEVAP    ,SICE     ,SMU0  
+ & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMSN  ,&
+ & RCLIMN   ,RCLIMV   ,SEVAP    ,SICE     ,SMU0
 USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_SG,YSP_RRD, YSP_RR,YSD_VVD, YSD_VV,&
  & YSD_VFD, YSD_VF, YSP_CID, YSP_CI, YSP_X2D, YSP_X2, YSP_SBD, YSP_SB,&
  & YSD_VXD, YSD_VX
@@ -137,7 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cacdgu.intfb.h"
 #include "tsl.intfb.h"
 
-#include "fctveg.h"
+#include "fctveg.func.h"
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACSTS',0,ZHOOK_HANDLE)
@@ -481,7 +479,8 @@ DO JROF = 1 , KNBPT
     PSP_SB(JROF,1,YSP_SB%YQ%MP0) = (1.0_JPRB-ZCLIMCA)*PSP_SB(JROF,1,YSP_SB%YQ%MP0)+ ZCLIMCA*ZWPC
 
 ! rappel de Sn avec correction eventuelle pour fonte
-    ZSNA = (1.0_JPRB-RCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+RCLIMCA*ZSNC
+    ZCLIMCA = RCLIMSN * RCLIMCA
+    ZSNA = (1.0_JPRB-ZCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+ZCLIMCA*ZSNC
     ZCOEF= RSNSA/21600._JPRB * ZECHGU
     ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RSNSB
     PSP_SG(JROF,YSP_SG%YF%MP0) = MAX (ZSNA-ZMSN ,0.0_JPRB)
@@ -497,7 +496,10 @@ DO JROF = 1 , KNBPT
   ELSEIF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB .AND. &
 !    & RCLISST /= 0.0_JPRB ) THEN  
 !   Combine Ts and SST only with old_surface (LAEICS=T)
-     & RCLISST /= 0.0_JPRB .AND. LAEICS) THEN
+!     & RCLISST /= 0.0_JPRB .AND. LAEICS) THEN
+!   FT : previous modification causes trouble for MF, so LECSST added
+      & ((RCLISST /= 0.0_JPRB .AND. .NOT.LECSST) .OR. &
+      &  (RCLISST /= 0.0_JPRB .AND. LAEICS .AND. LECSST))) THEN
     PSP_RR(JROF,YSP_RR%YT%MP0) = (1.0_JPRB-RCLISST)*PSP_RR(JROF,YSP_RR%YT%MP0) &
      & +        RCLISST *PSP_CI(JROF,YSP_CI%YCI(8)%MP0)  
     PSP_SB(JROF,1,YSP_SB%YT%MP0) = PSP_RR(JROF,YSP_RR%YT%MP0)

@@ -19,8 +19,7 @@ CREATE VIEW obsort_collocated_imager_information AS
      AND codetype = $atovs
      AND sensor = $iasi
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active = 1) )
      AND  paral($pe, target)
      AND collocated_imager_information.len > 0
      AND collocated_imager_information.len == radiance.len

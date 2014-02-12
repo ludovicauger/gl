@@ -1,7 +1,7 @@
 !     ###############################################################################
 SUBROUTINE COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                              &
                  PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
-                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2,                      &
+                 PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
                  PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
                  PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
                  PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
@@ -53,19 +53,23 @@ SUBROUTINE COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                 
 !!      A.L. Gibelin 07/2009 : Suppress RDK and transform GPP as a diagnostic
 !!      A.L. Gibelin 07/2009 : Suppress PPST and PPSTF as outputs
 !!        S.Lafont   01/2011 : add PTSTEP as arg of diag_misc
-!!
+!!       B.Decharme  09/2012 : Bug in hydro_glacier calculation with ES or Crocus
+!!                             New wind implicitation
+!!                             New soil carbon spinup and diag
+!!                             Isba budget
+!!      F. Bouttier  01/2013 : Apply random perturbations for ensembles
 !!-------------------------------------------------------------------
 !
-USE MODD_CSTS,         ONLY : XRD, XRV, XP00, XCPD, XPI
+USE MODD_CSTS,         ONLY : XRD, XRV, XP00, XCPD, XPI,XAVOGADRO
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_SNOW_PAR,     ONLY : XZ0SN
 USE MODD_TYPE_DATE_SURF
 USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH, LGLACIER,     &
                                 NNBIOMASS, XABC, XPOI, CSNOWRES, CDIFSFCOND, CSOILFRZ,   &
                                 CSCOND, CC1DRY, CRUNOFF, CPHOTO, LTR_ML, CISBA, XPATCH,  &
-                                TTIME, CALBEDO, XCOVER, XLAI, XVEG, XZ0, XEMIS,          &
+                                TTIME, CALBEDO, XCOVER, LCOVER, XLAI, XVEG, XZ0, XEMIS,  &
                                 XALBNIR, XALBVIS, XALBUV, XEMIS_NAT,  XTSRAD_NAT,        &
-                                XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,                    &
+                                XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG, NGROUND_LAYER,     &
                                 XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,                    &
                                 XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,                 &
                                 XALBNIR_WET, XALBVIS_WET, XALBUV_WET, XWG, XWSAT,        &
@@ -77,14 +81,18 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH, LGLAC
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM, TSNOW, CRESPSL,          &
                                 XCE_NITRO, XCF_NITRO, XCNA_NITRO, LECOCLIMAP, CCPSURF,   &
                                 TSEED, TREAP, XWATSUP, XIRRIG, XCGMAX,                   &
-                                CKSAT, CSOM, CHORT, CRAIN, XMUF, XFSAT, LTRIP,           &
+                                CKSAT, CSOC, CHORT, CRAIN, XMUF, XFSAT, LTRIP,           &
                                 LFLOOD, XFFLOOD, XPIFLOOD, LTEMP_ARP, XSODELX,           &
-                                LVEGUPD, NLAYER_HORT, NLAYER_DUN  
+                                LVEGUPD, NLAYER_HORT, NLAYER_DUN,                        &
+                                LSPINUPCARBS, LSPINUPCARBW, XSPINMAXS, XSPINMAXW,        &
+                                NNBYEARSPINS, NNBYEARSPINW, NNBYEARSOLD, NSPINS, NSPINW, &
+                                LPERTSURF, XPERTVEG, XPERTLAI, XPERTCV, XPERTALB, XPERTZ0
 !
-USE MODD_SURF_ATM, ONLY : LNOSOF
+USE MODD_SURF_ATM,    ONLY : LNOSOF, CIMPLICIT_WIND
+USE MODD_SURF_ATM_n,  ONLY : NDIM_FULL
 !
-USE MODD_DST_n,       ONLY: XSFDST, XSFDSTM, XEMISRADIUS_DST, XEMISSIG_DST
-USE MODD_SLT_n,       ONLY: XSFSLT, XEMISRADIUS_SLT, XEMISSIG_SLT
+USE MODD_DST_n,       ONLY : XSFDST, XSFDSTM, XEMISRADIUS_DST, XEMISSIG_DST
+USE MODD_SLT_n,       ONLY : XSFSLT, XEMISRADIUS_SLT, XEMISSIG_SLT
 USE MODD_DST_SURF
 USE MODD_SLT_SURF
 USE MODE_DSLT_SURF
@@ -108,7 +116,7 @@ USE MODD_PACK_ISBA,   ONLY : XP_SSO_SLOPE, XP_Z0, XP_Z0REL, XP_Z0EFFIP,        &
                              XP_EPSO, XP_GAMM, XP_QDGAMM, XP_QDGMES, XP_T1GMES,&
                              XP_T2GMES, XP_AMAX, XP_QDAMAX, XP_T1AMAX,         &
                              XP_T2AMAX, XP_DG, XP_ROOTFRAC, XP_WFC, XP_WWILT,  &
-                             XP_W33, XP_WSAT, XP_BCOEF, XP_CONDSAT, XP_MPOTSAT,&
+                             XP_WSAT, XP_BCOEF, XP_CONDSAT, XP_MPOTSAT,        &
                              XP_HCAPSOIL, XP_CONDDRY, XP_CONDSLD,              &
                              XP_D_ICE, XP_KSAT_ICE, XP_SOILWGHT,               &
                              XP_MUF, XP_FSAT, XP_FF, XP_FFG, XP_FFV,           &
@@ -149,12 +157,13 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_Z0EFF, XP_Z0_WITH_SNOW, XP_Z0H_WITH_SNOW,   &
                                 XP_LE_ISBA, XP_LEI_ISBA, XP_GFLUX_ISBA,        &
                                 XP_HORT, XP_DRIP, XP_RRVEG, XP_IACAN,          &
                                 XP_GPP, XP_FAPAR, XP_FAPIR, XP_FAPAR_BS,       &
-                                XP_FAPIR_BS, XP_ICEFLUX, XP_RESP_AUTO,         &
-                                XP_RESP_ECO  
+                                XP_FAPIR_BS, XP_ICEFLUX, XP_IRRIG_FLUX,        &
+                                XP_RESP_AUTO, XP_RESP_ECO, XP_DWG, XP_DWGI,    &
+                                XP_DWR, XP_DSWE, XP_WATBUD  
 !                         
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
-USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,             &
+USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP, LCH_NO_FLUX,&
                                   NBEQ, NSV_CHSBEG, NSV_CHSEND,                   &
                                   NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
                                   NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
@@ -187,6 +196,7 @@ USE MODI_ISBA_FLOOD_PROPERTIES
 USE MODI_DIAG_CPL_ESM_ISBA
 USE MODI_HYDRO_GLACIER
 USE MODI_ISBA_ALBEDO
+USE MODI_CARBON_SPINUP
 USE MODI_PACK_ISBA_PATCH_n    
 USE MODI_PACK_ISBA_PATCH_GET_SIZE_n
 USE MODI_PACK_CH_ISBA_PATCH_n     
@@ -200,9 +210,13 @@ USE MODI_ABOR1_SFX
 USE MODI_AVERAGE_DIAG_EVAP_ISBA_n
 USE MODI_AVERAGE_DIAG_MISC_ISBA_n
 USE MODI_CH_BVOCEM_n
+USE MODI_SOILEMISNO_n
 USE MODI_CH_DEP_ISBA
 USE MODI_DSLT_DEP
 USE MODI_COUPLING_DST_n
+USE MODI_COUPLING_SURF_TOPD
+USE MODI_ISBA_BUDGET_INIT
+USE MODI_ISBA_BUDGET
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -211,8 +225,8 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
 INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
@@ -232,7 +246,8 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PQA       ! air humidity forcing            
 REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                           (kg/m3)
 REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
 !                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
-!                                             !
+!   
+ CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables!
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
@@ -256,7 +271,7 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                    
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
-REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2 positive toward the atmosphere (m/s*kg/kg)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2 positive toward the atmosphere (m/s*kg_CO2/kg_air)
 REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
 !
 REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
@@ -270,45 +285,45 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
-CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !
 !*      0.2    declarations of local variables
 !
 !* forcing variables
 !
-REAL, DIMENSION(SIZE(PTA))     :: ZWIND    ! lowest atmospheric level wind speed           (m/s)
-REAL, DIMENSION(SIZE(PTA))     :: ZDIR     ! wind direction                        (rad from N clockwise)
-REAL, DIMENSION(SIZE(PTA))     :: ZEXNA    ! Exner function at lowest atmospheric level    (-)
-REAL, DIMENSION(SIZE(PTA))     :: ZEXNS    ! Exner function at surface                     (-)
-REAL, DIMENSION(SIZE(PTA))     :: ZALFA    ! Wind direction                                (-)
-REAL, DIMENSION(SIZE(PTA))     :: ZQA      ! specific humidity                             (kg/kg)
-REAL, DIMENSION(SIZE(PTA))     :: ZCO2     ! CO2 concentration                             (kg/kg)
-REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_A_COEF ! specific humidity implicit
-REAL, DIMENSION(SIZE(PTA))     :: ZPEQ_B_COEF ! coefficients (hum. in kg/kg)
+REAL, DIMENSION(KI)     :: ZWIND    ! lowest atmospheric level wind speed           (m/s)
+REAL, DIMENSION(KI)     :: ZDIR     ! wind direction                        (rad from N clockwise)
+REAL, DIMENSION(KI)     :: ZEXNA    ! Exner function at lowest atmospheric level    (-)
+REAL, DIMENSION(KI)     :: ZEXNS    ! Exner function at surface                     (-)
+REAL, DIMENSION(KI)     :: ZALFA    ! Wind direction                                (-)
+REAL, DIMENSION(KI)     :: ZQA      ! specific humidity                             (kg/kg)
+REAL, DIMENSION(KI)     :: ZCO2     ! CO2 concentration                             (kg/kg)
+REAL, DIMENSION(KI)     :: ZPEQ_A_COEF ! specific humidity implicit
+REAL, DIMENSION(KI)     :: ZPEQ_B_COEF ! coefficients (hum. in kg/kg)
 ! Patch outputs:
 !
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZSFTH_TILE     ! surface heat flux (W/m2)
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZSFTQ_TILE     ! surface vapor flux (kg/m2/s)
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZSFCO2_TILE    ! surface CO2 flux positive toward the atmosphere (m/s*kg/kg)
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZSFU_TILE      ! zonal momentum flux
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZSFV_TILE      ! meridian momentum flux
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZTRAD_TILE     ! radiative surface temperature
-REAL, DIMENSION(SIZE(PTA),NPATCH) :: ZEMIS_TILE     ! emissivity
-REAL, DIMENSION(SIZE(PTA),SIZE(PSW_BANDS),NPATCH) :: ZDIR_ALB_TILE  ! direct albedo
-REAL, DIMENSION(SIZE(PTA),SIZE(PSW_BANDS),NPATCH) :: ZSCA_ALB_TILE  ! diffuse albedo
-REAL, DIMENSION(SIZE(PTA),SIZE(PSV,2),NPATCH) :: ZSFTS_TILE     ! scalar surface flux
+REAL, DIMENSION(KI,NPATCH) :: ZSFTH_TILE     ! surface heat flux (W/m2)
+REAL, DIMENSION(KI,NPATCH) :: ZSFTQ_TILE     ! surface vapor flux (kg/m2/s)
+REAL, DIMENSION(KI,NPATCH) :: ZSFCO2_TILE    ! surface CO2 flux positive toward the atmosphere (m/s*kg_CO2/kg_air)
+REAL, DIMENSION(KI,NPATCH) :: ZSFU_TILE      ! zonal momentum flux
+REAL, DIMENSION(KI,NPATCH) :: ZSFV_TILE      ! meridian momentum flux
+REAL, DIMENSION(KI,NPATCH) :: ZTRAD_TILE     ! radiative surface temperature
+REAL, DIMENSION(KI,NPATCH) :: ZEMIS_TILE     ! emissivity
+REAL, DIMENSION(KI,KSW,NPATCH) :: ZDIR_ALB_TILE  ! direct albedo
+REAL, DIMENSION(KI,KSW,NPATCH) :: ZSCA_ALB_TILE  ! diffuse albedo
+REAL, DIMENSION(KI,KSV,NPATCH) :: ZSFTS_TILE     ! scalar surface flux
 !
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_DRAIN     ! For the coupling with TRIP
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_RUNOFF    ! For the coupling with TRIP
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_EFLOOD    ! For the coupling with TRIP
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_PFLOOD    ! For the coupling with TRIP
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_IFLOOD    ! For the coupling with TRIP
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZCPL_ICEFLUX
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_DRAIN     ! For the coupling with TRIP
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_RUNOFF    ! For the coupling with TRIP
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_EFLOOD    ! For the coupling with TRIP
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_PFLOOD    ! For the coupling with TRIP
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_IFLOOD    ! For the coupling with TRIP
+REAL, DIMENSION(KI, NPATCH) :: ZCPL_ICEFLUX
 !
 ! for chemical computations
 !
-REAL, DIMENSION(SIZE(PTA), NPATCH) :: ZSW_FORBIO
+REAL, DIMENSION(KI, NPATCH) :: ZSW_FORBIO
 !
 REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
 REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
@@ -320,11 +335,13 @@ INTEGER :: INI_FLOOD
 INTEGER :: ISWB   ! number of spectral shortwave bands
 INTEGER :: JSWB   ! loop on number of spectral shortwave bands
 INTEGER :: JPATCH ! loop on patches
-INTEGER :: JSV, IDST, IMOMENT
+INTEGER :: JSV, IDST, IMOMENT, II
+INTEGER :: JLAYER, JMODE, JSV_IDX
 !
 ! logical units
 !
 INTEGER :: JJ
+LOGICAL :: LUPDATED              ! T if VEGETATION_UPDATE has reset fields
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! --------------------------------------------------------------------------------------
@@ -401,7 +418,7 @@ ENDDO
 !
 !* number of shortwave spectral bands
 !
-ISWB = SIZE(PSW_BANDS)
+ISWB = KSW
 !
 !* irrigation
 !
@@ -413,7 +430,7 @@ ENDIF
 !
 !* Actualization of the SGH variable (Fmu, Fsat)
 !
-CALL ISBA_SGH_UPDATE(CISBA,CRUNOFF,CRAIN,PRAIN,XMUF,XFSAT)
+ CALL ISBA_SGH_UPDATE(CISBA,CRUNOFF,CRAIN,PRAIN,XMUF,XFSAT)
 !
 !
 !* Actualization of deep soil characteristics
@@ -422,20 +439,29 @@ IF (LDEEPSOIL) THEN
    CALL DEEPSOIL_UPDATE(TTIME%TDATE%MONTH)
 ENDIF
 !
+!* Actualization of soil and wood carbon spinup
+!
+IF(LSPINUPCARBS.OR.LSPINUPCARBW)THEN
+  CALL CARBON_SPINUP(TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME,       &
+                     LSPINUPCARBS, LSPINUPCARBW, XSPINMAXS, XSPINMAXW,   &
+                     NNBYEARSPINS, NNBYEARSPINW, NNBYEARSOLD, CPHOTO,    &
+                     CRESPSL, NSPINS, NSPINW                             )
+ENDIF
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 TTIME%TIME = TTIME%TIME + PTSTEP
-CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
 !
 ! --------------------------------------------------------------------------------------
 !
 !*      2.     Physical evolution
 !
-CALL PACK_ISBA_PATCH_GET_SIZE_n
+ CALL PACK_ISBA_PATCH_GET_SIZE_n
 !
-CALL PACK_DIAG_PATCH_GET_SIZE_n
+ CALL PACK_DIAG_PATCH_GET_SIZE_n
 !
 ! --------------------------------------------------------------------------------------
 ! Patch Dependent Calculations
@@ -464,9 +490,10 @@ ENDIF
 ! Vegetation update (in case of non-interactive vegetation):
 ! --------------------------------------------------------------------------------------
 !
+LUPDATED=.FALSE.
 IF ((CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') .AND. LVEGUPD) THEN
-     CALL VEGETATION_UPDATE(PTSTEP,TTIME,XCOVER,                       &
-                         CISBA,LECOCLIMAP, CPHOTO, 'NAT',                &
+     CALL VEGETATION_UPDATE(PTSTEP,TTIME,XCOVER, LCOVER,                 &
+                         CISBA,LECOCLIMAP, CPHOTO, LAGRIP, 'NAT',        &
                          XLAI,XVEG,XZ0,                                  &
                          XALBNIR,XALBVIS,XALBUV,XEMIS,                   &
                          XRSMIN,XGAMMA,XWRMAX_CF,                        &
@@ -479,15 +506,33 @@ IF ((CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') .AND. LVEGUPD) THEN
                          CALBEDO, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,  &
                          XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,        &
                          XCE_NITRO, XCF_NITRO, XCNA_NITRO,               &
-                         TSEED, TREAP, XWATSUP, XIRRIG                   )  
+                         TSEED, TREAP, XWATSUP, XIRRIG, LUPDATED         )  
 END IF
+
+IF(LPERTSURF.AND.LUPDATED) THEN
+  ! random perturbation for ensembles:
+  ! reset these fields to their original values, as in compute_isba_parameters
+  XVEG(:,1) = XPERTVEG(:)
+  XLAI(:,1) = XPERTLAI(:)
+  XCV(:,1)  = XPERTCV(:)
+  ! reapply original perturbation patterns
+  WHERE(XALBNIR(:,1)/=XUNDEF)  XALBNIR(:,1) =XALBNIR(:,1) *( 1.+ XPERTALB(:) )
+  WHERE(XALBVIS(:,1)/=XUNDEF)  XALBVIS(:,1) =XALBVIS(:,1) *( 1.+ XPERTALB(:) )
+  WHERE(XALBUV(:,1)/=XUNDEF)   XALBUV(:,1)  =XALBUV(:,1)  *( 1.+ XPERTALB(:) )
+  WHERE(XZ0(:,1)/=XUNDEF)      XZ0(:,1)     =XZ0(:,1)     *( 1.+ XPERTZ0(:) )
+  WHERE(XZ0EFFIP(:,1)/=XUNDEF) XZ0EFFIP(:,1)=XZ0EFFIP(:,1)*( 1.+ XPERTZ0(:) )
+  WHERE(XZ0EFFIM(:,1)/=XUNDEF) XZ0EFFIM(:,1)=XZ0EFFIM(:,1)*( 1.+ XPERTZ0(:) )
+  WHERE(XZ0EFFJP(:,1)/=XUNDEF) XZ0EFFJP(:,1)=XZ0EFFJP(:,1)*( 1.+ XPERTZ0(:) )
+  WHERE(XZ0EFFJM(:,1)/=XUNDEF) XZ0EFFJM(:,1)=XZ0EFFJM(:,1)*( 1.+ XPERTZ0(:) )
+
+ENDIF
 !
 ! --------------------------------------------------------------------------------------
 ! Outputs for the atmospheric model or update the snow/flood fraction 
 ! --------------------------------------------------------------------------------------
 ! Grid box average fluxes/properties: Arguments and standard diagnostics
 !
-CALL AVERAGE_FLUX(XPATCH,                                             &
+ CALL AVERAGE_FLUX(XPATCH,                                             &
                   ZSFTH_TILE, ZSFTQ_TILE, ZSFTS_TILE, ZSFCO2_TILE,    &
                   ZSFU_TILE, ZSFV_TILE,                               &
                   PSFTH, PSFTQ, PSFTS, PSFCO2,                        &
@@ -495,11 +540,11 @@ CALL AVERAGE_FLUX(XPATCH,                                             &
 !
 ! Albedo, Emissivity and fraction at time t+1
 !
-CALL UPDATE_RAD_ISBA_n(LFLOOD, TSNOW%SCHEME, PZENITH2, PSW_BANDS,       &
+ CALL UPDATE_RAD_ISBA_n(LFLOOD, TSNOW%SCHEME, PZENITH2, PSW_BANDS,       &
                        XVEG, XLAI, XZ0, XALBNIR, XALBVIS, XALBUV, XEMIS,&
                        ZDIR_ALB_TILE,ZSCA_ALB_TILE,ZEMIS_TILE           )  
 !
-CALL AVERAGE_RAD(XPATCH,                                               &
+ CALL AVERAGE_RAD(XPATCH,                                               &
                  ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTRAD_TILE, &
                  PDIR_ALB,      PSCA_ALB,      XEMIS_NAT,  XTSRAD_NAT  )  
 !
@@ -508,15 +553,19 @@ PTRAD = XTSRAD_NAT
 !
 ! Any additional diagnostics (stored in MODD_DIAG_ISBA_n)
 !
-CALL AVERAGE_DIAG_ISBA_n(PUREF,PZREF)
+ CALL AVERAGE_DIAG_ISBA_n(PUREF,PZREF,PSFCO2)
 !
 ! Cumulated diagnostics (stored in MODD_DIAG_EVAP_ISBA_n)
 !
-CALL AVERAGE_DIAG_EVAP_ISBA_n
+ CALL AVERAGE_DIAG_EVAP_ISBA_n(PRAIN,PSNOW)
 !
 ! Miscellaneous diagnostics (stored in MODD_DIAG_MISC_ISBA_n)
 !
-CALL AVERAGE_DIAG_MISC_ISBA_n
+ CALL AVERAGE_DIAG_MISC_ISBA_n
+!
+!--------------------------------------------------------------------------------------
+!
+ CALL COUPLING_SURF_TOPD(HPROGRAM,NDIM_FULL)
 !
 ! --------------------------------------------------------------------------------------
 ! Snow/Flood fractions, albedo and emissivity update :
@@ -530,6 +579,11 @@ IF (NBEQ>0 .AND. LCH_BIO_FLUX) THEN
  CALL CH_BVOCEM_n(ZSW_FORBIO,PRHOA,PSFTS)
 ENDIF
 !
+!SOILNOX
+IF (LCH_NO_FLUX) THEN
+  CALL SOILEMISNO_n(PU,PV)
+ENDIF
+!
 !==========================================================================================
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_N',1,ZHOOK_HANDLE)
@@ -541,7 +595,7 @@ SUBROUTINE TREAT_PATCH(KSIZE,KMASK)
 IMPLICIT NONE
 !
 INTEGER, INTENT(IN)               :: KSIZE
-INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
+INTEGER, INTENT(IN), DIMENSION(KI) :: KMASK
 !
 REAL, DIMENSION(KSIZE) :: ZP_ZREF    ! height of T,q forcing                 (m)
 REAL, DIMENSION(KSIZE) :: ZP_UREF    ! height of wind forcing                (m)
@@ -552,7 +606,7 @@ REAL, DIMENSION(KSIZE) :: ZP_DIR     ! wind direction                        (ra
 REAL, DIMENSION(KSIZE) :: ZP_QA      ! air specific humidity forcing         (kg/kg)
 REAL, DIMENSION(KSIZE) :: ZP_TA      ! air temperature forcing               (K)
 REAL, DIMENSION(KSIZE) :: ZP_CO2     ! CO2 concentration in the air          (kg/kg)
-REAL, DIMENSION(KSIZE,SIZE(PSV,2)) :: ZP_SV      ! scalar concentration in the air       (kg/kg)
+REAL, DIMENSION(KSIZE,KSV) :: ZP_SV      ! scalar concentration in the air       (kg/kg)
 REAL, DIMENSION(KSIZE) :: ZP_ZENITH  ! zenithal angle        radian from the vertical)
 REAL, DIMENSION(KSIZE) :: ZP_PEW_A_COEF ! implicit coefficients
 REAL, DIMENSION(KSIZE) :: ZP_PEW_B_COEF ! needed if HCOUPLING='I'
@@ -570,8 +624,8 @@ REAL, DIMENSION(KSIZE) :: ZP_PA      ! pressure at forcing level             (Pa
 REAL, DIMENSION(KSIZE) :: ZP_ZS      ! atmospheric model orography           (m)
 REAL, DIMENSION(KSIZE) :: ZP_SFTQ    ! flux of water vapor <w'q'>            (kg.m-2.s-1)
 REAL, DIMENSION(KSIZE) :: ZP_SFTH    ! flux of temperature <w'T'>            (W/m2)
-REAL, DIMENSION(KSIZE,SIZE(PSV,2)) :: ZP_SFTS    ! flux of scalar      <w'sv'>           (mkg/kg/s)
-REAL, DIMENSION(KSIZE) :: ZP_SFCO2   ! flux of CO2 positive toward the atmosphere (m/s*kg/kg)
+REAL, DIMENSION(KSIZE,KSV) :: ZP_SFTS    ! flux of scalar      <w'sv'>           (mkg/kg/s)
+REAL, DIMENSION(KSIZE) :: ZP_SFCO2   ! flux of CO2 positive toward the atmosphere (m/s*kg_CO2/kg_air)
 REAL, DIMENSION(KSIZE) :: ZP_USTAR   ! friction velocity                     (m/s)
 REAL, DIMENSION(KSIZE) :: ZP_SFU     ! zonal momentum flux                   (pa)
 REAL, DIMENSION(KSIZE) :: ZP_SFV     ! meridian momentum flux                (pa)
@@ -599,11 +653,22 @@ REAL, DIMENSION(KSIZE) :: ZP_FFVNOS   !Floodplain fraction over vegetation witho
 !
 REAL, DIMENSION(KSIZE,NNBIOMASS) :: ZP_RESP_BIOMASS_INST         ! instantaneous biomass respiration (kgCO2/kgair m/s)
 !
-! Aggregated coeffs for evaporative flux calculations
+!*  Aggregated coeffs for evaporative flux calculations
 !
 REAL, DIMENSION(KSIZE) :: ZP_AC_AGG      ! aggregated aerodynamic resistance
 REAL, DIMENSION(KSIZE) :: ZP_HU_AGG      ! aggregated relative humidity
 !
+!*  ISBA water and energy budget
+!
+REAL, DIMENSION(KSIZE) :: ZP_WG_INI
+REAL, DIMENSION(KSIZE) :: ZP_WGI_INI
+REAL, DIMENSION(KSIZE) :: ZP_WR_INI
+REAL, DIMENSION(KSIZE) :: ZP_SWE_INI
+!
+! miscellaneous
+!
+REAL, DIMENSION(KSIZE)               :: ZP_DEEP_FLUX ! Flux at the bottom of the soil
+REAL, DIMENSION(KSIZE)               :: ZP_TDEEP_A   ! coefficient for implicitation of Tdeep
 INTEGER :: JJ, JI, JK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -678,7 +743,7 @@ ELSE
    ZP_ALFA(JJ)       = ZALFA       (JI)
   ENDDO
 !
-  DO JK=1,SIZE(PSV,2)
+  DO JK=1,KSV
 !cdir nodep
 !cdir unroll=8
     DO JJ=1,KSIZE
@@ -703,8 +768,9 @@ ENDIF
 !
 ! Pack ISBA input and prognostic variables (modd_isban) for each patch:
 !
-CALL PACK_ISBA_PATCH_n(KMASK,KSIZE,JPATCH)     
+ CALL PACK_ISBA_PATCH_n(KMASK,KSIZE,JPATCH)     
 !
+
 ! Pack chemistry input and prognostic variables (modd_ch_isban) for each patch:
 !
 IF (NBEQ>0) THEN
@@ -715,7 +781,7 @@ END IF
 !
 ! Allocate ISBA diagnostics for each patch:
 !
-CALL PACK_DIAG_PATCH_n(KSIZE,ISWB)     
+ CALL PACK_DIAG_PATCH_n(KSIZE,ISWB)     
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Cosine of the slope typically encoutered in the grid mesh (including subgrid orography)
@@ -731,12 +797,21 @@ IF(LNOSOF)ZP_SLOPE_COS(:) = 1.0
 ! (see update_frac_alb_emis_isban.f90) in order to close the energy budget
 ! between surfex and the atmosphere. This fact do not change the offline runs.
 !
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! No implicitation of Tdeep
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+ZP_TDEEP_A = 0.
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Flood properties 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 IF(LFLOOD)THEN
-  WHERE (XP_FFLOOD(:)==0.0) XP_Z0FLOOD(:) = XZ0SN
+  WHERE(XP_FFLOOD(:)==0.0) 
+    XP_Z0FLOOD(:) = XZ0SN
+    ZP_FFGNOS (:) = 0.0
+    ZP_FFVNOS (:) = 0.0
+  ENDWHERE
   INI_FLOOD =COUNT(XP_FFLOOD(:)>0.0)
   IF (INI_FLOOD>0) &
     CALL ISBA_FLOOD_PROPERTIES(INI_FLOOD,ZP_TA,ZP_EXNA,ZP_RHOA,XP_TG(:,1), &
@@ -749,13 +824,14 @@ ELSE
   ZP_FFVNOS  = 0.0
 ENDIF
 !
+
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Surface Roughness lengths (m):
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !* effective roughness
 !
-CALL Z0EFF(CROUGH, ZP_ALFA, ZP_ZREF, ZP_UREF, XP_Z0, XP_Z0REL, XP_PSN,   &
+ CALL Z0EFF(CROUGH, ZP_ALFA, ZP_ZREF, ZP_UREF, XP_Z0, XP_Z0REL, XP_PSN,   &
      XP_Z0EFFIP,XP_Z0EFFIM,XP_Z0EFFJP,XP_Z0EFFJM, XP_FF, XP_Z0FLOOD,     &
      XP_AOSIP,XP_AOSIM,XP_AOSJP,XP_AOSJM,                                &
      XP_HO2IP,XP_HO2IM,XP_HO2JP,XP_HO2JM,                                &
@@ -779,7 +855,7 @@ CALL Z0EFF(CROUGH, ZP_ALFA, ZP_ZREF, ZP_UREF, XP_Z0, XP_Z0REL, XP_PSN,   &
 !
 !* Snow-free surface albedo for each wavelength
 !
-CALL ISBA_ALBEDO(TSNOW%SCHEME, LTR_ML,                                   &
+ CALL ISBA_ALBEDO(TSNOW%SCHEME, LTR_ML,                                   &
                    ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS,ISWB,                 &
                    XP_ALBNIR, XP_ALBVIS, XP_ALBUV,                       &
                    XP_ALBNIR_VEG, XP_ALBVIS_VEG, XP_ALBUV_VEG,           &
@@ -790,12 +866,23 @@ CALL ISBA_ALBEDO(TSNOW%SCHEME, LTR_ML,                                   &
                    ZP_ALBNIR_TSOIL, ZP_ALBVIS_TSOIL                      )  
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Intialize computation of ISBA water and energy budget
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+ CALL ISBA_BUDGET_INIT(CISBA,TSNOW%SCHEME,            &
+                      XP_WG,XP_WGI,XP_WR,XP_SNOWSWE, &
+                      XP_DG, XP_DZG, ZP_WG_INI,      &
+                      ZP_WGI_INI, ZP_WR_INI,         &
+                      ZP_SWE_INI                     )
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Over Natural Land Surfaces:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL ISBA(CISBA, CPHOTO, LTR_ML, CRUNOFF, CKSAT, CSOM, CRAIN, CHORT, CC1DRY, CSCOND,      &
+ CALL ISBA(CISBA, CPHOTO, LTR_ML, CRUNOFF, CKSAT, CSOC, CRAIN, CHORT, CC1DRY, CSCOND,      &
           TSNOW%SCHEME, CSNOWRES, CCPSURF, CSOILFRZ, CDIFSFCOND, TTIME, LFLOOD, LTEMP_ARP,&
-          LGLACIER, PTSTEP, XCGMAX, ZP_ZREF, ZP_UREF, ZP_SLOPE_COS, ZP_TA, ZP_QA, ZP_EXNA,&
+          LGLACIER, PTSTEP, CIMPLICIT_WIND,                                               &
+          XCGMAX, ZP_ZREF, ZP_UREF, ZP_SLOPE_COS, ZP_TA, ZP_QA, ZP_EXNA,                  &
           ZP_RHOA, ZP_PS, ZP_EXNS, ZP_RAIN, ZP_SNOW, ZP_ZENITH, ZP_GLOBAL_SW, ZP_LW,      &
           ZP_WIND, ZP_PEW_A_COEF, ZP_PEW_B_COEF, ZP_PET_A_COEF, ZP_PEQ_A_COEF,            &
           ZP_PET_B_COEF, ZP_PEQ_B_COEF,  XP_RSMIN, XP_RGL, XP_GAMMA, XP_CV, XP_RUNOFFD,   &
@@ -803,12 +890,13 @@ CALL ISBA(CISBA, CPHOTO, LTR_ML, CRUNOFF, CKSAT, CSOM, CRAIN, CHORT, CC1DRY, CSC
           ZP_ALBNIR_TSOIL, ZP_ALBVIS_TSOIL, XP_SNOWFREE_ALB, XP_WRMAX_CF, XP_VEG, XP_LAI, &
           XP_EMIS, XP_Z0_WITH_SNOW, XP_Z0H_WITH_SNOW, XP_VEGTYPE_PATCH, XP_Z0EFF,         &
           XP_RUNOFFB, XP_CGSAT, XP_C1SAT, XP_C2REF, XP_C3, XP_C4B, XP_C4REF, XP_ACOEF,    &
-          XP_PCOEF, XP_TAUICE, XP_WDRAIN, XP_TDEEP, XP_GAMMAT, XP_PSN, XP_PSNG, XP_PSNV,  &
+          XP_PCOEF, XP_TAUICE, XP_WDRAIN, ZP_TDEEP_A, XP_TDEEP, XP_GAMMAT,                &
+          XP_PSN, XP_PSNG, XP_PSNV,                                                       &
           XP_PSNV_A, XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL, XP_IRRIG, XP_WATSUP,      &
           XP_THRESHOLD, XP_LIRRIGATE, XP_LIRRIDAY, LP_STRESS, XP_GC, XP_F2I, XP_DMAX,     &
           XP_AH, XP_BH, ZP_CO2, XP_GMES, XPOI, XP_FZERO, XP_EPSO, XP_GAMM, XP_QDGAMM,     &
           XP_QDGMES, XP_T1GMES, XP_T2GMES, XP_AMAX, XP_QDAMAX,  XP_T1AMAX, XP_T2AMAX,     &
-          XABC, XP_DG, XP_DZG, XP_DZDIF, NK_WG_LAYER, XP_ROOTFRAC, XP_WFC, XP_W33,        &
+          XABC, XP_DG, XP_DZG, XP_DZDIF, NK_WG_LAYER, XP_ROOTFRAC, XP_WFC,                &
           XP_WWILT, XP_WSAT, XP_BCOEF, XP_CONDSAT, XP_MPOTSAT, XP_HCAPSOIL, XP_CONDDRY,   &
           XP_CONDSLD, XP_D_ICE, XP_KSAT_ICE, XP_MUF, XP_FF, XP_FFG, XP_FFV, ZP_FFGNOS,    &
           ZP_FFVNOS, XP_FFROZEN, XP_ALBF, XP_EMISF, XP_FFLOOD, XP_PIFLOOD, XP_IFLOOD,     &
@@ -826,7 +914,7 @@ CALL ISBA(CISBA, CPHOTO, LTR_ML, CRUNOFF, CKSAT, CSOM, CRAIN, CHORT, CC1DRY, CSC
           XP_LER_ISBA, XP_LE_ISBA, XP_LEI_ISBA, XP_GFLUX_ISBA, XP_HORT, XP_DRIP, XP_RRVEG,&
           ZP_AC_AGG, ZP_HU_AGG, XP_FAPARC, XP_FAPIRC, XP_MUS, XP_LAI_EFFC, XP_AN,         &
           XP_ANDAY, ZP_RESP_BIOMASS_INST, XP_IACAN, XP_ANF, XP_GPP, XP_FAPAR, XP_FAPIR,   &
-          XP_FAPAR_BS, XP_FAPIR_BS                                                        )  
+          XP_FAPAR_BS, XP_FAPIR_BS, XP_IRRIG_FLUX, ZP_DEEP_FLUX                           )  
 !
 ZP_TRAD=XP_TSRAD
 !
@@ -836,9 +924,20 @@ ZP_TRAD=XP_TSRAD
 !
 IF(LGLACIER)THEN
 !           
-  CALL HYDRO_GLACIER(PTSTEP,XP_SRSFC,XP_SNOWRHO,XP_SNOWSWE,XP_ICE_STO,XP_ICEFLUX)
+  CALL HYDRO_GLACIER(PTSTEP,ZP_SNOW,XP_SNOWRHO,XP_SNOWSWE,XP_ICE_STO,XP_ICEFLUX)
 !     
 ENDIF
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Calculation of ISBA water and energy budget (and time tendencies of each reservoir)
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+ CALL ISBA_BUDGET(CISBA,TSNOW%SCHEME,LGLACIER,PTSTEP,          &
+                 XP_WG,XP_WGI,XP_WR,XP_SNOWSWE,XP_DG,XP_DZG,  & 
+                 ZP_WG_INI,ZP_WGI_INI,ZP_WR_INI,ZP_SWE_INI,   &
+                 ZP_RAIN,ZP_SNOW,XP_EVAP,XP_DRAIN,XP_RUNOFF,  &
+                 XP_IFLOOD,XP_PFLOOD,XP_ICEFLUX,XP_IRRIG_FLUX,&
+                 XP_DWG,XP_DWGI,XP_DWR,XP_DSWE,XP_WATBUD      )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Evolution of soil albedo, when depending on surface soil wetness:
@@ -862,8 +961,9 @@ END IF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT' .OR. CPHOTO=='NCB') THEN
-  CALL VEGETATION_EVOL(CPHOTO, CRESPSL, CALBEDO, LAGRIP, LTR_ML,                  &
-                       PTSTEP, KMONTH, KDAY, PTIME, XP_LAT, ZP_RHOA,              &
+  CALL VEGETATION_EVOL(CISBA, CPHOTO, CRESPSL, CALBEDO, LAGRIP, LTR_ML,           &
+                       PTSTEP, KMONTH, KDAY, NSPINW, PTIME, XP_LAT, ZP_RHOA,      &
+                       XP_DG, XP_DZG, NK_WG_LAYER,                                &                       
                        XP_TG, XP_ALBNIR_VEG, XP_ALBVIS_VEG, XP_ALBUV_VEG,         &
                        XP_ALBNIR_SOIL, XP_ALBVIS_SOIL, XP_ALBUV_SOIL,             &
                        XP_VEGTYPE_PATCH, XP_SEFOLD, XP_ANMAX, XP_H_TREE, XP_BSLAI,&
@@ -882,11 +982,14 @@ END IF
 ! Diagnostic of respiration carbon fluxes and soil carbon evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-ZP_SFCO2(:)=0.
+ZP_SFCO2    (:)=0.
+XP_RESP_ECO (:)=0.
+XP_RESP_AUTO(:)=0.
 !
-IF (CPHOTO/='NON' .AND. CRESPSL/='NON') THEN
-  CALL CARBON_EVOL(CRESPSL, CPHOTO, PTSTEP,                                  &
+IF ( CPHOTO/='NON' .AND. CRESPSL/='NON' .AND. ANY(XP_LAI(:)/=XUNDEF) ) THEN
+  CALL CARBON_EVOL(CISBA, CRESPSL, CPHOTO, PTSTEP, NSPINS,                   &
                    ZP_RHOA, XP_TG, XP_WG, XP_WFC, XP_WWILT, XP_WSAT, XP_SAND,&
+                   XP_DG, XP_DZG, NK_WG_LAYER,                               &                   
                    XP_RE25, XP_LAI, ZP_RESP_BIOMASS_INST, XP_TURNOVER,       &
                    XP_LITTER, XP_LIGNIN_STRUC , XP_SOILCARB,                 &
                    XP_RESP_AUTO, XP_RESP_ECO                                 )  
@@ -899,7 +1002,7 @@ END IF
 ! Reset effecitve roughness lentgh to its nominal value when snow has just disappeared
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL SUBSCALE_Z0EFF(XP_AOSIP,XP_AOSIM,XP_AOSJP,XP_AOSJM,            &
+ CALL SUBSCALE_Z0EFF(XP_AOSIP,XP_AOSIM,XP_AOSJP,XP_AOSJM,            &
                     XP_HO2IP,XP_HO2IM,XP_HO2JP,XP_HO2JM,XP_Z0,      &
                     XP_Z0EFFIP,XP_Z0EFFIM,XP_Z0EFFJP,XP_Z0EFFJM,    &
                     OMASK=(XP_SNOWSWE(:,1)==0. .AND. XP_PSN(:)>0.)  )   
@@ -988,7 +1091,32 @@ IF(NDSTEQ>0)THEN
             XP_Z0H_WITH_SNOW,            &!I [frc] Z0 (heat) with snow
             ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND)  &!O [kg/m2/sec] flux of dust            
             )  
+!
+   IF (NSV_AEREND > 0)  THEN ! case of dust/ anthropogenic aerosols coupling
+     DO JMODE=1,NDSTMDE
 
+      !Make index which is 0 for first mode, 3 for second, 6 for third etc
+       IF (LVARSIG_DST) THEN
+         JSV_IDX = (JMODE-1)*3
+       ELSE IF (LRGFIX_DST) THEN
+         JSV_IDX = JMODE-2
+       ELSE
+         JSV_IDX = (JMODE-1)*2
+       END IF
+
+       DO JSV=1, size(HSV)
+         IF ((TRIM(HSV(JSV)) == "@DSTI").AND.(JMODE==3)) THEN 
+           ! add dust flux and conversion kg/m2/s into molec.m2/s
+           ZP_SFTS(:,JSV) = ZP_SFTS(:,JSV) + ZP_SFTS(:,NSV_DSTBEG-1+JSV_IDX+2)*XAVOGADRO/XMOLARWEIGHT_DST
+         END IF
+         IF ( (TRIM(HSV(JSV)) == "@DSTJ").AND.(JMODE==2)) THEN 
+           ! add dust flux and conversion kg/m2/sec into molec.m2/s
+           ZP_SFTS(:,JSV) = ZP_SFTS(:,JSV) + ZP_SFTS(:,NSV_DSTBEG-1+JSV_IDX+2)*XAVOGADRO/XMOLARWEIGHT_DST
+         END IF
+       END DO
+     END DO
+
+    END IF
 !Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
   CALL DSLT_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND), ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND), &
                 ZP_USTAR, XP_RESA, ZP_TA, ZP_RHOA, XEMISSIG_DST, XEMISRADIUS_DST, &
@@ -1037,7 +1165,7 @@ ENDIF !Check on CSLTYN
 ! Inline diagnostics
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL DIAG_INLINE_ISBA_n(ZP_TA, ZP_TRAD, ZP_QA, ZP_PA, ZP_PS, ZP_RHOA, ZP_U, ZP_V,      &
+ CALL DIAG_INLINE_ISBA_n(ZP_TA, ZP_TRAD, ZP_QA, ZP_PA, ZP_PS, ZP_RHOA, ZP_U, ZP_V,      &
                           ZP_ZREF, ZP_UREF,                                            &
                           XP_CD, XP_CDN, XP_CH, XP_RI, XP_HU, XP_Z0_WITH_SNOW,         &
                           XP_Z0H_WITH_SNOW, XP_Z0EFF,                                  &
@@ -1049,23 +1177,24 @@ CALL DIAG_INLINE_ISBA_n(ZP_TA, ZP_TRAD, ZP_QA, ZP_PA, ZP_PS, ZP_RHOA, ZP_U, ZP_V
 ! Isba offline diagnostics for each patch
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL DIAG_EVAP_ISBA_n(PTSTEP,KMASK,KSIZE,JPATCH)
+ CALL DIAG_EVAP_ISBA_n(CPHOTO,PTSTEP,KMASK,KSIZE,JPATCH,ZP_RHOA)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Isba offline diagnostics for miscellaneous terms over each patch
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-CALL DIAG_MISC_ISBA_n(PTSTEP, CPHOTO, TSNOW%SCHEME, LAGRIP, LTR_ML, PTIME,    &
-                      KSIZE, JPATCH, KMASK, ZP_RHOA, XP_THRESHOLD,            &
+ CALL DIAG_MISC_ISBA_n(PTSTEP, CISBA, CPHOTO, TSNOW%SCHEME, LAGRIP, LTR_ML,    &
+                      PTIME, KSIZE, JPATCH, KMASK, XP_THRESHOLD,              &
                       XP_PSN, XP_PSNG, XP_PSNV, XP_FF, XP_FFG, XP_FFV,        &
                       XP_WG, XP_WGI, XP_WFC, XP_WWILT, XP_SNOWSWE, XP_SNOWRHO,&
-                      XP_FAPARC, XP_FAPIRC, XP_LAI_EFFC, XP_MUS, XP_FSAT       )                  
+                      XP_FAPARC, XP_FAPIRC, XP_LAI_EFFC, XP_MUS, XP_FSAT,     &
+                      XP_DG, XP_TG       )                  
 !
 ! Unpack ISBA diagnostics (modd_diag_isban) for each patch:ISIZE_MAX = MAXVAL(NSIZE_NATURE_P)
 
 !  (MUST be done BEFORE UNPACK_ISBA_PATCH, because of XP_LE)
 !
-CALL UNPACK_DIAG_PATCH_n(KMASK,KSIZE,NPATCH,JPATCH, &
+ CALL UNPACK_DIAG_PATCH_n(KMASK,KSIZE,NPATCH,JPATCH, &
                            ZCPL_DRAIN,ZCPL_RUNOFF,ZCPL_EFLOOD,ZCPL_PFLOOD,           &
                            ZCPL_IFLOOD, ZCPL_ICEFLUX)  
 !
@@ -1079,7 +1208,7 @@ END IF
 !
 ! Unpack ISBA variables (modd_isban) for each patch:
 !
-CALL UNPACK_ISBA_PATCH_n(KMASK,KSIZE,JPATCH)
+ CALL UNPACK_ISBA_PATCH_n(KMASK,KSIZE,JPATCH)
 !
 !----------------------------------------------------------------------
 !

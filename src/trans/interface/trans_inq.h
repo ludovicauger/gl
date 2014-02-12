@@ -1,12 +1,14 @@
+INTERFACE
 SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
                     &KGPTOT,KGPTOTG,KGPTOTMX,KGPTOTL,&
                     &KMYMS,KASM0,KUMPP,KPOSSP,KPTRMS,KALLMS,KDIM0G,&
                     &KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
                     &KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,KSTA,KONL,&
-                    &KULTPP,KPTRLS,&
+                    &KULTPP,KPTRLS,KNMENG,&
                     &KPRTRW,KMYSETW,KMYSETV,KMY_REGION_NS,KMY_REGION_EW,&
                     &LDSPLITLAT,&
-                    &PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS)
+                    &KSMAX,PLAPIN,KNVALUE,KDEF_RESOL,LDLAM,&
+                    &PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS,KDGLU)
 
 !**** *TRANS_INQ* - Extract information from the transform package
 
@@ -22,6 +24,10 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KRESOL   - resolution tag for which info is required ,default is the
 !                first defined resulution (input)
 
+!                   MULTI-TRANSFORMS MANAGEMENT
+!     KDEF_RESOL - number or resolutions defined
+!     LDLAM      - .T. if the corresponding resolution is LAM, .F. if it is global
+
 !                   SPECTRAL SPACE
 !     KSPEC    - number of complex spectral coefficients on this PE
 !     KSPEC2   - 2*KSPEC 
@@ -31,7 +37,7 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KGPTOT   - Total number of grid columns on this PE
 !     KGPTOTG  - Total number of grid columns on the Globe
 !     KGPTOTMX - Maximum number of grid columns on any of the PEs
-!     KGPTOTL  - Number of grid columns one each PE (dimension NPRGPNS:NPRGPEW)
+!     KGPTOTL  - Number of grid columns one each PE (dimension N_REGIONS_NS:N_REGIONS_EW)
 !     KMYMS    - This PEs spectral zonal wavenumbers
 !     KASM0    - Address in a spectral array of (m, n=m)
 !     KUMPP    - No. of wave numbers each wave set is responsible for
@@ -40,6 +46,8 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KALLMS   - Wave numbers for all wave-set concatenated together 
 !                to give all wave numbers in wave-set order
 !     KDIM0G   - Defines partitioning of global spectral fields among PEs
+!     KSMAX    - spectral truncation
+!     KNVALUE  - n value for each KSPEC2 spectral coeffient
 
 !                 GRIDPOINT SPACE                  
 !     KFRSTLAT    - First latitude of each a-set in grid-point space
@@ -60,7 +68,7 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !                   nptrfloff=nptrfrstlat(myseta) on this processors a-set.
 !                   Each split latitude has two entries in nsta(,:) which 
 !                   necessitates the rather complex addressing of nsta(,:)
-!                   and the overdimensioning of nsta by nprgpns.
+!                   and the overdimensioning of nsta by N_REGIONS_NS.
 !     KONL        - Number of grid columns for the latitudes on a processor.
 !                   Similar to nsta() in data structure.
 !     LDSPLITLAT  - TRUE if latitude is split in grid point space over 
@@ -71,6 +79,7 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !                the FFT's.
 !     KPTRLS   - pointer to first global latitude of each a-set for which
 !                it performs the Fourier calculations
+!     KNMENG   - associated (with NLOENG) cut-off zonal wavenumber
 
 !                 LEGENDRE
 !     PMU      - sin(Gaussian latitudes)
@@ -79,6 +88,8 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KLEI3    - First dimension of Legendre polynomials
 !     KSPOLEGL - Second dimension of Legendre polynomials
 !     KPMS     - Adress for legendre polynomial for given M (NSMAX)
+!     PLAPIN   - Eigen-values of the inverse Laplace operator
+!     KDGLU    - Number of active points in an hemisphere for a given wavenumber "m"
 
 !     Method.
 !     -------
@@ -94,6 +105,7 @@ SUBROUTINE TRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     --------------
 !        Original : 00-03-03
 !        M. Hortal : 2001-03-05 Dimensions of the Legendre polynomials
+!        R. El Khatib 08-Aug-2012 KSMAX,PLAPIN,KNVALUE,LDLAM,KDEF_RESOL
 
 !     ------------------------------------------------------------------
 
@@ -139,6 +151,7 @@ LOGICAL   ,OPTIONAL, INTENT(OUT) :: LDSPLITLAT(:)
 
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KULTPP(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KPTRLS(:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KNMENG(:)
 
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PMU(:)
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PGW(:)
@@ -146,7 +159,13 @@ REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PRPNM(:,:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KLEI3
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KSPOLEGL
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KPMS(0:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KDGLU(0:)
+REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PLAPIN(-1:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KSMAX
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KNVALUE(:)
 
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KDEF_RESOL
+LOGICAL           ,OPTIONAL,INTENT(OUT)   :: LDLAM
 
 END SUBROUTINE TRANS_INQ
 
@@ -155,3 +174,4 @@ END SUBROUTINE TRANS_INQ
 
 
 
+END INTERFACE

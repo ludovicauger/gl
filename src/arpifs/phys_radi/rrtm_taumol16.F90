@@ -13,15 +13,16 @@ SUBROUTINE RRTM_TAUMOL16 (KIDIA,KFDIA,KLEV,P_TAU,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      NEC           25-Oct-2007 Optimisations
+!      JJMorcrette 20110613 flexible number of g-points
 ! ---------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,NGS15
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARRRTM  , ONLY : JPBAND
+USE YOERRTM  , ONLY : JPGPT, NGS15, NG16
 USE YOERRTWN , ONLY : NSPA   
-USE YOERRTA16, ONLY : ABSA   ,FRACREFA,SELFREF,STRRAT
-USE YOMDIM , ONLY : NFLEVG
+USE YOERRTA16, ONLY : ABSA, FRACREFA, SELFREF, STRRAT
+USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
 
@@ -83,10 +84,11 @@ DO JLAY = 1, KLEV
       IND0 = ((K_JP(JLON,JLAY)-1)*5+(K_JT(JLON,JLAY)-1))*NSPA(16) + JS
       IND1 = (K_JP(JLON,JLAY)*5+(K_JT1(JLON,JLAY)-1))*NSPA(16) + JS
       INDS = K_INDSELF(JLON,JLAY)
-!         DO IG = 1, NG16
-!-- DS_990714
-      IG=1
-      P_TAU(JLON,NGS15+IG,JLAY) = Z_SPECCOMB *&
+      DO IG = 1, NG16
+!- - DS_990714
+!-- jjm20110728 re-establishing the loop instead of specified IG to allow a flexible number of NG16
+!      IG=1
+        P_TAU(JLON,NGS15+IG,JLAY) = Z_SPECCOMB *&
    !     &((1. - Z_FS)*(P_FAC00(JLON,JLAY) * ABSA(IND0   ,IG) +
    !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+ 9,IG) +
    !     &            P_FAC01(JLON,JLAY) * ABSA(IND1   ,IG) + 
@@ -95,62 +97,65 @@ DO JLAY = 1, KLEV
    !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+10,IG) +
    !     &            P_FAC00(JLON,JLAY) * ABSA(IND0+ 1,IG) +
    !     &            P_FAC11(JLON,JLAY) * ABSA(IND1+10,IG))) +
-       & (Z_FAC000 * ABSA(IND0   ,IG) +&
-       & Z_FAC100 * ABSA(IND0+ 1,IG) +&
-       & Z_FAC010 * ABSA(IND0+ 9,IG) +&
-       & Z_FAC110 * ABSA(IND0+10,IG) +&
-       & Z_FAC001 * ABSA(IND1   ,IG) +&
-       & Z_FAC101 * ABSA(IND1+ 1,IG) +&
-       & Z_FAC011 * ABSA(IND1+ 9,IG) +&
-       & Z_FAC111 * ABSA(IND1+10,IG))+&
-       & P_COLH2O(JLON,JLAY) * &
-       & P_SELFFAC(JLON,JLAY) * (SELFREF(INDS,IG) + &
-       & P_SELFFRAC(JLON,JLAY) *&
-       & (SELFREF(INDS+1,IG) - SELFREF(INDS,IG)))&
-       & + P_TAUAERL(JLON,JLAY,16)  
-      PFRAC(JLON,NGS15+IG,JLAY) = FRACREFA(IG,JS) + Z_FS *&
-       & (FRACREFA(IG,JS+1) - FRACREFA(IG,JS))  
-      IG=2
-      P_TAU(JLON,NGS15+IG,JLAY) = Z_SPECCOMB *&
-   !     &((1. - Z_FS)*(P_FAC00(JLON,JLAY) * ABSA(IND0   ,IG) +
-   !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+ 9,IG) +
-   !     &            P_FAC01(JLON,JLAY) * ABSA(IND1   ,IG) +
-   !     &            P_FAC11(JLON,JLAY) * ABSA(IND1+ 9,IG))+
-   !     &    Z_FS * (  P_FAC01(JLON,JLAY) * ABSA(IND1+ 1,IG) +
-   !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+10,IG) +
-   !     &            P_FAC00(JLON,JLAY) * ABSA(IND0+ 1,IG) +
-   !     &            P_FAC11(JLON,JLAY) * ABSA(IND1+10,IG))) +
-       & (Z_FAC000 * ABSA(IND0   ,IG) +&
-       & Z_FAC100 * ABSA(IND0+ 1,IG) +&
-       & Z_FAC010 * ABSA(IND0+ 9,IG) +&
-       & Z_FAC110 * ABSA(IND0+10,IG) +&
-       & Z_FAC001 * ABSA(IND1   ,IG) +&
-       & Z_FAC101 * ABSA(IND1+ 1,IG) +&
-       & Z_FAC011 * ABSA(IND1+ 9,IG) +&
-       & Z_FAC111 * ABSA(IND1+10,IG))+&
-       & P_COLH2O(JLON,JLAY) *&
-       & P_SELFFAC(JLON,JLAY) * (SELFREF(INDS,IG) +&
-       & P_SELFFRAC(JLON,JLAY) *&
-       & (SELFREF(INDS+1,IG) - SELFREF(INDS,IG)))&
-       & + P_TAUAERL(JLON,JLAY,16)  
-      PFRAC(JLON,NGS15+IG,JLAY) = FRACREFA(IG,JS) + Z_FS *&
-       & (FRACREFA(IG,JS+1) - FRACREFA(IG,JS))  
+         & (Z_FAC000 * ABSA(IND0   ,IG) +&
+         & Z_FAC100 * ABSA(IND0+ 1,IG) +&
+         & Z_FAC010 * ABSA(IND0+ 9,IG) +&
+         & Z_FAC110 * ABSA(IND0+10,IG) +&
+         & Z_FAC001 * ABSA(IND1   ,IG) +&
+         & Z_FAC101 * ABSA(IND1+ 1,IG) +&
+         & Z_FAC011 * ABSA(IND1+ 9,IG) +&
+         & Z_FAC111 * ABSA(IND1+10,IG))+&
+         & P_COLH2O(JLON,JLAY) * &
+         & P_SELFFAC(JLON,JLAY) * (SELFREF(INDS,IG) + &
+         & P_SELFFRAC(JLON,JLAY) *&
+         & (SELFREF(INDS+1,IG) - SELFREF(INDS,IG)))&
+         & + P_TAUAERL(JLON,JLAY,16)  
+        PFRAC(JLON,NGS15+IG,JLAY) = FRACREFA(IG,JS) + Z_FS *&
+         & (FRACREFA(IG,JS+1) - FRACREFA(IG,JS))  
+!      IG=2
+!      P_TAU(JLON,NGS15+IG,JLAY) = Z_SPECCOMB *&
+!   !     &((1. - Z_FS)*(P_FAC00(JLON,JLAY) * ABSA(IND0   ,IG) +
+!   !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+ 9,IG) +
+!   !     &            P_FAC01(JLON,JLAY) * ABSA(IND1   ,IG) +
+!   !     &            P_FAC11(JLON,JLAY) * ABSA(IND1+ 9,IG))+
+!   !     &    Z_FS * (  P_FAC01(JLON,JLAY) * ABSA(IND1+ 1,IG) +
+!   !     &            P_FAC10(JLON,JLAY) * ABSA(IND0+10,IG) +
+!   !     &            P_FAC00(JLON,JLAY) * ABSA(IND0+ 1,IG) +
+!   !     &            P_FAC11(JLON,JLAY) * ABSA(IND1+10,IG))) +
+!       & (Z_FAC000 * ABSA(IND0   ,IG) +&
+!       & Z_FAC100 * ABSA(IND0+ 1,IG) +&
+!       & Z_FAC010 * ABSA(IND0+ 9,IG) +&
+!       & Z_FAC110 * ABSA(IND0+10,IG) +&
+!       & Z_FAC001 * ABSA(IND1   ,IG) +&
+!       & Z_FAC101 * ABSA(IND1+ 1,IG) +&
+!       & Z_FAC011 * ABSA(IND1+ 9,IG) +&
+!       & Z_FAC111 * ABSA(IND1+10,IG))+&
+!       & P_COLH2O(JLON,JLAY) *&
+!       & P_SELFFAC(JLON,JLAY) * (SELFREF(INDS,IG) +&
+!       & P_SELFFRAC(JLON,JLAY) *&
+!       & (SELFREF(INDS+1,IG) - SELFREF(INDS,IG)))&
+!       & + P_TAUAERL(JLON,JLAY,16)  
+!      PFRAC(JLON,NGS15+IG,JLAY) = FRACREFA(IG,JS) + Z_FS *&
+!       & (FRACREFA(IG,JS+1) - FRACREFA(IG,JS))  
 
-!         END DO
+        ENDDO
+!-- jjm20110728
 !-- DS_990714
     ENDIF
 
     IF (JLAY > K_LAYTROP(JLON)) THEN
-!         DO IG = 1, NG16
+      DO IG = 1, NG16
 !-- DS_990714
-      IG=1
-      P_TAU(JLON,NGS15+IG,JLAY) = P_TAUAERL(JLON,JLAY,16)
-      PFRAC(JLON,NGS15+IG,JLAY) = 0.0_JPRB
-      IG=2
-      P_TAU(JLON,NGS15+IG,JLAY) = P_TAUAERL(JLON,JLAY,16)
-      PFRAC(JLON,NGS15+IG,JLAY) = 0.0_JPRB
+!-- jjm20110728 re-establishing the loop instead of specified IG to allow a flexible number of NG16
+!      IG=1
+        P_TAU(JLON,NGS15+IG,JLAY) = P_TAUAERL(JLON,JLAY,16)
+        PFRAC(JLON,NGS15+IG,JLAY) = 0.0_JPRB
+!      IG=2
+!      P_TAU(JLON,NGS15+IG,JLAY) = P_TAUAERL(JLON,JLAY,16)
+!      PFRAC(JLON,NGS15+IG,JLAY) = 0.0_JPRB
+!-- jjm20110728
 !-- DS_990714
-!         END DO
+      ENDDO
     ENDIF
   ENDDO
 ENDDO

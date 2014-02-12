@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     17-Feb-2005              #
-#    last change: 13-Jan-2010              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -18,9 +18,13 @@ include ../support/Objects.txt
 # this defines the DEP_DATASTRUCTURES and OBJECTS_DATASTRUCTURES variables
 include ../DataStructures/Objects.txt
 
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
+
 # include a little file defining which xml objects to use
 # this defines the DEP_XML and OBJECTS_XML variables
-# this file also defines the library switches: XML_LIBS_DIR and XML_LIBS
+# this file also defines the library switches: LIBS_DIR and LIBS
 include ../xml_module/Objects.txt
 
 # define dependency on the DirectBinaryIO module
@@ -66,14 +70,14 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # link the second executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
                 $(EXECUTABLE2).o $(OBJECTS2) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)

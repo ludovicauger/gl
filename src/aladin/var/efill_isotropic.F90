@@ -1,4 +1,4 @@
-SUBROUTINE EFILL_ISOTROPIC(KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSPACE)
+SUBROUTINE EFILL_ISOTROPIC(KVALUE,KMVALUE,KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSPACE)
 
 !**** *EFILL_ISOTROPIC*  - Fill isotropically a 2D array with the information
 !                          provided by a 1D vector
@@ -60,16 +60,17 @@ SUBROUTINE EFILL_ISOTROPIC(KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSPACE)
 !     --------------
 !        Original : 03-01-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,NDLON    ,NSMAX    ,NMSMAX
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,&
- & NONL     ,MYLATS   ,NPTRFLOFF,MYSETN   ,NPTRSV   ,NSPEC2V  
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : MVALUE
+USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,NDLON    ,NSMAX    ,NMSMAX   ,NSPEC2G
+USE YOMMP    , ONLY : NSTA     ,&
+ & NONL     ,MYLATS   ,NPTRFLOFF,NPTRSV  ,NSPEC2V  
+USE YOMMP0   , ONLY : MYSETB   ,MYSETN
 
 !     ------------------------------------------------------------------
 
@@ -84,8 +85,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P2DL(KFLEV,KSPEC)
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDSPACE 
 
 !     ------------------------------------------------------------------
-
-REAL(KIND=JPRB), ALLOCATABLE :: ZTAB(:,:), ZTABISO(:,:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(NMSMAX)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMVALUE(NSPEC2G)
+REAL(KIND=JPRB), ALLOCATABLE     :: ZTAB(:,:), ZTABISO(:,:)
 
 REAL(KIND=JPRB) :: ZKSTAR, ZR
 
@@ -97,7 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EFILL_ISOTROPIC',0,ZHOOK_HANDLE)
@@ -141,8 +143,8 @@ IF (CDSPACE == 'SP' .OR. CDSPACE == 'SF') THEN
       INCR = 1
     ENDIF
     DO JSP=1,NSPEC2V,INCR
-      IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-      IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
+      IN=KVALUE(JSP+NPTRSV(MYSETN)-1)
+      IM=KMVALUE(JSP+NPTRSV(MYSETN)-1)
       P2DL(JLEV,JSP)=ZTAB(IM,IN)
     ENDDO
     DEALLOCATE(ZTAB)

@@ -1,67 +1,67 @@
 !     ######spl
-      SUBROUTINE rtlink(nz,z,
-     $     iw, ag, zen, 
-     $     dsdh, nid,
-     $     dtrl, 
-     $     dto3, 
-     $     dto2, 
-     $     dtso2, 
-     $     dtno2, 
-     $     dtcld, omcld, gcld,
-     $     dtaer,omaer,gaer,
-     $     edir, edn, eup, fdir, fdn, fup)
+      SUBROUTINE rtlink(nz,z,                                           &
+     &     iw, ag, zen,                                                 &
+     &     dsdh, nid,                                                   &
+     &     dtrl,                                                        &
+     &     dto3,                                                        &
+     &     dto2,                                                        &
+     &     dtso2,                                                       &
+     &     dtno2,                                                       &
+     &     dtcld, omcld, gcld,                                          &
+     &     dtaer,omaer,gaer,                                            &
+     &     edir, edn, eup, fdir, fdn, fup)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IMPLICIT NONE
 
-C_________________________________________________
-Cks:   INCLUDE 'params' has been inserted here
-C_________________________________________________
-C BROADLY USED PARAMETERS:
-C_________________________________________________
-C i/o file unit numbers
-      INTEGER kout, kin 
-C output
+!_________________________________________________
+!ks:   INCLUDE 'params' has been inserted here
+!_________________________________________________
+! BROADLY USED PARAMETERS:
+!_________________________________________________
+! i/o file unit numbers
+      INTEGER kout, kin
+! output
       PARAMETER(kout=6)
-C input
+! input
       PARAMETER(kin=78)
-C_________________________________________________
-C altitude, wavelength grids
+!_________________________________________________
+! altitude, wavelength grids
       INTEGER kz, kw
-C altitude
+! altitude
       PARAMETER(kz=151)
-C wavelength
+! wavelength
       PARAMETER(kw=150)
-C_________________________________________________
-C number of weighting functions
+!_________________________________________________
+! number of weighting functions
       INTEGER ks, kj
-C  wavelength dependent
+!  wavelength dependent
       PARAMETER(ks=40)
-C  wavelength and altitude dependent
+!  wavelength and altitude dependent
       PARAMETER(kj=50)
 
-C delta for adding points at beginning or end of data grids
+! delta for adding points at beginning or end of data grids
       REAL deltax
       PARAMETER (deltax = 1.E-4)
 
-C some constants...
+! some constants...
 
-C pi:
+! pi:
       REAL pi
       PARAMETER(pi=3.1415926535898)
 
-C radius of the earth:
+! radius of the earth:
       REAL radius
       PARAMETER(radius=6.371E+3)
 
-C largest number of the machine:
+! largest number of the machine:
       REAL largest
       PARAMETER(largest=1.E+36)
-C_________________________________________________
+!_________________________________________________
 
-C input:
+! input:
 
       INTEGER nz, iw
       REAL z(kz)
@@ -75,15 +75,15 @@ C input:
       INTEGER nid(0:kz)
 
 
-C output
+! output
       REAL edir(kz), edn(kz), eup(kz)
       REAL fdir(kz), fdn(kz), fup(kz)
 
-C more program constants:
+! more program constants:
       REAL dr
       PARAMETER (dr = pi/180.)
 
-C local:
+! local:
       REAL dt(kz), om(kz), g(kz)
       REAL ediri(kz), edni(kz), eupi(kz)
       REAL fdiri(kz), fdni(kz), fupi(kz)
@@ -92,9 +92,9 @@ C local:
       LOGICAL delta
 
       DATA delta /.true./
-C_______________________________________________________________________
+!_______________________________________________________________________
 
-C initialize:
+! initialize:
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('RTLINK',0,ZHOOK_HANDLE)
@@ -107,8 +107,8 @@ C initialize:
          edn(i) = 0.
  5    CONTINUE
 
-C  set here any coefficients specific to rt scheme, 
-C ----
+!  set here any coefficients specific to rt scheme,
+! ----
 
       DO 10, i = 1, nz - 1
 
@@ -119,13 +119,13 @@ C ----
          daaer = dtaer(i,iw)*(1.-omaer(i,iw))
 
          dtsct = dtrl(i,iw) + dscld + dsaer
-         dtabs = dto3(i,iw) + dto2(i,iw) + dtso2(i,iw) + 
-     >           dtno2(i,iw) + dacld + daaer
+         dtabs = dto3(i,iw) + dto2(i,iw) + dtso2(i,iw) +                &
+     &           dtno2(i,iw) + dacld + daaer
 
-         dtabs = AMAX1(dtabs,1./largest)
-         dtsct = AMAX1(dtsct,1./largest)
+         dtabs = MAX(dtabs,1./largest)
+         dtsct = MAX(dtsct,1./largest)
 
-C invert z-coordinate:
+! invert z-coordinate:
 
          ii = nz - i
          dt(ii) = dtsct + dtabs
@@ -135,13 +135,13 @@ C invert z-coordinate:
 
    10 CONTINUE
 
-C  call rt routine:
+!  call rt routine:
 
-      CALL ps2str(nz,zen,ag,dt,om,g,
-     $         dsdh, nid, delta,
-     $         fdiri, fupi, fdni, ediri, eupi, edni)
+      CALL ps2str(nz,zen,ag,dt,om,g,                                    &
+     &         dsdh, nid, delta,                                        &
+     &         fdiri, fupi, fdni, ediri, eupi, edni)
 
-C put on upright z-coordinate
+! put on upright z-coordinate
 
       DO 20, i = 1, nz
          ii = nz - i + 1
@@ -152,8 +152,8 @@ C put on upright z-coordinate
          eup(i) = eupi(ii)
          edn(i) = edni(ii)
  20   CONTINUE
-C_______________________________________________________________________
+!_______________________________________________________________________
 
       IF (LHOOK) CALL DR_HOOK('RTLINK',1,ZHOOK_HANDLE)
       RETURN
-      END   
+      ENDSUBROUTINE RTLINK

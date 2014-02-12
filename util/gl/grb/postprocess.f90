@@ -9,11 +9,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  !
 
  USE typez,            ONLY: gribkey
- USE konstants,        ONLY: radi,gconv,rd1
+ USE konstants,        ONLY: radi,gconv
  USE glkind,           ONLY: jpim,jprb
  USE griblist,         ONLY: glist,soft_check_key,print_gribkey
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
-                             printlev,iforce
+                             printlev,iforce,cape_version
+ USE rotations
 
  IMPLICIT NONE
 
@@ -26,8 +27,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  ! Local variable
 
  INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
+ REAL(KIND=jprb), ALLOCATABLE :: ugeo(:,:),vgeo(:,:)
 
  TYPE(gribkey) :: inkey
+ TYPE(geometry) :: rotgeo
 
  !------------------------------------------------------------------------------
  !        
@@ -397,15 +400,39 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
        ! Check first if CAPE is already read from file
        inkey = readkey(j)
        CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
-       IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
-         IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
-         allfld(:,:,j)=allfld(:,:,inkey%pos)
-       ELSE
+       
+       !IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
+       !  IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
+       !  allfld(:,:,j)=allfld(:,:,inkey%pos)
+       !ELSE
          ! Calculate CAPE
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CAPE computation' 
-         CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo,glist%ahalf,glist%bhalf,        &
+
+         IF(cape_version == 0) THEN
+          CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist%afull,glist%bfull,allfld)
-       ENDIF
+         ELSEIF(cape_version == 1) THEN
+           CALL cape_ec(j,nreadkey,readkey(1:nreadkey),outgeo, &
+                 glist%afull,glist%bfull,glist%ahalf,&
+                 glist%bhalf,allfld)
+         ELSE
+           CALL ABORT
+         ENDIF
+      ! ENDIF
+
+     CASE(165)
+       ! Calculate CIN
+       inkey = readkey(j)
+       CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
+
+       IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
+
+       CALL cin_ec(j,nreadkey,readkey(1:nreadkey),outgeo, &
+                 glist%afull,glist%bfull,glist%ahalf,&
+                 glist%bhalf,allfld)
+
+   
+     
 
      CASE DEFAULT
 
@@ -464,9 +491,29 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%ppp == 31 ) THEN
-              allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
+
+             ! First rotate winds to geographical components
+             ! This is done by the -projection setting
+
+             IF ( .NOT. do_prepare_rotation ) &
+             CALL clear_rotation
+             rotate_a_field      = .TRUE.
+             rotgeo = outgeo
+             rotgeo%projection = - rotgeo%projection
+
+             ALLOCATE(ugeo(outgeo%nlon,outgeo%nlat), &
+                      vgeo(outgeo%nlon,outgeo%nlat))
+  
+             CALL rotate_winds(outgeo,rotgeo,        &
+                allfld(:,:,u_ind),allfld(:,:,v_ind), &
+                ugeo,vgeo)
+
+             CALL clear_rotation
+             allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
+
+             DEALLOCATE(ugeo,vgeo)
            ELSE
-              allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
+             allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
            END IF
         ELSE
            allfld(:,:,j) = rmisval

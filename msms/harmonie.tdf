@@ -7,39 +7,52 @@
 ! Please respect this when updating the file, it makes reading it easier
 <PRE>
 
-edit USER $ENV{USER}
-set OWNER $ENV{USER}
+suite $ENV{EXP}
 
-edit SMSINCLUDE $ENV{HM_LIB}/sms
-edit SMSFILES   $ENV{HM_LIB}/sms
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+
+if ( $ENV{SCHEDULER} eq 'ECFLOW' )
+ edit ECF_INCLUDE $ENV{HM_LIB}/ecf
+ edit ECF_FILES   $ENV{HM_LIB}/ecf
+else
+ edit SMSINCLUDE $ENV{HM_LIB}/sms
+ edit SMSFILES   $ENV{HM_LIB}/sms
+endif
+
+edit SMSTRIES 1
 edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
 edit YMD ""		             # YMD not yet set
 edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
-edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
-edit R_HOST ""		             # remote host (for file copies etc)
-edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
-edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
+edit HM_DATA "$ENV{HM_DATA}"
+edit HM_LIB "$ENV{HM_LIB}"
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
 edit LBCN 0
-if($ENV{FULLSMS} eq 'yes')
-   edit _mSMS_DocURL ""
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
+
+if ( $ENV{SCHEDULER} eq 'ECFLOW' )
+ edit ECF_HOME $ENV{JOBOUTDIR}
+ edit ECF_KILL_CMD "echo not working"
+ edit ECF_OUT $ENV{JOBOUTDIR}
+ edit ECF_JOBOUT $ENV{JOBOUTDIR}%ECF_NAME%.%ECF_TRYNO%
+ edit ECF_JOB_CMD "perl -S %HM_LIB%/scr/Submit.pl -e %ENSMBR% -y %YMD% -h %HH% -d %HM_DATA% -o %ECF_JOBOUT% -s %ECF_NODE% -p %ECF_PORT% %ECF_JOB% >> %HM_DATA%/ECF.log 2>&1"
+ edit ECF_LOGHOST $ENV{ECF_LOGHOST}
+ edit ECF_LOGPORT $ENV{ECF_LOGPORT}
+else
+ include system.inc
+ edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+ edit SMSCMD "perl -S %HM_LIB%/scr/Submit.pl -e %ENSMBR% -y %YMD% -h %HH% -d %HM_DATA% -o %SMSJOBOUT% %SMSJOB% >> %HM_DATA%/mSMS.log 2>&1"
 endif
-
-include system.inc
-
-edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
-edit SMSCMD "ENSMBR=%ENSMBR% perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
-
-suite $ENV{EXP}
 
    task InitRun
 
@@ -48,38 +61,38 @@ suite $ENV{EXP}
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
-      trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ))
+      trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete)
 
       family MARS
          complete [ $ENV{RUNNING_MODE} eq 'operational' ]
-         trigger ( ../InitRun == complete )
          task MARS_stage_obs
             edit SMSTRIES 2
             complete [ ( &Env('ANAATMO','all','none') and &Env('ANASURF','all','none') ) or $ENV{COMPCENTRE} ne 'ECMWF' ]
          task MARS_stage_bd
             edit SMSTRIES 2
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{BDSTRATEGY} eq 'eps_ec' ]
       endfamily # MARS
 
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          trigger ( ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) and \
                                     ( Hour:HH >  $ENV{EndHour}   ) ) )
       family Cycle
-         task Prepare_cycle
+         family Prepare_cycle
+           task Prepare_cycle
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
-         family Mbr@EEE@
-            trigger ( Prepare_cycle == complete )
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
-            edit ENSMBR @EEE@
-            task Prepare_cycle
-         endfamily
+           family Mbr@EEE@
+              trigger ( Prepare_cycle == complete )
+              edit ENSMBR @EEE@
+              task Prepare_cycle
+           endfamily # Mbr@EEE@
   endif
 endloop
+         endfamily # Prepare_cycle
          family Climate
             complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
             trigger ( Prepare_cycle == complete )
@@ -87,13 +100,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-               complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
                edit ENSMBR @EEE@
                family PGD
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd_lfi
                   task Prepare_pgd_fa
+ifeq($ENV{ANAATMO},4DVAR)
+            task Prepare_pgd_lfi_Lowres
+            task Prepare_pgd_fa_Lowres
+endif
                endfamily # PGD
                task Climate
                   trigger ( PGD == complete )
@@ -101,6 +117,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
+               trigger ( PGD == complete )
     endif
     if( '@EEE@' ne '-1' )
             endfamily
@@ -109,21 +126,19 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 endloop
          endfamily # Climate
 
-         task MARS_prefetch_bd
+         task Prefetch_boundaries
             trigger ( ../../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir'  or $ENV{BDSTRATEGY} eq 'enda' ]
-
-!! TODO: add EnsInit task ??
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
 
          family Boundaries
-            trigger ( Climate          == complete and \
-                      MARS_prefetch_bd == complete )
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete and \
+                      Prefetch_boundaries == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-               complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
                edit ENSMBR @EEE@
                task Boundary_strategy
@@ -133,7 +148,12 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                  include bdgen.inc
                endfamily # LBC0
                family LBCn
+      if( $ENV{BDSTRATEGY} eq 'eps_ec' )
+                 trigger ( Boundary_strategy == complete and \
+                           LBC0/ExtractBD == complete )
+      else
                  trigger ( Boundary_strategy == complete )
+      endif
                  repeat integer LBCN 0 $ENV{LLMAX} $ENV{BDSTEP}
     loop(N,1,$ENV{NBDMAX},1)
                  family LBC@N@
@@ -160,21 +180,29 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 endloop # ENSMBR
          endfamily # Boundaries
 
+         task Clean_prefetch
+            trigger ( Boundaries == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
+
          family Observations
-            trigger ( Climate == complete and ../../MARS/MARS_stage_obs == complete )
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete and \
+                      ../../MARS/MARS_stage_obs == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
          family Mbr@EEE@
-            complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
             edit ENSMBR @EEE@
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
             edit _mSMS_skip 1
 endif
             task Oulan 
-            task Radar2bufr 
-               complete ( ( $ENV{RADAR_OBS} eq '0' ) )
+            task Prepradar
+               complete [ $ENV{RADAR_OBS} eq '0' ]
+if ( &Env('USE_MSG','@EEE@') eq 'yes' )
+            task GetCloudInfo
+endif
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
@@ -198,7 +226,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
 
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) and \
                           ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD >= $ENV{EndDate}   ) and \
@@ -207,15 +235,15 @@ endloop # ENSMBR
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
+         edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             trigger ( ( ../../../MakeCycleInput == complete ) or \
                       ( ../../../MakeCycleInput:YMD >  ../../../Date:YMD ) or \
                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                       ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH ) ) or \
                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                       ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
-                      ( ../../../MakeCycleInput/Hour/Cycle/Observations == complete ) and \
+                      ( ../../../MakeCycleInput/Hour/Cycle/Observations/Mbr@EEE@ == complete ) and \
       if( &Env('SURFACE','@EEE@') eq 'surfex' )
                       ( ../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/Prep_ini_surfex == complete ) and \
       endif
@@ -238,64 +266,21 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             task FirstGuess
             task Bator 
                trigger ( FirstGuess == complete )
+         if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@')  ne 'none' ) )
+            task Pertobs_ecma
+               trigger ( Bator == complete )
+         endif
          endfamily
 
          family Analysis
             trigger ( StartData == complete )
 # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
-            complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
+               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( Addsurf == complete )
-               complete [ &Env('ANASURF','@EEE@') eq 'none' or $ENV{ANASURF_MODE} eq 'after' ]
-
-               family AnSFC_prep
-                  complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
-    if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task OFFLINE_SURFEX_forcing
-                    edit ARGS $ENV{FCINT} $ENV{FCINT}
-                  task EKF_SURFEX_ref
-                     trigger ( OFFLINE_SURFEX_forcing == complete )
-                  family EKF_SURFEX_perturbations
-      loop(PERT,1,4)
-                     family EKF_SURFEX_pert@PERT@
-                        task EKF_SURFEX_perturbed
-        if ( @PERT@ > 1 )
-                           trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
-        else
-                           trigger ( ../../EKF_SURFEX_ref == complete )
-        endif
-                     endfamily # EKF_SURFEX_pert@PERT@
-      endloop
-                  endfamily # EKF_SURFEX_perturbations
-    endif
-               endfamily # AnSFC_prep
-
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-               task Interpol_ec_sst
-    endif
-               task Canari
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-                 trigger ( Interpol_ec_sst == complete and \
-                                AnSFC_prep == complete )
-    else
-                 trigger ( AnSFC_prep == complete )
-    endif
-    
-    # Offline assimilation
-    if( &Env('ANASURF_INLINE','@EEE@') eq 'no'  )
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  task Soda_oi_main
-                    trigger ( Canari == complete )
-      endif
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task EKF_SURFEX
-                    trigger ( ./AnSFC_prep/OFFLINE_SURFEX_forcing == complete and \
-                                      ./AnSFC_prep/EKF_SURFEX_ref == complete and \
-                            ./AnSFC_prep/EKF_SURFEX_perturbations == complete and \
-                                                           Canari == complete )
-      endif
-    endif
+               include AnSFC.inc
             endfamily # AnSFC
 
             family AnUA
@@ -307,19 +292,29 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( &Env('ANAATMO','@EEE@') eq '3DVAR' )
                task Screening
                   trigger ( Fetch_assim_data == complete )
-               task Minim
+               task Pertobs_ccma
                   trigger ( Screening == complete )
+                  complete [ &Env('PERTATMO','@EEE@') ne 'CCMA' ]
+               task Minim
+                  trigger ( Screening == complete and \
+                            Pertobs_ccma == complete )
                task Blend
                   trigger ( Minim == complete )
+               if ( &Env('USE_MSG','@EEE@') eq 'yes' )
+                  task BlendCloudInfo
+                     trigger ( Blend == complete )
+               endif
     elsif( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task 4DVprolog
-                  trigger ( Fetch_assim_data == complete )
+               task 4DVprolog_surfex
                task 4DVscreen
-                  trigger ( 4DVprolog == complete )
+                  trigger ( Fetch_assim_data == complete )
       loop(N,1,$ENV{NOUTERLOOP})
 	       family 4DVloop@N@
         if( @N@ == 1 )
-                  trigger ( 4DVscreen == complete )
+                  trigger ( 4DVscreen == complete and \
+                            4DVprolog == complete and \
+                            4DVprolog_surfex == complete )
         else
                   trigger ( 4DVloop@N-1@ == complete )
         endif
@@ -328,12 +323,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   task 4DVminim
                   task fpl2h_fg
                      trigger ( 4DVminim == complete )
-                  task blend_an
-                     trigger ( fpl2h_fg == complete )
                   task fpl2h_an
-                     trigger ( blend_an == complete )
+                     trigger ( 4DVminim == complete )
                   task 4DVtraj
-                     trigger ( fpl2h_an == complete )
+                     trigger ( fpl2h_an == complete and fpl2h_fg == complete )
                endfamily
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )
@@ -347,55 +340,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             endfamily # AnUA
     if( $ENV{ANASURF_MODE} eq "after" or $ENV{ANASURF_MODE} eq "both" )
             family AnSFC2
+               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( AnUA == complete )
-              family AnSFC_prep
-                  complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
-    if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task OFFLINE_SURFEX_forcing
-                    edit ARGS $ENV{FCINT} $ENV{FCINT}
-                  task EKF_SURFEX_ref
-                     trigger ( OFFLINE_SURFEX_forcing == complete )
-                  family EKF_SURFEX_perturbations
-      loop(PERT,1,4)
-                     family EKF_SURFEX_pert@PERT@
-                        task EKF_SURFEX_perturbed
-        if ( @PERT@ > 1 )
-                           trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
-        else
-                           trigger ( ../../EKF_SURFEX_ref == complete )
-        endif
-                     endfamily # EKF_SURFEX_pert@PERT@
-      endloop
-                  endfamily # EKF_SURFEX_perturbations
-    endif
-               endfamily # AnSFC_prep
-
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-               task Interpol_ec_sst
-    endif
-               task Canari
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-                 trigger ( Interpol_ec_sst == complete and \
-                                AnSFC_prep == complete )
-    else
-                 trigger ( AnSFC_prep == complete )
-    endif
-    
-    # Offline assimilation
-    if( &Env('ANASURF_INLINE','@EEE@') eq 'no'  )
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  task Soda_oi_main
-                    trigger ( Canari == complete )
-      endif
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task EKF_SURFEX
-                    trigger ( ./AnSFC_prep/OFFLINE_SURFEX_forcing == complete and \
-                                      ./AnSFC_prep/EKF_SURFEX_ref == complete and \
-                            ./AnSFC_prep/EKF_SURFEX_perturbations == complete and \
-                                                           Canari == complete )
-      endif
-    endif
-
+               include AnSFC.inc
             endfamily # AnSFC2
     endif
          endfamily # Analysis
@@ -403,27 +350,52 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family PostAnalysis
                trigger ( Analysis == complete )
            task Archive_odb
-    if($ENV{MAKEGRIB} eq 'yes')
+           family MakeODB2
+              complete [ $ENV{MAKEODB2} eq "no" ]
+              if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+                 task makeodb2_conv_sfc
+                     edit ARGS sfc ECMA conv
+              endif
+              if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
+                include makeodb2.inc
+              endif
+           endfamily MakeODB2
+    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
              task Makegrib_an
     endif
          endfamily # PostAnalysis
 
     if ( '@EEE@' ne '-1' )
          family Perturbations
-      if ( $ENV{ENSINIPERT} eq 'bnd' )
-            task PertAna
-               complete ( &Env('ENSCTL','@EEE@') == @EEE@ )
+            trigger ( Analysis == complete )
+      if ( $ENV{ENSINIPERT} eq 'randb' )
+        if ( &Env('ENSCTL','@EEE@') == @EEE@ )
+            task RunBgpert
                trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete )
+            task BlendBgpert
+               trigger ( RunBgpert == complete )
+        endif
       else
-!! TODO: add more initial perturbation methods
-            complete 1
+            task PertAna
+        if ( $ENV{ENSINIPERT} eq 'bnd' )
+               complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' and &Env('SLAFLAG','@EEE@') == 0 ]
+           if ( &Env('ENSCTL','@EEE@') ne '@EEE@' )
+               trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete )
+           endif
+        else
+               complete 1
+        endif
+        if ( &Env('PERTSURF','@EEE@') eq 'model' )
+            task PertSFC
+	       complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' ]
+        endif
       endif
          endfamily # Perturbations
     endif
 
          family Forecasting
     if ( '@EEE@' ne '-1' )
-               trigger ( ( StartData == complete and Perturbations == complete ) and \
+               trigger ( ( StartData == complete and Analysis == complete and Perturbations == complete ) and \
                          ( ( ../../../../MakeCycleInput == complete ) or \
                            ( ../../../../MakeCycleInput:YMD gt ../../../../Date:YMD ) or \
                          ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) and \
@@ -456,11 +428,17 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
-    if($ENV{MAKEGRIB} eq 'yes')
+    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
+      loop(N,1,$ENV{MAKEGRIB_LISTENERS})
+               family Makegrib@N@
+	          edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
                task Listen4Makegrib
+                     edit SMSTRIES 2
       if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp
       endif
+               endfamily
+      endloop
     endif
             endfamily #Listen2Forecast
          endfamily # Forecasting
@@ -473,7 +451,11 @@ endloop # ENSMBR
 
       task CollectLogs
          trigger ( Cycle == aborted or Cycle == complete )
+if( $ENV{ENSMFAIL} > 0 )
+         edit ENVT 'FROM=Date noABTonABT=1'
+else
          edit ENVT 'FROM=Date'
+endif
 
       task LogProgress
          trigger ( Cycle == complete and CollectLogs == complete )
@@ -486,52 +468,91 @@ endloop # ENSMBR
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \
                                     ( Hour:HH >  $ENV{EndHour}     ) ) )
       family Cycle
+loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+  if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
+    if ( '@EEE@' eq '-1' )
          trigger ( ( ../../Date == complete ) or \
                    ( ../../Date:YMD >  ../../Postprocessing:YMD ) or \
                  ( ( ../../Date:YMD == ../../Postprocessing:YMD ) and \
                    ( ../../Date/Hour:HH > ../Hour:HH ) ) )
-loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-  if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
-    if( '@EEE@' ne '-1' )
+    else
+         edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+            trigger ( ( ../../../Date/Hour/Cycle/Mbr@EEE@ == complete ) or \
+                      ( ../../../Date:YMD >  ../../../Postprocessing:YMD ) or \
+                    ( ( ../../../Date:YMD == ../../../Postprocessing:YMD ) and \
+                      ( ../../../Date/Hour:HH > ../../Hour:HH ) ) )
     endif
             edit ENSMBR @EEE@
-            family obsmonitor
+
+            family Obsmonitor
                complete [ $ENV{OBSMONITOR} eq "no" ]
-    if( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )
-      if( $ENV{OBSMONITOR} =~ /obstat/ or $ENV{OBSMONITOR} =~ /sabimon/ )
-               task odb2ascii
-      endif
-      if( $ENV{OBSMONITOR} =~ /obstat/ )
-               task plotstat
-                  trigger ( odb2ascii == complete )
-      endif
-      if( $ENV{OBSMONITOR} =~ /sabimon/ )
-               task sabimon
-                  trigger ( odb2ascii == complete )
-      endif
+      if ( ( $ENV{OBSMONITOR} =~ /obstat/ ) and \
+           ((( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" )) or  \
+           ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )) )
+               family obsmon_statistics
+                 family ECMA
+                   edit ODB_TYPE ECMA
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+                   task obsmon_stat_synop_sfc
+                     edit ARGS synop_sfc
+        endif
+     
+        if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )
+                   edit ODB_TYPE ECMA
+                   include obsmon.inc
+        endif
+                 endfamily ECMA
+        if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )
+                 family CCMA
+                   edit ODB_TYPE CCMA
+                   include obsmon.inc
+                 endfamily CCMA
+        endif
+               endfamily obsmon_statistics
+               task obsmon_link_stat
+                 trigger ( obsmon_statistics == complete )
+        if( $ENV{HOST1} )
+               task obsmon_sync_stat
+                 trigger ( obsmon_link_stat == complete )
+        endif
     endif
-    if( $ENV{OBSMONITOR} =~ /plotlog/ )
+    if ( ( $ENV{OBSMONITOR} =~ /obtime/ ) or ( $ENV{OBSMONITOR} =~ /plotlog/ ) ) 
+               family obsmon_plot
+     if ( $ENV{OBSMONITOR} =~ /obtime/ )
+                  task obs_usage_timeseries
+     endif
+     if ( $ENV{OBSMONITOR} =~ /plotlog/ )
                task Plotlog
+     endif
+               endfamily obsmon_plot
     endif
-            endfamily # obsmonitor
+            endfamily Obsmonitor
 
             family Extract4ver
                task FetchOBS
-                  complete [ $ENV{OBSEXTR} eq 'none' ]
-               task Run_fldver_all
+                  complete [ $ENV{OBSEXTR} eq 'none' or ( ( &Env('ENSCTL','@EEE@') ne '@EEE@' ) and ( '@EEE@' ne '-1' )) ]
+              family Fldextr_all
                   complete [ $ENV{FLDEXTR} eq 'no' ]
+    loop(N,1,$ENV{FLDEXTR_TASKS})
+                  family worker@N@
+                     task Fldextr
+                        edit ME @N@
+                  endfamily
+    endloop
+               endfamily # Fldextr_all
+           task Tar_vfld
+                  complete [ $ENV{FLDEXTR} eq 'no' ]
+          trigger ( Fldextr_all == complete )
                task Verify_harmonie
                   complete [ $ENV{VERIFY} eq 'no' ]
-                  trigger (       FetchOBS == complete and \
-                            Run_fldver_all == complete )
+                  trigger ( FetchOBS == complete and Tar_vfld == complete )
             endfamily # Extract4ver
 
             family Fldver_family
@@ -540,14 +561,14 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task AccuFldver
                   trigger ( Fldver == complete )
             endfamily # Fldver_family
-            task Archive_c2a
+            task Archive_host1
                trigger (    Extract4ver == complete and \
                           Fldver_family == complete and \
-                             obsmonitor == complete )
+                             Obsmonitor == complete )
                complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
                edit SMSTRIES 2
             family Field_monitor
-               trigger ( Archive_c2a == complete )
+               trigger ( Archive_host1 == complete )
                complete [ $ENV{FIELDMONITOR} eq 'no' ]
                task Field_monitor
             endfamily # Field_monitor
@@ -558,8 +579,20 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 endloop # ENSMBR
       endfamily # Cycle
 
+if( $ENV{FESTAT} eq 'yes' )
+      task Femars
+         trigger ( Cycle == active or Cycle == complete )
+      task Festat
+         trigger ( Femars == complete )
+endif
+
       family Disk_cleaning
+if( $ENV{FESTAT} eq 'yes' )
+         trigger ( Cycle == complete and \
+                   Festat == complete )
+else
          trigger ( Cycle == complete )
+endif
          task SaniDisk
 if( $ENV{HOST1} )
          task SaniDisk_host1
@@ -574,7 +607,11 @@ endif
          trigger ( ( Cycle == complete and Disk_cleaning == complete and \
                      Archive_ecgate == complete ) or \
                    ( Cycle == aborted or Disk_cleaning == aborted or Archive_ecgate == aborted ) )
+if( $ENV{ENSMFAIL} > 0 )
+         edit ENVT 'FROM=Postprocessing noABTonABT=1' 
+else
          edit ENVT 'FROM=Postprocessing' 
+endif
 
       task LogProgress
          edit PP PP

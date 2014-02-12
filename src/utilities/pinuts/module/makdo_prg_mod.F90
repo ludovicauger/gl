@@ -2,7 +2,7 @@ MODULE MAKDO_MOD
 
 ! Version 2008.0911 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE CONSTANTES_STANDART, ONLY: C1RNO, RA, LENNF, CDEGR ,FPI

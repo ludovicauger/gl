@@ -53,7 +53,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : NDLON    ,NSMAX   ,NGPBLKS  ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NDLON    ,NSMAX   ,NGPBLKS  ,NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
@@ -91,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namrad15.h"
+#include "namrad15.nam.h"
 
 #include "posnam.intfb.h"
 #include "suaer15.intfb.h"

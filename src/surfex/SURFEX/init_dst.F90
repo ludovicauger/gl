@@ -19,15 +19,15 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !PASSED VARIABLES
-CHARACTER(LEN=6)      :: HPROGRAM              !Passing unit
+ CHARACTER(LEN=6), INTENT(IN)      :: HPROGRAM              !Passing unit
 !
-INTEGER, DIMENSION(:), INTENT(IN) :: KSIZE_NATURE_P
-INTEGER, DIMENSION(:,:), INTENT(IN) :: KR_NATURE_P
+INTEGER, DIMENSION(:), POINTER :: KSIZE_NATURE_P
+INTEGER, DIMENSION(:,:), POINTER :: KR_NATURE_P
 INTEGER, INTENT(IN)  :: KPATCH
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PVEGTYPE_PATCH
+REAL, DIMENSION(:,:,:), POINTER :: PVEGTYPE_PATCH
 !
 !LOCAL VARIABLES
-CHARACTER(LEN=4)    :: CRGUNIT               ! type of log-normal geometric mean radius
+ CHARACTER(LEN=4)    :: CRGUNIT               ! type of log-normal geometric mean radius
 INTEGER             :: JVEG                  ! Counter for vegetation classes
 INTEGER             :: JVEG_IN               ! Vegetation index
 INTEGER             :: JPATCH                ! Counter for patches
@@ -39,7 +39,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !get output listing unit
 IF (LHOOK) CALL DR_HOOK('INIT_DST',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !Allocate memory for the real values which will be used by the model
 ALLOCATE(XEMISRADIUS_DST(NDSTMDE))
@@ -73,7 +73,7 @@ ELSEIF (CEMISPARAM_DST.EQ."alf98".OR.CEMISPARAM_DST.eq."EXPLI") THEN  !  Alfaro 
   XEMISSIG_INI_DST   (:) = (/1.70, 1.60, 1.50/)          ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
   XMSS_FRC_SRC_INI   (:) = (/0.01, 0.19, 0.8 /)          ! [frc] Mass fraction BSM96 p. 73 Table 2  
 ELSEIF (CEMISPARAM_DST.EQ."AMMA ") THEN ! Default: New distribution from AMMA
-  XFLX_MSS_FDG_FCT = 60.e-4
+  XFLX_MSS_FDG_FCT = 105.e-4
   CRGUNIT   = 'NUMB' 
   XEMISRADIUS_INI_DST(:) = 0.5*(/ 0.078, 0.641, 5.00 /)  ! [um] Number median radius 
   XEMISSIG_INI_DST   (:) = (/ 1.75,  1.76, 1.70/)        ! [frc] Geometric standard deviation 

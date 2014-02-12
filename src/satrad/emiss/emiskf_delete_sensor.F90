@@ -10,7 +10,7 @@
 
 !       Explicit arguments :
 !       --------------------
-!       MSENSOR - sensor ID (as defined in ifs/module/yomtvrad.F90)
+!       MSENSOR - sensor ID (as defined in ifs/module/yomsats.F90)
 
 !       Implicit arguments :
 !       --------------------

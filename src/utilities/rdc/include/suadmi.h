@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUADMI(KNMAXX,LDADMIS,KNMADMI)
 ! ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -9,3 +10,4 @@ LOGICAL           ,INTENT(OUT)   :: LDADMIS(KNMAXX)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNMADMI(KNMAXX,2) 
 ! ------------------------------------------------------------------
 END SUBROUTINE SUADMI
+END INTERFACE

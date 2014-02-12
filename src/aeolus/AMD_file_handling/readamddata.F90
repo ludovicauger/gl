@@ -7,39 +7,42 @@ module ReadAMDdata
   !     created:     07-Mar-2006 by D. Tan, ECMWF
   !     based on:    ReadL2Bdata  by J. de Kloe, KNMI
   !
-  !     Modifications:
-  !     07-Mar-2006  D. Tan       Original version (incomplete)
-  !     09-Mar-2006  D. Tan       Adapt to changes in the XML_module
-  !     14-Mar-2006  D. Tan       Read KVT DSDs and requested Geoloc/Met DSR
-  !     29-Mar-2006  D. Tan       Restore Compare in Read_MPH_from_KVT call.
-  !     30-Mar-2006  D. Tan       Correct use of MDS2_DSD for nadir.
-  !     07-Apr-2006  D. Tan       Remove debug prints
-  !     21-Apr-2006  D. Tan       Explicit workaround=.false.
-  !     25-Apr-2006  D. Tan       Upgrade for IODD V1.0 (Apr 2006)
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     24-Jul-2006  D. Tan       Fill AMD%SPH from xml-tree
-  !     17-Aug-2006  P. Poli      Fixed memory leak with AMD%SPH in reading,
-  !                               removed obsolete variables
-  !     10-Nov-2006  J. de Kloe   moved Load_All_AMD_Profiles from l2bp_module
-  !                               to this module and moved Read_AMD_SPH_KVT 
-  !                               routine to l2b_amd_sph.F90
-  !     17-Apr-2007  D. Tan       Remove use_ECF switches.
-  !     07-Jun-2007  J. de Kloe   adapted to changed xml interface
-  !     18-Jun-2007  J. de Kloe   add a nullify statement
-  !     19-Oct-2007  P. Poli      Split AMD_DataType in two parts:
-  !                               AMD_HDR_DataType and AMD_BRC_DataType
-  !                               Modified ReadAMDfile to allow using AMD 
-  !                               header information from another datastructure
-  !     12-Nov-2007 J. de Kloe    added check for xmlns attribute in xml file
-  !     07-Dec-2007 J. de Kloe    adapted to changed Print_FH call
-  !     16-Jan-2008 J. de Kloe    phase out integer kind i_
-  !     17-Jan-2008 J. de Kloe    removed a last few 64bit incompatibilities
-  !     21-Jan-2008 J. de Kloe    added (temporary) workaround switch in the
-  !                               call to Read_MPH_from_KVT
-  !     21-Feb-2008 J. de Kloe    removed the workaround again
-  !     12-Mar-2008 J. de Kloe    adapt to changed interface of DirectBinaryIO
-  !     23-Jul-2008 D. Tan        Load different number of DSRs for offnadir/nadir
-  !     07-Nov-2008 J. de Kloe    adapted to changed call for Print_FH
+  ! Modifications:
+  ! 07-Mar-2006  D. Tan     Original version (incomplete)
+  ! 09-Mar-2006  D. Tan     Adapt to changes in the XML_module
+  ! 14-Mar-2006  D. Tan     Read KVT DSDs and requested Geoloc/Met DSR
+  ! 29-Mar-2006  D. Tan     Restore Compare in Read_MPH_from_KVT call.
+  ! 30-Mar-2006  D. Tan     Correct use of MDS2_DSD for nadir.
+  ! 07-Apr-2006  D. Tan     Remove debug prints
+  ! 21-Apr-2006  D. Tan     Explicit workaround=.false.
+  ! 25-Apr-2006  D. Tan     Upgrade for IODD V1.0 (Apr 2006)
+  ! 12-May-2006  D. Tan     Null use of ParKind1 module
+  ! 24-Jul-2006  D. Tan     Fill AMD%SPH from xml-tree
+  ! 17-Aug-2006  P. Poli    Fixed memory leak with AMD%SPH in reading,
+  !                         removed obsolete variables
+  ! 10-Nov-2006  J. de Kloe moved Load_All_AMD_Profiles from l2bp_module
+  !                         to this module and moved Read_AMD_SPH_KVT 
+  !                         routine to l2b_amd_sph.F90
+  ! 17-Apr-2007  D. Tan     Remove use_ECF switches.
+  ! 07-Jun-2007  J. de Kloe adapted to changed xml interface
+  ! 18-Jun-2007  J. de Kloe add a nullify statement
+  ! 19-Oct-2007  P. Poli    Split AMD_DataType in two parts:
+  !                         AMD_HDR_DataType and AMD_BRC_DataType
+  !                         Modified ReadAMDfile to allow using AMD 
+  !                         header information from another datastructure
+  ! 12-Nov-2007 J. de Kloe  added check for xmlns attribute in xml file
+  ! 07-Dec-2007 J. de Kloe  adapted to changed Print_FH call
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_
+  ! 17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
+  ! 21-Jan-2008 J. de Kloe  added (temporary) workaround switch in the
+  !                         call to Read_MPH_from_KVT
+  ! 21-Feb-2008 J. de Kloe  removed the workaround again
+  ! 12-Mar-2008 J. de Kloe  adapt to changed interface of DirectBinaryIO
+  ! 23-Jul-2008 D. Tan      Load different number of DSRs for
+  !                         offnadir/nadir
+  ! 07-Nov-2008 J. de Kloe  adapted to changed call for Print_FH
+  ! 28-Mar-2011 J. de Kloe  adapt to changed datasetdescriptor interface
+  ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -67,8 +70,7 @@ module ReadAMDdata
                                AMD_DS_Name_MDS1,    AMD_DS_Type_MDS1, &
                                AMD_DS_Name_MDS2,    AMD_DS_Type_MDS2
   USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, &
-                               Read_DSD_from_KVT
-  USE KVT_module, only: Init_KVT_module
+       Read_DSD_from_KVT, get_nr_of_dataset_records
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name, &
                         xml_tree_get_namespace, uri_ns_header
@@ -119,8 +121,6 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) &
          call print_verbosity_setting(LocalVerbosity,ModuleName="ReadAMDdata")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -674,21 +674,14 @@ contains
 
     !print *,"test: do_ReadGeoloc_offnadir = ",do_ReadGeoloc_offnadir
     IF (do_ReadGeoloc_offnadir) THEN
-
        !  #[
-
-!
-! D.Tan, TODO or REMOVE: define AMD%headers_are_available
-!
-        print *,"Warning in ReadAMDfile_DBL(): no check on whether headers are available"
-!
-!       IF (.not. AMD%headers_are_available) THEN
-!          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_off_nadir:"
-!          print *,"reading a binary dataset is only possible after reading"
-!          print *,"the AMD headers, but these seem not yet available ..."
-!          error_flag = error_programming
-!          return
-!       END IF
+       IF (.not. associated(AMD_Headers%SPH%GeoADS1_DSD)) THEN
+          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_off_nadir:"
+          print *,"reading a binary dataset is only possible after reading"
+          print *,"the AMD headers, but these seem not yet available ..."
+          error_flag = error_programming
+          return
+       END IF
 
        IF (associated(AMD%Geoloc_ADS_off_nadir)) THEN
           ! REMARK: this structure is allocated at this point, but its sub-
@@ -716,7 +709,7 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records) ) THEN
+            get_nr_of_dataset_records(AMD_Headers%SPH%GeoADS1_DSD)) ) THEN
           call Read_AMD_Geoloc_ADS(AMD_Headers%SPH%GeoADS1_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Geoloc_ADS_off_nadir,error_flag)
           IF (error_flag .ne. no_error) return
@@ -725,7 +718,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records = ",&
-               AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records
+               get_nr_of_dataset_records(AMD_Headers%SPH%GeoADS1_DSD)
           error_flag = error_reading_file
           return
        END IF
@@ -737,21 +730,14 @@ contains
 
     !print *,"test: do_ReadGeoloc_nadir = ",do_ReadGeoloc_nadir
     IF (do_ReadGeoloc_nadir) THEN
-
        !  #[
-
-!
-! D.Tan, TODO or REMOVE: define AMD_Headers%headers_are_available
-!
-        print *,"Warning in ReadAMDfile_DBL(): no check on whether headers are available"
-!
-!       IF (.not. AMD_Headers%headers_are_available) THEN
-!          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_nadir:"
-!          print *,"reading a binary dataset is only possible after reading"
-!          print *,"the AMD headers, but these seem not yet available ..."
-!          error_flag = error_programming
-!          return
-!       END IF
+       IF (.not. associated(AMD_Headers%SPH%GeoADS2_DSD)) THEN
+          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_nadir:"
+          print *,"reading a binary dataset is only possible after reading"
+          print *,"the AMD headers, but these seem not yet available ..."
+          error_flag = error_programming
+          return
+       END IF
 
        IF (associated(AMD%Geoloc_ADS_nadir)) THEN
           ! REMARK: this structure is allocated at this point, but its sub-
@@ -779,7 +765,7 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records) ) THEN
+            get_nr_of_dataset_records(AMD_Headers%SPH%GeoADS2_DSD)) ) THEN
           call Read_AMD_Geoloc_ADS(AMD_Headers%SPH%GeoADS2_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Geoloc_ADS_nadir,error_flag)
           IF (error_flag .ne. no_error) return
@@ -788,7 +774,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records = ",&
-               AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records
+               get_nr_of_dataset_records(AMD_Headers%SPH%GeoADS2_DSD)
           error_flag = error_reading_file
           return
        END IF
@@ -800,21 +786,14 @@ contains
 
     !print *,"test: do_ReadMet_offnadir = ",do_ReadMet_offnadir
     IF (do_ReadMet_offnadir) THEN
-       
        !  #[
-
-!
-! D.Tan, TODO or REMOVE: define AMD%headers_are_available
-!
-        print *,"Warning in ReadAMDfile_DBL(): no check on whether headers are available"
-!
-!       IF (.not. AMD%headers_are_available) THEN
-!          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_off_nadir:"
-!          print *,"reading a binary dataset is only possible after reading"
-!          print *,"the AMD headers, but these seem not yet available ..."
-!          error_flag = error_programming
-!          return
-!       END IF
+       IF (.not. associated(AMD_Headers%SPH%MDS1_DSD)) THEN
+          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_off_nadir:"
+          print *,"reading a binary dataset is only possible after reading"
+          print *,"the AMD headers, but these seem not yet available ..."
+          error_flag = error_programming
+          return
+       END IF
 
        IF (associated(AMD%Met_MDS_off_nadir)) THEN
           ! REMARK: this structure is allocated at this point, but its sub-
@@ -841,7 +820,7 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records) ) THEN
+            get_nr_of_dataset_records(AMD_Headers%SPH%MDS1_DSD)) ) THEN
           call Read_AMD_Met_MDS(AMD_Headers%SPH%MDS1_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Met_MDS_off_nadir,error_flag)
           IF (error_flag .ne. no_error) return
@@ -850,7 +829,7 @@ contains
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records = ",&
-               AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records
+               get_nr_of_dataset_records(AMD_Headers%SPH%MDS1_DSD)
           error_flag = error_reading_file
           return
        END IF
@@ -862,21 +841,14 @@ contains
 
     !print *,"test: do_ReadMet_nadir = ",do_ReadMet_nadir
     IF (do_ReadMet_nadir) THEN
-
        !  #[
-
-!
-! D.Tan, TODO or REMOVE: define AMD%headers_are_available
-!
-        print *,"Warning in ReadAMDfile_DBL(): no check on whether headers are available"
-!
-!       IF (.not. AMD%headers_are_available) THEN
-!          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_nadir:"
-!          print *,"reading a binary dataset is only possible after reading"
-!          print *,"the AMD headers, but these seem not yet available ..."
-!          error_flag = error_programming
-!          return
-!       END IF
+       IF (.not. associated(AMD_Headers%SPH%MDS2_DSD)) THEN
+          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_nadir:"
+          print *,"reading a binary dataset is only possible after reading"
+          print *,"the AMD headers, but these seem not yet available ..."
+          error_flag = error_programming
+          return
+       END IF
 
        IF (associated(AMD%Met_MDS_nadir)) THEN
           ! REMARK: this structure is allocated at this point, but its sub-
@@ -903,16 +875,17 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records) ) THEN
-          call Read_AMD_Met_MDS(AMD_Headers%SPH%MDS2_DSD, fileunit, DataSetRecord_to_read, &
-                                   AMD%Met_MDS_nadir,error_flag)
+            get_nr_of_dataset_records(AMD_Headers%SPH%MDS2_DSD)) ) THEN
+          call Read_AMD_Met_MDS(AMD_Headers%SPH%MDS2_DSD, fileunit, &
+                                DataSetRecord_to_read, &
+                                AMD%Met_MDS_nadir,error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_nadir:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
           print *,"AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records = ",&
-               AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records
+               get_nr_of_dataset_records(AMD_Headers%SPH%MDS2_DSD)
           error_flag = error_reading_file
           return
        END IF

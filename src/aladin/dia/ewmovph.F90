@@ -28,22 +28,25 @@ SUBROUTINE EWMOVPH
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      K. Yessad: Sep 2010 : Organigramme simplification.
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM     ,JPIS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,&
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NSMAX    ,NDLON
+USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMOP    , ONLY : NCADFORM
+USE YOMOPH   , ONLY : NCADFORM
 USE YOMWM    , ONLY : FTHSOR
 USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT   ,NSTTYP
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCST   , ONLY : RA
 USE YEMGEO   , ONLY : ERPK     ,EDELX   ,EDELY  ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&

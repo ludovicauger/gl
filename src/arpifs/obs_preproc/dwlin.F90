@@ -127,8 +127,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -195,12 +195,6 @@ LLFAIL   = .FALSE.
 LLREMOVE = .FALSE.
 CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
  & LDMESAGE,LLFAIL,LLREMOVE)  
-
-!*          3.1.0       CHECK FOR MISSING ALTITUTE - OMIT FOR DWL PSEUDOPILOT
-
-!IF(ZALT == RMDI) THEN
-!  ROBHDR(KPILP,MDBREV1) = ICHEV1( ROBHDR(KPILP,MDBREV1),NR1EVENT(13))
-!ENDIF
 
 !*          3.1.1       UPDATE REPORT STATUS
 
@@ -484,4 +478,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('DWLIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE DWLIN

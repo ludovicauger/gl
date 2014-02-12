@@ -82,7 +82,7 @@ ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
 export DR_HOOK=1
-$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit 1
+$MPPEXEC $BINDIR/$MODEL || exit 1
 
 Cat_logs NODE.001_01
 

@@ -30,6 +30,7 @@ HARMONIE_CONFIG=ia64Jumbo	 # GNU-make (FFLAGS, etc)
 
 export HM_CLDATA HM_CLDATA_MODE
 HM_CLDATA="/home/hirlam2/Harmonie/data/clim_database"	# climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HM_CLDATA_MODE=a+rx					# mode of the that directory
 
 # 2.3 Experiment identifier and directories
@@ -44,12 +45,14 @@ HM_CMODS=	 		# user modifications to all experiments
 
 export HM_HOME=${HM_HOME-"$HOME/hm_home"}
 
-# 3.  Path
-
-export PATH
+export MAKEUP=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
 
 # Add HARMONIE directories to the path
-
+export PATH
 PATH=$HM_LIB/scr:$HM_LIB/msms:$HM_HOME/$EXP:$PATH
 
 # 4. Utilities
@@ -62,8 +65,6 @@ MKDIR="mkdir -p"
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 
 export SMSMETER CDP
 SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
@@ -102,9 +103,5 @@ HM_COMDAT=$HM_DATA/..
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
-export MAKEUP=no
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
-
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

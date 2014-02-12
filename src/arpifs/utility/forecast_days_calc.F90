@@ -1,0 +1,54 @@
+SUBROUTINE FORECAST_DAYS_CALC
+!****-------------------------------------------------------------------
+!**** *FORECAST_DAYS_CALC* - Print out instantaneous forecast days per day
+!****-------------------------------------------------------------------
+!     Purpose.   A useful diagnostic of performance when benchmarking
+!     --------   
+
+!     Author.
+!     -------
+!        George Mozdzynski   *ECMWF*
+
+!------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP
+USE YOMMP0   , ONLY : MYPROC
+USE YOMLUN   , ONLY : NULOUT
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZCLOCK,ZCLOCK_DIFF,ZFDPD,ZFDPD_MEAN
+INTEGER(KIND=JPIM) :: ISTEP_DIFF
+REAL(KIND=JPRB),SAVE :: ZCLOCK_RAD
+REAL(KIND=JPRB),SAVE :: ZFDPD_MAX=0.0D0
+INTEGER(KIND=JPIM),SAVE :: ISTEP_RAD
+REAL(KIND=JPRB),SAVE :: ZFDPD_SUM=0.0D0
+INTEGER(KIND=JPIM),SAVE :: IFDPD_COUNT=0
+LOGICAL,SAVE :: LLFIRST=.TRUE.
+
+#include "user_clock.h"
+
+IF( MYPROC==1 .AND. NSTEP > 1 )THEN
+  CALL USER_CLOCK(PELAPSED_TIME=ZCLOCK)
+  IF( LLFIRST )THEN
+    ISTEP_RAD=NSTEP
+    ZCLOCK_RAD=ZCLOCK
+    LLFIRST=.FALSE.
+  ELSE
+    ISTEP_DIFF=NSTEP-ISTEP_RAD
+    ZCLOCK_DIFF=ZCLOCK-ZCLOCK_RAD
+    ZFDPD=REAL(ISTEP_DIFF)*TSTEP/ZCLOCK_DIFF
+    ZFDPD_MAX=MAX(ZFDPD_MAX,ZFDPD)
+    ZFDPD_SUM=ZFDPD_SUM+ZFDPD
+    IFDPD_COUNT=IFDPD_COUNT+1
+    ZFDPD_MEAN=ZFDPD_SUM/REAL(IFDPD_COUNT,JPRB)
+    WRITE(NULOUT,'(A,I6,3(A,F10.1))')'AT TIMESTEP ',NSTEP,' INSTANTANEOUS FORECAST DAYS PER DAY=',&
+     & ZFDPD,' MEAN=',ZFDPD_MEAN,' MAX=',ZFDPD_MAX
+    ISTEP_RAD=NSTEP
+    ZCLOCK_RAD=ZCLOCK
+  ENDIF
+ENDIF
+
+END SUBROUTINE FORECAST_DAYS_CALC

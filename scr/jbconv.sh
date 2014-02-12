@@ -52,7 +52,7 @@ if [ ! -f $climfile ]; then
 fi
 
 [ -f 4jb.inp ] && rm 4jb.inp
-$BINDIR/domain_prop -f -4JB $climfile  > 4jb.txt
+$BINDIR/domain_prop_grib_api -f -4JB $climfile  > 4jb.txt
 NDLON=`grep NDLON 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 NDLAT=`grep NDLAT 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 NDLUX=`grep NDLUX 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`

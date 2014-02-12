@@ -1,6 +1,6 @@
 SUBROUTINE ESPCSIAD(&
  ! --- INPUT -----------------------------------------------------------------
- & KM,KSTA,KEND,LDONEM,&
+ & YDLAP,YDLEP,KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)
 
@@ -9,7 +9,7 @@ SUBROUTINE ESPCSIAD(&
 
 ! !! The structure of ESPCSIAD must remain very close to SPCSIAD !!
 !    The only differences between ESPCSIAD and SPCSIAD are the following ones:
-!    * use of RLEPDIM instead of RLAPDI.
+!    * use of YDLEP%RLEPDIM instead of RLAPDI.
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
@@ -63,16 +63,19 @@ SUBROUTINE ESPCSIAD(&
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        K. Yessad (Aug 2009): remove LSITRIC option.
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!        A.Bogatchev 11-04-2013 phsing of cy40, coherence with mdified 
+!        modules and renamed nameluists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOMGEM   , ONLY : RSTRET
 
 !     ------------------------------------------------------------------
@@ -87,6 +90,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -107,9 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "sigamad.intfb.h"
@@ -234,11 +237,11 @@ ELSE
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        IM=YDLEP%MVALUE(JSP+IOFF)
+        ISP=YDLEP%NPME(IM)+IN
         ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YDLEP%RLEPDIM(ISP))
       ENDDO
     ENDDO
   ENDIF
@@ -262,11 +265,11 @@ ELSE
 
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
+      IN=YDLAP%NVALUE(JSP+IOFF)
+      IM=YDLEP%MVALUE(JSP+IOFF)
+      ISP=YDLEP%NPME(IM)+IN
       PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
-      ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      ZSDIV(JLEV,JSP)=-ZBDT*YDLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 

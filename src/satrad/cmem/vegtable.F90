@@ -205,7 +205,7 @@ Zttv(7)=1.0       ! C4 Crops
 
 Zhr(0)=0.1        ! Bare soil
 Zhr(1)=1.0        ! Decidious forests
-Zhr(2)=1.6        ! Coniferous forests
+Zhr(2)=1.2        ! Coniferous forests
 Zhr(3)=1.3        ! Rain forests
 Zhr(4)=0.0        ! C3 Grasslands computed in cmem_init as 1.3 - 1.13 sm
 Zhr(5)=0.0        ! C4 Grasslands computed in cmem_init as 1.3 - 1.13 sm

@@ -38,13 +38,17 @@
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
+#ifdef MNH
+USE MODI_DEFAULT_GRID_MNH
+#endif
+!
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
 !            ------------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
-CHARACTER(LEN=10), INTENT(OUT) :: HGRID    ! type of grid
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling READ_PGD
+ CHARACTER(LEN=10), INTENT(OUT) :: HGRID    ! type of grid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !

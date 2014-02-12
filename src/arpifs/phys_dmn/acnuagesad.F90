@@ -103,8 +103,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQVO(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLO(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIO(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTO(KPROMA,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PTV1(KPROMA,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PTV2(KPROMA,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTV1(KPROMA,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTV2(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCIN(KPROMA) 
 INTEGER(KIND=JPIM)   ,INTENT(OUT)   :: KLCL(KPROMA)
@@ -143,10 +143,10 @@ REAL(KIND=JPRB) :: ZTMP5T0(KPROMA,KLEV),ZT15T4(KPROMA,KLEV)
 !---------
 
 !  FUNCTIONS
-#include "fctast.h"
-#include "fcttrm.h"
-#include "fcttim.h"
-#include "fcttrmad.h"
+#include "fctast.func.h"
+#include "fcttrm.func.h"
+#include "fcttim.func.h"
+#include "fcttrmad.func.h"
 
 IF (LHOOK) CALL DR_HOOK('ACNUAGESAD',0,ZHOOK_HANDLE)
 

@@ -26,6 +26,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 mkdir $GMKWRKDIR/syspack
 cd $GMKWRKDIR/syspack
 if [ ! "$1" ] ; then
@@ -70,6 +72,11 @@ elif  [ "$1" = "bl95" ] ; then
     srcdir=$MKMAIN/bl/compiler
     srcdir_aux=$MKMAIN/bl/library
     srcdir_inc=$MKMAIN/bl/include
+  elif [ -d $MKMAIN/blacklist/compiler ] ; then
+#   GCO naming convention
+    srcdir=$MKMAIN/blacklist/compiler
+    srcdir_aux=$MKMAIN/blacklist/library
+    srcdir_inc=$MKMAIN/blacklist/include
   else
     echo "No source code directory found for $1 !!"
     cd $GMKWRKDIR

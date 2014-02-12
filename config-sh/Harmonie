@@ -8,7 +8,7 @@ $Default_release = "/home/ms/spsehlam/hlam/harmonie_release/tags/harmonie-38h1.1
 # Set $Default_host to the default extension of the config-sh file
 # for your system
 
-$Default_host = "ecgb";
+$Default_host = "ecgb-cca";
 
 # If you want to use your own file for a config-sh file, specify its
 # full path here. Make sure your prescribed file is executable for
@@ -53,6 +53,8 @@ my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ] [ -c config ] [ -d d
 $Req =	{ Main	=> { file => "config-sh/Main" },
           Rev   => { file => "config-sh/hm_rev" },
           Har_config   => { file => "sms/config_exp.h" },
+          EPS_config   => { file => "msms/harmonie.pm" },
+          ASSIM_config  => { file => "scr/include.ass" },
 	  Config => { file => "./Env_system" },
 	  Sub_config => { file => "./Env_submit" },
 	};

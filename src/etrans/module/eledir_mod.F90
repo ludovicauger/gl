@@ -69,7 +69,7 @@ REAL(KIND=JPRB) ,   INTENT(INOUT)  :: PFFT(:,:)
 
 !*       1.       PERFORM FOURIER TRANFORM.
 !                 --------------------------
-IF (KFC>0) CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,-1)
+IF (KFC>0) CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR+R%NNOEXTZG,R%NDGL+R%NNOEXTZG,KFC,-1)
 
 !     ------------------------------------------------------------------
 

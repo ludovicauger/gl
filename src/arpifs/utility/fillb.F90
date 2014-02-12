@@ -1,4 +1,4 @@
-SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
+SUBROUTINE FILLB(KWRDS,PIN,PBUF,KSTA,KPACK,KEXPB)
 
 !**** *FILLB  *  - Pack or just copy into buffer
 
@@ -14,7 +14,6 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 !        Explicit arguments : KWRDS   - number of words to unpack (copy)
 !        -------------------- PIN     - array containing unpacked data
 !                             PBUF    - buffer containing (packed) data
-!                             KBLEN   - length of PBUF
 !                             KSTA    - start adress in buffer,
 !                                       updated by routine
 !                             KPACK   - packing factor (1 to 4)
@@ -46,15 +45,14 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KWRDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:) 
-INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPACK 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 

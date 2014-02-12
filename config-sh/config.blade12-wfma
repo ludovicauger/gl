@@ -37,7 +37,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 export HM_CLDATA
 HM_CLDATA=/mnt/blade12/scratch/roger/HARMONIE/climate/37h1
-
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # 2.3 Experiment identifier and directories
 
@@ -71,16 +71,12 @@ HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 #export BUILD_DIR=$HM_LIB
 
-# 3.  Path
-
+# Add HARMONIE to the path
 export PATH
-
-# add HARMONIE to the path
-
 PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
 
 # BUFR
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
 
 # 4. Utilities
 
@@ -96,8 +92,6 @@ RCP=scp
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=
 
@@ -115,8 +109,7 @@ CDP=${CDP-$HM_LIB/msms/sms_cdp}
 #export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 export GRIB_SAMPLES_PATH=/home/roger/grib_api/grib_api-1.9.9/lib/share/samples
-export GRIB_DEFINITION_PATH=/home/roger/grib_api/grib_api-1.9.9/lib/share/definitions
-
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:/home/roger/grib_api/grib_api-1.9.9/lib/share/definitions
 
 
 # NETCDF

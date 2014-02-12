@@ -1,1 +1,0 @@
-../ddl/fb_getresat.sql

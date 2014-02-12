@@ -12,6 +12,7 @@ program L1B_bufr2ee
   !   17-Jul-2008 J. de Kloe  added a temporary initialisation for nobservation
   !   27-Oct-2008 J. de Kloe  adapted interface to Init_L1B_BRC_DataStructure
   !   01-Apr-2009 J. de Kloe  add calls to InitBufrMsg and DeleteBufrMsg
+  !   02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -36,10 +37,11 @@ program L1B_bufr2ee
                          BufrFileType, BufrMessageType, mode_read, &
                          OpenBufrFile, ReadNextBufrMsg, CloseBufrFile, &
                          GetNrBufrMsgs, InitBufrMsg, DeleteBufrMsg
-  USE EE_CFI_Datatypes, only: IntAul
+!  USE EE_CFI_Datatypes, only: IntAul
 
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options,&
-                          error_opening_file, error_writing_file
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  !                        error_opening_file, error_writing_file
+  USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Numerics, only: r8_
   !  #]
@@ -47,9 +49,9 @@ program L1B_bufr2ee
   implicit none
 
   ! constants
-  integer, parameter :: jsup       = 9
+!  integer, parameter :: jsup       = 9
 
-  real(r8_), parameter :: eps      = 10.E-8
+!  real(r8_), parameter :: eps      = 10.E-8
 
   ! local variables
   TYPE(BufrFileType)    :: BufrFile
@@ -158,10 +160,10 @@ program L1B_bufr2ee
 
      obsloop: do iobservation = 1,nobservation
         ! fill DSR
-        call Init_L1B_BRC_DataStructure(L1B,NF_Order=0_IntAul,&
-                                        error_flag=error_flag)
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Init_L1B_DataStructure")  
+        call Init_L1B_BRC_DataStructure(L1B)
+
+        ! to be added when the L1B writer is fully coded
+        !call Allocate_L1B_BRC_DataStructure(L1B,...)
 
         ! this should be the oppostie of L1B_bufr_encode
         ! call L1B_bufr_decode()

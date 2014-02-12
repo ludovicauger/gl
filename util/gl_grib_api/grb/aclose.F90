@@ -1,4 +1,4 @@
-SUBROUTINE aclose(lunit,file_format,oper,ierr) 
+SUBROUTINE aclose(fid,file_format,oper,ierr) 
 
  !
  ! General interface for a grib/fa/lfi file
@@ -7,10 +7,12 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
  !
 
  USE glkind, ONLY: jpim,jprb
+ USE grib_api
+ USE grib_api_list, ONLY : glist,clear_grib_api_head
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),          INTENT(INOUT) :: lunit,ierr
- CHARACTER(LEN=*), INTENT(IN   ) :: file_format,oper
+ INTEGER(KIND=jpim), INTENT(INOUT) :: fid,ierr
+ CHARACTER(LEN=*),   INTENT(IN   ) :: file_format,oper
 
  SELECT CASE(TRIM(oper))
 
@@ -18,16 +20,15 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
 
     SELECT CASE(TRIM(file_format))
  
+    CASE('MEMORY')
     CASE('GRIB')
-        lunit = 0
-        ierr = -9
-!       CALL pbclose(lunit,ierr)
+        CALL grib_close_file(glist(fid)%unit,ierr)
 #ifdef ALADIN
     CASE('FA')
-        CALL fairme(ierr,lunit,'keep')
+        CALL fairme(ierr,glist(fid)%unit,'keep')
 #endif
     CASE DEFAULT
-        WRITE(6,*)'This should not happen in aclose'
+        WRITE(6,*)'This should not happen in aclose '//TRIM(oper)//' '//TRIM(file_format)
         CALL abort
     END SELECT
 
@@ -35,23 +36,25 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
 
     SELECT CASE(TRIM(file_format))
  
+    CASE('MEMORY')
     CASE('GRIB')
-!       CALL pbclose(lunit,ierr)
-        lunit = 0
-        ierr = -9
+       CALL grib_close_file(glist(fid)%unit,ierr)
+       CALL grib_index_release(glist(fid)%idx)
 #ifdef ALADIN
+    CASE('MUSC_ATM_ASCII')
+        CLOSE(glist(fid)%unit)
     CASE('FA')
-        CALL fairme(ierr,lunit,'CLOSE')
+        CALL fairme(ierr,glist(fid)%unit,'CLOSE')
     CASE('LFI')
-        CALL lfifer(ierr,lunit,'CLOSE')
+        CALL lfifer(ierr,glist(fid)%unit,'CLOSE')
 #endif
     CASE DEFAULT
-        WRITE(6,*)'This should not happen in aclose'
+        WRITE(6,*)'This should not happen in aclose '//TRIM(oper)//' '//TRIM(file_format)
         CALL abort
     END SELECT
 
  CASE DEFAULT
-        WRITE(6,*)'This should not happen in aclose'
+        WRITE(6,*)'This should not happen in aclose '//TRIM(oper)//' '//TRIM(file_format)
         CALL abort
 
  END SELECT

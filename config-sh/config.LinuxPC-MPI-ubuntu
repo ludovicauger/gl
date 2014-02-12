@@ -15,27 +15,49 @@ export HM_DATA=$HOME/scratch/hm_home/$EXP	# HM_DATA on main HIRLAM host
 export HM_EXP=$HM_DATA/$EXP
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 
-# Path to auxiliry libraries,. GRIB/BUFR/dummies
+export MAKEUP=yes
+
+if [ "$MAKEUP" = "yes" ]; then
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+export MAKEUP_BUILD_DIR=$HM_LIB
+  # Path to auxiliry libraries,. GRIB/BUFR/dummies
+export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/      # directory for auxiliary libraries
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribex_000350/gribtemplates/  # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribex_000350/gribtables/         # Grib definitions
+else
+  # Path to auxiliry libraries,. GRIB/BUFR/dummies
+  export AUXLIBS=$HOME/auxlibs/v2.6/      # directory for auxiliary libraries
+  export BUFR_TABLES=$AUXLIBS/bufrtables/ # directory with BUFR tables
+  export BUFRTAB_DIR=$AUXLIBS/bufrtables/ # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/  # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/         # Grib definitions
+
+  # GMKPACK, normally only the location of the ROOTPACK should be changed
+  export ROOTPACK=$HM_DATA/../rootpack
+  export GMKROOT=$HM_LIB/util/gmkpack
+  export HOMEPACK=$HM_DATA
+  export HOMEBIN=$HM_DATA/bin
+  export GMKFILE=GFORTRAN.LINUX-MPI-UBUNTU
+  export GMKTMP=/tmp
+  export PATH=.:$PATH:$GMKROOT/util
+  export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
+fi
+
+# GRIB API
 export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
 export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export GRIB_API_INCLUDE=-I$GRIB_API/include
-export AUXLIBS=$HM_DATA/lib/util/auxlibs            # directory for auxiliary libraries
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
-export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
-export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
-
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=$HM_DATA/../rootpack
-export GMKROOT=$HM_LIB/util/gmkpack
-export GMKFILE=GFORTRAN.LINUX-MPI
-export GMKTMP=/tmp
-export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
-
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 
 # Climate data location
-export HM_CLDATA=$HOME/climdata
-export HM_SAT_CONST=$HM_LIB/const/sat_const
+export HM_CLDATA=$HOME/climdata/40h1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
+export HM_SAT_CONST=$HOME/const/sat_const
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
@@ -58,25 +80,25 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
 
 # Utilities
 
 # For the main unix platform
 export MAKE=make
 export MKDIR="mkdir -p"
+export CPP="cpp -w" # Fewer warnings from Makeup_configure 
 
 # mini-SMS
-export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
-export MAKEUP=yes
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
-
 # Configuration identifier for gmkpack and util config files
-export HARMONIE_CONFIG=linux.gfortran.mpi
+export NETCDF_LIB="-L/opt/netcdf4.3.0/lib/ -lnetcdf -L/opt/netcdf-fortran-4.2/lib/ -lnetcdff -ldl"
+export NETCDF_INCLUDE="-I/opt/netcdf4.3.0/include -I/opt/netcdf-fortran-4.2/include/"
+export HDF5_INCLUDE="-I/opt/hdf5-1.8.11/include/"
+export HDF5_LIB="/opt/hdf5-1.8.11/lib/libhdf5hl_fortran.a /opt/hdf5-1.8.11/lib/libhdf5_fortran.a /opt/hdf5-1.8.11/lib/libhdf5.a"
+export LD_LIBRARY_PATH=/opt/netcdf4.3.0/lib/:/opt/hdf5-1.8.11/lib/:$LD_LIBRARY_PATH
+
+export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu

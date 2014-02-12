@@ -15,11 +15,11 @@ CONTAINS
       SUBROUTINE MAKE_GRIB_INDEX(HGRIB)
 !     ####################
 !
-USE MODD_GRID_GRIB, ONLY : CGRIB_FILE, NIDX
+USE MODD_GRID_GRIB, ONLY : CGRIB_FILE, NIDX,NIDX2
 !
 IMPLICIT NONE
 !
-CHARACTER(LEN=*), INTENT(IN) :: HGRIB
+ CHARACTER(LEN=*), INTENT(IN) :: HGRIB
 !
 INTEGER(KIND=kindOfInt) :: IRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -31,7 +31,9 @@ IF (CGRIB_FILE==HGRIB) RETURN
 !
 CGRIB_FILE=HGRIB
 !
-CALL GRIB_INDEX_CREATE(NIDX,HGRIB,'indicatorOfParameter',IRET)
+CALL GRIB_INDEX_CREATE(NIDX,HGRIB,'paramId',IRET)
+CALL GRIB_INDEX_CREATE(NIDX2,HGRIB,'shortName',IRET)
+
 IF (IRET/=0) CALL ABOR1_SFX("MODE_READ_GRIB:MAKE_GRIB_INDEX: error while creating the grib index")
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:MAKE_GRIB_INDEX',1,ZHOOK_HANDLE)
@@ -42,7 +44,7 @@ END SUBROUTINE MAKE_GRIB_INDEX
       SUBROUTINE CLEAR_GRIB_INDEX
 !     ####################
 !
-USE MODD_GRID_GRIB, ONLY : CGRIB_FILE, NIDX
+USE MODD_GRID_GRIB, ONLY : CGRIB_FILE, NIDX,NIDX2
 !
 IMPLICIT NONE
 !
@@ -55,7 +57,9 @@ IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:CLEAR_GRIB_INDEX',0,ZHOOK_HANDLE)
 IF (CGRIB_FILE.NE."") THEN
   CGRIB_FILE=""
   CALL GRIB_INDEX_RELEASE(NIDX,IRET)
-  IF (IRET/=0) CALL ABOR1_SFX("MODE_READ_GRIB:MAKE_GRIB_INDEX: error while deleting the grib index")
+  IF (IRET/=0) CALL ABOR1_SFX("MODE_READ_GRIB:MAKE_GRIB_INDEX: error while deleting the grib index NIDX")
+  CALL GRIB_INDEX_RELEASE(NIDX2,IRET)
+  IF (IRET/=0) CALL ABOR1_SFX("MODE_READ_GRIB:MAKE_GRIB_INDEX: error while deleting the grib index NIDX2")
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:CLEAR_GRIB_INDEX',1,ZHOOK_HANDLE)
@@ -167,26 +171,31 @@ END SUBROUTINE TEST_IRET
 END SUBROUTINE GET_GRIB_MESSAGE
 !-------------------------------------------------------------------
 !     ####################
-      SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,PFIELD,KLTYPE,KLEV1,KLEV2,KPARAM2)
+      SUBROUTINE READ_GRIB(HGRIB,KLUOUT,KPARAM,KRET,PFIELD, &
+                         & KLTYPE,KLEV1,KLEV2,KPARAM2,      &
+                         & SHORTNAME,PLATS,PLONS)
 !     ####################
 !
-USE MODD_GRID_GRIB, ONLY : NIDX
+USE MODD_GRID_GRIB, ONLY : NIDX,NIDX2
 !
 IMPLICIT NONE
 !
-CHARACTER(LEN=*), INTENT(IN) :: HGRIB      ! name of the GRIB file
-INTEGER, INTENT(IN) :: KLUOUT
-INTEGER,INTENT(IN)    :: KPARAM ! Parameter to read
+CHARACTER(LEN=*), INTENT(IN)          :: HGRIB      ! name of the GRIB file
+INTEGER, INTENT(IN)                   :: KLUOUT
+INTEGER,INTENT(IN)                    :: KPARAM ! Parameter to read
 INTEGER(KIND=kindOfInt), INTENT(OUT)  :: KRET
-REAL, DIMENSION(:), POINTER :: PFIELD
-INTEGER,INTENT(INOUT), OPTIONAL :: KLTYPE ! Level type
-INTEGER,INTENT(INOUT), OPTIONAL :: KLEV1  ! Level parameter 1
-INTEGER,INTENT(INOUT), OPTIONAL :: KLEV2  ! Level parameter 2
-INTEGER, INTENT(INOUT), OPTIONAL :: KPARAM2
+REAL, DIMENSION(:), POINTER           :: PFIELD
+INTEGER, INTENT(INOUT), OPTIONAL      :: KLTYPE ! Level type
+INTEGER, INTENT(INOUT), OPTIONAL      :: KLEV1  ! Level parameter 1
+INTEGER, INTENT(INOUT), OPTIONAL      :: KLEV2  ! Level parameter 2
+INTEGER, INTENT(INOUT), OPTIONAL      :: KPARAM2
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: SHORTNAME
+REAL, DIMENSION(:), POINTER, OPTIONAL :: PLATS, PLONS
 !
 INTEGER :: ILTYPE, ILEV1, ILEV2
 INTEGER(KIND=kindOfInt) :: IGRIB
 INTEGER :: ISIZE, IFOUND
+REAL, ALLOCATABLE :: DAT(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB',0,ZHOOK_HANDLE)
@@ -203,13 +212,29 @@ CALL MAKE_GRIB_INDEX(HGRIB)
 IFOUND=0
 KRET=0
 !
-CALL GRIB_INDEX_SELECT(NIDX,'indicatorOfParameter',KPARAM,KRET)
-CALL GRIB_NEW_FROM_INDEX(NIDX,IGRIB,KRET)
-IF (KRET.EQ.0) CALL GET_GRIB_MESSAGE(KLUOUT,ILTYPE,ILEV1,ILEV2,IGRIB,IFOUND)
-!
-IF (PRESENT(KPARAM2)) THEN
+IF (PRESENT(SHORTNAME)) THEN
+ CALL GRIB_INDEX_SELECT(NIDX2,'shortName',SHORTNAME,KRET)
+ CALL GRIB_NEW_FROM_INDEX(NIDX2,IGRIB,KRET)
+
+ IF (.NOT.ASSOCIATED(PFIELD)) THEN
+    CALL GRIB_GET_SIZE(IGRIB,'values',ISIZE,KRET)
+    IF (KRET.NE.0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem getting size of values")
+    ALLOCATE(PFIELD(ISIZE))
+ ENDIF
+ !
+ CALL GRIB_GET(IGRIB,'values',PFIELD,KRET)
+ IF (KRET.NE.0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem getting values")
+ CALL GRIB_RELEASE(IGRIB,KRET)
+ IF (KRET.NE.0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem releasing memory")
+ !
+ELSE
+ CALL GRIB_INDEX_SELECT(NIDX,'paramId',KPARAM,KRET)
+ CALL GRIB_NEW_FROM_INDEX(NIDX,IGRIB,KRET)
+ IF (KRET.EQ.0) CALL GET_GRIB_MESSAGE(KLUOUT,ILTYPE,ILEV1,ILEV2,IGRIB,IFOUND)
+ !
+ IF (PRESENT(KPARAM2)) THEN
   IF (IFOUND/=3) THEN
-    CALL GRIB_INDEX_SELECT(NIDX,'indicatorOfParameter',KPARAM2,KRET)
+    CALL GRIB_INDEX_SELECT(NIDX,'paramId',KPARAM2,KRET)
     CALL GRIB_NEW_FROM_INDEX(NIDX,IGRIB,KRET)
     IF (KRET.EQ.0) THEN
       ILTYPE=-2
@@ -235,6 +260,13 @@ IF (IFOUND==3) THEN
   !
   CALL GRIB_GET(IGRIB,'values',PFIELD,KRET)
   IF (KRET.NE.0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem getting values")
+
+  IF (PRESENT(PLATS).AND.PRESENT(PLONS)) THEN
+      ALLOCATE( PLATS(ISIZE),PLONS(ISIZE),dat(ISIZE) )
+      CALL GRIB_GET_DATA(IGRIB,PLATS,PLONS,dat,KRET)
+      IF (KRET /= 0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem getting grid")
+  ENDIF
+
   CALL GRIB_RELEASE(IGRIB,KRET)
   IF (KRET.NE.0) CALL ABOR1_SFX("MODE_READ_GRIB:READ_GRIB: Problem releasing memory")
   !
@@ -242,6 +274,7 @@ ELSE
   !
   KRET = 1
   !
+ENDIF
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB',1,ZHOOK_HANDLE)
@@ -308,6 +341,7 @@ CHARACTER(LEN=6),   INTENT(IN)    :: HINMODEL  ! Grib originating model
 REAL, DIMENSION(:), POINTER       :: PZS       ! 
 !
 INTEGER(KIND=kindOfInt)                           :: IRET      ! return code
+INTEGER :: ILTYPE,ILEV1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
 !* Read orography
@@ -317,6 +351,13 @@ WRITE (KLUOUT,'(A)') 'MODE_READ_GRIB:READ_GRIB_ZS: | Reading orography from ',HI
 SELECT CASE (HINMODEL)
   CASE ('ECMWF ')
     CALL READ_GRIB(HGRIB,KLUOUT,129,IRET,PZS) 
+    IF ( IRET /= 0 ) THEN
+      WRITE(KLUOUT,'(A)')' | 129 0 105 not found, try z 1 109 instead'
+      ILTYPE=109
+      ILEV1=1
+      CALL READ_GRIB(HGRIB,KLUOUT,129,IRET,PZS, &
+           & KLTYPE=ILTYPE,KLEV1=ILEV1,SHORTNAME='z') 
+    ENDIF
   CASE ('ARPEGE','MOCAGE')
     CALL READ_GRIB(HGRIB,KLUOUT,8,IRET,PZS)               
   CASE ('HIRLAM','ALADIN')
@@ -339,8 +380,6 @@ END SUBROUTINE READ_GRIB_ZS
       SUBROUTINE READ_GRIB_ZS_LAND(HGRIB,KLUOUT,HINMODEL,PMASK,PZSL)
 !     ############################
 !
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-!
 IMPLICIT NONE
 !
 CHARACTER(LEN=*),   INTENT(IN)    :: HGRIB     ! Grib file name
@@ -356,7 +395,7 @@ IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_LAND',0,ZHOOK_HANDLE)
 CALL READ_GRIB_ZS(HGRIB,KLUOUT,HINMODEL,PZSL)
 !
 IF (SIZE(PMASK)==SIZE(PZSL)) &
-  WHERE (PMASK(:)/=1.) PZSL = XUNDEF
+  WHERE (PMASK(:)/=1.) PZSL = 0.
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_LAND',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_ZS_LAND
@@ -364,8 +403,6 @@ END SUBROUTINE READ_GRIB_ZS_LAND
 !     ############################
       SUBROUTINE READ_GRIB_ZS_SEA(HGRIB,KLUOUT,HINMODEL,PMASK,PZSS)
 !     ############################
-!
-USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 IMPLICIT NONE
 !
@@ -386,7 +423,7 @@ ELSE
 ENDIF
 !
 IF (SIZE(PMASK)==SIZE(PZSS)) &
-  WHERE (PMASK(:)/=0.) PZSS = XUNDEF
+  WHERE (PMASK(:)/=0.) PZSS = 0.
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_ZS_SEA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_ZS_SEA
@@ -479,11 +516,19 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 IMPLICIT NONE
 !
-CHARACTER(LEN=*),   INTENT(IN)    :: HGRIB     ! Grib file name
-INTEGER,            INTENT(IN)    :: KLUOUT    ! logical unit of output listing
-CHARACTER(LEN=6),   INTENT(IN)    :: HINMODEL  ! Grib originating model
-REAL, DIMENSION(:), INTENT(IN)    :: PMASK     ! grib land mask
-REAL, DIMENSION(:), POINTER       :: PSST      ! 
+CHARACTER(LEN=*),     INTENT(IN)  :: HGRIB     ! Grib file name
+INTEGER,              INTENT(IN)  :: KLUOUT    ! logical unit of output listing
+CHARACTER(LEN=6),     INTENT(IN)  :: HINMODEL  ! Grib originating model
+REAL, DIMENSION(:),   INTENT(IN)  :: PMASK     ! grib land mask
+REAL, DIMENSION(:),   POINTER     :: PSST      ! 
+!
+!* local variables
+!  ---------------
+INTEGER                           :: IL, JL 
+INTEGER(KIND=kindOfInt)           :: IRET
+REAL, DIMENSION(:), ALLOCATABLE   :: ZTS       ! surface temperature
+!
+REAL  :: ZMIN, ZMAX  ! Min and max values
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------
@@ -491,6 +536,42 @@ IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SST',0,ZHOOK_HANDLE)
 !
 IF (HINMODEL=='HIRLAM') THEN
   CALL ABOR1_SFX('MODE_READ_GRIB:READ_GRIB_SST:OPTION NOT SUPPORTED '//HINMODEL)
+ELSEIF (HINMODEL=='ECMWF') THEN
+!
+  CALL READ_GRIB(HGRIB,KLUOUT,235,IRET,PSST)
+  IF (IRET /= 0) THEN
+    CALL ABOR1_SFX('MODE_READ_GRIB_SST: SURFACE TEMPERATURE (235) MISSING ')
+  END IF
+  ALLOCATE(ZTS(SIZE(PSST)))
+  ZTS = PSST
+!
+  CALL READ_GRIB(HGRIB,KLUOUT,34,IRET,PSST)
+  IF (IRET /= 0) THEN
+    CALL ABOR1_SFX('MODE_READ_GRIB_SST: SEA SURFACE TEMPERATURE MISSING ')
+  END IF
+!
+! Calculates min and max values of ZTS and PSST 
+  ZMIN = 500.
+  ZMAX = 0. 
+  DO JL=1,SIZE(PSST)
+    ZMIN = MIN(ZMIN,  PSST(JL))
+    ZMAX = MAX(ZMAX,  PSST(JL))
+  ENDDO
+  WRITE(*,*) ' mode_read_grib  PSSTmin =', ZMIN,' PSSTmax =', ZMAX
+!
+  ZMIN = 500.
+  ZMAX = 0. 
+  DO JL=1,SIZE(ZTS)
+     ZMIN = MIN(ZMIN,  ZTS(JL))
+     ZMAX = MAX(ZMAX,  ZTS(JL))
+  ENDDO
+  WRITE(*,*) ' mode_read_grib   ZTSmin =', ZMIN,' ZTSmax =', ZMAX
+!
+! Replace SST freezing temperature over sea ice and missing values over land with surface skin temperatures
+  WHERE ( PSST(:).LT.272. .OR. PSST(:).GT.9990. ) 
+    PSST(:) = ZTS(:)
+  ENDWHERE
+  DEALLOCATE(ZTS)
 ELSE
   CALL READ_GRIB_T(HGRIB,KLUOUT,HINMODEL,PSST)
 ENDIF
@@ -500,6 +581,91 @@ IF (SIZE(PMASK)==SIZE(PSST)) &
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SST',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_SST
+
+
+!     ###########################
+      SUBROUTINE READ_GRIB_SIC(HGRIB,KLUOUT,HINMODEL,PMASK,PSIC)
+!     ###########################
+
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_GRID_GAUSS, ONLY : NINLA, NINLO
+USE MODD_PREP,       ONLY : CINGRID_TYPE
+
+USE MODD_CSTS,       ONLY : XPI
+
+USE MODI_ABOR1_SFX
+
+USE NN_EXTRAPOLATE
+!
+IMPLICIT NONE
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HGRIB     ! Grib file name
+INTEGER,              INTENT(IN)  :: KLUOUT    ! logical unit of output listing
+CHARACTER(LEN=6),     INTENT(IN)  :: HINMODEL  ! Grib originating model
+REAL, DIMENSION(:),   INTENT(IN)  :: PMASK     ! grib land mask
+REAL, DIMENSION(:),   POINTER     :: PSIC      ! 
+!
+!* local variables
+!  ---------------
+INTEGER                           :: IL, JL, NUNDEF
+INTEGER(KIND=kindOfInt)           :: IRET
+REAL, POINTER                     :: ZSST     (:),  &       ! surface temperature
+                                     ZLATS_RAW(:),  &
+                                     ZLONS_RAW(:)
+REAL, POINTER                     :: Z_SIC (:,:),   &
+                                     Z_LATS(:,:),   &
+                                     Z_LONS(:,:)
+REAL, ALLOCATABLE                 :: Z_SDF (:,:),   & ! signed distance field
+                                     Z_SDFT(:,:),   &
+                                     Z_UN  (:,:),   &
+                                     Z_UNX (:,:),   &
+                                     Z_UNY (:,:),   &
+                                     Z_DX  (:,:),   &
+                                     Z_DY  (:,:)
+INTEGER :: ILTYPE, ILEV1
+!
+REAL  :: ZMIN, ZMAX  ! Min and max values
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SIC',0,ZHOOK_HANDLE)
+
+write(*,*) HINMODEL
+!
+IF (HINMODEL=='HIRLAM') THEN
+  CALL ABOR1_SFX('MODE_READ_GRIB:READ_GRIB_SIC:OPTION NOT SUPPORTED '//HINMODEL)
+ELSEIF (HINMODEL=='ECMWF' .OR. HINMODEL=='ALADIN') THEN
+  CALL READ_GRIB(HGRIB,KLUOUT,31,IRET,PSIC, PLATS = ZLATS_RAW, PLONS = ZLONS_RAW)
+  IF (IRET /= 0) THEN
+    CALL ABOR1_SFX('MODE_READ_GRIB_SIC: SEA ICE CONCENTRATION MISSING ')
+  END IF
+
+  !CALL READ_GRIB(HGRIB,KLUOUT,235,IRET,ZSST)
+  IF (IRET /= 0) THEN
+    CALL ABOR1_SFX('MODE_READ_GRIB_SST: SEA SURFACE TEMPERATURE MISSING ')
+  END IF
+ELSE
+  CALL ABOR1_SFX('MODE_READ_GRIB:READ_GRIB_SIC:OPTION NOT SUPPORTED '//HINMODEL)
+ENDIF
+
+!IF( CINGRID_TYPE == 'GAUSS     ' .AND. ANY( ABS(PSIC)>1.1 ) ) THEN 
+IF( ANY( ABS(PSIC)>1.1 ) ) THEN 
+!    IF( .NOT. ALL( NINLO(:) == NINLO(1) ) ) THEN
+!        CALL ABOR1_SFX( 'Data on non-uniform grid, cant extrapolate...' )
+!    END IF 
+
+    CALL NEAREST_NEIGHBOUR_EXTRAPOLATE( PSIC, ZLONS_RAW, ZLATS_RAW, PSIC <= 1. )
+
+!    !DEALLOCATE( ZSST )
+END IF
+
+!IF (SIZE(PMASK)==SIZE(PSIC)) &
+!  WHERE (PMASK(:)/=0.) PSIC = XUNDEF
+!
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_SIC',1,ZHOOK_HANDLE)
+END SUBROUTINE READ_GRIB_SIC
+
 !-------------------------------------------------------------------
 !     ###########################
       SUBROUTINE READ_GRIB_T2(HGRIB,KLUOUT,HINMODEL,PMASK,PT2)
@@ -1825,7 +1991,9 @@ END IF
 IF (PRESENT(PSNV)) THEN
   ALLOCATE(PSNV(SIZE(ZFIELD)))
   PSNV(:)=ZFIELD(:)
-  IF (HINMODEL=='ECMWF ') PSNV(:) = PSNV(:) * XRHOSMAX
+!  IF (HINMODEL=='ECMWF ') PSNV(:) = PSNV(:) * XRHOSMAX
+! Transform SWE from tonn/m2 to kg/m2
+  IF (HINMODEL=='ECMWF ') PSNV(:) = PSNV(:) * 1000.
   IF (SIZE(PMASK)==SIZE(PSNV)) &
     WHERE (PMASK(:)/=1.) PSNV(:) = XUNDEF
 ENDIF
@@ -1834,6 +2002,7 @@ IF (PRESENT(PSNVD)) THEN
   ALLOCATE(PSNVD(SIZE(ZFIELD)))
   PSNVD(:)=ZFIELD(:)
   IF (HINMODEL/='ECMWF ') PSNVD = PSNVD / XRHOSMAX
+  IF (HINMODEL=='ECMWF ') PSNVD = PSNVD * 1000. / XRHOSMAX
   IF (SIZE(PMASK)==SIZE(PSNVD)) &
     WHERE (PMASK(:)/=1.) PSNVD(:) = XUNDEF
 ENDIF
@@ -1895,5 +2064,64 @@ ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_T_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIB_T_TEB
+!-------------------------------------------------------------------
+!     #######################
+      SUBROUTINE READ_GRIB_TF_TEB(HGRIB,KLUOUT,HINMODEL,PTI,PMASK,PTF,PD)
+!     #######################
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
+!* dummy arguments
+!  ---------------
+ CHARACTER(LEN=*),     INTENT(IN)    :: HGRIB     ! Grib file name
+INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
+ CHARACTER(LEN=6),     INTENT(IN)    :: HINMODEL  ! Grib originating model
+REAL,                 INTENT(IN)    :: PTI       ! internal temperature
+REAL, DIMENSION(:),   INTENT(IN)    :: PMASK     ! grib land mask
+REAL, DIMENSION(:,:), POINTER       :: PTF       ! field to initialize
+REAL, DIMENSION(:,:), POINTER       :: PD        ! thickness of each layer
+!
+!* local variables
+!  ---------------
+INTEGER(KIND=kindOfInt)           :: IRET      ! return code
+REAL,    DIMENSION(:), POINTER    :: ZFIELD => NULL()    ! field to read
+INTEGER                           :: JL         ! layer loop counter
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!--------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TF_TEB',0,ZHOOK_HANDLE)
+WRITE  (KLUOUT,'(A)') 'MODE_READ_GRIB:READ_GRIB_TF_TEB: | Reading temperature for building floor'
+!
+! 1.  Deep soil temperature
+!     ---------------------
+!
+WRITE (KLUOUT,'(A)') 'MODE_READ_GRIB:READ_GRIB_TF_TEB: | Reading deep soil temperature'
+!
+ CALL READ_GRIB_T2(HGRIB,KLUOUT,HINMODEL,PMASK,ZFIELD)
+!
+ALLOCATE(PTF(SIZE(ZFIELD),3))
+ALLOCATE(PD (SIZE(ZFIELD),3))
+!
+PTF(:,2) = ZFIELD(:)
+PD (:,2) = 0.5           ! deep temperature depth assumed at half of the floor
+!
+DEALLOCATE(ZFIELD)
+!
+! 2.  level 1 is the internal building temperature
+!     -----------------------
+!
+PTF(:,1) = PTI
+PD (:,1) = 0.
+!
+! 3.  Assumes uniform temperature profile below
+!     -----------------------------------------
+!
+PTF(:,3) = PTF(:,2)
+PD (:,3) = 1.          ! deep temperature value
+!
+IF (LHOOK) CALL DR_HOOK('MODE_READ_GRIB:READ_GRIB_TF_TEB',1,ZHOOK_HANDLE)
+!------------------------------------------------------------------------------
+END SUBROUTINE READ_GRIB_TF_TEB
 !-------------------------------------------------------------------
 END MODULE MODE_READ_GRIB

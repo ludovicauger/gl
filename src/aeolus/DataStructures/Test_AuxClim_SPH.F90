@@ -11,7 +11,8 @@ program Testprog_AuxClim_SPH
   USE AuxClim_SPH, only: AuxClim_SPH_type, Init_AuxClim_SPH, &
                          Print_AuxClim_SPH, GetByteSize_AuxClim_SPH_KVT,&
                          Fill_AuxClim_SPH_items,Delete_AuxClim_SPH
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
 

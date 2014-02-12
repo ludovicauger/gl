@@ -38,6 +38,8 @@ module JobOrder_DataStructure
   ! 07-Dec-2010 J. de Kloe  adapted some comments on the order_type field
   !                         (used to define the file_class field in the FH in
   !                         our product files)
+  ! 11-Jun-2011 J. de Kloe  make handling of TaskNames more flexible
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -46,7 +48,8 @@ module JobOrder_DataStructure
                         xml_tree_read_string_attribute
 
   USE StringTools, only: to_lowercase, Split_filename_and_extension
-  USE AeolusConstants, only: software_TaskName, software_version
+  USE AeolusConstants, only: software_TaskName_L2BP, software_version, &
+                             software_TaskName_SBRC
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
@@ -1433,15 +1436,15 @@ contains
     problem_found = .false.
     error_flag = no_error
 
-    ! check the Task_Name
-    ! I assume this must be the name of the executable
-    ! of the L2BP main program, but I'm not completely sure about this
-    IF (trim(Proc_Instructions%Task_Name) .ne. software_TaskName) THEN
+    ! check the Task_Name as defined in the TaskTable file
+    IF ( (trim(Proc_Instructions%Task_Name) .ne. software_TaskName_L2BP) .and. &
+         (trim(Proc_Instructions%Task_Name) .ne. software_TaskName_SBRC) ) THEN
        call logmsg(log_error,"ERROR in Check_Proc_Instructions():"//&
             " this JobOrder requests use of a processor executable Task"//&
             " named: ["//trim(Proc_Instructions%Task_Name)//&
-            "] but the current processor executable Task name is defined "//&
-            "as: ["//software_TaskName//"]")
+            "] but currently only these Task names are defined: "//&
+            " ["//software_TaskName_L2BP//"] and ["//&
+            software_TaskName_SBRC//"]")
        problem_found = .true.
     END IF
 
@@ -1645,13 +1648,14 @@ contains
 
   end subroutine AsciiWrite_JobOrderData
     !  #]
-  subroutine Get_JobOrderData_from_xml(xml_tree, &
+  subroutine Get_JobOrderData_from_xml(xml_tree, TaskName, &
                                        JobOrderData, Task_Number, error_flag)
     !  #[
     TYPE(xml_node_type),     pointer     :: xml_tree ! input
-    TYPE(JobOrderData_type), intent(out) :: JobOrderData
-    integer,                 intent(out) :: Task_Number
-    integer,                 intent(out) :: error_flag
+    character(len=*),        intent(in)  :: TaskName ! input
+    TYPE(JobOrderData_type), intent(out) :: JobOrderData ! output
+    integer,                 intent(out) :: Task_Number  ! output
+    integer,                 intent(out) :: error_flag   ! output
 
     ! local variables
     character(len=max_str_len) :: xml_path, path, text
@@ -1697,14 +1701,14 @@ contains
 
        !print *,"path = ",trim(path)
        print *,"Task_Name = ["//trim(text)//"]"
-       IF (trim(text) .eq. software_TaskName) THEN
+       IF (trim(text) .eq. TaskName) THEN
           IF (Task_Number .eq. -1) THEN
              Task_Number = i
           ELSE
              call logmsg(log_error,"ERROR in Get_JobOrderData_from_xml():"//&
                   " multiple items in the "//trim(xml_path)//&
-                  " list have a Task_Name matching the current processor"//&
-                  " Task name, which is: ["//trim(software_TaskName)//"]."//&
+                  " list have a Task_Name matching requested"//&
+                  " Task name, which is: ["//trim(TaskName)//"]."//&
                   " Don't know how to choose between them...")
              error_flag = error_reading_file
              return
@@ -1715,13 +1719,13 @@ contains
     IF (Task_Number .eq. -1) THEN
        call logmsg(log_error,"ERROR in Get_JobOrderData_from_xml():"//&
             " could not find an item in the "//trim(xml_path)//&
-            " list that has a Task_Name matching the current processor"//&
-            " Task name, which is: ["//trim(software_TaskName)//"]")
+            " list that has a Task_Name matching the requested"//&
+            " Task name, which is: ["//trim(TaskName)//"]")
        error_flag = error_reading_file
        return
     ELSE
        print *,"loading settings for task nr. ",Task_Number,&
-            " named: ",software_TaskName
+            " named: ",TaskName
     END IF
 
     write(count_string,"(i3)",err=997) Task_Number

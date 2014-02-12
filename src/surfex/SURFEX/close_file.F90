@@ -33,7 +33,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-#ifdef ASC
+#if defined(ASC) || defined(ARO) || defined(MNH)
 USE MODI_CLOSE_FILE_ASC
 #endif
 #ifdef FA
@@ -46,6 +46,10 @@ USE MODI_CLOSE_FILE_OL
 USE MODI_CLOSE_FILE_LFI
 #endif
 !
+#ifdef MNH
+USE MODI_CLOSE_FILE_MNH
+#endif
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -54,7 +58,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -73,7 +77,7 @@ ELSE IF (HPROGRAM=='OFFLIN') THEN
   CALL CLOSE_FILE_OL(HPROGRAM,KUNIT)
 #endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
-#ifdef ASC
+#if defined(ASC) || defined(ARO) || defined(MNH)
   CALL CLOSE_FILE_ASC(HPROGRAM,KUNIT)
 #endif
 ELSE IF (HPROGRAM=='FA    ') THEN

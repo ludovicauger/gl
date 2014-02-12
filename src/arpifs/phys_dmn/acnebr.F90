@@ -228,8 +228,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   INTRODUCTION DE FONCTIONS.
 !   INTRODUCTION OF FUNCTIONS.
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !   LOCAL FUNCTIONS
 REAL(KIND=JPRB) :: PA, PB, PRF, PRI

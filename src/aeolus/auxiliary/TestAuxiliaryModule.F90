@@ -19,16 +19,18 @@ program TestAuxiliaryModule
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !     22-Jul-2008 D. Tan       Pass column_widths for different ODB rpt files
+  !     02-Nov-2012 J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   ! define the default integer and real to be used by the module
-  USE Numerics, only: r8_
+!  USE Numerics, only: r8_
   ! define some parameters for verbosity control
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+  USE VerbosityControl, only: VerbosityError !, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   ! define profile type and a function to fill it with data
   USE AuxiliaryModule, only: profile_type, GetAuxiliaryData, &

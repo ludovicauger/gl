@@ -39,6 +39,9 @@ program L1B_ee2bufr
   !   23-Apr-2009 J. de Kloe tiny fix: add i4_ to one integer constant
   !   19-Jun-2009 J. de Kloe added option -AllowOldL1Bfiles
   !   07-May-2010 D.Tan      More interfacing to BufrWrapper module
+  !   22-Mar-2011 J. de Kloe import get_N_Meas_Max from L1B_SPH
+  !   24-Mar-2011 J. de Kloe added a sanity check on nmeasurement_max
+  !   02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -50,18 +53,19 @@ program L1B_ee2bufr
                                Init_L1B_BRC_DataStructure, &
                                Delete_L1B_HDR_DataStructure, &
                                Delete_L1B_BRC_DataStructure
+  USE L1B_SPH, only: get_N_Meas_Max
   USE EE_CFI_DataTypes, only: IntAl, GetIntAl, DateTimeType, &
                               Convert_XML_to_Num_DateTime, &
-                              InitDateTime, DateTimeMissing, &
-                              IntAul
+                              InitDateTime, DateTimeMissing
+!                              IntAul
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
 
   ! BUFR related modules
   USE L1B_BufrUtil, only: L1B_bufr_encode, &
                           L1B_bufr_encode_init, &
                           L1B_bufr_encode_finish, &
-                          NMAX_OBS_SUBSET, &
-                          NOBSERVATION_FOR_DEVELOPMENT
+                          NMAX_OBS_SUBSET
+!                          NOBSERVATION_FOR_DEVELOPMENT
   USE BufrWrapper, only: InitBufrFile, SetBufrFileName, SetBufrFileMode, &
                          BufrFileType, BufrMessageType, mode_write, &
                          OpenBufrFile, WriteBufrMsg, CloseBufrFile, &
@@ -70,11 +74,11 @@ program L1B_ee2bufr
                          !PrintBufrFileProperties
 
   ! support modules
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE Logging, only: Init_Logging
-  USE Numerics, only: i4_, r8_
+  USE Logging, only: Init_Logging, program_abort
+  USE Numerics, only: r8_ ! i4_, 
 
   ! Modules used for testing
   !USE L1B_Geoloc_ADS, only: Print_L1B_Geoloc_ADS
@@ -271,7 +275,11 @@ program L1B_ee2bufr
   end if
   !  #]
 
-  nmeasurement_max = L1B_Headers%SPH%N_Meas_Max
+  nmeasurement_max = get_N_Meas_Max(L1B_Headers%SPH)
+  if (nmeasurement_max .eq. -1) then
+     call program_abort(error_reading_file,'L1B_ee2bufr:get_N_Meas_Max')
+  end if
+
   nbufr_msgs = ceiling(real(nobservation,r8_)/NMAX_OBS_SUBSET)
 
   bufrmsgloop: do ibufrmsg = 1,nbufr_msgs
@@ -296,10 +304,9 @@ program L1B_ee2bufr
         iobservation = (ibufrmsg-1)*NMAX_OBS_SUBSET+isubset
 
         ! init before each read
-        call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
-                                        error_flag=error_flag)
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Init_L1B_DataStructure")  
+        call Init_L1B_BRC_DataStructure(L1B)
+        ! allocation is done inside ReadL1Bfile now, so an explicit
+        ! call to Allocate_L1B_BRC_DataStructure is not needed here
         
         ! Call ReadL1Bfile and now specify to ReadAll.
         ! The optional flags for the binary datasets are automatically updated.

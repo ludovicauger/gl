@@ -37,14 +37,15 @@ SUBROUTINE SPECIMZERO
 !     K. Yessad (Dec 2008): add comments + cleanings
 !-----------------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP
-USE YOMSP   , ONLY: SPA3, SPA2
-USE YOMDIM  , ONLY: NSMAX, NUMP
-USE YOMCT0  , ONLY: LELAM
-USE YOMLAP  , ONLY: NSPZERO, MYMS
-USE YEMLAP  , ONLY: NESPZERO, NESM0
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : MYSETW
+USE YOMMP    , ONLY : NPROCM, NPSP
+USE YOMSP    , ONLY : SPA3, SPA2
+USE YOMDIM   , ONLY : NSMAX, NUMP
+USE YOMCT0   , ONLY : LELAM
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
 
 !-----------------------------------------------------------------------------
 
@@ -61,20 +62,20 @@ IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
     IF (NPSP==1) THEN
       DO jn=1,2*(NSMAX+1)
-        SPA2(NESPZERO(jn),:)=0.0_JPRB
+        SPA2(YRLEP%NESPZERO(jn),:)=0.0_JPRB
       ENDDO 
     ENDIF
     DO jn=1,2*(NSMAX+1)
-      SPA3(:,NESPZERO(jn),:)=0.0_JPRB
+      SPA3(:,YRLEP%NESPZERO(jn),:)=0.0_JPRB
     ENDDO 
   ELSE
     IF (NPSP==1) THEN
       DO jn=0,NSMAX
-        SPA2(NSPZERO(jn),:)=0.0_JPRB
+        SPA2(YRLAP%NSPZERO(jn),:)=0.0_JPRB
       ENDDO
     ENDIF
     DO jn=0,NSMAX
-      SPA3(:,NSPZERO(jn),:)=0.0_JPRB
+      SPA3(:,YRLAP%NSPZERO(jn),:)=0.0_JPRB
     ENDDO
   ENDIF
 ENDIF
@@ -83,15 +84,15 @@ ENDIF
 IF (LELAM) THEN
   IF (NPSP==1) THEN
     DO jn=1,NUMP
-      im=MYMS(jn)
-      SPA2(NESM0(im)+1,:)=0.0_JPRB
-      SPA2(NESM0(im)+3,:)=0.0_JPRB
+      im=YRLAP%MYMS(jn)
+      SPA2(YRLEP%NESM0(im)+1,:)=0.0_JPRB
+      SPA2(YRLEP%NESM0(im)+3,:)=0.0_JPRB
     ENDDO
   ENDIF
   DO jn=1,NUMP
-    im=MYMS(jn)
-    SPA3(:,NESM0(im)+1,:)=0.0_JPRB
-    SPA3(:,NESM0(im)+3,:)=0.0_JPRB
+    im=YRLAP%MYMS(jn)
+    SPA3(:,YRLEP%NESM0(im)+1,:)=0.0_JPRB
+    SPA3(:,YRLEP%NESM0(im)+3,:)=0.0_JPRB
   ENDDO
 ENDIF
 

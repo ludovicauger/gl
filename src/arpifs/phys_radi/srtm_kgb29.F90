@@ -1,10 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif 
 SUBROUTINE SRTM_KGB29
 
 !     Originally by J.Delamere, Atmospheric & Environmental Research.
@@ -15,16 +8,15 @@ SUBROUTINE SRTM_KGB29
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULRAD
-USE YOMCT0    ,ONLY : NPROC
-USE YOMMP     ,ONLY : MYPROC
-USE MPL_MODULE,ONLY : MPL_BROADCAST
-USE YOMTAG    ,ONLY : MTAGRAD
-
-USE YOESRTA29, ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL &
- & , ABSH2O, ABSCO2, LAYREFFR  
+USE PARKIND1  , ONLY : JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULRAD
+USE YOMCT0    , ONLY : NPROC
+USE YOMMP0    , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE YOMTAG    , ONLY : MTAGRAD
+USE YOESRTA29 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, &
+ & ABSH2O, ABSCO2, LAYREFFR  
 
 !     ------------------------------------------------------------------
 

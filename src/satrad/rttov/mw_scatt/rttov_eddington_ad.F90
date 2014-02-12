@@ -65,20 +65,19 @@ Subroutine rttov_eddington_ad ( &
   ! Modules used:
   ! Imported Type Definitions:
    
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-
   Use rttov_types, Only :      &
        & geometry_Type        ,&
        & profile_Type         ,&
-       & profile_cloud_Type   ,&
        & profile_scatt_aux    
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only:             &
        & tcosmic, ccthres, &
        & adk_adjoint, adk_k
 
-  Use parkind1, Only : jpim     ,jprb
-  
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 
@@ -139,7 +138,7 @@ Subroutine rttov_eddington_ad ( &
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0,ZHOOK_HANDLE)        
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0_jpim,ZHOOK_HANDLE)        
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -433,6 +432,6 @@ Subroutine rttov_eddington_ad ( &
 
   End do
 
-  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_EDDINGTON_AD',1_jpim,zhook_handle)
 
 End Subroutine rttov_eddington_ad

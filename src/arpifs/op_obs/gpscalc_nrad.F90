@@ -115,7 +115,7 @@ DO i=1,K_NLEV
        IF (ZG(i-1) == RMDI) THEN 
        
           ZG(i) = PZ_COMP(i)*P_ZG(i)
-	   
+ 
        ELSE   
     
           ZG(i) = ZG(i-1) + PZ_COMP(i)*(P_ZG(i)-P_ZG(i-1))   

@@ -1,4 +1,4 @@
-#!/usr/bin/ksh
+#!/bin/bash
 #
 #  ODB tables definition for using in create_ioassign
 #	

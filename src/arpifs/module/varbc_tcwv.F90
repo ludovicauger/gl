@@ -22,9 +22,9 @@ USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomlun    , ONLY : NULOUT, NULNAM
 USE yomcoctp  , ONLY : NSATEM, NTCWC
 USE yomcosjo  , ONLY : JOT
-USE yomtvrad  , ONLY : SATGRP_TABLE, NSATGRP 
+USE yomsats   , ONLY : SATGRP_TABLE, NSATGRP 
 USE varbc_pred, ONLY : NPREDCS_RAD, NQCPARMS
-USE varbc_table, ONLY: CSTART_ZERO
+USE varbc_table,ONLY : CSTART_ZERO
 USE yomdb
 
 IMPLICIT NONE
@@ -112,10 +112,8 @@ NAMELIST /NAMVARBC_TCWV/ yconfig, &
                       & lconst, lmode, ncstart_tcwv
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -429,6 +427,8 @@ CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
 IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_SENSORS',1,zhook_handle)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
@@ -538,7 +538,8 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
 INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
@@ -577,6 +578,8 @@ ENDDO
 CALL PUTDB('VARBC_TCWV',0,iret,info,0,zinfo,0)
 
 IF (LHOOK) CALL dr_hook('VARBC_TCWV:SET_VARBCIX',1,zhook_handle)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

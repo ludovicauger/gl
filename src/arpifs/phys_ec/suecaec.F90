@@ -92,7 +92,7 @@ LOGICAL           ,SAVE :: LLFIRSTCALL = .TRUE.
 
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
-#include "fcttim.h"      
+#include "fcttim.func.h"      
 
 !     ------------------------------------------------------------------
 

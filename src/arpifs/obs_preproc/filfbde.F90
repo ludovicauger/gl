@@ -196,4 +196,7 @@ ROBODY(KPOINT,MDBDEV2) = KDEV2
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('FILFBDE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE FILFBDE

@@ -34,6 +34,7 @@
 !!      07/2010 P.Marguinaud use cache + cleaning
 !!      P.Marguinaud 09/2010 Broadcast small parameters
 !!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
+!!      P.Marguinaud 09/2012 Fix bug
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,7 +45,8 @@ USE MODI_FMREAD
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, CFILETYPE,               &
                                & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
                                & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
-                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN,      &
+                               & LFMREAD
 USE MODE_READ_SURF_FA
 !
 !
@@ -52,7 +54,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)    :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),   INTENT(IN)    :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT)   :: KYEAR    ! year
 INTEGER,            INTENT(OUT)   :: KMONTH   ! month
 INTEGER,            INTENT(OUT)   :: KDAY     ! day
@@ -66,7 +68,7 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
 !
-CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
+CHARACTER(LEN=12)              :: YRECFM    ! Name of the article to be written
 INTEGER, DIMENSION(3)  :: ITDATE
 LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------
@@ -74,7 +76,7 @@ LOGICAL :: LLNOREAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',0,ZHOOK_HANDLE)
 
-LLNOREAD = NBLOCK > 1
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
 IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN

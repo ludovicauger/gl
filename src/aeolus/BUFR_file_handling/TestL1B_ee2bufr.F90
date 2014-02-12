@@ -12,22 +12,26 @@ program TestL1B_ee2bufr
   !
   !    14-Dec-2006 D. Tan     REALACC(6) for data after section 3
   !    16-Jan-2008 J. de Kloe phase out integer kind i_
-  !    01-Apr-2009 J. de Kloe changed eps to have a value of 1e-6 in stead of 1e-7
-  !    02-Apr-2009 J. de Kloe fix 3 bugs (found by David): index for values array 
+  !    01-Apr-2009 J. de Kloe changed eps to have a value of 1e-6 in 
+  !                           stead of 1e-7
+  !    02-Apr-2009 J. de Kloe fix 3 bugs (found by David): index for 
+  !                           values array 
   !                           actually used index i in stead of ivalue which
   !                           caused the missing test to test the wrong value!
   !    23-Apr-2009 J. de Kloe fixes for 64-bit linux
   !    07-Apr-2010 D. Tan     Adapt to new L1B_BufrUtil interfaces
+  !    02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !---------------------------------
   ! --- declarations
   !  #[ Modules used
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE Numerics, only: i4_
-  USE L1B_BufrUtil, only: r8_, rvind, &
-                          jsec0, jsec1, jsec2, jsec3, jsec4, kelem, kvals, &
+  USE Numerics, only: i4_, r8_
+  USE L1B_BufrUtil, only: rvind, &
+                          kelem, kvals, &
                           ksec0, ksec1, ksec2, ksec3, ksec4, &
                           ktdlst_size,ktdlst, &
                           key, &
@@ -36,6 +40,7 @@ program TestL1B_ee2bufr
                           NELEMENTS_L1B_HEAD, &
                           NELEMENTS_L1B_OBS, &
                           NELEMENTS_L1B_MEAS
+!                          jsec0, jsec1, jsec2, jsec3, jsec4, &
 
   !  #]
   !  #[ variables
@@ -81,9 +86,12 @@ program TestL1B_ee2bufr
   !  #]
   ! --- main
   !  #[ 1.0 init
+  error_flag = no_error
+  
   nr_of_arguments = iargc_aeolus()
   IF (nr_of_arguments .ne. 3) THEN
-     print *,"Usage: TestL1B_ee2bufr <filename[without extension]> <no-message> <no-subset>"
+     print *,"Usage: TestL1B_ee2bufr <filename[without extension]> "//&
+          "<no-message> <no-subset>"
      call program_abort(error_cmdline_options,"TestL1B_ee2bufr")
   END IF
 

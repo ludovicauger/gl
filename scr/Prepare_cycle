@@ -1,7 +1,4 @@
 #!/bin/bash
-
-set -ax
-
 #
 # Create and clean working directories
 #
@@ -14,16 +11,10 @@ set -ax
 [[ -s $ARCHIVE ]] || $MKDIR $ARCHIVE
 [[ -s $WRK ]] || $MKDIR $WRK
 
-[[ ${ENSMBR--1} -ge 0 ]] && SMSGRANDPARENT=$( perl -e "@_=split('/','$SMSNAME');"'print $_[-4]' )
 
-if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
+#
+# Clean WRK
+#
 
-   #
-   # Clean WRK
-   #
-
-   cd $WRK || exit
-   rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
-
-
-fi
+cd $WRK || exit
+rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*

@@ -25,22 +25,45 @@ module Construct_Obs
   !                          and removed some obsolete code.
   !   09-Feb-2010 C. Payan   intent(inout) fixed for WorkingData in
   !                          Construct_Rayleigh_Obs and Construct_Mie_Obs
+  !   27-May-2011 J. de Kloe add filling of the new count fields
+  !   27-May-2011 J. de Kloe add a second check on weight>0. for consistency
+  !   27-May-2011 J. de Kloe change prints to logmsg calls
+  !   01-Sep-2011 J. de Kloe adapted to several interface changes
+  !   06-Sep-2011 J. de Kloe corrected typo in filling Mie_MDS%P with missing
+  !   07-Sep-2011 J. de Kloe add filling of Which_L1B_Meas_within_this_BRC and
+  !                          Which_L1B_BRC fields
+  !   14-Nov-2011 J. de Kloe cleanup the printing routine
+  !   16-Nov-2011 J. de Kloe change IntAs to IntAus in a number of places, 
+  !                          for counters that never can become negative.
+  !   24-Nov-2011 J. de Kloe adapted to l2b_pcd changes
+  !   02-Dec-2011 J. de Kloe adapted to workingdata changes
+  !   12-Dec-2011 J. de Kloe adapted to workingdata changes
+  !   03-Jan-2012 J. de Kloe adapted to workingdata changes
+  !   10-Jan-2012 J. de Kloe rewrite (simplify) Print_Constr_Obs_*
+  !   26-Jan-2012 J. de Kloe adapted to workingdata changes (Mie channel)
+  !   02-Feb-2012 J. de Kloe adapted to workingdata changes (Rayl. channel)
+  !   28-Feb-2012 J. de Kloe adapt to interface changes
+  !   15-Mar-2012 J. de Kloe fix a bug in handling of measurements
+  !                          during obs construction
+  !   20-Mar-2012 J. de Kloe fix a stupid measurement indexing bug
   !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2BC_DataStructure, only: L2BC_BRC_DataType
-  USE L2B_Rayleigh_MDS, only: get_Rayl_nr_of_cloud_points, &
-                              get_Rayl_nr_of_clear_points
-  USE L2B_Mie_MDS, only: get_Mie_nr_of_cloud_points, &
-                         get_Mie_nr_of_clear_points
-  USE Meas_Map, only: Meas_Map_type
   USE L2B_Parameters, only: nr_of_classes, GetClassTypeText
   USE Working_DataStructure, only: WorkingDataType, &
-                           WD_MieRangeGateType      => MieRangeGateType,&
-                           WD_RayleighRangeGateType => RayleighRangeGateType
-  USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAs
+       get_Rayl_nr_of_cloud_points, get_Rayl_nr_of_clear_points, &
+       get_Mie_nr_of_cloud_points, get_Mie_nr_of_clear_points, &
+       get_Mie_nr_of_missing_points, get_Rayl_nr_of_missing_points, &
+       WD_MieRangeGateType      => MieRangeGateType,&
+       WD_RayleighRangeGateType => RayleighRangeGateType, &
+       MieProfileType, MieWindResultType, &
+       RayleighProfileType, RayleighWindResultType, &
+       AddMieProfileToGroup, AddMieWindResultToGroup, &
+       AddRaylProfileToGroup, AddRaylWindResultToGroup
+  USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAus, &
+                               missing_indicator_IntAus
 
   !support modules
   USE Numerics, only: r8_, missing_real
@@ -55,301 +78,330 @@ module Construct_Obs
   !  #[ Module interface
 
   ! all routines/functions are public unless stated otherwise below
-  private Constr_Rayl_Meas_String, Constr_Rayl_Obs_String, &
-          Constr_Mie_Meas_String, Constr_Mie_Obs_String
+  private Constr_Rayl_Meas_String, Constr_Mie_Meas_String
 
   !  #]
 contains
   !---------------------------------------------
   ! public subroutines
   !---------------------------------------------
-  subroutine Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
+  subroutine Construct_Rayleigh_Obs(WorkingData, rayl_group_nr, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
-    TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
-    integer,                 intent(out)   :: error_flag  ! output
+    TYPE(WorkingDataType), intent(inout) :: WorkingData   ! input/output
+    integer,               intent(in)    :: rayl_group_nr ! temporary item
+    integer,               intent(out)   :: error_flag    ! output
 
     ! local variables
-    integer :: r,m,class,o
+    integer :: r,m,class, count
     integer :: nr_cases_of_this_class
-    TYPE(Meas_Map_type),        pointer :: Map
+    integer :: id, first_meas, last_meas
+    character(len=30) :: class_str, profile_id_str, id_str
+    TYPE(RayleighProfileType),    pointer :: new_RayleighProfile
+    TYPE(RayleighWindResultType), pointer :: new_wind_result
 
     ! init
     error_flag = no_error
-    ! point to the map for shorter notation
-    Map => L2B%Rayleigh_MDS%Map_of_L1B_Measurements_Used
+    nullify(new_RayleighProfile)
+    nullify(new_wind_result)
+
+    first_meas = WorkingData%Rayleigh_Group_Results(rayl_group_nr)%first_Meas
+    last_meas  = WorkingData%Rayleigh_Group_Results(rayl_group_nr)%last_Meas
 
     ! Algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
     ! -count if there are any valid measurements in this class (on any level!)
-    ! -if there are some, add an observation
-    ! Also:
-    ! -store some data used for the classification stage into the PCD
-    !  (i.e. the actual used scattering ratio and 
-    !   the method used to find that value)
+    !  for this group
+    ! -if there are some, add a new profile
 
-    ! remember: 
-    ! not_yet_classified     = 0
-    ! classified_as_cloud    = 1
-    ! classified_as_no_cloud = 2
     loopclasses: DO class = 1,nr_of_classes
        !  #[ count number of occurrences of this class
        nr_cases_of_this_class = 0
-       measloop1: DO m=1, L2B%nr_of_measurements
-          rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-             IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) THEN
-                ! due to possible loss of accuracy, dont use this yet
-                !IF (Map%Row(m)%Bin(r)%Weight .gt. 0) &
-                ! but use this in stead
-                IF (WorkingData%RayleighMeas(m)%RangeGate(r)%weight .gt. 0._r8_) &
+       measloop1: DO m = first_meas, last_meas
+          rangegateloop1: DO r=1, N_range_gates
+             IF (WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%class .eq. class) THEN
+                IF (WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%weight .gt. 0._r8_) &
                      nr_cases_of_this_class = nr_cases_of_this_class + 1
              END IF
           END DO rangegateloop1
        END DO measloop1
        !  #]
        addobs: IF (nr_cases_of_this_class .gt. 0) THEN
-          !  #[ add an observation and fill its data struct
-
           ! OK, measurements of this class are present
           ! on some level and for some measurement, somewhere in this BRC
-          ! so create a new observation for it.
-          L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual = &
-               L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual + 1_IntAs
-          L2B%Rayleigh_MDS%P = WorkingData%nr_of_pulses
+          ! so create a new profile for it.
+          call AddRaylProfileToGroup(&
+                  WorkingData%Rayleigh_Group_Results(rayl_group_nr),&
+                  new_RayleighProfile,error_flag)
+          IF (error_flag .ne. no_error) return
 
-          ! copy this Observation nr. for sake of shorter notation
-          o = L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual
+          ! assign a unique id to this profile
+          id = WorkingData%last_used_rayl_profile_id+1
+          new_RayleighProfile%profile_id = id
+          WorkingData%last_used_rayl_profile_id = id
 
-          ! sanity check on the datastructure 
-          IF ( o .gt. size(L2B%Rayleigh_MDS%Rayleigh_Profile)) THEN
-             print *,"ERROR in Construct_Rayleigh_Obs():"
-             print *,"nr of observations to be generated is larger that the"
-             print *,"space available in the L2B%Rayleigh_MDS datastructure !"
-             error_flag = error_programming
-             return
-          END IF
+          write(class_str,*,err=997) class
+          write(profile_id_str,*,err=998) new_RayleighProfile%profile_id
 
-          ! remember which class this observation has (cloud/nocloud)
-          ! this is needed since only the observation types that
-          ! contain data are defined, so the order is not know a priori
-          L2B%Rayleigh_MDS%Rayleigh_Profile(o)%Obs_Type = int(class,IntAc)
-          !  #]
+          call logmsg(log_info,"Succesfully added a Rayleigh profile for "//&
+               "class: "//trim(adjustl(class_str))//&
+               " = "//trim(GetClassTypeText(class)))
+          call logmsg(log_debug,"profile_id = "//&
+               trim(adjustl(profile_id_str)))
 
-          rangegateloop2: DO r=1, WorkingData%RayleighMeas(1)%nr_of_range_gates
-             !  #[ define the Map for the Observation for this level
-
+          rangegateloop2: DO r=1, N_range_gates
+             !  #[
              ! count at each level how many cases we have of this class
-             ! and fill the scattering ratio value and method fields
              nr_cases_of_this_class = 0
-             measloop2: DO m=1, L2B%nr_of_measurements
-                IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) THEN
-                   nr_cases_of_this_class = nr_cases_of_this_class + 1
-                   ! remember which measurement contributed to this obs.
-                   Map%Row(m)%Bin(r)%which_L2B_Obs = int(o,IntAuc)
-
-                   L2B%PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(m)%&
-                        L2B_Rayl_Meas_Bin_Classific(r)%backscatter_ratio = &
-                        WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
-                   L2B%PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(m)%&
-                        L2B_Rayl_Meas_Bin_Classific(r)%Applied_ScatRatio_Method = &
-                        WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
-                   
-                END IF
+             measloop2: DO m = first_meas, last_meas
+                IF (WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                     RangeGate(r)%class .eq. class) THEN
+                   IF (WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                                   RangeGate(r)%weight .gt. 0._r8_) THEN
+                      nr_cases_of_this_class = nr_cases_of_this_class + 1
+                   END IF ! select weight > 0
+                END IF ! select class
              END DO measloop2
-             ! remember the count for this class in the work structure
-             WorkingData%RayleighObs(o)%RangeGate(r)%nr_of_measurements = &
-                  int(nr_cases_of_this_class,IntAs)
+
+             if (nr_cases_of_this_class .gt. 0) then
+                ! allocate a new windresult
+                call AddRaylWindResultToGroup(&
+                           WorkingData%Rayleigh_Group_Results(rayl_group_nr),&
+                           new_RayleighProfile,new_wind_result,r,error_flag)
+                IF (error_flag .ne. no_error) return
+                
+                ! remember which class this observation has (cloud/nocloud)
+                ! this is needed since only the observation types that
+                ! contain data are defined, so the order is not known a priori
+                new_wind_result%observation_type = class
+                ! is identical to:
+                !new_RayleighProfile%wrp(r)%wind_result%observation_type = class
+
+                ! assign a unique id to this bin observation
+                id = WorkingData%last_used_rayl_wind_result_id+1
+                new_wind_result%wind_result_id = id
+                WorkingData%last_used_rayl_wind_result_id = id
+
+                ! remember the count for this class in the work structure
+                new_wind_result%N_Meas_in_class = &
+                     int(nr_cases_of_this_class,IntAus)
+
+                ! define the Map for the Observation for this level
+                ! (fill the Which_L2B_wind_result_id field)
+                count = 0
+                measloop3: DO m = first_meas, last_meas
+                   IF (WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                        RangeGate(r)%class .eq. class) THEN
+                      IF (WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                           RangeGate(r)%weight .gt. 0._r8_) THEN
+                         WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+                              RangeGate(r)%Which_L2B_wind_result_id = id
+                         count = count+1
+                      END IF ! select weight > 0
+                   END IF ! select class
+                END DO measloop3
+
+                write(id_str,*,err=996) id
+                call logmsg(log_debug,"Added Rayleigh wind_result with "//&
+                     "counter set to: "//trim(adjustl(id_str))//&
+                     " to Rayleigh profile with id "//&
+                     trim(adjustl(profile_id_str)))
+             end if
              !  #]
           END DO rangegateloop2
 
-          ! testjos
-          print *,"Succesfully added a Rayleigh observation for ",&
-               "class: ",class," = ",trim(GetClassTypeText(class))
-          print *,"L2B%Rayleigh_MDS%N_Obs_Actual = ",&
-               L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual
-          print *,"L2B%Rayleigh_MDS%N_Obs_Max    = ",&
-               size(L2B%Rayleigh_MDS%Rayleigh_Profile)
-!               L2B%Rayleigh_MDS%N_Obs_Max
        ELSE
-          print *,"Not added a Rayleigh observation for: ",&
-               "class: ",class," = ",trim(GetClassTypeText(class))
+          write(class_str,*,err=997) class
+          call logmsg(log_info,"Not added a Rayleigh profile for: "//&
+               "class: "//trim(adjustl(class_str))//" = "//&
+               trim(GetClassTypeText(class)))
        END IF addobs
 
     END DO loopclasses
 
+    return
+
+996 call logmsg(log_error,"ERROR in Construct_Rayleigh_Obs: "//&
+         "could not convert integer id to string")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Construct_Rayleigh_Obs: "//&
+         "could not convert integer class to string")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Construct_Rayleigh_Obs: "//&
+         "could not convert integer new_RayleighProfile%profile_id "//&
+         "to string")
+    error_flag = error_programming
+    return
+
   end subroutine Construct_Rayleigh_Obs
     !  #]
-  subroutine Construct_Mie_Obs(WorkingData, L2B, error_flag)
+  subroutine Construct_Mie_Obs(WorkingData, mie_group_nr, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
-    TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
-    integer,                 intent(out)   :: error_flag  ! output
+    TYPE(WorkingDataType), intent(inout) :: WorkingData  ! input/output
+    integer,               intent(in)    :: mie_group_nr ! temporary item
+    integer,               intent(out)   :: error_flag   ! output
 
     ! local variables
-    integer :: r,m,class,o
+    integer :: r,m,class
     integer :: nr_cases_of_this_class
-    TYPE(Meas_Map_type), pointer :: Map
+    integer :: id, first_meas, last_meas
+    character(len=35) :: class_str, profile_id_str, id_str
+    TYPE(MieProfileType),    pointer :: new_MieProfile
+    TYPE(MieWindResultType), pointer :: new_wind_result
 
     ! init
     error_flag = no_error
-    ! point to the map for shorter notation
-    Map => L2B%Mie_MDS%Map_of_L1B_Measurements_Used
+    nullify(new_MieProfile)
+    nullify(new_wind_result)
+
+    first_meas = WorkingData%Mie_Group_Results(mie_group_nr)%first_Meas
+    last_meas  = WorkingData%Mie_Group_Results(mie_group_nr)%last_Meas
 
     ! algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
     ! -count if there are any valid measurements in this class (on any level!)
-    ! -if there are some, add an observation
+    !  for this group
+    ! -if there are some, add a new profile
 
-    ! remember: 
-    ! not_yet_classified     = 0
-    ! classified_as_cloud    = 1
-    ! classified_as_no_cloud = 2
     loopclasses: DO class = 1,nr_of_classes
        !  #[ count number of occurrences of this class
        nr_cases_of_this_class = 0
-       measloop1: DO m=1, L2B%nr_of_measurements
-          rangegateloop1: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-             IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) THEN
-                ! due to possible loss of accuracy, dont use this yet
-                !IF (Map%Row(m)%Bin(r)%Weight .gt. 0) &
-                ! but use this in stead
-                IF (WorkingData%MieMeas(m)%RangeGate(r)%weight .gt. 0._r8_) &
+       measloop1: DO m = first_meas, last_meas
+          rangegateloop1: DO r=1, N_range_gates
+             IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                  RangeGate(r)%class .eq. class) THEN
+                IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                     RangeGate(r)%weight .gt. 0._r8_) &
                      nr_cases_of_this_class = nr_cases_of_this_class + 1
              END IF
           END DO rangegateloop1
        END DO measloop1
        !  #]
        addobs: IF (nr_cases_of_this_class .gt. 0) THEN
-          !  #[ add an observation and fill its data struct
-
           ! OK, measurements of this class are present
-          ! on some level and for some measurement, somewhere in this BRC
-          ! so create a new observation for it.
-          L2B%Mie_MDS%N_Obs_Mie_Actual = L2B%Mie_MDS%N_Obs_Mie_Actual + 1_IntAs
-          L2B%Mie_MDS%P = WorkingData%nr_of_pulses
+          ! on some level and for some measurement, somewhere in this 
+          ! group so create a new profile for it.
+          call AddMieProfileToGroup(&
+                  WorkingData%Mie_Group_Results(mie_group_nr),&
+                  new_MieProfile,error_flag)
+          IF (error_flag .ne. no_error) return
 
-          ! copy this Observation nr. for sake of shorter notation
-          o = L2B%Mie_MDS%N_Obs_Mie_Actual
+          ! assign a unique id to this profile
+          id = WorkingData%last_used_mie_profile_id+1
+          new_MieProfile%profile_id = id
+          WorkingData%last_used_mie_profile_id = id
 
-          ! sanity check on the datastructure 
-          IF ( o .gt. size(L2B%Mie_MDS%Mie_Profile)) THEN
-             print *,"ERROR in Construct_Mie_Obs():"
-             print *,"nr of observations to be generated is larger that the"
-             print *,"space available in the L2B%Mie_MDS datastructure !"
-             error_flag = error_programming
-             return
-          END IF
+          write(class_str,*,err=997) class
+          write(profile_id_str,*,err=998) new_MieProfile%profile_id
 
-          ! remember which class this observation has (cloud/nocloud)
-          ! this is needed since only the observation types that
-          ! contain data are defined, so the order is not know a priori
-          L2B%Mie_MDS%Mie_Profile(o)%Obs_Type = int(class,IntAc)
-          !  #]
+          call logmsg(log_info,"Succesfully added a Mie profile for "//&
+               "class: "//trim(adjustl(class_str))//&
+               " = "//trim(GetClassTypeText(class)))
+          call logmsg(log_debug,"profile_id = "//&
+               trim(adjustl(profile_id_str)))
 
-          rangegateloop2: DO r=1, WorkingData%MieMeas(1)%nr_of_range_gates
-             !  #[ define the Map for the Observation for this level
-
+          rangegateloop2: DO r=1, N_range_gates
+             !  #[
              ! count at each level how many cases we have of this class
-             ! and fill the scattering ratio value and method fields
              nr_cases_of_this_class = 0
-             measloop2: DO m=1, L2B%nr_of_measurements
-                IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) THEN
-                   nr_cases_of_this_class = nr_cases_of_this_class + 1
-                   ! remember which measurement contributed to this obs.
-                   Map%Row(m)%Bin(r)%which_L2B_Obs = int(o,IntAuc)
-
-                   L2B%PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(m)%&
-                        L2B_Mie_Meas_Bin_Classific(r)%backscatter_ratio = &
-                        WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio
-                   L2B%PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(m)%&
-                        L2B_Mie_Meas_Bin_Classific(r)%Applied_ScatRatio_Method = &
-                        WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
-
-                END IF
+             measloop2: DO m = first_meas, last_meas
+                IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                     RangeGate(r)%class .eq. class) THEN
+                   IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                                   RangeGate(r)%weight .gt. 0._r8_) THEN
+                      nr_cases_of_this_class = nr_cases_of_this_class + 1
+                   END IF ! select weight > 0
+                END IF ! select class
              END DO measloop2
              
-             ! remember the count for this class in the work structure
-             WorkingData%MieObs(o)%RangeGate(r)%nr_of_measurements = &
-                  int(nr_cases_of_this_class,IntAs)
+             if (nr_cases_of_this_class .gt. 0) then
+                ! allocate a new windresult
+                call AddMieWindResultToGroup(&
+                           WorkingData%Mie_Group_Results(mie_group_nr),&
+                           new_MieProfile,new_wind_result,r,error_flag)
+                IF (error_flag .ne. no_error) return
+             
+                ! remember which class this observation has (cloud/nocloud)
+                ! this is needed since only the observation types that
+                ! contain data are defined, so the order is not known a priori
+                new_wind_result%observation_type = class
+                ! is identical to:
+                !new_MieProfile%wrp(r)%wind_result%observation_type = class
+
+                ! assign a unique id to this bin observation
+                id = WorkingData%last_used_mie_wind_result_id+1
+                new_wind_result%wind_result_id = id
+                WorkingData%last_used_mie_wind_result_id = id
+
+                ! remember the count for this class in the work structure
+                new_wind_result%N_Meas_in_class = &
+                     int(nr_cases_of_this_class,IntAus)
+
+                ! define the Map for the Observation for this level
+                ! (fill the Which_L2B_obs field)
+                measloop3: DO m = first_meas, last_meas
+                   IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                        RangeGate(r)%class .eq. class) THEN
+                      IF (WorkingData%Meas_Level_Data(m)%MieMeas%&
+                           RangeGate(r)%weight .gt. 0._r8_) THEN
+                         WorkingData%Meas_Level_Data(m)%MieMeas%&
+                              RangeGate(r)%Which_L2B_wind_result_id = id
+                      END IF ! select weight > 0
+                   END IF ! select class
+                END DO measloop3
+                
+                write(id_str,*,err=996) id
+                call logmsg(log_debug,"Added Mie wind_result with "//&
+                     "counter set to: "//trim(adjustl(id_str))//&
+                     " to Mie profile with id "//trim(adjustl(profile_id_str)))
+             end if
              !  #]
           END DO rangegateloop2
 
-          ! testjos
-          print *,"Succesfully added a Mie observation for ",&
-               "class: ",class," = ",trim(GetClassTypeText(class))
-          print *,"L2B%Mie_MDS%N_Obs_Actual = ", &
-               L2B%Mie_MDS%N_Obs_Mie_Actual
-          print *,"L2B%Mie_MDS%N_Obs_Max    = ", &
-               size(L2B%Mie_MDS%Mie_Profile)
-!               L2B%Mie_MDS%N_Obs_Max
        ELSE
-          print *,"Not added a Mie observation for: ",&
-               "class: ",class," = ",trim(GetClassTypeText(class))
+          write(class_str,*,err=997) class
+          call logmsg(log_info,"Not added a Mie profile for: "//&
+               "class: "//trim(adjustl(class_str))//" = "//&
+               trim(GetClassTypeText(class)))
        END IF addobs
 
     END DO loopclasses
 
+    return
+
+996 call logmsg(log_error,"ERROR in Construct_Mie_Obs: "//&
+         "could not convert integer id to string")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Construct_Mie_Obs: "//&
+         "could not convert integer class to string")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Construct_Mie_Obs: "//&
+         "could not convert integer new_MieProfile%profile_id "//&
+         "to string")
+    error_flag = error_programming
+    return
+
   end subroutine Construct_Mie_Obs
     !  #]
   !---------------------------------------------
-  ! printing subroutines
-  !---------------------------------------------
-  ! do a simple print, only counts for cloud/no_cloud for Mie/Rayl/Obs
-  subroutine Print_Constructed_Obs(L2B)
-    !  #[
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
-
-    ! local variables
-    integer :: r
-    integer :: rayleigh_nr_of_cloud_points
-    integer :: rayleigh_nr_of_clear_points
-    integer :: rayleigh_nr_of_missing_points
-    integer :: mie_nr_of_cloud_points
-    integer :: mie_nr_of_clear_points
-    integer :: mie_nr_of_missing_points
-
-    
-    rangegateloop: DO r=1,N_range_gates
-       
-       rayleigh_nr_of_cloud_points = &
-            get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
-       rayleigh_nr_of_clear_points = &
-            get_Rayl_nr_of_clear_points(L2B%Rayleigh_MDS,r)
-       
-       rayleigh_nr_of_missing_points = L2B%nr_of_measurements - &
-                                       rayleigh_nr_of_cloud_points - &
-                                       rayleigh_nr_of_clear_points 
-       
-       mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(L2B%Mie_MDS,r)
-       mie_nr_of_clear_points = get_Mie_nr_of_clear_points(L2B%Mie_MDS,r)
-       mie_nr_of_missing_points = L2B%nr_of_measurements - &
-                                  mie_nr_of_cloud_points - &
-                                  mie_nr_of_clear_points 
-    
-       ! print first Mie, then Rayleigh to be able to compare
-       ! to previous versions
-       ! a number of items are printed twice, to remain 
-       ! compatible with older versions ....
-       print "(3(i2,1x),':',1x,3(i2,1x),':',1x,4(i2,1x))",&
-            mie_nr_of_missing_points, &
-            mie_nr_of_cloud_points, mie_nr_of_clear_points, &
-            rayleigh_nr_of_missing_points, &
-            rayleigh_nr_of_cloud_points, rayleigh_nr_of_clear_points, &
-            mie_nr_of_cloud_points, mie_nr_of_clear_points, &
-            rayleigh_nr_of_cloud_points, rayleigh_nr_of_clear_points
-    END DO rangegateloop
-    
-  end subroutine Print_Constructed_Obs
-    !  #]
-  !---------------------------------------------
-  ! private subroutines
+  ! private helper subroutines
   !---------------------------------------------
   ! 4 helper functions for the Print_Constr_Obs_Matched routine below
-  function Constr_Rayl_Meas_String(L2B,r) result(txt)
+  function Constr_Rayl_Meas_String(WorkingData,group_nr,r) result(txt)
     !  #[
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
-    integer,                 intent(in) :: r   ! input
-    character(len=9)                    :: txt ! result
+    TYPE(WorkingDataType), intent(in) :: WorkingData ! input
+    integer,               intent(in) :: group_nr ! input
+    integer,               intent(in) :: r   ! input
+    character(len=14)                 :: txt ! result
  
     ! local variables
     integer :: rayleigh_nr_of_missing_points
@@ -357,148 +409,141 @@ contains
     integer :: rayleigh_nr_of_clear_points 
 
     rayleigh_nr_of_cloud_points = &
-         get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
+         get_Rayl_nr_of_cloud_points(WorkingData,group_nr,r)
     rayleigh_nr_of_clear_points = &
-         get_Rayl_nr_of_clear_points(L2B%Rayleigh_MDS,r)
+         get_Rayl_nr_of_clear_points(WorkingData,group_nr,r)
     rayleigh_nr_of_missing_points = &
-         L2B%nr_of_measurements - &
-         rayleigh_nr_of_cloud_points - &
-         rayleigh_nr_of_clear_points 
+         get_Rayl_nr_of_missing_points(WorkingData,group_nr,r)
+
+    if ( (rayleigh_nr_of_cloud_points .eq. -1) .or. &
+         (rayleigh_nr_of_clear_points .eq. -1) .or. &
+         (rayleigh_nr_of_missing_points .eq. -1)    ) then
+       ! signal an error
+       txt = "ERROR"
+       return
+    end if
     
-    write(txt,"(3(i2,1x))") rayleigh_nr_of_missing_points, &
-                            rayleigh_nr_of_cloud_points, &
-                            rayleigh_nr_of_clear_points 
+    write(txt,"(i4,1x,i4,1x,i4)") rayleigh_nr_of_missing_points, &
+                                  rayleigh_nr_of_cloud_points, &
+                                  rayleigh_nr_of_clear_points 
 
   end function Constr_Rayl_Meas_String
   !  #]
-  function Constr_Mie_Meas_String(L2B,r) result(txt)
+  function Constr_Mie_Meas_String(WorkingData,group_nr,r) result(txt)
     !  #[
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
-    integer,                 intent(in) :: r   ! input
-    character(len=9)                    :: txt ! result
+    TYPE(WorkingDataType), intent(in) :: WorkingData ! input
+    integer,               intent(in) :: group_nr ! input
+    integer,               intent(in) :: r   ! input
+    character(len=14)                 :: txt ! result
  
     ! local variables
     integer :: mie_nr_of_missing_points
     integer :: mie_nr_of_cloud_points
     integer :: mie_nr_of_clear_points 
 
-    mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(L2B%Mie_MDS,r)
-    mie_nr_of_clear_points = get_Mie_nr_of_clear_points(L2B%Mie_MDS,r)
-    mie_nr_of_missing_points = L2B%nr_of_measurements - &
-                               mie_nr_of_cloud_points - &
-                               mie_nr_of_clear_points 
-    
-    write(txt,"(3(i2,1x))") mie_nr_of_missing_points, &
-                            mie_nr_of_cloud_points, &
-                            mie_nr_of_clear_points 
+    mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(WorkingData,group_nr,r)
+    mie_nr_of_clear_points = get_Mie_nr_of_clear_points(WorkingData,group_nr,r)
+    mie_nr_of_missing_points = &
+         get_Mie_nr_of_missing_points(WorkingData,group_nr,r)
+
+    if ( (mie_nr_of_cloud_points .eq. -1) .or. &
+         (mie_nr_of_clear_points .eq. -1) .or. &
+         (mie_nr_of_missing_points .eq. -1)    ) then
+       ! signal an error
+       txt = "ERROR"
+       return
+    end if
+
+    write(txt,"(i4,1x,i4,1x,i4)") mie_nr_of_missing_points, &
+                                  mie_nr_of_cloud_points, &
+                                  mie_nr_of_clear_points 
 
   end function Constr_Mie_Meas_String
   !  #]
-  function Constr_Rayl_Obs_String(L2B,r) result(txt)
-    !  #[ 
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
-    integer,                 intent(in) :: r   ! input
-    character(len=6)                    :: txt ! result
-
-    ! local variables
-    integer :: rayleigh_nr_of_cloud_points
-    integer :: rayleigh_nr_of_clear_points 
-
-    rayleigh_nr_of_cloud_points = &
-         get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
-    rayleigh_nr_of_clear_points = &
-         get_Rayl_nr_of_clear_points(L2B%Rayleigh_MDS,r)
-
-    write(txt,"(2(i2,1x))") rayleigh_nr_of_cloud_points,&
-                            rayleigh_nr_of_clear_points
-
-  end function Constr_Rayl_Obs_String
-  !  #]
-  function Constr_Mie_Obs_String(L2B,r) result(txt)
-    !  #[ 
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
-    integer,                 intent(in) :: r   ! input
-    character(len=6)                    :: txt ! result
-
-    ! local variables
-    integer :: mie_nr_of_cloud_points
-    integer :: mie_nr_of_clear_points 
-
-    mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(L2B%Mie_MDS,r)
-    mie_nr_of_clear_points = get_Mie_nr_of_clear_points(L2B%Mie_MDS,r)
-
-    write(txt,"(2(i2,1x))") mie_nr_of_cloud_points, mie_nr_of_clear_points
-
-  end function Constr_Mie_Obs_String
-  !  #]
   !---------------------------------------------
-  ! again a public subroutine
+  ! public printing subroutine
   !---------------------------------------------
-  ! dito, but now matching rangebins properly to each other
-  subroutine Print_Constr_Obs_Matched(WorkingData,L2B)
+  subroutine Print_Constr_Obs_Mie(WorkingData,mie_group_nr,error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(in) :: WorkingData ! input
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2B         ! input
+    TYPE(WorkingDataType),   intent(in)  :: WorkingData   ! input
+    integer,                 intent(in)  :: mie_group_nr  ! input
+    integer,                 intent(out) :: error_flag    ! output
 
     ! local variables
-    character(len=9) :: txt_Mie_Meas
-    character(len=9) :: txt_Rayl_Meas
-    character(len=6) :: txt_Mie_Obs
-    character(len=6) :: txt_Rayl_Obs
-    integer          :: mrb1, mrb2, r_m, r, last_mie_rangebin_printed
+    character(len=14)  :: txt_Mie_Meas
+    integer            :: r
+    character(len=256) :: textline
 
-    ! remember which Mie rangebin was last printed along with a corresponding
-    ! Rayleigh rangebin, in order to be able to print excess Mie rangebins
-    ! below the lowest Rayleigh rangebin.
-    last_mie_rangebin_printed = 0
+    error_flag = no_error
 
-    write(*,"(2a)") "Mie        Rayleigh   Mie     Rayleigh"
-    write(*,"(2a)") "Meas       Meas       Obs     Obs  "
-    write(*,"(2a)") "mi cl nc : mi cl nc : cl nc : cl nc"
+    textline = "Mie Meas"
+    call logmsg(log_debug,textline)
+    textline = "mi   cl   nc"
+    call logmsg(log_debug,textline)
 
-    ! loop along all Rayleigh rangebins first, since they normally
-    ! starts highest up in the atmosphere
-    do r=1,WorkingData%RayleighMeas(1)%nr_of_range_gates
-       ! copy some Rayleigh rangebin fields for shorter notation
-       mrb1 = WorkingData%RayleighMeas(1)%RangeGate(r)%first_mie_rangebin
-       mrb2 = WorkingData%RayleighMeas(1)%RangeGate(r)%last_mie_rangebin
-
-       txt_Rayl_Meas = Constr_Rayl_Meas_String(L2B,r)
-       txt_Rayl_Obs  = Constr_Rayl_Obs_String(L2B,r)
-
-       if ((mrb1 .eq. -1) .or. (mrb2 .eq. -1)) then
-          ! we have only Rayleigh data at this level
-          print "(9('-'),': ',a9,': ',6('-'),': ',a6)",&
-               txt_Rayl_Meas,txt_Rayl_Obs
-       elseif (mrb1 .eq. mrb2) then
-          txt_Mie_Meas = Constr_Mie_Meas_String(L2B,mrb1)
-          txt_Mie_Obs  = Constr_Mie_Obs_String(L2B,mrb1)
-          print "(a9,': ',a9,': ',a6,': ',a6)",&
-               txt_Mie_Meas,txt_Rayl_Meas,txt_Mie_Obs,txt_Rayl_Obs
-          last_mie_rangebin_printed = mrb1
-       else      
-          txt_Mie_Meas = Constr_Mie_Meas_String(L2B,mrb1)
-          txt_Mie_Obs  = Constr_Mie_Obs_String(L2B,mrb1)
-          print "(a9,': ',a9,': ',a6,': ',a6)",&
-               txt_Mie_Meas,txt_Rayl_Meas,txt_Mie_Obs,txt_Rayl_Obs
-          DO r_m=mrb1+1,mrb2
-             txt_Mie_Meas = Constr_Mie_Meas_String(L2B,r_m)
-             txt_Mie_Obs  = Constr_Mie_Obs_String(L2B,r_m)
-             print "(a9,': ',9x,': ',a6,': ',6x)",&
-                  txt_Mie_Meas,txt_Mie_Obs
-          END DO
-          last_mie_rangebin_printed = mrb2
-       end if
+    ! loop along all Mie rangebins
+    do r=1,N_range_gates
+       txt_Mie_Meas = Constr_Mie_Meas_String(WorkingData,mie_group_nr,r)
+       if (trim(txt_Mie_Meas) .eq. "ERROR") goto 888
+       write(textline,"(a)",err=999) txt_Mie_Meas
+       call logmsg(log_debug,textline)
     end do
 
-    do r=last_mie_rangebin_printed+1,WorkingData%MieMeas(1)%nr_of_range_gates
-       txt_Mie_Meas = Constr_Mie_Meas_String(L2B,r)
-       txt_Mie_Obs  = Constr_Mie_Obs_String(L2B,r)
-       print "(a9,': ',9('-'),': ',a6,': ',6('-'))",&
-            txt_Mie_Meas,txt_Mie_Obs
+    return
+
+    ! error handlers
+888 call logmsg(log_error,"ERROR in Print_Constr_Obs_Matched: "//&
+                "Constr_Mie_Meas_String could not construct a string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Print_Constr_Obs_Mie: "//&
+                          "could not compose string textline")
+    error_flag = error_programming
+    return
+
+  end subroutine Print_Constr_Obs_Mie
+    !  #]
+  subroutine Print_Constr_Obs_Rayleigh(WorkingData,rayl_group_nr,error_flag)
+    !  #[
+    TYPE(WorkingDataType),   intent(in)  :: WorkingData   ! input
+    integer,                 intent(in)  :: rayl_group_nr ! input
+    integer,                 intent(out) :: error_flag    ! output
+
+    ! local variables
+    character(len=14)  :: txt_Rayl_Meas
+    integer            :: r
+    character(len=256) :: textline
+
+    error_flag = no_error
+
+    textline = "Rayleigh Meas"
+    call logmsg(log_debug,textline)
+    textline = "mi   cl   nc"
+    call logmsg(log_debug,textline)
+
+    ! loop along all Rayleigh rangebins
+    do r=1,N_range_gates
+       txt_Rayl_Meas = Constr_Rayl_Meas_String(WorkingData,rayl_group_nr,r)
+       if (trim(txt_Rayl_Meas) .eq. "ERROR") goto 777
+       write(textline,"(a)",err=999) txt_Rayl_Meas
+       call logmsg(log_debug,textline)
     end do
 
-  end subroutine Print_Constr_Obs_Matched
+    return
+
+    ! error handlers
+777 call logmsg(log_error,"ERROR in Print_Constr_Obs_Matched: "//&
+                "Constr_Rayl_Meas_String could not construct a string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Print_Constr_Obs_Matched: "//&
+         "could not compose string textline")
+    error_flag = error_programming
+    return
+
+  end subroutine Print_Constr_Obs_Rayleigh
     !  #]
   !------------------------------------------
 end module Construct_Obs

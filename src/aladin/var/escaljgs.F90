@@ -41,16 +41,19 @@ SUBROUTINE ESCALJGS
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      B.Chapnik: 10-Mar-06 Phasing w/ CY30R2 
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMLAP   , ONLY : NVALUE   
-USE YEMLAP   , ONLY : MVALUE
+USE YOMLAP   , ONLY : YRLAP   
+USE YEMLAP   , ONLY : YRLEP
 USE YOMJG    , ONLY : JB_STRUCT  ! JB_DATA%SPJB, FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
@@ -65,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
@@ -82,8 +85,8 @@ IF (NCNTVAR == 1) THEN
     IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
       IF(NPSP == 1)THEN
         DO JSP=1,NSPEC2
-          IN=NVALUE(JSP)
-          IM=MVALUE(JSP)
+          IN=YRLAP%NVALUE(JSP)
+          IM=YRLEP%MVALUE(JSP)
           IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
           JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB) = &
             & JB_STRUCT%JB_DATA%FGSCNM2D(IKSTAR,IPTJB)* &
@@ -92,8 +95,8 @@ IF (NCNTVAR == 1) THEN
       ENDIF
     ELSE
       DO JSP=1,NSPEC2
-        IN=NVALUE(JSP)
-        IM=MVALUE(JSP)
+        IN=YRLAP%NVALUE(JSP)
+        IM=YRLEP%MVALUE(JSP)
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
         DO JLEV=1,NFLEVL
           ILEVO=MYLEVS(JLEV)

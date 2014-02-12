@@ -27,33 +27,44 @@ SUBROUTINE PREGPRH (KNUMB,PT,PQ,PSP,PQP,PRSH,PRSF,PES,PQRH,KLTROP)
 !     ORIGINAL     06-07-10   Used by JBCHVAR* change of control variable.
 !     E. Holm      07-12-14   Include tropopause calculation and
 !                             modify relative humidity in stratosphere
+!     E. Holm       12-11-01  Add logical for humidity topopause to troplev call
 !     ------------------------------------------------------------------
 
-USE PARKIND1   , ONLY : JPIM     ,JPRB
-USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM     , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM     , ONLY : YRVAB
-USE YOMJG      , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_SUPSAT, JBCHVAR
-USE YOMCST     , ONLY : RETV
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR
+USE YOMCST   , ONLY : RETV
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
-INTEGER(KIND=JPIM),INTENT(OUT):: KLTROP(NPROMA)
+INTEGER(KIND=JPIM),INTENT(INOUT):: KLTROP(NPROMA)
 REAL(KIND=JPRB), INTENT(IN)   :: PT(NPROMA,NFLEVG), PQ(NPROMA,NFLEVG), PSP(NPROMA)
 REAL(KIND=JPRB), INTENT(OUT)  :: PQP(NPROMA,NFLEVG), PES(NPROMA,NFLEVG),&
                                & PQRH(NPROMA,NFLEVG), PRSH(NPROMA,0:NFLEVG),&
                                & PRSF(NPROMA,NFLEVG)
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IST, IEND, JROF, JLEV, JLEVM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZQSSTR, ZQSTRO, ZQSMIX, ZRHMAX
+
+!     ------------------------------------------------------------------
 
 #include "gppre.intfb.h"
 #include "troplev.intfb.h"
 #include "qneglim.intfb.h"
-#include "fjbchvar.h"
+#include "fjbchvar.func.h"
 #include "gprh.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREGPRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PREGPRH',0,ZHOOK_HANDLE)
 IST=1
 IEND=KNUMB
 
@@ -65,11 +76,13 @@ ENDDO
 
 !              P(ETA)
 
+! ky: call to GPPRE must be replaced by:
+! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,PRSH,PRESF=PRSF)
 CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PRSH,PRSF)
 
 !              TROPOPAUSE
 
-CALL TROPLEV(NPROMA,IST,IEND,NFLEVG,PT,PQ,PRSF,KLTROP) 
+CALL TROPLEV(NPROMA,IST,IEND,NFLEVG,JB_STRUCT%CONFIG%LJB_SUPSAT,PT,PQ,PRSF,KLTROP) 
 
 !              RELATIVE HUMIDITY
 

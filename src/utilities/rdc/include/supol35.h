@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUPOL35(KNSMAX,PDDMU,PDDPOL, &
  & PDDA,PDDB,PDDC,PDDD,PDDE,PDDF,PDDG,PDDH,PDDI)
 !     ------------------------------------------------------------------
@@ -23,3 +24,4 @@ REAL(KIND=JPRH)   ,INTENT(IN)  :: PDDH(0:KNSMAX)
 REAL(KIND=JPRH)   ,INTENT(IN)  :: PDDI(0:KNSMAX)
 !     ------------------------------------------------------------------
 END SUBROUTINE SUPOL35
+END INTERFACE

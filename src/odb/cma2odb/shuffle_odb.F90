@@ -4,7 +4,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
                      & ktbmar, ktfmar,                &
                      & num_time_slots,                &
                      & kprocA, kprocB,                &
-                     & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, &
+                     & KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, kobs_averaged, & 
                      & force_all) 
 
 !== The main driver to shuffle observational data using ODB software
@@ -23,12 +23,11 @@ USE yomvirt  , ONLY   : vnproc, vnprocA, vnprocB
 USE YOMSTDIN , ONLY   : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
 USE yomvar, only      : NUPTRA
 USE MPL_MODULE, ONLY  : MPL_MYRANK, MPL_NPROC
-USE yomct0b, only     : LECMWF
+USE yomct0, only      : LECMWF
 
 USE odb_module
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getatdb.h"
 #include "putatdb.h"
@@ -44,7 +43,7 @@ INTERFACE
 #include "sort_prepare_odb.h"
 #include "obs_sort_odb.h"
 #include "ref_time.h"
-END INTERFACE
+#include "create_averaged_values.h"
 
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
@@ -52,9 +51,7 @@ INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTERFACE
 #include "wtfunc_obsort.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: info(7), iversion, ipes
 INTEGER(KIND=JPIM), external :: isopendb
@@ -65,12 +62,13 @@ INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
 logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP, LIFS
 logical  , intent(in), optional :: force_all
 character(len=*), intent(in) :: dbase_in, dbase_out
-INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd
-INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec
+INTEGER(KIND=JPIM), optional, intent(in) :: kobs_averaged
+INTEGER(KIND=JPIM) :: iall, iret, npools, j, iuptra, imxupd, nb_obs_per_pools
+INTEGER(KIND=JPIM) :: i_hour, i_min, i_sec, iobs_averaged
 INTEGER(KIND=JPIM) :: i_start_time, i_start_date, i_time_delta
 INTEGER(KIND=JPIM) :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
-INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, imxfcdiag_db, inumtsl
+INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, imxenda_db, imxfcdiag_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, i_end_time, i_end_date, iend_ref_time  
 INTEGER(KIND=JPIM) :: nmypools, irows, ipoolno, jpool
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
@@ -83,6 +81,8 @@ character(len=64) ::  cdname
 character(len=100) :: env
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 integer(KIND=JPIM), allocatable :: itnumtsl(:)
+
+real (KIND=JPRB), allocatable :: stat_hdr(:), stat_body(:) ! *dp*
 
 #include "openmp_obs.h"
 
@@ -107,30 +107,28 @@ write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
 !===================================================================
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
+is_writable = force_writable
 iversion=0
+LLtransform = .FALSE.
 if(PRESENT(force_all))then
   if(force_all)then
     iall=1
   else
     iall=0
   endif
-else if (LECMWF) then
-  iall = 0
-else
-  if (dbase_out == 'ECMA') then
-    if (.not.L_reduc) then
-      iall = 1
-    else
-      iall = 2
-    endif
-  else
+endif
+if (L_setactive) then
+!*AF I do not want to change the original ECMA
+  is_writable=.false.
+endif
+if (.NOT.LECMWF) then
+  if (dbase_out == 'CCMA') then
     if (.not.L_canari) then
       iall = 0  
     else
       iversion = 1
       iall = 1
       if (L_canalt) iall = 2
-      if (L_reduc) iall=-iall
     endif
   endif
   if (.not.LLshuffle) iall=0   !XXXX ecma-> ecma
@@ -145,7 +143,6 @@ iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
 
 j = isopendb(dbase_in)
-is_writable = force_writable
 L_swapout = force_swapout
 
 imxupd = knmxupd
@@ -165,14 +162,38 @@ else
   ihandle = getactivedb()
   imxupd_db = ODB_getval(ihandle, '$nmxupd')
   imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
+  imxenda_db = ODB_getval(ihandle, '$nmxenda')
   imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
   if (imxupd == -1) imxupd = imxupd_db        ! Got it right now ... uh ?
-  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
+  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxenda_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
   npools = NPOOLSDB(j)
   opened_here = .FALSE.
 endif
 
-if(iall==1)then
+iobs_averaged=0
+if (L_setactive .and. dbase_out == 'CCMA') then
+!*AF compute averaged values
+  if (present(kobs_averaged)) then
+    iobs_averaged=kobs_averaged
+  else
+    iobs_averaged=0
+  endif
+  DUPLICATE_CHECK=.FALSE.
+  LLtransform=.TRUE.
+  write(0,*) 'LECMWF = ', LECMWF, ' L_setactive = ', L_setactive, ' dbase_out = ', dbase_out, ' iobs_averaged = ', iobs_averaged
+  call create_averaged_values(iobs_averaged)
+  iret = 0 
+  CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+!*AF set active data of obsvalue!=true_obsvalue to keep new obsvalue only
+  if (iret > 0) then
+    do j=1,iret
+     ROBHDR(j,MDBDSTA) = IBSET(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
+     ROBHDR(j,MDBRST) = IBSET(int(ROBHDR(j,MDBRST)),0) ! *dp*
+    enddo
+  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+  endif
+ 
+if(iall==1 .or. iobs_averaged > 0)then
   ihandle = getactivedb()
   nmypools = ODB_poolinfo(ihandle)
   allocate(mypools(nmypools))
@@ -202,6 +223,7 @@ if(iall==1)then
       ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
       ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
       ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
+      ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
       ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
       ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
     ENDDO
@@ -210,6 +232,7 @@ if(iall==1)then
   deallocate(mypools)
 endif
 
+endif
 
 !== Initialize obsproc (routine is in ODB-lib)
 
@@ -426,9 +449,9 @@ CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 !   If present, then we must initialize & fill some tables
 !   (this is for bufr2odb-mode)
 
-LLtransform = .FALSE.
 if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
    & (dbase_out == dbase_in)) then 
+  LLtransform = .FALSE.
   CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
    & force_writable, force_swapout, kandat, kantim, imxupd, abs(num_time_slots), LLfeedback, LIFS) 
 endif
@@ -438,10 +461,12 @@ endif
 
 if (.not.LLshuffle) goto 100
 
-if (iall==1) then
-!*AF data is in degrees
-  LLtransform = .TRUE.
-  DUPLICATE_CHECK=.FALSE.
+if (L_setactive .and. dbase_out == 'CCMA') then
+  !*AF data is in degrees
+  if (iall==1) then
+    LLtransform = .TRUE.
+    DUPLICATE_CHECK=.FALSE.
+  endif
 endif
 
 !== Establish destination processors
@@ -454,7 +479,7 @@ info(7) = ipes
 
 iret = 0
 info(4) = 1
-CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+CALL GETDB('OBSORT', iversion, iret, info(4), 4, ZINFO, 0, &
          & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
@@ -469,7 +494,7 @@ iret = 0
 info(4) = 0
 info(6) = iall
 info(7) = ipes
-CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+CALL GETDB('OBSORT', iversion, iret, info(4), 4, ZINFO, 0, &
  & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
@@ -483,13 +508,41 @@ if (iret > 0) then
   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
 endif
 
+iret = 0
+info(4) = 2  ! allsky observations have now a different distribtype
+info(6) = iall
+
+CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+ & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
+
+if (iret > 0) then
+  nb_obs_per_pools = iret/vnprocA
+  ipoolno = 1
+  ROBSU(:, MDB_TARGET_AT_INDEX) = vnprocA
+  do irows=1, IRET
+    ROBSU(irows, MDB_TARGET_AT_INDEX) = ipoolno
+    if (nb_obs_per_pools > 0 .and. MOD(irows, nb_obs_per_pools) == 0 .and. ipoolno < vnprocA) ipoolno = ipoolno + 1
+  enddo
+  
+  
+!*AF  CALL SORT_PREPARE_ODB(log_io, LLtransform)
+!*AF  if (num_time_slots < 0) then
+!*AF    inumtsl = 1
+!*AF  else
+!*AF    inumtsl = num_time_slots
+!*AF  endif
+!*AF  CALL OBS_SORT_ODB(log_io, inumtsl)
+  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+endif
+
+
 !== Open output database
 
 ! *** A puzzle: What if vnproc < ODBMP_nproc ? 
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
 !!write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
-if (LECMWF .and. iall /= 1 ) then
+if (LECMWF .and. .not.L_setactive .and. iall /= 1 ) then
   info(1) = 0  ! The actual no. of pools upon return
   CALL OPENDB(dbase_out, 'OLD', info, 1)
 else
@@ -504,6 +557,7 @@ end if
 ihandle = getactivedb()
 imxupd_db = ODB_getval(ihandle, '$nmxupd')
 imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
+imxenda_db = ODB_getval(ihandle, '$nmxenda')
 imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
 CALL GSTATS(1773,2)
 CALL GSTATS(535,0)
@@ -523,6 +577,15 @@ CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
 
 CALL setactivedb(dbase_out)
 CALL gather4poolmask(L_swapout)
+if (L_setactive .and. dbase_out == 'CCMA') then
+  CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+!*AF reset datum_status to 0 for further "standard" processing
+    do j=1,iret
+      ROBHDR(j,MDBDSTA) = IBCLR(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
+      ROBHDR(j,MDBRST) = IBCLR(int(ROBHDR(j,MDBRST)),0) ! *dp*
+    enddo
+  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+endif
 CALL CLOSEDB(.TRUE.)
 
 !== Switch back to source (in) database and update "target@index" (if allowed)
@@ -556,5 +619,7 @@ if (MYPROC == 1) write(0,*) 'Leaving SHUFFLE_ODB for '//trim(cltransmode)
 CALL GSTATS(1773,1)
 
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE SHUFFLE_ODB

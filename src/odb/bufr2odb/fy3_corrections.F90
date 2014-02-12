@@ -47,6 +47,8 @@ Subroutine FY3_Corrections(       &
 !  Date              Author                  Comments
 !  ====              ======                  ========
 !  19/10/2010        W. Bell                 First version
+!  24/11/2011        Q. Lu                   Update for FY3B
+!  15/01/2013        S. English              Further update for FY3B
 !
 !=======================================================================
 
@@ -136,25 +138,24 @@ non_lin_coeffs(1,1,1:3,1:4) =           &
                                              
 ! FY-3B, Version 0 corrections
 
-non_lin_coeffs(2,0,1:3,1:4) =        &
-&   reshape( source=(/ 0.00000,             0.00000,            0.00000, &
-&                      0.00000,             0.00000,            0.00000, &
-&                      0.00000,             0.00000,            0.00000, &
-&                      0.00000,             0.00000,            0.00000 /), &
-&                      shape=(/3, 4/)                                     )
-                                             
-                                             
-! FY-3B, Version 1 corrections
-
-non_lin_coeffs(2,1,1:3,1:4) =     & 
+non_lin_coeffs(2,0,1:3,1:4) =     & 
 &   reshape( source=(/ 0.00000,             0.00000,            0.00000, &
 &                      0.00000,             0.00000,            0.00000, &
 &                      0.00000,             0.00000,            0.00000, &
 &                      0.00000,             0.00000,            0.00000 /), &
 &                      shape=(/3, 4/)                                     ) 
+                                             
+                                             
+! FY-3B, Version 1 corrections
 
+non_lin_coeffs(2,1,1:3,1:4) =        &
+& reshape( source=(/ 0.00000,             0.00000,            0.00000, &
+&                    -0.003809237,        0.001423785,       -0.000004799, &
+&                    0.1338578223,       -0.003429888,       -0.000002933, &
+&                   -0.0272090345,        0.010169968,       -0.000034277  /), &
+&                      shape=(/3, 4/)                                     )
 
-                           
+                                                      
 
 ! ==============================================
 ! Section 2: IF input parameters sensible  THEN
@@ -165,7 +166,8 @@ non_lin_coeffs(2,1,1:3,1:4) =     &
 
 If (        (Instr_Number .gt. 0)         .AND.   (Instr_Number .lt. 3)     .AND.     &
       &     (IChannel_Number .gt. 0)      .AND.   (IChannel_Number .lt. 5)  .AND.  &
-      &     (ICorrection_Version .gt. -1) .AND.   (ICorrection_Version .lt. 2)  ) Then
+      &     (ICorrection_Version .gt. -1) .AND.   (ICorrection_Version .lt. 2) .AND. &
+      &     ZTB /= RMDI ) Then
 
 
       ZDelta_TB =     &

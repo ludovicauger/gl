@@ -79,7 +79,6 @@ REAL(KIND=JPRB) :: RTENC
 !   NBICVD  : controls coupling of vertical divergence variable (GMV)
 !   NBICNHX : controls coupling of "NHX" term (GMV)
 !   NBICOP  : controls coupling of surface pressure (GMVS)
-!   NBICOQ  : controls coupling of specific humidity (GFL)
 !   Possible value for the NBIC[X] variables:
 !   * 0: no coupling
 !   * 1: default coupling
@@ -90,6 +89,7 @@ REAL(KIND=JPRB) :: RTENC
 !   * 1: coupling at t+dt
 !   * 2: coupling at t and t+dt
 !   LQCPL   : if T (resp. F), quadratic (resp. linear) temporal interpolation
+!   LCCPL   : if T (resp. F), cubic (resp. linear) temporal interpolation
 !   NECOTL  : Controls the coupling in the tangent linear model:
 !             0   - no coupling
 !             < 0 - coupling with the Davies relaxation
@@ -120,9 +120,9 @@ INTEGER(KIND=JPIM) :: NBICPD
 INTEGER(KIND=JPIM) :: NBICVD
 INTEGER(KIND=JPIM) :: NBICNHX
 INTEGER(KIND=JPIM) :: NBICOP
-INTEGER(KIND=JPIM) :: NBICOQ
 INTEGER(KIND=JPIM) :: NECRIPL
 LOGICAL :: LQCPL
+LOGICAL :: LCCPL
 INTEGER(KIND=JPIM) :: NECOTL
 INTEGER(KIND=JPIM) :: NECOAD
 LOGICAL :: LE0COTA
@@ -181,7 +181,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nemelbc0a.h"
+#include "nemelbc0a.nam.h"
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',0,ZHOOK_HANDLE)
@@ -214,9 +214,9 @@ IF (LELAM) THEN
     NBICNHX=0
   ENDIF
   NBICOP=1
-  NBICOQ=1
   NECRIPL=1
   LQCPL=.FALSE.
+  LCCPL=.FALSE.
   NECOAD=0
   NECOTL=0
   LE0COTA=.FALSE.
@@ -230,13 +230,13 @@ IF (LELAM) THEN
 ELSE
   NBICOU=0
   NBICOT=0
-  NBICOQ=0
   NBICOP=0
   NBICPD=0
   NBICVD=0
   NBICNHX=0
   NECRIPL=1
   LQCPL=.FALSE.
+  LCCPL=.FALSE.
   NECOAD=0
   NECOTL=0
   LE0COTA=.FALSE.
@@ -306,10 +306,9 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC0A --- '
   WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
   WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC,' RNUTENC = ',RNUTENC
-  WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
-   & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
+  WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP
   WRITE(NULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,&
-   & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL
+   & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL,' LCCPL = ',LCCPL
   WRITE(UNIT=NULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
   WRITE(NULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,' LE0COTA = ',LE0COTA
   WRITE(NULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG

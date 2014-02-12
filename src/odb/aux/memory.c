@@ -300,7 +300,7 @@ ODB_reserve_mem(int size_elem, int num_elem,
     return p;
   }
   else {
-    total_len = size_in_bytes + RNDUP(NCTRL_BYTES, WORDLEN);
+    total_len = RNDUP(size_in_bytes + NCTRL_BYTES, WORDLEN);
     
     if (memory_trace > 0 && total_len >= memory_trace) {
       fprintf(stderr,

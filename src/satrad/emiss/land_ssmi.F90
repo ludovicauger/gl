@@ -2,7 +2,7 @@ SUBROUTINE LAND_SSMI (PLAT,PLON,E_RET, PBATS_VEG)
  
 ! ROUTINE.
 ! --------
-!    LAND_MF_AN1
+!    LAND_SSMI
 
 ! PURPOSE.
 ! --------
@@ -23,72 +23,41 @@ SUBROUTINE LAND_SSMI (PLAT,PLON,E_RET, PBATS_VEG)
 
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies
 ! should be modified according to the atlas file format
-     
+! LF Meunier            07/09/12 : Optimization (using the grid index)
+! LF Meunier            29/03/13 : use of ATLAS_INTERPOLATE
+   
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+!INTF_OFF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK   
 
-USE YOMLUN2 , ONLY : NULOUT
-USE YOMEMIS , ONLY : ATLAS_SSMI
-       
+USE YOMEMIS , ONLY  : GRID_ATLAS_SSMI
+
+!INTF_ON
 IMPLICIT NONE
       
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
+REAL(KIND=JPRB), INTENT(IN)   :: PLAT
+REAL(KIND=JPRB), INTENT(IN)   :: PLON
 REAL(KIND=JPRB), INTENT(OUT)  :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT)  ::  E_RET(7)
+REAL(KIND=JPRB), INTENT(OUT)  :: E_RET(7)
+!INTF_END
 
-INTEGER(KIND=JPIM) ID_SFC, IFREQ, ISFC
-INTEGER(KIND=JPIM) indice, jj, indicev, cc
- 
-REAL(KIND=JPRB) r19h,r19v,dx,dy,r22v,r37v,r37h,r50v,r91v,r91h
-REAL(KIND=JPRB) dv,dc
+INTEGER(KIND=JPIM)  :: indice, min_index
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-            
+#include "atlas_interpolate.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('LAND_SSMI',0,ZHOOK_HANDLE)
 
-r19v = 0.0
-r19h = 0.0
-r22v = 0.0
-r37v = 0.0
-r37h = 0.0
-r91h = 0.0
-r91v = 0.0
-  
-indice=0
+CALL ATLAS_INTERPOLATE(PLAT,PLON,0.5_JPRB,GRID_ATLAS_SSMI,E_RET,indice, &
+                     & min_index, NCOL_OFFSET=0, NCOL_STEP=2)
 
-do jj = 1, SIZE(ATLAS_SSMI(1,:))
-          
-  dx = abs(ATLAS_SSMI(1,jj)-PLON)
-  dy = abs(ATLAS_SSMI(2,jj)-PLAT)
-        
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-     indice = indice+1
-     PBATS_VEG=ATLAS_SSMI(17,jj)
-              
-     r19v = r19v + ATLAS_SSMI(3,jj)
-     r19h = r19h + ATLAS_SSMI(5,jj)
-     r22v = r22v + ATLAS_SSMI(7,jj)
-     r37v = r37v + ATLAS_SSMI(9,jj)
-     r37h = r37h + ATLAS_SSMI(11,jj)
-     r91v = r91v + ATLAS_SSMI(13,jj)
-     r91h = r91h + ATLAS_SSMI(15,jj) 
-                          
-   endif
-enddo
-if (indice > 0) then
-  E_RET(1)=r19v/indice
-  E_RET(2)=r19h/indice
-  E_RET(3)=r22v/indice
-  E_RET(4)=r37v/indice
-  E_RET(5)=r37h/indice
-  E_RET(6)=r91v/indice
-  E_RET(7)=r91h/indice     
-else
+IF (indice > 0) THEN
+  PBATS_VEG=GRID_ATLAS_SSMI%atlas(17_JPIM, min_index)
+ELSE
   PBATS_VEG=-9.09
   E_RET(:)=-9.09       
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('LAND_SSMI',1,ZHOOK_HANDLE)
 

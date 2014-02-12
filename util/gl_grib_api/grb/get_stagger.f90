@@ -4,11 +4,12 @@ SUBROUTINE get_stagger(gid)
  ! information from the U/V fields
  !
 
+ USE glkind, ONLY : jpim
  USE grib_api_list
 
  IMPLICIT NONE
 
- INTEGER, INTENT(IN) :: gid
+ INTEGER(KIND=jpim), INTENT(IN) :: gid
 
  IF (glist(gid)%geo_u%do_geo .AND. &
      glist(gid)%geo_v%do_geo       ) THEN

@@ -168,8 +168,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------
 #include "radact.intfb.h"
 
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 
 !--------------------------------------------------------------------------
 

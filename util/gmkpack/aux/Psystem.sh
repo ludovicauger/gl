@@ -5,6 +5,8 @@
 # Generic command:
 # ---------------
 
+export LC_ALL=C
+
 unset MyCommand
 flag=0
 for arg in $* ; do

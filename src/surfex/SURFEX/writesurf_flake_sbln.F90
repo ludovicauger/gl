@@ -50,15 +50,15 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
-CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PREP' : does not write SBL XUNDEF fields
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
+ CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PREP' : does not write SBL XUNDEF fields
 !                                             ! 'ALL' : all fields are written
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 INTEGER :: JLAYER  ! loop counter on layers
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -72,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_SBL_N',0,ZHOOK_HANDLE)
 YRECFM='WAT_SBL'
 YCOMMENT='flag to use SBL levels'
-CALL WRITE_SURF(HPROGRAM,YRECFM,LSBL,IRESP,HCOMMENT=YCOMMENT)
+ CALL WRITE_SURF(HPROGRAM,YRECFM,LSBL,IRESP,HCOMMENT=YCOMMENT)
 !
 IF (.NOT. LSBL .AND. LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 IF (.NOT. LSBL) RETURN
@@ -81,12 +81,12 @@ IF (.NOT. LSBL) RETURN
 !
 YRECFM='WAT_SBL_LVL'
 YCOMMENT='number of SBL levels'
-CALL WRITE_SURF(HPROGRAM,YRECFM,NLVL,IRESP,HCOMMENT=YCOMMENT)
+ CALL WRITE_SURF(HPROGRAM,YRECFM,NLVL,IRESP,HCOMMENT=YCOMMENT)
 !
 !* altitudes
 !
 DO JLAYER=1,NLVL
-  WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Z',JLAYER,'    '
+  WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_Z',JLAYER,' '
   YCOMMENT='altitudes of SBL levels (m)'
   CALL WRITE_SURF(HPROGRAM,YRECFM,XZ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
@@ -96,7 +96,7 @@ IF (HWRITE/='PRE') THEN
   !* wind in SBL
   !
   DO JLAYER=1,NLVL
-    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_U',JLAYER,'    '
+    WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_U',JLAYER,' '
     YCOMMENT='wind at SBL levels (m/s)'
     CALL WRITE_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
   END DO
@@ -104,7 +104,7 @@ IF (HWRITE/='PRE') THEN
   !* temperature in SBL
   !
   DO JLAYER=1,NLVL
-    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_T',JLAYER,'    '
+    WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_T',JLAYER,' '
     YCOMMENT='temperature at SBL levels (K)'
     CALL WRITE_SURF(HPROGRAM,YRECFM,XT(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
   END DO
@@ -112,7 +112,7 @@ IF (HWRITE/='PRE') THEN
   !* humidity in SBL
   !
   DO JLAYER=1,NLVL
-    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_Q',JLAYER,'    '
+    WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_Q',JLAYER,' '
     YCOMMENT='humidity at SBL levels (kg/m3)'
     CALL WRITE_SURF(HPROGRAM,YRECFM,XQ(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
   END DO
@@ -120,7 +120,7 @@ IF (HWRITE/='PRE') THEN
   !* Tke in SBL
   !
   DO JLAYER=1,NLVL
-    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_E',JLAYER,'    '
+    WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_E',JLAYER,' '
     YCOMMENT='Tke at SBL levels (m2/s2)'
     CALL WRITE_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
   END DO
@@ -133,7 +133,7 @@ IF (HWRITE/='PRE') THEN
   !* Air pressure in SBL
   !
   DO JLAYER=1,NLVL
-    WRITE(YRECFM,'(A9,I2.2,A4)') 'WAT_SBL_P',JLAYER,'    '
+    WRITE(YRECFM,'(A9,I2.2,A1)') 'WAT_SBL_P',JLAYER,' '
     YCOMMENT='Pressure at SBL levels (Pa)'
     CALL WRITE_SURF(HPROGRAM,YRECFM,XP(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
   END DO

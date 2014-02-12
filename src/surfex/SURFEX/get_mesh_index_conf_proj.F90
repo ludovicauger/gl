@@ -1,5 +1,5 @@
 !     ###############################################################
-      SUBROUTINE GET_MESH_INDEX_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+      SUBROUTINE GET_MESH_INDEX_CONF_PROJ(KGRID_PAR,KSSO,PGRID_PAR,PLAT,PLON,KINDEX,KISSOX,KISSOY)
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_CONF_PROJ* get the grid mesh where point (lat,lon) is located
@@ -38,14 +38,14 @@ IMPLICIT NONE
 !            ------------------------
 !
 INTEGER,                       INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
-INTEGER,                       INTENT(IN)    :: KL        ! number of points
-REAL,    DIMENSION(KGRID_PAR), INTENT(IN)    :: PGRID_PAR ! grid parameters
-REAL,    DIMENSION(KL),        INTENT(IN)    :: PLAT      ! latitude of the point
-REAL,    DIMENSION(KL),        INTENT(IN)    :: PLON      ! longitude of the point
-INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KINDEX    ! index of the grid mesh where the point is
 INTEGER,                       INTENT(IN)    :: KSSO      ! number of subgrid mesh in each direction
-INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOX    ! X index of the subgrid mesh
-INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOY    ! Y index of the subgrid mesh
+!
+REAL,    DIMENSION(:),         INTENT(IN)    :: PGRID_PAR ! grid parameters
+REAL,    DIMENSION(:),         INTENT(IN)    :: PLAT      ! latitude of the point
+REAL,    DIMENSION(:),         INTENT(IN)    :: PLON      ! longitude of the point
+INTEGER, DIMENSION(:,:),       INTENT(OUT)   :: KINDEX    ! index of the grid mesh where the point is
+INTEGER, DIMENSION(:,:),       INTENT(OUT)   :: KISSOX    ! X index of the subgrid mesh
+INTEGER, DIMENSION(:,:),       INTENT(OUT)   :: KISSOY    ! Y index of the subgrid mesh
 !
 !*    0.2    Declaration of other local variables
 !            ------------------------------------
@@ -122,7 +122,7 @@ ZLON(:) = PLON(:)+NINT((XLON0-PLON(:))/360.)*360.
 ALLOCATE(ZX (SIZE(PLAT)))
 ALLOCATE(ZY (SIZE(PLAT)))
 !
-CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
+ CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
                     ZX,ZY,PLAT,ZLON                       )  
 !
 !
@@ -130,28 +130,30 @@ CALL XY_CONF_PROJ(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
 !*    5.     Localisation of the data points on (x,y) grid
 !            ---------------------------------------------
 !
+KINDEX(:,:) = 0
+!
 DO JL=1,SIZE(PLON)
   IF (     ZX(JL)<XXLIM(1) .OR. ZX(JL)>XXLIM(NIMAX+1) &
         .OR. ZY(JL)<XYLIM(1) .OR. ZY(JL)>XYLIM(NJMAX+1) ) THEN  
-    KINDEX(JL) = 0
+    KINDEX(1,JL) = 0
     IF (KSSO/=0) THEN
-      KISSOX(JL) = 0
-      KISSOY(JL) = 0
+      KISSOX(1,JL) = 0
+      KISSOY(1,JL) = 0
     END IF
     CYCLE
   END IF
   JI = MIN(INT( (ZX(JL) - XXLIM(1))/ZDXLIM+1),NIMAX)
   JJ = MIN(INT( (ZY(JL) - XYLIM(1))/ZDYLIM+1),NJMAX)
 
-  KINDEX(JL) = (JJ-1) * NIMAX + JI
+  KINDEX(1,JL) = (JJ-1) * NIMAX + JI
 !
 !
 !*    6.     Localisation of the data points on in the subgrid of this mesh
 !            --------------------------------------------------------------
 !
   IF (KSSO/=0) THEN
-    KISSOX(JL) = 1 + INT( FLOAT(KSSO) * (ZX(JL)-XXLIM(JI))/(XXLIM(JI+1)-XXLIM(JI)) )
-    KISSOY(JL) = 1 + INT( FLOAT(KSSO) * (ZY(JL)-XYLIM(JJ))/(XYLIM(JJ+1)-XYLIM(JJ)) )
+    KISSOX(1,JL) = 1 + INT( FLOAT(KSSO) * (ZX(JL)-XXLIM(JI))/(XXLIM(JI+1)-XXLIM(JI)) )
+    KISSOY(1,JL) = 1 + INT( FLOAT(KSSO) * (ZY(JL)-XYLIM(JJ))/(XYLIM(JJ+1)-XYLIM(JJ)) )
   END IF
 END DO
 !

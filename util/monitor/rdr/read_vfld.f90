@@ -9,7 +9,8 @@ SUBROUTINE read_vfld
  !
 
  USE data, only : hir,obs,varprop,exp_offset,fclen, &
-                  expname,modpath,stime,etime,  &
+                  fexpname,expname, &
+                  modpath,stime,etime,  &
                   stnlist,sdate,edate,nfclengths, &
                   nexp,err_ind,print_read,maxstn, &
                   fcint,lunin,nparver,qca,qclr,qcur, &
@@ -37,7 +38,7 @@ SUBROUTINE read_vfld
             stations(10000000),         &
             max_found_stat,             &
             aerr,version_flag,          &
-            old_version_flag
+            old_version_flag,ifi
  
  INTEGER, ALLOCATABLE :: inacc(:)
  
@@ -47,7 +48,7 @@ SUBROUTINE read_vfld
  LOGICAL :: allocated_this_time(maxstn),&
             found_any_time,use_stnlist,lfound
 
- CHARACTER(LEN=200) :: fname = ' '
+ CHARACTER(LEN=299) :: path,fname = ' '
  CHARACTER(LEN= 10) :: cwrk  ='yyyymmddhh',cwrko
  CHARACTER(LEN= 03) :: cfclen,cfcleno
  CHARACTER(LEN= 10), ALLOCATABLE :: invar(:) 
@@ -107,6 +108,10 @@ SUBROUTINE read_vfld
 
     SUB_EXP_LOOP : DO ll=1,nexp
 
+       IF ( fexpname(ll) == '#' ) fexpname(ll) = expname(ll)
+       path = modpath(ll)
+       CALL check_path(cdate,path)
+
        IF ( exp_offset(ll) /= 0 ) THEN
          CALL adddtg(cdate,ctime,-exp_offset(ll)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
@@ -115,9 +120,9 @@ SUBROUTINE read_vfld
          ELSE
            WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(ll)
          ENDIF
-         fname = TRIM(modpath(ll))//'vfld'//TRIM(expname(ll))//cwrko//TRIM(cfcleno)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrko//TRIM(cfcleno)
        ELSE
-         fname = TRIM(modpath(ll))//'vfld'//TRIM(expname(ll))//cwrk//TRIM(cfclen)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrk//TRIM(cfclen)
        ENDIF
 
        INQUIRE(FILE=fname,EXIST=lfound)
@@ -130,6 +135,8 @@ SUBROUTINE read_vfld
 
     EXP_LOOP : DO l=1,nexp
 
+       path = modpath(l)
+       CALL check_path(cdate,path)
        IF ( exp_offset(l) /= 0 ) THEN
          CALL adddtg(cdate,ctime,-exp_offset(l)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
@@ -138,9 +145,9 @@ SUBROUTINE read_vfld
          ELSE
            WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(l)
          ENDIF
-         fname = TRIM(modpath(l))//'vfld'//TRIM(expname(l))//cwrko//TRIM(cfcleno)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrko//TRIM(cfcleno)
        ELSE
-         fname = TRIM(modpath(l))//'vfld'//TRIM(expname(l))//cwrk//TRIM(cfclen)
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrk//TRIM(cfclen)
        ENDIF
 
        OPEN(lunin,file=fname,status='old',iostat=ierr)
@@ -191,14 +198,16 @@ SUBROUTINE read_vfld
        CASE(0:3)
          READ(lunin,*)num_temp_lev
        CASE(4)
-          READ(lunin,*,IOSTAT=ierr)ninvar
-          IF ( ninvar /= old_ninvar ) THEN
-            IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
-            ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
-          ENDIF
-          DO i=1,ninvar
-            READ(lunin,*,IOSTAT=ierr)invar(i),inacc(i)
-          ENDDO
+         ifi = -1 
+         READ(lunin,*,IOSTAT=ierr)ninvar
+         IF ( ninvar /= old_ninvar ) THEN
+           IF ( ALLOCATED(invar) ) DEALLOCATE(invar,val,inacc)
+           ALLOCATE(invar(ninvar),val(ninvar),inacc(ninvar))
+         ENDIF
+         DO i=1,ninvar
+           READ(lunin,*,IOSTAT=ierr)invar(i),inacc(i)
+           IF ( invar(i) == 'FI' ) ifi = i
+         ENDDO
        END SELECT
 
        old_ninvar = ninvar
@@ -234,8 +243,15 @@ SUBROUTINE read_vfld
                 ENDIF
              ENDIF
 
-          CASE(3:4)
+          CASE(3)
              READ(lunin,*,iostat=ierr)istnr,lat,lon,hgt,val
+          CASE(4)
+             IF ( ifi /= -1 ) THEN
+               READ(lunin,*,iostat=ierr)istnr,lat,lon,val
+               hgt = val(ifi)
+             ELSE
+               READ(lunin,*,iostat=ierr)istnr,lat,lon,hgt,val
+             ENDIF
           CASE DEFAULT
              WRITE(6,*)'Cannot handle this vfld-file version',version_flag
              CALL abort

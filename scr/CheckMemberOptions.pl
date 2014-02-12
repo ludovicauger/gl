@@ -1,4 +1,3 @@
-
 ##$DEBUG = 1;
 ##if ($DEBUG) {
 ##   open(DEBUG,">$ENV{HM_DATA}/debug.log");
@@ -15,6 +14,11 @@ if ( $@ ) {
    print STDERR "Loaded suite configuration $suite.pm.\n";
 }
 
+# special handling of FCINT
+unless ( $ENV{FCINT} ) {
+   $ENV{FCINT} = &Env('FCINT',-1);
+}
+
 my %DEFENV = %ENV;
 
 for my $eee ( split(':',$ENV{ENSMSELX}) ) {
@@ -27,6 +31,31 @@ for my $eee ( split(':',$ENV{ENSMSELX}) ) {
 	 $file .= "$var=\"$newenv\"\n";
       }
       $ENV{$var} = $newenv;
+   }
+   ## Special check on DTGBEG 
+   my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
+   my $hhbeg = substr($dtgbeg,8,2);
+   my @cycles = &expand_list($ENV{HH_LIST},"%d");
+   push(@cycles,$cycles[0]+24);
+   my $found = 0;
+   my $next = -1;
+   for (my $i=0; $i<=$#cycles; $i++) {
+      my $hh = $cycles[$i];
+      if ($hh == $hhbeg) {
+	 $found = 1;
+	 last;
+      } elsif ( $hh > $hhbeg ) {
+	 $next = sprintf "%02d", $hh % 24;
+	 last;
+      }
+   }
+   if ( not $found ) {
+      if ( $next < 0 ) {
+	 # This should never happen, but ...
+	 die "Internal error, could not determine DTGBEG for member $eee\n";
+      } else {
+	 $file .= "DTGBEG=".substr($dtgbeg,0,8).$next."\n";
+      }
    }
    $file .= "# End of member specific settings\n";
    my $ret = system "perl -S CheckOptions.pl -d";   # dry run

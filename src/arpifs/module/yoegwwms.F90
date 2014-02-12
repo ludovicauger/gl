@@ -11,6 +11,7 @@ SAVE
 !-----------------------------------------------------------------
 
 LOGICAL            :: LOZPR     !If .TRUE. then enhancement of mom. flux over tropics
+LOGICAL            :: LGACALC   !If .TRUE. recalculate vertical coordinate stretch for equal ratio
 INTEGER(KIND=JPIM) :: NLAUNCH   !launch height of gravity wave spectrum (Pa)
 INTEGER(KIND=JPIM) :: NSLOPE    !slope at small-m end of spectrum
 INTEGER(KIND=JPIM) :: NGAUSS    !if LOZPR=TRUE and GGAUSS=2 then gaussian distribution of GFLUXLAUN based on GGAUSSA and GGAUSSB

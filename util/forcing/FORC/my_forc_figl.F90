@@ -85,16 +85,25 @@ LOGICAL                            :: LGLREAD
 CHARACTER(LEN=1024)                :: PROJSTRING
 CHARACTER(LEN=1024)                :: CLONS,CLATS
 LOGICAL                            :: LDEGREES
+LOGICAL                            :: LRELATIVE
+LOGICAL                            :: LGEOPOT
+LOGICAL                            :: LSNOWMM
+LOGICAL                            :: LRAINMM
+LOGICAL                            :: LACC
+LOGICAL                            :: LSINGLE
+LOGICAL                            :: LUNIT
 INTEGER                            :: NPOINTS
 REAL(KIND=8),DIMENSION(100)        :: NAM_LONS,NAM_LATS
+INTEGER,PARAMETER                  :: FUNIT_TMP=99
 TYPE figl
   CHARACTER(LEN=10)                     :: MODE
   CHARACTER(LEN=10)                     :: VARTYPE
   CHARACTER(LEN=1024)                   :: FILENAME
+  CHARACTER(LEN=1024)                   :: FILEINFILE
   CHARACTER(LEN=1024)                   :: FILEFORMAT
   CHARACTER(LEN=1024)                   :: CONFIG
   CHARACTER(LEN=1024),DIMENSION(:),ALLOCATABLE  :: VARNAME
-  CHARACTER(LEN=1024)                   :: CUNIT
+  CHARACTER(LEN=1024),DIMENSION(:),ALLOCATABLE  :: CUNIT
 #ifdef USE_FIMEX
   TYPE(FimexIO)                         :: FINTER
 #endif
@@ -121,6 +130,9 @@ TYPE figl
   INTEGER                               :: VALIDTIME
   INTEGER                               :: FC_LENGTH
   LOGICAL                               :: LREAD
+  LOGICAL                               :: LRELATIVE
+  LOGICAL                               :: LGEOPOT
+  LOGICAL                               :: LSINGLE
 END TYPE
 
 INTEGER, PARAMETER                :: NVARS=11
@@ -136,25 +148,28 @@ INTEGER                           :: BASEDATE,VALIDDATE,BASETIME,VALIDTIME,IVAR
 INTEGER                           :: DEF_INDEX
 INTEGER                           :: MYPRINTLEV
 LOGICAL                           :: LCONTINUE_ON_ERROR
+CHARACTER(LEN=1024)               :: NAM_CVARNAME
+CHARACTER(LEN=1024)               :: NAM_CUNIT
+
 NAMELIST/FORCING/NAM_MODE,NAM_FORMAT,FORC_INTERV,TIME_SECS,FSTEP0,FSTEP,LSTEP,STEPINT,MYPRINTLEV,&
                  PROJSTRING,CLONS,CLATS,LDEGREES,NPOINTS,NAM_LONS,NAM_LATS,LCONTINUE_ON_ERROR
-NAMELIST/NAM_PZREF/NAM_MODE,NAM_FORMAT,LZ2M,MLZ
-NAMELIST/NAM_PUREF/NAM_MODE,NAM_FORMAT,LU10M,MLU
-NAMELIST/NAM_PLON/NAM_MODE,NAM_FORMAT
-NAMELIST/NAM_PLAT/NAM_MODE,NAM_FORMAT
-NAMELIST/NAM_PZS/NAM_MODE,NAM_FORMAT
-NAMELIST/NAM_PTA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PCO2/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PDIR_SW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PSCA_SW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PLW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PWINDDIR/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PWINDSPEED/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PRAIN/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PSNOW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PTA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PQA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
-NAMELIST/NAM_PPS/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT
+NAMELIST/NAM_PZREF/NAM_MODE,NAM_FORMAT,LZ2M,MLZ,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PUREF/NAM_MODE,NAM_FORMAT,LU10M,MLU,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PLON/NAM_MODE,NAM_FORMAT,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PLAT/NAM_MODE,NAM_FORMAT,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PZS/NAM_MODE,NAM_FORMAT,NAM_CVARNAME,LUNIT,LGEOPOT
+NAMELIST/NAM_PTA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PCO2/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PDIR_SW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LACC
+NAMELIST/NAM_PSCA_SW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LACC
+NAMELIST/NAM_PLW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LACC
+NAMELIST/NAM_PWINDDIR/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LSINGLE
+NAMELIST/NAM_PWINDSPEED/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LSINGLE
+NAMELIST/NAM_PRAIN/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LRAINMM,LSNOWMM,LACC,LSINGLE
+NAMELIST/NAM_PSNOW/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LSNOWMM,LACC
+NAMELIST/NAM_PTA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT
+NAMELIST/NAM_PQA/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT,LRELATIVE
+NAMELIST/NAM_PPS/NAM_MODE,NAM_FORMAT,FSTEP0,FSTEP,LSTEP,STEPINT,NAM_CVARNAME,LUNIT
 
 !----------------------------------------------------------------------------
 !
@@ -291,43 +306,40 @@ DO ISTEP=1,KNPTS
       ENDIF
     ENDIF
   ENDDO
-  IF ( MYPRINTLEV > 0 ) write(*,*) "FINISHED ISTEP",ISTEP
+  IF ( MYPRINTLEV > -1 ) write(*,*) "FINISHED ISTEP",ISTEP,VALIDDATE,VALIDTIME
 END DO
 
 ! Post-process values. E.g. smoothing, replacing undefs etc
 IF ( LCONTINUE_ON_ERROR ) THEN
-  ! Loop times
-  DO ISTEP=1,KNPTS
-    ! Loop variables
-    DO IVAR=1,NVARS
-      SELECT CASE (TRIM(VARS(IVAR)%VARTYPE))
-        CASE ("PCO2")
-          !CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PCO2)
-        CASE ("PDIR_SW")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PDIR_SW)
-        CASE ("PSCA_SW")
-          !CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PSCA_SW)
-        CASE ("PLW")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PLW)
-        CASE ("PWINDSPEED")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PWINDSPEED)
-        CASE ("PWINDDIR")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PWINDDIR)
-        CASE ("PRAIN")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PRAIN)
-        CASE ("PSNOW")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PSNOW)
-        CASE ("PTA")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PTA)
-        CASE ("PQA")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PQA)
-        CASE ("PPS")
-          CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PPS)
-        CASE DEFAULT
-          WRITE(*,*) TRIM(VARS(IVAR)%VARTYPE)//" not defined"
-           CALL ABORT()
-      END SELECT
-    ENDDO
+  ! Loop variables
+  DO IVAR=1,NVARS
+    SELECT CASE (TRIM(VARS(IVAR)%VARTYPE))
+      CASE ("PCO2")
+        !CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PCO2)
+      CASE ("PDIR_SW")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PDIR_SW)
+      CASE ("PSCA_SW")
+        !CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PSCA_SW)
+      CASE ("PLW")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PLW)
+      CASE ("PWINDSPEED")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PWINDSPEED)
+      CASE ("PWINDDIR")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PWINDDIR)
+      CASE ("PRAIN")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PRAIN)
+      CASE ("PSNOW")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PSNOW)
+      CASE ("PTA")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PTA)
+      CASE ("PQA")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PQA)
+      CASE ("PPS")
+        CALL FIGL_POST_PROCESS(VARS(IVAR)%VARTYPE,PPS)
+      CASE DEFAULT
+        WRITE(*,*) TRIM(VARS(IVAR)%VARTYPE)//" not defined"
+         CALL ABORT()
+    END SELECT
   ENDDO
 ENDIF
 
@@ -366,19 +378,31 @@ CONTAINS
                   IF (ANY(VALS(ISTEP+INC,:) == XUNDEF )) THEN
                     ! Still undefined values
                     WRITE(*,*) "Time window too short"
+                    CALL ABORT()
                   ELSE
-                    VALS(ISTEP,:)=VALS(ISTEP-INC,:)
+                    VALS(ISTEP,:)=VALS(ISTEP+INC,:)
                   ENDIF
+                ELSE
+                  ! Still undefined values
+                  WRITE(*,*) "Time window too short"
+                  CALL ABORT()
                 ENDIF
               ELSE
                 VALS(ISTEP,:)=VALS(ISTEP-INC,:)
               ENDIF
             ELSE
               ! Search forward to see if we find defines values
-              IF (ANY(VALS(ISTEP+INC,:) == XUNDEF )) THEN
-                WRITE(*,*) "Time window too short"
+              IF ( (ISTEP + INC) <= KNPTS ) THEN
+                IF (ANY(VALS(ISTEP+INC,:) == XUNDEF )) THEN
+                  WRITE(*,*) "Time window too short"
+                  CALL ABORT()
+                ELSE
+                  VALS(ISTEP,:)=VALS(ISTEP+INC,:)
+                ENDIF
               ELSE
-                VALS(ISTEP,:)=VALS(ISTEP+INC,:)
+                ! Still undefined values
+                WRITE(*,*) "Time window too short"
+                CALL ABORT()
               ENDIF
             ENDIF
             write(*,*) "Post-processed "//TRIM(VARTYPE)//" Average: ",sum(VALS(ISTEP,:))/SIZE(VALS,2),ISTEP
@@ -488,7 +512,7 @@ CONTAINS
     INTEGER                                           :: IERR,TSTEP_SEC,IOS
     LOGICAL                                           :: LCLOSE
     LOGICAL                                           :: LOPEN
-    REAL(KIND=4),ALLOCATABLE,DIMENSION(:)             :: X_WIND,Y_WIND,WINDSPEED
+    REAL(KIND=4),ALLOCATABLE,DIMENSION(:)             :: X_WIND,Y_WIND,WINDSPEED,PRAIN_TMP,PQARH,PQAPS,PQAT
     CHARACTER(LEN=10)                                 :: CDTG
     CHARACTER(LEN=10)                                 :: VNAME
     CHARACTER(LEN=200)                                :: DUMMY = 'dummy'
@@ -565,7 +589,6 @@ CONTAINS
       ! Other default values
       VAROBJ%VARTYPE=VARTYPE
       VAROBJ%CONFIG=""
-      VAROBJ%CUNIT=""
       VAROBJ%PPP=001
       VAROBJ%TTT=105
       VAROBJ%LLL=-1
@@ -578,76 +601,110 @@ CONTAINS
       VAROBJ%FUNIT=-1
       VAROBJ%VALIDDATE=-1
       VAROBJ%VALIDTIME=-1
+      VAROBJ%LRELATIVE=.FALSE.
+      VAROBJ%LGEOPOT=.TRUE.
+      VAROBJ%LSINGLE=.FALSE.
       MLZ=-1
       MLU=-1
+      NAM_CVARNAME="NA"
+      LACC=.TRUE.
+      LUNIT=.TRUE.
+      LSNOWMM=.FALSE.
+      LRAINMM=.FALSE.
+      LSINGLE=.FALSE.
       SELECT CASE (TRIM(VARTYPE))
         ! Orography (m)
         CASE("PZS")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PZS")
           VAROBJ%FILEFORMAT=NAM_FORMAT
-          SELECT CASE (TRIM(VAROBJ%FILEFORMAT))
-            CASE ("felt")
-              VAROBJ%VARNAME(1)="altitude"
-              VAROBJ%CUNIT="m"
-            CASE DEFAULT
-              VAROBJ%VARNAME(1)="surface_geopotential"
-              VAROBJ%CUNIT="m2/s2"
-          END SELECT
+          IF ( LGEOPOT ) THEN
+            VAROBJ%LGEOPOT=LGEOPOT 
+            VAROBJ%VARNAME(1)="surface_geopotential"
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="m2/s2"
+          ELSE
+            VAROBJ%VARNAME(1)="altitude"
+            VAROBJ%CUNIT(1)="m"
+          ENDIF
           VAROBJ%PPP=006
           VAROBJ%LLL=0
         CASE("PZREF")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PZREF")
           VAROBJ%LLL=MLZ
           VAROBJ%VARNAME(1)="NA"
+          VAROBJ%CUNIT(1)=""
           VAROBJ%PPP=-99
         CASE("PUREF")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PUREF")
           VAROBJ%LLL=MLU
           VAROBJ%VARNAME(1)="NA"
+          VAROBJ%CUNIT(1)=""
           VAROBJ%PPP=-99
         ! Longitudes
         CASE("PLON")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PLON")
           VAROBJ%VARNAME(1)="surface_air_pressure"
+          !IF ( LUNIT ) VAROBJ%CUNIT(1)="Pa"
           VAROBJ%PPP=001
           VAROBJ%LLL=0
         ! Latitudes
         CASE("PLAT")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PLAT")
           VAROBJ%VARNAME(1)="surface_air_pressure"
+          !IF ( LUNIT ) VAROBJ%CUNIT(1)="Pa"
           VAROBJ%PPP=001
           VAROBJ%LLL=0
         ! CO2 concentration (kg/m3) 
         CASE("PCO2")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PCO2")
           VAROBJ%VARNAME(1)="NA"
+          VAROBJ%CUNIT(1)=""
           VAROBJ%PPP=-99
         ! Solar direct radiation (W/m2)
         CASE("PDIR_SW")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PDIR_SW")
-          VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air_acc"
-          VAROBJ%CUNIT="W/m2"
-          VAROBJ%LACC=.TRUE.
+          IF ( LACC ) THEN
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_shortwave_flux_in_air_wrt_time"
+            !VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air_acc"
+            VAROBJ%TRI=4
+            VAROBJ%LACC=.TRUE.
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="W s/m2"
+          ELSE
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_shortwave_flux_in_air"
+            !VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air"
+            VAROBJ%TRI=0
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="J/m2"
+          ENDIF 
           VAROBJ%PPP=117
           VAROBJ%LLL=0
-          VAROBJ%TRI=4
         ! Solar diffused radiation (W/m2)
         CASE("PSCA_SW")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PSCA_SW")
           VAROBJ%VARNAME="NA"
@@ -655,121 +712,236 @@ CONTAINS
         ! Longwave radiation (W/m2)
         CASE("PLW")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PLW")
-          VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air_acc"
-          VAROBJ%CUNIT="W/m2"
-          VAROBJ%LACC=.TRUE.
+          IF ( LACC ) THEN
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_longwave_flux_in_air_wrt_time"
+            !VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air_acc"
+            VAROBJ%LACC=.TRUE.
+            VAROBJ%TRI=4
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="W s/m2"
+         ELSE
+             VAROBJ%VARNAME(1)="integral_of_surface_downwelling_longwave_flux_in_air"
+             !VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air"
+             VAROBJ%TRI=0
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="J/m2"
+          ENDIF
           VAROBJ%PPP=115
           VAROBJ%LLL=0
-          VAROBJ%TRI=4
         ! Wind speed (m/s)
         CASE("PWINDSPEED")
-          ALLOCATE(VAROBJ%VARNAME(2))
           ! Read namelists
           CALL READ_NAMELIST("NAM_PUREF")
           CALL READ_NAMELIST("NAM_PWINDSPEED")
-          IF ( LU10M ) THEN
-            VAROBJ%VARNAME(1)="x_wind_10m"
-            VAROBJ%VARNAME(2)="y_wind_10m"
-            VAROBJ%PPP=32
-            VAROBJ%LLL=10
-          ELSE
-            VAROBJ%VARNAME(1)="x_wind_ml"
-            VAROBJ%VARNAME(2)="y_wind_ml"
-            VAROBJ%PPP=32
-            VAROBJ%TTT=109
-            VAROBJ%LLL=MLU
+          IF ( LSINGLE ) THEN
+            ALLOCATE(VAROBJ%VARNAME(1))
+            ALLOCATE(VAROBJ%CUNIT(1))
+            VAROBJ%CUNIT(:)=""
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="m/s"
+            IF ( LU10M ) THEN
+              VAROBJ%VARNAME(1)="wind_speed_10m"
+              VAROBJ%LLL=10
+            ELSE
+              VAROBJ%VARNAME(1)="wind_speed_ml"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLU
+            ENDIF
+          ELSE  
+            ALLOCATE(VAROBJ%VARNAME(2))
+            ALLOCATE(VAROBJ%CUNIT(2))
+            VAROBJ%CUNIT(:)=""
+
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="m/s"
+            IF ( LU10M ) THEN
+              VAROBJ%VARNAME(1)="x_wind_10m"
+              VAROBJ%VARNAME(2)="y_wind_10m"
+              VAROBJ%LLL=10
+            ELSE
+              VAROBJ%VARNAME(1)="x_wind_ml"
+              VAROBJ%VARNAME(2)="y_wind_ml"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLU
+            ENDIF
           ENDIF
+          VAROBJ%PPP=32
         ! Wind dir. (deg. from N, clockwise)
         CASE("PWINDDIR")
-          ALLOCATE(VAROBJ%VARNAME(2))
           ! Read namelists
           CALL READ_NAMELIST("NAM_PUREF")
           CALL READ_NAMELIST("NAM_PWINDDIR")
-          IF ( LU10M ) THEN 
-            VAROBJ%VARNAME(1)="x_wind_10m"
-            VAROBJ%VARNAME(2)="y_wind_10m"
-            VAROBJ%PPP=31
-            VAROBJ%LLL=10
+          IF ( LSINGLE ) THEN
+            ALLOCATE(VAROBJ%VARNAME(1))
+            ALLOCATE(VAROBJ%CUNIT(1))
+            VAROBJ%CUNIT(:)=""
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="degree"
+            IF ( LU10M ) THEN
+              VAROBJ%VARNAME(1)="wind_from_direction_10m"
+              VAROBJ%LLL=10
+            ELSE
+              VAROBJ%VARNAME(1)="wind_from_direction_ml"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLU
+            ENDIF
           ELSE
-            VAROBJ%VARNAME(1)="x_wind_ml"
-            VAROBJ%VARNAME(2)="y_wind_ml"
-            VAROBJ%PPP=31
-            VAROBJ%TTT=109
-            VAROBJ%LLL=MLU
-          ENDIF 
+            ALLOCATE(VAROBJ%VARNAME(2))
+            ALLOCATE(VAROBJ%CUNIT(2))
+            VAROBJ%CUNIT(:)=""
+
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="m/s"
+            IF ( LU10M ) THEN 
+              VAROBJ%VARNAME(1)="x_wind_10m"
+              VAROBJ%VARNAME(2)="y_wind_10m"
+              VAROBJ%LLL=10
+            ELSE
+              VAROBJ%VARNAME(1)="x_wind_ml"
+              VAROBJ%VARNAME(2)="y_wind_ml"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLU
+            ENDIF
+          ENDIF
+          VAROBJ%PPP=31
         ! Rain rate (kg/m2/s)
         CASE("PRAIN")
-          ALLOCATE(VAROBJ%VARNAME(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PRAIN")
-          VAROBJ%VARNAME(1)="precipitation_amount_acc"
-          VAROBJ%LACC=.TRUE.
-          VAROBJ%CUNIT="kg/m2"
-          VAROBJ%PPP=061
+          IF ( LSINGLE ) THEN
+            VAROBJ%LSINGLE=.TRUE.
+            ALLOCATE(VAROBJ%VARNAME(1))
+            ALLOCATE(VAROBJ%CUNIT(1))
+            IF ( LACC ) THEN
+              VAROBJ%LACC=.TRUE.
+              VAROBJ%VARNAME(1)="rainfall_amount_acc"
+              VAROBJ%TRI=4
+            ELSE
+              VAROBJ%VARNAME(1)="rainfall_amount"
+              VAROBJ%TRI=0
+            ENDIF
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="kg/m2"
+          ELSE
+            ALLOCATE(VAROBJ%VARNAME(2))
+            ALLOCATE(VAROBJ%CUNIT(2))
+            VAROBJ%CUNIT(:)=""
+            IF ( LACC ) THEN
+              VAROBJ%LACC=.TRUE.
+              VAROBJ%VARNAME(1)="precipitation_amount_acc"
+              VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount_acc"
+              VAROBJ%TRI=4
+            ELSE
+              VAROBJ%VARNAME(1)="precipitation_amount"
+              VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount"
+              VAROBJ%TRI=0
+            ENDIF
+            IF ( LUNIT ) VAROBJ%CUNIT(:)="kg/m2"
+            IF ( LSNOWMM ) VAROBJ%CUNIT(2)="mm"
+          ENDIF
+          IF ( LRAINMM ) VAROBJ%CUNIT(1)="mm"
+          VAROBJ%PPP=181
           VAROBJ%LLL=0
-          VAROBJ%TRI=4
         ! Snow rate (kg/m2/s)
         CASE("PSNOW")
-          ALLOCATE(VAROBJ%VARNAME(1))
           ! Read namelist
           CALL READ_NAMELIST("NAM_PSNOW")
-          VAROBJ%VARNAME(1)="lwe_thickness_of_snowfall_amount_acc"
-          VAROBJ%LACC=.TRUE.
-          VAROBJ%CUNIT="kg/m2"
+          ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
+          IF ( LACC ) THEN
+            VAROBJ%VARNAME(1)="lwe_thickness_of_snowfall_amount_acc"
+            VAROBJ%LACC=.TRUE.
+            VAROBJ%TRI=4
+          ELSE
+            VAROBJ%VARNAME(1)="lwe_thickness_of_snowfall_amount"
+            VAROBJ%TRI=0
+          ENDIF
+          IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/m2"
+          IF ( LSNOWMM ) VAROBJ%CUNIT(1)="mm"
           VAROBJ%PPP=185
           VAROBJ%LLL=0
-          VAROBJ%TRI=4
         ! Temperature (K)
         CASE("PTA")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PZREF")
           VAROBJ%LLL=MLZ
           CALL READ_NAMELIST("NAM_PTA")
           VAROBJ%PPP=011
+          IF ( LUNIT ) VAROBJ%CUNIT(1)="K"
           IF ( LZ2M ) THEN
             VAROBJ%VARNAME(1)="air_temperature_2m"
-            VAROBJ%CUNIT="K"
             VAROBJ%LLL=2
           ELSE
             VAROBJ%VARNAME(1)="air_temperature_ml"
-            VAROBJ%CUNIT="K"
             VAROBJ%TTT=109
             VAROBJ%LLL=MLZ
           ENDIF
         ! Humidity (kg/kg)
         CASE("PQA")
-          ALLOCATE(VAROBJ%VARNAME(1))
-          ! Read namelist
-          CALL READ_NAMELIST("NAM_PZREF")
-          VAROBJ%LLL=MLZ
           CALL READ_NAMELIST("NAM_PQA")
-          VAROBJ%PPP=051
-          IF ( LZ2M ) THEN
-            VAROBJ%VARNAME(1)="specific_humidity_2m"
-            VAROBJ%CUNIT="kg/kg"
-            VAROBJ%LLL=2
-          ELSE
-            VAROBJ%VARNAME(1)="specific_humidity_ml"
-            VAROBJ%CUNIT="kg/kg"
-            VAROBJ%TTT=109
+          VAROBJ%LRELATIVE=LRELATIVE
+          IF ( VAROBJ%LRELATIVE ) THEN
+            ALLOCATE(VAROBJ%VARNAME(3))
+            ALLOCATE(VAROBJ%CUNIT(3))
+            VAROBJ%CUNIT(:)=""
+            ! Read namelist
+            CALL READ_NAMELIST("NAM_PZREF")
             VAROBJ%LLL=MLZ
+            VAROBJ%PPP=051
+            IF ( LZ2M ) THEN
+              VAROBJ%VARNAME(1)="relative_humidity_2m"
+              IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/kg"
+              VAROBJ%VARNAME(2)="air_temperature_2m"
+              IF ( LUNIT ) VAROBJ%CUNIT(2)="K"
+              VAROBJ%VARNAME(3)="surface_air_pressure"
+              IF ( LUNIT ) VAROBJ%CUNIT(3)="Pa"
+              VAROBJ%LLL=2
+            ELSE
+              VAROBJ%VARNAME(1)="relative_humidity_ml"
+              IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/kg"
+              VAROBJ%VARNAME(2)="air_temperature_ml"
+              IF ( LUNIT ) VAROBJ%CUNIT(2)="K"
+              VAROBJ%VARNAME(3)="surface_air_pressure"
+              IF ( LUNIT ) VAROBJ%CUNIT(3)="Pa"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLZ
+            ENDIF
+          ELSE
+            ALLOCATE(VAROBJ%VARNAME(1))
+            ALLOCATE(VAROBJ%CUNIT(1))
+            VAROBJ%CUNIT(:)=""
+            ! Read namelist
+            CALL READ_NAMELIST("NAM_PZREF")
+            VAROBJ%LLL=MLZ
+            VAROBJ%PPP=051
+            IF ( LZ2M ) THEN
+              VAROBJ%VARNAME(1)="specific_humidity_2m"
+              IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/kg"
+              VAROBJ%LLL=2
+            ELSE
+              VAROBJ%VARNAME(1)="specific_humidity_ml"
+              IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/kg"
+              VAROBJ%TTT=109
+              VAROBJ%LLL=MLZ
+            ENDIF
           ENDIF
         ! Pressure (Pa)
         CASE("PPS")
           ALLOCATE(VAROBJ%VARNAME(1))
+          ALLOCATE(VAROBJ%CUNIT(1))
+          VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PPS")
           VAROBJ%VARNAME(1)="surface_air_pressure"
-          VAROBJ%CUNIT="Pa"
+          IF ( LUNIT ) VAROBJ%CUNIT(1)="Pa"
           VAROBJ%PPP=001
           VAROBJ%LLL=0
         CASE DEFAULT
           WRITE(*,*) "Variable not defined: "//TRIM(VARTYPE)
           CALL ABORT() 
       END SELECT
+      IF ( NAM_CVARNAME /= "NA" ) VAROBJ%VARNAME(1)=NAM_CVARNAME
       VAROBJ%MODE=NAM_MODE
       VAROBJ%FILEFORMAT=NAM_FORMAT
       SELECT CASE (TRIM(VAROBJ%MODE))
@@ -815,8 +987,10 @@ CONTAINS
     WRITE(CSTEP,'(I8.8)') VAROBJ%IFILE
     IF ( TRIM(VAROBJ%MODE) == "ASCII" ) THEN
       VAROBJ%FILENAME=TRIM(SRC_SURFEX)//TRIM(YBASENAME)//TRIM(VAROBJ%FILEFORMAT)//"_"//TRIM(VAROBJ%VARTYPE)
-    ELSE
+    ELSEIF ( TRIM(VAROBJ%MODE) == "GL" ) THEN
       VAROBJ%FILENAME=TRIM(SRC_SURFEX)//TRIM(YBASENAME)//CSTEP//"_"//TRIM(VAROBJ%FILEFORMAT)
+    ELSE
+      VAROBJ%FILENAME=TRIM(SRC_SURFEX)//TRIM(YBASENAME)//CSTEP//"_"//TRIM(VAROBJ%FILEFORMAT)//"_"//TRIM(VAROBJ%VARTYPE)
     ENDIF
 
     IF ( MYPRINTLEV > 1 ) THEN
@@ -880,16 +1054,38 @@ CONTAINS
             ELSE
               CALL ABORT()
             ENDIF
+          ELSE
+            OPEN(FUNIT_TMP,FILE=TRIM(VAROBJ%FILENAME),IOSTAT=IOS)
+            IF (IOS /= 0 ) THEN
+              IF ( LCONTINUE_ON_ERROR ) THEN
+                LERROR=.TRUE.
+              ELSE
+                write(*,*) ios,TRIM(VAROBJ%FILENAME)
+                CALL ABORT()
+              ENDIF
+            ELSE
+              READ(FUNIT_TMP,'(1024A)',IOSTAT=IOS) VAROBJ%FILEINFILE
+              IF (IOS /= 0 ) THEN
+                IF ( LCONTINUE_ON_ERROR ) THEN
+                  LERROR=.TRUE.
+                ELSE
+                  write(*,*) ios,trim(VAROBJ%FILEINFILE)
+                  CALL ABORT()
+                ENDIF
+              ENDIF
+              CLOSE(FUNIT_TMP)
+            ENDIF
           ENDIF
 
           ! Open input file if new file
           IERR=0
-          IF ( .NOT. LERROR ) IERR=FIO%OPEN(TRIM(VAROBJ%FILENAME),TRIM(VAROBJ%CONFIG),SET_FILETYPE(TRIM(VAROBJ%FILEFORMAT)))
+          write(*,*) TRIM(VAROBJ%FILEINFILE)
+          IF ( .NOT. LERROR ) IERR=FIO%OPEN(TRIM(VAROBJ%FILEINFILE),TRIM(VAROBJ%CONFIG),SET_FILETYPE(TRIM(VAROBJ%FILEFORMAT)))
           IF ( IERR /= 0 ) THEN  
             IF ( LCONTINUE_ON_ERROR ) THEN
               LERROR=.TRUE.
             ELSE
-              CALL FI_ERROR("Can't open "//TRIM(VAROBJ%FILENAME))
+              CALL FI_ERROR("Can't open "//TRIM(VAROBJ%FILEINFILE))
             ENDIF
           ENDIF
           ! Interpolate input file.
@@ -940,12 +1136,12 @@ CONTAINS
               IF ( ( VAROBJ%LACC ) .AND. ( LOPEN ) .AND. ( VAROBJ%TSTEP > 1 )) THEN
                 PREV_TSTEP=VAROBJ%TSTEP-VAROBJ%STEPINT
                 CALL FI_READ_FIELD(VAROBJ%FINTER,VAROBJ%VARNAME(I),VAROBJ%PREV_VALS(:),PREV_TSTEP,&
-                         CUNIT=VAROBJ%CUNIT,&
+                         CUNIT=VAROBJ%CUNIT(I),&
                          TIME=VAROBJ%TIME,&
                          BASETIME=VAROBJ%BASETIME)
               ENDIF
               CALL FI_READ_FIELD(VAROBJ%FINTER,VAROBJ%VARNAME(I),VALS(:),VAROBJ%TSTEP,&
-                         CUNIT=VAROBJ%CUNIT,&
+                         CUNIT=VAROBJ%CUNIT(I),&
                          TIME=VAROBJ%TIME,&
                          BASETIME=VAROBJ%BASETIME)
               VAROBJ%LREAD=.TRUE.
@@ -960,8 +1156,32 @@ CONTAINS
                   CASE (2)
                     Y_WIND(:)=VALS(:)
                 END SELECT
+              ! RAIN = TOTAL PRECIPITATION - SNOW
+              CASE("PRAIN")
+                IF (.NOT.(ALLOCATED(PRAIN_TMP))) ALLOCATE(PRAIN_TMP(KNI))
+                SELECT CASE (I)
+                  CASE (1)
+                    PRAIN_TMP(:)=VALS(:)
+                  CASE (2)
+                    VALS(:)=PRAIN_TMP(:)-VALS(:)
+                END SELECT
+                IF ( VAROBJ%LSINGLE ) VALS(:)=PRAIN_TMP(:)
+              CASE("PQA")
+                IF (.NOT.ALLOCATED(PQARH)) ALLOCATE(PQARH(KNI))
+                IF (.NOT.ALLOCATED(PQAPS)) ALLOCATE(PQAPS(KNI))
+                IF (.NOT.ALLOCATED(PQAT))  ALLOCATE(PQAT(KNI))
+                SELECT CASE (I)
+                  CASE (1)
+                    PQARH(:)=VALS(:)
+                  CASE (2)
+                    PQAT(:)=VALS(:)
+                  CASE (3)
+                    PQAPS(:)=VALS(:)
+                END SELECT
             END SELECT              
           END DO
+          IF (ALLOCATED(PRAIN_TMP)) DEALLOCATE(PRAIN_TMP)
+
           ! Assign time
           IF ( KSTEP == 1 ) THEN
             IF ( VAROBJ%FSTEP0 /= 0 ) THEN
@@ -1024,7 +1244,7 @@ CONTAINS
         IF ( .NOT. LERROR ) THEN
           SELECT CASE (TRIM(VARTYPE))
             CASE ("PZS")
-              IF ( TRIM(VAROBJ%VARNAME(1)) == "surface_geopotential" ) VALS(:)=VALS(:)/9.81
+              IF ( VAROBJ%LGEOPOT ) VALS(:)=VALS(:)/9.81
               VALS(:)=MAX(VALS(:),0.)
             ! Longitudes
             CASE("PLON")
@@ -1033,18 +1253,13 @@ CONTAINS
                   VALSD=LONS
                 ELSE
                   ! Read longitude values from object
-                  IF ( LDEGREES ) THEN
-                    VAROBJ%VARNAME(1)="longitude"
-                    !CALL FI_READ_FIELD_DOUBLE(VAROBJ%FINTER,TRIM(VAROBJ%VARNAME(1)),VALSD(:),VAROBJ%TSTEP)
-                    WRITE(*,*) "Not working yet!"
-                    CALL ABORT()
-                  ELSE
-                    ! Read from x
-                    WRITE(*,*) "Not implemented yet!"
-                    CALL ABORT()
-                    ENDIF
+                  CALL FI_READ_FIELD_DOUBLE(VAROBJ%FINTER,VAROBJ%VARNAME(1),VALSD(:),VAROBJ%TSTEP,"PLON")
                 ENDIF
                 VAROBJ%LREAD=.TRUE.
+                IF ( (ANY(VALSD(:) > 180)) .OR. (ANY(VALSD(:) < -180))) THEN
+                  WRITE(*,*) 'Some of the PLON values are < -180. or >180.'
+                  CALL ABORT()
+                ENDIF
               ELSE
                 WRITE(*,*) 'You must specify VALSD for PLON'
               ENDIF
@@ -1055,20 +1270,15 @@ CONTAINS
                   VALSD=LATS
                 ELSE
                   ! Read latitude values from object
-                  IF ( LDEGREES ) THEN
-                    VAROBJ%VARNAME(1)="latitude"
-                    !CALL FI_READ_FIELD_DOUBLE(VAROBJ%FINTER,TRIM(VAROBJ%VARNAME(1)),VALSD(:),VAROBJ%TSTEP)
-                    WRITE(*,*) "Not working yet!"
-                    CALL ABORT()
-                  ELSE
-                    ! Read from y
-                    WRITE(*,*) "Not implemented yet!"
-                    CALL ABORT()
-                  ENDIF
+                  CALL FI_READ_FIELD_DOUBLE(VAROBJ%FINTER,VAROBJ%VARNAME(1),VALSD(:),VAROBJ%TSTEP,"PLAT")
                 ENDIF
                 VAROBJ%LREAD=.TRUE.
               ELSE
                 WRITE(*,*) 'You must specify VALSD for PLAT'
+              ENDIF
+              IF ( (ANY(VALSD(:) > 90)) .OR. (ANY(VALSD(:) < -90))) THEN
+                WRITE(*,*) 'Some of the PLAT values are < -90. or >90.'
+                CALL ABORT()
               ENDIF
             ! Height of temperature forcing (m)
             CASE("PZREF")
@@ -1088,6 +1298,15 @@ CONTAINS
                 WRITE(*,*) "WARNING: Calculation of model level not possible in FIMEX yet. Set to 12.5m"
               ENDIF
               VAROBJ%LREAD=.TRUE.
+            CASE("PQA")
+               IF ( VAROBJ%LRELATIVE ) THEN
+                 DO I=1,SIZE(PQARH(:))
+                   VALS(I)=RH2Q(PQARH(I),PQAPS(I),PQAT(I))
+                 ENDDO
+                 DEALLOCATE(PQARH)
+                 DEALLOCATE(PQAPS)
+                 DEALLOCATE(PQAT)
+               ENDIF
             CASE("PCO2")
               VALS=0.000620   ! (kg/m3, equivalent to 350 ppm)
               VAROBJ%LREAD=.TRUE.
@@ -1095,42 +1314,50 @@ CONTAINS
               VALS=0.
               VAROBJ%LREAD=.TRUE.
             CASE("PWINDSPEED")
-              VALS(:)=SQRT((X_WIND(:)**2)+(Y_WIND(:)**2))
-              WHERE ( VALS(:) < 0.0005 )
-                VALS(:)=0.
-              ENDWHERE
-            CASE("PWINDDIR")
-              ALLOCATE(WINDSPEED(KNI))
-              WINDSPEED(:)=SQRT((X_WIND(:)**2)+(Y_WIND(:)**2))
-              ! If we have wind
-              WHERE ( WINDSPEED(:) >= 0.0005 )
-                ! In case of no y_wind, only x_wind
-                WHERE (Y_WIND(:) == 0. )
-                  WHERE (X_WIND(:) > 0. )
-                    VALS(:)=270.
-                  ELSEWHERE
-                    VALS(:)=90.
-                  ENDWHERE
-                ! General case
-                ELSEWHERE
-                  ! If we have y_wind and positive x_wind
-                WHERE (X_WIND(:) > 0.)
-                    VALS(:)=180.+ACOS(Y_WIND(:)/WINDSPEED(:))*90./ACOS(0.)
-                  ! If we have y_wind and negative x_wind
-                  ELSEWHERE
-                    VALS(:)=ACOS(-1.*Y_WIND(:)/WINDSPEED(:))*90./ACOS(0.)
-                  ENDWHERE
-                ENDWHERE
-                ! Set 360. to 0.
-                WHERE (VALS(:) == 360.)
+              IF ( VAROBJ%LSINGLE ) THEN
+                VALS(:)=X_WIND(:)
+              ELSE
+                VALS(:)=SQRT((X_WIND(:)**2)+(Y_WIND(:)**2))
+                WHERE ( VALS(:) < 0.0005 )
                   VALS(:)=0.
                 ENDWHERE
-              ! No wind
-              ELSEWHERE
-                WINDSPEED(:)=0.
-                VALS(:)=180.
-              ENDWHERE
-              DEALLOCATE(WINDSPEED)
+              ENDIF
+            CASE("PWINDDIR")
+              IF ( VAROBJ%LSINGLE ) THEN
+                VALS(:)=X_WIND(:)
+              ELSE
+                ALLOCATE(WINDSPEED(KNI))
+                WINDSPEED(:)=SQRT((X_WIND(:)**2)+(Y_WIND(:)**2))
+                ! If we have wind
+                WHERE ( WINDSPEED(:) >= 0.0005 )
+                  ! In case of no y_wind, only x_wind
+                  WHERE (Y_WIND(:) == 0. )
+                    WHERE (X_WIND(:) > 0. )
+                      VALS(:)=270.
+                    ELSEWHERE
+                      VALS(:)=90.
+                    ENDWHERE
+                  ! General case
+                  ELSEWHERE
+                    ! If we have y_wind and positive x_wind
+                  WHERE (X_WIND(:) > 0.)
+                      VALS(:)=180.+ACOS(Y_WIND(:)/WINDSPEED(:))*90./ACOS(0.)
+                    ! If we have y_wind and negative x_wind
+                    ELSEWHERE
+                      VALS(:)=ACOS(-1.*Y_WIND(:)/WINDSPEED(:))*90./ACOS(0.)
+                    ENDWHERE
+                  ENDWHERE
+                  ! Set 360. to 0.
+                  WHERE (VALS(:) == 360.)
+                    VALS(:)=0.
+                  ENDWHERE
+                ! No wind
+                ELSEWHERE
+                  WINDSPEED(:)=0.
+                  VALS(:)=180.
+                ENDWHERE
+                DEALLOCATE(WINDSPEED)
+              ENDIF
           END SELECT 
         ENDIF
  
@@ -1199,14 +1426,36 @@ CONTAINS
           END SELECT
 
           CALL LFIFRA(.FALSE.)
-          PPPKEY(1:8)%PPP = (/061,185,031,031,032,032,115,117/)
+          PPPKEY(1:8)%PPP = (/181,185,031,031,032,032,115,117/)
           PPPKEY(1:8)%TTT = (/105,105,105,109,105,109,105,105/)
           PPPKEY(1:8)%LLL = (/  0,  0, 10, -1, 10, -1,  0,  0/)
           PPPKEY(1:8)%TRI = (/  4,  4,  0,  0,  0,  0,  4,  4/)
 
           LPHYS_AREA=.TRUE.
           OUTPUT_FORMAT="MEMORY"
-          CALL ANY2ANY(VAROBJ%FILENAME,DUMMY)
+
+          OPEN(FUNIT_TMP,FILE=TRIM(VAROBJ%FILENAME),IOSTAT=IOS)
+          IF (IOS /= 0 ) THEN
+            IF ( LCONTINUE_ON_ERROR ) THEN
+              LERROR=.TRUE.
+            ELSE
+              write(*,*) ios,TRIM(VAROBJ%FILENAME)
+              CALL ABORT()
+            ENDIF
+          ELSE
+            READ(FUNIT_TMP,'(1024A)',IOSTAT=IOS) VAROBJ%FILEINFILE
+            IF (IOS /= 0 ) THEN
+              IF ( LCONTINUE_ON_ERROR ) THEN
+                LERROR=.TRUE.
+              ELSE
+                write(*,*) ios,trim(VAROBJ%FILEINFILE)
+                CALL ABORT()
+              ENDIF
+            ENDIF
+            CLOSE(FUNIT_TMP)
+          ENDIF
+
+          CALL ANY2ANY(VAROBJ%FILEINFILE,DUMMY)
         ENDIF
 
         GLFOUND=.FALSE.
@@ -1238,6 +1487,7 @@ CONTAINS
                KMONTH=VAROBJ%MONTH
                KDAY=VAROBJ%DAY
                PTIME=VAROBJ%SECONDS
+               WRITE(*,*) KYEAR,KMONTH,KDAY,PTIME
              ENDIF
 
              ! Set date/time for this step
@@ -1446,16 +1696,22 @@ CONTAINS
           READ(CDTG(1:4), '(I4)'  ) KYEAR
           READ(CDTG(5:6), '(I2)'  ) KMONTH
           READ(CDTG(7:8), '(I2)'  ) KDAY
-          READ(CDTG(9:10),'(F8.2)') PTIME
+          READ(CDTG(9:10),'(F2.0)') PTIME
+          PTIME=PTIME*3600.
+          WRITE(*,*) KYEAR,KMONTH,KDAY,PTIME
         ENDIF
 
         ! Read value
-        READ(VAROBJ%FUNIT,*,IOSTAT=IOS) VALS
+        READ(VAROBJ%FUNIT,*,IOSTAT=IOS) CDTG,VALS
         IF ( IOS /= 0 ) THEN
           WRITE(*,*) "Error reading "//VAROBJ%FILENAME
         ELSE
           WRITE(*,*) "READ ASCII ",VAROBJ%FUNIT,KSTEP,VALS
           VAROBJ%LREAD=.TRUE.
+         
+          READ(CDTG(1:8), '(I8)') VAROBJ%VALIDDATE
+          READ(CDTG(9:10),'(I2)') VAROBJ%VALIDTIME
+          VAROBJ%VALIDTIME=VAROBJ%VALIDTIME*10000
         ENDIF 
 
         ! Check time
@@ -1502,7 +1758,13 @@ CONTAINS
     WRITE(*,*) "READING "//TRIM(varName) 
     FIELD=0.
     NDIMS=FINTER%GET_DIMENSIONS(VARNAME)
-    IF ( NDIMS <= 0 ) CALL FI_ERROR("Can't get dimensions for variable "//TRIM(VARNAME))
+    IF ( NDIMS <= 0 ) THEN
+      IF ( LCONTINUE_ON_ERROR ) THEN
+        FIELD(:)=XUNDEF
+      ELSE
+        CALL FI_ERROR("Can't make slicebuilder for interpol")
+      ENDIF
+    ENDIF
     ALLOCATE(START(NDIMS))
     ALLOCATE(VSIZE(NDIMS))
     IERR = FINTER%GET_DIMENSION_START_SIZE(START, VSIZE)
@@ -1657,59 +1919,96 @@ CONTAINS
     ENDIF
   END SUBROUTINE FI_READ_FIELD
 
-  SUBROUTINE FI_READ_FIELD_DOUBLE(FINTER,VARNAME,FIELD,STEP,CUNIT)
+  SUBROUTINE FI_READ_FIELD_DOUBLE(FINTER,VARNAME,FIELD,STEP,VARTYPE,CUNIT)
     USE FIMEX     ,ONLY : FimexIO,AXIS_GeoX,AXIS_Lon,AXIS_GeoY,AXIS_Lat,AXIS_Time
-    IMPLICIT NONE
+    iMPLICIT NONE
     TYPE(FimexIO),             INTENT(INOUT)           :: FINTER
     CHARACTER(LEN=*),          INTENT(IN)              :: VARNAME
     REAL(KIND=8),DIMENSION(:), INTENT(OUT)             :: FIELD
     INTEGER,                   INTENT(IN)              :: STEP
+    CHARACTER(LEN=*),          INTENT(IN)              :: VARTYPE
     CHARACTER(LEN=*),          INTENT(IN),   OPTIONAL  :: CUNIT
     INTEGER(KIND=4), ALLOCATABLE, DIMENSION(:)         :: START,VSIZE,ATYPES
-    INTEGER                                            :: I,NDIMS,IERR,NX,NY
+    INTEGER                                            :: I,J,II,NDIMS,IERR,NX,NY,NP
     REAL(KIND=8),DIMENSION(:),ALLOCATABLE,TARGET       :: ZFIELD
+    CHARACTER(LEN=1024)                                :: AXISNAME
 
-    WRITE(*,*) "READING "//TRIM(varName) 
+    WRITE(*,*) "READING DOUBLE "//TRIM(varName) 
     FIELD=0.
+
+    ! Get dimensions
     NDIMS=FINTER%GET_DIMENSIONS(VARNAME)
-    IF ( NDIMS <= 0 ) CALL FI_ERROR("Can't get dimensions for variable "//TRIM(VARNAME))
+    IF ( NDIMS <= 0 ) THEN
+      IF ( LCONTINUE_ON_ERROR ) THEN
+        FIELD(:)=XUNDEF
+      ELSE
+        CALL FI_ERROR("Can't make slicebuilder for interpol")
+      ENDIF
+    ENDIF
     ALLOCATE(START(NDIMS))
     ALLOCATE(VSIZE(NDIMS))
     IERR = FINTER%GET_DIMENSION_START_SIZE(START, VSIZE)
-    IF ( IERR /= 0 ) CALL FI_ERROR("Can't get start and size for variable "//TRIM(VARNAME))
-    ALLOCATE(atypes(ndims))
+    ALLOCATE(ATYPES(NDIMS))
     IERR = FINTER%GET_AXISTYPES(ATYPES)
-    IF ( IERR /= 0 ) CALL FI_ERROR("Can't get axistypes for variable "//TRIM(VARNAME))
 
     DO I = 1, NDIMS
       SELECT CASE (ATYPES(I))
         CASE(AXIS_GeoX, AXIS_Lon)
-          NX=VSIZE(I)
+          NX = VSIZE(I)
         CASE(AXIS_GeoY, AXIS_Lat)
-          NY=VSIZE(I)
-        CASE(AXIS_Time)
-          IERR=FINTER%REDUCE_DIMENSION(FINTER%GET_DIMNAME(I),STEP,1)
-          IF ( IERR /= 0 ) CALL FI_ERROR("Can't reduce dimension "//TRIM(FINTER%GET_DIMNAME(I))//" for variable "//TRIM(VARNAME))
+          NY = VSIZE(I)
         CASE DEFAULT
-          IERR=FINTER%REDUCE_DIMENSION(FINTER%GET_DIMNAME(I),0,1)
-          IF ( IERR /= 0 ) CALL FI_ERROR("Can't reduce dimension "//TRIM(FINTER%GET_DIMNAME(I))//" for variable "//TRIM(VARNAME))
+         !write(*,*) "REDUCIND DIMENSION ", I, " ",trim(FINTER%GET_DIMNAME(I))
+         IERR=FINTER%REDUCE_DIMENSION(FINTER%GET_DIMNAME(I), 0, 1)
       END SELECT
     END DO
 
-    IF ( (NX*NY) /= KNI ) THEN
-      WRITE(*,*) "Mismatch in number of points ",NX*NY,KNI
-      CALL ABORT()
-    ENDIF
+    SELECT CASE (TRIM(VARTYPE))
+       CASE ("PLON")
+         AXISNAME=FINTER%GET_VAR_LONGITUDE(VARNAME)
+         NP=NX
+       CASE ("PLAT")
+         AXISNAME=FINTER%GET_VAR_LATITUDE(VARNAME)
+         NP=NY
+       CASE DEFAULT
+         CALL FI_ERROR(TRIM(VARTYPE)//" not implemented!")
+    END SELECT
 
-    IF (.NOT.ALLOCATED(ZFIELD)) ALLOCATE(ZFIELD(NX*NY))
-    IF ( PRESENT (CUNIT)) THEN
-      IERR=FINTER%READ(VARNAME,ZFIELD,CUNIT)
-      IF ( IERR /= 0 ) CALL FI_ERROR("Can't read variable "//TRIM(VARNAME))
+    NDIMS=FINTER%GET_DIMENSIONS(AXISNAME)
+    IF ( NDIMS <= 0 ) CALL FI_ERROR("Can't get dimensions for variable "//TRIM(AXISNAME))
+    IF ( NDIMS == 1 ) THEN
+      IF (.NOT.ALLOCATED(ZFIELD)) ALLOCATE(ZFIELD(NP))
+
+      WRITE(*,*) TRIM(VARNAME)//" has "//TRIM(VARNAME)//" as dimension"
+      IERR=FINTER%READ(AXISNAME,ZFIELD)
+      IF ( IERR /= 0 ) THEN
+        CALL FI_ERROR("Can't read field for "//TRIM(VARTYPE)//" for variable "//TRIM(AXISNAME))
+      ELSE
+        II=1
+        DO j=1,NY
+          DO I=1,NX
+            SELECT CASE (TRIM(VARTYPE))
+              CASE ("PLON")
+                FIELD(II)=ZFIELD(I)
+              CASE ("PLAT")
+                FIELD(II)=ZFIELD(J)
+              CASE DEFAULT
+                CALL FI_ERROR(TRIM(VARTYPE)//" not implemented!")
+            END SELECT
+            II=II+1
+          ENDDO
+        ENDDO
+      ENDIF
     ELSE
-      IERR=FINTER%READ(VARNAME,ZFIELD)
-      IF ( IERR /= 0 ) CALL FI_ERROR("Can't read variable "//TRIM(VARNAME))
+      IF (.NOT.ALLOCATED(ZFIELD)) ALLOCATE(ZFIELD(NX*NY))
+      WRITE(*,*) TRIM(VARNAME)//" has "//TRIM(VARNAME)//" as 2-dimensional array"
+      IERR=FINTER%READ(AXISNAME,ZFIELD)
+      if ( IERR /= 0 ) THEN
+        CALL FI_ERROR("Can't read field for "//TRIM(VARTYPE)//" for variable "//TRIM(AXISNAME))
+      ELSE
+        FIELD=ZFIELD
+      ENDIF
     ENDIF
-    FIELD=ZFIELD
   END SUBROUTINE FI_READ_FIELD_DOUBLE
 
   SUBROUTINE FI_ERROR(MSG)
@@ -1755,6 +2054,17 @@ CONTAINS
     ENDDO
   END SUBROUTINE CONVERT2DTO1D_DOUBLE
 #endif
+
+  FUNCTION RH2Q(ZRH,ZPRES,ZT)
+    REAL(KIND=4),INTENT(IN) :: ZRH,ZPRES,ZT
+    REAL(KIND=4) :: RH2Q,ZRATIO,ZE,ZES
+
+    ! retrieve specific from relative humidity
+    ZES=6.112*exp((17.67*(ZT-273.15))/((ZT-273.15)+243.5))
+    ZE  = ZRH * ZES
+    ZRATIO  = 0.622 * ZE / (ZPRES/100.)
+    RH2Q = 1. / ( 1./ZRATIO + 1.)
+  END FUNCTION
 
   !=================================================!
   ! Date manipulation routines from HIRLAM/HARMONIE !

@@ -45,6 +45,7 @@
 !!      (P. LeMoigne) 29/03/04  use z0h for diagnostics (ice)
 !!      (P. LeMoigne) 20/06/07  minimum wind speed and/or shear
 !!      B. Decharme    06/2009 limitation of Ri
+!!      B. Decharme    09/2012 limitation of Ri in surface_ri.F90
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -53,8 +54,6 @@
 USE MODD_CSTS,       ONLY : XG, XCPD, XLSTT
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
-!
-USE MODD_SURF_ATM,   ONLY : XRIMAX
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -154,19 +153,17 @@ PQSAT(:) = QSAT(PSST(:),PPS(:))
 !       2.1    Richardson number
 !              -----------------
 !
-CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,PQA,  &
-                  PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI)  
-!
-PRI(:) = MIN(PRI(:),XRIMAX)
+ CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,PQA,  &
+                  PZREF, PUREF, ZDIRCOSZW,PVMOD,PRI)
 !
 !       2.2    Detection of sea ice
 !              --------------------
 !
-IF (LVZIUSTAR0_ARP.AND.(XVZIUSTAR0 == 0.)) THEN
+IF (LVZIUSTAR0_ARP) THEN
   WHERE (PSST(:) >= PTT)
     PZ0HSEA(:)=MIN(PZ0SEA(:),PZ0SEA(:)*XRZHZ0M)
   END WHERE
-ELSEIF ( .NOT. LVZIUSTAR0_ARP ) THEN
+ELSE
   WHERE (PSST(:) >= PTT)
     PZ0HSEA(:)=PZ0SEA(:)
   END WHERE
@@ -198,7 +195,7 @@ IF (LDRAG_COEF_ARP) THEN
   ELSEWHERE
     PZ0SEA(:) = XZ0SN
   END WHERE
-  IF (LVZIUSTAR0_ARP) THEN
+  IF (LVZIUSTAR0_ARP .AND. XVZIUSTAR0>0.) THEN
     WHERE (PSST(:)>=PTT)
       PZ0HSEA(:)=PZ0SEA(:)*EXP(-SQRT(ZUSTAR2(:))*XVZIUSTAR0)
     END WHERE
@@ -226,7 +223,7 @@ ELSE
   ELSEWHERE
     PZ0SEA(:) = XZ0SN
   END WHERE
-  IF (LVZIUSTAR0_ARP) THEN
+  IF (LVZIUSTAR0_ARP .AND. XVZIUSTAR0>0.) THEN
     WHERE (PSST(:)>=PTT)
       PZ0HSEA(:)=PZ0SEA(:)*EXP(-SQRT(ZUSTAR2(:))*XVZIUSTAR0)
     END WHERE

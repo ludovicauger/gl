@@ -146,8 +146,8 @@ REAL(KIND=JPRB) :: ZDELTA,ZES,ZESOP,ZQS,ZHUEE,ZQEEFH
 #include "getsete.intfb.h"
 
 #include "hatbiasc.intfb.h"
-#include "fcobs.h"
-#include "fcttrm.h"
+#include "fcobs.func.h"
+#include "fcttrm.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -597,4 +597,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('TEMPINMF',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE TEMPINMF

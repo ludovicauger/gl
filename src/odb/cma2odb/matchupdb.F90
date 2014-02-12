@@ -10,13 +10,14 @@ USE YOMCOCTP
 USE odbsort, only : keysort
 USE odbmp, ONLY : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only : NUPTRA
-USE YOMCT0B, ONLY : LECMWF
+USE YOMCT0, ONLY : LECMWF
 USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
+USE odb_module, ONLY : ODB_poolinfo
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "setactivedb.h"
+#include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "swapoutdb.h"
@@ -24,7 +25,6 @@ INTERFACE
 #include "closedb.h"
 #include "storedb.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), external :: isopendb
 integer(kind=jpim)           :: iopen
@@ -48,6 +48,7 @@ character(len=11) :: CLmatchup_sat
 character(len=5) ::  CLmkcmarpl
 logical :: LLmkcmarpl, LL_setactivedb_omp_okay, opened_here
 INTEGER(KIND=JPIM) :: aDate, aTime, inumt, itsaved
+INTEGER(KIND=JPIM) :: ihandle, npools_ecma
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHTSL, ZHUPD
 
 #include "openmp_obs.h"
@@ -123,6 +124,9 @@ endif
 iprocid_offset = 1
 
 CALL setactivedb(dbECMA)
+
+ihandle = getactivedb()
+npools_ecma = ODB_poolinfo(ihandle)
 
 iret = 0
 ipoolno = 1
@@ -273,6 +277,59 @@ GBRAD_LOOP: do jt=jt1,jt2
   CALL PUTDB('MATCHUP_GBRAD', 0, iret, info, 0, ZINFO, 0)
 
  enddo GBRAD_LOOP
+
+ !== RAINGG contributions
+RAINGG_LOOP: do jt=jt1,jt2
+  itslot = jt
+  if (ODBMP_myproc == 1) then
+    CALL cODB_datetime(aDate, aTime)
+    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
+    & aDate, aTime, ' : Processing MATCHUP_RAINGG, timeslot#',jt,' of ',jt2
+  endif
+
+ !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
+
+  CALL setactivedb(dbCCMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
+
+  if (iret == 0 .and. associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+
+  if (iret == 0) cycle RAINGG_LOOP
+
+ !== Grab my PE's ECMA (all pools that belong to me) to ROBODY
+
+  CALL setactivedb(dbECMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_RAINGG', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_RAINGG'
+    LACTIVERETR = .TRUE.
+  endif
+  CALL matchup_raingg()
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+  iret = 0
+  CALL PUTDB('MATCHUP_RAINGG', 0, iret, info, 0, ZINFO, 0)
+
+ enddo RAINGG_LOOP
 
  !== BODY-contributions
 
@@ -759,6 +816,64 @@ enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_GBRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_gbrad
 
+SUBROUTINE matchup_raingg()
+implicit none
+INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,2)
+INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBHDR,3)
+INTEGER(KIND=JPIM) :: jCcma, jEcma, ikey, icount, jrow, jcol
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('MATCHUP_RAINGG',0,ZHOOK_HANDLE)
+ikey = 1
+
+do jCcma=1,NROWS_ROBSU
+  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM)
+  seqno_Ccma(jCcma,2) = jCcma
+enddo
+
+CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
+ & key=ikey) 
+
+do jEcma=1,NROWS_ROBHDR
+  seqno_Ecma(jEcma,1) = ROBHDR(jEcma, MDBONM)
+  seqno_Ecma(jEcma,2) = jEcma
+  seqno_Ecma(jEcma,3) = 0
+enddo
+
+CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
+ & key=ikey) 
+
+jEcma = 0
+do jCcma=1,NROWS_ROBSU
+  INNER: do while (jEcma < NROWS_ROBHDR)
+    jEcma = jEcma + 1
+    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1)) then 
+      seqno_Ecma(jEcma,3) = seqno_Ccma(jCcma,2)
+      exit INNER
+    endif
+  enddo INNER
+enddo
+
+icount = count(seqno_Ecma(:,3) > 0)
+
+do jcol=1,NCOLS_ROBHDR
+!*AF Change to allow matchup of any ODB columns except seqno
+!*AF Be careful to have only bitfield as we ior
+  if (jcol /= MDBONM) then
+!            seqno@hdr             
+!OCL NOVREC
+    do jrow=1,NROWS_ROBHDR
+      jEcma = seqno_Ecma(jrow,2)
+      jCcma = seqno_Ecma(jrow,3)
+      if (jCcma > 0) then
+        ROBHDR(jEcma,jcol) = IOR(int(ROBHDR(jEcma,jcol)), int(ROBSU(jCcma,jcol)))
+      endif
+    enddo
+  endif
+enddo
+IF (LHOOK) CALL DR_HOOK('MATCHUP_RAINGG',1,ZHOOK_HANDLE)
+END SUBROUTINE matchup_raingg
+
 SUBROUTINE matchup_allsky_body()
 implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
@@ -893,14 +1008,24 @@ do jcol=1,NCOLS_ROBODY
     enddo
 !*AF Change to allow matchup of any ODB columns except seqno and entryno
 !*AF Be careful to have only bitfield as we ior
-  else if (jcol /= MDBONM .and. jcol /= MDBESQN) then
-!                  seqno@hdr        entryno@body          
+  else if (jcol /= MDBONM .and. jcol /= MDBESQN .and. jcol /= MDBASO) then
+!                  seqno@hdr        entryno@body       an_sens_obs    
 !OCL NOVREC
     do jrow=1,NROWS_ROBODY
       jEcma = seqno_Ecma(jrow,3)
       jCcma = seqno_Ecma(jrow,4)
       if (jCcma > 0) then
         ROBODY(jEcma,jcol) = IOR(int(ROBODY(jEcma,jcol)), int(ROBSU(jCcma,jcol)))
+      endif
+    enddo
+  else 
+!*AF to matchup i.e. save from CCMA to ECMA an_sens_obs
+!OCL NOVREC
+    do jrow=1,NROWS_ROBODY
+      jEcma = seqno_Ecma(jrow,3)
+      jCcma = seqno_Ecma(jrow,4)
+      if (jCcma > 0) then
+        ROBODY(jEcma,jcol) = ROBSU(jCcma,jcol)
       endif
     enddo
   endif
@@ -1036,5 +1161,7 @@ do jcol=1,NCOLS_ROBHDR
 enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_SAT',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_sat
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE matchupdb

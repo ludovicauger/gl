@@ -11,15 +11,16 @@ SUBROUTINE ADJOTEST
 !     Modifications.
 !     --------------
 !        Original : 12-Feb-2009
+!        M.Fisher : 15-Feb-2013 Introduce SCALP_STRUCT
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM     ,JPRB
 USE YOMHOOK  , ONLY: LHOOK,   DR_HOOK
 USE YOMVAR   , ONLY: LJCDFI
 USE YOMCOSJO , ONLY: FJOADJ
-USE YOMCVA   , ONLY: YSCALP
+USE YOMCVA   , ONLY: SCALP_STRUCT
 USE YOMLUN   , ONLY: NULOUT
-USE YOMJG    , ONLY: JB_STRUCT ! LSUBBG
+USE YOMJG    , ONLY: JB_STRUCT
 USE YOMCT0   , ONLY: LGUESS
 USE YOMDIMO  , ONLY: NOBTOT
 USE TESTVAR_MIX, ONLY: LTESTADJH
@@ -74,7 +75,7 @@ LTESTADJH=.FALSE.
 
 ! Scalar product in control space
 ! -------------------------------
-zx=DOT_PRODUCT(YLVAZX,YLVAZY,YSCALP)
+zx=DOT_PRODUCT(YLVAZX,YLVAZY,SCALP_STRUCT%YSCALP)
 
 ! Scalar product in obs space
 ! ---------------------------

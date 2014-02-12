@@ -31,6 +31,7 @@ SUBROUTINE SUFPWFPDS
 !   01-Oct-2003 M.Hamrud     Cleaning
 !   19-May-2005 R. El Khatib Substantial rewrite
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 ! End Modifications
 !-----------------------------------------------------------------------------
 

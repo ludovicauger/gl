@@ -40,6 +40,8 @@ SUBROUTINE BLINIT
 !     07/11/30  S. SAARINEN: Added IFS-cycle by request of the WAVE-group
 !     08/02/06  C. Facani  :  Add radars
 !     22/03/11  C. Lupu    : Add csr_pclear for GEOS
+!     23/11/11  C. Lupu    : Add percentage of cloudy and clear scenes for ASR from MET-9
+!     25/06/12  P. Poli    : Add source@hdr and collection_identifier@conv
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,9 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-INTERFACE
 #include "blackbox_init.h"
-END INTERFACE
 
 !*
 !     ------------------------------------------------------------------
@@ -71,7 +71,7 @@ END INTERFACE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 45
+NBHEAD = 52
 NBBODY = 15
 NBDATA = NBHEAD + NBBODY
 
@@ -125,6 +125,13 @@ CLDATA_NAME(42) = 'REPORTYPE' ! MARS reportype
 CLDATA_NAME(43) = 'SOLAR_HOUR' ! solar hour used for allsky data
 CLDATA_NAME(44) = 'STATION_IDENTIFIER' ! Station identifier (integer) valid for some conventional only
 CLDATA_NAME(45) = 'SATELLITE_IDENTIFIER' ! satellite_identifier (integer) valid for all satellite observations
+CLDATA_NAME(46) = 'ASR_PCLEAR' ! AMOUNT SEGMENT CLOUD FREEE ASR GEOS
+CLDATA_NAME(47) = 'ASR_PCLOUDY' ! CLOUD AMOUNT IN SEGMENT (LOW+MIDDLE+HIGH)
+CLDATA_NAME(48) = 'ASR_PCLOUDY_LOW' ! CLOUD AMOUNT IN SEGMENT LOW-CLOUDS
+CLDATA_NAME(49) = 'ASR_PCLOUDY_MIDDLE' ! CLOUD AMOUNT IN SEGMENT MIDLE-CLOUDS
+CLDATA_NAME(50) = 'ASR_PCLOUDY_HIGH' ! CLOUD AMOUNT IN SEGMENT HIGH-CLOUDS
+CLDATA_NAME(51) = 'SOURCE' ! source@hdr (character)
+CLDATA_NAME(52) = 'COLLECTION_IDENTIFIER' ! collection_identifier@conv (integer) valid for conventional only
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 

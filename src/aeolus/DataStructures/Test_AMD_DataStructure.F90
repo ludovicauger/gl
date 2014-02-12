@@ -14,7 +14,8 @@ program TestAMD_DataStructure
   !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_Datastructure
-  USE ErrorHandler, only: no_error, program_abort
+  USE Logging, only: program_abort
+  USE ErrorHandler, only: no_error
 
   implicit none
 

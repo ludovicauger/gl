@@ -8,9 +8,6 @@ MODULE YOMWAVELET
 !         N_WAVELET_CUTOFFS =  Largest wavenumber for each scale
 !         N_WAVELET_SCALES  =  Number of scales in the wavelet transform
 !         WAVELET_FILTER    =  Lowpass filter coefficients
-!         NMAX_RESOL        =  Maximum number of spectral resoutions for
-!                              which spherical transforms are required
-!                              (Set in namelist NAMTRANS.)
 !         NSMIN_WAVELET     =  Minimum spherical transform resolution
 !                              (The transform package insists on having
 !                               more wavenumbers than processors.)
@@ -27,12 +24,20 @@ MODULE YOMWAVELET
 !         LJBWSTATS      =  .T. => calculate and output covariance
 !                           matrices, rather than reading them. 
 !         L_IN_WAVELET_STATS_CALC = .true. when under SUJBWAVSTATS, .false. otherwise
+!         L_CALCULATE_JBW_INV = active only when SUJBWAVSTATS = .T. ; if .T. both JB and JB-1
+!                           are computed and written out in wavelet_out.cv, otherwise only JB
+!         LEDA_READ_AV   =  .T. => read in eda states at archived resolution and representation
+!                                  when calculating B in sujbwavgen from two files, T/lnps in both
+!                                  "gp"/${CINBGSTATES}: gfl fields + T + lnps
+!                                       ${CINBGSTATES}: non-gfl fields
+!                           .F. => read in eda states from spectral fields ${CINBGSTATES}
 !         LJBWFDMEM      =  .T. => read forecast differences once and store
 !                           in memory. .F. => reduce memory at the expense
 !                           of more I/O.
 !         LJBWHYB        =  .T. => calculate an hybrid Jb term
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
+!         N_BGSTEPBY     =  number of hours between successive BG states in JB computation
 !         N_BGMEMBERS    =  number of members in the input analysis ensemble
 
 !      TYPE_WAVELETJB_VCOR_STRUCT        = derived type for correlation matrices
@@ -92,7 +97,9 @@ MODULE YOMWAVELET
 !    M.Fisher   17-Mar-2004 : Wavelet Jb control vector in grid space(s)
 !    H.Varella  15-Nov-2011 : Option LJBWFDMEM included
 !    h.Varella  04-Jan-2012 : Option LJBWHYB for an hybrid Jb term
-
+!    M. Fisher   7-Mar-2012 : Moved DEALLOCATES out of DEALGES into module
+!    M.Bonavita 11-May-2012 : L_CALCULATE_JBW_INV, LJBWFDMEM
+!    E.Holm     20-Apr-2013 : LEDA_READ_AV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,27 +110,37 @@ SAVE
 
 PRIVATE
 PUBLIC :: TYPE_WAVELETJB_CONFIG, TYPE_WAVELETJB_DATA, &
-        & TYPE_WAVELETJB_VCOR_STRUCT, TYPE_WAVELETJB_GRID_STRUCT
+        & TYPE_WAVELETJB_VCOR_STRUCT, TYPE_WAVELETJB_GRID_STRUCT, &
+        & DEALLOCATE_WAVELETJB_DATA, DEALLOCATE_WAVELETJB_VCOR_STRUCT, &
+        & DEALLOCATE_WAVELETJB_GRID_STRUCT
+
+!     ------------------------------------------------------------------
 
 TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: LJBWAVELET
   LOGICAL              :: LJBWSTATS
   LOGICAL              :: LJBWFDMEM
+  LOGICAL              :: L_CALCULATE_JBW_INV
+  LOGICAL              :: LEDA_READ_AV
   LOGICAL              :: LJBWHYB
   INTEGER(KIND=JPIM)   :: N_WAVELET_SCALES
   INTEGER(KIND=JPIM)   :: N_BGMEMBERS
   INTEGER(KIND=JPIM)   :: N_BGDATES
-  INTEGER(KIND=JPIM)   :: NMAX_RESOL
+  INTEGER(KIND=JPIM)   :: N_BGSTEPBY
   INTEGER(KIND=JPIM)   :: NSMIN_WAVELET  
   REAL(KIND=JPRB)      :: SKYLINE_TOL
   CHARACTER (LEN = 16) ::  CINBGSTATES
 END TYPE TYPE_WAVELETJB_CONFIG
+
+!     ------------------------------------------------------------------
 
 TYPE TYPE_WAVELETJB_DATA
   LOGICAL                     :: L_IN_WAVELET_STATS_CALC
   INTEGER(KIND=JPIM), POINTER :: N_WAVELET_CUTOFFS(:) => NULL()
   REAL(KIND=JPRB),    POINTER :: WAVELET_FILTERS(:,:) => NULL()
 END TYPE TYPE_WAVELETJB_DATA
+
+!     ------------------------------------------------------------------
 
 TYPE TYPE_WAVELETJB_VCOR_STRUCT
   INTEGER(KIND=JPIM) :: NLATSG
@@ -152,6 +169,8 @@ TYPE TYPE_WAVELETJB_VCOR_STRUCT
   REAL(KIND=JPRB),    POINTER, DIMENSION(:,:,:) :: MATINVS              =>NULL()
 END TYPE TYPE_WAVELETJB_VCOR_STRUCT
 
+!     ------------------------------------------------------------------
+
 TYPE TYPE_WAVELETJB_GRID_STRUCT
   INTEGER(KIND=JPIM)                            :: NDGLG
   INTEGER(KIND=JPIM)                            :: NRESOL_ID
@@ -177,5 +196,83 @@ TYPE TYPE_WAVELETJB_GRID_STRUCT
   REAL(KIND=JPRB),    POINTER, DIMENSION(:)     :: GELAT       =>NULL()
   REAL(KIND=JPRB),    POINTER, DIMENSION(:)     :: GW          =>NULL()
 END TYPE TYPE_WAVELETJB_GRID_STRUCT
+
+!     ------------------------------------------------------------------
+
+CONTAINS
+
+!     ------------------------------------------------------------------
+
+SUBROUTINE DEALLOCATE_WAVELETJB_DATA (YD_WJBD)
+  USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+  TYPE(TYPE_WAVELETJB_DATA), INTENT(INOUT) :: YD_WJBD
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_DATA',0,ZHOOK_HANDLE)
+
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WJBD%N_WAVELET_CUTOFFS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WJBD%WAVELET_FILTERS)
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_DATA',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLOCATE_WAVELETJB_DATA
+
+!     ------------------------------------------------------------------
+
+SUBROUTINE DEALLOCATE_WAVELETJB_VCOR_STRUCT (YD_WVS)
+  USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+  TYPE(TYPE_WAVELETJB_VCOR_STRUCT), INTENT(INOUT) :: YD_WVS
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_VCOR_STRUCT',0,ZHOOK_HANDLE)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%NLONSG)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%NLONS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%NSAMPS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%INDEXG2L)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MASTERPE)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%NLON_OFFSET)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATS_SKYLINE_LEFT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATS_SKYLINE_RIGHT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATINVS_SKYLINE_LEFT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATINVS_SKYLINE_RIGHT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%LPELIST)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%LON0G)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%DLON)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%LATSG)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%SAMPAV)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%EVALS )
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WVS%MATINVS)
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_VCOR_STRUCT',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLOCATE_WAVELETJB_VCOR_STRUCT
+
+!     ------------------------------------------------------------------
+
+SUBROUTINE DEALLOCATE_WAVELETJB_GRID_STRUCT (YD_WGS)
+  USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+  TYPE(TYPE_WAVELETJB_GRID_STRUCT), INTENT(INOUT) :: YD_WGS
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_GRID_STRUCT',0,ZHOOK_HANDLE)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NLOENG)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NPTRFRSTLAT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NFRSTLAT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NLSTLAT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%MYMS)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NASM0)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NSTA)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NONL)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%NGPTOTL)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%GELAM)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%GELAT)
+  CALL DEALLOCATE_IF_ASSOCIATED(YD_WGS%GW)
+  IF (LHOOK) CALL DR_HOOK('YOMWAVELET:DEALLOCATE_WAVELETJB_GRID_STRUCT',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLOCATE_WAVELETJB_GRID_STRUCT
+
+!     ------------------------------------------------------------------
 
 END MODULE YOMWAVELET

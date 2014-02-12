@@ -16,7 +16,9 @@
  #
 
  use selection ;
- use plotdefs ;
+ 
+ eval { require $ENV{PLOTDEFS}; };
+ if ( $@ ) { use plotdefs ; }
  use maindefs ;
  use skilldefs ;
 
@@ -46,14 +48,19 @@
  # Define experiments, obs and modelpath
  #
 
- @exp     = split(' ',$ENV{EXP}) ;
+ $dexp = $ENV{EXP} unless ( $ENV{DISPLAY_EXP} ) ;
+
  @modpath = split(' ',$ENV{MODPATH}) ;
+ @exp     = split(' ',$ENV{EXP}) ;
  $exp     = '\''.join('\',\'',@exp).'\'';
+ @dexp     = split(' ',$ENV{DISPLAY_EXP}) ;
+ $dexp     = '\''.join('\',\'',@dexp).'\'';
  $modpath = '\''.join('\',\'',@modpath).'\'';
  $obint   = $ENV{'OBINT_'.$type};
 
  $nameread{'read_section'}{'NEXP'}   =scalar(@exp) ;
- $nameread{'read_section'}{'EXPNAME'}=$exp;
+ $nameread{'read_section'}{'EXPNAME'}=$dexp;
+ $nameread{'read_section'}{'FEXPNAME'}=$exp;
  $nameread{'read_section'}{'MODPATH'}=$modpath ;
  $nameread{'read_section'}{'OBINT'}=$obint;
  $nameread{'read_section'}{'FCINT'}=$ENV{'FCINT_'.$type};
@@ -143,7 +150,7 @@
 
       # Add information for each level
       $ilev = 1 ;
-      while ( $ilev le $nlev ) {
+      while ( $ilev <= $nlev ) {
 	 $k = ($i-1)*$nlev + $ilev ;
 
          # Contingency settings
@@ -176,7 +183,7 @@
           } ;
          } ;
 
-         foreach $prop ('ACC','LIM','LLIM','ULIM') {         
+         foreach $prop ('ACCTYPE','ACC','LIM','LLIM','ULIM') {         
           if ( exists $tmp{$_}{$prop} ) {
             $nameread{'read_section'}{'SETPROP('.$k.')%ID'}='\''.$_.'\'' ;
             $nameread{'read_section'}{'SETPROP('.$k.')%'.$prop}=$tmp{$_}{$prop} ;
@@ -202,7 +209,7 @@
 
  } ;
 
- if ( $j gt 0 ) { $selectionloop{'scat_ver'}{'CONT_PARAM'}=$j; } ;
+ if ( $j > 0 ) { $selectionloop{'scat_ver'}{'CONT_PARAM'}=$j; } ;
  if ( exists $plots{'DAYVAR'} ) { $selectionloop{'DAYVAR'}{'NTIMVER'}=24/$obint ; } ;
  if ( exists $plots{'VERT'}   ) { $selectionloop{'VERT'}{'NTIMVER'}=24/$obint   ; } ;
  if ( exists $plots{'MAP'}    ) {
@@ -252,7 +259,7 @@
    $selection_num++ ;
 
    # Only plot single stations for the first selection
-   if ( $selection_num gt 1 ) { $def{'def'}{'STNLIST_PLOT'} = '-1' } ;
+   if ( $selection_num > 1 ) { $def{'def'}{'STNLIST_PLOT'} = '-1' } ;
 
    # Set default tag according to selection
    $def{'def'}{'TAG'} = '\''.$selection.'\'' ;
@@ -266,7 +273,7 @@
    unless ( $selections{$selection}{'STNLIST'} =~ /\*/ ) {
       $nstnlist = split(',',$selections{$selection}{'STNLIST'});
       $nstn_not_used = $nameread{'read_section'}{'MAXSTN'}-$nstnlist ;
-      unless ( $nstn_not_used eq 0 ) {
+      if ( $nstn_not_used ) {
          $selections{$selection}{'STNLIST'} = $selections{$selection}{'STNLIST'}.','.$nstn_not_used.'*0';
       } ;
    } ;
@@ -344,7 +351,7 @@
    unless ( exists $plots{'CONT'} ) { ${$default}{'scat_ver'}{'CONT_PARAM'   } =  0  ; } ;
 
    # Only produce xml for the first selection
-   if ( $selection_num gt 1 ) { ${$default}{'scat_ver'}{'LPREP_XML'} = 'F' } ;
+   if ( $selection_num > 1 ) { ${$default}{'scat_ver'}{'LPREP_XML'} = 'F' } ;
 
 
    # 

@@ -1,11 +1,18 @@
 #!/bin/bash
 
+#
+# Prepare SURFEX input file from different sources
+# - ECMWF GRIB file
+# - HIRLAM GRIB file
+# - AROME/ALADIN/ALARO/ARPEGE input FA file
+# - SURFEX state FA/LFI file
+#
 
 . header.sh
 
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
+cd "$WRK"
+WDIR=$(hostname)$$
+Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
@@ -13,19 +20,23 @@ trap "Trapbody $WDIR ; exit 1" 0
 OUTFILE=$2
 
 # Link Ecoclimap cover files
-ln -sf $HM_CLDATA/PGD/*.bin .
+ln -sf "$HM_CLDATA"/PGD/*.bin .
 
-if [ "$SURFEX_PREP" == "yes" ]; then
+# File for sea ice concentration
+CFILE_SIC=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+ln -sf $CFILE_SIC CFILE_SIC
 
-  if [ "$HOST_MODEL" = "ifs" ] || [ $HOST_MODEL = "hir" ]; then
+if [ "$SURFEX_PREP" == yes ]; then
+
+  if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ]; then
 
     # If host model is ifs or hir it is of type GRIB
-    ln -sf $INFILE INFILE
+    ln -sf "$INFILE" INFILE
     CFILETYPE="GRIB"
-  elif [ "$HOST_SURFEX" == "yes" ]; then
+  elif [ "$HOST_SURFEX" == yes ]; then
 
-    if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
-       cp $INFILE INFILE.fa
+    if [ "$SURFEX_INPUT_FORMAT" == fa ]; then
+       cp "$INFILE" INFILE.fa
        INFILE=INFILE_converted.lfi
        conv sfxfa2lfi INFILE.fa $INFILE
     fi
@@ -35,7 +46,7 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     CFILETYPE="LFI"
 
     # Link the host PGD file
-    ln -sf $BDCLIM/PGD.lfi PGD_host.lfi
+    ln -sf "$BDCLIM"/PGD.lfi PGD_host.lfi
 
   else
   
@@ -44,17 +55,17 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     CFILETYPE="FA" 
   fi
 
-  ln -sf $CLIMDIR/PGD.lfi .
+  ln -sf "$CLIMDIR"/PGD.lfi .
 
   # Get SURFEX namelist
   NAMELIST=$WRK/$WDIR/namelist_sfx_prep
-  Get_namelist sfx_prep $NAMELIST
+  Get_namelist sfx_prep "$NAMELIST"
 
-  NYEAR=`mandtg -year $DTG`
-  NMONTH=`mandtg -month $DTG`
-  NDAY=`mandtg -day $DTG`
-  XTIME=`mandtg -hour $DTG`
-  XTIME=$(( $XTIME * 3600 ))
+  NYEAR=$(mandtg -year "$DTG")
+  NMONTH=$(mandtg -month "$DTG")
+  NDAY=$(mandtg -day "$DTG")
+  XTIME=$(mandtg -hour "$DTG")
+  XTIME=$(( 10#$XTIME * 3600 ))
 
   # Substitute namelist
   sed -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
@@ -62,11 +73,12 @@ if [ "$SURFEX_PREP" == "yes" ]; then
       -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
       -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
       -e "s/XTIME=XTIME/XTIME=${XTIME}/g" \
-      $NAMELIST > OPTIONS.nam 
+      -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+      "$NAMELIST" > OPTIONS.nam 
 
   # Run PREP
-  export DR_HOOK_NOT_MPI=1
-  $MPPGL $BINDIR/PREP || exit
+#  export DR_HOOK_NOT_MPI=1
+  $MPPGL "$BINDIR"/PREP || exit
 
   # Cat logs
   Cat_logs OPTIONS.nam LISTING_PREP.txt
@@ -90,87 +102,85 @@ else
   # Check the existance of this level definition
   perl -S Vertical_levels.pl $PREP_VLEV TEST || exit
 
-  YY=`echo $DTG | awk '{print substr($1,1,4)}'`
-  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
-  DD=`echo $DTG | awk '{print substr($1,7,2)}'`
-  HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-
   MLL=0
-  MLL=`perl -e "printf('%3.3i', '$MLL')"` 
+  MLL=$(perl -e "printf('%3.3i', '$MLL')")
 
   # Find the correct climate month
-  CDTG=$( mandtg $DTG + $MLL )
-  CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+  CDTG=$( mandtg "$DTG" + "$MLL" )
+  CM=$(echo "$CDTG" | awk '{print substr($1,5,2)}')
 
   #
   # Prepare the file for Fullpos
   #
 
-  if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then 
+  if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ] ; then 
 
    #
    # Namelist for gl
    #
 
    echo '&NAMINTERP' > naminterp
-   echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV ) >> naminterp
-   echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
-   echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
+   echo OUTGEO%NLEV="$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )" >> naminterp
+   echo AHALF="$( perl -S Vertical_levels.pl $PREP_VLEV AHALF )" >> naminterp
+   echo BHALF="$( perl -S Vertical_levels.pl $PREP_VLEV BHALF )" >> naminterp
 
    LSWICONV=T
    LOLDTESSEL=F
-   if [ $BDSTRATEGY = "eps_ec" ]; then
+   LDEMAND_ALL_LEVELS=T
+   if [ "$BDSTRATEGY" = eps_ec ]; then
      LSWICONV=F
-   elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
+     LDEMAND_ALL_LEVELS=F
+   elif [ "$DTG" -lt 2007060500 -a "$HOST_MODEL" = ifs -o "$BDSTRATEGY" = era ] ; then
      LOLDTESSEL=T
    fi
    echo LOLDTESSEL=$LOLDTESSEL >> naminterp
    echo LSWICONV=$LSWICONV >> naminterp
+   echo LDEMAND_ALL_LEVELS=$LDEMAND_ALL_LEVELS >> naminterp
    echo ORDER=1 >> naminterp
    echo '/' >> naminterp
 
    #### First GRIB to ALADIN/FA by gl
 
-   ln -sf $CLIMDIR/m$CM climate_aladin
+   ln -sf "$CLIMDIR"/m"$CM" climate_aladin
 
    # Input geometry for fullpos
-   ln -sf $CLIMDIR/m$CM Const.Clim
+   ln -sf "$CLIMDIR"/m"$CM" Const.Clim
    NLON=$NDLUXG
    NLAT=$NDGUXG
 
-   $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
+   $MPPGL "$BINDIR"/gl_grib_api -lbc "$HOST_MODEL" "$INFILE" -o ICMSH"${CNMEXP}"INIT -s -n naminterp || exit
 
   else # $HOST_MODEL = ala|aro
 
     #
     # Link the input and climate file
     #
-    ln -sf $INFILE ICMSH${CNMEXP}INIT
-    ln -sf $BDCLIM/m$CM Const.Clim
+    ln -sf "$INFILE" ICMSH"${CNMEXP}"INIT
+    ln -sf "$BDCLIM"/m"$CM" Const.Clim
     NLON=$NLON
     NLAT=$NLAT
 
   fi
 
   # RRTM files
-  ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-  ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+  ln -sf "$HM_LIB"/const/rrtm_const/MCICA MCICA
+  ln -sf "$HM_LIB"/const/rrtm_const/RADSRTM RADSRTM
 
   #
   # Output geometry
   #
-  ln -sf  $CLIMDIR/m$CM const.clim.000
-  ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+  ln -sf  "$CLIMDIR"/m"$CM" const.clim.000
+  ln -sf  "$CLIMDIR"/PGD.lfi PGDFILE.lfi
 
   # SURFEX namelist
-  Get_namelist sfx_prep $WRK/$WDIR/PRE_REAL1.nam
+  Get_namelist sfx_prep "$WRK"/"$WDIR"/PRE_REAL1.nam
 
   #  Get the fullpos namelist
   NAMELIST=$WRK/$WDIR/namelist_e927_surfex
-  Get_namelist e927_surfex $NAMELIST
+  Get_namelist e927_surfex "$NAMELIST"
 
   # Check if Q input is in gridpoint or spectral space
-  if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+  if [ "$( "$BINDIR"/domain_prop_grib_api -f -QCHECK ICMSH"${CNMEXP}"INIT )" -eq 1 ] ; then
      YQ_NL_LGP='.FALSE.'
      YQ_NL_LSP='.TRUE.'
      LSPRT='.FALSE.'
@@ -181,7 +191,7 @@ else
   fi
 
   # Check if input field is NH
-  if [ $( $BINDIR/domain_prop -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+  if [ "$( "$BINDIR"/domain_prop_grib_api -f -NHCHECK ICMSH"${CNMEXP}"INIT )" -eq 1 ] ; then
      LNHDYN='.TRUE.'
   else
      LNHDYN='.FALSE.'
@@ -203,38 +213,45 @@ else
       -e "s/=LFMREAD/=${LFMREAD}/g" \
       -e "s/=LFMWRIT/=${LFMWRIT}/g" \
       -e "s/=LFAPGD/=$LFAPGD/g" \
-      $NAMELIST > fort.4
+      -e "s/NCONF=NCONF/NCONF=001/g" \
+      -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+      -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+      -e "s/TSTEP=TSTEP/TSTEP=1./g" \
+      -e "s/LSLAG=LSLAG/LSLAG=.FALSE./g" \
+      "$NAMELIST" > fort.4
 
   Cat_logs fort.4 PRE_REAL1.nam
 
   # Run e927
-  $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01 OUTPUT_LISTING
 
-  [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+  [[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
 fi
 
 
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
-  ln -sf $ARCHIVE/SURFXINI.lfi $OUTFILE
+if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+  mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
+  ln -sf "$ARCHIVE"/SURFXINI.lfi "$OUTFILE"
 
   # Set the initial file for EKF to the initial SURFEX file
-  ln -sf $ARCHIVE/AROMOUT_.0000.lfi $ARCHIVE/PREP_init.lfi
+  ln -sf "$ARCHIVE"/AROMOUT_.0000.lfi "$ARCHIVE"/PREP_init.lfi
 
 else
-  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
     
   # Convert lfi file to FA-file
-  [ -f $ARCHIVE/SURFXINI.fa ] && rm $ARCHIVE/SURFXINI.fa
-  MM_MAIN=`mandtg -month $DTG`
-  conv sfxlfi2fa $ARCHIVE/SURFXINI.fa $ARCHIVE/SURFXINI.lfi $CLIMDIR/m$MM_MAIN
-  ln -sf $ARCHIVE/SURFXINI.fa $OUTFILE
+  [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
+  MM_MAIN=$(mandtg -month "$DTG")
+  ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
+  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN"
+  mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
+  mv SURFXINI.fa  "$ARCHIVE"/SURFXINI.fa
+  ln -sf "$ARCHIVE"/SURFXINI.fa "$OUTFILE"
 
   # Set the initial file for EKF to the initial SURFEX file
-  ln -sf $ARCHIVE/ICMSHHARM+0000.sfx $ARCHIVE/PREP_init.fa
+  ln -sf "$ARCHIVE"/ICMSHHARM+0000.sfx "$ARCHIVE"/PREP_init.fa
 fi
 
 #
@@ -242,6 +259,6 @@ fi
 #
 
 cd ..
-rm -fr $WDIR
+rm -fr "$WDIR"
 trap - 0
 exit

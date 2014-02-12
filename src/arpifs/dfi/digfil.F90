@@ -22,7 +22,6 @@ SUBROUTINE DIGFIL(KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB,PGFLGP)
 
 !     EXTERNALS:
 !     ----------
-!        EINTFAC: interface for SPA1 (specific ALADIN-glob. array)
 
 !     REFERENCE
 !     ---------
@@ -42,19 +41,21 @@ SUBROUTINE DIGFIL(KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB,PGFLGP)
 !      S.Martinez (Sep 2011): check presence of arg PGFLGP before using it!
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, &
- & NFLEVG   ,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2, NPROMA
+USE YOMDIMV  , ONLY : NFLEVL, NFLSUR, NFLEVG
+USE YOMDIMF  , ONLY : NFD2D, NS3D
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YQ
 USE YOMGFL   , ONLY : GFL
 USE YOMCT0   , ONLY : LELAM
-USE YOMDFI   , ONLY : NSTDFI   ,HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
+USE YOMDFI   , ONLY : NSTDFI, HWOPF, HWOPFA, HWF0, HWFA0
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NBSETSP
+USE YOMSP    , ONLY : SPA1
 
 !     ------------------------------------------------------------------
 
@@ -75,13 +76,12 @@ INTEGER(KIND=JPIM) :: J, JF, JK
 
 INTEGER(KIND=JPIM) :: JLEV, JKGLO, IBL, IST, IEND, JROF
 
-REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV, ZUVAVG(NFLEVL,2)
+REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "eintfac.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -118,10 +118,9 @@ ENDIF
 
 ! Sum up for spectral state vectors
 IF (LELAM) THEN
-  CALL EINTFAC(ZUVAVG,1)
-  DO JF=1,2
+    DO JF=1,2
     DO JK=1,NFLEVL
-      RACCSPA1(JK,JF)=RACCSPA1(JK,JF)+ZHAV*ZUVAVG(JK,JF)
+      RACCSPA1(JK,JF)=RACCSPA1(JK,JF)+ZHAV*SPA1(JK,JF)
     ENDDO
   ENDDO
 ENDIF

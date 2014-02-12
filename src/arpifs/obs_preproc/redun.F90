@@ -112,14 +112,13 @@ SUBROUTINE REDUN(KTSLOT)
 !     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMDB
 USE YOMOBS
-USE YOMCT0B  , ONLY : LECMWF
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+USE YOMCT0   , ONLY : LECMWF
+USE OML_MOD  , ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 
 !     ------------------------------------------------------------------
 
@@ -138,12 +137,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "movpl.intfb.h"
 #include "movpl_no_sq.intfb.h"
@@ -159,14 +156,14 @@ END INTERFACE
 #include "redrp_no_sq.intfb.h"
 #include "redsm.intfb.h"
 #include "redsm_no_sq.intfb.h"
-
+#include "redgps.intfb.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REDUN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!        1.       INITIALIZE
+!          0.       INITIALIZE
 !                 ----------
 
 !*          1.0   INFORM
@@ -204,6 +201,7 @@ IF(IRET /= 0) THEN
     CALL REDRP       (ILEN)
     CALL REDRP1      (ILEN)
   ENDIF
+
 !$ CALL OML_UNSET_LOCK()
   CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
 ENDIF
@@ -333,6 +331,23 @@ IF(IRET /= 0) THEN
   CALL PUTDB('REDUN',7,IRET,INFO,0,ZINFO,0)
 ENDIF
 
+!           5   REDUNDANCY CHECK FOR GPS
+
+IF (.NOT. LECMWF) THEN
+  WRITE(NULOUT,'(''     REDUN_8; GPSSOL  REDUNDANCY '')')
+
+  IRET = 0
+  CALL GETDB('REDUN',1,IRET,INFO,0,ZINFO,0,&
+   & -1, KTSLOT, -1, -1, -1, -1)
+  IF(IRET /= 0) THEN
+    ILEN = IRET
+    CALL REDGPS  (ILEN)
+    CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REDUN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDUN

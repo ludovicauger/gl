@@ -18,7 +18,7 @@ DATADIR=$EXTRARCH
 
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from $PERM to to HOST0
-   rsync -vaux /$hostc/$PERM/HARMONIE/archive/$EXP/archive/extract $HM_DATA/archive
+   ${RSYNC-rsync} -vaux $PARCH/archive/extract $HM_DATA/archive
 else
   # Copy data from EXTRARCH to WRK area
   for F in $( ls -1 $EXTRARCH/*.tar.gz ) ; do
@@ -36,7 +36,7 @@ cd $HM_LIB/util/monitor/scr || exit
 
 SDATE=$( mandtg -date $VER_SDATE )
 EDATE=$( mandtg -date $DTG       )
-VERLIST=$( perl -S Output_freq.pl TDF_VERILIST ${LLMAIN-$LL} ) || exit
+VERLIST=$( perl -S Output_freq.pl TDF_VERILIST $LL ) || exit
 MIN_VERI_DIFF=$( perl -S Output_freq.pl MIN_VERI_DIFF ) || exit
 
 # Set WebgraF environment variables
@@ -108,6 +108,7 @@ STNLIST_PLOT_TXT=-1
 # TN : Min T2m
 # TX : Max T2m
 # TD : Td2m
+# TDD : Td2m deficit ( TT - TD )
 # FF : Wind speed
 # FX : Max wind speed
 # GG : Wind gust
@@ -115,13 +116,17 @@ STNLIST_PLOT_TXT=-1
 # DD : Wind direction
 # QQ : Specific humidity
 # RH : Relative humidity
-# PE : Precipitation
+# PE1 : Precipitation 1h
+# PE3 : Precipitation 3h
+# PE6 : Precipitation 6h
+# PE|PE12 : Precipitation 12h
+# PE24 : Precipitation 24h
 # NN : Total Cloud cover
 # VI : Visibility, not in vfld files yet
 #
 
 # Active parameters
-SURFPAR="PS FF DD TT TD RH QQ NN PE"
+SURFPAR="PS FF GX DD TT TN TX TD RH QQ NN PE"
 
 # Things to plot:
 # GEN    : General forcast length statistics
@@ -172,7 +177,10 @@ FCINT_SURF=$FCINT
 # List of initial times, use ALL or specific times
 SURFINI_HOURS="ALL"
 
-# Forecast lengths used for verification
+# Forecast lengths to be read from vfld files
+FCLEN_SURF_READ="$VERLIST"
+
+# Forecast lengths used for GEN verification
 FCLEN_SURF="$VERLIST"
 
 # Forecast lengths used in daily variation calculations

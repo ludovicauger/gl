@@ -37,7 +37,8 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate and satellite coefficient data directories
 
 export HM_CLDATA HM_SAT_CONST
-HM_CLDATA=/project/hirlam/harmonie/climate/38h1.1       # Climate data directory
+HM_CLDATA=/project/hirlam/harmonie/climate/40h1         # Climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1  # Satellite const directory
 
 
@@ -52,24 +53,8 @@ export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
 if [ $HOST0_COMP = ecgb ]; then
 
-  # Load appropriate modules for ecgb
-  source /usr/local/apps/module/init/bash
-
-  module load version/3.2.10
-  module load slurm/2.5.4
-  module load ecfs/2.0.13rc2
-  module load emos/393
-  module load ecmwf/1.0
-  module load verbose/true
-  module load jasper/1.900.1
-  module load python/2.7.3-02
-  module load ecaccess/4.0.2
-  module load mode/64
-  module load grib_api/1.10.0
-  module load perl/5.16.3-01
-
-  HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
-  HARMONIE_CONFIG=ecgb			# GNU-make (FFLAGS, etc)
+   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
+   HARMONIE_CONFIG=ecgb			# GNU-make (FFLAGS, etc)
 
 else
 
@@ -77,7 +62,7 @@ else
   HARMONIE_CONFIG=c2a
 
 
-  # Load appropriate modules for c2a 
+  # Load appropriate modules
   . /usr/local/apps/module/init/ksh.in
 
    module load version/1.114
@@ -103,7 +88,7 @@ else
 
 fi
 
-export PRECOMPILED=/project/hirlam/harmonie/precompiled/38h1.1
+export PRECOMPILED=
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
@@ -129,7 +114,7 @@ export PATH
 PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
 
 # BUFR
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
 
 # 4. Utilities
 
@@ -144,8 +129,6 @@ RSYNC="rsync -e $RSH"
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 
 export SMSMETER CDP
 SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
@@ -200,7 +183,7 @@ HM_COMDAT=$HM_DATA/..
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/'
-export SVN=/usr/bin/svn
+export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
 
 #export PERM=/perm/ms/$GROUP/$USER
 

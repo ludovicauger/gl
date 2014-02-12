@@ -83,6 +83,8 @@ SUBROUTINE EINCLI3
 !     D. Giard 04-09-15 : cosmetic changes after automatic ones 
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS_MIX, YSP_SBD 
+!     A.Bogatchev 13-04-11 : phasing cy40, coherence with modified modules 
+!                          and renamed namelists and functions
 !------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -160,7 +162,7 @@ LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
 
 !------------------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 ! Relative humidity function (from Td and T).
 FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)

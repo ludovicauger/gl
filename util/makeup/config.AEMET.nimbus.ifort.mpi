@@ -1,0 +1,112 @@
+# File: config.BULLX.intelmpi
+# Intel(R) Fortran Intel(R) 64 Compiler XE for applications running on Intel(R) 64, Version 13.1.2.183 Build 20130514
+# Intel(R) MPI Library for Linux* OS, Version 4.1 Update 1 Build 20130522
+#
+
+# full INTEL env. on BULLX supercomputer at BULL's lab.
+
+HOST=AVX
+#OMP=-openmp -openmp-threadprivate compat -openmp-report2
+OMP=-openmp -openmp-threadprivate compat -qopt-report
+BASIC=-x$(HOST) -ip $(OMP)
+
+BYTESWAPIO=-convert big_endian
+
+MOD=mod
+
+INLINE=-finline-functions -finline-limit=500 -Winline
+FOPT=-pc 64 -O2 -ip -no-prec-div -xHost -mp1 -cpp -w -noauto $(BYTESWAPIO) -assume byterecl -ftz -fpe0
+#FOPT=-fpic $(INLINE) $(BYTESWAPIO) -assume byterecl -fp-model precise -O2 -align array64byte -list -vec-report3
+FOPT=-fpic $(INLINE) $(BYTESWAPIO) -assume byterecl -fp-model precise -O2 -align array64byte -list
+
+#COPT=-O2 -vec-report3
+COPT=-O2 
+
+BULL=-DBULL -DUSE_MATMUL -DINTEL_BUG_MPOBSEQ
+
+MACROS=-DLINUX -DLITTLE_ENDIAN -DLITTLE
+
+CDEFS=$(MACROS) -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+
+FDEFS=$(MACROS) -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR
+
+#    -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
+
+CC=mpiicc $(BASIC) $(BULL)
+CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64 
+
+FC=mpiifort $(BASIC) $(BULL)
+FCFLAGS=$(FOPT) $(FDEFS) $(INCLDIRS)
+
+FCFREE=-free
+FCFIXED=-nofree
+AUTODBL=-r8
+AUTODBLSFX=$(AUTODBL)
+
+LD=$(FC)
+LDFLAGS=-fp-stack-check
+
+# System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
+LD_SYS01 = -L/opt/intel/mkl/lib/intel64 -lmkl_intel_thread -lmkl_core -lmkl_sequential
+ 
+# INTEL Math Kernel Library
+# Blas and Lapack:
+#LD_LANG01 = -L/opt/intel/parallel_studio_xe_2015_update1/composer_xe_2015.1.133/mkl/lib/intel64 -lmkl_lapack95_lp64 -lmkl_intel_lp64
+#LD_LANG02 = -L/opt/intel/parallel_studio_xe_2015_update1/composer_xe_2015.1.133/mkl/lib/intel64 -lmkl_blas95_lp64 
+LD_LANG01 = -L/opt/intel/mkl/lib/intel64 -lmkl_lapack95_lp64 -lmkl_intel_lp64
+LD_LANG02 = -L/opt/intel/mkl/lib/intel64 -lmkl_blas95_lp64 
+LD_LANG03 =
+LD_LANG04 =
+
+SYSLIBS= $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(GRIB_API_LIB) $(NETCDF_LIB) ${HDF5_LIB}
+
+BUILD_BINUTILS=yes
+BINUTILS_ROOT=$(INSTALL_DIR)/gnu
+SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd -L$(BINUTILS_ROOT)/libiberty -liberty -lz
+
+#sqlite3
+SYSLIBS+= -L$(HM_LIB)/util/sqlite3/flibs/ -lfsqlite \
+          -L$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
+                    -Wl,-rpath=$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib
+
+SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
+
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(SQLITE_INC) ${HDF5_INCLUDE}
+
+RANLIB=ranlib
+
+PRESEARCH=-Wl,--start-group
+POSTSEARCH=-Wl,--end-group
+
+MPIDIR=/usr
+
+YACCLEX_LIBS=-lm
+
+LDCC=mpiicc $(BASIC) -O2 -DLINUX
+
+#NPES=12
+NPES=1
+
+AUXSOURCES=sources.linux
+
+# comma-separated list of external module references 
+EXTMODS=grib_api,netcdf,hdf5,sqlite
+
+ifeq ($(PROJ),utiloulan)
+FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),gribex)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),bufr)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),rgb)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif

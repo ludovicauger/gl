@@ -47,21 +47,21 @@ SUBROUTINE RAD1CIN(KTSP ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
+!        Tony Mc       10-Oct-2011 Add CRIS                                
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
+USE YOMANCS  , ONLY : NMDI, RMDI, RDEGREES, RADIANS, EPSMAC, RUPMLIM, RDWMLIM  
 USE YOMCST   , ONLY : RTT      
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMCOD , ONLY : NTOVCVC
-USE YOMMKODB , ONLY :  NMKCMVSE ,LTOTREM
-USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
- & R3LES    ,R4IES    ,R4LES  
+USE YOMMKODB , ONLY : NMKCMVSE, LTOTREM
+USE YOETHF   , ONLY : RTICE, RTWAT, R2ES, R3IES, R3LES, R4IES, R4LES  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMTVRAD , ONLY : MSENSOR_AIRS, MSENSOR_IASI
+USE YOMSATS  , ONLY : MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS
 
 !-----------------------------------------------------------------------
 
@@ -114,8 +114,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -317,8 +317,9 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
     ENDIF
 
-    IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI) THEN 
-         ! All, but AIRS and IASI: re-create channel numbers ;-(
+    IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI .AND. ISENSOR /= MSENSOR_CRIS) THEN 
+         ! All, but AIRS and IASI and CrIS: re-create channel numbers ;-(
+
       IF(ICHAIN /= ICHAOUT) THEN
         ZTTPRES = ICHAOUT
       ENDIF
@@ -389,4 +390,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('RAD1CIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE RAD1CIN

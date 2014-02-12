@@ -19,13 +19,11 @@ SUBROUTINE SRTM_SETCOEF &
 !     Purpose:  For a given atmosphere, calculate the indices and
 !     fractions related to the pressure and temperature interpolations.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOESRTWN, ONLY :  PREFLOG, TREF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOESRTWN , ONLY : PREFLOG, TREF
+USE YOMDIMV  , ONLY : NFLEVG
 !!  USE YOESWN  , ONLY : NDBUG
-
-USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 

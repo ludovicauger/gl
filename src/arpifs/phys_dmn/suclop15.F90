@@ -62,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
-#include "namclop15.h"
+#include "namclop15.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCLOP15',0,ZHOOK_HANDLE)

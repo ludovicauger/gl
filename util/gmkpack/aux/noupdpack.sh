@@ -22,6 +22,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 echo No recursive update:
 
 WORKING_DIR=$PWD

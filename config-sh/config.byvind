@@ -45,6 +45,7 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # Climate data location
 export HM_CLDATA=/nobackup/prod1/sm_uandr/HARMONIE/clim_database/
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
@@ -80,7 +81,9 @@ export MAKE=make
 export MKDIR="mkdir -p"
 
 # mini-SMS
-export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
+
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

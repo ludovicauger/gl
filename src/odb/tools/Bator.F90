@@ -44,7 +44,6 @@ USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
 USE BUFR_MODULE
-USE BUFR_MODULE
 #ifdef USE_HDF5
 USE BATOR_DECODHDF5_MOD
 #endif
@@ -53,11 +52,9 @@ IMPLICIT NONE
 
 ! 00 declarations et initialisations
 !-----------------------------------
-INTERFACE
 #include "opendb.h"
 #include "swapoutdb.h"
 #include "closedb.h"
-END INTERFACE
 
 ! 00a definitions bator
 !----------------------
