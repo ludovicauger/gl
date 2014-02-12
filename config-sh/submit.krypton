@@ -20,7 +20,7 @@ $TARGETNODE  = $SMSHOST;
 # Number of processors and pools
 $nprocx=24;
 $nprocy=24;
-$nproc_io=0;
+$nproc_io=16;
 $nproc = $nprocx * $nprocy ;
 $maxtasks=16 ;
 $ntasks=16 ;
