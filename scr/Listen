@@ -86,7 +86,7 @@ function check_sig_file () {
     FC_STEP_MIN=$FC_STEP_LONG
   fi
   # Adjust minimum if this length is less than previous value
-  [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
+  [[ 10#$FC_STEP_LONG -lt 10#$FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
 
  done
 
@@ -205,19 +205,19 @@ while [ $listenhour -gt 0 ] ; do
   for TYPE in $FILETYPES ; do
       case $TYPE in
         "his")
-          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_HI')"`
+          FC_STEP=$( echo $FC_STEP_HI | sed "s/ //g" )
           hourfound=$hourfound_hi
           FOUND=$FOUND_HI
           LIST=$LIST_HI
         ;;
         "sfx")
-          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_HI')"`
+          FC_STEP=$( echo $FC_STEP_HI | sed "s/ //g" )
           hourfound=$hourfound_sfx
           FOUND=$FOUND_HI
           LIST=$LIST_SFX
         ;;
         "fp")
-          FC_STEP=`perl -e "printf('%4i', '$FC_STEP_FP')"`
+          FC_STEP=$( echo $FC_STEP_FP | sed "s/ //g" )
           hourfound=$hourfound_fp
           FOUND=$FOUND_FP
           LIST=$LIST_FP
@@ -241,7 +241,7 @@ while [ $listenhour -gt 0 ] ; do
       # and not caught by the listener
       for FC_STEP_LOOP in $LIST; do
 
-        [[ "$FC_STEP_LOOP" -gt "$FC_STEP" ]] && break
+        [[ 10#$FC_STEP_LOOP -gt 10#$FC_STEP ]] && break
 
         FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP_LOOP')"`
         echo "Process $TYPE for step $FC_STEP4"
