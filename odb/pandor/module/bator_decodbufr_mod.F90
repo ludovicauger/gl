@@ -5665,13 +5665,13 @@ END SUBROUTINE Synop_4
 !--------------------------------------------------------------------------------------------------
 ! Description : for synop template 307096
 !--------------------------------------------------------------------------------------------------
-! History :
+! History :  12/02/2014 F. Guillaume : bugfix adressage des descripteurs
 !**************************************************************************************************
 SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
-  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  TYPE(bufrfileconfig), INTENT(INOUT               :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: iobs0, j, iw0
   INTEGER(KIND=jpim)                               :: iter_rr
@@ -5695,10 +5695,13 @@ SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
     jump(2,1)  = (NINT(values(j*kel+tconfig%icheck(1)+jump(1,2)))-1) * tconfig%ioffset(2)
     jump(2,2)  = jump(1,2) + jump(2,1)
     jump(3,1)  = (NINT(values(j*kel+tconfig%icheck(2)+jump(2,2)))-1) * tconfig%ioffset(3)
+    IF (NINT(values(j*kel+tconfig%icheck(2)+jump(2,2))) /= 0) tconfig%iindice(022043) = tconfig%icheck(15)
     jump(3,2)  = jump(2,2) + jump(3,1)
     jump(4,1)  = (NINT(values(j*kel+tconfig%icheck(3)+jump(3,2)))-1) * tconfig%ioffset(4)
+    IF (NINT(values(j*kel+tconfig%icheck(3)+jump(3,2))) /= 0) tconfig%iindice(013013) = tconfig%icheck(16)
     jump(4,2)  = jump(3,2) + jump(4,1)
     jump(5,1)  = (NINT(values(j*kel+tconfig%icheck(4)+jump(4,2)))-1) * tconfig%ioffset(5)
+    IF (NINT(values(j*kel+tconfig%icheck(4)+jump(4,2))) /= 0) tconfig%iindice(020010) = tconfig%icheck(17)
     jump(5,2)  = jump(4,2) + jump(5,1)
     jump(6,1)  = (NINT(values(j*kel+tconfig%icheck(5)+jump(5,2)))-1) * tconfig%ioffset(6)
     jump(6,2)  = jump(5,2) + jump(6,1)
@@ -5718,10 +5721,23 @@ SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
     jump(13,2) = jump(12,2) + jump(13,1)
     jump(14,1) = (NINT(values(j*kel+tconfig%icheck(13)+jump(13,2)))-1) * tconfig%ioffset(14)
     jump(14,2) = jump(13,2) + jump(14,1)
+    IF (NINT(values(j*kel+tconfig%icheck(13)+jump(13,2))) /= 0) THEN
+      tconfig%iindice(013011) = tconfig%icheck(18)
+      tconfig%iindice(004024) = tconfig%icheck(19)
+      tconfig%icheck(14)     = 5
+    ENDIF
     iter_rr    = tconfig%icheck(14)
 
 ! - appel de la subroutine de decodage principal
     CALL Synop(kobs,kw,kel,tconfig,iterr,j,jump(3,2),jump(2,2),jump(13,2),jump(4,2),jump(13,2),iter_rr,l_ship)
+
+! reinit de certaines valeurs dans tconfig (pas beau... mais)
+    tconfig%iindice(022043) = -1
+    tconfig%iindice(013013) = -1
+    tconfig%iindice(020010) = -1
+    tconfig%iindice(013011) = -1
+    tconfig%iindice(004024) = -1
+    tconfig%icheck(14)      = -1
 
     ZENT(kobs,NCINLV) = kw - iw0
     IF (iw0 == kw) THEN
@@ -5887,6 +5903,8 @@ END SUBROUTINE Synop_7
 ! Description : common decoding process for synop data
 !--------------------------------------------------------------------------------------------------
 ! History :
+!           29/01/2014 suppression du code pays dans le statid (stocke dans i_pays_orig)
+!           30/01/2014 cas des plateformes sur liste (heritage oulan) + codetype radome
 !**************************************************************************************************
 SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_rr,l_ship)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
@@ -5897,37 +5915,44 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
   TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: i_Prescd, i_valid, Nebul, dd, i
-  INTEGER(KIND=jpim)                               :: i_indic_omm, inddate, i_TypeSta, i_ammend, i_cod
+  INTEGER(KIND=jpim)                               :: i_indic_omm, i_pays_orig, inddate, i_TypeSta, i_ammend, i_cod
   INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
   REAL(KIND=jprb),DIMENSION(5,2)                   :: t_rr
   REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, valt, pmer, pres, Hu, ff, snow
   REAL(KIND=jprb)                                  :: zdelta, zes, zesop, zqs, zq, zqeefh,tmer
   REAL(KIND=jprb)                                  :: zhook_handle
   CHARACTER(LEN=8)                                 :: s_ident
-  character(len=80) :: toto
+  CHARACTER(len=80)                                :: chaine
+  LOGICAL                                          :: l_radome
+  INTEGER(kind=jpim), DIMENSION(20)                :: PlatformList
 
 #include "fcttrm.func.h"
 
   IF (lhook) CALL Dr_Hook('SYNOP',0,zhook_handle)
 
-  i_valid = 0
-  kobs = kobs + 1
+  i_valid            = 0
+  PlatformList(:)    = -1
+  PlatformList(1:12) = (/1300,1400,1401,2517,6252,6254,6320,6321,10004,10007,10015,10124/)
+  l_radome           = .FALSE.
+  kobs               = kobs + 1
 
 ! --- recuperation identifiant
   i_indic_omm = 0
+  i_pays_orig = 0
   s_ident = ""
   IF (tconfig%iindice(001001) /= -1) THEN
     IF (values(j*kel+tconfig%iindice(001001))/=rabsi .AND. values(j*kel+tconfig%iindice(001002))/=rabsi) THEN
       i_indic_omm = NINT(values(j*kel+tconfig%iindice(001001)))*1000+NINT(values(j*kel+tconfig%iindice(001002)))
       WRITE(clsid(kobs),'(3x,i5.5)') i_Indic_Omm
     ELSEIF (values(j*kel+tconfig%iindice(001101))/=rabsi .AND. values(j*kel+tconfig%iindice(001102))/=rabsi) THEN
-      print *, NINT(values(j*kel+tconfig%iindice(001101))),NINT(values(j*kel+tconfig%iindice(001102)))
-!      print *,values(j*kel+tconfig%iindice(005001)),values(j*kel+tconfig%iindice(006001))
-      IF (NINT(values(j*kel+tconfig%iindice(001101))) /= NINT(values(j*kel+tconfig%iindice(001102)))) THEN
-        i_indic_omm = NINT(values(j*kel+tconfig%iindice(001101)))*10000+NINT(values(j*kel+tconfig%iindice(001102)))
-      ELSE
-        i_indic_omm = NINT(values(j*kel+tconfig%iindice(001102)))
-      ENDIF
+!     IF (NINT(values(j*kel+tconfig%iindice(001101))) /= NINT(values(j*kel+tconfig%iindice(001102)))) THEN
+      i_pays_orig  = NINT(values(j*kel+tconfig%iindice(001101)))
+      if (i_pays_orig /= 614) i_valid = 1
+      i_indic_omm = NINT(values(j*kel+tconfig%iindice(001102)))
+!     ELSE
+!       i_indic_omm = NINT(values(j*kel+tconfig%iindice(001102)))
+!     ENDIF
+      l_radome = .TRUE.
       WRITE(clsid(kobs),'(i8.8)') i_Indic_Omm
     ELSE
       iterr(12) = iterr(12) + 1
@@ -5943,14 +5968,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     ENDIF
   ENDIF
 
-!FGFG probl�me des plateformes
-if (tconfig%iindice(001015) /= -1) then
-toto=cvals(nint(values(j*kel+tconfig%iindice(001015)))/1000)(1:80)
-if (index(toto,'Platform') > 0 .OR. index(toto,'platform') > 0 .OR. index(toto,'PLATFORM') > 0) then
-print *, "platform in name for ",i_indic_omm, s_ident
-l_ship = .TRUE.
-endif
-endif
+!FGFG probleme des plateformes
+  if (tconfig%iindice(001015) /= -1) then
+    chaine = cvals(nint(values(j*kel+tconfig%iindice(001015)))/1000)(1:80)
+    if (index(chaine,'Platform') > 0 .OR. index(chaine,'platform') > 0 .OR. index(chaine,'PLATFORM') > 0) then
+      l_ship = .TRUE.
+    endif
+  endif
+  if (ANY(PlatformList(:) .EQ. i_indic_omm)) THEN
+    l_ship = .TRUE.
+  endif
 !FGFG
 
 ! --- controle lat/lon
@@ -5985,6 +6012,7 @@ endif
       i_TypeSta = NINT(values(j*kel+tconfig%iindice(002001)))
       IF (i_TypeSta == 0) i_cod = 14
     ENDIF
+    IF (l_radome) i_cod = 16
     IF (l_ship) i_cod = i_cod + 10
 
 ! --- recuperation de l'altitude
@@ -6146,19 +6174,21 @@ endif
     ENDIF
 
 ! --- recuperation et controle de nebulosite totale
-    Nebul = nabso
-    IF (values(j*kel+tconfig%iindice(020010)+jump4) /=rabsi) THEN
-      Nebul = NINT(values(j*kel+tconfig%iindice(020010)+jump4))
-      kw = kw + 1
-      zwagon(kw,1) = 91
-      zwagon(kw,2) = Pres
-      zwagon(kw,3) = rabso
-      zwagon(kw,4) = Nebul
-      zwagon(kw,5) = 2048
-    ENDIF
+    IF (tconfig%iindice(020010) /= -1) THEN
+      Nebul = nabso
+      IF (values(j*kel+tconfig%iindice(020010)+jump4) /=rabsi) THEN
+        Nebul = NINT(values(j*kel+tconfig%iindice(020010)+jump4))
+        kw = kw + 1
+        zwagon(kw,1) = 91
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = Nebul
+        zwagon(kw,5) = 2048
+      ENDIF
 !FGFG
 !print *, "Neb : ",j*kel+tconfig%iindice(020010)+jump4," = ",Nebul
 !FGFG
+    ENDIF
 
 ! --- recuperation et controle de DD et FF
     dd = nabso
