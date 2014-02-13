@@ -47,38 +47,42 @@
 !        Juillet 2011 : A. Doerenbecher - ajout d'un switch permettant de
 !                                    mélanger les vecteurs en mode sampling ou en 
 !                                    mode "coefficients passés en namelist"
+!        July 2013 : P. Cébron - implementation of coding standards
+!                                  and optimization/OpenMP
 !  ------------------------------------------------------------------
 ! Comments added by A. Doerenbecher
 !  ------------------------------------------------------------------
 ! NCOF    : Configuration number
 !           1: First call, just mix the vectors according to gaussian sampling or namelist coefficients
 !           2: Second call, re-evaluate the mixing coefficient with respect to geographical doamins
-!           3:
-! JPNVAR  : Max number of parameters
+!           3: not used
+! NBVAR  : Max number of parameters
 ! NVAR    : number of parameters
 ! LVERB   : T = mode bavard
 ! NBVECT  : Number of vectors (input)
 ! NBPERT  : Number of perturbations (output)
 ! NECH    : Range (number) of the input vectors (0: initial or 24: final)
-! ZBAS    : "work" array (1 dimension) containing a single article of the "base" file
+! (no more used : ZBAS    : "work" array (1 dimension) containing a single article of the "base" file)
 ! ZPER    : "work" array (1 dimension) containing a single article of the "vector" file
 ! ZOUT    : Array (4 dimensions) containing the whole output fieldset (perturbation)
 ! ZMUL    : Array containing the factor applied to the vectors to build the perturbations
 !           dim1: Number of vectors, dim2: Number of perturbations
-! REU     : Regional coefficient valid for EUrope
-! RHN     : Regional coefficient valid for Northern Hemisphere (without Europe)
-! RTR     : Regional coefficient valid for TRopics
-! RHS     : Regional coefficient valid for South Hemisphere
-! RCEU    : Regional coefficient valid for EUrope (from namelist)
-! RCHN    : Regional coefficient valid for Northern Hemisphere (without Europe) (from namelist)
-! RCTR    : Regional coefficient valid for TRopics (from namelist)
-! RCHS    : Regional coefficient valid for South Hemisphere (from namelist)
-! RLHN    : Regional coefficient valid for Northern Hemisphere (without Europe) (max threshold)
-! RLTR    : Regional coefficient valid for TRopics (max threshold)
-! RLHS    : Regional coefficient valid for South Hemisphere (max threshold)
-! NLEVMAX : Array with number of the top    level for each of the JPNVAR variables (default is 1)
-! NBLEV   : Array with number of the bottom level for each of the JPNVAR variables (default is 1)
-! NBLEVL  : Array with number of the bottom level for each of the JPNVAR variables (default is 1)
+! RCO     : Regional coefficients, formerly :
+! * REU     : Regional coefficient valid for EUrope
+! * RHN     : Regional coefficient valid for Northern Hemisphere (without Europe)
+! * RTR     : Regional coefficient valid for TRopics
+! * RHS     : Regional coefficient valid for South Hemisphere
+! * RCEU    : Regional coefficient valid for EUrope (from namelist)
+! * RCHN    : Regional coefficient valid for Northern Hemisphere (without Europe) (from namelist)
+! * RCTR    : Regional coefficient valid for TRopics (from namelist)
+! * RCHS    : Regional coefficient valid for South Hemisphere (from namelist)
+! * RLHN    : Regional coefficient valid for Northern Hemisphere (without Europe) (max threshold)
+! * RLTR    : Regional coefficient valid for TRopics (max threshold)
+! * RLHS    : Regional coefficient valid for South Hemisphere (max threshold)
+! RMULT : idem after summer inflation
+! NLEVMAX : Array with number of the top    level for each of the NBVAR variables (default is 1)
+! NBLEV   : Array with number of the bottom level for each of the NBVAR variables (default is 1)
+! NBLEVL  : Array with number of the bottom level for each of the NBVAR variables (default is 1)
 !	    NOT USED IN THAT ROUTINE 
 ! LGSPERT : Use Gaussian Sampling (!!! Default value is TRUE) (max threshold)
 ! RMULF   : Array containing the factor applied to the vectors to build the perturbations
@@ -87,228 +91,165 @@
 ! NULNAM  : Number of the logical unit for the namelist (4)
 !  ------------------------------------------------------------------
 !
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMRIP  ,ONLY :NINDAT  ,NSSSSS
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMRIP,   ONLY : NINDAT, NSSSSS
+USE YOMLUN,   ONLY : NULOUT, NULERR
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE RANDOM_NUMBERS_MIX
-USE YOMLUN, ONLY    : NULOUT, NULERR
+USE YOMCST   , ONLY : RDAY 
 !
 !  ------------------------------------------------------------------
 !
+
+
 IMPLICIT NONE
-! ----------------------------
-INTEGER(KIND=JPIM),PARAMETER                    :: JPNVAR=5,JPNZON=15
-INTEGER(KIND=JPIM),PARAMETER                    :: JPVECT=150
-INTEGER(KIND=JPIM),PARAMETER                    :: JPPERT=150
-INTEGER(KIND=JPIM),PARAMETER                    :: ISHOUR=3600 ! seconds in one hour
-INTEGER(KIND=JPIM),PARAMETER                    :: ISDAY=86400 ! seconds in one day
-CHARACTER (LEN=*),PARAMETER                     :: CADRE1='CADRE1.OUT      '
-CHARACTER (LEN=*),PARAMETER                     :: CADRE2='CADRE2.OUT      '
-CHARACTER (LEN=*),PARAMETER                     :: CADRE3='CADRE3.OUT      '
-! ----------------------------
+
 INTEGER(KIND=JPIM),INTENT(IN)                   :: NCOF
-INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NBLEV    ! Array containing (for each param) the bottom level
-INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NBLEVL   ! Array containing (for each param) the bottom level - not used
-INTEGER(KIND=JPIM),DIMENSION(JPNVAR)            :: NLEVMAX  ! Array containing (for each param) the top level 
-INTEGER(KIND=JPIM), DIMENSION(:,:), ALLOCATABLE :: NUMFIC
-INTEGER(KIND=JPIM)                              :: KLEVSIZE ! maximum number of levels to be written in ZOUT 
-INTEGER(KIND=JPIM)                              :: NVAR
-INTEGER(KIND=JPIM)                              :: NULBAS,NULNAM
-INTEGER(KIND=JPIM)                              :: NBVECT,NBPERT,NECH
-INTEGER(KIND=JPIM)                              :: IDATEF(11), ILMO(12)
-INTEGER(KIND=JPIM)                              :: JPER,JLEV,JVAR,JVEC,JZON
+! ----------------------------
+INTEGER(KIND=JPIM),PARAMETER                    :: NBVAR=5_JPIM,JPNZON=15_JPIM,JPVECT=150_JPIM,JPPERT=150_JPIM
+INTEGER(KIND=JPIM),PARAMETER                    :: ISHOUR=3600_JPIM ! seconds in one hour
+INTEGER(KIND=JPIM),PARAMETER                    :: ISDAY=86400_JPIM ! seconds in one day
+CHARACTER (LEN=*),PARAMETER                     :: CADRE1='CADRE1.OUT      ',CADRE2='CADRE2.OUT      ' ! FA cadres
+LOGICAL,PARAMETER                               :: LMODERN=.FALSE. ! FALSE : old order for gaussian sampling
+LOGICAL,PARAMETER                               :: LSPEC=.TRUE. ! TRUE, spectral fields only (FACILE, FAIENC).
+LOGICAL,PARAMETER                               :: LFATAL=.TRUE. ! TRUE any error aborts the programme (FAITOU)
+LOGICAL,PARAMETER                               :: LDNOMM=.TRUE. !TRUE, association des unite logiques a des noms de fichier(FAITOU)
+LOGICAL                                         :: LDIMST=.FALSE. ! TRUE, impression de Statistiques de fichiers
+INTEGER(KIND=JPIM)                              :: NBLEV(NBVAR)    ! Array containing (for each param) the bottom level
+INTEGER(KIND=JPIM)                              :: NBLEVL(NBVAR)   ! Array containing (for each param) the bottom level - not used
+INTEGER(KIND=JPIM)                              :: NLEVMAX(NBVAR)  ! Array containing (for each param) the top level 
+!INTEGER(KIND=JPIM)                              :: NVARU ! number of variables without surfpressure
+INTEGER(KIND=JPIM)                              :: NVAR,NBVECT,NBPERT,NECH,NBZONE ! from namelists
+INTEGER(KIND=JPIM)                              :: IDATEF(11_JPIM) ! date of files
+INTEGER(KIND=JPIM)                              :: JPER,JLEV,JVAR,JVEC,JZON ! loops
 INTEGER(KIND=JPIM)                              :: IREP ! Return code for LFI routines
+INTEGER(KIND=JPIM)                              :: INBARI ! Return code for LFI routines
 INTEGER(KIND=JPIM)                              :: IPOS ! Next article position in LFI routines
 INTEGER(KIND=JPIM)                              :: IPER ! Size of the articles in PERT
 INTEGER(KIND=JPIM)                              :: IBAS ! Size of the articles in BASE
 INTEGER(KIND=JPIM)                              :: KSMAX  ! spectral truncation
-INTEGER(KIND=JPIM)                              :: KSPEC2G ! number of spectral coefficients (dimension of ZBAS and ZPER)
-INTEGER(KIND=JPIM)                              :: GRAINE,ISSSS,NUSSSS,INC,NUDATE
-INTEGER(KIND=JPIM)                              :: NBZONE
-INTEGER(KIND=JPIM),DIMENSION(JPNZON)            :: NVSZONE,KZONSTART,KZONEND
+INTEGER(KIND=JPIM)                              :: ISEFRE ! number of spectral coefficients (dimension of ZPER)
+INTEGER(KIND=JPIM)                              :: GRAINE ! gaussian sampling
+INTEGER(KIND=JPIM)                              :: NVSZONE(JPNZON),KZONSTART(JPNZON),KZONEND(JPNZON) ! zones
+INTEGER(KIND=JPIM)                              :: NULNAM,NULBAS,NUMFIC ! file numbers
+INTEGER(KIND=JPIM)                              :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
 ! ----------------------------
-REAL(KIND=JPRB)                                 :: RMULT
-REAL(KIND=JPRB)                                 :: RCOEFVS,Z_RINC
-REAL(KIND=JPRB),DIMENSION(JPNZON)               :: RCO,RC,RL
-REAL(KIND=JPRB),DIMENSION(JPVECT,JPPERT)        :: RMULF
-REAL(KIND=JPRB),DIMENSION(:,:,:,:), ALLOCATABLE :: ZOUT
-REAL(KIND=JPRB),DIMENSION(:,:), ALLOCATABLE     :: ZMUL
-REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE       :: HAZ
-REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE       :: ZPER
-REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE       :: ZBAS
+REAL(KIND=JPRB)                                 :: RCOEFVS,RCOEFTMP
+REAL(KIND=JPRB)                                 :: RMULF(JPVECT,JPPERT)
+REAL(KIND=JPRB)                                 :: RC(JPNZON),RL(JPNZON)
+REAL(KIND=JPRB),ALLOCATABLE                     :: ZMUL(:,:),RCO(:),RMULT(:),HAZ(:),ZOUT(:,:,:,:),POUT(:,:)
+REAL(KIND=JPRB),ALLOCATABLE                     :: ZPER(:,:,:,:),PPER(:,:)
+REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE ! doctor Hook
 ! ----------------------------
-CHARACTER (LEN=12),DIMENSION(JPNZON)            :: CNOMZONE
-CHARACTER (LEN=12),DIMENSION(JPNVAR)              :: CVAR=(/'PRESSION    '&
+CHARACTER (LEN=12_JPIM)                         :: CNOMZONE(JPNZON)
+CHARACTER (LEN=*),DIMENSION(NBVAR),PARAMETER    :: CVAR=(/'PRESSION    '&
                                                         &,'FONC.COURANT'&
-                                                        &,'POT.VITESSE '&
 							&,'HUMI.SPECIFI'&
+                                                        &,'POT.VITESSE '&
 							&,'TEMPERATURE '/)
-CHARACTER                                       :: CFI*16,CNOM*12,CNUM*3,CPREF*4,CNAME*20
-CHARACTER (LEN=3)                               :: CVEC,CPER
-CHARACTER (LEN=4)                               :: CECH
+CHARACTER(LEN=4_JPIM),ALLOCATABLE               :: CPREF(:)
+CHARACTER                                       :: CFI*16,CNUM*3,CNAME*20,CECH*4
 ! ----------------------------
 TYPE(randomNumberStream)                        :: ESP
 ! ----------------------------
 LOGICAL                                         :: LVERB,LGSPERT
-LOGICAL                                         :: LLOUT
-LOGICAL                                         :: LFATAL  ! TRUE any error aborts the programme 
-LOGICAL                                         :: LSETDIM ! TRUE, force the *FA* work dimensions with NAMDIM
-LOGICAL                                         :: LSPEC   ! TRUE, spectral fields only.
-LOGICAL                                         :: LDNOMM  ! TRUE, association des unite logiques a des noms de fichier
-LOGICAL                                         :: LDIMST  ! TRUE, impression de Statistiques a la fermeture
+LOGICAL                                         :: LSETDIM ! TRUE, force the *FA* work dimensions with NAMDIM (WHAT FOR ?)
 ! ----------------------------
 ! declarations parametres FACIES et CHIEN
 INTEGER(KIND=JPIM),ALLOCATABLE                  :: IINLOPA(:),IINOZPA(:)
 INTEGER(KIND=JPIM)                              :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
-INTEGER(KIND=JPIM)                              :: IINIVER,IINLATI,IINXLON,IITRONC
-INTEGER(KIND=JPIM)                              :: IITYPTR
+INTEGER(KIND=JPIM)                              :: IINIVER,IINLATI,IINXLON,IITRONC,IITYPTR
 INTEGER(KIND=JPIM)                              :: IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC
-REAL(KIND=JPRB),ALLOCATABLE                     :: ZZVALH(:),ZZVBH(:)
-REAL(KIND=JPRB),ALLOCATABLE                     :: ZZSINLA(:)
-REAL(KIND=JPRB)                                 :: ZZCLOPO,ZZCODIL,ZEPS
-REAL(KIND=JPRB)                                 :: ZZREF,ZZSLAPO,ZZSLOPO
+REAL(KIND=JPRB),ALLOCATABLE                     :: ZZVALH(:),ZZVBH(:),ZZSINLA(:)
+REAL(KIND=JPRB)                                 :: ZZCLOPO,ZZCODIL,ZEPS,ZZREF,ZZSLAPO,ZZSLOPO
 REAL(KIND=JPRB)                                 :: PLOCEN
-LOGICAL                                         :: LLLGARD
-LOGICAL                                         :: LDFICP
-!
-! ----------------------------
-!
+LOGICAL                                         :: LLLGARD,LDFICP
 ! ----------------------------
 #include "abor1.intfb.h"
 #include "setran.intfb.h"
 ! ----------------------------
 NAMELIST/NAMDIM/KSMAX,LSETDIM
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB,NBPACK
 NAMELIST/NAMOPTI/NECH,NBZONE,CNOMZONE,NVSZONE,RC,RL,LGSPERT,RMULF
 NAMELIST/NAMCOEFVS/RCOEFVS
+!
+IF (LHOOK) CALL DR_HOOK('COMBI_OPTI',0_JPIM,ZHOOK_HANDLE)
 !
 ! ---------------------------- Comment
 WRITE(NULOUT,'('' [COMBI_OPTI] --- START --- '')')
 ! ---------------------------- Initialize
-! initialisation des vecteurs à une valeur nulle
-RC(:)=0.0_JPRB
-RCO(:)=0.0_JPRB
-RL(:)=0.0_JPRB
+! initializations
 NVSZONE(:)=0_JPIM
-CNOMZONE(:)='-'
-NULBAS = 10_JPIM
+NULBAS = 11_JPIM
 NULNAM = 4_JPIM
-NLEVMAX(:) = 1_JPIM
-NBLEV(:) = 1_JPIM
-NBLEVL(:) = 1_JPIM
-KSMAX = 0_JPIM
-RMULF(:,:) = 0.0_JPRB
-LVERB = .FALSE.
-LFATAL = .TRUE.
-LSPEC = .TRUE.
-LDNOMM = .TRUE.
-LDIMST = .TRUE.
-LSETDIM = .FALSE.
 LGSPERT = .TRUE.
-NVAR = JPNVAR
+NVAR = 5_JPIM
 !
 ! ---------------------------- Read namelists (depending on the conf number)
-PRINT*,"CONTROL",NCOF
-IF(NCOF>1) THEN
-  OPEN(4,FILE='N_namcombi')
+WRITE(NULOUT,'('' [COMBI_OPTI] NCOF  = '',I3)') NCOF
+IF(NCOF>1_JPIM) THEN
+  OPEN(NULNAM,FILE='N_namcombi')
 ELSE
-  OPEN(4,FILE='namcombi')
+  OPEN(NULNAM,FILE='namcombi')
 ENDIF
-print*,"surv1"
-REWIND (NULNAM)
 ! ----
 READ(NULNAM,NAMENS)
-KLEVSIZE = 0
-DO JVAR = 1, NVAR
-  KLEVSIZE = MAX(KLEVSIZE,(NBLEV(JVAR)-NLEVMAX(JVAR)+1))
-ENDDO
-
-IF (KLEVSIZE == 0) THEN
-  CALL ABOR1(' [COMBI_OPTI] /NAMENS/ KLEVSIZE = 0. ABORT.')
-ENDIF
 ! ----
-IF (LVERB) THEN
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ ----------------'')')
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NBPERT  = '',I3)') NBPERT
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NBVECT  = '',I3)') NBVECT
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ LVERB   = '',L2)') LVERB
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NVAR    = '',I3)') NVAR
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ JVAR |     VAR.NAME | NLEVMAX &
-&						| NBLEV	'')')
-  DO JVAR = 1, NVAR
-    WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ '',I4,'' | '',A12,'' |   '',I4,&
-&                '' |  '',I4)') JVAR,CVAR(JVAR),NLEVMAX(JVAR),NBLEV(JVAR)
-  ENDDO
-ENDIF
-! ----
-IF (NBPERT == 0_JPIM) THEN
-  CALL ABOR1(' [COMBI_OPTI] /NAMENS/ NBPERT = 0. ABORT.')
-ENDIF
-IF (NBVECT == 0_JPIM) THEN
-  CALL ABOR1(' [COMBI_OPTI] /NAMENS/ NBVECT = 0. ABORT.')
-ENDIF
 REWIND (NULNAM)
-! ----
 READ(NULNAM,NAMOPTI)
-IF (LVERB) THEN
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMOPTI/ ----------------'')')
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMOPTI/ LGSPERT  = '',L2)') LGSPERT
-ENDIF
-print*,"surv2"
-IF(NCOF>1) THEN
+! ----
+IF(NCOF>1_JPIM) THEN
   REWIND (NULNAM)
   READ(NULNAM,NAMCOEFVS)
 ENDIF
-REWIND (NULNAM)
 ! ----
+REWIND (NULNAM)
 READ(NULNAM,NAMDIM)
-IF (LVERB) THEN
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ ----------------'')')
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ KSMAX   = '',I8)') KSMAX
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ LSETDIM = '',L2)') LSETDIM
-ENDIF
-IF (KSMAX == 0) THEN
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ KSMAX not given in namelist NAMDIM.'')')
-  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ KSMAX = Truncation of spectral fields.'')')
-  CALL ABOR1(' [COMBI_OPTI] /NAMDIM/ KSMAX not given in namelist NAMDIM.')
-ENDIF
-KSPEC2G=(KSMAX+1)*(KSMAX+2)
-IF (LVERB) THEN
-  WRITE(NULOUT,'('' [COMBI_OPTI] KSPEC2G = '',I8)') KSPEC2G
-ENDIF
 CLOSE (NULNAM)
-print*,"surv3"
-!
-! ---------------------------- Allocate arrays
-!
-WRITE(NULOUT,'('' [COMBI_OPTI] Allocate arrays.'')')
-ALLOCATE(NUMFIC(2,0:NBVECT))
-ALLOCATE(ZOUT(JPNVAR,KLEVSIZE,NBPERT,KSPEC2G))
-ALLOCATE(ZBAS(KSPEC2G))
-ALLOCATE(ZPER(KSPEC2G))
-ALLOCATE(ZMUL(NBVECT,NBPERT))
-IF (LGSPERT) ALLOCATE(HAZ(NBVECT*NBPERT))
-print*,"surv4"
-!
-! ---------------------------- Initialize arrays
-!
-ZPER(:)=0.0_JPRB
-ZBAS(:)=0.0_JPRB
-ZOUT(:,:,:,:)=0.0_JPRB
-ZMUL(:,:)=0.0_JPRB
-IF (LGSPERT) HAZ(:)=0.0_JPRB
+
+ISEFRE=(KSMAX+1_JPIM)*(KSMAX+1_JPIM)
+
+IF (NBPERT <= 0_JPIM) THEN
+  CALL ABOR1(' [COMBI_OPTI] /NAMENS/ NBPERT = 0. ABORT.')
+ELSE IF (NBVECT <= 0_JPIM) THEN
+  CALL ABOR1(' [COMBI_OPTI] /NAMENS/ NBVECT = 0. ABORT.')
+ELSE IF (KSMAX <= 0_JPIM) THEN
+  WRITE(NULERR,'('' [COMBI_OPTI] /NAMDIM/ KSMAX not given in namelist NAMDIM.'')')
+  WRITE(NULERR,'('' [COMBI_OPTI] /NAMDIM/ KSMAX = Truncation of spectral fields.'')')
+  CALL ABOR1(' [COMBI_OPTI] /NAMDIM/ KSMAX not given in namelist NAMDIM.')
+ELSE IF(NBVECT/=SUM(NVSZONE)) THEN ! ---------------------------- Test sur le nb de vecteurs singuliers
+  WRITE(NULERR,'('' [COMBI_OPTI] NBVECT '',I3,'' | NVSZONE '',I2,'' | LA SOMME '',I3)') &
+&                NBVECT,NVSZONE,SUM(NVSZONE)
+  CALL ABOR1(' [COMBI_OPTI] NUMBERS OF VS ZONES ARE DIFFERENT. ABORT.')
+ELSE IF(NBZONE<=0_JPIM) THEN
+  CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF ZONES. ABORT.')
+ELSE IF(NBVAR<NVAR) THEN
+  CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF VARIABLES. ABORT.')
+ENDIF
+
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NBPERT  = '',I3)') NBPERT
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NBVECT  = '',I3)') NBVECT
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ LVERB   = '',L2)') LVERB
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ NVAR    = '',I3)') NVAR
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ JVAR |     VAR.NAME | NLEVMAX &
+& | NBLEV	'')')
+DO JVAR = 1_JPIM, NVAR
+  WRITE(NULOUT,'('' [COMBI_OPTI] /NAMENS/ '',I4,'' | '',A12,'' |   '',I4,&
+&              '' |  '',I4)') JVAR,CVAR(JVAR),NLEVMAX(JVAR),NBLEV(JVAR)
+ENDDO
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMOPTI/ LGSPERT  = '',L2)') LGSPERT
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ KSMAX   = '',I8)') KSMAX
+WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ LSETDIM = '',L2)') LSETDIM
+WRITE(NULOUT,'('' [COMBI_OPTI] ISEFRE = '',I8)') ISEFRE
+WRITE(NULOUT,'('' [COMBI_OPTI] NOM DES ZONES DE VECTEURS SINGULIERS = '',A)') CNOMZONE(1:NBZONE)
+WRITE(NULOUT,'('' [COMBI_OPTI] COEFF = '',F6.2)') RC(1:NBZONE)
+WRITE(NULOUT,'('' [COMBI_OPTI] COEFF VS = '',F6.2)') RCOEFVS
+WRITE(NULOUT,'('' [COMBI_OPTI] NBLEV = '',I3)') NBLEV
 !
 ! ---------------------------- Set up des coefficients de zonage
 !
-print*,"NOM DES ZONES DE VECTEURS SINGULIERS ",CNOMZONE
-print*,"COEFF",RC
-print*,RCOEFVS,NCOF
-! ---------------------------- Test sur le nb de vecteurs singuliers
-IF(NBVECT/=SUM(NVSZONE)) THEN
-print*,"NBVECT ",NBVECT," NVSZONE ",NVSZONE," LA SOMME ",SUM(NVSZONE)
-CALL ABOR1('CA MARCHE PAS')
-END IF
-
 IF(NCOF>1) THEN
+  ALLOCATE(RCO(NBZONE))
   RCO(1)=RC(1)
   DO JZON=2,NBZONE
    RCO(JZON)=RC(JZON)*RCOEFVS
@@ -318,28 +259,13 @@ IF(NCOF>1) THEN
       RCO(JZON)=RC(JZON)
    END IF
   END DO
-  PRINT*,"les coeffs finaux"
-  print*,RCO
+  WRITE(NULOUT,'('' [COMBI_OPTI] FINAL COEFFS = '',F6.2)') RCO
 ELSE
-  WRITE(NULERR,'('' [COMBI_OPTI] CALLED WITH NCOF=1, NO GEOGRAPHICAL COEFFICIENTS.'')')
- PRINT*,"1er APPEL, PAS DE COEFF"
-! Cette partie doit disparaitre
-! RHN=1.0_JPRB
-! RTR=0.0_JPRB
-! RHS=1.0_JPRB
-  RCO(1)=1.0_JPRB
-  RCO(2)=1.0_JPRB
-  RCO(3)=0.0_JPRB
-  RCO(4)=0.0_JPRB
-  RCO(5)=0.0_JPRB
-  RCO(6)=0.0_JPRB
-  RCO(7)=1.0_JPRB
+  WRITE(NULOUT,'('' [COMBI_OPTI] FIRST CALL, NO GEOGRAPHICAL COEFFICIENTS.'')')
 ENDIF
-PRINT*,"NBLEV",NBLEV
-PRINT*,"NBVECT",NBVECT
-PRINT*,"NBPERT",NBPERT
-PRINT*,"----------------------------------------"
-PRINT*,"----------------------------------------"
+
+ALLOCATE(ZMUL(NBPERT,NBVECT))
+
 ! ---------------------------- Consistency checks
 IF (.NOT.LGSPERT) THEN
   WRITE(NULERR,'('' [COMBI_OPTI] Do not use the Gaussian Sampling.'')') 
@@ -349,298 +275,343 @@ IF (.NOT.LGSPERT) THEN
     WRITE(NULERR,'('' [COMBI_OPTI] NBVECT = '',I5)') NBVECT
     WRITE(NULERR,'('' [COMBI_OPTI] NBVECT>JPVECT. ABORT.'')')
     CALL ABOR1(' NBVECT>JPVECT.')
-  ENDIF
-  IF (NBPERT>JPPERT) THEN
+  ELSE IF (NBPERT>JPPERT) THEN
     WRITE(NULERR,'('' [COMBI_OPTI] JPPERT = '',I5)') JPPERT
     WRITE(NULERR,'('' [COMBI_OPTI] NBPERT = '',I5)') NBPERT
     WRITE(NULERR,'('' [COMBI_OPTI] NBPERT>JPPERT. ABORT.'')')
     CALL ABOR1(' NBPERT>JPPERT.')
   ENDIF
-  DO JPER=1, NBPERT
-    DO JVEC=1, NBVECT
-      ZMUL(JVEC,JPER) = RMULF(JVEC,JPER)
+  DO JVEC=1_JPIM, NBVECT
+    DO JPER=1_JPIM, NBPERT
+      ZMUL(JPER,JVEC) = RMULF(JVEC,JPER)
     ENDDO
   ENDDO 
 ENDIF
-WRITE(NULERR,'('' [COMBI_OPTI] '')')
-WRITE(NULERR,'('' [COMBI_OPTI] ----------------------------------------'')')
-WRITE(NULERR,'('' [COMBI_OPTI] '')')
-!
-!     1.    OPEN FA FILES
-!
-WRITE(CECH,FMT='(I4.4)') NECH
-!
-DO JPER=0, NBPERT
-  WRITE(CPER,FMT='(I3.3)') JPER
-  CNAME='ICLR_'//TRIM(ADJUSTL(CPER))
-!  print*,'cname=',cname
-  NUMFIC(2,JPER)=NULBAS+JPER
-  IF (LVERB.AND.(JPER == 0)) THEN
-    WRITE(NULERR,'('' [COMBI_OPTI] Open  input base file: name = '',A,'' / lun = '',I3,''.'')') TRIM(ADJUSTL(CNAME)), NUMFIC(2,JPER)
-  ELSEIF (LVERB) THEN
-    WRITE(NULERR,'('' [COMBI_OPTI] Open output pert file: name = '',A,'' / lun = '',I3,''.'')') TRIM(ADJUSTL(CNAME)), NUMFIC(2,JPER)
-  ELSE
-    WRITE(NULERR,'('' [COMBI_OPTI] '',A)') TRIM(ADJUSTL(CNAME))
-  ENDIF
-  CALL FAITOU(IREP,NUMFIC(2,JPER),LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,1,CADRE1)
-  CALL LFIMST(IREP,NUMFIC(2,JPER),LDIMST)
-  CALL FADIES(IREP,NUMFIC(2,JPER),IDATEF)
 
-  IF (JPER == 0) THEN
+WRITE(NULOUT,'('' [COMBI_OPTI] '')')
+WRITE(NULOUT,'('' [COMBI_OPTI] ---- Starting files operations ----'')')
+WRITE(NULOUT,'('' [COMBI_OPTI] '')')
 !
 ! Enregistrement des parametres de CADRE1 sur NULBAS
 !       0.    Get software limits
 !              -------------------
 !
-    IF (LSETDIM) THEN
-      CALL FALIMU(IIMAXLEV,IIMAXTRUNC,IIMAXGL,IIMAXLON)
-      CALL FARFLU(IIMAXLEV,     KSMAX,IIMAXGL,IIMAXLON)
-    ENDIF
-    CALL FALIMU(IIMAXLEV,IIMAXTRUNC,IIMAXGL,IIMAXLON)
-    IF (IIMAXTRUNC < KSMAX) THEN
-      CALL ABOR1(' [COMBI_OPTI] : MAX. TRUNCATION IN *FA* TOO SMALL !')
-    ENDIF
-
-    ALLOCATE(IINLOPA(IIMAXGL))
-    ALLOCATE(IINOZPA(IIMAXGL))
-    ALLOCATE(ZZSINLA(IIMAXGL))
-    ALLOCATE(ZZVALH(0:IIMAXLEV))
-    ALLOCATE(ZZVBH(0:IIMAXLEV))
-    IF (LVERB) THEN
-      WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXGL  = '',I8)') IIMAXGL
-      WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXLEV = '',I8)') IIMAXLEV
-      WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXTRUNC = '',I8)') IIMAXTRUNC
-      WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXLON = '',I8)') IIMAXLON
-      WRITE(NULERR,'('' [COMBI_OPTI] Content of '',A)') TRIM(ADJUSTL(CNAME))
-      LLOUT=.TRUE.
-      CALL LFILAF(IREP,NULBAS,LLOUT)
-    ENDIF
-  ENDIF
-
-!*       1.    Read file characteristics
-!              -------------------------
-! 
-  CALL FACIES(CADRE1,IITYPTR,ZZSLAPO,ZZCLOPO,ZZSLOPO,ZZCODIL,&
-   & IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,IINIVER,ZZREF,&
-   & ZZVALH,ZZVBH,LLLGARD)
-ENDDO
-
-! Test pour gaussian sampling (LGSPERT = T)
-
-IF (LGSPERT) THEN
-  IF (LVERB) THEN
-    WRITE(NULERR,'('' [COMBI_OPTI] Set Gaussian perturbation coefficients.'')')
-  ENDIF
-  ISSSS=IDATEF(7)*ISHOUR+IDATEF(4)*ISHOUR+IDATEF(5)*60
-  NUSSSS=MOD(ISSSS,ISDAY)
-
-  Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
-  INC=INT(Z_RINC)
-  IF (INC /= 0) THEN
-    CALL UPDCAL(IDATEF(3),IDATEF(2),IDATEF(1),INC,&
-&   IDATEF(3),IDATEF(2),IDATEF(1),ILMO,20)
-  ENDIF
-  NUDATE=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
-
-  NINDAT=NUDATE
-  NSSSSS=ISSSS
-
-  GRAINE=0_JPIM
-  CALL SETRAN(GRAINE,ESP)
-  HAZ=0.0_JPRB
-  CALL gaussian_distribution(HAZ,ESP)
-
-  DO JPER=1,(NBVECT*NBPERT)
-   IF(HAZ(JPER)>3.0) HAZ(JPER)=3.0_JPRB
-   IF(HAZ(JPER)<-3.0) HAZ(JPER)=-3.0_JPRB
-  END DO
-
-  ZMUL=0.0_JPRB
-  DO JPER=1,NBPERT
-    DO JVEC=1,NBVECT
-      ZMUL(JVEC,JPER)=HAZ(JVEC+(NBVECT*(JPER-1)))
-    END DO
-  END DO
-
-  PRINT*,"HAZ2"
-  DO JVEC=1,NBVECT
-   PRINT*,ZMUL(JVEC,1),ZMUL(JVEC,5)
-  END DO
-  PRINT*,"--------------"
+CALL FALIMU(IIMAXLEV,IIMAXTRUNC,IIMAXGL,IIMAXLON)
+IF (IIMAXTRUNC < KSMAX) THEN
+  CALL ABOR1(' [COMBI_OPTI] : MAX. TRUNCATION IN *FA* TOO SMALL !')
+ENDIF
+IF (LSETDIM) THEN
+  CALL FARFLU(IIMAXLEV,KSMAX,IIMAXGL,IIMAXLON)
 ENDIF
 !
+!     1.    OPEN BASE FILE
 !
-!            2. CALCUL DE LA COMBINAISON
+CNAME='ICLR_000'
+WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXGL  = '',I8)') IIMAXGL
+WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXLEV = '',I8)') IIMAXLEV
+WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXTRUNC = '',I8)') IIMAXTRUNC
+WRITE(NULOUT,'('' [COMBI_OPTI] /FALIMU/ IIMAXLON = '',I8)') IIMAXLON
+WRITE(NULOUT,'('' [COMBI_OPTI] Open  input base file: name = &
+& '',A,'' / lun = '',I3,''.'')') TRIM(ADJUSTL(CNAME)), NULBAS
+CALL FAITOU(IREP,NULBAS,LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,INBARI,CADRE1)
+CALL FADIES(IREP,NULBAS,IDATEF)
+WRITE(NULOUT,'('' [COMBI_OPTI] MOIS '',I2)') IDATEF(2_JPIM)
+
+IF (LVERB) THEN
+  WRITE(NULOUT,'('' [COMBI_OPTI] Content of '',A)') TRIM(ADJUSTL(CNAME))
+  CALL LFILAF(IREP,NULBAS,LDIMST)
+ENDIF
 !
-! ajout d'un coeff pour les VS EURAT pour limiter la sur-dipersion
-! et d'un autre pour avoir plus de dispersion l'ete (mois 6,7,8,9)
-! ajout de tableaux pour permettre un nombre de vecteurs singuliers 
-! variable par zone et un nombre de zones variables.
-RMULT=1.0_JPRB
-! initialisation des vecteurs KZONSTART et KZONEND en fonction de 
-! NVSZONE (nb de vecteurs par zone)
-KZONSTART(1) = 1
-KZONEND(1)   = KZONSTART(1) + NVSZONE(1) - 1
-DO JZON = 2, NBZONE
-  KZONSTART(JZON) = KZONEND(JZON-1) + 1
-  KZONEND(JZON)   = KZONSTART(JZON) + NVSZONE(JZON) - 1
-ENDDO
-! Boucle sur les vecteurs pour attribuer les coefficients d'inflation
-! en fonction de la zone
-DO JVEC=1, NBVECT
- IF(NCOF>1) THEN
- DO JZON=1, NBZONE
-  IF ((JVEC >= KZONSTART(JZON)).AND.(JVEC <= KZONEND(JZON))) THEN
-     RMULT=RCO(JZON)
-  ENDIF
-  PRINT*,"MOIS",IDATEF(2)
-  IF ((IDATEF(2)==6).OR.(IDATEF(2)==9)) THEN
-    RMULT=RMULT*1.05
-  ENDIF
-  IF ((IDATEF(2)==7).OR.(IDATEF(2)==8)) THEN
-    RMULT=RMULT*1.1
-  ENDIF
- END DO
- ENDIF
+!*       2.    Read file characteristics
+!              -------------------------
 !
-! ----- Set the "vector" logical units and file names and open them
-!
- WRITE(CVEC,FMT='(I3.3)') JVEC
- CNAME='SVARPE'//TRIM(ADJUSTL(CVEC))//'+'//TRIM(ADJUSTL(CECH))
-! print*,'cname=',cname
- NUMFIC(1,JVEC)=80_JPIM+JVEC
-   IF (LVERB) THEN
-    WRITE(NULERR,'('' [COMBI_OPTI] Open '',A,'' as LUN '',I3)') &
-&                  TRIM(ADJUSTL(CNAME)), NUMFIC(1,JVEC)
-  ENDIF
- CALL FAITOU(IREP,NUMFIC(1,JVEC),LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,1,CADRE2)
- CALL LFIMST(IREP,NUMFIC(1,JVEC),.FALSE.)
- CALL FADIES(IREP,NUMFIC(1,JVEC),IDATEF) 
-   IF ((JVEC == 1).AND.LVERB) THEN
-    WRITE(NULERR,'('' [COMBI_OPTI] Content of '',A)') TRIM(ADJUSTL(CNAME))
-    LLOUT=.TRUE.
-    CALL LFILAF(IREP,NUMFIC(1,JVEC),LLOUT)
-  ENDIF
-!
-! ----- Evaluation et comparaison des cadres (CADRE1 et CADRE2) avec tolerance ZEPS
-!
-   KQUAD=1 ! 
-   LDFICP=.FALSE. ! parametre change dans chien
-   KULOUT=6_JPIM ! valeur par defaut en general
-   KINF=0_JPIM ! cle pour le type de test
-   KHTYP=2_JPIM ! grille reguliere du CEP
-   ZEPS=EPSILON(1.0_JPRB)*10000.0_JPRB
-   PLOCEN = SIGN(1.0_JPRB,ZZSLOPO)*ACOS(ZZCLOPO)
-   KDGSA=1_JPIM
-   KDGEN=IINLATI
-!
-   CALL CHIEN(CADRE2,IITYPTR,ZZSLAPO,PLOCEN,&
-   &           ZZCODIL,IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,&
-   &           KHTYP,IINIVER,ZZREF,ZZVALH,ZZVBH,KQUAD,KINF,&
-   &           KDGSA,KDGEN,ZEPS,LDFICP,KULOUT)
 
 !
-! ----- Loop on the parameters (variables)
+!     3.     INITIALIZATION OF ZOUT
 !
- DO JVAR=1,NVAR
-  CNOM=CVAR(JVAR)
-!
+ALLOCATE(ZOUT(ISEFRE,2_JPIM:NVAR,NLEVMAX(2_JPIM):NBLEV(2_JPIM),NBPERT))
+ALLOCATE(POUT(ISEFRE,NBPERT))
+ALLOCATE(CPREF(NLEVMAX(2_JPIM):NBLEV(2_JPIM)))
+
+CALL FACILE(IREP,NULBAS,'SURF',1_JPIM,CVAR(1_JPIM),POUT(:,1_JPIM),LSPEC)
 ! ----- Loop on the levels
-!
-  DO JLEV=NLEVMAX(JVAR),NBLEV(JVAR)
-!
-! ----- Set article name (parameter*level_number)
-!
-    IF (JVAR==1) THEN
-      CPREF='SURF'
-    ELSE
-      WRITE(CNUM,'(I3.3)') JLEV
-      CPREF='S'//CNUM
-    ENDIF
-    CFI=CPREF//TRIM(ADJUSTL(CNOM))
+DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)
+  WRITE(CNUM,'(I3.3)') JLEV
+  CPREF(JLEV)='S'//CNUM
+! ----- Loop on the parameters (variables)
+  DO JVAR=2_JPIM,NVAR
     IF (LVERB) THEN
+      ! ----- Set article name (parameter*level_number)
+      CFI=CPREF(JLEV)//TRIM(ADJUSTL(CVAR(JVAR)))
       WRITE(NULOUT,'('' [COMBI_OPTI] vector '',I3,'': process '',A)') JVEC,TRIM(ADJUSTL(CFI))
+      CALL LFINFO(IREP,NULBAS,CFI,IBAS,IPOS)
+      WRITE(NULOUT,'('' [COMBI_OPTI] Base article size = '',I8)') IBAS
     ENDIF
-!
 ! ----- Load the "base" data only once but one article at a time in "work" array
 !       Store in ZOUT
-!
-    IF(JVEC==1) THEN
-     CALL LFINFO(IREP,NULBAS,CFI,IBAS,IPOS)
-     IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] Base article size = '',I8)') IBAS
-     CALL FACILE(IREP,NULBAS,CPREF,JLEV,CNOM,ZBAS,LSPEC)
-     DO JPER=1,NBPERT
-        ZOUT(JVAR,JLEV,JPER,:)=ZBAS(:)
-     ENDDO
-    ENDIF
-!
-! ----- Read a single article of the "vector" data
-!
-    CALL LFINFO(IREP,NUMFIC(1,JVEC),CFI,IPER,IPOS)
-    IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] Pert article size = '',I8)') IPER
-    CALL FACILE(IREP,NUMFIC(1,JVEC),CPREF,JLEV,CNOM,ZPER,LSPEC)
-!
-! ----- Store a single article of the "perturbation" data (in ZOUT)
-!
-    DO JPER=1,NBPERT
-      IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,'' modified with '',&
-&                E20.14,'' * vector '',I3,''.'')') JPER,(RMULT*ZMUL(JVEC,JPER)),JVEC
-      ZOUT(JVAR,JLEV,JPER,:)=ZOUT(JVAR,JLEV,JPER,:)+ZPER(:)*(RMULT*ZMUL(JVEC,JPER))
-    ENDDO
-!
-! ----- Empty "work" arrays
-!
-    ZPER=0.0_JPRB
-    ZBAS=0.0_JPRB
-!
-! ----- Write a single article of the "perturbation" data (one perturbatio at a time)
-!       but only when all the "vectors" have been read,
-!       beacuse a perturbation may be a mix of several vectors.
-!
-    IF(JVEC==NBVECT) THEN
-      DO JPER=1,NBPERT
-        WRITE(NULOUT,'('' [COMBI_OPTI] FAIENC on pert '',I2)') JPER
-        CALL FAIENC(IREP,NUMFIC(2,JPER),CPREF,JLEV,CNOM,ZOUT(JVAR,JLEV,JPER,:),LSPEC)
-      ENDDO
-    ENDIF
-!
+    CALL FACILE(IREP,NULBAS,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,1_JPIM),LSPEC)
 ! ----- Close loops on levels & parameters
-!
-   END DO
   END DO
-!
-! ----- Close the "vector" units
-!
-  CALL FAIRME(IREP,NUMFIC(1,JVEC),'UNKNOWN')
-  CLOSE(NUMFIC(1,JVEC))
 END DO
-!
-!        3. FERMETURE DES FICHIERS
-!
-DO JPER=0, NBPERT
-!!!! >>>>>>>>>>>>>>>>>>>>>>est ce que JPER=1 ?
-  CALL FAIRME(IREP,NUMFIC(2,JPER),'UNKNOWN')
-  CLOSE(NUMFIC(2,JPER))
-ENDDO
+CALL FACAGE(CADRE1,.TRUE.)
+CALL FAIRME(IREP,NULBAS,'UNKNOWN')
 
+!$OMP PARALLEL DO
+DO JPER=2_JPIM,NBPERT
+    POUT(:,JPER)=POUT(:,1_JPIM)
+    ZOUT(:,:,:,JPER)=ZOUT(:,:,:,1_JPIM)
+ENDDO
+!$OMP END PARALLEL DO
 !
-WRITE(NULOUT,'('' [COMBI_OPTI] Deallocate arrays.'')')
+!            4. CALCUL DE LA COMBINAISON
 !
-!
-!PRINT*,'DEALLOC'
-!
-DEALLOCATE(NUMFIC)
-DEALLOCATE(ZOUT)
-DEALLOCATE(ZBAS)
-DEALLOCATE(ZPER)
+WRITE(CECH,FMT='(I4.4)') NECH
+
+ALLOCATE(ZPER(ISEFRE,2_JPIM:NVAR,NLEVMAX(2_JPIM):NBLEV(2_JPIM),NBVECT))
+ALLOCATE(PPER(ISEFRE,NBVECT))
+
+!$OMP PARALLEL DO
+DO JVEC=1_JPIM, NBVECT
+  CALL ASSEMBLE_SV(JVEC)
+END DO
+!$OMP END PARALLEL DO
+
+! Test pour gaussian sampling (LGSPERT = T)
+IF (LGSPERT) THEN
+  WRITE(NULOUT,'('' [COMBI_OPTI] Set Gaussian perturbation coefficients.'')')
+  NSSSSS=IDATEF(7_JPIM)*ISHOUR+IDATEF(4_JPIM)*ISHOUR+IDATEF(5_JPIM)*60_JPIM
+  NINDAT=IDATEF(1_JPIM)*10000_JPIM+IDATEF(2_JPIM)*100_JPIM+IDATEF(3_JPIM)
+  RDAY=86400._JPRB
+  GRAINE=0_JPIM
+  CALL SETRAN(GRAINE,ESP)
+  ALLOCATE(HAZ(NBVECT*NBPERT))
+!  HAZ=0.0_JPRB
+  CALL gaussian_distribution(HAZ,ESP)
+
+  WHERE(HAZ>3.0_JPRB) HAZ=3.0_JPRB
+  WHERE(HAZ<-3.0_JPRB) HAZ=-3.0_JPRB
+
+  IF (LMODERN) THEN
+    DO JVEC=1_JPIM,NBVECT
+      DO JPER=1_JPIM,NBPERT
+        ZMUL(JPER,JVEC)=HAZ(JPER+NBPERT*(JVEC-1_JPIM))
+      END DO
+    END DO
+  ELSE
+    DO JPER=1_JPIM,NBPERT
+      DO JVEC=1_JPIM,NBVECT
+        ZMUL(JPER,JVEC)=HAZ(JVEC+NBVECT*(JPER-1_JPIM))
+      END DO
+    END DO
+  ENDIF
+
+  DEALLOCATE(HAZ)
+  WRITE(NULOUT,'('' [COMBI_OPTI] ZMUL = '',4F6.2)')&
+  & ZMUL(1_JPIM,1_JPIM),ZMUL(1_JPIM,NBVECT),ZMUL(NBPERT,1_JPIM),ZMUL(NBPERT,NBVECT)
+ENDIF
+
+ALLOCATE(RMULT(1_JPIM:NBVECT))
+IF(NCOF>1_JPIM) THEN
+  ! ajout de tableaux pour permettre un nombre de vecteurs singuliers 
+  ! variable par zone et un nombre de zones variables.
+  ! initialisation des vecteurs KZONSTART et KZONEND en fonction de 
+  ! NVSZONE (nb de vecteurs par zone)
+  KZONSTART(1_JPIM) = 1_JPIM
+  KZONEND(1_JPIM)   = KZONSTART(1_JPIM) + NVSZONE(1_JPIM) - 1_JPIM
+  DO JZON = 2_JPIM, NBZONE
+    KZONSTART(JZON) = KZONEND(JZON-1_JPIM) + 1_JPIM
+    KZONEND(JZON)   = KZONSTART(JZON) + NVSZONE(JZON) - 1_JPIM
+  ENDDO
+  ! Boucle sur les vecteurs pour attribuer les coefficients d'inflation en fonction de la zone
+  DO JZON=1_JPIM, NBZONE
+    DO JVEC=KZONSTART(JZON),KZONEND(JZON)
+      ! ajout d'un coeff pour les VS EURAT pour limiter la sur-dipersion
+      ! et d'un autre pour avoir plus de dispersion l'ete (mois 6,7,8,9)
+      IF ((IDATEF(2_JPIM)==6_JPIM).OR.(IDATEF(2_JPIM)==9_JPIM)) THEN
+        RMULT(JVEC)=RCO(JZON)*1.05_JPRB
+      ELSE IF ((IDATEF(2_JPIM)==7_JPIM).OR.(IDATEF(2_JPIM)==8_JPIM)) THEN
+        RMULT(JVEC)=RCO(JZON)*1.1_JPRB
+      ELSE
+        RMULT(JVEC)=RCO(JZON)
+      ENDIF
+    ENDDO
+  ENDDO
+  DEALLOCATE(RCO)
+ELSE
+  RMULT=1_JPRB
+ENDIF
+
+
+!$OMP PARALLEL DO
+! ----- Store one "perturbation" data (in ZOUT)
+DO JPER=1_JPIM,NBPERT
+  DO JVEC=1_JPIM, NBVECT
+    RCOEFTMP=RMULT(JVEC)*ZMUL(JPER,JVEC)
+    POUT(:,JPER)=POUT(:,JPER)+RCOEFTMP*PPER(:,JVEC)
+    ZOUT(:,:,:,JPER)=ZOUT(:,:,:,JPER)+RCOEFTMP*ZPER(:,:,:,JVEC)
+  END DO
+! ----- Write a "perturbation" data
+  CALL ASSEMBLE_WRITE(JPER)
+END DO
+!$OMP END PARALLEL DO
+
 DEALLOCATE(ZMUL)
-IF (LGSPERT) DEALLOCATE(HAZ)
-DEALLOCATE(IINLOPA)
-DEALLOCATE(IINOZPA)
-DEALLOCATE(ZZSINLA)
-DEALLOCATE(ZZVALH)
-DEALLOCATE(ZZVBH)
+DEALLOCATE(RMULT)
+DEALLOCATE(ZPER)
+DEALLOCATE(PPER)
+
+DEALLOCATE(ZOUT)
+DEALLOCATE(POUT)
+CALL FACTUM(CADRE1) ! CADRE1 is not necessary anymore
 !
 WRITE(NULOUT,'('' [COMBI_OPTI] FIN / END '')')
 !
+IF (LHOOK) CALL DR_HOOK('COMBI_OPTI',1_JPIM,ZHOOK_HANDLE)
+!
+CONTAINS
+
+  SUBROUTINE ASSEMBLE_SV(KVEC)
+
+    USE FA_MOD, ONLY : FA_COM, NEW_FA, FREE_FA
+    USE LFIMOD, ONLY : NEW_LFI, FREE_LFI
+
+    INTEGER,INTENT(IN) :: KVEC
+    INTEGER :: INBARI,IREP,JPER,JVAR,JLEV,ITHREAD,IERR,IDATEF2(11_JPIM)
+    CHARACTER :: CNAME*20,CVEC*3,CFI*16
+    TYPE (FA_COM), POINTER             :: YLFA
+
+    ITHREAD=2_JPIM*KVEC+NULBAS
+    ALLOCATE (YLFA)
+    ALLOCATE (YLFA%LFI)
+    CALL NEW_LFI (YLFA%LFI, IERR)
+    CALL NEW_FA (YLFA, IERR, KPNXFA=1, KPNXCA=1)
+    YLFA%LOPENMP = .FALSE.
+    !
+    ! ----- Set the "vector" logical units and file names and open them
+    !
+    WRITE(CVEC,FMT='(I3.3)') KVEC
+    CNAME='SVARPE'//TRIM(ADJUSTL(CVEC))//'+'//TRIM(ADJUSTL(CECH))
+    CALL FAITOU_MT(YLFA,IERR,ITHREAD,LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0_JPIM,1_JPIM,INBARI,CADRE2)
+    CALL FADIES_MT(YLFA,IERR,ITHREAD,IDATEF2)
+    IF (SUM(IDATEF)/=SUM(IDATEF2)) CALL ABOR1(' [COMBI_OPTI] DATES ARE DIFFERENT. ABORT.')
+    IF (LVERB) THEN
+      WRITE(NULOUT,'('' [COMBI_OPTI] Open '',A,'' as LUN '',I3)') &
+        &          TRIM(ADJUSTL(CNAME)), ITHREAD
+      WRITE(NULOUT,'('' [COMBI_OPTI] Content of '',A)') TRIM(ADJUSTL(CNAME))
+      CALL LFILAF_MT(YLFA%LFI,IERR,ITHREAD,.TRUE.)
+    ENDIF
+    !
+    ! ----- Evaluation et comparaison des cadres (CADRE1 et CADRE2) avec tolerance ZEPS
+    !
+    IF (KVEC==1_JPIM) THEN
+      ALLOCATE(IINLOPA(IIMAXGL))
+      ALLOCATE(IINOZPA(IIMAXGL))
+      ALLOCATE(ZZSINLA(IIMAXGL))
+      ALLOCATE(ZZVALH(0_JPIM:IIMAXLEV))
+      ALLOCATE(ZZVBH(0_JPIM:IIMAXLEV))
+      CALL FACIES_MT(YLFA,CADRE2,IITYPTR,ZZSLAPO,ZZCLOPO,ZZSLOPO,ZZCODIL,&
+        & IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,IINIVER,ZZREF,&
+        & ZZVALH,ZZVBH,LLLGARD)
+      IF (KSMAX/=IITRONC) THEN
+        CALL ABOR1(' [COMBI_OPTI] : DIFFERENT TRUNCATION IN NAMELIST AND FILE !')
+      ENDIF
+
+      ! variables for CHIEN
+      KQUAD=1_JPIM ! 
+      LDFICP=.FALSE. ! parametre change dans chien
+      KULOUT=6_JPIM ! valeur par defaut en general
+      KINF=0_JPIM ! cle pour le type de test
+      KHTYP=2_JPIM ! grille reguliere du CEP
+      ZEPS=EPSILON(1.0_JPRB)*10000.0_JPRB
+      PLOCEN = SIGN(1.0_JPRB,ZZSLOPO)*ACOS(ZZCLOPO)
+      KDGSA=1_JPIM
+      KDGEN=IINLATI
+
+      CALL CHIEN(CADRE1,IITYPTR,ZZSLAPO,PLOCEN,&
+      &           ZZCODIL,IITRONC,IINLATI,IINXLON,IINLOPA,IINOZPA,ZZSINLA,&
+      &           KHTYP,IINIVER,ZZREF,ZZVALH,ZZVBH,KQUAD,KINF,&
+      &           KDGSA,KDGEN,ZEPS,LDFICP,KULOUT)
+      DEALLOCATE(IINLOPA)
+      DEALLOCATE(IINOZPA)
+      DEALLOCATE(ZZSINLA)
+      DEALLOCATE(ZZVALH)
+      DEALLOCATE(ZZVBH)
+    ENDIF
+    !
+    CALL FACILE_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),PPER(:,KVEC),LSPEC)
+    DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)  ! ----- Loop on the levels
+      DO JVAR=2_JPIM,NVAR  ! ----- Loop on the parameters (variables)
+        !
+        ! ----- Read a single article of the "vector" data
+        IF (LVERB)THEN
+          ! ----- Set article name (parameter*level_number)
+          CFI=CPREF(JLEV)//TRIM(ADJUSTL(CVAR(JVAR)))
+          WRITE(NULOUT,'('' [COMBI_OPTI] vector '',I3,'': process '',A)') KVEC,TRIM(ADJUSTL(CFI))
+          CALL LFINFO_MT(YLFA%LFI,IERR,ITHREAD,CFI,IPER,IPOS)
+          WRITE(NULOUT,'('' [COMBI_OPTI] Pert article size = '',I8)') IPER
+          DO JPER=1_JPIM,NBPERT
+            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,'' modified with '',&
+              &   E21.14,'' * vector '',I3,''.'')') JPER,(RMULT(KVEC)*ZMUL(JPER,KVEC)),KVEC
+          ENDDO
+        ENDIF
+        CALL FACILE_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC)
+      END DO  ! ----- Close loops on levels...
+    END DO  !...& parameters
+    !
+    ! ----- Close the "vector" units
+    CALL FAIRME_MT(YLFA,IERR,ITHREAD,'UNKNOWN')
+
+    CALL FREE_LFI (YLFA%LFI, IERR)
+    CALL FREE_FA (YLFA, IERR)
+    DEALLOCATE (YLFA%LFI)
+    DEALLOCATE (YLFA)
+
+  END SUBROUTINE ASSEMBLE_SV
+
+  SUBROUTINE ASSEMBLE_WRITE(KPER)
+
+    USE FA_MOD, ONLY : FA_COM, NEW_FA, FREE_FA
+    USE LFIMOD, ONLY : NEW_LFI, FREE_LFI
+
+    INTEGER,INTENT(IN) :: KPER
+    INTEGER :: INBARI,IDATEF2(11_JPIM),JVAR,JLEV,IERR,ITHREAD
+    CHARACTER :: CNAME*20, CPER*3
+    TYPE (FA_COM), POINTER             :: YLFA
+
+    WRITE(CPER,FMT='(I3.3)') KPER
+    CNAME='ICLR_'//TRIM(ADJUSTL(CPER))
+    IF (LVERB) THEN
+      WRITE(NULOUT,'('' [COMBI_OPTI] Open output pert file: name = &
+        &'',A,'' / lun = '',I3,''.'')') TRIM(ADJUSTL(CNAME)), ITHREAD
+    ENDIF
+
+    ITHREAD=2_JPIM*KPER+NULBAS
+    ALLOCATE (YLFA)
+    ALLOCATE (YLFA%LFI)
+    CALL NEW_LFI (YLFA%LFI, IERR)
+    CALL NEW_FA (YLFA, IERR, KPNXFA=NBPERT, KPNXCA=1)
+    YLFA%LOPENMP = .FALSE.
+
+    CALL FAITOU_MT(YLFA,IERR,ITHREAD,LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,INBARI,CADRE1)
+    CALL FADIES_MT(YLFA,IERR,ITHREAD,IDATEF2)
+    IF (SUM(IDATEF)/=SUM(IDATEF2)) CALL ABOR1(' [COMBI_OPTI] DATES ARE DIFFERENT. ABORT.')
+
+    IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] part of ZOUT '',F36.32)') ZOUT(1000:1010,5,22,KPER)
+
+    CALL FAIENC_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),POUT(:,KPER),LSPEC)
+    DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)  ! ----- Loop on the levels
+      DO JVAR=2_JPIM,NVAR  ! ----- Loop on the parameters (variables)
+        IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] FAIENC on pert '',I2)') KPER
+        CALL FAIENC_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,KPER),LSPEC)
+      ENDDO  ! ----- Close loops on levels...
+    END DO  !...& parameters
+    IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] FAIRME on pert '',I2)') KPER
+    CALL FAIRME_MT(YLFA,IERR,ITHREAD,'UNKNOWN')
+
+    CALL FREE_LFI (YLFA%LFI, IERR)
+    CALL FREE_FA (YLFA, IERR)
+    DEALLOCATE (YLFA%LFI)
+    DEALLOCATE (YLFA)
+
+  END SUBROUTINE ASSEMBLE_WRITE
 END
