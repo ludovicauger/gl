@@ -65,12 +65,13 @@ SUBROUTINE STEPO(CDCONF)
 !   K. Yessad (Dec 2011): various contributions.
 !   R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !   R. El Khatib 17-07-2012 Fullpos move away
+!   Y. Seity 13-02-2014 apply spectral relaxation only at corrector step
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER,NSITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMCT0   , ONLY : NCONF, NPROC, NSTART, NSTOP, LR2D, LOPDIS, &
@@ -356,7 +357,7 @@ IF (CDCONF(9:9) /= '0') THEN
     IF (LR2D) THEN
       CALL ABOR1('STEPO : ESPC2M DOES NOT EXIST')
     ELSE
-      LLESPCL=LESPCPL.AND.MOD(NSTEP,NEFRSPCPL)==0
+      LLESPCL=LESPCPL.AND.MOD(NSTEP,NEFRSPCPL)==0.AND.NCURRENT_ITER==NSITER
       IF (LLESPCL) THEN
         ISPEC2=NSPEC2
         ISPEC2V=MAX(NSPEC2V,NSPEC2VF)

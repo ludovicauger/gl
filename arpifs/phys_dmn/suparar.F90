@@ -48,6 +48,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
 !     Janv. 2013: Y. Bouteloup add initialization of tuning variables for MF scheme
 !     2013-11, J. Masek: Correct inclusion of ACRANEB/ACRANEB2 when LMSE.
+!     Fev. 2014: Y. Seity, add xcriauti anc xcriautc setup
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -67,7 +68,8 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,&
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA,&
- &          CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF
+ &          CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF,&
+ &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI
 
 USE YOMPHY    ,ONLY : LRAY     ,LRAYFM   ,LRAYFM15
 USE YOMDIMF   ,ONLY : NUNDEFLD
@@ -107,6 +109,12 @@ IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 ! for microphysics
 !default for time splitting in  microphysics
 CSEDIM='STAT'
+!autoconversions threshold
+RCRIAUTI=0.2E-4
+RT0CRIAUTI=(LOG10(RCRIAUTI)+3.5)/0.06
+RCRIAUTC=0.5E-3
+LCRIAUTI=.FALSE.
+
 
 IF (YH%LACTIVE) THEN
   NRR=7
@@ -123,11 +131,7 @@ LOSUBG_COND=.FALSE.
 VSIGQSAT=0._JPRB
 LOSIGMAS=.FALSE.
 LOSEDIC=.FALSE.
-IF (LRAY) THEN
-  NSWB_MNH=1
-ELSE
-  NSWB_MNH=6
-ENDIF
+NSWB_MNH=6
 NPRINTFR=3600*36
 ! for squall line academic case
 LSQUALL=.FALSE.
@@ -341,8 +345,11 @@ WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
  & '' NRRL = '',I3,'' NRRI = '',I3)')&
  & NRR, NRRL, NRRI
 WRITE(UNIT=KULOUT,FMT='( &
- & '' CMICRO  = '',A4,'' CSEDIM = '',A4)')&
- & CMICRO,CSEDIM
+ & '' CMICRO  = '',A4,'' CSEDIM = '',A4,'' LCRIAUTI = '',L5)')&
+ & CMICRO,CSEDIM,LCRIAUTI
+WRITE(UNIT=KULOUT,FMT='( &
+ & '' RCRIAUTI  = '',E13.6,'' RT0CRIAUTI  = '',E13.6,'' RCRIAUTC = '',E13.6)')&
+ & RCRIAUTI,RT0CRIAUTI,RCRIAUTC
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
  & '' CMF_CLOUD  = '',A4)')&
  & CMF_UPDRAFT,CMF_CLOUD
