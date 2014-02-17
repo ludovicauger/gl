@@ -125,9 +125,9 @@ LOGICAL :: LAROBU_ENABLE
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
 !* Subgrid precipitation scheme
-CHARACTER (LEN=4) :: CSUBG_AUCV ! type of autoconversion schme
+CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
 CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
-CHARACTER(LEN=80) :: CSUBG_PR_PDF ! PDF chosen
+CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

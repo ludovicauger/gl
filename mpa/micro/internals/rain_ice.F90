@@ -7,8 +7,8 @@
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR,                       &
-                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF         )
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF,        &
+                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
@@ -240,14 +240,14 @@ REAL, DIMENSION(:,:), INTENT(INOUT)     :: PINPRS! Snow instant precip
 REAL, DIMENSION(:,:), INTENT(INOUT)     :: PINPRG! Graupel instant precip
 REAL, DIMENSION(:,:), INTENT(IN)        :: PSEA ! Sea Mask
 REAL, DIMENSION(:,:), INTENT(IN)        :: PTOWN! Fraction that is town
+CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
+CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
+CHARACTER*80, INTENT(IN) :: HSUBG_PR_PDF ! pdf for subgrid precipitation
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHT    ! Hail m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
-CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
-CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
-CHARACTER*80, INTENT(IN) :: HSUBG_PR_PDF ! pdf for subgrid precipitation
 !
 !*       0.2   Declarations of local variables :
 !
@@ -340,6 +340,7 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZZW,      & ! Work array
                   ZZW2,     & ! Work array
                   ZZW3,     & ! Work array
+                  ZZW4,     & ! Work array
                   ZLSFACT,  & ! L_s/(Pi_ref*C_ph)
                   ZLVFACT,  & ! L_v/(Pi_ref*C_ph)
                   ZUSW,     & ! Undersaturation over water
@@ -509,6 +510,7 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZZW(IMICRO))
   ALLOCATE(ZZW2(IMICRO))
   ALLOCATE(ZZW3(IMICRO))
+  ALLOCATE(ZZW4(IMICRO))
   ALLOCATE(ZLSFACT(IMICRO))
   ALLOCATE(ZLVFACT(IMICRO))
     ZZW(:)  = ZEXNREF(:)*( XCPD+XCPV*ZRVT(:)+XCL*(ZRCT(:)+ZRRT(:)) &
@@ -626,6 +628,12 @@ IF( IMICRO >= 0 ) THEN
                      &(4.*ZSIGMA_RC(:))
         ZHLC_LRC(:) = MAX(0., ZRCT(:)-ZHLC_HRC(:))
         ZRF(:)      = ZHLC_HCF(:)
+      ELSEWHERE ( ZRCT(:)>XRTMIN(2) .AND. ZCF(:)>0. )
+        ZHLC_LCF(:) = 0.0
+        ZHLC_LCF(:) = ZCF(:)
+        ZHLC_HRC(:) = 0.0
+        ZHLC_LRC(:) = ZRCT(:)
+        ZRF(:)      = 0.
       ELSEWHERE
         ZHLC_HCF(:) = 0.0
         ZHLC_LCF(:) = 0.0
@@ -855,6 +863,7 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZZW)
   DEALLOCATE(ZZW2)
   DEALLOCATE(ZZW3)
+  DEALLOCATE(ZZW4)
   DEALLOCATE(ZEXNREF)
   DEALLOCATE(ZPRES)
   DEALLOCATE(ZRHODREF)
@@ -2285,20 +2294,6 @@ IMPLICIT NONE
         ZRRS(:) = ZRRS(:) + ZZW(:)
       END WHERE
 
-    ELSEIF (HSUBG_RC_RR_ACCR=='CLFR') THEN
-      !Cloud water is concentrated over its fraction
-      !Rain is diluted over the grid box
-      !Accretion is computed only inside the cloud
-      WHERE( ZRCT(:)>XRTMIN(2) .AND. ZRRT(:)>XRTMIN(3) .AND. ZRCS(:)>0.0 &
-            .AND. ZCF(:)>0 )
-        ZZW(:) = MIN( ZRCS(:), XFCACCR * (ZRCT(:) / ZCF(:))      &
-               * ZLBDAR(:)**XEXCACCR &
-               * ZRHODREF(:)**(-XCEXVT) &
-               * ZCF(:) )
-        ZRCS(:) = ZRCS(:) - ZZW(:)
-        ZRRS(:) = ZRRS(:) + ZZW(:)
-      END WHERE
-
     ELSEIF (HSUBG_RC_RR_ACCR=='PRFR') THEN
       !Cloud water is concentrated over its fraction with possibly to parts with high and low content as set for autoconversion
       !Rain is concnetrated over its fraction
@@ -2366,8 +2361,10 @@ IMPLICIT NONE
       !With PRFR, rain is concentrated in its fraction
       !Use temperature and humidity in clear sky part like Bechtold et al. (1993)
       IF (HSUBG_RR_EVAP=='CLFR') THEN
+        ZZW4(:)=1. !Precipitation fraction
         ZZW3(:)=ZLBDAR(:)
       ELSE
+        ZZW4(:)=ZRF(:) !Precipitation fraction
         ZZW3(:)=ZLBDAR_RF(:)
       ENDIF
 
@@ -2377,7 +2374,7 @@ IMPLICIT NONE
       !et plusieurs versions (comme actuellement, en ciel clair, en ciel nuageux) de ZKA, ZDV, ZCJ dans rain_ice
       !On utiliserait la bonne version suivant l'option NONE, CLFR... dans l'évaporation et ailleurs
 
-      WHERE(  (ZRRT(:)>XRTMIN(3)) .AND. ( ZRF(:) > ZCF(:) ) )
+      WHERE(  (ZRRT(:)>XRTMIN(3)) .AND. ( ZZW4(:) > ZCF(:) ) )
         ! outside the cloud (environment) the use of T^u (unsaturated) instead of T
         ! Bechtold et al. 1993
         !
@@ -2396,7 +2393,7 @@ IMPLICIT NONE
         ZZW(:) = MAX( 0.0,ZUSW(:) )/(ZRHODREF(:)*ZZW(:))  *      &
                ( X0EVAR*ZZW3(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZZW3(:)**XEX1EVAR )
         !
-        ZZW(:) = MIN( ZRRS(:),  ZZW(:) *( ZRF(:) - ZCF(:) ) )
+        ZZW(:) = MIN( ZRRS(:),  ZZW(:) *( ZZW4(:) - ZCF(:) ) )
         !
         ZRRS(:) = ZRRS(:) - ZZW(:)
         ZRVS(:) = ZRVS(:) + ZZW(:)
