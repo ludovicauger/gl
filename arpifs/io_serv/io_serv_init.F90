@@ -89,8 +89,14 @@ YDIOS%NPROC_WR = 1
 ! Grok NPROC from fort.4
 
 ! Open fort.4
+#if defined(_CRAYFTN)
+! compiler bug workaround
+OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+     & STATUS = 'UNKNOWN', IOSTAT = IOST)
+#else
 OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
      & STATUS = 'OLD', IOSTAT = IOST)
+#endif
 IF (IOST /= 0) CALL ABOR1 ("IO_SERV_INIT: CANNOT OPEN NAMELIST")
 
 ! Goto nampar0 and skip namelist header '&NAMPAR0'; we are

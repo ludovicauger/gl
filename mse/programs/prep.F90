@@ -76,13 +76,16 @@ USE MODI_FLAG_UPDATE
 USE MODN_IO_OFFLINE
 !------------------------------------------------------------------------------
 !
+#if defined (AIX64)
+USE OMP_LIB
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef AIX64
+#if !defined (AIX64)
 INCLUDE 'omp_lib.h'
 #endif
 !

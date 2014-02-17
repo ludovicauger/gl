@@ -61,6 +61,19 @@ typedef double real64;
 #define fort_TRUE 1
 #define fort_FALSE 0
 
+#elif defined (_CRAYC)
+
+typedef int integer32;
+typedef long long int integer64;
+typedef int logical;
+typedef long long int character_len;
+typedef char character;
+typedef double real64;
+
+#define istrue(L) (L)
+#define fort_TRUE 1
+#define fort_FALSE 0
+
 #else
 
 #error "Unknown architecture" 

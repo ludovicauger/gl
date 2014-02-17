@@ -222,23 +222,23 @@ do jpool=1,nmypools
               endif
             endif
             pred_scanpos=x(jr, ii_scanpos)
-            reshaped_values(j_time, x(jr, ii_scanpos))%obsvalue = x(jr, ii_obsvalue)
-            reshaped_values(j_time, x(jr, ii_scanpos))%lat = x(jr, ii_lat)
-            reshaped_values(j_time, x(jr, ii_scanpos))%lon = x(jr, ii_lon)
-            reshaped_values(j_time, x(jr, ii_scanpos))%azimuth = x(jr, ii_azimuth)
-            reshaped_values(j_time, x(jr, ii_scanpos))%zenith = x(jr, ii_zenith)
-            reshaped_values(j_time, x(jr, ii_scanpos))%scanpos = x(jr, ii_scanpos)
-            reshaped_values(j_time, x(jr, ii_scanpos))%time = int(x(jr, ii_time))
-            reshaped_values(j_time, x(jr, ii_scanpos))%channel_qc = int(x(jr, ii_channel_qc))
-            if (reshaped_values(j_time, x(jr, ii_scanpos))%done) then
-            jf=index_row(j_time, x(jr, ii_scanpos))
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%obsvalue = x(jr, ii_obsvalue)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%lat = x(jr, ii_lat)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%lon = x(jr, ii_lon)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%azimuth = x(jr, ii_azimuth)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%zenith = x(jr, ii_zenith)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%scanpos = x(jr, ii_scanpos)
+            reshaped_values(j_time, int(x(jr, ii_scanpos)))%time = int(x(jr, ii_time))
+            reshaped_values(j_time,int( x(jr, ii_scanpos)))%channel_qc = int(x(jr, ii_channel_qc))
+            if (reshaped_values(j_time, int(x(jr, ii_scanpos)))%done) then
+            jf=index_row(j_time, int(x(jr, ii_scanpos)))
             write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, &
               & x(jr,ii_date), x(jr, ii_time), x(jr,11), &
             jf, x(jf, ii_scanpos), x(jf,ii_date), x(jf, ii_time), x(jf, 11), & 
             tdiff, ref_tdiff, pred_date, pred_time
           endif
-          reshaped_values(j_time, x(jr, ii_scanpos))%done = .true.
-          index_row(j_time, x(jr, ii_scanpos)) = jr
+          reshaped_values(j_time, int(x(jr, ii_scanpos)))%done = .true.
+          index_row(j_time, int(x(jr, ii_scanpos))) = jr
         enddo
 
         call add_averaged_values(h, mask, reshaped_values, index_row, averaging_method(ichannel), &

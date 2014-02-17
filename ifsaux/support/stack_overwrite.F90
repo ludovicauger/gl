@@ -32,12 +32,14 @@ module stack_overwrite
   include "mpif.h"
   INTEGER(KIND=JPIM) zstk(N)
   INTEGER(KIND=JPIM) ii,zoff,nnn
+  integer*8 ztmp
   nt=omp_get_thread_num()
   mt=omp_get_max_threads()
   zstk(1:NN)=9999
   if(nt>0) then
-    stack_owrite_beg(nt)=loc(zstk(1))
-    zoff=(stack_owrite_beg(nt)-loc(zstk(1)))/4
+    ztmp=loc(zstk(1))
+    stack_owrite_beg(nt)=ztmp
+    zoff=(stack_owrite_beg(nt)-ztmp)/4
 !   write(0,*) "STACK_OWRITE_SET: nt,stack_owrite_beg,loc(zstk(1)),zoff=",nt,stack_owrite_beg(nt),loc(zstk(1)),zoff
 !   do ii=1,2
 !     if(zstk(zoff+ii).ne.9999) then
@@ -61,9 +63,11 @@ module stack_overwrite
   parameter(N=25*1000*1000)
   parameter(NN=5*1000*1000)
   INTEGER(KIND=JPIM) zstk(N)
+  integer*8 ztmp
   nt=omp_get_thread_num()
   if(nt>0) then
-    zoff=(stack_owrite_beg(nt)-loc(zstk(1)))/4
+    ztmp=loc(zstk(1))
+    zoff=(stack_owrite_beg(nt)-ztmp)/4
 !   write(0,*) "STACK_OWRITE_CHK: nt,owrite_beg,loc(zstk(1)),zoff=",nt,stack_owrite_beg(nt),loc(zstk(1)),zoff
 !   write(0,*) "STACK_OWRITE_CHK: nt,1,zstk=",nt,1,zstk(zoff+1)
     do ii=1,NN

@@ -358,7 +358,7 @@ WRITE(UNIT=KULOUT,FMT='(''XALP_PERT = '',F6.3,'' XABUO = '',F6.3,'' XBENTR = '',
 
 WRITE(UNIT=KULOUT,FMT='(''Tuning variables for compute_updraft_rhcj10 :'')')
 WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
-&'' XBETA1 = '',F6.3,'' XR = '',F6.3,'' XLAMBDA = '',L5)') &
+&'' XBETA1 = '',F6.3,'' XR = '',F6.3,'' XLAMBDA = '',F6.3)') &
 &XA1,XB,XC,XBETA1,XR,XLAMBDA
 
 

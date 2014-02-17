@@ -24,7 +24,7 @@ USE JB_CONTROL_VECTORS_BASE_MOD, ONLY: JB_CONTROL_VECTOR, &
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC DOT_PRODUCT, MAXVAL, MINVAL, SUM, JB_CTLVEC_SQNORM, JB_CTLVEC_NORM
+PUBLIC DOT_PRODUCT, MAXVAL, MINVAL, SUM
 
 ! ------------------------------------------------------------------
 
@@ -157,34 +157,6 @@ ELSE
 ENDIF
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:DOT_PRODUCT_JBCV_JBCV_WEIGHT',1,ZHOOK_HANDLE)
 END FUNCTION dot_product_jbcv_jbcv_weight
-
-! ------------------------------------------------------------------
-
-SUBROUTINE jb_ctlvec_sqnorm(ydcv,pnorm)
-TYPE (jb_control_vector), INTENT(IN) :: ydcv
-REAL(KIND=JPRB), INTENT(OUT) :: pnorm
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_SQNORM',0,ZHOOK_HANDLE)
-CALL check(ydcv)
-CALL dot_product_jb_ctlvec(ydcv,ydcv,pnorm,.true.)
-
-IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_SQNORM',1,ZHOOK_HANDLE)
-END SUBROUTINE jb_ctlvec_sqnorm
-
-! ------------------------------------------------------------------
-
-REAL(KIND=JPRB) FUNCTION jb_ctlvec_norm(ydcv)
-TYPE (jb_control_vector), INTENT(IN) :: ydcv
-REAL(KIND=JPRB) :: zz
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_NORM',0,ZHOOK_HANDLE)
-CALL jb_ctlvec_sqnorm(ydcv,zz)
-jb_ctlvec_norm=SQRT(zz)
-
-IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_NORM',1,ZHOOK_HANDLE)
-END FUNCTION jb_ctlvec_norm
 
 ! ------------------------------------------------------------------
 
