@@ -12,7 +12,7 @@ MODULE YOMCLTC
 ! ZGAMMA_HP: parameter of HyperGaussian in LAM correlation model
 !****---------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM
+USE PARKIND1  ,ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
