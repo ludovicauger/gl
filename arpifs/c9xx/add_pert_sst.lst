@@ -1,0 +1,301 @@
+Page 1           Source Listing                  ADD_PERT_SST
+2014-02-05 14:00                                 /tmp/ifortrMngtt.i90
+
+      1 # 1 "add_pert_sst.F90"
+      2 SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
+      3 !
+      4 !  ***ADD_PERT_SST***
+      5 !
+      6 !     PURPOSE.
+      7 !     --------
+      8 !     Generate an explicit random perturbation consistent with statistics
+      9 !     and add it to the SST field
+     10 !
+     11 !     METHOD.
+     12 !     -------
+     13 !     Use correlation model from GEN_CORR_PERT
+     14 !
+     15 !     EXTERNALS.
+     16 !     ----------
+     17 !     SETRAN  GEN_CORR_PERT
+     18 !
+     19 !     AUTHORS.
+     20 !     --------
+     21 !     Y. MICHEL   CNRM-GAME   June 2012   (ARPEGE/IFS version)
+     22 !
+     23 !     MODIFICATIONS.
+     24 !     --------------
+     25 !     Y. MICHEL   Use given estimation of sigma_a -> with upper threshold
+     26 !
+     27 !-------------------------------------------------------------------------------
+     28 
+     29   USE PARKIND1  ,ONLY : JPIM     ,JPRB
+     30   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+     31   USE YOMLUN   , ONLY : NULOUT
+     32   USE YOMCLTC  , ONLY : ZSIGMA_A_SST, ZSIGMA_A_SST_TH, ZLENGTH_SCALE_SST, NSEEDSST, ZINFL_PERT_SST
+     33   USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+     34 
+     35   USE RANDOM_NUMBERS_MIX
+     36   
+     37   IMPLICIT NONE
+     38 
+     39 ! ARGUMENTS
+     40   REAL(KIND=JPRB),    INTENT(INOUT) :: PSST(:)          ! ARRAY TO BE PERTURBED
+     41   REAL(KIND=JPRB),    INTENT(INOUT) :: PERRSST(:)       ! SIGMAA OF ARRAY TO BE PERTURBED
+     42   INTEGER(KIND=JPIM), INTENT(IN)    :: KTOGOS           ! DIMENSIONS
+     43   INTEGER(KIND=JPIM), INTENT(IN)    :: KF               ! SST or lake
+     44 
+     45 ! VARIABLES
+     46   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+     47   TYPE(randomNumberStream), ALLOCATABLE :: YL_RanNumStream(:)
+     48   REAL(KIND=JPRB), PARAMETER :: ZSEUIL=350.0_JPRB       ! THRESHOLD TO DEFINE MASK
+     49   REAL(KIND=JPRB), ALLOCATABLE :: ZGRIDL(:,:,:)
+     50   
+     51 !-------------------------------------------------------------------------------
+     52 # 1 ".D[39]/gen_corr_pert.intfb.h" 1 
+     53 INTERFACE
+     54 SUBROUTINE GEN_CORR_PERT(PGRIDL,P_LENGTH_SCALE,CDTYPE,YDSTREAM,PSPEC,LD_USE_REDUCED_RESOL)
+     55 USE PARKIND1 , ONLY : JPIM, JPRB
+     56 USE RANDOM_NUMBERS_MIX
+     57 REAL(KIND=JPRB), INTENT(OUT) :: PGRIDL(:,:,:)
+
+Page 2           Source Listing                  ADD_PERT_SST
+2014-02-05 14:00                                 .D[39]/gen_corr_pert.intfb.h
+
+     58 REAL(KIND=JPRB), INTENT(IN) :: P_LENGTH_SCALE
+     59 CHARACTER(LEN=*), INTENT(IN) :: CDTYPE
+     60 TYPE(randomNumberStream), OPTIONAL, INTENT(INOUT) :: YDSTREAM
+     61 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSPEC(:,:)
+     62 LOGICAL, OPTIONAL, INTENT(IN) :: LD_USE_REDUCED_RESOL
+     63 END SUBROUTINE GEN_CORR_PERT
+     64 END INTERFACE
+     65 # 52 "add_pert_sst.F90" 2 
+     66 # 1 ".D[39]/setran.intfb.h" 1 
+     67 INTERFACE
+     68 subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
+     69 USE PARKIND1 ,ONLY : JPIM ,JPRB
+     70 USE RANDOM_NUMBERS_MIX
+     71 INTEGER(KIND=JPIM),INTENT(IN) :: KCONSEED
+     72 TYPE(randomNumberStream), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
+     73 INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
+     74 end subroutine setran
+     75 END INTERFACE
+     76 # 53 "add_pert_sst.F90" 2 
+     77 !-------------------------------------------------------------------------------
+     78   IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',0,ZHOOK_HANDLE)
+     79 
+     80 !-------------------------------------------------------------------------------
+     81 !     1. INITIALIZE
+     82 !        -------------
+     83  
+     84   WRITE(NULOUT,*) ' ADD_PERT_SST -> KTOGOS=',KTOGOS,&
+     85        & ' SIZE PSST ', SIZE(PSST,1)
+     86   WRITE(NULOUT,*) ' NGPTOT=',NGPTOT,' NGPTOTG=',NGPTOTG
+     87   ALLOCATE(YL_RanNumStream(1))
+     88 
+     89 !-------------------------------------------------------------------------------
+     90 !     2. CALL GEN_CORR_PERT
+     91 !        -------------
+     92 
+     93   CALL SETRAN(NSEEDSST,YL_RanNumStream(1))
+     94   ALLOCATE(ZGRIDL(KTOGOS,1,1))
+     95   WRITE(NULOUT,*) ' CALLING GEN_CORR_PERT'
+     96   CALL GEN_CORR_PERT(ZGRIDL,ZLENGTH_SCALE_SST,'SCALAR',YDSTREAM=YL_RanNumStream(1))
+     97 
+     98 !-------------------------------------------------------------------------------
+     99 !     3. ADD PERTURBATION TO PSST
+    100 !        -------------
+    101 
+    102   IF (KF==1) THEN
+    103      WHERE(PERRSST>ZSEUIL) PERRSST=0.
+    104      WHERE(PERRSST<0.) PERRSST=0.
+    105 ! UPPER THRESHOLD FOR SIGMAA
+    106      WHERE(PERRSST>ZSIGMA_A_SST_TH) PERRSST=ZSIGMA_A_SST_TH
+    107      WHERE(PSST(1:KTOGOS)<ZSEUIL) PSST(1:KTOGOS)=PSST(1:KTOGOS)+ &
+    108           & ZINFL_PERT_SST*PERRSST(1:KTOGOS)*ZGRIDL(1:KTOGOS,1,1)
+    109   ELSE
+    110      WHERE(PSST(1:KTOGOS)<ZSEUIL) PSST(1:KTOGOS)=PSST(1:KTOGOS)+ &
+    111           & ZINFL_PERT_SST*ZSIGMA_A_SST*ZGRIDL(1:KTOGOS,1,1)
+    112   ENDIF
+    113   DEALLOCATE(YL_RanNumStream)
+    114   DEALLOCATE(ZGRIDL)
+
+Page 3           Source Listing                  ADD_PERT_SST
+2014-02-05 14:00                                 add_pert_sst.F90
+
+    115 !-------------------------------------------------------------------------------
+    116 
+    117   IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',1,ZHOOK_HANDLE)
+    118 
+    119 END SUBROUTINE ADD_PERT_SST
+
+
+ENTRY POINTS
+
+  Name                     
+                           
+ add_pert_sst_             
+
+
+SYMBOL CROSS REFERENCE
+
+ Name                       Object Declared Type            Bytes Dimen Elements Attributes       References                        
+                                                                                                                                    
+ ADD_PERT_SST               Subr   1                                                                                                
+ DR_HOOK                    Local  29                                   scalar                    29,54,93                          
+ DR_HOOK_DEFAULT            Subr   54                                                             54,93                             
+ JPIM                       Param  28       I(4)            4           scalar                    28,41,42                          
+ JPRB                       Param  28       I(4)            4           scalar                    28,39,40,45,47,48                 
+ KF                         Dummy  1        I(4)            4           scalar   ARG,IN           78                                
+ KTOGOS                     Dummy  1        I(4)            4           scalar   ARG,IN           60,70,83,84,86,87                 
+ LHOOK                      Local  29       L(4)            4           scalar                    29,54,93                          
+ NGPTOT                     Local  32       I(4)            4           scalar                    32,62                             
+ NGPTOTG                    Local  32       I(4)            4           scalar                    32,62                             
+ NSEEDSST                   Local  31       I(4)            4           scalar                    31,69                             
+ NULOUT                     Local  30       I(4)            4           scalar                    30,60,62,71                       
+ PARKIND1                   Module 28                                                             28                                
+ PERRSST                    Dummy  1        R(8)            8     1     1        ARG,INOUT        79,80,82,84                       
+ PSST                       Dummy  1        R(8)            8     1     1        ARG,INOUT        61,83,86                          
+ RANDOMNUMBERSTREAM         Type   46                                   scalar                    46                                
+ RANDOM_NUMBERS_MIX         Module 34                                                             34                                
+ SIZE                       Func   61                                   scalar                    61                                
+ YL_RANNUMSTREAM            Local  46       RECORD          2448  1     1        ALC              63,69,72,89                       
+ YOMCLTC                    Module 31                                                             31                                
+ YOMGEM                     Module 32                                                             32                                
+ YOMHOOK                    Module 29                                                             29                                
+ YOMLUN                     Module 30                                                             30                                
+ ZGRIDL                     Local  48       R(8)            8     3     1        ALC              70,72,84,87,90                    
+ ZHOOK_HANDLE               Local  45       R(8)            8           scalar                    54,93                             
+ ZINFL_PERT_SST             Local  31       R(8)            8           scalar                    31,84,87                          
+ ZLENGTH_SCALE_SST          Local  31       R(8)            8           scalar                    31,72                             
+ ZSEUIL                     Param  47       R(8)            8           scalar                    79,83,86                          
+ ZSIGMA_A_SST               Local  31       R(8)            8           scalar                    31,87                             
+ ZSIGMA_A_SST_TH            Local  31       R(8)            8           scalar                    31,82                             
+
+Page 4           Source Listing                  ADD_PERT_SST
+2014-02-05 14:00 Subprograms/Common Blocks       add_pert_sst.F90
+
+
+
+SUBPROGRAMS/COMMON BLOCKS
+
+ Name                       Object Declared Type            Bytes Dimen Elements Attributes       References                        
+                                                                                                                                    
+ ADD_PERT_SST               Subr   1                                                                                                
+ GEN_CORR_PERT              Subr   2                                                              72                                
+ SETRAN                     Subr   2                                                              69                                
+
+COMPILER OPTIONS BEING USED
+
+       -align noall                          -align nonone
+       -align nocommons                      -align nodcommons
+       -align noqcommons                     -align nozcommons
+       -align records                        -align nosequence
+       -align norec1byte                     -align norec2byte
+       -align norec4byte                     -align norec8byte
+       -align norec16byte                    -align norec32byte
+       -align norec64byte                    -align noarray8byte
+       -align noarray16byte                  -align noarray32byte
+       -align array64byte                    -align noarray128byte
+       -align noarray256byte                 -altparam
+       -assume accuracy_sensitive            -assume nobscc
+       -assume nobuffered_io                 -assume byterecl
+       -assume cc_omp                        -assume nocstring
+       -assume nodummy_aliases               -assume nofpe_summary
+       -assume noieee_fpe_flags              -assume nominus0
+       -assume noold_boz                     -assume old_complex_align
+       -assume old_unit_star                 -assume old_ldout_format
+       -assume noold_logical_ldio            -assume old_maxminloc
+       -assume old_xor                       -assume protect_constants
+       -assume noprotect_parens              -assume split_common
+       -assume source_include                -assume nostd_intent_in
+       -assume nostd_mod_proc_name           -assume norealloc_lhs
+       -assume underscore                    -assume no2underscores
+       -auto                            no   -auto_scalar
+  no   -bintext                              -ccdefault default
+       -check noargs                         -check noarg_temp_created
+       -check nobounds                       -check noformat
+       -check nooutput_conversion            -check nooverflow
+       -check nopointers                     -check power
+       -check noshape                        -check nostack
+       -check nounderflow                    -check nouninitialized
+       -coarray-num-procs 0             no   -coarray-config-file
+       -convert big_endian                   -cross_reference
+       -D __INTEL_COMPILER=1310              -D __unix__
+       -D __unix                             -D __linux__
+       -D __linux                            -D __gnu_linux__
+       -D unix                               -D linux
+       -D __ELF__                            -D __x86_64
+       -D __x86_64__                         -D _MT
+       -D __INTEL_COMPILER_BUILD_DATE=20130514       -D __PIC__
+       -D __pic__                            -D _OPENMP=201107
+       -D __INTEL_OFFLOAD                    -D __pentium4
+       -D __pentium4__                       -D __tune_pentium4__
+       -D __SSE2__                           -D __SSE3__
+
+Page 5           Source Listing                  ADD_PERT_SST
+2014-02-05 14:00                                 add_pert_sst.F90
+
+       -D __SSSE3__                          -D __SSE4_1__
+       -D __SSE4_2__                         -D __SSE__
+       -D __MMX__                            -D __AVX__
+       -D LINUX                              -D LITTLE_ENDIAN
+       -D LITTLE                             -D ADDRESS64
+       -D GRIB_API_1                         -D INTEL_BUG_LAIDDIOBSAD
+       -D INTEL_BUG_MPOBSEQ                  -double_size 64
+  no   -d_lines                         no   -Qdyncom
+       -error_limit 30                  no   -f66
+  no   -f77rtl                          no   -fast
+       -fpscomp nofilesfromcmd               -fpscomp nogeneral
+       -fpscomp noioformat                   -fpscomp noldio_spacing
+       -fpscomp nologicals              no   -fpconstant
+       -fpe3                                 -fprm nearest
+  no   -ftz                                  -fp_model noprecise
+       -fp_model nofast                      -fp_model nostrict
+       -fp_model source                      -fp_model nodouble
+       -fp_model noextended                  -fp_model novery_fast
+       -fp_model noexcept                    -fp_model nono_except
+       -heap_arrays 0                        -threadprivate_compat
+       -free                                 -g2
+       -iface nomixed_str_len_arg            -iface nono_mixed_str_len_arg
+  no   -intconstant                          -integer_size 32
+  no   -mixed_str_len_arg               no   -module
+       -names lowercase                 no   -noinclude
+       -offload-build=host                   -openmp
+       -O2                              no   -pad_source
+       -real_size 32                    no   -recursive
+       -reentrancy threaded             no   -sharable_localsaves
+       -vec=simd                             -show noinclude
+       -show map                             -show options
+  no   -syntax_only                     no   -threadcom
+  no   -U                               no   -vms
+       -w noall                              -w nonone
+       -w alignments                         -w noargument_checking
+       -w nodeclarations                     -w general
+       -w noignore_bounds                    -w noignore_loc
+       -w nointerfaces                       -w notruncated_source
+       -w uncalled                           -w uninitialized
+       -w nounused                           -w usage
+
+       -includepath : .D[4]/,.D[9]/,.D[14]/,.D[19]/,.D[24]/,.D[29]/,.D[34]/,.D[39]/,/opt/softs/intel/impi/4.1.1.036/intel64/include/,
+           /usr/lib/gcc/x86_64-redhat-linux/4.4.6/include/,.FOR,./.FOR,.D[1]/.FOR,.D[2]/.FOR,.D[3]/.FOR,.D[4]/.FOR,
+           .D[5]/.FOR,.D[6]/.FOR,.D[7]/.FOR,.D[8]/.FOR,.D[9]/.FOR,.D[10]/.FOR,.D[11]/.FOR,.D[12]/.FOR,.D[13]/.FOR,
+           .D[14]/.FOR,.D[15]/.FOR,.D[16]/.FOR,.D[17]/.FOR,.D[18]/.FOR,.D[19]/.FOR,.D[20]/.FOR,.D[21]/.FOR,.D[22]/.FOR,
+           .D[23]/.FOR,.D[24]/.FOR,.D[25]/.FOR,.D[26]/.FOR,.D[27]/.FOR,.D[28]/.FOR,.D[29]/.FOR,.D[30]/.FOR,.D[31]/.FOR,
+           .D[32]/.FOR,.D[33]/.FOR,.D[34]/.FOR,.D[35]/.FOR,.D[36]/.FOR,.D[37]/.FOR,.D[38]/.FOR,.D[39]/.FOR,.D[40]/.FOR,
+           .D[41]/.FOR,.D[42]/.FOR,.D[43]/.FOR,/opt/softs/intel/impi/4.1.1.036/intel64/include/.FOR,/opt/softs/intel/impi/4.1.1.036/intel64/include/.FOR,
+           /opt/softs/intel/composer_xe_2013.4.183/compiler/include/intel64/.FOR,/opt/softs/intel/composer_xe_2013.4.183/compiler/include/.FOR,
+           /usr/local/include/.FOR,/usr/lib/gcc/x86_64-redhat-linux/4.4.6/include/.FOR,/usr/include/.FOR,/usr/include/.FOR
+       -list filename : add_pert_sst.lst
+       -o    filename : none
+
+COMPILER: Intel(R) Fortran 13.1-2161
+
+Interface blocks checker diagnostic messages 3 : file add_pert_sst.F90
+
+
+Norms checker report :
+
+Norms checker diagnostic messages: file add_pert_sst.F90 
+->   USE RANDOM_NUMBERS_MIX
+(W) NORM(09) : USE without ONLY 

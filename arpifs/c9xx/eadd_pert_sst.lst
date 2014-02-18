@@ -1,0 +1,480 @@
+Page 1           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 /tmp/ifort02euOb.i90
+
+      1 # 1 "eadd_pert_sst.F90"
+      2 SUBROUTINE EADD_PERT_SST(PS,PERRPS,KINJQ,KINIQ,KF)
+      3 !
+      4 !  ***EADD_PERT_SST***
+      5 !
+      6 !     PURPOSE.
+      7 !     --------
+      8 !     Generate an explicit random perturbation consistent with statistics
+      9 !     and add it to the SST field, LELAM case
+     10 !
+     11 !     METHOD.
+     12 !     -------
+     13 !     Use correlation model from non-periodic recursive filters
+     14 !
+     15 !     EXTERNALS.
+     16 !     ----------
+     17 !     SETRAN CALC_RECF_ALPHA APPLY_RECF2D APPLY_HPGAUSS2D
+     18 !
+     19 !     AUTHORS.
+     20 !     --------
+     21 !     Y. MICHEL   CNRM-GAME   June 2012
+     22 
+     23 !     MODIFICATIONS.
+     24 !     --------------
+     25 !     Y. MICHEL   Use setran to initialize random seed
+     26 !     Y. MICHEL   Use given estimation of sigma_a -> with upper threshold
+     27 !     Y. MICHEL   HyperGaussian Correlation model
+     28 !
+     29 !-------------------------------------------------------------------------------
+     30 
+     31   USE PARKIND1  ,ONLY : JPIM     ,JPRB
+     32   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+     33   USE YOMLUN   , ONLY : NULOUT
+     34   USE YEMGEO   , ONLY : EDELX    ,EDELY
+     35   USE YOMCLTC  , ONLY : ZSIGMA_A_SST,ZSIGMA_A_SST_TH,ZLENGTH_SCALE_SST, &
+     36        & ZGAMMA_HP,NSEEDSST, ZINFL_PERT_SST, LLDEBUGPERTSST
+     37   USE RANDOM_NUMBERS_MIX
+     38   
+     39   IMPLICIT NONE
+     40 
+     41 ! ARGUMENTS
+     42   REAL(KIND=JPRB),    INTENT(INOUT) :: PS(:)           ! ARRAY TO BE PERTURBED
+     43   REAL(KIND=JPRB),    INTENT(IN)    :: PERRPS(:)       ! SIGMAA OF ARRAY TO BE PERTURBED
+     44   INTEGER(KIND=JPIM), INTENT(IN)    :: KINJQ, KINIQ    ! DIMENSIONS
+     45   INTEGER(KIND=JPIM), INTENT(IN)    :: KF              ! SST or lake
+     46 
+     47 ! VARIABLES
+     48   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+     49   REAL(KIND=JPRB) :: ZSCALING, ZLENGP
+     50 
+     51   TYPE(randomNumberStream) :: YL_RanNumStream
+     52 
+     53   INTEGER(KIND=JPIM) :: INORDER, IKLEN, JI, JJ, INPASSES, INOCTAVES
+     54   INTEGER(KIND=JPIM) :: IUNITFORT
+     55 
+     56   REAL(KIND=JPRB), PARAMETER :: ZSEUIL=350.0_JPRB          ! THRESHOLD TO DEFINE MASK
+     57   
+
+Page 2           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 eadd_pert_sst.F90
+
+     58   REAL(KIND=JPRB), ALLOCATABLE :: ZPERTGRID(:), ZALPHA(:)
+     59   REAL(KIND=JPRB), ALLOCATABLE :: ZPERTGRID2D(:,:), ZSIGMAA(:,:)
+     60 !-------------------------------------------------------------------------------
+     61 # 1 ".D[3]/calc_recf_alpha.intfb.h" 1 
+     62 INTERFACE
+     63 SUBROUTINE CALC_RECF_ALPHA(PSIGMA,KNORDER,PALPHA)
+     64  USE PARKIND1 ,ONLY : JPIM ,JPRB
+     65  REAL(KIND=JPRB), INTENT(IN) :: PSIGMA
+     66  INTEGER(KIND=JPIM),INTENT(IN) :: KNORDER
+     67  REAL(KIND=JPRB), INTENT(OUT) :: PALPHA(:)
+     68  INTEGER(KIND=JPIM),PARAMETER :: I_N_GRID = 100
+     69 END SUBROUTINE CALC_RECF_ALPHA
+     70 END INTERFACE
+     71 # 61 "eadd_pert_sst.F90" 2 
+     72 # 1 ".D[3]/apply_recf2d.intfb.h" 1 
+     73 INTERFACE
+     74 SUBROUTINE APPLY_RECF2D(PALPHA,PFIELD,KNORDER)
+     75  USE PARKIND1 ,ONLY : JPIM ,JPRB
+     76  REAL(KIND=JPRB), INTENT(IN) :: PALPHA(:)
+     77  REAL(KIND=JPRB), INTENT(INOUT) :: PFIELD(:,:)
+     78  INTEGER(KIND=JPIM) , INTENT(IN) :: KNORDER
+     79 END SUBROUTINE APPLY_RECF2D
+     80 END INTERFACE
+     81 # 62 "eadd_pert_sst.F90" 2 
+     82 # 1 ".D[3]/apply_hpgauss2d.intfb.h" 1 
+     83 INTERFACE
+     84 SUBROUTINE APPLY_HPGAUSS2D(PSIGMA,PGAMMA,PFIELD,KNORDER,KNPASSES,KNOCTAVES)
+     85  USE PARKIND1 ,ONLY : JPIM ,JPRB
+     86  REAL(KIND=JPRB), INTENT(IN) :: PSIGMA
+     87  REAL(KIND=JPRB), INTENT(IN) :: PGAMMA
+     88  REAL(KIND=JPRB), INTENT(INOUT) :: PFIELD(:,:)
+     89  INTEGER(KIND=JPIM) , INTENT(IN) :: KNORDER
+     90  INTEGER(KIND=JPIM) , INTENT(IN) :: KNPASSES
+     91  INTEGER(KIND=JPIM) , INTENT(IN) :: KNOCTAVES
+     92 END SUBROUTINE APPLY_HPGAUSS2D
+     93 END INTERFACE
+     94 # 63 "eadd_pert_sst.F90" 2 
+     95 # 1 ".D[39]/setran.intfb.h" 1 
+     96 INTERFACE
+     97 subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
+     98 USE PARKIND1 ,ONLY : JPIM ,JPRB
+     99 USE RANDOM_NUMBERS_MIX
+    100 INTEGER(KIND=JPIM),INTENT(IN) :: KCONSEED
+    101 TYPE(randomNumberStream), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
+    102 INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
+    103 end subroutine setran
+    104 END INTERFACE
+    105 # 64 "eadd_pert_sst.F90" 2 
+    106 # 1 ".D[29]/abor1.intfb.h" 1 
+    107 INTERFACE
+    108 SUBROUTINE ABOR1(CDTEXT)
+    109 CHARACTER(LEN=*) :: CDTEXT
+    110 END SUBROUTINE ABOR1
+    111 END INTERFACE
+    112 # 65 "eadd_pert_sst.F90" 2 
+    113 !-------------------------------------------------------------------------------
+    114   IF (LHOOK) CALL DR_HOOK('EADD_PERT_SST',0,ZHOOK_HANDLE)
+
+Page 3           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 eadd_pert_sst.F90
+
+    115 
+    116 !-------------------------------------------------------------------------------
+    117 !     1. INITIALIZE
+    118 !        -------------
+    119   WRITE(NULOUT,*)'WELCOME TO EADD_PERT_SST, LELAM CASE'
+    120   IKLEN=KINIQ*KINJQ
+    121 ! FOR COVARIANCE MODELS IF IN TROUBLE MAKE ORDER LOWER & PASSES HIGHER & OCTAVES LOWER
+    122   INORDER=1
+    123   INPASSES=6
+    124   INOCTAVES=2
+    125 ! TEST
+    126 ! IF (KF==1 .AND. LLDEBUGPERTSST) CALL TEST_RECF(INORDER)
+    127 
+    128 ! FOR FORMATTED OUTPUT (debug)
+    129   IF (KF==1) THEN
+    130      IUNITFORT=74
+    131   ENDIF
+    132 
+    133 ! ALLOCATE
+    134   ALLOCATE(ZPERTGRID(IKLEN))
+    135   ALLOCATE(ZALPHA(INORDER))
+    136   ALLOCATE(ZPERTGRID2D(KINIQ,KINJQ))
+    137   ALLOCATE(ZSIGMAA(KINIQ,KINJQ))
+    138   ZALPHA(:)=0.0
+    139 
+    140 ! SIGMAA
+    141   IF (KF==1) THEN
+    142      ZSIGMAA = RESHAPE(PERRPS,(/KINIQ,KINJQ/))
+    143      WHERE(ZSIGMAA>ZSEUIL) ZSIGMAA=0.
+    144      WHERE(ZSIGMAA<0.) ZSIGMAA=0.
+    145 ! UPPER THRESHOLD FOR SIGMAA
+    146      WHERE(ZSIGMAA>ZSIGMA_A_SST_TH) ZSIGMAA=ZSIGMA_A_SST_TH
+    147   ENDIF
+    148  
+    149 !-------------------------------------------------------------------------------
+    150 !     2. GET PERTURBATION
+    151 !        -------------
+    152 ! Get some random numbers
+    153   CALL SETRAN(NSEEDSST,YL_RanNumStream)
+    154   CALL GAUSSIAN_DISTRIBUTION(ZPERTGRID,YL_RanNumStream)
+    155 ! Remove Spatial mean
+    156   ZPERTGRID=ZPERTGRID-SUM(ZPERTGRID)/IKLEN
+    157  
+    158 !-------------------------------------------------------------------------------
+    159 !     3. GET SCALING FACTOR
+    160 !        -------------
+    161   ZPERTGRID2D(:,:)=0.0_JPRB
+    162   ZPERTGRID2D(KINIQ/2,KINJQ/2)=1.0_JPRB
+    163   ZLENGP = ZLENGTH_SCALE_SST/SQRT(EDELX**2.0+EDELY**2.0)
+    164   WRITE(NULOUT,*)"ZLENGP =",ZLENGP
+    165 
+    166 ! apply recursive filters or hypergaussian
+    167   IF (ZGAMMA_HP<=0.0) THEN
+    168      CALL CALC_RECF_ALPHA(ZLENGP/SQRT(REAL(INPASSES,JPRB)),INORDER,ZALPHA)
+    169      DO JI=1,INPASSES
+    170         CALL APPLY_RECF2D(ZALPHA,ZPERTGRID2D,INORDER)
+    171      ENDDO
+
+Page 4           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 eadd_pert_sst.F90
+
+    172   ELSE
+    173      CALL APPLY_HPGAUSS2D(ZLENGP,ZGAMMA_HP,ZPERTGRID2D,INORDER,INPASSES,INOCTAVES)
+    174   ENDIF
+    175 
+    176   IF (ZPERTGRID2D(KINIQ/2,KINJQ/2)>=0.0) THEN
+    177      ZSCALING = SQRT(ZPERTGRID2D(KINIQ/2,KINJQ/2))
+    178      WRITE(NULOUT,*)"ZSCALING =",ZSCALING
+    179 
+    180 ! WRITE SINGLE OBS TEST IN fort.74
+    181      IF (KF==1 .AND. LLDEBUGPERTSST) THEN
+    182         DO JI=1,KINIQ
+    183            WRITE(IUNITFORT,'(F12.4)') (ZPERTGRID2D(JI,JJ)/(ZSCALING**2.0),JJ=1,KINJQ)
+    184         ENDDO
+    185      ENDIF
+    186 
+    187   ELSE
+    188      CALL ABOR1('PROBLEM WITH RECURSIVE FILTERS IN EADD_PERT_SST')
+    189   ENDIF
+    190 
+    191 !-------------------------------------------------------------------------------
+    192 !     4. APPLY COVARIANCE MODEL
+    193 !        -------------
+    194 
+    195   ZPERTGRID2D = RESHAPE(ZPERTGRID,(/KINIQ,KINJQ/))
+    196   IF (LLDEBUGPERTSST) THEN
+    197      WRITE(NULOUT,*)"BEFORE FILTERING MAX ZPERTGRID2D =",MAXVAL(ZPERTGRID2D)
+    198      WRITE(NULOUT,*)" PERT "
+    199      DO JI=1,12
+    200         WRITE(NULOUT,*)(ZPERTGRID2D(JI,JJ),JJ=1,12)
+    201      ENDDO
+    202   ENDIF
+    203 
+    204 !  apply recursive filters or hypergaussian
+    205   IF (ZGAMMA_HP<=0.0) THEN
+    206      CALL CALC_RECF_ALPHA(ZLENGP/SQRT(REAL(INPASSES,JPRB)),INORDER,ZALPHA)
+    207      DO JI=1,INPASSES
+    208         CALL APPLY_RECF2D(ZALPHA,ZPERTGRID2D,INORDER)
+    209      ENDDO
+    210   ELSE
+    211      CALL APPLY_HPGAUSS2D(ZLENGP,ZGAMMA_HP,ZPERTGRID2D,INORDER,INPASSES,INOCTAVES)
+    212   ENDIF
+    213 
+    214 !!$  IF (LLDEBUGPERTSST) THEN
+    215 !!$     WRITE(NULOUT,*)"BEFORE SCALING MAX ZPERTGRID2D =",MAXVAL(ZPERTGRID2D)
+    216 !!$     WRITE(NULOUT,*)" PERT "
+    217 !!$     DO JI=1,12
+    218 !!$        WRITE(NULOUT,*)(ZPERTGRID2D(JI,JJ),JJ=1,12)
+    219 !!$     ENDDO
+    220 !!$  ENDIF
+    221 
+    222   ZPERTGRID2D=ZPERTGRID2D/ZSCALING
+    223 
+    224 !!$  IF (LLDEBUGPERTSST) THEN
+    225 !!$     WRITE(NULOUT,*)"AFTER SCALING MAX ZPERTGRID2D =",MAXVAL(ZPERTGRID2D)
+    226 !!$     WRITE(NULOUT,*)" PERT "
+    227 !!$     DO JI=1,12
+    228 !!$        WRITE(NULOUT,*)(ZPERTGRID2D(JI,JJ),JJ=1,12)
+
+Page 5           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 eadd_pert_sst.F90
+
+    229 !!$     ENDDO
+    230 !!$  ENDIF
+    231     
+    232   IF (KF==1) THEN
+    233      WRITE(NULOUT,*)"SCALING BY VARYING SIGMA OF MAX=",MAXVAL(ZSIGMAA)
+    234      ZPERTGRID2D(:,:)=ZSIGMAA(:,:)*ZPERTGRID2D(:,:)
+    235   ELSE
+    236      WRITE(NULOUT,*)"SCALING BY CONSTANT SIGMA=",ZSIGMA_A_SST
+    237      ZPERTGRID2D=ZSIGMA_A_SST*ZPERTGRID2D(:,:)
+    238   ENDIF
+    239 
+    240 !-------------------------------------------------------------------------------
+    241 !     5. ADD PERTURBATION
+    242 !        -------------
+    243 ! add masked perturbation
+    244   ZPERTGRID = RESHAPE(ZPERTGRID2D,(/IKLEN/)) 
+    245   WHERE(PS <= ZSEUIL) PS=PS+ZINFL_PERT_SST*ZPERTGRID
+    246 ! deallocate
+    247   DEALLOCATE(ZPERTGRID2D)
+    248   DEALLOCATE(ZPERTGRID)
+    249   DEALLOCATE(ZSIGMAA)
+    250 !-------------------------------------------------------------------------------
+    251   IF (LHOOK) CALL DR_HOOK('EADD_PERT_SST',1,ZHOOK_HANDLE)
+    252 
+    253 END SUBROUTINE EADD_PERT_SST
+
+
+ENTRY POINTS
+
+  Name                      
+                            
+ eadd_pert_sst_             
+
+Page 6           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00 Symbol Table                    eadd_pert_sst.F90
+
+
+
+SYMBOL CROSS REFERENCE
+
+ Name                       Object Declared Type            Bytes Dimen Elements Attributes       References                        
+                                                                                                                                    
+ DR_HOOK                    Local  31                                   scalar                    31,66,203                         
+ DR_HOOK_DEFAULT            Subr   66                                                             66,203                            
+ EADD_PERT_SST              Subr   1                                                                                                
+ EDELX                      Local  33       R(8)            8           scalar                    33,115                            
+ EDELY                      Local  33       R(8)            8           scalar                    33,115                            
+ GAUSSIAN_DISTRIBUTION      Subr   106                                                            106                               
+ IKLEN                      Local  52       I(4)            4           scalar                    72,86,108,196                     
+ INOCTAVES                  Local  52       I(4)            4           scalar                    76,125,163                        
+ INORDER                    Local  52       I(4)            4           scalar                    74,87,120,122,125,158,160,163     
+ INPASSES                   Local  52       I(4)            4           scalar                    75,120,121,125,158,159,163        
+ IUNITFORT                  Local  53       I(4)            4           scalar                    82,135                            
+ JI                         Local  52       I(4)            4           scalar                    121,134,135,151,152,159           
+ JJ                         Local  52       I(4)            4           scalar                    135,152                           
+ JPIM                       Param  30       I(4)            4           scalar                    30,43,44,52,53                    
+ JPRB                       Param  30       I(4)            4           scalar                    30,41,42,47,48,55,57,58,113,114,12
+                                                                                                  0,158                             
+ KF                         Dummy  1        I(4)            4           scalar   ARG,IN           81,93,133,184                     
+ KINIQ                      Dummy  1        I(4)            4           scalar   ARG,IN           72,88,89,94,114,128,129,134,147   
+ KINJQ                      Dummy  1        I(4)            4           scalar   ARG,IN           72,88,89,94,114,128,129,135,147   
+ LHOOK                      Local  31       L(4)            4           scalar                    31,66,203                         
+ LLDEBUGPERTSST             Local  35       L(4)            4           scalar                    35,133,148                        
+ MAXVAL                     Func   149                                  scalar                    149,185                           
+ NSEEDSST                   Local  35       I(4)            4           scalar                    35,105                            
+ NULOUT                     Local  32       I(4)            4           scalar                    32,71,116,130,149,150,152,185,188 
+ PARKIND1                   Module 30                                                             30                                
+ PERRPS                     Dummy  1        R(8)            8     1     1        ARG,IN           94                                
+ PS                         Dummy  1        R(8)            8     1     1        ARG,INOUT        197                               
+ RANDOMNUMBERSTREAM         Type   50                                   scalar                    50                                
+ RANDOM_NUMBERS_MIX         Module 36                                                             36                                
+ REAL                       Func   120                                  scalar                    120,158                           
+ RESHAPE                    Func   94                                   scalar                    94,147,196                        
+ SQRT                       Func   115                                  scalar                    115,120,129,158                   
+ SUM                        Func   108                                  scalar                    108                               
+ YEMGEO                     Module 33                                                             33                                
+ YL_RANNUMSTREAM            Local  50       RANDOMNUMBERSTREAM                                                                      
+                                                            2448        scalar                    105,106                           
+ YOMCLTC                    Module 34                                                             34                                
+ YOMHOOK                    Module 31                                                             31                                
+ YOMLUN                     Module 32                                                             32                                
+ ZALPHA                     Local  57       R(8)            8     1     1        ALC              87,90,120,122,158,160             
+ ZGAMMA_HP                  Local  35       R(8)            8           scalar                    35,119,125,157,163                
+ ZHOOK_HANDLE               Local  47       R(8)            8           scalar                    66,203                            
+ ZINFL_PERT_SST             Local  35       R(8)            8           scalar                    35,197                            
+ ZLENGP                     Local  48       R(8)            8           scalar                    115,116,120,125,158,163           
+ ZLENGTH_SCALE_SST          Local  34       R(8)            8           scalar                    34,115                            
+ ZPERTGRID                  Local  57       R(8)            8     1     1        ALC              86,106,108,147,196,197,200        
+ ZPERTGRID2D                Local  58       R(8)            8     2     1        ALC              88,113,114,122,125,128,129,135,147
+                                                                                                  ,149,152,160,163,174,186,189,196,1
+                                                                                                  99                                
+ ZSCALING                   Local  48       R(8)            8           scalar                    129,130,135,174                   
+ ZSEUIL                     Param  55       R(8)            8           scalar                    95,197                            
+
+Page 7           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00 Symbol Table                    eadd_pert_sst.F90
+
+ Name                       Object Declared Type            Bytes Dimen Elements Attributes       References                        
+                                                                                                                                    
+ ZSIGMAA                    Local  58       R(8)            8     2     1        ALC              89,94,95,96,98,185,186,201        
+ ZSIGMA_A_SST               Local  34       R(8)            8           scalar                    34,188,189                        
+ ZSIGMA_A_SST_TH            Local  34       R(8)            8           scalar                    34,98                             
+
+Page 8           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00 Subprograms/Common Blocks       eadd_pert_sst.F90
+
+
+
+SUBPROGRAMS/COMMON BLOCKS
+
+ Name                       Object Declared Type            Bytes Dimen Elements Attributes       References                        
+                                                                                                                                    
+ ABOR1                      Subr   2                                                              140                               
+ APPLY_HPGAUSS2D            Subr   2                                                              125,163                           
+ APPLY_RECF2D               Subr   2                                                              122,160                           
+ CALC_RECF_ALPHA            Subr   2                                                              120,158                           
+ EADD_PERT_SST              Subr   1                                                                                                
+ SETRAN                     Subr   2                                                              105                               
+
+COMPILER OPTIONS BEING USED
+
+       -align noall                          -align nonone
+       -align nocommons                      -align nodcommons
+       -align noqcommons                     -align nozcommons
+       -align records                        -align nosequence
+       -align norec1byte                     -align norec2byte
+       -align norec4byte                     -align norec8byte
+       -align norec16byte                    -align norec32byte
+       -align norec64byte                    -align noarray8byte
+       -align noarray16byte                  -align noarray32byte
+       -align array64byte                    -align noarray128byte
+       -align noarray256byte                 -altparam
+       -assume accuracy_sensitive            -assume nobscc
+       -assume nobuffered_io                 -assume byterecl
+       -assume cc_omp                        -assume nocstring
+       -assume nodummy_aliases               -assume nofpe_summary
+       -assume noieee_fpe_flags              -assume nominus0
+       -assume noold_boz                     -assume old_complex_align
+       -assume old_unit_star                 -assume old_ldout_format
+       -assume noold_logical_ldio            -assume old_maxminloc
+       -assume old_xor                       -assume protect_constants
+       -assume noprotect_parens              -assume split_common
+       -assume source_include                -assume nostd_intent_in
+       -assume nostd_mod_proc_name           -assume norealloc_lhs
+       -assume underscore                    -assume no2underscores
+       -auto                            no   -auto_scalar
+  no   -bintext                              -ccdefault default
+       -check noargs                         -check noarg_temp_created
+       -check nobounds                       -check noformat
+       -check nooutput_conversion            -check nooverflow
+       -check nopointers                     -check power
+       -check noshape                        -check nostack
+       -check nounderflow                    -check nouninitialized
+       -coarray-num-procs 0             no   -coarray-config-file
+       -convert big_endian                   -cross_reference
+       -D __INTEL_COMPILER=1310              -D __unix__
+       -D __unix                             -D __linux__
+       -D __linux                            -D __gnu_linux__
+       -D unix                               -D linux
+       -D __ELF__                            -D __x86_64
+       -D __x86_64__                         -D _MT
+       -D __INTEL_COMPILER_BUILD_DATE=20130514       -D __PIC__
+       -D __pic__                            -D _OPENMP=201107
+
+Page 9           Source Listing                  EADD_PERT_SST
+2014-02-05 14:00                                 eadd_pert_sst.F90
+
+       -D __INTEL_OFFLOAD                    -D __pentium4
+       -D __pentium4__                       -D __tune_pentium4__
+       -D __SSE2__                           -D __SSE3__
+       -D __SSSE3__                          -D __SSE4_1__
+       -D __SSE4_2__                         -D __SSE__
+       -D __MMX__                            -D __AVX__
+       -D LINUX                              -D LITTLE_ENDIAN
+       -D LITTLE                             -D ADDRESS64
+       -D GRIB_API_1                         -D INTEL_BUG_LAIDDIOBSAD
+       -D INTEL_BUG_MPOBSEQ                  -double_size 64
+  no   -d_lines                         no   -Qdyncom
+       -error_limit 30                  no   -f66
+  no   -f77rtl                          no   -fast
+       -fpscomp nofilesfromcmd               -fpscomp nogeneral
+       -fpscomp noioformat                   -fpscomp noldio_spacing
+       -fpscomp nologicals              no   -fpconstant
+       -fpe3                                 -fprm nearest
+  no   -ftz                                  -fp_model noprecise
+       -fp_model nofast                      -fp_model nostrict
+       -fp_model source                      -fp_model nodouble
+       -fp_model noextended                  -fp_model novery_fast
+       -fp_model noexcept                    -fp_model nono_except
+       -heap_arrays 0                        -threadprivate_compat
+       -free                                 -g2
+       -iface nomixed_str_len_arg            -iface nono_mixed_str_len_arg
+  no   -intconstant                          -integer_size 32
+  no   -mixed_str_len_arg               no   -module
+       -names lowercase                 no   -noinclude
+       -offload-build=host                   -openmp
+       -O2                              no   -pad_source
+       -real_size 32                    no   -recursive
+       -reentrancy threaded             no   -sharable_localsaves
+       -vec=simd                             -show noinclude
+       -show map                             -show options
+  no   -syntax_only                     no   -threadcom
+  no   -U                               no   -vms
+       -w noall                              -w nonone
+       -w alignments                         -w noargument_checking
+       -w nodeclarations                     -w general
+       -w noignore_bounds                    -w noignore_loc
+       -w nointerfaces                       -w notruncated_source
+       -w uncalled                           -w uninitialized
+       -w nounused                           -w usage
+
+       -includepath : .D[4]/,.D[9]/,.D[14]/,.D[19]/,.D[24]/,.D[29]/,.D[34]/,.D[39]/,/opt/softs/intel/impi/4.1.1.036/intel64/include/,
+           /usr/lib/gcc/x86_64-redhat-linux/4.4.6/include/,.FOR,./.FOR,.D[1]/.FOR,.D[2]/.FOR,.D[3]/.FOR,.D[4]/.FOR,
+           .D[5]/.FOR,.D[6]/.FOR,.D[7]/.FOR,.D[8]/.FOR,.D[9]/.FOR,.D[10]/.FOR,.D[11]/.FOR,.D[12]/.FOR,.D[13]/.FOR,
+           .D[14]/.FOR,.D[15]/.FOR,.D[16]/.FOR,.D[17]/.FOR,.D[18]/.FOR,.D[19]/.FOR,.D[20]/.FOR,.D[21]/.FOR,.D[22]/.FOR,
+           .D[23]/.FOR,.D[24]/.FOR,.D[25]/.FOR,.D[26]/.FOR,.D[27]/.FOR,.D[28]/.FOR,.D[29]/.FOR,.D[30]/.FOR,.D[31]/.FOR,
+           .D[32]/.FOR,.D[33]/.FOR,.D[34]/.FOR,.D[35]/.FOR,.D[36]/.FOR,.D[37]/.FOR,.D[38]/.FOR,.D[39]/.FOR,.D[40]/.FOR,
+           .D[41]/.FOR,.D[42]/.FOR,.D[43]/.FOR,/opt/softs/intel/impi/4.1.1.036/intel64/include/.FOR,/opt/softs/intel/impi/4.1.1.036/intel64/include/.FOR,
+           /opt/softs/intel/composer_xe_2013.4.183/compiler/include/intel64/.FOR,/opt/softs/intel/composer_xe_2013.4.183/compiler/include/.FOR,
+           /usr/local/include/.FOR,/usr/lib/gcc/x86_64-redhat-linux/4.4.6/include/.FOR,/usr/include/.FOR,/usr/include/.FOR
+       -list filename : eadd_pert_sst.lst
+       -o    filename : none
+
+COMPILER: Intel(R) Fortran 13.1-2161
+
+Interface blocks checker diagnostic messages 3 : file eadd_pert_sst.F90
+
+
+Norms checker report :
+
+Norms checker diagnostic messages: file eadd_pert_sst.F90 
+->   USE RANDOM_NUMBERS_MIX
+(W) NORM(09) : USE without ONLY 
