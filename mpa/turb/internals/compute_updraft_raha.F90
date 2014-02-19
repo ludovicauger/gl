@@ -24,6 +24,7 @@
 !!    PURPOSE
 !!    -------
 !!****  The purpose of this routine is to build the updraft following Rio et al (2010)
+!!      Same as compute_updraft_rhcj10 exept the use of Hourdin et al closure
 !!
 !
 !!**  METHOD
@@ -38,11 +39,13 @@
 !!      !!     REFERENCE
 !!     ---------
 !!       Rio et al (2010) (Boundary Layer Meteorol 135:469-483)
+!!       Hourdin et al (xxxx)
 !!
 !!     AUTHOR
 !!     ------
 !!     Y. Bouteloup (2012)
 !!     R. Honert Janv 2013 ==> corection of some coding bugs
+!!     Y. Bouteloup Janv 2014 ==> Allow the use of loops in the both direction
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -51,9 +54,8 @@
 USE MODD_CST
 USE MODD_CMFSHALL
 
-!USE MODI_COMPUTE_ENTR_DETR
 USE MODI_TH_R_FROM_THL_RT_1D
-!USE MODI_SHUMAN_MF
+USE MODI_SHUMAN_MF
 
 IMPLICIT NONE
 
@@ -236,17 +238,11 @@ PRSAT_UP(:,:)=PRVM(:,:) ! should be initialised correctly but is (normaly) not u
 ! Initialisation of environment variables at t-dt
 
 ! variables at flux level
-ZTHLM_F(:,KKB:IKU) = 0.5*(PTHLM(:,KKB:IKU)+PTHLM(:,1:IKU-1))
-ZRTM_F (:,KKB:IKU) = 0.5*(PRTM(:,KKB:IKU)+PRTM(:,1:IKU-1))
-ZUM_F  (:,KKB:IKU) = 0.5*(PUM(:,KKB:IKU)+PUM(:,1:IKU-1))
-ZVM_F  (:,KKB:IKU) = 0.5*(PVM(:,KKB:IKU)+PVM(:,1:IKU-1))
-ZTKEM_F(:,KKB:IKU) = 0.5*(PTKEM(:,KKB:IKU)+PTKEM(:,1:IKU-1))
-
-ZTHLM_F(:,1) = ZTHLM_F(:,KKB)
-ZRTM_F (:,1) = ZRTM_F (:,KKB)
-ZUM_F(:,1)   = ZUM_F(:,KKB)
-ZVM_F(:,1)   = ZVM_F(:,KKB)
-ZTKEM_F(:,1) = ZTKEM_F(:,KKB)
+ZTHLM_F(:,:) = MZM_MF(KKA,KKU,KKL,PTHLM(:,:))
+ZRTM_F (:,:) = MZM_MF(KKA,KKU,KKL,PRTM(:,:))
+ZUM_F  (:,:) = MZM_MF(KKA,KKU,KKL,PUM(:,:))
+ZVM_F  (:,:) = MZM_MF(KKA,KKU,KKL,PVM(:,:))
+ZTKEM_F(:,:) = MZM_MF(KKA,KKU,KKL,PTKEM(:,:))
 
 !DO JSV=1,ISV 
 ! IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
@@ -267,21 +263,16 @@ PSV_UP(:,:,:)=0.
 ! Computation or initialisation of updraft characteristics at the KKB level
 ! thetal_up,rt_up,thetaV_up, w�,Buoyancy term and mass flux (PEMF)
 
-!PTHL_UP(:,KKB)= ZTHLM_F(:,KKB)+MAX(0.,MIN(ZTMAX,(PSFTH(:)/SQRT(ZTKEM_F(:,KKB)))*XALP_PERT))
-!PRT_UP(:,KKB) = ZRTM_F(:,KKB)+MAX(0.,MIN(ZRMAX,(PSFRV(:)/SQRT(ZTKEM_F(:,KKB)))*XALP_PERT)) 
-PTHL_UP(:,KKB)= ZTHLM_F(:,KKB)
-PRT_UP(:,KKB) = ZRTM_F(:,KKB)
+PTHL_UP(:,KKB)= ZTHLM_F(:,KKB)+MAX(0.,MIN(ZTMAX,(PSFTH(:)/SQRT(ZTKEM_F(:,KKB)))*XALP_PERT))
+PRT_UP(:,KKB) = ZRTM_F(:,KKB)+MAX(0.,MIN(ZRMAX,(PSFRV(:)/SQRT(ZTKEM_F(:,KKB)))*XALP_PERT)) 
+
 ZQT_UP(:) = PRT_UP(:,KKB)/(1.+PRT_UP(:,KKB))
 ZTHS_UP(:,KKB)=PTHL_UP(:,KKB)*(1.+XLAMBDA*ZQT_UP(:))
 
-ZTHM_F (:,KKB:IKU) = 0.5*(PTHM (:,KKB:IKU)+PTHM (:,1:IKU-1))
-ZPRES_F(:,KKB:IKU) = 0.5*(PPABSM(:,KKB:IKU)+PPABSM(:,1:IKU-1))
-ZRHO_F(:,KKB:IKU)  = 0.5*(PRHODREF(:,KKB:IKU)+PRHODREF(:,1:IKU-1))
-ZRVM_F (:,KKB:IKU) = 0.5*(PRVM(:,KKB:IKU)+PRVM(:,1:IKU-1))
-ZTHM_F (:,1) = ZTHM_F (:,KKB) 
-ZPRES_F(:,1) = ZPRES_F(:,KKB)
-ZRHO_F(:,1)  = ZRHO_F(:,KKB)
-ZRVM_F(:,1)  = ZRVM_F(:,KKB)
+ZTHM_F (:,:) = MZM_MF(KKA,KKU,KKL,PTHM (:,:))
+ZPRES_F(:,:) = MZM_MF(KKA,KKU,KKL,PPABSM(:,:))
+ZRHO_F (:,:) = MZM_MF(KKA,KKU,KKL,PRHODREF(:,:))
+ZRVM_F (:,:) = MZM_MF(KKA,KKU,KKL,PRVM(:,:))
 
 ! thetav at mass and flux levels 
 ZTHVM_F(:,:)=ZTHM_F(:,:)*((1.+ZRVORD*ZRVM_F(:,:))/(1.+ZRTM_F(:,:)))
@@ -294,8 +285,6 @@ ZW_UP2(:,:)=ZEPS
 ZW_UP2(:,KKB) = MAX(0.0001,(1./6.)*ZTKEM_F(:,KKB))
 GTEST = (ZW_UP2(:,KKB) > ZEPS)  
 
-!ZW_UP2(:,KKB) = MAX(0.0001,(2./3.)*ZTKEM_F(:,KKB))
-!ZW_UP2(:,KKB) = MAX(0.0001,ZTKEM_F(:,KKB))
 ! Computation of non conservative variable for the KKB level of the updraft
 ! (all or nothing ajustement)
 PRC_UP(:,KKB)=0.
@@ -323,9 +312,9 @@ ZALIM_STAR_TOT(:) = 0.    ! <== Normalization of ZALIM_STAR
 IALIM(:)          = KKB   ! <== Top level of the alimentation layer
 
 DO JK=KKB,KKE-KKL,KKL   !  Vertical loop
-  ZZDZ(:,JK)   = MAX(ZEPS,PZZ(:,JK+KKL)-PZZ(:,JK))  ! <== Delta Z between two flux level
-  ZZZ(:,JK)    = MAX(0.,0.5*(PZZ(:,JK+KKL)+PZZ(:,JK)) )     ! <== Hight of mass levels
-  ZDTHETASDZ(:,JK) = (ZTHVM_F(:,JK)-ZTHVM_F(:,JK+KKL)) ! <== Delta theta_v
+  ZZDZ(:,JK)   = MAX(ZEPS,PZZ(:,JK+KKL)-PZZ(:,JK))       ! <== Delta Z between two flux level
+  ZZZ(:,JK)    = MAX(0.,0.5*(PZZ(:,JK+KKL)+PZZ(:,JK)) )  ! <== Hight of mass levels
+  ZDTHETASDZ(:,JK) = (ZTHVM_F(:,JK)-ZTHVM_F(:,JK+KKL))   ! <== Delta theta_v
   
   WHERE ((ZTHVM_F(:,JK+KKL)<ZTHVM_F(:,JK)) .AND. (ZTHVM_F(:,KKB)>=ZTHVM_F(:,JK)))
      ZALIM_STAR(:,JK)  = SQRT(ZZZ(:,JK))*ZDTHETASDZ(:,JK)/ZZDZ(:,JK)
@@ -362,6 +351,8 @@ GTESTETL(:)=.FALSE.
 ZW_MAX(:)      = 0.
 ZZTOP(:)       = 0.
 ZPHI(:) = 0.
+
+
 DO JK=KKB,KKE-KKL,KKL
 
 ! IF the updraft top is reached for all column, stop the loop on levels
@@ -388,16 +379,15 @@ DO JK=KKB,KKE-KKL,KKL
 
   ! Compute theta_v of updraft at flux level JK    
     
-    ZRC_UP(:)=PRC_UP(:,JK)
-    ZRI_UP(:)=0.    
+    ZRC_UP(:)  = PRC_UP(:,JK)
+    ZRI_UP(:)  = PRI_UP(:,JK) ! guess 
+    ZRV_UP(:)  = PRV_UP(:,JK)
     ZBUO      (:,JK) = ZG_O_THVREF(:,JK)*(PTHV_UP(:,JK) - ZTHVM_F(:,JK))
     PBUO_INTEG(:,JK) = ZBUO(:,JK)*(PZZ(:,JK+KKL)-PZZ(:,JK))
     
     ZDZ(:)   = MAX(ZEPS,PZZ(:,JK+KKL)-PZZ(:,JK))
     ZTEST(:) = XA1*ZBUO(:,JK) -  XB*ZW_UP2(:,JK)
 
-!  Ancien calcul de la vitesse
-    
     ZCOE(:)      = ZDZ(:)
     WHERE (ZTEST(:)>0.)
       ZCOE(:)    = ZDZ(:)/(1.+ XBETA1)
@@ -405,8 +395,8 @@ DO JK=KKB,KKE-KKL,KKL
 
 !  Calcul de la vitesse
 
-     ZWCOE(:)         = (1.-XB*ZCOE(:))/(1.+XB*ZCOE(:))
-     ZBUCOE(:)        =  2.*ZCOE(:)/(1.+XB*ZCOE(:))
+    ZWCOE(:)         = (1.-XB*ZCOE(:))/(1.+XB*ZCOE(:))
+    ZBUCOE(:)        =  2.*ZCOE(:)/(1.+XB*ZCOE(:))
     
     ZW_UP2(:,JK+KKL) = MAX(ZEPS,ZW_UP2(:,JK)*ZWCOE(:) + XA1*ZBUO(:,JK)*ZBUCOE(:) )  
     ZW_MAX(:) = MAX(ZW_MAX(:), SQRT(ZW_UP2(:,JK+KKL)))
@@ -416,10 +406,6 @@ DO JK=KKB,KKE-KKL,KKL
 
    PENTR(:,JK)  = MAX(0.,(XBETA1/(1.+XBETA1))*(XA1*ZBUO(:,JK)/ZWUP_MEAN(:)-XB))
    
-!   WHERE(JK<=IALIM)
-!      PENTR(:,JK)  = ZALIM_STAR(:,JK)+PENTR(:,JK)
-!   ENDWHERE  
-
    ZDETR_BUO(:) = MAX(0., -(XBETA1/(1.+XBETA1))*XA1*ZBUO(:,JK)/ZWUP_MEAN(:))
    ZDETR_RT(:)  = XC*SQRT(MAX(0.,(PRT_UP(:,JK) - ZRTM_F(:,JK))) / MAX(ZEPS,ZRTM_F(:,JK)) / ZWUP_MEAN(:))
    PDETR(:,JK)  = ZDETR_RT(:)+ZDETR_BUO(:)
@@ -435,8 +421,6 @@ DO JK=KKB,KKE-KKL,KKL
     ZTHSM(:,JK) = PTHLM(:,JK)*(1.+XLAMBDA*ZQTM(:))
     ZTHS_UP(:,JK+KKL)=(ZTHS_UP(:,JK)*(1.-0.5*ZMIX2(:)) + ZTHSM(:,JK)*ZMIX2(:)) &
                           /(1.+0.5*ZMIX2(:))   
-!    PTHL_UP(:,JK+KKL)=(PTHL_UP(:,JK)*(1.-0.5*ZMIX2(:)) + PTHLM(:,JK)*ZMIX2(:)) &
-!                          /(1.+0.5*ZMIX2(:))   
     PRT_UP(:,JK+KKL)=(PRT_UP (:,JK)*(1.-0.5*ZMIX2(:)) + PRTM(:,JK)*ZMIX2(:))  &
                           /(1.+0.5*ZMIX2(:))
     ZQT_UP(:) = PRT_UP(:,JK+KKL)/(1.+PRT_UP(:,JK+KKL))
@@ -445,18 +429,32 @@ DO JK=KKB,KKE-KKL,KKL
   
 
   IF(OMIXUV) THEN
-    WHERE(GTEST) 
-      PU_UP(:,JK+KKL) = (PU_UP (:,JK)*(1-0.5*ZMIX2(:)) + PUM(:,JK)*ZMIX2(:)+ &
-                        0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
-                        ((PUM(:,JK+KKL)-PUM(:,JK))/PDZZ(:,JK+KKL)+&
-                         (PUM(:,JK)-PUM(:,JK-KKL))/PDZZ(:,JK))        )   &
-                        /(1+0.5*ZMIX2(:))
-      PV_UP(:,JK+KKL) = (PV_UP (:,JK)*(1-0.5*ZMIX2(:)) + PVM(:,JK)*ZMIX2(:)+ &
-                        0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
-                        ((PVM(:,JK+KKL)-PVM(:,JK))/PDZZ(:,JK+KKL)+&
-                         (PVM(:,JK)-PVM(:,JK-KKL))/PDZZ(:,JK))    )   &
-                        /(1+0.5*ZMIX2(:))
-    ENDWHERE
+    IF(JK/=KKB) THEN
+      WHERE(GTEST)
+        PU_UP(:,JK+KKL) = (PU_UP (:,JK)*(1-0.5*ZMIX2(:)) + PUM(:,JK)*ZMIX2(:)+ &
+                          0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
+                          ((PUM(:,JK+KKL)-PUM(:,JK))/PDZZ(:,JK+KKL)+&
+                           (PUM(:,JK)-PUM(:,JK-KKL))/PDZZ(:,JK))        )   &
+                          /(1+0.5*ZMIX2(:))
+        PV_UP(:,JK+KKL) = (PV_UP (:,JK)*(1-0.5*ZMIX2(:)) + PVM(:,JK)*ZMIX2(:)+ &
+                          0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
+                          ((PVM(:,JK+KKL)-PVM(:,JK))/PDZZ(:,JK+KKL)+&
+                           (PVM(:,JK)-PVM(:,JK-KKL))/PDZZ(:,JK))    )   &
+                          /(1+0.5*ZMIX2(:))
+      ENDWHERE
+    ELSE
+      WHERE(GTEST)
+        PU_UP(:,JK+KKL) = (PU_UP (:,JK)*(1-0.5*ZMIX2(:)) + PUM(:,JK)*ZMIX2(:)+ &
+                          0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
+                          ((PUM(:,JK+KKL)-PUM(:,JK))/PDZZ(:,JK+KKL))        )   &
+                          /(1+0.5*ZMIX2(:))
+        PV_UP(:,JK+KKL) = (PV_UP (:,JK)*(1-0.5*ZMIX2(:)) + PVM(:,JK)*ZMIX2(:)+ &
+                          0.5*XPRES_UV*(PZZ(:,JK+KKL)-PZZ(:,JK))*&
+                          ((PVM(:,JK+KKL)-PVM(:,JK))/PDZZ(:,JK+KKL))    )   &
+                          /(1+0.5*ZMIX2(:))
+      ENDWHERE
+
+    ENDIF
   ENDIF
 !  DO JSV=1,ISV 
 !     IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
@@ -479,8 +477,6 @@ DO JK=KKB,KKE-KKL,KKL
     ZCP(:) = XCPD + XCL * ZRC_UP(:)
     ZLVOCPEXN(:)=(XLVTT + (XCPV-XCL) *  (ZT_UP(:)-XTT) ) / ZCP(:) / PEXNM(:,JK+KKL)
     PRC_UP(:,JK+KKL)=MIN(0.5E-3,ZRC_UP(:))  ! On ne peut depasser 0.5 g/kg (autoconversion donc elimination !)
-    
-!    PTHL_UP(:,JK+KKL) = PTHL_UP(:,JK+KKL)+2200.*(ZRC_UP(:)-PRC_UP(:,JK+KKL))
     PTHL_UP(:,JK+KKL) = PTHL_UP(:,JK+KKL)+ZLVOCPEXN(:)*(ZRC_UP(:)-PRC_UP(:,JK+KKL))
     PRV_UP(:,JK+KKL)=ZRV_UP(:)
     PRI_UP(:,JK+KKL)=ZRI_UP(:)
@@ -526,7 +522,7 @@ ENDDO
 
 ZZTOP(:) = MAX(ZZTOP(:),ZEPS)
 
-DO JK=KKB+1,KKE-KKL,KKL   !  Vertical loop
+DO JK=KKB+KKL,KKE-KKL,KKL !  Vertical loop
    WHERE(JK<=IALIM)
      ZALIM_STAR_TOT(:) = ZALIM_STAR_TOT(:) + ZALIM_STAR(:,JK)*ZALIM_STAR(:,JK)*ZZDZ(:,JK)/PRHODREF(:,JK)
    ENDWHERE  
@@ -537,30 +533,28 @@ WHERE (ZALIM_STAR_TOT*ZZTOP > ZEPS)
 ENDWHERE      
 
 GTEST(:) = .TRUE.
-PEMF(:,KKB+1) = ZPHI(:)*ZZDZ(:,KKB)*ZALIM_STAR(:,KKB)
+PEMF(:,KKB+KKL) = ZPHI(:)*ZZDZ(:,KKB)*ZALIM_STAR(:,KKB)
 ! Updraft fraction must be smaller than XFRAC_UP_MAX
-PFRAC_UP(:,KKB+1)=PEMF(:,KKB+1)/(SQRT(ZW_UP2(:,KKB+1))*ZRHO_F(:,KKB+1))
-PFRAC_UP(:,KKB+1)=MIN(XFRAC_UP_MAX,PFRAC_UP(:,KKB+1))
-PEMF(:,KKB+1) = ZRHO_F(:,KKB+1)*PFRAC_UP(:,KKB+1)*SQRT(ZW_UP2(:,KKB+1))
+PFRAC_UP(:,KKB+KKL)=PEMF(:,KKB+KKL)/(SQRT(ZW_UP2(:,KKB+KKL))*ZRHO_F(:,KKB+KKL))
+PFRAC_UP(:,KKB+KKL)=MIN(XFRAC_UP_MAX,PFRAC_UP(:,KKB+KKL))
+PEMF(:,KKB+KKL) = ZRHO_F(:,KKB+KKL)*PFRAC_UP(:,KKB+KKL)*SQRT(ZW_UP2(:,KKB+KKL))
 
-DO JK=KKB+1,KKE-KKL,KKL   !  Vertical loop
+DO JK=KKB+KKL,KKE-KKL,KKL !  Vertical loop
      
    GTEST = (ZW_UP2(:,JK) > ZEPS)  
 
   WHERE (GTEST)
-
     WHERE(JK<IALIM)
-       PEMF(:,JK+1) = MAX(0.,PEMF(:,JK) + ZPHI(:)*ZZDZ(:,JK)*(PENTR(:,JK) - PDETR(:,JK)))
+       PEMF(:,JK+KKL) = MAX(0.,PEMF(:,JK) + ZPHI(:)*ZZDZ(:,JK)*(PENTR(:,JK) - PDETR(:,JK)))
     ELSEWHERE
-        ZMIX1(:)=ZZDZ(:,JK)*(PENTR(:,JK)-PDETR(:,JK))
-        PEMF(:,JK+KKL)=PEMF(:,JK)*EXP(ZMIX1(:))
+       ZMIX1(:)=ZZDZ(:,JK)*(PENTR(:,JK)-PDETR(:,JK))
+       PEMF(:,JK+KKL)=PEMF(:,JK)*EXP(ZMIX1(:))
     ENDWHERE
 
 ! Updraft fraction must be smaller than XFRAC_UP_MAX
-    PFRAC_UP(:,JK+1)=PEMF(:,JK+1)/(SQRT(ZW_UP2(:,JK+1))*ZRHO_F(:,JK+1))
-    PFRAC_UP(:,JK+1)=MIN(XFRAC_UP_MAX,PFRAC_UP(:,JK+1))
-    PEMF(:,JK+1) = ZRHO_F(:,JK+1)*PFRAC_UP(:,JK+1)*SQRT(ZW_UP2(:,JK+1))
-
+    PFRAC_UP(:,JK+KKL)=PEMF(:,JK+KKL)/(SQRT(ZW_UP2(:,JK+KKL))*ZRHO_F(:,JK+KKL))
+    PFRAC_UP(:,JK+KKL)=MIN(XFRAC_UP_MAX,PFRAC_UP(:,JK+KKL))
+    PEMF(:,JK+KKL) = ZRHO_F(:,JK+KKL)*PFRAC_UP(:,JK+KKL)*SQRT(ZW_UP2(:,JK+KKL))
   ENDWHERE
 
 ENDDO
@@ -590,4 +584,3 @@ ENDWHERE
 IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAF_RAHA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE COMPUTE_UPDRAFT_RAHA
-
