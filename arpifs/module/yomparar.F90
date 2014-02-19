@@ -129,5 +129,8 @@ CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
 CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
 CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
+!* for autoconversion qi,qc
+REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
+LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

@@ -149,7 +149,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 #ifdef AIX64
-USE OMP_LIB
+!$ USE OMP_LIB
 #endif
 !
 IMPLICIT NONE
@@ -159,7 +159,7 @@ INCLUDE 'mpif.h'
 #endif
 !
 #ifndef AIX64
-INCLUDE 'omp_lib.h'
+!$ INCLUDE 'omp_lib.h'
 #endif
 !
 !*      0.    declarations of local variables
