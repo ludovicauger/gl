@@ -1577,6 +1577,9 @@ IF (.NOT.(LINTFLEX.AND.(.NOT.LDCONFX))) THEN
   ENDIF
 ENDIF
 
+! ky: non-zero option not yet coded for the time being.
+ZTENDD=0.0_JPRB
+
 IF (LLDIAB.AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
   ! Calcul de T , Q et du Vent a l'instant 1
 
