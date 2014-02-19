@@ -1,13 +1,13 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
-                                  OSUBG_COND, CSUBG_AUCV,OSEDIC, CSEDIM, &
+                                  OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, &
                                   PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM, PSEA, PTOWN,   &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_PR_PDF    )
+                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF    )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -106,8 +106,8 @@ INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step
                                        ! integrations for  rain sedimendation
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
-CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV
-                                        ! type of subgrid autoconvertion scheme
+CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV_RC
+                                        ! type of subgrid rc->rr autoconvertion scheme
 LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
 CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme
                                                   ! (STAT or EULE)
@@ -150,7 +150,7 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
 CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
 CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
-CHARACTER*80, INTENT(IN) :: CSUBG_PR_PDF
+CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
 !
 !
 !*       0.2   Declarations of local variables :
@@ -319,7 +319,7 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV,&
+    CALL RAIN_ICE( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
@@ -339,9 +339,9 @@ IF (KRR==7) THEN
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
                  &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_PR_PDF=CSUBG_PR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
 ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
@@ -360,7 +360,7 @@ ELSE
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_PR_PDF=CSUBG_PR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC
