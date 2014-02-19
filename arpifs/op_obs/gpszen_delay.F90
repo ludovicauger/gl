@@ -19,7 +19,8 @@ SUBROUTINE GPSZEN_DELAY(KDLEN,KLEN,KDCOUNT,KCOUNT,&
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : NFLEVG
-USE YOMCST   , ONLY : RG, RMV, RMD
+USE YOMCST   , ONLY : RG, RMV, RMD, RD
+USE YOMOBS   , ONLY : LSAATOPZTD
 USE YOMDB
 
 IMPLICIT NONE
@@ -106,16 +107,23 @@ DO JDATA = 1,KDCOUNT
       
 ! add to total zenith delay integration, station by station
 ! assume pressure varies exponentially with geopotential height
-      PZEN_DELAY(JOBS,JDATA,1) = PZEN_DELAY(JOBS,JDATA,1) + &
-     &                   ZREFRACT*(ZPLOWERB-ZPUPPER)/ZKAPPA
+      IF(LSAATOPZTD .AND. JLEV == 0) THEN
+        PZEN_DELAY(JOBS,JDATA,1)=PZEN_DELAY(JOBS,JDATA,1) + &
+     &                     AVAL*RD*ZPLOWER/RG
+        IF (LL_FLAG_ZHD) PZHD_DELAY(JOBS,JDATA,1) = PZHD_DELAY(JOBS,JDATA,1) + &
+     &                     AVAL*RD*ZPLOWER/RG
+      ELSE
+        PZEN_DELAY(JOBS,JDATA,1) = PZEN_DELAY(JOBS,JDATA,1) + &
+     &                     ZREFRACT*(ZPLOWERB-ZPUPPER)/ZKAPPA
 
-      IF (LL_FLAG_ZHD) &
-     & PZHD_DELAY(JOBS,JDATA,1) = PZHD_DELAY(JOBS,JDATA,1) + &
-     &                 ZREFRACTA*(ZPLOWERB-ZPUPPER)/ZKAPPA
+        IF (LL_FLAG_ZHD) &
+     &   PZHD_DELAY(JOBS,JDATA,1) = PZHD_DELAY(JOBS,JDATA,1) + &
+     &                     ZREFRACTA*(ZPLOWERB-ZPUPPER)/ZKAPPA
 
-      IF (LL_FLAG_ZWD) &
-     & PZWD_DELAY(JOBS,JDATA,1) = PZWD_DELAY(JOBS,JDATA,1) + &
-     &                 ZREFRACTB*(ZPLOWERB-ZPUPPER)/ZKAPPA
+        IF (LL_FLAG_ZWD) &
+     &   PZWD_DELAY(JOBS,JDATA,1) = PZWD_DELAY(JOBS,JDATA,1) + &
+     &                     ZREFRACTB*(ZPLOWERB-ZPUPPER)/ZKAPPA
+      ENDIF
 
     ENDDO
 

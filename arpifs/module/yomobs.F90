@@ -67,6 +67,7 @@ SAVE
 !     LRLOI                    L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
 !     LAIREP_DtDp             L CALCULATE Dp/Dt for AIREPs
 !     L_SMOOTH_DpDt           L Smooth AIREP's Dp/Dt
+!     LSAATOPZTD              L Use ZTD Saastamoinen formulation for the top layer 
 !*
 !     Cruse1_level_code       I Cruse (1) level code
 !     Cruse1_level_code       I Cruse (2) level code
@@ -119,6 +120,7 @@ LOGICAL :: LVDFTRAJ
 LOGICAL :: LVDFMIN
 LOGICAL :: LZ0FC
 LOGICAL :: LRLOI
+LOGICAL :: LSAATOPZTD
 LOGICAL :: LAIREP_DpDt
 LOGICAL :: LDO_AIREP_SECONDS
 LOGICAL :: LUNDO_AIREP_SECONDS
