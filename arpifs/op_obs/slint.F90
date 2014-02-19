@@ -59,6 +59,7 @@ SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 !     A.Geer       (Mar 2012): GOM modernisation
 !     G. Mozdzynski (May 2012): further cleaning
 !     S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!     F. Taillefer (Feb 2014) : land-sea mask use validation
 !    -------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -281,11 +282,15 @@ ELSEIF (IWIS == 203) THEN
   ENDDO
 ENDIF
 
-IF(LCANARI .AND. (LSLREJ .OR. LRLOI)) THEN
+ZDSLON_LSM(:,:,:)=ZDSLON(:,:,:)
+ZDSLAT_LSM(:,:)=ZDSLAT(:,:)
+ZDSLON_OCEAN(:,:,:)=ZDSLON(:,:,:)
+ZDSLAT_OCEAN(:,:)=ZDSLAT(:,:)
+
+IF((LCANARI .AND. LSLREJ) .OR. LRLOI) THEN
 
   ! Create modified weights for LSM-dependent interpolation
-  CALL SLINT_CANARI(KPROMB,KLSOBS,IL0ULI,ZDSLON,ZDSLAT, &
-    &   ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,YDGOM)
+  CALL SLINT_CANARI(KPROMB,KLSOBS,IL0ULI,ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,YDGOM)
 
 ENDIF
 
@@ -346,9 +351,6 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1020,1)
 
-!    -------------------------------------------------------------------
-!*       4. INTERPOLATIONS CONDITIONALLY REQUIRING LAND-SEA MASK
-!           ----------------------------------------------------
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLINT',1,ZHOOK_HANDLE)
 
