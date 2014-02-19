@@ -2497,7 +2497,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
           zwagon(jw,6) = dndz(jw0) * 1.E-3_jprb   ! dN/dz observation in m-1
         ENDIF
       ENDDO
-      IF (kw-iw0 == 1) THEN  ! si on a qu'un seul wagon
+      IF (kw-iw0 <= 1) THEN  ! si on a qu'un seul wagon
         dndz(1) = rabso
       ELSE
         dndz(kw-iw0) = dndz(kw-iw0-1)
@@ -2513,7 +2513,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
           d2ndz2(jw0) = (dndz(jw0+1) - dndz(jw0)) / MAX(1.0E-3_jprb,(zwagon(jw+1,3) - zwagon(jw,3)) * 1.E-3)
         ENDIF
       ENDDO
-      IF (kw-iw0 == 1) THEN  ! si on a qu'un seul wagon
+      IF (kw-iw0 <= 1) THEN  ! si on a qu'un seul wagon
         d2ndz2(1) = rabso
       ELSE
         d2ndz2(kw-iw0) = d2ndz2(kw-iw0-1)
@@ -5671,7 +5671,7 @@ SUBROUTINE Synop_5(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
   INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
-  TYPE(bufrfileconfig), INTENT(INOUT               :: tconfig
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: iobs0, j, iw0
   INTEGER(KIND=jpim)                               :: iter_rr
