@@ -3,6 +3,7 @@
                       PALPHAS,PNUS,PALPHAR,PNUR,PESR,PBS,PBR,PCS,PDS,PCR,PDR,  &
                       PACCLBDAS_MAX,PACCLBDAR_MAX,PACCLBDAS_MIN,PACCLBDAR_MIN, &
                       PFDINFTY,PKER_RACCSS,PKER_RACCS,PKER_SACCRG              )
+!DEC$ OPTIMIZE:0
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -40,6 +41,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/04/96
+!!      14-Feb-2014 R. El Khatib optimise for compile time on Intel
 !!
 !-------------------------------------------------------------------------------
 !

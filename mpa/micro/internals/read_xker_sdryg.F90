@@ -3,6 +3,7 @@
                     PALPHAG,PNUG,PALPHAS,PNUS,PEGS,PBS,PCG,PDG,PCS,PDS,      &
                     PDRYLBDAG_MAX,PDRYLBDAS_MAX,PDRYLBDAG_MIN,PDRYLBDAS_MIN, &
                     PFDINFTY,PKER_SDRYG                                      )
+!DEC$ OPTIMIZE:0
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
@@ -40,6 +41,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/04/96
+!!      14-Feb-2014 R. El Khatib optimise for compile time on Intel
 !!
 !-------------------------------------------------------------------------------
 !

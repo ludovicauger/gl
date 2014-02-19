@@ -67,7 +67,7 @@ REAL(KIND=JPRB),ALLOCATABLE        :: ZBAS(:,:,:),ZANA(:,:,:),ZBMOY(:,:,:),ZBMP(
 REAL(KIND=JPRB),ALLOCATABLE        :: PBAS(:),PANA(:),PBMOY(:),PBMP(:,:) ! spectral fields
 CHARACTER                          :: CNAME*20,CNUM*3 ! file names
 CHARACTER(LEN=16_JPIM),PARAMETER   :: CADRE2='CADRE2.OUT',CADRE1='CADRE1.OUT',CADRE3='CADRE3.OUT',CADRE4='CADRE4.OUT' ! FA cadres
-CHARACTER(LEN=12_JPIM),DIMENSION(NVAR),PARAMETER  :: CVAR=(/'PRESSION    '& ! parameters names (FA)
+CHARACTER(LEN=12_JPIM),DIMENSION(NVAR),PARAMETER  :: CVAR=(/'PRESSION    '&
                                                           &,'FONC.COURANT'&
                                                           &,'HUMI.SPECIFI'&
                                                           &,'POT.VITESSE '&

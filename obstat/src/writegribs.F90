@@ -2,6 +2,7 @@
 @PROCESS NOCHECK
 #endif
 subroutine writegribs(idx)
+!DEC$ OPTIMIZE:1
 !    
 !    DESCRIPTION
 !    -----------
@@ -23,6 +24,8 @@ subroutine writegribs(idx)
 !    -------------
 !
 !     M. DAHOUI          ECMWF         2009/01         *Oroginal*         
+!     14-Feb-2014 R. El khatib Reduce optimization level on Intel to speedup
+!     compile time (otherwise it takes more than 7 minutes)
 !
 
 use globvar

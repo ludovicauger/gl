@@ -72,7 +72,7 @@ CALL GETOPTION ('--openmp', JOPENMP, USE = "Test OpenMP")
 CALL CHECKOPTIONS ()
 
 CALL SYSTEM ('rm -f '//TRIM (CLF2))
-CALL SYSTEM ('rm -f '//TRIM (CLF2)//'.???')
+CALL SYSTEM ('rm -f '//TRIM (CLF2)//'.?')
 
 INBARP=0
 INBARI=0
