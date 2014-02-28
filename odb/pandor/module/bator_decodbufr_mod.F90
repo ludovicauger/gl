@@ -2898,7 +2898,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
 ! cell xygrid size checking
     IF (values(j*kel+tconfig%iindice(005033)) /= ASCAT_XYGRID) THEN
-      iterr(10) = iterr(10) + 1 
+      iterr(10) = iterr(10) + 1
       CYCLE subset
     ENDIF
 
