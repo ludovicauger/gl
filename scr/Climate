@@ -145,7 +145,7 @@ LLMRT=${LLMRT-.FALSE.}
 
 ###############################################
 
-# Handle reading of external PGD.fa file
+# Handle reading of external PGD_prel.fa file
 if [ "$SURFACE" == "surfex" ]; then
    LNORO=.TRUE.
    LNLSM=.TRUE.
@@ -334,9 +334,9 @@ cp nam923_1_smoothing fort.4
 Cat_logs fort.4
 
 if [ $SURFACE == "surfex" ] ; then
-   [[ -s  $LCLIMDIR/PGD.fa ]] || \
-   { echo "Could not find input  $LCLIMDIR/PGD.fa file " ; exit 1 ; }
-   ln -s $LCLIMDIR/PGD.fa Neworog
+   [[ -s  $LCLIMDIR/PGD_prel.fa ]] || \
+   { echo "Could not find input  $LCLIMDIR/PGD_prel.fa file " ; exit 1 ; }
+   ln -s $LCLIMDIR/PGD_prel.fa Neworog
 fi
 
 echo "Executing PART 0"
@@ -523,8 +523,43 @@ do
 
 done
 
-# Generate Const.Clim.sfx
-[ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
+#
+# Ensure consistency in orography between the atmosphere and surfex
+# Read gribpoint orography from the atmosphaeric file
+# and insert it in the PGD.lfi file.
+#
+
+ln -s $LCLIMDIR/PGD_prel.lfi .
+
+cat > namgl << EOF
+&naminterp
+ INPUT_FORMAT='FA'
+ OUTPUT_FORMAT='memory',
+ INFILE='Const.Clim.${MM}'
+ READKEY(1:1)%NAME='SURFGEOPOTENTIEL',
+ ISTOP=-$EZONE,
+ JSTOP=-$EZONE,
+/
+&naminterp
+ OUTPUT_FORMAT='FIXZS',
+ INPUT_FORMAT='lfi'
+ INFILE='PGD_prel.lfi'
+/
+&naminterp
+ INPUT_FORMAT='memory'
+ OUTPUT_FORMAT='lfi',
+ OUTFILE='PGD'
+/
+EOF
+
+$BINDIR/gl -n namgl || exit 1
+
+mv PGD.lfi $LCLIMDIR/PGD.lfi
+
+
+# Recreate  Const.Clim.sfx to be used in the forecast model
+rm -f  $LCLIMDIR/Const.Clim.sfx
+convert2fa
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
@@ -532,6 +567,7 @@ if [ "$HM_EXP" ] ; then
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
+  Access_lpfs -to $LCLIMDIR/PGD.lfi $CLARCH/PGD.lfi || exit
 fi
 
 cd ..

@@ -22,11 +22,12 @@ SUBROUTINE any2any(infile,outfile)
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
- USE konstants, ONLY : refpres,degm,radi
+ USE konstants, ONLY : refpres,degm,radi,gravit
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       print_allkeys,lmakemean,clear_gribhead
+                       print_allkeys,lmakemean,clear_gribhead,mem,      &
+                       soft_check_key_name
 
  USE fa_and_grib,  ONLY : find_fa
 
@@ -682,11 +683,13 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
     CASE('LFI')
+
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.lfi'
        CALL  output_2_lfi(inkey,        &
                           nreadkey,     &
                           outfile,      &
                           allfld)
+
     CASE('MUSC_FORCING_LFI')
        outgeo%projection = -1
        outgeo%latc       = gplat(1)
@@ -754,7 +757,13 @@ SUBROUTINE any2any(infile,outfile)
 
        CALL output_2_gp(allfld,nreadkey,outfile)
 
-    CASE('MEMORY')
+    CASE('MEMORY','FIXZS')
+
+       IF ( TRIM(output_format) == 'FIXZS' ) THEN
+         inkey%name='ZS'
+         CALL soft_check_key_name(inkey,readkey,nreadkey)
+         allfld(:,:,inkey%pos) = mem%fld(:,:,1)/gravit
+       ENDIF
 
        CALL output_2_memory(allfld,nreadkey,outgeo)
 

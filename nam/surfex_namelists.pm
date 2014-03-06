@@ -43,8 +43,6 @@
 %pgd=(
  NAM_IO_OFFLINE=>{
   CSURF_FILETYPE => 'CSURF_FILETYPE,',
- },
- NAM_PGDFILE=>{ 
    CPGDFILE      => 'CPGDFILE,',
  },
  NAM_PGD_GRID=>{

@@ -18,11 +18,11 @@ case $1 in
  lfi)
   TYPE=lfi
   CSURF_FILETYPE='LFI'
-  CPGDFILE='PGD' 
+  CPGDFILE='PGD_prel' 
   ;;
  fa)
   CSURF_FILETYPE='FA'
-  CPGDFILE='FA'
+  CPGDFILE='PGD_prel'
   TYPE=fa
   ;;
  *)
@@ -39,7 +39,7 @@ esac
 CLARCH=$HM_EXP/climate
 [ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
  
-if [[ -s ${CLIMDIR}/PGD.$TYPE ]]
+if [[ -s ${CLIMDIR}/${CPGDFILE}.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0
@@ -53,7 +53,7 @@ else
  if [ "$TYPE" == "lfi" ]; then
     Access_lpfs -from $CLARCH/Const.Clim.sfx $CLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
  fi
- Access_lpfs -from $CLARCH/PGD.$TYPE $CLIMDIR/PGD.$TYPE && \
+ Access_lpfs -from $CLARCH/${CPGDFILE}.$TYPE $CLIMDIR/${CPGDFILE}.$TYPE && \
  { echo "Surfex climate file found... exit Prepare_pgd" ; trap - 0 ; exit ; }
 
  echo "No climate file found, let's create it" ;
@@ -148,7 +148,7 @@ Cat_logs OPTIONS.nam
 export DR_HOOK_NOT_MPI=1
 $MPPGL $BINDIR/PGD || exit
 
-if [[ ! -s PGD.$TYPE ]]
+if [[ ! -s $CPGDFILE.$TYPE ]]
 then
  echo "Surfex climate file (PGD.$TYPE) generation failed... exit Prepare_pgd"
  exit 1
@@ -161,10 +161,10 @@ Cat_logs LISTING_PGD.txt
 # Archive
 if [ "$HM_EXP" ] ; then 
  Access_lpfs -mkdir $CLARCH
- Access_lpfs -to PGD.$TYPE $CLARCH/PGD.$TYPE || exit
+ Access_lpfs -to ${CPGDFILE}.$TYPE $CLARCH/${CPGDFILE}.$TYPE || exit
 fi
 
-mv PGD.$TYPE ${CLIMDIR}/. 
+mv ${CPGDFILE}.$TYPE ${CLIMDIR}/. 
 
 # Normal exit
 
