@@ -103,4 +103,20 @@ BUFR_CCFLAGS=
 
 XLDCC=$(LDCC)
 
+#-- Installation etc.
+
+INSTALL_DIR=$(BASEROOT)/install
+BINDIR=$(INSTALL_DIR)/bin
+LIBDIR=$(INSTALL_DIR)/lib
+
+#-- GRIB API
+
+GRIB_API_INSTALL=yes
+GRIB_API_CONFIG_OPTS += --prefix=$(INSTALL_DIR)
+
+#-- NetCDF
+
+NETCDF_INSTALL=yes
+NETCDF_CONFIG_OPTS += --prefix=$(INSTALL_DIR)
+
 # End defaults

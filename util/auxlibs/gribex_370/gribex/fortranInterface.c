@@ -17,6 +17,7 @@
 
 #ifdef POWERPC
 #undef LITTLE_ENDIAN
+#undef LITTLE
 #endif
 
 typedef struct knownActions {
@@ -182,7 +183,7 @@ void isec1l(fortint* section1, fortint* length) {
 
 fortint ldefnum(fortint* centre, fortint* subcentre, fortint* number) {
 int shift = (sizeof(fortint)-1)*8;
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
   return ((*centre*1000000) + (*subcentre*1000) + (*number & 0xff));
 #else
   return ((*centre*1000000) + (*subcentre*1000) + ((*number>>shift) & 0xff));
@@ -225,7 +226,7 @@ fortint number;
       for( loop = 7; loop >= missing; loop-- ) value[loop] = value[loop-missing];
       for( loop = 0; loop < missing; loop++ ) value[loop] = '0';
     }
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
     p = value[0];
     value[0] = value[6];
     value[6] = p;

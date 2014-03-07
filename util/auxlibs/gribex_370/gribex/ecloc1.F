@@ -67,7 +67,7 @@ C     CSGNBT  - encode sign bit
 C     DSGNBT  - decode sign bit
 C     ELDEFS  - encode ECMWF section 1, local usage definitions
 C     DLDEFS  - decode ECMWF section 1, local usage definitions
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
 C     SWAP4   - swap order of characters in the experiment version
 #endif
 C

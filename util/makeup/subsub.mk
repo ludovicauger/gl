@@ -134,7 +134,7 @@ FCFLAGS += $(BUFR_FCFLAGS)
 CCFLAGS += $(BUFR_CCFLAGS)
 endif
 
-# These main programs does not have KIND declarations
+# These main programs do not have KIND declarations
 driver_off_omp.o:   FCFLAGS += $(AUTODBL)
 ncpost.o:           FCFLAGS += $(AUTODBL)
 offline.o:          FCFLAGS += $(AUTODBL)

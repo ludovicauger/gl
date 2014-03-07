@@ -580,7 +580,7 @@ done
 if [[ $grib_api -eq 1 ]] ; then
   d=grib_api
   /bin/rm -f $d # Just a symbolic link to $GAROOT/${d}-<latest_version>
-  dlatest=$(\cd $GAROOT; \ls -dC1 ${d}-* | sort | tail -1)
+#  dlatest=$(\cd $GAROOT; \ls -dC1 ${d}-* | sort | tail -1)
   REL_GAROOT=$(echo "$GAROOT" | sed "s|$BASEROOT|..|")
   ln -s $REL_GAROOT $d
 fi
@@ -1119,9 +1119,11 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all bindir libdir masterodb musc_exes aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
+All: all bindir libdir
+
+all bindir libdir masterodb musc_exes aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean projclean tidy veryclean precompiled rsync intfb:
 	@date
-	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
+	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) clean_dirt_roads $(THIS_HURTS) $@
 	@date
 
 fclibs show_fclibs modpath:
@@ -1220,7 +1222,8 @@ jasperlib="${JASPERLIB:-}"
 if [[ X"$jasperlib" = X ]] ; then
   echo 'GRIB_API_CONFIG_OPTS += --disable-jpeg' >> $configmk
 fi
-echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran/.libs -lgrib_api_f90 -L$(GRIB_API_ROOT)/src/.libs -lgrib_api '"$jasperlib" >> $configmk
+echo 'GRIB_API_CONFIG_OPTS += --disable-shared' >> $configmk # Linking against shared GRIB-libs may cause problems if they are not found
+echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"$jasperlib" >> $configmk
 echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
 echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
 echo ""                  >> $configmk

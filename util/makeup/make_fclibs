@@ -55,7 +55,7 @@ alias ln='\ln -f'
 thisdir=$(\cd . >/dev/null 2>&1; echo $(pwd))
 cmd=$(\cd $(dirname $0) >/dev/null 2>&1; echo $(pwd))/$(basename $0)
 
-export ARCH=${ARCH:=unknown}
+export ARCH=${ARCH:=$(uname -m)}
 export TMPDIR=${TMPDIR:=/tmp}
 
 FLAGS=a:f:hl:s:St
