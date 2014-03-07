@@ -933,7 +933,7 @@ C
           WRITE(GRPRSM,2115) KSEC1(56)
           WRITE(GRPRSM,2116) KSEC1(57)
           WRITE(HVERSION, '(A8)' ) KSEC1(58)
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
           WRITE(GRPRSM,2117) HVERSION(5:5)
 #else
           WRITE(GRPRSM,2117) HVERSION(8:8)

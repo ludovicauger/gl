@@ -33,60 +33,63 @@ writen(int fd, const void *vptr, size_t n)
 }
 #endif
 
-void csamio_(const char *File,
+void csamio_(const int *samio_fsync,
+	     const char *File,
 	     const void *x,
 	     const size_t *N,
 	     int *RC
 	     /* hidden arguments */
 	     , int File_len)
 {
-    size_t n = *N;
-    int rc = 0;
-    char *file = malloc((File_len+1)*sizeof(*file));
-    strncpy(file,File,File_len);
-    file[File_len] = '\0';
+  int do_fsync = (samio_fsync && *samio_fsync == 1) ? 1 : 0;
+  size_t n = *N;
+  int rc = 0;
 
 #ifdef USE_STDIO
-    {
-	FILE *fp = fopen(file,"w");
-	if (fp) {
-	    if (fwrite(x, 1, n, fp) == n) {
-		if (fclose(fp) != 0) goto error_processing;
-	    }
-	    else
-		goto error_processing;
+  {
+    FILE *fp = fopen(File,"w");
+    if (fp) {
+      if (fwrite(x, 1, n, fp) == n) {
+	if (do_fsync) {
+	  int fd = fileno(fp);
+	  if (fsync(fd) != 0) goto error_processing;
 	}
-	else
-	    goto error_processing;
+	if (fclose(fp) != 0) goto error_processing;
+      }
+      else
+	goto error_processing;
     }
+    else
+      goto error_processing;
+  }
 #else
-    {
-       int fd =  open(file, 
-		      O_WRONLY | O_CREAT | O_TRUNC
+  {
+    int fd =  open(File, 
+		   O_WRONLY | O_CREAT | O_TRUNC
 #if defined(O_LARGEFILE)
-		      | O_LARGEFILE
+		   | O_LARGEFILE
 #endif
-		      , S_IRUSR | S_IWUSR | S_IRGRP);
-	if (fd != -1) {
-	    if (writen(fd, x, n) == n) {
-		if (close(fd) == -1) goto error_processing;
-	    }
-	    else
-		goto error_processing;
-	}
-	else
-	    goto error_processing;
+		   , S_IRUSR | S_IWUSR | S_IRGRP);
+    if (fd != -1) {
+      if (writen(fd, x, n) == n) {
+	if (do_fsync && fsync(fd) != 0) goto error_processing;
+	if (close(fd) != 0) goto error_processing;
+      }
+      else
+	goto error_processing;
     }
+    else
+      goto error_processing;
+  }
 #endif
 
-    finish:
-    free(file);
-    *RC = rc;
+ finish:
+  *RC = rc;
 
-    return;
+  return;
 
-    error_processing:
-    rc = errno;
-    perror(file);
-    goto finish;
+ error_processing:
+  rc = errno;
+  perror(File);
+  goto finish;
 }

@@ -453,7 +453,7 @@ ODB_pack_DBL(const double d[],
 
   /*
   fprintf(stderr,
-	  "ODB_pack_DBL(method=%d, dlen=%d, lencma=%d, addr=0x%x)\n",
+	  "ODB_pack_DBL(method=%d, dlen=%d, lencma=%d, addr=%p)\n",
 	  Method, dlen, lencma, cma);
 	  */
 
@@ -466,7 +466,7 @@ ODB_pack_DBL(const double d[],
 
   /*
   fprintf(stderr,
-	  "ODB_pack_DBL(rc=%d): method=%d, lencma=%d, bytes_in=%d, bytes_out=%d, *pdlen=%d, p=0x%x\n",
+	  "ODB_pack_DBL(rc=%d): method=%d, lencma=%d, bytes_in=%d, bytes_out=%d, *pdlen=%d, p=%p\n",
 	  rc, method, lencma, bytes_in, bytes_out, *pdlen, pbuf.p);
 	  */
 

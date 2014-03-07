@@ -94,9 +94,9 @@ YDIOS%NPROC_WR = 1
 ! Grok NPROC from fort.4
 
 ! Open fort.4
-OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+OPEN (JPNULNAM, file = 'fort.4', FORM = 'FORMATTED', ACTION = 'READ', &
      & STATUS = 'OLD', IOSTAT = IOST)
-IF (IOST /= 0) CALL ABOR1 ("CANNOT OPEN NAMELIST")
+IF (IOST /= 0) CALL ABOR1 ("CANNOT OPEN NAMELIST (fort.4)")
 
 ! Goto nampar0 and skip namelist header '&NAMPAR0'; we are
 ! looking for NPROC

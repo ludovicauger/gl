@@ -492,7 +492,7 @@ ODBc_new_res(const char *label, const char *file, int lineno,
 	     int nrows, int ncols, void *Info, Bool row_wise, int poolno)
 {
   FILE *fp_echo = ODBc_get_debug_fp();
-  const int method = 2;
+  const int method = 1; /* Changed from 2 to 1 by SS/25-Feb-2014 */
   int nra = row_wise ? ODBc_lda(ncols, method) : ODBc_lda(nrows, method);
   int nmem = row_wise ? nra * nrows : nra * ncols;
   int i, k;
@@ -838,7 +838,7 @@ ODBc_get_data_from_binary_file(const char *filename, Boolean sort_unique)
 	/* Keep distinct values (across all cols in rows) only */
 
 	{
-	  const int method = 2;
+	  const int method = 1; /* Changed from 2 to 1 by SS/25-Feb-2014 */
 	  int *idx = NULL;
 	  double *d = NULL;
 	  int i, j, k, ncard = 0;

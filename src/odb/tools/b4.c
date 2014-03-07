@@ -129,7 +129,7 @@ pass_input()
 
     if (m) {
 #if 0
-      fprintf(stderr,"Closing memory mapped file: 0x%x %d\n",m->buf,m->len);
+      fprintf(stderr,"Closing memory mapped file: %p %d\n",m->buf,m->len);
 #endif
       (void) memmap_close(m);
       m = NULL;
@@ -169,7 +169,7 @@ pass_input()
       p = (char *)m->buf;
       lenp = m->len;
 #if 0
-      fprintf(stderr,"Using memory mapped file: 0x%x %d\n",p,lenp);
+      fprintf(stderr,"Using memory mapped file: %p %d\n",p,lenp);
 #endif
       /* We leave the file open */
     }

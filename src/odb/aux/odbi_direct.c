@@ -633,7 +633,7 @@ void *ODBI_prepare(void *vdb,
 PRIVATE int Res2Q(const result_t *res,
 		  ODBI_query_t *q)
 {
-  const int method = 2;
+  const int method = 1; /* Changed from 2 to 1 by SS/25-Feb-2014 */
   int n = 0;
   if (res) {
     int i,j,k;
@@ -823,7 +823,7 @@ int ODBI_execute(void *vq)
 	    QDB->poolstat[q->poolno] == ODBI_POOL_UNLOADED) {
 	  
 	  if (fast_odbsql) {
-	    const int method = 2;
+	    const int method = 1; /* Changed from 2 to 1 by SS/25-Feb-2014 */
 	    rc = q->nrows = ODBc_sql_exec(QDB->handle, q->info, q->poolno, NULL, NULL);
 	    q->ncols = q->ncols_fixed;
 	    q->nra = ODBc_lda(q->nrows, method);
