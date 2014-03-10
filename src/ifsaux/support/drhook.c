@@ -152,6 +152,7 @@ static int opt_callpath = 0;
 static int callpath_indent = callpath_indent_default;
 #define callpath_depth_default 50
 static int callpath_depth = callpath_depth_default;
+static int callpath_packed = 0;
 
 static int opt_calltrace = 0;
 static int opt_funcenter = 0;
@@ -1107,7 +1108,6 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
       const int ftnunitno = 0; /* stderr */
       const int print_option = 2; /* calling tree */
       int level = 0;
-      int is;
       fprintf(stderr,"tid#%d starting drhook traceback, time =%8.2f\n",tid,WALLTIME());
       fflush(NULL);
       c_drhook_print_(&ftnunitno, &tid, &print_option, &level);
@@ -1408,6 +1408,12 @@ process_options()
     callpath_depth = atoi(env);
     if (callpath_depth < 0) callpath_depth = callpath_depth_default;
     if (fp) fprintf(fp,">>>process_options(): DR_HOOK_CALLPATH_DEPTH=%d\n",callpath_depth);
+  }
+
+  env = getenv("DR_HOOK_CALLPATH_PACKED");
+  if (env) {
+    callpath_packed = atoi(env);
+    if (fp) fprintf(fp,">>>process_options(): DR_HOOK_CALLPATH_PACKED=%d\n",callpath_packed);
   }
 
   env = getenv("DR_HOOK_CALLTRACE");
@@ -1849,9 +1855,9 @@ putkey(int tid, drhook_key_t *keyptr, const char *name, int name_len,
       u.keyptr = treeptr->keyptr;
       hash = (u.keyptr && u.keyptr->name) ? hashfunc(u.keyptr->name,u.keyptr->name_len) : 0;
       fprintf(stderr,
-	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Expecting the key-pointer=0x%llx"
+	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Expecting the key-pointer=%p"
 	      " and treeptr->active-flag = 1\n",
-	      myproc,tid,pid,sig,sl_name,u.ull);
+	      myproc,tid,pid,sig,sl_name,u.keyptr);
       fprintf(stderr,
 	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: A probable routine missing the closing"
 	      " DR_HOOK-call is '%s' [hash=%u]\n",
@@ -1861,9 +1867,9 @@ putkey(int tid, drhook_key_t *keyptr, const char *name, int name_len,
       u.keyptr = keyptr;
       hash = (u.keyptr && u.keyptr->name) ? hashfunc(u.keyptr->name,u.keyptr->name_len) : 0;
       fprintf(stderr,
-	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Got a key-pointer=0x%llx"
+	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Got a key-pointer=%p"
 	      " and treeptr->active-flag = %d\n",
-	      myproc,tid,pid,sig,sl_name,u.ull,treeptr->active);
+	      myproc,tid,pid,sig,sl_name,u.keyptr,treeptr->active);
       fprintf(stderr,
 	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: This key-pointer maybe associated with"
 	      " the routine '%s' [hash=%u]\n",
@@ -1873,10 +1879,10 @@ putkey(int tid, drhook_key_t *keyptr, const char *name, int name_len,
       u.keyptr = curkeyptr[tid-1];
       hash = (u.keyptr && u.keyptr->name) ? hashfunc(u.keyptr->name,u.keyptr->name_len) : 0;
       fprintf(stderr,
-	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: The current key-pointer (=0x%llx) thinks"
+	      "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: The current key-pointer (=%p) thinks"
 	      " it maybe associated with the routine '%s' [hash=%u]\n",
 	      myproc,tid,pid,sig,sl_name,
-	      u.ull,
+	      u.keyptr,
 	      (u.keyptr && u.keyptr->name) ? u.keyptr->name : NIL, hash);
     }
     free_drhook(s);
@@ -2825,22 +2831,47 @@ trim_and_adjust_left(const char *p, int *name_len)
   return p;
 }
 
+static void print_routine_name0(FILE * fp, const char * p_name, int p_tid, const char * p_filename, int p_cluster, 
+                                const equivalence_t * p_callpath, int p_callpath_len, int len, int cluster_size) 
+{
+  int name_len = 0; 
+  const char *name = trim_and_adjust_left(p_name,&name_len); 
+
+  if (callpath_packed) {
+
+    if (p_callpath && p_callpath_len > 0) {
+      const equivalence_t * callpath = &p_callpath[p_callpath_len-1];
+      int j;
+      for (j=0; j<p_callpath_len; callpath--, j++) 
+        if (callpath && callpath->keyptr && callpath->keyptr->name) {
+          const char *name = callpath->keyptr->name;
+          int name_len = callpath->keyptr->name_len;
+          fprintf(fp,"%.*s/",name_len,name);
+        }
+    } 
+  } 
+
+  fprintf(fp,"%.*s@%d%s%s", 
+          name_len, name, 
+          p_tid, 
+          p_filename ? ":" : "", 
+          p_filename ? p_filename : ""); 
+  
+  if (opt_clusterinfo) { 
+    fprintf(fp," [%d,%d]", 
+            p_cluster, ABS(cluster_size)); 
+  } 
+    
+  if (!callpath_packed) 
+    unroll_callpath(fp, len, p_callpath, p_callpath_len); 
+  
+
+}
+
 #define print_routine_name(fp, p, len, cluster_size) \
   if (fp && p) { \
-    int name_len = 0; \
-    const char *name = trim_and_adjust_left(p->name,&name_len); \
-    fprintf(fp,"%.*s@%d%s%s", \
-	    name_len, name, \
-	    p->tid, \
-	    p->filename ? ":" : "", \
-	    p->filename ? p->filename : ""); \
-    \
-    if (opt_clusterinfo) { \
-      fprintf(fp," [%d,%d]", \
-	      p->cluster, ABS(cluster_size)); \
-    } \
-    \
-    unroll_callpath(fp, len, p->callpath, p->callpath_len); \
+    print_routine_name0(fp, p->name, p->tid, p->filename, p->cluster, \
+                        p->callpath, p->callpath_len, len, cluster_size);\
   } /* if (fp && p) */
 
 

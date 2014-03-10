@@ -1223,7 +1223,7 @@ if [[ X"$jasperlib" = X ]] ; then
   echo 'GRIB_API_CONFIG_OPTS += --disable-jpeg' >> $configmk
 fi
 echo 'GRIB_API_CONFIG_OPTS += --disable-shared' >> $configmk # Linking against shared GRIB-libs may cause problems if they are not found
-echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran -lgrib_api_f90 -L$(GRIB_API_ROOT)/src -lgrib_api '"$jasperlib" >> $configmk
+echo 'GRIB_API_LIB=-L$(GRIB_API_ROOT)/fortran/.libs -lgrib_api_f90 -L$(GRIB_API_ROOT)/src/.libs -lgrib_api '"$jasperlib" >> $configmk
 echo 'GRIB_API_INCLUDE=-I $(GRIB_API_ROOT)/fortran' >> $configmk
 echo 'MY_SYSLIBS += $(GRIB_API_LIB)' >> $configmk
 echo ""                  >> $configmk

@@ -30,6 +30,14 @@
 #define strequ(s1,s2)     ((void *)s1 && (void *)s2 && strcmp(s1,s2) == 0)
 #define strnequ(s1,s2,n)  ((void *)s1 && (void *)s2 && memcmp(s1,s2,n) == 0)
 
+typedef struct {
+  const char *func;
+  const char *file;
+  unsigned int lineno;
+} BFD_t;
+
+static int ResolveViaBFD(void *address, BFD_t *b, const char *str);
+static void InitBFD();
 
 #if (defined(LINUX) || defined(SUN4)) && !defined(XT3) && !defined(XD1) 
 
@@ -66,15 +74,6 @@
 #if !defined(ADDR2LINE)
 #define ADDR2LINE /usr/bin/addr2line
 #endif
-
-typedef struct {
-  const char *func;
-  const char *file;
-  unsigned int lineno;
-} BFD_t;
-
-static int ResolveViaBFD(void *address, BFD_t *b, const char *str);
-static void InitBFD();
 
 #ifdef BFDLIB
 #include <bfd.h>
