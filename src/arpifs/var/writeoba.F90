@@ -77,7 +77,7 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
 
-CALL getenv('ODB_CMA', CL_dbname)
+CALL ec_getenv('ODB_CMA', CL_dbname)
 if (CL_dbname == ' ') then
   CALL ABOR1('WRITEOBA: Undefined ODB_CMA')
 endif
@@ -174,7 +174,7 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
   endif
 elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
 !*AF Add revmatchup in the last trajectory if ECMWF...
-   CALL getenv('ODB_REVMATCHUP_DIRECT', clenv)
+   CALL ec_getenv('ODB_REVMATCHUP_DIRECT', clenv)
    ienv = 0
    if (clenv /= ' ') read(clenv,*) ienv
 

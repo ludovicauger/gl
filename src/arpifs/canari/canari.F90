@@ -171,7 +171,7 @@ IF (LOBS) THEN
 
   CALL CASINO
   CALL CAMELO
-  CALL getenv('ODB_CMA', CL_dbname)
+  CALL ec_getenv('ODB_CMA', CL_dbname)
   IF (CL_dbname == 'ECMA') CALL CAREDO
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)

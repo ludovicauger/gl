@@ -109,9 +109,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('HATBIASC',0,ZHOOK_HANDLE)
 IF(CDPAR == 'TEMPR')   THEN
-  if (CLera40 == 'UNDEF') call getenv('OBPATH',CLera40)
-  if (CLsolar == 'UNDEF') call getenv('RSTBIAS_SE',CLsolar)
-  if (CLhomogen == 'UNDEF' ) call getenv('RSTBIAS_TS',CLhomogen)
+  if (CLera40 == 'UNDEF') call ec_getenv('OBPATH',CLera40)
+  if (CLsolar == 'UNDEF') call ec_getenv('RSTBIAS_SE',CLsolar)
+  if (CLhomogen == 'UNDEF' ) call ec_getenv('RSTBIAS_TS',CLhomogen)
   LLHOMOGEN=CLhomogen(1:4) == 'true'
   LLSOLAR=CLsolar(1:4) == 'true'
   WRITE(*,*) CLhomogen,CLsolar,LLHOMOGEN,LLSOLAR

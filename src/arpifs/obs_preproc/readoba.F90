@@ -94,9 +94,9 @@ IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
 LL_ecmwf = .TRUE.
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
-CALL getenv('ODB_CMA', CL_dbname)
+call ec_getenv('ODB_CMA', CL_dbname)
 if (CL_dbname /= ' ') then
-  CALL getenv('ODB_CMA_MODE', CL_dbmode)
+  call ec_getenv('ODB_CMA_MODE', CL_dbmode)
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
   if (ANY(LMKCMARPL) .and. LRPLSWAPOUT .and. &
@@ -160,12 +160,12 @@ if (CL_dbname /= ' ') then
 !*AF debug only    CALL CLOSEDB(.TRUE.)  
   elseif (.not. LLSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
-    CALL getenv('ODB_MATCHUP_DIRECT', clenv)
+    call ec_getenv('ODB_MATCHUP_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
 
     if (ienv == 1) then ! perform incore matchusink and keep database open
-      CALL getenv('MXUP_TRAJ', clenv)
+      call ec_getenv('MXUP_TRAJ', clenv)
       if (clenv /= ' ') read(clenv,*) imxupd  !Max number of update
       LLfintraj_ECMA = .TRUE. ! use ECMA for the last trajectory
       LLsink = .TRUE. 
@@ -177,7 +177,7 @@ if (CL_dbname /= ' ') then
 
 !*AF last trajectory 
   elseif ((LLSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
-    CALL getenv('ODB_MERGEODB_DIRECT', clenv)
+    call ec_getenv('ODB_MERGEODB_DIRECT', clenv)
     ienv = 0
     if (clenv /= ' ') read(clenv,*) ienv
 
@@ -187,7 +187,7 @@ if (CL_dbname /= ' ') then
       LLFULL = .FALSE. ! default value to make it neutral (anyway useless for merge)
 
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
-      CALL getenv('MXUP_TRAJ', clenv)
+      call ec_getenv('MXUP_TRAJ', clenv)
       NRESUPD = info(2) ! from OPENDB; the best we can offer as an initial value
       imxupd = -1
       if (clenv /= ' ') then
@@ -196,21 +196,21 @@ if (CL_dbname /= ' ') then
       endif
   
       !-- Share some settings from CCMA (small change to ifstraj-script required)
-      CALL getenv('ODB_CCMA_TSLOTS', clenv)
+      call ec_getenv('ODB_CCMA_TSLOTS', clenv)
       itslots = 1
       if (clenv /= ' ') read(clenv,*) itslots
       
-      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+      call ec_getenv('ODB_CCMA_LEFT_MARGIN', clenv)
       ileft_margin = 0
       if (clenv /= ' ') read(clenv,*) ileft_margin
   
-      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+      call ec_getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
       iright_margin = 0
       if (clenv /= ' ') read(clenv,*) iright_margin
   
       !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
       if (LL_ECMWF) then
-        CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
+        call ec_getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
         if (clenv /= ' ') then
           read(clenv,'(i8,i2)') inandat, inantim
           inantim = inantim * 10000
@@ -350,7 +350,7 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
 ENDIF
 
-CALL getenv('ODB_PRINT_DDRS', CL_print_ddrs)
+call ec_getenv('ODB_PRINT_DDRS', CL_print_ddrs)
 if (CL_print_ddrs == '1') then
   write(nulout,*) '*** READOBA: print of ddrs on pe#',myproc,' ***'
   write(nulout,*) 'start of ddr#1:'
