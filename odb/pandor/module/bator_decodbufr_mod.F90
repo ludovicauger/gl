@@ -2034,6 +2034,8 @@ END SUBROUTINE Qscat
 !           05/02/2012 C. Payan (CNRM/GMAP/OBS) : English comments, clean the use of llreorder (now
 !             independant of llmkcmarpl), product from ECMWF pre-processing handling
 !             get around a bug on MLE values in OSI SAF product (with data processed before 07/02/2013)
+!           21/02/2014 C. Payan (CNRM/GMAP/OBS) : offset from param.cfg introduced 
+!             base 40_op1.02, targets 03 + 40_t1.05
 !**************************************************************************************************
 SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -2122,7 +2124,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,iterr)
         jmxwind = nbwsolbufr
       ENDIF
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Kuscat : number wind solutions > number supported')
-      inc  = 5
+      inc  = tconfig%ioffset(1)
       IF (inbwbodies > 2.AND.llreorder.AND..NOT.llmkcmarpl) THEN
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
@@ -2836,6 +2838,9 @@ END SUBROUTINE Ersuwi
 ! Modifications :
 !           05/02/2012 C. Payan (CNRM/GMAP/OBS) : English comments, clean the use of llreorder (now
 !             independent of llmkcmarpl)
+!           21/02/2014 C. Payan (CNRM/GMAP/OBS) : ASCAT BUFR template completly configurable by 
+!             param.cfg => prepare to Ascat BUFR template evolution +various minor cleanings
+!             base 40_op1.02, targets 03 + 40_t1.05
 !**************************************************************************************************
 SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -2846,11 +2851,12 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
-  INTEGER(KIND=jpim) :: isatid ,kflag ,nbwsolbufr ,nbwsol ,icellmx
+  INTEGER(KIND=jpim) :: iflag_l1b ,nbwsolbufr ,nbwsol ,icellmx
   INTEGER(KIND=jpim) :: inc ,inbwbodies
   INTEGER(KIND=jpim) :: j ,jc ,jmxwind
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) :: ilev, iflag, iobs0, iprod, iprodsec, icodmes, icell
+  INTEGER(KIND=jpim) :: ilev, iflag, iobs0, inddate
+  INTEGER(KIND=jpim) :: iprod, iprodsec, isatid, idate, icodmes, icell
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) ,DIMENSION(0:jpmxwbodies-1)   :: idxord
 
@@ -2875,22 +2881,23 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
 
 ! lat/lon checking
-    vlat = values(j*kel+13)
-    vlon = values(j*kel+14)
+    vlat = values(j*kel+tconfig%iindice(005001))
+    vlon = values(j*kel+tconfig%iindice(006001))
     IF (ABS(vlat) > 90._jprb .OR. ABS(vlon) > 180._jprb) THEN
       iterr(5) = iterr(5) + 1
       CYCLE subset
     ENDIF
 
-! date checking
-    IF (ANY(values(j*kel+7:j*kel+12) == rabsi) .OR. &
-        & .NOT.(VerifDate(INT(values(j*kel+7:j*kel+12))))) THEN
+! - date retrieval and checking
+    inddate = tconfig%iindice(004001)
+    IF (ANY(values(j*kel+inddate:j*kel+inddate+5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(values(j*kel+inddate:j*kel+inddate+5))))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE subset
     ENDIF
 
 ! cell xygrid size checking
-    IF (values(j*kel+15) /= ASCAT_XYGRID) THEN
+    IF (values(j*kel+tconfig%iindice(005033)) /= ASCAT_XYGRID) THEN
       iterr(10) = iterr(10) + 1
       CYCLE subset
     ENDIF
@@ -2900,7 +2907,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     icellmx = 0
     IF (ASCAT_XYGRID == 25000._jprb) icellmx = JPACELL
     IF (ASCAT_XYGRID == 12500._jprb) icellmx = JPACELL_HR
-    icell = NINT( MIN( MAX(0._jprb,values(j*kel+17)),REAL(NABSO,jprb) ) )
+    icell = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(006034))),REAL(NABSO,jprb) ) )
     IF (icell == nabso .OR. icell < 1 .OR. icell > icellmx ) THEN
       IF (icellmx == 0) THEN
         iterr(11) = iterr(11) + 1
@@ -2915,9 +2922,9 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIOTP) = NSCATT
     zent(kobs,NCIRFL) = 11111
 
-    iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+1)),REAL(NABSO,jprb) ) )  ! producers (Eumetsat|KNMI)=(254|99)
-    iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+2)),REAL(NABSO,jprb) ) )  ! sub-centre code producer
-    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+4)),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-2(A)|METOP-B)=(2|4|3)
+    iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001033))),REAL(NABSO,jprb) ) )  ! producers (Eumetsat|KNMI)=(254|99)
+    iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001034))),REAL(NABSO,jprb) ) )  ! sub-centre code producer
+    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-2(A)|METOP-B)=(2|4|3)
     WRITE(clsid(kobs),'(5x,i3.3)') isatid
     IF (isatid == 2) THEN
       icodmes    = NSCAT2                !ERS
@@ -2931,29 +2938,30 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     IF (iprod == 254) llmkcmarpl = .TRUE.   !producer Eumetsat (wind inversion to do in screening)
     IF (llmkcmarpl .AND. iprod == 99) iprod = -iprod !OSI-SAF L2B wind product ignored, replaced by wind product in screening
     zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+icodmes  !ASCAT on Metop
-    zent(kobs,NCIDAT) = values(j*kel+7)*10000+values(j*kel+8)*100+values(j*kel+9)
-    zent(kobs,NCIETM) = values(j*kel+10)*10000+values(j*kel+11)*100+values(j*kel+12)
+    idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
+    zent(kobs,NCIDAT) = idate
+    zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1)       ! bufr type code
     zentsup(kobs,1)   = 190             ! sensor
-    zentsup(kobs,3)   = values(j*kel+17)  ! cell number
+    zentsup(kobs,3)   = icell           ! cell number
 
     IF (.NOT.llmkcmarpl) THEN         ! OSI-SAF L2B wind product part
-      zentsup(kobs,2) = values(j*kel+89)                         ! cell quality flag
-      nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+90)),REAL(NABSO,jprb) ) )
+      zentsup(kobs,2) = values(j*kel+tconfig%iindice(021155))                         ! cell quality flag
+      nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
       nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb of amb vectors we keep
       zentsup(kobs,5) = nbwsol
-      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,NINT(MIN( MAX(0._jprb,values(j*kel+92)),REAL(NABSO,jprb))) )) ! nb of wind bodies in bufr (between 1 and 144 !)
-!Home-made flag for scaqc (iniersca + ascatif adaptation)
+      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,NINT(MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(031001))),REAL(NABSO,jprb))) )) ! nb of wind bodies in bufr (between 1 and 144 !)
+!Home-made flag for scaqc (iniersca + ascatif adaptation, in kflag in ascatif)
 !                           BIT I+1*JPANT: LAND FRACTION EXCEEDED
-      inc     = 14
-      kflag   = 0_jpim                    ! init flag of "home-made" prodflag
+      inc     = tconfig%ioffset(1)
+      iflag_l1b = 0_jpim                    ! init flag of "home-made" prodflag
       XLFRMAX = 0._jprb
       prodflag : DO jc=0,jpmxbeam-1
-        IF (values(j*kel+34+(jc*inc)) > XLFRMAX) kflag = IBSET(kflag,jc)
+        IF (values(j*kel+tconfig%iindice(021166)+(jc*inc)) > XLFRMAX) iflag_l1b = IBSET(iflag_l1b,jc)
       ENDDO prodflag
-      zentsup(kobs,4) = kflag           ! prodflag
+      zentsup(kobs,4) = iflag_l1b           ! prodflag
     ENDIF
 
 !ASCAT bodies, in short:
@@ -2971,13 +2979,13 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         jmxwind = nbwsol        !jmxwind <= nbwsolbufr
       ENDIF
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Ascat : number wind solutions > number supported')
-      inc = 4
+      inc = tconfig%ioffset(2)
       IF (inbwbodies > 2 .AND. llreorder .AND. .NOT.llmkcmarpl) THEN
 !if nb wind bodies>2 in bufr, bodies are reordered, the first is the most likely then the opposite, then the rest (if jmxwind>2)
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
-        zddtab(0:inbwbodies-1)   = values((/(j*kel+jc,jc=94,94+(inbwbodies-1)*inc,inc)/))
-        zwmletab(0:inbwbodies-1) = ABS(values((/(j*kel+jc,jc=95,95+(inbwbodies-1)*inc,inc)/)))
+        zddtab(0:inbwbodies-1)   = values((/(j*kel+jc,jc=tconfig%iindice(011011),tconfig%iindice(011011)+(inbwbodies-1)*inc,inc)/))
+        zwmletab(0:inbwbodies-1) = ABS(values((/(j*kel+jc,jc=tconfig%iindice(021156),tconfig%iindice(021156)+(inbwbodies-1)*inc,inc)/)))
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begins at 0
       ENDIF
@@ -2985,9 +2993,9 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         zu = rabsi
         zv = rabsi           ! remains to RABSI if llmkcmarpl ;(dd,ff) processing in screening
         IF (.NOT.llmkcmarpl) THEN     ! OSI-SAF L2B wind product retrieval
-          zff = values(j*kel+93+(idxord(jc)*inc))
+          zff = values(j*kel+tconfig%iindice(011012)+(idxord(jc)*inc))
           IF (zff < 0._jprb .OR. zff > 50._jprb) CYCLE wagons_ambwinds
-          zdd = values(j*kel+94+(idxord(jc)*inc))     ! dd in deg
+          zdd = values(j*kel+tconfig%iindice(011011)+(idxord(jc)*inc))     ! dd in deg
           IF (zdd < 0._jprb .OR. zdd > 360._jprb) CYCLE wagons_ambwinds
           CALL uvcom(zdd,zff,zu,zv)
         ENDIF
@@ -2995,16 +3003,16 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         ilev = ilev + 2
         zwagon(kw,1) = 125
         IF (zu /= rabsi) THEN
-          zwagon(kw,2) = values(j*kel+95+(idxord(jc)*inc)) ! mle residual - invresid
-          zwagon(kw,3) = values(j*kel+96+(idxord(jc)*inc)) ! likelihood producteur
+          zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
+          zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
         ENDIF
         zwagon(kw,4) = zu                          ! zonal wind
         IF (zu /= rabsi) zwagon(kw,5) = iflag
         kw = kw + 1
         zwagon(kw,1) = 124
         IF (zv /= rabsi) THEN
-          zwagon(kw,2) = values(j*kel+95+(idxord(jc)*inc)) ! mle residual - invresid
-          zwagon(kw,3) = values(j*kel+96+(idxord(jc)*inc)) ! likelihood producteur
+          zwagon(kw,2) = values(j*kel+tconfig%iindice(021156)+(idxord(jc)*inc)) ! mle residual - invresid
+          zwagon(kw,3) = values(j*kel+tconfig%iindice(021104)+(idxord(jc)*inc)) ! likelihood producteur
         ENDIF
         zwagon(kw,4) = zv                          ! meridional wind
         IF (zv /= rabsi) zwagon(kw,5) = iflag
@@ -3012,34 +3020,34 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
     IF (llmkcmarpl) THEN
-      inc = 14
+      inc = tconfig%ioffset(1)
       wagons_sigma0s : DO jc=0,jpmxbeam-1
         kw   = kw + 1
         ilev = ilev + 1
         zwagon(kw,1)  = 122
-        zwagon(kw,4)  = values(j*kel+24+(jc*inc))  ! backscatter value (dB)
+        zwagon(kw,4)  = values(j*kel+tconfig%iindice(021062)+(jc*inc))  ! backscatter value (dB)
         zwagon(kw,5)  = iflag
-        zwagon(kw,7)  = values(j*kel+23+(jc*inc))  ! angle azimuth (deg)
-        zwagon(kw,8)  = values(j*kel+22+(jc*inc))  ! angle incidence (deg)
-        zwagon(kw,9)  = values(j*kel+25+(jc*inc))  ! Kp noise value (%)
-        zwagon(kw,10) = values(j*kel+26+(jc*inc))  ! Kp estimate quality flag
-        zwagon(kw,11) = values(j*kel+27+(jc*inc))  ! sigma0 usability flag
-        zwagon(kw,12) = values(j*kel+34+(jc*inc))  ! land fraction
+        zwagon(kw,7)  = values(j*kel+tconfig%iindice(002134)+(jc*inc))  ! angle azimuth (deg)
+        zwagon(kw,8)  = values(j*kel+tconfig%iindice(002111)+(jc*inc))  ! angle incidence (deg)
+        zwagon(kw,9)  = values(j*kel+tconfig%iindice(021063)+(jc*inc))  ! Kp noise value (%)
+        zwagon(kw,10) = values(j*kel+tconfig%iindice(021158)+(jc*inc))  ! Kp estimate quality flag
+        zwagon(kw,11) = values(j*kel+tconfig%iindice(021159)+(jc*inc))  ! sigma0 usability flag
+        zwagon(kw,12) = values(j*kel+tconfig%iindice(021166)+(jc*inc))  ! land fraction 
       ENDDO wagons_sigma0s
     ENDIF
 
 !wagons normalized soil moisture + soil moisture
-    IF (llmkcmarpl .OR. values(j*kel+65) /= rabsi) THEN
+    IF (llmkcmarpl .OR. values(j*kel+tconfig%iindice(040001)) /= rabsi) THEN
       kw   = kw + 1
       ilev = ilev + 1
       zwagon(kw,1)  = 179
-      zwagon(kw,4)  = values(j*kel+65)             ! normalized soil moisture (%)
+      zwagon(kw,4)  = values(j*kel+tconfig%iindice(040001))             ! normalized soil moisture (%)
       zwagon(kw,5)  = iflag
-      zwagon(kw,13) = values(j*kel+66)             ! soilmoisture std
-      zwagon(kw,14) = values(j*kel+76)             ! sm correction flag
-      zwagon(kw,15) = values(j*kel+77)             ! sm processing flag
-      zwagon(kw,16) = values(j*kel+81)             ! wetland fraction flag
-      zwagon(kw,17) = values(j*kel+82)             ! topographic complexity flag
+      zwagon(kw,13) = values(j*kel+tconfig%iindice(040002))             ! soilmoisture std
+      zwagon(kw,14) = values(j*kel+tconfig%iindice(040005))             ! sm correction flag
+      zwagon(kw,15) = values(j*kel+tconfig%iindice(040006))             ! sm processing flag
+      zwagon(kw,16) = values(j*kel+tconfig%iindice(040009))             ! wetland fraction flag
+      zwagon(kw,17) = values(j*kel+tconfig%iindice(040010))             ! topographic complexity flag
       kw   = kw + 1
       ilev = ilev + 1
       zwagon(kw,1)  = 180                          ! body for soil moisture
