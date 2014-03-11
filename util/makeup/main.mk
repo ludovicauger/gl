@@ -53,15 +53,15 @@ extlibs: binutils grib_api netcdf
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
-	-/bin/cp -pv $(ALL_EXES) $(BINDIR)/
-	-/bin/cp -pv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
-	-/bin/cp -pv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
-	-/bin/cp -pv $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
+	-/bin/cp -p $(ALL_EXES) $(BINDIR)/
+	-/bin/cp -p $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
+	-/bin/cp -p $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	-/bin/cp -p $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
 	ls -l $(BINDIR)
 
 libdir:
 	[[ -d $(LIBDIR) ]] || mkdir -p $(LIBDIR)
-	-/bin/cp -pv $(LIBSFULL) $(LIBDIR)/
+	-/bin/cp -p $(LIBSFULL) $(LIBDIR)/
 	ls -l $(LIBDIR)
 
 aux_exes: $(AUX_EXES)
@@ -247,7 +247,7 @@ $(ODBGLUE).o: $(ODBGLUE).c
 
 dummies.c: Link1 $(LIBSFULL)
 	$(CMDROOT)/gen_libdummy $(UNDEFS) "$(UNDEF_GREPSTR)" "$(KEEP_THESE)" $(EXTRA_DUMMIES)
-	-/bin/cp -v dummies.c .dummies.c || :
+	-/bin/cp dummies.c .dummies.c || :
 	-/bin/cat dummies.c || :
 
 dummies.o: dummies.c
