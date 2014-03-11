@@ -47,6 +47,7 @@ USE MODD_BEM_n, ONLY : NFLOOR_LAYER, XT_FLOOR, XT_MASS,           &
                        XT_WIN1, XT_WIN2, XQI_BLD, XTI_BLD                                   
 USE MODD_ASSIM, ONLY : LASSIM,XAT2M_TEB
 !
+USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODI_READ_SURF
 !
 USE MODI_INIT_IO_SURF_n
@@ -301,7 +302,6 @@ YRECFM=YPATCH//'QCANYON'
 YRECFM=ADJUSTL(YRECFM)
 IF (GOLD_NAME) YRECFM='Q_CANYON'
  CALL READ_SURF(HPROGRAM,YRECFM,XQ_CANYON(:),IRESP)
-IF (LHOOK) CALL DR_HOOK('READ_TEB_N',1,ZHOOK_HANDLE)
 
 IF ( LASSIM ) THEN
   ! Diagnostic fields for assimilation
@@ -311,6 +311,7 @@ IF ( LASSIM ) THEN
   CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_TEB(:),IRESP)
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('READ_TEB_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
