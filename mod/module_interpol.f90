@@ -136,6 +136,22 @@ MODULE interpol
  !---------------------------------------------------
  !
 
+ SUBROUTINE set_interpol_misval(rmisval)
+
+  IMPLICIT NONE
+
+  REAL(KIND=jprb) :: rmisval
+
+  missing_data = rmisval
+
+ END SUBROUTINE set_interpol_misval
+
+ !
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !
+
  SUBROUTINE setup_interpol(ingeo,outgeo)
 
  !
@@ -786,9 +802,14 @@ MODULE interpol
 
     inside => inside_0
 
+
     DO j=1,olat
        DO i=1,olon
-          IF (inside(i,j)) ofld(i,j) = ifld(ii_0(i,j),jj_0(i,j)) 
+          IF (inside(i,j)) THEN
+            ofld(i,j) = ifld(ii_0(i,j),jj_0(i,j)) 
+          ELSE
+            ofld(i,j) = missing_data
+          ENDIF
        ENDDO
     ENDDO
 
@@ -803,7 +824,10 @@ MODULE interpol
     DO j=1,olat
        DO i=1,olon
 
-          IF (.NOT. inside(i,j)) CYCLE
+          IF (.NOT. inside(i,j)) THEN
+            ofld(i,j) = missing_data
+            CYCLE
+          ENDIF
 
           k = ii_1(i,j)
           l = jj_1(i,j)
