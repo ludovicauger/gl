@@ -77,6 +77,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG   ,NDLUXG
+USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMFPG   , ONLY : NFPRGPG
 USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
 USE YOMCST   , ONLY : RPI
@@ -96,7 +97,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG)
 
 INTEGER(KIND=JPIM) :: IASGPLAG, IASGPLOG, IAXNW, IFPLANW, ILAG,&
  & IROF, IZLATG, JGLGLO, JJPG  
-INTEGER(KIND=JPIM) :: ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
+INTEGER(KIND=JPIM) :: ISTAGPG(NDGLG-NNOEXTZY),IPROCGP(NGPTOTG)
 
 REAL(KIND=JPRB) :: ZFRL, ZLOO, ZLSDEPI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -117,7 +118,7 @@ IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
 !     1.1 Starting adress of each global latitude
 
 IROF=1
-DO JGLGLO=1,NDGLG
+DO JGLGLO=1,NDGLG-NNOEXTZY
   ISTAGPG(JGLGLO)=IROF
   IROF=IROF+NLOENG(JGLGLO)
 ENDDO
@@ -141,7 +142,7 @@ IF (LDFPBUF) THEN
       IFPLANW=ILAG
       ! * IASGPLAG: DM-global regular y-coordinate number of the
       !   model grid-point which is associated to the interpolation point.
-      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+      IASGPLAG=MAX(1,MIN(NDGLG-NNOEXTZY,IFPLANW))
       ! * IASGPLOG: x-coordinate number of the point of y-coord. number 
       !   IASGPLAG, immediately west to the interpolation point.
       ZFRL  =PLO(JJPG)/EDELX
@@ -162,7 +163,7 @@ IF (LDFPBUF) THEN
       IFPLANW=ILAG+1
       ! * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
       !   model grid-point which is associated to the interpolation point.
-      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+      IASGPLAG=MAX(1,MIN(NDGLG-NNOEXTZY,IFPLANW))
       ! * IASGPLOG: Longitude number of the point of latitude number 
       !   IASGPLAG, immediately west to the interpolation point.
       ZLOO = MOD(PLO(JJPG),2.0_JPRB*RPI)

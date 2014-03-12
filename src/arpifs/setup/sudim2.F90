@@ -83,6 +83,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NS2D     ,NS1D     ,NSAUX    ,NCMAX    ,NTCMAX   ,NTMAX    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NXMAX    ,NXPECG   ,&
  & LVOR     ,LADER    ,LUVDER   ,LSPT     ,NIOLEVG
+USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LSLAG    ,NSTOP     ,&
  & LNHDYN   ,LELAM    ,LRUBC    ,LR3D     ,LR2D     ,LFPART2
@@ -93,7 +94,6 @@ USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNA  , ONLY : LNHX
 
-USE YEMDIM, ONLY : NNOEXTZX, NNOEXTZY
 USE YOMFPD, ONLY : NFPNOEXTZX, NFPNOEXTZY
 
 !     ------------------------------------------------------------------
@@ -168,7 +168,7 @@ ELSE
 ! number of extra-latitudes needed for SL, OBS, FULL-POS 
 ! and RADIATION interpolations
   NDGSUR=2
-  NDGNH =(NDGLG+1)/2
+  NDGNH =(NDGLG-NNOEXTZY+1)/2
 ENDIF
 NDGSAG=1-NDGSUR
 NDGENG=NDGLG+NDGSUR

@@ -487,7 +487,7 @@ sub Harmonie_domains{
       'LAT0'   => '40.0',
       'GSIZE'  => '2500.',
    },
-   'IBERIA_2.5_NOEXTZ11'=>{
+   'IBERIA_2.5_30_24'=>{
       'TSTEP'  => '60',
       'NLON'   => '576',
       'NLAT'   => '480',
@@ -496,8 +496,8 @@ sub Harmonie_domains{
       'LON0'   => '-2.5',
       'LAT0'   => '40.0',
       'GSIZE'  => '2500.',
-      'NNOEXTZX' => '11',
-      'NNOEXTZY' => '11',
+      'NNOEXTZX' => '30',
+      'NNOEXTZY' => '24',
       'LSPBDC' => '.TRUE.',
    },
    'LACE'=>{

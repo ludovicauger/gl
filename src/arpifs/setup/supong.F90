@@ -58,6 +58,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,NPROC
 USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NFLEVG   ,NMSMAX   ,LSPT
+USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : YRVAB
@@ -211,7 +212,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
     ! check NPROMA (negative value of NPROMA in namelist means that 
     ! it will not be optimized)
-    IF ( NPROMA /= NDGLG ) THEN
+    IF ( NPROMA /= NDGLG-NNOEXTZY ) THEN
       WRITE(NULOUT, *) &
        & 'Sponge activated in NH regime: Please set your NPROMA = -NDGL!'  
       CALL ABOR1('SUPONG: ABOR1 CALLED')

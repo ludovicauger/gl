@@ -158,13 +158,13 @@ DO JNUM=1,KFIELDS
          ILONGA=ILONGA-2
          !attention le premier elelent sorti de lfilec n'est pas informatif (par ce que le
          !champs a C)tC) C)critC) par facile et rajoute une information en dC)but 
-         CALL UNCOMPACT(ZBUF,NGPTOTG,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
+         CALL UNCOMPACT(ZBUF,NDGLG*NDLON,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
          IPACK=0
          ZREALG=0.
          DO IJ=1,NDGLG
             DO II=1,NDLON
-               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
-                    &(II>=NDLON-NCPLSIZE)) THEN
+               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.&
+                    &(II<=NCPLSIZE).OR.(II>=NDLON-NCPLSIZE)) THEN
                   IPACK=IPACK+1
                   ZREALG((IJ-1)*NDLON+II)=ZBUF(IPACK)
                ENDIF
@@ -176,10 +176,12 @@ DO JNUM=1,KFIELDS
                   Z2=1.0/(NDGLG-NCPLSIZE-IJ)
                   Z3=1.0/(II-NCPLSIZE)
                   Z4=1.0/(NDLON-NCPLSIZE-II)
-                  ZREALG((IJ-1)*NDLON+II)=(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
-                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON+II)&
-                       &+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
-                       &+Z4*ZREALG((IJ-1)*NDLON+NDLON-NCPLSIZE))&
+                  ZREALG((IJ-1)*NDLON+II)=&
+                      &(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
+                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON&
+                       &+II)+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
+                       &+Z4*ZREALG((IJ-1)*NDLON+&
+                       &NDLON-NCPLSIZE))&
                        &/(Z1+Z2+Z3+Z4) 
              ENDDO
          ENDDO

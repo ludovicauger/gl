@@ -231,9 +231,9 @@ IPROMA=NPROMA
 NPROMB=0
 NPROMC=0
 NDGUNG= 1
-NDGUXG= NDGLG
+NDGUXG= NDGLG-NNOEXTZY
 NDLUNG= 1
-NDLUXG= NDLON
+NDLUXG= NDLON-NNOEXTZX
 
 ! provisional value to avoid uninitialised value in configurations which do not call SUVERT;
 ! recomputed in SUVERT when actually useful

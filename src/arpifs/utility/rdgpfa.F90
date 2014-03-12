@@ -82,7 +82,7 @@ INTEGER(KIND=JPIM) :: ILEN, INDEX, IPOS, IREP, IROF, JGL, JLON,IRANG, &
  & IDLON, IDGLG, IFIN, IDEB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=16) :: CLNOMA
-REAL(KIND=JPRB) :: ZBUF(NGPTOTG+2*NDLON)
+REAL(KIND=JPRB) :: ZBUF(NDLON*NDGLG+2*NDLON)
 LOGICAL :: LLREADCOMPACT
 REAL(KIND=JPRB) :: ZCHMID(4),Z1,Z2,Z3,Z4
 
@@ -135,25 +135,26 @@ IF (ILEN > 0) THEN
          CALL UNCOMPACT(ZBUF,NGPTOTG,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
          IPACK=0
          ZREALG=0.
-         DO IJ=1,IDGLG
-            DO II=1,IDLON
-               IF ((IJ<=NCPLSIZE).OR.(IJ>=IDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
-                    &(II>=IDLON-NCPLSIZE)) THEN
+         DO IJ=1,NDGLG
+            DO II=1,NDLON
+               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
+                    &(II>=NDLON-NCPLSIZE)) THEN
                   IPACK=IPACK+1
-                  ZREALG((IJ-1)*IDLON+II)=ZBUF(IPACK)
+                  ZREALG((IJ-1)*NDLON+II)=ZBUF(IPACK)
                ENDIF
             ENDDO
          ENDDO
-         DO IJ=NCPLSIZE+1,IDGLG-NCPLSIZE-1
-            DO II=NCPLSIZE+1,IDLON-NCPLSIZE-1
+         DO IJ=NCPLSIZE+1,NDGLG-NCPLSIZE-1
+            DO II=NCPLSIZE+1,NDLON-NCPLSIZE-1
                Z1=1.0/(IJ-NCPLSIZE)
-                  Z2=1.0/(IDGLG-NCPLSIZE-IJ)
+                  Z2=1.0/(NDGLG-NCPLSIZE-IJ)
                   Z3=1.0/(II-NCPLSIZE)
-                  Z4=1.0/(IDLON-NCPLSIZE-II)
-                  ZREALG((IJ-1)*IDLON+II)=(Z1*ZREALG((NCPLSIZE-1)*IDLON+II)&
-                       &+Z2*ZREALG((IDGLG-NCPLSIZE-1)*IDLON+II)&
-                       &+Z3*ZREALG((IJ-1)*IDLON+NCPLSIZE)&
-                       &+Z4*ZREALG((IJ-1)*IDLON+IDLON-NCPLSIZE))&
+                  Z4=1.0/(NDLON-NCPLSIZE-II)
+                  ZREALG((IJ-1)*NDLON+II)=&
+                       &(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
+                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON+II)&
+                       &+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
+                       &+Z4*ZREALG((IJ-1)*NDLON+NDLON-NCPLSIZE))&
                        &/(Z1+Z2+Z3+Z4) 
              ENDDO
          ENDDO
@@ -169,7 +170,8 @@ IF (ILEN > 0) THEN
       PFIELDBUF(IROF) = ZREALG(INDEX+JLON)
       IROF=IROF+1
     ENDDO
-    INDEX=INDEX+NLOENG(JGL)
+!    INDEX=INDEX+NLOENG(JGL)
+    INDEX=INDEX+NDLON
   ENDDO
   IF (K2 == 0) THEN
 !         size(shape(generic group))=1

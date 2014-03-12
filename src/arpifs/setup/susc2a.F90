@@ -41,6 +41,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    ,NDLUNG   ,NDLUXG     
+USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMCT0   , ONLY : LELAM    ,NCONF
 USE YOMGEM   , ONLY : NLOEN    
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
@@ -78,7 +79,7 @@ ISP = IGLSTA
 !    The definitions set in the following loop refer to fourier-space
 !    ----------------------------------------------------------------
 
-IDWIDE=NDGLG/2
+IDWIDE=(NDGLG-NNOEXTZY)/2
 
 ISTA=1
 IEND=NDGLL

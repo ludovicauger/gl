@@ -545,7 +545,7 @@ CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_TOWN,NR_TOWN)
 !*      10.     Output radiative fields
 !               -----------------------
 !
-IF (SIZE(PDIR_ALB)>0)                                                   &
+IF (SIZE(PDIR_ALB,1)>0)                                                   &
   CALL AVERAGE_RAD(ZFRAC_TILE,                                            &
                    ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTSRAD_TILE, &
                    PDIR_ALB,      PSCA_ALB,      PEMIS,      PTSRAD       )  
