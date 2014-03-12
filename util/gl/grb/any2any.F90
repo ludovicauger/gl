@@ -18,7 +18,7 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi
+ USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
@@ -34,7 +34,7 @@ SUBROUTINE any2any(infile,outfile)
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
                        gp_lat,gp_lon,lat_ind,lon_ind,int_print,         &
-                       missing_data
+                       set_interpol_misval
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
                        clear_rotation,do_prepare_rotation
@@ -45,7 +45,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
-                              rmisval,iforce
+                              rmisval,iforce,lcheck_misval
 
  USE konstants, ONLY : gconv,rd1
 
@@ -122,6 +122,7 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
  CASE('FA','fa','LFI','lfi')
     CALL fa_or_lfi(infile,lunit)
+    lcheck_misval = ( lcheck_misval .OR. lxundef_is_set )
 #endif
  CASE DEFAULT
     WRITE(6,*)'This should not happen in any2any'
@@ -205,7 +206,7 @@ SUBROUTINE any2any(infile,outfile)
 
     ! Setup the interpolation weights
     CALL clear_interpol
-    missing_data = rmisval
+    CALL set_interpol_misval(rmisval)
 
     ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
     ltmp = .TRUE.
@@ -372,6 +373,16 @@ SUBROUTINE any2any(infile,outfile)
              CALL resample(ingeo,outgeo,infld,allfld(:,:,jj),ltmp)
           ELSE
              IF (printlev > 1 ) CALL print_gribkey('Interpolate:',inkey)
+
+             IF ( lcheck_misval ) THEN
+               CALL clear_interpol
+               CALL set_interpol_misval(rmisval)
+               CALL setup_interpol(ingeo,outgeo)
+               ltmp = .TRUE.
+               WHERE(ABS(infld-rmisval)<1.e-6_jprb) ltmp = .FALSE.
+               CALL setup_weights(order,outgeo,ingeo,ltmp)
+             ENDIF
+
              CALL interpolate(order,                  &
                 ingeo%nlon, ingeo%nlat, infld,        &
                outgeo%nlon,outgeo%nlat,allfld(:,:,jj))

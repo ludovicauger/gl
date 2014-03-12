@@ -89,6 +89,7 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
+ LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
@@ -142,6 +143,7 @@ MODULE namelist_control
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
+           lcheck_misval,                          &
            lignore_duplicates,                     &
            lswiconv,                               &
            luse_any_sfc_time,                      &
@@ -229,6 +231,7 @@ MODULE namelist_control
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
+  lcheck_misval  = .FALSE.
   lresample      = .FALSE.
   qgropen        = .FALSE.
 
