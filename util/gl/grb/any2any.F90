@@ -376,6 +376,16 @@ SUBROUTINE any2any(infile,outfile)
 
              IF ( lcheck_misval ) THEN
                CALL clear_interpol
+
+               is_a_field = linterp_field
+
+               IF ( .NOT. linterp_field ) THEN
+                 IF (.NOT. ALLOCATED(gp_lat)) &
+                 ALLOCATE(gp_lat(outgeo%nlon),gp_lon(outgeo%nlon))
+                 gp_lat = gplat(1:outgeo%nlon)
+                 gp_lon = gplon(1:outgeo%nlon)
+               ENDIF
+
                CALL set_interpol_misval(rmisval)
                CALL setup_interpol(ingeo,outgeo)
                ltmp = .TRUE.
