@@ -140,7 +140,7 @@ sub find_includes {
     warn "processing file '$file' ...\n";
 
     if (-f $file) {
-        open(FILE, $file) || warn "Can't open $file: $!\n";
+        open(FILE, "-|","cpp $ENV{INCLDIRS} $ENV{FDEFS} $file") || warn "Can't open $file: $!\n";
     } elsif (-f "RCS/$file,v" || -f "$file,v" ) {
         system("co $file");
         open(FILE, $file) || warn "Can't open $file: $!\n";

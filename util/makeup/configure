@@ -167,8 +167,8 @@ fi
 
 
 if [[ $musc -eq 1 ]] ; then
-GL_EXES="\$(LIBDISK)/gl"
-AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D"
+ GL_EXES="\$(LIBDISK)/gl"
+ AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D \$(LIBDISK)/CONVERT_ECOCLIMAP_PARAM \$(LIBDISK)/SFXTOOLS"
 fi
 
 found=1
@@ -640,7 +640,7 @@ fi
 #-- Finish up with interface block generation subprocesses (unless -S was used)
 
 date
-echo "Waiting ..."
+echo "Waiting for interface block generation to complete ..."
 wait
 pids=""
 date
@@ -697,7 +697,7 @@ fi
 #-- Finish up with modmap subprocesses (unless -S was used)
 
 date
-echo "Waiting ..."
+echo "Waiting for modmap subprocesses to complete ..."
 wait
 pids=""
 date
@@ -843,7 +843,8 @@ do
   if [[ -d $d ]] ; then
     cd $d
     echo "Processing $d under $(pwd) ..."
-
+    FDEFS=$(gmake DEFAULTS="${CMDROOT}/defaults.mk" CONFIG="$config" PROJ=$d fdefs -f ${CMDROOT}/subsub.mk)
+    echo FDEFS $d: $FDEFS 
     _Makefile=_Makefile.$d
 
     $FIND . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
@@ -935,7 +936,8 @@ do
 
 	  #-- Make dependencies
           if [[ "$files" != "" ]] ; then
-            $mkdepend -f $mkfile2.$d $INCLDIRS -- $files 2>/dev/null || :
+            export INCLDIRS
+            $mkdepend -f $mkfile2.$d -- $files || exit 
           fi
 
           if [[ "$d" = "$wb" && -f $mkfile2.$d ]] ; then

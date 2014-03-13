@@ -110,6 +110,9 @@ tidy:
 	@find . -follow -name '*.o'      -size 0 | $(XARGS) /bin/rm -f
 	@find . -follow -name "*.$(MOD)" -size 0 | $(XARGS) /bin/rm -f
 
+fdefs:	
+	@echo $(FCFLAGS) | awk '{for(i=1;i<NF;i++){if($$i ~ /-D|U/){printf $$i" "} } {print ""} }'
+
 ifeq ($(PROJ),utilgl)
 FCFLAGS += $(DALADIN)
 FCFLAGS += $(AUTODBL)
