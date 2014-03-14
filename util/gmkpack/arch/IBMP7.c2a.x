@@ -83,7 +83,7 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt
+MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5
 MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
@@ -173,9 +173,9 @@ LD_LANG02 =
 
 LD_SYS01 = essl
 LD_SYS02 = /usr/local/apps/szip/2.1/LP64/lib/libsz.a
-LD_SYS03 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_fortran.a
-LD_SYS04 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5.a
-LD_SYS05 = /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_hl.a
+LD_SYS03 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5_fortran.a
+LD_SYS04 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5.a
+LD_SYS05 = /usr/local/apps/hdf5/1.8.9/LP64/lib/libhdf5_hl.a
 LD_SYS06 = z
 LD_SYS07 = mass
 LD_SYS08 = massvp6
@@ -199,7 +199,7 @@ LD_LIBVFL =
 # External include pathes (path1:path2:...)
 # ------------------------------------------
 
-INCLUDEPATH = /usr/local/apps/netcdf4/4.2/LP64/include:/usr/local/lib/metaps/lib/grib_api/1.9.16/include
+INCLUDEPATH = /usr/local/apps/netcdf4/4.2/LP64/include:/usr/local/lib/metaps/lib/grib_api/1.9.16/include:/usr/local/apps/hdf5/1.8.9/LP64/include
 
 # ranlib
 # ------

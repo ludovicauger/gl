@@ -94,6 +94,7 @@ else
    module load eclib/2008
    module load perl/5.14.2_64m
    module load netcdf4/4.2
+   module load hdf5/1.8.9
 
   # recognize ECFS
   export ECFS_SYS_PATH=/usr/local/ecfs/prodn

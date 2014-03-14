@@ -15,7 +15,7 @@ FOPT=-O3 -qstrict -qnosave -qsmp=omp -q64=largetype -qarch=pwr7 -qextname -qsave
 COPT=-O2 -qarch=pwr7 
 
 CDEFS=-DRS6K -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM
-FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt
+FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5
 
 CC=mpcc_r -g -q64
 CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
@@ -27,12 +27,17 @@ FCFREE=-qsuffix=cpp=F90 -qfree=F90
 FCFIXED=-qsuffix=cpp=F -qfixed
 AUTODBL=-qautodbl=dbl4 -qdpc=e
 
+HDFINCLUDES := -I$(HDF5)/include
+HDFLIBS     := -L$(HDF5)/lib -lhdf5 -lhdf5_fortran -L/usr/local/apps/zlib/current/lib/ -lz -L/usr/local/apps/szip/2.1/LP64/lib -lsz
+
+NETCDFLIBS := -L$(netCDF)/lib -lnetcdf -lnetcdff
+
 LD=mpxlf95_r
 LDSERIAL:=$(subst mpxlf,xlf,$(LD))
 LDFLAGS=-g -q64 -b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp
 LIBHPM=-L/usr/pmapi/lib -lpmapi
 #SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) $(NETCDF_LIB)	
-SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.2/LP64/lib -lnetcdf -lnetcdff
+SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) $(NETCDFLIBS) $(HDFLIBS)
 
 RANLIB=ls -l
 
@@ -40,7 +45,7 @@ RANLIB=ls -l
 #PRESEARCH=-Wl,--start-group
 POSTSEARCH=-lxrd -larp -lodb
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDFINCLUDES)
 
 #MPIDIR=/usr/lpp/ppe.poe/include/thread64
 

@@ -1239,7 +1239,7 @@ subroutine read_hdf5_attribute_real(filename,groupname,attrname,dim,datafield)
 
 
   real(KIND=jprb) :: datafield 
-! real :: datafield1 
+  real :: datafield1 
 
 
   ! Initialize FORTRAN predefined datatypes 
@@ -1258,12 +1258,12 @@ subroutine read_hdf5_attribute_real(filename,groupname,attrname,dim,datafield)
 
 ! write(batout,*) 'error from h5aget_type_f = ',error 
   ! Read the attribute
-  CALL h5aread_f (attr_id, type_id, datafield, ddims, error) !Dahlbom Use probed value instead of hardcoding
-! CALL h5aread_f (attr_id, type_id, datafield1, ddims, error)
+!  CALL h5aread_f (attr_id, type_id, datafield, ddims, error) !Dahlbom Use probed value instead of hardcoding
+!  CALL h5aread_f (attr_id, type_id, datafield1, ddims, error)
 ! write(batout,*) 'error from h5aread_f = ',error 
-! CALL h5aread_f (attr_id, H5T_NATIVE_REAL, datafield1, ddims, error)
+  CALL h5aread_f (attr_id, H5T_NATIVE_REAL, datafield1, ddims, error)
 ! write(batout,*) 'datafield in read_hdf5_attribute_real = ',datafield
-! datafield = datafield1
+  datafield = datafield1
 end subroutine read_hdf5_attribute_real
 
 
@@ -1302,8 +1302,8 @@ subroutine read_hdf5_attribute_int(filename,groupname,attrname,dim,datafield)
   CALL H5Aget_type_f(attr_id,type_id,error)
 
   ! Read the attribute
-  CALL h5aread_f (attr_id, type_id, datafield, ddims, error) !Dahlbom Use probed value instead of hardcoding
-! CALL h5aread_f (attr_id, H5T_NATIVE_INTEGER, datafield, ddims, error)
+! CALL h5aread_f (attr_id, type_id, datafield, ddims, error) !Dahlbom Use probed value instead of hardcoding
+  CALL h5aread_f (attr_id, H5T_NATIVE_INTEGER, datafield, ddims, error)
 
 
 end subroutine read_hdf5_attribute_int
