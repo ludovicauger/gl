@@ -220,7 +220,7 @@ c
 
       j=j+1
       tm_s => allvar(j,:)
-      desc(j) = 'TM'
+      desc(j) = 'TN'
       acct(j) = 0
 
       j=j+1
