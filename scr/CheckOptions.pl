@@ -100,12 +100,6 @@ if ( not $dry ) {
 
 );
 
-#
-# Check IFS LBCs
-#
-if ( $BDINT lt 3 && ($HOST_MODEL eq "ifs"  && $DTG lt 2011111512 )) {
-  $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
-  };
 
 #
 # Check PHYSICS
