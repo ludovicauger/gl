@@ -49,16 +49,24 @@ FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
+ifeq ($(MAKEUP),yes)
+ FALIB   := -L$(FAPATH) -ltal -ltfl -lxla -lsurfex -lmse -lmpa -lbip -larp -lxrd -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+else
 FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -L/project/hirald/auxlibs/lib/ -lmpidummy -L$(NETCDF)/lib -lnetcdf /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5.a /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_hl.a /usr/local/apps/szip/2.1/LP64/lib/libsz.a -lz
+endif
 
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) -I$(NETCDF)/include
 CPPFLAGS := -DSFX_NETCDF -DALADIN -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90 
 
 # EMOSLIB
-EMOSLIB := -L/usr/local/lib/metaps/lib/000381 -lemos.R64.D64.I32
+ifeq ($(MAKEUP),yes)
+ EMOSLIB := -L$(FAPATH) -lgribex -lbufr 
+else
+ EMOSLIB := -L/usr/local/lib/metaps/lib/000381 -lemos.R64.D64.I32
+endif
