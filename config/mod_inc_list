@@ -1,3 +1,18 @@
+ifeq ($(MAKEUP),yes) 
+
+FAMOD   :=                      -I$(FAINC_PATH)/.modpath
+
+
+FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
+                                -I$(FAINC_PATH)/tfl/interface \
+                                -I$(FAINC_PATH)/arp/namelist \
+                                -I$(FAINC_PATH)/odb/interface \
+                                -I$(FAINC_PATH)/.intfb/arp \
+                                -I$(FAINC_PATH)/surfex/SURFEX \
+                                -I$(FAINC_PATH)/surfex/OFFLIN \
+                                -I$(FAINC_PATH)/surfex/TRIP
+
+else
 
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
@@ -36,3 +51,5 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/surfex/SURFEX \
                                 -I$(FAINC_PATH)/src/main/surfex/OFFLIN \
                                 -I$(FAINC_PATH)/src/main/surfex/TRIP 
+
+endif
