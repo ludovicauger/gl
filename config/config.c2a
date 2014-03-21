@@ -50,7 +50,7 @@ FALIB_PATH ?= $(FAPATH)/lib
 include $(ROOTDIR)/config/mod_inc_list
 
 ifeq ($(MAKEUP),yes)
- FALIB   := -L$(FAPATH) -ltal -ltfl -lxla -lsurfex -lmse -lmpa -lbip -larp -lxrd -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ FALIB   := -L$(FAPATH) -ltal -lxrd -ltfl -lxla -lsurfex -lmse -lmpa -lbip -larp -lmpi_serial -lodb -L$(NETCDF)/lib -lnetcdff -lnetcdf
 else
 FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -L/project/hirald/auxlibs/lib/ -lmpidummy -L$(NETCDF)/lib -lnetcdf /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5.a /usr/local/apps/hdf5/1.8.8/LP64/lib/libhdf5_hl.a /usr/local/apps/szip/2.1/LP64/lib/libsz.a -lz
 endif
