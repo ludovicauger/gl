@@ -104,7 +104,9 @@ if ( not $dry ) {
 # Check IFS LBCs
 #
 $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
-if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512)) {
+$playfile = $ENV{PLAYFILE} or $playfile="harmonie";
+if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
+($playfile eq "harmonie")) {
   $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
   };
 
