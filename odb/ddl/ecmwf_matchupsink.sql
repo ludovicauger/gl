@@ -17,7 +17,7 @@ SET $hdr_max = 0; // Here: the number of pools in (output) ECMA-database
 UPDATABLE;
 CREATE VIEW ecmwf_matchupsink AS
   SELECT seqno  READONLY,        // r/o
-         skintemp[1:$NMXUPD]@radiance,
+         skintemp[1:($NMXUPD+1)]@radiance,
     FROM timeslot_index, index, hdr, sat, radiance
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max

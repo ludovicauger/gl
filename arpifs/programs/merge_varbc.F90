@@ -26,14 +26,15 @@ PROGRAM MERGE_VARBC
 !   R. El Khatib 17-Apr-2010 Allocatable arrays
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !   V. Guidard  2012/08/20  Remove usage of yomvarbc (obsolete)
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE YOMCT0  , ONLY : LSCREEN, NPROC, CNMEXP, LSCMEC
+USE YOMCT0  , ONLY : LSCREEN, CNMEXP, LSCMEC
 USE YOMANA  , ONLY : NANDAT, NANTIM
 USE YOMCST  , ONLY : RPI
-USE YOMMP0  , ONLY : MYPROC
+USE YOMMP0  , ONLY : NPROC, MYPROC
 USE YOMANCS , ONLY : NMDI 
 USE YOMLUN  , ONLY : NULERR
 USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_SAVE, &

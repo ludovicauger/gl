@@ -21,6 +21,8 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     A. Geer       21-Sep-2010   All-sky AMSU-A
 !     A. Geer       13-Dec-2012   Remove snow scaling; add possibility of ICA in trajectories
 !     F. Baordo     01-Feb-2013   SSMIS F17 obs over land introduced
+!     A. Geer       04-Oct-2013   MHS; obs over sea-ice
+!     A. Geer       10-Feb-2014   Optional M. Kazumori azimuth scheme
 
 !**** Modules
 use yomlun,   only: nulout, nulnam
@@ -31,7 +33,8 @@ use yomhook,  only: lhook, dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
   & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
-  & rsplit_obs_err, ldmwave_land, nica_number
+  & rsplit_obs_err, ldmwave_land, nica_number, emis_from_retrieval_and_atlas, &
+  & idemis_assign, rlimit_si, luse_tau_screening, ldmwave_seaice, ldrevised_azimuth 
 use parmwave, only: nmax_chan
 use yomsats,  only: satgrp_table, msensor_amsre, msensor_amsr2, &
   & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
@@ -48,7 +51,7 @@ integer (kind=jpim), intent (out) :: kerror
 
 real (kind=jprb), allocatable :: zsats_ch_cwn(:,:)
 real (kind=jprb)    :: zhook_handle
-integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
+integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim), isurface_screening
 
 #include "abor1.intfb.h"  
 #include "posnam.intfb.h"  
@@ -57,6 +60,48 @@ integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
 
 if (lhook) call dr_hook ('MWAVE_SETUP',0,zhook_handle)
 
+!* Set default constants
+rlimit_sd        = 10000.0_JPRB
+rlimit_lat       = 0.866_JPRB
+
+rlimit_obs_err   = 80.0_JPRB
+
+rsplit_obs_err   = 1.0_JPRB
+
+nica_number      = 1
+
+ldmwave_test     = .false.
+ldmwave_sens     = .false.
+ldmwave_land     = .false.
+ldmwave_seaice   = .false.
+ldrevised_azimuth = .false.
+idemis_assign    = emis_from_retrieval_and_atlas
+rlimit_si        = 20.0_JPRB
+luse_tau_screening = .false.
+
+!* Read Namelist
+call posnam (nulnam,'NAMMWAVE')
+read (nulnam,NAMMWAVE)
+ 
+write (nulout,*) ' Namelist entries'
+write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
+write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
+write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
+write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
+write (nulout,*) ' Number of columns in ICA (traj only): ', nica_number                                                   
+write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
+write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
+write (nulout,*) ' Assimilation over land surface', ldmwave_land
+write (nulout,*) ' Assimilation over sea-ice     ', ldmwave_seaice
+write (nulout,*) ' SSMIS emissivity over land assignment type (0=Ret 1=Atlas 2=Ret&Atlas else=Const): ', idemis_assign
+write (nulout,*) ' SSMIS scattering index limit over land (screen out obs if greater than): ', rlimit_si
+isurface_screening = 0
+if (luse_tau_screening) then
+  isurface_screening = 1
+endif
+write (nulout,*) ' SSMIS surface screening over land (0=mhslike 1=tau): ', isurface_screening
+write (nulout,*) ' M. Kazumori revised ocean emis vs. azimuth', ldrevised_azimuth
+ 
 !* Look for satellites requiring all-sky radiance processing
 n_satsens=0
 do isat=1,ksatgrp_dim
@@ -84,13 +129,9 @@ do isat=1,n_satsens
   mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
   mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
   mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
-  mwave_id(isat) % land_passive  = .false.                             ! obs over land
-      
-  ! Allow passive SSMIS F17 over land
-  if (mwave_id(isat) % bufr_id == 285) then
-      mwave_id(isat) % land_passive  = .true.
-  endif
-
+  mwave_id(isat) % obs_over_land  = .false.                             ! obs over land available for a sensor
+  mwave_id(isat) % obs_over_seaice= .false.                             ! obs over sea-ice available for a sensor
+   
   if (mwave_id(isat) % sensid == msensor_amsre) then
 
     ! A fix to set number of channels to 12 (was 14)
@@ -130,6 +171,13 @@ do isat=1,n_satsens
   
   endif
 
+  ! ALLOW OBS OVER LAND: SSMIS F17 or MHS
+  ! ALLOW OBS OVER SEA ICE: SSMIS F17 or MHS
+  if( (mwave_id(isat) % bufr_id == 285) .or. (mwave_id(isat) % sensid == msensor_mhs) ) then 
+    if ( ldmwave_land )   mwave_id(isat) % obs_over_land   = .true.  
+    if ( ldmwave_seaice ) mwave_id(isat) % obs_over_seaice = .true.  
+  endif
+
   ! Get observation errors from a data file
   call mwave_read_sat_error( mwave_id(isat), kfile_id)
 
@@ -142,8 +190,34 @@ allocate(zsats_ch_cwn(n_satsens,nmax_chan))
 
 call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
   & n_satsens, nmax_chan, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid, &
-  & mwave_id(:) % i37v, mwave_id(:) % i37h, &
+  & mwave_id(:) % i19v, mwave_id(:) % i19h, mwave_id(:) % i22v, mwave_id(:) % i37v, mwave_id(:) % i37h, &
+  & mwave_id(:) % i50h, mwave_id(:) % i91v, mwave_id(:) % i91h, mwave_id(:) % i150h, &
   & zsats_ch_cwn)
+
+! Channel numbers for 183 GHz channels, where it's not easy to determine the +/- frequency from the rtcoef files.
+do isat=1,n_satsens
+
+  if (mwave_id(isat) % bufr_id == 285) then
+
+    mwave_id(isat) % i183pm7  = 9  
+    mwave_id(isat) % i183pm3  = 10
+    mwave_id(isat) % i183pm1  = 11 
+
+  elseif (mwave_id(isat) % sensid == msensor_mhs) then
+
+    mwave_id(isat) % i183pm7  = 5 
+    mwave_id(isat) % i183pm3  = 4
+    mwave_id(isat) % i183pm1  = 3 
+
+  else
+
+    mwave_id(isat) % i183pm7  = -1  
+    mwave_id(isat) % i183pm3  = -1
+    mwave_id(isat) % i183pm1  = -1 
+
+  endif
+
+enddo
   
 if (kerror  /= 0) call abor1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
 write (nulout,*) 'MWAVE_SETUP: DONE MWAVE_GET_RTCOEFF'
@@ -155,34 +229,6 @@ enddo
 
 deallocate(zsats_ch_cwn)
 
-!* Set default constants
-rlimit_sd        = 10000.0_JPRB
-rlimit_lat       = 0.866_JPRB
-
-rlimit_obs_err   = 80.0_JPRB
-
-rsplit_obs_err   = 1.0_JPRB
-
-nica_number      = 1
-
-ldmwave_test     = .false.
-ldmwave_sens     = .false.
-ldmwave_land     = .false.
-
-!* Read Namelist
-call posnam (nulnam,'NAMMWAVE')
-read (nulnam,NAMMWAVE)
- 
-write (nulout,*) ' Namelist entries'
-write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
-write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
-write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
-write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
-write (nulout,*) ' Number of columns in ICA (traj only): ', nica_number                                                   
-write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
-write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
-write (nulout,*) ' Mwave-allsky observations over land (ldmwave_land): ', ldmwave_land
-  
 if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
 
 end subroutine mwave_setup

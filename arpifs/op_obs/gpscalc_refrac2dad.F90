@@ -6,6 +6,10 @@ SUBROUTINE gpscalc_refrac2dAD(KLEV,        &
  & P_TEMP_HAT,  &
  & P_Q,          &
  & P_Q_HAT,    &
+ & PZ_DRY,    &
+ & PZ_DRY_HAT,    &
+ & PZ_WET,   &  
+ & PZ_WET_HAT,   &  
  & P_REFRAC_HAT)  
  
 !**** *gpscalc_refrac2dAD* - part of the GPSRO observation operator.
@@ -62,15 +66,29 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ)         ! temperataure o
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TEMP_HAT(KLEV,KHORIZ)     ! Adjoint temperataure on model levels 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ)            ! specific humidity on model levels 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_Q_HAT(KLEV,KHORIZ)        ! Adjoint specific humidity values on model levels
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_DRY(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ_DRY_HAT(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_WET(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ_WET_HAT(KLEV,KHORIZ) 
+
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(KLEV,KHORIZ)   ! Adjoint refracivity values on model levels
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: aval = 0.776_JPRB
-REAL(KIND=JPRB), PARAMETER :: bval = 3.73E3_JPRB
+
+REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
+
 INTEGER(KIND=JPIM) :: i,j                    ! counters
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET          ! dry and wet refractivity
 REAL(KIND=JPRB)    :: Z_NDRY_HAT,Z_NWET_HAT  ! Adjoint "
 REAL(KIND=JPRB)    :: Z_EPS                  ! ratio of vapour/dry molecular weights   
+REAL(KIND=JPRB)    :: Z_PW                   ! water vapour pressure  
+REAL(KIND=JPRB)    :: Z_PW_HAT               ! water vapour pressure  
+REAL(KIND=JPRB)    :: Z_PD                   ! dry air pressure  
+REAL(KIND=JPRB)    :: Z_PD_HAT               ! dry air pressure  
+
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! initialise local adjoint variables
@@ -83,6 +101,8 @@ Z_EPS = rmv/rmd
 
 Z_NDRY_HAT = 0.0_JPRB
 Z_NWET_HAT = 0.0_JPRB
+Z_PW_HAT   = 0.0_JPRB
+Z_PD_HAT   = 0.0_JPRB
 
 DO j = KHORIZ,1,-1
 
@@ -90,26 +110,49 @@ DO j = KHORIZ,1,-1
 
 ! forward variables used in adjoint code 
 
-     Z_NDRY = aval*pres(i,j)/P_TEMP(i,j)
+     Z_PW = pres(i,j)*P_Q(i,j)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j))
+
+     Z_PD = pres(i,j) - Z_PW
+  
+     Z_NDRY = z_aval*Z_PD/P_TEMP(i,j)
    
-     Z_NWET = bval*pres(i,j)*P_Q(i,j)/ &
-   & (P_TEMP(i,j)*P_TEMP(i,j)*(Z_EPS+(1.0_JPRB - Z_EPS)*P_Q(i,j)))  
+     Z_NWET = Z_PW/P_TEMP(i,j)*(z_bval/P_TEMP(i,j)+ z_cval)  
 
 ! adjoint code
             
-     Z_NDRY_HAT = Z_NDRY_HAT + P_REFRAC_HAT(i,j)
-     Z_NWET_HAT = Z_NWET_HAT + P_REFRAC_HAT(i,j)
+     Z_NDRY_HAT = Z_NDRY_HAT + PZ_DRY(i,j)*P_REFRAC_HAT(i,j)
+     Z_NWET_HAT = Z_NWET_HAT + PZ_WET(i,j)*P_REFRAC_HAT(i,j)
+     PZ_DRY_HAT(i,j) = PZ_DRY_HAT(i,j) + Z_NDRY*P_REFRAC_HAT(i,j)
+     PZ_WET_HAT(i,j) = PZ_WET_HAT(i,j) + Z_NWET*P_REFRAC_HAT(i,j)
      P_REFRAC_HAT(i,j) = 0.0_JPRB
+     
+     
+ ! nwet bit
 
-     pres_hat(i,j) = pres_hat(i,j) + Z_NWET/pres(i,j)         *Z_NWET_HAT
-     P_TEMP_HAT(i,j) = P_TEMP_HAT(i,j) - 2.0_JPRB*Z_NWET/P_TEMP(i,j)*Z_NWET_HAT
-     P_Q_HAT(i,j) = P_Q_HAT(i,j) + bval*pres(i,j)*Z_EPS/ &
-   & (P_TEMP(i,j)*(Z_EPS+(1.0_JPRB - Z_EPS)*P_Q(i,j)))**2 *Z_NWET_HAT         
+     P_TEMP_HAT(i,j) = P_TEMP_HAT(i,j) - &
+  &  Z_PW*(2.0_JPRB*z_bval/P_TEMP(i,j)+z_cval)/P_TEMP(i,j)**2*Z_NWET_HAT  
+     Z_PW_HAT = Z_PW_HAT + (z_bval/P_TEMP(i,j)+z_cval)/P_TEMP(i,j)*Z_NWET_HAT
      Z_NWET_HAT = 0.0_JPRB
-   
-     pres_hat(i,j) = pres_hat(i,j) + Z_NDRY/pres(i,j) * Z_NDRY_HAT
+
+  
+! ndry bit
+  
+     Z_PD_HAT = Z_PD_HAT + Z_NDRY/Z_PD * Z_NDRY_HAT
      P_TEMP_HAT(i,j) = P_TEMP_HAT(i,j) - Z_NDRY/P_TEMP(i,j) * Z_NDRY_HAT
      Z_NDRY_HAT = 0.0_JPRB
+    
+! pd_prime = pres_prime - pw_prime
+
+     pres_hat(i,j) = pres_hat(i,j) + Z_PD_HAT
+     Z_PW_HAT = Z_PW_HAT - Z_PD_HAT
+     Z_PD_HAT = 0.0_JPRB
+     
+! pw bit
+
+     pres_hat(i,j) = pres_hat(i,j) + Z_PW/pres(i,j)*Z_PW_HAT   
+     P_Q_HAT(i,j) = P_Q_HAT(i,j) + Z_EPS*pres(i,j)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j))**2*Z_PW_HAT 
+     Z_PW_HAT = 0.0_JPRB 
+          
                   
    ENDDO
 

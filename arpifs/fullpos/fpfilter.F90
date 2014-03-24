@@ -39,20 +39,21 @@ SUBROUTINE FPFILTER(KRESOL)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El khatib 03-03-15 read/write filtering matrixes
 !      K. Yessad (Nov 2010): minor cleanings
-!    R. El Khatib : 09-Aug-2012 Replace model variables by transforms variables
+!      R. El Khatib : 09-Aug-2012 Replace model variables by transforms variables
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT
-USE YOMDIM   , ONLY : NCMAX
+USE YOMDIM   , ONLY : YRDIM
 USE YOMFPC   , ONLY : NFPDOM
 USE PARFPOS  , ONLY : JPOSLEN
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,LFPRDFIL ,LFPWRFIL ,&
            & NFPCMAX ,NFPGLFI  ,LFPBED   ,RFPBED   ,RFPLTF
 USE YOMLFI   , ONLY : NIMES    ,NFACTD
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 
 !     ------------------------------------------------------------------
@@ -95,6 +96,7 @@ REAL(KIND=JPRB) :: ZHEADER(5), ZSCAL
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NCMAX=>YRDIM%NCMAX)
 IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -373,4 +375,5 @@ DEALLOCATE(IOFF,IMYMS)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FPFILTER

@@ -167,7 +167,7 @@ REAL(KIND=JPRB), INTENT(OUT) :: pnorm
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_SQNORM',0,ZHOOK_HANDLE)
 CALL check(ydcv)
-CALL dot_product_jb_ctlvec(ydcv,ydcv,pnorm,.true.)
+!CALL dot_product_jb_ctlvec(ydcv,ydcv,pnorm,.true.)
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_PARA_MOD:JB_CTLVEC_SQNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE jb_ctlvec_sqnorm

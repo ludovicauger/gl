@@ -35,10 +35,11 @@ SUBROUTINE PREDICT_RUNTIME (KITER,KMAXIT,PREDUC,PREQD)
 !   Author.
 !   -------
 !       Mike Fisher  *ECMWF*
+!       Original    2004/02/16
 
 !   Modifications.
 !   --------------
-!       Original    2004/02/16
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -46,8 +47,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMVAR   , ONLY : L_GUESS_RUNTIME, NITER_GUESS_RUNTIME, NFREQ_GUESS_RUNTIME, &
  &  NMEM_GUESS_RUNTIME
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 
 IMPLICIT NONE
 

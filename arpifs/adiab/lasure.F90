@@ -68,18 +68,18 @@ SUBROUTINE LASURE(&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !      K. Yessad (Dec 2011): use YDGSGEOM.
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEPHY    ,ONLY : LEPHYS   ,LAGPHY
-USE YOMPHY    ,ONLY : LMPHYS
-USE YOMDIM    ,ONLY : NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEPHY   , ONLY : LEPHYS, LAGPHY
+USE YOMPHY   , ONLY : LMPHYS
+USE YOMDIM   , ONLY : YRDIM
 USE YEMDYN   , ONLY : LESIDG
-USE YOMDYN    ,ONLY : LSIDG    ,VESL     ,L2TLFF
-USE YOMGEM    ,ONLY : RSTRET
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMDYN   , ONLY : LSIDG, VESL, L2TLFF
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -93,8 +93,8 @@ TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTS2 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBT 
 LOGICAL           ,INTENT(OUT)   :: LD2TLFF1 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREDIV(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREDIV(YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGM 
 
@@ -105,6 +105,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -148,4 +150,5 @@ LD2TLFF1=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LASURE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LASURE

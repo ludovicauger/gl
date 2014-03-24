@@ -37,10 +37,10 @@ Program rttov_conv_coef
    
         
   
-  Use parkind1, Only : jpim
+  Use parkind1, Only : jpim, jplm
   use rttov_types, Only : rttov_coefs, rttov_options
   Use rttov_getoptions
-  use rttov_unix_env, Only : rttov_iargc, rttov_exit
+  use rttov_unix_env, Only : rttov_exit
 
 #ifdef NECSX
 use rttov_options_default_mod
@@ -52,9 +52,9 @@ use rttov_options_default_mod
   
 
 #include "rttov_read_coefs.intfb.h"
-#include "rttov_init_coefs.intfb.h"
 #include "rttov_write_coefs.intfb.h"
 #include "rttov_dealloc_coefs.intfb.h"
+#include "rttov_errorreport.intfb.h"
 
 
   ! Local variables
@@ -66,55 +66,49 @@ use rttov_options_default_mod
   Integer(Kind=jpim), Pointer :: channels(:) => NULL()
   Integer(Kind=jpim), Pointer :: channels_rec(:) => NULL()
 
-  Character*256 :: f_coef_in = "",  f_scaer_in = "", f_sccld_in = "", f_pccoef_in = ""
-  Character*256 :: f_coef_out = "", f_scaer_out = "", f_sccld_out = "", f_pccoef_out = ""
-  Character*256 :: coef_format_in = "", coef_format_out = ""
-
+  Character(len=256) :: f_coef_in = "",  f_scaer_in = "", f_sccld_in = "", f_pccoef_in = ""
+  Character(len=256) :: f_coef_out = "", f_scaer_out = "", f_sccld_out = "", f_pccoef_out = ""
+  Character(len=256) :: coef_format_in = "", coef_format_out = ""
+  Logical(KIND=JPLM)  :: compress = .False.
 
 
   !- End of header --------------------------------------------------------
 TRY
-
 
 ! Compiler workaround. REK (11-Apr-2012)
 #ifdef NECSX
   call rttov_options_default(opts)
 #endif
 
-  If( rttov_iargc() .eq. 0 ) Then
-    Print *, "Usage: --format-in  FORMATTED|UNFORMATTED                   "
-    Print *, "       --format-out FORMATTED|UNFORMATTED                   "
-    Print *, "       --channels 1 2 3 4 5 ... "
-    Print *, "       --coef-in  ... --scaer-in  ... --sccld-in  ... --pccoef-in  ... "
-    Print *, "       --coef-out ... --scaer-out ... --sccld-out ... --pccoef-out ... "
-    Stop
-  EndIf
+  CALL INITOPTIONS( "This program converts RTTOV coefficient files")
   
-  Call getoption( "--format-in",  coef_format_in  )
-  Call getoption( "--format-out", coef_format_out )
+  Call getoption( "--format-in",  coef_format_in  ,use="FORMATTED|UNFORMATTED")
+  Call getoption( "--format-out", coef_format_out ,use="FORMATTED|UNFORMATTED" )
 
-  Call getoption( "--channels",  channels )
-  Call getoption( "--channels-rec", channels_rec )
+  Call getoption( "--channels",  channels ,  USE="list of channels to extract (not valid for HDF5 input)")
+  !Call getoption( "--channels-rec", channels_rec, USE="list of channels_rec for PC" )
 
-  Call getoption( "--coef-in",  f_coef_in  )
-  Call getoption( "--scaer-in",  f_scaer_in  )
-  Call getoption( "--sccld-in",  f_sccld_in  )
-  Call getoption( "--pccoef-in",  f_pccoef_in  )
+  Call getoption( "--coef-in",  f_coef_in    , MND=.true., USE="input coefficient file name")
+  Call getoption( "--scaer-in",  f_scaer_in  , USE="input aerosol coefficient file name")
+  Call getoption( "--sccld-in",  f_sccld_in  , USE="input cloud coefficient file name")
+  Call getoption( "--pccoef-in",  f_pccoef_in, USE="input PC coefficient file name")
   
-  Call getoption( "--coef-out",  f_coef_out  )
-  Call getoption( "--scaer-out",  f_scaer_out  )
-  Call getoption( "--sccld-out",  f_sccld_out  )
-  Call getoption( "--pccoef-out",  f_pccoef_out  )
+  Call getoption( "--coef-out",  f_coef_out    , USE="output coefficient file name")
+  Call getoption( "--scaer-out",  f_scaer_out  , USE="output aerosol coefficient file name")
+  Call getoption( "--sccld-out",  f_sccld_out  , USE="output cloud coefficient file name")
+  Call getoption( "--pccoef-out",  f_pccoef_out, USE="output PC coefficient file name")
+  CALL CHECKOPTIONS()
   
   If( f_coef_out .eq. "" .and. f_coef_in .ne. "" ) f_coef_out = Trim(f_coef_in)//'.bin'
   If( f_scaer_out .eq. "" .and. f_scaer_in .ne. "" ) f_scaer_out = Trim(f_scaer_in)//'.bin'
   If( f_sccld_out .eq. "" .and. f_sccld_in .ne. "" ) f_sccld_out = Trim(f_sccld_in)//'.bin'
   If( f_pccoef_out .eq. "" .and. f_pccoef_in .ne. "" ) f_pccoef_out = Trim(f_pccoef_in)//'.bin'
 
-  opts%addaerosl = f_scaer_out .ne. ""
-  opts%addclouds = f_sccld_out .ne. ""
-  opts%addpc     = f_pccoef_in .ne. ""
-  opts%addradrec = opts%addpc .and. associated(channels_rec)
+  opts%rt_ir%addaerosl    = f_scaer_out .ne. ""
+  opts%rt_ir%addclouds    = f_sccld_out .ne. ""
+  opts%rt_ir%pc%addpc     = f_pccoef_in .ne. ""
+  opts%rt_ir%pc%addradrec = opts%rt_ir%pc%addpc .and. associated(channels_rec)
+
 
 !
 ! Do not use channels_rec argument. Reducing the rtcoef file only,
@@ -122,44 +116,42 @@ TRY
 !
   If( Associated( channels ) ) Then
     Call rttov_read_coefs( err, coefs, opts,                       &
-                             channels    = channels,               &
-!                             channels_rec = channels_rec,            &
-                             form_coef   = Trim( coef_format_in ), &
-                             form_scaer  = Trim( coef_format_in ), &
-                             form_sccld  = Trim( coef_format_in ), &
-                             form_pccoef = Trim( coef_format_in ), &
-                             file_coef   = f_coef_in,              &
-                             file_scaer  = f_scaer_in,             &
-                             file_sccld  = f_sccld_in,             &
-                             file_pccoef = f_pccoef_in)
+                          &   channels    = channels,               &
+                          &   form_coef   = Trim( coef_format_in ), &
+                          &   form_scaer  = Trim( coef_format_in ), &
+                          &   form_sccld  = Trim( coef_format_in ), &
+                          &   form_pccoef = Trim( coef_format_in ), &
+                          &   file_coef   = f_coef_in,              &
+                          &   file_scaer  = f_scaer_in,             &
+                          &   file_sccld  = f_sccld_in,             &
+                          &   file_pccoef = f_pccoef_in)
     THROW(err.ne.0)
 
   Else
     Call rttov_read_coefs( err, coefs, opts,                       &
-                             form_coef   = Trim( coef_format_in ), &
-                             form_scaer  = Trim( coef_format_in ), &
-                             form_sccld  = Trim( coef_format_in ), &
-                             form_pccoef = Trim( coef_format_in ), &
-                             file_coef   = f_coef_in,              &
-                             file_scaer  = f_scaer_in,             &
-                             file_sccld  = f_sccld_in,             &
-                             file_pccoef = f_pccoef_in)
+                          &   form_coef   = Trim( coef_format_in ), &
+                          &   form_scaer  = Trim( coef_format_in ), &
+                          &   form_sccld  = Trim( coef_format_in ), &
+                          &   form_pccoef = Trim( coef_format_in ), &
+                          &   file_coef   = f_coef_in,              &
+                          &   file_scaer  = f_scaer_in,             &
+                          &   file_sccld  = f_sccld_in,             &
+                          &   file_pccoef = f_pccoef_in)
     THROW(err.ne.0)
 
   EndIf
 
-  Call rttov_init_coefs(  ERR, opts, coefs )
-  THROW(err.ne.0)
 
   Call rttov_write_coefs( err, coefs, opts,                         &
-                             form_coef   = Trim( coef_format_out ), &
-                             form_scaer  = Trim( coef_format_out ), &
-                             form_sccld  = Trim( coef_format_out ), &
-                             form_pccoef = Trim( coef_format_out ), &
-                             file_coef   = f_coef_out,              &
-                             file_scaer  = f_scaer_out,             &
-                             file_sccld  = f_sccld_out,             &
-                             file_pccoef = f_pccoef_out)
+                          &   form_coef   = Trim( coef_format_out ), &
+                          &   form_scaer  = Trim( coef_format_out ), &
+                          &   form_sccld  = Trim( coef_format_out ), &
+                          &   form_pccoef = Trim( coef_format_out ), &
+                          &   file_coef   = f_coef_out,              &
+                          &   file_scaer  = f_scaer_out,             &
+                          &   file_sccld  = f_sccld_out,             &
+                          &   file_pccoef = f_pccoef_out,            &
+                          &   compress    = compress)
   THROW(err.ne.0)
 
   If( Associated( channels ) ) Deallocate( channels )
@@ -167,6 +159,7 @@ TRY
 
   Call rttov_dealloc_coefs( ERR, coefs )
   THROWM( ERR .ne. 0,"deallocation of coefs ")
+
 
 PCATCH
 

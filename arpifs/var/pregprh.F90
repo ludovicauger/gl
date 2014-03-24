@@ -32,8 +32,8 @@ SUBROUTINE PREGPRH (KNUMB,PT,PQ,PSP,PQP,PRSH,PRSF,PES,PQRH,KLTROP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR
 USE YOMCST   , ONLY : RETV
@@ -42,11 +42,11 @@ USE YOMCST   , ONLY : RETV
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
-INTEGER(KIND=JPIM),INTENT(INOUT):: KLTROP(NPROMA)
-REAL(KIND=JPRB), INTENT(IN)   :: PT(NPROMA,NFLEVG), PQ(NPROMA,NFLEVG), PSP(NPROMA)
-REAL(KIND=JPRB), INTENT(OUT)  :: PQP(NPROMA,NFLEVG), PES(NPROMA,NFLEVG),&
-                               & PQRH(NPROMA,NFLEVG), PRSH(NPROMA,0:NFLEVG),&
-                               & PRSF(NPROMA,NFLEVG)
+INTEGER(KIND=JPIM),INTENT(INOUT):: KLTROP(YRDIM%NPROMA)
+REAL(KIND=JPRB), INTENT(IN)   :: PT(YRDIM%NPROMA,YRDIMV%NFLEVG), PQ(YRDIM%NPROMA,YRDIMV%NFLEVG), PSP(YRDIM%NPROMA)
+REAL(KIND=JPRB), INTENT(OUT)  :: PQP(YRDIM%NPROMA,YRDIMV%NFLEVG), PES(YRDIM%NPROMA,YRDIMV%NFLEVG),&
+                               & PQRH(YRDIM%NPROMA,YRDIMV%NFLEVG), PRSH(YRDIM%NPROMA,0:YRDIMV%NFLEVG),&
+                               & PRSF(YRDIM%NPROMA,YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -55,13 +55,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZQSSTR, ZQSTRO, ZQSMIX, ZRHMAX
 
 !     ------------------------------------------------------------------
 
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "troplev.intfb.h"
 #include "qneglim.intfb.h"
 #include "fjbchvar.func.h"
 #include "gprh.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('PREGPRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -76,9 +78,7 @@ ENDDO
 
 !              P(ETA)
 
-! ky: call to GPPRE must be replaced by:
-! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,PRSH,PRESF=PRSF)
-CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PRSH,PRSF)
+CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,PRSH,PRESF=PRSF)
 
 !              TROPOPAUSE
 
@@ -114,4 +114,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PREGPRH',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PREGPRH

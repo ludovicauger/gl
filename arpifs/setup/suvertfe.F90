@@ -42,6 +42,7 @@ SUBROUTINE SUVERTFE
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      K.Yessad and J.Vivoda: 28-08-2007 Set-up VFE for NH model.
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
@@ -49,8 +50,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMLUN   , ONLY : NULERR
 USE YOMCVER  , ONLY : LVERTFE, NVSCH
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMVERTFE, ONLY : RDERB, RDERI
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMVERT  , ONLY : YRVFE
 
 !     ------------------------------------------------------------------
 
@@ -72,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTFE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -85,9 +87,9 @@ IF(LVERTFE) THEN
       ! ----- SUNH_VERTFE1DBC not yet coded ----------------------
       ! CALL SUNH_VERTFE1DBC
       ! Provisionally RDERB=RDERI with additional zeroed columns.
-      RDERB(1:NFLEVG,1)=0.0_JPRB
-      RDERB(1:NFLEVG,2:NFLEVG+1)=RDERI(1:NFLEVG,1:NFLEVG)
-      RDERB(1:NFLEVG,NFLEVG+2)=0.0_JPRB
+      YRVFE%RDERB(1:NFLEVG,1)=0.0_JPRB
+      YRVFE%RDERB(1:NFLEVG,2:NFLEVG+1)=YRVFE%RDERI(1:NFLEVG,1:NFLEVG)
+      YRVFE%RDERB(1:NFLEVG,NFLEVG+2)=0.0_JPRB
       ! ----------------------------------------------------------
       CALL SUNH_VERTFE1DD
     ENDIF
@@ -111,4 +113,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVERTFE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVERTFE

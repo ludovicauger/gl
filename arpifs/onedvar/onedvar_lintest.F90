@@ -38,7 +38,7 @@ use parkind1     , only: jpim, jprb
 use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-use yomdimv      , only: nflevg 
+use yomdimv      , only: YRDIMV
 
 implicit none 
 
@@ -46,7 +46,7 @@ implicit none
 !* IN/OUTPUT
 integer (kind=jpim), intent (in) :: ksat, k1d_x, k1d_y, k1d_z, knumb
 
-real (kind=jprb), intent (in), dimension (nflevg) :: &
+real (kind=jprb), intent (in), dimension (YRDIMV%nflevg) :: &
  & pt       , &
  & pq       , &
  & pten_t   , &
@@ -86,6 +86,7 @@ real (kind=jprb) :: zhook_handle
 #include "onedvar_obsop.intfb.h"
 #include "onedvar_obsop_tl.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_LINTEST',0,zhook_handle)
 
 !* Initialize
@@ -166,5 +167,6 @@ where (z1d_y_tl (:) /= 0.0_JPRB) &
       
 if (lhook) call dr_hook ('ONEDVAR_LINTEST',1,zhook_handle)
 
+END ASSOCIATE
 end subroutine onedvar_lintest
 

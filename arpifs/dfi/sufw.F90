@@ -7,7 +7,7 @@ USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,NTPDFI   ,&
  & NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
  & TAUC     ,RTDFI    ,RTDFIA   ,HWF0     ,HWFA0
 USE YOMCT0   , ONLY : LALLOPR
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LJCDFI
 
@@ -68,6 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "smpfil.intfb.h"
 
 !----------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('SUFW',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 
@@ -177,4 +178,5 @@ IF (NEDFI == 0.AND. NSTDFIA /= NSTDFI)&
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFW',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFW

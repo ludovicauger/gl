@@ -70,7 +70,7 @@ SUBROUTINE CPUTQY ( KPROMA, KST, KPROF, KFLEV, PDT, KPGFL, &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
-USE YOMDIMV  , ONLY : NFLSA
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RCPD, RCPV, RCW, RCS
 USE YOMPHY   , ONLY : LCONDWT, LPROCLD, LECT, LPTKE, L3MT, LSTRAPRO
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YL, YI, YS, YR, YTKE    
@@ -135,6 +135,7 @@ LOGICAL :: LLPREC, LLTKE
 
 !-----------------------------------------------------------------------
 
+ASSOCIATE(NFLSA=>YRDIMV%NFLSA)
 IF (LHOOK) CALL DR_HOOK('CPUTQY',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
@@ -300,4 +301,5 @@ ENDIF
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPUTQY',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPUTQY

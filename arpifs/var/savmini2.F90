@@ -43,13 +43,13 @@ SUBROUTINE SAVMINI2(YDVAZX,CDFILE,kstart,kend)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 26-Aug-2009 Multi-processor I/O version moved here
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST,CLOSE_IOREQUEST
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR

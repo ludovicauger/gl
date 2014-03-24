@@ -1954,7 +1954,7 @@ else if (cdretr == 'SUFGER') then
 !== Retrievals for "SUFGER" (only ECMA related [screening])
 
   if (LSCREEN .and. LLECMA) then
-    CALL next_context('SUFGER', version=1, nviews=4)
+    CALL next_context('SUFGER', version=1, nviews=5)
     do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name='sufger_robhdr_1'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -1968,6 +1968,9 @@ else if (cdretr == 'SUFGER') then
 
       ctx(idctx,it)%view(4)%name='sufger_sat'
       ctx(idctx,it)%view(4)%ncase = JPCASE_SATHDR
+
+      ctx(idctx,it)%view(5)%name='sufger_allsky_body'
+      ctx(idctx,it)%view(5)%ncase = JPCASE_SATBODY
 
     enddo ! do it=1,inumt_actual
   endif

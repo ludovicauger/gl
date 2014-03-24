@@ -37,8 +37,8 @@ SUBROUTINE UPDNEMOOCEAN(KSTEP)
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT
-USE YOMDIM  , ONLY : NPROMA
-USE YOMGEM  , ONLY : NGPTOT
+USE YOMDIM  , ONLY : YRDIM
+USE YOMGEM  , ONLY : YRGEM
 USE YOEPHY  , ONLY : LECURR, LEOCLAKE, LEOCCO, LEOCWA, LEOBC, LEOBCICE
 USE YOMRIP  , ONLY : NINDAT, NSTADD
 USE YOMMCC  , ONLY : LMCCIEC,LNEMO1WAY,LNEMOLIMGET, LNEMOLIMTEMP, &
@@ -62,7 +62,7 @@ INTEGER(KIND=JPIM) :: JSTGLO, IEND, IST, IBL, JROF
 INTEGER(KIND=JPIM) :: IJ0, IM0, IA0, IJOUR, IMOIS, IAN, ILMOIS(12), &
    &                  IMT1, IJT1, IJT2
 INTEGER(KIND=JPIM) :: IPAR139, IPAR31, IPAR131, IPAR132
-LOGICAL :: LLICEO(0:NGPTOT), LLICEN(0:NGPTOT)
+LOGICAL :: LLICEO(0:YRGEM%NGPTOT), LLICEN(0:YRGEM%NGPTOT)
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +75,8 @@ LOGICAL :: LLICEO(0:NGPTOT), LLICEN(0:NGPTOT)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('UPDNEMOOCEAN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -376,4 +378,5 @@ ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDNEMOOCEAN',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE UPDNEMOOCEAN

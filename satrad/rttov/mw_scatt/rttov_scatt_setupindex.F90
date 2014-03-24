@@ -37,10 +37,11 @@ subroutine rttov_scatt_setupindex (&
 ! 26/02/2009 W. Bell      : Changes for Windsat.
 
 !* KIND     
-use parkind1,    only : jpim, jprb, jplm
-use rttov_const, only : npolar_compute
-use rttov_types, only : rttov_coef, rttov_chanprof   
-
+use parkind1,    only : jpim, jplm
+use rttov_types, only : rttov_coef, rttov_chanprof
+!INTF_OFF
+use parkind1,    only : jprb
+!INTF_ON
 implicit none
 
 integer (kind=jpim), intent ( in) :: nprofiles
@@ -79,9 +80,11 @@ do i_prof = 1, nprofiles
     ! The following 3 conditions must all hold in order to be same frequency as 
     ! previous channel:
     !   1) Same central wave number as previous channel
+    !      (NB check the absolute diff because some SSMI/S channel pairs have 
+    !          slightly different central wavenumbers: 1E-3 cm-1 == 0.03 GHz)
     !   2) Polarization ID eq 4,5,6 or 7 (single V or H polarisation only)
     !   3) Polarization ID different from last channel
-    if ( (cwn /= old_cwn) .or. &
+    if ( (abs(cwn - old_cwn) > 1.E-3_jprb) .or. &
       & ((polid /= 4) .and. (polid /= 5) .and. (polid /= 6) .and. (polid /= 7)) &
       & .or. (polid == old_polid) ) then  
 

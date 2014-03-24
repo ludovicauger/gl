@@ -167,17 +167,18 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      05-10, PQ introduced in ACDRME (P.Simon) - A. Alias
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQK
+USE YOMPHY0  , ONLY : TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LNEIGE
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,WCRIN
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,RMESOQ
-USE YOMSTA   , ONLY : STTEM
+USE YOMSTA   , ONLY : YRSTA
 USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP, LRRMESSP
 USE YOMRCOEF , ONLY : LTLADDIA
 
@@ -552,7 +553,7 @@ IF ( LRRMESSP ) THEN
   CALL ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PCP,PDELP,PT,PQ,PU,PV,&
    & PFRMH,ZFRMQ,PSTRMU,PSTRMV,&
-   & RMESOT,RMESOQ,RMESOU,STTEM)  
+   & RMESOT,RMESOQ,RMESOU,YRSTA%STTEM)  
 ENDIF
 
 !*

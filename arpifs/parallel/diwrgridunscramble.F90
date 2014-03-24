@@ -11,16 +11,15 @@ SUBROUTINE DIWRGRIDUNSCRAMBLE (YDGPIL, YDGPOL)
 !      Modifications :
 !      P.Marguinaud : 18-Jun-2012 : Cleaning
 !      P.Marguinaud : 11-Sep-2012 : Refactor using IOMULTIBUF_MOD
-! 
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!------------------------------------------------------------------------- 
 
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMMPEXTRA, ONLY : NGPTOTSUMBYPROC, NGPTOTBYPROC
-USE YOMMP0    , ONLY : NPRCIDS
-USE YOMMP     , ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, &
- & NLSTLAT, NGPSET2PE, N_REGIONS, N_REGIONS_NS 
-USE YOMGEM,     ONLY : NLOENG
-
+USE YOMMP0    , ONLY : NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS 
+USE YOMMP     , ONLY : YRMP
+USE YOMGEM,     ONLY : YRGEM
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF,          &
                          & IOMULTIBUF_SIZE_IDX, & 
                          & IOMULTIBUF_COMP_IDX
@@ -52,6 +51,9 @@ INTEGER (KIND=JPIM), ALLOCATABLE :: IIYI (:), IJYI (:), IIYO (:), IJYO (:)
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
+ & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRIDUNSCRAMBLE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -123,4 +125,5 @@ DEALLOCATE (IIYI, IJYI, IIYO, IJYO)
 IF (LHOOK) CALL DR_HOOK('DIWRGRIDUNSCRAMBLE',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END SUBROUTINE DIWRGRIDUNSCRAMBLE

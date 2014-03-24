@@ -3,9 +3,7 @@ SUBROUTINE rttov_calcrad_ad( &
             & profiles,       &
             & profiles_ad,    &
             & coeffs,         &
-            & rad_skin,       &
-            & rad_surfair,    &
-            & rad_air,        &
+            & auxrad,         &
             & rad_skin_ad,    &
             & rad_surfair_ad, &
             & rad_air_ad)
@@ -74,64 +72,62 @@ SUBROUTINE rttov_calcrad_ad( &
 !
 ! Declarations:
 ! Modules used:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_type
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_type, radiance_aux
   USE parkind1, ONLY : jprb
 !INTF_OFF
+  USE rttov_math_mod, ONLY : PLANCK_AD
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof      (:)
   TYPE(profile_Type  ), INTENT(IN)    :: profiles   (:)
   TYPE(profile_Type  ), INTENT(INOUT) :: profiles_ad(size(profiles))
+  TYPE(radiance_aux ),  INTENT(IN)    :: auxrad    ! auxilary profile info
   TYPE(rttov_coef    ), INTENT(IN)    :: coeffs
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof      (:)
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_skin      (size(chanprof)                     )
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_surfair   (size(chanprof)                     )
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_air       (profiles(1)%nlevels, size(chanprof))
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_skin_ad   (size(chanprof)                     )
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_surfair_ad(size(chanprof)                     )
-  REAL(KIND=jprb)     , INTENT(IN)    :: rad_air_ad    (profiles(1)%nlevels, size(chanprof))
+  REAL(KIND=jprb)     , INTENT(IN)    :: rad_skin_ad   (size(chanprof))
+  REAL(KIND=jprb)     , INTENT(IN)    :: rad_surfair_ad(size(chanprof))
+  REAL(KIND=jprb), INTENT(IN) :: rad_air_ad(size(profiles(1)%t), size(chanprof))
 !INTF_END
 !local variables:
-  REAL   (KIND=jprb) :: t_effective
-  REAL   (KIND=jprb) :: t_effective_ad(size(chanprof))
-  INTEGER(KIND=jpim) :: chan     , i, lev             ! loop indices
-  INTEGER(KIND=jpim) :: nchannels                     ! Number of radiances computed (channels used * profiles)
+  REAL   (KIND=jprb) :: t_effective_skin_ad, t_effective_s2m_ad
+  REAL   (KIND=jprb) :: t_effective_air_ad(size(profiles(1)%t))
+  INTEGER(KIND=jpim) :: ichan, chan,prof              ! loop indices
+  INTEGER(KIND=jpim) :: nchannels                     ! Number of radiances computed
 !- End of header --------------------------------------------------------
-  nchannels = size(chanprof)
-!cdir nodep
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-! point to corresponding profile and geometry structures
-    t_effective       = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%skin%t
-    t_effective_ad(i) = (coeffs%planck2(chan) * rad_skin(i) * (coeffs%planck1(chan) + rad_skin(i)) /      &
-      & (coeffs%planck1(chan) * t_effective ** 2)) * rad_skin_ad(i)
-  ENDDO
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-    profiles_ad(chanprof(i)%prof)%skin%t =      &
-      & profiles_ad(chanprof(i)%prof)%skin%t + coeffs%ff_bcs(chan) * t_effective_ad(i)
-  ENDDO
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-    t_effective       = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%s2m%t
-    t_effective_ad(i) = (coeffs%planck2(chan) * rad_surfair(i) * (coeffs%planck1(chan) + rad_surfair(i)) /      &
-      & (coeffs%planck1(chan) * t_effective ** 2)) * rad_surfair_ad(i)
-  ENDDO
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-    profiles_ad(chanprof(i)%prof)%s2m%t = profiles_ad(chanprof(i)%prof)%s2m%t + coeffs%ff_bcs(chan) * t_effective_ad(i)
-  ENDDO
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-    DO lev = 1, profiles(1)%nlevels
-      t_effective                          =      &
-        & coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%t(lev)
-      t_effective_ad(i)                    = (                                                 &
-        & coeffs%planck2(chan) * rad_air(lev, i) * (coeffs%planck1(chan) + rad_air(lev, i)) /  &
-        & (coeffs%planck1(chan) * t_effective ** 2)) * rad_air_ad(lev, i)
-      profiles_ad(chanprof(i)%prof)%t(lev) =      &
-        & profiles_ad(chanprof(i)%prof)%t(lev) + coeffs%ff_bcs(chan) * t_effective_ad(i)
-    ENDDO
-  ENDDO
-END SUBROUTINE rttov_calcrad_ad
+  nchannels = SIZE(chanprof)
+  
+  DO ichan = 1, nchannels
+     chan = chanprof(ichan)%chan
+     prof = chanprof(ichan)%prof
+
+     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan),&
+                    auxrad%skin_t_eff(ichan), t_effective_skin_ad, &
+                    auxrad%skin(ichan), rad_skin_ad(ichan), acc = .FALSE.)
+
+     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan), &
+                    auxrad%surf_t_eff(ichan), t_effective_s2m_ad, &
+                    auxrad%surfair(ichan), rad_surfair_ad(ichan), acc = .FALSE.)
+
+     CALL PLANCK_AD(coeffs%planck1(chan), coeffs%planck2(chan),&
+                    auxrad%air_t_eff(:,ichan), t_effective_air_ad(:), &
+                    auxrad%air(:,ichan), rad_air_ad(:,ichan), acc = .FALSE.)      
+
+     IF(coeffs%ff_val_bc) THEN
+       profiles_ad(prof)%skin%t = profiles_ad(prof)%skin%t + & 
+         coeffs%ff_bcs(chan) * t_effective_skin_ad
+       profiles_ad(prof)%s2m%t = profiles_ad(prof)%s2m%t + &
+         coeffs%ff_bcs(chan) * t_effective_s2m_ad
+       profiles_ad(prof)%t(:) = profiles_ad(prof)%t(:) + &
+         coeffs%ff_bcs(chan) * t_effective_air_ad(:)
+     ELSE
+       profiles_ad(prof)%skin%t = profiles_ad(prof)%skin%t + & 
+         t_effective_skin_ad
+       profiles_ad(prof)%s2m%t = profiles_ad(prof)%s2m%t + &
+         t_effective_s2m_ad
+       profiles_ad(prof)%t(:) = profiles_ad(prof)%t(:) + &
+         t_effective_air_ad(:)
+     ENDIF
+   ENDDO
+   
+ END SUBROUTINE rttov_calcrad_ad

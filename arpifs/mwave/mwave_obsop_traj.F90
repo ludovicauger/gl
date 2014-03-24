@@ -10,6 +10,7 @@ subroutine mwave_obsop_traj (kobs, klev, kmaxchannels, &  ! in    : dimensions
 !     12-Aug-2010    Alan Geer  First version (moved from mwave_obsop)  
 !     20-Apr-2011    Alan Geer  AMSU-A new error model
 !     21-Dec-2012    Alan Geer  Remove "excess-snow" check for high frequencies
+!     09-Aug-2013    Alan Geer  MHS; sea-ice
 
 !**** MODULES      
 
@@ -18,13 +19,14 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook, dr_hook
 
 !* IFS
-use yommwave, only: mwave_rad_type, mwave_id, mwave_serious, mwave_error_model, &
-                  & cldbit_cloud, cldbit_rain, &
-                  & mwave_chan_imager, mwave_cold_sector, mwave_new_cold_sector, mwave_land
+use yommwave, only: mwave_rad_type, mwave_id, mwave_serious, mwave_error_model,              &
+                  & cldbit_cloud, cldbit_rain,                                               &
+                  & mwave_chan_imager, mwave_cold_sector, mwave_new_cold_sector, mwave_land, &
+                  & mwave_excess_si, rlimit_si, mwave_obs_sea_ice, mwave_ifs_sea_ice, mwave_sea_ice_assim
 use parmwave, only: nmwave_p, imwave_p_obs, imwave_p_sim, & 
                   & imwave_tcwv, imwave_tclw, imwave_tciw, imwave_swp  
 use yomct0  , only: lscreen
-use yomsats , only: msensor_amsua
+use yomsats , only: msensor_amsua, msensor_mhs
 use yomancs,  only: rmdi
 
 implicit none
@@ -34,7 +36,7 @@ integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
 type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (:)
 
 !* OTHER
-integer (kind=jpim) :: i, inchan, ich, jsat
+integer (kind=jpim) :: i, inchan, ich, jsat, i91, i150, i37v, i37h
 
 real    (kind=jprb), dimension (kmaxchannels)      :: zsafe_bias
 real    (kind=jprb) :: zd37_clr
@@ -44,6 +46,7 @@ real(kind=jprb) :: zlwp
 logical         :: llcloud, ll37_obs, llwp_obs, ll37_fg, llwp_fg 
 integer (kind=jpim) :: itbcloud 
 real    (kind=jprb) :: ztotal_cloud, zcloud_water_fraction
+real    (kind=jprb) :: zsi_clear
 
 logical :: llprocess
 
@@ -62,6 +65,12 @@ do i = 1, kobs
   jsat   = yd_mwave_rad (i) % isat
   inchan = mwave_id (jsat) % nchannels 
 
+  ! Setup channel indices for clarity
+  i91  = mwave_id(jsat) % i91h
+  i150 = mwave_id(jsat) % i150h
+  i37v = mwave_id(jsat) % i37v
+  i37h = mwave_id(jsat) % i37h
+
   !* Process any profile with at least one channel with no serious errors
   llprocess = .false.
   do ich = 1, inchan
@@ -77,8 +86,11 @@ do i = 1, kobs
     zsafe_bias(1:inchan) = yd_mwave_rad (i) % bias (1:inchan)
     where ( zsafe_bias(1:inchan) == RMDI ) zsafe_bias(1:inchan) = 0.0_JPRB
  
-    ! NOT LAND
+    ! Ocean, sea-ice
     if ( .NOT. btest(yd_mwave_rad (i) % screen(1), mwave_land) )  then  
+
+      itbcloud = 0
+      if ( .not. mwave_id(jsat) % sensid == msensor_mhs ) then ! AJGDB no cloud retrieval for MHS yet
 
       ! Perform simple cloud and rain tests on the brightness temperatures
       llcloud = mwave_cloud(inchan, yd_mwave_rad (i) % obs (1:inchan), &
@@ -87,64 +99,92 @@ do i = 1, kobs
         & yd_mwave_rad (i) % zenith, mwave_id(jsat) % sensid, zlwp, ll37_fg,  llwp_fg,  .true.) 
 
       ! Pack a bitfield with the test results (see yommwave.F90)
-      itbcloud = 0
       if(llwp_obs) itbcloud = ibset(itbcloud,cldbit_cloud) 
       if(llwp_fg ) itbcloud = ibset(itbcloud,cldbit_cloud + 1) 
       if(ll37_obs) itbcloud = ibset(itbcloud,cldbit_rain) 
       if(ll37_fg ) itbcloud = ibset(itbcloud,cldbit_rain + 1) 
+
+      endif
       yd_mwave_rad (i) % tbcloud = itbcloud
 
       ! Derive cloud proxies from TB 
-      if( mwave_id(jsat) % sensid == msensor_amsua) then 
+      if( any(btest(yd_mwave_rad (i) % screen(1:inchan), mwave_obs_sea_ice)) .or. &
+        & any(btest(yd_mwave_rad (i) % screen(1:inchan), mwave_ifs_sea_ice)) .or. &
+        & any(btest(yd_mwave_rad (i) % screen(1:inchan), mwave_sea_ice_assim)) ) then
 
-        ! --- Microwave sounders, e.g. AMSU-A  ---
-        ! Use LWP "retrieval" as cloud indicator. 
-
-        if(lscreen) then          
-          yd_mwave_rad (i) % cprox (imwave_p_obs) = mwave_lwp(inchan, &
-            & yd_mwave_rad(i) % obs (1:inchan), &
-            & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
-          if(yd_mwave_rad (i) % cprox (imwave_p_obs) == rmdi) & ! treat failed LWP as cloudy
-            & yd_mwave_rad (i) % cprox (imwave_p_obs) = 10.0_JPRB
-        endif
-
-        yd_mwave_rad (i) % cprox (imwave_p_sim) = mwave_lwp(inchan, &
-          & yd_mwave_rad(i) % fw (1:inchan) + zsafe_bias(1:inchan), &
-          & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
-        if(yd_mwave_rad (i) % cprox (imwave_p_sim) == rmdi) & ! treat failed LWP as cloudy
-          & yd_mwave_rad (i) % cprox (imwave_p_sim) = 10.0_JPRB
+        ! Sea ice: cloud retrievals and scatter indexes don't make sense. 
+        ! We'll use a constant error as if clear-sky - AJGDB
+        yd_mwave_rad (i) % cprox(imwave_p_obs) = 0.0_JPRB
+        yd_mwave_rad (i) % cprox(imwave_p_sim) = 0.0_JPRB
 
       else
 
-        ! --- Microwave imagers ---
-        ! Calculate normalised polarisation differences (e.g. Petty 1994, Meteor. Atm. Phy.)
-        ! Bias correction is to the model in this instance, in case of erroneous offsets 
-        ! between channels, but anyway a 2K bias doesn't matter in up to 80K signal.
-        zd37_clr = yd_mwave_rad (i) % clr(mwave_id(jsat) % i37v) &
-              & - yd_mwave_rad (i) % clr(mwave_id(jsat) % i37h)
-        if ( zd37_clr > 0.0_JPRB) then
+        if( mwave_id(jsat) % sensid == msensor_amsua) then 
 
-          if(lscreen) then
-            ! First trajectory - can calculate only here when all obs channels available
-            yd_mwave_rad (i) % cprox (imwave_p_obs) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * ( &
-              &   yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37v)  &
-              & - yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37h) )
-              
-              ! AJGDB for the future - it would be much better to bias correct first, so as to 
-              ! be consistent with modelled P37. For example, AMSR-E has big v/h biases.  
-              !&   yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37v) - zsafe_bias (mwave_id(jsat) % i37v)  &
-              !& - yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37h) + zsafe_bias (mwave_id(jsat) % i37h) ) 
+          ! --- Microwave sounders, e.g. AMSU-A  ---
+          ! Use LWP "retrieval" as cloud indicator. 
 
+          if(lscreen) then          
+            yd_mwave_rad (i) % cprox (imwave_p_obs) = mwave_lwp(inchan, &
+              & yd_mwave_rad(i) % obs (1:inchan), &
+              & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
+            if(yd_mwave_rad (i) % cprox (imwave_p_obs) == rmdi) & ! treat failed LWP as cloudy
+              & yd_mwave_rad (i) % cprox (imwave_p_obs) = 10.0_JPRB
           endif
 
-          yd_mwave_rad (i) % cprox (imwave_p_sim) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * ( &
-            &   yd_mwave_rad (i) % fw   (mwave_id(jsat) % i37v)  &
-            & - yd_mwave_rad (i) % fw   (mwave_id(jsat) % i37h) ) 
+          yd_mwave_rad (i) % cprox (imwave_p_sim) = mwave_lwp(inchan, &
+            & yd_mwave_rad(i) % fw (1:inchan) + zsafe_bias(1:inchan), &
+            & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
+          if(yd_mwave_rad (i) % cprox (imwave_p_sim) == rmdi) & ! treat failed LWP as cloudy
+            & yd_mwave_rad (i) % cprox (imwave_p_sim) = 10.0_JPRB
+
+        elseif( mwave_id(jsat) % sensid == msensor_mhs) then 
+
+          ! --- MHS: use 91 - 157 GHz difference (SI) but remove the simulated clear sky part => "Ocean SI" ---
+          ! This removes a strong component due to water vapour over ocean, which gives unwanted x-scan dependence 
+
+          zsi_clear = (yd_mwave_rad (i) % clr (i91)  + zsafe_bias(i91)) &
+                  & - (yd_mwave_rad (i) % clr (i150) + zsafe_bias(i150))
+
+          yd_mwave_rad (i) % cprox (imwave_p_sim) = &
+            &   (yd_mwave_rad (i) % fw (i91)  + zsafe_bias(i91)) &
+            & - (yd_mwave_rad (i) % fw (i150) + zsafe_bias(i150)) &
+            & - zsi_clear
+
+          if (lscreen) then
+            yd_mwave_rad (i) % cprox (imwave_p_obs) = &
+            & yd_mwave_rad (i) % obs (i91) - yd_mwave_rad (i) % obs (i150) - zsi_clear
+          endif
 
         else
-          yd_mwave_rad (i) % cprox (1:nmwave_p) = 0.0_JPRB ! Pretend it's clear.
-        endif
 
+          ! --- Microwave imagers ---
+          ! Calculate normalised polarisation differences (e.g. Petty 1994, Meteor. Atm. Phy.)
+          ! Bias correction is to the model in this instance, in case of erroneous offsets 
+          ! between channels, but anyway a 2K bias doesn't matter in up to 80K signal.
+          zd37_clr = yd_mwave_rad (i) % clr (i37v) - yd_mwave_rad (i) % clr (i37h)
+          if ( zd37_clr > 0.0_JPRB) then
+
+            if(lscreen) then
+              ! First trajectory - can calculate only here when all obs channels available
+              yd_mwave_rad (i) % cprox (imwave_p_obs) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * &
+                &  ( yd_mwave_rad (i) % obs (i37v) - yd_mwave_rad (i) % obs (i37h) )
+                
+                ! AJGDB for the future - it would be much better to bias correct first, so as to 
+                ! be consistent with modelled P37. For example, AMSR-E has big v/h biases.  
+                !&   yd_mwave_rad (i) % obs  (i37v) - zsafe_bias (i37v)  &
+                !& - yd_mwave_rad (i) % obs  (i37h) + zsafe_bias (i37h) ) 
+
+            endif
+
+            yd_mwave_rad (i) % cprox (imwave_p_sim) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * &
+              &  ( yd_mwave_rad (i) % fw (i37v) - yd_mwave_rad (i) % fw (i37h) ) 
+
+          else
+            yd_mwave_rad (i) % cprox (1:nmwave_p) = 0.0_JPRB ! Pretend it's clear.
+          endif
+
+        endif
       endif
 
       ! Avoid cold sectors in winter - model just can't produce enough liquid cloud
@@ -206,8 +246,47 @@ do i = 1, kobs
 
       endif
 
-    endif    ! NOT LAND
-  endif ! llprocess
+    else
+
+      !* COMPUTE SCATTERING INDEX FROM FG: 91H - 150H
+      yd_mwave_rad (i) % landsi (imwave_p_sim) = ( yd_mwave_rad (i) % fw (i91)  + zsafe_bias(i91)  ) - &
+                                               & ( yd_mwave_rad (i) % fw (i150) + zsafe_bias(i150) )
+      
+      !* STORE INTO ODB AS FG_P37
+      yd_mwave_rad (i) % cprox (imwave_p_sim) = yd_mwave_rad (i) % landsi (imwave_p_sim)
+
+      if (lscreen) then
+
+        !* COMPUTE SCATTERING INDEX FROM OBSERVATIONS: 91H - 150H
+        yd_mwave_rad (i) % landsi (imwave_p_obs) = yd_mwave_rad (i) % obs (i91) - yd_mwave_rad (i) % obs (i150) 
+
+        !* STORE INTO ODB AS OB_P37
+        yd_mwave_rad (i) % cprox (imwave_p_obs) = yd_mwave_rad (i) % landsi (imwave_p_obs)
+
+        ! Calculate observation errors based on symmetric Scattering index. These errors
+        ! will be set in the FG traj and not changed thereafter, except in the
+        ! passive monitoring case (see mwave_obsop)
+        zmcprox = 0.5_JPRB * ( yd_mwave_rad (i) % cprox (imwave_p_obs) &
+          &                 + yd_mwave_rad (i) % cprox (imwave_p_sim) )
+
+        !* SCREENING OUT EXCESSIVE SI
+        if (rlimit_si /= 0.0_JPRB) then
+          if ( zmcprox > rlimit_si ) then
+             yd_mwave_rad (i) % screen(1:inchan) = ibset (yd_mwave_rad (i) % screen(1:inchan), mwave_excess_si)
+          endif
+        endif
+
+        do ich = 1, inchan
+           ! Estimated obs error  
+           yd_mwave_rad (i) % oerr (ich) = mwave_error_model ( &
+                                         & zmcprox, jsat, ich, yd_mwave_rad (i) % zenith, ldobs = .true., ldland = .true.)         
+        enddo
+
+      endif !lscreen
+
+    endif  ! NOT LAND
+
+  endif   ! llprocess
 
 enddo
 

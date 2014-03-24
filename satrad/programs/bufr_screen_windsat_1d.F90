@@ -233,8 +233,8 @@ MaxLen_Values = 20000
                     ISCAN = VALUES (IOFF+12)            ! scan line
                     ISCAN_TYPE = VALUES (IOFF+16)       ! forward(1)/backward(0)
       
-                    ZLAT  = VALUES (IOFF+9)
-                    ZLON  = VALUES (IOFF+10)
+                    ZLAT  = BUFR_ROUND(VALUES (IOFF+9))
+                    ZLON  = BUFR_ROUND(VALUES (IOFF+10))
 
 
 !===============================================================================

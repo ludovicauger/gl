@@ -47,14 +47,14 @@ SUBROUTINE FPTRDTOA(KFLDS,PFIELD_DEP,PFIELD_ARR)
 !        P.Marguinaud : 26-Apr-2012 : Fix array dimension in call
 !        R. El Khatib 17-Sep-2012 rewrite
 !        R. El Khatib 12-Feb-2013 Size security check
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     End modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPIB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPBLOCS_DEP,NFPROMA_DEP
 USE YOMFPGIND, ONLY : NFP2SEND ,NFP2RECV ,NFPSOURCE, NFPTARGET
@@ -102,12 +102,22 @@ DO JCH=1,(KFLDS-1)/IFLDSCH+1
 !*          1. COUNT MESSAGES TO SEND/RECV
 !              ---------------------------
 
-  DO JROC = 1, NPROC
-    IF (JROC /= MYPROC) THEN
+!J----- Mod to avoid ICE on Cray----
+!J   DO JROC = 1, NPROC
+!J     IF (JROC /= MYPROC) THEN
+!J       ISENDS(JROC)=NFP2SEND(JROC)*IFIELDS
+!J       IRECVS(JROC)=NFP2RECV(JROC)*IFIELDS
+!J     ENDIF
+!J   ENDDO
+  DO JROC = 1, MYPROC-1
       ISENDS(JROC)=NFP2SEND(JROC)*IFIELDS
       IRECVS(JROC)=NFP2RECV(JROC)*IFIELDS
-    ENDIF
   ENDDO
+  DO JROC = MYPROC+1,NPROC
+      ISENDS(JROC)=NFP2SEND(JROC)*IFIELDS
+      IRECVS(JROC)=NFP2RECV(JROC)*IFIELDS
+  ENDDO
+!J----- End of Mod ------------------
   ISENDS(MYPROC)=0
   IRECVS(MYPROC)=0
 

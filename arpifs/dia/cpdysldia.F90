@@ -58,6 +58,7 @@ SUBROUTINE CPDYSLDIA(KPROMA,LDFSTEP,KSTART,KPROF,KFLEV,&
 ! -------------
 !  K. Yessad (May 2009): cleanings + improve comments.
 !  K. Yessad (Dec 2011): use YDGSGEOM and YDCSGEOM.
+!  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -69,8 +70,8 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL, YSLDIA, NSLDIA
 USE YOMDYN   , ONLY : TSTEP
 USE YOMVERT  , ONLY : YRVAB, YRVETA
-USE YOMGEM   , ONLY : TCSGEOM
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMDYNCORE,ONLY : RJACSLDIA, RLIPSLDIA
 USE YOMDPHY  , ONLY : NVEXTRDYN
 

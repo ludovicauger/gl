@@ -1,4 +1,4 @@
-SUBROUTINE PREDYNFPOS(LDBEFORE)
+SUBROUTINE PREDYNFPOS(LDBEFORE,YDSP)
 
 !**** *PREDYNFPOS*  - Prepare before dynamic post-processing
 
@@ -40,6 +40,7 @@ SUBROUTINE PREDYNFPOS(LDBEFORE)
 !     Modifications.
 !     --------------
 !        Original : 31-Jul-2012 from PRESPFPOS
+!        J Hague  : Sep-2013  optional YDSP added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -51,15 +52,20 @@ USE YOMINI   , ONLY : LDFI
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD
 USE YOMDIMF  , ONLY : LVOR
+USE YOMMP0   , ONLY :  MYPROC
+
+USE SPECTRAL_FIELDS_DATA , ONLY : SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 LOGICAL  ,INTENT(IN)    :: LDBEFORE
+TYPE(SPECTRAL_FIELD),OPTIONAL ,INTENT(INOUT)  :: YDSP
 
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER,LLVOR_SAVE
+LOGICAL :: LJPRNT=.FALSE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -68,10 +74,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrspec.intfb.h"
 #include "prespfpos.intfb.h"
 #include "stepo.intfb.h"
+#include "stepo_oops.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
+
+LJPRNT=(MYPROC==1 .and. LJPRNT)
 
 !*       1.    VARIOUS INITIALIZATION
 !              ----------------------
@@ -126,11 +135,18 @@ IF (LDBEFORE) THEN
 ! Get Vorticity for FULLPOS
     LLVOR_SAVE=LVOR
     LVOR=.TRUE.
-    CALL STEPO('0AA000000')
+    IF(PRESENT(YDSP)) THEN
+      if(ljprnt) write(0,*) "JJJ PREDYNFPOS Call STEPO_OOPS: CDCONF=0AA000000"
+      CALL STEPO_OOPS('0AA000000',YDSP)
+    ELSE
+      if(ljprnt) write(0,*) "JJJ PREDYNFPOS Call STEPO: CDCONF=0AA000000"
+      CALL STEPO('0AA000000')
+    ENDIF
     LVOR=LLVOR_SAVE 
   ENDIF
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN
+    ! write(0,*) "JJJ PREDYNFPOS Deallocate SPA3",ASSOCIATED(SPA3)
     IF (ASSOCIATED(SPA3)) DEALLOCATE(SPA3)
     IF (ASSOCIATED(SPA2)) DEALLOCATE(SPA2)
     IF (LALLOPR) THEN

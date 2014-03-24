@@ -44,19 +44,19 @@ SUBROUTINE WRCFUPP
 !     --------------
 !      01-08-06 : R. El khatib modularization + debug
 !      05-02-22 : R. El khatib change interface to SUPPDATE
-!        28-05-10 : P.Marguinaud  use SUMPIOH to test wether current proc
-!                   will be doing IO
+!      28-05-10 : P.Marguinaud  use SUMPIOH to test wether current proc will be doing IO
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULUSR1
-USE YOMCT0   , ONLY : CNMEXP, NPROC
+USE YOMCT0   , ONLY : CNMEXP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOPH   , ONLY : CNMCA, LINC
-USE YOMMP0   , ONLY : MYPROC, NSTROUT
+USE YOMMP0   , ONLY : MYPROC, NSTROUT, NPROC
 USE YOMCFU   , ONLY : NFDCFU
 
 IMPLICIT NONE

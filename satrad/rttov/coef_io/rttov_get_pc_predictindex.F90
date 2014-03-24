@@ -48,46 +48,62 @@ SUBROUTINE rttov_get_pc_predictindex( &
        & lensection
   USE parkind1, ONLY : jprb, jplm
   use rttov_coef_io_mod, Only : getlun, closelun
+!#ifdef _RTTOV_HDF
+!  USE RTTOV_HDF_MOD
+!#endif
 !INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 Integer(Kind=jpim), Intent(out) :: err
 Type(rttov_options),Intent(in)  :: opts
-Integer (Kind=jpim), Pointer    ::predictindex(:)
+Integer (Kind=jpim), Pointer    :: predictindex(:)
 Character(len=*),   Intent(in), Optional :: form_pccoef
 Character(len=*),   Intent(in), Optional :: file_pccoef
 Integer(Kind=jpim), Intent(in), Optional :: file_id_pccoef
 Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
-#include "rttov_findnextsection.intfb.h"
 #include "rttov_cmpuc.intfb.h"
+#include "rttov_findnextsection.intfb.h"
+
+!#ifdef _RTTOV_HDF
+!#include "rttov_hdf_load.intfb.h"
+!#endif
 
 ! Local Scalars:
 
 
   Integer(Kind=jpim) :: file_id_pccoef1
   character(len=32)  :: form_pccoef1
+  Character(len=256) :: file_pccoef1
 
   INTEGER(KIND=jpim) :: io_status
-  INTEGER(KIND=jpim) :: i, n
+  INTEGER(KIND=jpim) :: i, m, n
 
   CHARACTER(LEN = 16) :: bin_check_string
   REAL(KIND=jprb)     :: bin_check_number
   REAL(KIND=jprb)     :: bin_check_value
 
-  INTEGER(KIND=jpim) ::fmv_pc_comp_pc
-  INTEGER(KIND=jpim) ::fmv_pc_sets
-  INTEGER(KIND=jpim) ::fmv_pc_npred
+  INTEGER(KIND=jpim) :: fmv_pc_comp_pc, fmv_pc_cld
+  INTEGER(KIND=jpim) :: fmv_pc_bands, fmv_pc_msets
+  INTEGER(KIND=jpim) :: fmv_pc_mnum, fmv_pc_mchn
+  INTEGER(KIND=jpim) :: fmv_pc_sets, fmv_pc_npred
 
+  CHARACTER(LEN = 64) :: dname
 
   CHARACTER(LEN = lensection) :: section
 !- End of header --------------------------------------------------------
   TRY
 
-  call getlun(err, file_id_pccoef1, form_pccoef1, .false._jplm, "pccoef", file_id_pccoef, file_pccoef, form_pccoef, &
-    instrument )
+  if (opts%rt_ir%addclouds) then
+    call getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .false._jplm, "pccoefcld",&
+      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+  else
+    call getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .false._jplm, "pccoef",&
+      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+  endif
   THROW(err.ne.0)
 
 !read the file
@@ -106,34 +122,60 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_sets
+      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_cld
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
+      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_bands
+
+      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_msets
+
+      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_mnum
+
+      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_mchn
+
+      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+! loop on bands
+
+      DO m = 1, fmv_pc_bands
+
+        READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_sets
+
+        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
 ! loop on predictor sets
 
-      DO n = 1, fmv_pc_sets
+        DO n = 1,  fmv_pc_sets
 
-        READ (file_id_pccoef1,  * , iostat=ERR) fmv_pc_npred
+          READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_npred
 
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+          THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-        CALL rttov_skipcommentline(file_id_pccoef1, ERR)
+          CALL rttov_skipcommentline(file_id_pccoef1, ERR)
 
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+          THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-        ALLOCATE (predictindex(fmv_pc_npred), STAT = ERR)
+          ALLOCATE (predictindex(fmv_pc_npred), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of predictindex arrays")
+          THROWM( ERR .NE. 0, "allocation of predictindex array")
 
-        READ (file_id_pccoef1,  * , iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
-        THROW(err.ne.0)
+          READ (file_id_pccoef1,  * , iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
 
-        if ( opts%ipcreg == n ) EXIT readascii
+          THROWM( ERR .NE. 0, "io status while reading predictindex array")
 
-        DEALLOCATE (predictindex, STAT = ERR)
-        THROW(err.ne.0)
+          IF (opts%rt_ir%pc%ipcreg == n .AND. opts%rt_ir%pc%ipcbnd == m) EXIT readascii
 
+          DEALLOCATE (predictindex, STAT = ERR)
+          THROW(err .NE. 0)
+
+        ENDDO
       ENDDO
       EXIT readascii
 
@@ -145,7 +187,7 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 
   ENDDO readascii
 
-  Else
+  Elseif (rttov_cmpuc(form_pccoef1,"unformatted")) then
 
     READ (file_id_pccoef1, iostat=ERR)bin_check_string, bin_check_number
     THROW( ERR .NE. 0)
@@ -164,31 +206,74 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 
     READ (file_id_pccoef1, iostat=ERR)fmv_pc_comp_pc
 
-    THROWM( ERR .NE. 0, "reading coef_pccomp % fmv_pc_comp_pc")
+    THROWM( ERR .NE. 0, "reading fmv_pc_comp_pc")
 
-    READ (file_id_pccoef1, iostat=ERR) fmv_pc_sets
+    READ (file_id_pccoef1, iostat=ERR)fmv_pc_cld
 
-    THROWM( ERR .NE. 0, "reading coef_pccomp % fmv_pc_sets")
+    THROWM( ERR .NE. 0, "reading fmv_pc_cld")
 
-    readbin: DO n = 1, fmv_pc_sets
-      READ (file_id_pccoef1, iostat=ERR) fmv_pc_npred
+    READ (file_id_pccoef1, iostat=ERR)fmv_pc_bands
 
-      THROWM(err.ne.0,"reading fmv_pc_npred")
+    THROWM( ERR .NE. 0, "reading fmv_pc_bands")
 
-      ALLOCATE ( predictindex(fmv_pc_npred), STAT = ERR)
+    READ (file_id_pccoef1, iostat=ERR)fmv_pc_msets
 
-      THROWM( ERR .NE. 0, "allocation of predictindex")
+    THROWM( ERR .NE. 0, "reading fmv_pc_msets")
 
-      READ (file_id_pccoef1, iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
+    READ (file_id_pccoef1, iostat=ERR)fmv_pc_mnum
 
-      THROWM(err.ne.0,"reading predictindex")
+    THROWM( ERR .NE. 0, "reading fmv_pc_mnum")
 
-      if ( opts%ipcreg == n ) Exit readbin
+    READ (file_id_pccoef1, iostat=ERR)fmv_pc_mchn
 
-      DEALLOCATE (predictindex, STAT = ERR)
-      THROW(err.ne.0)
+    THROWM( ERR .NE. 0, "reading fmv_pc_mchn")
+
+! loop on bands
+    readbin: DO m = 1, fmv_pc_bands
+
+      READ (file_id_pccoef1,iostat=ERR)fmv_pc_sets
+
+      THROWM( ERR .NE. 0, "reading fmv_pc_sets")
+
+!loop on predictor sets
+
+      DO n = 1, fmv_pc_sets
+
+        READ (file_id_pccoef1, iostat=ERR)fmv_pc_npred
+
+        THROWM( ERR .NE. 0,"reading fmv_pc_npred")
+
+        ALLOCATE (predictindex(fmv_pc_npred), STAT = ERR)
+
+        THROWM( ERR .NE. 0, "allocation of predictindex array")
+
+        READ (file_id_pccoef1, iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
+
+        THROWM( ERR .NE. 0, "reading predictindex")
+
+        IF (opts%rt_ir%pc%ipcreg == n .AND. opts%rt_ir%pc%ipcbnd == m) EXIT readbin
+
+        DEALLOCATE (predictindex, STAT = ERR)
+        THROW( ERR .NE. 0)
+      ENDDO
     ENDDO readbin
 
+  else if (rttov_cmpuc(form_pccoef1,"hdf5")) then
+#ifndef _RTTOV_HDF
+  err =1_jpim
+  THROWM(err.ne.0,"This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
+#else
+    CALL OPEN_HDF( .FALSE., ERR ) ! 32 bits - doesn't matter here
+    THROW(ERR.NE.0)
+    write(dname,"('/PC/PCREG/',i2.2,'/',i2.2)") opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg
+    CALL RTTOV_HDF_LOAD( ERR, file_pccoef1, Trim(dname), PI1 = predictindex, SNAME = 'PREDICTINDEX')
+    THROW(err.ne.0)
+    CALL CLOSE_HDF( ERR )
+    THROW(ERR.NE.0)
+#endif
+  Else
+    err = errorstatus_fatal
+    THROWM(err.ne.0,"Unknown format "//Trim(form_pccoef1))
   EndIf
 
   call closelun(err, file_id_pccoef1, file_id_pccoef)

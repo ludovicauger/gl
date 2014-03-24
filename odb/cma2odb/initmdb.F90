@@ -214,6 +214,7 @@ do it = 1, inumt
   CALL cmdb_REG('cold_nedt@radiance_body', 'MDB_cold_nedt_AT_radiance_body',MDB_COLD_NEDT_AT_RADIANCE_BODY, it, rc)
   CALL cmdb_REG('comp_method@satob', 'MDBSBCMM', MDBSBCMM, it, rc)
   CALL cmdb_REG('cost@ssmi','MDB1D_cost',MDB1D_COST,it,rc)
+  CALL cmdb_REG('country@conv', 'MDB_country_AT_conv', MDB_COUNTRY_AT_CONV, it, rc)
   CALL cmdb_REG('creaby@desc', 'MDB_creaby_AT_desc', MDB_CREABY_AT_DESC, it, rc)
   CALL cmdb_REG('creadate@desc', 'MDB_creadate_AT_desc', MDB_CREADATE_AT_DESC, it, rc)
   CALL cmdb_REG('creatime@desc', 'MDB_creatime_AT_desc', MDB_CREATIME_AT_DESC, it, rc)
@@ -664,7 +665,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('report_aux@auxiliary', 'MDB_aux_AT_auxiliary', MDB_AUX_AT_AUXILIARY, 1, JP_NUMAUX, it, rc)
   CALL cmdb_VECREG('datum_aux@auxiliary_body', 'MDB_aux_AT_auxiliary_body', &
                  & MDB_AUX_AT_AUXILIARY_BODY, 1, JP_NUMAUX, it, rc)
-  CALL cmdb_VECREG('skintemp@radiance', 'MDB_SKINTEMP_AT_RADIANCE', MDB_SKINTEMP_AT_RADIANCE, 1, KNMXUPD, it, rc)
+  CALL cmdb_VECREG('skintemp@radiance', 'MDB_SKINTEMP_AT_RADIANCE', MDB_SKINTEMP_AT_RADIANCE, 1, KNMXUPD+1, it, rc)
   CALL cmdb_VECREG('snow@ssmi_body','MDB_snow_AT_ssmi_body',MDB_SNOW_AT_SSMI_BODY,1,2,it,rc)
   CALL cmdb_VECREG('swp@ssmi','MDB1D_SWP',MDB1D_SWP,1,4,it,rc)
   CALL cmdb_VECREG('thinningkey@hdr','MDB_thinningkey_AT_hdr',MDB_THINNINGKEY_AT_HDR,1,JP_NUMTHBOX, it, rc)
@@ -843,7 +844,8 @@ do it = 1, inumt
     clinfo2 = trim(CLmdbname)//')'
     CALL cmdb_REG(CLvarname, clinfo2, MDB_FG_ERROR_AT_ENDA(jup), it, rc)
 
-    do jiter=1,3 ! Note: hardcoded #2 i.e. number of update;-( otherwise it does not work...
+!    do jiter=1,3 ! Note: hardcoded #2 i.e. number of update;-( otherwise it does not work...
+    do jiter=1,KNMXUPD+1
       CALL append_num(CLvarname, 'skintemp_', jiter)
       CALL append_num(CLvarname, trim(CLvarname)//'@enda_', jup)
 !     Will be mapped to MDB_SKINTEMP(jiter,jup); see ifs/common/yomdb_*.h -files

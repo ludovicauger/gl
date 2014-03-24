@@ -69,10 +69,11 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !      R. El Khatib :  04-Feb-2010 Bugfix : do not call surf_inc if susurf has not
 !                    been called in the setup
 !      K. Yessad (Oct 2011): encapsulated FPLAKE.
-!    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
+!      T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
 !      R. El khatib 26-Sep-2012 optional argument LDALT
 !      F. Bouyssel (Dec 2012): Fix for IANO=0 on surface temperature.
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,7 +100,7 @@ USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST   ,GFP_DST  ,GFP_SSW  , &
 USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE   , &
  & NFPMASK, LCRITSNOWTEMP
 USE YOMCST   , ONLY : RG       ,RTT
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX   ,GWLMX  
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV    ,LRAYFM15 ,LRAY
 USE YOEPHY   , ONLY : LEPHYS
@@ -287,7 +288,7 @@ DO JF=1,KFIELDS
 !         Land proportion
     IALAN=JF
   ELSEIF (ICOD == GFP_SDOG%ICOD) THEN
-!         standardt deviation of orography
+!         standard deviation of orography
     IASDO=JF
   ELSEIF (ICOD == GFP_ST%ICOD) THEN
 !         Surface temperature
@@ -628,7 +629,7 @@ IF (PRESENT(LDALT)) THEN
 ELSE
   LLALT=.TRUE.
   IF (ICFIS > 0) THEN
-    ZDTSGDZ=RDTDZ1/RG
+    ZDTSGDZ=YRSTA%RDTDZ1/RG
     IF (LDUSE.AND.IXFIS > 0) THEN
       DO JI=KST,KEND
         ZALT(JI)=ZDTSGDZ*(PCLI(JI,ICFIS)-PROW(JI,IXFIS))

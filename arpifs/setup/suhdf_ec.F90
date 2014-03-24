@@ -42,13 +42,14 @@ SUBROUTINE SUHDF_EC
 !     --------------
 !      N. Semane+P. Bechtold  04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
 !      F. Vana  15-Mar-2013 : Cleaning, simplification and consistent treatment of top with settings bellow
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RA       ,RHOUR
-USE YOMDIM   , ONLY : NDLON    ,NSMAX
-USE YOMDIMV  , ONLY : NFLEVL   ,NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
@@ -62,8 +63,8 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDAMPDIVS,RDAMPVORS,RDAMPVDS ,&
  & FRANDH   ,&
  & REXPDHS  ,SDRED, TSTEP
-USE YOMSTA   , ONLY : STPRE
-USE YOMMP    , ONLY : MYLEVS
+USE YOMSTA   , ONLY : YRSTA
+USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 USE YOMDYNCORE, ONLY : RPLRADI
 
@@ -71,8 +72,8 @@ USE YOMDYNCORE, ONLY : RPLRADI
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
-REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
+REAL(KIND=JPRB) :: ZPRESH(0:YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEV(YRDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IL, ILEV, ISTDV2, JL, JLEV, JLEVG, JN
 
@@ -137,6 +138,9 @@ PDISPEX_L137(KN,KMAX,PEXPDH,KL)=&
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NDLON=>YRDIM%NDLON, &
+ & MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('SUHDF_EC',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -559,7 +563,7 @@ IF(LSLHD) THEN
   ! Temperature
   IF (LLSLHD_T) THEN
     DO JLEVG=1,NFLEVG
-      ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-STPRE(JLEVG))/(ZP2-ZP1)) 
+      ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-YRSTA%STPRE(JLEVG))/(ZP2-ZP1)) 
       ! now bounded to <1-SDRED,1>
       ZMASK=1._JPRB - SDRED + SDRED*ZMASK
       RDITG (JLEVG,0:NSMAX)=ZMASK*RDITG (JLEVG,0:NSMAX)
@@ -568,7 +572,7 @@ IF(LSLHD) THEN
   ! All the other variables
   DO JLEV=1,NFLEVL
     ILEV=MYLEVS(JLEV)
-    ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-STPRE(ILEV))/(ZP2-ZP1)) 
+    ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-YRSTA%STPRE(ILEV))/(ZP2-ZP1)) 
     ! now bounded to <1-SDRED,1>
     ZMASK=1._JPRB - SDRED + SDRED*ZMASK
 
@@ -652,4 +656,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHDF_EC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUHDF_EC

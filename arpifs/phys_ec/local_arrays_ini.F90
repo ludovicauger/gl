@@ -43,7 +43,7 @@ SUBROUTINE LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,   &
 
 !     MODIFICATIONS.
 !     --------------
-
+!     JJMorcrette 20131001 DMS-related varaibles
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -299,6 +299,16 @@ ALLOCATE(GEMSL%ZVISICL(1:KDIM%KLON))
 ALLOCATE(GEMSL%ZAERMAP(1:KDIM%KLON,1:5))
 ALLOCATE(GEMSL%ZLRCH4(1:KDIM%KLON,1:KDIM%KLEV))
 ALLOCATE(GEMSL%ZKOZO(1:KDIM%KLON,1:KDIM%KLEV,1:KDIM%KVCLIS))
+
+! additional ones due to DMSO
+ALLOCATE(GEMSL%ZDMSO(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZLDAY(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZLISS(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZSO2(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZTDMS(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZDMSI(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZODMS(1:KDIM%KLON))
+
 
 ! Initialization + Allocation
 !  This code is being inherited from the past.  Some unifications with the other GEMS pointed would be desirable.

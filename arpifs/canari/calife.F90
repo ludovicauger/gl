@@ -23,14 +23,17 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !*  
 !*    COMMON utilises : QAPASS pour JPNBGU
 !*    ---------------   QACTEX pour LAESTU et LAESTA
+
+!     Modifications:
+!     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !*------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULASE
 USE YOMTAG   , ONLY : MTAGGSUM
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
+USE YOMMP0   , ONLY : MYPROC   ,NSTRIN   ,NSTROUT  ,NPROC
 USE QAPASS   , ONLY : JPNBGU
 USE QACTEX   , ONLY : LAESTU   ,LAESTA
 USE MPL_MODULE

@@ -33,6 +33,7 @@ SUBROUTINE rttov_pcscores_ad( &
 !     1           02/12/2009   Original version: Marco Matricardi. ECMWF.
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -60,10 +61,13 @@ SUBROUTINE rttov_pcscores_ad( &
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
   TYPE(radiance_Type    ), INTENT(INOUT) :: radiancedata_ad
 !INTF_END
-  INTEGER(KIND=jpim) :: i, j, k, chan, chan_pc, prof, prof_pc
-  INTEGER(KIND=jpim) :: nchannels                                 ! Number of radiances computed (channels used * profiles)
-  INTEGER(KIND=jpim) :: npcscores
+  INTEGER(KIND=jpim) :: i, k, chan, prof
+  INTEGER(KIND=jpim) :: nchannels, nchannels_p    ! Number of radiances computed
+  INTEGER(KIND=jpim) :: npcscores, npcscores_p
   INTEGER(KIND=jpim) :: nprofiles
+
+  REAL   (KIND=JPRB) :: noise_r(size(coef_pccomp%noise_r))
+
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -73,19 +77,31 @@ SUBROUTINE rttov_pcscores_ad( &
   nchannels = size(chanprof)
   npcscores = size(chanprof_pc) 
   nprofiles = chanprof(nchannels)%prof
-  
-  k = nchannels
-  DO prof = nprofiles, 1, -1
-    DO i = nchannels/nprofiles, 1, -1
-      chan = chanprof(i)%chan
-      DO j = prof * npcscores/nprofiles, 1 + (prof-1) * npcscores/nprofiles, -1
-        chan_pc = chanprof_pc(j)%chan
-        radiancedata_ad%clear(k) = radiancedata_ad%clear(k) +      &
-          & pccomp_ad%pcscores(j) * coef_pccomp%pcreg(opts%ipcreg)%coefficients(i, chan_pc) / coef_pccomp%noise(chan)
-      ENDDO
-      k = k - 1
+
+  nchannels_p = nchannels / nprofiles 
+  npcscores_p = npcscores / nprofiles
+
+! DAR: pre-calculate required channel noise
+  DO i = 1, nchannels_p
+    chan = chanprof(i)%chan
+    noise_r(i) = coef_pccomp%noise_r(chan)
+  ENDDO
+
+! DAR: RTTOV 11.2 - Improve pcscores performance by reducing memory access and
+! by improving use of vectorisation
+  DO prof = 1, nprofiles
+    k = 1
+    DO i = (prof-1) * nchannels_p + 1, prof * nchannels_p
+      radiancedata_ad%total(i) = radiancedata_ad%total(i) + &
+         DOT_PRODUCT(&
+         coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg)% &
+         coefficients_t(1:npcscores_p, k), &
+         pccomp_ad%pcscores((prof-1)*npcscores_p + 1 : prof*npcscores_p)) * &
+         noise_r(k)
+      k = k + 1
     ENDDO
   ENDDO
+
   pccomp_ad%pcscores = 0._jprb
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_PCSCORES_AD', 1_jpim, ZHOOK_HANDLE)

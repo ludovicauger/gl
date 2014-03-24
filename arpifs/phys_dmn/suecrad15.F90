@@ -53,8 +53,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : NDLON    ,NSMAX   ,NGPBLKS  ,NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
@@ -103,6 +103,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susw15.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPBLKS=>YRDIM%NGPBLKS, NSMAX=>YRDIM%NSMAX, NPROMA=>YRDIM%NPROMA, &
+ & NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUECRAD15',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -297,4 +300,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECRAD15',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUECRAD15

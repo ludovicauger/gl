@@ -62,6 +62,7 @@ SUBROUTINE SURAD
 !     Tony Mc        : 11-10-11 Add CRIS
 !     A. Geer        : 03-Jan-2012  New obstype for all-sky satellite radiances
 !     R Eresmaa      : 11-02-13 Add IASI-collocated AVHRR
+!     H. Lawrence    : 12-Feb-2014 Adjust skin temperature error over seaice following bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,7 +138,7 @@ JPBGSENSOR(:)=(/ MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSU
 !     used when having TOVS Ts as part of control variable.
 TVTSBGE_LAND=5.0_JPRB         ! 1D-Var used 4.5 K
 TVTSBGE_SEA =1.0_JPRB         ! 1.64 was used in 1D-Var
-TVTSBGE_ICE =5.0_JPRB         ! 1D-Var used 4.5 K
+TVTSBGE_ICE =7.5_JPRB         ! 1D-Var used 4.5 K
 
 !*    1.1 Call of GETSATID which is the routine setting up the
 !*        satellite series, id's and subtypes which are in CMA
@@ -288,7 +289,7 @@ do j=1,ISATGRP_DIM
       CYCLE
     ENDIF
     SATGRP_TABLE(J)%cld_rtcalc_screen=LRTCALC_HRETR(ISENSOR) .AND. &
-     &  LCLD_RTCALC_SCREEN(ISENSOR)
+     &  (LCLD_RTCALC_SCREEN(ISENSOR) .OR. LCLD_RTCALC_ASSIM(ISENSOR))
     SATGRP_TABLE(J)%cld_rtcalc_assim=LCLD_RTCALC_ASSIM(ISENSOR)
   ENDIF
 

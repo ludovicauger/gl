@@ -54,7 +54,7 @@ USE IOFU_MOD  ,ONLY : IOFU_COUNT,    &
                     & IOFU_SELECTD,  &
                     & IOFU_SELECTF,  &
                     & NIOFUACT_WRITE
-USE YOMGEM    ,ONLY : NGPTOT
+USE YOMGEM    ,ONLY : YRGEM
 USE YOMTAG    ,ONLY : MTAG_MFIO_WRFU
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
@@ -78,6 +78,7 @@ INTEGER (KIND=JPIM)           :: IFNUM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('WRFU',0,ZHOOK_HANDLE)
 
 IFNUM = 0
@@ -107,6 +108,7 @@ ENDIF
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRFU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WRFU
 
 

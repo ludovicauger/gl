@@ -7,7 +7,8 @@ use yomhook,    only : lhook, dr_hook
 USE GOM_MOD, ONLY : TYPE_GOM
 !---------USE for rd_obs_boxes---------
 USE YOMDIMO,  ONLY : NACTIM, NOBNTVBP, NOBTOVBP
-USE YOMCT0,   ONLY : NPROC, NCONF
+USE YOMCT0,   ONLY : NCONF
+USE YOMMP0,   ONLY : NPROC
 !---------USE for sugoms---------
 USE YOMVAR,   ONLY : LAEOLUSAMD
 !---------USE for suobb and suobb_tlad---------

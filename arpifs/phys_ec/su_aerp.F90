@@ -48,12 +48,13 @@ USE YOEAERSRC , ONLY : RSSFLX, NMAXTAER, NTYPAER
 
 USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, &
   &  RRHTAB, RMMD_DD, &
-  &  RFRBC , RFRIF , RFROM  , RFRSO4 , RFRDD  , RFRSS , RHO_WAT, RHO_ICE, &
+  &  RFRBC , RFRIF , RFROM  , RFRSO4 , RFRDD  , RFRSS , RFRVSO4 , &
+  &  RHO_WAT, RHO_ICE, &
   &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC, &
   &  RVSEDSS, RVSEDDU, RVSEDOM, RVSEDBC, RVSEDSU , &
   &  RVDEPSS, RVDEPDU, RVDEPOM, RVDEPBC, RVDEPSU , &
   &  RWDEPSS, RWDEPDU, RWDEPOM, RWDEPBC, RWDEPSU , &
-  &  RSUCV1 , RSUCV2 , RSO2CV1, RSO2CV2
+  &  RSUCV1 , RSUCV2 , RSO2CV1, RSO2CV2, RVSO2CV1, RVSO2CV2
 
 USE YOEAERATM , ONLY : RGRATE, RMASSE
 USE YOEAERVOL , ONLY : RVSEDVOL, RVDEPVOL, RWDEPVOL
@@ -588,6 +589,77 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVSEDSIC(13) = 0.50E-01_JPRB
   RVSEDLND(13) = 0.50E-01_JPRB
   RVSEDLIC(13) = 0.50E-01_JPRB
+
+
+
+
+!- volcanic sulfate (SO4 / SO2)  NB: EVERYTHING IS AS OF 20130729 SIMILAR TO TROP.SO2/SO4
+!-- efficiency for scavenging: revised from original LMD-Z full model
+! for SO4 directly from LMD-Z, for SO2 averaged of the explicit LMD-Z
+! fraction of aerosols in aqueous phase for in-cloud scavenging (Reddy et al., 2005, Table 1)
+! RFRVSO4 = (/ 0.8_JPRB, 0.2_JPRB /)
+!  parameter f
+  RFRVSO4 = (/ 0.7_JPRB, 0.2_JPRB /)
+!-- for tests with "no" wet deposition
+!  RFRVSO4 = (/ 0.1E-09_JPRB, 0.1E-09_JPRB /)
+
+!- for info: M.Schulz (private comm.)  global numbers from HTAP model simulations
+!  dry dep.SO2 > wet dep.SO2 (ratio 4:1)
+!  dry dep.SO4 < wet.dep.SO4 (ratio 1:6)
+
+!-- dry deposition
+!-- original based om LMD-Z
+!  RVDPOCE(14:15) = (/ 0.05E-02_JPRB, 0.70E-02_JPRB /)
+!  RVDPSIC(14:15) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
+!  RVDPLND(14:15) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
+!  RVDPLIC(14:15) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
+
+!-- for SO2, based on are-wide average from TM5 
+! consistent with average (in terms of dry deposition speed) of Table 8.6.3. from Smith et al., 2003
+! EMEP Report 2003 (www.emep.int/UniDoc/node11.html)! ocean taken as wet, low NH3
+! land taken as 0.5*(wet+dry), 0.5*(low+highNH3)
+! ice/snow  as 0.5*(wet+dry), low NH3
+! for SO4 also Reddy et al., 2005, Table 1
+  RVDPOCE(14:15) = (/ 0.05E-02_JPRB, 0.15E-01_JPRB /)
+  RVDPSIC(14:15) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
+  RVDPLND(14:15) = (/ 0.25E-02_JPRB, 0.50E-02_JPRB /)
+  RVDPLIC(14:15) = (/ 0.25E-02_JPRB, 0.10E-02_JPRB /)
+!-- for tests with "no" dry deposition
+!  RVDPOCE(14:15) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPSIC(14:15) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPLND(14:15) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+!  RVDPLIC(14:15) = (/ 0.10E-09_JPRB, 0.10E-09_JPRB /)
+
+!-- related to sedimentation
+! (m s-1)     NB: no explicit sedimentation originally accounted for SO2 in LMD-Z
+!-- values as in 36R1
+  RVSEDOCE(14:15) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDSIC(14:15) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDLND(14:15) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDLIC(14:15) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+
+!-- a la M7
+!  RVSEDOCE(14:15) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+!  RVSEDSIC(14:15) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLND(14:15) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLIC(14:15) = (/   0.50E-03_JPRB,   0.00E+00_JPRB /)
+!-- for tests with "no" sedimentation
+!  RVSEDOCE(14:15) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDSIC(14:15) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLND(14:15) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+!  RVSEDLIC(14:15) = (/   0.10E-09_JPRB,   0.00E+00_JPRB /)
+
+!-- coefficients describing the transfer from SO2 to SO4 as function of latitude
+! -- GEMS original from LMD model, as in Huneeus et al., 2009, $3.1, eq.3, p.215
+! NB: the coefficients for the transfer from volcanic SO2 to SO4 are THE SAME as above
+  RVSO2CV1 = 8.0_JPRB
+  RVSO2CV2 = 5.0_JPRB
+
+! -- adjusted     
+!  RVSO2CV1 = 7.5_JPRB
+!  RVSO2CV2 = 7.0_JPRB    
+
+
 
 ENDIF
 

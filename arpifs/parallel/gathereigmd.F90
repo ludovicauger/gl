@@ -43,15 +43,15 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !      M.Hamrud  : 01-Oct-2003 CY28 Cleaning
 !      E.Sevault : 01-Sep-2006 Special O3 case pack/unpack
 !      P.Marguinaud : 07-Nov-2012 Fix unallocated array arguments
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NUMP
-USE YOMCT0   , ONLY : NPRTRW
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
-USE YOMMP0   , ONLY : NPRCIDS, MYSETV, MYSETW
-USE YOMMP    , ONLY : NUMPP, NPTRMS, NALLMS
+USE YOMMP0   , ONLY : NPRTRW, NPRCIDS, MYSETV, MYSETW
+USE YOMMP    , ONLY : YRMP
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
@@ -94,6 +94,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.    Store local Eigenmodes in global arrays
 !           ----------------------------------------
 
+ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
+ & NALLMS=>YRMP%NALLMS, NUMPP=>YRMP%NUMPP, NPTRMS=>YRMP%NPTRMS)
 IF (LHOOK) CALL DR_HOOK('GATHEREIGMD',0,ZHOOK_HANDLE)
 
 !--- temporary fix
@@ -308,4 +310,5 @@ DEALLOCATE (ZSENDBUF, ZRECVBUF)
 
 !     ------------------------------------------------------------------ 
 IF (LHOOK) CALL DR_HOOK('GATHEREIGMD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GATHEREIGMD

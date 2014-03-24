@@ -1,4 +1,4 @@
-SUBROUTINE IOPACK(CDCONF)
+SUBROUTINE IOPACK(CDCONF,PTRAJEC)
 
 !**** *IOPACK*  - input/output handling during integration
 
@@ -47,6 +47,7 @@ SUBROUTINE IOPACK(CDCONF)
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      R. El Khatib 17-Jul-2012 Fullpos move away
 !      K. Yessad: Feb 2013 : remove obsolete case LLV.
+!      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -58,12 +59,14 @@ USE YOMVRTL  , ONLY : LTLINT
 USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
+USE YOMTRAJ  , ONLY : TRAJ_TYPE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
+TYPE(TRAJ_TYPE),OPTIONAL,INTENT(IN) :: PTRAJEC
 
 !     ------------------------------------------------------------------
 
@@ -162,9 +165,9 @@ ENDIF
 
 IF (LLA) THEN
   IF (LELAM) THEN
-    CALL WRMLPPA(CDCONF)
+    CALL WRMLPPA(CDCONF)  ! Should be also extended by PTRAJEC requred by Tv->T conversion
   ELSE
-    CALL WRMLPP(CDCONF)
+    CALL WRMLPP(CDCONF,PTRAJEC)
   ENDIF
 ENDIF
 

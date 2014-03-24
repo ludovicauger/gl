@@ -40,7 +40,7 @@ SUBROUTINE rttov_distribute_coef_pccomp(ioproc, coef_pccomp)
 !INTF_END
 
 
-  INTEGER(KIND=JPRB) :: n, err
+  INTEGER(KIND=JPRB) :: n, err, m
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   TRY
@@ -48,8 +48,12 @@ SUBROUTINE rttov_distribute_coef_pccomp(ioproc, coef_pccomp)
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF_PCCOMP', 0_jpim, ZHOOK_HANDLE)
 
   CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_comp_pc)
-  CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_sets)
+  CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_cld)
+  CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_msets)
+  CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_bands)
   CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_mnum)
+
+  CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_mchn)
   CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_nchn)
   CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_nchn_noise)
   CALL rttov_distribute(ioproc, coef_pccomp%fmv_pc_nche)
@@ -65,7 +69,6 @@ SUBROUTINE rttov_distribute_coef_pccomp(ioproc, coef_pccomp)
   CALL rttov_distribute(ioproc, coef_pccomp%lim_pc_prfl_wsmin)
   CALL rttov_distribute(ioproc, coef_pccomp%lim_pc_prfl_wsmax)
 
-  CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%eigenvectors)
   CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%emiss_chn)
   CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%emiss_c1)
   CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%emiss_c2)
@@ -97,15 +100,31 @@ SUBROUTINE rttov_distribute_coef_pccomp(ioproc, coef_pccomp)
   CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%planck1_in)
   CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%planck2_in)
 
-  IF (.NOT. ASSOCIATED(coef_pccomp%pcreg)) THEN
-    ALLOCATE (coef_pccomp%pcreg(coef_pccomp%fmv_pc_sets), STAT = ERR)
+  IF (coef_pccomp%fmv_pc_bands>0) THEN
+    ALLOCATE (coef_pccomp%pcreg(coef_pccomp%fmv_pc_bands, coef_pccomp%fmv_pc_msets), STAT = ERR)
     THROWM( ERR .NE. 0, "allocation of coef_pccomp %pcreg arrays")
+  ELSE
+    NULLIFY(coef_pccomp%pcreg)
   ENDIF
 
-  DO n = 1, coef_pccomp%fmv_pc_sets
-    CALL rttov_distribute(ioproc, coef_pccomp%pcreg(n)%fmv_pc_npred)
-    CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%pcreg(n)%predictindex)
-    CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%pcreg(n)%coefficients)
+  DO m = 1, coef_pccomp%fmv_pc_bands
+   DO n = 1, coef_pccomp%fmv_pc_msets
+    CALL rttov_distribute(ioproc, coef_pccomp%pcreg(m, n)%fmv_pc_npred)
+    CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%pcreg(m, n)%predictindex)
+    CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%pcreg(m, n)%coefficients)
+   ENDDO
+  ENDDO
+
+
+  IF (coef_pccomp%fmv_pc_mnum>0) THEN
+    ALLOCATE (coef_pccomp%eigen(coef_pccomp%fmv_pc_mnum), STAT = ERR)
+    THROWM( ERR .NE. 0, "allocation of coef_pccomp %eigen arrays")
+  ELSE
+    NULLIFY(coef_pccomp%eigen)
+  ENDIF
+   
+  DO n = 1, coef_pccomp%fmv_pc_mnum
+  CALL rttov_allocate_and_distribute(ioproc, coef_pccomp%eigen(n)%eigenvectors)
   ENDDO
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF_PCCOMP', 1_jpim, ZHOOK_HANDLE)
@@ -113,3 +132,6 @@ SUBROUTINE rttov_distribute_coef_pccomp(ioproc, coef_pccomp)
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF_PCCOMP', 1_jpim, ZHOOK_HANDLE)
 
 END SUBROUTINE 
+
+
+ 

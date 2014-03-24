@@ -59,11 +59,20 @@ MODULE CHEM_MIX
     REAL(KIND=JPRB)        :: SMASSCOR (200)  
 !  surpress NOx in Stratopshere by setting it to zero  
     LOGICAL     :: LCHEM_0NOX
+!  use CH4 analysis as IC for methane   
+    LOGICAL     :: LCHEM_ANACH4
+!  apply scvangening in convection, but not removal   
+    LOGICAL     :: LCHEM_CONVSCAV
+!  apply htap setting   
+    LOGICAL     :: LCHEM_HTAP 
+! fixed CH4 value 
+    REAL(KIND=JPRB) :: RCH4CONST  
 
 
 !   pointer to mass budget fields in extra array 
     INTEGER(KIND=JPIM),PARAMETER:: IEXTR_EM=1, IEXTR_DD=2, IEXTR_WD=3, IEXTR_CH=4, IEXTR_NG=5, IEXTR_FE=6
-    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=7,IEXTR_PH=8, IEXTR_ROH_TROP=9, IEXTR_PH_TROP=10
-
+    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=7,IEXTR_PH=8, IEXTR_ROH_TROP=9, IEXTR_CHEMX=10
+!   arrays with of unused fields in extra arrays for IEXTR_EM, IEXTR_DD and IEXTR_WD 
+    INTEGER(KIND=JPIM) :: IEXTR_FREE(3,160) 
 
 END MODULE CHEM_MIX 

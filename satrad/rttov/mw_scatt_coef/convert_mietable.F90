@@ -1,5 +1,14 @@
-subroutine convert_mietable( ext_tab, ssa_tab, asm_tab, dens, psd, regime)
+subroutine convert_mietable(input_file, ext_tab, ssa_tab, asm_tab)
 
+! Description:
+!
+!    Creates bulk-scattering coefficient files for use by RTTOV_SCATT
+!
+!    IN: input_file - input configuration file
+!        ext_tab    - Extinction               [km^-1]
+!        ssa_tab    - Single scattering albedo [ ]
+!        asm_tab    - Asymmetry paramter       [ ]
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -14,28 +23,30 @@ subroutine convert_mietable( ext_tab, ssa_tab, asm_tab, dens, psd, regime)
 ! Current Code Owner: SAF NWP
 !
 ! History:
-! Version   Date     Comment
-! -------   ----     -------
+! Version   Date        Comment
+! -------   ----        -------
+!           06/07/2011  Flexible length config section. Add comments (Alan Geer)
 
-use parkind1, only: jprb, jpim
-use mod_mie, only: n_temp, n_type, n_lwc, ctype_max, conv_a, conv_b, &
- & wc_slope, wc_offset, temp_offset, ctype, lmax, nconfig
-
+use parkind1, only: jprb
+!INTF_OFF
+use parkind1, only: jpim
+use mod_mie, only: n_temp, n_lwc, conv_a, conv_b, &
+ & wc_slope, wc_offset, temp_offset, ctype, lmax
+!INTF_ON
 implicit none
 
-real (kind=jprb), dimension (:,:,:,:), intent(in) :: ext_tab, ssa_tab, asm_tab 
-integer (kind=jpim), intent(in) :: dens, psd
-character, intent(in) :: regime
-
+character(len=*), intent(in) :: input_file
+real (kind=jprb), dimension (:,:,:,:), intent(in) :: ext_tab, ssa_tab, asm_tab
 !INTF_END
 
-character (len=  6) :: csat_in, csens_in  
-character (len=lmax) :: cconfig(nconfig), cin, cfile  
+integer(kind=jpim), parameter :: nmaxconfig = 100 
+character (len=8) :: csat_in, csens_in  
+character (len=lmax) :: cconfig(nmaxconfig), cin, cfile  
 
 integer, allocatable :: id_freq(:)
 real   , allocatable :: freq_c(:), freq_o(:)
 integer (kind=jpim) :: n_freq, n_sensor
-integer (kind=jpim) :: m_type, m_freq, i
+integer (kind=jpim) :: m_type, m_freq, i, nconfig
 integer (kind=jpim), allocatable, dimension (:) :: id_type 
 integer, dimension (8) :: d
 
@@ -43,7 +54,9 @@ character (len=lmax) :: cdir_table
 
 integer :: ifreq, jfreq, itype, itemp, isensor, nside, ii, jj, i_plat, i_inst, iostat
 
-open (11, file = 'channels.dat' , status = 'old')
+!-------------------------------------------------------------------------------
+
+open(11, file = input_file, status = 'old')
 
 do ! Find header
   read (11,*) cin
@@ -57,15 +70,24 @@ read (11,*) m_type
 allocate(id_type(m_type), id_freq(10*n_freq), freq_c(n_freq), freq_o(n_freq))
 read (11,*) id_type 
 read (11,*) cin
-do i=1,nconfig
-  read (11,'(a500)') cconfig(i)
-enddo
 
-do ! Find frequencies
-  read (11,*) cin
-  if (trim(cin) == 'FREQUENCIES') exit
+nconfig = 0
+do ! Find frequencies and read config lines
+  read (11,'(a500)') cin
+  if (trim(cin) == 'FREQUENCIES') then
+    exit
+  else
+    nconfig = nconfig+1
+    if (nconfig <= nmaxconfig) then
+      cconfig(nconfig) = cin
+    else
+      write(*,*) 'Too many config lines'
+      stop
+    endif
+  endif
 enddo
 read (11,*) cin
+
 do ifreq = 1, n_freq
    read (11,*) jfreq, freq_c (ifreq), nside, freq_o (ifreq)
 end do
@@ -87,14 +109,14 @@ do isensor = 1, n_sensor
   endif
 
   !* Header
-  write (20,'(a16,a6)') ' ! Mie-tables   ', csens_in
+  write (20,'(a16,a8)') ' ! Mie-tables   ', csens_in
   call write_divider(20)
 
   !* Identification section
   write (20,'(a)') 'IDENTIFICATION'
   write (20,'(a)') ' !'
   write (20,'(2i3,a)') i_plat, i_inst,'             ! platform instrument'
-  write (20,'(2a6)') csat_in, csens_in
+  write (20,'(2a8)') csat_in, csens_in
   write (20,'(a)') ' mw                ! sensor type [ir,mw,hi]' 
   write (20,'(a)') ' 10                ! RTTOV compatibility version'      
   write (20,'(a)') '  2                ! version'
@@ -134,7 +156,7 @@ do isensor = 1, n_sensor
 
   !* Note the configuration options used in the Mie table calculation (text copied straight from channels.dat) 
   do i=1,nconfig
-    write (20,*) trim(cconfig(i))  
+    write (20,'(a)') trim(cconfig(i))  
   enddo
 
   !* Write selected output    
@@ -142,7 +164,7 @@ do isensor = 1, n_sensor
   do ifreq = 1, m_freq 
     do itype = 1, m_type
       do itemp = 1, n_temp
-        write (20,1111) ext_tab (id_freq (ifreq),id_type (itype),itemp,:)
+        write (20,1111) ext_tab (id_freq (ifreq),itype,itemp,:)
       end do
     end do
   end do
@@ -151,7 +173,7 @@ do isensor = 1, n_sensor
   do ifreq = 1, m_freq 
     do itype = 1, m_type
       do itemp = 1, n_temp
-        write (20,1111) ssa_tab (id_freq (ifreq),id_type (itype),itemp,:)
+        write (20,1111) ssa_tab (id_freq (ifreq),itype,itemp,:)
       end do
     end do
   end do
@@ -160,7 +182,7 @@ do isensor = 1, n_sensor
   do ifreq = 1, m_freq 
     do itype = 1, m_type
       do itemp = 1, n_temp
-        write (20,1111) asm_tab (id_freq (ifreq),id_type (itype),itemp,:)
+        write (20,1111) asm_tab (id_freq (ifreq),itype,itemp,:)
       end do
     end do
   end do
@@ -170,7 +192,7 @@ do isensor = 1, n_sensor
   close (20)
 end do
 
-1110    format (2a6,50i4)
+1110    format (2a8,50i4)
 1111    format (5(1x,e23.16))
 
 return

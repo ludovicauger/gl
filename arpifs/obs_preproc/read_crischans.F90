@@ -23,13 +23,15 @@ SUBROUTINE READ_CRISCHANS(KERR)
 !     MODIFICATIONS
 !     -------------
 !     12/12/06   Original version   A. Collard
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC, LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMSATS  , ONLY : MSENSOR_CRIS, M__MaxCRISChans, M__NumCRISChans, &
  & CRISCHAN, MSENSOR_CHANCOUNT
-USE YOMMP0   , ONLY : MYPROC 
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMLUN   , ONLY : NULOUT ,NULUSR3
 USE MPL_MODULE
 

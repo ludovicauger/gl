@@ -1,6 +1,5 @@
 SUBROUTINE FPTRATOD(KC,KFLDS,PFIELD_ARR,PFIELD_DEP)
 
-
 !**** *FPTRATOD*  - FULL-POS TRANSPOSITION.
 !                   Arrival geometry DM-distribution towards
 !                   departure geometry DM-distribution.
@@ -47,14 +46,14 @@ SUBROUTINE FPTRATOD(KC,KFLDS,PFIELD_ARR,PFIELD_DEP)
 
 !     MODIFICATIONS.
 !     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     End modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMFPG   , ONLY : NFPRGPG, NFPRGPL, NFPRGPLX, NFPRGPL_DEP, NFPRGPLX_DEP
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDISTGP, MTAGDISTGP_DEP
 USE YOMFPGIND, ONLY : NFPRGPIND, NFPRGPNUM, NFPRGPIND_DEP, NFPRGPNUM_DEP
 

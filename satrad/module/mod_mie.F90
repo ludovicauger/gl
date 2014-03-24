@@ -20,6 +20,8 @@ module mod_mie
 ! -------   ----        -------
 !           04/09/2008   transferred to fcm (Amy Doherty)
 !           12/03/2010   restructuring (Alan Geer)
+!           03/03/2011   New snow options + cleaning (Alan Geer)
+!           15/03/2013   Fully-flexible PSD, shape & density options (Alan Geer)
 
 use parkind1,  only: jprb, jpim
 
@@ -31,6 +33,9 @@ real (kind=jprb)  , parameter :: pi          = 3.141592654_jprb
 real (kind=jprb)  , parameter :: cm2km       = 1.0e+05_jprb
 real (kind=jprb)  , parameter :: gm32gcm3    = 1.0e-06_jprb
 
+real (kind=jprb)  , parameter :: not_available = 1.0e20_jprb
+
+! Density (g.cm^-3)
 real (kind=jprb)  , parameter :: density_wat = 1.0_jprb
 real (kind=jprb)  , parameter :: density_air = 1.225e-03_jprb
 real (kind=jprb)  , parameter :: density_ice = 0.917_jprb 
@@ -69,7 +74,6 @@ real    (kind=jprb), parameter :: wc_slope  = 0.01_jprb
 integer (kind=jpim), parameter :: wc_offset = 301
 
 integer (kind=jpim), parameter :: lmax    = 500 !Maximum length of filename/path and strings in text files
-integer (kind=jpim), parameter :: nconfig = 12  !Number of lines in the configuration section of the Mie table file
 
 !* Mie-tables
 !*************
@@ -90,6 +94,19 @@ integer (kind=jpim), parameter :: i_clw       = 5
 integer (kind=jpim), parameter :: i_ciw       = 6
 integer (kind=jpim), parameter :: i_totalice  = 7
 
+! PSD options
+integer (kind=jpim), parameter :: psd_modified_gamma  = 1
+integer (kind=jpim), parameter :: psd_marshall_palmer = 2
+integer (kind=jpim), parameter :: psd_field_2005 = 3
+integer (kind=jpim), parameter :: psd_field_2007 = 4
+
+! Density options
+integer (kind=jpim), parameter :: dens_wilson_ballard_1999 = 1
+integer (kind=jpim), parameter :: dens_jones_1995 = 2
+integer (kind=jpim), parameter :: dens_brown_francis_1995 = 3
+integer (kind=jpim), parameter :: dens_fixed = 4
+integer (kind=jpim), parameter :: dens_ss_2006 = 5
+
 integer (kind=jpim), parameter :: ctype_max = 11
 character (len=ctype_max) :: ctype(n_type) = (/&
 & 'rain       ',&
@@ -100,8 +117,8 @@ character (len=ctype_max) :: ctype(n_type) = (/&
 & 'cloud-ice  ',&
 & 'total_ice  '/)
 
-!* Density, min/max diameters            
-real (kind=jprb), dimension (n_type) :: density_liq = (/ 1.00,   0.10,   0.40,   0.90,   1.0,    0.9,    0.5    /)
+!* Density, min/max diameters (cm)
+real (kind=jprb), dimension (n_type) :: density_liq = (/ 1.00,   0.1,    0.40,   0.90,   1.0,    0.9,    0.5    /)
 real (kind=jprb), dimension (n_type) :: d_min       = (/ 0.01,   0.01,   0.05,   0.50,   0.0005, 0.0005, 0.0005 /)
 real (kind=jprb), dimension (n_type) :: d_max       = (/ 1.00,   2.00,   0.30,   2.00,   0.0100, 0.0100, 2.00   /)  
 real (kind=jprb), dimension (n_type) :: mue         = (/ 0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0    /)
@@ -109,6 +126,13 @@ real (kind=jprb), dimension (n_type) :: n0_fac      = (/ 1.0,    0.5,    0.5,   
 real (kind=jprb), dimension (n_type) :: temp_offset = (/ 233.0,  203.0,  203.0,  203.0,  233.0,  203.0,  203.0  /)
 real (kind=jprb), dimension (n_type) :: conv_a      = (/ 20.89,  29.51,    0.0,    0.0,    0.0,    0.0,    0.0  /)
 real (kind=jprb), dimension (n_type) :: conv_b      = (/  1.15,   1.10,    0.0,    0.0,    0.0,    0.0,    0.0  /) ! AJGDB why diff to above?
+real (kind=jprb), dimension (n_type) :: ice_a       = (/ 1.00,   0.115,  0.0112, 0.90,   1.0,    0.917,  0.5    /) ! see ice_density.F90
+real (kind=jprb), dimension (n_type) :: ice_b       = (/ 0.0,    0.863,  0.815,  0.0,    0.0,    0.0,    0.0    /)
+
+!* Min / max diameters appropriate to Liu (2008) shapes but with a  
+!* 0.01cm minimum to avoid extrapolating Field et al. 2007 DSD
+real (kind=jprb), dimension (0:10) :: d_liu_min = (/0.015, 0.01, 0.01, 0.01, 0.015, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01/)
+real (kind=jprb), dimension (0:10) :: d_liu_max = (/0.48,  0.33, 0.25, 0.32, 0.50,  1.0,  1.0,  1.0,  1.0,  1.0,  1.0 /)
 
 contains
 
@@ -117,5 +141,12 @@ function get_lwc(iwc)
   integer (kind=jpim), intent(in) :: iwc
   get_lwc = 10.0_jprb ** (wc_slope * (iwc - wc_offset))
 end function get_lwc
+
+function get_d_dia(dia,n_dia)
+  real (kind=jprb) :: get_d_dia
+  integer (kind=jpim), intent(in) :: n_dia
+  real    (kind=jprb), intent(in) :: dia(n_dia)
+  get_d_dia = (dia(n_dia) - dia(1)) / (n_dia - 1)
+end function get_d_dia
 
 end module mod_mie

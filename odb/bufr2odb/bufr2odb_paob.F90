@@ -531,7 +531,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(vals(br+klen) <= 23) ival= 3
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -551,7 +551,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(vals(br+klen) <= 23) ival= 3
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
 
@@ -562,11 +562,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(B_header_idx(i_005001) /= 0 .and. B_header_idx(i_006001) /= 0) then
-    hdr(iobs,i_lat)     = vals(B_header_idx(i_005001))        ! latitude
-    hdr(iobs,i_lon)     = vals(B_header_idx(i_006001))        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(B_header_idx(i_005001)))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(B_header_idx(i_006001)))        ! longitude
   elseif(B_header_idx(i_005002) /= 0 .and. B_header_idx(i_006002) /= 0) then
-    hdr(iobs,i_lat)     = vals(B_header_idx(i_005002))        ! latitude
-    hdr(iobs,i_lon)     = vals(B_header_idx(i_006002))        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(B_header_idx(i_005002)))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(B_header_idx(i_006002)))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.true.
@@ -651,7 +651,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=27
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
       body(jobs,j_press)=0.0_JPRB            ! height =0 sea surface
@@ -672,7 +672,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=27
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
       body(jobs,j_press)=0.0_JPRB            ! height =0 sea surface
@@ -708,7 +708,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=27
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -779,9 +779,7 @@ ENDDO
 
 
 
-where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-  hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-ENDWHERE
+call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
 do i=1, nrows_hdr
   if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -805,30 +803,22 @@ else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
 
-  where (conv(1:nrows_conv,1:ncols_conv) == rvind)
-    conv(1:nrows_conv,1:ncols_conv)=-nvind
-  ENDWHERE
+  call b2o_missing_value( conv(1:nrows_conv,1:ncols_conv) )
 
   rc = ODB_put(h, '@conv', conv, nrows_conv, poolno=pool_number)
   deallocate(conv)
 
-  where (conv_body(1:nrows_convbody,1:ncols_convbody) == rvind)
-    conv_body(1:nrows_convbody,1:ncols_convbody)=-nvind
-  ENDWHERE
+  call b2o_missing_value( conv_body(1:nrows_convbody,1:ncols_convbody) )
 
   rc = ODB_put(h, '@conv_body', conv_body, nrows_convbody, poolno=pool_number)
   deallocate(conv_body)
 
-  where( body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
   rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
   deallocate(body)
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
   deallocate(errstat)

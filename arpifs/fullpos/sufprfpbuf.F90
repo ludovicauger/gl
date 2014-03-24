@@ -47,6 +47,7 @@ SUBROUTINE SUFPRFPBUF
 !      K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,8 +61,8 @@ USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMRFPDS , ONLY : MFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   ,MFPGNXO  ,&
  & MFPGNYO  
 USE YOMRFPB  , ONLY : RFPBUF
-USE YOMCT0   , ONLY : NPROC    ,LARPEGEF ,LALLOPR
-USE YOMMP0   , ONLY : MYPROC   ,NSTRIN
+USE YOMCT0   , ONLY : LARPEGEF ,LALLOPR
+USE YOMMP0   , ONLY : MYPROC   ,NSTRIN   ,NPROC
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPIND,NFPRGPNUM
 

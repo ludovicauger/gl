@@ -48,16 +48,16 @@ SUBROUTINE PKGRIDA (KFIELDG,YD_PGPBUF,KFLDPTP)
 !      R. El Khatib : 01-Apr-2010 Overhead reduction
 !      P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !      P.Marguinaud : 11-09-2012 Initialize INBARI
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NSCRTCH
 USE YOMOPH   , ONLY : CNMCA
-USE YOMCT0   , ONLY : NPROC 
-USE YOMMP0   , ONLY : MYPROC
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
 USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE DISGRID_MOD,  ONLY : DISGRID_SEND, DISGRID_RECV
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPFAOVRSZ=2
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:)
 
-REAL(KIND=JPRB) :: ZVALCO(NGPTOTG+JPFAOVRSZ)
+REAL(KIND=JPRB) :: ZVALCO(YRGEM%NGPTOTG+JPFAOVRSZ)
 
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 INTEGER(KIND=JPIM) :: IEND, IFIELDS, IREP, IST, JROC, ICH
@@ -97,6 +97,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('PKGRIDA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -173,4 +175,5 @@ DEALLOCATE(ZREALL)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PKGRIDA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PKGRIDA

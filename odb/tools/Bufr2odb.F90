@@ -452,6 +452,29 @@ PROGRAM bufr2odb
            call bexit(2)
         end if
 
+      case ( 109 )
+
+!       Land Temp hi resolution
+!       -----------------------
+
+        call bufr2odb_temp_hi_res(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_temp_hi_res'
+           call bexit(2)
+        end if
+
+      case ( 111 )
+
+!       Ship Temp hi resolution
+!       -----------------------
+
+        print *,'SHIP TEMP'
+        call bufr2odb_temp_hi_res(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_temp_hi_res'
+           call bexit(2)
+        end if
+
        case( 110 )
 
 !      PGPS 

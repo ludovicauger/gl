@@ -5,7 +5,7 @@ SUBROUTINE CPG_END( &
  & PGM,PQS,PSP_RR,PSP_SG, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGPAR,PGMV,PGMVS)
+ & PGFL,PGPAR,PGMV,PGMVS,PTRAJ_PHYS)
 
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
 
@@ -45,6 +45,7 @@ SUBROUTINE CPG_END( &
 !        PGPAR     : surface fields for AROME.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
+!        PTRAJ_PHYS : Trajectory for physics (of next timestep)
 
 !        Implicit arguments :
 !        --------------------
@@ -95,27 +96,27 @@ SUBROUTINE CPG_END( &
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Nov 2011): new GPMPFC.
 !   K. Yessad (Nov 2012): simplify testings.
+!   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEPHY   , ONLY : LAGPHY
-USE YOMCT0   , ONLY : NSTOP, LTWOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LTWOTL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY : YRGEM
 USE YOMGPPB  , ONLY : GPARBUF
-USE YOMIOP   , ONLY : NG2DS5
 USE YOMSIMPHL, ONLY : LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
 USE YOMPARAR , ONLY : NGPAR
 USE YOMARPHY , ONLY : LMSE
-USE SURFACE_FIELDS_MIX, ONLY : GPPOPER, YSP_RR, YSP_RRD, YSP_SG, YSP_SGD
+USE SURFACE_FIELDS_MIX, ONLY : GPPOPER, YSP_RR, YSP_RRD, YSP_SGD
 USE ELBC0A_MOD,ONLY : LTENC
+USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 
 !------------------------------------------------------------------------------
 
@@ -129,20 +130,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(NPROMA,YSP_RRD%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(NPROMA,YSP_SGD%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(YRDIM%NPROMA,YSP_RRD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(YRDIM%NPROMA,YSP_SGD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(YRDIM%NPROMA,NGPAR+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,NDIMGMVS)
+TYPE (TRAJ_PHYS_TYPE),INTENT(INOUT) :: PTRAJ_PHYS
 !     ------------------------------------------------------------------
 
 LOGICAL    :: LLSTR
 
-INTEGER(KIND=JPIM) :: IFLAG, ISTEP
+INTEGER(KIND=JPIM) :: IFLAG
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -150,10 +151,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpmpfc.intfb.h"
 #include "sc2wrg.intfb.h"
-#include "wrphtrsf.intfb.h"
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('CPG_END',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -180,10 +183,9 @@ IF (NCURRENT_ITER == 0) THEN
   ENDIF
 ENDIF
 
-IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1))) THEN  
-  ISTEP=NSTEP+1
-  CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,NG2DS5,&
-   & PQS,PSP_RR(1,YSP_RR%YT%MP9),PSP_SG(1,YSP_SG%YF%MP9))  
+IF (LTRAJPS) THEN  
+  PTRAJ_PHYS%PQSS1MF(KST:KEND)=PQS(KST:KEND)
+  PTRAJ_PHYS%PTS1MF(KST:KEND) =PSP_RR(KST:KEND,YSP_RR%YT%MP9)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -222,4 +224,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_END',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPG_END

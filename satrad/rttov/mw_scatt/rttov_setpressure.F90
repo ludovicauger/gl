@@ -18,8 +18,9 @@
 ! -------   ----     -------
 
   Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  
+!INTF_ON
   implicit none
   
   Integer (Kind=jpim), parameter :: nlev = 60
@@ -83,12 +84,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header ------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',0_jpim,ZHOOK_HANDLE)
       ph (:) = vah (:) + vbh (:) * p_sfc
       
       do ilev = 1, nlev
          p (ilev) = 0.5_JPRB * (ph (ilev) + ph (ilev+1))
       end do
         
-IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_SETPRESSURE',1_jpim,ZHOOK_HANDLE)
       end subroutine rttov_setpressure

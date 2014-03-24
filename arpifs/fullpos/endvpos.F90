@@ -54,11 +54,12 @@ SUBROUTINE ENDVPOS(CDCONF,PABUF,PGP)
 !      R. El Khatib      09-Feb-2010 OMP parallelisation
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFPDIM , ONLY : NFPAUXB
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND
 USE PTRFPB2  , ONLY : MAFPTR
@@ -80,7 +81,7 @@ USE YOMAFN   , ONLY : TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
  & GFP_SAB  ,GFP_LAN  ,GFP_SST
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD
 USE YOMCT0   , ONLY : NFPOS
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RG
 USE YOMMCUF  , ONLY : NCUFNR
 
@@ -103,7 +104,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(:,:,:)
 ! pre-processed surface pressure
 REAL(KIND=JPRB) :: ZPST2(NFPROMA)
 ! pre-processed half levels true vertical velocity
-REAL(KIND=JPRB) :: ZWHT2(NFPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZWHT2(NFPROMA,0:YRDIMV%NFLEVG)
 ! Mixed surface temperature : output and interpolated
 REAL(KIND=JPRB) :: ZTS(NFPROMA)
 ! Output orography :
@@ -136,10 +137,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "endpos.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('ENDVPOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-ZDTSGDZ=RDTDZ1/RG
+ZDTSGDZ=YRSTA%RDTDZ1/RG
 
 !*       1. INITIALIZE LOCAL POINTERS FOR INPUT FIELDS
 !           ------------------------------------------
@@ -308,4 +310,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ENDVPOS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ENDVPOS

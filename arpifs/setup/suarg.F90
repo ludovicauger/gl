@@ -50,6 +50,7 @@ SUBROUTINE SUARG(LDOOPS)
 !      P. Moll      26-Jui-2011 BF for CALL INI_IOSTREAM
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 30-Mar-2012 fanmsg to re-direct FA software verbosity towards nulout
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,10 +63,10 @@ USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NUCONF   ,NUSTOP   ,&
  & NUSMAX   ,NUHTYP   ,NUSTTYP  ,NUDATE   ,NUSSSS   ,USTRET   ,UMUCEN   ,&
  & ULOCEN  
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULDILA
-USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI ,LFPART2  ,LMPOFF
+USE YOMCT0   , ONLY : LARPEGEF ,NSTEPINI ,LFPART2
 USE YOMOPH   , ONLY : CFNPL
 USE YOMFPC   , ONLY : CFPFMT
-USE YOMMP0   , ONLY : MYPROC   
+USE YOMMP0   , ONLY : NPROC, MYPROC, LMPOFF
 USE YOMFPCT0 , ONLY : NFPCT0
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &

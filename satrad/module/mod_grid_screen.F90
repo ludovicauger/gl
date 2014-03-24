@@ -15,13 +15,13 @@ INTEGER (KIND=JPIM), PARAMETER :: IYEARMOD = 1000000
 INTEGER (KIND=JPIM), PARAMETER :: IMONTHMOD = 10000
 INTEGER (KIND=JPIM), PARAMETER :: IDAYMOD = 100
 
-INTEGER (KIND=JPIM), PARAMETER :: IINSTLEN = 300 ! max length of BUFR filename
+INTEGER (KIND=JPIM), PARAMETER :: IINSTLEN = 300 ! max expected length of BUFR filename or string array
 
 INTEGER (KIND=JPIM), PARAMETER :: ISEARCH  = 1 ! modes of SCANBUFR operation
 INTEGER (KIND=JPIM), PARAMETER :: ICOPY    = 2 ! modes of SCANBUFR operation
 
 TYPE YLOC_INFO   ! Where to find geolocation info for an observation in the BUFR file 
-  INTEGER (KIND=JPIM) :: LAT, LON, YR, MON, DAY, HR, MIN, SEC      
+  INTEGER (KIND=JPIM) :: LAT, LON, YR, MON, DAY, HR, MIN, SEC     
 END TYPE 
 
 TYPE YGEO   ! Geolocation info 

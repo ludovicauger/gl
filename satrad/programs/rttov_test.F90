@@ -29,13 +29,13 @@ Program rttov_test
 
   Use rttov_const, Only :      &
        & errorstatus_success,  &
-       & errorstatus_warning,  &
        & errorstatus_fatal,    &
        & sensor_id_mw,         &
        & sensor_id_po,         &
        & sensor_id_ir,         &
        & sensor_id_hi,         &
-       & surftype_sea
+       & surftype_sea,         &
+       & pi_r
 
   Use rttov_types, Only :     &
        & rttov_coefs,         &
@@ -44,7 +44,11 @@ Program rttov_test
        & profile_Type,        &
        & transmission_Type,   &
        & radiance_Type,       &
+       & radiance2_Type,      &
        & rttov_chanprof,      &
+       & rttov_emissivity,    &
+       & rttov_reflectance,   &
+       & rttov_opt_param,     &
        & sskin_type,          &
        & s2m_type,            &
        & rttov_traj
@@ -58,6 +62,10 @@ Program rttov_test
   Use rttov_lun
   Use rttov_unix_env, Only: rttov_exit
   
+!#ifdef _RTTOV_HDF
+!  Use hdf5
+!  Use rttov_hdf_mod
+!#endif
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
@@ -87,18 +95,30 @@ use rttov_options_default_mod
 #include "rttov_make_pccomp_inc.intfb.h"
 #include "rttov_scale_pccomp_inc.intfb.h"
 
-#include "rttov_init_coefs.intfb.h"
 #include "rttov_read_coefs.intfb.h"
 #include "rttov_dealloc_coefs.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
+#include "rttov_alloc_transmission.intfb.h"
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_alloc_pccomp.intfb.h"
+#include "rttov_init_rad.intfb.h"
+#include "rttov_init_prof.intfb.h"
 #include "rttov_add_prof.intfb.h"
 #include "rttov_copy_prof.intfb.h"
 #include "rttov_copy_rad.intfb.h"
+#include "rttov_copy_pccomp.intfb.h"
 #include "rttov_alloc_traj.intfb.h"
+#include "rttov_alloc_opt_param.intfb.h"
+#include "rttov_init_opt_param.intfb.h"
 
+#include "rttov_user_options_checkinput.intfb.h"
+#include "rttov_user_profile_checkinput.intfb.h"
 
+#include "rttov_errorreport.intfb.h"
+
+!#ifdef _RTTOV_HDF
+!#include "rttov_hdf_save.intfb.h"
+!#endif
 
   Character*(*), Parameter :: Gformat = 'G15.6E3'
 
@@ -107,7 +127,7 @@ use rttov_options_default_mod
   Type rttov_test_defn
 ! dimensions
     Integer(Kind=jpim) :: nlevels = -1_jpim, nchannels = -1_jpim, nprofiles = -1_jpim, mult = 1_jpim
-    Integer(Kind=jpim) :: nchannels_rec = -1_jpim, npcscores = -1_jpim
+    Integer(Kind=jpim) :: nchannels_rec = -1_jpim, npcscores = -1_jpim, prof_ndigits = -1_jpim
 
 ! coefficients files
     Character*256      :: f_coef = "", f_scat = "", f_optp = "", f_pccomp = ""
@@ -122,17 +142,22 @@ use rttov_options_default_mod
     Character*256      :: f_p    = "", f_t   = "", f_q      = "", f_o3      = "", f_co2    = "", f_co    = "",  &
                           f_ch4  = "", f_clw = "", f_aerosl = "", f_cloud   = "", f_cfrac  = "", f_n2o   = "",  &
                           f_skin = "", f_s2m = "", f_angles = "", f_aerosli = "", f_cloud0 = "", f_flags = "",  &
-                          f_be   = "", f_elevation = ""
-    Character*256      :: f_channels = "", f_emissivity = "", f_calcemis = "", f_lprofiles = "", &
-                          f_pcscores = "", f_channels_rec = ""
+                          f_icede = "", f_be   = "", f_elevation = "", f_datetime = ""
+    Character*256      :: f_channels = "", f_pmc   = "", f_emissivity = "", f_calcemis = "", &
+                          f_reflectance = "", f_calcrefl = "", f_reflectance_cloud_top = "", &
+                          f_lprofiles = "", f_pcscores = "", f_channels_rec = ""
+    Character*256      :: f_aer_opt_param = "", f_cld_opt_param = ""
 
 ! what we will do
    Logical(Kind=jplm) :: do_direct = .FALSE., do_tl   = .FALSE., do_ad   = .FALSE., do_k = .FALSE.,            &
-                         do_k_bf   = .FALSE., do_k_tl = .FALSE., do_k_ad = .FALSE., do_taylor = .FALSE.
-   Logical(Kind=jplm) :: do_print  = .FALSE., ltemp = .FALSE., lallchans = .FALSE.
+                         do_k_bf   = .FALSE., do_k_tl = .FALSE., do_k_ad = .FALSE.,                 &
+                         do_taylor = .FALSE., taylor_by_chan = .FALSE.
+   Logical(Kind=jplm) :: do_print  = .FALSE., calc_rad2 = .FALSE., ltemp = .FALSE., lallchans = .FALSE.
+   Logical(Kind=jplm) :: savehdf5 = .FALSE.
    Integer(Kind=jpim) :: ntimes = 1, nthreads = 0     
    Logical(Kind=jplm) :: prof_by_prof = .FALSE. ! run RTTOV profile by profile
    Logical(Kind=jplm) :: chan_by_chan = .FALSE. ! run RTTOV channel by channel
+   Logical(Kind=jplm) :: user_check_opts = .FALSE., user_check_prof = .FALSE.
    Real(Kind=jprb)    :: scale_inc = 1.0_jprb
    Real(Kind=jprb)    :: scale_out = 1.0_jprb
   End Type
@@ -141,13 +166,16 @@ use rttov_options_default_mod
   Type rttov_input_data
    Type(profile_type), Pointer :: profiles(:)         => NULL()
    Type(profile_type), Pointer :: profiles_pert(:)    => NULL()
-   Real(Kind=jprb),    Pointer :: emissivity(:)       => NULL()
-   Real(Kind=jprb),    Pointer :: emissivity_pert(:)  => NULL()
-   Real(Kind=jprb),    Pointer :: emissivity_out(:)   => NULL()
+   Type(rttov_emissivity),  Pointer :: emissivity(:)       => NULL()
+   Type(rttov_emissivity),  Pointer :: emissivity_pert(:)  => NULL()
+   Type(rttov_reflectance), Pointer :: reflectance(:)      => NULL()
+   Type(rttov_reflectance), Pointer :: reflectance_pert(:) => NULL()
    Type(transmission_Type)     :: transmission
    Type(radiance_Type)         :: radiance
    Type(radiance_Type)         :: radiance_saved
+   Type(radiance2_Type)             :: radiance2
    Type(rttov_pccomp)          :: pccomp
+   Type(rttov_pccomp)               :: pccomp_saved
   End Type
  
   Type rttov_k_input_data
@@ -159,10 +187,13 @@ use rttov_options_default_mod
   Type rttov_test_data
    Type(rttov_coefs)             :: coefs
    Type(rttov_chanprof), Pointer :: chanprof(:)          => NULL()
+   Type(rttov_opt_param)         :: aer_opt_param
+   Type(rttov_opt_param)         :: cld_opt_param
    Integer(Kind=jpim)            :: rttov_errorstatus
    Type(rttov_input_data)        :: direct, tl, ad, k, k_bf, k_tl, k_ad
    Type(rttov_k_input_data)      :: data_k, data_k_bf, data_k_tl, data_k_ad
    Logical(Kind=jplm),   Pointer :: calcemis(:)          => NULL()
+   Logical(Kind=jplm),   Pointer :: calcrefl(:)          => NULL()
    Type(rttov_traj)              :: traj, traj_tl, traj_ad, traj_k
    Integer(Kind=jpim),   Pointer :: channels_rec(:)      => NULL()
   End Type
@@ -180,17 +211,19 @@ use rttov_options_default_mod
   Character*256,           Pointer :: paths(:)  => NULL()
   Integer(Kind=jpim) :: ip, np
   Real(Kind=jprb)    :: zhook_handle
-  Integer(Kind=jpim) :: nthreads_multi_run
-  Integer(Kind=jpim) :: err
+  Integer(Kind=jpim) :: err, rttov_run_err
 
 TRY
 
   If(lhook) Call dr_hook('rttov_test',0_jpim,zhook_handle)
 
-  Call GetOption( "--test-path-list", paths )
+!#ifdef _RTTOV_HDF
+!  CALL OPEN_HDF( .FALSE., ERR ) ! 32 bits
+!  THROW(ERR.NE.0)
+!#endif
 
-  nthreads_multi_run = 1_jpim
-  Call GetOption( "--nthreads-multi-run", nthreads_multi_run )
+
+  Call GetOption( "--test-path-list", paths )
 
   If( .not. associated( paths ) ) Then
     Allocate( paths(1), stat = err )
@@ -222,6 +255,8 @@ TRY
   Deallocate( paths, stat = err )
   THROWM(err.ne.0,"DeAllocation of paths failed")
 
+  rttov_run_err = errorstatus_success
+
   Do ip = 1, np
 
     if(err.ne.0)cycle
@@ -244,11 +279,10 @@ TRY
 
     if( ts(ip)%err .ne. 0 ) then
 !$OMP FLUSH(err)
-      err = errorstatus_fatal
+      rttov_run_err = errorstatus_fatal
     endif
 
   EndDo
-  THROW(err.ne.0)
 
   Do ip = 1, np
     call cleanup( ts(ip), err )  
@@ -257,6 +291,13 @@ TRY
 
   Deallocate( ts, stat = err )
   THROWM(err.ne.0,"Deallocation of ts")
+
+  THROW(rttov_run_err.ne.0)
+
+!#ifdef _RTTOV_HDF
+!  CALL CLOSE_HDF( ERR )
+!  THROW(ERR.NE.0)
+!#endif
 
   If(lhook) Call dr_hook('rttov_test',1_jpim,zhook_handle)
 
@@ -270,29 +311,55 @@ PCATCH
 
   Subroutine run( ts, err, traj, traj_tl, traj_ad, traj_k )
 !
+  Implicit None
+  
   Type(rttov_test_struct),    Target, Intent(inout) :: ts
   Integer(Kind=jpim),                 Intent(out)   :: err
   Type(rttov_traj), Optional, Target, Intent(inout) :: traj, traj_tl, traj_ad, traj_k
 !
-  Integer(Kind=jpim)          :: itime, iter, i, j
-  Real(Kind=jprb)             :: sumrr, sumr
+  Integer(Kind=jpim), Parameter :: niter = 8
+  Integer(Kind=jpim)            :: itime, iter, i, j, chan
+  Integer(Kind=jpim)            :: nchanrec, npcscores
+  Integer(Kind=jpim)            :: file_id
+  Real(Kind=jprb)               :: ratio
+  Character(Len=256)            :: taylor_filename
+  Real(Kind=jprb), Allocatable  :: taylor_direct(:,:), taylor_tl(:,:)
+  
 !
 TRY
 
+  ! If we do the user checks here and throw any resulting errors then the cleanup routine
+  ! will ensure all memory is deallocated
+  If( ts%defn%user_check_opts ) Then
+    Call rttov_user_options_checkinput(err, ts%defn%opts, ts%data%coefs)
+    THROW(err.ne.0)
+  EndIf
+  If( ts%defn%user_check_prof ) Then
+    Do i = 1, ts%defn%nprofiles
+      Call rttov_user_profile_checkinput(err, ts%defn%opts, ts%data%coefs, &
+          & ts%data%direct%profiles(i), ts%data%aer_opt_param, ts%data%cld_opt_param)
+      THROW(err.ne.0)
+    EndDo
+  EndIf
+  
   Do itime = 1, ts%defn%ntimes
 
-!    verbose_checkinput_warnings = ts%verbose_checkinput_warnings
+!    verbose = ts%verbose
   
     If( ts%defn%do_direct ) Then
+
+      If (ts%defn%calc_rad2) Then
 
       If( (ts%defn%nthreads .le. 0) .and. ts%defn%prof_by_prof ) Then
 
         call rttov_parallel_direct(                                         &
           & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
           & ts%defn%opts,                    ts%data%direct%profiles,       &
-          & ts%data%coefs,                   ts%data%calcemis,              &
-          & ts%data%direct%emissivity,       ts%data%direct%emissivity_out, &
-          & ts%data%direct%transmission,     ts%data%direct%radiance,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,         ts%data%direct%radiance2,      &
+            & ts%data%calcemis,                ts%data%direct%emissivity,     &
+            & ts%data%calcrefl,                ts%data%direct%reflectance,    &
+            & ts%data%aer_opt_param,           ts%data%cld_opt_param,         &
           & nthreads = 1_jpim,               strategy = 1_jpim )
 
       Else If( (ts%defn%nthreads .le. 0) .and. ts%defn%chan_by_chan ) Then
@@ -300,9 +367,11 @@ TRY
         call rttov_parallel_direct(                                         &
           & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
           & ts%defn%opts,                    ts%data%direct%profiles,       &
-          & ts%data%coefs,                   ts%data%calcemis,              &
-          & ts%data%direct%emissivity,       ts%data%direct%emissivity_out, &
-          & ts%data%direct%transmission,     ts%data%direct%radiance,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,         ts%data%direct%radiance2,      &
+            & ts%data%calcemis,                ts%data%direct%emissivity,     &
+            & ts%data%calcrefl,                ts%data%direct%reflectance,    &
+            & ts%data%aer_opt_param,           ts%data%cld_opt_param,         &
           & nthreads = 1_jpim,               strategy = 2_jpim )
       
       Else If( ts%defn%nthreads .le. 0 ) Then
@@ -313,25 +382,105 @@ TRY
           & ts%defn%opts,                        &
           & ts%data%direct%profiles,             &
           & ts%data%coefs,                       &
+            & ts%data%direct%transmission,         &
+            & ts%data%direct%radiance,             &
+            & ts%data%direct%radiance2,            &
           & ts%data%calcemis,                    &
           & ts%data%direct%emissivity,           &
-          & ts%data%direct%emissivity_out,       &
+            & ts%data%calcrefl,                    &
+            & ts%data%direct%reflectance,          &
+            & ts%data%aer_opt_param,               &
+            & ts%data%cld_opt_param,               &
+            & pccomp       = ts%data%direct%pccomp,&
+            & channels_rec = ts%data%channels_rec, &
+            & traj         = traj )
+
+        Else
+
+          call rttov_parallel_direct(                                         &
+            & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
+            & ts%defn%opts,                    ts%data%direct%profiles,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,         ts%data%direct%radiance2,      &
+            & ts%data%calcemis,                ts%data%direct%emissivity,     &
+            & ts%data%calcrefl,                ts%data%direct%reflectance,    &
+            & ts%data%aer_opt_param,           ts%data%cld_opt_param,         &
+            & pccomp       = ts%data%direct%pccomp,                           &
+            & channels_rec = ts%data%channels_rec,                            &
+            & nthreads     = ts%defn%nthreads)
+
+        EndIf
+
+      Else
+
+        If( (ts%defn%nthreads .le. 0) .and. ts%defn%prof_by_prof ) Then
+
+          call rttov_parallel_direct(                                         &
+            & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
+            & ts%defn%opts,                    ts%data%direct%profiles,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,                                        &
+            & calcemis      = ts%data%calcemis,                               &
+            & emissivity    = ts%data%direct%emissivity,                      &
+            & calcrefl      = ts%data%calcrefl,                               &
+            & reflectance   = ts%data%direct%reflectance,                     &
+            & aer_opt_param = ts%data%aer_opt_param,                          &
+            & cld_opt_param = ts%data%cld_opt_param,                          &
+            & nthreads = 1_jpim,               strategy = 1_jpim )
+
+        Else If( (ts%defn%nthreads .le. 0) .and. ts%defn%chan_by_chan ) Then
+
+          call rttov_parallel_direct(                                         &
+            & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
+            & ts%defn%opts,                    ts%data%direct%profiles,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,                                        &
+            & calcemis      = ts%data%calcemis,                               &
+            & emissivity    = ts%data%direct%emissivity,                      &
+            & calcrefl      = ts%data%calcrefl,                               &
+            & reflectance   = ts%data%direct%reflectance,                     &
+            & aer_opt_param = ts%data%aer_opt_param,                          &
+            & cld_opt_param = ts%data%cld_opt_param,                          &
+            & nthreads = 1_jpim,               strategy = 2_jpim )
+
+        Else If( ts%defn%nthreads .le. 0 ) Then
+
+          call rttov_direct(                                                  &
+            & ts%data%rttov_errorstatus,                                      &
+            & ts%data%chanprof,                                               &
+            & ts%defn%opts,                                                   &
+            & ts%data%direct%profiles,                                        &
+            & ts%data%coefs,                                                  &
           & ts%data%direct%transmission,         &
           & ts%data%direct%radiance,             &
+            & calcemis      = ts%data%calcemis,                               &
+            & emissivity    = ts%data%direct%emissivity,                      &
+            & calcrefl      = ts%data%calcrefl,                               &
+            & reflectance   = ts%data%direct%reflectance,                     &
+            & aer_opt_param = ts%data%aer_opt_param,                          &
+            & cld_opt_param = ts%data%cld_opt_param,                          &
           & pccomp       = ts%data%direct%pccomp,&
           & channels_rec = ts%data%channels_rec, &
           & traj         = traj )
-
 
       Else
 
         call rttov_parallel_direct(                                         &
           & ts%data%rttov_errorstatus,       ts%data%chanprof,              &
           & ts%defn%opts,                    ts%data%direct%profiles,       &
-          & ts%data%coefs,                   ts%data%calcemis,              &
-          & ts%data%direct%emissivity,       ts%data%direct%emissivity_out, &
-          & ts%data%direct%transmission,     ts%data%direct%radiance,       &
+            & ts%data%coefs,                   ts%data%direct%transmission,   &
+            & ts%data%direct%radiance,                                        &
+            & calcemis      = ts%data%calcemis,                               &
+            & emissivity    = ts%data%direct%emissivity,                      &
+            & calcrefl      = ts%data%calcrefl,                               &
+            & reflectance   = ts%data%direct%reflectance,                     &
+            & aer_opt_param = ts%data%aer_opt_param,                          &
+            & cld_opt_param = ts%data%cld_opt_param,                          &
+            & pccomp        = ts%data%direct%pccomp,                          &
+            & channels_rec  = ts%data%channels_rec,                           &
           & nthreads = ts%defn%nthreads )
+
+      EndIf
 
       EndIf
 
@@ -340,23 +489,83 @@ TRY
         THROW(err.ne.0)
       EndIf
       
-      If( ts%defn%do_taylor ) &
-        call rttov_copy_rad(ts%data%direct%radiance_saved, ts%data%direct%radiance)
+      If( ts%defn%do_taylor ) Then
+        If( ts%defn%opts%rt_ir%pc%addpc ) Then
+          Call rttov_copy_pccomp(ts%data%direct%pccomp_saved, ts%data%direct%pccomp)
+        Else
+          Call rttov_copy_rad(ts%data%direct%radiance_saved, ts%data%direct%radiance)
+        EndIf
+      EndIf
       
       If( ts%defn%do_print ) Then
+        If( ts%defn%calc_rad2 ) Then
+          Call PrintRadiance (err, ts%data%direct%radiance, "RADIANCE", Trim(ts%path)//"/direct/radiance.txt", &
+                              ts%data%direct%radiance2 )
+        Else
         Call PrintRadiance (err, ts%data%direct%radiance, "RADIANCE", Trim(ts%path)//"/direct/radiance.txt" )
+        EndIf
         THROW(err.ne.0)
-        Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION", Trim(ts%path)//"/direct/transmission.txt" )
+        Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION", &
+          & Trim(ts%path)//"/direct/transmission.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/direct/emissivity_out.txt" )
+        Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", &
+          & Trim(ts%path)//"/direct/emissivity_out.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addpc ) Then
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+            & Trim(ts%path)//"/direct/reflectance_out.txt" )
+          THROW(err.ne.0)
+        EndIf
+        If( ts%defn%opts%rt_ir%pc%addpc ) Then
           Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/direct/pcscores.txt" )
           THROW(err.ne.0)
         EndIf
       EndIf
       
-      ts%defn%opts%verbose_checkinput_warnings = .false.
+
+!#ifdef _RTTOV_HDF
+!      If( ts%defn%savehdf5 ) Then
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/options.H5",      '/OPTIONS', CREATE=.true., &
+!       &  OPTIONS = ts%defn%opts )
+!                 THROW(err.ne.0)
+    
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/chanprof.H5",      '/CHANPROF', CREATE=.true., &
+!       &  CHANPROF = ts%data%chanprof )
+!                 THROW(err.ne.0)
+
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/radiance.H5",      '/RADIANCE', CREATE=.true., &
+!       &  RADIANCE = ts%data%direct%radiance )
+!                 THROW(err.ne.0)
+
+!       If( ts%defn%calc_rad2 ) Then
+!         CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/radiance2.H5",     '/RADIANCE2', CREATE=.true., &
+!         &  RADIANCE2 = ts%data%direct%radiance2 )
+!                   THROW(err.ne.0)
+!       EndIf
+
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/transmission.H5",  '/TRANSMISSION', CREATE=.true., &
+!       &  TRANSMISSION = ts%data%direct%transmission )
+!                 THROW(err.ne.0)
+
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/emissivity.H5",     '/EMISSIVITY', CREATE=.true., &
+!       &  EMISSIVITY = ts%data%direct%emissivity)
+!                 THROW(err.ne.0)
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/emissivity.H5",     '/EMISSIVITY', CREATE=.false., &
+!       &  l1 = ts%data%calcemis, SNAME='CALCEMIS')
+!       THROW(err.ne.0)
+         
+!       If (ts%defn%opts%rt_ir%addsolar) Then
+!         CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/reflectance.H5",  '/REFLECTANCE', CREATE=.true., &
+!         &  REFLECTANCE = ts%data%direct%reflectance)
+                   THROW(err.ne.0)
+!         CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/direct/reflectance.H5",     '/REFLECTANCE', CREATE=.false., &
+!         &  l1 = ts%data%calcrefl, SNAME='CALCREFL')
+!         THROW(err.ne.0)
+!       EndIf
+!      EndIf 
+!#endif
+
+      ts%defn%opts%config%verbose = .false.
     
     EndIf 
     
@@ -368,12 +577,13 @@ TRY
           & ts%data%rttov_errorstatus,      ts%data%chanprof,               &
           & ts%defn%opts,                   ts%data%direct%profiles,        &
           & ts%data%tl%profiles,            ts%data%coefs,                  &
+          & ts%data%direct%transmission,    ts%data%tl%transmission,        &
+          & ts%data%direct%radiance,        ts%data%tl%radiance,            &
           & ts%data%calcemis,               ts%data%direct%emissivity,      &
-          & ts%data%tl%emissivity,          ts%data%direct%emissivity_out,  &
-          & ts%data%tl%emissivity_out,      ts%data%direct%transmission,    &
-          & ts%data%tl%transmission,        ts%data%direct%radiance,        &
-          & ts%data%tl%radiance,            nthreads = 1_jpim,              & 
-          & strategy = 1_jpim )
+          & ts%data%tl%emissivity,          ts%data%calcrefl,               &
+          & ts%data%direct%reflectance,     ts%data%tl%reflectance,         &
+          & ts%data%aer_opt_param,          ts%data%cld_opt_param,          &
+          & nthreads = 1_jpim,              strategy = 1_jpim )
 
       Else If( (ts%defn%nthreads .le. 0) .and. ts%defn%chan_by_chan ) Then
 
@@ -381,12 +591,13 @@ TRY
           & ts%data%rttov_errorstatus,      ts%data%chanprof,               &
           & ts%defn%opts,                   ts%data%direct%profiles,        &
           & ts%data%tl%profiles,            ts%data%coefs,                  &
+          & ts%data%direct%transmission,    ts%data%tl%transmission,        &
+          & ts%data%direct%radiance,        ts%data%tl%radiance,            &
           & ts%data%calcemis,               ts%data%direct%emissivity,      &
-          & ts%data%tl%emissivity,          ts%data%direct%emissivity_out,  &
-          & ts%data%tl%emissivity_out,      ts%data%direct%transmission,    &
-          & ts%data%tl%transmission,        ts%data%direct%radiance,        &
-          & ts%data%tl%radiance,            nthreads = 1_jpim,              & 
-          & strategy = 2_jpim )
+          & ts%data%tl%emissivity,          ts%data%calcrefl,               &
+          & ts%data%direct%reflectance,     ts%data%tl%reflectance,         &
+          & ts%data%aer_opt_param,          ts%data%cld_opt_param,          &
+          & nthreads = 1_jpim,              strategy = 2_jpim )
           
       Else If( ts%defn%nthreads .le. 0 ) Then
     
@@ -397,15 +608,18 @@ TRY
           & ts%data%direct%profiles,               &
           & ts%data%tl%profiles,                   &
           & ts%data%coefs,                         &
-          & ts%data%calcemis,                      &
-          & ts%data%direct%emissivity,             &
-          & ts%data%tl%emissivity,                 &
-          & ts%data%direct%emissivity_out,         &
-          & ts%data%tl%emissivity_out,             &
           & ts%data%direct%transmission,           &
           & ts%data%tl%transmission,               &
           & ts%data%direct%radiance,               &
           & ts%data%tl%radiance,                   &
+          & ts%data%calcemis,                      &
+          & ts%data%direct%emissivity,             &
+          & ts%data%tl%emissivity,                 &
+          & ts%data%calcrefl,                      &
+          & ts%data%direct%reflectance,            &
+          & ts%data%tl%reflectance,                &
+          & ts%data%aer_opt_param,                 &
+          & ts%data%cld_opt_param,                 &
           & channels_rec = ts%data%channels_rec,   &
           & pccomp       = ts%data%direct%pccomp,  &
           & pccomp_tl    = ts%data%tl%pccomp,      &
@@ -418,11 +632,16 @@ TRY
           & ts%data%rttov_errorstatus,      ts%data%chanprof,               &
           & ts%defn%opts,                   ts%data%direct%profiles,        &
           & ts%data%tl%profiles,            ts%data%coefs,                  &
+          & ts%data%direct%transmission,    ts%data%tl%transmission,        &
+          & ts%data%direct%radiance,        ts%data%tl%radiance,            &
           & ts%data%calcemis,               ts%data%direct%emissivity,      &
-          & ts%data%tl%emissivity,          ts%data%direct%emissivity_out,  &
-          & ts%data%tl%emissivity_out,      ts%data%direct%transmission,    &
-          & ts%data%tl%transmission,        ts%data%direct%radiance,        &
-          & ts%data%tl%radiance,            nthreads = ts%defn%nthreads )
+          & ts%data%tl%emissivity,          ts%data%calcrefl,               &
+          & ts%data%direct%reflectance,     ts%data%tl%reflectance,         &
+          & ts%data%aer_opt_param,          ts%data%cld_opt_param,          &
+          & channels_rec = ts%data%channels_rec,                            &
+          & pccomp       = ts%data%direct%pccomp,                           &
+          & pccomp_tl    = ts%data%tl%pccomp,                               &
+          & nthreads     = ts%defn%nthreads )
 
       EndIf
         
@@ -431,25 +650,34 @@ TRY
         THROW(err.ne.0)
       EndIf
         
-      If( ts%defn%do_taylor ) sumrr = sum(ts%data%tl%radiance%bt)
-      
       If( ts%defn%do_print ) Then
         If( ts%defn%scale_out /= 1.0_jprb ) Then
           ts%data%tl%radiance%total = ts%data%tl%radiance%total * ts%defn%scale_out
           ts%data%tl%radiance%bt    = ts%data%tl%radiance%bt * ts%defn%scale_out
+          ts%data%tl%radiance%refl  = ts%data%tl%radiance%refl * ts%defn%scale_out
           ts%data%tl%radiance%clear = ts%data%tl%radiance%clear * ts%defn%scale_out
           ts%data%tl%radiance%bt_clear = ts%data%tl%radiance%bt_clear * ts%defn%scale_out
+          ts%data%tl%radiance%refl_clear = ts%data%tl%radiance%refl_clear * ts%defn%scale_out
           ts%data%tl%radiance%overcast = ts%data%tl%radiance%overcast * ts%defn%scale_out
+          ts%data%tl%radiance%cloudy = ts%data%tl%radiance%cloudy * ts%defn%scale_out
+
           ts%data%tl%transmission%tau_total = ts%data%tl%transmission%tau_total * ts%defn%scale_out
           ts%data%tl%transmission%tau_levels = ts%data%tl%transmission%tau_levels * ts%defn%scale_out
-          ts%data%tl%emissivity_out = ts%data%tl%emissivity_out * ts%defn%scale_out
-          If( ts%defn%opts%addpc ) Then
+          ts%data%tl%transmission%tausun_total_path1 = ts%data%tl%transmission%tausun_total_path1 * ts%defn%scale_out
+          ts%data%tl%transmission%tausun_levels_path1 = ts%data%tl%transmission%tausun_levels_path1 * ts%defn%scale_out
+          ts%data%tl%transmission%tausun_total_path2 = ts%data%tl%transmission%tausun_total_path2 * ts%defn%scale_out
+          ts%data%tl%transmission%tausun_levels_path2 = ts%data%tl%transmission%tausun_levels_path2 * ts%defn%scale_out
+          
+          ts%data%tl%emissivity%emis_out = ts%data%tl%emissivity%emis_out * ts%defn%scale_out
+          ts%data%tl%reflectance%refl_out = ts%data%tl%reflectance%refl_out * ts%defn%scale_out
+          
+          If( ts%defn%opts%rt_ir%pc%addpc ) Then
             If(Associated(ts%data%tl%pccomp%pcscores)) &
              & ts%data%tl%pccomp%pcscores = ts%data%tl%pccomp%pcscores * ts%defn%scale_out
-            If(Associated(ts%data%tl%pccomp%clear_pccomp)) &
-             & ts%data%tl%pccomp%pcscores = ts%data%tl%pccomp%clear_pccomp * ts%defn%scale_out
+            If(Associated(ts%data%tl%pccomp%total_pccomp)) &
+             & ts%data%tl%pccomp%total_pccomp = ts%data%tl%pccomp%total_pccomp * ts%defn%scale_out
             If(Associated(ts%data%tl%pccomp%bt_pccomp)) &
-             & ts%data%tl%pccomp%pcscores = ts%data%tl%pccomp%bt_pccomp * ts%defn%scale_out          
+             & ts%data%tl%pccomp%bt_pccomp = ts%data%tl%pccomp%bt_pccomp * ts%defn%scale_out
           End If
         End If
 
@@ -457,15 +685,25 @@ TRY
         THROW(err.ne.0)
         Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION", Trim(ts%path)//"/tl/transmission.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/tl/emissivity_out.txt" )
+        Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/tl/emissivity_out.txt" )
         THROW(err.ne.0)
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+            & Trim(ts%path)//"/tl/reflectance_out.txt" )
+        THROW(err.ne.0)
+        EndIf
         Call PrintRadiance (err, ts%data%tl%radiance, "RADIANCE_TL", Trim(ts%path)//"/tl/radiance_tl.txt" )
         THROW(err.ne.0)
         Call PrintTransmission (err, ts%data%tl%transmission, "TRANSMISSION_TL", Trim(ts%path)//"/tl/transmission_tl.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%tl%emissivity_out, "EMISSIVITY_OUT_TL", Trim(ts%path)//"/tl/emissivity_out_tl.txt" )
+        Call PrintEmissivity (err, ts%data%tl%emissivity%emis_out, "EMISSIVITY_OUT_TL", Trim(ts%path)//"/tl/emissivity_out_tl.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addpc ) Then
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%tl%reflectance%refl_out, "REFLECTANCE_OUT_TL", &
+            & Trim(ts%path)//"/tl/reflectance_out_tl.txt" )
+          THROW(err.ne.0)
+        EndIf
+        If( ts%defn%opts%rt_ir%pc%addpc ) Then
           Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/tl/pcscores.txt" )
           THROW(err.ne.0)
           Call PrintPCScores (err, ts%data%tl%pccomp, "PCSCORES_TL", Trim(ts%path)//"/tl/pcscores_tl.txt" )
@@ -473,24 +711,39 @@ TRY
         EndIf
       EndIf
         
-      ts%defn%opts%verbose_checkinput_warnings = .false.
+      ts%defn%opts%config%verbose = .false.
     
     EndIf 
     
     If( ts%defn%do_ad ) Then
         
+      ! Initialise the adjoint variables
+      call rttov_init_prof(ts%data%ad%profiles)
+      ts%data%ad%emissivity(:)%emis_in = 0._jprb
+      ts%data%ad%emissivity(:)%emis_out = 0._jprb
+      ts%data%ad%reflectance(:)%refl_in = 0._jprb
+      ts%data%ad%reflectance(:)%refl_out = 0._jprb
+      If( ts%defn%opts%rt_ir%pc%addpc )Then
+        call rttov_copy_pccomp(ts%data%ad%pccomp, ts%data%ad%pccomp_saved)
+        call rttov_init_rad(ts%data%ad%radiance)
+      Else
+        ts%data%ad%radiance%total(:) = ts%data%ad%radiance_saved%total(:)
+        ts%data%ad%radiance%bt(:)    = ts%data%ad%radiance_saved%bt(:)
+      EndIf
+      
       If( (ts%defn%nthreads .le. 0) .and. ts%defn%prof_by_prof ) Then
 
         call rttov_parallel_ad(                                               &
           & ts%data%rttov_errorstatus,       ts%data%chanprof,                &
           & ts%defn%opts,                    ts%data%direct%profiles,         &
           & ts%data%ad%profiles,             ts%data%coefs,                   &
+          & ts%data%direct%transmission,     ts%data%ad%transmission,         &
+          & ts%data%direct%radiance,         ts%data%ad%radiance,             &
           & ts%data%calcemis,                ts%data%direct%emissivity,       &
-          & ts%data%ad%emissivity,           ts%data%direct%emissivity_out,   &
-          & ts%data%ad%emissivity_out,       ts%data%direct%transmission,     &
-          & ts%data%ad%transmission,         ts%data%direct%radiance,         &
-          & ts%data%ad%radiance,             nthreads = 1_jpim,               &
-          & strategy = 1_jpim )
+          & ts%data%ad%emissivity,           ts%data%calcrefl,                &
+          & ts%data%direct%reflectance,      ts%data%ad%reflectance,          &
+          & ts%data%aer_opt_param,           ts%data%cld_opt_param,           &
+          & nthreads = 1_jpim,               strategy = 1_jpim )
 
       Else If( (ts%defn%nthreads .le. 0) .and. ts%defn%chan_by_chan ) Then
 
@@ -498,12 +751,13 @@ TRY
           & ts%data%rttov_errorstatus,       ts%data%chanprof,                &
           & ts%defn%opts,                    ts%data%direct%profiles,         &
           & ts%data%ad%profiles,             ts%data%coefs,                   &
+          & ts%data%direct%transmission,     ts%data%ad%transmission,         &
+          & ts%data%direct%radiance,         ts%data%ad%radiance,             &
           & ts%data%calcemis,                ts%data%direct%emissivity,       &
-          & ts%data%ad%emissivity,           ts%data%direct%emissivity_out,   &
-          & ts%data%ad%emissivity_out,       ts%data%direct%transmission,     &
-          & ts%data%ad%transmission,         ts%data%direct%radiance,         &
-          & ts%data%ad%radiance,             nthreads = 1_jpim,               &
-          & strategy = 2_jpim )
+          & ts%data%ad%emissivity,           ts%data%calcrefl,                &
+          & ts%data%direct%reflectance,      ts%data%ad%reflectance,          &
+          & ts%data%aer_opt_param,           ts%data%cld_opt_param,           &
+          & nthreads = 1_jpim,               strategy = 2_jpim )
           
       Else If( ts%defn%nthreads .le. 0 ) Then
     
@@ -514,15 +768,18 @@ TRY
           & ts%data%direct%profiles,        &
           & ts%data%ad%profiles,            &
           & ts%data%coefs,                  &
-          & ts%data%calcemis,               &
-          & ts%data%direct%emissivity,      &
-          & ts%data%ad%emissivity,          &
-          & ts%data%direct%emissivity_out,  &
-          & ts%data%ad%emissivity_out,      &
           & ts%data%direct%transmission,    &
           & ts%data%ad%transmission,        &
           & ts%data%direct%radiance,        &
           & ts%data%ad%radiance,            &
+          & ts%data%calcemis,                      &
+          & ts%data%direct%emissivity,             &
+          & ts%data%ad%emissivity,                 &
+          & ts%data%calcrefl,                      &
+          & ts%data%direct%reflectance,            &
+          & ts%data%ad%reflectance,                &
+          & ts%data%aer_opt_param,                 &
+          & ts%data%cld_opt_param,                 &
           & channels_rec = ts%data%channels_rec,   &
           & pccomp       = ts%data%direct%pccomp,  &
           & pccomp_ad    = ts%data%ad%pccomp,      &
@@ -535,11 +792,16 @@ TRY
           & ts%data%rttov_errorstatus,       ts%data%chanprof,                &
           & ts%defn%opts,                    ts%data%direct%profiles,         &
           & ts%data%ad%profiles,             ts%data%coefs,                   &
+          & ts%data%direct%transmission,     ts%data%ad%transmission,         &
+          & ts%data%direct%radiance,         ts%data%ad%radiance,             &
           & ts%data%calcemis,                ts%data%direct%emissivity,       &
-          & ts%data%ad%emissivity,           ts%data%direct%emissivity_out,   &
-          & ts%data%ad%emissivity_out,       ts%data%direct%transmission,     &
-          & ts%data%ad%transmission,         ts%data%direct%radiance,         &
-          & ts%data%ad%radiance,             nthreads = ts%defn%nthreads )
+          & ts%data%ad%emissivity,           ts%data%calcrefl,                &
+          & ts%data%direct%reflectance,      ts%data%ad%reflectance,          &
+          & ts%data%aer_opt_param,           ts%data%cld_opt_param,           &
+          & channels_rec = ts%data%channels_rec,                              &
+          & pccomp       = ts%data%direct%pccomp,                             &
+          & pccomp_ad    = ts%data%ad%pccomp,                                 &
+          & nthreads     = ts%defn%nthreads )
         
       EndIf
       
@@ -558,14 +820,24 @@ TRY
         THROW(err.ne.0)
         Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION", Trim(ts%path)//"/ad/transmission.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/ad/emissivity_out.txt" )
+        Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/ad/emissivity_out.txt" )
         THROW(err.ne.0)
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+            & Trim(ts%path)//"/ad/reflectance_out.txt" )
+          THROW(err.ne.0)
+        EndIf
         Call PrintProfiles ( err, ts%data%ad%profiles, "PROFILES_AD", Trim(ts%path)//"/ad/profiles_ad.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%ad%emissivity * ts%defn%scale_out, "EMISSIVITY_AD", &
+        Call PrintEmissivity (err, ts%data%ad%emissivity%emis_in * ts%defn%scale_out, "EMISSIVITY_AD", &
           Trim(ts%path)//"/ad/emissivity_ad.txt")
         THROW(err.ne.0)
-        If( ts%defn%opts%addpc ) Then
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%ad%reflectance%refl_in * ts%defn%scale_out, "REFLECTANCE_AD", &
+            & Trim(ts%path)//"/ad/reflectance_ad.txt" )
+          THROW(err.ne.0)
+        EndIf
+        If( ts%defn%opts%rt_ir%pc%addpc ) Then
           Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/ad/pcscores.txt" )
           THROW(err.ne.0)
           Call PrintPCScores (err, ts%data%ad%pccomp, "PCSCORES_AD", Trim(ts%path)//"/ad/pcscores_ad.txt" )
@@ -573,16 +845,30 @@ TRY
         EndIf
       EndIf
       
-      ts%defn%opts%verbose_checkinput_warnings = .false.
+      ts%defn%opts%config%verbose = .false.
     
     EndIf 
     
     If( ts%defn%do_k ) Then
     
-      If( ts%defn%opts%switchrad ) Then
-        ts%data%k%radiance%bt = 1._jprb
+      call rttov_init_prof(ts%data%k%profiles)
+      ts%data%k%emissivity(:)%emis_in = 0._jprb
+      ts%data%k%emissivity(:)%emis_out = 0._jprb
+      ts%data%k%reflectance(:)%refl_in = 0._jprb
+      ts%data%k%reflectance(:)%refl_out = 0._jprb
+      If( ts%defn%opts%rt_ir%pc%addpc )Then
+        If( ts%defn%opts%rt_ir%pc%addradrec )Then
+          If ( ts%defn%opts%rt_all%switchrad )Then
+            ts%data%k%pccomp%bt_pccomp = 1._jprb
       Else
-        ts%data%k%radiance%total = 1._jprb
+            ts%data%k%pccomp%total_pccomp = 1._jprb
+          EndIf
+        Else
+          ts%data%k%pccomp%pcscores = 1._jprb
+        EndIf
+      Else
+        ts%data%k%radiance%total = 1._jprb ! For any pure-solar channels, increment is always in radiance
+        If( ts%defn%opts%rt_all%switchrad ) ts%data%k%radiance%bt = 1._jprb
       EndIf
     
       If( (ts%defn%nthreads .le. 0) .and. ts%defn%prof_by_prof ) Then
@@ -591,12 +877,14 @@ TRY
           & ts%data%rttov_errorstatus,     ts%data%chanprof,             &
           & ts%defn%opts,                  ts%data%direct%profiles,      & 
           & ts%data%k%profiles,            ts%data%coefs,                & 
+          & ts%data%direct%transmission,   ts%data%k%transmission,       &
+          & ts%data%direct%radiance,       ts%data%k%radiance,           &
           & ts%data%calcemis,              ts%data%direct%emissivity,    & 
-          & ts%data%k%emissivity,          ts%data%direct%emissivity_out,& 
-          & ts%data%k%emissivity_out,      ts%data%direct%transmission,  & 
-          & ts%data%k%transmission,        ts%data%direct%radiance,      & 
-          & ts%data%k%radiance,            nthreads = 1_jpim,            &
-          & strategy = 1_jpim )
+          & ts%data%k%emissivity,          ts%data%calcrefl,             &
+          & ts%data%direct%reflectance,    ts%data%k%reflectance,        &
+          & ts%data%aer_opt_param,         ts%data%cld_opt_param,        &
+          & nthreads = 1_jpim,             strategy = 1_jpim )
+
 
       Else If( (ts%defn%nthreads .le. 0) .and. ts%defn%chan_by_chan ) Then
 
@@ -604,12 +892,13 @@ TRY
           & ts%data%rttov_errorstatus,     ts%data%chanprof,             &
           & ts%defn%opts,                  ts%data%direct%profiles,      &
           & ts%data%k%profiles,            ts%data%coefs,                &
+          & ts%data%direct%transmission,   ts%data%k%transmission,       &
+          & ts%data%direct%radiance,       ts%data%k%radiance,           &
           & ts%data%calcemis,              ts%data%direct%emissivity,    &
-          & ts%data%k%emissivity,          ts%data%direct%emissivity_out,&
-          & ts%data%k%emissivity_out,      ts%data%direct%transmission,  &
-          & ts%data%k%transmission,        ts%data%direct%radiance,      &
-          & ts%data%k%radiance,            nthreads = 1_jpim,            &
-          & strategy = 2_jpim )
+          & ts%data%k%emissivity,          ts%data%calcrefl,             &
+          & ts%data%direct%reflectance,    ts%data%k%reflectance,        &
+          & ts%data%aer_opt_param,         ts%data%cld_opt_param,        &
+          & nthreads = 1_jpim,             strategy = 2_jpim )
           
       Else If( ts%defn%nthreads .le. 0 ) Then
     
@@ -620,15 +909,18 @@ TRY
           & ts%data%direct%profiles,                        &
           & ts%data%k%profiles,                             &
           & ts%data%coefs,                                  &
-          & ts%data%calcemis,                               &
-          & ts%data%direct%emissivity,                      &
-          & ts%data%k%emissivity,                           &
-          & ts%data%direct%emissivity_out,                  &
-          & ts%data%k%emissivity_out,                       &
           & ts%data%direct%transmission,                    &
           & ts%data%k%transmission,                         &
           & ts%data%direct%radiance,                        &
           & ts%data%k%radiance,                             &
+          & ts%data%calcemis,                               &
+          & ts%data%direct%emissivity,                      &
+          & ts%data%k%emissivity,                           &
+          & ts%data%calcrefl,                               &
+          & ts%data%direct%reflectance,                     &
+          & ts%data%k%reflectance,                          &
+          & ts%data%aer_opt_param,                          &
+          & ts%data%cld_opt_param,                          &
           & traj           = traj,                          &
           & traj_k         = traj_k,                        &
           & pccomp         = ts%data%direct%pccomp,         &
@@ -643,11 +935,18 @@ TRY
           & ts%data%rttov_errorstatus,     ts%data%chanprof,             &
           & ts%defn%opts,                  ts%data%direct%profiles,      &
           & ts%data%k%profiles,            ts%data%coefs,                &
+          & ts%data%direct%transmission,   ts%data%k%transmission,       &
+          & ts%data%direct%radiance,       ts%data%k%radiance,           &
           & ts%data%calcemis,              ts%data%direct%emissivity,    &
-          & ts%data%k%emissivity,          ts%data%direct%emissivity_out,&
-          & ts%data%k%emissivity_out,      ts%data%direct%transmission,  &
-          & ts%data%k%transmission,        ts%data%direct%radiance,      &
-          & ts%data%k%radiance,            nthreads = ts%defn%nthreads )
+          & ts%data%k%emissivity,          ts%data%calcrefl,             &
+          & ts%data%direct%reflectance,    ts%data%k%reflectance,        &
+          & ts%data%aer_opt_param,         ts%data%cld_opt_param,        &
+          & pccomp         = ts%data%direct%pccomp,                      &
+          & pccomp_k       = ts%data%k%pccomp,                           &
+          & profiles_k_rec = ts%data%data_k%profiles_k_rec,              &
+          & profiles_k_pc  = ts%data%data_k%profiles_k_pc,               &
+          & channels_rec   = ts%data%channels_rec,                       &
+          & nthreads       = ts%defn%nthreads)
       
       EndIf
     
@@ -661,18 +960,28 @@ TRY
         THROW(err.ne.0)
         Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION",  Trim(ts%path)//"/k/transmission.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k/emissivity_out.txt" )
+        Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k/emissivity_out.txt" )
         THROW(err.ne.0)
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+            & Trim(ts%path)//"/k/reflectance_out.txt" )
+          THROW(err.ne.0)
+        EndIf
         Call PrintProfiles ( err, ts%data%k%profiles, "PROFILES_K",  Trim(ts%path)//"/k/profiles_k.txt" )
         THROW(err.ne.0)
-        Call PrintEmissivity (err, ts%data%k%emissivity, "EMISSIVITY_K",  Trim(ts%path)//"/k/emissivity_k.txt" )
+        Call PrintEmissivity (err, ts%data%k%emissivity%emis_in, "EMISSIVITY_K",  Trim(ts%path)//"/k/emissivity_k.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addpc ) Then
+        If (ts%defn%opts%rt_ir%addsolar) Then
+          Call PrintReflectance (err, ts%data%k%reflectance%refl_in, "REFLECTANCE_K", &
+            & Trim(ts%path)//"/k/reflectance_k.txt" )
+          THROW(err.ne.0)
+        EndIf
+        If( ts%defn%opts%rt_ir%pc%addpc ) Then
           Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/k/pcscores.txt" )
           THROW(err.ne.0)
           Call PrintPCScores (err, ts%data%k%pccomp, "PCSCORES_K", Trim(ts%path)//"/k/pcscores_k.txt" )
           THROW(err.ne.0)
-          If( ts%defn%opts%addradrec ) then
+          If( ts%defn%opts%rt_ir%pc%addradrec ) then
             Call PrintProfiles ( err, ts%data%data_k%profiles_k_rec, "PROFILES_K_REC",  Trim(ts%path)//"/k/profiles_k_rec.txt" )
             THROW(err.ne.0)
           else
@@ -682,18 +991,64 @@ TRY
         EndIf
       EndIf
   
-      ts%defn%opts%verbose_checkinput_warnings = .false.
+
+!#ifdef _RTTOV_HDF
+!      If( ts%defn%savehdf5 ) Then
+!       INFO("save kmatrix")
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/KMATRIX'!, CREATE=.true., &
+!       &  KMATRIX = ts%data%k%profiles, OPTS= ts%defn%opts)
+!       THROW(err.ne.0)
+                 
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/MISC', C!REATE=.false., &
+!       &  R1 = ts%data%coefs%coef%ff_cwn(ts%data%chanprof(:)%chan), SNAME='WAVE!NUMBERS', UNITS='cm-1' )
+!       THROW(err.ne.0)
+       
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/MISC', C!REATE=.false., &
+!       &  c0 = ts%data%coefs%coef%ID_COMMON_NAME, SNAME='ID_COMMON_NAME')
+!       THROW(err.ne.0)
+       
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/MISC', C!REATE=.false., &
+!       &  c0 = ts%defn%f_coef, SNAME='COEF_FILENAME')
+!       THROW(err.ne.0)
+       
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/PROFILES!', CREATE=.false., &
+!       &  PROFILES = ts%data%direct%profiles)
+!       THROW(err.ne.0)
+                 
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/CHANPROF!', CREATE=.false., &
+!       &  CHANPROF = ts%data%chanprof)
+!       THROW(err.ne.0)
+                 
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/EMISSIVITY_K', CREATE=.false., &
+!       &  EMISSIVITY = ts%data%k%emissivity)
+!       THROW(err.ne.0)
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/EMISSIVITY_K', CREATE=.false., &
+!       &  l1 = ts%data%calcemis, SNAME='CALCEMIS')
+!       THROW(err.ne.0)
+         
+!       CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/OPTIONS', CREATE=.false., &
+!       &  OPTIONS = ts%defn%opts)
+!       THROW(err.ne.0)
+       
+!       If (ts%defn%opts%rt_ir%addsolar) Then
+!         CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/REFLECTANCE_K', CREATE=.false., &
+!       &    REFLECTANCE = ts%data%k%reflectance)
+!         THROW(err.ne.0)
+!         CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/k/kmatrix.H5",     '/REFLECTANCE_K', CREATE=.false., &
+!       &  l1 = ts%data%calcrefl, SNAME='CALCREFL')
+!       THROW(err.ne.0)
+!       EndIf
+!       INFO("fin save")
+!      EndIf
+!#endif
+
+      ts%defn%opts%config%verbose = .false.
   
     EndIf
 
   EndDo
     
   If( ts%defn%do_k_bf ) Then
-    If( ts%defn%opts%switchrad ) Then
-      ts%data%k_bf%radiance%bt = 1._jprb
-    Else
-      ts%data%k_bf%radiance%total = 1._jprb
-    EndIf
   
     Call rttov_k_bf(                                       &
       & ts%data%rttov_errorstatus,                         &
@@ -702,12 +1057,16 @@ TRY
       & ts%data%direct%profiles,                           &
       & ts%data%k_bf%profiles,                             &
       & ts%data%coefs,                                     &
+      & ts%data%direct%transmission,                       &
+      & ts%data%direct%radiance,                           &
       & ts%data%calcemis,                                  &
       & ts%data%direct%emissivity,                         &
       & ts%data%k_bf%emissivity,                           &
-      & ts%data%direct%emissivity_out,                     &
-      & ts%data%direct%transmission,                       &
-      & ts%data%direct%radiance,                           &
+      & ts%data%calcrefl,                                  &
+      & ts%data%direct%reflectance,                        &
+      & ts%data%k_bf%reflectance,                          &
+      & ts%data%aer_opt_param,                             &
+      & ts%data%cld_opt_param,                             &
       & pccomp         = ts%data%direct%pccomp,            &
       & profiles_k_rec = ts%data%data_k_bf%profiles_k_rec, &
       & profiles_k_pc  = ts%data%data_k_bf%profiles_k_pc,  &
@@ -723,18 +1082,28 @@ TRY
       THROW(err.ne.0)
       Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION",  Trim(ts%path)//"/k_bf/transmission.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_bf/emissivity_out.txt" )
+      Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_bf/emissivity_out.txt" )
       THROW(err.ne.0)
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+          & Trim(ts%path)//"/k_bf/reflectance_out.txt" )
+      THROW(err.ne.0)
+      EndIf
       Call PrintProfiles ( err, ts%data%k_bf%profiles, "PROFILES_K",  Trim(ts%path)//"/k_bf/profiles_k.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%k_bf%emissivity, "EMISSIVITY_K",  Trim(ts%path)//"/k_bf/emissivity_k.txt" )
+      Call PrintEmissivity (err, ts%data%k_bf%emissivity%emis_in, "EMISSIVITY_K",  Trim(ts%path)//"/k_bf/emissivity_k.txt" )
       THROW(err.ne.0)
-      If( ts%defn%opts%addpc ) Then
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%k_bf%reflectance%refl_in, "REFLECTANCE_K", &
+          & Trim(ts%path)//"/k_bf/reflectance_k.txt" )
+        THROW(err.ne.0)
+      EndIf
+      If( ts%defn%opts%rt_ir%pc%addpc ) Then
         Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/k_bf/pcscores.txt" )
         THROW(err.ne.0)
         Call PrintPCScores (err, ts%data%k_bf%pccomp, "PCSCORES_K", Trim(ts%path)//"/k_bf/pcscores_k.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addradrec ) then
+        If( ts%defn%opts%rt_ir%pc%addradrec ) then
           Call PrintProfiles ( err, ts%data%data_k_bf%profiles_k_rec, "PROFILES_K_REC",  Trim(ts%path)//"/k_bf/profiles_k_rec.txt" )
           THROW(err.ne.0)
         else
@@ -744,19 +1113,13 @@ TRY
       EndIf
     EndIf
   
-    ts%defn%opts%verbose_checkinput_warnings = .false.
+    ts%defn%opts%config%verbose = .false.
   
   EndIf
   
   
   If( ts%defn%do_k_tl ) Then
 
-    If( ts%defn%opts%switchrad ) Then
-      ts%data%k_tl%radiance%bt = 1._jprb
-    Else
-      ts%data%k_tl%radiance%total = 1._jprb
-    EndIf
-  
     Call rttov_k_tl(                                       &
       & ts%data%rttov_errorstatus,                         &
       & ts%data%chanprof,                                  &
@@ -764,12 +1127,16 @@ TRY
       & ts%data%direct%profiles,                           &
       & ts%data%k_tl%profiles,                             &
       & ts%data%coefs,                                     &
+      & ts%data%direct%transmission,                       &
+      & ts%data%direct%radiance,                           &
       & ts%data%calcemis,                                  &
       & ts%data%direct%emissivity,                         &
       & ts%data%k_tl%emissivity,                           &
-      & ts%data%direct%emissivity_out,                     &
-      & ts%data%direct%transmission,                       &
-      & ts%data%direct%radiance,                           &
+      & ts%data%calcrefl,                                  &
+      & ts%data%direct%reflectance,                        &
+      & ts%data%k_tl%reflectance,                          &
+      & ts%data%aer_opt_param,                             &
+      & ts%data%cld_opt_param,                             &
       & pccomp         = ts%data%direct%pccomp,            &
       & profiles_k_rec = ts%data%data_k_tl%profiles_k_rec, &
       & profiles_k_pc  = ts%data%data_k_tl%profiles_k_pc,  &
@@ -785,18 +1152,28 @@ TRY
       THROW(err.ne.0)
       Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION",  Trim(ts%path)//"/k_tl/transmission.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_tl/emissivity_out.txt" )
+      Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_tl/emissivity_out.txt" )
       THROW(err.ne.0)
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+          & Trim(ts%path)//"/k_tl/reflectance_out.txt" )
+        THROW(err.ne.0)
+      EndIf
       Call PrintProfiles ( err, ts%data%k_tl%profiles, "PROFILES_K",  Trim(ts%path)//"/k_tl/profiles_k.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%k_tl%emissivity, "EMISSIVITY_K",  Trim(ts%path)//"/k_tl/emissivity_k.txt" )
+      Call PrintEmissivity (err, ts%data%k_tl%emissivity%emis_in, "EMISSIVITY_K",  Trim(ts%path)//"/k_tl/emissivity_k.txt" )
       THROW(err.ne.0)
-      If( ts%defn%opts%addpc ) Then
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%k_tl%reflectance%refl_in, "REFLECTANCE_K", &
+          & Trim(ts%path)//"/k_tl/reflectance_k.txt" )
+        THROW(err.ne.0)
+      EndIf
+      If( ts%defn%opts%rt_ir%pc%addpc ) Then
         Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/k_tl/pcscores.txt" )
         THROW(err.ne.0)
         Call PrintPCScores (err, ts%data%k_tl%pccomp, "PCSCORES_K", Trim(ts%path)//"/k_tl/pcscores_k.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addradrec ) then
+        If( ts%defn%opts%rt_ir%pc%addradrec ) then
           Call PrintProfiles ( err, ts%data%data_k_tl%profiles_k_rec, "PROFILES_K_REC",  Trim(ts%path)//"/k_tl/profiles_k_rec.txt" )
           THROW(err.ne.0)
         else
@@ -806,19 +1183,13 @@ TRY
       EndIf
     EndIf
   
-    ts%defn%opts%verbose_checkinput_warnings = .false.
+    ts%defn%opts%config%verbose = .false.
   
   EndIf
   
   
   If( ts%defn%do_k_ad ) Then
 
-    If( ts%defn%opts%switchrad ) Then
-      ts%data%k_ad%radiance%bt = 1._jprb
-    Else
-      ts%data%k_ad%radiance%total = 1._jprb
-    EndIf
-  
     Call rttov_k_ad(                                       &
       & ts%data%rttov_errorstatus,                         &
       & ts%data%chanprof,                                  &
@@ -826,12 +1197,16 @@ TRY
       & ts%data%direct%profiles,                           &
       & ts%data%k_ad%profiles,                             &
       & ts%data%coefs,                                     &
+      & ts%data%direct%transmission,                       &
+      & ts%data%direct%radiance,                           &
       & ts%data%calcemis,                                  &
       & ts%data%direct%emissivity,                         &
       & ts%data%k_ad%emissivity,                           &
-      & ts%data%direct%emissivity_out,                     &
-      & ts%data%direct%transmission,                       &
-      & ts%data%direct%radiance,                           &
+      & ts%data%calcrefl,                                  &
+      & ts%data%direct%reflectance,                        &
+      & ts%data%k_ad%reflectance,                          &
+      & ts%data%aer_opt_param,                             &
+      & ts%data%cld_opt_param,                             &
       & pccomp         = ts%data%direct%pccomp,            &
       & profiles_k_rec = ts%data%data_k_ad%profiles_k_rec, &
       & profiles_k_pc  = ts%data%data_k_ad%profiles_k_pc,  &
@@ -847,18 +1222,28 @@ TRY
       THROW(err.ne.0)
       Call PrintTransmission (err, ts%data%direct%transmission, "TRANSMISSION",  Trim(ts%path)//"/k_ad/transmission.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%direct%emissivity_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_ad/emissivity_out.txt" )
+      Call PrintEmissivity (err, ts%data%direct%emissivity%emis_out, "EMISSIVITY_OUT", Trim(ts%path)//"/k_ad/emissivity_out.txt" )
       THROW(err.ne.0)
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%direct%reflectance%refl_out, "REFLECTANCE_OUT", &
+          & Trim(ts%path)//"/k_ad/reflectance_out.txt" )
+        THROW(err.ne.0)
+      EndIf
       Call PrintProfiles ( err, ts%data%k_ad%profiles, "PROFILES_K",  Trim(ts%path)//"/k_ad/profiles_k.txt" )
       THROW(err.ne.0)
-      Call PrintEmissivity (err, ts%data%k_ad%emissivity, "EMISSIVITY_K",  Trim(ts%path)//"/k_ad/emissivity_k.txt" )
+      Call PrintEmissivity (err, ts%data%k_ad%emissivity%emis_in, "EMISSIVITY_K",  Trim(ts%path)//"/k_ad/emissivity_k.txt" )
       THROW(err.ne.0)
-      If( ts%defn%opts%addpc ) Then
+      If (ts%defn%opts%rt_ir%addsolar) Then
+        Call PrintReflectance (err, ts%data%k_ad%reflectance%refl_in, "REFLECTANCE_K", &
+          & Trim(ts%path)//"/k_ad/reflectance_k.txt" )
+        THROW(err.ne.0)
+      EndIf
+      If( ts%defn%opts%rt_ir%pc%addpc ) Then
         Call PrintPCScores (err, ts%data%direct%pccomp, "PCSCORES", Trim(ts%path)//"/k_ad/pcscores.txt" )
         THROW(err.ne.0)
         Call PrintPCScores (err, ts%data%k_ad%pccomp, "PCSCORES_K", Trim(ts%path)//"/k_ad/pcscores_k.txt" )
         THROW(err.ne.0)
-        If( ts%defn%opts%addradrec ) then
+        If( ts%defn%opts%rt_ir%pc%addradrec ) then
           Call PrintProfiles ( err, ts%data%data_k_ad%profiles_k_rec, "PROFILES_K_REC",  Trim(ts%path)//"/k_ad/profiles_k_rec.txt" )
           THROW(err.ne.0)
         else
@@ -868,7 +1253,7 @@ TRY
       EndIf
     EndIf
   
-    ts%defn%opts%verbose_checkinput_warnings = .false.
+    ts%defn%opts%config%verbose = .false.
   
   EndIf
   
@@ -879,35 +1264,71 @@ TRY
     ! will not reflect the perturbed profile. So we need to manually
     ! perturb the emissivity in this case.
     
+    ! For IR sensors, rttov_calcsurfrefl_tl only calculates the TL for sea surfaces 
+    ! when calcrefl is true, so need to manually perturb reflectance otherwise
+    ! (over sea, the refl TL comes from the perturbed profile wind variables).
+    ! However, over land and sea-ice, for thermal+solar channels, if there is a valid
+    ! emissivity, this will be used to calculate a reflectance (and reflectance_tl)
+    ! when calcrefl is true.
+    
     If (ts%data%coefs%coef%id_sensor == sensor_id_ir .or. &
         ts%data%coefs%coef%id_sensor == sensor_id_hi) Then
       Do i = 1, ts%defn%nchannels
         j = ts%data%chanprof(i)%prof
-        If (.not. (ts%defn%opts%addpc .and. &
+        chan = ts%data%chanprof(i)%chan
+        If (.not. (ts%defn%opts%rt_ir%pc%addpc .and. &
             ts%data%direct%profiles(j)%skin%surftype == surftype_sea)) Then
           
           ! Save the calculated emissivity for this channel and turn calcemis
           ! off so we can supply the perturbed emissivity to rttov_direct
-          ts%data%direct%emissivity(i) = ts%data%direct%emissivity_out(i)
+          ts%data%direct%emissivity(i)%emis_in = ts%data%direct%emissivity(i)%emis_out
           ts%data%calcemis(i) = .false.
           
         EndIf
+      
+        If (Associated(ts%data%coefs%coef%ss_val_chn)) Then
+          If (.not. (ts%data%calcrefl(i) .and. &
+                      (ts%data%direct%profiles(j)%skin%surftype == surftype_sea .or. &
+                      (ts%data%direct%profiles(j)%skin%surftype /= surftype_sea .and. &
+                      ts%data%coefs%coef%ss_val_chn(chan) == 1_jpim .and. &
+                      ts%data%direct%emissivity(i)%emis_in > 0._jprb)))) Then
+            
+            ! Save the calculated reflectance for this channel and turn calcrefl
+            ! off so we can supply the perturbed reflectance to rttov_direct
+            ts%data%direct%reflectance(i)%refl_in = ts%data%direct%reflectance(i)%refl_out
+            ts%data%calcrefl(i) = .false.
+            
+          EndIf
+        EndIf
+        
       EndDo
     EndIf
     
-    Print *,'Taylor test: iteration, (H(x*)-H(x))/H(x*-x)'
-    Do iter = 1, 15
+    ! If TAYLOR_BY_CHAN is set Taylor ratios are calculated for every channel individually.
+    ! Otherwise the ratios are calculated based on radiances/BTs/refls summed for each profile.
+    ! For PC-RTTOV the Taylor test is always calculated per profile.
+    If( ts%defn%taylor_by_chan .and. .not. ts%defn%opts%rt_ir%pc%addpc ) Then
+      Allocate(taylor_direct(niter,ts%defn%nchannels), taylor_tl(niter,ts%defn%nchannels))
+    Else
+      Allocate(taylor_direct(niter,ts%defn%nprofiles), taylor_tl(niter,ts%defn%nprofiles))
+    EndIf
+    Do iter = 1, niter
       
       ! Scale the profile increments in place by a factor of 0.1 at each iteration
       If (iter > 1) Then 
         Call rttov_scale_profile_inc( ts%data%tl%profiles, 0.1_jprb )
-        ts%data%tl%emissivity(:) = ts%data%tl%emissivity(:) * 0.1_jprb
+        ts%data%tl%emissivity(:)%emis_in = ts%data%tl%emissivity(:)%emis_in * 0.1_jprb
+        ts%data%tl%reflectance(:)%refl_in = ts%data%tl%reflectance(:)%refl_in * 0.1_jprb
       EndIf
 
       Call rttov_copy_prof(ts%data%direct%profiles_pert, ts%data%direct%profiles)
       Call rttov_add_prof(ts%data%direct%profiles_pert, ts%data%direct%profiles, ts%data%tl%profiles)
       
-      ts%data%direct%emissivity_pert(:) = ts%data%direct%emissivity(:) + ts%data%tl%emissivity(:)
+      ts%data%direct%emissivity_pert(:)%emis_in  = ts%data%direct%emissivity(:)%emis_in +  &
+                                                 & ts%data%tl%emissivity(:)%emis_in
+      ts%data%direct%reflectance_pert(:)%refl_in = ts%data%direct%reflectance(:)%refl_in + &
+                                                 & ts%data%tl%reflectance(:)%refl_in
+      ts%data%direct%reflectance_pert(:)%refl_cloud_top = ts%data%direct%reflectance(:)%refl_cloud_top
 
       Call rttov_direct(                       &
         & ts%data%rttov_errorstatus,           &
@@ -915,11 +1336,14 @@ TRY
         & ts%defn%opts,                        &
         & ts%data%direct%profiles_pert,        &
         & ts%data%coefs,                       &
-        & ts%data%calcemis,                    &
-        & ts%data%direct%emissivity_pert,      &
-        & ts%data%direct%emissivity_out,       &
         & ts%data%direct%transmission,         &
         & ts%data%direct%radiance,             &
+        & calcemis = ts%data%calcemis,                   &
+        & emissivity = ts%data%direct%emissivity_pert,   &
+        & calcrefl = ts%data%calcrefl,                   &
+        & reflectance = ts%data%direct%reflectance_pert, &
+        & aer_opt_param = ts%data%aer_opt_param,         &
+        & cld_opt_param = ts%data%cld_opt_param,         &
         & pccomp       = ts%data%direct%pccomp,&
         & channels_rec = ts%data%channels_rec, &
         & traj         = traj )
@@ -929,11 +1353,95 @@ TRY
         THROW(err.ne.0)
       EndIf
       
-      sumr = sum( ts%data%direct%radiance%bt - ts%data%direct%radiance_saved%bt ) * (10**(iter-1))
-      Print '(13x,i6,5x,f20.16)',iter,sumr/sumrr
+      If( ts%defn%opts%rt_ir%pc%addpc ) Then
+        Do i = 1, ts%defn%nprofiles
+          If( ts%defn%opts%rt_ir%pc%addradrec ) Then
+            nchanrec = ts%defn%nchannels_rec
+            j = (i-1)*nchanrec+1
+            taylor_direct(iter,i) = sum(ts%data%direct%pccomp%bt_pccomp(j:j+nchanrec-1) - &
+                                        ts%data%direct%pccomp_saved%bt_pccomp(j:j+nchanrec-1))
+            taylor_tl(iter,i) = sum(ts%data%tl%pccomp%bt_pccomp(j:j+nchanrec-1))
+          Else
+            npcscores = ts%defn%npcscores
+            j = (i-1)*npcscores+1
+            taylor_direct(iter,i) = sum(ts%data%direct%pccomp%pcscores(j:j+npcscores-1) - &
+                                        ts%data%direct%pccomp_saved%pcscores(j:j+npcscores-1))
+            taylor_tl(iter,i) = sum(ts%data%tl%pccomp%pcscores(j:j+npcscores-1))
+          EndIf
+        EndDo
+      Else
+        If( ts%defn%taylor_by_chan ) Then
+          Do i = 1, ts%defn%nchannels
+!             If (ts%data%direct%radiance%bt(i) > 0._jprb) Then
+!               taylor_direct(iter,i) = ts%data%direct%radiance%bt(i) - ts%data%direct%radiance_saved%bt(i)
+!               taylor_tl(iter,i) = ts%data%tl%radiance%bt(i)
+!             ElseIf (ts%data%direct%radiance%refl(i) > 0._jprb) Then
+!               taylor_direct(iter,i) = ts%data%direct%radiance%refl(i) - ts%data%direct%radiance_saved%refl(i)
+!               taylor_tl(iter,i) = ts%data%tl%radiance%refl(i)
+!             Else
+              taylor_direct(iter,i) = ts%data%direct%radiance%total(i) - ts%data%direct%radiance_saved%total(i)
+              taylor_tl(iter,i) = ts%data%tl%radiance%total(i)
+!             EndIf
+          EndDo
+        Else
+          j = 1
+          Do i = 1, ts%defn%nprofiles
+            taylor_direct(iter,i) = 0._jprb
+            taylor_tl(iter,i) = 0._jprb
+            Do While (ts%data%chanprof(j)%prof == i)
+!               If (ts%data%direct%radiance%bt(i) > 0._jprb) Then
+!                 taylor_direct(iter,i) = taylor_direct(iter,i) + ts%data%direct%radiance%bt(j) - &
+!                                                                 ts%data%direct%radiance_saved%bt(j)
+!                 taylor_tl(iter,i) = taylor_tl(iter,i) + ts%data%tl%radiance%bt(j)
+!               Else If (ts%data%direct%radiance%refl(j) > 0._jprb) Then
+!                 taylor_direct(iter,i) = taylor_direct(iter,i) + ts%data%direct%radiance%refl(j) - &
+!                                                                 ts%data%direct%radiance_saved%refl(j)
+!                 taylor_tl(iter,i) = taylor_tl(iter,i) + ts%data%tl%radiance%refl(j)
+!               Else
+                taylor_direct(iter,i) = taylor_direct(iter,i) + ts%data%direct%radiance%total(j) - &
+                                                                ts%data%direct%radiance_saved%total(j)
+                taylor_tl(iter,i) = taylor_tl(iter,i) + ts%data%tl%radiance%total(j)
+!               EndIf
+              j = j + 1
+              If( j > size(ts%data%chanprof) ) Exit
+            EndDo
+            If( j > size(ts%data%chanprof) ) Exit
+          EndDo
+        EndIf
+      EndIf
+    EndDo
+
+    Call rttov_get_lun (file_id)
+    taylor_filename = Trim(ts%path)//'/taylor_test.log'
+    Open( file_id, file = taylor_filename, form = 'formatted', iostat = err )
+    THROWM(err.ne.0,"Cannot open "//Trim(taylor_filename))
       
+    Write( file_id, '(a,i6)' ) 'nprof: ', size(taylor_direct(1,:))
+    Write( file_id, '(a,i6)' ) 'niter: ', niter
+    Write( file_id, '(a)' ) 'Taylor test: profile, channel, iteration, (H(x*)-H(x))/H(x*-x)'
+    Do i = 1, size(taylor_direct(1,:))
+      Do iter = 1, niter
+        If (taylor_tl(iter,i) /= 0._jprb) Then
+          ratio = taylor_direct(iter,i) * (10._jprb**(iter-1)) / taylor_tl(iter,i)
+        Else
+          ratio = 0._jprb
+        EndIf
+        If( ts%defn%taylor_by_chan .and. .not. ts%defn%opts%rt_ir%pc%addpc ) Then
+          Write( file_id, '(14x,i5,4x,i5,4x,i6,5x,7f20.16)' ) &
+              ts%data%chanprof(i)%prof, ts%data%chanprof(i)%chan, iter, ratio
+        Else
+          Write( file_id, '(14x,i5,4x,a9,i6,5x,7f20.16)' ) &
+              i, '   all   ', iter, ratio
+        EndIf
+    EndDo
+      Write( file_id, '(a)' ) ''
     EndDo
     
+    Close( file_id, iostat = err )
+    THROWM(err.ne.0,"Cannot close "//Trim(taylor_filename))
+    Call rttov_put_lun (file_id)
+
+    Deallocate(taylor_direct, taylor_tl)
   EndIf
   
   ts%defn%do_print = .false.
@@ -945,20 +1453,22 @@ CATCH
   
   Subroutine alloc_traj( err, ts, asw )
 !
+    Implicit None
+    
     Integer(Kind=jpim),      Intent(out)           :: err
     Type(rttov_test_struct), Intent(inout), Target :: ts
     Integer(Kind=jpim),      Intent(in)            :: asw
 !
 TRY
 
-    If( ts%defn%do_direct ) Then                   
+!     If( ts%defn%do_direct ) Then                   
       call rttov_alloc_traj(                               &
           & err,                  ts%defn%nprofiles,       &
           & ts%defn%nchannels,    ts%defn%opts,            &
           & ts%defn%nlevels,      ts%data%coefs,           &
           & asw,                  traj = ts%data%traj )
       THROW(err.ne.0)
-    EndIf
+!     EndIf
     
     If( ts%defn%do_tl ) Then                       
       call rttov_alloc_traj(                               &
@@ -995,6 +1505,8 @@ CATCH
 
   Subroutine Setup( ts, path, err )
  !
+    Implicit None
+    
     Type(rttov_test_struct), Intent(inout), Target :: ts
     Character*(*),           Intent(in)            :: path
     Integer(Kind=jpim),      Intent(out)           :: err
@@ -1002,16 +1514,38 @@ CATCH
     Integer(Kind=jpim), Pointer :: kchannels(:), & ! absolute channel number in coef file, full list of channels
                                    ichannels(:), & ! restricted list; each channel number appears once
                                    lchannels(:)    ! absolute channel number -> relative channel number
-    Integer(Kind=jpim) :: i, j, lchannelmax, ichannelsmax 
+    Integer(Kind=jpim) :: i, j, lchannelmax, ichannelsmax, chan, ss_val
     Integer(Kind=jpim) :: nprofiles1, nchannels1
     Integer(Kind=jpim) :: imult, k1, k2
+    Integer(Kind=jpim) :: file_id
     Integer(Kind=jpim) :: file_id_nml
+    Logical(Kind=jplm) :: file_exists
     Type(rttov_test_defn) :: defn
+    Character(Len=256) :: interp_filename, interp_msg
     Namelist / coef_nml / defn
     Namelist / rttov_test_nml / defn
 TRY
 
-    call init_defn(defn)
+    ! pgf90 requires these optional variables to be initialised for multiple-instrument calls
+    ! otherwise it will "remember" the values from the previous instrument if they are not
+    ! overwritten with new values when the namelists are read in.
+    defn%f_o3            = ""
+    defn%f_co2           = ""
+    defn%f_n2o           = ""
+    defn%f_co            = ""
+    defn%f_ch4           = ""
+    defn%f_clw           = ""
+    defn%f_aer_opt_param = ""
+    defn%f_cld_opt_param = ""
+    defn%f_aerosl        = ""
+    defn%f_cloud         = ""
+    defn%f_cfrac         = ""
+    defn%f_pcscores      = ""
+    defn%f_channels_rec  = ""
+    defn%f_scat          = ""
+    defn%f_optp          = ""
+    defn%f_pccomp        = ""
+
     call rttov_get_lun(file_id_nml )
 
     Open( file_id_nml, file = Trim(path)//'/rttov_test.txt', iostat = err)
@@ -1031,17 +1565,19 @@ TRY
 
     call rttov_put_lun (file_id_nml)
 
-    defn%opts%ozone_data = defn%f_o3     .ne. ""
-    defn%opts%co2_data   = defn%f_co2    .ne. ""
-    defn%opts%n2o_data   = defn%f_n2o    .ne. ""
-    defn%opts%co_data    = defn%f_co     .ne. ""
-    defn%opts%ch4_data   = defn%f_ch4    .ne. ""
-    defn%opts%clw_data   = defn%f_clw    .ne. ""
-    defn%opts%addaerosl  = defn%f_aerosl .ne. ""
-    defn%opts%addclouds  = defn%f_cloud  .ne. "" &
+    defn%opts%rt_ir%ozone_data = defn%f_o3     .ne. ""
+    defn%opts%rt_ir%co2_data   = defn%f_co2    .ne. ""
+    defn%opts%rt_ir%n2o_data   = defn%f_n2o    .ne. ""
+    defn%opts%rt_ir%co_data    = defn%f_co     .ne. ""
+    defn%opts%rt_ir%ch4_data   = defn%f_ch4    .ne. ""
+    defn%opts%rt_mw%clw_data   = defn%f_clw    .ne. ""
+    defn%opts%rt_ir%user_aer_opt_param = defn%f_aer_opt_param .ne. ""
+    defn%opts%rt_ir%addaerosl  = defn%f_aerosl .ne. "" .or. defn%opts%rt_ir%user_aer_opt_param
+    defn%opts%rt_ir%user_cld_opt_param = defn%f_cld_opt_param .ne. ""
+    defn%opts%rt_ir%addclouds  = (defn%f_cloud .ne. "" .or. defn%opts%rt_ir%user_cld_opt_param) &
                      .and. defn%f_cfrac  .ne. ""
-    defn%opts%addpc      = defn%f_pcscores     .ne. ""
-    defn%opts%addradrec  = defn%f_channels_rec .ne. "" .and. defn%opts%addpc
+    defn%opts%rt_ir%pc%addpc     = defn%f_pcscores     .ne. ""
+    defn%opts%rt_ir%pc%addradrec = defn%f_channels_rec .ne. "" .and. defn%opts%rt_ir%pc%addpc
 
     nprofiles1 = defn%nprofiles
     nchannels1 = defn%nchannels
@@ -1053,14 +1589,22 @@ TRY
     ts%path = path
     
     if(ts%defn%do_taylor) then
+      if( ts%defn%do_ad   .or. &
+          ts%defn%do_k    .or. &
+          ts%defn%do_k_tl .or. &
+          ts%defn%do_k_ad .or. &
+          ts%defn%do_k_bf ) then
+        err = errorstatus_fatal
+        THROWM(err.ne.0,"Taylor test must be run alone")
+      endif
       ts%defn%do_direct = .true. 
       ts%defn%do_tl     = .true.
     endif
     
 ! read input data
 
-    if (ts%defn%opts%addpc) then
-      if (ts%defn%opts%addradrec) then
+    if (ts%defn%opts%rt_ir%pc%addpc) then
+      if (ts%defn%opts%rt_ir%pc%addradrec) then
         allocate(ts%data%channels_rec(ts%defn%nchannels_rec), stat = err)
         THROW(err.ne.0)
         call reada( err, Trim(ts%path)//'/../in/channels_rec.txt',  n1 = ts%data%channels_rec, foe = .true._jplm )
@@ -1071,6 +1615,7 @@ TRY
     allocate(                                       &
       ts%data%chanprof( defn%nchannels ),           &
       ts%data%calcemis( defn%nchannels ),           &
+      ts%data%calcrefl( defn%nchannels ),             &
       kchannels( nchannels1 ),                      &
       stat = err )
     THROWM(err.ne.0,"Cannot allocate ts%data")
@@ -1080,17 +1625,10 @@ TRY
     call reada( err, Trim(ts%path)//'/../in/lprofiles.txt', n1 = ts%data%chanprof(1:nchannels1)%prof, foe = .true._jplm )
     THROW(err.ne.0)
 
-!
 
-    call reada( err, Trim(ts%path)//'/../in/flags.txt', addinterp = ts%defn%opts%addinterp )
-    THROW(err.ne.0)
-    If(.Not. ts%defn%opts%addinterp .and. ts%defn%opts%lgradp)Then
-      ts%defn%opts%lgradp = .False.
-    End If
-
-    if (ts%defn%opts%addpc) then
+    if (ts%defn%opts%rt_ir%pc%addpc) then
       call reada( err, Trim(ts%path)//'/../in/pcscores.txt', npcscores = ts%defn%npcscores, &
-                  ipcreg = ts%defn%opts%ipcreg, foe = .true._jplm )
+                  ipcreg = ts%defn%opts%rt_ir%pc%ipcreg, ipcbnd = ts%defn%opts%rt_ir%pc%ipcbnd, foe = .true._jplm )
       THROW(err.ne.0)
     endif
 
@@ -1167,8 +1705,8 @@ TRY
 ! Renumber all channels
 !
       ts%data%chanprof(1:nchannels1)%chan = lchannels(kchannels)
-      If (ts%defn%opts%addpc) Then
-        If (ts%defn%opts%addradrec) Then
+      If (ts%defn%opts%rt_ir%pc%addpc) Then
+        If (ts%defn%opts%rt_ir%pc%addradrec) Then
           Do i = 1, ts%defn%nchannels_rec
             ts%data%channels_rec( i ) = i
           EndDo
@@ -1176,15 +1714,9 @@ TRY
       EndIf
     EndIf
 
-!
-!
+    Deallocate( kchannels, lchannels, ichannels, stat = err )
+    THROWM(err.ne.0,"Deallocation of kchannels, lchannels, ... failed")
 
-    Call rttov_init_coefs ( err, ts%defn%opts, ts%data%coefs )
-    THROW(err.ne.0)
-
-
-
-  
 ! alloc data
   
     call alloc_data( err, ts, ts%defn%nprofiles, ts%data%direct, do_taylor=ts%defn%do_taylor )
@@ -1194,7 +1726,7 @@ TRY
       THROW(err.ne.0)
     endif
     If( ts%defn%do_ad    ) Then
-      call alloc_data( err, ts, ts%defn%nprofiles, ts%data%ad   )
+      call alloc_data( err, ts, ts%defn%nprofiles, ts%data%ad,   do_ad=.true._jplm )
       THROW(err.ne.0)
     endif
     If( ts%defn%do_k     ) Then
@@ -1219,33 +1751,107 @@ TRY
 ! emissivity
 !
     ts%data%calcemis          = .FALSE.
-    ts%data%direct%emissivity = 1._jprb
+    ts%data%direct%emissivity%emis_in = 1.0_jprb
+    inquire( file=Trim(ts%path)//'/../in/calcemis.txt', exist=file_exists )
+    if ( file_exists ) then
     call reada( err, Trim(ts%path)//'/../in/calcemis.txt',    l1 = ts%data%calcemis(1:nchannels1) )
     THROW(err.ne.0)
-    Call reada( err, Trim(ts%path)//'/../in/emissivity.txt',  r1 = ts%data%direct%emissivity(1:nchannels1) )
+    endif
+    inquire( file=Trim(ts%path)//'/../in/emissivity.txt', exist=file_exists )
+    if ( file_exists ) then
+      Call reada( err, Trim(ts%path)//'/../in/emissivity.txt',  r1 = ts%data%direct%emissivity(1:nchannels1)%emis_in )
     THROW(err.ne.0)
-
+    endif
 
 !
-! replicate emissivity data
+! reflectance
+!
+    ts%data%calcrefl = .TRUE.
+    ts%data%direct%reflectance%refl_in = 0.3_jprb * pi_r
+    ts%data%direct%reflectance%refl_cloud_top = 0._jprb   ! If zero, RTTOV uses default values
+    inquire( file=Trim(ts%path)//'/../in/calcrefl.txt', exist=file_exists )
+    if ( file_exists ) then
+      call reada( err, Trim(ts%path)//'/../in/calcrefl.txt', l1 = ts%data%calcrefl(1:nchannels1) )
+      THROW(err.ne.0)
+    endif
+    inquire( file=Trim(ts%path)//'/../in/reflectance.txt', exist=file_exists )
+    if ( file_exists ) then
+      Call reada( err, Trim(ts%path)//'/../in/reflectance.txt', r1 = ts%data%direct%reflectance(1:nchannels1)%refl_in )
+      THROW(err.ne.0)
+    endif
+    inquire( file=Trim(ts%path)//'/../in/reflectance_cloud_top.txt', exist=file_exists )
+    if ( file_exists ) then
+      Call reada( err, Trim(ts%path)//'/../in/reflectance_cloud_top.txt', &
+                  r1 = ts%data%direct%reflectance(1:nchannels1)%refl_cloud_top )
+      THROW(err.ne.0)
+    endif
+
+!
+! replicate emissivity and reflectance data
 !
     Do imult = 2, ts%defn%mult
       k1 = 1 + ( imult - 1 ) * nchannels1
       k2 = k1 + nchannels1 - 1
-      ts%data%direct%emissivity(k1:k2) = ts%data%direct%emissivity(1:nchannels1)
-      ts%data%chanprof(k1:k2)%chan     = ts%data%chanprof(1:nchannels1)%chan
-      ts%data%chanprof(k1:k2)%prof     = ts%data%chanprof(1:nchannels1)%prof + ( imult - 1 ) * nprofiles1
-      ts%data%calcemis(k1:k2)          = ts%data%calcemis(1:nchannels1)
+      ts%data%direct%emissivity(k1:k2)%emis_in         = ts%data%direct%emissivity(1:nchannels1)%emis_in
+      ts%data%direct%reflectance(k1:k2)%refl_in        = ts%data%direct%reflectance(1:nchannels1)%refl_in
+      ts%data%direct%reflectance(k1:k2)%refl_cloud_top = ts%data%direct%reflectance(1:nchannels1)%refl_cloud_top
+      ts%data%chanprof(k1:k2)%chan                     = ts%data%chanprof(1:nchannels1)%chan
+      ts%data%chanprof(k1:k2)%prof                     = ts%data%chanprof(1:nchannels1)%prof + (imult - 1) * nprofiles1
+      ts%data%calcemis(k1:k2)                          = ts%data%calcemis(1:nchannels1)
+      ts%data%calcrefl(k1:k2)                          = ts%data%calcrefl(1:nchannels1)
     EndDo
-
 
     Call read_profile_data( ts, err )
     THROW(err.ne.0)
   
-    Deallocate( kchannels, lchannels, ichannels, stat = err )
-    THROWM(err.ne.0,"Deallocation of kchannels, lchannels, ... failed")
-  
-  
+!
+! Check pressure levels to determine whether interpolation is required
+!
+
+    ! User can set addinterp on commandline (false by default) and this is read
+    ! into ts%defn%opts%interpolation%addinterp, but is overridden if profile
+    ! pressure levels differ sufficiently from coef levels (tolerance is more
+    ! strict than in rttov_checkinput to ensure we turn interpolator on for
+    ! certain tests which require it).
+
+    Call rttov_get_lun (file_id)
+    interp_filename = Trim(ts%path)//'/interpolation.log'
+    Open( file_id, file = interp_filename, form = 'formatted', iostat = err )
+    THROWM(err.ne.0,"Cannot open "//Trim(interp_filename))
+
+    interp_msg = 'Interpolation is OFF'
+    If (ts%defn%opts%interpolation%addinterp) Then
+      interp_msg = 'User has set interpolation ON'
+    Else
+      Do i = 1, nprofiles1
+        If( ts%data%direct%profiles(i)%nlevels /= size(ts%data%coefs%coef%ref_prfl_p(:)) ) Then
+          If (.Not. ts%defn%opts%interpolation%addinterp) &
+            interp_msg = 'Number of input levels differs to coef file: switching interpolation ON'
+          ts%defn%opts%interpolation%addinterp = .TRUE.
+          exit
+        Else If( Any(Abs(ts%data%direct%profiles(i)%p(:) - ts%data%coefs%coef%ref_prfl_p(:)) / &
+                                   ts%data%coefs%coef%ref_prfl_p(:) > 0.005_jprb) ) Then
+          If (.Not. ts%defn%opts%interpolation%addinterp) &
+            interp_msg = 'Input pressures differ to coef levels: switching interpolation ON'
+          ts%defn%opts%interpolation%addinterp = .TRUE.
+          exit
+        EndIf
+      EndDo
+    EndIf
+
+    Write( file_id, '(a)' ) Trim(interp_msg)
+
+    ! lgradp is only valid/useful if interpolation is switched on
+    If(.Not. ts%defn%opts%interpolation%addinterp .and. ts%defn%opts%interpolation%lgradp)Then
+      Write( file_id, '(a)' ) 'Interpolation is off: switching lgradp off'
+      ts%defn%opts%interpolation%lgradp = .FALSE.
+    End If
+
+    Close( file_id, iostat = err )
+    THROWM(err.ne.0,"Cannot close "//Trim(interp_filename))
+    Call rttov_put_lun (file_id)
+
+
     If( ts%defn%ltemp ) Then
       Call alloc_traj( err, ts, 1_jpim )
       THROW(err.ne.0)
@@ -1253,80 +1859,131 @@ TRY
 
     
     If( ts%defn%do_tl ) Then
-      call rttov_make_profile_inc( ts%data%tl%profiles, ts%data%direct%profiles,&
-       &     ts%defn%opts )
+      call rttov_make_profile_inc( ts%data%tl%profiles, ts%data%direct%profiles, ts%defn%opts )
 
-      ts%data%tl%emissivity(:) = 0._jprb
+      ts%data%tl%emissivity(:)%emis_in = 0._jprb
+      ts%data%tl%reflectance(:)%refl_in = 0._jprb
       Do i = 1, ts%defn%nchannels
         j = ts%data%chanprof(i)%prof
+        chan = ts%data%chanprof(i)%chan
         
         If (ts%data%coefs%coef%id_sensor == sensor_id_mw .or. &
             ts%data%coefs%coef%id_sensor == sensor_id_po) Then
           
           ! For MW sensors rttov_calcemis_mw_tl calculates the TL if calcemis(:) is true
           If (.not. ts%data%calcemis(i)) Then
-            ts%data%tl%emissivity(i) = -0.01_jprb * (Modulo(j,3_jpim)+1)
+            ts%data%tl%emissivity(i)%emis_in = -0.01_jprb * (Modulo(j, 3_jpim) + 1_jpim)
           End If
           
         Else  
+          If (Associated(ts%data%coefs%coef%ss_val_chn)) Then
+            ss_val = ts%data%coefs%coef%ss_val_chn(chan)
+          Else
+            ss_val = 0_jpim
+          EndIf
           
           ! For IR sensors rttov_calcemis_ir_tl only calculates the TL if addpc is true 
-          ! and the surface type is sea.
-          If (.not. (ts%defn%opts%addpc .and. &
-              ts%data%direct%profiles(j)%skin%surftype == surftype_sea)) Then
-            ts%data%tl%emissivity(i) = -0.01_jprb * (Modulo(j,3_jpim)+1)
+          ! and the surface type is sea. Exclude pure-solar channels.
+          If (.not. (ss_val == 2_jpim .or. (ts%defn%opts%rt_ir%pc%addpc .and. &
+                       ts%data%direct%profiles(j)%skin%surftype == surftype_sea))) Then
+            ts%data%tl%emissivity(i)%emis_in = -0.01_jprb * (Modulo(j, 3_jpim) + 1_jpim)
           End If
         
+          ! For IR sensors, rttov_calcsurfrefl_tl only calculates the TL for sea surfaces 
+          ! when calcrefl is true. However, over land and sea-ice, for thermal+solar channels, 
+          ! if there is a valid emissivity it will use this to calculate a reflectance_tl.
+          ! If the input reflectance is set to zero, the reflectance_tl is set to zero.
+
+          If (.not. (ts%data%calcrefl(i) .and. &
+                      (ts%data%direct%profiles(j)%skin%surftype == surftype_sea .or. &
+                      (ts%data%direct%profiles(j)%skin%surftype /= surftype_sea .and. &
+                      ss_val < 2_jpim .and. &
+                      (ts%data%calcemis(i) .or. ts%data%direct%emissivity(i)%emis_in > 0._jprb))))) Then
+            If (ts%data%calcrefl(i) .or. ts%data%direct%reflectance(i)%refl_in > 0._jprb) Then
+              ts%data%tl%reflectance(i)%refl_in = 0.01_jprb * (Modulo(j, 3_jpim) + 1_jpim)
+            End If
         End If
-        
+
+        End If
+
       End Do
-      
+
       If( ts%defn%scale_inc /= 1.0_jprb ) Then
         Call rttov_scale_profile_inc( ts%data%tl%profiles, ts%defn%scale_inc )
-        ts%data%tl%emissivity(:) = ts%data%tl%emissivity(:) * ts%defn%scale_inc
+        ts%data%tl%emissivity(:)%emis_in = ts%data%tl%emissivity(:)%emis_in * ts%defn%scale_inc
+        ts%data%tl%reflectance(:)%refl_in = ts%data%tl%reflectance(:)%refl_in * ts%defn%scale_inc
       End If
     End If
 
     If( ts%defn%do_ad ) Then
-      If( ts%defn%opts%addpc )Then
-        Call rttov_make_pccomp_inc( ts%data%ad%pccomp, ts%defn%opts ) 
+      If( ts%defn%opts%rt_ir%pc%addpc )Then
+        Call rttov_make_pccomp_inc( ts%data%ad%pccomp_saved, ts%defn%opts ) 
         If( ts%defn%scale_inc /= 1.0_jprb ) &
-          Call rttov_scale_pccomp_inc( ts%data%ad%pccomp, ts%defn%scale_inc, & 
+          Call rttov_scale_pccomp_inc( ts%data%ad%pccomp_saved, ts%defn%scale_inc, & 
          &                   ts%defn%opts ) 
       Else
-        call rttov_make_radiance_inc( ts%data%coefs%coef, ts%data%ad%radiance, &
+        call rttov_make_radiance_inc( ts%data%coefs%coef, ts%data%ad%radiance_saved, &
            ts%data%chanprof(:)%chan, ts%defn%nchannels, ts%defn%opts )
     
         If( ts%defn%scale_inc /= 1.0_jprb ) &
-          Call rttov_scale_radiance_inc( ts%data%ad%radiance, &
+          Call rttov_scale_radiance_inc( ts%data%ad%radiance_saved, &
             ts%defn%scale_inc, ts%defn%opts )
       End If
     End If
-    If (ts%data%coefs%coef%inczeeman) Then
-      print *,"Zeeman coefficient file with    Be   cosbk"
-      Do i = 1, nprofiles1
-        print "(24x,i4,2f8.4)",i,ts%data%direct%profiles(i)%be,ts%data%direct%profiles(i)%cosbk
-      EndDo
+    
+!     If (ts%data%coefs%coef%inczeeman) Then
+!       print *,"Zeeman coefficient file with    Be   cosbk"
+!       Do i = 1, nprofiles1
+!         print "(24x,i4,2f8.4)",i,ts%data%direct%profiles(i)%be,ts%data%direct%profiles(i)%cosbk
+!       EndDo
+!     EndIf
+
+    If( ts%data%coefs%coef%pmc_shift )Then
+      inquire( file=Trim(ts%path)//'/../in/pmc.txt', exist=file_exists )
+      If( file_exists )Then
+        Call rttov_get_lun (file_id )
+        Open( file_id, file = Trim(path)//'/../in/pmc.txt', iostat = err)
+        THROWM(err.ne.0,"Cannot open "//Trim(path)//'/../in/pmc.txt')
+        Read( file_id, *, iostat = err) ts%data%coefs%coef%pmc_ppmc
+        THROWM(err.ne.0,"Cannot read "//Trim(path)//'/../in/pmc.txt')
+        Close( file_id, iostat = err )
+        THROWM(err.ne.0,"Cannot close "//Trim(path)//'/../in/pmc.txt')
+      Else
+        err = errorstatus_fatal
+        THROWM(err.ne.0,'PMC coef file requires input pmc.txt file')
     EndIf
+    End If
+
 CATCH
 
   End Subroutine  
 
   Subroutine read_profile_data( ts, err )
+  
+    Implicit None
+    
     Type(rttov_test_struct), Intent(inout), Target :: ts
     Integer(Kind=jpim),      Intent(out)           :: err
 !
     Real(Kind=jprb)  :: becosbk(2)
+    Integer(Kind=jpim) :: datetime(6)
     Type(rttov_test_defn), Pointer :: defn
     Type(rttov_input_data), Pointer :: direct
     Integer(Kind=jpim) :: iprof
     Integer(Kind=jpim) :: kprof
     Integer(Kind=jpim) :: imult
-    Character*3 :: sprof
-    Character*256 :: in_dir
+    Character(Len=6)   :: sproffmt
+    Character(Len=8)   :: sprof
+    Character(Len=256) :: in_dir
     Integer(Kind=jpim) :: nprofiles1
     Logical(Kind=jplm) :: foe
+    Logical(Kind=jplm) :: file_exists
 !
+    Type(rttov_options) :: opts
+!#ifdef _RTTOV_HDF
+!#include "rttov_hdf_save.intfb.h"
+!#endif
+
 TRY
 
 
@@ -1342,8 +1999,9 @@ TRY
 
       foe = iprof .eq. 1
 
-      write( sprof, '(i3.3)' ) iprof
-      in_dir =  Trim(ts%path)//'/../in/profiles/'//sprof
+      write( sproffmt, "('(i',i1,'.',i1,')')" ) ts%defn%prof_ndigits, ts%defn%prof_ndigits
+      write( sprof, sproffmt ) iprof
+      in_dir =  Trim(ts%path)//'/../in/profiles/'//Trim(sprof)
 
 
       call reada( err, Trim(in_dir)//'/ground/skin.txt', k0 = direct%profiles(iprof)%skin, &
@@ -1383,61 +2041,78 @@ TRY
       Call reada( err, Trim(in_dir)//'/atm/q.txt',  r1 = direct%profiles(iprof)%q, foe = foe )
       THROW(err.ne.0)
 
+      direct%profiles(iprof)%nlevels     = ts%defn%nlevels
+
       becosbk(1) = direct%profiles(1)%be  
       becosbk(2) = direct%profiles(1)%cosbk
 
       Call reada( err, Trim(in_dir)//'/be.txt', r1 = becosbk, foe = foe )
       THROW(err.ne.0)
 
-      direct%profiles(iprof)%nlevels     = ts%defn%nlevels
-
       direct%profiles(iprof)%be    = becosbk(1)
       direct%profiles(iprof)%cosbk = becosbk(2)
 
 
-      If( defn%opts%ozone_data ) then
+      If( defn%opts%rt_ir%ozone_data ) then
         Call reada( err, Trim(in_dir)//'/atm/o3.txt',     &
           r1 = direct%profiles(iprof)%o3,  foe = foe )
         THROW(err.ne.0)
       endif
-      If( defn%opts%co2_data   ) then
+      If( defn%opts%rt_ir%co2_data   ) then
         Call reada( err, Trim(in_dir)//'/atm/co2.txt',    &
           r1 = direct%profiles(iprof)%co2, foe = foe ) 
         THROW(err.ne.0)
       endif
-      If( defn%opts%n2o_data   ) then
+      If( defn%opts%rt_ir%n2o_data   ) then
         Call reada( err, Trim(in_dir)//'/atm/n2o.txt',    &
           r1 = direct%profiles(iprof)%n2o, foe = foe ) 
         THROW(err.ne.0)
       endif
-      If( defn%opts%co_data    ) then
+      If( defn%opts%rt_ir%co_data    ) then
         Call reada( err, Trim(in_dir)//'/atm/co.txt',     &
           r1 = direct%profiles(iprof)%co,  foe = foe ) 
         THROW(err.ne.0)
       endif
-      If( defn%opts%ch4_data   ) then
+      If( defn%opts%rt_ir%ch4_data   ) then
         Call reada( err, Trim(in_dir)//'/atm/ch4.txt',    &
           r1 = direct%profiles(iprof)%ch4, foe = foe ) 
         THROW(err.ne.0)
       endif
-      If( defn%opts%clw_data   ) then
+      If( defn%opts%rt_mw%clw_data   ) then
         Call reada( err, Trim(in_dir)//'/atm/clw.txt',    &
           r1 = direct%profiles(iprof)%clw, foe = foe ) 
         THROW(err.ne.0)
       endif
-      If( defn%opts%addaerosl  ) then
+      If( defn%opts%rt_ir%addaerosl .and. .not. defn%opts%rt_ir%user_aer_opt_param ) then
         Call reada( err, Trim(in_dir)//'/atm/aerosl.txt', &
           r2 = direct%profiles(iprof)%aerosols, foe = foe )  
         THROW(err.ne.0)
       endif
-      If( defn%opts%addclouds ) Then
+      If( defn%opts%rt_ir%addclouds ) Then
         Call reada( err, Trim(in_dir)//'/atm/cfrac.txt', &
-          r2 = direct%profiles(iprof)%cfrac, foe = foe )  
+          r1 = direct%profiles(iprof)%cfrac, foe = foe )  
         THROW(err.ne.0)
+        If ( .not. defn%opts%rt_ir%user_cld_opt_param ) Then
         Call reada( err, Trim(in_dir)//'/atm/cloud.txt', &
           r2 = direct%profiles(iprof)%cloud, foe = foe )  
         THROW(err.ne.0)
+          Inquire(file=Trim(in_dir)//'/atm/icede.txt', exist=file_exists)
+          If (file_exists) Then
+            Call reada( err, Trim(in_dir)//'/atm/icede.txt', &
+              r1 = direct%profiles(iprof)%icede, foe = foe )  
+            THROW(err.ne.0)
+          End If
       EndIf
+      EndIf
+
+      Inquire(file=Trim(in_dir)//'/datetime.txt', exist=file_exists)
+      If (file_exists) Then
+        Call reada( err, Trim(in_dir)//'/datetime.txt', &
+          n1 = datetime(:), foe = foe )
+        THROW(err.ne.0)
+        direct%profiles(iprof)%date(1:3) = datetime(1:3)
+        direct%profiles(iprof)%time(1:3) = datetime(4:6)
+      End If
 
 !
 ! if multiplicity > 1, then replicate profile data
@@ -1449,21 +2124,93 @@ TRY
 
     EndDo
 
+! initialise data structures and read the aer/cld optical parameter files
+    If (defn%opts%rt_ir%user_aer_opt_param) Then
+      Call read_opt_param( err, ts, Trim(ts%path)//'/../in/aer_opt_param.txt', ts%data%aer_opt_param )
+      THROWM(err.ne.0,"Error initialising aerosol optical parameters")
+    End If
+    If (defn%opts%rt_ir%user_cld_opt_param) Then
+      Call read_opt_param( err, ts, Trim(ts%path)//'/../in/cld_opt_param.txt', ts%data%cld_opt_param )
+      THROWM(err.ne.0,"Error initialising cloud optical parameters")
+    End If
+
+
+!#ifdef _RTTOV_HDF
+! aer/cld params are saved for all channels and multipicity (shall we remove multiplicity?)
+!    If( ts%defn%savehdf5 ) Then
+!      If (defn%opts%rt_ir%user_aer_opt_param) Then
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/AER_OPT_PARAM.H5",'/USER_AEROSOL_OPT_PARAM', &
+!            &   CREATE=.true., OPT_PARAM = ts%data%aer_opt_param)
+!        THROW(err.ne.0)
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/AER_OPT_PARAM.H5",'/MISC', CREATE=.false., &
+!            &   c0 = ts%defn%f_coef, SNAME='COEF_FILENAME')
+!        THROW(err.ne.0)      
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/AER_OPT_PARAM.H5",'/CHANPROF', CREATE=.false., &
+!            &   CHANPROF = ts%data%chanprof)
+!        THROW(err.ne.0)
+!      End If
+
+!      If (defn%opts%rt_ir%user_cld_opt_param) Then
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/CLD_OPT_PARAM.H5",'/USER_CLOUD_OPT_PARAM', &
+!               CREATE=.true., OPT_PARAM = ts%data%cld_opt_param)
+!        THROW(err.ne.0)
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/CLD_OPT_PARAM.H5",'/MISC', CREATE=.false., &
+!            &   c0 = ts%defn%f_coef, SNAME='COEF_FILENAME')
+!        THROW(err.ne.0)      
+!        CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/CLD_OPT_PARAM.H5",'/CHANPROF', CREATE=.false., &
+!            &   CHANPROF = ts%data%chanprof)
+!        THROW(err.ne.0)
+!      End If
+
+!      CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/PROFILES.H5",  '/PROFILES', &
+!                 CREATE=.true., PROFILES = direct%profiles(1:nprofiles1))
+!      THROW(err.ne.0)
+
+! opts is a local variable, so all fields have the default value
+!      opts%interpolation%addinterp = .true.
+!      opts%rt_ir%addaerosl  = defn%opts%rt_ir%addaerosl
+!      opts%rt_ir%addclouds  = defn%opts%rt_ir%addclouds
+!      opts%rt_ir%ozone_data = defn%opts%rt_ir%ozone_data
+!      opts%rt_ir%co2_data   = defn%opts%rt_ir%co2_data
+!      opts%rt_ir%n2o_data   = defn%opts%rt_ir%n2o_data
+!      opts%rt_ir%co_data    = defn%opts%rt_ir%co_data
+!      opts%rt_ir%ch4_data   = defn%opts%rt_ir%ch4_data
+!      opts%rt_mw%clw_data   = defn%opts%rt_mw%clw_data
+!      opts%rt_ir%user_aer_opt_param = defn%opts%rt_ir%user_aer_opt_param
+!      opts%rt_ir%user_cld_opt_param = defn%opts%rt_ir%user_cld_opt_param
+!      CALL RTTOV_HDF_SAVE( ERR, TRIM(ts%path)//"/PROFILES.H5",  '/OPTIONS', CREATE=.false., OPTIONS = opts)
+      THROW(err.ne.0)
+!      EndIf
+!#endif
+
 CATCH
   End Subroutine
 
   Subroutine Cleanup( ts, err )
 !
+    Implicit None
+    
     Type(rttov_test_struct), Intent(inout), Target :: ts
     Integer(Kind=jpim),      Intent(out)           :: err
 !
 TRY
 
-    deallocate( ts%data%chanprof, ts%data%calcemis, stat = err )  
+    deallocate( ts%data%chanprof, ts%data%calcemis, ts%data%calcrefl, stat = err )  
     THROWM(err.ne.0,"Deallocation of ts%data failed")
 
-    if(ts%defn%opts%addpc) then
-     if(ts%defn%opts%addradrec) then
+    if (ts%defn%opts%rt_ir%user_aer_opt_param) then
+      call rttov_alloc_opt_param( err, ts%data%aer_opt_param, ts%defn%nchannels, &
+                                  ts%defn%nlevels - 1_jpim, size(ts%data%aer_opt_param%phangle), 0_jpim )
+      THROW(err.ne.0)
+    endif
+    if (ts%defn%opts%rt_ir%user_cld_opt_param) then
+      call rttov_alloc_opt_param( err, ts%data%cld_opt_param, ts%defn%nchannels, &
+                                  ts%defn%nlevels - 1_jpim, size(ts%data%cld_opt_param%phangle), 0_jpim )
+      THROW(err.ne.0)
+    endif
+
+    if(ts%defn%opts%rt_ir%pc%addpc) then
+     if(ts%defn%opts%rt_ir%pc%addradrec) then
        deallocate( ts%data%channels_rec, stat = err)
        THROW(err.ne.0)
      endif
@@ -1479,7 +2226,7 @@ TRY
       THROW(err.ne.0)
     endif
     If( ts%defn%do_ad    ) Then
-      call dealloc_data( err, ts, ts%defn%nprofiles, ts%data%ad    )
+      call dealloc_data( err, ts, ts%defn%nprofiles, ts%data%ad,   do_ad=.true._jplm )
       THROW(err.ne.0)
     endif
     If( ts%defn%do_k     ) Then
@@ -1520,9 +2267,12 @@ CATCH
     ctp_a, cfraction_a,                                                  &
     addinterp,                                                           &
     addinterp_a,                                                         &
-    ipcreg,     npcscores,                                               &
+    ipcreg, ipcbnd, npcscores,                                           &
     foe                                                                  &
   )
+    
+    Implicit None
+    
     Integer(Kind=jpim), Intent(out)   :: err
     Character*(*),      Intent(in)    :: f
     Real(Kind=jprb),    Intent(inout), Optional :: r1(:),   r2(:,:)
@@ -1544,12 +2294,13 @@ CATCH
     Logical(Kind=jplm), Intent(inout), Optional :: addinterp
     Logical(Kind=jplm), Intent(in),    Optional :: addinterp_a
     Integer(Kind=jpim), Intent(inout), Optional :: ipcreg
+    Integer(Kind=jpim), Intent(inout), Optional :: ipcbnd
     Integer(Kind=jpim), Intent(inout), Optional :: npcscores
 !
     Logical(Kind=jplm), Intent(in),    Optional :: foe ! fail on data not present
 !
-    Integer(Kind=jpim) :: ipcreg1, npcscores1
-    Namelist / pcscores / ipcreg, npcscores
+    Integer(Kind=jpim) :: ipcreg1, ipcbnd1, npcscores1
+    Namelist / pcscores / ipcreg, ipcbnd, npcscores
     Namelist / flags / addinterp
     Namelist / angles / zenangle, azangle, sunzenangle, sunazangle, latitude
     Namelist / s2m / s0
@@ -1643,13 +2394,16 @@ TRY
     Else If( Present( addinterp ) ) Then
       Read( file_id, nml = flags, iostat = err ) 
       THROWM(err.ne.0,"Cannot read from "//Trim( f ))
-    Else If( Present( ipcreg ) .and. Present( npcscores ) ) Then
+    Else If( Present( ipcreg ) .and. Present( ipcbnd ) .and. Present( npcscores ) ) Then
       ipcreg1 = ipcreg
+      ipcbnd1 = ipcbnd
       npcscores1 = npcscores
       Read( file_id, nml = pcscores, iostat = err )
       THROWM(err.ne.0,"Cannot read from "//Trim( f ))
       If( ipcreg1 .gt. 0 ) ipcreg = ipcreg1
+      If( ipcbnd1 .gt. 0 ) ipcbnd = ipcbnd1
       If( npcscores1 .gt. 0 ) npcscores = npcscores1
+      If( ipcbnd .lt. 0 ) ipcbnd = 1_jpim
     EndIf
     
     Close( file_id, iostat = err )
@@ -1659,84 +2413,150 @@ TRY
 CATCH
   End Subroutine
   
+  Subroutine read_opt_param( err, ts, f, opt_param )
+    Integer(Kind=jpim),      Intent(out)   :: err
+    Type(rttov_test_struct), Intent(in)    :: ts
+    Character*(*),           Intent(in)    :: f
+    Type(rttov_opt_param),   Intent(inout) :: opt_param
+
+    Integer(Kind=jpim) :: file_id, imult, chanlo, chanhi, nchannels1, nphangle
   
+    Call rttov_get_lun (file_id)
+    Open( file_id, file = Trim(f), form = 'formatted', status = 'old', iostat = err )
+    THROWM(err.ne.0,"Cannot open "//Trim(f))
   
-  Subroutine alloc_data( err, ts, nprofiles, dat, dat_k, do_taylor )
+    Read( file_id, *) nphangle
+    Call rttov_alloc_opt_param( err, opt_param, ts%defn%nchannels, &
+                                ts%defn%nlevels-1_jpim, nphangle, 1_jpim )
+    THROWM(err.ne.0,"Error allocating opt_param")
+
+    nchannels1 = ts%defn%nchannels / ts%defn%mult
+    Read( file_id, *) opt_param%abs(1:nchannels1,:)
+    Read( file_id, *) opt_param%sca(1:nchannels1,:)
+    Read( file_id, *) opt_param%bpr(1:nchannels1,:)
+    If (ts%defn%opts%rt_ir%addsolar) Read( file_id, *) opt_param%phangle(:)
+    If (ts%defn%opts%rt_ir%addsolar) Read( file_id, *) opt_param%pha(1:nchannels1,:,:)
+
+    Close( file_id, iostat = err )
+    THROWM(err.ne.0,"Cannot close "//Trim(f))
+    Call rttov_put_lun (file_id)
+
+    Do imult = 2, ts%defn%mult
+       chanlo = (imult - 1) * nchannels1 + 1
+       chanhi = imult * nchannels1
+       opt_param%abs(chanlo:chanhi,:)   = opt_param%abs(1:nchannels1,:)
+       opt_param%sca(chanlo:chanhi,:)   = opt_param%sca(1:nchannels1,:)
+       opt_param%bpr(chanlo:chanhi,:)   = opt_param%bpr(1:nchannels1,:)
+       If (ts%defn%opts%rt_ir%addsolar) opt_param%pha(chanlo:chanhi,:,:) = opt_param%pha(1:nchannels1,:,:)
+    End Do
+
+    If (ts%defn%opts%rt_ir%addsolar) Then
+      call rttov_init_opt_param( err, ts%defn%opts, opt_param )
+      THROWM(err.ne.0,"Error initialising opt_param")
+    End If
+ 
+CATCH
+  End Subroutine
+  
+  Subroutine alloc_data( err, ts, nprofiles, dat, dat_k, do_ad, do_taylor )
 !
+    Implicit None
+    
     Integer(Kind=jpim),      Intent(out)   :: err
     Type(rttov_test_struct), Intent(in)    :: ts
     Integer(Kind=jpim),      Intent(in)    :: nprofiles
     Type(rttov_input_data),  Intent(inout) :: dat
     Type(rttov_k_input_data),Intent(inout), Optional :: dat_k
+    Logical(Kind=jplm),      Intent(in),    Optional :: do_ad
     Logical(Kind=jplm),      Intent(in),    Optional :: do_taylor
 !
-    Logical(Kind=jplm) :: ldo_taylor
+    Logical(Kind=jplm) :: ldo_ad, ldo_taylor
 !
 TRY
-    ldo_taylor = .false.
+    ldo_ad = .false._jplm
+    if (present(do_ad)) ldo_ad = do_ad
+    ldo_taylor = .false._jplm
     if (present(do_taylor)) ldo_taylor = do_taylor
     
     allocate(                                                               &
       dat%emissivity( ts%defn%nchannels ),                                  &
-      dat%emissivity_out( ts%defn%nchannels ),                              &
-      dat%profiles( nprofiles ),                                            &
-      dat%transmission%tau_levels( ts%defn%nlevels, ts%defn%nchannels ),    &
-      dat%transmission%tau_total( ts%defn%nchannels ), stat = err )
+      dat%reflectance( ts%defn%nchannels ),  &
+      dat%profiles( nprofiles ),  stat = err )
     THROWM(err.ne.0,"Cannot allocate dat")
     
     if( ldo_taylor ) then
       allocate( dat%profiles_pert( nprofiles ),                      &
-                dat%emissivity_pert( ts%defn%nchannels ), stat = err )
+                dat%emissivity_pert( ts%defn%nchannels ),             &
+                dat%reflectance_pert( ts%defn%nchannels ), stat = err )
       THROWM(err.ne.0,"Cannot allocate dat")
     end if    
    
-    dat%emissivity              = 0._jprb
-    dat%emissivity_out          = 0._jprb
-    dat%transmission%tau_levels = 0._jprb
-    dat%transmission%tau_total  = 0._jprb
+    dat%emissivity%emis_in      = 0._jprb
+    dat%emissivity%emis_out     = 0._jprb
+    dat%reflectance%refl_in     = 0._jprb
+    dat%reflectance%refl_out    = 0._jprb
    
     call rttov_alloc_prof( err, nprofiles, dat%profiles, ts%defn%nlevels, ts%defn%opts, 1_jpim, & 
                            & init = .true._jplm, coefs = ts%data%coefs )
     THROW(err.ne.0)
 
-    call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance, ts%defn%nlevels-1_jpim, 1_jpim )
+    call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance, ts%defn%nlevels-1_jpim, 1_jpim, dat%radiance2, init = .true._jplm )
     THROW(err.ne.0)
-    dat%radiance%clear     = 0._jprb
-    dat%radiance%cloudy    = 0._jprb
-    dat%radiance%total     = 0._jprb
-    dat%radiance%bt        = 0._jprb
-    dat%radiance%bt_clear  = 0._jprb
-    dat%radiance%upclear   = 0._jprb
-    dat%radiance%dnclear   = 0._jprb
-    dat%radiance%reflclear = 0._jprb
-    dat%radiance%overcast  = 0._jprb
-    dat%radiance%up        = 0._jprb
-    dat%radiance%down      = 0._jprb
-    dat%radiance%surf      = 0._jprb
+
+    call rttov_alloc_transmission( err, dat%transmission, ts%defn%nlevels-1_jpim, ts%defn%nchannels, &
+                                   & 1_jpim, init = .true._jplm )
+    THROW(err.ne.0)
 
     if(ldo_taylor) then
       call rttov_alloc_prof( err, ts%defn%nprofiles, dat%profiles_pert, ts%defn%nlevels, ts%defn%opts, 1_jpim, & 
                            & init = .true._jplm, coefs = ts%data%coefs )
       THROW(err.ne.0)
-      dat%emissivity_pert(:) = 0._jprb
+      dat%emissivity_pert(:)%emis_in = 0._jprb
+      dat%reflectance_pert(:)%refl_in = 0._jprb
+      
+      if(ts%defn%opts%rt_ir%pc%addpc)then
+        if(ts%defn%opts%rt_ir%pc%addradrec)then
+          call rttov_alloc_pccomp( err, dat%pccomp_saved, ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, &
+                                 & init = .true._jplm, nchannels_rec = ts%defn%nchannels_rec * ts%defn%nprofiles )
+        else
+          call rttov_alloc_pccomp( err, dat%pccomp_saved, ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, &
+                                 & init = .true._jplm )
+        endif
+      else
       call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance_saved, ts%defn%nlevels-1_jpim, 1_jpim )
+      endif
       THROW(err.ne.0)
     end if
     
-    if(ts%defn%opts%addpc)then
-      if(ts%defn%opts%addradrec)then
+    if(ts%defn%opts%rt_ir%pc%addpc)then
+      if(ts%defn%opts%rt_ir%pc%addradrec)then
         call rttov_alloc_pccomp (err, dat%pccomp,ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, init = .true._jplm, &
                                 & nchannels_rec = ts%defn%nchannels_rec * ts%defn%nprofiles)
-        THROW(err.ne.0)
       else
         call rttov_alloc_pccomp (err, dat%pccomp,ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, init = .true._jplm)
+      endif
         THROW(err.ne.0)
       endif
+
+    if( ldo_ad ) then
+      if( ts%defn%opts%rt_ir%pc%addpc ) then
+        if(ts%defn%opts%rt_ir%pc%addradrec)then
+          call rttov_alloc_pccomp( err, dat%pccomp_saved, ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, &
+                                 & init = .true._jplm, nchannels_rec = ts%defn%nchannels_rec * ts%defn%nprofiles )
+        else
+          call rttov_alloc_pccomp( err, dat%pccomp_saved, ts%defn%npcscores * ts%defn%nprofiles, 1_jpim, &
+                                 & init = .true._jplm )
+        endif
+      else
+        call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance_saved, ts%defn%nlevels-1_jpim, 1_jpim, &
+                            & init=.true._jplm )
+      end if
+      THROW(err.ne.0)
     endif
 
     if(present(dat_k)) then
-      if(ts%defn%opts%addpc) then
-        if(ts%defn%opts%addradrec) then
+      if(ts%defn%opts%rt_ir%pc%addpc) then
+        if(ts%defn%opts%rt_ir%pc%addradrec) then
 
           allocate(dat_k%profiles_k_rec( ts%defn%nchannels_rec * ts%defn%nprofiles ), stat = err)
           THROW(err.ne.0)
@@ -1762,57 +2582,77 @@ CATCH
      
   End Subroutine
   
-  Subroutine dealloc_data( err, ts, nprofiles, dat, dat_k, do_taylor )
+  Subroutine dealloc_data( err, ts, nprofiles, dat, dat_k, do_ad, do_taylor )
 !
+    Implicit None
+    
     Integer(Kind=jpim),      Intent(out)   :: err
     Type(rttov_test_struct), Intent(in)    :: ts
     Integer(Kind=jpim),      Intent(in)    :: nprofiles
     Type(rttov_input_data),  Intent(inout) :: dat
     Type(rttov_k_input_data),Intent(inout), Optional :: dat_k
+    Logical(Kind=jplm),      Intent(in),    Optional :: do_ad
     Logical(Kind=jplm),      Intent(in),    Optional :: do_taylor
 !
-    Logical(Kind=jplm) :: ldo_taylor
+    Logical(Kind=jplm) :: ldo_ad, ldo_taylor
 !
 TRY
-    ldo_taylor = .false.
+    ldo_ad = .false._jplm
+    if (present(do_ad)) ldo_ad = do_ad
+    ldo_taylor = .false._jplm
     if (present(do_taylor)) ldo_taylor = do_taylor
 
     call rttov_alloc_prof( err, nprofiles, dat%profiles, ts%defn%nlevels, ts%defn%opts, 0_jpim )
     THROW(err.ne.0)
-    call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance, ts%defn%nlevels-1_jpim, 0_jpim )
+    call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance, ts%defn%nlevels-1_jpim, 0_jpim, dat%radiance2 )
+    THROW(err.ne.0)
+    call rttov_alloc_transmission( err, dat%transmission, ts%defn%nlevels-1_jpim, ts%defn%nchannels, 0_jpim )
     THROW(err.ne.0)
 
     if (ldo_taylor) then
       call rttov_alloc_prof( err, nprofiles, dat%profiles_pert, ts%defn%nlevels, ts%defn%opts, 0_jpim )
       THROW(err.ne.0)
+      if( ts%defn%opts%rt_ir%pc%addpc ) then
+        call rttov_alloc_pccomp (err, dat%pccomp_saved, ts%defn%npcscores, 0_jpim)
+      else
       call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance_saved, ts%defn%nlevels-1_jpim, 0_jpim )
+      end if
       THROW(err.ne.0)
     end if
     
     deallocate(                                      &
       dat%emissivity,                                &
-      dat%emissivity_out,                            &
-      dat%profiles,                                  &
-      dat%transmission % tau_levels,                 &
-      dat%transmission % tau_total, stat = err )
+      dat%reflectance,                               &
+      dat%profiles, stat = err )
     THROWM(err.ne.0,"Deallocation of dat failed")
 
     if( ldo_taylor ) then
       deallocate( dat%profiles_pert,              &
-                  dat%emissivity_pert, stat = err )
+                  dat%emissivity_pert,             &
+                  dat%reflectance_pert, stat = err )
       THROWM(err.ne.0,"Cannot deallocate dat")
     end if  
     
-    if(ts%defn%opts%addpc)then
+    if(ts%defn%opts%rt_ir%pc%addpc)then
       call rttov_alloc_pccomp (err, dat%pccomp,ts%defn%npcscores, 0_jpim)
       THROW(err.ne.0)
     endif
 
+    if( ldo_ad ) then
+      if( ts%defn%opts%rt_ir%pc%addpc ) then
+        call rttov_alloc_pccomp (err, dat%pccomp_saved, ts%defn%npcscores, 0_jpim)
+      else
+        call rttov_alloc_rad( err, ts%defn%nchannels, dat%radiance_saved, ts%defn%nlevels-1_jpim, 0_jpim )
+      end if
+      THROW(err.ne.0)
+    end if
+    
     if(present(dat_k)) then
-      if(ts%defn%opts%addpc) then
-        if(ts%defn%opts%addradrec) then
+      if(ts%defn%opts%rt_ir%pc%addpc) then
+        if(ts%defn%opts%rt_ir%pc%addradrec) then
 
-          call rttov_alloc_prof( err, 1_jpim, dat_k%profiles_k_rec, ts%defn%nlevels, ts%defn%opts, 0_jpim)
+          call rttov_alloc_prof( err, ts%defn%nchannels_rec * ts%defn%nprofiles, dat_k%profiles_k_rec, &
+                                 ts%defn%nlevels, ts%defn%opts, 0_jpim)
           THROW(err.ne.0)
 
           deallocate(dat_k%profiles_k_rec, stat = err)
@@ -1820,7 +2660,8 @@ TRY
 
         else
 
-          call rttov_alloc_prof( err, ts%defn%npcscores, dat_k%profiles_k_pc, ts%defn%nlevels, ts%defn%opts, 0_jpim )
+          call rttov_alloc_prof( err, ts%defn%npcscores * ts%defn%nprofiles, dat_k%profiles_k_pc, &
+                                 ts%defn%nlevels, ts%defn%opts, 0_jpim )
           THROW(err.ne.0)
 
           deallocate(dat_k%profiles_k_pc, stat = err)
@@ -1839,6 +2680,8 @@ CATCH
   
   Subroutine PrintProfiles( err, profiles, name, f )
     Use rttov_chain, only : chain, chain_profile_type, print_chain, free_chain
+
+    Implicit None
 
     Integer(Kind=jpim), Intent(out) :: err
     Type(profile_type), Intent(in), Target :: profiles(:) ! target because of chain_profile_type
@@ -1868,13 +2711,15 @@ CATCH
 
   End Subroutine
   
-  Subroutine PrintRadiance (err, radiance, name, f )
+  Subroutine PrintRadiance (err, radiance, name, f, radiance2 )
     Use rttov_chain, only : print_array
+
+    Implicit None
 
     Integer(Kind=jpim),  Intent(out) :: err
     Type(radiance_type), Intent(in) :: radiance
     Character*(*),       Intent(in) :: name, f
-
+    Type(radiance2_type), Intent(in), Optional :: radiance2
     
     Integer(Kind=jpim) :: file_id
 
@@ -1884,25 +2729,73 @@ TRY
     Open( file_id, file = f, form = 'formatted', iostat = err )
     THROWM(err.ne.0,"Cannot open "//Trim(f))
 
-    Write( file_id, '(A," = (")' ) name//'%CLOUDY'
+    Write( file_id, '(A," = (")' ) name//'%TOTAL'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%total )
     Write( file_id, * ) ')'
     
+    If (Any(radiance%bt /= 0._jprb)) Then
     Write( file_id, '(A," = (")' ) name//'%BT'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%bt )
     Write( file_id, * ) ')'
+    End If
      
+    If (Any(radiance%refl /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%REFL'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%refl )
+      Write( file_id, * ) ')'
+    End If
+
     Write( file_id, '(A," = (")' ) name//'%CLEAR'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%clear )
     Write( file_id, * ) ')'
     
+    If (Any(radiance%bt_clear /= 0._jprb)) Then
     Write( file_id, '(A," = (")' ) name//'%BT_CLEAR'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%bt_clear )
     Write( file_id, * ) ')'
+    End If
+
+    If (Any(radiance%refl_clear /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%REFL_CLEAR'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%refl_clear )
+      Write( file_id, * ) ')'
+    EndIf
 
     Write( file_id, '(A," = (")' ) name//'%OVERCAST'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = radiance%overcast )
     Write( file_id, * ) ')'     
+
+    Write( file_id, '(A," = (")' ) name//'%CLOUDY100%'
+    Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance%cloudy )
+    Write( file_id, * ) ')'
+
+    If (PRESENT(radiance2)) Then
+
+      Write( file_id, '(A," = (")' ) name//'%UPCLEAR'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance2%upclear )
+      Write( file_id, * ) ')'
+
+      Write( file_id, '(A," = (")' ) name//'%DNCLEAR'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance2%dnclear )
+      Write( file_id, * ) ')'
+
+      Write( file_id, '(A," = (")' ) name//'%REFLDNCLEAR'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = radiance2%refldnclear )
+      Write( file_id, * ) ')'
+
+      Write( file_id, '(A," = (")' ) name//'%UP'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = radiance2%up )
+      Write( file_id, * ) ')'
+
+      Write( file_id, '(A," = (")' ) name//'%DOWN'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = radiance2%down )
+      Write( file_id, * ) ')'
+
+      Write( file_id, '(A," = (")' ) name//'%SURF'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = radiance2%surf )
+      Write( file_id, * ) ')'
+
+    EndIf
 
     Close( file_id, iostat = err )
     THROWM(err.ne.0,"Cannot close "//Trim(f))
@@ -1915,6 +2808,8 @@ CATCH
   Subroutine PrintTransmission (err, transmission, name, f )
     Use rttov_chain, only : print_array
 !
+    Implicit None
+    
     Integer(Kind=jpim),      Intent(out) :: err
     Type(transmission_type), Intent(in) :: transmission
     Character*(*),           Intent(in) :: name, f
@@ -1932,10 +2827,34 @@ TRY
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = transmission%tau_total )
     Write( file_id, * ) ')'
     
+    If (Any(transmission%tausun_total_path1 /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%TAUSUN_TOTAL_PATH1'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = transmission%tausun_total_path1 )
+      Write( file_id, * ) ')'
+    EndIf
+
+    If (Any(transmission%tausun_total_path2 /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%TAUSUN_TOTAL_PATH2'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = transmission%tausun_total_path2 )
+      Write( file_id, * ) ')'
+    EndIf
+
     Write( file_id, '(A," = (")' ) name//'%TAU_LAYERS'
     Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = transmission%tau_levels )
     Write( file_id, * ) ')'
      
+    If (Any(transmission%tausun_levels_path1 /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%TAUSUN_LAYERS_PATH1'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = transmission%tausun_levels_path1 )
+      Write( file_id, * ) ')'
+    EndIf
+
+    If (Any(transmission%tausun_levels_path2 /= 0._jprb)) Then
+      Write( file_id, '(A," = (")' ) name//'%TAUSUN_LAYERS_PATH2'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A2 = transmission%tausun_levels_path2 )
+      Write( file_id, * ) ')'
+    EndIf
+
     Close( file_id, iostat = err )
     THROWM(err.ne.0,"Cannot close "//Trim(f))
     call rttov_put_lun (file_id)
@@ -1948,6 +2867,8 @@ CATCH
   Subroutine PrintEmissivity (err, emissivity, name, f )
     Use rttov_chain, only : print_array
 !
+    Implicit None
+    
     Integer(Kind=jpim), Intent(out) :: err
     Real(Kind=jprb),    Intent(in)  :: emissivity(:)
     Character*(*),      Intent(in)  :: name, f
@@ -1974,9 +2895,42 @@ CATCH
   
   End Subroutine
 
+  Subroutine PrintReflectance (err, reflectance, name, f )
+    Use rttov_chain, only : print_array
+!
+    Implicit None
+    
+    Integer(Kind=jpim), Intent(out) :: err
+    Real(Kind=jprb),    Intent(in)  :: reflectance(:)
+    Character*(*),      Intent(in)  :: name, f
+!
+
+    Integer(Kind=jpim) :: file_id
+
+TRY
+
+
+    call rttov_get_lun (file_id )
+    Open( file_id, file = f, form = 'formatted', iostat = err )
+    THROWM(err.ne.0,"Cannot open "//Trim(f))
+    
+    Write( file_id, '(A," = (")' ) name
+    Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = reflectance )
+    Write( file_id, * ) ')'
+    
+    Close( file_id, iostat = err )
+    THROWM(err.ne.0,"Cannot close "//Trim(f))
+    call rttov_put_lun (file_id)
+
+CATCH
+  
+  End Subroutine
+  
   Subroutine PrintPCScores(err, pccomp, name, f)
     Use rttov_chain, only : print_array
 !
+    Implicit None
+    
     Integer(Kind=jpim),      Intent(out) :: err
     Type(rttov_pccomp),      Intent(in) :: pccomp
     Character*(*),           Intent(in) :: name, f
@@ -1996,9 +2950,9 @@ TRY
       Write( file_id, * ) ')'
     endif
     
-    If(associated(pccomp%clear_pccomp)) then
-      Write( file_id, '(A," = (")' ) name//'%CLEAR_PCCOMP'
-      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = pccomp%clear_pccomp )
+    If(associated(pccomp%total_pccomp)) then
+      Write( file_id, '(A," = (")' ) name//'%TOTAL_PCCOMP'
+      Call Print_Array( Int(file_id,jpim), '(10000(' // Trim( Gformat ) // '))', A1 = pccomp%total_pccomp )
       Write( file_id, * ) ')'
     endif
     
@@ -2016,24 +2970,6 @@ CATCH
   
 
   End Subroutine
-  
-  Subroutine init_defn (defn)
-    Type(rttov_test_defn), Intent(inout) :: defn
-    
-    defn%f_o3           = ""
-    defn%f_co2          = ""
-    defn%f_n2o          = ""
-    defn%f_co           = ""
-    defn%f_ch4          = ""
-    defn%f_clw          = ""
-    defn%f_aerosl       = ""
-    defn%f_cloud        = ""
-    defn%f_cfrac        = ""
-    defn%f_pcscores     = ""
-    defn%f_channels_rec = ""
-  
-  End Subroutine
-
 
 End Program
 

@@ -39,12 +39,12 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC, NPRCIDS, MYPROC
 USE YOMTAG   , ONLY : MTAGSIG
 USE YOMRES   , ONLY : NFLSTOP, NFLREST
 USE YOMLUN   , ONLY : NULOUT

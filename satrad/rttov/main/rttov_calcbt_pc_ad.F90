@@ -76,8 +76,8 @@ SUBROUTINE rttov_calcbt_pc_ad( &
 !local variables:
   REAL   (KIND=jprb) :: tstar
   REAL   (KIND=jprb) :: tstar_ad
-  REAL   (KIND=jprb) :: radclear
-  INTEGER(KIND=jpim) :: chan        , i
+  REAL   (KIND=jprb) :: radtotal
+  INTEGER(KIND=jpim) :: chan, i
   INTEGER(KIND=jpim) :: nchannels_rec
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
   nchannels_rec = size(chanprof_in)
@@ -88,11 +88,11 @@ SUBROUTINE rttov_calcbt_pc_ad( &
 ! clear radiance
 ! T star for direct model
     tstar = coef_pccomp%ff_bco_in(chan) + coef_pccomp%ff_bcs_in(chan) * pccomp%bt_pccomp(i)
-    radclear                  = pccomp%clear_pccomp(i)
+    radtotal                  = pccomp%total_pccomp(i)
 ! AD
     tstar_ad                  = pccomp_ad%bt_pccomp(i) / coef_pccomp%ff_bcs_in(chan)
-    pccomp_ad%clear_pccomp(i) = coef_pccomp%planck1_in(chan) * tstar ** 2 /      &
-      & (coef_pccomp%planck2_in(chan) * radclear * (radclear + coef_pccomp%planck1_in(chan))) * tstar_ad
+    pccomp_ad%total_pccomp(i) = coef_pccomp%planck1_in(chan) * tstar ** 2 /      &
+      & (coef_pccomp%planck2_in(chan) * radtotal * (radtotal + coef_pccomp%planck1_in(chan))) * tstar_ad
   ENDDO
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_PC_AD', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_calcbt_pc_ad

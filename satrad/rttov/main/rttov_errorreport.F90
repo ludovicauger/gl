@@ -1,9 +1,8 @@
 !
-Subroutine rttov_ErrorReport (ErrStatus, ErrMessage, NameOfRoutine)
+Subroutine rttov_errorreport (error_status, error_message, name_of_routine)
   ! Description:
-  !   Write out fatal and warning error messages to unit 6.
-  !   Execution is stopped in the event of a fatal error.
-  !
+  !   Write out fatal error and informational messages to the unit
+  !   specified by rttov_errorhandling.
   !
   ! Copyright:
   !
@@ -24,91 +23,75 @@ Subroutine rttov_ErrorReport (ErrStatus, ErrMessage, NameOfRoutine)
   ! History:
   ! Version  Date      Comment
   !
-  !  1.0      2/2/96  Original code. (R.J.Renshaw)
-  !       - based on routine of same name in Met Office VAR project.
-  !  1.1     27/11/96 STOP 999 changed to CALL EXIT to alert
-  !                   unix that program has failed.  (R.J.Renshaw)
-  !  1.2    08/03/01  F90 and negative integer  P. Brunel
-  !  1.3    01/12/02  New F90 code with structures (P Brunel A Smith)
-  !  1.4    10/01/03  Use verbosity level (P Brunel)
-  !                   and change varaibles in order to use the
-  !                   module rttov_global
-  !  1.5    07/12/07  add argument to errorhandling P.B.
-  !  1.6    28/04/08  Explicitly added logical "print_checkinput_warnings"
-  !                   (Yves J. Rochon)
+  !  1.0     01/04/11  Created, based on routine rttov_errorreport. (J Hocking)
   !
   ! Code Description:
-  !   FORTRAN 90, following AAPP standards
+  !   FORTRAN 90
   !
   ! Declarations
   !
-  ! Global variables:
   ! Modules used:
-  !
 
-
-
-
-  Use parkind1, Only : jpim
+  USE parkind1, ONLY : jpim
 
 !INTF_OFF
-Use rttov_const, Only : &
-    ErrorStatus_text,&
-    NerrorStatus
-Use rttov_global, Only : &
-    verbose_message,&
-    err_init,&
-    error_unit
+  USE rttov_const, ONLY :  &
+      errorstatus_success
+      
+  USE rttov_global, ONLY : &
+      err_init,            &
+      error_unit
+      
 !INTF_ON
 
+  IMPLICIT NONE
 
-  Implicit None
-
-
-  !
   ! Subroutine arguments
-  !   Scalar arguments with intent(in):
-  Integer(Kind=jpim) , Intent (in) ::      ErrStatus     ! +ve => fatal error, -ve => warning
-  Character (len=*) , Intent (in) :: ErrMessage    ! ..to output
-  Character (len=*) , Intent (in) :: NameOfRoutine ! ..calling this one
-
+  
+  INTEGER(KIND=jpim),           INTENT(IN) :: error_status    ! Success or fatal
+  CHARACTER(LEN=*),             INTENT(IN) :: error_message   ! Message to output
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: name_of_routine ! Routine calling this one
+  
 !INTF_END
 
 #include "rttov_errorhandling.intfb.h"
 
-
-  ! local
-  Character (len=8) :: date
-  Character (len=10):: time
+  ! local variables
+  CHARACTER(LEN=8)   :: date
+  CHARACTER(LEN=10)  :: time
+  CHARACTER(LEN=21)  :: datetime
+  
   !- End of header --------------------------------------------------------
 
-  Call DATE_AND_Time(date, time)
+  CALL DATE_AND_TIME(date, time)
 
+  WRITE(datetime,"(1X,a4,2('/',a2),2x,2(a2,':'),a2)")   &
+              & date(1:4), date(5:6), date(7:8),        &
+              & time(1:2), time(3:4), time(5:6)
+  
   ! If globlal variables not defined then use default values
-  if( .not. err_init ) then
-     call rttov_errorhandling ( -1_jpim , -1_jpim)
-  endif
+  IF( .NOT. err_init ) CALL rttov_errorhandling(-1_jpim)
 
+  IF ( error_status == errorstatus_success ) THEN
 
-  If ( ErrStatus >= 0 .And. ErrStatus <=nerrorstatus ) Then
-     ! Display message only if allowed by verbose_message flag
-     if( verbose_message (ErrStatus) ) then
-        Write(Error_Unit,"(1X,a4,'/',a2,'/',a2,2x,2(a2,':'),a2,2x,a,a,a)") &
-                & date(1:4), date(5:6), date(7:8), &
-                & time(1:2), time(3:4), time(5:6), &
-                & ErrorStatus_text(errstatus),&
-                & " in module ",Trim(NameOfRoutine)
-        Write(Error_Unit,"(5X,A)") Trim(ErrMessage)
-     Endif
-  Else
-     ! This error level is different from predefined
-     ! Output it anyway
-     Write(Error_Unit,"(1X,a4,'/',a2,'/',a2,2x,2(a2,':'),a2,2x,i6,a,a)") &
-             & date(1:4), date(5:6), date(7:8), &
-             & time(1:2), time(3:4), time(5:6), &
-             & errstatus                      ,&
-             & " in module ",Trim(NameOfRoutine)
-     Write(Error_Unit,"(5X,A)") Trim(ErrMessage)
-  Endif
+    ! Standard warning or informational message
+    IF (PRESENT(name_of_routine)) THEN
+      WRITE(error_unit,"(3a)") TRIM(datetime), "  ", TRIM(name_of_routine)
+      WRITE(error_unit,"(5X,A)") TRIM(error_message)
+    ELSE
+      WRITE(error_unit,"(3a)") TRIM(datetime), "  ", TRIM(error_message)
+    END IF
+    
+  ELSE
+    
+    ! fatal error message
+    IF (PRESENT(name_of_routine)) THEN
+      WRITE(error_unit,"(3a)") TRIM(datetime), "  fatal error in module ",TRIM(name_of_routine)
+    ELSE
+      WRITE(error_unit,"(2a)") TRIM(datetime), "  fatal error"
+    END IF
+    WRITE(error_unit,"(5X,A)") TRIM(error_message)
+    
+  END IF
 
-End Subroutine rttov_ErrorReport
+End Subroutine rttov_errorreport

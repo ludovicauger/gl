@@ -105,6 +105,7 @@ TYPE channel_sensor_lut
   INTEGER(KIND=jpim)  :: satid 
   INTEGER(KIND=jpim)  :: sensor
   INTEGER(KIND=jpim)  :: chan
+  REAL(KIND=jprb)     :: default_scale
   REAL(KIND=jprb), DIMENSION(:), POINTER :: scale_land
   REAL(KIND=jprb), DIMENSION(:), POINTER :: scale_sea
 END TYPE channel_sensor_lut
@@ -121,10 +122,11 @@ REAL(KIND=jprb)     :: min_scale = 1.3_jprb ! Minimum scaling to be used
 REAL(KIND=jprb)     :: max_scale = 3.0_jprb ! Maximum scaling to be used
 REAL(KIND=jprb)     :: default_scale = 1.5_jprb ! Used if nothing specified
 REAL(KIND=jprb)     :: lat_halo = 5.0_jprb  ! Perform linear transition between
+CHARACTER(LEN=25)   :: char1
                                        ! scaling models over +-lat_halo
 
 NAMELIST /input/ cesfile, clsmfile, ccalfile, coutput, req, &
- &               min_scale, max_scale, default_scale, lat_halo
+ &               min_scale, max_scale, lat_halo
 
 !===============================================================
 
@@ -147,6 +149,7 @@ req(:)%laerosol   = .False.
 DO iinst = 1, maxinst
   req(iinst)%channel    = -9
   req(iinst)%outchannel = -9
+  req(iinst)%default_scale = default_scale
 END DO
 coutput      = "ses.grb"
 clsmfile     = "none"
@@ -158,7 +161,6 @@ CLOSE(lun)
 
 min_scale = min_scale/general_scale
 max_scale = max_scale/general_scale
-default_scale = default_scale/general_scale
 
 ! ninst is the highest index with a valid Satid/sensor request
 ! Also check whether any output channel is given
@@ -199,6 +201,7 @@ DO iinst = 1, ninst
       cslut(req(iinst)%outchannel(jchan))%satid  = req(iinst)%satid
       cslut(req(iinst)%outchannel(jchan))%sensor = req(iinst)%sensor
       cslut(req(iinst)%outchannel(jchan))%chan   = req(iinst)%channel(jchan)
+      cslut(req(iinst)%outchannel(jchan))%default_scale = req(iinst)%default_scale(jchan)/general_scale
     ENDIF
   END DO
 END DO
@@ -219,20 +222,28 @@ ENDIF
 ichan = -1; isensor = -1; ilsm = -1; iscale = -1
 ilat_south = -1; ilat_north = -1
 DO i = 1, stats%ncol
-  SELECT CASE(stats%col_names(i))
-    CASE ('chan')
+  char1=stats%col_names(i)
+! SELECT CASE(stats%col_names(i))
+!   CASE ('chan')
+IF(char1(1:4)=='chan')THEN
       ichan = i
-    CASE ('sensor','sensor@hdr')
+!   CASE ('sensor','sensor@hdr')
+ELSEIF(char1(1:6)=='sensor')THEN
       isensor = i
-    CASE ('lsm')
+!   CASE ('lsm')
+ELSEIF(char1(1:3)=='lsm')THEN
       ilsm = i
-    CASE ('lat_south')
+!   CASE ('lat_south')
+ELSEIF(char1(1:9)=='lat_south')THEN
       ilat_south = i
-    CASE ('lat_north')
+!   CASE ('lat_north')
+ELSEIF(char1(1:9)=='lat_north')THEN
       ilat_north = i
-    CASE ('scale')
+!   CASE ('scale')
+ELSEIF(char1(1:5)=='scale')THEN
       iscale = i
-  END SELECT
+! END SELECT
+ENDIF
 END DO
 IF(stats%ncol > 0 .AND. ANY((/ichan,isensor,iscale/) == -1))THEN
   PRINT*, 'Required column not provided in '//TRIM(ccalfile)
@@ -363,10 +374,10 @@ DO jchan = 1, maxoutchan
   ENDIF
   ! Default scale for anything that hasn't been filled
   WHERE( cslut(jchan)%scale_land == missing_scale)
-    cslut(jchan)%scale_land = default_scale
+    cslut(jchan)%scale_land = cslut(jchan)%default_scale
   ENDWHERE
   WHERE( cslut(jchan)%scale_sea == missing_scale)
-    cslut(jchan)%scale_sea = default_scale
+    cslut(jchan)%scale_sea = cslut(jchan)%default_scale
   ENDWHERE
   ! General inflation
   cslut(jchan)%scale_land = cslut(jchan)%scale_land * general_scale
@@ -472,6 +483,8 @@ DO WHILE (iret /= GRIB_END_OF_FILE)
 
 ! Write out what is being used
   DO jlat = 1, nlat
+write(0,*)ilsm,outchannel, cslut(outchannel)%sensor, cslut(outchannel)%chan, &
+       &   lat_south(jlat), lat_north(jlat), cslut(outchannel)%scale_sea(jlat)
     IF(ilsm > 0)THEN
       WRITE(*,'(I12,1x,I6,1x,I7,1x,2(f9.2,1x),2(f6.3,1x))') &
        &   outchannel, cslut(outchannel)%sensor, cslut(outchannel)%chan, &

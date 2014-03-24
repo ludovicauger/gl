@@ -49,9 +49,6 @@ SUBROUTINE rttov_alloc_transmission( &
 ! Imported Type Definitions:
   USE rttov_types, ONLY : transmission_Type
   USE parkind1, ONLY : jpim, jplm
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
@@ -62,6 +59,7 @@ SUBROUTINE rttov_alloc_transmission( &
   INTEGER(KIND=jpim)     , INTENT(IN)              :: asw         ! 1=allocate, 0=deallocate
   LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_transmission.intfb.h"
 ! Local Arrays and Scalars:
   INTEGER(KIND=jpim) :: nlevels
@@ -76,14 +74,34 @@ SUBROUTINE rttov_alloc_transmission( &
     THROWM( ERR .NE. 0 , "allocation of transmission%tau_levels")
     ALLOCATE (transmission%tau_total(nchannels), STAT = ERR)
     THROWM( ERR .NE. 0 , "allocation of transmission%tau_total")
+    ALLOCATE (transmission%tausun_levels_path2(nlevels, nchannels), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of transmission%tausun_levels_path2")
+    ALLOCATE (transmission%tausun_total_path2(nchannels), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of transmission%tausun_total_path2")
+    ALLOCATE (transmission%tausun_levels_path1(nlevels, nchannels), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of transmission%tausun_levels_path1")
+    ALLOCATE (transmission%tausun_total_path1(nchannels), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of transmission%tausun_total_path1")
   ENDIF
   IF (asw .EQ. 0) THEN
     DEALLOCATE (transmission%tau_levels, STAT = ERR)
     THROWM( ERR .NE. 0 , "deallocation of transmission%tau_levels")
     DEALLOCATE (transmission%tau_total, STAT = ERR)
     THROWM( ERR .NE. 0 , "deallocation of transmission%tau_total")
+    DEALLOCATE (transmission%tausun_levels_path2, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of transmission%tausun_levels_path2")
+    DEALLOCATE (transmission%tausun_total_path2, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of transmission%tausun_total_path2")
+    DEALLOCATE (transmission%tausun_levels_path1, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of transmission%tausun_levels_path1")
+    DEALLOCATE (transmission%tausun_total_path1, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of transmission%tausun_total_path1")
     NULLIFY (transmission%tau_levels)
     NULLIFY (transmission%tau_total)
+    NULLIFY (transmission%tausun_levels_path2)
+    NULLIFY (transmission%tausun_total_path2)
+    NULLIFY (transmission%tausun_levels_path1)
+    NULLIFY (transmission%tausun_total_path1)
   ENDIF
   IF (init1 .AND. (asw .EQ. 1)) THEN
     CALL rttov_init_transmission(transmission)

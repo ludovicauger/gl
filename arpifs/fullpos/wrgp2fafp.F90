@@ -9,16 +9,20 @@ SUBROUTINE WRGP2FAFP (PGPBUFL, YDFLDSC, KDATEF,                    &
 !      Philippe Marguinaud *METEO FRANCE*
 !      Original : 11-09-2012
 
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-------------------------------------------------------------------------------
+
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE YOMTAG, ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 USE YOMFPG, ONLY : NFPRGPLX, NFPRGPL
-USE YOMCT0, ONLY : NPROC
 USE YOMFPC, ONLY : NFPDOM, NFPGRIB, LFPBOYD, CFPDOM
 USE YOMFPOP, ONLY : CFPCA
-USE YOMMP0, ONLY : MYPROC, NSTROUT
+USE YOMMP0, ONLY : MYPROC, NSTROUT, NPROC
 USE YOMIO_SERV, ONLY : IO_SERV_C001
 
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRF,          &

@@ -54,19 +54,19 @@ SUBROUTINE SUJB (YDJBS, YDCVA_DATA)
 !       01-Jun-2010  L. Berre      : add LREDNMCQ, REDNMC_Q
 !       14-Mai-2011  T. Montmerle  : Oopsization
 !       13-May-2011  H.Varella     : Key LJBWFDMEM included
-!	04-Jan-2012  H.Varella     : Option LJBWHYB for an hybrid Jb term
+!	      04-Jan-2012  H.Varella     : Option LJBWHYB for an hybrid Jb term
 !       14-Jan-2013  A. Inness     : Introduce CHEM fields
-!     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED + norm compliance
-!     M.Fisher 15-Feb-2013 Structures
+!       M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED + norm compliance
+!       M.Fisher 15-Feb-2013 Structures
+!       T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USe YOMDIMF  , ONLY : NUNDEFLD
-USE YOMCT0   , ONLY : NCONF, NCNTVAR, LGUESS, LBACKG, LELAM, LECMWF
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMCT0   , ONLY : NCONF, NCNTVAR, LGUESS, LBACKG, LELAM, LECMWF, NUNDEFLD
 USE YOMVAR   , ONLY : LINITCV
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
@@ -95,6 +95,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -386,6 +388,7 @@ DO ICHEM = 1,NCHEM
     ! The next two lines replace the CHEM names with the GRG names that are used in the JB files
     IF(YCHEM(ICHEM)%CNAME =='CH2O') YDJBS%CONFIG2%C_COR_STRINGS(IGRIB) ='For'
     IF(YCHEM(ICHEM)%CNAME =='O3') YDJBS%CONFIG2%C_COR_STRINGS(IGRIB) ='GO3'
+    IF(YCHEM(ICHEM)%CNAME =='NO2') YDJBS%CONFIG2%C_COR_STRINGS(IGRIB) ='NOX'
     IF(YCHEM(ICHEM)%IGRBCODE == NGRBNOXLOG) THEN
       WRITE(NULOUT,*)'SUJB: CHEM LOG control variable : ', &
        & TRIM(YDJBS%CONFIG2%C_COR_STRINGS(IGRIB)), &
@@ -507,6 +510,9 @@ DO JFIELD=1,YDJBS%CONFIG%N_SPJB_VARS
 
   YDJBS%SPJB_VARS_INFO(JFIELD)%IGRIBCODE     = &
                                & YDJBS%CONFIG2%M_GRIBCODES(JFIELD)
+!antje fudge for NOx JB
+  IF(YDJBS%CONFIG2%M_GRIBCODES(JFIELD) == 210129) YDJBS%SPJB_VARS_INFO(JFIELD)%IGRIBCODE = 210121
+!antje end fudge for NOx JB
   YDJBS%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE = &
                                & YDJBS%CONFIG2%M_GRIBCODES_FCE(JFIELD)
   YDJBS%SPJB_VARS_INFO(JFIELD)%COR_STRING    = &
@@ -768,6 +774,7 @@ IF (LHOOK) CALL DR_HOOK('SUJB',1,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
 
+END ASSOCIATE
 CONTAINS
 
 !      -----------------------------------------------------------------
@@ -784,12 +791,15 @@ CONTAINS
 
 #include "posnam.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMJG',0,ZHOOK_HANDLE)
 
     CALL POSNAM(KLUN,'NAMJG')
     READ(KLUN,NAMJG)
 
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMJG',1,ZHOOK_HANDLE)
+END ASSOCIATE
   END SUBROUTINE READ_NAMJG
 
 !      -----------------------------------------------------------------
@@ -806,12 +816,15 @@ CONTAINS
 
 #include "posnam.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMWAVELETJB',0,ZHOOK_HANDLE)
 
     CALL POSNAM(KLUN,'NAMWAVELETJB')
     READ(KLUN,NAMWAVELETJB)
 
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMWAVELETJB',1,ZHOOK_HANDLE)
+END ASSOCIATE
   END SUBROUTINE READ_NAMWAVELETJB
 
 !      -----------------------------------------------------------------
@@ -828,12 +841,15 @@ CONTAINS
 
 #include "posnam.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMJBCODES',0,ZHOOK_HANDLE)
 
     CALL POSNAM(KLUN,'NAMJBCODES')
     READ(KLUN,NAMJBCODES)
 
     IF (LHOOK) CALL DR_HOOK('SUJB:READ_NAMJBCODES',1,ZHOOK_HANDLE)
+END ASSOCIATE
   END SUBROUTINE READ_NAMJBCODES
 
 !      -----------------------------------------------------------------
@@ -850,11 +866,14 @@ CONTAINS
 
 #include "posnam.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
     IF (LHOOK) CALL DR_HOOK('SUJB:WRITE_NAMJG',0,ZHOOK_HANDLE)
 
     WRITE(KLUN,NAMJG)
 
     IF (LHOOK) CALL DR_HOOK('SUJB:WRITE_NAMJG',1,ZHOOK_HANDLE)
+END ASSOCIATE
   END SUBROUTINE WRITE_NAMJG
 
 !      -----------------------------------------------------------------

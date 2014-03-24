@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE GP_MODEL_TL(CDCONF)
+SUBROUTINE GP_MODEL_TL(CDCONF,PTRAJEC)
 
 ! GP_MODEL_TL - Model (Tangent Linear)
 
@@ -56,6 +56,8 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   19-Mar_2012 F. Vana    : bug fix for LSPRT
 !   13-Jun-2012 A. Geer    : Trajectory ambiguity means some GFL5 are filled by callpartl
 !   10-Aug-2012 P. Lopez   : Added rain gauge assimilation
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   F. Vana  28-Nov-2013   : Redesigned trajectory handling
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -63,11 +65,13 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEPHY   , ONLY : LEPHYS, LEGBRAD, NPRACCL, LERAINGG
 USE YOMCT0   , ONLY : LR2D, LSLAG, LELAM
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS    
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB15, NFLDSLB2
-USE YOMGC    , ONLY : YRGSGEOM, YROROG
-USE YOMGEM   , ONLY : YRCSGEOM, NGPTOT, NGPTOT_CAP  
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCSGEOM, ONLY : YRCSGEOM
+USE YOMGSGEOM, ONLY : YRGSGEOM
+USE YOMOROG  , ONLY : YROROG
 USE YOMGFL   , ONLY : GFL, GFLT1
 USE YOMGFL5  , ONLY : GFL5
 USE YOMGMV   , ONLY : GMV, GMVS, GMVT1, GMVT1S, YT0, YT1, YT9
@@ -81,14 +85,16 @@ USE YOMGBRAD , ONLY : LEGBRAD_ACTIVE
 USE YOMRAINGG, ONLY : LERAINGG_ACTIVE, NACCLX
 USE YOMCT3   , ONLY : NSTEP
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMDYNDIFF,ONLY : LGRADSP
+USE YOMDYNA   ,ONLY : LGRADSP
 USE EINT_MOD , ONLY : YRSL
+USE YOMTRAJ  , ONLY : TRAJ_TYPE
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+TYPE(TRAJ_TYPE)   ,INTENT(INOUT) :: PTRAJEC
 
 !    -------------------------------------------------------------------
 
@@ -125,6 +131,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NGPTOT_CAP=>YRGEM%NGPTOT_CAP, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
@@ -228,7 +237,7 @@ IF(.NOT.LR2D) THEN
    & CDCONF(4:4),IGPCOMP,YRGSGEOM,YRCSGEOM,YROROG,YRSL,&
    & GMV,GMVS,GFL, &
    & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1, &
-   & ZSLBUF15,GMV5,GMV5S,GFL5)
+   & ZSLBUF15,GMV5,GMV5S,GFL5,PTRAJEC)
 
   IF(CDCONF(6:6) == 'V' .AND. (.NOT.LOBSTL)) THEN
     DO JBL=1,NGPBLKS
@@ -275,7 +284,7 @@ ELSE
      & GMV5(:,:,YT5%MDIV,IBL),&
      & GMV5(:,:,YT5%MVOR,IBL),GMV5S(:,YT5%MSP,IBL),&
      & GMV5S(:,YT5%MSPL,IBL),&
-     & GMV5S(:,YT5%MSPM,IBL))  
+     & GMV5S(:,YT5%MSPM,IBL),PTRAJEC%SLAG(IBL))  
 
     ! move data from blocked form to latitude (NASLB1) form
     IF (LSLAG) THEN
@@ -341,7 +350,8 @@ IF(LEPHYS .AND. LETRAJP .AND. .NOT.LR2D)THEN
     & GPFORCEU(:,:,:,0),GPFORCEV(:,:,:,0),&
     & GPFORCET(:,:,:,0),GPFORCEQ(:,:,:,0),&  
     & ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF_TL,IGBRAD_BUF,&
-    & ZRAINGG_OBS_BUF,ZRAINGG_RR_BUF_TL,IRAINGG_BUF)
+    & ZRAINGG_OBS_BUF,ZRAINGG_RR_BUF_TL,IRAINGG_BUF,&
+    & PTRAJEC)
 
   ! Tag that surface fields have been updated
   YDUPD%L_OK=.TRUE.
@@ -392,4 +402,5 @@ DEALLOCATE( ZRAINGG_OBS_BUF, ZRAINGG_RR_BUF_TL, IRAINGG_BUF )
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GP_MODEL_TL

@@ -72,7 +72,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 ! arp/ifs dependencies to be solved later.
-USE YOMDIM   , ONLY : NSTENCILWIDE
+USE YOMDIM   , ONLY : YRDIM
 USE YOMMP0   , ONLY : LSLDEBUG
 USE EINT_MOD , ONLY : SL_STRUCT
 
@@ -86,7 +86,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT) :: KMASK2(YDSL%NASLB1+NSTENCILWIDE*2)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT) :: KMASK2(YDSL%NASLB1+YRDIM%NSTENCILWIDE*2)
 
 !     ------------------------------------------------------------------
 
@@ -104,6 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
 IF (LHOOK) CALL DR_HOOK('SLEXTPOL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -356,4 +357,5 @@ IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOL')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SLEXTPOL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SLEXTPOL

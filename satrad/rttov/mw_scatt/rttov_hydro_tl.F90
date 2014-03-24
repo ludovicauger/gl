@@ -53,7 +53,7 @@ Subroutine rttov_hydro_tl (&
 
   Use parkind1, Only : jpim, jplm, jprb
 
-!INTF_OFF   
+!INTF_OFF
   Use rttov_const, Only:      &
        & rgp,                 &
        & rm,                  &
@@ -86,7 +86,6 @@ Subroutine rttov_hydro_tl (&
   Real    (Kind=jprb) :: hydro_weights(nlevels), hydro_column    ! Total hydrometeor amounts [g m^-2]
   Real    (Kind=jprb) :: hydro_weights_tl(nlevels), hydro_column_tl  
 
-  Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_hydro_tl '
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE

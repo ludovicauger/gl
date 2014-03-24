@@ -43,14 +43,6 @@ SUBROUTINE SUDYN(KULOUT)
 
 ! Modifications
 ! -------------
-!   J. Masek : 25-05-2002: (NPDVAR, NVDVAR) other than (0, 0) enabled
-!   K. YESSAD: 02-03-12 Thin layer hyp relaxation for L2TLFF=T.
-!   J. Vivoda:    03-2002: PC schemes for NH dynamics
-!   P. Smolikova 02-09-30: variable d4 in NH (NVDVAR=4)
-!   J. Masek : 12-10-2002: PC bugfix, SUPONG moved to ALADIN version
-!                          of CNT3 (sponge disabled for ARPEGE)
-!   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!    semi-lag advection of vertical divergence in the NH model.
 !   R. El Khatib : 03-01-14 Remove fullpos aspects (see pos.F90)
 !   R. El Khatib : 03-04-17 Use MAXVAL
 !   F. Vana      : 03-08-25 setup of YOMSLD
@@ -120,22 +112,27 @@ SUBROUTINE SUDYN(KULOUT)
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   K. Yessad (Jul 2012): calls to SUSTA and SUSTADLR moved in SU0YOMB.
 !   F. Vana    15-March-2013: Revisited diffusion setup for LECMWF=T
+!   K. Yessad (July 2013): Allocation of FTHSOR moved in SUSC2B.
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
+!   K. Yessad (Oct 2013): use LSETTLSV instead of LSETTLST for vertical SL displacement.
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMARPHY , ONLY : LMPA
 USE YOMARG   , ONLY : UTSTEP
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : NSTTYP   ,RSTRET   ,NGPTOT   ,RNLGINC
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_NESC ,&
- & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP,LECMWF
+ & LPC_NESCT,LPC_NESCV,LPC_FULL ,N2DINI   ,LPC_CHEAP,LECMWF
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC,LGWADV   ,LSLHD_W  ,&
  & LSLHD_SVD,LNH_PDVD ,LRWSDLW  ,LRWSDLR  ,&
  & SLHDKMIN ,SLHDKMAX ,LSLHDQUAD,LSLHD_OLD,SLHDEPSH ,L3DTURB, &
@@ -158,7 +155,7 @@ USE YOMDYN   , ONLY : SIVP     ,SITRUB   ,SIPRUB   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
  & SLHDB    ,SLHDD0   ,SLHDDIV  ,SLHDRATDDIV        ,SLHDHOR  ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS1 ,SLEVDHS2 ,&
- & RDAMPDIVS,RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,NITERHELM,LSETTLST ,&
+ & RDAMPDIVS,RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,NITERHELM,LSETTLST ,LSETTLSV,&
  & NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
  & LSLINLC2 ,LSLINL   ,NSPLTHOI ,NSLDIMK  ,LSVTSM   ,RPRES_SVTSM,&
  & RBT      ,RBTS2    ,&
@@ -166,8 +163,6 @@ USE YOMDYN   , ONLY : SIVP     ,SITRUB   ,SIPRUB   ,&
 USE YOMDYNDIFF, ONLY : LGPSTRESS, RCLSTRESS, RCLPOLE, LHDIFFM, NDIFFACT
 USE YOMCST   , ONLY : RD
 USE YOMJBSIBI_MOD, ONLY : SIBI
-USE YOMPPC   , ONLY : LMOVPH
-USE YOMWM    , ONLY : FTHSOR
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSI
 USE YOMINI   , ONLY : LDFI
@@ -177,7 +172,6 @@ USE TRAJECTORY_MOD, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01
  & NSMAX_BACKGR02, NSMAX_BACKGR03
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
-USE YOMGC    , ONLY : SLHDP    ,YRGSGEOM_NB
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH   ,LRSLDDH
 USE TESTVAR_MIX, ONLY : SETUP_TESTVAR
@@ -228,6 +222,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, &
+ & NSTTYP=>YRGEM%NSTTYP, SLHDP=>YRGEM%SLHDP, RNLGINC=>YRGEM%RNLGINC, &
+ & NGPTOT=>YRGEM%NGPTOT, RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('SUDYN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -487,7 +485,7 @@ ENDIF
 !*       1.07  Dynamical quantities:
 !         - SI scheme: BETADT,REFGEO,SIPR,SITR,SITRA,NITERHELM
 !         - Coriolis term: LADVF,LIMPF
-!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLS,NITMP,
+!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLSV,LSETTLS,NITMP,
 !           RCMSLP0,LSVTSM
 !         - Uncentering: XIDT,VESL
 !         - Discretisation of eqns in SL scheme: N[X]LAG
@@ -504,6 +502,7 @@ IF (LECMWF) THEN
     RW2TLFF=0.0_JPRB
     LIMPF=.TRUE.
     LSETTLST=LTWOTL
+    LSETTLSV=LTWOTL
     LSETTLS=LTWOTL
     NITMP=2
   ELSE
@@ -511,6 +510,7 @@ IF (LECMWF) THEN
     LELTRA=.FALSE.
     RW2TLFF=1.0_JPRB
     LSETTLST=LTWOTL
+    LSETTLSV=LTWOTL
     LSETTLS=LTWOTL
     IF(LSLAG.AND.LTWOTL) THEN
       LIMPF=.TRUE.
@@ -519,7 +519,7 @@ IF (LECMWF) THEN
       LIMPF=.FALSE.
       LADVF=.TRUE.
     ENDIF
-    IF (LSETTLST.AND.(NCONF == 1.OR.NCONF == 302)) THEN
+    IF ((LSETTLST.OR.LSETTLSV).AND.(NCONF == 1.OR.NCONF == 302)) THEN
       NITMP=3
     ELSE
       NITMP=2
@@ -571,6 +571,7 @@ ELSE
     LADVF=.TRUE.
     RW2TLFF=1._JPRB
     LSETTLST=.TRUE.
+    LSETTLSV=.TRUE.
     LSETTLS=.TRUE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -584,6 +585,7 @@ ELSE
     LADVF=.TRUE.
     RW2TLFF=0._JPRB
     LSETTLST=.TRUE.
+    LSETTLSV=.TRUE. ! not used in 2D models
     LSETTLS=.TRUE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -598,6 +600,7 @@ ELSE
     LADVF=.FALSE.
     RW2TLFF=0._JPRB
     LSETTLST=.FALSE.
+    LSETTLSV=.FALSE.
     LSETTLS=.FALSE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -611,6 +614,7 @@ ELSE
     LADVF=.FALSE.
     RW2TLFF=0._JPRB
     LSETTLST=.FALSE.
+    LSETTLSV=.FALSE.
     LSETTLS=.FALSE.
     NITMP=0
     RCMSLP0=0._JPRB
@@ -717,14 +721,6 @@ ELSE
   VCAK=0._JPRB
   VCTR=0._JPRB
   LADVFW=.FALSE.
-ENDIF
-
-!*       1.13 Physical fields for animation.
-
-IF (LMOVPH) THEN
-  ALLOCATE(FTHSOR(NGPTOT))
-  WRITE(KULOUT,9990) 'FTHSOR   ',SIZE(FTHSOR   ),SHAPE(FTHSOR   )
-  FTHSOR=0._JPRB
 ENDIF
 
 !*       1.14  Initial values for safe vertical separation for updates
@@ -1055,7 +1051,7 @@ ENDIF
 
 !*       3.07  Advection, SL scheme, Coriolis term.
 !         - Coriolis term: LADVF,LIMPF
-!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLS,NITMP,
+!         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLST,LSETTLSV,LSETTLS,NITMP,
 !           RCMSLP0,LSVTSM
 !         - Discretisation of eqns in SL scheme: N[X]LAG
 !         - Option NSPLTHOI
@@ -1082,6 +1078,11 @@ IF (LR2D) THEN
   ! * Use LSETTLST=T when not coded?
   IF (LSETTLST.AND..NOT.LTWOTL) THEN
     WRITE(KULOUT,*) 'LSETTLST ONLY WORKS WITH LTWOTL'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  ! * Use LSETTLSV=T when not coded?
+  IF (LSETTLSV.AND..NOT.LTWOTL) THEN
+    WRITE(KULOUT,*) 'LSETTLSV ONLY WORKS WITH LTWOTL'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Use LSETTLS=T when not coded?
@@ -1171,10 +1172,21 @@ ELSE
     WRITE(KULOUT,*) 'LSETTLST ONLY WORKS WITH LTWOTL=T'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  ! * Use LSETTLSV=T when not coded?
+  IF (LSETTLSV.AND..NOT.LTWOTL) THEN
+    WRITE(KULOUT,*) 'LSETTLSV ONLY WORKS WITH LTWOTL=T'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
   ! * Use .NOT.(LPC_NESCT.OR.LSETTLST)=T (not coded any more)?
   IF (LSLAG.AND.LTWOTL.AND.(.NOT.(LPC_NESCT.OR.LSETTLST))) THEN
     ! * Use SL2TL scheme with LPC_NESCT=F and LSETTLST=F?
     WRITE(KULOUT,*) ' LPC_NESCT or LSETTLST must be T in the SL2TL.'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  ! * Use .NOT.(LPC_NESCV.OR.LSETTLSV)=T (not coded any more)?
+  IF (LSLAG.AND.LTWOTL.AND.(.NOT.(LPC_NESCV.OR.LSETTLSV))) THEN
+    ! * Use SL2TL scheme with LPC_NESCV=F and LSETTLSV=F?
+    WRITE(KULOUT,*) ' LPC_NESCV or LSETTLSV must be T in the SL2TL.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   ! * Use LSETTLS=T when not coded?
@@ -1292,14 +1304,13 @@ ENDIF
 
 !*       3.12  ICI (PC) schemes.
 
-! *  Use LPC_NESCT,LPC_NESC when not available?
-IF( (LPC_NESCT.OR.LPC_NESC).AND..NOT.LPC_FULL )THEN
-  WRITE(KULOUT,*) 'LPC_NESCT or LPC_NESC (nonetrapolating scheme)', &
-   & ' HAS MEANING ONLY WITH PC SCHEME LPC_FULL'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
+! *  Use LPC_NESCT,LPC_NESCV,LPC_NESC when not available?
 IF( LPC_NESCT.AND.LSETTLST )THEN
   WRITE(KULOUT,*) 'LPC_NESCT cannot be used with LSETTLST'
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+IF( LPC_NESCV.AND.LSETTLSV )THEN
+  WRITE(KULOUT,*) 'LPC_NESCV cannot be used with LSETTLSV'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 IF( LPC_NESC.AND.LSETTLS )THEN
@@ -1585,6 +1596,7 @@ WRITE(UNIT=KULOUT,FMT='('' XIDT  = '',E14.8)') XIDT
 WRITE(UNIT=KULOUT,FMT='('' RW2TLFF = '',E14.8)') RW2TLFF
 WRITE(UNIT=KULOUT,FMT='('' L2TLFF = '',L2)') L2TLFF
 WRITE(UNIT=KULOUT,FMT='('' LSETTLST = '',L2)') LSETTLST
+WRITE(UNIT=KULOUT,FMT='('' LSETTLSV = '',L2)') LSETTLSV
 WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
 WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' LSVTSM = '',L2)') LSVTSM
@@ -1777,4 +1789,5 @@ CALL SURAYFRIC
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUDYN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUDYN

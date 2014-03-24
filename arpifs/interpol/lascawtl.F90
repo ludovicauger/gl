@@ -149,13 +149,14 @@ SUBROUTINE LASCAWTL(YDSL,KPROMB,KST,KPROF,KFLEV,&
 !      K. Yessad (Aug 2009): use RIPI, RSLD
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Aug 2011): support higher order interpolation
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 
 USE EINT_MOD , ONLY : SL_STRUCT,JPDUP

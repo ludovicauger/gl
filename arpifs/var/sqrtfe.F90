@@ -33,15 +33,15 @@ subroutine sqrtfe
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
 USE YOMJG    , ONLY : JB_STRUCT
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: zfce(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
 INTEGER(KIND=JPIM) :: iendc, istc, jk, jkglo,jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -51,6 +51,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SQRTFE',0,ZHOOK_HANDLE)
 do jkglo=1,NGPTOT,NPROMA
   istc=1
@@ -65,4 +67,5 @@ do jkglo=1,NGPTOT,NPROMA
 enddo
 
 IF (LHOOK) CALL DR_HOOK('SQRTFE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 end subroutine sqrtfe

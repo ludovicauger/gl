@@ -733,6 +733,7 @@
 #define MDB_FLIGHT_PHASE_AT_CONV o_(it)%mdb_flight_phase_at_conv
 #define MDB_FLIGHT_DP_O_DT_AT_CONV o_(it)%mdb_flight_dp_o_dt_at_conv
 #define MDB_STATION_TYPE_AT_CONV o_(it)%mdb_station_type_at_conv
+#define MDB_COUNTRY_AT_CONV o_(it)%mdb_country_at_conv
 #define MLNK_HDR2CONV		   o_(it)%mlnk_hdr2conv             
 #define MLNK_CONV2CONV_BODY    o_(it)%mlnk_conv2conv_body
 

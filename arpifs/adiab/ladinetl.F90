@@ -105,20 +105,19 @@ SUBROUTINE LADINETL(KSTART,KPROF,YDSL,KPROMA,KFLDN,KFLDX,&
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TCSGLEG
 !   G. Mozdzynski (May 2012): further cleaning
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,LADVF    ,LQMHW    ,&
- & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
+USE YOMDYN   , ONLY : NVLAG, NWLAG, NITMP, LADVF, LQMHW, LQMHP, LSETTLST, L2TLFF, LELTRA  
+USE YOMCST   , ONLY : RPI, ROMEGA, RA
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : TCSGEOM  ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,R4JP     ,RC2P1    ,RC2M1
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
+USE YOMRIP   , ONLY : RDTSA, RDTS62, RDTS22, RTDT
 USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
@@ -222,6 +221,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, R4JP=>YRGEM%R4JP, &
+ & RC2M1=>YRGEM%RC2M1, NSTTYP=>YRGEM%NSTTYP, RC2P1=>YRGEM%RC2P1, &
+ & RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('LADINETL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -421,4 +423,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LADINETL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LADINETL

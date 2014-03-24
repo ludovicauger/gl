@@ -55,12 +55,12 @@ SUBROUTINE FPPS(KPROMA,KST,KND,KFLEV,KOPLEV,PIN_GEOPH,POUT_GEOP,PT,&
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Aug 2008): move calls to GP.. routines in the caller.
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMSTA   , ONLY : RDTDZ1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -108,7 +108,7 @@ IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF SURFACE PRESSURE
 !              -------------------------------
 
-ZDTDPHI=RDTDZ1/RG
+ZDTDPHI=YRSTA%RDTDZ1/RG
 ZSURF_PRES(KST:KND)=PRESH(KST:KND,KFLEV)
 ZIN_OROG(KST:KND)=PIN_GEOPH(KST:KND,KFLEV)
 

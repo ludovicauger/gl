@@ -160,13 +160,14 @@ SUBROUTINE LAINOR2TL(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 

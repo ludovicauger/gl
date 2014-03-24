@@ -55,7 +55,6 @@ program odb2_to_odb1_era
 
   if (nodb2==0) then
      write(6,*)'Usage: odb2_to_odb1_era -i odb2file [-l dbname -r @mytableroot -s npools -o iseqno_offset -w column@table=my_value ]'
-     return
   endif
 
   write(6,*)       "Welcome to odb2_to_odb1_era:"

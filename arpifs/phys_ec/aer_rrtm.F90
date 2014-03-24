@@ -178,12 +178,12 @@ DO JWAVL=1,16
           ZALF(JAER)=ALFL_BC(JWAVL)
           ZOMG(JAER)=OMGL_BC(JWAVL)
           ZASY(JAER)=ASYL_BC(JWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN
           ZALF(JAER)=ALFL_SU(IIRH,JWAVL)
           ZOMG(JAER)=OMGL_SU(IIRH,JWAVL)
           ZASY(JAER)=ASYL_SU(IIRH,JWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
-          IF (ITYP == 5 .AND. IBIN == 2) THEN
+          IF (IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZASY(JAER)=0._JPRB
@@ -207,6 +207,10 @@ DO JWAVL=1,16
             ZOMG(JAER)=OMGL_DD(3,JWAVL)
             ZASY(JAER)=ASYL_DD(3,JWAVL)
           ENDIF
+        ELSEIF (ITYP == 8) THEN
+          ZALF(JAER)=0._JPRB
+          ZOMG(JAER)=0._JPRB
+          ZASY(JAER)=0._JPRB
         ENDIF
 
 !- ZAERTAUL (ND = g m-2 * m2 g-1)
@@ -272,12 +276,12 @@ DO JWAVL=1,14
           ZALF(JAER)=ALFS_BC(JWAVL)
           ZOMG(JAER)=OMGS_BC(JWAVL)
           ZASY(JAER)=ASYS_BC(JWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN
           ZALF(JAER)=ALFS_SU(IIRH,JWAVL)
           ZOMG(JAER)=OMGS_SU(IIRH,JWAVL)
           ZASY(JAER)=ASYS_SU(IIRH,JWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
-          IF (ITYP == 5 .AND. IBIN == 2) THEN
+          IF (IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZASY(JAER)=0._JPRB
@@ -301,6 +305,10 @@ DO JWAVL=1,14
             ZOMG(JAER)=OMGS_DD(3,JWAVL)
             ZASY(JAER)=ASYS_DD(3,JWAVL)
           ENDIF
+        ELSEIF (ITYP == 8) THEN
+          ZALF(JAER)=0._JPRB
+          ZOMG(JAER)=0._JPRB
+          ZASY(JAER)=0._JPRB
         ENDIF
 
 !- ZAERTAUS (ND = g m-2 * m2 g-1)

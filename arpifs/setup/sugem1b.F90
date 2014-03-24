@@ -11,7 +11,7 @@ SUBROUTINE SUGEM1B
 !         * part 1: R4JP,RC2P1,RC2M1,RCOR0,RCOR1
 !         * part 2: NLOEN,NMEN,NMENTC
 !         * part 3: NSTAGP,NTSTAGP
-!         * Part 4: TEQK,TEQC,TEQK.
+!         * Part 4: RDELXN.
 
 !**   Interface.
 !     ----------
@@ -51,19 +51,18 @@ SUBROUTINE SUGEM1B
 !      K. Yessad (jul 2011): move YRGSGEOM and YRCSGEOM calculations in SUGEM2.
 !      K. Yessad (jul 2011): reorder calculations for better consistency LAM/global model.
 !      K. Yessad (dec 2011): ensure consistency with LAM model (comments); rm useless RCOR2.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA
-USE YOMDIM   , ONLY : NDGLG, NDGLL, NDGSAL, NDGENL, NTCMAX, NDLON
-USE YOMGEM   , ONLY : NLOEN, NLOENG, NMEN, NMENTC, NMENG, NSTAGP, RMUCEN, &
- & RSTRET, R4JP, RC2P1, RC2M1, RCOR0, RCOR1, REFLCAPE, REFLKUO, &
- & REFLRHC, TEQC, TEQK, TEQH
-USE YOMCT0   , ONLY : NPRINTLEV, LOUTPUT, LALLOPR, LRETCFOU, LWRTCFOU   
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LRETCFOU, LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYSETW
-USE YOMMP    , ONLY : MY_REGION_EW, NPTRLS, NONL, NPTRFLOFF  
+USE YOMMP0   , ONLY : LOUTPUT, MYSETW, MY_REGION_EW
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +75,14 @@ REAL(KIND=JPRB) :: ZC, ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(R4JP=>YRGEM%R4JP, RDELXN=>YRGEM%RDELXN, NLOENG=>YRGEM%NLOENG, &
+ & RC2M1=>YRGEM%RC2M1, RMUCEN=>YRGEM%RMUCEN, &
+ & RC2P1=>YRGEM%RC2P1, RCOR1=>YRGEM%RCOR1, RCOR0=>YRGEM%RCOR0, &
+ & RSTRET=>YRGEM%RSTRET, NMENG=>YRGEM%NMENG, NMEN=>YRGEM%NMEN, &
+ & NMENTC=>YRGEM%NMENTC, NLOEN=>YRGEM%NLOEN, &
+ & NDGLG=>YRDIM%NDGLG, NTCMAX=>YRDIM%NTCMAX, NDGLL=>YRDIM%NDGLL, &
+ & NDGENL=>YRDIM%NDGENL, NDLON=>YRDIM%NDLON, NDGSAL=>YRDIM%NDGSAL, &
+ & NPTRFLOFF=>YRMP%NPTRFLOFF, NONL=>YRMP%NONL, NPTRLS=>YRMP%NPTRLS)
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -166,43 +173,35 @@ IENDLAT=NDGENL
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
-ALLOCATE(NSTAGP(ISTALAT:IENDLAT))
-IF(LLP)WRITE(IU,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
+ALLOCATE(YRGEM%NSTAGP(ISTALAT:IENDLAT))
+IF(LLP)WRITE(IU,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NSTAGP   ', &
+ & SIZE(YRGEM%NSTAGP ),SHAPE(YRGEM%NSTAGP )
 
 IROF=1
 DO JGL=ISTALAT,IENDLAT
   IF (NONL(NPTRFLOFF+JGL,MY_REGION_EW) > 0) THEN
-    NSTAGP(JGL)=IROF
+    YRGEM%NSTAGP(JGL)=IROF
     IROF=IROF+NONL(NPTRFLOFF+JGL,MY_REGION_EW)
   ELSE
-    NSTAGP(JGL)=0
+    YRGEM%NSTAGP(JGL)=0
   ENDIF
 ENDDO
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
-  WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')(NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
+  WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')(YRGEM%NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.     Compute TEQK,TEQC,TEQH
-!               ----------------------
+!*       4.     Compute RDELXN
+!               --------------
 
-! ky: LAM counterpart of these calculations is in part 4 of SUEGEM1B.
-!     In case of modification consistency must be checked between SUEGEM1B and SUGEM1B.
-
-!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for inhibating convection.
-TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
-TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
-TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
-
-WRITE(UNIT=NULOUT,FMT='(6(A,E16.7))')&
- & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
- & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
- & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH
+RDELXN=(2.0_JPRB*RPI*RA)/REAL(NDLON,JPRB)
+WRITE(UNIT=NULOUT,FMT='(A,E16.7)') ' RDELXN= ',RDELXN
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGEM1B

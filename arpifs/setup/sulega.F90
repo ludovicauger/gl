@@ -39,12 +39,13 @@ SUBROUTINE SULEGA
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDIM   , ONLY : NDGLG    ,NDGSUR
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RA
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
 
 !     ------------------------------------------------------------------
@@ -57,15 +58,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"  
 
 !     ------------------------------------------------------------------ 
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDGSUR=>YRDIM%NDGSUR)
 IF (LHOOK) CALL DR_HOOK('SULEGA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------ 
 
-!*       1.    Gaussian latitudes and weights 
+!*       1.    Allocate space (moved from SUALLO)
+!              ----------------------------------
+
+! ky: allocated if LELAM=T too to avoid problems but they should not be used under LELAM=T.
+!     RMU and RSQM2 appear in SLCSET dummy arg interface, but are used under SLCSET for LELAM=F only.
+!     RLATIG is used in SUGRIB for LELAM=T too.
+ALLOCATE(YRCSGLEG)
+ALLOCATE(YRCSGLEG%RW    (NDGLG))
+ALLOCATE(YRCSGLEG%RMU   (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%R1MU2 (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%R1MUI (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%R1MUA (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%RSQM2 (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%R1QM2 (NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%RACTHE(NDGSAG:NDGENG))
+ALLOCATE(YRCSGLEG%RLATIG(NDGSAG:NDGENG))
+
+!*       2.    Gaussian latitudes and weights 
 !              ------------------------------ 
 
 CALL TRANS_INQ(PMU=YRCSGLEG%RMU(1:),PGW=YRCSGLEG%RW)
 
-!*       2.    Computes related arrays
+!*       3.    Computes related arrays
 !              -----------------------
 
 DO JGL=1,NDGLG
@@ -78,7 +98,7 @@ DO JGL=1,NDGLG
   YRCSGLEG%RLATIG(JGL) = ASIN(YRCSGLEG%RMU(JGL))
 ENDDO
 
-!*       3.    Computes poles values.
+!*       4.    Computes poles values.
 !              ---------------------
 
 IF(NDGSUR >= 1)THEN
@@ -114,4 +134,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULEGA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SULEGA

@@ -58,12 +58,12 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
 !      P.Marguinaud:26-Apr-2012: Add extra argument KHDRS (IO server header size)
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NPROC
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
 
 !     -------------------------------------------------------------------------

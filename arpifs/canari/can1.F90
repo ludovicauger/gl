@@ -30,16 +30,18 @@ SUBROUTINE CAN1
 !                - chargement de l'ebauche
 !                - initialisations specifiques a CANARI
 !                - execution de l'analyse
+
 !  Modifications :
 !   P. Marguinaud : 11/12 Call CANAMI only when LOBS
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC    ,LOBS
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
+USE YOMMP0   , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS  ,NPROC
 USE YOMTAG   , ONLY : MTAGGLOBSI
 USE YOMDAG
 USE YOMCMA   , ONLY : LECFIO

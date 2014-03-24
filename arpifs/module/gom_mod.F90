@@ -46,13 +46,14 @@ module gom_mod
 ! --------------
 ! 10-Jun-2012  John Hague        Optimisation
 ! 08-Jan-2013  Antje Inness      Add chemistry fields (chem_assim)
+! T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!----------------------------------------------------------------------------
 
 use parkind1 , only : jpim, jprb
 use yomhook  , only : lhook, dr_hook
 use pardimo  , only : jpnotp
 use yomglobs , only : tglobs
-use yomct0   , only : nproc
-use yommp0   , only : nprcids, myproc
+use yommp0   , only : nprcids, myproc, nproc
 use yomlun   , only : nulout 
 use mpl_module,only : mpl_send, mpl_recv, mpl_wait, mpl_allreduce, &
  & jp_blocking_standard, jp_non_blocking_standard,mpl_comm_oml
@@ -1050,8 +1051,8 @@ do jroc = 1,nproc
   endif
 enddo
 
-!$OMP PARALLEL DO PRIVATE(jroc,irecv,icount,isize_buf,istart_glob,iend_glob,&
-!$OMP&  iobs_glob,iobs_pool,istart_buf,iend_buf,inprof,isize_post_obs)
+!!$OMP PARALLEL DO PRIVATE(jroc,irecv,icount,isize_buf,istart_glob,iend_glob,&
+!!$OMP&  iobs_glob,iobs_pool,istart_buf,iend_buf,inprof,isize_post_obs)
 do jroc = 1,nproc
   irecv = mod(-jroc-1+myproc+nproc,nproc)+1
   if(g%glob%nobsrecv(irecv,ktslot) > 0) then
@@ -1095,7 +1096,7 @@ do jroc = 1,nproc
 
   endif
 enddo
-!$OMP END PARALLEL DO
+!!$OMP END PARALLEL DO
 
 do jroc = 1,nproc
   isend = mod(myproc+jroc-1,nproc)+1

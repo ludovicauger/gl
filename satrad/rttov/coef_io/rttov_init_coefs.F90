@@ -48,23 +48,41 @@ SUBROUTINE rttov_init_coefs(  ERR, opts, coefs )
   TYPE(rttov_coefs         ), INTENT(INOUT)            :: coefs        ! coefficients
 !INTF_END
   REAL(KIND=jprb) :: ZHOOK_HANDLE
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_coef.intfb.h"
+#include "rttov_init_coef_optpar_ir.intfb.h"
 #include "rttov_init_coef_pccomp.intfb.h"
 ! Local Scalars:
 !- End of header --------------------------------------------------------
   TRY
 !
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 0_jpim, ZHOOK_HANDLE)
-  CALL rttov_init_coef(  ERR, coefs%coef )
-  THROW(err.ne.0)
 
-  IF( opts%addpc ) THEN
-    CALL rttov_init_coef_pccomp(   &
-            & ERR,                 &
-            & coefs%coef,          &
-            & coefs%coef_pccomp)
+  IF (.NOT. coefs%initialised) THEN
+
+    CALL rttov_init_coef(  ERR, coefs%coef )
     THROW(err.ne.0)
-  End If
+
+    IF( opts%rt_ir%addclouds ) THEN
+      CALL rttov_init_coef_optpar_ir(   &
+              & ERR,                 &
+              & coefs%coef,          &
+              & coefs%optp)
+      THROW(err.ne.0)
+    ENDIF
+
+    IF( opts%rt_ir%pc%addpc ) THEN
+      CALL rttov_init_coef_pccomp(   &
+              & ERR,                 &
+              & coefs%coef,          &
+              & coefs%coef_pccomp)
+      THROW(err.ne.0)
+    ENDIF
+
+    coefs%initialised = .TRUE.
+
+  ENDIF
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 1_jpim, ZHOOK_HANDLE)
   CATCH
   IF (LHOOK) CALL DR_HOOK('RTTOV_INIT_COEFS', 1_jpim, ZHOOK_HANDLE)

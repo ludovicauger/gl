@@ -1,12 +1,12 @@
 SUBROUTINE SUGRIDF(KFILE,PSPOR,LDSPOR,PBLH)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NGPBLKS
-USE YOMGEM   , ONLY : NGPTOT 
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
+USE YOMCT0   , ONLY : N3DINI, LARPEGEF, LCANARI
 USE SURFACE_FIELDS_MIX, ONLY : GPOPER, &
  & YSP_SBD, SP_SB, YSP_RRD, SP_RR, YSD_WSD, SD_WS, &
  & YSD_WWD, SD_WW, YSP_SGD, SP_SG, &
@@ -68,6 +68,7 @@ USE YOMDYNCORE, ONLY: LAQUA
 !      M.Hamrud      01-Jul-2006 Revised surface fields
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -75,7 +76,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(NGPTOT) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(YRGEM%NGPTOT) 
 
 !     ----------------------------------------------------------------------
 
@@ -97,6 +98,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_sstaqua.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('SUGRIDF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR FIELDS.
@@ -193,4 +196,5 @@ CALL GSTATS(26,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGRIDF

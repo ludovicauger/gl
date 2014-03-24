@@ -133,8 +133,8 @@ SUBROUTINE ACMTUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! 2011-04-14, J.F. GUEREMY AND J.M. PIRIOU.
 
 ! MODIFICATIONS.
-!     --------------
-
+! --------------
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
@@ -152,11 +152,10 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
    & FONT     ,REVGSL   ,TCA      ,TCW      ,LGMT     ,LGDDD    ,&
    & LGCRUC   ,LGPSMI   ,GCVENTRN ,GCVENTRX ,ALFX     ,TCTC     ,&
    & TVFC     ,GAMAP1   ,RKDN     ,VVN      ,VVX      ,FENTRT   ,&
-   & FQLIC    ,FNEBC    ,FEVAPC   ,ADOE, RFRAC_ENTR_N, RFRAC_ENTR_X, GCVENTR_MIN
+   & FQLIC    ,FNEBC    ,FEVAPC   ,ADOE, RFRAC_ENTR_N, RFRAC_ENTR_X, GCVENTR_MIN,TEQC
 USE YOMPHY2  , ONLY : TSPHY
 
 USE YOMTOPH  , ONLY : NTAJUC
-USE YOMGEM   , ONLY : TEQC
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 
 !-----------------------------------------------------------------------

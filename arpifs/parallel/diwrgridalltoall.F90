@@ -10,7 +10,8 @@ SUBROUTINE DIWRGRIDALLTOALL (PGPL, KNFD, KFLDOFF, YDGPLG)
 !      Modifications :
 !      18/06/2012 : P.Marguinaud : Cleaning + refactor
 !      11/09/2012 : P.Marguinaud : Refactor using IOMULTIBUF_MOD
-
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!---------------------------------------------------------------------------------
 
 ! All arguments have the meaning as in diwrgrid_mod.F90
 ! It may be necessary to do several alltoall operations,
@@ -21,14 +22,12 @@ SUBROUTINE DIWRGRIDALLTOALL (PGPL, KNFD, KFLDOFF, YDGPLG)
 
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : NPROC
-USE YOMMP0,     ONLY : MYPROC, LWRGRIDUNSCRAMBLE
+USE YOMMP0,     ONLY : NPROC, MYPROC, LWRGRIDUNSCRAMBLE
 USE YOMMPEXTRA, ONLY : NGPTOTBYPROC
-USE YOMGEM    , ONLY : NGPTOT, NGPTOTG
+USE YOMGEM    , ONLY : YRGEM
 USE MPL_MPIF,   ONLY : MPI_REAL8
-USE MPL_DATA_MODULE, &
-              & ONLY : OML_MY_THREAD, MPL_COMM_OML
-
+USE MPL_MODULE, ONLY : MPL_COMM_OML
+USE OML_MOD,    ONLY : OML_MY_THREAD
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF,          &
                          & IOMULTIBUF_SIZE_IDX, & 
                          & IOMULTIBUF_INIT_IDX, & 
@@ -36,7 +35,7 @@ USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF,          &
 
 IMPLICIT NONE
 
-REAL (KIND=JPRB),    INTENT (IN)   :: PGPL (:,:) ! Assume this array is contiguous; NGPTOT,number of fields
+REAL (KIND=JPRB),    INTENT (IN)   :: PGPL (:,:) ! Assume this array is contiguous; YRGEM%NGPTOT,number of fields
 INTEGER (KIND=JPIM), INTENT (IN)   :: KNFD (:)
 INTEGER (KIND=JPIM), INTENT (IN)   :: KFLDOFF (:)
 TYPE (IOMULTIBUF),   INTENT (INOUT), &
@@ -68,6 +67,7 @@ TYPE (IOMULTIBUF), POINTER :: YLGPIL (:), YLGPOL (:)
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK ('DIWRGRIDALLTOALL',0,ZHOOK_HANDLE)
 
 LLOUT = PRESENT (YDGPLG)
@@ -169,4 +169,5 @@ IF (LLALC) DEALLOCATE (YLGPIL)
 
 IF (LHOOK) CALL DR_HOOK ('DIWRGRIDALLTOALL',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE DIWRGRIDALLTOALL

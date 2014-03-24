@@ -7,6 +7,7 @@ subroutine raingg_setup
 !     RAINGG_SETUP is called from SUOBS
 
 !     Modifications:
+!     F. Vana  28-Nov-2013 : Redesigned trajectory handling
 
 !**** Modules
 
@@ -15,12 +16,12 @@ use parkind1, only : jpim, jprb
 
 !* others
 use yomhook , only : lhook,   dr_hook
-use yomraingg, only : rlimit_sd, rr_min, repslog, traj_raingg_rr, traj_raingg_rr2, &
+use yomraingg, only : rlimit_sd, rr_min, repslog, &
                    & nacclx, kaccl, kacclt, naccp, naccst, naccend, nacctot, &
                    & kreptyp, raccpr3
 use yomdyn  , only : tstep
 use yomlun  , only : nulout
-use yomdim  , only : nproma, ngpblks
+use yomdim  , only : YRDIM
 use yomct0  , only : nstop
 
 implicit none      
@@ -31,6 +32,7 @@ real (kind=jprb) :: zhook_handle
 
 !===============================================================================
 
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 if (lhook) call dr_hook ('RAINGG_SETUP',0,zhook_handle)
 
 !* Set default constants
@@ -85,20 +87,6 @@ if (nacctot > 0) then
   enddo
 endif
 
-! Allocate global array to transfer trajectory accumulated precipitation from TL to AD.
-if (.not.allocated(traj_raingg_rr)) then
-  allocate(traj_raingg_rr(nproma,ngpblks,nacctot))
-  write (nulout,*) 'Allocated array TRAJ_RAINGG_RR ',size(traj_raingg_rr),shape(traj_raingg_rr)
-  traj_raingg_rr (:,:,:) = 0.0_JPRB
-endif
-
- ! Allocate global array to transfer trajectory accumulated precipitation from NL to TL & AD.
-if (.not.allocated(traj_raingg_rr2)) then
-  allocate(traj_raingg_rr2(nproma,ngpblks,nacclx,nstop))
-  write (nulout,*) 'Allocated array TRAJ_RAINGG_RR2 ',size(traj_raingg_rr2),shape(traj_raingg_rr2)
-  traj_raingg_rr2 (:,:,:,:) = 0.0_JPRB
-endif
-
 ! Allocate global array for precipitation accumulations in NL 
 ! and their associated perturbations in TL & AD.
 if (.not.allocated(raccpr3)) then
@@ -109,4 +97,5 @@ endif
 
 if (lhook) call dr_hook ('RAINGG_SETUP',1,zhook_handle)
 
+END ASSOCIATE
 end subroutine raingg_setup

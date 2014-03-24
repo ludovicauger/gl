@@ -64,7 +64,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
+USE YOMDIM   , ONLY : YRDIM
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, LFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
  & RFPMS    ,NFPLUX   ,NFPGUX   ,NCPLSIZE ,NBITEXP  ,NBITMANT,&
@@ -106,6 +106,8 @@ LOGICAL                       :: LLMRT
 #include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
+ & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -737,4 +739,5 @@ IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPD

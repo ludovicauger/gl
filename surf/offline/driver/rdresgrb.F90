@@ -1,0 +1,149 @@
+SUBROUTINE RDRES(LOPLEFT)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+#ifdef DOC
+
+!**** *RDRES*   - Routine to read restart file
+
+!     Purpose.
+!     --------
+!           Initialize model from restart file
+
+!***  Interface.
+!     ----------
+!        *CALL* *RDRES
+
+!     Explicit arguments :
+!     --------------------
+!         LOPLEFT: FLAG INDICATING WHETHER MORE POINTS NEED TO BE DONE
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        Bart vd Hurk KNMI
+
+!     Modifications.
+!     --------------
+!        Original : 2000-07-18
+
+#endif
+
+USE YOMLUN1S , ONLY : NULOUT
+USE YOMCT01S , ONLY : NSTART
+USE YOMGC1S  , ONLY : LMASK
+USE YOMDYN1S , ONLY : TSTEP
+USE YOMRIP   , ONLY : RTIMTR    ,RTIMST
+USE YOMDPHY  , ONLY : NLON      ,NLAT     ,NTILES    ,NLALO
+USE YOMGPD1S , ONLY : VDIEWSSTL ,VDINSSSTL,VDISSHFTL,VDIETL    ,VDTSKTL
+USE YOMLOG1S , ONLY : NDIMCDF
+
+IMPLICIT NONE
+LOGICAL LOPLEFT		! FLAG FOR RUNNING MORE GRID POINTS
+
+!* Netcdf interface
+INTEGER ISTART3(3),ICOUNT3(3)
+INTEGER NCID,IERR,NVARID,NSTEPI
+REAL*8, ALLOCATABLE :: ZINPUTT(:,:)
+
+!* Local variables
+INTEGER(KIND=JPIM) :: JTILE
+
+#include "netcdf.inc"
+
+WRITE(NULOUT,*)'READING RESTART FILE'
+
+!*         0.  Open surface climate field
+
+NCID = NCOPN('restartin.nc', NCNOWRIT, IERR)
+WRITE(NULOUT,*)'NETCDF-FILE restartin.nc OPENED ON UNIT ',NCID
+
+!          0.5 Check dimensions and timing
+
+NVARID = NCVID(NCID, 'step', IERR)
+CALL NCVGT1(NCID, NVARID, 1, NSTEPI, IERR)
+IF(NSTEPI /= NSTART)THEN
+  WRITE(NULOUT,*)'INITIAL STEP IN RESTART FILE INCORRECT: ',NSTART,NSTEPI
+  CALL ABORT
+ENDIF
+RTIMTR=RTIMST+(NSTEPI+0.5)*TSTEP
+
+
+!*         1.  Read coordinates
+
+CALL SUGC1S(NCID,LOPLEFT)
+
+!*         1.  Read surface characteristics from NetCDF file(s)
+
+CALL SUGPD1S(NCID)
+
+!*         2.  Read surface prognostics
+
+CALL SUGP1S(NCID)
+
+!*         3.  Read tile fluxes
+
+IF(NDIMCDF == 2)THEN
+  ISTART3(1)=1
+  ISTART3(2)=1
+  ISTART3(3)=1
+  ICOUNT3(1)=NLON
+  ICOUNT3(2)=NLAT
+  ICOUNT3(3)=NTILES
+ELSE
+  ISTART3(1)=1
+  ISTART3(2)=1
+  ICOUNT3(1)=NLON
+  ICOUNT3(2)=NTILES
+ENDIF
+ALLOCATE (ZINPUTT(NLALO,NTILES))
+
+!     sensible heat flux
+NVARID = NCVID(NCID, 'Qh', IERR)
+CALL NCVGT(NCID, NVARID, ISTART3, ICOUNT3, ZINPUTT, IERR)
+DO JTILE=1,NTILES
+  VDISSHFTL(:,JTILE)=PACK(ZINPUTT(:,JTILE),LMASK)
+ENDDO
+
+!     latent heat flux
+NVARID = NCVID(NCID, 'Evap', IERR)
+CALL NCVGT(NCID, NVARID, ISTART3, ICOUNT3, ZINPUTT, IERR)
+DO JTILE=1,NTILES
+  VDIETL(:,JTILE)=PACK(ZINPUTT(:,JTILE),LMASK)
+ENDDO
+
+!     momentum flux u
+NVARID = NCVID(NCID, 'Momu', IERR)
+CALL NCVGT(NCID, NVARID, ISTART3, ICOUNT3, ZINPUTT, IERR)
+DO JTILE=1,NTILES
+  VDIEWSSTL(:,JTILE)=PACK(ZINPUTT(:,JTILE),LMASK)
+ENDDO
+
+!     momentum flux v
+NVARID = NCVID(NCID, 'Momv', IERR)
+CALL NCVGT(NCID, NVARID, ISTART3, ICOUNT3, ZINPUTT, IERR)
+DO JTILE=1,NTILES
+  VDINSSSTL(:,JTILE)=PACK(ZINPUTT(:,JTILE),LMASK)
+ENDDO
+
+!     skin temperature
+NVARID = NCVID(NCID, 'Tskin', IERR)
+CALL NCVGT(NCID, NVARID, ISTART3, ICOUNT3, ZINPUTT, IERR)
+DO JTILE=1,NTILES
+  VDTSKTL(:,JTILE)=PACK(ZINPUTT(:,JTILE),LMASK)
+ENDDO
+
+!* -- close datafile
+CALL NCCLOS(NCID,IERR)
+
+RETURN
+
+END SUBROUTINE RDRES

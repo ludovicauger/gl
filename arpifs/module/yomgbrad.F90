@@ -58,9 +58,6 @@ integer (kind=jpim), parameter :: &
  & gbrad_rr_low        = 8 , & ! FG or OBS rain rate below rr_min
  & gbrad_passive       = 9     ! Passive observation
 
-! Global array to transfer trajectory accumulated precipitation from TL to AD
-real (kind=jprb), allocatable :: traj_gbrad_rr (:,:,:)
-
 contains
  
 ! ---------------------------------------------------------------------

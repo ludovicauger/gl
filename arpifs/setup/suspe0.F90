@@ -44,7 +44,7 @@ USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : NFD2D    
 USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMCT0   , ONLY : LRETCFOU
 
 IMPLICIT NONE
@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Initialize spectral fields
 !              ---------------------------
 
+ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
 SPA3(:,:,:)=0.0_JPRB
 
@@ -75,4 +76,5 @@ ENDIF
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPE0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPE0

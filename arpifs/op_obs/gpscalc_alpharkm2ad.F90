@@ -57,6 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
 USE YOMCST   , ONLY : RPI
+USE YOMLIMB, ONLY : DN_DX_MAX
 
 IMPLICIT NONE
 
@@ -85,45 +86,44 @@ REAL(KIND=JPRB),    INTENT(INOUT) :: palpha_hat(kobs)   ! path length
 ! local variables
 
 
-INTEGER(KIND=JPIM) :: i,j,jj,in,ibot,jbot,ikbot,iside,ik,ikp1,ibot_old
+INTEGER(KIND=JPIM) :: i,j,jj,in,ibot,jbot,ikbot,iside,ik,ikp1,ibot_old,jdum,isplit,i_below
 INTEGER(KIND=JPIM) :: ikcen
-REAL(KIND=JPRB), PARAMETER :: zhmax = 3.0E4_JPRB
+REAL(KIND=JPRB), PARAMETER :: zhmax = 5.0E4_JPRB
 REAL(KIND=JPRB), PARAMETER :: zhmin = 1.0E2_JPRB
-REAL(KIND=JPRB) :: zrad(klev,ksplit),zdndr
+REAL(KIND=JPRB) :: zrad(klev,2*ksplit),zdndr
 REAL(KIND=JPRB) :: zrad_hat,zdndr_hat
 REAL(KIND=JPRB) :: zhwt1,zhwt2
 REAL(KIND=JPRB) :: zhwt1_hat,zhwt2_hat
 REAL(KIND=JPRB) :: zamult
-REAL(KIND=JPRB) :: zh(klev,ksplit),zh2,zhuse(klev,ksplit),zhnew,zh_up(klev)
+REAL(KIND=JPRB) :: zh(klev,2*ksplit),zh2,zhuse(klev,2*ksplit),zhnew,zh_up(klev)
 REAL(KIND=JPRB) :: zh_hat,zh2_hat,zhuse_hat,zhnew_hat,zh_up_hat
-REAL(KIND=JPRB) :: zy(4,klev,ksplit),zyt(4,5)
+REAL(KIND=JPRB) :: zy(4,klev,2*ksplit),zyt_save(4,klev,2*ksplit),zyt(4)
 REAL(KIND=JPRB) :: zy_hat(4),zyt_hat(4)
-REAL(KIND=JPRB) :: zdydh(4,klev,ksplit),zdydht(4,4)
-REAL(KIND=JPRB) :: zdydh_hat(4),zdydht_hat(4,4)
+REAL(KIND=JPRB) :: zdydh(4,klev,2*ksplit),zdydh_save(4,klev,2*ksplit),zdydh_tmp
+REAL(KIND=JPRB) :: zdydh_hat(4)
 REAL(KIND=JPRB) :: ztheta_tan,ztheta_min,ztheta_max
-REAL(KIND=JPRB) :: zdr_max,zdr_dtheta(klev),zrtan,zdr(klev,ksplit)
+REAL(KIND=JPRB) :: zdr_max,zdr_dtheta(klev),zrtan,zdr(klev,2*ksplit)
 REAL(KIND=JPRB) :: zdr_max_hat,zdr_dtheta_hat,zrtan_hat,zdr_hat
 REAL(KIND=JPRB) :: zalpha_half(2)
 REAL(KIND=JPRB) :: zalpha_half_hat(2)
-REAL(KIND=JPRB) :: zkval(klev-1,khoriz)
+REAL(KIND=JPRB) :: zkval(klev-1,khoriz),zkval_save(klev-1,khoriz)
 REAL(KIND=JPRB) :: zkval_hat(klev-1,khoriz)
 REAL(KIND=JPRB) :: ztlow(klev),ztup(klev),zdalpha(klev),zRoot_halfPI
 REAL(KIND=JPRB) :: ztlow_hat,ztup_hat,zdalpha_hat
 REAL(KIND=JPRB) :: zerf_up(klev),zerf_low(klev),ztl(klev),ztu(klev),zdiff_erf(klev)
-REAL(KIND=JPRB) :: znr_low(klev),zref_low(klev),zaval
-REAL(KIND=JPRB) :: zerf_up_hat,zerf_low_hat,zt_hat,zdiff_erf_hat,znr_low_hat,zref_low_hat,zaval_hat
+REAL(KIND=JPRB) :: znr_low(klev),zref_low_1d(klev),zaval
+REAL(KIND=JPRB) :: zerf_up_hat,zerf_low_hat,zt_hat,zdiff_erf_hat,znr_low_hat,zaval_hat
+REAL(KIND=JPRB) :: zrad_up,zrad_low,zref_up,zref_low,zkval_theta,zdndr2,zdn_dx(klev),zed
+REAL(KIND=JPRB) :: zrad_up_hat,zrad_low_hat,zref_up_hat,zref_low_hat,zkval_theta_hat,zdndr2_hat,zdn_dx_hat,zed_hat
 
 
 REAL(KIND=JPRB) :: zalpha(kobs),za_path(kobs,2)
 INTEGER(KIND=JPIM) :: in_2d
 INTEGER(KIND=JPIM) :: istep(klev)
-LOGICAL :: llfirst_1d,lleaving,llone_d_calc
+LOGICAL :: llfirst_1d,lleaving,llone_d_calc,ll_intercept
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
-#include "gpspderivs.intfb.h"
-#include "gpspderivsad.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHARKM2AD',0,ZHOOK_HANDLE)
 
@@ -156,10 +156,10 @@ zh2_hat = 0.0_JPRB
 zh_hat = 0.0_JPRB
 zhnew_hat = 0.0_JPRB
 zhuse_hat = 0.0_JPRB
-zrad_hat = 0.0_JPRB
 zhwt1_hat = 0.0_JPRB
 zhwt2_hat = 0.0_JPRB
-zdydht_hat(:,:) = 0.0_JPRB
+zrad_hat   = 0.0_JPRB
+
 zdydh_hat(:) = 0.0_JPRB
 zdr_max_hat = 0.0_JPRB
 zdr_dtheta_hat = 0.0_JPRB
@@ -170,6 +170,13 @@ zhwt2_hat = 0.0_JPRB
 zdr_hat = 0.0_JPRB
 zh_up_hat = 0.0_JPRB
 
+zrad_up_hat = 0.0_JPRB
+zrad_low_hat = 0.0_JPRB
+zref_up_hat = 0.0_JPRB
+zkval_theta_hat = 0.0_JPRB
+zdndr2_hat = 0.0_JPRB
+zdn_dx_hat = 0.0_JPRB
+zed_hat = 0.0_JPRB
 
 ! the central profile kcen
 
@@ -187,8 +194,12 @@ DO i = 1,klev-1
 
    DO j = 1, khoriz
    
-      zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)
+      zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)      
+
+      zkval_save(i,j) = zkval(i,j) ! before limiting value
+      
       zkval(i,j) = MAX(1.0E-6_JPRB,zkval(i,j))
+      zkval(i,j) = MIN(zkval(i,j),(DN_DX_MAX/prefrac(i,j)))      
        
    ENDDO
    
@@ -223,7 +234,7 @@ ikbot = klev
 
 DO i=klev,jbot+1,-1
 
-   IF (pnr(ikbot,ikcen) < pnr(ikbot-1,ikcen)) EXIT 
+   IF ((pnr(ikbot,ikcen) - pnr(ikbot-1,ikcen)) < 10.0_JPRB) EXIT 
 
    ikbot = ikbot - 1
 
@@ -245,6 +256,10 @@ zRoot_halfPI = SQRT(0.5_JPRB*RPI)
 OBLOOP: DO in=1,kobs
               
    IF (pa(in) < pnr(jbot,ikcen) .OR. pa(in) > pnr(klev,ikcen)) CYCLE  
+
+! if the departure is missing cycle loop
+        
+   IF (palpha_hat(in) == RMDI) CYCLE
    
 ! adjoint code
     
@@ -290,11 +305,23 @@ OBLOOP: DO in=1,kobs
        
    ENDIF     
 
-!  set bending angle value  
+! don't calculate BA's that may hit orography
+
+   i_below = 0
    
+   DO i = ikcen-1, ikcen+1
+   
+      IF (prefrac(ibot,i) < 0.0_JPRB .OR.prefrac(ibot,i) == RMDI) i_below = i_below + 1
+      
+   ENDDO
+   
+   IF (i_below /= 0) CYCLE    
+
+!  set bending angle value     
 
    zalpha_half(:) = 0.0_JPRB   
 
+   ll_intercept = .FALSE. 
 
    DO iside = 1,2 
    
@@ -315,31 +342,51 @@ OBLOOP: DO in=1,kobs
       
       
       DO i = ibot,klev-1
-        
-         
+          
+  
          IF ( i < MIN(in_2d,klev-1)) THEN
+ 
+ ! set the set the splitting
+	  
+            isplit = ksplit
+
+! smaller steps near tangent point.
+	
+            IF (i - ibot < 2) isplit = 2*ksplit
+
         
             IF (i == ibot) THEN
          
                ik = ikcen
-               zdr_max = (pradius(i+1,ik)- zrtan)/REAL(ksplit)                        
+               zdr_max = (pradius(i+1,ik)- zrtan)/REAL(isplit)                        
                zh(i,1) = SQRT(2.0_JPRB*pradius(ibot,ik)*zdr_max)                    
             
             ELSE
 
                ik = INT((zy(2,i,1) + ztheta_tan)/pdsep)+1
                ik = MIN(MAX(1,ik),khoriz)
-                    zdr_max = (pradius(i+1,ik)-pradius(i,ik))/REAL(ksplit)
+               
+               IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
+               &    prefrac(i,ik) == RMDI) THEN 
+	       
+                  ll_intercept = .TRUE.
+	       
+               ELSE
+	       
+               zdr_max = (pradius(i+1,ik)-pradius(i,ik))/REAL(isplit)
             
                zh_up(i) = SQRT(2.0_JPRB*pradius(i,ik)*zdr_max)            
                zh(i,1) = zdr_max/MAX(COS(zy(3,i,1)),1.0E-10_JPRB)
 
 ! physical limit on step size
                
-               zh(i,1) = MIN(zh_up(i),zh(i,1))               
+               zh(i,1) = MIN(zh_up(i),zh(i,1))
+	       
+               ENDIF
 
             ENDIF
-             
+
+            IF (ll_intercept) EXIT              
 
 ! limit the step-length
          
@@ -362,118 +409,185 @@ OBLOOP: DO in=1,kobs
          
             LLEAVING = .FALSE. 
            
-            DO j = 1,ksplit          
+            DO j = 1,isplit          
            
                istep(i) = istep(i) + 1
+		
+               DO jj = 1, 2 
                                    
-               zyt(:,1) = zy(:,i,j)            
-            
-! first calculation of derivs
+                  zyt(:) = zy(:,i,j)           
+		   
+                  IF (jj == 2) THEN
+		  
+                     zyt(:) = zyt(:) + zdydh_save(:,i,j)*zh2   ! use gradients from jj=1 loop
+                     zyt_save(:,i,j) = zyt(:)  ! use this in adjoint
+		  
+                  ENDIF
+                 
+	        
+! where are we in the plane	    
+	    	               
+                   ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
+                   ik = MIN(MAX(1,ik),khoriz-1)
+                   ikp1 = ik+1
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-              &  zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
-        
-               zyt(:,2) = zy(:,i,j) + zdydht(:,1)*zh2            
-            
-                      
-! second call at new yt
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-              &  zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
+! intercepted the orography
 
-            
-               zyt(:,3) = zy(:,i,j) + zdydht(:,2)*zh2
-                                    
-! third call at new yt
-            
-            
-              CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-             &  zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
+                   IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
+                   &   (prefrac(i,ikp1) < 0.0_JPRB) .OR. &
+                   &    prefrac(i,ik) == RMDI       .OR. &
+                   &    prefrac(i,ikp1) == RMDI ) THEN 
 
-               zyt(:,4) = zy(:,i,j) + zdydht(:,3)*zh(i,j)
-                        
-! fourth last call
+                  ! intercepted the orography - EXIT
 
-               CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-              &  zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
+                      ll_intercept = .TRUE.
+		   
 
-               zdydh(:,i,j) = (zdydht(:,1)+zdydht(:,4)+2.0_JPRB*(zdydht(:,2)+zdydht(:,3)))/6.0_JPRB
-           
-               zyt(:,5) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)            
-            
-! check the radius - have we exited the level
-            
-            
-               ik = INT((zyt(2,5) + ztheta_tan)/pdsep)+1
-               ik = MIN(MAX(1,ik),khoriz-1)
-               ikp1 = ik+1
+                   ENDIF 
+
+                   IF (ll_intercept) EXIT  ! leave jj
          
 ! horizontal weighting factor               
             
-               IF ( zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
+                   IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
                            
-                  zhwt1 = (REAL(ik)*pdsep - (zyt(2,5)+ztheta_tan))/pdsep    
-                  zhwt2 = 1.0_JPRB - zhwt1
-               
+                       zhwt1 = (REAL(ik)*pdsep - (zyt(2)+ztheta_tan))/pdsep    
+                       zhwt2 = 1.0_JPRB - zhwt1
             
-               ELSEIF (zyt(2,5) < ztheta_min) THEN            
+                   ELSEIF (zyt(2) < ztheta_min) THEN            
+            
+                       zhwt1 = 1.0_JPRB
+                       zhwt2 = 0.0_JPRB
+               
+                   ELSEIF (zyt(2) > ztheta_max) THEN
+                       
+                       zhwt1 = 0.0_JPRB
+                       zhwt2 = 1.0_JPRB
+               
+                   ENDIF    
+!		   
+! calculate the gradients at that point
+!
+
+                   zdydh(1,i,j) = MAX(1.0E-10_JPRB,COS(zyt(3)))       
+
+                   zdydh(2,i,j) = zamult*SIN(zyt(3))/(zyt(1)+zrtan)
+
+!
+! interpolate refractivity and radius to point in plane.
+!
+		 	    
+                   zref_up  = zhwt1*prefrac(i+1,ik)+zhwt2*prefrac(i+1,ikp1)
+                   zref_low = zhwt1*prefrac(i,ik) + zhwt2*prefrac(i,ikp1)
+
+                   zrad_up = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)
+                   zrad_low = zhwt1*pradius(i,ik) + zhwt2*pradius(i,ikp1)
+	    
+! estimate radial gradient
+	    
+                   IF ((zref_up - zref_low) > -1.0E-10_JPRB) THEN
+		   		   
+                      zdndr2 = 1.0E-6_JPRB*(zref_up-zref_low)/(zrad_up-zrad_low)  ! +ve refrac gradient
+	    
+                   ELSE
+	    
+                       zkval_theta = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
+
+                       zed = MAX(0.0_JPRB,(zyt(1)+zrtan-zrad_low))
+	          
+                       zdndr = - 1.0E-6_JPRB*zkval_theta*zref_low*EXP(-zkval_theta*zed)
+
+                       zdndr2 = MAX(-0.75E-7_JPRB,zdndr)
+		  
+                   ENDIF  
+		  
+                   zdydh(3,i,j) = -SIN(zyt(3))*(1.0_JPRB/(zyt(1)+zrtan) + zdndr2)
+
+                   zdydh(4,i,j) = - SIN(zyt(3))*zdndr2
+
+! need to save this for the adjoint	   
+		   
+                   IF (jj == 1) zdydh_save(:,i,j) = zdydh(:,i,j)
+		  
+	       
+               ENDDO  ! jj
+	       
+               IF (ll_intercept) EXIT    ! exit isplit
+	       		
+! update with latest estimate of gradient            
+	    
+               zyt(:) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)
+            
+! check the radius - have we exited the level
+                        
+               ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
+               ik = MIN(MAX(1,ik),khoriz-1)
+               ikp1 = ik+1
+
+! next step
+	       
+               IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
+               &   (prefrac(i,ikp1) < 0.0_JPRB) .OR. &
+               &    prefrac(i,ik) == RMDI       .OR. &
+               &    prefrac(i,ikp1) == RMDI ) ll_intercept = .TRUE.
+
+
+! will next step hit orography
+	       
+               IF (ll_intercept) EXIT
+
+         
+! horizontal weighting factor               
+            
+               IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
+                           
+                  zhwt1 = (REAL(ik)*pdsep - (zyt(2)+ztheta_tan))/pdsep    
+                  zhwt2 = 1.0_JPRB - zhwt1
+            
+               ELSEIF (zyt(2) < ztheta_min) THEN            
             
                   zhwt1 = 1.0_JPRB
                   zhwt2 = 0.0_JPRB
                
-               ELSEIF (zyt(2,5) > ztheta_max) THEN
+               ELSEIF (zyt(2) > ztheta_max) THEN
             
                   zhwt1 = 0.0_JPRB
                   zhwt2 = 1.0_JPRB
                
                ENDIF    
-         
-! horizontal weighting factor               
+                              
+                    
 ! radius of pressure level             
 
-               zrad(i,j) = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)
-            
+               zrad(i,j) = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)   
+	       
             
 ! if gone over the boundary scale h
             
-               IF ( j == ksplit .OR.(zyt(1,5)+zrtan-zrad(i,j)) > 0.0_JPRB  ) THEN
+               IF ( j == isplit .OR. (zyt(1)+zrtan - zrad(i,j)) > 0.0_JPRB ) THEN
             
-                  LLEAVING = .TRUE. 
+                  LLEAVING = .TRUE.
             
                   zdr_dtheta(i) = 0.0_JPRB
             
-                  IF (zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
-                
-                     zdr_dtheta(i) = (pradius(i+1,ikp1)-pradius(i+1,ik))/pdsep
-               
-                 ENDIF                
-                            
-                 zhuse(i,j) = zh(i,j) - & 
-                &  (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))
+                  IF (zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) &            
+                 & zdr_dtheta(i) = (pradius(i+1,ikp1)-pradius(i+1,ik))/pdsep
+        
+                  zhuse(i,j) = zh(i,j) - (zyt(1)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))
 
-                
-                 IF (zhuse(i,j) > zhmax) THEN
-               
-                    zhuse(i,j) = zhmax
+                  zhuse(i,j) = MAX(MIN(zhuse(i,j),zhmax),zhmin)
+                                             
+               ELSE 
             
-                 ELSEIF (zhuse(i,j) < zhmin) THEN
-               
-                   zhuse(i,j) = zhmin
-                   
-                 ENDIF
-
-                     
-               ELSE
-                
-                 zhuse(i,j) = zh(i,j)
-                     
+                  zhuse(i,j) = zh(i,j)  
+                           
                ENDIF 
-         
-!!!!               huse(i,j) = 20000.0 
-
+         	 
+		                        
 ! update the position vector
 
-              IF ( j == ksplit .OR. LLEAVING) THEN
+              IF ( j == isplit .OR. LLEAVING) THEN
                         
                  zy(:,i+1,1) = zy(:,i,j) + zdydh(:,i,j)*zhuse(i,j)
             
@@ -482,22 +596,20 @@ OBLOOP: DO in=1,kobs
                  zy(:,i,j+1) = zy(:,i,j) + zdydh(:,i,j)*zhuse(i,j)                
 
               ENDIF   
-            
-            
-              IF (LLEAVING) EXIT 
-            
-! try to maintain roughly the same radial increment by adjusting h
-            
-                    
-              IF (j < ksplit) THEN
+	                    
+               IF (LLEAVING) EXIT  
 
-                 zdr(i,j) = (zrad(i,j)-zy(1,i,j+1)-zrtan)/REAL(ksplit-j)
+! try to maintain roughly the same radial increment by adjusting h
+               IF (j < isplit) THEN
+
+                 zdr(i,j) = (zrad(i,j)-zy(1,i,j+1)-zrtan)/REAL(isplit-j)
                  zhnew = MIN(zh(i,j),zdr(i,j)/MAX(1.0E-10_JPRB,COS(zy(3,i,j+1))))            
+                 
                  zh(i,j+1) = MAX(MIN(zhmax,zhnew),zhmin)
 
                  zh2 = 0.5_JPRB*zh(i,j+1)
                
-              ENDIF   
+               ENDIF   
 
             ENDDO  ! complete path thru ith layer
 
@@ -518,6 +630,11 @@ OBLOOP: DO in=1,kobs
            & (1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*((zy(1,i,1)+zrtan)*SIN(zy(3,i,1)))
                         
              zaval = za_path(in,iside)
+
+! testing
+	     
+            zaval = pa(in) 
+	     
             zalpha_half(iside) = zy(4,i,1)
             
             llfirst_1d = .FALSE.
@@ -533,84 +650,104 @@ OBLOOP: DO in=1,kobs
             
             llone_d_calc = .TRUE.             
       
-            zref_low(i) = prefrac(ibot,ik)*EXP(-zkval(ibot,ik)*(pa(in)-pnr(ibot,ik)))
+            zref_low_1d(i) = prefrac(ibot,ik)*EXP(-zkval(ibot,ik)*(pa(in)-pnr(ibot,ik)))
             
             zaval = pa(in) 
             znr_low(i) = pa(in)
         
-        ELSE 
+         ELSE 
       
-            zref_low(i) = prefrac(i,ik) 
+            zref_low_1d(i) = prefrac(i,ik) 
             znr_low(i)  = pnr(i,ik) 
          
          ENDIF
+         
+	 
+         IF ((PREFRAC(i+1,ik)-PREFRAC(i,ik)) > -1.0E-10_JPRB) THEN  
+!
+! Allow the refractivity to increase with height when calculating bending angle 
+! Occurs in ~ 8% of cases.
 
-         ztlow(i) = 0.0_JPRB
-         IF (i > ibot) ztlow(i) = SQRT(MAX(zkval(i,ik)*(pnr(i,ik) - zaval),1.0E-10_JPRB))
+! Assume a constant gradient 
+    
+             ZDN_DX(i) = (PREFRAC(i+1,ik)-PREFRAC(i,ik))/(PNR(i+1,ik)-PNR(i,ik))
+       
+             ZTUP(i) = SQRT( PNR(i+1,ik)-PA(IN))       
+      
+             ZTLOW(i) = 0.0_JPRB
+       
+             IF (i > ibot)  ZTLOW(i) = SQRT( PNR(i,ik)-PA(IN))
+      	      
+             ZDALPHA(i)  = - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))* ZDN_DX(i)*(ZTUP(i)-ZTLOW(i))
+		      
+         ELSE
 
-         ztup(i) = SQRT(MAX(zkval(i,ik)*(pnr(i+1,ik)-zaval),1.0E-10_JPRB))
+            ztlow(i) = 0.0_JPRB
+            IF (i > ibot) ztlow(i) = SQRT(MAX(zkval(i,ik)*(pnr(i,ik) - zaval),1.0E-10_JPRB))
 
-
+            ztup(i) = SQRT(MAX(zkval(i,ik)*(pnr(i+1,ik)-zaval),1.0E-10_JPRB))
 
 
 ! calculate the error functions within this routine rather than an external function call.
 
 
-         IF (i == ibot) THEN
+            IF (i == ibot) THEN
                                    
-            zerf_low(i) = 0.0_JPRB         
+               zerf_low(i) = 0.0_JPRB         
                  
-            ztu(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztup(i))
+               ztu(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztup(i))
             
-            zerf_up(i)= &
+               zerf_up(i)= &
          &   1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztu(i))*ztu(i))*ztu(i)*EXP(-(ztup(i)*ztup(i)))            
          
-         ELSEIF (i > ibot .AND. i < klev-1) THEN
+            ELSEIF (i > ibot .AND. i < klev-1) THEN
                     
 ! lower
-            ztl(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztlow(i)) 
+               ztl(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztlow(i)) 
             
-            zerf_low(i) = &
+              zerf_low(i) = &
           & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztl(i))*ztl(i))*ztl(i)*EXP(-(ztlow(i)*ztlow(i))) 
 
 ! upper
 
-            ztu(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztup(i))
-            
-            zerf_up(i)= &
-          & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztu(i))*ztu(i))*ztu(i)*EXP(-(ztup(i)*ztup(i)))            
+               ztu(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztup(i))
+              
+               zerf_up(i)= &
+             & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztu(i))*ztu(i))*ztu(i)*EXP(-(ztup(i)*ztup(i)))            
                         
-         ELSE
+            ELSE
          
-            zerf_up(i) = 0.0_JPRB 
+               zerf_up(i) = 0.0_JPRB 
          
-            ztl(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztlow(i)) 
+               ztl(i) = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*ztlow(i)) 
             
-            zerf_low(i) = &
-          & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztl(i))*ztl(i))*ztl(i)*EXP(-(ztlow(i)*ztlow(i))) 
+               zerf_low(i) = &
+             & -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ztl(i))*ztl(i))*ztl(i)*EXP(-(ztlow(i)*ztlow(i))) 
             
-         ENDIF     
+            ENDIF     
           
           
-         zdiff_erf(i) = zerf_up(i) - zerf_low(i) 
+            zdiff_erf(i) = zerf_up(i) - zerf_low(i) 
          
 
 ! bending angle          
          
-         zdalpha(i)    =  &
-        & + 1.0E-6_JPRB * zRoot_halfPI* SQRT(zaval*zkval(i,ik)) & 
-        & * zref_low(i)*EXP(zkval(i,ik)*(znr_low(i)-zaval))*zdiff_erf(i) 
+            zdalpha(i)    =  &
+            & + 1.0E-6_JPRB * zRoot_halfPI* SQRT(zaval*zkval(i,ik)) & 
+            & * zref_low_1d(i)*EXP(zkval(i,ik)*(znr_low(i)-zaval))*zdiff_erf(i) 
+ 
+ 
+         ENDIF  
  
          zalpha_half(iside) = zalpha_half(iside) + zdalpha(i) 
 
-
       ENDIF 
 
-         
-         
+      IF (ll_intercept) EXIT
+                  
       ENDDO  ! i the layers
 
-
+      IF (ll_intercept) EXIT
 
 ! now start the adjoint
 
@@ -624,19 +761,61 @@ OBLOOP: DO in=1,kobs
  
 ! loop through levels
       
-      DO i = klev-1,ibot,-1      
+      DO i = klev-1,ibot,-1                      
          
-         
+
+! set the set the splitting
+	  
+         isplit = ksplit
+
+! smaller steps near tangent point.
+	
+         IF (i - ibot < 2) isplit = 2*ksplit
+
       
          IF (i >= MIN(in_2d,klev-1)) THEN
+
 
 ! 1d calculation         
                   
             zdalpha_hat = zdalpha_hat + zalpha_half_hat(iside)
             zalpha_half_hat(iside) = zalpha_half_hat(iside)  
+	    
+	    
+            IF ((PREFRAC(i+1,ik)-PREFRAC(i,ik)) > -1.0E-10_JPRB) THEN  
+       	     
+! adjoint bit	     
+	  
+             zdn_dx_hat = zdn_dx_hat - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))*(ZTUP(i)-ZTLOW(i))*zdalpha_hat
+             ztup_hat = ztup_hat - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))*zdn_dx(i)*zdalpha_hat  
+             ztlow_hat = ztlow_hat + 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))*zdn_dx(i)*zdalpha_hat
+             zdalpha_hat = 0.0_JPRB
+	       
+             IF (i > ibot)  THEN
+	
+                PNR_HAT(i,ik) = PNR_HAT(i,ik) + 0.5_JPRB/SQRT( PNR(i,ik)-PA(IN))*ZTLOW_HAT
+                ZTLOW_HAT = 0.0_JPRB
+		
+             ENDIF
+	    
+             ZTLOW_HAT = 0.0_JPRB
+	     
+             PNR_HAT(i+1,ik) = PNR_HAT(i+1,ik) + 0.5_JPRB/SQRT( PNR(i+1,ik)-PA(IN))*ZTUP_HAT
+             ZTUP_HAT = 0.0_JPRB
+	     
+             PREFRAC_HAT(i+1,ik) = PREFRAC_HAT(i+1,ik) + ZDN_DX_HAT/(PNR(i+1,ik)-PNR(i,ik))
+             PREFRAC_HAT(i,ik) =   PREFRAC_HAT(i,ik)   - ZDN_DX_HAT/(PNR(i+1,ik)-PNR(i,ik))
+	     
+             PNR_HAT(i+1,ik) = PNR_HAT(i+1,ik) - ZDN_DX(i)/(PNR(i+1,ik)-PNR(i,ik))*ZDN_DX_HAT
+             PNR_HAT(i,ik)   = PNR_HAT(i,ik)   + ZDN_DX(i)/(PNR(i+1,ik)-PNR(i,ik))*ZDN_DX_HAT
+             ZDN_DX_HAT = 0.0_JPRB
+	     
+		      
+          ELSE
+	    
                     
             zref_low_hat = zref_low_hat + &
-         &   zdalpha(i)/MAX(1.0E-10_JPRB,zref_low(i))*zdalpha_hat
+         &   zdalpha(i)/MAX(1.0E-10_JPRB,zref_low_1d(i))*zdalpha_hat
          
             zdiff_erf_hat = zdiff_erf_hat + &
          &  zdalpha(i)/MAX(1.0E-10_JPRB,zdiff_erf(i))*zdalpha_hat
@@ -650,7 +829,7 @@ OBLOOP: DO in=1,kobs
             znr_low_hat = znr_low_hat + &
          &  zdalpha(i)*zkval(i,ik)*zdalpha_hat
             
-            zdalpha_hat = 0.0
+            zdalpha_hat = 0.0_JPRB
 
 ! diff erf
       
@@ -731,10 +910,10 @@ OBLOOP: DO in=1,kobs
             zt_hat = 0.0_JPRB
          
          
-            zerf_up_hat = 0.0 
+            zerf_up_hat = 0.0_JPRB 
                   
                                  
-         ENDIF     
+         ENDIF
 
 ! tup
 !!!!         tup_hat = 0.0
@@ -788,6 +967,9 @@ OBLOOP: DO in=1,kobs
          
          ztlow_hat = 0.0_JPRB
          
+       ENDIF
+	 
+	 
          IF ( i == ibot) THEN 
       
             znr_low_hat = 0.0_JPRB
@@ -796,12 +978,12 @@ OBLOOP: DO in=1,kobs
             pa_path_hat(in,iside) = 0.0_JPRB
             
             prefrac_hat(i,ik) = prefrac_hat(i,ik) + &
-         &  zref_low(i)/prefrac(i,ik)*zref_low_hat
+         &  zref_low_1d(i)/prefrac(i,ik)*zref_low_hat
             
             zkval_hat(i,ik) = zkval_hat(i,ik) - &
-         &  zref_low(i)*(pa(in)-pnr(i,ik))*zref_low_hat
+         &  zref_low_1d(i)*(pa(in)-pnr(i,ik))*zref_low_hat
             
-            pnr_hat(i,ik)=pnr_hat(i,ik) + zref_low(i)*zkval(i,ik)*zref_low_hat
+            pnr_hat(i,ik)=pnr_hat(i,ik) + zref_low_1d(i)*zkval(i,ik)*zref_low_hat
             zref_low_hat = 0.0_JPRB
             
 
@@ -811,7 +993,7 @@ OBLOOP: DO in=1,kobs
             zref_low_hat = 0.0_JPRB
                          
             pnr_hat(i,ik) = pnr_hat(i,ik) + znr_low_hat
-            znr_low_hat = 0.0 
+            znr_low_hat = 0.0_JPRB 
         
                   
          ENDIF
@@ -824,6 +1006,7 @@ OBLOOP: DO in=1,kobs
             zy_hat(4) = zy_hat(4) + zalpha_half_hat(iside) 
             zalpha_half_hat(iside) = 0.0_JPRB
 
+            zaval_hat = 0.0_JPRB
 
             pa_path_hat(in,iside) = pa_path_hat(in,iside) + zaval_hat
             zaval_hat = 0.0_JPRB  
@@ -881,9 +1064,9 @@ OBLOOP: DO in=1,kobs
                     
                ENDIF 
             
-               zrad_hat = zrad_hat + zdr_hat/REAL(ksplit-j)
-               zy_hat(1) = zy_hat(1) - zdr_hat/REAL(ksplit-j)
-               zrtan_hat = zrtan_hat - zdr_hat/REAL(ksplit-j)
+               zrad_hat = zrad_hat + zdr_hat/REAL(isplit-j)
+               zy_hat(1) = zy_hat(1) - zdr_hat/REAL(isplit-j)
+               zrtan_hat = zrtan_hat - zdr_hat/REAL(isplit-j)
                zdr_hat = 0.0_JPRB
            
             ENDIF 
@@ -902,70 +1085,28 @@ OBLOOP: DO in=1,kobs
             zy_hat(:) = zy_hat(:)
 
 
-!!!            huse_hat = 0.0
+! rececalculate position before step adjustment
 
- 
+            zyt(:) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)            
 
-! need to recalculate the yt(:,:) and dydht(:,:) at intermediate points
-
-
-            zh2 = 0.5_JPRB*zh(i,j)
-            zyt(:,1) = zy(:,i,j)            
-            
-! first calculation of derivs
-
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-           & zrtan,zamult,prefrac,pradius,zyt(:,1),zdydht(:,1)) 
-        
-            zyt(:,2) = zy(:,i,j) + zdydht(:,1)*zh2            
-            
-
-                      
-! second call at new yt
-
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-           & zrtan,zamult,prefrac,pradius,zyt(:,2),zdydht(:,2)) 
-
-            
-            zyt(:,3) = zy(:,i,j) + zdydht(:,2)*zh2
-
-
-                                    
-! third call at new yt
-            
-            
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-           &  zrtan,zamult,prefrac,pradius,zyt(:,3),zdydht(:,3)) 
-
-            zyt(:,4) = zy(:,i,j) + zdydht(:,3)*zh(i,j)
-
-
-                        
-! fourth last call
-
-            CALL gpspderivs(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-           & zrtan,zamult,prefrac,pradius,zyt(:,4),zdydht(:,4)) 
-
-            zyt(:,5) = zy(:,i,j) + zdydh(:,i,j)*zh(i,j)            
-
-            ik = INT((zyt(2,5) + ztheta_tan)/pdsep)+1
+            ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
             ik = MIN(MAX(1,ik),khoriz-1)
             ikp1 = ik+1
          
 ! horizontal weighting factor               
             
-            IF ( zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
+            IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
                            
-               zhwt1 = (REAL(ik)*pdsep - (zyt(2,5)+ztheta_tan))/pdsep    
+               zhwt1 = (REAL(ik)*pdsep - (zyt(2)+ztheta_tan))/pdsep    
                zhwt2 = 1.0_JPRB - zhwt1
                
             
-            ELSEIF (zyt(2,5) < ztheta_min) THEN            
+            ELSEIF (zyt(2) < ztheta_min) THEN            
             
                zhwt1 = 1.0_JPRB
                zhwt2 = 0.0_JPRB
                
-            ELSEIF (zyt(2,5) > ztheta_max) THEN
+            ELSEIF (zyt(2) > ztheta_max) THEN
             
                zhwt1 = 0.0_JPRB
                zhwt2 = 1.0_JPRB
@@ -987,17 +1128,17 @@ OBLOOP: DO in=1,kobs
                zrad_hat = zrad_hat + zhuse_hat/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))
                
                zdydh_hat(1) = zdydh_hat(1) + zhuse_hat* &
-           &   (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2
+           &   (zyt(1)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2
                
                zdr_dtheta_hat = zdr_dtheta_hat - zhuse_hat*zdydh(2,i,j)* &
-           &   (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2
+           &   (zyt(1)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2
                
                zdydh_hat(2) = zdydh_hat(2) - zhuse_hat*zdr_dtheta(i)* &
-           &   (zyt(1,5)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2        
+           &   (zyt(1)+zrtan-zrad(i,j))/(zdydh(1,i,j) - zdr_dtheta(i)*zdydh(2,i,j))**2        
                zhuse_hat = 0.0_JPRB
                 
                
-               IF (zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
+               IF (zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
                                
 !                  dr_dtheta_prime = &
 !                &  (radius_prime(i+1,kp1)-radius_prime(i+1,k))/pdsep
@@ -1034,7 +1175,7 @@ OBLOOP: DO in=1,kobs
             zrad_hat = 0.0_JPRB
 
             
-             IF ( zyt(2,5) < ztheta_max .AND. zyt(2,5) > ztheta_min) THEN
+             IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
                            
 !               hwt1_prime = -yt_prime(2)/pdsep
 !               hwt2_prime = - hwt1_prime 
@@ -1046,12 +1187,12 @@ OBLOOP: DO in=1,kobs
                zhwt1_hat = 0.0_JPRB
                
             
-            ELSEIF (zyt(2,5) < ztheta_min) THEN            
+            ELSEIF (zyt(2) < ztheta_min) THEN            
                            
                zhwt1_hat = 0.0_JPRB
                zhwt2_hat = 0.0_JPRB
                
-            ELSEIF (zyt(2,5) > ztheta_max) THEN
+            ELSEIF (zyt(2) > ztheta_max) THEN
             
                zhwt1_hat = 0.0_JPRB
                zhwt2_hat = 0.0_JPRB
@@ -1069,89 +1210,235 @@ OBLOOP: DO in=1,kobs
                zh_hat = zh_hat + zdydh(jj,i,j)*zyt_hat(jj)
             ENDDO
             zyt_hat(:) = 0.0_JPRB   
-           
-! gradient used on this step
-
-!            dydh_prime(:) = &
-!          &  (dydht_prime(:,1)+dydht_prime(:,4)+2.0*(dydht_prime(:,2)+dydht_prime(:,3)))/6.0
+	    
 
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!            
-!!            dydht_hat(:,1) = dydht_hat(:,1) + dydh_hat(:)
-!!            dydh_hat(:)=0.0
+            DO jj = 2,1,-1 !  stuff 
+
+
+               zyt(:) = zy(:,i,j)
+               IF (jj == 2) zyt(:) = zyt_save(:,i,j)
+	       
+	        
+! where are we in the plane	    
+	    	               
+                ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
+                ik = MIN(MAX(1,ik),khoriz-1)
+                ikp1 = ik+1
+         
+! horizontal weighting factor               
             
+                IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
+                           
+                    zhwt1 = (REAL(ik)*pdsep - (zyt(2)+ztheta_tan))/pdsep    
+                    zhwt2 = 1.0_JPRB - zhwt1
             
-            zdydht_hat(:,1) = zdydht_hat(:,1) + zdydh_hat(:)/6.0_JPRB
-            zdydht_hat(:,4) = zdydht_hat(:,4) + zdydh_hat(:)/6.0_JPRB
-            zdydht_hat(:,2) = zdydht_hat(:,2) + zdydh_hat(:)/3.0_JPRB
-            zdydht_hat(:,3) = zdydht_hat(:,3) + zdydh_hat(:)/3.0_JPRB
-            zdydh_hat(:) = 0.0_JPRB
-        
-! 4th call
-            
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-         &  zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,4), &
-         &  zyt_hat,zdydht_hat(:,4)) 
-
- 
-!            yt_prime(:) = y_prime(:) + dydht(:,3)*h_prime + dydht_prime(:,3)*h
-
-
-
-            zy_hat(:) = zy_hat(:) + zyt_hat(:)
-            zdydht_hat(:,3) = zdydht_hat(:,3) + zyt_hat(:)*zh(i,j)
-            DO jj = 1,4
-               zh_hat = zh_hat + zyt_hat(jj)*zdydht(jj,3)
-               
-            ENDDO
-            zyt_hat(:) = 0.0_JPRB
-
-! 3rd call
-            
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-          & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,3), &
-          & zyt_hat,zdydht_hat(:,3)) 
-
-            
-!            yt_prime(:) = y_prime(:) + dydht(:,2)*h2_prime + dydht_prime(:,2)*h2
-               
-            zy_hat(:) = zy_hat(:) + zyt_hat(:)
-            zdydht_hat(:,2) = zdydht_hat(:,2) + zh2*zyt_hat(:)
-            DO jj = 1,4
-               zh2_hat = zh2_hat + zyt_hat(jj)*zdydht(jj,2)
-               
-            ENDDO
-            zyt_hat(:) = 0.0_JPRB
-
- 
-! 2nd call
-            
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-          & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,2), &
-          & zyt_hat,zdydht_hat(:,2))
-
-
-!            yt_prime(:) = y_prime(:) + dydht(:,1)*h2_prime + dydht_prime(:,1)*h2
+                 ELSEIF (zyt(2) < ztheta_min) THEN            
              
-            zy_hat(:) = zy_hat(:) + zyt_hat(:)
-            zdydht_hat(:,1) = zdydht_hat(:,1) + zh2*zyt_hat(:)
-            DO jj = 1,4
-               zh2_hat = zh2_hat + zyt_hat(jj)*zdydht(jj,1)
+                    zhwt1 = 1.0_JPRB
+                    zhwt2 = 0.0_JPRB
+               
+                 ELSEIF (zyt(2) > ztheta_max) THEN
+                       
+                    zhwt1 = 0.0_JPRB
+                    zhwt2 = 1.0_JPRB
+               
+                 ENDIF    
 
-            ENDDO
-            zyt_hat(:) = 0.0_JPRB
+!
+! interpolate refractivity and radius to point in plane.
+!
+		 	    
+                 zref_up  = zhwt1*prefrac(i+1,ik)+zhwt2*prefrac(i+1,ikp1)
+                 zref_low = zhwt1*prefrac(i,ik) + zhwt2*prefrac(i,ikp1)
+
+                 zrad_up = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)
+                 zrad_low = zhwt1*pradius(i,ik) + zhwt2*pradius(i,ikp1)
+	    
+! estimate radial gradient
+	    
+                 IF ((zref_up - zref_low) > -1.0E-10_JPRB) THEN
+		   		   
+                    zdndr2 = 1.0E-6_JPRB*(zref_up-zref_low)/(zrad_up-zrad_low)  ! +ve refrac gradient
+	    
+                 ELSE
+	    
+                     zkval_theta = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
+
+                     zed = MAX(0.0_JPRB,(zyt(1)+zrtan-zrad_low))
+	          
+                     zdndr = - 1.0E-6_JPRB*zkval_theta*zref_low*EXP(-zkval_theta*zed)
+
+                     zdndr2 = MAX(-0.75E-7_JPRB,zdndr)
+		  
+                 ENDIF
+
+! adjoint bit
+
+                 
+                 zyt_hat(3) = zyt_hat(3) - COS(zyt(3))*zdndr2*zdydh_hat(4)
+                 zdndr2_hat = zdndr2_hat - SIN(zyt(3))*zdydh_hat(4)              
+                 zdydh_hat(4) = 0.0_JPRB
+		 
+                 zyt_hat(3) = zyt_hat(3) - COS(zyt(3))*(1.0_JPRB/(zyt(1)+zrtan) + zdndr2)*zdydh_hat(3)
+                 zdndr2_hat = zdndr2_hat -  SIN(zyt(3))*zdydh_hat(3)
+                 zyt_hat(1) = zyt_hat(1) + SIN(zyt(3))/ (zyt(1)+zrtan)**2*zdydh_hat(3)
+                 zrtan_hat  = zrtan_hat + SIN(zyt(3))/ (zyt(1)+zrtan)**2*zdydh_hat(3)
+                 zdydh_hat(3) = 0.0_JPRB
+		 
+		 
+                 IF ((zref_up - zref_low) > -1.0E-10) THEN
+
+!
+!	!	       zdndr2_prime = 1.0E-6_JPRB*(zref_up_prime-zref_low_prime)/(zrad_up-zrad_low) - &
+!	!	       &            zdndr2/(zrad_up-zrad_low)*(zrad_up_prime-zrad_low_prime)
+!                  
+		     
+                     zref_up_hat = zref_up_hat + 1.0E-6_JPRB*zdndr2_hat/(zrad_up-zrad_low)
+                     zref_low_hat = zref_low_hat - 1.0E-6_JPRB*zdndr2_hat/(zrad_up-zrad_low)
+                     zrad_up_hat = zrad_up_hat - zdndr2/(zrad_up-zrad_low)*zdndr2_hat
+                     zrad_low_hat = zrad_low_hat + zdndr2/(zrad_up-zrad_low)*zdndr2_hat
+                     zdndr2_hat = 0.0_JPRB
+
+                 ELSE
+		  
+		  
+                     IF (zdndr > -0.75E-7_JPRB) THEN
 
 
-! 1st call
-                
-            CALL gpspderivsad(klev,khoriz,i,pdsep,ztheta_min,ztheta_max,ztheta_tan, &
-          & zrtan,zrtan_hat,zamult,prefrac,prefrac_hat,pradius,pradius_hat,zyt(:,1), &
-          & zyt_hat,zdydht_hat(:,1))
+                         zdndr_hat = zdndr_hat + zdndr2_hat
+                         zdndr2_hat = 0.0_JPRB
+			 
+                     ELSE
+		     
+                         zdndr2_hat = 0.0_JPRB
 
-                                      
-            zy_hat(:) = zy_hat(:) + zyt_hat(:)
-            zyt_hat(:) = 0.0_JPRB
-                              
+                     ENDIF
+
+! gradient
+                      
+                     zkval_theta_hat = zkval_theta_hat + zdndr*(1.0_JPRB/zkval_theta - zed)*zdndr_hat
+                     zref_low_hat = zref_low_hat + zdndr/zref_low*zdndr_hat
+                     zed_hat = zed_hat - zdndr*zkval_theta*zdndr_hat
+                     zdndr_hat = 0.0_JPRB
+		     
+                     IF ((zyt(1)+zrtan-zrad_low) >  0.0_JPRB) THEN
+
+!!!!                         zed_prime = zyt_prime(1) + zrtan_prime - zrad_low_prime
+			 
+                         zyt_hat(1) = zyt_hat(1) + zed_hat
+                         zrtan_hat = zrtan_hat + zed_hat
+                         zrad_low_hat = zrad_low_hat - zed_hat
+                         zed_hat = 0.0_JPRB 
+   
+                     ELSE   
+
+                         zed_hat = 0.0_JPRB
+
+                     ENDIF 
+! kval
+
+!!                       zkval_theta_prime = (zref_low_prime/zref_low - zref_up_prime/zref_up + &
+!!            &          zkval_theta*(zrad_low_prime - zrad_up_prime))/(zrad_up-zrad_low)
+
+                       
+                     zref_low_hat = zref_low_hat + zkval_theta_hat/(zref_low*(zrad_up-zrad_low))
+                     zref_up_hat  = zref_up_hat  - zkval_theta_hat/(zref_up*(zrad_up-zrad_low))
+                     zrad_low_hat = zrad_low_hat + zkval_theta/(zrad_up-zrad_low)*zkval_theta_hat
+                     zrad_up_hat  = zrad_up_hat -  zkval_theta/(zrad_up-zrad_low)*zkval_theta_hat
+                     zkval_theta_hat = 0.0_JPRB
+		     
+		     
+                 ENDIF
+               
+
+                 pradius_hat(i,ik)=pradius_hat(i,ik)+zhwt1*zrad_low_hat
+                 zhwt1_hat = zhwt1_hat + pradius(i,ik)* zrad_low_hat
+                 pradius_hat(i,ikp1)=pradius_hat(i,ikp1)+zhwt2*zrad_low_hat
+                 zhwt2_hat = zhwt2_hat + pradius(i,ikp1)* zrad_low_hat  
+                 zrad_low_hat = 0.0_JPRB
+		 		  
+                 pradius_hat(i+1,ik)=pradius_hat(i+1,ik)+zhwt1*zrad_up_hat
+                 zhwt1_hat = zhwt1_hat + pradius(i+1,ik)* zrad_up_hat
+                 pradius_hat(i+1,ikp1)=pradius_hat(i+1,ikp1)+zhwt2*zrad_up_hat
+                 zhwt2_hat = zhwt2_hat + pradius(i+1,ikp1)* zrad_up_hat
+                 zrad_up_hat = 0.0_JPRB
+
+                 prefrac_hat(i,ik) = prefrac_hat(i,ik) + zhwt1*zref_low_hat
+                 zhwt1_hat = zhwt1_hat + prefrac(i,ik)*zref_low_hat
+                 prefrac_hat(i,ikp1) = prefrac_hat(i,ikp1) + zhwt2*zref_low_hat
+                 zhwt2_hat = zhwt2_hat + prefrac(i,ikp1)*zref_low_hat
+                 zref_low_hat = 0.0_JPRB
+		 
+                 prefrac_hat(i+1,ik) = prefrac_hat(i+1,ik) + zhwt1*zref_up_hat
+                 zhwt1_hat = zhwt1_hat + prefrac(i+1,ik)*zref_up_hat
+                 prefrac_hat(i+1,ikp1) = prefrac_hat(i+1,ikp1) + zhwt2*zref_up_hat
+                 zhwt2_hat = zhwt2_hat + prefrac(i+1,ikp1)*zref_up_hat
+                 zref_up_hat = 0.0_JPRB
+ 
+		 
+                 zdydh_tmp = zamult*SIN(zyt(3))/(zyt(1)+zrtan)
+                 
+                 zyt_hat(3)=zyt_hat(3)+zamult*COS(zyt(3))/(zyt(1)+zrtan)*zdydh_hat(2)
+                 zyt_hat(1)=zyt_hat(1)-zdydh_tmp/(zyt(1)+zrtan)*zdydh_hat(2)
+                 zrtan_hat = zrtan_hat-zdydh_tmp/(zyt(1)+zrtan)*zdydh_hat(2)
+                 zdydh_hat(2)=0.0_JPRB
+		 
+		 		   
+                 IF (COS(zyt(3)) > 1.0E-10_JPRB) THEN
+		   
+                      zyt_hat(3) =zyt_hat(3) - SIN(zyt(3))*zdydh_hat(1)
+                      zdydh_hat(1)=0.0_JPRB
+
+                 ELSE
+		      
+                      zdydh_hat(1) = 0.0_JPRB
+		             
+                 ENDIF
+
+           
+                 IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
+                           
+                       zhwt1_hat = zhwt1_hat - zhwt2_hat
+                       zhwt2_hat = 0.0_JPRB
+		       
+                       zyt_hat(2) = zyt_hat(2) - zhwt1_hat/pdsep
+                       zhwt1_hat = 0.0_JPRB
+		 
+		   
+                 ELSEIF (zyt(2) < ztheta_min) THEN
+		       
+                       zhwt1_hat = 0.0_JPRB
+                       zhwt2_hat = 0.0_JPRB
+              
+                 ELSEIF (zyt(2) > ztheta_max) THEN
+                       
+                       zhwt1_hat = 0.0_JPRB
+                       zhwt2_hat= 0.0_JPRB
+              
+                 ENDIF    
+
+
+                 IF (jj == 2) THEN
+		     
+                     zyt_hat(:)=zyt_hat(:)
+		     
+                     zh2 = 0.5_JPRB*zh(i,j)
+		     
+                     zdydh_hat(:) = zdydh_hat(:)+zh2*zyt_hat(:)
+		     
+                     DO jdum=1,4
+                        zh2_hat = zh2_hat+zdydh_save(jdum,i,j)*zyt_hat(jdum)
+                     ENDDO
+		     
+                 ENDIF 
+		 
+                 zy_hat(:) = zy_hat(:) + zyt_hat(:)
+                 zyt_hat(:) = 0.0_JPRB
+ 
+           
+             ENDDO ! jj
+	                      
            
          ENDDO ! j
       
@@ -1169,14 +1456,14 @@ OBLOOP: DO in=1,kobs
          IF (i == ibot) THEN
 
             ik = ikcen
-            zdr_max = (pradius(i+1,ik)- zrtan)/REAL(ksplit)                        
+            zdr_max = (pradius(i+1,ik)- zrtan)/REAL(isplit)                        
          
             zdr_max_hat = zdr_max_hat + pradius(ibot,ik)/zh(i,1)*zh_hat
             pradius_hat(ibot,ik) = pradius_hat(ibot,ik) + zdr_max/zh(i,1)*zh_hat            
             zh_hat = 0.0_JPRB
                         
-            pradius_hat(i+1,ik) = pradius_hat(i+1,ik) + zdr_max_hat/REAL(ksplit)
-            zrtan_hat = zrtan_hat - zdr_max_hat/REAL(ksplit)
+            pradius_hat(i+1,ik) = pradius_hat(i+1,ik) + zdr_max_hat/REAL(isplit)
+            zrtan_hat = zrtan_hat - zdr_max_hat/REAL(isplit)
             zdr_max_hat = 0.0_JPRB 
             
             
@@ -1184,7 +1471,7 @@ OBLOOP: DO in=1,kobs
 
             ik = INT((zy(2,i,1) + ztheta_tan)/pdsep)+1
             ik = MIN(MAX(1,ik),khoriz)
-                 zdr_max = (pradius(i+1,ik)-pradius(i,ik))/REAL(ksplit)
+                 zdr_max = (pradius(i+1,ik)-pradius(i,ik))/REAL(isplit)
 
 ! physical limit of step
             
@@ -1219,8 +1506,8 @@ OBLOOP: DO in=1,kobs
             pradius_hat(i,ik) = pradius_hat(i,ik) + zdr_max/zh_up(i)*zh_up_hat            
             zh_up_hat = 0.0_JPRB
            
-            pradius_hat(i+1,ik) = pradius_hat(i+1,ik) + zdr_max_hat/REAL(ksplit)
-            pradius_hat(i,ik) = pradius_hat(i,ik) - zdr_max_hat/REAL(ksplit)
+            pradius_hat(i+1,ik) = pradius_hat(i+1,ik) + zdr_max_hat/REAL(isplit)
+            pradius_hat(i,ik) = pradius_hat(i,ik) - zdr_max_hat/REAL(isplit)
             zdr_max_hat = 0.0_JPRB 
              
 
@@ -1232,9 +1519,9 @@ OBLOOP: DO in=1,kobs
             
       ENDDO ! i
       
-      zy_hat(:) = 0.0   
+      zy_hat(:) = 0.0_JPRB   
 
-      pa_path_hat(in,iside) = 0.0  
+      pa_path_hat(in,iside) = 0.0_JPRB  
 
 
 ! don't do iside = 2 if its a 1d calculation
@@ -1261,8 +1548,13 @@ OBLOOP: DO in=1,kobs
     
    IF ( zrad(1,1)*zdndr > -1.0_JPRB) THEN
   
-!!       rad_hat = rad_hat + rtan_hat
-!!       rtan_hat = 0.0        
+!
+! need to recalculate zdndr
+!
+       
+       zdndr = 1.0E-6_JPRB*(prefrac(ibot+1,ikcen)-prefrac(ibot,ikcen))/ &
+         & (pradius(ibot+1,ikcen)-pradius(ibot,ikcen)) 
+   
     
   
 !       rtan_prime = radius_prime(ibot,kcen) - &
@@ -1327,8 +1619,17 @@ pa_path_hat(:,:) = 0.0_JPRB
 DO i = 1,klev-1
 
    DO j = 1,khoriz
+      
+      
+      IF (zkval_save(i,j) >= DN_DX_MAX/prefrac(i,j)) THEN
+      
+          prefrac_hat(i,j)=prefrac_hat(i,j)-DN_DX_MAX/prefrac(i,j)**2*zkval_hat(i,j)
+          zkval_hat(i,j)=0.0_JPRB
+
+      ENDIF
+      
          
-      IF (zkval(i,j) > 1.0E-6_JPRB) THEN
+      IF (zkval_save(i,j) > 1.0E-6_JPRB) THEN
       
         pnr_hat(i,j) = pnr_hat(i,j) + &
       &        zkval(i,j)/MAX(1.0_JPRB,(pnr(i+1,j)-pnr(i,j)))*zkval_hat(i,j)

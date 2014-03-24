@@ -7,7 +7,7 @@ IMPLICIT NONE
 SAVE
 
 ! ----------------------------------------------------------------------
-!*    variables describing distributed memory parallelization
+!*    not geometry-dependent variables describing distributed memory parallelization
 
 ! ---------------------------------------
 
@@ -19,11 +19,17 @@ SAVE
 !  myproc      :  logical processor id (is in the range 1 to nproc)
 !  myseta      :  own processor set a (is in the range 1 to nprgpns)
 !  mysetb      :  own processor set b (is in the range 1 to nprgpew)
-
+!  my_region_ns:  own processor set a (is in the range 1 to n_regions_ns)
+!  my_region_ew:  own processor set b (is in the range 1 to n_regions_ew)
 !  mysetw      :  own processor set a in wave space (1..nprtrw)   
 !  mysetv      :  own processor set b in wave space (1..nprtrv)    
 !  mysetm      :  own processor set a in spectral space (1..nprtrm)    
 !  mysetn      :  own processor set b in spectral space (1..nprtrn)    
+
+!  n_regions_ns:  number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
+!  n_regions_ew:  maximum number of partitions for all regions
+!  n_regions   :  number of partitions in each region
+!  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
 !  nslpad      :  number of pad words initialised to a huge number at either
 !                 of side of the sl halo, used to trap halo problems.
 !                 The default is 0. 
@@ -69,7 +75,37 @@ SAVE
 !              for one or more sends before receives are issued from
 !              destination processors.
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NPRCIDS(:)
+!  LMPOFF  : .T. = switch off the message passing library initialisation
+!                  requested for special cases LMESSP=.T. and NPROC=1
+!          : .F. = (default) full message passing features
+!  NPROC   : Total number of processors requested for this run
+!  NPRGPNS : Number of processors used during grid-point phase in North-South
+!            direction (previously known as NPROCA)
+!  NPRGPEW : Number of processors used during grid-point phase in East-West
+!            direction (previously known as NPROCB)
+!  NPRTRNS : Number of processors used during transform phase in North-South
+!            direction (previously the same as NPROCA and now implemented
+!            such that NPRTRNS=NPTRW)
+!  NPRTRN  : Number of processors used during spectral computations in total
+!            wave direction (previously the same as NPROCA and now implemented
+!            such that NPRTRN=NPTRV)
+!  NPRTRW  : Number of processors used during transform phase in wave space
+!            (previously the same as NPROCA)
+!  NPRTRV  : Number of processors used during transform phase in vertical
+!            direction (previously known as NPROCB)
+!  NSPECRESMIN : Minimum spectral resolution used for controlling NPRTRW
+!                NPRTRW will not be allowed to be greater than NSPECRESMIN
+!  LOUTPUT : .T. = diagnostic output requested on this PE
+!  NOUTPUT : 0 = No diagnostic output
+!            1 = Only diagnostic output from PE1 ( default )
+!            2 = Diagnostic output from all PEs into separate files
+!  LMPDIAG : .T. = extensive message passing diagnostic output requested
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPRCIDS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGPSET2PE(:,:)
+INTEGER(KIND=JPIM)              :: N_REGIONS_NS
+INTEGER(KIND=JPIM)              :: N_REGIONS_EW
+INTEGER(KIND=JPIM), ALLOCATABLE :: N_REGIONS(:)
 LOGICAL :: LSPLIT
 LOGICAL :: LEQ_REGIONS
 LOGICAL :: LSPLITOUT
@@ -86,6 +122,8 @@ INTEGER(KIND=JPIM) :: MYSETW
 INTEGER(KIND=JPIM) :: MYSETV
 INTEGER(KIND=JPIM) :: MYSETM
 INTEGER(KIND=JPIM) :: MYSETN
+INTEGER(KIND=JPIM) :: MY_REGION_NS
+INTEGER(KIND=JPIM) :: MY_REGION_EW
 INTEGER(KIND=JPIM) :: NSTRIN
 INTEGER(KIND=JPIM) :: NSTROUT
 INTEGER(KIND=JPIM) :: NFLDIN
@@ -98,6 +136,19 @@ LOGICAL            :: LWRGRIDALLTOALL
 LOGICAL            :: LWRGRIDUNSCRAMBLE
 LOGICAL            :: LWRGRIDOPENMP
 INTEGER(KIND=JPIM) :: NCOMBFLEN
+
+LOGICAL :: LMPOFF
+INTEGER(KIND=JPIM) :: NPROC
+INTEGER(KIND=JPIM) :: NPRGPNS
+INTEGER(KIND=JPIM) :: NPRGPEW
+INTEGER(KIND=JPIM) :: NPRTRNS
+INTEGER(KIND=JPIM) :: NPRTRN
+INTEGER(KIND=JPIM) :: NPRTRW
+INTEGER(KIND=JPIM) :: NPRTRV
+INTEGER(KIND=JPIM) :: NSPECRESMIN
+LOGICAL :: LOUTPUT
+INTEGER(KIND=JPIM) :: NOUTPUT
+LOGICAL :: LMPDIAG
 
 ! ----------------------------------------------------------------------
 

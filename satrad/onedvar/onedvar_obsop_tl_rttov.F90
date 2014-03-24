@@ -39,6 +39,7 @@
 !     25-Oct-2006 Chris O'Dell Consistency with new onedvar_obsop_rttov
 !     11-Nov-2007 Alan  Geer   RTTOV9 compatible
 !     08-Mar-2011 Niels Bormann RTTOV-10
+!     24-Jan-2013 Cristina Lupu RTTOV-11
 
 !**** MODULES
     use yomlun       , only: nulout, nulerr      
@@ -56,6 +57,8 @@
                            & npolar_return       , npolar_compute,    &
                            & q_mixratio_to_ppmv
     use rttov_types  , only: rttov_coefs         , &
+                           & rttov_options_scatt , &
+                           & rttov_emissivity    , &
                            & rttov_scatt_coef    , &
                            & profile_type        , &
                            & profile_cloud_type  , &
@@ -76,7 +79,8 @@
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)   :: phys_p_d  , phys_p_tl
     real    (kind=jprb), intent   (out), dimension (kproma,k1d_y)    :: p1d_y_d   , p1d_y_tl
    
-!* RTTOV/RTTOVSCATT   
+!* RTTOV/RTTOVSCATT 
+    type (rttov_options_scatt)       :: opts_scatt      
     type (profile_type)              :: profiles_d     (kproma), profiles_tl     (kproma)
     type (profile_cloud_type)        :: cld_profiles_d (kproma), cld_profiles_tl (kproma)
     type (radiance_type)             :: radiance_d             , radiance_tl
@@ -106,8 +110,8 @@
     real (Kind=jprb), target :: cptl__rain (kflevg,kproma)
     real (Kind=jprb), target :: cptl__sp   (kflevg,kproma)
     
-    real    (kind=jprb) :: emissivity_d  (nchannels) 
-    real    (kind=jprb) :: emissivity_tl (nchannels)  
+    type (rttov_emissivity) :: emissivity_d  (nchannels) 
+    type (rttov_emissivity) :: emissivity_tl (nchannels)  
     integer (kind=jpim) :: frequencies   (nchannels) 
     type(rttov_chanprof):: chanprof      (nchannels)
     logical             :: calcemiss     (nchannels)
@@ -141,8 +145,8 @@
     scatt_coef_pointer => coef_scatt (ksat)   
 
 !* Set index arrays
-    emissivity_d (1:nchannels) = 0.0_jprb
-    calcemiss (1:nchannels)    = emissivity_d (1:nchannels) < 0.01_JPRB
+    emissivity_d (1:nchannels)%emis_in = 0.0_jprb
+    calcemiss (1:nchannels)    = emissivity_d (1:nchannels)%emis_in < 0.01_JPRB
 
     call rttov_scatt_setupindex ( kproma, &  ! in  
       & k1d_y,       & ! in 
@@ -151,7 +155,7 @@
       & chanprof,    & ! out
       & frequencies)   ! out
 
-    emissivity_tl (1:nchannels) = 0.0_JPRB
+    emissivity_tl (1:nchannels)%emis_in = 0.0_JPRB
        
 !*  Allocate RTTOV/RTTOVSCATT arrays
     do i_proma = 1, kproma
@@ -283,6 +287,7 @@
 
     !* RTTOVSCATT
     call rttov_scatt_tl (errorstatus,          & ! out 
+                       & opts_scatt,           & ! in
                        & kflevg,               & ! in
                        & chanprof,             & ! in
                        & frequencies,          & ! in
@@ -308,7 +313,7 @@
     end do    
 
     ! De-allocate radiance results arrays
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg, ideallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg-1, ideallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('ONEDVAR_OBSOP_TL_RTTOV: memory deallocation failed - direct radiances')
     endif 

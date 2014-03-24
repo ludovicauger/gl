@@ -40,9 +40,9 @@ SUBROUTINE SPECIMZERO
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYSETW
-USE YOMMP    , ONLY : NPROCM, NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMDIM   , ONLY : NSMAX, NUMP
+USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
@@ -55,6 +55,8 @@ INTEGER(KIND=JPIM) :: jn, im
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
+ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
+ & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM)
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------
 
@@ -98,4 +100,5 @@ ENDIF
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPECIMZERO

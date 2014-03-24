@@ -53,13 +53,14 @@ SUBROUTINE INIFGER
 !        N.Bormann     28-Oct-2011 Add EDA spread
 !        P.Marguinaud  07-Nov-2012 Fix uninitialized variable
 !        N.Bormann     15-Feb-2013 Allow different resolution for ES and EF/SES
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE
-USE YOMMP0   , ONLY : MYPROC
-USE YOMCT0   , ONLY : NPROC, LSCREEN
+USE YOMMP0   , ONLY : MYPROC, NPROC
+USE YOMCT0   , ONLY : LSCREEN
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCST   , ONLY : RPI
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &

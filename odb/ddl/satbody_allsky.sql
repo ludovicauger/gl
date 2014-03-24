@@ -16,6 +16,8 @@ CREATE VIEW satbody_allsky AS
        emis_fg,               
        emis_rtin,
        emis_retr,
+       emis_atlas,
+       tausfc,
        tbclear,               //  clear sky TB
        obs_error,             //     Only needed to pass an out-of-date qc check
     FROM timeslot_index, index, hdr, allsky, allsky_body, errstat, radiance_body

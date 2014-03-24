@@ -51,6 +51,10 @@ USE init_module
 USE varindex_module
 USE getval_module
 
+! sbh - try batching the observations
+
+!!!USE yomlimb, ONLY : ngps_group
+
 implicit none
 
 
@@ -73,10 +77,14 @@ INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_gnssro, ncols_gnssro
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
+! sbh - try batching the data in groups of 11.
+
+INTEGER(KIND=JPIM), PARAMETER :: ngps_group = 11
+INTEGER(KIND=JPIM) :: nbatch,nhead,nmid
+INTEGER(KIND=JPIM) :: nhead_counter,nmid_counter,nremainder,length_tot
+
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,iz
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
@@ -171,7 +179,7 @@ INTEGER(KIND=JPIM), dimension( 3)                 :: B_list=(/002121, 007040, 01
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length,length_old
 INTEGER(KIND=JPIM)                                :: sat_offset, gnssro_offset, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -405,8 +413,20 @@ if(ksec1(7) == 250) then
   select case ( my_nint(values(2)))
      case( 102, 103, 202, 287 )
 !            radio occultation
+
          number_of_levels=1
          number_of_levels_1=my_nint(values(38))
+	 
+! sbh, the number of batches
+
+         number_of_levels = ngps_group
+	 
+         nbatch = my_nint(values(38))/ngps_group
+	 	 
+	 nremainder = number_of_levels_1 - nbatch*ngps_group
+	 	 
+	 IF (MODULO(my_nint(values(38)),ngps_group) /= 0) nbatch = nbatch+1	 
+	 
 
      case default
         print*,'Unexpected satellite instrument'
@@ -428,7 +448,7 @@ else
 ENDIF
 
 
-nrows_hdr =number_of_subsets*number_of_levels_1   ! number of possitions or times = number of sub-sets*number of levels
+nrows_hdr =number_of_subsets*nbatch   ! number of possitions or times = number of sub-sets*number of levels
 
 if(.not. allocated(hdr)) allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
@@ -442,11 +462,13 @@ nrows_errstat=number_of_variables*number_of_levels_1*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
 
-nrows_sat=number_of_subsets*number_of_levels_1 
+nrows_sat=number_of_subsets*nbatch 
+
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
 
-nrows_gnssro=number_of_subsets*number_of_levels_1 
+nrows_gnssro=number_of_subsets*nbatch
+ 
 if(.not. allocated(gnssro))  allocate(gnssro(nrows_gnssro, 0:ncols_gnssro))
 gnssro=0
 
@@ -630,7 +652,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   irval=0
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -647,7 +669,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ival=0
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
  if( ksec1(7) == 250 )then
@@ -666,7 +688,20 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !     ------------------------
 
   entry_number=0
+  
+! sbh
+  
+  nhead = 1
+  nmid  = 1 + ngps_group/2
+  nmid_counter = 0
+  nhead_counter = 0
+  
+  length_tot = 0
+  
   do k=1,number_of_levels_1
+
+
+  IF (k == nhead) THEN
 
   iobs=iobs+1
 
@@ -677,11 +712,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.TRUE.
@@ -690,13 +725,16 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
-    hdr(iobs,i_subsetno)= i
+    hdr(iobs,i_subsetno)= (nhead_counter+1)   !!!!?????
   else
     hdr(iobs,i_subsetno)= 0
   ENDIF
   hdr(iobs,i_sensor )= nvind
   hdr(iobs,i_retrtype)= my_nint(vals(i_033039))
+  
       
+  ENDIF
+
 
 !     Loop through all levels
 !     ------------------------
@@ -737,11 +775,27 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         if(my_nint(vals(i_002121)) /= 0 ) exit
 
-        if(abs(vals(i_002121-4)-rvind)/rvind > eps.and. &
-         & abs(vals(i_002121-3)-rvind)/rvind > eps) then
-           hdr(iobs,i_lat)     = vals(i_002121-4)        ! latitude
-           hdr(iobs,i_lon)     = vals(i_002121-3)        ! longitude
-        end if
+
+        IF (k == nmid) THEN
+
+! overwrite the lat/lon with value in middle of batch 
+
+
+          if(abs(vals(i_002121-4)-rvind)/rvind > eps.and. &
+           & abs(vals(i_002121-3)-rvind)/rvind > eps) then
+             hdr(iobs,i_lat)     = vals(i_002121-4)        ! latitude
+             hdr(iobs,i_lon)     = vals(i_002121-3)        ! longitude
+          end if
+
+! sbh
+	
+	  nmid_counter = nmid_counter + 1
+	  nmid = nmid + ngps_group	  
+	  nmid = MIN(nmid,number_of_levels_1) 
+	  
+		
+	ENDIF 
+	
       case( 015037)
 
 !          Bending angle
@@ -767,7 +821,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         skip=27
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
         if(i_007040 /= 0) then
@@ -777,7 +831,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
           Lwrong_report=.TRUE.
         ENDIF
         body(jobs,j_press_rl)=-nvind
-        body(jobs,j_obsvalue)=vals(i_015037)
+        body(jobs,j_obsvalue)=vals(i_015037)    
+	
+	
+!!	IF (nhead_counter >= nbatch-1) then
+!!	
+!!	   write (0,*) 'GPSRO BUFR2ODB',jobs,entry_number,i_015037,i_007040,vals(i_007040),vals(i_015037)
+!!           write (0,*) 'GPSRO BUFR2ODB*',nhead_counter,nbatch,nmid,length,length_tot
+!!        
+!!	ENDIF 
 
       case default
 
@@ -791,6 +853,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 !     Update body length
 
+
+  IF (k == nhead) THEN
+  
+  nhead = nhead + ngps_group
+  nhead_counter = nhead_counter + 1
+   
+
   if(k == 1) then
     body_offset=body_offset
     sat_offset=sat_offset
@@ -798,6 +867,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
+
+    length_tot = length_tot + length
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -810,13 +881,25 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     sat(iobs,k_gnssro  )=gnssro_offset
     sat(iobs,k_gnssro+1)=1
-
+    
+    length_old = length
+    
   else
+    
     length=number_of_variables*number_of_levels
-    body_offset=body_offset+length
+    
+! sbh
+
+    IF (nhead_counter == nbatch) length=number_of_variables*nremainder
+
+    length_tot = length_tot + length
+
+    body_offset=body_offset+length_old ! sbh
+
     sat_offset=sat_offset+1
     gnssro_offset=gnssro_offset+1
-    errstat_offset=errstat_offset+length
+ 
+    errstat_offset=errstat_offset+length_old
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
@@ -829,6 +912,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     sat(iobs,k_gnssro  )=gnssro_offset
     sat(iobs,k_gnssro+1)=1
+    
+    length_old = length    ! sbh
+ 
+    
   ENDIF
 
 
@@ -882,14 +969,17 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      Lunknown_reportype=.TRUE.
    endif
 
+  ENDIF  ! SBH
+
 !*AF END 
   ENDDO   ! 1 to number of levels
+  
+  write (*,*) &
+& 'bufr2odbbatch-length',nbatch,nhead_counter,nmid_counter,length_tot,number_of_variables,number_of_levels_1
+  
  ENDDO   ! 1 to number of subsets
 
-  where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-    hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-  ENDWHERE
-
+  call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
   do i=1, nrows_hdr
     if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -913,30 +1003,22 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
     deallocate(hdr)
 
-    where (body(1:nrows_body,1:ncols_body) == rvind)
-      body(1:nrows_body,1:ncols_body)=-nvind
-    ENDWHERE
+    call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
     rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
     deallocate(body)
 
-    where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-      errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
     rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
     deallocate(errstat)
 
-    where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-      sat(1:nrows_sat,1:ncols_sat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
     rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
     deallocate(sat)
 
-    where( gnssro(1:nrows_gnssro,1:ncols_gnssro) == rvind)
-      gnssro(1:nrows_gnssro,1:ncols_gnssro)=-nvind
-    ENDWHERE
+    call b2o_missing_value( gnssro(1:nrows_gnssro,1:ncols_gnssro) )
 
     rc = ODB_put(h, '@gnssro', gnssro, nrows_gnssro, poolno=pool_number)
     deallocate(gnssro)

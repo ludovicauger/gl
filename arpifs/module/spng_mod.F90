@@ -31,6 +31,7 @@ MODULE SPNG_MOD
 
 ! Modifications :
 ! -------------
+!    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -38,8 +39,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMSTA   , ONLY : STZ
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMSTA   , ONLY : YRSTA
 USE YOMDYN   , ONLY : TSTEP
 
 IMPLICIT NONE
@@ -95,11 +96,12 @@ SUBROUTINE SUSPNG
 CHARACTER(LEN = 80) :: CLFMT
 INTEGER(KIND=JPIM) :: JLEV,JJ
 REAL(KIND=JPRB) :: ZARG, ZTSTEP, ZTSTEP_REF, ZEXPO, ZRSPONGN
-REAL(KIND=JPRB) :: ZALTF(NFLEVG)
+REAL(KIND=JPRB) :: ZALTF(YRDIMV%NFLEVG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',0,ZHOOK_HANDLE)
 !--------------------------------------------------------------------------
 
@@ -168,7 +170,7 @@ IF (LNSPONGE) THEN
   CLFMT = '(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
   WRITE(NULOUT, CLFMT) 'RSPONGF', SIZE(RSPONGF), SHAPE(RSPONGF)
 
-  ZALTF(1:NFLEVG)=STZ(1:NFLEVG)
+  ZALTF(1:NFLEVG)=YRSTA%STZ(1:NFLEVG)
   DO JJ=1,3
     ZRSPONGN=1.0_JPRB-TANH((ZTSTEP/ZTSTEP_REF)**ZEXPO)*(1.0_JPRB-RSPONGN(JJ))
     IF (ABS(RSPONTP(JJ)-RSPONBT(JJ)) > 1.E-10) THEN
@@ -215,6 +217,7 @@ ENDIF
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPNG
 
 !--------------------------------------------------------------------------
@@ -224,9 +227,11 @@ SUBROUTINE DEALLO_SPNG
 ! Deallocates new sponge variables
 !--------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:DEALLO_SPNG',0,ZHOOK_HANDLE)
 IF (ALLOCATED(RSPONGF)) DEALLOCATE(RSPONGF)
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:DEALLO_SPNG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DEALLO_SPNG
 
 !--------------------------------------------------------------------------

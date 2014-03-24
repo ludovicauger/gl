@@ -35,12 +35,14 @@ subroutine preppcm
 !    D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !    T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !    M.Fisher      15-Feb-2013 SCALP_STRUCT
+!    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, NPROC
+USE YOMMP0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
 USE YOMDIMF  , ONLY : NFD2D
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : CFNPCV, NPCVECS, LMPCGL, LEVECCNTL, LEVECGRIB, R_MAX_CNUM_PC  

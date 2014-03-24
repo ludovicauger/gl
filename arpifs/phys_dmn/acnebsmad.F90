@@ -85,9 +85,11 @@ SUBROUTINE ACNEBSMAD( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     Auteur.
 !     -------
 !     January 2008, O.Riviere GMAP
+
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
-
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -95,9 +97,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
  & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
-USE YOMGEM   , ONLY : TEQH
 USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS,&
- & RDTFAC
+ & RDTFAC,TEQH
 
 IMPLICIT NONE
 
@@ -166,8 +167,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF (LHOOK) CALL DR_HOOK('ACNEBSMAD',0,ZHOOK_HANDLE)
 

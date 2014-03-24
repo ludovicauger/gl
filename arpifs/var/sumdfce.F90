@@ -36,17 +36,18 @@ SUBROUTINE SUMDFCE
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMMP0   , ONLY : NPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMGRIB  , ONLY : NGRBVO
 USE MPL_MODULE
 
@@ -54,7 +55,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),TARGET  :: ZFCE   (NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB),TARGET  :: ZFCE   (YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB),POINTER :: ZFCEVO (:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZFGMWNE(:)
 
@@ -73,6 +74,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    0.2   Vertically integrate height or vorticity, and normalize it.
 !           -----------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUMDFCE',0,ZHOOK_HANDLE)
 
 NULLIFY(ZFCEVO)
@@ -168,4 +172,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUMDFCE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUMDFCE

@@ -31,7 +31,7 @@ SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMA
+USE YOMDIM   , ONLY : YRDIM
 USE YOMRIP   , ONLY : NSSSSS   ,RTIMST
 USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
 USE YOMDYNCORE, ONLY : LAQUA
@@ -42,9 +42,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(YRDIM%NPROMA) 
 
 !   ----------------------------------------------------------------
 
@@ -60,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctast.func.h"
 
 !   ----------------------------------------------------------------
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)
 !   ----------------------------------------------------------------
 
@@ -114,4 +115,5 @@ ENDDO
 
 !   ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPPSOLAN

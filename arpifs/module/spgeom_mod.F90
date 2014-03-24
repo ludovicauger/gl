@@ -4,8 +4,8 @@ MODULE SPGEOM_MOD
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMGEM   , ONLY : RSTRET
-USE YOMDIM   , ONLY : NSMAX, NSPEC, NUMP
+USE YOMGEM   , ONLY : YRGEM
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMLUN   , ONLY : NULOUT
 USE YEMGEO   , ONLY : ELY
@@ -41,6 +41,8 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------
 
@@ -64,6 +66,7 @@ ELSE
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPGEOM
 
 SUBROUTINE DEALLO_SPGEOM
@@ -71,10 +74,13 @@ SUBROUTINE DEALLO_SPGEOM
 ! Deallocates spectral geometry structures
 !--------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:DEALLO_SPGEOM',0,ZHOOK_HANDLE)
 IF (ALLOCATED(GMR)) DEALLOCATE(GMR)
 IF (ALLOCATED(SCGMAP)) DEALLOCATE(SCGMAP)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:DEALLO_SPGEOM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DEALLO_SPGEOM
 
 ! ----------------------------------------------------------------------
@@ -113,9 +119,9 @@ SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YRDIM%NSPEC) 
 
 !     ------------------------------------------------------------------
 
@@ -123,6 +129,8 @@ REAL(KIND=JPRB) :: Z2AB, ZA, ZA2, ZB, ZB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -142,6 +150,7 @@ CALL SUGMRE(KULOUT,ZA2,Z2AB,ZB2,PD,PE,PF)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSMAP
 
 SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
@@ -180,18 +189,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA0 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA2 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YRDIM%NSPEC) 
 
 !      ----------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEE(0:NSMAX+2)
+REAL(KIND=JPRB) :: ZEE(0:YRDIM%NSMAX+2)
 INTEGER(KIND=JPIM) :: ISE, ISE0, JMLOC, IM, JN
 REAL(KIND=JPRB) :: ZM2, ZN2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
@@ -228,6 +239,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGMRE
 
 SUBROUTINE SUSPGM(KULOUT,PD,PE)
@@ -257,12 +269,12 @@ SUBROUTINE SUSPGM(KULOUT,PD,PE)
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
 
 !      ----------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEE(0:NSMAX+2)
+REAL(KIND=JPRB) :: ZEE(0:YRDIM%NSMAX+2)
 INTEGER(KIND=JPIM) :: ISE, ISE0, JMLOC, IM, JN
 REAL(KIND=JPRB) :: ZM2, ZN2
 REAL(KIND=JPRB) :: ZGMRA0 
@@ -270,6 +282,8 @@ REAL(KIND=JPRB) :: ZGMRA1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
@@ -304,6 +318,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPGM
 
 SUBROUTINE SUESMAP(KULOUT,PD,PE,PF)
@@ -351,6 +366,8 @@ REAL(KIND=JPRB) :: ZFACTOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUESMAP',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
@@ -370,6 +387,7 @@ PF = PF/2.0_JPRB
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUESMAP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUESMAP
 
 END MODULE SPGEOM_MOD

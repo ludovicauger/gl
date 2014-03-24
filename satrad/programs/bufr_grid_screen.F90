@@ -61,10 +61,12 @@ CHARACTER (LEN=IINSTLEN), ALLOCATABLE :: CINST (:)
 
 INTEGER (KIND=JPIM) :: ISDATETIME, IHOURINC, ITIMESLOT_MINS, INTIMESLOT, &
      & ILIMIT, IMIN, NINST, ITRUNC, ILONTHIN, ILATTHIN, IIDENTIFIER
+INTEGER (KIND=JPIM) :: IERR, NNOSUPER, INOSUPER
 LOGICAL             :: LSUPEROB
 REAL (KIND=JPRB)    :: ZDMINUTE, ZRADIUS
 TYPE(YGEO)          :: YL_WSTART
 TYPE(YGRID)         :: YL_GRID
+CHARACTER(LEN=IINSTLEN), ALLOCATABLE :: CNOSUPER(:)
 
 ! Allocate Bufr arrays
 CALL BUFR_ALLOC
@@ -90,6 +92,13 @@ READ (IOUNIT,*) ILONTHIN     ! 1=no thinnning; M=subsample every Mth lon point
 READ (IOUNIT,*) LSUPEROB     ! false = off;true = superobbing
 READ (IOUNIT,*) IIDENTIFIER  ! Satellite ID if wishing to select only one (-1 takes all)
 
+READ (IOUNIT,*,IOSTAT=IERR) NNOSUPER ! Optionally there may be "N" followed by N bufr field names for which superobbing is wrong 
+IF( IERR < 0 ) NNOSUPER = 0
+ALLOCATE( CNOSUPER(NNOSUPER) )
+DO INOSUPER = 1, NNOSUPER
+  READ (IOUNIT,'(A)') CNOSUPER(INOSUPER)
+ENDDO
+
 ! Extract components of the assimilation window start date and hour       
 YL_WSTART%IYEAR  =  ISDATETIME / IYEARMOD
 YL_WSTART%IMONTH = (ISDATETIME - YL_WSTART%IYEAR * IYEARMOD) / IMONTHMOD
@@ -112,17 +121,17 @@ CALL BEGINKEEP( YL_GRID%INPTS, INTIMESLOT, ILIMIT, IMIN)
 ! Search for wanted observations
 CALL SCANBUFR( ISEARCH, &
     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-    & YL_GRID, ZRADIUS, LSUPEROB, IIDENTIFIER )
+    & YL_GRID, ZRADIUS, LSUPEROB, NNOSUPER, CNOSUPER, IIDENTIFIER )
 
 ! Copy (and maybe mean) observations 
 CALL SCANBUFR( ICOPY,   & 
     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-    & YL_GRID, ZRADIUS, LSUPEROB, IIDENTIFIER  )
+    & YL_GRID, ZRADIUS, LSUPEROB, NNOSUPER, CNOSUPER, IIDENTIFIER  )
 
 ! Deallocate storage
 CALL ENDGRID (YL_GRID)
 CALL ENDKEEP
-DEALLOCATE (CINST)
+DEALLOCATE (CINST,CNOSUPER)
 
 CONTAINS
 
@@ -143,12 +152,14 @@ CONTAINS
 !   YD_GRID        - Gaussian grid description
 !   ZRADIUS        - maximum distance from grid point to keep (km)
 !   LSUPEROB       - turn on superobbing (a simple mean of the BUFR values)
+!   NNOSUPER       - number of BUFR fields that should not be averaged (instead take central point value)
+!   CNOSUPER       - names of BUFR fields "
 !   KID            - satellite identifier to keep exclusively (or -1 to use all)
   
 !---------------------------------------------------------------------------
 SUBROUTINE SCANBUFR( KMODE, &
      & YD_WSTART, KTIMESLOT_MINS, KNTIMESLOT, CDINST, KNINST, &
-     & YD_GRID, ZRADIUS, LSUPEROB, KID)
+     & YD_GRID, ZRADIUS, LSUPEROB, KNOSUPER, CNOSUPER, KID)
 
 USE PARKIND1,         ONLY: JPIM, JPRB
 USE MOD_GRID_SCREEN,  ONLY: BUFR_EOF, ISEARCH, ICOPY, IINSTLEN, YLOC_INFO, YGEO
@@ -158,19 +169,23 @@ USE BUFR_GRID_SCREEN_KEEP, ONLY: YKEEP, STORE_BEST, KEEP_OBS, MEAN_OBS
 USE YOMLUN_IFSAUX,    ONLY: NULERR 
 
 IMPLICIT NONE
-
 INTEGER (KIND=JPIM), INTENT(IN)      :: KMODE, KNINST, KTIMESLOT_MINS, KNTIMESLOT, KID
 REAL (KIND=JPRB), INTENT(IN)         :: ZRADIUS
 CHARACTER (LEN=IINSTLEN), INTENT(IN) :: CDINST (KNINST)
 TYPE(YGRID), INTENT(IN)              :: YD_GRID
 TYPE(YGEO), INTENT(IN)               :: YD_WSTART
 LOGICAL, INTENT(IN)                  :: LSUPEROB
+INTEGER (KIND=JPIM), INTENT(IN)      :: KNOSUPER
+CHARACTER(LEN=IINSTLEN), INTENT(IN)  :: CNOSUPER(KNOSUPER)
 
 INTEGER (KIND=JPIM) :: IINST, IK, IRET, I_MESSAGE, I_USEDLEN, I_IN, I_OUT
 INTEGER (KIND=JPIM) :: NOBS, IEL, ITIMESLOT, IGRIB_LAT, IGRIB_LON
 INTEGER (KIND=JPIM) :: IKEPT, ITOTAL, I_SUBSET, IGGRID
 INTEGER (KIND=JPIM) :: IRPTR, IWPTR
-INTEGER (KIND=JPIM) :: IIDLOC, IID,kk
+INTEGER (KIND=JPIM) :: IIDLOC, IID
+INTEGER (KIND=JPIM) :: INOSUPER, ILOC
+LOGICAL, ALLOCATABLE :: LNOSUPER(:)
+
 REAL (KIND=JPRB)    :: ZLON, ZDTOR, ZPI 
 LOGICAL             :: LDONE
 
@@ -182,7 +197,7 @@ TYPE (YGEO)      :: YLGEO_OBS
 TYPE (YKEEP)     :: YL_NEW
 
 ! Functions called
-REAL(KIND=JPRB),    EXTERNAL :: DISTANCE_BETWEEN
+#include "distance_between.h"
 
 ZPI   = 2.0_JPRB*ASIN(1.0_JPRB)
 ZDTOR = ZPI/180.0_JPRB  ! degrees to radians   
@@ -227,6 +242,20 @@ DO IINST = 1, KNINST
     
     ! Find satellite ID location in BUFR data
     IIDLOC = FIND_DESCRIPTOR ('SATELLITE IDENTIFIER')
+
+    ! Find locations of BUFR fields that should not be superobbed, but use central pt. info instead
+    ALLOCATE( LNOSUPER(I_USEDLEN) )
+    LNOSUPER=.FALSE.
+    DO INOSUPER = 1, KNOSUPER
+      ILOC = FIND_DESCRIPTOR(CNOSUPER(INOSUPER))
+      IF(ILOC > 0) THEN 
+        LNOSUPER(ILOC) = .TRUE.
+      ELSE
+        WRITE (NULERR,'(A,I0,A)') 'Skipping BUFR message ', I_MESSAGE, &
+           & ' as no descriptor found like: '//CNOSUPER(INOSUPER)
+        CYCLE
+      ENDIF
+    ENDDO
 
     I_SUBSET = 0
     DO IK = 1, NOBS
@@ -283,7 +312,7 @@ DO IINST = 1, KNINST
 
           ! Add this message to the running mean if it's on the list of best observations
           IF (MEAN_OBS( IGGRID, ITIMESLOT, YL_NEW, VALUES (I_IN : I_IN+I_USEDLEN-1), &
-           &   ZVALUES (I_OUT : I_OUT+I_USEDLEN-1) )) THEN
+           &   ZVALUES (I_OUT : I_OUT+I_USEDLEN-1), LNOSUPER )) THEN
 
             ! Final mean is available to write to file
 
@@ -322,6 +351,8 @@ DO IINST = 1, KNINST
       IKEPT = IKEPT + I_SUBSET
 
     ENDIF
+
+    DEALLOCATE(LNOSUPER)
 
   ENDDO
 
@@ -692,7 +723,7 @@ INTEGER   (KIND=JPIM) :: FIND_DESCRIPTOR
 INTEGER   (KIND=JPIM) :: IELEM, ISIZE_FIND
 
 FIND_DESCRIPTOR = 0
-ISIZE_FIND = LEN(CFIND)
+ISIZE_FIND = LEN_TRIM(CFIND)
 IELEM = 1
 
 ! Search array of data descriptors

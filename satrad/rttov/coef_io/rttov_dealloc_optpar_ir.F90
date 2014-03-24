@@ -47,13 +47,10 @@ SUBROUTINE rttov_dealloc_optpar_ir(ERR, optp)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-#include"throw.h"
+#include "throw.h"
   USE rttov_types, ONLY :  &
        & rttov_optpar_ir
   USE parkind1, ONLY : jpim
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
@@ -61,6 +58,7 @@ SUBROUTINE rttov_dealloc_optpar_ir(ERR, optp)
   TYPE(rttov_optpar_ir    ), INTENT(INOUT) :: optp
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 #include "rttov_dealloc_coef_scatt_ir.intfb.h"
 #include "rttov_nullify_optpar_ir.intfb.h"
 
@@ -119,6 +117,22 @@ SUBROUTINE rttov_dealloc_optpar_ir(ERR, optp)
 
     ENDIF
 
+
+    IF (Associated (optp%optpiclb)) THEN
+
+      DEALLOCATE (optp%optpiclb%iwn, STAT = ERR)
+      THROW( ERR .NE. 0 )
+      DEALLOCATE (optp%optpiclb%jwn, STAT = ERR)
+      THROW( ERR .NE. 0 )
+      DEALLOCATE (optp%optpiclb%dx_dwn, STAT = ERR)
+      THROW( ERR .NE. 0 )
+      NULLIFY (optp%optpiclb%iwn)
+      NULLIFY (optp%optpiclb%jwn)
+      NULLIFY (optp%optpiclb%dx_dwn)
+      DEALLOCATE (optp%optpiclb, STAT = ERR)
+      THROW( ERR .NE. 0 )
+      NULLIFY (optp%optpiclb)
+    ENDIF
 
 
     CALL rttov_nullify_optpar_ir (optp)

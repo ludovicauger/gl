@@ -18,11 +18,7 @@ USE YOMIO_SERV,   ONLY : IO_SERV,                        &
                        & NIO_SERV_SEND_NON_BLOCKING_STD, &
                        & NIO_SERV_PROCESS_RECV,          &
                        & IO_SERV_MEM_BLOCK
-USE MPL_SEND_MOD, ONLY : MPL_SEND
-
-USE MPL_DATA_MODULE, ONLY : &
-                     & JP_BLOCKING_STANDARD, &
-                     & JP_NON_BLOCKING_STANDARD
+USE MPL_MODULE, ONLY : MPL_SEND, JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD
 
 
 IMPLICIT NONE

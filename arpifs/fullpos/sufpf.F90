@@ -58,8 +58,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : NCMAX
-USE YOMGEM   , ONLY : RSTRET
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
 USE YOMCT0   , ONLY : LELAM    ,NFPOS
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,RLONE  
@@ -95,6 +95,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpf.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
+ & NCMAX=>YRDIM%NCMAX)
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -305,4 +307,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPF

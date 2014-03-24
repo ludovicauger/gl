@@ -42,7 +42,7 @@ SUBROUTINE SUGRIB
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMCT0   , ONLY : NCONF
 USE YOMGRIB  , ONLY : JPN3SP   ,JPN2SP   ,&
@@ -66,6 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -174,4 +175,5 @@ NSTEPLPP(:)=0
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGRIB

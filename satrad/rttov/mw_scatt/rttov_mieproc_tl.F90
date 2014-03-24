@@ -61,11 +61,11 @@ Subroutine rttov_mieproc_tl (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-  
+
   Use rttov_types, Only :      &
        & profile_scatt_aux    ,&
        & profile_Type   ,&
-       & rttov_scatt_coef     
+       & rttov_scatt_coef
 
   Use parkind1, Only : jpim
 !INTF_OFF

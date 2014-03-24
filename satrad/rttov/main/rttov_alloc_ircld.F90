@@ -1,12 +1,11 @@
 !
 SUBROUTINE rttov_alloc_ircld( &
             & ERR,       &
+            & opts,      &
             & nircld,    &
             & irclds,    &
             & nlayers,   &
             & asw,       &
-            & addaerosl, &
-            & addclouds, &
             & init)
 ! Description:
 ! allocation/deallocation of a ircld structure
@@ -47,7 +46,7 @@ SUBROUTINE rttov_alloc_ircld( &
 #include "throw.h"
 !INTF_ON
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : ircld_Type
+  USE rttov_types, ONLY : ircld_Type, rttov_options
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY : ncldtyp
@@ -56,27 +55,21 @@ SUBROUTINE rttov_alloc_ircld( &
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
-  INTEGER(KIND=jpim), INTENT(OUT)             :: ERR      ! return code
-  INTEGER(KIND=jpim), INTENT(IN)              :: nircld   !
-  INTEGER(KIND=jpim), INTENT(IN)              :: nlayers  ! number of layers
-  TYPE(ircld_Type)  , INTENT(INOUT)           :: irclds
-  INTEGER(KIND=jpim), INTENT(IN)              :: asw      ! 1=allocate, 0=deallocate
-  LOGICAL(KIND=jplm), INTENT(IN)   , OPTIONAL :: addclouds
-  LOGICAL(KIND=jplm), INTENT(IN)   , OPTIONAL :: addaerosl
-  LOGICAL(KIND=jplm), INTENT(IN)   , OPTIONAL :: init
+  INTEGER(KIND=jpim),  INTENT(OUT)             :: ERR      ! return code
+  TYPE(rttov_options), INTENT(IN)              :: opts
+  INTEGER(KIND=jpim),  INTENT(IN)              :: nircld   ! nprofiles
+  INTEGER(KIND=jpim),  INTENT(IN)              :: nlayers  ! number of layers
+  TYPE(ircld_Type),    INTENT(INOUT)           :: irclds
+  INTEGER(KIND=jpim),  INTENT(IN)              :: asw      ! 1=allocate, 0=deallocate
+  LOGICAL(KIND=jplm),  INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_ircld.intfb.h"
 ! Local Arrays and Scalars:
-  LOGICAL(KIND=jplm) :: addclouds1
-  LOGICAL(KIND=jplm) :: addaerosl1
   LOGICAL(KIND=jplm) :: init1
 !- End of header --------------------------------------------------------
   TRY
-  addclouds1 = .FALSE.
-  addaerosl1 = .FALSE.
   init1      = .FALSE.
-  IF (Present(addclouds)) addclouds1 = addclouds
-  IF (Present(addaerosl)) addaerosl1 = addaerosl
   IF (Present(init)     ) init1      = init
   IF (asw .EQ. 1) THEN
     NULLIFY (irclds%tave)
@@ -112,26 +105,27 @@ SUBROUTINE rttov_alloc_ircld( &
     NULLIFY (irclds%xstrclr)
   ENDIF
   IF (asw .EQ. 1) THEN
-!
-    IF (addaerosl1) THEN
-      ALLOCATE (irclds%tave(nlayers, nircld), irclds%wmixave(nlayers, nircld), irclds%xpresave(nlayers, nircld),      &
+    IF (opts%rt_ir%addaerosl .AND. .NOT. opts%rt_ir%user_aer_opt_param) THEN
+      ALLOCATE (irclds%tave(nlayers, nircld), irclds%wmixave(nlayers, nircld), irclds%xpresave(nlayers, nircld), &
         & irclds%esw(nlayers, nircld), irclds%esi(nlayers, nircld), irclds%ppv(nlayers, nircld), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of irclds")
     ENDIF
-    IF (addclouds1) THEN
-      ALLOCATE (irclds%icldarr(nlayers, nlayers, nircld), STAT = err)
+    IF (opts%rt_ir%addclouds) THEN
+      IF (.NOT. opts%rt_ir%user_cld_opt_param) THEN
+        ALLOCATE (irclds%cldtyp(ncldtyp, nlayers, nircld), STAT = err)
+        THROWM( ERR .NE. 0 , "allocation of irclds % cldtyp ")
+      ENDIF
+      ALLOCATE (irclds%icldarr(2*nlayers, nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % icldarr ")
-      ALLOCATE (irclds%xstrref1(nlayers, nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%xstrref1(2*nlayers, 2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrref1 ")
-      ALLOCATE (irclds%xstrref2(nlayers, nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%xstrref2(2*nlayers, 2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrref2 ")
-      ALLOCATE (irclds%cldtyp(ncldtyp, nlayers, nircld), STAT = err)
-      THROWM( ERR .NE. 0 , "allocation of irclds % cldtyp ")
-      ALLOCATE (irclds%xstr(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%xstr(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstr ")
       ALLOCATE (irclds%xstrminref(nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrminref ")
-      ALLOCATE (irclds%xstrref(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%xstrref(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrref ")
       ALLOCATE (irclds%cldcfr(nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % cldcfr ")
@@ -141,19 +135,19 @@ SUBROUTINE rttov_alloc_ircld( &
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrmax ")
       ALLOCATE (irclds%xstrmin(nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % xstrmin ")
-      ALLOCATE (irclds%a(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%a(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % a ")
       ALLOCATE (irclds%ntotref(nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % ntotref ")
-      ALLOCATE (irclds%indexstr(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%indexstr(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % indexstr ")
-      ALLOCATE (irclds%icount1ref(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%icount1ref(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % icount1ref ")
-      ALLOCATE (irclds%iloopin(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%iloopin(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % iloopin ")
-      ALLOCATE (irclds%flag(nlayers, nircld), STAT = err)
+      ALLOCATE (irclds%flag(2*nlayers, nircld), STAT = err)
       THROWM( ERR .NE. 0 , "allocation of irclds % flag ")
-      ALLOCATE (irclds%iflag(nlayers, nircld), STAT = ERR)
+      ALLOCATE (irclds%iflag(2*nlayers, nircld), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of irclds % iflag")
     ENDIF
     ALLOCATE (irclds%nstream(nircld), irclds%nstreamref(nircld), irclds%iloop(nircld), irclds%icount(nircld),      &
@@ -259,9 +253,8 @@ SUBROUTINE rttov_alloc_ircld( &
       DEALLOCATE (irclds%iflag, STAT = ERR)
       THROWM( ERR .NE. 0 , "deallocation of irclds % iflag")
     ENDIF
-    DEALLOCATE (                                                                                                        &
-      & irclds%nstream, irclds%nstreamref, irclds%iloop, irclds%icount, irclds%icounstr, irclds%icount1, irclds%xstrclr &
-      & , STAT = ERR)
+    DEALLOCATE ( irclds%nstream, irclds%nstreamref, irclds%iloop, irclds%icount, &
+               & irclds%icounstr, irclds%icount1, irclds%xstrclr, STAT = ERR)
     THROWM( ERR .NE. 0 , "deallocation of irclds")
 !
   ENDIF

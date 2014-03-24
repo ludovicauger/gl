@@ -195,11 +195,8 @@ ELSE
   LLCURR=.FALSE.
 ENDIF
 
-IF (PRESENT(CDCONF)) THEN
-  LLINIT= ( KSTEP == 0 .AND. CDCONF /= 'T' ) 
-ELSE
-  LLINIT= ( KSTEP == 0)
-ENDIF
+LLINIT= ( KSTEP == 0)
+
 !     ------------------------------------------------------------------
 
 !*         2.      PRE-COMPUTATION OF TILE INDEPENDENT ARRAYS

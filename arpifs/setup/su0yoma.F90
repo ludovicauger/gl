@@ -61,18 +61,21 @@ SUBROUTINE SU0YOMA
 !      M. Fisher   7-March-2012 Move Jb setup into SU0YOMB
 !      K. Yessad (Nov 2011): call to SUSAVTEND moved from SUDYN to SU0YOMA.
 !      B. Bochenek (Apr 2012): call to SUNDDH moved to SU0YOMB
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LMINIM, LELAM, NPROC, LOBS
+USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LMINIM, LELAM, LOBS, LR2D
+USE YOMMP0   , ONLY : NPROC
 USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
 USE MPL_MODULE,ONLY : MPL_BARRIER
 USE ELBC0A_MOD,ONLY : SUELBC0A
+USE INTDYN_MOD,ONLY : SUINTDYN
 
 !     ------------------------------------------------------------------
 
@@ -83,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "su0phy.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
@@ -90,26 +94,31 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suchet.intfb.h"
 #include "sucst.intfb.h"
 #include "suct0.intfb.h"
-#include "sudim1.intfb.h"
-#include "sudim2.intfb.h"
+#include "sudimf1.intfb.h"
+#include "sudimf2.intfb.h"
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
 #include "suini.intfb.h"
+#include "suinterpolator.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
+#include "sugeometry.intfb.h"
 #include "sugfl.intfb.h"
 #include "suiomi.intfb.h"
 #include "sulun.intfb.h"
+#include "sumcc.intfb.h"
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
+#include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
 #include "sunud.intfb.h"
 #include "surip.intfb.h"
 #include "susavtend.intfb.h"
 #include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
+#include "sutrans0.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 #include "sujfh.intfb.h"
@@ -125,6 +134,10 @@ IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
 
+!     ------------------------------------------------------------------
+!*       1. NOT GEOMETRY DEPENDENT SET-UP.
+!           ------------------------------
+
 !*    Determine if message passing or shared memory version is used
 IF( .NOT.LFPART2 ) THEN
   CALL SUMPINI
@@ -137,6 +150,9 @@ ENDIF
 !*    Initialize YOMLUN
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+
+!*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
+CALL SUMPINI_PRT
 
 !*    Initialize machine-specific constants
 WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
@@ -211,22 +227,49 @@ CALL SUTIM(NULOUT)
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
-CALL GSTATS(1934,1)
 
-!*    Initialize Nudging
-WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
+!*    Initialize nudging
+WRITE(NULOUT,*) '------ Set up nudging ',CLINE
 CALL SUNUD(NULOUT)
 
-!*    Initialize dimensions (part 1)
-WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
-CALL SUDIM1
+IF (.NOT.LR2D) THEN
+  !*    Initialize special keys for the climate version
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+  CALL SUMCC(NULOUT)
+ENDIF
+
+!*    Initialize transform package
+WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
+IF (LELAM) THEN
+  CALL ABOR1 ('SU0YOMA: SUETRANS0 is missing')
+ELSE
+  CALL SUTRANS0('SETUP')
+ENDIF
+
+!*    Initialize some structures used in the adiabatic model or some GP.. routines
+!     Must be called before calling SUSTA and any routine calling GPHPRE.
+WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
+CALL SUINTDYN
+
+!     ------------------------------------------------------------------
+!*       2. GEOMETRY SET-UP.
+!           ----------------
+
+!*    Setup model geometry
+WRITE(NULOUT,*) '------ Set up model geometry  ------',CLINE
+CALL SUGEOMETRY
+
+!     ------------------------------------------------------------------
+!*       3. GEOMETRY DEPENDENT SET-UP.
+!           --------------------------
+
+!*    Initialize number of fields dimensions (part 1)
+WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
+CALL SUDIMF1
 
 !*    Initialize pointers to save ECMWF physical tendencies
 WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
 CALL SUSAVTEND
-
-! ky: this call to GSTATS is suspicious, to be checked by ECMWF people!!!
-CALL GSTATS(1934,0)
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
@@ -236,6 +279,10 @@ CALL SUGFL
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
 CALL SU_SURF_FLDS
 
+!*    Initialize vertical interpolator
+WRITE(NULOUT,*) '---- Set up vertical interpolator -------',CLINE
+CALL SUINTERPOLATOR
+
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
 CALL SUAFN
@@ -244,9 +291,9 @@ CALL SUAFN
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(' ')
 
-!*    Initialize dimensions (part 2)
-WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
-CALL SUDIM2
+!*    Initialize number of fields dimensions (part 2)
+WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 2  ------',CLINE
+CALL SUDIMF2
 
 !*    Initialize full post processing (horizontal domains)
 WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE

@@ -40,25 +40,25 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
 !     Externals.
 !     ----------
 !           none
-!           Called by
 
 !     Reference.
 
 !     Author.
 !     -------
-!         M. Hortal (ECMWF) (after VERINT)
+!        M. Hortal (ECMWF) (after VERINT)
+!        Original : OCT 2004
 
 !     Modifications.
 !     --------------
-!        Original : OCT 2004
 !    N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMVERTFE, ONLY : RDERI, RDERB
-USE YOMDIMV  , ONLY : NFLEVG 
+USE YOMVERT  , ONLY : YRVFE
+USE YOMDIMV  , ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
 
@@ -85,6 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('VERDER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -104,13 +105,13 @@ ENDIF
 IF (LLBC) THEN
   ! In this case KFLEV should be equal to NFLEVG+2
   IF (KFLEV /= NFLEVG+2) CALL ABOR1('VERDER 2a: wrong value of KFLEV')
-  ZDER(2:KFLEV-1,1:KFLEV)=RDERB(1:KFLEV-2,1:KFLEV)
+  ZDER(2:KFLEV-1,1:KFLEV)=YRVFE%RDERB(1:KFLEV-2,1:KFLEV)
   ZDER(1,1:KFLEV)=0.0_JPRB
   ZDER(KFLEV,1:KFLEV)=0.0_JPRB
 ELSE
   ! In this case KFLEV should be equal to NFLEVG
   IF (KFLEV /= NFLEVG) CALL ABOR1('VERDER 2b: wrong value of KFLEV')
-  ZDER(1:KFLEV,1:KFLEV)=RDERI(1:KFLEV,1:KFLEV)
+  ZDER(1:KFLEV,1:KFLEV)=YRVFE%RDERI(1:KFLEV,1:KFLEV)
 ENDIF
 IDB=SIZE(ZDER,DIM=1)
 IF (KPROF >= KSTART) THEN
@@ -121,4 +122,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VERDER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE VERDER

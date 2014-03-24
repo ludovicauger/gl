@@ -202,9 +202,9 @@ end subroutine linearize
 subroutine mult(self,dx1,dx2)
 use parkind1, only : jpim, jprb
 use JB_CONTROL_VECTORS_MOD
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 use fields_mod, only : fields, fields_copy, fields_set, fields_save, &
@@ -232,6 +232,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "transinvh.intfb.h"
 #include "transinvhad.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',0,ZHOOK_HANDLE)
 
 !--- Thomas's trick:
@@ -295,6 +298,7 @@ CALL DEALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
 CALL DEALSPA
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 end subroutine mult
 
 ! ------------------------------------------------------------------------------

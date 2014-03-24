@@ -66,17 +66,17 @@ SUBROUTINE WRMLPPA(CDCONF)
 !   P.Marguinaud : 11-Sep-2012 : Move all transforms into WRGPA + duplicate FA library :
 !                                each thread gets its own copy (this will allow OpenMP on
 !                                data compression)
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCFU   , ONLY : LCUMFU
-USE YOMCT0   , ONLY : LELAM, LFBDAP, LOBSC1, LOUTPUT, &
- & NCONF, LARPEGEF_WRGP_HIST
+USE YOMCT0   , ONLY : LELAM, LFBDAP, LOBSC1, NCONF, LARPEGEF_WRGP_HIST
 USE YOMCT1   , ONLY : LRFILAF, LWRSPEC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULHWF, NULOUT
-USE YOMMP0   , ONLY : MYPROC, LUSEWRGRIDALL
+USE YOMMP0   , ONLY : MYPROC, LUSEWRGRIDALL, LOUTPUT
 USE YOMOPH   , ONLY : CFNHWF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMPPC   , ONLY : LRSUP

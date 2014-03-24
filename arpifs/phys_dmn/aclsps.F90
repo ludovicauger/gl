@@ -83,6 +83,10 @@ SUBROUTINE ACLSPS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Author.
 !     -------
 !     JANUARY 2009 O Riviere
+
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -94,7 +98,7 @@ USE YOMCST   , ONLY : RG       ,RV         ,RCPV     ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT  
 USE YOMVERT  , ONLY : YRVAB
-USE YOMSTA   , ONLY : STPRE
+USE YOMSTA   , ONLY : YRSTA
 
 !-----------------------------------------------------------------------
 
@@ -156,7 +160,7 @@ IF (LHOOK) CALL DR_HOOK('ACLSPS',0,ZHOOK_HANDLE)
 !0/ computation of ZVETAF
 
 DO JLEV=KTDIA,JLEV
-  ZVETAF(JLEV)=STPRE(JLEV)/YRVAB%VP00
+  ZVETAF(JLEV)=YRSTA%STPRE(JLEV)/YRVAB%VP00
 ENDDO
 
 

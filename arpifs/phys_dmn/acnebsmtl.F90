@@ -95,6 +95,7 @@ SUBROUTINE ACNEBSMTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     Modifications.
 !     --------------
 !     2011-06: M. Jerczynski - some cleaning to meet norms
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,9 +104,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
  & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
-USE YOMGEM   , ONLY : TEQH
 USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS,&
- & RDTFAC
+ & RDTFAC,TEQH
 
 IMPLICIT NONE
 

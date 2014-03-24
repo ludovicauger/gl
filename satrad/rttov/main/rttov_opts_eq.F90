@@ -40,25 +40,36 @@ function rttov_opts_eq (opts1, opts2)
 
 ! Only options meaningful for calculations
   rttov_opts_eq = &
-   ( opts1%addinterp        .eqv. opts2%addinterp        ) .and. &
-   ( opts1%addpc            .eqv. opts2%addpc            ) .and. &
-   ( opts1%addradrec        .eqv. opts2%addradrec        ) .and. &
-   ( opts1%addsolar         .eqv. opts2%addsolar         ) .and. &
-   ( opts1%addaerosl        .eqv. opts2%addaerosl        ) .and. &
-   ( opts1%addclouds        .eqv. opts2%addclouds        ) .and. &
-   ( opts1%switchrad        .eqv. opts2%switchrad        ) .and. &
-   ( opts1%spacetop         .eqv. opts2%spacetop         ) .and. &
-   ( opts1%lgradp           .eqv. opts2%lgradp           ) .and. &
-   ( opts1%use_q2m          .eqv. opts2%use_q2m          ) .and. &
-   ( opts1%apply_reg_limits .eqv. opts2%apply_reg_limits ) .and. &
-   ( opts1%ozone_data       .eqv. opts2%ozone_data       ) .and. &
-   ( opts1%co2_data         .eqv. opts2%co2_data         ) .and. &
-   ( opts1%n2o_data         .eqv. opts2%n2o_data         ) .and. &
-   ( opts1%co_data          .eqv. opts2%co_data          ) .and. &
-   ( opts1%ch4_data         .eqv. opts2%ch4_data         ) .and. &
-   ( opts1%clw_data         .eqv. opts2%clw_data         ) .and. &
-   ( opts1%addrefrac        .eqv. opts2%addrefrac        ) .and. &
-   ( opts1%do_checkinput    .eqv. opts2%do_checkinput    )
-
+   ( opts1%config%apply_reg_limits        .eqv. opts2%config%apply_reg_limits        ) .and. &
+   ( opts1%config%do_checkinput           .eqv. opts2%config%do_checkinput           ) .and. &
+   ( opts1%rt_all%switchrad               .eqv. opts2%rt_all%switchrad               ) .and. &
+   ( opts1%rt_all%addrefrac               .eqv. opts2%rt_all%addrefrac               ) .and. &
+   ( opts1%rt_all%use_q2m                 .eqv. opts2%rt_all%use_q2m                 ) .and. &
+   ( opts1%rt_ir%addsolar                 .eqv. opts2%rt_ir%addsolar                 ) .and. &
+   ( opts1%rt_ir%do_nlte_correction       .eqv. opts2%rt_ir%do_nlte_correction       ) .and. &
+   ( opts1%rt_ir%addaerosl                .eqv. opts2%rt_ir%addaerosl                ) .and. &
+   ( opts1%rt_ir%addclouds                .eqv. opts2%rt_ir%addclouds                ) .and. &
+   ( opts1%rt_ir%user_aer_opt_param       .eqv. opts2%rt_ir%user_aer_opt_param       ) .and. &
+   ( opts1%rt_ir%user_cld_opt_param       .eqv. opts2%rt_ir%user_cld_opt_param       ) .and. &
+   ( opts1%rt_ir%cldstr_threshold          ==   opts2%rt_ir%cldstr_threshold         ) .and. &
+   ( opts1%rt_ir%cldstr_simple            .eqv. opts2%rt_ir%cldstr_simple            ) .and. &
+   ( opts1%rt_ir%ozone_data               .eqv. opts2%rt_ir%ozone_data               ) .and. &
+   ( opts1%rt_ir%co2_data                 .eqv. opts2%rt_ir%co2_data                 ) .and. &
+   ( opts1%rt_ir%n2o_data                 .eqv. opts2%rt_ir%n2o_data                 ) .and. &
+   ( opts1%rt_ir%co_data                  .eqv. opts2%rt_ir%co_data                  ) .and. &
+   ( opts1%rt_ir%ch4_data                 .eqv. opts2%rt_ir%ch4_data                 ) .and. &
+   ( opts1%rt_ir%pc%addpc                 .eqv. opts2%rt_ir%pc%addpc                 ) .and. &
+   ( opts1%rt_ir%pc%ipcbnd                 ==   opts2%rt_ir%pc%ipcbnd                ) .and. &
+   ( opts1%rt_ir%pc%ipcreg                 ==   opts2%rt_ir%pc%ipcreg                ) .and. &
+   ( opts1%rt_ir%pc%addradrec             .eqv. opts2%rt_ir%pc%addradrec             ) .and. &
+   ( opts1%rt_mw%fastem_version            ==   opts2%rt_mw%fastem_version           ) .and. &
+   ( opts1%rt_mw%clw_data                 .eqv. opts2%rt_mw%clw_data                 ) .and. &
+   ( opts1%rt_mw%do_lambertian            .eqv. opts2%rt_mw%do_lambertian            ) .and. &
+   ( opts1%rt_mw%revised_azimuth          .eqv. opts2%rt_mw%revised_azimuth          ) .and. &
+   ( opts1%interpolation%addinterp        .eqv. opts2%interpolation%addinterp        ) .and. &
+   ( opts1%interpolation%interp_mode       ==   opts2%interpolation%interp_mode      ) .and. &
+   ( opts1%interpolation%reg_limit_extrap .eqv. opts2%interpolation%reg_limit_extrap ) .and. &
+   ( opts1%interpolation%spacetop         .eqv. opts2%interpolation%spacetop         ) .and. &
+   ( opts1%interpolation%lgradp           .eqv. opts2%interpolation%lgradp           )
 
 End function

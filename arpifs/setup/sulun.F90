@@ -43,6 +43,8 @@ SUBROUTINE SULUN
 !      M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
 !      K. Yessad (Aug 2009): prune conf 912.
 !      P. Marguinaud 01-Jan-2011 IO server LUN reservation.
+!      K. Yessad (Oct 2013): call to SUMPOUT moved in SUMPINI_PRT.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,17 +64,12 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULRAD   ,NTCSR    ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
  & NUIO_SERV_LOG, NUIO_SERV_WRT
-USE YOMCT0   , ONLY : LSCMEC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "sumpout.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,10 +84,6 @@ NULOUT = 20 ! Note: NULOUT was set to 6 in YOMLUN_IFSAUX. Reset here.
 
 !     If DM version diagnostic output optionally only on subset of PEs
 ! KULOUT.XML => LUN=40, OPENS IN GSTAT !
-
-IF (.NOT. LSCMEC) THEN
-  CALL SUMPOUT
-ENDIF
 
 !     ------------------------------------------------------------------
 

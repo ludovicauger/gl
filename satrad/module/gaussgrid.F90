@@ -59,7 +59,7 @@ TYPE(YGRID),        INTENT(OUT) :: YD_GRID
 ! as the truncation - this should be lots more than needed.
 INTEGER(KIND=JPIM), EXTERNAL :: HSP2GG   
 INTEGER(KIND=JPIM)           :: IGAUSS, IPTS((KTRUNC+1)*2), ISIZE, IRET
-INTEGER(KIND=JPIM)           :: ISTAGGER, I, J, ILATTHIN
+INTEGER(KIND=JPIM)           :: ISTAGGER, I, J, ILATTHIN, ILONTHIN
 REAL(KIND=JPRB)              :: ZLATS((KTRUNC+1)*2)
 
 ! AJGDB hack because 4D-Var and EMOSLIB/HSP2GG have differing ideas
@@ -140,20 +140,34 @@ IF ( .NOT. PRESENT(KLONTHIN) ) THEN
 
 ELSE
 
-  IF ( KLONTHIN < 0 ) THEN
-    ISTAGGER = 1 
-  ELSE 
-    ISTAGGER = 0
-  ENDIF
-
   ! Store a sub-sampled gaussian grid
   DO I = 1, IGAUSS * 2, ILATTHIN
     J = 1 + (I - 1)/ ILATTHIN
+
+    IF ( ABS(KLONTHIN) <= IPTS(I) ) THEN
+
+      ILONTHIN = KLONTHIN
+      IF ( KLONTHIN < 0 ) THEN
+        ISTAGGER = 1 
+      ELSE 
+        ISTAGGER = 0
+      ENDIF
+
+    ELSE
+
+      ! Polar latitudes may have fewer longitude points than our subsampling frequency, which
+      ! breaks the subsampling algorithm. Instead, just keep first point.
+      ILONTHIN = IPTS(I)
+      ISTAGGER = 0
+
+    ENDIF
+
     YD_GRID%ZLAT(J)      = ZLATS(I) ! Latitude in degrees
-    YD_GRID%ZDLON(J)     = ABS(KLONTHIN) * 360.0_JPRB / IPTS(I)   
-    YD_GRID%INLONS(J)    = IPTS(I) / ABS(KLONTHIN) ! Reduced number of longitudes
+    YD_GRID%ZDLON(J)     = ABS(ILONTHIN) * 360.0_JPRB / IPTS(I)   
+    YD_GRID%INLONS(J)    = IPTS(I) / ABS(ILONTHIN) ! Reduced number of longitudes
     YD_GRID%ZFIRSTLON(J) = 0.0_JPRB + &
-      & ISTAGGER * MOD (J, ABS(KLONTHIN)) * 360.0_JPRB / IPTS(I)
+      & ISTAGGER * MOD (J, ABS(ILONTHIN)) * 360.0_JPRB / IPTS(I)
+
   ENDDO
 
   YD_GRID%INPTS = SUM(YD_GRID%INLONS)
@@ -247,16 +261,18 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PLAT, PLON
 INTEGER(KIND=JPIM), INTENT(OUT) :: KGRIB_LAT, KGRIB_LON
 
 INTEGER (KIND=JPIM) :: IMINLOC_RET(1)
+REAL (KIND=JPRB)    :: ZSAFELON
 
 ! Find nearest latitude 
 MZDLAT(:) = ABS(PLAT - YD_GRID%ZLAT(:))
 IMINLOC_RET = MINLOC(MZDLAT(:))
 KGRIB_LAT = IMINLOC_RET(1) !* minloc annoyingly returns an array
 
-! Find nearest longitude, assuming equally spaced points starting at 0W
-! The modulo gathers together points closest to the 0 longitude point.
-KGRIB_LON = 1 + MOD( NINT( ( PLON - YD_GRID%ZFIRSTLON(KGRIB_LAT) ) / &
- & YD_GRID%ZDLON(KGRIB_LAT)), YD_GRID%INLONS(KGRIB_LAT) )
+! Find nearest longitude, assuming equally spaced points:
+! Try to make a positive longitude (0-360) even if PLON is negative and FIRSTLON is big and positive
+ZSAFELON = MOD( PLON - YD_GRID%ZFIRSTLON(KGRIB_LAT) + 720.0_JPRB, 360.0_JPRB)
+! Find index in grid (the modulo gathers together points closest to the first longitude point).
+KGRIB_LON = 1 + MOD( NINT( ZSAFELON / YD_GRID%ZDLON(KGRIB_LAT)), YD_GRID%INLONS(KGRIB_LAT) )
 
 END SUBROUTINE
 

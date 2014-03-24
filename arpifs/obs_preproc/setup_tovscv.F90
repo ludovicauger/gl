@@ -15,21 +15,22 @@ SUBROUTINE SETUP_TOVSCV
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
+!        Original   : 11-05-04
 
 !     Modifications.
 !     --------------
-!        Original   : 11-05-04
 !        A.Geer       19-Jul-2012  Break link with GOM indexing (MAPOMM)  
-
+!        H.Lawrence   12-Feb-2014  Bugfix for skintemperature sink variable
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : NPROC, NPRINTLEV, LALLOPR, NCONF
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, NCONF
 USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NOBTOT, NOBTOTG, NACTIM, NOBTOVG
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMCOCTP , ONLY : NSATEM, NGTHRB
 ! add parameters from geometry for aladin for 2d profiles
 ! for radar reflectivity
@@ -148,7 +149,7 @@ IF(LLTOVSCV) THEN
           ITOV=SATPRED(MLNKH2B(IOBSPO),MDB_MAPTOVSCV_AT_INDEX)
           TOVSCVBG(ITOV,1)=SATPRED(MLNKH2B(IOBSPO),MDB_SKINTEMP_AT_RADIANCE(1))
           TOVSCVER(ITOV,1)=SATPRED(MLNKH2B(IOBSPO),MDB_SKINTEMPER_AT_RADIANCE)
-          TOVSCVX5(ITOV,1)=SATPRED(MLNKH2B(IOBSPO),MDB_SKINTEMP_AT_RADIANCE(1))
+          TOVSCVX5(ITOV,1)=SATPRED(MLNKH2B(IOBSPO),MDB_SKINTEMP_AT_RADIANCE(NUPTRA+1))
           IF(LCLDSINK) THEN
             TOVSCVBG(ITOV,2)=SATHDR(MLNKH2B(IOBSPO),MDB_CTOPBG_AT_CLOUD_SINK) 
             TOVSCVER(ITOV,2)=SATHDR(MLNKH2B(IOBSPO),MDB_CTOPER_AT_CLOUD_SINK) 

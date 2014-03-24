@@ -212,22 +212,22 @@ DO ic = 1, 15
   END SELECT 
 ENDDO
 
-DO ic = 2, 5
+DO ic = 1, 5
   SELECT case (ic)
-  case (2)
-    yconfig(msensor_AMSUB, ic)%nparam = 4
-    yconfig(msensor_AMSUB, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (1:2)
+    yconfig(msensor_AMSUB, ic)%nparam = 8
+    yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
   case (3:5)
     yconfig(msensor_AMSUB, ic)%nparam = 8
     yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
-DO ic = 2, 5
+DO ic = 1, 5
   SELECT case (ic)
-  case (2)
-    yconfig(msensor_MHS, ic)%nparam = 4
-    yconfig(msensor_MHS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (1:2)
+    yconfig(msensor_MHS, ic)%nparam = 8
+    yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
   case (3:5)
     yconfig(msensor_MHS, ic)%nparam = 8
     yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)

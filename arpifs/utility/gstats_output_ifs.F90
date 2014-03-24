@@ -37,11 +37,14 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Drusch      18-Jan-2007 introduce nconf 302
 !      R. El Khatib  26-Feb-2008 Bugfix
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NCONF   ,NSTOP
+USE YOMMP0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NCONF   ,NSTOP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGSTATS, ONLY : LSTATS
 

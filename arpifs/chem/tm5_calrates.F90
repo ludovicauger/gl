@@ -1,5 +1,5 @@
 SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, &
-     & PQP, PAP, PIP, PLP, PYE, PRJ, PCLOUD_REFF, PO3, PRR)
+     & PQP, PAP, PIP, PLP, PRJ, PCLOUD_REFF, PO3, PRR)
 
 
 !**   DESCRIPTION 
@@ -27,7 +27,6 @@ SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, &
 ! PIP     (KLON,KLEV)         :  ICWC                         (kg/kg)
 ! PLP     (KLON,KLEV)         :  LCWC                         (kg/kg)
 ! PRSF1(KLON,KLEV)             : FULL-LEVEL PRESSURE          (Pa)
-! PYE   (KLON,N_EXTRA)          : additional fields used in chemistry routine
 
 ! PRJ  (KLON,NPHOTO)     : photolysis rates
 !
@@ -76,9 +75,10 @@ USE TM5_CHEM_MODULE , ONLY : IO3,  &
  & kno3ho2,  kohc3h6a,  kohc3h6b,  kohc3h6, kno3mo2,  kohc2h6,  &
  & kno3c2o3,  kno3xo2, kohmcooh, kohispd, ko3ispd,kno3ispd, &
  & kohacet,kohaceta,kohacetb,kaco2ho2,kaco2mo2,kaco2no,kaco2xo2, &
- & kxo2xo2n,kxo2n, &
+ & kxo2xo2n,kxo2n, & 
+ & KNOIC3H7O2,KHO2IC3H7O2,KNOHYPROPO2,KHO2HYPROPO2, &
  & RATES_LUT, NTLOW, NTEMP, &
- & ILWC, IIWC, IAIRN, XMH2O, XMAIR, N_EXTRA, NREAC
+ & XMH2O, XMAIR, NREAC
 USE TM5_PHOTOLYSIS_NEW, ONLY : NPHOTO, JO2, JO3D
 
 
@@ -99,7 +99,6 @@ REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PIP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PLP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PCLOUD_REFF(KLON,KLEV)    
-REAL(KIND=JPRB),INTENT(INOUT) :: PYE(KLON,N_EXTRA)   
 REAL(KIND=JPRB),INTENT(IN)    :: PO3(KLON,KLEV)
 
 REAL(KIND=JPRB),INTENT(INOUT)   :: PRJ(KLON,NPHOTO)    
@@ -154,8 +153,8 @@ DO JL=KIDIA,KFDIA
     ZH2OX = PQP(JL,KL)*ZAIRD*xmair/xmh2o
     ! ZTR=1.0_JPRB-373.15_JPRB/ZTEMP
     ! ZWV=exp((((-.1299_JPRB*ZTR-0.6445_JPRB)*ZTR-1.976_JPRB)*ZTR+13.3185_JPRB)*ZTR)
-    ! PYE(JL,irh)=ZH2OX*ZTEMP/(1013.25_JPRB*ZWV*7.24291e16_JPRB)
-    ! PYE(JL,irh) = max(min(PYE(JL,irh),100.0_JPRB),0.0_JPRB)   !limit rh between 0-100%
+    ! ZRH=ZH2OX*ZTEMP/(1013.25_JPRB*ZWV*7.24291e16_JPRB)
+    ! ZRH = max(min(ZRH,100.0_JPRB),0.0_JPRB)   !limit rh between 0-100%
 
     ZO2=0.209476*ZAIRD
 
@@ -330,8 +329,16 @@ DO JL=KIDIA,KFDIA
     PRR(JL,ko3ispd) = (RATES_LUT(ko3mvk,ITEMP) +  RATES_LUT(ko3macr,ITEMP))/2.0_JPRB
     PRR(JL,kno3ispd)= (6.0e-16_JPRB+3.5e-15_JPRB)/2.0_JPRB 
 
-    ! acetone
-    PRR(JL,kohacet)=(RATES_LUT(kohaceta,itemp)+RATES_LUT(kohacetb,itemp))/2_JPRB
+    ! Explicit  IC3H7O2 and HYPROPO2
+
+    PRR(JL,KNOHYPROPO2)=RATES_LUT(KNOHYPROPO2,ITEMP)
+    PRR(JL,KHO2HYPROPO2)=RATES_LUT(KHO2HYPROPO2,ITEMP)
+    PRR(JL,KNOIC3H7O2)=RATES_LUT(KNOIC3H7O2,ITEMP)
+    PRR(JL,KHO2IC3H7O2)=RATES_LUT(KHO2IC3H7O2,ITEMP)
+
+    !4.7 acetone
+    PRR(JL,kohacet)=(RATES_LUT(kohaceta,itemp)+RATES_LUT(kohacetb,itemp))
+
     PRR(JL,kaco2ho2)=1.0e-11
     PRR(JL,kaco2mo2)=3.8e-12
     PRR(JL,kaco2no)=8.0e-12
@@ -345,8 +352,8 @@ ENDDO
 
 !5.0 calculate heterogeneous removal constants of n2o5
 
-CALL CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF1(:,KL),ZHET_N2O5,1_JPIM) !n2o5
-CALL CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF1(:,KL),ZHET_NH3,2_JPIM) !nh3
+CALL CALCHETNEW2(KIDIA, KFDIA,KLON,PRSF1(:,KL),ZHET_N2O5,1_JPIM) !n2o5
+CALL CALCHETNEW2(KIDIA, KFDIA,KLON,PRSF1(:,KL),ZHET_NH3,2_JPIM) !nh3
 
 !*  heterogeneous reaction of N2O5 and H2O -> 2 HNO3 on cloud and aerosol
 !*  included in gas phase chemistry
@@ -360,7 +367,7 @@ DO JL = KIDIA,KFDIA
     Zsad_cloud = 0._JPRB
     zsad = 0._JPRB
     zno_cloud = 0._JPRB
-    Zaird = PYE(JL,iairn)
+    Zaird = 7.24291e16_JPRB*PRSF1(JL,KL)/ZTEMP
 ! naj is this correct 
     Zreff_Fu=0.0_JPRB
     IF(PIP(JL,KL)>1.0e-10_JPRB) THEN
@@ -398,7 +405,7 @@ DO JL = KIDIA,KFDIA
     IF(ZR_ICE==0._JPRB) ZR_ICE=5e-3_JPRB ! adopt the default in the 1st 6 hours
     Zkt_ice=1._JPRB/((ZR_ICE/ZDG)+(4._JPRB/(2.4e4_JPRB*g_n2o5_i)))
     PRR(JL,kn2o5l)=(Zkt_liq*Zsad_cloud+Zkt_ice*Zsad)     !cloud
-    IF(Zsad==0._JPRB .AND. Zsad_cloud==0._JPRB) PRR(JL,kn2o5l)=Zkt_liq*PYE(JL,ILWC)+Zkt_ice*PYE(JL,IIWC) !cloud
+    IF(Zsad==0._JPRB .AND. Zsad_cloud==0._JPRB) PRR(JL,kn2o5l)=0._JPRB !cloud
 
 
     !
@@ -418,13 +425,13 @@ DO JL = KIDIA,KFDIA
     ! become negative over antarctica (aug 1993), 
     ! therefore put minimum value of 0. (AJ jul1999)
     !
-    PRR(JL,kn2o5aq)=max(0._JPRB,ZHET_N2O5(JL))/(1.0e-9_JPRB*PYE(JL,iairn))
+    PRR(JL,kn2o5aq)=max(0._JPRB,ZHET_N2O5(JL))/(1.0e-9_JPRB*ZAIRD)
     ! PRR(JL,kn2o5aq)=0._JPRB
     !
     ! knh3so4 is uptake coefficient on H2SO4. 
     ! 1 uptake of NH3 consumes 1 acid molecule.  
     ! 
-    PRR(JL,knh3so4)=max(0._JPRB,ZHET_NH3(JL))/(1.0e-9_JPRB*PYE(JL,iairn))
+    PRR(JL,knh3so4)=max(0._JPRB,ZHET_NH3(JL))/(1.0e-9_JPRB*ZAIRD)
     !  PRR(JL,knh3so4)=0._JPRB
     !
 ENDDO
@@ -435,7 +442,7 @@ END SUBROUTINE TM5_CALRATES
 
 
 
-SUBROUTINE CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF11,PHET,KCOMP)
+SUBROUTINE CALCHETNEW2(KIDIA, KFDIA,KLON,PRSF11,PHET,KCOMP)
 
 !**   DESCRIPTION 
 !     -------------
@@ -453,7 +460,6 @@ SUBROUTINE CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF11,PHET,KCOMP)
 ! KIDIA               :  Start of Array  
 ! KFDIA               :  End  of Array 
 ! KLON                :  Length of Arrays 
-! PYE                 : extra fields (for rh,pressure).
 ! PHET                : heterogeneous removal constant [s-1/ppbv]
 ! KCOMP               : (1,2)      compound (N2O5, NH3)
 ! PRSF1(KLON,KLEV)    : FULL-LEVEL PRESSURE          (Pa)
@@ -487,11 +493,13 @@ SUBROUTINE CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF11,PHET,KCOMP)
 !     --------------
 !        ORIGINAL     : 2009-07-22
 !        Code cleaned : 2011-10-25
+!        Code cleaned : 2013-08-23 
+!           use of PYE and variable irinc removed. 
+!           routine is in fact obsolete, and should be removed
 
 USE PARKIND1 , ONLY : JPIM ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE TM5_CHEM_MODULE, only : HETREM, NR_INTERVAL, NP_INTERVAL, RRA, &
- & N_EXTRA, IRINC
+USE TM5_CHEM_MODULE, only : HETREM, NR_INTERVAL, NP_INTERVAL, RRA
 
 IMPLICIT NONE
 !-----------------------------------------------------------------------
@@ -499,7 +507,6 @@ IMPLICIT NONE
 !             ---------
 
 INTEGER(KIND=JPIM), INTENT(IN):: KIDIA, KFDIA, KLON
-REAL(KIND=JPRB),INTENT(IN)    :: PYE(KLON,N_EXTRA)   
 REAL(KIND=JPRB),INTENT(IN)    :: PRSF11(KLON)
 REAL(KIND=JPRB),INTENT(OUT)   :: PHET(KLON)   ! result (time scale)
 INTEGER(KIND=JPIM), INTENT(IN):: KCOMP
@@ -522,7 +529,8 @@ DO JL=KIDIA,KFDIA
   INP2=min(NP_INTERVAL,INP1+1_JPIM)
   INR1=1_JPIM
   DO JR=1_JPIM,NR_INTERVAL
-    IF(PYE(JL,IRINC) >= RRA(JR)) INR1=JR  ! lower bound of rinc array
+    !obsolete IF(PYE(JL,IRINC) >= RRA(JR)) INR1=JR  ! lower bound of rinc array
+    IF(1.0_JPRB >= RRA(JR)) INR1=JR  ! lower bound of rinc array
   ENDDO
   INR2=MIN(INR1+1_JPIM,NR_INTERVAL)  ! upper bound of rinc
   
@@ -530,8 +538,9 @@ DO JL=KIDIA,KFDIA
   ! in fact, the whole routine may be simplified...
   ZPX=min(1.0_JPRB,max(0.0_JPRB, ((NP_INTERVAL-INP1)*10000._JPRB-ZPRES)/10000._JPRB))
   ZHX=1._JPRB
-  if (INR1 /= INR2) ZHX=(PYE(JL,IRINC)-RRA(INR1))/(RRA(INR2)-RRA(INR1))
-  
+  ! obsolete if (INR1 /= INR2) ZHX=(PYE(JL,IRINC)-RRA(INR1))/(RRA(INR2)-RRA(INR1))
+  IF (INR1 /= INR2) ZHX=(1.0_JPRB-RRA(INR1))/(RRA(INR2)-RRA(INR1))
+
   ZHP1=ZPX*HETREM(INR1,INP2,KCOMP)+(1._JPRB-ZPX)*HETREM(INR1,INP1,KCOMP)
   ZHP2=ZPX*HETREM(INR2,INP2,KCOMP)+(1._JPRB-ZPX)*HETREM(INR2,INP1,KCOMP)
   PHET(JL)=ZHX*ZHP2+(1._JPRB-ZHX)*ZHP1

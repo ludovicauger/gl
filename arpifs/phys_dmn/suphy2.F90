@@ -55,7 +55,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LECMWF
 USE YOMVERT  , ONLY : YRVAB
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
  & LRAFTUR  , LRAFTKE, GZ0RAF   ,FACRAF   ,&
@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namphy2.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -173,4 +174,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHY2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHY2

@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUSCRE1',0,ZHOOK_HANDLE)
 NLLNVA  =   9
-NLLNDA  = 200
+NLLNDA  =1000
 
 !     ------------------------------------------------------------------
 

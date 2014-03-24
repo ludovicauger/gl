@@ -123,8 +123,8 @@ TYPE(YKEEP),         INTENT(IN) :: YD_NEW
 INTEGER (KIND=JPIM) :: IFIRSTMAX, I, IMAXLOC(1)
 
 IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
-  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - FIND_BEST: SUBSCRIPT OUT OF RANGE', &
-     &  MPTS, MTIMESLOT
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - STORE_BEST: SUBSCRIPT OUT OF RANGE', &
+     &  KPT, MPTS, KTIMESLOT, MTIMESLOT
   CALL EXIT(5)
 ENDIF
 
@@ -157,7 +157,7 @@ KEEP_OBS = .FALSE.
 
 IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
   WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - KEEP_OBS: SUBSCRIPT OUT OF RANGE', &
-     &  MPTS, MTIMESLOT
+     &  KPT, MPTS, KTIMESLOT, MTIMESLOT
   CALL EXIT(6)
 ENDIF
 
@@ -196,25 +196,27 @@ END FUNCTION
 !           and remains untouched otherwise.
 !-----------------------------------------------------------------------------
 
-FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN)
+FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN, LNOSUPER)
 
-USE BUFR_MODULE, ONLY : RVIND
+USE BUFR_MODULE, ONLY : RVIND, BUFR_VALID_DATA
 
 INTEGER (KIND=JPIM), INTENT(IN)    :: KPT, KTIMESLOT
 TYPE (YKEEP),        INTENT(IN)    :: YD_NEW
 REAL (KIND=JPRB),    INTENT(IN)    :: PVALUES(:) ! Values in BUFR subset (observation)
 REAL (KIND=JPRB),    INTENT(INOUT) :: PMEAN(:)   ! Meaned BUFR values 
+LOGICAL,             INTENT(IN)    :: LNOSUPER(:)
 
 LOGICAL  :: MEAN_OBS, FOUND_OBS
 
 INTEGER (KIND=JPIM) :: IOBS, I, NVAL, NFOUND
+INTEGER (KIND=JPIM) :: IBESTOBS(1)
 
 MEAN_OBS  = .FALSE.
 FOUND_OBS = .FALSE.
 
 IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
-  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - KEEP_OBS: SUBSCRIPT OUT OF RANGE', &
-     &  MPTS, MTIMESLOT
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - MEAN_OBS: SUBSCRIPT OUT OF RANGE', &
+     &  KPT, MPTS, KTIMESLOT, MTIMESLOT
   CALL EXIT(6)
 ENDIF
 
@@ -232,6 +234,9 @@ IF ( NFOUND >= MMIN ) THEN
     ENDIF
   ENDDO
 
+  ! Find best observation
+  IBESTOBS = MINLOC( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE )
+
   IF (FOUND_OBS) THEN
 
     NVAL =  SIZE(PVALUES)
@@ -245,11 +250,18 @@ IF ( NFOUND >= MMIN ) THEN
 
     ELSE
 
-      ! Keep a running total, but preserve missing data flags
+      ! Keep a running total, but preserve missing data flags and take the value
+      ! of the centremost observation for any "No Superob" quantities like azimuth angle 
       DO I = 1, NVAL
-        IF( YM_VALUES(KPT, KTIMESLOT) % ZP(I) /= RVIND .AND. PVALUES(I) /= RVIND) THEN
-          YM_VALUES(KPT, KTIMESLOT) % ZP(I) = &
-            &  YM_VALUES(KPT, KTIMESLOT) % ZP(I) + PVALUES(I)
+        IF( BUFR_VALID_DATA(YM_VALUES(KPT, KTIMESLOT) % ZP(I)) .AND. BUFR_VALID_DATA(PVALUES(I))) THEN
+          IF( LNOSUPER(I) ) THEN
+            ! Take central observation
+            IF( IOBS == IBESTOBS(1) ) YM_VALUES(KPT, KTIMESLOT) % ZP(I) = PVALUES(I)
+          ELSE
+            ! Keep running total for meaning later
+            YM_VALUES(KPT, KTIMESLOT) % ZP(I) = &
+              &  YM_VALUES(KPT, KTIMESLOT) % ZP(I) + PVALUES(I)
+          ENDIF
         ELSE
           YM_VALUES(KPT, KTIMESLOT) % ZP(I) = RVIND
         ENDIF
@@ -261,11 +273,17 @@ IF ( NFOUND >= MMIN ) THEN
 
     IF (YM_VALUES(KPT, KTIMESLOT) % NMEANED == NFOUND) THEN
 
-      ! Compute the mean, but preserve missing data flags 
+      ! Compute the mean, but preserve missing data flags and "No superob" quantitites
       DO I = 1, NVAL
-        IF( YM_VALUES(KPT, KTIMESLOT) % ZP(I) /= RVIND ) THEN
-          PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I) &
-                 & / YM_VALUES(KPT, KTIMESLOT) % NMEANED
+        IF( BUFR_VALID_DATA(YM_VALUES(KPT, KTIMESLOT) % ZP(I)) ) THEN
+          IF( LNOSUPER(I) ) THEN
+            ! Take central observation
+            PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I)
+          ELSE
+            ! True mean
+            PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I) &
+                   & / YM_VALUES(KPT, KTIMESLOT) % NMEANED
+          ENDIF
         ELSE
           PMEAN(I) = RVIND
         ENDIF

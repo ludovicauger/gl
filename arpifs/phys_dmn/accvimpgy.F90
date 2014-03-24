@@ -199,13 +199,12 @@ SUBROUTINE ACCVIMPGY ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        11-01, Correction annulation flux et cond. ferm. - J.F. GUEREMY
 !        11-04, nouveaux flux precip pour cy33 - J.F. GUEREMY
 !        11-10, corr(PVVERDM/ZEPSI1/PFPFPCL) et réinit variables si KNLAB=0 - J.F. GUEREMY
-
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQC
 USE YOMPHY   , ONLY : NBITER   ,NPHYREP  ,LNEIGE   ,LCONDWT  ,&
  & LCVDD
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
@@ -218,7 +217,7 @@ USE YOMPHY0  , ONLY : ECMNP   ,SCO      ,TENTR    ,TENTRX   ,&
  & TUDGP    ,GCVADS  ,EVAP    ,FONT     ,REVGSL   ,RCVEVAP   ,&
  & TCA      ,TCW     ,ALFX    ,TCTC     ,TVFC     ,&
  & GAMAP1   ,RKDN    ,VVN     ,VVX      ,FENTRT   ,&
- & FQLIC    ,FNEBC   ,FEVAPC 
+ & FQLIC    ,FNEBC   ,FEVAPC  ,TEQC
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 

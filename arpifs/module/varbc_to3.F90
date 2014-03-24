@@ -81,7 +81,7 @@ END TYPE type_sensors
 INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 100   ! max number of sat/sensor/varno combinations
 TYPE(type_sensors) :: YSENSORS(1:jpmxns)
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 27    ! max number of layers per instrument
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 28    ! max number of layers per instrument
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_TO3) ! max number of parameters per group
 
 INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 15  ! max number of retrievals in operations 
@@ -248,8 +248,8 @@ WRITE(NULOUT,'(/,a)') myname//': Configuring ozone VarBC'
 !********************************************************************
 
 DO is = 1, SIZE(yconfig_oper,1)
-  yconfig_oper(is)%nparam       = 2  
-  yconfig_oper(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
+  yconfig_oper(is)%nparam       = 0  
+  yconfig_oper(is)%npredcs(:)   = 0            ! available predictors for ozone 
   yconfig_oper(is)%zparams(:)   = 0.0_JPRB     ! a priori parameter estimates
   yconfig_oper(is)%llconst(:)   = .false.      ! keep this parameter fixed
   yconfig_oper(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
@@ -258,8 +258,9 @@ DO is = 1, SIZE(yconfig_oper,1)
 ENDDO
 
 DO is = 1, SIZE(yconfig_macc,1)
-  yconfig_macc(is)%nparam       = 2  
-  yconfig_macc(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
+  yconfig_macc(is)%nparam       = 0  
+!antje  yconfig_macc(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
+  yconfig_macc(is)%npredcs(:)   = 0  ! available predictors for ozone 
   yconfig_macc(is)%zparams(:)   = 0.0_JPRB     ! a priori parameter estimates
   yconfig_macc(is)%llconst(:)   = .false.      ! keep this parameter fixed
   yconfig_macc(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
@@ -269,6 +270,10 @@ ENDDO
 
 ! List of sensors for operational ozone
 !--------------------------------------
+DO is = 1, SIZE(yconfig_oper,1)
+  yconfig_oper(is)%nparam       = 2  
+  yconfig_oper(is)%npredcs(1:2) = (/0,13/)  ! const, soe as predictors for GO3
+ENDDO
 yconfig_oper(1)%name    = 'TOMS'
 yconfig_oper(1)%nsensor = 431
 yconfig_oper(1)%nvarno  = 206
@@ -457,6 +462,10 @@ yconfig_oper(15)%dfgdep(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
 
 ! List of sensors for MACC ozone
 
+DO is = 1, SIZE(yconfig_macc,1)
+  yconfig_macc(is)%nparam       = 2  
+  yconfig_macc(is)%npredcs(1:2) = (/0,13/)  ! const, soe as predictors for GO3
+ENDDO
 yconfig_macc(1)%name    = 'TOMS'
 yconfig_macc(1)%nsensor = 431
 yconfig_macc(1)%nvarno  = 185
@@ -597,8 +606,8 @@ yconfig_macc(12)%nprod_type = 1
 yconfig_macc(12)%press_top(1) = 0.0_JPRB
 yconfig_macc(12)%press_bottom(1) = 1E5_JPRB
 yconfig_macc(12)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(12)%nparam    = 1
-yconfig_macc(12)%npredcs(:)= 0  ! p0 as predictor for CO
+yconfig_macc(12)%nparam    = 3
+yconfig_macc(12)%npredcs(1:3)= (/0,1,29/)  ! const, 1000-300 thickness, thermal contrast for CO
 
 yconfig_macc(13)%name    = 'IASI'
 yconfig_macc(13)%nsensor = 221
@@ -608,8 +617,8 @@ yconfig_macc(13)%nprod_type = 1
 yconfig_macc(13)%press_top(1) = 0.0_JPRB
 yconfig_macc(13)%press_bottom(1) = 1E5_JPRB
 yconfig_macc(13)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(13)%nparam    = 1
-yconfig_macc(13)%npredcs(:)= 0  ! p0 as predictor for CO
+yconfig_macc(13)%nparam    = 3
+yconfig_macc(13)%npredcs(1:3)= (/0,1,29/)  ! const, 1000-300 thickness, thermal contrast for CO
 ! END List of sensors for MACC CO
 
 ! List of sensors for MACC NO2
@@ -691,8 +700,7 @@ yconfig_macc(21)%press_top(1) = 0.0_JPRB
 yconfig_macc(21)%press_bottom(1) = 1.E5_JPRB
 yconfig_macc(21)%dfgdep(1) = 10._JPRB
 yconfig_macc(21)%nparam    = 2
-yconfig_macc(21)%npredcs(1:2)= (/0,27/) ! new predictors for AOD (constant and 
-                                        ! surface wind multiplied by land/sea mask  - cloud cover tbd)
+yconfig_macc(21)%npredcs(1:2)= (/0,27/) ! new predictors for AOD (constant and surface wind multiplied by land/sea mask  - cloud cover tbd)
 
 yconfig_macc(22)%name    = 'MODIS'
 yconfig_macc(22)%nsensor = 389
@@ -801,8 +809,8 @@ lbc_go3_omi       = .true.
 lbc_go3_mls       = .false.  ! Use MLS as anchor for GO3 
 lbc_go3_gome2     = .true.
 ! MACC CO
-lbc_co_mopitt     = .true.   
-lbc_co_iasi       = .false.   ! Use IASI as anchor for CO
+lbc_co_mopitt     = .false.  ! Use MOPITT  as anchor for CO
+lbc_co_iasi       = .true.   
 !MACC NO2
 lbc_no2_sciamachy = .false.   
 lbc_no2_omi       = .false.   

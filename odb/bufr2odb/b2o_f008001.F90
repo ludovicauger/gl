@@ -1,7 +1,7 @@
 function b2o_f008001(pressure, flag)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE BUFR_MODULE, ONLY: BUFR_VALID_DATA
 
 !**** *b2o_f008001*
 
@@ -51,9 +51,6 @@ INTEGER(KIND=JPIM)        :: b2o_f008001
 REAL(KIND=JPRB)           :: pressure
 INTEGER(KIND=JPIM)        :: flag, ival
 
-REAL(KIND=JPRB) , parameter :: rvind=1.7E38_JPRB
-REAL(KIND=JPRB) , parameter :: eps  =1.0E-6_JPRB
-
 INTEGER(KIND=JPIM)        :: b_surface, b_sign_t, b_sign_w, b_trop, b_maxw
 INTEGER(KIND=JPIM)        :: b_std
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -66,37 +63,37 @@ b_trop   =0
 b_maxw   =0
 b_std    =0
 
-call gbyte(flag,b_surface,25,1)
-call gbyte(flag,b_std    ,26,1)
-call gbyte(flag,b_trop   ,27,1)
-call gbyte(flag,b_maxw   ,28,1)
-call gbyte(flag,b_sign_t ,29,1)
-call gbyte(flag,b_sign_w ,30,1)
+call b2o_gbyte(flag,b_surface,25,1)
+call b2o_gbyte(flag,b_std    ,26,1)
+call b2o_gbyte(flag,b_trop   ,27,1)
+call b2o_gbyte(flag,b_maxw   ,28,1)
+call b2o_gbyte(flag,b_sign_t ,29,1)
+call b2o_gbyte(flag,b_sign_w ,30,1)
 
 ival=0
-call sbyte(ival,b_sign_t ,23,1)
-call sbyte(ival,b_sign_w ,24,1)
-call sbyte(ival,b_surface,25,1)
-if(abs(pressure - rvind) > eps) then
+call b2o_sbyte(ival,b_sign_t ,23,1)
+call b2o_sbyte(ival,b_sign_w ,24,1)
+call b2o_sbyte(ival,b_surface,25,1)
+if( bufr_valid_data(pressure) ) then
   if(pressure >= 10000.0_JPRB ) then
     if(b_std == 1 ) then
-      call sbyte(ival,b_std    ,26,1)
+      call b2o_sbyte(ival,b_std    ,26,1)
     else
       b_std=1
-      call sbyte(ival,b_std    ,27,1)
+      call b2o_sbyte(ival,b_std    ,27,1)
     ENDIF
   else
     if(b_std == 1 ) then
-      call sbyte(ival,b_std    ,28,1)
+      call b2o_sbyte(ival,b_std    ,28,1)
     else
       b_std=1
-      call sbyte(ival,b_std    ,29,1)
+      call b2o_sbyte(ival,b_std    ,29,1)
     ENDIF
   ENDIF
 ENDIF
 
-call sbyte(ival,b_trop   ,30,1)
-call sbyte(ival,b_maxw   ,31,1)
+call b2o_sbyte(ival,b_trop   ,30,1)
+call b2o_sbyte(ival,b_maxw   ,31,1)
 
 
 b2o_f008001=ival

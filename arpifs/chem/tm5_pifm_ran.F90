@@ -29,31 +29,30 @@ SUBROUTINE TM5_PIFM_RAN(KLEV,PANGLE,PALB,PCST_O3_COL,PDV2,PDV3, &
 
 ! INPUTS:
 ! -------
-!     pangle      ! zenith angle          
-!     palb        ! albedo
-!     pfrac       ! cloud fraction per layer (0->1)
-!     PCST_O3_COL ! o3 cross sections          
-!     pdv2, pdv3  ! differential column info
-!     
-! PTAUA_CLD_COL,taus_cld_col  ! optical depth clouds       
-! PTAUA_AER_COL, TAUS_AER_COL ! optical depth aerosols      
-! pfact            ! actinic flux 
-! PAER_COL         ! aerosol phase functions
-! pcld_col         ! cloud phase functions
+! PANGLE      : zenith angle          
+! PALB        : albedo
+! PFRAC       : cloud fraction per layer (0->1)
+! PCST_O3_COL : O3 cross sections          
+! pdv2, pdv3  : differential column info
+! PTAUA_CLD_COL,taus_cld_col  : optical depth clouds       
+! PTAUA_AER_COL, TAUS_AER_COL : optical depth aerosols      
+! PFACT       : actinic flux 
+! PAER_COL    : aerosol phase functions
+! PCLD_COL    : cloud phase functions
 !
 !
 ! OUTPUTS:
 ! -------
 !
-!PFACT(KLEV,NBANDS_TROP)  ! actinic flux 
+! PFACT(KLEV,NBANDS_TROP)  : actinic flux 
 !
 ! LOCAL:
 ! -------
-! ZPRAY   ! rayleigh phase function
-! ZRW     ! flux array for cloudy sky
-! ZRF     ! flux array for clear sky 
-! ZTU1    ! parallel solar flux   
-! ZTU2    ! matrix coefficient 
+! ZPRAY   : rayleigh phase function
+! ZRW     : flux array for cloudy sky
+! ZRF     : flux array for clear sky 
+! ZTU1    : parallel solar flux   
+! ZTU2    : matrix coefficient 
 !
 !
 !     AUTHOR.
@@ -86,10 +85,10 @@ REAL(KIND=JPRB),INTENT(IN)    :: PANGLE, PALB
 REAL(KIND=JPRB),INTENT(IN)    :: PFRAC(KLEV)
 
 REAL(KIND=JPRB),INTENT(IN)    :: PTAUA_CLD_COL(KLEV), PTAUS_CLD_COL(KLEV)  ! optical depth clouds     
-REAL(KIND=JPRB),INTENT(IN)    :: PTAUA_AER_COL(KLEV,NBANDS_TROP,NGRID) ! optical depth aerosols 
-REAL(KIND=JPRB),INTENT(IN)    :: PTAUS_AER_COL(KLEV,NBANDS_TROP,NGRID) ! optical depth aerosols 
-REAL(KIND=JPRB),INTENT(IN)    :: PCLD_COL(KLEV)                    ! cloud phase functions
-REAL(KIND=JPRB),INTENT(IN)    :: PAER_COL(KLEV,NBANDS_TROP,NGRID)  ! aerosol phase functions
+REAL(KIND=JPRB),INTENT(IN)    :: PTAUA_AER_COL(KLEV,NBANDS_TROP,NGRID)     ! optical depth aerosols 
+REAL(KIND=JPRB),INTENT(IN)    :: PTAUS_AER_COL(KLEV,NBANDS_TROP,NGRID)     ! optical depth aerosols 
+REAL(KIND=JPRB),INTENT(IN)    :: PCLD_COL(KLEV)                            ! cloud phase functions
+REAL(KIND=JPRB),INTENT(IN)    :: PAER_COL(KLEV,NBANDS_TROP,NGRID)          ! aerosol phase functions
 
 REAL(KIND=JPRB),INTENT(IN)    :: PCST_O3_COL(KLEV,MAXWAV)
 REAL(KIND=JPRB),INTENT(IN)    :: PDV2(KLEV),PDV3(KLEV)
@@ -104,9 +103,7 @@ REAL(KIND=JPRB),PARAMETER     :: ZB_CNST = 6.07995
 REAL(KIND=JPRB),PARAMETER     :: ZC_CNST = 1.63640
 REAL(KIND=JPRB)               :: ZGAMMA, ZU0, ZALB
 
-!VH REAL(KIND=JPRB)          :: ZRW(3*(KLEV+1))     !flux array for cloudy sky
-REAL(KIND=JPRB)              :: ZRF(3*(KLEV+1))    !flux array for clear sky 
-!VH REAL(KIND=JPRB)          :: u1(KLEV)     !parallel solar flux   
+REAL(KIND=JPRB)              :: ZRF(3*(KLEV+1))          !flux array for clear sky 
 REAL(KIND=JPRB)              :: ZTU1(KLEV),ZTU2(KLEV)    !matrix coefficient 
 
 REAL(KIND=JPRB)           :: ZAL(KLEV,5)
@@ -145,7 +142,7 @@ INTEGER(KIND=JPIM) :: JL, JK
 
 IF (LHOOK) CALL DR_HOOK('TM5_PIFM_RAN',0,ZHOOK_HANDLE )
 
-!-- Assure realistic albedo values
+!-- Ensure realistic albedo values
 ZALB = MIN(PALB,0.7_JPRB)
 
 !-----correction of the air mass factor---------------------------------
@@ -163,7 +160,6 @@ ZU0 = min(1._JPRB,ZU0)
 !     internal integer variable 
 
 JMAXLEV  = KLEV + 1
-!KMAXLAY2 = 2 * KLEV
 JMAXLEV3 = 3 * JMAXLEV
 
 ! initialize
@@ -179,17 +175,6 @@ ZTU2 = 0._JPRB
 ! determine phase functions
    ZPRAY(0) = 1. ; ZPRAY(1) = 0. ; ZPRAY(2)=0.1 ; ZPRAY(3:nmom) = 0. 
 
-!VH Flip upside down... Not needed in ECMWF - orientation...
-!VH  Pdv2(1:KLEV) = Pdv2(lm(region):1:-1)
-!VH  Pdv3(1:lm(region)) = Pdv3(lm(region):1:-1)
-!VH  PFRAC(1:lm(region)) = PFRAC(lm(region):1:-1)
-  
-!VH  PTAUA_CLD_COL(1:lm(region)) = PTAUA_CLD_COL(lm(region):1:-1)
-  
-!VH  PTAUS_CLD_COL(1:lm(region)) = PTAUS_CLD_COL(lm(region):1:-1)
- 
-!VH  pcld_col(1:lm(region)) = pcld_col(lm(region):1:-1)
-  
 DO JL  = 1,NBANDS_TROP 
 
   IF (PANGLE <= 71.) THEN
@@ -202,12 +187,6 @@ DO JL  = 1,NBANDS_TROP
     ZCS_O2 = 6.6e-24_JPRB
   ENDIF
    
-  ! reverse order for input parameters - Not needed in ECMWF
-  !VH    PCST_O3_COL(1:KLEV,JNL) = PCST_O3_COL(KLEV:1:-1,JNL)
-  !VH    PTAUS_AER_COL(1:KLEV,JL,IGRID) = PTAUS_AER_COL(KLEV:1:-1,JL,IGRID)
-  !VH    PTAUA_AER_COL(1:KLEV,JL,IGRID) = PTAUA_AER_COL(KLEV:1:-1,JL,IGRID)
-  !VH    PAER_COL(1:KLEV,JL,IGRID) = PAER_COL(KLEV:1:-1,JL,IGRID)
-     
   ! fill array for absorption and scattering components before performing
   ! calculations.   
   DO JK = 1,KLEV
@@ -253,7 +232,7 @@ DO JL  = 1,NBANDS_TROP
 
     ZP1=3.*ZG_PI_CLR(JK,JL)                            
 
-!   : fraction of radiation contained in diffraction peak
+!   ZF: fraction of radiation contained in diffraction peak
  
     ZF=ZG_PI_CLR(JK,JL)**2                        
 
@@ -360,8 +339,10 @@ DO JL  = 1,NBANDS_TROP
        ZALPH2=ZU_CNST*ZB0*ZW0               
        ZALPH3=ZW0*ZBU0*(1._JPRB-ZF)
        ZALPH4=ZW0*(1._JPRB-ZBU0)*(1._JPRB-ZF)
-       
-       ZEPS=SQRT(ZALPH1**2-ZALPH2**2)  
+       ! gets negative - precision issue ??
+       !ZEPS=SQRT(ZALPH1**2-ZALPH2**2)  
+
+       ZEPS=SQRT(ZALPH1*ZALPH1-ZALPH2*ZALPH2)  
 
        ZFACTOR=1._JPRB-ZW0*ZF
        
@@ -479,10 +460,6 @@ DO JL  = 1,NBANDS_TROP
     PFACT(JK,JL) = max(0._JPRB ,(ZFACT_TOP + ZFACT_BOT)/2._JPRB)
     ZFACT_TOP = ZFACT_BOT 
   ENDDO ! JK
-          
-  ! swap vertical levels to the default order of the model
-  !VH - not needed for ECMWF  Pfact(1:KLEV,JL) = Pfact(KLEV:1:-1,JL)
-  !VH - Not needed       PCST_O3_COL(1:KLEV,JNL) = PCST_O3_COL(KLEV:1:-1,JNL)
 
 ENDDO ! wavelength
      

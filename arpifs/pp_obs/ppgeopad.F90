@@ -90,12 +90,13 @@ SUBROUTINE PPGEOPAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      K.Yessad (may 2009): merge PPGEOPAD_OLD and PPGEOPAD
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RG       ,RD
-USE YOMSTA   , ONLY : RDTDZ1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : LOLDPP
 
 !     ------------------------------------------------------------------
@@ -221,7 +222,7 @@ ENDDO
 IF(LDEXTR) THEN
   ZTX=290.5_JPRB
   ZTY=255.0_JPRB
-  ZDTDZSG=-RDTDZ1/RG
+  ZDTDZSG=-YRSTA%RDTDZ1/RG
   DO JL=KSTART,KPROF
     IF(PTSTAR5(JL) < ZTY) THEN
       ZTSTAR5(JL)=0.5_JPRB*(ZTY+PTSTAR5(JL))

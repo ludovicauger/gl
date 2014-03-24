@@ -36,13 +36,13 @@ SUBROUTINE DLADDH(KLALIST)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 06-Jul-2009 Preserve bounds checking
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULERR
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH2
 USE YOMMDDH  , ONLY : NDHKD
 USE YOMPADDH , ONLY : NGLALIST

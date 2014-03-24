@@ -17,6 +17,9 @@ SUBROUTINE CANACO ( KOPT )
 !                       . KOPT > 0 : analyse elle-meme
 !                       . KOPT < 0 : controle de qualite
 
+!   Modifications:
+!   --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !****-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -25,8 +28,8 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMOBA   , ONLY : MUTILW
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
-USE YOMMP0   , ONLY : MYPROC
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : MYPROC   ,NPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 USE QACTEX   , ONLY : LAECHK   ,LAEUPFLG
 

@@ -2,14 +2,14 @@ SUBROUTINE SPCIMPFSOLVEAD(LDONEM,YDLAP,PSPDIVP,PSDIVP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TYPE_LAP
-USE YOMMP    , ONLY : MYLEVS
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NUMP
-USE YOMDIMV  , ONLY : NFLEVL, NFLSUR
+USE YOMLAP   , ONLY : TLAP
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : ROMEGA
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
 USE YOMDYN   , ONLY : SIVP, TDT, BETADT, VESL, XIDT  
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY : YRGEM
 
 !**** *SPCIMPFSOLVEAD* - CALL SIMPLICO FROM S-SPACE SPECTRAL SPACE - ADJOINT
 
@@ -37,27 +37,28 @@ USE YOMGEM   , ONLY : RSTRET
 !     Author.
 !     -------
 !        Tomas Wilhelmsson *ECMWF*
+!         30-09-2009 Original with extracted code from spcsiad.F90
 
 !     Modifications.
 !     --------------
-!         30-09-2009 Original with extracted code from spcsiad.F90
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDIVP(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIVP (:,:) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZALPHA(0:NSMAX+1)
-REAL(KIND=JPRB) :: ZDENIM(0:NSMAX+1)
-REAL(KIND=JPRB) :: ZEPSI(0:NSMAX)
-REAL(KIND=JPRB) :: ZFPLUS(-1:NSMAX+1)
-REAL(KIND=JPRB) :: ZFMINUS(0:NSMAX+2)
-REAL(KIND=JPRB) :: ZSIVP(NFLEVL)
+REAL(KIND=JPRB) :: ZALPHA(0:YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZDENIM(0:YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZEPSI(0:YRDIM%NSMAX)
+REAL(KIND=JPRB) :: ZFPLUS(-1:YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZFMINUS(0:YRDIM%NSMAX+2)
+REAL(KIND=JPRB) :: ZSIVP(YRDIMV%NFLEVL)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSDIVP (:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPDIVP(:,:)
@@ -75,6 +76,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVEAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -181,4 +186,5 @@ DEALLOCATE(ZSPDIVP)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVEAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPCIMPFSOLVEAD

@@ -877,8 +877,8 @@ loopdata : do jd=1,nbdata
 
     if (sta(js)%irhum) then
 
-      if ((llbufr.and.(ityp.ge.101 .and. ityp .le.106)) .or. &
-     &    (.not.llbufr.and.(ityp.ge.35.and.ityp.le.40.or.ityp.eq.135))) then
+      if ((llbufr.and.(ityp.ge.101 .and. ityp .le.111)) .or. &
+     &    (.not.llbufr.and.((ityp.ge.35.and.ityp.le.40).or.ityp.eq.135.or.ityp.eq.109.or.ityp.eq.111))) then
         if ((llbufr.and.ipar.eq.13001).or.(.not.llbufr.and.ipar.eq.7) &
        &    .and. rfbk(jd,idval)/=rindef .and. &
        &    rfbk(jd,ifgdp)/=rindef .and. rfbk(jd,iandp)/=rindef) then
@@ -2436,6 +2436,9 @@ loopdata : do jd=1,nbdata
 
             if ( ji == 1 .and. zitem == rindef) lnodata=.true.
             if (zitem == rindef) cycle loopitem8
+            if (idval_item /= nindef) then 
+              if (rfbk(jd,idval) == rindef) cycle loopitem8
+            endif
             if (ifcsens_item==iitm .and. (zitem==0. .or. rfbk(jd,iandp)==rindef .or. lpassive)) cycle loopitem8 
 
             if (ifar==iitm .and.  rfbk(jd,idval) .gt. 0.) cycle loopitem8   !filter out events

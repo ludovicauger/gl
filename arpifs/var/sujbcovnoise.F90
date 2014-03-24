@@ -2,13 +2,12 @@ SUBROUTINE SUJBCOVNOISE (PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
  
 USE PARKIND1 , ONLY  : JPIM, JPRB
 USE YOMHOOK  , ONLY  : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY  : NDGLG, NDGNH, NSMAX
-USE YOMCT0   , ONLY  : NPRTRW
+USE YOMDIM   , ONLY  : YRDIM
 USE YOMJG    , ONLY  : JB_STRUCT
 USE YOMLEG   , ONLY  : YRCSGLEG
 USE YOMLUN   , ONLY  : NULOUT
-USE YOMMP0   , ONLY  : NPRCIDS, MYPROC, MYSETW, MYSETV  
-USE YOMMP    , ONLY  : NPROCM
+USE YOMMP0   , ONLY  : NPRTRW, NPRCIDS, MYPROC, MYSETW, MYSETV  
+USE YOMMP    , ONLY  : YRMP
 USE YOMTAG   , ONLY  : MTAGFCE
 USE MPL_MODULE
  
@@ -33,10 +32,11 @@ USE MPL_MODULE
 
 !     Author : Laure Raynaud
 !     --------
+!      Original   09-
  
 !     Modifications :
 !     ---------------
-!      Original   09-
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -48,7 +48,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 
-REAL(KIND=JPRB) :: ZPNM0(NDGNH,2*NSMAX),ZPNM0_TP(2*NSMAX,NDGNH)
+REAL(KIND=JPRB) :: ZPNM0(YRDIM%NDGNH,2*YRDIM%NSMAX),ZPNM0_TP(2*YRDIM%NSMAX,YRDIM%NDGNH)
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOVSP(:,:),ZCOVGP(:,:),ZCOVGPSQ(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPSE(:,:) 
  
@@ -70,6 +70,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
  
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDGNH=>YRDIM%NDGNH, &
+ & NPROCM=>YRMP%NPROCM)
 IF (LHOOK) CALL DR_HOOK('SUJBCOVNOISE',0,ZHOOK_HANDLE)
  
 !     -----------------------------------------------------------------
@@ -235,4 +237,5 @@ ENDDO VAR_LOOP
 ! ------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOVNOISE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUJBCOVNOISE

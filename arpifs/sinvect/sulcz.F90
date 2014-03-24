@@ -42,8 +42,8 @@ SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMCT0   , ONLY : LARPEGEF, NCONF, LBACKG, NSTOP, LECMWF
 USE YOMCST   , ONLY : RPI
@@ -87,6 +87,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namlcz.nam.h"
 
 !     -----------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
@@ -418,4 +420,5 @@ ENDIF
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SULCZ

@@ -30,11 +30,11 @@
 
 
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE CHEM_MIX, ONLY : CHEM_SCHEME
+USE CHEM_MIX, ONLY : CHEM_SCHEME, LCHEM_DIA, IEXTR_FREE
 USE YOMLUN   , ONLY : NULOUT 
-
+USE YOM_YGFL , ONLY : YCHEM, NCHEM
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
@@ -42,6 +42,7 @@ IMPLICIT NONE
 !              ---------------
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)    :: ICC1, ICC2, ICC3, ICHEM
 
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
@@ -73,14 +74,37 @@ IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
 !      CALL CHEM_INIT_MOZART
       
       CASE ("tm5")         
-
-      write(NULOUT,*)'DEBUG: CHEM-INIt 1.0'
     
       CALL TM5_CHEM_INI 
       
       CASE DEFAULT
 
     END SELECT 
+
+
+! Find un-used levels in extra arrays 
+IF (LCHEM_DIA) THEN       
+  ICC1=0
+  ICC2=0
+  ICC3=0
+  DO ICHEM=1,NCHEM
+  ! Find fields without surface emissions 
+    IF (.NOT. ( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4')) THEN 
+       ICC1=ICC1+1 
+       IEXTR_FREE(1,ICC1)  = ICHEM
+     ENDIF 
+  ! Find fields without dry dep 
+    IF( .NOT. YCHEM(ICHEM)%IGRIBDV > 0 ) THEN 
+       ICC2=ICC2+1 
+       IEXTR_FREE(2,ICC2)  = ICHEM
+     ENDIF 
+    ! Find fields without wetdep  
+    IF( .NOT. YCHEM(ICHEM)%HENRYA > 0  ) THEN 
+      ICC3=ICC3+1 
+      IEXTR_FREE(3,ICC3)  = ICHEM
+    ENDIF 
+  ENDDO 
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CHEM_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_INIT 

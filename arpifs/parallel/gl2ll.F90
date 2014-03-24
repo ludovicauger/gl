@@ -40,11 +40,12 @@ subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 !         Original   : 96-04-04
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP    , ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, NLSTLAT, NGPSET2PE, &
- & N_REGIONS, N_REGIONS_NS
+USE YOMMP0   , ONLY : NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP    , ONLY : YRMP
 
 IMPLICIT NONE
 
@@ -62,6 +63,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 ! find first a-set
 
+ASSOCIATE(NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('GL2LL',0,ZHOOK_HANDLE)
 iaset=1
 do ja=1,N_REGIONS_NS
@@ -111,5 +114,6 @@ klolatno=kglatno-nfrstlat(iaset)+1
 kpe=NGPSET2PE(iaset,ibset)
 
 IF (LHOOK) CALL DR_HOOK('GL2LL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 end subroutine gl2ll
 

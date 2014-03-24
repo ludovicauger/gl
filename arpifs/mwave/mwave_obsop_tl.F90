@@ -26,6 +26,7 @@ subroutine mwave_obsop_tl (kobs, klev, kmaxchannels, &     ! in: dimensions
 !     20-Apr-2011     A. Geer   Rescale snow only for AMSU-A 
 !     14-Dec-2011     A. Geer   Runs in obs space (HOP) rather than model (CALLPAR)
 !     13-Dec-2012     A. Geer   Use mass mixing ratio; remove snow rescaling
+!     10-Feb-2014     A. Geer   Optional M. Kazumori azimuth scheme
 
 !**** MODULES      
 
@@ -35,12 +36,11 @@ use yomhook ,   only: lhook, dr_hook
 
 !* IFS
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, & 
-                    & rlimit_obs_err, mwave_coast, mwave_negative_q, &
+                    & rlimit_obs_err, mwave_land, mwave_ocean, mwave_coast, mwave_negative_q, &
                     & mwave_ok, mwave_ok_a1, ldmwave_test, &
-                    & ldmwave_land, mwave_last_timestep
-use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean
+                    & mwave_last_timestep, ldrevised_azimuth
+use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean, rmostly_land
 use yomcst  ,   only: rg
-use yomsats,    only: msensor_windsat
 use yomancs,    only: rmdi
 use yomvar,     only: lvarbc, lrepro4dvar
 use varbc_eval, only: varbc_biastl
@@ -129,10 +129,23 @@ do i = 1, kobs
   endif
 
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
-  if (.not. ldmwave_land) then
-    if (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) &
+  if (mwave_id(jsat) % obs_over_land) then
+  
+    where ( ( yd_mwave_phys_fw (i) % lsm > rmostly_ocean ) .AND. ( btest(yd_mwave_rad (i) % screen(:), mwave_ocean) ) ) &
       & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+
+
+    where ( ( yd_mwave_phys_fw (i) % lsm <= rmostly_land ) .AND. ( btest(yd_mwave_rad (i) % screen(:), mwave_land) ) ) &
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+  
+  else
+
+    ! obs over land not active - "mwave_coast" applies to both coast and land surfaces and means the data are rejected
+    if (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) &
+        & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+
   endif
+
   if (any (yd_mwave_phys_fw (i) % q (1:klev) < 0.0_JPRB)) &
     & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_negative_q)
    
@@ -213,13 +226,11 @@ do i = 1, kobs
       zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
       zphys_lat (inrt) = yd_mwave_rad (i) % lat 
 
-      if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. &
-      &  mwave_id(jsat) % sensid == msensor_windsat ) then 
-      ! Windsat requires azimuth angle for emissivity calculation
+      if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. ldrevised_azimuth) then 
         zrad_azi (inrt) = yd_mwave_rad (i) % azimuth
       else
-      ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
-      ! no azimuth dependence.
+        ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
+        ! no azimuth dependence.
         zrad_azi (inrt) = rmdi 
       endif
 
@@ -294,6 +305,7 @@ if (inrt > 0) then
   call mwave_obsop_rttov_tl (klev, inrt, & ! in: levels, profiles
     &  inchan                           , &  ! in: channels
     &  lluse_channel  (1:inrt,1:inchan), & ! in: which channels to do computations for
+    &  ldrevised_azimuth              , &  ! in: new RWD ocean emis scheme
     &  jsat                             , &  ! in: satellite/sensor index
     &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
     &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
@@ -433,7 +445,8 @@ if (lvarbc .and. .not. lltestad) then
   enddo
 
   ! VarBC predictor computations  
-  call varbc_pred_rad (kobs, kobs, maxval(icount), icount, ixvarbc(:,1:maxval(icount)), &
+  zxpred(:,:)=RMDI
+  call varbc_pred_rad (kobs, kobs, &
    & zphys_p_fw, zphys_z_fw, zphys_q_fw, zphys_lsm, &
    & zphys_sim, zphys_tsfc_fw, zphys_u10_fw, zphys_v10_fw, &
    & znv, zsolzenang, zsolhour, &

@@ -149,6 +149,7 @@ USE YOEAERATM, ONLY : LAERCCN, LAEROPT, LAERRAD, LAERRRTM, LAERCSTR
 USE YOEAEROP , ONLY : ALF_SU
 USE YOM_YGFL , ONLY : NACTAERO
 USE YOMDYNCORE,ONLY : RPLRG
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -299,6 +300,10 @@ REAL(KIND=JPRB)    :: ZAERTAUS(KLON,KLEV,14), ZAEROMGS(KLON,KLEV,14), ZAERASYS(K
 
 INTEGER(KIND=JPIM) :: IHWMCH
 
+!-- debug 40R1
+INTEGER(KIND=JPIM) :: IKPJL(KLON), ICTJL
+LOGICAL :: LLNEGAT, LLPOSIT
+
 !* Decorrelation as a function of latitude
 REAL(KIND=JPRB)    :: ZCLAT(KLON), ZDECORR_CF(KLON), ZDECORR_CW(KLON),ZLAT(KLON)
 
@@ -337,15 +342,54 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADLSWR',0,ZHOOK_HANDLE)
 
-!IDBUG=0
-!IDBUG=IDBUG+1
-!WRITE(NULOUT,7001) IDBUG
+LLPRINT=.FALSE.
+
+IDBUG=0
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7001) IDBUG
 7001 FORMAT(1X,'RADLSWR part_1 IDBUG=',I3)
 
 !*         1.     PREPARATORY CALCULATIONS
 !                 ------------------------
 
-IF (NACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN
+IACTAERO = NACTAERO
+
+!--- SAFETY CHECKS
+
+IF (IACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN 
+  LLPOSIT=.TRUE.
+  DO JAER=1,IACTAERO
+    DO JK=1,KLEV
+      LLNEGAT=.FALSE.
+      IKPJL(KIDIA:KFDIA)=0
+      ICTJL=0
+      DO JL=KIDIA,KFDIA
+        IF (PAERO(JL,JK,JAER) < 0._JPRB .AND. PAERO(JL,JK,JAER) < -1.E-200_JPRB) THEN
+          LLNEGAT=.TRUE.
+          LLPOSIT=.FALSE.
+          ICTJL=ICTJL+1
+          IKPJL(ICTJL)=JL
+        ENDIF
+        ZAERO(JL,JK,JAER)=MAX(0._JPRB,PAERO(JL,JK,JAER))
+      ENDDO
+      IF(ICTJL /= 0) THEN
+        DO JL=1,ICTJL
+          IF (LLPRINT) WRITE(NULOUT,8001) JL,JK,IKPJL(JL),JAER,PAERO(IKPJL(JL),JK,JAER),ZAERO(IKPJL(JL),JK,JAER)
+8001      FORMAT(1X,'radlswr safecheck',4I4,2E13.5)
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDDO
+  IF (LLPOSIT) THEN
+    IF (LLPRINT) WRITE(NULOUT,FMT='(" no negative PAERO has been found")')
+  ELSE
+    IF (LLPRINT) WRITE(NULOUT,FMT='(" RADLSWR: some unfiltered negative PAERO at STEP=",I5," but we soldier on")') NSTEP
+!    CALL ABOR1("RADLSWR: some PAERO negative : STOP")
+  ENDIF
+ENDIF
+
+
+IF (IACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN
   DO JAER=1,NACTAERO
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -354,43 +398,8 @@ IF (NACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN
     ENDDO
   ENDDO
 ENDIF
-!IDBUG=IDBUG+1
-!WRITE(NULOUT,7001) IDBUG
-
-!--- SAFETY CHECKS
-
-!IF (NACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN) ) THEN 
-!  LLPOSIT=.TRUE.
-!  DO JAER=1,NACTAERO
-!    DO JK=1,KLEV
-!      LLNEGAT=.FALSE.
-!      IKPJL(KIDIA:KFDIA)=0
-!      ICTJL=0
-!      DO JL=KIDIA,KFDIA
-!        IF (PAERO(JL,JK,JAER) < 0._JPRB .AND. PAERO(JL,JK,JAER) < -1.E-200_JPRB) THEN
-!          LLNEGAT=.TRUE.
-!          LLPOSIT=.FALSE.
-!          ICTJL=ICTJL+1
-!          IKPJL(ICTJL)=JL
-!        ENDIF
-!        ZAERO(JL,JK,JAER)=MAX(0._JPRB,PAERO(JL,JK,JAER))
-!      ENDDO
-!      IF(ICTJL /= 0) THEN
-!        DO JL=1,ICTJL
-!          WRITE(NULOUT,8001) JL,JK,IKPJL(JL),PAERO(IKPJL(JL),JK,JAER),ZAERO(IKPJL(JL),JK,JAER)
-!8001      FORMAT(1X,'radlswr safecheck',3I4,2E13.5)
-!        ENDDO
-!      ENDIF
-!    ENDDO
-!  ENDDO
-!  IF (LLPOSIT) THEN
-!    WRITE(NULOUT,FMT='(" no negative PAERO has been found")')
-!  ELSE
-!    WRITE(NULOUT,FMT='(" RADLSWR: some unfiltered negative PAERO at STEP=",I5)') NSTEP
-!    CALL ABOR1("RADLSWR: some PAERO negative : STOP")
-!  ENDIF
-!ENDIF
-
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7001) IDBUG
 
 
 
@@ -432,7 +441,7 @@ ZEMIW(:) = PEMIW(:)
 ZMU0(:)  = PMU0(:)
 
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7001) IDBUG
+!IF (LLPRINT) WRITE(NULOUT,7001) IDBUG
 
 !     -------------------------------------------------------------------------
 
@@ -585,6 +594,7 @@ IF ( IACTAERO >= 12 .AND. NAERCLD > 0 ) THEN
   ENDDO
 ENDIF
 
+!**************** could be deleted ? *****
 !-- direct effect of aerosols: The prognostic aerosols are used to compute the 
 !   optical thickness at 550 nm for the aerosol types recognized by the 
 !   radiation scheme
@@ -658,12 +668,14 @@ IF ( IACTAERO >= 12 .AND. LAERRAD) THEN
     ENDDO
   ENDIF
 ENDIF
+!********************************
 
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7002) IDBUG
+!IF (LLPRINT) WRITE(NULOUT,7002) IDBUG
 7002 FORMAT(1X,'RADLSWR part_2 after diagn.aerosols IDBUG=',I3)
 
-!-- Prognostic aerosol optical properties for RRTM
+!-- Prognostic aerosol optical properties for RRTM				      crisp phys_ec/radlswr.F90
+
 
 IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
 
@@ -677,27 +689,28 @@ IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
     ENDDO
   ENDDO
 
-!-- In the absence of a prognostic stratospheric aerosols, use the operational 
-!   climatological stratospheric aerosol optical thickness to derive an equivalent 
-!   climatological stratospheric aerosol mass mixing ratio to be added to the 
-!   prognostic sulphate aerosol.
+!-- In the absence of a prognostic stratospheric aerosols, LAERCSTR=T uses 
+!   the operational climatological stratospheric aerosol optical thickness 
+!   to derive an equivalent climatological stratospheric aerosol mass mixing 
+!   ratio to be added to the prognostic sulphate aerosol.
+!-- The H2SO4 stratospheric aerosols are assumed to be at an ambient RH = 50 %
+!   Inversion is performed around 0.5 um.
 
-!-- the H2SO4 stratospheric aerosols are assumed to be at an ambient RH = 50 %
-!   Inversion is performed around 0.5 um  
+!   For LAERCSTR=F, the climatological stratospheric optical thickness is 
+!   added up to the relevant sulphate optical thickness within the relevant 
+!   RRTM and SRTM routines. This is a better as more consistent solution.
 
-  ZINVFC0=(RG/RPLRG)/(1.E+03_JPRB*ALF_SU(6,7))
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZINVFCT = ZINVFC0 * (RG/RPLRG) / PDP(JL,JK) 
-      ZAERSTR(JL,JK) = ZAER(JL,6,JK) * ZINVFCT
-    ENDDO
-    IF (LAERCSTR) THEN
-      DO JL=KIDIA,KFDIA 
+  IF (LAERCSTR) THEN 
+    ZINVFC0=RG/(1.E+03_JPRB*ALF_SU(6,7))
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZINVFCT = ZINVFC0 * RG / PDP(JL,JK) 
+        ZAERSTR(JL,JK) = ZAER(JL,6,JK) * ZINVFCT
         ZAERO(JL,JK,11)=ZAERO(JL,JK,11)+ZAERSTR(JL,JK)
       ENDDO
-    ENDIF
-  ENDDO
-      
+    ENDDO
+  ENDIF
+
 !-- computes the LW and SW optical properties for the GEMS prognostic aerosols
 
   CALL AER_RRTM &
@@ -706,10 +719,11 @@ IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
     &   ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS &
     & )
 
+
 ENDIF
 
-!IDBUG=IDBUG+1
-!WRITE(NULOUT,7003) IDBUG
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7003) IDBUG
 7003 FORMAT(1X,'RADLSWR part_1.2 after progn.aerosols IDBUG=',I3)
 
 !     -------------------------------------------------------------------------
@@ -904,7 +918,7 @@ DO JK=1,KLEV
 ENDDO
 
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7004) IDBUG
+!IF (LLPRINT) WRITE(NULOUT,7004) IDBUG
 7004 FORMAT(1X,'RADLSWR part_1.3 after radius IDBUG=',I3)
  
 !     -------------------------------------------------------------------------
@@ -1053,7 +1067,7 @@ IF (NMcICA /= 0) THEN
     DO JCOLS=1,JPGSW
       DO JL=KIDIA,KFDIA
         IF (ICLDSW(JL) /= 0) THEN
-!! origianl, maybe wrong 
+!! original, maybe wrong 
 !!        ZFCSW(JL,JCOLS,IJK)=0._JPRB
 !- as for LW
           ZFCSW(JL,JCOLS,JK)=0._JPRB
@@ -1117,7 +1131,7 @@ ENDIF
 
 LLPRINT=.FALSE.
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7005) IDBUG
+!IF (LLPRINT) WRITE(NULOUT,7005) IDBUG
 7005 FORMAT(1X,'RADLSWR part_2 after McICA gene IDBUG=',I3)
 
 !     -----------------------------------------------------------------
@@ -1168,7 +1182,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7006) IDBUG
+!IF (LLPRINT) WRITE(NULOUT,7006) IDBUG
 7006 FORMAT(1X,'RADLSWR part_3 after surface albedo IDBUG=',I3)
 
 !     ------------------------------------------------------------------
@@ -1656,7 +1670,7 @@ NUAER = NUA
 NTRAER = NTRA
 
 !IDBUG=IDBUG+1
-!WRITE(NULOUT,7007) IDBUG
+!F (LLPRINT) WRITE(NULOUT,7007) IDBUG
 7007 FORMAT(1X,'RADLSWR part_5 after cloud opt.prop. IDBUG=',I3)
 !     ------------------------------------------------------------------
 
@@ -1733,8 +1747,8 @@ ELSE
   ZFLUC(:,:,:)= 0.0_JPRB
 ENDIF
 
-!!IDBUG=IDBUG+1
-!WRITE(NULOUT,7008) IDBUG
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7008) IDBUG
 7008 FORMAT(1X,'RADLSWR part_6 after RRTM_LW IDBUG=',I3)
         
 !     ------------------------------------------------------------------
@@ -1761,6 +1775,40 @@ ELSE
 
   ICOLS=JPGSW
 
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7009) IDBUG
+7009 FORMAT(1X,'RADLSWR part_7 before RRTM_SW IDBUG=',I3)
+
+  IF (LLPRINT .AND. NSTEP == NSTART) THEN
+    JL=INT((KIDIA+KFDIA)/2)
+    WRITE(NULOUT,FMT='(" albedoD ",I4,14F7.4)') JL,(ZSALBD(JL,JSW),JSW=1,ISW)
+    WRITE(NULOUT,FMT='(" albedoP ",I4,14F7.4)') JL,(ZSALBP(JL,JSW),JSW=1,ISW)
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM ToL",2I4,16F7.4)') JL,JK,(ZAERTAUL(JL,JK,JRTM),JRTM=1,16)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM ToL",2I4,16F7.4)') JL,JK,(ZAEROMGL(JL,JK,JRTM),JRTM=1,16)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM ToL",2I4,16F7.4)') JL,JK,(ZAERASYL(JL,JK,JRTM),JRTM=1,16)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM ToS",2I4,16F7.4)') JL,JK,(ZAERTAUS(JL,JK,JSW),JSW=1,14)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM OmS",2I4,16F7.4)') JL,JK,(ZAEROMGS(JL,JK,JSW),JSW=1,14)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" oAER_RRTM AsS",2I4,16F7.4)') JL,JK,(ZAERASYS(JL,JK,JSW),JSW=1,14)
+    ENDDO       
+    DO JK=1,KLEV
+      WRITE(NULOUT,FMT='(" TraceGases" ,2I4,8E12.4)') JL,JK,PT(JL,JK),PTH(JL,JK),PQ(JL,JK),PCO2(JL,JK),PCH4(JL,JK),PN2O(JL,JK),PNO2(JL,JK),ZOZN(JL,JK)
+    ENDDO
+    WRITE(NULOUT,FMT='("PTH ",20F7.1)') (PTH(JL,KLEV+1),JL=KIDIA,KFDIA)
+    WRITE(NULOUT,FMT='("PTS ",20F7.1)') (PTS(JL),JL=KIDIA,KFDIA)
+    WRITE(NULOUT,FMT='("MU0 ",20F7.1)') (ZMU0(JL),JL=KIDIA,KFDIA)
+  ENDIF
+
   CALL SRTM_SRTM_224GP_McICA &
    & ( KIDIA , KFDIA , KLON  , KLEV , ISW , ICOLS , ICLDSW ,&
    &   ZAER  , ZSALBD, ZSALBP, PAPH , PAP , ZAERTAUS, ZAERASYS, ZAEROMGS, &
@@ -1772,9 +1820,18 @@ ELSE
 
 ENDIF
  
-!IDBUG=IDBUG+1
-!WRITE(NULOUT,7009) IDBUG
-7009 FORMAT(1X,'RADLSWR part_7 after RRTM_SW IDBUG=',I3)
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7010) IDBUG
+7010 FORMAT(1X,'RADLSWR part_8 after RRTM_SW IDBUG=',I3)
+IF (LLPRINT .AND. NSTEP == NSTART) THEN
+  JL=INT((KIDIA+KFDIA)/2)
+  DO JK=1,KLEV+1
+    WRITE(NULOUT,FMT='(" LongW ",2I4,4F12.2)') JL,JK,ZFLUX(JL,1,JK),ZFLUX(JL,2,JK),ZFLUC(JL,1,JK),ZFLUC(JL,2,JK)
+  ENDDO
+  DO JK=1,KLEV+1
+    WRITE(NULOUT,FMT='(" Solar ",2I4,4F12.2)') JL,JK,ZFSUX(JL,1,JK),ZFSUX(JL,2,JK),ZFSUC(JL,1,JK),ZFSUC(JL,2,JK)
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
 !*         8.     FILL UP THE MODEL NET LW AND SW RADIATIVE FLUXES
@@ -1801,14 +1858,14 @@ DO JL = KIDIA,KFDIA
   PFDIR (JL) = ZFDIR(JL,KLEV+1)
   PCDIR (JL) = ZCDIR(JL,KLEV+1)
 ENDDO
-!IF (NSTEP <= 5) THEN
+!IF (LLPRINT .AND. NSTEP <= 5) THEN
 !  WRITE(NULOUT,9401) (PUVDF(JL),JL=KIDIA,KFDIA)
 !9401 FORMAT(1X,'RADLSWR ',20E10.3)
 !ENDIF
 
-!IDBUG=IDBUG+1
-!WRITE(NULOUT,7010) IDBUG
-7010 FORMAT(1X,'RADLSWR part_8 after fluxes IDBUG=',I3)
+IDBUG=IDBUG+1
+IF (LLPRINT) WRITE(NULOUT,7011) IDBUG
+7011 FORMAT(1X,'RADLSWR part_9 after fluxes IDBUG=',I3,' going out of RADLSWR')
 
 !     --------------------------------------------------------------
 

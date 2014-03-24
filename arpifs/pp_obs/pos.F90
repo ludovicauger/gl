@@ -127,6 +127,7 @@ SUBROUTINE POS(&
 !   H. Hersbach   : 01-04-2011 auxiliary diagnostic radiation fields
 !   K. Yessad (Dec 2011): various contributions.
 !   R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ USE YOMCT0   , ONLY : LFPART2, LNHDYN, LSPRT, LVERCOR, LSLAG
 USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LNH_GEOGW, LRWSDLR, LRWSDLR2
 USE YOMVERT  , ONLY : YRVAB, YRVETA
 USE YOMCST   , ONLY : RG, RATM, RD, RV, RCPD, RKAPPA, RTT  
-USE YOMSTA   , ONLY : NLEXTRAP
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMFPC   , ONLY : LFPLOSP, LFPRH100, FPBL, LFPQ, FPRHMIN, FPRHMAX
 USE YOMFPG   , ONLY : LFPOSVER, LHPOS
@@ -1158,8 +1159,8 @@ ENDIF
 
 IF (LL_MOCO.OR.LL_MG.OR.LL_T.OR.LL_THPW.OR.LL_Z.OR.LL_MSL.OR.CDCONF == 'H') &
    & THEN  
-  CALL CTSTAR(KPROMA,KST,KND,ZTT0(1,NLEXTRAP),&
-   & ZPRESH(1,KFLEVG),ZPRESF(1,NLEXTRAP),POROG,ZTSTAR,ZT0)  
+  CALL CTSTAR(KPROMA,KST,KND,ZTT0(1,YRSTA%NLEXTRAP),&
+   & ZPRESH(1,KFLEVG),ZPRESF(1,YRSTA%NLEXTRAP),POROG,ZTSTAR,ZT0)  
 ENDIF
 
 !*      3.2      COMPUTE POST-PROCESSING LEVELS

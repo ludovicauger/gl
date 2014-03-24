@@ -107,8 +107,8 @@
                     ISCAN = VALUES (IOFF+6)
 		    ZT6H  = VALUES (IOFF+29)
       
-                    ZLAT  = VALUES (IOFF+14)
-                    ZLON  = VALUES (IOFF+15)
+                    ZLAT  = BUFR_ROUND(VALUES (IOFF+14))
+                    ZLON  = BUFR_ROUND(VALUES (IOFF+15))
 
 !* Check for sensible brightness temperatures
                     IF( ANY( VALUES(IOFF+25:IOFF+61:4) > 350. .OR.  &

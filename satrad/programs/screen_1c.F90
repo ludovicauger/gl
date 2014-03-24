@@ -1,6 +1,7 @@
 PROGRAM BUFR_SCREEN
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
+USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
  
       IMPLICIT NONE
 
@@ -36,6 +37,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !          Alan Geer        *ECMWF*       Sep   2010 unhack Aqua AMSU-A (was "NOAA-20")
 !          Niels Bormann    *ECMWF*       Mar   2011 correct azimuth for AMSU-A (was ascending/decending flag)
 !          Niels Bormann    *ECMWF*       Feb   2013 unhack NOAA-18 MHS (was mapped to AMSU-B)
+!          Alan Geer        *ECMWF*       Oct   2013 more systematic way of finding missing BUFR data (Cray-safe)
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
@@ -89,13 +91,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
                    AIRS_LINE_THIN_U,AIRS_FOV_THIN_U,IDAIRS,iac,icc,iccn
 
      
-      INTEGER(KIND=JPIM) :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
+      INTEGER(KIND=JPIM) :: IUNIT, OUNIT, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
       INTEGER(KIND=JPIM) :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX ,EXT
 
       INTEGER(KIND=JPIM) :: IGENC, NGENC_REJ
       INTEGER(KIND=JPIM) :: IGENC_REJ(50)
       
-      REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
+      REAL(KIND=JPRB) :: XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX
 
 !
       INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, ICT
@@ -162,10 +164,6 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       ENDIF
 
 !* INITIALIZE CONSTANTS AND VARIABLES.
-      RVIND=1.7E+38
-      XMISS=1.0E+38
-      nvind=2147483647
-      eps=10.E-10
       n=0
       ict=0
       NGENC_REJ = 0
@@ -234,46 +232,46 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       ict=ict+1
 
      IDAIRS=999 
-     IF (VALUES((IK-1)*KEL+1).LT.XMISS) IDAIRS=NINT( VALUES((IK-1)*KEL+1) )
+     IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+1))) IDAIRS=NINT( VALUES((IK-1)*KEL+1) )
 
      IF(IDAIRS.EQ.784 .and. VALUES((IK-1)*KEL+8).ne.3) THEN !AIRS DATA
 !     print*,'** IN AIRS LOOP **'
-      IF (VALUES((IK-1)*KEL+1).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+1))) THEN
       ISAT=NINT( VALUES((IK-1)*KEL+1) )
       ELSE
       ISAT=999
       ENDIF
-      IF (VALUES((IK-1)*KEL+8).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+8))) THEN
       ISSI=NINT( VALUES((IK-1)*KEL+8) )
       ELSE
       ISSI=999
       ENDIF
-      IF (VALUES((IK-1)*KEL+30).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+30))) THEN
       IHOUR=NINT( VALUES((IK-1)*KEL+30) )
       ELSE
       IHOUR=999
       ENDIF
-      IF (VALUES((IK-1)*KEL+33).LT.XMISS) THEN
-      XLAT= VALUES((IK-1)*KEL+33)
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+33))) THEN
+      XLAT= BUFR_ROUND(VALUES((IK-1)*KEL+33))
       ELSE
       XLAT=999.
       ENDIF
-      IF (VALUES((IK-1)*KEL+34).LT.XMISS) THEN
-      XLON= VALUES((IK-1)*KEL+34)
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+34))) THEN
+      XLON= BUFR_ROUND(VALUES((IK-1)*KEL+34))
       ELSE
       XLON=999.
       ENDIF
-      IF (VALUES((IK-1)*KEL+35).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+35))) THEN
       XZEN= VALUES((IK-1)*KEL+35)
       ELSE
       XZEN=999.
       ENDIF
-      IF (VALUES((IK-1)*KEL+37).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+37))) THEN
       IFOV= NINT( VALUES((IK-1)*KEL+37) )
       ELSE
       IFOV=999
       ENDIF
-      IF (VALUES((IK-1)*KEL+3).LT.XMISS) THEN
+      IF (BUFR_VALID_DATA(VALUES((IK-1)*KEL+3))) THEN
       LINE= NINT( VALUES((IK-1)*KEL+3) )
       ELSE
       LINE=999
@@ -290,8 +288,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
       IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+11)) )
       IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+11)) )
-      XLAT=VALUES((IK-1)*KEL+14)
-      XLON=VALUES((IK-1)*KEL+15)
+      XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+14))
+      XLON=BUFR_ROUND(VALUES((IK-1)*KEL+15))
       IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
       IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+7)) )
       XZEN= min(1000._JPRB,VALUES((IK-1)*KEL+18))
@@ -323,8 +321,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
       IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+19)) )
       IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+19)) )
-      XLAT=VALUES((IK-1)*KEL+22)
-      XLON=VALUES((IK-1)*KEL+23)
+      XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+22))
+      XLON=BUFR_ROUND(VALUES((IK-1)*KEL+23))
       IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+12)) )
       IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+12)) )
       XZEN= VALUES((IK-1)*KEL+25)
@@ -435,13 +433,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
        ICHAN=19
           DO I=1,19
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF(BUFR_VALID_DATA(VALUES(IX)))THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad hirs rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT.100. ) print * ,' bad hirs rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND 
               IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND 
             ENDIF
-           IF(VALUES(IX) .GE. XMISS)ICHAN=ICHAN-1
+           IF(BUFR_MISSING_DATA(VALUES(IX)))ICHAN=ICHAN-1
           ENDDO
        IF(ICHAN .NE. 19)IOK=1
        !  IF(ICHAN .NE. 19)print * ,' all rej hirs',isat,ichan
@@ -458,13 +456,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=1,4
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF(BUFR_VALID_DATA(VALUES(IX)))THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad msu rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT.100. ) print * ,' bad msu rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+          IF(BUFR_MISSING_DATA(VALUES(IX)) .AND.   I == 1)IOK=1
           ENDDO
          ! IF(IOK == 1)print * ,'msu  rej ',isat
          ENDIF
@@ -480,13 +478,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=1,3 
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF(BUFR_VALID_DATA(VALUES(IX)))THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad ssu rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT.100. ) print * ,' bad ssu rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+          IF(BUFR_MISSING_DATA(VALUES(IX)) .AND.   I == 1)IOK=1
           ! IF(IOK == 1)print * ,'ssu   rej ',isat
           ENDDO
 
@@ -507,15 +505,15 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
          ICHAN=20
          DO I=1,20
            IX=(IK-1)*KEL+22 +(I-1)*4 + 4
-           IF(VALUES(IX) .LT.XMISS)THEN
+           IF(BUFR_VALID_DATA(VALUES(IX)))THEN
              IF(VALUES(IX) .GT.350. ) print * ,' bad iras rad sensor chan ',ISSI,I,VALUES(IX)
              IF(VALUES(IX) .LT.100. ) print * ,' bad iras rad sensor chan ',ISSI,I,VALUES(IX)
              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
              IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
            ENDIF
 
-           IF(VALUES(IX) .GE. XMISS .AND.   I == 10)IOK=1
-           IF(VALUES(IX) .GE. XMISS)ICHAN=ICHAN-1
+           IF(BUFR_MISSING_DATA(VALUES(IX)).AND.   I == 10)IOK=1
+           IF(BUFR_MISSING_DATA(VALUES(IX)))ICHAN=ICHAN-1
          ENDDO
          ! Check that the expected number of channels are there
          IF(ICHAN .NE. 20)IOK=1
@@ -533,13 +531,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
            DO I=1,4
              IX=(IK-1)*KEL+22 +(I-1)*4+4
-             IF(VALUES(IX) .LT.XMISS)THEN
+             IF(BUFR_VALID_DATA(VALUES(IX)))THEN
                IF(VALUES(IX) .GT.350. ) print * ,' bad mwts rad sensor chan ',ISSI,I,VALUES(IX)
                IF(VALUES(IX) .LT.100. ) print * ,' bad mwts rad sensor chan ',ISSI,I,VALUES(IX)
                IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
                IF(VALUES(IX) .LT.100. ) VALUES(IX)=RVIND
              ENDIF
-             IF(VALUES(IX) .GE. XMISS .AND.   I == 1)IOK=1
+             IF(BUFR_MISSING_DATA(VALUES(IX)) .AND.   I == 1)IOK=1
            ENDDO
          ENDIF
 
@@ -555,14 +553,13 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=1,5
               IX=(IK-1)*KEL+22 +(I-1)*4+4
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF(BUFR_VALID_DATA(VALUES(IX)))THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad mwhs rad sensor chan ',ISSI,I,VALUES(IX)
               IF(VALUES(IX) .LT. 85. ) print * ,' bad mwhs rad sensor chan ',ISSI,I,VALUES(IX)
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
-!          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          IF(BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 1)IOK=1
           ENDDO
 
          ENDIF
@@ -593,7 +590,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
           IOK=0
 
 
-          LHAS_ANTCOR= NINT( VALUES((IK-1)*KEL+10) ) /= NVIND
+          LHAS_ANTCOR= BUFR_VALID_DATA(VALUES((IK-1)*KEL+10))
 
           DO I=1,15
              IX=(IK-1)*KEL+43 +(I-1)*6
@@ -601,7 +598,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 ! Apply AMSU-A antenna correction (AQUA, METOP)
 
              IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR &
-                    &  .AND. NINT( VALUES(IX) ) /= NVIND) THEN
+                    &  .AND. BUFR_VALID_DATA(VALUES(IX))) THEN
                CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
                IF (IERR .NE. 0) THEN
                  PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)
@@ -610,16 +607,16 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
                VALUES((IK-1)*KEL+10) = antcor_version
              ENDIF
 
-             IF(VALUES(IX) .LT.XMISS)THEN
+             IF( BUFR_VALID_DATA(VALUES(IX)) )THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) IOK=1
               IF(VALUES(IX) .LT. 85. ) IOK=1 
              ENDIF
-              IF(VALUES(IX) .GE. XMISS .AND.   I ==  1)IOK=1
-              IF(VALUES(IX) .GE. XMISS .AND.   I ==  2)IOK=1
-              IF(VALUES(IX) .GE. XMISS .AND.   I ==  3)IOK=1
-              IF(VALUES(IX) .GE. XMISS .AND.   I == 15)IOK=1
+              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  1)IOK=1
+              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  2)IOK=1
+              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  3)IOK=1
+              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 15)IOK=1
           ENDDO
           ! IF(IOK == 1)print * ,'amsua rej ',isat
 	  
@@ -638,14 +635,14 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=1,5
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF(BUFR_VALID_DATA(VALUES(IX)))THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad amsub rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad amsub rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
-          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND.   I == 1)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND.   I == 2)IOK=1
           ENDDO
 
           ! IF(IOK == 1)print * ,'amsub rej ',isat
@@ -662,7 +659,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
          MOD(IFOV,MHS_FOV_THIN).EQ.0)THEN
          IOK=0
 
-          LHAS_ANTCOR= NINT( VALUES((IK-1)*KEL+10) ) /= NVIND
+          LHAS_ANTCOR=BUFR_VALID_DATA(VALUES((IK-1)*KEL+10))
 
           DO I=1,5
             IX=(IK-1)*KEL+43 +(I-1)*6
@@ -679,14 +676,14 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
             ENDIF
 
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF( BUFR_VALID_DATA(VALUES(IX)) )THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad mhs rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad mhs rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
-          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 1)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 2)IOK=1
           ENDDO
 
           ! IF(IOK == 1)print * ,'mhs rej ',isat
@@ -703,14 +700,14 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=1,7
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF( BUFR_VALID_DATA(VALUES(IX)) )THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad vtpr1 rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad vtpr1 rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
-          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 1)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 2)IOK=1
           ENDDO
 
           ! IF(IOK == 1)print * ,'vtpr1 rej ',isat
@@ -727,14 +724,14 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
           DO I=8,14
               IX=(IK-1)*KEL+43 +(I-1)*6
-            IF(VALUES(IX) .LT.XMISS)THEN
+            IF( BUFR_VALID_DATA(VALUES(IX)) )THEN
               IF(VALUES(IX) .GT.350. ) print * ,' bad vtpr2 rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .LT. 85. ) print * ,' bad vtpr2 rad sensor chan ',ISSI,I,VALUES(IX) 
               IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
               IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
              ENDIF
-          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
-          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 1)IOK=1
+          IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 2)IOK=1
           ENDDO
 
           ! IF(IOK == 1)print * ,'vtpr2 rej ',isat
@@ -845,4 +842,5 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       CALL PBCLOSE(OUNIT,IRET)
 !     
    STOP
+
 END PROGRAM BUFR_SCREEN

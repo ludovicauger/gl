@@ -24,16 +24,17 @@ MODULE VARBC_setup
 !   Poli        2011/03/03  Added class for surface observations, and, for all classes: 
 !                           option to coldstart and specification of QC parameters
 !   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : LHOOK, DR_HOOK
 USE yomdimo , ONLY : NOBTOT
-USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, NPROC, CNMEXP
+USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, CNMEXP
 USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
 USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, RESERVE_LUN, FREE_LUN
 USE yomvar  , ONLY : LREPRO4DVAR
-USE yommp0  , ONLY : MYPROC
+USE yommp0  , ONLY : MYPROC, NPROC
 USE oml_mod , ONLY : OML_MY_THREAD, OML_MAX_THREADS
 USE yomdb
 
@@ -344,9 +345,9 @@ ENDIF
 ! ----------------------------------------------------
 IF (lifstraj .AND. lrepro4dvar) THEN
   !
-  ! 120 = estimated average of body entries per observation 
+  ! 150 = estimated average of body entries per observation 
   !
-  nmixbuf_len = nobtot*(2+120)
+  nmixbuf_len = nobtot*(2+150)
   napredbuf_len = nobtot*jpmxnparam
   ALLOCATE(mixbuf(nmixbuf_len))
   ALLOCATE(apredbuf(napredbuf_len))
@@ -1417,8 +1418,8 @@ IF (myproc==ioproc) THEN
 ! Header information
 ! ------------------
   WRITE(iultmp,'(a,i3.3)') 'VARBC_cycle.version', jpversion
-  WRITE(iultmp,*) cnmexp(1:4), nandat, nantim
-  WRITE(iultmp,*) nobgroup, nobparam
+  WRITE(iultmp,'(a,2(i10))') cnmexp(1:4), nandat, nantim
+  WRITE(iultmp,'(2(i10))') nobgroup, nobparam
 
 ! Record for each bias group
 ! --------------------------

@@ -1,5 +1,5 @@
 !
-Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary)
+Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary, hdf5)
   ! Description:
   !
   ! Returns the file name of a coefficent file for the instrument given
@@ -42,6 +42,7 @@ Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary)
   ! Declarations:
   ! Modules used:
   ! Imported Parameters:
+  !
 
 #include "throw.h"
   
@@ -64,15 +65,14 @@ Use rttov_const, Only : &
   Character(len=*), Intent(in) :: type
   Integer(Kind=jpim), Intent (in) :: instrument(3)  ! (platform, sat_id, inst) numbers
   Logical(Kind=jplm), Optional, Intent (in) :: lbinary  ! if binary file wanted
+  Logical(Kind=jplm), Optional, Intent (in) :: hdf5      ! if HDF5 file wanted
   ! scalar arguments with intent(out):
   Integer(Kind=jpim), Intent (out)       :: ERR! return code
   Character (*), Intent (out) :: coeffname  ! filename of the coefficient file
 
 !INTF_END
 
-
-
-
+#include "rttov_errorreport.intfb.h"
 
   ! Local Scalars:
   Integer(Kind=jpim) :: platform
@@ -94,6 +94,11 @@ TRY
      Endif
   Else
      ext = '.dat'
+  Endif
+  If(Present(hdf5)) Then
+     If(hdf5) Then
+        ext = '.H5'
+     Endif
   Endif
 
   ! expand instrument triplet
@@ -130,7 +135,7 @@ TRY
          & Trim(ch_sat_id)               // &
          & '_'                           // &
          & Trim(inst_name(inst))         // &
-         & ext
+         & TRIM(ext)
 
 
 

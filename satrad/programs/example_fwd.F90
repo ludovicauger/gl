@@ -1,4 +1,4 @@
-Program example_fwd
+PROGRAM example_fwd
   !
   ! Copyright:
   !    This software was developed within the context of
@@ -13,21 +13,21 @@ Program example_fwd
   !
   !     *************************************************************
   !
-  !     TEST PROGRAM FOR RTTOV SUITE FORWARD MODEL ONLY
-  !          RTTOV VERSION 10
+  !     TEST PROGRAM FOR RTTOV FORWARD MODEL
+  !          RTTOV VERSION 11
+  !
   ! To run this program you must have the following files
   ! either resident in the same directory or set up as a
   ! symbolic link:
-  !   prof.dat                      --  input profile
-  !   rtcoef_platform_id_sensor.dat --  coefficient file to match
-  !   the sensor you request in the input dialogue
+  !   the file containing input profiles (e.g. prof.dat)
+  !   the RTTOV coefficient file
+  !
   ! The script run_example_fwd.sh may be used to run this program.
   ! The output is generated in a file called example_fwd_output.dat.
   !
   !
-  ! If the user wants to use this example to create his own
-  ! program he will have to modify the code between
-  ! comment lines of that kind:
+  ! To adapt the code to their own applications users should
+  ! edit the code highlighted like this:
   !     !================================
   !     !======Read =====start===========
   !          code to be modified
@@ -46,131 +46,113 @@ Program example_fwd
   !  1.3    31/07/2007   Modified for RTTOV-91 R Saunders
   !  1.4    11/10/2007   Parallel version P.Marguinaud
   !  2.0    25/06/2010   Modified for RTTOV-10 J Hocking
+  !  2.1    23/11/2011   Updates for v10.2 J Hocking
+  !  3.0    23/11/2012   Updated for v11 J Hocking
   !
   ! Code Description:
   !   Language:          Fortran 90.
   !   Software Standards: "European Standards for Writing and
   !     Documenting Exchangeable Fortran 90 Code".
   !
-  Use rttov_const, Only :  &
-       & errorstatus_success,&
-       & errorstatus_warning,&
-       & errorstatus_fatal  ,& 
-       & q_mixratio_to_ppmv
 
-  Use rttov_types, Only :   &
+  ! rttov_const contains useful RTTOV constants
+  USE rttov_const, ONLY :     &
+       & errorstatus_success, &
+       & errorstatus_fatal,   &
+       & platform_name,       &
+       & inst_name
+
+  ! rttov_types contains definitions of all RTTOV data types
+  USE rttov_types, ONLY :     &
        & rttov_options,     &
        & rttov_coefs,       &
-       & profile_Type,      &
-       & transmission_Type, &
-       & radiance_Type,     &
-       & rttov_chanprof
+       & profile_type,        &
+       & transmission_type,   &
+       & radiance_type,       &
+       & rttov_chanprof,      &
+       & rttov_emissivity,    &
+       & rttov_reflectance
 
-  Use parkind1, Only : jpim, jprb, jplm
+  ! jpim, jprb and jplm are the RTTOV integer, real and logical KINDs
+  USE parkind1, ONLY : jpim, jprb, jplm
 
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
-  !
-  Implicit None
-  !
-#ifdef _RTTOV_EXAMPLE_FWD_PARALLEL
-#define rttov_direct rttov_parallel_direct
-#else
+  USE rttov_unix_env, ONLY : rttov_exit
+
+  IMPLICIT NONE
 #include "rttov_direct.intfb.h"
-#endif
-#include "rttov_setup.intfb.h"
-#include "rttov_copy_prof.intfb.h"
+#include "rttov_read_coefs.intfb.h"
 #include "rttov_dealloc_coefs.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
 #include "rttov_alloc_transmission.intfb.h"
 #include "rttov_alloc_prof.intfb.h"
-#include "rttov_errorreport.intfb.h"
-#include "rttov_errorhandling.intfb.h"
-
+#include "rttov_user_options_checkinput.intfb.h"
+#include "rttov_print_opts.intfb.h"
+#include "rttov_print_profile.intfb.h"
+#include "rttov_skipcommentline.intfb.h"
 
   !--------------------------
   !
-  Integer(Kind=jpim) :: iup=20      ! unit for profile file
-  Integer(Kind=jpim) :: ioout=21    ! unit for output
+  INTEGER(KIND=jpim), PARAMETER :: iup   = 20   ! unit for input profile file
+  INTEGER(KIND=jpim), PARAMETER :: ioout = 21   ! unit for output
+  INTEGER(KIND=jpim), PARAMETER :: mxchn = 9000 ! max number of channels
 
-  ! One profile per call and one sensor only for this simple example
-  Integer (Kind=jpim) :: nprof = 1           ! Number of profiles per call
-  Integer(Kind=jpim)  :: nrttovid = 1        ! Number of sensor coeff files to read
-
-  ! RTTOV_errorhandling interface
+  ! RTTOV variables/structures
   !====================
-  Integer(Kind=jpim) :: Err_Unit        ! Logical error unit (<0 for default)
-  Integer(Kind=jpim) :: verbosity_level ! (<0 for default)
+  TYPE(rttov_options)                  :: opts           ! Options structure
+  TYPE(rttov_coefs)                    :: coefs          ! Coefficients structure
+  TYPE(rttov_chanprof),    ALLOCATABLE :: chanprof(:)    ! Input channel/profile list
+  TYPE(profile_type),      ALLOCATABLE :: profiles(:)    ! Input profiles
+  LOGICAL(KIND=jplm),      ALLOCATABLE :: calcemis(:)    ! Flag to indicate calculation of emissivity within RTTOV
+  TYPE(rttov_emissivity),  ALLOCATABLE :: emissivity(:)  ! Input/output surface emissivity
+  LOGICAL(KIND=jplm),      ALLOCATABLE :: calcrefl(:)    ! Flag to indicate calculation of BRDF within RTTOV
+  TYPE(rttov_reflectance), ALLOCATABLE :: reflectance(:) ! Input/output surface BRDF
+  TYPE(transmission_type)              :: transmission   ! Output transmittances
+  TYPE(radiance_type)                  :: radiance       ! Output radiances
 
-  ! RTTOV_setup interface
-  !====================
-  Integer(Kind=jpim)              :: setup_errorstatus  ! setup return code
-  Integer(Kind=jpim), Allocatable :: instrument(:,:)    ! platform id, sat id and sensor id
-  Type(rttov_options)             :: opts               ! Options structure
-  Type(rttov_coefs), Allocatable  :: coefs(:)           ! Coefficients structure
+  INTEGER(KIND=jpim)                   :: errorstatus    ! Return error status of RTTOV subroutine calls
   
-
-  ! RTTOV interface
-  !====================
-  Integer(Kind=jpim)                :: rttov_errorstatus  ! rttov error return code
-  Integer(Kind=jpim)                :: nchannels, nchanprof
-  Type(rttov_chanprof), Allocatable :: chanprof(:)
-  Type(profile_Type), Allocatable   :: profiles(:)    
-  Logical(Kind=jplm), Allocatable   :: calcemis(:)
-  Real(Kind=jprb), Allocatable      :: emissivity_in (:)
-  Real(Kind=jprb), Allocatable      :: emissivity_out (:)
-  Type(transmission_Type)           :: transmission ! transmittances and layer optical depths
-  Type(radiance_Type)               :: radiance
-
-  Integer(Kind=jpim) :: alloc_status(20)
-  Integer(Kind=jpim) :: errorstatus
-  Real(Kind=jprb), Allocatable :: emissivity(:)
-  Character (len=80) :: errMessage
-  Character (len=11)  :: NameOfRoutine = 'example_fwd'
+  INTEGER(KIND=jpim) :: alloc_status(10)
+  CHARACTER(LEN=11)  :: NameOfRoutine = 'example_fwd'
 
   ! variables for input
   !====================
-  Integer(Kind=jpim), Parameter :: mxchn = 9000 ! max number of channels
-  Integer(Kind=jpim) :: input_chan(mxchn)
-  Real(Kind=jprb)    :: input_ems(mxchn)
-  Real(Kind=jprb)    :: zenith
-  Real(Kind=jprb)    :: azimut
-  Real(Kind=jprb)    :: lat
-  Real(Kind=jprb)    :: zerht
-  Real(Kind=jprb)    :: sunzang
-  Real(Kind=jprb)    :: sunazang
-  Integer(Kind=jpim) :: nlevels
-  Integer(Kind=jpim) :: ivch, ich
-  Integer(Kind=jpim) :: asw          ! allocate or deallocate switch
-  Real(Kind=jprb)    :: ems_val
-  Integer(Kind=jpim), Allocatable :: nchan(:) ! number of channels per profile
-  Integer(Kind=jpim) :: isurf
-  Integer(Kind=jpim) :: nwater
-  logical(Kind=jplm) :: addrefrac
-  logical(Kind=jplm) :: addsolar
-  logical(Kind=jplm) :: addaerosl
-  logical(Kind=jplm) :: addclouds
-  logical(Kind=jplm) :: all_channels
-  Logical(Kind=jplm) :: addinterp  ! switch for the interpolator
-  ! printing arrays
-  Real(Kind=jprb), Allocatable :: pr_radcld(:)
-  Real(Kind=jprb), Allocatable :: pr_trans(:)
-  Real(Kind=jprb), Allocatable :: pr_emis(:)
-  Real(Kind=jprb), Allocatable :: pr_trans_lev(:,:)
-  Character (len=3)  :: cref
-  Character (len=3)  :: caer
-  Character (len=3)  :: ccld
-  Character (len=3)  :: csun
+  INTEGER(KIND=jpim) :: input_chan(mxchn)
+  REAL(KIND=jprb)    :: input_ems(mxchn), input_brdf(mxchn)
+  CHARACTER(LEN=256) :: coef_filename
+  CHARACTER(LEN=256) :: prof_filename
+  INTEGER(KIND=jpim) :: dosolar
+  INTEGER(KIND=jpim) :: nlevels
+  INTEGER(KIND=jpim) :: nprof
+  INTEGER(KIND=jpim) :: nchannels
+  INTEGER(KIND=jpim) :: nchanprof
+  INTEGER(KIND=jpim) :: ivch, ich
+  REAL(KIND=jprb)    :: ems_val, brdf_val
+  INTEGER(KIND=jpim) :: asw
+  REAL(KIND=jprb), ALLOCATABLE :: emis(:), brdf(:)
+  INTEGER(KIND=jpim), ALLOCATABLE :: nchan(:)
+  REAL(KIND=jprb)    :: trans_out(10)
   ! loop variables
-  Integer(Kind=jpim) :: j, jch
-  Integer(Kind=jpim) :: np, nch
-  Integer(Kind=jpim) :: ilev, nprint
-  Integer(Kind=jpim) :: iprof, joff
-  Integer            :: ios
+  INTEGER(KIND=jpim) :: j, jch
+  INTEGER(KIND=jpim) :: np, nch
+  INTEGER(KIND=jpim) :: ilev, nprint
+  INTEGER(KIND=jpim) :: iprof, joff
+  INTEGER            :: ios
 
   !- End of header --------------------------------------------------------
   
+  ! The usual steps to take when running RTTOV are as follows:
+  !   1. Specify required RTTOV options
+  !   2. Read coefficients
+  !   3. Set up the chanprof array with the channels/profiles to simulate
+  !   4. Allocate RTTOV profile, radiance and transmittance structures
+  !   5. Read input profile(s)
+  !   6. Set up surface emissivity and/or reflectance
+  !   7. Call rttov_direct and store results
+  !   8. Deallocate all structures and arrays
+
 ! Compiler workaround. REK (11-Apr-2012)
 #ifdef NECSX
   call rttov_options_default(opts)
@@ -178,436 +160,433 @@ use rttov_options_default_mod
 
   errorstatus     = 0_jpim
   alloc_status(:) = 0_jpim
-  allocate (instrument(3,nrttovid),stat= alloc_status(1))
 
   !=====================================================
   !========== Interactive inputs == start ==============
-  Write(0,*) 'enter platform number'
-  Read(*,*) instrument(1,nrttovid)
-  Write(0,*) 'enter satellite number '
-  Read(*,*) instrument(2,nrttovid)
-  Write(0,*) 'enter instrument number'
-  Read(*,*) instrument(3,nrttovid)
-  Write(0,*) 'enter surface type (0=land, 1=sea, 2=ice/snow)'
-  Read(*,*) isurf
-  Write(0,*) 'enter water type (0=fresh water, 1=ocean water)'
-  Read(*,*) nwater
-  Write(0,*) 'enter number of profile levels'
-  Read(*,*) nlevels
-  Write(0,*) 'enter zenith angle in degrees'
-  Read(*,*) zenith
-  !
-  ! Prescribe other inputs
-  azimut = 0._jprb   ! Satellite azimuth angle
-  sunzang = 0._jprb  ! solar zenith angle
-  sunazang = 0._jprb ! solar azimuth angle
-  lat = 0._jprb      ! profile latitude 
-  zerht = 0._jprb    ! elevation of surface
-  !
-  ! Set flags
-  addrefrac=.True.     ! include refraction in path calc
-  addsolar=.False.     ! Do not include reflected solar
-  addaerosl=.False.    ! Don't include aerosol effects
-  addclouds=.False.    ! Don;t include cloud effects
-  all_channels=.True.  ! Read all channels into memory from coef file 
-  addinterp = .True.   ! Allow interpolation of input profile 
-  cref = 'YES'
-  caer = ' NO'
-  ccld = ' NO'
-  csun = ' NO'
-  !
-  Allocate (nchan(nprof))
-  nchan(:)  = 0_jpim
+  WRITE(0,*) 'enter name of coefficient file (in current directory)'
+  READ(*,*) coef_filename
+  WRITE(0,*) 'enter name of file containing profile data (in current directory)'
+  READ(*,*) prof_filename
+  WRITE(0,*) 'enter number of profiles'
+  READ(*,*) nprof
+  WRITE(0,*) 'enter number of profile levels'
+  READ(*,*) nlevels
+  WRITE(0,*) 'turn on solar simulations? (0=no, 1=yes)'
+  READ(*,*) dosolar
+
+
+  ! Read channel list including input surface emissivities and reflectances
+  ! If the input emissivities/reflectances are zero or less, calcemis/calcrefl is set to true.
+
   nchannels = 0_jpim
-  Read(*,*,iostat=ios) ich, ivch, ems_val ! channel number, validity, emissivity
-  Do While (ios == 0 )
-     If( ivch /= 0 ) Then
+  READ(*,*,iostat=ios) ich, ivch, ems_val, brdf_val ! channel number, validity, emissivity, reflectance
+  DO WHILE (ios == 0 )
+    IF (ivch /= 0) THEN
         nchannels = nchannels + 1_jpim
         input_chan(nchannels) = ich
         input_ems(nchannels)  = ems_val
-     Endif
-     Read(*,*,iostat=ios) ich, ivch, ems_val
-  End Do
+      input_brdf(nchannels) = brdf_val
+    ENDIF
+    READ(*,*,iostat=ios) ich, ivch, ems_val, brdf_val
+  ENDDO
   
+
+  ! --------------------------------------------------------------------------
+  ! 1. Initialise RTTOV options structure
+  ! --------------------------------------------------------------------------
+
+  IF (dosolar == 1) THEN
+    opts % rt_ir % addsolar = .TRUE.          ! Include solar radiation
+  ELSE
+    opts % rt_ir % addsolar = .FALSE.         ! Do not include solar radiation
+  ENDIF
+  opts % interpolation % addinterp  = .TRUE.  ! Allow interpolation of input profile
+  opts % rt_all % addrefrac         = .TRUE.  ! Include refraction in path calc
+  opts % rt_ir % addclouds          = .FALSE. ! Don't include cloud effects
+  opts % rt_ir % addaerosl          = .FALSE. ! Don't include aerosol effects
+  opts % rt_ir % ozone_data         = .TRUE.  ! We have an ozone profile
+  opts % rt_ir % co2_data           = .FALSE. ! We do not have profiles
+  opts % rt_ir % n2o_data           = .FALSE. !   for any other constituents
+  opts % rt_ir % ch4_data           = .FALSE. !
+  opts % rt_ir % co_data            = .FALSE. !
+  opts % rt_mw % clw_data           = .FALSE. !
+
+  !========== Interactive inputs == end ==============
+  !===================================================
+
+
+  ! --------------------------------------------------------------------------
+  ! 2. Read coefficients
+  ! --------------------------------------------------------------------------
+  CALL rttov_read_coefs(errorstatus, coefs, opts, form_coef='formatted', file_coef=coef_filename)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'fatal error reading coefficients'
+    CALL rttov_exit(errorstatus)
+  ENDIF
+
+  ! Ensure input number of channels is not higher than number stored in coefficient file
+  IF (nchannels > coefs % coef % fmv_chn) THEN
+    nchannels = coefs % coef % fmv_chn
+  ENDIF
+
+  ! Ensure the options and coefficients are consistent
+  CALL rttov_user_options_checkinput(errorstatus, opts, coefs)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'error in rttov options'
+    CALL rttov_exit(errorstatus)
+  ENDIF
+
+
+  ! --------------------------------------------------------------------------
+  ! 3. Build the list of profile/channel indices in chanprof
+  ! --------------------------------------------------------------------------
+
+  ! In general the number of channels simulated per profile can vary, but for
+  ! this example we simulate all specified channels for each profile.
+
+  ALLOCATE(nchan(nprof))     ! Number of channels per profile
   nchan(:) = nchannels
-  nchanprof=SUM(nchan(:))  ! here it is also nchannels * nprof
+  nchanprof = SUM(nchan(:))  ! Size of chanprof array is total number of channels over all profiles
   
-  !Pack channels and emmissivity arrays
-  Allocate(chanprof(nchanprof))   ! Note these array sizes nchan can vary per profile
-  Allocate(emissivity(nchanprof)) ! but for this example assume 1 profile/call with same channels
-  Allocate(emissivity_out(nchanprof))
+  ! Pack channels and input emissivity arrays
+  ALLOCATE(chanprof(nchanprof))
+  ALLOCATE(emis(nchanprof))
+  ALLOCATE(brdf(nchanprof))
   
-  ! Build the list of profile indices
   nch = 0_jpim
-  Do j = 1 , nprof
+  DO j = 1, nprof
     DO  jch = 1,nchan(j)
       nch = nch + 1_jpim
       chanprof(nch)%prof = j
       chanprof(nch)%chan = input_chan(jch)
-      emissivity(nch)    = input_ems(jch)
-    End Do
-  End Do
+      emis(nch)          = input_ems(jch)
+      brdf(nch)          = input_brdf(jch)
+    ENDDO
+  ENDDO
   
-  ! Initialise options structure
-  opts % addrefrac  = addrefrac
-  opts % addinterp  = addinterp
-  opts % addsolar   = addsolar
-  opts % addclouds  = addclouds
-  opts % addaerosl  = addaerosl
-  opts % ozone_data = .True.       ! we have an ozone profile  
-  opts % co2_data   = .False.      ! we do not have profiles
-  opts % n2o_data   = .False.      ! for any other constituents
-  opts % ch4_data   = .False.      !
-  opts % co_data    = .False.      !
-  opts % clw_data   = .False.      !
   
-  !========== Interactive inputs == end ==============
-  !===================================================
+  ! --------------------------------------------------------------------------
+  ! 4. Allocate profiles, radiance and transmittance structures
+  ! --------------------------------------------------------------------------
   
-  !Initialise error management with default value for
-  !the error unit number and all error message output
-  Err_unit = -1
-  verbosity_level = 3_jpim
-  Call rttov_errorhandling(Err_unit, verbosity_level)
+  asw = 1 ! Switch for allocation passed into RTTOV subroutines
 
-  allocate (coefs(nrttovid),stat= alloc_status(1))
-  If( any(alloc_status /= 0) ) then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error for coefs")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  End If
-
-  !Read and initialise coefficients
-  Call rttov_setup (&
-      & setup_errorstatus,  &! out
-      & Err_unit,           &! in
-      & verbosity_level,    &! in
-      & opts,               &! in
-      & coefs(nrttovid),    &! out
-      & instrument)          ! in
-  if( setup_errorstatus /= errorstatus_success ) then
-     write ( *,* ) 'rttov_setup fatal error'
-     stop
-  endif
-
-  ! security if input number of channels is higher than number
-  ! stored in coeffs
-  If( nchannels > coefs(nrttovid) % coef % fmv_chn ) Then
-      nchannels = coefs(nrttovid) % coef % fmv_chn
-      nchan(nprof) = coefs(nrttovid) % coef % fmv_chn
-  Endif
-
-  !Open output file which prints results
-  Open(IOOUT,file='output_example_fwd.dat',status='unknown',form='formatted',iostat=ios)
-  If( ios /= 0 ) Then
-     Write(*,*) 'error opening the output file ios= ',ios
-     Stop
-  Endif
-
-  !===============================================
-  !========== Read profile == start ==============
-  Open(iup, file='prof.dat',status='old',iostat=ios)
-  If( ios /= 0 ) Then
-     Write(*,*) 'error opening profile file ios= ',ios
-     Stop
-  Endif
-
-  ! Do allocation of input profile arrays with the number of levels.
-  asw = 1 ! allocate
-  allocate( profiles(nprof),stat= alloc_status(1))
-  profiles(1) % nlevels = nlevels
-  call rttov_alloc_prof(         &
+  ! Allocate input profile arrays
+  ALLOCATE(profiles(nprof), stat=alloc_status(1))
+  IF (ANY(alloc_status /= 0)) THEN
+    WRITE(*,*) 'mem allocation error for profile array'
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
+  CALL rttov_alloc_prof(         &
       & errorstatus,             &
       & nprof,                   &
       & profiles,                &
       & nlevels,                 &
       & opts,                    &
       & asw,                     &
-      & coefs = coefs(nrttovid), &
-      & init = .true._jplm       )
-  If( errorstatus /= errorstatus_success ) Then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error for profile arrays")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  Endif
+      & coefs=coefs,             &
+      & init=.TRUE._jplm         )
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'allocation error for profile arrays'
+    CALL rttov_exit(errorstatus)
+  ENDIF
   
-  ! Presures are from reference profile
-  profiles(1) % p(:) = coefs(nrttovid) % coef % ref_prfl_p(:)
-
-  ! read pressure, temp (K), WV (ppmv), O3 (ppmv)
-  ! take care of doing the unit conversions to
-  ! hPa, K and ppmv
-  Read(iup,*) profiles(1) % t(:)
-  Read(iup,*) profiles(1) % q(:)
-  Read(iup,*) profiles(1) % o3(:)
-
-  ! 2 meter air variables
-  Read(iup,*) profiles(1) % s2m % t ,&
-        & profiles(1) % s2m % q ,&
-        & profiles(1) % s2m % p ,&
-        & profiles(1) % s2m % u ,&
-        & profiles(1) % s2m % v 
-
-  ! Skin variables
-  Read(iup,*) profiles(1) % skin % t ,&
-        & profiles(1) % skin % fastem 
-
-  ! Cloud variables
-  Read(iup,*) profiles(1) % ctp,&
-        & profiles(1) % cfraction 
-  Close(iup)
-  
-  ! Other variables from interactive inputs
-  profiles(1) % zenangle    = zenith
-  profiles(1) % azangle     = azimut
-  profiles(1) % latitude    = lat
-  profiles(1) % elevation   = zerht
-  profiles(1) % sunzenangle = sunzang
-  profiles(1) % sunazangle  = sunazang
-  ! surface type
-  profiles(1) % skin % surftype  = isurf
-  profiles(1) % skin % watertype = nwater
-  profiles(1) % idg         = 0._jprb
-  profiles(1) % ish         = 0._jprb
-  if( addclouds ) then
-    profiles(1) %cloud(:,:) = 0._jprb
-    profiles(1) %cfrac(:,:) = 0._jprb
-  endif
-  !========== Read profile == end ==============
-  !=============================================
-  ! copy profile 1 to 2..nprof
-  If ( nprof > 1_jpim ) Then
-    Do iprof = 2, nprof
-      Call rttov_copy_prof(      &
-            & profiles(iprof:iprof),  &
-            & profiles(1_jpim:1_jpim), &
-            & larray=.true.,    &
-            & lscalar=.true.)
-      ! here can introduce some variability
-      profiles(iprof) % skin % t = profiles(1) % skin % t + (iprof-1)
-    End Do
-  End If
-
-  ! allocate radiance results arrays with number of channels
-  asw = 1 ! allocate
-  call rttov_alloc_rad( &
+  ! Allocate output radiance arrays
+  CALL rttov_alloc_rad( &
       & errorstatus,    &
       & nchanprof,      &
       & radiance,       &
-      & nlevels-1_jpim,      &
+      & nlevels-1_jpim, &
       & asw)
-  If( errorstatus /= errorstatus_success) Then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error for radiance arrays")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  Endif
-  
-  Allocate( calcemis ( nchanprof ) ,stat= alloc_status(1))
-  Allocate( emissivity_in ( nchanprof ) ,stat= alloc_status(2))
-  If( Any(alloc_status /= 0) ) Then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error in emissivity arrays")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  End If
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'allocation error for radiance arrays'
+    CALL rttov_exit(errorstatus)
+  ENDIF
 
-  ! allocate transmittance structure
-  call rttov_alloc_transmission( &
+  ! Allocate transmittance structure
+  CALL rttov_alloc_transmission( &
       & errorstatus,             &
       & transmission,            &
       & nlevels-1_jpim,          &
       & nchanprof,               &
       & asw,                     &
-      & init = .true._jplm)  
-  If( errorstatus /= errorstatus_success) Then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error for transmission arrays")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  Endif
+      & init=.TRUE._jplm)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'allocation error for transmission arrays'
+    CALL rttov_exit(errorstatus)
+  ENDIF
 
-  ! save input values of emissivities for all calculations
-  ! calculate emissivity where the input emissivity value is less than 0.01
-  emissivity_in(:) = emissivity(:)
-  calcemis(:) = emissivity(:) < 0.01_JPRB
+  ! Allocate arrays for surface emissivity
+  ALLOCATE(calcemis(nchanprof), stat=alloc_status(1))
+  ALLOCATE(emissivity(nchanprof), stat=alloc_status(2))
+  IF (ANY(alloc_status /= 0)) THEN
+    WRITE(*,*) 'mem allocation error for emissivity arrays'
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
 
-  ! Call RTTOV forward model
-  call rttov_direct(         &
-        & rttov_errorstatus, &! out   error flag
+  ! Allocate arrays for surface reflectance
+  ALLOCATE(calcrefl(nchanprof), stat=alloc_status(1))
+  ALLOCATE(reflectance(nchanprof), stat=alloc_status(2))
+  IF (ANY(alloc_status /= 0)) THEN
+    WRITE(*,*) 'memallocation error for reflectance arrays'
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
+
+
+  ! --------------------------------------------------------------------------
+  ! 5. Read profile data
+  ! --------------------------------------------------------------------------
+
+  !===============================================
+  !========== READ profiles == start =============
+  OPEN(iup, file=TRIM(prof_filename), status='old', iostat=ios)
+  IF (ios /= 0) THEN
+    WRITE(*,*) 'error opening profile file ios= ', ios
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
+  CALL rttov_skipcommentline(iup, errorstatus)
+
+  ! Loop over all profiles and read data for each one
+  DO iprof = 1, nprof
+
+    ! READ pressure (hPa), temp (K), WV (ppmv), O3 (ppmv)
+    READ(iup,*) profiles(iprof) % p(:)
+    CALL rttov_skipcommentline(iup, errorstatus)
+    READ(iup,*) profiles(iprof) % t(:)
+    CALL rttov_skipcommentline(iup, errorstatus)
+    READ(iup,*) profiles(iprof) % q(:)
+    CALL rttov_skipcommentline(iup, errorstatus)
+    READ(iup,*) profiles(iprof) % o3(:)
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! 2 meter air variables
+    READ(iup,*) profiles(iprof) % s2m % t, &
+              & profiles(iprof) % s2m % q, &
+              & profiles(iprof) % s2m % p, &
+              & profiles(iprof) % s2m % u, &
+              & profiles(iprof) % s2m % v, &
+              & profiles(iprof) % s2m % wfetc
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! Skin variables
+    READ(iup,*) profiles(iprof) % skin % t, &
+              & profiles(iprof) % skin % fastem   ! FASTEM only applies to MW instruments
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! Surface type and water type
+    READ(iup,*) profiles(iprof) % skin % surftype, &
+              & profiles(iprof) % skin % watertype
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! Elevation, latitude and longitude
+    READ(iup,*) profiles(iprof) % elevation, &
+              & profiles(iprof) % latitude,  &
+              & profiles(iprof) % longitude
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! Satellite and solar angles
+    READ(iup,*) profiles(iprof) % zenangle,    &
+              & profiles(iprof) % azangle,     &
+              & profiles(iprof) % sunzenangle, &
+              & profiles(iprof) % sunazangle
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+    ! Cloud variables for simple cloud scheme (set cfraction to 0. to turn this off)
+    READ(iup,*) profiles(iprof) % ctp, &
+              & profiles(iprof) % cfraction
+    CALL rttov_skipcommentline(iup, errorstatus)
+
+  ENDDO
+  CLOSE(iup)
+  
+  !========== READ profiles == end =============
+  !=============================================
+  
+  ! --------------------------------------------------------------------------
+  ! 6. Specify surface emissivity and reflectance
+  ! --------------------------------------------------------------------------
+
+  ! Copy emissivities into RTTOV input emissivity array
+  emissivity(:) % emis_in = emis(:)
+
+  ! Calculate emissivity within RTTOV where the input emissivity value is
+  ! zero or less
+  calcemis(:) = emis(:) <= 0._jprb
+
+  ! Copy BRDFs into RTTOV input reflectance array
+  reflectance(:) % refl_in = brdf(:)
+
+  ! Calculate BRDF within RTTOV where the input BRDF value is zero or less
+  calcrefl(:) = brdf(:) <= 0._jprb
+
+  ! Use default cloud top BRDF for simple cloud in VIS/NIR channels
+  reflectance(:) % refl_cloud_top = 0._jprb
+
+
+  ! --------------------------------------------------------------------------
+  ! 7. Call RTTOV forward model
+  ! --------------------------------------------------------------------------
+  CALL rttov_direct(                &
+        & errorstatus,              &! out   error flag
         & chanprof,          &! in    channel and profile index structure
         & opts,              &! in    options structure
         & profiles,          &! in    profile array
-        & coefs(nrttovid),   &! in    coefficients strucutre
-        & calcemis,          &! in    flag for intermal emissivity calc
-        & emissivity_in,     &! in    input emissivities per channel
-        & emissivity_out,    &! out   emissivities used by RTTOV per channel
+        & coefs,                    &! in    coefficients strucutre
         & transmission,      &! inout computed transmittances
-        & radiance)           ! inout computed radiances
+        & radiance,                 &! inout computed radiances
+        & calcemis    = calcemis,   &! in    flag for internal emissivity calcs
+        & emissivity  = emissivity, &! inout input/output emissivities per channel
+        & calcrefl    = calcrefl,   &! in    flag for internal BRDF calcs
+        & reflectance = reflectance) ! inout input/output BRDFs per channel
    
-  If ( rttov_errorstatus /= errorstatus_success ) Then
-     Write ( 0, * ) 'rttov_direct error'
-     Stop
-  End If
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE (*,*) 'rttov_direct error'
+    CALL rttov_exit(errorstatus)
+  ENDIF
 
-  ! transfer data to printing arrays
-  Allocate(pr_radcld(nchannels), stat= alloc_status(1))
-  Allocate(pr_trans(nchannels), stat= alloc_status(2))
-  Allocate(pr_emis(nchannels), stat= alloc_status(3))
-  Allocate(pr_trans_lev(nlevels,nchannels), stat= alloc_status(4))
-  If( Any(alloc_status /= 0) ) Then
-     errorstatus = errorstatus_fatal
-     Write( errMessage, '( "mem allocation error for printing arrays")' )
-     Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-     Stop
-  End If
 
-  Do iprof = 1, nprof
-    pr_radcld(:) = 0.0_JPRB
-    pr_trans(:) = 0.0_JPRB
-    pr_emis(:) = 0.0_JPRB
-    pr_trans_lev(:,:) = 0.0_JPRB
-    !
+  ! --- Output the results --------------------------------------------------
+
+  ! Open output file where results are written
+  OPEN(ioout, file='output_'//NameOfRoutine//'.dat', status='unknown', form='formatted', iostat=ios)
+  IF (ios /= 0) THEN
+    WRITE(*,*) 'error opening the output file ios= ', ios
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
+
+  WRITE(ioout,*)' -----------------'
+  WRITE(ioout,*)' Instrument ', inst_name(coefs % coef % id_inst)
+  WRITE(ioout,*)' -----------------'
+  WRITE(ioout,*)' '
+  CALL rttov_print_opts(opts, lu=ioout)
+
+  DO iprof = 1, nprof
+
     joff = (iprof-1_jpim) * nchannels
-    Do j = 1 , nchannels
-      pr_radcld(j) = radiance % cloudy(j+joff)
-      pr_trans(j)  = Transmission % tau_total(j+joff)
-      pr_emis(j)   = emissivity_out(j+joff )
-      Do ilev = 1 ,  nlevels
-          pr_trans_lev(ilev,j) = Transmission % tau_levels(ilev,J+joff)
-      Enddo
-    Enddo
+
     !
     !     OUTPUT RESULTS
     !
-    NPRINT = 1+ Int((nchannels-1)/10)
-    Write(IOOUT,*)' -----------------'
-    Write(IOOUT,*)' Instrument ', instrument(3,nrttovid)
-    Write(IOOUT,*)' -----------------'
-    Write(IOOUT,*)' '
-    Write(IOOUT,*)' Profile ',iprof
-    Write(IOOUT,*)' '
-    WRITE(IOOUT,777) profiles(iprof)%zenangle,profiles(iprof)%azangle, &
-        & csun,profiles(iprof)%sunzenangle,profiles(iprof)%sunazangle,profiles(iprof)%skin%surftype,&
-        & profiles(iprof)%skin%watertype,profiles(iprof)%latitude,profiles(iprof)%elevation,cref,caer,ccld,&
-        & instrument(2,nrttovid)
+    nprint = 1 + INT((nchannels-1)/10)
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)' Profile ', iprof
   
-    WRITE(IOOUT,*)'CHANNELS PROCESSED:'
-    WRITE(IOOUT,111) (chanprof(j) % chan, j = 1+joff,nchannels+joff)
-    WRITE (IOOUT,*)' '
-    Write(IOOUT,222) (radiance % bt(j), j = 1+joff,nchannels+joff)
-    Write(IOOUT,*)' '
-    Write(IOOUT,*)'CALCULATED RADIANCES: SAT =', instrument(2,nrttovid)
-    Write(IOOUT,222) (radiance % total(j), j = 1+joff,nchannels+joff)
-    Write(IOOUT,*)' '
-    Write(IOOUT,*)'CALCULATED OVERCAST RADIANCES: SAT =', instrument(2,nrttovid)
-    Write(IOOUT,222) (pr_radcld(j), j = 1,nchannels)
-    Write (IOOUT,*)' '
-    Write(IOOUT,*)'CALCULATED SURFACE TO SPACE TRANSMITTANCE: S'&
-              & ,'AT =',instrument(2,nrttovid) 
-    Write(IOOUT,4444) (pr_trans(j), j = 1,nchannels)
-    Write (IOOUT,*)' '
-    Write(IOOUT,*)'CALCULATED SURFACE EMISSIVITIES '&
-              & ,'SAT =',instrument(2,nrttovid) 
-    Write(IOOUT,444) (pr_emis(j), j = 1,nchannels)
-    !
-    !
-    If(nchan(nprof) <= 20)Then
-      Do  NP = 1 , NPRINT
-          Write (IOOUT,*)' '
-          Write (IOOUT,*)'Level to space transmittances for channels'
-          Write(IOOUT,1115) (chanprof(j+joff) % chan,&
-                  & J = 1+joff+(NP-1)*10,Min(Int(10+joff+(NP-1)*10,jpim),nchannels)) 
-          Do  ILEV = 1 , NLEVELS
-            Write(IOOUT,4445)ILEV,(pr_trans_lev(ilev,J),&
-                    & J = 1+(NP-1)*10,Min(Int(10+(NP-1)*10,jpim),nchannels)) 
-          End Do
-          Write(IOOUT,1115) (chanprof(j+ joff) % chan,&
-                  & J = 1+joff+(NP-1)*10,Min(Int(10+joff+(NP-1)*10,jpim),nchannels)) 
-      End Do
-    Endif
-  End Do
-  !
-  ! Deallocate arrays
-  deallocate( chanprof,       stat=alloc_status(1))
-  deallocate( emissivity,     stat=alloc_status(2))
-  deallocate( emissivity_in,  stat=alloc_status(3))
-  deallocate( emissivity_out, stat=alloc_status(4))
-  deallocate( calcemis,       stat=alloc_status(5))
+    CALL rttov_print_profile(profiles(iprof), lu=ioout)
 
-  ! dealloc printing arrays
-  deallocate( pr_radcld,      stat=alloc_status(6))
-  deallocate( pr_trans,       stat=alloc_status(7))
-  deallocate( pr_emis,        stat=alloc_status(8))
-  deallocate( pr_trans_lev,   stat=alloc_status(9))
-  If( any(alloc_status /= 0) ) then
-    errorstatus = errorstatus_fatal
-    Write( errMessage, '( "mem deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-    Stop
-  End If
+    WRITE(ioout,777)'CHANNELS PROCESSED FOR SAT ', platform_name(coefs % coef % id_platform), coefs % coef % id_sat
+    WRITE(ioout,111) (chanprof(j) % chan, j = 1+joff, nchannels+joff)
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)'CALCULATED BRIGHTNESS TEMPERATURES (K):'
+    WRITE(ioout,222) (radiance % bt(j), j = 1+joff, nchannels+joff)
+    IF (opts % rt_ir % addsolar) THEN
+      WRITE(ioout,*)' '
+      WRITE(ioout,*)'CALCULATED SATELLITE REFLECTANCES (BRF):'
+      WRITE(ioout,444) (radiance % refl(j), j = 1+joff, nchannels+joff)
+    ENDIF
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)'CALCULATED RADIANCES (mW/m2/sr/cm-1):'
+    WRITE(ioout,222) (radiance % total(j), j = 1+joff, nchannels+joff)
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)'CALCULATED OVERCAST RADIANCES:'
+    WRITE(ioout,222) (radiance % cloudy(j), j = 1+joff, nchannels+joff)
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)'CALCULATED SURFACE TO SPACE TRANSMITTANCE:'
+    WRITE(ioout,4444) (transmission % tau_total(j), j = 1+joff, nchannels+joff)
+    WRITE(ioout,*)' '
+    WRITE(ioout,*)'CALCULATED SURFACE EMISSIVITIES:'
+    WRITE(ioout,444) (emissivity(j) % emis_out, j = 1+joff, nchannels+joff)
+    IF (opts % rt_ir % addsolar) THEN
+      WRITE(ioout,*)' '
+      WRITE(ioout,*)'CALCULATED SURFACE BRDF:'
+      WRITE(ioout,444) (reflectance(j) % refl_out, j = 1+joff, nchannels+joff)
+    ENDIF
 
-  asw = 0 ! deallocate radiance arrays
-  call rttov_alloc_rad (errorstatus,nchannels,radiance,nlevels-1_jpim,asw)
-  If(errorstatus /= errorstatus_success) Then
-    Write( errMessage, '( "radiance deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-  Endif
+    IF (nchan(nprof) <= 20) THEN
+      DO np = 1, nprint
+          WRITE(ioout,*)' '
+          WRITE(ioout,*)'Level to space transmittances for channels'
+          WRITE(ioout,1115) (chanprof(j+joff) % chan, &
+                  & j = 1+(np-1)*10, MIN(np*10, nchannels))
+          DO ilev = 1, nlevels
+            DO j = 1 + (np-1)*10, MIN(np*10, nchannels)
+              ! Select transmittance based on channel type (VIS/NIR or IR)
+              IF (coefs % coef % ss_val_chn(chanprof(j+joff) % chan) == 2) THEN
+                trans_out(j - (np-1)*10) = transmission % tausun_levels_path1(ilev,j+joff)
+              ELSE
+                trans_out(j - (np-1)*10) = transmission % tau_levels(ilev,j+joff)
+              ENDIF
+            ENDDO
+            WRITE(ioout,4445) ilev, trans_out(1:j-1-(np-1)*10)
+          ENDDO
+          WRITE(ioout,1115) (chanprof(j+joff) % chan, &
+                  & j = 1+(np-1)*10, MIN(np*10, nchannels))
+      ENDDO
+    ENDIF
+  ENDDO
 
-  asw = 0 ! deallocate transmission arrays
-  call rttov_alloc_transmission (errorstatus,transmission,nlevels-1_jpim,nchannels,asw)
-  If(errorstatus /= errorstatus_success) Then
-    Write( errMessage, '( "radiance deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-  Endif
+  ! Close output file
+  CLOSE(ioout, iostat=ios)
+  IF (ios /= 0) THEN
+    WRITE(*,*) 'error closing the output file ios= ', ios
+    CALL rttov_exit(errorstatus_fatal)
+  ENDIF
   
-  asw = 0 ! deallocate profile arrays
-  call rttov_alloc_prof (errorstatus,nprof,profiles,nlevels,opts,asw)
-  deallocate(profiles,stat=alloc_status(1))
-  If(errorstatus /= errorstatus_success .or. alloc_status(1) /= 0) Then
-    Write( errMessage, '( "profile deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-  Endif
+  ! --- End of output section -----------------------------------------------
 
-  Call rttov_dealloc_coefs (errorstatus, coefs(nrttovid))
-  If(errorstatus /= errorstatus_success) Then
-    Write( errMessage, '( "coefs deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-  Endif
-  Deallocate(coefs,stat=alloc_status(1))
-  If(errorstatus /= errorstatus_success .or. alloc_status(1) /= 0) Then
-    Write( errMessage, '( "coefficients array deallocation error")' )
-    Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-  Endif
    
-  !Close output file
-  Close(IOOUT,iostat=ios)
-  If( ios /= 0 ) Then
-    Write(*,*) 'error closing the output file ios= ',ios
-    Stop
-  Endif
+  ! --------------------------------------------------------------------------
+  ! 8. Deallocate all RTTOV arrays and structures
+  ! --------------------------------------------------------------------------
+  DEALLOCATE (emis,        stat=alloc_status(1))
+  DEALLOCATE (brdf,        stat=alloc_status(2))
+  DEALLOCATE (nchan,       stat=alloc_status(3))
+  DEALLOCATE (chanprof,    stat=alloc_status(4))
+  DEALLOCATE (emissivity,  stat=alloc_status(5))
+  DEALLOCATE (calcemis,    stat=alloc_status(6))
+  DEALLOCATE (reflectance, stat=alloc_status(7))
+  DEALLOCATE (calcrefl,    stat=alloc_status(8))
 
+  IF (ANY(alloc_status /= 0)) THEN
+    WRITE(*,*) 'mem dellocation error'
+  ENDIF
+
+  asw = 0 ! Switch for deallocation passed into RTTOV subroutines
+
+  ! Deallocate radiance arrays
+  CALL rttov_alloc_rad(errorstatus, nchannels, radiance, nlevels-1_jpim, asw)
+  IF(errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'radiance deallocation error'
+  ENDIF
+
+  ! Deallocate transmission arrays
+  CALL rttov_alloc_transmission(errorstatus, transmission, nlevels-1_jpim, nchannels, asw)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'transmission deallocation error'
+  ENDIF
+
+  ! Deallocate profile arrays
+  CALL rttov_alloc_prof(errorstatus, nprof, profiles, nlevels, opts, asw)
+  IF (errorstatus /= errorstatus_success .or. alloc_status(1) /= 0) THEN
+    WRITE(*,*) 'profile deallocation error'
+  ENDIF
+  DEALLOCATE(profiles, stat=alloc_status(1))
+  IF (alloc_status(1) /= 0) THEN
+    WRITE(*,*) 'mem deallocation error for profile array'
+  ENDIF
+
+  CALL rttov_dealloc_coefs(errorstatus, coefs)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'coefs deallocation error'
+  ENDIF
+
+
+! Format definitions for output
 111  FORMAT(1X,10I8)
-1115 Format(3X,10I8)
-222  Format(1X,10F8.2)
-444  Format(1X,10F8.3)
-4444 Format(1X,10F8.4)
-4445 Format(1X,I2,10F8.4)
-777 FORMAT( &
-       & ' ZENITH ANGLE       =',F7.2,/ &
-       & ' AZIMUTH ANGLE      =',F7.2,/&
-       & ' SOLAR RADIATION    =',A7,/&
-       & ' SOLAR ZENITH ANGLE =',F7.2,/&
-       & ' SOLAR AZIMUTH ANGLE=',F7.2,/ &
-       & ' SURFACE TYPE       =',I7,/&
-       & ' WATER TYPE         =',I7,/ &
-       & ' LATITUDE           =',F7.2,/&
-       & ' ELEVATION          =',F7.2/&
-       & ' REFRACTION         =',A7,/&
-       & ' AEROSOLS           =',A7,/&
-       & ' CLOUDS             =',A7,//,&
-       &'CALCULATED BRIGHTNESS TEMPERATURES: SAT =',I2 )
+1115 FORMAT(3X,10I8)
+222  FORMAT(1X,10F8.2)
+444  FORMAT(1X,10F8.3)
+4444 FORMAT(1X,10F8.4)
+4445 FORMAT(1X,I2,10F8.4)
+777  FORMAT(/,A,A8,I3)
 
-End Program example_fwd
+END PROGRAM example_fwd

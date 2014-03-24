@@ -81,8 +81,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 REAL(KIND=JPRB)                    :: sat_long,sat_lat,satalt,zangl
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy
 INTEGER(KIND=JPIM)                 :: narg
@@ -661,7 +659,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   irval=0
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -678,7 +676,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ival=0
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
   ! check zenith angle
   if (ibst == 56) then
@@ -698,9 +696,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   zangl=0.0
   satalt=6610839*1.E-6_JPRB*6378.170_JPRB-6378.170_JPRB
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    call geosangl(vals(i_005001),vals(i_006001),sat_long,sat_lat,satalt,zangl)
+    call geosangl(bufr_round(vals(i_005001)),bufr_round(vals(i_006001)),sat_long,sat_lat,satalt,zangl)
   elseif (i_005002 /= 0 .and. i_006002 /= 0) then
-    call geosangl(vals(i_005002),vals(i_006002),sat_long,sat_lat,satalt,zangl)
+    call geosangl(bufr_round(vals(i_005002)),bufr_round(vals(i_006002)),sat_long,sat_lat,satalt,zangl)
   endif
 
   if ( (ibst == 57) .and. (zangl > 75._JPRB .or. zangl < 0._JPRB)) then
@@ -722,11 +720,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !  hdr(iobs,i_ident)  = ibst
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.true.
@@ -827,7 +825,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         skip=27
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
         body(jobs,j_rdbflag)=0.0_JPRB
         body(jobs,j_entryno)=entry_number
         if(i_002153 /= 0) then
@@ -837,27 +835,27 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 	
   	body(jobs,j_obsvalue)=vals(i_012063)  
 
-        if (.not. vals(i_020082)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020082) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if ( bufr_valid_data(vals(i_020082))) then
            rad(iobs,idx_rad%r_asr_pclear) = vals(i_020082)      ! amount segment cloud free
         else
            rad(iobs,idx_rad%r_asr_pclear) = -nvind
         endif
-        if (.not. vals(i_020081)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if ( bufr_valid_data(vals(i_020081))) then
            rad(iobs,idx_rad%r_asr_pcloudy)  = vals(i_020081)      ! cloud amount in segment
         else
            rad(iobs,idx_rad%r_asr_pcloudy)  = -nvind      ! cloud amount in segment
         endif
-        if (.not. vals(i_020081+2)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081+2) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if ( bufr_valid_data(vals(i_020081+2))) then
            rad(iobs,idx_rad%r_asr_pcloudy_low)=vals(i_020081+2)    ! cloud amount in segment low clouds
         else
            rad(iobs,idx_rad%r_asr_pcloudy_low)=-nvind    ! cloud amount in segment low clouds
         endif
-        if (.not. vals(i_020081+4)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081+4) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if ( bufr_valid_data(vals(i_020081+4))) then
            rad(iobs,idx_rad%r_asr_pcloudy_middle)=vals(i_020081+4)    ! cloud amount in segment middle clouds
         else    
            rad(iobs,idx_rad%r_asr_pcloudy_middle)=-nvind    ! cloud amount in segment middle clouds
         endif
-        if (.not. vals(i_020081+6)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020081+6) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if ( bufr_valid_data(vals(i_020081+6))) then
            rad(iobs,idx_rad%r_asr_pcloudy_high)=vals(i_020081+6)    ! cloud amount in segment high clouds
         else
            rad(iobs,idx_rad%r_asr_pcloudy_high)=-nvind   ! cloud amount in segment high clouds
@@ -895,7 +893,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
          skip=27
          width=2
-         call sbyte(irval,ival,skip,width)
+         call b2o_sbyte(irval,ival,skip,width)
          body(jobs,j_rdbflag)=0.0_JPRB
          body(jobs,j_entryno)=entry_number
          if(i_002153 /= 0) then
@@ -936,7 +934,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
          skip=27
          width=2
-         call sbyte(irval,ival,skip,width)
+         call b2o_sbyte(irval,ival,skip,width)
          body(jobs,j_rdbflag)=0.0_JPRB
          body(jobs,j_entryno)=entry_number
          if(i_002153 /= 0) then
@@ -1092,9 +1090,7 @@ ENDDO   ! 1 to number of subsets
 
 if( iobs /=0 ) then
 
-  where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-    hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-  ENDWHERE
+  call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
   do i=1, nrows_hdr
     if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -1117,21 +1113,13 @@ if( iobs /=0 ) then
     deallocate(rad_body)
   else
 
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
-  where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-    sat(1:nrows_sat,1:ncols_sat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
-  where( rad(1:nrows_rad,1:ncols_rad) == rvind)
-    rad(1:nrows_rad,1:ncols_rad)=-nvind
-  ENDWHERE
+  call b2o_missing_value( rad(1:nrows_rad,1:ncols_rad) )
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   if (number_of_wrong_subsets>0) then
 !    write(0,*) ' WARNING ********** ', number_of_wrong_subsets, ' subsets will not be written to ODB (wrong zenith angle)!!! '

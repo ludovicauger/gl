@@ -54,13 +54,14 @@ SUBROUTINE WRSFP(CDCONF)
 !      R. El Khatib: 20-Aug-2012 trwvtof now uses (e)gath_spec
 !      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
 !      P.Marguinaud: 08-Feb-2013 Add LDCLOSE argument to WRHFP
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,N3DINI
+USE YOMCT0   , ONLY : N3DINI
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : NFPGRIB, L_READ_MODEL_DATE, NFPDOM
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSSETG
@@ -68,7 +69,7 @@ USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPTRANS,ONLY : NFPRESOL
-USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT ,NPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMXFU   , ONLY : NRAZTS   ,JPFUXT   ,NFRRAZ   ,N1RAZ    ,LXFU
 

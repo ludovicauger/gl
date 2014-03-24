@@ -39,8 +39,8 @@ SUBROUTINE rttov_copy_pccomp(pccomp1, pccomp2)
     .AND. Associated(pccomp2%bt_pccomp)) THEN
       pccomp1%bt_pccomp = pccomp2%bt_pccomp
     ENDIF
-    IF (Associated(pccomp1%clear_pccomp) &
-    .AND. Associated(pccomp2%clear_pccomp)) THEN
-      pccomp1%clear_pccomp = pccomp2%clear_pccomp
+    IF (Associated(pccomp1%total_pccomp) &
+    .AND. Associated(pccomp2%total_pccomp)) THEN
+      pccomp1%total_pccomp = pccomp2%total_pccomp
     ENDIF
 END SUBROUTINE 

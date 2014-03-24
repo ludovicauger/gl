@@ -27,18 +27,18 @@ SUBROUTINE SUOBSCOR_RESOL(KSMAX)
 !     Author.
 !     -------
 !        Gabor Radnoti  *ECMWF*
+!        Original : 2007-11-05
 
 !     Modifications.
 !     --------------
-!        Original : 2007-11-05
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXGL
-USE YOMCT0   , ONLY : NPROC, NPRTRW
 USE YOMCOSJO , ONLY : OBSCOR_GRID_DEF
-USE YOMMP0   , ONLY : LSPLIT, MYPROC, MYSETW
-USE YOMMP    , ONLY : N_REGIONS_NS, N_REGIONS_EW
+USE YOMMP0   , ONLY : NPROC, NPRTRW, LSPLIT, MYPROC, MYSETW, N_REGIONS_NS, N_REGIONS_EW
 USE YOMLAP ! Use without only to help ECMWF interface generator
 USE YOMCST   , ONLY : RA
 USE YOMLUN   , ONLY : NULOUT,RESERVE_LUN, FREE_LUN
@@ -58,7 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "setup_trans.h"
 #include "trans_inq.h"
 #include "ini_spec_dist.h"
-#include "sutrans.intfb.h"
+#include "sutrans0.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namrgri.nam.h"
@@ -99,7 +99,7 @@ IF( NPROC > 1 )THEN
   CALL MPL_BROADCAST (OBSCOR_GRID_DEF%NLOENG(:),ITAG,IOMASTER,CDSTRING='SUOBSCOR_RESOL:')
 ENDIF
 OBSCOR_GRID_DEF%NSMAX=KSMAX
-CALL SUTRANS('MONO1')
+CALL SUTRANS0('MONO1')
 CALL SETUP_TRANS (KSMAX=KSMAX, KDGL=IDGL, &
      & KLOEN=OBSCOR_GRID_DEF%NLOENG(:), &
      & LDSPLIT=LSPLIT, &

@@ -47,6 +47,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
 !     Janv. 2013: Y. Bouteloup add initialization of tuning variables for MF scheme
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -68,7 +69,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
-USE YOMDIMF   ,ONLY : NUNDEFLD
+USE YOMCT0    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
 USE YOMIOS    ,ONLY : NPCKFGP 
 USE YOMLUN    ,ONLY : NULNAM

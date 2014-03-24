@@ -23,10 +23,11 @@ SUBROUTINE SUFPTRANS(KMDLRESOL)
 !     Author.
 !     -------
 !        Tayfun Dalkilic *TSMS* & R. El Khatib *Meteo-France*
+!        ORIGINAL : 24-Aug-2010
 
 !     Modifications.
 !     --------------
-!        ORIGINAL : 24-Aug-2010
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB     ,JPIM
@@ -35,8 +36,8 @@ USE YOMLUN   , ONLY : &
 ! Disabled for now & NULNAM,
  & NULOUT
 USE YOMCST   , ONLY : RPI
-USE YOMCT0   , ONLY : LELAM    ,NPROC
-USE YOMMP0   , ONLY : LSPLIT
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : LSPLIT   ,NPROC
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
 USE YOMFPD   , ONLY : NLAT     ,NFPNOEXTZG,NFPNOEXTZL, NFPGUX

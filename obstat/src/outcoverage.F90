@@ -64,7 +64,12 @@ endif
 
 
 IGsat=-1
-read(chst,fmt='(i8)',err=995) IGsat
+if (ireporttype/=nindef) then
+ IGsat=mfbk(jd,ireporttype)
+ if (istid/=rindef) IGsat=mfbk(jd,istid)
+else
+ read(chst,fmt='(i8)',err=995) IGsat
+endif
 995 continue
 
   if ( mfbk(jd,irins) == 78411 ) then
@@ -98,6 +103,14 @@ read(chst,fmt='(i8)',err=995) IGsat
          coverage_obstype=7
   elseif ( mfbk(jd,irins) == 784017 ) then
          coverage_type="AMSRE"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( mfbk(jd,irins) == 122063 ) then
+         coverage_type="AMSR2"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( mfbk(jd,irins) == 440034 ) then
+         coverage_type="SAPHIR"
          lcoverage_used=.true.
          coverage_obstype=7
   elseif ( (mfbk(jd,irtyp) == 88 .or. mfbk(jd,irtyp) == 89 .or. mfbk(jd,irtyp) == 90) &

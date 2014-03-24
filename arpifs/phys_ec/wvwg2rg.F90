@@ -64,19 +64,19 @@ SUBROUTINE WVWG2RG(PIN,K_NWVFIELDS,KLORG,KLARG,PDXNS,K_IQGAUSS,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGSAG  ,NDGENG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
 USE YOMCST   , ONLY : RPI
-USE YOEWCOU  , ONLY : RNORTW   , RSOUTW, LWVOUT_MASK_NOT_SET,&
- &NWV_W2IWGHT, IWV_LON     ,IWV_LAT    ,WV_W2IWGHT
-USE YOMGEM   , ONLY : NLOENG
+USE YOEWCOU  , ONLY : RNORTW, RSOUTW, LWVOUT_MASK_NOT_SET, &
+ & NWV_W2IWGHT, IWV_LON, IWV_LAT, WV_W2IWGHT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSTA     ,NONL     ,&
- & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  
+USe YOMMP0   , ONLY : MY_REGION_NS, MY_REGION_EW
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -110,6 +110,10 @@ REAL(KIND=JPRB) :: ZCONS1, ZCONS2, ZCONS4, ZDXMM, ZDXMP, ZDXPM,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
+ & NDGENG=>YRDIM%NDGENG, NDGSAG=>YRDIM%NDGSAG, &
+ & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('WVWG2RG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -275,4 +279,5 @@ CALL GSTATS(1993,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVWG2RG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WVWG2RG

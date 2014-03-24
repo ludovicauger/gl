@@ -39,18 +39,18 @@ SUBROUTINE VERDDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT)
 
 !     Author.
 !     -------
-!         K. Yessad and J. Vivoda (after VERDER).
+!        K. Yessad and J. Vivoda (after VERDER).
+!        Original : AUG 2007
 
 !     Modifications.
 !     --------------
-!        Original : AUG 2007
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMVERTFE, ONLY : RDDERI
+USE YOMVERT  , ONLY : YRVFE
 
 !     ------------------------------------------------------------------
 
@@ -78,10 +78,10 @@ IF (LHOOK) CALL DR_HOOK('VERDDER',0,ZHOOK_HANDLE)
 
 IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERDDER !!!')
 
-IDB=SIZE(RDDERI,DIM=1)
+IDB=SIZE(YRVFE%RDDERI,DIM=1)
 IF (KPROF >= KSTART) THEN 
   CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV,KFLEV, &
-   & 1.0_JPRB,PIN,KPROMA,RDDERI,IDB,0.0_JPRB,POUT,KPROMA)  
+   & 1.0_JPRB,PIN,KPROMA,YRVFE%RDDERI,IDB,0.0_JPRB,POUT,KPROMA)  
 ENDIF
 !     ------------------------------------------------------------------
 

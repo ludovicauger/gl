@@ -2,10 +2,11 @@ Interface
 
 SUBROUTINE RTTOV_EC_ALLOC_AD( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels,  &
-     & lcloud, linterp, ltracer, &
-     & asw)
+     & ec_opts, &
+     & asw, ladtest)
 
   Use parkind1, Only : jpim
+  Use rttov_ec_mod, only : rttov_ec_opts
 
   IMPLICIT NONE
 
@@ -17,9 +18,8 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
   Integer(Kind=jpim), INTENT(in) :: nlevels     ! Number of input levels
   Integer(Kind=jpim), INTENT(in) :: asw         ! Allocate/Deallocate flag
 
-  LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
-  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
-  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
+  Type(rttov_ec_opts), INTENT(in) :: ec_opts ! Options
+  LOGICAL, INTENT(in), OPTIONAL :: ladtest     ! If this call is part of an adjoint test
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 

@@ -16,7 +16,7 @@ REAL(KIND=JPRB) :: RFRBC(2)
 REAL(KIND=JPRB) :: RFRIF 
 REAL(KIND=JPRB) :: RFRDD(9), RFRSS(9) 
 REAL(KIND=JPRB) :: RFROM(2) 
-REAL(KIND=JPRB) :: RFRSO4(2)
+REAL(KIND=JPRB) :: RFRSO4(2), RFRVSO4(2)
 REAL(KIND=JPRB) :: RFRAER
 
 REAL(KIND=JPRB) :: RRHTAB(12)
@@ -28,7 +28,7 @@ REAL(KIND=JPRB) :: RVSEDOCE(15),RVSEDSIC(15),RVSEDLND(15),RVSEDLIC(15)
 REAL(KIND=JPRB) :: RVSEDSS(3), RVSEDDU(3), RVSEDOM(2), RVSEDBC(2), RVSEDSU(2)
 REAL(KIND=JPRB) :: RVDEPSS(3), RVDEPDU(3), RVDEPOM(2), RVDEPBC(2), RVDEPSU(2)
 REAL(KIND=JPRB) :: RWDEPSS(3), RWDEPDU(3), RWDEPOM(2), RWDEPBC(2), RWDEPSU(2)
-REAL(KIND=JPRB) :: RSO2CV1, RSO2CV2, RSUCV1 , RSUCV2
+REAL(KIND=JPRB) :: RSO2CV1, RSO2CV2, RSUCV1 , RSUCV2 , RVSO2CV1, RVSO2CV2
 !     ------------------------------------------------------------------
 ! R_R        : mean radius for rain drops (m)
 ! R_S        : mean radius for snow crystals (m)
@@ -43,6 +43,7 @@ REAL(KIND=JPRB) :: RSO2CV1, RSO2CV2, RSUCV1 , RSUCV2
 ! RFROMn     : for organic matter (OM1: hydrophobic, OM2: hydrophilic)
 ! RFRSSn     : for sea-salt (3 bins: 0.03 - 0.5 - 5 - 20 um)
 !                           (9 bins: 0.03 - 0.05 - 0.10 - 0.20 - 0.50 - 1.00 - 2.00 - 5.00 - 10.00 - 20.00 um)
+! RFRxSO4    : for sulfates (SO4, SO2, tropospheric and possibly of volcanic origin)
 ! re-evaporation constants
 ! RFRAER     : for aerosols
 ! RRHTAB     : reference relative humidity in growth factor index for aerosol optical properties

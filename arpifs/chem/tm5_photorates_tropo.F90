@@ -44,7 +44,6 @@ SUBROUTINE TM5_PHOTORATES_TROPO(KLEV,PANGLE,PCST_O3_COL,PCST_NO2_COL,PCST_HNO3_C
 ! LOCAL:
 ! -------
 !
-!
 !     AUTHOR.
 !     -------
 !
@@ -61,10 +60,12 @@ SUBROUTINE TM5_PHOTORATES_TROPO(KLEV,PANGLE,PCST_O3_COL,PCST_NO2_COL,PCST_HNO3_C
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE TM5_PHOTOLYSIS_NEW , ONLY : MAXWAV,MAXW,NBANDS_TROP,  & 
+      & NWAV_NO2,NWAV_CO,NWAV_HNO3,NWAV_O3,NWAV_PAN,NWAV_H2O2,NWAV_N2O5,NWAV_CH2O,&
+      & NWAV_NO3,NWAV_CH3COCHO, &
       & SZA_LIMIT, NPHOTO, &
       & CS_H2O2, CS_N2O5, CS_CH2O, CS_O2, CS_HNO4,CS_CH3OOH, CS_CH3COCHO, &
       & CS_ORGN,CS_ALD2,CS_ISPD,CS_CH3COCH3_235,CS_CH3COCH3_254,CS_CH3COCH3_263, &
-      & cs_ch3coch3_280,cs_ch3coch3_298,qyh_hco,qyh2_co,qyno2_o,qyno_o2, &
+      & cs_ch3coch3_280,cs_ch3coch3_298,qyh_hco,qyh2_co,qyno2_o,qyno_o2, qy_ispd, &
       & jo3d  ,  jno2  ,  jh2o2 ,  jhno3 ,  jhno4 ,  jn2o5 ,  jach2o,   jbch2o,  &
       & jmepe ,  jano3 ,  jbno3 ,  jpan  ,  jorgn ,  j45   ,  j74   ,   jrooh ,  &
       & jo2   ,  jispd  , ja_acet, jb_acet, &
@@ -85,14 +86,16 @@ REAL(KIND=JPRB),DIMENSION(KLEV,MAXW),INTENT(IN)        :: PFDIR  !flux o2-o3 abs
  
 REAL(KIND=JPRB),DIMENSION(KLEV),INTENT(IN)            :: PT
 REAL(KIND=JPRB),DIMENSION(KLEV,MAXWAV),INTENT(IN)     :: PCST_O3_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,89),INTENT(IN)         :: PCST_NO2_COL,PQY_NO2_COL,PQY_CO_COL,PQY_C2O3_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,65),INTENT(IN)         :: PCST_HNO3_COL,PQY_O1D_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,55),INTENT(IN)         :: PCST_N2O5_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,45),INTENT(IN)         :: PCST_H2O2_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,105),INTENT(IN)        :: PCST_CH2O_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,65),INTENT(IN)         :: PCST_PAN_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,62),INTENT(IN)         :: PCST_NO3_COL
-REAL(KIND=JPRB),DIMENSION(KLEV,52),INTENT(IN)         :: PQY_CH3COCHO_COL   
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_NO2),INTENT(IN)   :: PCST_NO2_COL,PQY_NO2_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_CO),INTENT(IN)    :: PQY_CO_COL,PQY_C2O3_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_HNO3),INTENT(IN)  :: PCST_HNO3_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_O3),INTENT(IN)    :: PQY_O1D_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_N2O5),INTENT(IN)  :: PCST_N2O5_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_H2O2),INTENT(IN)  :: PCST_H2O2_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_CH2O),INTENT(IN)  :: PCST_CH2O_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_PAN),INTENT(IN)   :: PCST_PAN_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_NO3),INTENT(IN)   :: PCST_NO3_COL
+REAL(KIND=JPRB),DIMENSION(KLEV,NWAV_CH3COCHO),INTENT(IN):: PQY_CH3COCHO_COL   
 
 REAL(KIND=JPRB),DIMENSION(KLEV,NPHOTO),INTENT(OUT):: PRJ  !photolysis rates 
 
@@ -105,7 +108,7 @@ REAL(KIND=JPRB),DIMENSION(NBANDS_TROP)  :: &
 
 REAL(KIND=JPRB), DIMENSION(77)     :: ZCS_CH3COCH3            
 REAL(KIND=JPRB)            :: ZDELTA1,ZDELTA2,ZDELTA3,ZDELTA4,ZDELTA5,ZDELTA6,ZDELTA7
-REAL(KIND=JPRB)            :: ZDELTA1_spec,ZDELTA3_spec
+REAL(KIND=JPRB)            :: ZTSCALE,ZDELTA1_spec,ZDELTA3_spec
 !VH REAL(KIND=JPRB)            :: esrm2
 INTEGER(KIND=JPIM),DIMENSION(7)  :: IBAND_START,IBAND_MIDDLE,IBAND_END
  
@@ -168,11 +171,30 @@ DO JK = 1,KLEV
   ENDDO 
                        
   ! assign cs_ch3coch3  w/ a good value
-  if(PT(JK)<=245.) ZCS_CH3COCH3=cs_ch3coch3_235
-  if(PT(JK)>245. .and. PT(JK)<=255.) ZCS_CH3COCH3=cs_ch3coch3_254
-  if(PT(JK)>255. .and. PT(JK)<=265.) ZCS_CH3COCH3=cs_ch3coch3_263
-  if(PT(JK)>265. .and. PT(JK)<=285.) ZCS_CH3COCH3=cs_ch3coch3_280
-  if(PT(JK)>285.) ZCS_CH3COCH3=cs_ch3coch3_298                     
+  !if(PT(JK)<=245.) ZCS_CH3COCH3=cs_ch3coch3_235
+  !if(PT(JK)>245. .and. PT(JK)<=255.) ZCS_CH3COCH3=cs_ch3coch3_254
+  !if(PT(JK)>255. .and. PT(JK)<=265.) ZCS_CH3COCH3=cs_ch3coch3_263
+  !if(PT(JK)>265. .and. PT(JK)<=285.) ZCS_CH3COCH3=cs_ch3coch3_280
+  !if(PT(JK)>285.) ZCS_CH3COCH3=cs_ch3coch3_298                     
+
+  if(PT(JK)<=235.) then
+    Zcs_ch3coch3=cs_ch3coch3_235
+  elseif(PT(JK)>235. .and. PT(JK)<=254.) then
+    ZTSCALE=(PT(JK)-235._JPRB)/19.0_JPRB
+    Zcs_ch3coch3=((1.0_JPRB-ZTSCALE)*cs_ch3coch3_235)+(ZTSCALE*cs_ch3coch3_254)
+  elseif(PT(JK)>254. .and. PT(JK)<=263.) then
+    ZTSCALE=(PT(JK)-254._JPRB)/9.0_JPRB
+    Zcs_ch3coch3=((1.0_JPRB-ZTSCALE)*cs_ch3coch3_254)+(ZTSCALE*cs_ch3coch3_263)
+  elseif(PT(JK)>263. .and. PT(JK)<=280.) then
+    ZTSCALE=(PT(JK)-264._JPRB)/16.0_JPRB
+    Zcs_ch3coch3=((1.0_JPRB-ZTSCALE)*cs_ch3coch3_263)+(ZTSCALE*cs_ch3coch3_280)
+  elseif(PT(JK)>280. .and. PT(JL)<= 298.) then
+    ZTSCALE=(PT(JK)-280._JPRB)/18.0_JPRB
+    Zcs_ch3coch3=((1.0_JPRB-ZTSCALE)*cs_ch3coch3_280)+(ZTSCALE*cs_ch3coch3_298)
+  else 
+    ZCS_CH3COCH3=cs_ch3coch3_298
+  endif
+
 !==============================================================================================
 ! re-initialize the temporary arrays for the next layer
 !=============================================================================================== 
@@ -196,7 +218,7 @@ DO JK = 1,KLEV
     ZBJpan(1)    = ZBJpan(1) + PCST_PAN_COL(JK,JL)*PFDIR(JK,JL)  
     ZBJch3ono2(1)= ZBJch3ono2(1) + cs_orgn(JL) * PFDIR(JK,JL)
     ZBJo2(1)     = ZBJo2(1) + cs_o2(JL) * PFDIR(JK,JL)
-    ZBJ_a_acet(1)= ZBJ_a_acet(1) + ZCS_CH3COCH3(JL)*PQY_CO_COL(JK,JL)*PFDIR(JK,JL)
+!    ZBJ_a_acet(1)= ZBJ_a_acet(1) + ZCS_CH3COCH3(JL)*PQY_CO_COL(JK,JL)*PFDIR(JK,JL)
   ENDDO
                              
 ! ===================================================================================== 
@@ -217,7 +239,7 @@ DO JK = 1,KLEV
     ZBJald2(2)   = ZBJald2(2) + cs_ald2(JL)* PFDIR(JK,JL)
     ZBJch3cocho(2)= ZBJch3cocho(2) + cs_ch3cocho(JL)*PFDIR(JK,JL)
     ZBJch3ono2(2) = ZBJch3ono2(2) + cs_orgn(JL) * PFDIR(JK,JL)
-    ZBJispd(2)    = ZBJispd(2) + cs_ispd(JL) * PFDIR(JK,JL)
+    ZBJispd(2)    = ZBJispd(2) + cs_ispd(JL) * QY_ISPD(JL) * PFDIR(JK,JL)
     ZBJ_a_acet(2) = ZBJ_a_acet(2) + ZCS_CH3COCH3(JL)*PQY_CO_COL(JK,JL)*PFDIR(JK,JL)
     ZBJ_b_acet(2) = ZBJ_b_acet(2) + ZCS_CH3COCH3(JL)*PQY_C2O3_COL(JK,JL)*PFDIR(JK,JL)
   ENDDO 
@@ -240,7 +262,7 @@ DO JK = 1,KLEV
     ZBJald2(3)   = ZBJald2(3) + cs_ald2(JL)*PFDIR(JK,JL)  
     ZBJch3cocho(3)  = ZBJch3cocho(3) + cs_ch3cocho(JL)*PFDIR(JK,JL)
     ZBJch3ono2(3)   = ZBJch3ono2(3) + cs_orgn(JL)*PFDIR(JK,JL)
-    ZBJispd(3)       = ZBJispd(3) + cs_ispd(JL) * PFDIR(JK,JL)
+    ZBJispd(3)       = ZBJispd(3) + cs_ispd(JL) *QY_ISPD(JL) * PFDIR(JK,JL)
     ZBJ_a_acet(3)   = ZBJ_a_acet(3) + ZCS_CH3COCH3(JL)*PQY_CO_COL(JK,JL)*PFDIR(JK,JL)
     ZBJ_b_acet(3)   = ZBJ_b_acet(3) + ZCS_CH3COCH3(JL)*PQY_C2O3_COL(JK,JL)*PFDIR(JK,JL)    
   ENDDO
@@ -263,7 +285,7 @@ DO JK = 1,KLEV
     ZBJald2(4)  = ZBJald2(4) + cs_ald2(JL)*PFDIR(JK,JL)
     ZBJch3cocho(4)= ZBJch3cocho(4) + cs_ch3cocho(JL)*PQY_CH3COCHO_COL(JK,JL-37)*PFDIR(JK,JL)
     ZBJch3ono2(4)  = ZBJch3ono2(4) + cs_orgn(JL)*PFDIR(JK,JL)
-    ZBJispd(4)     = ZBJispd(4) + cs_ispd(JL) * PFDIR(JK,JL)
+    ZBJispd(4)     = ZBJispd(4) + cs_ispd(JL) * QY_ISPD(JL) *PFDIR(JK,JL)
     ZBJ_a_acet(4)  = ZBJ_a_acet(4) + ZCS_CH3COCH3(JL)*PQY_CO_COL(JK,JL)*PFDIR(JK,JL)
     ZBJ_b_acet(4)  = ZBJ_b_acet(4) + ZCS_CH3COCH3(JL)*PQY_C2O3_COL(JK,JL)*PFDIR(JK,JL)
   ENDDO 
@@ -286,7 +308,7 @@ DO JK = 1,KLEV
        ZBJald2(5)     = ZBJald2(5)+cs_ald2(JL)* PFDIR(JK,JL)
        ZBJch3cocho(5) = ZBJch3cocho(5)+cs_ch3cocho(JL)*PQY_CH3COCHO_COL(JK,JL-37)*PFDIR(JK,JL)
        ZBJch3ono2(5)  = ZBJch3ono2(5)+cs_orgn(JL)*PFDIR(JK,JL)
-       ZBJispd(5)     = ZBJispd(5) + cs_ispd(JL) * PFDIR(JK,JL)
+       ZBJispd(5)     = ZBJispd(5) + cs_ispd(JL) *QY_ISPD(JL) * PFDIR(JK,JL)
   ENDDO 
 !=========================================================================================
 !           Tropo band 6
@@ -298,7 +320,7 @@ DO JK = 1,KLEV
     ZBJch3ooh(6)   = ZBJch3ooh(6)+cs_ch3ooh(JL)*PFDIR(JK,JL)
     ZBJno2o(6)     = ZBJno2o(6)+PCST_NO3_COL(JK,JL-60)*qyno2_o(JL-60)*PFDIR(JK,JL)
     ZBJch3cocho(6) = ZBJch3cocho(6)+cs_ch3cocho(JL)*PQY_CH3COCHO_COL(JK,JL-37)*PFDIR(JK,JL)
-    ZBJispd(6)     = ZBJispd(6) + cs_ispd(JL) * PFDIR(JK,JL)
+    ZBJispd(6)     = ZBJispd(6) + cs_ispd(JL) *QY_ISPD(JL) * PFDIR(JK,JL)
   ENDDO
      
 ! Add the contribution from band 6 separately for H2O2, N2O5 and HNO3 for high angle grid to allow reducion in cst arrays
@@ -448,10 +470,11 @@ DO JK = 1,KLEV
        &          ZBJispd(6)*ZDELTA6
 
    !ch3coch3 -> 2CH3O2 + CO
-  PRJ(JK,ja_acet) =  ZBJ_a_acet(1)*ZDELTA1 + ZBJ_a_acet(2)*ZDELTA2 &
-       &           + ZBJ_a_acet(3)*ZDELTA3 + ZBJ_a_acet(4)*ZDELTA4
+  PRJ(JK,ja_acet) =  ZBJ_a_acet(2)*ZDELTA2 &
+       &          +  ZBJ_a_acet(3)*ZDELTA3 + ZBJ_a_acet(4)*ZDELTA4
         
-  PRJ(JK,jb_acet) = ZBJ_b_acet(3)*ZDELTA3 + ZBJ_b_acet(4)*ZDELTA4 
+  PRJ(JK,jb_acet) =  ZBJ_b_acet(2)*ZDELTA2 & 
+       &          +  ZBJ_b_acet(3)*ZDELTA3 + ZBJ_b_acet(4)*ZDELTA4 
   DO JJ = 1,NPHOTO
      IF (PRJ(JK,JJ) < 0.0_JPRB) THEN
        WRITE(NULOUT,'(a30,2i5,e16.8)') 'NEG. PHOT. RATE - low angle',JK,JJ,PRJ(JK,JJ)

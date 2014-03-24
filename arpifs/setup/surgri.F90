@@ -54,7 +54,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXGL
-USE YOMDIM   , ONLY : NDGNH
+USE YOMDIM   , ONLY : YRDIM
 USE YOMRGRI  , ONLY : NRGRI
 
 !     ------------------------------------------------------------------
@@ -81,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namrgri.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGNH=>YRDIM%NDGNH)
 IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -123,4 +124,5 @@ WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I8)') ILOTOT
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SURGRI

@@ -61,14 +61,15 @@ SUBROUTINE WRSPECA(KUNIT)
 !   P. Marguinaud : 26-Apr-2012 : Refactor using IOSPECA_MOD
 !   P. Marguinaud : 11-Sep-2012 : Refactor using WRGATHFLNM, IOMULTIBUF_MOD, DIWRSPEC_MOD, 
 !                                 IOFLDDESC_MOD, MFIOOPTS_MOD, WRFLDCW_MOD + Compress data with OpenMP
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2G, NSPEC2
-USE YOMCT0   , ONLY : NPRTRV, NPRTRW, LWRSPECA_GP, NPROC
-USE YOMMP0   , ONLY : MYSETV, MYSETW, NSTROUT
-USE YOMMP    , ONLY : NPOSSP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LWRSPECA_GP
+USE YOMMP0   , ONLY : MYSETV, MYSETW, NSTROUT, NPRTRV, NPRTRW, NPROC
+USE YOMMP    , ONLY : YRMP
 USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA
 USE IOSPECA_MOD, ONLY : IOSPECA_SELECTD, &
                       & IOSPECA_SELECTF,    &
@@ -175,6 +176,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrspeca_map.intfb.h"
 
 !      -----------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, &
+ & NPOSSP=>YRMP%NPOSSP)
 IF (LHOOK) CALL DR_HOOK('WRSPECA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
@@ -452,5 +455,6 @@ ENDIF
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WRSPECA
 

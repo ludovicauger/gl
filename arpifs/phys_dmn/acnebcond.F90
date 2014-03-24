@@ -121,12 +121,12 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        K-I Ivarsson 2011-05: Some modifications to RK-scheme
 !        2012-02: R. Brozkova: Smith scheme and output for radiation.
 !        2012-06: R. Brozkova: XR scheme - better RHcrit dependency on dx.
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQH     ,REFLRHC
 USE YOMPHY   , ONLY : LSMTPS    ,NSMTBOT  ,NSMDNEB ,LSMGCDEV ,LXRCDEV,&
  & LRKCDEV   , LSMITH_CDEV , L3MT
 USE YOMCST   , ONLY : RALPD    ,RDT       ,RGAMD    ,&
@@ -136,7 +136,7 @@ USE YOMCST   , ONLY : RALPD    ,RDT       ,RGAMD    ,&
  & RG       ,RMV      ,RMD     ,RD        ,RCPD
 USE YOMPHY0  , ONLY : RDTFAC   ,QXRAL     ,SCLESPR  ,SCLESPS ,GRHCMOD,&
  & RHCRIT1  ,RHCRIT2  ,RETAMIN ,RDPHIC    ,NSMTPA   ,NSMTPB  ,RSMDNEBX,&
- & HUCRED   ,GCVTAUDE ,RHCEXPDX
+ & HUCRED   ,GCVTAUDE ,RHCEXPDX,TEQH      ,REFLRHC
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RSTATI
 !-----------------------------------------------------------------------

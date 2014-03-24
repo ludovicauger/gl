@@ -33,7 +33,7 @@ SUBROUTINE INIRP
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMCLA   , ONLY : NLISSP   ,FLISA    ,FLISB
@@ -49,6 +49,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkr923.func.h"
 
 
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -89,4 +90,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INIRP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE INIRP

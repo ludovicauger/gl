@@ -38,8 +38,8 @@ SUBROUTINE UPDICETEMP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMDIM   , ONLY : NPROMA
+USE YOMGEM   , ONLY : YRGEM
+USE YOMDIM   , ONLY : YRDIM
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SB, SD_VF, YSD_VF
 USE YOMMCC   , ONLY : TEMPICE
@@ -62,6 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -93,5 +95,6 @@ CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE UPDICETEMP
 

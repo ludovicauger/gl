@@ -1,5 +1,5 @@
 !
-SUBROUTINE rttov_add_opdp_path(opdp_path, opdp_path1, opdp_path2)
+SUBROUTINE rttov_add_opdp_path(opts, opdp_path, opdp_pathA, opdp_pathB)
 ! Description:
 ! allocation/deallocation of a opdp_path structure
 !
@@ -38,15 +38,18 @@ SUBROUTINE rttov_add_opdp_path(opdp_path, opdp_path1, opdp_path2)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : opdp_path_Type
+  USE rttov_types, ONLY : rttov_options, opdp_path_Type
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
+  TYPE(rttov_options),  INTENT(IN)    :: opts
   TYPE(opdp_path_Type), INTENT(INOUT) :: opdp_path
-  TYPE(opdp_path_Type), INTENT(IN)    :: opdp_path1
-  TYPE(opdp_path_Type), INTENT(IN)    :: opdp_path2
+  TYPE(opdp_path_Type), INTENT(IN)    :: opdp_pathA
+  TYPE(opdp_path_Type), INTENT(IN)    :: opdp_pathB
 !INTF_END
 !- End of header --------------------------------------------------------
-  opdp_path%atm_level = opdp_path1%atm_level + opdp_path2%atm_level
-  opdp_path%sun_level = opdp_path1%sun_level + opdp_path2%sun_level
+  opdp_path%atm_level = opdp_pathA%atm_level + opdp_pathB%atm_level
+  IF (opts%rt_ir%addsolar) THEN
+    opdp_path%sun_level_path2 = opdp_pathA%sun_level_path2 + opdp_pathB%sun_level_path2
+  ENDIF
 END SUBROUTINE 

@@ -76,8 +76,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,jj
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
@@ -401,7 +399,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 ! if(vals(br+klen) <= 23) ival= 3
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -421,7 +419,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 ! if(vals(br+klen) <= 23) ival= 3
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc station height
 
@@ -434,7 +432,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   skip=3
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc date/time
 
@@ -442,13 +440,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   skip=9
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
   ival=0
 
   skip=15
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
   
@@ -463,11 +461,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
   hdr(iobs,i_source)  = transfer(csource,str_real8)      ! rain gauge network name
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)      ! statid
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude not found'
     call bexit(2)
@@ -575,7 +573,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !       if(vals(br+klen) <= 23) ival= 3
 !     ENDIF
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       br=B_list(j)
       ival=0
@@ -587,7 +585,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=12
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -627,7 +625,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !       if(vals(br+klen) <= 23) ival= 3
 !     ENDIF
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       br=B_list(j)
       ival=0
@@ -639,7 +637,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=12
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -650,7 +648,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       ENDIF
       body(jobs,j_press_rl)=-nvind
 
-      if(dabs(vals(B_index(j))-rvind)/rvind >  eps) then
+      if( bufr_valid_data(vals(B_index(j)))) then
          body(jobs,j_obsvalue)=DLOG(vals(B_index(j))*3.6_JPRB*1.0D6+1.0_JPRB)
       else
          body(jobs,j_obsvalue)= -nvind
@@ -705,9 +703,7 @@ ENDDO   ! 1 to number of subsets
 !   -------------------
 
 
-where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-  hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-ENDWHERE
+call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
 do i=1, nrows_hdr
   if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -729,16 +725,12 @@ else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
 
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value(body(1:nrows_body,1:ncols_body) )
 
   rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
   deallocate(body)
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
 

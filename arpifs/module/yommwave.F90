@@ -2,7 +2,7 @@ module yommwave
       
 use parkind1, only: jpim, jprb
 use parmwave, only: nmwave_diag, nmwave_p, nmwave_gnrm, nmax_chan
-use yomsats  , only: msensor_amsua
+use yomsats  , only: msensor_amsua, msensor_mhs
 use yomancs  , only: radians
 
 implicit none
@@ -23,13 +23,15 @@ real (kind=jprb) :: rsplit_obs_err ! proportion of error model allocated to obs 
 ! minimum is 20, given that otherwise it would be impossible to properly represent
 ! the 5% precipitation fraction associated with convection.
 integer (kind=jpim) :: nica_number 
+integer (kind=jpim) :: idemis_assign  ! emissivity assign type
 
 logical             :: ldmwave_test
 logical             :: ldmwave_sens
 logical             :: ldmwave_land
-
-! EMIS RET LIMIT TO AVOID CLOUD CONTAMINATION AT 91H and 91V
-real (kind=jprb) :: emis_limit = 0.30_JPRB
+logical             :: ldmwave_seaice
+real    (kind=jprb) :: rlimit_si    ! SI limit screen out obs if si > rlimit_si
+logical             :: luse_tau_screening
+logical             :: ldrevised_azimuth
 
 integer (kind=jpim) :: n_satsens = 0            ! Number of satellites being processed
 integer (kind=jpim) :: ichan_sens               ! Number of satellites being processed
@@ -67,6 +69,7 @@ type mwave_rad_type
 
   real    (kind=jprb) :: diag (nmwave_diag)     ! diagnostic output     
   real    (kind=jprb) :: cprox (nmwave_p)       ! cloud proxy for obs error   
+  real    (kind=jprb) :: landsi (nmwave_p)      ! scattering index over land
   real    (kind=jprb) :: grad_norm (nmwave_gnrm)! sensitivity from gradient norm
 
   real    (kind=jprb) :: zenith                 ! satellite zenith angle (degrees)
@@ -96,6 +99,9 @@ type mwave_rad_type
   real    (kind=jprb) :: emis_rtin(nmax_chan)             ! emissivity rttov in
   real    (kind=jprb) :: emis_rtout(nmax_chan)            ! emissivity rttov out 
   real    (kind=jprb) :: emis_rtret(nmax_chan)            ! emissivity retrieved over land 
+  real    (kind=jprb) :: emis_atlas(nmax_chan)            ! emissivity from TELSEM atlas
+  real    (kind=jprb) :: tausfc_clr(nmax_chan)            ! trasmittance from surface clear column
+
 end type mwave_rad_type  
 
 type mwave_ids
@@ -106,34 +112,30 @@ type mwave_ids
   integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
   integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
   integer (kind=jpim) :: nchan_sens ! channel for sensitivity test
-  logical             :: land_passive ! Trigger obs over land passive
+  logical             :: obs_over_land ! Trigger obs over land available for a sensor
+  logical             :: obs_over_seaice ! Trigger obs over sea-ice available for a sensor
   logical             :: lgridpoint ! Trigger for grid-point or per-obs processing
-  integer (kind=jpim) :: i37v, i37h  ! channel indices for 37v/h
+  integer (kind=jpim) :: i19v, i19h, i22v, i37v, i37h, i50h, i91v, i91h, i150h, i183pm1, i183pm3, i183pm7  ! channel indices 
   real    (kind=jprb) :: rtot_err_clr(nmax_chan) ! Total error by channel (clear sky)  [K]
   real    (kind=jprb) :: rtot_err_cld(nmax_chan) ! Total error by channel (cloud/rain) [K]
+  real    (kind=jprb) :: rtot_err_si_clr(nmax_chan) ! Total error by channel (low scattering index area)  [K]
+  real    (kind=jprb) :: rtot_err_si_cld(nmax_chan) ! Total error by channel (high scattering index area) [K]
   real    (kind=jprb) :: rfg_err_clr (nmax_chan) ! FG error estimate in 'clear'  skies [K]
   real    (kind=jprb) :: rcprox_clr  (nmax_chan) ! Definition of `clear'  
   real    (kind=jprb) :: rcprox_cld  (nmax_chan) ! Definition of `cloudy' 
+  real    (kind=jprb) :: si_clr  (nmax_chan)     ! Scattering index definition of `low scattering'  
+  real    (kind=jprb) :: si_cld  (nmax_chan)     ! Scattering index definition of `hig scattering'  
   real    (kind=jprb) :: rcwn        (nmax_chan) ! Central wavenmuber of channel [cm-1]
   integer (kind=jpim) :: chantype    (nmax_chan) ! Channel classification (see below)
 end type mwave_ids
 
 type (mwave_ids), allocatable :: mwave_id (:)  ! Sensor Information Array
 
-! SSMIS CHANNELS USED in mwave_emis.F90
+! Emissivity over land assignment classification
 integer (kind=jpim), parameter :: &
-     & i50h     = 1 , & 
-     & i150h    = 8 , & 
-     & i183pm7  = 9 , & 
-     & i183pm3  = 10, & 
-     & i183pm1  = 11, &
-     & i19h     = 12, &
-     & i19v     = 13, &
-     & i22v     = 14, &
-     & i37h     = 15, &
-     & i37v     = 16, &
-     & i91v     = 17, &
-     & i91h     = 18
+ & emis_from_retrieval = 0,           & ! from emissivity retrieved only
+ & emis_from_atlas     = 1,           & ! from emissivity atlas only only
+ & emis_from_retrieval_and_atlas = 2    ! from emissivity retrieved or from atlas where emis retrieved failed
 
 ! Channel classification
 integer (kind=jpim), parameter :: &
@@ -149,10 +151,11 @@ integer (kind=jpim), parameter :: &
  & mwave_negative_q    = 2 , & ! Negative Q in model profile
  & mwave_tsfc          = 3 , & ! Surface T < 274K in model
  & mwave_land          = 4 , & ! Land in model
- & mwave_ifs_sea_ice   = 5 , & ! Sea ice in model
+ & mwave_ifs_sea_ice   = 5 , & ! Sea ice in model (as a failure condition)
  & mwave_latitude      = 6 , & ! Latitude outside bounds
  & mwave_no_obs        = 7 , & ! No obs for this grid point (grid point space only)
- & mwave_obs_sea_ice   = 9 , & ! Sea ice in observations (AMSU-A only)
+ & mwave_orog          = 8 , & ! Orography over land
+ & mwave_obs_sea_ice   = 9 , & ! Sea ice in observations (AMSU-A only; this is a failure)
  & mwave_passive       = 10, & ! Passive monitoring (== fail(EXPERIMENTAL))
  & mwave_missing       = 11, & ! Whole obs rejected if any 'important' channels are bad
  & mwave_no_grid       = 12, & ! No grid point for this obs
@@ -164,12 +167,16 @@ integer (kind=jpim), parameter :: &
  & mwave_last_timestep   = 18, & ! Last timestep, when the TL/AD gp model doesn't run
  & mwave_ocean           = 20, & ! Ocean in model
  & mwave_coast           = 21, & ! lsm in model not in agreement with land/ocean assimilation
- & mwave_em_ret_failure  = 22    ! land emissivity retrieval failure
+ & mwave_em_ret_failure  = 22, & ! land emissivity retrieval failure
+ & mwave_excess_si       = 23, & ! SI over land too big
+ & mwave_tau             = 24, & ! Transmittance screening over land
+ & mwave_sea_ice_assim   = 25    ! Sea-ice surface type being assimilated
 
 ! Signalling flags don't indicate a failure
 integer (kind=jpim), parameter :: signalling = &
  &   ibset(0,mwave_active) + ibset(0,mwave_passive)  &
- & + ibset(0,mwave_ocean)  + ibset(0,mwave_land) 
+ & + ibset(0,mwave_ocean)  + ibset(0,mwave_land)     &
+ & + ibset(0,mwave_sea_ice_assim)
 
 ! The following list of "non-serious errors" are ones for which we would
 ! still like to calculate FG and analysis departures, for monitoring purposes.
@@ -177,7 +184,9 @@ integer (kind=jpim), parameter :: notserious = signalling &
  & + ibset(0,mwave_cold_sector) + ibset(0,mwave_excess_snow) &
  & + ibset(0,mwave_latitude)    + ibset(0,mwave_contaminated) &
  & + ibset(0,mwave_ifs_sea_ice) + ibset(0,mwave_obs_sea_ice) &
- & + ibset(0,mwave_tsfc)        + ibset(0,mwave_new_cold_sector) 
+ & + ibset(0,mwave_tsfc)        + ibset(0,mwave_new_cold_sector) &
+ & + ibset(0,mwave_orog)        + ibset(0,mwave_excess_si)       &
+ & + ibset(0,mwave_tau)
 
 ! The following list contains statuses for which no departures should be
 ! calculated, but which should not cause rejection of the whole
@@ -314,7 +323,7 @@ end function mwave_ok_a3
 
 ! ---------------------------------------------------------------------
 
-function mwave_error_model (pcprox, ksat, kch, pzenith, ldobs) 
+function mwave_error_model (pcprox, ksat, kch, pzenith, ldobs, ldland) 
 
 ! This function returns an estimate of the background or observation error, 
 ! in observation space.
@@ -333,20 +342,64 @@ integer(kind=jpim), intent(in) :: ksat  ! Satellite number in mwave_id table
 integer(kind=jpim), intent(in) :: kch   ! Channel
 real(kind=jprb),    intent(in) :: pzenith ! Zenith angle (used for AMSU-A only)
 logical,            intent(in) :: ldobs  ! .true. = return obs error ; .false. = fg error
+logical, optional,  intent(in) :: ldland  ! .true. = if obs are over land
 real(kind=jprb)                :: mwave_error_model ! Error [K]
 
 real(kind=jprb) :: zclr_tot, zcld_tot, zclr_cprox, zcld_cprox
 real(kind=jprb) :: zremains, ztot_err
 real(kind=jprb) :: zclr_obs, zclr_fg,  zcld_obs, zcld_fg
-real(kind=jprb) :: zscale
+real(kind=jprb) :: zscale, zcprox_sq
+logical         :: llobsoverland
+logical         :: llinear, llquadratic
 
-! Total error, as a function of P37 or LWP, based on our model.
+llobsoverland = .false.
+if (present(ldland)) then
+   llobsoverland = ldland
+endif
+
+! Decide whether the piecewise linear or quadratic error model is being used
+llquadratic = (mwave_id (ksat) % sensid == msensor_mhs) 
+llinear = .not. llquadratic
+
+! OVER OCEAN: Total error, as a function of P37 or LWP, based on our model.
+! OVER LAND:  Total error, as a function of SCATTERING INDEX
+! OVER OCEAN for MHS:      as a quadratic function of "Ocean SI"
+
+if (llobsoverland) then 
+  zclr_tot   = mwave_id (ksat) % rtot_err_si_clr(kch)
+  zcld_tot   = mwave_id (ksat) % rtot_err_si_cld(kch) 
+  zclr_cprox = mwave_id (ksat) % si_clr(kch)
+  zcld_cprox = mwave_id (ksat) % si_cld(kch)
+else  
 zclr_tot = mwave_id (ksat) % rtot_err_clr(kch)
 zcld_tot = mwave_id (ksat) % rtot_err_cld(kch) 
 zclr_cprox = mwave_id (ksat) % rcprox_clr(kch)
 zcld_cprox = mwave_id (ksat) % rcprox_cld(kch)
+endif
+
+if (llinear) then
+
+  ! Usual picewise linear model for error 
 ztot_err = ( (zclr_cprox - pcprox) * zcld_tot + (pcprox - zcld_cprox) * zclr_tot ) &
          & / (zclr_cprox - zcld_cprox)
+
+elseif (llquadratic) then
+
+  ! Special quadratic error model needed for MHS, based on "Ocean SI" or just "SI" 
+  if( zcld_cprox /= zclr_cprox ) then 
+    zcprox_sq = max(pcprox - zclr_cprox,0.0_JPRB)**2
+    ztot_err = zclr_tot + zcprox_sq*(zcld_tot - zclr_tot)/(zcld_cprox-zclr_cprox)**2
+  else
+    ! Protection against divide by zero
+    if (pcprox > zclr_cprox) then
+      ztot_err = zcld_tot
+    else
+      ztot_err = zclr_tot
+    endif
+  endif
+
+endif
+
 ztot_err = min(ztot_err, zcld_tot)
 ztot_err = max(ztot_err, zclr_tot)
 

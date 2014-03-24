@@ -41,12 +41,12 @@ SUBROUTINE CVARU2IAD
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLAP   , ONLY : YRLAP
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMP0   , ONLY : MYSETN
-USE YOMMP    , ONLY : NPTRSV, NSPEC2V, NPSP
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -54,9 +54,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IN, JSP
 
-REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
-REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZSP(NSPEC2)
+REAL(KIND=JPRB) :: ZTPS(YRDIMV%NFLEVG+1)
+REAL(KIND=JPRB) :: ZSPTG(YRDIMV%NFLEVG,YRMP%NSPEC2V), ZSPSPG(YRMP%NSPEC2V)
+REAL(KIND=JPRB) :: ZSP(YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -68,6 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NPSP=>YRMP%NPSP, NSPEC2V=>YRMP%NSPEC2V, NPTRSV=>YRMP%NPTRSV)
 IF (LHOOK) CALL DR_HOOK('CVARU2IAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -75,8 +78,8 @@ IF (LHOOK) CALL DR_HOOK('CVARU2IAD',0,ZHOOK_HANDLE)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (NPSP==1) ZSP=JB_STRUCT%JB_DATA%SPJB%SPR
-CALL TRMTOS(PSPT =JB_STRUCT%JB_DATA%SPJB%TEM,PSPSP=ZSP,&
+IF (NPSP==1) ZSP=JB_STRUCT%JB_DATA%SPJB%SP
+CALL TRMTOS(PSPT =JB_STRUCT%JB_DATA%SPJB%T,PSPSP=ZSP,&
  &          PSPTG=ZSPTG,PSPSPG=ZSPSPG)
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -101,10 +104,11 @@ ENDDO
 !           ------------------------------------------------------------
 
 CALL TRSTOM(PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
- &          PSPT =JB_STRUCT%JB_DATA%SPJB%TEM,PSPSP=ZSP)
-IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SPR=ZSP
+ &          PSPT =JB_STRUCT%JB_DATA%SPJB%T,PSPSP=ZSP)
+IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP=ZSP
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVARU2IAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CVARU2IAD

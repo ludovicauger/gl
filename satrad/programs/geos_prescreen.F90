@@ -2,6 +2,7 @@
 PROGRAM GEOS_SCREEN
 !-------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE BUFR_MODULE, ONLY : BUFR_ROUND
 !
 !**** *BUFR*
 !
@@ -401,8 +402,8 @@ read_loop : DO WHILE (IRET == 0)
     IMIN= max(-1_JPIM,IMIN)
     ISEC=NINT( min(1000.0_JPRB,VALUES((IK-1)*KEL+11)) )
     ISEC= max(-1_JPIM,ISEC)
-    XLAT=VALUES((IK-1)*KEL+12)
-    XLON=VALUES((IK-1)*KEL+13)
+    XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+12))
+    XLON=BUFR_ROUND(VALUES((IK-1)*KEL+13))
 
     ind=0
     DO i=1,nsat
@@ -458,9 +459,9 @@ read_loop : DO WHILE (IRET == 0)
     ENDIF
 
     DO j = 1,Sat_Info(ind) % numchk
-      IF ((VALUES((IK-1)*KEL+Sat_Info(ind) % QC(j) % Index) < &
+      IF ((BUFR_ROUND(VALUES((IK-1)*KEL+Sat_Info(ind) % QC(j) % Index)) < &
           Sat_Info(ind) % QC(j) % Lower_Limit) .OR.          &
-         (VALUES((IK-1)*KEL+Sat_Info(ind) % QC(j) % Index) > &
+         (BUFR_ROUND(VALUES((IK-1)*KEL+Sat_Info(ind) % QC(j) % Index)) > &
           Sat_Info(ind) % QC(j) % Upper_Limit)) THEN
         Current % LKeep = .FALSE.
       ENDIF
@@ -833,8 +834,8 @@ PRINT*,' Total number of output data points ',ngood
 PRINT*,' End of pre screening GEOS data'
 
 !-----------------------------------------------------------------
-END PROGRAM GEOS_SCREEN
 
+END PROGRAM GEOS_SCREEN
 SUBROUTINE GEOBOX(KLEN,PLAT,PLON,PBSIZE,KBOX)
 
 ! SUBROUTINE GEOBOX - determines box index for satellite data thinning

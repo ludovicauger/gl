@@ -66,9 +66,6 @@
 
       integer, parameter :: JPRB = selected_real_kind(13,300)
 
-!      real*8   , parameter    :: rvind=1.7E38_JPRB
-      integer, parameter      :: nvind=2147483647
-
       integer, parameter :: jsup =   9
       integer, parameter :: jsec0=   3
       integer, parameter :: jsec1=  40
@@ -118,7 +115,6 @@
 !
 
       REAL*8  VALUES1(KVALS),VALUES2(KVALS)
-      REAL*8 RVIND
 !
       CHARACTER*256 CARG(8)
 !
@@ -167,7 +163,6 @@
       POLARISATION=-999
 !
       NBYTES=JBPW/8
-      RVIND=1.7D38
       JBYTE=JBUFL*NBYTES
 !
       CRQFILE=' '

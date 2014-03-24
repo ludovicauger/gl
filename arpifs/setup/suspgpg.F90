@@ -42,17 +42,17 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSPEC2
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGFL   , ONLY : GFL
-USE YOMMP    , ONLY : NBSETLEV
+USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YGFL, YGFLC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN)       :: PFPDAT(NFLEVL,NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)       :: PFPDAT(YRDIMV%NFLEVL,YRDIM%NSPEC2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
 
 !     ------------------------------------------------------------------
@@ -63,6 +63,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inv_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -81,5 +84,6 @@ CALL INV_TRANS(PSPSCALAR=PFPDAT,KPROMA=NPROMA,KVSETSC=NBSETLEV,&
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPGPG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPGPG
 

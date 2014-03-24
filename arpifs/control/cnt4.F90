@@ -85,16 +85,19 @@ SUBROUTINE CNT4
 !   R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !   R. El Khatib : 31-Aug-2012 Remove argument to DYNFPOS
 !   R. El Khatib : 25-Apr-2013 Remove Fullpos in last call to STEPO
+!   J Hague      : 01-Aug-2013 Add L_OOPS for OOPS testing
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
 ! End Modifications
 !      ----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
+USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR, NULNAM
 USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
- & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
+ & NPRINTLEV,NFRMASSCON,LFDBOP   ,&
  & LSMSSIG  , CMETER, LTWOTL   ,NFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,LPC_FULL ,LR2D     ,&
  & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LCOUPLO4_ENV, LCALLSFX
@@ -105,7 +108,7 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
 USE YEMDYN   , ONLY : LESIDG
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
@@ -119,7 +122,7 @@ USE YOMINI   , ONLY : LDFI     ,LSCRINI
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, &
   & LNEMOCOUP, LMULTIYR
-USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE
+USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE ,NPROC
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOPH   , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
@@ -132,7 +135,7 @@ USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGFUB  , ONLY : GFUBUF
 USE MPL_MODULE, ONLY: MPL_BARRIER
 USE YOMECTAB , ONLY : YECVAR
-USE YOMSP    , ONLY : SPA3, SPD2D, SPSP, SPA1
+USE YOMSP    , ONLY : SPA3, SPD2D, SPSP, SPA1, SPA2
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
  & LREADGPTRAJ, LTRAJSAVE, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY
@@ -151,12 +154,14 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC, NCHEM
 USE YOMPPC   , ONLY : LMOVPH
 USE YEMJK    , ONLY : LEJK
 USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSINC
-USE YOMGRIB  , ONLY : NGRBQ
+USE YOMGRIB  , ONLY : NGRBQ, NGRBSP3, NGRBSP2
 USE GMV_SUBS_MOD
 USE CHEM_MIX, ONLY :  LCHEM_DIA
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM, SPECTRAL_FIELD, allocate_spec, deallocate_spec
 USE ELBC0A_MOD,ONLY : NFRLSG
 USE ELBC0B_MOD,ONLY : LECOBI
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMF  , ONLY : NS3D, NS2D, NS1D
 
 !      ----------------------------------------------------------------
 
@@ -187,6 +192,8 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLMEAN, LLXGSTTS
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
+
+LOGICAL :: LJPRNT=.FALSE.
 
 ! - IVALUES: array containing configurations of WRTRA to SPC
 !   1 : configuration of WRTRA      write the trajectory
@@ -239,10 +246,13 @@ INTEGER(KIND=JPIM) :: ILSGTS(0:NSTOP/NFRLSG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: L_OOPS=.false.
+TYPE(spectral_field) :: YLSPEC
+INTEGER(KIND=JPIM) :: IGRIB(NS3D+NS2D)
+
 !      ----------------------------------------------------------------
 
 #include "user_clock.h"
-
 #include "abor1.intfb.h"
 #include "save_merr_tend.intfb.h"
 #include "chkobtim.intfb.h"
@@ -272,6 +282,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sigcheck.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
+#include "stepo_oops.intfb.h"
 #include "su4fpos.intfb.h"
 #include "sucpl0.intfb.h"
 #include "sueheg.intfb.h"
@@ -301,9 +312,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "couplnemo.intfb.h"
 #include "updnemoocean.intfb.h"
 #include "sugco0.intfb.h"
+#include "posnam.intfb.h"
+#include "copy_spa2spec.intfb.h"
+#include "namoops.nam.h"
 
 !      ----------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
@@ -325,6 +340,21 @@ LLSTRC = .NOT. LWCOU
 LLTLEVOL = (NCONF/100 == 5.AND.LTLEVOL)
 LLOBSC1= LOBSC1 .AND. .NOT.LSCRINI
 
+LJPRNT=(MYPROC==1 .and. LJPRNT)
+
+!J------Get L_OOPS for OOPS testing-----
+CALL POSNAM(NULNAM,'NAMOOPS')
+READ(NULNAM,NAMOOPS)
+if(ljprnt) write(0,*) "JJJ CNT4: L_OOPS=",L_OOPS
+! IF(L_OOPS) LSDDH=.FALSE.
+IF(L_OOPS) THEN
+  IGRIB(1:NS3D)=NGRBSP3(:)
+  IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
+  CALL ALLOCATE_SPEC(YLSPEC,YRDIM%NSMAX,0,NS3D,NS2D,NS1D,IGRIB)
+  CALL COPY_SPA2SPEC(NS3D,NS2D,NS1D,SPA3,SPA2,SPA1,YLSPEC)
+ENDIF
+!J----------------------------------
+
 !*       1.2   Initial instantaneous fluxes.
 
 LLECRAD=LEPHYS.OR.(LMPHYS.AND.LRAYFM)
@@ -344,7 +374,13 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   CALL WRSPEC
   XFUBUF%GPBUF(:)=0.0_JPRB ! at least to fill the extension zone (LAM models)
   XFUBUF%LFILLED=.TRUE.
-  CALL STEPO(CLCONF)
+  IF(L_OOPS) THEN
+    if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 1: CLCONF=",CLCONF
+    CALL STEPO_OOPS(CLCONF,YLSPEC)
+  ELSE
+    if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 1: CLCONF=",CLCONF
+    CALL STEPO(CLCONF)
+  ENDIF
   LLKEEP=(NFPOS /= 0)
   CALL RDSPEC(LLKEEP)
   ! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)
@@ -453,6 +489,19 @@ IF (LSLAG.AND.(NCONF == 131.OR.NCONF == 401.OR.NCONF == 601.OR.NCONF == 801)) TH
 ELSE
   LFINDVSEP=.FALSE.
 ENDIF
+
+!J------Get L_OOPS for OOPS testing-----
+! CALL POSNAM(NULNAM,'NAMOOPS')
+! READ(NULNAM,NAMOOPS)
+! ! if(ljprnt) write(0,*) "JJJ CNT4: L_OOPS=",L_OOPS
+! ! IF(L_OOPS) LSDDH=.FALSE.
+! IF(L_OOPS) THEN
+!   IGRIB(1:NS3D)=NGRBSP3(:)
+!   IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
+!   CALL ALLOCATE_SPEC(YLSPEC,YRDIM%NSMAX,0,NS3D,NS2D,NS1D,IGRIB)
+!   CALL COPY_SPA2SPEC(NS3D,NS2D,NS1D,SPA3,SPA2,SPA1,YLSPEC)
+! ENDIf
+!J----------------------------------
 
 DO JSTEP=NSTAR2,ISTOP
 
@@ -594,12 +643,9 @@ DO JSTEP=NSTAR2,ISTOP
     !   there even if LTRAJGP.
     CALL GSTATS(15,0)
     IF (LTRAJHR_ALTI) THEN
-      IF (LTRAJGP) THEN
-        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1)
-      ELSE
-        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,KSTEP=NSTEP)
-      ENDIF
+      CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,NSTEP)
     ENDIF
+
     CALL GSTATS(15,1)
   ENDIF
 
@@ -737,7 +783,13 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
       WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 '',I4)')JSTEP
     ENDIF
-    CALL SPNORM(0)
+    if(ljprnt) write(0,*) 'JJJ CNT4 Call SPNORM 1'
+    if(ljprnt) write(NULOUT,*) 'JJJ CNT4 Call SPNORM 1'
+    IF(L_OOPS) THEN
+      CALL SPNORM(0,YLSPEC)
+    ELSE
+      CALL SPNORM(0)
+    ENDIF
   ENDIF
   IF (LLGPNRM) THEN
     CALL GPNORM_GFL
@@ -785,7 +837,15 @@ DO JSTEP=NSTAR2,ISTOP
       LFDBOP=.FALSE.
       IOUTTYPE=NOUTTYPE
       NOUTTYPE=1
-      CALL STEPO(CLCONF)
+!J---for OOPS Testiong---
+      IF(L_OOPS) THEN
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 2: CLCONF=",CLCONF
+        CALL STEPO_OOPS(CLCONF,YLSPEC)
+      ELSE
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 2: CLCONF=",CLCONF
+        CALL STEPO(CLCONF)
+      ENDIF
+!J------------------
       IF (LLTLEVOL) THEN
         CALL PPFLUSH
         CALL PPCLOSE
@@ -829,14 +889,33 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF (NFPOS /= 0) THEN
       ! Finish the current model outputs :
-      IF (CLCONF(1:1) /= '0') CALL STEPO(CLCONF(1:1)//'00000000')
+      IF (CLCONF(1:1) /= '0') THEN 
+        IF(L_OOPS) THEN
+          if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 3: CLCONF=",CLCONF(1:1)//'00000000'
+          CALL STEPO_OOPS(CLCONF(1:1)//'00000000',YLSPEC)
+        ELSE
+          if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 3: CLCONF=",CLCONF(1:1)//'00000000'
+          CALL STEPO(CLCONF(1:1)//'00000000')
+        ENDIF
+      ENDIF
       IF (NFPCT0 >= 1) THEN
       ! Now FullPos-2 is coming on !!
       ! Prepare input data for post-processing
-        CALL PREDYNFPOS(.TRUE.)
+        if(ljprnt) write(0,*) "JJJ CNT4 Call PREDYNFPOS T, L_OOPS=",L_OOPS
+        IF(L_OOPS) THEN
+          CALL PREDYNFPOS(.TRUE.,YLSPEC)
+        ELSE
+          CALL PREDYNFPOS(.TRUE.)
+        ENDIF
+        if(ljprnt) write(0,*) "JJJ CNT4 Call PREDYNFPOS Done"
         CALL DYNFPOS
       ! Recover input data after post-processing
-        CALL PREDYNFPOS(.FALSE.)
+        if(ljprnt) write(0,*) "JJJ CNT4 Call PREDYNFPOS F, L_OOPS=",L_OOPS
+        IF(L_OOPS) THEN
+          CALL PREDYNFPOS(.FALSE.,YLSPEC)
+        ELSE
+          CALL PREDYNFPOS(.FALSE.)
+        ENDIF
       ! Do not re-do the current model outputs
         CLCONF(1:1)= '0'
       ELSE
@@ -897,7 +976,17 @@ DO JSTEP=NSTAR2,ISTOP
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
     NCURRENT_ITER=0
-    IF (CLCONF/='000000000') CALL STEPO(CLCONF)
+!J---for OOPS Testiong---
+    IF (CLCONF/='000000000') THEN
+      IF(L_OOPS) THEN
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 4: CLCONF=",CLCONF
+        CALL STEPO_OOPS(CLCONF,YLSPEC)
+      ELSE
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 4: CLCONF=",CLCONF
+        CALL STEPO(CLCONF)
+      ENDIF
+    ENDIF
+!J----------------------
 
   ELSE
 
@@ -908,7 +997,13 @@ DO JSTEP=NSTAR2,ISTOP
     IF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
       CLCONF(1:9)='A00000000'
       RESTART=CLCONF(1:1)
-      CALL STEPO(CLCONF)
+      IF(L_OOPS) THEN
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 5: CLCONF=",CLCONF
+        CALL STEPO_OOPS(CLCONF,YLSPEC)
+      ELSE
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 5: CLCONF=",CLCONF
+        CALL STEPO(CLCONF)
+      ENDIF
     ENDIF
 
     !*   3.10.2 Traj will be written first
@@ -999,7 +1094,18 @@ DO JSTEP=NSTAR2,ISTOP
 
     NCURRENT_ITER=0
 
-    IF (CLCONF/='000000000') CALL STEPO(CLCONF)
+!J---for OOPS Testiong---
+    IF (CLCONF/='000000000')THEN
+      IF(L_OOPS) THEN
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 6: CLCONF=",CLCONF
+        CALL STEPO_OOPS(CLCONF,YLSPEC)
+      ELSE
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 6: CLCONF=",CLCONF
+        CALL STEPO(CLCONF)
+      ENDIF
+    ENDIF
+!J-------------------------
+
   ENDIF ! pp or ordinary (predictor) timestep
 
   !       3.11    Corrector step
@@ -1026,9 +1132,21 @@ DO JSTEP=NSTAR2,ISTOP
       IF(LLSPNRM) THEN
         WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP
         WRITE(NULOUT,'(A,I4)') ' Corrector step number ',NCURRENT_ITER
-        CALL SPNORM(0)
+        if(ljprnt) write(0,*) 'JJJ CNT4 Call SPNORM 2'
+        if(ljprnt) WRITE(NULOUT,*) 'JJJ CNT4 Call SPNORM 2'
+        IF(L_OOPS) THEN
+          CALL SPNORM(0,YLSPEC)
+        ELSE
+          CALL SPNORM(0)
+        ENDIF
       ENDIF
-      CALL STEPO(CLCONF)
+      IF(L_OOPS) THEN
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 7: CLCONF=",CLCONF
+        CALL STEPO_OOPS(CLCONF,YLSPEC)
+      ELSE
+        if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 7: CLCONF=",CLCONF
+        CALL STEPO(CLCONF)
+      ENDIF
 
     ENDDO
 
@@ -1044,7 +1162,13 @@ DO JSTEP=NSTAR2,ISTOP
       WRITE(NULOUT,'(A,I4)') ' Last corrector step number ',NCURRENT_ITER
       CALL SPNORM(0)
     ENDIF
-    CALL STEPO(CLCONF)
+    IF(L_OOPS) THEN
+      if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO_OOPS 8: CLCONF=",CLCONF
+      CALL STEPO_OOPS(CLCONF,YLSPEC)
+    ELSE
+      if(ljprnt) write(0,*) "JJJ CNT4 Call STEPO 8: CLCONF=",CLCONF
+      CALL STEPO(CLCONF)
+    ENDIF
 
   ENDIF ! PC corrector timestep
 
@@ -1190,9 +1314,11 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.19  Call the wave coupling
 
+  if(ljprnt) write(0,*) "JJJ CNT4 NSTEP,LWCOU=",NSTEP,LWCOU
   IF (LLWVTIME) THEN
     IF(NSTEP > 0.AND.LWCOU) CALL GSTATS(38,0)
     LLWRRW = LWCOU .AND.(LLSTOP .OR. LLWRRC)
+    if(ljprnt) write(0,*) "JJJ CNT4 Call WVCOUPLE: TSTEP,NSTPW,LLSTOP,LLWRRW=",TSTEP,NSTPW,LLSTOP,LLWRRW
     CALL WVCOUPLE(TSTEP,NSTPW,LLSTOP,LLWRRW)
     IF (LWCOU .AND. LLWRRW) THEN
       LLWRRE = .TRUE.
@@ -1295,4 +1421,5 @@ IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CNT4

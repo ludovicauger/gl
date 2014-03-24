@@ -40,8 +40,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMDIM   , ONLY : NDLON     ,NDGLG
+USE YOMGEM   , ONLY : YRGEM
+USE YOMDIM   , ONLY : YRDIM
 USE YOMDPHY  , ONLY : NTSSG
 USE YOMCT0   , ONLY : NPRINTLEV    ,LALLOPR
 USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
@@ -59,6 +59,8 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUCPL0',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
@@ -153,4 +155,5 @@ FCSUBL =0.0_JPRB
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCPL0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUCPL0

@@ -15,6 +15,7 @@
 !     P. Bauer    02-Oct-2006  Extension to all sensors
 !     C. O'Dell   25-Oct-2006  Finished extension to all sensors
 !     A. Geer     21-Nov-2007  RTTOV9 compatible
+!     C. Lupu     24-Jan-2013  RTTOV-11 (no more needed to call rttov_init_coefs)
 !
 !* MODULES
       use parkind1     , only: jpim, jprb 
@@ -33,7 +34,7 @@
       use rttov_distribute_mod, ONLY: rttov_distribute
 
       Use onedvar_variables, only: coef_rttov, coef_scatt  ! the coefficient arrays are stored here.
-
+                        
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
@@ -63,7 +64,6 @@ use rttov_options_default_mod
 !* INTERFACES
 #include "rttov_errorhandling.intfb.h"
 #include "rttov_read_coefs.intfb.h"
-#include "rttov_init_coefs.intfb.h"
 #include "rttov_read_scattcoeffs.intfb.h"
 #include "rttov_distribute_scattcoeffs.intfb.h"
 
@@ -80,7 +80,7 @@ use rttov_options_default_mod
       kerror          =  0
       errorstatus     = errorstatus_success
    
-      call rttov_errorhandling (Err_unit, verbosity_level)
+      call rttov_errorhandling (Err_unit)
          
 !* Read RTTOV coef file for gaseous absorption
       
@@ -91,15 +91,14 @@ use rttov_options_default_mod
 
           ioproc = 1
 
-          opts % addaerosl = .false.
-          opts % addclouds = .false.
+          opts % rt_ir % addaerosl = .false.
+          opts % rt_ir % addclouds = .false.
 
           call rttov_read_coefs (errorstatus,      &
            &                    coef_rttov(isat),  &
            &                    opts,              &
            &                    instrument = instrument)
 
-          call rttov_init_coefs (errorstatus,opts,coef_rttov(isat))
 
           if (errorstatus /= errorstatus_success ) then
             kerror = errorstatus

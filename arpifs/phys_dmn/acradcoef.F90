@@ -124,6 +124,7 @@ SUBROUTINE ACRADCOEF ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,7 +138,7 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & EORAY    ,GCD4     ,GCE4     ,USAA     ,USAI     ,&
  & USAN     ,USBA     ,USBI     ,USBN  
 USE YOMRCOEF , ONLY : LGLOBRAD ,TRWEIGHT ,TRMATSUM
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 
 !-----------------------------------------------------------------------

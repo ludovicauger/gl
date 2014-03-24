@@ -15,14 +15,15 @@ SUBROUTINE RD_OBS_BOXES
 !        S Healy       11-May-2005 Namelist for setting NOBSPROF
 !        K. Yessad (Jan 2010): remove useless variables.
 !        A. Geer       05-Jan-2011 New allsky obstype complements NSATEM
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT, NOBTOTG, NACTIM, NOBTOV, NOBSCA, NOBNTV, &
  & NOBTOVG, NOBTOVBP, NOBPROF, NOBPROFG, NOBNTVG, NOBNTVBP 
-USE YOMCT0   , ONLY : NSTOP, NPROC, NPRINTLEV, LALLOPR
-USE YOMMP0   , ONLY : MYPROC
+USE YOMCT0   , ONLY : NSTOP, NPRINTLEV, LALLOPR
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
 USE YOMCOCTP , ONLY : NOOBST, NSATEM, NSCATT, NPAOB, NPILOT, NTEMP, NDRIBU, &
  & NSATOB, NAIREP, NSYNOP, NALLSKY

@@ -44,16 +44,16 @@ SUBROUTINE SUPTRGPPC(KGPPC,&
 !   08-Jan-2008 N. Wedi and K. Yessad: different dev for NH model and PC scheme
 !   23-Sep-2008 K. Yessad: remove lpc_xidt
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP
+USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP, NUNDEFLD
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYN   , ONLY : LSLINLC1
 USE YOMDYNA  , ONLY : LRDBBC, LNHX
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDIMF  , ONLY : NUNDEFLD
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -86,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
@@ -157,5 +158,6 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SUPTRGPPC
 

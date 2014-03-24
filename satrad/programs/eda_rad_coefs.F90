@@ -66,6 +66,7 @@ LOGICAL :: litem
 CHARACTER(LEN=256)  :: filename
 CHARACTER(LEN=256)  :: header
 CHARACTER(LEN=len_col_name), DIMENSION(20) :: ccol
+CHARACTER(LEN=len_col_name):: char1
 
 TYPE(data_frame) :: statsdf
 
@@ -107,20 +108,26 @@ ELSE
 ENDIF
 isubkey = 0
 DO i = 1, statsdf%ncol
-  SELECT CASE(statsdf%col_names(i))
-    CASE ('es')
+  char1=statsdf%col_names(i)
+! SELECT CASE(TRIM(statsdf%col_names(i)))
+!   CASE ('es')
+    IF('es'==char1(1:2))then
       ilut(statsdf%ncol-3)=i 
       ies = statsdf%ncol-3
-    CASE ('n') 
+!   CASE ('n') 
+    ELSEIF('n'==char1(1:1))then
       ilut(statsdf%ncol-2)=i 
       in = statsdf%ncol-2
-    CASE ('rms.fgdep','rms_fgdep') 
+!   CASE ('rms.fgdep','rms_fgdep') 
+    ELSEIF('rms.fgdep'==char1(1:9).OR.'rms_fgdep'==char1(1:9))then
       ilut(statsdf%ncol)=i 
       irfgd = statsdf%ncol
-    CASE ('avg.fgdep','avg_fgdep') 
+!   CASE ('avg.fgdep','avg_fgdep') 
+    ELSEIF('avg.fgdep'==char1(1:9).OR.'avg_fgdep'==char1(1:9))then
       ilut(statsdf%ncol-1)=i 
       imfgd = statsdf%ncol-1
-    CASE DEFAULT      ! Any other column...
+!   CASE DEFAULT      ! Any other column...
+    ELSE
       IF(ncol > 0)THEN        ! If columns have been specified as keys, then
         litem = .FALSE.       ! work out where they are...
         DO j = 1, ncol
@@ -138,7 +145,8 @@ DO i = 1, statsdf%ncol
         ilkey = ilkey + 1
         ilut(ilkey) = i
       ENDIF
-  END SELECT
+! END SELECT
+  ENDIF
 ENDDO
 
 IF(ANY(ilut < 1))THEN

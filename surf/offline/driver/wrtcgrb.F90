@@ -1,0 +1,165 @@
+SUBROUTINE WRTCLIM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+!**** *WRTCLIM*  - writes fixed climate fields to NetCDF files
+
+!     Purpose.
+!     --------
+!        writes out fixed climate fields
+
+!**   Interface.
+!     ----------
+!        *CALL* *WRTCLIM
+
+!     Explicit arguments :
+!     --------------------
+
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        Bart vd Hurk (KNMI)
+
+!     Modifications.
+!     --------------
+!        original: 14/7/2000
+
+USE YOMLUN1S , ONLY : NPOSCLM  ,RMISS
+USE YOMLOG1S , ONLY : LWRCLM   ,NACCUR   ,NDIMCDF
+USE YOMGC1S  , ONLY : LMASK
+USE YOESOIL1S, ONLY : RDAW     ,RWPWP    ,RWSAT , RWCAP
+USE YOMDPHY  , ONLY : NLAT     ,NLON     ,NSLAB    ,NCSS,  NPOI &
+     &  ,ISLAB,  NLALO
+
+IMPLICIT NONE
+
+!* Netcdf Interface
+INTEGER NVARID,NPOS,IERR
+INTEGER ISTART3(3)
+INTEGER ICOUNT3(3)
+REAL*4,ALLOCATABLE :: ZOUTPUT3S(:,:)
+REAL*8,ALLOCATABLE :: ZOUTPUT3(:,:)
+
+!* Local variables
+REAL(KIND=JPRB),ALLOCATABLE :: ZVALUE(:)
+INTEGER(KIND=JPIM) IPOS
+LOGICAL LPOS
+INTEGER(KIND=JPIM) :: IX1,IX2,IY1,IY2,NLEN,IST,IEN,JK
+
+#include "netcdf.inc"
+
+IF(NDIMCDF == 2)THEN
+  IX1=1
+  IX2=NLON
+  IY1=(ISLAB-1)*NSLAB+1
+  IY2=MIN(NLAT,ISLAB*NSLAB)
+  NLEN=(IX2-IX1+1)*(IY2-IY1+1)
+  IST=IX1+(IY1-1)*NLON
+  IEN=IST+NLEN-1
+ELSE
+  IST=(ISLAB-1)*NSLAB+1
+  IEN=MIN(NLALO,ISLAB*NSLAB)
+  NLEN=IEN-IST+1
+ENDIF
+ALLOCATE (ZOUTPUT3(NLEN,NCSS))	!INFLATED OUTPUT ARRAY
+ALLOCATE (ZOUTPUT3S(NLEN,NCSS))	!INFLATED OUTPUT ARRAY
+
+!* ===============================================================
+!     START OUTPUT
+!* ===============================================================
+
+IPOS=NPOSCLM
+LPOS=LWRCLM
+
+IF(NDIMCDF == 2)THEN
+  ISTART3(1)=IX1
+  ISTART3(2)=IY1
+  ISTART3(3)=1
+  ICOUNT3(1)=IX2-IX1+1
+  ICOUNT3(2)=IY2-IY1+1
+  ICOUNT3(3)=NCSS
+ELSE
+  ISTART3(1)=IST
+  ISTART3(2)=1
+  ICOUNT3(1)=NLEN
+  ICOUNT3(2)=NCSS
+ENDIF
+
+ALLOCATE (ZVALUE(NPOI))
+
+IF(LWRCLM)THEN
+!* -- The fixed variables
+!******************************************************************
+  NPOS = NPOSCLM
+
+!     soil depth
+  NVARID = NCVID(NPOS,'SoilDepth',IERR)
+  DO JK=1,NCSS
+    ZVALUE(:)=RDAW(JK)
+    ZOUTPUT3(:,JK)= UNPACK(ZVALUE,LMASK(IST:IEN),RMISS)
+  ENDDO
+  IF(NACCUR == 1)THEN
+    ZOUTPUT3S(:,:)=ZOUTPUT3(:,:)
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3S,IERR)
+  ELSE
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3,IERR)
+  ENDIF
+
+!     field capacity
+  NVARID = NCVID(NPOS,'M_fieldcap',IERR)
+  DO JK=1,NCSS
+    ZVALUE(:)=RWCAP
+    ZOUTPUT3(:,JK)= UNPACK(ZVALUE,LMASK(IST:IEN),RMISS)
+  ENDDO
+  IF(NACCUR == 1)THEN
+    ZOUTPUT3S(:,:)=ZOUTPUT3(:,:)
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3S,IERR)
+  ELSE
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3,IERR)
+  ENDIF
+
+!     wilting point
+  NVARID = NCVID(NPOS,'M_wilt',IERR)
+  DO JK=1,NCSS
+    ZVALUE(:)=RWPWP
+    ZOUTPUT3(:,JK)= UNPACK(ZVALUE,LMASK(IST:IEN),RMISS)
+  ENDDO
+  IF(NACCUR == 1)THEN
+    ZOUTPUT3S(:,:)=ZOUTPUT3(:,:)
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3S,IERR)
+  ELSE
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3,IERR)
+  ENDIF
+
+!     saturation
+  NVARID = NCVID(NPOS,'M_sat',IERR)
+  DO JK=1,NCSS
+    ZVALUE(:)=RWSAT
+    ZOUTPUT3(:,JK)= UNPACK(ZVALUE,LMASK(IST:IEN),RMISS)
+  ENDDO
+  IF(NACCUR == 1)THEN
+    ZOUTPUT3S(:,:)=ZOUTPUT3(:,:)
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3S,IERR)
+  ELSE
+    CALL NCVPT (NPOS,NVARID,ISTART3,ICOUNT3,ZOUTPUT3,IERR)
+  ENDIF
+ENDIf
+
+DEALLOCATE (ZOUTPUT3)	!INFLATED OUTPUT ARRAY
+DEALLOCATE (ZOUTPUT3S)	!INFLATED OUTPUT ARRAY
+DEALLOCATE (ZVALUE)
+RETURN
+END SUBROUTINE WRTCLIM

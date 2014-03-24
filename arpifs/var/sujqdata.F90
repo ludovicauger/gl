@@ -8,18 +8,18 @@ SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3)
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original 11-May-2004
 
 !     Modifications.
 !     --------------
-!       Original 11-May-2004
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, RESERVE_LUN, FREE_LUN
 USE YOMMODERR, ONLY : ALPHAQ_Q,ALPHAQ_O
-USE YOMMP0   , ONLY : MYPROC
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,k3d

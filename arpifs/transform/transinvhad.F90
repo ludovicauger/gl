@@ -38,7 +38,7 @@ USE YOMSP    , ONLY : SPVOR, SPDIV, SPHV, SPSP, SPGFL, SPVOR_FLT, SPDIV_FLT
 USE YOMDIMF  , ONLY : LADER, LVOR
 USE YOMGMV   , ONLY : GMV,GMVS
 USE YOMGFL   , ONLY : GFL
-USE YOMDYNDIFF,ONLY : LGRADSP
+USE YOMDYNA   ,ONLY : LGRADSP
 
 !     ------------------------------------------------------------------
 

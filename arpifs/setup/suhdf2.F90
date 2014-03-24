@@ -45,7 +45,7 @@ SUBROUTINE SUHDF2
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDLON    ,NSMAX
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDISP    ,&
  & REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRSP   ,FRANDH   ,LRDISPE_EC
@@ -79,6 +79,7 @@ PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
  & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUHDF2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -153,4 +154,5 @@ WRITE(NULOUT,*) '  E-FOLDING TIME FOR VORTICITY=',ZEFOLV,' AND FOR DIVERGENCE=',
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHDF2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUHDF2

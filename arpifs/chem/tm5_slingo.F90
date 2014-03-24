@@ -18,7 +18,7 @@ SUBROUTINE TM5_SLINGO(KIDIA,KFDIA,KLON,KLEV,PIWC,PLWC,PCC,PGEOH,PRS1,PT, &
 !
 !**   INTERFACE.
 !     ----------
-!          *TM5_SLINGO_FLUX* IS CALLED FROM *CHEM_tm5*.
+!          *TM5_SLINGO_FLUX* IS CALLED FROM *CHEM_TM5*.
 
 ! INPUTS:
 ! -------
@@ -29,8 +29,8 @@ SUBROUTINE TM5_SLINGO(KIDIA,KFDIA,KLON,KLEV,PIWC,PLWC,PCC,PGEOH,PRS1,PT, &
 !
 ! PIWC  : ICWC
 ! PLWC  : LCWC
-! PCC   : Cloud Fraction (TM5: FRAC)
-! PGEOH  : height
+! PCC   : Cloud Fraction 
+! PGEOH : height (0:KLEV)
 ! PRS1  : Half level pressure(0:KLEV)
 ! PT    : Temperature
 !
@@ -95,7 +95,7 @@ REAL(KIND=JPRB)    :: ZLWP !cloud liquid water path [g/m^2]
 REAL(KIND=JPRB)    :: ZRGI
 
 REAL(KIND=JPRB)    :: ZFACTOR 
-real(KIND=JPRB)    :: Zeff_rad ! effective radius linked to LWP
+real(KIND=JPRB)    :: ZEFF_RAD ! effective radius linked to LWP
 real(KIND=JPRB)    :: ZRHODZ,ZCIWC,ZXSA,ZPRES,ZAIRN,ZD_ge, ZDZ
 
 
@@ -152,10 +152,10 @@ Zfbari = fbar(indxsl)
     
 ! Initialize values
 
-Ptaua_cld = 0. 
-Ptaus_cld = 0. 
-Ppmcld = 0. 
-Pcloud_reff = 0.     
+PTAUA_CLD = 0. 
+PTAUS_CLD = 0. 
+PPMCLD = 0. 
+PCLOUD_REFF = 0.     
        
 !JEW The ice and water particles are now treated seperately. For cloud the values are taken from slingo 
 !JEW the refractive index for ICE is very low below 750nm therefore T~T(scatt).
@@ -190,16 +190,16 @@ DO JLEV=KLEV/4,KLEV
 
 ! calculate constants which are used in slingo
 
-      Zeff_rad=(11.0_JPRB*ZLWP)+4.0_JPRB
+      ZEFF_RAD=(11.0_JPRB*ZLWP)+4.0_JPRB
       
 ! prevent the radius of non-precipitation clouds being too big      
       
-      Zeff_rad=min(12._JPRB,Zeff_rad)
-      Zeff_rad=max(4._JPRB,Zeff_rad)
+      ZEFF_RAD=min(12._JPRB,ZEFF_RAD)
+      ZEFF_RAD=max(4._JPRB,ZEFF_RAD)
       
-      Ztmp1 = Zabari + Zbbari/Zeff_rad 
-      Ztmp2 = 1._JPRB - Zcbari - Zdbari*Zeff_rad  
-      Ztmp3 = Zfbari*Zeff_rad
+      Ztmp1 = Zabari + Zbbari/ZEFF_RAD 
+      Ztmp2 = 1._JPRB - Zcbari - Zdbari*ZEFF_RAD  
+      Ztmp3 = Zfbari*ZEFF_RAD
                                                                               
 !     Do not let single scatter albedo be 1; delta-eddington solution
 !     for non-conservative case:                                                                                              
@@ -207,12 +207,12 @@ DO JLEV=KLEV/4,KLEV
       ZTOT  = ZLWP*Ztmp1        
       ZGC   = Zebari + Ztmp3 
 ! * : no wavelength dependence for the absorption or scattering effects due to liquid clouds !!!!!           
-      Ptaua_cld(JL,JLEV) = (1.-ZWC)*ZTOT 
-      Ptaus_cld(JL,JLEV) = ZWC*ZTOT
+      PTAUA_CLD(JL,JLEV) = (1.-ZWC)*ZTOT 
+      PTAUS_CLD(JL,JLEV) = ZWC*ZTOT
 ! * avoid possible negatives due to input data            
-      Ptaua_cld(JL,JLEV)=max(0.0_JPRB,Ptaua_cld(JL,JLEV))
+      PTAUA_CLD(JL,JLEV)=max(0.0_JPRB,PTAUA_CLD(JL,JLEV))
       
-      PCLOUD_REFF(JL,JLEV) = Zeff_rad
+      PCLOUD_REFF(JL,JLEV) = ZEFF_RAD
 
 ! JEW : for calculating the scattering component due to ice 
       if(PIWC(JL,JLEV)>1.e-10) THEN

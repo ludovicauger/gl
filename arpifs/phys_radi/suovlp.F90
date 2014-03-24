@@ -19,14 +19,14 @@ SUBROUTINE SUOVLP ( KLEV )
 !     --------------
 !        ORIGINAL : 01-02-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOERAD   , ONLY : RAOVLP, RBOVLP
 USE YOEOVLP  , ONLY : RA1OVLP
-USE YOMSTA   , ONLY : STZ
+USE YOMSTA   , ONLY : YRSTA
 
 IMPLICIT NONE
 
@@ -41,7 +41,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUOVLP',0,ZHOOK_HANDLE)
 DO JK=1,KLEV
-  RA1OVLP(JK)=RAOVLP*STZ(JK)+RBOVLP
+  RA1OVLP(JK)=RAOVLP*YRSTA%STZ(JK)+RBOVLP
 ENDDO  
 
 !     ------------------------------------------------------------------

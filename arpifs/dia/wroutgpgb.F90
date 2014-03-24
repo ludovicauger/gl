@@ -43,21 +43,22 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
 !       P.Towers 13-11-02 - Fixes for fewer writers than gatherers
 !       John Hague : 13-01-03 WAIT if NPROC=1
 !       P.Towers 23-04-03 - Added ISETFIELDCOUNTFDB logic
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        M.Hamrud      01-Dec-2005 Generalized IO scheme
-!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!       M.Hamrud      01-Dec-2005 Generalized IO scheme
+!       R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
+!       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LECFPOS, NPROC
+USE YOMCT0   , ONLY : LECFPOS
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGRIB  , ONLY : NSTEPLPP  
 USE YOMOPH   , ONLY : CFNGG, LINC, CFNINGG, CFNBGV
-USE YOMMP0   , ONLY : NOUTTYPE
+USE YOMMP0   , ONLY : NOUTTYPE, NPROC
 USE YOMDYN   , ONLY : TSTEP
 USE YOMVAR   , ONLY : LTWINC, NSIM4D, MBGVEC, LTWBGV
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &

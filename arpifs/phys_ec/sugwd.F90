@@ -46,23 +46,19 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !        P.Bechtold    04-Oct-2010 simplify precomp of NGWDLIM
 !        N.Semane+P.Bechtold    04-10-2010 replace 3600s by RHOUR for small planet
 !        I. Sandu      15-03-2013  adjustment of GKWAKE parameter
-!        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is
-!                                  inactive
+!        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is inactive
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEPHY   , ONLY : LEPHYS
-USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,&
- & GKDRAG   ,GKWAKE   ,&
- & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM ,&
- & NGWDTOP  ,GRFPLM   ,&
- & LRDIFF_STRATO
-USE YOMSTA  , ONLY   : STPRE
-USE YOMDYNCORE, ONLY : LDYNCORE
-USE YOMLUN, ONLY: NULNAM
-USE YOMCST, ONLY: RHOUR
+USE YOEGWD   , ONLY : NKTOPG, GFRCRIT, GRCRIT, GKDRAG, GKWAKE, &
+ & GSSEC, GTSEC, GVSEC, NGWDLIM, GTENLIM, NGWDTOP, GRFPLM, LRDIFF_STRATO
+USE YOMSTA   , ONLY : YRSTA
+USE YOMDYNCORE,ONLY : LDYNCORE
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
@@ -145,7 +141,7 @@ ENDIF
 
 NGWDLIM=0
 DO JK=KLEV,1,-1
-  IF(STPRE(JK) >= ZPLIM) THEN
+  IF(YRSTA%STPRE(JK) >= ZPLIM) THEN
     NGWDLIM=JK
   ENDIF
 ENDDO

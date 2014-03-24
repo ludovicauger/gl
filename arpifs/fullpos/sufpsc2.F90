@@ -56,7 +56,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : NPROMA
+USE YOMDIM   , ONLY : YRDIM
 USE YOMFPG   , ONLY : NFPRGPL  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF
 USE YOMFPC   , ONLY : LTRACEFP ,LALLOFP
@@ -81,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -170,4 +171,5 @@ ENDIF
 ! -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPSC2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPSC2

@@ -1,7 +1,8 @@
 SUBROUTINE rttov_write_ascii_pccoef( &
             & err,         &
             & coef_pccomp, &
-            & file_lu)
+            & file_lu,     &
+            & verbose)
 ! Description:
 !   Write the PC coefficient structure
 !
@@ -33,22 +34,36 @@ SUBROUTINE rttov_write_ascii_pccoef( &
 #include "throw.h"
 ! Imported Type Definitions:
   USE rttov_types, ONLY : rttov_coef_pccomp
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jpim, jplm
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(in):
-  INTEGER(KIND=jpim)     , INTENT(IN)  :: file_lu    ! file logical unit number
-  TYPE(rttov_coef_pccomp), INTENT(IN)  :: coef_pccomp
+  INTEGER(KIND=jpim)     , INTENT(IN)           :: file_lu    ! file logical unit number
+  TYPE(rttov_coef_pccomp), INTENT(IN)           :: coef_pccomp
+  LOGICAL(KIND=jplm)     , INTENT(IN), OPTIONAL :: verbose    ! print out information messages or not
 ! scalar arguments with intent(in):
-  INTEGER(KIND=jpim)     , INTENT(OUT) :: err        ! return code
+  INTEGER(KIND=jpim)     , INTENT(OUT)          :: err        ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
   
-  CHARACTER(LEN=32) :: section
-  INTEGER(KIND=jpim) :: n, i, j
+  CHARACTER(LEN=32)   :: section
+  CHARACTER(LEN = 80) :: errMessage
+  INTEGER(KIND=jpim)  :: m, n, i, j
+  LOGICAL(KIND=jplm)  :: lverbose
 !
   TRY
+  IF (PRESENT(verbose)) THEN
+    lverbose = verbose
+  ELSE
+    lverbose = .TRUE._jplm
+  END IF
 
-   
+  !ASCII file
+    IF (lverbose) THEN
+      WRITE (errMessage, '( "write coefficient to file_id ", i2, " in ASCII format")')file_lu
+      INFO(errMessage)
+    END IF
+
     section = 'PRINCOMP_PREDICTORS'
     WRITE (file_lu, "(a)", iostat = err) Trim(section)
     THROW(err.ne.0)
@@ -56,42 +71,61 @@ SUBROUTINE rttov_write_ascii_pccoef( &
     WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_comp_pc, '!Principal components coefficient file version number'
     THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
-    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_sets, '!Number of regression sets'
+    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_cld, '!Compatibility with cloudy computations'
     THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
+    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_bands, '!Number of bands'
+    THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_msets, '!Maximum number of regression sets'
+    THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_mnum, ' !Maximum number of eigenvectors'
+    THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_mchn, '!Maximum number of channels'
+    THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+
+! loop on bands 
+    DO m = 1, coef_pccomp%fmv_pc_bands
+
+      WRITE (file_lu,  '(i5,1x,a,i5)', iostat=ERR)coef_pccomp%fmv_pc_sets(m), '!Number of regression sets in band', m
+      THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
 ! loop on predictor sets
+      DO n = 1, coef_pccomp%fmv_pc_sets(m)
 
-    DO n = 1, coef_pccomp%fmv_pc_sets
+        WRITE (file_lu,  '(i5,1x,a,i5)', iostat=ERR)coef_pccomp%pcreg(m,n)%fmv_pc_npred, '!Number of predictors in set', n
+        THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
-      WRITE (file_lu,  '(i5,1x,a,i5)', iostat=ERR)coef_pccomp%pcreg(n)%fmv_pc_npred, '!Number of predictors in set', n
-      THROWM( ERR .NE. 0, 'io status while writing section '//section)
+        WRITE (file_lu, '(a,i3)', iostat = err) '!Channel indices for set', n
+        THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
-      WRITE (file_lu, '(a,i3)', iostat = err) '!Channel indices for set', n
-      THROWM( ERR .NE. 0, 'io status while writing section '//section)
+        WRITE (file_lu,  '(10i6)', iostat=ERR) &
+          & (coef_pccomp%pcreg(m,n)%predictindex(i), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+        THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
-      WRITE (file_lu,  '(10i6)', iostat=ERR)(coef_pccomp%pcreg(n)%predictindex(i), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
-      THROWM( ERR .NE. 0, 'io status while writing section '//section)
-
+      ENDDO
     ENDDO
 
     section = 'PRINCOMP_EIGENVECTORS'
     WRITE (file_lu, "(a)", iostat = err) Trim(section)
     THROW(err.ne.0)
 
-    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_mnum, '!Maximum number of eigenvectors'
-    THROWM( ERR .NE. 0, 'io status while writing section '//section)
-
-    WRITE (file_lu,  '(i5,1x,a)', iostat=ERR)coef_pccomp%fmv_pc_nchn, '!Number of channels for which eigenvectors are available'
-    THROWM( ERR .NE. 0, 'io status while writing section '//section)
-
 ! Take care of the user list of channels
 ! file_channels store the number of channels in the file
 ! coef % fmv_chn is the number of channels that the user requests
 
-    DO n = 1, coef_pccomp%fmv_pc_mnum
+    DO m = 1, coef_pccomp%fmv_pc_bands
 
-      WRITE (file_lu,  '(5e23.14)', iostat=ERR)(coef_pccomp%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
-      THROWM( ERR .NE. 0, 'io status while writing section '//section)
+      DO n = 1, coef_pccomp%fmv_pc_mnum
+
+        WRITE (file_lu,  '(5e23.14)', iostat=ERR) &
+          & (coef_pccomp%eigen(m)%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
+        THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+     ENDDO
 
     ENDDO
 
@@ -100,17 +134,20 @@ SUBROUTINE rttov_write_ascii_pccoef( &
     THROW(err.ne.0)
 
 
-    DO n = 1, coef_pccomp%fmv_pc_sets
+    DO m = 1, coef_pccomp%fmv_pc_bands
 
-      WRITE (file_lu, '(a,1x,i5)', iostat = err) '! Predictor set ', n
-      THROW(err.ne.0)
+      DO n = 1, coef_pccomp%fmv_pc_sets(m)
 
-      DO j = 1, coef_pccomp%fmv_pc_mnum
+        WRITE (file_lu, '(a,1x,i5)', iostat = err) '! Predictor set ', n
+        THROW(err.ne.0)
 
-        WRITE (file_lu, '(5e23.14)', iostat=ERR)     &
-          & (coef_pccomp%pcreg(n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
-        THROWM( ERR .NE. 0, 'io status while writing section '//section)
+        DO j = 1, coef_pccomp%fmv_pc_mnum
 
+          WRITE (file_lu, '(5e23.14)', iostat=ERR) &
+            & (coef_pccomp%pcreg(m,n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+          THROWM( ERR .NE. 0, 'io status while writing section '//section)
+
+        ENDDO
       ENDDO
 
     ENDDO
@@ -133,9 +170,9 @@ SUBROUTINE rttov_write_ascii_pccoef( &
 
     DO i = 1, coef_pccomp%fmv_pc_nche
 
-      WRITE (file_lu,  '(i5,5e17.9,/,5x,4e17.9)', iostat=ERR)&
-        & coef_pccomp%emiss_chn(i), coef_pccomp%emiss_c1(i), coef_pccomp%emiss_c2(i),                                 &
-        & coef_pccomp%emiss_c3(i), coef_pccomp%emiss_c4(i), coef_pccomp%emiss_c5(i), coef_pccomp%emiss_c6(i),         &
+      WRITE (file_lu,  '(i5,5e17.9,/,5x,4e17.9)', iostat=ERR) &
+        & coef_pccomp%emiss_chn(i), coef_pccomp%emiss_c1(i), coef_pccomp%emiss_c2(i),                         &
+        & coef_pccomp%emiss_c3(i), coef_pccomp%emiss_c4(i), coef_pccomp%emiss_c5(i), coef_pccomp%emiss_c6(i), &
         & coef_pccomp%emiss_c7(i), coef_pccomp%emiss_c8(i), coef_pccomp%emiss_c9(i)
       THROWM( ERR .NE. 0, 'io status while writing section '//section)
 
@@ -155,7 +192,7 @@ SUBROUTINE rttov_write_ascii_pccoef( &
 
       WRITE (file_lu,  '("! ",i5)', iostat=ERR) n
       THROWM( ERR .NE. 0, 'io status while writing section '//section)
-      
+
       DO i = 1, coef_pccomp%fmv_pc_nlev
 
         WRITE (file_lu,  '(2g26.16)', iostat=ERR)coef_pccomp%ref_pc_prfl_p(i), coef_pccomp%ref_pc_prfl_mr(i, n)
@@ -208,7 +245,7 @@ SUBROUTINE rttov_write_ascii_pccoef( &
 
     ENDDO
 
-   
+
     WRITE (file_lu,  '(a)', iostat = err) '! -------------------------------------------------------'
     THROW(err.ne.0)
     WRITE (file_lu,  '(a)', iostat = err) '!  PC_PROFILE_LIMITS Surface pressure'
@@ -256,7 +293,7 @@ SUBROUTINE rttov_write_ascii_pccoef( &
 
     DO n = 1, coef_pccomp%fmv_pc_nchn
 
-      WRITE (file_lu,  '(i8,4g26.16)', iostat=ERR)coef_pccomp%ff_ori_chn_in(n), coef_pccomp%ff_cwn_in(n),      &
+      WRITE (file_lu,  '(i8,4g26.16)', iostat=ERR)coef_pccomp%ff_ori_chn_in(n), coef_pccomp%ff_cwn_in(n), &
         & coef_pccomp%ff_bco_in(n), coef_pccomp%ff_bcs_in(n), coef_pccomp%noise_in(n)
 
       THROWM( ERR .NE. 0, 'io status while writing section '//section)
@@ -266,5 +303,7 @@ SUBROUTINE rttov_write_ascii_pccoef( &
     WRITE(file_lu, '(a)', iostat = err) 'END'
     THROW(err.ne.0)
 
+    IF (lverbose) INFO("end of write coefficient")
+
   CATCH
-END SUBROUTINE 
+END SUBROUTINE

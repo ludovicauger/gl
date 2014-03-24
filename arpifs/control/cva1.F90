@@ -43,7 +43,7 @@ SUBROUTINE CVA1
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS
 USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
@@ -84,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cfcsens2obs.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -251,4 +252,5 @@ CALL GSTATS(20,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CVA1

@@ -34,21 +34,23 @@ SUBROUTINE SCAN2M_HPOS(CDCONF,PFPBUF1)
 ! -------------
 !   original 18-Jul-2012 from SCAN2M
 !   R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
-!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGC    , ONLY : YRGSGEOM ,YROROG
-USE YOMCT0   , ONLY : NPROC    ,LELAM
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : NPROC
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM
+USE YOMOROG  , ONLY : YROROG
 USE YOMFPG   , ONLY : LFPOSBUF
 USE YOMFPDIM , ONLY : NFPBFIN
 USE YOMDFPB  , ONLY : HFPBUF
-
 USE EINT_MOD , ONLY : YRFP
-USE SURFACE_FIELDS_MIX  , ONLY : &
+USE SURFACE_FIELDS_MIX , ONLY : &
  & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
  & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2
 
@@ -82,6 +84,8 @@ LOGICAL :: LLCHECK_CLIM
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NGPTOT_CAP=>YRGEM%NGPTOT_CAP, NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -164,4 +168,5 @@ IF (ALLOCATED(ZPARFP1)) DEALLOCATE(ZPARFP1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SCAN2M_HPOS

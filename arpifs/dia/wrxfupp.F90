@@ -45,19 +45,19 @@ SUBROUTINE WRXFUPP
 !     --------------
 !      01-08-06 : R. El khatib modularization + debug
 !      R. El Khatib : 05-02-21 specific frequency array to reset instantaneous fluxes
-!   P.Marguinaud : 28-05-10 Use SUMPIOH to test wether current proc
-!                  will be doing IO
+!      P.Marguinaud : 28-05-10 Use SUMPIOH to test wether current proc will be doing IO
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULUSR2
-USE YOMCT0   , ONLY : CNMEXP, NPROC
+USE YOMCT0   , ONLY : CNMEXP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOPH   , ONLY : CNMCA, LINC
-USE YOMMP0   , ONLY : MYPROC, NSTROUT
+USE YOMMP0   , ONLY : MYPROC, NSTROUT, NPROC
 USE YOMXFU   , ONLY : NFDXFU, NRAZTS, NFRRAZ, JPFUXT, N1RAZ
 
 IMPLICIT NONE

@@ -40,6 +40,7 @@ SUBROUTINE PPOBSAP(KDLEN,KDBDY,KLEN,KDCOUNT,KPNLV,CDPAR,KCOUNT,KFLEVG,KPPM, &
 !      Y. Bouteloup : 05-12-25  Set ZXF5 to 0 for security.
 !      K. Yessad (July 2009): rewrite APACHE + global treatment of GFL.
 !      K. Yessad (Nov 2012): call GPHPRE.
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !****-------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -47,7 +48,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
 USE YOMCST   , ONLY : RG
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOM_YGFL , ONLY : YI, YL
@@ -195,7 +196,7 @@ DO JOBS=1,KLEN
     ZTS2(JOBS)=PTS5(JOBS)
     PALTI(JOBS)=POROG(JOBS)
   ELSE
-    ZTS2(JOBS)=PTS5(JOBS)+RDTDZ1*(PALTI(JOBS)-POROG(JOBS))/RG
+    ZTS2(JOBS)=PTS5(JOBS)+YRSTA%RDTDZ1*(PALTI(JOBS)-POROG(JOBS))/RG
   ENDIF
 ENDDO
 

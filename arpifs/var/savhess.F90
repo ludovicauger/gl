@@ -45,15 +45,15 @@ SUBROUTINE SAVHESS(KTBMIN,YD_PDIAG,YDYBAR,YDSBAR,KMUPD,&
 !     --------------
 !      Modified : 02-08-06 Y.Tremolet  Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMVAR   , ONLY : LN1CG1
 USE YOMLUN   , ONLY : NULOUT   , NULERR
 USE YOMIOMI  , ONLY : CFVATRA
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMMSC   , ONLY : NREALEN, NINTLEN
 USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS

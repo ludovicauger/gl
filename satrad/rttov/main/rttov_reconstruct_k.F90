@@ -1,5 +1,6 @@
 !    Reconstruc radiances from principal component scores
 SUBROUTINE rttov_reconstruct_k( &
+            & opts,        &
             & chanprof_in, &
             & chanprof_pc, &
             & pccomp,      &
@@ -30,6 +31,7 @@ SUBROUTINE rttov_reconstruct_k( &
 !     History:
 !     Version      Date        Comment
 !     1           02/12/2009   Orginal version: Marco Matricardi. ECMWF.
+!     ----        12/10/2013   Optimised version - DAR
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -39,7 +41,7 @@ SUBROUTINE rttov_reconstruct_k( &
 !                              Exchangeable Fortran 90 code".
 !
 !     Module used:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_pccomp, rttov_coef_pccomp
+  USE rttov_types, ONLY : rttov_chanprof, rttov_pccomp, rttov_coef_pccomp, rttov_options
   USE parkind1, ONLY : jprb
   USE PARKIND1, ONLY : JPRB
 !INTF_OFF
@@ -48,6 +50,7 @@ SUBROUTINE rttov_reconstruct_k( &
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
+  TYPE(rttov_options    ), INTENT(IN)    :: opts
   TYPE(rttov_chanprof)   , INTENT(IN)    :: chanprof_in(:)      ! Channel indices
   TYPE(rttov_chanprof)   , INTENT(IN)    :: chanprof_pc(:)
   REAL(KIND=jprb)        , INTENT(INOUT) :: pcscores_k (:, :, :)
@@ -56,10 +59,10 @@ SUBROUTINE rttov_reconstruct_k( &
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
 !INTF_END
   INTEGER(KIND=jpim) :: nprofiles
-  INTEGER(KIND=jpim) :: nchannels_rec
-  INTEGER(KIND=jpim) :: npcscores
-  INTEGER(KIND=jpim) :: i, j, prof, chan, chan_pc
-  REAL   (KIND=jprb) :: rad
+  INTEGER(KIND=jpim) :: nchannels_rec, nchannels_rec_p
+  INTEGER(KIND=jpim) :: npcscores, npcscores_p
+  INTEGER(KIND=jpim) :: i, prof, chan
+  REAL   (KIND=jprb) :: rad_k
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -69,15 +72,21 @@ SUBROUTINE rttov_reconstruct_k( &
   nchannels_rec = size(chanprof_in)
   npcscores     = size(chanprof_pc)
   nprofiles     = size(pcscores_k, 3)
+
+  nchannels_rec_p = nchannels_rec / nprofiles
+  npcscores_p = npcscores / nprofiles
+
+! DAR: RTTOV 11.2 - use transposed pcscores_k array to improve memory locality
   DO prof = 1, nprofiles
-    DO i = nchannels_rec / nprofiles, 1,  - 1
+    DO i = 1, nchannels_rec_p
       chan = chanprof_in(i)%chan
-      rad  = pccomp_k%clear_pccomp(i + (prof - 1) * nchannels_rec / nprofiles) * coef_pccomp%noise_in(chan)
-      DO j = npcscores / nprofiles, 1,  - 1
-        chan_pc                = chanprof_pc(j)%chan
-        pcscores_k(i, j, prof) = pcscores_k(i, j, prof) + rad * coef_pccomp%eigenvectors(chan, chan_pc)
-      ENDDO
+      rad_k = pccomp_k%total_pccomp((prof - 1) * nchannels_rec_p + i) * &
+              coef_pccomp%noise_in(chan)
+      pcscores_k(1:npcscores_p, i, prof) = rad_k * &
+        coef_pccomp%eigen(opts%rt_ir%pc%ipcbnd)% &
+        eigenvectors_t(1:npcscores_p, chan)
     ENDDO
   ENDDO
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_RECONSTRUCT_K', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_reconstruct_k

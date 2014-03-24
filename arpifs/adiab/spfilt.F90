@@ -13,19 +13,22 @@ SUBROUTINE SPFILT(YDLAP,KSTA,KEND,PSPVOR,PSPDIV)
 !     -------
 !     Nils Wedi (2011)
 !
+!     Modifications
+!     -------------
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TYPE_LAP
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMLAP   , ONLY : TLAP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 
 IMPLICIT NONE
 
 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
@@ -36,6 +39,8 @@ REAL(KIND=JPRB) :: ZFAC, ZN
 INTEGER(KIND=JPIM) :: JLEV, JSP, IN, IGG, ISHIFT
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPFILT',0,ZHOOK_HANDLE)
 
 ! dealiasing adjustments
@@ -64,4 +69,5 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SPFILT',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SPFILT

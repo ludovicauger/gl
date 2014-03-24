@@ -248,17 +248,18 @@ SUBROUTINE APLPARSAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      O.Riviere Feb 11: add QL/QI in TL/AD
 !      F. Kocaman 2011-10-04 : CY38 cleaning
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQK
+USE YOMPHY0  , ONLY : TEQK
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCST   , ONLY : RG       ,RV       ,RD
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,WCRIN
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT
-USE YOMSTA   , ONLY : STTEM
+USE YOMSTA   , ONLY : YRSTA
 USE YOMSIMPHL, ONLY : LCVRASP, LCVRASBM, LGWDSP   ,LRAYSP   ,&
 &LPROCLDTL,LSTRASP,LSTRASPN  ,LVDIFSP, LRRMESSP
 
@@ -621,7 +622,7 @@ IF ( LRRMESSP ) THEN
    & PCP,PDELP,PT,PU,PV,&
    & PFRMH5,PSTRMU5,PSTRMV5,&
    & PFRMH,PSTRMU,PSTRMV,&
-   & RMESOT,RMESOU,STTEM)  
+   & RMESOT,RMESOU,YRSTA%STTEM)  
 ENDIF
 
 !*

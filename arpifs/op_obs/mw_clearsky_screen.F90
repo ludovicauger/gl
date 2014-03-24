@@ -21,6 +21,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !**   MODIFICATIONS
 !     -------------
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
+!     H. Lawrence   12-Feb-2014 ATMS over land
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,7 +131,8 @@ SELECT CASE (KSENSOR)
     ! Rejections if FG departure in window channel is too large
     ! Channel 3 is used for this over sea, channel 4 over land/sea-ice
 
-    IF(PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH)THEN
+    IF(      PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH &
+     & .OR. (PLS5 < RLSTH_EMIS .AND. PTS5 < RTSTH_ICE))THEN
       ! Over land/seaice
       IF(ABS(PLAT) > 30.0_JPRB)THEN
         IF(ABS(ZFGDEP(4)) > 0.7_JPRB)THEN
@@ -205,7 +207,8 @@ SELECT CASE (KSENSOR)
 
     ! Rejections if FG departure in window channel is too large
 
-    IF(PLS5 < RLSTH_EMIS .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
+    IF(      (PLS5 < RLSTH_EMIS .OR. PCI5 >= PLS5) &
+     & .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
       ! Use channel 1 for QC over sea-ice
       IF(ABS(ZFGDEP(1)) > 5.0_JPRB)THEN
         JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
@@ -236,6 +239,9 @@ SELECT CASE (KSENSOR)
         ZFGDEP(ICHAN)  = RMDI  ! of data QC-ed with these channels
       ENDIF
     ENDDO
+
+    ! Note!! From now on ZOBS or ZFGDEP can be missing values due to 
+    ! intrusion flagging.
 
     ! Calculate scatter indeces
 
@@ -291,24 +297,57 @@ SELECT CASE (KSENSOR)
 
     ! Quality control: cloud/rain
 
-    ! Rejections if FG departure in window channel is too large
-    ! Currently over all surfaces, even though for land & seaice
-    ! this will be pretty poor, as the emissivity estimation has
-    ! not been done yet.
-
-    IF(ZFGDEP(3) /= RMDI)THEN
-      IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-        JREJECT(1:5)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(16:17) = ND1EVENT%CONTAM_CLD_FLAG
+    ! Rejections if FG departure in window channel is too large.
+    IF(      PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH &
+     & .OR. (PLS5 < RLSTH_EMIS .AND. PTS5 < RTSTH_ICE))THEN
+      ! Over land or seaice
+      ! Temperature-sounding channels
+      IF(ZFGDEP(5) /= RMDI)THEN
+        IF(ABS(ZFGDEP(5)) > 0.7_JPRB)THEN
+          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
       ENDIF
-      IF(ABS(ZFGDEP(3)) > 5.0_JPRB)THEN
-        JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(18:22) = ND1EVENT%CONTAM_CLD_FLAG
+      ! Humidity-sounding channels
+      IF(      (PLS5 < RLSTH_EMIS .OR. PCI5 >= PLS5) &
+       & .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
+        ! Use channel 16 for QC over sea-ice
+        IF(ZFGDEP(16) /= RMDI)THEN
+          IF(ABS(ZFGDEP(16)) > 5.0_JPRB)THEN
+            JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ELSE
+          JREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
+        ENDIF
+      ELSE
+        ! Otherwise channel 17
+        IF(ZFGDEP(17) /= RMDI)THEN
+          IF(ABS(ZFGDEP(17)) > 5.0_JPRB)THEN
+            JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ELSE
+          JREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
+        ENDIF
       ENDIF
     ELSE
-      JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
-      JREJECT(16:22) = ND1EVENT%BAD_PRACTICE     
+      ! Over sea/water
+      IF(ZFGDEP(3) /= RMDI)THEN
+        IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
+          JREJECT(1:5)   = ND1EVENT%CONTAM_CLD_FLAG
+          JREJECT(16:17) = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+        IF(ABS(ZFGDEP(3)) > 5.0_JPRB)THEN
+          JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
+          JREJECT(18:22) = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
+        JREJECT(16:22) = ND1EVENT%BAD_PRACTICE     
+      ENDIF
     ENDIF
+
+
 
     ! Reject if LWP is too large (over open sea)
 
@@ -353,6 +392,25 @@ SELECT CASE (KSENSOR)
         JREJECT(6:8)   = ND1EVENT%BAD_PRACTICE
         JREJECT(16:22) = ND1EVENT%BAD_PRACTICE
       ENDIF 
+    ENDIF
+
+    ! Reject if scatter index is too large (over snow-free land)    
+
+    IF(PLS5 > 0.01_JPRB)THEN
+      ! The following lines are adapted from the old AMSU-A surface 
+      ! classifications, and are intended to identify snow-free surfaces
+      IF(ZOBS(1) /= RMDI .AND. ZOBS(2) /= RMDI .AND. ZOBS(3) /= RMDI &
+       &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) /= RMDI)THEN
+        IF(       ( ZOBS(1) - ZOBS(2) <= 1.0_JPRB .OR. ZOBS(16) >= 230.0_JPRB) &
+         &  .AND. ( ZOBS(1) >= 258.0_JPRB) &
+         &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 3.0_JPRB)THEN
+          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
+          JREJECT(16)  = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        JREJECT(1:7) = ND1EVENT%BAD_PRACTICE
+        JREJECT(16)  = ND1EVENT%BAD_PRACTICE
+      ENDIF
     ENDIF
 
   ! MWTS

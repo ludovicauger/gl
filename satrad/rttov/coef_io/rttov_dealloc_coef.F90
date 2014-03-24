@@ -34,6 +34,7 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 !  1.6       23/94/2008  Add some initialisation of scalars (P. Brunel)
 !  1.7       06/03/2009  Deafault now coef % IncTop = .true. (P.Rayer)
 !  1.8       02/12/2009  Add principal components (M. Matricardi, ECMWF)
+!  1.9       10/01/2013  Add PMC shifts (P Rayer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -60,6 +61,7 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
   TYPE(rttov_coef         ), INTENT(INOUT) :: coef         ! coefficients
 !INTF_END
 #include "rttov_nullify_coef.intfb.h"
+#include "rttov_errorreport.intfb.h"
 ! Local Arrays and Scalars:
 !- End of header --------------------------------------------------------
 
@@ -177,19 +179,31 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
   THROW( ERR .NE. 0 )
 
 
-  IF (Associated(coef%mixedgas)) DEALLOCATE (coef%mixedgas, STAT = ERR)
+  IF (Associated(coef%thermal%mixedgas)) DEALLOCATE (coef%thermal%mixedgas, STAT = ERR)
 
   THROW( ERR .NE. 0 )
 
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%mixedgas)) DEALLOCATE (coef%solar%mixedgas, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
+  
   IF (Associated(coef%mixedgasint)) DEALLOCATE (coef%mixedgasint, STAT = ERR)
 
   THROW( ERR .NE. 0 )
 
 
 
-  IF (Associated(coef%watervapour)) DEALLOCATE (coef%watervapour, STAT = ERR)
+  IF (Associated(coef%thermal%watervapour)) DEALLOCATE (coef%thermal%watervapour, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%watervapour)) DEALLOCATE (coef%solar%watervapour, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%watervapourint)) DEALLOCATE (coef%watervapourint, STAT = ERR)
 
@@ -197,9 +211,15 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 
 
 
-  IF (Associated(coef%ozone)) DEALLOCATE (coef%ozone, STAT = ERR)
+  IF (Associated(coef%thermal%ozone)) DEALLOCATE (coef%thermal%ozone, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%ozone)) DEALLOCATE (coef%solar%ozone, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%ozoneint)) DEALLOCATE (coef%ozoneint, STAT = ERR)
 
@@ -207,9 +227,15 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 
 
 
-  IF (Associated(coef%wvcont)) DEALLOCATE (coef%wvcont, STAT = ERR)
+  IF (Associated(coef%thermal%wvcont)) DEALLOCATE (coef%thermal%wvcont, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%wvcont)) DEALLOCATE (coef%solar%wvcont, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%wvcontint)) DEALLOCATE (coef%wvcontint, STAT = ERR)
 
@@ -217,18 +243,30 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 
 
 
-  IF (Associated(coef%co2)) DEALLOCATE (coef%co2, STAT = ERR)
+  IF (Associated(coef%thermal%co2)) DEALLOCATE (coef%thermal%co2, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%co2)) DEALLOCATE (coef%solar%co2, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%co2int)) DEALLOCATE (coef%co2int, STAT = ERR)
 
   THROW( ERR .NE. 0 )
 
 
-  IF (Associated(coef%n2o)) DEALLOCATE (coef%n2o, STAT = ERR)
+  IF (Associated(coef%thermal%n2o)) DEALLOCATE (coef%thermal%n2o, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%n2o)) DEALLOCATE (coef%solar%n2o, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%n2oint)) DEALLOCATE (coef%n2oint, STAT = ERR)
 
@@ -236,9 +274,15 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 
 
 
-  IF (Associated(coef%co)) DEALLOCATE (coef%co, STAT = ERR)
+  IF (Associated(coef%thermal%co)) DEALLOCATE (coef%thermal%co, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%co)) DEALLOCATE (coef%solar%co, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%coint)) DEALLOCATE (coef%coint, STAT = ERR)
 
@@ -246,13 +290,68 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
 
 
 
-  IF (Associated(coef%ch4)) DEALLOCATE (coef%ch4, STAT = ERR)
+  IF (Associated(coef%thermal%ch4)) DEALLOCATE (coef%thermal%ch4, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar%ch4)) DEALLOCATE (coef%solar%ch4, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
 
   IF (Associated(coef%ch4int)) DEALLOCATE (coef%ch4int, STAT = ERR)
 
   THROW( ERR .NE. 0 )
+
+  IF (Associated(coef%thermal)) DEALLOCATE(coef%thermal, STAT = ERR)
+  
+  THROW( ERR .NE. 0 )
+  
+  IF (coef%solarcoef) THEN
+    IF (Associated(coef%solar)) DEALLOCATE (coef%solar, STAT = ERR)
+  
+    THROW( ERR .NE. 0 )  
+  ENDIF
+
+! NLTE coefficients
+  IF (coef%nltecoef) THEN
+    IF (Associated(coef%nlte_coef%coef)) DEALLOCATE(coef%nlte_coef%coef, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%nlte_coef%sol_zen_angle)) DEALLOCATE(coef%nlte_coef%sol_zen_angle, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%nlte_coef%sat_zen_angle)) DEALLOCATE(coef%nlte_coef%sat_zen_angle, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%nlte_coef%cos_sol)) DEALLOCATE(coef%nlte_coef%cos_sol, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%nlte_coef%sec_sat)) DEALLOCATE(coef%nlte_coef%sec_sat, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%nlte_coef)) DEALLOCATE(coef%nlte_coef, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+  ENDIF
+
+! PMC shift coefs
+  IF (coef%pmc_shift) THEN
+    IF (Associated(coef%pmc_ppmc)) DEALLOCATE(coef%pmc_ppmc, STAT = ERR)
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%pmc_coef)) DEALLOCATE(coef%pmc_coef, STAT = ERR)
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef%pmc_pnominal)) DEALLOCATE(coef%pmc_pnominal, STAT = ERR)
+    THROW( ERR .NE. 0 )
+  ENDIF
 
 ! planck variables
   IF (Associated(coef%planck1)) DEALLOCATE (coef%planck1, STAT = ERR)
@@ -333,6 +432,14 @@ SUBROUTINE rttov_dealloc_coef (ERR, coef)
   THROW( ERR .NE. 0 )
 
   IF (Associated(coef%tt_a1)) DEALLOCATE (coef%tt_a1, STAT = ERR)
+
+  THROW( ERR .NE. 0 )
+
+  IF (Associated(coef%pw_chn)) DEALLOCATE (coef%pw_chn, STAT = ERR)
+
+  THROW( ERR .NE. 0 )
+
+  IF (Associated(coef%pw_val_chn)) DEALLOCATE (coef%pw_val_chn, STAT = ERR)
 
   THROW( ERR .NE. 0 )
 

@@ -217,9 +217,11 @@ enddo loopstat3
 ! Release space allocated for stax
 loopstat4:do js=1,insdef
   if (sta(js)%kind==7) cycle loopstat4
-  sta(js)%satellite=sta(js)%instrum(1)
-  sta(js)%sensor=sta(js)%instrum(1)
-  call defsensor(js,sta(js)%satellite,sta(js)%sensor,sta(js)%typ(1))
+  if (sta(js)%instrum(1) /= -1 ) then
+    sta(js)%satellite=sta(js)%instrum(1)
+    sta(js)%sensor=sta(js)%instrum(1)
+    call defsensor(js,sta(js)%satellite,sta(js)%sensor,sta(js)%typ(1))
+  endif
   if (sta(js)%iswild .and. sta(js)%nbins .gt. 1) sta(js)%satellite=999
   if (associated (stax(js)%typ)) nullify(stax(js)%typ)
   if (associated (stax(js)%itm)) nullify(stax(js)%itm)

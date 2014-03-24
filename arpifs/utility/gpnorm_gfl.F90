@@ -24,22 +24,22 @@ SUBROUTINE GPNORM_GFL(LDPRINT_TL)
 
 !     AUTHOR.
 !     -------
-
-!        G. Mozdzynski *ECMWF*  (based on gpnorm3 + gpnorm1)
+!       G. Mozdzynski *ECMWF*  (based on gpnorm3 + gpnorm1)
+!       Original : 02 Oct 2008
 
 !     MODIFICATIONS.
 !     --------------
-!       Original : 02 Oct 2008
 !     A.Bogatchev: 12 Jun 2009 , call to egpnorm_trans
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : NSPPR, NPROC, LELAM
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCT0   , ONLY : NSPPR, LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL, YGFLC
@@ -65,6 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',0,ZHOOK_HANDLE)
 
 LLNOT_TL_AD=.NOT.PRESENT(LDPRINT_TL)
@@ -189,4 +192,5 @@ ENDIF
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPNORM_GFL

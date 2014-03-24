@@ -47,20 +47,19 @@ SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !     Author.
 !     -------
 !        David Dent *ECMWF*
+!        Original : 98-08-19
 
 !     Modifications.
 !     --------------
-!        Original : 98-08-19
 !        Y.Tremolet: 02-03-13 use groups
 !        R. El Khatib : 03-01-23 Case LMPOFF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRGPNS, NPRGPEW, NPRTRW, NPRTRV, LMPOFF
-USE YOMMP0   , ONLY : LEQ_REGIONS
-USE YOMMP    , ONLY : N_REGIONS_NS, N_REGIONS
+USE YOMMP0   , ONLY : NPRGPNS, NPRGPEW, NPRTRW, NPRTRV, LMPOFF, LEQ_REGIONS, N_REGIONS_NS, N_REGIONS
 USE YOMLUN   , ONLY : NULERR
 USE MPL_MODULE
 

@@ -18,7 +18,8 @@ INTEGER(KIND=JPIM), intent(out) :: kret    ! return code
 
 INTEGER(KIND=JPIM)              :: io_method, jt, j, jj, ntables, iret, maxbytes
 INTEGER(KIND=JPIM)              :: nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
-INTEGER(KIND=JPIM)              :: itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev, idx
+INTEGER(KIND=JPIM)              :: itag, pe, destPE, io, isendreq, max_iope, iprev, idx
+INTEGER(KIND=JPIM), allocatable :: itags(:,:)
 INTEGER(KIND=JPIM)              :: iexpect_len
 INTEGER(KIND=JPIM), allocatable :: iope_map(:,:)
 character(len=maxvarlen), allocatable :: cltable(:)
@@ -48,7 +49,7 @@ INTEGER(KIND=JPIM)              :: jmin, jmax, it, is_compressed
 INTEGER(KIND=JPIM), allocatable :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), parameter   :: NHDR = 6
 INTEGER(KIND=JPIM)              :: ihdr(NHDR), idum(1), this_io_grpsize, itables, cur_io_grpsize
-INTEGER(KIND=JPIM)              :: nactive_tables, jtact, iope, iscale, icnt_not_active
+INTEGER(KIND=JPIM)              :: nactive_tables, jtact, iope, icnt_not_active
 INTEGER(KIND=JPIM)              :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta, i_write
 INTEGER(KIND=JPIM), pointer     :: incore(:)
 !J---Start---
@@ -72,6 +73,7 @@ INTEGER(KIND=JPIM)              :: imp_type
 LOGICAL                         :: L2,L3,L4
 INTEGER(KIND=JPIM)              :: nfileno
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_LOADDATA',0,ZHOOK_HANDLE)
@@ -271,13 +273,6 @@ allocate(iope_map(npools+1,nactive_tables))
 
 allocate(data_bytes(nactive_tables))
 
-!-- Scaling factor for itag_offset used in send/recv's
-!   itag_offset = table_iterator x iscale
-!   for example, if npools = 128, then iscale will be 1000
-!                   npools =  64, then iscale will be  100
-!   table_iterator is jtact
-iscale = log10(dble(max(1,npools))) + 1
-iscale = 10**iscale
 
 !-- Get current status of incore items
 istat(:,:,:) = 0
@@ -402,6 +397,31 @@ if ( (LLiotrace .or. LLiomsgpasstrace) .and. ODBMP_myproc == 1) then
   enddo
 endif
 
+!-- Predefine message tags for all used table,pools combinations 
+!   (global not local - as need to know tags of incoming messages from other tasks)
+! Loop through all table/pool combinations and determine if a message will need to be sent,
+!   if so, then define a tag for the send/recv to use. 
+allocate(itags(npools+1,ntables))
+itags(:,:) = -1
+itag = 0
+TABLE_LOOP: do jt=1,ntables
+  if (.not.LL_include_tbl(jt)) cycle TABLE_LOOP
+  jj = 1
+  do while (jj <= npools)
+    if (LL_poolmask(jj)) then
+      j = jj
+      if (ioaid(j,jt,IOAID_LENGTH) > 0) then
+           itags(jj,jt) = itag
+	   itag = itag + 1
+      endif
+    endif
+    jj = jj + 1
+  enddo ! jj <=npools 
+enddo TABLE_LOOP
+if (ODBMP_myproc == 1) write(0,*) 'Created itags array with MAX: ',MAXVAL(itags(:,:)), ' and MIN: ',MINVAL(itags(:,:))
+
+
+
 !-- A procedure for loading data from disk (horizontal concatenation; io_method=4)
 jtact = 0
 LOAD_TABLE: do jt=1,ntables
@@ -433,7 +453,6 @@ LOAD_TABLE: do jt=1,ntables
   io = -1
   iprev = -1
   CALL codb_strblank(filename)
-  itag_offset = jtact * iscale
 
   LL_filemask(:) = .FALSE. ! .TRUE. only if file is to be processed at all
   LL_lastpool(:) = .FALSE. ! .TRUE. only if pool is beyond the last to be processed in its file
@@ -474,7 +493,6 @@ LOAD_TABLE: do jt=1,ntables
   jj = 1
   LOAD_LOOP: do while (jj <= npools)
    if (LL_filemask(jj) .AND. .not.LL_lastpool(jj)) then
-    itag = itag_offset + jj
     nw = 0
 
     if (iope_map(jj,jtact) == ODBMP_myproc) then
@@ -490,7 +508,6 @@ LOAD_TABLE: do jt=1,ntables
 
       iprev = -1
       IO_LOOP: DO
-        itag = itag_offset + j
 
         if (ioaid(j,jt,IOAID_LENGTH) > 0) then
           ihdr(:) = 0
@@ -580,10 +597,16 @@ LOAD_TABLE: do jt=1,ntables
               endif
               jncore(msgoff+1:msgoff+nw)=incore(1:nw)
               msgsnd=msgsnd+1
+
+   	      itag = itags(j,jt)
+
+              if (itag == -1) CALL ODB_abort('MSGPASS_LOADDATA', 'itag not set correctly for mpl_send ',iret)
+
               CALL mpl_send(jncore(msgoff+1:msgoff+nw), KDEST=destPE, KTAG=itag, &
                   & KMP_TYPE=imp_type, KREQUEST=JSENDREQ(msgsnd), &
                   & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
               msgoff=msgoff+nw
+
 !J---End----
               if (LLiomsgpasstrace) &
                 & write(0,'(i5,a,i5,a,2i12)') &
@@ -620,16 +643,20 @@ LOAD_TABLE: do jt=1,ntables
       pe = iope_map(j,jtact)
       nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
 
+      itag = itags(j,jt)
+
       if (LL_poolmask(j) .AND. nw > 0) then
         CALL allocate_incore(incore, nw + 1, iret)
         if (LLiomsgpasstrace) &
           & write(0,'(i5,a,i5,a,2i12)') &
           & ODBMP_myproc,':LOAD: Receiving from ',pe,', tag,nw=',itag,nw
         if (pe == -1) then ! "ANY"-source : at present KSOURCE-parameter must be left out
+          if (itag == -1) CALL ODB_abort('MSGPASS_LOADDATA', 'itag not set correctly for mpl_recv ',iret)
           CALL mpl_recv(incore(1:nw), KTAG=itag, KOUNT=iret, &
            & KFROM=pe,   &! Upon return the "pe" contains the actual "from-PE"
            & CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl)) 
         else
+          if (itag == -1) CALL ODB_abort('MSGPASS_LOADDATA', 'itag not set correctly for mpl_recv ',iret)
           CALL mpl_recv(incore(1:nw), KSOURCE=pe, KTAG=itag, KOUNT=iret, &
            & CDSTRING='LOAD: Recv data from I/O-PE; table=@'//trim(CLtbl)) 
         endif
@@ -639,7 +666,7 @@ LOAD_TABLE: do jt=1,ntables
 
         if (iret /= nw) then
           CALL io_error('***MSGPASS_LOADDATA(io_error): Unable to receive correct amount of data from I/O-PE', &
-           & iret, nw, j, filename) 
+           & iret, nw, j, filename)
         endif
 
         nbytes = incore(3)
@@ -713,6 +740,7 @@ if (allocated(LL_poolmask))        deallocate(LL_poolmask)
 if (allocated(LL_filemask))        deallocate(LL_filemask)
 if (allocated(LL_lastpool))        deallocate(LL_lastpool)
 if (allocated(global_pool_offset)) deallocate(global_pool_offset)
+if (allocated(itags))              deallocate(itags)
 
 nullify(ioaid)
 if (ODBMP_myproc == 1) write(0,*)'=== MSGPASS_LOADDATA : End'

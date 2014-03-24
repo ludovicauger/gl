@@ -68,6 +68,7 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -79,9 +80,9 @@ USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
  & TFP_SMC  ,TFP_ASMC
 USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NFPOS    ,LFPART2  ,NPRTRV
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMMP0   , ONLY : MYSETV
+USE YOMCT0   , ONLY : NFPOS    ,LFPART2
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
 USE YOMFPF   , ONLY : LFPBED   ,LFPFIL
 USE YOMFPG   , ONLY : LHPOS
 
@@ -123,6 +124,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    PRESET REQUEST
 !              --------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
 
 CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
@@ -503,4 +505,5 @@ MYSFSET=MYSETV
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVPOS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVPOS

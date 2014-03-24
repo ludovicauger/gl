@@ -1,5 +1,6 @@
 !
 Subroutine rttov_boundaryconditions (&
+     & nmaxdim,       &! in
      & nlevels,       &! in
      & nchannels,     &! in
      & nprofiles,     &! in
@@ -72,6 +73,7 @@ Subroutine rttov_boundaryconditions (&
   Implicit none
 
 !* Subroutine arguments:
+  Integer (Kind=jpim), Intent (in) :: nmaxdim               ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of radiances
@@ -90,29 +92,32 @@ Subroutine rttov_boundaryconditions (&
   Real (Kind=jprb), Intent (out), dimension (nchannels,nlevels) :: dp, dm
 
 !INTF_END
+  Integer (Kind=jpim) :: kl, ku, iband, uband, ldab
+#ifdef _RTTOV_ECMWF
+  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=uband+15)
+#else
+  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=uband)
+#endif
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p, lh_m, bh
 
-  Real    (Kind=jprb),  allocatable :: b(:)
+  Real    (Kind=jprb)   :: b(      nmaxdim)
 #ifdef _RTTOV_ECMWF 
-  Real    (Kind=jprb),  allocatable :: dx(:)
+  Real    (Kind=jprb)   :: dx(     nmaxdim)
+  Real    (Kind=jprb)   :: ab(ldab,nmaxdim)
 #else
-  Double Precision,     allocatable :: dx(:)
+  Double Precision      :: dx(     nmaxdim)
+  Double Precision      :: ab(ldab,nmaxdim)
 #endif
+  Integer   (Kind=jpim) :: ipiv (nmaxdim)
 
   Real    (Kind=jprb) :: ztmp
-  Integer (Kind=jpim) :: ilayer, jlayer, klayer, ilin, icol, iband, uband
-  Integer (Kind=jpim) :: ndim, nmaxdim, iprof, ichan, mcly
+  Integer (Kind=jpim) :: ilayer, jlayer, klayer, ilin, icol
+  Integer (Kind=jpim) :: ndim, iprof, ichan, mcly
   
 !* Lapack/ESSL
-#ifdef _RTTOV_ECMWF 
-  Real      (Kind=jprb), allocatable :: ab (:,:)
-#else
-  Double Precision,      allocatable :: ab (:,:)
-#endif
-  Integer   (Kind=jpim), allocatable :: ipiv (:)
-  Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs
+  Integer   (Kind=jpim)              :: info, nrhs
   Character (len=1)                  :: trans
     
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -122,23 +127,23 @@ Subroutine rttov_boundaryconditions (&
   if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',0_jpim,zhook_handle)  
 
   !* Indices for band matrix representation for lapack/essl
-  kl = 2
-  ku = 2
-  iband = kl + ku 
-  uband = 2 * kl + ku + 1
-#ifdef _RTTOV_ECMWF 
-  ldab = uband + 15    
-#else
-  ldab = uband 
-#endif          
+! kl = 2
+! ku = 2
+! iband = kl + ku 
+! uband = 2 * kl + ku + 1
+! #ifdef _RTTOV_ECMWF 
+!  ldab = uband + 15    
+! #else
+!   ldab = uband 
+! #endif          
   trans = 'N'
   nrhs  = 1
   info  = 0
 
-  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+! nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
 
-  allocate ( b(nmaxdim), dx(nmaxdim))
-  allocate ( ab(ldab, nmaxdim), ipiv(nmaxdim) )
+! allocate ( b(nmaxdim), dx(nmaxdim))
+! allocate ( ab(ldab, nmaxdim), ipiv(nmaxdim) )
      
   !* Reset      
   dp (:,:) = 0.0_JPRB
@@ -240,7 +245,7 @@ Subroutine rttov_boundaryconditions (&
     endif
   end do
 
-  deallocate (b,dx,ab,ipiv)
+! deallocate (b,dx,ab,ipiv)
        
   if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS',1_jpim,zhook_handle)
 

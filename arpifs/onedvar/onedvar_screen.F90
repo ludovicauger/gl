@@ -70,7 +70,7 @@ use yomhook      , only: lhook, dr_hook
 use yomancs      , only: rmdi 
 
 !* IFS
-use yomdimv      , only: nflevg  
+use yomdimv      , only: YRDIMV
 use yomvert      , only: yrvab
 use yomcst       , only: rg, rpi
       
@@ -84,11 +84,11 @@ implicit none
 !* IN/OUTPUT
 integer (kind=jpim), intent (in) :: knumb, k1d_x, k1d_y, k1d_z
 
-real (kind=jprb), intent (inout), dimension (nflevg) :: &
+real (kind=jprb), intent (inout), dimension (YRDIMV%nflevg) :: &
   & pt, &
   & pq      
 
-real (kind=jprb), intent (in) , dimension (nflevg) :: &
+real (kind=jprb), intent (in) , dimension (YRDIMV%nflevg) :: &
   & pten_t, &
   & pten_q, &
   & prain, &
@@ -117,7 +117,7 @@ real (kind=jprb), intent (in) :: &
 
 real (kind=jprb), intent (in), dimension (k1d_y) :: ptb_obs
 
-real (kind=jprb), intent (out), dimension (nflevg) :: &
+real (kind=jprb), intent (out), dimension (YRDIMV%nflevg) :: &
   & p_fg, &
   & prr_fg, &  
   & prs_fg, &  
@@ -125,7 +125,7 @@ real (kind=jprb), intent (out), dimension (nflevg) :: &
   & pri_fg, &  
   & prc_fg    
   
-real (kind=jprb), intent (out), dimension (nflevg+1) ::   ph_fg  
+real (kind=jprb), intent (out), dimension (YRDIMV%nflevg+1) ::   ph_fg  
       
 real (kind=jprb), intent (out) :: &
   & ptcwv_fg, &
@@ -160,6 +160,7 @@ logical, external :: onedvar_passive_ok
 #include "onedvar_get_bias.intfb.h"
 #include "onedvar_obsop.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_SCREEN',0,zhook_handle)
 
 !* Initialize output
@@ -295,4 +296,5 @@ if (onedvar_passive_ok(kid_dv)) then
 endif
 
 if (lhook) call dr_hook ('ONEDVAR_SCREEN',1,zhook_handle)
+END ASSOCIATE
 end subroutine onedvar_screen

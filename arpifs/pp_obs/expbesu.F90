@@ -58,13 +58,13 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher     28-02-2011 NFLEVG --> KFLEV
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD
-USE YOMSTA   , ONLY : RDTDZ1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
+USE YOMSTA   , ONLY : YRSTA
 
 IMPLICIT NONE
 
@@ -99,7 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EXPBESU',0,ZHOOK_HANDLE)
 ZTX=290.5_JPRB
 ZTY=255.0_JPRB
-ZDTDZSG=-RDTDZ1/RG
+ZDTDZSG=-YRSTA%RDTDZ1/RG
 DO JL=KSTART,KPROF
   IF(PT    (JL) < ZTY) THEN
     ZT    (JL)=0.5_JPRB*(ZTY+PT    (JL))

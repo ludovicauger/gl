@@ -177,8 +177,7 @@ LLT=  CDPAR == 'T'   .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
  &                   .OR. CDPAR == 'RTL'
 LLQ=  CDPAR == 'Q'   .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
  &                   .OR. CDPAR == 'RTL'
-LLO3= CDPAR == 'O3'  .OR. CDPAR == 'BG1' .OR. CDPAR == 'TV1' &
- &                   .OR. CDPAR == 'RTL'
+LLO3= CDPAR == 'BG1' .OR. CDPAR == 'TV1' .OR. CDPAR == 'RTL'
 LLTO3=CDPAR == 'TO3' .OR. CDPAR == 'BG1'
 LLGHG=CDPAR == 'BG1' .OR. CDPAR == 'TV1'
 LLAER=CDPAR == 'BG1' .OR. CDPAR == 'TV1'

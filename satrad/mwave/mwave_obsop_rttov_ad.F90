@@ -1,5 +1,6 @@
     SUBROUTINE mwave_obsop_rttov_ad (kflevg, kproma, kchannels,        & ! in: levels, profiles, max/ #channels        
                                   &  luse_channel, &                     ! in: which channels to do computations for 
+                                  &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
                                   &  ksat,                             & ! in: satellite index
                                   &  phys_p_fw   , &                     ! in: pressure
                                   &  phys_ph_fw  , &                     ! in: pressure half levels
@@ -69,12 +70,13 @@
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
 !     13-Dec-2012   Alan Geer   Snow and rain in terms of mass mixing ratio [kg/kg]
+!     24-Jan-2013   Cristina Lupu RTTOV-11
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
 
 !* KIND     
-    use parkind1   , only: jpim, jprb
+    use parkind1   , only: jpim, jprb, jplm
     use yomhook    , only: lhook,   dr_hook
     use yomancs    , only: RMDI
 
@@ -89,6 +91,8 @@
                          & q_mixratio_to_ppmv  , watertype_ocean_water
 
     use rttov_types, only: rttov_coefs         , &
+                         & rttov_options_scatt , &
+                         & rttov_emissivity    , &
                          & rttov_scatt_coef    , &
                          & profile_type        , &
                          & profile_cloud_type  , &
@@ -128,8 +132,11 @@
     real    (kind=jprb), intent   (inout), dimension (kproma,kchannels) :: prad_ee_fw
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw
     real    (kind=jprb), intent (inout), dimension (kproma,kchannels) :: prad_tb_ad 
-   
+
+    logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
+  
 !* RTTOV/RTTOVSCATT   
+    type (rttov_options_scatt)       :: opts_scatt   
     type (profile_type)       :: profiles_fw     (kproma)
     type (profile_cloud_type) :: cld_profiles_fw (kproma)
     type (radiance_type)      :: radiance_fw
@@ -168,7 +175,7 @@
    
     integer (kind=jpim) :: nchannels
    
-    real    (kind=jprb), allocatable :: emissivity_fw(:), emissivity_ad(:) 
+    type    (rttov_emissivity), allocatable :: emissivity_fw(:), emissivity_ad(:) 
     integer (kind=jpim), allocatable :: frequencies(:)
     logical            , allocatable :: calcemiss(:)
 
@@ -327,21 +334,21 @@
     call rttov_scatt_setupindex (kproma, kchannels, coef_pointer % coef, &
       & nchannels, chanprof, frequencies, luse_channel)       
 
-    emissivity_fw (1:nchannels) = 0.0_jprb
-    emissivity_ad (1:nchannels) = 0.0_JPRB      
+    emissivity_ad (1:nchannels) % emis_in = 0.0_JPRB
+    emissivity_ad (1:nchannels) % emis_out = 0.0_JPRB
 
      do i_btout = 1, nchannels
        i_proma = chanprof(i_btout) % prof
        i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
 
-       emissivity_fw(i_btout)= prad_ee_fw (i_proma,i_chan)      
+       emissivity_fw(i_btout) % emis_in = prad_ee_fw (i_proma,i_chan)     
        
      end do    
     
    Do jj = 1,nchannels
      calcemiss(jj) = .false.
-     If( emissivity_fw(jj)  > 1.5_JPRB ) calcemiss(jj) = .true.
-     If( emissivity_fw(jj)  < .01_JPRB ) calcemiss(jj) = .true.
+     If( emissivity_fw(jj) % emis_in  > 1.5_JPRB ) calcemiss(jj) = .true.
+     If( emissivity_fw(jj) % emis_in < .01_JPRB ) calcemiss(jj) = .true.
    End Do
 
     ! Allocate radiance results arrays
@@ -360,13 +367,8 @@
     radiance_ad % total     (:)   = 0.0_JPRB
     radiance_ad % bt        (:)   = 0.0_JPRB
     radiance_ad % bt_clear  (:)   = 0.0_JPRB
-    radiance_ad % upclear   (:)   = 0.0_JPRB
-    radiance_ad % dnclear   (:)   = 0.0_JPRB
-    radiance_ad % reflclear (:)   = 0.0_JPRB
     radiance_ad % overcast  (:,:) = 0.0_JPRB
-    radiance_ad % up        (:,:) = 0.0_JPRB
-    radiance_ad % down      (:,:) = 0.0_JPRB
-    radiance_ad % surf      (:,:) = 0.0_JPRB
+
     
     do i_btout = 1, nchannels 
        i_proma = chanprof(i_btout) % prof
@@ -378,11 +380,15 @@
         
 !* RTTOVSCATT-AD
     errorstatus = errorstatus_success
+    opts_scatt%lusercfrac=.true.
+    opts_scatt%revised_azimuth=lrevised_azimuth
+  
     call rttov_scatt_ad (errorstatus,        &! out
+                       & opts_scatt,           &! in
                        & kflevg,             &! in
                        & chanprof,           &! in
                        & frequencies,        &! in
-                       & profiles_fw,        &! inout  
+                       & profiles_fw,          &! in
                        & cld_profiles_fw,    &! in
                        & coef_pointer,       &! in
                        & scatt_coef_pointer, &! in
@@ -392,15 +398,11 @@
                        & cld_profiles_ad,    &! in
                        & emissivity_ad,      &! inout
                        & radiance_fw,        &! inout
-                       & radiance_ad,        &! inout 
-                       & lusercfrac = .true. )! in (we'll supply the cfrac via cld_profiles_fw)
-          
+                       & radiance_ad)           ! inout
 
     if (errorstatus  == errorstatus_fatal) then
         write (nulerr,*) 'MWAVE_OBSOP_RTTOV_AD: rttov_scatt_ad error '
     endif
-
-    emissivity_ad (1:nchannels) = 0.0_JPRB  
 
     do i_proma = 1, kproma
 
@@ -458,7 +460,7 @@
        i_proma = chanprof(i_btout) % prof
        i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
        prad_tb_fw (i_proma,i_chan) = radiance_fw % bt (i_btout)       
-       prad_ee_fw (i_proma,i_chan) = emissivity_fw (i_btout)   
+       prad_ee_fw (i_proma,i_chan) = emissivity_fw (i_btout) % emis_out 
     
     end do    
 

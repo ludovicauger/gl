@@ -26,6 +26,7 @@ SUBROUTINE SUFPMAPF
 ! Modifications
 ! -------------
 !       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
+!       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! End Modifications
 !      ------------------------------------------------------------------
 
@@ -35,7 +36,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPG   , ONLY : RFPGM   ,FPRPK
 USE YOMFPTRANS,ONLY : NFPRESOL
 USE YOMFPC    ,ONLY : NFPDOM  ,CFPFMT   ,LFPBOYD
-USE YOMCT0    ,ONLY : NFPOS   ,LFPART2  ,NPRGPEW  ,NPROC
+USE YOMCT0    ,ONLY : NFPOS   ,LFPART2
+USE YOMMP0    ,ONLY : NPRGPEW ,NPROC
 USE YOMFPD   , ONLY : NLAT    ,NFPBWY   ,NFPBLY   ,NFPBUY
 
 !      ------------------------------------------------------------------

@@ -10,6 +10,8 @@ SAVE
 
 !     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUE
 
+!     NCSS : number of deep soil layers
+
 !     NVXP : number of variables in the generic EXTRP.
 !     NVXP2: number of variables in the generic XTRP2.
 
@@ -35,6 +37,7 @@ SAVE
 !     LTPROF: .T. if more than 1 vertical layer in deep soil
 !     LDIRCLSMOD: L to take 2m model equivalent directly from input file
 
+INTEGER(KIND=JPIM) :: NCSS
 INTEGER(KIND=JPIM) :: NVXP
 INTEGER(KIND=JPIM) :: NVXP2
 INTEGER(KIND=JPIM) :: NCXP

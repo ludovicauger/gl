@@ -47,7 +47,7 @@ USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN, &
                     & LATLAS_PARAM_AMSU
 USE YOMSATS  , ONLY : MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI,MSENSOR_SSMIS,&
                     & MSENSOR_MHS, MSENSOR_ATMS
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 
 ! ----------------------------------------------------------------------------
 

@@ -64,9 +64,10 @@ SUBROUTINE BRI2ACCONV(&
  
 ! Modifications
 ! -------------
-! 04-05-04 T.Kovacic: added PPRTEN and  PPRSTEN to argument list 
+!  04-05-04 T.Kovacic: added PPRTEN and  PPRSTEN to argument list 
+!  M.Hamrud      01-Oct-2003 CY28 Cleaning
+!  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End modifications
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +78,7 @@ USE YOMCVMNH , ONLY : LDEEP, LSHALLOW, LDIAGCONV, &
 USE YOMPHY2 , ONLY : TSPHY
 USE YOMCT0  , ONLY : LELAM
 USE YEMGEO  , ONLY : EDELX, EDELY
-USE YOMGEM  , ONLY : TEQK
+USE YOMPHY0 , ONLY : TEQK
 
 IMPLICIT NONE
 

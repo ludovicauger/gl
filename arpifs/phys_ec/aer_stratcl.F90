@@ -58,7 +58,7 @@ USE YOEAERSNK, ONLY : RRHTAB
 USE YOEAEROP , ONLY : ALF_SU 
 USE YOERAD   , ONLY : LHVOLCA
 USE YOEAERC  , ONLY : RTAEVO  
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 
 IMPLICIT NONE
@@ -113,9 +113,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 !#include "legtri.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('AER_STRATCL',0,ZHOOK_HANDLE)
 
 !*         0.     SECURITY BACKGROUND AEROSOLS
@@ -129,9 +130,7 @@ ZPRESH(KLEV)=YRVAB%VP00
 !   mass absorption coefficient in m2 g-1
 ZCONV=1.E-03_JPRB
 
-! ky: call to GPPRE must be replaced by:
-! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRES)
-CALL GPPRE ( 1, 1, 1, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRES )
+CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRES)
 
 DO JK=0,KLEV
   ZETAHC(JK)=ZPRESH(JK)/ZPRESH(KLEV)
@@ -263,4 +262,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_STRATCL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE AER_STRATCL

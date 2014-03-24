@@ -49,14 +49,14 @@ SUBROUTINE SUGRCLIA(LDINT,KLI)
 !        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !        P. Marguinaud: 26-May-2010 fix bug in data distribution (NPROC==1)
 !        P. Marguinaud: 09-Sep-2012 Refactor using IOFLDDESC_MOD and IOGRCLIA_MOD
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT 
-USE YOMMP0   , ONLY : MYPROC, NSTRIN
-USE YOMCT0   , ONLY : NPROC
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : NPROC, MYPROC, NSTRIN
 USE YOMRIP   , ONLY : NINDAT
 USE QACLIM   , ONLY : LCLIM
 USE MPL_MODULE, ONLY : MPL_BROADCAST
@@ -105,6 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -210,4 +211,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGRCLIA

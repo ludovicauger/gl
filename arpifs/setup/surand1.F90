@@ -46,20 +46,21 @@ SUBROUTINE SURAND1
 !                        added option LSTOPH_SPBS_FAST)
 !      P. Bechtold    14/05/2012 replace 86400 by RDAY
 !      M. Leutbecher  13-Mar-2013 introduced LSPBS_DISSGW
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, NPROC, LSPBSBAL
+USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, LSPBSBAL
 USE YOMCST   , ONLY : RA, RDAY
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS, NSMAX, NSPEC2
-USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : TDT, HDIRVOR
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMGRIB  , ONLY : NENSFNB 
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR, RESERVE_LUN, FREE_LUN
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMTAG   , ONLY : MTAGFCE 
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_CABS, & 
@@ -91,15 +92,12 @@ USE STOPH_MIX , ONLY : LSTOPH, NFRSTOPH, NFRSTOPH_SPBS, NFRSTOPH_VC, NSTOCHOPT,&
  & LSPBS_DISSGW, &
  & LSPBSNORM, SPDP,RSPBS_TAU,SIGTOFACT,LSTOPH_RVPOLD,NSMAXSPBS,RSIGMA2_EPS,LSPBSDISS
 USE YOE_CUCONVCA, ONLY : LCUCONV_CA
-IMPLICIT NONE
-
-#include "namstoph.nam.h"
-
-#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) ,DIMENSION(0:NSMAX) :: ZCHI
+IMPLICIT NONE
+
+REAL(KIND=JPRB) ,DIMENSION(0:YRDIM%NSMAX) :: ZCHI
 
 INTEGER(KIND=JPIM) :: IN,IFILT,ICUTOFF,IIP,JJP
 INTEGER(KIND=JPIM) :: JN, I, IU, ISPINUP, ISTEP
@@ -110,8 +108,8 @@ LOGICAL :: LLP
 CHARACTER(LEN=10) :: CLID
 CHARACTER(LEN=40) :: CLFILE
 
-REAL(KIND=JPRB) :: ZCORRMAT(NFLEVG,NFLEVG)
-REAL(KIND=JPRB) :: ZSQRTCORR2(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZCORRMAT(YRDIMV%NFLEVG,YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZSQRTCORR2(YRDIMV%NFLEVG,YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZGAMMAN,ZCONSTF0
 REAL(KIND=JPRB) :: ZDSIGMA
 REAL(KIND=JPRB) :: ZSIGMA
@@ -124,10 +122,23 @@ REAL(KIND=JPRB) :: ZSIGMA_NFRSPBS
 REAL(KIND=JPRB) :: ZRVP_MULFACT
 INTEGER(KIND=JPIM) :: IRVP_MULNSMAX
 
+!     ------------------------------------------------------------------
+
+#include "namstoph.nam.h"
+#include "fcttim.func.h"
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "setran.intfb.h"
 #include "surand2.intfb.h"
+
+!     ------------------------------------------------------------------
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NGPTOT=>YRGEM%NGPTOT)
+IF (LHOOK) CALL DR_HOOK('SURAND1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1. Set default values.
 !     ----------------------
@@ -169,7 +180,6 @@ INTEGER(KIND=JPIM) :: IRVP_MULNSMAX
 !     LSTOPH_SPBS_FAST: .T. pattern is only updated every NFRSTOPH_SPBS timesteps (statistically equivalent)
 !     LSTOPH_VARALPHA : .T. to use scale-dependen decorrelation time in SPBS
 
-IF (LHOOK) CALL DR_HOOK('SURAND1',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 !*    1.1 Set default values for stochastic diabatic tendencies and vorticity confinement
 !     -----------------------------------------------------------------
@@ -890,10 +900,8 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
   GPVELPOT = 0._JPRB
 
   IF (LSTOPH_SPBS_T) THEN
-    ALLOCATE( GPTEMP(NPROMA,NFLEVG,NGPBLKS) )
+    ALLOCATE( GPTEMP(NPROMA,NFLEVG,NGPBLKS) ) ! ML: temporary fix to avoid segmentation fault in backscatter_layer when running on cray
     GPTEMP =  0._JPRB
-  ELSE
-    ALLOCATE( GPTEMP(1,1,1) )
   ENDIF
 
   ALLOCATE(SPDP(NFLEVG))
@@ -942,4 +950,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURAND1',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SURAND1

@@ -15,8 +15,9 @@ USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIVP, NVLAG, NWLAG, BETADT, LSIDG, &
  & VESL, LADVF, LIMPF, RCMSLP0, LELTRA, LSETTLST, LSETTLS
-USE YOMGEM   , ONLY : RSTRET
-USE YOMGC    , ONLY : TGSGEOM, TOROG
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : TGSGEOM
+USE YOMOROG  , ONLY : TOROG
 USE YOMVWRK  , ONLY : NTRSLTYPE
 
 !**** *LACDYNSHWTL* - Semi-Lagrangian scheme. - 2-D shallow-water model.
@@ -147,6 +148,7 @@ USE YOMVWRK  , ONLY : NTRSLTYPE
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -229,6 +231,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('LACDYNSHWTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -524,4 +527,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LACDYNSHWTL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LACDYNSHWTL

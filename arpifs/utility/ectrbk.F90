@@ -1,0 +1,11 @@
+SUBROUTINE ECTRBK()
+
+! Subroutine to call traceback from dr_hook
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE OML_MOD   ,ONLY : OML_MY_THREAD
+INTEGER(KIND=JPIM) :: IT,II
+IT=OML_MY_THREAD()
+II=99
+CALL c_drhook_print(0,IT,2,II)
+END SUBROUTINE ECTRBK  

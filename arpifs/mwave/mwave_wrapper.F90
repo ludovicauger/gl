@@ -22,6 +22,7 @@ subroutine mwave_wrapper (kdlen, klen, klev, &
 ! MWAVE_WRAPPER is called from HOP/TL/AD
 
 ! A. Geer   Jan 2011  First version
+! P. Towers Jan 2014  Workaround for memory problems on Cray
        
 use parkind1, only: jpim, jprb
 use yomhook,  only: lhook, dr_hook
@@ -62,7 +63,7 @@ integer (kind=jpim)       :: jobs
 
 type (mwave_rad_type)  :: yl_mwave_rad (klen)   
 type (mwave_phys_type) :: yl_mwave_phys_fw (klen)
-type (mwave_phys_type), allocatable :: yl_mwave_phys (:) 
+type (mwave_phys_type) :: yl_mwave_phys (klen) 
 real (kind=jprb), dimension(klen), target :: zls, zci, zorog
   
 #include "mwave_get.intfb.h"
@@ -95,8 +96,6 @@ else
   ! For both tl and non-screen forward
   call mwave_get_tl(klen, yl_mwave_rad) 
 endif
-
-if( lltl .or. llad) allocate(yl_mwave_phys(klen))
 
 ! Prepare input arrays
 do jobs = 1, klen
@@ -179,8 +178,6 @@ elseif (llad) then
   call mwave_obsop_ad (klen, klev, nmax_chan, kset, yl_mwave_phys_fw, yl_mwave_phys, yl_mwave_rad)
 
 endif
-
-if( lltl .or. llad) deallocate(yl_mwave_phys)
 
 ! Store observation-related information to odb
 if ( (.not. lltl) .and. (.not. llad) ) then

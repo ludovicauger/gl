@@ -63,13 +63,14 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KSTAF,PREALG,KFPD1,&
 !      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !      P.Marguinaud : 26-04-2012 Add extra agument KHDRS (IO server header size)
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 USE YOMTAG   , ONLY : MTAGDISTGP
 

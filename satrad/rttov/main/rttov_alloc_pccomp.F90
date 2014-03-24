@@ -39,9 +39,6 @@ SUBROUTINE rttov_alloc_pccomp( &
 !INTF_ON
   USE parkind1, ONLY : jpim, jplm
   USE rttov_types, ONLY : rttov_pccomp
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   INTEGER(KIND=jpim), INTENT(OUT)             :: ERR
   TYPE(rttov_pccomp), INTENT(INOUT)           :: pccomp
   INTEGER(KIND=jpim), INTENT(IN)              :: npcscores
@@ -49,6 +46,7 @@ SUBROUTINE rttov_alloc_pccomp( &
   LOGICAL(KIND=jplm), OPTIONAL   , INTENT(IN) :: init
   INTEGER(KIND=jpim), OPTIONAL   , INTENT(IN) :: nchannels_rec
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_pccomp.intfb.h"
   LOGICAL(KIND=jplm) :: init1
 !- End of header --------------------------------------------------------
@@ -58,13 +56,13 @@ SUBROUTINE rttov_alloc_pccomp( &
   init1 = .FALSE.
   IF (Present(init)) init1 = init
   IF (asw .EQ. 1) THEN
-    NULLIFY (pccomp%pcscores, pccomp%bt_pccomp, pccomp%clear_pccomp)
+    NULLIFY (pccomp%pcscores, pccomp%bt_pccomp, pccomp%total_pccomp)
     ALLOCATE (pccomp%pcscores(npcscores), STAT = err)
     THROWM( ERR .NE. 0 , "allocation of pcscores")
     IF (Present(nchannels_rec)) THEN
       IF (nchannels_rec .GT. 0) THEN
-        ALLOCATE (pccomp%bt_pccomp(nchannels_rec), pccomp%clear_pccomp(nchannels_rec), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of bt_pccomp, clear_pccomp")
+        ALLOCATE (pccomp%bt_pccomp(nchannels_rec), pccomp%total_pccomp(nchannels_rec), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of bt_pccomp, total_pccomp")
       ENDIF
     ENDIF
     IF (init1) THEN
@@ -80,11 +78,11 @@ SUBROUTINE rttov_alloc_pccomp( &
       DEALLOCATE (pccomp%bt_pccomp, STAT = err)
       THROWM( ERR .NE. 0 , "deallocation of bt_pccomp")
     ENDIF
-    IF (Associated(pccomp%clear_pccomp)) THEN
-      DEALLOCATE (pccomp%clear_pccomp, STAT = err)
-      THROWM( ERR .NE. 0 , "deallocation of clear_pccomp")
+    IF (Associated(pccomp%total_pccomp)) THEN
+      DEALLOCATE (pccomp%total_pccomp, STAT = err)
+      THROWM( ERR .NE. 0 , "deallocation of total_pccomp")
     ENDIF
-    NULLIFY (pccomp%pcscores, pccomp%bt_pccomp, pccomp%clear_pccomp)
+    NULLIFY (pccomp%pcscores, pccomp%bt_pccomp, pccomp%total_pccomp)
   ENDIF
   CATCH
 END SUBROUTINE 

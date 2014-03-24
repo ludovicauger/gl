@@ -4,7 +4,8 @@ Subroutine rttov_checkinput_k( &
        & chanprof,    &
        & prof,        &
        & prof_k,      &
-       & coef) ! out
+       & coef,        &
+       & coef_pccomp) ! out
   ! Description:
   !    K of resetting profile variables to regression limits
   !
@@ -44,10 +45,11 @@ Subroutine rttov_checkinput_k( &
 
 
   ! Imported Type Definitions:
-  Use rttov_types, Only : &
-         & rttov_chanprof, &
-         & rttov_coef     ,&
-         & rttov_options,  &
+  Use rttov_types, Only :     &
+         & rttov_chanprof,    &
+         & rttov_coef,        &
+         & rttov_coef_pccomp, &
+         & rttov_options,     &
          & profile_Type
 
 !INTF_OFF
@@ -75,17 +77,19 @@ Use parkind1, Only : &
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  Type(rttov_options),Intent(in)  :: opts
-  Type(rttov_chanprof),Intent(in) :: chanprof(:)
-  Type(profile_Type), Intent (in) :: prof(:)    ! input profiles
-  Type(profile_Type), Intent (inout) :: prof_k(:)    ! input profiles
-  Type( rttov_coef ), Intent (in) :: coef    ! coefficients
+  Type(rttov_options),     Intent(in)     :: opts
+  Type(rttov_chanprof),    Intent(in)     :: chanprof(:)
+  Type(profile_Type),      Intent (in)    :: prof(:)      ! input profiles
+  Type(profile_Type),      Intent (inout) :: prof_k(:)    ! input profiles
+  Type(rttov_coef),        Intent (in)    :: coef         ! coefficients
+  Type(rttov_coef_pccomp), Intent (in)    :: coef_pccomp
 
 !INTF_END
 
   !local variables:
   Integer(Kind=jpim) :: firstlevel,ilev
   Integer(Kind=jpim) :: ig          ! gas number
+  Real   (kind=jprb) :: wind
   Integer(kind=jpim) :: nchannels, ichan, iprof
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -112,77 +116,139 @@ Do ichan = 1, nchannels
   !2. Check against basis values
   !-----------------------------
 
-  If ( opts%apply_reg_limits ) Then
-    Do ilev = 1, firstlevel
-      If ( prof(iprof) % t(ilev) > coef % lim_prfl_tmax(ilev) ) Then
-        prof_k(ichan) % t(ilev) = 0.0_JPRB
-      Else If ( prof(iprof) % t(ilev) < coef % lim_prfl_tmin(ilev) ) Then
-        prof_k(ichan) % t(ilev) = 0.0_JPRB
+  If(.not.opts%rt_ir%pc%addpc)then
+    If ( opts%config%apply_reg_limits ) Then
+  
+      Do ilev = 1, firstlevel
+        If ( prof(iprof) % t(ilev) > coef % lim_prfl_tmax(ilev) ) Then
+          prof_k(ichan) % t(ilev) = 0.0_JPRB
+        Else If ( prof(iprof) % t(ilev) < coef % lim_prfl_tmin(ilev) ) Then
+          prof_k(ichan) % t(ilev) = 0.0_JPRB
+        End If
+
+        ig = coef % fmv_gas_pos( gas_id_watervapour )
+        If ( prof(iprof) % q(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+          prof_k(ichan) % q(ilev) = 0.0_JPRB
+        Else If ( prof(iprof) % q(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+          prof_k(ichan) % q(ilev) = 0.0_JPRB
+        End If
+      End Do
+
+      If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
+        ig = coef % fmv_gas_pos( gas_id_ozone )
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % o3(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+            prof_k(ichan) % o3(ilev) = 0.0_JPRB
+          Else If ( prof(iprof) % o3(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+            prof_k(ichan) % o3(ilev) =  0.0_JPRB
+          End If
+        End Do
       End If
 
-      ig = coef % fmv_gas_pos( gas_id_watervapour )
-      If ( prof(iprof) % q(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-        prof_k(ichan) % q(ilev) = 0.0_JPRB
-      Else If ( prof(iprof) % q(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-        prof_k(ichan) % q(ilev) = 0.0_JPRB
+      If ( opts%rt_ir%co2_Data .And. coef % nco2 > 0) Then
+        ig = coef % fmv_gas_pos( gas_id_co2 )
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % co2(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+            prof_k(ichan) % co2(ilev) =  0.0_JPRB
+          Else If ( prof(iprof) % co2(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+            prof_k(ichan) % co2(ilev) =  0.0_JPRB
+          End If
+        End Do
       End If
-    End Do
 
-    If ( opts%ozone_Data .And. coef % nozone > 0) Then
-      ig = coef % fmv_gas_pos( gas_id_ozone )
+      If ( opts%rt_ir%co_Data .And. coef % nco > 0) Then
+        ig = coef % fmv_gas_pos( gas_id_co )
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % co(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+            prof_k(ichan) % co(ilev) =  0.0_JPRB
+          Else If ( prof(iprof) % co(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+            prof_k(ichan) % co(ilev) =  0.0_JPRB
+          End If
+        End Do
+      End If
+
+      If ( opts%rt_ir%n2o_Data .And. coef % nn2o > 0) Then
+        ig = coef % fmv_gas_pos( gas_id_n2o )
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % n2o(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+            prof_k(ichan) % n2o(ilev) =  0.0_JPRB
+          Else If ( prof(iprof) % n2o(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+            prof_k(ichan) % n2o(ilev) =  0.0_JPRB
+          End If
+        End Do
+      End If
+
+      If ( opts%rt_ir%ch4_Data .And. coef % nch4 > 0) Then
+        ig = coef % fmv_gas_pos( gas_id_ch4 )
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % ch4(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
+            prof_k(ichan) % ch4(ilev) = 0.0_JPRB
+          Else If ( prof(iprof) % ch4(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
+            prof_k(ichan) % ch4(ilev) = 0.0_JPRB
+          End If
+        End Do
+      End If
+    
+    End If
+    
+  Else ! addpc
+    If ( opts%config%apply_reg_limits ) Then
+    
       Do ilev = 1, firstlevel
-        If ( prof(iprof) % o3(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-          prof_k(ichan) % o3(ilev) = 0.0_JPRB
-        Else If ( prof(iprof) % o3(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-          prof_k(ichan) % o3(ilev) =  0.0_JPRB
+        If ( prof(iprof) % t(ilev) > coef_pccomp % lim_pc_prfl_tmax(ilev) ) Then
+          prof_k(ichan) % t(ilev) = 0.0_JPRB
+        Else If ( prof(iprof) % t(ilev) < coef_pccomp % lim_pc_prfl_tmin(ilev) ) Then
+          prof_k(ichan) % t(ilev) = 0.0_JPRB
+        End If
+
+        If ( prof(iprof) % q(ilev) > coef_pccomp % lim_pc_prfl_qmax(ilev) ) Then
+          prof_k(ichan) % q(ilev) = 0.0_JPRB
+        Else If ( prof(iprof) % q(ilev) < coef_pccomp % lim_pc_prfl_qmin(ilev) ) Then
+          prof_k(ichan) % q(ilev) = 0.0_JPRB
         End If
       End Do
-    End If
 
-    If ( opts%co2_Data .And. coef % nco2 > 0) Then
-      ig = coef % fmv_gas_pos( gas_id_co2 )
-      Do ilev = 1, firstlevel
-        If ( prof(iprof) % co2(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-          prof_k(ichan) % co2(ilev) =  0.0_JPRB
-        Else If ( prof(iprof) % co2(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-          prof_k(ichan) % co2(ilev) =  0.0_JPRB
-        End If
-      End Do
-    End If
+      If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
+        Do ilev = 1, firstlevel
+          If ( prof(iprof) % o3(ilev) > coef_pccomp % lim_pc_prfl_ozmax(ilev) ) Then
+            prof_k(ichan) % o3(ilev) = 0.0_JPRB
+          Else If ( prof(iprof) % o3(ilev) < coef_pccomp % lim_pc_prfl_ozmin(ilev) ) Then
+            prof_k(ichan) % o3(ilev) =  0.0_JPRB
+          End If
+        End Do
+      End If
 
-    If ( opts%co_Data .And. coef % nco > 0) Then
-      ig = coef % fmv_gas_pos( gas_id_co )
-      Do ilev = 1, firstlevel
-        If ( prof(iprof) % co(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-          prof_k(ichan) % co(ilev) =  0.0_JPRB
-        Else If ( prof(iprof) % co(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-          prof_k(ichan) % co(ilev) =  0.0_JPRB
-        End If
-      End Do
-    End If
+      if( prof(iprof) % s2m % p < coef_pccomp % lim_pc_prfl_pmin) Then
+        prof_k(ichan) % s2m % p=0.0_JPRB
+      else if(prof(iprof) % s2m % p > coef_pccomp % lim_pc_prfl_pmax) Then
+        prof_k(ichan) % s2m % p=0.0_JPRB
+      endif
 
-    If ( opts%n2o_Data .And. coef % nn2o > 0) Then
-      ig = coef % fmv_gas_pos( gas_id_n2o )
-      Do ilev = 1, firstlevel
-        If ( prof(iprof) % n2o(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-          prof_k(ichan) % n2o(ilev) =  0.0_JPRB
-        Else If ( prof(iprof) % n2o(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-          prof_k(ichan) % n2o(ilev) =  0.0_JPRB
-        End If
-      End Do
-    End If
+      if( prof(iprof) % s2m % t < coef_pccomp % lim_pc_prfl_tsmin) Then
+        prof_k(ichan) % s2m % t=0.0_JPRB
+      else if(prof(iprof) % s2m % t > coef_pccomp % lim_pc_prfl_tsmax) Then
+        prof_k(ichan) % s2m % t=0.0_JPRB
+      endif
 
-    If ( opts%ch4_Data .And. coef % nch4 > 0) Then
-      ig = coef % fmv_gas_pos( gas_id_ch4 )
-      Do ilev = 1, firstlevel
-        If ( prof(iprof) % ch4(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
-          prof_k(ichan) % ch4(ilev) = 0.0_JPRB
-        Else If ( prof(iprof) % ch4(ilev) < coef % lim_prfl_gmin(ilev, ig) ) Then
-          prof_k(ichan) % ch4(ilev) = 0.0_JPRB
-        End If
-      End Do
-    End If
+      if( prof(iprof) % skin % t < coef_pccomp % lim_pc_prfl_skmin) Then
+        prof_k(ichan) % skin % t=0.0_JPRB
+      else if(prof(iprof) % skin % t > coef_pccomp % lim_pc_prfl_skmax) Then
+        prof_k(ichan) % skin % t=0.0_JPRB
+      endif
 
+      wind = sqrt(&
+        & prof(iprof) % s2m % u * prof(iprof) % s2m % u + &
+        & prof(iprof) % s2m % v * prof(iprof) % s2m % v   )
+
+      if( wind < coef_pccomp % lim_pc_prfl_wsmin) Then
+        prof_k(ichan) % s2m % u=0.0_JPRB
+        prof_k(ichan) % s2m % v=0.0_JPRB
+      else if(wind > coef_pccomp % lim_pc_prfl_wsmax) Then
+        prof_k(ichan) % s2m % u=0.0_JPRB
+        prof_k(ichan) % s2m % v=0.0_JPRB
+      endif
+      
+    End If
   End If
 enddo
 

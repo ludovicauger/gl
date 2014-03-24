@@ -73,7 +73,7 @@ USE YOMNSV    ,ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
  &                    NSV_AERBEG, NSV_AEREND, NSV_CO2,NSV_DSTDEPBEG, &
  &                    NSV_DSTDEPEND
 USE YOMMP0    ,ONLY : MYPROC
-USE YOMDIM    ,ONLY : NPROMA
+USE YOMDIM    ,ONLY : YRDIM
 
 !     ------------------------------------------------------------------
 
@@ -100,6 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -154,4 +155,5 @@ CALL SUPHMSE_SURFACE (KULOUT, 'C', NPROMA)
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHMSE

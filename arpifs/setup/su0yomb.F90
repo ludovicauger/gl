@@ -67,8 +67,6 @@ SUBROUTINE SU0YOMB
 
 !     MODIFICATIONS.
 !     --------------
-!        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
-!        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !        C. Fischer    : 03-09-30 Remove call to suellr
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E .Holm       : 03-12-08  Include humidity change of variable
@@ -113,18 +111,18 @@ SUBROUTINE SU0YOMB
 !        R. El Khatib 26-Jul-2012 : SUVV1 (previously part of SUVERT)
 !                                 + SUFPG (previously part of SUBFPOS)
 !        M.Fisher 15-Feb-2013 Introduce CVA_STRUCT, SCALP_STRUCT, CVA_DATA
+!        K. Yessad (july 2013): various modifications for geometry set-up.
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NSMAX, NCMAX, &
- & NDLSUR, NDGSAG, NDGENG, NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG, NIOLEVG
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LFPART2, LELAM,&
- & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS
-USE YOMGEM   , ONLY : RSTRET, NGPTOT
+ & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS, NFRCO
+USE YOMGEM   , ONLY : YRGEM
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC
 USE YOMJG    , ONLY : JB_STRUCT
@@ -136,7 +134,6 @@ USE VARBC_PRED,ONLY : VARBC_PRED_SETUP
 USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT, CVA_DATA
 USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, ALLOCATE_TRAJECTORY,&
  & READ_TRAJECTORY, GET_TRAJ_GRID, LREADGPTRAJ, LTRAJHR_ALTI
-USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 USE YOMGFL5  , ONLY : GFL5
 USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG, NCHEM_ASSIM
 USE YOMGMV5  , ONLY : YT5
@@ -148,32 +145,20 @@ USE YOMSPSDT,  ONLY : LSPSDT
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : LRCOEF
-USE YOMDYNA   ,ONLY : LRWSDLR
-USE YOMDYNCORE,ONLY : LDYNCORE
 USE ELBC0B_MOD,ONLY : SUELBC0B
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOM_GRIB_CODES, ONLY : NGRBNOXLOG
-USE SPGEOM_MOD,ONLY : SUSPGEOM
 USE SPNG_MOD  ,ONLY : SUSPNG
-USE INTDYN_MOD, ONLY : SUINTDYN
 USE CONTROL_VECTORS
+USE YOMTRAJ  , ONLY : LTRAJALLOC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZGM   (0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
-
 CHARACTER (LEN = 35) ::  CLINE
-CHARACTER (LEN = 5)  ::  CLMODE
 
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
-INTEGER(KIND=JPIM) :: INBFPRESOL ! number of spectral transforms resolutions needed by Fullpos
-INTEGER(KIND=JPIM) :: IMDLRESOL ! resolution indicator of the model
 
 LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
 
@@ -186,7 +171,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 TYPE(CONTROL_VECTOR) :: YLTEMP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 !     ------------------------------------------------------------------
 
 #include "inifger.intfb.h"
@@ -195,6 +179,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualctv.intfb.h"
 #include "sualdyn_ddh.intfb.h"
 #include "sualfoutc.intfb.h"
+#include "sualgco.intfb.h"
 #include "sualges.intfb.h"
 #include "suallr.intfb.h"
 #include "suallt.intfb.h"
@@ -209,29 +194,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
 #include "sudfi.intfb.h"
+#include "sudimo.intfb.h"
 #include "sudyn.intfb.h"
 #include "suecges.intfb.h"
-#include "suegem_naml.intfb.h"
-#include "suegem1a.intfb.h"
-#include "suegem1b.intfb.h"
-#include "suegem2.intfb.h"
 #include "suejbbal.intfb.h"
 #include "suejbcov.intfb.h"
 #include "suejk.intfb.h"
 #include "suejknorm.intfb.h"
-#include "suelap.intfb.h"
 #include "suelcz.intfb.h"
 #include "suelges.intfb.h"
 #include "suelljk.intfb.h"
 #include "suemodjk.intfb.h"
-#include "suemp.intfb.h"
 #include "suescal.intfb.h"
-#include "suetrans.intfb.h"
 #include "suevargp.intfb.h"
-#include "sugem_naml.intfb.h"
-#include "sugem1a.intfb.h"
-#include "sugem1b.intfb.h"
-#include "sugem2.intfb.h"
 #include "sugrib.intfb.h"
 #include "su_grib_api.intfb.h"
 #include "suinfce.intfb.h"
@@ -246,15 +221,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujbwavtrans.intfb.h"
 #include "sujq.intfb.h"
 #include "sujbchvar.intfb.h"
-#include "sulap.intfb.h"
 #include "sulcz.intfb.h"
 #include "sulfi.intfb.h"
 #include "sulsforc.intfb.h"
-#include "sumcc.intfb.h"
 #include "sumcclag.intfb.h"
 #include "sumddh.intfb.h"
 #include "sumoderr.intfb.h"
-#include "sump.intfb.h"
 #include "sunddh.intfb.h"
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
@@ -270,42 +242,32 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscal.intfb.h"
 #include "susimpr.intfb.h"
 #include "suspsdt.intfb.h"
-#include "susta.intfb.h"
-#include "sustadlr.intfb.h"
-#include "sutrans.intfb.h"
 #include "suvareps.intfb.h"
-#include "suvv1.intfb.h"
-#include "suvert.intfb.h"
-#include "suvert2.intfb.h"
-#include "suvertdlr.intfb.h"
 #include "suxfu.intfb.h"
 #include "su_subspace.intfb.h"
 #include "sumcuf.intfb.h"
 #include "sucoaphy.intfb.h"
-#include "sudimo.intfb.h"
 #include "suoaf.intfb.h"
 #include "sualobs.intfb.h"
-#include "sulega.intfb.h"
-#include "suelega.intfb.h"
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
 #include "io_serv_suiosctmpl.intfb.h"
 #include "sumpextra.intfb.h"
+#include "allocate_empty_trajectory.intfb.h"
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPBLKS=>YRDIM%NGPBLKS, NCMAX=>YRDIM%NCMAX, NPROMA=>YRDIM%NPROMA, &
+ & NSMAX=>YRDIM%NSMAX, NRESOL=>YRDIM%NRESOL, &
+ & NGPTOT=>YRGEM%NGPTOT, RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-CLMODE='SETUP'
 CALL GSTATS(39,0)
 CLINE='----------------------------------'
 
 ICONF=NCONF/100
-
-!*    Initialize vertical coordinate
-WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
-CALL SUVV1
 
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
@@ -319,38 +281,10 @@ CALL SUPP(' ')
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
 
-!*    Initialize geometry (namelist variables); read NAMGEM and NEMGEO
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry (namelist variables) for LAM model -----',CLINE
-  CALL SUEGEM_NAML(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
-ELSE
-  WRITE(NULOUT,*) '---- Set up geometry, (namelist variables) for global model -----',CLINE
-  CALL SUGEM_NAML
-ENDIF
-
 !*    Full Post-processing (horizontal part) after model geometry and before spectral transforms
 IF (NFPOS /= 0) THEN
   WRITE(NULOUT,*) '- Set up F-post processing, Horizontal geometry -',CLINE
-  CALL SUFPG(INBFPRESOL)
-ELSE
-  INBFPRESOL=0
-ENDIF
-
-!*    Initialize transform package
-WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
-IF (LELAM) THEN
-  CALL SUETRANS(CLMODE,KNBXRESOL=INBFPRESOL,KMDLRESOL=IMDLRESOL)
-ELSE
-  CALL SUTRANS(CLMODE,KNBXRESOL=INBFPRESOL,KMDLRESOL=IMDLRESOL)
-ENDIF
-
-!*    Initialize geometry (very first part)
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 1a for LAM model -----',CLINE
-  CALL SUEGEM1A
-ELSE
-  WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
-  CALL SUGEM1A
+  CALL SUFPG()
 ENDIF
 
 !*    Initialize LFI files parameters
@@ -365,27 +299,9 @@ ELSE
   LEJK=.FALSE.
 ENDIF
 
-!     Initialize distributed memory partitioning parameters
-WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
-IF (LELAM) THEN
-  CALL SUEMP
-ELSE
-  CALL SUMP
-ENDIF
-
 !*    Initialize DDH (Horizontal domains diagnostics)
 WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
 CALL SUNDDH
-
-IF (LELAM) THEN
-  !*    Initialize YRCSGLEG (YOMLEG) for LAM models
-  WRITE(NULOUT,*) '---- Set up YRCSGLEG for LAM models ----',CLINE
-  CALL SUELEGA
-ELSE
-  !*    Initialize Legendre polynomials and YRCSGLEG (YOMLEG) for spherical geometry
-  WRITE(NULOUT,*) '---- Set up Legendre polynomials and YRCSGLEG ----',CLINE
-  CALL SULEGA
-ENDIF
 
 IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF == 601 .OR. NCONF == 801) THEN
   IF (NCONF /= 201) THEN
@@ -512,52 +428,6 @@ IF (LELAM) THEN
   IF (ICONF == 1) CALL SUEVARGP
 ENDIF
 
-!     Initialize Laplace space constants commons
-WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
-CALL SULAP
-IF (LELAM) CALL SUELAP
-
-!*    Initialize some structures used in the adiabatic model or some GP.. routines
-!     Must be called before calling SUSTA and any routine calling GPHPRE.
-WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
-CALL SUINTDYN
-
-! ======= ky: SUVERT, SUSTA, SUSTADLR, SUVERTDLR must go together =======
-! =======     SUVERTDLR recalls SUVERT                            =======
-
-!*    Initialize vertical geometry
-WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
-IF (NIOLEVG == 1 .AND. NFLEVG == 1) THEN
-  ! for example: 2D models (LR2D=T), conf 923,931,932.
-  CALL SUVERT2
-ELSE
-  CALL SUVERT(.TRUE.)
-ENDIF
-
-!*    Initialize standard atmosphere
-WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
-CALL SUSTA
-IF(LRWSDLR) CALL SUSTADLR
-
-!*    Reset vertical geometry for NH deep-layer model and small planet
-IF (LRWSDLR.AND.LDYNCORE) THEN
-  WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
-  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR
-ENDIF
-
-! =======================================================================
-
-!*    Initialize horizontal geometry (part 1b) and Legendre polynomials
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 1b for LAM model -----',CLINE
-  CALL SUEGEM1B
-ELSE
-  WRITE(NULOUT,*) '---- Set up geometry, part 1b for global model -------',CLINE
-  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
-  CALL SUGEM1B
-  CALL INI_IOSTREAM(PLATIG=YRCSGLEG%RLATIG(1:NDGLG))
-ENDIF
-
 !*    Set up DFI (we need geometry for SSDFI)
 IF (LDFI) THEN
   WRITE(NULOUT,*) '---- Set up DFI: SUDFI -----',CLINE
@@ -576,20 +446,11 @@ IF (LRETCFOU.OR.LWRTCFOU) THEN
   CALL SURCOFTC
 ENDIF
 
-!*    Initialize spectral geometry (GMR,(E)SCGMAP)
-WRITE(NULOUT,*) '---- Set up spectral geometry (GMR,(E)SCGMAP) ----',CLINE
-CALL SUSPGEOM
-
-!*    Initialize geometry (second part)
-!     in particuliar, allocate and fill YRGSGEOM and YRCSGEOM
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 2 for LAM (+ set up biper. fit of gm) ----',CLINE
-  CALL SUEGEM2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
-ELSE
-  WRITE(NULOUT,*) '---- Set up geometry, part 2 for global model --------',CLINE
-  CALL SUGEM2
+!*    Allocate YOMGCO arrays.
+IF(NFRCO /= 0) THEN
+  WRITE(NULOUT,*) '---- Allocate YOMGCO arrays --------',CLINE
+  CALL SUALGCO
 ENDIF
-
 
 !     Initialize model:
 
@@ -619,9 +480,6 @@ IF(NPHYINT > 0)CALL SUCOAPHY
 
 
 IF (.NOT.LR2D) THEN
-  !*    Initialize special keys for the climate version
-  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-  CALL SUMCC(NULOUT)
   !*    Initialize Physics
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
   CALL SUPHY(NULOUT)
@@ -693,7 +551,7 @@ CALL SUOPH
 !*    Full Post-processing (2nd part)
 IF (NFPOS /= 0) THEN
   WRITE(NULOUT,*) '- Set up F-post processing, bundled part',CLINE
-  CALL SUBFPOS(KMDLRESOL=IMDLRESOL)
+  CALL SUBFPOS(KMDLRESOL=NRESOL)
 ENDIF
 
 !*    GRIB API
@@ -901,6 +759,12 @@ IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN
   CALL INIFGER
 ENDIF
 
+!    If required allocate empty skeleton of trajectory structure
+IF (.not. ltrajalloc) THEN
+  CALL ALLOCATE_EMPTY_TRAJECTORY
+  ! ltrajalloc=.true.
+ENDIF
+
 !     Set up Stochastic Physics
 IF (.NOT.LFPART2) THEN
   WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
@@ -934,4 +798,5 @@ CALL GSTATS(39,1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SU0YOMB

@@ -76,8 +76,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
@@ -542,7 +540,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(vals(br+klen) <= 23)                             ival=3
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -563,7 +561,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(vals(br+klen) <= 23)                             ival= 3
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
 
@@ -575,11 +573,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(B_header_idx(10) /= 0 .and. B_header_idx(11) /= 0) then
-    hdr(iobs,i_lat)     = vals(B_header_idx(10))        ! latitude
-    hdr(iobs,i_lon)     = vals(B_header_idx(11))        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(B_header_idx(10)))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(B_header_idx(11)))        ! longitude
   elseif(B_header_idx(12) /= 0 .and. B_header_idx(13) /= 0) then
-    hdr(iobs,i_lat)     = vals(B_header_idx(12))        ! latitude
-    hdr(iobs,i_lon)     = vals(B_header_idx(13))        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(B_header_idx(12)))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(B_header_idx(13)))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.TRUE.
@@ -639,7 +637,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23)                             ival=3
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
 !       Temperature ( 012001)
 
@@ -649,7 +647,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         skip=12
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -704,7 +702,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
       if(vals(br+klen) <= 23)                             ival=3
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
 
       br=B_header_idx(14)
@@ -716,7 +714,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=12
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -759,7 +757,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
       if(vals(br+klen) <= 23)                             ival=3
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       br=B_header_idx(15)
       ival=0
@@ -770,7 +768,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=12
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -814,7 +812,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
       if(vals(br+klen) <= 23)                             ival=3
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -857,7 +855,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
       if(vals(br+klen) <= 23)                             ival=3
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -903,7 +901,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
       if(vals(br+klen) <= 23)                             ival=3
 
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       br=B_header_idx(16)
       ival=0
@@ -917,7 +915,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       skip=12
       width=2
-      call sbyte(irval,ival,skip,width)
+      call b2o_sbyte(irval,ival,skip,width)
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
@@ -1173,9 +1171,7 @@ ENDDO   ! 1 to number of subsets
 
 
 
-where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-  hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-ENDWHERE
+call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
 do i=1, nrows_hdr
   if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -1199,30 +1195,22 @@ else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
 
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
   rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
   deallocate(body)
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
   deallocate(errstat)
 
-  where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-    sat(1:nrows_sat,1:ncols_sat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
   rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
   deallocate(sat)
 
-  where( satob(1:nrows_satob,1:ncols_satob) == rvind)
-    satob(1:nrows_satob,1:ncols_satob)=-nvind
-  ENDWHERE
+  call b2o_missing_value( satob(1:nrows_satob,1:ncols_satob) )
 
   rc = ODB_put(h, '@satob', satob, nrows_satob, poolno=pool_number)
   deallocate(satob)

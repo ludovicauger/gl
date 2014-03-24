@@ -139,6 +139,8 @@ TYPE(SUBT_TABLE_T) :: YLSUBT_TABLE(JPMXSUBTS)
 ! Cloud sink variable: closest proximity of cloud top to surface pressure [hPa]
 REAL(KIND=JPRB) :: CTOP_SFC_OFFSET = 20.0_JPRB
 
+LOGICAL :: LCLDSTR_SIMPLE = .TRUE. ! Cloud streams method for complex cloudy IR
+
 !-----------------------------------------------------------------------------
 
 CONTAINS
@@ -198,6 +200,7 @@ IF (NPRINTLEV > 1) THEN
   ENDDO
 ENDIF
 WRITE(NULOUT, '('' CTOP_SFC_OFFSET [hPa] = '',F7.2)') CTOP_SFC_OFFSET
+WRITE(NULOUT, '('' LCLDSTR_SIMPLE = '',L2)') LCLDSTR_SIMPLE
 
 IF (LHOOK) CALL DR_HOOK('SATS_MIX:SUSATS',1,ZHOOK_HANDLE)
 

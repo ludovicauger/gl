@@ -22,7 +22,7 @@ SUBROUTINE limb_plane(plat,plon,pazim1,kobtype,kprof,plat_2d,plon_2d,kerror)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLIMB   ,ONLY : dtheta
+USE YOMLIMB   ,ONLY : dtheta, inum_traj
 USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
@@ -51,7 +51,7 @@ REAL(KIND=JPRB)          :: zcos_theta
 REAL(KIND=JPRB)          :: zsin_plat_2d
 REAL(KIND=JPRB)          :: zcos_delta
 REAL(KIND=JPRB)          :: zrplat
-REAL(KIND=JPRB)          :: zazim
+REAL(KIND=JPRB)          :: zazim,zdtheta_use
 INTEGER(KIND=JPIM)       :: i,imid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,6 +61,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LIMB_PLANE',0,ZHOOK_HANDLE)
 
 
+! scales the separation for inner loop
+
+zdtheta_use = REAL(inum_traj-1)/REAL(kprof-1)*dtheta
 
 ! set the initial theta values
 
@@ -69,7 +72,7 @@ imid = kprof/2 + 1  ! the central profile
 ! calculate the theta values in the plane
 
 DO i = 1, kprof
-   ztheta(i) = REAL(i-imid)*dtheta  ! dtheta in radians
+   ztheta(i) = REAL(i-imid)*zdtheta_use  ! dtheta in radians
 ENDDO   
 
 kerror = 0

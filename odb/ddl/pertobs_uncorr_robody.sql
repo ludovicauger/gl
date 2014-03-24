@@ -12,6 +12,7 @@ SET $tslot = -1;
 CREATE VIEW pertobs_uncorr_robody AS
   SELECT seqno  READONLY,              // r/o; MUST BE FIRST
          datum_status@body READONLY,         // r/o
+         vertco_reference_1@body READONLY,   // r/o
          final_obs_error READONLY,     // r/o
          obsvalue,                     // updated
          hires@update[1],              // updated

@@ -133,6 +133,7 @@ Subroutine rttov_eddington_ad ( &
 
   Integer (Kind=jpim) :: ilayer, jlayer, iprof, ichan
   Integer (Kind=jpim) :: adk, iprofad
+  Integer (Kind=jpim) :: nmaxdim
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -205,7 +206,10 @@ Subroutine rttov_eddington_ad ( &
 
   !* Get D+, D- from boundary conditions
 
+  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+
   Call rttov_boundaryconditions (&
+    & nmaxdim,               &! in
     & nlevels,               &! in
     & nchannels,             &! in
     & nprofiles,             &! in
@@ -320,7 +324,10 @@ Subroutine rttov_eddington_ad ( &
     & j_up,                  &! inout
     & j_up_ad)                ! inout 
 
-  Call rttov_boundaryconditions_ad (&
+  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+
+  call rttov_boundaryconditions_ad (&
+    & nmaxdim,               &! in
     & nlevels,               &! in
     & nchannels,             &! in
     & nprofiles,             &! in

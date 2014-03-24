@@ -1,12 +1,6 @@
 !     Calculate the secant of the zenith angle at the lower boundary
 !     of each atmospheric layer.
-SUBROUTINE rttov_locpat( &
-            & OPTS,       &
-            & profiles,   &
-            & aux,        &
-            & coef,       &
-            & angles,     &
-            & raytracing)
+SUBROUTINE rttov_locpat(opts, profiles, aux, coef, angles, raytracing)
 !     Description:
 !     The calculation of the secant of the zenith angle at the lower
 !     boundary of each atmospheric layer is performed by evaluating
@@ -23,7 +17,7 @@ SUBROUTINE rttov_locpat( &
 !     is used.
 !
 !     K.P. Birch and M.J.Downs:'An Updated Edlen Equation for the
-!     raefractive index of air'. Metrologia, 1993, 30, 155-162.
+!     refractive index of air'. Metrologia, 1993, 30, 155-162.
 !
 !     K.P. Birch and M.J.Downs:'Correction to the Updated Edlen Equation
 !     for the refractive index of air'. Metrologia, 1994, 31, 315-316.
@@ -46,6 +40,7 @@ SUBROUTINE rttov_locpat( &
 !                              PATHSAT and PATHSUN are now layer arrays (Marco Matricardi).
 !     6            05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
 !     7            15/10/2010  Ensure refraction assumed when addpc true (J Hocking)
+!     8            10/01/2013  Add PMC shifts (P Rayer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -54,135 +49,234 @@ SUBROUTINE rttov_locpat( &
 !       Software Standards:    "European Standards for Writing and Documenting
 !                              Exchangeable Fortran 90 code".
 !     Module used:
-  USE rttov_types, ONLY :  &
-       & rttov_options,   &
-       & rttov_coef,      &
-       & profile_aux,     &
-       & profile_Type,    &
-       & geometry_Type,   &
-       & raytracing_type
+  USE rttov_types, ONLY : rttov_options, rttov_coef, profile_aux, profile_type, &
+                          geometry_type, raytracing_type
+
 !INTF_OFF
-  USE rttov_const, ONLY :  &
-       & deg2rad, &
-       & D1,      &
-       & D2,      &
-       & D3,      &
-       & D4,      &
-       & D5,      &
-       & DCO2,    &
-       & ED1,     &
-       & ED2,     &
-       & ED3,     &
-       & ED4,     &
-       & EW1,     &
-       & EW2,     &
-       & HTOP,    &
-       & CTOM,    &
-       & WAVER,   &
-       & RGC,     &
-       & MAIR,    &
-       & MH2O,    &
-       & FLATT,   &
-       & EQRAD,   &
-       & OMEGA,   &
-       & GRAVE,   &
-       & T0,      &
-       & MAX_SOL_ZEN
-  USE parkind1, ONLY : jpim, jprb
+  USE rttov_const, ONLY : d1, d2, d3, d4, d5, dco2, ed1, ed2, ed3, ed4,&
+                          ew1, ew2, htop, ctom, waver, rgc, mair, mh2o, flatt,  &
+                          eqrad, omega, grave, t0, p0, max_sol_zen
+
+  USE parkind1, ONLY : jpim, jplm, jprb
+  USE yomhook, ONLY : LHOOK, DR_HOOK
+  USE rttov_math_mod
+
 !INTF_ON
   IMPLICIT NONE
-!       Scalar arguments with intent in:
-  TYPE(RTTOV_OPTIONS  ), INTENT(IN)    :: OPTS
-!       Arrays arguments with intent in:
-  TYPE(PROFILE_TYPE   ), INTENT(IN)    :: PROFILES(:)
-  TYPE(PROFILE_AUX    ), INTENT(IN)    :: AUX
-  TYPE(GEOMETRY_TYPE  ), INTENT(IN)    :: ANGLES(size(profiles))
-  TYPE(RTTOV_COEF     ), INTENT(IN)    :: COEF
-  TYPE(RAYTRACING_TYPE), INTENT(INOUT) :: RAYTRACING
+  TYPE(rttov_options  ), INTENT(in)    :: opts
+  TYPE(profile_type   ), INTENT(in)    :: profiles(:)
+  TYPE(profile_aux    ), INTENT(in)    :: aux
+  TYPE(geometry_type  ), INTENT(in)    :: angles(:)
+  TYPE(rttov_coef     ), INTENT(in)    :: coef
+  TYPE(raytracing_type), INTENT(inout) :: raytracing
 !INTF_END
-!     End of subroutine arguments
-!       Local scalars:
-  INTEGER(KIND=jpim) :: J, IR   , I, K
-  INTEGER(KIND=jpim) :: JPLEV , JPLAY
-  REAL   (KIND=jprb) :: REARTH
-  REAL   (KIND=jprb) :: GRAVL                           ! Gravity at latitude LAT           [m/s^2]
-  REAL   (KIND=jprb) :: GRAVH
-  REAL   (KIND=jprb) :: ETA   , BETA                    ! Coefficients of the international gravity
-! formula
-  REAL   (KIND=jprb) :: DISP                            ! The value of the refractive index given
-! by the dispersion equation.
-  REAL   (KIND=jprb) :: RLH
-  REAL   (KIND=jprb) :: LATR
-  REAL   (KIND=jprb) :: DFLAT
-  REAL   (KIND=jprb) :: FAC
-!       Local arrays:
-  REAL   (KIND=jprb) :: TEMPP((profiles(1)%NLEVELS) + 1)
-  REAL   (KIND=jprb) :: WATER((profiles(1)%NLEVELS) + 1)
-  REAL   (KIND=jprb) :: PRES ((profiles(1)%NLEVELS)    )
-  INTEGER(KIND=jpim) :: nprofiles                       ! Number of profiles
-!-----End of header-------------------------------------------------------------
-  nprofiles = size(profiles)
-  JPLEV     = profiles(1)%nlevels
-  JPLAY     = JPLEV - 1
-  DO J = 1, NPROFILES
-    RAYTRACING%PATHSUN(:, J) = 1.E+40_jprb
-!-------1.  Caculate the earth's radius at latitude LAT assuming the-----------
-!       Earth is an ellipsoid of revolution                                    |
+
+  INTEGER(kind=jpim) :: iprof, lev, lay
+  INTEGER(kind=jpim) :: nlevels , nlayers
+  REAL   (kind=jprb) :: rearth(size(profiles))
+  REAL   (kind=jprb) :: gravl(SIZE(profiles))   ! gravity at latitude lat [m/s^2]
+  REAL   (kind=jprb) :: gravh(SIZE(profiles)), gravh_r(SIZE(profiles))
+  REAL   (kind=jprb) :: eta, beta ! coefficients of the international gravity formula
+  REAL   (kind=jprb) :: rlh(SIZE(profiles))
+  REAL   (kind=jprb) :: dflat
+  REAL   (kind=jprb) :: fac, c
+
+  INTEGER(kind=jpim) :: nprofiles
+
+  LOGICAL(kind=jplm) :: anysun
+  REAL   (kind=jprb) :: scale_eps
+  REAL   (KIND=jprb) :: small_val
+
+  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+!-----end of header-------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('RTTOV_LOCPAT', 0_jpim, ZHOOK_HANDLE)
+  
+  nprofiles = SIZE(profiles)
+  nlevels     = profiles(1)%nlevels
+  nlayers     = nlevels - 1
+
+  small_val = (TINY(1._jprb)) ** (0.333333_jprb)
+
+  anysun = .FALSE.
+  DO iprof = 1, nprofiles
+    IF (profiles(iprof)%sunzenangle >= 0.0 .AND. &
+      profiles(iprof)%sunzenangle < max_sol_zen) THEN
+      anysun = .TRUE.
+      EXIT
+    ENDIF
+  ENDDO
+! DAR: Move constant calculations to top of locpat subroutine
+
+! scale water profile in air density calculation
+  scale_eps = (1._jprb - mh2o/mair)
+
+  dflat = (1.0_jprb - flatt) ** 2_jpim
+  fac = (omega ** 2_jpim * (eqrad * 1000._jprb)) / (grave)
+  beta = 5._jprb * fac / 2._jprb - flatt - 17._jprb * fac * flatt / 14._jprb
+  eta = flatt * (5._jprb * fac - flatt) / 8._jprb
+
+!-------1.  caculate the earth's radius at latitude lat assuming the-----------
+!       earth is an ellipsoid of revolution                                    |
 !------------------------------------------------------------------------------
-    DFLAT = (1.0_jprb - FLATT) ** 2_jpim
-    LATR = DEG2RAD * ABS(PROFILES(J)%LATITUDE)
-    REARTH = SQRT(EQRAD ** 2_jpim * DFLAT / (SIN(LATR) ** 2_jpim + DFLAT * COS(LATR) ** 2_jpim))
-!-------2.  The valute of earth's gravity at surface at latitude LAT is--------
+    rearth(:) = SQRT(eqrad ** 2_jpim * dflat / &
+                 (angles(:)%sinlat ** 2_jpim + &
+                  dflat * angles(:)%coslat ** 2_jpim))
+
+    rlh(:) = rearth(:) * 5e2_jprb ! DAR: used to be gravl / gravh
+
+!-------2.  the value of earth's gravity at surface at latitude lat is---------
 !       computed using the international gravity formula.                      |
 !------------------------------------------------------------------------------
-    FAC = (omega ** 2._jprb * (EQRAD * 1000._jprb)) / (GRAVE)
-    BETA = 5._jprb * FAC / 2._jprb - FLATT - 17._jprb * FAC * FLATT / 14._jprb
-    ETA = FLATT * (5._jprb * FAC - FLATT) / 8._jprb
-    GRAVL = GRAVE * (1._jprb + BETA * (SIN(DEG2RAD * PROFILES(J)%LATITUDE)) ** 2_jpim +      &
-      & ETA * (SIN(2._jprb * DEG2RAD * PROFILES(J)%LATITUDE)) ** 2_jpim)
-!-------3.  The value of the gravity as a function of altitude H can be--------
-!       expressed using the inverse-square law of gravitation:                 |
-!                                                                              |
-!       GRAVL(H)=GRAVL*(REARTH/(H+REARTH))**2=                                 |
-!                GRAVL*(1-2*H/REARTH+3*H**2/REARTH**2+terms of higher order)   |
-!                                                                              |
-!       If we eliminate the second and higher order terms we can write:        |
-!                                                                              |
-!       GRAVL(H)=GRAVL-2*GRAVL*H/REARTH=GRAVL-GRAVH*H                          |
-!------------------------------------------------------------------------------
-    GRAVH = 2.0E-3_jprb * GRAVL / REARTH
-!-------4.  Unpack input profile------------------------------------------------
-    DO I = 1, JPLEV
-! profile arrays - levels, bottom to top
-      PRES(I)  = PROFILES(J)%P(profiles(1)%nlevels - I + 1)
-      WATER(I) = PROFILES(J)%Q(profiles(1)%nlevels - I + 1)
-      TEMPP(I) = PROFILES(J)%T(profiles(1)%nlevels - I + 1)
+     gravl(:) = grave * &
+       (1._jprb + beta * angles(:)%sinlat ** 2_jpim +      &
+       eta * (2._jprb * angles(:)%sinlat * angles(:)%coslat) ** 2_jpim)
+   
+     gravh_r(:) = rearth(:) / (2.0e-3_jprb * gravl(:)) ! computational useful form
+
+!-------3. calculate reciprocal of moist air density (for later calculation)
+! density of dry air is adjusted to account for the presence of water vapour 
+! by replacing temp with virtual temp
+
+     c = 1000._jprb * rgc / (100._jprb * mair)
+
+   DO iprof = 1, nprofiles
+! first calculate density for dry air (ideal gas)
+
+!     raytracing%dair(:, iprof) = &
+!           1.e+02_jprb * profiles(iprof)%p(:) * mair / &
+!           (1000._jprb * rgc * profiles(iprof)%t(:)) ! THIS IS DENSITY OF DRY AIR TO HERE
+!      CALL reciprocal(&
+!        raytracing%dair(:, iprof) * (1._jprb - profiles(iprof)%q(:) * scale_eps), &
+!        raytracing%dmair_r(:,iprof))
+
+     ! calculate partial pressure of water vapour   
+     raytracing%ppw(:, iprof) = profiles(iprof)%p(:) * profiles(iprof)%q(:) * 1e-6_jprb
+
+     CALL DIVIDE(c * profiles(iprof)%t(:), &
+       profiles(iprof)%p(:) - raytracing%ppw(:,iprof) * scale_eps, &
+       raytracing%dmair_r(:, iprof), acc = .FALSE.)
+!     CALL reciprocal_1d(raytracing%dmair_r(:, iprof), raytracing%dmair(:, iprof))
     ENDDO
-!-------5.  Calculate density for dry air (ideal gas)---------------------------
-    DO IR = 1, JPLEV
-! dry air density profile
-! on levels, bottom to top (follows PRES)
-      RAYTRACING%DAIR(IR, J) = 1.E+02_jprb * PRES(IR) * MAIR / (1000._jprb * RGC * TEMPP(IR))
+    
+!-------4.  set up the height of the surface pressure level---------------------
+! height of nearest level below surf counted from bottom of profile grid
+   DO iprof = 1, nprofiles
+     raytracing%hgpl(nlevels - aux%s(iprof)%nearestlev_surf + 1, iprof) = &
+       profiles(iprof)%elevation
+   ENDDO
+
+!-------5. Compute height of pressure levels
+   CALL calc_hgpl()
+
+!-------5. compute atmospheric refractive index (if reqd.)---------------------
+! compute the refractivity index for dry air at temperature tempp and pressure
+! as a function of wave-number using an updated version of edlen equation
+! not yet corrected for CO2 contribution - used in calc_seczen
+  IF(opts%rt_all%ADDREFRAC .OR. opts%rt_ir%pc%ADDPC) CALL calc_refractivity()
+
+!-------6.  Compute secant of the zenith angle at the lower boundary of each -
+!       layer for the satellite-to-surface line of view and of each             |
+!       layer for the sun-to-surface line of view (if possible and reqd.)       |
+
+  CALL calc_seczen(raytracing%ratoesat, raytracing%zasat, raytracing%pathsat,&
+                   do_sat=.TRUE.) ! satellite call
+
+  IF (opts%rt_ir%ADDSOLAR .AND. anysun) THEN
+    CALL calc_seczen(raytracing%ratoesun, raytracing%zasun, raytracing%pathsun,&
+                     do_sat=.FALSE.) ! solar call
+  ELSE
+    raytracing%pathsun(:,:)  = 1e38_jprb
+  ENDIF
+
+! Extra bits
+  DO iprof = 1, nprofiles
+    raytracing%hgpl(nlevels, iprof) = raytracing%hgpl(nlevels - 1, iprof)
+    IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
+      DO lay = 1, nlayers ! layer thickness
+        raytracing%ltick(lay, iprof) = raytracing%hgpl(lay + 1, iprof) - &
+          raytracing%hgpl(lay, iprof)
+      ENDDO
+    ENDIF
+  ENDDO
+
+!-------7.  Compute the STP co2 thickness in cm
+  IF (coef%pmc_shift) CALL calc_ssu_co2_thickness()
+
+  IF (LHOOK) CALL DR_HOOK('RTTOV_LOCPAT', 1_jpim, ZHOOK_HANDLE)
+CONTAINS 
+
+  SUBROUTINE calc_refractivity()
+
+    REAL(kind=jprb) :: dry_pp_h((profiles(1)%nlevels))
+    REAL(kind=jprb) :: t_norm((profiles(1)%nlevels))
+
+    REAL(kind=jprb) :: DISP ! the value of the refractive index given by the dispersion equation.
+    REAL(kind=jprb) :: DISP_MOIST
+    REAL(kind=jprb) :: CO2_CONC,DISPCO2
+
+! calculate constants
+
+! dry air dispersion equation constant in updated Edlen eqn
+    DISP = 1.0e-8_jprb * ( &
+      d1 + d2 / (d3 - (waver * ctom) ** 2_jpim) + &
+           d4 / (d5 - (waver * ctom) ** 2_jpim))
+
+! moist air dispersion constant
+    DISP_MOIST = htop * (ew1 - ew2 * (waver * ctom) ** 2_jpim) * 1.0e-10_jprb
+
+! compute and store (multiplicative) correction factor to account for presence 
+! of CO2 in the air 
+! assume constant CO2 using figure from 2005 (376ppmv) unless co2 data supplied
+
+    IF (opts%rt_ir%co2_data) THEN
+      DO iprof = 1, nprofiles
+        raytracing%dispco2(:, iprof) = disp * &
+          (1._jprb + &
+           dco2 * (profiles(iprof)%co2(:) * 1e-6_jprb - 0.0003_jprb))
+      ENDDO
+    ELSE
+      CO2_CONC = 376._jprb 
+      DISPCO2 = DISP * (1._jprb + dco2 * (CO2_CONC * 1e-6_jprb - 0.0003_jprb))
+    ENDIF
+
+    DO iprof = 1, nprofiles
+! calculate useful temporary array to break refractivity calculation up 
+! in to a better size
+
+      dry_pp_h(:) = htop * (profiles(iprof)%p(:) - raytracing%ppw(:, iprof))
+      t_norm(:) = profiles(iprof)%t(:) - t0
+
+      raytracing%refractivity(:, iprof) = (dry_pp_h(:) / ed1) *         &
+        (1._jprb + 1.0e-8_jprb * &
+        (ed2 - ed3 * t_norm(:)) * dry_pp_h(:)) /  &
+        (1._jprb + ed4 * t_norm(:))
+
+! apply CO2 correction then
+! compute moist contribution to refractivity
+! and store final refractive index for atmospheric profile
+
+      IF (opts%rt_ir%co2_data) THEN
+        raytracing%r(:, iprof) = (raytracing%refractivity(:, iprof) * &
+          raytracing%dispco2(:, iprof)) - &
+          (raytracing%ppw(:, iprof) * DISP_MOIST) + 1._jprb
+      ELSE
+        raytracing%r(:, iprof) = raytracing%refractivity(:, iprof) * DISPCO2 - &
+          (raytracing%ppw(:, iprof) * DISP_MOIST) + 1._jprb
+      ENDIF
     ENDDO
-!-------6.  The density of dry air is adjusted to account for the presence ----
-!       of water vapour by introducing a scaling factor (i.e. the              |
-!       temperature is replaced by the virtual temperature).The density        |
-!       for moist air is thus obtained. It is assumed that the partial         |
-!       pressure for water vapour can be written as PRES*WATER*1.E-6           |
-!------------------------------------------------------------------------------
-    DO IR = 1, JPLEV
-! reverse direction
-      K = JPLEV - IR + 1
-! moist air density profile
-! on levels, top to bottom (reverses DAIR & WATER)
-      RAYTRACING%DMAIR(K, J) =      &
-        & RAYTRACING%DAIR(IR, J) * (MAIR * (1.0E6_jprb - WATER(IR)) + MH2O * WATER(IR)) / (1.0E6_jprb * MAIR)
+! store reciprocal of refractive index for performance - also reverse array index
+    CALL reciprocal(raytracing%r, raytracing%r_r)
+  END SUBROUTINE calc_refractivity
+
+  SUBROUTINE calc_hgpl()
+    REAL(kind=jprb) :: dp((profiles(1)%nlevels),SIZE(profiles))
+    DO iprof = 1, nprofiles
+
+      dp(1:nlevels-1, iprof) = 0.5_jprb * (profiles(iprof)%p(nlevels-1:1:-1)  - &
+                                         profiles(iprof)%p(nlevels:2:-1))
     ENDDO
-!-------7.  Set up the height of the surface pressure level---------------------
-! height of nearest level below surf
-! counted from bottom of profile grid
-    RAYTRACING%HGPL(JPLEV - AUX%s(J)%NEARESTLEV_SURF + 1, J) = PROFILES(J)%ELEVATION
-!-------8  Compute height of pressure levels:levels above surface. ------------
+
+!-------Compute height of pressure levels:levels above surface. ------------
 !       The height of pressure levels H is obtained by integrating             |
 !       the hydrostatic equation dPRES=-GRAVL(H)*DMAIR*dH between              |
 !       two adjacent pressure levels                                           |
@@ -197,184 +291,175 @@ SUBROUTINE rttov_locpat( &
 !       quantity varies linearly with pressure. The integral is                |
 !       then computed applying the trapezoidal formula.                        |
 !------------------------------------------------------------------------------
-    DO IR = JPLEV - AUX%s(J)%NEARESTLEV_SURF + 2, JPLEV
-! integrated layer values for DMAIR,
+
+!-------compute height of pressure levels above surface. ------------
 ! lower boundary of first layer is nearest level below surface
-! upper boundary of last layer is ToA
-      RAYTRACING%INT(IR, J)  =  - 0.5_jprb * (PRES(IR) - PRES(IR - 1)) *      &
-        & (1._jprb / RAYTRACING%DMAIR(JPLEV - IR + 1, J) + 1._jprb / RAYTRACING%DMAIR(JPLEV - IR + 2, J))
-      RAYTRACING%INT(IR, J)  = RAYTRACING%INT(IR, J) * 1.0E2_jprb
-      RLH = GRAVL / GRAVH
-      RAYTRACING%HL(IR, J)   = 1.0E3_jprb * RAYTRACING%HGPL(IR - 1, J)
-      RAYTRACING%HGPL(IR, J) = (RLH - SQRT(                                                  &
-        & RLH ** 2._jprb - RAYTRACING%HL(IR, J) * (2.0_jprb * RLH - RAYTRACING%HL(IR, J)) -  &
-        & 2.0_jprb * RAYTRACING%INT(IR, J) / GRAVH)) * 1.0E-3_jprb
-    ENDDO
-!-------8.1  Compute height of pressure levels:levels below surface-------------
-! integrated layer values for DMAIR,
+! upper boundary of last layer is toa
+    DO iprof = 1, nprofiles
+      DO lev = nlevels - aux%s(iprof)%nearestlev_surf + 2, nlevels
+        raytracing%int(lev, iprof)  = & ! integrated layer values for dmair
+          -dp(lev-1,iprof) *      &
+          (raytracing%dmair_r(nlevels - lev + 1, iprof) + &
+          raytracing%dmair_r(nlevels - lev + 2, iprof))
+
+        raytracing%hl(lev, iprof) = 1.0e3_jprb * raytracing%hgpl(lev-1, iprof)
+
+        raytracing%ztemp(lev, iprof) = rlh(iprof)**2_jpim - raytracing%hl(lev, iprof) * &
+          (2.0_jprb * rlh(iprof) - raytracing%hl(lev, iprof)) -   &
+           2.0_jprb * raytracing%int(lev, iprof) * 1e2_jprb * gravh_r(iprof)
+
+        IF (raytracing%ztemp(lev, iprof) > 0._jprb) THEN
+          raytracing%hgpl(lev, iprof) = (rlh(iprof) - SQRT(raytracing%ztemp(lev, iprof))) * 1.0e-3_jprb
+        ELSE
+          raytracing%ztemp(lev, iprof) = small_val
+          raytracing%hgpl(lev, iprof) = rlh(iprof) * 1.0e-3_jprb    
+        ENDIF
+     ENDDO
+
+!-------compute height of pressure levels below surface-------------
 ! upper boundary of first layer is nearest level below surface
 ! lower boundary of last layer is bottom of profile grid
-    DO IR = JPLEV - AUX%s(J)%NEARESTLEV_SURF, 1,  - 1
-      RAYTRACING%INT(IR, J)  = 0.5_jprb * (PRES(IR + 1) - PRES(IR - 1 + 1)) *      &
-        & (1._jprb / RAYTRACING%DMAIR(JPLEV - IR, J) + 1._jprb / RAYTRACING%DMAIR(JPLEV - IR + 1, J))
-      RAYTRACING%INT(IR, J)  = RAYTRACING%INT(IR, J) * 1.0E2_jprb
-      RLH = GRAVL / GRAVH
-      RAYTRACING%HL(IR, J)   = 1.0E3_jprb * RAYTRACING%HGPL(IR + 1, J)
-      RAYTRACING%HGPL(IR, J) = (RLH - SQRT(                                                  &
-        & RLH ** 2._jprb - RAYTRACING%HL(IR, J) * (2.0_jprb * RLH - RAYTRACING%HL(IR, J)) -  &
-        & 2.0_jprb * RAYTRACING%INT(IR, J) / GRAVH)) * 1.0E-3_jprb
+      DO lev = nlevels - aux%s(iprof)%nearestlev_surf, 1,  - 1
+        raytracing%int(lev, iprof)  = &! integrated layer values for dmair
+          dp(lev,iprof) *      &
+          (raytracing%dmair_r(nlevels - lev, iprof) + &
+          raytracing%dmair_r(nlevels - lev + 1, iprof))
+
+        raytracing%hl(lev, iprof) = 1.0e3_jprb * raytracing%hgpl(lev + 1, iprof)
+        
+        raytracing%ztemp(lev, iprof) = &
+          rlh(iprof) ** 2_jpim - raytracing%hl(lev, iprof) * &
+          (2.0_jprb * rlh(iprof) - raytracing%hl(lev, iprof)) -   &
+          2.0_jprb * raytracing%int(lev, iprof) * 1.0e2_jprb * gravh_r(iprof)
+    
+        raytracing%hgpl(lev, iprof) = &
+          (rlh(iprof) - SQRT(raytracing%ztemp(lev, iprof))) * 1.0e-3_jprb
+      ENDDO
+      ! FOR TL/AD/K
+      raytracing%ztemp(nlevels - aux%s(iprof)%nearestlev_surf + 1, iprof) = &
+        1_jprb ! DAR: NOT USED
     ENDDO
-!-------9.  Compute refractive index of air using a updated  version of Edlen -
-!       equation.                                                              |
-!------------------------------------------------------------------------------
-!-------9.1  Compute the refractivity index as a function of wave-number -------
-!       using the dispersion equation
-    DISP = 1.0E-8_jprb * (                                                                                                 &
-      & D1 + D2 * (D3 - (waver * CTOM) ** 2._jprb) ** ( - 1._jprb) + D4 * (D5 - (waver * CTOM) ** 2._jprb) ** ( - 1._jprb) &
-      & )
-    DO IR = 1, JPLEV
-! partial pressure of water vapour
-! on levels, bottom to top (follows PRES & WATER)
-      RAYTRACING%PPW(IR, J) = PRES(IR) * WATER(IR) * 1.0E-6_jprb
-!                       *(1._jprb/(1._jprb+WATER(IR)*1.0E-6_jprb*0.378_jprb))
-!-------9.2  A correction factor is applied to the dispersion equation to-------
-!       account for the presence of carbon dioxide in the air
-      IF (opts%CO2_DATA) THEN
-! correction factor profile
-! on levels, bottom to top (reverses (PROFILES(J)%CO2)
-        RAYTRACING%DISPCO2(IR, J) = DISP * (1 + DCO2 * (PROFILES(J)%CO2(jplev - IR + 1) * 1E-6 - 0.0003))
-      ELSE
-! correction factor profile
-! on levels, const
-        RAYTRACING%DISPCO2(IR, J) = DISP * (1._jprb + DCO2 * (376._jprb * 1E-6_jprb - 0.0003_jprb))
-      ENDIF
-!-------9.3  Compute the refractivity index for dry air at temperature TEMPP  --
-!       and pressure (PRES-PPW).
-! refractive-index-of-dry-air profile
-! on levels, bottom to top (follows PRES & TEMPP & PPW)
-      RAYTRACING%R(IR, J) = RAYTRACING%DISPCO2(IR, J) * (PRES(IR) - RAYTRACING%PPW(IR, J)) * HTOP / ED1 *         &
-        & (1._jprb + 1.0E-8_jprb * (ED2 - ED3 * (TEMPP(IR) - T0)) * (PRES(IR) - RAYTRACING%PPW(IR, J)) * HTOP) /  &
-        & (1._jprb + ED4 * (TEMPP(IR) - T0))
-!-------9.4  Compute the refractivity index for air containig a partial --------
-!       pressure PPW of water vapour.
-! refractive-index-of-moist-air profile
-! on levels, bottom to top (follows PRES & TEMPP & PPW)
-      RAYTRACING%R(IR, J) =      &
-        & RAYTRACING%R(IR, J) - RAYTRACING%PPW(IR, J) * HTOP * (EW1 - EW2 * (waver * CTOM) ** 2._jprb) * 1.0E-10_jprb
-      RAYTRACING%R(IR, J) = RAYTRACING%R(IR, J) + 1._jprb
-    ENDDO
-!------------------------------------------------------------------------------
-!-------10.  Compute secant of the zenith angle at the lower boundary of each -
-!       layer for the satellite-to-surface line of view.                       |
-!                                                                              |
+
+  END SUBROUTINE calc_hgpl
+
+!-------Compute secant of the zenith angle at the lower boundary of each -
+!       layer for the sat/sun-to-surface line of view.                       |
+  SUBROUTINE calc_seczen(ra,za,path,do_sat)
 !       The atmospheric layers are considered as concentric rings. If we trace |
 !       a ray across these rings at any angle other than nadir, the local      |
 !       angle relative to the outward radial direction at the point of         |
 !       intersection will be different at each ring because due to the         |
 !       curvature of the Earth and to atmospheric refraction. The secant of    |
-!       the local zenith angle PATHSAT is thus computed taking into account    |
-!       the geometry of the situation and the bending of rays as they traverse |
-!       the atmosphere (by application of Snell's law).                        |
+!       the local/solar zenith angle PATHSAT/SUN is thus computed taking into  |
+!       account the geometry of the situation and the bending of rays as they  |
+!       traverse the atmosphere (by application of Snell's law).               |
 !------------------------------------------------------------------------------
-    IF (OPTS%ADDREFRAC .OR. OPTS%ADDPC) THEN
-      DO IR = 1, JPLAY
-! intermediate trig variable
-! on levels, top to bottom (reverses HGPL & R)
-!---------------RT10--------------------------------------------------------------------
-!             RAYTRACING%RATOESAT(IR,J) = (REARTH+COEF%FC_SAT_HEIGHT)                / &
-!                             (REARTH+(RAYTRACING%HGPL(JPLEV-IR,J)))                 * &
-!                             (RAYTRACING%R(JPLEV,J)/RAYTRACING%R(JPLEV-IR,J))
-!---------------------------------------------------------------------------------------
-! to agree with RT9---------------------------------------------------------------------
-! intermediate trig variable
-! on levels, top to bottom (reverses HGPL & R)
-        RAYTRACING%RATOESAT(IR, J) = (REARTH + COEF%FC_SAT_HEIGHT) / (REARTH + (RAYTRACING%HGPL(JPLAY + 1 - IR, J))) *      &
-          & (RAYTRACING%R(JPLAY, J) / RAYTRACING%R(JPLAY + 1 - IR, J))
-!---------------------------------------------------------------------------------------
-! intermediate trig variable
-! on levels, top to bottom (uses RATOESAT)
-        RAYTRACING%ZASAT(IR, J)    = SIN(ANGLES(J)%VIEWANG * DEG2RAD) * RAYTRACING%RATOESAT(IR, J)
-! secant of satellite zenith angle
-! on levels, top to bottom (uses ZASAT)
-        RAYTRACING%PATHSAT(IR, J)  = 1._jprb / SQRT(1._jprb - RAYTRACING%ZASAT(IR, J) * RAYTRACING%ZASAT(IR, J))
-!print*,acos(1/RAYTRACING%PATHSAT(IR,J))/deg2rad,IR,RAYTRACING%R(IR,J)
-      ENDDO
-    ELSE
-      DO IR = 1, JPLAY
-!----------RT10-------------------------------------------------------------------------
-!            RAYTRACING%RATOESAT(IR,J) = (REARTH+COEF%FC_SAT_HEIGHT)                  / &
-!                             (REARTH+(RAYTRACING%HGPL(JPLEV-IR,J)))
-!---------------------------------------------------------------------------------------
-! to agree with RT9---------------------------------------------------------------------
-        RAYTRACING%RATOESAT(IR, J) = (REARTH + COEF%FC_SAT_HEIGHT) / (REARTH + (RAYTRACING%HGPL(JPLAY + 1 - IR, J)))
-!---------------------------------------------------------------------------------------
-        RAYTRACING%ZASAT(IR, J)    = SIN(ANGLES(J)%VIEWANG * DEG2RAD) * RAYTRACING%RATOESAT(IR, J)
-! secant of satellite zenith angle - levels, top to bottom (reverses HGPL & R)
-        RAYTRACING%PATHSAT(IR, J)  = 1._jprb / SQRT(1._jprb - RAYTRACING%ZASAT(IR, J) * RAYTRACING%ZASAT(IR, J))
-!print*,acos(1/RAYTRACING%PATHSAT(IR,J))/deg2rad,IR
-      ENDDO
-    ENDIF
-!-------10.1  Compute secant of the zenith angle at the lower boundary of each-
-!       layer for the sun-to-surface line of view.                             |
-!------------------------------------------------------------------------------
-    IF (OPTS%ADDSOLAR .AND. PROFILES(J)%SUNZENANGLE >= 0.0 .AND. &
-                            PROFILES(J)%SUNZENANGLE < MAX_SOL_ZEN) THEN
-      IF (OPTS%ADDREFRAC .OR. OPTS%ADDPC) THEN
-        DO IR = 1, JPLAY
-          IF (IR .NE. JPLAY) THEN
-!--------RT10---------------------------------------------------------------------------
-!                RAYTRACING%RATOESUN(IR,J)     = (REARTH/(REARTH                      + &
-!                                      RAYTRACING%HGPL(JPLEV-IR,J)))                  * &
-!                                (RAYTRACING%R(1,J)/RAYTRACING%R(JPLEV-IR,J))
-!---------------------------------------------------------------------------------------
-! to agree with RT9---------------------------------------------------------------------
-            RAYTRACING%RATOESUN(IR, J) = (REARTH / (REARTH + RAYTRACING%HGPL(JPLAY + 1 - IR, J))) *      &
-              & (RAYTRACING%R(1, J) / RAYTRACING%R(JPLAY + 1 - IR, J))
-!---------------------------------------------------------------------------------------
-            RAYTRACING%ZASUN(IR, J)    = SIN(PROFILES(J)%SUNZENANGLE * DEG2RAD) * RAYTRACING%RATOESUN(IR, J)
-! secant of sun zenith angle
-! on levels, top to bottom (reverses HGPL & R)
-! excluding ToA
-            RAYTRACING%PATHSUN(IR, J)  = 1._jprb / SQRT(1. - RAYTRACING%ZASUN(IR, J) * RAYTRACING%ZASUN(IR, J))
-!            print*,acos(1/RAYTRACING%PATHSUN(IR,J))/deg2rad,IR,'pathsun'
-          ELSE
-!--------------RT10---------------------------------------------------------------------
-!                RAYTRACING%RATOESUN(IR,J)     = REARTH                      / &
-!                                         (REARTH+RAYTRACING%HGPL(JPLEV-IR,J))
-!---------------------------------------------------------------------------------------
-! to agree with RT9---------------------------------------------------------------------
-            RAYTRACING%RATOESUN(IR, J) = REARTH / (REARTH + RAYTRACING%HGPL(JPLAY + 1 - IR, J))
-!---------------------------------------------------------------------------------------
-            RAYTRACING%ZASUN(IR, J)    = SIN(PROFILES(J)%SUNZENANGLE * DEG2RAD) * RAYTRACING%RATOESUN(IR, J)
-! secant of sun zenith angle
-! ToA
-            RAYTRACING%PATHSUN(IR, J)  = 1._jprb / SQRT(1. - RAYTRACING%ZASUN(IR, J) * RAYTRACING%ZASUN(IR, J))
-!            print*,acos(1/RAYTRACING%PATHSUN(IR,J))/deg2rad,IR,'jplay'
-          ENDIF
-        ENDDO
-      ELSE
-        DO IR = 1, JPLAY
-!------------RT10-----------------------------------------------------------------------
-!                RAYTRACING%RATOESUN(IR,J)     = (REARTH                              / &
-!                                        (REARTH+RAYTRACING%HGPL(JPLEV-IR,J)))
-!---------------------------------------------------------------------------------------
-! to agree with RT9---------------------------------------------------------------------
-          RAYTRACING%RATOESUN(IR, J) = (REARTH / (REARTH + RAYTRACING%HGPL(JPLAY + 1 - IR, J)))
-!---------------------------------------------------------------------------------------
-          RAYTRACING%ZASUN(IR, J)    = SIN(PROFILES(J)%SUNZENANGLE * DEG2RAD) * RAYTRACING%RATOESUN(IR, J)
-! secant of sun zenith angle
-! on levels, top to bottom (reverses HGPL & R)
-          RAYTRACING%PATHSUN(IR, J)  = 1._jprb / SQRT(1._jprb - RAYTRACING%ZASUN(IR, J) * RAYTRACING%ZASUN(IR, J))
-!            print*,acos(1/RAYTRACING%PATHSUN(IR,J))/deg2rad,IR
-        ENDDO
-      ENDIF
-    ENDIF
-!-------------------------------------------------------------------------------
-! to agree with RT9
-    RAYTRACING%HGPL(JPLEV, J) = RAYTRACING%HGPL(JPLEV - 1, J)
-    DO IR = 1, JPLAY
-      RAYTRACING%LTICK(IR, J) = RAYTRACING%HGPL(IR + 1, J) - RAYTRACING%HGPL(IR, J)
-!          print*,RAYTRACING%LTICK(IR,J),IR,'thick'
+
+    LOGICAL(jplm), INTENT(IN) :: do_sat ! do satellite secant or solar secant
+    REAL(jprb), INTENT(OUT) :: ra(:,:), za(:,:), path(:,:)
+     
+    INTEGER(jpim) :: n
+
+! calculate and store pressure level reciprocal distance from earth centre
+    DO iprof = 1, nprofiles
+      CALL reciprocal(rearth(iprof) + raytracing%hgpl(nlayers:1:-1, iprof), &
+        raytracing%z_r(:,iprof))
     ENDDO
-  ENDDO
-END SUBROUTINE RTTOV_LOCPAT
+     
+    IF (do_sat) THEN
+      n = nlayers - 1
+      DO iprof = 1, nprofiles
+        ra(:,iprof) = (rearth(iprof) + coef%fc_sat_height) * &
+                      raytracing%z_r(:,iprof)
+      ENDDO
+    ELSE ! do sun
+      n = 0
+      DO iprof = 1, nprofiles
+        ra(:,iprof) = rearth(iprof) * raytracing%z_r(:,iprof)
+      ENDDO
+    ENDIF
+
+    IF(opts%rt_all%ADDREFRAC .OR. opts%rt_ir%pc%ADDPC) THEN
+      DO iprof = 1, nprofiles
+! the (nlevels - n) takes in to account the fact that 10.2 and earlier
+! had the refraction calculation on unpacked, reversed levels.
+        ra(:,iprof) = ra(:,iprof) * raytracing%r(nlevels - n, iprof) * &
+                      raytracing%r_r(2:nlevels,iprof)        
+      ENDDO
+    ENDIF
+    
+    DO iprof = 1, nprofiles
+      IF(do_sat) THEN
+        za(1:nlayers,iprof) = ra(:,iprof) * angles(iprof)%sinview
+      ELSE ! do_sun
+        IF(profiles(iprof)%sunzenangle >= 0.0 .AND. &
+          profiles(iprof)%sunzenangle < max_sol_zen) THEN
+          za(1:nlayers,iprof) = ra(:,iprof) * angles(iprof)%sinzen_sun
+        ELSE
+          za(1:nlayers,iprof) = 1._jprb + 5e-39_jprb ! make pathsun ~1e38
+        ENDIF
+      ENDIF
+    ENDDO
+
+! calculate path from zenith angle using path = 1/sqrt(1-za**2)
+    CALL SINTOSEC(za(1:nlayers,:), path)
+
+    IF(do_sat .and. aux%on_coef_levels) THEN
+      CALL INVSQRT(raytracing%pathsat, raytracing%pathsat_rsqrt)
+      raytracing%pathsat_sqrt = raytracing%pathsat * raytracing%pathsat_rsqrt
+    ENDIF
+
+  END SUBROUTINE CALC_SECZEN
+  
+  SUBROUTINE calc_ssu_co2_thickness
+! pmr
+  REAL   (kind=jprb) :: pstd
+  REAL   (kind=jprb) :: tstd
+  REAL   (kind=jprb) :: pa(profiles(1)%nlevels - 1)
+  REAL   (kind=jprb) :: dpa(profiles(1)%nlevels - 1)
+  REAL   (kind=jprb) :: rho(profiles(1)%nlevels - 1)
+  REAL   (kind=jprb) :: temp(profiles(1)%nlevels - 1)
+  REAL   (kind=jprb) :: co2(profiles(1)%nlevels - 1)
+  REAL   (kind=jprb) :: dz
+  REAL   (kind=jprb) :: dzstp
+
+    pstd=p0*100.    ! pa
+    tstd=t0         ! k
+
+! Get density moist air from its reciprocal because it's only used in this calc.
+    raytracing%dmair(:,:) = 1._jprb / raytracing%dmair_r(:,:)
+    gravh(:) = 1._jprb / gravh_r(:)
+
+    DO iprof = 1, nprofiles
+! layer variables
+      DO lay = 1, nlayers
+! on layers top to bottom
+        pa(lay)   = (profiles(iprof)%p(lay) + profiles(iprof)%p(lay+1)) * &
+                    100._jprb/2._jprb       ! pa
+        dpa(lay)  = (profiles(iprof)%p(lay) - profiles(iprof)%p(lay+1)) * &
+                    100._jprb          ! pa       
+        rho(lay)  = (raytracing%dmair(lay,iprof) + raytracing%dmair(lay+1,iprof)) / &
+                    2._jprb  ! kg/m3
+        temp(lay) = (profiles(iprof)%t(lay) + profiles(iprof)%t(lay+1)) / &
+                    2._jprb       ! k
+        co2(lay)  = (profiles(iprof)%co2(lay) + profiles(iprof)%co2(lay+1)) / &
+                    2._jprb       ! ppmv
+      ENDDO
+     
+! calculation of co2 thickness at stp
+      raytracing%co2_cm(iprof) = 0._jprb
+
+      DO lay = 1, nlayers
+! on layers top to bottom
+        dz = -dpa(lay)/( (gravl(iprof)-gravh(iprof) * &
+          raytracing%hgpl(nlayers-lay+1, iprof)) * rho(lay) )    ! m 
+! pv=rt so v=rt/p so h=rt/p when v is height h of unit column
+        dzstp = dz * pa(lay)/pstd * tstd/temp(lay) * co2(lay) * 1e-6_jprb * 100._jprb   ! cm        
+! nb equal v contains equal numbers of molecules (e.g. co2) - result in cm
+
+        raytracing%co2_cm(iprof) = raytracing%co2_cm(iprof) + dzstp
+      ENDDO
+    ENDDO
+  END SUBROUTINE calc_ssu_co2_thickness
+
+END SUBROUTINE rttov_locpat

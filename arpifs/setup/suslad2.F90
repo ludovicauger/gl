@@ -1,16 +1,5 @@
 SUBROUTINE SUSLAD2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC     ,NPRINTLEV ,LALLOPR ,LRPLANE
-USE YOMGEM   , ONLY : YRCSGEOM_NB ,YRCSGEOMAD, YRCSGEOMAD_NB, NGPTOT
-USE YOMGC    , ONLY : YRGSGEOM_NB ,YRGSGEOMAD, YRGSGEOMAD_NB
-USE YOMDIM   , ONLY : NPROMA
-USE YOMSLREP , ONLY : NGPTOTAD   ,NADCORE
-USE EINT_MOD , ONLY : YRAD
-
 !**** *SUSLAD2*  Initialise constant arrays for SL adjoint interpolation
 
 !     Purpose.
@@ -35,6 +24,21 @@ USE EINT_MOD , ONLY : YRAD
 !        K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LRPLANE
+USE YOMMP0   , ONLY : NPROC
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCSGEOM, ONLY : YRCSGEOM_NB, YRCSGEOMAD, YRCSGEOMAD_NB 
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB, YRGSGEOMAD, YRGSGEOMAD_NB
+USE YOMDIM   , ONLY : YRDIM
+USE YOMSLREP , ONLY : NGPTOTAD, NADCORE
+USE EINT_MOD , ONLY : YRAD
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -52,6 +56,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slcomm.intfb.h"
 
 !    -------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUSLAD2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -172,4 +178,5 @@ IF(ALLOCATED(ZSLBUF)) DEALLOCATE(ZSLBUF)
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSLAD2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSLAD2

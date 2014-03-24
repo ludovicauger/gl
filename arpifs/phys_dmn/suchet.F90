@@ -3,9 +3,9 @@ SUBROUTINE SUCHET
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0    ,ONLY : NPROC
+USE YOMMP0    ,ONLY : NPROC
 USE YOMCHET   ,ONLY : MAXPHVAR ,GCHET ,GCHETN
-USE YOMDIMV   ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMLUN    ,ONLY : NULNAM, NULOUT, NULUSR3, NULUSR4, NULUSR5
 
 IMPLICIT NONE
@@ -36,11 +36,11 @@ IMPLICIT NONE
 !   Author
 !   ------
 !   2004-03-01: T.Kovacic, J.M.Piriou, F.Bouyssel
-!   2011-06: M. Jerczynski - some cleaning to meet norms
 
 !   Modifications
 !   -------------
-
+!   2011-06: M. Jerczynski - some cleaning to meet norms
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------
 
 !     Local variables
@@ -54,6 +54,7 @@ LOGICAL :: LLCHET
 
 #include "namchet.nam.h"
 !--------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUCHET',0,ZHOOK_HANDLE)
 
 !--------------------------------------------------------
@@ -171,4 +172,5 @@ WRITE(UNIT=NULOUT,FMT='('' LFREQD = '',L2 &
 
 IF (LHOOK) CALL DR_HOOK('SUCHET',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SUCHET

@@ -188,5 +188,10 @@ LOGICAL :: LAPRXPK
 INTEGER(KIND=JPIM) :: NDLNPR
 REAL(KIND=JPRB) :: RHYDR0
 
+! LGRADSP   : special switch for de-aliasing the pressure gradient term (was in YOMDYNDIFF)
+
+LOGICAL :: LGRADSP
+
+
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

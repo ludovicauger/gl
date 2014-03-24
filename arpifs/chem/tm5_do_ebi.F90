@@ -1,5 +1,4 @@
-SUBROUTINE TM5_DO_EBI(KIDIA, KFDIA, KLON, KMAXIT, PDT, PRR, PRJ, PY0,PYE, PY, PVD,PRES)
-
+SUBROUTINE TM5_DO_EBI(KIDIA, KFDIA, KLON, KMAXIT, PDT, PRR, PRJ, PY0, PY, PVD,PRES)
 
 !**   DESCRIPTION 
 !     ----------
@@ -26,7 +25,6 @@ SUBROUTINE TM5_DO_EBI(KIDIA, KFDIA, KLON, KMAXIT, PDT, PRR, PRJ, PY0,PYE, PY, PV
 ! PRR  (KLON,NREAC)      : reaction rates
 ! PRJ  (KLON,NPHOTO)     : photolysis rates
 ! PY0(KLON,NCHEM)        : initial volume ratios OF TRACERS           (mol/mol)
-! PYE(KLON,N_EXTRA)      : some additional (meteo) fields that are required
 ! PVD  (KLON,NREAC)      : dry deposition velocities (may be equal to zero)
 ! PRES (KLON)            : FULL-LEVEL PRESSURE           (Pa)
 !
@@ -61,11 +59,13 @@ USE TM5_CHEM_MODULE, ONLY :  io3 , ih2o2, ich4, ico, &
    &  ioh,    ino2,   ino3,   in2o5,   ihno4,  ic2o3,   iror,   irxpar, &
    &  ixo2,   ixo2n,   inh2,   ich3oh,   ihcooh,  imcooh,   ic2h6, &
    &   iethoh,   ic3h8,   ic3h6,  iterp,   iispd,  ino3_A, iO3S, iaco2,iacet,  &
+   &  iic3h7o2,ihypropo2, &
 !* reaction rates
   & KNOO3,  KHO2NO,  KMO2NO,  KNO2OH, &
-  &  KOHHNO3,  KNO2O3,  KNONO3 ,  KNO2NO3 ,  KN2O5,  KHNO4OH ,  KNO2HO2,  KHNO4M  , &
+  &  KOHHNO3,  KNO2O3,  KNONO3 ,  KNO2NO3 ,  KN2O5, KN2O5AQ,  KHNO4OH ,  KNO2HO2,  KHNO4M  , &
   &  KO3HO2,  KCOOH,  KO3OH,  KHPOH,  KFRMOH,  KCH4OH  ,&
-  &  KOHMPER,  KOHROOH,  KMO2HO2 ,  KMO2MO2 ,  KHO2OH  ,  KHO2HO2,  KN2O5AQ ,  KN2O5L  ,&
+  &  KOHMPER,  KOHROOH,  KMO2HO2 ,  KMO2MO2 ,  KHO2OH  ,  KHO2HO2,  KN2O5L,  &
+  &  KN2O5_AER,KHO2_AER,KNO3_AER, KHO2L, &
   &  KH2OH,  KC41,  KC43,  KC44,  KC46,  KC47,  KC48,  KC49,&
   &  KC50,  KC52,  KC53,  KC54,  KC57,  KC58,  KC59,  KC61,& 
   &  KC62,  KC73,  KC76,  KC77,  KC78,  KC79,  KC80,  KC81,&
@@ -76,7 +76,8 @@ USE TM5_CHEM_MODULE, ONLY :  io3 , ih2o2, ich4, ico, &
   &  kohterp ,  ko3terp ,  kno3terp,  krn222  , ko3po3 , &
   &  kohacet,kaco2ho2,kaco2mo2,kaco2no,kaco2xo2, &
   &  kxo2xo2n,kxo2n, &
-  &  kohispd ,  ko3ispd ,  kno3ispd,  kso2hp,  kso2o3, nreac, n_extra
+  &  kohispd ,  ko3ispd ,  kno3ispd,  &
+  &  knohypropo2,kho2hypropo2,knoic3h7o2,kho2ic3h7o2, nreac
 USE TM5_PHOTOLYSIS_NEW , ONLY : NPHOTO, &
   !* photolysis rates
    & jo3d  ,jno2  ,jh2o2 ,jhno3 ,jhno4 , &
@@ -95,7 +96,6 @@ REAL(KIND=JPRB),INTENT(IN)    :: PRR(KLON,NREAC)
 REAL(KIND=JPRB),INTENT(IN)    :: PRJ(KLON,NPHOTO)   
 REAL(KIND=JPRB),INTENT(IN)    :: PY0(KLON,NCHEM)   ! initial concentrations
 REAL(KIND=JPRB),INTENT(IN)    :: PVD(KLON,NCHEM)   ! deposition velocities ... in case we apply them here...
-REAL(KIND=JPRB),INTENT(IN)    :: PYE(KLON,N_EXTRA)   
 REAL(KIND=JPRB),INTENT(INOUT) :: PY(KLON,NCHEM+3)  ! final concentrations
 REAL(KIND=JPRB),INTENT(IN)    :: PRES(KLON)        ! full level pressure
 
@@ -117,7 +117,8 @@ REAL (KIND=JPRB)      ::  ZR57, ZR89, ZP1, ZR12, ZR21, ZXL1, ZP2, ZXL2, ZP3, ZP3
                       &   ZPHCOOH,ZPMCOOH,ZXLC3H6, &
                       &   ZXLROOH, Zporgntr, ZXLORGNTR, ZXLCO, ZQDMS, ZPSO2, &
                       &   ZQSO2, ZQSO2d, ZQNH3, ZPNH2, ZQNH2, ZQDMS1, ZQDMS2,  &
-                      &   ZPMSA, ZPISPD,ZXLISPD,ZXLACET,ZPACO2,ZXLACO2, ZPCH3OH
+                      &   ZPMSA, ZPISPD,ZXLISPD,ZXLACET,ZPACET,ZPACO2,ZXLACO2, &
+                      &   ZPCH3OH, ZPIC3H7O2,ZXLIC3H7O2,ZPHYPROPO2,ZXLHYPROPO2
 REAL(KIND=JPRB)       :: ZDT2,ZY0_iacid,ZY_iacid
 ! * counters
 INTEGER(KIND=JPIM) :: JL
@@ -143,7 +144,9 @@ ZDT2=PDT*PDT
             ZR12=0._JPRB
             ZR21=PRR(JL,kho2no)*PY(JL,iho2)+PRR(JL,kmo2no)*PY(JL,ich3o2)&
               &   +PRR(JL,kc79)*PY(JL,ixo2)+PRR(JL,kc46)*PY(JL,ic2o3) &
-              &   +PRR(JL,kaco2no)*PY(JL,iaco2)
+              &   +PRR(JL,kaco2no)*PY(JL,iaco2) &
+              &   +PRR(JL,KNOIC3H7O2)*PY(JL,iIC3H7O2) &
+              &   +PRR(JL,KNOHYPROPO2)*PY(JL,iHYPROPO2)
             ZXL1=PRR(JL,knono3)*PY(JL,ino3)+PRR(JL,kc81)*PY(JL,ixo2n)
             ZXL1 = ZXL1 + PVD(JL,ino)
             ZP2=PRJ(JL,jhno3)*PY(JL,ihno3)+PRJ(JL,jn2o5)*PY(JL,in2o5)&
@@ -199,9 +202,8 @@ ZDT2=PDT*PDT
             ! --- Second group: PY(JL,iho2) PY(JL,ioh) PY(JL,ihno4)
             ZR57=PRJ(JL,jhno4)+PRR(JL,khno4m)
             ZR56=PRR(JL,kcooh)*PY(JL,ico)+PRR(JL,ko3oh)*PY(JL,io3)+PRR(JL,khpoh)&
-               &  *PY(JL,ih2o2)+PRR(JL,kfrmoh)*PY(JL,ich2o)+PRR(JL,kh2oh)
-
-
+               &  *PY(JL,ih2o2)+PRR(JL,kfrmoh)*PY(JL,ich2o)+PRR(JL,kh2oh) &
+               &  +PRR(JL,kso2oh)*PY(JL,iso2) 
 
             ZP5=2._JPRB*PRJ(JL,jbch2o)*PY(JL,ich2o)&
               &   +PRR(JL,kmo2no)*PY(JL,ich3o2)*PY(JL,ino)&
@@ -219,7 +221,7 @@ ZDT2=PDT*PDT
               &   +0.9_JPRB*PRR(JL,kc84)*PY(JL,ioh)*PY(JL,iorgntr)&
               &   +0.9_JPRB*PRJ(JL,jorgn)*PY(JL,iorgntr)&
               &   +0.8_JPRB*PRR(JL,kc78)*PY(JL,iisop)*PY(JL,ino3)&
-              &   +0.32_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2)&
+              &   +0.74_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2)&
               &   +0.9_JPRB*PRJ(JL,jrooh)*PY(JL,irooh)&
               &   +PRR(JL,kno3mo2)*PY(JL,ich3o2)*PY(JL,ino3)&
               &   +0.19_JPRB*PRR(JL,ko3c3h6)*PY(JL,io3)*PY(JL,ic3h6)&
@@ -236,7 +238,9 @@ ZDT2=PDT*PDT
               &   +0.5*PRR(JL,kc76)*PY(JL,ioh)*PY(JL,iisop)& ! reduced according to archibald et al, AE, 2011
               &   +0.503*PRR(JL,kohispd)*PY(JL,ioh)*PY(JL,iispd)&
               &   +0.5*PRR(JL,kaco2mo2)*PY(JL,iaco2)*PY(JL,ich3o2)&
-              &   +PRR(JL,kaco2no) *PY(JL,iaco2)*PY(JL,ino) 
+              &   +PRR(JL,kaco2no) *PY(JL,iaco2)*PY(JL,ino)  &
+              &   +PRR(JL,KNOIC3H7O2)*PY(JL,iIC3H7O2)*PY(JL,INO) &
+              &   +PRR(JL,KNOHYPROPO2)*PY(JL,iHYPROPO2)*PY(JL,ino)
             ZXL5=PRR(JL,kho2no)   *PY(JL,ino)&
               &  +PRR(JL,kno2ho2)*PY(JL,ino2)&
               &  +PRR(JL,ko3ho2) *PY(JL,io3)&
@@ -246,7 +250,11 @@ ZDT2=PDT*PDT
               &  +PRR(JL,kc82)   *PY(JL,ixo2)&
               &  +PRR(JL,kc85)   *PY(JL,ixo2n)&
               &  +PRR(JL,kno3ho2)*PY(JL,ino3)&
-              &  +PRR(JL,kaco2ho2)*PY(JL,iaco2)
+              &  +PRR(JL,kaco2ho2)*PY(JL,iaco2)&
+              &  +PRR(JL,KHO2IC3H7O2)*PY(JL,iIC3H7O2)&
+              &  +PRR(JL,KHO2HYPROPO2)*PY(JL,iHYPROPO2)&      
+              &  +PRR(JL,kho2_aer) &
+              &  +PRR(JL,kho2l)
             ZR66=2._JPRB*PRR(JL,kho2ho2)
             ZX5=PY0(JL,iho2)+ZP5*PDT
             ZR65=PRR(JL,kho2no)*PY(JL,ino)+PRR(JL,ko3ho2)*PY(JL,io3)
@@ -330,15 +338,18 @@ ZDT2=PDT*PDT
              &    +PRR(JL,kno3xo2)*PY(JL,ixo2)&
              &    +PRR(JL,kno3c3h6)*PY(JL,ic3h6)&
              &    +PRR(JL,kno3terp)*PY(JL,iterp) &
-             &    +PRR(JL,kno3ispd)*PY(JL,iispd)
+             &    +PRR(JL,kno3ispd)*PY(JL,iispd) &
+             &    +PRR(JL,kno3_aer)
             ZXL8 = ZXL8 + PVD(JL,ino3) 
             ZX4=PY0(JL,ino3)+ZP8*PDT
             ZC5=1._JPRB+ZXL8*PDT
             ZR98=PRR(JL,kno2no3)*PY(JL,ino2)
             ! VH: TM5- precalculate as first order N2O5 loss, this is now done directly in the ebi-solver
             ! PRR(i,j,kn2o5aq) = PRR(i,j,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa)  + PY0(JL,INO3_A) )   
-            ZXL9=PRJ(JL,jn2o5)+PRR(JL,kn2o5)+PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,INO3_A)) &
-              &   +PRR(JL,kn2o5l)   !cmk rates now idependent from y
+            ZXL9=PRJ(JL,jn2o5)+PRR(JL,kn2o5) &
+              &   +PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,INO3_A)) &
+              &   +PRR(JL,kn2o5l) &  !cmk rates now idependent from y
+              &   +PRR(JL,kn2o5_aer) !VH - inclusion of heterogeneous reaction on aerosol
             ZXL9 = ZXL9 + PVD(JL,in2o5)
             ZC6=1._JPRB+ZXL9*PDT
             ZC7=(ZC5*ZC6-ZR89*ZR98*ZDT2)
@@ -389,7 +400,7 @@ ZDT2=PDT*PDT
              &   +2.0_JPRB*PRR(JL,kc49)*PY(JL,ic2o3)*PY(JL,ic2o3)&
              &   +PRJ(JL,j45)*PY(JL,iald2)&
              &   +0.74_JPRB*PRJ(JL,jrooh)*PY(JL,irooh)&
-             &   +0.74_JPRB*PRR(JL,kc84)*PY(JL,iorgntr)&
+             &   +0.74_JPRB*PRR(JL,kc84)*PY(JL,iorgntr)*PY(JL,ioh)&
              &   +0.74_JPRB*PRJ(JL,jorgn)*PY(JL,iorgntr)&
              &   +PRR(JL,kohmcooh)*PY(JL,ioh)*PY(JL,imcooh)&
              &   +0.31_JPRB*PRR(JL,ko3c3h6)*PY(JL,io3)*PY(JL,ic3h6)&
@@ -402,7 +413,7 @@ ZDT2=PDT*PDT
             !
             ! -------- ISPD chemistry 
             !
-            ZPISPD=0.912*PRR(JL,kc76)*PY(JL,IOH)*PY(JL,IISOP)&
+            ZPISPD=0.4*PRR(JL,kc76)*PY(JL,IOH)*PY(JL,IISOP)&
               &  +0.65*PRR(JL,kc77)*PY(JL,IO3)*PY(JL,IISOP)&
               &  +0.2*PRR(JL,kc78)*PY(JL,INO3)*PY(JL,IISOP)
             ZXLISPD=PRR(JL,kohispd)*PY(JL,ioh)&
@@ -448,7 +459,7 @@ ZDT2=PDT*PDT
              &    +0.96_JPRB*PRR(JL,kc53)*PY(JL,iror)+0.8_JPRB*PRR(JL,kc57)*PY(JL,iole)*PY(JL,ioh)&
              &    +0.22_JPRB*PRR(JL,kc58)*PY(JL,io3)*PY(JL,iole)+0.91*PRR(JL,kc59)&
              &    *PY(JL,iole)*PY(JL,ino3)+PRR(JL,kc61)*PY(JL,ieth)*PY(JL,ioh)&
-             &    +0.991_JPRB*PRR(JL,kc76)*PY(JL,iisop)*PY(JL,ioh)&
+             &    +0.7_JPRB*PRR(JL,kc76)*PY(JL,iisop)*PY(JL,ioh)&
              &    +PRR(JL,KC78)*PY(JL,IISOP)*PY(JL,INO3) &
              &    +0.77_JPRB*PRR(JL,kohrooh)*PY(JL,irooh)*PY(JL,ioh)&
              &    +0.5_JPRB*PRJ(JL,jrooh)*PY(JL,irooh)&         
@@ -457,8 +468,8 @@ ZDT2=PDT*PDT
              &    +0.2_JPRB*PRR(JL,kc77)*PY(JL,iisop)*PY(JL,io3)&
              &    +0.1_JPRB*PRR(JL,kohethoh)*PY(JL,ioh)*PY(JL,iethoh)&
              &    +0.991_JPRB*PRR(JL,kohc2h6)*PY(JL,ioh)*PY(JL,ic2h6)&
-             &    +PRR(JL,kohc3h8)*PY(JL,ic3h8)*PY(JL,ioh)&
-             &    +PRR(JL,kohc3h6)*PY(JL,ic3h6)*PY(JL,ioh)&
+             !VH &    +PRR(JL,kohc3h8)*PY(JL,ic3h8)*PY(JL,ioh)&
+             !VH &    +PRR(JL,kohc3h6)*PY(JL,ic3h6)*PY(JL,ioh)&
              &    +1.25_JPRB*PRR(JL,kohterp)*PY(JL,ioh)*PY(JL,iterp)&
              &    +0.76_JPRB*PRR(JL,ko3terp)*PY(JL,io3)*PY(JL,iterp)&
              &    +1.03_JPRB*PRR(JL,kno3terp)*PY(JL,ino3)*PY(JL,iterp)&
@@ -496,16 +507,24 @@ ZDT2=PDT*PDT
                ! VH: TM5-precalculate as first order N2O5 loss, this is now done directly in the ebi-solver
                ! PRR(i,j,kn2o5aq) = PRR(i,j,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa)  )   
                ZPHNO3=PRR(JL,kno2oh)*PY(JL,ino2)*PY(JL,ioh)&
-                &    +2._JPRB*(PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,ino3_a))+PRR(JL,kn2o5l))*PY(JL,in2o5)&
+                &    +2._JPRB*( &
+                &     PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,ino3_a)) &
+                &    +PRR(JL,kn2o5l) &
+                &    +PRR(JL,kn2o5_aer)&
+                &     )*PY(JL,in2o5) &
+                &    +PRR(JL,kno3_aer)*PY(JL,ino3) &
                 &    +PRR(JL,kc44)*PY(JL,iald2)*PY(JL,ino3)&
                 &    +PRR(JL,kc41)*PY(JL,ich2o)*PY(JL,ino3)&
                 &    +PRR(JL,kc84)*PY(JL,ioh)*PY(JL,iorgntr)&
                 &    +PRR(JL,kno3ho2)*PY(JL,ino3)*PY(JL,iho2)&
                 &    +0.15_JPRB*PRR(JL,kno3ispd)*PY(JL,INO3)*PY(JL,IISPD)
                ZXLHNO3=PRJ(JL,jhno3)+PRR(JL,kohhno3)*PY(JL,ioh)
-               ZXLHNO3=ZXLHNO3 + PVD(JL,ihno3)
+               ZXLHNO3=ZXLHNO3 + PVD(JL,ihno3) 
                PY(JL,ihno3)=(PY0(JL,ihno3)+ZPHNO3*PDT)/(1._JPRB+ZXLHNO3*PDT)
-               ZPH2O2=PRR(JL,kho2ho2)*PY(JL,iho2)*PY(JL,iho2)
+               ZPH2O2=PRR(JL,kho2ho2)*PY(JL,iho2)*PY(JL,iho2) 
+               ! VH - accoring to Emmons et al., GMD 2011, include H2O2, but
+               ! VH - according to Mao et al, ACP 2013 don't include H2O2 formation
+               ! VH &     +0.5_JPRB*PRR(JL,kho2_aer)*PY(JL,iho2)
                ZXLH2O2=PRJ(JL,jh2o2)+PRR(JL,khpoh)*PY(JL,ioh)
                ZXLH2O2=ZXLH2O2 + PVD(JL,ih2o2)
                PY(JL,ih2o2)=(PY0(JL,ih2o2)+ZPH2O2*PDT)/(1._JPRB+ZXLH2O2*PDT)
@@ -517,7 +536,7 @@ ZDT2=PDT*PDT
 
                ZPCH2O=0.3*PRR(JL,kohmper)*PY(JL,ich3o2h)*PY(JL,ioh)&
                 &  +PRR(JL,kmo2no)*PY(JL,ich3o2)*PY(JL,ino)&
-                &  +0.66_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2)&
+                &  +1.37_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2)&
                 &  +PRJ(JL,jmepe)*PY(JL,ich3o2h)&
                 &  +0.8_JPRB*PRR(JL,kc57)*PY(JL,iole)*PY(JL,ioh)&
                 &  +0.74_JPRB*PRR(JL,kc58)*PY(JL,iole)*PY(JL,io3)&
@@ -537,7 +556,8 @@ ZDT2=PDT*PDT
                 &  +0.15_JPRB*PRR(JL,ko3ispd)*PY(JL,io3)*PY(JL,iispd)&
                 &  +0.282_JPRB*PRR(JL,kno3ispd)*PY(JL,ino3)*PY(JL,iispd)&
                 &  +0.9_JPRB*PRJ(JL,jispd)*PY(JL,iispd) &
-                &  +PRR(JL,kaco2no)*PY(JL,iaco2)*PY(JL,ino)
+                &  +PRR(JL,kaco2no)*PY(JL,iaco2)*PY(JL,ino) &
+                &  +PRR(JL,KNOHYPROPO2)*PY(JL,iHYPROPO2)*PY(JL,ino)
 
 
                ZXLCH2O=PRJ(JL,jach2o)+PRJ(JL,jbch2o)+PY(JL,ioh)*PRR(JL,kfrmoh) &
@@ -569,7 +589,9 @@ ZDT2=PDT*PDT
                 & +0.02_JPRB*PRR(JL,ko3ispd)*PY(JL,io3)*PY(JL,iispd)&
                 & +0.357_JPRB*PRR(JL,kno3ispd)*PY(JL,ino3)*PY(JL,iispd)&
                 & +0.067_JPRB*PRJ(JL,jispd)*PY(JL,iispd) &
-                & +0.7*PRR(JL,kaco2mo2)*PY(JL,iaco2)*PY(JL,ich3o2)
+                & +0.7*PRR(JL,kaco2mo2)*PY(JL,iaco2)*PY(JL,ich3o2) &
+                & +0.27_JPRB*PRR(JL,KNOIC3H7O2)*PY(JL,iIC3H7O2)*PY(JL,ino)&
+                & +PRR(JL,KNOHYPROPO2)*PY(JL,iHYPROPO2)*PY(JL,ino)
 
                ZXLALD2=PRR(JL,kc43)*PY(JL,ioh)+PRR(JL,kc44)*PY(JL,ino3)+PRJ(JL,j45)
                ZXLALD2=ZXLALD2 + PVD(JL,iald2)
@@ -587,7 +609,9 @@ ZDT2=PDT*PDT
                PY(JL,iole)=(PY0(JL,iole)+ZPOLE*PDT)/(1._JPRB+ZXLOLE*PDT)
                ZPROOH=PRR(JL,kc82)*PY(JL,ixo2)*PY(JL,iho2)&
                  &   +PRR(JL,kc85)*PY(JL,iho2)*PY(JL,ixo2n) &
-                 &   +PRR(JL,kaco2ho2)*PY(JL,iaco2)*PY(JL,iho2)
+                 &   +PRR(JL,kaco2ho2)*PY(JL,iaco2)*PY(JL,iho2)&
+                 &   +PRR(JL,kHO2IC3H7O2)*PY(JL,iIC3H7O2)*PY(JL,IHO2)&
+                 &   +PRR(JL,KHO2HYPROPO2)*PY(JL,IHYPROPO2)*PY(JL,IHO2)
                ZXLROOH=PRJ(JL,jrooh)+PRR(JL,kohrooh)*PY(JL,ioh)
                ZXLROOH = ZXLROOH + PVD(JL,irooh)
                PY(JL,irooh)=(PY0(JL,irooh)+ZPROOH*PDT)/(1._JPRB+ZXLROOH*PDT)
@@ -602,9 +626,23 @@ ZDT2=PDT*PDT
                ZXLORGNTR=ZXLORGNTR+PVD(JL,iorgntr)
 
                PY(JL,iorgntr)=(PY0(JL,iorgntr)+ZPORGNTR*PDT)/(1._JPRB+ZXLORGNTR*PDT)
+               !
+               ZPIC3H7O2 =PRR(JL,KOHC3H8)*PY(JL,ioh)*PY(JL,IC3H8)
+               ZXLIC3H7O2=PRR(JL,KNOIC3H7O2)*PY(JL,iNO)+PRR(JL,KHO2IC3H7O2)*PY(JL,IHO2)
+
+               PY(JL,iIC3H7O2)=(PY0(JL,iIC3H7O2)+ZPIC3H7O2*PDT)/(1._JPRB+ZXLIC3H7O2*PDT)
+               !
+               ZPHYPROPO2 =PRR(JL,KOHC3H6)*PY(JL,ioh)*PY(JL,IC3H6)
+               ZXLHYPROPO2=PRR(JL,KNOHYPROPO2)*PY(JL,iNO)+PRR(JL,KHO2HYPROPO2)*PY(JL,IHO2)
+
+               PY(JL,iHYPROPO2)=(PY0(JL,iHYPROPO2)+ZPHYPROPO2*PDT)/(1._JPRB+ZXLHYPROPO2*PDT)
 
                ZXLACET=PRJ(JL,ja_acet)+PRJ(JL,jb_acet)+PRR(JL,kohacet)*PY(JL,ioh)
-               
+               !
+               ! Extend with source from IC3H7O2...
+               ZPACET = 0.82_JPRB*PRR(JL,KNOIC3H7O2)*PY(JL,iIC3H7O2)*PY(JL,ino)
+               ! PY(JL,iacet)=(PY0(JL,iacet)+ZPACET*PDT)/(1.+ZXLACET*PDT)       
+
                PY(JL,iacet)=PY0(JL,iacet)/(1.+ZXLACET*PDT)       
 
 
@@ -667,7 +705,7 @@ ZDT2=PDT*PDT
                ZXLCO = ZXLCO + PVD(JL,ico)
                PY(JL,ico)=(PY0(JL,ico)+ZPCO*PDT)/(1._JPRB+ZXLCO*PDT)
 
-               ZPCH3OH = 0.34_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2) &
+               ZPCH3OH = 0.63_JPRB*PRR(JL,kmo2mo2)*PY(JL,ich3o2)*PY(JL,ich3o2) &
                & + 0.5*PRR(JL,kaco2mo2)*PY(JL,ich3o2)*PY(JL,iaco2)
                PY(JL,ich3oh)=(PY0(JL,ich3oh)+(ZPCH3OH*PDT))/&
                 &     (1._JPRB+(PVD(JL,ich3oh)+PRR(JL,kohch3oh)*PY(JL,ioh))*PDT)
@@ -761,269 +799,3 @@ ZDT2=PDT*PDT
 
 IF (LHOOK) CALL DR_HOOK('TM5_DO_EBI',1,ZHOOK_HANDLE )
 END SUBROUTINE TM5_DO_EBI
-
-
-
-
-
-
-SUBROUTINE WETS(KIDIA, KFDIA, KLON,PDT,PTEMP,PAP,PY0,PY,PYE)
-!**********************************************************************
-!     
-!wetS - aqueous phase chemistry of sulfur  (and other)
-!programmed by Ad Jeuken (KNMI) and Frank Dentener (IMAU)
-!adapted for TM5 by Maarten Krol (IMAU) 1-2002
-!
-!purpose
-!-------
-!oxidation of SO2 and uptake of other gases in the aqueous phase
-!
-!interface
-!---------
-!call wetS(PDT,T,y0,y,ye)
-!PY0    initial concentration - at the end of this routine PY0 will be updated 
-!       with the final concentrations 'PY' because otherwise the conc.changes due 
-!       to wet chemistry will be 'forgotten' in TM5_DO_EBI. 
-!PDT    chemistry timestep
-!PY     concentrations at time is t
-!PYE    extra fields (clouds, ....)
-!   
-!method
-!------
-!implicit solution of oxidation of SO2
-!
-!external
-!--------
-!none
-!
-!reference
-!---------
-!-
-!**********************************************************************
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : NCHEM 
-USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE TM5_CHEM_MODULE,only: nreacw,n_extra,ntlow,kso2hp,kso2o3, &
- & ilwc,iph, henry,imsa,iso4,ihno3,inh4,ih2o2,io3,iso2,inh3,ino3_a
-
-IMPLICIT NONE
-
-! input/output
-
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON
-REAL(KIND=JPRB),intent(in)         :: PDT 
-REAL(KIND=JPRB), intent(inout)     :: PY0(KLON,NCHEM)
-REAL(KIND=JPRB), intent(in)        :: PTEMP(KLON)
-REAL(KIND=JPRB), intent(in)        :: PAP(KLON) ! cloud cover
-REAL(KIND=JPRB), intent(inout)     :: PY(KLON,NCHEM+3) 
-REAL(KIND=JPRB), intent(inout)     :: PYE(KLON,n_extra)   !extra fields (temp, cc, pH)
-
-
-! * LOCAL 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-
-INTEGER(KIND=JPIM)     :: itemp,iter,JL
-REAL(KIND=JPRB)        :: ZX1,ZX2,ZX3,Zb1,Zb2,Zso2x,Zdso2,Zdisc,Zdnh3,Zxso2o3a,Zxso2o3b
-REAL(KIND=JPRB),PARAMETER :: co2=3.20e-4,rg=0.08314
-REAL(KIND=JPRB),PARAMETER :: Avog = 6.02205e23
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhkso2  ! Henry's constant for sulfur dioxide
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhkh2o2 ! Henry's constant for hydroperoxide
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhko3       ! Henry's constant for ozone
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zdkso2      ! Dissociation constant for SO2
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zdkhso3     ! Dissociation constant for HSO3-
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zdkh2o      ! dissociation constant water
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zdknh3      ! dissociation constant ammonia
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhknh3      ! Henry's constant ammonia
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhkco2      ! Henry's constant CO2
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zdkco2      ! Dissociation constant CO2
-REAL(KIND=JPRB) :: Zphs4                       ! effective dissolvation of S(IV)
-REAL(KIND=JPRB) :: Zphso2                      ! effective dissolvation of SO2
-REAL(KIND=JPRB) :: Zphh2o2                     ! effective dissolvation of H2O2
-REAL(KIND=JPRB) :: Zphozone                    ! effective dissolvation of O3
-REAL(KIND=JPRB),DIMENSION(KLON) :: Zhplus      !concentration h+
-REAL(KIND=JPRB) :: ZA1,ZA2,ZA,ZB,ZC,ZZ         ! help variables
-REAL(KIND=JPRB) :: ZXCOV,ZXLIQ,ZXL,ZTEMP,ZRT,ZTR ! meteo
-REAL(KIND=JPRB),DIMENSION(KLON,nreacw)   :: ZRW ! reaction rates
-LOGICAL,DIMENSION(KLON)::  LLcloudy
-
-! --- begin --------------------------------
-IF (LHOOK) CALL DR_HOOK('WETS',0,ZHOOK_HANDLE )
-
-!-----------------------------
-! wet phase reactions
-!-----------------------------
-
-
-DO JL=KIDIA,KFDIA
-  LLcloudy(JL)=.false.
-
-  ! lwc is dimensionless 
-  IF ((PYE(JL,ilwc) > 1e-10_JPRB).and.(PAP(JL) > 0.01_JPRB)) THEN 
-    LLcloudy(JL)=.true. 
-    ZTEMP=PTEMP(JL)
-    ZTR=(1._JPRB/ZTEMP-1._JPRB/298_JPRB)
-    ZRT=ZTEMP*rg
-    ITEMP=nint(ZTEMP-float(ntlow))
-    !
-    ! Henry and dissociation equilibria
-    !
-    Zdkh2o(JL) =1.01e-14_JPRB*exp(-6706.0_JPRB *ZTR)   !h2o<=>hplus+so3--
-    Zhkco2(JL) =3.4e-2_JPRB*exp(2420._JPRB*ZTR)        ! is already dimensionless
-    !CMK BUG 092005 hkco2(JL) =3.4e-2*(2420.*ZTR)     ! is already dimensionless
-    Zdkco2(JL) =4.5E-7_JPRB*exp(-1000._JPRB*ZTR)       !co2aq<=>hco3- + hplus
-    Zhkso2(JL) =henry(iso2,itemp)*ZRT                   !dimensionless
-    Zdknh3(JL) =1.8e-5_JPRB*exp(-450._JPRB*ZTR)        !nh3<=>nh4+ + OH-
-    Zhknh3(JL) =henry(inh3,itemp)*ZRT                   !dimensionless
-    Zhkh2o2(JL)=henry(ih2o2,itemp)*ZRT                  !dimensionless
-    Zhko3(JL)  =henry(io3,itemp)*ZRT                    !dimensionless
-    Zdkso2(JL) =1.7e-2_JPRB*exp(2090._JPRB*ZTR)        !so2<=>hso3m+hplus
-    Zdkhso3(JL)=6.6e-8_JPRB*exp(1510._JPRB*ZTR)        !hso3m<=>so3-- + hplus
-    !
-    ! calculate H+ from initial sulfate, ammonium, hno3, and nh3
-    ! if solution is strongly acidic no further calculations are performed
-    !
-
-    ZXL=PYE(JL,ilwc)*Avog*1e-3_JPRB/PAP(JL)
-    !ZX1 is initial strong acidity from SO4 and NO3
-    !
-    !acidity from strong acids alone
-    !  
-    Zhplus(JL)=(2._JPRB*PY0(JL,iso4)+PY0(JL,imsa)-PY0(JL,inh4)+ &
-       &               PY0(JL,ihno3)+PY0(JL,ino3_a))/ZXL
-    Zhplus(JL)=max(Zhplus(JL),1e-20_JPRB)
- 
-  ENDIF
-ENDDO
-DO iter=1,10
-  DO JL=KIDIA,KFDIA
-         ! only if solution pH>4.5
-       IF ( LLcloudy(JL)  ) THEN
-          IF (  (Zhplus(JL) < 3e-5_JPRB) ) THEN
-            ZXL=PYE(JL,ilwc)*Avog*1e-3_JPRB/PAP(JL)
-            ZX1=(2._JPRB*PY0(JL,iso4)+PY0(JL,imsa)+PY0(JL,ihno3)+PY0(JL,ino3_a))/ZXL    
-            !ZX2 is initial total NHx
-            ZX2=(PY0(JL,inh3)+PY0(JL,inh4))/ZXL
-            !ZX3 is combined dissolution and solubility const for CO2
-            ZX3=Zdkco2(JL)*Zhkco2(JL)*co2 
-            ZA1=Zdkh2o(JL)/Zdknh3(JL)*(1._JPRB+1._JPRB/Zhknh3(JL)) ! integration constant
-            ZA2=PY0(JL,iso2)/ZXL      !initial SO2
-            ZZ =ZA2/(Zhplus(JL)/Zdkso2(JL)*(1._JPRB+1._JPRB/Zhkso2(JL))+ &
-              &  Zdkhso3(JL)/Zhplus(JL)+1._JPRB)
-            ZA=1._JPRB+ZX2/(ZA1+Zhplus(JL))
-            ZB=-ZX1-ZZ
-            ZC=-ZX3-2._JPRB*Zdkhso3(JL)*ZZ
-            ZZ=max(0._JPRB,(ZB*ZB-4._JPRB*ZA*ZC))
-            Zhplus(JL)=max(1.e-10_JPRB,(-ZB+sqrt(ZZ))/(2._JPRB*ZA))
-        ENDIF
-      ENDIF
-   ENDDO ! 
-ENDDO  !iter
-DO JL=KIDIA,KFDIA
-  IF (LLcloudy(JL)) THEN
-    ZTEMP=PTEMP(JL)
-    ZTR=(1._JPRB/ZTEMP-1._JPRB/298_JPRB)
-    ZXLIQ=PYE(JL,ilwc)/PAP(JL)
-    ZXL=PYE(JL,ilwc)*Avog*1e-3_JPRB/PAP(JL)
-    PYE(JL,iph)=-log10(Zhplus(JL))     ! pH for diagnostics 
-
-    ! phase factor ratio of aqueous phase to gas phase concentration
-
-    Zphs4   = Zhkso2(JL) *(1._JPRB+Zdkso2(JL)/Zhplus(JL)+ &
-            & Zdkso2(JL)*Zdkhso3(JL)/Zhplus(JL)/Zhplus(JL))*ZXLIQ
-    Zphso2  =Zhkso2(JL)  *ZXLIQ
-    Zphh2o2 =Zhkh2o2(JL) *ZXLIQ
-    Zphozone=Zhko3(JL)   *ZXLIQ
-
-    ! the original rate equations could be partly in look-up table
-
-    ZRW(JL,KSO2HP) =8e4_JPRB    *exp(-3560._JPRB*ZTR)/(0.1_JPRB+Zhplus(JL))
-    ZXSO2O3A       =4.39e11_JPRB*exp(-4131._JPRB/ZTEMP)+2.56e3_JPRB*exp(-966._JPRB/ZTEMP)  !S(IV)
-    ZXSO2O3B       =2.56e3_JPRB *exp(-966._JPRB /ZTEMP)/Zhplus(JL)  
-    !divide by [H+]!S(IV)
-
-    !  make rate constants dimensionless by multiplying 
-    !  by (1./ZXLIQ/avo=6e20)  
-    !  multiply with the fractions of concentrations residing 
-    !  in the aqueous phase
-
-    ZRW(JL,KSO2HP)=ZRW(JL,KSO2HP)/ZXL*Zphso2/(1._JPRB+Zphs4)*Zphh2o2/(1._JPRB+Zphh2o2)
-    ZRW(JL,KSO2O3)=(ZXSO2O3A+ZXSO2O3B)/ZXL*Zphs4/(1._JPRB+Zphs4)*Zphozone/ &
-                & (1._JPRB+Zphozone)
-  ENDIF !cloudy
-ENDDO ! JL LOOP
-
-
-DO JL=KIDIA,KFDIA
-   !
-   ! only cloud chemistry if substantial amount of clouds are present 
-   !
-   IF (LLcloudy(JL)) THEN
-      !
-      ! oxidation of S(IV) by O3
-      !
-      Zso2x=PY0(JL,iso2)
-      ZXCOV=PAP(JL)
-      ZX1=min(100._JPRB,ZRW(JL,kso2o3)*PY0(JL,io3)*PDT)
-      Zdso2=PY0(JL,iso2)*ZXCOV*(exp(-ZX1)-1._JPRB)
-      !only applied to ZXCOV part of cloud
-      Zdso2=max(-PY0(JL,io3)*ZXCOV,Zdso2)! limit to o3 availability
-      PY(JL,iso2)=PY0(JL,iso2)+Zdso2 
-      !NOTE CMK: paralel MPI should take care here!
-      PY(JL,iso4)=PY0(JL,iso4)-Zdso2
-      PY(JL,io3) =PY0(JL,io3) +Zdso2
-
-      ZXLIQ=PYE(JL,ilwc)/PAP(JL)
-      !
-      ! oxidation of S(IV) by H2O2
-      !
-      !*** here we explicitly solve the dv: 
-      !    y'=P-Q*y-R*y*y (P and Q are 0=>b3=0.)
-      !
-      Zso2x=PY(JL,iso2)
-      IF ( Zso2x > tiny(Zso2x) ) THEN
-        Zb1=ZRW(JL,kso2hp)
-        Zb2=Zb1*(PY0(JL,ih2o2)-Zso2x)
-        Zdisc=min(100._JPRB,sqrt(Zb2*Zb2))     ! disc is b2 for b3=0.0
-        ZX1=(Zb2-Zdisc)/(-2._JPRB*Zb1)          ! in this case ZX1 =0.
-        ZX2=(Zb2+Zdisc)/(-2._JPRB*Zb1)
-        ZX3=(Zso2x-ZX1)/(Zso2x-ZX2)*exp(-Zdisc*PDT)
-        Zso2x=(ZX1-ZX2*ZX3)/(1.-ZX3)
-        Zdso2=(Zso2x-PY(JL,iso2))*ZXCOV
-        Zdso2=max(Zdso2,-PY0(JL,ih2o2)*ZXCOV)
-        PY(JL,iso2)  = PY(JL,iso2)+Zdso2         ! dso2 is loss of SO2 and H2O2
-        PY(JL,iso4)  = PY(JL,iso4)-Zdso2
-        PY(JL,ih2o2) = PY0(JL,ih2o2)+Zdso2 
-      ENDIF
-
-      !
-      ! NH3 uptake in cloud droplets is limited by H2SO4 availability
-      ! no HNO3 is considered at this point
-      ! assume instantaneous uptake of NH3 incloud  only in cloudy part
-      !
-      Zdnh3=max((2._JPRB*PY(JL,iso4)+PY0(JL,imsa)-PY0(JL,inh4))*ZXCOV,0._JPRB)
-      Zdnh3=max(-PY0(JL,inh3)*ZXCOV,-Zdnh3)
-      PY(JL,inh3)=PY0(JL,inh3)+Zdnh3    ! dnh3 is loss of NH3  
-      PY(JL,inh4)=PY0(JL,inh4)-Zdnh3
-
-      ! Finally update PY0 concentrations
-     
-      
-      ! Finally also update PY0 concentrations
-      
-      PY0(JL,inh3)=PY(JL,inh3)
-      PY0(JL,inh4)=PY(JL,inh4)
-      PY0(JL,iso2)=PY(JL,iso2)
-      PY0(JL,iso4)=PY(JL,iso4)
-      PY0(JL,io3) =PY(JL,io3)
-      PY0(JL,ih2o2)=PY(JL,ih2o2)
-
-   ENDIF     !cloudy
-ENDDO 
-
-
-IF (LHOOK) CALL DR_HOOK('WETS',1,ZHOOK_HANDLE )
-END SUBROUTINE WETS
-
-

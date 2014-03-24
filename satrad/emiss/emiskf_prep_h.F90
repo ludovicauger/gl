@@ -46,6 +46,7 @@
 !     Modifications.
 !     --------------
 !       Original : 08-02-10
+!        Niels Bormann  12-Feb-2014   Introduce ATMS
 !
 !     ------------------------------------------------------------------
 
@@ -54,7 +55,7 @@ SUBROUTINE EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
 
   USE PARKIND1, ONLY: JPIM, JPRB
   USE YOMANCS, ONLY: RMDI
-  USE YOMSATS
+  USE YOMSATS, ONLY: MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, MSENSOR_ATMS
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 
   IMPLICIT NONE
@@ -103,6 +104,16 @@ SUBROUTINE EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
         H(1,1) = 1.0_JPRB
         H(1,2) = ((SCANPOS-45.5_JPRB)**2_JPIM - 431.92_JPRB) / 388.92_JPRB
         H(1,3) = ((SCANPOS-45.5_JPRB)**4_JPIM - 3.3571E+05_JPRB) / 4.5039E+05_JPRB
+      ELSE
+        ERR = .TRUE.
+      ENDIF
+
+    CASE (MSENSOR_ATMS)
+
+      IF (SCANPOS >= 1 .AND. SCANPOS <= 96_JPIM .AND. M==1 .AND. N==3) THEN
+        H(1,1) = 1.0_JPRB
+        H(1,2) = ((SCANPOS-48.5_JPRB)**2_JPIM - 756.0_JPRB) / 682.0_JPRB
+        H(1,3) = ((SCANPOS-48.5_JPRB)**4_JPIM - 1036873.0_JPRB) / 1391613.0_JPRB
       ELSE
         ERR = .TRUE.
       ENDIF

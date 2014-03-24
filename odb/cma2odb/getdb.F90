@@ -471,6 +471,7 @@ IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_SUFGER',0,ZHOOK_HANDLE)
 LLexecv(3:) = .FALSE.
 if (LLSSMI) then
   LLexecv(3) = .TRUE.   ! for 'sufger_allsky'
+  LLexecv(5) = .TRUE.   ! for 'sufger_allsky_body'
 else if(LLRAD1C .OR. LLTCWV) THEN
   LLexecv(4) = .TRUE.   ! for 'sufger_sat'
 endif

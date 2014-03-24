@@ -13,7 +13,7 @@ CREATE VIEW sat_atovs AS
          skintemper,                       // possibly updated
          cldptop[1:3],                     // possibly updated
          cldne[1:3],                       // possibly updated
-         skintemp[1:$NMXUPD]@radiance,     // possibly updated
+         skintemp[1:($NMXUPD+1)]@radiance, // possibly updated
          scatterindex_89_157 UPDATED,      // possibly updated
          scatterindex_23_89 UPDATED,       // possibly updated
          scatterindex_23_165 UPDATED,      // possibly updated

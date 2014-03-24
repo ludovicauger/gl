@@ -24,21 +24,21 @@ SUBROUTINE GPNORM_GMV
 
 !     AUTHOR.
 !     -------
-
-!        T. Wilhelmsson *ECMWF*  (based on gpnorm_gfl)
+!       T. Wilhelmsson *ECMWF*  (based on gpnorm_gfl)
+!       Original : 11 May 2011
 
 !     MODIFICATIONS.
 !     --------------
-!       Original : 11 May 2011
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : NSPPR, NPROC, LELAM
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCT0   , ONLY : NSPPR, LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGMV   , ONLY : GMV, GMVS, YT0
 
@@ -63,6 +63,9 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('GPNORM_GMV',0,ZHOOK_HANDLE)
 
 ALLOCATE(ZGP(NPROMA,1,NGPBLKS))
@@ -183,4 +186,5 @@ ENDIF
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNORM_GMV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPNORM_GMV

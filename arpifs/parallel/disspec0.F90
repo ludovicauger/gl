@@ -52,16 +52,17 @@ SUBROUTINE DISSPEC0(KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW, &
 !      R. El Ouaraini & R. El Khatib: 03-Oct-2006: partionning of global
 !                 spectral data among PEs 
 !      Modified : 08-Nov-07 by K. Yessad: merged version of DISSPEC+DISSPEC0
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC, MYSETV
-USE YOMMP    , ONLY : NDIM0G 
-USE YOMCT0   , ONLY : NPRINTLEV, LELAM, NPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, MYSETV, NPROC
+USE YOMMP    , ONLY : YRMP
+USE YOMCT0   , ONLY : NPRINTLEV, LELAM
 USE YOMTAG   , ONLY : MTAGDISTSP
-USE YOMDIM   , ONLY : NMSMAX, NSMAX 
+USE YOMDIM   , ONLY : YRDIM
 USE YEMDIM   , ONLY : NISNAX
 USE YEMLAP   , ONLY : YRLEP
 USE MPL_MODULE
@@ -84,8 +85,8 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KNUM
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)               :: IDIM0GG1(0:NMSMAX)
-INTEGER(KIND=JPIM)               :: IDIM0GG2(0:NSMAX)
+INTEGER(KIND=JPIM)               :: IDIM0GG1(0:YRDIM%NMSMAX)
+INTEGER(KIND=JPIM)               :: IDIM0GG2(0:YRDIM%NSMAX)
 REAL(KIND=JPRB)                  :: ZSPEC2(KSPEC2) 
 
 LOGICAL :: LLBSET,LLREORD,LLC
@@ -107,6 +108,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & NDIM0G=>YRMP%NDIM0G)
 IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -236,4 +239,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DISSPEC0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DISSPEC0

@@ -29,17 +29,21 @@ SUBROUTINE SUSLAD1
 !        Original  : 00-08-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDLON
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR
-USE YOMGEM   , ONLY : NGPTOT   ,NLOENG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMMP0   , ONLY : NPROC
+USE YOMGEM   , ONLY : YRGEM
 USE YOMSLREP , ONLY : NGPTOTAD ,NADCORE,LADCORE
 USE EINT_MOD , ONLY : YRAD, YRSL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -51,16 +55,21 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IADCORE(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IADLAT(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISLBUF(:,:)
 
-INTEGER(KIND=JPIM) :: IMAP(NDLON)
+INTEGER(KIND=JPIM) :: IMAP(YRDIM%NDLON)
 
-LOGICAL :: LLUSED(NDLON)
+LOGICAL :: LLUSED(YRDIM%NDLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !    -------------------------------------------------------------------
-
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
+ & NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUSLAD1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLDEBUG=.FALSE.
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -192,4 +201,5 @@ ENDIF
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSLAD1',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSLAD1

@@ -1,4 +1,4 @@
-      SUBROUTINE SYMINV(A,NDIM,N,COND,V,DEPS)
+      SUBROUTINE SYMINV(A,NDIM,N,COND,V)
 C
 C**** *SYMINV*   - Inversion of a symmetric positive definite matrix.
 C
@@ -20,7 +20,6 @@ C         NDIM:    - dimension for matrices and arrays           (in)
 C         N:       - actual dimension                            (in)
 C         COND:    - matrix conditioning                         (out)
 C         V:       - work array                                  (out)
-C         DEPS:    - "epsilon" for testing positive definiteness (in-opt)
 C
 C        Implicit arguments :
 C        --------------------
@@ -52,7 +51,6 @@ C     ------------------------------------------------------------------
 C
       IF(N.LT.1)RETURN
         EPS=0.
-c       IF(NUMARG().EQ.6) EPS=DEPS
       NDIA=NDIM+1
       IMX=ISAMAX(N,A(1,1),NDIA)
       ZMX=A(IMX,IMX)*FLOAT(N*N)

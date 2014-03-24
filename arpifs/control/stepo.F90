@@ -64,6 +64,8 @@ SUBROUTINE STEPO(CDCONF)
 !   K. Yessad (Dec 2011): various contributions.
 !   R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !   R. El Khatib 17-07-2012 Fullpos move away
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -72,8 +74,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMCT0   , ONLY : NCONF, NPROC, NSTART, NSTOP, LR2D, LOPDIS, &
+USE YOMCT0   , ONLY : NCONF, NSTART, NSTOP, LR2D, LOPDIS, &
  & LCANARI, LOBS, LOBSC1, LOBSREF, LELAM, LRUBC
+USE YOMMP0   , ONLY : NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG, LHDOUFZ, LHDOUFD, LHDOUP  
 USE YOMECTAB , ONLY : YECVAR
@@ -83,9 +86,9 @@ USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
      & XCLIP_RATIO_SDT, SDEVTOT_SDT, LCLIP_GRID_SDT, &
      & LWRPATTRUN_SDT, COPATTRUN_SDT, NSTEP_PATTRUN, COPATSP_SDT, COPATGP_SDT, &
      & NSEED_SDT, LRESETSEED_SDT, LUSESETRAN_SDT
-USE YOMMP    , ONLY : NSPEC2V, NSPEC2VF
-USE YOMDIM   , ONLY : NSPEC2, NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLAP   , ONLY : YRLAP
 USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
@@ -98,10 +101,12 @@ USE YOMGMV   , ONLY : GMV, GMVS
 USE YOMGFL   , ONLY : GFL
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, SP_SG, SP_RR, SP_CL, SP_X2, SP_CI, SD_WS, SD_VD, SD_VX, SD_VF, SD_VV
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 USE YOMRLX   , ONLY : LRLXG
+USE YOMMP0   , ONLY : MYPROC
+USE YOMTRAJ  , ONLY : TRAJEC
 
 !      -----------------------------------------------------------
 
@@ -122,6 +127,7 @@ LOGICAL,SAVE :: LLRESP=.FALSE.
 LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
+LOGICAL :: LJPRNT=.false.
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
@@ -158,11 +164,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "zeroddh.intfb.h"
 
 !      -----------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NSPEC2V=>YRMP%NSPEC2V, NSPEC2VF=>YRMP%NSPEC2VF)
 IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
+LJPRNT=(MYPROC==1 .and. LJPRNT)
 
 IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
   ! Direct spectral transforms: CDCONF(7:7) and CDCONF(8:8) should be identical.
@@ -175,6 +186,7 @@ ENDIF
 ! - direct spectral transforms are required
 LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
+if(ljprnt) write(0,*) "JJJ STEPO Call USER_CLOCK, NSTEP=",NSTEP
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -189,6 +201,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.(NCONF == 1.OR.NCONF == 302))TH
 ENDIF
 
 IF (LOPDIS) THEN
+  if(ljprnt) write(0,*) "JJJ STEPO Call OPDIS"
   CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
 ENDIF
 
@@ -213,6 +226,7 @@ ENDIF
 !              ----------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
+  if(ljprnt) write(0,*) "JJJ STEPO Call IOPACK"
   CALL IOPACK(CDCONF(1:1))
 ENDIF
 
@@ -225,20 +239,26 @@ IF(CDCONF(2:2) /= '0') THEN
   IF (LELAM) THEN
     CALL ETRANSINVH(CDCONF)
   ELSE
+    if(ljprnt) write(0,*) "JJJ STEPO Call TRANSINVH"
     CALL TRANSINVH(CDCONF)
   ENDIF
   
   !--------
   ! Relaxation
   IF (LRLXG .AND. NSTEP > 1) THEN
+    if(ljprnt) write(0,*) "JJJ STEPO Call RELAXGP"
     CALL RELAXGP
   ENDIF  
 
   IF (LSPSDT.AND.(CDCONF(2:2)=='A')) THEN
+    if(ljprnt) write(0,*) "JJJ STEPO Call SUM_ARPS"
     CALL SUM_ARPS(  YSPSDT_AR1 )
+    if(ljprnt) write(0,*) "JJJ STEPO Call SPECTRAL_NORM"
     CALL SPECTRAL_NORM(YSPSDT_AR1%SF,    '  STEPO, YSPSDT_AR1(1,...), ')
     CALL SPECTRAL_NORM(YSPSDT_AR1%SFSUM, '  STEPO, YSPSDT_AR1( sum ), ')
+    if(ljprnt) write(0,*) "JJJ STEPO Call SPEC2GRID"
     CALL SPEC2GRID( YSPSDT_AR1%SFSUM, YGPSDT )
+    if(ljprnt) write(0,*) "JJJ STEPO Call GRIDPOINT_NORM"
     CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT  , ')
     !
     !    clip if required
@@ -246,16 +266,20 @@ IF(CDCONF(2:2) /= '0') THEN
     IF (LCLIP_GRID_SDT) THEN
       ZMIN2D(:)= -XCLIP_RATIO_SDT * SDEVTOT_SDT 
       ZMAX2D(:)=  XCLIP_RATIO_SDT * SDEVTOT_SDT 
+      if(ljprnt) write(0,*) "JJJ STEPO Call CLIP_GRID"
       CALL CLIP_GRID(YGPSDT, PMIN2D=ZMIN2D, PMAX2D=ZMAX2D)
+      if(ljprnt) write(0,*) "JJJ STEPO Call GRIDPOINT_NORM"
       CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT[clipped] , ')
     ENDIF
     !
     !    write multiplicative noise
     !
     IF (LWRITE_ARP) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call WRITE_GRID_GRIB"
       CALL WRITE_GRID_GRIB( COPATGP_SDT ,YGPSDT,CDMODE='a')
     ENDIF
     IF (LWRPATTRUN_SDT.AND.(NSTEP==NSTEP_PATTRUN)) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call WRITE_SPEC_GRIB"
       CALL WRITE_SPEC_GRIB(COPATTRUN_SDT, YSPSDT_AR1%SF,CDMODE="w")
     ENDIF
   ENDIF
@@ -269,13 +293,19 @@ ENDIF
 IF(CDCONF(3:8) /= '000000') THEN
 
   IF (NCONF == 1.OR.NCONF==302) THEN
-    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) CALL ZERODDH
+    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call ZERODDH"
+      CALL ZERODDH
+    ENDIF
   ENDIF
+  if(ljprnt) write(0,*) "JJJ STEPO Call SCAN2M"
   CALL SCAN2M(CDCONF,LL_TST_GPGFL, &
    & GMV,GMVS,GFL, &
-   & SP_SB,SP_SG,SP_RR,SP_CL,SP_X2,SP_CI,SD_WS,SD_VD,SD_VX,SD_VF,SD_VV)
+   & SP_SB,SP_SG,SP_RR,SP_CL,SP_X2,SP_CI,SD_WS,SD_VD,SD_VX,SD_VF,SD_VV, &
+   & TRAJEC(NSTEP))
   IF (NPROC > 1.AND.LFINDVSEP) THEN
     CALL GSTATS(521,0)
+    if(ljprnt) write(0,*) "JJJ STEPO Call MPL_ALLREDUCE"
     CALL MPL_ALLREDUCE(NVSEPC,'MAX',CDSTRING='STEPO:')
     CALL MPL_ALLREDUCE(NVSEPL,'MAX',CDSTRING='STEPO:')
     CALL GSTATS(521,1)
@@ -296,12 +326,15 @@ IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
   IF (LCANARI) THEN
     CALL OBSV('DI')
   ELSEIF (LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
+    if(ljprnt) write(0,*) "JJJ STEPO Call OBSV"
     CALL OBSV('DI')
   ELSEIF ((NCONF == 131).AND..NOT.LOBSREF) THEN
     IF (L131TL) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call OBSVAD"
       CALL OBSVAD
     ELSE
       IF (.NOT.LOBSTL) THEN
+        if(ljprnt) write(0,*) "JJJ STEPO Call OBSV"
         CALL OBSV('DA')
       ELSE
         CALL ABOR1('STEPO ERROR : TL OBS OPER NEEDS TL MODEL')
@@ -312,6 +345,7 @@ IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
   ENDIF
 
   IF(.NOT.LCANARI) THEN
+    if(ljprnt) write(0,*) "JJJ STEPO Call UPDOBS"
     CALL UPDOBS(YECVAR%NTSLOTNO)
   ENDIF
 ENDIF
@@ -325,7 +359,10 @@ LLCALL_POSDDH=(NCONF == 1.OR.NCONF == 302)&
  &.AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'X')&
  &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
  &.AND.(NCURRENT_ITER == 0 .AND. NPHYINT == 0)
-IF (LLCALL_POSDDH) CALL POSDDH
+IF (LLCALL_POSDDH) THEN
+  if(ljprnt) write(0,*) "JJJ STEPO Call POSDDH"
+  CALL POSDDH
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -334,10 +371,14 @@ IF (LLCALL_POSDDH) CALL POSDDH
 
 IF(CDCONF(7:8) /= '00')THEN
   CLCONF_TRANSDIR=CDCONF(8:8)
-  IF (LLCPL) CALL ECOUPL1
+  IF (LLCPL) THEN
+    if(ljprnt) write(0,*) "JJJ STEPO Call ECOUPL1"
+    CALL ECOUPL1
+  ENDIF
   IF (LELAM) THEN
     CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE
+    if(ljprnt) write(0,*) "JJJ STEPO Call TRANSDIRH"
     CALL TRANSDIRH(CLCONF_TRANSDIR)
   ENDIF
 ENDIF
@@ -366,8 +407,10 @@ IF (CDCONF(9:9) /= '0') THEN
     ENDIF
   ELSE
     IF (LR2D) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call SPC2M"
       CALL SPC2M(CDCONF(9:9),YRLAP)
     ELSE
+      if(ljprnt) write(0,*) "JJJ STEPO Call SPCM"
       CALL SPCM(CDCONF(9:9),YRLAP)
     ENDIF
   ENDIF
@@ -380,6 +423,7 @@ IF (CDCONF(9:9) /= '0') THEN
     DO JKGLO=1,NGPTOT,NPROMA
       IBL=(JKGLO-1)/NPROMA+1
       ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      if(ljprnt) write(0,*) "JJJ STEPO Call GPNSPNG"
       CALL GPNSPNG(NPROMA,NFLEVG,1,ICEND,GFL(:,:,:,IBL))
     ENDDO
 !$OMP END PARALLEL DO
@@ -389,15 +433,19 @@ IF (CDCONF(9:9) /= '0') THEN
     IF (LRESETSEED_SDT) THEN
       ISEEDX=NSEED_SDT+NSTEP*256
       IF (LUSESETRAN_SDT) THEN
+        if(ljprnt) write(0,*) "JJJ STEPO Call SETRAN"
         CALL SETRAN( ISEEDX, KOUTSEED=ISEED)
       ELSE
         ISEED=ISEEDX
       ENDIF
       WRITE(NULOUT,'(''STEPO: Using seed '',I12,'' for YSPSDT_AR1 evolution in NSTEP='',I12)')  ISEED, NSTEP
+      if(ljprnt) write(0,*) "JJJ STEPO Call SET_SEED_ARP"
       CALL SET_SEED_ARP(YSPSDT_AR1, ISEED)
     ENDIF
+    if(ljprnt) write(0,*) "JJJ STEPO Call EVOLVE_ARP"
     CALL EVOLVE_ARP(YSPSDT_AR1)
     IF (LWRITE_ARP) THEN
+      if(ljprnt) write(0,*) "JJJ STEPO Call WRITE_SPEC_GRIB"
       CALL WRITE_SPEC_GRIB(COPATSP_SDT, YSPSDT_AR1%SF,CDMODE='a')
     ENDIF
   ENDIF
@@ -406,4 +454,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE STEPO

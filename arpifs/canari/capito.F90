@@ -13,6 +13,7 @@ SUBROUTINE CAPITO( KUNIT )
 !   FT 01/01 suppression logiques sur observations
 !   O.Spaniel  : 03-04-15 cleaning a same named entity from modules
 !   M.Hamrud   : 03-10-01 CY28 Cleaning
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -28,8 +29,7 @@ USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
  & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NLIMB  
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : NPRCIDS  ,MYPROC
+USE YOMMP0   , ONLY : NPRCIDS  ,MYPROC   ,NPROC
 USE YOMTAG   , ONLY : MTAGCOST
 USE MPL_MODULE
 USE QAREF    , ONLY : REF_STAT

@@ -33,7 +33,7 @@ SUBROUTINE PREINTUVTL(KLEN,KHORIZ,YDGOM,YDGOM5)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDB
 USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_GET, GOM_SET
 
@@ -49,7 +49,7 @@ REAL(KIND=JPRB)                 :: ZEPS
 INTEGER(KIND=JPIM)              :: IPOSM(KLEN)
 REAL(KIND=JPRB)                 :: ZRAY(KHORIZ), ZDL2(KHORIZ), ZDM2(KHORIZ)
 REAL(KIND=JPRB)                 :: ZGNORDL(KHORIZ), ZGNORDM(KHORIZ), ZUL(KHORIZ), ZVL(KHORIZ)
-REAL(KIND=JPRB)                 :: ZU(NFLEVG,KHORIZ), ZV(NFLEVG,KHORIZ)
+REAL(KIND=JPRB)                 :: ZU(YRDIMV%NFLEVG,KHORIZ), ZV(YRDIMV%NFLEVG,KHORIZ)
 LOGICAL                         :: LLGOT_DL, LLGOT_DM, LLGOT_U, LLGOT_V
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -59,6 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('PREINTUVTL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -118,4 +119,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINTUVTL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PREINTUVTL

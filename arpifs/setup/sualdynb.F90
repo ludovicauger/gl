@@ -4,8 +4,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV, LNHDYN, LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSMAX, NSPEC
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NF3D
 USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LNH_PDVD
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
@@ -13,7 +13,7 @@ USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,SIHEGB   ,SIHEGB2  ,&
  & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     ,SLHDA    ,SLHDD0
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 
 !**** *SUALDYNB* - Routine to allocate space for dynamics:
 !                  part called under SUDYN.
@@ -67,6 +67,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -148,4 +151,5 @@ ALLOCATE(SLHDD0(NGPTOT))
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUALDYNB

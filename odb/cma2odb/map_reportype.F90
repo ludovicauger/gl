@@ -230,6 +230,30 @@ if ((sensor == 4) .and. (satid == 209) .and. &
   reportype = 2004
   satinst = 574
 end if
+if ((sensor == 4) .and. (satid == 206) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 44
+  reportype = 43001
+  satinst = 574
+end if
+if ((sensor == 4) .and. (satid == 207) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 44
+  reportype = 43002
+  satinst = 574
+end if
+if ((sensor == 4) .and. (satid == 208) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 44
+  reportype = 43003
+  satinst = 574
+end if
+if ((sensor == 4) .and. (satid == 209) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 44
+  reportype = 43004
+  satinst = 574
+end if
 if ((sensor == 15) .and. (satid == 223) .and. &
 (bufrtype == 3) .and. (subtype == 55) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 4
@@ -252,6 +276,30 @@ if ((sensor == 15) .and. (satid == 3) .and. &
 (bufrtype == 3) .and. (subtype == 55) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 4
   reportype = 3004
+  satinst = 203
+end if
+if ((sensor == 15) .and. (satid == 223) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 45
+  reportype = 44001
+  satinst = 203
+end if
+if ((sensor == 15) .and. (satid == 4) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 45
+  reportype = 44002
+  satinst = 203
+end if
+if ((sensor == 15) .and. (satid == 209) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 45
+  reportype = 44003
+  satinst = 203
+end if
+if ((sensor == 15) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 55) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 45
+  reportype = 44004
   satinst = 203
 end if
 if ((sensor == 22) .and. (satid == 252) .and. &
@@ -661,6 +709,18 @@ if ((sensor == 207) .and. (satid == 57) .and. &
   groupid = 6
   reportype = 5058
   satinst = 207
+end if
+if ((sensor == 220) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 208) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 6
+  reportype = 5061
+  satinst = 220
+end if
+if ((sensor == 220) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 205) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 6
+  reportype = 5062
+  satinst = 220
 end if
 if ((sensor == 174) .and. (satid == 60) .and. &
 (bufrtype == 3) .and. (subtype == 212) .and. (obstype == 7) .and. (codetype == 214)) then 
@@ -1339,6 +1399,18 @@ if ((sensor == 221) .and. (satid == 3) .and. &
   reportype = 35011
   satinst = 221
 end if
+if ((sensor == 220) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 209) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 36
+  reportype = 35012
+  satinst = 220
+end if
+if ((sensor == 220) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 217) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 36
+  reportype = 35013
+  satinst = 220
+end if
 if ((sensor == 27) .and. (satid == 224) .and. &
 (bufrtype == 21) .and. (subtype == 202) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 37
@@ -1689,6 +1761,14 @@ end if
 if ((bufrtype == 3) .and. (subtype == 75) .and. (obstype == 7) .and. (codetype == 186)) then 
   groupid = 17
   reportype = 16044
+end if
+if ((bufrtype == 2) .and. (subtype == 109) .and. (obstype == 5) .and. (codetype == 109)) then
+  groupid = 17
+  reportype = 16045
+end if
+if ((bufrtype == 2) .and. (subtype == 111) .and. (obstype == 5) .and. (codetype == 111)) then
+  groupid = 17
+  reportype = 16046
 end if
 if ((bufrtype == 0) .and. (subtype == 147) .and. (obstype == 1) .and. (codetype == 140)) then 
   groupid = 17

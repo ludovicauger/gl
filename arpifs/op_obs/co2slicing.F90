@@ -34,6 +34,7 @@ USE YOMSATS   , ONLY : NJPPF,&
  & AIRSCHAN, M__NumAIRSChans, MSENSOR_AIRS,&
  & IASICHAN, M__NumIASIChans, MSENSOR_IASI
 USE SATS_MIX  , ONLY : NLSAT
+USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS, IPAV
 
 IMPLICIT NONE
 
@@ -112,8 +113,6 @@ REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_FF_BCO(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_FF_BCS(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_PLANCK1(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_PLANCK2(:)
-LOGICAL                                      :: LL_LCLOUD
-LOGICAL, DIMENSION(4)                        :: LLTRACER
 INTEGER(KIND=JPIM)                           :: INCHPF! Nb de tr ds le co2slicing
 INTEGER(KIND=JPIM)                           :: I,IC, J, JLEV,J_MAX(KEND)
 INTEGER(KIND=JPIM)                           :: ICHAN,ICPT
@@ -128,6 +127,7 @@ REAL(KIND=JPRB), ALLOCATABLE           :: ZWAVEN(:)
 REAL(KIND=JPRB), ALLOCATABLE           :: ZWK(:)            ! Poids
 REAL(KIND=JPRB)                        :: ZWKMAX           ! Poid maximal
 REAL(KIND=JPRB)                        :: ZPOIDS
+TYPE(RTTOV_EC_OPTS) :: EC_OPTS
 
 REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
 
@@ -137,6 +137,8 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
 #include "rttov_ec.h"
 
   IF (LHOOK) CALL DR_HOOK('CO2SLICING',0,ZHOOK_HANDLE)
+
+  EC_OPTS%LINTERP        = .FALSE.
 
   ! Initialisations
   ! ---------------
@@ -182,8 +184,6 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   CALL GETCOEF_FIELD(KMSAT=KSENSOR, KFMV_CHN=IFMV_CHN, PFF_CWN=ZCOEF_FF_CWN, PFF_BCO=ZCOEF_FF_BCO,&
    & PFF_BCS=ZCOEF_FF_BCS, PPLANCK1=ZCOEF_PLANCK1, PPLANCK2=ZCOEF_PLANCK2)
 
-  LL_LCLOUD=.TRUE.
-  LLTRACER(1:4)=.FALSE.
   INCHPF=INBCAN*KEND
   ALLOCATE (ICHID(INCHPF))
   ALLOCATE (IPFID(INCHPF))
@@ -390,12 +390,12 @@ DO J = 1, KEND
 ENDDO
 ! Appel de RTTOV pour le calcul de l'emissivite
 JTOPLEVELS=0
-CALL RTTOV_EC(IFAIL, KSAT, INCHPF, KEND, NLSAT, JTOPLEVELS,   &
+CALL RTTOV_EC(IFAIL, KSAT, INCHPF, KEND, NLSAT, JTOPLEVELS, NPTNAV,  &
    &    ICHID, IPFID,                                         &
    &    ZPRES, PROF, PT2SAT,PH2SAT,PPSSAT,PUSSAT,PVSSAT,      &
    &    ZCTOP, ZCAMT, PTSKIN, KSURF, ZEMIS,                   &
    &    PANGL, PANGLA, PANGS, PANGSA, PLAT, PLON,POROG,       &
-   &    .FALSE., .FALSE., LLTRACER,                           &
+   &    EC_OPTS,                           &
    &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
    &    ZTAU, ZTAUSFC, .FALSE., ZTBOBS, ZVAROUT) 
 

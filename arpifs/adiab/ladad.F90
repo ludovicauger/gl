@@ -47,13 +47,14 @@ SUBROUTINE LADAD(KNUMB,YDSL,YDGSGEOM,YDCSGEOM,&
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
 USE PTRSLB2  , ONLY : MSLB2URL, MSLB2VRL, MSLB2URL5, MSLB2VRL5, &
  & MSLB2USI, MSLB2VSI, MSLB2USI5, MSLB2VSI5, MSLB2U15, MSLB2V15  
@@ -63,8 +64,8 @@ USE PTRSLB15 , ONLY : MSLB1U95, MSLB1V95, MSLB1SP95, MSLB1U05, MSLB1V05, &
  & MSLB1SP05, MSLB1UR05, MSLB1VR05  
 USE YOMGMV   , ONLY : YT1
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -75,9 +76,9 @@ TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT1S(NPROMA,YT1%NDIMS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,NFLDSLB2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(YRDIM%NPROMA,YRDIMV%NFLEVG,YT1%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT1S(YRDIM%NPROMA,YT1%NDIMS) 
 
 !     ------------------------------------------------------------------
 
@@ -90,6 +91,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('LADAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -117,5 +120,6 @@ CALL LADINEAD(IST,IEND,YDSL,NPROMA,1,IFLDX,&
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LADAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LADAD
 

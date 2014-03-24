@@ -247,7 +247,7 @@ End Subroutine
 Subroutine InitOptions( Message )
  Character(Len=*), optional, intent(in) :: Message
  integer(kind=jpim) :: n, i
- character*32 :: str
+ character(len=32) :: str
  n = rttov_iargc()
 
  allocate( myargs(0:n) )
@@ -285,27 +285,52 @@ Subroutine CheckOptions()
  character(len=argsizemax) :: opt, prog
  logical(kind=jplm) :: pb
  character(len=10) :: fmt
- character(len=110) :: buf
+
+ integer(kind=jpim), parameter :: lgline = 130
+ integer(kind=jpim) :: halflgline = lgline/2
+ character(len=lgline+14) :: buf
+ character(len=3) :: buffmt
+
+ character(len=lgline*20) line_opt
+ integer(kind=jpim) :: sepind(lgline*20)
+ integer(kind=jpim) :: nbsep
+ integer(kind=jpim) :: l, i1, i2
 
  call mygetarg( 0_jpim, prog )
 
  if( lhelp ) then
    Print *, "Program: ", Trim(rttov_basename( prog ))
    if( Trim(message_opt) .ne. "" ) Then
-     ns = Len(message_opt)
-     do is = 1, ns / 96
-       ks = Len( Trim(message_opt(1+(is-1)*96:is*96)) )
-       If( ks .gt. 0 ) Then
-         If( is .eq. 1 ) Then
-           Write( *, '("    ")', advance = 'no' )
-         Else
-           Write( *, '("  > ")', advance = 'no' )
-         EndIf
-         Write( fmt, '("(A",I2,")")' ) ks
-         Write( *, fmt ) Trim(message_opt(1+(is-1)*96:is*96))
+     call nseparators(';', message_opt, nbsep, sepind)
+     i1 = 0_jpim
+     i2 = 0_jpim
+     do l = 1, nbsep
+       i1 = i2 + 1_jpim
+       i2 = sepind(l)
+       If( message_opt(i2:i2) .eq. ";" ) Then
+         line_opt=message_opt(i1:i2-1)
+       Else
+         line_opt=message_opt(i1:i2)
        EndIf
+       ns = Len(line_opt)
+
+       do is = 1, ns / lgline
+         ks = Len( Trim(line_opt(1+(is-1)*lgline:is*lgline)) )
+         If( ks .gt. 0 ) Then
+           If( is .eq. 1 ) Then
+             Write( *, '("    ")', advance = 'no' )
+           Else
+             Write( *, '("  > ")', advance = 'no' )
+           EndIf
+           Write( fmt, '("(A",I3.3,")")' ) ks
+           Write( *, fmt ) Trim(line_opt(1+(is-1)*lgline:is*lgline))
+         EndIf
+       enddo
      enddo
    endif
+
+   write(buffmt, '(i3)') len(buf)
+
    do i = 1, nopt_seen
 
      if(opt_seen(i)%group) then
@@ -317,28 +342,45 @@ Subroutine CheckOptions()
 
      buf = ""
 
-     write( buf, '(A32," = ",A15)' ) &
+     write( buf, '(A32,"   ",A15)' ) &
          Trim(opt_seen(i)%key), &
          Trim(opt_seen(i)%type)
 
      If( Trim(opt_seen(i)%use) .ne. '' ) Then
-       ns = Len( opt_seen(i)%use) 
-       do is = 1, ns / 48
-         ks = Len(Trim(opt_seen(i)%use(1+(is-1)*48:is*48)))
-         If( ks .gt. 0 ) Then
-           If( is .eq. 1 ) Then
-             buf = Trim(buf)//" :   "//Trim(opt_seen(i)%use(1+(is-1)*48:is*48))
-           Else
-!                   000000000011111111112222222222333333333344444444445555555555
-!                   012345678901234567890123456789012345678901234567890123456789
-             buf = "                                                     > "&
-                   //Trim(opt_seen(i)%use(1+(is-1)*48:is*48))
-           EndIf
-           Write( *, * ) buf
+       call nseparators(';',opt_seen(i)%use, nbsep, sepind)
+       i1 = 0_jpim
+       i2 = 0_jpim
+       do l = 1, nbsep
+         i1 = i2 + 1_jpim
+         i2 = sepind(l)
+       
+         If( opt_seen(i)%use(i2:i2) .eq. ";" ) Then
+           line_opt=opt_seen(i)%use(i1:i2-1)
+         Else
+           line_opt=opt_seen(i)%use(i1:i2)
          EndIf
+         ns = Len(line_opt)
+
+         do is = 1, ns / halflgline
+           ks = Len(Trim(line_opt(1+(is-1)*halflgline:is*halflgline)))
+           If( ks .gt. 0 ) Then
+             If( is .eq. 1 .and. l .eq. 1) Then
+               buf = Trim(buf)//" :   "//Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
+             Elseif( is.eq.1 ) Then
+!                     000000000011111111112222222222333333333344444444445555555555
+!                     012345678901234567890123456789012345678901234567890123456789
+               buf = "                                                       "&
+                     //Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
+             Else
+               buf = "                                                     > "&
+                     //Trim(line_opt(1+(is-1)*halflgline:is*halflgline))
+             EndIf
+             Write( *, '(A'//Trim(buffmt)//')' ) buf
+           EndIf
+         enddo
        enddo
      Else
-       write( *, * ) buf
+       write( *, '(A'//Trim(buffmt)//')' ) buf
        write( *, * )
      EndIf
 
@@ -807,11 +849,11 @@ Subroutine GetOptionB( key, val, use )
  lshell1 = lshell
 
  if( lhelp ) then
-   Call addopt( key, 'flag', use )
+   Call addopt( key, '(flag)', use )
    return
  else if( lshell ) then
    lshell = .false.
-   call addopt_shell( key, 'flag', .false._jplm, use )
+   call addopt_shell( key, '(flag)', .false._jplm, use )
  endif
  
  Call FindArgIndex( key, i, n )
@@ -828,5 +870,51 @@ Subroutine GetOptionB( key, val, use )
  lshell = lshell1
 
 End Subroutine
+
+
+
+Subroutine nseparators(sep, line, nbsep, sepind)
+
+ character(len=1), intent(in) :: sep
+ character(len=*), intent(in) :: line
+ integer, intent(out) :: nbsep
+ integer, intent(out) :: sepind(:)
+
+ integer(kind=jpim) :: l, last, ns
+
+ nbsep     = 0_jpim
+ sepind(:) = 0_jpim
+
+ if( Trim(line) .ne. "" ) Then
+   ns = Len(line)
+   
+   l         = 1_jpim
+   last      = 0_jpim
+
+   do while ( l .gt. 0_jpim )
+     l = index(line(last+1_jpim:ns), sep)
+     if (l .gt. 0) then
+       nbsep = nbsep + 1_jpim
+       sepind(nbsep) = l + last
+       last = sepind(nbsep)
+       if( nbsep .gt. 1 ) then
+         if( last .eq. sepind(nbsep-1)+1 ) then
+           sepind(nbsep) = 0
+           nbsep = nbsep -1
+           !last = sepind(nbsep)
+         endif
+       endif
+     endif
+   enddo
+   
+   if( last .ne. ns ) then
+     nbsep = nbsep + 1_jpim
+     sepind(nbsep) = ns
+   endif
+   
+ endif
+ 
+End Subroutine
+
 
 End Module

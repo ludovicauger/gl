@@ -52,20 +52,20 @@ SUBROUTINE SPCHORAD(YDLAP,KSTA,KEND,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPTALLG)
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !      F. Vana 13-Jan_2009 : supported diffusion when LSLHD (not yet for NH)
 !      K. Yessad (Feb 2012): tests on CDCONF and NCONF in the caller.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYSETV
-USE YOMMP    , ONLY : NPTRLL
-USE YOMDIM   , ONLY : NSMAX, NUMP
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMMP0   , ONLY : MYSETV, NPRTRV
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NFTHER, LSPT
-USE YOMCT0   , ONLY : NPRTRV
 USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W
 USE YOMDYN   , ONLY : RDIVOR, RDIDIV, RDITG, RDIGFL, RDISP, RDSVOR, RDSDIV, &
  & RDHS, RCORDIT, RDHI, LSTRHD, TDT
-USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMLAP   , ONLY : TLAP
 USE YOMNUD   , ONLY : LNUDG
 USE YOM_YGFL , ONLY : YGFL, YGFLC
 
@@ -73,7 +73,7 @@ USE YOM_YGFL , ONLY : YGFL, YGFLC
 
 IMPLICIT NONE
 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
@@ -85,8 +85,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPTALLG(:,:)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
-REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
+REAL(KIND=JPRB) :: ZSPX(YRDIMV%NFLEVL*NS3D+1,0:YRDIM%NSMAX,2)
+REAL(KIND=JPRB) :: ZSPY(YRDIMV%NFLEVL*NS3D+1,0:YRDIM%NSMAX,2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPXTG(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
@@ -105,6 +105,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
+ & NPTRLL=>YRMP%NPTRLL)
 IF (LHOOK) CALL DR_HOOK('SPCHORAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -416,4 +419,5 @@ ENDIF ! LSTRHD
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCHORAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPCHORAD

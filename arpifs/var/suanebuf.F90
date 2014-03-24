@@ -34,7 +34,7 @@ SUBROUTINE SUANEBUF
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : NGHG, NGRG, YGHG, YGRG,YCHEM,NCHEM,NCHEM_ASSIM
 USE YOMCT0   , ONLY : LECMWF, NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
@@ -61,6 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 !    -------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUANEBUF',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
@@ -277,4 +278,5 @@ ENDIF
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUANEBUF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUANEBUF

@@ -4,6 +4,8 @@ module onedvar_variables
   
   use rttov_types, only: rttov_coefs, rttov_scatt_coef
 
+  SAVE
+
   type (rttov_coefs)     , target :: coef_rttov (jpnsat)         ! coefficients 
   type (rttov_scatt_coef), target :: coef_scatt (jpnsat)         ! coefficients 
     

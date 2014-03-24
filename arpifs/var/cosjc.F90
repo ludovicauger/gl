@@ -34,13 +34,14 @@ SUBROUTINE COSJC
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      B.Chapnik     22-sep-2008 introduction of LELAM case
 !      K.Yessad      sep 2010    organigramme simplification + cleanings
+!      F. Vana        5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVL 
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1
@@ -54,7 +55,7 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDUM(1,1)
-REAL(KIND=JPRB) :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NS2D),ZSPA1(NFLEVL,2)
+REAL(KIND=JPRB) :: ZSPA3(YRDIMV%NFLSUR,YRDIM%NSPEC2,NS3D),ZSPA2(YRDIM%NSPEC2,NS2D),ZSPA1(YRDIMV%NFLEVL,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -65,6 +66,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "swap53.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('COSJC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -79,9 +82,9 @@ WRITE(UNIT=NULOUT,FMT='('' START JC COMPUTATIONS '')')
 
 CALL GSTATS(15,0)
 IF (LELAM) THEN
-  CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,KSTEP=NSTEP)
+  CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
 ELSE
-  CALL GET_TRAJ_SPEC(SP5A3,SP5A2,ZDUM,KSTEP=NSTEP)
+  CALL GET_TRAJ_SPEC(SP5A3,SP5A2,ZDUM ,NSTEP)
 ENDIF
 CALL GSTATS(15,1)
 IF(.NOT.LTRAJGP) THEN
@@ -130,5 +133,6 @@ WRITE(UNIT=NULOUT,FMT='('' END JC COMPUTATIONS '')')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COSJC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE COSJC
 

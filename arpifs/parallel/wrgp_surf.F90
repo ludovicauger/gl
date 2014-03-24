@@ -47,22 +47,22 @@ SUBROUTINE WRGP_SURF(PBUF,PGPG,KYPROC,KCOUNTW)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYPROC, L_GATHERV_WRGP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUF(NGPTOT) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPG(NGPTOTG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUF(YRGEM%NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPG(YRGEM%NGPTOTG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KYPROC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNTW 
 
 !     ------------------------------------------------------------------
 
 LOGICAL :: LL_GATHERV
-REAL(KIND=JPRB) :: ZBUF(NGPTOT)
+REAL(KIND=JPRB) :: ZBUF(YRGEM%NGPTOT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -71,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',0,ZHOOK_HANDLE)
 
 LL_GATHERV = L_GATHERV_WRGP
@@ -97,4 +98,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WRGP_SURF

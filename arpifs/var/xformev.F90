@@ -40,19 +40,21 @@ SUBROUTINE xformev(kmxvec,ldanerr)
 !    D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !    T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
 !    M.Fisher      15-Feb-2013 SCALP_STRUCT
+!    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!    F. Vana        5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSPEC2, NGPBLKS
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMSP    , ONLY : SPA3, SPA2
 USE YOMSP5   , ONLY : SP5A3, SP5A2
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL
-USE YOMCT0   , ONLY : LFDBOP, LOBS, NPROC
+USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : MCGLVEC, LMPCGL, LTWCGL, LWRIEVEC, LBGM, NOANEF, &
@@ -60,8 +62,8 @@ USE YOMVAR   , ONLY : MCGLVEC, LMPCGL, LTWCGL, LWRIEVEC, LBGM, NOANEF, &
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC, RCGLPC, YVCGLEV, RCGLEV, NVCGLPC, NVCGLEV  
-USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMMP    , ONLY : NPSP
+USE YOMMP0   , ONLY : NPROC, NOUTTYPE
+USE YOMMP    , ONLY : YRMP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL, LTLINT
 USE YOMANEB  , ONLY : ANEBUF
@@ -121,6 +123,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NPSP=>YRMP%NPSP, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -230,7 +236,7 @@ call allocate_ctlvec(YL_ZY)
 !--- Take bg to Fourier space, if necessary.
 IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,0)
-  CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+  CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
   CALL GSTATS(15,1)
   call STEPO('0E0000000')
 ENDIF
@@ -538,4 +544,5 @@ IF (LHOOK) CALL DR_HOOK('XFORMEV',1,ZHOOK_HANDLE)
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+END ASSOCIATE
 END SUBROUTINE xformev
