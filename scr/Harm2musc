@@ -79,7 +79,7 @@ cat > naminterp_fa <<EOF
                        109,109,
                        109,109,
   READKEY(1:14)%nnn  =   1,  1,  1,  1,  1, 
-                         0,  0,  0,
+                         0,  1,  1,
                          0,  0,  0,
                          0,  0,  0,
   PPPKEY%name = '#','SNNNFORC001','SNNNFORC002','SNNNFORC003'
