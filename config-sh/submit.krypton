@@ -20,7 +20,11 @@ $TARGETNODE  = $SMSHOST;
 # Number of processors and pools
 $nprocx=24;
 $nprocy=24;
-$nproc_io=16;
+if ( $ENV{IO_SERVER} eq 'yes' ) {
+  $nproc_io=16;
+} else {
+  $nproc_io=0;
+} ;
 $nproc = $nprocx * $nprocy ;
 $maxtasks=16 ;
 $ntasks=16 ;
@@ -38,7 +42,7 @@ $npools= $nprocx * $nprocy ;
 
 # Canari pools, could be different
 $npools_canari= 32;
-$npools_canari = $nproc if ( $npools_canari gt $nproc );
+$npools_canari = $nproc if ( $npools_canari > $nproc );
 $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (

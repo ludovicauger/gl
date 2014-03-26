@@ -29,7 +29,7 @@ export MAKE_OWN_PRECOMPILED=no
 # Load misc modules
 source /etc/cmod/bash.init
 module add build-environment/nsc-recommended
-module load intel/13.0.1
+module load intel/14.0.2
 module load netcdf/4.2-i1214-hdf5-1.8.9
 module load hdf5/1.8.9-i1214
 
