@@ -752,7 +752,7 @@ if [[ ! -f $inclpath ]] ; then
     fi
   done
 
-  INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
+  INCLDIRS="-I. -I\$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I\$ROOT|g')"
   INCLPACK="-I . -I \$(ROOT)/.modpath ${extincdirs} -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb ${netcdfinc} $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"

@@ -137,7 +137,7 @@ sub find_includes {
     return if ( $file =~ m/^\s*$/);
 
 #---
-    warn "processing file '$file' ...\n";
+    #warn "processing file '$file' ...\n";
 
     if (-f $file) {
         open(FILE, "-|","cpp $ENV{INCLDIRS} $ENV{FDEFS} $file") || warn "Can't open $file: $!\n";
