@@ -43,7 +43,6 @@ complex (kind=jprb) :: perm_froz
 #include "perm_water.intfb.h"
 #include "perm_ice.intfb.h"
 #include "mg_ellips.intfb.h"
-#include "density_all.intfb.h"
 
 !* permittivities
 if (i_type == i_rain .or. i_type == i_clw) then

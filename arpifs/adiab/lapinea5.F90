@@ -168,7 +168,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "larcina.intfb.h"
-#include "elarmes5.intfb.h"
+!#include "elarmes5.intfb.h"
 #include "larmes5.intfb.h"
 
 !     ------------------------------------------------------------------

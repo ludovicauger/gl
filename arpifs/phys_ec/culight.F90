@@ -172,8 +172,7 @@ REAL(KIND=JPRB),DIMENSION(4,17) , PARAMETER :: ZNOPROF=RESHAPE( &
 
 
 #include "fcttre.func.h"
-#include "abor1.intfb.h"
-
+!#include "abor1.intfb.h"
 
 !----------------------------------------------------------------------
 

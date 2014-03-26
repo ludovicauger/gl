@@ -96,7 +96,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NTSTAGP(:)
 
 END TYPE TGEM
 
-TYPE(TGEM), POINTER :: YRGEM => NULL()
+TYPE(TGEM), POINTER, TARGET :: YRGEM => NULL()
 
 !     ------------------------------------------------------------------
 
