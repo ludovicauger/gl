@@ -122,6 +122,7 @@ c
 c     Horizontal interpolation to observation positions
 
       CALL clear_interpol
+      CALL set_interpol_misval(err_ind)
 
       iex = iexclude
 
