@@ -43,12 +43,6 @@ SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 
 !     Modifications.
 !     --------------
-!      J. Masek     : 01-06-25 rescaling of new NH variables
-!      R. El Khatib : 01-05-10 Harmonization with wrspeca; rm blending (dead)
-!      R. El Khatib : 01-08-07 Pruning options
-!      C. Fischer   : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
-!      P. Smolikova : 02-09-30 rescaling of d4 if NH
-!      K. YESSAD    : 02-11-14 some cleanings
 !      R. El Khatib : 03-08-05 gfl
 !      R. El Khatib : 03-04-17 Cleanups
 !      R. El Khatib : 03-05-14 New interfaces euvgeovd
@@ -71,14 +65,15 @@ SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !                                 initialization
 !      P.Marguinaud : 11-Sep-2012 Refactor using IOFLDDESC_MOD, add call to SUSPECA_GP
 !      P.Marguinaud : 10-Oct-2013 Use DIST_SPEC & EDIST_SPEC
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2G, NSPEC2, NSEFRE
-USE YOMCT0   , ONLY : N3DINI, NPRTRV, NPRTRW, NPRINTLEV, LSUSPECA_GP, LELAM
-USE YOMMP0   , ONLY : MYSETV, NSTRIN, MYSETW
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : N3DINI, NPRINTLEV, LSUSPECA_GP, LELAM
+USE YOMMP0   , ONLY : NPRTRV, NPRTRW, MYSETV, NSTRIN, MYSETW
 USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,   &
                       & NSPECACT_READ,   &
                       & IOSPECA_START,   &
@@ -166,7 +161,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edist_spec.h"
 
 !     -------------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, NSEFRE=>YRDIM%NSEFRE)
 IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------------------------
+
 IF (LSUSPECA_GP) THEN
   
   CALL SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
@@ -360,13 +358,14 @@ IF (IFLDSPG > 0) THEN
 ENDIF ! (IFLDSPG > 0)
 
 IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 CONTAINS
 
 SUBROUTINE SUSPECA_FIXUP
 
 USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMDIMV, ONLY : NFLEVL
+USE YOMDIMV, ONLY : YRDIMV
 
 #include "suspsp.intfb.h"
 
@@ -375,6 +374,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:)
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, NSEFRE=>YRDIM%NSEFRE)
 IF (LHOOK) CALL DR_HOOK('SUSPECA:SUSPECA_FIXUP',0,ZHOOK_HANDLE)
 
   ! special treatment of Spectral GFL not read in initial file
@@ -422,6 +423,7 @@ IF (KFILE /= 3) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUSPECA:SUSPECA_FIXUP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 END SUBROUTINE SUSPECA_FIXUP
 

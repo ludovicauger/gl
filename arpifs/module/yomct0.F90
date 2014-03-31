@@ -10,16 +10,10 @@ SAVE
 
 !!! The following variables are good candidates to be moved in YOMDYNA:
 !!! LRUBC (goes with NRUBC)
-!!! LREGETA,LVFE_REGETA (YOMDYNA or may go with YRVETA)
-!!! LPC_FULL,LPC_CHEAP,LPC_NESC,LPC_NESCT (goes with NSITER)
+!!! LPC_FULL,LPC_CHEAP (go with NSITER)
+!!! LPC_NESC,LPC_NESCT,LPC_NESCV (go with LSETTLS..)
 !!! LRFRIC (goes with LRFRICISOTR)
 !!! LVERCOR (goes with LRWSDL.. keys)
-!!! maybe LNHDYN too?
-
-!!! Removing the command-line option will lead to move some YOMCT0 variables
-!!! from NAMCT0 to NAMARG:
-!!! NCONF,NSTOP,LECMWF,LELAM,CNMEXP,LSLAG
-!!! maybe LTWOTL too
 
 !     ------------------------------------------------------------------
 
@@ -139,6 +133,10 @@ SAVE
 ! LMINIM     : ???
 ! LIOLEVG    : .F. to enable the number of vertical levels in the model to be
 !               less than the number of vertical levels in the files headers.
+! NUNDEFLD   : index value for unused/undefined fields (default=-9999)
+!            : should be set to 1 when using compiler subscript checking
+! LREFOUT    : .T. compare to reference run
+! LREFGEN    : .T. to generate reference file
 
 !========== MODEL SWITCHES ====================================================
 ! Remark: this section containes some dynamical variables which cannot be
@@ -204,7 +202,7 @@ SAVE
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
 ! NHISTSMIN : array containing history write-up steps (minutes)
-! NSFXHISTS    : array containing history write-up steps for surface
+! NSFXHISTS   : array containing history write-up steps for surface
 ! NSFXHISTSMIN : array containing history write-up steps (minutes) for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps
@@ -292,36 +290,6 @@ SAVE
 ! REXTZ0M : externally supplied roughness length for momentum [m]
 ! REXTZ0H : externally supplied roughness length for heat [m]
 
-!========== DISTRIBUTED MEMORY SWITCHES =======================================
-
-! LMPOFF  : .T. = switch off the message passing library initialisation
-!                 requested for special cases LMESSP=.T. and NPROC=1
-!         : .F. = (default) full message passing features
-! NPROC   : Total number of processors requested for this run
-! NPRGPNS : Number of processors used during grid-point phase in North-South
-!           direction (previously known as NPROCA)
-! NPRGPEW : Number of processors used during grid-point phase in East-West
-!           direction (previously known as NPROCB)
-! NPRTRNS : Number of processors used during transform phase in North-South
-!           direction (previously the same as NPROCA and now implemented
-!           such that NPRTRNS=NPTRW)
-! NPRTRN  : Number of processors used during spectral computations in total
-!           wave direction (previously the same as NPROCA and now implemented
-!           such that NPRTRN=NPTRV)
-! NPRTRW  : Number of processors used during transform phase in wave space
-!           (previously the same as NPROCA)
-! NPRTRV  : Number of processors used during transform phase in vertical
-!           direction (previously known as NPROCB)
-! NSPECRESMIN : Minimum spectral resolution used for controlling NPRTRW
-!               NPRTRW will not be allowed to be greater than NSPECRESMIN
-! LOUTPUT : .T. = diagnostic output requested on this PE
-! NOUTPUT : 0 = No diagnostic output
-!           1 = Only diagnostic output from PE1 ( default )
-!           2 = Diagnostic output from all PEs into separate files
-! LREFOUT : .T. compare to reference run
-! LREFGEN : .T. to generate reference file
-! LMPDIAG : .T. = extensive message passing diagnostic output requested
-
 !========== PC SCHEMES ========================================================
 !----------------------------------------------
 ! PC SCHEMES QUANTITIES CONSTANT DURING INTEGRATION
@@ -332,7 +300,9 @@ SAVE
 ! LPC_CHEAP - 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
 !             the PC update is not done on the calculation of the SL trajectory.
 
-! LPC_NESCT - non-extrapolating two-time level SL SI scheme for SL trajectory
+! LPC_NESCT - non-extrapolating two-time level SL SI scheme for SL horizontal trajectory
+!           - X(t+dt/2) = X(t) during predictor
+! LPC_NESCV - non-extrapolating two-time level SL SI scheme for SL vertical trajectory
 !           - X(t+dt/2) = X(t) during predictor
 ! LPC_NESC  - cf. LPC_NESCT but for the equations RHS.
 
@@ -345,7 +315,6 @@ SAVE
 ! LCOUPLO4 -  coupled runs, i.e. get communicator from prism  
 ! LCOUPLO4_ENV -  coupled runs, environment variable  
 !----------------------------------------------
-
 
 ! * Parameters:
 INTEGER(KIND=JPIM), PARAMETER :: JPNPST=960
@@ -392,6 +361,9 @@ LOGICAL :: LBACKG
 LOGICAL :: LSPBSBAL
 LOGICAL :: LMINIM
 LOGICAL :: LIOLEVG
+INTEGER(KIND=JPIM) :: NUNDEFLD
+LOGICAL :: LREFOUT
+LOGICAL :: LREFGEN
 
 ! * Model switches:
 LOGICAL :: LSLAG
@@ -486,26 +458,11 @@ LOGICAL :: LROUGH
 REAL(KIND=JPRB) :: REXTZ0M
 REAL(KIND=JPRB) :: REXTZ0H
 
-! * Distributed memory:
-LOGICAL :: LMPOFF
-INTEGER(KIND=JPIM) :: NPROC
-INTEGER(KIND=JPIM) :: NPRGPNS
-INTEGER(KIND=JPIM) :: NPRGPEW
-INTEGER(KIND=JPIM) :: NPRTRNS
-INTEGER(KIND=JPIM) :: NPRTRN
-INTEGER(KIND=JPIM) :: NPRTRW
-INTEGER(KIND=JPIM) :: NPRTRV
-INTEGER(KIND=JPIM) :: NSPECRESMIN
-LOGICAL :: LOUTPUT
-INTEGER(KIND=JPIM) :: NOUTPUT
-LOGICAL :: LREFOUT
-LOGICAL :: LREFGEN
-LOGICAL :: LMPDIAG
-
 ! * PC schemes.
 LOGICAL ::  LPC_FULL
 LOGICAL ::  LPC_CHEAP
 LOGICAL ::  LPC_NESCT
+LOGICAL ::  LPC_NESCV
 LOGICAL ::  LPC_NESC
 
 ! * coupled runs OASIS4

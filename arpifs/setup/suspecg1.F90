@@ -36,20 +36,22 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 03 Jul-2013 Limit truncation to 1000 for Vor,Div, Ps, for
-!                     the safety of the spectral fit of Ps + ,Bugfix B-level
-!                     distribution
+!                     the safety of the spectral fit of Ps + ,Bugfix B-level distribution
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NUMP
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMCST   , ONLY : ROMEGA, RA
-USE YOMSTA   , ONLY : STTEM
-USE YOMMP    , ONLY : MYLEVS, NPSP
+USE YOMSTA   , ONLY : YRSTA
+USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YQ, YGFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,7 +64,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:)
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 
-REAL(KIND=JPRB) :: ZREEL(NGPTOT)
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZREEL(YRGEM%NGPTOT)
 
 INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, J, JLEV,&
  & JMLOC, JN, ISMAX 
@@ -70,15 +74,22 @@ INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, J, JLEV,&
 REAL(KIND=JPRB) :: ZCC, ZQMAX, ZQMIN, ZSPFACTOR, ZSPVORM1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 
+!     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
+ & NGPTOT=>YRGEM%NGPTOT)
+IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 ! CALCULATE 3D INPUT DATA (ROSSBY HAURWITZ WAVE)
 
 ! DEFINE WAVE
-IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
 
 ISMAX=MIN(NSMAX,1000) ! beyond this value spectral fit apparently does not work
 PSPVOR=0._JPRB
@@ -201,7 +212,7 @@ ZQMIN= 0.25E-5_JPRB
 ZQMAX= 0.01_JPRB
 IF (NUMP > 0.AND. YRLAP%MYMS(1) == 0) THEN
   DO JLEV=1,NFLEVL
-    PSPT(JLEV,YRLAP%NASM0(0))=STTEM(MYLEVS(JLEV))
+    PSPT(JLEV,YRLAP%NASM0(0))=YRSTA%STTEM(MYLEVS(JLEV))
     IF( YQ%LSP )THEN
       PSPGFL(JLEV,YRLAP%NASM0(0),YQ%MPSP)=ZQMIN+ (ZQMAX-ZQMIN)*&
        & MAX(0.0_JPRB,REAL(2*MYLEVS(JLEV),JPRB)/REAL(NFLEVG,JPRB)-1.0_JPRB)  
@@ -232,4 +243,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPECG1',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUSPECG1
