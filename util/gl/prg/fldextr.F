@@ -34,9 +34,22 @@ c
 
       implicit none
 
-      real(kind=jprb), parameter :: err_ind = -99._jprb
-      integer(kind=jpim), parameter :: version_flag = 3
-c
+      real(kind=jprb),    parameter :: err_ind = -99._jprb
+      integer(kind=jpim), parameter :: version_flag = 4
+      integer(kind=jpim), parameter :: maxsvar      = 20
+      integer(kind=jpim), parameter :: n_dim_s      = 20000
+      integer(kind=jpim), parameter :: n_dim_t      = 2000
+
+      logical :: useless_s(n_dim_s) ,useful_sv(maxsvar)
+
+      real(kind=jprb), allocatable :: wvar(:)
+
+      character(len=6)   :: desc(maxsvar)
+      integer(kind=jpim) :: acct(maxsvar)
+      character(len=40 ) :: cformat
+
+
+
       real(kind=jprb), allocatable ::
      x      fis(:,:),
      x       ps(:,:),
@@ -77,40 +90,39 @@ c
       integer(kind=jpim) :: lunarc, lunin=9, lun
       logical lhave_rh,lfile, lmaxmin
 c
-      integer(kind=jpim) n_dim_s,n_s,n_s_inside
-      parameter (n_dim_s=20000)
+      integer(kind=jpim) n_s,n_s_inside,n_v_useful
       integer(kind=jpim)     stnr_s(n_dim_s)
       real(kind=jprb)         lat_s(n_dim_s),
      x             lon_s(n_dim_s),
      x          height_s(n_dim_s)
       logical   inside_s(n_dim_s)
 c
-      integer(kind=jpim) n_dim_t,n_t,n_t_inside
-      parameter (n_dim_t=2000)
+      integer(kind=jpim) n_t,n_t_inside,n_t_useful
       character*20 nam_t(n_dim_t)
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),
      x             lon_t(n_dim_t)
       logical   inside_t(n_dim_t)
 c
-      real(kind=jprb)     NN_s(n_dim_s),
-     x         DD_s(n_dim_s),
-     x         FF_s(n_dim_s),
-     x         TT_s(n_dim_s),
-     x         RH_s(n_dim_s),
-     x         QQ_s(n_dim_s),
-     x         PP_s(n_dim_s),
-     x         FI_s(n_dim_s),
-     x         TD_s(n_dim_s),
-     x         RR_s(n_dim_s),
+      real(kind=jprb), target :: allvar(maxsvar,n_dim_s)
 
-     x         TX_s(n_dim_s),
-     x         TM_s(n_dim_s),
-     x         GU_s(n_dim_s),
-     x         G6_s(n_dim_s),
-     x         WX_s(n_dim_s)
-c
-c
+      real(kind=jprb), pointer ::
+     x         nn_s(:),
+     x         dd_s(:),
+     x         ff_s(:),
+     x         tt_s(:),
+     x         rh_s(:),
+     x         qq_s(:),
+     x         pp_s(:),
+     x         fi_s(:),
+     x         td_s(:),
+     x         rr_s(:),
+     x         tx_s(:),
+     x         tm_s(:),
+     x         gu_s(:),
+     x         g6_s(:),
+     x         wx_s(:),
+     x         vis_s(:)
 c
 c
       integer(kind=jpim), parameter :: nlev_t_max = 15
@@ -145,7 +157,6 @@ c
      x         u10m_s(n_dim_s),
      x         v10m_s(n_dim_s),
      x       ntotal_s(n_dim_s),
-     x          vis_s(n_dim_s),
      x       accprl_s(n_dim_s),
      x       accprc_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
@@ -158,7 +169,7 @@ c
      x     t2m_up_min(n_dim_s)
 c
 
-      integer(kind=jpim) j,jlev
+      integer(kind=jpim) j,jlev,k,kk
 c
       character*100 filnam
       character*7 filex
@@ -699,24 +710,93 @@ c-------------------------------------------------------------------------------
 c
 c default (missing) values in output data arrays
 c
-         nn_s = err_ind
-         dd_s = err_ind
-         ff_s = err_ind
-         tt_s = err_ind
-         td_s = err_ind
-         qq_s = err_ind
-         rh_s = err_ind
-         pp_s = err_ind
-         rr_s = err_ind
-         fi_s = err_ind
-        vis_s = err_ind
 
+c
+c     Set output array to missing value indicator
+c
 
-        TX_s = err_ind
-        TM_s = err_ind
-        GU_s = err_ind
-        G6_s = err_ind
-        wx_s = err_ind
+      allvar(:,:) = err_ind
+
+      j=1
+      fi_s => allvar(j,:) 
+      desc(j) = 'FI'
+      acct(j) = 0
+
+      j=j+1
+      nn_s => allvar(j,:) 
+      desc(j) = 'NN'
+      acct(j) = 0
+
+      j=j+1
+      dd_s => allvar(j,:)
+      desc(j) = 'DD'
+      acct(j) = 0
+
+      j=j+1
+      ff_s => allvar(j,:)
+      desc(j) = 'FF'
+      acct(j) = 0
+
+      j=j+1
+      tt_s => allvar(j,:) 
+      desc(j) = 'TT'
+      acct(j) = 0
+
+      j=j+1
+      rh_s => allvar(j,:) 
+      desc(j) = 'RH'
+      acct(j) = 0
+
+      j=j+1
+      pp_s => allvar(j,:)
+      desc(j) = 'PS'
+      acct(j) = 0
+
+      j=j+1
+      rr_s => allvar(j,:)
+      desc(j) = 'PE'
+      acct(j) = key%ff
+
+      j=j+1
+      qq_s => allvar(j,:) 
+      desc(j) = 'QQ'
+      acct(j) = 0
+
+      j=j+1
+      vis_s => allvar(j,:)
+      desc(j) = 'VI'
+      acct(j) = 0
+
+      j=j+1
+      td_s => allvar(j,:)
+      desc(j) = 'TD'
+      acct(j) = 0
+
+      j=j+1
+      tx_s => allvar(j,:)
+      desc(j) = 'TX'
+      acct(j) = 0
+
+      j=j+1
+      tm_s => allvar(j,:)
+      desc(j) = 'TN'
+      acct(j) = 0
+
+      j=j+1
+      gu_s => allvar(j,:)
+      desc(j) = 'GW'
+      acct(j) = 0
+
+      j=j+1
+      g6_s => allvar(j,:)
+      desc(j) = 'GM'
+      acct(j) = 0
+
+      j=j+1
+      wx_s =>  allvar(j,:)
+      desc(j) = 'WX'
+      acct(j) = 0
+
 
       t2m_up_max = err_ind
       t2m_up_min = err_ind
@@ -922,7 +1002,8 @@ c
      x              inside_t,
      x              fi_t,tt_t,rh_t,uu_t,vv_t,qq_t,
      x              fis_t,td_t,
-     x              modgeo,temgeo,iexclude)
+     x              modgeo,temgeo,iexclude,
+     x              err_ind)
 
       DEALLOCATE(fip,ttp,tdp,rhp,uup,vvp,qqp)
 
@@ -963,7 +1044,7 @@ c
               rr_s(j) = accprl_s(j) + accprc_s(j)
             endif
             if (rh2m_s(j) .gt. 10) then
-               rh_s(j)=-99._jprb
+               rh_s(j)=err_ind
             else
                rh_s(j) = rh2m_s(j)*100._jprb
             endif
@@ -1077,6 +1158,16 @@ c
 
       WRITE(6,*)'OUTPUT TO:',TRIM(filnam)
 
+c
+c     Check missing value indicator
+c
+      useful_sv = .false.
+      do j=1,maxsvar
+        useful_sv(j) =(ANY(ABS(allvar(j,:)-err_ind)>1.e-6_jprb))
+      end do
+      n_v_useful = count(useful_sv)
+      ALLOCATE(wvar(n_v_useful))
+c
       n_s_inside = 0
       do j=1,n_s
         if (inside_s(j)) n_s_inside = n_s_inside + 1
@@ -1090,6 +1181,7 @@ c
       open(16,file=filnam,form='formatted',status='unknown')
 c
       if (lmaxmin ) then
+
          write(16,200)n_s_inside,version_flag
          do j=1,n_s
             if ( .not. inside_s(j)) cycle
@@ -1098,22 +1190,47 @@ c
      x         ff_s(j),w10m_up_min(j), w10m_up_max(j),
      x         rr_s(j),prec_up_min(j), prec_up_max(j)
          end do
-      else
-         write(16,998)n_s_inside,n_t_inside,version_flag
-         write(16,*)nlev_t
-c
-         do j=1,n_s
-   
-         if ( .not. inside_s(j)) cycle
 
-         write(16,999)stnr_s(j),lat_s(j),lon_s(j),fi_s(j),
-     x                nn_s(j),dd_s(j),ff_s(j),tt_s(j),
-     x                rh_s(j),pp_s(j),rr_s(j),qq_s(j),
-     x                vis_s(j),td_s(j),
-     $                TX_s(j),TM_s(j),GU_s(j),G6_s(j),WX_s(j)
-         
+      else
+
+         cformat='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
+         write(cformat(21:22),'(I2.2)')n_v_useful
+
+         write(16,998)n_s_inside,n_t_inside,version_flag
+         write(16,*)n_v_useful
+         do j=1,maxsvar
+           if ( useful_sv(j) ) write(16,*)desc(j),acct(j)
+         enddo
+
+         do j=1,n_s
+
+           if ( .not. inside_s(j)) cycle
+
+           kk = 1
+           do k=1,maxsvar
+             if ( useful_sv(k) ) then
+               wvar(kk) = allvar(k,j)
+               kk = kk + 1
+             endif
+           enddo
+
+           write(16,cformat)stnr_s(j),
+     x       lat_s(j),lon_s(j),
+     x       wvar
+
          end do
 c
+         write(16,*)nlev_t
+         write(16,*)8
+         write(16,*)'PP',0
+         write(16,*)'FI',0
+         write(16,*)'TT',0
+         write(16,*)'RH',0
+         write(16,*)'DD',0
+         write(16,*)'FF',0
+         write(16,*)'QQ',0
+         write(16,*)'TD',0
+
          do j=1,n_t
 
          if ( .not. inside_t(j)) cycle
@@ -1126,6 +1243,7 @@ c
      x                    qq_t(j,jlev),td_t(j,jlev)
             end do
          end do
+
       endif
 c
       close(16)

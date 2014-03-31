@@ -455,7 +455,7 @@ c
  1000 format(1x,i5.5,2F9.3,F8.1)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 c
-      cformat='(1x,i5.5,2f9.3,f8.1,XXen13.4e2)'
+      cformat='(1x,i7.7,2f9.3,f8.1,XXen13.4e2)'
       write(cformat(21:22),'(I2.2)')n_v_useful
       write(filnam,'(a4,i4,3i2.2)')'vobs',year,month,day,hour
 c
