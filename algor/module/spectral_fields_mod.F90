@@ -165,8 +165,8 @@ ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
 !J--this is a hack to make work with two MYSETV values----
 !J  trstom copies into ydsp*SP (if ydsp present) for any MYSETV 
-!J ydsp%ns2l(:)=ks2d*NPSURF(:)
-   ydsp%ns2l(:)=ks2d
+   ydsp%ns2l(:)=ks2d*NPSURF(:)
+!  ydsp%ns2l(:)=ks2d
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
 ! write(0,*) "JJJ ALLOCATE_SPEC: MYSETV,ks2d,NPSURF=",MYSETV,ks2d,NPSURF
