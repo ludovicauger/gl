@@ -1,3 +1,0 @@
-SUBROUTINE WRXFUPP
-! Obsolete; to be remove
-END SUBROUTINE WRXFUPP
