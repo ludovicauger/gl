@@ -105,9 +105,6 @@ INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP,  IPCKUNIT, ISTAGPB, IWORDS
 LOGICAL :: LLSTR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-#include "fillb3.intfb.h"
-
 !     ------------------------------------------------------------------
 
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &

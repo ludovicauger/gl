@@ -213,7 +213,6 @@ LOGICAL                                   :: LLCOD_TM5, LLCHECKMAX
 ! ------------------------------------------------------------------
 #include "fcttim.func.h"
 !-------------------------------------------------------------------
-#include "abor1.intfb.h"
 #include "tm5_aerosol_info.intfb.h"
 #include "tm5_boundary_ch4.intfb.h"
 #include "tm5_boundary_hno3.intfb.h"

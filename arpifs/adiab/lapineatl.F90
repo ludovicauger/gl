@@ -171,7 +171,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "larcinatl.intfb.h"
-#include "elarmestl.intfb.h"
+!#include "elarmestl.intfb.h"
 #include "larmestl.intfb.h"
 
 !     ------------------------------------------------------------------
