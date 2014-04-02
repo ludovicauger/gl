@@ -8,18 +8,21 @@ SUBROUTINE SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !      Philippe Marguinaud *METEO FRANCE*
 !      Original : 11-09-2012
 
-!     Modifications :
-!     P. Marguinaud : 10-10-2013 : Cleaning
+!     Modifications.
+!     --------------
+!      P. Marguinaud : 10-10-2013 : Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-USE YOMGEM, ONLY : NGPTOT
-USE YOMDIM, ONLY : NSPEC2
-USE YOMDIMV, ONLY : NFLEVG
-USE YOMCT0, ONLY : N3DINI, NPRTRV, LELAM, LSUSPECA_GP_UV
-USE YOMLUN, ONLY : NULOUT
-USE YOMMP0, ONLY : MYSETV
-USE YOMMP, ONLY : NBSETLEV
+USE YOMGEM,  ONLY : YRGEM
+USE YOMDIM,  ONLY : YRDIM
+USE YOMDIMV, ONLY : YRDIMV
+USE YOMCT0,  ONLY : N3DINI, LELAM, LSUSPECA_GP_UV
+USE YOMLUN,  ONLY : NULOUT
+USE YOMMP0,  ONLY : NPRTRV, MYSETV
+USE YOMMP,   ONLY : YRMP
 
 USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,          &
                       & NSPECACT_READ_GP,       &
@@ -33,6 +36,8 @@ USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,          &
                       & IOSPECA_PFCF2UV_GP 
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -50,9 +55,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 
-#include "dir_trans.h"
-#include "edir_trans_px.intfb.h"
-#include "rdfa2gp.intfb.h"
+!------------------------------------------------------------------------
 
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC_SP (:), YLFLDSC_GP (:)
 REAL (KIND=JPRB), ALLOCATABLE :: ZSPBUFL (:,:) 
@@ -68,7 +71,19 @@ LOGICAL :: LLUV
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------
+
+#include "dir_trans.h"
+#include "edir_trans_px.intfb.h"
+#include "rdfa2gp.intfb.h"
+
+!------------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 LDATA = .TRUE.
 
@@ -164,6 +179,7 @@ IF (IFLDSPG > 0) THEN
 
 ENDIF
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',1,ZHOOK_HANDLE)
-
+END ASSOCIATE
 END SUBROUTINE SUSPECA_GP

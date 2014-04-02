@@ -43,25 +43,26 @@ SUBROUTINE SUGEM1A
 !      K. Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      K. Yessad (May 2012): simplifications; namelist variables in SUGEM_NAML.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMARG   , ONLY : NUMEN    ,NSUPERSEDE
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,NDGENG   ,NSMAX
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOUTPUT ,LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMARG   , ONLY : NUMEN, NSUPERSEDE
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
+USE YOMMP0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NMENG    ,NDGLU    ,RNLGINC  
+USE YOMGEM   , ONLY : YRGEM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
-INTEGER(KIND=JPIM) :: IDIF(1:(NDGLG+1)/2)
-INTEGER(KIND=JPIM) :: JGL,JM
-LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG
+INTEGER(KIND=JPIM) :: IDGLU(0:YRDIM%NSMAX,YRDIM%NDGSAG:YRDIM%NDGNH)
+INTEGER(KIND=JPIM) :: IDIF(1:(YRDIM%NDGLG+1)/2)
+INTEGER(KIND=JPIM) :: IISMAX,JGL,JM
+LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG, LLP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -70,42 +71,66 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RNLGINC=>YRGEM%RNLGINC, &
+ & NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDGNH=>YRDIM%NDGNH, &
+ & NDGSUR=>YRDIM%NDGSUR, NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG)
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!*       0.    Allocations (moved from SUALLO)
+!              -------------------------------
+
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+
+!! LELAM code for SUEGEM1A: IISMAX = NMSMAX
+IISMAX = NSMAX
+
+ALLOCATE(YRGEM%NMEN   (NDGSAG:NDGENG))
+IF(LLP)WRITE(NULOUT,9) 'NMEN     ',SIZE(YRGEM%NMEN     ),SHAPE(YRGEM%NMEN     )
+IF (LRETCFOU.OR.LWRTCFOU) THEN
+  ALLOCATE(YRGEM%NMENTC (NDGSAG:NDGENG))
+  IF(LLP)WRITE(NULOUT,9) 'NMENTC   ',SIZE(YRGEM%NMENTC   ),SHAPE(YRGEM%NMENTC   )
+ENDIF
+ALLOCATE(YRGEM%NMENG  (NDGSAG:NDGENG))
+IF(LLP)WRITE(NULOUT,9) 'NMENG    ',SIZE(YRGEM%NMENG    ),SHAPE(YRGEM%NMENG    )
+ALLOCATE(YRGEM%NDGLU  (0:IISMAX))
+IF(LLP)WRITE(NULOUT,9) 'NDGLU    ',SIZE(YRGEM%NDGLU    ),SHAPE(YRGEM%NDGLU    )
+
 !     ------------------------------------------------------------------
 
 !*       1.    Get NMENG and NDGLU from transform setup.
 !              -----------------------------------------
 
-CALL TRANS_INQ(KNMENG=NMENG(1:NDGLG),KDGLU=NDGLU(0:NSMAX))
+CALL TRANS_INQ(KNMENG=YRGEM%NMENG(1:NDGLG),KDGLU=YRGEM%NDGLU(0:NSMAX))
 IF (NDGSUR > 0) THEN
 !DIR$ IVDEP
   DO JGL=1,NDGSUR
-    NMENG(1-JGL)=NMENG(JGL)
-    NMENG(NDGLG+JGL)=NMENG(NDGLG+1-JGL)
+    YRGEM%NMENG(1-JGL)=YRGEM%NMENG(JGL)
+    YRGEM%NMENG(NDGLG+JGL)=YRGEM%NMENG(NDGLG+1-JGL)
   ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    Correct NMENG and NDGLU from command line if required.
+!*       2.    Correct NMENG and NDGLU from file frame if required.
 !              ------------------------------------------------------
 
 LL_FROM_CL=(.NOT.LECMWF .AND. (NSUPERSEDE == 1) .AND. .NOT.LFPART2)
 
 IF (LL_FROM_CL) THEN
 
-  ! NMENG taken from command line (file frame):
+  ! NMENG taken from file frame:
 
   ! First we control that the value of RNLGINC correspond to what is in file
   ! if not we overwrite NMENG with the input file values
   ! but we signal this mismatch by setting RNLGINC=999.
 
   DO JGL = 1, (NDGLG+1)/2
-    IDIF(JGL)=NMENG(JGL)-NUMEN(JGL)
+    IDIF(JGL)=YRGEM%NMENG(JGL)-NUMEN(JGL)
   ENDDO
   LL_RECOMPUTE_NMENG=.FALSE.
   IF (ANY(IDIF(1:(NDGLG+1)/2) /= 0)) THEN
-    WRITE(NULOUT,'('' SUGEM1A: NMENG IN FILE AND RNLGINC IN NAMELIST OR COMMAND LINE MISMATCH'')')  
+    WRITE(NULOUT,'('' SUGEM1A: NMENG IN FILE AND RNLGINC IN NAMELIST OR FILE FRAME MISMATCH'')')  
     RNLGINC=999._JPRB
     WRITE(NULOUT,FMT='('' RNLGINC RESET TO '',E13.7, '' IN SUGEM1A '')') RNLGINC
     LL_RECOMPUTE_NMENG=.TRUE.
@@ -113,29 +138,29 @@ IF (LL_FROM_CL) THEN
 
   IF (LL_RECOMPUTE_NMENG) THEN
     ! NMENG got from TRANS_INQ has not the right value; copy NUMEN on NMENG.
-    NMENG(1:NDGLG)=NUMEN(1:NDGLG)
+    YRGEM%NMENG(1:NDGLG)=NUMEN(1:NDGLG)
     IF (NDGSUR > 0) THEN
 !DIR$ IVDEP
       DO JGL=1,NDGSUR
-        NMENG(1-JGL)=NMENG(JGL)
-        NMENG(NDGLG+JGL)=NMENG(NDGLG+1-JGL)
+        YRGEM%NMENG(1-JGL)=YRGEM%NMENG(JGL)
+        YRGEM%NMENG(NDGLG+JGL)=YRGEM%NMENG(NDGLG+1-JGL)
       ENDDO
     ENDIF
   ENDIF
 
   ! Compute NDGLU from NMENG:
   DO JGL=NDGSAG,NDGNH
-    DO JM=0,NMENG(JGL)
+    DO JM=0,YRGEM%NMENG(JGL)
       IDGLU(JM,JGL)=1
     ENDDO
-    DO JM=NMENG(JGL)+1,NSMAX
+    DO JM=YRGEM%NMENG(JGL)+1,NSMAX
       IDGLU(JM,JGL)=0
     ENDDO
   ENDDO
   DO JM=0,NSMAX
-    NDGLU(JM)=0
+    YRGEM%NDGLU(JM)=0
     DO JGL=1,NDGNH
-      NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
+      YRGEM%NDGLU(JM)=YRGEM%NDGLU(JM)+IDGLU(JM,JGL)
     ENDDO
   ENDDO
 
@@ -150,11 +175,15 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,*) ' '
   WRITE(NULOUT,*) ' --- Printings in SUGEM1A:'
   WRITE(NULOUT,FMT='('' (JGL,NMENG) '')')
-  WRITE(NULOUT,FMT='(8(1X,''('',I4,I5,'')''))') (JGL,NMENG(JGL),JGL=NDGSAG,NDGENG)  
+  WRITE(NULOUT,FMT='(8(1X,''('',I4,I5,'')''))') (JGL,YRGEM%NMENG(JGL),JGL=NDGSAG,NDGENG)  
   WRITE(NULOUT,FMT='('' (JM,NDGLU) '')')
-  WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))') (JM,NDGLU(JM),JM=0,NSMAX)  
+  WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))') (JM,YRGEM%NDGLU(JM),JM=0,NSMAX)  
 ENDIF
 
 !     ------------------------------------------------------------------
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGEM1A

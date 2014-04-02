@@ -10,16 +10,10 @@ SAVE
 
 !!! The following variables are good candidates to be moved in YOMDYNA:
 !!! LRUBC (goes with NRUBC)
-!!! LREGETA,LVFE_REGETA (YOMDYNA or may go with YRVETA)
-!!! LPC_FULL,LPC_CHEAP,LPC_NESC,LPC_NESCT (goes with NSITER)
+!!! LPC_FULL,LPC_CHEAP (go with NSITER)
+!!! LPC_NESC,LPC_NESCT,LPC_NESCV (go with LSETTLS..)
 !!! LRFRIC (goes with LRFRICISOTR)
 !!! LVERCOR (goes with LRWSDL.. keys)
-!!! maybe LNHDYN too?
-
-!!! Removing the command-line option will lead to move some YOMCT0 variables
-!!! from NAMCT0 to NAMARG:
-!!! NCONF,NSTOP,LECMWF,LELAM,CNMEXP,LSLAG
-!!! maybe LTWOTL too
 
 !     ------------------------------------------------------------------
 
@@ -208,7 +202,7 @@ SAVE
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
 ! NHISTSMIN : array containing history write-up steps (minutes)
-! NSFXHISTS    : array containing history write-up steps for surface
+! NSFXHISTS   : array containing history write-up steps for surface
 ! NSFXHISTSMIN : array containing history write-up steps (minutes) for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps

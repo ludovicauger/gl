@@ -70,8 +70,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : SILNPR
-USE YOMVERT  , ONLY : YRVETA
-USE YOMVERTFE, ONLY : RDERI, RDERB
+USE YOMVERT  , ONLY : YRVETA, YRVFE
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
@@ -182,7 +181,7 @@ IF(LVERTFE) THEN
 
     ! * dX/d eta
     !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERB,ZIN(1,0),ZINDETA(1,1))
+    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,YRVFE%RDERB,ZIN(1,0),ZINDETA(1,1))
     ZINDETA(1:KNLON,0)=0.0_JPRB
     ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
@@ -190,7 +189,7 @@ IF(LVERTFE) THEN
 
     ! * dX/d eta
     !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN(1,1),ZINDETA(1,1))
+    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,YRVFE%RDERI,ZIN(1,1),ZINDETA(1,1))
     ZINDETA(1:KNLON,0)=0.0_JPRB
     ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
@@ -239,7 +238,7 @@ IF(LVERTFE) THEN
 
       ! * dX/d eta
       !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-      CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERB,ZIN(1,0),ZINDETA(1,1))
+      CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,YRVFE%RDERB,ZIN(1,0),ZINDETA(1,1))
       ZINDETA(1:KNLON,0)=0.0_JPRB
       ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 
@@ -247,7 +246,7 @@ IF(LVERTFE) THEN
 
       ! * dX/d eta
       !   Assumes that dX/d eta converges towards 0 at the top and bottom.
-      CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN(1,1),ZINDETA(1,1))
+      CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,YRVFE%RDERI,ZIN(1,1),ZINDETA(1,1))
       ZINDETA(1:KNLON,0)=0.0_JPRB
       ZINDETA(1:KNLON,NFLEVG+1)=0.0_JPRB
 

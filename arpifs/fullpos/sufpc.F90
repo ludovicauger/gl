@@ -112,7 +112,6 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
-USE YOMARG   , ONLY : NUFLEV
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
@@ -747,7 +746,7 @@ NFP3F=(J-1)*MIN(1,NFP3DFF)
 
 !    first value flagged -99 means: generate all model levels
 IF (NRFP3S(1) == -99 ) THEN
-  DO J=1,NUFLEV
+  DO J=1,NFLEVG ! NFLEVG or NIOLEVG there?
     NRFP3S(J) = J
   ENDDO
 ENDIF
@@ -1202,7 +1201,6 @@ IF(LTRACEFP) THEN
 ENDIF
 
 WRITE (NULOUT,*) 'NFPBOYD = ',NFPBOYD
-
 
 !     ------------------------------------------------------------------
 

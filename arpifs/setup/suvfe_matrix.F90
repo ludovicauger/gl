@@ -63,7 +63,8 @@ SUBROUTINE SUVFE_MATRIX( &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LOUTPUT, NPRINTLEV
+USE YOMCT0    ,ONLY : NPRINTLEV
+USE YOMMP0    ,ONLY : LOUTPUT
 USE YOMLUN    ,ONLY : NULOUT
 
 ! --------------------------------------------------------------------------

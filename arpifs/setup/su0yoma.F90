@@ -118,6 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susavtend.intfb.h"
 #include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
+#include "suetrans0.intfb.h"
 #include "sutrans0.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
@@ -241,7 +242,7 @@ ENDIF
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
-  CALL ABOR1 ('SU0YOMA: SUETRANS0 is missing')
+  CALL SUETRANS0('SETUP')
 ELSE
   CALL SUTRANS0('SETUP')
 ENDIF

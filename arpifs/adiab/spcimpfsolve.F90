@@ -4,17 +4,6 @@ SUBROUTINE SPCIMPFSOLVE(&
  ! --- OUTPUT ----------------------------------------------------------------
  & PSPDIVP)  
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TLAP
-USE YOMMP    , ONLY : YRMP
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCST   , ONLY : ROMEGA
-USE YOMCT0   , ONLY : LSLAG, LTWOTL
-USE YOMDYN   , ONLY : SIVP, TDT, BETADT, VESL, XIDT  
-USE YOMGEM   , ONLY : YRGEM
-
 !**** *SPCIMPFSOLVE* - CALL SIMPLICO FROM S-SPACE
 
 !     Purpose.
@@ -48,6 +37,18 @@ USE YOMGEM   , ONLY : YRGEM
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : TLAP
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMCST   , ONLY : ROMEGA
+USE YOMDYN   , ONLY : RBT, SIVP, TDT
+USE YOMGEM   , ONLY : YRGEM
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
@@ -56,7 +57,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIVP (:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIVP(:,:)
 
 !     ------------------------------------------------------------------
-
 
 REAL(KIND=JPRB) :: ZALPHA (0:YRDIM%NSMAX+1)
 REAL(KIND=JPRB) :: ZDENIM (0:YRDIM%NSMAX+1)
@@ -94,25 +94,19 @@ ALLOCATE(ZSPDIVP(NFLSUR,NSPEC2))
 
 !     ------------------------------------------------------------------
 
-!*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
+!*       1.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
 !              ------------------------------------
 
-!*        2.1  Preliminary initialisations.
+!*        1.1  Preliminary initialisations.
 
-IF (LSLAG) THEN
-  IF (LTWOTL) THEN
-    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
-  ELSE
-    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-  ENDIF
-ELSE
-  ZBDT=0.5_JPRB*TDT*BETADT
-ENDIF
+ZBDT=0.5_JPRB*TDT*RBT
 ZBDT2=(ZBDT*RSTRET)**2
 
 DO JL=1,NFLEVL
   ZSIVP(JL) = SIVP(MYLEVS(JL))
 ENDDO
+
+!*        1.2  Main calculations.
 
 CALL GSTATS(9,2)
 CALL GSTATS(55,0)
@@ -129,7 +123,7 @@ DO JMLOC=1,NUMP
   ISTA=YDLAP%NASM0(IM)
   IEND=ISTA+2*(NSMAX+1-IM)-1
 
-  !*        2.2  Set up helper arrays for implicit Coriolis.
+  !*             Set up helper arrays for implicit Coriolis.
 
   ZEM=REAL(IM,JPRB)
   ZAL=2.0_JPRB*ZBDT*ROMEGA*ZEM
@@ -148,7 +142,7 @@ DO JMLOC=1,NUMP
   ENDDO
   ZALPHA(NSMAX+1)=0.0_JPRB
   ZDENIM(NSMAX+1)=0.0_JPRB
-  
+
   IF (IM == 0) THEN
     ZFPLUS(0)=0.0_JPRB
     ZFMINUS(0)=0.0_JPRB
@@ -165,11 +159,12 @@ DO JMLOC=1,NUMP
   ZFPLUS(NSMAX+1)=0.0_JPRB
   ZFMINUS(NSMAX+1)=0.0_JPRB
 
-!           Solve complex pentadiagonal system
+  !           Solve complex pentadiagonal system
 
   CALL SIMPLICO(IM,NSMAX,NFLEVL,NFLSUR,ZALPHA(IM),&
-  & ZDENIM(IM),ZFPLUS(IM),ZFMINUS(IM),ZSIVP,YDLAP%RLAPDI(0:),&
-  & ZBDT2,ZSDIVP(1,ISTA),ZSPDIVP(1,ISTA))
+   & ZDENIM(IM),ZFPLUS(IM),ZFMINUS(IM),ZSIVP,YDLAP%RLAPDI(0:),&
+   & ZBDT2,ZSDIVP(1,ISTA),ZSPDIVP(1,ISTA))
+
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1028,1)

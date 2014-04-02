@@ -58,17 +58,18 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !      K. Yessad (July 2012): renaming into SUEGEM_NAML; make it the mirror of SUGEM_NAML.
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLON    ,&
- & NSMAX   ,NMSMAX   ,NDLSUR   ,&
- & NDGUNG  ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG  
-USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,&
- & RMUCEN   ,RLOCEN   ,RSTRET   ,&
- & REFLCAPE ,REFLKUO  ,REFLRHC  ,RNLGINC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMARG   , ONLY : NSUPERSEDE, UGEMU, USTRET
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LRPLANE, LALLOPR
+USE YOMMP0   , ONLY : LOUTPUT, MYPROC
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
+USE YOMCST   , ONLY : RPI, RA, ROMEGA
 USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,ELX      ,ELY      ,&
@@ -77,33 +78,27 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & RCORI_ACAD, RLAT_ACAD, RLON_ACAD  
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC  
-USE YOMCT0   , ONLY : LFPART2  ,LRPLANE  ,LOUTPUT  ,NPRINTLEV
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMCST   , ONLY : RPI      ,RA       ,ROMEGA
-USE YOMARG   , ONLY : NSUPERSEDE,UGEMU    ,USTRET
-USE YOMMP0   , ONLY : MYPROC
-USE YOMFPG   , ONLY : FPNLGINC
 USE YEMDIM   , ONLY : NNOEXTZL, NNOEXTZG
-
 USE EGGPACK  , ONLY : LOLA     ,NBPTS    ,PGN      ,DELTA    ,ERROR    ,&
  & DOMI     ,XY       ,PARAM_PROJ,ANGLE_DOMAIN,LATLON_TO_XY,MAKDO
+!!broken USE YOMFPG   , ONLY : FPNLGINC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGM(0:NDLSUR,NDGSAG:NDGENG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORX(0:NDLSUR,NDGSAG:NDGENG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORY(0:NDLSUR,NDGSAG:NDGENG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAM(0:NDLSUR,NDGSAG:NDGENG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAT(0:NDLSUR,NDGSAG:NDGENG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGM(0:YRDIM%NDLSUR,YRDIM%NDGSAG:YRDIM%NDGENG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORX(0:YRDIM%NDLSUR,YRDIM%NDGSAG:YRDIM%NDGENG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORY(0:YRDIM%NDLSUR,YRDIM%NDGSAG:YRDIM%NDGENG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAM(0:YRDIM%NDLSUR,YRDIM%NDGSAG:YRDIM%NDGENG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAT(0:YRDIM%NDLSUR,YRDIM%NDGSAG:YRDIM%NDGENG) 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IULERR, JGL, JLON
 INTEGER(KIND=JPIM) :: IDNLGINC
 
-LOGICAL :: LLMAP, LLMRT
+LOGICAL :: LLMAP, LLMRT, LLP
 
 REAL(KIND=JPRB) :: ZRDTODG, ZIRDTODG
 REAL(KIND=JPRB) :: ZEPS, Z2PI
@@ -133,6 +128,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
+ & NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG, &
+ & NDLON=>YRDIM%NDLON, NMSMAX=>YRDIM%NMSMAX, &
+ & NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+ & NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG)
+
+RMUCEN  => YRGEM%RMUCEN
+RLOCEN  => YRGEM%RLOCEN
+RSTRET  => YRGEM%RSTRET
+RNLGINC => YRGEM%RNLGINC
+NSTTYP  => YRGEM%NSTTYP
+NHTYP   => YRGEM%NHTYP
+
 IF (LHOOK) CALL DR_HOOK('SUEGEM_NAML',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -187,7 +195,7 @@ IF (NSUPERSEDE == 1.OR.LFPART2) THEN
   ENDIF
   ZNLGINC=SQRT(ZNLGINC1*ZNLGINC2)
   IDNLGINC=NINT(ZNLGINC*10._JPRB)
-  RNLGINC=REAL(IDNLGINC,JPRB)/10._JPRB
+  YRGEM%RNLGINC=REAL(IDNLGINC,JPRB)/10._JPRB
 ELSE
   ELONC = 10._JPRB
   ELATC = 60._JPRB
@@ -196,7 +204,7 @@ ELSE
   EDELX = 10000._JPRB
   EDELY = 10000._JPRB
   LMAP  =.TRUE.
-  RNLGINC=1._JPRB
+  YRGEM%RNLGINC=1._JPRB
   LMRT  = .FALSE.
 ENDIF
 
@@ -242,41 +250,48 @@ IF (NSUPERSEDE == 1.OR.LFPART2) THEN
   ENDIF
 ENDIF
 
-! Reference lengths for deep convetion closure
-REFLKUO=17558._JPRB
-REFLCAPE=89558._JPRB
-REFLRHC=150000._JPRB
-
 CALL POSNAM(NULNAM,'NAMGEM')
 READ(NULNAM,NAMGEM)
 
-IF (LFPART2) THEN
-  RNLGINC=FPNLGINC
-ENDIF
-RNLGINC=MIN(1.0_JPRB,MAX(0.0_JPRB,RNLGINC))
+!!broken IF (LFPART2) THEN
+!!broken   RNLGINC=FPNLGINC
+!!broken ENDIF
+YRGEM%RNLGINC=MIN(1.0_JPRB,MAX(0.0_JPRB,YRGEM%RNLGINC))
 
 IF (LOUTPUT) THEN
-  WRITE(NULOUT,FMT='('' RNLGINC  = '',E13.7)') RNLGINC
+  WRITE(NULOUT,FMT='('' RNLGINC  = '',E13.7)') YRGEM%RNLGINC
 ENDIF
 
 !     ------------------------------------------------------------------
+!*       2.    Allocations (moved from SUALLO)
+!              -------------------------------
 
-!*       2.   Initialize NLOENG
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+
+ALLOCATE(YRGEM%NLOEN  (NDGSAG:NDGENG))
+IF(LLP)WRITE(NULOUT,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NLOEN    ',SIZE(YRGEM%NLOEN    ),SHAPE(YRGEM%NLOEN    )
+ALLOCATE(YRGEM%NLOENG (NDGSAG:NDGENG))
+IF(LLP)WRITE(NULOUT,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NLOENG   ',SIZE(YRGEM%NLOENG   ),SHAPE(YRGEM%NLOENG   )
+
+!     ------------------------------------------------------------------
+
+!*       3.   Initialize NLOENG
 !             -----------------
 
 DO JGL=NDGSAG,NDGENG
-  NLOENG(JGL)=NDLON
+  YRGEM%NLOENG(JGL)=NDLON
 ENDDO
 
+!*    Prints NLOENG
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,FMT='(''(JGL,NLOENG) '')')
   WRITE(NULOUT,FMT='(8(1X,''('',I4,I5,'')''))')&
-   & (JGL,NLOENG(JGL),JGL=NDGSAG,NDGENG)
+   & (JGL,YRGEM%NLOENG(JGL),JGL=NDGSAG,NDGENG)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.   Initialize part of YEMGEO for Arpege-Aladin
+!*       4.   Initialize part of YEMGEO for Arpege-Aladin
 !             -------------------------------------------
 
 IF (LOUTPUT) THEN
@@ -290,25 +305,25 @@ ENDIF
 
 !     ---------------------------------------------------------------------
 
-!*       4.    Fail-save variables of YOMGEM not used in Aladin
+!*       5.    Fail-save variables of YOMGEM not used in Aladin
 !              ------------------------------------------------
 
-RMUCEN = 1.0_JPRB
-RLOCEN = 0.0_JPRB
-RSTRET = 1.0_JPRB
-NSTTYP = 1
-NHTYP  = 0
+YRGEM%RMUCEN = 1.0_JPRB
+YRGEM%RLOCEN = 0.0_JPRB
+YRGEM%RSTRET = 1.0_JPRB
+YRGEM%NSTTYP = 1
+YRGEM%NHTYP  = 0
 
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'('' FAILE - SAFE VARIABLES IN ALADIN: '')')
   WRITE(NULOUT,'('' RMUCEN= '',E14.7,'' RLOCEN= '',E14.7,&
    & '' RSTRET = '',E14.7,'' NSTTYP = '',I4,'' NHTYP = '',I4)')&
-   & RMUCEN, RLOCEN, RSTRET, NSTTYP, NHTYP  
+   & YRGEM%RMUCEN, YRGEM%RLOCEN, YRGEM%RSTRET, YRGEM%NSTTYP, YRGEM%NHTYP  
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5.   Call MAKDO (successor of EGGX)
+!*       6.   Call MAKDO (successor of EGGX)
 !             ----------
 
 ELAT0=ELAT0/ZRDTODG
@@ -504,4 +519,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEGEM_NAML',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEGEM_NAML
