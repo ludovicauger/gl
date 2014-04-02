@@ -63,13 +63,15 @@ SUBROUTINE WRSPECA (YDFACTX)
 !                                 IOFLDDESC_MOD, MFIOOPTS_MOD, WRFLDCW_MOD + Compress data with OpenMP
 !   P. Marguinaud : 10-Oct-2013 : Use FACTX, GATH_SPEC, EGATH_SPEC; remove field
 !                                 based IO server mode
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2G, NSPEC2
-USE YOMCT0   , ONLY : NPRTRV, NPRTRW, LWRSPECA_GP, NPROC, LELAM
-USE YOMMP0   , ONLY : MYSETV, MYSETW, NSTROUT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LWRSPECA_GP, LELAM
+USE YOMMP0   , ONLY : MYSETV, MYSETW, NSTROUT, NPRTRV, NPRTRW, NPROC
+USE YOMMP    , ONLY : YRMP
 USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA
 USE IOSPECA_MOD, ONLY : IOSPECA_SELECTD, &
                       & IOSPECA_SELECTF,    &
@@ -132,6 +134,8 @@ INTEGER(KIND=JPIM),  ALLOCATABLE :: ITO (:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, &
+ & NPOSSP=>YRMP%NPOSSP)
 IF (LHOOK) CALL DR_HOOK('WRSPECA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
@@ -238,5 +242,5 @@ DEALLOCATE(YLFLDSC)
 CALL IOSPECA_FINISH (NSPECACT_WRITE)
 
 IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
-
+END ASSOCIATE
 END SUBROUTINE WRSPECA

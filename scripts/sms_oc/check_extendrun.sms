@@ -31,11 +31,15 @@ NOTE:
 %include <setup_oc.h>
 %include <tmpdir.h>
 
-nocontrols=%CONTROLS%
-runcontrol=%RUNCONTROL%
-noassims=%ASSIMS%
-runassim=%RUNASSIM%
+# control variables from coup suite
+nocontrols=%CONTROLS:0%
+runcontrol=%RUNCONTROL:0%
+noassims=%ASSIMS:0%
+runassim=%RUNASSIM:1%
 ensemble=%ENSEMBLE:0%
+
+# control variables from longrange suite
+fcextot=%FCEXTOT:0%
 
 state="complete"
 for day in `datelist -start %FCEXSTART% -end %FCEXEND% -m %FCEXINTERVAR%`
@@ -47,22 +51,87 @@ do
 done
 
 fam=`dirname %SMSNAME%`
+ 
+if [[ $FSFAMILY = /longrange ]] ; then
+
+#------------------------------------------------
+# Adjust control structure for type "longrange"
+#------------------------------------------------
+
+if [[ %FAMILY1% = extend_main ]] ; then
+
+cdp <<EOF
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+login $SMSNODE %USER% 1 ; ERROR
+suites -s $SUITE
+alter -s $fam/fc/nfiles_extra $state
+force $state $fam/fc/nfiles_extra
+exit
+EOF
+
+i=0
+while((i<fcextot)) ; do
+   cdp <<EOF
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+login $SMSNODE %USER% 1 ; ERROR
+suites -s $SUITE
+alter -s $fam/fc/fc$i $state
+requeue  $fam/fc/fc$i
+exit
+EOF
+   ((i=i+1))
+done
+
+elif [[ %FAMILY1% = extend_lag ]] ; then
+
+cdp <<EOF
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+login $SMSNODE %USER% 1 ; ERROR
+suites -s $SUITE
+alter -s $fam/archive $state
+requeue  $fam/archive
+alter -s $fam/restarts $state
+requeue  $fam/restarts
+alter -s $fam/ocflush $state
+requeue  $fam/ocflush
+alter -s $fam/process $state
+requeue  $fam/process
+exit
+EOF
+fi
+
+# TNS: Add these lines to cdp commands above once ocean processing working properly
+#alter -s $fam/process_ocean $state
+#requeue  $fam/process_ocean
+
+else
+
+#------------------------------------------------
+# Adjust control structure for type "coup"
+#------------------------------------------------
 
 if [[ $runcontrol = 1 ]]; then
    i=0
    while((i<nocontrols)) ; do
-      cdp << EOF
+      cdp <<EOF
 define ERROR {
   if(rc==0) then exit 1
   endif
 }
  
 login $SMSNODE %USER% 1 ; ERROR
-
 suites -s $SUITE
-alter -s $fam/control$1 $state
+alter -s $fam/control$i $state
 force -r $state $fam/control$i
-
 exit
 
 EOF
@@ -72,18 +141,16 @@ fi
 if [[ $runassim = 1 ]]; then
    i=0
    while((i<noassims)) ; do
-      cdp << EOF
+      cdp <<EOF
 define ERROR {
   if(rc==0) then exit 1
   endif
 }
 
 login $SMSNODE %USER% 1 ; ERROR
-
 suites -s $SUITE
 alter -s $fam/assim$i $state
 force -r $state $fam/assim$i
-
 exit
 
 EOF
@@ -91,19 +158,23 @@ EOF
   done
 fi
 
+fi # end of suite specific adjustments
+
+#------------------------------------------------
+# Adjust "ensemble" family if present
+#------------------------------------------------
+
 if [[ $ensemble = 1 ]] ; then
-      cdp << EOF
+      cdp <<EOF
 define ERROR {
   if(rc==0) then exit 1
   endif
 }
 
 login $SMSNODE %USER% 1 ; ERROR
-
 suites -s $SUITE
 alter -s $fam/ensemble $state
-force -r $state $fam/ensemble
-
+requeue  $fam/ensemble
 exit
 
 EOF

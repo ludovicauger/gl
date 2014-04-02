@@ -1,5 +1,5 @@
 :
-#fdbksave            version:  20100510
+#fdbksave            version:  20111206
 set  -euxv
 
 #=======================================================================
@@ -7,7 +7,7 @@ set  -euxv
 #     Script fdbksave
 #     ---------------
 #
-#     Purpose     : Save feedback files and ODB to ECFS
+#     Purpose     : Save some files to ECFS
 #     -------
 #
 #     Usage       : fdbksave
@@ -19,6 +19,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
 member=%MEMBER:0%
@@ -28,213 +29,26 @@ else
   odbstoredir=$FODBDIR
 fi
 
-list_ODBCMP=""
-for i in conv surf_conv satob geos aeolus aeolus_md_nadir aeolus_md_offnadir \
-         reo3 reo3ak scatt ssmi ssmis amsre \
-         tmi windsat airs iasi hirs msu ssu amsua amsub mhs iras mwts \
-         mwhs mwri vtpr1 vtpr2 simulobs \
-         gpsro meris smos
-do
-  export ODBSAVE_ODBCMP_${i}=$ODBSAVE_ODBCMP
-  var=ODBSAVE_ODBCMP_${i}
-  value=$(eval echo \$$var 2>/dev/null || :)
-  echo "$var=$value"
-  list_ODBCMP="$list_ODBCMP $i"
-done
-
 thisdir=$(pwd)
 cd $WDIR
-
-#-- Make sure any symbolic links are followed in tarfile creation
-if [[ "$ARCH" = "sgimips" ]] ; then
-  TARC="tar -cvLf"
-else
-  TARC="tar -cvhf"
-fi
-
-errfile=$WDIR/error_in_create_ODB_tar
-rm -f $errfile
-
-function create_ODB_tar {
-  [[ $# -lt 1 ]] && return 
-  set -x
-  typeset d=$1
-
-  isubwin=1
-  while [[ $isubwin -le $NSUBWIN4D || $isubwin = 1 ]] ; do
-    if [[ $NSUBWIN4D -gt 0 ]] ; then
-      cd $WDIR/subwindow_$isubwin
-      FODBSDIR="$FODBDIR/subwindow_$isubwin"
-    else
-      FODBSDIR="$FODBDIR"
-    fi
-    [[ -d $d ]] || return
-    [[ -f $errfile ]] && return
-    typeset tarfile=$d.tar
-    if [[ $ENDANENS -gt 0 && $member -eq 0 ]] ; then
-      rm -f $tarfile $tarfile.??
-    else
-      rm -f $tarfile $tarfile.*
-    fi
-    $TARC $tarfile $d || {
-      echo "***Error in tarfile '$tarfile' creation" | tee -a $errfile
-      exit 1
-    }
-    typeset maxsize=2146435072 # 2 * 1024 mb - 1 mb in bytes
-    typeset maxsize_mega=2047 # maxsize in mb
-    typeset fs=$( lfsize_mega $tarfile )
-    if [[ $fs -gt $maxsize_mega ]] ; then #split the file into chunks
-# Shouldn't emos_split be replaced with a loop over dd-command for a better portability ?
-      emos_split -b $maxsize $tarfile $tarfile. || {
-        echo "***Error in emos_split of '$tarfile'" | tee -a $errfile
-        exit 1
-      }
-      rm -f $tarfile
-    fi
-    typeset i
-    for i in $(ls $tarfile $tarfile.* 2>/dev/null || :)
-    do
-      if [[ -f $i  &&  $i != *.just_for_restart ]] ; then
-        wait
-        (emv -o $i ec:$odbstoredir/$i || echo "***Error in emv of file '$i'" | tee -a $errfile) &
-        if [[ $ERA_MODE = true ]] ; then
-          wait
-          echmod 644 ec:$odbstoredir/$i || {
-            echo "***Error in echmod 644 of file '$i'" | tee -a $errfile
-            exit 1
-          }
-        fi
-      fi
-    done
-
-    isubwin=$((isubwin + 1))
-  done
-  cd $WDIR
-}
-
 #=======================================================================
-#  Save tarfile of CCMA ODB to ectmp if $ODBSAVE_CCMA = true.
-#  In RD mode with the early-delivery configuration, only save the ODBs
-#  in the delayed cut-off stream.
+# Save mondb*.odb in ECFS For ralt only because it is not operational (not saved in MARS)
 #=======================================================================
-
-if [[ $IFSMODE = early_delivery  &&  $STREAM = DA  &&  $OD_MODE = false ]]
-then
-  ccma_save=false
-  ecma_save=false
-  odbcmp_save=false
-  mondb_save=false
-else
-  ccma_save=$ODBSAVE_CCMA
-  if [[ $NSUBWIN4D -gt 0 ]] ; then
-    ecma_save=false
-    odbcmp_save=false
-    mondb_save=false
-  else
-    ecma_save=true
-    odbcmp_save=$ODBSAVE_ODBCMP
-    mondb_save=$ODBSAVE_MONDB
-  fi
-fi
-
-if [[ $ccma_save = true ]] ; then
-  if [[ -d CCMA ]] ; then
-    create_ODB_tar CCMA
-  fi
-  if [[ -d CCMA.obs ]] ; then
-    create_ODB_tar CCMA.obs
-  fi
-  if [[ -d CCMA.grid ]] ; then
-    create_ODB_tar CCMA.grid
-  fi
-fi
-
-#=======================================================================
-#  Save tarfile of ODBCMP ODB to ectmp if $ODBSAVE_ODBCMP = true
-#=======================================================================
-
-if [[ $odbcmp_save = true ]] ; then
-   for d in $list_ODBCMP
+ for i in $(ls $WDIR/mondb*ralt*.odb 2>/dev/null || :)
    do
-     dbname=$(echo $d | perl -pe 's/_//;' | awk '{print toupper($1)}')
-     dbtask=$(echo $d | perl -pe 's/_//;')
-     if [[ -d $dbname.$dbtask ]] ; then
-        if [[ $odbcmp_save = true ]] ; then
-          create_ODB_tar $dbname.$dbtask
-        fi
-     fi
-   done
-fi
+    if [[ -f $i ]] ; then
+      ecp -o $i ec:$odbstoredir/ || :
+    fi 
+ done
 #=======================================================================
-#  Save tarfile of MONDB ODB (compressed active data) to ectmp if $ODBSAVE_MONDB = true
+# Save ofb*.odb in ECFS For ralt only because it is not operational (not saved in MARS)
 #=======================================================================
-
-if [[ $mondb_save = true ]] ; then
- if [[ -d MONDB ]] ; then
-   create_ODB_tar MONDB
- else
-   echo "***Warning: No odb_compress'ed CCMA i.e. MONDB around"
- fi
-fi
-
-if [[ -f $errfile ]] ; then
-  echo "***Error has occurred while trying to create ODB tarfile(s)"
-  cat $errfile
-  exit 1
-fi
-
-#=======================================================================
-#  Save tarfile of ECMA ODB to ectmp if $ODBSAVE_ECMA = true
-#=======================================================================
-
-if [[ $ecma_save = true ]] ; then
-  dirs=$(ls -d ECMA.* 2>/dev/null || :)
-  for d in $dirs
-  do
-    if [[ -d $d ]] ; then
-      i=$(echo $d | perl -pe 's/ECMA\.//')
-      var=ODBSAVE_ECMA_${i}
-      value=$(eval echo \$$var 2>/dev/null || :)
-      if [[ "$value" = true ]] ; then
-        create_ODB_tar $d
-      fi
-    fi
-  done
-  wait
-fi
-
-if [[ -f $errfile ]] ; then
-  echo "***Error has occurred while trying to create ODB tarfile(s)"
-  cat $errfile
-  exit 1
-fi
-
-#=======================================================================
-# Update observational audit information & place it in ECFS
-#=======================================================================
-
-tmpfile=tmpaudit.$$
-if [[ $ecma_save = true ]] ; then
-  dbname=ECMA
-  els ec:$odbstoredir/${dbname}* > $tmpfile || :
-  create_audit -f $WDIR/$dbname/$dbname.audit \
-               -n "$dbname:${IFSMODE}:fdbksave:-1" \
-               -t ECFSSTAT \
-               -c "cat $tmpfile"
-  ecp -o $WDIR/$dbname/$dbname.audit ec:$odbstoredir/ || :
-fi
-
-if [[ $ccma_save = true ]] ; then
-  dbname=CCMA
-  els ec:$odbstoredir/${dbname}* > $tmpfile || :
-  create_audit -f $WDIR/$dbname/$dbname.audit \
-               -n "$dbname:${IFSMODE}:fdbksave:-1" \
-               -t ECFSSTAT \
-               -c "cat $tmpfile"
-  ecp -o $WDIR/$dbname/$dbname.audit ec:$odbstoredir/ || :
-fi
-rm -f $tmpfile || :
-
+ for i in $(ls $WDIR/ofb*ralt*.odb 2>/dev/null || :)
+   do
+    if [[ -f $i ]] ; then
+      ecp -o $i ec:$odbstoredir/ || :
+    fi 
+ done
 #=======================================================================
 #  Save eigenvectors if any
 #=======================================================================

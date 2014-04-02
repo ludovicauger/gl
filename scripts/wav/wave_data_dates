@@ -34,3 +34,9 @@ date_jas2__waa=2008072900         # date from when Jason-2 alt data are in ecfs-
 date_jas2_emos=2008092218         # date from when Jason-2 alt data are in ecfs (since 2008090818 with reduced coverage)
 date_jas2_ralt=2009031000         # date from when Jason-2 alt data are in ralt
 
+# CRYOSAT-2:
+date_cry2_asci=2010102918         # date from when CryoSat-2 alt data are in ecfs-waa in ASCII format from CNES
+date_cry2__waa=2999123118         # date from when CryoSat-2 alt data are in ecfs-waa in official BUFR format (not known yet)
+date_cry2_emos=2999123118         # date from when CryoSat-2 alt data are in ecfs (not known yet)
+date_cry2_ralt=2999123118         # date from when CryoSat-2 alt data are in ralt (not known yet)
+

@@ -27,7 +27,7 @@ USE YOMHOOK,           ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,        ONLY : IO_SERV,              &
                             & IO_SERV_MEM_BLOCK,    &
                             & NIO_SERV_PROCESS_RECV
-USE MPL_TESTSOME_MOD,  ONLY : MPL_TESTSOME
+USE MPL_MODULE,        ONLY : MPL_TESTSOME
 IMPLICIT NONE
 
 TYPE(IO_SERV),      INTENT (INOUT) :: YDIOS

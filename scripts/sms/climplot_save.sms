@@ -84,7 +84,7 @@ if (( $saveplots == 1 )) ; then
     fi
     tar -cvf plots_${exp}${exp2}${tag}.ps.tar `ls | grep .*${exp}.*ps$`
     gzip -f  plots_${exp}${exp2}${tag}.ps.tar
-    Ecp -o   plots_${exp}${exp2}${tag}.ps.tar.gz ec:${FSROOT}/${exp}
+    ecp -o   plots_${exp}${exp2}${tag}.ps.tar.gz ec:${FSROOT}/${exp}
 
 fi
 

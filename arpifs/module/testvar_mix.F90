@@ -13,6 +13,7 @@ MODULE TESTVAR_MIX
 !       Original    20-11-03
 !        Y.Tremolet    18-Feb-2005 Identical twin experiments
 !        Y.Tremolet    30-Mar-2005 Improve incremental 4D-Var test
+!        A.Geer        27-Jun-2013 Per-observation adjoint test for radiances
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -31,13 +32,16 @@ PUBLIC SETUP_TESTVAR, &
  & ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
  & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestadjb, &
  & ltestinc, lstep_testinc, interp_test, ngrb_testinc, ltestsppa, &
- & ltwintruth, ltwinexp, twindepart
+ & ltwintruth, ltwinexp, twindepart, lrttov_adtest
 
 LOGICAL :: ltltest   ! Test of tangent linear model
 LOGICAL :: lintest   ! Test linearity of tangent linear model
 LOGICAL :: ladtest   ! Test of adjoint
 LOGICAL :: lgrtest   ! Gradient test
 LOGICAL :: lcvtest   ! Test change of variable (inverse and adjoint)
+
+LOGICAL :: lrttov_adtest ! Per-observation adjoint test for RTTOV_EC inside RADTR_ML_TL
+                         ! This can be run independently or during 4D-Var adjoint test (LADTEST)
 
 INTEGER(KIND=JPIM) :: ntestvar       ! Controls when tests are performed:
                             ! 0 - No tests
@@ -73,7 +77,7 @@ REAL(KIND=JPRB) :: twindepart  ! Obs departure from truth in twin exp
 NAMELIST/NAMTESTVAR/ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
                   & nstop_tltest,nphys_tltest, ltestinc, &
                   & interp_test,tstep_testinc,tstep_testbgn,tstop_testbgn, &
-                  & ltwintruth, ltwinexp, twindepart
+                  & ltwintruth, ltwinexp, twindepart, lrttov_adtest
 ! ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
@@ -99,6 +103,7 @@ lintest =.false.
 ladtest =.false.
 lgrtest =.false.
 lcvtest =.false.
+lrttov_adtest =.false.
 nstop_tltest=-1
 nphys_tltest=0
 
@@ -121,7 +126,7 @@ READ(NULNAM,NAMTESTVAR)
 WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
 WRITE(NULOUT,*)'TESTVAR_MIX: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
                            & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
-
+WRITE(NULOUT,*)'TESTVAR_MIX: LRTTOV_ADTEST= ', LRTTOV_ADTEST 
 IF (ltltest) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
                            & ' NPHYS_TLTEST=',nphys_tltest

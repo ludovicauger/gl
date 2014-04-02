@@ -15,7 +15,7 @@ CREATE VIEW sathdr_screen_atovs AS
          t2m,                              // possibly updated
          surface_class,                    // possibly updated
          skintemper,                       // possibly updated
-         skintemp[1:$NMXUPD]@radiance,     // possibly updated
+         skintemp[1:($NMXUPD+1)]@radiance, // possibly updated
          cldptop[1:3],                     // possibly updated
          cldne[1:3],                       // possibly updated
          cldcover,

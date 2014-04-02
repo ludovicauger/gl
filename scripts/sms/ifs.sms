@@ -23,7 +23,6 @@ cd $TMPDIR
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <perforce.h>
 
 #========================================================================
 #  Define scripts
@@ -67,13 +66,13 @@ chmod u+x $TMPDIR/*
 #  Link the absolute for model (IFS configuration 1)
 #========================================================================
 
-if [[ $FSFAMILY = "/an" ]] ; then
+if [[ $FSFAMILY = @(/an|/enkf) ]] ; then
   mkabs_an
-  if [[ $IFSMODE = early_delivery ]] ; then
-    STREAM=DA
-    cp $BINS/DCDA/C_code.o $BINS/C_code.o
-    mkabs_an
-  fi
+#GR Anne please look at it   if [[ $IFSMODE = early_delivery ]] ; then
+#    STREAM=DA
+#    cp $BINS/DCDA/C_code.o $BINS/C_code.o
+#    mkabs_an
+#GR  fi
 else
   p_opt=""
   if [[ $FSFAMILY = "/ocean" ]] ; then

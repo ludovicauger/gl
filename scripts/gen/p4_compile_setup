@@ -1,5 +1,5 @@
 :
-#p4_compile_setup              version:  20090415
+#p4_compile_setup              version:  20110221
 set  -exv
 #=======================================================================
 #
@@ -68,12 +68,8 @@ fi
 
 cd $Q2CLIENTROOT || exit 1
 path=`pwd`
-
-if [[ $ARCH = linux ]] ; then
-  export SHELL=/bin/ecksh
-else
-  export SHELL=/bin/ksh
-fi
+#export SHELL=${KSH93:-/bin/ksh}
+export SHELL=/bin/ksh
 
 #=============================================
 # users can add any additions + overrides here 
@@ -100,9 +96,6 @@ for name in $projects ; do
 
   if [[ "$proj" = odb ]] ; then
     tasklist=`echo $tasklist | perl -pe 's/\bECMASCR\b//'`
-    if [[ "$ERAFS" = false ]] ; then
-      tasklist=`echo $tasklist | perl -pe 's/\bPREODB\b//'`
-    fi
   fi
 
   aproject=$proj

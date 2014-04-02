@@ -26,8 +26,8 @@ USE YOMVAR   , ONLY : NSIM4D, EVBCGL, LWRIEVEC, RCVGE, NITER, LJCDFI, &
 USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT, CVA_DATA
 USE YOMCT0   , ONLY : LOBS
 USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
-USE YOMDIMV  , ONLY : NFLSUR
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NS1D
 USE YOMSP    , ONLY : SPA3, SPA2
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBLNSP, NGRBQ
@@ -80,6 +80,8 @@ REAL(KIND=JPRB) :: zz1, zz1save
 #include "state2spec.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, &
+ & NSPEC2=>YRDIM%NSPEC2, NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -378,4 +380,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE cfcsens2obs

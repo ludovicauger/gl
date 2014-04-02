@@ -78,8 +78,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
@@ -651,7 +649,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   irval=0
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -668,7 +666,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ival=0
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
 
@@ -679,11 +677,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.TRUE.
@@ -801,7 +799,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         skip=27
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
         body(jobs,j_rdbflag)=0.0_JPRB
         body(jobs,j_entryno)=entry_number
         if(i_002153 /= 0) then
@@ -822,7 +820,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         errstat(jobs, m_fg_error       ) = -nvind
 
 !*AF check is value is missing in bufr file
-        if (.not. vals(i_020082)  >= (1.7E38_JPRB - 1.E-10_JPRB) .and. vals(i_020082) <= (1.7E38_JPRB + 1.E-10_JPRB)) then
+        if (bufr_valid_data(vals(i_020082))) then
           rad_body(jobs,idx_radbody%r_csr_pclear)=vals(i_020082)     ! Amount of segment cloud free
         else
           rad_body(jobs,idx_radbody%r_csr_pclear)=-nvind     ! Amount of segment cloud free
@@ -958,9 +956,7 @@ ENDDO   ! 1 to number of subsets
 
 if( iobs /=0 ) then
 
-  where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-    hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-  ENDWHERE
+  call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
   do i=1, nrows_hdr
     if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -985,41 +981,30 @@ if( iobs /=0 ) then
     rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
     deallocate(hdr)
 
-    where (body(1:nrows_body,1:ncols_body) == rvind)
-      body(1:nrows_body,1:ncols_body)=-nvind
-    ENDWHERE
+    call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
     rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
     deallocate(body)
 
-    where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-      sat(1:nrows_sat,1:ncols_sat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
     rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
     deallocate(sat)
 
-    where( rad(1:nrows_rad,1:ncols_rad) == rvind)
-      rad(1:nrows_rad,1:ncols_rad)=-nvind
-    ENDWHERE
+    call b2o_missing_value( rad(1:nrows_rad,1:ncols_rad) )
 
     rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
     deallocate(rad)
 
-    where( rad_body(1:nrows_radbody,1:ncols_radbody) == rvind)
-      rad_body(1:nrows_radbody,1:ncols_radbody)=-nvind
-    ENDWHERE
+    call b2o_missing_value( rad_body(1:nrows_radbody,1:ncols_radbody) )
 
     rc = ODB_put(h, '@radiance_body', rad_body, nrows_radbody, poolno=pool_number)
     deallocate(rad_body)
 
-    where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-      errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
     rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
     deallocate(errstat)
-
 
   endif
 else

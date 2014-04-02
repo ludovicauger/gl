@@ -8,8 +8,11 @@ SUBROUTINE WRGATHFLNM (KDOM, KNFL, KDIMGVAL, KNFD, KFLDOFF, PVALCO, YDCPDSC, &
 !      Philippe Marguinaud *METEO FRANCE*
 !      Original : 11-09-2012
 
-!     Modifications :
+!     Modifications:
+!     --------------
 !     P. Marguinaud : 10-10-2013 : Use FACTX, multi-root option, do not use GATHFLNM
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -24,12 +27,9 @@ USE MFIOOPTS_MOD, ONLY : MFIOOPTS
 USE IOCPTDESC_MOD, ONLY : IOCPTDESC,            &
                         & NIOCPTDESC_SIZE
 
-USE MPL_SEND_MOD, ONLY : MPL_SEND
-USE MPL_RECV_MOD, ONLY : MPL_RECV
-USE MPL_MODULE,   ONLY : JP_BLOCKING_STANDARD
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, JP_BLOCKING_STANDARD
 
-USE YOMMP0, ONLY : MYPROC
-USE YOMCT0, ONLY : NPROC
+USE YOMMP0, ONLY : MYPROC, NPROC
 USE YOMLUN, ONLY : NULOUT
 USE FACTX_MOD, ONLY : FACTX, OPENWRFACTX, WRITEFLD, JPFAOVSZ
 

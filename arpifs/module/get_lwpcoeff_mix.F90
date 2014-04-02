@@ -37,7 +37,7 @@ TYPE YCOEFF
   REAL    (KIND=JPRB) :: ZAEMIS, ZBEMIS
 END TYPE YCOEFF
 
-INTEGER(KIND=JPIM), PARAMETER :: NINST = 8
+INTEGER(KIND=JPIM), PARAMETER :: NINST = 9
 
 TYPE(YCOEFF) :: YMCOEFF(NINST*2)
 
@@ -58,6 +58,7 @@ DATA &
 & 2.622_JPRB, -1.846_JPRB)/, & ! AMSU-A  
 & YMCOEFF(8) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB, &
 & 2.622_JPRB, -1.846_JPRB)/, & ! ATMS
+& YMCOEFF(9) /YCOEFF( 9, 11, 12, 4.2405, 0.6027,   1.6150,   0.015,  0.2, 2.8, 280.0, 0.0, 0.0 )/, & ! AMSR2
 
 !  -- Used for diagnostics with all-sky 4D-Var 
 
@@ -68,14 +69,15 @@ DATA &
 !  Windsat parameters are a copy of the AMSR-E coefficients for initial implementation.
 !
 !  Index of channel 22v 37v 37h   CONST         A         B    LWP   A-BIAS-B  T_ATMOS AEMIS       BEMIS
-& YMCOEFF(9) /YCOEFF( 3,  4,  5, 4.0170, 0.3458,   1.2796,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMI
-& YMCOEFF(10)/YCOEFF(14, 16, 15, 3.5894, 0.3665,   1.2068,   0.045,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMIS
-& YMCOEFF(11)/YCOEFF( 5,  6,  7, 3.2968, 0.4679,   1.2368,   0.055,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! TMI
-& YMCOEFF(12)/YCOEFF( 7,  9, 10, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! AMSRE
-& YMCOEFF(13)/YCOEFF( 5,  7,  8, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! MWRI
-& YMCOEFF(14)/YCOEFF(11, 13, 14, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! Windsat
-& YMCOEFF(15)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! AMSU-A  
-& YMCOEFF(16)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/    ! ATMS 
+& YMCOEFF(10)/YCOEFF( 3,  4,  5, 4.0170, 0.3458,   1.2796,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMI
+& YMCOEFF(11)/YCOEFF(14, 16, 15, 3.5894, 0.3665,   1.2068,   0.045,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMIS
+& YMCOEFF(12)/YCOEFF( 5,  6,  7, 3.2968, 0.4679,   1.2368,   0.055,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! TMI
+& YMCOEFF(13)/YCOEFF( 7,  9, 10, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! AMSRE
+& YMCOEFF(14)/YCOEFF( 5,  7,  8, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! MWRI
+& YMCOEFF(15)/YCOEFF(11, 13, 14, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! Windsat
+& YMCOEFF(16)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! AMSU-A  
+& YMCOEFF(17)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! ATMS
+& YMCOEFF(18)/YCOEFF( 9, 11, 12, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/    ! AMSR2
 CONTAINS
 
 
@@ -87,7 +89,7 @@ CONTAINS
 FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
 
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK 
-  USE YOMSATS, ONLY : MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_TMI, &
+  USE YOMSATS, ONLY : MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_AMSR2, MSENSOR_TMI, &
     &  MSENSOR_MWRI, MSENSOR_WINDSAT, MSENSOR_AMSUA, MSENSOR_ATMS
 
   INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID     ! I: Sensor ID
@@ -120,6 +122,8 @@ FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
       I=7
     CASE(MSENSOR_ATMS) 
       I=8
+    CASE(MSENSOR_AMSR2) 
+      I=9
     CASE DEFAULT
       GET_LWPCOEFF = .FALSE.
 

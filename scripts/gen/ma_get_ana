@@ -109,7 +109,7 @@ do
   /bin/rm -f ${OUTDIR}/${ANA_CENTRE}_ana_${IYYYYMMDDHH}
   
   if [[ "$ANA_CENTRE" = mfr ]] ; then  
-    mars << EOF
+    $MARS_CMD << EOF
     ret,
      stream=amap,origin=lfpw,date=$IYYYYMMDD,time=$IHH,
      levtype=ml,grid=av,resol=av,
@@ -117,7 +117,7 @@ do
      target="${OUTDIR}/${ANA_CENTRE}_ana_${IYYYYMMDDHH}"
 EOF
   else
-    mars << EOF
+    $MARS_CMD << EOF
     ret,
      stream=amap,origin=$origin,date=$IYYYYMMDD,time=$IHH,
      levtype=pl,grid=av,repres=ll,resol=av,
@@ -168,7 +168,7 @@ EOF2
 #
 # Mars retrieval
 #
-  mars dirs_ecpl
+  $MARS_CMD dirs_ecpl
 
 # move EC PL data 
   mv ecplsh_ana_temp ${OUTDIR}/ecplsh_ana_${IYYYYMMDDHH}

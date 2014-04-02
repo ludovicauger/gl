@@ -50,22 +50,20 @@ alias SETCOMPLETE defstatus complete
 
 set archive_lag  2
 if( RUN_FC ) then  set archive_lag 2  ; endif
-if( ERAFS  ) then  set archive_lag 2  ; endif
 set analysis_lag 1
 
 set fetch_priority 40
 set store_priority 45
 set fast_priority  51
 
-if ( ERAFS ) then
-  limit WSJOBS 5
-else
-  limit WSJOBS 3
-endif
+limit WSJOBS 3
+limit ARCHIVE_ODB 3
 
 set ifstype `[ $IFSMODE = 3d_fgat ]        && echo 2  || \
              [ $IFSMODE = early_delivery ] && echo 5  || \
                echo $IFSMODE | cut -c1`
+
+edit TSTEP_DEFAULT $TSTEP
 
 if (ifstype -ge 4  and  PERIOD_4D -gt PERIOD) then
   long_4d=1
@@ -134,21 +132,42 @@ echo "WEBPLOTS is $WEBPLOTS"
 #========================================================================
 #  Satellite instruments
 #========================================================================
-
+RAD1C=0
 set sat_instr ""
-if ( LAIRS  ) then set sat_instr "$sat_instr airs" ; endif
-if ( LHIRS  ) then set sat_instr "$sat_instr hirs" ; endif
-if ( LMSU   ) then set sat_instr "$sat_instr msu" ; endif
-if ( LSSU   ) then set sat_instr "$sat_instr ssu" ; endif
-if ( LAMSUA ) then set sat_instr "$sat_instr amsua" ; endif
-if ( LAMSUB ) then set sat_instr "$sat_instr amsub" ; endif
-if ( LMHS   ) then set sat_instr "$sat_instr mhs" ; endif
-if ( LVTPR1 ) then set sat_instr "$sat_instr vtpr1" ; endif
-if ( LVTPR2 ) then set sat_instr "$sat_instr vtpr2" ; endif
-if ( LIASI  ) then set sat_instr "$sat_instr iasi"; endif
-if ( LIRAS  ) then set sat_instr "$sat_instr iras" ; endif
-if ( LMWTS  ) then set sat_instr "$sat_instr mwts" ; endif
-if ( LMWHS  ) then set sat_instr "$sat_instr mwhs" ; endif
+if ( LAIRS  ) then set sat_instr "$sat_instr airs" ; RAD1C=1 ; endif
+if ( LHIRS  ) then set sat_instr "$sat_instr hirs" ; RAD1C=1 ;  endif
+if ( LMSU   ) then set sat_instr "$sat_instr msu" ; RAD1C=1 ;  endif
+if ( LSSU   ) then set sat_instr "$sat_instr ssu" ; RAD1C=1 ;  endif
+if ( LAMSUA ) then set sat_instr "$sat_instr amsua" ; RAD1C=1 ;  endif
+if ( LAMSUB ) then set sat_instr "$sat_instr amsub" ; RAD1C=1 ;  endif
+if ( LMHS   ) then set sat_instr "$sat_instr mhs" ; RAD1C=1 ;  endif
+if ( LATMS  ) then set sat_instr "$sat_instr atms" ; RAD1C=1 ;  endif
+if ( LVTPR1 ) then set sat_instr "$sat_instr vtpr1" ; RAD1C=1 ;  endif
+if ( LVTPR2 ) then set sat_instr "$sat_instr vtpr2" ; RAD1C=1 ;  endif
+if ( LIASI  ) then set sat_instr "$sat_instr iasi"; RAD1C=1 ;  endif
+if ( LIRAS  ) then set sat_instr "$sat_instr iras" ; RAD1C=1 ;  endif
+if ( LMWTS  ) then set sat_instr "$sat_instr mwts" ; RAD1C=1 ;  endif
+if ( LMWHS  ) then set sat_instr "$sat_instr mwhs" ; RAD1C=1 ;  endif
+if ( LCRIS  ) then set sat_instr "$sat_instr cris" ; RAD1C=1 ;  endif
+#========================================================================
+#  Microwave imager instruments
+#========================================================================
+
+set mwimg_instr ""
+if ( LSSMI  ) then set mwimg_instr "$mwimg_instr ssmi"    ; endif
+if ( LSSMIS ) then set mwimg_instr "$mwimg_instr ssmis"   ; endif
+if ( LAMSRE ) then set mwimg_instr "$mwimg_instr amsre"   ; endif
+if ( LAMSR2 ) then set mwimg_instr "$mwimg_instr amsr2"   ; endif
+if ( LTMI   ) then set mwimg_instr "$mwimg_instr tmi"     ; endif
+if ( LMWRI  ) then set mwimg_instr "$mwimg_instr mwri"    ; endif
+if ( LWINDSAT ) then set mwimg_instr "$mwimg_instr windsat" ; endif
+
+#========================================================================
+#  All-sky Observation types
+#========================================================================
+set obsgrp_allsky_list ""
+set obsgrp_allsky_list "$obsgrp_allsky_list $mwimg_instr"
+if ( LAMSUA_ALLSKY ) then set obsgrp_allsky_list "$obsgrp_allsky_list amsua_allsky" ; endif
 
 #========================================================================
 #  Observation types
@@ -158,26 +177,27 @@ set obsgrp_list ""
 
 # conventional obs w/o satob, but with old satems
 if ( LCONV ) then set obsgrp_list "$obsgrp_list conv"; endif
-
+if ( LNESDISIMS ) then set obsgrp_list "$obsgrp_list ims"; endif
 # genuine satellite obs
 if ( RAD1C  ) then set obsgrp_list "$obsgrp_list $sat_instr" ; endif
 if ( LSATOB ) then set obsgrp_list "$obsgrp_list satob"  ; endif
-if ( LREO3  ) then set obsgrp_list "$obsgrp_list reo3"   ; endif
-if ( LREO3 && LMACC ) then set obsgrp_list "$obsgrp_list reo3ak"   ; endif
+if ( LREO3  ) then set obsgrp_list "$obsgrp_list resat"   ; endif
+if ( LREO3 && LMACC ) then set obsgrp_list "$obsgrp_list resatak"   ; endif
 if ( LAEOLUS ) then set obsgrp_list "$obsgrp_list aeolus"  ; endif
-if ( LSSMI  ) then set obsgrp_list "$obsgrp_list ssmi"   ; endif
-if ( LSSMIS ) then set obsgrp_list "$obsgrp_list ssmis"   ; endif
-if ( LAMSRE ) then set obsgrp_list "$obsgrp_list amsre"  ; endif
-if ( LTMI )   then set obsgrp_list "$obsgrp_list tmi"  ; endif
-if ( LMWRI  ) then set obsgrp_list "$obsgrp_list mwri"   ; endif
-if ( LWINDSAT ) then set obsgrp_list "$obsgrp_list windsat"    ; endif
 if ( LSCAT  ) then set obsgrp_list "$obsgrp_list scatt"  ; endif
 if ( LGEOS  ) then set obsgrp_list "$obsgrp_list geos"   ; endif
 if ( LGPSRO ) then set obsgrp_list "$obsgrp_list gpsro"  ; endif
 if ( LMERIS ) then set obsgrp_list "$obsgrp_list meris"  ; endif
 if ( LSMOS  ) then set obsgrp_list "$obsgrp_list smos"   ; endif
+if ( LNEXRAD ) then set obsgrp_list "$obsgrp_list nexrad"  ; endif
+if ( LSYNOP_RGG ) then set obsgrp_list "$obsgrp_list synrg"  ; endif
+
+if ( WAVE or WAMSAR ) then set obsgrp_list "$obsgrp_list ralt"  ; endif
 
 if (LVAR_ONE_OBS) then set obsgrp_list "NO_OBSERVATIONS" ; endif
+
+set obsgrp_no_allsky_list "$obsgrp_list"
+set obsgrp_list "$obsgrp_list $obsgrp_allsky_list"
 
 echo "obsgrp list is $obsgrp_list"
 
@@ -194,6 +214,7 @@ set airs    "57"
 set ssmi    "55 127"
 set ssmis   "49"
 set amsre   "59"
+set amsr2   "60"
 set tmi     "129"
 set scatt   "122 135 137 139"
 set gemsak  "209 216 217"
@@ -208,7 +229,12 @@ set mwhs    "154"
 set mwri    "153"
 set windsat "156"
 set smos    "203"
-
+set nexrad  "125"
+set atms    "201"
+set ims     "165"
+set synrg   "126"
+set cris    "202"
+set ralt    "220 221"
 #========================================================================
 #  Functions to help the looping
 #========================================================================
@@ -256,6 +282,12 @@ define joblimfc {
   edit NPES $NPES_FC
   edit THREADS $THREADS_FC
   edit CPUTIME $CPUTIME_FC
+}
+
+define joblimerr {
+  edit NPES 1 
+  edit THREADS 2 
+  edit CPUTIME $CPUTIME_AN
 }
 
 define jobliman {
@@ -310,12 +342,14 @@ define edit_obstypes {
   edit LSSMI  $LSSMI 
   edit LSSMIS $LSSMIS
   edit LAMSRE $LAMSRE 
+  edit LAMSR2 $LAMSR2
   edit LTMI   $LTMI 
   edit LWINDSAT   $LWINDSAT
   edit LHIRS  $LHIRS 
   edit LMSU   $LMSU  
   edit LSSU   $LSSU  
   edit LAMSUA $LAMSUA
+  edit LAMSUA_ALLSKY $LAMSUA_ALLSKY
   edit LAMSUB $LAMSUB
   edit LMHS   $LMHS
   edit LGEOS  $LGEOS 
@@ -330,17 +364,23 @@ define edit_obstypes {
   edit LIRAS  $LIRAS
   edit LMWTS  $LMWTS
   edit LMWHS  $LMWHS
+  edit LATMS  $LATMS
+  edit LCRIS  $LCRIS
   edit LSMOS  $LSMOS
+  edit LNEXRAD $LNEXRAD
+  edit LSYNOP_RGG $LSYNOP_RGG
 }
 
 edit FSFAMILY   an
-edit SKF        $SKF
 edit PROFILE    $PROFILE
 edit YMD        $INIBEGINDATE
+edit INIBEGINDATE $INIBEGINDATE
+edit INIBEGINHOUR $INIBEGINHOUR
 hour=FIRST_HOUR
 if (hour lt 10) then set hour 0$hour ; endif
 edit HOUR       $hour
-edit STREAM     DA
+edit HOURCYCLE  $hour
+edit STREAM     LWDA
 edit PERIOD_4D  $PERIOD_4D
 edit WINDOW_LENGTH_4D $WINDOW_LENGTH_4D
 edit WINDOW_OFFSET_4D $WINDOW_OFFSET_4D
@@ -411,16 +451,9 @@ family make
     set buildtrig buildws
     set wsprojects "ifsaux odb obstat aeolus"
     family buildws
-      if ( ERAFS ) then
-        set wsprojects "$wsprojects reanal"
-      else
-        if ( WEBPLOTS ) then
-          set wsprojects "$wsprojects reanal"
-        endif
-      endif
       edit CCSUBDIR .
       onws
-      if ( ERAFS ) then
+      if ( LDIAGS_ERA ) then
         task setupws
       endif
 
@@ -429,27 +462,24 @@ family make
 
       family compile ; ccnone
         trigger p4setup_ifsws==complete
+        edit QUICK_COMPILE 0
+        edit Q2FAST_DEBUG $Q2FAST_DEBUG
+        edit Q2CLIENT_WS $Q2CLIENT_WS
 
         family ifsaux
          defstatus complete
+         task modifsaux
+            edit CCSUBDIR module
           task libifsaux
+            trigger modifsaux==complete
         endfamily
 
-        if ( ERAFS ) then
-          family ifs
-            defstatus complete
-            trigger ifsaux==complete
-            task libifs
-              edit MEM $MEM_BIG_SERIAL
-          endfamily
-        endif
-
-        if ( ERAFS or WEBPLOTS ) then
-          family reanal
-            defstatus complete
-            task libreanal
-          endfamily
-        endif
+        family ifs
+          defstatus complete
+          trigger ifsaux/modifsaux==complete
+          task modifs
+            edit CCSUBDIR module
+        endfamily
 
         family odb
           defstatus complete
@@ -464,29 +494,32 @@ family make
               task lib$odbs
                 edit MEM $MEM_BIG_SERIAL
             endloop
-            if ( ERAFS ) then
-              task libPREODB
-            endif
           endfamily # databases
 	
           family corelibs
-            trigger ../ifsaux==complete
+            trigger ../ifsaux/modifsaux==complete and ../ifs/modifs==complete
+            task modpandor
+              edit CCSUBDIR pandor/module
+            task mododb
+              trigger modpandor==complete
+              edit CCSUBDIR module
             task libodb
-            task libodbdummy ; trigger libodb == complete
-            task libodbmain  ; trigger_loop  libodb libodbdummy
+              trigger mododb==complete
+            task libodbdummy ; trigger mododb == complete
+            task libodbmain  ; trigger_loop  mododb libodbdummy
           endfamily # corelibs
         endfamily # odb
 
         family obstat
           defstatus complete
-          trigger odb/corelibs/libodb == complete
+          trigger odb/corelibs/mododb == complete
           task libobstat
             edit MEM $MEM_BIG_SERIAL
         endfamily
 
         family aeolus
           defstatus complete
-          trigger ifsaux==complete
+          trigger ifsaux/modifsaux==complete and odb/corelibs/mododb==complete
           task libaeolus
         endfamily
      endfamily # compile
@@ -496,13 +529,7 @@ family make
 
       family binsws
         trigger_loop linksws compile
-        if ( LERA40_PREODB ) then
-          task odbtoolsws
-        endif
         task obstat
-        if ( ERAFS or WEBPLOTS ) then
-          task reanal
-        endif
         task perltools
 #        task user
         if ( LAEOLUS ) then
@@ -512,13 +539,11 @@ family make
 
     endfamily
   endif # if ( BUILDWS ) then
-
+  task rsbias_datalinks ; trigger_loop  ../../make/links setup ; QLOCAL
   task datalinks  ; trigger_loop  ../../make/links setup ; QLOCAL
   family bins
-    trigger datalinks==complete and ../../make/libs==complete
-    task odbsql
+    trigger rsbias_datalinks==complete and datalinks==complete and ../../make/libs==complete
     task odbtools
-      trigger odbsql==complete
     task b2otools
       edit MEM $MEM_BIG_SERIAL
       trigger odbtools==complete
@@ -534,20 +559,14 @@ family make
       task scat
     endif
     task obstat
-      trigger odbsql==complete
-    if ( SMON_ANY ) then
-      task satmon
-        trigger odbtools==complete
-    endif
     if ( LSATIMSIM ) then
       task satimbin
     endif
     task prepdata
-#    task user
-#      trigger odbsql==complete
+      trigger b2otools==complete
     if ( LAEOLUS ) then
       task aeolus
-        trigger odbtools==complete
+        trigger ifs==complete
     endif
   endfamily
 endfamily
@@ -565,6 +584,7 @@ family inicond
   loop fam ( $families ) do
     family $fam
       edit HOUR ${fam}
+      edit HOURCYCLE ${fam}
       complete_cmd inicond
       if(prevfam gt -1) then
         trigger ../inicond/${prevfam}/fc/model == complete
@@ -587,7 +607,7 @@ family inicond
         edit LWEAK4DVAR false
         edit LEMISKF false
         task getini ; DATAOK
-          trigger_loop  ../../../make/bins/prepdata ../../../make/datalinks
+          trigger_loop  ../../../make/bins/prepdata ../../../make/rsbias_datalinks ../../../make/datalinks
           edit PRIORITY $fetch_priority
           edit DELTA_HOUR $SENSDELTA_HOUR             
         task inidata ; DATAOK ; WAVEOK
@@ -614,8 +634,10 @@ family inicond
 
       family const
         task wconst ; trigger ../../../make/bins/wamabs==complete ; WAVEOK
-          edit MEM $MEM_BIG_SERIAL
-
+          edit THREADS 16
+          edit EC_SMT no
+          edit NPES 1
+          edit CPUTIME 10000
         task wavini ; trigger wconst==complete ; DATAOK ; WAVEOK
           edit MEM $MEM_BIG_SERIAL
         edit PRIORITY $fetch_priority
@@ -703,6 +725,7 @@ family sgr
   loop fam ( $families ) do
     family $fam
       edit HOUR ${fam}
+      edit HOURCYCLE ${fam}
       complete_cmd sgr
 
       family adj
@@ -739,6 +762,7 @@ family obs
   loop fam ( $families ) do
     family $fam
       edit HOUR ${fam}
+      edit HOURCYCLE ${fam}
       complete_cmd obs
       family obs
         if(prevfam gt -1) then
@@ -800,8 +824,14 @@ family obs
           endif
 
           if ( LMWIMG ) then
-            task premwimg ; QCRIT
-              edit MEM $MEM_BIG_SERIAL
+            family premwimg
+              loop mwimg ( $mwimg_instr ) do
+
+                task premwimg_$mwimg ; QCRIT
+                edit MEM $MEM_BIG_SERIAL
+
+              endloop
+            endfamily
           endif
 
           if ( WAVE or WAMSAR ) then
@@ -818,11 +848,6 @@ family obs
               edit MEM $MEM_BIG_SERIAL
           endif
 
-         if ( LAEOLUS ) then
-           task preaeolus ; QCRIT
-            # trigger $makebins_done and fetchobs==complete
-         endif
-
           if ( LREO3 ) then
             task prereo3 ; QCRIT
               edit MEM $MEM_LARGE_SERIAL
@@ -831,6 +856,28 @@ family obs
           if ( LSCAT ) then
             task prescat ; QCRIT
           endif
+
+          if ( LSMOS ) then
+            task presmos ; QCRIT
+              edit NPES 16
+              edit THREADS 1
+          endif
+
+          if ( LAEOLUS ) then
+            task preaeolus ; QCRIT
+            # trigger $makebins_done and fetchobs==complete
+          endif
+
+          if ( LGBRAD ) then
+            task pregbrad ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
+          if ( LRAINGG ) then
+            task preraingg ; QCRIT
+              edit MEM $MEM_BIG_SERIAL
+          endif
+
         endfamily # prepare_obs
       endfamily
     endfamily
@@ -843,7 +890,7 @@ endfamily  #obs
 family main
   repeat_cmd
   if ( ifstype == 5 ) then
-    edit STREAM DCDA
+    edit STREAM LWDA
   endif
 
     trigger make/bins==complete and ((main:YMD - $archive_lag) lt lag:YMD)
@@ -851,6 +898,7 @@ family main
     loop fam ( $families ) do
       family $fam
         edit HOUR ${fam}
+        edit HOURCYCLE ${fam}
         complete_cmd main
 
         if (long_4d == 1) then
@@ -883,6 +931,10 @@ family main
           edit FSFAMILY an
           trigger (../../obs:YMD gt ../../main:YMD) or \
                    ../../obs/$fam/obs==complete
+
+          task black
+            edit MEM $MEM_BIG_SERIAL
+
           family makeodb
             edit PRIORITY 55
 	        task cleanodb ; QCRIT
@@ -902,6 +954,9 @@ family main
               loop obsgrp ( $obsgrp_list ) do
                 task b2o_$obsgrp
                 case obsgrp
+                  in ( ims  ) do 
+                    edit THINFAC     36
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$ims"; endin
                   in ( conv  ) do 
                     edit SENSOR -1; edit SUBTYPES_EXCLUDE "$notconv"; endin
                   in ( satob ) do 
@@ -924,6 +979,18 @@ family main
                     edit SENSOR  4; edit SUBTYPES_INCLUDE "$atovs"  ; endin
                   in ( mhs ) do
                     edit SENSOR 11; edit SUBTYPES_INCLUDE "$atovs"  ; endin
+                  in ( atms  ) do
+                    if (LATMS_AVERAGE) then
+                      edit SENSOR 19; edit SUBTYPES_INCLUDE "$atms"
+                      edit NPES $npes_mkcmax4 
+                    else
+                      edit SENSOR 19; edit SUBTYPES_INCLUDE "$atms"
+                    endif ; endin
+                  in ( cris  ) do
+                    edit SENSOR 27; edit SUBTYPES_INCLUDE "$cris"
+                    edit NPOOLS_ECMA '$((2* %NPOOLS%))'
+                    edit NPES_ECMA   '$((2* %NPES_AN%))'
+                    edit NPES $npes_mkcmax4 ; endin
                   in ( iras  ) do
                     edit SENSOR 42; edit SUBTYPES_INCLUDE "$iras"   ; endin
                   in ( mwts  ) do
@@ -936,6 +1003,8 @@ family main
                     edit SENSOR 10; edit SUBTYPES_INCLUDE "$ssmis"  ; endin
                   in ( amsre ) do 
                     edit SENSOR 17; edit SUBTYPES_INCLUDE "$amsre"  ; endin
+                  in ( amsr2 ) do 
+                    edit SENSOR 63; edit SUBTYPES_INCLUDE "$amsr2"  ; endin
                   in ( tmi ) do 
                     edit SENSOR  9; edit SUBTYPES_INCLUDE "$tmi"    ; endin
                   in ( mwri  ) do
@@ -944,8 +1013,10 @@ family main
                     edit SENSOR  -1; edit SUBTYPES_INCLUDE "$windsat"    ; endin
                   in ( scatt ) do 
                     edit SENSOR -1; edit SUBTYPES_INCLUDE "$scatt"  ; endin
-                  in ( reo3  ) do 
+                  in ( resat  ) do 
                     edit SENSOR -1; edit SUBTYPES_INCLUDE "$ozone"  ; endin
+                  in ( resatak ) do
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$gemsak"  ; endin
                   in ( aeolus ) do
                     edit SENSOR -1; edit SUBTYPES_INCLUDE "$aeoluss"  ; endin
                   in ( geos  ) do 
@@ -973,6 +1044,14 @@ family main
                     edit NPOOLS_ECMA '$((2* %NPOOLS%))'
                     edit NPES_ECMA   '$((2* %NPES_AN%))'
                     edit THREADS $threads_odb ; endin
+                  in ( ralt   ) do
+                    # b2o for ralt is not used at this stage
+                    defstatus complete;
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$ralt"  ; endin
+                  in ( nexrad ) do
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$nexrad" ; endin
+                  in ( synrg ) do
+                    edit SENSOR -1; edit SUBTYPES_INCLUDE "$synrg" ; endin
                   in ( NO_OBSERVATIONS  ) do 
                     edit NPES 1; defstatus complete; endin
                 endcase
@@ -1000,6 +1079,15 @@ s2o_aeolus_md.aeolus_hdr_cal s2o_aeolus_md.aeolus_1b s2o_aeolus_md.aeolus_auxmet
 
             endfamily # bufr2odb
 
+            if ( WAVE or WAMSAR ) then
+               task odb2odb1_ralt
+               edit NPOOLS_ECMA %NPOOLS%
+               edit NPES_ECMA   %NPES_AN%
+               PARALLEL
+               joblimcma
+               trigger bufr2odb/b2o_ralt==complete and cleanodb==complete
+            endif
+
             task mergeodb ; PARALLEL
               defstatus complete # we prefer to run this from within update_0/ifstraj
               trigger bufr2odb==complete
@@ -1010,8 +1098,6 @@ s2o_aeolus_md.aeolus_hdr_cal s2o_aeolus_md.aeolus_1b s2o_aeolus_md.aeolus_auxmet
           task restartodb ; QCRIT
             defstatus complete # needs to be explicitly executed to get a clean traj_0 ECMA
             trigger makeodb == complete
-
-          task preCleanFDB
 
           task vardata ; QCRIT
             joblimvard
@@ -1025,10 +1111,10 @@ s2o_aeolus_md.aeolus_hdr_cal s2o_aeolus_md.aeolus_1b s2o_aeolus_md.aeolus_auxmet
              trigger (../../../inicond:YMD gt ../../../main:YMD) or \
                       ../../../inicond/${fam}/fc/model==complete
             set datatrg "vardata fetcherr"
-
+            joblimerr
           task lowres ; PARALLEL
             joblimlowres
-            trigger vardata:hires
+            trigger vardata:hires and black==complete
             set datatrg "$datatrg lowres"
 
           family $analysis
@@ -1084,6 +1170,7 @@ family lag
   loop fam ( $families ) do
     family $fam
       edit HOUR ${fam}
+      edit HOURCYCLE ${fam}
       complete_cmd lag
       
       family archive ; ARCHOK
@@ -1092,8 +1179,36 @@ family lag
         joblimarch
         edit PRIORITY $store_priority
         edit ARCHTYPE sf
-        edit DELTA_HOUR -3
         task sg ; event fdb
+          edit DELTA_HOUR -3
+
+        family archive_odb
+          edit FSFAMILY an
+          inlimit ARCHIVE_ODB
+          edit THREADS 1
+          edit NPES 1
+          edit CPUTIME $CPUTIME_ARCH
+          edit ALLSKY_OBSGRP -1
+
+          trigger ../fb/fc_sens_obs==complete
+          loop obsgrp ( $obsgrp_no_allsky_list ) do
+            task archive_$obsgrp
+            case obsgrp
+              in ( NO_OBSERVATIONS ) do
+                defstatus complete ; endin
+            endcase
+          endloop
+          loop obsgrp ( $obsgrp_allsky_list ) do
+            task archive_$obsgrp
+            edit ALLSKY_OBSGRP 1
+            case obsgrp
+              in ( NO_OBSERVATIONS ) do
+                defstatus complete ; endin
+            endcase
+          endloop
+
+        endfamily  #archive_odb
+
       endfamily # archive
 
       family fb
@@ -1101,33 +1216,48 @@ family lag
                  or ../../main:YMD gt ../../lag:YMD
         edit FSFAMILY an
 
-        task fc_sens_prepare ; DOFDBK_OK
+        family fc_sens_obs ; create ODBs to be archived in MARS with fc_sens_obs information
           edit PRIORITY $fast_priority
+          edit_obstypes
           edit THREADS 1
           edit NPES 1
           edit CPUTIME 1000
+          edit ALLSKY_OBSGRP -1
 
-        task fc_sens_save ; DOFDBK_OK
-          trigger fc_sens_prepare==complete
-          edit PRIORITY $fast_priority
-          jobliman
-          edit THREADS 1
+          task fc_sens_prepare ; 
 
-        task fdbksave
-          edit PRIORITY $store_priority
-          trigger fc_sens_save==complete
+          family fc_sens_save
+            loop obsgrp ( $obsgrp_no_allsky_list ) do
+              task fc_sens_save_$obsgrp ;
+                trigger ../fc_sens_prepare==complete
+              case obsgrp
+                 in ( NO_OBSERVATIONS ) do
+                    defstatus complete ; endin
+              endcase
+            endloop
+            loop obsgrp ( $obsgrp_allsky_list ) do
+              task fc_sens_save_$obsgrp ;
+              edit ALLSKY_OBSGRP 1
+                trigger ../fc_sens_prepare==complete
+            endloop
+          endfamily # fc_sens_save
+
+        endfamily # fc_sens_obs
 
         task clean_an 
           if (prevfam gt -1) then
-             trigger ../../$prevfam/fb/clean_an == complete and fdbksave == complete \
+             trigger ../../$prevfam/fb/clean_an == complete and fc_sens_obs == complete \
+                  and ../archive == complete \
                  and ( (../../../main/logfiles==complete  and ../../../main:YMD == ../../../lag:YMD) \
                        or ../../../main:YMD gt ../../../lag:YMD )
           else
-                      trigger fdbksave == complete and \
+                      trigger fc_sens_obs == complete and \
+                       ../archive == complete and \
                      ( (../../../main/logfiles==complete and ../../../main:YMD == ../../../lag:YMD) \
                       or ../../../main:YMD gt ../../../lag:YMD )
           endif
         task rmfdb ; trigger clean_an == complete
+           edit LAST_FAM ${last_fam}
       endfamily # fb
     endfamily  # $fam
     loop_update

@@ -35,9 +35,19 @@ export EPSINISTEP_PREVIOUS=%EPSINISTEP_PREVIOUS:0%
 export RESOL=%EPSFCRES:$RESOL%
 export EPSMEMBER=%EPSMEMBER:0%
 
+if [ $CLIMVERSION = "climate" ] ; then
+
 cat  > getpersSST <<\_eof_getpersSST
 %include <getpersSST>
 _eof_getpersSST
+
+else
+
+cat  > getpersSST <<\_eof_getpersSST
+%include <getpersSST.n>
+_eof_getpersSST
+
+fi
 
 chmod u+x getpersSST
 

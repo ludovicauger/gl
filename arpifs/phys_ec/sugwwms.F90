@@ -15,14 +15,13 @@ SUBROUTINE SUGWWMS(KSMAX)
 !        N.Semane+P.Bechtold    04-10-2012 replace 3600s by RHOUR for small planet
 !          T. Stockdale+P. Bechtold, ECMWF (November 2012) Variable (reduced) launch flux 
 !                              for Tropics (NGAUSS=2)
-
-
+!          T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB 
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMSTA   , ONLY : STPRE
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : NCONF, LRFRIC
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT, NULNAM
@@ -51,6 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------------------------
 
     
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUGWWMS',0,ZHOOK_HANDLE)
 
 !*  SPECIFICATION OF SOURCE SPECTRUM
@@ -81,7 +81,7 @@ LGACALC=.FALSE.         !If .TRUE. then recompute equidistant bin spacing
 
 NLAUNCH=NFLEVG-1
 DO JK=NFLEVG,2,-1
-  IF(STPRE(JK) > ZLAUNCHP)NLAUNCH=JK
+  IF(YRSTA%STPRE(JK) > ZLAUNCHP)NLAUNCH=JK
 ENDDO
 
 !*  SETUP TIME FREQUENCY CALL OF SCHEME AS FUNCTION OF MODEL RESOLUTION
@@ -121,5 +121,6 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUGWWMS',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SUGWWMS
 

@@ -43,6 +43,8 @@ MODULE MOD_CPARAM
 
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
+
+  SAVE
   !----------------------------------------------------------------------
   ! Global parameters which users may want to edit to optimise
   ! for their application

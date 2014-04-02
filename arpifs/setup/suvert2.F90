@@ -36,15 +36,15 @@ SUBROUTINE SUVERT2
 
 !     Modifications.
 !     --------------
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG, NRLEVX, NIOLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB, YRVETA   
 USE YOMVV1   , ONLY : DVALH, DVBH
-USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !-------------------------------------------------------------------------------
 
@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NIOLEVG=>YRDIMV%NIOLEVG, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERT2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -85,12 +86,7 @@ YRVAB%VALH(1)=0._JPRB
 YRVAB%VBH(0)=0._JPRB
 YRVAB%VBH(1)=1._JPRB
 
-! * other quantities:
-NRLEVX=1
-
-! * additional actions:
-CALL INI_IOSTREAM(PVAH=YRVAB%VAH(0:1),PVBH=YRVAB%VBH(0:1))
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERT2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVERT2

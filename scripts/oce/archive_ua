@@ -27,33 +27,61 @@ set  +v
 #   ----------------------------------
 #
 
-[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+# Old (HOPE) style of grouping archive requests
 
-if [[ $OCEPS = "yes" ]] ; then
-  fccount=1
-else
-  fccount=0
-fi
-fcpertlist=""
-while (( fccount < FCTOTAL )) ; do
-  if [[ $OCNEWPERTORDER == 'yes' ]]; then
-    ((odd=fccount%%2))
-    echo "fcount=$fccount, odd=$odd"
-    if [[ $odd == 1 ]]; then
-      fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+if [[ ${OCARCHGRP:-"0"} = 0 ]] ; then
+
+  [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+  if [[ $OCEPS = "yes" ]] ; then
+    fccount=1
+  else
+    fccount=0
+  fi
+  fcpertlist=""
+
+  while (( fccount < FCTOTAL )) ; do
+    if [[ $OCNEWPERTORDER == 'yes' ]]; then
+      ((odd=fccount%%2))
+      echo "fcount=$fccount, odd=$odd"
+      if [[ $odd == 1 ]]; then
+        fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+      else
+        fcpert=$(( fccount * OCTOTAL + ocnum ))
+      fi
     else
       fcpert=$(( fccount * OCTOTAL + ocnum ))
     fi
-  else 
-    fcpert=$(( fccount * OCTOTAL + ocnum )) 
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+
+else   # New simpler style of grouping archive requests
+
+  (( fccount = (OCARCHGRP-1)*OCARCHGRPSZ ))
+  (( fcend   = OCARCHGRP*OCARCHGRPSZ - 1 ))
+  (( fcend > FCTOTAL-1 )) && (( fcend = FCTOTAL-1 ))
+  fcpertlist=""
+
+  while (( fccount <= fcend )) ; do
+    fcpert=$fccount
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+  if [[ $fcpertlist = "" ]] ; then
+    echo "Nothing for this task to archive"
+    exit 0
   fi
-  if (( fcpert >= OCDONE)) ; then
-    fcpertlist="${fcpertlist}/$fcpert"
-  fi
-  ((fccount = fccount+1))
-done
-fcpertlist=${fcpertlist#/}
-echo $fcpertlist
+
+fi
+
 
 if [[ $FCSTART -eq 0 ]] ; then
   start=0
@@ -70,14 +98,64 @@ fi
 if [[ $REDUCED_MARS = true ]] ; then
   pressure=850/500/200
   fieldlist=129/138/155
+  archsplit=false
 else
   pressure=$PRESSURE
   fieldlist=$D3SHFIELDSP/$D3GGFIELDSP
+  if [[ $OCEPS = "yes" ]] ; then
+    archsplit=false
+  else
+    archsplit=true
+  fi
+fi
+
+if [[ $REDUCED_MARS_S4 = true ]] && [[ $OCMETHOD = 3 ]] ; then
+# For annual range forecasts, reduced archive of 12 hourly data
+# This is only a bit less than S3 method 3 data
+  pressure=850/700/500/400/300/200
+  fieldlist=129/130/138/155
+  archsplit=true
+fi
+
+if [[ $REDUCED_MARS_S4 = true ]] && [[ $OCMETHOD = 1 ]] ; then
+# For seasonal range forecasts, 12 hourly data for a reduced set of levels
+# This includes all levels available in S3 plus some new stratosphere data
+  pressure=1000/925/850/700/500/400/300/200/100/70/50/30/10
+  fieldlist=$D3SHFIELDSP/$D3GGFIELDSP
+  archsplit=true
 fi
 
 export MARS_LABEL_DHS=files   # do we still need this ????
 
-cat > marsgen_input << EOF
+if [[ $archsplit = true ]] ; then
+
+  fcpertfor=`echo $fcpertlist | sed -e 's/\// /g'`
+  rm -f marsgen_input
+
+  for fcpert in $fcpertfor ; do
+cat >> marsgen_input <<EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $FDB_STREAM,
+  $origin
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpert,
+  step    = $start/to/$FCSTOP/by/12,
+  class   = $CLASS,
+  type    = forecast,
+  levtype = pl,
+  level   = $pressure,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  PARAM   = $fieldlist,
+  pass      ="runda"
+EOF
+  done
+
+else
+cat > marsgen_input <<EOF
 verb,
   $MARS_DIRECTIVES
   stream  = $FDB_STREAM,
@@ -96,10 +174,12 @@ verb,
   PARAM   = $fieldlist,
   pass      ="runda"
 EOF
+fi
 
 if [[ "$THETA" != "" && "$REDUCED_MARS" != true ]] ; then
-cat >> marsgen_input << EOF
+cat >> marsgen_input <<EOF
 verb,
+  number  = $fcpertlist,
   repres  = gg,
   levtype = pt,
   level   = $THETA,
@@ -108,8 +188,9 @@ EOF
 fi
 
 if [[ "$PV" != "" && "$REDUCED_MARS" != true ]] ; then
-cat >> marsgen_input << EOF
+cat >> marsgen_input <<EOF
 verb,
+  number  = $fcpertlist,
   repres  = sh,
   levtype = pv,
   level   = $PV,

@@ -1,0 +1,344 @@
+:
+#getxb              version:  20091123
+set  -euxv
+
+#=======================================================================
+#
+#     Script getxb
+#     --------------
+#
+#     Purpose     : Fetch data for enkf analysis
+#     -------
+#
+#     Usage       : getxb
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+%include <enkf_ctl.h>
+
+#=======================================================================
+#   Prepare the high resolution input fields. Define the date, hour, 
+#   step and type of the input data.
+#=======================================================================
+INIWINOFFSET=${INIWINOFFSET:=9}
+npes=${NPES:-1}
+type=fc
+hinc=$PERIOD
+step=$PERIOD
+
+if [[ $LOZONE = true ]] ; then
+  o3type="grid"
+  o3ml="/o3"
+else
+  o3type="none"
+  o3ml=""
+fi
+
+qtype=grid
+
+grpstrt=%GRPSTRT:0%
+grpend=%GRPEND:0%
+member=$grpstrt
+anoffset=$INIWINOFFSET
+while [[ $member -le $grpend ]] ; do
+  mem3d=$( printf %%3.3i $member )
+
+  startdate=$( newdate  $BASETIME  -$hinc )
+  date=$( echo $startdate | cut -c1-8 )
+  hour=$( echo $startdate | cut -c9-10 )
+
+  getgrb  -t $type  -d $date  -h $hour  -p $step  \
+          -s $WDIR/xbshml.$mem3d  -g $WDIR/xbggsfc.$mem3d -w $anoffset \
+          -u $WDIR/xbggml.$mem3d  -q $qtype -o ${o3type} -m $member
+
+  gtype='-t r'
+  sptogp -s $WDIR/xbshml.$mem3d -G vdtlnps.$mem3d $gtype \
+       -p $XDATA/ifs -l 
+  gtype='-t r'
+  grib_ls $WDIR/xbshml.$mem3d
+  grib_copy -w paramId=138 $WDIR/xbshml.$mem3d xbsh_vor.$mem3d
+  grib_copy -w paramId=155 $WDIR/xbshml.$mem3d xbsh_div.$mem3d
+  cat xbsh_vor.$mem3d xbsh_div.$mem3d > xbshml_vd.$mem3d
+  grib_ls xbshml_vd.$mem3d
+  grib_copy -w paramId!=155,paramId!=138 $WDIR/xbshml.$mem3d xbshml_rest.$mem3d
+  grib_ls xbshml_rest.$mem3d
+  sptogp -s xbshml_rest.$mem3d -G tlnps.$mem3d $gtype \
+       -p $XDATA/ifs -l 
+  grib_ls tlnps.$mem3d
+  vod2uv  -s xbshml_vd.$mem3d -G uv.$mem3d $gtype \
+       -p $XDATA/ifs -l 
+  ls -lrt
+  grib_ls uv.${mem3d}_U
+  grib_ls uv.${mem3d}_V
+  cat uv.${mem3d}_U uv.${mem3d}_V tlnps.$mem3d > uvtlnps.$mem3d
+
+#  sp2gp_state -s $WDIR/xbshml.$mem3d -G uvtlnps.$mem3d $gtype -Q \
+#      -p $XDATA/ifs -l 
+  if [[ $member = 0 ]] ; then
+    grib_copy -w  paramId=152 vdtlnps.$mem3d $WDIR/lnsp_bg_ref     
+  fi 
+  if [[ $lwavesplit = true ]] ; then
+
+    rm -f xb_spec xb_gg
+    ln -s $WDIR/xbshml.$mem3d xb_spec
+    ln -s $WDIR/xbggml.$mem3d xb_gg
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%ctask='create_xb_wv',
+   ycontrol%%member=$member,
+   ycontrol%%nwavebands=$nwavebands,
+   ycontrol%%cxbfname='xb',
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+   ycontrol%%cbalance='tendps',
+/
+EOF
+    \rm  -f fort.4 || true
+    ln -s namlistenkf fort.4
+    abort=no
+    ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+    cat  OUT.001
+    cat  stdo.lst
+    cat  stderr.lst
+    ls -l
+    if [[ $abort = yes ]] ; then
+      exit 1
+    fi
+    typeset -Z2 jb=00
+    while [[ $jb -le $nwavebands ]] ; do
+        cp SPLIT${jb} $WDIR/XB_S${jb}.$mem3d 
+      if [[ $member = 0 ]] ; then
+        cp SPLIT_REF${jb} $WDIR/sp_orog_S${jb}
+      fi
+      jb=$(( jb+1 ))
+    done
+ #    gopt="-l"
+#    catlist=""
+#    xlist=`echo $enkf_igrib3d  | sed "s/,/ /g"`
+ #   for par in $xlist ; do
+#      \rm tmp.$par || true
+#      grib_copy -w paramId=$par $WDIR/xbggml.$mem3d tmp.$par
+#      if [[ -f tmp.$par ]] ; then
+#        catlist="`echo $catlist` tmp.$par"
+#      fi
+#    done
+#    echo $catlist
+#    cat $catlist > gridvars.$mem3d
+
+#    gptosp -g gridvars.$mem3d -S grid_sp.$mem3d $gopt
+#    cat  $WDIR/xbshml.$mem3d grid_sp.$mem3d > all_sp.$mem3d
+#    grib_copy -w 'paramId!=129' all_sp.$mem3d  all_spx.$mem3d
+#    sp_split -i  all_spx.$mem3d -o all_sp_split.$mem3d -r $nwavesplit
+#    cp  all_sp_split.$mem3d.001 $WDIR
+#    ls -l
+#    gtype='-t r'
+#    sp2gp_state -s all_sp_split.$mem3d.001 -G $WDIR/XB_si1.$mem3d $gtype \
+#      -p $XDATA/ifs -l 
+#    sp2gp_state -s all_sp_split.$mem3d.002 -G $WDIR/XB_si2.$mem3d $gtype \
+#      -p $XDATA/ifs -l 
+
+    
+  else
+ 
+  [[ -s $WDIR/XB.$mem3d ]] && rm -f $WDIR/XB.$mem3d
+  if [[ $MOMANAL == 'u_and_v' ]] ; then
+    cp    uvtlnps.$mem3d XB_fspec.$mem3d
+  else     
+    cp    vdtlnps.$mem3d XB_fspec.$mem3d
+  fi
+
+  xlist=`echo $enkf_igrib3d  | sed "s/,/ /g"`
+  catlist="XB_fspec.$mem3d"
+  for par in $xlist ; do
+    \rm tmp.$par || true
+    grib_copy -w paramId=$par $WDIR/xbggml.$mem3d tmp.$par
+    if [[ -f tmp.$par ]] ; then
+      catlist="`echo $catlist` tmp.$par"
+    fi
+  done
+  echo $catlist
+  cat $catlist > $WDIR/XB.$mem3d
+  fi
+# for fc error
+
+# Vorticity
+  pars='paramId=138'
+  echo "pars= " $pars 
+  grib_copy -w $pars vdtlnps.$mem3d vor.$mem3d
+
+#q
+  pars='paramId=133'
+  echo "pars= " $pars 
+  grib_copy -w $pars $WDIR/xbggml.$mem3d q.$mem3d
+
+  cat  uvtlnps.$mem3d vor.$mem3d q.$mem3d  > $WDIR/fcerr_in.$mem3d
+
+# Additive inflation
+ if [[ $additive_inflation == true ]] ; then
+    if [[ $add_infl_method == NMC ]] ; then
+%nopp
+cat > rand_file.pl << 'EOF'
+#!/usr/local/apps/perl/bin/perl
+use strict;
+use warnings;
+use Getopt::Std;
+use File::Copy;
+
+my $usage="USAGE: rand_file -d directory";
+my $dname="";
+my %option=();
+getopts("d:",\%option) or die $usage;
+$dname=$option{d} if ($option{d});
+
+opendir DIR, $dname or die " can't open $dname  ";
+#srand(70118);
+my @files;
+@files = grep { /fcdiff/ }  readdir(DIR);
+closedir DIR;
+my $randf = $files[rand @files];
+print "$randf \n";
+copy($dname.'/'.$randf,"diff") or die "Copy failed for diff";
+
+EOF
+%end
+    chmod u+x  rand_file.pl
+
+    rand_file.pl -d "/home/rd/rdx/data/enkf/NMC/T159L${LEVELS}"
+
+    x2list=`echo $enkf_igrib2d  | sed "s/,/ /g"`
+    p134=false
+    for par in $x2list ; do
+      if [[ $par == 134 ]] ; then
+        p134=true
+      fi
+    done
+    if [[ $p134 == true ]] ; then
+      grib_copy -w 'paramId!=152' diff nops_diff
+      grib_copy -w 'paramId=152' diff ps_diff_x
+      grib_set -s 'paramId=134' ps_diff_x ps_diff
+      cat ps_diff nops_diff > $WDIR/forecast_diff.$mem3d
+    else
+      cp diff $WDIR/forecast_diff.$mem3d
+    fi
+    else
+    step2=$(( PERIOD ))
+    getgrb  -t $type  -d $date  -h $hour  -p $step2  \
+            -s fc2_shml.$mem3d  -g fc2_ggsfc.$mem3d  \
+            -u fc2_ggml.$mem3d  -q $qtype -o ${o3type} -m $member
+    gtype='-t r'
+    sp2gp_state -s fc2_shml.$mem3d -G fc2_uvtlnps.$mem3d $gtype -Q \
+      -p $XDATA/ifs -l 
+    catlist="fc2_uvtlnps.$mem3d"
+    for par in $xlist ; do
+      \rm tmp.$par || true
+      grib_copy -w paramId=$par fc2_ggml.$mem3d tmp.$par
+      if [[ -f tmp.$par ]] ; then
+        catlist="`echo $catlist` tmp.$par"
+      fi
+    done
+    cat $catlist > fc2
+
+ 
+    hinc1=$(( PERIOD * 5 ))
+#    hinc1=30
+    startdate1=$( newdate  $BASETIME  -$hinc1 )
+    date1=$( echo $startdate1 | cut -c1-8 )
+    hour1=$( echo $startdate1 | cut -c9-10 )
+    step1=$(( PERIOD * 4 + step2 ))
+#    step1=27
+
+    getgrb  -t $type  -d $date1  -h $hour1  -p $step1  \
+            -s fc1_shml.$mem3d  -g fc1_ggsfc.$mem3d  \
+            -u fc1_ggml.$mem3d  -q $qtype -o ${o3type} -m $member
+    gtype='-t r'
+    sp2gp_state -s fc1_shml.$mem3d -G fc1_uvtlnps.$mem3d $gtype -Q \
+      -p $XDATA/ifs -l 
+    catlist="fc1_uvtlnps.$mem3d"
+    for par in $xlist ; do
+      \rm tmp.$par || true
+      grib_copy -w paramId=$par fc1_ggml.$mem3d tmp.$par
+      if [[ -f tmp.$par ]] ; then
+        catlist="`echo $catlist` tmp.$par"
+      fi
+    done
+    cat $catlist > fc1
+    grib_copy -w 'paramId!=152' fc1 fc1_noPs
+    grib_copy -w 'paramId=152'  fc1 fc1_Ps
+    grib_copy -w 'paramId!=152' fc2 fc2_noPs
+    grib_copy -w 'paramId=152'  fc2 fc2_Ps
+#
+    cat >dirmars1 <<EOF
+    read,
+    source="fc2_noPs",
+    fieldset=f2
+
+    read,
+    source="fc1_noPs",
+    fieldset=f1
+
+    compute,formula = "f2 - f1",
+    fieldset=diff
+
+    write,fieldset=diff,
+    target="fcdiff_noPs"
+EOF
+    $MARS_CMD < dirmars1
+    cat >dirmars2 <<EOF
+    read,
+    source="fc2_Ps",
+    fieldset=f2
+
+    read,
+    source="fc1_Ps",
+    fieldset=f1
+
+    compute,formula = "exp(f2) - exp(f1)",
+    fieldset=diff
+
+    write,fieldset=diff,
+    target="fcdiff_Ps"
+EOF
+    $MARS_CMD < dirmars2
+
+#    cat fcdiff_noPs fcdiff_Ps > $WDIR/forecast_diff.$mem3d
+    cat fcdiff_noPs fcdiff_Ps > fcdiff_now
+    rm -f fcdiff_prev 
+    if [[ -f $OLDWDIR/forecast_diff.$mem3d ]] ; then
+      ln -s $OLDWDIR/forecast_diff.$mem3d fcdiff_prev
+    else
+      ln -s fcdiff_now fcdiff_prev
+    fi
+    cat >dirmars3 <<EOF
+    read,
+    source="fcdiff_now",
+    fieldset=f2
+
+    read,
+    source="fcdiff_prev",
+    fieldset=f1
+
+    compute,formula = "0.9*f1+0.1*f2",
+    fieldset=f3
+
+    write,fieldset=f3,
+    target="$WDIR/forecast_diff.$mem3d"
+EOF
+    $MARS_CMD < dirmars3
+
+
+#
+  fi
+  fi
+  member=$(( member + 1 ))
+done
+ls -l
+exit

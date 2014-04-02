@@ -100,28 +100,36 @@ else
   if [ $EPSHEM -eq 1 -o $EPSHEM -eq 3 ] ; then
 
     if [ $evo_only = no ] ; then
-      [ -f svifs ] || GETSV $svpathini svifs
+      if [ ! -f svifs ] ; then
+        ecp -o ec:$svpathini/svifs svifs || exit 1
+      fi
     fi
 
     if [ $EPSEVO -eq 1 ] ; then
     #===============
     # evolved NH SVs
     #===============
-      [[ -f $evodir/svevo ]] || GETSV $svpathevo  $evodir/svevo
+      if [ ! -f $evodir/svevo ] ; then
+        ecp -o ec:$svpathevo/svevo $evodir/svevo || exit 1
+      fi
     fi
   fi
 
   if [ $EPSHEM -eq 2 -o $EPSHEM -eq 3 ] ; then
 
     if [ $evo_only = no ] ; then
-      [ -f svifss ] || GETSV $svpathini svifss 
+      if [ ! -f svifss ] ; then
+        ecp -o ec:$svpathini/svifss svifss || exit 1
+      fi
     fi
 
     if [ $EPSEVO -eq 1 ] ; then
     #===============
     # evolved SH SVs
     #===============
-      [[ -f $evodir/svevos ]] || GETSV $svpathevo $evodir/svevos
+      if [ ! -f $evodir/svevos ] ; then
+        ecp -o ec:$svpathevo/svevos $evodir/svevos || exit 1
+      fi
     fi
   fi
 fi
@@ -130,10 +138,10 @@ fi
 if [ $EPSTROP -eq 1 ] ; then
   if [[ ! -f target_areas ]] ; then
     if [[ $CLASS = od ]] ; then
-      ecrcp ${ODIR}/mc/target_areas target_areas || :
+      scp ${ODIR}/mc/target_areas target_areas || :
       if [[ ! -s target_areas ]] ; then
         BCK_DIR=`echo $ODIR | sed 's/$SCHOST/$SCHOST_BKUP/'`
-        ecrcp ${BCK_DIR}/mc/target_areas target_areas || \
+        scp ${BCK_DIR}/mc/target_areas target_areas || \
           ecp -o ec:$svpathini/target_areas target_areas
       fi
 
@@ -161,6 +169,5 @@ if [ $EPSTROP -eq 1 ] ; then
       fi
     done
   fi
-
 
 fi # not restart

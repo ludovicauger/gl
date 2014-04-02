@@ -1,5 +1,5 @@
 :
-#getoverlap              version:  20090407
+#getoverlap              version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,10 +19,20 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
 echo "WDIR is $WDIR"
 echo "NSUBWIN4D is $NSUBWIN4D"
+
+member=%MEMBER:0%
+if [[ $ENDANENS -gt 0 ]] ; then
+  fdbnumber="-N $member"
+else
+  fdbnumber=""
+fi
+fdb_stream=$FDB_STREAM
+fdb_wstream=$FDB_WSTREAM
 
 if [[ $NSUBWIN4D -gt 0 ]] ; then
 
@@ -67,8 +77,27 @@ if [[ $NSUBWIN4D -gt 0 ]] ; then
       cp $oldsdir/traj4v_shml_${last}_00  $subdir/reftrajshml
       cp $oldsdir/traj4v_ggsfc_${last}_00 $subdir/reftrajggsfc
       cp $oldsdir/traj4v_ggml_${last}_00  $subdir/reftrajggml
-    fi
 
+#     Files for wave model
+      for file in sfcwindin cdwavein specwavein uwavein ; do
+        rm -f wam_$file
+        cp $oldsdir/wam_$file $subdir
+      done
+
+#     Clean-up FDB
+######## DONE IN IFSVAR ########
+#      cycle_4v=$( newdate $prevtim -$WINDOW_OFFSET_4D )
+#      date_4v=$(substring $cycle_4v 1 8)
+#      hour_4v=$(substring $cycle_4v 9 10)
+#
+#      rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+#                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+#      if [[ $WAVE = yes ]] ; then
+#        rmfdb.sh  -f 0  -c $CLASS  -s $fdb_wstream  -v $EXPVER  \
+#                  -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+#      fi
+######## DONE IN IFSVAR ########
+    fi
   done
 
 # Other files for the IFS

@@ -56,12 +56,13 @@ SUBROUTINE GNHPRE( &
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
-USE YOMSTADLR, ONLY : RCORPDF
+USE YOMSTADLR, ONLY : YRSTADLR
 USE YOMCVER  , ONLY : LVERTFE, LVFE_DERIB
 USE YOMVERT  , ONLY : YRVAB, YRVETA
 USE YOMVERTFE, ONLY : RDERI, RDERB
@@ -110,7 +111,7 @@ IF ( NPDVAR == 2 ) THEN
   DO JLEV=1,KFLEV
     IF (LRWSDLR) THEN
       DO JROF=KSTART,KEND
-        PNHPPI(JROF,JLEV)=EXP(PSPD(JROF,JLEV)-RC_PD1*RCORPDF(JLEV))
+        PNHPPI(JROF,JLEV)=EXP(PSPD(JROF,JLEV)-RC_PD1*YRSTADLR%RCORPDF(JLEV))
       ENDDO
     ELSE
       DO JROF=KSTART,KEND

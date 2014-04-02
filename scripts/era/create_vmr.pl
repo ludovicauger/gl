@@ -1,4 +1,7 @@
+#!/usr/bin/env perl
 #!/usr/local/lib/metops/perl -w -I .
+
+use warnings;
 
 my $WEBPACKAGE = $ENV{WEBPACKAGE};
 my $PERIOD     = $ENV{MONPERIOD};

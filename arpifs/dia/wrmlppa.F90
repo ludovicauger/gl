@@ -68,17 +68,17 @@ SUBROUTINE WRMLPPA(CDCONF)
 !                                data compression)
 !   P.Marguinaud : 15-May-2013 : Remove LARPEGEF_WRGP_HIST
 !   P.Marguinaud : 10-Oct-2013 : Use FACTX
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCFU   , ONLY : LCUMFU
-USE YOMCT0   , ONLY : LELAM, LFBDAP, LOBSC1, LOUTPUT, &
- & NCONF
+USE YOMCT0   , ONLY : LELAM, LFBDAP, LOBSC1, NCONF
 USE YOMCT1   , ONLY : LWRSPEC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULHWF, NULOUT
-USE YOMMP0   , ONLY : MYPROC, LUSEWRGRIDALL
+USE YOMMP0   , ONLY : MYPROC, LUSEWRGRIDALL, LOUTPUT
 USE YOMOPH   , ONLY : CFNHWF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMPPC   , ONLY : LRSUP

@@ -40,7 +40,7 @@ SUBROUTINE PHYS_ARRAYS_INI(DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 
 !     MODIFICATIONS.
 !     --------------
-
+!     JJMorcrette 20131001 additional volcanic aerosol diagnostics 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -196,6 +196,8 @@ PSURF%PSD_VD(:,YSD_VD%YODDU%MP)  =0._JPRB
 PSURF%PSD_VD(:,YSD_VD%YODOM%MP)  =0._JPRB
 PSURF%PSD_VD(:,YSD_VD%YODBC%MP)  =0._JPRB
 PSURF%PSD_VD(:,YSD_VD%YODSU%MP)  =0._JPRB
+PSURF%PSD_VD(:,YSD_VD%YODVFA%MP) =0._JPRB
+PSURF%PSD_VD(:,YSD_VD%YODVSU%MP) =0._JPRB
 !- set all PMs to zero
 PSURF%PSD_VD(:,YSD_VD%YAEPM1%MP) =0._JPRB
 PSURF%PSD_VD(:,YSD_VD%YAEPM25%MP)=0._JPRB

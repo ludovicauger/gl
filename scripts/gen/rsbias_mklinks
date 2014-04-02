@@ -1,0 +1,174 @@
+:
+#rsbias_mklinks        version:   20111125
+#=======================================================================
+#
+#    Script rsbias_mklinks                                                     
+#    -------------                                                     
+#    creates necessary links for radiosonde bias (separated from mklinks
+#    so that OD does not have to rerun it when changing some climate file
+#                                                                
+#    Usage  :   rs_bias_mklinks [-g if debug]
+#    -----                                                             
+#                                                                      
+#    Parameters:                                                  
+#    ----------                                                        
+#  
+#    Bjorn Hansen    May 1997   Add link to new topoglo for WAM
+#                    Feb 1998   Use libifsio instead of libfdb
+#                                    
+#=======================================================================
+set -eux
+
+echo start $0
+
+set -v
+#=======================================================================
+#
+#  1.0 setup
+#
+#=======================================================================
+set +v
+
+USAGE1="$0 [-g]"
+errflg=0
+debug=no
+
+while getopts g option
+do
+   case $option in
+   g)  debug=yes;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+if [[ "$FSFAMILY" = @(/an|/enkf) ]] ; then
+#=======================================================================
+#  Radiosonde temperature bias correction
+#=======================================================================
+
+  if [[ $OBPATH = era40 ]] ; then
+    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/country.t  $DATA/an/rs_bias_T_table1
+    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/correct.t  $DATA/an/rs_bias_T_table2
+    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/stgroup.t  $DATA/an/rs_bias_T_table3
+    ln  -f -s $XDATA/$IFS_CYCLE/era40/rsbias/biascor.t  $DATA/an/rs_bias_T_table4
+
+    [[ -f $DATA/an/rs_bias_T_table4 ]]  ||  exit 1
+  else
+    ln  -f -s $XDATA/an/rs_bias_T_table1     $DATA/an/rs_bias_T_table1
+    ln  -f -s $XDATA/an/rs_bias_T_table2     $DATA/an/rs_bias_T_table2
+    ln  -f -s $XDATA/an/rs_bias_T_table3     $DATA/an/rs_bias_T_table3
+
+    if [[ $LUSE_RSTBIAS  = true  ||  $LUSE_RSTRHBIAS = true ]] ; then
+      thisdir=$(pwd)
+      cd $DATA/an
+
+      rm -rf RSTBIAS
+      tar xvf $XDATA/rstbias/RS_T_BIAS_db.tar
+
+      cd $thisdir
+    fi
+
+    if [[ $LUSE_RSTRHBIAS = true  ||  $LCALC_RSTRHBIAS = true ]] ; then
+      [[ -d $DATA/an/rstrhbias ]] || mkdir $DATA/an/rstrhbias
+      cd $DATA/an/rstrhbias
+
+      if [[ $LCALC_RSTRHBIAS = true ]] ; then
+        tar xvf $XDATA/rstrhbias/ERACOUNTRYTTABLE11.tar
+        tar xvf $XDATA/rstrhbias/ERACOUNTRYTTABLE12.tar
+        tar xvf $XDATA/rstrhbias/SONDETYPES.tar
+      fi
+
+      if [[ $INITIME -gt $BASETIME ]] ; then
+        lfirst_cycle=true
+        yyyymmddhh=$INITIME
+      else
+        lfirst_cycle=false
+        yyyymmddhh=$BASETIME
+      fi
+
+      typeset -RZ2 month_2_fetch_from
+      year_2_fetch_from=`substring $yyyymmddhh 1 4`
+      month_2_fetch_from=`substring $yyyymmddhh 5 6`
+
+      if [[ $month_2_fetch_from -eq 01 ]] ; then
+        month_2_fetch_from=12
+        year_2_fetch_from=$(( year_2_fetch_from - 1 ))
+      else
+        month_2_fetch_from=$(( month_2_fetch_from - 1 ))
+      fi
+      yyyymm=${year_2_fetch_from}${month_2_fetch_from}
+      CHECK_DIR $WBASE/rstrhbias/$yyyymm
+      cd $WBASE/rstrhbias/$yyyymm
+
+      T_ncap7=12
+      RH_ncap7=16
+      trh_ncap7=T${T_ncap7}_RH${RH_ncap7}
+      rm -f SONDETYPERSTRHBIAS.tar COUNTRYRSTRHBIAS.tar
+      if [[ $LCALC_RSTRHBIAS = false  ||  $lfirst_cycle = true ]] ; then
+        cp $XDATA/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
+        cp $XDATA/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar COUNTRYRSTRHBIAS.tar
+      else
+        ecp -o ec:$FWBASE/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
+        ecp -o ec:$FWBASE/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar   COUNTRYRSTRHBIAS.tar
+      fi
+      tar xvf SONDETYPERSTRHBIAS.tar
+      tar xvf COUNTRYRSTRHBIAS.tar
+
+      if [[ $LCALC_RSTRHBIAS = true  &&  $lfirst_cycle = true ]] ; then
+        Ecp  -o $XDATA/rstrhbias/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar      \
+                ec:$FWBASE/$yyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar
+        Ecp  -o  $XDATA/rstrhbias/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar       \
+                 ec:$FWBASE/$yyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar
+
+        no_months=12
+        month_count=1
+            
+        while [[ $month_count -le $no_months ]] ; do
+          [[ -d $WBASE/rstrhbias/$yyyymm ]] || mkdir $WBASE/rstrhbias/$yyyymm
+          cp  $XDATA/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS          \
+              $WBASE/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS
+          Ecp  -o $XDATA/rstrhbias/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS      \
+                  ec:$FDBASE/$yyyymm/T_SONDE_TYPE_MONTHLY_BIAS_STATS
+
+          cp  $XDATA/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS         \
+              $WBASE/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS
+          Ecp  -o $XDATA/rstrhbias/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS     \
+                  ec:$FDBASE/$yyyymm/RH_SONDE_TYPE_MONTHLY_BIAS_STATS
+
+          cp  $XDATA/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS       \
+              $WBASE/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS
+          Ecp  -o $XDATA/rstrhbias/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS   \
+                  ec:$FDBASE/$yyyymm/T_SONDE_COUNTRY_MONTHLY_BIAS_STATS
+
+          cp  $XDATA/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS      \
+              $WBASE/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS
+          Ecp  -o $XDATA/rstrhbias/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS  \
+                  ec:$FDBASE/$yyyymm/RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS
+
+          month_count=$(( month_count + 1 ))
+
+          if [[ $month_2_fetch_from -eq 01 ]] ; then
+            year_2_fetch_from=$(( year_2_fetch_from - 1 ))
+            month_2_fetch_from=12
+          else
+            month_2_fetch_from=$(( month_2_fetch_from - 1 ))
+          fi
+          yyyymm=${year_2_fetch_from}${month_2_fetch_from}
+
+        done
+      fi
+      cd $thisdir
+
+    fi
+  fi
+
+  [[ -f $DATA/an/rs_bias_T_table1 ]]  ||  exit 1
+  [[ -f $DATA/an/rs_bias_T_table2 ]]  ||  exit 1
+  [[ -f $DATA/an/rs_bias_T_table3 ]]  ||  exit 1
+fi
+
+exit

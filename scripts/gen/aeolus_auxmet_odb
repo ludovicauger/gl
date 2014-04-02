@@ -1,0 +1,235 @@
+:
+#aeolus_auxmet_odb       version:  20120113
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_auxmet_odb     
+#     ------------------------
+#                         
+#     Purpose     : Create ESA format AUX_MET_12.EE file from ECMA output
+#                               
+#     Usage       : aeolus_auxmet_odb
+#     -----
+#                                            
+#============================================================================
+set +v 
+
+top_dir=`pwd`
+
+rc=0
+
+send2ESA=%SEND2ESA:FALSE%
+ECPDS=%ECPDS:"echo ecpds"%
+
+# Clean start in $DATA/aeolus_process
+rm -rf tw*.out*
+rm  -f infile.dat
+rm  -f namelist.in
+rm  -f AE_????_AUX_MET_12_*.HDR
+rm  -f AE_????_AUX_MET_12_*.DBL
+rm  -f AE_????_AUX_MET_12_*.TGZ
+rm  -f AE_????_ALD_U_N_1B_*.*
+rm  -f AE_????_MPL_ORBPRE_* 
+rm  -f AUX_MET_12_??????????.LIST
+rm -rf ECMA.* 
+rm -rf ECMA
+rm  -f aeolus_auxmet_result.odb*
+
+#for COPE copy ECMA directly from WDIR
+if [[ -d $WDIR/ECMA ]] ; then
+  cp -r $WDIR/ECMA .
+else 
+  echo "$WDIR/ECMA not present"
+  echo "--------------------------------------------"
+  echo "No ECMA present for extraction, exiting"
+  echo "--------------------------------------------"
+  exit 0
+fi
+
+ls -al
+
+
+#-----------------------------------------------------------------
+#  Extract an ODB-2 file from the ECMA with only variables of interest
+#  The ECMA should be produced in Aeolus_AMD_ifstraj
+#-----------------------------------------------------------------
+
+cd ECMA
+#generate dca
+dcagen -l ECMA -i $top_dir/ECMA 
+
+#create the .sql file
+cat  >>auxmet.sql  << EOF
+SELECT seqno@hdr, lat@hdr, lon@hdr, lev@aeolus_auxmet, ptop@aeolus_auxmet, pnom@aeolus_auxmet, ztop@aeolus_auxmet, znom@aeolus_auxmet,
+u@aeolus_auxmet, v@aeolus_auxmet, t@aeolus_auxmet, rh@aeolus_auxmet, q@aeolus_auxmet, cc@aeolus_auxmet, clwc@aeolus_auxmet, ciwc@aeolus_auxmet, timeslot@timeslot_index,
+date@hdr, time@hdr, andate@desc, antime@desc, error_t@aeolus_auxmet, error_rh@aeolus_auxmet, error_p@aeolus_auxmet, aeolus_hdrflag@aeolus_hdr
+FROM hdr, sat, aeolus_hdr, aeolus_auxmet, timeslot_index, desc
+ORDERBY timeslot, seqno, ptop
+EOF
+
+#ODB-2 file creation
+infile_name=aeolus_auxmet_result.odb
+odbsql -v auxmet.sql -f newodb -o ${infile_name}
+
+
+num_model_layers=$LEVELS
+num_data_rows=`odb_count ${infile_name}`
+num_ecmwf_profiles=$(( ${num_data_rows}  / ( ${num_model_layers} + 1 ) ))
+echo "No. of ECMWF profiles = $num_ecmwf_profiles"
+
+cd ..
+
+# Set reference datetime for AMD file
+if [[ $EXPVER = "0001" ]] ; then
+  AMD_reference_datetime=${BASETIME}
+else
+
+  #GSOV_yyyy=2016
+  GSOV_yyyy=$(   substring  ${BASETIME}  1  4 ) #temporary testing for COPE and L2BP v2.00
+  FakeYearOnly=true # false
+  if [[ ${FakeYearOnly} = true ]] ; then
+    GSOV_mm=$(   substring  ${BASETIME}  5  6 )
+    GSOV_dd=$(   substring  ${BASETIME}  7  8 )
+    GSOV_hh=$(   substring  ${BASETIME}  9 10 )
+  fi
+  AMD_reference_datetime=${GSOV_yyyy}${GSOV_mm}${GSOV_dd}${GSOV_hh}
+
+fi
+
+# Set start and stop datetimes for AMD filename
+AMDyyyymmddhh_start=$( newdate ${AMD_reference_datetime} -${WINDOW_OFFSET_4D} )
+AMDmmssuuuuuu_start="00:00.000000"
+AMDyyyymmddhh_stop=$( newdate  ${AMDyyyymmddhh_start}     ${WINDOW_LENGTH_4D} )
+AMDyyyymmddhh_stop=$( newdate  ${AMDyyyymmddhh_stop}     -1                   )
+AMDmmssuuuuuu_stop="59:59.999999"
+
+# Format start and stop datetime arguments for TestWriteAMDdata
+for AMDdatetime_boundary in ${AMDyyyymmddhh_start} ${AMDyyyymmddhh_stop} ; do
+
+   force_yyyy=$( substring  ${AMDdatetime_boundary}  1  4 )
+   force_mm=$(   substring  ${AMDdatetime_boundary}  5  6 )
+   force_dd=$(   substring  ${AMDdatetime_boundary}  7  8 )
+   force_hh=$(   substring  ${AMDdatetime_boundary}  9 10 )
+   force_AnDate="${force_yyyy}-${force_mm}-${force_dd}"
+   force_yyyymmddhh="${force_yyyy}-${force_mm}-${force_dd}T${force_hh}"
+
+   if [[ ${AMDdatetime_boundary} = ${AMDyyyymmddhh_start} ]] ; then
+     force_date_time_start="${force_yyyymmddhh}:${AMDmmssuuuuuu_start}"
+   else
+     force_date_time_stop="${force_yyyymmddhh}:${AMDmmssuuuuuu_stop}"
+   fi
+
+done
+
+tw_out_name=tw_${EXPVER}.out_UnequalAMD
+
+if [[ $EXPVER = "0001" ]] ; then
+  FakeAnDateOption=
+else
+  # -FakeAnDate option needed for GSOV test CT_4_01
+  FakeAnDateOption="-FakeAnDate ${force_AnDate}"
+fi
+
+# Create an InputDSDfilename_list
+rm -f InputDSDfilename_list
+
+current_dir=`pwd`
+
+#locations of retrieved files
+# $BASETIME=yyyymmddhh
+source_dir_l1bEE=$DATA/aeolus_process/L1B_files/${BASETIME}
+source_dir_ORBPRE=$WDIR
+
+cd $source_dir_l1bEE
+ls -1 AE_????_ALD_U_N_1B_*.TGZ | sed -e "s/\.TGZ//g" > ${current_dir}/InputDSDfilename_list
+cd $source_dir_ORBPRE
+ls -1t AE_????_MPL_ORBPRE_*.EEF | sed -e "s/\.EEF//g" >>${current_dir}/InputDSDfilename_list
+
+cd $current_dir
+Input_DSD_Option=""
+for InputDSDfilename_item in `cat InputDSDfilename_list` ; do
+  Input_DSD_Option="${Input_DSD_Option} -InputDSDfilename ${InputDSDfilename_item}"
+done
+
+AMD_WriteOptions="-NumModelLayers ${num_model_layers} -NumEcmwfProfiles ${num_ecmwf_profiles} ${FakeAnDateOption} -ForceRef_NWP_Suite_txt ${EXPVER} -ForceDateTimeStart ${force_date_time_start} -ForceDateTimeStop ${force_date_time_stop} -ForceSystemString L2PF"
+AMD_WriteOptions="${AMD_WriteOptions} ${Input_DSD_Option}"
+
+#move the odb 2 file over
+mv -f ECMA/${infile_name} .
+
+if [[ -f ${infile_name} ]] ; then
+  #write AUX_MET data to EE format from the ODB-2 file created containing AUX_MET
+  $BINS/aeolus_bins/AMD_file_handling/ODB_to_AMDdata ${AMD_WriteOptions} > ${tw_out_name}
+
+else
+  echo "--------------------------------------------"
+  echo "No ${infile_name} present conversion to EE, exiting"
+  echo "--------------------------------------------"
+  exit 0
+fi
+
+
+aux_met_rootname=`ls -1t AE*AUX_MET_12*.DBL | head -1 | sed -e "s/\.DBL//g"`
+tar cvf ${aux_met_rootname}.tar ${aux_met_rootname}.HDR ${aux_met_rootname}.DBL
+gzip ${aux_met_rootname}.tar
+mv ${aux_met_rootname}.tar.gz ${aux_met_rootname}.TGZ
+
+ls -latr
+
+rm -f ${infile_name}.gz
+gzip  ${infile_name}
+rm -f ${tw_out_name}.gz
+gzip  ${tw_out_name}
+
+if [[ ${send2ESA} = "TRUE" ]] ; then
+  product_list_file=AUX_MET_12_${BASETIME}.LIST
+  set +e
+  ls -1 ${aux_met_rootname}.TGZ > ${product_list_file}
+  set -e
+  num_dissemination_files=`wc -l ${product_list_file} | awk '{print $1}'`
+  if [[ ${num_dissemination_files} -gt 0 ]] ; then
+    for dissemination_file in `cat ${product_list_file}` ; do
+      ${ECPDS} -destination ESP -force -source ${dissemination_file}
+    done
+    # TODO: ${ECPDS} -destination ESP -force -source ${product_list_file}
+  fi
+fi
+
+#Archive AUX_MET file on ECFS
+ecfs_dir=ec:/RDXTMP/prepIFS/$EXPVER/$BASETIME/aux_met_12
+emkdir ${ecfs_dir} || true
+ecp -o ${aux_met_rootname}.TGZ ${ecfs_dir}/.
+ecp -o ${infile_name}.gz  ${ecfs_dir}/.
+ecp -o ${tw_out_name}.gz  ${ecfs_dir}/.
+echmod 755 ${ecfs_dir}/*
+
+#copy the AUX_MET file to ...  for use by L2BP
+cp ${aux_met_rootname}.TGZ $DATA/aeolus_process/L2BP_input_files/$BASETIME
+
+#----------------------------
+# tidy up for Aeolus in COPE
+#----------------------------
+#don't want the ECMA created by Aeolus_AMD_ifstraj, nor the predicted orbit ECMAs
+rm -rf $WDIR/ECMA $WDIR/CCMA* $WDIR/ECMA.aeolus_auxmet*
+rm -rf $WDIR/mergeodb_done_ECMA $WDIR/create_ccma_done $WDIR/ifstraj_updated_ccma
+
+#other local tidying
+rm -f  InputDSDfilename_list
+rm -rf tw*.out*
+rm  -f AE_????_ALD_U_N_1B_*.*
+rm  -f AE_????_MPL_ORBPRE_*
+rm -rf ECMA
+#rm  -f aeolus_auxmet_result.odb
+ 
+#ensure that the 4dvar/ifstraj runs on a pristine version of the ECMA.aeolus
+rm -rf $WDIR/ECMA.aeolus
+
+#actually, stop using ECMA.aeolus in 4D-Var
+if [[ -d $WDIR/ECMA.aeolus_orig ]] ; then
+  rm -rf $WDIR/ECMA.aeolus_orig
+fi
+
+echo "Not fully implemented"
+
+exit $rc

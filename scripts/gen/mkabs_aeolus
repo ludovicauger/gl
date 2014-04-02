@@ -1,11 +1,14 @@
 :
-#mkabs_aeolus       version:   20100526
+#mkabs_aeolus       version:   20111019
 #=======================================================================
 #
 #    Script mkabs_aeolus, based on mkabs_obstat
 #    ------------------------------------------
 #
 #                2002/06/01 Nils Wedi
+#                2011/10/19 Edits by M. Rennie to avoid conflict with 
+#                           other make/bins tasks
+#                2012/01/06 Edits for Aeolus COPE tasks
 #=============================================
 set -eux
 
@@ -24,11 +27,17 @@ if [[ $ARCH = ibm_power* ]] ; then
   loader_nographics_serial="xlf90_r"
   lextra="-lessl"
   loader_C="xlC_r"
+  loader_CC="mpCC_r"
   Q2CLIENTROOT=${TROOT}/${EXPVER}/client_rdx_${EXPVER}_build
 elif [[ $ARCH = linux ]] ; then
-  LDRFLG="-tp k8-32"
+  if [[ $LINUX64 = 64 ]]; then
+    LDRFLG="-tp nehalem-64"
+    THEREST=" -lemos -lodbdummy"
+  else
+    LDRFLG="-tp k8-32"
+    THEREST=" -lemos32 -lodbdummy"
+  fi
   MAGLIB=${MAGLIB:=""}
-  THEREST="-lemos32 -lodbdummy"
   lifsaux="-lifsaux"
   loader="pgf90"
   loader_nographics="pgf90"
@@ -62,7 +71,11 @@ NOODBLIBS="-lodb -lifsaux $lextra -lblas -lmpi_serial"
 ar xv $LIBS/libobstat.a obstat.o
 ar xv $LIBS//libodbdummy.a Dummies.o
 
-ar xv $LIBS/libaeolus.a L2B_processor.o WriteSomeNumbers.o
+ar xv $LIBS/libaeolus.a L2B_processor.o WriteSomeNumbers.o compute_groundtrack.o
+
+# create directory to keep executables
+aeolus_bin_root=aeolus_bins # sub-dirctory of $BINS
+mkdir -p $BINS/${aeolus_bin_root}
 
 # (1) : L2B_processor : with message passing & no graphics??
 
@@ -83,15 +96,52 @@ if [[ $ARCH = ibm_power* ]] ; then
   map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
 fi
 
-$ld $LDRFLG ${name}.o Dummies.o -o $BINS/${name} $map \
+$ld $LDRFLG ${name}.o Dummies.o -o $BINS/${aeolus_bin_root}/${name} $map \
     -L$LIBS -laeolus -lmpi_serial ${lifsaux} || exit 1
 
 # (2b) : WriteSomeNumbers : without message passing & no graphics
 
 name=WriteSomeNumbers
 
-${loader_C} ${name}.o -o $BINS/${name} \
+${loader_C} ${name}.o -o $BINS/${aeolus_bin_root}/${name} \
     -L$LIBS || exit 1
+
+# ground track tool
+
+name=compute_groundtrack
+
+${loader_C} ${name}.o -o $BINS/${aeolus_bin_root}/${name} -lm || exit 1
+
+#executables that need ODB-2 interface
+if [[ $ARCH = ibm_power* ]] ; then
+
+  #L2B EE to ODB-2 generator
+  name=WindResultExtraction_to_ODB
+  ar xv $LIBS/libaeolus.a ${name}.o
+  ${loader_CC} ${name}.o -o $BINS/${aeolus_bin_root}/${name} \
+        -L$LIBS -laeolus ${ODB_FORTRAN_LIB} -l${ld} || exit 1
+
+
+  #L1B EE + pred. orbit to ODB-2 generator
+  name=L1B_pred_orb_to_ODB
+  ar xv $LIBS/libaeolus.a ${name}.o
+  ${loader_CC} ${name}.o -o $BINS/${aeolus_bin_root}/${name} \
+        -L$LIBS -laeolus ${ODB_FORTRAN_LIB} -l${ld} || exit 1
+
+  #ODB-2 read for AUX_MET EE file generation
+  name=ODB_to_AMDdata
+  ar xv $LIBS/libaeolus.a ${name}.o
+  ${loader_CC} ${name}.o -o $BINS/${aeolus_bin_root}/${name} \
+        -L$LIBS -laeolus ${ODB_FORTRAN_LIB} -l${ld} || exit 1
+
+  #ODB-2 read for L2C file generation
+  name=L2C_Processor
+  ar xv $LIBS/libaeolus.a ${name}.o
+  ${loader_CC} ${name}.o -o $BINS/${aeolus_bin_root}/${name} \
+        -L$LIBS -laeolus ${ODB_FORTRAN_LIB} -l${ld} || exit 1
+
+
+fi
 
 #-- the rest
 
@@ -99,8 +149,13 @@ if [[ $ARCH != linux ]] ; then
   ld=$(echo $LD | cut -c3-)
 fi
 
-aeolus_bin_root=./aeolus_bins # sub-dirctory of $BINS
-mkdir -p $BINS/${aeolus_bin_root}
+# Have removed the following from the exec_list, MPR 16/5/2012
+#BUFR_file_handling/L1B_bufr2ee                        \
+#BUFR_file_handling/L1B_ee2bufr                        \
+#BUFR_file_handling/TestBufrWrapper                    \
+#BUFR_file_handling/TestL1B_ee2bufr                    \
+#L2C_construction/L2C_Processor                        \
+#DataStructures/Test_L2B_PCD_ADS                       \
 
 exec_list="\
 AMD_file_handling/ConvertKnmiAscToAMD                 \
@@ -109,49 +164,42 @@ AMD_file_handling/TestWriteAMDdata                    \
 Application_Client_Example/application_client_example \
 AuxClim_file_handling/TestReadAuxClimData             \
 AuxClim_file_handling/TestWriteAuxClimData            \
-BUFR_file_handling/L1B_bufr2ee                        \
-BUFR_file_handling/L1B_ee2bufr                        \
-BUFR_file_handling/TestBufrWrapper                    \
-BUFR_file_handling/TestL1B_ee2bufr                    \
 Classification/TestClassification                     \
-DataStructures/Test_AMD_DataStructure                 \
-DataStructures/Test_AMD_Geoloc_ADS                    \
-DataStructures/Test_AMD_Met_MDS                       \
-DataStructures/Test_AuxClim_DataStructure             \
-DataStructures/Test_AuxClim_SPH                       \
-DataStructures/Test_DataSetDescriptor                 \
-DataStructures/Test_EE_CFI_Datatypes                  \
-DataStructures/Test_FixedHeader                       \
-DataStructures/Test_JobOrder_DataStructure            \
-DataStructures/Test_L1B_Cal_ADS                       \
-DataStructures/Test_L1B_DataStructure                 \
-DataStructures/Test_L1B_GWD_ADS                       \
-DataStructures/Test_L1B_Geoloc_ADS                    \
-DataStructures/Test_L1B_Meas_ADS                      \
-DataStructures/Test_L1B_PCD_ADS                       \
-DataStructures/Test_L1B_SPH                           \
-DataStructures/Test_L1B_US_MDS                        \
-DataStructures/Test_L1B_WV_MDS                        \
-DataStructures/Test_L2BC_DS_Settings                  \
-DataStructures/Test_L2BC_DataStructure                \
-DataStructures/Test_L2BC_SPH                          \
-DataStructures/Test_L2B_AMD_SPH                       \
-DataStructures/Test_L2B_AuxPar_DataStructure          \
-DataStructures/Test_L2B_AuxPar_SPH                    \
-DataStructures/Test_L2B_Geoloc_ADS                    \
-DataStructures/Test_L2B_Mie_MDS                       \
-DataStructures/Test_L2B_PCD_ADS                       \
-DataStructures/Test_L2B_Parameters                    \
-DataStructures/Test_L2B_Proc_Settings                 \
-DataStructures/Test_L2B_Rayleigh_MDS                  \
-DataStructures/Test_L2C_AssimPCD_ADS                  \
-DataStructures/Test_L2C_MieVec_MDS                    \
-DataStructures/Test_L2C_RayleighVec_MDS               \
-DataStructures/Test_MainProductHeader                 \
-DataStructures/Test_Meas_Map                          \
-DataStructures/Test_RBC_DataStructure                 \
-DataStructures/Test_RBC_SPH                           \
-DataStructures/Test_Working_Datastructure             \
+DataStructures/Test_AMD_DataStructure
+DataStructures/Test_AMD_Met_MDS
+DataStructures/Test_AuxCal_DataStructure
+DataStructures/Test_AuxCal_SPH
+DataStructures/Test_AuxClim_DataStructure
+DataStructures/Test_AuxClim_SPH
+DataStructures/Test_FixedHeader
+DataStructures/Test_L1B_Cal_ADS
+DataStructures/Test_L1B_DataStructure
+DataStructures/Test_L1B_GWD_ADS
+DataStructures/Test_L1B_Meas_ADS
+DataStructures/Test_L1B_PCD_ADS
+DataStructures/Test_L1B_SPH
+DataStructures/Test_L1B_US_MDS
+DataStructures/Test_L1B_WV_MDS
+DataStructures/Test_L2BC_DS_Settings
+DataStructures/Test_L2BC_DataStructure
+DataStructures/Test_L2BC_SPH
+DataStructures/Test_L2B_AMD_PCD_ADS
+DataStructures/Test_L2B_AMD_SPH
+DataStructures/Test_L2B_AuxPar_DataStructure
+DataStructures/Test_L2B_AuxPar_SPH
+DataStructures/Test_L2B_Meas_Map_ADS
+DataStructures/Test_L2B_Meas_PCD_ADS
+DataStructures/Test_L2B_Mie_MDS
+DataStructures/Test_L2B_Mie_Wind_PCD_ADS
+DataStructures/Test_L2B_Parameters
+DataStructures/Test_L2B_Rayleigh_MDS
+DataStructures/Test_L2B_Rayleigh_Wind_PCD_ADS
+DataStructures/Test_L2C_MieVec_MDS
+DataStructures/Test_L2C_Mie_AssimPCD_ADS
+DataStructures/Test_L2C_RayleighVec_MDS
+DataStructures/Test_L2C_Rayleigh_AssimPCD_ADS
+DataStructures/Test_RBC_DataStructure
+DataStructures/Test_RBC_SPH
 DirectBinaryIO/TestBuffering                          \
 DirectBinaryIO/TestDirectBinaryIO                     \
 DirectBinaryIO/TestMpiBuffering                       \
@@ -164,10 +212,10 @@ L1B_file_handling/TestReadL1Bdata                     \
 L2BC_file_handling/TestReadL2BCdata                   \
 L2BC_file_handling/TestWriteL2BCdata                  \
 L2B_AuxPar_file_handling/Test_Read_L2B_AuxPar_file    \
+L2B_WindResultExtraction/TestWindResultExtraction     \
 LiteTestData/TestLiteDataModule                       \
 Match_AMD/Test_Match_AMD_Module                       \
 Meas_Selection_Weighting/TestSelAndWeighMeasurements  \
-Meas_Selection_Weighting/TestWarmupPulses             \
 MieCoreProcessing/GenerateTestAccdCounts              \
 MieCoreProcessing/MieCoreScan                         \
 MieCoreProcessing/TestMieResponse                     \
@@ -187,7 +235,6 @@ auxiliary/TestDummyAuxiliaryModule                    \
 external/odb2ascii_aeolus_auxmet                      \
 external/aeolus_auxmet_flag_gaps                      \
 external/aeolus_auxmet_update_hdrflag                 \
-main/Dummy_L2C_processor                              \
 simple_xml/TestSimpleXML                              \
 support/GetByteSizeDefaultInteger                     \
 support/TestAeolusConstants                           \
@@ -215,7 +262,6 @@ support/test_c_support                                \
 #simple_write_test              \
 #test_ee_xml                    \
 
-mkdir -p ${aeolus_bin_root}
 
 for exec_dir_file in ${exec_list} ; do
 
@@ -229,11 +275,9 @@ for exec_dir_file in ${exec_list} ; do
   mkdir -p $BINS/${aeolus_bin_dir}
 
   ar xv $LIBS/libaeolus.a ${name}.o
-  $ld $LDRFLG ${name}.o $odbglue -o $BINS/$name $map \
+  $ld $LDRFLG ${name}.o $odbglue -o $BINS/${aeolus_bin_dir}/${name} $map \
       -L$LIBS -laeolus ${lifsaux} ${ODBLIBS} $THEREST || exit 1
   # ODBLIBS needed for external/odb2ee_aeolus_auxmet
-
-  mv -f $BINS/$name ${BINS}/${aeolus_bin_dir}/.
 
 done
 
@@ -249,10 +293,28 @@ done
 # Rename/add some executables needed by standalone test suite
 
 aeolus_bin_dir=${aeolus_bin_root}/main
-mv -f ${BINS}/L2B_processor ${BINS}/${aeolus_bin_dir}/.
+mkdir -p $BINS/${aeolus_bin_dir}       # Not done in loop over exec_dir_file
+mv -f ${BINS}/${aeolus_bin_root}/L2B_processor ${BINS}/${aeolus_bin_dir}/.
 
 aeolus_bin_dir=${aeolus_bin_root}/DirectBinaryIO
-mv -f $BINS/WriteSomeNumbers ${BINS}/${aeolus_bin_dir}/.
+mv -f $BINS/${aeolus_bin_root}/WriteSomeNumbers ${BINS}/${aeolus_bin_dir}/.
+
+if [[ $ARCH = ibm_power* ]] ; then
+  aeolus_bin_dir=${aeolus_bin_root}/L2B_WindResultExtraction
+  mv -f $BINS/${aeolus_bin_root}/WindResultExtraction_to_ODB ${BINS}/${aeolus_bin_dir}/.
+  
+  aeolus_bin_dir=${aeolus_bin_root}/L1B_geolocation_extraction
+  mkdir -p $BINS/${aeolus_bin_dir}       # Not done in loop over exec_dir_file
+  mv -f $BINS/${aeolus_bin_root}/L1B_pred_orb_to_ODB ${BINS}/${aeolus_bin_dir}/.
+
+  aeolus_bin_dir=${aeolus_bin_root}/AMD_file_handling
+  mv -f $BINS/${aeolus_bin_root}/ODB_to_AMDdata ${BINS}/${aeolus_bin_dir}/.
+
+  aeolus_bin_dir=${aeolus_bin_root}/L2C_construction
+  mkdir -p $BINS/${aeolus_bin_dir}       # Not done in loop over exec_dir_file
+  mv -f $BINS/${aeolus_bin_root}/L2C_Processor ${BINS}/${aeolus_bin_dir}/.
+
+fi
 
 aeolus_bin_dir=${aeolus_bin_root}/RayleighBrillouinProcessing
 mv -f ${BINS}/${aeolus_bin_dir}/TestRayl_Br_Proc ${BINS}/${aeolus_bin_dir}/TestRayl_Br_Proc.x
@@ -268,5 +330,28 @@ chmod a+rx ${BINS}/${aeolus_bin_dir}/L2B_ReportGenerator.py
 
 cd ${BINS}/${aeolus_bin_dir}
 ln -fs L2B_ReportGenerator.py ./L2C_ReportGenerator.py
+
+aeolus_bin_dir=${aeolus_bin_root}/main
+cd ${BINS}/${aeolus_bin_dir}
+
+# No longer need a dummy L2C processor MPR 17/5/2012
+#ln -fs "${BINS}/${aeolus_bin_root}/L2C_construction/L2C_Processor" \
+#       "${BINS}/${aeolus_bin_root}/L2C_construction/Dummy_L2C_processor"
+
+
+# create subdirectory for groundtrack tool and move executables there
+
+aeolus_bin_dir=${aeolus_bin_root}/groundtrack
+mkdir -p $BINS/${aeolus_bin_dir}
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/convert_orbpre.py  ${BINS}/${aeolus_bin_dir}/.
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/stripparm1.sh      ${BINS}/${aeolus_bin_dir}/.
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/stripparm2.sh      ${BINS}/${aeolus_bin_dir}/.
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/stripparm3.sh      ${BINS}/${aeolus_bin_dir}/.
+mv -f ${BINS}/${aeolus_bin_root}/compute_groundtrack        ${BINS}/${aeolus_bin_dir}/.
+# We are copying groundtrack data files into the binaries directory (ugly!)
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/swath_data_35deg.txt ${BINS}/${aeolus_bin_dir}/.
+cp -f ${Q2CLIENTROOT}/aeolus/groundtrack/swath_data_nadir.txt ${BINS}/${aeolus_bin_dir}/.
+chmod a+rx ${BINS}/${aeolus_bin_dir}/*
+
 
 exit

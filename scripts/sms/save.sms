@@ -50,15 +50,15 @@ if [ $FSFAMILY != "/mc" ] ; then
 else 
   hem='s'
   if [ $EPSHEM -ge 2 ] && [ -f rotmx$hem ] ; then
-    PUT rotmx$hem
+    ecp -o rotmx$hem ec:$FSDIR/rotmx$hem || exit 1
   fi
   if [ $EPSHEM -eq 1 ] || [ $EPSHEM -eq 3 ] ; then
     if [ -f rotmx ] ; then
-      PUT rotmx
+      ecp -o rotmx ec:$FSDIR/rotmx || exit 1
     fi
   fi
   if [ -f rpert ] ; then
-    PUT rpert 
+    ecp -o rpert ec:$FSDIR/rpert || exit 1
   fi
   #
   #
@@ -69,7 +69,7 @@ else
     if [[ $OD_MODE = true ]] ; then
       ecp -o beta.tar ec:$FSBASE/$DHSTIME/beta.tar
     else
-      PUT beta.tar
+      ecp -o beta.tar ec:$FSDIR/beta.tar || exit 1
     fi
     rm -f beta.tar
   fi
@@ -85,18 +85,15 @@ else
       ecp -o aevn.tar  ec:$FSBASE/$DHSTIME/aevn.tar
       ecp -o alpha.tar ec:$FSBASE/$DHSTIME/alpha.tar
     else
-      PUT aevn.tar
-      PUT alpha.tar
+      ecp -o aevn.tar  ec:$FSDIR/aevn.tar  || exit 1
+      ecp -o alpha.tar ec:$FSDIR/alpha.tar || exit 1
     fi
-
     rm -f aevn.tar alpha.tar
   fi
-
-
 fi
 
 if [[ ${INIENDA:=false} = "true" ]] && [[ ${EPS_TUNING:=false} = "false" ]] ; then
-  PUT file_eda_list_ok
+  ecp -o file_eda_list_ok ec:$FSDIR/file_eda_list_ok || exit 1
 fi 
 
 #=======================================================================

@@ -1,5 +1,5 @@
 :
-#wave_getsar version:  20091008
+#wave_getsar version:  20110506
 set -eux
 ########################################################################
 #                                                                      #
@@ -153,13 +153,15 @@ else
 fi
 
 rm  -f wave_data_blacklist
-if [[ -f $XDATA/${IFS_CYCLE}/wave/blackwave ]] ; then
-  ln  -s $XDATA/${IFS_CYCLE}/wave/blackwave  wave_data_blacklist
+BLACKWAVE=$XDATA/${IFS_CYCLE}/wave/blackwave
+if [[ -f $BLACKWAVE ]] ; then
+  ln  -s $BLACKWAVE  wave_data_blacklist
 else
   echo "ERROR: wave blacklist file was not found:"
-  echo "         $XDATA/${IFS_CYCLE}/wave/blackwave"
+  echo "         $BLACKWAVE"
   exit 1
 fi
+
 [[ -f wave_data_blacklist ]]  ||  exit 1
 
 ${uwapre} -f ${UWA}${anadate} || {
@@ -175,6 +177,7 @@ EOF
 
 }
 
+[[ -d $WDIR/wave ]] || mkdir $WDIR/wave
 mv ${SAR}${anadate} $WDIR/wave/${SAR}$anadate
 
 wamanlen=${WAMANLEN:=-1}

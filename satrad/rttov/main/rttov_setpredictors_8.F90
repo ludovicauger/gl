@@ -5,6 +5,7 @@ SUBROUTINE rttov_setpredictors_8( &
             & geom,       &
             & coef,       &
             & aux,        &
+            & pred_info,  &
             & predictors, &
             & raytracing)
 ! Description
@@ -47,6 +48,10 @@ SUBROUTINE rttov_setpredictors_8( &
 !                    with the RTTOV-8 scheme in RTTOV-9 (P. Rayer)
 !  1.9   02/12/2009  Pathsat, Pathsun and related quantities are now layer arrays
 !                    (Marco Matricardi).
+!  1.10  10/11/2010  Remove rttov9_compat flag from code (J Hocking)
+!  1.11  25/10/2011  Fix bug so that omitted trace gas profiles are treated 
+!                    correctly (J Hocking)
+!  1.12  10/01/2013  dd PMC shifts (P Rayer) 
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -67,13 +72,12 @@ SUBROUTINE rttov_setpredictors_8( &
        & geometry_Type,   &
        & profile_aux,     &
        & predictors_Type, &
+       & rttov_path_pred, &
        & raytracing_type
 !INTF_OFF
   USE rttov_const, ONLY : gravity, sensor_id_mw
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
-  USE parkind1, ONLY : JPRB
-  USE parkind1, ONLY : JPRB
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
@@ -81,7 +85,8 @@ SUBROUTINE rttov_setpredictors_8( &
   TYPE(profile_Type   ), INTENT(IN)    :: prof(:)         ! profile
   TYPE(rttov_coef     ), INTENT(IN)    :: coef            ! coefficients
   TYPE(geometry_Type  ), INTENT(IN)    :: geom(size(prof))! geometry
-  TYPE(predictors_Type), INTENT(INOUT) :: predictors      ! predictors
+  TYPE(predictors_Type), INTENT(INOUT) :: pred_info       ! predictors structure
+  TYPE(rttov_path_pred), INTENT(INOUT) :: predictors      ! predictors
   TYPE(profile_aux    ), INTENT(IN)    :: aux             ! auxillary profiles info.
   TYPE(raytracing_Type), INTENT(INOUT) :: raytracing      !
 !INTF_END
@@ -117,6 +122,22 @@ SUBROUTINE rttov_setpredictors_8( &
   REAL   (KIND=Jprb) :: sec_wrwr(prof(1)%nlayers)
   REAL   (KIND=Jprb) :: tr_sq   (prof(1)%nlayers)
   INTEGER(KIND=jpim) :: nprofiles                     ! Number of profiles
+! pressure-moodulated cell (pmc) variables
+  REAL   (KIND=Jprb) :: Lcel_cm
+  REAL   (KIND=Jprb) :: Tcel
+  REAL   (KIND=Jprb) :: betaplus1
+  REAL   (KIND=Jprb) :: acm
+  REAL   (KIND=Jprb) :: Pcel_Lev
+  REAL   (KIND=Jprb) :: Pnom_LevM1
+  REAL   (KIND=Jprb) :: Pcel_LevM1
+  REAL   (KIND=Jprb) :: Pnom_Lev
+  REAL   (KIND=Jprb) :: Pnom(coef%fmv_chn)
+  REAL   (KIND=Jprb) :: Pcel(coef%fmv_chn)
+  REAL   (KIND=Jprb) :: Pupper
+  REAL   (KIND=Jprb) :: Plower
+  INTEGER(KIND=jpim) :: ichan
+  INTEGER(KIND=jpim) :: nlay
+
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -135,7 +156,7 @@ SUBROUTINE rttov_setpredictors_8( &
     ENDDO
 
 
-    IF (opts%use_q2m) THEN
+    IF (opts%rt_all%use_q2m) THEN
 ! include surface humidity
       iv3lev = aux%s(iprof)%nearestlev_surf - 1
       iv2lev = aux%s(iprof)%nearestlev_surf
@@ -149,7 +170,7 @@ SUBROUTINE rttov_setpredictors_8( &
 
 !
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
+    IF (opts%rt_ir%ozone_Data .AND. coef%nozone > 0) THEN
 
       DO layer = 1, prof(1)%nlayers
         level    = layer + 1
@@ -159,7 +180,7 @@ SUBROUTINE rttov_setpredictors_8( &
     ENDIF
 
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
+    IF (opts%rt_ir%co2_Data .AND. coef%nco2 > 0) THEN
 
       DO layer = 1, prof(1)%nlayers
         level      = layer + 1
@@ -171,17 +192,12 @@ SUBROUTINE rttov_setpredictors_8( &
 
 !------------------------------------------------------------------------------
 ! 2 calculate deviations from reference profile (layers)
-! if no input O3 profile, set to reference value (dto =0)
+! if no input O3 profile we still use the input temperature profile for dto
 !-----------------------------------------------------------------------------
 ! All assignments 1:prof(1) % nlayers
     dt(:)    = t(:) - coef%tstar(:)
     dtabs(:) = Abs(dt(:))
-
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      dto(:) = t(:) - coef%to3star(:)
-    ELSE
-      dto(:) = 0._JPRB
-    ENDIF
+    IF (coef%nozone > 0) dto(:) = t(:) - coef%to3star(:)
 
 !------------------------------------------------------------------------------
 ! 3 calculate (profile / reference profile) ratios; tr wr or co2r
@@ -191,20 +207,24 @@ SUBROUTINE rttov_setpredictors_8( &
     wr(:) = w(:) / coef%wstar(:)
 ! if no input O3 profile, set to reference value (or =1)
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-      or(:) = o(:) / coef%ostar(:)
-    ELSE
-      or(:) = 1._JPRB
+    IF (coef%nozone > 0) THEN
+      IF (opts%rt_ir%ozone_Data) THEN
+        or(:) = o(:) / coef%ostar(:)
+      ELSE
+        or(:) = 1._JPRB
+      ENDIF
     ENDIF
-
+    
 ! if no input CO2 profile, set to reference value (co2r=1)
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
-      co2r(:) = co2(:) / coef%co2star(:)
-    ELSE
-      co2r(:) = 1._JPRB
+    IF (coef%nco2 > 0) THEN
+      IF (opts%rt_ir%co2_Data) THEN
+        co2r(:) = co2(:) / coef%co2star(:)
+      ELSE
+        co2r(:) = 1._JPRB
+      ENDIF
     ENDIF
-
+    
 !------------------------------------------------------------------------------
 ! 4 calculate profile / reference profile sums: tw ww ow co2w twr
 !------------------------------------------------------------------------------
@@ -239,7 +259,7 @@ SUBROUTINE rttov_setpredictors_8( &
 
 ! if no input O3 profile, set to reference value (ow =1)
 
-    IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
+    IF (opts%rt_ir%ozone_Data .AND. coef%nozone > 0) THEN
       sum1 = 0._JPRB
       sum2 = 0._JPRB
 
@@ -255,9 +275,10 @@ SUBROUTINE rttov_setpredictors_8( &
       ow(:) = 1._JPRB
     ENDIF
 
-! if no input co2 profile, set to reference value (co2w=1 and twr=1)
+! if no input co2 profile, set to reference value (co2w=1) 
+! but twr calculation still uses the input temperature profile
 
-    IF (opts%co2_Data .AND. coef%nco2 > 0) THEN
+    IF (opts%rt_ir%co2_Data .AND. coef%nco2 > 0) THEN
       sum1 = 0._JPRB
       sum2 = 0._JPRB
 
@@ -269,10 +290,16 @@ SUBROUTINE rttov_setpredictors_8( &
         co2w(layer) = sum1 / sum2
       ENDDO
 
+    ELSE
+      co2w(:) = 1._JPRB
+    ENDIF
+    
+    ! twr only used in CO2 predictors
+    IF (coef%nco2 > 0) THEN
       sum1   = 0._JPRB
       sum2   = 0._JPRB
       twr(1) = 1._JPRB
-
+  
       DO layer = 2, prof(1)%nlayers
 ! cumulate overlying layers (t, tstar relate to same layer as dpp)
 ! do not need dpp(0) to start
@@ -280,10 +307,6 @@ SUBROUTINE rttov_setpredictors_8( &
         sum2       = sum2 + coef%dpp(layer - 1) * coef%tstar(layer - 1)
         twr(layer) = sum1 / sum2
       ENDDO
-
-    ELSE
-      co2w(:) = 1._JPRB
-      twr(:)  = 1._JPRB
     ENDIF
 
 !5) set predictors for RTTOV-8 options
@@ -311,12 +334,12 @@ SUBROUTINE rttov_setpredictors_8( &
 !predictors % watervapour(:,:,iprof) = 0._JPRB
       predictors%watervapour(1, layer, iprof)  = sec_wr(layer) * sec_wr(layer)
       predictors%watervapour(2, layer, iprof)  = raytracing%pathsat(layer, iprof) * ww(layer)
-      predictors%watervapour(3, layer, iprof)  = (raytracing%pathsat(layer, iprof) * ww(layer)) ** 2
+      predictors%watervapour(3, layer, iprof)  = (raytracing%pathsat(layer, iprof) * ww(layer)) ** 2_JPIM
       predictors%watervapour(4, layer, iprof)  = sec_wr(layer) * dt(layer)
       predictors%watervapour(5, layer, iprof)  = Sqrt(sec_wr(layer))
       predictors%watervapour(6, layer, iprof)  = sec_wr(layer) ** 0.25_JPRB
       predictors%watervapour(7, layer, iprof)  = sec_wr(layer)
-      predictors%watervapour(8, layer, iprof)  = sec_wr(layer) ** 3
+      predictors%watervapour(8, layer, iprof)  = sec_wr(layer) ** 3_JPIM
       predictors%watervapour(9, layer, iprof)  = sec_wr(layer) * dt(layer) * dtabs(layer)
       predictors%watervapour(10, layer, iprof) = Sqrt(sec_wr(layer)) * dt(layer)
       predictors%watervapour(11, layer, iprof) = sec_wrwr(layer) / wwr(layer)
@@ -360,7 +383,7 @@ SUBROUTINE rttov_setpredictors_8( &
 !5.5 cloud
 !---------
 
-    IF (opts%clw_Data .AND. coef%id_sensor == sensor_id_mw) THEN
+    IF (opts%rt_mw%clw_Data .AND. coef%id_sensor == sensor_id_mw) THEN
 
       DO layer = 1, prof(1)%nlayers
 ! NB in RTTOV-10, layer 1 is the layer above level 2
@@ -376,7 +399,7 @@ SUBROUTINE rttov_setpredictors_8( &
           & 0.5_JPRB * (predictors%clw(layer, iprof) + deltac(layer) * prof(iprof)%clw(level - 1) * geom(iprof)%seczen)
       ENDDO
 
-      predictors%ncloud = 1
+      pred_info%ncloud = 1
     ELSE
       predictors%clw = 0._jprb
     ENDIF
@@ -396,14 +419,67 @@ SUBROUTINE rttov_setpredictors_8( &
         predictors%co2(5, layer, iprof)  = tr(layer)
         predictors%co2(6, layer, iprof)  = raytracing%pathsat(layer, iprof)
         predictors%co2(7, layer, iprof)  = raytracing%pathsat(layer, iprof) * twr(layer)
-        predictors%co2(8, layer, iprof)  = (raytracing%pathsat(layer, iprof) * co2w(layer)) ** 2
+        predictors%co2(8, layer, iprof)  = (raytracing%pathsat(layer, iprof) * co2w(layer)) ** 2_JPIM
         predictors%co2(9, layer, iprof)  = twr(layer) * twr(layer) * twr(layer)
         predictors%co2(10, layer, iprof) = raytracing%pathsat(layer, iprof) * twr(layer) * Sqrt(tr(layer))
       ENDDO
 
     ENDIF
 
+!5.7  pressure-modulated cell (pmc) changes
+!-------------------------------------------
+    IF (COEF%PMC_SHIFT) THEN
+
+! FROM COEF FILE
+! cell length, temperature and air- to self -broadening conversion
+      Lcel_cm=coef%pmc_lengthcell
+      Tcel=coef%pmc_tempcell
+      betaplus1=coef%pmc_betaplus1
+
+! nominal cell pressure (coef file) and actual cell pressure (user input)
+      DO ichan=1,coef%fmv_chn
+        Pnom(ichan)=coef%pmc_pnominal(ichan)
+        Pcel(ichan)=coef%pmc_ppmc(ichan)
+      ENDDO
+
+! Number of layers (may be less than prof(1)%nlayers) and predictors used 
+      nlay=coef%pmc_nlay  
+      acm = raytracing%co2_cm(iprof)/(2._JPRB*betaplus1*Lcel_cm)
+
+      DO ichan=1, coef%fmv_chn
+        DO layer = 1, nlay
+          level=layer+1
+! PMC Predictor-1
+          Pcel_Lev=acm*raytracing%pathsat(layer,iprof)*prof(iprof)%p(level  )**2_JPIM + Pcel(ichan)**2_JPIM
+          Pnom_LevM1=acm*raytracing%pathsat(layer,iprof)*prof(iprof)%p(level-1)**2_JPIM + Pnom(ichan)**2_JPIM
+          Pcel_LevM1=acm*raytracing%pathsat(layer,iprof)*prof(iprof)%p(level-1)**2_JPIM + Pcel(ichan)**2_JPIM
+          Pnom_Lev=acm*raytracing%pathsat(layer,iprof)*prof(iprof)%p(level  )**2_JPIM + Pnom(ichan)**2_JPIM
+
+          predictors%pmc(1,layer,iprof,ichan)=log( (Pcel_Lev*Pnom_LevM1)/(Pcel_LevM1*Pnom_Lev) )
+
+! PMC Predictor-2 - use layer depth as lower bound for denominator
+          Pupper=prof(iprof)%p(level-1)
+          if(layer < prof(1)%nlayers) then
+            Plower=prof(iprof)%p(level+1)
+          else 
+            Plower=prof(iprof)%p(level)
+          endif
+          if( (Pcel(ichan) <= Pupper) .or. (Pcel(ichan) >= Plower) ) then
+! Denominator goes from bottom of present layer to Pcel
+                 predictors%pmc(2,layer,iprof,ichan) &
+            &      =(Pcel(ichan)-Pnom(ichan))/(Pcel(ichan)-prof(iprof)%p(level))
+          else
+! Denominator is the depth of the present layer
+                 predictors%pmc(2,layer,iprof,ichan) &
+            &      =(Pcel(ichan)-Pnom(ichan))/(prof(iprof)%p(level-1)-prof(iprof)%p(level))
+          endif
+
+        ENDDO
+      ENDDO
+    ENDIF
+!
   ENDDO
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_8', 1_jpim, ZHOOK_HANDLE)
+
 END SUBROUTINE rttov_setpredictors_8

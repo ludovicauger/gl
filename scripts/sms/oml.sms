@@ -1,0 +1,97 @@
+%manual
+  archive model levels
+%include <marsman.h>
+%end
+
+%include <qsub.h>
+# QSUB -lt %CPUTIME_ARCH%
+# QSUB -lM %MEM_ARCH%Mb
+# @ user_priority = %PRIORITY%
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    21/11/98
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+%include <tmpdir.h>
+%include <cycle_times>
+#========================================================================
+#  Define scripts
+#========================================================================
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=%ARCHTYPE%
+INIWINOFFSET=${INIWINOFFSET:=0}
+epsnens=${EPSNENS:=0}
+EPSCHUNKS=%EPSCHUNKS:$epsnens%
+EPSARCHGRP=%EPSARCHGRP:1%
+
+if [ _$type = _cf ]
+then
+  number='NUMBER=0,'
+  stream='enfo'
+  fclen=${EPSFCLENGTH_A}
+elif [ _$type = _pf ] ; then
+  begin=$((EPSARCHGRP*EPSCHUNKS-EPSCHUNKS+1))
+  end=$((EPSARCHGRP*EPSCHUNKS))
+  if [[ $end -gt $EPSNENS ]]; then
+    end=$EPSNENS
+  fi
+#  number="NUMBER=1/to/${EPSNENS}"
+  number="number=${begin}/TO/${end},"
+  stream=enfo
+  fclen=${EPSFCLENGTH_A}
+elif [ _$type = _fc ] ; then
+  stream='da'
+  number=''
+  fclen=${FCLENGTH}
+fi
+
+
+[ -d $FDBDIR/$TASK ] || (umask 022 ; mkdir -p -m 755 $FDBDIR/$TASK)
+cd $FDBDIR/$TASK
+if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+    anoffset_mars=$( datediff -h  $WINDOW_END $inidate$inihour )
+else
+    anoffset_mars=$INIWINOFFSET
+fi
+if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+    anoffset=$anoffset_mars
+    anoffsetstr="anoffset=$anoffset,"
+else
+    anoffsetstr=""
+fi
+marsgen << EOF > marsshell_oml
+verb,
+    CLASS      = rd,
+    TYPE       = ${type},
+    STREAM     = ${stream},
+    EXPVER     = ${EXPVER},
+    ${number}
+    $anoffsetstr
+    REPRES     = gg,
+    LEVTYPE    = ml,
+    LEVEL      = 1/to/35,
+    PARAM      = 109.128,
+    DATE       = ${inidate},
+    TIME       = ${inihour},
+    STEP       = 0,
+    fdb_retrieve@database= fdb,
+    archive@disp    = old,
+    pass    = "${USER}xxxx"
+verb,
+    PARAM      = 98.128/100.128/101.128/102.128,
+    STEP       = 0/to/${fclen}
+EOF
+
+    . marsshell_oml
+
+cd $FDB_ROOT
+/bin/rm -rf $FDBDIR/$TASK || true
+
+%include <endt.h>

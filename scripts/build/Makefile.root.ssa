@@ -7,8 +7,8 @@ VPATH         := $(CCPATHSSA)/module $(CCPATHODB)/module $(CCPATHSSA)/common $(C
 $(CCPATHSSA)/namelist $(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
 $(CCPATHIFS)/common $(CCPATHIFS)/parameter \
 $(CCPATHIFSAUX)/include \
-$(CCPATHODB)/interface
+$(CCPATHODB)/include $(CCPATHODB)/interface
 
 PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/ssa $(FMODROOT)/$(CYCLE)/odb 
+$(FMODROOT)/$(CYCLE)/ssa $(FMODROOT)/$(CYCLE)/odb $(GRIB_API_INCLUDE_DIR)
 

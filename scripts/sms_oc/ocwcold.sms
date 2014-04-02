@@ -43,6 +43,10 @@ cat  >run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/wave_cldsta <<\_eof_wave_cldsta
 %include <wave_cldsta>
 _eof_wave_cldsta

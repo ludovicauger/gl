@@ -28,23 +28,14 @@ SMSSUBDIR archive ansave
 %include <setup.h>
 %include <ocean.h>
 %include <mars.h>
-%include <archive_oce.h>
 %include <tmpdir.h>
-
-#========================================================================
-#  Define scripts
-#========================================================================
-cat >$TMPDIR/ocean_marsrecode.pl <<\_eof_ocean_marsrecode
-%include <ocean_marsrecode.pl>
-_eof_ocean_marsrecode
-chmod 755 $TMPDIR/ocean_marsrecode.pl
 
 #========================================================================
 #  Atmosphere  data
 #========================================================================
 
 originflag=""
-if [[ $OC_STREAM = @(MNFC|MNFH|MMSF|mnfc|mnfh|mmsf) ]] ;then
+if [[ $STREAM = @(MNFC|MNFH|MMSF|mnfc|mnfh|mmsf) ]] ;then
   originflag="origin  = ecmf,"
 fi
 fcpertlist=$OCFCPERT
@@ -79,7 +70,7 @@ shparam=`echo $shparam | sed -e 's/^\///g'`
 if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
 cat > mars_input_ml_1 << EOF
 retrieve,
-  stream  = $OC_STREAM,
+  stream  = $STREAM,
   $originflag
   $originflag
   system  = $OCSYSTEM,
@@ -99,14 +90,14 @@ retrieve,
 EOF
 mars mars_input_ml_1
 grib_set  -s method=$OCMETHOD  atmos_ml.1  outatmos_ml.1
-makedb outatmos_ml.1
+grib2fdb -f outatmos_ml.1
 rm atmos_ml.1 outatmos_ml.1
 fi
 
 if [[ "${ggparam}" != "" ]] && [[ "${ggparam}" != "0" ]] ; then
 cat > mars_input_ml_2 << EOF
 retrieve,
-  stream  = $OC_STREAM,
+  stream  = $STREAM,
   $originflag
   $originflag
   system  = $OCSYSTEM,
@@ -126,7 +117,7 @@ retrieve,
 EOF
 mars mars_input_ml_2
 grib_set  -s method=$OCMETHOD  atmos_ml.2  outatmos_ml.2
-makedb outatmos_ml.2
+grib2fdb -f outatmos_ml.2
 rm atmos_ml.2 outatmos_ml.2
 fi
 
@@ -184,7 +175,7 @@ mars mars_input_pl
 for f in atmos_p*
 do
   grib_set  -s method=$OCMETHOD  $f  out$f
-  makedb out$f
+  grib2fdb -f out$f
   rm $f out$f
 done
 
@@ -195,7 +186,7 @@ done
 # An exception is the 51/51 (max/min 2mT) fields but only if 201 and 202
 # is both present in SFCFLDS24HI.
 
-if [[ $OC_STREAM = @(MMSF|mmsf) ]] ; then
+if [[ $STREAM = @(MMSF|mmsf) ]] ; then
    check201=`echo $SFCFLDS24HI|grep "201/"`
    check202=`echo $SFCFLDS24HI|grep "202/"`
    if [[ check201 = ""  ||  check202 = "" ]]; then
@@ -268,8 +259,8 @@ fi
 mars mars_input_sfc
 for f in atmos_sfc*
 do
-  grib_set  -s method=$METHOD  $f  out$f
-  makedb out$f
+  grib_set  -s method=$OCMETHOD  $f  out$f
+  grib2fdb -f out$f
   rm $f out$f
 done
 
@@ -302,7 +293,7 @@ mars < mars_input_wv
 for f in atmos_wv*
 do
   grib_set  -s method=$OCMETHOD  $f  out$f
-  makedb out$f
+  grib2fdb -f out$f
   rm $f out$f
 done
 
@@ -310,7 +301,27 @@ fi
 
 #========================================================================
 #  Ocean data
+#
+#  HOPE data is in fdb and will be archived in MARS, so we relabel it as method 3
+#
+#  NEMO data is stored in ecfs and is semi-private, so we do not relabel it
+#  at the moment. (The rationale for the relabelling is to do with MARS hypercubes)
 #========================================================================
+
+
+if [[ $FSFAMILY = "/longrange" ]] ; then
+  echo "No recoding of NEMO ocean data"
+else
+
+%include <archive_oce.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat >$TMPDIR/ocean_marsrecode.pl <<\_eof_ocean_marsrecode
+%include <ocean_marsrecode.pl>
+_eof_ocean_marsrecode
+chmod 755 $TMPDIR/ocean_marsrecode.pl
 
 #if OCDUMMY=all => all ocean runs are zero => no mars archive
 OCMARS=1
@@ -348,7 +359,7 @@ else
 fi
 
 originflag=""
-if [[ $OC_STREAM = @(MNFC|MNFH|MMSF|mnfc|mnfh|mmsf) ]] ;then
+if [[ $STREAM = @(MNFC|MNFH|MMSF|mnfc|mnfh|mmsf) ]] ;then
   originflag="-o ecmf"
 fi
 
@@ -400,13 +411,13 @@ done
 
 #if [[ $type = "coup" ]]; then
 /home/ma/emos/bin/archive_octype -c $CLASS \
- -s $OC_STREAM -m $OCMETHODORIG \
+ -s $STREAM -m $OCMETHODORIG \
  -e $EXPVER  -n "$fcpertlist" $system_flag \
  -l $OCMARSDATA/$outfile.$BASETIME$fcchunk  \
  -p $TMPDIR/extend_gen_file.$BASETIME.$tt -t $tt \
  $localflag $originflag $refdateflag -L
 #else
-#/home/rd/ocx/bin/archive_octype.refdate -c $CLASS -s $OC_STREAM -m $OCMETHODORIG \
+#/home/rd/ocx/bin/archive_octype.refdate -c $CLASS -s $STREAM -m $OCMETHODORIG \
 # -e $EXPVER  -n "$fcpertlist" -h %SCHOST% $system_flag \
 # -l $OCMARSDATA/$outfile.$BASETIME$fcchunk  \
 # -p $TMPDIR/extend_gen_file.$BASETIME.$tt -t $tt \
@@ -424,6 +435,8 @@ done
 
 fcpertlist=$ffff
 done
+fi
+
 fi
 
 %include <endt.h>

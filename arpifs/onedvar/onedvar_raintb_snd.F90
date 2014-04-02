@@ -31,8 +31,8 @@ SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, kassim_mode, KCOPROC, KT, &
  &      pzen_obs     )   ! in:  2-d zenith angle
 
 USE PARKIND1  , ONLY : JPIM, JPRB
-USE YOMDIM    , ONLY : NPROMA   
-USE YOMDIMV   , ONLY : NFLEVG
+USE YOMDIM    , ONLY : YRDIM
+USE YOMDIMV   , ONLY : YRDIMV
 USE PARONEDVAR, ONLY : NMAX_CHANNELS
 USE MPL_MODULE, ONLY : MPL_SEND, JP_BLOCKING_STANDARD
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
@@ -40,7 +40,7 @@ USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 integer (kind=jpim), intent (in) :: kstart, kend, kassim_mode, KCOPROC, KT
-real (kind=jprb), intent (in), dimension (nproma,nflevg) ::    pt      , &
+real (kind=jprb), intent (in), dimension (YRDIM%nproma,YRDIMV%nflevg) ::    pt      , &
                                                             &  pq      , &
                                                             &  pten_t  , &
                                                             &  pten_q  , &
@@ -49,7 +49,7 @@ real (kind=jprb), intent (in), dimension (nproma,nflevg) ::    pt      , &
                                                             &  pclfr   , &
                                                             &  pcllw   , &
                                                             &  pcliw
-real (kind=jprb), intent (in), dimension (nproma)       ::    pt_2m    , &
+real (kind=jprb), intent (in), dimension (YRDIM%nproma)       ::    pt_2m    , &
                                                             & pq_2m    , &
                                                             & ptd_2m   , &
                                                             & pu_star  , &
@@ -62,18 +62,20 @@ real (kind=jprb), intent (in), dimension (nproma)       ::    pt_2m    , &
                                                             & pland_sea, &
                                                             & p_sfc    , &
                                                             & pt_sfc
-real (kind=jprb), intent (in), dimension (nproma,NMAX_CHANNELS) :: ptb_obs
-real (kind=jprb), intent (in), dimension (nproma)       ::    pslat_obs , &
+real (kind=jprb), intent (in), dimension (YRDIM%nproma,NMAX_CHANNELS) :: ptb_obs
+real (kind=jprb), intent (in), dimension (YRDIM%nproma)       ::    pslat_obs , &
                                                             & pslon_obs , & 
                                                             & pclon_obs , & 
                                                             & pzen_obs 
 
-integer (kind=jpim), intent (in), dimension (nproma) :: ksat_obs, kfov_obs
+integer (kind=jpim), intent (in), dimension (YRDIM%nproma) :: ksat_obs, kfov_obs
 
 INTEGER (KIND=JPIM) :: ISTJ, IEND, ILEN, ILEV, IOFF, ICH
-REAL(KIND=JPRB)     :: ZSBF(4+9*NPROMA*NFLEVG+19*NPROMA+NPROMA*NMAX_CHANNELS)
+REAL(KIND=JPRB)     :: ZSBF(4+9*YRDIM%NPROMA*YRDIMV%NFLEVG+19*YRDIM%NPROMA+YRDIM%NPROMA*NMAX_CHANNELS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
     ISTJ=kstart
     IEND=kend
@@ -165,4 +167,5 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
       &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_SND:')
       
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ONEDVAR_RAINTB_SND

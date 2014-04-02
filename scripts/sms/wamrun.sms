@@ -12,6 +12,12 @@
 
 %include <tmpdir.h>
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
+chmod u+x safecat
+
 cat  >run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel

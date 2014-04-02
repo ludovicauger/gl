@@ -1,0 +1,146 @@
+:
+#aeolus_l2b_prepare       version:  20130107
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_l2b_prepare     
+#     --------------------------
+#                         
+#     Purpose     : Get input files ready for Aeolus L2B processing
+#                   
+#                               
+#     Usage       : aeolus_l2b_prepare
+#     -----
+#                                            
+#============================================================================
+set +v 
+ 
+%include <cycle_times>
+pwd
+
+# "On disk" locations for the AUX files for L2B processing and input L1B files
+L2B_AUX_files=$DATA/aeolus_process/L2BP_input_files/$BASETIME
+source_dir_l1bEE=$DATA/aeolus_process/L1B_files/${BASETIME}
+
+# 1. Clean start from $process_dir
+rm -rf JobOrder.*.xml
+rm -rf testoutput.L2B_processor.*
+rm -rf aeolus_EE_data L2B_proc
+rm -f AE_????_AUX*.???
+
+
+CHECK_DIR aeolus_EE_data
+#move into directory of input AUX data
+cd aeolus_EE_data
+
+# 2.0 Fetch the auxiliary files required for Aeolus L2B processing
+
+# 2.1 Fetch the JobOrder
+
+# Default choice for JobOrder filename
+filename_JobOrder=JobOrder.AeolusL2BP.xml_2007100200 #COPE v2.00 edit
+
+job_order_present='true'
+cp ${L2B_AUX_files}/${filename_JobOrder} ../JobOrder.AeolusL2BP.xml || job_order_present='false'
+if [[ $job_order_present = 'false' ]]; then
+  echo "The Job Order file has not been found. This is critical for Aeolus L2B processing."
+  exit 1
+fi
+
+# 2.2 Determine AUX_RBC_L2 file from JobOrder; in future will collect the correct one for operations
+# Assume pattern <File_Name>./subdir/AE_OPER_AUX_RBC_L2_20160304T020005_99999999T999999_0002.DBL</File_Name>
+rbc_filename_line=`grep File_Name ../JobOrder.AeolusL2BP.xml | grep -i _AUX_RBC_L2_ | head -1`
+rbc_filename_with_path=`echo $rbc_filename_line | cut -d ">" -f 2 | cut -d "<" -f 1`
+filename_rbc=`basename $rbc_filename_with_path ".DBL" | cut -d "/" -f 3` # Field number 3 only applicable for pattern with subdir
+
+# 2.3 Determine AUX_CLM_L2 file from JobOrder
+# TODO: implement following RBC.
+
+# 2.4 Determine AUX_PAR_2B file from JobOrder
+# TODO: implement following RBC.
+
+# 2.5 Fetch CAL and CLM .TGZ from on disk location
+aux_cal_present='true'
+cp ${L2B_AUX_files}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.TGZ . || aux_cal_present='false'
+if [[ $aux_cal_present = 'false' ]]; then
+  echo "The AUX_CAL file has not been found.  However, this is not yet critical to Aeolus L2B processing."
+fi
+
+aux_clm_present='true'
+cp ${L2B_AUX_files}/AE_TEST_AUX_CLM_L2_20010312T123456_20170312T123456_0001.TGZ . || aux_clm_present='false'
+if [[ $aux_clm_present = 'false' ]]; then
+  echo "The AUX_CLM file has not been found.  However, this is not yet critical to Aeolus L2B processing."
+fi 
+
+# 2.6 Fetch the AUX_RBC file
+# Operational acquisition archives stored as .tar.raw
+aux_rbc_present='true'
+cp ${L2B_AUX_files}/${filename_rbc}.tar.raw ./${filename_rbc}.tar || aux_rbc_present='false'
+if [[ $aux_rbc_present = 'false' ]]; then
+  echo "The AUX_RBC file has not been found.  This is critical for Aeolus L2B processing."
+  exit 1
+fi
+
+# 2.7 Fetch the AUX_PAR_2B file
+aux_par2b_present='true'
+cp ${L2B_AUX_files}/AE_TEST_AUX_PAR_2B_20050331T000000_20180101T000000_0001.TGZ . || aux_par2b_present='false'
+if [[ $aux_par2b_present = 'false' ]]; then
+  echo "The AUX_PAR_2B file has not been found.  This is critical for Aeolus L2B processing."
+  exit 1
+fi
+
+# 2.8 Uncompress the fetched files
+gunzip AE*.TGZ
+tar xvf AE_????_AUX_CAL_L2*.tar
+tar xvf AE_????_AUX_CLM_L2*.tar
+tar xvf AE_????_AUX_RBC_L2*.tar
+tar xvf AE_????_AUX_PAR_2B*.tar
+
+#move back to aeolus_process directory
+cd ..
+
+# 3. Fetch the L1B files
+
+CHECK_DIR L2B_proc
+# L1B files are copied to the L2B_proc directory
+cd L2B_proc
+
+L1B_data_present='true'   # default value
+# 3.1 Copy L1B files from the retrieved location to the current directory
+cp ${source_dir_l1bEE}/AE_*_ALD_U_N_1B_*.TGZ . || L1B_data_present='false'
+if [[ $L1B_data_present = 'false' ]]; then
+  echo "L1B data cannot be found, therefore the L2BP will not run."
+  echo "L1B data may not be available for the given cycle for numerous reasons."
+fi
+
+# 3.2 Create list of L1B files present in L2B_proc
+ls -1 AE_????_ALD_U_N_1B_*.TGZ | awk -F. '{print $1}' > l1b_file_list.txt
+
+# 3.3 Uncompress each L1B file
+for l1b_file in `cat l1b_file_list.txt` ; do
+  mv ${l1b_file}.TGZ ${l1b_file}.tar.gz
+  gunzip ${l1b_file}.tar.gz
+  tar xvf ${l1b_file}.tar
+done
+
+# 4. Get AUX_MET_12 data generated for the current cycle
+
+AUX_MET_data_present='true'   # default value
+cp ${L2B_AUX_files}/AE_TEST_AUX_MET_12*.TGZ . || AUX_MET_data_present='false'
+if [[ $AUX_MET_data_present = 'false' ]]; then
+  echo "The AUX_MET file has not been found.  This is critical for Aeolus L2B processing."
+  echo "This file should be generated for every cycle, even if L1B data is absent (using predicted orbit)."
+  exit 1
+fi
+
+ls -1 AE_????_AUX_MET_12_*.TGZ | awk -F. '{print $1}' > amd_file_list.txt
+amd_filename=`cat amd_file_list.txt`
+mv ${amd_filename}.TGZ ${amd_filename}.tar.gz
+gunzip ${amd_filename}.tar.gz
+tar xvf ${amd_filename}.tar
+
+# Move back to aeolus_process directory
+cd ..
+
+exit

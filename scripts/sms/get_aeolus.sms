@@ -23,19 +23,21 @@ chmod u+x ./add_to_client.pl
 if [[ ${LAEOLUS:-} = true ]]; then
   mkdir -p -m 755 $Q2CLIENTROOT || true
   cd $Q2CLIENTROOT
-  
+
   if [[ ! -d $Q2CLIENTROOT/aeolus/Scripts ]]; then
-    # We need to bring the Scripts directory in from perforce
+    # We need to bring the Scripts and groundtrack directory in from perforce
     typeset -u cycle="CY$IFS_CYCLE"
     /bin/rm -f ./mapdata
     touch ./mapdata
     echo "//depot/rel/ifs/$cycle/aeolus/Scripts/...">>./mapdata
+    echo "//depot/rel/ifs/$cycle/aeolus/groundtrack/...">>./mapdata
     export P4CLIENT_MODE="add"
 
     cat ./mapdata | perl $TMPDIR/add_to_client.pl
 
     $P4_COMMAND sync
   fi
+
 fi
 
 %include <endt.h>

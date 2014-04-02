@@ -1,0 +1,10 @@
+<!-- Configuration for the IFS fields test -->
+<config>
+  <cycle>1.0</cycle>
+  <name>IFS fields test</name>
+
+  <geometry>
+    <id>IFS</id>
+  </geometry>
+
+</config>

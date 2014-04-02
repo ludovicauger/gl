@@ -59,6 +59,7 @@ SUBROUTINE CNT4TL
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Feb 2012): various contributions.
+!   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !      -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -81,7 +82,7 @@ USE YOMXFU   , ONLY : NFRXFU, NFRRAZ
 USE YOMRES   , ONLY : NFRRES
 USE YOMVRTL  , ONLY : L131TL, LOBSTL, LIDMODEL
 USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOEPHLI  , ONLY : LTLEVOL
 USE YEMJK    , ONLY : LEJK
@@ -95,6 +96,7 @@ USE YOMMODERR, ONLY : NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM
 USE ELBC0A_MOD,ONLY : LE0COTA, NFRLSG
+USE YOMTRAJ  , ONLY : TRAJEC
 
 !      -----------------------------------------------------------------
 
@@ -205,6 +207,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
@@ -443,7 +446,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
       CLCONF(1:1)='B'
     ELSE
       CALL GSTATS(15,0)
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,KSTEP=JSTEP)
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,JSTEP)
       CALL GSTATS(15,1)
       CLCONF(1:1)='0'
     ENDIF
@@ -479,7 +482,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     NOUTTYPE=1
     IF(LECMWF)THEN
       LTWINC=.TRUE.
-      CALL IOPACK('A')
+      CALL IOPACK('A',PTRAJEC=TRAJEC(NSTEP))
       LTWINC=.FALSE.
     ELSE
       LTWANA=.TRUE.
@@ -638,4 +641,5 @@ CALL GSTATS(22,1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4TL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CNT4TL

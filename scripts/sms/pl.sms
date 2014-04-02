@@ -6,7 +6,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -18,22 +18,24 @@
 %include <setup.h>
 %include <mars.h>
 %include <tmpdir.h>
-
+%include <cycle_times>
 epsnens=${EPSNENS:=0}
 ERF=%FCLENGTH:"$ERF"%
 EPSCHUNKS=%EPSCHUNKS:$epsnens%
 EPSARCHGRP=%EPSARCHGRP:1%
 epsoverlap=%EPSOVERLAP:0%
-
+INIWINOFFSET=${INIWINOFFSET:=0}
 #========================================================================
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-chmod u+x $TMPDIR/*
+  chmod u+x $TMPDIR/*
+fi
 
 
 inidate=`echo $BASETIME | cut -c 1-8`
@@ -43,6 +45,9 @@ iter=""
 diag=""
 stream=${STREAM:=da}
 number=""
+if [[ $LENKF = true ]] ; then
+  number="number=0,"
+fi
 REFDATE=""
 HC_REFDATE=${HC_REFDATE:-0}
 INIDATE=$inidate
@@ -117,7 +122,7 @@ elif [ $type = sf ] ; then
   fi
 
   diag=${diag},
-elif [ $stream = ENDA ] ; then
+elif [ $stream = ELDA ] ; then
   number="number=0/TO/${ENDANENSFCLONG},"
 fi
 
@@ -129,26 +134,33 @@ fi
 cd $FDBDIR/$TASK
 
 #========================================================================= 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
 
-if [[ $LGHG = true ]] ; then
-  ghgpl=${ghg_pl}
+  if [[ $LGHG = true ]] ; then
+    ghgpl=${ghg_pl}
+  else
+    ghgpl=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    grgpl=${grg_pl}
+  else
+    grgpl=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    aeropl=${aero_pl}
+  else
+    aeropl=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    tracpl=${trac_pl}
+  else
+    tracpl=""
+  fi
 else
   ghgpl=""
-fi
-if [[ $LGRG = true ]] ; then
-  grgpl=${grg_pl}
-else
   grgpl=""
-fi
-if [[ $LAERO = true ]] ; then
-  aeropl=${aero_pl}
-else
   aeropl=""
-fi
-if [[ $LTRAC = true ]] ; then
-  tracpl=${trac_pl}
-else
   tracpl=""
 fi
 
@@ -200,7 +212,7 @@ do
     EPSBRF_C=%EPSBRF_C:0%
     EPSERF_C=%EPSERF_C:0%
     steps=`echo "$EPSBRF_B $PPFRQ $EPSERF_B" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
-    if [[ $EPSNLEGS = 3 ]] ; then
+    if [[ $EPSNLEGS = 3 && $EPSBRF_C != $EPSERF_C ]] ; then
       steps2=`echo "$EPSBRF_C $PPFRQ $EPSERF_C" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
       steps="$steps$steps2"
     fi
@@ -212,6 +224,19 @@ do
     BRF=$((BRF + PPFRQ*CHUNKS ))
     begin=$((begin+CHUNKS))
     end=$((ERF/PPFRQ))
+  fi
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
   fi
 
   if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
@@ -231,6 +256,7 @@ verb,
         $REFDATE
         $iter
         $diag
+        $anoffsetstr
         time    = ${inihour},
         date    = ${INIDATE},
         level   = ${PRESSURE},
@@ -260,6 +286,7 @@ verb,
         $REFDATE
         $iter
         $diag
+        $anoffsetstr
         time    = ${inihour},
         date    = ${INIDATE},
         level   = ${PRESSURE},
@@ -278,8 +305,7 @@ EOF
 done
 
 #========================================================================= 
-setev fdb
-
+xevent fdb
 cd $FDB_ROOT
 /bin/rm -rf $FDBDIR/$TASK || true
 

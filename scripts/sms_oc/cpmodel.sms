@@ -55,6 +55,10 @@ cat >$TMPDIR/get_exe  <<\_eof_get_exe
 %include <get_exe>
 _eof_get_exe
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat >$TMPDIR/model_oceatm  <<\_eof_model
 %include <model_oceatm>
 _eof_model

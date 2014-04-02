@@ -25,10 +25,6 @@ PATH=$PATH:$XBINS/${IFS_CYCLE}/mc
 #  Define scripts
 #========================================================================
 
-cat   >$TMPDIR/rot_svs  <<\_eof_rot_svs
-%include <rot_svs>
-_eof_rot_svs
-
 cat   >$TMPDIR/sample_svs  <<\_eof_sample_svs
 %include <sample_svs>
 _eof_sample_svs
@@ -43,11 +39,13 @@ chmod u+x $TMPDIR/*
 
 [ -f marsaner ] || ln -s $WDIR/marsaner marsaner
 
-if [[ $EPSSIMPL -ge 3 ]]; then
-  sample_svs
-else
-  rot_svs
+
+if [[ $EPSSIMPL -lt 3 ]]; then
+  echo "EPSSIMPL=$EPSSIMPL not catered for."
+  exit 1
 fi
+
+sample_svs
 
 ls -al $WDIR
 

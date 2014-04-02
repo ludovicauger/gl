@@ -1,0 +1,43 @@
+:
+#biassave            version:  20090908
+set  -euxv
+
+#=======================================================================
+#
+#     Script enkf_ecfs
+#     ---------------
+#
+#     Purpose     : Save enkf files to ECFS as soon as possible
+#     -------
+#
+#     Usage       : enkf_ecfs
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+#=======================================================================
+#  Binary file for cycling variational bias parameters
+#=======================================================================
+if [[ -f $WDIR/XB.variance  ]] ; then
+  ecp -o $WDIR/XB.variance ec:$FSBDIR/XB.variance
+fi
+if [[ -f $WDIR/analysis.variance  ]] ; then
+  ecp -o $WDIR/analysis.variance ec:$FSBDIR/analysis.variance
+fi
+if [ -f $WDIR/inflation.mean ]; then
+  ecp -o $WDIR/inflation.mean ec:$FSBDIR/inflation
+fi
+if [ -f $WDIR/forecast_diff.variance ]; then
+  ecp -o $WDIR/forecast_diff.variance ec:$FSBDIR/forecast_diff.variance
+fi
+if [ -f $WDIR/obs_density.mean ]; then
+  ecp -o $WDIR/obs_density.mean ec:$FSBDIR/obs_density.mean
+fi
+
+exit

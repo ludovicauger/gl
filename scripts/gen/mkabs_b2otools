@@ -1,5 +1,5 @@
 :
-#mkabs_b2otools        version:  20100430
+#mkabs_b2otools        version:  20111122
 set  -euxv
 
 #=======================================================================
@@ -7,7 +7,7 @@ set  -euxv
 #     Script mkabs_b2otools
 #     ---------------------
 #
-#     Purpose     : Build bufr2odb/odb2bufr tools
+#     Purpose     : Build bufr2odb tools
 #     -------
 #
 #     Usage       : mkabs_b2otools
@@ -26,9 +26,9 @@ CHECK_DIR $LOGS
 
 #-- Create b2otools-executables (bufr2odb.x, split_bufr_data.x, ...)
 
-ar -xv $LIBS/libodbmain.a Bufr2odb.o Odb2bufr.o Split_bufr_data.o \
+ar -xv $LIBS/libodbmain.a Bufr2odb.o Split_bufr_per_subtype.o Split_bufr_data.o \
                           Simulobs2odb.o \
-                          Split_timeslot_bufr_data.o Fbnew2old.o \
+                          Split_timeslot_bufr_data.o \
                           Mpi_scheduler.o Fscheduler.o \
                           Ps_bias_correction.o Ps_bias_compress.o \
                           Rs_t_rh_bias_statistics.o Rs_t_rh_bias_groups.o \
@@ -56,7 +56,7 @@ if [[ $LCALC_PSBIAS = true ]] ; then
       if [[ $INICLASS = od ]] ; then
         otime=$(substring $prevtime 1 6)/$(substring $prevtime 7 10)
         fsoroot=$FSOROOT
-        [[ $INISTREAM = ENDA ]] && fsoroot=$fsoroot/$INISTREAM
+        [[ $INISTREAM = @(ENDA|ELDA) ]] && fsoroot=$fsoroot/$INISTREAM
         oldfsbdir=$fsoroot/$INIEXPVER/$otime
       else
         if [[ $INICLASS = e4 ]] ; then
@@ -458,6 +458,12 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
         -bmap:${LOGS}/load.map.rs_t_rh_update_country_db || exit 1
   fi
 
+  $ld $LDRFLG -o ${BINS}/split_bufr_per_subtype.x Split_bufr_per_subtype.o \
+      -L$LIBS -lodbport -lodb -lifs -lifsaux \
+              -lodb -lemos -lessl -lmpi_serial -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.split_bufr_per_subtype \
+      -bmap:${LOGS}/load.map.split_bufr_per_subtype || exit 1
+
   $ld $LDRFLG -o ${BINS}/split_bufr_data.x Split_bufr_data.o \
       -L$LIBS -lodbport -lodb -lifs -lifsaux \
               -lodb -lemos -lessl -lmpi_serial -ldummy $LIBHPM -lodbdummy \
@@ -477,25 +483,13 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
       -bmap:${LOGS}/load.map.load_balancing || exit 1
 
   #-- multiproc executable(s)
-  $LD $LDRFLG -o ${BINS}/fbnew2old.x Fbnew2old.o \
-      -L$LIBS -lodbport -lodb -lifs -lifsaux \
-              -lodb -lemos -lessl -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.fbnew2old \
-      -bmap:${LOGS}/load.map.fbnew2old || exit 1
-
   $LD $LDRFLG -o ${BINS}/bufr2odb.x Bufr2odb.o $odbglue \
       -L$LIBS -lodbport -lodb -lECMA  \
               -lifs -lifsaux \
               -lodb -lemos -lessl -ldummy $LIBHPM -lodbdummy \
+              $ODB_FORTRAN_LIB \
       -bloadmap:${LOGS}/load.map.bufr2odb \
       -bmap:${LOGS}/load.map.bufr2odb || exit 1
-
-  $LD $LDRFLG -o ${BINS}/odb2bufr.x Odb2bufr.o $odbglue \
-      -L$LIBS -lodbport -lodb -lECMA  \
-              -lifs -lifsaux \
-              -lodb -lemos -lessl -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.odb2bufr \
-      -bmap:${LOGS}/load.map.odb2bufr || exit 1
 
   $LD $LDRFLG -o ${BINS}/simulobs2odb.x Simulobs2odb.o $odbglue \
       -L$LIBS -lodbport -lodb -lECMA \
@@ -528,11 +522,10 @@ if [[ $LCALC_RSTRHBIAS = true ]] ; then
   \rm -rf nextSONDETYPERSTRHBIAS nextCOUNTRYRSTRHBIAS
 fi
 cat ${LOGS}/load.map.split_bufr_data
+cat ${LOGS}/load.map.split_bufr_per_subtype
 cat ${LOGS}/load.map.split_timeslot_bufr_data
-cat ${LOGS}/load.map.fbnew2old
 cat ${LOGS}/load.map.bufr2odb
 cat ${LOGS}/load.map.load_balancing
-cat ${LOGS}/load.map.odb2bufr
 cat ${LOGS}/load.map.simulobs2odb
 cat ${LOGS}/load.map.mpi_scheduler
 

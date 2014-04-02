@@ -39,7 +39,7 @@ SUBROUTINE SMPFIL(PDT,KSTEP,LDWIND,PHW,PHW0)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NSPEC2, NUMP
+USE YOMDIM   , ONLY : YRDIM
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLAP   , ONLY : YRLAP
 USE YOMDFI   , ONLY : RDFIS
@@ -52,7 +52,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL           ,INTENT(IN)    :: LDWIND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(NSPEC2,2*KSTEP+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(YRDIM%NSPEC2,2*KSTEP+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW0(2*KSTEP+1) 
 
 !----------------------------------------------------------------------
@@ -69,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP)
 IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------
@@ -176,4 +177,5 @@ ENDIF
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SMPFIL

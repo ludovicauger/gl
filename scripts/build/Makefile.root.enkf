@@ -1,0 +1,16 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHALGOR   := $(CCRD)/algor
+CCPATHTRANS   := $(CCRD)/trans
+CCPATHENKF    := $(CCRD)/enkf
+CCPATHODB     := $(CCRD)/odb
+
+
+VPATH         := $(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHENKF)/module $(CCPATHALGOR)/module $(CCPATHODB)/module \
+$(CCPATHODB)/include $(CCPATHODB)/interface \
+$(CCPATHIFSAUX)/include $(CCPATHTRANS)/interface $(CCPATHIFS)/interface
+
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/odb \
+$(FMODROOT)/$(CYCLE)/enkf $(FMODROOT)/$(CYCLE)/algor $(GRIB_API_INCLUDE_DIR)
+

@@ -35,7 +35,7 @@ USE rttov_types, ONLY : &
  & rttov_options
 
 USE parkind1, ONLY : &
-  & jpim, jprb
+  & jpim
 
 #ifdef NECSX
 use rttov_options_default_mod
@@ -75,13 +75,81 @@ TRY
   nlayers = nlevels - 1
 
   opts_COEF = opts
-  opts_COEF%addclouds = .false.
-  opts_COEF%addaerosl = .false.
+  opts_COEF%rt_ir%addclouds = .false.
+  opts_COEF%rt_ir%addaerosl = .false.
 
   IF (asw .eq. 1) THEN
 
-    IF (opts%addpc) THEN
-   
+    ALLOCATE (    &
+            & traj_sta%do_lambertian(nchannels),                             &
+            & traj_sta%thermal(nchannels),                                   &
+            & traj_sta%solar(nchannels),                                     &
+            & traj_sta%angles(nprofiles),                                    &
+            & traj_sta%angles_COEF(nprofiles),                               &
+            & traj_sta%profiles_COEF_ref(nprofiles),                         &
+            ! These are passed into rttov_integrate so are required even when addsolar is false:
+            & traj_sta%solar_spec_esd(nchannels),                            &
+            & traj_sta%refl_norm(nchannels),                                 &
+            & STAT = err)
+    THROWM(err.ne.0,"Allocation of traj_sta failed")
+
+    ! At this point we don't know if thermal calculations are required, but actually if not
+    ! the thermal_path1 arrays are not necessary
+    ALLOCATE(traj_sta%thermal_path1, STAT=err)
+    THROWM(err.ne.0,"Allocation of traj_sta for thermal path1 failed")
+    ALLOCATE (    &
+            & traj_sta%thermal_path1%tau_ref(nlevels, nchannels),            &
+            & traj_sta%thermal_path1%tau_ref_surf(nchannels),                &
+            & traj_sta%thermal_path1%tau_surf(nchannels),                    &
+            & traj_sta%thermal_path1%opdp_ref_COEF(coef%nlayers, nchannels), &
+            & traj_sta%thermal_path1%od_level(nlevels, nchannels),           &
+            & traj_sta%thermal_path1%tau_level(nlevels, nchannels),          &
+            & STAT = err)
+    THROWM(err.ne.0,"Allocation of traj_sta for thermal path1 failed")
+
+    IF (opts%rt_ir%addsolar) THEN
+      ALLOCATE(traj_sta%solar_path2, STAT=err)
+      THROWM(err.ne.0,"Allocation of traj_sta for solar path2 failed")
+      ALLOCATE (  &
+            & traj_sta%solar_path2%tau_ref(nlevels, nchannels),              &
+            & traj_sta%solar_path2%tau_ref_surf(nchannels),                  &
+            & traj_sta%solar_path2%tau_level(nlevels, nchannels),            &
+            & traj_sta%solar_path2%tau_surf(nchannels),                      &
+            & traj_sta%solar_path2%opdp_ref_COEF(coef%nlayers , nchannels),  &
+            & traj_sta%solar_path2%od_level(nlevels, nchannels),             &
+            & traj_sta%solar_path2%od_singlelayer(nlayers, nchannels),       &
+            & traj_sta%solar_path2%od_frac(nchannels),                       &
+            & STAT = err)
+      THROWM(err.ne.0,"Allocation of traj_sta for solar path2 failed")
+
+      ALLOCATE(traj_sta%solar_path1, STAT=err)
+      THROWM(err.ne.0,"Allocation of traj_sta for solar path1 failed")
+      ALLOCATE (  &
+            & traj_sta%solar_path1%tau_ref(nlevels, nchannels),              &
+            & traj_sta%solar_path1%tau_ref_surf(nchannels),                  &
+            & traj_sta%solar_path1%tau_level(nlevels, nchannels),            &
+            & traj_sta%solar_path1%tau_surf(nchannels),                      &
+            & STAT = err)
+      THROWM(err.ne.0,"Allocation of traj_sta for solar path1 failed")
+    ENDIF
+
+    IF (opts%config%apply_reg_limits) THEN
+
+      CALL rttov_alloc_prof (err, nprofiles, traj_sta%profiles_COEF_ref, coef % nlevels, opts_COEF, 1_jpim)
+      THROW(err.ne.0)
+
+    ENDIF
+
+    CALL rttov_alloc_auxrad( &
+          & err,                 &
+          & traj_sta%auxrad,     &
+          & nlevels,             &
+          & nchannels,           &
+          & 1_jpim)
+    THROW(err.ne.0)
+
+    IF (opts%rt_ir%pc%addpc) THEN
+
       CALL rttov_alloc_pc_dimensions( &
             & err,                   &
             & opts,                  &
@@ -96,88 +164,12 @@ TRY
 
     ENDIF
 
-    ALLOCATE (    &
-            & traj_sta%sun(nchannels),                                &
-            & traj_sta%tau_ref(nlevels, nchannels),                   &
-            & traj_sta%tau_ref_surf(nchannels),                       &
-            & traj_sta%tau_surf(nchannels),                           &
-            & traj_sta%tausun_ref(nlevels, nchannels),                &
-            & traj_sta%tausun_ref_surf(nchannels),                    &
-            & traj_sta%tausun_level(nlevels, nchannels),              &
-            & traj_sta%tausun_surf(nchannels),                        &
-            & traj_sta%opdp_ref_COEF(coef%nlayers, nchannels),        &
-            & traj_sta%od_level(nlevels, nchannels),                  &
-            & traj_sta%tau_level(nlevels, nchannels),                 &
-            & traj_sta%opdpsun_ref_COEF(coef%nlayers , nchannels),    &
-            & traj_sta%odsun_level(nlevels, nchannels),               &
-            & traj_sta%odsun_singlelayer(nlayers, nchannels),         &
-            & traj_sta%od_frac(nchannels),                            &
-            & traj_sta%angles(nprofiles),                             & 
-            & traj_sta%angles_COEF(nprofiles),                        &
-            & traj_sta%profiles_COEF_ref(nprofiles),                  &
-            & STAT = err)
-    THROWM(err.ne.0,"Allocation of traj_sta failed")
-
-    IF (opts%apply_reg_limits) THEN
-
-      CALL rttov_alloc_prof (err, nprofiles, traj_sta%profiles_COEF_ref, coef % nlevels, opts_COEF, &
-                            & 1_jpim, blob = traj_sta%profiles_COEF_blob_ref)
-      THROW(err.ne.0)
-
-    ENDIF
-
-    CALL rttov_alloc_auxrad( &
-          & err,                 &
-          & traj_sta%auxrad,     &
-          & nlevels,             &
-          & nchannels,           &
-          & 1_jpim)
-    THROW(err.ne.0)
-  
   ENDIF
 
   IF (asw .eq. 0) THEN
 
-    CALL rttov_alloc_auxrad( &
-          & err,                 &
-          & traj_sta%auxrad,     &
-          & nlevels,             &
-          & nchannels,           &
-          & 0_jpim)
-    THROW(err.ne.0)
-  
-    IF (opts%apply_reg_limits) THEN
+    IF (opts%rt_ir%pc%addpc) THEN
 
-      CALL rttov_alloc_prof (err, nprofiles, traj_sta%profiles_COEF_ref, coef % nlevels, opts_COEF, &
-                            & 0_jpim, blob = traj_sta%profiles_COEF_blob_ref)
-      THROW(err.ne.0)
-
-    ENDIF
-  
-    DEALLOCATE (    &
-            & traj_sta%sun,                  &
-            & traj_sta%tau_ref,              &
-            & traj_sta%tau_ref_surf,         &
-            & traj_sta%tau_surf,             &
-            & traj_sta%tausun_ref,           &
-            & traj_sta%tausun_ref_surf,      &
-            & traj_sta%tausun_level,         &
-            & traj_sta%tausun_surf,          &
-            & traj_sta%opdp_ref_COEF,        &
-            & traj_sta%od_level,             &
-            & traj_sta%tau_level,            &
-            & traj_sta%opdpsun_ref_COEF,     &
-            & traj_sta%odsun_level,          &
-            & traj_sta%odsun_singlelayer,    &
-            & traj_sta%od_frac,              &
-            & traj_sta%angles,               &
-            & traj_sta%angles_COEF,          &
-            & traj_sta%profiles_COEF_ref,    &
-            & STAT = err)
-    THROWM(err.ne.0,"DeAllocation of traj_sta failed")
-
-    IF (opts%addpc) THEN
-   
       CALL rttov_alloc_pc_dimensions( &
             & err,                   &
             & opts,                  &
@@ -190,6 +182,70 @@ TRY
 
      THROW(err.ne.0)
 
+    ENDIF
+
+    CALL rttov_alloc_auxrad( &
+          & err,                 &
+          & traj_sta%auxrad,     &
+          & nlevels,             &
+          & nchannels,           &
+          & 0_jpim)
+    THROW(err.ne.0)
+  
+    IF (opts%config%apply_reg_limits) THEN
+
+      CALL rttov_alloc_prof (err, nprofiles, traj_sta%profiles_COEF_ref, coef % nlevels, opts_COEF, 0_jpim)
+      THROW(err.ne.0)
+
+    ENDIF
+  
+    DEALLOCATE (    &
+            & traj_sta%do_lambertian,               &
+            & traj_sta%thermal,                     &
+            & traj_sta%solar,                       &
+            & traj_sta%angles,                      &
+            & traj_sta%angles_COEF,                 &
+            & traj_sta%profiles_COEF_ref,           &
+            & traj_sta%solar_spec_esd,              &
+            & traj_sta%refl_norm,                   &
+            & STAT = err)
+    THROWM(err.ne.0,"Deallocation of traj_sta failed")
+    DEALLOCATE (    &
+            & traj_sta%thermal_path1%tau_ref,       &
+            & traj_sta%thermal_path1%tau_ref_surf,  &
+            & traj_sta%thermal_path1%tau_surf,      &
+            & traj_sta%thermal_path1%opdp_ref_COEF, &
+            & traj_sta%thermal_path1%od_level,      &
+            & traj_sta%thermal_path1%tau_level,     &
+            & STAT = err)
+    THROWM(err.ne.0,"Deallocation of traj_sta for thermal path1 failed")
+    DEALLOCATE(traj_sta%thermal_path1, STAT=err)
+    THROWM(err.ne.0,"Deallocation of traj_sta for thermal path1 failed")
+
+    IF (opts%rt_ir%addsolar) THEN
+      DEALLOCATE (  &
+            & traj_sta%solar_path2%tau_ref,        &
+            & traj_sta%solar_path2%tau_ref_surf,   &
+            & traj_sta%solar_path2%tau_level,      &
+            & traj_sta%solar_path2%tau_surf,       &
+            & traj_sta%solar_path2%opdp_ref_COEF,  &
+            & traj_sta%solar_path2%od_level,       &
+            & traj_sta%solar_path2%od_singlelayer, &
+            & traj_sta%solar_path2%od_frac,        &
+            & STAT = err)
+      THROWM(err.ne.0,"Deallocation of traj_sta for solar path2 failed")
+      DEALLOCATE(traj_sta%solar_path2, STAT=err)
+      THROWM(err.ne.0,"Deallocation of traj_sta for solar path2 failed")
+
+      DEALLOCATE (  &
+            & traj_sta%solar_path1%tau_ref,        &
+            & traj_sta%solar_path1%tau_ref_surf,   &
+            & traj_sta%solar_path1%tau_level,      &
+            & traj_sta%solar_path1%tau_surf,       &
+            & STAT = err)
+      THROWM(err.ne.0,"Deallocation of traj_sta for solar path1 failed")
+      DEALLOCATE(traj_sta%solar_path1, STAT=err)
+      THROWM(err.ne.0,"Deallocation of traj_sta for solar path1 failed")
     ENDIF
 
   ENDIF

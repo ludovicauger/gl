@@ -49,6 +49,9 @@ epstype=%EPSTYPE%
 epsnlegs=${EPSNLEGS:=0}
 
 EPSCOUPLE_A=%EPSCOUPLE_A:0%
+EPSCOUPLE_B=%EPSCOUPLE_B:0%
+EPSCOUPLE_C=%EPSCOUPLE_C:0%
+
 WAMRESOL=%EPSWAMRESOL:0%
 WAMNFRE=%EPSWAMNFRE:0%
 WAMNANG=%EPSWAMNANG:0%
@@ -71,15 +74,21 @@ if [[ $INIENDA = true ]] ; then
 
   cd $WDIR
   filename_list=file_eda_list_ok
-  list="`cat ../$filename_list`"
+  list="`cat ../$filename_list | tr ' ' '\n' | grep -v '^0' | tr '\n' ' ' `"
   set -- $list
   nb=$#
 
   echo ">> List of retrieved EDA members = $list"
-  echo "   .. total number of EDA available = $nb "
+  echo "   .. total number of perturbed EDA available = $nb "
 
-  N_PERT_PAN=$(((nb - 1) * 2))
+  if [[ $EDAPERT_PLUSMINUS = true ]]; then
+    N_PERT_PAN=$(( nb * 2))
+  else
+    N_PERT_PAN=$nb
+  fi
 
+# comment applies if EDAPERT_PLUSMINUS = true 
+#
 # Associate one EDA-pert to each member
 # Suppose that we have a 10-member EDA and a 50-member EPS
 # - From the 10 Aj we have generated 20 EDA-based perturbations
@@ -108,15 +117,13 @@ if [[ $INIENDA = true ]] ; then
 #
 
   if [[ $N_PERT_PAN -gt 0 ]] && [[ $MEMBER -gt 0 ]]; then
-    K1=$(( ( MEMBER -1 ) / N_PERT_PAN ))
-    K2=$(( N_PERT_PAN * K1 ))
-    JAN=$(( MEMBER - K2 ))
+    JAN=$(( 1 + ((MEMBER-1) %% N_PERT_PAN ) ))
   else
     JAN=0
   fi
-  ICSUBDIR=pan_$( printf %%3.3i $JAN )/
+  ICSUBDIR=pan_$( printf %%3.3i $JAN )
 else
-  ICSUBDIR=""
+  ICSUBDIR=an_centre
 fi
 
 # VAREPS - Move/Copy files into correct sub-directory
@@ -133,24 +140,15 @@ else
     
     ln -s $WDIRLOCAL/pua${EXPVER}$MEMBER   $WDIR/pua${EXPVER}${resol}${levels}$MEMBER
     ln -s $WDIRLOCAL/psu${EXPVER}$MEMBER   $WDIR/psu${EXPVER}${resol}${levels}$MEMBER
-    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol $WDIR/ggml$resol
+    ln -s $WDIRLOCAL/${ICSUBDIR}/ggml$resol $WDIR/ggml$resol
   fi
 fi
 
-if [[ $INIENDA = true ]] ; then
-  if [[ $RECENTRE = false ]] ; then
-    icentrean=0
-  else
-    icentrean=$((N_PERT_AN+1))
-  fi
-  ICSUBDIR_CENTREAN=an_$( printf %%3.3i $icentrean )/
-else
-  ICSUBDIR_CENTREAN=""
-fi
+ICSUBDIR_CENTREAN=an_centre/
 
 if [[ $epstype = cv ]] ; then
   if [[ $INIENDA = true ]] ; then
-    ICSUBDIR=pan_000/
+    ICSUBDIR=pan_000
   fi
   if [[ $MEMBER = 1 ]] ; then
     rm -f $WDIR/pua${EXPVER}${resol}${levels}$MEMBER \
@@ -158,15 +156,18 @@ if [[ $epstype = cv ]] ; then
           $WDIR/ggml$resol
     ln -s $WDIRLOCAL/pua${EXPVER}0 $WDIR/pua${EXPVER}${resol}${levels}$MEMBER
     ln -s $WDIRLOCAL/psu${EXPVER}0 $WDIR/psu${EXPVER}${resol}${levels}$MEMBER
-    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol          $WDIR/ggml$resol
+    ln -s $WDIRLOCAL/${ICSUBDIR}/ggml$resol          $WDIR/ggml$resol
   else
     # input for interpolation task
     rm -f $WDIR/inishml $WDIR/iniggsfc  $ $WDIR/iniggml 
-    ln -s $WDIRLOCAL/pua${EXPVER}0 $WDIR/inishml
-    ln -s $WDIRLOCAL/psu${EXPVER}0 $WDIR/iniggsfc
-    ln -s $WDIRLOCAL/${ICSUBDIR}ggml$resol    $WDIR/iniggml 
+    # ln -s $WDIRLOCAL/pua${EXPVER}0 $WDIR/inishml           # link is not working when cf is running in parallel ... (cv smrescale)
+    # ln -s $WDIRLOCAL/psu${EXPVER}0 $WDIR/iniggsfc
+    # ln -s $WDIRLOCAL/${ICSUBDIR}/ggml$resol $WDIR/iniggml 
+    cp $WDIRLOCAL/pua${EXPVER}0 $WDIR/inishml
+    cp $WDIRLOCAL/psu${EXPVER}0 $WDIR/iniggsfc
+    cp $WDIRLOCAL/${ICSUBDIR}/ggml$resol $WDIR/iniggml 
   fi
-  if [[ $PERSST = true ]] ; then
+  if [[ $PERSST = true || $CLMSST = true ]] ; then
      rm -f  $WDIR/ICMCL${EXPVER}INIT.1
      ln -s  $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.cv${MEMBER}  $WDIR/ICMCL${EXPVER}INIT.1
   fi
@@ -179,29 +180,36 @@ fi
 #
 
 if [[ $WAVE = 'yes' ]] ; then
-  ICSUBDIRWAVE=$ICSUBDIR
-  if [[ $INIENDA = true ]] ; then
-    if [[ $WAVEENDA = true ]] ; then
-      ICSUBDIRWAVE=/an_$( printf %%3.3i $NTOTAN )
-    else
-      N_PERT_AN_P1=$(( N_PERT_AN + 1 ))
-      ICSUBDIRWAVE=/an_$( printf %%3.3i $N_PERT_AN_P1 )
-    fi
-  fi
+  ICSUBDIRWAVE=an_centre # $ICSUBDIR
+  
   wave_cpini -r $WAMRESOL -f $WAMNFRE -N $WAMNANG \
-             -a $WDIRLOCAL$ICSUBDIRWAVE -w $WDIRLOCAL$ICSUBDIRWAVE
+             -a $WDIRLOCAL/$ICSUBDIRWAVE -w $WDIRLOCAL/$ICSUBDIRWAVE
 fi
 
-if [[ $PERSST = true && $epstype != cv ]] ; then
+if [[ $PERSST = true && $epstype != cv ]] || [[ $CLMSST = true && $epstype != cv ]] ; then
   ileg=1
   rm -f $WDIR/ICMCL${EXPVER}INIT.$ileg
   ln -s $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.$ileg  $WDIR/ICMCL${EXPVER}INIT.$ileg
 
-elif [[ $EPSCOUPLE_A = yes ]] ; then
-  rm -f $WDIR/ICMCL${EXPVER}INIT
-  ln -s $WDIRLOCAL/ICMCL${EXPVER}INIT $WDIR/ICMCL${EXPVER}INIT
+elif [[ $EPSCOUPLE_A = 1 ]] ; then
+  ileg=%EPSLEG:1%
+  rm -f $WDIR/ICMCL${EXPVER}INIT.$ileg
+  ln -s $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.$ileg $WDIR/ICMCL${EXPVER}INIT.$ileg
+  if [[ ${LBCSST:-false} = true || ${LBCICE:-false} = true ]] ; then
+      rm -f $WDIR/ICMBC.$ileg
+      ocpert=%OCGROUP:an%
+      ln -s  $WDIRLOCAL/ICMBC${EXPVER}INIT.$ocpert.1 ICMBC.$ileg
+  fi
 fi
 
+if [[ ${EPSML:=false} = true ]] ; then
+  cp $WDIRLOCAL/ICMGG${EXPVER}INIOC.%OCGROUP:0% $WDIR/ICMGG${EXPVER}INIOC
+fi
+
+if [[ ${RELAXATM:=0} != 0 ]] ; then
+  rm -f $WDIR/rlxml*
+  ln -s  $WDIRLOCAL/${ICSUBDIR_CENTREAN}rlxml* $WDIR/
+fi
 ls -lrt $WDIR
 
 %include <endt.h>

@@ -1,5 +1,5 @@
 :
-#mkidta               version:  20100723
+#mkidta               version:  20111014
 set  -euxv
 
 #=======================================================================
@@ -84,7 +84,9 @@ if [[ $NPES -gt 1 ]] ; then
   pe_flag="-p $NPES"
 fi
 
-ln -s $DATA/ifs/rtable* .
+ln -s -f $DATA/ifs/rtable* .
+
+ln -s -f $DATA/ifsdata/* .
 
 if [[ $LFSOBS = true ]] ; then
 #=======================================================================
@@ -97,14 +99,14 @@ if [[ $LFSOBS = true ]] ; then
             -U ggml${SENSADJRES} $force_flag $pe_flag $f_opt
 
   if [[ -f no_inter_required ]] ; then
-    ln  -s $WDIR/inishml   ${WDIR}/shml${SENSADJRES}
-    ln  -s $WDIR/iniggsfc  ggsfc1_${SENSADJRES}
-    [[ -f $WDIR/iniggml ]] && ln  -s $WDIR/iniggml ggml${SENSADJRES}
+    ln  -s -f $WDIR/inishml   _outshml${SENSADJRES}
+    ln  -s -f $WDIR/iniggsfc  ggsfc1_${SENSADJRES}
+    [[ -f $WDIR/iniggml ]] && ln  -s -f $WDIR/iniggml ggml${SENSADJRES}
   fi
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  cat  ggsfc1_${SENSADJRES} $XDATA/$IFS_CYCLE/climate/${SENSADJRES}${GTYPE}/lsmoro \
+  cat  ggsfc1_${SENSADJRES} $XDATA/$IFS_CYCLE/$CLIMVERSION/${SENSADJRES}${GTYPE}/lsmoro \
        > $WDIR/ggsfc${SENSADJRES}
 #=======================================================================
 #   Spectral q requested (always for adj)
@@ -165,20 +167,20 @@ else
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-    cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${SENSFCRES}${GTYPE}/lsmoro \
+    cat _outggsfc_fc $XDATA/$IFS_CYCLE/$CLIMVERSION/${SENSFCRES}${GTYPE}/lsmoro \
         >  $WDIR/ICMGG${EXPVER}INIT
 #=======================================================================
 #  SST data requested
 #=======================================================================
     if [ "$clmsst" = "yes" ] ; then 
       resol=`expr $SENSFCRES \+ 0`
-      cat $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_alb \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_aluvp \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_aluvd \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_alnip \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_alnid \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_lail \
-          $XDATA/$IFS_CYCLE/climate/${resol}${GTYPE}/month_laih \
+      cat $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_alb \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_aluvp \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_aluvd \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_alnip \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_alnid \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_lail \
+          $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${GTYPE}/month_laih \
           > albedo_lai.merge
 
       if [ "$FSFAMILY" = "/ocean" ] ; then
@@ -186,7 +188,7 @@ else
                -a albedo_lai.merge \
                -o $WDIR/ICMCL${EXPVER}INIT
       else
-        intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
+        intsst -s $WDIR/sstgrib -z $WDIR/zlsmgrib \
           -g $WDIR/_outggsfc_1 \
           -a albedo_lai.merge \
           -o $WDIR/ICMCL${EXPVER}INIT

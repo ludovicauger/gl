@@ -37,22 +37,23 @@ SUBROUTINE RTSETUP(LDOOPS)
 !     N Bormann      : 110720 - Update IFS/RTTOV interface
 !     W. Bell     20-Nov-2011 - Enable cloudy IR calculations 
 !     Tony Mc        : 101011 - Add CRIS
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,NPROC    ,LSCREEN
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LSCREEN
 USE YOMDIMO  , ONLY : NMXTCH, NPNAV, NPTNAV, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
 USE YOMSATS  , ONLY : O3CLRT, NVALCHAN, RADPRE, SATGRP_TABLE, &
  & MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS, &
  & M__NumAIRSChans, M__NumIASIChans, M__NumCRISChans, &
- & M__MaxIASIChans, MSENSOR_CRIS, M__NumCRISChans
+ & M__MaxIASIChans
 USE YOEPHY   , ONLY : LERAIN, LEMWAVE
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOM_YGFL , ONLY : JPGHG, NGHG
-USE YOMSTA   , ONLY : STPRE
+USE YOMSTA   , ONLY : YRSTA
 
 !     ------------------------------------------------------------------
 
@@ -114,7 +115,7 @@ LLOOPS = .false.
 IF (PRESENT(LDOOPS)) LLOOPS = LDOOPS
 
 IF(.NOT.LLOOPS)THEN
-  ZIFS_MODEL_TOP = STPRE(1)
+  ZIFS_MODEL_TOP = YRSTA%STPRE(1)
 ELSE
   ZIFS_MODEL_TOP = 0.0_JPRB
 ENDIF

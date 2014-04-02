@@ -1,0 +1,228 @@
+:
+#aeolus_l2b_parallel       version:  20120627
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_l2b_parallel     
+#     -----------------
+#                         
+#     Purpose     : Run standalone L2B processor to produce ALD_U_N_2B.EE files.
+#                   A seperate L2BP is run in parallel (on different PEs)
+#                   for each L1B file made available during the cycle.
+#                               
+#     Usage       : aeolus_l2b_parallel
+#     -----
+#                                            
+#============================================================================
+set +v 
+ 
+pwd
+
+#make sure $WDIR/Aeolus_L2BP (location of processing) is deleted
+rm -rf $WDIR/Aeolus_L2BP/
+
+#create a new one
+mkdir $WDIR/Aeolus_L2BP
+
+#################################################
+# Make script for parallel running of L2B processor
+#################################################
+/bin/cat > run_script <<-\END_OF_RUNSCRIPT
+#!/bin/ksh
+
+TASK=run_no_${MP_CHILD}
+#make directory for each child
+PROCESS_DIR=$WDIR/Aeolus_L2BP
+
+RUNDIR=$PROCESS_DIR/$TASK
+[[ -d $RUNDIR ]] || /bin/mkdir $RUNDIR
+
+OUTPUT_PATH=$WDIR/Aeolus_L2BP/$TASK/$TASK.std_out_err
+/bin/echo "output for task $TASK: $OUTPUT_PATH" 2>&1
+
+# redirect STDOUT and STDERR to task's output file
+exec 1>$OUTPUT_PATH 2>&1
+set -x
+
+%include <cycle_times>
+
+if [[ x$ARCH == xlinux ]]; then
+    echo "Python already available"
+    # Currently, on workstations, must pick up python from /usr/local/bin and not /usr/bin which
+    # appears earlier in PATH and fails because xml.dom is missing
+    PYTHON=/usr/local/bin/python
+else
+    module load python
+    PYTHON=python
+fi
+
+echo "current directory:"
+pwd  
+# should be in $DATA/aeolus_process 
+
+echo "Processing of L1B file no.: ${MP_CHILD}"
+
+ls -altr
+
+#number of L1B files in total
+L1B_num=`cat ./L2B_proc/l1b_file_list.txt |wc -l|tr -s " "`
+echo "number of L1B files $L1B_num"
+
+L1B_file_val=$((MP_CHILD+1))  #since starts at 0
+
+#check to make sure there is a file to process for this PE
+if [[ ${L1B_file_val} -gt ${L1B_num} ]] ; then
+  echo "No file to process for this PE"
+  exit 0
+fi
+
+# get the L1B filename for this PE
+l1b_file=`cat ./L2B_proc/l1b_file_list.txt | awk -v val=$L1B_file_val 'NR == val { print }'`
+
+file_id=$MP_CHILD
+if [[ ${file_id} -le 9 ]] ; then
+  file_id=0${file_id}
+fi
+
+amd_filename=`cat ./L2B_proc/amd_file_list.txt`
+
+# start from template to produce current JobOrder
+cp JobOrder.AeolusL2BP.xml $RUNDIR/JobOrder.current.xml
+
+# Set reference datetime for L2B processor
+L2BP_reference_datetime=${BASETIME}
+
+# Set start and stop datetimes for standalone L2BP
+L2BP_yyyymmddhh_stop=$(  newdate ${L2BP_reference_datetime}  ${WINDOW_CUTOFF_4D} )
+L2BP_yyyymmddhh_start=$( newdate ${L2BP_yyyymmddhh_stop}    -${WINDOW_LENGTH_4D} )
+
+# Format start and stop datetime arguments for JobOrder file
+for L2BP_datetime_boundary in ${L2BP_yyyymmddhh_start} ${L2BP_yyyymmddhh_stop} ; do
+
+  force_yyyy=$( substring  ${L2BP_datetime_boundary}  1  4 )
+  force_mm=$(   substring  ${L2BP_datetime_boundary}  5  6 )
+  force_dd=$(   substring  ${L2BP_datetime_boundary}  7  8 )
+  force_hh=$(   substring  ${L2BP_datetime_boundary}  9 10 )
+  #force_AnDate="${force_yyyy}-${force_mm}-${force_dd}"
+  force_yyyymmddhhmmssuuuuuu="${force_yyyy}${force_mm}${force_dd}_${force_hh}0000000000"
+
+  if [[ ${L2BP_datetime_boundary} = ${L2BP_yyyymmddhh_start} ]] ; then
+    force_date_time_start=${force_yyyymmddhhmmssuuuuuu}
+  else
+    force_date_time_stop=${force_yyyymmddhhmmssuuuuuu}
+  fi
+
+done
+
+JobOrder_AMDStartTime=${force_date_time_start}
+JobOrder_AMDStopTime=${force_date_time_stop}
+JobOrder_L1BStartTime=${force_date_time_start}
+JobOrder_L1BStopTime=${force_date_time_stop}
+
+# Invoke sed to modify AMD input for current cycle
+cat << /EOF_sed_changes_AMD > $RUNDIR/sed_changes.txt
+s/AE_TEST_AUX_MET_12_20160307T090000_20160307T210000_0001/${amd_filename}/
+s/20001001_235959000000/${JobOrder_AMDStartTime}/
+s/20160307_210000000000/${JobOrder_AMDStopTime}/
+/EOF_sed_changes_AMD
+
+# Invoke sed to modify L1B input for file1
+cat << /EOF_sed_changes_L1B >> $RUNDIR/sed_changes.txt
+s/AE_OPER_ALD_U_N_1B_20160307T153146036_005544000_047959_0001/${l1b_file}/
+s/20160307_153146000000/${JobOrder_L1BStartTime}/
+s/20160307_170411999995/${JobOrder_L1BStopTime}/
+/EOF_sed_changes_L1B
+
+sed -f $RUNDIR/sed_changes.txt JobOrder.AeolusL2BP.xml > $RUNDIR/JobOrder.current.xml
+
+logname_2b="testoutput.L2B_processor.${file_id}"
+
+#get into the RUNDIR for this child
+cd $RUNDIR
+
+#copy files to RUNDIR so that processor can work
+mkdir L2B_proc
+
+process_dir=$DATA/aeolus_process
+
+cp $process_dir/L2B_proc/${l1b_file}.DBL ./L2B_proc/
+cp $process_dir/L2B_proc/${l1b_file}.HDR ./L2B_proc/
+cp $process_dir/L2B_proc/${amd_filename}.DBL ./L2B_proc/ 
+cp $process_dir/L2B_proc/${amd_filename}.HDR ./L2B_proc/
+
+mkdir aeolus_EE_data
+cp $process_dir/aeolus_EE_data/*.EEF ./aeolus_EE_data/
+cp $process_dir/aeolus_EE_data/*.DBL ./aeolus_EE_data/
+cp $process_dir/aeolus_EE_data/*.HDR ./aeolus_EE_data/
+
+# Run the L2B processor
+$BINS/aeolus_bins/main/L2B_processor JobOrder.current.xml > ${logname_2b}
+
+error_val=$?
+if [[ ${error_val} -ne 0 ]]; then
+  echo "Problem encountered, exiting"
+  exit 1
+fi
+
+cd aeolus_EE_data
+# Make sure files in correct place
+ln -fs ../${logname_2b} AeolusL2BP.log
+ln -fs ../current.LIST .
+cd ..
+
+# Run the Report Generator for the L2B product
+$PYTHON $BINS/aeolus_bins/Scripts/L2B_ReportGenerator.py JobOrder.current.xml
+ls -latr
+
+# move to correct dir
+cd L2B_proc
+  
+l2b_rootname=`ls -1t AE*ALD_U_N_2B*.DBL | head -1 | awk -F. '{print $1}'`
+tar cvf ${l2b_rootname}.tar ${l2b_rootname}.HDR ${l2b_rootname}.DBL
+gzip ${l2b_rootname}.tar
+mv ${l2b_rootname}.tar.gz ${l2b_rootname}.TGZ
+rm -f ${l2b_rootname}.HDR ${l2b_rootname}.DBL
+
+mv ${l2b_rootname}.TGZ $process_dir/L2B_proc
+
+cd ../aeolus_EE_data
+mv AE*ALD_REP_2B*.EEF $process_dir/L2B_proc
+
+cd ..
+#keep the JobOrder and log file
+mv JobOrder.current.xml $process_dir/JobOrder.${file_id}.xml
+mv ${logname_2b} $process_dir
+ls -latr
+
+END_OF_RUNSCRIPT
+
+# Run parallel calls to the L2BP for each L1B file
+/bin/chmod u+x run_script
+set +e
+/bin/poe run_script
+
+POE_EXIT_CODE=$?
+
+# reproduce all output
+i=0
+while [[ $i -le 10 ]]; do
+  /bin/echo "\n\n"
+  echo "---------------------"
+  echo "aeolus_l2b_parallel_$i"
+  echo "---------------------"
+  /bin/cat $WDIR/Aeolus_L2BP/run_no_$i/run_no_$i.std_out_err
+  let i=$i+1
+done
+
+
+if [[ $POE_EXIT_CODE == 0 ]];
+then
+  /bin/echo "Success: all tasks completed successfully"
+else
+  /bin/echo "Error: some tasks failed"
+  exit 1
+fi
+set -e
+
+

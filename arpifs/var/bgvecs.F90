@@ -46,12 +46,13 @@ subroutine bgvecs
 !    H.Varella    26-07-12 : Write random background vectors to raw 
 !                            files with the key LFEMARSF_RAW
 !    M.Fisher    15-Feb-2013 SCALP_STRUCT
+!    F. Vana      5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSPEC2, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
 USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
@@ -59,10 +60,10 @@ USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, &
  & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL, LFEMARSF_RAW
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF
 USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL, LTLINT
 USE YOMSP    , ONLY : SPA3, SPA2
@@ -84,7 +85,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDUM(1,1)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF),zfce(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), zgfl(:,:,:,:)
 
 type(control_vector) :: YL_ZCHI_DV
@@ -121,6 +122,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "writetmp.intfb.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NPSP=>YRMP%NPSP, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -157,7 +162,7 @@ IF (NBGVECS > 0) THEN
 !--- Take Bg to Fourier space.
   IF ((.NOT.(LBGM .OR. LTRAJGP)).OR.LWRIBVEC_FULL) THEN
     CALL GSTATS(15,0)
-    CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+    CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
     CALL GSTATS(15,1)
     call STEPO('0E0000000')
   ENDIF
@@ -372,4 +377,5 @@ if (LBGTRUNC .OR. .NOT.LWRIBVEC_FULL) call FLTBGERR
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 end subroutine bgvecs

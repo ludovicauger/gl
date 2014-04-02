@@ -1,0 +1,154 @@
+%manual
+DESCRIPTION
+
+  This is the vareps model task.
+
+DEPENDENT ON
+
+LegA   - getiniLeg
+LegB,C - getvarepsdata and intHtoL
+
+CONSOLE
+
+  *** If fails in LegB rerun its family (ie getvarepsdate intHtoL).
+  *** If fails in LegA can rerun just modeleps_nemo.sms.
+
+  *** if similar text to the following lines may be found in the output,
+    (with "..." replacing actual output text)
+
+  ... in procedure cloudsc_, ... in file cloudsc.F90
+  ... in procedure callpar_, ... in file callpar.F90
+  ... in procedure ec_phys_, ... in file ec_phys.F90
+  ... in procedure ec_phys_drv_@OL@1@OL@5
+
+  this issue is fixed editing the task script, preprocessing, and changing
+
+  LSTOPH=${LSTOPH:-true},
+
+  from true to false : LSTOPH=${LSTOPH:-false},  before submitting the job again.
+
+  Inform Analyst through a PR so that such instability situation may
+  be investigated by research.
+
+  An alternative consists in edit/submit the task, reducing TSTEP variable
+  from 1800 to 900 (legA), or from 2700 to 1800 (legB/legC).
+  This leads to a longer runtime so that products may be late.
+  TSTEP variable occurs three times (at this moment) in the listed variables
+  in the edit window. All should be changed.
+
+  *** If no clue then call metapps immediately ***
+
+METAPPS
+
+  LSTOPH set to false in the namelist inhibit the stochastic physics model
+  initialisation so that the instability is avoided.
+
+  TSTEP change from 1800 sec. to 900 sec. was experienced OK.
+  The replacement value must be a divisor of 3 hours time steps.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY:50%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <eps.h>
+%include <setup.h>
+%include <grib_def.h>
+
+#========================================================================
+#  FDB setup- Not for coupled integrations.. TBR
+#========================================================================
+
+EPSCOUPLE=%EPSCOUPLE:0%
+RESOL=%EPSFCRES:0%
+
+if [ $EPSCOUPLE = 0 ] ; then
+   export FDB_CONFIG_MODE=async
+else
+%include <ocean.h>
+%include <chunk.h>
+%include <nemo.h>
+fi
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > $TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
+cat  > $TMPDIR/modeleps_nemo  <<\_eof_model
+%include <modeleps_nemo>
+_eof_model
+
+cat >$TMPDIR/prep_nemoIFS  <<\_eof_prep
+%include <prep_nemoIFS>
+_eof_prep
+
+cat >$TMPDIR/tidy_nemoIFS  <<\_eof_tidy
+%include <tidy_nemoIFS>
+_eof_tidy
+
+cat > ngetnml <<\_eof_ngetnml
+%include <ngetnml>
+_eof_ngetnml
+
+cat > change_namelist <<\_eof_change_namelist
+%includenopp <change_namelist>
+_eof_change_namelist
+
+cat  >$TMPDIR/ifsgmon <<\_eof_ifsgmon
+%include <ifsgmon>
+_eof_ifsgmon
+
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup_an>
+_eof_wave_setup
+
+cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#-----------------------------------------------------------------------
+#  Default values for the script
+#-----------------------------------------------------------------------
+
+#========================================================================
+#  Run forecast model
+#========================================================================
+
+%include <tmpdir.h>
+
+export NPES=%NPES%
+
+#
+#   following line addresses issue with
+#   Communication subsystem error: Not owner in MPI_Gatherv, task 1 
+#   in coupled forecasts on c2a | c2b
+#
+export MP_SHMCC_EXCLUDE_LIST='Gatherv:Scatterv'
+
+if [ $EPSCOUPLE = 1 ] ; then
+   prep_nemoIFS
+fi
+
+modeleps_nemo
+
+if [ $EPSCOUPLE = 1 ] ; then
+  tidy_nemoIFS
+fi
+
+%include <endt.h>
+%include <step2.h>

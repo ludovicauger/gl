@@ -44,16 +44,18 @@ SUBROUTINE GPINOZST(KSTART,KPROF,KSTGLO,PKOZO)
 ! --------------
 !   Original : ????
 !   K. Yessad (Sep 2008): add missing comments, cleanings.
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDPHY  , ONLY : NVCLIS, NTOZ2D, NTOZ3D
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MY_REGION_NS, MY_REGION_EW, NONL, NFRSTLAT, NLSTLAT, NPTRFLOFF
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : MY_REGION_NS, MY_REGION_EW
+USE YOMMP    , ONLY : YRMP
 USE YOMOZO   , ONLY : TOZ2DL, TOZ3DBL 
 
 ! ----------------------------------------------------------------------------
@@ -63,11 +65,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(NPROMA,NFLEVG*NVCLIS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(YRDIM%NPROMA,YRDIMV%NFLEVG*NVCLIS) 
 
 ! ----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IGRILAT(NGPTOT)
+INTEGER(KIND=JPIM) :: IGRILAT(YRGEM%NGPTOT)
 
 INTEGER(KIND=JPIM) :: ICH, ILAT, IROF, IROFST, ISTART, ISTOP, JFLEV,&
  & JGL, JLON, JROF, JVCLI  
@@ -75,6 +77,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NPTRFLOFF=>YRMP%NPTRFLOFF, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NLSTLAT=>YRMP%NLSTLAT, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('GPINOZST',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------------
@@ -120,4 +127,5 @@ ENDIF
 ! ----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPINOZST',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPINOZST

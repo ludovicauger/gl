@@ -1,0 +1,51 @@
+:
+#
+# Usage: odb1odb2 -i <input_db> -o <output_db>
+#
+# Description: Convert ECMA database into ODB2 format by pools.
+#
+
+set -xeu
+
+%include <var_include>
+
+set  +v
+
+# Parse command line arguments.
+while getopts "i:o:v:" opt
+do
+    case $opt in
+        i) input_db="$OPTARG";;
+        o) output_db="$OPTARG";;
+        *) echo "error: Unknown option: -$opt"; exit 1;;
+    esac
+done
+
+# Check command line arguments.
+[[ -z $input_db ]] && { echo "error: Input database not given."; exit 1; }
+[[ -z $output_db ]] && { echo "error: Output database not given."; exit 1; }
+
+
+# Get number of pools in ECMA database and create a list of pool numbers.
+pool_count=$(head -5 $input_db/ECMA.dd | tail -1)
+pool_list=$(seq $pool_count)
+
+echo "select subtype,bufrtype,date,time,stalt,sensor,lat,lon,numlev,sat.len, bufr.len, body.len, conv.len, errstat.len," >odb1_to_odb2.sql
+echo "seqno,subsetno,retrtype,codetype,distribtype,groupid,reportype, obstype, source, statid, report_rdbflag, "  >> odb1_to_odb2.sql 
+echo "varno, vertco_type, datum_rdbflag, entryno, vertco_reference_1, obsvalue, nlayer, biascorr, tbcorr, " >> odb1_to_odb2.sql
+echo "final_obs_error, obs_error, repres_error, pers_error, fg_Error, obs_ak_error, " >> odb1_to_odb2.sql
+echo "flight_phase, anemoht, station_type, sonde_type, baroht, flight_dp_o_dt, conv_body.len," >> odb1_to_odb2.sql
+echo "ppcode, level, datum_qcflag, " >> odb1_to_odb2.sql
+echo "from hdr,conv,conv_body,body,errstat;" >> odb1_to_odb2.sql
+
+# We want all columns from all tables.
+echo "select * from hdr,conv,conv_body,body,errstat;" > odb1_to_odb2.sql
+
+export ODB2ODA_PRESERVE_PRECISION=1
+export ODB_COMPILER_FLAGS=$input_db/ECMA.flags 
+
+for pool in $pool_list
+do
+    export ODB_PERMANENT_POOLMASK=$pool
+    odbsql -v odb1_to_odb2.sql -i $input_db -f newodb -o $output_db.$pool.odb
+done

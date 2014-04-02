@@ -43,7 +43,7 @@
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : LELAM    
 USE YOMCST   , ONLY : RPI
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MAKE_POST_INTERP, GOM_FINISH_POST_INTERP, &
@@ -77,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slintad.intfb.h"
 
 !    --------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('OBSHORAD',0,ZHOOK_HANDLE)
 !    --------------------------------------------------------------------
 
@@ -138,4 +139,5 @@ CALL GSTATS(44,1)
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OBSHORAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE OBSHORAD

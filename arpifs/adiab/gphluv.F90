@@ -62,7 +62,7 @@ SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,PU,PV,PUVH)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE INTDYN_MOD,ONLY : YYTHW
 
 !     ------------------------------------------------------------------
@@ -72,9 +72,9 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:NFLEVG,YYTHW%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:YRDIMV%NFLEVG,YYTHW%NDIM) 
 
 !     ------------------------------------------------------------------
 
@@ -85,6 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -116,4 +117,5 @@ PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_VH) = PV(KSTART:KPROF,NFLEVG)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLUV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPHLUV

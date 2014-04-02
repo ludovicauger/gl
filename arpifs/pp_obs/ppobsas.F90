@@ -63,14 +63,14 @@ SUBROUTINE PPOBSAS(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,KFLEVG, &
 !      H.Hersbach  080416 : Introduce neutral-wind operator for Scat
 !      J.Hague     110321 : YDGOM Derived Type added
 !      A.Geer   26-Mar-2012 : GOM check removed 
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMOBS   , ONLY : LSCATT_NEUTRAL
-USE YOMSTA   , ONLY : STZ
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCOCTP , ONLY : NSCATT
 
 !     ------------------------------------------------------------------
@@ -204,7 +204,7 @@ IF(LLAUV) THEN
   INPP=INPP+2
 
   Z10=10._JPRB
-  ZLLH=INT(STZ(KFLEVG))
+  ZLLH=INT(YRSTA%STZ(KFLEVG))
   DO JOBS=1,ILEN
     ZLOGC=LOG(Z10/PZ0SC(JOBS)) / LOG(ZLLH/PZ0SC(JOBS))
     PXPP(JOBS,1,INPP-1)=ZLOGC*PUF5(JOBS,KFLEVG)

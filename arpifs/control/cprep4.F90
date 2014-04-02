@@ -42,18 +42,19 @@ SUBROUTINE CPREP4(LDOVER)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 16-Jul-2012 Move away from STEPO
 !      R. El Khatib : 01-Aug-2012 Remove argument to DYNFPOS
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NPPPSH
-USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF ,NPROC
+USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOPH   , ONLY : LINC     ,NFDBREF  ,CFNPL
 USE YOMDYN   , ONLY : TSTEP
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC   ,NPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE FDBSUBS_MOD, ONLY : ICLOSEFDBSUBS
 

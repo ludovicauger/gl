@@ -1,0 +1,94 @@
+%manual
+NAME
+
+  archivectm_bc - Save mozart data to ecfs
+
+DEPENDENT ON
+
+  previous analysis
+
+DESCRIPTION
+
+Save mozart data to ecfs under the expid
+
+CONSOLE
+
+  DO NOT SET TASK COMPLETE 
+  Task can be rerun.
+
+METAPPS
+  Is the data there? Is the target dir correct?
+  It leaves 2 days of data in the DATA dir unless
+  last iteration.
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 990Mb
+# QSUB -lP 1
+# @ ec_ecfs_write = yes
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Create ecfs directory unless it is there already
+#========================================================================
+
+yyyymm=$( echo $BASETIME | cut -c1-6 )
+
+if [[ $OD_MODE = true ]] ; then
+  OUT_DIR=ec:/emos/MACC/${CTM_MODEL}_out/$EXPVER/${yyyymm}/
+  WDIR=$WDIR/../fc
+else
+  OUT_DIR=ec:/ecgems/MACC/${CTM_MODEL}_out/$EXPVER/${yyyymm}/
+    WDIR=$WDIR/../fc
+fi
+
+emkdir -m 755 -p $OUT_DIR || true
+
+#========================================================================
+#  SAVE CTM output and Mass diagnostics 
+#========================================================================
+
+if [[ $CTM_MODEL = mozart ]] ; then 
+
+  cd $WDIR/mozart_hist
+  module load cdo   
+
+# cut out and merge for raq output
+  out_names="PS,T,O3,NO,NO2,CH4,HNO3,SO2,CO,ISOP,PAN,CH2O,C2H6"
+  FC_FILE=h${BASETIME}_D*.nc
+
+  for ff in ${FC_FILE[*]} ; do
+   ff_raq=`echo $ff | cut -c 1-14`
+   ff_raq=${ff_raq}_raq.nc   
+   echo  ${ff} 
+   echo  ${ff_raq} 
+
+# cut out domain
+    cdo  -sellonlatbox,-46,84,26,78 -selname,${out_names} ${ff}  ${ff_raq}
+# zip
+    rm -f ${ff_raq}.gz 
+    gzip ${ff_raq} 
+# move to ecfs 
+    ecp -o ${ff_raq}.gz $OUT_DIR
+    echmod 755 $OUT_DIR/${ff_raq}.gz
+  done 
+
+
+#exit 
+# clean raq files files
+ rm -f mput h${BASETIME}_*_raq.nc.gz 
+
+fi
+
+%include <endt.h>
+%include <step2.h>

@@ -100,7 +100,7 @@ REAL(KIND=JPRB), INTENT(OUT)   :: PMAER(KLON,KLEV,NBANDS_TROP,NGRID)
 LOGICAL                      :: LLaerosol,LLshettle_and_fenn
 
 INTEGER(KIND=JPIM)           :: IAERO_CLIM(KLON)
-INTEGER(KIND=JPIM)           :: I_TYPE, I_REF
+INTEGER(KIND=JPIM)           :: I_TYPE, I_REF, I_REF2
 REAL(KIND=JPRB)              :: ZPART(KLON,KLEV)
 REAL(KIND=JPRB)              :: ZRHUM(KLON,KLEV)
 REAL(KIND=JPRB)              :: ZLAY1,ZLAY2,ZSCALE_AERO, ZDZ
@@ -204,16 +204,18 @@ IF (LLshettle_and_fenn) THEN
         
           IF (JN==1) JWAV=lmid(JB)
           IF (JN==2) JWAV=lmid_gridA(JB) 
+	  
+          i_ref2=MIN(i_ref+1,8_JPIM)
   
-          Za_sc = (sca(JWAV,i_ref,i_type)-sca(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          Za_sc = (sca(JWAV,i_ref,i_type)-sca(JWAV,i_ref2,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref2)+0.001)
     
           Zb_sc = sca(JWAV,i_ref,i_type)- Za_sc*ZRH_REF(i_ref)
      
-          Za_ab = (abs_eff(JWAV,i_ref,i_type)-abs_eff(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          Za_ab = (abs_eff(JWAV,i_ref,i_type)-abs_eff(JWAV,i_ref2,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref2)+0.001)
     
           Zb_ab = abs_eff(JWAV,i_ref,i_type)- Za_ab*ZRH_REF(i_ref)
      
-          Za_g =(GFAC(JWAV,i_ref,i_type)-GFAC(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          Za_g =(GFAC(JWAV,i_ref,i_type)-GFAC(JWAV,i_ref2,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref2)+0.001)
     
           Zb_g =GFAC(JWAV,i_ref,i_type) - Za_g*ZRH_REF(i_ref)    
      

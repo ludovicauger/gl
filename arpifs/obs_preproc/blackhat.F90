@@ -43,6 +43,7 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 !     22/09/11  Antje Inness: Add new codetype for in-situ atm. compostion data
 !     12-Jan-2012 A. Geer  : New obstype for all-sky 
 !     25-May-2012 P. Poli  : Clean-up all non-CONV data from view no.1
+!     19-Jul-2013 A. Geer  : Tidied SQLs to make this code slightly less dangerous
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,36 +118,36 @@ ENDIF
 !                 ---------------------------------------
 
 !           2.1   There are N ODB-views defined for BLACK, LOOP
-!                 But only *one* of the views per KSET is *really* needed
-!                 So lets start using LL_USE_BLACK_VIEWS(:) more effectively!
 !                 For reference, see ODB-sqls in files "odb/ddl.ECMA/black_*.sql"
 !                 and -- of course -- the monster routine "odb/cma2odb/ctxinitdb.F90"
 !                 (SS/15-Dec-2004)
 
-LL_USE_BLACK_VIEWS(1) = (IOBSTYPE == NSYNOP .OR. &
-                       & IOBSTYPE == NAIREP .OR. &
-                       & IOBSTYPE == NDRIBU .OR. &
-                       & IOBSTYPE == NTEMP  .OR. &
-                       & IOBSTYPE == NPILOT .OR. &
-                       & IOBSTYPE == NPAOB)
+LL_USE_BLACK_VIEWS(:) = .FALSE.
 
-LL_USE_BLACK_VIEWS(2) = (IOBSTYPE == NSATOB)
-LL_USE_BLACK_VIEWS(3) = (IOBSTYPE == NSCATT)
-LL_USE_BLACK_VIEWS(4) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NGTHRB)
-LL_USE_BLACK_VIEWS(5) = .FALSE. ! rtovs has been shut down for good
-LL_USE_BLACK_VIEWS(6) = ((IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) &
-                      & .AND. (ICDTYP_TOVS == NSSMI .OR. ICDTYP_TOVS == NTCWC) )
-LL_USE_BLACK_VIEWS(7) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRESAT)
-LL_USE_BLACK_VIEWS(8) = (IOBSTYPE == NLIMB) 
-LL_USE_BLACK_VIEWS(9) = (IOBSTYPE == NRADAR)
-LL_USE_BLACK_VIEWS(10) = ((IOBSTYPE == NSATEM .AND. &
-                       & (ICDTYP_TOVS == NSTMCD .OR. ICDTYP_TOVS == NSTOVS)) .OR. &
-                       & (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NTCWC)  .OR.&
-                       & IOBSTYPE == NRALT  .OR. &
-                       & IOBSTYPE == NGBRAD .OR. &
-                       & IOBSTYPE == NRAINGG .OR. &
-                       & IOBSTYPE == NISAC  .OR. &
-                       & IOBSTYPE == NLIDAR)
+IF (IOBSTYPE == NSYNOP .OR. &
+ &  IOBSTYPE == NAIREP .OR. &
+ &  IOBSTYPE == NDRIBU .OR. &
+ &  IOBSTYPE == NTEMP  .OR. &
+ &  IOBSTYPE == NPILOT .OR. &
+ &  IOBSTYPE == NPAOB) THEN
+  LL_USE_BLACK_VIEWS(1) = .TRUE.
+ELSEIF (IOBSTYPE == NSATOB) THEN
+  LL_USE_BLACK_VIEWS(2) = .TRUE.
+ELSEIF (IOBSTYPE == NSCATT) THEN
+  LL_USE_BLACK_VIEWS(3) = .TRUE.
+ELSEIF ((IOBSTYPE == NSATEM  .AND. ICDTYP_TOVS == NGTHRB) .OR. &
+ &      (IOBSTYPE == NALLSKY .AND. ICDTYP_TOVS == NSSMI)) THEN
+  LL_USE_BLACK_VIEWS(4) = .TRUE.
+ELSEIF (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRESAT) THEN
+  LL_USE_BLACK_VIEWS(7) = .TRUE.
+ELSEIF (IOBSTYPE == NLIMB) THEN
+  LL_USE_BLACK_VIEWS(8) = .TRUE.
+ELSEIF (IOBSTYPE == NRADAR) THEN
+  LL_USE_BLACK_VIEWS(9) = .TRUE.
+ELSE
+  ! Default for all other types of data
+  LL_USE_BLACK_VIEWS(10) = .TRUE.
+ENDIF
 
 IREPCOUNT=0
 

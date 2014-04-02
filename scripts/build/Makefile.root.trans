@@ -1,9 +1,10 @@
 CCPATHTRANS   := $(CCRD)/trans
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHALGOR   := $(CCRD)/algor
 
 VPATH         := $(CCPATHTRANS)/module $(CCPATHTRANS)/interface \
-$(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include
+$(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include $(CCPATHALGOR)/interface $(CCPATHALGOR)/module
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/trans
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/trans $(FMODROOT)/$(CYCLE)/algor
 
 

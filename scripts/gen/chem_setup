@@ -1,0 +1,309 @@
+
+# Set up the variables necessary for chemistry.
+
+# The name of the ascii table file containing the required information
+# about the chemical species to model.
+
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep}
+TABLE_PATH=${TABLE_PATH:-/home/rd/ecgems/grg/cifs_prep}
+tablefile=${TABLE_PATH}/table_${CHEM_SCHEME}${CHEM_VER}.txt
+
+# Initialise the variable that will hold the namelist string.
+chem_list=""
+chem_nam=""
+chem_tc_nam=""
+chem_arc=""
+chem_assim_nam=""
+
+# define output for archiving  
+species_list='O3/CO/NO/NO2/PAN/HNO3/CH2O/OH/SO2' 
+
+# set up species for assimilation
+ASSIMVAR='NO2 CO O3'
+LLGO3=false
+LLSO2=false
+LLNO2=false
+LLCO=false
+LLHCHO=false
+assim_list=""
+if [[  ${ASSIMVAR}x = x ]] ; then
+  set -A ASSIM empty
+  nchem_assim=0
+else
+  set -A ASSIM $ASSIMVAR
+  nchem_assim=${#ASSIM[*]}
+fi
+set -A ASSIM_NAMES NO2 SO2 CO CH2O O3
+i=0
+j=0
+
+for name in ${ASSIM_NAMES[*]}
+do
+
+  if [[ $name == ${ASSIM[$i]} ]] ; then
+    let i=i+1
+    echo $i
+    name_assim=$name
+  
+    if [[ $i == 1 ]] ; then
+      assim_list=$assim_list"$name_assim"
+    else
+      assim_list=$assim_list"|$name_assim"
+    fi
+
+  #set switches for fetchobs
+    if [[ $name_assim == GO3 || $name_assim == O3 ]] ; then
+      LLGO3=true
+    fi
+    if [[ $name_assim == SO2  ]] ; then
+      LLSO2=true
+    fi
+    if [[ $name_assim == NOX || $name_assim == NO2 ]] ; then
+      LLNO2=true
+    fi
+    if [[ $name_assim == CO ]] ; then
+      LLCO=true
+    fi
+    if [[ $name_assim == CH2O ]] ; then
+      LLHCHO=true
+    fi
+  fi
+  let j=j+1
+  if [[ $i -eq nchem_assim ]] ; then
+     break
+  fi
+
+done
+
+######################################################
+
+chem_ml_mars=""
+chem_tc_mars=""
+nchemsfc=0
+
+for species in `echo $species_list | perl -pe 's{/}{ }g'`
+{
+  # Get the grib ID of this species.
+  grib_no=`get_tablecol -w name=$species $tablefile grib`
+  grib_notc=`get_tablecol -w name=$species $tablefile gribtc`
+  gribtc=$(( ${grib_notc#*.} *1000 + ${grib_notc%%.*}))
+  if [[ -z $grib_no ]] ; then
+    echo ERROR: no species with name=$species in $tablefile
+#    false
+     grib_no=`echo $species  | cut -c 4-6`
+  fi
+  if [[ ${grib_no%% *} != $grib_no ]] ; then
+    echo ERROR: more than one species with name=$species in $tablefile
+    false
+  fi
+chem_ml_mars=${chem_ml_mars}/$grib_no
+chem_tc_mars=${chem_tc_mars}/$grib_notc
+chem_tc_nam=${chem_tc_nam}${gribtc},
+nchemsfc=$((nchemsfc+1))
+}
+
+#set up GRG names for ANA experiments
+grg_list=""
+if [[ $TASK = @(ifsmin|ifstraj|ifstraj_999) ]] ; then
+  GRGVAR=`echo $GRGVAR|sed "s;/; ;g"`
+  if [[  ${GRGVAR}x = x ]] ; then
+    set -A GRG empty
+  else
+   GRGVAR=`echo $GRGVAR|sed "s;NOX;NO2;g"`
+   set -A GRG $GRGVAR
+  fi
+  set -A GRG_NAMES NO2 SO2 CO For GO3
+  i=0
+  j=0
+  ngrg=${#GRG[*]}
+
+  for name in ${GRG_NAMES[*]}
+  do
+    if [[ $name = ${GRG[$i]} ]] ; then
+      let i=i+1
+      echo $i
+      if [[ $name = 'For' ]] ; then
+        name_cifs='CH2O'
+      elif [[ $name = 'GO3' ]] ; then
+        name_cifs='O3'
+      else
+        name_cifs=$name
+      fi
+
+      if [[ $i == 1 ]] ; then
+        grg_list=$grg_list"$name_cifs"
+      else
+        grg_list=$grg_list"|$name_cifs"
+      fi
+    fi
+  let j=j+1
+  if [[ $i -eq ngrg ]] ; then
+     break
+  fi
+
+  done
+fi
+
+# Get details about the species to be modelled from the ascii table
+# file.
+set -A all_name       `get_tablecol $tablefile name`
+set -A all_IC         `get_tablecol $tablefile IC`
+set -A all_molm       `get_tablecol $tablefile molm`
+set -A all_grib       `get_tablecol $tablefile grib`
+set -A all_gribtc     `get_tablecol $tablefile gribtc`
+set -A all_gribsfc    `get_tablecol $tablefile gribsfc`
+set -A all_gribdv     `get_tablecol $tablefile gribdv`
+set -A all_emis       `get_tablecol $tablefile emis`
+set -A all_drydep     `get_tablecol $tablefile drydep`
+set -A all_efold_days `get_tablecol $tablefile efold_days`
+set -A all_advec      `get_tablecol $tablefile advec`
+set -A all_scav      `get_tablecol $tablefile scav`
+set -A all_henrya      `get_tablecol $tablefile henrya`
+set -A all_henryb      `get_tablecol $tablefile henryb`
+nspecies=${#all_name[*]}
+
+#  IC is always needed if not the first run  
+if [[ $BASETIME -gt ${INIBEGINDATE:-0}  &&  $FAMILY != */make/fc ]] ; then  
+ i=0
+  for icval in ${all_IC[*]} 
+  {
+  all_IC[$i]=1
+  i=$((i+1))
+  }
+fi 
+# Loop over each species.
+ispecies=0
+while (( $ispecies < $nspecies )) ; do
+
+  jspecies=$((ispecies+1))
+
+  # Get the grib numbers
+  grib=${all_grib[$ispecies]}
+  gribtc=${all_gribtc[$ispecies]}
+  gribsfc=${all_gribsfc[$ispecies]}
+  gribdv=${all_gribdv[$ispecies]}
+
+  # Variables for postprocessing scripts
+  chem_arc=${chem_arc}/${grib}
+
+  # Process the grib numbers from form ppp.ttt to tttppp.
+  grib=$((   ${grib#*.}   *1000 + ${grib%%.*}))
+  gribtc=$(( ${gribtc#*.} *1000 + ${gribtc%%.*}))
+  gribsfc=$((${gribsfc#*.}*1000 + ${gribsfc%%.*}))
+  gribdv=$(( ${gribdv#*.} *1000 + ${gribdv%%.*}))
+
+# no grib table 213 (i.e. deposition)
+# use table 212 and add 100 to parameter number
+#  gribdv=$(( 212000 + ${gribdv%%.*}))
+
+  # Create the namelist lines for this species
+  chem_list="${chem_list}YCHEM_NL($jspecies)%%CNAME='${all_name[$ispecies]}',!"
+  if [[ $TASK = @(ifsmin|ifstraj|ifstraj_999) ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LTRAJIO=".TRUE.",!"
+    if [[ ${all_name[$ispecies]} = @($assim_list) ]] ; then
+      chem_assim_nam=${chem_assim_nam}${grib}, 
+    fi
+    if [[ $TASK = ifsmin ]] ; then
+      if [[ ${all_name[$ispecies]} = @($assim_list) ]] ; then
+        chem_list="${chem_list}YCHEM_NL($jspecies)%%NREQIN=1,!"
+      else
+        chem_list="${chem_list}YCHEM_NL($jspecies)%%NREQIN=-1,!"
+      fi
+    else
+      chem_list="${chem_list}YCHEM_NL($jspecies)%%NREQIN=1,!"
+    fi
+  else
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%NREQIN=${all_IC[$ispecies]},!"
+  fi
+  chem_list="${chem_list}YCHEM_NL($jspecies)%%RMOLMASS=${all_molm[$ispecies]},!"
+#  chem_list="${chem_list}YCHEM_NL($jspecies)%%REFOLD=${all_efold_days[$ispecies]},!"
+  chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRBCODE=${grib},!"
+  chem_list="${chem_list}YCHEM_NL($jspecies)%%LNEGFIX=".TRUE.",!"
+  chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRIBTC=${gribtc},!"
+  if [[ ${all_emis[$ispecies]} = 1 ]] ; then
+    if [[ $TASK = ifsmin ]] ; then
+      chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRIBSFC=-9999,!"
+    else
+      chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRIBSFC=${gribsfc},!"
+    fi
+    
+  fi
+  if [[ ${all_drydep[$ispecies]} = true ]] ; then
+    if [[ $TASK = ifsmin ]] ; then
+      chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRIBDV=-9999,!"
+    else
+      chem_list="${chem_list}YCHEM_NL($jspecies)%%IGRIBDV=${gribdv},!"
+    fi
+  fi
+  if [[ ${all_scav[$ispecies]} = true ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%HENRYA=${all_henrya[$ispecies]},!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%HENRYB=${all_henryb[$ispecies]},!"
+  fi
+  if [[ ${all_advec[$ispecies]} = true && $LCHEM_QM = false ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LQM=".FALSE.",!"
+  fi 
+  if [[ ${all_advec[$ispecies]} = true && $LCHEM_MF = true ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LMASSFIX=".TRUE.",!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LADV5=".TRUE.",!"
+  else
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LMASSFIX=".FALSE.",!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LADV=".FALSE.",!"
+  fi
+  if [[ ${all_name[$ispecies]} = "PSC" ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LMASSFIX=".FALSE.",!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%"REFVALI=0.0",!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%"NREQIN=-1",!"
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LADV=".FALSE.",!"
+  fi
+
+  # Create the name string variables for post processing / namelist 
+  chem_nam=${chem_nam}${grib}, 
+
+  
+  if [[ ${all_name[$ispecies]} = @($assim_list) ]] ; then
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LASSIM=".TRUE.",!"
+  else
+    chem_list="${chem_list}YCHEM_NL($jspecies)%%LASSIM=".FALSE.",!"
+  fi 
+
+  ispecies=$((ispecies+1))
+done
+
+jextra=0   
+
+if [[ $TASK = ifsmin ]] ; then
+  LCHEM_ACNOX=false
+  LCHEM_LIGHT=false
+fi
+if [[ $LCHEM_ACNOX = true  ]] ; then
+  jextra=$((jextra+1))
+  chem_list="${chem_list}YEXT_NL($jextra)%%CNAME='EMIAC',!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%NREQIN=1,!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%IGRBCODE=212255,!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LADV=".FALSE.",!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LGP=".TRUE.",!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LGPINGP=".TRUE.",!"
+fi
+if [[ $LCHEM_LIGHT = true  ]] ; then
+  jextra=$((jextra+1))
+  chem_list="${chem_list}YEXT_NL($jextra)%%CNAME='EMILI',!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%NREQIN=0,!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%IGRBCODE=212254,!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LADV=".FALSE.",!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LGP=".TRUE.",!"
+  chem_list="${chem_list}YEXT_NL($jextra)%%LGPINGP=".TRUE.",!"
+fi
+
+chem_list="${chem_list}NGFL_EXT=$jextra,!"
+
+# Put the number of chemical species into chem_list.
+nchem=$nspecies
+
+chem_list="NCHEM=$nspecies,!"$chem_list
+chem_list="LTRCMFIX=.TRUE.,!"$chem_list
+
+
+echo $chem_list | perl -pe 's{!$}{} ; s{!}{\n}g'
+
+# Variables for surface field (not TC)
+chem_sfc_nam=""

@@ -1,5 +1,5 @@
 :
-#sstana               version:  20100512
+#sstana               version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -18,6 +18,9 @@ set  -euxv
 #
 #=======================================================================
 set  +v
+
+LPERIOD_AN_SFC=true
+%include <cycle_times>
 
 if [[ $CLASS = od ]] ; then
   operational_run=true
@@ -50,16 +53,10 @@ if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
   class=$REINICLASS
   stream=$REINISTREAM
-  fclength=$REINIOFFSET
 else
   expver=$EXPVER
   class=$CLASS
   stream=$STREAM
-  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
-    fclength=$PERIOD
-  else
-    fclength=$PERIOD_4D
-  fi
 fi
 
 #=======================================================================
@@ -71,6 +68,9 @@ endamembers=$(( ENDANENS + 1 ))
 if [[ $ENDANENS -gt 0 ]] ; then
   numstr="number=$member,"
   endaparm="perturbationNumber=$member,numberOfForecastsInEnsemble=$endamembers,"
+elif [[  $LMACC = true ]] ; then
+  numstr=""
+  endaparm="class=$CLASS,"
 else
   numstr=""
   endaparm=""
@@ -80,39 +80,22 @@ fi
 #  Loop over 6 hour time slots
 #========================================================================
 
-fcbase=$( newdate  $BASETIME  -$fclength )
-datefg=$( substring  $fcbase  1  8 )
-hourfg=$( substring  $fcbase  9 10 )
-
-ifstype=$( echo $IFSMODE  |  cut -c1-2 )
-if [[ $ifstype = 4d || $IFSMODE = 3d_fgat ]] ; then
-  time_slots=0
-  first_step=$((fclength+PERIOD))
-  hh=0
-  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
-    time_slots=$((time_slots+1))
-    first_step=$((first_step-PERIOD))
-    hh=$((hh+PERIOD))
-  done
-
-  hh=$PERIOD
-  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
-    hh=$((hh+PERIOD))
-    time_slots=$((time_slots+1))
-  done
+datefg=$( substring  $BKG_TIME  1  8 )
+hourfg=$( substring  $BKG_TIME  9 10 )
+if [[ $stream = LWDA || $stream = ELDA ]] ; then 
+  anoffsetstr_fc="anoffset=$BKG_OFFSET,"
 else
-  time_slots=1
-  first_step=$PERIOD
+  anoffsetstr_fc=""
 fi
 
 if [[ $REINITIALIZE = true ]] ; then
-  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
+  [[ $REINIOFFSET = $PERIOD_4D ]] || exit 1
+  first_step=$(( PERIOD + REINIOFFSET - PERIOD_4D ))
 fi
 
-slot=1
-while [[ $slot  -le  $time_slots ]] ; do
-  stepfc=$(( first_step + PERIOD*(slot-1) ))
-  antime=$( newdate  $fcbase  $stepfc )
+antime=$FIRST_AN
+while [[ $antime -le $LAST_AN ]] ; do
+  stepfc=$(datediff -h $antime $BKG_TIME)
   hinc=$(datediff -h $antime $BASETIME)
   wdir=$( NEWWDIR  $hinc )
   if [[ $ENDANENS -gt 0 ]] ; then
@@ -124,16 +107,18 @@ while [[ $slot  -le  $time_slots ]] ; do
 # For re-analysis, fetch persistence analysis orography and land/sea mask.
 #========================================================================
 
-  perstime=$( newdate  $antime -$PERIOD )
+  perstime=$BKG_TIME
   pdate=$( substring  $perstime  1  8 )
   phour=$( substring  $perstime  9 10 )
+  window_end_bg=$( newdate $BKG_TIME $BKG_OFFSET )
+
   if [[ $OBPATH = era15 ]] ; then
     pers_list="$z/$lsm"
   else
     pers_list=$sst
   fi
 
-  if [[ $slot -eq 1 ]] ; then
+  if [[ $antime = $FIRST_AN ]] ; then
     expverp=$expver
     classp=$class
     streamp=$stream 
@@ -143,18 +128,25 @@ while [[ $slot  -le  $time_slots ]] ; do
     streamp=$STREAM 
   fi
 
-  mars << EOF
+  $MARS_CMD << EOF
     retrieve,
       class=$class,expver=$expver,stream=$stream,
-      levtype=sfc,repres=gg,$numstr
+      levtype=sfc,repres=gg,$numstr$anoffsetstr_fc
       date=$datefg,time=$hourfg,step=$stepfc,type=fc,
       param=$ci/$sst,target="fgsst".
 EOF
 
-  mars << EOF
+  if [[ $streamp = LWDA || $streamp = ELDA ]] ; then
+    anoffset=$( datediff -h $window_end_bg $pdate$phour )
+    anoffsetstr_pers="anoffset=$anoffset,"
+  else
+    anoffsetstr_pers=""
+  fi
+
+  $MARS_CMD << EOF
     retrieve,
       class=$classp,expver=$expverp,stream=$streamp,
-      levtype=sfc,repres=gg,$numstr
+      levtype=sfc,repres=gg,$numstr$anoffsetstr_pers
       date=$pdate,time=$phour,step=0,type=an,
       param=$pers_list,target="previous".
 EOF
@@ -180,6 +172,7 @@ EOF
   else
       lostia=".false."
   fi
+  [[ $LHADISST2 = true ]] && lostia=.false.
 
 #========================================================================
 # Retrieve NMC SST and NMC land sea mask at 0.5 deg (and ice, for ERA40)
@@ -201,6 +194,11 @@ EOF
   else
     licenmc=".false."
   fi
+
+if [[ $lsstnmc = ".false." && $lostia = ".false." && $LENKF = true ]] ; then
+  banner "NO SST FILES" || :
+  exit 1
+fi
 
 if [[ $ENDANENS -gt 0 && $member -gt 0 ]] ; then
 
@@ -231,6 +229,15 @@ if [[ $ENDANENS -gt 0 && $member -gt 0 ]] ; then
   # modify this if the resolution of the sst perturbations changes.
   ln  -sf ${XDATA}/sst/sst_pert_grid sst_pert_grid
   
+# Hack to get around 31st December corrupted sst_pers.pert file #
+#  BASE_DATE=$( echo $BASETIME | cut -c5-8 )
+#  if [[ $BASE_DATE = '1231' ]] then
+#    BASETIME_31DEC_FIX=$( newdate  $BASETIME  -24 )
+#    BASETIME_pertsst=$BASETIME_31DEC_FIX
+#  else
+#    BASETIME_pertsst=$BASETIME
+#  fi
+  
   $BINS/pertsst <<EOF
   &SST_CHOICE
   EXPVER='none',
@@ -243,7 +250,7 @@ if [[ $ENDANENS -gt 0 && $member -gt 0 ]] ; then
   /
 EOF
   
-  lpertsst=.true.
+  lpertsst=.true. ;  [[ $LHADISST2 = true ]] && lpertsst=.false.
 else
   lpertsst=.false.
 fi # ENDA perturbation of SST ends here
@@ -287,8 +294,8 @@ fi # ENDA perturbation of SST ends here
 
   rm -f lsmoro clake
   rm -f nmc_cice_lsm
-  ln  -sf ${DATA}/climate/${RESOL}${GTYPE}/lsmoro   lsmoro  
-  ln  -sf ${DATA}/climate/${RESOL}${GTYPE}/clake    clake
+  ln  -sf $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/lsmoro  lsmoro  
+  ln  -sf $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/clake   clake
 
   if [[ $antime -ge $date_sst_05 ]] ; then
     if [[ $OBPATH != era40 ]] ; then
@@ -308,8 +315,16 @@ fi # ENDA perturbation of SST ends here
 
   andate=$( substring  $antime  1  8 )
   anhour=$( substring  $antime  9 10 )
+  anmmdd=$( substring  $antime  5  8 )
 
   cltype=$GRIBCLASS
+  clset=""
+  # Soil analysis still using GRIBEX.
+  # ...new classes dealt with grib_set...
+  if [[ $CLASS = @(e2|ea|ep) ]] ; then
+    cltype=2
+    clset="class=$GRIBCLASS,"
+  fi
 
 #========================================================================
 # lfgcheck - compare number of ice points in first guess and analysis.
@@ -336,6 +351,29 @@ fi # ENDA perturbation of SST ends here
 
   lusefgci=%LUSEFGCI:".false."%
 
+  if [[ $RESOL -le 42 ]] ; then
+    lfgcheck=".false."
+    lusefgci=".true."
+  fi
+
+# don't use ostia over these areas in winter:
+  if [[ $anmmdd < 0501 || $anmmdd > 0915 ]] ; then
+     lostia_caspian=.false.
+     lostia_azov=.false.
+     echo DO NOT use OSTIA over the Caspian and Azov sea
+  else
+     lostia_caspian=.true.
+     lostia_azov=.true.
+  fi
+
+  if [[ $antime -lt 2011021500 ]] ; then
+    lostia_caspian=.true.
+    lostia_azov=.true.
+  fi
+
+  lcheck_sst_ice=.true. ; [[ $LHADISST2 = true ]] && lcheck_sst_ice=.false.
+  lmsl_lake_sst=.true.  ; [[ $LHADISST2 = true ]] && lmsl_lake_sst=.false.
+
   cat > NAMLIS << EOF
     &NAMSSA
       C_SSA_TYPE='sst',
@@ -345,6 +383,8 @@ fi # ENDA perturbation of SST ends here
       NANTYPE=2,
       CNMEXP='$EXPVER',
       C_orography='lsmoro',
+      LCHECK_SST_ICE =$lcheck_sst_ice,
+      LMSL_LAKE_SST =$lmsl_lake_sst,
       LSSTNMC  =$lsstnmc,
       LFGCHECK=$lfgcheck,
       LICENMC  =$licenmc,
@@ -354,6 +394,9 @@ fi # ENDA perturbation of SST ends here
       FG_CHECK_WRONG = 0.40,
       LUSE_NMC_LSM =$luse_nmc_lsm,
       LOSTIA =$lostia,
+      LOSTIA_CASPIAN =$lostia_caspian,
+      LOSTIA_AZOV =$lostia_azov,
+      LPERTSST=$lpertsst,
 /
 EOF
 
@@ -369,9 +412,9 @@ EOF
   run_parallel ${BINS}/surf_anal/abssa \>stdo.lst 2\>stderr.lst || abort=yes
  
   set +e
-  cat  logfile.1
-  cat  stdo.lst
-  cat  stderr.lst
+  safecat  logfile.1
+  safecat  stdo.lst
+  safecat  stderr.lst
   set -e
 
   if [[ -s logfile.1 ]] ; then
@@ -397,22 +440,33 @@ EOF
   if [[ $LECURR = true ]] ; then
 
 #   interpolate native ocean grid onto the grid as it used for SST
-    cinterpol -i occur -o FDB_OUTPUT_tmp -t FDB_OUTPUT
-    cat FDB_OUTPUT_tmp >> FDB_OUTPUT
-    rm  -f FDB_OUTPUT_tmp
+    cinterpol -i occur -o FDB_OUTPUT_current -t FDB_OUTPUT
 
   fi
 
 #========================================================================
 #  Write to FDB
 #========================================================================
-
-  grib_set  -s ${endaparm}\
-               stream=$grib_stream,type=an  FDB_OUTPUT  new_output
-
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $andate$anhour )
+    anoffparm="localDefinitionNumber=36,anoffset=$anoffset,"
+  else
+    anoffparm=""
+  fi
+  grib_set  -s ${endaparm}${clset}${anoffparm}\
+               class=$CLASS,stream=$grib_stream,type=an  FDB_OUTPUT  new_output
   grib2fdb  -f new_output
 
-  slot=$(( slot + 1 ))
+  if [[ $LECURR = true ]] ; then
+    grib_set  -s ${endaparm}${clset}${anoffparm}\
+               class=$CLASS,stream=$grib_stream,type=an  FDB_OUTPUT_current  new_output
+#   we need grib2fdb to write the data with parameter=paramId
+    export MARS_FDB_SET_TABLE=1
+    grib2fdb  -f new_output
+    export MARS_FDB_SET_TABLE=0
+  fi
+
+  antime=$( newdate $antime $PERIOD_AN )
 done
 
 exit

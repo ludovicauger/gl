@@ -70,6 +70,8 @@ Subroutine RTTVI(                                                             &
   !        08/03/2011  N. Bormann   - RTTOV-10
   !        21/07/2011  N. Bormann   - Correct single-processor case
   !        20/07/2011  Update IFS/RTTOV interface (N. Bormann)
+  !        21/08/2013  F. Baordo    - Add TELSEM emissivity atlas
+  !        14/03/2014  A. Geer      - RTTOV-11 dangling pointers break rttov_distribute*
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -91,7 +93,7 @@ use rttov_options_default_mod
 
 
   Use rttov_const, Only :        &
-       & errorstatus_info        ,&
+       & errorstatus_fatal      ,&
        & gas_id_watervapour  ,   &
        & gas_id_ozone    ,       & 
        & gas_id_co2  ,           &
@@ -103,14 +105,25 @@ use rttov_options_default_mod
        & co2_mixratio_to_ppmv,   &
        & co_mixratio_to_ppmv,    &
        & n2o_mixratio_to_ppmv,   &
-       & ch4_mixratio_to_ppmv
+       & ch4_mixratio_to_ppmv,   &
+       & inst_id_ssmis,          &
+       & platform_id_dmsp,       &
+       & sensor_id_mw
+
+  Use mod_mwatlas, Only :     &
+      & telsem_mw_atlas_version => mw_atlas_version 
 
   Use rttov_types, Only : rttov_options
+
+  Use rttov_ec_traj, Only: traj, traj_tl, traj_ad
   !
   USE rttov_distribute_mod, ONLY: rttov_distribute
+
   Use parkind1, Only : jpim     ,jprb
+  Use oml_mod,  Only : oml_max_threads  
   USE YOMLUN, ONLY : NULERR
   USE YOMANCS   ,ONLY : RMDI
+  USE YOMANA  , ONLY : NANDAT
  
   Implicit None
   !
@@ -119,6 +132,11 @@ use rttov_options_default_mod
 #include "rttov_read_coefs.intfb.h"
 #include "rttov_distribute_coefs.intfb.h"
 #include "rttov_init_coefs.intfb.h"
+#include "rttov_nullify_coef.intfb.h"
+#include "rttov_nullify_coef_pccomp.intfb.h"
+#include "rttov_nullify_coef_scatt_ir.intfb.h"
+#include "rttov_nullify_optpar_ir.intfb.h"
+#include "rttov_atlas_setup.intfb.h"
   !
   ! Subroutine arguments
   ! scalar arguments with intent(in):
@@ -172,6 +190,9 @@ use rttov_options_default_mod
   Integer(Kind=jpim) :: ich
   Integer(Kind=jpim) :: iofld               ! counter on reading files
   Integer(Kind=jpim) :: ioproc              ! io proc dedicated to the reading
+  Integer(Kind=jpim) :: imonth, iyear      ! month to get emis atlas values
+  Logical            :: lmwatlas_initialised ! Because the atlas doesn't like being initialised more than once
+  Integer(Kind=jpim) :: ithrmax
 
   Character (len=80) :: errMessage
   Character (len=16) :: NameOfRoutine = 'rttvi'
@@ -197,7 +218,7 @@ use rttov_options_default_mod
   kerr   = 0
 
   ! Error Handling setup routine
-  call rttov_errorhandling(NULERR, -1)
+  call rttov_errorhandling(NULERR)
 
   !
   !*         1.   Set up data for all satellites.
@@ -214,6 +235,8 @@ use rttov_options_default_mod
      THROW(.true.)
   End If
   
+  lmwatlas_initialised = .false.
+
   !
   !*    1.2  Set up satellite-specific data for tovs/meteosat/goes
   !
@@ -235,8 +258,8 @@ use rttov_options_default_mod
         in_inst(3)  = 21    ! same coefs as Seviri/MSG CSR Low res
      endif
 
-     opts % addaerosl = laerosol(msat)
-     opts % addclouds = lcloud(msat)
+     opts % rt_ir % addaerosl = laerosol(msat)
+     opts % rt_ir % addclouds = lcloud(msat)
 
      If(numchans(msat) > 0) Then
         iofld=iofld+1
@@ -249,6 +272,11 @@ use rttov_options_default_mod
               & opts,                     &! in
               & instrument = in_inst,     &! in
               & channels = ivch(1:numchans(msat),msat)) ! in 
+        else    
+          call rttov_nullify_coef(coef(msat)%coef)
+          call rttov_nullify_coef_pccomp(coef(msat)%coef_pccomp)
+          call rttov_nullify_coef_scatt_ir(coef(msat)%coef_scatt_ir)
+          call rttov_nullify_optpar_ir(coef(msat)%optp)  
         Endif
 
         If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
@@ -256,13 +284,15 @@ use rttov_options_default_mod
         THROW(kerr(msat) /= 0)
 
         If(knproc > 1) Call rttov_distribute_coefs(ioproc,coef(msat))
-
+        
+        If(kmyproc /= ioproc) Then
         Call rttov_init_coefs  (        &
                  & kerr(msat),          &
                  & opts,                &
                  & coef(msat))
+        Endif
 
-        THROW(kerr(msat) /= 0)
+          THROW(kerr(msat) /= 0)
 
      Else
         iofld=iofld+1
@@ -274,6 +304,11 @@ use rttov_options_default_mod
               & coef(msat),               &! inout
               & opts,                     &! in
               & instrument = in_inst)      ! in
+        else    
+          call rttov_nullify_coef(coef(msat)%coef)
+          call rttov_nullify_coef_pccomp(coef(msat)%coef_pccomp)
+          call rttov_nullify_coef_scatt_ir(coef(msat)%coef_scatt_ir)
+          call rttov_nullify_optpar_ir(coef(msat)%optp)  
         Endif
 
         If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
@@ -282,12 +317,14 @@ use rttov_options_default_mod
 
         If(knproc > 1) Call rttov_distribute_coefs(ioproc, coef(msat))
 
+        If(kmyproc /= ioproc) Then
         Call rttov_init_coefs  (        &
                  & kerr(msat),          &
                  & opts,                &
                  & coef(msat))
+        Endif
 
-        THROW(kerr(msat) /= 0)
+            THROW(kerr(msat) /= 0)
 
         numchans(msat) =  coef(msat) % coef % fmv_chn
 
@@ -317,7 +354,10 @@ use rttov_options_default_mod
      If( kmyproc == ioproc)Then
        Write( errMessage, '( "Number of RTTOV levels: ",I3 )' )&
               & coef(msat) % coef % nlevels
-       Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+       if (kerr(msat) /= 0) then
+       write(0,*) 'kerr=', kerr(msat), ' coef % id_sat',coef(msat) % coef % id_sat, ' coef % id_inst',coef(msat) % coef % id_inst
+       Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+       endif
      End If
 
      ! If the internal RTTOV interpolation is used, the RT integration
@@ -333,6 +373,25 @@ use rttov_options_default_mod
 !     Else
        ntoplevels(msat) = 0
 !     End If
+
+
+    ! Emissivity Atlas Init from TELSEM for any microwave sensor
+    If ( coef(msat) % coef % id_sensor == sensor_id_mw .and. .not. lmwatlas_initialised) then
+
+      ! NANDAT: ANALYSIS DATE, IN FORM YYMMDD
+      iyear  = NANDAT/10000
+      imonth = NANDAT/100 - iyear*100
+
+      call rttov_atlas_setup(kerr(msat),               &! out
+                          &  imonth,                   &! in
+                          &  coef(msat) % coef,        &! in
+                          &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
+
+      THROWM(kerr(msat) /= 0, "Cannot setup TELSEM ATLAS file")
+
+      lmwatlas_initialised = .true.
+
+    Endif
 
    Endif
   End Do
@@ -358,10 +417,19 @@ use rttov_options_default_mod
       Endif
     Endif
   End Do
+
   !
   !
+  !     -----------------------------------------------------------------
   !
+  !*         3.0  Allocate per thread trajectory structures
   !        
+
+  ithrmax = oml_max_threads()
+  Allocate(traj(ithrmax))
+  Allocate(traj_tl(ithrmax))
+  Allocate(traj_ad(ithrmax))
+
   !     -----------------------------------------------------------------
   !
   IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)

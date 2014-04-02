@@ -1,0 +1,80 @@
+%manual
+DESCRIPTION
+
+  delete - Delete files used by experiment on SCHOST
+
+  Clean ADIR and WDIR
+
+DEPENDENT ON
+
+  Cycle being complete
+
+CONSOLE
+
+  Leave as is.
+     
+METAPS / RDX
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#======================================================================
+# Clean some files from this cycle
+#======================================================================
+
+if [[ $ENDANENS -gt 0 ]] ; then
+  eda="/*"
+  rm -rf $WDIR${eda}/ECMA*
+  rm -rf $WDIR${eda}/vardir*
+else
+  eda=""
+fi
+rm -rf $WDIR${eda}/obstat
+
+#======================================================================
+#  Clean one day back
+#======================================================================
+
+keepdays=1
+back=$(( 24*keepdays ))
+
+oldwdir=$(NEWWDIR -$back)
+if [[ -d $oldwdir ]] ; then
+  ls -la $oldwdir
+fi
+oldwbase=$(dirname $oldwdir)
+rm -rf $oldwbase
+
+oldadir=$(NEWADIR -$back)
+if [[ -d $oldadir ]] ; then
+  ls -la $oldadir
+fi
+oldabase=$(dirname $oldadir)
+rm -rf $oldabase
+
+i=$PERIOD
+while [[ $i -le $PERIOD_4D ]] ; do
+  hour=$(( back + i ))
+  oldadir=$( NEWADIR -$hour )
+  oldabase=$(dirname $oldadir)
+  rm -rf $oldabase
+
+  oldwdir=$( NEWWDIR -$hour )
+  oldwbase=$(dirname $oldwdir)
+  rm -rf $oldwbase
+  i=$(( i + PERIOD ))
+done
+
+
+%include <endt.h>
+%include <step2.h>

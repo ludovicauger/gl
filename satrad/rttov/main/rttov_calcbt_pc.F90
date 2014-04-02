@@ -55,7 +55,7 @@ SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
 ! and temperatures in Kelvin
 !local variables:
   REAL   (KIND=jprb) :: tstore2
-  INTEGER(KIND=jpim) :: chan        , i
+  INTEGER(KIND=jpim) :: chan, i
   INTEGER(KIND=jpim) :: nchannels_rec
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
   nchannels_rec = size(chanprof_in)
@@ -63,7 +63,7 @@ SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_PC', 0_jpim, ZHOOK_HANDLE)
   DO i = 1, nchannels_rec
     chan = chanprof_in(i)%chan
-    tstore2             = coef_pccomp%planck2_in(chan) / Log(1 + coef_pccomp%planck1_in(chan) / pccomp%clear_pccomp(i))
+    tstore2             = coef_pccomp%planck2_in(chan) / Log(1 + coef_pccomp%planck1_in(chan) / pccomp%total_pccomp(i))
     pccomp%bt_pccomp(i) = (tstore2 - coef_pccomp%ff_bco_in(chan)) / coef_pccomp%ff_bcs_in(chan)
   ENDDO
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_PC', 1_jpim, ZHOOK_HANDLE)

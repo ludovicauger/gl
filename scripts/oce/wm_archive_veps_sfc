@@ -1,17 +1,17 @@
 :
-#mm_archive_sfc            version: 20090303
+#wm_archive_veps_sfc            version: 20110106
 set -euxv
 
 #=======================================================================
 #
-#     Script mm_archive_sfc
-#     ---------------------
+#     Script wm_archive_veps_sfc
+#     --------------------------
 #
 #     Purpose     : archive forecast monthly means of surface fields,
 #     -------       including wave fields.
 #                   Acts on all forecasts in the local group.
 #
-#     Usage       : wm_archive_sfc
+#     Usage       : wm_archive_veps_sfc
 #     -----
 #
 #     Parameters  : none
@@ -28,29 +28,22 @@ set  +v
 #   ----------------------------------
 #
 
-weeklist="1 2 3 4"
-
-IWBEG1=96
-IWEND1=264
-IWBEG2=264
-IWEND2=432
-IWBEG3=432
-IWEND3=600
-IWBEG4=600
-IWEND4=768
-
-STEP=
-for iweek in $weeklist
-do
-eval IWBEG=\$IWBEG${iweek}
-eval IWEND=\$IWEND${iweek}
-STEP=$STEP/$IWBEG-$IWEND
+NWEEKS=${WM_WEEKS:-4}
+if [[ ${WM_WEEKS:-0} = 0 ]] ; then
+  STEP=096-264/264-432/432-600/600-768
+else
+iweek=0;
+STEP=${IWBEG[$iweek]}-${IWEND[$iweek]}
+iweek=$((iweek + 1))  
+while [[ $iweek -lt $NWEEKS ]] ; do
+  STEP=${STEP}/${IWBEG[$iweek]}-${IWEND[$iweek]}
+  iweek=$((iweek + 1))   
 done
-STEP=${STEP#/}
+fi
 
 mars_refdate=""
 IDATE=$MARS_DATE
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
 mars_refdate="HDATE=$MARS_DATE,"
 IDATE=$HC_REFDATE
 fi
@@ -78,18 +71,14 @@ fi
 
 
 hour=$(substring $BASETIME 9 10)
-if (( hour != 0 )) ; then
-  echo "Monthly means only available for forecasts starting at 0z"
-  exit 1
-fi
 
 
-if [[ $OC_STREAM = 'enfh' ]] ; then
+if [[ $FDB_STREAM = 'enfh' ]] ; then
   WEEKLY_STREAM=enfh
   WAVE_STREAM=enwh
   WAVE_WEEKLY_STREAM=enwh
 fi
-if [[ $OC_STREAM = 'enfo' ]] ; then
+if [[ $FDB_STREAM = 'enfo' ]] ; then
   WEEKLY_STREAM=enfo
   WAVE_STREAM=waef
   WAVE_WEEKLY_STREAM=waef
@@ -106,12 +95,12 @@ verb,
   repres  = gg,
   levtype = surface,
   expver  = $EXPVER,
-  time    = 00,
+  time    = $hour,
   date    = $IDATE,
   level   = off,
   $mars_refdate
   step = $STEP,
-  PARAM=$ci/$swvl1/$swvl2/$swvl3/$swvl4/$fg10/$tclw/$tciw/$tcw/$tcwv/$stl1/$blh/$stl2/$mx2t/$mn2t/$msl/$tcc/$u10/$v10/$si10/$t2/$d2/$ra_lsp/$ra_cp/$ra_tp/$ra_sf/$ra_sshf/$ra_slhf/$ra_ssrd/$ra_strd/$ra_ssr/$ra_str/$ra_tsr/$ra_ttr/$ra_ewss/$ra_nsss/$ra_e/$ra_sund/$sst,
+  PARAM=$ci/$swvl1/$swvl2/$swvl3/$swvl4/$mx2t6/$mn2t6/$fg10/$tclw/$tciw/$tcw/$tcwv/$stl1/$blh/$stl2/$mx2t/$mn2t/$msl/$tcc/$u10/$v10/$si10/$t2/$d2/$ra_lsp/$ra_cp/$ra_tp/$ra_sf/$ra_sshf/$ra_slhf/$ra_ssrd/$ra_strd/$ra_ssr/$ra_str/$ra_tsr/$ra_ttr/$ra_ewss/$ra_nsss/$ra_e/$ra_sund/$sst/$sd/$rsn/$u100/$v100/$cape,
   pass    ="runda"
 verb,
   type     = fcmax
@@ -119,7 +108,7 @@ verb,
   type     = fcstdev
 verb,
   type     = fcmin,
-  PARAM=$swvl1/$swvl2/$swvl3/$swvl4/$fg10/$tcw/$tcwv/$stl1/$sd/$blh/$stl2/$mx2t/$mn2t/$msl/$tcc/$u10/$v10/$si10/$t2/$d2/$ra_sshf/$ra_slhf/$ra_ssrd/$ra_strd/$ra_ssr/$ra_str/$ra_tsr/$ra_ttr/$ra_ewss/$ra_nsss/$ra_e/$ra_sund/$sst
+  PARAM=$swvl1/$swvl2/$swvl3/$swvl4/$mx2t6/$mn2t6/$fg10/$tcw/$tcwv/$stl1/$blh/$stl2/$mx2t/$mn2t/$msl/$tcc/$u10/$v10/$si10/$t2/$d2/$ra_sshf/$ra_slhf/$ra_ssrd/$ra_strd/$ra_ssr/$ra_str/$ra_tsr/$ra_ttr/$ra_ewss/$ra_nsss/$ra_e/$ra_sund/$sst/$sd/$rsn/$u100/$v100/$cape
 EOF
 
 marsgen $mars_check < marsgen_input > marsshell
@@ -147,7 +136,7 @@ verb,
   levtype = surface,
   repres  = ll,
   expver  = $EXPVER,
-  time    = 00,
+  time    = $hour,
   date    = $IDATE,
   level   = off,
   step = $STEP,

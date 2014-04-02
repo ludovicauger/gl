@@ -130,7 +130,11 @@ edit NPROCB   $NPROCB
     endfamily
     family const
       task wconst ; trigger ../bins/wamabs==complete ; WAVEOK
-        edit MEM $MEM_BIG_SERIAL
+        edit THREADS 16
+        edit EC_SMT no
+        edit NPES 1
+        edit CPUTIME 10000
+
     endfamily
     task logfiles
       onlog
@@ -324,6 +328,7 @@ edit NPROCB   $NPROCB
 
       task ml ; event fdb ; MLOK
         edit MEM $MEM_BIG_SERIAL
+        edit MARS_DB mars_rd
       task pl ; event fdb ; PLOK
         edit MEM $MEM_BIG_SERIAL
 	trigger ./ml == complete

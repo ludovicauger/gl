@@ -17,7 +17,10 @@ INTEGER(KIND=JPIM) :: NDD1, NSS1
 INTEGER(KIND=JPIM) :: NBCOPTP, NDDOPTP, NOMOPTP, NSSOPTP, NSUOPTP
 INTEGER(KIND=JPIM) :: NVISWL
 INTEGER(KIND=JPIM) :: NDRYDEP
-INTEGER(KIND=JPIM) :: NWHTSCAV, NTINDEX, NINDICES(15)
+INTEGER(KIND=JPIM) :: NWHTDDEP, NTDDEP, NINDDDEP(15)
+INTEGER(KIND=JPIM) :: NWHTSCAV, NTSCAV, NINDSCAV(15)
+INTEGER(KIND=JPIM) :: NWHTSEDM, NTSEDM, NINDSEDM(15)
+INTEGER(KIND=JPIM) :: NWHTWDEP, NTWDEP, NINDWDEP(15)
 
 REAL(KIND=JPRB) :: RGRATE
 REAL(KIND=JPRB) :: RMASSE(15)
@@ -70,9 +73,18 @@ LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
 ! LAERINIT   : .T. if analysed prognostic aerosols are ONLY used as "climatological" aerosols
 ! LAERVOL    : .T. if volcanic aerosol is considered
 ! NDRYDEP    : dry deposition 1: a la GEMS; 2: "exp" (a la D_GRG_4.6)
+! NWHTDDEP   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTDDEP     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDDDEP   : actual set of aerosol indices to be dry deposited
+! NWHTSEDM   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTSEDM     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDSEDM   : actual set of aerosol indices to be sedimented
+! NWHTWDEP   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTWDEP     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDWDEP   : actual set of aerosol indices to be scavenged
 ! NWHTSCAV   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
-! NTINDEX    : total number of aerosol species to be in- and below-cloud scavenged
-! NINDICES   : actual set of aerosol indices to be scavenged
+! NTSCAV     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDSCAV   : actual set of aerosol indices to be scavenged
 ! LAERCALIP  : .T. works with LAERLISI=t, store only the CALIOP-type profile at 532 nm
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM

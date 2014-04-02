@@ -34,12 +34,12 @@ SUBROUTINE SWAP53
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1  
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
@@ -49,6 +49,9 @@ REAL(KIND=JPRB) :: ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -88,4 +91,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SWAP53',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SWAP53

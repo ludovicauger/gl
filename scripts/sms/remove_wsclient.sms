@@ -1,0 +1,24 @@
+%manual
+ clean up the Perforce client when it is no longer required
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <perforce.h>
+
+EXPVER=${EXPVER:?" EXPVER not defined"}
+clients=`$P4_COMMAND clients | grep $EXPVER | grep buildws | awk '{print $2}' || true`
+for cname in $clients ; do
+  $Q2_COMMAND unsync_client -d -c $cname || true
+done
+
+%include <endt.h>
+%include <step2.h>

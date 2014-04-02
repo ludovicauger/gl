@@ -31,12 +31,12 @@ SUBROUTINE CAININAD(YDVAZG)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NPROMA
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMCT0   , ONLY : LR2D, LELAM
 USE YOMMP0   , ONLY : MYSETW
-USE YOMMP    , ONLY : NPROCM, NPSP, NBSETLEV
+USE YOMMP    , ONLY : YRMP
 USE YOMLAP   , ONLY : YRLAP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMGFL   , ONLY : GFL
@@ -60,7 +60,7 @@ TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZG
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZMULM(NSPEC2)
+REAL(KIND=JPRB) :: ZMULM(YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,6 +75,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec_split.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM, NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK('CAININAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -264,4 +267,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAININAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CAININAD

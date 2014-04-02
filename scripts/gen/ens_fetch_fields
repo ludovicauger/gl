@@ -1,0 +1,212 @@
+:
+#ens_fetch_fields   20120105, Original version. Massimo Bonavita
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_cal
+#     ----------------
+#
+#     Purpose     : Retrieve and Compute fields used in  
+#                   ens_cal for on-line calibration of EDA
+#                   variances
+#                   Note that 0001 fields are used both
+#                   for rd,od,esuite,osuite, etc
+#
+#     Usage       : ens_fetch_fields
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+%include <cycle_times>
+#=======================================================================
+# START OF COMPUTATION OF ENSEMBLE CALIBRATION  COEFF.
+#=======================================================================
+
+edir=$WORK/eda_err
+CHECK_DIR $edir
+
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+inidate=$( echo $INITIME | cut -c1-8 )
+inihour=$( echo $INITIME | cut -c9-10 )
+idays=$(datediff $date $inidate)
+WINOFFSET_EDACAL=${WINOFFSET_EDACAL:=9}
+#=======================================================================
+#  Estimate errors from past ilag days differences 
+#=======================================================================
+
+ilag=5
+[[ $ilag -gt $idays ]]  &&  ilag=$idays
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+#=======================================================================
+## Retrieve Operational Fields    
+#=======================================================================
+
+step=$(( PERIOD_4D - WINDOW_OFFSET_4D ))
+
+i=0
+while [ $i -le $ilag ] ; do
+  date_ana=`dateincr -d $date -${i}` 
+  (( i=i+1 ))
+
+  starthr=0
+  endhr=$(( 24 - PERIOD_4D ))
+  [[ $date_ana -eq $inidate ]] && starthr=$inihour
+  [[ $date_ana -eq $date ]] && endhr=$hour
+  time_ana=$starthr
+  if [[ $${ENSCALSTREAM} = @(LWDA|ELDA) ]] ; then
+    anoffsetstr="anoffset=$WINOFFSET_EDACAL,"
+  else
+    anoffsetstr=""
+  fi 
+  while [[ $time_ana -le $endhr ]] ; do
+    typeset -Z2 ver_time=$(( time_ana + step ))
+    # Retrieve Spectral Fields #
+    if [[ ! -f ${edir}/ANA_${ENSCALEXPVER}_ALL_GP_${date_ana}_${ver_time} ]] ; then
+      $MARS_CMD <<eor00
+        retrieve,
+          date=${date_ana},time=${time_ana},step=${step},
+          stream=${ENSCALSTREAM},type=fc,class=${ENSCALCLASS},expver=${ENSCALEXPVER},
+          levtype=ml,levelist=1/to/${LEVELS},
+          number=0,$anoffsetstr
+          param=LNSP/T/VO/D,
+          resol=${RESOL_ENS_ERRORS},
+          target="${WDIR}/ANA_${ENSCALEXPVER}_ALL_SF_${date_ana}_${ver_time}"
+eor00
+      $BINS/sptogp -s ${WDIR}/ANA_${ENSCALEXPVER}_ALL_SF_${date_ana}_${ver_time} \
+                   -p $XDATA/ifs \
+                   -G ${edir}/ANA_${ENSCALEXPVER}_ALL_GP_${date_ana}_${ver_time} \
+                   -t r -l -P $NPES
+    fi  
+    for par in LNSP T VO D ; do
+      typeset -l lpar=$par
+      grib_copy -w shortName=$lpar \
+                 ${edir}/ANA_${ENSCALEXPVER}_ALL_GP_${date_ana}_${ver_time} \
+                 ${edir}/ANA_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time}
+    done # end do on par
+    
+    # Derive Gridpoint u/v from Spectral VO/D #
+    if [[ ! -f ${edir}/ANA_${ENSCALEXPVER}_U_${date_ana}_${ver_time} || ! -f ${edir}/ANA_${ENSCALEXPVER}_V_${date_ana}_${ver_time} ]] ; then
+      grib_copy -w shortName=vo ${WDIR}/ANA_${ENSCALEXPVER}_ALL_SF_${date_ana}_${ver_time} ${WDIR}/ANA_${ENSCALEXPVER}_VO_SF_${date_ana}_${ver_time}
+      grib_copy -w shortName=d ${WDIR}/ANA_${ENSCALEXPVER}_ALL_SF_${date_ana}_${ver_time} ${WDIR}/ANA_${ENSCALEXPVER}_D_SF_${date_ana}_${ver_time}
+      cat ${WDIR}/ANA_${ENSCALEXPVER}_VO_SF_${date_ana}_${ver_time} ${WDIR}/ANA_${ENSCALEXPVER}_D_SF_${date_ana}_${ver_time} > \
+      ${WDIR}/ANA_${ENSCALEXPVER}_VOD_SF_${date_ana}_${ver_time}  
+      $BINS/vod2uv -s ${WDIR}/ANA_${ENSCALEXPVER}_VOD_SF_${date_ana}_${ver_time} \
+       -p $XDATA/ifs \
+       -G ${WDIR}/ANA_${ENSCALEXPVER}_UV_GP_${date_ana}_${ver_time} \
+       -l -t r -P 1
+      mv ${WDIR}/ANA_${ENSCALEXPVER}_UV_GP_${date_ana}_${ver_time}_U ${edir}/ANA_${ENSCALEXPVER}_U_${date_ana}_${ver_time}
+      mv ${WDIR}/ANA_${ENSCALEXPVER}_UV_GP_${date_ana}_${ver_time}_V ${edir}/ANA_${ENSCALEXPVER}_V_${date_ana}_${ver_time}
+    fi
+
+    # Retrieve Gridpoint Fields Q/O3 and intepolate in Spectral Space to desired resolution #
+    if [[ ! -f ${edir}/ANA_${ENSCALEXPVER}_Q_${date_ana}_${ver_time} || ! -f ${edir}/ANA_${ENSCALEXPVER}_O3_${date_ana}_${ver_time} ]] ; then
+      $MARS_CMD <<eor01
+        retrieve,
+          date=${date_ana},time=${time_ana},step=${step},
+          stream=${ENSCALSTREAM},type=fc,class=${ENSCALCLASS},expver=${ENSCALEXPVER},
+          levtype=ml,levelist=1/to/${LEVELS},
+          number=0,$anoffsetstr
+          param=Q/O3,
+          target="${WDIR}/ANA_${ENSCALEXPVER}_QO3_GP_${date_ana}_${ver_time}"
+eor01
+      $BINS/gptosp.exe  -g ${WDIR}/ANA_${ENSCALEXPVER}_QO3_GP_${date_ana}_${ver_time} \
+          -S ${WDIR}/ANA_${ENSCALEXPVER}_QO3_SF_${date_ana}_${ver_time} \
+          -l -P $NPES
+      $MARS_CMD <<eor02
+        read, repres=sh,resol=${RESOL_ENS_ERRORS},
+             source="${WDIR}/ANA_${ENSCALEXPVER}_QO3_SF_${date_ana}_${ver_time}",fieldset=ANA_trunc
+        write,
+             fieldset=ANA_trunc,
+             target="${WDIR}/ANA_${ENSCALEXPVER}_QO3_SF_trunc_${date_ana}_${ver_time}"
+eor02
+      $BINS/sptogp -s ${WDIR}/ANA_${ENSCALEXPVER}_QO3_SF_trunc_${date_ana}_${ver_time} \
+       -p $XDATA/ifs \
+       -G ${WDIR}/ANA_${ENSCALEXPVER}_QO3_GP_trunc_${date_ana}_${ver_time} \
+       -t r -l -P $NPES
+      for par in Q O3 ; do
+         typeset -l lpar=$par
+         grib_copy -w shortName=$lpar ${WDIR}/ANA_${ENSCALEXPVER}_QO3_GP_trunc_${date_ana}_${ver_time} \
+            ${edir}/ANA_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time}
+      done
+    fi # Q/O3
+
+    # COMPUTE DERIVED FIELDS: GH,RH (they are not stored at model levels)
+    if [[ ! -f ${edir}/ANA_${ENSCALEXPVER}_GH_${date_ana}_${ver_time} || ! -f ${edir}/ANA_${ENSCALEXPVER}_R_${date_ana}_${ver_time} ]] ; then
+      $MARS_CMD <<eor03
+        retrieve,
+         date=${date_ana},time=${time_ana},step=${step},
+         stream=${ENSCALSTREAM},type=fc,class=${ENSCALCLASS},expver=${ENSCALEXPVER},
+         levtype=ml,levelist=1/to/${LEVELS},
+         param=LNSP/T,
+         resol=${RESOL_ENS_ERRORS},$anoffsetstr
+         target="${WDIR}/ANA_SF_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time}"
+eor03
+      if [[ ! -f ${edir}/GH1_${ENSCALEXPVER} ]] ; then
+        $MARS_CMD <<eor04
+          retrieve,
+           date=${date_ana},time=${hour},step=0,
+           stream=${ENSCALSTREAM},type=an,class=${ENSCALCLASS},expver=${ENSCALEXPVER},
+           levtype=ml,levelist=1,
+           param=${z},
+           resol=${RESOL_ENS_ERRORS},$anoffsetstr
+           target="${WDIR}/GH1_SF_${ENSCALEXPVER}"
+eor04
+        cat ${WDIR}/GH1_SF_${ENSCALEXPVER} >> ${WDIR}/ANA_SF_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time}
+      fi
+      $BINS/sptogp -s ${WDIR}/ANA_SF_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time} \
+             -p $XDATA/ifs \
+             -G ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time} \
+             -t r -l -P $NPES
+      rm -f ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_LNSP_${date_ana}_${ver_time}
+      rm -f ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_[TQ]_${date_ana}_${ver_time}
+      if [ ! -f ${edir}/GH1_${ENSCALEXPVER} ] ; then
+        grib_copy -w paramId=129 ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time} \
+                               ${edir}/GH1_${ENSCALEXPVER}
+      fi
+      grib_copy -w shortName=lnsp  ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time} \
+                                ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_LNSP_${date_ana}_${ver_time}
+      grib_copy -w shortName=t  ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_${date_ana}_${ver_time} \
+                                ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_T_${date_ana}_${ver_time}
+      grib_copy -w shortName=q  ${edir}/ANA_${ENSCALEXPVER}_Q_${date_ana}_${ver_time} \
+                                ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_Q_${date_ana}_${ver_time}
+
+      # program GH_RH requires orography and LNSP T Q on model levels
+      rm -f ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_GH_${date_ana}_${ver_time} ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_R_${date_ana}_${ver_time}
+      rm -f  ${WDIR}/input
+
+      cp ${edir}/GH1_${ENSCALEXPVER} ${WDIR}/input # Orography
+      for par in LNSP T Q; do
+        cat ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time} >> ${WDIR}/input
+      done # par
+
+      ${BINS}/GH_RH ${WDIR}/input ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_GHR_${date_ana}_${ver_time} AL
+      rm -f  ${WDIR}/input
+
+      grib_copy -w shortName=gh ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_GHR_${date_ana}_${ver_time} \
+          ${edir}/ANA_${ENSCALEXPVER}_GH_${date_ana}_${ver_time} 
+      grib_copy -w shortName=r ${WDIR}/ANA_GP_FULL_${ENSCALEXPVER}_GHR_${date_ana}_${ver_time} \
+          ${edir}/ANA_${ENSCALEXPVER}_R_${date_ana}_${ver_time} 
+
+      rm -f  ${WDIR}/ANA_??_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time}
+      rm -f  ${WDIR}/ANA_???_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time}
+      rm -f  ${WDIR}/ANA_??_FULL_${ENSCALEXPVER}_${par}_${date_ana}_${ver_time}
+
+    fi # end of GH/R computations
+ 
+    time_ana=$(( time_ana + PERIOD_4D ))
+  done # end while on time_ana
+done # ilag CYCLE
+
+exit

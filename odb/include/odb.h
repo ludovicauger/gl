@@ -22,11 +22,7 @@
 #include "dca.h"
 #include "bits.h"
 #include "pcma_extern.h"
-
-#ifdef SV2
-#define trunc(x) ((x) - fmod((x),1))
-#endif
-
+#include "privpub.h"
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
@@ -1998,7 +1994,7 @@ extern boolean
 ODB_uint_equal(const uint u1[], const uint u2[], int n);
 
 extern boolean
-ODB_uchar_equal(const uchar u1[], const uchar u2[], int n);
+ODB_uchar_equal(const unsigned char u1[], const unsigned char u2[], int n);
 
 extern void
 ODB_get_packing_consts(uint *magic, uint *hdrlen, uint *maxshift,

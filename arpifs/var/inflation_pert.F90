@@ -48,25 +48,26 @@ SUBROUTINE INFLATION_PERT
 !        P. Marguinaud :  Dec-2012 Replace suspqlim by part1 and part2 
 !        L. Berre    : 19-Dec-2012 Set LLCOR=F to circumvent suspqlim_part2
 !                      (because suspqlim_part2 looks suspicious for ensMean) 
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : LSPRT, LINFLP9, LINFLF1, LECMWF
-USE YOMDIM   , ONLY : NPROMA, NSPEC2
-USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USe YOMDIMF  , ONLY : NS3D, NS2D  
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPOR
+USE YOMSP    , ONLY : SPA3, SPA2, SPOR
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMMP0   , ONLY : MYPROC
-USE YOMMP    , ONLY : NPSP, NBSETLEV, NBSETSP
+USE YOMMP    , ONLY : YRMP
 USE YOMVAR   , ONLY : LWRIBVEC, MBGVEC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBQ, NGRBVO, NGRBD, NGRBT, NGRBLNSP
-USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMCST   , ONLY : RPI
 
 !   ---------------------------------------------------------------------------
@@ -120,6 +121,10 @@ CHARACTER (LEN = 25) ::  clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NPSP=>YRMP%NPSP, NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('INFLATION_PERT',0,ZHOOK_HANDLE)
 !
 ! LLCOR is now forced to false in any case,
@@ -592,4 +597,5 @@ DEALLOCATE (ZLATM)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INFLATION_PERT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE INFLATION_PERT

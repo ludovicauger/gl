@@ -288,47 +288,46 @@ define fc { # name nprt
           defstatus complete
         endif
         if ( EPSLROT ) then defstatus complete; endif
-        edit MOFCSV true
 
         family svevo
           edit DELTA_DAY -2
           task getini
             edit PRIORITY $fetch_priority
-          task inidata ; interpol ; trigger getini==complete
+          task inidata_sv ; interpol ; trigger getini==complete
           task svnh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
         endfamily # svevo
         family svini
           edit DELTA_DAY 0
           task getini ; trigger ../svevo==complete
             edit PRIORITY $fetch_priority
-          task inidata ; interpol ; trigger getini==complete
+          task inidata_sv ; interpol ; trigger getini==complete
           task svnh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task targets 
             edit FCLENGTH $EPSEVOTIME
             trigger svsh==complete
@@ -1637,7 +1636,10 @@ define fccleanall {
         defstatus complete
       endif
       task wconst
-        edit MEM $MEM_BIG_SERIAL
+        edit THREADS 16
+        edit EC_SMT no
+        edit NPES 1
+        edit CPUTIME 10000
         trigger ../couple==complete ; WAVEOK
     endfamily
 

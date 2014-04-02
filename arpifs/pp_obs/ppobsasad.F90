@@ -71,14 +71,14 @@ SUBROUTINE PPOBSASAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,KFLEVG, &
 !     MODIFICATIONS.
 !     --------------
 !      H.Hersbach  041201 : Introduce neutral-wind operator for Scat, include ocean current
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMOBS   , ONLY : LSCATT_NEUTRAL
-USE YOMSTA   , ONLY : STZ
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCOCTP , ONLY : NSCATT
 
 !     ------------------------------------------------------------------
@@ -216,7 +216,7 @@ IF(LLAUV) THEN
   INPP=INPP+2
 
   Z10=10._JPRB
-  ZLLH=REAL(INT(STZ(KFLEVG)),JPRB)
+  ZLLH=REAL(INT(YRSTA%STZ(KFLEVG)),JPRB)
   DO J=1,ILEN
     ZLOGC=LOG(Z10/PZ0SC(J)) / LOG(ZLLH/PZ0SC(J))
     PUF(J,KFLEVG)=PUF(J,KFLEVG)+ZLOGC*PXPP(J,1,INPP-1)

@@ -10,6 +10,7 @@ CREATE TABLE conv AS (
   station_type           pk1int,             // SYNOP/SHIPs (needed to find out if DRIBU)
   sonde_type             pk1int,             // In order to do bias corr. of TEMPs
   collection_identifier  pk1int,             // Identifier for a collection within a specific source        
+  country                pk1int,             // WMO State Identifier (Code Table 0 01 101). Used if statid is national id rather than WMO station id.
   conv_body              @LINK,             
 );
 

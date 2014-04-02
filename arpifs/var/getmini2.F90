@@ -47,13 +47,13 @@ SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kstart, kend)
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
 !      P.Marguinaud  07-Nov-2012 Fix array bounds
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMJG    , ONLY: JB_STRUCT
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST,CLOSE_IOREQUEST

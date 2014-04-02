@@ -1,5 +1,5 @@
 :
-#prescat        version:  20091105
+#prescat        version:  20120305
 set -euxv
 
 #=======================================================================
@@ -38,11 +38,13 @@ set -euxv
 #                             - filter for messages with
 #                               resolution of 25 km
 #                   oscat_filter
-#                             - average slices into wind-vector cells
-#                             - perform 50km wind retrieval
+#                             - reads L2B BUFR products from KNMI and writes 
+#                               out only data that passed the QC 
 #                                                                
 #=======================================================================
 set +v 
+
+%include <cycle_times>
 
 #=======================================================================
 #  Set number of threads to 1 (otherwise defaults to > 1)
@@ -103,36 +105,15 @@ rm  -f  $WDIR/SCATIO*
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]] 
 do
   wdir=$( NEWWDIR  $hinc )
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
 
 #=======================================================================
 #   Process ERS scatterometer data
@@ -194,10 +175,15 @@ do
 #=======================================================================
 #   Process Oceansat-2 scatterometer data
 #=======================================================================
+# Copy the latest speed bias files in the working directory
+   OSCAT_SPCOR=true
+   [[ $OSCAT_SPCOR == true ]] && getbias -m oscatsp -o $wdir/oscat_speed.cor
 
-  if [[ -s $wdir/oscat ]] ; then
+   if [[ -s $wdir/oscat ]] ; then
     cp  $wdir/oscat oscat
-
+   
+    [[ $OSCAT_SPCOR == true ]] && cp $wdir/oscat_speed.cor oscat_speed.cor
+    
     nmaxobs=20000000
     oscat_filter           -i oscat           -o oscat_filtered -n $nmaxobs
     bufr_qscat             -i oscat_filtered  -o oscat50km_RDBkey_added
@@ -216,10 +202,11 @@ do
 #   -r: filter for 25km resolution, i.e., get rid of any 12.5 km messages
 #   -a: select number of ambiguous wind solutions to be retained in BUFR
 
-    ascat_bufr_filter  -i ascat_unfiltered  -o ascat_globe -r 25000 -a 8
+    ascat_bufr_filter  -i ascat_unfiltered  -o ascat_globe -r 25000 -a 8 
+           
     [[ -s ascat_unfiltered  ]] && rm -f ascat_unfiltered
-
     bufr_filter  -i ascat_globe  -o ascatf  -r filter_request
+       
   fi
 
 #=======================================================================
@@ -254,8 +241,7 @@ do
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

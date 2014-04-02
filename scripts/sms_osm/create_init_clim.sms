@@ -1,0 +1,32 @@
+#!/bin/ksh
+%manual
+NAME
+
+ this task does ... 
+
+%end
+
+%include <qsub.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(%MEM%Mb)
+# @ user_priority = %PRIORITY:50%
+
+%include <trap.h>
+%include <config.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat  >$TMPDIR/create_init_clim.ksh <<\_eof_create_init_clim
+%include <create_init_clim.ksh>
+_eof_create_init_clim
+
+chmod u+x $TMPDIR/*
+
+###########################################
+
+create_init_clim.ksh
+
+###########################################
+
+set -eu
+
+%include <endt.h>

@@ -27,9 +27,11 @@ cat  > $TMPDIR/mklinks <<\++end++
 %include <mklinks>
 ++end++
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 chmod u+x $TMPDIR/*
 

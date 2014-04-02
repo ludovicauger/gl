@@ -34,4 +34,5 @@ SUBROUTINE rttov_nullify_optpar_ir(optp)
   NULLIFY (optp%optpaer)
   NULLIFY (optp%optpwcl)
   NULLIFY (optp%optpicl)
+  NULLIFY (optp%optpiclb)
 END SUBROUTINE 

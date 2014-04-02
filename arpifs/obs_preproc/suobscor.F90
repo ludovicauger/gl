@@ -19,10 +19,12 @@ SUBROUTINE SUOBSCOR
 !     Author.
 !     -------
 !        Gabor Radnoti  *ECMWF*      
+!        Original   : 2006-March-27
 
 !     Modifications.
 !     --------------
-!        Original   : 2006-March-27
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCMA   , ONLY : JP_NUMEV
@@ -36,9 +38,9 @@ USE YOMCOSJO , ONLY : NBCORBLK , OBSCOR_EIGVAL,  OBSCOR_TRUN, OBSCOR_SCALPR, &
  & OBSCOR_AUTO_COR, NOBSCOR_INLEVS, LOBSCOR_SATOB, LOBSCOR_AMSUA, LOBSCOR_SPLIT,  &
  & LUV_OBSCOR, L3D_OBSCOR, OBSCOR_GRID_DEF, OBS_ARR_GL2, NMASK, OBSHSCALE, &
  & NACTIM_START, NACTIM_END, OBSARRTYPE
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMDYN   , ONLY : TSTEP
-USE YOMCT0   , ONLY : NPROC, NSTART, NSTOP
+USE YOMCT0   , ONLY : NSTART, NSTOP
 USE YOMDIMO  , ONLY : NOBTOT, NACTIM
 USE YOMCST   , ONLY : RPI
 USE YOMCOCTP , ONLY : NSATOB, NSATEM, NGTHRB
@@ -86,7 +88,7 @@ INTEGER(KIND=JPIM) :: IULTMP
 #include "obscor_lanczos.intfb.h"
 #include "opk_obscor.intfb.h"
 #include "suobscor_resol.intfb.h"
-#include "sutrans.intfb.h"
+#include "sutrans0.intfb.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('SUOBSCOR',0,ZHOOK_HANDLE)
@@ -822,7 +824,7 @@ IF (NUPTRA == 0) THEN
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)
   ENDIF
-  CALL SUTRANS('RESET')
+  CALL SUTRANS0('RESET')
 ELSE      ! NUPTRA>0: eigen-vectors in ccma, the rest from obscor.aux.dat
   IULTMP = RESERVE_LUN()
   OPEN(UNIT=IULTMP,FORM='UNFORMATTED',FILE='obscor.aux.dat')

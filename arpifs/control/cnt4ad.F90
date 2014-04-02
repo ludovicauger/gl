@@ -62,6 +62,7 @@ SUBROUTINE CNT4AD
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   A. Geer       28-May-2012 Removed need to acess GOMs here.
 !   K. Yessad (Feb 2012): various contributions.
+!   F. Vana    5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -83,7 +84,7 @@ USE YOMXFU   , ONLY : NFRXFU, NFRRAZ
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVRTL  , ONLY : LOBSTL, LIDMODEL
 USE YOMRES   , ONLY : NFRRES
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMSP    , ONLY : SPSP, SPA3, SPD2D, SPA1
 USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1
@@ -215,6 +216,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('CNT4AD',0,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
@@ -336,7 +338,7 @@ IF (.NOT.LSIMOB) THEN
           CLCONF(1:9) = 'B00000000'
         ELSE
           CALL GSTATS(15,0)
-          CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,KSTEP=NSTEP)
+          CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
           CALL GSTATS(15,1)
         ENDIF
         IF(LL3DVAR) THEN
@@ -366,7 +368,7 @@ ELSE
       CLCONF(1:9) = 'B00000000'
     ELSE
       CALL GSTATS(15,0)
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,KSTEP=NSTEP)
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
       CALL GSTATS(15,1)
     ENDIF
   ENDIF
@@ -604,7 +606,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   ELSE
     IF(.NOT.LTRAJGP) THEN
       CALL GSTATS(15,0)
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,KSTEP=NSTEP)
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
       CALL GSTATS(15,1)
     ENDIF
     CLCONF(1:9)='0E0000000'
@@ -852,4 +854,5 @@ CALL GSTATS(23,1)
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4AD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CNT4AD

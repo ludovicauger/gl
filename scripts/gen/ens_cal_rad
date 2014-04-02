@@ -1,0 +1,209 @@
+:
+#ens_cal_rad   20120718, Original version. Niels Bormann
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_cal_rad
+#     ---------------------
+#
+#     Purpose     : Retrieve ODBs required for calibration of ES fields
+#                   and calculate calibration coefficients
+#
+#     Usage       : ens_cal_rad
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+#=======================================================================
+# Arguments
+#=======================================================================
+
+class_cal=$CLASS
+expver_cal=$EXPVER
+stream_cal=LWDA
+edir=$WORK/eda_err
+if [[ $LEDFAMILY = true ]]; then
+  edir=$WORK/eda_err_ed
+fi
+  
+while getopts c:x:r:d: option
+do
+  case $option in
+    c) class_cal=$OPTARG;;
+    x) expver_cal=$OPTARG;;
+    r) stream_cal=$OPTARG;;
+    d) edir=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+# Preparation
+#=======================================================================
+
+CHECK_DIR $edir
+cd $edir
+odbtype=MFB
+numstr=""
+if [[ $stream_cal = ELDA ]]; then
+  numstr="number=0,"
+  odbtype=OFB
+fi
+
+#=======================================================================
+#  Check we have ODBs from past ilag days and retrieve if necessary
+#=======================================================================
+
+ilag=5
+# Work out hour increment
+if [[ $REINITIALIZE = true ]] ; then
+  hinc=$REINIPERIOD_4D
+else
+  hinc=$PERIOD_4D
+fi
+# Work out time-window to use for calibration.
+# For EDAs, the last time is the current base 
+# time, otherwise the previous base-time.
+if [[ $stream_cal = ELDA ]]; then
+  endtime=$BASETIME
+else
+  endtime=`newdate $BASETIME -$(( hinc ))`
+fi
+starttime=`newdate $endtime -$(( ilag *24 ))`
+starttime=`newdate $starttime +$(( hinc ))`
+
+if [[ $starttime -lt $INITIME ]]; then
+  starttime=$INITIME
+fi
+# Spread fields are not available in the ODB in the first
+# cycle of an EDA
+if [[ $starttime -eq $INITIME && $stream_cal = ELDA ]]; then
+  starttime=`newdate $starttime +$(( hinc ))`
+fi
+
+sensors="amsua mhs amsub hirs"
+
+datetime=$starttime
+got_odb=false
+while (( $datetime <= $endtime )) ; do
+
+  for sensor in $sensors; do
+
+    date=$( echo $datetime | cut -c1-8 )
+    hour=$( echo $datetime | cut -c9-10 )
+
+    # In the early-delivery family, check the non-early-delivery directory for ODBs
+    # (when called from fetcherr only)
+    if [[ $LSES_EDA = false && (! -f ${sensor}.${datetime}.odb) && \
+          $LEDFAMILY = true && -f $WORK/eda_err/${sensor}.${datetime}.odb ]]; then
+      cp $WORK/eda_err/${sensor}.${datetime}.odb .
+    fi
+    # If still none found, try MARS.
+    if [[ ! -f ${sensor}.${datetime}.odb ]]; then
+      mars << EOF
+        retrieve,
+          obsgroup = ${sensor}, date = ${date}, time = ${hour},
+          class = $class_cal, expver = $expver_cal, stream = ${stream_cal},
+          type = $odbtype, target ="${sensor}.${datetime}.odb", $numstr
+          filter = "SELECT satellite_identifier, sensor, vertco_reference_1, lat, lsm, \
+                    eda_spread, fg_depar@body  \
+                    WHERE datum_status@body = 1"
+EOF
+
+    fi
+    [[ -s ${sensor}.${datetime}.odb ]] && got_odb=true
+  done
+
+  datetime=`newdate $datetime +$hinc`
+
+done
+
+if [[ $got_odb = false ]]; then
+  exit
+fi
+
+# Tidy up old ODBs
+
+for sensor in $sensors; do
+  odbfiles=`ls -1 ${sensor}.??????????.odb`
+  for odbfile in $odbfiles ; do
+    if [[ $odbfile < ${sensor}.${starttime}.odb ]] ; then
+      rm -f $odbfile
+    fi
+  done
+done
+
+
+#=======================================================================
+# Merge ODBs  
+#=======================================================================
+
+for sensor in $sensors; do
+  rm -f ${sensor}.odb
+
+  filelist=""
+  datetime=$starttime
+  while (( $datetime <= $endtime )) ; do
+    filelist="$filelist ${sensor}.${datetime}.odb"
+    datetime=`newdate $datetime +$hinc`
+  done
+
+  if [[ ! $filelist = "" ]]; then  
+    if [[ $sensor = amsub ]]; then
+      # treat amsub and mhs together
+      touch mhs.odb
+      cat ${filelist} >> mhs.odb
+    else
+      cat ${filelist} > ${sensor}.odb
+    fi
+  fi
+done
+
+#=======================================================================
+# Calculate spread/skill statistics  
+#=======================================================================
+
+i=1
+rm -f ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat
+touch ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat
+dlat=60
+for sensor in $sensors; do
+  if [[ -s ${sensor}.odb ]] ; then
+
+    case $sensor in
+      mhs) des=0.05;;
+      *) des=0.01;;
+    esac
+
+    odbsql -q "SELECT satellite_identifier as satid, sensor, vertco_reference_1 as chan, \
+      floor((lat+$dlat/2)/$dlat)*$dlat - $dlat/2 as lat_south, \
+      floor((lat+$dlat/2)/$dlat)*$dlat + $dlat/2 as lat_north, \
+      floor(eda_spread/$des)*$des + $des/2 as es, \
+      count(*) as n, avg(fg_depar) as avg_fgdep, rms(fg_depar) as rms_fgdep" \
+      -i ${sensor}.odb > ${sensor}.eda_spread_${BASETIME}.dat
+
+    rm -f ${sensor}.odb
+
+#=======================================================================
+# Calculate calibration coefficients
+#=======================================================================
+
+    eda_rad_coefs ${sensor}.eda_spread_${BASETIME}.dat chan lat_south lat_north \
+       | tail -n +${i} >> ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat
+
+    rm -f ${sensor}.eda_spread_${BASETIME}.dat
+
+    if (( $i == 1 )) ; then
+      i=2
+    fi
+  fi
+done
+
+exit

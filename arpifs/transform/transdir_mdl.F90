@@ -37,15 +37,15 @@ SUBROUTINE TRANSDIR_MDL(CDCONF)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2, NPROMA
+USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMF  , ONLY : NFTHER
 USE YOMMP0   , ONLY : MYSETV
-USE YOMMP    , ONLY : NBSETLEV, NBSETSP
+USE YOMMP    , ONLY : YRMP
 USE YOMSP    , ONLY : SPVOR, SPDIV, SPHV, SPSP, SPGFL, SPA3, SPVOR_FLT, SPDIV_FLT
 USE YOMGFL   , ONLY : GFLT1
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : GMV, GMVT1, GMVT1S, YT0, YT1
-USE YOMDYNDIFF,ONLY : LGRADSP
+USE YOMDYNA   ,ONLY : LGRADSP
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -54,7 +54,7 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
+REAL(KIND=JPRB)    :: ZSP(1,YRDIM%NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
@@ -67,6 +67,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -150,4 +152,5 @@ CALL GSTATS(1036,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE TRANSDIR_MDL

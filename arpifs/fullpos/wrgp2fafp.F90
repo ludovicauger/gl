@@ -12,15 +12,19 @@ SUBROUTINE WRGP2FAFP (PGPBUFL, YDFLDSC, YDFACTX, YDFACTXS, &
 !     Modifications :
 !     P. Marguinaud : 10-10-2013 : Use FACTX
 
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-------------------------------------------------------------------------------
+
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE YOMTAG, ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 USE YOMFPG, ONLY : NFPRGPLX, NFPRGPL
-USE YOMCT0, ONLY : NPROC
 USE YOMFPC, ONLY : NFPDOM, NFPGRIB, NFPBOYD, CFPDOM
-USE YOMMP0, ONLY : MYPROC, NSTROUT
+USE YOMMP0, ONLY : MYPROC, NSTROUT, NPROC
 
 USE FPGPNORM_MOD, ONLY : FPGPNORMX
 

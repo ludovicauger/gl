@@ -52,15 +52,17 @@ SUBROUTINE SUPONG
 !   25-Nov-2004 Y. Seity   Add new variables for GPRCP
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Nov 2012): call GPHPRE.
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RG
-USE YOMCT0   , ONLY : LNHDYN, LTWOTL, NPROC
-USE YOMDIM   , ONLY : NPROMA, NDGLG, NMSMAX
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL
+USE YOMMP0   , ONLY : NPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : LSPT
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP
@@ -81,23 +83,23 @@ INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZARG, ZPIS, ZTSTEP
 
-REAL(KIND=JPRB) :: ZQ     (NFLEVG)  ! specific humidity q
-REAL(KIND=JPRB) :: ZL     (NFLEVG)  ! specific mass of liquid water qw
-REAL(KIND=JPRB) :: ZI     (NFLEVG)  ! specific mass of ice qi
-REAL(KIND=JPRB) :: ZRR    (NFLEVG)  ! specific mass of rain qr
-REAL(KIND=JPRB) :: ZS     (NFLEVG)  ! specific mass of snow qs
-REAL(KIND=JPRB) :: ZG     (NFLEVG)  ! specific mass of graupel qg
-REAL(KIND=JPRB) :: ZPIF   (NFLEVG)  ! pi at full levels
-REAL(KIND=JPRB) :: ZXYB   (NFLEVG,YYTXYB%NDIM)  ! XYB structure
-REAL(KIND=JPRB) :: ZPD    (NFLEVG)  ! NH pressure departure (depends on NPDVAR)
-REAL(KIND=JPRB) :: ZPPI   (NFLEVG)  ! p/pi
-REAL(KIND=JPRB) :: ZR     (NFLEVG)  ! R, resp. R*(pi/p) for NH
-REAL(KIND=JPRB) :: ZCP    (NFLEVG)  ! cp
-REAL(KIND=JPRB) :: ZKAP   (NFLEVG)  ! R/cp
-REAL(KIND=JPRB) :: ZALTF  (NFLEVG)  ! full level altitude / geopotential
+REAL(KIND=JPRB) :: ZQ     (YRDIMV%NFLEVG)  ! specific humidity q
+REAL(KIND=JPRB) :: ZL     (YRDIMV%NFLEVG)  ! specific mass of liquid water qw
+REAL(KIND=JPRB) :: ZI     (YRDIMV%NFLEVG)  ! specific mass of ice qi
+REAL(KIND=JPRB) :: ZRR    (YRDIMV%NFLEVG)  ! specific mass of rain qr
+REAL(KIND=JPRB) :: ZS     (YRDIMV%NFLEVG)  ! specific mass of snow qs
+REAL(KIND=JPRB) :: ZG     (YRDIMV%NFLEVG)  ! specific mass of graupel qg
+REAL(KIND=JPRB) :: ZPIF   (YRDIMV%NFLEVG)  ! pi at full levels
+REAL(KIND=JPRB) :: ZXYB   (YRDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
+REAL(KIND=JPRB) :: ZPD    (YRDIMV%NFLEVG)  ! NH pressure departure (depends on NPDVAR)
+REAL(KIND=JPRB) :: ZPPI   (YRDIMV%NFLEVG)  ! p/pi
+REAL(KIND=JPRB) :: ZR     (YRDIMV%NFLEVG)  ! R, resp. R*(pi/p) for NH
+REAL(KIND=JPRB) :: ZCP    (YRDIMV%NFLEVG)  ! cp
+REAL(KIND=JPRB) :: ZKAP   (YRDIMV%NFLEVG)  ! R/cp
+REAL(KIND=JPRB) :: ZALTF  (YRDIMV%NFLEVG)  ! full level altitude / geopotential
 
-REAL(KIND=JPRB) :: ZPIH (0:NFLEVG)  ! hydrostatic pressure pi on half levels
-REAL(KIND=JPRB) :: ZALTH(0:NFLEVG)  ! half level altitude / geopotential
+REAL(KIND=JPRB) :: ZPIH (0:YRDIMV%NFLEVG)  ! hydrostatic pressure pi on half levels
+REAL(KIND=JPRB) :: ZALTH(0:YRDIMV%NFLEVG)  ! half level altitude / geopotential
 
 CHARACTER(LEN = 80) :: CLFMT
 
@@ -112,6 +114,8 @@ CHARACTER(LEN = 80) :: CLFMT
 #include "posnam.intfb.h"
 
 !---------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA, NMSMAX=>YRDIM%NMSMAX)
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
 ! -----------------------------------------------------------------------------
 
@@ -401,5 +405,6 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SUPONG
 

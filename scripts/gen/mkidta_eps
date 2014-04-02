@@ -1,5 +1,5 @@
 :
-#mkidta_eps               version:  20091230
+#mkidta_eps               version:  20111014
 set  -euxv
 
 #=======================================================================
@@ -22,7 +22,7 @@ set  -euxv
 #=======================================================================
 set +v
 
-clmsst=${CLMSST:-no}
+clmsst=${CLMSST:-false}
 iniorig=${INIORIG:-mars}
 initype=${INITYPE:-an}
 EPSSVGTYPE=${EPSSVGTYPE:-$GTYPE}
@@ -142,8 +142,9 @@ if [[ $NPES -gt 1 ]] ; then
 fi
 
 ln -s $DATA/ifs/rtable* .
+ln -s $DATA/ifsdata/* .
 
-if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
+if [[ $TASK = inidata_sv ]] ; then
 #=======================================================================
 #   MC sv
 #=======================================================================
@@ -163,7 +164,7 @@ if [[ $TASK = inidata_sv  ||  $MOFCSV = true ]] ; then
     ln -s $WDIR/iniggml${INISUFFIX}  _outggml$EPSSVRES$EPSSVLEV 
   fi
 
-  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${EPSSVRES}${EPSSVGTYPE}/lsmoro \
+  cat _outggsfc_1  $XDATA/$IFS_CYCLE/$CLIMVERSION/${EPSSVRES}${EPSSVGTYPE}/lsmoro \
       > _outggsfc$EPSSVRES$EPSSVLEV
 
 #=======================================================================
@@ -225,8 +226,24 @@ else
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  cat _outggsfc_fc $XDATA/$IFS_CYCLE/climate/${EPSFCRES}${EPSFCGTYPE}/lsmoro \
+
+ date=$( echo  $BASETIME  |  cut  -c1-8  )
+ hour=$( echo  $BASETIME  |  cut  -c9-10 )
+
+ key=mars.date
+ if [[ ${RUNHINDCAST:-0} == 1 ]] ; then
+   key=dataDate
+ fi
+
+  if [[ $TASK = @(intH*) ]] ; then
+    cat _outggsfc_fc $XDATA/$IFS_CYCLE/$CLIMVERSION/${EPSFCRES}${EPSFCGTYPE}/lsmoro \
       >  $WDIR/ICMGG${EXPVER}INIT
+  else
+    grib_set  -s $key=$date,hour=$hour  _outggsfc_fc _outggsfc_fc.new
+  
+    cat _outggsfc_fc.new $XDATA/$IFS_CYCLE/$CLIMVERSION/${EPSFCRES}${EPSFCGTYPE}/lsmoro \
+      >  $WDIR/ICMGG${EXPVER}INIT
+  fi
 
   /bin/rm -f PH${EXPVER}000+0000 PX${EXPVER}000+0000 SH${EXPVER}000+0000 \
              UA${EXPVER}000+0000 DY${EXPVER}000+0000 GGPF${EXPVER}000+0000 \
@@ -279,26 +296,6 @@ else
   fi
 
 #=======================================================================
-#  SST data requested
-#=======================================================================
-  if [ "$clmsst" = "yes" ] ; then 
-    resol=`expr $EPSFCRES \+ 0`
-    cat $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alb \ 
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvp \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvd \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnip \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnid \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_lail \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_laih \
-        > albed_lai.merge
-          
-    intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
-           -g $WDIR/_outggsfc_1 \
-           -a albedo_lai.merge \
-           -o $WDIR/ICMCL${EXPVER}INIT
-  fi
-
-#=======================================================================
 #  Coupled or Persisted SST data requested
 #=======================================================================
   EPSCOUPLE=%EPSCOUPLE:0%
@@ -307,18 +304,93 @@ else
     resol=`expr $EPSFCRES \+ 0`
 
 
-    cat $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alb \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvp \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_aluvd \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnip \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_alnid \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_lail \
-        $XDATA/$IFS_CYCLE/climate/${resol}${EPSFCGTYPE}/month_laih \
+    cat $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_alb \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_aluvp \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_aluvd \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_alnip \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_alnid \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_lail \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/month_laih \
         > albedo_lai.merge
 
      if [[ $EPSCOUPLE  = 1 ]]  ; then
 
+        sstlen=%FCLENGTH:0%
+        ileg=%EPSLEG:1%
+
+        if  [[ ${PERSLAKE:-false} = true ]] && [[ $INISTREAM != enda ]] ; then
+
+           cp $XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${EPSFCGTYPE}/clake .
+
+           inidate=`echo $BASETIME | cut -c 1-8`
+
+           if [[ $ileg = 2 ]] ; then
+              BASETIME_legB=$(newdate  $BASETIME $EPSINISTEP ) 
+              inidate=`echo ${BASETIME_legB} | cut -c 1-8`
+           fi
+
+           $MARS_CMD << EOF
+              read,source="$WDIR/ICMGG${EXPVER}INIT",param=$sst,fieldset=sst
+              read,source="$WDIR/ICMGG${EXPVER}INIT",date=$inidate,param=lsm,fieldset=lsm
+              read,source="clake",date=off,param=cl,fieldset=clake
+              compute,FIELDSET=LAKEbitmap,
+              formula="bitmap((clake>0.5),0)"
+              compute,fieldset=LSMbitmap,
+              formula="bitmap((lsm>=0.5),1)"
+              compute,FIELDSET=sstn,
+              formula="bitmap(sst,LAKEbitmap)"
+              compute,FIELDSET=lakesst,
+              formula="bitmap(sstn,LSMbitmap)"
+              write,FIELDSET=lakesst,target="lakesst"
+EOF
+
+           $MARS_CMD << EOF
+              read,source="$WDIR/ICMGG${EXPVER}INIT",param=$ci,fieldset=ice
+              read,source="$WDIR/ICMGG${EXPVER}INIT",date=$inidate,param=lsm,fieldset=lsm
+              read,source="clake",date=off,param=cl,fieldset=clake
+              compute,FIELDSET=LAKEbitmap,
+              formula="bitmap((clake>0.5),0)"
+              compute,fieldset=LSMbitmap,
+              formula="bitmap((lsm>=0.5),1)"
+              compute,FIELDSET=icen,
+              formula="bitmap(ice,LAKEbitmap)"
+              compute,FIELDSET=lakeice,
+              formula="bitmap(icen,LSMbitmap)"
+              write,FIELDSET=lakeice,target="lakeice"
+EOF
+
+
+
+           imonth=1
+           while [[ $imonth -le 12 ]] ; do
+              typeset -Z2 imonth
+              newdate=9999${imonth}15
+              grib_set  -s date=$newdate,paramId=139 lakesst lakesst.new
+
+              cat  albedo_lai.merge lakesst.new > temp
+              mv temp albedo_lai.merge
+              (( imonth=imonth+1 ))
+           done
+         
+           imonth=1
+           while [[ $imonth -le 12 ]] ; do
+              typeset -Z2 imonth
+              newdate=9999${imonth}15
+              grib_set  -s date=${newdate} lakeice lakeice.new
+
+              cat  albedo_lai.merge lakeice.new > temp
+              mv temp albedo_lai.merge
+              (( imonth=imonth+1 ))
+           done
+
+           opt="-E"
+        else
+           opt="-D"
+        fi
+
+
         PERSST=false
+        clmsst=false
         if [[ $INICI = true ]] ; then
             iceflag="-i use"
         else
@@ -330,54 +402,14 @@ else
         else
              inidate=`echo $BASETIME | cut -c 1-8`
         fi
-        sstlen=%FCLENGTH:0%
-        intsst -D $inidate -S $sstlen \
+
+        intsst $opt $inidate -S $sstlen \
                -a albedo_lai.merge \
-               -o $WDIR/ICMCL${EXPVER}INIT $iceflag
+               -o $WDIR/ICMCL${EXPVER}INIT.$ileg $iceflag
 
 
-    else
-       if [[ $PERSST = true ]] ;  then 
-           WDIRLOCAL=`dirname $WDIR`
-           if [[ $INICI = true ]] ; then
-              iceflag="-i use"
-           else
-              iceflag="-i create"
-           fi
-
-           EPSLEG=%EPSLEG:2%
-
-        mars  << **EOF**
-        read,
-           source="$WDIR/iniggsfc",param=z/lsm,target="zlsmgrib"
-**EOF**
-
-        iter=0
-        rm -f zlsmgrib.${EPSLEG}
-        touch zlsmgrib.${EPSLEG}
-        while [ $iter -le $FCLENGTH ] ; do
-           cat zlsmgrib.${EPSLEG} zlsmgrib > temp
-           mv temp zlsmgrib.${EPSLEG}
-          (( iter=iter+24 ))
-        done
-
-    mars  << **EOF**
-    read,
-      source="$WDIR/ICMCL${EXPVER}INIT.$EPSLEG",param=CI/stl1,target="sstgrib"
-**EOF**
-
-    resol=`expr $EPSFCRES \+ 0`
-    intsst -s sstgrib -z zlsmgrib.${EPSLEG} \
-           -g $WDIR/ICMGG${EXPVER}L${EPSSVLEV} \
-           -a albedo_lai.merge \
-           -o $WDIR/ICMCL${EXPVER}INIT.$EPSLEG \
-           $iceflag
-          
-    echo "PERSST=true: Check of $WDIR/ICMCL${EXPVER}INIT.$EPSLEG"
-    grib_ls -p param,date,time,getNumberOfValues,min,max,average $WDIR/ICMCL${EXPVER}INIT.$EPSLEG
-   fi
- fi
-fi
+     fi
+  fi
 
 
 #=======================================================================

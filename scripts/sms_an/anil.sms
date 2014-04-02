@@ -8,7 +8,7 @@
 # QSUB -lT 520
 # QSUB -lt 500
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 %include <step1.h>
 
@@ -28,9 +28,11 @@ cat  >$TMPDIR/anil  <<\_eof_anil
 %include <anil>
 _eof_anil
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -38,7 +40,6 @@ set -a
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
-FCDCDA=%FCDCDA:$PERIOD_4D%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then

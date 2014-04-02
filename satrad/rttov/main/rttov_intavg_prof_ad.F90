@@ -5,7 +5,9 @@ SUBROUTINE rttov_intavg_prof_ad( &
             & ProfIn,     &
             & ProfIn_ad,  &
             & ProfOut,    &
-            & ProfOut_ad)
+            & ProfOut_ad, &
+            & coef)
+
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -59,37 +61,50 @@ SUBROUTINE rttov_intavg_prof_ad( &
 !     4         01/2008   lgradp option for TL/AD for user pressure levels,
 !                         Niels Bormann
 !
+!     r1428     09/2013   Made coef optional for use with HTFRTC
+!
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
 !--------------------------------------------------------------------
-  USE rttov_types, ONLY : rttov_options, profile_type
+  USE rttov_types, ONLY : rttov_options, rttov_coef, profile_type
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jprb, jplm
+  USE rttov_const, ONLY : &
+    interp_rochon,        &
+    interp_loglinear,     &
+    gas_id_watervapour,   &
+    gas_id_ozone,         &
+    gas_id_co2,           &
+    gas_id_n2o,           &
+    gas_id_co,            &
+    gas_id_ch4
 !INTF_ON
   IMPLICIT NONE
 ! --- Subroutine arguments
   TYPE(rttov_options), INTENT(IN)    :: opts
-  INTEGER(KIND=jpim) , INTENT(IN)    :: kni , kno               ! number of levels
+  INTEGER(KIND=jpim) , INTENT(IN)    :: kni, kno                ! number of levels
   TYPE(profile_type) , INTENT(IN)    :: ProfIn    (:)           ! atmospheric profiles
   TYPE(profile_type) , INTENT(INOUT) :: ProfIn_ad (size(ProfIn))
   TYPE(profile_type) , INTENT(INOUT) :: ProfOut   (size(ProfIn))! atmospheric profiles
   TYPE(profile_type) , INTENT(INOUT) :: ProfOut_ad(size(ProfIn))
+  TYPE(rttov_coef)   , INTENT(IN), OPTIONAL    :: coef
 !INTF_END
 #include "rttov_layeravg.intfb.h"
 #include "rttov_layeravg_ad.intfb.h"
 ! --- local scalars and arrays
 !
-  INTEGER(KIND=jpim) :: jo, istart  (kno), iend(kno     )
-  INTEGER(KIND=jpim) :: prof
+  INTEGER(KIND=jpim) :: jo, jotop, istart(kno), iend(kno)
+  INTEGER(KIND=jpim) :: prof, ig
   LOGICAL(KIND=jplm) :: llevels_different
   INTEGER(KIND=jpim) :: nprofiles                                                     ! Number of profiles
-  REAL   (KIND=jprb) :: pvlev   (kni)
+  REAL   (KIND=jprb) :: pvlev(kni)
   REAL   (KIND=jprb) :: pvlev_ad(kni)
-  REAL   (KIND=jprb) :: ppo     (kno)
-  REAL   (KIND=jprb) :: zlnpi   (kni), zlnpi_ad(kni), zpz (kni, kno), zpz_ad(kni, kno)
-  REAL   (KIND=jprb) :: zlnpo   (kno), zlnpo_ad(kno)
+  REAL   (KIND=jprb) :: ppo(kno)
+  REAL   (KIND=jprb) :: zlnpi(kni), zlnpi_ad(kni), zpz(kni, kno), zpz_ad(kni, kno)
+  REAL   (KIND=jprb) :: zlnpo(kno), zlnpo_ad(kno)
+  INTEGER(KIND=jpim) :: interp_mode
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 !--------------------------------------------------------------------------
@@ -98,7 +113,7 @@ SUBROUTINE rttov_intavg_prof_ad( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_PROF_AD', 0_jpim, ZHOOK_HANDLE)
   llevels_different = .FALSE.
   nprofiles         = size(ProfIn)
-  IF (opts%lgradp) THEN
+  IF (opts%interpolation%lgradp) THEN
     llevels_different = .TRUE.
     zpz_ad            = 0._jprb
   ELSE
@@ -111,6 +126,15 @@ SUBROUTINE rttov_intavg_prof_ad( &
       ENDDO
     ENDDO
   ENDIF
+
+  ! Set interpolation mode: default to Rochon for invalid mode
+  ! Only use loglinear for profile interpolation if user asked for loglinear-only
+
+  interp_mode = interp_rochon
+  IF (opts%interpolation%interp_mode == interp_loglinear) THEN
+    interp_mode = interp_loglinear
+  ENDIF
+
   DO prof = 1, nprofiles
     IF (llevels_different .OR. prof == 1) THEN
 ! source levels
@@ -133,36 +157,79 @@ SUBROUTINE rttov_intavg_prof_ad( &
             & kni,    &
             & zpz,    &
             & istart, &
-            & iend)
+            & iend,   &
+            & interp_mode)
     ENDIF
-    IF (opts%lgradp) THEN
+    
+    IF (PRESENT(coef)) THEN
+      IF (opts%interpolation%reg_limit_extrap .AND. ppo(2) < pvlev(1)) THEN
+        DO jotop = 2, kno-1
+          IF (ppo(jotop+1) > pvlev(1)) EXIT
+        ENDDO
+
+        CALL reg_lim_extrap_ad(coef%lim_prfl_tmin(:), coef%lim_prfl_tmax(:), &
+                               jotop, ProfOut_ad(prof)%t(:))
+
+        ig = coef % fmv_gas_pos(gas_id_watervapour)
+        CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                               jotop, ProfOut_ad(prof)%q(:))
+
+        IF (opts%rt_ir%ozone_data) THEN
+          ig = coef % fmv_gas_pos(gas_id_ozone)
+          CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                 jotop, ProfOut_ad(prof)%o3(:))
+        ENDIF
+        IF (opts%rt_ir%co2_data) THEN
+          ig = coef % fmv_gas_pos(gas_id_co2)
+          CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                 jotop, ProfOut_ad(prof)%co2(:))
+        ENDIF
+        IF (opts%rt_ir%n2o_data) THEN
+          ig = coef % fmv_gas_pos(gas_id_n2o)
+          CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                 jotop, ProfOut_ad(prof)%n2o(:))
+        ENDIF
+        IF (opts%rt_ir%co_data) THEN
+          ig = coef % fmv_gas_pos(gas_id_co)
+          CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                 jotop, ProfOut_ad(prof)%co(:))
+        ENDIF
+        IF (opts%rt_ir%ch4_data) THEN
+          ig = coef % fmv_gas_pos(gas_id_ch4)
+          CALL reg_lim_extrap_ad(coef%lim_prfl_gmin(:, ig), coef%lim_prfl_gmax(:, ig), &
+                                 jotop, ProfOut_ad(prof)%ch4(:))
+        ENDIF
+      ENDIF
+    ENDIF
+
+    IF (opts%interpolation%lgradp) THEN
       DO jo = 1, kno
         zpz_ad(istart(jo):iend(jo), jo) = 0.0_JPRB
         zpz_ad(istart(jo):iend(jo), jo) =      &
           & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%t(jo) * ProfIn(prof)%t(istart(jo):iend(jo))
         zpz_ad(istart(jo):iend(jo), jo) =      &
           & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%q(jo) * ProfIn(prof)%q(istart(jo):iend(jo))
-        IF (opts%ozone_data) THEN
+        IF (opts%rt_ir%ozone_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%o3(jo) * ProfIn(prof)%o3(istart(jo):iend(jo))
         ENDIF
-        IF (opts%clw_data) THEN
+        IF (opts%rt_mw%clw_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%clw(jo) * ProfIn(prof)%clw(istart(jo):iend(jo))
         ENDIF
-        IF (opts%co2_data) THEN
+        IF (opts%rt_ir%co2_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%co2(jo) * ProfIn(prof)%co2(istart(jo):iend(jo))
         ENDIF
-        IF (opts%n2o_data) THEN
+        IF (opts%rt_ir%n2o_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%n2o(jo) * ProfIn(prof)%n2o(istart(jo):iend(jo))
         ENDIF
-        IF (opts%co_data) THEN
+        IF (opts%rt_ir%co_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%co(jo) * ProfIn(prof)%co(istart(jo):iend(jo))
         ENDIF
-        IF (opts%ch4_data) THEN
+        IF (opts%rt_ir%ch4_data) THEN
           zpz_ad(istart(jo):iend(jo), jo) =      &
             & zpz_ad(istart(jo):iend(jo), jo) + ProfOut_ad(prof)%ch4(jo) * ProfIn(prof)%ch4(istart(jo):iend(jo))
         ENDIF
@@ -173,21 +240,20 @@ SUBROUTINE rttov_intavg_prof_ad( &
         & ProfIn_ad(prof)%t(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%t(jo)
       ProfIn_ad(prof)%q(istart(jo):iend(jo)) =      &
         & ProfIn_ad(prof)%q(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%q(jo)
-      IF (opts%ozone_data) ProfIn_ad(prof)%o3(istart(jo):iend(jo))  =      &
+      IF (opts%rt_ir%ozone_data) ProfIn_ad(prof)%o3(istart(jo):iend(jo))  =      &
    & ProfIn_ad(prof)%o3(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%o3(jo)
-      IF (opts%clw_data  ) ProfIn_ad(prof)%clw(istart(jo):iend(jo)) =      &
+      IF (opts%rt_mw%clw_data  ) ProfIn_ad(prof)%clw(istart(jo):iend(jo)) =      &
    & ProfIn_ad(prof)%clw(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%clw(jo)
-      IF (opts%co2_data  ) ProfIn_ad(prof)%co2(istart(jo):iend(jo)) =      &
+      IF (opts%rt_ir%co2_data  ) ProfIn_ad(prof)%co2(istart(jo):iend(jo)) =      &
    & ProfIn_ad(prof)%co2(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%co2(jo)
-      IF (opts%n2o_data  ) ProfIn_ad(prof)%n2o(istart(jo):iend(jo)) =      &
+      IF (opts%rt_ir%n2o_data  ) ProfIn_ad(prof)%n2o(istart(jo):iend(jo)) =      &
    & ProfIn_ad(prof)%n2o(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%n2o(jo)
-      IF (opts%co_data   ) ProfIn_ad(prof)%co(istart(jo):iend(jo))  =      &
+      IF (opts%rt_ir%co_data   ) ProfIn_ad(prof)%co(istart(jo):iend(jo))  =      &
    & ProfIn_ad(prof)%co(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%co(jo)
-      IF (opts%ch4_data  ) ProfIn_ad(prof)%ch4(istart(jo):iend(jo)) =      &
+      IF (opts%rt_ir%ch4_data  ) ProfIn_ad(prof)%ch4(istart(jo):iend(jo)) =      &
    & ProfIn_ad(prof)%ch4(istart(jo):iend(jo)) + zpz(istart(jo):iend(jo), jo) * ProfOut_ad(prof)%ch4(jo)
-    ENDDO
-! target levels
-    IF (opts%lgradp) THEN
+    ENDDO ! target levels
+    IF (opts%interpolation%lgradp) THEN
       zlnpi_ad = 0.0_JPRB
       zlnpo_ad = 0.0_JPRB
       CALL rttov_layeravg_ad( &
@@ -200,12 +266,30 @@ SUBROUTINE rttov_intavg_prof_ad( &
             & zpz,      &
             & zpz_ad,   &
             & istart,   &
-            & iend)
+            & iend,     &
+            & interp_mode)
       pvlev_ad(1:kni)          = 1 / pvlev(1:kni) * zlnpi_ad(1:kni)
       ProfIn_ad(prof)%p(1:kni) = ProfIn_ad(prof)%p(1:kni) + pvlev_ad(1:kni)
     ENDIF
-  ENDDO
-! profiles
+  ENDDO ! profiles
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTAVG_PROF_AD', 1_jpim, ZHOOK_HANDLE)
 !------------------------------------------------------------
+CONTAINS
+  SUBROUTINE reg_lim_extrap_ad(lim_min, lim_max, jotop, prof_ad)
+
+    REAL(KIND=jprb)   , INTENT(IN)    :: lim_min(:), lim_max(:)
+    INTEGER(KIND=jpim), INTENT(IN)    :: jotop
+    REAL(KIND=jprb)   , INTENT(INOUT) :: prof_ad(:)
+
+    INTEGER(KIND=jpim) :: jo
+    REAL(KIND=jprb)    :: factor_ad
+
+    factor_ad = 0._jprb
+    DO jo = 1, jotop - 1
+      factor_ad = factor_ad + prof_ad(jo) * (lim_max(jo) - lim_min(jo))
+      prof_ad(jo) = 0._jprb
+    ENDDO
+    prof_ad(jotop) = prof_ad(jotop) + factor_ad / (lim_max(jotop) - lim_min(jotop))
+
+  END SUBROUTINE reg_lim_extrap_ad
 END SUBROUTINE rttov_intavg_prof_ad

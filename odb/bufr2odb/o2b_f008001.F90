@@ -2,7 +2,6 @@ function o2b_f008001(pressure, flag)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-
 !**** *o2b_f008001*
 
 
@@ -50,9 +49,6 @@ implicit none
 INTEGER(KIND=JPIM)        :: o2b_f008001
 REAL(KIND=JPRB)           :: pressure
 INTEGER(KIND=JPIM)        :: flag, ival
-
-REAL(KIND=JPRB) , parameter :: rvind=1.7E38_JPRB
-REAL(KIND=JPRB) , parameter :: eps  =1.0E-6_JPRB
 
 INTEGER(KIND=JPIM)        :: b_surface, b_sign_t, b_sign_w, b_trop, b_maxw
 INTEGER(KIND=JPIM)        :: b_std, c_std

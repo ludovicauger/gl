@@ -13,6 +13,7 @@ use odb_module
 
 implicit none
 #include "getactivedb.h"
+#include "setactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"

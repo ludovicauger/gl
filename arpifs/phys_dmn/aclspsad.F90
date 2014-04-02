@@ -78,6 +78,7 @@ SUBROUTINE ACLSPSAD(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! April 2011 O.Riviere LPROCLDTL and LMICROTL added
 ! June 2011  O.Riviere ADVPRCSAD added+modifs. of dataflow
 ! 2011-10-04 F. Kocaman : CY38 cleaning
+! T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,7 +93,7 @@ USE YOMCST   , ONLY : RG       ,RV     ,RCPV     ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT 
 USE YOMVERT , ONLY : YRVAB
-USE YOMSTA  , ONLY : STPRE
+USE YOMSTA  , ONLY : YRSTA
 
 IMPLICIT NONE
 
@@ -195,7 +196,7 @@ ZNEIJ(:)=0.0_JPRB
 !0/ COMPUTATION OF ZVETAF 
 
 DO JLEV=KTDIA,KLEV
-  ZVETAF(JLEV)=STPRE(JLEV)/YRVAB%VP00
+  ZVETAF(JLEV)=YRSTA%STPRE(JLEV)/YRVAB%VP00
 ENDDO
 
 

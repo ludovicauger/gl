@@ -62,6 +62,7 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     C.Payan MF      23/11/11 : Different specified errors on wind-components supported in Jo computation
 !                               (IADD formulation change), base 37t1_bf.04 and 38_main
 !      03-Jan-2012   A. Geer         New obstype for all-sky satellite radiances
+!       24-Apr-2012  N.Bormann/A.Collard : inter-channel error correlations
 !     C.Payan MF      16/01/12 : Still some modifications in scatt winds flagging part (bf + extension 
 !                               LSCATT_UPWDFLAG), base 37t1_bf.04 and 38_main
 !      28-Aug-2012   C. Payan  : 38t1 and 38r2 merging
@@ -79,6 +80,7 @@ USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,&
  & MSQBYCTP ,NSATOB  ,NSCAT5   ,NSCAT6   ,NLIMB  ,NSSMI, NTCWC
 USE YOMCOSJO , ONLY : LQSCATT  ,LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJOADJ, &
+ & LIC_OBSERR_COR_RAD1C, &
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
  & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD, &
@@ -96,6 +98,7 @@ USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE RANDOM_NUMBERS_MIX
+USE YOMSATS, ONLY : SATGRP_TABLE
 !$ USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 
 IMPLICIT NONE
@@ -118,7 +121,9 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY, IOBSCOR_COUNT(NBCORBLK)
 INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
  & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP,IMASK,JEV,ICMFLG
+ & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG 
+INTEGER(KIND=JPIM) :: INUMCHANS
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICHANS(:)
 INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST,INBSCAWSOL
 REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
@@ -130,7 +135,7 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-
+#include "interchan_obserr_cor.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "setran.intfb.h"
 #include "fcobs.func.h"
@@ -264,9 +269,34 @@ ENDIF
 !*          1.2.2  Effective departure
 ZOM1DEP(1:ILEN,:)=PHOFX(1:ILEN,:)
 
+! Add in inter-channel correlated errors if required
+IF (KOBSTYPE == NSATEM .AND. LIC_OBSERR_COR_RAD1C(KSENSOR)) THEN
+  ALLOCATE(ICHANS(IMXBDY))
+  DO JOBS=1,ILEN
+
+    IF(KCDTYP(JOBS) == NGTHRB)THEN
+
+      INUMCHANS = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+
+      ICHANS(1:INUMCHANS) = &
+        &  NINT(ROBODY(MLNKH2B(JOBS):MLNKH2B(JOBS+1)-1,MDBPPP))
+
+      CALL INTERCHAN_OBSERR_COR(                            &
+       &      KOBSTYPE,                                     & ! in
+       &      KSENSOR,                                      & ! in
+       &      INUMCHANS,                                    & ! in
+       &      ICHANS(1:INUMCHANS),                          & ! in
+       &      ZOM1DEP(JOBS,1:INUMCHANS))  ! inout
+
+    ENDIF
+  END DO
+  DEALLOCATE(ICHANS)
+END IF
+
 !*          1.3   Cost by datum. If U add V.
 
 !*!OCL NOVREC
+
 DO IBODY=1,MLNKH2B(ILEN+1)-1
   JOBS = MBODYJOBS(IBODY)
   JBODY = IBODY + 1 - MLNKH2B(JOBS)
@@ -313,7 +343,7 @@ ENDDO
 
 IF ( KOBSTYPE==NSCATT ) THEN
 
-  !MUPTRA is the max of update of the trajectory for a current analysis and
+!MUPTRA is the max of update of the trajectory for a current analysis and
   ! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF(cy37))
   !3DVAR: MUPTRA must be equal to 0 else LLFIN occurs never
   LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA/=0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
@@ -325,76 +355,76 @@ IF ( KOBSTYPE==NSCATT ) THEN
     IFLAG=ND1EVENT%FG2BIG                      ! departure from first-guess (screening)
     IF(LLFLAG_DEPAR)IFLAG=ND1EVENT%DEPAR2BIG   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
     ! ... current traj if LLSCATT_UPWDFLAG is set)
-  
-    INBSCAWSOL(:)=0
-    ICLOSEST(:)=NMDI
-    DO IBODY=1,MLNKH2B(ILEN+1)-1
-      JOBS  = MBODYJOBS(IBODY)
-      JBODY = IBODY + 1 - MLNKH2B(JOBS)
-      IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
-        
+
+  INBSCAWSOL(:)=0
+  ICLOSEST(:)=NMDI
+  DO IBODY=1,MLNKH2B(ILEN+1)-1
+    JOBS  = MBODYJOBS(IBODY)
+    JBODY = IBODY + 1 - MLNKH2B(JOBS)
+    IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
+      
       IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE  ! only selected ambiguous winds, see comments below
       ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing made in 
       !  HQSCATT routine called in HOP under LQSCATT=T (3dvar-minimization).
       ! So in this case, only the closest solution is tested
-      INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
+    INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
       ! in screening, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
       IF(LSCREEN.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
-      IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
+    IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
 
       LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
-      IF(LLFIN.AND. .NOT. LLACT) CYCLE ! active winds only
+    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active    winds only
 
       ! current flag is set systematically for the others
-      IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
-        ZCLOSEST=ZFJOS(JOBS,JBODY)
-        ICLOSEST(JOBS)=JBODY
-      ENDIF
+    IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
+       ZCLOSEST=ZFJOS(JOBS,JBODY)
+       ICLOSEST(JOBS)=JBODY
+    ENDIF
 
-    ENDDO
-  
-    DO IBODY=1,MLNKH2B(ILEN+1)-1
-      JOBS  = MBODYJOBS(IBODY)
-      JBODY = IBODY + 1 - MLNKH2B(JOBS)
+  ENDDO
+
+  DO IBODY=1,MLNKH2B(ILEN+1)-1
+    JOBS  = MBODYJOBS(IBODY)
+    JBODY = IBODY + 1 - MLNKH2B(JOBS)
       IF(.NOT.ANY(ABS(KVNMRQ(JOBS,JBODY))==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
       ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing done in HQSCATT (pure quadratic 3dvar-minimization)
-      IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
+    IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
         IF(LSCREEN.OR.LLFLAG_DEPAR) &
           &ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
-        IF(LLFIN) &
-          &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
+      IF(LLFIN) &
+     &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
       ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
       !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
         ROBODY(IBODY,MDBDEV1) = ZCLEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
-      ENDIF
-    ENDDO
-  ENDIF
-  
+    ENDIF
+  ENDDO
+ENDIF
+
 !*          1.4.2 For wind scatterometer Jo is a combination of first
 !*                and second ambiguous winds.
 
   !For some data, more than 2 winds are allowed
   ! so not sure this calculation in this case is still valid
-  IF(LL_AMBIG_REM) THEN
-    IP=4_JPIM
-    DO JOBS=1,ILEN
-      IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
-      IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
-       & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
-        IMASK=1_JPIM
-      ELSE
-        ZJ1P=ZFJOS(JOBS,1)**IP
-        ZJ2P=ZFJOS(JOBS,3)**IP
-        ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
-        IMASK=3_JPIM
-      ENDIF
+IF(LL_AMBIG_REM) THEN
+  IP=4_JPIM
+  DO JOBS=1,ILEN
+    IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
+    IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
+     & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
+      IMASK=1_JPIM
+    ELSE
+      ZJ1P=ZFJOS(JOBS,1)**IP
+      ZJ2P=ZFJOS(JOBS,3)**IP
+      ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
+      IMASK=3_JPIM
+    ENDIF
   !V-comp case already treated in 1.3 part
-      WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
-    ENDDO
-  ENDIF
-  
+    WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
+  ENDDO
+ENDIF
+
 !*          1.4.3 Currently, for scatterometer data only allow wind and soilmoisture.
-  
+
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS = MBODYJOBS(IBODY)
     JBODY = IBODY + 1 - MLNKH2B(JOBS)
@@ -689,7 +719,7 @@ IF(LLUPDVQC) THEN
         WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
         WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
         CALL ABOR1('HJO: DATUM FLAG OUT OF RANGE')
-      ENDIF
+      END IF
       CALL MVBITS(IFLAG,0,NCMAVFOC,ICMFLG,NCMAVFBP)
 !     update the datum flag word
       ROBODY(IBODY,MDBFLG)=ICMFLG

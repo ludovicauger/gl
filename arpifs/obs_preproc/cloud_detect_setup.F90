@@ -25,12 +25,14 @@ SUBROUTINE Cloud_Detect_Setup
 !               1852 to band 3, and 1937 to band 5.  R. Eresmaa
 !     10/10/11  Added CRIS TonyMC                  
 !     12/02/13  Added setup for imager-assisted cloud detection.  R.Eresmaa
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!------------------------------------------------------------------------------
 
 USE PARKIND1,  ONLY : JPIM, JPRB
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE YOMLUN,    ONLY : NULOUT, NULUSR3
-USE YOMCT0,    ONLY : NPROC, LECMWF
-USE YOMMP0,    ONLY : MYPROC 
+USE YOMCT0,    ONLY : LECMWF
+USE YOMMP0,    ONLY : MYPROC, NPROC 
 USE MPL_MODULE,ONLY : MPL_BROADCAST
 USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Min_Sensor_Index,  &

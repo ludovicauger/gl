@@ -1,0 +1,350 @@
+%manual
+DESCRIPTION
+
+  Run ifstraj task.  Aeolus AUX_MET version!
+
+DEPENDS ON
+
+  restartodb
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPPS 
+
+  THIS IS IMPORTANT!!!!
+
+  SO READ BEFORE TRYING ANYTHING!!!
+
+  PLEASE!!!
+
+  ifsmin tasks are rerunnable.
+  The task ifstraj is rerunnable except in family uptraj_0 see A)
+
+A)  ONLY WHEN the TASK "uptraj_0/ifstraj"  FAILS (NOTE FAMILY)- job is not re-runnable.
+  If this particular job fails execute the following tasks:
+      a)  HH/an/restartodb , preCleanFDB
+          Note: if in enda member family (enda*) then restarodb does not exist so rerun copyodb task.
+      b)  requeue surf_anal family
+      c)  then rerun ifstraj.
+
+  Immediate call-out for an analyst when jobs does not complete with the above
+  intructions.
+
+B) WHEN IFSTRAJ_999 FAILS containing error text "WIND TOO STRONG, EXPLOSION"
+
+wait for final ifstraj task to complete then run task restart_999.
+After this has completed then set ifstraj_999 complete.
+
+
+C) Any other failures try a rerun.....
+
+  If this does not work call MetApps.
+
+
+  PS to rerun whole of 4dvar (1 hr elapsed time)
+  i)execute restartodb
+  ii) rerun preCleanFDB
+  iii) rerunning all surf_anal family
+  iv) rerun all 4dvar family.
+
+METAPPS:
+
+  ANNPES can be changed to modify the distribution of the model:
+    it is currently 288 for bc and 384 for dcda and da families
+    Set the variable ANNPES in the an family and then requeue whole of an.
+
+  EXTRA NOTES from Mike Fisher (note from before implementation of ifstraj_999.
+
+Recommended actions in the event of a failure in ifsmin or ifstraj
+
+Symptoms
+--------
+
+The tangent-linear model in CY35R3 onwards is affected by an instability at the top of the model,
+which has the potential to cause failure of the analysis. The failure is expected to be
+very rare. RD testing of the operational configuration produced one failure in 6 months
+of testing, and the esuite never failed in this way.
+
+There are two ways in which the instability might cause the analysis to fail:
+
+1) Failure of "ifstraj" in the "uptraj_1", "uptraj_2" families or final "ifstraj_999". This failure
+may be accompanied either by the message "WIND TOO STRONG, EXPLOSION", or by a floating-
+point error in GPRH. In the former case, the error message in stderr.lst will give the
+level for which the winds are too strong as at or near the top of the model (level 1), and
+at or near the winter pole  (first or last row of the model grid).
+
+2) Failure of "ifsmin". Typically, this is accompanied by the message "SPTSV/DPTSV returned
+non-zero info". A grep of the log file for "converged eigenvalue" will typically show some
+very large numbers (>1e10).
+
+
+Recommended Action
+------------------
+
+1) If the failure occurs in "ifstraj(_999)", the preceding "uptraj_$n" family (where $n is 0,1
+or 2) must be rerun with a reduced timestep for the minimisation. (See below for
+instructions on how to do this.) For example, a failure in the final "ifstraj_999" job
+would require rerunning the "uptraj_2" family.
+
+2) If the failure occurs in "ifsmin", then the "uptraj_$n" family containing the failed
+"ifsmin" must be rerun with a reduced timestep (see below).
+
+3) When the problematic cycle has completed, please remember to delete the SMS variable.
+
+To rerun an "uptraj_$n" family with reduced timestep, at the 4dvar family level create
+a new SMS variable called TSTEP_INC_$n (where $n corresponds to the "uptraj_$n" family).
+This should be set to half the value of the default value of this variable seen in the
+config.h - using XCDP expand the script and look for the default value of the variable.
+
+(For example, to rerun "uptraj_2" with reduced timestep, add an SMS variable with a value
+of 900  - 1800 is the default)
+
+Reducing the minimisation timestep by a factor of two has cured all cases of this
+analysis failure in RD experiments. In the unlikely event that it does not fix the
+operational system, the next course of action would be to also reduce the resolution
+of the minimisation. This can be done by changing "RESOLINC_$n" to either 159 or 95.
+Edit and preprocess the file and change the relevant RESOLINC_$n.
+
+The Data Assimilation section should be notified of any failures of the analysis system.
+
+ WHEN IFSTRAJ FAILS other than in A) & B) above: and containing error text "WIND TOO STRONG, EXPLOSION"
+
+  Most likely in the final ifstraj, but can happen in others.
+  Search for the text "WIND TOO STRONG, EXPLOSION" in the output.
+  If the output contains this text then you will need to
+    1) rerun the previous ifstraj and ifstsave tasks
+    2) rerun the previous ifsmin with a different timestep.
+
+      Edit the previous "ifsmin" and change the variables TSTEP_INC_* from 1800 to 900
+
+      e.g.
+      From
+      TSTEP_INC_0:1800   =   1800
+      TSTEP_INC_1:1800   =   1800
+      TSTEP_INC_2:1800   =   1800
+      to
+      TSTEP_INC_0:1800   =   900
+      TSTEP_INC_1:1800   =   900
+      TSTEP_INC_2:1800   =   900
+
+    And run with these values.
+
+    Then rerun failing task.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+JCAT1() {
+
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+cat  >$TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+}
+JCAT2() {
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
+cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
+%include <ifsmin>
+_eof_ifsmin
+
+cat  >$TMPDIR/ifsgmon  <<\_eof_ifsgmon
+%include <ifsgmon>
+_eof_ifsgmon
+
+cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
+%include <ifstraj>
+_eof_ifstraj
+
+cat  >$TMPDIR/ifsvar  <<\_eof_ifsvar
+%include <ifsvar>
+_eof_ifsvar
+
+}
+JCAT3() {
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/matchupsink  <<\_eof_matchupsink
+%include <matchupsink>
+_eof_matchupsink
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
+cat  >$TMPDIR/odbprune  <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+}
+JCAT4() {
+
+cat  >$TMPDIR/restartodb  <<\_eof_restartodb
+%include <restartodb>
+_eof_restartodb
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/varconsts  <<\_eof_varconsts
+%include <varconsts>
+_eof_varconsts
+
+cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
+%include <wave_setup_4v>
+_eof_wave_setup_4v
+
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+fi
+
+cat  >$TMPDIR/create_enkf  <<\_eof_create_enkf
+%include <create_enkf>
+_eof_create_enkf
+
+cat  >$TMPDIR/longrange_forcing  <<\_eof_longrange_forcing
+%include <longrange_forcing>
+_eof_longrange_forcing
+
+cat  >$TMPDIR/update_namelist  <<\_eof_update_namelist
+%include <update_namelist>
+_eof_update_namelist
+
+}
+JCAT1 &
+JCAT2 &
+JCAT3 &
+JCAT4 &
+wait
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MXUP_TRAJ=%MXUP_TRAJ%
+NUPTRA_RANGE=%nuptra_range:0%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
+
+savdir=$WDIR
+memb=$GRPSTRT
+while [[ $memb -le $GRPEND ]] ; do
+
+if [[ $GRPEND -eq -1 ]] ; then
+   export MEMBER=%MEMBER:0%
+else 
+   export MEMBER=$memb
+   if [[ $MEMBER -eq 0 ]] ; then
+     SUBFSFAMILY='/control'
+   else
+     if [[ $MEMBER -lt 10 ]] ; then
+       SUBFSFAMILY='/enda0'$MEMBER
+     else
+       SUBFSFAMILY='/enda'$MEMBER
+     fi
+   fi
+   WDIR=$savdir$SUBFSFAMILY
+   ADIR=$savdir$SUBFSFAMILY
+fi
+
+CHECK_DIR $WDIR/vardir
+
+#========================================================================
+#  Variational analysis
+#========================================================================
+
+export NPES=%NPES%
+
+uptraj=%uptraj%
+
+#=======================================================================
+# set default LIST_VARDIR to not list vardir
+#=======================================================================
+
+export LIST_VARDIR=${LIST_VARDIR:=false}
+
+if [[ $uptraj -eq 999 ]] ; then
+  rm -rf $WDIR/vardir_999
+  mkdir -p $WDIR/vardir_999
+  cd $WDIR/vardir_999
+  ifsvar  -m %mode%  -u 999
+else
+  cd $WDIR/vardir
+  ifsvar  -m %mode%  -u $uptraj
+fi
+
+if [[ $LIST_VARDIR = true ]] ; then
+  ls -l 
+fi
+memb=$(( memb + 1 ))
+done
+
+%include <endt.h>
+
+sleep %VAR_DELAY:0%
+%include <step2.h>

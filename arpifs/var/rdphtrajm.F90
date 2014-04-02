@@ -1,4 +1,4 @@
-SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
+SUBROUTINE RDPHTRAJM (KSTA,KEND,PTRAJ_PHYS,&
  & PUT95,PVT95,PTT95,PQT95,PQLT95,PQIT95,PSP95)  
 
 !**** *RDPHTRAJM* - Read out the trajectory at t-dt from work file
@@ -10,11 +10,10 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !     ----------
 !        *CALL* *RDPHTRAJM(...)*
 
-!        Explicit arguments :  KSTEP - time step              (input)
+!        Explicit arguments : 
 !        --------------------  KSTA    - start adress         (input)
 !                              KEND    - end adress           (input)
-!                              KJUMP   - offset into gp array (input)
-!                              KFIELDS - number of fields     (input)
+!                              PTRAJ_PHYS - traj. structure   (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -24,7 +23,7 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 
 !     -------
 
-!     Externals. EMPTB - interface to packing routines
+!     Externals.
 !     ---------- 
 
 !     Reference.
@@ -41,97 +40,60 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      O.Riviere      Feb 11 Add storage for QL/QI
 !        R. El Khatib  21-Apr-2011 Use emptb3 for 3D fields
+!      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMTPHY  , ONLY : TRAJPHYS
-USE YOMIOP   , ONLY : NPCKFT95, NEXPBT95
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSIMPHL, ONLY : LPROCLDTL
+USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP95(NPROMA) 
+TYPE (TRAJ_PHYS_TYPE),INTENT(IN) :: PTRAJ_PHYS
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTT95(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT95(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLT95(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIT95(YRDIM%NPROMA,YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP95(YRDIM%NPROMA) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTAGPB, IWORDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-#include "emptb.intfb.h"
-#include "emptb3.intfb.h"
-
-!     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('RDPHTRAJM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    READ OUT GRIDPOINT ARRAY.
 !              --------------------------
 
-!*       1.1       CALCULATE LENGTHS
+!                 UPPER AIR 3D FIELDS
 
-IWORDS = KEND-KSTA+1
-
-!*       1.2       WRITE OUT BUFFER
-
-IJUMP=KJUMP-1
-IF (NPCKFT95 == 1) THEN
-  ISTAGPB = 1+IJUMP*KFIELDS
-ELSE
-
-!  It is assumed that TRAJPHYS data always is read/written in
-!  NPROMA chunks (except for the last potentially smaller chunk).
-!  Restrictions are necessary because reading/writing of packed
-!  data has to start on a word boundary.
-
-  IBLOCKS=IJUMP/NPROMA
-  IF (IBLOCKS*NPROMA /= IJUMP)&
-   & CALL ABOR1('RDPHTRAJM: INCONSISTENT READING OF PACKED DATA')  
-  IPCKUNIT = (NPROMA+NPCKFT95-1)/NPCKFT95
-  ISTAGPB = 1+IPCKUNIT*IBLOCKS*KFIELDS
-ENDIF
-
-!        1.3      UPPER AIR 3D FIELDS
-
-CALL EMPTB3(NFLEVG,IWORDS,PUT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)
-CALL EMPTB3(NFLEVG,IWORDS,PVT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)
-CALL EMPTB3(NFLEVG,IWORDS,PTT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)
-CALL EMPTB3(NFLEVG,IWORDS,PQT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)
+PUT95(KSTA:KEND,1:NFLEVG) = PTRAJ_PHYS%PUT9MF5(KSTA:KEND,1:NFLEVG)   
+PVT95(KSTA:KEND,1:NFLEVG) = PTRAJ_PHYS%PVT9MF5(KSTA:KEND,1:NFLEVG)   
+PTT95(KSTA:KEND,1:NFLEVG) = PTRAJ_PHYS%PTT9MF5(KSTA:KEND,1:NFLEVG)   
+PQT95(KSTA:KEND,1:NFLEVG) = PTRAJ_PHYS%PQT9MF5(KSTA:KEND,1:NFLEVG)   
 IF(LPROCLDTL) THEN
-  CALL EMPTB3(NFLEVG,IWORDS,PQLT95(KSTA,1),TRAJPHYS(:,KSTEP),&
-   & ISTAGPB,NPCKFT95,NEXPBT95)
-  CALL EMPTB3(NFLEVG,IWORDS,PQIT95(KSTA,1),TRAJPHYS(:,KSTEP),&
-   & ISTAGPB,NPCKFT95,NEXPBT95)
+  PQLT95(KSTA:KEND,1:NFLEVG) =PTRAJ_PHYS%PQLT9MF5(KSTA:KEND,1:NFLEVG)
+  PQIT95(KSTA:KEND,1:NFLEVG) =PTRAJ_PHYS%PQIT9MF5(KSTA:KEND,1:NFLEVG)
 ENDIF
 
-!        1.4      SURFACE 2D FIELDS
+!                 SURFACE 2D FIELDS
 
-CALL EMPTB(IWORDS,PSP95(KSTA),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
+PSP95(KSTA:KEND) = PTRAJ_PHYS%PSP9MF5(KSTA:KEND) 
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('RDPHTRAJM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RDPHTRAJM

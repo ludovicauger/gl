@@ -1,6 +1,7 @@
 :
 #em_create             version: 20090427
 set -euxv
+export GRIB_GRIBEX_MODE_ON=0
 
 #=======================================================================
 #
@@ -105,12 +106,13 @@ tsdevs=$WDIR/sdevs.em.$EPSLEG
 
 
 if [[ $GENERATE = 1 ]] ; then
+WM_EXPVER_RET=%WM_EXPVER_RET:$EXPVER%
 
 #    database=%MARS_DB%,
 mars << EOF
   RETRIEVE,
 #    database=$MARS_RETR_DB,
-    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=PL,REPRES=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$WM_EXPVER_RET, LEVTYPE=PL,REPRES=GG,
     stream  = $FDB_STREAM,
     number  = 0,
     level   = 1000,
@@ -161,6 +163,7 @@ cat  ensemble.1 all.ensemble.T850 > ensemble.2
 rm -f ensemble.1 all.ensemble.T850
 cat  ensemble.2 all.ensemble.T500 > ensemble
 rm -f ensemble.2 all.ensemble.T500
+if [[ $WM_EXPVER_RET != $EXPVER ]] ; then grib_set  -s expver:s=$EXPVER ensemble ensemble.new; mv ensemble.new ensemble; fi
 
 
 cat > dirs << EOF
@@ -185,8 +188,12 @@ rm -f ensemble
 pwd
 ls -la
 
+grib2fdb -f means
+grib2fdb -f sdevs
+
 mv means $tmeans
 mv sdevs $tsdevs
+
 fi 
 
 if [[ $ARCHIVE = 1 ]] ; then
@@ -350,3 +357,4 @@ EOF
 rm -f $tmeans $tsdevs
 
 fi
+export GRIB_GRIBEX_MODE_ON=1

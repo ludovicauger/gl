@@ -323,6 +323,8 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
   ITWAVL(:)=0
   ITWAVL(1)=1
 
+! -- profile of aerosol optical parameters at 340 nm
+
   CALL AER_TAU ( &
    & KIDIA, KFDIA, KLON, 1 , KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
    & PAP  , PAPH , PQ  , PT, PAERO, &
@@ -330,6 +332,8 @@ IF (NACTAERO >= 12 .AND. LUVAERP) THEN
 
   ITWAVL(:)=0
   ITWAVL(1)=9
+
+! -- profile of aerosol optical parameters at 550 nm
 
   CALL AER_RAD ( &
    & KIDIA, KFDIA, KLON, 1 , KLEV , NACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &

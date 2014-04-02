@@ -49,16 +49,15 @@ SUBROUTINE MAXGPFV(PFLD,PMAX)
 !      M.Hamrud      01-Jul-2006  Revised surface fields
 !      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC, LMPOFF  
-USE YOMDIM   , ONLY : NDGLG, NDGUNG, NDGUXG, NDLUNG, NDLUXG, NPROMA  
-USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTG
-USE YOMMP0   , ONLY : NPRCIDS
-USE YOMMP    , ONLY : MY_REGION_NS, MY_REGION_EW, NGPSET2PE, &
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : NPROC, LMPOFF, NPRCIDS, MY_REGION_NS, MY_REGION_EW, NGPSET2PE, &
  & N_REGIONS, N_REGIONS_NS 
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE DIWRGRID_MOD,ONLY : DIWRGRID_SEND, DIWRGRID_RECV
@@ -71,9 +70,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
+REAL(KIND=JPRB) :: ZREALG(YRGEM%NGPTOTG)
 REAL(KIND=JPRB) :: ZMAX(1)
-REAL(KIND=JPRB) :: ZREALL(NGPTOT)
+REAL(KIND=JPRB) :: ZREALL(YRGEM%NGPTOT)
 
 INTEGER(KIND=JPIM) :: IEND, IGL1, IGL2, ILEN, ILRECV,&
  & IBL, IPROC1, IPROCA1, IPROCB1, IRCV, &
@@ -88,6 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
+ & NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
+ & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -189,4 +191,5 @@ LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE MAXGPFV

@@ -69,7 +69,7 @@
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
@@ -82,10 +82,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:NFLEVG) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:NFLEVG) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,NFLEVG) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YRDIMV%NFLEVG) ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YRDIMV%NFLEVG) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YRDIMV%NFLEVG) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT) ! bending angles          
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_N(KDLEN,K_IMXCOUNT) ! refractivity
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_DNDZ(KDLEN,K_IMXCOUNT) ! vertical refractivity gradient
@@ -100,14 +100,14 @@ LOGICAL(KIND=JPIM),INTENT(OUT), OPTIONAL :: LD_QC_D2NDZ2(KDLEN,K_IMXCOUNT) ! qua
 INTEGER(KIND=JPIM) :: i,j,I_K,I_L,I_N,ilevg,ibot ! loops
 REAL(KIND=JPRB) :: Z_LAT              ! latitude 
 REAL(KIND=JPRB) :: Z_ROC              ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(nflevg)     ! pressure values
-REAL(KIND=JPRB) :: Z_TEMP(nflevg)     ! temperature values
-REAL(KIND=JPRB) :: Z_Q(nflevg)        ! specific humidity values
-REAL(KIND=JPRB) :: zg(nflevg)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_DTDZG(nflevg)    ! temperature lapse rate w.r.t. geop hght
-REAL(KIND=JPRB) :: Z_REFRAC(nflevg)   ! refractivity values
-REAL(KIND=JPRB) :: Z_NR(nflevg)       ! radius - refractive index product  
-REAL(KIND=JPRB) :: Z_Z(nflevg)        ! geometric heights
+REAL(KIND=JPRB) :: Z_PRES(YRDIMV%nflevg)     ! pressure values
+REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%nflevg)     ! temperature values
+REAL(KIND=JPRB) :: Z_Q(YRDIMV%nflevg)        ! specific humidity values
+REAL(KIND=JPRB) :: zg(YRDIMV%nflevg)         ! geopotential heights
+REAL(KIND=JPRB) :: Z_DTDZG(YRDIMV%nflevg)    ! temperature lapse rate w.r.t. geop hght
+REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%nflevg)   ! refractivity values
+REAL(KIND=JPRB) :: Z_NR(YRDIMV%nflevg)       ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_Z(YRDIMV%nflevg)        ! geometric heights
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)    ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)! bending angles
 REAL(KIND=JPRB) :: Z_N(K_IMXCOUNT)    ! refractivity at obs level
@@ -122,9 +122,9 @@ REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(nflevg)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(nflevg)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(nflevg)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%nflevg)        ! inverse of comp. of water vap.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -137,6 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! initialise zxpp
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',0,ZHOOK_HANDLE)
 P_ZXPP(:,:) = RMDI
 
@@ -372,6 +373,7 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_op

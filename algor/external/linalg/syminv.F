@@ -1,4 +1,4 @@
-      SUBROUTINE SYMINV(A,NDIM,N,COND,V,DEPS)
+      SUBROUTINE SYMINV(A,NDIM,N,COND,V)
 !
 !**** *SYMINV*   - Inversion of a symmetric positive definite matrix.
 !
@@ -65,7 +65,6 @@
 !
       IF(N.LT.1)RETURN
         EPS=0.0_JPRB
-!       IF(NUMARG().EQ.6) EPS=DEPS
       NDIA=NDIM+1
       IMX=ISAMAX(N,A(1,1),NDIA)
       ZMX=A(IMX,IMX)*REAL(N*N,KIND=JPRB)

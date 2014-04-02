@@ -1,14 +1,13 @@
-subroutine sumpout
+SUBROUTINE SUMPOUT
 
-!**** *sumpout*   - Sets up distributed memory variables - part 0
+!**** *SUMPOUT*   - Additional printings for basic distributed memory environment
 
 !     Purpose.
 !     --------
-!           Define basic distributed memory variables
 
 !**   Interface.
 !     ----------
-!        *call* *sump0a
+!        *CALL* *SUMPOUT
 
 !        explicit arguments :
 !        --------------------
@@ -36,53 +35,42 @@ subroutine sumpout
 !        original : 95-10-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 26-Feb-2008 Portability fix
+!        K. Yessad (Oct 2013): cleanings; calculation of LOUTPUT moved in SUMPINI
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NOUTPUT, LOUTPUT
-USE YOMMP0   , ONLY : MYPROC, MYSETA, MYSETB
+USE YOMMP0   , ONLY : LOUTPUT, MYPROC, MYSETA, MYSETB
 USE YOMLUN   , ONLY : NULOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER (LEN = 6) ::  clout
-CHARACTER (LEN = 10) ::  cldateod,cltimeod,clzoneod
-INTEGER(KIND=JPIM) :: ivalues(8)
+CHARACTER (LEN = 6) :: CLOUT
+CHARACTER (LEN = 10) :: CLDATEOD,CLTIMEOD,CLZONEOD
+INTEGER(KIND=JPIM) :: IVALUES(8)
 
-LOGICAL :: lloutp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!   NOUTPUT determines which PEs are going produce diagnostic output
-!   The others do not output (LOUTPUT=.F.) or sends data to /dev/null
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMPOUT',0,ZHOOK_HANDLE)
-if (noutput <= 0) then
-  lloutp=.false.
-elseif (noutput == 1) then
-  if (MYSETA == 1.and.MYSETB == 1) then
-    lloutp=.true.
-  else
-    lloutp=.false.
-  endif
-else
-  lloutp=.true.
-endif
+!     ------------------------------------------------------------------
 
-if (lloutp) then
-  write(clout,'(i3.3,a1,i2.2)') MYSETA,'_',MYSETB
-  open (unit=nulout, file='NODE.'//clout)
-  loutput=.true.
-  call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
-  write(nulout,'(/a,i4,a)')&
+IF (LOUTPUT) THEN
+  WRITE(CLOUT,'(I3.3,A1,I2.2)') MYSETA,'_',MYSETB
+  OPEN (UNIT=NULOUT, FILE='NODE.'//CLOUT)  !,ACTION='WRITE',STATUS='REPLACE')
+  CALL DATE_AND_TIME(CLDATEOD,CLTIMEOD,CLZONEOD,IVALUES)
+  WRITE(NULOUT,'(/A,I4,A)')&
    & '--- Start of IFS output from processor ',&
-   & myproc,' ----------------------------------'  
-  write(nulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',&
-   & cltimeod(1:2),cltimeod(3:4),cltimeod(5:10)   
-else
-  open (unit=nulout, file='/dev/null')
-  loutput=.false.
-endif
+   & MYPROC,' ----------------------------------'  
+  WRITE(NULOUT,'(A,A,'':'',A,'':'',A/)') ' TIME OF START= ',&
+   & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:10)   
+ELSE
+  OPEN(UNIT=NULOUT, FILE='/dev/null')
+ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMPOUT',1,ZHOOK_HANDLE)
-end subroutine sumpout
+END SUBROUTINE SUMPOUT

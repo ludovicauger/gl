@@ -58,37 +58,42 @@ SUBROUTINE rttov_scale_profile_inc(profiles_inc, factor)
       profiles_inc(j)%aerosols =  profiles_inc(j)%aerosols * factor
     ENDIF
 
-
-    IF (associated(profiles_inc(j)%cloud) .AND. associated(profiles_inc(j)%cfrac)) THEN
-      profiles_inc(j)%cloud = profiles_inc(j)%cloud * factor
+    IF (associated(profiles_inc(j)%cfrac)) THEN
       profiles_inc(j)%cfrac = profiles_inc(j)%cfrac * factor
     ENDIF
 
+    IF (associated(profiles_inc(j)%cloud)) THEN
+      profiles_inc(j)%cloud = profiles_inc(j)%cloud * factor
+      IF (associated(profiles_inc(j)%icede)) THEN
+        profiles_inc(j)%icede = profiles_inc(j)%icede * factor
+      ENDIF
+    ENDIF
+
     IF (associated(profiles_inc(j)%clw)) profiles_inc(j)%clw = profiles_inc(j)%clw * factor
-!
-    profiles_inc(j)%s2m%t       = profiles_inc(j)%s2m%t * factor
-    profiles_inc(j)%s2m%q       = profiles_inc(j)%s2m%q * factor 
-    profiles_inc(j)%s2m%p       = profiles_inc(j)%s2m%p * factor 
-    profiles_inc(j)%s2m%u       = profiles_inc(j)%s2m%u * factor 
-    profiles_inc(j)%s2m%v       = profiles_inc(j)%s2m%v * factor 
-    profiles_inc(j)%s2m%o       = profiles_inc(j)%s2m%o * factor 
-    profiles_inc(j)%s2m%wfetc   = profiles_inc(j)%s2m%wfetc * factor 
-    profiles_inc(j)%skin%t      = profiles_inc(j)%skin%t * factor 
-    profiles_inc(j)%skin%fastem = profiles_inc(j)%skin%fastem * factor
+
+    profiles_inc(j)%s2m%t         = profiles_inc(j)%s2m%t * factor
+    profiles_inc(j)%s2m%q         = profiles_inc(j)%s2m%q * factor
+    profiles_inc(j)%s2m%p         = profiles_inc(j)%s2m%p * factor
+    profiles_inc(j)%s2m%u         = profiles_inc(j)%s2m%u * factor
+    profiles_inc(j)%s2m%v         = profiles_inc(j)%s2m%v * factor
+    profiles_inc(j)%s2m%o         = profiles_inc(j)%s2m%o * factor
+    profiles_inc(j)%s2m%wfetc     = profiles_inc(j)%s2m%wfetc * factor
+    profiles_inc(j)%skin%t        = profiles_inc(j)%skin%t * factor
+    profiles_inc(j)%skin%fastem   = profiles_inc(j)%skin%fastem * factor
     profiles_inc(j)%skin%salinity = profiles_inc(j)%skin%salinity * factor
-    profiles_inc(j)%ctp         = profiles_inc(j)%ctp * factor 
-    profiles_inc(j)%cfraction   = profiles_inc(j)%cfraction * factor
-    profiles_inc(j)%zenangle    = profiles_inc(j)%zenangle * factor
-    profiles_inc(j)%azangle     = profiles_inc(j)%azangle * factor  
-    profiles_inc(j)%sunzenangle = profiles_inc(j)%sunzenangle * factor
-    profiles_inc(j)%sunazangle  = profiles_inc(j)%sunazangle * factor 
-    profiles_inc(j)%elevation   = profiles_inc(j)%elevation * factor 
-    profiles_inc(j)%latitude    = profiles_inc(j)%latitude * factor 
-    profiles_inc(j)%longitude   = profiles_inc(j)%longitude * factor 
-    profiles_inc(j)%snow_frac   = profiles_inc(j)%snow_frac * factor 
+    profiles_inc(j)%ctp           = profiles_inc(j)%ctp * factor
+    profiles_inc(j)%cfraction     = profiles_inc(j)%cfraction * factor
+    profiles_inc(j)%zenangle      = profiles_inc(j)%zenangle * factor
+    profiles_inc(j)%azangle       = profiles_inc(j)%azangle * factor
+    profiles_inc(j)%sunzenangle   = profiles_inc(j)%sunzenangle * factor
+    profiles_inc(j)%sunazangle    = profiles_inc(j)%sunazangle * factor
+    profiles_inc(j)%elevation     = profiles_inc(j)%elevation * factor
+    profiles_inc(j)%latitude      = profiles_inc(j)%latitude * factor
+    profiles_inc(j)%longitude     = profiles_inc(j)%longitude * factor
+    profiles_inc(j)%snow_frac     = profiles_inc(j)%snow_frac * factor
     profiles_inc(j)%soil_moisture = profiles_inc(j)%soil_moisture * factor
-    profiles_inc(j)%be          = profiles_inc(j)%be * factor 
-    profiles_inc(j)%cosbk       = profiles_inc(j)%cosbk * factor 
+    profiles_inc(j)%be            = profiles_inc(j)%be * factor
+    profiles_inc(j)%cosbk         = profiles_inc(j)%cosbk * factor
   ENDDO
 
 END SUBROUTINE

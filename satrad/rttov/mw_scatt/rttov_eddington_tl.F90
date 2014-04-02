@@ -72,6 +72,9 @@ Subroutine rttov_eddington_tl ( &
   Use rttov_const, Only:       &
        & tcosmic, ccthres
 
+  USE OML_MOD,  ONLY : OML_MY_THREAD
+  USE YOMMP0,   ONLY : MYPROC
+
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 !INTF_ON
   Implicit None
@@ -117,6 +120,8 @@ Subroutine rttov_eddington_tl ( &
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_part_tl  
 
   Integer(Kind=jpim)  :: ilayer, jlayer, iprof, ichan        
+
+  Integer(Kind=jpim)  :: nmaxdim
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -212,8 +217,12 @@ Subroutine rttov_eddington_tl ( &
     endif
   End do 
 
+
+  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+
   !* Get D+, D- from boundary conditions
   Call rttov_boundaryconditions_tl (&
+    & nmaxdim,          &!         
     & nlevels,          &! in
     & nchannels,        &! in
     & nprofiles,        &! in
@@ -277,7 +286,7 @@ Subroutine rttov_eddington_tl ( &
                                & +  scatt_aux    % ref_cld (:) * irad_do_tl (:)) * tau_t    (:) &
                                & + (scatt_aux    % ref_cld (:) * irad_do    (:)) * tau_t_tl (:)
   cld_bt    (:) = irad_up    (:) +  scatt_aux    % ref_cld (:) * irad_do    (:)  * tau_t    (:)
-  
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington_tl

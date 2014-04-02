@@ -1,6 +1,7 @@
 PROGRAM REO3_SCREEN
 !--------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE BUFR_MODULE, ONLY : BUFR_ROUND
 !
 !**** *BUFR*
 !
@@ -102,8 +103,6 @@ INTEGER(KIND=JPIM) :: IE, IRET, IERR, IBUFL, IEL, ITDLEN, ITDEXL, IWLEN, &
 
 INTEGER(KIND=JPIM) ::je,kbox,klen
 
-! INTEGER_M :: NVIND=2147483647
-
 CHARACTER(LEN=64) :: CLNAMES(IELEM)
 CHARACTER(LEN=24) :: CLUNITS(IELEM)
 CHARACTER(LEN=80) :: CLVALS(IVALS)
@@ -152,8 +151,6 @@ INTEGER(KIND=JPIM) :: &
  & IVARS,IDLRF  
     
 REAL(KIND=JPRB)     :: &
- & RVIND=1.7E+38   ,& !
- & EPS=10.E-10     ,& !
  & XMISS=1.0E+38   ,& !
  & ZLAT            ,& !
  & ZLON            ,& !
@@ -319,8 +316,8 @@ read_loop : DO WHILE (IRET == 0)
       IMIN= max(-1_JPIM,IMIN)
       ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+11)) )
       ISEC= max(-1_JPIM,ISEC)
-      ZLAT=ZVALUES((IK-1)*IEL+12)
-      ZLON=ZVALUES((IK-1)*IEL+13)
+      ZLAT=BUFR_ROUND(ZVALUES((IK-1)*IEL+12))
+      ZLON=BUFR_ROUND(ZVALUES((IK-1)*IEL+13))
     ELSE
       ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+1)) )
       ISAT= max(   0_JPIM,ISAT)
@@ -338,8 +335,8 @@ read_loop : DO WHILE (IRET == 0)
       IMIN= max(-1_JPIM,IMIN)
       ISEC=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+10)) )
       ISEC= max(-1_JPIM,ISEC)
-      ZLAT=ZVALUES((IK-1)*IEL+11)
-      ZLON=ZVALUES((IK-1)*IEL+12)
+      ZLAT=BUFR_ROUND(ZVALUES((IK-1)*IEL+11))
+      ZLON=BUFR_ROUND(ZVALUES((IK-1)*IEL+12))
     ENDIF
 
     ind=0

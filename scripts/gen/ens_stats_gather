@@ -1,0 +1,178 @@
+:
+#ens_stats_gather  20100611, Original version. Massimo Bonavita
+#                  20110318, spectral interpolation. M. Bonavita
+#                  20111027, Sanity check, at least two members neeeded GR
+#                  20111123  radiances
+#                  20120312  rerunnability issue
+#                  20121101, M. Bonavita:  Computation of EDA Vars for UNBAL CV
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_stats_gather
+#     ----------------
+#
+#     Purpose     : Compute Statistics (AVG and StDev) 
+#     -------       for ensemble first guess errors
+#                   Interpolations in Spectral space
+#
+#     Usage       : ens_stats_gather
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <cycle_times>
+
+#=======================================================================
+#Sanity check, at least two members needed
+#=======================================================================
+if [[ $ENDANENS -lt 2 ]] ; then 
+ echo "***Error: at least two members needed for calculating EDA statistics"
+ exit 1
+fi
+edir=$WORK/eda_err
+CHECK_DIR $edir
+date_ens=$( echo $NXBGTIME | cut -c1-8 )
+time_ens=$( echo $NXBGTIME | cut -c9-10 )
+
+ver_date=$( newdate $NXBGTIME $BKG_STEP)
+ver_time=$( echo $ver_date | cut -c9-10 )
+
+andate=$( echo $BASETIME | cut -c1-8 )
+anhour=$( echo $BASETIME | cut -c9-10 )
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+#=======================================================================
+## Compute Statistics of ENDA forecast fields ##
+## ENS_EM => Ensemble Average; ENS_ES => Ensemble StdDev ##
+#=======================================================================
+
+rm -f ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+rm -f ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+for par in LNSP T U V VO Q O3 GH R ; do
+rm -f ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}
+pert=0
+while [[ $pert -lt $ENDANENS ]] ; do
+  pert=$((pert + 1))
+  cat ${edir}/${pert}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}
+done
+done
+
+for par in LNSP T U V VO Q O3 GH R ; do
+
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} AVG
+
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} STD
+
+  cat ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+
+  cat ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+done # par
+
+
+#=====================================================================
+## Compute Statistics of ENDA BG fields for UNBALANCED Control Var  ##
+#=====================================================================
+
+cd ${WDIR}
+
+i=0
+while [ i -lt $ENDANENS ] ; do
+  i=$(( i + 1 ))
+  typeset -RZ3 iii=$i
+  cp ${WDIR}/ENS_SF_${EXPVER}_ALL_${date_ens}_${ver_time}_${i} \
+                        ${WDIR}/ENS_member_${iii}
+done
+
+## Provide all namelists ##
+cat $XDATA/ifs/namelist_$IFS_CYCLE > namelist
+rm -f fort.4
+ln -s namelist fort.4
+
+## Link Appropriate Jb Balance Statistics
+rm -f $WDIR/stabal96.bal
+ln -s $DATA/an/stabal96.bal $WDIR/stabal96.bal
+
+## Compute Grid Point StDev/Variance of ensemble forecast for UNBALANCED components of (div,t,ps) ##
+BALANCE=UNBAL   # UNBAL or TOTAL
+OUTPUT_TYPE=STD  # STD or VAR
+ ${BINS}/unbal_eda ${WDIR}/ENS_member \
+                ${WDIR}/ENS_${OUTPUT_TYPE}_${EXPVER}_${BALANCE}_${date_ens}_${ver_time}_N${RESOL_ENS_ERRORS} \
+                ${ENDANENS} ${BALANCE} ${OUTPUT_TYPE}
+
+for PAR in UCDV UCTP UCLN ; do
+  typeset -l lpar=$PAR
+  grib_copy -w shortName=$lpar ${WDIR}/ENS_${OUTPUT_TYPE}_${EXPVER}_${BALANCE}_${date_ens}_${ver_time}_N${RESOL_ENS_ERRORS} \
+                            ${edir}/ENS_ES_${EXPVER}_${PAR}_${date_ens}_${ver_time}
+cat ${edir}/ENS_ES_${EXPVER}_${PAR}_${date_ens}_${ver_time} >> \
+    ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+done
+
+#=======================================================================
+## Compute Statistics of ENDA forecast fields for radiances ##
+## ENS_EM => Ensemble Average; ENS_ES => Ensemble StdDev ##
+#=======================================================================
+
+for par in BTMP; do
+rm -f ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}
+pert=0
+while [[ $pert -lt $ENDANENS ]] ; do
+  pert=$((pert + 1))
+  cat ${edir}/${pert}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time}
+done
+done
+
+for par in BTMP; do
+
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} AVG
+
+  $BINS/Ensemble_Stats ${edir}/ENS_${EXPVER}_${par}_${date_ens}_${ver_time} \
+            ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} STD
+
+  cat ${edir}/ENS_EM_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+
+  cat ${edir}/ENS_ES_${EXPVER}_${par}_${date_ens}_${ver_time} >> \
+      ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+done # par
+
+
+#=======================================================================
+#   Save ENDA STATISTICS to MARS
+#=======================================================================
+rm -f ${edir}/final_ENS_EM_${EXPVER}_${date_ens}_${ver_time} ${edir}/final_ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+  rm -f xxx yyy
+  grib_set  -w param!=194 -s localDefinitionNumber=36,anoffset=$WINDOW_LENGTH_4D_TOT  ${edir}/ENS_EM_${EXPVER}_${date_ens}_${ver_time} xxx
+  grib_set -w param=194 -s localDefinitionNumber=37,anoffset=$WINDOW_LENGTH_4D_TOT xxx yyy
+  cp yyy ${edir}/final_ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+  rm -f xxx1 yyy1
+  grib_set  -w param!=194 -s localDefinitionNumber=36,anoffset=$WINDOW_LENGTH_4D_TOT ${edir}/ENS_ES_${EXPVER}_${date_ens}_${ver_time} xxx1
+  grib_set -w param=194 -s localDefinitionNumber=37,anoffset=$WINDOW_LENGTH_4D_TOT xxx1 yyy1
+  cp yyy1 ${edir}/final_ENS_ES_${EXPVER}_${date_ens}_${ver_time} 
+fi
+grib2fdb -f ${edir}/final_ENS_EM_${EXPVER}_${date_ens}_${ver_time}
+grib2fdb -f ${edir}/final_ENS_ES_${EXPVER}_${date_ens}_${ver_time}
+
+exit
+
+

@@ -41,6 +41,7 @@ SUBROUTINE rttov_dealloc_coefs(  ERR, coefs )
   INTEGER(KIND=jpim)       , INTENT(OUT)               :: ERR          ! return code
   TYPE(rttov_coefs         ), INTENT(INOUT)            :: coefs        ! coefficients
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_dealloc_optpar_ir.intfb.h"
 #include "rttov_dealloc_coef_scatt_ir.intfb.h"
 #include "rttov_dealloc_coef_pccomp.intfb.h"
@@ -49,12 +50,14 @@ SUBROUTINE rttov_dealloc_coefs(  ERR, coefs )
 !- End of header --------------------------------------------------------
   TRY
 
-  IF (Associated (coefs%optp%optpaer)) THEN
+  IF (Associated (coefs%optp%optpaer) .OR. Associated (coefs%optp%optpwcl) .OR. &
+                                           Associated (coefs%optp%optpicl)) THEN
     CALL rttov_dealloc_optpar_ir(ERR, coefs%optp)
     THROW(err.ne.0)
   End If
 
-  IF( Associated(coefs%coef_scatt_ir%fmv_aer_rh)) Then
+  IF( Associated(coefs%coef_scatt_ir%fmv_aer_rh) .OR. Associated(coefs%coef_scatt_ir%fmv_wcl_rh) .OR. &
+                                                      Associated(coefs%coef_scatt_ir%fmv_icl_dg)) Then
     CALL rttov_dealloc_coef_scatt_ir (ERR, coefs%coef_scatt_ir)
     THROW(err.ne.0)
   End If
@@ -66,6 +69,8 @@ SUBROUTINE rttov_dealloc_coefs(  ERR, coefs )
 
   CALL rttov_dealloc_coef(  ERR, coefs%coef )
   THROW(err.ne.0)
+
+  coefs%initialised = .FALSE.
 
   CATCH
 END SUBROUTINE 

@@ -6,4 +6,6 @@ NAMELIST/NAMMWAVE/ &
 & nica_number, &
 & ldmwave_test, &     
 & ldmwave_sens, &
-& ldmwave_land
+& ldmwave_land, &
+& ldmwave_seaice, &
+& ldrevised_azimuth

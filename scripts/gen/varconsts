@@ -1,5 +1,5 @@
 :
-#varconsts            version:  20100526
+#varconsts            version:  20111014
 set  -euxv
 
 #=======================================================================
@@ -58,15 +58,18 @@ if [[ "$uptraj" = "" ]] ; then
   echo "-u uptraj, trajectory update number, must be supplied"
   exit 2
 fi
-
+LJB_EDA=${LJB_EDA:=false}
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 export LFSOBS=${LFSOBS:=false}
-if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
+if [[ ( $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ) ||
+      ( $NSPLIT4DWIN -gt 0 && $mode = min && $uptraj -eq 0 ) ]] ; then
 
 #=======================================================================
 #  Forecast sensitivity to observations
@@ -104,15 +107,34 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
     ln -f -s $DATA/sat/${odvname} $odvname
   done
 
+  for sensid in 14 15 16 17 18 19; do
+    odvname=mwave_error_noaa_${sensid}_amsua.dat
+    ln -f -s $DATA/sat/${odvname} $odvname
+  done
+
   for satsens in eos_1_amsr eos_2_amsr dmsp_16_ssmis trmm_1_tmi \
-          dmsp_17_ssmis dmsp_18_ssmis coriolis_1_windsat fy3_1_mwri; do
+      dmsp_17_ssmis dmsp_18_ssmis coriolis_1_windsat fy3_1_mwri \
+      metop_1_amsua metop_2_amsua eos_2_amsua; do
+
     odvname=mwave_error_${satsens}.dat
     ln -f -s $DATA/sat/${odvname} ${odvname}
   done
 
-  for sens in dmsp_ssmi dmsp_ssmis trmm_tmi eos_amsr fy3_mwri coriolis_windsat; do
+  for satsens in gcom-w_1_amsr2; do
+    odvname=mwave_error_${satsens}.dat
+    ln -f -s $DATA/sat/${odvname} ${odvname}
+  done
+
+  for sens in dmsp_ssmi dmsp_ssmis noaa_amsua eos_amsua metop_amsua \
+   trmm_tmi eos_amsr fy3_mwri coriolis_windsat noaa_amsua ; do
     odvname=mietable_${sens}.bin
     ln -f -s $DATA/sat/$odvname  ${odvname}
+  done
+
+  for sens in gcom-w_amsr2 ; do
+    odvname=mietable_${sens}.bin
+    ln -f -s $DATA/sat/$odvname  ${odvname}
+
   done
 
 # Cost limit files
@@ -130,16 +152,16 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
   rm  -f  iasichannels
   ln  -s  $DATA/sat/iasichannels iasichannels
 
+  rm  -f  crischannels
+  ln  -s  $DATA/sat/crischannels crischannels
+
 # Cloud Detection Files
 # -----------------------
 
-  rm -f AIRS_CLDDET.NL IASI_CLDDET.NL
-  if [[ $BASETIME -ge 2008102900 ]] ; then
-    ln -s $XDATA/sat/AIRS_CLDDET.NL_20081029 AIRS_CLDDET.NL
-  else
-    ln -s $XDATA/sat/AIRS_CLDDET.NL AIRS_CLDDET.NL
-  fi
+  rm -f AIRS_CLDDET.NL IASI_CLDDET.NL CRIS_CLDDET.NL
+  ln -s $DATA/sat/AIRS_CLDDET.NL AIRS_CLDDET.NL
   ln -s $DATA/sat/IASI_CLDDET.NL IASI_CLDDET.NL
+  ln -s $DATA/sat/CRIS_CLDDET.NL CRIS_CLDDET.NL
 
 # Measurement error files
 # -----------------------
@@ -153,6 +175,12 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
   rm  -f  rmtberr_iasi.dat
   ln  -s  $DATA/sat/rmtberr_iasi rmtberr_iasi.dat
 
+  rm  -f  rmtberr_cris.dat
+  ln  -s  $DATA/sat/rmtberr_cris rmtberr_cris.dat
+
+  rm -f amv_p_and_tracking_error
+  get_nearest_infile_date -d $BASETIME -i amv_p_and_tracking_error -p $XDATA/$IFS_CYCLE/sat/
+
 # Bias files
 # ----------
 
@@ -162,14 +190,16 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
   rm -f bcor_reo3
   ln -s $DATA/sat/bcor_reo3 bcor_reo3
 
-  if [[ $LGHG = true ]] ; then
-    rm -f bcor_ch4
-    ln -s $DATA/sat/bcor_ch4 bcor_ch4
-  fi
+  if [[ $LMACC = true ]] ; then
+    if [[ $LGHG = true ]] ; then
+      rm -f bcor_ch4
+      ln -s $DATA/sat/bcor_ch4 bcor_ch4
+    fi
 
-  if [[ $LGRG = true ]] ; then
-    rm -f grg_fintwb
-    ln -s $DATA/grg_fintwb grg_fintwb
+    if [[ $LGRG = true ]] ; then
+      rm -f grg_fintwb
+      ln -s $DATA/grg_fintwb grg_fintwb
+    fi
   fi
 #=======================================================================
 # REO3 thinning file
@@ -207,7 +237,7 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
 #   ozone chemistry files
 #=======================================================================
 
-  for i in $XDATA/$IFS_CYCLE/climate/* ; do
+  for i in $XDATA/$IFS_CYCLE/$CLIMVERSION/* ; do
     ires=$(basename $i)
     if [ $( print $ires | grep '^[0-9]' ) ] ; then
       rm  -f $ires
@@ -230,14 +260,26 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
 
   rm  -f  stabal96.cv stabal96.bal stdev_of_climate wavelet.cv
 
-  ln  -s $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+  JB_DIR=$WORK/eda_err/JB
+  if [[ $LJB_EDA = true && $LEDA_ERRORS_IN = true && $mode = min ]] ;then
+    if [[ -f $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv ]] ; then
+      ln -sf $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv wavelet.cv
+      echo "Using online wavelet JB: ", $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv
+    else
+      echo " online wavelet JB files are requested but not found"
+      exit 1
+    fi
+  else
+    ln  -sf $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+    echo "Using static wavelet JB: ", $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv 
+  fi
   ln  -s $DATA/an/stabal96.cv   stabal96.cv
   ln  -s $DATA/an/stabal96.bal  stabal96.bal
 
   month=$( echo $BASETIME | cut -c5-6 )
   ln -s $XDATA/an/stdev_of_climate/m$month stdev_of_climate
 
-  if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true ]] ; then
+  if [[ $LWEAK4DVAR = true ]] ; then
     rm -f moderr.cov
     ln -s $DATA/an/moderr.cov moderr.cov
   fi
@@ -264,16 +306,25 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
   rm  -f rtable*
   ln  -s $DATA/ifs/rtable* .
 
+  rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+  rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+  rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+  rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+  rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+  rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+  rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+  ln  -s $DATA/ifsdata/* .
+
 #=======================================================================
 #   Fetch date-dependent ERA40 radiosonde temperature bias correction
 #   file 
 #=======================================================================
-
+  if [[ $uptraj -eq 0 ]] ; then
   if [[ $OBPATH = era40  ||  $RSTBIAS_TS = true ]] ; then
     getbias  -m rst    -o $WDIR/rs_bias_T_table2
     chmod u+w $WDIR/rs_bias_T_table2
   fi
-
+  fi
 #=======================================================================
 #   Fetch date-dependent ERS-2 scatterometer CMOD and bias files
 #=======================================================================
@@ -292,19 +343,18 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
     fi
     [[ -f $DATA/an/cmod.table.ieee ]]  ||  exit 1
   fi
-
-  if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
-    getbias  -m erss0  -o $WDIR/ers_sigma0.cor
-    getbias  -m erssp  -o $WDIR/ers_speed.cor
-  fi
-
+  if [[ $uptraj -eq 0 ]] ; then
+    if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
+      getbias  -m erss0  -o $WDIR/ers_sigma0.cor
+      getbias  -m erssp  -o $WDIR/ers_speed.cor
+    fi
 #=======================================================================
 #   Fetch date-dependent ASCAT scatterometer bias files
 #=======================================================================
-
-  getbias  -m ascats0  -o $WDIR/ascat_sigma0.cor
-  getbias  -m ascatsp  -o $WDIR/ascat_speed.cor
-
+  
+    getbias  -m ascats0  -o $WDIR/ascat_sigma0.cor
+    getbias  -m ascatsp  -o $WDIR/ascat_speed.cor
+  fi
 #=======================================================================
 #   Aeolus data
 #=======================================================================
@@ -321,7 +371,14 @@ if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
                                                #========================
 else
 
-  ln  -sf $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+  JB_DIR=$WORK/eda_err/JB
+  if [[ $LEDA_ERRORS_IN = true && -f $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv ]] ; then
+    ln -sf $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv wavelet.cv
+    echo "Using online wavelet JB: ", $JB_DIR/wavelet_out_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}_${BASETIME}.cv
+  else
+    ln  -sf $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+    echo "Using static wavelet JB: ", $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv 
+  fi
 
 fi
 
@@ -330,7 +387,7 @@ fi
 #=======================================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  if [[ $IFSMODE = @(4d_inc|3d_fgat) ]] ; then
     wave_setup_4v -u $uptraj
   fi
 fi

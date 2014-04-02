@@ -1,7 +1,7 @@
 Interface
 
 SUBROUTINE RTTOV_EC_AD( &
-     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels,      &
+     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels, nav,      &
      & channels, lprofiles,                                               &
      & ppres,   pav,   pt2m, pq2m, ppsurf, pu10m, pv10m,                  &
      & pctp, pcfrac, ptskin, ksurf, emissivity,                           &
@@ -9,10 +9,11 @@ SUBROUTINE RTTOV_EC_AD( &
      & pctp_ad, pcfrac_ad, ptskin_ad, emissivity_ad,                      &
      & pzenith, pazimuth, psolzenith, psolazimuth,                        &
      & plat, plon, porog,                                                 &
-     & lcloud, linterp, ltracer,                                          &
+     & ec_opts,                                          &
      & ptb, ptb_ad, pcape)
 
   Use parkind1, Only : jpim     ,jprb
+  Use rttov_ec_mod, only : rttov_ec_opts
 
   IMPLICIT NONE
 
@@ -25,6 +26,7 @@ SUBROUTINE RTTOV_EC_AD( &
   Integer(Kind=jpim) , INTENT(in) :: nlevels     ! Number of input levels
   Integer(Kind=jpim) , INTENT(in) :: ntoplevels  ! Number of top RTTOV levels
                                                  ! required for extension
+  Integer(Kind=jpim) , INTENT(in) :: nav 
 
   ! Array  arguments with intent(in):
   Integer(Kind=jpim) , INTENT(in) :: channels(nchannels) ! Channel indices
@@ -32,7 +34,7 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb)    , INTENT(in) :: ppres(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
 
-  Real(Kind=jprb) , INTENT(in)    :: pav(:,:,:)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(in)    :: pav(nlevels,nav,nprofiles)! Atmosp. profile variables
   Real(Kind=jprb) , INTENT(in)    :: pt2m(nprofiles)! 2m-temperature
   Real(Kind=jprb) , INTENT(in)    :: pq2m(nprofiles)! 2m-humidity
   Real(Kind=jprb) , INTENT(in)    :: ppsurf(nprofiles)! Surface pressure [hPa]
@@ -43,7 +45,7 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb) , INTENT(in)    :: ptskin(nprofiles) ! Surface skin temperature
   Real(Kind=jprb) , INTENT(inout) :: ppres_ad(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
-  Real(Kind=jprb) , INTENT(inout) :: pav_ad(:,:,:)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(inout) :: pav_ad(nlevels,nav,nprofiles)! Atmosp. profile variables
   Real(Kind=jprb) , INTENT(inout) :: pt2m_ad(nprofiles)! 2m-temperature
   Real(Kind=jprb) , INTENT(inout) :: pq2m_ad(nprofiles)! 2m-humidity
   Real(Kind=jprb) , INTENT(inout) :: ppsurf_ad(nprofiles)! Surface pressure [hPa]
@@ -62,9 +64,7 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
 
 
-  LOGICAL, INTENT(in) :: lcloud          ! switch for cloud computations
-  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
-  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
+  Type(rttov_ec_opts), INTENT(in) :: ec_opts ! Options
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities

@@ -1,5 +1,5 @@
 :
-#forceinv             version:  20100121
+#forceinv             version:  20111031
 set  -exv
 
 #=======================================================================
@@ -19,19 +19,8 @@ set  -exv
 #=======================================================================
 set  +v
 
-#=======================================================================
-#  Re Initialization needed for BC-project
-#=======================================================================
-
-if [[ $REINITIALIZE = true ]] ; then
-  fclength=$REINIOFFSET
-else
-  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
-    fclength=$PERIOD
-  else
-    fclength=$PERIOD_4D
-  fi
-fi
+LPERIOD_AN_SFC=true
+%include <cycle_times>
 
 #=======================================================================
 #  Ensemble data assimilation
@@ -45,84 +34,56 @@ else
 fi
 
 #=======================================================================
-#   Find analysis times
-#=======================================================================
-
-start_fc=$( newdate $BASETIME -$fclength )
-datefc=$( echo $start_fc | cut -c1-8 )
-hourfc=$( echo $start_fc | cut -c9-10 )
-
-if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
-  time_slots=0
-  first_step=$((fclength+PERIOD))
-  hh=0
-  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
-    time_slots=$((time_slots+1))
-    first_step=$((first_step-PERIOD))
-    hh=$((hh+PERIOD))
-  done
-
-  hh=$PERIOD
-  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
-    hh=$((hh+PERIOD))
-    time_slots=$((time_slots+1))
-  done
-else
-  time_slots=1
-  first_step=$PERIOD
-fi
-
-if [[ $REINITIALIZE = true ]] ; then
-  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
-fi
-
-#=======================================================================
 #   Force invariant fields back to climatology. Take the GRIB headers
 #   from the experiment data, which have the correct date and local
 #   definitions, but take the data values from climatology. Interpolate
 #   the monthly climatological albedo to the experiment time.
 #=======================================================================
 
-jj=01
-while [[ $jj -le $time_slots ]] ; do
-  stepfc=$(( first_step + PERIOD*(jj-1) ))
-  slot_time=$( newdate  $start_fc $stepfc )
+slot_time=$FIRST_AN
+while [[ $slot_time -le $LAST_AN ]] ; do
+  if [[ $STREAM = @(LWDA|ELDA) ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $slot_time )
+    anoffsetstr="anoffset=$anoffset,"
+  else
+    anoffsetstr=""
+  fi
   date=$( echo $slot_time | cut -c1-8 )
   hour=$( echo $slot_time | cut -c9-10 )
-  mars  <<EOF
+  $MARS_CMD  <<EOF
     retrieve,
       class=$CLASS,expver=$EXPVER,stream=$STREAM,
       date=$date,time=$hour,step=0,
-      type=an,repres=gg,levtype=sfc,level=off,$numstr
+      type=an,repres=gg,levtype=sfc,level=off,$numstr$anoffsetstr
       param=$z/$lsm/$sr/$alb/$aluvp/$alnip/$aluvd/$alnid/$lail/$laih/
             $slt/$sdor/$isor/$anor/$slor/$cvl/$cvh/$tvl/$tvh/$lsrh,
       target="_inv_in".
 EOF
 
   timeint  -d $slot_time  -c 174  -o alb_int  \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_alb
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alb
 
   timeint -d $slot_time -c  15  -o aluvp_int \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_aluvp
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_aluvp
 
   timeint -d $slot_time -c  16  -o aluvd_int \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_aluvd
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_aluvd
 
   timeint -d $slot_time -c  17  -o alnip_int \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_alnip
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alnip
 
   timeint -d $slot_time -c  18  -o alnid_int  \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_alnid
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alnid
 
   timeint -d $slot_time -c  66  -o lail_int  \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_lail
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_lail
 
   timeint -d $slot_time -c  67  -o laih_int  \
-           -i $DATA/climate/${RESOL}${GTYPE}/month_laih
+           -i $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_laih
 
-  cat  $DATA/climate/${RESOL}${GTYPE}/sfc  \
-       $DATA/climate/${RESOL}${GTYPE}/lsmoro \
-       $DATA/climate/${RESOL}${GTYPE}/slt \
+  cat  $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/sfc  \
+       $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/lsmoro \
+       $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/slt \
         alb_int  aluvp_int aluvd_int alnip_int alnid_int \
         lail_int laih_int  > _climate
 
@@ -130,7 +91,7 @@ EOF
 
   grib2fdb  -f _inv_out
 
-  jj=$(( jj + 1 ))
+  slot_time=$( newdate $slot_time $PERIOD_AN )
 done
 
 exit

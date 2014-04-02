@@ -7,20 +7,21 @@ SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,KSTEP, LDGRIB, LDBACKGR)
 !     Author.
 !     -------
 !       Yannick Tremolet *ECMWF*
+!       Original  : 02-03-21 (from write_spec)
 
 !     Modifications.
 !     --------------
-!       Original  : 02-03-21 (from write_spec)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE PARDIM,   ONLY: JPMXLE
 USE YOMHOOK,  ONLY: LHOOK, DR_HOOK
-USE YOMCT0,   ONLY: NPRTRW, LELAM, NPROC,NPRTRV
-USE YOMMP0,   ONLY: MYSETV, MYPROC
-USE YOMMP,    ONLY: NBSETLEV
+USE YOMCT0,   ONLY: LELAM
+USE YOMMP0,   ONLY: NPRTRW, NPROC, NPRTRV, MYSETV, MYPROC
+USE YOMMP,    ONLY: YRMP
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
@@ -57,6 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! --------------------------------------------------------------
 
+ASSOCIATE(NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK('READ_SPEC',0,ZHOOK_HANDLE)
 IF (LELAM) CALL ABOR1(' READ_SPEC: lelam case not implemented ')
 
@@ -221,4 +223,5 @@ IF (YD_SPEC%NS2G>0) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('READ_SPEC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE READ_SPEC

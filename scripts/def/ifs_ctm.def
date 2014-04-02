@@ -123,15 +123,15 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
 
 
         if ( LCOUPLO4 ) then
- 	  set geometry_fc `calcgeometry.ksh -i $THREADS_FC -c $CTM_THREADS -d $DRV_THREADS -I $NPES_FC -C $NPROC_CTM -D $NPROC_DRV -m INT -p 32`
-	else
-	  set geometry_fc `calcgeometry.ksh -i $THREADS_FC -I $NPES_FC -m IFS -p 32 -s true`
+     	  set geometry_fc `calcgeometry.ksh -i $THREADS_FC -c $CTM_THREADS -d $DRV_THREADS -I $NPES_FC -C $NPROC_CTM -D $NPROC_DRV -m INT -p 64`
+     	else
+	       set geometry_fc "" 
         endif
 
         define joblimfc {
           edit MEM $MEM_FC
           edit CPUTIME $CPUTIME_FC
-	  edit GEOM_FC "$geometry_fc"
+	  edit TASK_GEOM "$geometry_fc"
           edit NPES $NPES_FC
           edit THREADS $THREADS_FC
         }
@@ -161,7 +161,10 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
       family const
         task datalinks ; trigger ../setup == complete
         task wconst ; trigger ../bins/wamabs==complete ; ASSIMOK ; WAVEOK
-          edit MEM $MEM_BIG_SERIAL
+          edit THREADS 16
+          edit EC_SMT no
+          edit NPES 1
+          edit CPUTIME 10000
         task stagesst ; trigger ../setup == complete and ../../inigroup1/getini == complete ; onws ; SSTOK
         task getsst ; trigger stagesst == complete ; QNORM ; SSTOK
       endfamily
@@ -204,7 +207,6 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
 
    if ( LCOUPLO4 ) then
       task gettm5inidata ; trigger getini == complete ; ctm_active tm5 
-      task getmocageinidata ; trigger getini == complete ; ctm_active mocage   
       task prep_couplo4  ; trigger gettm5inidata == complete and inidata == complete  
          edit FSFAMILY fc  
          edit FCLENGTH $FCLENGTH
@@ -283,6 +285,7 @@ if( !LMA ) then alias MAOK defstatus complete ; endif
         edit PRIORITY $store_priority
 	 task ml ; event fdb ; MLOK
           edit MEM $MEM_BIG_SERIAL
+          edit MARS_DB mars_rd
      	 task pl ; event fdb ; PLOK
            edit MEM $MEM_BIG_SERIAL
 	   trigger ./ml == complete

@@ -1,0 +1,162 @@
+:
+# longrange_forcing      version: 20101210
+#=============================================
+#
+#    adapt model namelist for using longrange forcing
+#    ------------------------------------------------
+#    Usage  :  longrange_forcing [-n] [-d]
+#    -----
+#    Parameters:
+#    ----------
+#
+#    [-n] : model namelist file (input and output)
+#    [-d] : disable diagnostics  (input)
+#
+#    Author: Hans Hersbach
+#=============================================
+#set -ex
+
+##########################################################
+ echo "longrange_forcing: SETUP FOR LONGRANGE FORCING"
+
+USAGE="longrange_forcing -n modelnamelist [ -d lallowdiag]"
+
+modelnamelist=""
+lallowdiag="yes"
+while getopts n:d: option
+do
+   case $option in
+     n) modelnamelist=$OPTARG;;
+     d) lallowdiag=$OPTARG;;
+   esac
+done
+
+if [[ $modelnamelist == "" ]] ; then
+  echo $USAGE >&2
+  exit
+fi
+
+##########################################################
+# Set switches and paths for input data as used below
+##########################################################
+
+lsolarforcing=false
+lsolarforcing=true
+
+lghgcmip5=false
+lghgcmip5=true
+ghgdatadir=/fwsm/lb/project/eras/cmip5_ghg/
+
+leo3var=false
+leo3var=true
+co3datadir=/fwsm/lb/project/eras/cmip5_o3/
+
+leso4his=false
+leso4his=true
+aerso4dir=/fwsm/lb/project/eras/cmip5_aer
+
+lvolcdata=false
+lvolcdata=true
+cvolcdata=/fwsm/lb/project/eras/giss_volcanic_strat/volcanic_giss.data
+
+lhourlyrad=true
+
+# perform diagnostics if selected; Only to be selected for testing.
+ldiagforcing=true  ; [[ $lallowdiag != "yes" ]] && ldiagforcing=false
+ldiagforcing=false
+
+# Contents of the radiation namelist NAERAD
+rad=""
+
+##########################################################
+# Store ozone, ghg, and aerosols into 3-d auxiliary fields
+##########################################################
+
+if [[ $ldiagforcing == true ]] ; then
+   rad="${rad}LDIAGFORCING=true,"
+
+#  Reserve auxiliary radiation fields.
+#  Please check that this choice does not interact with other auxiliary fields
+   nvextr=15
+   extras="82,83,84,85,86,87,88,89,90,91,92,93,94,95,96"
+   update_namelist -i $modelnamelist -n NAMDPHY -a "NVEXTRRAD=$nvextr,"
+   update_namelist -i $modelnamelist -n NAMPHYDS -a "NVEXRADGB=$extras,"
+   
+#  Write these to FDB on model levels; merge extra levels with existing list
+   update_namelist -i $modelnamelist -n NAMFPC -m "NFP3DFS+=$nvextr,"
+   update_namelist -i $modelnamelist -n NAMFPC -m "MFP3DFS=$extras,"
+fi
+
+##########################################################
+# Adapt namelist for Solar Forcing
+##########################################################
+
+if [[ $lsolarforcing == true ]] ; then
+   rad="${rad}NHINCSOL=3,"
+fi
+
+##########################################################
+# Adapt namelist for Greenhouse Gases
+##########################################################
+
+if [[ $lghgcmip5 == true ]] ; then
+   rad="${rad}LGHGCMIP5=true,GHGDATADIR='$ghgdatadir',"
+fi
+
+##########################################################
+# Adapt namelist for Ozone
+##########################################################
+
+if [[ $leo3var == true ]] ; then
+   rad="${rad}LEO3VAR=true,CO3DATADIR='$co3datadir',NGHGRAD=20,"
+fi
+
+##########################################################
+# Adapt namelist for Sulfate Tropospheric Aerosols
+##########################################################
+
+if [[ $leso4his == true ]] ; then
+   aertype=aero_1.9x2.5_L26_
+ 
+   [[ -f flistso4his ]] && rm flistso4his
+
+   for scenario in HIST RCP45 ; do
+       fbase=$aerso4dir/$scenario/$aertype
+       flist=`ls ${fbase}*so4_burden`
+       for burdenfile in $flist ; do
+           decade=`echo $burdenfile | awk -F_L26_ '{print $2}'| awk -F- '{print $1}'`
+           if [[ $decade == 2000 && $scenario != HIST ]] ; then
+           echo skip $burdenfile
+           else
+             echo $decade $burdenfile >> flistso4his
+           fi
+       done
+   done
+
+   rad="${rad}LESO4HIS=true,CLISTSO4='flistso4his',"
+fi
+
+##########################################################
+# Adapt namelist for Volcanic Stratospheric Aerosols
+##########################################################
+
+if [[ $lvolcdata == true ]] ; then
+   rad="${rad}LHVOLCA=true,LVOLCDATA=true,CVOLCDATA='$cvolcdata',"
+fi
+
+##########################################################
+# Adapt namelist to call radiation every hour 
+# (as done in ERA-40, ERA-Interim, ERA-20CM, ERA-20C)
+##########################################################
+
+if [[ $lhourlyrad == true ]] ; then
+   rad="${rad}NRADFR=-1,"
+fi
+
+##########################################################
+# Adapt radiation namelist
+##########################################################
+if [[ "${rad}" != "" ]] ; then
+   update_namelist -i $modelnamelist -n NAERAD -a "$lrad"
+fi
+

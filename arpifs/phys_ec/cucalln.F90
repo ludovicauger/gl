@@ -6,7 +6,8 @@ SUBROUTINE CUCALLN &
  & PVERVEL,  PQHFL,    PAHFS,   PAPHM1,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PCUCONVCA,&
- & PTENT, PGTENT,    PTENQ, PGTENQ,    PTENU, PGTENU,    PTENV, PGTENV,   PARPRC,&
+ & tendency_cml,tendency_tmp,tendency_loc, &
+ & PARPRC,&
  & KTOPC,    KBASEC,   KTYPE,&
  & KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC,&
  & LDSHCV,&
@@ -72,12 +73,10 @@ SUBROUTINE CUCALLN &
 
 !    UPDATED PARAMETERS (REAL):
 
-!    *PTENT*        TEMPERATURE TENDENCY                         K/S 
-!    *PGTENT*       TEMPERATURE TENDENCY (based on guess)        K/S 
-!    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
-!    *PGTENQ*       MOISTURE TENDENCY  (based on guess)         KG/(KG S)
-!    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
-!    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
+!     tendency_cml    cumulative tendency used for final output
+!     tendency_tmp    cumulative tendency used as input
+!     tendency_loc    local tendency from convection
+
 !    *PTENC*        TENDENCY OF CHEMICAL TRACERS                 1/S
 !    *PARPRC*       ACCUMULATED PRECIPITATION AMMOUNT           KG/(M2*S)
 !                   FOR RADIATION CALCULATION
@@ -161,6 +160,7 @@ USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 USE YOPHNC   , ONLY : LENCLD2
 USE YOMCT3   , ONLY : NSTEP
+USE YOMPHYDER ,ONLY : STATE_TYPE
 
 IMPLICIT NONE
 
@@ -190,14 +190,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCUCONVCA(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENQ(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENQ(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENV(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENV(KLON,KLEV) 
+TYPE (STATE_TYPE) ,INTENT (IN)   :: tendency_cml   ! cumulative tendency used for final output
+TYPE (STATE_TYPE) ,INTENT (IN)   :: tendency_tmp   ! cumulative tendency used as input
+TYPE (STATE_TYPE) ,INTENT (OUT)  :: tendency_loc   ! local tendency from convection
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PARPRC(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTOPC(KLON) 
@@ -270,19 +265,19 @@ IF (LHOOK) CALL DR_HOOK('CUCALLN',0,ZHOOK_HANDLE)
 ! Setup of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PGTENQ(JL,JK)
-    PTENT(JL,JK)=PGTENT(JL,JK)
-    PTENV(JL,JK)=PGTENV(JL,JK)
-    PTENU(JL,JK)=PGTENU(JL,JK)
+    tendency_loc%Q(JL,JK)=tendency_cml%q(JL,JK)
+    tendency_loc%T(JL,JK)=tendency_cml%T(JL,JK)
+    tendency_loc%V(JL,JK)=tendency_cml%v(JL,JK)
+    tendency_loc%U(JL,JK)=tendency_cml%u(JL,JK)
   ENDDO
 ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZQEA(JL,JK)=PTENQ(JL,JK)
-    ZTEA(JL,JK)=PTENT(JL,JK)
-    ZVEA(JL,JK)=PTENV(JL,JK)
-    ZUEA(JL,JK)=PTENU(JL,JK)
+    ZQEA(JL,JK)=tendency_loc%Q(JL,JK)
+    ZTEA(JL,JK)=tendency_loc%T(JL,JK)
+    ZVEA(JL,JK)=tendency_loc%V(JL,JK)
+    ZUEA(JL,JK)=tendency_loc%U(JL,JK)
     ZENTHD(JL,JK)=0.0_JPRB
     ZENTHS(JL,JK)=0.0_JPRB
   ENDDO
@@ -302,10 +297,10 @@ ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
-    ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
-    ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
-    ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
+    ZUP1(JL,JK)=PUM1(JL,JK)+tendency_tmp%U(JL,JK)*PTSPHY
+    ZVP1(JL,JK)=PVM1(JL,JK)+tendency_tmp%V(JL,JK)*PTSPHY
+    ZTP1(JL,JK)=PTM1(JL,JK)+tendency_tmp%T(JL,JK)*PTSPHY
+    ZQP1(JL,JK)=PQM1(JL,JK)+tendency_tmp%Q(JL,JK)*PTSPHY
     ZQSAT(JL,JK)=ZQP1(JL,JK)
   ENDDO
 ENDDO
@@ -358,7 +353,7 @@ CALL CUMASTRN &
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PCUCONVCA,&
- & PTENT,    PTENQ,    PTENU,    PTENV,&
+ & tendency_loc%T,    tendency_loc%Q,    tendency_loc%U,    tendency_loc%V,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
  & KBOTSC,   LDSC,&
  & LDSHCV,&
@@ -397,7 +392,7 @@ if (LLTEST) then
    & Ldcum,    PTSPHY,&
    & PAP,      PAPH,     PGEO,&
    & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&
-   & PTENT,    PTENQ)  
+   & tendency_loc%T,    tendency_loc%Q)  
 
 ENDIF
 
@@ -429,13 +424,13 @@ DO JK=1,KLEV
     ZGDPH   = -RG/(      PAPHM1(JL,JK+1)-PAPHM1(JL,JK) )
 !...increment in dry static energy is converted to flux of d.s.e.
     ZCP=RCPD*(1+RVTMP2*ZQP1(JL,JK))
-    PDIFCS(JL,JK+1)=(PTENT(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
+    PDIFCS(JL,JK+1)=(tendency_loc%T(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
 !...increments in U,V
-    PSTRCU(JL,JK+1)=(PTENU(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
-    PSTRCV(JL,JK+1)=(PTENV(JL,JK)-ZVEA(JL,JK))/ZGDPH + PSTRCV(JL,JK)
+    PSTRCU(JL,JK+1)=(tendency_loc%U(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
+    PSTRCV(JL,JK+1)=(tendency_loc%V(JL,JK)-ZVEA(JL,JK))/ZGDPH + PSTRCV(JL,JK)
 
 !...increment in Q
-    PDIFCQ(JL,JK+1)=(PTENQ(JL,JK)-ZQEA(JL,JK))/ZGDPH + PDIFCQ(JL,JK)
+    PDIFCQ(JL,JK+1)=(tendency_loc%Q(JL,JK)-ZQEA(JL,JK))/ZGDPH + PDIFCQ(JL,JK)
 
   ENDDO
 ENDDO
@@ -467,10 +462,10 @@ ENDDO
 ! Extraction of tendencies relevant to the convection
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PTENQ(JL,JK)-PGTENQ(JL,JK)
-    PTENT(JL,JK)=PTENT(JL,JK)-PGTENT(JL,JK)
-    PTENV(JL,JK)=PTENV(JL,JK)-PGTENV(JL,JK)
-    PTENU(JL,JK)=PTENU(JL,JK)-PGTENU(JL,JK)
+    tendency_loc%Q(JL,JK)=tendency_loc%Q(JL,JK)-tendency_cml%q(JL,JK)
+    tendency_loc%T(JL,JK)=tendency_loc%T(JL,JK)-tendency_cml%T(JL,JK)
+    tendency_loc%V(JL,JK)=tendency_loc%V(JL,JK)-tendency_cml%v(JL,JK)
+    tendency_loc%U(JL,JK)=tendency_loc%U(JL,JK)-tendency_cml%u(JL,JK)
   ENDDO
 ENDDO
 !---------------------------------------------------------------------

@@ -106,7 +106,6 @@ mars << EOF
     RETRIEVE,
       PARAM=T,LEVELIST=500,ACC=16,
       TARGET="[STEP].ensemble0.T500"
-    END
 EOF
 
 cat `ls -1 *.ensemble0.Z1000| sort -n` > all.ensemble.Z1000

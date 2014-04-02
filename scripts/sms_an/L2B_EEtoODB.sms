@@ -1,0 +1,66 @@
+%manual
+DESCRIPTION
+
+  L2B_EEtoODB - Convert L2B product produced by aeolus_l2b to ODB
+
+DEPENDS ON
+
+  XML-writing capability
+
+CONSOLE
+
+  On failure, set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/l2b_ee_to_odb  <<\_eof_l2b_ee_to_odb
+%include <l2b_ee_to_odb>
+_eof_l2b_ee_to_odb
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+#========================================================================
+#  Convert L2B HLOS to ODB for assimilation
+#========================================================================
+
+CHECK_DIR $DATA/aeolus_EE
+
+%include <tmpdir.h>
+
+cd $DATA/aeolus_EE
+
+l2b_ee_to_odb
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

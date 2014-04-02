@@ -139,11 +139,11 @@ SUBROUTINE ACMTUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! 2011-04-14, J.F. GUEREMY AND J.M. PIRIOU.
 
 ! MODIFICATIONS.
-!     --------------
+! --------------
 ! 2013-02-08, J.M. Piriou: protect the LOG in computing ZSIGMA.
 ! 2013-06-17, J.M. Piriou: LCVNHD NH effects of downdraft on updraft and conversely.
 ! 2013-06-17, J.M. Piriou: prognostic closure on PALF.
-
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 
@@ -162,7 +162,7 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
   & FONT     ,REVGSL   ,TCA      ,TCW      ,LGMT     ,LGDDD    ,&
   & LGPSMI   ,LGVARDET ,LGVVEX   ,GCVENTRN ,GCVENTRX ,ALFX ,&
   & TCTC     ,TVFC     ,GAMAP1   ,RKDN     ,VVN      ,VVX      ,FENTRT   ,&
-  & FQLIC    ,FNEBC    ,FEVAPC   ,ADOE, GCVENTR_MIN,&
+  & FQLIC    ,FNEBC    ,FEVAPC   ,ADOE, GCVENTR_MIN,  TEQC ,&
   & GCVEZ, GCVTRMIN,GCVTEXC,GCVWEXC,LCVCONTAU,GCVFRR,&
   & LCVIMPT, GCLOEB,GCVADET,LCVNAUV,LCVEOD,GSDMIN,GSDMAX,&
   & GALMIN,GALMAX,GSDAMIN,GSDAMAX,GEXPKD,GREMIN,GREMAX,GCHI0,NCVCLOS,NCVSIG,LCVUVM,&
@@ -172,7 +172,6 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
 USE YOMPHY2  , ONLY : TSPHY
 
 USE YOMTOPH  , ONLY : NTAJUC
-USE YOMGEM   , ONLY : TEQC
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 USE DDH_MIX   , ONLY : ADD_FIELD_3D
 USE YOMLDDH   , ONLY : LFLEXDIA
@@ -683,7 +682,7 @@ IF(GCLOEB > 0._JPRB) THEN
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
     
-      ! ZRE uniforme, fonction de l'épaisseur convective.
+      ! ZRE uniforme, fonction de l'ï¿½paisseur convective.
       !ZRE(JLON,JLEV)=1._JPRB/MAX(1._JPRB,ZDEPTH(JLON)/GCLOEB)
       !ZRE(JLON,JLEV)=EXP(-(ZDEPTH(JLON)/GCLOEB)**2)
       
@@ -691,7 +690,7 @@ IF(GCLOEB > 0._JPRB) THEN
       ZRE(JLON,JLEV)=GREMIN+(GREMAX-GREMIN) &
         & *MAX(0._JPRB,MIN(1._JPRB,(ZSATDEF(JLON)-GSDMIN)/(GSDMAX-GSDMIN)))
             
-      ! Version de ZRE testée dans 7A7H.
+      ! Version de ZRE testï¿½e dans 7A7H.
       !ZRE(JLON,JLEV)=MAX(0.01_JPRB,MIN(1._JPRB,EXP(-GCLOEB*MAX(0._JPRB,PAPHIF(JLON,JLEV)/RG-ZASCENT_BASE(JLON)))))
 
       ! Anciennes versions de ZRE.
@@ -2324,7 +2323,7 @@ IF (ITOP < KLEV+1) THEN
          & *ZGDTI*0.5_JPRB
       ! ZFMDQC(JLON)=ZFORU(JLON,ITOP)*ZDQCA(JLON,ITOP)&
       ! & *ZGDTI*0.5_JPRB
-      ! pour activer l'évaporation du condensat conv détrainé décommenter ZFMDQCL=ZFMDQCL...
+      ! pour activer l'ï¿½vaporation du condensat conv dï¿½trainï¿½ dï¿½commenter ZFMDQCL=ZFMDQCL...
       ZFORUV=0.5_JPRB*(ZFORU(JLON,ITOP)+ZFORU(JLON,ITOP-1))
       ZDELTA1=ZDELTA_U(JLON,ITOP)/RG*PR(JLON,ITOP)*PT(JLON,ITOP)/PAPRSF(JLON,ITOP)
       ZDETT=ZDELTA1*ZFORUV*ZGDTI*PDELP(JLON,ITOP)
@@ -2347,7 +2346,7 @@ IF (ITOP < KLEV+1) THEN
             & *ZGDTI*0.5_JPRB
          ! ZFMDQCL=ZFORU(JLON,JLEV)*ZDQCA(JLON,JLEV)&
          ! & *ZGDTI*0.5_JPRB
-         ! pour activer l'évaporation du condensat conv détrainé décommenter ZFMDQCL=ZFMDQCL...
+         ! pour activer l'ï¿½vaporation du condensat conv dï¿½trainï¿½ dï¿½commenter ZFMDQCL=ZFMDQCL...
          ZFORUV=0.5_JPRB*(ZFORU(JLON,JLEV)+ZFORU(JLON,JLEV-1))
          ZDELTA1=ZDELTA_U(JLON,JLEV)/RG*PR(JLON,JLEV)*PT(JLON,JLEV)/PAPRSF(JLON,JLEV)
          ZDETT=ZDELTA1*ZFORUV*ZGDTI*PDELP(JLON,JLEV)

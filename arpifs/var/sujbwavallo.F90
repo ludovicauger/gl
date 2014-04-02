@@ -26,14 +26,14 @@ SUBROUTINE SUJBWAVALLO (YD_PVC, KSCALE, KCUTOFF, KLEVS, &
 !        M. Fisher     7-March-2012 Memory leak (ILOCK)
 !        M.Bonavita    15-May-2012 KJBW_INV to read in wavelet JB with only direct Covariances
 !        P.Marguinaud  19-Mar-2013 MPI/OpenMP controlled by LLUSEOMPMPI
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMLUN,       ONLY : NULOUT, NULERR
 USE YOMCST,       ONLY : RPI
-USE YOMMP0,       ONLY : MYPROC
-USE YOMCT0,       ONLY : NPROC
+USE YOMMP0,       ONLY : NPROC, MYPROC
 USE YOMWAVELET,   ONLY : TYPE_WAVELETJB_VCOR_STRUCT
 USE YOMJG,        ONLY : JB_STRUCT
 USE IOSTREAM_MIX, ONLY : IO_GET, TYPE_IOSTREAM, TYPE_IOREQUEST

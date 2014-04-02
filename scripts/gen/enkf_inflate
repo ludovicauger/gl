@@ -1,0 +1,99 @@
+:
+#enkf_inflate               version:  20100322
+set  -euxv
+
+#=======================================================================
+#
+#     Script enkf_inflate
+#     -------------
+#
+#     Purpose     : Ensemble Kalman Filter anaysis step
+#     -------
+#
+#     Usage       : enkf_inflate 
+#     -----
+#
+#
+#=======================================================================
+set  +v
+%include <enkf_ctl.h>
+
+
+iantime=`substring $BASETIME 3 10`
+endamembers=$(( ENDANENS + 1 ))
+
+
+if [[ $additive_inflation == true ]] ; then
+  \rm -f forecast_diff || true
+  ln -s forecast_diff.001 forecast_diff
+fi
+
+# Inflation cycling
+if [[ $CYCLE_INFLATION = true ]] ; then
+ if [[ $BASETIME -eq $INITIME ]] ; then
+   grib_copy -w 'paramId=130' XB tmp_T
+   grib_copy -w 'paramId=152' XB tmp_ps
+   cat tmp_T  tmp_ps > tmp_infl
+#   grib_set -s values=1.0 tmp_infl inflation.cycle
+   grib_set -d 1.0 tmp_infl inflation.cycle
+ else
+   cp $OLDWDIR/inflation.cycle .
+ fi
+ rm -f inflation.001
+ ln -s inflation.cycle inflation.001
+fi
+
+# Temporary
+\rm -f XB || true
+ln -s XB.001 XB
+ref_fn=sp_orog_S03
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%ctask='post_inflate',
+   ycontrol%%nenssize=$ENDANENS,
+   ycontrol%%cxbfname='XB',
+   ycontrol%%cxafname='analysis',
+   ycontrol%%CREF_SP_FNAME='$ref_fn',
+   ycontrol%%lconvlnps2ps=false,
+   ycontrol%%nproc=$NPES,
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+   ycontrol%%infl_method='none',
+   ycontrol%%inflation=0.90,
+   ycontrol%%post_inflation=0.0,
+   ycontrol%%infl_fg_var=0.1,
+   ycontrol%%zredlim=0.99,
+   ycontrol%%iantime=$iantime,
+   ycontrol%%lcycle_inflation=$CYCLE_INFLATION,
+   ycontrol%%ladditive_inflation=$additive_inflation,
+   ycontrol%%alpha_addinfl=$ALPHA_ADDINFL,
+   ycontrol%%cadd_infl_method='$add_infl_method',
+   ycontrol%%cbalance='tendps',
+
+ /
+EOF
+\rm  -f fort.4 || true
+ln -s namlistenkf fort.4
+abort=no
+run_parallel ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+
+#set +e
+cat  OUT.001
+cat  stdo.lst
+cat  stderr.lst
+#set -e
+if [[ $CYCLE_INFLATION = true ]] ; then
+  if [[ -f inflation.mean ]] ; then
+    cp inflation.mean inflation.cycle
+  fi
+fi
+
+
+if [[ $abort = yes ]] ; then
+  exit 1
+fi
+
+exit

@@ -36,9 +36,11 @@ METAPS
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 cat  >$TMPDIR/restart_999  <<\_eof_restart_999
 %include <restart_999>

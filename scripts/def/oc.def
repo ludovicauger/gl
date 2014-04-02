@@ -850,48 +850,47 @@ define fc { # name nprt dloop dlooptot
           defstatus complete
         endif
         if ( EPSLROT ) then defstatus complete; endif
-        edit MOFCSV true
 
         family svevo
           edit DELTA_DAY -2
           task getini
             edit PRIORITY $fetch_priority
-          task inidata ; interpol ; trigger getini==complete
+          task inidata_sv ; interpol ; trigger getini==complete
           task svnh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task svsave ; trigger svsh==complete and svnh==complete
         endfamily # svevo
         family svini
           edit DELTA_DAY 0
           task getini ; trigger ../svevo==complete
             edit PRIORITY $fetch_priority
-          task inidata ; interpol ; trigger getini==complete
+          task inidata_sv ; interpol ; trigger getini==complete
           task svnh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task svsh
             edit FCLENGTH $EPSEVOTIME
             edit EPSSVDIAB $EPSSVDIAB
             edit EPSTROP $EPSTROP
             edit MEMBER 0
             joblimsv
-            trigger inidata==complete
+            trigger inidata_sv==complete
           task targets 
             edit FCLENGTH $EPSEVOTIME
             joblimsv
@@ -1459,7 +1458,11 @@ define make { # name
       family const
         if(!run_control_fc && !run_assim_fc)then defstatus complete ; endif
         task wconst ; trigger ../couple/wamabs==complete ; WAVEOK
-          edit MEM $MEM_BIG_SERIAL
+          edit THREADS 16
+          edit EC_SMT no
+          edit NPES 1
+          edit CPUTIME 10000
+
       endfamily
       task logfiles ; onlog
         trigger ocsetup==complete and oclinks==complete and tools==complete and couple==complete and \

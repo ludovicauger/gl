@@ -39,7 +39,6 @@ METAPPS
 %include <trap.h>
 %include <setup.h>
 %include <ocean.h>
-%include <setup_oc.h>
 %include <grib_def.h>
 %include <tmpdir.h>
 

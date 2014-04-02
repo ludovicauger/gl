@@ -1,0 +1,84 @@
+:
+#safecat              version:  20110704
+set  -euxv
+#=======================================================================
+#
+#     Script safecat
+#     ------------
+#
+#     Purpose     : Safely cat a file to stdout, only prints $SAFECAT_MAXSIZE lines
+#                   of long files
+#     -------
+#
+#     Usage       : safecat <files>
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------     
+#
+#=======================================================================
+set +v
+
+SAFECAT_MAXSIZE=${SAFECAT_MAXSIZE:-20000000}
+((PARTSIZE=SAFECAT_MAXSIZE/2))
+
+line="**************************************************************************"
+
+for file in $*; do
+
+  if [[ -r $file ]]; then
+    size=`perl -e "print -s \"$file\""`
+  
+    if [[ `echo $file | cut -c1` != "/" ]]; then
+      fullfile=`pwd`/$file
+    else
+      fullfile=$file
+    fi
+    
+    SAVEDFILE=""
+    if [[ $size -gt $SAFECAT_MAXSIZE ]]; then
+      if [[ ${SMSJOBOUT:-none} != "none" ]]; then
+        if [[ -d `dirname $SMSJOBOUT` ]]; then
+          safe=`echo $file | sed "s:/:__:g"`
+          SAVEDFILE="$SMSJOBOUT.$safe"
+          cp $file $SAVEDFILE || true
+        fi
+      fi
+      if [[ -f $SAVEDFILE ]]; then
+        warning="** WARNING : Output here only shows first and last $PARTSIZE bytes of $fullfile\nSee $SAVEDFILE for full output"
+      else 
+        warning="** WARNING : Output here only shows first and last $PARTSIZE bytes of $fullfile"
+      fi
+
+      echo
+      echo "$line"
+      echo "** START : $fullfile"
+      echo "$warning"
+      echo "$line"
+      echo
+      head -c $PARTSIZE $file
+      echo
+      echo "$line"
+      echo "** MIDDLE : Missing middle of output file - see $SAVEDFILE for full output"
+      echo "$line"
+      echo
+      tail -c $PARTSIZE $file 
+      echo
+      echo "$line"
+      echo "$warning"
+      echo "** END : $fullfile"
+      echo "$line"  
+      echo
+      
+    else
+      cat $file
+    fi         
+
+        
+  fi
+  
+done
+  

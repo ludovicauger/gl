@@ -1,0 +1,423 @@
+:
+#begin
+#
+# convert_obsgroup  -i input_database_path     : location of source database (dbname figured out from .dd-file)
+#                   -o output_database_path    : location of destination database
+#                   -v prefix_sql
+#                   -t mars_type (OFB/MFB)
+#                   -n noffset_enda : number of ensembles to fetch together (default is ENDANENSODB)
+#end
+#
+
+set -xeu
+
+%include <cycle_times>
+%include <var_include>
+
+set  +v
+
+member=%MEMBER:0%
+
+odb_save=false
+
+thisdir=$(pwd)
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
+
+FLAGS=i:o:v:t:n:
+
+input_db=""
+output_db=""
+prefix_sql=""
+task=""
+mars_type="MFB"
+nenda_offset=$ENDANENSODB
+
+abort=no
+while getopts ${FLAGS} i
+do
+  case $i in
+  i)  input_db="$OPTARG"; task=$OPTARG;;
+  o)  output_db="$OPTARG";;
+  v)  prefix_sql="$OPTARG";;
+  t)  mars_type="$OPTARG";;
+  n)  nenda_offset="$OPTARG";;
+  *)  abort=yes; break;;
+  esac
+done
+
+if [[ "$input_db" = "" ]] ; then
+  echo "***Error: Input database not given"
+  abort=yes
+fi
+
+if [[ "$output_db" = "" ]] ; then
+  echo "***Error: Output database not given"
+  abort=yes
+fi
+
+task_only=$(basename $task | perl -pe 's/\bECMA.\b//')
+if [[ "$task_only" = "simulobs" ]] ; then
+  odb_save=true
+fi
+set -eu
+set +v
+
+if [[ "$mars_type" = "MFB" ]] ; then
+  for list_save in $(echo $ODBSAVE_MFB | perl -pe 's/\// /g;') ; do 
+    if [[ "$task_only" = "$list_save" ]] ; then
+      odb_save=true
+    fi
+  done
+# TYPEID is the integer value equivalent to MFB
+  TYPEID=262
+else
+# type is OFB
+  for list_save in $(echo $ODBSAVE_OFB | perl -pe 's/\// /g;') ; do
+    if [[ "$task_only" = "$list_save" ]] ; then
+      odb_save=true        
+    fi
+  done
+  if [[ $IFSMODE = early_delivery  &&  $STREAM = DA  &&  $OD_MODE = false ]]
+  then
+    odb_save=false
+  fi
+# TYPEID is the integer value equivalent to OFB
+  TYPEID=263
+fi
+
+if [[ $NSUBWIN4D -gt 0 ]] ; then
+  odb_save=false
+fi
+
+if [[ $ENDANENSODB -gt 0 ]] && [[ "$mars_type" = "OFB" ]] ; then
+# we need to create ODB2 even if we do not want to archive them...
+  odb_save=true
+fi
+
+echo "odbsave = $odb_save"
+
+
+if [[ $odb_save = true ]]; then
+
+  cd $input_db
+  list_surfbody_tables=`find . -name surfbody_feedback`
+  surfbody_table=0
+  for file in $list_surfbody_tables ; do
+      surfbody_table=1
+  done
+  
+  cd $TMPDIR
+
+  if [[ -f $input_db/ECMA.flags ]] ; then
+    export ODB_COMPILER_FLAGS=$input_db/ECMA.flags 
+  fi
+
+  if [[ -f $input_db/ECMA.dd ]] ; then
+    npools=$(head -5 $input_db/ECMA.dd | tail -1)
+  else
+    echo "Warning: No data to process i.e. database $input_db is empty"
+    exit 0
+  fi
+
+
+  if [[ "$mars_type" = "MFB" ]] ; then
+    list_groupid=`odbsql -q "select distinct groupid from hdr where report_status.active=1" -i $input_db -T`
+  else
+    list_groupid=`odbsql -q "select distinct groupid from hdr" -i $input_db -T`
+  fi
+
+  for groupid in $list_groupid
+    do
+     if [ "$groupid" = "NULL" ] ; then
+       echo "WARNING.... groupid NULL; CANNOT BE ARCHIVED"
+     else
+       nb_rows_total=0
+       max_count=0
+       if [[ "$mars_type" = "MFB" ]] ; then
+         list_reportype=`odbsql -q "select distinct reportype from hdr where groupid=$groupid and report_status.active=1" -i $input_db -T`
+       else
+         list_reportype=`odbsql -q "select distinct reportype from hdr where groupid=$groupid" -i $input_db -T`
+       fi
+       nb_reportype=`echo $list_reportype | awk '{print NF}'`
+       for reportype in $list_reportype
+       do
+         if [ "$reportype" = "NULL" ] ; then
+           echo "WARNING.... reportype NULL; CANNOT BE ARCHIVED"
+         fi
+       done
+       pe=1
+       while [[ $pe -le $NPES ]] ; do
+         jp=$pe
+         list_npools="$jp"
+         ((jp += $NPES))
+         while [[ $jp -le $npools ]] ; do
+           list_npools="${list_npools},$jp"
+           ((jp += $NPES))
+         done
+         export list_npools_$pe=${list_npools}
+         export ODB_PERMANENT_POOLMASK=$list_npools
+         if [[ "$mars_type" = "MFB" ]] ; then
+           nb_rows=`odbsql -q "select count(obsvalue) from hdr,body where groupid=$groupid and datum_status.active=1" -i $input_db -T`
+         else
+           nb_rows=`odbsql -q "select count(obsvalue) from hdr,body where groupid=$groupid" -i $input_db -T`
+         fi
+         nb_rows=`echo ${nb_rows##+( )}`
+         if [[ "$nb_rows" != "" ]] ; then
+           export nb_rows_${pe}=`echo ${nb_rows##+( )}`
+          ((nb_rows_total += $nb_rows))
+          if [[ $max_count -lt $nb_rows ]] ; then
+            max_count=$nb_rows
+          fi
+         else
+           export nb_rows_$pe=0
+         fi
+         unset ODB_PERMANENT_POOLMASK
+         export list_files_to_merge_$pe=""
+         ((pe += 1))
+       done
+       if [[ $nb_rows_total -gt 0 ]] ; then
+         nenda=0
+         while [[ $nenda -le $ENDANENSODB ]]; do
+           nenda_start=$nenda
+           nenda_end=$nenda
+           if [[ $nenda -eq 0 ]] ; then
+#control or non-ensemble 4D var
+             sql_file="$prefix_sql""_groupid=$groupid.sql"
+# Add new columns
+             list_tables=`odb_obsgroups -t $groupid |  perl -pe 's/\// /g;' | awk '{print toupper($0)}'`
+             list_columns=""
+             list_from=""
+             separator=""
+             for table in $list_tables ; do
+               env_name=ODBSAVE_TABLE_$table 
+               columns=$(eval echo \$$env_name | perl -pe 's/\//,/g;' | awk '{print tolower($0)}') 
+               columns=$(echo $columns | perl -pe 's/ //g;') 
+         
+               if [[ "$columns" != "NONE" ]] && [[ "$columns" != "0" ]] && [[ "$columns" != "" ]] ; then
+                 list_columns="$list_columns$separator$columns"
+                 separator=","
+                 list_from="$list_from $table"
+                 if [[ "$table" == "RADIANCE" ]] ; then
+                   list_from="$list_from RADIANCE_BODY"
+                 fi
+               fi
+             done
+             if [[ "$list_columns" != "" ]] ; then
+               echo "We need to add $list_columns for groupid=$groupid (tables=$list_from)"
+               export list_columns
+               export list_from
+               add_columns_to_sql.pl $sql_file $TMPDIR/tmp.sql.new 
+             else
+               cp $sql_file $TMPDIR/tmp.sql.new
+             fi
+             uniquecol.pl $TMPDIR/tmp.sql.new $TMPDIR/tmp.sql $max_count
+             if [[ $ENDANENSODB -gt 0 ]] && [[ $LEDA_ERRORS_OUT = true ]] && [[ "$mars_type" = "OFB" ]] ; then
+# We remove datum_status.active=1 because for EDA we need all observations (flags are different depending on the member)
+              cat $TMPDIR/tmp.sql | sed -e 's/datum_status.active=1/ /' > $TMPDIR/tmp.sql.new
+              cat $TMPDIR/tmp.sql.new | sed -e 's/datum_status.active@body=1/ /' > $TMPDIR/tmp.sql
+              cat $TMPDIR/tmp.sql | sed -e 's/AND groupid=/groupid=/' > $TMPDIR/tmp.sql.new
+              mv $TMPDIR/tmp.sql.new $TMPDIR/tmp.sql
+             fi
+             sql_file=$TMPDIR/tmp.sql
+             additional_option=" -A type=$TYPEID"
+           else 
+# ensemble members
+             additional_option=""
+             if [[ $nenda_end -lt $ENDANENSODB ]]; then
+               ((nenda_end += ($nenda_offset-1)))
+             fi
+
+             sql_file="ofb_enda_groupid=$groupid.sql"
+             cat > $sql_file << EOF
+              SET __maxcount__=$max_count;
+              CREATE VIEW ofb_enda AS
+               SELECT
+               nensemble,
+               FROM timeslot_index, index, hdr, body, ensemble
+               WHERE groupid=$groupid
+EOF
+             add_enda_to_sql.pl $sql_file ${sql_file}.new $nenda_start $nenda_end
+# for data containing surfbody_table
+
+             if [[ $surfbody_table -eq 1 ]] ; then
+             add_surfbody_enda_to_sql.pl ${sql_file}.new $sql_file $nenda_start $nenda_end
+             else 
+               mv  ${sql_file}.new $sql_file
+             fi 
+           fi
+         cat $sql_file
+         pe=1
+         rm -rf cfile_odbsql
+         while [[ $pe -le $NPES ]] ; do
+           var=nb_rows_$pe
+           nb_rows=$(eval echo \$$var 2>/dev/null)
+           var=list_npools_$pe
+           export ODB_PERMANENT_POOLMASK=$(eval echo \$$var 2>/dev/null)
+
+           if [[ $nb_rows -gt 0 ]] ; then
+             cat > odbsql_parallel_$pe << EOF
+               export ODB_PERMANENT_POOLMASK=$(eval echo \$$var 2>/dev/null)
+               odbsql -v $sql_file -i $input_db -f newodb -o file.${groupid}.${nenda_start}.${nenda_end}.${pe}.odb $additional_option  > output.${pe}.txt 2>&1
+EOF
+           else
+             cat > odbsql_parallel_$pe << EOF
+               touch file.${groupid}.${nenda_start}.${nenda_end}.${pe}.odb
+EOF
+           fi
+           chmod u+x odbsql_parallel_$pe
+           cat >> cfile_odbsql << EOF
+             odbsql_parallel_$pe
+EOF
+           merge_var=list_files_to_merge_$pe
+           export list_files_to_merge_${pe}="$(eval echo \$$merge_var) file.${groupid}.${nenda_start}.${nenda_end}.${pe}.odb"
+           ((pe += 1))
+        done
+        poe -pgmmodel mpmd -cmdfile cfile_odbsql
+        if [[ $nenda -eq 0 ]] ; then
+# if forecast diagnostic configuration, we add forecast diagnostic info to store in MARS
+          if [[ $LOBSTATFC = true ]] ; then
+            unset ODB_PERMANENT_POOLMASK
+            nbdiag=`odbsql -q "select distinct max_fcdiag from fcdiagnostic" -i $input_db -T`
+            sql_file_fcdiagnostic="fcdiagnostic_groupid=$groupid.sql"
+            cat > $sql_file_fcdiagnostic << EOF
+              CREATE VIEW fcdiagnostic AS
+              SELECT
+                max_fcdiag             ,
+              FROM timeslot_index, index, hdr, body, fcdiagnostic
+              WHERE groupid=$groupid
+EOF
+            if [[ "$mars_type" = "MFB" ]] ; then
+              echo " AND datum_status.active=1 " >> $sql_file_fcdiagnostic
+            fi
+            add_fcdiagnostic_to_sql.pl $sql_file_fcdiagnostic ${sql_file_fcdiagnostic}.new $nbdiag
+            mv ${sql_file_fcdiagnostic}.new $sql_file_fcdiagnostic
+            cat $sql_file_fcdiagnostic
+# run forecast diagnostic SQL in parallel
+            pe=1
+            rm -rf cfile_fcdiagnostic
+            while [[ $pe -le $NPES ]] ; do
+              var=nb_rows_$pe
+              nb_rows=$(eval echo \$$var 2>/dev/null)
+              var=list_npools_$pe
+              export ODB_PERMANENT_POOLMASK=$(eval echo \$$var 2>/dev/null)
+
+              if [[ $nb_rows -gt 0 ]] ; then
+                cat > odbsql_fcdiagnostic_$pe << EOF
+                  export ODB_PERMANENT_POOLMASK=$(eval echo \$$var 2>/dev/null)
+                  odbsql -v $sql_file_fcdiagnostic -i $input_db -f newodb -o fcdiagnostic.${groupid}.${pe}.odb > output.${pe}.txt 2>&1
+EOF
+              else
+                cat > odbsql_fcdiagnostic_$pe << EOF
+                  touch fcdiagnostic.${groupid}.${pe}.odb
+EOF
+              fi
+              chmod u+x odbsql_fcdiagnostic_$pe
+              cat >> cfile_fcdiagnostic << EOF
+                odbsql_fcdiagnostic_$pe
+EOF
+              merge_var=list_files_to_merge_$pe
+              export list_files_to_merge_${pe}="$(eval echo \$$merge_var) fcdiagnostic.${groupid}.${pe}.odb"
+             ((pe += 1))
+            done
+            poe -pgmmodel mpmd -cmdfile cfile_fcdiagnostic
+          fi
+          ((nenda += 1))
+        else
+          ((nenda += $nenda_offset))
+        fi
+      done
+
+# merge files in parallel
+      pe=1
+      rm -rf cfile_merge
+      while [[ $pe -le $NPES ]] ; do
+        merge_var=list_files_to_merge_$pe
+        filesize_control=$(ls -la file.${groupid}.0.0.${pe}.odb |  awk '{print $5}')
+        nb_files_to_merge=$(eval echo \$$merge_var | awk '{print NF}')
+        if [[ $filesize_control -gt 0 ]] ; then 
+          if [[ $nb_reportype -gt 1 ]] ; then
+             if [[ $nb_files_to_merge -gt 1 ]] ; then
+               cat > merge_parallel_$pe << EOF
+                 odb merge $(eval echo \$$merge_var) -o $TMPDIR/tmp.${groupid}.${pe}.odb
+                 rm -rf $(eval echo \$$merge_var)
+                 odb_split $TMPDIR/tmp.${groupid}.${pe}.odb $TMPDIR/tmp.${groupid}.{reportype}.${pe}.odb
+                 rm -rf $TMPDIR/tmp.${groupid}.${pe}.odb
+EOF
+             else
+               cat > merge_parallel_$pe << EOF
+                 odb_split file.${groupid}.0.0.${pe}.odb $TMPDIR/tmp.${groupid}.{reportype}.${pe}.odb
+                 rm -rf file.${groupid}.0.0.${pe}.odb
+EOF
+             fi
+           else
+             reportype=${list_reportype##+( )}
+             if [[ $nb_files_to_merge -gt 1 ]] ; then
+               cat > merge_parallel_$pe << EOF
+                 odb merge $(eval echo \$$merge_var) -o $TMPDIR/tmp.${groupid}.${reportype}.${pe}.odb
+                 rm -rf $(eval echo \$$merge_var)
+EOF
+             else
+               cat > merge_parallel_$pe << EOF
+               mv file.${groupid}.0.0.${pe}.odb $TMPDIR/tmp.${groupid}.${reportype}.${pe}.odb
+EOF
+             fi
+           fi
+           chmod u+x merge_parallel_$pe
+           cat >> cfile_merge << EOF
+             merge_parallel_$pe
+EOF
+        else
+          cat >> cfile_merge << EOF
+            touch $TMPDIR/nodata.${groupid}.${pe}.odb
+EOF
+        fi
+        ((pe += 1))
+      done
+      poe -pgmmodel mpmd -cmdfile cfile_merge
+ 
+# Cat all files before final merge
+      for reportype in $list_reportype
+        do
+        list_files_to_cat=""
+        pe=1
+        while [[ $pe -le $NPES ]] ; do
+          if [[ -f $TMPDIR/tmp.${groupid}.${reportype}.${pe}.odb ]] ; then
+             list_files_to_cat="$list_files_to_cat $TMPDIR/tmp.${groupid}.${reportype}.${pe}.odb"
+          fi
+          ((pe += 1))
+        done
+        if [[ "$list_files_to_cat" != "" ]] ; then
+          cat $list_files_to_cat > file.${groupid}.${reportype}.odb
+          rm -rf $list_files_to_cat
+# move to ODB server 
+          time_an=00
+          temp=$(echo $BASETIME | cut -c9-10)
+          time_an=$temp$time_an
+          date_an=$(echo $BASETIME | cut -c1-8)
+
+          ODB_STREAM=$(echo $FDB_STREAM | awk '{print tolower($1)}')
+          odbserver_root="$ODBROOT_SERVER/:$CLASS:$ODB_STREAM:$EXPVER:$date_an"
+          mars_group=`odb_obsgroups $groupid -m`
+          mars_group_lc=$(echo $mars_group | perl -pe 's/ ALL-SKY/_AS/;')
+          mars_group_lc=$(echo $mars_group_lc | perl -pe 's/ AVERAGING KERNELS/_AK/;' | awk '{print tolower($1)}')
+          mars_group_lc=$(echo $mars_group_lc | perl -pe 's/ INTEGRATED PARAMETERS/_IP/;' | awk '{print tolower($1)}')
+          if [[ "$task_only" == "synrg" ]] ; then
+            mars_group_lc="raingg"
+          fi
+          mars_type_lc=$(echo $mars_type | awk '{print tolower($1)}')
+          odbserver="$odbserver_root/:$time_an:$mars_type_lc:$mars_group_lc"
+          umask 022
+          pmkdir $odbserver
+
+          chmod uog+xr $odbserver_root || true
+          chmod uog+xr $odbserver
+
+mv $TMPDIR/file.${groupid}.${reportype}.odb $odbserver/${reportype}.odb
+
+chmod uog+r $odbserver/${reportype}.odb
+        fi
+      done
+    fi
+  fi
+  done			
+fi

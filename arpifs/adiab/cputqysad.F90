@@ -84,7 +84,7 @@ SUBROUTINE CPUTQYSAD ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPQ,KPQL,KPQI, &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
-USE YOMDIMV  , ONLY : NFLSA
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RCPD, RCPV
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI
 USE YOMSC2   , ONLY : NFLDSLB1
@@ -176,6 +176,7 @@ REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------
+ASSOCIATE(NFLSA=>YRDIMV%NFLSA)
 IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',0,ZHOOK_HANDLE)
 ! -------------------------------------------------------------------
 
@@ -327,4 +328,5 @@ ENDDO
 ! -------------------------------------------------------------------
 ! -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPUTQYSAD

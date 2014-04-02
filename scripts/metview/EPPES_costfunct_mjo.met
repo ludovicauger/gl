@@ -1,0 +1,307 @@
+# Compute Cost function for EPPES using MJO EOF norms and projections
+
+# Usage: metview -b EPPES_costfunct_mjo $EXP $CLASS $DATABASE $DATEF $STEPSL $ENSNL $outfile1 $outfile2
+#    e.g metview -b EPPES_costfunct_mjo fkrn  RD  "c1b fdb" 2011060100  "120/240" 0  costf.dat  costfs.dat
+#
+# Output will be 2 costfunction files, 1 with values for all levels, steps and different scalings, and
+#                                      1 with Sum, i.e. one value for each Member using predifined scaling
+#
+# P. Bechtold 10 December 2011
+
+
+args = arguments()
+EXP    = args[1]   # Exp identifier
+CLASS  = args[2]   # Class
+DATABASE=args[3]   # Database, either mars  or "c1a fdb" or "c1b fdb"
+DATEF  = args[4]   # Date YYYYMMDDHH
+STEPSL = args[5]   # Fc steps
+ENSNL  = args[6]   # Ensemble number of Member (s): 0 is control
+outputf1= args[7]  # outputfile with all Elements of Cost function (levels, params,steps)
+outputf2= args[8]  # Final Costfunction (5 proposed, last colum suggested) as Sums of above for each Member
+
+
+TYPANA='OPER' # use OPER or EI  for operational or ERA-Interim analysis as reference
+
+DATED=substring(""&DATEF,1,8)
+TIMEF=substring(""&DATEF,9,10)
+listIn=parse(DATEF)
+intIn =listIn[1]
+TIMEF=mod(intIn,100) 
+DATEF=DATED
+
+if DATABASE="mars" then
+  DATABASE=""
+end if
+
+# for test only
+ltest='F'
+if ltest='T' then
+ EXP='fkrn'
+ CLASS='RD'
+ DATEF=20110601
+ TIMEF= 00 
+ STEPSL="120/240"
+ ENSNL="0/1/2/3"
+ DATABASE=""
+#ENSNL="0"
+ outputf1='/scratch/rd/pae/costfmjo.dat'
+ outputf2='/scratch/rd/pae/costfsmjo.dat'
+end if
+
+#Settings:
+
+#Compute correlations (not completely ceratin about wind vector correlations)
+# Wind correlations not averaged for 00 and 12 UTC just 
+LCORUV='T' # T or F
+
+PARAMS=[131,131,'TTR']
+STD   =[4.809781,1.813553,15.11623*0.5]
+NORMS =[55.43719,52.64146] # EOF1,2
+LEVELS=[200,     850,     ''  ]
+LEVT  =['pl',    'pl',   'sfc']
+ACCUM =[  0 ,      0 ,      1 ]
+SCAL  =[  1 ,      1 ,     -1 ]
+
+GRID=[2.5,2.5]
+RES=120
+TACCUM=24 # accumulation time=1 day
+SCALCOST=20 # scaling of cost function
+
+
+NORMS=[55.43719,52.64146]
+nlon=144 # EOF data every 2.5deg lon
+
+COSTFS=nil
+#---------------------------------------------------------------------------------------
+# create ensemble list
+PFL   =(parse(string(ENSNL),"/"))
+STEPS =(parse(string(STEPSL),"/"))
+
+# some loop dimensions
+
+ns=count(STEPS)
+nl=count(LEVELS)
+np=count(PARAMS)
+npfl=count(PFL)
+
+#read EOFS
+DATADIR='/home/rd/pae/EOF/'
+EOFU2=read(DATADIR&'CEOF.u200') 
+EOFU8=read(DATADIR&'CEOF.u850') 
+EOFOL=read(DATADIR&'CEOF.olr') 
+
+
+precision(7)   
+
+eraex='0001'
+norms=1
+Cost=vector(npfl) 
+write(outputf1,'#Member    Parameter    Step    [(FC-AN)/STDxEOF]^2 ',newline)
+
+for nvar=1 to count(PARAMS) do 
+
+
+  for s=1 to ns do  
+
+    scale=max(1,6*(max(0,360-STEPS[s])/360)**2)  # scale error as function of time step
+
+    Andat=date(DATEF)+hour(STEPS[s])+hour(TIMEF)
+    DATEA=number(Andat,'yyyymmdd')
+    timea=number(Andat,'HH')
+    if ACCUM[nvar]=1 then #Fc fields from short fc
+      antyp='FC'
+      ansteps=[24]
+      fcsteps=[STEPS[s]]&[STEPS[s]+24]
+    else             # analysed fields
+      antyp='AN'
+      ansteps=0
+      Andat2=Andat+hour(12)
+      DATEA2=number(Andat2,'yyyymmdd')
+      timea2=number(Andat2,'HH')
+      if DATEA2>DATEA then
+        DATEA=[DATEA]&[DATEA2]
+      end if
+      if timea2<>timea then
+        timea=[timea]&[timea2]
+        fcsteps=[STEPS[s]]&[STEPS[s]+12]
+      end if
+     end if
+
+    if TYPANA='EI' then
+
+      ANA=retranfc(eraex,antyp,'OPER','EI',LEVT[nvar], LEVELS[nvar],PARAMS[nvar],DATEA,timea,ansteps,RES,GRID,'')
+      nean=count(ANA)
+
+      if nean<count(DATEA)*count(timea)*count(ansteps)  then
+# Use ERA Experiment 1473 for quasi real time
+        eraex=1473
+        ANA=retranfc(eraex,antyp,'OPER','EI',LEVT[nvar], LEVELS[nvar],PARAMS[nvar], DATEA,timea,ansteps,RES,GRID,'')
+      end if
+
+    else
+      ANA=retranfc('0001',antyp,'OPER','OD',LEVT[nvar], LEVELS[nvar],PARAMS[nvar], DATEA,timea,ansteps,RES,GRID,'')
+    end if
+    ANA=ANA*SCAL[nvar]
+
+   npfstart=1
+   npflp=npfl
+
+   if PFL[1]=0 then
+     CF =retranfc(EXP,'CF','ENFO',CLASS,LEVT[nvar],LEVELS[nvar], PARAMS[nvar],DATEF,TIMEF,fcsteps,RES,GRID,DATABASE) 
+     CF=CF*SCAL[nvar]
+     npfstart=2
+     npflp=npflp-1
+   end if
+   if PFL[npfl]>0 then
+     PF=retrpfc(EXP,'PF','ENFO',CLASS,LEVT[nvar],LEVELS[nvar], PARAMS[nvar],DATEF,TIMEF,fcsteps,RES,GRID,DATABASE,PFL[npfstart,npfl]) 
+     PF=PF*SCAL[nvar]
+   end if
+
+   if nvar=1 then
+     EOF=EOFU2
+   else if nvar=2 then
+     EOF=EOFU8
+   else if nvar=3 then
+     EOF=EOFOL
+   end if    
+
+# Compute cost function for different steps with 2 EOFs
+
+      #Ana for verif
+        if ACCUM[nvar]=1 then
+          an2=ANA[1]
+          an=an2*0
+        else
+          an =read(data:ANA,date:Andat,time:timea[1])
+          an2=read(data:ANA,date:Andat2,time:timea2)
+        end if
+        dst=TACCUM*3600
+
+        if PFL[1]=0 then
+       #CF
+
+        #errors
+          if ACCUM[nvar]=0 then
+            diff=0.5*(CF[2]+CF[1]-(an+an2))
+          else
+            diff=(CF[2]-CF[1]-(an2-an))/dst
+          end if
+          diff=diff/STD[nvar] # normalisation
+          if nvar=1 and s=1 then
+             dummy=diff
+          end if
+
+          if LEVT[nvar]='sfc' then
+             diff=dummy*0+diff # use dummy as average only implemented for ml/pl
+          end if
+          avdif=xs_average(data:diff,interpolate_values:'no') # average over tropical band
+          diff=values(avdif)
+
+        #Projection on EOF1,2   
+          cost=eofsum(EOF,diff,nlon)*scale
+          Cost[1]=Cost[1]+cost
+          n=0
+          append(outputf1,tab,n,tab,PARAMS[nvar],LEVELS[nvar],tab,STEPS[s],tab,cost,newline)   
+      
+      end if
+  
+      # repeat for PF
+      if PFL[npfl]>0 then
+          fc=read(data:PF,step:fcsteps[1])
+          fc2=read(data:PF,step:fcsteps[2])
+          for n=1 to npflp do
+       #errors
+            if ACCUM[nvar]=0 then
+              diff=0.5*(fc[n]+fc2[n]-(an+an2))
+            else
+              diff=(fc2[n]-fc[n]-(an2-an))/dst
+            end if
+            diff=diff/STD[nvar] # normalisation
+            if nvar=1 and s=1 then
+               dummy=diff
+            end if
+
+            if LEVT[nvar]='sfc' then
+              diff=dummy*0+diff # use dummy as average only implemented for ml/pl
+            end if
+            avdif=xs_average(data:diff,interpolate_values:'no') # average over tropical band
+            diff=values(avdif)
+
+       #Projection on EOF1,2              
+            cost=eofsum(EOF,diff,nlon)*scale
+
+            nn=npfstart+n-1           
+            Cost[nn]=Cost[nn]+cost
+            append(outputf1,tab,n,tab,PARAMS[nvar],LEVELS[nvar],tab,STEPS[s],tab,cost,newline)
+         end for
+      end if
+
+  end for #Steps
+
+end for #Parameters
+
+# write final Cost function
+
+write(outputf2,"#EnsMember   [(FC-AN)/STDxEOF]^2  ",newline) 
+for i=1 to npfl do
+      append(outputf2,PFL[i],tab,Cost[i]*SCALCOST,newline)
+end for
+print('finish EPPES_costfunct')
+
+function retranfc(exper,typ,stream,class,levt,levels,params,date,time,step,res,grid,database)
+  anfc=retrieve(
+     CLASS      : class,
+     TYPE       : typ,
+     STREAM     : stream,
+     EXPVER     : exper,
+#     REPRES     : 'SH',
+     LEVTYPE    : levt,
+     LEVELIST   : levels,
+     PARAM      : params,
+     DATE       : date,
+     TIME       : time,
+     STEP       : step,
+     AREA       : [-15,0,15,360],
+     RESOL      : res,
+     GRID       : grid,
+     DATABASE   : database
+  )
+ return anfc
+end retranfc
+
+function retrpfc(exper,typ,stream,class,levt,levels,params,date,time,step,res,grid,database,number)
+  anfc=retrieve(
+     CLASS      : class,
+     TYPE       : typ,
+     STREAM     : stream,
+     EXPVER     : exper,
+#     REPRES     : 'SH',
+     LEVTYPE    : levt,
+     LEVELIST   : levels,
+     PARAM      : params,
+     DATE       : date,
+     TIME       : time,
+     STEP       : step,
+     AREA       : [-15,0,15,360],
+     RESOL      : res,
+     GRID       : grid,
+     NUMBER     : number,
+     DATABASE   : database
+  )
+ return anfc
+end retrpfc
+
+function eofsum(EOF,avdif,nlon)
+  #Projection on EOF1,2    
+    sum1=0
+    sum2=0    
+    for l=1 to nlon do
+       eof=parse(EOF[l]," ")
+       sum1=sum1+(avdif[l]*eof[2])**2  
+       sum2=sum2+(avdif[l]*eof[3])**2          
+    end for 
+    cost=sum1+sum2
+ #  cost=sum1/NORM[1]+sum2/NORM[2] 
+    return cost
+end eofsum
+

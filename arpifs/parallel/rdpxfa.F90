@@ -57,13 +57,14 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !      Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !      R. El Khatib : 23-04-2010 use disgrid_mod
 !      P. Marguinaud: 18-06-2012 use facile_compact & faget_compact
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
-USE YOMMP0   , ONLY : MYPROC, NSTRIN
-USE YOMCT0   , ONLY : NPROC, NFPOS
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : NPROC, MYPROC, NSTRIN
+USE YOMCT0   , ONLY : NFPOS
 USE YOMCT1   , ONLY : LRFILAF
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE YOMFPIOS , ONLY : NFPXFLD
@@ -73,7 +74,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDS(NGPTOT,KFIELDS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDS(YRGEM%NGPTOT,KFIELDS) 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KFIELDS) 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFIELDS) 
@@ -99,6 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openfa.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -191,4 +193,5 @@ ENDIF ! KFIELDS > 0
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RDPXFA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RDPXFA

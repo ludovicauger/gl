@@ -1,0 +1,186 @@
+:
+#postenkf1              version:  20091123
+set  -euxv
+
+#=======================================================================
+#
+#     Script postenkf1
+#     --------------
+#
+#     Purpose     : Fetch data foxr enkf analysis
+#     -------
+#
+#     Usage       : postenkf1
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+%include <enkf_ctl.h>
+
+#=======================================================================
+#   Prepare the high resolution input fields. Define the date, hour, 
+#   step and type of the input data.
+#=======================================================================
+
+npes=${NPES:-1}
+type=fc
+hinc=$PERIOD
+step=$PERIOD
+
+if [[ $LOZONE = true ]] ; then
+  o3sfc="206,"
+  o3type="grid"
+  o3ml="/o3"
+else
+  o3sfc=""
+  o3type="none"
+  o3ml=""
+fi
+
+qtype=grid
+enkfdir=$WDIR
+
+if [[ $LECURR = true ]] ; then
+  ocurr="151131/151132/"
+else
+  ocurr=""
+fi
+if [[ $LSEKF = true ]] ; then
+  iswvl4=""
+else
+  iswvl4="42/"
+fi
+ssalist="31/33/34/39/40/41/${iswvl4}${ocurr}139/141/167/168/170/183/238"
+
+startdate=$( newdate  $BASETIME  -$hinc )
+
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
+savdir=$WDIR
+typeset -Z2 jb
+member=$GRPSTRT
+while [[ $member -le $GRPEND ]] ; do
+
+  if [[ $member -eq 0 ]] ; then
+    SUBFSFAMILY='/control'
+  else
+    if [[ $member -lt 10 ]] ; then
+      SUBFSFAMILY='/enda0'$member
+    else
+      SUBFSFAMILY='/enda'$member
+    fi
+  fi
+  WDIR=$savdir$SUBFSFAMILY
+  CHECK_DIR $WDIR
+  cd $WDIR
+
+  mem3d=$( printf %%3.3i $member )
+  if [[ $member = 0 ]] ; then
+    if [[ $lwavesplit = true ]] ; then
+      jb=00
+      while [[ $jb -le $nwavebands ]] ; do
+        cp $enkfdir/analysis_S${jb}.mean $enkfdir/analysis_S${jb}.$mem3d
+        jb=$(( jb+1 ))
+      done
+    else
+      cp $enkfdir/analysis.mean $enkfdir/analysis.$mem3d
+    fi
+    cp $enkfdir/xbshml.000 $enkfdir/XB.000
+  fi
+
+# Analysed by enkf
+  if [[  $lwavesplit = true ]] ; then
+#     gopt="-l"
+#!     for jb in 01 02 03 04 ; do
+#!       gptosp -g $enkfdir/analysis_S${jb}.$mem3d -S sp_analysis.$mem3d.0${jb} $gopt
+#     done
+#     sp_merge -i sp_analysis.$mem3d -o spmerge.$mem3d -r $RESOL -n 3
+     
+#     gtype='-t r'
+#     sptogp -s spmerge.$mem3d -G $enkfdir/analysis.$mem3d $gtype \
+#      -p $XDATA/ifs -l 
+
+##     for jb in 01 02 03 04 ; do
+#       gptosp -g $enkfdir/XB_S${jb}.$mem3d -S sp_XB.$mem3d.0${jb} $gopt
+#     done
+#     sp_merge -i sp_XB.$mem3d -o spmerge.$mem3d -r $RESOL -n 3
+     
+#     gtype='-t r'
+#     sptogp -s spmerge.$mem3d -G $enkfdir/XB.$mem3d $gtype \
+#      -p $XDATA/ifs -l 
+      jb=00
+      while [[ $jb -le $nwavebands ]] ; do
+        cp $enkfdir/analysis_S${jb}.$mem3d ANAL${jb}
+        jb=$(( jb+1 ))
+      done                               
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%ctask='merge_members_wv',
+   ycontrol%%member=$member,
+   ycontrol%%nwavebands=$nwavebands,
+   ycontrol%%cxafname='ANAL',
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+/
+EOF
+    \rm  -f fort.4 || true
+    ln -s namlistenkf fort.4
+    abort=no
+    ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+    cat  OUT.001
+    cat  stdo.lst
+    cat  stderr.lst
+    ls -l
+    if [[ $abort = yes ]] ; then
+      exit 1
+    fi
+    cp ANAL $enkfdir/analysis.$mem3d
+
+    ls -l
+    jb=00
+    while [[ $jb -le $nwavebands ]] ; do
+      cp $enkfdir/XB_S${jb}.$mem3d XB${jb}
+      jb=$(( jb+1 ))
+    done                               
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%ctask='merge_members_wv',
+   ycontrol%%member=$member,
+   ycontrol%%nwavebands=$nwavebands,
+   ycontrol%%cxafname='XB',
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+/
+EOF
+    \rm  -f fort.4 || true
+    ln -s namlistenkf fort.4
+    abort=no
+    ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+    cat  OUT.001
+    cat  stdo.lst
+    cat  stderr.lst
+    ls -l
+    if [[ $abort = yes ]] ; then
+      exit 1
+    fi
+  fi
+  cp XB $enkfdir/XB.$mem3d
+  ls -l
+  member=$(( member + 1 ))
+done
+
+exit

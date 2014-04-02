@@ -1,0 +1,284 @@
+:
+#omlini        version:  20120305
+set -euxv
+
+#=======================================================================
+#
+#    Script omlini
+#    -------------
+#
+#    To prepare an initial condition for an ocean mixed layer model 
+#
+#    Usage  :   omlini
+#    -----           
+#
+#    Parameters: 
+#    ----------  
+
+#     Externals:  mars
+#     ---------
+#
+#     Author: Yuhei Takaya
+#             2008-04-01 Y. Takaya
+#                           Original
+#
+#             Frederic Vitart 
+#             2010-07-17 Modofications
+#=======================================================================
+
+set +v
+echo "started $0"
+
+EPSFCGTYPE=%EPSFCGTYPE:$GTYPE%
+
+BASETIMEM1=$(newdate $BASETIME -24 )
+
+inidate=`echo $BASETIMEM1 | cut -c 1-8`
+inihour=`echo $BASETIMEM1 | cut -c 9-10`
+
+YYYY=`echo $inidate | cut -c 1-4`
+YYYY0=`echo $BASETIME | cut -c 1-4`
+MM=`echo $inidate | cut -c 5-6`
+MM0=`echo $BASETIME | cut -c 5-6`
+DD=`echo $inidate | cut -c 7-8`
+HH=`echo $inidate | cut -c 9-10`
+INITIAL_DATE=${YYYY}-${MM}-${DD}
+TIME=00:00:00
+DD0=`echo $BASETIME | cut -c 7-8`
+
+
+LSMASK_FILE="${XDATA}/${IFS_CYCLE}/$CLIMVERSION/${RESOL}${EPSFCGTYPE}/lsmoro"
+
+echo "INITIAL_DATE: ${INITIAL_DATE}"
+echo "XDATA: ${XDATA}"
+echo "IFS_CYCLE: ${IFS_CYCLE}"
+echo "RESOL: ${RESOL}"
+echo "EPSFCGTYPE: ${EPSFCGTYPE}"
+
+#   2. get restart file
+#      ----------------
+
+RESTART_FILE=${OCINI_EXPVER}_${YYYY}${MM}${DD}
+
+#FSRES0=${FSRES}/${YYYY}
+ecp -o ${FSRES0}/${YYYY}/${RESTART_FILE}*.tar.gz .
+gzip -df ${RESTART_FILE}*.tar.gz
+tar xvf ${RESTART_FILE}*.tar
+ln -s ${RESTART_FILE}*_restart.nc ${RESTART_FILE}
+
+ecp -o ec:/ocx/NEMO/FORCING/V2/ORCA1_Z42_v2/ei/orca1_utau_y${YYYY}m${MM}.nc .
+ecp -o ec:/ocx/NEMO/FORCING/V2/ORCA1_Z42_v2/ei/orca1_vtau_y${YYYY}m${MM}.nc .
+
+#-- Input
+# mesh_mask.nc
+# restart file
+
+ln -s $XDATA/oml//mesh_mask.nc .
+
+#-- Output
+ln -s NEMO.d.dat  ft.10
+ln -s NEMO.t.dat  ft.40
+ln -s NEMO.s.dat  ft.50
+ln -s NEMO.u.dat  ft.60
+ln -s NEMO.v.dat  ft.70
+ln -s NEMO.taux.dat ft.91
+ln -s NEMO.tauy.dat ft.92
+
+cat > cdfres.nml<<EOF
+ &namctl
+ ktime0=${DD}
+ /
+EOF
+
+cdfrestart ${RESTART_FILE} orca1_utau_y${YYYY}m${MM}.nc orca1_vtau_y${YYYY}m${MM}.nc < cdfres.nml
+
+rm ft.10 ft.40 ft.50 ft.60 ft.70 ft.91 ft.92 cdfres.nml
+
+
+# 3. Geostrophic flow (10-day average fields)
+#    ----------------------------------------
+
+# 3.1 get restart file
+#     ----------------
+
+for DAY in 1 2 3 4 5 6 7 8 9 10
+do
+
+  DATEG=`newdate -D ${YYYY}${MM}${DD} -${DAY}`
+  YYYYG=`echo $DATEG | cut -c1-4`
+  MMG=`echo $DATEG | cut -c5-6`
+  DDG=`echo $DATEG | cut -c7-8`
+
+  RESTART_FILE=${OCINI_EXPVER}_${YYYYG}${MMG}${DDG}
+
+  ecp -o ${FSRES0}/${YYYYG}/${RESTART_FILE}*.tar.gz .
+  gzip -df ${RESTART_FILE}*.tar.gz
+  tar xvf ${RESTART_FILE}*.tar
+  ln -s ${RESTART_FILE}*_restart.nc ${RESTART_FILE}
+
+  #-- Input
+  # mesh_mask.nc
+  # restart file
+
+  #-- Output
+  ln -s NEMO.d.1.dat  ft.10
+  ln -s NEMO.t.1.dat  ft.40
+  ln -s NEMO.s.1.dat  ft.50
+  ln -s NEMO.u.${DAY}.dat    ft.60
+  ln -s NEMO.v.${DAY}.dat    ft.70
+  ln -s NEMO.taux.${DAY}.dat ft.91
+  ln -s NEMO.tauy.${DAY}.dat ft.92
+
+cat > cdfres.nml<<EOF
+ &namctl
+ ktime0=${DDG}
+ /
+EOF
+
+cdfrestart ${RESTART_FILE} orca1_utau_y${YYYY}m${MM}.nc orca1_vtau_y${YYYY}m${MM}.nc < cdfres.nml
+
+rm ft.10 ft.40 ft.50 ft.60 ft.70 ft.91 ft.92 cdfres.nml
+
+done
+
+
+# 3.2 average
+#     -------
+
+for FLD in u v 
+do 
+
+for DAY in 1 2 3 4 5 6 7 8 9 10
+do
+  IFL=`expr 10 + ${DAY}`
+  ln -s NEMO.${FLD}.${DAY}.dat  ft.${IFL}
+done
+
+ln -s NEMO.${FLD}c.dat ft.50
+
+cat > ave.nml<<EOF
+ &namctl
+  imx=105704,
+  nfl=10,
+  kmx=24
+ /
+EOF
+
+average_fields < ave.nml > log.ave.${FLD}
+
+rm ft.*
+
+done
+
+
+#--
+
+for FLD in taux tauy 
+do 
+
+for DAY in 1 2 3 4 5 6 7 8 9 10
+do
+  IFL=`expr 10 + ${DAY}`
+  ln -s NEMO.${FLD}.${DAY}.dat  ft.${IFL}
+done
+
+ln -s NEMO.${FLD}c.dat ft.50
+
+cat > ave.nml<<EOF
+ &namctl
+  imx=105704,
+  nfl=10,
+  kmx=3
+ /
+EOF
+
+average_fields < ave.nml > log.ave.${FLD}
+
+rm ft.*
+
+done
+
+
+# 4. SST
+#    ---
+
+if [[ $INIENDA = true ]] ; then
+  if [[ $RECENTRE = false ]] ; then
+    ICSUBDIR_CENTREAN=an_mean
+  else
+    ICSUBDIR_CENTREAN=an_centre
+  fi
+else
+  ICSUBDIR_CENTREAN=an_centre
+fi
+
+
+
+grib_copy -w paramId=34,dataDate=${YYYY0}${MM0}${DD0} \
+ $WDIR/${ICSUBDIR_CENTREAN}/ICMGG${EXPVER}INIT sst_an.grb
+
+ln -s sst_an.grb     INPUT
+ln -s sst_an.dat     ft.10
+
+read_grb
+
+rm -f INPUT ft.10
+
+
+# 5. I.C. interpolation
+#    ------------------
+
+#--- land sea mask (atmosphere) ---
+ln -s ${LSMASK_FILE} INPUT
+ln -s lsmask.dat     ft.10
+read_grb > log.read_grb
+rm -f INPUT ft.10
+
+
+ln -s lsmask.dat  ft.30
+ln -s NEMO.d.dat  ft.10
+ln -s NEMO.t.dat  ft.40
+ln -s NEMO.s.dat  ft.50
+ln -s NEMO.u.dat  ft.60
+ln -s NEMO.uc.dat ft.65
+ln -s NEMO.v.dat  ft.70
+ln -s NEMO.vc.dat ft.75
+cp ${XDATA}/oml/weight_nemo_${RESOL}${EPSFCGTYPE}.dat fort.80
+ln -s sst_an.dat     ft.90
+ln -s NEMO.tauxc.dat ft.91
+ln -s NEMO.tauyc.dat ft.92
+ln -s oc_init.dat ft.20
+
+cat > nearneighbor.nml <<EOF
+ &namctl
+ lweight=.false.,
+ lsst=.true.
+ /
+EOF
+
+nearneighbor_${RESOL}l_2 < nearneighbor.nml
+
+rm -f ft.10 ft.20 ft.30 ft.40 ft.50 ft.60 ft.65 \
+      ft.70 ft.75 fort.80 ft.90 ft.91 ft.92
+
+
+# 6. Convert to IFS initial condition file
+#    -------------------------------------
+
+ln -s oc_init.dat   ft.10
+ln -s $LSMASK_FILE   in.grib1
+#ln -s out.grib      out.grib
+
+cat > conv2grib.nml <<EOF
+ &namctl
+ dataDate=${YYYY}${MM}${DD}
+ /
+EOF
+
+conv2grib_geo_nemo < conv2grib.nml
+
+cp -f out.grib ICMGG${EXPVER}INIOC
+# please link ICMGG${EXPVER}INIOC in model or modeleps scripts 
+
+echo "finished $0"
+

@@ -1,0 +1,192 @@
+:
+#add_nrt_fire_chem               version:  20120330
+set -euxv
+
+#=========================================================================
+#
+# Add NRT biomass-burning emissions for a given species to the existing
+# anthropogenic emissions in the supplied filename. If the species does not
+# have an emissions contribution from biomass burning (under the given chemical
+# scheme) then this script does nothing.
+#
+#=========================================================================
+
+# Inputs
+species=$1                   # Species name, e.g C2H4
+paramId=$2                   # Species parameter ID
+chem_scheme=$3               # Chemical scheme, e.g. tm5
+yyyymmddHH=$4                # Date/time for which emissions required
+bburn_input_dir=$5           # Directory holding bio-burning emission data
+existing_emissions_grib=$6   # Input/output file holding anthropogenic 
+                             # emissions. Biomass-burning emissions will be 
+                             # added.
+if (( $# != 6 )) ; then
+  echo ERROR: need precisely 6 inputs
+  exit 1
+fi
+
+yyyymmdd=$(substring $yyyymmddHH 1 8)
+
+# Determine the mapping between the CTM species and the biomass-burning
+# species. This depends on the chemistry scheme.
+equation=""
+if [[ $chem_scheme = 'tm5' ]] ; then
+
+  # Some molar masses
+  xmpar=12.
+  xmole=24.
+  xmald2=24.
+
+  # Possible mappings
+  case $species in
+    CO)    equation="CO";;
+    NO)    equation="NO";;
+    SO2)   equation="SO2";;
+    CH3OH) equation="CH3OH";;
+    C2H5OH) equation="C2H5OH";;
+    C3H8)  equation="C3H8";;
+    C3H6)  equation="C3H6";;
+    C5H8)  equation="C5H8";;
+    TERP)  equation="TERP";;
+    CH2O)  equation="CH2O";;
+    NH3)   equation="NH3";;
+    DMS)   equation="DMS";;
+    C2H6)  equation="C2H6";;
+    PAR)   equation="4.\*$xmpar/58. \* BIGALK + $xmpar/92. \* TOLUENE + \
+                     3.\*$xmpar/58. \* CH3COCH3";;
+    C2H4)   equation="C2H4";;
+    OLE)   equation="$xmole/56 \* BIGENE";;
+    ALD2)  equation="$xmald2/44 \* CH3CHO";;
+  esac
+
+elif [[ $chem_scheme = 'mocage' ]] ; then
+   
+   case $species in
+    CO)     equation="CO ";;
+    CH4)    equation="CH4";;
+    SO2)    equation="SO2";;
+    NO)     equation="NO";;
+    NOx)    equation="NO";;
+    N2O)    equation="N2O";;
+    C2H4)   equation="C2H4";;
+    ALD)    equation="C2H4O";;
+    C2H6)   equation="C2H6";;
+    DMS)    equation="DMS";;
+    KET)    equation="0.33 \* C3H6O";;
+    C5H8)   equation="C5H8";;
+    CH2O)   equation="CH2O";;
+    API)    equation="0.5 \* TERP";;
+    LIM)    equation="0.5 \* TERP";;
+    TOL)    equation="TOLLUMP + C7H8 ";;
+    XYL)    equation="C6H6 + C8H10";;
+    OLT)    equation="C4H8 + C5H10 + C6H12 + C8H16 + C3H6 + HIALKENE";;
+    HC3)    equation="0.33 \* C2H5OH + 0.57 \* C3H8 + 0.49 \* CH3OH + C4H10";;
+    HC5)    equation="0.33 \* C2H5OH + C5H12 + C6H14 + C7H16";;
+    HC8)    equation="0.33 \* C2H5OH + HIALKANE";;
+   esac
+
+else
+  echo ERROR in biomass burning emis prep: unrecognised chem_scheme: \
+       $chem_scheme
+  exit 1
+fi
+
+# If no mapping is found for the requested species then it is assumed to have
+# no biomass-burning emissions and the script exits having done nothing.
+if [[ -z $equation ]] ; then
+  echo Species $species has no biomass-burning emissions
+  exit 0
+fi
+
+# Initialise the mars request to add the existing and biomass-burning
+# emissions.
+marsreq=$TMPDIR/marsreq_bburn_$$$RANDOM
+cat >| $marsreq << EOF
+  read,
+    fieldset=existing_emissions,
+    source="$existing_emissions_grib"
+EOF
+
+# Loop over the species used in the equation.
+eq=$equation
+input_bburn_gribfiles=""
+safety_counter=0
+while (( 1 )) ; do
+  safety_counter=$((safety_counter+1))
+  if (( $safety_counter > 100 )) ; then
+    echo ERROR in parsing equation for biomass burning emissions
+    exit 1
+  fi
+
+  # Remove everything from the beginning of the equation to the first species
+  # name. If we didn't manage to parse a species name then exit the loop.
+  eq2=`echo "$eq" | perl -pe 's{^.*?([A-Z].*)}{\1}'`
+  if [[ "${eq2#[A-Z]}" = "$eq" ]] ; then
+    break
+  fi
+
+  # Parse the species name and add it as a fieldset to the mars request.
+  bburn_species=`echo $eq2 | perl -pe 's{^.*?([A-Z][A-Z0-9]*).*}{\1}'`
+  bburn_gribfile=$bburn_input_dir/bburn_${yyyymmdd}_${bburn_species}.grib
+  cat >> $marsreq << EOF
+    read,
+      fieldset=$bburn_species,
+      source="$bburn_gribfile"
+EOF
+
+  # Build a list of all the biomass-burning input files
+  input_bburn_gribfiles="$input_bburn_gribfiles $bburn_gribfile"
+
+  # Remove the species name from the equation.
+  eq3=${eq2#$bburn_species}
+  if [[ "$eq3" = "$eq2" ]] ; then
+    echo ERROR parsing equation: "$equation"
+    exit 1
+  fi
+  eq=$eq3
+
+done
+
+# The file that will hold the summed emissions
+sumfile=$TMPDIR/bburn_tmp_$species.grib
+
+# Finalise the mars request, specifying the formula to apply to the fieldsets
+# and the file to write to.
+cat >> $marsreq << EOF
+  compute,
+    fieldset=${species}_out,
+    formula="$equation + existing_emissions"
+  write,
+    fieldset=${species}_out,
+    target="$sumfile"
+EOF
+
+# Check all input fields are on the exact same grid, because we're not sure how
+# sophisticated MARS will be in handling subtle differences in the ordering of
+# the field values - maybe it would add the wrong points.
+tmpfile=$TMPDIR/emis_grid_details.txt$$$RANDOM
+gridkeys="typeOfGrid,Nj,latitudeOfFirstGridPointInDegrees"
+gridkeys="$gridkeys,longitudeOfFirstGridPointInDegrees,iScansNegatively"
+gridkeys="$gridkeys,jScansPositively,jPointsAreConsecutive,global"
+gridkeys="$gridkeys,numberOfValues"
+for f in $existing_emissions_grib $input_bburn_gribfiles
+{
+  grib_get -p $gridkeys $f
+} >| $tmpfile
+if (( `cat $tmpfile | uniq | wc -l` != '1' )) ; then
+  echo ERROR: emission fields do not seem to be on the same grid. Cowardly \
+    refusing to add.
+  exit 1
+fi
+rm -f $tmpfile
+
+# Execute the mars request
+rm -f $sumfile
+$MARS_CMD $marsreq
+rm -f $marsreq
+
+# Ensure the parameter ID is correct and copy over the input file.
+rm -f $existing_emissions_grib
+grib_set -s indicatorOfParameter=$(substring $paramId 4 6),table2Version=$(substring $paramId 1 3) $sumfile $existing_emissions_grib
+
+rm -f $sumfile

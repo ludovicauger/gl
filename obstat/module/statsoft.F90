@@ -233,7 +233,7 @@ real                :: zgrnorth=90         ! northern edge of grid
 real                :: zgrsouth=-90        ! southern edge of grid
 real                :: zgrwest=0           ! western edge of grid
 real                :: zgreast=360         ! eastern edge of grid
-real                :: grib_missing=-99.9  ! initialisation value for statistics arrays
+real                :: grib_missing=-2147483647  ! initialisation value for statistics arrays
 
 type strucstatgrid
   real, dimension(:,:), pointer :: stat2D

@@ -62,7 +62,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY : YRGEM
 USE YOMCT0   , ONLY : NFPOS
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP ,CFPDOM  ,NFP3P    ,NFP3H    ,&
@@ -110,6 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpf.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -365,4 +366,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPF

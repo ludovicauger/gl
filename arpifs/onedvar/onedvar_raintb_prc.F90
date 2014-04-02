@@ -25,12 +25,12 @@ SUBROUTINE ONEDVAR_RAINTB_PRC(KCNTA)
 
 !     Modifications.
 !     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMRAIN_LB,ONLY : ICOPROCS, CLPROC, JPHLP
 
 IMPLICIT NONE

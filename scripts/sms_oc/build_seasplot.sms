@@ -205,11 +205,12 @@ if [ $ARCH = rs6000 ] ; then
 elif [ $ARCH = linux ] ; then
   for f in traj_atl traj_nin traj_npac traj_shem
   do
-    pgf90 "$f".f -byteswapio  -o $OUTDIR/"$f".exe
-    pgf90 /home/ma/emos/src/SEAS/mm/"$f".fr.f -byteswapio -o $OUTDIR/"$f".fr.exe
-    pgf90 /home/ma/emos/src/SEAS/mm/"$f".ukmo.f -byteswapio -o $OUTDIR/"$f".ukmo.exe
+    pgf90 "$f".F90 -byteswapio -Mbounds -fast -o $OUTDIR/"$f".exe
+#   pgf90 /home/ma/emos/src/SEAS/mm/"$f".fr.f -byteswapio -o $OUTDIR/"$f".fr.exe
+#   pgf90 /home/ma/emos/src/SEAS/mm/"$f".ukmo.f -byteswapio -o $OUTDIR/"$f".ukmo.exe
   done 
-  pgf90 storm.F -fast -o $OUTDIR/storm.exe $EMOSLIB
+  pgf90 storm.F90 -fast -o $OUTDIR/storm.exe $GRIB_API_INCLUDE $GRIB_API_LIB $EMOSLIB
+  pgf90 max.F90 -fast -o $OUTDIR/max.exe $GRIB_API_INCLUDE $GRIB_API_LIB $EMOSLIB
 else
   echo "ARCH = $ARCH not recognised"
   exit 1  

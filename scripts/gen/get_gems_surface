@@ -1,5 +1,5 @@
 :
-#get_gems_surface        version:  20100209
+#get_gems_surface        version:  20120305
 #=====================================================
 #                                                                     
 #    Script get_gems_surface                                                    
@@ -34,8 +34,10 @@ gpout=""
 
 gtype=${GTYPE}
 resol=${RESOL}
+member=0
+anoffset=-99
 
-while getopts t:d:h:p:f:g:r: option
+while getopts t:d:h:p:f:g:r:m:w: option
 do
   case $option in
     t) type=$OPTARG;;
@@ -45,17 +47,35 @@ do
     f) gpout=$OPTARG;;
     g) gtype=$OPTARG;;
     r) resol=$OPTARG;;
+    m) member=$OPTARG;;
+    w) anoffset=$OPTARG;;
    \?) errflg=1;;
   esac
 done
 
-climdir=$XDATA/$IFS_CYCLE/climate/${resol}${gtype}
+climdir=$XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${gtype}
 
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
 . gems_setup
+
+#=======================================================================
+#   In case of ensembles
+#=======================================================================
+
+ENDANENS=${ENDANENS:=0}
+LOBSTATFC=${LOBSTATFC:=false}
+NUPTRA_RANGE=${NUPTRA_RANGE:=0}
+numstr=""
+if [[ $type = @(pf|cv) || $ENDANENS -gt 0 ]] ; then
+  numstr="number=$member,"
+fi
+if [[ $LOBSTATFC = true ]] ; then
+  numstr="number=$NUPTRA_RANGE,"
+  stream=ENDA
+fi
 
 #=======================================================================
 #   In case of greenhouse gases
@@ -89,12 +109,18 @@ fi
 
 if [[ $type = 4v ]] ; then
   
+  if [[ $stream = LWDA || $stream = ELDA ]] ; then
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
+  
   $MARS_CMD  <<EOF
     retrieve,
       stream=$stream,
       class=$class,expver=$expver,date=$date,time=$hour,step=$step,
       type=4v,levtype=sfc,levelist=off,repres=gg,
-      param=${ghgsfc}${aerosfc},
+      param=${ghgsfc}${aerosfc},${numstr}$anoffsetstr
       target="_ggsfc_gems".
 EOF
 
@@ -102,54 +128,62 @@ EOF
 
 else
   
-  if [[ $lco2sfc = true ]] ; then
-    APF_date_YYYY=`newdate $BASETIME -6 | cut -c1-4`
-    if [[ $APF_date_YYYY -lt 2003 || $APF_date_YYYY -gt 2005 ]] ; then
-      APF_date_YYYY=2003
-    fi
-    if [ ! -f $DATA/an/${APF_date_YYYY}_CO2APF_$resol$gtype ] ; then
-      ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/V40_CO2_anthr_all_${APF_date_YYYY}_.0.1x0.1_grib_t$resol     $DATA/an/${APF_date_YYYY}_CO2APF_$resol$gtype 
-    fi
-    if [ ! -f $DATA/an/CO2OF_$resol$gtype ] ; then
-      ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/new_takahashi_all_grib_t$resol     $DATA/an/CO2OF_$resol$gtype 
+  if [[ $LGHG = true ]] ; then
+  
+    CUR_date_YYYY=`newdate $BASETIME +0 | cut -c1-4`
+
+    if [[ $lco2sfc = true ]] ; then
+      if [ ! -f $DATA/${CUR_date_YYYY}_CO2APF_$resol$gtype ] ; then
+        ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/v42_CO2_${CUR_date_YYYY}_0.1x0.1_globe_grib_t$resol  $DATA/${CUR_date_YYYY}_CO2APF_$resol$gtype 
+      fi
+      if [ ! -f $DATA/CO2OF_$resol$gtype ] ; then
+        ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/new_takahashi_all_grib_t$resol     $DATA/CO2OF_$resol$gtype 
+      fi
+
+      timeint  -d $BASETIME  -c 210067 -o CO2OF_int -i $DATA/CO2OF_$resol$gtype
+      cp -f $DATA/${CUR_date_YYYY}_CO2APF_$resol$gtype CO2APF_int
+      cp -f $DATA/${CUR_date_YYYY}_CO2APF_$resol$gtype CO2NBF_temp
+      grib_set  -s shortName=co2nbf  CO2NBF_temp CO2NBF_int
+
+      cat  CO2OF_int CO2NBF_int CO2APF_int >>  $gpout
+      rm -f CO2OF_int CO2NBF_int CO2APF_int
     fi
 
-    timeint  -d $BASETIME  -c 67 -o CO2OF_int -i $DATA/an/CO2OF_$resol$gtype
-    cp $DATA/an/${APF_date_YYYY}_CO2APF_$resol$gtype CO2APF_int
-    cp $DATA/an/${APF_date_YYYY}_CO2APF_$resol$gtype CO2NBF_temp
-    grib_set  -s short_name=co2nbf  CO2NBF_temp CO2NBF_int
+    if [[ $lch4sfc = true ]] ; then
+      CH4AG_date_YYYY=$CUR_date_YYYY
+      if [[ $CUR_date_YYYY -lt $NAPFCLIMYY1 ]] ; then
+        CH4AG_date_YYYY=$NAPFCLIMYY1
+      fi
+      if [[ $CUR_date_YYYY -gt $NAPFCLIMYY2 ]] ; then
+        CH4AG_date_YYYY=$NAPFCLIMYY2
+      fi
+      if [ ! -f $DATA/${CUR_date_YYYY}_CH4AG_$resol$gtype ] ; then
+        ln -s /home/rd/ecgems/data/$IFS_CYCLE/climate/${resol}${gtype}/v42_CH4_all_year_${CH4AG_date_YYYY}_grib_t$resol     $DATA/${CUR_date_YYYY}_CH4AG_$resol$gtype 
+      fi
+      timeint  -d $BASETIME  -c 210070  -o CH4_emiss_int  -i $DATA/${CUR_date_YYYY}_CH4AG_$resol$gtype
 
-    cat  CO2OF_int CO2NBF_int CO2APF_int >>  $gpout
-    rm -f CO2OF_int CO2NBF_int CO2APF_int
-  fi
-
-  if [[ $lch4sfc = true ]] ; then
-    CH4AG_date_YYYY=`newdate $BASETIME -6 | cut -c1-4`
-    if [ ! -f $DATA/an/${CH4AG_date_YYYY}_CH4AG_$resol$gtype ] ; then
-      ecp ec:/paf/MACC/IFS_FF/${resol}${gtype}/V40_CH4_all_year_${APF_date_YYYY}_grib_t$resol     $DATA/an/${CH4AG_date_YYYY}_CH4AG_$resol$gtype 
+      cat CH4_emiss_int >>  $gpout
+      rm -f CH4_emiss_int
     fi
-    timeint  -d $BASETIME  -c 70  -o CH4_emiss_int  -i $DATA/an/${CH4AG_date_YYYY}_CH4AG_$resol$gtype
 
-    cat CH4_emiss_int >>  $gpout
-    rm -f CH4_emiss_int
   fi
 
   if [[ $LAERO = true ]] ; then
   
-    timeint -d $BASETIME  -c 31  -o bcbf_int  -i $climdir/paerosol/bcbf_YMN
-    timeint -d $BASETIME  -c 32  -o bcff_int  -i $climdir/paerosol/bcff_YMN
-    timeint -d $BASETIME  -c 33  -o ombf_int  -i $climdir/paerosol/ombf_YMN
-    timeint -d $BASETIME  -c 34  -o omff_int  -i $climdir/paerosol/omff_YMN
-    timeint -d $BASETIME  -c 35  -o so2l_int  -i $climdir/paerosol/so2l_YMN
-    timeint -d $BASETIME  -c 36  -o so2h_int  -i $climdir/paerosol/so2h_YMN
-    timeint -d $BASETIME  -c 37  -o volc_int  -i $climdir/paerosol/volc_YMN
-    timeint -d $BASETIME  -c 38  -o vole_int  -i $climdir/paerosol/vole_YMN
-    timeint -d $BASETIME  -c 39  -o soa_int   -i $climdir/paerosol/soa_YMN
+    timeint -d $BASETIME  -c 210031  -o bcbf_int  -i $climdir/paerosol/bcbf_YMN
+    timeint -d $BASETIME  -c 210032  -o bcff_int  -i $climdir/paerosol/bcff_YMN
+    timeint -d $BASETIME  -c 210033  -o ombf_int  -i $climdir/paerosol/ombf_YMN
+    timeint -d $BASETIME  -c 210034  -o omff_int  -i $climdir/paerosol/omff_YMN
+    timeint -d $BASETIME  -c 210035  -o so2l_int  -i $climdir/paerosol/so2l_YMN
+    timeint -d $BASETIME  -c 210036  -o so2h_int  -i $climdir/paerosol/so2h_YMN
+    timeint -d $BASETIME  -c 210037  -o volc_int  -i $climdir/paerosol/volc_YMN
+    timeint -d $BASETIME  -c 210038  -o vole_int  -i $climdir/paerosol/vole_YMN
+    timeint -d $BASETIME  -c 210039  -o soa_int   -i $climdir/paerosol/soa_YMN
      
     
-    timeint -d $BASETIME  -c 52  -o dep_int  -i $climdir/paerosol/dep_YMN
-    timeint -d $BASETIME  -c 53  -o lts_int  -i $climdir/paerosol/lts_YMN
-    timeint -d $BASETIME  -c 54  -o scc_int  -i $climdir/paerosol/scc_YMN
+    timeint -d $BASETIME  -c 210052  -o dep_int  -i $climdir/paerosol/dep_YMN
+    timeint -d $BASETIME  -c 210053  -o lts_int  -i $climdir/paerosol/lts_YMN
+    timeint -d $BASETIME  -c 210054  -o scc_int  -i $climdir/paerosol/scc_YMN
 
     cat  bcbf_int bcff_int ombf_int omff_int so2l_int so2h_int volc_int vole_int soa_int \
          dep_int lts_int scc_int \
@@ -159,15 +193,6 @@ else
            dep_int lts_int scc_int
   fi
 
-  if [[ $LSF6 = true ]] ; then
-
-    /${SCHOST}/tmp/rd/pay/timeinty  -d $BASETIME  -c 185 -o SF6_int \
-           -i $climdir/GHG/SF6_grib_1999_to_2003
-
-    cat SF6_int >> $gpout
-    rm -f SF6_int
-  fi
-  
 fi
 
 

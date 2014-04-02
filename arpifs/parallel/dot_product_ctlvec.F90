@@ -24,17 +24,18 @@ SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 !        A.Deckmyn     01-Oct-2008 LAM wavelet Jb
 !     R. El Kathib     28-Aug-2009 Optimizations of PACK_LOS_MS
 !        M.Fisher 15-Feb-2013 Introduce CVA_DATA and SCALP_STRUCT
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE YOMVAR,   ONLY : LTOVSREP, LTSCV, LREPRO4DVAR
-USE YOMCT0,   ONLY : NPRTRV, NPRTRW, LELAM, NPROC
-USE YOMMP0,   ONLY : MYSETV, MYPROC
+USE YOMCT0,   ONLY : LELAM
+USE YOMMP0,   ONLY : MYSETV, MYPROC, NPRTRV, NPRTRW, NPROC
 USE YOMLAP,   ONLY : YRLAP
 USE YOMCVA,   ONLY : CVA_DATA, SCALP_STRUCT
-USE YOMDIM,   ONLY : NPROMA
-USE YOMDIMV,  ONLY : NFLEVL, NFLEVG
+USE YOMDIM,   ONLY : YRDIM
+USE YOMDIMV,  ONLY : YRDIMV
 USE YOMSATS , ONLY : NVATOVOFF, NVATOVINDX, NVATOVLEN, NVATOVLENP, NVATOVLENG
 USE YOMDIMO,  ONLY : NOBNTV
 USE YOMJG,    ONLY : JB_STRUCT
@@ -64,7 +65,7 @@ INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
 INTEGER(KIND=JPIM) :: IOFFGPX(JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1)
 REAL(KIND=JPRB), ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), &
                               & zalllevs(:),zlocgp(:),zglobgp(:,:),zprodarr(:)
-REAL(KIND=JPRB) :: ZZLOCGPX(16,NFLEVG*ydcv1%NS3D+ydcv1%NS2D)
+REAL(KIND=JPRB) :: ZZLOCGPX(16,YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)
 REAL(KIND=JPRB) :: ZZLOCGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -277,23 +278,23 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
     DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,IBL,JFLD,JPT,IGP,IPT,IPT2)
-      DO JKGLO=1,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
-        ICEND=MIN(NPROMA,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
-        IBL=(JKGLO-1)/NPROMA+1
+      DO JKGLO=1,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT,YRDIM%NPROMA
+        ICEND=MIN(YRDIM%NPROMA,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/YRDIM%NPROMA+1
 
         DO JPT=1,ICEND
-          IGP = JPT+NPROMA*(IBL-1)+IOFFGP
+          IGP = JPT+YRDIM%NPROMA*(IBL-1)+IOFFGP
           ZLOCGP(IGP) = 0.0_JPRB
         ENDDO
 
 !--- This loop over fields is unrolled to improve memory access on IBM.
-        DO JFLD=1,(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2
+        DO JFLD=1,(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2
           DO JPT=1,ICEND
-            IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-            IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+            IGP = JPT+YRDIM%NPROMA*(IBL-1)+IOFFGP
+            IPT = JPT+YRDIM%NPROMA*(JFLD-1+(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
                & +ydcv1%initcv%ibgn_scale(JSCALE)-1
-            IPT2= JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
-               &                    +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
+            IPT2= JPT+YRDIM%NPROMA*(JFLD-1+(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
+               &                    +(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
                & +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
               ZLOCGP(IGP) = ZLOCGP(IGP)  &
@@ -306,11 +307,11 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
           ENDDO
         ENDDO
 
-        IF (MOD(NFLEVG*ydcv1%NS3D+ydcv1%NS2D,2)/=0) THEN
+        IF (MOD(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D,2)/=0) THEN
           DO JPT=1,ICEND
-            IGP = JPT+NPROMA*(IBL-1)+IOFFGP
-            IPT = JPT+NPROMA*(NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
-              &  +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+            IGP = JPT+YRDIM%NPROMA*(IBL-1)+IOFFGP
+            IPT = JPT+YRDIM%NPROMA*(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
+              &  +(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
               &  +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
               ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv%data(IPT)*ydcv2%initcv%data(IPT)*SCALP_STRUCT%YSCALP%initcv%data(IPT)
@@ -397,14 +398,14 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
 
     ZZLOCGPX(1,:)=0.0_JPRB
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JSCALE,JKGLO,ICEND,IBL,JPT,IGP,IPT)
-    DO JFLD=1,NFLEVG*ydcv1%NS3D+ydcv1%NS2D
+    DO JFLD=1,YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D
       DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
-        DO JKGLO=1,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
-          IBL=(JKGLO-1)/NPROMA+1
+        DO JKGLO=1,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT,YRDIM%NPROMA
+          ICEND=MIN(YRDIM%NPROMA,JB_STRUCT%GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/YRDIM%NPROMA+1
           DO JPT=1,ICEND
-            IGP = JPT+NPROMA*(IBL-1)+IOFFGPX(JSCALE)
-            IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
+            IGP = JPT+YRDIM%NPROMA*(IBL-1)+IOFFGPX(JSCALE)
+            IPT = JPT+YRDIM%NPROMA*(JFLD-1+(YRDIMV%NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
                & +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
               ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) &

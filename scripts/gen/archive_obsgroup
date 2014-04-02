@@ -1,27 +1,29 @@
 :
 #begin
 #
-# archive_obsgroup  -i input_database_path     : location of source database (dbname figured out from .dd-file)
-#               -o output_database_path        : location of destination database
-#               -v sql_file
+# archive_obsgroup  -i input_database_path     : location of source database 
 #end
 #
 
+# Original code: A. Fouilloux
+# Modifications:
+#   P. Poli        25-May-2012  Use margen for issuing MARS commands
+
 set -xeu
 
+%include <cycle_times>
 %include <var_include>
 
 set  +v
-export ODBSAVE_ODBCMP=${ODBSAVE_ODBCMP:=false}
+
 
 thisdir=$(pwd)
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
-FLAGS=i:o:v:
+FLAGS=i:t:v:
 
 input_db=""
-output_db=""
-sql_file=""
+type_db=""
 task=""
 
 abort=no
@@ -29,119 +31,131 @@ while getopts ${FLAGS} i
 do
   case $i in
   i)  input_db="$OPTARG";;
-  o)  output_db="$OPTARG";;
-  v)  sql_file="$OPTARG.sql"; task=$OPTARG;;
+  t)  type_db="$OPTARG";;
   *)  abort=yes; break;;
   esac
 done
 
-if [[ "$input_db" = "" ]] ; then
-  echo "***Error: Input database not given"
-  abort=yes
-fi
-
-if [[ "$output_db" = "" ]] ; then
-  echo "***Error: Output database not given"
-  abort=yes
-fi
-
-if [[ -d "$input_db" ]] ; then
-
-  set -eu
-  set +v
-
-  list_tables=""
-  saved_TMPDIR=$TMPDIR
-  cd $input_db
-  cd $input_db
-  subdirs=$(find . -name '[0-9]*' -type d -print | awk -F/ '{print $2}' | sort -nu)
-  for s in $subdirs
-      do
-      cd $input_db/$s
-      tables=$(find . -name '[a-z]*' -type f -print | awk -F/ '{print $2}' | sort -u || :)
-      list_tables=$(echo "$tables $list_tables" | sort -u  || :)
-  done
-
-  from_tables=""
-  for s in $list_tables
-    do
-    from_tables="$s,$from_tables"
-  done
-
-cd $saved_TMPDIR
-
-cat  > $sql_file  <<\_eof_myview
-CREATE VIEW myview AS
-SELECT  "~/LINK/"
-_eof_myview
-echo FROM $from_tables >> $sql_file
-
-cat $sql_file
-
-module load odb/CY35R2.003
-list_reportype=`odbsql -q "select distinct reportype from hdr" -i $input_db -T`
-for reportype in $list_reportype
-  do
-   if [ "$reportype" = "NULL" ] ; then
-     echo "WARNING.... reportype NULL; CANNOT BE ARCHIVED"
-   fi
-done
-cat  > $sql_file  <<\_eof_myview
-CREATE VIEW myview AS
-SELECT  "~/LINK/"
-_eof_myview
-echo FROM $from_tables >> $sql_file
-echo " WHERE reportype is not null" >> $sql_file
-
-cat $sql_file
-odbsql -v $sql_file -i $input_db -f newodb -o $output_db.{groupid}.{reportype}.odb
+[[ $abort = yes ]]  &&  exit 1 
 
 if [[ $NSUBWIN4D -gt 0 ]] ; then
-  odbcmp_save=false
-  mondb_save=false
+  odb_save=false
 else
-  odbcmp_save=$ODBSAVE_ODBCMP
-  mondb_save=$ODBSAVE_MONDB
+  odb_save=true
 fi
 
-if [[ $odbcmp_save = true ]] ; then
-  typeset i
-  task=$(echo $task | perl -pe 's/_//;')
-  dbname=$(echo $task | awk '{print toupper($1)}')
-  for i in $(ls $WDIR/$dbname.*.odb 2>/dev/null || :)
-    do
-    if [[ -f $i ]] ; then
-      reportype=$(basename $i .odb | sed 's/.*\.//g')
-      if [[  $task = "surfconv" ]] ; then
-# we need for now to update groupid and reportype...
-        reportype=`expr $reportype + 1000`
-        odb_set groupid=18,reportype=$reportype $i surfconv.odb2
-        i=surfconv.odb2
-      fi
-      TYPE="OFB"
-      obsgroup_string=$task
-      DATE=$(echo $BASETIME | cut -c 1-8)
-      TIME=$(echo $BASETIME | cut -c 9-10)
-     mars -o <<@@
-        ARCHIVE,
-        OBSGROUP   = $obsgroup_string,
-        DATE       = $DATE,
-        TIME       = $TIME,
-        CLASS      = rd,
-        EXPVER     = $EXPVER,
-        REPORTYPE  = $reportype,
-        STREAM     = %STREAM%,
-        TYPE       = $TYPE,
-        source     = "$i",
-        DATABASE   = marsodb
-@@
-      if [[  $task = "surfconv" ]] ; then
-        rm -f surfconv.odb2
-      fi
+TYPE=$type_db
+if [[ $TYPE = OFB ]] ; then
+   task=$(echo  $input_db | perl -pe 's/ofb_//;' | awk '{print tolower($1)}')
+elif [[ $TYPE = MFB ]] ; then
+   task=$(echo  $input_db | perl -pe 's/mfb_//;' | awk '{print tolower($1)}')
+fi
 
+# for amsua_allsky task=amsua and ALLSKY_OBSGRP=1
+task=$(echo  $task | perl -pe 's/_allsky//;' | awk '{print tolower($1)}')
+task=$(echo  $task | perl -pe 's/resatak/resat_ak/;' | awk '{print tolower($1)}')
+# will be later done via ODB-API interface
+if [[ $STREAM = LWDA ]] ; then
+    export STREAMID=1247
+elif [[ $STREAM = OPER ]] ; then
+    export STREAMID=1025
+elif [[ $STREAM = DA ]] ; then
+    export STREAMID=1025
+elif [[ $STREAM = SCDA ]] ; then
+    export STREAMID=1026
+elif [[ $STREAM = ELDA ]] ; then
+    export STREAMID=1249
+fi
+
+time_an=00
+temp=$(echo $BASETIME | cut -c9-10)
+time_an=$temp$time_an
+date_an=$(echo $BASETIME | cut -c1-8)
+
+TYPE_lc=$(echo $TYPE | awk '{print tolower($1)}')
+
+#AF ODBs are now in ODB server  
+if [[ $OD_MODE = true ]] && [[ $LFSOBS = true ]] ; then
+  odbserver="$ODBROOT_SERVER/:$CLASS:lwda:$INIEXPVER:$date_an/:$time_an:$TYPE_lc:$task" 
+  ODB_EXPVER=$INIEXPVER
+  ODB_STREAM=lwda
+else
+  odbserver="$ODBROOT_SERVER/:$CLASS:$ODB_STREAM:$EXPVER:$date_an/:$time_an:$TYPE_lc:$task" 
+  ODB_EXPVER=$EXPVER
+fi
+
+if [[ $ALLSKY_OBSGRP -eq 1 ]] ; then
+  odbserver=${odbserver}_as
+fi
+
+typeset i
+dbname=$(echo $input_db)
+# Create one big ODB for one given observation group to archive one obsgroup in one go 
+files=""
+reportype_list=""
+first=true
+# Create the list of reportypes to archive in MARS
+for i in $(ls $odbserver/*.odb 2>/dev/null || :)
+  do
+  if [[ -f $i ]] ; then
+    reportype=$(basename $i .odb | sed 's/.*\.//g')
+#    if [[ "$task" = "raingg" ]] ; then
+#      newreportype=98`echo $reportype | cut -c3-5`
+#      odb_set groupid=99,reportype=$newreportype $i $TMPDIR/tmp_${newreportype}.odb
+#      reportype=$newreportype
+#      i=$TMPDIR/tmp_${newreportype}.odb
+#    fi
+    if [[ $first = true ]] ; then
+      reportype_list="$reportype"
+    else
+      reportype_list="$reportype / $reportype_list"
     fi
-  done
+    first=false
+    files="$files $i" 
+  fi
+done
+
+if [[ $odb_save = true ]] && [[ "$files" != "" ]] ; then
+  first_file=`echo $files | awk '{print $1}'`
+  reportype=$(basename $first_file .odb | sed 's/.*\.//g')
+  obsgroup_string=`odb_obsgroups -r $reportype -m`
+# cat all ODB files (from one given obsgroup) in one temporary file
+#  if [[ "$files" != "" ]] ; then
+#    cat $files > $TMPDIR/${input_db}.odb || odb_save=false
+#  else
+#    odb_save=false
+#  fi
+
+  DATE=$(echo $BASETIME | cut -c 1-8)
+  TIME=$(echo $BASETIME | cut -c 9-10)
+  if [[ $ENDANENSODB -gt 0 ]] ; then
+    enda_info="number     = 0,"
+  else
+    enda_info=""
+  fi
+
+#  export MARS_FROM_FDB=cat
+#  export UNBLOCK=echo 
+  export FDB_COMPLETE=""
+#  ln -sf "$TMPDIR/${input_db}.odb" marsubk.0
+  rm -f marsgen_input
+  cat >> marsgen_input <<EOF
+  verb,
+    $MARS_DIRECTIVES
+    $enda_info
+    fdb_retrieve@database = %SCHOST% odb,
+    OBSGROUP   = $obsgroup_string,
+    REPORTYPE  = $reportype_list,
+    DATE       = $DATE,
+    TIME       = $TIME,
+    CLASS      = $CLASS,
+    EXPVER     = $ODB_EXPVER,
+    STREAM     = $ODB_STREAM,
+    TYPE       = $TYPE
+EOF
+  marsgen $mars_check < marsgen_input > marsshell
+  . marsshell
+
 fi
 
-
-fi
+rm -rf $TMPDIR/*.odb

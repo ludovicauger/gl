@@ -43,9 +43,11 @@ cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
 %include <gaussgr>
 _eof_gaussgr
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 cat  >$TMPDIR/getgrb  <<\_eof_getgrb
 %include <getgrb>
@@ -141,7 +143,7 @@ if [[ ${EPSLEG} = 2 ]] ; then
   res_sfcvareps=$EPSFCRES_B
   gtp_sfcvareps=$EPSFCGTYPE_B
 elif [[ ${EPSLEG} = 3 ]] ; then
-  fst_sfcvareps=$EPSFCLENGTH_B
+  (( fst_sfcvareps=EPSFCLENGTH_B+EPSINISTEP_B ))
   res_sfcvareps=$EPSFCRES_C
   gtp_sfcvareps=$EPSFCGTYPE_C
 fi
@@ -168,8 +170,12 @@ fi
 
 cd $WDIR
 
+if [[ $INIHTESSEL = true ]] && [[ -f iniggsfc_orig ]]; then
+  rm -f iniggsfc_orig
+fi
+
 set -A filename anshml           anggsfc            anggml 
-set -A ifsname  inishml            iniggsfc           iniggml
+set -A ifsname  inishml          iniggsfc           iniggml
 
 for i in 0 1 2; do
   rm -f ${ifsname[$i]}
@@ -179,20 +185,18 @@ done
 
 if [[ $INIENDA = true ]] ; then
   if [[ $RECENTRE = false ]] ; then
-    icentrean=0
+    ICSUBDIR_CENTREAN=an_mean
   else
-    icentrean=$((N_PERT_AN+1))
+    ICSUBDIR_CENTREAN=an_centre
   fi
-  ICSUBDIR_CENTREAN=an_$( printf %%3.3i $icentrean )/
 else
-  ICSUBDIR_CENTREAN=""
+  ICSUBDIR_CENTREAN=an_centre
 fi
 
 if [[ EPSCOUPLE -eq 0 ]] && [[ $PERSST = true ]]; then
   WDIRLOCAL=`dirname $WDIR`
-  rm -f $WDIR/ICMCL${EXPVER}INIT.$EPSLEG
-  ln -s $WDIRLOCAL/${ICSUBDIR_CENTREAN}ICMCL${EXPVER}INIT.$EPSLEG \
-                                 $WDIR/ICMCL${EXPVER}INIT.$EPSLEG
+  cp $WDIRLOCAL/${ICSUBDIR_CENTREAN}/ICMCL${EXPVER}INIT.$EPSLEG \
+                              $WDIR/ICMCL${EXPVER}INIT.$EPSLEG
 fi
 ls -lR || :
 #========================================================================

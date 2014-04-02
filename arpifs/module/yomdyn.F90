@@ -14,7 +14,7 @@ SAVE
 !!! The following variables are good candidates to be moved in YOMDYNA:
 !!! - Asselin timefiltering constants REPS1 to REPSP1.
 !!! - RTEMRB, NRUBC
-!!! - LSETTLS, LSETTLST, LELTRA
+!!! - LSETTLS, LSETTLST, LSETTLSV, LELTRA
 !!! - LSLINLC1, LSLINLC2, LSLINL (computed from LSETTLS, used in the GMV pointers setup)
 !!! - VNORM
 !!! - N[X]LAG
@@ -460,10 +460,11 @@ LOGICAL :: LSLINL
 ! VETAOX  : VETAOX*eta(bottom layer)+(1.-VETAOX)*eta(ground) is the
 !           upper value allowed for ETA of the origin/anterior point
 !           in the 3D model.
-! LSETTLST: type of extrapolations needed in the algorithm of trajectory
+! LSETTLST: type of extrapolations needed in the algorithm of horizontal trajectory
 !           research in the 2TL SL scheme.
 !           .F.: linear extrapolations (conventional algorithm).
 !           .T.: stable extrapolations combining spatio-temporal extrapolations.
+! LSETTLSV: cf. LSETTLST for vertical trajectory research.
 ! LSETTLS : cf. LSETTLST for the RHS of equations (SL2TL).
 ! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
 !           (only applicable in 2TL scheme for the shallow-water equations)
@@ -541,6 +542,7 @@ INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX
 LOGICAL :: LSETTLST
+LOGICAL :: LSETTLSV
 LOGICAL :: LSETTLS
 LOGICAL :: LELTRA
 REAL(KIND=JPRB) :: RW2TLFF

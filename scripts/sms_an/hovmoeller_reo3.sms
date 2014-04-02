@@ -42,6 +42,10 @@ Anticipated problems:
 %end
 %include <qsub.h>
 %include <qsub_job.h>
+# @ ec_ecfs_read = yes
+# @ ec_ecfs_write = yes
+# @ ec_mars_read = yes
+
 # @ user_priority = %PRIORITY%
 
 %include <step1.h>

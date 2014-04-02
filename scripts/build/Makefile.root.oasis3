@@ -8,7 +8,7 @@ CHAN   = MPI1
 VPATH         := $(CCPATHIFS)/module $(CCPATHIFS)/include \
      $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/oasis3 $(FMODROOT)/$(CYCLE)/ifs \
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/oasis3 $(FMODROOT)/$(CYCLE)/ifs \
   $(PSMILE)/build/lib/psmile.$(CHAN) $(PSMILE)/build/lib/clim.$(CHAN) $(PSMILE)/build/lib/mpp_io
 
 

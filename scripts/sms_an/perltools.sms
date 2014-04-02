@@ -30,6 +30,8 @@ METAPS
 #====================================
 
 cp $SMSINCLUDE/*.pl $BINS
+cp $SMSINCLUDE/varbc_merge_sort.py $BINS
 chmod u+x $BINS/*.pl
+chmod u+x $BINS/*.py
 
 %include <endt.h>

@@ -48,4 +48,5 @@ SUBROUTINE rttov_copy_raytracing(raytracing1, raytracing2)
   raytracing1%PATHSUN  = raytracing2%PATHSUN
   raytracing1%PATHEFF  = raytracing2%PATHEFF
   raytracing1%LTICK    = raytracing2%LTICK
+  raytracing1%CO2_CM   = raytracing2%CO2_CM
 END SUBROUTINE 

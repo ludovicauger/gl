@@ -4,8 +4,7 @@ SUBROUTINE SUSPSP(PSPSP)
 
 !     Purpose.
 !     --------
-!         To possibly change spectral surface pressure in order to be
-!         Ln(Ps)
+!         To possibly change spectral surface pressure in order to be Ln(Ps)
 
 !**   Interface.
 !     ----------
@@ -25,10 +24,6 @@ SUBROUTINE SUSPSP(PSPSP)
 
 !     Externals.
 !     ----------
-!        SET2PE
-!        BROADCREAL
-!        SP2LNSP
-!        ESP2LNSP
 
 !     Reference.
 !     ----------
@@ -38,44 +33,51 @@ SUBROUTINE SUSPSP(PSPSP)
 !     Author.
 !     -------
 !        Ryad El Khatib *METEO-FRANCE*
+!        Original : 99-04-23 (from suspecasm/dm)
 
 !     Modifications.
 !     --------------
-!        Original : 99-04-23 (from suspecasm/dm)
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. Bazile 29-08-2011: threshold value for pressure.
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMCT0   , ONLY : LELAM, NPROC
-USE YOMMP0   , ONLY : MYPROC
-USE YOMMP    , ONLY : NBSETSP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMMP    , ONLY : YRMP
 USE MPL_MODULE, ONLY : MPL_BROADCAST
+
+!     ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT/OUTPUT:
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(YRDIM%NSPEC2) 
+
+!     ----------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISETW0   ! Set-W processor owning wavenumber 0
 INTEGER(KIND=JPIM) :: IPRSPW0  ! processor owning Surface pressure wavenumber 0
-
 REAL(KIND=JPRB)    :: ZSPW0(1) ! mean value of surface pressure
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ----------------------------------------------------------------------------
 
 #include "esp2lnsp.intfb.h"
 #include "set2pe.intfb.h"
 #include "sp2lnsp.intfb.h"
 
-!-----------------------------------------------------------
+!     ----------------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NBSETSP=>YRMP%NBSETSP)
+IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
+!     ----------------------------------------------------------------------------
 
 !*  1. Broadcast mean value of surface pressure
 
-IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
 ISETW0=1
 CALL SET2PE(IPRSPW0,0,0,ISETW0,NBSETSP)
 
@@ -98,6 +100,7 @@ IF (ZSPW0(1) > 5.E+4_JPRB) THEN
   ENDIF
 ENDIF
 
+!     ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPSP',1,ZHOOK_HANDLE)
-
+END ASSOCIATE
 END SUBROUTINE SUSPSP

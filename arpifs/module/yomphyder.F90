@@ -227,6 +227,8 @@ type gems_local_type
   REAL(KIND=JPRB), dimension(:,:,:), POINTER :: ZTAUAER, ZAERFLX, ZAERLISI, ZCAERO, ZAEROP
   REAL(KIND=JPRB), dimension(:,:)  , POINTER :: ZAERSRC, ZAERDDP, ZAERSDM, ZAERLIF
   REAL(KIND=JPRB), dimension(:)    , POINTER :: ZAZ0M, ZAZ0H
+! - DMS-related aerosol local arrays
+  REAL(KIND=JPRB), dimension(:)    , POINTER :: ZDMSO, ZLDAY, ZLISS, ZSO2, ZTDMS, ZDMSI, ZODMS
 !-- other prognostic aerosol-related quantities
   REAL(KIND=JPRB), dimension(:)    , pointer ::  ZAERWS, ZAERGUST, ZAERUST, ZDIST
   REAL(KIND=JPRB), dimension(:,:)  , pointer ::  ZAERMAP ! (KDIM%KLON,5)

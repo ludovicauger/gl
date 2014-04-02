@@ -1,0 +1,78 @@
+%manual
+
+This tasks checks for failures in task ifstraj_999
+
+When a failure is detected, this tasks triggers the re-setting of the dates
+in all families of the experiment, and records the event in a file
+$ERAPRODUCTS/failed_traj/last_failure_ifstraj_999_<EXPVER>
+
+where <EXPVER> is the experiment version
+
+%end
+
+%include <trap.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+SUITE=%SUITE%
+SMSFILES=%SMSFILES%
+EXPVER=%EXPVER%
+YMD=%YMD%
+SMSNAME=%SMSNAME%
+TASK=%TASK%
+
+# only if ifstraj succeeded and ifstraj_999 failed
+TASK1PATH=`echo $SMSNAME | sed "s/\/${TASK}/\/4dvar\/ifstraj/"`
+TASK2PATH=`echo $SMSNAME | sed "s/\/${TASK}/\/4dvar\/ifstraj_999/"`
+MEMBER=`echo $SMSNAME | sed -e "s/.*an\///;s/\/check_fail_traj.*//"`
+FIC=/scratch/ma/eras/myoutp_$MEMBER
+cdp > $FIC 2>&1 <<EOF0 || echo "checking status"
+status ${TASK1PATH}
+status ${TASK2PATH}
+EOF0
+
+STATUS1=`cat $FIC | grep 'ifstraj       ' | sed -e "s/.*[{\[]//;s/[]}].*//"`
+STATUS2=`cat $FIC | grep 'ifstraj_999   ' | sed -e "s/.*[{\[]//;s/[]}].*//"`
+
+if [[ ${STATUS1} == com && ${STATUS2} == abo ]] ; then
+
+  # ifstraj worked, but ifstraj_999 failed
+  # = need going back one cycle
+
+  cd $SMSFILES
+
+  if [[ "${ERAPRODUCTS}" = "" ]] ; then
+    echo "ERROR... variable ERAPRODUCTS needs to be defined"
+    exit 1
+  fi
+
+  DESTDIR=$ERAPRODUCTS/failed_traj
+  [[ ! -p $DESTDIR ]] && mkdir -p $DESTDIR
+  DESTFILE=$DESTDIR/last_failure_ifstraj_999_${EXPVER}
+  if [[ ! -f $DESTFILE ]] ; then
+    touch $DESTFILE
+  fi
+
+  BACKYMD=$(newdate -D $YMD -1)
+  EVENT=${BACKYMD}_${YMD}
+
+  LASTEVENT=`sort $DESTFILE | tail -1 $DESTFILE`
+  if [[ ${EVENT} != ${LASTEVENT} ]] ; then
+    echo $EVENT >> $DESTFILE
+  fi 
+  cat $DESTFILE
+
+  # running task reset_ymd
+  RESETTASK=/$SUITE/$EXPVER/an/reset_ymd/reset_ymd
+cdp <<EOF || echo "running reset_ymd"
+alter -V ${RESETTASK}:YMD_REPLAY $BACKYMD
+alter -V ${RESETTASK}:FAMILIES_REPLAY "getobs prepobs getfields makeodb main enda_pp fclong lag wsjobs"
+run ${RESETTASK}
+EOF
+
+fi
+
+%include <endt.h>
+

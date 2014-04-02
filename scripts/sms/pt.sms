@@ -5,7 +5,7 @@
 %include <qsub.h>
 # QSUB -lt %CPUTIME_ARCH%
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 #=========================================================================
 ##.AUTHOR  N. Wedi 
 ##.DATE    21/11/98
@@ -16,7 +16,7 @@
 %include <trap.h>
 %include <setup.h>
 %include <mars.h>
-
+%include <cycle_times>
 epsnens=${EPSNENS:=0}
 ERF=%FCLENGTH:"$ERF"%
 EPSCHUNKS=%EPSCHUNKS:$EPSNENS%
@@ -27,9 +27,11 @@ epsoverlap=%EPSOVERLAP:0%
 #  Define scripts
 #========================================================================
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -41,7 +43,7 @@ stream=${STREAM:=da}
 number=""
 diag=""
 iter=""
-
+INIWINOFFSET=${INIWINOFFSET:=0}
 refdate=""
 HC_REFDATE=${HC_REFDATE:-0}
 INIDATE=$inidate
@@ -127,26 +129,33 @@ cd $FDBDIR/$TASK
 
 #========================================================================= 
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
 
-if [[ $LGHG = true ]] ; then
-  ghgt=${ghg_pl}
+  if [[ $LGHG = true ]] ; then
+    ghgt=${ghg_pl}
+  else
+    ghgt=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    grgt=${grg_pl}
+  else
+    grgt=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    aerot=${aero_pl}
+  else
+    aerot=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    tract=${trac_pl}
+  else
+    tract=""
+  fi
 else
   ghgt=""
-fi
-if [[ $LGRG = true ]] ; then
-  grgt=${grg_pl}
-else
   grgt=""
-fi
-if [[ $LAERO = true ]] ; then
-  aerot=${aero_pl}
-else
   aerot=""
-fi
-if [[ $LTRAC = true ]] ; then
-  tract=${trac_pl}
-else
   tract=""
 fi
 
@@ -201,7 +210,19 @@ do
     begin=$((begin+CHUNKS))
     end=$((ERF/PPFRQ))
   fi
-
+  if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) ]] ; then
+# Gabor: i guess for overlapping windows this might be inside a loop where INIDATE,inihour are running, or the loop will be in an.def
+#        over different BASETIME-s
+    anoffset_mars=$( datediff -h  $WINDOW_END $INIDATE$inihour )
+  else
+    anoffset_mars=$INIWINOFFSET
+  fi
+  if [[ ( $stream = @(LWWV|EWLA|ELDA|LWDA) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffset=$anoffset_mars
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
   if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
 
     marsgen << EOF > marsshell${i}
@@ -216,6 +237,7 @@ verb,
         step    = ${steps},
         $refdate
         $iter
+        $anoffsetstr
         $diag
         expver  = ${EXPVER},
         time    = ${inihour},
@@ -245,6 +267,7 @@ verb,
         step    = ${steps},
         $refdate
         $iter
+        $anoffsetstr
         $diag
         expver  = ${EXPVER},
         time    = ${inihour},

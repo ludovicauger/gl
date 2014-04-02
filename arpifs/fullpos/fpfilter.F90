@@ -36,6 +36,9 @@ SUBROUTINE FPFILTER(KRESOL,KFPCMAX)
 
 !     MODIFICATIONS.
 !     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El khatib 03-03-15 read/write filtering matrixes
+!      K. Yessad (Nov 2010): minor cleanings
 !    P.Marguinaud : 10-Oct-2013 : Fix INI3WRFP arguments
 !     ------------------------------------------------------------------
 
@@ -45,6 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
  & LFPBED  ,RFPSEL
+USE YOMMP0   , ONLY : NPROC
 
 !     ------------------------------------------------------------------
 
@@ -69,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updtrans.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NCMAX=>YRDIM%NCMAX)
 IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -127,5 +132,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FPFILTER
 

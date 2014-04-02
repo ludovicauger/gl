@@ -1,5 +1,5 @@
 :
-#stagemars        version:  20100715
+#stagemars        version:  20120305
 #=====================================================
 #                                                                     
 #    Script stagemars                                                    
@@ -25,7 +25,9 @@ USAGE2="  [-l] [-S step] [-v input_levels] [-r stream] [-n number]"
 #   Setup MACC script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 
@@ -130,10 +132,15 @@ fchour=$(newdate $BASETIME -$fcstep | cut -c 9-10)
 # of analysis from INIDATEENDA is used (R Buizza 2008-09-05)
 
 numstr=""
-[[ $stream = enda ]] && numstr=",number=$number"
+[[ $stream = @(enda|ENDA|elda|ELDA) ]] && numstr=",number=$number"
 
 if [[ $INIENDA = true ]] ; then
-  if [[ $INISTREAM = "enda" ]] ; then
+#
+# Gabor: there is a mess here with capital-small letter, should be sorted out, if [[ $INISTREAM = enda ]] was here,
+# but that is rubbish $INISTREAM can never be with small letters....
+# Same valid for the $stream = enda: here and in the caller there was no typeset -l for stream
+#
+  if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
     if [[ $INIYYYYENDA != unset ]] ; then
       iyyyy=$INIYYYYENDA
     else
@@ -171,7 +178,7 @@ if [[ $INIENDA = true ]] ; then
   numstr=",number=$number"
 fi
 
-if [[ $INISTREAM = "ENDA" ]] ; then
+if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
   numstr=",number=$number"
 fi
 
@@ -205,29 +212,37 @@ else
   o3sfc=""
 fi
 
-if [[ $LGHG = true && $INIGHG = true ]] ; then
-  ghgml=${ghg_ml}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true && $INIGHG = true ]] ; then
+    ghgml=${ghg_ml}
+  else
+    ghgml=""
+  fi
+
+  if [[ $LGRG = true && $INIGRG = true ]] ; then
+    grgml=${grg_ml}
+  else
+    grgml=""
+  fi
+
+  if [[ $LAERO = true && $INIAERO = true ]] ; then
+    aeroml=${aero_ml}
+  else
+   aeroml=""
+  fi
+
+  if [[ $LTRAC = true && $INITRAC = true ]] ; then
+    tracml=${trac_ml}
+  else
+    tracml=""
+  fi
 else
   ghgml=""
-fi
-
-if [[ $LGRG = true && $INIGRG = true ]] ; then
-  grgml=${grg_ml}
-else
   grgml=""
-fi
-
-if [[ $LAERO = true && $INIAERO = true ]] ; then
-  aeroml=${aero_ml}
-else
   aeroml=""
-fi
-
-if [[ $LTRAC = true && $INITRAC = true ]] ; then
-  tracml=${trac_ml}
-else
   tracml=""
 fi
+
 
 if [[ $INIRAINSNOW = true ]] ; then
   crainsnowml="${crwc}/${cswc}/"
@@ -394,16 +409,11 @@ else
   fi 
 fi
 
-
-cat >> dirmars << **EOF**
-  end
-**EOF**
-
 #=======================================================================
 #   3.  Actual MARS request
 #=======================================================================
 
-mars dirmars
+$MARS_CMD dirmars
 
 /bin/rm -f dirmars  || true
 
@@ -412,7 +422,7 @@ mars dirmars
 #=======================================================================
 
 if [[ $bug_ci = true ]] ; then
-  mars  <<EOF
+  $MARS_CMD  <<EOF
     stage,
       class=$class,expver=$expver,stream=$stream,resol=av,area=g,
       date=$inidate,time=$inihour,step=$step,type=$type,

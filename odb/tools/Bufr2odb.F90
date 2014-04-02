@@ -452,6 +452,29 @@ PROGRAM bufr2odb
            call bexit(2)
         end if
 
+      case ( 109 )
+
+!       Land Temp hi resolution
+!       -----------------------
+
+        call bufr2odb_temp_hi_res(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_temp_hi_res'
+           call bexit(2)
+        end if
+
+      case ( 111 )
+
+!       Ship Temp hi resolution
+!       -----------------------
+
+        print *,'SHIP TEMP'
+        call bufr2odb_temp_hi_res(h,n,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_temp_hi_res'
+           call bexit(2)
+        end if
+
        case( 110 )
 
 !      PGPS 
@@ -694,6 +717,16 @@ PROGRAM bufr2odb
              call bexit(2)
           end if
 
+      case ( 60 )
+
+!       AMSR2 brightness temperatures for 14 channels
+
+          call bufr2odb_amsr2_1d(h,n,thinning,ierr)
+          if(ierr /= 0) then
+             print*,'Error in bufr2odb_amsr2_1d'
+             call bexit(2)
+          end if
+
       case ( 129 )
 
 !       TMI brightness temperatures for 9 channels
@@ -703,7 +736,7 @@ PROGRAM bufr2odb
               call bexit(2)
            end if
 
-      case ( 140 )
+      case ( 140, 147 )
 
 !       Metar data
 !       ----------

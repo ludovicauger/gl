@@ -38,8 +38,13 @@ if [[ $FSFAMILY = "/longrange" ]] ; then
 else
   sstocean=sstocean
 fi
+if [[ $LSTOPH_SPBS = true ]] ; then
+  stochphys="stoph_spbs stoph_spbs_rand_nbrs stoph_rvp_rand_nbrs"
+else
+  stochphys=""
+fi
 
-for file in srf $sstocean ; do
+for file in srf $sstocean $stochphys ; do
    for f in $WDIR/$file${Days}0000* ;do
       files="$files $f"
    done
@@ -112,7 +117,7 @@ tar cvf ${dir}.tar $dir
 
 ls -l ${dir}.tar
 
-ecp -o ${dir}.tar ec:$FSBASE/$dir.tar
+ecp -o ${dir}.tar ec:$FSBASE/$DHSTIME/$dir.tar
 
 rm -f ${dir}.tar
 
@@ -159,7 +164,7 @@ if [[ $FCCHUNK = 1 ]]; then
 
   ls -l ${dir}.tar
 
-  ecp -o ${dir}.tar ec:$FSBASE/$dir.tar
+  ecp -o ${dir}.tar ec:$FSBASE/$DHSTIME/$dir.tar
 
   rm -f ${dir}.tar
 

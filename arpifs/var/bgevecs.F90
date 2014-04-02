@@ -30,17 +30,18 @@ subroutine bgevecs
 !      Original  07-09-01
 !      L. Berre  2011       Use depart. from ens. mean (and div. by N-1)
 !      M.Fisher 15-Feb-2013 SCALP_STRUCT
+!      F. Vana  5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSPEC2
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
 USE YOMCT0   , ONLY : LOBS, NSPPR
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NBGVECS, NOANEF, LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMSP    , ONLY : SPA3, SPA2
@@ -58,7 +59,7 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDUM(1,1)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
+REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEAN(:,:,:),ZSP2MEAN(:,:)
 
@@ -85,6 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -114,7 +118,7 @@ NBGVECS = 0
 !--- Take Bg to Fourier space.
 IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,0)
-  CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+  CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
   CALL GSTATS(15,1)
   call STEPO('0E0000000')
 ENDIF
@@ -212,4 +216,5 @@ IF(ALLOCATED(ZSP2MEM))DEALLOCATE(ZSP2MEM)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGEVECS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 end subroutine bgevecs

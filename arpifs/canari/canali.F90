@@ -25,7 +25,7 @@ USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
  & JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
  & JPPXH2   ,JPPXU1   ,JPPXV1  
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nacobs.nam.h"
 #include "nactan.nam.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
 WRITE (NULOUT,801)
 
@@ -652,4 +653,5 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANALI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CANALI

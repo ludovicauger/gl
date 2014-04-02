@@ -1,5 +1,5 @@
 :
-#ifstmerge              version:  20091222
+#ifstmerge              version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
 USAGE="$0 -u uptraj"
@@ -106,7 +107,7 @@ if [[ $LOZONE = true ]] ; then
 else
   o3type="none"
 fi
-if [[ $ARCH = ibm_power4 ]] ; then
+if [[ $ARCH = ibm_power* ]] ; then
   gptosp4=true
 else
   gptosp4=false
@@ -115,53 +116,42 @@ type=4v
 typeset -RZ2 step
 
 isubwin=1
-base_4v=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
+base_4v=$WINDOW_START
 while [[ $isubwin -le $NSUBWIN4D ]] ; do
   subdir=$WDIR/subwindow_$isubwin
   date_4v=$(substring $base_4v 1 8)
   hour_4v=$(substring $base_4v 9 10)
 
   step=00
-
   if [[ $uptraj -eq 0 ]] ; then
     ln -f -s $subdir/reftrajshml  $subdir/traj4v_shml_${itra}_${step}
     ln -f -s $subdir/reftrajggsfc $subdir/traj4v_ggsfc_${itra}_${step}
     ln -f -s $subdir/reftrajggml  $subdir/traj4v_ggml_${itra}_${step}
   else
     mkdir -p $step; cd $step
+    anoffset=$(datediff -h $WINDOW_END ${date_4v}${hour_4v})
     getgrb  -t $type -d $date_4v -h $hour_4v -p $step \
             -s $subdir/traj4v_shml_${itra}_${step}    \
             -g $subdir/traj4v_ggsfc_${itra}_${step}   \
             -u $subdir/traj4v_ggml_${itra}_${step}    \
+            -w $anoffset                              \
             -o ${o3type} -a $gptosp4
     cd ..
   fi
 
   if [[ $uptraj -eq $((MXUP_TRAJ - 1)) || $uptraj -eq 0 ]] ; then
-    hh=$PERIOD
-    while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
-      step=$((WINDOW_OFFSET_4D - hh))
+    step=$STEP_AN
+    while [[ $step -le $WINDOW_LENGTH_4D ]] ; do
       mkdir -p $step; cd $step
+      anoffset=$(datediff -h $WINDOW_END ${date_4v}${hour_4v})
       getgrb  -t $type -d $date_4v -h $hour_4v -p $step  \
               -s $subdir/traj4v_shml_${itra}_${step}     \
               -g $subdir/traj4v_ggsfc_${itra}_${step}    \
               -u $subdir/traj4v_ggml_${itra}_${step}     \
+              -w $anoffset                               \
               -o ${o3type} -a $gptosp4
-      hh=$((hh+PERIOD))
       cd ..
-    done
-
-    hh=0
-    while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
-      step=$((WINDOW_OFFSET_4D + hh))
-      mkdir -p $step; cd $step
-      getgrb  -t $type -d $date_4v -h $hour_4v -p $step \
-              -s $subdir/traj4v_shml_${itra}_${step}    \
-              -g $subdir/traj4v_ggsfc_${itra}_${step}   \
-              -u $subdir/traj4v_ggml_${itra}_${step}    \
-              -o ${o3type} -a $gptosp4
-      hh=$((hh+PERIOD))
-      cd ..
+      step=$((step+PERIOD_AN))
     done
   fi  
 

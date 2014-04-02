@@ -50,7 +50,7 @@ USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE, GEMS_LOCAL_TYPE
 USE SURFACE_FIELDS_MIX , ONLY : YSP_RR, YSD_VD
 USE YOMPHY2  , ONLY : TSPHY
-USE YOERAD   , ONLY : LAERCLIM, LAERVISI
+USE YOERAD   , ONLY : LAERCLIM, LAERVISI, LECSRAD, NCSRADF
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
 
 !-----------------------------------------------------------------------
@@ -113,8 +113,8 @@ CALL  CLAERVIS ( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
  & state%cld(:,:,NCLDQR), state%cld(:,:,NCLDQS), PAUX%PAPRSF, state%T, &
  & GEMSL%ZVISICL )     
 
-!-- for diagnostics only: store the 2D distribution of climatological aerosols     
-IF (LAERVISI .AND. LAERCLIM) THEN
+!-- for diagnostics only: store the 2D distribution of climatological aerosols in EXTRA fields    
+IF (LECSRAD .AND. NCSRADF == 1 .AND. LAERCLIM) THEN
   DO JAER=1,6
     ZTAER(KDIM%KIDIA:KDIM%KFDIA,JAER)=0._JPRB        
     DO JK=1,KDIM%KLEV

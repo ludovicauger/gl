@@ -75,6 +75,7 @@ SUBROUTINE GNH_TNDLAGADIAB_SPD( &
 !     --------------
 !   Original : 08-Dec-2004
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -82,7 +83,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG
 USE YOMCVER  , ONLY : LVERTFE 
 USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
-USE YOMSTADLR, ONLY : RCORPDH
+USE YOMSTADLR, ONLY : YRSTADLR
 USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
@@ -153,7 +154,7 @@ IF (NPDVAR==2) THEN
       ENDIF
       DO JROF=KSTART,KPROF
         PTNDPD(JROF,JLEV)=PTNDPD(JROF,JLEV) &
-         & +RC_PD1*ZWT0(JROF)*(RCORPDH(JLEV)-RCORPDH(JLEV-1))
+         & +RC_PD1*ZWT0(JROF)*(YRSTADLR%RCORPDH(JLEV)-YRSTADLR%RCORPDH(JLEV-1))
       ENDDO
     ENDDO
   ENDIF

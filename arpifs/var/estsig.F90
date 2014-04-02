@@ -36,19 +36,20 @@ SUBROUTINE ESTSIG
 !    E. Holm    04-01-23 New ozone control variable std estimate
 !    M.Hamrud      01-Dec-2005 Generalized IO scheme
 !    G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!      A.Inness      24-Jan-2013 Add CHEM fields
+!    A.Inness      24-Jan-2013 Add CHEM fields
+!    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
-USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMMP0   , ONLY : NPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSPJB  , ONLY : SP7SP
-USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMVAR   , ONLY : NOANEF, NFGFCLEN ,LBGM
 USE YOMJG    , ONLY : JB_STRUCT, JPAEROCV
 USE YOMANEB  , ONLY : NANEBU, NANEBV, NANEBZ, NANEBR, NANEBQ, NANEBT, NANEBVO, &
@@ -73,13 +74,13 @@ INTEGER(KIND=JPIM) :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
 INTEGER(KIND=JPIM) :: ILEVS(JPMXLE,JPMAXVAR)
 INTEGER(KIND=JPIM) :: IGRIB2D(JPMXLE*JPMAXVAR),ILEVS2D(JPMXLE*JPMAXVAR)
 REAL(KIND=JPRB) :: ZLATE(JPMXGL), ZLON0E(JPMXGL), ZDLONE(JPMXGL) 
-REAL(KIND=JPRB) :: ZPFIELD(NGPTOT)
+REAL(KIND=JPRB) :: ZPFIELD(YRGEM%NGPTOT)
 REAL(KIND=JPRB) :: ZA(JPMXLE,JPMAXVAR), ZB(JPMXLE,JPMAXVAR)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:), ZLONM(:)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF), zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF), zfce(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB) ,DIMENSION(10) ::ZXT=(/&
  & 0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB, &
  & 1.00_JPRB,1.00_JPRB,1.00_JPRB/)  
@@ -89,7 +90,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: icodes(:)
 INTEGER(KIND=JPIM) :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
  & ,istc,iendc,ilevx,IFLDOFF,IVAR &
  & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK, JFIELD, IFCEBQ, IPTJBVO, IPTJBQ &
- & ,IPTJBO3,IPTJBGHG(NGHG),IPTJBGRG(NGRG),IPTJBCHEM(NCHEM) &
+ & ,IPTJBO3,IPTJBGHG(NGHG),IPTJBGRG(NGRG),IPTJBCHEM(NCHEM_ASSIM) &
  & ,IPTJBAERO(JB_STRUCT%JB_DATA%NAEROCV),II
 REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zlimfac_ghg,zmodfac &
  & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd
@@ -106,7 +107,7 @@ INTEGER(KIND=JPIM) :: IGHG, JGHG, IGRG, JGRG, IAERO, ICHEM, JPCODES, JCHEM
 
 #include "abor1.intfb.h"
 #include "commfce2.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
@@ -115,6 +116,9 @@ INTEGER(KIND=JPIM) :: IGHG, JGHG, IGRG, JGRG, IAERO, ICHEM, JPCODES, JCHEM
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('ESTSIG',0,ZHOOK_HANDLE)
 
 ! BEN - check that NAEROCV is equal to JPAEROCV (=1 by default)
@@ -200,7 +204,7 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
         IPTJBAERO(IAERO)=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
       ENDIF
   ELSEIF (ANY(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBCHEM)) THEN
-    DO JGRG=1,JPCHEM_ASSIM
+    DO JCHEM=1,JPCHEM_ASSIM
       IF(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBCHEM(JCHEM)) THEN
         ICHEM=ICHEM+1
         IPTJBCHEM(ICHEM)=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
@@ -404,9 +408,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
           ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
         ENDDO
 
-        ! ky: call to GPPRE must be replaced by:
-        ! CALL GPHPRE(NPROMA,NFLEVG,ISTC,IENDC,YRVAB,ZPRSHO,PRESF=ZPRSFO)
-        CALL GPPRE(NPROMA,istc,iendc,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+        CALL GPHPRE(NPROMA,NFLEVG,ISTC,IENDC,YRVAB,ZPRSHO,PRESF=ZPRSFO)
 
         ALLOCATE (ZPRSFI(NPROMA,  INLEVS(IVAR)))
         ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
@@ -496,9 +498,6 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
               IF (IPTJBGRG(IGRG)/=HUGE(IPTJBGRG(IGRG))) THEN
                 zvalm(istc:iendc,jlev) = &
                    & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbgrg(igrg))
-                IF(IGRG == 1) THEN
-                  zvalm(istc:iendc,jlev)=zlimfac*2.0E-9
-                ENDIF
               ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GRG NOT IN JB: 1')
               ENDIF
@@ -521,9 +520,6 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
               IF (IPTJBCHEM(ICHEM)/=HUGE(IPTJBCHEM(ICHEM))) THEN
                 zvalm(istc:iendc,jlev) = &
                    & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbchem(ichem))
-                IF(ICHEM == 1) THEN
-                  zvalm(istc:iendc,jlev)=zlimfac*2.0E-9
-                ENDIF
                ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR CHEM NOT IN JB: 1')
               ENDIF
@@ -579,9 +575,6 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
           IF (ioff == NANEBGRG(IGRG)) THEN
             IF (IPTJBGRG(IGRG)/=HUGE(IPTJBGRG(IGRG))) THEN
               zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbgrg(igrg))
-              IF(IGRG == 1) THEN
-                zsigmodV=zmodfac*2.0E-9
-              ENDIF
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GRG NOT IN JB: 2')
             ENDIF
@@ -600,13 +593,10 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         ENDDO
 !stj
       ELSEIF(ANY(ioff == NANEBCHEM)) THEN
-        DO ICHEM=1,NCHEM
+        DO ICHEM=1,NCHEM_ASSIM
           IF (ioff == NANEBCHEM(ICHEM)) THEN
             IF (IPTJBCHEM(ICHEM)/=HUGE(IPTJBCHEM(ICHEM))) THEN
               zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbchem(ichem))
-              IF(ICHEM == 1) THEN
-                zsigmodV=zmodfac*2.0E-9
-              ENDIF
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR CHEM NOT IN JB: 2')
             ENDIF
@@ -654,4 +644,5 @@ DEALLOCATE (ZPRSHO)
 IF (JB_STRUCT%CONFIG%LCLMSFCE) DEALLOCATE (ZIGRID)
 
 IF (LHOOK) CALL DR_HOOK('ESTSIG',1,ZHOOK_HANDLE)
-end subroutine estsig
+END ASSOCIATE
+END SUBROUTINE ESTSIG

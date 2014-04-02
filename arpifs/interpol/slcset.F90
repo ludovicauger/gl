@@ -120,6 +120,7 @@ SUBROUTINE SLCSET(YDSL,KASET,KBSET,&
 !      G. Mozdzynski (Aug 2011): support higher order interpolation
 !      M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
 !      G. Mozdzynski (May 2012): further cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -127,12 +128,10 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 USE YOMCST_IFSAUX, ONLY : XRPI, XRA
 ! arp/ifs dependencies to be solved later.
-USE YOMCT0   , ONLY : NPROC,NPRINTLEV, LOUTPUT, LMPDIAG, LALLOPR, &
- & LELAM, LSLAG, NCONF
-USE YOMMP0   , ONLY : NSLPAD, LSLDEBUG
-USE YOMMP    , ONLY : N_REGIONS_NS, N_REGIONS_EW
-USE YOMDIM   , ONLY : NSTENCILWIDE
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LELAM, LSLAG, NCONF
+USE YOMMP0   , ONLY : NPROC, LOUTPUT, LMPDIAG, NSLPAD, LSLDEBUG, N_REGIONS_NS, N_REGIONS_EW
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YEMGEO   , ONLY : EDELX, EDELY
 USE YOMSLREP , ONLY : NADMAP, RSASIGN
 USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
@@ -206,6 +205,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slrset.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
 IF (LHOOK) CALL DR_HOOK('SLCSET',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -840,5 +841,6 @@ YDSL%MASK_SL2(:)=0
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SLCSET',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SLCSET
 

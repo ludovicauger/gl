@@ -34,6 +34,7 @@
 ! 
 !     P. Lopez, ECMWF, July 2010  : New version with GRIB_API and tighter checks on times.
 !     P. Lopez, ECMWF, March 2011 : Use Julian time for time slot identification.
+!     A. Geer,  ECMWF, Oct 2013   : Missing data checks
 !
 ! ----------------------------------------------------------------------------------------
 !
@@ -422,7 +423,7 @@
               IF (JERR /= 0) CALL EXIT (2)
 
               DO IK = 1, KSUP (6)
-                IF (VALUES ((IK-1)*IEL + 13) /= RVIND) THEN
+                IF (BUFR_VALID_DATA(VALUES ((IK-1)*IEL + 13))) THEN
                   IORIG   = VALUES ((IK-1)*IEL + 1)
                   IPTYP   = VALUES ((IK-1)*IEL + 2)
                   ZSOURCE = VALUES ((IK-1)*IEL + 3)

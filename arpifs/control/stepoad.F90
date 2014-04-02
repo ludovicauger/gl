@@ -49,6 +49,7 @@ SUBROUTINE STEPOAD(CDCONF)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
+!   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -66,6 +67,11 @@ USE ELBC0B_MOD,ONLY : LECOBI
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE CONTROL_VECTORS
+USE YOMTRAJ  , ONLY : TRAJEC
+USE YOEPHY   , ONLY : NPRACCL, LEGBRAD
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMPHY2  , ONLY : TSPHY
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +83,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 TYPE(CONTROL_VECTOR) :: YL_ZVAGR
 CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
-INTEGER(KIND=JPIM) :: IJUM
+INTEGER(KIND=JPIM) :: IJUM, ISTEP, IACCPER, IKSTEPACC, IBL, IEND
 
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
@@ -149,7 +155,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1))
+  CALL IOPACK(CDCONF(1:1),PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -205,7 +211,34 @@ ENDIF
 !             -----------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-  CALL SCAN2MAD(CDCONF,LL_TST_GPGFL)
+
+  !    Reshuffle cumulative quantities in trajectory variables
+  !    to provide AD model by relevant value at relevant time slot
+  IF (LEGBRAD  .AND. TRAJEC(NSTOP)%LEGBRAD_RESH) THEN
+!cdir novector
+    DO ISTEP=0,NSTOP-1  ! physics never goes to NSTOP
+      ! Determine time step of end of precipitation accumulation period
+      ! Accumulation period number
+      IACCPER=INT(TSPHY*ISTEP/NPRACCL)+1
+      ! Model time step corresponding to end of accumulation period
+      IKSTEPACC=NINT(NPRACCL/TSPHY)*IACCPER-1
+      ! Get final accumulated precipitation from TL trajectory for use 
+      ! at each adjoint time step.
+      IF (ISTEP /= IKSTEPACC) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(IBL,IEND)
+        DO IBL=1,YRDIM%NGPBLKS 
+          IEND=MIN (YRDIM%NPROMA, YRGEM%NGPTOT-(IBL-1)*YRDIM%NPROMA)
+          TRAJEC(ISTEP)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)= &
+           &  TRAJEC(IKSTEPACC)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)
+        ENDDO
+!$OMP END PARALLEL DO
+      ENDIF
+    ENDDO
+    ! Set mark to confirm the reshuffeling is completed 
+    TRAJEC(0:NSTOP)%LEGBRAD_RESH=.false.
+  ENDIF
+
+  CALL SCAN2MAD(CDCONF,LL_TST_GPGFL,TRAJEC(NSTEP))
 ENDIF
 
 !     ------------------------------------------------------------------

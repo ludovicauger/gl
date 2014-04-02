@@ -21,19 +21,20 @@ SUBROUTINE CABANE
 !   R. El Khatib 01-04-2011 Bugfix for B-level distribution
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !   K. Yessad (Nov 2012): call GPHPRE.
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGENL
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : NSTAGP
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
 USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : NONL     ,MY_REGION_EW   ,NPTRFLOFF
+USE YOMMP0   , ONLY : MY_REGION_EW
+USE YOMMP    , ONLY : YRMP
 USE QALORI   , ONLY : QCAGUE   ,RCALPH
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QAREF    , ONLY : REF_STAT ,REF_A_SST,REF_A_T2 ,REF_A_H2 ,REF_A_SN ,&
@@ -54,7 +55,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) , ALLOCATABLE :: ISTAGP(:)
 REAL(KIND=JPRB) :: ZPHILO(JPNVS,-90:90), ZHULOC(JPNVS,-90:90)
-REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG), ZPRESF(NFLEVG)
+REAL(KIND=JPRB) :: ZPRESH(0:YRDIMV%NFLEVG), ZPRESF(YRDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IENDLAT, ILAT, IND, IROF, ISTLAT, &
  & JB, JC, JGL, JL, JLIMNS, JLIMTR, JLON  
@@ -69,6 +70,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 
 !-------------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NDGENL=>YRDIM%NDGENL, &
+ & NPTRFLOFF=>YRMP%NPTRFLOFF, NONL=>YRMP%NONL, &
+ & NSTAGP=>YRGEM%NSTAGP)
 IF (LHOOK) CALL DR_HOOK('CABANE',0,ZHOOK_HANDLE)
 
 !**----------------------------------------------------------------------------
@@ -204,4 +209,5 @@ IF (ALLOCATED(ISTAGP)) DEALLOCATE (ISTAGP)
 
 !**----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CABANE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CABANE

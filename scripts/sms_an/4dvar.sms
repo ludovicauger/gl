@@ -11,7 +11,6 @@ CONSOLE
 
   Do NOT set the task complete.
 
-METAPPS 
 
   THIS IS IMPORTANT!!!!
 
@@ -19,28 +18,47 @@ METAPPS
 
   PLEASE!!!
 
-  ifsmin tasks are rerunnable.
-  The task ifstraj is rerunnable except in family uptraj_0 see A)
+  ifsmin 
+  ------
+  ifsmin tasks are rerunnable. If fails again try setting:
 
-A)  ONLY WHEN the TASK "uptraj_0/ifstraj"  FAILS (NOTE FAMILY)- job is not re-runnable.
+  * if fails again - edit the task and set the SMS variable LERADSW2 to ".false." - perturbs the system - gets around many problems
+
+
+  ifstraj
+  -------
+ The task ifstraj is rerunnable except in family uptraj_0 see A)
+
+  NOTE scripts are large so do not preprocess in xcdp.  Will cause truncation problems when submitting!!!
+
+A)  ONLY WHEN the TASK "uptraj_0/ifstraj"  FAILS (NOTE FAMILY)- job is not directly re-runnable.
+                        ----------------
+
   If this particular job fails execute the following tasks:
-      a)  HH/an/restartodb , preCleanFDB
-          Note: if in enda member family (enda*) then restarodb does not exist so rerun copyodb task.
-      b)  requeue surf_anal family
+
+      a)  DETERMINISTIC - ( o or e_CCrR suites) HH/an/restartodb , preCleanFDB
+          EDA (eda or eeda_CCrR suites) if in enda member family (enda*) then restarodb does not exist so rerun copyodb and 
+          preCleanFDB tasks ONLY for that member i.e. in the same enda* family).
+      b)  requeue surf_anal family.
       c)  then rerun ifstraj.
 
-  Immediate call-out for an analyst when jobs does not complete with the above
-  intructions.
+  You can then edit and set the SMS variable NAER to 0 (default is 1) and rerun.
+  This will perturb the run allowing some failures to pass.
+
+  Immediate call-out for an analyst when jobs does not complete with the above intructions.
 
 B) WHEN IFSTRAJ_999 FAILS containing error text "WIND TOO STRONG, EXPLOSION"
-
+        -----------
 wait for final ifstraj task to complete then run task restart_999.
-After this has completed then set ifstraj_999 complete.
+After this has completed then set ifstraj_999 complete. Can always run this as an alternative to ifstraj_999.
 
 
 C) Any other failures try a rerun.....
 
-  If this does not work call MetApps.
+  You can also edit and set the SMS variable NAER to 0 (default is 1) and rerun.
+  This will perturb the run allowing some failures to pass.
+
+  If this does not work call ANALYST.
 
 
   PS to rerun whole of 4dvar (1 hr elapsed time)
@@ -49,11 +67,27 @@ C) Any other failures try a rerun.....
   iii) rerunning all surf_anal family
   iv) rerun all 4dvar family.
 
-METAPPS:
+in (e)eda suite, members have a copyodb task in place of restartodb with similar functionality:
+it has to be rerun when first iftraj aborts for on specific member.
 
-  ANNPES can be changed to modify the distribution of the model:
+
+ANALYST:
+
+  Things we can do
+  * ifstraj - edit the SMS variable NAER and set to 0 - turns off aeorsols, perturbing the system - gets around many problems
+  * ifsmin  - edit the SMS variable LERADSW2 and set to ".false." - perturbs the system - gets around many problems
+
+  * Modifying time step you can half it for any family of analysis - for uptraj_1 change TSTEP_INC_1 etc.  Will need to apply to 
+    both ifstraj and ifsmin tasks. Can set an SMS variable at the family level.
+    
+  * Remove observations either moving aside a whole ECMA.* directory (drastic), not running some extractions (may have to delete old files)
+   or changing the extractions (see Ioannis and co.)
+    
+  * NPES_AN can be changed to modify the distribution of the model:
     it is currently 288 for bc and 384 for dcda and da families
-    Set the variable ANNPES in the an family and then requeue whole of an.
+    Set the variable NPES_AN in the an family and then requeue whole of an family.  Note for eda this needs to be done for all members.
+
+
 
   EXTRA NOTES from Mike Fisher (note from before implementation of ifstraj_999.
 
@@ -177,6 +211,10 @@ cat  >$TMPDIR/getbias  <<\_eof_getbias
 %include <getbias>
 _eof_getbias
 
+cat  > $TMPDIR/get_nearest_infile_date <<\_eof_get_nearest_infile_date
+%include <get_nearest_infile_date>
+_eof_get_nearest_infile_date
+
 }
 JCAT2() {
 
@@ -188,9 +226,17 @@ cat  >$TMPDIR/grpsize  <<\_eof_grpsize
 %include <grpsize>
 _eof_grpsize
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/ifsmin  <<\_eof_ifsmin
 %include <ifsmin>
 _eof_ifsmin
+
+cat  >$TMPDIR/ifsoops  <<\_eof_ifsoops
+%include <ifsoops>
+_eof_ifsoops
 
 cat  >$TMPDIR/ifsgmon  <<\_eof_ifsgmon
 %include <ifsgmon>
@@ -211,10 +257,6 @@ cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
 %include <kproctoab>
 _eof_kproctoab
 
-cat  >$TMPDIR/matchupsink  <<\_eof_matchupsink
-%include <matchupsink>
-_eof_matchupsink
-
 cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
 %include <mergeodb>
 _eof_mergeodb
@@ -226,6 +268,10 @@ _eof_odbprune
 cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
 %include <odbshuffle>
 _eof_odbshuffle
+
+cat  >$TMPDIR/copyodb <<\_eof_copyodb
+%include <copyodb>
+_eof_copyodb
 
 }
 JCAT4() {
@@ -246,9 +292,37 @@ cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
 %include <wave_setup_4v>
 _eof_wave_setup_4v
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+
+  if [[ $LCHEM = true ]] ; then
+    cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+    cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+    cat  >$TMPDIR/chem_ifsnam.pl  <<\_eof_chem_ifsnam.pl
+%include <chem_ifsnam.pl>
+_eof_chem_ifsnam.pl
+  fi
+fi
+
+cat  >$TMPDIR/create_enkf  <<\_eof_create_enkf
+%include <create_enkf>
+_eof_create_enkf
+
+cat  >$TMPDIR/longrange_forcing  <<\_eof_longrange_forcing
+%include <longrange_forcing>
+_eof_longrange_forcing
+
+cat  >$TMPDIR/update_namelist  <<\_eof_update_namelist
+%include <update_namelist>
+_eof_update_namelist
 
 }
 JCAT1 &
@@ -258,16 +332,42 @@ JCAT4 &
 wait
 
 chmod u+x $TMPDIR/*
-
+export PATH=$TMPDIR:$PATH
 set -a
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 MXUP_TRAJ=%MXUP_TRAJ%
+NUPTRA_RANGE=%nuptra_range:0%
+L_CALCULATE_JBW_STATS=%L_CALCULATE_JBW_STATS:false%
+OOPSRUN=%OOPSRUN:false%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then
   IFSMODE=4d_inc
+fi
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
+
+savdir=$WDIR
+memb=$GRPSTRT
+while [[ $memb -le $GRPEND ]] ; do
+
+if [[ $GRPEND -eq -1 ]] ; then
+   export MEMBER=%MEMBER:0%
+else 
+   export MEMBER=$memb
+   if [[ $MEMBER -eq 0 ]] ; then
+     SUBFSFAMILY='/control'
+   else
+     if [[ $MEMBER -lt 10 ]] ; then
+       SUBFSFAMILY='/enda0'$MEMBER
+     else
+       SUBFSFAMILY='/enda'$MEMBER
+     fi
+   fi
+   WDIR=$savdir$SUBFSFAMILY
+   ADIR=$savdir$SUBFSFAMILY
 fi
 
 CHECK_DIR $WDIR/vardir
@@ -299,6 +399,8 @@ fi
 if [[ $LIST_VARDIR = true ]] ; then
   ls -l 
 fi
+memb=$(( memb + 1 ))
+done
 
 %include <endt.h>
 

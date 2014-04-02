@@ -13,6 +13,17 @@
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+
+#==========================================================================
+#     Check no other tasks are running for this experiment
+#==========================================================================
+ntasks=`preprun -ui $EXPVER | grep " $OWNER " | wc -l | awk '{print $1}'`
+if [[ $ntasks > 1 ]]; then
+  echo "Please kill running tasks before running cancel task"
+  preprun -in $EXPVER
+  exit 1
+fi
+
 #==========================================================================
 #     Remove working directory on SCHOST
 #==========================================================================
@@ -24,9 +35,8 @@ if [[ $CLASS != @(rd|od|er|e4|ei) ]] ; then
   troot=${troot}/%SUITE%
   wroot=${wroot}/%SUITE%
 fi
-[[ -n $troot ]] && [[ -n $wroot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/%FAMILY% ${wroot}/%FAMILY%"
-[[ -n $LOGROOT ]] && rsh $SCHOST -n "/bin/rm -rf $LOGROOT/%SUITE%/%FAMILY%"
-[[ -n $troot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/log/%SUITE%/%FAMILY%"
+[[ -n $LOGROOT ]] && timeoutssh -h $SCHOST -c "/bin/rm -rf $LOGROOT/%SUITE%/%FAMILY%"
+[[ -n $troot ]] && timeoutssh -h $SCHOST -c "/bin/rm -rf ${troot}/log/%SUITE%/%FAMILY%"
 
 #==========================================================================
 #     Remove FWS fileset
@@ -34,7 +44,7 @@ fi
 
 FWS_ROOT=${FWS_ROOT:=""}
 if [[ -n $FWS_ROOT && ${FWS_ROOT#/fws} != $FWS_ROOT ]]; then
-  fws delete -e $EXPVER -c $CLASS -o $OWNER -l -s -b
+  fws delete -H $SCHOST -e $EXPVER -c $CLASS -o $OWNER -l -s -b
 fi
 
 #=============================================
@@ -54,12 +64,19 @@ done
 #    Clean up directory of scripts etc. in workstation/server
 #==========================================================================
 #fuser -k %LOGDIR%/%SUITE%/%FAMILY%/* || true
+dir=$SMSHOME/%SUITE%/%FAMILY%
+rm -rf $dir || true
 
-/bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%
-/bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%_setup
-/bin/rm -rf %SMSOUT%/%SUITE%/%FAMILY%
+if [[ -d $dir ]]; then
+  echo Failed to delete $dir
+  exit 1
+fi
+
+/bin/rm -rf $SMSHOME/%SUITE%/%FAMILY%_setup
+/bin/rm -rf $SMSOUT/%SUITE%/%FAMILY%
 /bin/rm -rf %LOGDIR%/%SUITE%/%FAMILY%
-/bin/rm -rf $PSDIR/$EXPVER"*"
+
+[[ -n $EXPVER ]] && find $PSDIR -name "$EXPVER*" -type f | xargs /bin/rm -f
 /bin/rm -rf $BASE $WORK
 bbase=${BBASE:-nothing}
 if [[ "$bbase" != "nothing"  ]]; then
@@ -69,33 +86,48 @@ fi
 SATROOT=${SATROOT:=$WORK}
 /bin/rm -rf $SATROOT/$EXPVER
 
-ERA_MODE=${ERA_MODE:=false}
-if [[ $ERA_MODE = true ]] ; then
-  /bin/rm -rf $LOGS
+ERAFS=${ERAFS:=false}
+if [[ $ERAFS = true ]] ; then
+  [[ "${LOGS}" != "/" ]] && /bin/rm -rf $LOGS
 fi
 
 #==========================================================================
 #  Cancel the family corresponding to this experiment:
 #==========================================================================
-sms_prog=%SMS_PROG%
 
-echo "cancelling experiment $SMSHOME/$SUITE/$FAMILY from SMS ...: finished" | mail $OWNER
+ECF_PORT=%ECF_PORT:0%
+if [[ $ECF_PORT != 0 ]] ; then
+  echo "cancelling experiment $ECF_HOME/$SUITE/$FAMILY from ECFLOW ...: finished" | mail $OWNER
+
+  $ECFLOW_CLIENT --complete
+
+  $ECFLOW_CLIENT --kill /%SUITE%/%FAMILY%
+  sleep 4
+  $ECFLOW_CLIENT --delete=force yes /%SUITE%/%FAMILY%_setup  /%SUITE%/%FAMILY% | :
+else
+  sms_prog=%SMS_PROG:0%
+
+  echo "cancelling experiment $SMSHOME/$SUITE/$FAMILY from SMS ...: finished" | mail $OWNER
 
 cdp << EOF
 
-define ERROR {
-  if(rc==0) then exit 1
-  endif
-}
+  define ERROR {
+    if(rc==0) then exit 1
+    endif
+  }
 
-set SMS_PROG $sms_prog
-login %SMSNODE% %USER% 1 ; ERROR
-suites -s %SUITE%
-NO_UPDATE=1
-cancel -y -f /%SUITE%/%FAMILY%_setup
-cancel -y -f /%SUITE%/%FAMILY%
-exit
+  set SMS_PROG $sms_prog
+  login $SMSNODE %USER% 1 ; ERROR
+  suites -s %SUITE%
+  NO_UPDATE=1
+  $ smscomplete
+  kill /%SUITE%/%FAMILY%
+  $ sleep 4
+  cancel -y -f /%SUITE%/%FAMILY%_setup
+  cancel -y -f /%SUITE%/%FAMILY%
+  exit
 
 EOF
+fi
 
 trap 0 ; exit

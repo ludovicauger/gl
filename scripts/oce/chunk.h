@@ -95,7 +95,8 @@ if [[ $TOTCHUNKS -gt 1 || $SVRF = "yes" ]]; then
       dstop=$(substring $ymdstop 7 8)
       (( nmonths = (ystop-ystart)*12+mstop-mstart ))
       (( dstop > 1 )) && (( nmonths = nmonths+1 ))
-      (( nsubmon = (nmonths-1)/FCCHUNKSUBTOT +1 ))
+      (( nsubmon = nmonths/FCCHUNKSUBTOT ))
+      (( n_addsubmon = nmonths - FCCHUNKSUBTOT*nsubmon ))
 # settings for equal split in whole days
       fcchunksublen=$(( FCLENGTH / FCCHUNKSUBTOT ))
       fcchunksublen=$(( 24*(fcchunksublen/24) ))
@@ -107,6 +108,11 @@ if [[ $TOTCHUNKS -gt 1 || $SVRF = "yes" ]]; then
          i=$((i+1))
          if [[ $FCCHUNKSUBCM = 1 ]] ; then
             (( nmon = i * nsubmon ))
+            if (( subchunk <= n_addsubmon )) ; then
+              (( nmon = nmon + subchunk ))
+            else
+              (( nmon = nmon + n_addsubmon ))
+            fi
             mstoppoint=$(rundays $ymdstart 999 $nmon )
             (( mstoppoint = mstoppoint * 24 ))
             if (( mstoppoint > FCLENGTH )) ; then
@@ -128,14 +134,15 @@ if [[ $TOTCHUNKS -gt 1 || $SVRF = "yes" ]]; then
 # For extended part, subchunk boundaries will again be the end
 # of calendar months, even though end of first forecast period 
 # was not.
-      if (( FCCHUNKSUB > FCCHUNKSUBTOT )) ; then
+      if [[ $inextended = 1 ]] ; then
       dstopext=$(newdate $BASETIME $FCLENGTHEXTEND )
       ystopext=$(substring $dstopext 1 4)
       mstopext=$(substring $dstopext 5 6)
       dstopext=$(substring $dstopext 7 8)
       (( nmonthsext = (ystopext-ystop)*12+mstopext-mstop ))
       (( dstopext > 1 )) && (( nmonthsext = nmonthsext+1 ))
-      (( nsubmonext = (nmonthsext-1)/FCCHUNKSUBEXTENDTOT +1 ))
+      (( nsubmonext = nmonthsext/FCCHUNKSUBEXTENDTOT ))
+      (( n_addsubmonext = nmonthsext - FCCHUNKSUBEXTENDTOT*nsubmonext ))
       (( nmonthskip = nmonths ))
       (( dstop > 1 )) && (( nmonthskip = nmonthskip-1 ))
       fcchunksublen=$(( (FCLENGTHEXTEND-FCLENGTH) / FCCHUNKSUBEXTENDTOT ))
@@ -147,6 +154,11 @@ if [[ $TOTCHUNKS -gt 1 || $SVRF = "yes" ]]; then
          i=$((i+1))
          if [[ $FCCHUNKSUBCM = 1 ]] ; then
             (( nmon = nmonthskip + subchunk * nsubmonext ))
+            if (( subchunk <= n_addsubmonext )) ; then
+              (( nmon = nmon + subchunk ))
+            else
+              (( nmon = nmon + n_addsubmonext ))
+            fi
             mstoppoint=$(rundays $ymdstart 999 $nmon )
             (( mstoppoint = mstoppoint * 24 ))
             if (( mstoppoint > FCLENGTHEXTEND )) ; then
@@ -187,7 +199,7 @@ if [[ $TOTCHUNKS -gt 1 || $SVRF = "yes" ]]; then
       fi
       startpoint[0]=0
       i=0
-      mlist=$( ~ocx/bin/chunks_monthly $BASETIME $FCCHUNKTOT $FCCHUNKLENGTH $FCCHUNKSUBTOT $TSTEP )
+      mlist=$( /home/rd/ocx/bin/chunks_monthly $BASETIME $FCCHUNKTOT $FCCHUNKLENGTH $FCCHUNKSUBTOT $TSTEP )
       for mstartpointTemp in $mlist; do
         i=$((i+1))
         startpoint[$i]=$mstartpointTemp

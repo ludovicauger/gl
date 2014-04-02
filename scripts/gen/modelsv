@@ -1,5 +1,5 @@
 :
-#modelsv                 version:  20100524
+#modelsv                 version:  20111215
 set  -exv
 
 #=======================================================================
@@ -29,7 +29,7 @@ export FDB_SIGNALS=no
 # NUNDEFLD for Array bounds checking
 #=======================================================================
 
-if [[ $EC_FILL_NANS = true ]] ; then
+if [[ $F90_DEBUG -eq 2 || $F90_DEBUG -eq 3 ]] ; then
   nundef="NUNDEFLD=1,"
 else
   nundef=""
@@ -55,7 +55,6 @@ if [[ $EPSSVSL = true ]] ; then
   cat > namelisttmp << EOF
       &NAMCT0
         NCONF=601,
-        LFPOS = false,
         NFRSDI = 1,
         NFRPOS = ${fclength},
         NFRHIS = ${fclength},
@@ -64,16 +63,20 @@ if [[ $EPSSVSL = true ]] ; then
         LSMSSIG  = false,
         LFDBOP=false,
         LSLAG=true,
+      ${CMETER:=}
+      ${CEVENT:=}
       /
       &NAMDYN
         $betavalue
+      /
+      &NAMDYNA
+        LGRADSP=true,
       /
 EOF
 else
   cat > namelisttmp << EOF
       &NAMCT0
         NCONF=601,
-        LFPOS = false,
         NFRSDI = 1,
         NFRPOS = ${fclength},
         NFRHIS = ${fclength},
@@ -84,25 +87,23 @@ else
         LSPRT=false,
         LSLAG=false,
         LTWOTL=false,        
-        LVERTFE=false,
+      ${CMETER:=}
+      ${CEVENT:=}
+      /
+      &NAMCVER
+       LVERTFE=false,
       /
       &NAMDYN
+        LHDIFFM=false,
         $betavalue
-      /  
-      &NAMNMI
-        LNMIRQ=false,
-        LASSI=true,
-        LRSPSL=false,
+      /
+      &NAMDYNA
+        LGRADSP=false,
       /
 EOF
 fi
 
 lsplit=true
-
-nfldout=0
-if [[ $resol -ge 511 ]] ; then
-  nfldout=100
-fi
 
 #
 #   default TL model settings for parametrized physics
@@ -154,6 +155,8 @@ if [[ $SVREGION = @(et|europe) ]] ; then
     60 ) NLEVMIN=26 ;;
     62 ) NLEVMIN=12 ;;
     91 ) NLEVMIN=40 ;;
+    92 ) NLEVMIN=17 ;;
+   137 ) NLEVMIN=62 ;;
     *  ) echo "NLEVMIN not defined for EPSSVLEV=$EPSSVLEV"
          exit 1 ;;
   esac
@@ -163,6 +166,8 @@ elif [[ $SVREGION = tc ]] ; then
     60 ) NLEVMIN=39 ;;
     62 ) NLEVMIN=35 ;;
     91 ) NLEVMIN=64 ;;
+    92 ) NLEVMIN=50 ;;
+   137 ) NLEVMIN=95 ;;
     *  ) echo "NLEVMIN not defined for EPSSVLEV=$EPSSVLEV"
          exit 1 ;;
   esac
@@ -194,6 +199,8 @@ cat >> namelisttmp << EOF
       LEPO3RA=false,
       NOZOCL=1,
     /
+    &NAMRLX
+    /
     &NAMPAR0
       NPROC=$NPES,
       NOUTPUT=1,
@@ -204,7 +211,6 @@ cat >> namelisttmp << EOF
     /
     &NAMPAR1
       LSPLIT=$lsplit,
-      NFLDOUT=$nfldout,
       NFLDIN=0,
     /
     &NAEPHY
@@ -216,7 +222,6 @@ cat >> namelisttmp << EOF
     /
     &NAMCUMFS
       LECUMFS=false,
-      LECUMFS2=true,
       LREGCV=true,
       RMFCFL2=1.0,
     /
@@ -250,7 +255,7 @@ cat >> namelisttmp << EOF
       NLOCGRB=9,
    /
    &NAMJG
-      LCFCE=false,
+      CONFIG%%LCFCE=false,
    /
    &NAMVAREPS
    /
@@ -376,7 +381,17 @@ ln -s  $wdirp/ggml$ext  ICMGG${EXPVER}IMIUA
 
 
 rm -f rtable*
-ln  -s $DATA/ifs/rtable* .
+ln -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 ulimit -c 0
 
 /bin/rm -f ifs.err ifs.log ifs.stat ifs.disp NODE.001_01
@@ -418,13 +433,13 @@ run_parallel ifsMASTER -f h$fclength -t $timestep -v ecmwf -e $EXPVER \
   fi
   ls -l
   set +e
-  cat NODE.*
-  cat ifs.disp
-  cat ifs.stat
-  cat stdo.*
-  cat stderr.*
-  cat ifs.log
-  cat ifs.err
+  safecat NODE.*
+  safecat ifs.disp
+  safecat ifs.stat
+  safecat stdo.*
+  safecat stderr.*
+  safecat ifs.log
+  safecat ifs.err
   set -e
   if [ $xxx = 30 ]; then
     SMSSTOP
@@ -461,14 +476,14 @@ fi
 ls -la $WDIR $ADIR .
 
 set +e
-cat ifs.stat
-cat ifs.disp
-cat stdo.lst
-cat stderr.lst
-cat ifs.log
-cat ifs.err
+safecat ifs.stat
+safecat ifs.disp
+safecat stdo.lst
+safecat stderr.lst
+safecat ifs.log
+safecat ifs.err
 set -e
 
-smsmeter step $fclength
+xmeter step $fclength
 
 exit

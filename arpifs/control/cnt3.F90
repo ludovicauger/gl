@@ -52,14 +52,16 @@ SUBROUTINE CNT3
 !      K. Yessad: Sep 2010: merge CMAC and CNMI + cleanings.
 !      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2 ,NSMAX
-USE YOMDIMV  , ONLY : NFLEVG, NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC, LECMWF
+USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, LECMWF, NSTART
+USE YOMMP0   , ONLY : NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI
@@ -74,6 +76,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE STOPH_MIX, ONLY : LFORCENL 
 USE YOMMCC   , ONLY : LNEMOCOUP
 USE GFL_SUBS_MOD, ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
+USE YOMLCZ   , ONLY : GPFORCEU, GPFORCEV, GPFORCET, GPFORCEQ, GPFORCESP
 
 !      -----------------------------------------------------------
 
@@ -117,6 +120,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "writetmp.intfb.h"
 
 !      -----------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
@@ -173,7 +178,20 @@ IF (.NOT.LELAM) THEN
 
   ! * start:
   IF (LNF) THEN
-    IF (LFORCENL) CALL SUFORCE
+    IF (LFORCENL) THEN
+      CALL SUFORCE
+    ELSE
+!      IF(ALLOCATED(GPFORCEU)) DEALLOCATE(GPFORCEU)
+!      IF(ALLOCATED(GPFORCEV)) DEALLOCATE(GPFORCEV)
+!      IF(ALLOCATED(GPFORCET)) DEALLOCATE(GPFORCET)
+!      IF(ALLOCATED(GPFORCEQ)) DEALLOCATE(GPFORCEQ)
+      IF(ALLOCATED(GPFORCESP)) DEALLOCATE(GPFORCESP)
+      ALLOCATE(GPFORCEU(1,1,1,NSTART:1))
+      ALLOCATE(GPFORCEV(1,1,1,NSTART:1))
+      ALLOCATE(GPFORCET(1,1,1,NSTART:1))
+      ALLOCATE(GPFORCEQ(1,1,1,NSTART:1))
+      ALLOCATE(GPFORCESP(1,1,NSTART:1))
+    ENDIF
     CALL CSTA
   ENDIF
 
@@ -306,4 +324,5 @@ WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT3',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CNT3

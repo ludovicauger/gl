@@ -1,0 +1,74 @@
+%manual
+
+  oopslib - Compile OOPS library
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+BRANCH=%BRANCH:""%
+if [[ "$BRANCH" != "" ]] ; then
+  SCRIPTS_BRANCH=${SCRIPTS_BRANCH:-$BRANCH}
+  echo "INFO: using scripts from $SCRIPTS_BRANCH"
+fi
+
+echo "Get source code from git and compile OOPS library (src directory)."
+echo "OOPS git repository is $OOPS_GIT_PATH"
+echo "OOPS git tag is $OOPS_GIT_TAG"
+
+module add git
+
+OOPS_SRC=$BASE/oops_src
+OOPS_BUILD=$BASE/oops_build
+
+if [[ ! -d $OOPS_SRC ]] ; then
+  git clone $OOPS_GIT_PATH $OOPS_SRC || git clone $WSHOST:$OOPS_GIT_PATH $OOPS_SRC
+
+  cd $OOPS_SRC
+  if [[ $OOPS_GIT_TAG != "" ]] ; then
+    git checkout $OOPS_GIT_TAG
+  fi
+else
+  cd $OOPS_SRC
+  git checkout master
+  git pull
+  if [[ $OOPS_GIT_TAG != "" ]] ; then
+    git checkout $OOPS_GIT_TAG
+  fi
+fi
+
+export PATH=/usr/local/apps/cmake/current/bin:$PATH
+rm -rf $OOPS_BUILD
+mkdir -p $OOPS_BUILD
+cd $OOPS_BUILD
+cmake $OOPS_SRC \
+      -DBOOST_ROOT=/usr/local/apps/boost/current \
+      -DLAPACK_LIBRARIES="/usr/local/apps/lapack/3.1.1/LP64/liblapack.a;/usr/local/apps/lapack/3.1.1/LP64/liblapack_essl.a;/usr/local/apps/lapack/3.1.1/LP64/libblas.a" \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DCMAKE_C_COMPILER=xlc_r \
+      -DCMAKE_CXX_COMPILER=xlc++_r \
+      -DCMAKE_Fortran_COMPILER=xlf_wrap \
+      -DCMAKE_LINKER=mpCC_r \
+      -DEC_SKIP_OS_TYPES_TEST=ON \
+      -DEC_SKIP_OS_FUNCTIONS_TEST=ON \
+      -DEC_SKIP_OS_ENDINESS_TEST=ON
+
+make oops VERBOSE=1
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

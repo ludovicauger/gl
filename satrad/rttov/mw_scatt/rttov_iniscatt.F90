@@ -1,6 +1,7 @@
 !
 Subroutine rttov_iniscatt (&
       & errorstatus,       &! out
+      & opts,              &! in
       & nlevels,           &! in
       & nchannels,         &! in
       & nprofiles,         &! in
@@ -60,11 +61,7 @@ Subroutine rttov_iniscatt (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-   
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-  
+    
   Use rttov_types, Only :     &
        & rttov_coef          ,&
        & rttov_scatt_coef    ,&
@@ -73,13 +70,14 @@ use rttov_options_default_mod
        & profile_scatt_aux   ,&
        & profile_Type        ,&
        & profile_cloud_Type  ,&
-       & rttov_chanprof
+       & rttov_chanprof      ,&
+       & rttov_options
 
   Use parkind1, Only : jpim, jplm
+
 !INTF_OFF
   Use rttov_types, Only :     &
-       & transmission_type_aux  ,&
-       & rttov_options
+       & transmission_type_aux
 
   Use rttov_const, Only:      &
        & errorstatus_success, &
@@ -87,10 +85,7 @@ use rttov_options_default_mod
        & gravity,             &
        & pressure_top,        &
        & rgp,                 &
-       & rm,                  &
-       & rho_rain,            &
-       & rho_snow,            &
-       & ccthres 
+       & rm
 
   Use parkind1, Only : jprb
 
@@ -103,6 +98,7 @@ use rttov_options_default_mod
   Integer (Kind=jpim), Intent (in) :: nprofiles ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
+  type(rttov_options ), intent(in) :: opts
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
@@ -132,7 +128,6 @@ use rttov_options_default_mod
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld   ! Optical depth from top of the atmosphere 
 
   Type (transmission_type_aux) :: transmissioncld  ! Clear+cloud transmittances with cloud
-  Type(rttov_options)  :: opts
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_iniscatt '
@@ -150,15 +145,11 @@ use rttov_options_default_mod
 
   if (lhook) call dr_hook('RTTOV_INISCATT',0_jpim,zhook_handle)
 
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
-
   errorstatus = errorstatus_success
 
   ! NB this only truly needed if using FASTEM 3 
-  allocate (transmissioncld % tau_surf (0:0,nchannels))
+  allocate (transmissioncld % thermal_path1)
+  allocate (transmissioncld % thermal_path1 % tau_surf (0:0,nchannels))
 
   dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
 
@@ -320,10 +311,11 @@ use rttov_options_default_mod
      Enddo
      
      if (zod_up_cld (ichan) >= 30.0_JPRB) zod_up_cld (ichan) = 30.0_JPRB
-     transmissioncld % tau_surf (0,ichan) = Exp(-1.0_JPRB * zod_up_cld (ichan) / angles (iprof) % coszen)
+     transmissioncld % thermal_path1 % tau_surf (0,ichan) = Exp(-1.0_JPRB * zod_up_cld (ichan) / angles (iprof) % coszen)
   Enddo
   
   Call rttov_calcemis_mw (     &
+       & opts,                 &! in
        & profiles,             &! in
        & angles,               &! in
        & coef_rttov,           &! in
@@ -332,14 +324,15 @@ use rttov_options_default_mod
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
        & scatt_aux % ref_cld,  &! out
-       & errorstatus          ) ! inout 
+       & errorstatus)
   
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux % ems_bnd (:) = scatt_aux % ems_cld (:)
   scatt_aux % ref_bnd (:) = scatt_aux % ref_cld (:)
 
 !* Deallocate
-  deallocate (transmissioncld % tau_surf)
+  deallocate (transmissioncld % thermal_path1 % tau_surf)
+  deallocate (transmissioncld % thermal_path1)
 
   if (lhook) call dr_hook('RTTOV_INISCATT',1_jpim,zhook_handle)
 

@@ -1,5 +1,5 @@
 :
-#premwimg       version:  20100615
+#premwimg       version:  20120305
 set -euxv
 
 #=======================================================================
@@ -10,7 +10,7 @@ set -euxv
 #     Purpose     : Preprocess microwave imager observations
 #     -------              
 #                               
-#     Usage       : premwimg
+#     Usage       : premwimg  <instrument name>
 #     -----                    
 #                                            
 #     Parameters  : none
@@ -27,10 +27,21 @@ set -euxv
 #     10-Feb-2009   W. Bell    Add Windsat
 #     22-Sep-2009   Alan Geer  Remove the old 1D+4D and clear-sky 4D paths
 #     19-May-2010   W.Bell     Mod. for F18 SSMIS ('286' to superob list)
-#     04-Aug-2010   W.Bell     Change superobb parameters for windsat.    
+#     04-Aug-2010   W.Bell     Change superobb parameters for windsat.   
+#     01-Sep-2010   Alan Geer  Make parallel 
+#     01-Nov-2010   Alan Geer  50percent thinning, to roughly 120km spacing at T255
+#     01-Feb-2013   F.Baordo   ocean/land surface type introduced
 #                                                           
 #=======================================================================
 set +v 
+
+%include <cycle_times>
+
+#=======================================================================
+#   Find from the command line which instrument to process
+#=======================================================================
+
+inst_task=$1
 
 #=======================================================================
 #   Define the geographical area for which observations are required
@@ -42,68 +53,42 @@ if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
    [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
   area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
   printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
-         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request_$inst_task
 else
   area=G
 fi
 
 #=======================================================================
-#   Remove any files left by a previous run
-#=======================================================================
-
-rm  -f  $WDIR/SSMIIO* $WDIR/SMISIO* $WDIR/AMSRIO* $WDIR/TMIIIO*
-rm  -f  $WDIR/WINDIO*
-
-#=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+half_period=$(( PERIOD_OBS / 2 ))
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
 i=1
 while [[ $i -le $no6htsl ]] 
 do
   wdir=$( NEWWDIR  $hinc )
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
 
 #=======================================================================
 #
-#   Microwave imager (SSMI, SSMIS, ASMRE, TMI, WINDSAT) BUFR data
+#   Microwave imager (SSMI, SSMIS, ASMRE, AMSR2, TMI, WINDSAT) BUFR data
 #
 #=======================================================================
-  integer nInst=6
-  set -A inst_name  SSMI      SSMIS      AMSRE      TMI        WINDSAT     MWRI
-  set -A inst_on    $LSSMI    $LSSMIS    $LAMSRE    $LTMI      $LWINDSAT   $LMWRI
-  set -A bufr_file  ssbt      ssmisbt    amsre_aq   tmi        windsatbt   mwribt
-  set -A full_file  ssmi      ssmis_     amsre_     tmi_       windsat_    mwri_
-  set -A final_file SSMIIO0   SMISIO0    AMSRIO0    TMIIIO0    WINDIO0     MWRIIO0
-  set -A superob    true      true       true       true       true        true
-  set -A sobmin_255 8         9          50         38         10          8
-  set -A sobmin_159 20        10         125        95         20          20
-  set -A sobmin_95  56        10         350        266        70          56
+  integer nInst=7
+  set -A inst_name  SSMI      SSMIS      AMSRE      AMSR2      TMI        WINDSAT     MWRI
+  set -A inst_on    $LSSMI    $LSSMIS    $LAMSRE    $LAMSR2    $LTMI      $LWINDSAT   $LMWRI
+  set -A bufr_file  ssbt      ssmisbt    amsre_aq   amsr2_gc   tmi        windsatbt   mwribt
+  set -A full_file  ssmi      ssmis_     amsre_     amsr2_     tmi_       windsat_    mwri_
+  set -A final_file SSMIIO0   SMISIO0    AMSRIO0    AMR2IO0    TMIIIO0    WINDIO0     MWRIIO0
+  set -A superob    true      true       true       true       true       true        true
+  set -A sobmin_255 8         9          50         50         38         10          8
+  set -A sobmin_159 20        10         125        125        95         20          20
+  set -A sobmin_95  56        10         350        350        266        70          56
+  set -A sfc_type   "100"     "5 0"      "100"      "100"      "100"      "100"       "100"
 
   # Preparation for grid thinning (used by rainy obs only)
   obs_slot_start=`newdate $yyyymmddhh $(( -half_period ))`
@@ -113,15 +98,22 @@ do
   integer iInst=0
   while ((iInst < nInst)); do
 
-    if [[ ${inst_on[iInst]} = true ]] ; then
+    typeset -l inst_lcase=${inst_name[iInst]}
+
+    if [[ ${inst_on[iInst]} = true && $inst_lcase = $inst_task ]] ; then
+
+      # Filenames for the various stages of thinning
+      psc_in=${full_file[iInst]}bufr.full
+      psc_out=${full_file[iInst]}bufr.psc
+      psc_thin=${psc_out}.thinned
+      p_final=$WDIR/${final_file[iInst]}${i}
+      psin=pre_screen_input_$inst_task
+
+      rm -f $p_final
+
+      # Clear up any leftovers from previous runs
 
       if [[ -s $wdir/${bufr_file[iInst]} ]] ; then
-
-        # Filenames for the various stages of thinning
-        psc_in=${full_file[iInst]}bufr.full
-        psc_out=${full_file[iInst]}bufr.psc
-        psc_thin=${psc_out}.thinned
-        p_final=$WDIR/${final_file[iInst]}${i}
 
         cp  $wdir/${bufr_file[iInst]} $psc_in
 
@@ -129,7 +121,7 @@ do
 
           # Apply limits to observation coverage
           mv  $psc_in  mw_globe
-          bufr_filter  -i mw_globe  -o $psc_in  -r filter_request
+          bufr_filter  -i mw_globe  -o $psc_in  -r filter_request_$inst_task
 
         fi
 
@@ -141,106 +133,111 @@ do
           ln -s $DATA/sat/scanbias.ssmi scanbias.ssmi
         fi
 
-        cat  > pre_screen_input  <<EOF
-1 1 100 ! (no thinning yet)
+        # SURFACE TYPE LOOP - to make sure that superobs do not mix land and sea
+        # 100 = default/ocean
+        # 0 = SSMIS land           
+        # 5 = SSMIS ocean
+        for lLandsea in ${sfc_type[iInst]} ; do 
+	  
+          cat  > $psin  <<EOF
+1 1 $lLandsea ! (no thinning yet)
 EOF
 
-        case ${inst_name[iInst]} in
+          case ${inst_name[iInst]} in
 
-          SSMI)  bufr_screen_ssmi_1d  < pre_screen_input ;;
-          SSMIS) bufr_screen_ssmis_1d < pre_screen_input ;;
-          AMSRE) bufr_screen_amsre_1d < pre_screen_input ;;
-          TMI)   bufr_screen_tmi_1d   < pre_screen_input ;;
-            MWRI)  bufr_screen_mwri_1d  < pre_screen_input ;;
-          WINDSAT) bufr_screen_windsat_1d < pre_screen_input ;;
+            SSMI)  bufr_screen_ssmi_1d  < $psin ;;
+            SSMIS) bufr_screen_ssmis_1d < $psin ;;
+            AMSRE) bufr_screen_amsre_1d < $psin ;;
+            AMSR2) bufr_screen_amsr2_1d < $psin ;;
+            TMI)   bufr_screen_tmi_1d   < $psin ;;
+              MWRI)  bufr_screen_mwri_1d  < $psin ;;
+            WINDSAT) bufr_screen_windsat_1d < $psin ;;
 
-        esac
+          esac
 
-        # Grid-thinning done individually by satellite type
-        if [[ ${superob[iInst]} = true ]]; then
+          # Grid-thinning done individually by satellite type
+          if [[ ${superob[iInst]} = true ]]; then
 
-          # Superobbing - to the highest INNER LOOP grid now
-          # We want ALL available obs at a particular grid point. The
-          # exact number will vary with resolution
-          lSuperob=.true.
-          if [[ $LFSOBS = true ]] ; then
-             resolution=$INIMAXRESOLINC
-          else
+            # Superobbing - to the highest INNER LOOP grid now
+            # We want ALL available obs at a particular grid point. The
+            # exact number will vary with resolution
+            lSuperob=.true.
             eval resolution='$'RESOLINC_$(( MXUP_TRAJ - 1 ))
-          fi
-          [[ $resolution -lt 42 ]] && resolution=42
-          maxDist=50000  # in km ; irrelevant because we want all obs at a grid pt
-          latThin=1
-          lonThin=1
-
-          # Minimum/maximum number of obs to accept - this is grid dependent. 
-          if [[ $resolution -eq 255 ]] ; then
-            maxObs=150  
-            minObs=${sobmin_255[iInst]} 
-          elif [[ $resolution -eq 159 ]] ; then
-            maxObs=375  
-            minObs=${sobmin_159[iInst]}
-          elif [[ $resolution -eq 95 ]] ; then
-            maxObs=1050 
-            minObs=${sobmin_95[iInst]}
-          else
-            maxObs=2500 
-            minObs=1
-          fi
-
-          # bufr_grid_screen can't yet superob and deal with multiple
-          # instruments at the same time (these shouldn't be merged). AJGDB. 
-          if [[ ${inst_name[iInst]} = SSMI ]]; then
-            bySatID="246 247 248"
-          elif [[ ${inst_name[iInst]} = SSMIS ]]; then
-            bySatID="249 285 286"
-          else
-            bySatID=-1
-          fi
-
-
-        elif [[ ${inst_name[iInst]} = MWRI ]] ; then
-
-          # Superobbing
-          maxObs=5    # Mean 5 MWRI obs to reduce to equivalent SSMI IFOV
-          maxDist=20   # in km
-          lSuperob=.true.
-
-
-        else
-
-          # Simple thinning - one obs per grid point
-          lSuperob=.false.
-          resolution=$RESOL
-          [[ $resolution -lt 42 ]] && resolution=42
-          maxObs=1     
-          minObs=1 
-          maxDist=10   # in km
-          bySatID=-1
-
-          # Thinning needs to be tailored to grid resolution 
-          if [[ $RESOL -ge 1279 ]] ; then
-            latThin=3
-            lonThin=3
-          elif [[ $RESOL -ge 799 ]] ; then
-            latThin=2
-            lonThin=2
-          elif [[ $RESOL -ge 399 ]] ; then
-            latThin=1
-            lonThin=-2
-          else
+            [[ $resolution -lt 42 ]]  && resolution=42
+            [[ $resolution -gt 255 ]] && resolution=255
+            maxDist=50000  # in km 
             latThin=1
             lonThin=1
+
+            # Minimum/maximum number of obs to accept - this is grid dependent. 
+            if [[ $resolution -eq 255 ]] ; then
+              maxObs=${sobmin_255[iInst]}
+              minObs=${sobmin_255[iInst]} 
+              # To achieve 50 per cent thinning:
+              maxDist=60  
+              lonThin=-2
+            elif [[ $resolution -eq 159 ]] ; then
+              maxObs=${sobmin_159[iInst]} 
+              minObs=${sobmin_159[iInst]}
+            elif [[ $resolution -eq 95 ]] ; then
+              maxObs=${sobmin_95[iInst]} 
+              minObs=${sobmin_95[iInst]}
+            else
+              maxObs=2500 
+              minObs=1
+            fi
+
+            # bufr_grid_screen can't yet superob and deal with multiple
+            # instruments at the same time (these shouldn't be merged). AJGDB. 
+            if [[ ${inst_name[iInst]} = SSMI ]]; then
+              bySatID="246 247 248"
+            elif [[ ${inst_name[iInst]} = SSMIS ]]; then
+              bySatID="249 285 286"
+            else
+              bySatID=-1
+            fi
+
+          elif [[ ${inst_name[iInst]} = MWRI ]] ; then
+
+            # Superobbing
+            maxObs=5    # Mean 5 MWRI obs to reduce to equivalent SSMI IFOV
+            maxDist=20   # in km
+            lSuperob=.true.
+
+          else
+
+            # Simple thinning - one obs per grid point
+            lSuperob=.false.
+            resolution=$RESOL
+            [[ $resolution -lt 42 ]] && resolution=42
+            maxObs=1     
+            minObs=1 
+            maxDist=10   # in km
+            bySatID=-1
+
+            # Thinning needs to be tailored to grid resolution 
+            if [[ $RESOL -ge 1279 ]] ; then
+              latThin=3
+              lonThin=3
+            elif [[ $RESOL -ge 799 ]] ; then
+              latThin=2
+              lonThin=2
+            elif [[ $RESOL -ge 399 ]] ; then
+              latThin=1
+              lonThin=-2
+            else
+              latThin=1
+              lonThin=1
+            fi
+
           fi
 
-        fi
+          for lSatID in $bySatID ; do
 
-        for lSatID in $bySatID ; do
-
-          cat  > pre_screen_input  <<EOF
+            cat  > $psin  <<EOF
 $resolution        # Resolution (in terms of spectral truncation number)
 $obs_slot_start    # Start date and hour of time window (YYYYMMDDHH)
-$PERIOD            # Hours in time window
+$PERIOD_OBS        # Hours in time window
 60                 # Timeslot length in minutes
 $maxObs            # Maximum number of observations to keep per grid/time point
 $minObs            # Minimum number of observations to allow per point (superobbing only)
@@ -252,14 +249,18 @@ $lonThin           # Longitude thinning - keep only every Mth gaussian longitude
 $lSuperob          # false = no superobbing; true = superob at grid/time point.
 $lSatID            # -1 allows all satellite IDs to be dealt with
 EOF
+            bufr_grid_screen  < $psin
+              mv $psc_thin $psc_thin.$lSatID.$lLandsea
 
-          bufr_grid_screen  < pre_screen_input
-          mv $psc_thin $psc_thin.$lSatID
+          done
 
-        done
+        done  # SURFACE TYPE
 
-        for lSatID in $bySatID ; do
-          cat $psc_thin.$lSatID >> $psc_thin
+        # COMBINE ALL FILES
+        for lLandsea in ${sfc_type[iInst]} ; do	
+          for lSatID in $bySatID ; do
+            cat $psc_thin.$lSatID.$lLandsea >> $psc_thin
+          done
         done
 
         if [[ -s $psc_thin ]] ; then
@@ -286,8 +287,7 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
 exit

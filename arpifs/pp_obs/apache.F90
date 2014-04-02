@@ -103,13 +103,14 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RATM, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
  & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RG
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 USE YOMDYNA  , ONLY : LRWSDLR    
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMLUN   , ONLY : NULOUT
@@ -286,7 +287,7 @@ ENDIF
 
 IST = KSTART
 IPROF = KPROF
-ZDTDZSG=-RDTDZ1/RG
+ZDTDZSG=-YRSTA%RDTDZ1/RG
 ZEPS1(IST:IPROF)=PRES1H(IST:IPROF,KLEV)
 
 ! compute (pre1/prehyd1)*PR1 for input to PPGEOP.

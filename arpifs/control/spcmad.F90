@@ -42,28 +42,29 @@ SUBROUTINE SPCMAD(CDCONF,YDLAP)
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
 !      K. Yessad (Feb 2012): simplifications for tests and CDCONF.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NUMP
-USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
-USE YOMCT0   , ONLY : LR3D     ,NPRTRV
-USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMCT0   , ONLY : LR3D
+USE YOMLAP   , ONLY : TLAP
 USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPSPD, SPSVD, SPGFL, SPSP, &
  & SPVOR_FLT, SPDIV_FLT
-USE YOMMP0   , ONLY : MYSETN
-USE YOMMP    , ONLY : NPTRMF, NSPSTAF, NSPEC2V, NSPEC2VF  
+USE YOMMP0   , ONLY : MYSETN, NPRTRV
+USE YOMMP    , ONLY : YRMP
 USE YOMDYN   , ONLY : LIMPF, LSIDG
-USE YOMDYNDIFF,ONLY : LGRADSP
+USE YOMDYNA   ,ONLY : LGRADSP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 
 !     ------------------------------------------------------------------
 
@@ -98,6 +99,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & NSPEC2V=>YRMP%NSPEC2V, NPTRMF=>YRMP%NPTRMF, NSPSTAF=>YRMP%NSPSTAF, &
+ & NSPEC2VF=>YRMP%NSPEC2VF)
 IF (LHOOK) CALL DR_HOOK('SPCMAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -271,4 +276,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCMAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPCMAD

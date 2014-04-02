@@ -1,8 +1,27 @@
 %manual
-  create rotated perturbations from singular vectors
+ NAME
+
+  rot - create rotated perturbations from singular vectors
+
+DEPENDS ON
+
+ -
+
+DESCRIPTION
+
+ -
+
+CONSOLE
+
+ This task is immediate call-out.
+
+METAPS
+
 %end
 
 %include <qsub.h>
+%include <qsub_job.h>
+# @ ec_smt = %EC_SMT:no%
 # QSUB -lt 3000
 
 #=========================================================================
@@ -43,6 +62,12 @@ if [[ $EPSSIMPL -lt 3 ]]; then
   echo "EPSSIMPL=$EPSSIMPL not catered for."
   exit 1
 fi
+
+
+  echo $OMP_NUM_THREADS
+  export OMP_NUM_THREADS=%THREADS:1%
+  export XLSMPOPTS="parthds=$OMP_NUM_THREADS:stack=10000000"
+
 
 sample_svs
 

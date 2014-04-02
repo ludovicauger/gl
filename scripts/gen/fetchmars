@@ -1,5 +1,5 @@
 :
-#fetchmars        version:  20091028
+#fetchmars        version:  20111130
 set -euxv
 
 #=======================================================================
@@ -21,40 +21,26 @@ set -euxv
 #
 #=======================================================================
 set +v
+%include <var_include>
+
+
+%include <cycle_times>
 
 date_sst_05=2001050918
 date_sstp5=1996031300
 date_sst2x2=1997040800
+date_erai=1989010300
 
 #=======================================================================
 #   Loop over 6 hour time slots
 #=======================================================================
+EDASTREAM=${EDASTREAM:=ENDA}
+LJB_EDA=${LJB_EDA:=false}
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
+yyyymmddhh=$( newdate $BASETIME $hinc )
 yyyymmdd=$( substring  $yyyymmddhh  1  8 )
 hh=$( substring  $yyyymmddhh  9  10 )
 
@@ -62,11 +48,15 @@ i=1
 while [[ $i -le $no6htsl ]]
 do
   wdir=`NEWWDIR  $hinc`
-  if [[ $ENDANENS -gt 0 ]] ; then
+  if [[ $ENDANENS -gt 0 && $LENKF = false ]] ; then
     wdir=$( dirname $wdir )
   fi
   sst_wdir=$( dirname $wdir )/surf_anal
   CHECK_DIR $sst_wdir
+
+  lera=false      ; [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -lt 2002010100 ]] && lera=true
+  lhadisst2=${LHADISST2:=false}
+  lncep=false     ; [[ $lera = false ]] && [[ $lhadisst2 = false ]] && lncep=true
 
 #=======================================================================
 #  Fetch NCEP 0.5x0.5 SST and sea ice fields for later dates; OR
@@ -74,12 +64,11 @@ do
 #        NCEP 2x2 field for really ancient dates
 #=======================================================================
 
-  if [[ $OBPATH != era40 ]] || \
-   ( [[ $OBPATH = era40 ]] && [[ $yyyymmddhh -ge 2002010100 ]] ) ; then
+  if ( $lncep = true ) ; then
     xdat=$yyyymmdd
     if [[ $yyyymmddhh -ge $date_sst_05 ]] ; then
 
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           date=$xdat,type=an,level=off,levt=sfc,repres=ll,param=st,
           expver=1,origin=kwbc,time=$hh,step=0,stream=sd,
@@ -91,12 +80,11 @@ do
 EOF
     elif [[ $yyyymmddhh -ge $date_sstp5 ]] ; then
 
-      mars  <<EOF
+      $MARS_CMD  <<EOF
         retrieve,
           date=$xdat,type=an,level=off,levt=sfc,repres=ll,param=st,
           expver=1,origin=kwbc,time=$hh,step=0,stream=sd,grid=0.5/0.5,
-          target="$sst_wdir/cfnmc",area=89.5/0./-89.5/359.5,
-          expect=any.
+          target="$sst_wdir/cfnmc",area=89.5/0./-89.5/359.5.
 EOF
     fi
 
@@ -105,9 +93,16 @@ EOF
 #=======================================================================
 
     if [[ $yyyymmddhh -lt $date_sst2x2 ]] ; then
-      mars  <<EOF
+      sstdate=$yyyymmdd
+      if [[ $yyyymmddhh -lt $date_erai && $LOBS_SCREEN = true ]] ; then
+        yyyy=$(echo $date_erai | cut -c 1-4)
+        mmdd=$(echo $yyyymmddhh | cut -c 5-8)
+        sstdate=$yyyy$mmdd
+      fi
+
+      $MARS_CMD  <<EOF
         retrieve,
-          date=$yyyymmdd,time=$hh,levtype=sfc,param=st,
+          date=$sstdate,time=$hh,levtype=sfc,param=st,
           stream=sd,type=an,expver=1,origin=kwbc,grid=2/2,
           target="$sst_wdir/cfsst",repres=ll.
 EOF
@@ -117,8 +112,8 @@ EOF
 #   ERA40 sea ice and sea surface temperature
 #=======================================================================
 
-  else
-    mars  <<EOF
+  elif ( $lera = true ) ; then
+    $MARS_CMD  <<EOF
       retrieve,
         param=31,
         class=e4,expver=12,type=an,
@@ -129,6 +124,38 @@ EOF
         param=139,
         target="$sst_wdir/cfnmc"
 EOF
+
+#=======================================================================
+#   HADISST2 ice and sea surface temperature
+#=======================================================================
+
+  elif ( $lhadisst2 = true ) ; then
+
+[[ $MEMBER == 0 ]] && realization=103   # The Dalai Lama
+[[ $MEMBER == 1 ]] && realization=1
+[[ $MEMBER == 2 ]] && realization=119
+[[ $MEMBER == 3 ]] && realization=120
+[[ $MEMBER == 4 ]] && realization=129
+[[ $MEMBER == 5 ]] && realization=135
+[[ $MEMBER == 6 ]] && realization=19
+[[ $MEMBER == 7 ]] && realization=28
+[[ $MEMBER == 8 ]] && realization=34
+[[ $MEMBER == 9 ]] && realization=6
+
+    $MARS_CMD  <<EOF
+      retrieve,
+        class=e2,expver=1,type=an,
+        levtype=sfc,stream=espd,
+        date=$yyyymmdd,time=1200,step=0,
+        origin=hadc,repres=ll,grid=0.25/0.25,
+        number=$realization,
+        param=ci,
+        target="$sst_wdir/icenmc"
+      retrieve,
+        param=st,
+        target="$sst_wdir/cfnmc"
+EOF
+
   fi
 
 #=======================================================================
@@ -136,21 +163,20 @@ EOF
 #=======================================================================
 
   if [[ ${LECURR:=false} = true ]] ; then
-    sst_wdir=$( dirname $wdir )/sst
+    sst_wdir=$( dirname $wdir )/surf_anal
     CHECK_DIR $sst_wdir
     rm -f $sst_wdir/occur
 
-    mars  <<EOF
-      retrieve,
-        date=$yyyymmdd,time=00,step=0,
-        class=od,expver=0001,type=an,
-        stream=OCEA,system=3,
-        levtype=dp,method=1,number=0,
-        section=h,levelist=5,product=inst,
-        param=131/132,
-        target="$sst_wdir/occur"
-EOF
+## for now we will try to use wave_getcurrent to retrieve and average
+## the currents as archived by wab. At some point these currents should
+# be in mars as pre-processed by operations.
 
+     wave_getcurrent -d $yyyymmddhh -p $sst_wdir -n occur
+
+     if [[ ! -s $sst_wdir/occur ]] ; then
+        echo "No current data were found. Abort !!!!"
+        exit 1
+     fi
   fi
 
 #=======================================================================
@@ -158,10 +184,186 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=$( newdate  $yyyymmddhh  $PERIOD )
+  yyyymmddhh=$( newdate  $yyyymmddhh  $PERIOD_OBS )
   yyyymmdd=$( substring  $yyyymmddhh  1  8 )
   hh=$( substring  $yyyymmddhh  9  10 )
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
+#   Sanity check for LEDA_ERRORS_IN
+#=======================================================================
+if [[ $LEDA_ERRORS_IN = true && $ENDANENS -ne 0 ]] ; then
+ echo "***Error:  Do not use EDA based errors in an EDA run "
+ exit 1
+fi
+#=======================================================================
+#   Fetch EDA errors if $EDAEXPVER != $EXPVER : Radiances
+#=======================================================================
+rm -f $WDIR/eda_errors_rad
+rm -f $WDIR/eda_spread_rad
+touch $WDIR/eda_errors_rad
+touch $WDIR/eda_spread_rad
+if [[ $EDASTREAM = @(ELDA|elda) ]] ; then
+   if [[ $EDAEXPVER = @(fymg|fy1u|fwdb|fx9b|fx9a|fx9c) ]] ;then
+#        for these experiments eda error fields were archived with wrong anoffset
+         anoffsetstr="anoffset=$EDA_WINDOW_LENGTH_4D,"
+   else
+         anoffsetstr="anoffset=$BKG_STEP,"
+   fi
+else
+    anoffsetstr=""
+fi
+if [[ $LATOVS = true  ||  $LSSMI = true ]] ; then
+  if [[ $LATOVS = true ]] ; then
+    channelt="1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27"
+    channelat="/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47"
+    slash='/'
+  else
+    channelt=""
+    channelat=""
+    slash=""
+  fi
+
+  if [[ $LSSMI = true ]] ; then
+    channelssmi="48/49/50/51/52/53/54"
+  else
+    channelssmi=""
+    slash=""
+  fi
+  channels=${channelt}${channelat}${slash}${channelssmi}
+
+  date_eda=$( echo $BKG_TIME | cut -c1-8 )
+  hour_eda=$( echo $BKG_TIME | cut -c9-10 )
+  hh=$( substring  $BASETIME  9  10 )
+  if [[ $hh = 06 || $hh = 18 ]] ; then
+    prevdate=$( newdate  $BKG_TIME  -$PERIOD )
+    date_eda=$( echo $prevdate | cut -c1-8 )
+    hour_eda=$( echo $prevdate | cut -c9-10 )
+  fi
+  if [[ $LEDA_ERRORS_IN = true && $EXPVER != $EDAEXPVER ]] ; then
+    $MARS_CMD  <<EOF
+      retrieve,
+        stream=$EDASTREAM,class=$EDACLASS,expver=$EDAEXPVER,
+        date=$date_eda,time=$hour_eda,step=$BKG_STEP,
+        levtype=sfc,channel=$channels,level=off,repres=gg,type=es,$anoffsetstr
+        param=194,
+        target="$WDIR/eda_spread_rad".
+EOF
+    if [[ $LSES_EDA = true ]] ; then
+      $MARS_CMD  <<EOF
+        retrieve,
+          stream=$EDASTREAM,class=$EDACLASS,expver=$EDAEXPVER,
+          date=$date_eda,time=$hour_eda,step=$BKG_STEP,
+          levtype=sfc,channel=$channels,level=off,repres=gg,type=ses,$anoffsetstr
+          param=194,
+          target="$WDIR/eda_errors_rad".
+EOF
+    fi
+  fi
+fi
+#=======================================================================
+#   Fetch EDA errors if $EDAEXPVER != $EXPVER : Upper air
+#=======================================================================
+# LUNBAL_EDA=false disables use of EDA errors for UNBAL. Control Vector #
+LUNBAL_EDA=${LEDA_UNBAL_IN:=true}
+if [[ $LUNBAL_EDA = true ]] ; then
+  EDA_PARAMS="LNSP/T/U/V/VO/Q/O3/GH/R/UCLN/UCTP/UCDV"
+else
+  EDA_PARAMS="LNSP/T/U/V/VO/Q/O3/GH/R"
+fi
+
+if [[ $LEDA_ERRORS_IN = true && $EDAEXPVER != $EXPVER ]] ; then
+  date_eda=$( echo $BKG_TIME | cut -c1-8 )
+  hour_eda=$( echo $BKG_TIME | cut -c9-10 )
+  hh=$( substring  $BASETIME  9  10 )
+  if [[ $hh = 06 || $hh = 18 ]] ; then
+    prevdate=$( newdate  $BKG_TIME  -$PERIOD )
+    date_eda=$( echo $prevdate | cut -c1-8 )
+    hour_eda=$( echo $prevdate | cut -c9-10 )
+  fi
+  touch $WDIR/eda_errors_ua
+  touch $WDIR/eda_spread_ua
+
+  $MARS_CMD  <<EOF
+    retrieve,
+      stream=$EDASTREAM,class=$EDACLASS,expver=$EDAEXPVER,
+      date=$date_eda,time=$hour_eda,step=$BKG_STEP,
+      levtype=ml,level=1/TO/$EDALEVELS,repres=gg,type=ses,$anoffsetstr
+      param=$EDA_PARAMS,
+      target="$WDIR/eda_errors_ua".
+EOF
+
+  $MARS_CMD  <<EOF
+    retrieve,
+      stream=$EDASTREAM,class=$EDACLASS,expver=$EDAEXPVER,
+      date=$date_eda,time=$hour_eda,step=$BKG_STEP,
+      levtype=ml,level=1/TO/$EDALEVELS,repres=gg,type=es,$anoffsetstr
+      param=$EDA_PARAMS,
+      target="$WDIR/eda_spread_ua".
+EOF
+
+  # LJB_EDA=false disables use of online JB from the $EDAEXPVER EDA #
+  if [[ $LJB_EDA = true ]] ; then
+    prevdate=$( newdate $BASETIME -$EDA_PERIOD_4D )
+    if [[ $EDACLASS = rd ]] ; then
+      ecfs_dir=/RDXTMP/prepIFS/$EDAEXPVER/$prevdate
+    else
+      ecfs_dir=/emos_backup/ELDA/$EDAEXPVER/$prevdate
+    fi
+    JB_DIR=$WORK/eda_err/JB
+    CHECK_DIR $JB_DIR
+    uptraj=0
+    hh=$( substring  $prevdate  9  10 )
+    if [[ $hh = 06 || $hh = 18 ]] ; then 
+      jbdate=$( newdate  $prevdate  -$PERIOD )
+    else
+      jbdate=$prevdate
+    fi
+    while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+      eval resjob='$'RESOLINC_$uptraj
+      echo 'resjob=', $resjob
+      rm -f $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+      ##Check all possible filesystems before trying ecfsdir
+      REST=$( echo $JB_DIR | cut -c 7-200 )
+      if [[ $jbdate = $prevdate ]] ; then
+        for BASE in "/fws4" "/fws5" "/fws6" ; do
+           EDA_JB_DIR=${BASE}/${REST}
+           EDA_JB_DIR=$( echo $EDA_JB_DIR | sed -e "s/${EXPVER}/${EDAEXPVER}/" )
+          if [[ -f $EDA_JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv ]] ; then
+             cp -f $EDA_JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv 
+            echo "Wavelet JB: ", $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+            echo "from ", $EDA_JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+          fi
+        done 
+        if [[ ! -f $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv ]] ; then
+          etest -f ec:$ecfs_dir/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv && \
+             ecp -o ec:$ecfs_dir/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+          echo "Wavelet JB: ", $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+          echo "from ", ec:$ecfs_dir/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+        fi
+      else
+        rm -f $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+        ln -s $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${jbdate}.cv $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${prevdate}.cv
+      fi
+      if [[ ! -f $JB_DIR/wavelet_out_T${resjob}_L${LEVELS}_${jbdate}.cv ]] ; then
+         echo " online wavelet JB files are requested but not found"
+         exit 1         
+      fi
+      uptraj=$((uptraj + 1))
+    done
+  fi
+
+fi
+
+if [[ $LENKF = true && $LVARBC = true ]] ; then
+
+  yyyymmddhh=$BASETIME
+  yyyymm=$( substring  $yyyymmddhh  1  6 )
+  ddhh=$( substring  $yyyymmddhh  7  10 )
+
+  opath=$FSOROOT/$BASEVER/$yyyymm/$ddhh
+  ecp -o ec:$opath/VARBC.cycle  $WDIR/VARBC.cycle.retr  ||  {
+        echo "$0: Error - cannot find VARBC.cycle"
+        exit 1 ; }
+fi     
 exit

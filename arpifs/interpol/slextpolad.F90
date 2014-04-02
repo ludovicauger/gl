@@ -57,7 +57,7 @@ SUBROUTINE SLEXTPOLAD(YDSL,KFLDSLB,PARSLB,PB1A,KMASK1)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 ! arp/ifs dependencies to be solved later.
-USE YOMDIM   , ONLY : NSTENCILWIDE
+USE YOMDIM   , ONLY : YRDIM
 USE YOMMP0   , ONLY : LSLDEBUG
 USE EINT_MOD , ONLY : SL_STRUCT
 
@@ -69,7 +69,7 @@ TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK1(YDSL%NASLB1+NSTENCILWIDE*2) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK1(YDSL%NASLB1+YRDIM%NSTENCILWIDE*2) 
 
 !     ------------------------------------------------------------------
 
@@ -84,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -241,4 +242,5 @@ IF (LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOLAD')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SLEXTPOLAD

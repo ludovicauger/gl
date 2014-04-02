@@ -1,0 +1,55 @@
+%manual
+NAME
+
+  enkf_build - Build the absolute for enkf
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the absolute for enkf
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_enkf  <<\_eof_mkabs_enkf
+%include <mkabs_enkf>
+_eof_mkabs_enkf
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+chmod u+x $TMPDIR/mkabs_enkf
+chmod u+x $TMPDIR/create_odbglue
+
+
+#========================================================================
+#  Link the absolute for building gptosp, sptogp, etc
+#========================================================================
+
+mkabs_enkf
+
+%include <endt.h>

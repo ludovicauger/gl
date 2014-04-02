@@ -1,0 +1,82 @@
+:
+#l2b_ee_to_odb       version:  20120516
+set -euxv
+
+#=======================================================================
+#
+#     Script l2b_ee_to_odb
+#     -----------------
+#
+#     Purpose     : Extract data from ALD_U_N_2B.EE for ODB-2
+#
+#     Usage       : l2b_ee_to_odb
+#     -----
+#
+#============================================================================
+set +v
+
+pwd
+
+rc=0
+
+#remove any old files in $WDIR
+rm -rf $WDIR/aeolus_l2b*.odb
+
+CHECK_DIR FromAPF
+cd FromAPF
+
+# 1.2.3 Loop over L2B files and uncompress
+ls -1 AE_*_ALD_U_N_2B_*.TGZ | awk -F. '{print $1}' > l2b_file_list.txt
+
+for l2b_file in `cat l2b_file_list.txt` ; do
+  #keep original TGZ
+  gunzip -c ${l2b_file}.TGZ > ${l2b_file}.tar
+  tar xvf ${l2b_file}.tar
+done
+
+cd ..
+
+count=0
+for l2b_file in `cat FromAPF/l2b_file_list.txt` ; do
+  count=$(($count + 1))
+
+  # Run the L2B EE to ODB tool
+  product_name_2b=${l2b_file}
+
+  cd FromAPF
+
+  logname_ee_to_odb="testoutput.l2b_ee_to_odb"
+  # inputs are file name and file number (many L1B files in one assimilation cycle possible)
+  # need to track these files, 1 L1B -> 1 L2B file
+  $BINS/aeolus_bins/L2B_WindResultExtraction/WindResultExtraction_to_ODB ${product_name_2b} ${count} > ${logname_ee_to_odb}
+
+  cp aeolus_l2b.odb aeolus_l2b_${count}.odb
+
+  cd ..  
+
+done
+
+#tidy odbs
+cd FromAPF
+if [[ $count -gt 1 ]] ; then
+  rm -f aeolus_l2b.odb
+  #concatenate odbs
+  cat aeolus_l2b_*.odb > aeolus_l2b.odb
+
+  #remove temporary files
+  rm -f aeolus_l2b_*.odb
+else
+  #remove temporary file
+  rm -f aeolus_l2b_1.odb
+fi
+
+#copy to $WDIR, rename for NPOOLS_ECMA=1
+if [[ $count -ge 1 ]] ; then
+  cp aeolus_l2b.odb $WDIR/aeolus_l2b.1.odb
+fi
+
+cd ..
+
+echo "Not fully implemented"
+
+exit $rc

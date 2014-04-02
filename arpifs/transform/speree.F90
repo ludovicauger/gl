@@ -44,14 +44,14 @@ SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL,PREELL,PREELM)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Jan 2011): optional calculation of derivatives
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP0   , ONLY : MYSETV
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
@@ -59,10 +59,10 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(IN)       :: PSPEC(KFLSUR,NSPEC2)
-REAL(KIND=JPRB),INTENT(OUT)      :: PREEL(NGPTOT,KFIELD,1)
-REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELL(NGPTOT,KFIELD,1)
-REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELM(NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),INTENT(IN)       :: PSPEC(KFLSUR,YRDIM%NSPEC2)
+REAL(KIND=JPRB),INTENT(OUT)      :: PREEL(YRGEM%NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELL(YRGEM%NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PREELM(YRGEM%NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +78,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inv_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('SPEREE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -128,5 +130,6 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPEREE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPEREE
 

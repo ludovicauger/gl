@@ -40,6 +40,10 @@ export NPES=1
 #  Define scripts
 #========================================================================
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/ssaana  <<\_eof_ssaana
 %include <ssaana>
 _eof_ssaana
@@ -48,6 +52,11 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/get_nearest_infile_date  <<\_eof_get_nearest_infile_date
+%include <get_nearest_infile_date>
+_eof_get_nearest_infile_date
+
+
 chmod u+x $TMPDIR/*
 
 set -a
@@ -55,6 +64,7 @@ REINITIALIZE=%REINITIALIZE:false%
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+NSPLIT4DWIN=%NSPLIT4DWIN:$NSPLIT4DWIN%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then

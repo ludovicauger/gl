@@ -1,5 +1,5 @@
 :
-#wave_getcurrent      version:  20091113
+#wave_getcurrent      version:  20110419
 set -euxv
 #======================================================================
 #                                                                   
@@ -13,12 +13,15 @@ set -euxv
 #                                                                   
 #     Usage       : wave_getcurrent 
 #     -----                          [-d datehour] [-a analen] [-f fclen]
+#                                    [-p path ] [-n filename]
 #
 #     Parameters  :
 #     ----------
 #                   -d datehour - yyyymmddhh (default $BASETIME)
 #                   -a analen   - default 6 hrs - wave model analysis length
 #                   -f fclen    - default 0 hrs - wave model forecast length
+#                   -p path     - path where results will be saved,default is WDIR
+#                   -n filename - file name for the results, default is wamrun_currents 
 #
 #     Environment :
 #                                                                   
@@ -27,19 +30,23 @@ set -euxv
 #wave_getcurrent
 set +v
 
-USAGE1="$0  [-d date] [-a analen] [-f fclen]"
+USAGE1="$0  [-d date] [-a analen] [-f fclen] [-p path] [-n filename]"
 
 errflg=0
 datehour=$BASETIME
 analen=6
 fclen=0
+path=$WDIR
+filename=wamrun_currents
 
-while getopts d:a:f: option
+while getopts d:a:f:p:n: option
 do
   case $option in
     d) datehour=$OPTARG;;
     a) analen=$OPTARG;; 
     f) fclen=$OPTARG;; 
+    p) path=$OPTARG;; 
+    n) filename=$OPTARG;; 
    \?) errflg=1;;
   esac
 done
@@ -78,15 +85,29 @@ end_date=$(newdate $end_an_date +$forecast_length)
 #      using instantenous fields given at regular intervals (idelcur)
 #      from a given date (WAMCURPRD=INST).
 #      We are either using the accumulated fields from the forecast
-#      or
-#      from external sources such as TOPAZ or MERCATOR
+#      OR
+#      from external sources such as TOPAZ or MERCATOR (see below !)
 #======================================================================
 
 ###!!!! for the time being WAMCURPRD will hardcoded in wave_getcurrent
 ###!!!! and wave_run. Later on it should be determined by prepIFS.
-WAMCURPRD=TOPAZ_FORDAILY ### TACC, INST ,TOPAZ (daily TOPAZ analysis), MERCATOR (global analysis)
-                         ### TOPAZ_FORDAILY (TOPAZ weekly daily fields (7 day with analysis forceing + 10 day forecsts)
-###!!!!!!!!!!!!!!!!!!!!!!
+### TACC, INST ,TOPAZ (daily TOPAZ analysis), MERCATOR (global analysis)
+### TOPAZ_FORDAILY_AVERAGED (average of TOPAZ weekly daily fields 
+# (7 day with analysis forcing + 10 day forecasts)
+# Until 20101104, Topaz3 data were used after that Topaz4
+### MERCATOR_GLOBAL_REAL_TIME MERCATOR global weekly fields
+# (7 day analysis + 7 days with analysis forcing + 15 day forecasts)
+### MERCATOR_NATL_REAL_TIME MERCATOR North Atlantic weekly fields
+# (7 day analysis + 7 days with analysis forcing + 15 day forecasts)
+
+dom=$(substring ${WAMRESOL}000000 1 6)
+
+if [[ $dom = medite || $WAMRESOL = gm20 ]] ; then
+  WAMCURPRD=TOPAZ_FORDAILY_AVERAGED
+else
+  WAMCURPRD=MERCATOR_GLOBAL_REAL_TIME
+fi
+####!!!!!!!!!!!!!!!!!!!
 
 lecurr=${LECURR:=false}
 
@@ -143,7 +164,7 @@ if [[ "$lecurr" = true ]] ; then
     formula="field/${numberdays}"
    write,
     fieldset=average,
-    target="${WDIR}/wamrun_currents"
+    target="${path}/${filename}"
 EOF
 
   elif [[ $WAMCURPRD = "INST" ]] ; then 
@@ -181,7 +202,7 @@ EOF
       system=2,
       levtype=dp,
       stream=seas,
-      target="${WDIR}/wamrun_currents"
+      target="${path}/${filename}"
 EOF
 
   elif [[ $WAMCURPRD = "TOPAZ" ]] ; then 
@@ -218,7 +239,6 @@ EOF
     until [[ $yyyymmddhh -gt ${currentdatee}00 ]]
     do
       file=TOPAZ_an_${yyyymmddhh}_000_024.grb
-###      ecp -o ec:/wab/TOPAZ_data/grib_data/${file} .
       ecp -o ec:/wab/TOPAZ_data/grib_version_of_ENSDAILY/${file} .
 
       if [[ ! -r $file ]] ; then
@@ -241,7 +261,7 @@ EOF
 
       yyyymmddhh=$(newdate  ${yyyymmddhh} 24)
     done
-    mv currents ${WDIR}/wamrun_currents
+    mv currents ${path}/${filename}
 
 
   elif [[ $WAMCURPRD = "MERCATOR" ]] ; then 
@@ -253,7 +273,7 @@ EOF
 
     if [[ $start_date -lt $mercator_from ]] ; then
       print - "$0: ERROR -  MERCATOR data not available before "${mercator_from}
-      exit 2
+      exit 4
     fi
 
     hh=$(substring $start_date 9 10)
@@ -281,7 +301,7 @@ EOF
 
       if [[ ! -r $file ]] ; then
         print - "$0: ERROR - Failed to retrieve MERCATOR data file "${file}
-        exit 3
+        exit 5
       fi
 
       # only keep currents (131/132)
@@ -299,33 +319,164 @@ EOF
 
       yyyymmddhh=$(newdate  ${yyyymmddhh} 24)
     done
-    mv currents ${WDIR}/wamrun_currents
+    mv currents ${path}/${filename}
 
-  elif [[ $WAMCURPRD = "TOPAZ_FORDAILY" ]] ; then 
+  elif [[ $WAMCURPRD = "TOPAZ_FORDAILY_AVERAGED" ]] ; then 
 
 # Averaged currents based on the TOPAZ data from their weekly run
 # with our analysis winds (7days) and our 10 day forecast 
-# We have choosen the date of the end of the averaging (yyyymmdd)
-# to be the end of the analysis (ideally this is only ok if the
-# analysis window is not too long because the currents will not bw
+# The data were pre-processed and archived as such.
+# Until 20101104, Topaz3 (FORDAILY) data were used after that Topaz4 (TP4DAILY).
+# We have choosen the date of the end of the averaging (yyyymmdd) window
+# to be the end of the wave model analysis (ideally this is only ok if the
+# wave analysis window is not too long because the currents will not be
+# modified
+
+    enddate=$(substring $end_an_date 1 8)
+    endtime=$(substring $end_an_date 9 10)
+
+#   The data as processed by wab are in ecfs only since topaz_averaged_from=
+#   The job was picked-up by operations since topaz_averaged_in_ops=
+#   Topaz3 data were originally used until the switch to topaz4 since tp4_data_from=
+
+    topaz_averaged_from=20080313
+    topaz_averaged_in_ops=20110519
+    tp4_data_from=20101104
+
+    if [[ $enddate -lt $topaz_averaged_from ]] ; then
+      print - "$0: ERROR -  TOPAZ data not available before "${mercator_averaged_from}
+      exit 2
+
+    elif [[ $enddate -lt $topaz_averaged_in_ops ]] ; then
+
+      file=averaged_TOPAZ_${enddate}.grb
+      rm -f $file
+##    until the data are in mars od, there might be few days with missing
+##    data on ecfs (in ops we will create dummy data).
+##    Set lskip to true to go ahead with 0 currents.
+      lskip=false
+
+      if [[ $lskip = false ]] ; then
+
+        if [[ $enddate -lt $tp4_data_from ]] ; then
+          ecp -o ec:/wab/TOPAZ_data_from_ops/averaged_FORDAILY/${file} .
+        else
+          ecp -o ec:/wab/TOPAZ4_data/averaged_TP4DAILY/${file} .
+        fi
+
+        if [[ ! -r $file ]] ; then
+          print - "$0: ERROR - Failed to retrieve TOPAZ data file "${file}
+          print - "$0: If the data are genuily not there, set lskip in this script to true and rerun."
+          exit 3
+        fi
+
+##      The time will be reset to the beginning of the run as the data are
+##      assumed to be valid for the whole run.
+        valid_yyyymmdd=$(substring $start_date 1 8)
+        valid_hh=$(substring $start_date 9 10)
+        valid_hh=${valid_hh}00
+  
+        cat > filter.rules<<EOF
+          set dataDate=${valid_yyyymmdd};
+          set dataTime=${valid_hh};
+          write;
+EOF
+        rm -f new.grb
+        grib_filter -o new.grb filter.rules $file
+        if [[ ! -r new.grb ]] ; then
+          print - "$0: ERROR - Failed to convert TOPAZ data file "${file}
+          exit 4
+        fi
+        mv new.grb $file
+
+        # only keep currents (131/132)
+        grib_copy -w param=131.151 $file 131.grb 
+        grib_copy -w param=132.151 $file 132.grb 
+
+        if [[ -r currents ]] ; then
+          grib_copy currents 131.grb 132.grb new_currents
+        else
+          grib_copy 131.grb 132.grb new_currents
+        fi
+        mv new_currents currents
+
+        rm -f *.grb
+
+        mv currents ${path}/${filename}
+
+      else
+        \rm -f ${path}/${filename}
+      fi
+
+    else
+#     data are archived in operations
+
+      rm -f wamrun_currents
+      mars << EOF
+      RETRIEVE,
+        DOMAIN     = G,
+        ORIGIN     = ECMF,
+        LEVTYPE    = DP,
+        LEVELIST   = 2,
+        DATE       = $enddate,
+        TIME       = $endtime,
+        STEP       = 0,
+        PARAM      = 131.151/132.151,
+        CLASS      = OD,
+        TYPE       = AN,
+        STREAM     = SUPD,
+        EXPVER     = 0001,
+        TARGET     = "wamrun_currents"
+EOF
+
+##    The time will be reset to the beginning of the run as the data are
+##    assumed to be valid for the whole run.
+      valid_yyyymmdd=$(substring $start_date 1 8)
+      valid_hh=$(substring $start_date 9 10)
+      valid_hh=${valid_hh}00
+
+      cat > filter.rules<<EOF
+        set dataDate=${valid_yyyymmdd};
+        set dataTime=${valid_hh};
+        write;
+EOF
+      rm -f new.grb
+      grib_filter -o new.grb filter.rules wamrun_currents
+      if [[ ! -r new.grb ]] ; then
+        print - "$0: ERROR - Failed to convert TOPAZ data file "${file}
+        exit 4
+      fi
+      rm -f wamrun_currents
+      mv new.grb ${path}/${filename}
+
+    fi
+
+  elif [[ $WAMCURPRD = "MERCATOR_GLOBAL_REAL_TIME" || $WAMCURPRD = "MERCATOR_NATL_REAL_TIME" ]] ; then 
+# Averaged currents based on the global or North Atlantic MERCATOR data from their weekly run
+# with our analysis winds (14 days) and our 15 day forecast.
+# The first 7 days are their 'true' analysis, the next 7 days are obtained
+# from our analysis fields as forcing
+# We have choosen the date of the end of the averaging window (yyyymmdd)
+# to be the end of the wave model analysis (ideally this is only ok if the
+# wave analysis window is not too long because the currents will not be
 # modified
 
 enddate=$(substring $end_an_date 1 8)
 
-# Number of days over which the average will be computed (maximum 8 by construct)
-# (maximum 8 by construct to avoid having to use more than one bulletin)
+# Number of days over which the average will be computed
+# (maximum 14 by construct to avoid having to use more than one bulletin)
 # 
-navg=8
+navg=7
 
 #======================================================================
 
 #### !!! we assume that the latest data are available on every Thursday
-###  (they should have obtained on the Wednesday)
+###  (they should have been obtained on the Wednesday)
 
 # find the latest Thursday with respect to a enddate
 # (if enddate is Thursday then it will be that Thursday)
 
-##!! the date untion that we need to use is not the default one
+##!! the date function that we need to use is not the default one
 ##!! it is part of the freeware package (to check path type: module display freeware) 
 iday=$(/opt/freeware/bin/date -d $enddate +%%w)
 
@@ -337,304 +488,156 @@ fi
 last_thursday=$(newdate -D $enddate $nday)
 
 # Which data set:
-# find bulletin dates (DAY WHEN THE ANALYSIS WAS STARTED, also know as the start date):
-# It is the Wednesday of the week before the Thursday for which we have assumed to have
-# the data (see above) (i.e 8 days ago).
-# First bulletin that was available was 20080305
+# find the reference date
+# It is the Wednesday before the Thursday for which we have assumed to have the data.
+# First reference date that was available was 20091007
 
-bull_start_date=$(newdate -D ${last_thursday} -8) 
+reference_date=$(newdate -D ${last_thursday} -1) 
 
-if [[ $bull_start_date -lt 20080305 ]] ; then
-   echo "There is no data before 20080305. Try a different WAMCURPRD !!!!"
+if [[ $reference_date -lt 20091007 ]] ; then
+   echo "There is no data before 20091007. Try a different WAMCURPRD !!!!"
    exit 10
 fi
 
-# for now we will only average over maximum 8 days, hence we stay wihtin one bulletin
-bull_end_date=$bull_start_date
+# specify where the grib data were saved   
+if [[ $WAMCURPRD = "MERCATOR_GLOBAL_REAL_TIME" ]] ; then 
+  if [[ $reference_date -lt 20101215 ]] ; then
+    generic_filename=ext-mercatorPsy3v2R2v
+  elif [[ $reference_date -lt 20120215 ]] ; then
+    generic_filename=ext-mercatorpsy3v3r1
+  else
+    generic_filename=ext-mercatorpsy4v1r3
+  fi
+elif [[ $WAMCURPRD = "MERCATOR_NATL_REAL_TIME" ]] ; then 
+  generic_filename=ext-mercatorPsy2v3R1v
+else
+  echo "product unknown for this WAMCURPRD !!!"
+  exit
+fi
+### !!! the data have not yet been converted by operations !!!!!!!!!!!!!!
+DHSDIR=/wab/MERCATOR_data/real_time/${generic_filename}
 
-echo $bull_start_date
-
-# bulletin type:
-bull_type=FORDAILY
-
-# how often are they updated (in hours)
-bull_frequency=168
-
-# specify where the data were saved
-#on tape (the top directory, the rest is date dependent
-DHSDIR=/oparch/NERSC_TOPAZ_data
-
-# we are using cdo to manipulate the data
-# check: http://www.mpimet.mpg.de/fileadmin/software/cdo/cdo.pdf
-module load cdo
-
-# loop on all bulletin dates (one every week) 
-#############################################
-
-current_date=${bull_start_date}00
-
-end_date=${bull_end_date}00
-
-current_file=TOPAZ_current.grb
+current_file=MERCATOR_current.grb
 rm -f $current_file
-averaged_current_file=averaged_TOPAZ_current.grb
+averaged_current_file=averaged_MERCATOR_current.grb
 rm -f $averaged_current_file
 
-numberofhours=0
+# Fetch the grib data
+rm -f param_*.grb
 
-until [ $current_date -gt $end_date ]
+# Analysis data (if the averaging window covers the analysis range)
+startdate=$(newdate -D $enddate -$((navg-1)) )
+current_date=$startdate
+llprocess=true
+until [ $current_date -ge $reference_date ]
 do
-  bull_date=$(substring $current_date 1 8)
-  basetime=$(newdate $current_date $bull_frequency)
+  date=${current_date}00
+  file=${generic_filename}_${date}_R${reference_date}00.grb
+  rm -f $file
+  ecp ec:${DHSDIR}/${file} . || true
+  if [[ ! -r $file ]] ; then
+    echo "No data found !!!!"
+    echo $file
+### no data for this week try the week before but it will need to be from forecast data
+    echo "Try data from a week earlier !!!!"
+## for info
+     mailx -s "No current data found. Try data from a week earlier !!!!" wab <<EOF
+    Look at $SMSNAME
+    basetime was $BASETIME
+EOF
 
-
-  current_only_file=currents_${bull_date}.grb
-
-  rm -f param_*.grb
-  # Loop on necessary daily files (as expressed by daily_file_list, see below)
-  ###############################
-
-  startdate=$(newdate -D $enddate -$((navg-1)) )
-  curdt=$(newdate -D $current_date -1 )
-  curdt=$(substring $curdt 1 8)
-  ncount=0
-  daily_file_list=''
-  until [ $curdt -gt $enddate ]
-  do
-    if [[ $curdt -ge $startdate && $curdt -le $enddate ]] ; then
-      daily_file_list=${daily_file_list}" "${ncount}
-    fi
-    curdt=$(newdate -D $curdt 1)
-    ((ncount=ncount+1))
-  done
-
-  for day in $daily_file_list 
-  do
-    date=${bull_date}
-    date=$(newdate -D $date $day)
-    datem1=$(newdate -D $date -1)
-
-    # input netcdf file:
-
-    daily_file=${bull_type}_start${bull_date}_dump${date}.nc
-
-    # get original data
-    yyyymm=$(substring ${date} 1 6) 
-    dd=$(substring ${date} 7 8) 
-
-    ecp -o ec:${DHSDIR}/${yyyymm}/${dd}/${daily_file}.gz .
-
-    if [[ ! -r ${daily_file}.gz ]] ; then
-      echo "!!!! NO DATA FOUND. MUST STOP NOW !!!"
-      echo ${daily_file}.gz
-      exit 4
-    fi
-
-    echo "Processing "$daily_file
-    rm -f ${daily_file}
-    gunzip ${daily_file}.gz
-
-
-    # check that date is consistent between what is in the data and
-    # in the name of the file.
-    yyyy_mm_dd=$(cdo showdate ${daily_file})
-    yyyy=$(substring $yyyy_mm_dd 1 4)
-    mm=$(substring $yyyy_mm_dd 6 7)
-    dd=$(substring $yyyy_mm_dd 9 10)
-    hh='00'
-    yyyymmdd=${yyyy}${mm}${dd}
-
-    ## the date found with cdo is the date at the beginning of the daily
-    ## window (OUTC), whereas the date that comes with the file name is the one from
-    ## the end of the the daily window 
-    if [[ $datem1 -ne $yyyymmdd ]] ; then
-      echo "Inconsistent actual dates !!!!!!"
-      echo $datem1
-      echo $yyyymmdd
-      exit 5
-    fi
-
-    yyyymmddhh=${yyyy}${mm}${dd}${hh}
-
-
-    # determine if it is an analysis or a forecast (wrt to basetime)
-    typeset -Z3 step
-    typeset -Z3 step24
-    if [[ $yyyymmddhh -lt $basetime ]] ; then
-      type=an
-      step=0
-      ci=`substring ${yyyymmddhh} 1 2`
-      yy=`substring ${yyyymmddhh} 3 4`
-      if [[ $yy -eq 0 ]] ; then
-      yy=100
-      else
-      ci=$((ci=ci+1))
-      fi
-    else
-      type=fc
-      step=$(datediff -h $yyyymmddhh $basetime)
-      yyyymmddhh=$basetime
-      ci=`substring ${yyyymmddhh} 1 2`
-      yy=`substring ${yyyymmddhh} 3 4`
-      if [[ $yy -eq 0 ]] ; then
-        yy=100
-      else
-        ci=$((ci=ci+1))
-      fi
-      mm=`substring ${yyyymmddhh} 5 6`
-      dd=`substring ${yyyymmddhh} 7 8`
-      hh=`substring ${yyyymmddhh} 9 10`
-    fi
-    yyyymmdd=`substring ${yyyymmddhh} 1 8`
-    step24=$((step+24))
-
-    input_filename=$daily_file
-
-    # invert latitudes to force scanning from North to South
-    cdo invertlat ${input_filename} temp_file.nc
-
-    # split all different variables and loop on them 
-    # (for now processing will be limited to U and V (see lprocess) 
-    #################################################
-    rm -f temp_ttt*
-    cdo splitcode temp_file.nc temp_ttt
-
-    rm -f temp_file.nc 
-
-
-    for file in $(ls temp_ttt-*.nc)
+##
+     reference_date=$(newdate -D ${reference_date} -7) 
+     llprocess=false
+  fi
+  # Extract U and V
+  if [[ $llprocess = true ]] ; then
+    for param in 131 132
     do
-      # get variable name
-      variable_name=$(echo $(cdo showname ${file}))
-
-      # get variable depth 
-      variable_depth=$(echo $(cdo showlevel ${file}))
-      lprocess=F
-      if [[ $variable_name = 'temperature' ]] ; then
-        grib_code=129
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'salinity' ]] ; then
-        grib_code=130
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'u' ]] ; then
-        grib_code=131
-        grib_table=151
-        grib_level_type=160
-        lprocess=T
-      elif [[ $variable_name = 'v' ]] ; then
-        grib_code=132
-        grib_table=151
-        grib_level_type=160
-        lprocess=T
-      elif [[ $variable_name = 'model_depth' ]] ; then
-        grib_code=137
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'ssh' ]] ; then
-        grib_code=145
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'bsfd' ]] ; then
-        grib_code=147
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'mld' ]] ; then
-        grib_code=148
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'taux' ]] ; then
-        grib_code=153
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'tauy' ]] ; then
-        grib_code=154
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'qtot' ]] ; then
-        grib_code=156
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'fice' ]] ; then
-        grib_code=31
-        grib_table=128
-        grib_level_type=102
-## my own definition
-      elif [[ $variable_name = 'hice' ]] ; then
-        grib_code=111
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'uice' ]] ; then
-        grib_code=112
-        grib_table=151
-        grib_level_type=160
-      elif [[ $variable_name = 'vice' ]] ; then
-        grib_code=113
-        grib_table=151
-        grib_level_type=160
+      grib_copy -w param=${param}.151 $file ${param}.grb 
+      if [[ -r param_${param}.grb ]] ; then
+        grib_copy -Bdate,time:l,step:l,param  param_${param}.grb ${param}.grb new.grb
+        mv new.grb param_${param}.grb
       else
-        echo "UNKNOWN VARIABLE CODE !!!!"
-        echo "a generic number 100 will be given to the data !!!"
-        grib_code=100
-        grib_table=151
-        grib_level_type=160
+        mv ${param}.grb param_${param}.grb
       fi
- 
-      if [[  $lprocess = T ]] ; then
-        # convert to grib
-        #################
-        cdo -f grb copy $file temp_file2.grb
+      rm -f ${param}.grb
+    done
+  fi
 
-        # adapt gribheader:
-        ###################
+  current_date=$(newdate -D $current_date 1)
+done
 
-        # clean up sea ice fraction to insure 0 over open sea
-        if [[ $variable_name = 'fice' ]] ; then
-          # 0 for open seas
-          cdo setmisstoc,1.1 temp_file2.grb temp_file.grb
-          cdo setrtomiss,-0.1,0.001 temp_file.grb temp_file2.grb
-          cdo setmisstoc,0.  temp_file2.grb temp_file.grb 
-          cdo setrtomiss,1.001,1.2 temp_file.grb temp_file2.grb
-          # 1 for full ice
-          cdo setmisstoc,1.2 temp_file2.grb temp_file.grb
-          cdo setrtomiss,0.99,1.01 temp_file.grb temp_file2.grb
-          cdo setmisstoc,1.  temp_file2.grb temp_file.grb 
-          cdo setrtomiss,1.1,1.3 temp_file.grb temp_file2.grb
-          rm -f temp_file.grb
-        fi
+# Forecast data (if the averaging window covers the forecast range)
+if [[ $reference_date -le ${enddate} ]] ; then
+  date=${reference_date}00
+  file=${generic_filename}_${date}_R${reference_date}00.grb
+  step=24
+  rm -f $file
+  ecp ec:${DHSDIR}/${file} . || true
+  if [[ ! -r $file ]] ; then
+    echo "No data found !!!!"
+    echo $file
+### no data for this week try the the forecast from week before valid this week.
+    echo "Try data from a week earlier !!!!"
+    reference_date=$(newdate -D ${reference_date} -7) 
+    step=168
+    date=${reference_date}00
+    file=${generic_filename}_${date}_R${reference_date}00.grb
+    rm -f $file
+    ecp ec:${DHSDIR}/${file} .
+    if [[ ! -r $file ]] ; then
+      echo "No data found for the previous week. Abort !!!!"
+      echo $file
+      exit 8
+    fi
+  fi
+  # Only retains the relevant steps (those covering the period from
+  # reference_date to enddate).
+  step_list=''
+  current_date=$reference_date
+  iavg=1
+  until [[ ($current_date -gt $enddate) || ($iavg -gt $navg) ]]
+  do
+    step_list=${step_list}' '${step}
+    ((step=step+24))
+    current_date=$(newdate -D $current_date 1)
+    ((iavg=iavg+1))
+  done
+  rm -f new_step.grb
+  rm -f new.grb
+  for step in ${step_list}
+  do
+    rm -f new.grb
+    grib_copy -w step=${step} $file new.grb 
+    if [[ ! -r new.grb ]] ; then
+      echo 'Failed to find step '${step}
+      echo 'in file '$file
+      exit 9
+    fi
+    if [[ -r new_step.grb ]] ; then
+      rm -f temp.grb
+      grib_copy -Bdate,time:l,step:l,param  new_step.grb new.grb temp.grb
+      mv temp.grb new_step.grb
+    else
+      mv new.grb new_step.grb
+    fi
+  done
+  mv new_step.grb $file
 
-        # modify grib headers to correspond to ECMWF table 151 for ocean data
-        # or 128 for atmospheric data
-        output_filename=param_${grib_code}.${grib_table}.grb
-
-        grib_set -s gribTablesVersionNo=${grib_table},identificationOfOriginatingGeneratingCentre=98,\
-generatingProcessIdentifier=3,indicatorOfParameter=${grib_code},indicatorOfTypeOfLevel=${grib_level_type},\
-level=${variable_depth},dataDate=${yyyymmdd},dataTime=${hh}00,stepInHours=1,\
-timeRangeIndicator=2,stepRange=${step}-${step24} temp_file2.grb output.grb 
-
-        if [[ -r $output_filename ]] ; then
-          grib_copy $output_filename output.grb new_currents
-        else
-          mv output.grb new_currents 
-        fi
-        mv new_currents $output_filename
-
-        rm -f new_currents 
-        rm -f temp_file2.grb
-        rm -f output.grb 
-      fi
-
-      rm -f $file
-    done # end loop on variables 
-
-    # cleaning up
-    rm -f $input_filename
-    ((numberofhours=numberofhours+24))
-  done # end loop on daily file
-
-  current_date=$(newdate $current_date $bull_frequency)
-done # end loop on bulletin dates 
+  # Extract U and V
+  for param in 131 132
+  do
+    grib_copy -w param=${param}.151 $file ${param}.grb 
+    if [[ -r param_${param}.grb ]] ; then
+      grib_copy -Bdate,time:l,step:l,param  param_${param}.grb ${param}.grb new.grb
+      mv new.grb param_${param}.grb
+    else
+      mv ${param}.grb param_${param}.grb
+    fi
+    rm -f ${param}.grb
+  done
+fi
 
 
 # Averaging each parameter 
@@ -676,18 +679,19 @@ EOF
 
 done
 
-chmod g+r $averaged_current_file
-chmod a+r $averaged_current_file
-mv $averaged_current_file ${WDIR}/wamrun_currents
+if [[ -r $averaged_current_file ]] ; then
+  chmod g+r $averaged_current_file
+  chmod a+r $averaged_current_file
+  mv $averaged_current_file ${path}/${filename}
 
-# ?? also save the daily currents used in the averaging
-chmod g+r $current_file
-chmod a+r $current_file
-mv $current_file ${WDIR}/wamrun_currents_daily_values
+  # ?? also save the daily currents used in the averaging
+  chmod g+r $current_file
+  chmod a+r $current_file
+  mv $current_file ${path}/${filename}_daily_values
+fi
 
 # cleaning up
 rm -f *.grb
-
 
 
   else

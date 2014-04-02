@@ -55,18 +55,19 @@ SUBROUTINE WRSFP(CDCONF)
 !      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
 !      P.Marguinaud: 08-Feb-2013 Add LDCLOSE argument to WRHFP
 !      P.Marguinaud: 10-Oct-2013 Use FACTX & WRGATHFLNM
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC   
+USE YOMCT0   , ONLY : N3DINI  
 USE YOMFPC   , ONLY : NFPGRIB, NFPDOM
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSSETG
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPTRANS,ONLY : NFPRESOL
-USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT ,NPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE FACTX_MOD, ONLY : FACTX, NEWFACTX, FREEFACTX
 USE MFIOOPTS_MOD, ONLY : MFIOOPTS, MFIOOPTS_GETOPTS

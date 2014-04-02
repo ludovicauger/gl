@@ -4,16 +4,10 @@ DESCRIPTION
 
   cleanfdb_longrange - clean fdb of data from integrations from a single date
 
-  occleanfdb  - Clean fdb of data from a single coupled ocean-atmosphere integration
+  cleanfdb_longrange_extend  - clean fdb of data from extended coupled runs
 
   precleanfdb - Clean fdb of data from previous month's integration, just before this
                 month's integration starts (for real-time suites)
-
-  occleanfdbextend  - clean fdb of data from an extended coupled run
-
-  ***********************************************************************************
-  **************** Still needs work to include this multiple usage ******************
-  ***********************************************************************************
 
 DEPENDENT ON
 

@@ -1,7 +1,8 @@
 SUBROUTINE rttov_write_binary_pccoef( &
             & err,           &
             & coef_pccomp,   &
-            & file_lu)
+            & file_lu,       &
+            & verbose)
 ! Description:
 !   Write the PC coefficient structure
 !
@@ -38,7 +39,7 @@ SUBROUTINE rttov_write_binary_pccoef( &
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
        & rttov_coef_pccomp
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY :  &
        & rttov_magic_string, &
@@ -49,18 +50,27 @@ SUBROUTINE rttov_write_binary_pccoef( &
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(IN)              :: file_lu      ! file logical unit number
   TYPE(rttov_coef_pccomp)  , INTENT(IN)              :: coef_pccomp
+  LOGICAL(KIND=jplm)       , INTENT(IN), OPTIONAL    :: verbose      ! print out information messages or not
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(OUT)             :: err          ! return code
 !INTF_END
-  INTEGER(KIND=jpim)  :: n, i, j
+#include "rttov_errorreport.intfb.h"
+  INTEGER(KIND=jpim)  :: n, m, i, j
+  LOGICAL(KIND=jplm)  :: lverbose
   CHARACTER(LEN = 80) :: errMessage
 !- End of header --------------------------------------------------------
   TRY
-
+  IF (PRESENT(verbose)) THEN
+    lverbose = verbose
+  ELSE
+    lverbose = .TRUE._jplm
+  END IF
 
 ! Binary file
-  WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_lu
-  INFO(errMessage)
+  IF (lverbose) THEN
+    WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_lu
+    INFO(errMessage)
+  END IF
 ! Write a string that could be displayed
 ! Write a real number to be able to check single/double precision
   WRITE (file_lu, iostat=err)rttov_magic_string, rttov_magic_number
@@ -71,45 +81,63 @@ SUBROUTINE rttov_write_binary_pccoef( &
     WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_comp_pc
     THROW(err.ne.0)
 
-    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_sets
+    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_cld
     THROW(err.ne.0)
 
-    DO n = 1, coef_pccomp%fmv_pc_sets
+    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_bands
+    THROW(err.ne.0)
 
-      WRITE (file_lu, iostat=ERR)coef_pccomp%pcreg(n)%fmv_pc_npred
-      THROW(err.ne.0)
+    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_msets
+    THROW(err.ne.0)
 
-      WRITE (file_lu, iostat=ERR) &
-       & (coef_pccomp%pcreg(n)%predictindex(i), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
-     THROW(err.ne.0)
-
-    ENDDO
-
-!PRINCOMP_EIGENVECTORS
     WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_mnum
     THROW(err.ne.0)
 
-    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_nchn
+    WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_mchn
     THROW(err.ne.0)
 
-    DO n = 1, coef_pccomp%fmv_pc_mnum
+    DO m = 1, coef_pccomp%fmv_pc_bands
 
-      WRITE (file_lu, iostat=ERR)(coef_pccomp%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
+      WRITE (file_lu, iostat=ERR)coef_pccomp%fmv_pc_sets(m)
       THROW(err.ne.0)
 
+      DO n = 1, coef_pccomp%fmv_pc_sets(m)
+
+        WRITE (file_lu, iostat=ERR)coef_pccomp%pcreg(m,n)%fmv_pc_npred
+        THROW(err.ne.0)
+
+        WRITE (file_lu, iostat=ERR) &
+         & (coef_pccomp%pcreg(m,n)%predictindex(i), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+       THROW(err.ne.0)
+
+      ENDDO
     ENDDO
 
-!PRINCOMP_COEFFICIENTS
-    DO n = 1, coef_pccomp%fmv_pc_sets
+!PRINCOMP_EIGENVECTORS
 
-      DO j = 1, coef_pccomp%fmv_pc_mnum
+    DO m = 1, coef_pccomp%fmv_pc_bands
+      DO n = 1, coef_pccomp%fmv_pc_mnum
 
-        WRITE (file_lu, iostat=ERR)     &
-          & (coef_pccomp%pcreg(n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
+        WRITE (file_lu, iostat=ERR)(coef_pccomp%eigen(m)%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
         THROW(err.ne.0)
 
       ENDDO
+    ENDDO
 
+!PRINCOMP_COEFFICIENTS
+    DO m = 1, coef_pccomp%fmv_pc_bands
+
+      DO n = 1, coef_pccomp%fmv_pc_sets(m)
+
+        DO j = 1, coef_pccomp%fmv_pc_mnum
+
+          WRITE (file_lu, iostat=ERR)     &
+            & (coef_pccomp%pcreg(m,n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+          THROW(err.ne.0)
+
+        ENDDO
+
+      ENDDO
     ENDDO
 
 !EMISSIVITY_COEFFICIENTS
@@ -209,6 +237,6 @@ SUBROUTINE rttov_write_binary_pccoef( &
 
     ENDDO
 
-  INFO("end of write coefficient")
+  IF (lverbose) INFO("end of write coefficient")
   CATCH
 END SUBROUTINE 

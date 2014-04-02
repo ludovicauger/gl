@@ -1,6 +1,7 @@
 CCPATHODB     := $(CCRD)/odb
 CCPATHIFS     := $(CCRD)/ifs
 CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHALGOR   := $(CCRD)/algor
 
 CCINCLUDE     := include interface module tools \
 pandor/module pandor/include pandor/namelist
@@ -11,11 +12,12 @@ VPATH := $(CCPATHIFSAUX)/include $(CCPATHIFS)/common $(CCPATHODB)/include \
 $(CCPATHODB)/interface \
 $(CCPATHODB)/pandor/include \
 $(CCPATHODB)/pandor/namelist \
-$(CCPATHIFSAUX)/module $(CCPATHIFS)/module \
+$(CCPATHIFS)/function \
+$(CCPATHIFSAUX)/module $(CCPATHIFS)/module $(CCPATHALGOR)/module \
 $(CCPATHODB)/module $(CCPATHODB)/compiler \
 $(CCPATHODB)/pandor/module
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/odb
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/odb $(subst -I, , $(ODB_FORTRAN_INCLUDE)) $(GRIB_API_INCLUDE_DIR)
 
 

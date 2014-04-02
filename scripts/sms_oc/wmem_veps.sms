@@ -1,21 +1,27 @@
 %manual
 
-  THIS TASK IS NOT CURRENTLY OPERATIONAL - NO CALL OUT 
-  SET COMPLETE AND RELATED ARCHIVE TASKS - (THE ONES THAT FAIL!)
-
-
   wmem - Computes ensemble means of weekly mean fields and write it into FDB.
 
-  F. Vitart     21.04.05
+  F. Vitart     21.04.05 - Revise 16-12-08
 
 EXTERNALS
 
   wmens_veps
 
+OPERATORS
+
+  working day call out
+
+ANALYST
+
+  when run in parallel mode to process all parameters,
+  last to generate mean, stdev does fdb push for all
+
 %include <marsman.h>
 %end
 %include <qsub.h>
 # QSUB -lT 6000
+# QSUB -lMM 2000Mb
 
 %include <step1.h>
 
@@ -23,18 +29,50 @@ EXTERNALS
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-#include <ocean.h>
-#include <setup_oc.h>
-
+%include <grib_def.h>
 %include <mars.h>
-
-export MARS_FDB_SET_TABLE=1 
 
 FCCHUNK=%FCCHUNK%
 FCLENGTH=%FCLENGTH%
+cd $TMPDIR
 
+WM_EXPVER_RET=%WM_EXPVER_RET:$EXPVER%
+TYPEEM=%TYPEEM:EM%
+TYPEES=%TYPEES:ES%
+if [[ ${MONDAY:-false} = true ]] ; then
+  TYPEEM=TAEM
+  TYPEES=TAES
+fi
 
-refdate=""
+WMEM=wmem.exe
+if [[ ${MONDAY:-false} = true ]] ; then
+  WM_WEEKS=8
+else
+  WM_WEEKS=4
+fi
+
+# 1: each job can push, 0: last job push for all (tryno 1)
+PUSH_FDB_STRAIGHT=1 # $(( %SMSTRYNO% -gt 1))
+
+nweeks=${WM_WEEKS:-4}
+if [[ ${WM_WEEKS:-4} = 4 ]] ; then
+  STEPS=096-264/264-432/432-600/600-768
+  ITEMPO0=096,264,432,600,
+  ITEMPO1=264,432,600,768,
+fi
+
+iweek=0
+ITEMPO0=${IWBEG[$iweek]}
+ITEMPO1=${IWEND[$iweek]}
+STEPS=${IWBEG[$iweek]}-${IWEND[$iweek]}
+iweek=$((iweek + 1))   
+while [[ $iweek -lt $nweeks ]] ; do
+  ITEMPO0="$ITEMPO0,${IWBEG[$iweek]}"
+  ITEMPO1="$ITEMPO1,${IWEND[$iweek]}"
+  STEPS=${STEPS}/${IWBEG[$iweek]}-${IWEND[$iweek]}
+  iweek=$((iweek + 1))   
+done
+
 LDATE=$MARS_DATE
 MMDD=$(substring $MARS_DATE 5 8)
 if [[ $OD_MODE = true ]] ; then
@@ -71,195 +109,123 @@ if [[ $FDB_STREAM = 'enfh' ]] ; then
   refdate="HDATE=$HDATE,"
 fi
 
-pwd
-
-
-
-#
+PARAMS="$z $u $v $t $q $strf $vpot $tclw $tciw $mn2t6 $mx2t6 $tcw $tcwv $msl $u10 $v10 $t2 $mx2t $mn2t $ra_lsp $ra_cp $ra_tp $tcc $ra_sf $stl1 $ra_sund $d2 $sd $rsn $u100 $v100 $cape $sst"
+for PARAM in %PARAMS:$PARAMS% ; do
+case $PARAM in 
+$z | $u | $v | $t | $q)
 #     1.  Retrieve weekly mean pressure level fields (SH and GG)
-#     ----------------------------------------------------------
-ens_nb=0 ; while [[ $ens_nb -le $NTOTAL ]] ; do
-$MARS_CMD << EOF
-  RETRIEVE,
-#    database=$MARS_RETR_DB,
-    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-    TYPE=FCMEAN,
-    STREAM = $FDB_STREAM,
-    NUMBER  = $ens_nb, # 0/TO/$NTOTAL,
-    $refdate
-    DATE=$LDATE,
-    LEVEL   = 1000/925/850/700/500/200/100/50/10,
-    PARAM   = 129.128/131.128/132.128/130.128, # Z/U/V/T,
-    TIME=00,
-    STEP=0/TO/$FCLENGTH/BY/12, 
-    STEP=96-264/264-432/432-600/600-768,
-    TARGET="input"
-EOF
-mv input input$ens_nb; ens_nb=$((ens_nb+1)); done ; cat input?* > input ; rm -f input?*
-
-wmem_veps.exe << EOF
- &NAMCTL
-  NENS=$NENS,
-  NTIM=4,
-  NPAR=4,
-  NLEV=9,
-  ITEMPO=96264,264432,432600,600768,
-  IPARAM=129,130,131,132,
-  ILEVLST=1000,925,850,700,500,200,100,50,10
-  CLIM=$CLIMDATE1,$CLIMDATE2,
-  ISTREAM=$A_STREAM
- /
-EOF
-
-
-ls -l
-#
-# Writing of ensemble means and standard deviations on FDB
-#
-#
-
-export MARS_FDB_SET_TABLE=1 
-GRIB2FDB=~max/bin/grib2fdb
-# GRIB2FDB=grib2fdb
-$GRIB2FDB -f means
-$GRIB2FDB -f sdevs
-
-ens_nb=0 ; while [[ $ens_nb -le $NTOTAL ]] ; do
-$MARS_CMD << EOF
-  RETRIEVE,
-#    database=$MARS_RETR_DB,
-    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
-    TYPE=FCMEAN,
-    STREAM = $FDB_STREAM,
-    NUMBER  = $ens_nb, # 0/TO/$NTOTAL,
-    $refdate
-    DATE=$LDATE,
-    LEVEL   = 300/400,
-    PARAM   = 130.128, # T,
-    TIME=00,
-    STEP=0/TO/$FCLENGTH/BY/12, 
-    STEP=96-264/264-432/432-600/600-768,
-    TARGET="input"
-EOF
-mv input input$ens_nb; ens_nb=$((ens_nb+1)); done ; cat input?* > input ; rm -f input?*
-
-wmem_veps.exe << EOF
- &NAMCTL
-  NENS=$NENS,
-  NTIM=4,
-  NPAR=1,
-  NLEV=2,
-  ITEMPO=96264,264432,432600,600768,
-  IPARAM=130,
-  ILEVLST=300,400
-  CLIM=$CLIMDATE1,$CLIMDATE2,
-  ISTREAM=$A_STREAM
- /
-EOF
-
-ls -l
-#
-# Writing of ensemble means and standard deviations on FDB
-#
-#
-
-$GRIB2FDB -f means
-$GRIB2FDB -f sdevs
-
-#
+  LEVELS=1000/925/850/700/500/400/300/200/100/50/10
+  NLEV=11
+  LEVTYPE="PL" # , LEVEL   = $LEVELS"
+;;
+$strf | $vpot)
 #     2.  Retrieve weekly mean velocity potential and stream function  (SH)
-#     ----------------------------------------------------------------------------
-ens_nb=0 ; while [[ $ens_nb -le $NTOTAL ]] ; do
+  LEVELS=200
+  NLEV=1
+  LEVTYPE="PL" # , LEVEL   = $LEVELS"
+;;
+
+$tclw | $tciw | $mn2t6 | $mx2t6 | $tcw | $tcwv | $msl | $u10 | $v10 | \
+$t2 | $mx2t | $mn2t | $ra_lsp | $ra_cp | $ra_tp | $tcc | $ra_sf | \
+$stl1 | $ra_sund | $d2 | $sd | $rsn | $u100 | $v100 | $cape | $sst ) 
+  # 3.  Retrieve weekly mean surface fields (SH and GG) 
+  NLEV=1 
+  LEVELS=0
+  LEVTYPE=SFC 
+;; 
+*) echo what?; exit 1 ;; 
+esac 
+
+for LEVEL in $(echo $LEVELS | tr '/' ' '); do
+NLEV=1
+LEVELC=$(echo $LEVEL | tr '/' ',')
+# case $PARAM in $z | $u | $v | $t | $q)   LEVTYPE="PL, LEVEL   = $LEVEL" ;; 
+# esac
+
 $MARS_CMD << EOF
   RETRIEVE,
 #    database=$MARS_RETR_DB,
-    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=PL, 
+    CLASS=$CLASS, EXPVER=$WM_EXPVER_RET, LEVTYPE=$LEVTYPE, LEVEL=$LEVEL,
     TYPE=FCMEAN,
     STREAM = $FDB_STREAM,
-    NUMBER  = $ens_nb, # 0/TO/$NTOTAL,
     $refdate
     DATE=$LDATE,
-    LEVEL   = 200,
-    PARAM   = 001.128/002.128, # STRF/VPOT,
+    PARAM   = $PARAM,
     TIME=00,
-    STEP=0/TO/$FCLENGTH/BY/12, 
-    STEP=96-264/264-432/432-600/600-768,
-    TARGET="input"
+    STEP=${STEPS},
+    NUMBER  = 0/TO/$NTOTAL, TARGET="input"
 EOF
-mv input input$ens_nb; ens_nb=$((ens_nb+1)); done ; cat input?* > input ; rm -f input?*
 
 rm -f dirs dirs1 dirs2 dirs3 dirs4 dirs5 dirs6 dirs7
 
-wmem_veps.exe << EOF
+$WMEM << EOF
  &NAMCTL
   NENS=$NENS,
-  NTIM=4,
-  NPAR=2,
-  NLEV=1,
-  ITEMPO=96264,264432,432600,600768,
-  IPARAM=001,002,
-  ILEVLST=200,
+  NTIM=${nweeks},
+  NPAR=1,
+  NLEV=$NLEV,
+  ITEMPO0=${ITEMPO0}
+  ITEMPO1=${ITEMPO1}
+  PARAM=$PARAM,
+  ILEVLST=$LEVELC
   CLIM=$CLIMDATE1,$CLIMDATE2,
   ISTREAM=$A_STREAM
  /
 EOF
 
-ls -l
+# ls -l
+if [[ $PUSH_FDB_STRAIGHT == 1 ]] ; then
+  GRIB2FDB=grib2fdb
+  if [[ $WM_EXPVER_RET != $EXPVER ]] ; then 
+    grib_set  -s expver:s=$EXPVER means m.new; mv m.new means; 
+    grib_set  -s expver:s=$EXPVER sdevs m.new; mv m.new sdevs; 
+  fi
 
-#
-# Writing of ensemble means and standard deviations on FDB
-#
-#
+if [[ ${TYPEEM} = TAEM ]] ; then
+   grib_set -sdataType:s=taem means taem; mv taem means
+   grib_set -sdataType:s=taes sdevs taes; mv taes sdevs
+fi
+  # $GRIB2FDB -f means
+  # $GRIB2FDB -f sdevs
+fi
+mv means $WDIR/wmem.$PARAM.$LEVEL.means.grib
+mv sdevs $WDIR/wmem.$PARAM.$LEVEL.sdevs.grib
+done # LEVEL
+done # PARAM
 
+if [[ $PUSH_FDB_STRAIGHT == 0 ]] ; then
+# last does the push to fdb 
+nb_files1=$(ls -1 $WDIR/wmem.*.means.grib | wc -l)
+nb_files2=$(ls -1 $WDIR/wmem.*.sdevs.grib | wc -l)
+nb_params=$(echo $PARAMS | wc -w)
+if [[ $(( nb_files1 + nb_files2 )) == $(( nb_params * 2 )) ]] \
+   && [[ ! -f $WDIR/wmem.atwork ]] ; then
+  touch $WDIR/wmem.atwork
+  GRIB2FDB=grib2fdb
 
-$GRIB2FDB -f means
-$GRIB2FDB -f sdevs
+  for f in $WDIR/wmem.*.means.grib ; do
+if [[ ${TYPEEM} = TAEM ]] ; then
+   grib_set -sdataType:s=taem $f ${f}.taem; mv ${f}.taem ${f}
+   f=$f.taem
+fi
+    # $GRIB2FDB -f $f
+  done
 
-#     3.  Retrieve weekly mean surface fields (SH and GG)
-#     ----------------------------------------------------------
+  for f in $WDIR/wmem.*.sdevs.grib ; do
 
-ens_nb=0 ; while [[ $ens_nb -le $NTOTAL ]] ; do
-$MARS_CMD << EOF
-  RETRIEVE,
-#    database=$MARS_RETR_DB,
-    CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC,
-    TYPE=FCMEAN,
-    STREAM = $FDB_STREAM,
-    NUMBER  = $ens_nb, # 0/TO/$NTOTAL,
-    $refdate
-    DATE=$LDATE,
-    PARAM   =78.128/79.128/136.128/137.128/151.128/165.128/166.128/167.128/201.128/202.128/142.172/143.172/228.172/164.128/144.172/139.128/189.172,
-    TIME=00,
-    STEP=0/TO/$FCLENGTH/BY/12, 
-    STEP=96-264/264-432/432-600/600-768,
-    TARGET="input"
-EOF
-mv input input$ens_nb; ens_nb=$((ens_nb+1)); done ; cat input?* > input ; rm -f input?*
+if [[ ${TYPEES} = TAES ]] ; then
+   grib_set -sdataType:s=taes $f ${f}.taes; mv ${f}.taes ${f}
+   f=$f.taes
+fi
+    # $GRIB2FDB -f $f
+  done
+  \rm $WDIR/wmem.atwork
 
-wmem_veps.exe << EOF
- &NAMCTL
-  NENS=$NENS,
-  NTIM=4,
-  NPAR=17,
-  NLEV=1,
-  ITEMPO=96264,264432,432600,600768,
-  IPARAM=78,79,136,137,142,143,151,165,166,167,201,202,228,164,144,139,189,
-  ILEVLST=0,
-  CLIM=$CLIMDATE1,$CLIMDATE2,
-  ISTREAM=$A_STREAM
- /
-EOF
-
-ls -l
-
-#
-# Writing of ensemble means and standard deviations on FDB
-#
-#
-
-$GRIB2FDB -f means
-$GRIB2FDB -f sdevs
-
+  smsevent 1
+fi
+fi
 
 %include <endt.h>
 %include <step2.h>
+
+

@@ -52,9 +52,9 @@ SUBROUTINE SUGRIDUA(KFILE)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM, ONLY : NGPTOT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM, ONLY : YRGEM
 USE YOM_YGFL, ONLY : YGFL, YGFLC
 USE YOMGFL, ONLY : GFL 
 USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
@@ -86,6 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdfa2gp.intfb.h"
 
 !------------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 
@@ -160,4 +163,5 @@ ENDDO
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUGRIDUA

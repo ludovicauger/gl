@@ -47,7 +47,7 @@ SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL, &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LSLAG
-USE YOMDIMV  , ONLY : NFLSA
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL, YGFLC
 USE YOMGMV   , ONLY : YT1
 USE YOMSC2   , ONLY : NFLDSLB1
@@ -91,6 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+ASSOCIATE(NFLSA=>YRDIMV%NFLSA)
 IF (LHOOK) CALL DR_HOOK('CPUTQY_AROME',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------------
@@ -173,4 +174,5 @@ ENDIF
 ! ----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPUTQY_AROME',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPUTQY_AROME

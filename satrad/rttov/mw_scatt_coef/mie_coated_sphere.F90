@@ -21,11 +21,13 @@ subroutine mie_coated_sphere (x, y, m1, m2, q_sct, q_ext, g, q_bsct)
 ! -------   ----        -------
 !           28/04/2010  fixed kind bug which used to require "-r8" compile (Alan Geer)
 
-use parkind1, only: jpim, jprb
-use mod_mie, only: max_iter, eps
-
+use parkind1, only: jprb
+!INTF_OFF
+use parkind1, only: jpim
+use mod_mie, only: eps
+!INTF_ON
 implicit none
-      
+
 !* common variables
 complex (kind=jprb), intent ( in) :: m1, m2
 real    (kind=jprb), intent ( in) :: x, y

@@ -20,19 +20,21 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
 ! Current Code Owner: SAF NWP
 !
 ! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       17/05/2004  Original (based on rttov_readcoeffs)
-!  1.1       01/06/2005  Marco Matricardi (ECMWF):
-!               --       Added variables for CO2,N2O, CO and CH4.
-!  1.2       2/11/2007   Made mwcldtop variable (R Saunders)
-!  1.3       2/11/2007   Included polarimetric type for GHz calc (RS)
-!  1.4       27/02/2009  Profile levels to include ToA. Distinguish between
-!                        layer arrays and level arrays - size, index labels,
-!                        looping. Prepares predictor variables to agree
-!                        with RTTOV-9 (P. Rayer)
-!  1.5       16/7/2009   Remove trace gases for RTTOV-8 and 9 which are not supported (RS)
-!  1.6       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
+! Version         Date         Author    Comment
+! -------         ----         -------   -------
+!  1.0            17/05/2004             Original (based on rttov_readcoeffs)
+!  1.1            01/06/2005             Marco Matricardi (ECMWF):
+!                    --                  Added variables for CO2,N2O, CO and CH4.
+!  1.2            2/11/2007              Made mwcldtop variable (R Saunders)
+!  1.3            2/11/2007              Included polarimetric type for GHz calc (RS)
+!  1.4            27/02/2009             Profile levels to include ToA. Distinguish between
+!                                        layer arrays and level arrays - size, index labels,
+!                                        looping. Prepares predictor variables to agree
+!                                        with RTTOV-9 (P. Rayer)
+!  1.5            16/7/2009              Remove trace gases for RTTOV-8 and 9 which are not supported (RS)
+!  1.6            02/12/2009             Introduced principal component capability. Marco Matricardi. ECMWF
+!  r1241 (pre-11) 12/2012      DAR       Added support for NLTE coefs
+!  1.8            10/01/2013             Add PMC shifts (P Rayer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -45,7 +47,7 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
 ! Declarations:
 ! Modules used:
 ! Imported Parameters:
-#include"throw.h"
+#include "throw.h"
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
        & rttov_coef
@@ -64,7 +66,8 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
        & gas_unit_specconc,  &
        & gas_unit_ppmv,      &
        & earthradius,        &
-       & mwcldtp
+       & mwcldtp,            &
+       deg2rad
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
@@ -74,13 +77,36 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
   INTEGER(KIND=jpim)       , INTENT(OUT)               :: ERR          ! return code
   TYPE(rttov_coef         ), INTENT(INOUT)             :: coef         ! coefficients
 !INTF_END
-#include"rttov_q2v.intfb.h"
+#include "rttov_errorreport.intfb.h"
+#include "rttov_q2v.intfb.h"
 ! Local Scalars:
   INTEGER(KIND=jpim) :: i, n, h
 !- End of header --------------------------------------------------------
   TRY
-! 0 Initialise variables
-!---------------------------------------------
+  
+! If the SOLAR_FAST_COEFFICIENTS section is not present, then point the solar coefs to the thermal coefs
+  IF (.NOT. coef%solarcoef) coef%solar => coef%thermal
+
+! If there is no PLANCK_WEIGHTED section, then all channels are non-PW
+  IF (.NOT. ASSOCIATED(coef%pw_val_chn)) THEN
+    ALLOCATE(coef%pw_chn(coef%fmv_chn), coef%pw_val_chn(coef%fmv_chn), STAT = ERR)
+    THROWM( ERR .NE. 0, "allocation of Planck section" )
+    coef%pw_chn(:)     = (/ ( i , i=1,coef%fmv_chn) /)
+    coef%pw_val_chn(:) = 0_jpim
+  ENDIF
+
+! If there is no SOLAR_SPECTRUM section, then all channels are thermal
+! Usefull for v7 coefs.
+  IF(.NOT. ASSOCIATED(coef%ss_val_chn)) THEN
+    ALLOCATE(coef%ss_chn(coef%fmv_chn), coef%ss_val_chn(coef%fmv_chn), &
+             coef%ss_cwn(coef%fmv_chn), coef%ss_solar_spectrum(coef%fmv_chn), &
+             STAT = ERR)
+    THROWM( ERR .NE. 0, "allocation of Solar section" )
+    coef%ss_chn(:)            = (/ ( i , i=1,coef%fmv_chn) /)
+    coef%ss_val_chn(:)        = 0_jpim
+    coef%ss_cwn(:)            = 0_jprb
+    coef%ss_solar_spectrum(:) = 0_jprb
+  ENDIF
 
 ! 5 Now compute auxillary variables and change unit for mixing ratios
 !--------------------------------------------------------------------
@@ -94,7 +120,11 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
   ALLOCATE (coef%planck2(coef%fmv_chn), STAT = ERR)
 
   THROWM( ERR .NE. 0, "allocation of Planck2" )
-
+  
+!DAR: useful variable to check whether FF section is useful 
+!(all IR sounders (not HI) and AMSUB!)
+  coef%ff_val_bc = ANY(coef%ff_bco(:) /= 0.0_jprb) .OR. ANY(coef%ff_bcs(:) /= 1.0_jprb)
+  coef%ff_val_gam = ANY(coef%ff_gam(:) /= 1.0_jprb)
 
   coef%planck1(:) = coef%fc_planck_c1 * coef%ff_cwn(:) ** 3
   coef%planck2(:) = coef%fc_planck_c2 * coef%ff_cwn(:)
@@ -425,6 +455,23 @@ SUBROUTINE rttov_init_coef(  ERR, coef )
       coef%ch4star(1:coef%nlayers) = (coef%ref_prfl_mr(1:coef%nlevels - 1, n) + coef%ref_prfl_mr(2:coef%nlevels, n)) / 2
     ENDIF
 
+  ENDIF
+
+  IF(coef%nltecoef) THEN
+    ALLOCATE(coef%nlte_coef%cos_sol(coef%nlte_coef%nsol), &
+             coef%nlte_coef%sat_zen_angle(coef%nlte_coef%nsat))
+
+    coef%nlte_coef%end_chan = coef%nlte_coef%start_chan + coef%nlte_coef%nchan - 1
+    coef%nlte_coef%cos_sol = COS(coef%nlte_coef%sol_zen_angle * deg2rad) ! 1d array
+    coef%nlte_coef%sat_zen_angle = ACOS(1./coef%nlte_coef%sec_sat) / deg2rad! 1d array
+    coef%nlte_coef%max_sat_angle = coef%nlte_coef%sat_zen_angle(coef%nlte_coef%nsat)
+  ENDIF
+
+  IF(coef%pmc_shift) THEN
+    ALLOCATE(coef%pmc_ppmc(coef%fmv_chn), STAT = ERR)
+    THROWM( ERR .NE. 0, "allocation of coef%pmc_ppmc" )
+  ELSE
+    NULLIFY(coef%pmc_pnominal, coef%pmc_coef, coef%pmc_ppmc)
   ENDIF
 
   CATCH

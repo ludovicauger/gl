@@ -1,5 +1,5 @@
 :
-#restart_999          version:  20100430
+#restart_999          version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,20 +19,42 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
+#================================================================================
+#   Send an Email if the restart mechanism activated (due to ifstraj_999 failure)
+#================================================================================
+if [[ $CLASS = od ]] ; then 
+  recipient="metapps dai dag dah"
+else
+  recipient=$OWNER
+fi
+mailx -s "restart_999" $recipient <<EOF
+    Warning: restart_999 was activated in: $SMSNAME 
+EOF
+if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+  anoffsetstr="anoffset=$WINDOW_LENGTH_4D_TOT,"
+else
+  anoffsetstr=""
+fi
+
+
+export MARS_PSEUDOGRIB_STREAM=$STREAM
 
 #=======================================================================
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 #   Ensemble data assimilation
 #=======================================================================
 
 member=%MEMBER:0%
-if [[ $ENDANENS > 0 ]] ; then
+if [[ $ENDANENS -gt 0 ]] ; then
   numstr="number=$member,"
 else
   numstr=""
@@ -41,6 +63,8 @@ fi
 #=======================================================================
 #   Parameter lists
 #=======================================================================
+
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 
 if [[ $WAVE = yes ]] ; then
   charnock="/$chnk"
@@ -64,51 +88,68 @@ else
   o3sfc=""
 fi
 
-if [[ $LGHG = true ]] ; then
-  ghgml=${ghg_ml}
-  ghgpl=${ghg_pl}
-  ghgsfc=${ghg_sfc}
-  ghgtc=${ghg_tc}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    ghgml=${ghg_ml}
+    ghgpl=${ghg_pl}
+    ghgsfc=${ghg_sfc}
+    ghgtc=${ghg_tc}
+  else
+    ghgml=""
+    ghgpl=""
+    ghgsfc=""
+    ghgtc=""
+  fi
+
+  if [[ $LGRG = true ]] ; then
+    grgml=${grg_ml}
+    grgpl=${grg_pl}
+    grgtc=${grg_tc}
+  else
+    grgml=""
+    grgpl=""
+    grgtc=""
+  fi
+
+  if [[ $LDIA_GRG = true && $LGRG = true ]] ; then
+    grg_extrml="/101/102/103/104/105"
+    if [[ $LNOX2NO2 = true ]] ; then
+     grg_extrml=${grg_extrml}"/116/117"
+    fi
+  else
+    grg_extrml="" 
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    aeroml=${aero_ml}
+    aeroml_extra=${aeroml_extra}
+    uvml_extra=${uvml_extra}
+    aerosfc=${aero_sfc}
+  else
+    aeroml_extra=""
+    aeroml=""
+    uvml_extra=""
+    aerosfc=""
+  fi
 else
   ghgml=""
   ghgpl=""
   ghgsfc=""
   ghgtc=""
-fi
-
-if [[ $LGRG = true ]] ; then
-  grgml=${grg_ml}
-  grgpl=${grg_pl}
-  grgtc=${grg_tc}
-else
   grgml=""
   grgpl=""
   grgtc=""
-fi
-
-if [[ $LDIA_GRG = true && $LGRG = true ]] ; then
-  grg_extrml="/101/102/103/104/105"
-  if [[ $LNOX2NO2 = true ]] ; then
-   grg_extrml=${grg_extrml}"/116/117"
-  fi
-else
   grg_extrml="" 
-fi
-
-if [[ $LAERO = true ]] ; then
-  aeroml=${aero_ml}
-  aeroml_extra=${aeroml_extra}
-  uvml_extra=${uvml_extra}
-  aerosfc=${aero_sfc}
-else
   aeroml_extra=""
   aeroml=""
   uvml_extra=""
   aerosfc=""
+  lrch4_ml=""
 fi
 
+
 aetadot=""
-if [[ $OD_MODE = true || $ERA_MODE = true ]] ; then
+if [[ $OD_MODE = true || $ERA_POSTPROC = true ]] ; then
   aetadot="/077"
 fi
 
@@ -118,7 +159,7 @@ else
   bv=""
 fi
 
-if [[ $ERA_MODE = true ]] ; then
+if [[ $ERA_POSTPROC = true ]] ; then
   p76list="/775/700/600"
 else
   p76list="/700/600"
@@ -133,7 +174,7 @@ ggpl_list=$pv/$q${o3pl}${ghgpl}${grgpl}
 
 sfc_list=$aluvp/$aluvd/$alnip/$alnid/$cvl/$cvh/$tvl/$tvh/$ci/$asn/$rsn
 sfc_l1=/$sst/$istl1/$istl2/$istl3/$istl4/$swvl1/$swvl2/$swvl3/$swvl4
-sfc_l2=/$slt/$lail/$laih/$sdfor${bv}/${z}${ocurr}/$tcw/$tcwv/$stl1/$sd${charnock}
+sfc_l2=/$slt/$lail/$laih/$sdfor${bv}/${z}/${sp}${ocurr}/$tcw/$tcwv/$stl1/$sd${charnock}
 sfc_l3=/$msl/$sdor/$isor/$anor/$slor/$tcc/$u10/$v10/$t2/$d2/$stl2
 sfc_l4=/$lsm/$sr/$alb/$stl3/$lcc/$mcc/$hcc/$src${o3sfc}${ghgsfc}
 sfc_l5=${ghgtc}${grgtc}${aerosfc}/$lsrh/$skt/$stl4/$u100/$v100
@@ -143,15 +184,20 @@ sfc_list=${sfc_list}${sfc_l1}${sfc_l2}${sfc_l3}${sfc_l4}${sfc_l5}
 #   Loop over analysis times
 #=======================================================================
 
-base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
-date_4v=$( substring $base_4v 1 8 )
-hour_4v=$( substring $base_4v 9 10 )
-step_4v=$WINDOW_OFFSET_4D
+date_4v=$( substring $WINDOW_START 1 8 )
+hour_4v=$( substring $WINDOW_START 9 10 )
+step_4v=$STEP_AN
 
-while [[ $step_4v -lt $WINDOW_LENGTH_4D ]] ; do
-  time_an=$( newdate $base_4v $step_4v )
+while [[ $step_4v -le $WINDOW_LENGTH_4D ]] ; do
+  time_an=$( newdate $WINDOW_START $step_4v )
   date_an=$( substring $time_an 1 8 )
   hour_an=$( substring $time_an 9 10 )
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $date_an$hour_an )
+    anoffparm="localDefinitionNumber=36,anoffset=$anoffset,"
+  else
+    anoffparm=""
+  fi
 
 #=======================================================================
 #   Model level fields
@@ -159,15 +205,15 @@ while [[ $step_4v -lt $WINDOW_LENGTH_4D ]] ; do
 
   cat >marsin_ml <<EOF
     retrieve,
-      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr
+      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr$anoffsetstr
       date=$date_4v,time=$hour_4v,step=$step_4v,type=4v,
       levtype=ml,level=1/to/$LEVELS,param=${shml_list}/${ggml_list},
       target="4v_ml"
 EOF
 
-  mars marsin_ml
-  grib_set -s date=$date_an,hour=$hour_an,step=0,type=an 4v_ml an_ml
-  grib2fdb -f an_ml
+  $MARS_CMD marsin_ml
+  grib_set -s date=$date_an,hour=$hour_an,${anoffparm}step=0,type=an 4v_ml an_ml
+  %GRIB2FDB:grib2fdb% -f an_ml
   rm 4v_ml an_ml marsin_ml
 
 #=======================================================================
@@ -176,7 +222,7 @@ EOF
 
   cat >marsin_pl <<EOF
     retrieve,
-      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr
+      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr$anoffsetstr
       date=$date_4v,time=$hour_4v,step=$step_4v,type=4v,
       levtype=pl,param=${shpl_list}/${ggpl_list},
       level=1000/950/925/900/850/800${p76list}/500/400/300/250/200/150/
@@ -184,9 +230,9 @@ EOF
       target="4v_pl"
 EOF
 
-  mars marsin_pl
-  grib_set -s date=$date_an,hour=$hour_an,step=0,type=an 4v_pl an_pl
-  grib2fdb -f an_pl
+  $MARS_CMD marsin_pl
+  grib_set -s date=$date_an,hour=$hour_an,${anoffparm}step=0,type=an 4v_pl an_pl
+  %GRIB2FDB:grib2fdb% -f an_pl
   rm 4v_pl an_pl marsin_pl
 
 #=======================================================================
@@ -195,15 +241,15 @@ EOF
 
   cat >marsin_sfc <<EOF
     retrieve,
-      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr
+      class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr$anoffsetstr
       date=$date_4v,time=$hour_4v,step=$step_4v,type=4v,
       levtype=sfc,param=${sfc_list},level=off,repres=gg,
       target="4v_sfc"
 EOF
 
-  mars marsin_sfc
-  grib_set -s date=$date_an,hour=$hour_an,step=0,type=an 4v_sfc an_sfc
-  grib2fdb -f an_sfc
+  $MARS_CMD marsin_sfc
+  grib_set -s date=$date_an,hour=$hour_an,step=0,${anoffparm}type=an 4v_sfc an_sfc
+  %GRIB2FDB:grib2fdb% -f an_sfc
   rm 4v_sfc an_sfc marsin_sfc
 
 #=======================================================================
@@ -213,7 +259,7 @@ EOF
   if [[ $LISENTRPP = true ]] ; then
     cat >marsin_isen <<EOF
       retrieve,
-        class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr
+        class=$CLASS,stream=$STREAM,expver=$EXPVER,$numstr$anoffsetstr
         date=$date_4v,time=$hour_4v,step=$step_4v,type=4v,
         repres=sh,levtype=pt,
         level=265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
@@ -228,15 +274,15 @@ EOF
         param=3/54/129/131/132/133/203
 EOF
 
-    mars marsin_isen
-    grib_set -s date=$date_an,hour=$hour_an,step=0,type=an 4v_isen an_isen
-    grib2fdb -f an_isen
+    $MARS_CMD marsin_isen
+    grib_set -s date=$date_an,hour=$hour_an,step=0,${anoffparm}type=an 4v_isen an_isen
+    %GRIB2FDB:grib2fdb% -f an_isen
 
     rm 4v_isen an_isen marsin_isen
 
   fi # Isentropic data
 
-  step_4v=$(( step_4v + PERIOD ))
+  step_4v=$(( step_4v + PERIOD_AN ))
 done
 
 exit

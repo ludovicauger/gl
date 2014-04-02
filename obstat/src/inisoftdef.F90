@@ -320,8 +320,8 @@ if (sta(idx)%kind == 8) then
         if (.not.lfound) call abor1('inisoftdef: unknown loc area name')
      enddo
 
-     sta(idx)%zloclat=1.
-     sta(idx)%zloclon=1.
+     sta(idx)%zloclat=2.
+     sta(idx)%zloclon=2.
    else
      print*,'inisoftdef: locgrib=y. locareas should be defined'
      call abor1('Error inisoftdef: locareas not provided')
@@ -795,7 +795,7 @@ if (ckey=='datastream=') then
     (sta(idx)%streams(jk),jk=1,sta(idx)%nbstreams)
 endif
 
-if (sta(idx)%satellite == 999 .and. sta(idx)%kind == 8 ) then
+if (sta(idx)%satellite == 999 .and. sta(idx)%kind == 8 .and. sta(idx)%instrum(1) /= -1 ) then
 ! satellite and sensor were not defined. Define them here
 ! These numbers are used for gridded statistics files naming
   sta(idx)%satellite=sta(idx)%instrum(1) 

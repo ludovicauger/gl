@@ -65,8 +65,11 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER :: ino3_A=51
   INTEGER(KIND=JPIM), PARAMETER :: iacet=52
   INTEGER(KIND=JPIM), PARAMETER :: iaco2=53
+  INTEGER(KIND=JPIM), PARAMETER :: iIc3h7o2=54
+  INTEGER(KIND=JPIM), PARAMETER :: ihypropo2=55
 
-  INTEGER(KIND=JPIM), PARAMETER :: io2 = ntrace + 4
+  ! Dummy index to track jo2 budget (but it doesn't work). Keep io2 < NCHEM+3
+  INTEGER(KIND=JPIM), PARAMETER :: io2 = ntrace + 2
 
   !
   ! molar weights of components
@@ -188,7 +191,7 @@ IMPLICIT NONE
   
   
   
-  INTEGER(KIND=JPIM), PARAMETER :: nreac=96       !number of thermal reactions
+  INTEGER(KIND=JPIM), PARAMETER :: nreac=104       !number of thermal reactions
   INTEGER(KIND=JPIM), PARAMETER :: nreacw=4       !number of aqueous phase reactions
   INTEGER(KIND=JPIM), PARAMETER :: nthigh=320
   INTEGER(KIND=JPIM), PARAMETER :: ntlow=165
@@ -214,7 +217,8 @@ IMPLICIT NONE
     &   'ROHTERP ','RO3TERP ','RNO3TERP','ROHISPD ','RO3ISPD ',&
     &   'RNO3ISPD','DRN222  ','RCO3PO3 ','RCO3PO2 ','ROHACET ',&
     &   'RACO2HO2','RACO2MO2','RACO2NO ','RACO2XO2','RXO2XO2N',&
-    &   'RXO2N   '/)
+    &   'RXO2N   ','RN205AER','RHO2AER ','RNO3AER ','RHO2L   ',&
+    &   'RNOHYPRO','RHO2HYPR','RNOC3H7 ','RHO2C3H7'/)
 
   CHARACTER(len=8), dimension(nreacw),PARAMETER :: rwnam = &
     &   (/'kso2o3  ','kso2hp  ','knh3so4 ','void    '/)
@@ -337,6 +341,21 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER  :: kxo2xo2n=95
   INTEGER(KIND=JPIM), PARAMETER  :: kxo2n=96
   !
+  ! Heterogeneous reaction on aerosol - coupling to aerosol fields
+  !
+  INTEGER(KIND=JPIM), PARAMETER  :: kn2o5_aer=97
+  INTEGER(KIND=JPIM), PARAMETER  :: kho2_aer=98
+  INTEGER(KIND=JPIM), PARAMETER  :: kno3_aer=99
+  INTEGER(KIND=JPIM), PARAMETER  :: kho2l=100
+  !
+  ! Reactions for C3H6 and C3H8 oxidation
+  !
+  INTEGER(KIND=JPIM), PARAMETER  :: knoIC3H7O2=101
+  INTEGER(KIND=JPIM), PARAMETER  :: kho2IC3H7O2=102
+  INTEGER(KIND=JPIM), PARAMETER  :: knohypropo2=103
+  INTEGER(KIND=JPIM), PARAMETER  :: kho2hypropo2=104
+
+  !
   ! additional PARAMETERs needed for 3-body and other reactions
   !
   INTEGER(KIND=JPIM), PARAMETER :: KNO2OHA=nreac+1
@@ -435,41 +454,6 @@ IMPLICIT NONE
   !           for 1 ppbv NH4HSO4 at given aerosol radius and pressure
   REAL(KIND=JPRB),dimension(nr_interval,np_interval,ncomponent) :: hetrem
 
-
-  !
-  ! additional fields used in chemistry routine alone
-  ! (more meteo-like files in units different from #/cm3)
-  !
-  INTEGER(KIND=JPIM), PARAMETER :: n_extra = 6
-  INTEGER(KIND=JPIM), PARAMETER :: irh     = 1   ! humidity; 0-100%
-  INTEGER(KIND=JPIM), PARAMETER :: irinc   = 2   ! relative increas in aerosol radius
-  INTEGER(KIND=JPIM), PARAMETER :: iairn   = 3   ! number density 
-  INTEGER(KIND=JPIM), PARAMETER :: ilwc    = 4   ! liquid water content 
-  INTEGER(KIND=JPIM), PARAMETER :: iiwc    = 5   ! liquid water content 
-  INTEGER(KIND=JPIM), PARAMETER :: iph     = 6   ! pH for diagnostics
-
-  ! OLD PHOTOLYSIS DATA to be kept here?
-  INTEGER(KIND=JPIM),PARAMETER          :: NPHOTO_OLD=18
-
-  INTEGER(KIND=JPIM),PARAMETER :: jo3d  =  1
-  INTEGER(KIND=JPIM),PARAMETER :: jno2  =  2
-  INTEGER(KIND=JPIM),PARAMETER :: jh2o2 =  3
-  INTEGER(KIND=JPIM),PARAMETER :: jhno3 =  4
-  INTEGER(KIND=JPIM),PARAMETER :: jhno4 =  5
-  INTEGER(KIND=JPIM),PARAMETER :: jn2o5 =  6
-  INTEGER(KIND=JPIM),PARAMETER :: jach2o=  7
-  INTEGER(KIND=JPIM),PARAMETER :: jbch2o=  8
-  INTEGER(KIND=JPIM),PARAMETER :: jmepe =  9
-  INTEGER(KIND=JPIM),PARAMETER :: jano3 = 10
-  INTEGER(KIND=JPIM),PARAMETER :: jbno3 = 11
-  INTEGER(KIND=JPIM),PARAMETER :: jpan  = 12
-  INTEGER(KIND=JPIM),PARAMETER :: jorgn = 13
-  INTEGER(KIND=JPIM),PARAMETER :: j45   = 14
-  INTEGER(KIND=JPIM),PARAMETER :: j74   = 15
-  INTEGER(KIND=JPIM),PARAMETER :: jrooh = 16
-  INTEGER(KIND=JPIM),PARAMETER :: jethooh=17
-  INTEGER(KIND=JPIM),PARAMETER :: jispd = 18
-
   ! nrj and nrr used for reaction budget calculations
   INTEGER(KIND=JPIM),DIMENSION(20),PARAMETER    ::  NRJ=(/ &
   &         io3,ino2,ih2o2,ihno3,ihno4,in2o5,ich2o,ich2o, &
@@ -477,18 +461,22 @@ IMPLICIT NONE
   &         io2,iispd, iacet,iacet/)
 
   ! some additional information containing O3 production / loss budget terms
-  ! these are stored in the empty entries from the photolysis budget array
-  INTEGER(KIND=JPIM),PARAMETER :: N_O3_PROD_LOSS = 12
-  INTEGER(KIND=JPIM),DIMENSION(N_O3_PROD_LOSS), PARAMETER :: O3_PROD_LOSS   = (/ &
-  & KHO2NO, KMO2NO ,KC79   , KO3HO2 , KC58  , KC62   , &
-  & KC77  , KO3C3H6,KO3TERP, KO3ISPD, KN2O5L, KN2O5AQ  /)
-  INTEGER(KIND=JPIM),DIMENSION(N_O3_PROD_LOSS), PARAMETER :: O3_TRACE_STORE = (/ &
-  & ICH4  ,IC2O3   ,IROR   , IRXPAR , IXO2  , IXO2N, &
-  & INH2  , INH3   ,ISO4   , INH4   , IPSC  , IISOP/)
+  ! these are stored in the entry 'IEXTR_CHEMX'
+  INTEGER(KIND=JPIM),PARAMETER :: NBUD_EXTRA = 20
+  INTEGER(KIND=JPIM),PARAMETER :: NBUD_EXTRA_CHEM = 18
+  INTEGER(KIND=JPIM),DIMENSION(NBUD_EXTRA_CHEM), PARAMETER :: CHEM_BUDG   = (/ &
+  & KHO2NO, KMO2NO    , KC79        , KO3HO2   , KC58    , &
+  & KC62  , KC77      , KO3C3H6     , KO3TERP  , KO3ISPD , &
+  & KN2O5L, KN2O5AQ   , KN2O5_AER   , KHO2_AER , KNO3_AER, &
+  & KHO2L , KNOHYPROPO2,KNOIC3H7O2  /)
 
 
   ! uars climatology for HNO3: hno3/o3 ratio at 10 hPa 
   REAL(KIND=JPRB)            :: UARS_HNO3_O3(12,180)
 
   
+  ! HALOE climatology for CH4:  concentrations [ppmv] at 90 and 45 hPa 
+  REAL(KIND=JPRB)            :: HALOE_CH4(12,180,2)
+
+
 END MODULE TM5_CHEM_MODULE

@@ -1,0 +1,669 @@
+# Climate Eddy Flux Diagnostics - see APE Documentation
+# i) Produces intermediate Input/Output files are mflxtot*.grib  mflxtmm*.nc
+# ii) Multiple Level Zonal mean Fluxes: APE variables MF01-MF70
+# P. Bechtold:  June 2005
+
+# Intermediate Input/Output files are mlevmean*.grib mflxtot*.grib   mflxtot*.nc
+# Final production files are mf_* 
+
+#Nota: This Macro is called for each single 1y forecast/date (ndates=1) and
+#      at the end of all forecasts where it reads means previously computed in APE_MF.
+#      Computes Variances and Fluxes
+# example Call: metview -b CLIM_MF emz4 rd 20000801  00 1.125/1.125 "c1a fdb" /scratch/rd/pae/emz4
+# example Call: metview -b CLIM_MF emz4 rd 20000801/20000802/20000803/2000804  00/06/12/18  mars /scratch/rd/pae/emz4
+
+#Nota: If you only have a 1 year run, then in order to generate the final data, use the same date
+#      twice in the Gather Job, i.e. metview -b CLIM_MF emz4 rd 20000801/20000801 00/00 1.125/1.125 mars /scratch/rd/pae/emz4
+
+args = arguments()
+exp  = args[1]    # experiment ID (e.g. emz4)
+class= args[2]    # Class: "od" or "rd
+idates=args[3]    # datelist of forecasts 
+itimes=args[4]    # timelist of forecasts 
+igrid= args[5]    # lat/lon grid
+database= args[6] # Database: "mars" or "c1a fdb"  "c1b fdb"
+OUTDIR=args[7]&'/'# OUTPUT/INPUT Directory of created files
+
+dates= parse(idates,"/")
+times= parse(itimes,"/")
+grid = parse(igrid,"/")
+
+datadir = getenv("PLOTDATA") 
+if (datadir="") then
+  datadir="."
+end if 
+datadir=datadir&"/"
+#OUTDIR=datadir
+
+
+#for Test
+testing='false'
+################################
+
+ndates=count(dates)
+
+print('Exp=',exp,' Class=',class,' dates: ',dates,' ',ndates,' Database=',database)
+print('OUTDIR=',OUTDIR)
+
+datesall=[20000801,20000802,20000803,20000804] # only used for checking, can be ignored
+
+DATABASE=database
+if DATABASE="mars" then
+   DATABASE=""
+end if
+
+# Attention: take slightly different end steps, so that total number of days
+#            can be divided by stepinter/24
+ds=24
+steps1=[ds,"TO",364*ds,"BY",ds]
+weights=[1,1,1,1]
+
+stepinter=192 # retrieve in packages of stepinter/24 days
+
+#for Test
+if testing='true' then
+ steps1=[ds,"TO",16*ds,"BY",ds]
+end if
+
+if ndates=1 then
+  steps=steps1
+else if ndates>1 then
+   for nd=1 to ndates do
+      if dates[nd]<>datesall[nd] then
+       # print('Wrong Dates in Call of CLIM_MF, Stop')
+         print('Dates are not standard Climate Run, but might be ok')
+       # stop
+      end if
+   end for
+
+# not used at present   
+   #stepstot=0
+   #for i=steps1[1] to steps1[3] by ds do
+   #  stepstot=stepstot+1
+   #end for
+   
+end if
+# use all steps of 1 year to scale time averages (sums)
+
+#not used at present
+#stepscal=stepstot
+
+#Mars Parameters
+#Nota: params list has same dimension as lists SZ,SH below; a parameter value of 0 denotes a parameter
+#      that will not be retrieved  but computed from other previously retrieved fields. params and list
+#      SZ below have same dimension  
+params=['u', 'v', 'w', 'Z', 'T',  'q']
+
+levels=[1000, 925,  850,  700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50, 30, 20, 10]
+if testing='true' then
+  levels=[850,200]
+end if
+
+cp=1004.64
+#---------------------------------------------------------------------------------------------------------
+sumwei=0
+for i=1 to count(weights) do
+   sumwei=sumwei+weights[i]
+end for
+
+# Names of Multiple-Level  fields
+
+#Multi-level 3D    Time mean (3 year period)
+
+MZ=['mz_u', 'mz_v', 'mz_om', 'mz_z',  'mz_t', 'mz_q']
+
+MF=['mf_uu', 'mf_vv', 'mf_tt', 'mf_omom',  'mf_phiphi', 'mf_qq', 'mf_uv', 'mf_uom', 'mf_vom', 'mf_vt', 'mf_omt',
+    'mf_vq', 'mf_omq','mf_vphi' ]
+MF_SM=['mf_sm_uu', 'mf_sm_vv', 'mf_sm_tt', 'mf_sm_omom',  'mf_sm_phiphi', 'mf_sm_qq', 'mf_sm_uv', 'mf_sm_uom', 'mf_sm_vom', 'mf_sm_vt', 'mf_sm_omt',
+    'mf_sm_vq', 'mf_sm_omq','mf_sm_vphi' ]
+MF_SE=['mf_se_uu', 'mf_se_vv', 'mf_se_tt', 'mf_se_omom',  'mf_se_phiphi', 'mf_se_qq', 'mf_se_uv', 'mf_se_uom', 'mf_se_vom', 'mf_se_vt', 'mf_se_omt',
+    'mf_se_vq', 'mf_se_omq','mf_se_vphi' ]
+MF_TM=['mf_tm_uu', 'mf_tm_vv', 'mf_tm_tt', 'mf_tm_omom',  'mf_tm_phiphi', 'mf_tm_qq', 'mf_tm_uv', 'mf_tm_uom', 'mf_tm_vom', 'mf_tm_vt', 'mf_tm_omt',
+    'mf_tm_vq', 'mf_tm_omq','mf_tm_vphi' ]
+MF_TE=['mf_te_uu', 'mf_te_vv', 'mf_te_tt', 'mf_te_omom',  'mf_te_phiphi', 'mf_te_qq', 'mf_te_uv', 'mf_te_uom', 'mf_te_vom', 'mf_te_vt', 'mf_te_omt',
+    'mf_te_vq', 'mf_te_omq','mf_te_vphi' ]
+#---------------------------------------------------------------------------------------------------------
+
+npar=count(params)
+nmf=count(MF)
+nlev=count(levels)
+
+rocp=0.285714
+#-------------------------------------------------------------------
+if ndates=1 then
+
+      uu=nil
+      vv=nil
+      tt=nil
+      omom=nil
+      phiphi=nil
+      qq=nil
+      uv=nil
+      uom=nil
+      vom=nil
+      vt=nil
+      omt=nil
+      vq=nil
+      omq=nil
+      vphi=nil
+
+      ns=0
+      nsc=0
+      ns=steps[1]
+      marsmz=nil
+
+      for iday=steps[1] to steps[3]-stepinter+ds  by stepinter do  
+
+        print('step=',iday,' day=',iday/ds)
+
+     mars = retrieve(
+	   class:class,
+	   type	:"fc",
+	   levtype:"pl",
+       levelist:levels,
+	   time	:times,
+	   grid	:grid,  
+	   param:params[1,npar],
+	   date	:dates,
+	   step	:[ns,"to",ns+stepinter-ds,"by",ds],
+       database:DATABASE,
+	   expver:exp
+                   )
+#   add fields for creation of level-mean files
+	 for np=1 to npar do
+	       mz=nil
+	       for nl=1 to nlev do
+        	  marsm = read(
+        	  data:mars,
+        	  levelist:levels[nl],
+        	  param:params[np]
+        	  )
+        	  marsmz=marsmz&mean(marsm)
+	       end for
+	 end for      
+
+     for istep=ns to ns+stepinter-ds by ds do 
+
+          #print('istep=',istep)   
+          nsc=nsc+1    
+          u=read( data:mars,
+                  param:params[1],
+                  step:istep)
+          v=read( data:mars,
+                  param:params[2],
+                  step:istep)
+          om=read( data:mars,
+                  param:params[3],
+                  step:istep)
+          phi=read( data:mars,
+                  param:params[4],
+                  step:istep)
+          t=read( data:mars,
+                  param:params[5],
+                  step:istep)
+          q=read( data:mars,
+                  param:params[6],
+                  step:istep)
+
+#     Zonal means at each time step
+          uzm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:u
+		)
+          vzm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:v
+		)
+          omzm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:om
+		)
+          phizm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:phi
+		)
+          tzm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:t
+		)
+          qzm = xs_average(
+              direction:"ew",
+              bottom_pressure:1000,
+              interpolate_values:'no',
+              data:q
+		)
+
+          if nsc=1 then
+
+# Total Fluxes
+            uu=u*u
+            vv=v*v
+            tt=t*t*1.e-4
+            omom=om*om
+            phiphi=phi*phi*1.e-8
+            qq=q*q
+            uv=u*v
+            uom=u*om
+            vom=v*om
+            vt=v*t
+            omt=om*t
+            vq=v*q
+            omq=om*q
+            vphi=v*phi
+
+# Transient mean meridional circulation
+
+            uuzm=uzm*uzm
+            vvzm=vzm*vzm
+            ttzm=tzm*tzm*1.e-4
+            omomzm=omzm*omzm
+            phiphizm=phizm*phizm*1.e-8
+            qqzm=qzm*qzm
+            uvzm=uzm*vzm
+            uomzm=uzm*omzm
+            vomzm=vzm*omzm
+            vtzm=vzm*tzm
+            omtzm=omzm*tzm
+            vqzm=vzm*qzm
+            omqzm=omzm*qzm
+            vphizm=vzm*phizm
+
+          else if nsc>1 then          
+
+            uu=uu+u*u
+            vv=vv+v*v
+            tt=tt+t*t*1.e-4
+            omom=omom+om*om
+            phiphi=phiphi+phi*phi*1.e-8
+            qq=qq+q*q
+            uv=uv+u*v
+            uom=uom+u*om
+            vom=vom+v*om
+            vt=vt+v*t
+            omt=omt+om*t
+            vq=vq+v*q
+            omq=omq+om*q
+            vphi=vphi+v*phi*1.e-4
+
+            uuzm=uuzm+uzm*uzm
+            vvzm=vvzm+vzm*vzm
+            ttzm=ttzm+tzm*tzm*1.e-4
+            omomzm=omomzm+omzm*omzm
+            phiphizm=phiphizm+phizm*phizm*1.e-8
+            qqzm=qqzm+qzm*qzm
+            uvzm=uvzm+uzm*vzm
+            uomzm=uomzm+uzm*omzm
+            vomzm=vomzm+vzm*omzm
+            vtzm=vtzm+vzm*tzm
+            omtzm=omtzm+omzm*tzm
+            vqzm=vqzm+vzm*qzm
+            omqzm=omqzm+omzm*qzm
+            vphizm=vphizm+vzm*phizm*1.e-4
+
+
+         end if
+
+       end for
+       ns=ns+stepinter
+         
+      end for
+
+  #   nsc=stepscal
+      write(OUTDIR&'mflxtot1_'&exp&'_'&dates[1]&'.grib',uu/nsc)
+      write(OUTDIR&'mflxtot2_'&exp&'_'&dates[1]&'.grib',vv/nsc)
+      write(OUTDIR&'mflxtot3_'&exp&'_'&dates[1]&'.grib',tt/nsc*1.e4)
+      write(OUTDIR&'mflxtot4_'&exp&'_'&dates[1]&'.grib',omom/nsc)
+      write(OUTDIR&'mflxtot5_'&exp&'_'&dates[1]&'.grib',phiphi/nsc*1.e8)
+      write(OUTDIR&'mflxtot6_'&exp&'_'&dates[1]&'.grib',qq/nsc)
+      write(OUTDIR&'mflxtot7_'&exp&'_'&dates[1]&'.grib',uv/nsc)
+      write(OUTDIR&'mflxtot8_'&exp&'_'&dates[1]&'.grib',uom/nsc)
+      write(OUTDIR&'mflxtot9_'&exp&'_'&dates[1]&'.grib',vom/nsc)
+      write(OUTDIR&'mflxtot10_'&exp&'_'&dates[1]&'.grib',vt/nsc)
+      write(OUTDIR&'mflxtot11_'&exp&'_'&dates[1]&'.grib',omt/nsc)
+      write(OUTDIR&'mflxtot12_'&exp&'_'&dates[1]&'.grib',vq/nsc)
+      write(OUTDIR&'mflxtot13_'&exp&'_'&dates[1]&'.grib',omq/nsc)
+      write(OUTDIR&'mflxtot14_'&exp&'_'&dates[1]&'.grib',vphi/nsc*1.e4)
+
+      write(OUTDIR&'mflxtmm1_'&exp&'_'&dates[1]&'.nc',uuzm/nsc)
+      write(OUTDIR&'mflxtmm2_'&exp&'_'&dates[1]&'.nc',vvzm/nsc)
+      write(OUTDIR&'mflxtmm3_'&exp&'_'&dates[1]&'.nc',ttzm/nsc*1.e4)
+      write(OUTDIR&'mflxtmm4_'&exp&'_'&dates[1]&'.nc',omomzm/nsc)
+      write(OUTDIR&'mflxtmm5_'&exp&'_'&dates[1]&'.nc',phiphizm/nsc*1.e8)
+      write(OUTDIR&'mflxtmm6_'&exp&'_'&dates[1]&'.nc',qqzm/nsc)
+      write(OUTDIR&'mflxtmm7_'&exp&'_'&dates[1]&'.nc',uvzm/nsc)
+      write(OUTDIR&'mflxtmm8_'&exp&'_'&dates[1]&'.nc',uomzm/nsc)
+      write(OUTDIR&'mflxtmm9_'&exp&'_'&dates[1]&'.nc',vomzm/nsc)
+      write(OUTDIR&'mflxtmm10_'&exp&'_'&dates[1]&'.nc',vtzm/nsc)
+      write(OUTDIR&'mflxtmm11_'&exp&'_'&dates[1]&'.nc',omtzm/nsc)
+      write(OUTDIR&'mflxtmm12_'&exp&'_'&dates[1]&'.nc',vqzm/nsc)
+      write(OUTDIR&'mflxtmm13_'&exp&'_'&dates[1]&'.nc',omqzm/nsc)
+      write(OUTDIR&'mflxtmm14_'&exp&'_'&dates[1]&'.nc',vphizm/nsc*1.e4)
+      
+for np=1 to npar do
+
+  print('Param=',MZ[np])
+      mz=nil
+      for nl=1 to nlev do
+         marsm = read(
+         data:marsmz,
+         levelist:levels[nl],
+         param:params[np]
+         )
+         mz=mz&mean(marsm)
+      end for
+
+     #Write out single forecast (intermediate) time mean multilevel Grib file for each parameter
+      write(OUTDIR&'mlevmean'&params[np]&'_'&exp&'_'&dates[1]&'.grib',mz)
+end for      
+
+#------------------------------------------------------------------------------------------------------------
+else if ndates>1 then
+
+ #Compute and write mean total Fluxes  
+  avemf=nil
+  for np=1 to nmf do
+
+      mz = read(
+         source:OUTDIR&'mflxtot'&np&'_'&exp&'_'&dates[1]&'.grib'
+               )
+print('np=',np)
+      mz=mz*weights[1]
+      for nd=2 to ndates do 
+         mars = read(
+         source:OUTDIR&'mflxtot'&np&'_'&exp&'_'&dates[nd]&'.grib'
+                   )
+         mz=mz+mars*weights[nd]
+      end for
+
+      mz=mz/sumwei
+    # mz=mz*stepscal/stepstot
+
+      average_data = xs_average(
+        direction:"ew",
+        bottom_pressure:1000,
+        interpolate_values:'no',
+        data:mz
+        )
+
+      avemf=avemf&[average_data]
+
+    #  Write out Zonal Mean Slices in netcdf
+      write(OUTDIR&MF[np]&'.nc',average_data)
+
+  end for
+
+#-----------------------------------------------------------------
+
+  #Compute Time means for each Parameter and by reading 1 Year Mean Files
+
+  avesm=nil
+
+  for np=1 to npar do
+
+      mz = read(
+         source:OUTDIR&'mlevmean'&params[np]&'_'&exp&'_'&dates[1]&'.grib'
+               )
+      mz=mz*weights[1]
+      for nd=2 to ndates do 
+         mars = read(
+         source:OUTDIR&'mlevmean'&params[np]&'_'&exp&'_'&dates[nd]&'.grib'
+                   )
+         mz=mz+mars*weights[nd]
+      end for
+
+      mz=mz/sumwei
+
+      zm_dif=nil
+      for nl=1 to nlev do                
+      # zav_nl=create_zmeanmatrix(OUTDIR,mz[nl],params[np],dates[1])
+        zav_nl=mean_ew(mz[nl])
+        zm_dif=zm_dif&(mz[nl]-zav_nl)
+      end for
+
+      if np=1 then
+        uzm_dif=zm_dif
+      else if np=2 then
+        vzm_dif=zm_dif
+      else if np=3 then  
+        omzm_dif=zm_dif
+      else if np=4 then
+        phizm_dif=zm_dif
+      else if np=5 then
+        tzm_dif=zm_dif
+      else if np=6 then
+        qzm_dif=zm_dif
+      end if
+
+
+      average_data = xs_average(
+        direction:"ew",
+        bottom_pressure:1000,
+        interpolate_values:'no',
+        data:mz
+        )
+
+      avesm=avesm&[average_data]
+
+   end for
+
+  #Write Stationary mean circulation _   _
+#                                   [a] [b]  
+
+  write(OUTDIR&MF_SM[1]&'_'&exp&'.nc',avesm[1]*avesm[1])
+  write(OUTDIR&MF_SM[2]&'_'&exp&'.nc',avesm[2]*avesm[2])
+  write(OUTDIR&MF_SM[3]&'_'&exp&'.nc',avesm[5]*avesm[5])
+  write(OUTDIR&MF_SM[4]&'_'&exp&'.nc',avesm[3]*avesm[3])
+  write(OUTDIR&MF_SM[5]&'_'&exp&'.nc',avesm[4]*avesm[4])
+  write(OUTDIR&MF_SM[6]&'_'&exp&'.nc',avesm[6]*avesm[6])
+  write(OUTDIR&MF_SM[7]&'_'&exp&'.nc',avesm[1]*avesm[2])
+  write(OUTDIR&MF_SM[8]&'_'&exp&'.nc',avesm[1]*avesm[3])
+  write(OUTDIR&MF_SM[9]&'_'&exp&'.nc',avesm[2]*avesm[3])
+  write(OUTDIR&MF_SM[10]&'_'&exp&'.nc',avesm[2]*avesm[5])
+  write(OUTDIR&MF_SM[11]&'_'&exp&'.nc',avesm[3]*avesm[5])
+  write(OUTDIR&MF_SM[12]&'_'&exp&'.nc',avesm[2]*avesm[6])
+  write(OUTDIR&MF_SM[13]&'_'&exp&'.nc',avesm[3]*avesm[6])
+  write(OUTDIR&MF_SM[14]&'_'&exp&'.nc',avesm[2]*avesm[4])
+
+#Compute and Write Stationary Eddies   _  _
+#                                     [a* b*] 
+
+  avese=nil
+  for np=1 to nmf do
+
+       print('Param SE:',np)
+      if np=1 then
+         mz=uzm_dif*uzm_dif
+      else if np=2 then
+         mz=vzm_dif*vzm_dif
+      else if np=3 then
+         mz=tzm_dif*tzm_dif
+      else if np=4 then
+         mz=omzm_dif*omzm_dif
+      else if np=5 then
+         mz=phizm_dif*phizm_dif*1.e-8
+      else if np=6 then
+         mz=qzm_dif*qzm_dif
+      else if np=7 then
+         mz=uzm_dif*vzm_dif
+      else if np=8 then
+         mz=uzm_dif*omzm_dif
+      else if np=9 then
+         mz=vzm_dif*omzm_dif
+      else if np=10 then
+         mz=vzm_dif*tzm_dif
+      else if np=11 then
+         mz=omzm_dif*tzm_dif
+      else if np=12 then
+         mz=vzm_dif*qzm_dif
+      else if np=13 then
+         mz=omzm_dif*qzm_dif
+      else if np=14 then
+         mz=vzm_dif*phizm_dif*1.e-4
+      end if
+
+      average_data = xs_average(
+        direction:"ew",
+        bottom_pressure:1000,
+        interpolate_values:'no',
+        data:mz
+        )
+      if np=5 then
+       average_data=average_data*1.e8
+      else if np=14 then
+       average_data=average_data*1.e4
+      end if
+            
+      avese=avese&[average_data]
+      
+      write(OUTDIR&MF_SE[np]&'_'&exp&'.nc',average_data)
+
+  end for
+
+#Compute and Write Transient mean meridional circulation  _______   _   _
+#                                                         [a] [b] -[a] [b]
+
+  avetm=nil
+  for np=1 to nmf do
+
+      mz = read(
+         source:OUTDIR&'mflxtmm'&np&'_'&exp&'_'&dates[1]&'.nc'
+               )
+      mz=mz*weights[1]
+      for nd=2 to ndates do 
+         mars = read(
+         source:OUTDIR&'mflxtmm'&np&'_'&exp&'_'&dates[nd]&'.nc'
+                   )
+         mz=mz+mars*weights[nd]
+      end for
+
+      mz=mz/sumwei
+    # mz=mz*stepscal/stepstot
+      
+      avetm=avetm&[mz]
+
+  end for
+
+  write(OUTDIR&MF_TM[1]&'_'&exp&'.nc',avetm[1]-avesm[1]*avesm[1])
+  write(OUTDIR&MF_TM[2]&'_'&exp&'.nc',avetm[2]-avesm[2]*avesm[2])
+  write(OUTDIR&MF_TM[3]&'_'&exp&'.nc',avetm[3]-avesm[5]*avesm[5])
+  write(OUTDIR&MF_TM[4]&'_'&exp&'.nc',avetm[4]-avesm[3]*avesm[3])
+  write(OUTDIR&MF_TM[5]&'_'&exp&'.nc',avetm[5]-avesm[4]*avesm[4])
+  write(OUTDIR&MF_TM[6]&'_'&exp&'.nc',avetm[6]-avesm[6]*avesm[6])
+  write(OUTDIR&MF_TM[7]&'_'&exp&'.nc',avetm[7]-avesm[1]*avesm[2])
+  write(OUTDIR&MF_TM[8]&'_'&exp&'.nc',avetm[8]-avesm[1]*avesm[3])
+  write(OUTDIR&MF_TM[9]&'_'&exp&'.nc',avetm[9]-avesm[2]*avesm[3])
+  write(OUTDIR&MF_TM[10]&'_'&exp&'.nc',avetm[10]-avesm[2]*avesm[5])
+  write(OUTDIR&MF_TM[11]&'_'&exp&'.nc',avetm[11]-avesm[3]*avesm[5])
+  write(OUTDIR&MF_TM[12]&'_'&exp&'.nc',avetm[12]-avesm[2]*avesm[6])
+  write(OUTDIR&MF_TM[13]&'_'&exp&'.nc',avetm[13]-avesm[3]*avesm[6])
+  write(OUTDIR&MF_TM[14]&'_'&exp&'.nc',avetm[14]-avesm[2]*avesm[4])
+  
+  
+#Compute and Write Transient eddies  _____  _  _   ______
+#                                    [a b]-[a* b*]-[a][b]
+# for simplicity they are only computed as residuals from all other terms
+
+  for np=1 to nmf do
+    write(OUTDIR&MF_TE[np]&'_'&exp&'.nc',avemf[np]-avese[np]-avetm[np])
+  end for
+
+end if
+#----------------------------------------------------------------------
+# Compute zonal mean Matrixes from Time means (Trick by Fernando)
+# This routine assumes that there is no interpolation involved in the
+# average computation (parameter interpolate_values="no")
+
+function  create_zmeanmatrix(OUTDIR,data_org,a_param,datef)
+# Initializing variables
+
+fn_out = OUTDIR&"mgrib.grib"			# output grib filename
+llm = OUTDIR&"latlonmatrix.tmp"		# temporary matrix file
+missing = 100000    				# missing value
+a_area	= [90,-180,-90,180]			# geographical area
+a_direction = "ew"				# average direction
+#a_param     = "t"				# average parameter
+
+
+# Compute average
+average = xs_average(
+		area		   : a_area,
+		direction	   : a_direction,
+		interpolate_values : "no",
+		data		   : data_org
+		)
+
+# Extract input grib information
+nlat=grib_get_long(data_org,"Nj") # npoints along a meridian
+nlon=grib_get_long(data_org,"Ni") # npoints along a parallel
+latgrid=grib_get_long(data_org,"jDirectionIncrementInDegrees") # north-south increment
+longrid=grib_get_long(data_org,"iDirectionIncrementInDegrees") # east-west increment
+#latgrid = getksec2(data_org,10)/1000# north-south increment
+#longrid = getksec2(data_org,9)/1000	# east-west increment
+fsize   = nlat * nlon
+
+# Create latlon matrix
+# Write lat-lon matrix header
+f = file(llm)
+write(f,"#LLMATRIX",newline)
+write(f,"DATE=",datef,newline)      # Hardcoded
+write(f,"NORTH=",a_area[1], newline)
+write(f,"WEST=",a_area[2], newline)
+write(f,"NLAT=",nlat, newline)
+write(f,"NLON=",nlon, newline)
+write(f,"GRID=",longrid,"/",latgrid,newline)
+write(f,"CENTRE=98",newline)			# Hardcoded
+write(f,"PARAM=",a_param,newline)
+write(f,"MISSING=",missing,newline)
+write(f,"#DATA",newline)
+
+# Write grid point values
+setcurrent(average,1)        # set current netcdf variable
+v = values(average)	     # get netcdf values
+
+if (a_direction = "ew") then # repeated columns
+	for p1 = 1 to nlat do
+		if v[p1] < missing then
+			val = v[p1]
+		else
+			val = missing
+		end if
+
+		for p2 = 1 to nlon do
+			write(f,val," ")
+		end for
+
+		write(f,newline)
+	end for
+else			      # repeated lines
+	for p1 = 1 to nlat do
+		for p2 = 1 to nlon do
+			if v[p2] < missing then
+			   	write(f,v[p2]," ")
+			else
+				write(f,missing," ")
+			end if
+		end for
+
+		write(f,newline)
+	end for
+end if
+
+# Close temporary output file
+f = 0
+
+# Latlon matrix becomes GRIB
+data_zm= read(llm)
+
+return data_zm
+
+end create_zmeanmatrix

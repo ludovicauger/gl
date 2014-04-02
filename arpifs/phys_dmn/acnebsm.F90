@@ -99,7 +99,7 @@ SUBROUTINE ACNEBSM ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     2006-10-30, F. Bouyssel : Autoconversion before radiation
 !     2012-02-22, R. Brozkova : Cleaning obsolet options (LNSMLIS, LAUTONEB)
 !     2012-12-12, F. Bouyssel : Limitation on PNEBS as done before
-
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,9 +108,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
  & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
-USE YOMGEM   , ONLY : TEQH
 USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS,&
- & RDTFAC
+ & RDTFAC,TEQH
 
 IMPLICIT NONE
 

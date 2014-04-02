@@ -1,11 +1,13 @@
 SUBROUTINE rttov_opdep_k( &
             & nlayers,      &
             & chanprof,     &
+            & pred_info,    &
             & predictors,   &
             & predictors_k, &
             & aux,          &
             & aux_k,        &
             & coef,         &
+            & fast_coef,    &
             & opdp_path,    &
             & opdp_path_k,  &
             & opdp_ref)
@@ -34,6 +36,7 @@ SUBROUTINE rttov_opdep_k( &
 !  1.5    09/02/2007  Removed polarisation index.
 !  1.6    15/09/2009  User defined ToA. Layers distinct from levels (P.Rayer)
 !  1.7    03/11/2009  Transmittances / optical depths on levels (A Geer)
+!  1.8    10/01/2013  Add PMC shifts (P Rayer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -49,7 +52,9 @@ SUBROUTINE rttov_opdep_k( &
   USE rttov_types, ONLY :  &
        & rttov_chanprof,  &
        & rttov_coef,      &
+       & rttov_fast_coef, &
        & predictors_Type, &
+       & rttov_path_pred, &
        & opdp_path_Type,  &
        & profile_aux
   USE parkind1, ONLY : jpim, jprb
@@ -61,9 +66,11 @@ SUBROUTINE rttov_opdep_k( &
 !subroutine arguments:
   INTEGER(KIND=jpim)   , INTENT(IN)    :: nlayers
   TYPE(rttov_chanprof ), INTENT(IN)    :: chanprof(:)
-  TYPE(predictors_Type), INTENT(IN)    :: predictors
-  TYPE(predictors_Type), INTENT(INOUT) :: predictors_k
+  TYPE(predictors_Type), INTENT(IN)    :: pred_info
+  TYPE(rttov_path_pred), INTENT(IN)    :: predictors
+  TYPE(rttov_path_pred), INTENT(INOUT) :: predictors_k
   TYPE(rttov_coef     ), INTENT(IN)    :: coef
+  TYPE(rttov_fast_coef), INTENT(IN)    :: fast_coef
   TYPE(profile_aux    ), INTENT(IN)    :: aux
   TYPE(profile_aux    ), INTENT(INOUT) :: aux_k
   TYPE(opdp_path_Type ), INTENT(IN)    :: opdp_path                        ! optical depths
@@ -85,7 +92,7 @@ SUBROUTINE rttov_opdep_k( &
   REAL   (KIND=jprb) :: z1_den_k      , z2_den_k      , zastar_k , z1_prod_k   , z2_prod_k, z3_prod_k, z4_prod_k
   REAL   (KIND=jprb) :: zbstar_k      , zbstar_sq_k   , za2star_k, za2star_sq_k, zdiv_k   , zgstar_k
   REAL   (KIND=jprb) :: z1f_sq_z1_sq_k, z2f_sq_z2_sq_k, ztemp
-  INTEGER(KIND=jpim) :: nchannels                                                                               ! Number of radiances computed (channels used * profiles)
+  INTEGER(KIND=jpim) :: nchannels
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_K', 0_jpim, ZHOOK_HANDLE)
@@ -108,16 +115,33 @@ SUBROUTINE rttov_opdep_k( &
   WHERE (opdp_ref(:,:) > 0.0_JPRB)
     opticaldepth_k = 0.0_JPRB
   ENDWHERE
+
+!------------------------------------------
+!1.10 pressure-modulated cell (pmc) sensors
+!------------------------------------------
+  IF(coef%pmc_shift) THEN
+    DO j = 1, nchannels
+      chan = chanprof(j)%chan
+      prof = chanprof(j)%prof
+      DO ii = 1, coef%pmc_nvar
+        DO lay = 1, coef%pmc_nlay
+          predictors_k%pmc(ii, lay, prof, chan) = &!predictors_k%pmc(ii, lay, prof, chan)                &
+     &      + opticaldepth_k(lay, j) * coef%pmc_coef(lay, chan, ii)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
+
 !--------------------
 !1.9 add liquid water (MW only)
 !--------------------
   IF (coef%id_sensor == sensor_id_mw) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-      prof = chanprof(j)%prof
-      debye_prof => aux%debye_prof(:, :, prof)
-      debye_prof_k => aux_k%debye_prof(:, :, j)
-      IF (predictors%ncloud >= 1) THEN
+    IF (pred_info%ncloud > 0) THEN
+      DO j = 1, nchannels
+        chan = chanprof(j)%chan
+        prof = chanprof(j)%prof
+        debye_prof => aux%debye_prof(:, :, prof)
+        debye_prof_k => aux_k%debye_prof(:, :, j)
 !cdir nodep
         DO lay = nlayers, 1,  - 1
           lev = lay + 1
@@ -149,7 +173,8 @@ SUBROUTINE rttov_opdep_k( &
 ! Now compute Adjoint code
 !opticaldepth_k(lay,j)= opticaldepth_k(lay,j)
             zgstar_k                 = opticaldepth_k(lay, j) * ( - 1.5_JPRB * zf * predictors%clw(lay, prof))
-            predictors_k%clw(lay, j) = predictors_k%clw(lay, j) + opticaldepth_k(lay, j) * ( - 1.5_JPRB * zf * zgstar)
+            predictors_k%clw(lay, j) = &!predictors_k%clw(lay, j) + &
+              opticaldepth_k(lay, j) * ( - 1.5_JPRB * zf * zgstar)
             zbstar_k                 =  - 3.0_JPRB * zgstar_k / zdiv
             zdiv_k                   = 3.0_JPRB * zgstar_k * zbstar / (zdiv * zdiv)
 !zgstar_k =  0.
@@ -205,47 +230,50 @@ SUBROUTINE rttov_opdep_k( &
 !z2_sq_k             = 0.
             debye_prof_k(1, lev)     = debye_prof_k(1, lev) + z1_sq_k * 2.0_JPRB * debye_prof(1, lev)
 !z1_sq_k             = 0.
+          ELSE
+            predictors_k%clw(lay, j) = 0._jprb ! initialisation moved to here from init_predictors
           ENDIF
         ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
-!-----------
-!1.8 add CH4
-!-----------
-  IF (coef%nch4 > 0) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-!cdir nodep
-      DO lay = nlayers, 1,  - 1
-        predictors_k%ch4(:, lay, j) = predictors_k%ch4(:, lay, j) + coef%ch4(lay, chan, :) * opticaldepth_k(lay, j)
       ENDDO
-    ENDDO
+    ENDIF
   ENDIF
-!-----------
-!1.7 add CO
-!-----------
-  IF (coef%nco > 0) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-!cdir nodep
-      DO lay = nlayers, 1,  - 1
-        predictors_k%co(:, lay, j) = predictors_k%co(:, lay, j) + coef%co(lay, chan, :) * opticaldepth_k(lay, j)
-      ENDDO
-    ENDDO
-  ENDIF
-!-----------
-!1.6 add N2O
-!-----------
-  IF (coef%nn2o > 0) THEN
-    DO j = 1, nchannels
-      chan = chanprof(j)%chan
-!cdir nodep
-      DO lay = nlayers, 1,  - 1
-        predictors_k%n2o(:, lay, j) = predictors_k%n2o(:, lay, j) + coef%n2o(lay, chan, :) * opticaldepth_k(lay, j)
-      ENDDO
-    ENDDO
-  ENDIF
+! N2O, CO and CH4 are not variable gases for v7 and v8 predictors.
+! !-----------
+! !1.8 add CH4
+! !-----------
+!   IF (coef%nch4 > 0) THEN
+!     DO j = 1, nchannels
+!       chan = chanprof(j)%chan
+! !cdir nodep
+!       DO lay = nlayers, 1,  - 1
+!         predictors_k%ch4(:, lay, j) = predictors_k%ch4(:, lay, j) + fast_coef%ch4(lay, chan, :) * opticaldepth_k(lay, j)
+!       ENDDO
+!     ENDDO
+!   ENDIF
+! !-----------
+! !1.7 add CO
+! !-----------
+!   IF (coef%nco > 0) THEN
+!     DO j = 1, nchannels
+!       chan = chanprof(j)%chan
+! !cdir nodep
+!       DO lay = nlayers, 1,  - 1
+!         predictors_k%co(:, lay, j) = predictors_k%co(:, lay, j) + fast_coef%co(lay, chan, :) * opticaldepth_k(lay, j)
+!       ENDDO
+!     ENDDO
+!   ENDIF
+! !-----------
+! !1.6 add N2O
+! !-----------
+!   IF (coef%nn2o > 0) THEN
+!     DO j = 1, nchannels
+!       chan = chanprof(j)%chan
+! !cdir nodep
+!       DO lay = nlayers, 1,  - 1
+!         predictors_k%n2o(:, lay, j) = predictors_k%n2o(:, lay, j) + fast_coef%n2o(lay, chan, :) * opticaldepth_k(lay, j)
+!       ENDDO
+!     ENDDO
+!   ENDIF
 !-----------
 !1.5 add CO2
 !-----------
@@ -254,7 +282,8 @@ SUBROUTINE rttov_opdep_k( &
       chan = chanprof(j)%chan
 !cdir nodep
       DO lay = nlayers, 1,  - 1
-        predictors_k%co2(:, lay, j) = predictors_k%co2(:, lay, j) + coef%co2(lay, chan, :) * opticaldepth_k(lay, j)
+        predictors_k%co2(:, lay, j) = &!predictors_k%co2(:, lay, j) + 
+          fast_coef%co2(lay, chan, :) * opticaldepth_k(lay, j)
       ENDDO
     ENDDO
   ENDIF
@@ -266,52 +295,65 @@ SUBROUTINE rttov_opdep_k( &
       chan = chanprof(j)%chan
       DO lay = nlayers, 1,  - 1
         predictors_k%wvcont(:, lay, j) =      &
-          & predictors_k%wvcont(:, lay, j) + coef%wvcont(lay, chan, :) * opticaldepth_k(lay, j)
+          ! predictors_k%wvcont(:, lay, j) + 
+          fast_coef%wvcont(lay, chan, :) * opticaldepth_k(lay, j)
       ENDDO
     ENDDO
   ENDIF
 !-------------
 !1.3 add ozone
 !-------------
-  DO j = 1, nchannels
-    chan = chanprof(j)%chan
-    IF (coef%nozone > 0) THEN
-      IF (coef%nozone == 11) THEN
+  IF (coef%nozone > 0) THEN
+    DO j = 1, nchannels
+      chan = chanprof(j)%chan
+        IF (coef%nozone == 11) THEN
 !cdir nodep
-        DO lay = nlayers, 1,  - 1
+        DO lay = 1, nlayers
           predictors_k%ozone(1, lay, j)  =      &
-            & predictors_k%ozone(1, lay, j) + coef%ozone(lay, chan, 1) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(1, lay, j) + 
+            fast_coef%ozone(lay, chan, 1) * opticaldepth_k(lay, j)
           predictors_k%ozone(2, lay, j)  =      &
-            & predictors_k%ozone(2, lay, j) + coef%ozone(lay, chan, 2) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(2, lay, j) + 
+            fast_coef%ozone(lay, chan, 2) * opticaldepth_k(lay, j)
           predictors_k%ozone(3, lay, j)  =      &
-            & predictors_k%ozone(3, lay, j) + coef%ozone(lay, chan, 3) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(3, lay, j) + 
+            fast_coef%ozone(lay, chan, 3) * opticaldepth_k(lay, j)
           predictors_k%ozone(4, lay, j)  =      &
-            & predictors_k%ozone(4, lay, j) + coef%ozone(lay, chan, 4) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(4, lay, j) + 
+            fast_coef%ozone(lay, chan, 4) * opticaldepth_k(lay, j)
           predictors_k%ozone(5, lay, j)  =      &
-            & predictors_k%ozone(5, lay, j) + coef%ozone(lay, chan, 5) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(5, lay, j) + 
+            fast_coef%ozone(lay, chan, 5) * opticaldepth_k(lay, j)
           predictors_k%ozone(6, lay, j)  =      &
-            & predictors_k%ozone(6, lay, j) + coef%ozone(lay, chan, 6) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(6, lay, j) + 
+            fast_coef%ozone(lay, chan, 6) * opticaldepth_k(lay, j)
           predictors_k%ozone(7, lay, j)  =      &
-            & predictors_k%ozone(7, lay, j) + coef%ozone(lay, chan, 7) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(7, lay, j) + 
+            fast_coef%ozone(lay, chan, 7) * opticaldepth_k(lay, j)
           predictors_k%ozone(8, lay, j)  =      &
-            & predictors_k%ozone(8, lay, j) + coef%ozone(lay, chan, 8) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(8, lay, j) + 
+            fast_coef%ozone(lay, chan, 8) * opticaldepth_k(lay, j)
           predictors_k%ozone(9, lay, j)  =      &
-            & predictors_k%ozone(9, lay, j) + coef%ozone(lay, chan, 9) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(9, lay, j) + 
+            fast_coef%ozone(lay, chan, 9) * opticaldepth_k(lay, j)
           predictors_k%ozone(10, lay, j) =      &
-            & predictors_k%ozone(10, lay, j) + coef%ozone(lay, chan, 10) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(10, lay, j) + 
+            fast_coef%ozone(lay, chan, 10) * opticaldepth_k(lay, j)
           predictors_k%ozone(11, lay, j) =      &
-            & predictors_k%ozone(11, lay, j) + coef%ozone(lay, chan, 11) * opticaldepth_k(lay, j)
+            ! predictors_k%ozone(11, lay, j) + 
+            fast_coef%ozone(lay, chan, 11) * opticaldepth_k(lay, j)
         ENDDO
       ELSE
         DO ii = 1, coef%nozone
           DO lay = nlayers, 1,  - 1
             predictors_k%ozone(ii, lay, j) =      &
-              & predictors_k%ozone(ii, lay, j) + coef%ozone(lay, chan, ii) * opticaldepth_k(lay, j)
+              ! predictors_k%ozone(ii, lay, j) + 
+              fast_coef%ozone(lay, chan, ii) * opticaldepth_k(lay, j)
           ENDDO
         ENDDO
       ENDIF
-    ENDIF
-  ENDDO
+    ENDDO
+  ENDIF
 !--------------------
 !1.2 add water vapour
 !--------------------
@@ -321,41 +363,57 @@ SUBROUTINE rttov_opdep_k( &
 !cdir nodep
       DO lay = nlayers, 1,  - 1
         predictors_k%watervapour(1, lay, j)  =      &
-          & predictors_k%watervapour(1, lay, j) + coef%watervapour(lay, chan, 1) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(1, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 1) * opticaldepth_k(lay, j)
         predictors_k%watervapour(2, lay, j)  =      &
-          & predictors_k%watervapour(2, lay, j) + coef%watervapour(lay, chan, 2) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(2, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 2) * opticaldepth_k(lay, j)
         predictors_k%watervapour(3, lay, j)  =      &
-          & predictors_k%watervapour(3, lay, j) + coef%watervapour(lay, chan, 3) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(3, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 3) * opticaldepth_k(lay, j)
         predictors_k%watervapour(4, lay, j)  =      &
-          & predictors_k%watervapour(4, lay, j) + coef%watervapour(lay, chan, 4) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(4, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 4) * opticaldepth_k(lay, j)
         predictors_k%watervapour(5, lay, j)  =      &
-          & predictors_k%watervapour(5, lay, j) + coef%watervapour(lay, chan, 5) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(5, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 5) * opticaldepth_k(lay, j)
         predictors_k%watervapour(6, lay, j)  =      &
-          & predictors_k%watervapour(6, lay, j) + coef%watervapour(lay, chan, 6) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(6, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 6) * opticaldepth_k(lay, j)
         predictors_k%watervapour(7, lay, j)  =      &
-          & predictors_k%watervapour(7, lay, j) + coef%watervapour(lay, chan, 7) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(7, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 7) * opticaldepth_k(lay, j)
         predictors_k%watervapour(8, lay, j)  =      &
-          & predictors_k%watervapour(8, lay, j) + coef%watervapour(lay, chan, 8) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(8, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 8) * opticaldepth_k(lay, j)
         predictors_k%watervapour(9, lay, j)  =      &
-          & predictors_k%watervapour(9, lay, j) + coef%watervapour(lay, chan, 9) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(9, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 9) * opticaldepth_k(lay, j)
         predictors_k%watervapour(10, lay, j) =      &
-          & predictors_k%watervapour(10, lay, j) + coef%watervapour(lay, chan, 10) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(10, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 10) * opticaldepth_k(lay, j)
         predictors_k%watervapour(11, lay, j) =      &
-          & predictors_k%watervapour(11, lay, j) + coef%watervapour(lay, chan, 11) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(11, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 11) * opticaldepth_k(lay, j)
         predictors_k%watervapour(12, lay, j) =      &
-          & predictors_k%watervapour(12, lay, j) + coef%watervapour(lay, chan, 12) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(12, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 12) * opticaldepth_k(lay, j)
         predictors_k%watervapour(13, lay, j) =      &
-          & predictors_k%watervapour(13, lay, j) + coef%watervapour(lay, chan, 13) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(13, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 13) * opticaldepth_k(lay, j)
         predictors_k%watervapour(14, lay, j) =      &
-          & predictors_k%watervapour(14, lay, j) + coef%watervapour(lay, chan, 14) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(14, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 14) * opticaldepth_k(lay, j)
         predictors_k%watervapour(15, lay, j) =      &
-          & predictors_k%watervapour(15, lay, j) + coef%watervapour(lay, chan, 15) * opticaldepth_k(lay, j)
+!          & predictors_k%watervapour(15, lay, j) + &!
+          fast_coef%watervapour(lay, chan, 15) * opticaldepth_k(lay, j)
       ENDDO
     ELSE
       DO ii = 1, coef%nwater
         DO lay = nlayers, 1,  - 1
           predictors_k%watervapour(ii, lay, j) =      &
-            & predictors_k%watervapour(ii, lay, j) + coef%watervapour(lay, chan, ii) * opticaldepth_k(lay, j)
+          !  & predictors_k%watervapour(ii, lay, j) + 
+          fast_coef%watervapour(lay, chan, ii) * opticaldepth_k(lay, j)
         ENDDO
       ENDDO
     ENDIF
@@ -369,31 +427,42 @@ SUBROUTINE rttov_opdep_k( &
 !cdir nodep
       DO lay = nlayers, 1,  - 1
         predictors_k%mixedgas(1, lay, j)  =      &
-          & predictors_k%mixedgas(1, lay, j) + coef%mixedgas(lay, chan, 1) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(1, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 1) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(2, lay, j)  =      &
-          & predictors_k%mixedgas(2, lay, j) + coef%mixedgas(lay, chan, 2) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(2, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 2) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(3, lay, j)  =      &
-          & predictors_k%mixedgas(3, lay, j) + coef%mixedgas(lay, chan, 3) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(3, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 3) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(4, lay, j)  =      &
-          & predictors_k%mixedgas(4, lay, j) + coef%mixedgas(lay, chan, 4) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(4, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 4) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(5, lay, j)  =      &
-          & predictors_k%mixedgas(5, lay, j) + coef%mixedgas(lay, chan, 5) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(5, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 5) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(6, lay, j)  =      &
-          & predictors_k%mixedgas(6, lay, j) + coef%mixedgas(lay, chan, 6) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(6, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 6) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(7, lay, j)  =      &
-          & predictors_k%mixedgas(7, lay, j) + coef%mixedgas(lay, chan, 7) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(7, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 7) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(8, lay, j)  =      &
-          & predictors_k%mixedgas(8, lay, j) + coef%mixedgas(lay, chan, 8) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(8, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 8) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(9, lay, j)  =      &
-          & predictors_k%mixedgas(9, lay, j) + coef%mixedgas(lay, chan, 9) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(9, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 9) * opticaldepth_k(lay, j)
         predictors_k%mixedgas(10, lay, j) =      &
-          & predictors_k%mixedgas(10, lay, j) + coef%mixedgas(lay, chan, 10) * opticaldepth_k(lay, j)
+!          & predictors_k%mixedgas(10, lay, j) + &
+          fast_coef%mixedgas(lay, chan, 10) * opticaldepth_k(lay, j)
       ENDDO
     ELSE
       DO ii = 1, coef%nmixed
         DO lay = nlayers, 1,  - 1
           predictors_k%mixedgas(ii, lay, j) =      &
-            & predictors_k%mixedgas(ii, lay, j) + coef%mixedgas(lay, chan, ii) * opticaldepth_k(lay, j)
+!            & predictors_k%mixedgas(ii, lay, j) + &
+          fast_coef%mixedgas(lay, chan, ii) * opticaldepth_k(lay, j)
         ENDDO
       ENDDO
     ENDIF

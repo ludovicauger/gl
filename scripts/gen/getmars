@@ -1,5 +1,5 @@
 :
-#getmars        version:  20100625
+#getmars        version:  20120305
 #=====================================================
 #                                                                     
 #    Script getmars                                                    
@@ -7,9 +7,10 @@
 #                                                                      
 #      To retrieve initial data from MARS                             
 #                                                                     
-#    Usage  :        getmars -c class -t type [-x expver] [-s outspec] 
-#    -----                   [-g outsfc] [-u outupp] [-l] [-S step]
-#                            [-v input_levels] [-r stream] [-n number]
+#    Usage  :        getmars -c class -t type [-x expver] 
+#    -----                   [-z landexpver] [-y landstream] [-w landclass] [-p landtype] 
+#                            [-s outspec] [-g outsfc] [-u outupp] [-l] [-S step] [-F step1] [-T lstage]
+#                            [-v input_levels] [-r stream] [-n number] [-W anoffset]
 #                                                                      
 #    Externals:                                                       
 #    ---------     mars                                               
@@ -18,14 +19,17 @@
 #=====================================================
 set -eux
 
-USAGE1="$0 -c class [-t type] [-x expver] [-s outspec] [-g outsfc] [-u outupp]"
-USAGE2="  [-l] [-S step] [-v input_levels] [-r stream] [-n number]"
+USAGE1="$0 -c class [-t type] [-x expver] [-z landexpver] [-y landstream] [-w landclass] [-p landtype]"
+USAGE2=" [-s outspec] [-g outsfc] [-u outupp] [-l] [-S step] [-F step1] [-T lstage] [-v input_levels] [-r stream] [-n number]  [-W anoffset]"
+%include <cycle_times>
 
 #=======================================================================
 #   Setup MACC script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=======================================================================
 
@@ -35,19 +39,31 @@ stream=DA
 class=none
 type=none
 expver=none
+landexpver=none
+landstream=none
+landclass=none
+landtype=none
 clouds=false
 outspec=SPECGRIB
 outsfc=SFCGRIB
 outupp=UPPGRIB
 step=0
+step1=0
 levels=$LEVELS
 number=0
+anoffset=0
 INIOFFSET=${INIOFFSET:=0}
 INIPERIOD_4D=${INIPERIOD_4D:=6}
 INIRAINSNOW=${INIRAINSNOW:=false}
 INIENDA=${INIENDA:=false}
 WAVEENDA=${WAVEENDA:=false}
 LFSOBS=${LFSOBS:=false}
+LOBSTATFC=${LOBSTATFC:=false}
+INIEXPTYPE=${INIEXPTYPE:=an}
+LOBS_SCREEN=${LOBS_SCREEN:=false}
+INIFORECASTDATE=${INIFORECASTDATE:=0}
+ndays=%NDAYS:=0%
+lstage=false
 
 date4v12h=20000912
 dateIFS=19940301
@@ -55,7 +71,12 @@ datesp=19940823
 date48=19930804
 date3D=19960130
 dateqq=19950403
+date_erai=1989010300
 
+if [[ $LENKF = true ]] ; then
+  inidatesfc=$(echo $BASETIME | cut -c 1-8)
+  inihoursfc=$(echo $BASETIME | cut -c 9-10)
+fi                
 if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
   echo "Changing the BASETIME back in time..."
   BASETIME=$(newdate $BASETIME -$INIOFFSET)
@@ -64,18 +85,32 @@ fi
 inidate=$(echo $BASETIME | cut -c 1-8)
 inihour=$(echo $BASETIME | cut -c 9-10)
 
-while getopts c:x:t:s:g:u:S:v:r:n:b:l option
+if [[ $BASETIME -lt $date_erai && $LOBS_SCREEN = true ]] ; then
+  inimon=$(echo $BASETIME | cut -c 5-6)
+  iniday=$(echo $BASETIME | cut -c 7-8)
+  eraiyear=$(echo $date_erai | cut -c 1-4)
+  inidate=$eraiyear$inimon$iniday
+fi
+
+while getopts c:x:z:y:w:p:t:s:g:u:S:F:T:v:r:n:W:b:l option
 do
    case $option in
     S) step=$OPTARG;;
+    F) step1=$OPTARG;;
+    T) lstage=$OPTARG;;
     c) class=$OPTARG;;
     x) expver=$OPTARG;;
+    z) landexpver=$OPTARG;;
+    y) landstream=$OPTARG;;
+    w) landclass=$OPTARG;;
+    p) landtype=$OPTARG;;
     t) type=$OPTARG;;
     s) outspec=$OPTARG;;
     g) outsfc=$OPTARG;;
     u) outupp=$OPTARG;;
     v) levels=$OPTARG;;
     n) number=$OPTARG;;
+    W) anoffset=$OPTARG;;
     l) clouds=true;;
     r) stream=$OPTARG;;
    \?) errflg=1;;
@@ -118,7 +153,12 @@ fi
 if [[ $class = od  &&  $expver -eq 1 ]] ; then
   [[ $inidate -ge $date4v12h ]] && INIPERIOD_4D=12
 fi
-
+if [[ $lstage = true && $LOBSTATFC = true ]] ; then
+    ndays1=$(((step-step1)/24))
+    if [[ $ndays1 -gt $ndays ]] ; then
+       ndays=$ndays1
+    fi
+fi
 if [[ $type = fc ]] ; then
   fcstep=$step
 elif [[ $type = pf ]] ; then
@@ -136,10 +176,10 @@ fchour=$(newdate $BASETIME -$fcstep | cut -c 9-10)
 # of analysis from INIDATEENDA is used (R Buizza 2008-09-05)
 
 numstr=""
-[[ $stream = enda ]] && numstr=",number=$number"
+[[ $stream = elda ]] && numstr=",number=$number"
 
 if [[ $INIENDA = true ]] ; then
-  if [[ $INISTREAM = "enda" ]] ; then
+  if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
     if [[ $INIYYYYENDA != unset ]] ; then
       iyyyy=$INIYYYYENDA
     else
@@ -177,7 +217,7 @@ if [[ $INIENDA = true ]] ; then
   numstr=",number=$number"
 fi
 
-if [[ $INISTREAM = "ENDA" ]] ; then
+if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
   numstr=",number=$number"
 fi
 
@@ -211,27 +251,34 @@ else
   o3sfc=""
 fi
 
-if [[ $LGHG = true && $INIGHG = true ]] ; then
-  ghgml=${ghg_ml}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true && $INIGHG = false ]] ; then
+    ghgml=${ghg_ml}
+  else
+    ghgml=""
+  fi
+
+  if [[ $LGRG = true && $INIGRG = true ]] ; then
+    grgml=${grg_ml}
+  else
+    grgml=""
+  fi
+
+  if [[ $LAERO = true && $INIAERO = true ]] ; then
+    aeroml=${aero_ml}
+  else
+    aeroml=""
+  fi
+
+  if [[ $LTRAC = true && $INITRAC = true ]] ; then
+    tracml=${trac_ml}
+  else
+    tracml=""
+  fi
 else
   ghgml=""
-fi
-
-if [[ $LGRG = true && $INIGRG = true ]] ; then
-  grgml=${grg_ml}
-else
   grgml=""
-fi
-
-if [[ $LAERO = true && $INIAERO = true ]] ; then
-  aeroml=${aero_ml}
-else
   aeroml=""
-fi
-
-if [[ $LTRAC = true && $INITRAC = true ]] ; then
-  tracml=${trac_ml}
-else
   tracml=""
 fi
 
@@ -239,6 +286,19 @@ if [[ $INIRAINSNOW = true ]] ; then
   crainsnowml="${crwc}/${cswc}/"
 else
   crainsnowml=""
+fi
+
+#=======================================================================
+#   In case of external ocean current
+#=======================================================================
+LECURR=${LECURR:=false}
+INIECURR=${INIECURR:=false}
+lcurr=$LECURR
+[[ $BASETIME -lt ${INITIME:-99991231} &&  $INIECURR = false ]] && lcurr=false
+if [[ $lcurr = true ]] ; then
+   ocurr="/${ucurr}/${vcurr}"
+else
+   ocurr=""
 fi
 
 set -v
@@ -295,8 +355,10 @@ else
   fi
 
   stepsfc=$step
-  inidatesfc=$inidate
-  inihoursfc=$inihour
+  if [[ $LENKF = false ]] ; then
+     inidatesfc=$inidate
+     inihoursfc=$inihour
+  fi
 
   if [[ $INIENDA = true ]] ; then
     if [[ $type = pf ]] ; then
@@ -310,13 +372,93 @@ else
     fi
   fi
 
+  if [[ ( $stream = @(elda|lwda) ) && $type = @($ANOFFSET_TYPES) ]] ; then
+      anoffsetstr="anoffset=$anoffset,"
+  else
+      anoffsetstr=""
+  fi
+  if [[ $lstage = true ]] ; then
+    echo before stage
+    verb=stage
+    shiftday=$((ndays-1))
+    dateend=$(newdate -D $inidatesfc $shiftday)
+    dates=${inidatesfc}'/TO/'$dateend
+    times='00/12'
+    steps=${step1}'/TO/'$step
+  else
+    verb=retrieve
+    dates=$inidatesfc
+    times=$inihoursfc
+    steps=$stepsfc
+  fi
   cat  >dirmars  << **EOF**
-    retrieve,type=$type,levtype=sfc,levelist=off,repres=gg,date=$inidatesfc,
-      resol=av,class=$class,stream=$stream,area=g,time=$inihoursfc,step=$stepsfc,
+    $verb,type=$type,levtype=sfc,levelist=off,repres=gg,date=$dates,
+      resol=av,class=$class,stream=$stream,area=g,time=$times,step=$steps,$anoffsetstr
       expver=$expver,target="${outsfc}"${numstr},
       param=$stl1/$sd/$stl2/$stl3/$src/
-            $stl4/$skt${charnock}${o3sfc}${tilsfc}
+            $stl4/$skt${charnock}${ocurr}${o3sfc}${tilsfc}
 **EOF**
+
+if [[ $landexpver != none && $INISTREAM != "ENDA" ]] ; then
+land_param="39.128/40.128/41.128/42.128/139.128/170.128/183.128/236.128/235.128/238.128/141.128/33.128/32.128"
+sm_param="39.128/40.128/41.128/42.128"
+nosm_param="139.128/170.128/183.128/236.128/235.128/238.128/141.128/33.128/32.128"
+
+if [[ $landclass = 'od' ]] && [[ ${RUNHINDCAST:-0} = 1 ]]; then
+# A double rescaling with MARS interpolation is performed for soil moisture 
+# (in order to conserve evaporative fraction)
+  if [[ ( $landstream = @(ELDA|LWDA) ) && landtype = @($ANOFFSET_TYPES) ]] ; then
+   anoffsetstr="anoffset=$anoffset,"
+  else
+   anoffsetstr=""
+  fi
+  $MARS_CMD << **EOF**
+    $verb,type=$landtype,levtype=sfc,levelist=off,repres=gg,date=$inidatesfc,
+      class=$landclass,stream=$landstream,area=g,time=$inihoursfc,step=$stepsfc,$anoffsetstr
+      expver=$landexpver,target="${outsfc}.sm",
+      param=$sm_param
+**EOF**
+  
+
+  resol_landini=$(oper_model -b $BASETIME -r)
+ 
+  smrescale_res -i ${outsfc}.sm -o ${outsfc}.sm.rescale -f HT -r $resol_landini
+
+  $MARS_CMD << **EOF**  
+    read, source="${outsfc}.sm.rescale", param=$sm_param, grid=128,gaussian=reduced,
+    target="${outsfc}.sm.rescale.res"
+**EOF**
+
+  grid_ini=$( gaussgr -r $INIRESOL -g $GTYPE )
+
+  $MARS_CMD << **EOF**      
+    $verb,type=$landtype,levtype=sfc,levelist=off,repres=gg,date=$inidatesfc,
+      grid=$grid_ini,gaussian=reduced,class=$landclass,stream=$landstream,area=g,time=$inihoursfc,step=$stepsfc,$anoffsetstr
+      expver=$landexpver,target="${outsfc}.nosm",
+      param=$nosm_param
+**EOF**
+
+  smrescale_res -i ${outsfc}.sm.rescale.res -o ${outsfc}.sm.rescale.final -f TH -r $INIRESOL
+
+  cat ${outsfc}.nosm ${outsfc}.sm.rescale.final > ${outsfc}.land
+
+else
+  if [[ ( $landstream = @(ELDA|LWDA) ) && $landtype = @($ANOFFSET_TYPES) ]] ; then
+   anoffsetstr="anoffset=$anoffset,"
+  else
+   anoffsetstr=""
+  fi
+  cat >>dirmars  << **EOF**
+    $verb,type=$landtype,levtype=sfc,levelist=off,repres=gg,date=$dates,
+      resol=av,class=$landclass,stream=$landstream,area=g,time=$inihoursfc,step=$steps,
+      expver=$landexpver,target="${outsfc}.land",$anoffsetstr
+      param=$land_param
+**EOF**
+
+
+fi
+
+fi
 
 fi
 
@@ -333,11 +475,31 @@ if [ $inidate -ge $date13 ] ; then
   if [[ $LFSOBS = true  &&  $IFSMODE = fc ]] ; then
     atype=4v
   else
-    atype=${INITYPEZ:-an}
+    if [[ $LOBSTATFC = true ]] ; then
+      atype=$INIEXPTYPE
+    else
+      atype=${INITYPEZ:-an}
+    fi
+  fi
+  if [[ $type = fc &&  $INIFORECASTDATE > 1800010100 ]] ; then
+    atype=$type
   fi
   echo "GET the spectral orography in INPUT resolution from mars ..."
   echo "type=$atype, step=0 irrespective of type , step "
-  ret_oro="retrieve, type=$atype,levelist=1,step=0,param=$z,resol=av,target=\"${outspec}\",repres=sh"
+  if [[ $lstage = true ]] ; then
+    verb=stage
+    shiftday=$((ndays-1))
+    dateend=$(newdate -D $inidate +$shiftday)
+    dates=${inidate}'/TO/'$dateend
+    times='00/12'
+    steps=${step1}'/TO/'$step
+  else
+    verb=retrieve
+    dates=$inidate
+    times=$inihour
+    steps=$step
+  fi
+  ret_oro="$verb, type=$atype,levelist=1,step=0,param=$z,resol=av,target=\"${outspec}\",repres=sh"
 
 # Modification required for VAREPS generation of modelB ICs (RB)
 
@@ -346,14 +508,20 @@ if [ $inidate -ge $date13 ] ; then
     ret_oro="retrieve, param=$z,step=0"
   fi
 
+  if [[ ( $stream = @(elda|lwda) ) && $type = @(4i|4v|an|ea|ef|fc|me) ]] ; then
+   anoffsetstr=",anoffset=$anoffset"
+  else
+   anoffsetstr=""
+  fi
+
   cat >> dirmars << **EOF**
-    retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-    step=$step,param=$lnsp/$t/$vo/$d,resol=av,target="${outspec}",repres=sh, 
+    $verb,type=$type,levtype=ml,levelist=1/TO/$levels,date=$dates,time=$times,
+    step=$steps,param=$lnsp/$t/$vo/$d,resol=av,target="${outspec}",repres=sh,
     expver=$expver,class=$class
     ${ret_oro}
-    retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
-    step=$step,param=$q${o3ml}${ghgml}${grgml}${aeroml}${tracml},resol=av,target="${outupp}",repres=gg, 
-    expver=$expver,class=$class,stream=${stream}${numstr}
+    $verb,type=$type,levtype=ml,levelist=1/TO/$levels,date=$dates,time=$times,
+    step=$steps,param=$q${o3ml}${ghgml}${grgml}${aeroml}${tracml},resol=av,target="${outupp}",repres=gg, 
+    expver=$expver,class=$class,stream=${stream}${numstr}$anoffsetstr
 **EOF**
 
   if [[ $clouds = true ]] ; then
@@ -372,44 +540,64 @@ if [ $inidate -ge $date13 ] ; then
         cloudstep=$PERIOD
       fi
     fi
-
+    if [[ ( $stream = @(elda|lwda) ) && $cloudtype = @(4i|4v|an|ea|ef|fc|me) ]] ; then
+      anoffsetstr=",anoffset=$anoffset"
+    else
+      anoffsetstr=""
+    fi
+    if [[ $lstage = true ]] ; then
+      verb=stage
+      shiftday=$((ndays-1))
+      dateend=$(newdate -D $clouddate +$shiftday)
+      dates=${clouddate}'/TO/'$dateend
+      times='00/12'
+      steps=${step1}'/TO/'$step
+    else
+      verb=retrieve
+      dates=$clouddate
+      times=$cloudhour
+      steps=$cloudstep
+    fi
     echo "GET INITIAL gridpoint CLOUD FIELDS" 
     cat >> dirmars << **EOF**
-      retrieve,
+      $verb,
        type=$cloudtype,levtype=ml,levelist=1/TO/$levels,
-       date=$clouddate,time=$cloudhour,step=$cloudstep,
+       date=$dates,time=$times,step=$steps,
        param=${crainsnowml}$clwc/$ciwc/$cc,resol=av,target="uppcld",repres=gg, 
-       expver=$expver,class=$class,stream=${stream}${numstr}
+       expver=$expver,class=$class,stream=${stream}${numstr}$anoffsetstr
 **EOF**
   fi
-else    
+else   
+  if [[ ( $stream = @(elda|lwda) ) && $type = @(4i|4v|an|ea|ef|fc|me) ]] ; then
+    anoffsetstr=",anoffset=$anoffset"
+  else
+    anoffsetstr=""
+  fi 
   if [ $inidate -ge $datesp ] && [ $type != fg ] ; then
     echo "GET spectral INITIAL DATA and spectral q ,no cloud fields !!"
     cat >> dirmars << **EOF**
       retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
       step=$step,param=$z/$lnsp/$t/$q/$vo/$d,resol=av,target="${outspec}",repres=sh, 
-      expver=$expver,class=$class,stream=${stream}${numstr}
+      expver=$expver,class=$class,stream=${stream}${numstr}$anoffsetstr
 **EOF**
   else
     echo "GET spectral INITIAL DATA and spectral q, no clouds, no sporog !!"
     cat >> dirmars << **EOF**
       retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
       step=$step,param=$lnsp/$t/$q/$vo/$d,resol=av,target="${outspec}",repres=sh,
-      expver=$expver,class=$class,stream=${stream}${numstr}
+      expver=$expver,class=$class,stream=${stream}${numstr}$anoffsetstr
 **EOF**
   fi 
 fi
-
-
-cat >> dirmars << **EOF**
-  end
-**EOF**
 
 #=======================================================================
 #   3.  Actual MARS request
 #=======================================================================
 
-mars dirmars
+$MARS_CMD dirmars
+if [[ $lstage = true ]] ; then
+  exit
+fi
 
 [ -f uppcld ] && cat uppcld >> ${outupp}
 
@@ -420,11 +608,16 @@ mars dirmars
 #=======================================================================
 
 if [[ $bug_ci = true ]] ; then
-  mars  <<EOF
+  if [[ ( $stream = @(elda|lwda) ) && $type = @(4i|4v|an|ea|ef|fc|me) ]] ; then
+    anoffsetstr="anoffset=$anoffset,"
+  else
+    anoffsetstr=""
+  fi 
+  $MARS_CMD  <<EOF
     retrieve,
       class=$class,expver=$expver,stream=$stream,resol=av,area=g,
       date=$inidate,time=$inihour,step=$step,type=$type,
-      levtype=sfc,levelist=off,repres=gg,
+      levtype=sfc,levelist=off,repres=gg,$anoffsetstr
       param=$sst,fieldset=sst
     retrieve,
       param=$ci,fieldset=ci
@@ -440,12 +633,21 @@ if [[ $bug_ci = true ]] ; then
       fieldset=ci_fudge,target="ci_fudge"
 EOF
 
-  grib_set  -s short_name=ci  ci_fudge  ci_corrected
-  grib_set  -s short_name=sstk  sst_fudge  sst_corrected
+  grib_set  -s shortName=ci  ci_fudge  ci_corrected
+  grib_set  -s shortName=sstk  sst_fudge  sst_corrected
 
   cat ci_corrected  sst_corrected ${outsfc} > _outsfc
   mv _outsfc ${outsfc}
   rm -f ci_fudge ci_corrected sst_fudge sst_corrected
+fi
+
+#=======================================================================
+#   If a LANDEXPVER is specified then land fields are merged in
+#=======================================================================
+if [[ $landexpver != none && $INISTREAM != @(ENDA|ELDA) ]] ; then
+  echo "LANDEXPVER=" $landexpver
+  grib_copy -w param!=$land_param ${outsfc} ${outsfc}.noland
+  cat ${outsfc}.land ${outsfc}.noland >${outsfc}
 fi
 
 #=======================================================================
@@ -458,17 +660,10 @@ if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
 fi
 
 if [[ $type = @(fg|fc) ]] || \
-   [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
+   [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] || \
+   [[ $LOBS_SCREEN = true ]] ; then
   date=$( echo  $BASETIME  |  cut  -c1-8 )
   hour=$( echo  $BASETIME  |  cut  -c9-10)
-
-  if [[ $type = @(fg|fc) ]] ; then
-    iusec16="IUSEC1(16)=0,"
-    iusec17="IUSEC1(17)=0,"
-  else
-    iusec16=""
-    iusec17=""
-  fi
 
   mv $outsfc $outsfc.tmp
   grib_set  -s date=$date,hour=$hour,step=0  $outsfc.tmp  $outsfc
@@ -486,6 +681,11 @@ if [[ $type = @(fg|fc) ]] || \
 fi
 
 LMACC=${LMACC:=false}
-[[ $LMACC = true ]] && getinigems
+if [[ $IFSMODE = fc ]] ; then
+ [[ $LMACC = true &&  $INIGHG = true && $BASETIME = $INIBEGINDATE ]] && getinigems
+else
+ [[ $LMACC = true &&  $INIGHG = true  ]] && getinigems
+fi
+
 
 echo "finished getmars"

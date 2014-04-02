@@ -65,7 +65,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
  & PCAPE  , KCLPH  , PCLPH  , PUGST  , PVGST  , PEZDIAG, PSPSG  ,&
  & PTENDPTKE,PKUROV_H,PKTROV_H,&
- & PDERNSHF, PTENDEXT_DEP, PSDUR)
+ & PDERNSHF, PTENDEXT_DEP, PSDUR,PTRAJ_PHYS)
 
 !**** *APLPAR * - APPEL DES PARAMETRISATIONS PHYSIQUES.
 
@@ -790,9 +790,11 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     26-Jan-2012: F. Vana + I. Bastak-Duran - TOUCANS update + bugfixes 
 !     2012-04-24 F. Bouyssel: Bug correction on surface water fluxes with surfex
 !     2012-06-09 M. Mile: Bug correction for undefined z0;z0h at 0th step CALL ARO_GROUND_DIAG_Z0
-!     2012-09-11 : P.Marguinaud : Add control threshold for orography
+!     2012-09-11 : P.Marguinaud : Add control threshold for
 !     2013-06-17 J.M. Piriou: evaporation for PCMT scheme.
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     2013-11-08 Y. Bouteloup New version of ACDIFV1 and ACDIFV2 for "full implicit PMMC09 scheme"
+!     F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !     2013-11, J. Masek: Introduction of ACRANEB2 scheme, externalized
 !                        computation of direct albedo for ACRANEB/ACRANEB2.
 !                        Phasing to cy40t1.
@@ -820,7 +822,6 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : TEQC     ,TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,&
  &          LNEBN    ,LNEBR    ,NDIFFNEB ,LOZONE   ,LRAY     ,&
@@ -853,7 +854,7 @@ USE YOMMCC   , ONLY : LMCC03
 USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  &           AERCS5   ,GCOMOD   ,HUCOE    ,HUTIL    ,HUTIL1  ,HUTIL2   ,&
  &           RTCAPE   ,UHDIFV   ,XMINLM   ,XMAXLM   ,XKLM, RDTFAC,GAEPS,&
- & LCVNHD,GSHELL
+ & LCVNHD,GSHELL, TEQK
 USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  &          HSOLIT0  ,WPMX     ,WSMX    ,ALB1     ,ALB2     ,ALBMED   ,&
  &          RLAIMX   ,RLAI     ,TMERGL   ,EMMGLA   ,EMMMER  ,&
@@ -866,9 +867,9 @@ USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTCVIM  ,NTPLUI   ,NTRADI   ,&
  &          NTNEBU   ,NTOZON   ,NTDRME  ,RMESOQ   ,NTCOET
 USE YOMCFU   , ONLY : NFRRC
-USE YOMSTA   , ONLY : STTEM    ,STPRE    ,STPREH
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : LCALLSFX ,LWRTCFOU ,NSTOP, LSFORCS
-USE YOMDIM   , ONLY : NPROMA,NDGUNG, NDGUXG, NDLUNG, NDLUXG
+USE YOMDIM   , ONLY : YRDIM
 USE YOMSIMPHL, ONLY : LRAYSP   ,LTRAJPST ,LVDIFSPNL,LGWDSPNL
 USE YOMRCOEF , ONLY : LRCOEF
 USE YOMDYNA  , ONLY : L3DTURB
@@ -881,13 +882,13 @@ USE YOMPARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
  &         MSWDIR    ,MSWDIF   ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV
 USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSOVR    ,RCODEC   ,RSIDEC, RSTATI
 USE YOM_YGFL  , ONLY : NGFL_EXT, YA, YIRAD, YLRAD, NGFL_EZDIAG
-USE YOMIOP   , ONLY : NG3DT95 ,NG3PR95 ,NG2DSF5
 USE YOMPHYDS , ONLY : NSFORC, NSFLUX
 USE DDH_MIX  , ONLY : ADD_FIELD_3D ,ADD_FIELD_2D ,NTOTSVAR ,NTOTSURF ,NTOTSVFS
 USE YOMLDDH  , ONLY : LFLEXDIA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 USE YOMMSE   , ONLY : XZSEPS
+USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 
 !     ------------------------------------------------------------------
 
@@ -1199,6 +1200,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,NGFL_EZDIAG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEXT_DEP(KLON,KLEV,NGFL_EXT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDUR(KLON)
+TYPE (TRAJ_PHYS_TYPE), INTENT(INOUT) :: PTRAJ_PHYS
 !     ------------------------------------------------------------------
 
 !        ATTENTION SI KVCLIG < 7 LES CHAMPS SUIVANTS NE SONT
@@ -1623,8 +1625,6 @@ REAL(KIND=JPRB)   :: ZSC_FEVI (KLON),ZSC_FEVN(KLON),ZSC_FCLL(KLON),ZSC_FCLN(KLON
 
 !           TRAJECTORY (For diffusion !) local VARIABLES
 !           ----------------------------
-INTEGER(KIND=JPIM) :: IFIELDS
-REAL(KIND=JPRB) :: ZDUM1(KLON,0:KLEV),ZDUM2(KLON,KLEV),ZDUM3(KLON)
 REAL(KIND=JPRB) :: ZCDROV_SAVE(KLON),ZCHROV_SAVE(KLON)
 REAL(KIND=JPRB) :: ZKTROV_SAVE(KLON,0:KLEV),ZKUROV_SAVE(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZTRAJGWD(KLON,0:KLEV) !Traj buffer saved for TL/AD (LGWDSPNL)
@@ -1711,7 +1711,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acvppkf.intfb.h"
 #include "acptke.intfb.h"
 #include "arp_ground_param.intfb.h"
-#include "wrphtrajtm.intfb.h"
+#include "wrphtrajtm_nl.intfb.h"
 #include "arocldia.intfb.h"
 #include "surf_ideal_flux.intfb.h"
 #include "actkecoefk.intfb.h"
@@ -1736,6 +1736,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NDLUNG=>YRDIM%NDLUNG, NDGUNG=>YRDIM%NDGUNG, NPROMA=>YRDIM%NPROMA, &
+ & NDLUXG=>YRDIM%NDLUXG, NDGUXG=>YRDIM%NDGUXG)
 IF (LHOOK) CALL DR_HOOK('APLPAR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -1822,10 +1824,10 @@ IF (LMPHYS) THEN
   ! INITIALISATION DE LA COORDONNEE ETA.
   ! INITIALISATION DE LA COORDONNEE ETA.
 
-  ZVETAH(KTDIA-1)=STPREH(KTDIA-1)/YRVAB%VP00
+  ZVETAH(KTDIA-1)=YRSTA%STPREH(KTDIA-1)/YRVAB%VP00
   DO JLEV=KTDIA,KLEV
-    ZVETAH(JLEV)=STPREH(JLEV)/YRVAB%VP00
-    ZVETAF(JLEV)=STPRE (JLEV)/YRVAB%VP00
+    ZVETAH(JLEV)=YRSTA%STPREH(JLEV)/YRVAB%VP00
+    ZVETAF(JLEV)=YRSTA%STPRE (JLEV)/YRVAB%VP00
   ENDDO
 
 !     EPAISSEUR STD AEROSOLS
@@ -3990,16 +3992,6 @@ IF(LMPHYS) THEN
   IF (LTRAJPST .AND. (LVDIFSPNL.OR.LGWDSPNL)) THEN
 
 
-     IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5
-
-!  Shape of dummy arrays
-!     ZDUM1 ==> (KLON,0:KLEV)
-!     ZDUM2 ==> (KLON,KLEV)
-!     ZDUM3 ==> (KLON)
-
-     ZDUM1(:,:) = 0.0_JPRB
-     ZDUM2(:,:) = 0.0_JPRB
-     ZDUM3(:)   = 0.0_JPRB
      IF(.NOT.LVDIFSPNL) THEN
        ZKTROV_SAVE(:,:)=0.0_JPRB
        ZKUROV_SAVE(:,:)=0.0_JPRB
@@ -4010,17 +4002,10 @@ IF(LMPHYS) THEN
        ZTRAJGWD(:,:)=0.0_JPRB
      ENDIF
 
-     CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IFIELDS,&
-                & ZDUM2,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,&
-                & ZKTROV_SAVE,ZKUROV_SAVE,ZDUM1,ZDUM1,&
-                & ZCDROV_SAVE,ZCHROV_SAVE,ZDUM3,ZDUM3,ZDUM3,ZTRAJGWD,&
-                & PQL,PQI,PRR,PS,ZQLIS,ZNEBS,&
-                & ZDUM2,ZDUM2,ZDUM2,ZDUM2,ZDUM2,ZDUM2 )
+     CALL WRPHTRAJTM_NL (KIDIA,KFDIA,PTRAJ_PHYS, &
+                & ZKTROV_SAVE,ZKUROV_SAVE,&
+                & ZCDROV_SAVE,ZCHROV_SAVE,ZTRAJGWD,&
+                & PQL,PQI,PRR,PS,ZQLIS,ZNEBS)
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -4548,7 +4533,7 @@ IF(LMPHYS) THEN
     CALL ACDRME ( KIDIA,KFDIA,KLON,NTDRME,KLEV,&
      & PCP,PDELP,PT,ZQV,PU,PV,&
      & PFRMH,PFRMQ,PSTRMU,PSTRMV,&
-     & RMESOT,RMESOQ,RMESOU,STTEM)
+     & RMESOT,RMESOQ,RMESOU,YRSTA%STTEM)
   ENDIF
 
 !*
@@ -4790,4 +4775,5 @@ DEALLOCATE(ZPSV )
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLPAR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE APLPAR

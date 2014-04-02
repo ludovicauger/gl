@@ -25,7 +25,7 @@ subroutine onedvar_diagnostics ( &
  & prs_sfc)   ! out: surface snow rate     
  
 ! Module constants
-use yomdimv      , only: nflevg ! no. of vertical levels
+use yomdimv      , only: YRDIMV
 use yomcst       , only: rg, rd
 use parkind1     , only: jprb, jpim
 use yomvert      , only: yrvab
@@ -38,15 +38,15 @@ integer (kind=jpim), intent (in) :: kstart, kend, kproma
 
 real (kind=jprb), intent (in), dimension (kproma) :: p_sfc
 
-real (kind=jprb), intent (in), dimension (kproma, nflevg) ::  &  
+real (kind=jprb), intent (in), dimension (kproma, yrdimv%nflevg) ::  &  
   & pt, pq, prr, prs, prl, pri
 
 real (kind=jprb), intent (out), dimension (kproma) ::  &  
   & ptcwv, prwp, pswp, pcwp, piwp, prr_sfc, prs_sfc
 
 ! Local variables
-real (kind=jprb), dimension (nflevg+1) :: zph
-real (kind=jprb), dimension (nflevg) :: zdp, zdlnp, zdz, zrhoair_rain, zrhoair_snow
+real (kind=jprb), dimension (yrdimv%nflevg+1) :: zph
+real (kind=jprb), dimension (yrdimv%nflevg) :: zdp, zdlnp, zdz, zrhoair_rain, zrhoair_snow
 integer (kind=jpim) :: i_prof, i_lev
 real (kind=jprb) :: zhook_handle
 real (kind=jprb) :: zrho_rain, zrho_snow, zconv_rain(2), zconv_sp(2) 
@@ -60,17 +60,17 @@ call onedvar_rain_coeffs (zrho_rain, zrho_snow, zconv_rain, zconv_sp)
 do i_prof = kstart, kend
 
   ! Calculate half level pressures
-  zph(1:nflevg+1) = yrvab%vbh (0:nflevg) * p_sfc(i_prof) + yrvab%vah (0:nflevg)
+  zph(1:yrdimv%nflevg+1) = yrvab%vbh (0:yrdimv%nflevg) * p_sfc(i_prof) + yrvab%vah (0:yrdimv%nflevg)
 
   ! Calculate full level pressure width, and logarithmic pressure ratio
-  do i_lev = 1, nflevg
+  do i_lev = 1, yrdimv%nflevg
     zdp (i_lev) = zph(i_lev+1) - zph(i_lev)
   enddo 
 
   ! Calculate logarithmic pressure ratio; at TOA set it to 0 as this
   ! ratio would otherwise be infinite with a model top pressure of 0
   zdlnp(1) = 0.0_JPRB
-  do i_lev = 2, nflevg
+  do i_lev = 2, yrdimv%nflevg
     zdlnp (i_lev) = log(zph(i_lev+1) / zph(i_lev))
   enddo 
 
@@ -103,8 +103,8 @@ do i_prof = kstart, kend
   ! Surface rainfall is the rainfall in the lowest full model level.
   ! (Note: although the physics works with rain fluxes on half levels,
   ! onedvar works with full level averages instead)
-  prr_sfc(i_prof) = prr(i_prof,nflevg)
-  prs_sfc(i_prof) = prs(i_prof,nflevg)
+  prr_sfc(i_prof) = prr(i_prof,yrdimv%nflevg)
+  prs_sfc(i_prof) = prs(i_prof,yrdimv%nflevg)
 
 enddo
 

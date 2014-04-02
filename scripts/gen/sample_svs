@@ -1,5 +1,5 @@
 :
-#sample_svs            version:  20100309
+#sample_svs            version:  20111105
 set -euxv
 #
 # linear combination of singular vectors using Gaussian sampling
@@ -192,11 +192,14 @@ if [[ ${EPSMODE} = EuroTEPS ]]; then
     jbatch=$(( jbatch + 1 ))
     m1=$(( m1 + nbatch ))
   done
-  grib_copy _pert[0-9][0-9].grib _pert.grib
 else
   sv_lin_combi  -a $alist -s $slist -m $nlist -e $EPSNENS \
-            -P _pert.grib
+            -P $WDIR/pert_
 fi
+
+xevent p
+
+grib_copy $WDIR/pert_[0-9][0-9][0-9] _pert.grib
 
 #================================================================
 # 4. put initial condition perturbations into the fdb
@@ -247,7 +250,6 @@ else
                expver:s=$EXPVER  _pert.grib  $WDIR/pert.grib
 fi
 
-grib_copy $WDIR/pert.grib $WDIR/pert_[perturbationNumber]
 grib2fdb -f   $WDIR/pert.grib
 
 exit

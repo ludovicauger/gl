@@ -60,10 +60,6 @@ integer (kind=jpim), parameter :: &
  & raingg_rr_low        = 8 , & ! FG or OBS rain rate below rr_min
  & raingg_passive       = 9     ! Passive observation
 
-! Global array to transfer trajectory accumulated precipitation from TL to AD
-real (kind=jprb), allocatable :: traj_raingg_rr (:,:,:)
-! Global array to transfer trajectory accumulated precipitation from NL to TL & AD
-real (kind=jprb), allocatable :: traj_raingg_rr2 (:,:,:,:)
 ! Global array for precipitation accumulations in NL 
 ! and associated perturbations in TL & AD.
 real (kind=jprb), allocatable :: raccpr3 (:,:,:)

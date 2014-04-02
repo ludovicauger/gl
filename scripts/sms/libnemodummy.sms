@@ -1,0 +1,56 @@
+%manual
+
+  libnemodummy: create NEMO dummy library when not using NEMO include coupling.
+
+%end
+
+%include <qsub.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat >libnemodummy.f<<EOF
+      subroutine nemogcmcoup_coupinit
+      call abor1('nemogcmcoup_coupinit should never be called')
+      return
+      end
+      subroutine nemogcmcoup_final
+      call abor1('nemogcmcoup_final should never be called')
+      return
+      end
+      subroutine nemogcmcoup_get
+      call abor1('nemogcmcoup_get should never be called')
+      return
+      end
+      subroutine nemogcmcoup_init
+      call abor1('nemogcmcoup_init should never be called')
+      return
+      end
+      subroutine nemogcmcoup_put
+      call abor1('nemogcmcoup_put should never be called')
+      return
+      end
+      subroutine nemogcmcoup_step
+      call abor1('nemogcmcoup_step should never be called')
+      return
+      end
+      subroutine nemogcmcoup_update
+      call abor1('nemogcmcoup_update should never be called')
+      return
+      end
+EOF
+
+fcflags="-c -qarch=pwr6 -qtune=pwr6 -O3 -qalias -qnozerosize -qcache=auto -qstrict -q64=largetype -qextname -qmaxmem=-1 -qautodbl=dbl4 -qfixed -g"
+arflags=rv
+
+xlf90_r $fcflags libnemodummy.f
+
+ar $arflags $LIBS/libnemodummy.a libnemodummy.o
+
+%include <endt.h>
+%include <step2.h>

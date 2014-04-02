@@ -1,0 +1,43 @@
+:
+#mkabs_cope      version:  20110517
+set -euxv
+
+#=======================================================================
+#
+#    Script mkabs_cope
+#    ---------------------
+#                                                                      
+#    Purpose    :  Make absolutes for COPE library
+#    -------
+#                                                                
+#    Usage      :  mkabs_cope
+#    -----                                                             
+#                                                                      
+#    Parameters : None                                                 
+#    ----------                                                        
+#
+#=======================================================================
+set +v
+
+object=cope
+
+ar -xv $LIBS/libcope.a $object.o
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+
+  target=${BINS}/$object
+
+  xlc++_r -o $target $object.o -L$LIBS -lcope -lifsaux $ODB_CXX_LIB \
+      -bloadmap:${LOGS}/$object.loadmap -bmap:${LOGS}/$object.loadmap
+else
+    echo "unknown architecture $ARCH"
+    exit 1
+fi 
+
+cat  ${LOGS}/$object.loadmap
+
+chmod 755 $target
+ 
+cd ${BINS}
+ls -ltr
+exit

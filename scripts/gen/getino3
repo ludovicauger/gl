@@ -71,8 +71,8 @@ set -v
 set +v
 
   rm  -f  fort.11  fort.12
-  ln -s $XDATA/${IFS_CYCLE}/climate/ozone/m$mon1  fort.11
-  ln -s $XDATA/${IFS_CYCLE}/climate/ozone/m$mon2  fort.12
+  ln -s $XDATA/${IFS_CYCLE}/${CLIMVERSION}/ozone/m$mon1  fort.11
+  ln -s $XDATA/${IFS_CYCLE}/${CLIMVERSION}/ozone/m$mon2  fort.12
 
 set -v
 #=======================================================================

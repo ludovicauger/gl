@@ -41,6 +41,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 !     --------------
 !     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !     L.Jones (Oct 2011): Make compatible with bounds-checking and tidy.
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 
@@ -55,19 +56,20 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCOUPLO4,ONLY : CTM!, LDIA_GRG
 USE YOMLUN   , ONLY : NULERR
-USE YOMGEM   , ONLY : NGPTOTG, NGPTOT
-USE YOMDIM   , ONLY : NPROMA, NSPEC2, NSPEC2G, NUMP, NSMAX,  NSPEC2MX,  NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG, NFLEVL
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
+USE YOMOROG  , ONLY : YROROG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGFL   , ONLY : GFL
 USE YOMGMV   , ONLY : GMV, GMVS
-USE YOMMP0   , ONLY : MYPROC, MYSETV
-USE YOMMP    , ONLY : NPTRLL,  NPSP, NBSETLEV 
-USE YOMGC    , ONLY : YRGSGEOM_NB, YROROG
+USE YOMMP0   , ONLY : NPROC, MYPROC, MYSETV
+USE YOMMP    , ONLY : YRMP
 USE YOMSP    , ONLY : SPVOR, SPDIV, SPSP
 USE YOMLAP   , ONLY : YRLAP
 USE SURFACE_FIELDS_MIX , ONLY :SD_VD, SD_VF, SP_RR, SP_SB, SP_SG 
 USE YOMDYN   , ONLY : TSTEP
-USE YOMCT0   , ONLY : NPROC, LCOUPLO4
+USE YOMCT0   , ONLY : LCOUPLO4
 USE PRISM_DUMMY_MOD
 USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_GATHERV, &
   &  JP_BLOCKING_STANDARD
@@ -189,28 +191,28 @@ IF(KMODE == 2) ZTIMECPL = 0.0_JPRB
 !   Allocate arrays 
 !-----------------------------
    
-ALLOCATE (ZLOCAL(MAX(NSPEC2,NGPTOT),NFLEVG), STAT=IERROR)
+ALLOCATE (ZLOCAL(MAX(YRDIM%NSPEC2,YRGEM%NGPTOT),YRDIMV%NFLEVG), STAT=IERROR)
 
 WRITE(NULERR,*) 'ALLOCATED ZLOCAL ',SHAPE(ZLOCAL)    
 
 ! if exchange of global fields
 IF ( LGLOBALEXCHANGEGP ) THEN
   IF (MYPROC == MEX_PROCGP ) THEN
-    ALLOCATE(ZGLOBAL(NGPTOTG,NFLEVG), STAT=IERROR)
+    ALLOCATE(ZGLOBAL(YRGEM%NGPTOTG,YRDIMV%NFLEVG), STAT=IERROR)
   ELSE
     ! Only required in order to prevent an error when bounds-checking
-    ALLOCATE(ZGLOBAL(1,NFLEVG), STAT=IERROR)
+    ALLOCATE(ZGLOBAL(1,YRDIMV%NFLEVG), STAT=IERROR)
   ENDIF
-  ALLOCATE (ITO(NFLEVG), STAT=IERROR)
+  ALLOCATE (ITO(YRDIMV%NFLEVG), STAT=IERROR)
 ENDIF
  
 IF ( LGLOBALEXCHANGESP ) THEN
   IF ( MYPROC == MEX_PROCSP)  THEN 
-     ALLOCATE (ZGLOBALSP(NSPEC2G,NFLEVG))
-     ALLOCATE (ZGLOBALSP_T(NFLEVG,NSPEC2G))
+     ALLOCATE (ZGLOBALSP(YRDIM%NSPEC2G,YRDIMV%NFLEVG))
+     ALLOCATE (ZGLOBALSP_T(YRDIMV%NFLEVG,YRDIM%NSPEC2G))
   ENDIF
-  IF (.NOT. ALLOCATED (ITO))  ALLOCATE( ITO(NFLEVG))
-  ALLOCATE (ISETV(NFLEVG))  
+  IF (.NOT. ALLOCATED (ITO))  ALLOCATE( ITO(YRDIMV%NFLEVG))
+  ALLOCATE (ISETV(YRDIMV%NFLEVG))  
 ENDIF 
 
 !--------------------------------------------------------------------
@@ -233,15 +235,15 @@ DO IFLD=1,NBR_FIELDS
 
 ! Local diemsnions 
   IF (IGRID_TYP == 1 .OR. IGRID_TYP == 2) THEN ! Grid point space
-    I_I= NGPTOT 
-    IF(IGRID_TYP == 1) I_K= NFLEVG
+    I_I= YRGEM%NGPTOT 
+    IF(IGRID_TYP == 1) I_K= YRDIMV%NFLEVG
     IF(IGRID_TYP == 2) I_K= 1
   ENDIF
 
   IF (IGRID_TYP == 3 .OR. IGRID_TYP == 4) THEN ! spectral space
-    I_I= NSPEC2MX ! global index space for prism is MYPROC*NSPEC2MX
-    IF (LGLOBALEXCHANGESP) I_I= NSPEC2 ! only local data to get, put global
-    IF(IGRID_TYP == 3) I_K= NFLEVL
+    I_I= YRDIM%NSPEC2MX ! global index space for prism is MYPROC*YRDIM%NSPEC2MX
+    IF (LGLOBALEXCHANGESP) I_I= YRDIM%NSPEC2 ! only local data to get, put global
+    IF(IGRID_TYP == 3) I_K= YRDIMV%NFLEVL
     IF(IGRID_TYP == 4) I_K= 1
   ENDIF
 
@@ -280,14 +282,14 @@ DO IFLD=1,NBR_FIELDS
 ! 2.1.1. GMV  - extract field from GMV
 ! ----------------------------------------------------------------------
         CASE ('GMV')
-          DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-            DO JSTGLO=1,NGPTOT,NPROMA
-              ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
+            DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+              ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
               ISTC=1
-              IBL=(JSTGLO-1)/NPROMA+1
+              IBL=(JSTGLO-1)/YRDIM%NPROMA+1
               !!            DO JLEV=1,NFLEVG
               DO J=ISTC,ICEND
-                INDEX=(IBL-1)*NPROMA+J
+                INDEX=(IBL-1)*YRDIM%NPROMA+J
                 ZLOCAL(INDEX, JLEV) = & 
                      &   GMV(J,JLEV,YFIELD_CPL(IFLD)%IPOINTER,IBL)
               ENDDO
@@ -300,13 +302,13 @@ DO IFLD=1,NBR_FIELDS
 
         CASE ('GMS')  
           JLEV = 1 
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             !!            DO JLEV=1,NFLEVG
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 & GMVS(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -318,14 +320,14 @@ DO IFLD=1,NBR_FIELDS
 ! 2.1.3 GFL  - extract field from GFL 
 ! ----------------------------------------------------------------------
         CASE('GFL')
-          DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-            DO JSTGLO=1,NGPTOT,NPROMA
-              ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
+            DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+              ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
               ISTC=1
-              IBL=(JSTGLO-1)/NPROMA+1
+              IBL=(JSTGLO-1)/YRDIM%NPROMA+1
               !!            DO JLEV=1,NFLEVG
               DO J=ISTC,ICEND
-                INDEX=(IBL-1)*NPROMA+J
+                INDEX=(IBL-1)*YRDIM%NPROMA+J
                 ZLOCAL(INDEX, JLEV) = & 
                   &   GFL(J,JLEV,YFIELD_CPL(IFLD)%IPOINTER,IBL)
               ENDDO
@@ -339,12 +341,12 @@ DO IFLD=1,NBR_FIELDS
         CASE('SVD')  
           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
           JLEV=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 &   SD_VD(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -365,12 +367,12 @@ DO IFLD=1,NBR_FIELDS
         CASE('SVF')  
           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
           JLEV=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 &   SD_VF(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -382,12 +384,12 @@ DO IFLD=1,NBR_FIELDS
         CASE('SRR')  
           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
           JLEV=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 &   SP_RR(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -399,12 +401,12 @@ DO IFLD=1,NBR_FIELDS
         CASE('SSG')  
           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
           JLEV=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 &   SP_SG(J,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -416,12 +418,12 @@ DO IFLD=1,NBR_FIELDS
         CASE('SSB')  
           ISTAF = YFIELD_CPL(IFLD)%IPOINTER ! Pointer
           JLEV=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+            ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
             ISTC=1
-            IBL=(JSTGLO-1)/NPROMA+1
+            IBL=(JSTGLO-1)/YRDIM%NPROMA+1
             DO J=ISTC,ICEND
-              INDEX=(IBL-1)*NPROMA+J
+              INDEX=(IBL-1)*YRDIM%NPROMA+J
               ZLOCAL(INDEX, JLEV) = & 
                 &   SP_SB(J,1,YFIELD_CPL(IFLD)%IPOINTER,IBL)
             ENDDO
@@ -432,32 +434,32 @@ DO IFLD=1,NBR_FIELDS
 
         CASE('COR') 
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_slon' ) THEN
-            DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-              ZLOCAL(1:NGPTOT,JLEV) = SIN(YRGSGEOM_NB%GELAM(1:NGPTOT))
+            DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
+              ZLOCAL(1:YRGEM%NGPTOT,JLEV) = SIN(YRGSGEOM_NB%GELAM(1:YRGEM%NGPTOT))
             ENDDO
           ENDIF
 
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_lat' ) THEN
 
             ZPI=2.0_JPRB*ASIN(1.0_JPRB)
-            DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-              ZLOCAL(1:NGPTOT,JLEV) = YRGSGEOM_NB%GELAT(1:NGPTOT)* &
+            DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
+              ZLOCAL(1:YRGEM%NGPTOT,JLEV) = YRGSGEOM_NB%GELAT(1:YRGEM%NGPTOT)* &
                 &  (360.0_JPRB/(2.0_JPRB*ZPI))
             ENDDO
           ENDIF
 
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_lev' ) THEN
-            DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-              ZLOCAL(1:NGPTOT,JLEV) = FLOAT(JLEV)
+            DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
+              ZLOCAL(1:YRGEM%NGPTOT,JLEV) = FLOAT(JLEV)
             ENDDO
           ENDIF
 
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_oro' ) THEN
-            DO JIST=1,NGPTOT,NPROMA
+            DO JIST=1,YRGEM%NGPTOT,YRDIM%NPROMA
               IST    = JIST                      ! first element
-              IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
+              IEND   = MIN(IST+YRDIM%NPROMA-1,YRGEM%NGPTOT)  ! last element
               IPROMA = IEND-IST+1                ! actual number of elements
-              IBL=(JIST-1)/NPROMA+1
+              IBL=(JIST-1)/YRDIM%NPROMA+1
               ZLOCAL(IST:IEND,1) = YROROG(IBL)%OROG (1:IPROMA)
             ENDDO
           ENDIF
@@ -476,16 +478,16 @@ DO IFLD=1,NBR_FIELDS
       IF ( YFIELD_CPL(IFLD)%L_ACC ) THEN
         INDEX_ACC = INDEX_ACC + 1
         IF (INDEX_ACC > SIZE (RPREVACC,2) ) CALL ABOR1(' INDEX_ACC TO BIG ') 
-        ZLOCAL(1:NGPTOT,2)= ZLOCAL(1:NGPTOT,1) 
+        ZLOCAL(1:YRGEM%NGPTOT,2)= ZLOCAL(1:YRGEM%NGPTOT,1) 
         WRITE(NULERR,*)'DE-ACCUMULATION FOR ',YFIELD_CPL(IFLD)%CNAME,INDEX_ACC
         IF (LLFIRST) THEN
-          ZLOCAL(1:NGPTOT,1) = ( ZLOCAL(1:NGPTOT,1) - &
-            &                  RPREVACC(1:NGPTOT,INDEX_ACC)) / TSTEP 
+          ZLOCAL(1:YRGEM%NGPTOT,1) = ( ZLOCAL(1:YRGEM%NGPTOT,1) - &
+            &                  RPREVACC(1:YRGEM%NGPTOT,INDEX_ACC)) / TSTEP 
         ELSE
-          ZLOCAL(1:NGPTOT,1) = ( ZLOCAL(1:NGPTOT,1) - &
-            &                  RPREVACC(1:NGPTOT,INDEX_ACC)) / EINCRMODEL
+          ZLOCAL(1:YRGEM%NGPTOT,1) = ( ZLOCAL(1:YRGEM%NGPTOT,1) - &
+            &                  RPREVACC(1:YRGEM%NGPTOT,INDEX_ACC)) / EINCRMODEL
         ENDIF
-        RPREVACC(1:NGPTOT,INDEX_ACC) =  ZLOCAL(1:NGPTOT,2) 
+        RPREVACC(1:YRGEM%NGPTOT,INDEX_ACC) =  ZLOCAL(1:YRGEM%NGPTOT,2) 
       ENDIF 
 
 
@@ -494,10 +496,10 @@ DO IFLD=1,NBR_FIELDS
 
       IF (LGLOBALEXCHANGEGP) THEN
 
-        I_IG=NGPTOTG            
+        I_IG=YRGEM%NGPTOTG            
 
         IGRID_TYP = YFIELD_CPL(IFLD)%IGRID 
-        I_KG = NFLEVG 
+        I_KG = YRDIMV%NFLEVG 
 
         IF(IGRID_TYP == 2 .OR. IGRID_TYP == 4 ) THEN
           I_KG = 1     
@@ -507,8 +509,8 @@ DO IFLD=1,NBR_FIELDS
 
         ITO=MEX_PROCGP
 
-        CALL GATH_GRID(PGP= (RESHAPE (ZLOCAL(1:NGPTOT,1:I_KG), &
-          &       (/ NGPTOT, I_KG , 1/) )),PGPG=ZGLOBAL(:,1:I_KG), &   
+        CALL GATH_GRID(PGP= (RESHAPE (ZLOCAL(1:YRGEM%NGPTOT,1:I_KG), &
+          &       (/ YRGEM%NGPTOT, I_KG , 1/) )),PGPG=ZGLOBAL(:,1:I_KG), &   
           &       KTO=ITO(1:I_KG),KFGATHG=IFGATHG)
 
       ENDIF
@@ -524,29 +526,29 @@ DO IFLD=1,NBR_FIELDS
       SELECT CASE (YFIELD_CPL(IFLD)%CNAME)
 
         CASE('ifs_spdiv' ) 
-          DO JLEV=1,NFLEVL ! levels on V set 
-            ZLOCAL(1:NSPEC2,JLEV) = SPDIV(JLEV,1:NSPEC2)
+          DO JLEV=1,YRDIMV%NFLEVL ! levels on V set 
+            ZLOCAL(1:YRDIM%NSPEC2,JLEV) = SPDIV(JLEV,1:YRDIM%NSPEC2)
           ENDDO
 
 
         CASE ('ifs_spvor' ) 
-          DO JLEV=1,NFLEVL ! levels on V set 
-            ZLOCAL(1:NSPEC2,JLEV) = SPVOR(JLEV,1:NSPEC2)
+          DO JLEV=1,YRDIMV%NFLEVL ! levels on V set 
+            ZLOCAL(1:YRDIM%NSPEC2,JLEV) = SPVOR(JLEV,1:YRDIM%NSPEC2)
           ENDDO
 
 
         CASE ('ifs_spsp') 
           JLEV=1  
-          ZLOCAL(1:NSPEC2,JLEV) = SPSP(1:NSPEC2)
-          IF( NPSP == 0 ) ZLOCAL(1:NSPEC2MX,JLEV) = -9999999.9 
+          ZLOCAL(1:YRDIM%NSPEC2,JLEV) = SPSP(1:YRDIM%NSPEC2)
+          IF( YRMP%NPSP == 0 ) ZLOCAL(1:YRDIM%NSPEC2MX,JLEV) = -9999999.9 
        
         CASE ('ifs_spinf3d' ) 
-          DO JLEV=1,NFLEVL ! levels on V set
-            ILEVSP=NPTRLL(MYSETV)+JLEV-1        
+          DO JLEV=1,YRDIMV%NFLEVL ! levels on V set
+            ILEVSP=YRMP%NPTRLL(MYSETV)+JLEV-1        
             IC=1
-            DO JMLOC=1,NUMP        
+            DO JMLOC=1,YRDIM%NUMP        
               IM=YRLAP%MYMS(JMLOC)
-              DO JN=IM,NSMAX
+              DO JN=IM,YRDIM%NSMAX
                 ZLOCAL(IC,  JLEV)=FLOAT(IM*1000+JN) + FLOAT(ILEVSP)*0.01_JPRB 
                 ZLOCAL(IC+1,JLEV)= -1.0 * ZLOCAL(IC,JLEV)
                 IC=IC+2
@@ -557,15 +559,15 @@ DO IFLD=1,NBR_FIELDS
         CASE ('ifs_spinf2d' ) 
           IC=1 
           JLEV=1
-          DO JMLOC=1,NUMP
+          DO JMLOC=1,YRDIM%NUMP
             IM=YRLAP%MYMS(JMLOC)
-            DO JN=IM,NSMAX
+            DO JN=IM,YRDIM%NSMAX
               ZLOCAL(IC,  JLEV)=FLOAT(IM*1000+JN)
               ZLOCAL(IC+1,JLEV)= -1.0 * ZLOCAL(IC,JLEV)
               IC=IC+2
             ENDDO
           ENDDO
-          IF( NPSP == 0 ) ZLOCAL(1:NSPEC2MX,JLEV) = -9999999.9 
+          IF( YRMP%NPSP == 0 ) ZLOCAL(1:YRDIM%NSPEC2MX,JLEV) = -9999999.9 
         CASE default  
 
       END SELECT 
@@ -577,32 +579,32 @@ DO IFLD=1,NBR_FIELDS
       IF (LGLOBALEXCHANGESP) THEN
 
         IGRID_TYP= YFIELD_CPL(IFLD)%IGRID 
-        I_KG = NFLEVG 
-        I_IG = NSPEC2G 
+        I_KG = YRDIMV%NFLEVG 
+        I_IG = YRDIM%NSPEC2G 
  
 ! use gath_spec for 3d fields
         IF(IGRID_TYP == 3 ) THEN 
-          I_KG = NFLEVG 
-          I_IG = NSPEC2G 
+          I_KG = YRDIMV%NFLEVG 
+          I_IG = YRDIM%NSPEC2G 
 
           IFGATHG = I_KG  ! Fields
 
           ITO=MEX_PROCSP
-          ISETV=NBSETLEV
+          ISETV=YRMP%NBSETLEV
 
           IF( MYPROC /= MEX_PROCSP) THEN
             CALL GATH_SPEC( & 
               &     KFGATHG=IFGATHG,KTO=ITO,KVSET=ISETV, &
-              &     PSPEC=TRANSPOSE(ZLOCAL(1:NSPEC2,1:NFLEVL))) 
+              &     PSPEC=TRANSPOSE(ZLOCAL(1:YRDIM%NSPEC2,1:YRDIMV%NFLEVL))) 
           ELSE
             ZGLOBALSP_T=0.0_JPRB 
-            CALL GATH_SPEC(PSPECG=ZGLOBALSP_T(1:I_KG,1:NSPEC2G) , & 
+            CALL GATH_SPEC(PSPECG=ZGLOBALSP_T(1:I_KG,1:YRDIM%NSPEC2G) , & 
               &     KFGATHG=IFGATHG,KTO=ITO,KVSET=ISETV, &
-              &     PSPEC=TRANSPOSE(ZLOCAL(1:NSPEC2,1:NFLEVL))) 
+              &     PSPEC=TRANSPOSE(ZLOCAL(1:YRDIM%NSPEC2,1:YRDIMV%NFLEVL))) 
 
             IF (YFIELD_CPL(IFLD)%CNAME == 'ifs_spinf3d' ) THEN 
               ! correct for zeros from gath_spec at wavenumber 0
-              DO I=1,NSPEC2G,2
+              DO I=1,YRDIM%NSPEC2G,2
                 IF (ZGLOBALSP_T(1,I+1) /= -1.0*(ZGLOBALSP_T(1,I)))THEN
                   ZGLOBALSP_T(1:I_KG,I+1) = -1.0*ZGLOBALSP_T(1:I_KG,I) 
                 ENDIF
@@ -617,17 +619,17 @@ DO IFLD=1,NBR_FIELDS
         IF(IGRID_TYP == 4 ) THEN 
 !       use direct send & receive because 2d gathspec did not work 
           I_KG =  1
-          I_IG = NPROC*NSPEC2MX 
+          I_IG = NPROC*YRDIM%NSPEC2MX 
 
           IRECVCOUNTS(1:NPROC)=1 
-          ZNPSP(1)=FLOAT(NPSP)     
+          ZNPSP(1)=FLOAT(YRMP%NPSP)     
 
           ! Gather NPSP,  ZALLNPSP is NPSPS for each processes           
           CALL MPL_GATHERV(ZNPSP,KROOT=MEX_PROCSP,&
             & PRECVBUF=ZALLNPSP,KRECVCOUNTS=IRECVCOUNTS, &
             & CDSTRING='COUPLO4_EXCHANGE NPSP INFO ')
-          IF (NPSP == 1) THEN
-            CALL MPL_SEND(ZLOCAL(1:NSPEC2,1:1),KDEST=MEX_PROCSP,KTAG=122469, &
+          IF (YRMP%NPSP == 1) THEN
+            CALL MPL_SEND(ZLOCAL(1:YRDIM%NSPEC2,1:1),KDEST=MEX_PROCSP,KTAG=122469, &
               & CDSTRING='COUPLO4_EXCHANGE ')
           ENDIF
 
@@ -637,13 +639,13 @@ DO IFLD=1,NBR_FIELDS
             DO IPROC=1,NPROC
               IF (ZALLNPSP(IPROC) /= 1.0 ) CYCLE
               CALL MPL_RECV( & 
-                & ZLOCAL(1:NSPEC2MX,1:1) , & 
+                & ZLOCAL(1:YRDIM%NSPEC2MX,1:1) , & 
                 & KSOURCE=IPROC,KTAG=122469, KMP_TYPE=JP_BLOCKING_STANDARD, &
                 & CDSTRING='COUPLO4_EXCHANGE ')
-              ZGLOBALSP(1+IOFFSET:IOFFSET+NSPEC2MX,1:1) = &
-                & ZLOCAL(1:NSPEC2MX,1:1)
+              ZGLOBALSP(1+IOFFSET:IOFFSET+YRDIM%NSPEC2MX,1:1) = &
+                & ZLOCAL(1:YRDIM%NSPEC2MX,1:1)
               WRITE(NULERR,*) 'valid 2dsp received from PROC ', IPROC, IOFFSET
-              IOFFSET=IOFFSET+NSPEC2MX
+              IOFFSET=IOFFSET+YRDIM%NSPEC2MX
             ENDDO
             I_IG=IOFFSET                
           ENDIF
@@ -711,10 +713,10 @@ DO IFLD=1,NBR_FIELDS
     INFO=-999
     IF (LLCALLPSMILE) THEN 
 
-      I_KG = NFLEVG 
-      I_K = NFLEVG 
-      I_IG = NGPTOTG 
-      I_I = NGPTOT 
+      I_KG = YRDIMV%NFLEVG 
+      I_K = YRDIMV%NFLEVG 
+      I_IG = YRGEM%NGPTOTG 
+      I_I = YRGEM%NGPTOT 
       IF(IGRID_TYP == 2 )I_KG = 1 
 
       IF (LGLOBALEXCHANGEGP ) THEN
@@ -748,7 +750,7 @@ DO IFLD=1,NBR_FIELDS
 ! 2.2.2 Redistribute and or Re-shape to nproma blocked array  
 ! ----------------------------------------------------------------------
 
-    IF(.NOT. ALLOCATED(ZLOCGP)) ALLOCATE(ZLOCGP(NPROMA,NFLEVG,NGPBLKS), STAT=IERROR )
+    IF(.NOT. ALLOCATED(ZLOCGP)) ALLOCATE(ZLOCGP(YRDIM%NPROMA,YRDIMV%NFLEVG,YRDIM%NGPBLKS), STAT=IERROR )
     ZLOCGP=-99999.9_JPRB
 ! redistribute and re-shape in one go 
     IF (LGLOBALEXCHANGEGP) THEN
@@ -757,7 +759,7 @@ DO IFLD=1,NBR_FIELDS
 
       CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE 1')
       CALL DIST_GRID (PGPG=ZGLOBAL, PGP=ZLOCGP, KFROM=ITO, & 
-        &  KPROMA=NPROMA, KFDISTG=NFLEVG)
+        &  KPROMA=YRDIM%NPROMA, KFDISTG=YRDIMV%NFLEVG)
 
       CALL MPL_BARRIER(CDSTRING='COUPLO4_EXCHANGE 2')
     ELSE
@@ -766,13 +768,13 @@ DO IFLD=1,NBR_FIELDS
 
       ZLOCGP=-9999999999.0_JPRB
 
-      DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP  
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      DO JLEV=1,YRDIMV%NFLEVG ! RE-ARRANGE LOOP  
+        DO JSTGLO=1,YRGEM%NGPTOT,YRDIM%NPROMA
+          ICEND=MIN(YRDIM%NPROMA,YRGEM%NGPTOT-JSTGLO+1)
           ISTC=1
-          IBL=(JSTGLO-1)/NPROMA+1
+          IBL=(JSTGLO-1)/YRDIM%NPROMA+1
           DO J=ISTC,ICEND
-            INDEX=(IBL-1)*NPROMA+J
+            INDEX=(IBL-1)*YRDIM%NPROMA+J
             ZLOCGP(J,JLEV,IBL)= ZLOCAL(INDEX, JLEV)
           ENDDO
         ENDDO

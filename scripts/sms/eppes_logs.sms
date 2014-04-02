@@ -1,0 +1,75 @@
+%manual
+NAME
+
+  eppes_logs - Store cost function values and EPPES output to ecfs 
+
+DEPENDS ON
+
+  ../postproc/pertpar_cost/gen_pertpar
+
+DESCRIPTION
+
+  Store cost function values and EPPES output to ecfs 
+
+CONSOLE
+
+     
+METAPPS 
+
+  Family ma : 
+
+  Family mc :
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
+%include <coldstart_tiles>
+_eof_coldstart_tiles
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Write namelist for all EPS members
+#========================================================================
+
+set -a
+
+cd $TMPDIR
+
+pproot=${BASE}${stream}
+
+#
+# Archive some dirs and store them to ecfs
+#
+
+tar -cvf eppeslog.tar  ${pproot}/${BASETIME}/eppeslog/
+tar -cvf costs.tar     ${pproot}/${BASETIME}/costs/
+tar -cvf warmstart.tar -C ${pproot} mufile.dat sigfile.dat bounds.dat \
+              nfile.dat wfile.dat \
+              switch_par_nml_conv.dat switch_par_nml_cloud.dat \
+              switch_par_nml_rad.dat switch_par_nml_new.dat
+
+for fff in eppeslog costs warmstart ; do
+  ecp -o $fff.tar  ec:${FSROOT}/${EXPVER}/ENFO/${BASETIME}/$fff.tar || exit 1
+done
+
+%include <endt.h>
+%include <step2.h>

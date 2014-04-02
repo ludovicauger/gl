@@ -48,17 +48,17 @@ SUBROUTINE CPG2LAGAD(KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Dec 2008): remove useless dummy arguments.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS, YT0, YT9
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -66,10 +66,10 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,1,NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(YRDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(YRDIM%NPROMA) 
 
 !------------------------------------------------------------------
 
@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gptf1ad.intfb.h"
 
 !------------------------------------------------------------------
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 
@@ -125,5 +126,6 @@ ENDIF
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPG2LAGAD
 

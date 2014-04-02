@@ -1,0 +1,2309 @@
+#family eps_nemo
+     edit NEMOCOUPLED 1
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+
+
+define interpol_eda {
+  if(DO_INTER_EDA) then
+    if( hostnum > 9 ) then
+      edit QUEUE parallel
+    else
+      QNORM
+    endif
+    edit NPES    $NPES_INI_EDA
+    edit THREADS $THREADS_INI_EDA
+    edit CPUTIME $CPUTIME_INI_EDA
+  else
+    QNORM
+    edit NPES    1
+    edit THREADS 1
+    edit CPUTIME 100
+  endif
+}
+
+if(MAKE_IDATA)then
+  alias DATAOK defstatus queued
+else
+  alias DATAOK defstatus complete
+endif
+
+if( IFRF ) then
+  alias IFRFOK defstatus complete
+else
+  alias IFRFOK defstatus queued
+endif
+
+if( LSST && !IFRF )then
+  alias SSTOK defstatus queued
+else
+  alias SSTOK defstatus complete
+endif
+
+if( SCOR ) then
+  alias SCORESOK defstatus complete
+else
+  alias SCORESOK defstatus queued
+endif
+
+OCEANREQUIRED=( EPSCOUPL_A or (EPSCOUPL_B and (EPSNLEGS ge 2)) or (EPSCOUPL_C and (EPSNLEGS ge 3) ) )
+echo "OCEANREQUIRED $OCEANREQUIRED"
+#========================================================================
+#  Define aliases for the initial data and archive tasks
+#========================================================================
+
+if(DO_ARCHIVE)then
+  alias ARCHOK defstatus queued
+  if(MAKE_IDATA)then
+    alias ARCHINI defstatus queued
+  else
+    alias ARCHINI defstatus complete
+  endif
+else
+  alias ARCHOK  defstatus complete
+  alias ARCHINI defstatus complete
+endif
+
+if(LRMLP)then
+  alias MLOK defstatus queued
+else
+  alias MLOK defstatus complete
+endif
+
+if(LRPLP)then
+  alias PLOK defstatus queued
+else
+  alias PLOK defstatus complete
+endif
+
+if(LRPTP)then
+  alias PTOK defstatus queued
+else
+  alias PTOK defstatus complete
+endif
+
+if(LRPVP)then
+  alias PVOK defstatus queued
+else
+  alias PVOK defstatus complete
+endif
+
+if(LRSUP)then
+  alias SFCOK defstatus queued
+else
+  alias SFCOK defstatus complete
+endif
+
+if(LRHLP)then
+  alias HLOK defstatus queued
+else
+  alias HLOK defstatus complete
+endif
+
+if(LMEAN)then
+  alias MEANOK defstatus queued
+else
+  alias MEANOK defstatus complete
+endif
+
+if( EPSCREATESV ) then
+  alias EPSSVOK defstatus queued
+else
+  alias EPSSVOK defstatus complete
+endif
+
+if( EPSRUNFC ) then
+  alias EPSFCOK defstatus queued
+else
+  alias EPSFCOK defstatus complete
+endif
+
+if( EPSLPB ) then
+  alias EPSPBOK defstatus queued
+else
+  alias EPSPBOK defstatus complete
+endif
+if( EPSLPLUME ) then
+  alias EPSPLOK defstatus queued
+else
+  alias EPSPLOK defstatus complete
+endif
+
+alias WAVEOK echo \> /dev/null
+if( !WAVE ) then alias WAVEOK defstatus complete ; endif
+
+alias BIASOK echo \> /dev/null
+if( !CYCBIAS ) then alias BIASOK defstatus complete ; endif
+
+alias MAOK echo \> /dev/null
+if( !LMA ) then alias MAOK defstatus complete ; endif
+
+alias EPSTUNINGC echo \> /dev/null
+if ( EPS_TUNING ) then alias EPSTUNINGC defstatus complete ; endif 
+
+alias EPSCFONLY echo \> /dev/null
+if ( EPSCFONLY ) then alias EPSCFONLY defstatus complete ; endif
+
+alias USEICP echo \> /dev/null
+if ( EPS_USE_ICP ) then alias USEICP defstatus complete ; endif
+
+alias EPSTCTRACK2C echo \> /dev/null
+if ( !EPSTCTRACK2 ) then alias EPSTCTRACK2C defstatus complete ; endif
+
+alias OMLOK echo \> /dev/null
+if( !EPSML ) then alias OMLOK defstatus complete ; endif
+
+set fetch_priority 40
+set store_priority 45
+
+if ( EPSNLEGS eq 1 ) then
+   set EPSTOTALLENGTH $EPSFCLENGTH_A
+   set OCFCRESOL $EPSFCRES_A
+endif
+if ( EPSNLEGS eq 2 ) then
+  set EPSTOTALLENGTH `expr $EPSINISTEP_B + $EPSFCLENGTH_B`
+  set OCFCRESOL $EPSFCRES_B
+endif
+if ( EPSNLEGS eq 3 ) then
+  set EPSTOTALLENGTH `expr $EPSINISTEP_C + $EPSFCLENGTH_C`
+  set OCFCRESOL $EPSFCRES_C
+endif
+
+set FCLENGTH_A $EPSFCLENGTH_A
+FCLENGTH_B=(EPSFCLENGTH_B + EPSINISTEP_B)
+FCLENGTH_C=(EPSFCLENGTH_C + EPSINISTEP_C)
+
+set CPUTIME_NEMOARCH 300
+set MEM_NEMOARCH 800
+
+echo  "EPS total length: $EPSTOTALLENGTH"
+
+define MONTHLYOK {
+  if( $EPSTOTALLENGTH > 768 and $1 eq 0 ) then
+    return 0
+  endif
+  complete ( ($EPSTOTALLENGTH ge 768 and $1 ne $EPSNLEGS) or ($EPSTOTALLENGTH lt 768) )
+}
+
+define int_htol {
+  if( hostnum > 9 ) then
+    edit QUEUE parallel
+  else
+    QNORM
+  endif
+  edit NPES    $NPES_INT_HTOL
+  edit THREADS $THREADS_INT_HTOL
+  edit MEM     $MEM_INT_HTOL
+  edit CPUTIME $CPUTIME_INT_HTOL
+}
+
+
+define checkvareps {
+  complete ( $1 gt $EPSNLEGS )
+}
+
+define checkdates {
+  #
+  # purpose: set complete dates equal to 'nil'
+  #
+  set p ""
+  set orstr ""
+  loop k ( $pos_invalid_dates_fc ) do
+    set p "$p $orstr $1 == $k"
+    set orstr "or"
+  endloop
+  complete ( $p )
+  return 0
+}
+
+define calc_ocgroup {
+  set id $1
+  set octotal 5 # ie assim 0 to 4
+
+  ocg=$id % $octotal
+  ocm=($id-$ocg)/$octotal
+
+  case id
+  in (00 000) do
+    set ocg $id ; ocm=0 ;
+  endin
+  endcase
+
+  # echo $id ocg $ocg fc $ocm
+  edit OCGROUP an$ocg
+  edit FCGROUP fc$ocm
+  # edit SUBFSFAMILY _an${ocg}_fc$ocm
+}
+
+
+if ( EPSCREATESV && EPSEVO ) then
+  set dates_sv "`gen_svevo_dates    -a $EPSGEN_SVEVO_DATES -t $EPSSVLENGTH $DATES1`"
+  #
+  # dates for forecast extended by 'nil' entries for 
+  #  the dates where only evolved SVs are computed.
+  # 
+  set dates_fc "`gen_svevo_dates -f -a $EPSGEN_SVEVO_DATES -t $EPSSVLENGTH $DATES1`"
+  #
+  # positions of nil-dates in list of strings
+  #
+  set pos_invalid_dates_fc "`gen_svevo_dates -p -a $EPSGEN_SVEVO_DATES -t $EPSSVLENGTH $DATES1`"
+else
+  set dates_sv "$DATES1"
+  set dates_fc "$DATES1"
+  set pos_invalid_dates_fc "-1"
+endif
+
+set lhindcast `[ $HC_REFDATE -gt 0 ] && echo 1 || echo 0`
+if( lhindcast ) then
+  edit STREAM ENFH
+else
+  edit STREAM ENFO
+endif
+
+
+#========================================================================
+#  Set defaults for getini
+#========================================================================
+edit INIEXPVER $INIEXPVER
+edit INICLASS  $INICLASS
+edit INISTREAM $INISTREAM
+edit INITYPE   $INITYPE
+edit INISTEP   $INISTEP
+edit INIWINOFFSET $ INIWINOFFSET
+edit ININUMBER 0
+
+#========================================================================
+#  Input Ensemble Data Assimilation
+#========================================================================
+
+if (LINIENDA) then
+  set INIENDA true
+else
+  set INIENDA false
+endif
+if (LWAVEENDA) then
+  set WAVEENDA true
+else
+  set WAVEENDA false
+endif
+
+if (LRECENTRE) then
+  set RECENTRE true
+else
+  set RECENTRE false
+endif
+
+if (LEDAPERT_PLUSMINUS) then
+  set EDAPERT_PLUSMINUS true
+else
+  set EDAPERT_PLUSMINUS false
+endif
+
+extern /$OWNER/$EXPVER/main:YMD
+extern /$OWNER/$EXPVER/main
+
+alias PARALLEL  edit QUEUE $QUEUE
+alias QDEFAULT  edit QUEUE $DEFQUEUE
+
+limit SC 12
+limit PIC 12
+limit INIC 12
+limit TCTRACK 10
+limit NEMOARC 3
+
+edit FSFAMILY mc
+edit HOUR     ""
+
+define joblimsv {          
+  edit MEM $MEM_SV
+  edit NPES $NPES_SV
+  edit THREADS $THREADS_SV
+  edit CPUTIME $CPUTIME_SV
+  PARALLEL
+  }
+
+define joblimfc_A {
+  edit MEM $MEM_FC
+  edit NPES $NPES_FC_A
+  edit CPUTIME $CPUTIME_FC_A
+  edit THREADS $THREADS_FC_A
+  edit STACK $STACK_FC
+  PARALLEL
+  }
+
+define joblimfc_B {
+  edit MEM $MEM_FC
+  edit NPES $NPES_FC_B
+  edit CPUTIME $CPUTIME_FC_B
+  edit THREADS $THREADS_FC_B
+  edit STACK $STACK_FC
+  PARALLEL
+  }
+
+define joblimfc_C {
+  edit MEM $MEM_FC
+  edit NPES $NPES_FC_C
+  edit CPUTIME $CPUTIME_FC_C
+  edit THREADS $THREADS_FC_C
+  edit STACK $STACK_FC
+  PARALLEL
+  }
+
+define joblimarch {
+  edit SMSTRIES 1
+  edit MEM_ARCH $MEM_ARCH
+  edit CPUTIME_ARCH $CPUTIME_ARCH
+  }
+
+define joblim_addforce {
+  edit MEM 960
+  edit NPES 1
+  edit CPUTIME 1000
+  edit THREADS 4
+  edit STACK 200
+  PARALLEL
+  }
+
+define set_tnumber {
+  set tnumber `printf %2.2i $set`
+  }
+
+onsc $LOGROOT
+
+family make
+
+  edit YMD  $INIBEGINDATE
+  edit HOUR $INIBEGINHOUR
+
+  trigger ../make == complete
+  task setup  ; QDEFAULT
+
+  family bins
+    trigger ../../make/links==complete and ./setup==complete
+    task ifs
+    task wamabs  ; QDEFAULT ; WAVEOK
+    task mc_tools
+    task prepdata
+    task tcyc_tools ; EPSTCTRACK2C
+    task kpp_tools ; OMLOK
+    task ma_tools ; MAOK
+    task nemo_tools ; lnemo
+  endfamily #bins
+
+ if( OCEANREQUIRED ) then
+    family coupled
+             trigger bins==complete
+     if (LNEMOCOUP) then
+       task  nconst
+       family ngetremap
+         family legA
+            task ngetremap
+               trigger ../../nconst==complete
+               edit RESOL $EPSFCRES_A
+               if( EPSNLEGS lt 1 ) then defstatus complete ; endif
+         endfamily # legA
+         family legB
+            trigger legA==complete
+            task ngetremap
+               edit RESOL $EPSFCRES_B
+               if( EPSNLEGS lt 2 ) then defstatus complete ; endif
+         endfamily # legB
+         family legC
+            trigger legB==complete
+            task ngetremap
+               edit RESOL $EPSFCRES_C
+               if( EPSNLEGS lt 3 ) then defstatus complete ; endif
+         endfamily # legC
+       endfamily # ngetremap
+     else
+       task p4setup_nemo
+       task p4diff_nemo
+            trigger p4setup_nemo==complete
+       task nemomake
+            trigger p4diff_nemo==complete
+       task pseudomake
+            trigger nemomake == complete and p4diff_nemo == complete
+       task  nconst
+            trigger nemomake==complete
+       family ngetoasis
+         family legA
+             task ngetoasis3
+               edit RESOL $EPSFCRES_A
+               trigger ../../nconst==complete
+               if( EPSNLEGS lt 1 ) then defstatus complete ; endif
+         endfamily # legA
+        family legB
+            trigger legA==complete
+            task ngetoasis3
+               edit RESOL $EPSFCRES_B
+               if( EPSNLEGS lt 2 ) then defstatus complete ; endif
+         endfamily # legB
+         family legC
+            trigger legB==complete
+            task ngetoasis3
+              edit RESOL $EPSFCRES_C
+               if( EPSNLEGS lt 3 ) then defstatus complete ; endif
+         endfamily # legC
+      endfamily # ngetoasis
+     endif
+    endfamily # coupled
+  endif
+
+  family const
+    task datalinks ; trigger ../setup == complete
+    task wconstA ; PARALLEL ; trigger ../bins/wamabs==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
+      edit WAMRESOL $EPSWAMRESOL_A
+      edit WAMNFRE $EPSWAMNFRE_A
+      edit WAMNANG $EPSWAMNANG_A
+    task wconstB ; PARALLEL ; trigger ./wconstA==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
+      edit WAMRESOL $EPSWAMRESOL_B
+      edit WAMNFRE $EPSWAMNFRE_B
+      edit WAMNANG $EPSWAMNANG_B
+    task wconstC ; PARALLEL ; trigger ./wconstB==complete ; WAVEOK
+      edit THREADS 8
+      edit EC_SMT no
+      edit NPES 1
+      edit CPUTIME 10000
+      edit WAMRESOL $EPSWAMRESOL_C
+      edit WAMNFRE $EPSWAMNFRE_C
+      edit WAMNANG $EPSWAMNANG_C
+    if (LPARPERT) then
+      task ini_pertpar
+        trigger ../bins/prepdata == complete
+    endif
+  endfamily #const
+
+  task logfiles ; onlog
+    if( OCEANREQUIRED ) then
+      trigger bins == complete and const == complete and coupled == complete
+    else
+    trigger bins == complete and const == complete
+    endif
+
+endfamily #make
+
+family main
+  trigger make == complete
+
+# ---------------------------
+# singular vector calculation
+# ---------------------------
+  family sv ; EPSSVOK ; EPSCFONLY
+    define rcmd { repeat string YMD \$dates_sv }
+    rcmd
+    edit EPSTYPE sv
+    edit EPSSVOP  $EPSSVOP
+    set FCLENGTH $EPSSVLENGTH
+    edit SVMODE $SVMODE
+
+    task getini ; trigger ../../make/const/datalinks==complete ; DATAOK ; QNORM
+      edit INISTREAM $INISTREAM_SV
+      edit INISTEP   $INISTEP_SV
+      edit INITYPE   $INITYPE_SV
+      edit INIWINOFFSET $INIWINOFFSET_SV
+      edit PRIORITY  $fetch_priority
+    if ( EPSTRIG ) then
+      time $EPSTRIGTIME
+    endif
+    task inidata_sv ; trigger ../../make/bins/ifs==complete and getini==complete; DATAOK
+         interpol
+    #
+    #   similar to test_sv
+    #
+    case SVMODE
+      in ( EPS ) do
+        family nh
+          trigger inidata_sv == complete
+          edit SUBFSFAMILY /nh
+          edit SVREGION et
+          edit TLMODE $TLMODE_ET
+          edit SVNUM 1
+          task sv
+            edit FCLENGTH $FCLENGTH
+            event i
+            joblimsv
+          task svsave
+            trigger sv == complete
+        endfamily
+        family sh
+          trigger inidata_sv == complete
+          edit SUBFSFAMILY /sh
+          edit SVREGION et
+          edit TLMODE $TLMODE_ET
+          edit SVNUM 2
+          task sv
+            edit FCLENGTH $FCLENGTH
+            event i
+            joblimsv
+          task svsave
+            trigger sv == complete
+        endfamily
+        task targets
+          trigger ../../make/bins/mc_tools == complete
+          loop itc ( 1 2 3 4 5 6 ) do
+            event $itc
+          endloop
+        task subspace
+          trigger (nh/sv:i or nh/sv==complete) and \
+                  (sh/sv:i or sh/sv==complete) and \
+                  (targets==complete)
+        loop itc ( 1 2 3 4 5 6 ) do
+          family tc$itc
+            trigger targets==complete and subspace == complete
+            complete targets:$itc
+          edit SUBFSFAMILY /tc$itc
+          edit SVREGION tc
+          edit TLMODE $TLMODE_TC
+          edit SVNUM $itc
+          task sv
+            edit FCLENGTH $FCLENGTH
+            event i
+            joblimsv
+          task svsave
+            trigger sv == complete
+          endfamily 
+        endloop
+        task logfiles ; onlog
+          trigger_loop nh sh tc1 tc2 tc3 tc4 tc5 tc6
+      endin
+      #
+      #
+      #
+      in ( EuroTEPS ) do
+        task subspace
+          trigger ../../make/bins/prepdata == complete
+
+        loop ieu ( 1 2 3 ) do
+          family eu$ieu
+            trigger subspace == complete and inidata_sv == complete
+          edit SUBFSFAMILY /eu$ieu
+          edit SVREGION europe
+          edit TLMODE $TLMODE_ET
+          edit SVNUM $ieu
+          task sv
+            edit FCLENGTH $FCLENGTH
+            joblimsv
+          task svsave
+            trigger sv == complete
+          endfamily 
+        endloop
+
+        task logfiles ; onlog
+          trigger_loop eu1 eu2 eu3
+      endin
+    endcase
+  endfamily sv
+
+  # ---------------------------
+  #         forecasts
+  # ---------------------------
+  family fc ; EPSFCOK
+    edit EPSMODE $EPSMODE
+    edit INIENDA $INIENDA
+    edit WAVEENDA $WAVEENDA
+    edit N_PERT_AN $N_PERT_AN
+    edit EDAPERT_PLUSMINUS $EDAPERT_PLUSMINUS
+    edit CLIM5YR $CLIM5YR
+
+    family inigroup
+
+      define rcmd { repeat string YMD \$dates_fc }
+      rcmd
+
+      checkdates inigroup:YMD
+      trigger ( ../sv:YMD gt inigroup:YMD or ../sv == complete ) and \
+                ( inigroup:YMD lt ( ensemble:YMD + 2) ) and \
+               ../../make/setup==complete 
+
+      task mkdir_edaeps
+        trigger ../../../make/setup==complete
+      if ( LRECENTRE || !LINIENDA ) then
+        family an
+          edit INIEXPVER $INIEXPVER
+          edit INICLASS  $INICLASS
+          edit INISTREAM $INISTREAM
+          edit INITYPE   $INITYPE
+          edit INISTEP   $INISTEP
+          edit ININUMBER 0
+          edit INIWINOFFSET $INIWINOFFSET
+          edit SUBFSFAMILY /an_centre
+
+          trigger mkdir_edaeps==complete
+
+          task getini ; DATAOK ; QNORM ; EPSTUNINGC
+            edit PRIORITY $fetch_priority
+            if ( EPSTRIG ) then
+              time $EPSTRIGTIME
+            endif
+
+          task inidata ; trigger ../../../../make/bins/ifs==complete and getini==complete ; DATAOK ; IFRFOK; EPSTUNINGC
+            edit EPSFCRES $EPSFCRES_A
+            edit EPSFCLEV $EPSFCLEV_A
+            edit EPSCOUPLE $EPSCOUPL_A
+            if ( EPSCOUPL_A ) then
+              edit FCLENGTH $EPSFCLENGTH_A
+            endif
+
+            interpol
+
+          if (PERSST eq 1 ) then
+            family persSST; EPSTUNINGC
+              edit THREADS 8
+              edit NPES 8
+              edit EPSFCRES_A $EPSFCRES_A
+              edit MEM $MEM_INI
+              edit CPUTIME $CPUTIME_INI
+              edit EPS_INI_STREAM $INISTREAM
+
+              trigger inidata==complete
+
+              family legA
+                task getpersSST
+                  edit EPSLEG 1
+                  edit SSTLEN $EPSFCLENGTH_A
+                  edit EPSINISTEP_PREVIOUS 0
+                if( EPSCOUPL_A ) then defstatus complete ; endif
+              endfamily
+              family legB
+                trigger legA==complete
+                task getpersSST
+                  edit EPSFCRES $EPSFCRES_B
+                  edit EPSLEG 2
+                  edit SSTLEN $EPSFCLENGTH_B
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                if( EPSCOUPL_B or EPSNLEGS lt 2 ) then defstatus complete ; endif
+              endfamily
+              family legC
+                edit EPSFCRES $EPSFCRES_C
+                trigger legB==complete
+                task getpersSST
+                  edit EPSLEG 3
+                  edit SSTLEN $EPSFCLENGTH_C
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                if( EPSCOUPL_C or EPSNLEGS lt 3 ) then defstatus complete ; endif
+              endfamily
+              family control_1
+               edit EPSFCRES $EPSFCRES_A
+               trigger legA==complete and legB==complete and legC==complete
+               task getpersSST
+                 edit EPSLEG 1
+                 edit EPSMEMBER 1
+                 edit SSTLEN 360
+                 edit EPSINISTEP_PREVIOUS 0
+                 edit EPSTYPE cv
+                 defstatus complete
+              endfamily
+              family control_2
+                edit EPSFCRES $EPSFCRES_B
+                trigger control_1==complete
+                task getpersSST
+                  edit EPSMEMBER 2
+                  edit EPSLEG 1
+                  edit SSTLEN 360
+                  edit EPSINISTEP_PREVIOUS 0
+                  edit EPSTYPE cv
+                  defstatus complete
+              endfamily
+            endfamily
+          endif
+
+         if (LSST eq 1 ) then
+            family persSST
+              edit THREADS 8
+              edit NPES 8
+              edit EPSFCRES_A $EPSFCRES_A
+
+              trigger inidata==complete
+              edit MEM $MEM_INI
+              edit CPUTIME $CPUTIME_INI
+              edit EPS_INI_STREAM $INISTREAM
+              family legA
+                task getobsSST
+                  edit EPSLEG 1
+                  edit FCRES $EPSFCRES_A
+                  edit SSTLEN $EPSFCLENGTH_A
+                  edit EPSINISTEP_PREVIOUS 0
+                if( EPSCOUPL_A ) then defstatus complete ; endif
+              endfamily
+              family legB
+                trigger legA==complete
+                task getobsSST
+                  edit FCRES $EPSFCRES_B
+                  edit EPSLEG 2
+                  edit SSTLEN $EPSFCLENGTH_B
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                if( EPSCOUPL_B or EPSNLEGS lt 2 ) then defstatus complete ; endif
+              endfamily
+              family legC
+                trigger legB==complete
+                task getobsSST
+                  edit FCRES $EPSFCRES_C
+                  edit EPSLEG 3
+                  edit SSTLEN $EPSFCLENGTH_C
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                if( EPSCOUPL_C or EPSNLEGS lt 3 ) then defstatus complete ; endif
+             endfamily
+
+          endfamily
+          endif
+          task wavini ; DATAOK ; QNORM; EPSTUNINGC
+             trigger ../../../../make/const/wconstA==complete and getini==complete
+             if ( !WAVE ) then defstatus complete; endif
+             edit PRIORITY $fetch_priority
+             wavsc_ini
+           task wcold ; DATAOK ; PARALLEL ; WAVEOK; EPSTUNINGC
+             if ( INIWAVE ) then defstatus complete; endif
+             wavsc
+             trigger inidata==complete and wavini==complete
+           task wavfcdata ; WAVEOK; EPSTUNINGC
+             trigger ./wcold == complete and wavini == complete
+
+        endfamily   #an
+      endif
+
+      if ( LINIENDA ) then
+        jan=0
+        set andstr ""
+        set FAMS ""
+        set sepstr ""
+
+        family get_eda; EPSTUNINGC
+          edit INIEXPVER $INIEXPVERENDA
+          edit INICLASS  $INICLASSENDA
+          edit INISTREAM $INISTREAMENDA
+          edit INITYPE   $INITYPEENDA
+          edit INISTEP   $INISTEPENDA
+          edit INIWINOFFSET $INIWINOFFSETENDA
+          edit INILEVELS $INILEVELSENDA
+
+          task stage_eda
+            edit PRIORITY $fetch_priority
+
+          family get
+            trigger ../mkdir_edaeps==complete and stage_eda==complete
+          for jan 0 $N_PERT_AN do
+
+            set fam `printf %3.3i $jan`
+
+            set famname   $fam
+
+            if ( $jan == 0 ) then
+              set ininumber 0
+            endif
+  
+            family $famname
+              inlimit INIC
+              edit MEMBER $jan
+              edit SUBFSFAMILY /an_$fam
+
+              task getini ; DATAOK ; QNORM ; EPSTUNINGC
+                edit PRIORITY $fetch_priority
+                if ( EPSTRIG ) then
+                  time $EPSTRIGTIME
+                endif
+
+              task inidata ; trigger ../../../../../../make/bins/ifs==complete and getini==complete ; DATAOK ; IFRFOK; EPSTUNINGC
+                edit EPSFCRES $EPSFCRES_A
+                edit EPSFCLEV $EPSFCLEV_A
+                edit EPSCOUPLE $EPSCOUPL_A
+                if ( EPSCOUPL_A ) then
+                  edit FCLENGTH $EPSFCLENGTH_A
+                endif
+
+                interpol_eda
+
+              task edamemberok
+                trigger ./inidata==complete
+            endfamily   #famname
+
+          endfor
+          endfamily # get
+          task check_edamemberok
+            trigger get==complete
+
+          task eda_mean
+      
+            trigger ./check_edamemberok==complete
+            edit EPSFCRES $EPSFCRES_A
+            edit THREADS  2
+            edit NPES     1
+            edit CPUTIME  1000
+        endfamily  #get_eda
+
+        family eda_pert; EPSTUNINGC
+          edit EPSFCRES $EPSFCRES_A
+          trigger get_eda==complete and an==complete
+
+          if (LEDAPERT_PLUSMINUS) then
+            npan=N_PERT_AN*2
+          else
+            npan=N_PERT_AN
+          endif
+          for ipan 0 $npan do
+
+            set fam `printf %3.3i $ipan`
+            set famname $fam
+
+            if ( $ipan gt 0 && LEDAPERT_PLUSMINUS ) then
+              ian=floor( (ipan+1)/2 )
+              if ( 2*ian ne ipan )then
+                #odd member
+                set lminus false
+              else
+                #even member
+                set lminus true
+              endif
+              echo "plusminus: $ipan $ian $lminus"
+            else
+              ian=ipan
+              set lminus false
+            endif
+
+            family $famname
+              edit EDA_PERT_MINUS $lminus
+              edit ININUMBERENDA $ian
+              edit ININUMBER_PAN $ipan
+              edit EPSFCRES $EPSFCRES_A
+              edit EPSNLEGS $EPSNLEGS
+              edit RECENTRE $RECENTRE
+
+              task trans_an
+                event 1
+
+            endfamily #famname
+
+          endfor
+
+        endfamily #eda_pert
+        endif # LINIENDA
+
+        if( OCEANREQUIRED ) then
+           family oceini ; EPSTUNINGC
+              edit FCLENGTH $EPSTOTALLENGTH
+              edit FCTOTAL $EPSMEMBERS
+              edit EPSCOUPLE 1
+              NOCPERT=OCTOTAL-1
+              for set 0 $NOCPERT ; do
+                 set fam `printf %3.3i $set`
+                 family $fam
+                   edit OCPERT $set
+                   task nemogetini
+                    if ( LBCSST || LBCICE ) then
+                       task BCSST
+                         trigger nemogetini==complete and ../../an==complete
+                    endif
+                 endfamily
+              endfor
+           endfamily
+        endif
+
+        if ( EPSML ) then
+            family mlini
+              trigger ./eda_pert==complete
+              NOCPERT=OCTOTAL-1
+              for set 0 $NOCPERT ; do
+                set fam `printf %3.3i $set`
+                family $fam
+                  edit OCPERT $set
+                  task omlini_nemo
+                endfamily
+              endfor
+           endfamily
+        endif
+
+
+        task getsvs ; USEICP
+          edit EPSTROP $EPSTROP
+          trigger ../../../make/bins/mc_tools==complete
+        task getae ; USEICP
+          edit INISTREAM $INISTREAM
+          edit INICLASS  $INICLASS
+          event 1
+        task rot ; USEICP
+          event p
+          edit EPSTROP $EPSTROP
+          edit EPSFCRES $EPSFCRES_A
+          edit THREADS  2
+          edit NPES     1
+          edit CPUTIME  3000
+          trigger ./getae==complete and ./getsvs==complete
+        task geticp
+          if ( !EPS_USE_ICP) then defstatus complete; endif
+
+        family pert_ic
+          inlimit PIC
+
+          if (LINIENDA) then
+            set trig_an_eda "and an==complete and eda_pert==complete"
+          else
+            set trig_an_eda "and an==complete"
+          endif
+          trigger geticp == complete and (rot:p or rot == complete) $trig_an_eda \
+            and ../../../make/bins/mc_tools==complete
+          edit EPSTROP $EPSTROP
+          edit EPSFCLEV $EPSFCLEV_A
+          edit EPSFCRES $EPSFCRES_A
+
+          for jmem 0 $EPSNENS ; do
+            set fam `printf %3.3i $jmem`
+            family $fam
+              edit MEMBER $jmem
+              task pertinic ; EPSTUNINGC
+            endfamily
+          endfor
+
+        endfamily #pert_ic
+        if (LPARPERT) then
+          set trig_parpert "gen_pertpar_nam"
+
+          task gen_pertpar_nam
+            trigger ( ( ( ( ../lag:YMD + 1 ) == ../inigroup:YMD ) and (../lag/postproc/pertpar_cost == complete ) ) or ( ../lag:YMD == ../inigroup:YMD ) ) and pert_ic==complete
+        else
+          set trig_parpert ""     
+        endif        
+
+        task logfiles ; onlog
+          if (EPSML) then
+            set trig_epsml "mlini"
+          else
+            set trig_epsml ""
+          endif
+          if( OCEANREQUIRED ) then
+            set trig_oce "oceini"
+          else
+            set trig_oce ""
+          endif
+          
+          trigger_loop pert_ic rot $trig_oce $trig_epsml $trig_parpert
+
+    endfamily  #inigroup
+
+    family ensemble; EPSTUNINGC
+      edit RUNVARFC 1
+      edit HC_REFDATE $HC_REFDATE
+      inlimit SC
+      define rcmd { repeat string YMD \$dates_fc }
+      rcmd
+      checkdates ensemble:YMD
+      if(LRMLP) then
+        trigger (( inigroup:YMD gt ensemble:YMD ) or \
+                 ( inigroup == complete )) and ( ensemble:YMD eq lag:YMD )
+      else
+        trigger (( inigroup:YMD gt ensemble:YMD ) or \
+                 ( inigroup == complete )) and ( ensemble:YMD le (lag:YMD + 1) )
+      endif
+
+      family cv
+        trigger  ( ../inigroup:YMD gt ../ensemble:YMD ) or \
+                 ( ../inigroup/pert_ic/000 == complete ) 
+        defstatus complete
+        edit EPSTYPE cv
+        family control_1
+          edit SUBFSFAMILY /cv001
+          edit EPSMEMBER 1
+          edit EPSFCRES $EPSFCRES_A
+          edit EPSFCLEV $EPSFCLEV_A
+          edit EPSFCGTYPE $EPSFCGTYPE_A
+          edit EPSWAMRESOL $EPSWAMRESOL_A
+          edit EPSWAMNFRE $EPSWAMNFRE_A
+          edit EPSWAMNANG $EPSWAMNANG_A
+          edit EPSWAMNSTPW $EPSWAMNSTPW_A
+          fclen = ( EPSINISTEP_B + EPSFCLENGTH_B )
+          if( EPSCOUPL_A ) then
+               calc_ocgroup 0 ; # MOFC
+          endif
+
+          task getiniLeg
+            edit PRIORITY $fetch_priority
+            edit EPSNLEGS $EPSNLEGS
+          if( EPSCOUPL_A ) then
+            family oceanini
+              edit FCLENGTH $fclen
+                 trigger getiniLeg==complete
+                 edit OCTOTAL $octotal
+                 edit FCTOTAL $EPSMEMBERS
+              task nemoini
+              task nemoatm
+                trigger nemoini==complete
+              if (LNEMOCOUP) then
+                task nemoatmintsst
+                  trigger nemoatm==complete
+                task prepicenemo
+                  edit FCLENGTHTOT $EPSTOTALLENGTH
+                  trigger nemoatmintsst==complete
+              else
+              task nemoatmint
+                trigger nemoatm==complete
+              task prepicenemo
+                edit FCLENGTHTOT $EPSTOTALLENGTH
+                trigger nemoatmint==complete
+              endif
+             endfamily
+          endif
+
+          task modeleps_nemo 
+            if( EPSCOUPL_A ) then
+                 trigger ./oceanini==complete
+            else
+                 trigger ./getiniLeg==complete
+            endif
+            joblimfc_A
+            cputime = (fclen * CPUTIME_FC_A ) / EPSFCLENGTH_A 
+            edit CPUTIME $cputime
+            edit EPSNLEGS $EPSNLEGS
+            edit EPSLEG 1
+            edit EPSINISTEP $EPSFCLENGTH_A
+            edit EPSINISTEP_PREVIOUS 0 
+            edit FCLENGTH $fclen
+            edit TSTEP $EPSTSTEP_A
+            meter step $BRF $fclen
+
+          task modeleps_tidy 
+            trigger modeleps_nemo==complete
+            edit EPSLEG 1
+            edit EPSINISTEP $EPSFCLENGTH_A
+            edit EPSINISTEP_PREVIOUS 0 
+            edit FCLENGTH $fclen
+
+        endfamily # control1
+        family control_2
+          edit SUBFSFAMILY /cv002
+          edit EPSMEMBER 2
+          edit EPSFCRES $EPSFCRES_B
+          edit EPSFCLEV $EPSFCLEV_B
+          edit EPSFCGTYPE $EPSFCGTYPE_B
+          edit EPSWAMRESOL $EPSWAMRESOL_B
+          edit EPSWAMNFRE $EPSWAMNFRE_B
+          edit EPSWAMNANG $EPSWAMNANG_B
+          edit EPSWAMNSTPW $EPSWAMNSTPW_B
+          if( EPSCOUPL_A ) then
+               calc_ocgroup 0 ; # MOFC
+          endif
+
+          task getiniLeg
+            edit PRIORITY $fetch_priority
+            edit EPSFCRES $EPSFCRES_A
+            edit EPSFCLEV $EPSFCLEV_A     
+            edit EPSFCGTYPE $EPSFCGTYPE_A
+            edit EPSNLEGS $EPSNLEGS
+          task intHtoLB ; trigger ./getiniLeg == complete
+            int_htol
+            edit EPSINISTEP $EPSINISTEP_B
+            edit EPSLEG 1
+            edit FCLENGTH 360
+
+
+          if( EPSCOUPL_A ) then
+            family oceanini
+              edit FCLENGTH $fclen
+              trigger getiniLeg==complete
+              edit OCTOTAL $octotal
+              edit FCTOTAL $EPSMEMBERS
+               task nemoini
+              task nemoatm
+                trigger nemoini==complete
+              if (LNEMOCOUP) then
+                task nemoatmintsst
+                  trigger nemoatm==complete
+                task prepicenemo
+                  edit FCLENGTHTOT $EPSTOTALLENGTH
+                  trigger nemoatmintsst==complete
+              else
+              task nemoatmint
+                trigger nemoatm==complete
+              task prepicenemo
+                edit FCLENGTHTOT $EPSTOTALLENGTH
+                trigger nemoatmint==complete
+              endif
+             endfamily
+          endif
+
+          task modeleps_nemo
+            if( EPSCOUPL_A ) then
+               trigger ./oceanini==complete
+            else
+               trigger ./intHtoLB==complete
+            endif
+            joblimfc_B
+	        cputime = (fclen * CPUTIME_FC_B ) / EPSFCLENGTH_B
+            edit CPUTIME $cputime
+            edit EPSNLEGS $EPSNLEGS
+            edit EPSLEG 1
+            edit EPSINISTEP $EPSFCLENGTH_B
+            edit EPSINISTEP_PREVIOUS 0 
+            edit FCLENGTH $fclen
+            edit TSTEP $EPSTSTEP_B
+            meter step $BRF $fclen
+
+          task modeleps_tidy 
+            trigger modeleps_nemo==complete
+            edit EPSLEG 1
+            edit EPSINISTEP $EPSFCLENGTH_B
+            edit EPSINISTEP_PREVIOUS 0 
+            edit FCLENGTH $fclen
+
+        endfamily # control2
+      endfamily cv
+
+      family cf
+        edit EPSTYPE cf
+
+        family control
+          trigger  ( ../../inigroup:YMD gt ../../ensemble:YMD ) or \
+                   ( ../../inigroup/pert_ic/000 == complete ) 
+
+          edit SUBFSFAMILY /cf000
+          edit EPSMEMBER 0
+          family legA
+            edit EPSCOUPLE $EPSCOUPL_A
+            edit EPSFCRES $EPSFCRES_A
+            edit EPSFCLEV $EPSFCLEV_A
+            edit EPSFCGTYPE $EPSFCGTYPE_A
+            edit EPSWAMRESOL $EPSWAMRESOL_A
+            edit EPSWAMNFRE $EPSWAMNFRE_A
+            edit EPSWAMNANG $EPSWAMNANG_A
+            edit EPSWAMNSTPW $EPSWAMNSTPW_A
+            edit EPSLEG 1
+            calc_ocgroup 0 ; # MOFC
+
+
+            task getiniLeg
+              edit PRIORITY $fetch_priority
+              edit EPSNLEGS $EPSNLEGS
+              edit EPSCOUPLE_A $EPSCOUPL_A
+              edit EPSCOUPLE_B $EPSCOUPL_B
+              edit EPSCOUPLE_C $EPSCOUPL_C
+
+            if( EPSCOUPL_A ) then
+             family oceanini
+                edit FCLENGTH $EPSFCLENGTH_A
+                trigger getiniLeg==complete
+                edit OCTOTAL $octotal
+                edit FCTOTAL $EPSMEMBERS
+                task nemoini
+                task nemoatm
+                  trigger nemoini==complete
+                if (LNEMOCOUP) then
+                  task nemoatmintsst
+                    trigger nemoatm==complete
+                  task prepicenemo
+                    edit FCLENGTHTOT $EPSTOTALLENGTH
+                    trigger nemoatmintsst==complete
+                else
+                task nemoatmint
+                  trigger nemoatm==complete
+                task prepicenemo
+                  edit FCLENGTHTOT $EPSTOTALLENGTH
+                  trigger nemoatmint==complete
+                endif
+               endfamily
+            endif
+
+
+            task modeleps_nemo 
+              if( EPSCOUPL_A ) then
+                trigger ./oceanini==complete
+              else
+                trigger ./getiniLeg==complete
+              endif
+              joblimfc_A
+              edit EPSNLEGS $EPSNLEGS
+              edit EPSLEG 1
+            if ( EPSNLEGS gt 1 ) then
+              edit EPSINISTEP $EPSINISTEP_B
+            else
+              edit EPSINISTEP $EPSFCLENGTH_A
+            endif
+            edit EPSINISTEP_PREVIOUS 0
+            edit FCLENGTH $EPSFCLENGTH_A
+            edit TSTEP $EPSTSTEP_A
+            meter step $BRF $EPSFCLENGTH_A
+
+            task modeleps_tidy 
+              trigger modeleps_nemo==complete   
+              if ( EPSNLEGS gt 1 ) then
+                edit EPSINISTEP $EPSINISTEP_B
+              else
+                edit EPSINISTEP $EPSFCLENGTH_A
+              endif
+              edit EPSINISTEP_PREVIOUS 0
+              edit FCLENGTH $EPSFCLENGTH_A
+
+            if( EPSTOTALLENGTH >= 768 ) then
+            task extrafields ; MONTHLYOK $EPSNLEGS
+              trigger modeleps_nemo==complete
+              edit EPSFCRES $EPSFCRES_A
+              edit EPSFCGTYPE l_2
+              edit FCLENGTH0 0
+              edit FCLENGTH $FCLENGTH_A
+            task wm_sfc ; MONTHLYOK 1
+              edit MEMBER 0
+              edit FCLENGTH $FCLENGTH_A
+              trigger extrafields==complete
+            task wm_ua ; MONTHLYOK 1
+              edit MEMBER 0
+              trigger wm_sfc==complete
+              edit FCLENGTH $FCLENGTH_A
+            endif
+          endfamily # legA
+
+          family legB
+            edit EPSCOUPLE $EPSCOUPL_B
+            edit EPSLEG 2
+            edit EPSFCRES $EPSFCRES_B
+            edit EPSFCLEV $EPSFCLEV_B
+            edit EPSFCGTYPE $EPSFCGTYPE_B
+            edit EPSWAMRESOL $EPSWAMRESOL_B
+            edit EPSWAMNFRE $EPSWAMNFRE_B
+            edit EPSWAMNANG $EPSWAMNANG_B
+            edit EPSWAMNSTPW $EPSWAMNSTPW_B
+            checkvareps 2; trigger legA==complete
+
+            if( !EPSCOUPL_A && EPSCOUPL_B ) then
+              calc_ocgroup 0 ; # MOFC
+              family ocean_only
+                   edit RUNACAN 0
+                    edit RUNCOUPLE 0
+                    edit FCLENGTH $EPSINISTEP_B
+                    edit OCTOTAL $octotal
+                     task nemoini
+                     task nemoforce
+                        edit EPSINISTEP_PREVIOUS  0
+                        edit FREQ 24
+                     if (LNEMOCOUP) then
+                       task nemomodel
+                          trigger   nemoini==complete and nemoforce==complete
+                          edit NPES 8
+                          edit MEM 1400
+                          edit CPUTIME 1000
+                          label step 0
+                       task savenemo
+                          trigger nemomodel==complete
+                     else
+                     task runnemo
+                        trigger   nemoini==complete and nemoforce==complete
+                        edit NPES 8
+                        edit MEM 1400
+                        edit CPUTIME 1000
+                     task savenemo
+                        trigger runnemo==complete
+                     endif
+                     task prepicenemo
+                        edit FCLENGTHTOT $EPSTOTALLENGTH
+                        trigger savenemo==complete
+                     task logfiles ; onlog
+                        trigger prepicenemo==complete
+              endfamily # end family ocean_only
+            endif
+
+
+
+            task getvarepsdata
+              edit PRIORITY $fetch_priority
+              edit EPSINISTEP $EPSINISTEP_B
+              edit EPSFCRES $EPSFCRES_A
+              edit EPSFCLEV $EPSFCLEV_A
+              edit EPSFCGTYPE $EPSFCGTYPE_A
+            task intHtoL ;  trigger ./getvarepsdata==complete
+              int_htol
+              edit EPSINISTEP $EPSINISTEP_B
+              edit FCLENGTH $EPSFCLENGTH_B
+            task modeleps_nemo 
+              joblimfc_B
+            if( !EPSCOUPL_A && EPSCOUPL_B ) then
+              trigger ( intHtoL==complete and ocean_only==complete )
+            else
+              trigger ( intHtoL==complete )
+            endif
+            edit EPSNLEGS $EPSNLEGS
+            if ( EPSNLEGS gt 2 ) then
+              edit EPSINISTEP $EPSINISTEP_C
+            else
+              edit EPSINISTEP $EPSFCLENGTH_B
+            endif
+            edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+            edit FCLENGTH $EPSFCLENGTH_B
+            edit TSTEP $EPSTSTEP_B
+            meter step $BRF $EPSFCLENGTH_B
+
+            task modeleps_tidy 
+              trigger modeleps_nemo==complete   
+              if ( EPSNLEGS gt 2 ) then
+                edit EPSINISTEP $EPSINISTEP_C
+              else
+                edit EPSINISTEP $EPSFCLENGTH_B
+              endif
+              edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+              edit FCLENGTH $EPSFCLENGTH_B
+
+            if( EPSTOTALLENGTH >= 768 ) then
+              task extrafields ; MONTHLYOK $EPSNLEGS
+                trigger modeleps_nemo==complete and modeleps_tidy==complete
+                edit EPSFCGTYPE l_2
+                edit FCLENGTH0 $FCLENGTH_A
+                edit FCLENGTH $FCLENGTH_B
+              task wm_sfc ; MONTHLYOK 2
+                edit MEMBER 0
+                edit FCLENGTH $EPSTOTALLENGTH
+                trigger extrafields==complete
+              task wm_ua ; MONTHLYOK 2
+                edit MEMBER 0
+                trigger wm_sfc==complete
+                edit FCLENGTH $EPSTOTALLENGTH
+            endif
+          endfamily # legB
+
+          family legC
+            edit EPSLEG 3
+            edit EPSCOUPLE $EPSCOUPL_C
+            edit EPSFCRES $EPSFCRES_C
+            edit EPSFCLEV $EPSFCLEV_C
+            edit EPSFCGTYPE $EPSFCGTYPE_C
+            edit EPSWAMRESOL $EPSWAMRESOL_C
+            edit EPSWAMNFRE $EPSWAMNFRE_C
+            edit EPSWAMNANG $EPSWAMNANG_C
+            edit EPSWAMNSTPW $EPSWAMNSTPW_C
+            checkvareps 3; trigger legB==complete
+#
+            calc_ocgroup 0 ; # MOFC
+            if( !EPSCOUPL_B && EPSCOUPL_C ) then
+              family ocean_only
+                    edit RUNACAN 0
+                    edit RUNCOUPLE 0
+                    edit FCLENGTH $EPSINISTEP_B
+                    edit OCTOTAL $octotal
+                     task nemoini
+                     task nemoforce
+                        edit EPSINISTEP_PREVIOUS  0
+                        edit FREQ 24
+                     if (LNEMOCOUP) then
+                       task nemomodel
+                          trigger   nemoini==complete and nemoforce==complete
+                          edit NPES 8
+                          edit MEM 1400
+                          edit CPUTIME 1000
+                          label step 0
+                       task savenemo
+                          trigger nemomodel==complete
+                     else
+                     task runnemo
+                        trigger   nemoini==complete and nemoforce==complete
+                        edit NPES 8
+                        edit MEM 1400
+                        edit CPUTIME 1000
+                     task savenemo
+                        trigger runnemo==complete
+                     endif
+                     task prepicenemo
+                        edit FCLENGTHTOT $EPSTOTALLENGTH
+                        trigger savenemo==complete
+                     task logfiles ; onlog
+                        trigger prepicenemo==complete
+              endfamily # end family ocean_only
+            endif
+            task getvarepsdata
+              edit PRIORITY $fetch_priority
+              edit EPSINISTEP $EPSINISTEP_C
+              edit EPSFCRES $EPSFCRES_B
+              edit EPSFCLEV $EPSFCLEV_B
+              edit EPSFCGTYPE $EPSFCGTYPE_B
+            task intHtoL ; trigger ./getvarepsdata==complete
+              int_htol
+              edit EPSINISTEP $EPSINISTEP_C
+              edit FCLENGTH $EPSFCLENGTH_B
+            task modeleps_nemo  
+              joblimfc_C
+              if( !EPSCOUPL_B && EPSCOUPL_C ) then
+                trigger ( intHtoL==complete and ocean_only==complete )
+              else
+                trigger ( intHtoL==complete )
+              endif
+              edit EPSNLEGS $EPSNLEGS
+              edit EPSINISTEP $EPSFCLENGTH_C
+              edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+              edit EPSFCLENGTH_B $EPSFCLENGTH_B
+              edit EPSINISTEP_B $EPSINISTEP_B
+              edit FCLENGTH $EPSFCLENGTH_C
+              edit TSTEP $EPSTSTEP_C
+              meter step $BRF $EPSFCLENGTH_C
+            task modeleps_tidy 
+              trigger modeleps_nemo==complete   
+              edit EPSINISTEP $EPSFCLENGTH_C
+              edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+              edit FCLENGTH $EPSFCLENGTH_C
+            if( EPSTOTALLENGTH >= 768 ) then
+              task extrafields ; MONTHLYOK $EPSNLEGS
+                edit EPSFCGTYPE l_2
+                edit FCLENGTH0 $FCLENGTH_B
+                edit FCLENGTH $FCLENGTH_C
+                trigger modeleps_nemo==complete and modeleps_tidy==complete
+              task wm_sfc ; MONTHLYOK 3
+                edit MEMBER 0
+                edit FCLENGTH $EPSTOTALLENGTH
+                trigger extrafields==complete
+              task wm_ua ; MONTHLYOK 3
+                edit MEMBER 0
+                edit FCLENGTH $EPSTOTALLENGTH
+                trigger wm_sfc==complete
+            endif
+          endfamily # legC
+
+        endfamily # control
+      endfamily cf
+
+      family pf ; EPSCFONLY
+        edit EPSTYPE pf
+        if ( EPSNENS > 0 ) then
+          for set 1 $EPSNENS ; do
+            set_tnumber
+            set tsk `printf %3.3i $set`
+            set prev_num 0
+            if( set > EPSCHUNKS )then
+              prev_num=(set - EPSCHUNKS)
+            endif
+            set previous `printf %3.3i $prev_num`
+
+            family $tsk
+              edit SUBFSFAMILY /$tsk
+              edit EPSMEMBER $set
+
+              set initrig " (( ../../inigroup:YMD gt ../../ensemble:YMD ) or \
+                   ( ../../inigroup/pert_ic/$tsk == complete    ) )" 
+              if( set > EPSCHUNKS ) then
+                trigger (./${previous}/legB/modeleps_nemo==complete) and $initrig
+              else
+                trigger $initrig
+              endif
+
+              family legA
+                edit EPSMEMBER $set
+                edit EPSFCRES $EPSFCRES_A
+                edit EPSFCLEV $EPSFCLEV_A
+                edit EPSFCGTYPE $EPSFCGTYPE_A
+                edit EPSWAMRESOL $EPSWAMRESOL_A
+                edit EPSWAMNFRE $EPSWAMNFRE_A
+                edit EPSWAMNANG $EPSWAMNANG_A
+                edit EPSWAMNSTPW $EPSWAMNSTPW_A
+                edit EPSCOUPLE $EPSCOUPL_A
+                edit EPSLEG 1
+                calc_ocgroup $tnumber ; # MOFC
+
+                task getiniLeg
+                  edit PRIORITY $fetch_priority
+                  edit EPSNLEGS $EPSNLEGS
+                  edit EPSCOUPLE_A $EPSCOUPL_A
+                  edit EPSCOUPLE_B $EPSCOUPL_B
+                  edit EPSCOUPLE_C $EPSCOUPL_C
+
+               if( EPSCOUPL_A ) then
+                family oceanini
+                  edit FCLENGTH $EPSFCLENGTH_A
+                  trigger getiniLeg==complete
+                  edit OCTOTAL $octotal
+                  edit FCTOTAL $EPSMEMBERS
+                  task nemoini
+                  task nemoatm
+                    trigger nemoini==complete
+                  if (LNEMOCOUP) then
+                    task nemoatmintsst
+                      trigger nemoatm==complete
+                    task prepicenemo
+                      edit FCLENGTHTOT $EPSTOTALLENGTH
+                      trigger nemoatmintsst==complete
+                  else
+                  task nemoatmint
+                    trigger nemoatm==complete
+                  task prepicenemo
+                    edit FCLENGTHTOT $EPSTOTALLENGTH
+                    trigger nemoatmint==complete
+                  endif
+                endfamily
+               endif
+
+
+                task modeleps_nemo
+                  if( EPSCOUPL_A ) then
+                      trigger ./oceanini==complete
+                  else
+                       trigger ./getiniLeg==complete
+                  endif
+                  joblimfc_A
+                  edit EPSNLEGS $EPSNLEGS
+                  edit EPSLEG 1
+                if( EPSNLEGS gt 1 ) then
+                  edit EPSINISTEP $EPSINISTEP_B
+                else
+                  edit EPSINISTEP $EPSFCLENGTH_A
+                endif
+                edit EPSINISTEP_PREVIOUS 0
+                edit FCLENGTH $EPSFCLENGTH_A
+                edit TSTEP $EPSTSTEP_A
+                meter step $BRF $EPSFCLENGTH_A
+                task modeleps_tidy 
+                  trigger modeleps_nemo==complete   
+                  edit EPSLEG 1
+                  if( EPSNLEGS gt 1 ) then
+                    edit EPSINISTEP $EPSINISTEP_B
+                  else
+                    edit EPSINISTEP $EPSFCLENGTH_A
+                  endif
+                  edit EPSINISTEP_PREVIOUS 0
+                  edit FCLENGTH $EPSFCLENGTH_A
+                if( EPSTOTALLENGTH >= 768 ) then
+                  task extrafields ; MONTHLYOK $EPSNLEGS
+                    trigger modeleps_nemo==complete and modeleps_tidy==complete
+                    edit EPSFCGTYPE l_2
+                    edit FCLENGTH0 0
+                    edit FCLENGTH $FCLENGTH_A
+                  task wm_sfc ; MONTHLYOK 1
+                    edit MEMBER $set
+                    edit FCLENGTH $FCLENGTH_A
+                    trigger extrafields==complete
+                  task wm_ua ; MONTHLYOK 1
+                    edit MEMBER $set
+                    trigger wm_sfc==complete
+                    edit FCLENGTH $FCLENGTH_A
+                endif
+                task sppt2fdb
+                  trigger ./modeleps_nemo==complete and ./modeleps_tidy==complete
+              endfamily # legA
+
+              family legB
+                edit EPSLEG 2
+                edit EPSMEMBER $set
+                edit EPSFCRES $EPSFCRES_B
+                edit EPSFCLEV $EPSFCLEV_B
+                edit EPSFCGTYPE $EPSFCGTYPE_B
+                edit EPSWAMRESOL $EPSWAMRESOL_B
+                edit EPSWAMNFRE $EPSWAMNFRE_B
+                edit EPSWAMNANG $EPSWAMNANG_B
+                edit EPSWAMNSTPW $EPSWAMNSTPW_B
+                edit EPSCOUPLE $EPSCOUPL_B
+                checkvareps 2; trigger legA==complete
+                calc_ocgroup $tnumber ; # MOFC
+                if( !EPSCOUPL_A && EPSCOUPL_B ) then
+                  family ocean_only
+                    edit RUNACAN 0
+                    edit RUNCOUPLE 0
+                    edit FCLENGTH $EPSINISTEP_B
+                    edit OCTOTAL $octotal
+                     task nemoini
+                     task nemoforce
+                        edit EPSINISTEP_PREVIOUS  0
+                        edit FREQ 24
+                     if (LNEMOCOUP) then
+                       task nemomodel
+                          trigger   nemoini==complete and nemoforce==complete
+                          edit NPES 8
+                          edit MEM 1400
+                          edit CPUTIME 1000
+                          label step 0
+                       task savenemo
+                          trigger nemomodel==complete
+                     else
+                     task runnemo
+                        trigger   nemoini==complete and nemoforce==complete
+                        edit NPES 8
+                        edit MEM 1400
+                        edit CPUTIME 1000
+                     task savenemo
+                        trigger runnemo==complete
+                     endif
+                     task prepicenemo
+                        edit FCLENGTHTOT $EPSTOTALLENGTH
+                        trigger savenemo==complete
+                     task logfiles ; onlog
+                        trigger prepicenemo==complete
+                  endfamily # ocean_only
+                endif
+                task getvarepsdata
+                  edit PRIORITY $fetch_priority
+                  edit EPSINISTEP $EPSINISTEP_B
+                  edit EPSFCRES $EPSFCRES_A
+                  edit EPSFCLEV $EPSFCLEV_A
+                  edit EPSFCGTYPE $EPSFCGTYPE_A
+                task intHtoL ; checkvareps 2 ; trigger ./getvarepsdata==complete
+                  int_htol
+                  edit EPSMEMBER $set
+                  edit EPSINISTEP $EPSINISTEP_B
+                  edit FCLENGTH $EPSFCLENGTH_B
+                task modeleps_nemo  ; checkvareps 2 
+                  joblimfc_B
+                if( !EPSCOUPL_A && EPSCOUPL_B ) then
+                  trigger ( intHtoL==complete and ocean_only==complete )
+                else
+                  trigger ( intHtoL==complete )
+                endif
+                edit EPSNLEGS $EPSNLEGS
+                if ( EPSNLEGS gt 2 ) then
+                  edit EPSINISTEP $EPSINISTEP_C
+                else
+                  edit EPSINISTEP $EPSFCLENGTH_B
+                endif
+                edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                edit FCLENGTH $EPSFCLENGTH_B
+                edit TSTEP $EPSTSTEP_B
+                edit EPSFCLENGTH_A $EPSFCLENGTH_A
+                meter step $BRF $EPSFCLENGTH_B
+                task modeleps_tidy 
+                  trigger modeleps_nemo==complete   
+                  if ( EPSNLEGS gt 2 ) then
+                    edit EPSINISTEP $EPSINISTEP_C
+                  else
+                    edit EPSINISTEP $EPSFCLENGTH_B
+                  endif
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                  edit FCLENGTH $EPSFCLENGTH_B
+                if( EPSTOTALLENGTH >= 768 ) then
+                  task extrafields ; MONTHLYOK $EPSNLEGS
+                    trigger modeleps_nemo==complete and modeleps_tidy==complete
+                    edit EPSFCGTYPE l_2
+                    edit FCLENGTH0 $FCLENGTH_A
+                    edit FCLENGTH $FCLENGTH_B
+                  task wm_sfc ; MONTHLYOK 2
+                    edit MEMBER $set
+                    edit FCLENGTH $EPSTOTALLENGTH
+                    trigger extrafields==complete
+                  task wm_ua ; MONTHLYOK 2
+                    edit MEMBER $set
+                    edit FCLENGTH $EPSTOTALLENGTH
+                    trigger wm_sfc==complete
+                endif
+                task sppt2fdb
+                  trigger ./modeleps_nemo==complete and ./modeleps_tidy==complete
+              endfamily # legB
+
+              family legC
+                edit EPSLEG 3
+                edit EPSMEMBER $set
+                edit EPSFCRES $EPSFCRES_C
+                edit EPSFCLEV $EPSFCLEV_C
+                edit EPSFCGTYPE $EPSFCGTYPE_C
+                edit EPSWAMRESOL $EPSWAMRESOL_C
+                edit EPSWAMNFRE $EPSWAMNFRE_C
+                edit EPSWAMNANG $EPSWAMNANG_C
+                edit EPSWAMNSTPW $EPSWAMNSTPW_C
+                edit EPSCOUPLE $EPSCOUPL_C
+                checkvareps 3; trigger legB==complete
+                calc_ocgroup $tnumber ; # MOFC
+                if( !EPSCOUPL_B && EPSCOUPL_C ) then
+                  family ocean_only
+                   edit RUNACAN 0
+                    edit RUNCOUPLE 0
+                    edit FCLENGTH $EPSINISTEP_B
+                    edit OCTOTAL $octotal
+                     task nemoini
+                     task nemoforce
+                        edit EPSINISTEP_PREVIOUS  0
+                        edit FREQ 24
+                     if (LNEMOCOUP) then
+                       task nemomodel
+                          trigger   nemoini==complete and nemoforce==complete
+                          edit NPES 8
+                          edit MEM 1400
+                          edit CPUTIME 1000
+                          label step 0
+                       task savenemo
+                          trigger nemomodel==complete
+                     else
+                     task runnemo
+                        trigger   nemoini==complete and nemoforce==complete
+                        edit NPES 8
+                        edit MEM 1400
+                        edit CPUTIME 1000
+                     task savenemo
+                        trigger runnemo==complete
+                     endif
+                     task prepicenemo
+                        edit FCLENGTHTOT $EPSTOTALLENGTH
+                        trigger savenemo==complete
+                     task logfiles ; onlog
+                        trigger prepicenemo==complete
+                  endfamily # end family ocean_only
+                endif
+                task getvarepsdata
+                  edit PRIORITY $fetch_priority
+                  edit EPSINISTEP $EPSINISTEP_C
+                  edit EPSFCRES $EPSFCRES_B
+                  edit EPSFCLEV $EPSFCLEV_B
+                  edit EPSFCGTYPE $EPSFCGTYPE_B
+                task intHtoL ; trigger ./getvarepsdata==complete
+                  int_htol
+                  edit EPSINISTEP $EPSINISTEP_C
+                  edit FCLENGTH $EPSFCLENGTH_C
+                task modeleps_nemo 
+                  joblimfc_C
+                  if( !EPSCOUPL_B && EPSCOUPL_C ) then
+                    trigger ( intHtoL==complete and ocean_only==complete )
+                  else
+                    trigger ( intHtoL==complete )
+                  endif
+                  edit EPSNLEGS $EPSNLEGS
+                  edit EPSINISTEP $EPSFCLENGTH_C
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                  edit FCLENGTH $EPSFCLENGTH_C
+                  edit TSTEP $EPSTSTEP_C
+                  meter step $BRF $EPSFCLENGTH_C
+                task modeleps_tidy 
+                  trigger modeleps_nemo==complete   
+                  edit EPSINISTEP $EPSFCLENGTH_C
+                  edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                  edit FCLENGTH $EPSFCLENGTH_C
+                if( EPSTOTALLENGTH >= 768 ) then
+                  task extrafields ; MONTHLYOK $EPSNLEGS
+                    trigger modeleps_nemo==complete
+                    edit EPSFCGTYPE l_2
+                    edit FCLENGTH0 $FCLENGTH_B
+                    edit FCLENGTH $FCLENGTH_C
+                  task wm_sfc ; MONTHLYOK 3
+                    edit MEMBER $set
+                    edit FCLENGTH $EPSTOTALLENGTH
+                    trigger extrafields==complete
+                  task wm_ua ; MONTHLYOK 3
+                    edit MEMBER $set
+                    edit FCLENGTH $EPSTOTALLENGTH
+                    trigger wm_sfc==complete
+                endif
+              endfamily # legC
+
+            endfamily # tsk
+          endfor
+        endif
+      endfamily # pf
+
+      task logfiles ; onlog
+        trigger cv == complete and cf == complete and pf == complete
+
+    endfamily # ensemble
+
+    family lag
+      define rcmd { repeat string YMD \$dates_fc }
+      rcmd
+      checkdates lag:YMD 
+
+      trigger ( ( ensemble:YMD ge lag:YMD ) or \
+                  ( ensemble == complete or ensemble == unknown ) ) and \
+                (  ( inigroup:YMD gt lag:YMD ) or \
+                   ( inigroup == complete or inigroup == unknown ) )
+
+      family postproc; EPSTUNINGC
+        family tctrack ; EPSTCTRACK2C
+          inlimit TCTRACK
+          edit FCLENGTH $EPSTOTALLENGTH
+          edit EPSFCGTYPE l_2
+          edit OCFCRESOL $OCFCRESOL
+          task prep_tcyc
+          family cf
+            edit ARCHTYPE cf
+            edit EPSCHUNKS $EPSCHUNKS
+            edit EPSARCHGRP 0
+            edit EPSMEMBER  0
+            trigger ( ( ../../../ensemble:YMD eq ../../../lag:YMD ) and \
+                    (../../../ensemble/cf == complete) ) or \
+                    ( ../../../ensemble:YMD gt ../../../lag:YMD )
+            task tcyc 
+                trigger ../prep_tcyc==complete
+          endfamily # cf
+          family pf ; EPSCFONLY
+            edit ARCHTYPE pf
+            edit EPSFCGTYPE $EPSFCGTYPE_A
+            edit FCCHUNK 1
+            for set 1 $EPSNENS ; do
+              set myfam `printf %3.3i $set`
+              family $myfam
+                edit EPSMEMBER $set
+                trigger ( ( ../../../../ensemble:YMD eq ../../../../lag:YMD ) and \
+                          (../../../../ensemble/pf/$myfam == complete) ) or \
+                          ( ../../../../ensemble:YMD gt ../../../../lag:YMD )
+                task tcyc 
+                   trigger ../../prep_tcyc==complete
+              endfamily # myfam
+            endfor 
+          endfamily # pf
+          task cleantc
+            trigger cf==complete and pf==complete
+        endfamily # tctrack
+        if (LPARPERT) then
+          family pertpar_cost
+            family cf
+              edit EPSTYPE cf
+              edit EPSMEMBER 0
+              trigger ( ( ../../../ensemble:YMD eq ../../../lag:YMD ) and \
+                        (../../../ensemble/cf == complete) ) or \
+                        ( ../../../ensemble:YMD gt ../../../lag:YMD )
+              task compute_pp_cost
+                 onws
+            endfamily # cf
+            family pf ; EPSCFONLY
+              edit EPSTYPE pf
+              for jmem 1 $EPSNENS ; do
+                set myfam `printf %3.3i $jmem`
+                family $myfam
+                  edit EPSMEMBER $jmem
+                  trigger ( ( ../../../../ensemble:YMD eq ../../../../lag:YMD ) and \
+                            (../../../../ensemble/pf/$myfam == complete) ) or \
+                            ( ../../../../ensemble:YMD gt ../../../../lag:YMD )
+                  task compute_pp_cost
+                    onws
+                endfamily # myfam
+              endfor 
+            endfamily # pf
+
+            task gen_pertpar
+              trigger pf == complete
+          endfamily # pertpar_cost
+        endif
+      endfamily # postproc
+
+      family archive; EPSTUNINGC
+        joblimarch
+        edit FCLENGTH $EPSTOTALLENGTH
+        edit PRIORITY $store_priority
+
+        family cv
+          trigger cf == complete
+          defstatus complete
+          edit ARCHTYPE cv
+          family arch000
+            edit EPSCHUNKS $EPSCHUNKS
+            edit EPSARCHGRP 0
+            trigger ( ( ../../../ensemble:YMD eq ../../../lag:YMD ) and \
+                      (../../../ensemble/cv == complete) ) or \
+                      ( ../../../ensemble:YMD gt ../../../lag:YMD )
+            family arch
+              task ml ; event fdb ; MLOK
+                edit MARS_DB mars_rd
+              task pl ; event fdb ; PLOK
+                trigger_loop ml
+              task sfc ; event fdb ; SFCOK
+                trigger_loop ml pl
+              task pt ; event fdb ; PTOK
+                trigger_loop ml pl sfc
+              task pv ; event fdb ; PVOK
+                trigger_loop ml pl sfc pt
+              task hl ; event fdb ; HLOK
+                trigger_loop ml pl sfc pt pv
+            endfamily #arch
+            task cleanmc
+              trigger arch==complete and ../../../postproc==complete
+          endfamily #arch000
+        endfamily # cv
+
+        family cf
+          edit ARCHTYPE cf
+          edit SUBFSFAMILY /cf000
+          family arch000
+            edit EPSCHUNKS $EPSCHUNKS
+            edit EPSARCHGRP 0
+            trigger ( ( ../../../ensemble:YMD eq ../../../lag:YMD ) and \
+                      (../../../ensemble/cf == complete) ) or \
+                      ( ../../../ensemble:YMD gt ../../../lag:YMD )
+            if ( EPSNLEGS gt 1 ) then
+              family overlap
+                edit EPSOVERLAP 1
+                edit EPSBRF_B $EPSINISTEP_B
+                edit EPSERF_B $EPSFCLENGTH_A
+                if ( EPSNLEGS eq 3 ) then
+                  edit EPSBRF_C $EPSINISTEP_C
+                  edit EPSERF_C $FCLENGTH_B
+                endif
+                task ml ; event fdb ; MLOK
+                  edit MARS_DB mars_rd
+                task pl ; event fdb ; PLOK
+                  trigger_loop ml
+                task sfc ; event fdb ; SFCOK
+                  trigger_loop ml pl
+                task pt ; event fdb ; PTOK
+                  trigger_loop ml pl sfc
+                task pv ; event fdb ; PVOK
+                  trigger_loop ml pl sfc pt
+                task oml ; event fdb ; OMLOK
+                  edit MEM $MEM_BIG_SERIAL
+                  trigger_loop ml pl sfc pt pv
+              endfamily #overlap
+            endif
+            family arch
+              if ( EPSNLEGS gt 1 ) then
+                trigger overlap==complete
+              endif
+              task ml ; event fdb ; MLOK
+                 edit MARS_DB mars_rd
+              task pl ; event fdb ; PLOK
+                trigger_loop ml
+              task sfc ; event fdb ; SFCOK
+                trigger_loop ml pl
+              task pt ; event fdb ; PTOK
+                trigger_loop ml pl sfc
+              task pv ; event fdb ; PVOK
+                trigger_loop ml pl sfc pt
+              task hl ; event fdb ; HLOK
+                trigger_loop ml pl sfc pt pv
+              task oml ; event fdb ; OMLOK
+                 edit MEM $MEM_BIG_SERIAL
+                 trigger_loop ml pl sfc pt pv hl
+              task wm_sfc_arc
+                edit RUNVARFC 1
+                trigger sfc==complete ; MONTHLYOK $EPSNLEGS
+                edit RUNVARFC 1
+              task wm_ua_arc
+                edit RUNVARFC 1
+                trigger wm_sfc_arc==complete ; MONTHLYOK $EPSNLEGS
+            endfamily #arch
+
+            if ( OCEANREQUIRED ) then
+              family ocean
+                edit RUNVARFC 1
+                trigger arch==complete
+                family legA
+                  inlimit NEMOARC
+                  edit OCLEG 1
+                  edit OCLEGTOT $EPSNLEGS
+                  edit MARS_DB marsrd
+                  task arcnemo
+                      edit CPUTIME_NEMOARCH 300
+                      edit MEM_NEMOARCH 800
+                      edit FCLENGTH $EPSFCLENGTH_A
+                      edit EPSINISTEP_PREVIOUS 0
+                endfamily
+                family legB
+                inlimit NEMOARC
+                  checkvareps 2; trigger legA==complete
+                  edit OCLEG 2
+                  edit OCLEGTOT $EPSNLEGS
+                  edit MARS_DB marsrd
+                  task arcnemo
+                      edit CPUTIME_NEMOARCH 300
+                      edit MEM_NEMOARCH 800
+                      edit FCLENGTH $EPSFCLENGTH_B
+                      edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                endfamily
+                family legC
+                inlimit NEMOARC
+                  checkvareps 3; trigger legB==complete
+                  edit OCLEG 3
+                  edit OCLEG 3
+                  edit OCLEGTOT $EPSNLEGS
+                  edit MARS_DB marsrd
+                  task arcnemo
+                      edit CPUTIME_NEMOARCH 300
+                      edit MEM_NEMOARCH 800
+                      edit FCLENGTH $EPSFCLENGTH_C
+                      edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                endfamily
+            endfamily # ocean
+            endif
+
+
+            task cleanmc
+              if ( EPSNLEGS gt 1 ) then
+                set trig_overlap "overlap"
+              else
+                set trig_overlap ""
+              endif
+              if ( OCEANREQUIRED ) then
+                set trig_ocean "ocean"
+              else
+                set trig_ocean ""
+              endif
+              if ( LPARPERT ) then
+                set trig_parpert "../../../postproc/pertpar_cost/cf"
+              else
+                set trig_parpert ""
+              endif
+              trigger_loop arch ../../../postproc/tctrack/cf $trig_ocean $trig_overlap $trig_parpert
+              if ( OCEANREQUIRED ) then
+                task cleanocean
+                  trigger_loop ocean cleanmc
+              endif
+          endfamily #arch000
+        endfamily # cf
+
+        family pf ; EPSCFONLY
+          trigger cf == complete and cv == complete
+          edit ARCHTYPE pf
+          if ( EPSNENS > 0 ) then
+            for set 1 ( (EPSNENS +EPSCHUNKS -1)/ EPSCHUNKS ) ; do
+            set tsk `printf %3.3i $set `
+
+            if( set > 1 )then
+              prev_num=( set - 1 )
+            else
+              set prev_num 0
+            endif
+            set previous `printf %3.3i $prev_num `
+
+            eps = set * EPSCHUNKS
+            if ( eps > EPSNENS ) then
+              set epsaux $EPSNENS
+            else 
+              set epsaux $eps
+            endif
+
+            #
+            # generate pf trigger for this archiving group
+            #
+            set andstr ""
+            set pftrig ""
+
+            for jpf ( eps - EPSCHUNKS + 1 ) $epsaux ; do
+              set taskname_jpf `printf %3.3i $jpf`
+              set pftrig "$pftrig $andstr ../../../ensemble/pf/$taskname_jpf == complete"
+              set andstr "and"
+            endfor  
+            #
+            # generate tctrack/pf trigger for this archiving group
+            #
+            set pftctrig ""
+
+            for jpf ( eps - EPSCHUNKS + 1 ) $epsaux ; do
+              set taskname_jpf `printf %3.3i $jpf`
+              set pftctrig "$pftctrig ../../../postproc/tctrack/pf/$taskname_jpf"
+            endfor  
+
+            set pfpptrig ""
+            if (LPARPERT) then
+              for jpf ( eps - EPSCHUNKS + 1 ) $epsaux ; do
+                set taskname_jpf `printf %3.3i $jpf`
+                set pfpptrig "$pfpptrig ../../../postproc/pertpar_cost/pf/$taskname_jpf"
+              endfor  
+            endif
+
+            family arch$tsk
+              if (set > 1) then
+                trigger  arch${previous} == complete and \
+                   ( ../../../ensemble:YMD gt ../../../lag:YMD or ( $pftrig ) )
+              else
+                trigger ( ../../../ensemble:YMD gt ../../../lag:YMD or ( $pftrig ) )
+              endif
+
+              edit EPSCHUNKS $EPSCHUNKS
+              edit EPSARCHGRP $set
+              if ( EPSNLEGS gt 1 ) then
+                family overlap
+                  edit EPSOVERLAP 1
+                  edit EPSBRF_B $EPSINISTEP_B
+                  edit EPSERF_B $EPSFCLENGTH_A
+                  if ( EPSNLEGS eq 3 ) then
+                    edit EPSBRF_C $EPSINISTEP_C
+                    edit EPSERF_C $FCLENGTH_B
+                  endif
+                  task ml ; event fdb ; MLOK
+                    edit MARS_DB mars_rd
+                  task pl ; event fdb ; PLOK
+                    trigger_loop ml
+                  task sfc ; event fdb ; SFCOK
+                    trigger_loop ml pl
+                  task pt ; event fdb ; PTOK
+                    trigger_loop ml pl sfc
+                  task pv ; event fdb ; PVOK
+                    trigger_loop ml pl sfc pt
+                  task oml ; event fdb ; OMLOK
+                     edit MEM $MEM_BIG_SERIAL
+                     trigger_loop ml pl sfc pt pv
+                endfamily #overlap
+              endif
+              family arch
+                if ( EPSNLEGS gt 1 ) then
+                  trigger overlap==complete
+                endif
+                task ml ; event fdb ; MLOK
+                  edit MARS_DB mars_rd
+                task pl ; event fdb ; PLOK
+                  trigger_loop ml
+                task sfc ; event fdb ; SFCOK
+                  trigger_loop ml pl
+                task pt ; event fdb ; PTOK
+                  trigger_loop ml pl sfc
+                task pv ; event fdb ; PVOK
+                  trigger_loop ml pl sfc pt
+                task hl ; event fdb ; HLOK
+                  trigger_loop ml pl sfc pt pv
+                task oml ; event fdb ; OMLOK
+                     edit MEM $MEM_BIG_SERIAL
+                     trigger_loop ml pl sfc pt pv hl
+                task wm_sfc_arc ; MONTHLYOK $EPSNLEGS
+                  edit RUNVARFC 1
+                  trigger sfc==complete
+                task wm_ua_arc ; MONTHLYOK $EPSNLEGS
+                  edit RUNVARFC 1
+                  trigger wm_sfc_arc==complete
+              endfamily #arch
+
+
+              if ( OCEANREQUIRED ) then
+                family ocean
+                  trigger arch==complete
+                  edit RUNVARFC 1
+                    begin=set*EPSCHUNKS-EPSCHUNKS+1
+                    end=set*EPSCHUNKS
+
+                    if( end > EPSNENS )then
+                      end=EPSNENS
+                    endif
+
+                    for set1 $begin $end ; do
+                      setm1=set1-1
+                      set fam   `printf p%3.3i $set1  `
+                      set famm1 `printf p%3.3i $setm1 `
+                      set nnn   `printf  %3.3i $set1`
+                      edit SUBFSFAMILY /$fam
+
+                      family $fam
+                        edit EPSMEMBER $set1
+                        edit SUBFSFAMILY /$nnn
+                        if ( set1 != $begin ) then
+                          trigger $famm1==complete
+                        endif
+                        family legA
+                          inlimit NEMOARC
+                          edit OCLEG 1
+                          edit OCLEGTOT $EPSNLEGS
+                          edit MARS_DB marsrd
+                          task arcnemo
+                            edit CPUTIME_NEMOARCH 300
+                            edit MEM_NEMOARCH 800
+                            edit FCLENGTH $EPSFCLENGTH_A
+                            edit EPSINISTEP_PREVIOUS 0
+                        endfamily
+                        family legB
+                          checkvareps 2; trigger legA==complete
+                          edit OCLEG 2
+                          edit OCLEGTOT $EPSNLEGS
+                          edit MARS_DB marsrd
+                          task arcnemo
+                               edit CPUTIME_NEMOARCH 300
+                               edit MEM_NEMOARCH 800
+                               edit FCLENGTH $EPSFCLENGTH_B
+                               edit EPSINISTEP_PREVIOUS $EPSINISTEP_B
+                        endfamily
+                        family legC
+                           checkvareps 3; trigger legB==complete
+                           edit OCLEG 3
+                           edit OCLEGTOT $EPSNLEGS
+                           edit MARS_DB marsrd
+                           task arcnemo
+                             edit CPUTIME_NEMOARCH 300
+                             edit MEM_NEMOARCH 800
+                             edit FCLENGTH $EPSFCLENGTH_C
+                             edit EPSINISTEP_PREVIOUS $EPSINISTEP_C
+                        endfamily
+                      endfamily
+                    endfor
+                endfamily # ocean
+              endif
+
+              task cleanmc
+                alias COMPLETE_10 echo \> /dev/null
+                if ( EPSNLEGS gt 1 ) then
+                  set trig_overlap "overlap"
+                else
+                  set trig_overlap ""
+                endif
+                if (OCEANREQUIRED) then
+                  set trig_ocean "ocean"
+                else
+                  set trig_ocean ""
+                endif
+                trigger_loop arch $trig_overlap $trig_ocean $pftctrig $pfpptrig
+                if ( OCEANREQUIRED ) then
+                  task cleanocean
+                    trigger_loop ocean cleanmc
+                endif
+
+              endfamily
+            endfor
+          endif
+        endfamily #pf
+
+        family icp  ; USEICP 
+          trigger ./pf == complete
+          edit ARCHTYPE icp
+          task ml ; event fdb
+             edit MARS_DB mars_rd
+          task cleanmc
+            trigger ml==complete
+        endfamily
+
+      endfamily # archive
+
+      task flush ; ARCHOK; EPSTUNINGC
+        onws
+        trigger archive/pf == complete and archive/cf == complete \
+          and archive/cv == complete and archive/icp == complete
+
+      family ecfs
+        # task svsave # ML: for eps_varfc and OD
+        task save ; USEICP
+        
+        if (LPARPERT) then
+          task eppes_logs
+            trigger ../postproc/pertpar_cost/gen_pertpar == complete
+        endif
+      endfamily #ecfs
+
+      if ( EPSTCTRACK ) then
+        family tc ; EPSCFONLY; EPSTUNINGC
+          defstatus complete
+          trigger ( inigroup:YMD gt lag:YMD )
+          family obsdata
+            task retrieve
+            task obs
+              trigger retrieve eq complete
+          endfamily # obsdata
+          family tracking          
+            trigger obsdata/obs eq complete
+            if ( EPSNENS > 0 ) then
+              for member 1 $EPSNENS do
+                set tsk `printf %3.3i $member`
+                family member$tsk
+                  edit MEMBER $member
+                  trigger ../../ensemble/pf/$tsk == complete
+                  set sleep 1
+                  edit SLEEP $sleep
+                  task get_data
+                  task hilo
+                    trigger get_data eq complete
+                  task tracking
+                    trigger hilo eq complete
+                endfamily
+              endfor
+            endif
+          endfamily #tracking
+        endfamily #tc
+      endif
+
+      family plot ; EPSCFONLY
+        family prob; EPSTUNINGC
+          onws
+          task plumea ; EPSPLOK
+          task pb ; EPSPBOK
+            trigger ../../prob == complete
+        endfamily #prob
+      endfamily #plot
+      family prob ; EPSPBOK ; EPSCFONLY; EPSTUNINGC
+        task rain
+        task temp
+        task wind
+      endfamily
+      task cleanvarfc        
+        if (EPSTCTRACK) then
+          set trig_track "tc"
+        else
+          set trig_track ""
+        endif
+        trigger_loop archive flush ecfs plot prob $trig_track
+      task logfiles ; onlog
+        trigger cleanvarfc==complete
+
+    endfamily # lag
+  endfamily # fc
+endfamily   # main

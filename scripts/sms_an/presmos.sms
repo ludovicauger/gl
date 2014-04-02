@@ -25,7 +25,7 @@ METAPS
 
 %end
 %include <qsub.h>
-%include <qsub_parserial.h>
+%include <qsub_job.h>
 # QSUB -lT 4000
 # QSUB -lt 3990
 
@@ -42,6 +42,10 @@ cd $TMPDIR
 #========================================================================
 #  Define scripts
 #========================================================================
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
 
 cat  >$TMPDIR/presmos  <<\_eof_presmos
 %include <presmos>

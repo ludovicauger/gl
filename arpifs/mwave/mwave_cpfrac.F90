@@ -25,6 +25,7 @@ use yomhook , only: lhook, dr_hook
 !* IFS
 use yommwave, only: mwave_phys_type
 use yomcst  , only: rg, rd
+use parmwave, only: rmostly_land
 
 implicit none
           
@@ -64,6 +65,21 @@ if (lhook) call dr_hook ('MWAVE_CPFRAC',0,zhook_handle)
 ! Decide if TL or AD behaviour
 lltl = present(yd_mwave_phys_tl) .and. present(pcfrac_tl)
 llad = present(yd_mwave_phys_ad) .and. present(pcfrac_ad)
+
+! LAND CASE TEST: CONSIDERING CMAX 
+if (yd_mwave_phys_fw % lsm > rmostly_land) then
+
+  pcfrac_fw = maxval(yd_mwave_phys_fw % cc)
+
+  if ( (pcfrac_fw < 0.0_JPRB) .or. (pcfrac_fw > 1.0_JPRB) ) then
+   pcfrac_fw = 0.0_JPRB
+  endif 
+
+  if (lltl) pcfrac_tl = 0.0_JPRB
+
+  if (llad) pcfrac_ad = 0.0_JPRB
+
+else
 
 zdlnp_fw (1) = 0.0_JPRB
 zdlnp_tl (1) = 0.0_JPRB
@@ -251,6 +267,8 @@ if (llad) then
   enddo 
 
 endif
+
+endif !LAND/OCEAN CASE
 
 if (lhook) call dr_hook ('MWAVE_CPFRAC',1,zhook_handle) 
 

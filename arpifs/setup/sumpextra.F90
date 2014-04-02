@@ -1,16 +1,21 @@
 SUBROUTINE SUMPEXTRA
 
+!     Author.
+!     -------
+!       P. Marguinaud : 01-Jan-2011 : Setup parameters of YOMMPEXTRA (required for the IO server)
+
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------------
+
 USE YOMMPEXTRA, ONLY : NPRCIDS2NPROC, NGPTOTBYPROC, NGPTOTSUMBYPROC
-USE YOMMP0,     ONLY : NPRCIDS
-USE YOMMP,      ONLY : NGPSET2PE, N_REGIONS_NS, N_REGIONS
-USE YOMCT0,     ONLY : NPROC
-USE YOMGEM,     ONLY : NGPTOTL
+USE YOMMP0,     ONLY : NPROC, NPRCIDS, NGPSET2PE, N_REGIONS_NS, N_REGIONS
+USE YOMGEM,     ONLY : YRGEM
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
-
-! P. Marguinaud : 01-Jan-2011 : Setup parameters of YOMMPEXTRA (required for the IO server)
 
 #include "abor1.intfb.h"
 
@@ -21,6 +26,7 @@ INTEGER (KIND=JPIM) :: IRECV
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+ASSOCIATE(NGPTOTL=>YRGEM%NGPTOTL)
 IF (LHOOK) CALL DR_HOOK ('SUMPEXTRA',0,ZHOOK_HANDLE)
 
 ALLOCATE (NGPTOTBYPROC (NPROC))
@@ -57,4 +63,5 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK ('SUMPEXTRA',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE SUMPEXTRA

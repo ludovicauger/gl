@@ -8,14 +8,17 @@ SUBROUTINE INIFAOUTINFO (CDCONF, CDINC4, CDFIC, KDATEF, KNBARI, KNBARP, KNIMES)
 !      Original : 11-09-2012
 
 !     Modifications :
+!     ---------------
 !     P. Marguinaud : 10-10-2013 : Simplify.
-
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT 
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT  ,NDISTIO  ,MYSETW   ,NPROC ,NPRTRW
 USE YOMOPH   , ONLY : CFNRF    ,CFNAN    ,CFNGR    ,CFANS    ,LINC
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D     ,NS2D    
 USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LTWANA   ,LTWGRA   ,LTWLCZ
 USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LFBDAP   ,LINFLAT
@@ -50,6 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suppdate.intfb.h"
 #include "suofname.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('INIFAOUTINFO',0,ZHOOK_HANDLE)
 
 CLINC4 = ''
@@ -191,5 +195,6 @@ IF (PRESENT (KNIMES))     KNIMES     = INIMES
 
 IF (LHOOK) CALL DR_HOOK('INIFAOUTINFO',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE INIFAOUTINFO
 

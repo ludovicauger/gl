@@ -1,5 +1,5 @@
 :
-#wave_getobs      version:  20081024
+#wave_getobs      version:  20110506
 set -euxv
 #======================================================================
 #                                                                   
@@ -226,6 +226,33 @@ if [[ "$WAMALT" = "yes" ]] ; then
       fi
       touch $WDIR/JA2
 
+
+      rm -f $WDIR/CSB $WDIR/CST
+      # use CryoSat-2 mars data of type=observation (if available)
+      if [[ $current_date -lt $date_cry2_ralt ]] ; then
+        if [[ $current_date -ge $date_cry2_emos ]] ; then
+          ecp -o ec:/emos/CRY2/DCDA/${yyyymm}/${ddhh}/CRY20001${yyyymm}${ddhh}.DAT $WDIR/CSB  # CryoSat-2 not yet received
+        elif [[ $current_date -ge $date_cry2__waa ]] ; then
+          # CryoSat-2 data available at "waa" directory of ecfs
+          ecp -o ec:/waa/cryosat2/products/${yyyymm}/${ddhh}/CSB $WDIR/CSB
+        elif [[ $current_date -ge $date_cry2_asci ]] ; then
+          # CryoSat-2 data available at "waa" directory of ecfs in ASCII format (28 Oct 2010 - 10 Jan 2011)
+          rm  -f $WDIR/CS[BT]
+          ecp -o ec:/waa/cryosat2/products/${yyyymm}/${ddhh}/CST $WDIR/CST
+        fi 
+      else
+        yyyymmddhh_4=$(newdate $current_date -4)
+        yyyymmdd_4=$( substring  $yyyymmddhh_4  1  8 )
+        hh_4=$( substring  $yyyymmddhh_4  9  10 )
+        mars  <<-EOF
+		  retrieve,
+		    type=ob,date=$yyyymmdd_4,time=${hh_4}55,range=370,expect=any,
+		    obstype=217,expver=0001,target="$WDIR/CSB"
+		EOF
+      fi
+      #touch $WDIR/CSB
+
+
     else
     # as is done in operations
     ##########################
@@ -270,7 +297,16 @@ if [[ "$WAMALT" = "yes" ]] ; then
             cat > request <<-EOF
 		STYP    1            216
 		EOF
-            bufr_filter -r request -i $WDIR/raltm -o $WDIR/JA2 -t $WDIR/raltd
+            bufr_filter -r request -i $WDIR/raltm -o $WDIR/JA2 -t $WDIR/raltc
+
+            if [[ $current_date -ge $date_cry2_ralt ]] ; then
+              cat > request <<-EOF
+		STYP    1            217
+		EOF
+              bufr_filter -r request -i $WDIR/raltc -o $WDIR/CSB -t $WDIR/raltd
+            else
+              mv $WDIR/raltc $WDIR/raltd
+            fi
           else
             mv $WDIR/raltm $WDIR/raltd
           fi
@@ -302,9 +338,9 @@ if [[ "$WAMALT" = "yes" ]] ; then
       fi
 
       if [[ $current_date -lt $date_jas2_ralt ]] ; then
+        rm  -f $WDIR/JA2
         if [[ $current_date -ge $date_jas2_emos ]] ; then
           # Fetch wave Jason-2 radar altimeter data (if they are not in ralt)
-          rm  -f $WDIR/JA2
           ecp -o ec:/emos/J2NB/DCDA/${yyyymm}/${ddhh}/J2NB0001${yyyymm}${ddhh}.DAT J2N${yyyymm}${ddhh}00  # From NOAA
           ecp -o ec:/emos/J2EO/DCDA/${yyyymm}/${ddhh}/J2EO0001${yyyymm}${ddhh}.DAT J2E${yyyymm}${ddhh}00  # From EUMETSAT
           cat J2N${yyyymm}${ddhh}00 J2E${yyyymm}${ddhh}00 > $WDIR/JA2
@@ -314,16 +350,31 @@ if [[ "$WAMALT" = "yes" ]] ; then
         fi
       fi
 
+      if [[ $current_date -lt $date_cry2_ralt ]] ; then
+        rm  -f $WDIR/CSB $WDIR/CST
+        if [[ $current_date -ge $date_cry2_emos ]] ; then
+          # Fetch wave CryoSat-2 radar altimeter data (if they are not in ralt)
+          ecp -o ec:/emos/CRY2/DCDA/${yyyymm}/${ddhh}/CRY20001${yyyymm}${ddhh}.DAT CSB${yyyymm}${ddhh}00 || true # CryoSat-2 not yet received
+        elif [[ $current_date -ge $date_cry2__waa ]] ; then
+          # CryoSat-2 data available at "waa" directory of ecfs
+          ecp -o ec:/waa/cryosat2/products/${yyyymm}/${ddhh}/CSB $WDIR/CSB || true
+        elif [[ $current_date -ge $date_cry2_asci ]] ; then
+          # CryoSat-2 data available at "waa" directory of ecfs in ASCII format (28 Oct 2010 - 10 Jan 2011)
+          ecp -o ec:/waa/cryosat2/products/${yyyymm}/${ddhh}/CST $WDIR/CST || true
+        fi
+      fi
+
       touch $WDIR/WWV
       touch $WDIR/JAS
       touch $WDIR/JA2
+      [[ -f $WDIR/CST ]] || touch $WDIR/CSB
     fi
 
 
 #   preprocess altimeter (all of them) data
     wave_getalt -t $current_date -w
 
-    rm -f $WDIR/ralt1 $WDIR/ralt2 $WDIR/ralt $WDIR/WWV $WDIR/JAS $WDIR/JA2 $WDIR/raltd
+    rm -f $WDIR/ralt1 $WDIR/ralt2 $WDIR/ralt $WDIR/WWV $WDIR/JAS $WDIR/JA2 $WDIR/CSB $WDIR/CST $WDIR/raltd
     current_date=$(newdate $current_date $alt_period )
   done
 fi

@@ -42,15 +42,14 @@ SUBROUTINE SU_N2OCLIM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !     G.Mozdzynski March 2011 read constants from files
-
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCLIM   , ONLY : RGHG3
 USE YOMLUN    , ONLY : RESERVE_LUN, FREE_LUN
-USE YOMCT0    , ONLY : NPROC
-USE YOMMP0    , ONLY : MYPROC
+USE YOMMP0    , ONLY : NPROC, MYPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE YOMTAG    , ONLY : MTAGRAD
 

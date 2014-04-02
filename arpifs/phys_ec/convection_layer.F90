@@ -1,6 +1,6 @@
 SUBROUTINE CONVECTION_LAYER( &
  ! Input quantities
- &  KDIM, LDSLPHY, state, tendency, PAUX, &
+ &  KDIM, LDSLPHY, state, tendency_cml, tendency_tmp, PAUX, &
  ! Input/Output quantities
  &  LLKEYS, PDIAG, AUXL, PERTL, FLUX, PSURF, GEMSL, & 
  ! Output tendencies
@@ -20,7 +20,8 @@ SUBROUTINE CONVECTION_LAYER( &
 ! KDIM     : Derived variable for dimensions
 ! LDSLPHY  : Key for SL phys
 ! state    : Derived variable for model state
-! tendency : D. V. for model tendencies (entering convection) from processes before 
+! tendency_cml : D. V. for stored model tendencies from processes before 
+! tendency_tmp : D. V. for model tendencies (entering convection) from processes before 
 ! PAUX     : Derived variables for general auxiliary quantities
 
 !     ==== Input/output ====
@@ -74,7 +75,8 @@ IMPLICIT NONE
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 LOGICAL                        , INTENT (IN)   :: LDSLPHY
 TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_tmp
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
@@ -109,8 +111,8 @@ CALL CUCALLN &
   & PAUX%PVERVEL, FLUX%PDIFTQ, FLUX%PDIFTS,  PAUX%PAPRS,&
   & PAUX%PRSF1  , PAUX%PRS1  , PAUX%PGEOM1, PAUX%PGEOMH,&
   & PERTL%ZCUCONVCA,&
-  & tendency_loc%T, tendency%T, tendency_loc%q, tendency%q,  &
-  & tendency_loc%u, tendency%u, tendency_loc%v, tendency%u, PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
+  & tendency_cml, tendency_tmp, tendency_loc, & 
+  & PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
   & AUXL%ITOPC  , AUXL%IBASC , AUXL%ITYPE, &
   & AUXL%ICBOT  , AUXL%ICTOP , AUXL%IBOTSC, LLKEYS%LLCUM , LLKEYS%LLSC,&
   & LLKEYS%LLSHCV,&

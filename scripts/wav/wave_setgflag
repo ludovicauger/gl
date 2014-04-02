@@ -1,6 +1,6 @@
 wave_setgflag ()
 {
-  #wave_setgflag version:  20100114
+  #wave_setgflag version:  20120305
 %include <set_traps.h>
   set -eu
   set +x
@@ -20,7 +20,7 @@ wave_setgflag ()
   param=$1
 
   #maximum length of gflag
-  nbgflagmax=43
+  nbgflagmax=65
 
   typeset -i iflg 
   iflg=0
@@ -105,7 +105,57 @@ wave_setgflag ()
       gflag[42]=T
     elif [[ $par -eq 132 ]] ; then
       gflag[43]=T
+    elif [[ $par -eq 212 ]] ; then
+      gflag[44]=T
+    elif [[ $par -eq 211 ]] ; then
+      gflag[45]=T
+    elif [[ $par -eq 214 ]] ; then
+      gflag[46]=T
+    elif [[ $par -eq 121 ]] ; then
+      gflag[47]=T
+    elif [[ $par -eq 122 ]] ; then
+      gflag[48]=T
+    elif [[ $par -eq 123 ]] ; then
+      gflag[49]=T
+    elif [[ $par -eq 124 ]] ; then
+      gflag[50]=T
+    elif [[ $par -eq 125 ]] ; then
+      gflag[51]=T
+    elif [[ $par -eq 126 ]] ; then
+      gflag[52]=T
+    elif [[ $par -eq 127 ]] ; then
+      gflag[53]=T
+    elif [[ $par -eq 128 ]] ; then
+      gflag[54]=T
+    elif [[ $par -eq 129 ]] ; then
+      gflag[55]=T
+    elif [[ $par -eq 210 ]] ; then
+      gflag[56]=T
+    elif [[ $par -eq 209 ]] ; then
+      gflag[57]=T
+    elif [[ $par -eq 208 ]] ; then
+      gflag[58]=T
+    elif [[ $par -eq 31 ]] ; then
+      gflag[59]=T
+    elif [[ $par -eq 92 ]] ; then
+      gflag[60]=T
 
+#   extra fields
+    elif [[ $par -eq 080 ]] ; then
+      ((iflg=nbgflagmax-4))
+      gflag[iflg]=T
+    elif [[ $par -eq 081 ]] ; then
+      ((iflg=nbgflagmax-3))
+      gflag[iflg]=T
+    elif [[ $par -eq 082 ]] ; then
+      ((iflg=nbgflagmax-2))
+      gflag[iflg]=T
+    elif [[ $par -eq 083 ]] ; then
+      ((iflg=nbgflagmax-1))
+      gflag[iflg]=T
+    elif [[ $par -eq 084 ]] ; then
+      ((iflg=nbgflagmax))
+      gflag[iflg]=T
   # !! if more gflag also increase nbgflagmax accordingly (see above)
     elif [[ $par -ne 000 ]] ; then
       set -x
@@ -115,7 +165,7 @@ wave_setgflag ()
   done
 
   iflg=0
-  until [[ iflg -gt nbgflagmax ]]
+  until [[ iflg -ge nbgflagmax ]]
   do
     ((iflg=iflg+1))
     echo ${gflag[iflg]}

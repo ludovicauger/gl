@@ -58,7 +58,9 @@ SUBROUTINE AER_LIDSIM &
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 20090702 
+!        ORIGINAL : 20090702
+!        JJMorcrette 20130705 bug-fix molecular backscatter within layer
+!                    following correction from A.Benedetti in analysis part (op_obs/hop.F90)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -119,6 +121,7 @@ REAL(KIND=JPRB) :: ZPATHS(KLON,NWLID,0:KLEV)
 
 REAL(KIND=JPRB) :: ZAERMSS(KLON,KLEV,NACTAERO), ZALF(NACTAERO), ZOMG(NACTAERO), ZLIR(NACTAERO)
 REAL(KIND=JPRB) :: ZAEROD(KLON,NWLID,KLEV)    , ZBSC(KLON,NWLID,KLEV)         , ZEXT(KLON,NWLID,KLEV)
+REAL(KIND=JPRB) :: ZBSCMOL(KLON,NWLID,KLEV)
 
 REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDP, ZDPG, ZEPSAER, ZFACT, ZLIDRAT, &
   & ZMD, ZNO2MOL, ZNO2TAU, ZNO2V, ZO3MOL, ZO3TAU, ZO3V, ZREF, ZSIGMA, &
@@ -126,7 +129,7 @@ REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDP, ZDPG, ZEPSAER, ZFACT
   & ZTRSOT, ZTRTOT, ZUSOT, ZUTOT, ZWLUM, ZWLCM, ZWL2CM, ZWL4CM, ZWN, ZWN2
 
 REAL(KIND=JPRB) :: ZGCO2, ZMCO2, ZPHIC, ZPSIC, ZUCO2, ZUPCO2, ZVCO2
-REAL(KIND=JPRB) :: ZO2 , ZGO2 , ZMO2 , ZPHIO, ZPSIO, ZUO2 , ZUPO2
+REAL(KIND=JPRB) :: ZO2 , ZGO2 , ZMO2 , ZPHIO, ZPSIO, ZUO2 , ZUPO2, ZBOLTZ
 
 REAL(KIND=JPRB) :: ZCAER(KLON), ZCRAY(KLON), ZCOZO(KLON), ZCOXY(KLON), ZCCO2(KLON), ZCNO2(KLON)
 
@@ -190,6 +193,7 @@ ENDDO
 ZAEROD(KIDIA:KFDIA,1:NWLID,1:KLEV)=0._JPRB
 ZBSC  (KIDIA:KFDIA,1:NWLID,1:KLEV)=0._JPRB
 ZEXT  (KIDIA:KFDIA,1:NWLID,1:KLEV)=0._JPRB
+ZBSCMOL(KIDIA:KFDIA,1:NWLID,1:KLEV)=0._JPRB
 
 !-- optical thickness Rayleigh, NO2, O3, O2, CO2 -------
 ZOTRAY(KIDIA:KFDIA,1:NWLID,1:KLEV)=0._JPRB
@@ -361,13 +365,13 @@ DO JWL=1,NWLID
           ZALF(JAER)= ALF_BC(IWAVL)
           ZOMG(JAER)= OMG_BC(IWAVL)
           ZLIR(JAER)=RALI_BC(IWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN
 !          ZALF(JAER)=ALF_SU(IIRH,IWAVL)/RMSO4
           ZALF(JAER)= ALF_SU(IIRH,IWAVL)
           ZOMG(JAER)= OMG_SU(IIRH,IWAVL)
           ZLIR(JAER)=RALI_SU(IIRH,IWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
-          IF (ITYP == 5 .AND. IBIN == 2) THEN
+          IF (IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZLIR(JAER)=0._JPRB
@@ -387,6 +391,10 @@ DO JWL=1,NWLID
             ZOMG(JAER)= OMG_DD(3,IWAVL)
             ZLIR(JAER)=RALI_DD(3,IWAVL)
           ENDIF
+        ELSEIF (ITYP == 8) THEN
+          ZALF(JAER)=0._JPRB
+          ZOMG(JAER)=0._JPRB
+          ZLIR(JAER)=0._JPRB
         ENDIF
 
 !        IF (NAERLISI == 1 .AND. ZLIR(JAER) /= 0._JPRB) THEN
@@ -411,6 +419,17 @@ DO JWL=1,NWLID
       ENDDO
     ENDDO
   ENDDO
+
+  ZBOLTZ = 1.38E-23_JPRB  !  (J K-1, Boltzmann constant)
+!* calculation of molecular backscatter
+  ZWLUM=RWLID(JWL)*1.E+6_JPRB      !   wavelength in um
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+! Molecular backscatter from Collis and Russel (1976)
+      ZBSCMOL(JL,JWL,JK)=5.45E-32_JPRB * PAP(JL,JK) / (ZBOLTZ * PT(JL,JK)) * (ZWLUM/0.55_JPRB)**(-4.09_JPRB)
+    ENDDO
+  ENDDO
+    
 !ENDDO
 
 !*    --------------------------------------------------------------------------
@@ -453,7 +472,7 @@ DO JWL=1,NWLID
       ZTRTOT=EXP(-ZUTOT)
 
 !-- lidar signal seen from TOA
-      PLISIT(JL,JWL,JK)=RLICLS*ZBSC(JL,JWL,JK)*ZTRTOT/PDZ(JL,JK)
+      PLISIT(JL,JWL,JK)=RLICLS*( ZBSC(JL,JWL,JK)/PDZ(JL,JK)+ZBSCMOL(JL,JWL,JK) )*ZTRTOT
 
       IF (JL == KIDIA) THEN
         IF(LLPRINT) WRITE(NULOUT,9043) JWL,JK,PDZ(JL,JK),PLISIT(JL,JWL,JK),ZPATHT(JL,JWL,JK), &
@@ -474,10 +493,10 @@ DO JWL=1,NWLID
       ZTRSOT=EXP(-ZUSOT)
 
 !-- lidar signal seen from the surface   (there is a bug somewhere preventing this to work!)
-!      PLISIS(JL,JWL,IK)=RLICLS*ZBSC(JL,JWL,IK+1)*ZTRSOT/PDZ(JL,IK)
+!      PLISIS(JL,JWL,IK)=RLICLS*( ZBSC(JL,JWL,IK+1)/PDZ(JL,IK+1)+ZBSCMOL(JL,JWL,IK+1) )*ZTRSOT
 
 !      IF (JL == KIDIA) THEN
-!        IF(LLPRINT) WRITE(NULOUT,9044) JWL,JK,PDZ(JL,JK),PLISIS(JL,JWL,IK),ZPATHS(JL,JWL,IK), &
+!        IF(LLPRINT) WRITE(NULOUT,9044) JWL,JK,PDZ(JL,IK+1),PLISIS(JL,JWL,IK),ZPATHS(JL,JWL,IK), &
 !           & ZPATHS(JL,JWL,IK+1),ZTRSOT,ZCAER(JL),ZCRAY(JL),ZCOZO(JL),ZCNO2(JL),ZCOXY(JL),ZCCO2(JL)
 9044    FORMAT(1X,'LiSiS ',2I3,4E10.3,F12.8,6E12.5)
 !      ENDIF

@@ -158,7 +158,7 @@ llairs=(IGsensor==11)
 lliasi=(IGsensor==16)
 llcris=(IGsensor==27)
 
-missingValue=-1*grib_missing
+missingValue=9999
 
 ! define GRIB2 parameter category and number based on the data type
   mode=trim(sta(idx)%varnam(1))

@@ -1,5 +1,5 @@
 :
-#getgrbme              version:  20090403
+#getgrbme              version:  20120305
 set -euxv
 
 #=======================================================================
@@ -12,6 +12,7 @@ set -euxv
 #
 #=======================================================================
 
+%include <cycle_times>
 %include <var_include>
 
 if [[ $NTYPE_MODERR -ne 2 ]] ; then
@@ -19,29 +20,22 @@ if [[ $NTYPE_MODERR -ne 2 ]] ; then
   exit 1
 fi
 if [[ $LOZONE = true ]] ; then
-  o3ml="/203"
+  o3ml="/200203"
 else
   o3ml=""
 fi
 rm -f req_file spmoderror_*
 
-inihh=$( echo $BASETIME | cut -c9-10 )
-if [[ $PERIOD -eq $PERIOD_4D || $inihh = @(00|12) ]] ; then
-  estep=$WINDOW_OFFSET_4D
-else
-  hinc=$(( PERIOD_4D - PERIOD ))
-  estep=$(( WINDOW_OFFSET_4D + hinc ))
-fi
-startdate=$(newdate $BASETIME -$estep)
-date_4v=$( echo $startdate | cut -c1-8  )
-time_4v=$( echo $startdate | cut -c9-10 )
-
-if [[ $WINDOW_MODERR -eq $WINDOW_LENGTH_4D || $WINDOW_MODERR -eq 0 ]] ; then
-  estep=0
-fi
+date_4v=$( echo $WINDOW_START | cut -c1-8  )
+time_4v=$( echo $WINDOW_START | cut -c9-10 )
 
 icomp=1
 typeset -RZ3 comp
+if [[ $STREAM = @(ELDA|LWDA) ]] ; then
+   anoffsetstr="anoffset=$WINDOW_LENGTH_4D_TOT,"
+else
+   anoffsetstr=""
+fi
 while [[ $icomp -le $NCOMP_MODERR ]] ; do
   comp=$icomp
   cat  >>req_file  << EOF
@@ -50,12 +44,12 @@ while [[ $icomp -le $NCOMP_MODERR ]] ; do
       repres=sh,
       levtype=ml,
       level=1/to/$LEVELS,
-      param=130/138/155/${ggme}152,
+      param=200130/200138/200155/${ggme}200152,
       date=$date_4v,
       time=$time_4v,
-      step=$estep,
+      step=0,
       number=$icomp,
-      target=spmoderror_$comp,
+      target=spmoderror_$comp,$anoffsetstr
       stream=$STREAM,class=$CLASS,expver=$EXPVER
 EOF
 

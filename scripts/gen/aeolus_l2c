@@ -1,0 +1,208 @@
+:
+#aeolus_l2c      version:  20120517
+set -euxv
+
+#=======================================================================
+#
+#     Script aeolus_l2c     
+#     -----------------
+#                         
+#     Purpose     : Create ALD_U_N_2C.EE from ECMA.aeolus_l2b and ALD_U_N_2B.EE
+#                               
+#     Usage       : aeolus_l2c
+#     -----
+#                                            
+#============================================================================
+set +v 
+
+#should start in $DATA/aeolus_process directory
+pwd
+
+#fresh start
+rm -rf L2C_proc
+mkdir L2C_proc
+
+CHECK_DIR L2C_proc
+cd L2C_proc
+
+rc=0
+
+send2ESA=%SEND2ESA:FALSE%
+ECPDS=%ECPDS:"echo ecpds"%
+
+if [[ x$ARCH == xlinux ]]; then
+    echo "Python already available"
+    # Currently, on workstations, must pick up python from /usr/local/bin and not /usr/bin which
+    # appears earlier in PATH and fails because xml.dom is missing
+    PYTHON=/usr/local/bin/python
+else
+    module load python
+    PYTHON=python
+fi
+
+
+# 0.1 Clean start
+rm -rf JobOrder.*.xml
+rm -rf testoutput.L2B_processor.*
+
+
+#-----------------------------------------------------------------
+#  Extract an ODB-2 file from the ECMA.aeolus_l2b with only variables of interest
+#  The ECMA.aeolus_l2b should be the final version after the analysis
+#-----------------------------------------------------------------
+L2B_odb_present='true'
+
+#tidy
+rm -rf ECMA.aeolus_l2b
+
+cp -r $WDIR/ECMA.aeolus_l2b . || L2B_odb_present='false'
+
+if [[ $L2B_odb_present = 'false' ]]; then
+  echo "L2B ODB data cannot be found, therefore the L2CP will not run."
+  echo "This could be because no L2B products were produced for this cycle."
+  exit 0
+fi
+
+cd ECMA.aeolus_l2b
+
+#delete old sql
+rm -f l2c.sql || echo "No sql to delete!"
+#create the new .sql file
+cat  >>l2c.sql  << EOF
+SELECT lat@hdr, lon@hdr, retrtype@hdr, hlos_ob_err@aeolus_l2c, hlos_fg@aeolus_l2c, u_fg@aeolus_l2c, u_fg_err@aeolus_l2c, v_fg@aeolus_l2c,
+v_fg_err@aeolus_l2c,hlos_fg_err@aeolus_l2c,hlos_an@aeolus_l2c, hlos_an_err@aeolus_l2c, u_an@aeolus_l2c, v_an@aeolus_l2c, final_obs_error@errstat
+FROM hdr, aeolus_l2c, errstat
+EOF
+
+#ODB-2 file creation
+outfile_name=aeolus_l2c.odb
+odbsql -v l2c.sql -f newodb -o ${outfile_name}
+
+cd ..
+
+
+mv ECMA.aeolus_l2b/${outfile_name} .
+
+
+# 1.2.1 Preliminary settings
+
+# JobOrder directory for CT_6_01 pre-run with Ver1.40
+# Update for dry-runs in preparation for Ver1dot50
+source_dir_JobOrder=ec:/da7/aeolus_GSOV/Part1/IT_6_01/Reruns_201004/ForIFS/For_Ver2dot00_20121114
+
+# 1.2.2 JobOrders
+
+ecp -o $source_dir_JobOrder/JobOrder.AeolusL2CP_RepGen.xml .
+
+
+#tidy
+rm -f AE_*_ALD_*_2B*
+rm -f AE_*_ALD_*_2C*
+rm -f aeolus_l2b*.odb
+rm -f testoutput*
+rm -f *file_list.txt
+
+# copy appropriate L2B files from ECFS
+ecfs_dir=ec:/RDXTMP/prepIFS/$EXPVER/$BASETIME/ald_u_n_2b
+ecp -o $ecfs_dir/AE_*_ALD_U_N_2B_*.TGZ . || true
+
+# 1.2.3 Loop over L2B files and uncompress
+# this ls should be the same order as done in l2b_ee_to_odb, 
+# and hence the L2B file number can be tracked
+ls -1 AE_*_ALD_U_N_2B_*.TGZ | awk -F. '{print $1}' > l2b_file_list.txt
+
+for l2b_file in `cat l2b_file_list.txt` ; do
+  #keep original TGZ
+  gunzip -c ${l2b_file}.TGZ > ${l2b_file}.tar
+  tar xvf ${l2b_file}.tar
+done
+
+count=0
+for l2b_file in `cat l2b_file_list.txt` ; do
+  count=$(($count + 1)) #AKA ODB file number in retrtype@hdr
+
+  file_id=`grep -n ${l2b_file} l2b_file_list.txt | awk -F: '{print $1}'`
+  if [[ ${file_id} -le 9 ]] ; then
+    file_id=0${file_id}
+  fi
+
+  product_name_2b=${l2b_file}
+
+  logname_2c="testoutput.L2C_processor"
+
+  # Run the L2C processor
+  # the file number (count) is needed so that L2B wind results from different 
+  # files can be distinguished
+  $BINS/aeolus_bins/L2C_construction/L2C_Processor ${product_name_2b} ${count} > ${logname_2c}
+
+  # Put the names of the latest-created L2C HDR/DBL in ../current.LIST
+  ls -1tr AE*ALD_U_N_2C* | tail -2 >> current.LIST
+
+  # Run the Report Generator for the L2C product
+  ln -fs ./${logname_2c} testlog2c.log
+  ln -fs current.LIST  ./AeolusL2CP_RepGen.LIST
+  $PYTHON $BINS/aeolus_bins/Scripts/L2C_ReportGenerator.py JobOrder.AeolusL2CP_RepGen.xml
+
+
+  l2c_rootname=`ls -1t AE*ALD_U_N_2C*.DBL | head -1 | awk -F. '{print $1}'`
+  tar cvf ${l2c_rootname}.tar ${l2c_rootname}.HDR ${l2c_rootname}.DBL
+  gzip ${l2c_rootname}.tar
+  mv ${l2c_rootname}.tar.gz ${l2c_rootname}.TGZ
+  rm -f ${l2c_rootname}.HDR ${l2c_rootname}.DBL
+
+  mv ${logname_2c} ${logname_2c}.${file_id}
+
+
+done # l2b_file
+
+
+set +e
+ls -1 AE*ALD_REP_2C*.EEF > rep_file_list.txt
+set -e
+for rep_file in `cat rep_file_list.txt` ; do
+   rep_file_basename=`echo $rep_file | awk -F. '{print $1}'`
+   tar cvf ${rep_file_basename}.tar ${rep_file_basename}.EEF
+   gzip ${rep_file_basename}.tar
+   mv ${rep_file_basename}.tar.gz ${rep_file_basename}.TGZ
+   rm -f ${rep_file_basename}.EEF
+done # rep_file
+
+if [[ ${send2ESA} = "TRUE" ]] ; then
+  set +e
+  ls -1 AE_????_ALD_U_N_2C*.TGZ AE_????_ALD_REP_2C*.TGZ > ${product_list_file}
+  set -e
+  num_dissemination_files=`wc -l ${product_list_file} | awk '{print $1}'`
+  if [[ ${num_dissemination_files} -gt 0 ]] ; then
+    for dissemination_file in `cat ${product_list_file}` ; do
+      ${ECPDS} -destination ESP -force -source ${dissemination_file}
+    done
+    # TODO: ${ECPDS} -destination ESP -force -source ${product_list_file}
+  fi
+fi
+
+
+# Archive files in ECFS
+
+ecfs_dir=ec:/RDXTMP/prepIFS/$EXPVER/$BASETIME/ald_u_n_2b
+
+emkdir ${ecfs_dir} || true
+
+rm -f l2b_file_list.txt
+rm -f testlog2c.log
+rm -f AeolusL2CP_RepGen.LIST
+#tidy up some L2B uncompressed files
+rm -f AE_*_ALD_U_N_2B*.DBL AE_*_ALD_U_N_2B*.HDR AE_*_ALD_U_N_2B*.tar AE_*_ALD_U_N_2B*.TGZ
+
+# leaves AE_????_ALD_U_N_2B*.TGZ AE_????_ALD_U_N_2C*.TGZ ${logname_2c}.*
+#    and AE_????_ALD_REP_2B*.TGZ
+#    and AE_????_ALD_REP_2C*.TGZ
+for product_file in `ls -1 AE_????_ALD_U_N_2C*.TGZ AE_????_ALD_REP_2C*.TGZ ${logname_2c}.*` ; do
+  ecp -o ${product_file} ${ecfs_dir}/.
+done # product_file
+
+#tidy up L2C files
+rm -f AE_*_ALD_*_2C*
+
+echmod 755 ${ecfs_dir}/*
+
+exit $rc

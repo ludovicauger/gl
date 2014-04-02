@@ -1,8 +1,29 @@
 %manual
-  Compute the mean of the EDA perturbed analyses (or first guesses)   
+NAME
+
+  eda_mean - Compute the EDA mean and perturbations
+
+DEPENDS ON
+
+  check_edamemberok
+
+DESCRIPTION
+
+  Compute the mean of the EDA perturbed analyses (or first guesses)
+             and compute the EDA perturbations
+
+CONSOLE
+
+  Task is essential for family eda_pert. 
+  Do NOT set the task complete.
+
+METAPPS
+
 %end
 
 %include <qsub.h>
+%include <qsub_job.h>
+# @ ec_smt = %EC_SMT:no%
 # QSUB -lT 1000
 # QSUB -lt 1000
 
@@ -21,25 +42,22 @@ cd $WDIR
 #     Original: Feb 2010 
 #
 #     Version : Jul 2010 (M Leutbecher)
-#               
+#               Nov 2011 (M Leutbecher)
 
 #     Definitions
 
 EPSFCRES=${EPSFCRES:-0}
 export EPSFCRES=%EPSFCRES:$EPSFCRES%
 
-transMethod=${N_AN_TRANS_METHOD:-0}
-
-# The EDA control analysis A0 is not used only to compute the mean of the analyses
 
 NTOTAN=N_PERT_AN
 N_PERT_PAN=`expr ${N_PERT_AN} \* 2`
 
 #===============================================================
-# Compute mean if required depending on N_AN_TRANS_METHOD
+# Compute mean if required depending on EDAPERT_USE_MEAN
 #===============================================================
 echo "Script eda_mean.sms control parameters:"
-echo "...  N_AN_TRANS_METHOD = $transMethod"
+echo "... EDAPERT_USE_MEAN  = $EDAPERT_USE_MEAN"
 echo "... LPERTICMSH        = $LPERTICMSH"
 echo "... LPERTICMGG        = $LPERTICMGG"
 echo "... LPERTGGML         = $LPERTGGML"
@@ -63,100 +81,78 @@ echo "   .. total number of EDA available = $nb "
 
 if [[ $nb -le 0 ]] ; then
   # fail if there is only EDA member 0 in the list
-  echo "no perturbed analysis available!"
+  echo "no perturbed analyses available!"
   exit 1
 fi
 
 
-#===============================================================
-# Compute mean if required depending on N_AN_TRANS_METHOD
-#===============================================================
-if [[ ${transMethod} -eq 0 ]] || [[ ${transMethod} -eq 2 ]]; then
 
-  echo "Option N_AN_TRANS_METHOD=$transMethod: Do nothing."
-  ICOMP=0
+clist=""
+sep=""
+for an_mem in $list; do
+  clist="$clist$sep$an_mem"
+  sep=","
+done
 
-elif [[ ${transMethod} -eq 1 ]] || [[ ${transMethod} -eq 3 ]]; then
+for an_mem in $list; do
+  nnn=$( printf %%3.3i $an_mem )
+  if [ !  -d $WDIR/an_pert_$nnn ]; then
+    mkdir -p $WDIR/an_pert_$nnn
+  fi
+done
 
-  echo "Option N_AN_TRANS_METHOD=$transMethod: Compute mean analysis."
-  ICOMP=1
+wdirMean=$WDIR/an_mean
+if [[ ! -d  $wdirMean ]]; then
+  mkdir     $wdirMean
+fi
 
+# 
+#   Build list of file names that will be processed
+#  
+fnList=""
+
+if [[ $LPERTICMSH = true ]] ; then
+  fnList="$fnList ICMSH${EXPVER}INIT"
+fi  
+if [[ $LPERTICMGG = true ]] ; then
+  fnList="$fnList ICMGG${EXPVER}INIT"
+fi
+if [[ $LPERTGGML = true ]] ; then
+  fnList="$fnList ggml${EPSFCRES}"
+fi
+
+if [[ ${EDAPERT_USE_MEAN:-true} = true ]]; then
+  meanControlOpt="-M $wdirMean"
 else
-  echo "transMethod=${transMethod} unknown here"
-  exit 1
+  meanControlOpt="-c $WDIR/an_000"
 fi
 
-if [[ $ICOMP -eq 1 ]] ; then
-  wdirMean=$WDIR/an_mean
-  if [[ ! -d  $wdirMean ]]; then
-    mkdir     $wdirMean
-  fi
+echo $OMP_NUM_THREADS
+export OMP_NUM_THREADS=%THREADS:1%
+export XLSMPOPTS="parthds=$OMP_NUM_THREADS:stack=10000000"
 
-  # 
-  #   Build list of file names that will be processed
-  #  
-  fnList=""
 
-  if [[ $LPERTICMSH -eq 1 ]] ; then
-    fnList="$fnList ICMSH${EXPVER}INIT"
-  fi  
-  if [[ $LPERTICMGG -eq 1 ]] ; then
-    fnList="$fnList ICMGG${EXPVER}INIT"
-  fi
-  if [[ $LPERTGGML -eq 1 ]] ; then
-    fnList="$fnList ggml${EPSFCRES}"
-  fi
-  #  Compute sum of available perturbed analyses
-  #
-  jIdx=0
-  for ian in $list ; do
-    ICSUBDIR=an_$( printf %%3.3i $ian )/
-    echo "... add analysis member $ian to sum"
+for fn in $fnList; do
+  comp_mean_pert -v -l $clist \
+       -m $WDIR/an_       \
+       $meanControlOpt   \
+       -P $WDIR/an_pert_ \
+       -s /$fn
+done
 
-    for fn in $fnList; do
-
-      if [[ $jIdx -eq 0 ]] ; then
-        cp $WDIR/${ICSUBDIR}$fn  $WDIR/${fn}_sum
-      else
-        mars <<EOF1
-          read,source="$WDIR/${fn}_sum",fieldset=sum 
-          read,source="$WDIR/${ICSUBDIR}${fn}",fieldset=Xan 
-          compute,fieldset=y,formula="sum+Xan"
-          write,fieldset=y,target="_sum_"
-EOF1
-        mv _sum_  $WDIR/${fn}_sum
-      fi
-    done
-
-    jIdx=$(( jIdx + 1 ))
-  done
-  # 
-  #   Divide sum by number of available perturbed analyses NTOTAN
-  #
-  echo "... divide MEANAN by NTOTAN ($NTOTAN)"
-
-  for fn in $fnList; do
-
-    mars <<EOF2
-      read,source="$WDIR/${fn}_sum",fieldset=sum
-      compute,fieldset=y,formula="sum/${NTOTAN}"
-      write,fieldset=y,target="meanan"
-EOF2
-    mv meanan  $wdirMean/$fn
-    rm -f $WDIR/${fn}_sum
-  done
-
-  #=====================================================
-  #  Check input files are available
-  #=====================================================
-  df -k .
-  ls -ltr $wdirMean
-
+#=====================================================
+#  Check input files are available
+#=====================================================
+df -g .
+if [[ ${EDAPERT_USE_MEAN:-true} = true ]]; then
+  ls -l $wdirMean 
 fi
+ls -l $WDIR/an_pert_[0-9][0-9][0-9] 
+
 
 
 #=======================================================================
 #  End task.
 #=======================================================================
-%include <step2.h>
 %include <endt.h>
+%include <step2.h>

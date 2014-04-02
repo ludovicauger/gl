@@ -26,8 +26,8 @@ USE YOMCT0  , ONLY: NCONF, NSTART, NSTOP, LOBS
 USE YOMCT1  , ONLY: N1SDI
 USE YOMVRTL , ONLY: LTLINT
 USE YOMJG   , ONLY: JB_STRUCT
-USE YOMDIM  , ONLY: NSMAX, NMSMAX
-USE YOMDIMV , ONLY: NFLEVG
+USE YOMDIM  , ONLY: YRDIM
+USE YOMDIMV , ONLY: YRDIMV
 USE YOMDIMF , ONLY: NS1D
 USE YOMCVA  , ONLY: CVA_DATA
 USE YOMVAR  , ONLY: NSIM4D, NITER4D, LJCDFI
@@ -76,6 +76,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('TLTEST',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------
@@ -330,4 +332,5 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 ! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLTEST',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE TLTEST

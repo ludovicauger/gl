@@ -41,6 +41,7 @@ SUBROUTINE SU_AERW
 
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !    H. Hersbach  : 01-04-2011 Initialize extinction coeffs for historical aerosols
+!    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,8 @@ USE YOEAERATM, ONLY : LAERGBUD, LAERSCAV ,LAERSEDIM, LAERSURF, LAERELVS, LAER6SD
  & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT , LAERPRNT ,&
  & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERCSTR, LAERRRTM, LAERDIAG1, LAERDIAG2,&
  & LAEREXTR , LAERINIT , LAERUVP  , LUVINDX  , LAERVOL , LAERCALIP,&
- & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , NDRYDEP , NWHTSCAV, NTINDEX  , NINDICES ,&
+ & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , NDRYDEP , NWHTDDEP, NTDDEP   , NINDDDEP ,&
+ & NWHTSCAV , NTSCAV   , NINDSCAV , NWHTSEDM , NTSEDM  , NINDSEDM, &
  & NBCOPTP  , NDDOPTP  , NOMOPTP  , NSSOPTP  , NSUOPTP , NVISWL
 USE YOEAERLID, ONLY : NAERLISI
 USE YOEAERMAP ,ONLY : RDDUAER , NDUSRCP, RDUSRCP
@@ -59,23 +61,20 @@ USE YOEAERSNK ,ONLY : RVSEDSS , RVSEDDU, RVSEDOM, RVSEDBC, RVSEDSU, &
  &                    RWDEPSS , RWDEPDU, RWDEPOM, RWDEPBC, RWDEPSU, &
  &                    RSUCV1  , RSUCV2
 USE YOEAERSRC, ONLY : LEPAERO , NAERWND, &
- & NINDAER, NMAXTAER, NTAER   , NTYPAER, &
- & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , RAERDUB, &
- & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , RFCTDUR, RFCTSSR, &
- & RDDUSRC, NBIN    , NTYP    , LAEROMIN
+ & NINDAER, NMAXTAER, NTAER   , NTYPAER, NDMSO  , NPIST  , &
+ & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , NBIN   , NTYP   , &
+ & RAERDUB, RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , &
+ & RFCTDUR, RFCTSSR, RDDUSRC , RDMSMIN , LAEROMIN,LOCNDMS
 USE YOEAERVOL, ONLY : NAERVOLC, RAERVOLC, NAERVOLE, RAERVOLE, &
  & NVOLDATS, NVOLERUP, NVOLERUZ, RVOLERUZ, NVOLHOMO, &
  & NVOLOPTP, RVSEDVOL, RWDEPVOL, NINTERPT
-
-USE YOEDBUG  , ONLY : KSTPDBG , NSTPDBG
-
+USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
 USE YOMCST   , ONLY : RPI
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
-
-USE YOM_YGFL , ONLY : NAERO, NACTAERO
+USE YOM_YGFL , ONLY : NAERO, NACTAERO, LFIRE
 USE YOERAD   , ONLY : LESO4HIS
 
 IMPLICIT NONE
@@ -104,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "naevol.nam.h"
 
 !      ----------------------------------------------------------------
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
 
 !*       1.       DEFAULT VALUES OF PARAMETERS
@@ -115,7 +115,7 @@ NMAXTAER=8
 !     1       1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns
 !     2       4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns
 !     3       7- 8  POM    hydrophilic, hydrophobic
-!     4       9-10  BC    hydrophilic, hydrophobic
+!     4       9-10  BC     hydrophilic, hydrophobic
 !     5      11-12  SO4/SO2 including sulfate prognostic stratospheric aerosols (SO4 is 11)
 !     6      13     fly ash
 !     7      14     pseudo-prognostic stratospheric aerosols
@@ -162,6 +162,15 @@ NVISWL  = 7
 
 RSUCV1  = 0._JPRB
 RSUCV2  = 0._JPRB
+RDMSMIN = 0._JPRB
+
+NWHTDDEP = 0
+NWHTSCAV = 0
+NWHTSEDM = 0
+NINDDDEP(:) = 0
+NINDSCAV(:) = 0
+NINDSEDM(:) = 0
+
 
 IF (NAERO == 0) THEN
   LEPAERO  =.FALSE.
@@ -187,6 +196,8 @@ IF (NAERO == 0) THEN
   LAERRRTM =.FALSE.
   LAERUVP  =.FALSE. 
   LUVINDX  =.FALSE.
+  LOCNDMS  =.FALSE.
+  NDMSO = 0
 
   NAERLISI =0
   NDUSRCP(:) = 0
@@ -233,6 +244,9 @@ ELSE
   LAERRRTM =.FALSE.
   LAERUVP  =.TRUE. 
   LUVINDX  =.TRUE.
+  LOCNDMS  =.TRUE.
+  NDMSO = 2
+  NPIST = 1
 
   NTYPAER(1)=3
   NTYPAER(2)=3
@@ -241,10 +255,14 @@ ELSE
   NTYPAER(5)=2
 !-- NB: if volcanic activity is to be accounted for, it has to appear in naerad
   NTYPAER(6)=0
+  NTYPAER(7)=0 
 
   NAERLISI  =1
-!-- NWHTSCAV defines which aerosols are scavenged ( =0 SS+DU, =1 SS+DU+VOL, =2 SS+DU+OM+BC+SU+VOL, =3 SS3+DU3+OMphil+BCphil+SO4)
-  NWHTSCAV  =3
+!-- NWHTDDEP, NWHTSCAV, NWHTSEDM respectively define which aerosols are
+!   dery deposited,  scavenged and sedimented
+  NWHTDDEP  =0
+  NWHTSCAV  =0
+  NWHTSEDM  =0
 
   LAERDIAG1=.FALSE.
   LAERDIAG2=.FALSE.
@@ -267,7 +285,7 @@ ELSE
 
 
 !-- default value are for use of "plain" or "gusty" 10-m wind as predictor for SS and DU 
-  NAERWND    = 2
+  NAERWND  = 2
 !--  other values would be: (see *aer_src*)
 !- NAERWND = 0 for "plain" 10-m wind as predictor for sea salt and desert dust emissions
 !- NAERWND = 1 for wind+gust in sea salt emission
@@ -281,7 +299,9 @@ ELSE
 !-- DDust : 2 is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS) NB: now obsolete
 !           3 is "pre-operational" with filter on StDevOrog, MODIS Albedo
   NDDUST =3       
-  RAERDUB=2.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER
+  RAERDUB=1.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER  
+!                       !  (default value when gustiness is accounted for in dust emission)
+! NB: if no gustiness is accounted for (NAERWND=0, explicit need to enter RAERDUB ~5.E-11
 
 !-- default values are for use of 10-m wind as predictor for SS and DU
   RFCTDU     = 1.0_JPRB
@@ -292,6 +312,9 @@ ELSE
 
 !-- dry deposition as in GEMS
   NDRYDEP = 1
+
+!-- minimum oceanic production of DMS
+  RDMSMIN = 5.E-11_JPRB
 
 ENDIF
 
@@ -391,32 +414,6 @@ CLAERWND(0) = '10-M WIND AS PREDICTOR FOR SS AND DU         '
 CLAERWND(1) = 'PREDICTORS: WIND GUST FOR SS, 10M-WIND FOR DU'
 CLAERWND(2) = 'PREDICTORS: WIND GUST FOR DU, 10M-WIND FOR SS'
 CLAERWND(3) = 'WIND GUST AS PREDICTORS FOR SS AND DU        '
-
-!-- what is being scavenged
-IF (NWHTSCAV == 3) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
-  NTINDEX=9
-  DO JAER=1,7
-    NINDICES(JAER)=JAER
-  ENDDO
-  NINDICES(8)=9
-  NINDICES(9)=11
-ELSEIF (NWHTSCAV == 2) THEN     ! all considered aerosols
-  NTINDEX = NACTAERO
-  DO JAER=1,NACTAERO
-    NINDICES(JAER)=JAER
-  ENDDO
-ELSE
-  IF (NWHTSCAV <= 1) THEN    ! only SS3 + DU3
-    NTINDEX = 6
-    DO JAER=1,NTINDEX
-      NINDICES(JAER)=JAER
-    ENDDO
-    IF (NWHTSCAV == 1) THEN
-      NTINDEX=NTINDEX+1
-      NINDICES(NTINDEX)=13   ! SS3 + DU3 + VOL
-    ENDIF
-  ENDIF
-ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -564,6 +561,128 @@ ENDIF
 IF (NINDAT == NINIDAY .AND. NSSSSS == 00000) THEN
   LAERCLIST=.TRUE.
 ENDIF
+
+!-- if some volcanic aerosols are present (LAERVOL=true in NAERAD), default 
+!   configuration NTYPAER((6) and defaults values for volcanic optical 
+!   properties and volcanic eruption handling are set up (if nothing 
+!   else has been read in from namelist NAEVOL)
+!
+IF (LAERVOL .AND. (NAERVOLC /= 0 .OR. NAERVOLE /= 0)) THEN
+  NTYPAER(6)=1            ! fly ash
+  NTYPAER(7)=2            ! SO4 and SO2 of volcanic origin
+  IF (NVOLERUP == 0) THEN
+    NVOLERUP = 1          ! a priori no knowledge of the height distribution of the plume
+  ENDIF                   ! if such knowledge exists NVOLERUP=2 and provide a proper file ...
+ENDIF
+
+!*       2.1      DEFINING THE CONFIGURATION FOR DRY DEPOSITION
+!                 ---------------------------------------------
+
+!-- what is being dry deposited
+!IF (NWHTDDEP == 0) THEN            ! all aerosols and SO2     NB: default configuration
+  NTDDEP =NACTAERO
+  DO JAER=1,NTDDEP
+    NINDDDEP(JAER)=JAER
+  ENDDO
+!ENDIF
+
+
+!*       2.2      DEFINING THE CONFIGURATION FOR SEDIMENTATION
+!                 --------------------------------------------
+
+!-- what is being sedimentated
+IF (NWHTSEDM == 0) THEN             ! 3rd bin SS, 3rd bin DU   NB:  default configuration
+  NTSEDM =2
+  NINDSEDM(1)=3
+  NINDSEDM(2)=6
+  IF (LAERVOL) THEN
+    NTSEDM =4
+    NINDSEDM(1)=3
+    NINDSEDM(2)=6
+    NINDSEDM(3)=13
+    NINDSEDM(4)=14
+  ENDIF
+ELSEIF (NWHTSEDM == 4) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU
+  NTSEDM =4
+  NINDSEDM(1)=2
+  NINDSEDM(2)=3
+  NINDSEDM(3)=5
+  NINDSEDM(4)=6
+ELSEIF (NWHTSEDM == 3) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU, hydrophilic OM, SO4
+  NTSEDM =6
+  NINDSEDM(1)=2
+  NINDSEDM(2)=3
+  NINDSEDM(3)=5
+  NINDSEDM(4)=6
+  NINDSEDM(5)=7
+  NINDSEDM(6)=11
+ELSEIF (NWHTSEDM == 2) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
+  NTSEDM =9
+  DO JAER=1,7
+    NINDSEDM(JAER)=JAER
+  ENDDO
+  NINDSEDM(8)=9
+  NINDSEDM(9)=11
+ELSEIF (NWHTSEDM == 1) THEN         ! all considered aerosols
+  NTSEDM  = NACTAERO
+  DO JAER=1,NTSEDM
+    NINDSEDM(JAER)=JAER
+  ENDDO
+ENDIF
+
+
+
+!*       2.3      DEFINING THE CONFIGURATION FOR SCAVENGING
+!                 -----------------------------------------
+
+!-- what is being scavenged
+IF (NWHTSCAV == 0) THEN             ! all aerosols             NB: default configuration
+  NTSCAV =11
+  DO JAER=1,NTSCAV
+    NINDSCAV(JAER)=JAER
+  ENDDO
+  IF (LAERVOL) THEN
+    NTSCAV =13
+    NINDSCAV(12)=13
+    NINDSCAV(13)=14
+  ENDIF
+ELSEIF (NWHTSCAV == 4) THEN         ! 3rd bin SS, 3rd bin DU, SO4
+  NTSCAV =3
+  NINDSCAV(1)=3
+  NINDSCAV(2)=6
+  NINDSCAV(3)=11
+ELSEIF (NWHTSCAV == 3) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU, hydrophilic OM, SO4
+  NTSCAV =6
+  NINDSCAV(1)=2
+  NINDSCAV(2)=3
+  NINDSCAV(3)=5
+  NINDSCAV(4)=6
+  NINDSCAV(5)=7
+  NINDSCAV(6)=11
+ELSEIF (NWHTSCAV == 2) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
+  NTSCAV =9
+  DO JAER=1,7
+    NINDSCAV(JAER)=JAER
+  ENDDO
+  NINDSCAV(8)=9
+  NINDSCAV(9)=11
+ELSEIF (NWHTSCAV == 1) THEN         ! all considered aerosols (including SO2)
+  NTSCAV  = NACTAERO
+  DO JAER=1,NTSCAV
+    NINDSCAV(JAER)=JAER
+  ENDDO
+ENDIF
+
+!  IF (NWHTSCAV <= 1) THEN    ! only all SS + all DU
+!    NTSCAV  = 6
+!    DO JAER=1,NTSCAV 
+!      NINDSCAV(JAER)=JAER
+!    ENDDO
+!    IF (NWHTSCAV == 1) THEN
+!      NTSCAV =NTSCAV +1
+!      NINDSCAV(NTSCAV )=13   ! all SS + all DU + VOL
+!    ENDIF
+!  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -898,6 +1017,11 @@ IF (NACTAERO > 0) THEN
     ENDIF
   ENDDO
 
+!-- if MACC model includes volcanic aerosol, no startospheric adjustment is included
+  IF (NACTAERO == 15 .AND. LAERVOL) THEN
+    LAERCSTR=.FALSE.
+  ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       5.    INITIALIZE PROGNOSTIC AEROSOL PHYSICAL AND OPTICAL PARAMETERS
@@ -928,14 +1052,18 @@ IF (NACTAERO > 0) THEN
    & NINIDAY, (NTYP(JAER),JAER=1,15), (NBIN(JAER),JAER=1,15)
     
   WRITE(UNIT=NULOUT,FMT='('' NAERO = '',I2,'' NACTAERO = '',I2,&
-   &'' NXT3DAER = '',I2,'' NAERCONF = '',I3)') &
-   & NAERO,NACTAERO,NXT3DAER,NAERCONF
+   &'' NXT3DAER = '',I2,'' NAERCONF = '',I3,'' LFIRE = '',L5)') &
+   & NAERO,NACTAERO,NXT3DAER,NAERCONF,LFIRE
 
   WRITE(UNIT=NULOUT,FMT='('' LAERINIT = '',L1)') LAERINIT
   WRITE(UNIT=NULOUT,FMT='(" LAERSURF = ",L1 &
    & ,'' LAERELVS = '',L1 &
+   & ,'' LOCNDMS  = '',L1 &
+   & ,'' RDMSMIN  = '',E10.3 &
+   & ,'' NDMSO = '',I1 &
+   & ,'' NPIST = '',I1 &
    & )')&
-   & LAERSURF,LAERELVS
+   & LAERSURF,LAERELVS, LOCNDMS, RDMSMIN, NDMSO, NPIST
   WRITE(UNIT=NULOUT,FMT='('' LAERGBUD = '',L1 &
    & ,'' LAERNGAT = '',L1 &
    & ,'' LAERDRYDP= '',L1 &
@@ -983,11 +1111,15 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and eff.radius of liq.wat.clouds: LAERCCN= '',&
     &L1)') LAERCCN
   WRITE(UNIT=NULOUT,FMT='(" Visibility calculations for wavelength NVISWL= ",I2)') NVISWL
-  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NWHTSCAV=",I2)') NWHTSCAV
-  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NTINDEX =",I3," Indices=",15I3)') NTINDEX,(NINDICES(JAER),JAER=1,NTINDEX)
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being dry deposited: NWHTDDEP=",I2," NDRYDEP=",I2)') NWHTDDEP, NDRYDEP
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being dry deposited: NTDDEP  =",I3," Indices=",15I3)') NTDDEP ,(NINDDDEP(JAER),JAER=1,NTDDEP )
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged    : NWHTSCAV=",I2)') NWHTSCAV
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged    : NTSCAV  =",I3," Indices=",15I3)') NTSCAV ,(NINDSCAV(JAER),JAER=1,NTSCAV )
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being sedimented   : NWHTSEDM=",I2)') NWHTSEDM
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being sedimented   : NTSEDM  =",I3," Indices=",15I3)') NTSEDM ,(NINDSEDM(JAER),JAER=1,NTSEDM )
 
   IF (LAERVOL) THEN
-    WRITE(UNIT=NULOUT,FMT='(" NVOLOPTP=",I3)') NVOLOPTP
+    WRITE(UNIT=NULOUT,FMT='(" LAERVOL= ",L2,"  NVOLOPTP=",I3)') LAERVOL,NVOLOPTP
     WRITE(UNIT=NULOUT,FMT='(" NAERVOLC=",I3,"  NAERVOLE=",I3,"  NVOLERUP =",I3)') &
      & NAERVOLC,NAERVOLE,NVOLERUP
     IF (NAERVOLC /=  0) THEN
@@ -997,6 +1129,8 @@ IF (NACTAERO > 0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLC mssu",10E12.5)') (RAERVOLC(J,4),J= 1,NAERVOLC)
       WRITE(UNIT=NULOUT,FMT='(" VOLC bsp ",10E12.5)') (RAERVOLC(J,5),J= 1,NAERVOLC)
       WRITE(UNIT=NULOUT,FMT='(" VOLC tpp ",10E12.5)') (RAERVOLC(J,6),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC fAsh",10E12.5)') (RAERVOLC(J,7),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC fSO2",10E12.5)') (RAERVOLC(J,8),J= 1,NAERVOLC)
     ENDIF
     IF (NAERVOLE /=  0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLE lat ",10F12.3)') (RAERVOLE(J,1),J= 1,NAERVOLE)
@@ -1005,6 +1139,8 @@ IF (NACTAERO > 0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLE mssu",10E12.5)') (RAERVOLE(J,4),J= 1,NAERVOLE)
       WRITE(UNIT=NULOUT,FMT='(" VOLE bsp ",10E12.5)') (RAERVOLE(J,5),J= 1,NAERVOLE)
       WRITE(UNIT=NULOUT,FMT='(" VOLE tpp ",10E12.5)') (RAERVOLE(J,6),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE fAsh",10E12.5)') (RAERVOLE(J,7),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE fSO2",10E12.5)') (RAERVOLE(J,8),J= 1,NAERVOLE)
       IF (NVOLERUP /= 0) THEN 
         DO JVOLE=1,NAERVOLE
           IF (NVOLERUZ(JVOLE) == 1) THEN
@@ -1026,6 +1162,7 @@ ENDIF
 
 !     ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERW',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SU_AERW
 
 

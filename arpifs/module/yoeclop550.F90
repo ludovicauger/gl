@@ -10,7 +10,7 @@ SAVE
 !     * YOECLOP550* PARAMETERS FOR CLOUD OPTICAL PROPERTIES
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: RSA55, RSB55
+REAL(KIND=JPRB) :: RSA55, RSB55,  RSC55, RSD55
 
 REAL(KIND=JPRB) :: RFA55(2)
 

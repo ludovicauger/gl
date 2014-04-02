@@ -20,6 +20,10 @@ NOTICE
 
 %include <tmpdir.h>
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
@@ -120,9 +124,6 @@ cat << EOF | cut -f1 -d'#' > namelist
  &NAPHLC
    LSPHLC=true, LVDFLC=.T.,
  /
- &NAMINI
-   NEINI=0,
- /
  &NAMTRAJP
   LETRAJP=false,
   LEVDIF2=true,
@@ -170,13 +171,22 @@ ln -s $WDIR/stabal96.bal  stabal96.bal
 rm  -f rtable*
 ln  -s $DATA/ifs/rtable* .
 
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
 ls -l
 ulimit -c 0
 
 sensdate=$( substring $BASETIME 1 8)
 senshour=$( substring $BASETIME 9 10)
   
-rmfdb -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
+rmfdb.sh -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
       -t sg -diagnostic 7
 
 #=======================================================================
@@ -189,17 +199,17 @@ run_parallel $BINS/ifsMASTER -c 801 -f h$SENSADJSTEP -t $SENSADJTSTEP \
     banner "FC failed"
     ls -l
     set +e
-    cat stderr.lst
-    cat stdo.lst
-    cat NODE.001_01
+    safecat stderr.lst
+    safecat stdo.lst
+    safecat NODE.001_01
     set -e
     exit 1
 }
 
 set +e
-cat stderr.lst
-cat stdo.lst
-cat NODE.001_01
+safecat stderr.lst
+safecat stdo.lst
+safecat NODE.001_01
 ls -l
 set -e
 

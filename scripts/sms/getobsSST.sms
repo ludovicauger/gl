@@ -1,0 +1,50 @@
+%manual
+  get SST data from mars or ecfs storage
+%end
+
+%include <qsub.h>
+%include <qsub_parserial.h>
+
+#=========================================================================
+##.AUTHOR  N WEDI
+##.DATE    15/10/97
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cat  > getobssst <<\_eof_getobssst
+%include <getobssst>
+_eof_getobssst
+
+chmod u+x getobssst
+
+SSTLEN=%SSTLEN%
+
+#=============================================
+#  Get initial data
+#=============================================
+CLMSST="yes"
+if [ "$CLMSST" = "yes" ] ; then 
+  if [ -n "$INICLASS" ] ; then 
+    cla_opt="-c $INICLASS"
+  else
+    echo "WARNING: INICLASS NOT DEFINED ... set to 'od' for SST retrieve"
+  fi
+  getobssst -l $SSTLEN -i $SSTINT -n $cla_opt
+fi
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+ 
+

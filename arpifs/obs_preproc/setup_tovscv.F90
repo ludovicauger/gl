@@ -15,21 +15,22 @@ SUBROUTINE SETUP_TOVSCV
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
+!        Original   : 11-05-04
 
 !     Modifications.
 !     --------------
-!        Original   : 11-05-04
 !        A.Geer       19-Jul-2012  Break link with GOM indexing (MAPOMM)  
-
+!        H.Lawrence   12-Feb-2014  Bugfix for skintemperature sink variable
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : NPROC, NPRINTLEV, LALLOPR, NCONF
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, NCONF
 USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NOBTOT, NOBTOTG, NACTIM, NOBTOVG
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMCOCTP , ONLY : NSATEM, NGTHRB
 ! add parameters from geometry for aladin for 2d profiles
 ! for radar reflectivity

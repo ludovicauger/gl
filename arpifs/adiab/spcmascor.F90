@@ -33,22 +33,23 @@ SUBROUTINE SPCMASCOR( YDLAP )
 !        simplify : Nils Wedi + Mats Hamrud 2008-02-08
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !        K. Yessad (Feb 2012): tests in the caller.
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMASS  , ONLY : GMASSINC, GMASSI, GMASS0
 USE YOMSP    , ONLY : SPSP
-USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMLAP   , ONLY : TLAP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)    ,INTENT(IN)    :: YDLAP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

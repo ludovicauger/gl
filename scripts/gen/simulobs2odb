@@ -185,9 +185,9 @@ do
     tmp=$(basename $f).$$.__
     prefix=$dbdir/$tmp
     rm -f $prefix $prefix.extra $prefix.out
-    (cat $f; echo ""; echo "") | $perl -w $TRUE_TMPDIR/simulobs.pl $prefix || {
+    (cat $f; echo ""; echo "") | $perl -w $TMPDIR/simulobs.pl $prefix || {
       rc=$?
-      echo "***Error: $TRUE_TMPDIR/simulobs.pl on file '$f' failed. Error code = $rc"
+      echo "***Error: $TMPDIR/simulobs.pl on file '$f' failed. Error code = $rc"
       errflg=1
     }
     if [[ -f $prefix.extra && -f $prefix.out ]] ; then

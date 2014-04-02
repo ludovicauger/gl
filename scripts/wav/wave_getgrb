@@ -1,5 +1,5 @@
 :
-#wave_getgrb version:  20091020
+#wave_getgrb version:  20101222
 set -exuv
 ########################################################################
 #                                                                      #
@@ -11,7 +11,7 @@ set -exuv
 #                                                                      #
 #     Usage       : wave_getgrb [-c class]  [-x expver]  [-t type]     #
 #     -----                     [-d date]   [-h hour]    [-p step]     #
-#                               [-r stream] [-m number]                #
+#                               [-r stream] [-m number]  [-w anoffset]              
 #                               [-R wamresol] [-F wamnfre] [-N wamnang]
 #                               [-i ]
 #                                                                      #
@@ -23,6 +23,9 @@ set -exuv
 #                   -p step    - default 0                             #
 #                   -r stream  - default $STREAM                       #
 #                   -m number  - EPS ensemble number (default 0)
+#                   -w anoffset for long window 4dvar to supply 
+#                                      the distance from the end of 
+#                                      4dvar window
 #                   -R wamresol - wam model resolution (default $WAMRESOL)
 #                   -F wamnfre - wam model number of frequencies (default $WAMNFRE)
 #                   -N wamnfre - wam model number of directions (default $WAMNANG)
@@ -45,7 +48,7 @@ set -exuv
 set +v
 
 USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
-USAGE2="    [-p step]   [-r stream] [-m epsmember]"
+USAGE2="    [-p step]   [-r stream] [-m epsmember] [-w anoffset]"
 USAGE3="    [-R wamresol] [-F wamnfre] [-N wamnang] [-i]" 
 
 errflg=0
@@ -60,9 +63,10 @@ wamresol=$WAMRESOL
 wamnfre=$WAMNFRE
 wamnang=$WAMNANG
 member=0
+anoffset=-99
 lprocspec=no
 
-while getopts c:x:t:d:h:p:r:m:R:F:N:i option
+while getopts c:x:t:d:h:p:r:m:w:R:F:N:i option
 do
   case $option in
     c) class=$OPTARG;;
@@ -73,6 +77,7 @@ do
     h) hour=$OPTARG;;
     p) step=$OPTARG;;
     m) member=$OPTARG;;
+    w) anoffset=$OPTARG;;
     R) wamresol=$OPTARG;;
     F) wamnfre=$OPTARG;;
     N) wamnang=$OPTARG;;
@@ -131,11 +136,16 @@ else
 fi
 
 ENDANENS=${ENDANENS:=0}
+LOBSTATFC=${LOBSTATFC:=false}
+NUPTRA_RANGE=${NUPTRA_RANGE:=0}
 numstr=""
 if [[ $type = @(pf|cv) || $ENDANENS -gt 0 ]] ; then
   numstr="number=$member,"
 fi
-
+if [[ $LOBSTATFC = true ]] ; then
+  numstr="number=$NUPTRA_RANGE,"
+  stream=ELDA
+fi
 prospecstr=""
 if [[ $lprocspec = yes ]] ; then
   prospecstr=" -i "
@@ -151,5 +161,5 @@ fi
 #======================================================================
 
 wave_getrst -c $class -x $expver -r $stream -t $type -d $date -h $hour -p $step \
-            -m $member -R $wamresol -F $wamnfre -N $wamnang $prospecstr 
+            -m $member -w $anoffset -R $wamresol -F $wamnfre -N $wamnang $prospecstr 
 exit

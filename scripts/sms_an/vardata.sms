@@ -30,7 +30,6 @@ cd $TMPDIR
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
-%include <perforce.h>
 %include <setup.h>
 
 %include <grib_def.h>
@@ -55,31 +54,51 @@ cat  >$TMPDIR/wave_getrst  <<\_eof_wave_getrst
 %include <wave_getrst>
 _eof_wave_getrst
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
+  if [[ $LCHEM = true ]] ; then
+    cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+    cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+    cat  >$TMPDIR/chem_ifsnam.pl  <<\_eof_chem_ifsnam.pl
+%include <chem_ifsnam.pl>
+_eof_chem_ifsnam.pl
+
+  fi
+
+  cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
 %include <getghgsfc>
 _eof_getghgsfc
 
-cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
+  cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
 %include <get_fire_emis>
 _eof_get_fire_emis
 
-cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+  cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
 %include <get_gems_surface>
 _eof_get_gems_surface
+fi
 
 chmod u+x $TMPDIR/*
 
 set -a
+NUPTRA_RANGE=%nuptra_range:0%
 REINITIALIZE=%REINITIALIZE:false%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
 if [[ $REINITIALIZE = false ]] ; then
   PERIOD_4D=%PERIOD_4D%
   WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 fi
+INIOFFSET_OBSTATFC=%INIOFFSET_OBSTATFC:0%
+NSPLIT4DWIN=%NSPLIT4DWIN:$NSPLIT4DWIN%
 set +a
 
 if [[ $IFSMODE = early_delivery ]] ; then
@@ -90,9 +109,35 @@ fi
 #  Prepare data for assimilation cycle
 #========================================================================
 
-vardata
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
 
-ls -l
+savdir=$WDIR
+memb=$GRPSTRT
+while [[ $memb -le $GRPEND ]] ; do
+
+  if [[ $GRPEND -eq -1 ]] ; then
+    export MEMBER=%MEMBER:0%
+  else 
+    export MEMBER=$memb
+    if [[ $MEMBER -eq 0 ]] ; then
+      SUBFSFAMILY='/control'
+    else
+      if [[ $MEMBER -lt 10 ]] ; then
+        SUBFSFAMILY='/enda0'$MEMBER
+      else
+        SUBFSFAMILY='/enda'$MEMBER
+      fi
+    fi
+    WDIR=$savdir$SUBFSFAMILY
+    ADIR=$savdir$SUBFSFAMILY
+    CHECK_DIR $WDIR
+  fi
+  vardata
+
+  ls -l
+  memb=$(( memb + 1 ))
+done
 
 %include <endt.h>
 %include <step2.h>

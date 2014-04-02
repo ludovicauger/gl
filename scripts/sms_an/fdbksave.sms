@@ -20,7 +20,7 @@ METAPPS
 %include <qsub.h>
 # QSUB -lT 1500
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes
+# @ ec_ecfs_write = yes
 
 cd $TMPDIR
 

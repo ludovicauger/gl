@@ -37,6 +37,7 @@ cat >$TMPDIR/obstat_init <<\_eof_obstat_init
 %include <obstat_init>
 _eof_obstat_init
 
+
 cat  >$TMPDIR/aeolus_l2b  <<\_eof_aeolus_l2b
 %include <aeolus_l2b>
 _eof_aeolus_l2b

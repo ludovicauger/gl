@@ -1,0 +1,56 @@
+%manual
+NAME
+
+  mlini - Fetch data for the ocean mixed layer model
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+
+CONSOLE
+
+METAPS 
+  
+SMSSUBDIR 
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+# QSUB -lM 300mb
+# QSUB -lV 130mb
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <nemo.h>
+
+cd $TMPDIR
+
+export RESOL=%EPSFCRES:$RESOL%
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > omlini_nemo <<\_eof_omlini
+%include <omlini_nemo>
+_eof_omlini
+
+chmod u+x omlini_nemo
+
+#=============================================
+#  Get initial data
+#=============================================
+
+omlini_nemo
+
+mv ICMGG${EXPVER}INIOC  ${WDIR}/ICMGG${EXPVER}INIOC.an${OCPERT}
+
+%include <endt.h>
+%include <step2.h>

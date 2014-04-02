@@ -49,11 +49,12 @@
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMLIMB  , ONLY : DTHETA
+USE YOMLIMB, ONLY : dtheta,zed_2d_traj,isplit_traj,inum_traj,ROC_MAX, ROC_MIN, RUNDUL_MAX
+
 
 IMPLICIT NONE
 
@@ -64,10 +65,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG,KHORIZ)   ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:NFLEVG,KHORIZ)  ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:NFLEVG,KHORIZ)  ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,NFLEVG,KHORIZ) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG,KHORIZ)   ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YRDIMV%NFLEVG,KHORIZ)  ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YRDIMV%NFLEVG,KHORIZ)  ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT)      ! bending angles          
 
 ! local variables           
@@ -76,19 +77,29 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT)      ! bending angl
 INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit 
 REAL(KIND=JPRB) :: Z_LAT                     ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(nflevg,KHORIZ)     ! pressure values
-REAL(KIND=JPRB) :: Z_TEMP(nflevg,KHORIZ)     ! temperature values
-REAL(KIND=JPRB) :: Z_Q(nflevg,KHORIZ)        ! specific humidity values
-REAL(KIND=JPRB) :: zg(nflevg,KHORIZ)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)   ! refractivity values
-REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)      ! radius value
-REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)       ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_PRES(YRDIMV%nflevg,KHORIZ)     ! pressure values
+REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%nflevg,KHORIZ)     ! temperature values
+REAL(KIND=JPRB) :: Z_Q(YRDIMV%nflevg,KHORIZ)        ! specific humidity values
+REAL(KIND=JPRB) :: zg(YRDIMV%nflevg,KHORIZ)         ! geopotential heights
+REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%nflevg,KHORIZ)   ! refractivity values
+REAL(KIND=JPRB) :: Z_REFRAC_INT(YRDIMV%nflevg,KHORIZ) ! refrac vals interpolated to fixed heights. 
+REAL(KIND=JPRB) :: Z_RAD(YRDIMV%nflevg,KHORIZ)      ! radius value
+REAL(KIND=JPRB) :: Z_NR(YRDIMV%nflevg,KHORIZ)       ! radius - refractive index product  
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)           ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)       ! bending angles
 REAL(KIND=JPRB) :: Z_APATH(K_IMXCOUNT,2)     ! impact parameter calculated at ray endpoints
 REAL(KIND=JPRB) :: Z_2D
+
+! new compressibility factors
+
+REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%nflevg,KHORIZ)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%nflevg,KHORIZ)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%nflevg,KHORIZ)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: zdtheta_use
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "gpscalc_compress2d.intfb.h"
 #include "gpscalc_nr2d.intfb.h"
 #include "gpscalc_refrac2d.intfb.h"
 #include "gpscalc_alpharkm2.intfb.h"
@@ -96,6 +107,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',0,ZHOOK_HANDLE)
 
 ! initialise zxpp
@@ -104,8 +116,13 @@ P_ZXPP(:,:) = RMDI
 
 ! set the splitting and the 2d calculation height limit
 
-isplit = 4
-Z_2D = 1.0E4_JPRB
+isplit = isplit_traj
+Z_2D = zed_2d_traj
+
+
+! fudge - nasty
+
+zdtheta_use = (REAL(inum_traj-1)/REAL(KHORIZ-1))*dtheta
 
 ! loop through each ob
 
@@ -115,6 +132,15 @@ DO i = 1, klen
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
   Z_ROC = SATHDR(i,MDB_RADCURV)+ SATHDR(i,MDB_UNDULATION)
+
+!  
+! Simple SCREENING check for physically reasonable RoC and undulation
+! The H(x) have been initialised to missing.  
+!
+    
+  IF (SATHDR(i,MDB_RADCURV) > ROC_MAX .OR. SATHDR(i,MDB_RADCURV) < ROC_MIN ) CYCLE  
+
+  IF (ABS(SATHDR(i,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
   
 ! extract the impact parameters from ROBODY
 
@@ -155,7 +181,18 @@ DO i = 1, klen
     
     I_K = I_K-1
       
-  ENDDO        
+  ENDDO
+          
+! calculate the compressibility factors 
+ 
+  CALL gpscalc_compress2d(nflevg, &
+   & KHORIZ, &
+   & Z_PRES, &
+   & Z_TEMP, &
+   & Z_Q,     &
+   & ZCOMP_MIX, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV)   
  
 ! calculate the refractivity on model levels
 
@@ -164,6 +201,8 @@ DO i = 1, klen
    & Z_PRES,  &
    & Z_TEMP,  &
    & Z_Q,     &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV, &        
    & Z_REFRAC)  ! output   
 
 
@@ -175,23 +214,25 @@ DO i = 1, klen
    & Z_LAT,     &
    & zg,        &
    & Z_REFRAC,  &
-   & Z_RAD,     &
-   & Z_NR)  
+   & Z_RAD,     &   ! will be the same as the central value 
+   & ZCOMP_MIX, &   
+   & Z_NR,      &
+   & Z_REFRAC_INT)  ! interpolated to fixed radius values
    
 ! calculate the bending angles
  
   CALL gpscalc_alpharkm2(K_IMXCOUNT, &
-   & nflevg,     &
-   & KHORIZ,     &
-   & isplit,     &
-   & dtheta,     &
-   & Z_A,        &
-   & Z_REFRAC,   &
-   & Z_RAD,      &
-   & Z_NR,       &
-   & Z_ROC,      &
-   & Z_2D,       &
-   & Z_APATH,    &
+   & nflevg,       &
+   & KHORIZ,       &
+   & isplit,       &
+   & zdtheta_use,  &
+   & Z_A,          &
+   & Z_REFRAC_INT, &
+   & Z_RAD,        &
+   & Z_NR,         &
+   & Z_ROC,        &
+   & Z_2D,         &
+   & Z_APATH,      &
    & Z_ALPHA)  
    
 
@@ -203,6 +244,7 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_2dop

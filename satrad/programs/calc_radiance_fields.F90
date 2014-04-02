@@ -42,6 +42,7 @@ Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
  &                     surftype_land, surftype_sea, surftype_seaice
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
+use rttov_ec_mod, only: rttov_ec_opts, ipav
 
 Implicit none
 
@@ -152,6 +153,8 @@ Real(Kind=jprb) :: zhook_handle
 Character(Len=256)  :: header
 Character(Len=5)    :: cdum
 Character(Len=256)  :: coutput_file
+
+TYPE(RTTOV_EC_OPTS) :: EC_OPTS
 
 ! Namelist variables
 Type(rad_request), Dimension(maxinst) :: req
@@ -550,14 +553,15 @@ Do iinst = 1, ninst
   zcamt = 0.0_JPRB      ! Deactivates simple cloud computations
   zorog = 0.0_JPRB      ! Only needed if refraction considered
 
-
+  ec_opts%lcloud  = req(iinst)%lcloud
+  ec_opts%linterp = lrttov_interpol
+  ec_opts%ltracer = ltracer
 !$OMP PARALLEL PRIVATE(ierr,tbtot,tbclr,radtot,radclr,radcld,tausfc, & 
 !$OMP& radcldlev,tau,varout,emissivity,ipack,idone,nprof,iprof,igprof, &
 !$OMP& zpres,zav,zt2m,zea,z2q,zq2m,zpsurf,zu10m,zv10m,zskt,zlat,zlon,ksurf)
-
+  
   Call rttov_ec_alloc(ierr(iinst), req(iinst)%rtidx, req(iinst)%nchan*maxprof,&
- &    maxprof, nlevels+req(iinst)%ntoplevs, req(iinst)%lcloud, lrttov_interpol,&
- &    ltracer, 1_JPIM)
+ &    maxprof, nlevels+req(iinst)%ntoplevs, ec_opts, 1_JPIM)
 
   Allocate(tbtot(nchannels))
   Allocate(tbclr(nchannels))
@@ -634,12 +638,12 @@ Do iinst = 1, ninst
 !                5.6 Call RTTOV
 !----------------------------------------------------------------------
     Call rttov_ec(ierr(iinst), iinst, req(iinst)%nchan*nprof, nprof, nlevels,&
-     &    req(iinst)%ntoplevs, channels, lprofiles,                 &
+     &    req(iinst)%ntoplevs, size(zav,2), channels, lprofiles,                 &
      &    zpres, zav, zt2m, zq2m, zpsurf, zu10m, zv10m,         &
      &    zctp, zcamt, zskt, ksurf, emissivity,                 &
      &    zenith, azimuth, solar_zenith, solar_azimuth,         &
      &    zlat, zlon, zorog,                                    &
-     &    req(iinst)%lcloud, lrttov_interpol, ltracer,              &
+     &    ec_opts,              &
      &    tbclr, radclr, tbtot, radtot, radcld, radcldlev,      &
      &    tau, tausfc, lretr_emis_tskin, tbobs, varout) 
 
@@ -670,8 +674,7 @@ Do iinst = 1, ninst
   Deallocate(emissivity)
 
   Call rttov_ec_alloc(ierr(iinst), req(iinst)%rtidx, req(iinst)%nchan*maxprof, &
- &    maxprof, nlevels+req(iinst)%ntoplevs, req(iinst)%lcloud, lrttov_interpol,&
- &    ltracer, 0_JPIM)
+ &    maxprof, nlevels+req(iinst)%ntoplevs, ec_opts, 0_JPIM)
 
 !$OMP END PARALLEL
 

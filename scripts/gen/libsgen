@@ -1,5 +1,5 @@
 :
-#libsgen              version:  20091231
+#libsgen              version:  20120305
 set  -exv
 
 #=======================================================================
@@ -47,13 +47,8 @@ scws_match=0
 native=$NATIVE
 buildarch=%SCHOST%
 if [ $TASK = linksws ] ; then
-  if [[ $LERA40_PREODB = true  &&  $ARCH != $SCHOST ]] ; then
-    project_list="ifsaux algor ifs obstat reanal"
-    also_db="PREODB"
-  else
-    also_db=""
-    project_list="ifsaux algor obstat reanal aeolus"
-  fi
+  also_db=""
+  project_list="ifsaux algor obstat reanal aeolus"
   buildarch=%WSHOST%
 #-- when supercomputer is the same as workstation (like leda vs. leda),
 #   then project_list should be reduced to a bare minimum, since
@@ -64,7 +59,19 @@ if [ $TASK = linksws ] ; then
   fi
   native=false
 else
-  project_list="ifsaux algor ifs wam satrad ssa scat surf trans bl95 obstat prepdata aeolus oasis3"
+  if [[ $LENKF = true ]] ; then
+    enkf="enkf"
+  else
+    enkf=""
+  fi
+  if [[ $LCOPE = true ]] ; then
+    cope="cope"
+  else
+    cope=""
+  fi
+  project_list="ifsaux algor ifs wam satrad ssa scat surf trans obstat prepdata aeolus oasis3 black blackcompiler $enkf $cope"
+  rm -f $LIBS/libm.a
+  ln -s /usr/local/lib/libm.aix7_rounding_issue.IZ87564s01/libm.a  $LIBS/libm.a
 fi
 
 for project in ${project_list} ; do
@@ -76,10 +83,14 @@ for project in ${project_list} ; do
   if [[ -f $LIBS/lib${project}.a ]] ; then
     build_lib=yes
   fi
-
+  if [[ $project = black ]] ;  then
+    sproject=${project}dummy
+  else
+    sproject=$project
+  fi
   if [[ $build_lib = no ]] ; then
     /bin/rm  -f  $LIBS/lib${project}.a
-    ln  -s  $XLIB/lib${project}.a  $LIBS/lib${project}.a
+    ln  -s  $XLIB/lib${sproject}.a  $LIBS/lib${project}.a
     if [[ $project = wam && $USE_BUGFIX_LIBWAM != "" ]] ; then
       /bin/rm  -f  $LIBS/lib${project}.a
       ln  -s  $XLIB/lib${USE_BUGFIX_LIBWAM}.a  $LIBS/lib${project}.a
@@ -87,7 +98,6 @@ for project in ${project_list} ; do
   fi
 
 done
-
 #-- ODB
 # for the moment still the old mechanism
 
@@ -118,16 +128,6 @@ if [[ $project = odb ]] ; then
       if [[ $build_lib = no ]] ; then
         /bin/rm  -f  $LIBS/lib${lib}.a
         ln  -s  $XLIB/lib${lib}.a  $LIBS/lib${lib}.a
-
-        if [[ $lib = PREODB ]] ; then
-          rm  -f  $LIBS/PREODB.so $LIBS/PREODB.IOASSIGN $LIBS/PREODB.ddl_
-          rm  -f  $LIBS/PREODB.h
-          ln  -s  $XLIB/PREODB.so        $LIBS/PREODB.so
-          ln  -s  $XLIB/PREODB.IOASSIGN  $LIBS/PREODB.IOASSIGN
-          ln  -s  $XLIB/PREODB.ddl_      $LIBS/PREODB.ddl_
-          ln  -s  $XLIB/PREODB.h         $LIBS/PREODB.h
-        fi
-
       fi
     done # for lib in $lib_list
 fi

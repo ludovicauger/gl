@@ -51,8 +51,8 @@ type2="an"
 fctype=FC
 if [[ $STREAM = SCDA ]] ; then
   streamf=SCWV
-elif [[ $STREAM = DCDA ]] ; then
-  streamf=DCWV
+elif [[ $STREAM = LWDA ]] ; then
+  streamf=LWWV
 else
   streamf=WV
 fi
@@ -105,7 +105,7 @@ yymmdd=`echo $yyyymmdd | cut -c 3-8`
 FSSCORES=${FSSCORES:-/RDX/SCORES/$year}
 if [[ $STREAM = SCDA ]] ; then
   fsprefix="/scwv"
-elif [[ $STREAM = DCDA ]] ; then
+elif [[ $STREAM = LWDA ]] ; then
   fsprefix="/dcwv"
 else
   fsprefix="/wave"

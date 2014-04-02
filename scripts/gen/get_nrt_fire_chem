@@ -1,0 +1,139 @@
+:
+#get_nrt_fire_chem               version:  20120330
+set -euxv
+
+#=========================================================================
+#
+# Retrieve NRT biomass-burning emissions for the given date and store in the
+# given directory.
+# The data will be stored in files named 
+#   <dir>/bburn_<yyyymmdd>_<species>.grib.
+#
+#=========================================================================
+
+# Inputs
+resol=$1             # Model resolution (e.g. 159)
+yyyymmddHH=$2        # Date/time for which emissions are required
+dir=$3               # Directory in which to put emissions
+
+# directory for data and interpo
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep}
+
+# Parameters to retrieve
+#fields="C2H4:106.210 TOLUENE:110.210 BIGENE:111.210 BIGALK:112.210 \
+#        CH3CHO:114.210 CH3COCH3:115.210"
+fields="C2H4:106.210 TOLUENE:110.210 BIGENE:111.210 BIGALK:112.210 \
+        CH3CHO:114.210 CH3COCH3:115.210 CO:81.210 NO:85.210 SO2:102.210 \
+        CH3OH:103.210 C2H5OH:104.210 C3H8:105.210 C3H6:107.210 C5H8:108.210 \
+        TERP:109.210 CH2O:113.210 C2H4O:114.210 C3H6O:115.210 NH3:116.210 DMS:117.210 C2H6:118.210 " \
+
+fields=${fields}"N2O:86.210 CH4:82.210 C7H8:231.210 C6H6:232.210 C8H10:233.210 C4H8:234.210 \
+                 C5H10:235.210 C6H12:236.210 C8H16:237.210 C4H10:237.210 \
+                 C5H12:239.210 C6H14:240.210 C7H16:241.210 \ 
+                 HIALKENE:111.210 HIALKANE:112.210 TOLLUMP:110.210 " \
+
+yyyymmdd=$(substring $yyyymmddHH 1 8)
+HH=$(substring $yyyymmddHH 9 10)
+
+# Loop backwards from the input date until we find a date for which emissions
+# exist.
+retrieval_succeeded=0
+ndays_shift=0
+while (( ! $retrieval_succeeded && $ndays_shift < 5 )) ; do
+
+  # Attempt to retrieve emissions for this date.
+  yyyymmdd_shift=`dateincr -d $yyyymmdd -$ndays_shift`
+
+  # We will write the mars request in a file. Initialise the request.
+  marsreq=$TMPDIR/marsreq_bburn_retrieve_$$$RANDOM
+  cat >| $marsreq << EOF
+    retrieve,
+      date=$yyyymmdd_shift,
+      time=1200,
+      step=0,
+      expver=ffxr,
+      class=rd,
+      type=fc,
+      levtype=sfc,
+EOF
+
+  # Add the mars retrieval directives for each parameter.
+  files2retrieve=""
+  first=1
+  for fld in $fields
+  {
+    fld_name=${fld%%:*}
+    fld_param=${fld##*:}
+    target=$dir/bburn_${yyyymmdd}_${fld_name}_ll.grib
+
+    if (( $first )) ; then
+      first=0
+    else
+      echo retrieve, >> $marsreq
+    fi
+    echo param=$fld_param,   >> $marsreq
+    echo target=\"$target\"  >> $marsreq
+
+    # Build up a list of all files to retrieve
+    files2retrieve="$files2retrieve $target"
+
+  }
+
+  # Do the mars retrieval
+  rm -f $files2retrieve
+  mars_status=0
+  $MARS_CMD $marsreq || mars_status=$?
+  rm -f $marsreq
+
+  # Did the retrieval work? Require an exit status of zero and all files to
+  # exist.
+  if (( $mars_status == 0 )) ; then
+    retrieval_succeeded=1
+    for file in $files2retrieve
+    {
+      if [[ ! -s $file ]] ; then
+        retrieval_succeeded=0
+      fi
+    }
+  fi
+
+  # The next retrieval will use the day before.
+  ndays_shift=$((ndays_shift+1))
+
+done
+if (( ! $retrieval_succeeded )) ; then
+  echo ERROR: did not find any fire emissions between $yyyymmdd_shift and \
+    $yyyymmdd
+  exit 1
+fi
+
+# Set the date in each file and interpolate to the model grid
+for file in $files2retrieve
+{
+  if [[ ! -e $file ]] ; then
+    echo ERROR: biomass-burning file does not exist: $file
+    exit 1
+  fi
+
+  # Ensure file has the correct date and time.
+  rm -f ${file}_rightdate
+  grib_set -s date=${yyyymmdd},time=${HH}00 $file ${file}_rightdate
+  mv -f ${file}_rightdate $file
+
+  # Name of file on new grid
+  newfile=${file%%_ll.grib}.grib
+  rm -f $newfile
+
+  # Run interpo. Don't show the output unless it fails.
+  logfile=$TMPDIR/interpo_bburn_log.$$$RANDOM
+  interpo_err=0
+  interpo -y f -r $(($(($resol + 1)) / 2)) -g r -i $file -o $newfile \
+    >| $logfile || interpo_err=1
+  if (( $interpo_err )) ; then
+    echo interpo failed. Log file follows...
+    cat $logfile
+    false
+  fi
+
+  rm -f $file $logfile
+}

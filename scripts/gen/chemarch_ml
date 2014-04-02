@@ -1,0 +1,118 @@
+:
+#chemarch_ml
+set -eux
+
+#=======================================================================
+#
+#     Script chemarch_ml
+#     ------------------
+#
+#     Purpose     : Archive all CIFS fields and lnsp for for steps 0 and 3
+#     -------       of 18z forecasts as initial condition or restart files 
+#                   to ecfs.
+#
+#     Usage       : chemarch_ml
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+
+. chem_setup
+
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep}
+
+expver=$EXPVER
+
+if [[ $CHEM_SCHEME = 'RnPb' ]] ; then
+species_list='Rn/Pb'
+fi
+
+#steps='12/24'
+steps='0/3'
+
+# The resolution (degrees) at which to store NetCDF lat-lon files.
+resolution=1.125
+
+# The forecast length
+#fclen=$INIBY
+
+# The forecast start date and hour
+date=`echo $BASETIME | cut -c 1-8`
+#hour=`echo $BASETIME | cut -c 9-10`
+hour=18
+
+# The output ECFS directory
+fctime=$date$hour
+ecdir=/ecgems/GEMS/cifs/cifs_out/$EXPVER/$fctime
+
+# The desired file permissions on ECFS.
+ecpermissions=644
+
+# Temporary files
+tmpgrib=$TMPDIR/archive_results_tmp.grib
+
+# Load required modules. Use "use" on hpcf and "module" on c1a.
+if [[ $HOST = @(c1a*|c1b*|c2a*|c2b*) ]] ; then
+  module load cdo
+else
+  use cdo
+fi
+
+# A common wrapper for all copies to ECFS
+function ECP
+{
+  ecp -o $1 $2
+
+#  echmod $ecpermissions $2
+
+#  echgrp ifs $2 
+}
+
+#================================================================
+# Get surface pressure ln, convert to netcdf, and copy to ecfs 
+#================================================================
+#species="lnsp"
+## Retrieve it from the FDB for the specified steps.
+#rm -f $tmpgrib
+#mars << EOF
+#  retrieve,
+#  param=species,expver=$EXPVER,date=$date,time=$hour,step=$steps,
+#  levtype=ml,levelist=1,type=fc,grid=1.125/1.125,
+#  resol=av,repres=gg,class=$CLASS,database=fdb,target='$tmpgrib'
+#EOF
+#
+## Convert to NetCDF
+#rm -f $tmpnc
+#cdo -f nc -setname,$species $tmpgrib $tmpnc
+## Copy to ECFS
+#ECP $tmpnc ec:$ecdir/${species}_$fctime+T$steps.nc
+#rm -f $tmpnc
+
+#================================================================
+# Get the grib IDs of all the chemical species as a slash-separated
+# list and archive to ecfs.
+#================================================================
+all_grib_nos=`get_tablecol $tablefile grib | perl -pe 's{ }{/}g'`
+
+# Retrieve all the species for specified steps and copy to ecfs.
+# This can serve as the initial conditions or restart files.
+
+rm -f $tmpgrib
+$MARS_CMD << EOF
+    retrieve,
+    param=$all_grib_nos,expver=$EXPVER,date=$date,time=$hour,step=$steps,
+    levtype=ml,levelist=1/TO/$LEVELS,type=fc,
+    resol=av,repres=gg,class=$CLASS,database=fdb,target='$tmpgrib'
+EOF
+
+# Copy to ECFS
+ECP $tmpgrib ec:$ecdir/ICCHEM_$fctime+T$steps.grib
+rm -f $tmpgrib
+
+# Also archive the table file, just for reference.
+ECP $tablefile ec:$ecdir/`basename ${tablefile}`_`date +%%Y%%m%%d%%H%%M`
+
+
+exit

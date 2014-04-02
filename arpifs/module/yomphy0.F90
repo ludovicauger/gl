@@ -903,4 +903,25 @@ REAL(KIND=JPRB)   :: GSHELL
 REAL(KIND=JPRB)   :: GFRIC,GUDDD,GSIGA,GNHDSMOW,GDEPTH,GALTAU,GKEDDRE,GNHACC
 REAL(KIND=JPRB)   :: GTDCL
 
+!     ------------------------------------------------------------------
+
+!*    * Defining the transformed sphere: physics input
+
+!  REFLRHC :  reference length for critical relative humidity (cloud scheme)
+!  REFLKUO, REFLCAPE, REFLRHC are ONLY to be used in the SETUP
+!  of TEQK and TEQC and TEQH
+
+!  TEQK : ratio between REFLKUO and the model equivalent mesh size
+!  TEQC : ratio between REFLCAPE and the model equivalent mesh size
+!  TEQH : ratio between REFLRHC and the model equivalent mesh size
+
+!  TEQK, TEQC, TEQH are to be used in the PHYSICS.
+
+REAL(KIND=JPRB) :: REFLRHC
+REAL(KIND=JPRB) :: TEQH
+REAL(KIND=JPRB) :: REFLKUO
+REAL(KIND=JPRB) :: REFLCAPE
+REAL(KIND=JPRB) :: TEQK
+REAL(KIND=JPRB) :: TEQC
+
 END MODULE YOMPHY0

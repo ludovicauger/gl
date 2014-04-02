@@ -43,7 +43,7 @@ SUBROUTINE LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,   &
 
 !     MODIFICATIONS.
 !     --------------
-
+!     JJMorcrette 20131001 DMS-related varaibles
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -115,7 +115,7 @@ IF (.NOT. LEFLAKE) LLKEYS%LLLAKE(KDIM%KIDIA:KDIM%KFDIA)    = .FALSE.
 IF (.NOT. LEOCML)  LLKEYS%LLOCN_KPP(KDIM%KIDIA:KDIM%KFDIA) = .FALSE.
 
 ! -----------------------------------------
-!*  AUXL
+!*  AUXL  
 ! -----------------------------------------
 
 ! real arrays
@@ -155,7 +155,7 @@ ALLOCATE(AUXL%ZCEMTR(1:KDIM%KLON,0:1))
 ! integer arryas
 
 !  Association of pointers
-! scalar integer
+! scalar integer 
 ALLOCATE(AUXL%IEXT3D)
 
 !  NPROMA vectors
@@ -178,7 +178,7 @@ DO JL=KDIM%KIDIA,KDIM%KFDIA
   AUXL%ZCEMTR(JL,1)=PRAD%PEMTC(JL,KDIM%KLEV+1)
   AUXL%ZCTRSO(JL,0)=PRAD%PTRSC(JL,1)
   AUXL%ZCTRSO(JL,1)=PRAD%PTRSC(JL,KDIM%KLEV+1)
-  AUXL%ZTRSOD(JL)  =PRAD%PSRSWD(JL)
+  AUXL%ZTRSOD(JL)  =PRAD%PSRSWD(JL) 
   AUXL%ITOPC(JL)=INT(PSURF%PSD_VN(JL,YSD_VN%YTOP%MP)+0.01_JPRB)
   AUXL%IBASC(JL)=INT(PSURF%PSD_VN(JL,YSD_VN%YBAS%MP)+0.01_JPRB)
 ENDDO
@@ -300,10 +300,20 @@ ALLOCATE(GEMSL%ZAERMAP(1:KDIM%KLON,1:5))
 ALLOCATE(GEMSL%ZLRCH4(1:KDIM%KLON,1:KDIM%KLEV))
 ALLOCATE(GEMSL%ZKOZO(1:KDIM%KLON,1:KDIM%KLEV,1:KDIM%KVCLIS))
 
+! additional ones due to DMSO
+ALLOCATE(GEMSL%ZDMSO(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZLDAY(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZLISS(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZSO2(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZTDMS(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZDMSI(1:KDIM%KLON))
+ALLOCATE(GEMSL%ZODMS(1:KDIM%KLON))
+
+
 ! Initialization + Allocation
 !  This code is being inherited from the past.  Some unifications with the other GEMS pointed would be desirable.
 GEMSL%ITRAC=0
-! Allocate general variables for tracer transport:
+! Allocate general variables for tracer transport: 
 ! IMPORTANT: Tracer order is : CO2 - other tracers - react Gases - Aerosol - extra GFL
 IF (NGEMS > 0 .OR. NCHEM > 0) THEN
   !CALL GEMS_INIT( KDIM, GEMSL, PSURF, PGFL, PTENGFL)

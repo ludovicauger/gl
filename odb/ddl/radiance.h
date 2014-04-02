@@ -11,7 +11,7 @@ CREATE TABLE radiance AS (
   cldptop[1:3]                                 pk9real,  // CLOUD TOP PRESS. FROM TOVS HIRS RADIANCES: 3 values for 3 differents methods
   cldne[1:3]                                   pk9real,  // CLOUD EMISSIVITY FROM TOVS HIRS RADIANCES: 3 values for 3 differents methods
   skintemper                                   pk9real,  // skin temperture background error 
-  skintemp[$NMXUPD]                            pk9real,  // SKIN TEMPERATURE, per NRESUPD
+  skintemp[$NMXUPD+1]                          pk9real,  // skin temperture per NRESUPD, 1 - FG, 2 - end of 1st min, 3 - end of 2nd min, etc
   scatterindex_89_157                          pk9real,  // Scatter index from 89 and 157 GHz channels
   scatterindex_23_89                           pk9real,  // Scatter index from 23 and 89 GHz channels
   scatterindex_23_165                          pk9real,  // Scatter index from 23 and 165 GHz channels

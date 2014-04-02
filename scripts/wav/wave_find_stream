@@ -82,6 +82,10 @@ wave_find_stream ()
    nstream=1208; wnstream=1211; wamstream=mawm; nlocgrb=23;
   elif [[ $stream = msmm ]] ; then
    nstream=1221; wnstream=1223; wamstream=mswm; nlocgrb=15;
+  elif [[ $stream = lwda ]] ; then
+   nstream=1247; wnstream=1248; wamstream=lwwv; nlocgrb=36;
+  elif [[ $stream = elda ]] ; then
+   nstream=1249; wnstream=1250; wamstream=ewla; nlocgrb=36;
   else
    set -x
    echo "!! problem in wave_find_stream !! "

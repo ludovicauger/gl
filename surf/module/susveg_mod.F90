@@ -142,10 +142,7 @@ RLAIINT=PRLAIINT
 
 ZSNOW=7._JPRB
 ZLARGE=1.E10_JPRB
-!
-RLHAERO=35._JPRB
-!38r2
-!RLHAERO=15._JPRB
+RLHAERO=15._JPRB
 RLHAEROS=10._JPRB
 
 ! Unstable skin layer conductivity
@@ -156,7 +153,8 @@ IF (NTILES >= 2) RVLAMSK(2)=58._JPRB         !  Sea ice
 IF (NTILES >= 3) RVLAMSK(3)=10._JPRB         !  Wet skin
 IF (NTILES >= 4) RVLAMSK(4)=10._JPRB         !  Low veg. (Aerodyn.+Rad.+Soil)
 IF (NTILES >= 5) RVLAMSK(5)=ZSNOW            !  Snow
-IF (NTILES >= 5) RVLAMSK(6)=RLHAERO+5._JPRB  !  High veg. (Aerodyn.+Rad.)
+IF (NTILES >= 5) RVLAMSK(6)=35._JPRB+5._JPRB  !  High veg. (Aerodyn.+Rad.)
+!IF (NTILES >= 5) RVLAMSK(6)=RLHAERO+5._JPRB  !  High veg. (Aerodyn.+Rad.)
 IF (NTILES >= 7) RVLAMSK(7)=RLHAERO+5._JPRB  !  Snow under veg (Aerodyn.+Rad.)
 IF (NTILES >= 8) RVLAMSK(8)=15._JPRB         !  Bare soil
 IF (NTILES >= 9) RVLAMSK(9)=ZLARGE           !  LAKES = WATER  

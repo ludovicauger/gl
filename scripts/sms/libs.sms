@@ -30,6 +30,11 @@ cat  > p4_mklib << \++end++
 
 chmod u+x ./p4_mklib
 
+if [ %QUICK_COMPILE% == 1 ] ; then
+  quick=-q
+else
+  quick=
+fi
 
 view_ws=""
 buildarch=%SCHOST%
@@ -40,8 +45,13 @@ task=`echo ${TASK} | cut -c4-`
 
 if [[ $task = @(odb*|*CMA*|*ODB*) ]] ; then
   project=odb
-elif [[ $task = bl95 ]] ; then
+elif [[ $task = blackcompiler ]] ; then
   project=bl
+elif [[ $task = blackdummy ]] ; then
+  project=bl
+elif [[ $task = pandor ]] ; then
+  project=odb
+  task=odb
 else
   project=$task
 fi
@@ -81,9 +91,29 @@ else
   cycle=$IFS_CYCLE
 fi
 
-p4_mklib -p ${project} -r ${cycle} -h $buildarch -n %PARALLEL% -t $task $use_opt $subdir_opt
+# ODB environment needs to be loaded for the following tasks.
+if [[ $task = @(odb*|cope|wam*) ]] ; then
+  if [[ $ws = true ]] ; then
+    use pgi-10.8
+  fi
+fi
 
+p4_mklib -p ${project} -r ${cycle} -h $buildarch -n %PARALLEL% -t $task $use_opt $subdir_opt $quick
+
+echo "TROOT = $TROOT"
 cd $TROOT
+set  +v
+
+thisdir=$( pwd )
+if [[ $task = blackcompiler ]] ; then
+  echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' \
+       >main.c
+
+  $LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lblackcompiler -ll -ly -lm
+  (cd $BINS; rm -f bl95.x; ln -s an/bl95.x . 2>/dev/null || :)
+  cd $thisdir
+fi
+
 /bin/rm -rf $TMPDIR
 
 #=======================================================================

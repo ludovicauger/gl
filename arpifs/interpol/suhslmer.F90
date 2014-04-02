@@ -44,8 +44,8 @@ USE YOMLUN_IFSAUX,ONLY: NULOUT
 
 ! arp/ifs dependencies to be solved later
 USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
-USE YOMMP    , ONLY : NFRSTLOFF
-USE YOMDIM   , ONLY : NDGLG
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH ,L3DTURB
 
@@ -68,6 +68,8 @@ REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
+ & NFRSTLOFF=>YRMP%NFRSTLOFF)
 IF (LHOOK) CALL DR_HOOK('SUHSLMER',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 
@@ -216,4 +218,5 @@ ENDIF ! LDEQMER
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHSLMER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUHSLMER

@@ -67,11 +67,20 @@ rm -f $LIBS/libemos32.a
 if [[ $ARCH = ibm_power* ]] ; then
   ln -s $ELIB/libemos${LIBRESOL}.a  $LIBS/libemos.a
   ln -s $ELIB/libemos.R32.D64.I32.a $LIBS/libemos32.a
-  ln -s $SLIB/nag/libnag.a          $LIBS/libnag.a
+  if [[ $ARCH = ibm_power7 ]] ; then
+    ln -s /usr/local/apps/nag/23/LP64/lib/libnag_nag.a $LIBS/libnag.a
+  else
+    ln -s $SLIB/nag/libnag.a          $LIBS/libnag.a
+  fi
   ln -s $SLIB/libifsio.a            $LIBS/libifsio.a
-  ln -s $SLIB/lapack/libblas64_.a   $LIBS/libblas.a
-  ln -s $SLIB/lapack/liblapack64_.a $LIBS/liblapack.a
-  if [[ $ARCH = ibm_power6 ]] ; then
+  if [[ $ARCH = ibm_power7 ]] ; then
+    ln -s  /usr/local/apps/lapack/3.1.1/LP64/libblas.a  $LIBS/libblas.a
+    ln -s /usr/local/apps/lapack/3.1.1/LP64/liblapack.a $LIBS/liblapack.a
+  else
+    ln -s $SLIB/lapack/libblas64_.a   $LIBS/libblas.a
+    ln -s $SLIB/lapack/liblapack64_.a $LIBS/liblapack.a
+  fi
+  if [[ $ARCH = @(ibm_power6|ibm_power7) ]] ; then
     ln -s /usr/local/apps/netcdf/3.6.3/LP64/lib/libnetcdf.a $LIBS/libnetcdf32.a
   else
     ln -s $SLIB/netcdf-3.5.0/LP64/lib/libnetcdf.a $LIBS/libnetcdf32.a
@@ -97,21 +106,27 @@ elif [[ $ARCH = rs6000 ]] ; then
 elif [[ $ARCH = linux ]] ; then
   rm -f $LIBS/libfdb.a $LIBS/liblapack.a  $LIBS/libnetcdf.a
   rm -f $LIBS/libnetcdf32.a $LIBS/libemos32.a
-  ln -s /usr/local/lib/metaps/lib/libifsio.a $LIBS/libifsio.a
   ln -s /usr/local/lib/metaps/lib/libfdb.a $LIBS/libfdb.a
-  ln -s /usr/local/apps/pgi/pgi-5.2-4/linux86/5.2-4/lib/liblapack.a  $LIBS/liblapack.a
-  ln -s /usr/local/apps/pgi/pgi-5.2-4/linux86/5.2-4/lib/libblas.a    $LIBS/libblas.a
-  ln -s $SLIB/libnag.a                     $LIBS/libnag.a
   ln -s $ELIB/libemos.R64.D64.I32.a        $LIBS/libemos.a
   ln -s $ELIB/libemos.R32.D64.I32.a        $LIBS/libemos32.a
-  ln -s /usr/local/apps/netCDF/3.6.0-p1/ILP32/lib/libnetcdf.a  \
-                                           $LIBS/libnetcdf32.a
-  [[ -f $LIBS/libnetcdf32.a  ]]  ||  exit 1
+
+  if [[ $LINUX64 = 64 ]] ; then
+    rm -f $LIBS/libnetcdf64.a
+    ln -s /usr/local/apps/pgi/pgi-10.8/linux86-64/10.8/lib/liblapack.a  $LIBS/liblapack.a
+    ln -s /usr/local/apps/pgi/pgi-10.8/linux86-64/10.8/lib/libblas.a  $LIBS/libblas.a
+    ln -s /usr/local/apps/netCDF/3.6.3/LP64/lib/libnetcdf.a  \
+          $LIBS/libnetcdf64.a
+   [[ -f $LIBS/libnetcdf64.a  ]]  ||  exit 1
+  else
+    ln -s /usr/local/apps/pgi/pgi-5.2-4/linux86/5.2-4/lib/liblapack.a  $LIBS/liblapack.a
+    ln -s /usr/local/apps/pgi/pgi-5.2-4/linux86/5.2-4/lib/libblas.a    $LIBS/libblas.a
+    ln -s /usr/local/apps/netCDF/3.6.0-p1/ILP32/lib/libnetcdf.a  \
+          $LIBS/libnetcdf32.a
+    [[ -f $LIBS/libnetcdf32.a  ]]  ||  exit 1
+  fi
 fi
 
 [[ -f $LIBS/libemos.a ]]   ||  exit 1
-[[ -f $LIBS/libifsio.a ]]  ||  exit 1
-[[ -f $LIBS/libnag.a   ]]  ||  exit 1
 [[ -f $LIBS/libblas.a  ]]  ||  exit 1
 
 echo "list following links ..."

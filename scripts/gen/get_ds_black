@@ -1,5 +1,5 @@
 :
-#get_ds_black        version:  20010817
+#get_ds_black        version:  20120305
  
 #=======================================================================
 #
@@ -10,11 +10,12 @@
 #     -------       Get the right monthly mean blacklist file for a given 
 #                   assimilation cycle
 #
-#     Usage       : get_ds_black  [-d $BASETIME]  -f filename
+#     Usage       : get_ds_black  [-d $BASETIME]  -f filename [-p blacklist_path]
 #     ----- 
 #
 #     Parameters  : -d - date and time in form yyyymmddhh
 #     ----------    -f - output file name
+#                  [-p - filename path (where the blacklist files are located; XDATA by default]
 #
 #     Globals:  $XDATA
 #               $BASETIME
@@ -23,13 +24,14 @@
 #=======================================================================
 
 usage() {
-  echo "usage: $0 [-d $BASETIME] -f localname"
+  echo "usage: $0 [-d $BASETIME] -f localname [-p blacklist_path] "
 }
 
 first=1943010100                    # First data selection file available
 
 time=""
 outname=""
+blacklist_path=$XDATA
 
 set -eux
 
@@ -37,7 +39,7 @@ set -eux
 #  Parse the options
 #-----------------------------------------------------------------------
 
-while getopts f:d: option ; do
+while getopts f:d:p: option ; do
   case $option in
     f)  if [ "$outname" != "" ] ; then
           echo "$0: error: only one output name may be given"
@@ -55,6 +57,9 @@ while getopts f:d: option ; do
         fi
 
         time=$OPTARG
+        ;;
+
+   p)  blacklist_path=$OPTARG
         ;;
 
     \?) usage
@@ -91,9 +96,9 @@ last=$first
 
 prefix=black_ds
 if [[ $OBPATH = era40 ]] ; then
-  base=$XDATA/era40/blackds
+  base=$blacklist_path/era40/blackds
 else
-  base=$XDATA/$IFS_CYCLE/an
+  base=$blacklist_path/$IFS_CYCLE/an
 fi
 
 for i in $( ls -1 $base | grep $prefix ) ; do

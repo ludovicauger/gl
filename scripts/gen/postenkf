@@ -1,0 +1,213 @@
+:
+#postenkf              version:  20091123
+set  -euxv
+
+#=======================================================================
+#
+#     Script postenkf
+#     --------------
+#
+#     Purpose     : Fetch data foxr enkf analysis
+#     -------
+#
+#     Usage       : postenkf
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+%include <enkf_ctl.h>
+
+#=======================================================================
+#   Prepare the high resolution input fields. Define the date, hour, 
+#   step and type of the input data.
+#=======================================================================
+
+npes=${NPES:-1}
+type=fc
+hinc=$PERIOD
+step=$PERIOD
+
+if [[ $LOZONE = true ]] ; then
+  o3sfc="206,"
+  o3type="grid"
+  o3ml="/o3"
+else
+  o3sfc=""
+  o3type="none"
+  o3ml=""
+fi
+
+qtype=grid
+enkfdir=$WDIR
+
+if [[ $LECURR = true ]] ; then
+  ocurr="${ucurr}/${vcurr}/"
+else
+  ocurr=""
+fi
+if [[ $LSEKF = true ]] ; then
+  iswvl4=""
+else
+  iswvl4="42/"
+fi
+ssalist="31/33/34/39/40/41/${iswvl4}${ocurr}139/141/167/168/170/183/238"
+
+startdate=$( newdate  $BASETIME  -$hinc )
+
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
+savdir=$WDIR
+
+member=$GRPSTRT
+while [[ $member -le $GRPEND ]] ; do
+
+  if [[ $member -eq 0 ]] ; then
+    SUBFSFAMILY='/control'
+  else
+    if [[ $member -lt 10 ]] ; then
+      SUBFSFAMILY='/enda0'$member
+    else
+      SUBFSFAMILY='/enda'$member
+    fi
+  fi
+  WDIR=$savdir$SUBFSFAMILY
+  CHECK_DIR $WDIR
+  cd $WDIR
+
+  mem3d=$( printf %%3.3i $member )
+  if [[ $member = 0 ]] ; then
+    cp $enkfdir/analysis.mean $enkfdir/analysis.$mem3d
+    cp $enkfdir/xbshml.000 $enkfdir/XB.000
+  fi
+
+# Analysed by enkf
+  if [[  $lwavesplit = true ]] ; then
+     grib_copy -w 'paramId!=134' $enkfdir/analysis.$mem3d nops.$mem3d
+     grib_copy -w 'paramId=134' $enkfdir/analysis.$mem3d ps.$mem3d
+
+cat >dirmars2 <<EOF
+    read,
+    source="ps.$mem3d",
+    fieldset=f1
+    compute,formula = "log(f1)",
+    fieldset=lnps
+
+    write,fieldset=lnps,
+    target="lnps_x.$mem3d"
+EOF
+    $MARS_CMD < dirmars2
+    grib_set -s  paramId=152 lnps_x.$mem3d lnps.$mem3d
+    mv  $enkfdir/analysis.$mem3d $enkfdir/save_analysis.$mem3d
+    cat lnps.$mem3d nops.$mem3d > $enkfdir/analysis.$mem3d
+  fi
+  
+  endamembers=$(( ENDANENS + 1 ))
+  grib_set -s date=$date,hour=$hour,step=0,type=an,\
+            timeRangeIndicator=0,\
+            perturbationNumber=$member,numberOfForecastsInEnsemble=$endamembers,\
+            class=$CLASS,stream=$STREAM \
+            $enkfdir/analysis.$mem3d anal.$mem3d
+  
+  grib_copy -w 'paramId!=133' anal.$mem3d anal_gg_sh.$mem3d
+
+  gopt="-l"
+  if [[ $MOMANAL == 'u_and_v' ]] ; then
+#    gp2sp_state -g anal_gg_sh.$mem3d -S anal_sh.$mem3d -G anal_ggg.$mem3d -Q $gopt
+    gptosp.exe -g anal_gg_sh.$mem3d -S anal_sh.$mem3d -G anal_ggg.$mem3d -U $gopt
+  else     
+    gptosp -g anal_gg_sh.$mem3d -S anal_sh.$mem3d -G anal_ggg.$mem3d $gopt
+  fi
+
+#grib2fdb  -f anal_sh.$mem3d
+
+
+# Not analysed
+  exclude_pars=""
+  xlist=`echo $enkf_igrib3d $enkf_igrib2d | sed "s/,/ /g"`
+  for par in $xlist ; do
+    exclude_pars=${exclude_pars}'paramId!='$par','
+  done
+  exclude_pars=${exclude_pars}'paramId!=129'
+  echo $exclude_pars
+
+  grib_copy -w $exclude_pars $enkfdir/xbshml.$mem3d rest_sh.$mem3d
+
+  rm  -f _spec_oro
+  resol=${RESOL}
+  gtype=${GTYPE}
+  aqua=""
+  ln  -s ${XDATA}/${IFS_CYCLE}/$CLIMVERSION/${resol}${gtype}/sporog$aqua  _spec_oro
+  if [[ -f rest_sh.$mem3d ]] ; then
+    grib_set -s date=$date,hour=$hour,step=0,type=an,\
+              timeRangeIndicator=0,\
+              class=$CLASS,stream=$STREAM \
+              rest_sh.$mem3d anal_rest.$mem3d
+
+ # grib2fdb  -f anal_rest.$mem3d
+    cat anal_sh.$mem3d anal_rest.$mem3d _spec_oro > $WDIR/analshml
+  else
+    cat anal_sh.$mem3d _spec_oro > $WDIR/analshml
+  fi
+
+# From FG
+# Upper air
+  grib_copy -w $exclude_pars $enkfdir/xbggml.$mem3d xb_rest_gg.$mem3d
+  grib_set -s date=$date,hour=$hour,step=0,type=an,\
+            timeRangeIndicator=0,\
+            class=$CLASS,stream=$STREAM \
+            xb_rest_gg.$mem3d anal_rest_gg.$mem3d
+
+  excl_sh='paramId!=131,paramId!=132,paramId!=130,paramId!=152,paramId!=138,paramId!=155'
+  grib_copy -w $excl_sh anal.$mem3d anal_gg.$mem3d
+  cat anal_gg.$mem3d anal_rest_gg.$mem3d > $WDIR/analggml
+#grib2fdb  -f anal_gg.$mem3d
+
+#Surface
+
+  exclude_pars=""
+  xlist=`echo $ssalist | sed "s/\// /g"`
+  for par in $xlist ; do
+    exclude_pars=${exclude_pars}'paramId!='$par','
+  done
+  echo $exclude_pars
+  grib_copy -w $exclude_pars $enkfdir/xbggsfc.$mem3d rest_sfc.$mem3d
+  grib_set -s date=$date,hour=$hour,step=0,type=an,\
+            timeRangeIndicator=0,\
+            class=$CLASS,stream=$STREAM \
+            rest_sfc.$mem3d anal_sfc.$mem3d
+
+#grib2fdb  -f anal_sfc.$mem3d
+
+  stream=$STREAM
+  class=$CLASS
+  expver=$EXPVER
+  adate=`echo $BASETIME | cut -c 1-8`
+  ahour=`echo $BASETIME | cut -c 9-10`
+  astep=0
+  atype=an
+  origin=off
+  numstr="number=$member,"
+
+$MARS_CMD  <<EOF
+  retrieve,
+    stream=$stream,
+    class=$class,expver=$expver,date=$adate,time=$ahour,step=$astep,
+    type=$atype,levtype=sfc,levelist=off,repres=gg,origin=$origin,$numstr
+    param=$ssalist,
+    target="_ggsfc".
+EOF
+  cat anal_sfc.$mem3d _ggsfc > $WDIR/analggsfc
+
+  ls -l
+  member=$(( member + 1 ))
+done
+
+exit

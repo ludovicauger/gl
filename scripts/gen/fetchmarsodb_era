@@ -1,0 +1,128 @@
+:
+#fetchmarsodb_era       version:  20120528
+#set -euxv
+
+#!/bin/ksh
+#============================================================================
+#
+# @(#) Script that fetches odb data sets from MARS
+#      Hans Hersbach ECMWF
+#
+# To be called by fetchobs. 
+#      Scans through its DATA SECTION part. 
+#      - It performs a MARS retrieval for every occurence
+#      - In case no matching data set is found it crashes
+#      - does find the data set, but with empty MARS attributes,
+#        it will not fail, but continue by not retrieving any data
+#
+#        Blank lines, or lines starting with a leading # are ignored
+#
+#============================================================================
+#set +v
+
+USAGE="$0 [-d date] [-h time] [[-o modblist] [-w datadirectory]]"
+
+#-Crack options:
+  wdir="./"
+  modblist=""
+  yyyymmdd=""
+  hh=""
+  errflg=0
+
+  while getopts o:w:d:h:  option
+  do
+    case $option in
+      o) modblist=$OPTARG;;
+      w) wdir=$OPTARG;;
+      d) yyyymmdd=$OPTARG;;
+      h) hh=$OPTARG;;
+    esac
+  done
+
+# Test on required input parameters: date and time
+  [[ $yyyymmdd == "" ]] && errflg=1
+        [[ $hh == "" ]] && errflg=1
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+  if [[ $errflg -ne 0 ]] ; then
+    echo $USAGE >&2
+    exit 1
+  fi
+
+##############################################################################
+#-START DATA SECTION; this links a data set to its actual location in MARS
+
+  flink=$wdir/modbmars.links
+  cat > $flink << eof 
+
+# data set      expid   class  stream  obsgroup       # auxiliary information
+  ispd22        1576    e2     da      conv           # ispd v2.2 data set
+  icoads25      1585    e2     da      conv           # icoads v2.5 data set
+  ispd
+
+eof
+
+  type=ofb
+
+#-END DATA SECTION
+##############################################################################
+
+#-Remove lines with leading #'s
+  slink=${flink}.nohashes
+  cat $flink | awk -F# '{print $1}' > $slink ; mv $slink $flink
+
+#-Loop over the modb data sets
+  for modbobs in $(echo $modblist | sed -e s/:/\ /g | tr "[:upper:]" "[:lower:]") ; do
+     echo;echo ------------------------------ 
+     echo Search for data set: $modbobs
+
+     lines=`cat $flink | awk '{print $1}' | grep -in $modbobs | awk -F: '{print $1}'`
+
+     ifound=0
+     for line in $lines ; do
+         link=`cat $flink | head -n$line | tail -n1`
+         daset=`echo $link | awk '{print $1}'`
+         expid=`echo $link | awk '{print $2}'`
+         class=`echo $link | awk '{print $3}'`
+         strea=`echo $link | awk '{print $4}'`
+         obsgr=`echo $link | awk '{print $5}'`
+
+         if [[ $modbobs == $daset ]] ; then
+            ifound=$((ifound+1)) 
+            if [[ $obsgr != "" ]] ; then
+
+#           - Determine the data directory
+              obsgroup=$obsgr
+                [[ $obsgr == "surfconv" ]] && obsgroup=surf_conv
+
+              modbdir=$wdir/$obsgroup
+                [[ ! -d $modbdir ]] && mkdir $modbdir
+                ofile=$modbdir/modb_${expid}${class}${strea}
+
+#           - Perform the MARS retrieval
+              cat  >marsin  <<EOF
+                retrieve,
+                  obsgroup=$obsgr,
+                  date=$yyyymmdd,time=$hh,
+                  class=$class,expver=$expid,stream=$strea,type=$type,
+                  target="${ofile}"
+EOF
+              $MARS_CMD marsin ; rm marsin
+              [[ -z $ofile ]] && rm $ofile  # Remove empty file; not essential, but convenient
+
+           else
+              echo "Data set $modbobs found, but without MARS attributes: Ignore!"
+           fi
+        fi
+     done
+     if [[ $ifound -eq 0 ]] ; then
+        echo -- Error -- No link exists for data set: $modbobs ; exit
+     fi
+  done
+
+#-Clean up a bit
+   [[ -f $flink ]] && rm $flink
+

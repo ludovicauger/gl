@@ -17,7 +17,7 @@ DESCRIPTION
 
 %include <wave_find_stream>
 typeset -fx wave_find_stream
-
+export LAST_FAM=%LAST_FAM:undefined%
 #=======================================================================
 #  Remove old FDB directories, unless archiving has been switched off
 #=======================================================================
@@ -40,11 +40,12 @@ if [[ $DO_ARCHIVE = yes ]] ; then
   # get the wave model stream
   wave_find_stream $FDB_STREAM
   fdb_wstream=$wamstream
-
   if [[ $ARCH = ibm_power* ]] ; then
-    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old  || :
-    rmfdb -R $FDB_ROOT -c $CLASS -s $fdb_wstream -d g -v $EXPVER -D $old  || :
-    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old_4v  || :
+    rmfdb.sh -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old  || :
+    rmfdb.sh -R $FDB_ROOT -c $CLASS -s $fdb_wstream -d g -v $EXPVER -D $old  || :
+    if [[ $LENKF = false ]] ; then
+      rmfdb.sh -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old_4v  || :
+    fi
   else
     rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}
     rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}
@@ -67,4 +68,50 @@ cd $wbase
 rm  -rf mars
 touch archive_complete
 
+#=======================================================================
+#  Remove ODB server directory if they exists
+#=======================================================================
+
+# will be later done via ODB-2 interface
+if [[ $STREAM = LWDA ]] ; then
+    export STREAMID=1247
+    export ODB_STREAM=lwda
+elif [[ $STREAM = OPER ]] ; then
+    export STREAMID=1025
+    export ODB_STREAM=oper
+elif [[ $STREAM = DA ]] ; then
+    export STREAMID=1025
+    export ODB_STREAM=oper
+elif [[ $STREAM = SCDA ]] ; then
+    export STREAMID=1026
+    export ODB_STREAM=scda
+elif [[ $STREAM = ELDA ]] ; then
+    export STREAMID=1249
+    export ODB_STREAM=elda
+fi
+if [[ $CLASS = od ]] ; then
+    export CLASSID=1
+elif [[ $CLASS = rd ]] ; then
+    export CLASSID=2
+elif [[ $CLASS = ei ]] ; then
+    export CLASSID=14
+elif [[ $CLASS = mc ]] ; then
+    export CLASSID=19
+fi
+
+
+time_an=$(echo $BASETIME | cut -c9-10)
+date_an=$(echo $BASETIME | cut -c1-8)
+
+TYPE_lc=$(echo $TYPE | awk '{print tolower($1)}')
+
+odbserver="$ODBROOT_SERVER/:$CLASS:$ODB_STREAM:$EXPVER:$date_an/" 
+
+if [[ -d $odbserver ]] ; then
+ if [[ $LAST_FAM = $time_an || $BASETIME = $FINALTIME ]] ; then
+   echo "Removing ODB server directory $odbserver"
+   rm -rf $odbserver
+   touch archive_odb_complete
+ fi
+fi
 %include <endt.h>

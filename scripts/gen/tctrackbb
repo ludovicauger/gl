@@ -50,7 +50,7 @@ awkscript=awk.$$.script
 
 rm -f $awkscript
 cat>$awkscript<<\EOF
-BEGIN {nmem=0; 
+BEGIN {nmemini=0; nmemevo=0; 
   latinimin=90; latinimax=-90; loninimin=180; loninimax=-180
   latevomin=90; latevomax=-90; lonevomin=180; lonevomax=-180
 }
@@ -60,33 +60,56 @@ BEGIN {nmem=0;
   increment=$2
   getline
   nstep=$4
-  if (nstep <= 1) { stepevo=9999 } else {
-    stepini=1+deltahh_tc_tracks/increment
-    stepevo=stepini+topt/increment 
-  }
-  if (nstep >= stepevo) {
-    nmem++
-    #
-    # positions at stepini
-    #
+  stepini=1+deltahh_tc_tracks/increment
+  stepevo=stepini+topt/increment 
+  #
+  # positions at stepini
+  #
+  inivalid=0
+  if (nstep >= stepini) {
     for (jj=1; jj<=stepini; jj++){getline}
-    latini[nmem]=$1
-    lonini[nmem]=$2
-    if (nmem == 1) {latinimax=latini[nmem]
-                    latinimin=latini[nmem]
-                    loninimax=lonini[nmem]
-                    loninimin=lonini[nmem]
-                   }
+    if ($1 != "missing") {
+      nmemini++
+      inivalid=1
+      latini=$1
+      lonini=$2
+    }
+  }
+  #
+  # positions at stepevo
+  #
+  evovalid=0
+  if (nstep >= stepevo) {
+    for (jj=stepini+1; jj<=stepevo; jj++){getline}
+    if ($1 != "missing") {
+      nmemevo++
+      evovalid=1
+      latevo=$1
+      lonevo=$2
+    }
+  }
+  #
+  # evaluate positions at stepini
+  #
+  if (inivalid) {
+    if (nmemini == 1) {
+      latinimax=latini
+      latinimin=latini
+      loninimax=lonini
+      loninimin=lonini
+    }
     else {
-      if (latini[nmem] > latinimax){latinimax=latini[nmem]}
-      if (latini[nmem] < latinimin){latinimin=latini[nmem]}
+      if (latini > latinimax){latinimax=latini}
+      if (latini < latinimin){latinimin=latini}
       #
-      if (loninimin > -120 && loninimax<120){ # dateline safe
-        if (lonini[nmem] > loninimax){loninimax=lonini[nmem]}
-        if (lonini[nmem] < loninimin){loninimin=lonini[nmem]}
-      }else{ 
+      if (loninimin > -120 && loninimax<120){ 
+        # dateline safe
+        if (lonini > loninimax){loninimax=lonini}
+        if (lonini < loninimin){loninimin=lonini}
+      }
+      else{ 
         # need to work with [0,360] degree
-        loniniaux   =lonini[nmem]
+        loniniaux   =lonini
         loniniminaux=loninimin
         loninimaxaux=loninimax
         if (loniniaux   <0) {loniniaux   =loniniaux   +360.}
@@ -102,28 +125,29 @@ BEGIN {nmem=0;
         loninimax=loninimaxaux
       }
     }
-    #
-    # positions at stepevo
-    #
-    for (jj=stepini+1; jj<=stepevo; jj++){getline}
-    latevo[nmem]=$1
-    lonevo[nmem]=$2
-    if (nmem == 1) {latevomax=latevo[nmem]
-                    latevomin=latevo[nmem]
-                    lonevomax=lonevo[nmem]
-                    lonevomin=lonevo[nmem]
-                   }
+  }
+  #
+  # evaluate positions at stepevo
+  #
+  if (evovalid) {
+    if (nmemevo == 1) {
+      latevomax=latevo
+      latevomin=latevo
+      lonevomax=lonevo
+      lonevomin=lonevo
+    }
     else {
-      if (latevo[nmem] > latevomax){latevomax=latevo[nmem]}
-      if (latevo[nmem] < latevomin){latevomin=latevo[nmem]}
+      if (latevo > latevomax){latevomax=latevo}
+      if (latevo < latevomin){latevomin=latevo}
       # 
       if ( lonevomin>-120 && lonevomax<120 ) {  
         # dateline safe
-        if (lonevo[nmem] < lonevomin){lonevomin=lonevo[nmem]}
-        if (lonevo[nmem] > lonevomax){lonevomax=lonevo[nmem]}
-      }else{                   
+        if (lonevo < lonevomin){lonevomin=lonevo}
+        if (lonevo > lonevomax){lonevomax=lonevo}
+      }
+      else{                   
         # need to work with 0-360 degree
-        lonevoaux=lonevo[nmem]
+        lonevoaux=lonevo
         lonevominaux=lonevomin
         lonevomaxaux=lonevomax
         if (lonevoaux<0) {lonevoaux=lonevoaux+360.}
@@ -143,7 +167,8 @@ BEGIN {nmem=0;
 }
 
 END{
-  print nmem
+  # number of members at stepevo
+  print nmemevo
   ##### NORTH WEST SOUTH EAST --- initial box
   print latinimax
   print loninimin
@@ -180,13 +205,9 @@ RETRIEVE,
     DUPLICATES = KEEP,
     PROCESS    = LOCAL,
     DATABASE   = %SCHOST% fdb
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr"
 EOFM
 
-  mars < mars.txt || touch mars.nok
+  $MARS_CMD < mars.txt || touch mars.nok
 
   if [[ -f mars.nok ]] ; then
 
@@ -207,13 +228,9 @@ RETRIEVE,
     DUPLICATES = KEEP,
     PROCESS    = LOCAL,
     DATABASE   = %SCHOST_BKUP:$SCHOST% fdb
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr"
 EOFM
 
-      mars < mars.txt || :
+      $MARS_CMD < mars.txt || :
 
     else 
     # OD_MODE=false or EXPVER != 0001 (od esuite, rd)
@@ -233,57 +250,15 @@ RETRIEVE,
     DUPLICATES = KEEP,
     PROCESS    = LOCAL,
     EXPECT     = any
-
-RETRIEVE,
-    STREAM     = DA,
-    TARGET     = "tc_track_oper.bufr",
-    EXPECT     = any
-
 EOFM
 
-      mars < mars.txt
+      $MARS_CMD < mars.txt
     fi
   fi # -f mars.nok
   
-  if [[ -s tc_track_enfo.bufr && -s tc_track_oper.bufr ]]; then
-    decode_track -i tc_track_enfo.bufr -o tracks_enfo
-    decode_track -i tc_track_oper.bufr -o tracks_oper
-
-    #
-    # generate lat/lon files to match up oper/enfo tracks for
-    #   the same TC
-    #
-    for t in oper enfo; do
-      for f in tracks_${t}*.fm; do
-	olatlon=olatlon_$f
-	sed -ne '/obs lat/,/obs lon/p' $f > $olatlon
-      done
-    done
-    head olatlon_*.fm
-    #
-    # match up oper/enfo tracks 
-    # 
-    for f in tracks_oper*.fm; do
-      ef_track='UNDEFINED'
-      for g in tracks_enfo*.fm; do
-	olatlon_f=olatlon_$f
-	olatlon_g=olatlon_$g
-        if cmp -s $olatlon_f $olatlon_g ; then
-          ef_track=$g
-        fi      
-      done
-      if [[ $ef_track = UNDEFINED ]]; then
-        echo 'There is a problem with inconsistent tracking information in '
-        echo "$f and tracks_enfo*.fm"
-        echo 'aborting now!'
-        exit 1
-      fi
-      tttrack=$(echo $ef_track | sed -e 's+tracks_enfo+tracks_all+')
-      cp $ef_track $tttrack
-      sed -ne '/member/,$p' $f >> $tttrack
-    done
-
-    tartracks=$( ls ./tracks_all*.fm )
+  if [[ -s tc_track_enfo.bufr ]]; then
+    decode_track -i tc_track_enfo.bufr -o tracks_enfo -m
+    tartracks=$( ls ./tracks_enfo*.fm )
     cat $tartracks
   else
     tartracks=""

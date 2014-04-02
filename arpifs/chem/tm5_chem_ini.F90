@@ -3,35 +3,34 @@ SUBROUTINE TM5_CHEM_INI
 !**   DESCRIPTION 
 !     ----------
 !
-!   TM5 routine for IFS chemistry : Initialization of chem-rates lookup-table
-!       and photolysis lookup-table
-!
+!   TM5 routine for IFS chemistry: Checking tracer indices,
+!      and initialization of 
+!      - chem-rates lookup-table
+!      - photolysis lookup-table
+!      - chemistry budget preparations
+!      - stratospheric boundary conditions for CH4
+!      - stratospheric HNO3 BC  
+!      - preparation of computation of heterogeneous rates for n2o5 (outdated).
 !
 !
 !**   INTERFACE.
 !     ----------
 !          *CHEM_TM5* IS CALLED FROM *CHEM_MAIN*.
 
-! INPUTS:
+! INPUTS: none
 ! -------
-! KLON  :  Length of Arrays 
-! KLEV  :  Number of Levels
-! PTSTEP:  Time step in seconds 
 !
-! OUTPUTS:
+! OUTPUTS: none
 ! -------
 !
 !
 ! LOCAL:
 ! -------
 !
-! rj_lut(KLON,NPHOTO)         : photolysis reaction rates -lookup table
-! rr_lut(KLON,NREAC)          : reaction rates -lookup table
 !
 !     AUTHOR.
 !     -------
 !        VINCENT HUIJNEN    *KNMI*
-!        This source code is based on TM5 (*The TM5-community*)
 
 !     MODIFICATIONS.
 !     --------------
@@ -74,18 +73,21 @@ IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',0,ZHOOK_HANDLE )
  CALL TRACER_IDX_CHECK
  
   ! Prepare / READ in photolysis table
- CALL PHOTOLYSIS_INI_NEW
+ CALL PHOTOLYSIS_INI
 
  ! initialize table needed for budget evaluation
  CALL IFS_INI_BUDGET
 
  ! Calculate look up tables rate constants/henry coefficients:
- CALL rates
+ CALL RATES
 
- CALL calchetnew1(gam_n2o5,xmn2o5,1_JPIM)
- CALL calchetnew1(gam_nh3 ,xmnh3 ,2_JPIM)
+ CALL CALCHETNEW1(gam_n2o5,xmn2o5,1_JPIM)
+ CALL CALCHETNEW1(gam_nh3 ,xmnh3 ,2_JPIM)
 
- CALL boundary_hno3
+ ! climatological stratospheric boundary conditions for HNO3 and CH4
+ CALL BOUNDARY_HNO3
+
+ CALL BOUNDARY_CH4STRAT
 
 IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',1,ZHOOK_HANDLE )
 END SUBROUTINE TM5_CHEM_INI 
@@ -104,7 +106,7 @@ USE TM5_CHEM_MODULE    , ONLY : &
  &  imsa, imgly , io3s, irn222, ino,  iho2, ich3o2,&
  &  ioh,  ino2, ino3, in2o5,  ihno4,  ic2o3,  iror, irxpar,&
  &  ixo2, ixo2n,  inh2, ich3oh,ihcooh,imcooh,ic2h6, &
- &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2
+ &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2,ihypropo2,iic3h7o2
   
 USE YOMLUN             , ONLY : NULOUT
 USE PARKIND1           , ONLY : JPIM  , JPRB
@@ -174,10 +176,16 @@ IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
        CASE ('C3H6')   ; LLFOUND = (ic3h6 == JL )
        CASE ('TERP','C10H16')   ; LLFOUND = (iterp == JL )
        CASE ('ISPD')   ; LLFOUND = (iispd == JL )
-       CASE ('NO3_A')   ; LLFOUND = (ino3_a == JL )
+       CASE ('NO3_A')  ; LLFOUND = (ino3_a == JL )
        CASE ('ACET','CH3COCH3')    ; LLFOUND = (iacet == JL )
-       CASE ('ACO2')    ; LLFOUND = (iaco2 == JL )
-      CASE ('NOXA')   ; LLFOUND = LCHEM_NOXADV 
+       CASE ('ACO2')     ; LLFOUND = (iaco2 == JL )
+       CASE ('HYPROPO2') ; LLFOUND = (ihypropo2 == JL )
+       CASE ('IC3H7O2')  ; LLFOUND = (iIC3H7O2 == JL )
+       CASE ('NOXA')     ; LLFOUND = .TRUE. 
+       CASE ('CO_A_50')     ; LLFOUND = .TRUE. 
+       CASE ('CO_A_25')     ; LLFOUND = .TRUE. 
+       CASE ('PM10')     ; LLFOUND = .TRUE. 
+       CASE ('PM25')     ; LLFOUND = .TRUE. 
        CASE DEFAULT
          WRITE(nulout,*) 'ERROR tm5_chem_ini: no matching tracer name for '//TRIM(YCHEM(JL)%CNAME)
          CALL ABOR1('tm5_chem_ini: No matching tracer name available')
@@ -192,58 +200,14 @@ IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
 IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',1,ZHOOK_HANDLE )
  END SUBROUTINE TRACER_IDX_CHECK
 
-!       Read file with infor for TM5 photolysis calculations
-!       -----------------------------------------------------------
-SUBROUTINE PHOTOLYSIS_INI
-USE TM5_PHOTOLYSIS_MIX , ONLY : FINT
-USE YOMLUN             , ONLY : NULOUT
-USE PARKIND1           , ONLY : JPIM     ,JPRB
-USE YOMHOOK            ,ONLY  : LHOOK,   DR_HOOK
-
-IMPLICIT NONE
-
-! Local parameters
-INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
-LOGICAL                        :: llfileok
-REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-
-!TM5 photolysis info file
-CHARACTER(LEN=10) :: cltm5_fint='tm5_fintwb'
-#include "abor1.intfb.h"
-
-IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',0,ZHOOK_HANDLE )
-
-!fill with dummy values
-fint = - 999.9_JPRB
-
-  llfileok=.false.
-  INQUIRE(FILE=TRIM(cltm5_fint),EXIST=llfileok )
-
-  IF(.NOT. llfileok)THEN
-    WRITE(nulout,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(cltm5_fint)
-    CALL ABOR1('tm5_chem_ini: FILE tm5_fintwb does not exist.')
-  ELSE
-    WRITE(nulout,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(cltm5_fint) 
-    OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-     & FILE=TRIM(cltm5_fint))
-    READ(iutmp,*) fint
-    CLOSE(iutmp)
-    WRITE(nulout,*) 'INFO TM5_chem_ini: Finished reading TM5 file '//TRIM(cltm5_fint) 
-  ENDIF
-
-!write(nulout,*)' fint stats'
-!DO i=0,102
-!write(nulout,*)i,fint(i,10,2),fint(i,18,2),fint(i,10,6),fint(i,18,6) 
-!endDO
-IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',1,ZHOOK_HANDLE )
-END SUBROUTINE PHOTOLYSIS_INI
-
 
 !       Initialize new photolysis routine
 !       -----------------------------------------------------------
-SUBROUTINE PHOTOLYSIS_INI_NEW
+SUBROUTINE PHOTOLYSIS_INI
 USE TM5_PHOTOLYSIS_NEW , ONLY : WAVE_FULL, DWAVE_FULL, WAVE, DWAVE, MAXWAV,  &
-     &   CS_RAY, PHI0, RD, FLUX, &
+     &   NWAV_NO2,NWAV_CO,NWAV_HNO3,NWAV_O3,NWAV_PAN,NWAV_H2O2,NWAV_N2O5,NWAV_CH2O,&
+     &   NWAV_NO3,NWAV_ACET, &
+     &   CS_RAY, PHI0, RD, FLUX, NTEMP_MAX, &
      &   xs_o3_look,xs_hno3_look,xs_pan_look,qy_o3_look,xs_h2o2_look, &
      &   xs_n2o5_look,xs_no2_look,qy_no2_look,qy_co_look,xs_no3_look, xs_ch2o_look, &
      &   a1_acet,a2_acet,a3_acet,a4_acet, &
@@ -270,7 +234,7 @@ CHARACTER(LEN=21) :: tm5_extraterrestrial='OMI.data.extraterrest'
 CHARACTER(LEN=18) :: tm5_aerosol='aerosol_reduce.dat'
 #include "abor1.intfb.h"
 
-IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI_NEW',0,ZHOOK_HANDLE )
+IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',0,ZHOOK_HANDLE )
 
 DO IK=1,13 
   WAVE_FULL(IK)=1./(56250.-500.*IK) 
@@ -355,64 +319,64 @@ ELSE
 READ(iutmp,*)
 READ(iutmp,*)  
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*) (xs_o3_look(IWAV,IK),IWAV=1,122)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*) (xs_o3_look(IWAV,IK),IWAV=1,MAXWAV)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*) (xs_no2_look(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*) (xs_no2_look(IWAV,IK),IWAV=1,NWAV_NO2)
 ENDDO 
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*) (xs_hno3_look(IWAV,IK),IWAV=1,65)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*) (xs_hno3_look(IWAV,IK),IWAV=1,NWAV_HNO3)
 ENDDO 
 READ(iutmp,*)
- DO IK=1,34
-  READ(iutmp,*) (xs_h2o2_look(IWAV,IK),IWAV=1,45)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*) (xs_h2o2_look(IWAV,IK),IWAV=1,NWAV_H2O2)
 ENDDO 
 READ(iutmp,*)
-DO IK=1,34
- READ(iutmp,*) (xs_n2o5_look(IWAV,IK),IWAV=1,55)
+DO IK=1,NTEMP_MAX
+ READ(iutmp,*) (xs_n2o5_look(IWAV,IK),IWAV=1,NWAV_N2O5)
 ENDDO 
 READ(iutmp,*)
-DO IK=1,34
- READ(iutmp,*) (xs_ch2o_look(IWAV,IK),IWAV=1,90)
+DO IK=1,NTEMP_MAX
+ READ(iutmp,*) (xs_ch2o_look(IWAV,IK),IWAV=1,NWAV_CH2O)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
- READ(iutmp,*) (xs_pan_look(IWAV,IK),IWAV=1,65)
+DO IK=1,NTEMP_MAX
+ READ(iutmp,*) (xs_pan_look(IWAV,IK),IWAV=1,NWAV_PAN)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
- READ(iutmp,*) (xs_no3_look(IWAV,IK),IWAV=1,62)
+DO IK=1,NTEMP_MAX
+ READ(iutmp,*) (xs_no3_look(IWAV,IK),IWAV=1,NWAV_NO3)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
- READ(iutmp,*) (qy_o3_look(IWAV,IK),IWAV=1,65)
+DO IK=1,NTEMP_MAX
+ READ(iutmp,*) (qy_o3_look(IWAV,IK),IWAV=1,NWAV_O3)
 ENDDO 
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(qy_no2_look(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(qy_no2_look(IWAV,IK),IWAV=1,NWAV_NO2)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(qy_co_look(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(qy_co_look(IWAV,IK),IWAV=1,NWAV_CO)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(a1_acet(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(a1_acet(IWAV,IK),IWAV=1,NWAV_ACET)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(a2_acet(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(a2_acet(IWAV,IK),IWAV=1,NWAV_ACET)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(a3_acet(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(a3_acet(IWAV,IK),IWAV=1,NWAV_ACET)
 ENDDO
 READ(iutmp,*)
-DO IK=1,34
-  READ(iutmp,*)(a4_acet(IWAV,IK),IWAV=1,89)
+DO IK=1,NTEMP_MAX
+  READ(iutmp,*)(a4_acet(IWAV,IK),IWAV=1,NWAV_ACET)
 ENDDO      
 CLOSE(iutmp)
  
@@ -439,13 +403,10 @@ ELSE
   OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
    & FILE=TRIM(tm5_extraterrestrial))          
   READ(iutmp,*)            
-  READ(iutmp,'(1pe10.2)') FLUX
+  READ(iutmp,*) FLUX
   CLOSE(iutmp)
 ENDIF
 
-DO IK=1,MAXWAV
-  WRITE(nulout,'(a20,i3,e16.8)') 'PHOTO-FLUX',IK,FLUX(IK)
-ENDDO
       
 !************************************************************************** 
 !     aerosol data from: "Models for Aerosols of the Lower Atmosphere   
@@ -492,8 +453,8 @@ ENDIF
 WRITE(nulout,*) 'INFO tm5_chem_ini: Finished reading TM5 photolysis input files ' 
 
 
-IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI_NEW',1,ZHOOK_HANDLE )
-END SUBROUTINE PHOTOLYSIS_INI_NEW
+IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',1,ZHOOK_HANDLE )
+END SUBROUTINE PHOTOLYSIS_INI
 
 
 
@@ -509,7 +470,7 @@ SUBROUTINE IFS_INI_BUDGET
 !**   INTERFACE.
 !     ----------
 !          *IFS_INI_BUDGET* IS CALLED FROM *TM5_CHEM_INI*.
-
+!
 USE TM5_CHEM_MODULE    , ONLY : NRR, NREAC, IACID,IAIR,IH2O, &
  & io3,  ih2o2,  ich4, ico,  &
  &  ihno3,  ich3o2h,  ich2o,  ipar, ieth, iole, iald2,  ipan, &
@@ -517,7 +478,7 @@ USE TM5_CHEM_MODULE    , ONLY : NRR, NREAC, IACID,IAIR,IH2O, &
  &  imsa, imgly , io3s, irn222, ino,  iho2, ich3o2,&
  &  ioh,  ino2, ino3, in2o5,  ihno4,  ic2o3,  iror, irxpar,&
  &  ixo2, ixo2n,  inh2, ich3oh,ihcooh,imcooh,ic2h6, &
- &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2
+ &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2,ihypropo2,iIc3h7o2
   
 USE YOMLUN             , ONLY : NULOUT
 USE YOM_YGFL           , ONLY : NCHEM
@@ -548,7 +509,8 @@ NRR = RESHAPE((/ &
 &         ino3,ino3 ,ino3  ,ioh ,ioh   ,ioh,&
 &         ioh ,ioh  ,io3   ,ino3,ioh  ,io3,&
 &         ino3,ioh,io3,ino3,irn222, io3,iair,iacet,iaco2,iaco2,iaco2,&
-&         iaco2,ixo2,ixo2n, &
+&         iaco2,ixo2,ixo2n, in2o5 , iho2, ino3, iho2, iIC3H7O2, iIC3H7O2,&
+&         ihypropo2,ihypropo2,&
        !second reaction partner (if monmolecular = 0)
 &         io3   ,   ino,  ino, ioh, ihno3,  io3, ino3,  ino3,    0, ioh, &
 &         iho2  ,     0,    0,   0,  iho2,  ioh,  ioh,   ioh,  ioh,ioh, &
@@ -560,7 +522,8 @@ NRR = RESHAPE((/ &
 &         ich3o2, ic2o3, ixo2, imcooh,ic2h6,iethoh,&
 &         ic3h8,  ic3h6, ic3h6,ic3h6,iterp,iterp,&
 &         iterp,  iispd, iispd, iispd,   0,iair,0,ioh, iho2, ich3o2, ino,&
-&         ixo2,ixo2n,ixo2n/),(/NREAC,2/))
+&         ixo2,  ixo2n,  ixo2n, 0 , 0 , 0 , 0 ,ino,iho2, &
+&         ino,    iho2/),(/NREAC,2/))
 
 
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',1,ZHOOK_HANDLE )
@@ -570,10 +533,18 @@ END SUBROUTINE IFS_INI_BUDGET
 
 
 
-
-!       Read file with HNO3 boundary conditions in the stratosphere
-!       -----------------------------------------------------------
 SUBROUTINE BOUNDARY_HNO3
+!**   DESCRIPTION 
+!     ----------
+!
+!    routine to read file with HNO3 boundary conditions in the stratosphere
+!
+!
+!
+!**   INTERFACE.
+!     ----------
+!          *BOUNDARY_HNO3* IS CALLED FROM *TM5_CHEM_INI*.
+!
 USE TM5_CHEM_MODULE    , ONLY : UARS_HNO3_O3
 USE YOMLUN             , ONLY : NULOUT
 USE PARKIND1           , ONLY : JPIM     ,JPRB
@@ -619,20 +590,84 @@ IF (LHOOK) CALL DR_HOOK('BOUNDARY_HNO3',1,ZHOOK_HANDLE )
 END SUBROUTINE BOUNDARY_HNO3
 
 
+SUBROUTINE BOUNDARY_CH4STRAT
+!**   DESCRIPTION 
+!     ----------
+!
+!    routine to read file with CH4 boundary conditions in the stratosphere
+!
+!
+!
+!**   INTERFACE.
+!     ----------
+!          *BOUNDARY_CH4STRAT* IS CALLED FROM *TM5_CHEM_INI*.
+!
+USE TM5_CHEM_MODULE    , ONLY : HALOE_CH4
+USE YOMLUN             , ONLY : NULOUT
+USE PARKIND1           , ONLY : JPIM,JPRB
+USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
+
+IMPLICIT NONE
+
+! Local parameters
+INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
+INTEGER(KIND=JPIM)             :: IMONTH,ILAT
+LOGICAL                        :: llfileok
+REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+
+!TM5 HALOE CH4 climatology file
+CHARACTER(LEN=17) :: cltm5_haloe='haloe_ch4clim.dat'
+
+IF (LHOOK) CALL DR_HOOK('BOUNDARY_CH4STRAT',0,ZHOOK_HANDLE )
+
+!fill with dummy values
+HALOE_CH4 = - 999.9_JPRB
+
+  llfileok=.false.
+  INQUIRE(FILE=TRIM(cltm5_haloe),EXIST=llfileok )
+
+  IF(.NOT. llfileok)THEN
+    WRITE(nulout,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(cltm5_haloe)
+    CALL ABOR1('tm5_chem_ini: FILE haloe_ch4clim.dat does not exist.')
+  ELSE
+    WRITE(nulout,*) 'INFO tm5_chem_ini: opening TM5 file '//TRIM(cltm5_haloe) 
+    OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+     & FILE=TRIM(cltm5_haloe))
+    ! Altitude 1: 45 hPa
+    READ(iutmp,*)
+    DO IMONTH=1,12
+      READ(iutmp,*) (HALOE_CH4(IMONTH,ILAT,1),ILAT=1,180)
+    ENDDO
+    ! Altitude2: 90 hPa
+    READ(iutmp,*)
+    DO IMONTH=1,12
+      READ(iutmp,*) (HALOE_CH4(IMONTH,ILAT,2),ILAT=1,180)
+    ENDDO
+    CLOSE(iutmp)
+    WRITE(nulout,*) 'INFO TM5_chem_ini: Finished reading TM5 file '//TRIM(cltm5_haloe) 
+  ENDIF
+
+  
+  ! Conversion from ppmv to ppp
+  HALOE_CH4 = HALOE_CH4*1e-6_JPRB
+
+IF (LHOOK) CALL DR_HOOK('BOUNDARY_CH4STRAT',1,ZHOOK_HANDLE )
+END SUBROUTINE BOUNDARY_CH4STRAT
+
+
 
 SUBROUTINE RATES
 !----------------------------------------------------------------------
 !     
-!****  rates calculation of look up tables for rate constants and
+!**   DESCRIPTION 
+!     ----------
+!      calculation of look up tables for rate constants and
 !      Henry's law constants
 !
-!      purpose
-!      -------
-!      calculation of look up tables rate constants/henry coefficients
 !
-!      interface
-!      ---------
-!      call rates
+!**   INTERFACE.
+!     ----------
+!          *RATES* IS CALLED FROM *TM5_CHEM_INI*.
 !
 !      method
 !      ------
@@ -645,7 +680,7 @@ SUBROUTINE RATES
 !      
 !      reference
 !      ---------
-!      none
+!      Williams et al., ACP 2013
 !
 !------------------------------------------------------------------
 USE TM5_CHEM_MODULE, ONLY :  KNOO3,  KHO2NO,  KMO2NO,  &
@@ -667,6 +702,7 @@ USE TM5_CHEM_MODULE, ONLY :  KNOO3,  KHO2NO,  KMO2NO,  &
   &  kohmvk  ,  kohole  ,  kohmacr ,  ko3mvk  ,  ko3ole  ,  ko3macr ,  kno3ole ,  kohc3h6a    ,  kohc3h6b, &
   &  kohaceta,kohacetb,kaco2ho2,kaco2mo2,kaco2no, &
   &  kaco2xo2,kxo2xo2n,kxo2n, ko3po2,ko3po3, &
+  &  knohypropo2,kho2hypropo2,knoic3h7o2,kho2ic3h7o2, &
   &  HENRY, RATES_LUT, ntemp, ntlow, &
   &  ih2o2, ihno3, ich3o2h, ich2o, irooh, iorgntr, iso4, inh4, imsa, iso2, inh3, io3, & 
   &  imgly, iald2, ihcooh, ich3oh, imcooh, iethoh, io3s, iacet
@@ -797,8 +833,8 @@ DO IK=1,ntemp
    rates_lut(kdmsohc,IK)=5.0e-30*exp(6280./ztemp)
    rates_lut(kdmsno3,IK)=zfarr(1.9e-13,500.,ztrec)!at 298 1.01e-12
    !JEW: changed to JPL2006  
-   rates_lut(kso2oha,IK)=3.3e-31*(ztemp/300.)**4.3
-   rates_lut(kso2ohb,IK)= 1.6e-12*(ztemp/300.)
+   rates_lut(kso2oha,IK)=3.3e-31*zt3rec**4.3
+   rates_lut(kso2ohb,IK)= 1.6e-12
    !
    ! fate of ammonia
    !
@@ -834,6 +870,16 @@ DO IK=1,ntemp
    rates_lut(kohc3h6b,IK) = 3.0e-11
    rates_lut(ko3c3h6,IK) = zfarr(5.5e-15,-1880.,ztrec) ! IUPAC
    rates_lut(kno3c3h6,IK) = zfarr(4.6e-13,-1155.,ztrec) ! IUPAC 
+   !
+   ! Oxidation products from C3H6 and C3H8
+   !
+   ! Following MOZART (Emmons et al., GMD 2010)
+   !
+   rates_lut(knohypropo2,IK)=4.2E-12*exp(180._JPRB/ztemp)
+   rates_lut(kho2hypropo2,IK)= 7.5E-13*exp(700._JPRB/ztemp)
+
+   rates_lut(knoIC3H7O2,IK)=4.2E-12*exp(180._JPRB/ztemp)
+   rates_lut(kho2IC3H7O2,IK)= 7.5E-13*exp(700._JPRB/ztemp)
 
    !
    ! Terpenes
@@ -918,7 +964,7 @@ CONTAINS
     IMPLICIT NONE
     REAL(KIND=JPRB)            :: ZFARR
     ! Note: these don't have KIND=JPRB as I give numbers directly in 'real'... to be adapted?! 
-    REAL,INTENT(IN)            :: PRX1,PER
+    REAL(KIND=JPRM),INTENT(IN)            :: PRX1,PER            
     REAL(KIND=JPRB),INTENT(IN) :: PTREC            
     !
     ZFARR=PRX1*exp(PER*PTREC)
@@ -930,7 +976,7 @@ CONTAINS
 END SUBROUTINE RATES
 
 
-subroutine CALCHETNEW1(PGAMMA,PXMW,KCOMP)
+SUBROUTINE CALCHETNEW1(PGAMMA,PXMW,KCOMP)
 
 !**   DESCRIPTION 
 !     ----------
@@ -978,6 +1024,7 @@ subroutine CALCHETNEW1(PGAMMA,PXMW,KCOMP)
 !     -------------
 !     ORIGINAL      2009-09-01
 !     Code Cleaning 2011-10-25
+!     VH - Routine is outdated, and should be phased out.
 !
 !------------------------------------------------------------------
 
@@ -1094,7 +1141,7 @@ DO IP=1,np_interval
       HETREM(IAERO,IP,KCOMP)=Zaervol/Zqi30*Zqi(4)  ! removal coefficient
 
    ENDDO !iaero
-   WRITE (NULOUT,'(a,i3,19(1x,1pe9.1))') ' calchetnew1: ',ip,hetrem(:,ip,KCOMP)
+   !VH WRITE (NULOUT,'(a,i3,19(1x,1pe9.1))') ' calchetnew1: ',ip,hetrem(:,ip,KCOMP)
 
 ENDDO !ip
 

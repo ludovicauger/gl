@@ -21,7 +21,7 @@ else
   fdbprefix=""
 fi
 
-setev fdb
+xevent fdb
 
 cd $FDB_ROOT
 /bin/rm -rf $FDBDIR/wam || true
@@ -48,9 +48,9 @@ cd $FDB_ROOT
   hh=$(substring $start_date 9 10)
 
   if [[ $ARCH = ibm_power* ]] ; then
-    rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+    rmfdb.sh -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
           -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
-    rmfdb -f 0 -c $CLASS -s oper -v $EXPVER -d g \
+    rmfdb.sh -f 0 -c $CLASS -s oper -v $EXPVER -d g \
           -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
   else
     for name in ${FDB_ROOT}/${CLASS}${stream}${domain}${EXPVER}${yyyymmdd}/${type}${hh}*
@@ -81,7 +81,7 @@ cd $FDB_ROOT
     hh=$(substring $yyyymmddhh 9 10)
     type=an
     if [[ $ARCH = ibm_power* ]] ; then
-      rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+      rmfdb.sh -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
             -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
     else
       for name in ${FDB_ROOT}/${CLASS}${stream}${domain}${EXPVER}${yyyymmdd}/${type}${hh}*
@@ -106,7 +106,7 @@ cd $FDB_ROOT
       type=fg
 
       if [[ $ARCH = ibm_power* ]] ; then
-        rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+        rmfdb.sh -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
               -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
       else
         for name in ${FDB_ROOT}/${CLASS}${stream}${domain}${EXPVER}${yyyymmdd}/${type}${hh}*
@@ -130,7 +130,7 @@ cd $FDB_ROOT
     type=fc
 
     if [[ $ARCH = ibm_power* ]] ; then
-      rmfdb -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
+      rmfdb.sh -f 0 -c $CLASS -s $stream -v $EXPVER -d $domain \
             -D $yyyymmdd -T ${hh}00 -t $type -R $FDB_ROOT 
     else
       for name in ${FDB_ROOT}/${CLASS}${stream}${domain}${EXPVER}${yyyymmdd}/${type}${hh}*

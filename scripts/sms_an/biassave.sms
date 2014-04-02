@@ -17,7 +17,7 @@ METAPPS
 %end
 %include <qsub.h>
 # QSUB -lT 500
-# @ ec_archive = yes
+# @ ec_ecfs_write = yes
 
 cd $TMPDIR
 
@@ -36,6 +36,10 @@ cat  >$TMPDIR/biassave  <<\_eof_biassave
 _eof_biassave
 
 chmod u+x $TMPDIR/*
+
+set -a
+NSPLIT4DWIN=%NSPLIT4DWIN:$NSPLIT4DWIN%
+set +a
 
 #=======================================================================
 #  Save bias files to ECFS

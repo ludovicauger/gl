@@ -7,6 +7,7 @@ subroutine gbrad_setup
 !     GBRAD_SETUP is called from SUOBS
 
 !     Modifications:
+!     F. Vana   24-Oct-2013  Moving trajectory to TRAJ_PHYS_TLAD
 
 !**** Modules
 
@@ -15,12 +16,10 @@ use parkind1, only : jprb
 
 !* others
 use yomhook , only : lhook,   dr_hook
-use yomgbrad, only : rlimit_sd, rr_min, repslog, traj_gbrad_rr
+use yomgbrad, only : rlimit_sd, rr_min, repslog
 use yomphy2 , only : tsphy
 use yoephy  , only : npraccl
 use yomlun  , only : nulout
-use yomdim  , only : nproma, ngpblks
-use yomct0  , only : nstop
 
 implicit none      
 
@@ -45,12 +44,6 @@ write (nulout,*) ' Grid point-Obs. max. dist. [m]     :  ', rlimit_sd
 write (nulout,*) ' Precipitation Threshold [mm/h]     :  ', rr_min                     
 write (nulout,*) ' Offset in RR log transform         :  ', repslog                   
   
-! Allocate global array to transfer trajectory accumulated precipitation from TL to AD
-if (.not.allocated(traj_gbrad_rr)) then
-  allocate(traj_gbrad_rr(nproma,ngpblks,nstop))
-  write (nulout,*) 'Allocated array TRAJ_GBRAD_RR ',size(traj_gbrad_rr),shape(traj_gbrad_rr)
-endif
- 
 if (lhook) call dr_hook ('GBRAD_SETUP',1,zhook_handle)
 
 end subroutine gbrad_setup

@@ -140,7 +140,7 @@ diag=""
 iter=""
 fsprefix=""
 [[ $STREAM = SCDA ]]  &&  fsprefix="scda/"
-[[ $STREAM = DCDA ]]  &&  fsprefix="dcda/"
+[[ $STREAM = LWDA ]]  &&  fsprefix="dcda/"
 typeof=$type2
 if [ $fctype = SF ] ; then
   streamf=SF

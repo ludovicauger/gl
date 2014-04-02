@@ -35,21 +35,22 @@ SUBROUTINE CANARI
 !        G.Mozdzynski     Feb 2011 OOPS cleaning, use of derived type TGSGEOM
 !        C. Soci          Feb 2012 Orog +lsm part for Mesan corr fct.
 !        J.Hague    i (Aub 2011): SUOBB moved to GOMS-MIX
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !---------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
 USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS ,LINFLAT
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
@@ -118,6 +119,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
@@ -492,6 +496,7 @@ IF (LAEICS_SX) CALL CANARI_SX_ICS
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

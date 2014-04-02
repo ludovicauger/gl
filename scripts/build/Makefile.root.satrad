@@ -4,10 +4,12 @@ CCPATHIFSAUX  := $(CCRD)/ifsaux
 CCPATHODB     := $(CCRD)/odb
 AUTOPROMOTE   := no
 
-VPATH         := $(CCPATHSATRAD)/module $(CCPATHSATRAD)/interface $(CCPATHIFS)/module $(CCPATHIFS)/namelist $(CCPATHIFSAUX)/module \
+VPATH         := $(CCPATHSATRAD)/module $(CCPATHSATRAD)/include $(CCPATHSATRAD)/interface \
+$(CCPATHIFS)/module $(CCPATHIFS)/namelist $(CCPATHIFSAUX)/module \
 $(CCPATHODB)/module $(CCPATHODB)/interface $(CCPATHODB)/include $(CCPATHIFSAUX)/include
 
-PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
-$(FMODROOT)/$(CYCLE)/satrad $(FMODROOT)/$(CYCLE)/odb
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux \
+$(INCLROOT)/$(CYCLE)/satrad $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/satrad $(FMODROOT)/$(CYCLE)/odb $(GRIB_API_INCLUDE_DIR)
 
 CCEXCLUDE_FILES := yomlun.F90

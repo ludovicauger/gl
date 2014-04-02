@@ -45,17 +45,30 @@ SUBROUTINE rttov_alloc_auxrad( &
   INTEGER(KIND=jpim), INTENT(IN)    :: asw
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
   TRY
   IF (asw .EQ. 1) THEN
-    ALLOCATE (                                                                                                               &
-      & auxrad%air(nlevels, nchannels), auxrad%surfair(nchannels), auxrad%skin(nchannels), auxrad%cosmic(nchannels), STAT =  &
-      & err)
-    THROWM(err.ne.0,"Allocation of auxrad failed")
+    ALLOCATE ( &
+      auxrad%air_t_eff(nlevels, nchannels), &
+      auxrad%surf_t_eff(nchannels), &
+      auxrad%skin_t_eff(nchannels), &
+      auxrad%cosmic_t_eff(nchannels), STAT = err)
+
+    ALLOCATE ( &
+      auxrad%air(nlevels, nchannels), &
+      auxrad%surfair(nchannels), &
+      auxrad%skin(nchannels), &
+      auxrad%cosmic(nchannels), STAT = err)
+    THROWM(err.NE.0,"Allocation of auxrad failed")
   ENDIF
   IF (asw .EQ. 0) THEN
-    DEALLOCATE (auxrad%air, auxrad%surfair, auxrad%skin, auxrad%cosmic, STAT = err)
-    THROWM(err.ne.0,"DeAllocation of auxrad failed")
+    DEALLOCATE (auxrad%air_t_eff, auxrad%surf_t_eff, auxrad%skin_t_eff, &
+      auxrad%cosmic_t_eff, STAT = err)
+
+    DEALLOCATE (auxrad%air, auxrad%surfair, auxrad%skin, auxrad%cosmic, &
+      STAT = err)
+    THROWM(err.NE.0,"DeAllocation of auxrad failed")
     NULLIFY (auxrad%air, auxrad%surfair, auxrad%skin, auxrad%cosmic)
   ENDIF
   CATCH

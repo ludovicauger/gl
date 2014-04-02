@@ -1,0 +1,170 @@
+:
+#pregbrad       version:  20120305
+set -euxv
+
+#=======================================================================
+#
+#     Script pregbrad
+#     ---------------  
+#                         
+#     Purpose     : Preprocess ground-based radar rain observations
+#     -------              
+#                               
+#     Usage       : pregbrad
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#     
+#     Modifications
+#     -------------
+#                                                           
+#=======================================================================
+set +v 
+
+%include <cycle_times>
+
+#=======================================================================
+#   NEXRAD GRIB 4km land-sea mask and orography and
+#   template high-resolution Gaussian grid file
+#=======================================================================
+
+ln -s $XDATA/radar/nexrad_lsm.grb       nexrad_lsm.grb
+ln -s $XDATA/radar/nexrad_orog_4km.grb  nexrad_orog.grb
+ln -s $XDATA/${IFS_CYCLE}/$CLIMVERSION/${RESOL}${GTYPE}/lsmoro template_gg.grb
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+half_period=$(( PERIOD_OBS / 2 ))
+
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
+
+integer nInst=2
+set -A inst_name  NEXRAD      OPERA      
+set -A inst_on    $LNEXRAD    false     
+set -A bufr_file  nexrad_rr   opera_rr     
+set -A final_file NEXRADIO0   OPERAIO0
+
+# Various initializations for handling of precipitation accumulation
+# over $NPRACCL (in seconds).
+# Note: When accumulation length is larger than $PERIOD, several input 
+# BUFR files have to be concatenated before accumulation is performed.
+nacchr=$(( NPRACCL / 3600 ))
+nperacc=$(( nacchr / PERIOD_OBS ))
+if [[ $nperacc < 1 ]]; then
+  nperacc=1
+fi
+
+if [[ $(( WINDOW_LENGTH_4D %% nacchr )) -ne 0 ]]; then
+  set +x
+  echo  '**********************************************************************'
+  echo  ' '
+  echo  'Precipitation accumulation period should be a divisor of window length'
+  echo  'WINDOW_LENGTH_4D=${WINDOW_LENGTH_4D} , nacchr=$nacchr '
+  echo  ' ' 
+  echo  '**********************************************************************' 
+  exit
+  set -x
+fi
+  
+i=1
+j=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
+
+#=======================================================================
+#
+#   Ground-based precipitation radar BUFR data
+#   Version that can handle time accumulations.
+#
+#=======================================================================
+
+  # Loop through all ground-based radar networks
+  integer iInst=0
+  while ((iInst < nInst)); do
+
+    if [[ ${inst_on[iInst]} = true ]] ; then
+
+      if [[ -s $wdir/${bufr_file[iInst]} ]] ; then
+
+        cp $wdir/${bufr_file[iInst]} ${bufr_file[iInst]}$j
+
+        if [[ $(( i %% nperacc )) -eq 0 ]]; then
+        # Current 6h time slot contains end of accumulation period.
+        # Process accumulation.
+
+          date1=`newdate $yyyymmddhh -$(( ( nperacc - 1 ) * PERIOD_OBS + half_period - 1 ))`
+          date2=`newdate $yyyymmddhh $half_period`
+
+          psc_out=${bufr_file[iInst]}.psc
+
+          if [[ $LRAIN4D = true ]] ; then
+
+# NEXRAD Rain Rates
+# -----------------
+            if [[ ${inst_name[iInst]} = NEXRAD ]] ; then
+
+              cat <<EOF > bufr_nexrad_inputs
+              $nperacc
+              $NPRACCL
+              $date1
+              $date2
+EOF
+            fi
+
+            # Ground-based precipitation radar preprocessing
+
+            case ${inst_name[iInst]} in
+              NEXRAD) bufr_screen_nexrad < bufr_nexrad_inputs ;;
+              OPERA)  bufr_screen_opera  ;;
+            esac
+
+            # Append ground-based radar observations to BUFR file
+
+            if [[ -s ${psc_out} ]] ; then
+              mv ${psc_out} $WDIR/${final_file}${i} 
+            fi
+
+          fi
+
+          # Reset BUFR file counter
+          j=1
+
+        else
+          # Increment BUFR file counter
+          j=$(( j + 1 ))
+        fi
+
+      else
+
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***' 
+        echo  '        ' NO INPUT ${inst_name[iInst]} DATA 
+        echo  '***                                    ***' 
+        echo  '******************************************' 
+        set -x
+
+      fi
+    fi
+    (( iInst = iInst + 1));
+  done
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  hinc=$(( hinc + PERIOD_OBS ))
+done
+
+exit

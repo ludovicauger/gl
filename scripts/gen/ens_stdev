@@ -1,0 +1,81 @@
+:
+#ens_stdev               version:  20110510
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_stdev
+#     -------------
+#
+#     Purpose     : Cumpute standard deviation of ensamble
+#     -------
+#
+#     Usage       : ens_stdev 
+#     -----
+#
+#
+#=======================================================================
+set  +v
+%include <enkf_ctl.h>
+
+iantime=`substring $BASETIME 3 10`
+endamembers=$(( ENDANENS + 1 ))
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%nenssize=$ENDANENS,
+   ycontrol%%cxbfname='fcerr_in',
+   ycontrol%%cxafname='stdev_vars',
+   ycontrol%%CREF_SP_FNAME='lnsp_bg_ref',
+   ycontrol%%nproc=$NPES,
+   ycontrol%%n3dvars=7,
+   ycontrol%%igrib3d=130,131,132,133,138,157,156,
+   ycontrol%%n2dvars=1,
+   ycontrol%%igrib2d=152,
+   ycontrol%%nlevs=$LEVELS,
+   ycontrol%%iantime=$iantime,
+   ycontrol%%lconvlnps2ps=false,
+   ycontrol%%infl_method='obs_inc',
+   ycontrol%%lcycle_inflation=$CYCLE_INFLATION,
+ /
+EOF
+\rm  -f fort.4 || true
+ln -s namlistenkf fort.4
+# Temporary
+\rm -f fcerr_in || true
+ln -s fcerr_in.001 fcerr_in
+\rm -f gporog || true
+ln  -sf $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/lsmoro gporog
+
+
+# Inflation cycling
+if [[ $CYCLE_INFLATION = true ]] ; then
+ if [[ $BASETIME -eq $INITIME ]] ; then
+   grib_copy -w 'paramId=130' XB tmp_T
+   grib_copy -w 'paramId=152' XB tmp_ps
+   cat tmp_T  tmp_ps > tmp_infl
+#   grib_set -s values=1.0 tmp_infl inflation.cycle
+   grib_set -d 1.0 tmp_infl inflation.cycle
+ else
+   cp $OLDWDIR/inflation.cycle .
+ fi
+ rm -f inflation.001
+ ln -s inflation.cycle inflation.001
+fi
+
+
+abort=no
+run_parallel ${BINS}/abs_oper_ens >stdo.lst 2>stderr.lst || abort=yes
+
+#set +e
+safecat  OUT.001
+safecat  stdo.lst
+safecat  stderr.lst
+#set -e
+
+if [[ $abort = yes ]] ; then
+  exit 1
+fi
+
+cp stdev_vars.stdev errgrib
+
+exit

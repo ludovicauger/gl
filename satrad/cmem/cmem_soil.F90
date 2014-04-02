@@ -81,6 +81,8 @@ COMPLEX(KIND=JPRB) :: ew, j
   REAL(KIND = JPRB) :: sal_soil
   REAL(KIND = JPRB) :: sal_wat
   REAL(KIND = JPRB) :: hrmodel
+  REAL(KIND = JPRB) :: eps_0
+  REAL(KIND = JPRB) :: eps_winf
   COMPLEX(KIND=JPRB) :: eps
   COMPLEX(KIND=JPRB),POINTER :: eps_soil(:)
   COMPLEX(KIND=JPRB) :: er
@@ -141,6 +143,8 @@ surf_emis (:) = cmem_var % soils % surf_emis (:)
       sal_wat = cmem_var % soils % sal_wat
       hrmodel = cmem_var % soils % hrmodel
           eps = cmem_var % soils % eps
+        eps_0 = cmem_var % soils % eps_0
+     eps_winf = cmem_var % soils % eps_winf
     eps_soil => cmem_var % soils % eps_soil
            er = cmem_var % soils % er
            ef = cmem_var % soils % ef
@@ -341,6 +345,10 @@ TILE: SELECT CASE (JCMEMTILE)
             eps = cmem_var % soils % eps  
 
           CASE ( 'Mironov')
+           cmem_var % soils % clay  = clay
+           cmem_var % soils %   wc  = wc
+           cmem_var % soils % eps_0 = eps_0 
+           cmem_var % soils % eps_winf = eps_winf
            cmem_var % soils % eps = eps 
            CALL DIELMIRONOV (cmem_var) 
            ! retrieve computed dielectric value

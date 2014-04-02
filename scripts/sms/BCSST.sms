@@ -1,0 +1,42 @@
+%manual
+  get SST data from mars or ecfs storage
+%end
+
+%include <qsub.h>
+%include <qsub_parserial.h>
+
+#=========================================================================
+##.AUTHOR  N WEDI
+##.DATE    15/10/97
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cat  > bcsst <<\_eof_bcsst
+%include <bcsst>
+_eof_bcsst
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+
+
+chmod u+x bcsst gaussgr
+
+bcsst 
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+ 
+

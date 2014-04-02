@@ -1,0 +1,139 @@
+# family surface
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+
+  limit SC 4
+
+  edit FSFAMILY surface
+
+  edit NPES 1
+  edit THREADS 1
+  edit MEM 780
+
+  
+  # comes from prepIFS in future
+  if ( LERA ) then
+    set INIBEGINDATE `echo $INIBEGINDATE | cut -c1-4`
+    set INIENDDATE   `echo $INIENDDATE | cut -c1-4`
+    set INILOOPSET 1
+    set ENDLOOPSET 12
+  else
+  # for dayly use 0
+    set INIBEGINDATE `echo $INIBEGINDATE | cut -c1-8`
+    set INIENDDATE `echo $INIENDDATE | cut -c1-8`
+    set INILOOPSET 0
+    set ENDLOOPSET 0
+  endif
+
+# make family compile and produce osm executable files
+      family make
+        trigger /$OWNER/$EXPVER/make/libs/p4setup_ifs == complete
+        task setup
+        family libs
+          trigger setup==complete
+          task surf
+           edit MEM 2000
+        endfamily
+      endfamily
+
+# initsurf family extract and prepare initial condition files for osm
+      family initsurf
+        task create_init_clim
+           edit MEM 50000
+         trigger ../make==complete
+      endfamily
+
+# forcing family extract and prepare meteorological forcing files for osm
+      family forcing
+         define rcmd { repeat integer YMD \$INIBEGINDATE \$INIENDDATE 1 }
+         rcmd
+         trigger initsurf==complete 
+         for set $INILOOPSET $ENDLOOPSET ; do
+             if( set > 1 )then
+               set prev_num `expr $set - 1`
+             else
+               set prev_num 0
+             endif
+             set prev_forc `printf %2.2i $prev_num `
+             set fam `printf %2.2i $set `
+             family $fam
+               set YYYYMM YMD\$fam
+               if( set > 1 )then
+                 task create_forcing
+                   trigger (/$OWNER/$EXPVER/surface/forcing/$prev_forc==complete)
+               else
+                 task create_forcing
+                   edit MEM 50000
+               endif 
+             endfamily
+         endfor
+      endfamily
+
+# main family run the offline surface model
+      family main
+         define rcmd { repeat integer YMD \$INIBEGINDATE \$INIENDDATE 1 }
+         rcmd
+         for set $INILOOPSET $ENDLOOPSET ; do
+             if( set > 1 )then
+               set prev_num `expr $set - 1`
+             else
+               set prev_num 0
+             endif
+             set prev_surf_run `printf %2.2i $prev_num `
+             set fam `printf %2.2i $set `
+             family $fam
+               set YYYYMM YMD\$fam
+               if( set > 1 )then
+                 task surface_model
+                   edit MEM 4000
+                   edit THREADS 64
+                 trigger ((/$OWNER/$EXPVER/surface/main:YMD le /$OWNER/$EXPVER/surface/lag:YMD + 1) and \
+                      ((/$OWNER/$EXPVER/surface/forcing/$fam==complete and \
+                       (/$OWNER/$EXPVER/surface/main:YMD eq /$OWNER/$EXPVER/surface/forcing:YMD)) or \
+                       (/$OWNER/$EXPVER/surface/main:YMD lt /$OWNER/$EXPVER/surface/forcing:YMD)) and \
+                      (/$OWNER/$EXPVER/surface/main/$prev_surf_run==complete))
+               else
+                 task surface_model
+                   edit MEM 4000
+                   edit THREADS 64
+                 trigger ((/$OWNER/$EXPVER/surface/main:YMD le /$OWNER/$EXPVER/surface/lag:YMD + 1) and \
+                      ((/$OWNER/$EXPVER/surface/forcing/$fam==complete and \
+                       (/$OWNER/$EXPVER/surface/main:YMD eq /$OWNER/$EXPVER/surface/forcing:YMD)) or \
+                       (/$OWNER/$EXPVER/surface/main:YMD lt /$OWNER/$EXPVER/surface/forcing:YMD)))
+                endif
+             endfamily
+         endfor
+      endfamily
+
+# lag family archive the osm output on MARS
+      family lag
+         define rcmd { repeat integer YMD \$INIBEGINDATE \$INIENDDATE 1 }
+         limit LAG 6
+         inlimit LAG
+         rcmd
+         for set $INILOOPSET $ENDLOOPSET ; do
+             set fam `printf %2.2i $set `
+             family $fam
+               trigger ((/$OWNER/$EXPVER/surface/lag:YMD lt /$OWNER/$EXPVER/surface/main:YMD ) or \
+                         (/$OWNER/$EXPVER/surface/main/$fam==complete and \
+                         (/$OWNER/$EXPVER/surface/lag:YMD eq /$OWNER/$EXPVER/surface/main:YMD)))
+               task prepare_an
+                   edit MEM 2000
+               task archive_an 
+                   edit MEM 2000
+                   trigger prepare_an==complete
+               task prepare_fc
+                   edit MEM 2000
+               task archive_fc
+                   edit MEM 2000
+                   trigger prepare_fc==complete
+               task prepare_flx
+                   edit MEM 2000
+               task archive_flx
+                   edit MEM 2000
+                   trigger prepare_flx==complete
+             endfamily
+         endfor
+      endfamily
+endfamily

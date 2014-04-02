@@ -1,5 +1,5 @@
 :
-#obstat_init          version:  20100630
+#obstat_init          version:  20120306
 set -euxv
 
 #=======================================================================
@@ -17,7 +17,9 @@ set -euxv
 
 set -a
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #
 #        The script parameters are defined here.
@@ -25,6 +27,9 @@ set -a
 #  general user parameters
 
 OBSFORMAT=${OBSFORMAT:-ODB}
+LOBSTATFC=${LOBSTATFC:-false}
+LGRIDSTAT=${LGRIDSTAT:-false}
+LMON_ERA=${LMON_ERA:-false}
 
 #-- Additional suffix appended to the end of the final *.txt & *.ps 
 #   filenames that are placed in $PSDIR
@@ -66,13 +71,25 @@ if [[ $OBPATH = era40 ]] ; then
   STATDEF="${DATADIR}/stat.ref.rdx.era"
   GENERAL="${DATADIR}/general.cfg.rdx.era"
 else
-  STATDEF="${DATADIR}/stat.ref"
+  [[ $OD_MODE = true ]] && LGRIDSTAT=true
+  [[ $STREAM = ELDA ]] && LGRIDSTAT=false
+  if [[ "$task" = "obstat_smos" ]]; then
+    STATDEF="${DATADIR}/stat.ref.smos"
+  elif [[ "$task" = "obstat_smosland" ]]; then
+    STATDEF="${DATADIR}/stat.ref.smosland"
+  elif [[ $LGRIDSTAT = true && $STREAM = LWDA ]] ; then # produce grid statistics for operations
+    STATDEF="${DATADIR}/stat.ref.DCDA" 
+  elif [[ $LGRIDSTAT = true ]] ; then # produce grid statistics for rdx (if requested)
+    STATDEF="${DATADIR}/stat.ref.grid.rdx"
+  else
+    STATDEF="${DATADIR}/stat.ref"
+  fi
+  [[ $LOBSTATFC = true ]] && STATDEF="${DATADIR}/stat.ref.fcdep"
   GENERAL="${DATADIR}/general.cfg"
 fi
 
 if [[ $LMACC = true ]] ; then
-  STATDEF="/home/rd/std/gems_obstat/stat.ref.macc_rea"
-  GENERAL="/home/rd/std/gems_obstat/general.cfg.macc_rea"
+  STATDEF="/home/rd/ecgems/data/${IFS_CYCLE}/plot/stat.ref.macc"
 fi
 
 if [[ $OBSFORMAT = BUFR ]] ; then
@@ -89,7 +106,11 @@ if [[ $OBSFORMAT = BUFR ]] ; then
   [[ $LAIRS = true ]] && datalist="$datalist fbairs"
 else
   # Define CMA file type, i.e. CCMA or ECMA
-  ODBFILETYPE=ECMA
+  ODBFILETYPE=MFB
+  [[ ( $OD_MODE = true && $STREAM = LWDA ) || $STREAM = ELDA ]] && ODBFILETYPE=OFB
+  if [[ $LMACC = true && ( $TASK = obstat_resat || $TASK = obstat_resatak ) ]] ; then
+    ODBFILETYPE=OFB
+  fi
 
   RETRIEVEODB=no     # yes='retrieve odb data from ecfs'
                      # no ='expect odb data to be available in $STOREDIR'
@@ -102,12 +123,14 @@ else
   [[ $LSSMI = true ]] && datalist="$datalist ssmi"
   [[ $LATOVS = true  ]] && datalist="$datalist amsua amsub mhs hirs msu ssu"
   [[ $LGEOS = true ]] && datalist="$datalist geos"
-  [[ $LREO3 = true ]] && datalist="$datalist reo3 reo3ak"
+  [[ $LREO3 = true ]] && datalist="$datalist resat resatak"
   [[ $LAEOLUS = true ]] && datalist="$datalist aeolus"
   [[ $LAIRS = true ]] && datalist="$datalist airs"
   [[ $LTMI  = true ]] && datalist="$datalist tmi"
   [[ $LAMSRE = true ]] && datalist="$datalist amsre"
   [[ $LSSMIS = true ]] && datalist="$datalist ssmis"
+  [[ $LNEXRAD = true ]] && datalist="$datalist nexrad"
+  [[ $LSYNOP_RGG = true ]] && datalist="$datalist synrg"
 fi
   
 FBKCLEAN=no        # put yes (recommended) to avoid storing many feedback files
@@ -117,13 +140,14 @@ STACLEAN=no        # put yes to delete intermediate stat-files after merging
 STACALC=yes        # put yes to calculate stats from feedback files
 STAMERGE=yes       # put yes to merge stat-files into one
 STAPLOT=yes        # put yes to generate a postscript plot
+STAARCHIVE=false      # update and archive obstat gridded statistics
 STDEV=yes          # put yes to replace rms by std.dev
 WHISKERS=yes      # put yes to get st.dev and min/max whiskers on histogram plots
 FIXEDAXES=yes     # put yes to get fixed preselected axis limits on plots
-OBSTATPLOT=yes  # yes:make obstat plot; no:do not make obstat plot
+OBSTATPLOT=${OBSTATPLOT:-yes}  # yes:make obstat plot; no:do not make obstat plot
 TIMESERIES=false   # make time series plot if TIMESERIES=true
 VARBC_PARAMS=false # make varbc time series plot if VARBC_PARAMS=true
-SCAT_PERIOD=true   # yes: produce statistics high resolution grided GRIB messages
+SCAT_PERIOD=false   # yes: produce statistics high resolution grided GRIB messages
 GEOGRIB_AVE_PERIOD=true    # yes: produce statistics low resolution grided GRIB messages
 LCOVERAGE=false       # yes: produce input ascii files for the data coverage plotting
 
@@ -134,11 +158,17 @@ CONDITION_NUMBER=false
 [[ ${ARCH} != "linux" && $OD_MODE = true ]]  && GRIBDIR=$DATA/obstat
 
 #  For ERA jobs the global statistics is also calculated when Nh.Tr.Sh. is requested
-if [[ $ERA_MODE = true || LMACC = true ]] ; then
+if [[ $LMON_ERA = true || $LMACC = true ]] ; then
   LADDGLOBAL=.true.
 else
   LADDGLOBAL=.false.
 fi
+
+task=%TASK%
+if [[ $task = @(obstat_conv|obstat_archive_conv|ims|obstat_archive_ims) ]]; then
+  GEOGRIB_AVE_PERIOD=false    #Keep statistics for individual cycles
+fi
+
 
 #STATFILE=stat00011998102006 #(optional) file to plot if only STAPLOT=yes
 #OVERFILE=stat00011998102006 #(optional) file with statistics to overlay on plot

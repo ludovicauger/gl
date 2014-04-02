@@ -1,6 +1,5 @@
 SUBROUTINE OBSCOR_SUMUP_SCALP
 
-
 !**** *OBSCOR_SUMUP_SCALP*- Routine to compute scalar-product for
 !      observation error correlation in a reproducible manner
 !      G. RADNOTI   ECMWF     07/03/2006
@@ -9,10 +8,20 @@ SUBROUTINE OBSCOR_SUMUP_SCALP
 !**   INTERFACE
 !     ---------
 !     *CALL* * OBSCOR_SUMUP_SCALP*
+
+!     Author.
+!     -------
+!       ???????
+
+!     Modifications.
+!     --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!-----------------------------------------------------------------------------
+
 USE PARKIND1 ,ONLY : JPIM, JPRB
 USE YOMCOSJO, ONLY : OBSCOR_AUX, OBSCOR_SCALPR, NBCORBLK,NRITZ_OBSCOR,DEALLOCATE_OBSCOR_AUX, LOBSCORDIAG
 USE YOMOBSET , ONLY : NSETOT
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMVAR   , ONLY : LREPRO4DVAR, NSIM4D
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE,  MPL_ALLGATHERV
 USE ECSORT_MIX   , ONLY : KEYSORT

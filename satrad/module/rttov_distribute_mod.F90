@@ -38,6 +38,7 @@ interface rttov_distribute
   module procedure rttov_distribute_logical,     &
                 &  rttov_distribute_character,   &
                 &  rttov_distribute_character1D, &
+                &  rttov_distribute_character2D, &
                 &  rttov_distribute_integer,     &
                 &  rttov_distribute_integer1D,   &
                 &  rttov_distribute_real,        &
@@ -45,11 +46,13 @@ interface rttov_distribute
 end interface
 
 interface rttov_allocate_and_distribute
-  module procedure rttov_distribute_integer_pointer1D, &
-                &  rttov_distribute_real_pointer1D,    &
-                &  rttov_distribute_real_pointer2D,    &
-                &  rttov_distribute_real_pointer3D,    &
-                &  rttov_distribute_real_pointer4D,    &
+  module procedure rttov_distribute_character_pointer1D, &
+                &  rttov_distribute_character_pointer2D, &
+                &  rttov_distribute_integer_pointer1D,   &
+                &  rttov_distribute_real_pointer1D,      &
+                &  rttov_distribute_real_pointer2D,      &
+                &  rttov_distribute_real_pointer3D,      &
+                &  rttov_distribute_real_pointer4D,      &
                 &  rttov_distribute_complex_pointer1D
 end interface
 
@@ -103,6 +106,90 @@ subroutine rttov_distribute_character1D(kioproc, cdval)
 end subroutine rttov_distribute_character1D
 
 
+subroutine rttov_distribute_character2D(kioproc, cdval)
+  integer(kind=jpim), intent(in)    :: kioproc
+  character(len=*),   intent(inout) :: cdval(:,:)
+
+  character(len=28), parameter :: cmyname = 'rttov_distribute_character2D'
+  integer(kind=jpim) :: i,j
+
+  do i = 1, size(cdval,1)
+    do j = 1, size(cdval,2)
+      ntag = ntag + 1
+      call MPL_BROADCAST(cdval(i,j),KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+    end do
+  end do
+end subroutine rttov_distribute_character2D
+
+
+subroutine rttov_distribute_character_pointer1D(kioproc, cdval)
+  integer(kind=jpim), intent(in) :: kioproc
+! Can't have INTENT on NEC for POINTER
+! character(len=*), pointer, intent(inout) :: cdval(:)
+  character(len=*), pointer :: cdval(:)
+
+  integer(kind=jpim) :: i,idims(1),ierr,imyproc
+  character(len=36) :: cmyname = 'rttov_distribute_character_pointer1D'
+
+  if (associated(cdval)) then
+    idims = ubound(cdval)
+  else
+    idims = -1
+  endif
+
+  ntag = ntag + 1
+  call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+
+  if (idims(1) >= 0) then
+    imyproc = MPL_MYRANK()
+    if (imyproc /= kioproc) then
+      allocate(cdval(idims(1)), stat=ierr)
+      if  (ierr /= 0) call MPL_ABORT(cmyname)
+    endif
+
+    do i = 1, idims(1)
+      ntag = ntag + 1
+      call MPL_BROADCAST(cdval(i),KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+    end do
+  endif
+end subroutine rttov_distribute_character_pointer1D
+
+
+subroutine rttov_distribute_character_pointer2D(kioproc, cdval)
+  integer(kind=jpim), intent(in) :: kioproc
+! Can't have INTENT on NEC for POINTER
+! character(len=*), pointer, intent(inout) :: cdval(:,:)
+  character(len=*), pointer :: cdval(:,:)
+
+  integer(kind=jpim) :: i,j,idims(2),ierr,imyproc
+  character(len=36) :: cmyname = 'rttov_distribute_character_pointer2D'
+
+  if (associated(cdval)) then
+    idims = ubound(cdval)
+  else
+    idims = -1
+  endif
+
+  ntag = ntag + 1
+  call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+
+  if (idims(1) >= 0) then
+    imyproc = MPL_MYRANK()
+    if (imyproc /= kioproc) then
+      allocate(cdval(idims(1),idims(2)), stat=ierr)
+      if  (ierr /= 0) call MPL_ABORT(cmyname)
+    endif
+
+    do i = 1, idims(1)
+      do j = 1, idims(2)
+        ntag = ntag + 1
+        call MPL_BROADCAST(cdval(i,j),KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+      end do
+    end do
+  endif
+end subroutine rttov_distribute_character_pointer2D
+
+
 subroutine rttov_distribute_integer(kioproc, kval)
   integer(kind=jpim), intent(in)    :: kioproc
   integer(kind=jpim), intent(inout) :: kval
@@ -131,22 +218,23 @@ subroutine rttov_distribute_integer_pointer1D(kioproc, kval)
 ! integer(kind=jpim), pointer, intent(inout) :: kval(:)
   integer(kind=jpim), pointer :: kval(:)
 
-  integer(kind=jpim) :: idims(1), ierr, imyproc
+  integer(kind=jpim) :: idims(2), ierr, imyproc
   character(len=34) :: cmyname = 'rttov_distribute_integer_pointer1D'
 
   if (associated(kval)) then
-    idims = ubound(kval)
+    idims(1:1) = lbound(kval)
+    idims(2:2) = ubound(kval)
   else
     idims = -1
   endif
 
   ntag = ntag + 1
-  call MPL_BROADCAST(idims(1),KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+  call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
 
-  if (idims(1) >= 0) then
+  if (idims(2) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(kval(idims(1)), stat=ierr)
+      allocate(kval(idims(1):idims(2)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
@@ -181,14 +269,16 @@ end subroutine rttov_distribute_real1D
 subroutine rttov_distribute_real_pointer1D(kioproc, pval)
   integer(kind=jpim), intent(in) :: kioproc
 ! Can't have INTENT on NEC for POINTER
+!
 ! real(kind=jprb), pointer, intent(inout) :: pval(:)
   real(kind=jprb), pointer :: pval(:)  
 
-  integer(kind=jpim) :: idims(1),ierr,imyproc
+  integer(kind=jpim) :: idims(2),ierr,imyproc
   character(len=31) :: cmyname = 'rttov_distribute_real_pointer1D'
 
   if (associated(pval)) then
-    idims = ubound(pval)
+    idims(1:1) = lbound(pval)
+    idims(2:2) = ubound(pval)
   else
     idims = -1
   endif
@@ -196,10 +286,10 @@ subroutine rttov_distribute_real_pointer1D(kioproc, pval)
   ntag = ntag + 1
   call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
 
-  if (idims(1) >= 0) then
+  if (idims(2) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(pval(idims(1)), stat=ierr)
+      allocate(pval(idims(1):idims(2)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
@@ -215,11 +305,12 @@ subroutine rttov_distribute_real_pointer2D(kioproc, pval)
 ! real(kind=jprb), pointer, intent(inout) :: pval(:)
   real(kind=jprb), pointer :: pval(:,:)  
 
-  integer(kind=jpim) :: idims(2),ierr,imyproc
+  integer(kind=jpim) :: idims(4),ierr,imyproc
   character(len=31) :: cmyname = 'rttov_distribute_real_pointer2D'
 
   if (associated(pval)) then
-    idims = ubound(pval)
+    idims(1:2) = lbound(pval)
+    idims(3:4) = ubound(pval)
   else
     idims = -1
   endif
@@ -227,10 +318,10 @@ subroutine rttov_distribute_real_pointer2D(kioproc, pval)
   ntag = ntag + 1
   call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
 
-  if (idims(1) >= 0) then
+  if (idims(3) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(pval(idims(1),idims(2)), stat=ierr)
+      allocate(pval(idims(1):idims(3),idims(2):idims(4)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
@@ -246,11 +337,12 @@ subroutine rttov_distribute_real_pointer3D(kioproc, pval)
 ! real(kind=jprb), pointer, intent(inout) :: pval(:)
   real(kind=jprb), pointer :: pval(:,:,:)
 
-  integer(kind=jpim) :: idims(3),ierr,imyproc
+  integer(kind=jpim) :: idims(6),ierr,imyproc
   character(len=31) :: cmyname = 'rttov_distribute_real_pointer3D'
 
   if (associated(pval)) then
-    idims = ubound(pval)
+    idims(1:3) = lbound(pval)
+    idims(4:6) = ubound(pval)
   else
     idims = -1
   endif
@@ -258,10 +350,10 @@ subroutine rttov_distribute_real_pointer3D(kioproc, pval)
   ntag = ntag + 1
   call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
 
-  if (idims(1) >= 0) then
+  if (idims(4) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(pval(idims(1),idims(2),idims(3)), stat=ierr)
+      allocate(pval(idims(1):idims(4),idims(2):idims(5),idims(3):idims(6)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
@@ -277,11 +369,12 @@ subroutine rttov_distribute_real_pointer4D(kioproc, pval)
 ! real(kind=jprb), pointer, intent(inout) :: pval(:)
   real(kind=jprb), pointer :: pval(:,:,:,:)
 
-  integer(kind=jpim) :: idims(4),ierr,imyproc
+  integer(kind=jpim) :: idims(8),ierr,imyproc
   character(len=31) :: cmyname = 'rttov_distribute_real_pointer4D'
 
   if (associated(pval)) then
-    idims = ubound(pval)
+    idims(1:4) = lbound(pval)
+    idims(5:8) = ubound(pval)
   else
     idims = -1
   endif
@@ -292,7 +385,7 @@ subroutine rttov_distribute_real_pointer4D(kioproc, pval)
   if (idims(1) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(pval(idims(1),idims(2),idims(3),idims(4)), stat=ierr)
+      allocate(pval(idims(1):idims(5),idims(2):idims(6),idims(3):idims(7),idims(4):idims(8)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
@@ -308,12 +401,13 @@ subroutine rttov_distribute_complex_pointer1D(kioproc, pval)
 ! complex(kind=jprb), pointer, intent(inout) :: pval(:)
   complex(kind=jprb), pointer :: pval(:)
 
-  integer(kind=jpim) :: idims(1),ierr,imyproc
+  integer(kind=jpim) :: idims(2),ierr,imyproc
   real(kind=jpim), allocatable :: zval(:,:)
   character(len=31) :: cmyname = 'rttov_distribute_real_pointer1D'
 
   if (associated(pval)) then
-    idims = ubound(pval)
+    idims(1:1) = lbound(pval)
+    idims(2:2) = ubound(pval)
   else
     idims = -1
   endif
@@ -321,14 +415,14 @@ subroutine rttov_distribute_complex_pointer1D(kioproc, pval)
   ntag = ntag + 1
   call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
 
-  if (idims(1) >= 0) then
+  if (idims(2) >= 0) then
     imyproc = MPL_MYRANK()
     if (imyproc /= kioproc) then
-      allocate(pval(idims(1)), stat=ierr)
+      allocate(pval(idims(1):idims(2)), stat=ierr)
       if  (ierr /= 0) call MPL_ABORT(cmyname)
     endif
 
-    allocate(zval(idims(1),2), stat=ierr)
+    allocate(zval(idims(1):idims(2),2), stat=ierr)
     if  (ierr /= 0) call MPL_ABORT(cmyname)
     if (imyproc == kioproc) then
       zval(:,1) =  real(pval, kind=jprb)

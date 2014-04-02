@@ -61,8 +61,8 @@ USE YOMPHY, ONLY : LCVPPKF,LEDKF
 USE YOMLDDH   , ONLY : LSDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
-USE YOMDIM    ,ONLY : NPROMA
-USE YOMDIMV   ,ONLY : NFLEVG
+USE YOMDIM    ,ONLY : YRDIM
+USE YOMDIMV   ,ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
 
@@ -104,6 +104,8 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 !#include "aroini_mfshal.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -192,4 +194,5 @@ CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHMPA

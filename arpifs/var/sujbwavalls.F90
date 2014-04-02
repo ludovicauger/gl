@@ -16,15 +16,14 @@ SUBROUTINE SUJBWAVALLS (YD_PVC, KSCALE, KLEVS)
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE YOMCST,     ONLY : RPI
-USE YOMMP0,     ONLY : MYPROC, NPRCIDS
-USE YOMCT0,     ONLY : NPROC
+USE YOMMP0,     ONLY : NPROC, MYPROC, NPRCIDS
 USE YOMTAG,     ONLY : MTAGFCE
 USE YOMJG,      ONLY : JB_STRUCT
 USE YOMWAVELET, ONLY : TYPE_WAVELETJB_VCOR_STRUCT

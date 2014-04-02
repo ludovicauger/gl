@@ -27,7 +27,7 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
  & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  & PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  , PFRTH  ,&
  & PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU , PSTRTV ,&
- & PSTRMU , PSTRMV , PFRMH  , PTRIGCONV5)
+ & PSTRMU , PSTRMV , PFRMH  , PTRIGCONV5, PTRAJ_PHYS)
 
 !**** *APLPARSTL - TANGENT LINEAR OF CALLING THE SIMPLIFIED
 !                  PHYSICAL PARAMETRIZATIONS.
@@ -240,20 +240,23 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
 !      O.Riviere Feb 11 Add QL and QI (to be used if LPROCLDTL=TRUE)
 !      O.Riviere June 11 Add Ql/i/r/s from trajectory
 !      F. Kocaman 2011-10-04 : CY38 cleaning
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQK
+USE YOMPHY0  , ONLY : TEQK
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCST   , ONLY : RG       ,RD       ,RV
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,WCRIN
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT
-USE YOMSTA   , ONLY : STTEM
+USE YOMSTA   , ONLY : YRSTA
 USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  , LSTRASPN, LVDIFSP,&
 &LRRMESSP, LTRAJPST, LVDIFSPNL, LCVRASBM ,LPROCLDTL
 USE YOMIOP   , ONLY : NG3DT95 ,NG3PR95 ,NG2DSF5
+USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 
 !     ------------------------------------------------------------------
 
@@ -388,6 +391,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRMU(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRMV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRMH(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRIGCONV5(KLON) 
+TYPE (TRAJ_PHYS_TYPE), INTENT(IN) :: PTRAJ_PHYS
 
 
 
@@ -447,7 +451,6 @@ REAL(KIND=JPRB) :: ZPR (KLON,KLEV),ZPR5(KLON,KLEV)
 !           TRAJECTORY (For diffusion !) local VARIABLES
 !           ----------------------------
 INTEGER(KIND=JPIM) :: IFIELDS,IPCT
-REAL(KIND=JPRB) :: ZDUM1(KLON,0:KLEV),ZDUM2(KLON,KLEV),ZDUM3(KLON)
 
 REAL(KIND=JPRB) :: Z0CR, Z0CRIW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -461,7 +464,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acqwlsrtl.intfb.h"
 #include "acradstl.intfb.h"
 #include "actsectl.intfb.h"
-#include "rdphtrajtm.intfb.h"
+#include "rdphtrajtm_nl.intfb.h"
 #include "aclspstl.intfb.h"
 
 
@@ -579,22 +582,10 @@ IF ( LVDIFSP) THEN
      IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5 
      IPCT = 0_JPIM ! <== IPCT is not used in RDPHTRAJTM
      
-!  Shape of dummy arrays     
-!     ZDUM1 ==> (KLON,0:KLEV)
-!     ZDUM2 ==> (KLON,KLEV)
-!     ZDUM3 ==> (KLON)
-
-      CALL RDPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IFIELDS,&
-                & ZDUM2,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,&
-                & PKTROV5,PKUROV5,ZDUM1,ZDUM1,&
-                & PCDROV5,PCHROV5,ZDUM3,ZDUM3,PTRIGCONV5,PTRAJGWD5,&
-                & PZQL5,PZQI5,PZQR5,PZQS5,PZLIQCVPPKF,PZNEBSCVPPKF,&
-                & ZDUM2,ZDUM2,ZDUM2,ZDUM2,ZDUM2,ZDUM2 )  
+      CALL RDPHTRAJTM_NL (KIDIA,KFDIA,PTRAJ_PHYS,&
+                & PKTROV5,PKUROV5,&
+                & PCDROV5,PCHROV5,PTRAJGWD5,&
+                & PZQL5,PZQI5,PZQR5,PZQS5,PZLIQCVPPKF,PZNEBSCVPPKF)
       PXDROV5(:)   = 1.0_JPRB
       PXHROV5(:)   = 1.0_JPRB
       ZXDROV(:)    = 0.0_JPRB
@@ -607,6 +598,7 @@ IF ( LVDIFSP) THEN
       ZKUROV(:,:)  = 0.0_JPRB
       ZXTROV(:,:)  = 0.0_JPRB
       ZXUROV(:,:)  = 0.0_JPRB
+      PTRIGCONV5(:)= 9999999.9999_JPRB
 
   ELSE 
      !---------------------------------------------------------
@@ -777,7 +769,7 @@ IF ( LRRMESSP ) THEN
    & PCP,PDELP,PT,PU,PV,&
    & PFRMH5,PSTRMU5,PSTRMV5,&
    & PFRMH,PSTRMU,PSTRMV,&
-   & RMESOT,RMESOU,STTEM)  
+   & RMESOT,RMESOU,YRSTA%STTEM)  
 ENDIF
 
 !*

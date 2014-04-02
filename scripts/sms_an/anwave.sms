@@ -8,7 +8,7 @@ Model levels
 # QSUB -lT 320
 # QSUB -lt 300
 # @ user_priority = %PRIORITY%
-# @ ec_archive = yes 
+# @ ec_mars_write=yes 
 
 %include <step1.h>
 

@@ -17,14 +17,15 @@ SUBROUTINE SUJBWAVELET0
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher      06-Aug-2007 use IOSTREAM_MIX
 !      H.Varella : 2010-04-20 Fix the cutoffs list with respect to ECMWF or MF
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
-USE YOMDIM,     ONLY : NSMAX
-USE YOMMP0,     ONLY : MYPROC
-USE YOMCT0,     ONLY : NPROC, LECMWF
+USE YOMDIM,     ONLY : YRDIM
+USE YOMMP0,     ONLY : NPROC, MYPROC
+USE YOMCT0,     ONLY : LECMWF
 USE YOMTAG,     ONLY : MTAGFCE
 USE YOMJG,      ONLY : JB_STRUCT
 USE MPL_MODULE, ONLY : MPL_BROADCAST
@@ -56,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !       Initial setup for wavelet Jb
 
+ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUJBWAVELET0',0,ZHOOK_HANDLE)
 
 !       Define the wave bands and filters
@@ -198,4 +200,5 @@ ELSE
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVELET0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUJBWAVELET0

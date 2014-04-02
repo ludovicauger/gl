@@ -55,16 +55,19 @@ SUBROUTINE DISFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC, NPRINTLEV
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS
-USE YOMMP    , ONLY : NFRSTLAT, NLSTLAT, NGPSET2PE, N_REGIONS, N_REGIONS_NS 
-USE YOMDIM   , ONLY : NDGUNG, NDGUXG
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPROC, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP    , ONLY : YRMP
+USE YOMDIM   , ONLY : YRDIM
 USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -100,6 +103,8 @@ REAL(KIND=JPRB) :: ZFLD(KDGLMX*(2*KNMAX+1)*KNUMF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DISFOU',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -179,4 +184,5 @@ ENDIF
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DISFOU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DISFOU

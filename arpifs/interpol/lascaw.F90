@@ -175,6 +175,7 @@ SUBROUTINE LASCAW(&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Aug 2011): support higher order interpolation
 !      G. Mozdzynski (May 2012): further cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
@@ -184,7 +185,7 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 
 USE EINT_MOD , ONLY : SL_STRUCT,JPDUP,RFVV
 

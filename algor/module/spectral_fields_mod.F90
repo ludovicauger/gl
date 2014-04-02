@@ -28,7 +28,8 @@ USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, &
                               & NPRTRV, NPRTRW, MYSETV, MYSETW, NFLEVL, &
                               & NFLEVG, NALLMS, NPTRMS, NUMLL, NPTRLL, &
                               & LELAM, NPSURF, MYMS, MYLEVS, NULOUT, &
-                              & NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP
+                              & NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP, NGRBZ, &
+                              & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, NGRBNHX
 USE SPECTRAL_FIELDS_OPER_MOD, ONLY: ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), &
                               & SELF_ADD, SELF_SUB, SELF_MUL
 USE SPECTRAL_FIELDS_PARA_MOD, ONLY: DOT_PRODUCT, SPECTRAL_NORM, &
@@ -49,14 +50,16 @@ CONTAINS
 
 SUBROUTINE setup_spec(kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms,kmyms, &
                     & ksmax,kmsmax,kallms,kptrms,knmull,kptrll,kpsurf,ldlam, &
-                    & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp)
+                    & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp,kgrbz, &
+                    & kgrbclwc,kgrbciwc,kgrb118,kgrb119,kgrbnhx)
 
 ! This is a way to get values from ifs to ifsaux
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms, &
               & kmyms(knms),ksmax, kmsmax, kallms(max(ksmax,kmsmax)+1),kptrms(kprtrw),&
               & knmull(kprtrv),kptrll(kprtrv),kpsurf(kprtrv), &
-              & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp
+              & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp,kgrbz, &
+              & kgrbclwc,kgrbciwc,kgrb118,kgrb119,kgrbnhx
 LOGICAL, INTENT(IN) :: ldlam
 
 INTEGER(KIND=JPIM) :: jl, iiismax
@@ -91,6 +94,7 @@ IF (.NOT.ALLOCATED(NPTRLL)) ALLOCATE(NPTRLL(kprtrv))
 NPTRLL(:)=kptrll(:)
 IF (.NOT.ALLOCATED(NPSURF)) ALLOCATE(NPSURF(kprtrv))
 NPSURF(:)=kpsurf(:)
+! write(0,*) "JJJ SETUP_SPEC: kpsurf,NPSURF=",kpsurf,NPSURf
 IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(NFLEVL))
 DO jl=1,NFLEVL
   MYLEVS(jl) = NPTRLL(MYSETV)+jl-1
@@ -102,6 +106,12 @@ NGRBT =kgrbt
 NGRBQ =kgrbq
 NGRBO3=kgrbo3
 NGRBLNSP=kgrblnsp
+NGRBZ=kgrbz
+NGRBCLWC=kgrbclwc
+NGRBCIWC=kgrbciwc
+NGRB118=kgrb118
+NGRB119=kgrb119
+NGRBNHX=kgrbnhx
 
 write(NULOUT,*)'SETUP_SPEC: SPECTRAL_FIELD type has been setup.'
 
@@ -110,19 +120,22 @@ END SUBROUTINE setup_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib,kparamid)
+SUBROUTINE allocate_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib)
 
 TYPE (SPECTRAL_FIELD), INTENT(OUT) :: ydsp
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, ks1d, kgrib(ks3d+ks2d)
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: kparamid(ks3d+ks2d)
 
 INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
            & imdim,il,ik,ind,ipos,ikm,isc3
-INTEGER(KIND=JPIM) :: indd, indv, indt, indq, indo, inds
+INTEGER(KIND=JPIM) :: ipt, ither, igfl, jj
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
+REAL(KIND=JPRB),target :: dummy(1,1,1)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ini_spec_dist.h"
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC',0,ZHOOK_HANDLE)
 
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
@@ -147,19 +160,22 @@ ALLOCATE(ydsp%numll(NPRTRV))
 ALLOCATE(ydsp%nptrll(NPRTRV))
 ALLOCATE(ydsp%ns2l(NPRTRV))
 ALLOCATE(ydsp%ngrib(ks3d+ks2d))
-ALLOCATE(ydsp%nparamid(ks3d+ks2d))
 
 ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
-ydsp%ns2l(:)=ks2d*NPSURF(:)
+!J--this is a hack to make work with two MYSETV values----
+!J  trstom copies into ydsp*SP (if ydsp present) for any MYSETV 
+!J ydsp%ns2l(:)=ks2d*NPSURF(:)
+   ydsp%ns2l(:)=ks2d
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
+! write(0,*) "JJJ ALLOCATE_SPEC: MYSETV,ks2d,NPSURF=",MYSETV,ks2d,NPSURF
 
 ydsp%nflevl=nflevl
 ydsp%nflevg=nflevg
 
 IF (LELAM) THEN
-  ydsp%ns1d=ks1d
+  ydsp%ns1d=2
   ydsp%nmsmax=kmsmax
   ydsp%nspec2g=0
   do jm=0,kmsmax
@@ -225,24 +241,14 @@ ENDDO
 ydsp%numll(:) =NUMLL(:)
 ydsp%nptrll(:)=NPTRLL(:)
 
-ydsp%ngrib(:)=kgrib(:)
+ydsp%ngrib(:)=0
 ydsp%ngrib3 => ydsp%ngrib(1:ks3d)
 ydsp%ngrib2 => ydsp%ngrib(ks3d+1:ks3d+ks2d)
-IF(PRESENT(kparamid)) THEN
-  ydsp%nparamid(:)=kparamid
-ELSE
-  ydsp%nparamid(:)=ydsp%ngrib(:)
-ENDIF
-ydsp%nparamid3 => ydsp%nparamid(1:ks3d)
-ydsp%nparamid2 => ydsp%nparamid(ks3d+1:ks3d+ks2d)
 
 ALLOCATE(ydsp%sp2d(ydsp%nspec2,ydsp%ns2d))
 ALLOCATE(ydsp%sp3d(ydsp%nflevl,ydsp%nspec2,ydsp%ns3d))
-IF (LELAM) THEN
-  ALLOCATE(ydsp%sp1d(ydsp%nflevl,ydsp%ns1d))
-ELSE
-  NULLIFY(ydsp%sp1d)
-ENDIF
+ALLOCATE(ydsp%sp1d(ydsp%nflevl,ydsp%ns1d))
+! write(0,*) "JJJ ALLOCATE_SPEC: ydsp%nspec2,ydsp%ns2d,size(ydsp%sp2d)=",ydsp%nspec2,ydsp%ns2d,size(ydsp%sp2d)
 
 !cf nspsizeg and nspsizel contain only the horizontal spectral fields
 ! (eg. not the mean wind profiles for aladin case)
@@ -252,34 +258,190 @@ ydsp%nspsizeg = (ydsp%nflevg*ydsp%ns3d+ydsp%ns2g)*ydsp%nspec2g
 
 NULLIFY(ydsp%DIV)
 NULLIFY(ydsp%VOR)
-NULLIFY(ydsp%TEM)
-NULLIFY(ydsp%HUM)
-NULLIFY(ydsp%OZN)
-indd=INTLOC(ydsp%ngrib3,NGRBD)
-indv=INTLOC(ydsp%ngrib3,NGRBVO)
-indt=INTLOC(ydsp%ngrib3,NGRBT)
-indq=INTLOC(ydsp%ngrib3,NGRBQ)
-indo=INTLOC(ydsp%ngrib3,NGRBO3)
-IF (indd>0) ydsp%DIV => ydsp%sp3d(:,:,indd)
-IF (indv>0) ydsp%VOR => ydsp%sp3d(:,:,indv)
-IF (indt>0) ydsp%TEM => ydsp%sp3d(:,:,indt)
-IF (indq>0) ydsp%HUM => ydsp%sp3d(:,:,indq)
-IF (indo>0) ydsp%OZN => ydsp%sp3d(:,:,indo)
+NULLIFY(ydsp%T)
+NULLIFY(ydsp%Q)
+NULLIFY(ydsp%O3)
+NULLIFY(ydsp%I)
+NULLIFY(ydsp%L)
+NULLIFY(ydsp%SPD)
+NULLIFY(ydsp%SVD)
+NULLIFY(ydsp%NHX)
 
-NULLIFY(ydsp%SPR)
-inds=INTLOC(ydsp%ngrib2,NGRBLNSP)
-IF (inds>0.and.SIZE(ydsp%sp2d,2)>0) ydsp%SPR => ydsp%sp2d(:,inds)
+!  write(0,*)"ALLOCATE_SPEC: kgrib ",kgrib(:)
 
-isc3=1
-IF (indd>0 .AND. indv>0) isc3=3
-IF (indd>isc3 .OR. indv>isc3) THEN  ! Div and Vor not first in array...
-  CALL ABOR1('ALLOCATE_SPEC: DIV and VOR not first in array')
-ENDIF
-IF (ydsp%ns3d>=isc3) THEN
-  ydsp%SCAL => ydsp%sp3d(:,:,isc3:ydsp%ns3d)
+ipt=0
+
+ind=INTLOC(kgrib,NGRBVO)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ydsp%VOR => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBVO
+! write(0,*)"ALLOCATE_SPEC: VOR ",ipt,NGRBVO
 ELSE
-  NULLIFY(ydsp%SCAL)
+  ydsp%VOR => dummy(:,:,1)
 ENDIF
+
+ind=INTLOC(kgrib,NGRBD)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ydsp%DIV => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBD
+! write(0,*)"ALLOCATE_SPEC: DIV ",ipt,NGRBD
+ELSE
+  ydsp%DIV => dummy(:,:,1)
+ENDIF
+
+isc3=ipt
+NULLIFY(ydsp%SCAL)
+IF (ydsp%ns3d>isc3) THEN
+  ydsp%SCAL => ydsp%sp3d(:,:,isc3+1:ydsp%ns3d)
+ELSE
+  ydsp%SCAL => dummy(:,:,:)
+ENDIF
+
+ither=0
+ind=INTLOC(kgrib,NGRBT)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ither=ither+1
+  ydsp%T => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBT
+! write(0,*)"ALLOCATE_SPEC: T ",ipt,NGRBT
+ELSE
+  ydsp%T => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRB118)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ither=ither+1
+  ydsp%SPD => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRB118
+! write(0,*)"ALLOCATE_SPEC: 118 (SPD) ",ipt,NGRB118
+ELSE
+  ydsp%SPD => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRB119)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ither=ither+1
+  ydsp%SVD => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRB119
+! write(0,*)"ALLOCATE_SPEC: 119 (SVD) ",ipt,NGRB119
+ELSE
+  ydsp%SVD => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRBNHX)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ither=ither+1
+  ydsp%NHX => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBNHX
+! write(0,*)"ALLOCATE_SPEC: NHX ",ipt,NGRBNHX
+ELSE
+  ydsp%NHX => dummy(:,:,1)
+ENDIF
+
+NULLIFY(ydsp%HV)
+IF (ither>0) THEN
+  ydsp%HV => ydsp%sp3d(:,:,ipt-ither+1:ipt)
+ELSE
+  ! ydsp%HV => ydsp%sp3d(:,:,:)
+  ydsp%HV => dummy(:,:,:)
+ENDIF
+
+igfl=0
+ind=INTLOC(kgrib,NGRBQ)
+IF (ind>0) THEN
+  ipt=ipt+1
+  igfl=igfl+1
+  ydsp%Q => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBQ
+! write(0,*)"ALLOCATE_SPEC: Q ",ipt,NGRBQ
+ELSE
+  ydsp%Q => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRBO3)
+IF (ind>0) THEN
+  ipt=ipt+1
+  igfl=igfl+1
+  ydsp%O3 => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBO3
+! write(0,*)"ALLOCATE_SPEC: O3 ",ipt,NGRBO3
+ELSE
+  ydsp%O3 => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRBCLWC)
+IF (ind>0) THEN
+  ipt=ipt+1
+  igfl=igfl+1
+  ydsp%L => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBCLWC
+! write(0,*)"ALLOCATE_SPEC: Liquid water content ",ipt,NGRBCLWC
+ELSE
+  ydsp%L => dummy(:,:,1)
+ENDIF
+
+ind=INTLOC(kgrib,NGRBCIWC)
+IF (ind>0) THEN
+  ipt=ipt+1
+  igfl=igfl+1
+  ydsp%I => ydsp%sp3d(:,:,ipt)
+  ydsp%ngrib3(ipt)=NGRBCIWC
+! write(0,*)"ALLOCATE_SPEC: Ice water content ",ipt,NGRBCIWC
+ENDIF
+
+NULLIFY(ydsp%GFL)
+IF (igfl>0) THEN
+  ydsp%GFL => ydsp%sp3d(:,:,ipt-igfl+1:ipt)
+ELSE
+  ydsp%GFL => dummy(:,:,:)
+ENDIF
+
+ipt=0
+NULLIFY(ydsp%SP)
+ind=INTLOC(kgrib,NGRBLNSP)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ydsp%ngrib2(ipt)=NGRBLNSP
+  !write(0,*) "JJJ ALLOCATE_SPEC: ydsp%ns2d,size(ydsp%sp2d)",ydsp%ns2d,size(ydsp%sp2d),SIZE(ydsp%sp2d,2)
+  IF (SIZE(ydsp%sp2d,2)>0) THEN
+    ydsp%SP => ydsp%sp2d(:,ipt)
+  ENDIF
+! write(0,*)"ALLOCATE_SPEC: LNSP ",ipt,NGRBLNSP
+ENDIF
+if(.not.associated(ydsp%SP)) ydsp%SP => dummy(:,1,1) 
+! write(0,*) "JJJ ALLOCATE_SPEC: size(ydsp%SP)=",size(ydsp%SP)
+
+NULLIFY(ydsp%OROG)
+ind=INTLOC(kgrib,NGRBZ)
+IF (ind>0) THEN
+  ipt=ipt+1
+  ydsp%ngrib2(ipt)=NGRBZ
+  IF (SIZE(ydsp%sp2d,2)>0) THEN
+    ydsp%OROG => ydsp%sp2d(:,ipt)
+  ENDIF
+! write(0,*)"ALLOCATE_SPEC: OROG ",ipt,NGRBZ
+ENDIF
+if(.not.associated(ydsp%OROG)) ydsp%OROG => dummy(:,1,1) 
+
+! write(0,*) "JJJ ALLOCATE_SPEC: size ydsp%SP,ydsp%OROG,ydsp%GFL=",size(ydsp%SP),size(ydsp%OROG),size(ydsp%GFL)
+! write(0,*) "JJJ ALLOCATE_SPEC: NGRBVO,NGRBD,NGRBT,NGRB118,NGRB119,NGRBNHX,NGRBQ,NGRBO3,NGRBCLWC,NGRBCIWC,NGRBLNSP,NGRBZ=", &
+! & NGRBVO,NGRBD,NGRBT,NGRB118,NGRB119,NGRBNHX,NGRBQ,NGRBO3,NGRBCLWC,NGRBCIWC,NGRBLNSP,NGRBZ 
+
+!write(0,*)"ALLOCATE_SPEC: ngrib ",ydsp%ngrib(:)
+DO jj=1,ks3d+ks2d
+  IF (ydsp%ngrib(jj)==0) CALL ABOR1('Error matching spectral fields')
+ENDDO
+
+ydsp%UB => ydsp%sp1d(:,1)
+ydsp%VB => ydsp%sp1d(:,2)
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC',1,ZHOOK_HANDLE)
 
 CONTAINS
   INTEGER(KIND=JPIM) FUNCTION INTLOC(kindx,kval)
@@ -316,13 +478,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',0,ZHOOK_HANDLE)
 
-NULLIFY(ydsp%div)
 NULLIFY(ydsp%vor)
-NULLIFY(ydsp%tem)
-NULLIFY(ydsp%hum)
-NULLIFY(ydsp%ozn)
-NULLIFY(ydsp%spr)
+NULLIFY(ydsp%div)
+NULLIFY(ydsp%t)
+NULLIFY(ydsp%q)
+NULLIFY(ydsp%o3)
+NULLIFY(ydsp%l)
+NULLIFY(ydsp%i)
+NULLIFY(ydsp%spd)
+NULLIFY(ydsp%svd)
+NULLIFY(ydsp%nhx)
 NULLIFY(ydsp%scal)
+NULLIFY(ydsp%hv)
+NULLIFY(ydsp%gfl)
+NULLIFY(ydsp%sp)
+NULLIFY(ydsp%orog)
+NULLIFY(ydsp%ub)
+NULLIFY(ydsp%vb)
 NULLIFY(ydsp%ngrib2)
 NULLIFY(ydsp%ngrib3)
 
@@ -340,7 +512,6 @@ CALL DEALLOCATE_IF_ASSOCIATED(ydsp%numll  )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nptrll )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ns2l   )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ngrib  )
-CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nparamid)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE deallocate_spec
@@ -398,7 +569,7 @@ ydsp%nflevl=nflevl
 ydsp%nflevg=nflevg
 
 IF (LELAM) THEN
-  ydsp%ns1d=ks1d
+  ydsp%ns1d=2
   ydsp%nmsmax=kmsmax
   ydsp%nspec2g=0
   do jm=0,kmsmax
@@ -441,7 +612,7 @@ IF (LELAM) THEN
 
   ydsp%nspec2 = 4*imdim
 ELSE
-  ydsp%ns1d=0
+  ydsp%ns1d=2
   ydsp%nmsmax=0
   ydsp%nspec2g=(ksmax+1)*(ksmax+2)
   ydsp%nasm0g(0)=1

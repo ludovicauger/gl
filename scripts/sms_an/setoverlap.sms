@@ -39,7 +39,13 @@ while [[ $curtime -le $BASETIME ]] ; do
 done
 echo "cyclecount is $cyclecount"
 
-cdp -c "alter -v /$OWNER/$EXPVER/an/lag NCYCLE $cyclecount"
+ECF_PORT=%ECF_PORT:0%
+if [[ $ECF_PORT != 0 ]] ; then
+  $ECFLOW_CLIENT --alter change variable "NSUBWIN" "$cyclecount" \
+                         $ECF_NAME
+else
+  cdp -c "alter -v /$OWNER/$EXPVER/an/lag NCYCLE $cyclecount"
+fi
 
 %include <endt.h>
 %include <step2.h>

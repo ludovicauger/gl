@@ -49,6 +49,7 @@ SUBROUTINE SUVIFCE(PVALIN,PRSIN,KDIM1,KLONS,KLEVSIN,PVALOUT,PRSOUT,KLEVSOUT)
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      E.Holm        30-May-2013 Interpolate variances
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -71,7 +72,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSOUT(KDIM1,KLEVSOUT)
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPXP(KDIM1,0:KLEVSIN,NPPM), ZPXPD(KDIM1,0:KLEVSIN,NPPM)
-REAL(KIND=JPRB) :: ZPRSHI(KDIM1,0:KLEVSIN)
+REAL(KIND=JPRB) :: ZPRSHI(KDIM1,0:KLEVSIN), ZPVALIN2(KDIM1,0:KLEVSIN)
 
 INTEGER(KIND=JPIM) :: ILEVB(KDIM1,KLEVSOUT,NPPM)
 
@@ -117,21 +118,37 @@ CALL PPFLEV(KDIM1,1,KLONS,KLEVSIN,KLEVSOUT,NPPM,PRSOUT,ZPRSHI,&
 
 !     ------------------------------------------------------------------
 
-!*    6.    CARRY OUT THE VERTICAL INTERPOLATION
+!*    6.    CARRY OUT THE VERTICAL INTERPOLATION 
 !           ------------------------------------
+!           Correct application to variances requires
+!           PVALIN**2 -> Interpolate -> SQRT(PVALOUT)
+
+DO JLEV=0,KLEVSIN
+  DO JLON=1,KLONS
+    ZPVALIN2(JLON,JLEV) = PVALIN(JLON,JLEV)**2
+  ENDDO
+ENDDO
 
 ISLCT = 2
 CALL PPINTP(KDIM1,1,KLONS,KLEVSIN,KLEVSOUT,1,NPPM,ILEVB,ISLCT,&
  & LLBELO,LLBLOW,PRSOUT,ZPXP,ZPXPD,PVALIN,PVALOUT)  
+!& LLBELO,LLBLOW,PRSOUT,ZPXP,ZPXPD,ZPVALIN2,PVALOUT)  
 
 DO JLEV=1,KLEVSOUT
   IF(LLBLOW(JLEV)) THEN
     DO JLON=1,KLONS
       IF (LLBELO(JLON,JLEV)) THEN
-        PVALOUT(JLON,JLEV) = PVALIN(JLON,KLEVSIN)
+!       PVALOUT(JLON,JLEV) = PVALIN(JLON,KLEVSIN)
+        PVALOUT(JLON,JLEV) = ZPVALIN2(JLON,KLEVSIN)
       ENDIF
     ENDDO
   ENDIF
+ENDDO
+
+DO JLEV=1,KLEVSOUT
+  DO JLON=1,KLONS
+      PVALOUT(JLON,JLEV) = SQRT(MAX(0.0_JPRB,PVALOUT(JLON,JLEV)))
+  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

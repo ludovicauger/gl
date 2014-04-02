@@ -1,0 +1,259 @@
+%manual
+DESCRIPTION
+
+  odb2odb1 - Revert flat ODB2 file(s) back to ECMA. 
+
+DEPENDS ON
+
+  In the cope family:
+  For conventional data (odb2odb1_conv) it depends on cope_conv
+ 
+  In 4dvar analysis:
+  For ralt wave data (odb2odb1_ralt) it depends on preobs_wave
+  
+  In forecast diagnostic:
+    Its depends on fetchmarsodb  
+
+CONSOLE
+
+  Do not set this task to complete.
+     
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/odb2odb1  <<\_eof_odb2odb1
+%include <odb2odb1>
+_eof_odb2odb1
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat >$TMPDIR/odbshuffle <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+
+cat >$TMPDIR/groupid=1.tables <<\_eof_tables
+%include <groupid=1.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=2.tables <<\_eof_tables
+%include <groupid=2.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=3.tables <<\_eof_tables
+%include <groupid=3.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=4.tables <<\_eof_tables
+%include <groupid=4.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=5.tables <<\_eof_tables
+%include <groupid=5.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=6.tables <<\_eof_tables
+%include <groupid=6.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=7.tables <<\_eof_tables
+%include <groupid=7.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=8.tables <<\_eof_tables
+%include <groupid=8.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=9.tables <<\_eof_tables
+%include <groupid=9.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=10.tables <<\_eof_tables
+%include <groupid=10.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=11.tables <<\_eof_tables
+%include <groupid=11.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=12.tables <<\_eof_tables
+%include <groupid=12.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=13.tables <<\_eof_tables
+%include <groupid=13.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=14.tables <<\_eof_tables
+%include <groupid=14.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=15.tables <<\_eof_tables
+%include <groupid=15.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=16.tables <<\_eof_tables
+%include <groupid=16.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=17.tables <<\_eof_tables
+%include <groupid=17.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=18.tables <<\_eof_tables
+%include <groupid=18.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=19.tables <<\_eof_tables
+%include <groupid=19.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=20.tables <<\_eof_tables
+%include <groupid=20.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=21.tables <<\_eof_tables
+%include <groupid=21.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=22.tables <<\_eof_tables
+%include <groupid=22.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=23.tables <<\_eof_tables
+%include <groupid=23.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=24.tables <<\_eof_tables
+%include <groupid=24.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=25.tables <<\_eof_tables
+%include <groupid=25.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=26.tables <<\_eof_tables
+%include <groupid=26.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=27.tables <<\_eof_tables
+%include <groupid=27.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=28.tables <<\_eof_tables
+%include <groupid=28.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=29.tables <<\_eof_tables
+%include <groupid=29.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=30.tables <<\_eof_tables
+%include <groupid=30.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=31.tables <<\_eof_tables
+%include <groupid=31.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=32.tables <<\_eof_tables
+%include <groupid=32.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=33.tables <<\_eof_tables
+%include <groupid=33.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=34.tables <<\_eof_tables
+%include <groupid=34.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=35.tables <<\_eof_tables
+%include <groupid=35.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=36.tables <<\_eof_tables
+%include <groupid=36.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=37.tables <<\_eof_tables
+%include <groupid=37.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=38.tables <<\_eof_tables
+%include <groupid=38.tables>
+_eof_tables
+
+cat >$TMPDIR/groupid=39.tables <<\_eof_tables
+%include <groupid=39.tables>
+_eof_tables
+
+#========================================================================
+#  Revert ODB2 file(s) back to ECMA pool by pool.
+#========================================================================
+
+chmod u+x $TMPDIR/*
+
+set -eu
+set +v
+
+dbname=ECMA
+
+export ALLSKY_OBSGRP=%ALLSKY_OBSGRP:-1%
+
+task=$(echo %TASK% | perl -pe 's/^odb2odb1_//;')
+obsgroup_string=$(echo %TASK% | perl -pe 's/^odb2odb1_//;')
+
+distribtype=0
+if [[ $obsgroup_string = nexrad ]] ; then
+   obsgroup_string=gbrad
+   distribtype=1
+elif [[ $ALLSKY_OBSGRP -eq 1 ]] ; then
+  obsgroup_string=$(echo $task | sed -e "s/_allsky//")
+  obsgroup_string="$obsgroup_string all-sky"
+  distribtype=2
+fi
+
+groupid=`odb_obsgroups $obsgroup_string`
+
+if [[ $LCOPE  = false ]] ; then
+  export ODB_MERGEODB_DIRECT=0  
+else
+  export ODB_MERGEODB_DIRECT=1
+fi
+
+if [[ -f $WDIR/$groupid.odb ]] || [[ $LCOPE = true ]] || [[ $obsgroup_string = ralt ]] ; then
+  odb2odb1 -t $task -l $dbname  -s %NPOOLS_ECMA% -p $WDIR -g $groupid -d $distribtype
+fi
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

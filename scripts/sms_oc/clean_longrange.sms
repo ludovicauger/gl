@@ -33,8 +33,14 @@ if [[ $ADIR != $WDIR ]] then
   clean_list="$BASE/$STREAM/$BASETIME $clean_list"
 fi
 
+if [[ %FCCHUNK:0% = ${FCCHUNKTOT} ]]; then
+  root=longrange
+else
+  root=longrange_
+fi
+
 for dirroot in $clean_list ; do
-  for dir in $dirroot/longrange* ; do
+  for dir in $dirroot/${root}* ; do
     if [[ -d $dir ]] ; then
       echo $dir
       ls -laR $dir
@@ -43,7 +49,6 @@ for dirroot in $clean_list ; do
   done
   rmdir $dirroot || true  # if other types are present, do not clean
 done
-
 
 
 %include <endt.h>

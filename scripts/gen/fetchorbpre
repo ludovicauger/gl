@@ -1,6 +1,6 @@
 #!/usr/bin/ksh
 :
-#fetchorbpre   version: 20100506
+#fetchorbpre   version: 20120305
 
 set -euxv
 #=======================================================================
@@ -22,6 +22,10 @@ set -euxv
 #=======================================================================
 set +v
 
+%include <cycle_times>
+
+CHECK_DIR $WDIR
+
 tmpfl1=orbpretmp1.$$
 tmpfl2=orbpretmp2.$$
 tmpfl3=orbpretmp3.$$
@@ -29,10 +33,23 @@ tmpfl3=orbpretmp3.$$
 rm -f orbpretmp1.* orbpretmp2.* orbpretmp3.*
 rm -f "$WDIR"/AE_OPER_MPL_ORBPRE_*
 
-orbpre_root='ec:/st1/aeolus'
-processing_start=$(dateincr -h $BASETIME -$WINDOW_OFFSET_4D)0000
-processing_end=$(dateincr -s $processing_start +$(($WINDOW_LENGTH_4D * 3600)))
+FakeYearOnly=true
+
+if [[ x$FakeYearOnly = xtrue ]]; then
+    #fakeoffset=378691200 # 2016 -> 2004 (seconds)
+    #temporary change for COPE testing at L2BP v2.00
+    #fakeoffset=266025600 # 20160306 -> 20071001 (seconds)
+    fakeoffset=202867200  # 20160306 -> 20091001 (seconds)
+else
+    fakeoffset=0
+fi
+
+orbpre_root='ec:/oparch/aeolus/MPL_ORBPRE'
+
+processing_start=${WINDOW_START}0000
+processing_end=${WINDOW_END}0000
 day_start=$(print $processing_start | cut -c 1-8)000000
+day_start=$(dateincr -s $day_start +$fakeoffset)
 
 cat /dev/null > $tmpfl1
 cat /dev/null > $tmpfl2
@@ -47,11 +64,12 @@ cat /dev/null > $tmpfl3
 while :; do
 
     day_dir="$(print $day_start | cut -c 1-4)"
-    day_dir="$day_dir/$(print $day_start | cut -c 5-6)"
+    day_dir="${day_dir}$(print $day_start | cut -c 5-6)"
     day_dir="$day_dir/$(print $day_start | cut -c 7-8)"
 
     # set time marker at the end of the current day
     tmarker=$(dateincr -s $day_start +86399)
+    tmarker=$(dateincr -s $tmarker -$fakeoffset)
 
     if [[ $(datediff -s $processing_end $tmarker) -gt 604800 ]]; then
         # look no more than seven days back
@@ -83,6 +101,8 @@ while read line; do
 
     orbpre_start=$( print $line | cut -c 17-31 | tr -d 'T')
     orbpre_end=$(   print $line | cut -c 33-47 | tr -d 'T')
+    orbpre_start=$(dateincr -s $orbpre_start -$fakeoffset)
+    orbpre_end=$(dateincr -s $orbpre_end -$fakeoffset)
 
     if [[ $processing_start -gt $orbpre_start && \
           $processing_end   -lt $orbpre_end   ]]; then

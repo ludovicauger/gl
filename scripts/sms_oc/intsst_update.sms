@@ -1,0 +1,33 @@
+%manual
+  use intsst to create ICMCL files 
+  only process data needed for the present chunk
+%end
+
+%include <qsub.h>
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <chunk.h>
+
+%include <tmpdir.h>
+
+cat  > intsst_update <<\_eof_intsst_update
+%include <intsst_update>
+_eof_intsst_update
+
+chmod u+x intsst_update
+
+intsst_update
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>
+ 
+

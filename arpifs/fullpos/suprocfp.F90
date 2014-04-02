@@ -59,12 +59,13 @@ SUBROUTINE SUPROCFP(KPROCFP)
 !        Original : 98-10-05 from sufpg
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : 27-Feb-2007: adapt to DM-arrival geometry, clean.
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NFPSIZEG
 USE YOMFPG   , ONLY : NFPRGPG

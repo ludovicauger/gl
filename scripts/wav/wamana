@@ -1,5 +1,5 @@
 :
-#wamana              version:  20000110
+#wamana              version:  20110511
 set  -euxv
 
 #=======================================================================
@@ -35,9 +35,9 @@ ${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
 
 ls -ltr
 
-cat stdo.lst || true
-cat stderr.lst || true
-cat logfile.1  || true
+safecat stdo.lst || true
+safecat stderr.lst || true
+safecat logfile.1  || true
 
 
 if [[ "${failed}" = "true" ]] ; then
@@ -45,7 +45,7 @@ if [[ "${failed}" = "true" ]] ; then
       [[ "$i" = "logfile." ]] || {
       echo "======================================================"
       echo $i
-      cat $i
+      safecat $i
       }
    done
    echo "\n\n\t\t $0  FAILED  \n\n"

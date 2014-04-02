@@ -2,6 +2,9 @@
 NAME
 
   inidata - Get the initial data for a test suite
+            Has been replaced by inidata_paral, inidata_serial
+            in an.def, fc.def to facilitate high resolution 
+            testing. Used in remaining defs.
 
 DEPENDS ON
 
@@ -44,7 +47,7 @@ export EPSFCLEV=%EPSFCLEV:$EPSFCLEV%
 export INITYPE=%INITYPE:${INITYPE:=an}%
 export INISTREAM=%INISTREAM:${INISTREAM:=oper}%
 
-if [[ $INISTREAM = enda ]] ; then
+if [[ $INISTREAM = @(ENDA|ELDA) ]] ; then
   if [[ $WAVEENDA = true ]] ; then
     wave=yes
   else
@@ -64,9 +67,8 @@ set +a
 #  Define scripts
 #========================================================================
 
-export MOFCSV=%MOFCSV:false%
-
-if [[ %FSFAMILY% = @(mc|refc) || $MOFCSV = true ]] ; then
+if [[ %FSFAMILY% = @(mc|refc) ]] || \
+   [[ %FSFAMILY% = @(ocean|assim|control|longrange) && %TASK% = inidata_sv ]] ; then
   cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_eps>
 _eof_mkidta
@@ -76,7 +78,8 @@ elif [[ %FSFAMILY% = sens ]] ; then
 %include <mkidta_sens>
 _eof_mkidta
 
-elif [[ %FSFAMILY% = @(ocean|assim|control|longrange) ]] ; then
+elif [[ %FSFAMILY% = @(ocean|assim|control|longrange) ]] && \
+     [[ %TASK% != inidata_sv ]] ; then
   cat  >$TMPDIR/mkidta  <<\_eof_mkidta
 %include <mkidta_ocean>
 _eof_mkidta
@@ -108,10 +111,6 @@ cat  >$TMPDIR/run_fp  <<\_eof_run_fp
 %include <run_fp>
 _eof_run_fp
 
-cat  >$TMPDIR/getino3 <<\_eof_getino3
-%include <getino3>
-_eof_getino3
- 
 cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
 %include <getgrbe>
 _eof_getgrbe
@@ -120,13 +119,27 @@ cat  >$TMPDIR/ma_init <<\_eof_ma_init
 %include <ma_init>
 _eof_ma_init
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
+
+cat  >$TMPDIR/longrange_forcing  <<\_eof_longrange_forcing
+%include <longrange_forcing>
+_eof_longrange_forcing
+
+cat  >$TMPDIR/update_namelist  <<\_eof_update_namelist
+%include <update_namelist>
+_eof_update_namelist
 
 cat  >$TMPDIR/smrescale  <<\_eof_smrescale
 %include <smrescale>
@@ -141,6 +154,7 @@ if [[ $OD_MODE = true ]] ; then
 else
   export NPES=%NPES:0%
 fi
+export NUPTRA_RANGE=%nuptra_range:0%
 
 
 mkidta

@@ -1,0 +1,196 @@
+:
+#prep_initcond        version:  20120517
+set -euxv
+
+#=======================================================================
+#
+#     Script prep_initcond
+#     --------------------
+#
+#     Purpose     : Get initial conditions for the C-IFS as NetCDF from ECFS,
+#     -------       convert to grib and then interpolate to a reduced Gaussian grid,
+#                   ready for input into the C-IFS.
+#
+#     Usage       : prep_initcond
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+
+set +v
+
+if [[ $LCHEM = true ]] ; then
+  . chem_setup
+fi
+
+CHEM_DATA=${CHEM_DATA:-/fwsm/lb/project/macc/grg/cifs_prep}
+
+cd $WDIR
+CHECK_DIR chem_ic
+
+cd $TMPDIR
+
+# Inputs
+
+date=`echo $BASETIME | cut -c 1-8`
+hour=`echo $BASETIME | cut -c 9-10`
+nlevs=${LEVELS}
+export IFS_CYCLE=${IFS_CYCLE:-35r2}
+res=$RESOL
+
+
+# The output grib file
+gribfile_final=ic_${EXPVER}_${date}${hour}.grib
+export gribfile_final=${gribfile_final}
+# Initialise the output grib file.
+rm -f $gribfile_final
+touch $gribfile_final
+
+LCHEM_FDB=true
+LSTART=false
+
+if [[  $FAMILY = */an/make/fc  ]] ; then
+  LSTART=true
+elif [[ $BASETIME -le $INIBEGINDATE ]] ; then
+  LSTART=true
+fi
+
+if [[ $LCHEM_FDB = true ]];  then
+  #-------------------------------------
+  # get file from fdb - previous run 
+  # ---------------------------------
+
+  echo "fdb retrieval"
+  chem_ml="/"
+  set -A gribIDs `get_tablecol $tablefile grib`
+  for gribID in ${gribIDs[*]}
+  {
+    chem_ml=$chem_ml/$gribID
+  }
+
+  expver=$EXPVER
+  class=$CLASS
+  iclevels=$LEVELS 
+  grid=$( gaussgr -r $RESOL -g $GTYPE ) 
+ #
+ #  */an/make/fc
+ #   
+  if [[ $LSTART = true ]] ; then
+  # specify manualy expid
+     expver=$CHEM_INIEXP
+     typexp="fc"
+     fclen=72
+     basetime_old=2007070300
+     tablefile_old=${TABLE_PATH}"/table_tm5ver10.txt"
+     chem_ml="/"
+     iclevels=60  
+      resol=$(($(($RESOL + 1)) / 2)) 
+      grid=$( gaussgr -r $RESOL -g $GTYPE ) 
+     set -A gribIDsold `get_tablecol $tablefile_old grib`
+     for gribID in ${gribIDsold[*]}
+     {
+        chem_ml=$chem_ml/$gribID
+     }
+  else 
+    typexp="fc"
+    fclen=$INIBY
+    basetime_old=$( newdate  $BASETIME  -$fclen )
+  fi
+
+  date_old=$( echo $basetime_old | cut -c1-8 )
+  hour_old=$( echo $basetime_old | cut -c9-10 )
+  chemml=`echo $chem_ml|sed "s;//; ;"`
+  $MARS_CMD << EOF
+      retrieve,type=$typexp,levtype=ml,levelist=1/TO/$iclevels,date=$date_old,
+      time=$hour_old,
+      step=$fclen,param=${chemml},grid=$grid,gaussian=reduced,target=$gribfile_final,repres=gg,
+      expver=$expver,class=$class
+EOF
+
+# correct grib number if different table files  
+  if [[ $LSTART = true &&  ${tablefile_old} != ${tablefile} ]] ; then
+      nparams=${#gribIDs[*]}
+    # Loop over the required chemical species.
+      iparam=0
+      while (( $iparam < $nparams )) ; do
+      # The grib parameter and table number.
+        gribID=${gribIDs[$iparam]}
+        gribIDold=${gribIDsold[$iparam]}
+        if [[ ${gribID} -ne  ${gribIDold} ]] ; then
+          gribparam=$(printf %%03d ${gribID%%.*})
+          gribtable=$(printf %%03d ${gribID#*.})
+          gribparamold=$(printf %%03d ${gribIDold%%.*})
+          gribtableold=$(printf %%03d ${gribIDold#*.})
+          grib_set -w  paramId=${gribtableold}${gribparamold}  -s paramId=${gribtable}${gribparam}  $gribfile_final dum
+          mv dum $gribfile_final 
+        fi
+      iparam=$((iparam+1))
+    done
+  fi
+
+#  vertical interpolation 
+  if [[ $LEVELS != $iclevels ]] ; then
+     xlf90_r /home/rd/paf/PREPDATA/vert_interpol.F90 -o ${BINS}/vert_interpol $GRIB_API_INCLUDE $GRIB_API_LIB
+#     iclevels=91
+#     TRCINILEVS=60
+  rm -f   /namvert ./namhyb 
+  echo '&VDATA' > ./namvert
+    echo NLEVI=$iclevels, >> ./namvert
+    echo NLEVO=$LEVELS, >> ./namvert
+    echo FILEI='"'outupp_TRFC_L$iclevels'"', >> ./namvert
+    echo FILEO='"'outupp_TRFC_L$LEVELS'"'/ >> ./namvert
+  #
+  # Prepare the namhyb namelist
+  #
+  echo '&NAMVV' > ./namhyb
+  cat ${XDATA}/ifs/vtable_L${iclevels} | sed -e 's/DVALH/DVALHI/' -e 's/DVBH/DVBHI/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+  cat ${XDATA}/ifs/vtable_L${LEVELS} | sed -e 's/DVALH/DVALHO/' -e 's/DVBH/DVBHO/' -e 's/&END//' -e '1,1d' -e 's/\///' >> ./namhyb
+  echo "/" >>  ./namhyb
+  #
+  # Launch the interpolation
+  #
+  cat ./namvert
+  cat ./namhyb
+  mv $gribfile_final dumm_ic
+  ln -s ${BINS}/vert_interpol .
+    for gribID in ${gribIDs[*]}
+     {
+       gribparam=$(printf %%03d ${gribID%%.*})
+       gribtable=$(printf %%03d ${gribID#*.})
+       rm -f outupp_TRFC_L$iclevels 
+       grib_copy -w paramId=${gribtable}${gribparam}   dumm_ic  outupp_TRFC_L${iclevels}
+       ./vert_interpol
+      cat outupp_TRFC_L${LEVELS} >> $gribfile_final
+     }
+  fi
+
+#### Get IC from netcdf file
+else
+ 
+  if [[ $CHEM_SCHEME = 'tm5' ]];  then
+    #-------------------------------------
+    # get file from TM5 netcdf 
+    # ---------------------------------
+
+    # The location of the interpo executable.
+
+    get_tm5_initcond
+
+   fi 
+
+  if [[ $CHEM_SCHEME = 'linco' ]];  then
+    #-------------------------------------
+    # get file from GEMS reanalysis
+    # ---------------------------------
+
+    get_linco_initcond
+
+   fi 
+fi 
+# copy/cat files to WDIR
+# getfcdata will cat to ICMGG${EXPVER}INIUA in $WDIR
+  mv $gribfile_final  $WDIR/chem_ic/grib_chem_UA 
+
+exit

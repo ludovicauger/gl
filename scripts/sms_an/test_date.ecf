@@ -1,0 +1,33 @@
+%manual
+DESCRIPTION
+
+  test_date - Set an event if this is the first cycle
+
+DEPENDS ON
+
+CONSOLE
+     
+METAPS 
+
+%end
+%include <qsub.h>
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+# Is this the first cycle?
+#========================================================================
+
+if [[ $BASETIME = $INITIME ]] ; then
+  ecflow_client --event  first_cycle
+fi
+
+%include <endt.h>
+%include <step2.h>

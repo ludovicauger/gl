@@ -471,6 +471,7 @@ IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_SUFGER',0,ZHOOK_HANDLE)
 LLexecv(3:) = .FALSE.
 if (LLSSMI) then
   LLexecv(3) = .TRUE.   ! for 'sufger_allsky'
+  LLexecv(5) = .TRUE.   ! for 'sufger_allsky_body'
 else if(LLRAD1C .OR. LLTCWV) THEN
   LLexecv(4) = .TRUE.   ! for 'sufger_sat'
 endif
@@ -939,7 +940,7 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
       IF (LLsafe) THEN
         DO JLOOP=1,NROWS_ROBSU
           ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(1)) = 0
-!          ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) =  <LEAVE UNCHANGED>
+          ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
         ENDDO
       ENDIF
     endif

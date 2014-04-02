@@ -1,19 +1,17 @@
 %manual
 NAME
 
-  black   - Build absolutes from blacklist clearcase library
+  black   - Build the blacklist library if it has changed
 
 DEPENDS ON
 
-  links
-
 DESCRIPTION
 
-  Make the absolutes from the blacklist clearcase library
+  Make the blacklist library if it has changed
 
 CONSOLE
 
-  Do NOT set the task complete.
+  Do NOT set the task complete. Call METAPPS immediately
      
 METAPS 
 
@@ -21,6 +19,7 @@ METAPS
 %end
 %include <qsub.h>
 # QSUB -lT 200
+# QSUB -lPv 1
 
 cd $TMPDIR
 

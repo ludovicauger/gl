@@ -1,5 +1,5 @@
 :
-#mkabs_matools      version:  20081022
+#mkabs_matools      version:  20120305
 #=============================================
 #
 #    Script mkabs_matools                                                     
@@ -53,7 +53,7 @@ for image in interpo ma_vinterp ma_rhtoq ma_replacefields ; do
     fi
 
     $ld $LDRFLG -o ${BINS}/$exe $image.o \
-        -L$LIBS  -lprepdata $libextra -lemos -lmpi_serial -L/usr/pmapi/lib -lpmapi \
+        -L$LIBS  -lprepdata $libextra $GRIB_API_LIB -lemos -lmpi_serial -L/usr/pmapi/lib -lpmapi \
         -bloadmap:${LOGS}/$image.loadmap \
         -bmap:${LOGS}/$image.loadmap
 

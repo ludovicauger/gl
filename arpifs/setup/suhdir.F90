@@ -71,8 +71,8 @@ USE YOMDYN   , ONLY : LNEWHD   ,&
  & HDSRVOR  ,HDSRDIV  ,HDSRVD   ,&
  & RDAMPVOR ,RDAMPDIV ,RDAMPT   ,RDAMPQ   ,RDAMPO3  ,&
  & RDAMPPD  ,RDAMPVD  ,RDAMPSP
-USE YOMGEM   , ONLY : RNLGINC
-USE YOMDIM   , ONLY : NSMAX    ,NDLON
+USE YOMGEM   , ONLY : YRGEM
+USE YOMDIM   , ONLY : YRDIM
 USE YOMCST   , ONLY : RA       ,RPI
 USE YOMDYNCORE, ONLY : RPLRADI
 
@@ -93,6 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RNLGINC=>YRGEM%RNLGINC, &
+ & NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUHDIR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -341,4 +343,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHDIR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUHDIR

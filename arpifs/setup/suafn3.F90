@@ -80,9 +80,10 @@ SUBROUTINE SUAFN3
 !      G.Balsamo/S.Boussetta: 17-Apr-2011 Add land carbon dioxide
 !      P.Bechtold    : 09-Aug-2011 Add CIN, convective Indices
 !      M Ahlgrimm  31 Oct 2011 Clear-sky downward radiation at surface
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
 !      JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
-!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+!      JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
 !     ------------------------------------------------------------------
@@ -488,12 +489,16 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
+  CALL PRINT_GFP('Oceanic DMS.......................','GFP_DMSO ',GFP_DMSO )
+
   CALL PRINT_GFP('Optical depth total aerosols......','GFP_ODTO ',GFP_ODTO )
   CALL PRINT_GFP('Optical depth sea salt aerosols...','GFP_ODSS ',GFP_ODSS )
   CALL PRINT_GFP('Optical depth dust aerosols.......','GFP_ODDU ',GFP_ODDU )
   CALL PRINT_GFP('Optical depth organic M aerosols..','GFP_ODOM ',GFP_ODOM )
   CALL PRINT_GFP('Optical depth black C aerosols....','GFP_ODBC ',GFP_ODBC )
   CALL PRINT_GFP('Optical depth sulphate aerosols...','GFP_ODSU ',GFP_ODSU )
+  CALL PRINT_GFP('Optical depth volc.fly ash aeros..','GFP_ODVFA',GFP_ODVFA)
+  CALL PRINT_GFP('Optical depth volc.sulfate aeros..','GFP_ODVSU',GFP_ODVSU)
   CALL PRINT_GFP('Particulate matter le 1 um .......','GFP_AEPM1 ',GFP_AEPM1 )
   CALL PRINT_GFP('Particulate matter le 2.5um.......','GFP_AEPM25',GFP_AEPM25)
   CALL PRINT_GFP('Particulate matter le 10um .......','GFP_AEPM10',GFP_AEPM10)

@@ -5,13 +5,14 @@
 %end
 
 %include <qsub.h>
+# @ resources = ConsumableCpus(1) ConsumableMemory(2500Mb)
 
 %include <step1.h>
 
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
-export USE=standard
+# export USE=standard
 %include <setup.h>
 %include <tmpdir.h>
 buildarch=%SCHOST%
@@ -19,65 +20,25 @@ set -a
 #==============================================
 # Get source 
 #==============================================
-PSMILE_HOME=/rdx_dir/oasis4/${OASIS4VER}/PRISM_Cpl
-moz_source=/home/rd/naj/mozart 
-ppsrcdir=pp_MACC_cpl
-mz3root=$BINS/CTM
-rm -rf $mz3root
-mkdir $mz3root || true
-cd $mz3root 
-blddir=$mz3root/build
-mkdir  $blddir || true
-objdir=$mz3root/OBJ_106
-mkdir  $objdir || true
+PSMILE_HOME=/usr/local/apps/oasis4/${OASIS4VER}/LP64
+# Settings for Mozart V3.5
+ppsrcdir=$BINS/CTM/src_mz3.5_macc_couplo4/pp_macc
+mkdir $BINS/CTM || true
+cd $BINS/CTM
 
-JFH_BIND_DIR=/home/rd/naj/Couple
-
-cp $JFH_BIND_DIR/jfh_bind.o $objdir
-cp $JFH_BIND_DIR/jfhc.o $objdir
-
-ppdir=$blddir/PP_106
-mkdir  $ppdir || true
-bindir=bin
-mkdir  $mz3root/$bindir || true
-sdirs="Base $ppsrcdir"
-sdirs=${sdirs}" src_oasis4_ver"$CTMVER
-for dd2 in $sdirs 
-  do    
-  cp -r ${moz_source}/$dd2 . || true
-done
-srcdirs="$mz3root/src_oasis4_ver"${CTMVER}" $mz3root/Base $mz3root/$ppsrcdir "
-cp ${moz_source}/Makefile .
-cp ${moz_source}/Base_Srclist_F .
-cp ${moz_source}/Base_Srclist_c .
+mozart_src=/home/rd/ecgems/mozart/${IFS_CYCLE}
+cp $mozart_src/src_mz3.5_macc_couplo4.tar .
+tar xvf src_mz3.5_macc_couplo4.tar
 #==============================================
 # Change lat lon
 #==============================================
-perl -pe "s{^( *)plon *= *\d+}{\1plon=${MOZART_PLON}} ; s{^( *)plat *= *\d+}{\1plat=${MOZART_PLAT}}" $ppsrcdir/moz.mods.F90 > xc.tmp
-mv xc.tmp $ppsrcdir/moz.mods.F90
-#==============================================
-# Compile
-#==============================================
-exename=mz3_oasis4
-echo "Mozart3 will compile $exename in $blddir"
-echo "Mozart3 begins compiling on "`date`
-gmake -f $mz3root/Makefile SRCDIRS="$srcdirs" OBJDIR=$objdir PPDIR=$ppdir EXENAME=$exename DEBUG=OFF
-echo "Mozart3 ends   compiling on "`date`
-echo "LOADMAP-----------------------------------------"
-cat loadmap
-echo "LOADMAP-----------------------------------------"
-#==============================================
-# copy to location
-#==============================================
-rm -f $BINS/${exename} || true
-pwd
-ls -l 
-ls -l bin
-mv bin/$exename $BINS
-cp  $ppsrcdir/mz3.106.dat $BINS 
-cd $BINS
-pwd
-ls -l
+perl -pe "s{^( *)plon *= *\d+}{\1plon=${MOZART_PLON}} ; s{^( *)plat *= *\d+}{\1plat=${MOZART_PLAT}}" $ppsrcdir/mo_grid.F90 > xc.tmp
+mv xc.tmp $ppsrcdir/mo_grid.F90
+cd $BINS/CTM/src_mz3.5_macc_couplo4
+module load netcdf
+make_mz3.5
+cp $BINS/CTM/src_mz3.5_macc_couplo4/pp_macc/mz3.5.macc.dat $BINS
+
 #==============================================
 # Cleanup
 #==============================================

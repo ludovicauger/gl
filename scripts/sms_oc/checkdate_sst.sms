@@ -1,0 +1,104 @@
+%manual
+
+DESCRIPTION
+
+  Task to run at specified time each day, to check whether or not it is time 
+  to trigger the next month of integration of the seasonal diagnostic suite.
+
+  Compares the value of the current YMD, the forecast start YMD and the
+  forecast chunk number, to decide whether it is time to retrieve the SST
+  observations for the next month. If so, the defstatus of the task is altered
+  to complete, which will then trigger the SST retrieval. Otherwise, the task
+  will automatically be requeued to run again the next day, since it is a
+  cron job.
+
+CONSOLE
+
+  
+METAPPS
+
+
+
+%end
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+
+# Find the date on which we can run the next chunk
+
+fcdate=%YMD%
+fcchunk=%FCCHUNK%
+
+fcdateMM=$(substring $fcdate 5 6)
+fcdateYYYY=$(substring $fcdate 1 4)
+(( fcdateMM = fcdateMM + fcchunk ))
+if (( fcdateMM > 12 )) ; then
+  (( fcdateMM = fcdateMM - 12 ))
+  (( fcdateYYYY = fcdateYYYY + 1 ))
+fi
+typeset -Z2 fcdateMM
+chunkdate=$fcdateYYYY${fcdateMM}01
+# Special rules for last chunk, which might be longer than a calender month
+if [[ $fcchunk -eq $FCCHUNKTOT ]] ; then
+ enddate=$(newdate ${fcdate}00 +$FCLENGTH)
+ chunkdate=$(substring $enddate 1 8)
+fi
+
+
+# Find the current date (or use SMS variable DUMMY_TRUEDATE)
+
+truedate=`date -u +%%Y%%m%%d`
+if [[ %DUMMY_TRUEDATE:0% -ne 0 ]] ; then
+  truedate=%DUMMY_TRUEDATE:0%
+fi
+
+#
+# Log onto cdp, to change defstatus if required.
+
+## /usr/local/apps/sms/4.4.10/bin/cdp <<EOF  cannot use: gives memory fault
+cdp <<EOF
+    define SMSERROR {
+      if(rc==0) then
+        echo "SMSERROR: Cannot set correct date from list"
+        echo "          Please fix manually"
+        exit 1
+      endif
+    }
+    define SMSDOWN {
+      if(rc==0) then
+        echo "SMSDOWN: check sms status, perhaps SMS or its host is not running?"
+      exit 1
+      endif
+    }
+
+    set SMS_PROG %SMS_PROG%
+    login %SMSNODE% $OWNER 1 ; SMSDOWN
+
+    set chunkdate $chunkdate
+    set truedate  $truedate
+
+    echo \$chunkdate
+    echo \$truedate
+
+    set MYMD \$truedate
+
+#  Version of cdp on cluster cannot yet handle this. Use system date instead until fixed
+#
+#   ls -NRVv /net/eyn7/coup/daycnt1 | grep YMD | awk '{ print "MYMD=" \$4}' > tmp.$$
+#   < tmp.$$
+#   echo \$MYMD
+#   \$ rm -f tmp.$$
+  
+
+    if ( MYMD ge chunkdate ) then
+      alter -s %SMSNAME% complete ; SMSERROR
+    endif
+
+    exit 0
+EOF
+
+
+%include <endt.h>

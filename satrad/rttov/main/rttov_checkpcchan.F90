@@ -66,7 +66,7 @@ TRY
 
     ! test if the number of channels per profile is compatible
     ! with the regression set
-    IF( nchannels/nprofiles .ne. coefs%coef_pccomp%pcreg(opts%ipcreg)%fmv_pc_npred ) THEN
+    IF( nchannels/nprofiles .ne. coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%fmv_pc_npred ) THEN
       ERR = 1_jpim
     ENDIF
     THROWM( ERR .NE. 0 , "PC calc; invalid number of regression channels")
@@ -77,7 +77,7 @@ TRY
       DO prof = 1, nprofiles
         i=1 + (prof-1)*(nchannels/nprofiles)
         dc = coefs%coef%ff_ori_chn(chanprof(i:i+(nchannels/nprofiles)-1)%chan) - &
-           & coefs%coef_pccomp%pcreg(opts%ipcreg)%predictindex(:)
+           & coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
         IF( ANY (dc .ne. 0_jpim )) THEN
           ERR = 1_jpim
         ENDIF
@@ -89,7 +89,7 @@ TRY
       DO prof = 1, nprofiles
         i=1 + (prof-1)*(nchannels/nprofiles)
         dc = chanprof(i:i+(nchannels/nprofiles)-1)%chan - &
-           & coefs%coef_pccomp%pcreg(opts%ipcreg)%predictindex(:)
+           & coefs%coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd,opts%rt_ir%pc%ipcreg)%predictindex(:)
         IF( ANY (dc .ne. 0_jpim )) THEN
           ERR = 1_jpim
         ENDIF

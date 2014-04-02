@@ -25,6 +25,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
 !     LF. Meunier   26-Aug-2013 QC decisions moved to other routines
 !     LF. Meunier   21-Nov-2013 Use of mwave_lwp & new scattering module
+!     H. Lawrence   12-Feb-2014 ATMS over land
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -145,6 +146,9 @@ SELECT CASE (KSENSOR)
         ZFGDEP(ICHAN)  = RMDI  ! of data QC-ed with these channels
       ENDIF
     ENDDO
+
+    ! Note!! From now on ZOBS or ZFGDEP can be missing values due to 
+    ! intrusion flagging.
 
     ! Calculate scatter indeces
     CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)

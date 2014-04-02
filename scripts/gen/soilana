@@ -1,5 +1,5 @@
 :
-#soilana             version:  20091007
+#soilana             version:  20120305
 set  -exv
 
 #=======================================================================
@@ -19,6 +19,9 @@ set  -exv
 #=======================================================================
 set  +v
 
+LPERIOD_AN_SFC=true
+%include <cycle_times>
+
 #=======================================================================
 #  Re Initialization needed for BC-project
 #=======================================================================
@@ -27,16 +30,10 @@ if [[ $REINITIALIZE = true ]] ; then
   expver=$REINIEXPVER
   class=$REINICLASS
   stream=$REINISTREAM
-  fclength=$REINIOFFSET
 else
   expver=$EXPVER
   class=$CLASS
   stream=$STREAM
-  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
-    fclength=$PERIOD
-  else
-    fclength=$PERIOD_4D
-  fi
 fi
 
 typeset -l grib_stream
@@ -44,6 +41,15 @@ if [[ $STREAM = DA ]] ; then
   grib_stream=oper
 else
   grib_stream=$STREAM
+fi
+
+dltype=$CLASS
+# Soil analysis still using GRIBEX.
+# ...new classes dealt with grib_set...
+if [[ $CLASS = @(e2|ea|ep) ]] ; then
+  GRIBEXCLASS=rd
+  GRIBEXGRIBCLASS=2
+  dltype=$GRIBEXCLASS
 fi
 
 #=======================================================================
@@ -61,61 +67,70 @@ fi
 #   Fetch data for soil moisture analysis
 #=======================================================================
 
-start_fc=$( newdate $BASETIME -$fclength )
+start_fc=$BKG_TIME
 datefc=$( echo $start_fc | cut -c1-8 )
 hourfc=$( echo $start_fc | cut -c9-10 )
 
-if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
-  time_slots=0
-  first_step=$((fclength+PERIOD))
-  hh=0
-  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
-    time_slots=$((time_slots+1))
-    first_step=$((first_step-PERIOD))
-    hh=$((hh+PERIOD))
-  done
-
-  hh=$PERIOD
-  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
-    hh=$((hh+PERIOD))
-    time_slots=$((time_slots+1))
-  done
-else
-  time_slots=1
-  first_step=$PERIOD
-fi
-
 if [[ $REINITIALIZE = true ]] ; then
+# might be ok using BKG_TIME in all cases but check
+# and then remove all the p_ variables if true
+  [[ $REINIOFFSET = $PERIOD_4D ]] || exit 1
+# might be ok using BKG_TIME in all cases but check
+# and then remove all the p_ variables if true
+  first_step=$PERIOD_AN
   first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
+  prev_step=$(( first_step - PERIOD_AN ))
+  p_date=$( newdate $start_fc $prev_step )
+  p_datean=$( substring $p_date 1 8 )
+  p_houran=$( substring $p_date 9 10 )
+else
+  p_datean=$datefc
+  p_houran=$hourfc
 fi
-prev_step=$(( first_step - PERIOD ))
-p_date=$( newdate $start_fc $prev_step )
-p_datean=$( substring $p_date 1 8 )
-p_houran=$( substring $p_date 9 10 )
-
-typeset -Z2 jj=01
-while [[ $jj -le $time_slots ]] ; do
-  stepfc=$(( first_step + PERIOD*(jj-1) ))
-  slot_time=$( newdate  $start_fc $stepfc )
+window_end_bg=$( newdate $BKG_TIME $BKG_OFFSET )
+typeset -Z2 jj=00
+slot_time=$FIRST_AN
+while [[ $slot_time -le $LAST_AN ]] ; do
   datean=$( echo $slot_time | cut -c1-8 )
   houran=$( echo $slot_time | cut -c9-10 )
+  stepfc=$( datediff -h $slot_time $start_fc )
+  jj=$(( jj + 1 ))
+  if [[ $stream = LWDA || $stream = ELDA ]] ; then
+    anoffset=$( datediff -h  $window_end_bg $datefc$hourfc )
+    anoffsetstr_fc="anoffset=$anoffset,"
+# gabor: in case of REINITIALIZE i do not fully understand what is happening
+#        i.e. what should be the window end from where the data should come from...
+#        should be tested...:
+    anoffset=$( datediff -h  $window_end_bg $p_datean$p_houran )
+    anoffsetstr_pan="anoffset=$anoffset,"
+  else
+    anoffsetstr_fc=""
+    anoffsetstr_pan=""
+  fi
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $datean$houran )
+    anoffsetstr_an="anoffset=$anoffset,"
+  else
+    anoffsetstr_an=""
+  fi
 
-  mars  <<EOF
+
+  $MARS_CMD  <<EOF
     retrieve,
       class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
-      type=fc,step=$stepfc,$numstr
+      type=fc,step=$stepfc,$numstr$anoffsetstr_fc
       repres=gg,levtype=sfc,level=off,
       param=$t2/$d2,target="s_bg2${jj}".
     retrieve,
-      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,$numstr
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,$numstr$anoffsetstr_an
       time=$houran,param=$t2/$d2,target="s_an2${jj}".
     retrieve,
-      date=$p_datean,time=$p_houran,stream=$stream,expver=$expver,class=$class,$numstr
+      date=$p_datean,time=$p_houran,stream=$stream,expver=$expver,class=$class,$numstr$anoffsetstr_pan
       param=$cvl/$cvh/$tvl/$tvh/$slt,target="s_ana${jj}".
     retrieve,
       param=$alb,target="s_ana_alb${jj}".
     retrieve,
-      date=$datefc,time=$hourfc,type=fc,step=$stepfc,$numstr
+      date=$datefc,time=$hourfc,type=fc,step=$stepfc,$numstr$anoffsetstr_fc
       param=$lsp/$cp/$ssr,target="s_ana_save${jj}".
     retrieve,
       param=$swvl1/$swvl2/$swvl3/$swvl4,target="s_bgw${jj}".
@@ -126,10 +141,19 @@ while [[ $jj -le $time_slots ]] ; do
 
 EOF
 
+  if [[ $CLASS = @(e2|ea|ep) ]] ; then
+    for fic in "s_ana_alb${jj}" "s_ana_save${jj}" "s_bgw${jj}" "s_bgt${jj}" "s_ana${jj}"
+    do
+      grib_set -s class=$GRIBEXCLASS ${fic} ${fic}_newclass
+      rm -f ${fic}
+      mv ${fic}_newclass ${fic}
+    done
+  fi
+
   cat s_ana_alb${jj}  >> s_ana${jj}
   cat s_ana_save${jj} >> s_ana${jj}
 
-  jj=$(( jj + 1 ))
+  slot_time=$( newdate $slot_time $PERIOD_AN )
 done
 
 #=======================================================================
@@ -165,6 +189,8 @@ done
 #
 #=======================================================================
 
+time_slots=$((WINDOW_LENGTH_4D/PERIOD_AN))
+
 cat  >nam_sinc  <<EOF
  &USOPT
    DCOE=2.77,
@@ -187,38 +213,82 @@ rm  -f  s_bgq* s_anq* s_bg2* s_an2* s_bgw* s_bgt* s_ana*
 #   Write updated surface fields to fdb, but first tamper with the headers
 #=======================================================================
 
-jj=01
-while [[ $jj -le $time_slots ]] ; do
-  stepfc=$(( first_step + PERIOD*(jj-1) ))
-  slot_time=$( newdate  $start_fc $stepfc )
+jj=00
+slot_time=$FIRST_AN
+while [[ $slot_time -le $LAST_AN ]] ; do
   date=$( echo $slot_time | cut -c1-8 )
   hour=$( echo $slot_time | cut -c9-10 )
+  stepfc=$( datediff -h $slot_time $start_fc )
+  jj=$(( jj + 1 ))
 
-  p_date=$( newdate $slot_time -$PERIOD )
-  p_datean=$( substring $p_date 1 8 )
-  p_houran=$( substring $p_date 9 10 )
+  sstdir=$( dirname $WDIR )/an
+# put istl1 onto a target file first (otherwise short cutoff AN fails)
+  if [[ $stream = LWDA || $stream = ELDA ]] ; then
+    anoffset=$( datediff -h  $window_end_bg $datefc$hourfc )
+    anoffsetstr_fc="anoffset=$anoffset,"
+  else
+    anoffsetstr_fc=""
+  fi
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $date$hour )
+    anoffsetstr_an="anoffset=$anoffset,"
+    anoffsetparm="localDefinitionNumber=36,anoffset=$anoffset,"
+  else
+    anoffsetstr_an=""
+    anoffsetparm=""
+  fi
 
   if [[ $LSEKF = false ]] ; then
     grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,\
                  timeRangeIndicator=0,\
-                 class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
+                 class=$CLASS,anoffset=$anoffset,stream=$grib_stream,expver:s=$EXPVER,\
                  setBitsPerValue=16  s_anw${jj}  grib_out
     grib2fdb  -f grib_out
     rm  -f grib_out
   fi
 
-  sstdir=$( dirname $WDIR )/an
-# put istl1 onto a target file first (otherwise short cutoff AN fails)
-
-  mars <<EOF
+  $MARS_CMD <<EOF
    retrieve,
     date=$datefc,time=$hourfc,param=$istl1/$istl2/$istl3/$istl4,
-    repres=gg,levtyp=sfc,level=off,$numstr
+    repres=gg,levtyp=sfc,level=off,$numstr$anoffsetstr_fc
     type=fc,step=$stepfc,class=$class,expver=$expver,stream=$stream,
     target="istl_sea"
 EOF
 
-  mars <<EOF
+  if [[ $CLASS = @(e2|ea|ep) ]] ; then
+    fic="istl_sea"
+    grib_set -s class=$GRIBEXCLASS ${fic} ${fic}_newclass
+    rm -f ${fic}
+    mv ${fic}_newclass ${fic}
+  fi
+
+  $MARS_CMD <<EOF
+   retrieve,
+    date=$date,time=$hour,param=$sst,
+    repres=gg,levtyp=sfc,level=off,$numstr$anoffsetstr_an
+    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    target="sst_sea_fic"
+   retrieve,
+    date=$date,time=$hour,param=$ci,
+    repres=gg,levtyp=sfc,level=off,
+    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,$anoffsetstr_an
+    target="ci_sea_fic"
+   retrieve,
+    date=$datefc,time=$hourfc,step=$stepfc,param=$lsm,
+    repres=gg,levtype=sfc,level=off,
+    type=fc,class=$CLASS,expver=$EXPVER,stream=$stream,$anoffsetstr_fc
+    target="lsm_fic"
+EOF
+  if [[ $CLASS = @(e2|ea|ep) ]] ; then
+    for fic in "sst_sea_fic" "ci_sea_fic" "lsm_fic"
+    do
+      grib_set -s class=${GRIBEXCLASS} ${fic} ${fic}_newclass
+      rm -f ${fic}
+      mv ${fic}_newclass ${fic}
+    done
+  fi
+
+  $MARS_CMD <<EOF
    read,source="s_ant${jj}",param=$stl2/$stl3,
     fieldset=stldeep
    read,source="s_ant${jj}",param=$stl1,fieldset=stl1_land  
@@ -226,13 +296,15 @@ EOF
 
    retrieve,
     date=$date,time=$hour,param=$sst,
-    repres=gg,levtyp=sfc,level=off,$numstr
-    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    repres=gg,levtyp=sfc,level=off,$numstr$anoffsetstr_an
+    type=an,class=$dltype,expver=$EXPVER,stream=$STREAM,
+    source="sst_sea_fic",
     fieldset=sst_sea_bm
    retrieve,
     date=$date,time=$hour,param=$ci,
     repres=gg,levtyp=sfc,level=off,
-    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    type=an,class=$dltype,expver=$EXPVER,stream=$STREAM,$anoffsetstr_an
+    source="ci_sea_fic",
     fieldset=ci_sea_bm
    compute,
     fieldset=sst_sea,
@@ -283,7 +355,8 @@ EOF
    retrieve,
     date=$datefc,time=$hourfc,step=$stepfc,param=$lsm,
     repres=gg,levtype=sfc,level=off,
-    type=fc,class=$class,expver=$expver,stream=$stream,
+    type=fc,class=$dltype,expver=$expver,stream=$stream,$anoffsetstr_fc
+    source="lsm_fic",
     fieldset=lsm
    compute,
     fieldset=stl1,
@@ -301,16 +374,19 @@ EOF
 
   grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,\
                timeRangeIndicator=0,\
-               class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
+               class=$CLASS,${anoffsetparm}stream=$grib_stream,expver:s=$EXPVER,\
                setBitsPerValue=16  grib_in  grib_out
   grib2fdb  -f grib_out
   rm  -f grib_out
   
-  grib_set  -s expver:s=$EXPVER  grib_in_istl  grib_out_istl
+  grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,\
+               timeRangeIndicator=0,\
+               class=$CLASS,${anoffsetparm}stream=$grib_stream,expver:s=$EXPVER,\
+               setBitsPerValue=16  grib_in_istl  grib_out_istl
   grib2fdb  -f grib_out_istl
   rm  -f grib_out_istl
 
-  jj=$(( jj + 1 ))
+  slot_time=$( newdate $slot_time $PERIOD_AN )
 done
 
 exit

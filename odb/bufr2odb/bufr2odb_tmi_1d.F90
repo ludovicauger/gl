@@ -43,6 +43,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Modifications.
 !     --------------
 
+!     11-Feb-2014  M. Kazumori    Azimuth angle computation
+
 !          NONE.
 !---------------------------------------------------------------------------
 
@@ -77,8 +79,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,iz
 INTEGER(KIND=JPIM)                 :: narg
 INTEGER(KIND=JPIM)                 :: ic
@@ -605,7 +605,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   irval=0
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -622,7 +622,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ival=0
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
 
@@ -634,11 +634,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.TRUE.
@@ -704,7 +704,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         skip=27
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
         body(jobs,j_press)=k  
@@ -760,7 +760,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   sat(iobs,k_satid           ) = ibst
   sat(iobs,k_satinst         ) = 365   ! nvind
   sat(iobs,k_zenith)         = vals(i_007024)
-  sat(iobs,k_azimuth)        = -nvind
+  sat(iobs,k_azimuth)        = vals(i_005040)/100.d0  ! obtain from orbit number
   sat(iobs,k_solar_zenith)   = -nvind
   sat(iobs,k_solar_azimuth)        = -nvind
 
@@ -826,7 +826,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   rad(iobs,idx_rad%r_scanline)       = vals(i_005041)
   rad(iobs,idx_rad%r_scanpos)        = vals(i_030193)
-  rad(iobs,idx_rad%r_orbit)          = vals(i_005040)
+  !rad(iobs,idx_rad%r_orbit)          = vals(i_005040)
+  rad(iobs,idx_rad%r_orbit)          = -nvind ! actually no orbit number in bufr
   rad(iobs,idx_rad%r_typesurf)       = vals(i_013202) 
 
 
@@ -840,9 +841,7 @@ ENDDO   ! 1 to number of subsets
 
 if( iobs /=0 ) then
 
-  where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-    hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-  ENDWHERE
+  call b2o_missing_value(hdr(1:nrows_hdr,1:ncols_hdr))
 
   do i=1, nrows_hdr
     if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -866,30 +865,22 @@ if( iobs /=0 ) then
     rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
     deallocate(hdr)
 
-    where (body(1:nrows_body,1:ncols_body) == rvind)
-      body(1:nrows_body,1:ncols_body)=-nvind
-    ENDWHERE
+    call b2o_missing_value(body(1:nrows_body,1:ncols_body))
 
     rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
     deallocate(body)
 
-    where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-      errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
     rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
     deallocate(errstat)
 
-    where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-      sat(1:nrows_sat,1:ncols_sat)=-nvind
-    ENDWHERE
+    call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
     rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
     deallocate(sat)
 
-    where( rad(1:nrows_rad,1:ncols_rad) == rvind)
-      rad(1:nrows_rad,1:ncols_rad)=-nvind
-    ENDWHERE
+    call b2o_missing_value( rad(1:nrows_rad,1:ncols_rad) )
 
     rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
     deallocate(rad)

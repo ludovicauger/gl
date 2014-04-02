@@ -8,16 +8,16 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
 !
 ! Compile: f90 -o avgtime avgtime.f90 -lmars -lemos
 !
-      integer, allocatable :: IFIELD(:)
+      integer :: IFIELDSET_IN, IFIELDSET_OUT                 ! Metview fieldset ids
       integer :: igrib_in, igrib_out                         ! grib_api 'handles'
       integer :: iret                                        ! grib_api return code
       integer(kind=kindOfSize) :: byte_size                  ! size of grib message for grib_api
-      character(len=1), dimension(:), allocatable :: message ! grib message container
 
       real*8 dlon, dlat, dpara, dlev, dtime     ! communication with METVIEW
 
       real, allocatable :: values(:), AVG(:,:,:)
-      real, allocatable :: LEVELS(:), PARAM(:)
+      real, allocatable :: LEVELS(:)
+      integer, allocatable :: PARAM(:)
 
       character*50 filename
 
@@ -25,22 +25,22 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
 !      write(*,*)'I message from avgtime()'
 
 ! --- Get first argument for an input fieldset. ICNT is the number of fields.
-      call MGETG (IGRIB1,ICNT)
+      call mfi_get_fieldset (IFIELDSET_IN,ICNT)
 
 ! --- Get field dimensions as further arguments
-      call MGETN2 (DLON)
+      call mfi_get_number (DLON)
       nlon = int(dlon)
 
-      call MGETN2 (DLAT)
+      call mfi_get_number (DLAT)
       nlat = int(dlat)
 
-      call MGETN2 (DPARA)
+      call mfi_get_number (DPARA)
       npara = int(dpara)
 
-      call MGETN2 (DLEV)
+      call mfi_get_number (DLEV)
       nlev = int(dlev)
 
-      call MGETN2 (DTIME)
+      call mfi_get_number (DTIME)
       ntime = int(dtime)
 
 ! --- field size
@@ -48,8 +48,6 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
       IPNTS = ISIZE
       
 ! --- allocate some memory
-      allocate(IFIELD(ISIZE + 10000),stat=ierr)    ! +10k for grib header
-       if (ierr.ne.0) stop 'E to allocate memory'
       allocate(values(IPNTS),stat=ierr)
        if (ierr.ne.0) stop 'E to allocate memory'
       allocate(AVG(IPNTS,nlev,npara),stat=ierr)
@@ -65,20 +63,13 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
         do j = 1, nlev
           do k = 1, npara
 
-            call MLOADG (IGRIB1,IFIELD,ISIZE)
+            call mfi_load_one_grib (IFIELDSET_IN, igrib_in) ! get a grib_api handle
 !            //printf ("x: %f, DBL: %f , ", x, DBL_MAX);
-
-! ---       transfer the integer grib message into a character array for grib_api
-            length = size(transfer(IFIELD, message))
-            allocate(message(length))
-            message = transfer(IFIELD, message)
-
-            call grib_new_from_message(igrib_in, message)  ! get a grib_api handle
 
 
 ! ---       get the array of values, plus some grib parameteters
             call grib_get_real8_array (igrib_in, 'values', values, iret)
-            call grib_get (igrib_in, 'indicatorOfParameter', param(k))
+            call grib_get (igrib_in, 'paramId', param(k))
             call grib_get (igrib_in, 'level',                levels(j))
 
 
@@ -87,13 +78,18 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
               avg(l,j,k) = avg(l,j,k) + values(l)/real(ntime)
             enddo
 
+! ---       free the memory for this field, but not if it's the very last one
+            if (i.ne.ntime.or.j.ne.nlev.or.k.ne.npara) then
+                call grib_release(igrib_in)
+            endif
+
           enddo ! end of loop over parameters
         enddo   ! end of loop over levels
       enddo     ! end of loop over time
 
 
 ! --- Create a new output fieldset
-      call MNEWG (IGRIB2)
+      call mfi_new_fieldset (IFIELDSET_OUT)
 
       do j = 1, nlev
         do k = 1, npara
@@ -103,25 +99,22 @@ extern avgtime(p1:fieldset,p2:number,p3:number,p4:number,p5:number,p6:number) "f
           enddo
 
 ! ---     create a new output grib with this data
-          call grib_get_message_size(igrib_in, byte_size)
-          allocate(message(byte_size), stat=ierr)
-          call grib_copy_message(igrib_in, message)
-          call grib_new_from_message(igrib_out, message)
+          call grib_clone (igrib_in, igrib_out)
 
 ! ---     set the values array and other parameters
-          call grib_set(igrib_out, 'indicatorOfParameter', param(k))
+          call grib_set(igrib_out, 'paramId', param(k))
           call grib_set(igrib_out, 'level', levels(j))
           call grib_set_real8_array (igrib_out, 'values', values, iret)
-          call grib_copy_message(igrib_out, message)
 
 
 ! ---     pass the grib message back to Metview
-          CALL MSAVEG (IGRIB2,message,byte_size/4)
+          call mfi_save_grib (IFIELDSET_OUT,igrib_out)
+          call grib_release(igrib_out)
 
         enddo ! end of loop over parameters
       enddo   ! end of loop over levels
 
-      CALL MSETG (IGRIB2)
+      CALL mfi_return_fieldset (IFIELDSET_OUT)
 
       end
 

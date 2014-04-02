@@ -1,0 +1,48 @@
+%manual
+NAME
+
+  cope - Build absolutes for COPE (Continuous Observation Processing Environment)
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make absolutes for COPE.
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_cope  <<\_eof_mkabs_cope
+%include <mkabs_cope>
+_eof_mkabs_cope
+
+chmod u+x $TMPDIR/mkabs_cope
+
+#========================================================================
+#  Link absolutes for building cope executable.
+#========================================================================
+
+mkabs_cope
+
+%include <endt.h>

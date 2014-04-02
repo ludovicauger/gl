@@ -28,7 +28,7 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
 !* IFS
-use yomdimv , only: nflevg                      
+use yomdimv , only: YRDIMV
 use yomvert , only: yrvab
     
 implicit none
@@ -44,17 +44,17 @@ real    (kind=jprb), intent   (out), dimension (kproma,k1d_y) :: p1d_y5   , p1d_
 integer (kind=jpim) :: i_lev, i_flevg, i_proma
 integer (kind=jpim) :: ichannels
 
-real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph5
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_q5, zphys_p5  
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg+1) :: zphys_ph5
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_q5, zphys_p5  
 real    (kind=jprb), dimension (kproma)          :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
 real    (kind=jprb), dimension (kproma)          :: zphys_crf5, zphys_srf5, z_sfc  
              
-real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_rfl, zphys_sfl, zphys_tet, zphys_teq  
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_cwc, zphys_cic, zphys_cc, zphys_t
-real    (kind=jprb), dimension (kproma,nflevg)   :: zphys_q, zphys_p  
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg+1) :: zphys_ph
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_rfl, zphys_sfl, zphys_tet, zphys_teq  
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_cwc, zphys_cic, zphys_cc, zphys_t
+real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_q, zphys_p  
 real    (kind=jprb), dimension (kproma)          :: zphys_ps , zphys_sh , zphys_lh, zphys_us, zphys_vs   
 real    (kind=jprb), dimension (kproma)          :: zphys_crf, zphys_srf  
              
@@ -65,6 +65,7 @@ real (kind=jprb) :: zhook_handle
 #include "phys_tl.intfb.h"
 !#include "onedvar_obsop_rttov.intfb.h"
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_TL',0,zhook_handle)
 
 i_flevg   = nflevg
@@ -195,4 +196,5 @@ call onedvar_obsop_tl_rttov (ksat                 , &       ! sens num
 
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_TL',1,zhook_handle) 
 
+END ASSOCIATE
 end subroutine onedvar_obsop_tl

@@ -33,8 +33,10 @@ Subroutine rttov_emis_retrieval( &
   ! Version   Date     Comment
   ! -------   ----     -------
   !   1.0    03/2013   Initial version     Fabrizio Baordo
+  !   2.0    06/2013   RTTOV-11            Alan Geer
   
-  Use rttov_types, only : rttov_coefs, profile_type, radiance_type, rttov_chanprof
+  Use rttov_types, only : rttov_coefs, profile_type, radiance2_type, rttov_chanprof, &
+          & rttov_emissivity
   Use parkind1, only : jpim, jprb, jplm
   Use rttov_types, only : profile_scatt_aux,transmission_type, eddington_sfc_type   
 
@@ -51,9 +53,9 @@ Subroutine rttov_emis_retrieval( &
   Type (rttov_coefs),       Intent (in)  :: coef_rttov               ! RTTOV Coefficients
   Type (profile_Type),      Intent (in)  :: profiles(:)  
   Type (profile_scatt_aux), Intent (in)  :: scatt_aux  
-  Real (Kind=jprb),         Intent (in)  :: emissivity (size(chanprof))
+  Type (rttov_emissivity),  Intent (in)  :: emissivity (size(chanprof))
   Type (transmission_Type), Intent (in)  :: transmission  
-  Type (radiance_Type),     Intent (in)  :: radiance                 ! Radiances
+  Type (radiance2_Type),    Intent (in)  :: radiance                 ! Radiances
   Type (eddington_sfc_type),Intent (in)  :: sfc_terms ! Downward radiance source terms, Upward radiance source terms, Total transmittancs
   Real (Kind=jprb),         Intent (in)  :: obs_tb (size(chanprof))   ! Observed TB 
   Real (Kind=jprb),         Intent (out) :: land_emis (size(chanprof))
@@ -89,7 +91,7 @@ Subroutine rttov_emis_retrieval( &
 
   Real(Kind=jprb)     :: tot_t_up, tot_t_down, tot_tau, c, ee, denom
                     
-  Character (len=15) :: NameOfRoutine = 'rttov_emis_retrieval '
+  Character (len=21) :: NameOfRoutine = 'rttov_emis_retrieval '
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   
@@ -195,7 +197,7 @@ Subroutine rttov_emis_retrieval( &
 
       ! Clear-sky
 
-      ee = emissivity(ichan)
+      ee = emissivity(ichan) % emis_out
       rtskin = radtskin(ichan) 
       
       !* Clear Upward & downward radiation

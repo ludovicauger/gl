@@ -17,7 +17,7 @@
 #ifdef ODB_API_SUPPORT
 subroutine mpi_setup_c() bind(c,name='mpi_setup_f90')
 use iso_c_binding
-USE MPL_DATA_MODULE, ONLY  : MPLUSERCOMM, LMPLUSERCOMM
+USE MPL_MODULE, ONLY  : MPLUSERCOMM, LMPLUSERCOMM
 implicit none
 include "mpif.h"
 
@@ -51,7 +51,7 @@ end subroutine mpi_finalize_c
 
 subroutine mpi_print_info_c() bind(c,name='mpi_print_info_f90')
 use iso_c_binding
-USE MPL_DATA_MODULE, ONLY  : MPLUSERCOMM, LMPLUSERCOMM
+USE MPL_MODULE, ONLY  : MPLUSERCOMM, LMPLUSERCOMM
 implicit none
 include "mpif.h"
 

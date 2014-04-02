@@ -1,9 +1,13 @@
+CCPATHIFS  := $(CCRD)/ifs
 CCPATHIFSAUX  := $(CCRD)/ifsaux
 CCPATHALGOR   := $(CCRD)/algor
 CCPATHTRANS   := $(CCRD)/trans
 
-VPATH         := $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
-$(CCPATHALGOR)/module $(CCPATHTRANS)/interface $(CCPATHALGOR)/interface
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/algor $(FMODROOT)/$(CYCLE)/ifsaux
+VPATH         := $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
+$(CCPATHALGOR)/module $(CCPATHTRANS)/interface $(CCPATHALGOR)/interface \
+$(CCPATHIFS)/module $(CCPATHIFS)/ald_inc/function
+
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(INCLROOT)/$(CYCLE)/trans $(FMODROOT)/$(CYCLE)/algor $(FMODROOT)/$(CYCLE)/ifsaux \
+$(FMODROOT)/$(CYCLE)/ifs
 

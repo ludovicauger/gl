@@ -33,6 +33,7 @@ SAVE
 ! N Bormann (Mar 2011) Add ATMS
 ! N Bormann (Jul 2011) Remove unnecessary RT-subtype and related variables
 ! T McNally (Oct 2011) Add CRIS
+! M Kazumori(May 2013) Add GCOM-W1 AMSR2
 ! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
 ! LF Meunier, P Chambon (Nov 2013) Add SAPHIR
@@ -106,7 +107,7 @@ CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
 LOGICAL  :: LRTSETUP
 
 ! Define series numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =23
+INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =29
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NOAA     =1
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_DMSP     =2
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METEOSAT =3
@@ -121,6 +122,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSERIES_CORIOLIS =16
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_JPSS     =17
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MT       =20
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY3      =23
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GCOM_W   =29
 ! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
 ! beyond series range of RTTOV at present.
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
@@ -132,7 +134,7 @@ CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
 ! are set as a reminder that RTTOV uses these series numbers. 
 
 ! Define sensor numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =43
+INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =63
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_HIRS     = 0
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
@@ -164,6 +166,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWTS     =40
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWHS     =41
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IRAS     =42
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWRI     =43
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSR2    =63
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MOPITT   =090
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SCIAMACHY=175
@@ -178,12 +181,16 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & ,'        ','CRIS    ','        ','MSG HR  ','WINDSAT '&
  & ,'        ','        ','        ','SAPHIR  ','        '&
  & ,'        ','        ','        ','        ','MWTS    '&
- & ,'MWHS    ','IRAS    ','MWRI    '/)  
+ & ,'MWHS    ','IRAS    ','MWRI    ','        ','        '&  
+ & ,'        ','        ','        ','        ','        '&
+ & ,'        ','        ','        ','        ','        '&
+ & ,'        ','        ','        ','        ','        '&
+ & ,'        ','        ','AMSR2   '/)  
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
- &   0,0,0,0,0,0,0,0,0,0,0,0,0/)  
+ &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
 INTEGER(KIND=JPIM), PARAMETER :: M__NumAIRSChans = 324
@@ -195,7 +202,7 @@ INTEGER(KIND=JPIM), PARAMETER :: M__MaxCRISChans = 1305
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
  & (/20,4,3,15,5,3,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
- &   0,0,0,6,0,0,0,0,0,4,5,20,10/)  
+ &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14/)  
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &

@@ -48,7 +48,7 @@ PROGRAM rttov_ascii2bin_scattcoef
 
   ! Local variables
   !-------------------
-  ! coeffiecnt structure
+  ! coefficient structure
   
   Type(rttov_coef )      :: coef_rttov        ! clear-sky coefficients
   Type(rttov_scatt_coef) :: coef_scatt        ! coefficients

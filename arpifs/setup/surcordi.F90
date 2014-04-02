@@ -31,20 +31,21 @@ SUBROUTINE SURCORDI
 !     -------
 !        K. Yessad (CNRM/GMAP) after the old part 2.5 of SUHDF
 !         (written by M. Hortal).
+!        Original : August 2005
 
 !     Modifications.
 !     --------------
-!        Original : August 2005
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMDYN   , ONLY : RCORDIT, RCORDIH, RCORDIF
-USE YOMSTA   , ONLY : RTSUR, RTTROP, RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RG, RD
 
 !     ------------------------------------------------------------------
@@ -59,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SURCORDI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -72,16 +74,16 @@ IF (LHOOK) CALL DR_HOOK('SURCORDI',0,ZHOOK_HANDLE)
 !   for lvertfe,ndlnpr,laprxpk.
 
 IF (NFLEVG > 1) THEN
-  ZALPHA=-RDTDZ1*RD/RG
+  ZALPHA=-YRSTA%RDTDZ1*RD/RG
   RCORDIH(0)=0._JPRB
   DO JLEV=1,NFLEVG
     ZPB=0.5_JPRB*(YRVAB%VAH(JLEV)+YRVAB%VAH(JLEV-1)+(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))*YRVAB%VP00)
     ZPBH=YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*YRVAB%VP00
-    ZTB=RTSUR*(ZPB/YRVAB%VP00)**ZALPHA
-    ZTBH=RTSUR*(ZPBH/YRVAB%VP00)**ZALPHA
+    ZTB=YRSTA%RTSUR*(ZPB/YRVAB%VP00)**ZALPHA
+    ZTBH=YRSTA%RTSUR*(ZPBH/YRVAB%VP00)**ZALPHA
     RCORDIF(JLEV)=0.5_JPRB*(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))*ZALPHA*ZTB*YRVAB%VP00/ZPB
     RCORDIH(JLEV)=YRVAB%VBH(JLEV)*ZALPHA*ZTBH*YRVAB%VP00/ZPBH
-    IF (ZTB > RTTROP) THEN
+    IF (ZTB > YRSTA%RTTROP) THEN
       ZZL=0.5_JPRB*(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))*ZALPHA*ZTB*YRVAB%VP00/ZPB
     ELSE
       ZZL=0._JPRB
@@ -111,4 +113,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURCORDI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SURCORDI

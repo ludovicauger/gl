@@ -89,8 +89,6 @@ INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERChans = 6
 INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERClusters = 7
 INTEGER(KIND=JPIM), PARAMETER      :: NumPlatforms = 2
 
-REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
-
 ! The following come from mod_cparam in RTTOV:
 ! first plank constant W/(m^2.ster.m^-2)
 REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
@@ -739,7 +737,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   irval=0
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -756,7 +754,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ival=0
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
 
@@ -767,11 +765,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   hdr(iobs,i_rdbflag) = irval           ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))        ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))        ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))        ! longitude
   else
     print*,'Latitude/Longitude is not found subtype=', ksec1(7)
     Lwrong_report=.true.
@@ -892,7 +890,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
         skip=27
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
         if(i_005042 /= 0) then
@@ -906,11 +904,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         body(jobs,j_obsvalue)=-nvind
 
         do iy=1,size_of_csf
-           if(vals(i_005042) /= rvind) then
+           if( bufr_valid_data(vals(i_005042)) ) then
            chan = my_nint(vals(i_005042))
            if(chan >= start_channel(iy) .AND. &
                 chan <= end_channel(iy)) then
-              if(abs(vals(i_014046)-rvind) > eps .AND. vals(i_014046) > 0.) then
+              if( bufr_valid_data(vals(i_014046)) .AND. vals(i_014046) > 0.) then
                  Radiance = vals(i_014046)/10**(channel_scale_factor(iy))
                  body(jobs,j_obsvalue) = Planck_Coeffs_2(chan) / &
                       (LOG(Planck_Coeffs_1(chan)/Radiance + 1._JPRB))
@@ -1300,9 +1298,7 @@ ENDDO   ! 1 to number of subsets
 
 if( iobs /=0 ) then
 
-  where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-    hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-  ENDWHERE
+  call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
 
   if (pool_number == 10) write(50,*) hdr
 
@@ -1329,37 +1325,27 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
 
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
   rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
   deallocate(body)
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
   deallocate(errstat)
 
-  where( sat(1:nrows_sat,1:ncols_sat) == rvind)
-    sat(1:nrows_sat,1:ncols_sat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( sat(1:nrows_sat,1:ncols_sat) )
 
   rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
   deallocate(sat)
 
-  where( rad(1:nrows_rad,1:ncols_rad) == rvind)
-    rad(1:nrows_rad,1:ncols_rad)=-nvind
-  ENDWHERE
+  call b2o_missing_value( rad(1:nrows_rad,1:ncols_rad) )
 
   rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
   deallocate(rad)
 
-  where( collocated_imager_info(1:nrows_collocated_imager_info,1:ncols_collocated_imager_info) == rvind)
-    collocated_imager_info(1:nrows_collocated_imager_info,1:ncols_collocated_imager_info)=-nvind
-  ENDWHERE
+  call b2o_missing_value( collocated_imager_info(1:nrows_collocated_imager_info,1:ncols_collocated_imager_info) )
 
   rc = ODB_put(h, '@collocated_imager_information', collocated_imager_info, nrows_collocated_imager_info, poolno=pool_number)
   deallocate(collocated_imager_info)

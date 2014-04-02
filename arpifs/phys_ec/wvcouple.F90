@@ -88,8 +88,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LFDBOP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGLG, NPROMA
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOPH   , ONLY : NFDBREF
 USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,&
@@ -149,6 +149,8 @@ DATA LLFRST/.TRUE./
 
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT, &
+ & NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('WVCOUPLE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -384,4 +386,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVCOUPLE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WVCOUPLE

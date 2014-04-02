@@ -1,7 +1,7 @@
 //
-//-- ODB/SQL file 'black_robhdr_3.sql'
+//   Blacklisting default header query + sat default
 //
-//   Last updated:  02-Feb-2005
+//   == ALWAYS keep black*1.sql to black*10.sql consistent! ==
 //
 
 READONLY; // Except entries those marked with  UPDATED
@@ -10,29 +10,34 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW black_robhdr_3 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob, mapomm,                // r/o
-         body.len,                     // r/o
-         obstype,                      // r/o
-         codetype,                     // r/o
-         instrument_type,              // r/o
-         retrtype,                     // r/o
-         areatype,                     // r/o
-         date,                         // r/o
-         time,                         // r/o
-         report_status  UPDATED,              // possibly updated (in ECMA)
-         report_blacklist  UPDATED,           // possibly updated (in ECMA)
-         report_event1     UPDATED,           // possibly updated (in ECMA)
-         stalt,                        // r/o
-         lat, lon,                     // r/o
-         orography,                    // r/o
-         statid,                       // r/o
+  SELECT seqno, // BLACKLIST CORE HDR START. SEQNO MUST COME FIRST
+         abnob,
+         mapomm,
+         body.len,
+         obstype,
+         codetype,
+         instrument_type@hdr,
+         retrtype,
+         areatype,
+         date,
+         time,
+         report_status  UPDATED,
+         report_blacklist  UPDATED,
+         stalt,
+         lat,
+         lon,
+         orography,
+         statid,
          reportype,
-         satellite_identifier,         // r/o
          source,
-         gen_centre,                    // r/o
-         gen_subcentre,                 // r/o
-         datastream,                    // r/o
+         sensor, // BLACKLIST CORE HDR END
+         satellite_identifier@sat, // SAT CORE HDR START
+         zenith@sat,
+         azimuth@sat,
+         gen_centre@sat,
+         gen_subcentre@sat,
+         datastream@sat,
+         solar_zenith@sat, // SAT CORE HDR END
   FROM   timeslot_index, index, hdr, modsurf, sat
   WHERE  (obstype = $scatt)
     AND  (kset = $kset)

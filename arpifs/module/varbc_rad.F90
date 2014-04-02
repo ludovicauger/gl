@@ -35,7 +35,7 @@ USE yomsats , ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_AMSUA, msensor_AMSUB, msensor_MHS, msensor_SSMI, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
                    & msensor_MTSATIMG, msensor_MSG, msensor_MSG_HR, msensor_VISSR, &
-                   & msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
+                   & msensor_SSMIS, msensor_AMSRE, msensor_AMSR2, msensor_TMI, &
                    & msensor_IASI, msensor_CRIS, msensor_WINDSAT, msensor_ATMS,  &
                    & msensor_SAPHIR, &
                    & AIRSCHAN, IASICHAN, M__NumIASICHANs, CRISCHAN, M__NumCRISCHANs
@@ -58,7 +58,7 @@ PUBLIC lbc_iras, lbc_mwts, lbc_mwhs, lbc_mwri
 PUBLIC lbc_atms, lbc_saphir
 
 PUBLIC ncld_AIRS
-PUBLIC yconfig
+PUBLIC type_config, yconfig
 
 INTERFACE varbc_rad_config
   MODULE PROCEDURE config
@@ -101,7 +101,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality cont
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
-TYPE, PUBLIC :: type_config
+TYPE :: type_config
   INTEGER(KIND=JPIM) :: nparam            ! number of parameters
   INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
@@ -126,13 +126,13 @@ LOGICAL            :: lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, 
                     & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI, lbc_CRIS, lbc_GOESIMG, &
                     & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
                     & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, &
-                    & lbc_SAPHIR
+                    & lbc_SAPHIR,lbc_AMSR2
 INTEGER(KIND=JPIM) :: nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                     & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
                     & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI, nbg_CRIS,  nbg_GOESIMG, &
                     & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                     & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS, &
-                    & nbg_SAPHIR
+                    & nbg_SAPHIR,nbg_AMSR2
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
@@ -148,13 +148,13 @@ NAMELIST /NAMVARBC_RAD/ yconfig, &
                 & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,   lbc_CRIS, lbc_GOESIMG, &
                 & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
                 & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, & 
-                & lbc_SAPHIR, & 
+                & lbc_SAPHIR, lbc_AMSR2, & 
                 & nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                 & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
                 & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_CRIS, nbg_GOESIMG, &
                 & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                 & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS,&
-                & nbg_SAPHIR, &
+                & nbg_SAPHIR, nbg_AMSR2, &
                 & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
 !-----------------------------------------------------------------------
 
@@ -443,6 +443,11 @@ DO ic = 1, 12
   yconfig(msensor_AMSRE, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
+DO ic = 1, 14
+  yconfig(msensor_AMSR2, ic)%nparam = 8
+  yconfig(msensor_AMSR2, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+ENDDO
+
 DO ic = 1, 9
   yconfig(msensor_TMI, ic)%nparam = 8
   yconfig(msensor_TMI, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
@@ -499,6 +504,7 @@ lbc_IASI     = .true.
 lbc_CRIS     = .true.
 lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
+lbc_AMSR2    = .true.
 lbc_TMI      = .true.
 lbc_WINDSAT  = .true.
 lbc_ATMS     = .true.
@@ -533,6 +539,7 @@ nbg_IASI     = 5000
 nbg_CRIS     = 5000
 nbg_SSMIS    = 5000
 nbg_AMSRE    = 5000
+nbg_AMSR2    = 5000
 nbg_TMI      = 5000
 nbg_WINDSAT  = 5000
 nbg_ATMS     = 5000
@@ -589,6 +596,7 @@ IF (.NOT. lbc_IASI    ) yconfig(msensor_IASI    ,:)%nparam = 0
 IF (.NOT. lbc_CRIS    ) yconfig(msensor_CRIS    ,:)%nparam = 0  
 IF (.NOT. lbc_SSMIS   ) yconfig(msensor_SSMIS   ,:)%nparam = 0 
 IF (.NOT. lbc_AMSRE   ) yconfig(msensor_AMSRE   ,:)%nparam = 0 
+IF (.NOT. lbc_AMSR2   ) yconfig(msensor_AMSR2   ,:)%nparam = 0 
 IF (.NOT. lbc_TMI     ) yconfig(msensor_TMI     ,:)%nparam = 0
 IF (.NOT. lbc_WINDSAT ) yconfig(msensor_WINDSAT ,:)%nparam = 0
 IF (.NOT. lbc_ATMS )    yconfig(msensor_ATMS    ,:)%nparam = 0
@@ -616,6 +624,7 @@ yconfig(msensor_IASI    ,:)%nbgstdv = nbg_IASI
 yconfig(msensor_CRIS    ,:)%nbgstdv = nbg_CRIS    
 yconfig(msensor_SSMIS   ,:)%nbgstdv = nbg_SSMIS   
 yconfig(msensor_AMSRE   ,:)%nbgstdv = nbg_AMSRE   
+yconfig(msensor_AMSR2   ,:)%nbgstdv = nbg_AMSR2   
 yconfig(msensor_TMI     ,:)%nbgstdv = nbg_TMI     
 yconfig(msensor_WINDSAT ,:)%nbgstdv = nbg_WINDSAT     
 yconfig(msensor_ATMS    ,:)%nbgstdv = nbg_ATMS   

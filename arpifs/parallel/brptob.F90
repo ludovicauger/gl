@@ -42,15 +42,15 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLEVL
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMMP0   , ONLY : NPRCIDS, MYSETV, MYSETW
-USE YOMMP    , ONLY : NPTRLL, NPSP
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMMP0   , ONLY : NPRCIDS, MYSETV, MYSETW, NPRTRV
+USE YOMMP    , ONLY : YRMP
 USE YOMTAG   , ONLY : MTAGBRPR
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
@@ -76,6 +76,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "set2pe.intfb.h"
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NPTRLL=>YRMP%NPTRLL, NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('BRPTOB',0,ZHOOK_HANDLE)
 
 
@@ -224,4 +227,5 @@ CALL GSTATS(1891,1)
 DEALLOCATE (ZCOMBUF)
 
 IF (LHOOK) CALL DR_HOOK('BRPTOB',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE BRPTOB

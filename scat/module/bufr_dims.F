@@ -10,7 +10,7 @@ c     Dimensions for BUFR arrays
      &                JPSUP=9,
      &                JPSEC0=3,
      &                JPSEC1=40,
-     &                JPSEC2=64,
+     &                JPSEC2=4096,
      &                JPSEC3=4,
      &                JPSEC4=2,
      &                JPELEM=20000,

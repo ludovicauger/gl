@@ -58,20 +58,46 @@ if (ioerr /= 0) then
   return
 endif
 
-!* Read error and FG departure thresholds
-read (ifileid,*) ! read header line
-read (ifileid,*) yd_mwaveid % nchan_sens ! Channel to use for adjoint sens test
-read (ifileid,*) ! read header line
-read (ifileid,*) ! read header line
-do ichan = 1, yd_mwaveid % nchannels
-  read (ifileid,*) ichannel_number, &
-     & yd_mwaveid % rtot_err_clr (ichan), &
-     & yd_mwaveid % rtot_err_cld (ichan), &
-     & yd_mwaveid % rfg_err_clr (ichan), &   ! FG error used in BGQC
-     & yd_mwaveid % rcprox_clr (ichan), &    ! FG error used in BGQC
-     & yd_mwaveid % rcprox_cld (ichan), &    ! FG error used in BGQC
-     & yd_mwaveid % chantype   (ichan)
-enddo
+!* if sensor allow obs over land 
+if (yd_mwaveid % obs_over_land) then
+
+  !* Read error and FG departure thresholds
+  read (ifileid,*) ! read header line
+  read (ifileid,*) yd_mwaveid % nchan_sens ! Channel to use for adjoint sens test
+  read (ifileid,*) ! read header line
+  read (ifileid,*) ! read header line
+  do ichan = 1, yd_mwaveid % nchannels
+    read (ifileid,*) ichannel_number, &
+       & yd_mwaveid % rtot_err_clr (ichan), &
+       & yd_mwaveid % rtot_err_cld (ichan), &
+       & yd_mwaveid % rtot_err_si_clr (ichan), &   
+       & yd_mwaveid % rtot_err_si_cld (ichan), &   
+       & yd_mwaveid % rfg_err_clr (ichan),  &   ! FG error used in BGQC
+       & yd_mwaveid % rcprox_clr (ichan),   &   ! FG error used in BGQC
+       & yd_mwaveid % rcprox_cld (ichan),   &   ! FG error used in BGQC
+       & yd_mwaveid % si_clr (ichan),       &   
+       & yd_mwaveid % si_cld (ichan),       &   
+       & yd_mwaveid % chantype   (ichan)
+  enddo
+
+else
+
+  !* Read error and FG departure thresholds
+  read (ifileid,*) ! read header line
+  read (ifileid,*) yd_mwaveid % nchan_sens ! Channel to use for adjoint sens test
+  read (ifileid,*) ! read header line
+  read (ifileid,*) ! read header line
+  do ichan = 1, yd_mwaveid % nchannels
+    read (ifileid,*) ichannel_number, &
+       & yd_mwaveid % rtot_err_clr (ichan), &
+       & yd_mwaveid % rtot_err_cld (ichan), &
+       & yd_mwaveid % rfg_err_clr (ichan),  &   ! FG error used in BGQC
+       & yd_mwaveid % rcprox_clr (ichan),   &   ! FG error used in BGQC
+       & yd_mwaveid % rcprox_cld (ichan),   &   ! FG error used in BGQC
+       & yd_mwaveid % chantype   (ichan)
+  enddo
+
+endif
 close (ifileid)
 
 if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR',1,zhook_handle)

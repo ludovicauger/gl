@@ -2,7 +2,7 @@
 
 Description:  Plot observation statistics
 
-Mainframe:    styx
+Mainframe:    linux cluster
 
 Related tasks:  None
 
@@ -17,7 +17,9 @@ Anticipated problems:
   CONSOLE
         . Resubmit with IVERB=1 uncommented in the script below.
         . If no clue, set to COMPLETE;
-                      call METAPS during morning.
+          call METOPS during morning.
+
+  PRs to METOPS please
 
   METAPS
              Libraries:
@@ -42,9 +44,9 @@ Anticipated problems:
 %end
 %include <qsub.h>
 %include <qsub_job.h>
-# @ user_priority = %PRIORITY%
-# @ ec_archive = yes
-
+# @ ec_ecfs_read = yes
+# @ ec_ecfs_write = yes
+# @ ec_mars_read = yes
 %include <step1.h>
 %include <config.h>
 %include <rcp.h>
@@ -78,10 +80,13 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
+export PATH=$TMPDIR:$PATH
 chmod u+x $TMPDIR/*
 
 #============================================================

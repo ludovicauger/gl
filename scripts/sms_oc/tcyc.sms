@@ -2,22 +2,48 @@
 
   tcyc - create tropical storm data from coupled run
 
+OPERATORS:
+
+    - below family main: this task is operational
+      immediate call-out
+
+    - below pop family, so this task can be
+      - set complete during week-ends
+      - left aborted until mentioning it to an analyst 
+        next working day.
+
+ANALYST:
+
+    this task is generated from mofc tcyc, it generates a tar
+    file to be postprocessed as a replacement scheme of tc family.
+
+    Cihan is the contact point in Metops.
+
 %end
 
 %include <qsub.h>
 # QSUB -lT 6000
-
+# QSUB -lM 1500Mb
+# QSUB -lP 1
+# @ total_tasks=%THREADS:1%
+# @ resources = ConsumableCpus(1) ConsumableMemory(1000mb)
 
 %include <step1.h>
-
 %include <config.h>
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
+%include <ocean.h> # needed for seasonal runs
+%include <grib_def.h>
+#include <chunk.h>
+
+case $ARCH in 
+ibm_power* ) cd $TMPDIR ;;
+*)
 %include <ocean.h>
 %include <setup_oc.h>
-%include <grib_def.h>
-%include <chunk.h>
+;;
+esac
 
 cat > storm <<\EOF_storm
 %include <storm>
@@ -27,11 +53,46 @@ cat > gaussgr <<\EOF_gaussgr
 %include <gaussgr>
 EOF_gaussgr
 
+export GENESIS_EXPVER_RET=%GENESIS_EXPVER_RET:$EXPVER%
 chmod u+x storm gaussgr
-storm
 
-cd ..
-\rm -r $TMPDIR
+THREADS=%THREADS:1%
+if [[ ${THREADS:=1} == 1 ]]; then 
+  storm
+else
+if [ %SMSTRYNO:1% -ge 3 ]; then trap 0; xcomplete; exit 0; fi # def file: flip to serial mode
+
+run=$TMPDIR/process.ksh
+cat > $run <<\EOFF
+ens=$1
+set -eux
+mkdir $ens; cd $ens
+EPSMEMBER=$ens OCFCPERT=$ens ../storm > %SMSJOBOUT%.$ens
+set +e; trap 0; return 0
+EOFF
+chmod 755 $run
+ens=0
+while [[ $ens -le %EPSNENS:50% ]]; do
+cat <<EOCMDS >> cmds
+ksh $run $ens 
+EOCMDS
+ens=$((ens+1))
+done
+
+# cat cmds
+export MP_PGMMODEL=mpmd
+  poe -labelio yes -cmdfile cmds # parallel
+wait
+xevent 1
+fi
+
+path=${ADIR}/tcyc_%FCLENGTH:$FCLENGTH%/$EXPVER/$BASETIME/pf
+mkdir -p $path || :
+numb=`ls -1 $path | wc -l`
+if [ $numb != %EPSNENS:50% ] && [ $numb -gt 1 ] && [ $THREADS -gt 1 ]; then 
+   xabort; fi
+cd $TMPDIR/..
+\rm -rf $TMPDIR
 
 %include <endt.h>
 %include <step2.h>

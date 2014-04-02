@@ -60,13 +60,13 @@ SUBROUTINE EXPBESUAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD
-USE YOMSTA   , ONLY : RDTDZ1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
+USE YOMSTA   , ONLY : YRSTA
 
 IMPLICIT NONE
 
@@ -110,7 +110,7 @@ ENDDO
 
 ZTX=290.5_JPRB
 ZTY=255.0_JPRB
-ZDTDZSG=-RDTDZ1/RG
+ZDTDZSG=-YRSTA%RDTDZ1/RG
 DO JL=KSTART,KPROF
   IF(PT5   (JL) < ZTY) THEN
     ZT5   (JL)=0.5_JPRB*(ZTY+PT5   (JL))

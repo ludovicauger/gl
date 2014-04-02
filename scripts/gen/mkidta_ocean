@@ -1,5 +1,5 @@
 :
-#mkidta_ocean         version:  20091230
+#mkidta_ocean         version:  20111014
 set  -euxv
 
 #=======================================================================
@@ -23,6 +23,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
+clmsst=${CLMSST:-no}
 iniorig=${INIORIG:-mars}
 #=======================================================================
 #   Define dates
@@ -90,6 +91,16 @@ fi
 rm -f rtable*
 ln -s $DATA/ifs/rtable* .
 
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
+
 inter_fp -r $iniresol -l $inilevels -R $OCFCRESOL -L $OCFCLEVELS \
          -t $inigtype -T $OCFCGTYPE $env_flag  $gpq_flag  $cloud_flag \
          -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
@@ -97,6 +108,9 @@ inter_fp -r $iniresol -l $inilevels -R $OCFCRESOL -L $OCFCLEVELS \
           $pe_flag $f_opt
 
 #         -S shml$OCFCRESOL -G ggsfc$OCFCRESOL -U ggml$OCFCRESOL
+
+resol=`expr $OCFCRESOL \+ 0`
+climdir="$XDATA/$IFS_CYCLE/$CLIMVERSION/${resol}${OCFCGTYPE}"
 
 if [[ -f no_inter_required ]] ; then
   ln  -s $WDIR/inishml   _outshml_1
@@ -106,7 +120,8 @@ else
 #=======================================================================
 #   Copy surface orography from climate file
 #=======================================================================
-  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${OCFCRESOL}${OCFCGTYPE}/lsmoro > _outggsfc_2
+  grib_set -s editionNumber=1 $climdir/lsmoro lsmoro_tmp
+  cat _outggsfc_1  lsmoro_tmp > _outggsfc_2
 fi
 
 #=======================================================================
@@ -114,33 +129,92 @@ fi
 #=======================================================================
 
 # For coupled runs, always retrieve time-varying albedo
+# For observed SST, use intsst in standard way
 
-  if [[ $INICI = true ]] ; then
-    iceflag="-i use"
-  else
-    iceflag="-i create"
-  fi
+if [[ $INICI = true ]] ; then
+  iceflag="-i use"
+else
+  iceflag="-i create"
+fi
   
-  resol=`expr $OCFCRESOL \+ 0`
+
+cat $climdir/month_alb \
+    $climdir/month_aluvp \
+    $climdir/month_aluvd \
+    $climdir/month_alnip \
+    $climdir/month_alnid \
+    $climdir/month_lail \
+    $climdir/month_laih \
+    > albedo_lai.merge
+
+if [ "$clmsst" = "yes" ] ; then
+
+  ${BINS}/intsst -s $WDIR/sstgrib -z $WDIR/zlsmgrib \
+    -g _outggsfc_2 \
+    -a albedo_lai.merge \
+    -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
+else
+
   inidate=`echo $BASETIME | cut -c 1-8`
   sstlen=$FCLENGTH
   sstlenex=${FCLENGTHEXTEND:-1}
   if [[ $sstlenex -gt $sstlen ]] ; then
     sstlen=$sstlenex
   fi
+  
+  if [[ $CLIMLAKE = true ]] ; then
+# Add monthly mean lake climatology to input file
+    cp -f $climdir/clake .
+    cp -f $climdir/lsmoro .
+    cp -f $climdir/lakemlt .
+    cp -f $climdir/lakeicd .
 
-  cat $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alb \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_aluvp \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_aluvd \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alnip \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_alnid \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_lail \
-      $XDATA/$IFS_CYCLE/climate/${resol}${OCFCGTYPE}/month_laih \
-      > albedo_lai.merge
+# Note that estimation of ice cover from water temperature is
+# appropriate for climatological not instantaneous values.
+# Have an additional check on climatological ice thickness which has
+# a minimal impact.
+    $MARS_CMD << EOF
+       read,source="clake",date=off,param=cl,fieldset=clake
+       read,source="lsmoro",date=off,param=lsm,fieldset=lsm
+       read,source="lakemlt",date=off,param=lmlt,fieldset=lmlt
+       compute,FIELDSET=LAKEbitmap,
+       formula="bitmap((clake>0.5),0)"
+       write,FIELDSET=LAKEbitmap,target="LAKEbitmap"
+       compute,fieldset=LSMbitmap,
+       formula="bitmap((lsm>=0.5),1)"
+       write,FIELDSET=LSMbitmap,target="LSMbitmap"
+       compute,FIELDSET=sstn,
+       formula="bitmap(lmlt,LAKEbitmap)"
+       compute,FIELDSET=lakesst,
+       formula="bitmap(sstn,LSMbitmap)"
+       write,FIELDSET=lakesst,target="lakesst"
+       read,source="lakeicd",date=off,param=licd,fieldset=licd
+       compute,FIELDSET=icefrac,
+       formula="min(max(1.0-0.5*(lmlt-273.2),0),1)"
+       compute,FIELDSET=icefrac2,
+       formula="(licd>0.01)*icefrac"
+       compute,FIELDSET=icefracl,
+       formula="bitmap(icefrac2,LAKEbitmap)"
+       compute,FIELDSET=lakeice,
+       formula="bitmap(icefracl,LSMbitmap)"
+       write,FIELDSET=lakeice,target="lakeice"
+EOF
 
-  ${BINS}/intsst -D $inidate -S $sstlen \
+    grib_set  -s paramId=139 lakesst lakesst.new
+    grib_set  -s paramId=31  lakeice lakeice.new
+
+    cat  albedo_lai.merge lakesst.new lakeice.new > temp
+    mv temp albedo_lai.merge
+
+    opt="-E"
+  else
+    opt="-D"
+  fi
+
+  ${BINS}/intsst $opt $inidate -S $sstlen \
      -a albedo_lai.merge \
      -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
+fi
 
 #=======================================================================
 #   Change the stream and date in the GRIB headers of the invariant fields
@@ -185,11 +259,28 @@ grib_set  -s date=$date,hour=$hour,step=0,class=$CLASS,\
 #   Create initial state for ozone from climatology.
 #=======================================================================
 
-if [[ $LOZONE = true && $INIOZONE = false ]] ; then
-  ln -s _outshml file_sh_o3
-  ln -s _outggsfc file_sfc_o3
-  getino3
-  grib2fdb  -f initial_o3
+# As used in seasonal forecasting
+if [[ $LOZONE = true && $INIOZONE = true && ${OZONEICS:-mars} = eraiclim ]] ; then
+  cdate=$(substring $BASETIME 5 8)
+  fname=${OZONEICS}_T${OCFCRESOL}${OCFCGTYPE}L${OCFCLEVELS}_$cdate
+  if [[ $INICLASS = ei ]] ; then
+    if [[ -f $XDATA/ozone_clim/$fname ]] ; then
+      echo "Ozone climate file already exists"
+    else
+      grib_copy -w param=203.128 _outggml $XDATA/ozone_clim/$fname
+      chgrp ifs $XDATA/ozone_clim/$fname
+      chmod 640 $XDATA/ozone_clim/$fname
+    fi
+  else
+    if [[ -f $XDATA/ozone_clim/$fname ]] ; then
+      grib_copy -w shortName!=o3 _outggml _outggml_2
+      cat _outggml_2 $XDATA/ozone_clim/$fname > _outggml
+      rm -f _outggml_2
+    else
+      echo "Required ozone climate file does not exist"
+      exit 1
+    fi
+  fi
 fi
 
 #=======================================================================

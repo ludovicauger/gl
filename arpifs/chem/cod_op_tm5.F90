@@ -2,7 +2,7 @@ SUBROUTINE COD_OP_TM5 &
  & ( KDLEN  , KLEN  , KMXCOUNT, &
  &   PQF, PTF, PAP, PPRESH, PPRESF, &
  &   PLSF, PWND,  PLWCF, PIWCF, &
- &   PCLD_REFF,PCOD, PTAUC, PPMCLD )
+ &   PCLD_REFF,PCOD, PTAUC,PTAUA, PPMCLD )
 
 !*** *COD_OP_TM5* Operator routine for cloud optical depth observations at 550 nm,
 !*** copied from COD_OP - Vincent Huijnen
@@ -13,20 +13,24 @@ SUBROUTINE COD_OP_TM5 &
 !     CALL COD_OP(KDLEN,ILEN,IMXCOUNT,ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5, ZCLWF5,ZCIWF5,ZXPP)
 !     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
 !           KLEN       = Number of aerosol optical depth obs (INPUT)
-!           IMXCOUNT   = Number of channels (INPUT)
-!           ZQF5       =  Specific humidity at observation points, model levels (INPUT)
-!           ZTF5       =  Temperature at observation points, model levels (INPUT)
-!           ZPRESH5,ZPRESF5 =   Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZLS5       = land-sea mask
-!           ZCLWF5     = cloud liquid water (INPUT)
-!           ZCIWF5     = cloud ice water (INPUT)
+!           KMXCOUNT   = Number of channels (INPUT)
+!           PQF        =  Specific humidity at observation points, model levels (INPUT)
+!           PTF        =  Temperature at observation points, model levels (INPUT)
+!           PPRESH,PPRESF =   Half/Full level pressure values at obs points, model levels (INPUT)
+!           PLSF       = land-sea mask 
+!           PLWCF      = cloud liquid water (INPUT)
+!           PIWCF      = cloud ice water (INPUT)
 !           ZXPP       = TOTAL Cloud optical depth at 550 nm (OUTPUT)
 !
+!           PCLD_REFF  = cloud effective radius
+!           PCOD       = TOTAL CLOUD OPT DEPTH 
+!           PTAUC      = CLOUD OPT DEPTH per layer
+!           PPMCLD     = CLOUD asymmetry factor
 
 
 !**   INTERFACE.
 !     ----------
-!          *COD_OP* IS CALLED FROM *HOP*.
+!          *COD_OP_TM5* IS CALLED FROM *CHEM_TM5*.
 
 !     AUTHOR.
 !     -------
@@ -50,12 +54,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RD, RG, RPI, RTT
-USE YOECLOP550,ONLY : RSA55, RSB55, RFA55
+USE YOECLOP550,ONLY : RSA55, RSB55, RSC55,RSD55,RFA55
 USE YOERAD    ,ONLY : RCCNLND, RCCNSEA, RRe2De , RMINICE, LCCNL  , LCCNO
 USE YOERDU    ,ONLY : REPLOG, REPSCW
 USE YOETHF   , ONLY : RTICE
 USE YOMLUN    ,ONLY : NULERR
-USE YOMDIMV   ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : YRDIMV
 
 IMPLICIT NONE
 !-----------------------------------------------------------------------
@@ -65,21 +69,22 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:NFLEVG)    ! temperature FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,0:NFLEVG)    ! specific humidity FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KDLEN,NFLEVG)      ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:YRDIMV%NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,YRDIMV%NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:YRDIMV%NFLEVG)    ! temperature FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,0:YRDIMV%NFLEVG)    ! specific humidity FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KDLEN,YRDIMV%NFLEVG)      ! Cloud fraction
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSF(KDLEN)             ! Land-sea mask
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWND(KDLEN)             ! surface wind
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWCF(KDLEN,0:NFLEVG)  ! liquid water content FROM TRAJ (kg/kg)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIWCF(KDLEN,0:NFLEVG)  ! ice water content FROM TRAJ (kg/kg)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWCF(KDLEN,0:YRDIMV%NFLEVG)  ! liquid water content FROM TRAJ (kg/kg)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIWCF(KDLEN,0:YRDIMV%NFLEVG)  ! ice water content FROM TRAJ (kg/kg)
 
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLD_REFF(KDLEN,KMXCOUNT)   ! CLOUD effective radius
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLD_REFF(KDLEN,YRDIMV%NFLEVG)   ! CLOUD effective radius
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOD(KDLEN,KMXCOUNT)         ! TOTAL CLOUD OPT DEPTH
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUC(KDLEN,NFLEVG,KMXCOUNT) ! CLOUD OPT DEPTH per layer
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPMCLD(KDLEN,NFLEVG)   ! CLOUD asymmetry factor
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUC(KDLEN,YRDIMV%NFLEVG,KMXCOUNT) ! CLOUD OPT DEPTH per layer
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUA(KDLEN,YRDIMV%NFLEVG,KMXCOUNT) ! CLOUD OPT DEPTH per layer - Absorption
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPMCLD(KDLEN,YRDIMV%NFLEVG)   ! CLOUD asymmetry factor
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -93,12 +98,12 @@ REAL(KIND=JPRB) :: ZNTOT, ZDEN(KDLEN)
 
 REAL(KIND=JPRB) :: Z1RADI, ZBETAI, ZDefRe, &
                   & ZDPOG, ZNUM,  &
-                  & ZPODT, ZQIP, ZQLP, ZRefDe, ZTEMPC, ZTOI, ZTOL
+                  & ZPODT, ZQIP, ZQLP, ZRefDe, ZTEMPC, ZTOI, ZTOLT,ZTOLA,ZTOLS
 REAL(KIND=JPRB) :: ZRGI, ZRDI
 REAL(KIND=JPRB) :: ZTCELS, ZAIWC, ZBIWC, ZFSR
 
 REAL(KIND=JPRB) :: ZCCNL(KDLEN),ZCCNO(KDLEN)
-REAL(KIND=JPRB) :: ZK, ZQ, ZEXPO, ZEXPL, ZTEMP, ZREFAC, ZD
+REAL(KIND=JPRB) :: ZK, ZQ, ZEXPO, ZEXPL, ZTEMP, ZREFAC, ZD, ZFAC
 INTEGER(KIND=JPIM) :: IRADLP
 
 ! Slingo E and F coefficients for asymmetry parameter for first wavelength band
@@ -110,13 +115,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 !-----------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('COD_OP_TM5',0,ZHOOK_HANDLE)
 
 !-- Select method for cloud radius calculation
 IRADLP = 4_JPIM
 
-!VH I noted that 'IFS standard' option IRADLP=2 leads to
-!VH far too low effective cloud droplet radius, on average 4 um, rather than ~8um.
+!VH I noted that option IRADLP=2 leads to rather low effective cloud 
+!VH    droplet radius, on average 4 um, rather than ~8um.
 
 !-- units:
 !   ------
@@ -210,10 +216,10 @@ DO JJ=1,KMXCOUNT
         ZDPOG=ZRGI*(PPRESH(JL,JK)-PPRESH(JL,JK-1))
 
 !-- cloud and ice water path in g m-2
-        !VH ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK)*ZTEMP)
-        !VH ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK)*ZTEMP)
-        ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK))
-        ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK))
+        ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK)*ZTEMP)
+        ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK)*ZTEMP)
+        ! ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK))
+        ! ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK))
 !-- cloud and ice water content in g m-3
         ZPODT=ZRDI*PPRESF(JL,JK)/PTF(JL,JK)
         ZIWC=1.E+03_JPRB*PIWCF(JL,JK)*ZPODT*ZTEMP
@@ -329,16 +335,27 @@ DO JJ=1,KMXCOUNT
 
 !-- cloud optical properties
 
-      ZTOL=0.0_JPRB
-      ZTOI=0.0_JPRB
-      ZGC =0.0_JPRB
+      ZTOLS=0.0_JPRB
+      ZTOLA=0.0_JPRB
+      ZTOI =0.0_JPRB
+      ZGC  =0.0_JPRB
 
 !-- for liquid water clouds (Slingo, 1989)
 
       IF (ZQLP > REPSCW) THEN
-        ZTOL = ZQLP *(RSA55 + RSB55 /ZRADLP(JL))
-        ZGC  = RSE1 + RSF1*ZRADLP(JL)
+        ZTOLT = ZQLP *(RSA55 + RSB55 /ZRADLP(JL))
+        ZGC   = RSE1 + RSF1*ZRADLP(JL)
+!-- distribute over scattering and absorbing components
+ 
+       ZFAC = 1._JPRB - RSC55 - RSD55*ZRADLP(JL)  
+       ZFAC = MIN(ZFAC,.999999_JPRB)        
+
+       ZTOLS = ZTOLT * ZFAC
+       ZTOLA = ZTOLT * (1._JPRB-ZFAC)
+
       ENDIF
+
+
 
 !-- for ice water clouds (Fu, 1996)
 
@@ -349,7 +366,8 @@ DO JJ=1,KMXCOUNT
       ENDIF
 
       !VH ZTAUC(JL,JK)=ZTOI+ZTOL
-      PTAUC(JL,JK,JJ)=ZTOI+ZTOL
+      PTAUC(JL,JK,JJ)=ZTOI+ZTOLS
+      PTAUA(JL,JK,JJ)=ZTOLA
       PCOD(JL,JJ)=PCOD(JL,JJ)+ PTAUC(JL,JK,JJ)
 
       !VH TM5 requires optical depth per layer rather than integrated from above.
@@ -380,5 +398,6 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COD_OP_TM5',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE COD_OP_TM5
 

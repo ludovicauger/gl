@@ -1,5 +1,5 @@
 :
-#ifstsave             version:  20090908
+#ifstsave             version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -18,7 +18,7 @@ set  -euxv
 #=======================================================================
 set  +v
 
-%include <var_include>
+%include <cycle_times>
 
 USAGE="$0 -u uptraj"
 
@@ -63,9 +63,8 @@ fi
 #   For rerunnability, save high resolution trajectory
 #=======================================================================
 
-base_4v=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
-date_4v=$(substring $base_4v 1 8)
-hour_4v=$(substring $base_4v 9 10)
+date_4v=$(substring $WINDOW_START 1 8)
+hour_4v=$(substring $WINDOW_START 9 10)
 
 typeset -RZ2 traj2=$uptraj
 typeset -RZ2 step=00
@@ -83,45 +82,38 @@ else
 fi
 
 if [[ $uptraj -eq 0 && $IFSMODE != 3d_fgat ]] ; then
+  #At this point, step=00, so symlink to the background
   ln -f -s $WDIR/reftrajshml  $WDIR/traj4v_shml_${traj2}_${step}
   ln -f -s $WDIR/reftrajggsfc $WDIR/traj4v_ggsfc_${traj2}_${step}
   ln -f -s $WDIR/reftrajggml  $WDIR/traj4v_ggml_${traj2}_${step}
 else
   mkdir -p $step; cd $step
+  anoffset=$(datediff -h $WINDOW_END ${date_4v}${hour_4v}) 
   getgrb  -t $type  -d $date_4v  -h $hour_4v  -p $step  \
           -s $WDIR/traj4v_shml_${traj2}_${step}         \
           -g $WDIR/traj4v_ggsfc_${traj2}_${step}        \
           -u $WDIR/traj4v_ggml_${traj2}_${step}         \
+          -w $anoffset                                  \
           -o ${o3type} $numstr -a $gptosp4
   cd ..
 fi
 
 if [[ $uptraj -eq $((MXUP_TRAJ - 1)) || $uptraj -eq 0 && $IFSMODE != 3d_fgat ]] ; then
-  hh=$PERIOD
-  while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]]
-  do
-    step=$((WINDOW_OFFSET_4D - hh))
-    mkdir -p $step; cd $step
-    getgrb  -t $type  -d $date_4v  -h $hour_4v  -p $step  \
-            -s $WDIR/traj4v_shml_${traj2}_${step}         \
-            -g $WDIR/traj4v_ggsfc_${traj2}_${step}        \
-            -u $WDIR/traj4v_ggml_${traj2}_${step}         \
-            -o ${o3type} $numstr -a $gptosp4
-    hh=$((hh+PERIOD))
-    cd ..
-  done
-
-  hh=0
-  while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
-    step=$((WINDOW_OFFSET_4D + hh))
-    mkdir -p $step; cd $step
-    getgrb  -t $type  -d $date_4v  -h $hour_4v  -p $step  \
-            -s $WDIR/traj4v_shml_${traj2}_${step}         \
-            -g $WDIR/traj4v_ggsfc_${traj2}_${step}        \
-            -u $WDIR/traj4v_ggml_${traj2}_${step}         \
-            -o ${o3type} $numstr -a $gptosp4
-    hh=$((hh+PERIOD))
-    cd ..
+  step=$(datediff -h $FIRST_AN $WINDOW_START)
+  while [[ $step -le $WINDOW_LENGTH_4D ]] ; do
+    #If-test to avoid over-writing the background in cases where step is 0
+    if [[ $step -gt 0 ]] ; then
+      mkdir -p $step; cd $step
+      anoffset=$(datediff -h $WINDOW_END ${date_4v}${hour_4v})
+      getgrb  -t $type  -d $date_4v  -h $hour_4v  -p $step  \
+              -s $WDIR/traj4v_shml_${traj2}_${step}         \
+              -g $WDIR/traj4v_ggsfc_${traj2}_${step}        \
+              -u $WDIR/traj4v_ggml_${traj2}_${step}         \
+              -w $anoffset                                  \
+              -o ${o3type} $numstr -a $gptosp4
+      cd ..
+    fi
+    step=$((step+PERIOD_AN))
   done
 fi  
 

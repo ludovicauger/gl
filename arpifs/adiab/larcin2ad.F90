@@ -192,19 +192,20 @@ SUBROUTINE LARCIN2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !   G. Mozdzynski (May 2012): further cleaning
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PTRSLB1, ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE PTRSLB1  , ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
  & MSLB1U9, MSLB1V9, MSLB1SP9, RPARSL1  
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSLREP, ONLY : LSLADREP, LVECADIN
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMSLREP , ONLY : LSLADREP, LVECADIN
 USE YOMDYNA  , ONLY : LSLHD_OLD
-USE EINT_MOD , ONLY : SL_STRUCT,RIPI
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
+USE EINT_MOD , ONLY : SL_STRUCT, RIPI
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 

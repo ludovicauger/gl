@@ -39,13 +39,13 @@ SUBROUTINE PPRESET(KTIME,LDNOPPFIL,CDYFILE)
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
 USE YOMFPC   , ONLY : LFPCNT
-USE YOMFPTRANS,ONLY : NMDLRESOL
 
 IMPLICIT NONE
 
@@ -53,7 +53,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME
 LOGICAL           ,INTENT(OUT)   :: LDNOPPFIL 
 CHARACTER(LEN=*)  ,INTENT(INOUT) :: CDYFILE 
 
-INTEGER(KIND=JPIM) :: INBFPRESOL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "dealfpos.intfb.h"
@@ -66,6 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1. RESET CONTROL VARIABLES
 !           -----------------------
 
+ASSOCIATE(NRESOL=>YRDIM%NRESOL)
 IF (LHOOK) CALL DR_HOOK('PPRESET',0,ZHOOK_HANDLE)
 IF (LFPCNT) THEN
   CALL DEALFPOS
@@ -73,11 +73,12 @@ IF (LFPCNT) THEN
   LDNOPPFIL=.TRUE.
   CALL SUFPC(CDYFILE)
   CALL SUFPD
-  CALL SUFPG(INBFPRESOL)
+  CALL SUFPG()
 ! will work miraculously until input and output geometries differ and
 ! output spectral transforms are needed. REK
-  CALL SUBFPOS(NMDLRESOL)
+  CALL SUBFPOS(NRESOL)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PPRESET',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PPRESET

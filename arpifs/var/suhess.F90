@@ -33,14 +33,14 @@ SUBROUTINE SUHESS (KMUPD,YD_PDIAG,YDYBAR,YDSBAR,KTBMIN,&
 !        M Fisher : 2001-03-14 - Combined SUHESS and SUHMINC
 !        Y.Tremolet:  02-08-06 - Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMIOMI  , ONLY : CFVATRA  
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMMSC   , ONLY : NREALEN, NINTLEN
 USE YOMVAR   , ONLY : LN1CG1
 USE YOMTAG, ONLY: MTAGGETV

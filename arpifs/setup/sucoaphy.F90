@@ -3,14 +3,13 @@
 #endif
 SUBROUTINE SUCOAPHY
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARKIND2 , ONLY : JPRH
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOM_PHYS_GRID ,ONLY : PHYS_GRID, DYN_GRID, YPHYPOI, YDYNPOI, JPMXNEI
-USE EINT_MOD  ,ONLY : YRPI,YRPO
-
-USE YOMDIM   , ONLY : NSMAX
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_PHYS_GRID, ONLY : PHYS_GRID, DYN_GRID, YPHYPOI, YDYNPOI, JPMXNEI
+USE EINT_MOD , ONLY : YRPI, YRPO
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULERR
 
@@ -52,6 +51,7 @@ USE YOMLUN   , ONLY : NULERR
 !     --------------
 !        Original : 2005-03-01
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM and TCSGLEG 
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -88,6 +88,7 @@ INTEGER(KIND=JPIM) :: IROWC, IPOIC, IROWF(JPMXNEI), IPOIF(JPMXNEI)
 #include "abor1.intfb.h"
 #include "suecphypo.intfb.h"
 
+ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUCOAPHY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -436,4 +437,5 @@ DEALLOCATE(ISLEXTF)
 
 
 IF (LHOOK) CALL DR_HOOK('SUCOAPHY',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUCOAPHY

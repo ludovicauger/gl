@@ -64,14 +64,15 @@ SUBROUTINE WRGP2FA (KFIELDS, PBUF, YDFLDSC, YDFACTX, KTAG)
 !                                 WRFLDCW_MOD, WRGATHFLNM + Compress data with OpenMP
 !        P.Marguinaud 10-Oct-2013 Use YDFACTX, GATH_GRID & EGATH_GRID;
 !                                 remove various options
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK ,DR_HOOK
 
-USE YOMGEM, ONLY : NGPTOT, NGPTOTG
-USE YOMMP0, ONLY : MYPROC, NSTROUT 
-USE YOMCT0, ONLY : NPROC, LELAM
+USE YOMGEM, ONLY : YRGEM
+USE YOMMP0, ONLY : NPROC, MYPROC, NSTROUT
+USE YOMCT0, ONLY : LELAM
 USE FPGPNORM_MOD, ONLY : FPGPNORMX
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
@@ -84,7 +85,7 @@ USE FACTX_MOD, ONLY : FACTX, COMPACTFLD
 IMPLICIT NONE
 
 INTEGER (KIND=JPIM), INTENT (IN)           :: KFIELDS
-REAL (KIND=JPRB),    INTENT (IN)           :: PBUF (NGPTOT,KFIELDS,1)
+REAL (KIND=JPRB),    INTENT (IN)           :: PBUF (YRGEM%NGPTOT,KFIELDS,1)
 TYPE (IOFLDDESC),    INTENT (IN)           :: YDFLDSC (KFIELDS) 
 TYPE (FACTX),        INTENT (INOUT)        :: YDFACTX
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KTAG
@@ -120,6 +121,7 @@ INTEGER(KIND=JPIM) :: IDIMGVAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('WRGP2FA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -171,4 +173,5 @@ DEALLOCATE (ZGPG, YLCPDSC)
 
 IF (LHOOK) CALL DR_HOOK('WRGP2FA',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE WRGP2FA  

@@ -65,6 +65,10 @@ cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup
 %include <wave_setup_4v>
 _eof_wave_setup

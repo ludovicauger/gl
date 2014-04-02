@@ -1,0 +1,258 @@
+INTERFACE
+SUBROUTINE SURFEXCDRIVER    (CDCONF &
+ & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
+ & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
+ & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
+ & , PTSTEP, PRVDIFTS &
+! input data, non-tiled
+ & , KTVL, KTVH &
+ & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
+ & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PWLMX &
+! input data, soil
+ & , PTSAM1M, PWSAM1M &
+! input data, tiled
+ & , PFRTI, PALBTI &
+! updated data, tiled
+ & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &
+! updated data, non-tiled
+ & , PZ0M, PZ0H &
+! output data, tiled
+ & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
+! output data, non-tiled
+ & , PKHLEV, PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
+ & , PZ0MW, PZ0HW, PZ0QW, PBLENDPP, PCPTSPP, PQSAPP, PBUOMPP, PZDLPP &
+! output data, diagnostics
+ & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
+ & )
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+
+!------------------------------------------------------------------------
+
+!  PURPOSE:
+!    Routine SURFEXCDRIVER controls the ensemble of routines that prepare
+!    the surface exchange coefficients and associated surface quantities
+!    needed for the solution of the vertical diffusion equations. 
+
+!  SURFEXCDRIVER is called by VDFMAIN
+
+!  METHOD:
+!    This routine is only a shell needed by the surface library
+!    externalisation.
+
+!  AUTHOR:
+!    P. Viterbo       ECMWF May 2005   
+
+!  REVISION HISTORY:
+
+!  INTERFACE: 
+
+!    Characters (In):
+!      CDCONF   :    IFS Configuration
+
+!    Integers (In):
+!      KIDIA    :    Begin point in arrays
+!      KFDIA    :    End point in arrays
+!      KLON     :    Length of arrays
+!      KLEVS    :    Number of soil layers
+!      KTILES   :    Number of tiles
+!      KSTEP    :    Time step index
+!      KLEVSN   :    Number of snow layers (diagnostics) 
+!      KLEVI    :    Number of sea ice layers (diagnostics)
+!      KDHVTLS  :    Number of variables for individual tiles
+!      KDHFTLS  :    Number of fluxes for individual tiles
+!      KDHVTSS  :    Number of variables for snow energy budget
+!      KDHFTSS  :    Number of fluxes for snow energy budget
+!      KDHVTTS  :    Number of variables for soil energy budget
+!      KDHFTTS  :    Number of fluxes for soil energy budget
+!      KDHVTIS  :    Number of variables for sea ice energy budget
+!      KDHFTIS  :    Number of fluxes for sea ice energy budget
+!      K_VMASS  :    Controls the use of vector functions in the IBM scientific
+!                     library. Set K_VMASS=0 to use standard functions
+!      KTVL     :    Dominant low vegetation type
+!      KTVH     :    Dominant high vegetation type
+
+!    Reals with tile index (In): 
+!      PFRTI    :    TILE FRACTIONS                                   (0-1)
+!            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
+!            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
+!            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
+!            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+!      PALBTI   :    Tile albedo                                      (0-1)
+
+!    Reals (In):
+!      PTSTEP   :    Timestep
+!      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+
+!    Reals independent of tiles (In):
+!      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
+!      PVMLEV   :    Y-VELOCITY COMPONENT, lowest atmospheric level   m/s
+!      PTMLEV   :    TEMPERATURE,   lowest atmospheric level          K
+!      PQMLEV   :    SPECIFIC HUMIDITY                                kg/kg
+!      PAPHMS   :    Surface pressure                                 Pa
+!      PGEOMLEV :    Geopotential, lowest atmospehric level           m2/s2
+!      PCPTGZLEV:    Geopotential, lowest atmospehric level           J/kg
+!      PSST     :    (OPEN) SEA SURFACE TEMPERATURE                   K
+!      PTSKM1M  :    SKIN TEMPERATURE                                 K
+!      PCHAR    :    "EQUIVALENT" CHARNOCK PARAMETER                  -
+!      PSSRFL   :    NET SHORTWAVE RADIATION FLUX AT SURFACE          W/m2
+!      PSLRFL   :    NET LONGWAVE RADIATION FLUX AT SURFACE           W/m2
+!      PEMIS    :    MODEL SURFACE LONGWAVE EMISSIVITY
+!      PTSAM1M  :    SURFACE TEMPERATURE                              K
+!      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
+!      PTICE    :    Ice temperature, top slab                        K
+!      PTSNOW   :    Snow temperature                                 K
+!      PWLMX    :    Maximum interception layer capacity              kg/m**2
+
+!    Reals with tile index (In/Out):
+!      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
+!      PVSTRTI  :    SURFACE V-STRESS                                 N/m2
+!      PAHFSTI  :    SURFACE SENSIBLE HEAT FLUX                       W/m2
+!      PEVAPTI  :    SURFACE MOISTURE FLUX                            KG/m2/s
+!      PTSKTI   :    SKIN TEMPERATURE                                 K
+
+!    Reals independent of tiles (In/Out):
+!      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                     m
+!      PZ0H     :    ROUGHNESS LENGTH FOR HEAT                        m
+
+!    Reals with tile index (Out):
+!      PSSRFLTI :    Tiled NET SHORTWAVE RADIATION FLUX AT SURFACE    W/m2
+!      PQSTI    :    Tiled SATURATION Q AT SURFACE                    kg/kg
+!      PDQSTI   :    Tiled DERIVATIVE OF SATURATION Q-CURVE           kg/kg/K
+!      PCPTSTI  :    Tiled DRY STATIC ENERGY AT SURFACE               J/kg
+!      PCFHTI   :    Tiled EXCHANGE COEFFICIENT AT THE SURFACE        ????
+!      PCFQTI   :    Tiled EXCHANGE COEFFICIENT AT THE SURFACE        ????
+!      PCSATTI  :    MULTIPLICATION FACTOR FOR QS AT SURFACE          -
+!                      FOR SURFACE FLUX COMPUTATION
+!      PCAIRTI  :    MULTIPLICATION FACTOR FOR Q AT  LOWEST MODEL     - 
+!                      LEVEL FOR SURFACE FLUX COMPUTATION
+
+!    Reals independent of tiles (Out):
+!      PKHLEV   :    SURFACE LAYER: CH*U                              m/s
+!      PCFMLEV  :    PROP. TO EXCH. COEFF. FOR MOMENTUM               ????
+!                     (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!      PKMFL    :    Kinematic momentum flux                          ????
+!      PKHFL    :    Kinematic heat flux                              ????
+!      PKQFL    :    Kinematic moisture flux                          ????
+!      PEVAPSNW :    Evaporation from snow under forest               kgm-2s-1
+!      PZ0MW    :    Roughness length for momentum, WMO station       m
+!      PZ0HW    :    Roughness length for heat, WMO station           m
+!      PZ0QW    :    Roughness length for moisture, WMO station       m
+!      PBLENDPP :    Blending weight for 10 m wind postprocessing     m
+!      PCPTSPP  :    Cp*Ts for post-processing of weather parameters  J/kg
+!      PQSAPP   :    Apparent surface humidity for post-processing    kg/kg
+!                     of weather parameters
+!      PBUOMPP  :    Buoyancy flux, for post-processing of gustiness  ???? 
+!      PZDLPP   :    z/L for post-processing of weather parameters    -
+!      PDHTLS   :    Diagnostic array for tiles (see module yomcdh)
+!                      (Wm-2 for energy fluxes, kg/(m2s) for water fluxes)
+!      PDHTSS   :    Diagnostic array for snow T (see module yomcdh)
+!                      (Wm-2 for fluxes)
+!      PDHTTS   :    Diagnostic array for soil T (see module yomcdh)
+!                      (Wm-2 for fluxes)
+!      PDHTIS   :    Diagnostic array for ice T (see module yomcdh)
+!                      (Wm-2 for fluxes)
+
+
+!     EXTERNALS.
+!     ----------
+
+!     ** SURFEXCDRIVER_CTL CALLS SUCCESSIVELY:
+!         *VUPDZ0*
+!         *VSURF*
+!         *VEXCS*
+!         *VEVAP*
+!         *VSFLX*
+
+!  DOCUMENTATION:
+!    See Physics Volume of IFS documentation
+
+!------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVSN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTLS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTLS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTSS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTSS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTTS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTTS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTIS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_VMASS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDQSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFHTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0QW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLENDPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZDLPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+
+!------------------------------------------------------------------------
+
+END SUBROUTINE SURFEXCDRIVER
+END INTERFACE

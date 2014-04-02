@@ -58,7 +58,7 @@ verb,
 
   levtype= ML,
   level  = 1/to/$LEVELS,
-  param  = LNSP/T/Q/VO/D,
+  param  = 129152/129130/129133/129138/129155,
   resol  = $SENSADJRES,
   pass    = "${USER}xxx"
 

@@ -9,12 +9,17 @@ DEPENDS ON
 
 CONSOLE
 
-  Call METAPPS immediately
+  Call analyst immediately
      
-METAPS 
+ANALYST:
+
+  It is possible to run this task setting LEDA_ERRORS_IN=false
+  if the error is related to problematic ENDA SES data
+  to run the analysis in degraded mode.
 
 %end
 %include <qsub.h>
+%include <qsub_job.h>
 # QSUB -lT 200
 # QSUB -lt 190
 
@@ -42,13 +47,23 @@ cat  >$TMPDIR/getgrbe  <<\_eof_getgrbe
 %include <getgrbe>
 _eof_getgrbe
 
-cat  >$TMPDIR/getskfvecs  <<\_eof_getskfvecs
-%include <getskfvecs>
-_eof_getskfvecs
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+cat  >$TMPDIR/ens_cal_rad  <<\_eof_ens_cal_rad
+%include <ens_cal_rad>
+_eof_ens_cal_rad
+
+cat  >$TMPDIR/ens_errors_rad  <<\_eof_ens_errors_rad
+%include <ens_errors_rad>
+_eof_ens_errors_rad
+
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -59,19 +74,42 @@ if [[ $REINITIALIZE = false ]] ; then
   PERIOD_4D=%PERIOD_4D%
   WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 fi
+NSPLIT4DWIN=%NSPLIT4DWIN:$NSPLIT4DWIN%
 set +a
-
-if [[ $IFSMODE = early_delivery ]] ; then
-  IFSMODE=4d_inc
-fi
 
 #========================================================================
 #  Fetch error fields
 #========================================================================
 
-fetcherr
+GRPSTRT=%GRPSTRT:-1%
+GRPEND=%GRPEND:-1%
 
-ls -l
+savdir=$WDIR
+memb=$GRPSTRT
+while [[ $memb -le $GRPEND ]] ; do
+
+  if [[ $GRPEND -eq -1 ]] ; then
+    export MEMBER=%MEMBER:0%
+  else 
+    export MEMBER=$memb
+    if [[ $MEMBER -eq 0 ]] ; then
+      SUBFSFAMILY='/control'
+    else
+      if [[ $MEMBER -lt 10 ]] ; then
+        SUBFSFAMILY='/enda0'$MEMBER
+      else
+        SUBFSFAMILY='/enda'$MEMBER
+      fi
+    fi
+    WDIR=$savdir$SUBFSFAMILY
+    ADIR=$savdir$SUBFSFAMILY
+    CHECK_DIR $WDIR
+  fi
+  fetcherr
+
+  ls -l
+  memb=$(( memb + 1 ))
+done
 
 %include <endt.h>
 %include <step2.h>

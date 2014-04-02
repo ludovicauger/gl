@@ -38,14 +38,5 @@ LOGICAL :: LADER
 LOGICAL :: LUVDER
 LOGICAL :: LSPT
 
-! === OTHER QUANTITIES ========================================================
-
-! NUNDEFLD: index value for unused/undefined fields (default=-9999)
-!         : should be set to 1 when using compiler subscript checking
-! NTOTFNUDG : number of fields when grid point nudging
-
-INTEGER(KIND=JPIM) :: NUNDEFLD
-INTEGER(KIND=JPIM) :: NTOTFNUDG
-
 !     ------------------------------------------------------------------
 END MODULE YOMDIMF

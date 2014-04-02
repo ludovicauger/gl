@@ -39,15 +39,28 @@ cd $TMPDIR
 #========================================================================
 
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+fi
 
 cat  >$TMPDIR/prep_couplo4  <<\_eof_prep_couplo4
 %include <prep_couplo4>
 _eof_prep_couplo4
 
+cat  >$TMPDIR/get_fire_emis_ctm  <<\_eof_get_fire_emis_ctm
+%include <get_fire_emis_ctm>
+_eof_get_fire_emis_ctm
+
 chmod u+x $TMPDIR/*
+
+set -a
+
+FCLENGTH=%FCLENGTH:24%
+PERIOD_4D=%PERIOD_4D:12%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D:12%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D:3%
 
 #========================================================================
 #  prepare xml files for coupled runs
@@ -55,7 +68,7 @@ chmod u+x $TMPDIR/*
 
 # write CTM namelist, scc, smioc, jobfile
 if [[ $LCOUPLO4 = true ]] ; then
- fclength_ctm=%FCLENGTH%  
+ fclength_ctm=$FCLENGTH
  prep_couplo4 ${fclength_ctm}
 fi
 

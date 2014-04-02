@@ -57,12 +57,14 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 !      F. Vana, R. Brozkova 13-Jan-2009 : switching off M-F physics before
 !                                         variational computation
 !      M. Fisher 15-Feb-2013 : Introduce SCALP_STRUCT and CVA_STRUCT
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF, NSTOP, LGUESS, NPROC, LECMWF
+USE YOMCT0   , ONLY : NCONF, NSTOP, LGUESS, LECMWF
+USE YOMMP0   , ONLY : NPROC
 USE YOMCT1   , ONLY : N1SDI
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
@@ -84,7 +86,7 @@ USE YOMLCZ   , ONLY : LFORCE, LFORCEWR
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : FJQCOST, LJQZERO
 USE VARBC_SETUP,ONLY: AFJPCOST
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMDIMF  , ONLY : NFD2D
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YO3
@@ -146,6 +148,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('SIM4D',0,ZHOOK_HANDLE)
 CALL GSTATS(21,0)
 
@@ -475,4 +478,5 @@ CALL GSTATS(21,1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIM4D',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SIM4D

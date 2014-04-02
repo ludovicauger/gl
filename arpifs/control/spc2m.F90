@@ -1,10 +1,9 @@
 SUBROUTINE SPC2M(CDCONF,YDLAP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NUMP
-USE YOMLAP   , ONLY : TYPE_LAP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
+USE YOMLAP   , ONLY : TLAP
 
 !**** *SPC2M* - Multi tasking interface to SPC2
 
@@ -41,12 +40,13 @@ USE YOMLAP   , ONLY : TYPE_LAP
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 
 !     ------------------------------------------------------------------
 
@@ -59,6 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NUMP=>YRDIM%NUMP)
 IF (LHOOK) CALL DR_HOOK('SPC2M',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -74,4 +75,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPC2M',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SPC2M

@@ -1,5 +1,5 @@
 :
-#wave_setup    version:  20100525
+#wave_setup    version:  20120305
 set -exuv
 #======================================================================
 #
@@ -114,6 +114,12 @@ laltas=F
 lsarinv=F
 lsaras=F
 storage_path=$WDIR
+# Coupling of WAM and NEMO
+if [[ ${LWAMNEMOCOUP:-no} = yes ]]; then
+ lwnemocou=T
+else
+ lwnemocou=F
+fi
 
 # Flags for Gustiness and Air Density
 lgust=T
@@ -121,6 +127,7 @@ laden=T
 
 llwswave=F
 llwdwave=F
+liceth=F
 
 llsource=T
 
@@ -138,7 +145,7 @@ nwam_blks=32
 ll1d=F
 
 # flag to use IFS grib header information (on in coupled runs)
-lgrhdifs=F
+lgrhdifs=T
 
 # new levtype flag
 if [[ $wamnewlvtp = true ]] ; then
@@ -151,11 +158,14 @@ param=${WAMFCPARAM}
 typeset -i iflg
 iflg=0
 set +x
+rm -f wam_input_gflags
 for ldum in $(wave_setgflag $param)
 do
   ((iflg=iflg+1))
   gflag[iflg]=$ldum
+  echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
 done
+echo "/" >> wam_input_gflags
 set -x
 
 if [[ $nlocgrb = 18 ]] ; then
@@ -208,19 +218,32 @@ if [[ $laqua = true ]] ; then
 fi
 
 if (( TSTEP %% idelt != 0 )) ; then          # double percent to pass through SMS
-  echo "Wave model timestep needs adjusting"
+  echo "Wave model source timestep needs adjusting"
   (( nwtstep = TSTEP/idelt + 1 ))
   (( idelt = TSTEP/nwtstep ))
   if (( idelt * nwtstep != TSTEP )) ; then
     echo "Problem in setting wave model timestep"
     exit 1
   fi
-  idelpro=$idelt
-  echo "New wave timestep is " $idelt
+  echo "New wave source timestep is " $idelt
+
+  if [[ $idelpro -lt $idelt ]] ; then 
+    echo "Wave model propagation timestep needs adjusting"
+    (( nwtstep = idelt/idelpro + 1 ))
+    (( idelpro = idelt/nwtstep ))
+    if (( idelpro * nwtstep != idelt )) ; then
+      echo "Problem in setting wave model propagation timestep"
+      exit 1
+    fi
+  else
+    idelpro=$idelt
+  fi
+  echo "New wave propagation timestep is " $idelpro
 fi
 
 cdatecura=$begindate
 idelcur=0
+lrelwind=T
 
 lfdb=T
 fflag[17]=F,
@@ -236,14 +259,17 @@ swampwind2=0.
 dtnewwind=0.
 lturn90=F
 
-idelwi=$idelpro
-idelwo=$idelpro
+idelwi=$idelt
+idelwo=$idelt
 
+# Flag for use of ODB
+lodbralt=F
 
 namelist_file=wam_namelist_coupled_${nensfnb}
 cat > ${WDIR}/${namelist_file} <<EOF
 %include <wam_input>
 EOF
+cat wam_input_gflags >> ${WDIR}/${namelist_file}
 
 chmod g+w ${WDIR}/${namelist_file} || true
 chgrp ifs ${WDIR}/${namelist_file} || true

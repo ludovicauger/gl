@@ -26,8 +26,7 @@ sv_alat3=-90.
 wdirp=$( dirname $WDIR )
 if [[ $SVREGION = tc ]] && [[ -f $wdirp/target${EXPVER}${BASETIME}${SVNUM} ]] ; then
    /bin/rm -f target
-   cp $wdirp/target${EXPVER}${BASETIME}${SVNUM} target
-   target=`cat target`
+   target=$(cat $wdirp/target${EXPVER}${BASETIME}${SVNUM} )
    echo $target
    tclat1=`echo $target | cut -c 1-6`
    tclon1=`echo $target | cut -c 7-12`

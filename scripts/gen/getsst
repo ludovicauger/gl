@@ -1,5 +1,5 @@
 :
-#getsst        version:  20091230
+#getsst        version:  20100907
 #=============================================
 #
 #    Script getsst                                                     
@@ -148,7 +148,7 @@ fi
 
 if [ $sstint = M ] ; then
 
-  mars << **EOF**
+  $MARS_CMD << **EOF**
     $verb,type=AN,levtype=sfc,levelist=off,repres=gg,
     date=${day},
     resol=av,class=${class},stream=MO,area=g,time=${inihour},step=0,
@@ -172,12 +172,23 @@ set -v
 #=============================================
 set +v
 
+if [[ $fclen -eq 0 ]] ; then
+  $MARS_CMD << **EOF**
+    $verb,type=AN,levtype=sfc,levelist=off,repres=gg,
+    date=$inidate,
+    resol=av,class=${class},stream=DA,area=g,time=12,step=0,
+    expver=${rexpver},target="zlsmsstgrib",
+    param=z/lsm/$parsst
+**EOF**
+
+else
+
   fclend=`expr $fclen / 24`            
   nupd=`expr $fclend / ${sstint} + 1`    
   fclenm=`expr $nupd \* ${sstint} \* 24`     
   ddendm=`newdate $BASETIME +${fclenm} | cut -c 1-8`  
 
-  mars << **EOF**
+  $MARS_CMD << **EOF**
     $verb,type=AN,levtype=sfc,levelist=off,repres=gg,
     date=$inidate/TO/$ddendm/BY/${sstint},
     resol=av,class=${class},stream=DA,area=g,time=12,step=0,
@@ -185,8 +196,10 @@ set +v
     param=z/lsm/$parsst
 **EOF**
 
+fi
+
   if [[ $verb = retrieve ]] ; then
-    mars  << **EOF**
+    $MARS_CMD  << **EOF**
       read,
         source="zlsmsstgrib",param=z/lsm,target="zlsmgrib"
       read,
@@ -196,8 +209,8 @@ set +v
 fi
 
 if [[ $verb = retrieve ]] ; then
-  mv sstgrib $DATA
-  mv zlsmgrib $DATA
+
+# sst files now stay in WDIR, not moved to DATA (in case of multiple start dates)
 
   if [ $inter = yes ] ; then
 
@@ -213,17 +226,17 @@ set +v
       iceflag="-i create"
     fi
 
-    cat $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvp \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_aluvd \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnip \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alnid \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_lail \
-        $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_laih \
+    cat $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alb \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_aluvp \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_aluvd \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alnip \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_alnid \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_lail \
+        $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_laih \
         > albedo_lai.merge
 
 
-    intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
+    intsst -s $WDIR/sstgrib -z $WDIR/zlsmgrib \
            -g $DATA/ICMGG${EXPVER}INIT \
            -a albedo_lai.merge \
            -o ICMCL${EXPVER}INIT  $iceflag

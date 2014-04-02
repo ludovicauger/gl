@@ -30,12 +30,14 @@ SUBROUTINE WRITEOBA
 !      S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
 !      R. El Khatib    21/01/11 : LLFULL arg to shuffle
 !      LF Meunier      14/08/12 : Change in shuffle_odb interface
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC, LSCREEN, LECMWF
+USE YOMCT0   , ONLY : LSCREEN, LECMWF
+USE YOMMP0   , ONLY : NPROC
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC, LENDA, NUPTRA, MUPTRA

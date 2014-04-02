@@ -1,0 +1,203 @@
+:
+#ens_cal_rad   20120718, Original version. Niels Bormann
+set  -euxv
+
+#=======================================================================
+#
+#     Script ens_errors_rad
+#     ---------------------
+#
+#     Purpose     : Apply calibration coefficients to generate ses fields
+#
+#     Usage       : ens_errors_rad
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <cycle_times>
+
+#=======================================================================
+# Preparation
+#=======================================================================
+
+date_ens=$( echo $NXBGTIME | cut -c1-8 )
+time_ens=$( echo $NXBGTIME | cut -c9-10 )
+ver_date=$( newdate $NXBGTIME $BKG_STEP)
+ver_time=$( echo $ver_date | cut -c9-10 )
+
+proc_num=1
+btmp_filter=yes
+
+ngrid=$( gaussgr -r $RESOL_ENS_ERRORS -g $GTYPE  )
+if [[ $GTYPE = _full ]] ; then
+  gausstype=regular
+else
+  gausstype=reduced
+fi
+
+esfile=""
+sesfile=""
+edir=$WORK/eda_err
+if [[ $LEDFAMILY = true ]]; then
+  edir=$WORK/eda_err_ed
+fi
+
+while getopts i:o:d: option
+do
+  case $option in
+    i) esfile=$OPTARG;;
+    o) sesfile=$OPTARG;;
+    d) edir=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+cd $edir
+
+#=======================================================================
+#  Retrieve ES fields 
+#=======================================================================
+
+# Link if pre-fetched before
+if [[ $esfile != "" && -f $esfile ]]; then
+  rm -f ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+  ln -s $esfile ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+fi
+if [[ $STREAM = @(LWDA|lwda|ELDA|elda) ]] ; then
+  anoffsetstr="annoffset=$WINDOW_LENGTH_4D_TOT,"
+else
+  anoffsetstr=""
+fi
+if [[ ! -f "ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}" ]] ; then
+  $MARS_CMD<<eof1
+    retrieve,
+      date=${date_ens},time=${time_ens},step=${BKG_STEP},
+      stream=${STREAM},type=es,class=$CLASS,expver=${EXPVER},
+      levtype=sfc,
+      channel=1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47/48/49/50/51/52/53/54,
+      param=btmp,
+      resol=${RESOL_ENS_ERRORS},$anoffsetstr
+      target="${edir}/ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}"
+eof1
+fi
+
+#=======================================================================
+#  Perform scaling
+#=======================================================================
+
+if [[ $LENS_CAL = true ]] ; then
+
+  if [[ $BASETIME -gt $INITIME && \
+       ! -f ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat ]] ; then
+    echo "Scaling file missing"
+    exit 1
+  fi
+
+  rm -f eda_rad_scale.inp
+  cat > eda_rad_scale.inp << eof
+    &INPUT
+      cesfile  = "ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}"
+      ccalfile = "ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat"
+      coutput  = "ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal"
+
+%include <eda_rad_req.txt>
+    /
+eof
+
+  eda_rad_scale
+else
+  cp ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time} ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal
+fi
+
+#=======================================================================
+#------------------------------------------------#
+## Compute grid point variances, calibration    ##
+## Filtering and output of STDEV in GP format   ##
+#------------------------------------------------#
+#=======================================================================
+
+if [[ $btmp_filter == "yes" ]]; then
+
+  ${BINS}/sqrt -g ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal \
+               -G VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal  \
+               -O SQR
+
+#=======================================================================
+## Grid Point  to Spectral Transform of Variance of ensemble forecast ##
+#=======================================================================
+  echo ' COMPUTING GP to SF transform of (Calibrated) VARIANCE of input ensemble forecasts '
+  poe gptosp \
+      -g VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal \
+      -S VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS} \
+      -l -P $proc_num -T ${RESOL_ENS_ERRORS} -procs $proc_num
+
+  minlev=1
+
+#=======================================================================
+## Filtering the RAW Spectral Variances of ensemble forecast ##
+#=======================================================================
+
+  echo ' APPLYING SMOOTHED SPECTRAL FILTER to SF VARIANCE of input ensemble forecasts '
+
+  # !!!!!!! Hard-wired EDA10 here - to be changed back once EDA25 calculated !!!!!!!!!!
+  rm -f SMOOTH_FILTER_STATS_EDA10_BTMP
+  ln -s $XDATA/an/eda_noise_filter/SMOOTH_FILTER_STATS_EDA10_BTMP_CHAN \
+        SMOOTH_FILTER_STATS_EDA10_BTMP
+
+  ${BINS}/Spectral_Filter \
+      -S VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS} \
+      -s VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_PS \
+      -F SMOOTH_FILTER_STATS_EDA10_BTMP \
+      -m ${minlev} \
+      -O VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_filt \
+      -o FILTER_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}.dat
+
+  poe ${BINS}/sptogp  \
+      -s VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_filt \
+      -G VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_filt \
+      -l -P $proc_num -N ${ngrid} -procs $proc_num 
+
+#=======================================================================
+## Compute Filtered Grid Point StDev of ensemble forecast fields ##
+#=======================================================================
+  echo ' COMPUTING FILTERED STDEVs from FILTERED VARIANCES '
+## ses (Scaled ensemble standard deviation), grib code 46
+  marsType=ses # ses type
+
+  ${BINS}/sqrt \
+    -g VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_filt \
+    -G ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time}  \
+    -c VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal \
+    -t $marsType
+
+  rm -f VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_PS 
+  rm -f VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_filt 
+  rm -f VAR_SH_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}
+  rm -f VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_filt
+  rm -f VAR_GP_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal
+  rm -f FILTER_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}.dat
+  rm -f FILTER_ensemble_${EXPVER}_BTMP_${date_ens}_${ver_time}_T${RESOL_ENS_ERRORS}_smooth.dat
+  rm -f ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal
+  rm -f ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+else
+ cp ENS_ES_${EXPVER}_BTMP_${date_ens}_${ver_time}_cal ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+fi
+if [[ $STREAM = @(LWDA|lwda|ELDA|elda) ]] ; then
+  rm -f xxx
+  grib_set -s localDefinitionNumber=37,anoffset=$WINDOW_LENGTH_4D_TOT ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time} xxx
+  mv xxx ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+fi
+if [[ $sesfile != ""  ]]; then
+  mv -f ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time} $sesfile
+else
+  grib2fdb -f ENS_SES_${EXPVER}_BTMP_${date_ens}_${ver_time}
+fi
+
+if [[ $LEDFAMILY = true ]]; then
+  rm -f ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat  
+fi
+exit

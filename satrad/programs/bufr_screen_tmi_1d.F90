@@ -45,6 +45,13 @@
       LOGICAL             :: LREJECT    
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
 
+!     Satellite azimuth angle calc.
+      INTEGER (KIND=JPIM),PARAMETER :: SCANNUM=104  ! TMI
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
+      INTEGER (KIND=JPIM) :: ICOUNT
+
 !*   Allocate Bufr arrays
       CALL BUFR_ALLOC
 
@@ -92,7 +99,8 @@
 
               I_MESSAGE = I_MESSAGE + 1
               
-              IF (JERR == 0) THEN
+              IF (JERR == 0 .and. KSUP(6) == SCANNUM*2) THEN
+
                  IF (KSUP(6) > 1) THEN
                      IEL = JWORK / KSUP (6)
                  ELSE 
@@ -108,20 +116,40 @@
 
                  I_SUBSET = 0
 
+                 ! Satellite azimuth calc.
+                 ICOUNT = 0
                  DO IK = 1, KSUP (6)
-		    IOFF = (IK-1)*IEL
-		 	 
+                   IOFF = (IK-1)*IEL
+                   IFOV  = VALUES (IOFF+ 4)
+                   IF( MOD (IFOV ,2 ) == 1 ) THEN
+                     ICOUNT=ICOUNT + 1
+                     LAT_SCAN(ICOUNT)  = VALUES (IOFF+11)
+                     LON_SCAN(ICOUNT)  = VALUES (IOFF+12)
+                     IF(LON_SCAN(ICOUNT)<0.d0) LON_SCAN(ICOUNT)=LON_SCAN(ICOUNT)+360.d0
+                   ENDIF
+                 END DO
+                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM)
+                 ICOUNT = 0
+ 
+                 DO IK = 1, KSUP (6)
+                    IOFF = (IK-1)*IEL
+
                     ISAT  = VALUES (IOFF+ 1)
                     IORB  = VALUES (IOFF+ 2)
                     IHOUR = VALUES (IOFF+ 8)
                     IFOV  = VALUES (IOFF+ 4)
                     ISCAN = VALUES (IOFF+ 3)
       
-                    ZLAT  = VALUES (IOFF+11)
-                    ZLON  = VALUES (IOFF+12)
-		    ZT10H = VALUES (IOFF+24)
-		    ZANG  = VALUES (IOFF+14) ! sat zenith angle in degrees
+                    ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
+                    ZLON  = BUFR_ROUND(VALUES (IOFF+12))
+                    ZT10H = VALUES (IOFF+24)
+                    ZANG  = VALUES (IOFF+14) ! sat zenith angle in degrees
       
+                    IF( MOD (IFOV ,2 ) == 1 ) THEN
+                      ICOUNT=ICOUNT + 1
+                      VALUES (IOFF+2) = AZM_SCAN(ICOUNT)*100.d0 ! use orbit number for azimuth angle storage
+                    END IF
+
 !* Map rogue satellite ID to WMO standard
                     IF( ISAT == 1022 ) VALUES (IOFF+ 1) = 282
 !* Check for sensible brightness temperatures
@@ -141,9 +169,9 @@
                     &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                     &   MOD (IFOV+1, I_FOV_THIN ) == 0        .AND. &
                     &   MOD (IFOV ,2 )          == 1          .AND. &
-		    &   ZT10H < 240.0                         .AND. & ! Simple Ocean Check
+                    &   ZT10H < 240.0                         .AND. & ! Simple Ocean Check
                     &   .NOT. LREJECT  ) THEN   
-		          
+          
                         ! Copy this observation into the output message. Testing showed 
                         ! that the copying of the mostly empty and very large VALUES 
                         ! array was by far the slowest part of this code. For speed we 
@@ -154,7 +182,7 @@
 
                         I_SUBSET = I_SUBSET + 1                    
                     ENDIF
-                ENDDO   
+                ENDDO   ! DO IK = 1, KSUP (6)  One scan!
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
@@ -163,8 +191,8 @@
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
                    IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
-		ELSE
-		   J_SUBSET = J_SUBSET + 1
+                ELSE
+                   J_SUBSET = J_SUBSET + 1
                 ENDIF
              ELSE
                 WRITE (*,*) 'Error in BUS012: ', JERR

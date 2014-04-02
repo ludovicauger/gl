@@ -1,5 +1,5 @@
 :
-#mkabs_odbtools        version:  20100624
+#mkabs_odbtools        version:  20111126
 set  -euxv
 
 #=======================================================================
@@ -29,9 +29,9 @@ XLDUM="xldummy.o abor1.o"
 
 #-- Create odbtools-executable (covers to_odb, to_ecma & shuffle executables)
 
-ar -xv $LIBS/libodbmain.a Odbtools.o Mrfscopy.o $XLDUM Adjust_seqnos.o Revert_seqnos.o \
-                          Create_odb.o Adjust_distribid.o Fc_sens_obs.o Fc_sens_grid.o
-
+ar -xv $LIBS/libodbmain.a Odbtools.o $XLDUM Adjust_seqnos.o Revert_seqnos.o \
+                          Create_odb.o Adjust_distribid.o Fc_sens_obs.o Create_enkf.o \
+                          Create_fcdiag.o Odb2_to_Odb1_ralt.o Odb2Odb1Main.o Odb2_to_odb1_era.o
 if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
 
   if [[ $ARCH = ibm_power* ]] ; then
@@ -59,17 +59,23 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
       -bloadmap:${LOGS}/load.map.revert_seqnos \
       -bmap:${LOGS}/load.map.revert_seqnos || exit 1
 
+  $LD $LDRFLG -o ${BINS}/create_enkf.x Create_enkf.o $odbglue \
+      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
+      -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.create_enkf \
+      -bmap:${LOGS}/load.map.create_enkf || exit 1
+
   $LD $LDRFLG -o ${BINS}/fc_sens_obs.x Fc_sens_obs.o $odbglue \
       -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
               -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
       -bloadmap:${LOGS}/load.map.fc_sens_obs \
       -bmap:${LOGS}/load.map.fc_sens_obs || exit 1
 
-  $LD $LDRFLG -o ${BINS}/fc_sens_grid.x Fc_sens_grid.o $odbglue \
+  $LD $LDRFLG -o ${BINS}/create_fcdiag.x Create_fcdiag.o $odbglue \
       -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
               -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy \
-      -bloadmap:${LOGS}/load.map.fc_sens_grid \
-      -bmap:${LOGS}/load.map.fc_sens_grid || exit 1
+      -bloadmap:${LOGS}/load.map.create_fcdiag \
+      -bmap:${LOGS}/load.map.create_fcdiag || exit 1
 
   $LD $LDRFLG -o ${BINS}/create_odb.x Create_odb.o $odbglue \
       -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
@@ -83,21 +89,40 @@ if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
       -bloadmap:${LOGS}/load.map.adjust_distribid \
       -bmap:${LOGS}/load.map.adjust_distribid || exit 1
 
+  mpCC_r $EC_FORTRAN_TO_CLIB_R $LDRFLG -o ${BINS}/odb2_to_odb1_ralt.x Odb2_to_Odb1_ralt.o $odbglue \
+      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
+              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy $ODB_FORTRAN_LIB \
+      -bloadmap:${LOGS}/load.map.odb2_to_odb1_ralt \
+      -bmap:${LOGS}/load.map.odb2_to_odb1_ralt || exit 1
+
+  mpCC_r $EC_FORTRAN_TO_CLIB_R $LDRFLG -o ${BINS}/odb2_to_odb1.x Odb2Odb1Main.o $odbglue \
+      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
+              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy $ODB_CXX_LIB \
+      -bloadmap:${LOGS}/load.map.odb2_to_odb1 \
+      -bmap:${LOGS}/load.map.odb2_to_odb1 || exit 1
+
+  mpCC_r -lxlf90 $LDRFLG -o ${BINS}/odb2_to_odb1_era.x Odb2_to_odb1_era.o $odbglue \
+      -L$LIBS -lodb $dblibs -lifsaux -lodbdummy \
+              -lemos -lessl -lblas -ldummy $LIBHPM -lodbdummy $ODB_FORTRAN_LIB \
+      -bloadmap:${LOGS}/load.map.odb2_to_odb1_era \
+      -bmap:${LOGS}/load.map.odb2_to_odb1_era || exit 1
+
 else
   echo "invalid architecture $ARCH"
   exit 1
 fi
 
-(cd ${BINS}; ln -s mrfs2disk disk2mrfs 2>/dev/null || :)
-
 cat ${LOGS}/load.map.odbtools
-cat ${LOGS}/load.map.mrfs2disk
 cat ${LOGS}/load.map.adjust_seqnos
 cat ${LOGS}/load.map.revert_seqnos
+cat ${LOGS}/load.map.create_enkf
 cat ${LOGS}/load.map.fc_sens_obs
-cat ${LOGS}/load.map.fc_sens_grid
+cat ${LOGS}/load.map.create_fcdiag
 cat ${LOGS}/load.map.create_odb
 cat ${LOGS}/load.map.adjust_distribid
+cat ${LOGS}/load.map.odb2_to_odb1
+cat ${LOGS}/load.map.odb2_to_odb1_ralt
+cat ${LOGS}/load.map.odb2_to_odb1_era
 
 for x in to_odb to_ecma shuffle
 do

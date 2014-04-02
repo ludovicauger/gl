@@ -1,6 +1,6 @@
 #!/bin/ksh
 :
-#gtt2simulobs       version:  20100509
+#gtt2simulobs       version:  20120305
 set -euxv
 #=======================================================================
 #
@@ -45,10 +45,8 @@ rm -f gtt2simulobstmp1.*
 for track_type in offnadir nadir; do
 
 if [[ $track_type = nadir ]]; then
-    location_status=3
     pool_number=2
 else
-    location_status=2 # bit 1 set for orbit prediction, bit 0 unset for offnadir
     pool_number=1
 fi
 
@@ -61,11 +59,11 @@ cat << EOF > ./${BASETIME}_${track_type}.hdr
 #/poolno = ${pool_number}
 statid = "AEOLUS"
 stalt = NULL
-obstype = 6
+obstype = 15
 codetype = 187
 sensor = 666
 areatype = 2
-sonde_type = 1
+retrtype = 1
 sat.len = 1
 
 date time lat lon body.len seqno
@@ -79,8 +77,6 @@ cat << EOF > ./${BASETIME}_${track_type}.body
 
 an_depar = NULL
 fg_depar = NULL
-fg_check_1 = NULL
-fg_check_2 = NULL
 
 varno entryno
 EOF
@@ -146,17 +142,24 @@ n_chan_obs_2b=$(( n_chan_2b * n_obs_2b ))
 nrows_aeolus_2b=$(( nrows_sat * n_chan_obs_2b ))
 
 
+for track_type in offnadir nadir; do
+
+if [[ $track_type = nadir ]]; then
+    location_status=3
+else
+    location_status=2 # bit 1 set for orbit prediction, bit 0 unset for offnadir
+fi
 
 #---------------------
 # Write the sat table
 #---------------------
 
-cat << EOF > ./${BASETIME}_offnadir.sat
+cat << EOF > ./${BASETIME}_${track_type}.sat
 #sat
 
 #/nrows=${nrows_sat}
 aeolus_hdr.len = 1
-satid = 665
+satellite_identifier = 665
 EOF
 
 #------------------------
@@ -164,7 +167,7 @@ EOF
 #------------------------
 
 n_hdr_cal_steps=60
-cat << EOF > ./${BASETIME}_offnadir.aeolus_hdr
+cat << EOF > ./${BASETIME}_${track_type}.aeolus_hdr
 #aeolus_hdr
 
 #/nrows=${nrows_aeolus_hdr}
@@ -180,7 +183,7 @@ EOF
 #--------------------------------
 
 nrows_aeolus_hdr_cal=$(( nrows_aeolus_hdr * n_hdr_cal_steps ))
-cat << EOF > ./${BASETIME}_offnadir.aeolus_hdr_cal
+cat << EOF > ./${BASETIME}_${track_type}.aeolus_hdr_cal
 #aeolus_hdr_cal
 
 #/nrows=${nrows_aeolus_hdr_cal}
@@ -192,7 +195,7 @@ EOF
 # Write the aeolus_1b table
 #---------------------------
 
-cat << EOF > ./${BASETIME}_offnadir.aeolus_1b
+cat << EOF > ./${BASETIME}_${track_type}.aeolus_1b
 #aeolus_1b
 
 #/nrows=${nrows_aeolus_1b}
@@ -206,7 +209,7 @@ EOF
 # Write the eolus_auxmet table
 #------------------------------
 
-cat << EOF > ./${BASETIME}_offnadir.aeolus_auxmet
+cat << EOF > ./${BASETIME}_${track_type}.aeolus_auxmet
 #aeolus_auxmet
 
 #/nrows=${nrows_aeolus_auxmet}
@@ -223,7 +226,7 @@ EOF
 # Write the aeolus_2b table
 #---------------------------
 
-cat << EOF > ./${BASETIME}_offnadir.aeolus_2b
+cat << EOF > ./${BASETIME}_${track_type}.aeolus_2b
 #aeolus_2b
 
 #/nrows=${nrows_aeolus_2b}
@@ -240,13 +243,7 @@ hlos = 2.4
 hlos_err =0.001
 EOF
 
-
-cp  ./${BASETIME}_offnadir.sat             ./${BASETIME}_nadir.sat
-cp  ./${BASETIME}_offnadir.aeolus_hdr      ./${BASETIME}_nadir.aeolus_hdr
-cp  ./${BASETIME}_offnadir.aeolus_hdr_cal  ./${BASETIME}_nadir.aeolus_hdr_cal
-cp  ./${BASETIME}_offnadir.aeolus_1b       ./${BASETIME}_nadir.aeolus_1b
-cp  ./${BASETIME}_offnadir.aeolus_auxmet   ./${BASETIME}_nadir.aeolus_auxmet
-cp  ./${BASETIME}_offnadir.aeolus_2b       ./${BASETIME}_nadir.aeolus_2b
+done # for track_type in offnadir nadir
 
 
 proto_dir=aeolus_proto_v03d
@@ -254,25 +251,24 @@ proto_time=${BASETIME}
 
 ecfs_dir=/RDXTMP/prepIFS/${EXPVER}/${proto_dir}
 
-#emkdir -p ${ecfs_dir}
-echo "emkdir -p ${ecfs_dir}"
+emkdir -p ${ecfs_dir}
 
 for track in nadir offnadir ; do
 
     for odb_table in hdr body sat aeolus_hdr aeolus_hdr_cal aeolus_1b aeolus_2b aeolus_auxmet; do
 
-    #ecp -o ${proto_time}_${track}.${odb_table} ec:${ecfs_dir}/.
-    echo "ecp -o ${proto_time}_${track}.${odb_table} ec:${ecfs_dir}/."
+    ecp -o ${proto_time}_${track}.${odb_table} ec:${ecfs_dir}/.
 
+    echmod 755 ec:${ecfs_dir}/${proto_time}_${track}.${odb_table}
   done
 
 done
 
-#echmod 755 ec:${ecfs_dir}/*
-echo "echmod 755 ec:${ecfs_dir}/*"
+ecp -o "$WDIR/$gtt_file" "ec:$ecfs_dir"
 
-#els ec:${ecfs_dir}
-echo "els ec:${ecfs_dir}"
+echmod 755 ec:${ecfs_dir}/$gtt_file
+
+els ec:${ecfs_dir}
 
 set +x
 

@@ -157,6 +157,8 @@ DO JOBS = 1,KLEN
             SATBODY (IBODY,MDB_EMIS_RTIN)  = YD_MWAVE_RAD (JOBS) %  EMIS_RTIN(ICH)   ! emissivity rttov in
             SATBODY (IBODY,MDB_EMIS_FG)    = YD_MWAVE_RAD (JOBS) %  EMIS_RTOUT(ICH)  ! emissivity rttov out
             SATBODY (IBODY,MDB_EMIS_RETR)  = YD_MWAVE_RAD (JOBS) %  EMIS_RTRET(ICH)  ! emissivity retrieved over land
+            SATBODY (IBODY,MDB_EMIS_ATLAS) = YD_MWAVE_RAD (JOBS) %  EMIS_ATLAS(ICH)  ! emissivity over land from ATLAS
+            SATBODY (IBODY,MDB_TAUSFC)     = YD_MWAVE_RAD (JOBS) %  TAUSFC_CLR(ICH)  ! trasmittance from surface clear column
           ENDIF
 
           ! Status flag

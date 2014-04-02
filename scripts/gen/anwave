@@ -1,5 +1,5 @@
 :
-#anwave               version:  20090311
+#anwave               version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -22,6 +22,9 @@ set  +v
 %include <wave_find_stream>
 typeset -fx wave_find_stream
 
+LPERIOD_AN_SFC=true
+%include <cycle_times>
+
 #=======================================================================
 #   Ensemble data assimilation
 #=======================================================================
@@ -42,9 +45,6 @@ LFC_DIR_FREQ=${LFC_DIR_FREQ:=true}
 wamnewlvtp=${WAMNEWLVTP:=false}
 
 ifstype=$( substring $IFSMODE 1 2 )
-half_period=$(( PERIOD/2 ))
-base_date=$( substring $BASETIME 1 8 )
-base_time=$( substring $BASETIME 9 10 )
 
 #========================================================================
 # first_guess is defined in mars.h
@@ -52,17 +52,6 @@ base_time=$( substring $BASETIME 9 10 )
 # EXCEPT if use grib data input for wave spectra, then it has to be 3hrs.
 # Find last analysis time in 4DVAR window.
 #========================================================================
-
-analincr=0
-fcstep=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-
-while [[ $fcstep -gt $PERIOD ]] ; do
-  analincr=$(( analincr + PERIOD ))
-  fcstep=$(( fcstep - PERIOD ))
-done
-fcdate=$(newdate $BASETIME $analincr)
-datefc=$( substring  $fcdate  1  8 )
-timefc=$( substring  $fcdate  9 10 )
 
 # define spectral resolution
 nang=$WAMNANG
@@ -102,16 +91,24 @@ if [[ $LAR_4V_EF = true ]] ; then
 
     if [[ $ifstype = @(4d|ea) ]] ; then
       wtype="4v"
-      base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
-      date4v=$( substring $base_4v 1 8 )
-      time4v=$( substring $base_4v 9 10 )
+      base4v=$WINDOW_START
+      if [[ $NSUBWIN4D -gt 1 ]] ; then
+        hoff=$(( (NSUBWIN4D-1) * WINDOW_LENGTH_4D ))
+        base4v=$( newdate $base4v -$hoff )
+      fi
+      date4v=$( substring $base4v 1 8 )
+      time4v=$( substring $base4v 9 10 )
       step_list=0
-      step=$((WINDOW_OFFSET_4D %% PERIOD))
-      while [[ $step -lt $WINDOW_LENGTH_4D ]] ; do
+      step=$(datediff -h $FIRST_AN $WINDOW_START)
+      while [[ $step -le $WINDOW_LENGTH_4D ]] ; do
         step_list=$step_list/$step
-        step=$((step + PERIOD))
+        step=$((step + PERIOD_AN))
       done
-
+      if [[ $wstream = @(LWDA|lwda|ELDA|elda|LWWV|lwwv|EWLA|ewla) ]] ; then
+        anoffsetstr_4v="anoffset=$WINDOW_LENGTH_4D_TOT,"
+      else
+        anoffsetstr_4v=""
+      fi 
       cat  >gen_file  <<EOF
 *
 *     $wtype 
@@ -122,7 +119,7 @@ if [[ $LAR_4V_EF = true ]] ; then
           class=$CLASS,
           repres=ll,
           levtype=${levtype},
-          stream=$wstream,$numstr
+          stream=$wstream,$numstr$anoffsetstr_4v
           expver=$EXPVER,
           level=off,
           param=${param},
@@ -141,11 +138,8 @@ fi
 #=======================================================================
 
 if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
-  andatetime=$fcdate
   paraman=233/245
-  max_offset=1
 else
-  andatetime=$BASETIME
   # parameters 246, 247, 248 are never produced when altimeter data are not used
   if [[ $WAMALT != "yes"  ]] ; then
     set +x
@@ -161,34 +155,20 @@ else
   else
     paraman=$WAMANPARAM
   fi
-  max_offset=$((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D))
-  if [[ $((WINDOW_OFFSET_4D + PERIOD)) -lt $PERIOD_4D ]] ; then
-    max_offset=$((max_offset + PERIOD))
-  fi
 fi
 
 # loop over analysis times for 12h-4DVar
 
-offset=0
-while [[ $offset -lt $max_offset ]] ; do
-  datetime=$( newdate $andatetime $offset )
-  andate=$( substring $datetime 1 8 )
-  antime=$( substring $datetime 9 10 )
-  hour_list=$antime
-
-  offset=$(( offset + PERIOD ))
-  while [[ $offset -lt $max_offset ]] ; do
-    an_cycle2=$( newdate $andatetime $PERIOD )
-    an_date2=$( substring $an_cycle2 1 8 )
-    if [[ $an_date2 -eq $andate ]] ; then
-      an_time2=$( substring $an_cycle2 9 10 )
-      hour_list=${hour_list}/$an_time2
-      offset=$(( offset + PERIOD ))
-    else
-      break
-    fi
-  done
-
+an_cycle=$FIRST_AN
+while [[ $an_cycle -le $LAST_AN ]] ; do
+  an_date=$( substring $an_cycle 1 8 )
+  an_time=$( substring $an_cycle 9 10 )
+  anoffsetan=$( datediff -h  $WINDOW_END $an_cycle )
+  if [[ $wstream = @(LWDA|lwda|ELDA|elda|LWWV|lwwv|EWLA|ewla) ]] ; then
+     anoffsetstr_an="anoffset=$anoffsetan,"
+  else
+     anoffsetstr_an=""
+  fi
   cat  >>gen_file  <<EOF
 *
 *     analysis
@@ -199,17 +179,17 @@ while [[ $offset -lt $max_offset ]] ; do
     class=$CLASS,
     repres=ll,
     levtype=${levtype},
-    stream=$wstream,$numstr
+    stream=$wstream,$numstr$anoffsetstr_an
     expver=$EXPVER,
     level=off,
     param=${paraman},
     pass="runda",
     step=0,
-    date=${andate},
-    time=${hour_list},
+    date=${an_date},
+    time=$an_time,
     type=analysis
 EOF
-
+  an_cycle=$( newdate $an_cycle $PERIOD_AN )
 done
 
 # ================================================================
@@ -223,15 +203,17 @@ else
   paramfc=233/245
 fi
 
-if [[ $ifstype = @(4d|ea) || $IFSMODE = 3d_fgat ]] ; then
-  fstep=$fcstep
-else
-  fstep=$PERIOD
-fi
+datefc=$( substring  $NXBGTIME  1  8 )
+timefc=$( substring  $NXBGTIME  9 10 )
 
 if [[ $LANONLY != true ]] ; then
 # integrated parameters
-
+  if [[ $wstream = @(LWDA|lwda|ELDA|elda|LWWV|lwwv|EWLA|ewla) ]] ; then
+    anoffsetfc=$( datediff -h  $WINDOW_END $NXBGTIME )
+    anoffsetstr_fc="anoffset=$anoffsetfc,"
+  else
+    anoffsetstr_fc=""
+  fi
   cat  >>gen_file  <<EOF
 *
 *  fc
@@ -241,12 +223,12 @@ if [[ $LANONLY != true ]] ; then
       class=$CLASS,
       repres=ll,
       levtype=${levtype},
-      stream=$wstream,$numstr
+      stream=$wstream,$numstr$anoffsetstr_fc
       expver=$EXPVER,
       level=off,
       param=${paramfc},
       pass="runda",
-      step=${fstep},
+      step=$BKG_STEP,
       date=${datefc},
       time=${timefc},
       type=fc
@@ -265,7 +247,7 @@ if [[ $LFC_DIR_FREQ = true ]] ; then
       class=$CLASS,
       repres=ll,
       levtype=${levtype_spec},
-      stream=$wstream,$numstr
+      stream=$wstream,$numstr$anoffsetstr_fc
       expver=$EXPVER,
       level=off,
       param=251,
@@ -273,7 +255,7 @@ if [[ $LFC_DIR_FREQ = true ]] ; then
       frequency=1/to/${nfre},
       domain=G,
       pass="runda",
-      step=${fstep},
+      step=$BKG_STEP,
       date=${datefc},
       time=${timefc},
       type=fc
@@ -285,26 +267,16 @@ fi # LFC_DIR_FREQ
 # ==============================
 
 # loop over analysis times for 12h-4DVar
-offset=0
-while [[ $offset -lt $max_offset ]] ; do
-  datetime=$( newdate $andatetime $offset )
-  andate=$( substring $datetime 1 8 )
-  antime=$( substring $datetime 9 10 )
-  hour_list=$antime
-
-  offset=$(( offset + PERIOD ))
-  while [[ $offset -lt $max_offset ]] ; do
-    an_cycle2=$( newdate $andatetime $PERIOD )
-    an_date2=$( substring $an_cycle2 1 8 )
-    if [[ $an_date2 -eq $andate ]] ; then
-      an_time2=$( substring $an_cycle2 9 10 )
-      hour_list=${hour_list}/$an_time2
-      offset=$(( offset + PERIOD ))
-    else
-      break
-    fi
-  done
-
+an_cycle=$FIRST_AN
+while [[ $an_cycle -le $LAST_AN ]] ; do
+  an_date=$( substring $an_cycle 1 8 )
+  an_time=$( substring $an_cycle 9 10 )
+  anoffsetan=$( datediff -h  $WINDOW_END $an_cycle )
+  if [[ $wstream = @(LWDA|lwda|ELDA|elda|LWWV|lwwv|EWLA|ewla) ]] ; then
+     anoffsetstr_an="anoffset=$anoffsetan,"
+  else
+     anoffsetstr_an=""
+  fi
   cat  >>gen_file  <<EOF
 *
 *  Analysis
@@ -314,7 +286,7 @@ while [[ $offset -lt $max_offset ]] ; do
       class=$CLASS,
       repres=ll,
       levtype=${levtype_spec},
-      stream=$wstream,$numstr
+      stream=$wstream,$numstr$anoffsetstr_an
       expver=$EXPVER,
       level=off,
       param=251,
@@ -322,19 +294,18 @@ while [[ $offset -lt $max_offset ]] ; do
       frequency=1/to/${nfre},
       domain=G,
       pass="runda",
-      date=${andate},
-      time=${hour_list},
+      date=${an_date},
+      time=$an_time,
       step=00,
       type=analysis
 EOF
-
+  an_cycle=$( newdate $an_cycle $PERIOD_AN )
 done
 
 #========================================================================
 # Generate MARS archive commands
 #========================================================================
 
-export MARS_TO_IBM='mars -n'
 marsgen  $MARS_CHECK  <gen_file  >marsshell
 . marsshell
 

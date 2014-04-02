@@ -82,7 +82,7 @@ USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,LFPMAP   ,&
  & FPVBH  
 USE YOMCST   , ONLY : RPI
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : NMENG
+USE YOMGEM   , ONLY : YRGEM
 USE YOMFPTRANS,ONLY : NFPRESOL
 
 IMPLICIT NONE
@@ -141,6 +141,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NMENG=>YRGEM%NMENG)
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -392,4 +393,5 @@ DEALLOCATE(INLOPA)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE OPENFPFA

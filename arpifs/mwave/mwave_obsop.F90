@@ -39,6 +39,7 @@ subroutine mwave_obsop (kobs, klev, kmaxchannels, &  ! in    : dimensions
 !     02-Jun-2011    Alan Geer  Runs in obs space (HOP) rather than model (CALLPAR)
 !     13-Dec-2012    Alan Geer  Use mass mixing ratio; remove snow rescaling
 !     01-Feb-2013    F. Baordo obs over land passive + store rttov emis out
+!     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
 
 !**** MODULES      
 
@@ -50,15 +51,14 @@ use yomhook ,   only: lhook, dr_hook
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, &
                     & mwave_negative_q, nica_number, &
                     & mwave_land, mwave_ocean, mwave_coast, mwave_contaminated,&
-                    & mwave_serious, ldmwave_land
+                    & mwave_serious, ldrevised_azimuth
 use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean, rmostly_land
 use yomcst  ,   only: rg
 use yomct0  ,   only: lifstraj
-use yomsats,    only: msensor_windsat
 use yomancs,    only: rmdi
 use yomvar,     only: lvarbc, lrepro4dvar
 use varbc_eval, only: varbc_bias, varbc_hist
-use varbc_pred, only: jpmxnpred, varbc_pred_rad
+use varbc_pred, only: jpmxnpred, varbc_pred_rad, varbc_accum_stats
 use yomcoctp,   only: nssmi
 
 implicit none
@@ -85,6 +85,7 @@ real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_fw
 real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_clr
 real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_fw
 real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_out
+real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tausfc_clr
 real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_bias
 
 real    (kind=jprb), dimension (kobs)              :: zcfrac_fw
@@ -122,16 +123,14 @@ inchan = mwave_id (jsat) % nchannels
 do i = 1, kobs
 
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
-  if (ldmwave_land) then
+  if ( mwave_id(jsat) % obs_over_land) then
   
-    ! obs over land active for passive monitoring 
-    if ( (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) .AND. ( btest(yd_mwave_rad (i) % screen(1), mwave_ocean) ) ) then
-      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
-    endif
+    where ( ( yd_mwave_phys_fw (i) % lsm > rmostly_ocean ) .AND. ( btest(yd_mwave_rad (i) % screen(:), mwave_ocean) ) ) &
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
 
-    if ( (yd_mwave_phys_fw (i) % lsm <= rmostly_land) .AND. ( btest(yd_mwave_rad (i) % screen(1), mwave_land) ) ) then
-      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
-    endif
+
+    where ( ( yd_mwave_phys_fw (i) % lsm <= rmostly_land ) .AND. ( btest(yd_mwave_rad (i) % screen(:), mwave_land) ) ) &
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
   
   else
 
@@ -249,9 +248,7 @@ do i = 1, kobs
       zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
       zphys_lat (inrt) = yd_mwave_rad (i) % lat 
 
-      if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. &
-      &  mwave_id(jsat) % sensid == msensor_windsat ) then 
-        ! Windsat requires azimuth angle for emissivity calculation
+      if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. ldrevised_azimuth) then 
         zrad_azi (inrt) = yd_mwave_rad (i) % azimuth
       else
         ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
@@ -284,6 +281,7 @@ if (inrt > 0) then
     &  inchan                           , &  ! in: channels
     &  jsat                             , &  ! in: satellite/sensor index
     &  nica_number                    , &  ! in: number of independent columns (normally 1 => no ICA)
+    &  ldrevised_azimuth              , &  ! in: new RWD ocean emis scheme
     &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
     &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
     &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
@@ -307,19 +305,21 @@ if (inrt > 0) then
     &  zrad_zen      (1:inrt)         , &  ! in: satellite zenith angle
     &  zrad_azi      (1:inrt)         , &  ! in: satellite azimuth angle
     &  zrad_ee_fw    (1:inrt,1:inchan), &  ! inout: emissivity
-    &  zrad_ee_out   (1:inrt,1:inchan), &  ! rttov emis out
-    &  zrad_tb_fw    (1:inrt,1:inchan), &  ! out: TB's
-    &  zrad_tb_clr   (1:inrt,1:inchan))    ! out: TB's assuming clear sky (forward only)
+    &  zrad_ee_out   (1:inrt,1:inchan), &  ! out: rttov emis out
+    &  zrad_tausfc_clr (1:inrt,1:inchan), & ! out: rttov trasmittance from surface (clear column)
+    &  zrad_tb_fw      (1:inrt,1:inchan), &  ! out: TB's
+    &  zrad_tb_clr     (1:inrt,1:inchan))    ! out: TB's assuming clear sky (forward only)
 
   !* Restore to kproma-array                     
   do iprof = 1, inproc
     i = jprof (iprof)
     irt = jrt   (iprof) 
 
-    yd_mwave_rad (i) % fw    (1:inchan) = zrad_tb_fw (irt,1:inchan)
-    yd_mwave_rad (i) % clr   (1:inchan) = zrad_tb_clr(irt,1:inchan)
-    yd_mwave_rad (i) % emis_rtin (1:inchan) = zrad_ee_fw (irt,1:inchan)
-    yd_mwave_rad (i) % emis_rtout (1:inchan) = zrad_ee_out (irt,1:inchan)
+    yd_mwave_rad (i) % fw         (1:inchan) = zrad_tb_fw      (irt,1:inchan)
+    yd_mwave_rad (i) % clr        (1:inchan) = zrad_tb_clr     (irt,1:inchan)
+    yd_mwave_rad (i) % emis_rtin  (1:inchan) = zrad_ee_fw      (irt,1:inchan)
+    yd_mwave_rad (i) % emis_rtout (1:inchan) = zrad_ee_out     (irt,1:inchan)
+    yd_mwave_rad (i) % tausfc_clr (1:inchan) = zrad_tausfc_clr (irt,1:inchan) 
 
   enddo
 
@@ -328,7 +328,9 @@ endif
 ! Perform VarBC bias correction
 if (lvarbc .and. lifstraj) then
 
+  zxpred(:,:) = rmdi
   zomf(:,:) = rmdi
+  ixvarbc(:,:)=0.0_JPRB
 
   ! Fill arrays for varbc
   do i = 1, kobs
@@ -359,12 +361,14 @@ if (lvarbc .and. lifstraj) then
   enddo
 
   ! VarBC predictor computations  
-  call varbc_pred_rad (kobs, kobs, maxval(icount), icount, ixvarbc(:,1:maxval(icount)), &
+  call varbc_pred_rad (kobs, kobs, &
    & zphys_p_fw, zphys_z_fw, zphys_q_fw, zphys_lsm, &
    & zphys_sim, zphys_tsfc_fw, zphys_u10_fw, zphys_v10_fw, &
    & znv, zsolzenang, zsolhour, &
    & klev, jpmxnpred, zxpred, ldstats=.true.)
 
+  call varbc_accum_stats ( zxpred, ixvarbc(:,1:maxval(icount)), jpmxnpred, kobs, maxval(icount) )
+  
   ! VarBC bias computation 
   call varbc_bias (ixvarbc(:,1:maxval(icount)), maxval(icount), icount, kobs, kobs, &
    & jpmxnpred, zxpred, zrad_bias(:,1:maxval(icount)))
@@ -380,7 +384,7 @@ endif
 ! Store bias
 do i = 1, kobs     
   yd_mwave_rad (i) % bias (1:inchan) = zrad_bias (i,1:inchan)
-    enddo
+enddo
 
 ! Setup observation errors, perform further QC, and get diagnostics
 if (lifstraj) call mwave_obsop_traj(kobs, klev, kmaxchannels, yd_mwave_rad)

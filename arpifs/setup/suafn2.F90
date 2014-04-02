@@ -88,7 +88,8 @@ SUBROUTINE SUAFN2
 !        M Ahlgrimm 31 Oct 2011 Clear-sky downward radiation at surface
 !        A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
 !        JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
-!      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
+!        R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
+!        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
 !     ------------------------------------------------------------------
@@ -425,12 +426,16 @@ CALL CTRL_GFP(I,IMAX,GFP_SOGF ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_VOLC ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_VOLE ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_SOA  ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_DMSO ,GFP_PHYDS)
+
 CALL CTRL_GFP(I,IMAX,GFP_ODTO ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ODSS ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ODDU ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ODOM ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ODBC ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ODSU ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ODVFA,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ODVSU,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_AEPM1 ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_AEPM25,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_AEPM10,GFP_PHYDS)

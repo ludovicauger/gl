@@ -4,18 +4,21 @@ SUBROUTINE CARACO
 !   ------
 !   auteur : Ph. Caille   04/90
 
-!   modifications:
+!   Modifications:
+!   --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMCT0   , ONLY : LELAM    ,LRPLANE  ,NPROC
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+USE YOMMP0   , ONLY : NPROC
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMOBA   , ONLY : MNBOTP   ,MNBOTPG
 USE YOMDB
-USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
+USE YOMGEM   , ONLY : YRGEM
 USE MPL_MODULE
 USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
@@ -34,6 +37,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  - 1 -  Initialisations
 !         ---------------
 
+ASSOCIATE(RC2P1=>YRGEM%RC2P1, RC2M1=>YRGEM%RC2M1, RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('CARACO',0,ZHOOK_HANDLE)
 ZUS2C = 0.0_JPRB
 IF ( .NOT. LRPLANE ) ZUS2C = 1.0_JPRB / (2.0_JPRB*RSTRET)
@@ -78,6 +82,7 @@ ENDIF
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARACO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

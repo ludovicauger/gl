@@ -61,21 +61,27 @@ cat  >$TMPDIR/run_fp  <<\_eof_run_fp
 %include <run_fp>
 _eof_run_fp
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
 %include <run_parallel>
 _eof_run_parallel
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
+  cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
 %include <getghgsfc>
 _eof_getghgsfc
 
-cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+  cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
 %include <get_gems_surface>
 _eof_get_gems_surface
+fi
 
 chmod u+x $TMPDIR/*
 
@@ -93,6 +99,7 @@ if [[ $IFSMODE = early_delivery ]] ; then
   IFSMODE=4d_inc
 fi
 MXUP_TRAJ=%MXUP_TRAJ%
+NSPLIT4DWIN=%NSPLIT4DWIN:$NSPLIT4DWIN%
 set +a
 
 lowres_fp

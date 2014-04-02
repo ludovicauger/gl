@@ -24,7 +24,7 @@ SAVE
 ! an alternative non-linear diffusion (together with spectral viscosity) to add physically based averaged
 ! fluctuations. For simplicity the sponge is left as tuned in the standard diffusion case.
 
-! LGRADSP   : special switch for de-aliasing the pressure gradient term
+! LGRADSP   : special switch for de-aliasing the pressure gradient term ( now in YOMDYNA)
 ! LHDIFFM   : if true, apply horizontal diffusion as a multiple of the time-step (outside sponge)
 ! NDIFFACT  : specifies the multiple of the time-step for horizontal diffusion (outside sponge)
 ! LGPSTRESS : switch for computing 2D stress tensor with dynamic similarity model (default==FALSE),
@@ -33,7 +33,6 @@ SAVE
 ! 1) default for model run: LGRADSP=T, LGPSTRESS=F, LHDIFFM=T, NDIFFACT=6-8
 ! 2) default for data assimilation: LGRADSP=T, LGPSTRESS=F, LHDIFFM=F
 
-LOGICAL :: LGRADSP
 LOGICAL :: LHDIFFM
 INTEGER(KIND=JPIM) :: NDIFFACT
 LOGICAL :: LGPSTRESS

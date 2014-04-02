@@ -41,16 +41,16 @@ SUBROUTINE TRANSDIR_NHCONVPRHS(PSPD,PSP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
 USE YOMSP    , ONLY : SPSPD, SPSP
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSP(NGPTOT)
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(YRGEM%NGPTOT,YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSP(YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -62,6 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
+ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
@@ -79,5 +81,6 @@ CALL REESPE(1,1,SPSP,PSP)
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE TRANSDIR_NHCONVPRHS
 

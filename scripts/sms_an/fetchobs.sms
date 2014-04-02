@@ -8,6 +8,8 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
+# @ ec_ecfs_read=yes
+# @ ec_mars_read=yes
 # QSUB -lT 800
 # @ user_priority = %PRIORITY%
 
@@ -31,9 +33,24 @@ cat  >$TMPDIR/fetchgoes  <<\_eof_fetchgoes
 %include <fetchgoes>
 _eof_fetchgoes
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
+
+cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+
+cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+fi
+
+cat  >$TMPDIR/fetchmarsodb_era  <<\_eof_fetchmarsodb_era
+%include <fetchmarsodb_era>
+_eof_fetchmarsodb_era
 
 chmod u+x $TMPDIR/*
 

@@ -96,6 +96,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        S.Martinez  : 2011-09 put writes related to "Alaro TOUCANS/pTKE scheme" under key LCOEFKTKE
 !        I. Bastak-Duran, F. Vana : 26-Jan-2012 Update of Toucans/pTKE setup
 !        JF. Gueremy : 2012-10 Autoconv ratio Conv/Stra, supercooled rain (RRAUTCS,RSPCRR)
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -104,6 +105,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : ROMEGA
 USE YOMCT0   , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
+USE YOMGEM   , ONLY : YRGEM
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
  & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,L3MT,&
  & LCOEFK_CCH02A      ,LNEBNXR
@@ -167,7 +169,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & LCVNAUV,LCVEOD,GSDMIN,GSDMAX,GALMIN,GALMAX,GSDAMIN,GSDAMAX,GEXPKD,GREMIN,GREMAX, &
  & GCHI0,LADVLIM,NCVCLOS,NCVSIG,LCVUVM,RRAUTCS,RSPCRR,GFSURF,GSHELL, &
  & GFRIC,GUDDD,GSIGA,GNHDSMOW,GDEPTH,GALTAU,GKEDDRE,GNHACC,GTDCL,LCVMICC, &
- & GEVAVF
+ & GEVAVF, GCVENTRX ,ADOE,RFRAC_ENTR_N,RFRAC_ENTR_X,THPCMT, &
+ & REFLKUO  ,REFLCAPE ,REFLRHC  ,TEQK     ,TEQC     ,TEQH
 
 ! ------------------------------------------------------------------------
 
@@ -185,6 +188,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namphy0.nam.h"
 
 ! ------------------------------------------------------------------------
+ASSOCIATE(RDELXN=>YRGEM%RDELXN)
 IF (LHOOK) CALL DR_HOOK('SUPHY0',0,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------------
 
@@ -580,6 +584,11 @@ RPRTH   = 0.0_JPRB
 
 RSMOOTHMELT=0.6
 
+! REFL.. for convection scheme.
+REFLKUO=17558._JPRB
+REFLCAPE=89558._JPRB
+REFLRHC=150000._JPRB
+
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
@@ -637,6 +646,11 @@ ETKE_CTHETA=C_EPSILON/ETKE_LAM8
 ETKE_KA2A3 = 2.0_JPRB/ETKE_LAM8
 ETKE_KA2A1 = (3.0_JPRB*ETKE_LAM3-ETKE_LAM2+ZLAMBDA)/(2.0_JPRB*ETKE_LAM8)
 
+! Constant TEQC, TEQK, TEQH used as a threshold in the physics for inhibating convection.
+TEQK=REFLKUO/RDELXN
+TEQC=REFLCAPE/RDELXN
+TEQH=REFLRHC/RDELXN
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -684,6 +698,11 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & GDDEVA,GDDSDE,GWDCCO,&
  & TENTR,TENTRX,TENTRD,TUDGP,TDDGP,GRCVPP,GCVHMIN,&
  & GCVOMGE,GCVOMGQ,GCVOMGS,RKFBTAU,RKFBNBX
+
+WRITE(UNIT=KULOUT,FMT='(6(A,E16.7))')&
+ & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
+ & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
+ & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH
 
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
  & ,'' QSNEBC = '',E11.4,'' QSNEBS = '',E11.4 &
@@ -890,6 +909,7 @@ WRITE(KULOUT,FMT=*) 'LCVNAUV=',LCVNAUV,' LCVEOD=',LCVEOD,' LADVLIM=', &
 & LADVLIM,' NCVCLOS=',NCVCLOS &
   &,' NCVSIG=',NCVSIG,' LCVUVM=',LCVUVM,' LCVNHD=',LCVNHD, &
   & ' LCVMICC=',LCVMICC
+
 !     ------------------------------------------------------------------
 
 !*       4.    Check consistency between logical and real namelist inputs.
@@ -933,4 +953,5 @@ ENDIF
 
 ! ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHY0

@@ -1,5 +1,5 @@
 :
-#vardata              version:  20100628
+#vardata              version:  20111116
 set  -euxv
 
 #=======================================================================
@@ -19,42 +19,17 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
 #=======================================================================
 #   Prepare the high resolution input fields. Define the date, hour, 
 #   step and type of the input data.
 #=======================================================================
-
 npes=${NPES:-1}
-if [[ $WINDOW_LENGTH_4D -gt $PERIOD_4D && \
-      $(newdate $BASETIME -$WINDOW_OFFSET_4D) -gt $INITIME ]] ; then
-  #--- overlapping windows: take the 4v state at the end of the latest
-  #--- non-overlapping window.
-  type=4v
-  hinc=$((WINDOW_OFFSET_4D+WINDOW_LENGTH_4D))
-  step=$WINDOW_LENGTH_4D
-else
-  #--- non-overlapping windows: take a short forecast from
-  #--- the latest synoptic time of the preceding analysis cycle
-  type=fc
-  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
-    if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
-      hinc=$REINIOFFSET
-      step=$(( hinc - WINDOW_OFFSET_4D ))
-    else
-      hinc=$PERIOD
-      while [[ $hinc -le $WINDOW_OFFSET_4D ]] ; do
-         hinc=$(( hinc + PERIOD ))
-      done
-  
-      step=$((hinc - $WINDOW_OFFSET_4D))
-    fi
-  else
-    hinc=$PERIOD
-    step=$PERIOD
-  fi
-fi
+#--- take a short forecast from the latest non overlapping
+#--- synoptic time of the preceding analysis cycle
+type=fc
 
 if [[ $LOZONE = true ]] ; then
   o3type="grid"
@@ -70,21 +45,35 @@ else
   qtype=both
 fi
 
-member=%MEMBER:0%
+member=$MEMBER
 
-startdate=$( newdate  $BASETIME  -$hinc )
-date=$( echo $startdate | cut -c1-8 )
-hour=$( echo $startdate | cut -c9-10 )
+if [[ $L_CALCULATE_JBW_STATS = true ]] ; then
+  WINDOW_START=$( newdate $INITIME -$WINDOW_OFFSET_4D )
+  BKG_TIME=$( newdate $WINDOW_START -$BKG_STEP )
+fi
+
+date=$( echo $BKG_TIME | cut -c1-8 )
+hour=$( echo $BKG_TIME | cut -c9-10 )
+step=$BKG_STEP
+anoffset=$BKG_OFFSET
+
+if [[ $LOBSTATFC = true ]] ; then
+  step=$(( INIOFFSET_OBSTATFC - WINDOW_OFFSET_4D ))
+  hinc=$INIOFFSET_OBSTATFC
+  startdate=$( newdate  $BASETIME  -$hinc )
+  date=$( echo $startdate | cut -c1-8 )
+  hour=$( echo $startdate | cut -c9-10 )
+fi
 
 getgrb  -t $type  -d $date  -h $hour  -p $step  \
         -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
-        -u $WDIR/reftrajggml  -q $qtype -o ${o3type} -m $member
+        -u $WDIR/reftrajggml  -q $qtype -o ${o3type} -m $member -w $anoffset
 
 if [[ $IFSMODE = 3d_fgat ]] || [[ $IFSMODE = 4d_inc && $LPROPTL = true ]]; then
   step_fgat=$(( step + WINDOW_OFFSET_4D ))
   getgrb  -t $type  -d $date  -h $hour  -p $step_fgat  \
           -s $WDIR/reftrajshml_fgat  -g $WDIR/reftrajggsfc_fgat \
-          -u $WDIR/reftrajggml_fgat  -q $qtype -o ${o3type} -m $member
+          -u $WDIR/reftrajggml_fgat  -q $qtype -o ${o3type} -m $member -w $anoffset
 fi
 
 #==================================================
@@ -92,15 +81,24 @@ fi
 #==================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  wave_getgrb -t $type  -d $date  -h $hour  -p $step  -m $member
+  if [[ $LOBSTATFC = true ]] ; then
+    wave_getgrb -t $type  -d $date  -h $hour  -p $step  -m $NUPTRA_RANGE -w $anoffset
+  else
+    wave_getgrb -t $type  -d $date  -h $hour  -p $step  -m $member -w $anoffset
+  fi
 fi
 
-smsevent hires
+xevent hires
 
 #=======================================================================
 #   Define file paths for VARBC and emissivity
 #=======================================================================
 
+if [[ $L_CALCULATE_JBW_STATS = true ]] ; then
+  LVARBC=false
+  LEMISKF=false
+fi
+  
 if [[ $LVARBC = true || $LEMISKF = true ]] ; then
   if [[ $REINITIALIZE = true ]] ; then
     hincvb=$REINIPERIOD_4D
@@ -122,19 +120,19 @@ if [[ $LVARBC = true || $LEMISKF = true ]] ; then
   if [[ $REINITIALIZE = true ]] ; then
     if [[ $REINICLASS = $CLASS ]] ; then
       if [[ $OD_MODE = true ]] ; then
-        if [[ $STREAM = DA  &&  $REINISTREAM = DCDA ]] ; then
-          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+        if [[ $STREAM = DA  &&  $REINISTREAM = LWDA  ]] ; then
+          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/LWDA\/$EXPVER/" )
         elif [[ $STREAM = SCDA  &&  $REINISTREAM = DA ]] ; then
-          oldwdirem=$(echo $oldwdirem | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+          oldwdirem=$(echo $oldwdirem | sed -e "s/$EXPVER/LWDA\/$EXPVER/" )
         elif [[ $STREAM != $REINISTREAM ]] ; then
           echo "The combination of STREAM=$STREAM and REINISTREAM=$REINISTREAM"
           echo "is not recognised"
           exit 1
         fi
       else
-        if [[ $STREAM = DA  &&  $REINISTREAM = DCDA ]] ; then  
-          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
-          oldfsbvb=$(echo $oldfsbvb   | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+        if [[ $STREAM = DA  &&  $REINISTREAM = LWDA ]] ; then  
+          oldwdirvb=$(echo $oldwdirvb | sed -e "s/$EXPVER/$EXPVER\/LWDA/" )
+          oldfsbvb=$(echo $oldfsbvb   | sed -e "s/$EXPVER/$EXPVER\/LWDA/" )
         elif [[ $STREAM != $REINISTREAM ]] ; then
           echo "The combination of STREAM=$STREAM and REINISTREAM=$REINISTREAM"
           echo "is not recognised"
@@ -154,19 +152,40 @@ if [[ $LVARBC = true || $LEMISKF = true ]] ; then
         oldfsbem=$(echo $oldfsbem | sed -e "s/$EXPVER/$REINIEXPVER/" )
       fi
     else
+      prevcy=$( newdate $BASETIME -$REINIPERIOD_4D )
       if [[ $REINICLASS = od ]] ; then
-        prevcy=$( newdate $BASETIME -$REINIPERIOD_4D )
         yyyymm=$( substring $prevcy 1 6 )
         ddhh=$( substring $prevcy 7 10 )
         oldfsbvb=$FSOROOT/$REINIEXPVER/$yyyymm/$ddhh
         oldfsbem=$oldfsbvb
+      elif [[ $REINICLASS = rd ]] ; then
+        oldfsbvb=/RDX/prepIFS/$REINIEXPVER/$prevcy
+        oldfsbem=$oldfsbvb
       fi
     fi
   fi
-
+  if [[ $LOBSTATFC = true ]] ; then
+    if [[ $INICLASS = od ]] ; then
+        prevcy=$( newdate $BASETIME -$PERIOD_4D )
+        yyyymm=$( substring $prevcy 1 6 )
+        ddhh=$( substring $prevcy 7 10 )
+        oldfsbvb=$FSOROOT/$INIEXPVER/$yyyymm/$ddhh
+        oldfsbem=$oldfsbvb
+    else
+        oldfsbvb=$(echo $oldfsbvb | sed -e "s/$EXPVER/$INIEXPVER/" )
+        oldfsbem=$(echo $oldfsbem | sed -e "s/$EXPVER/$INIEXPVER/" )
+    fi
+  fi
+  if [[ $LENKF = false ]] ; then
   if [[ $ENDANENS -gt 0 ]] ; then
     oldwdirvb=$( dirname $oldwdirvb )/control
     oldwdirem=$( dirname $oldwdirem )/control
+  fi
+  else
+    if [[ $SUBFSFAMILY != '' ]] ; then
+      oldwdirvb=$( dirname $oldwdirvb )
+      oldwdirem=$( dirname $oldwdirem )
+    fi
   fi
 fi
 
@@ -180,8 +199,9 @@ fi
 #   ifstraj will be forced to initiate a cold start.
 #=======================================================================
 
-if [[ $LVARBC = true ]] ; then
-  if [[ $VARBC_PATH = coldstart && $BASETIME -eq $INITIME ]] ; then
+if [[ $LVARBC = true && $LOBSTATFC = false ]] ; then
+  if [[ $VARBC_PATH = coldstart  && \
+       ($BASETIME -eq $INITIME  || $LOBS_SCREEN = true) ]] ; then
     echo 'Coldstart: do not attempt a warm restart'
   else  
     if [[ -f $oldwdirvb/VARBC.cycle ]] ; then
@@ -190,13 +210,22 @@ if [[ $LVARBC = true ]] ; then
       # In operations should always work from a valid VARBC.cycle file
       # which can be upto a few days old.
       # try to get from backup host
-      temp_oldwdirvb=$(echo $oldwdirvb | sed -e "s+${STHOST}+${STHOST_BKUP}+g")
-      ecrcp -r $SCHOST_BKUP:$temp_oldwdirvb/VARBC.cycle \
+      temp_oldwdirvb=$(echo $oldwdirvb | sed -e "s+${STHOST}+${STHOST_BKUP}+g")    # operational location
+      temp_oldwdirvbe=$(echo $temp_oldwdirvb | sed -e "s+/emos_data/+/emos_esuite/emos_data/+g")    # esuite location (useful when implementing)
+      scp -r $SCHOST_BKUP:$temp_oldwdirvb/VARBC.cycle \
+               $WDIR/VARBC.cycle.prev  || \
+      scp -r $SCHOST_BKUP:$temp_oldwdirvbe/VARBC.cycle \
                $WDIR/VARBC.cycle.prev  || echo "Not on backup host"
     fi
 
     if [[ ! -f $WDIR/VARBC.cycle.prev ]] ; then
+      ecp -o ec:$oldfsbvb/VARBC.cycle.gz $WDIR/VARBC.cycle.prev.gz  || {
       ecp -o ec:$oldfsbvb/VARBC.cycle $WDIR/VARBC.cycle.prev  ||  exit 1
+      } 
+      if [[ -f $WDIR/VARBC.cycle.prev.gz ]] ; then
+        rm -f $WDIR/VARBC.cycle.prev
+        gunzip $WDIR/VARBC.cycle.prev.gz
+      fi
     fi
     [[ $NSUBWIN4D -gt 0 ]] && mv $WDIR/VARBC.cycle.prev $WDIR/../VARBC.cycle.prev
   fi
@@ -213,30 +242,49 @@ fi
 #=======================================================================
 
 if [[ $LEMISKF = true ]] ; then
+if [[ $LOBSTATFC = false ]] ; then
   if [[ $BASETIME -eq $INITIME ]] && \
      [[ $EMISKF_PATH = coldstart  ||  $INIEMISKF = false ]] ; then
     echo 'Coldstart: do not attempt a warm restart'
   else  
-    if [[ -f $oldwdirem/emiskf.cycle.tar ]] ; then
-      cp $oldwdirem/emiskf.cycle.tar $WDIR/emiskf.cycle.prev.tar
+    \rm -rf $WDIR/emiskf.cycle.prev
+    if [[ -d $oldwdirem/emiskf.cycle ]]; then
+      cp -R $oldwdirem/emiskf.cycle $WDIR/emiskf.cycle.prev
     elif [[ $OD_MODE = true ]] ; then
-      # In operations should always work from a valid emiskf.cycle file
+      # In operations should always work from a valid emiskf.cycle
       # which can be upto a few days old.
       # try to get from backup host
       temp_oldwdirem=$(echo $oldwdirem | sed -e "s+${STHOST}+${STHOST_BKUP}+g")
-      ecrcp -r $SCHOST_BKUP:$temp_oldwdirem/emiskf.cycle.tar  \
-               $WDIR/emiskf.cycle.prev.tar ||  \
-              echo "emiskf.cycle.tar not on backup host"
+      scp -r $SCHOST_BKUP:$temp_oldwdirem/emiskf.cycle/  \
+               $WDIR/emiskf.cycle.prev || \
+              echo "emiskf.cycle not on backup host"
     fi
 
-    # check if file now exists
-    if [[ ! -f $WDIR/emiskf.cycle.prev.tar ]] ; then
-      ecp -o ec:$oldfsbem/emiskf.cycle.tar $oldwdirem/emiskf.cycle.tar || exit 1
-      cp $oldwdirem/emiskf.cycle.tar $WDIR/emiskf.cycle.prev.tar
+    # check if atlas now exists
+    if [[ ! -d $WDIR/emiskf.cycle.prev ]] ; then
+      ecp -o ec:$oldfsbem/emiskf.cycle.tar.gz emiskf.cycle.tar.gz || {
+        ecp -o ec:$oldfsbem/emiskf.cycle.tar emiskf.cycle.tar || exit 1
+      }
+      if [[ -f emiskf.cycle.tar.gz ]] ; then
+        \rm -f emiskf.cycle.tar
+        gunzip emiskf.cycle.tar.gz
+      fi  
+      tar -x -f emiskf.cycle.tar
+      mv emiskf.cycle $WDIR/emiskf.cycle.prev
     fi
-    [[ $NSUBWIN4D -gt 0 ]] && mv $WDIR/emiskf.cycle.prev.tar  \
-                               $WDIR/../emiskf.cycle.prev
+    # convert ascii atlas to unformatted for faster read
+    mkdir -p $WDIR/emiskf.unformatted.prev
+    for txtatlas in $(ls $WDIR/emiskf.cycle.prev/*.dat); do
+      binatlas=${txtatlas%%.dat}.bin
+      binatlas=$WDIR/emiskf.unformatted.prev/${binatlas##*/}
+      kfgrid_converter.x $txtatlas $binatlas
+    done
+    if [[ $NSUBWIN4D -gt 0 ]]; then
+        mv $WDIR/emiskf.cycle.prev $WDIR/..
+        mv $WDIR/emiskf.unformatted.prev $WDIR/..
+    fi
   fi
+fi
 fi
 
 #=======================================================================
@@ -309,7 +357,7 @@ if [[ $LFSOBS = true ]] ; then
   hoursg=$(substring $datesg 9 10)
   datesg=$(substring $datesg 1 8)
 
-      mars   << EOF
+      $MARS_CMD   << EOF
         retrieve,
          type=sg,
          iteration=0,
@@ -319,7 +367,7 @@ if [[ $LFSOBS = true ]] ; then
          levtype=ml,
          resol=${RESOLINC_0},
          level=1/to/$LEVELS,
-         param=152/130/133/138/155,
+         param=129152/129130/129133/129138/129155,
          date=$datesg,
          time=$hoursg,
          expver=$expver,
@@ -335,7 +383,7 @@ if [[ $LFSOBS = true ]] ; then
          levtype=ml,
          resol=${RESOLINC_0},
          level=1/to/$LEVELS,
-         param=152/130/133/138/155,
+         param=129152/129130/129133/129138/129155,
          date=$datesg,
          time=$hoursg,
          expver=$expver,
@@ -354,115 +402,51 @@ EOF
 
 fi
 
+back=$PERIOD_4D
+[[ $NSUBWIN4D -gt 0 ]] && back=$(( PERIOD_4D * NSUBWIN4D ))
+
 #=======================================================================
 #   Get model error from previous cycle
 #=======================================================================
 
-if [[ $LWEAK4DVAR = true && $LEDFAMILY != true  \
-                         && $STREAM != SCDA ]] ; then
+if [[ $LWEAK4DVAR = true ]] ; then
+
   cd $WDIR
+  [[ $NSUBWIN4D -gt 0 ]] && cd ..
 
   rm -f req_file spmoderr_bg_*
-  startdate=$(newdate $BASETIME  -$WINDOW_OFFSET_4D)
-  prev_date=$(newdate $startdate -$PERIOD_4D)
-# prev_date=$(newdate $startdate -$WINDOW_LENGTH_4D) ??? 
-  date_4v=$( echo $prev_date | cut -c1-8  )
-  time_4v=$( echo $prev_date | cut -c9-10 )
+  prev_4v=$( newdate $WINDOW_START -$back )
+  date_me=$( echo $prev_4v | cut -c1-8  )
+  time_me=$( echo $prev_4v | cut -c9-10 )
 
-  if [[ $NTYPE_MODERR = @(1|4) ]] ; then
-    if [[ $LINITCV = true ]] ; then
-      estep=$WINDOW_MODERR
+  if [[ $LBGMODERR = true ]] ; then
+    typeset -RZ2 icomp=1
+    if [[ $stream = LWDA || $stream = ELDA ]] ; then
+      anoffsetstr="anoffset=$WINDOW_LENGTH_4D_TOT,"
     else
-      estep=0
+      anoffsetstr=""
     fi
-#   Needs more logic here in case of overlapping windows... YT
-  else
-    if [[ $NTYPE_MODERR = 5 ]] ; then
-#     initial time:
-      typeset -RZ2 idim=1
-      estep=$PERIOD_4D
-      icomp=1
-      while [[ $icomp -le $NCOMP_MODERR ]] ; do
-          cat  >>req_file  << EOF
-            retrieve,
-              type=me,
-              repres=sh,
-              levtype=ml,
-              level=1/to/$LEVELS,
-              param=130/138/155/${ggme}152,
-              date=$date_4v,
-              time=$time_4v,
-              step=$estep,
-              number=$icomp,
-              target=spmoderr_bg_ini_$idim,
-              stream=$stream,class=$class,expver=$expver
-EOF
-
-          icomp=$((icomp + 1))
-          idim=$((idim + 1))
-        done
-#     model error times:
-      typeset -RZ2 idim=1
-      estep=$(( PERIOD_4D + WINDOW_MODERR ))
-      estep_last=$WINDOW_LENGTH_4D
-      while [[ $estep -lt $estep_last ]] ; do
-        icomp=1
-        while [[ $icomp -le $NCOMP_MODERR ]] ; do
-          cat  >>req_file  << EOF
-            retrieve,
-              type=me,
-              repres=sh,
-              levtype=ml,
-              level=1/to/$LEVELS,
-              param=130/138/155/${ggme}152,
-              date=$date_4v,
-              time=$time_4v,
-              step=$estep,
-              number=$icomp,
-              target=spmoderr_bg_$idim,
-              stream=$stream,class=$class,expver=$expver
-EOF
-
-          icomp=$((icomp + 1))
-          idim=$((idim + 1))
-        done
-        estep=$(( estep + WINDOW_MODERR ))
-      done
-      if [[ $BASETIME -gt $INITIME ]] ; then
-        mars < req_file
-      fi
-    else
-      if [[ $LFGMODERR = true ]] ; then
-        estep=0
-
-        typeset -RZ2 idim=1
-        while [[ $estep -lt $WINDOW_LENGTH_4D ]] ; do
-          icomp=1
-          while [[ $icomp -le $NCOMP_MODERR ]] ; do
-            cat  >>req_file  << EOF
-              retrieve,
-                type=me,
-                repres=sh,
-                levtype=ml,
-                level=1/to/$LEVELS,
-                param=130/138/155/${ggme}152,
-                date=$date_4v,
-                time=$time_4v,
-                step=$estep,
-                number=$icomp,
-                target=spmoderr_bg_$idim,
-                stream=$stream,class=$class,expver=$expver
+    while [[ $icomp -le $NCOMP_MODERR ]] ; do
+      cat  >>req_file  << EOF
+        retrieve,
+          type=me,
+          repres=sh,
+          levtype=ml,
+          level=1/to/$LEVELS,
+          param=200130/200138/200155/${ggme}200152,
+          date=$date_me,
+          time=$time_me,
+          step=0,
+          $anoffsetstr
+          number=$icomp,
+          target=spmoderr_bg_$icomp,
+          stream=$stream,class=$class,expver=$expver
 EOF
   
-            icomp=$((icomp + 1))
-            idim=$((idim + 1))
-          done
-          estep=$(( estep + WINDOW_MODERR ))
-        done
-  
-        mars < req_file
-      fi
-    fi
+      icomp=$((icomp + 1))
+    done
+
+    $MARS_CMD < req_file
   fi
 
 fi
@@ -474,9 +458,9 @@ fi
 if [[ $member -gt 0  &&  $LBGPERT = true  &&  $BASETIME -gt $INITIME ]]
 then
   typeset -RZ3 mmm=$member
-  oldwdir=$( NEWWDIR  -$PERIOD_4D )
-  prevtime=$( newdate $BASETIME -$PERIOD_4D )
-  oldfsdir=$( echo $FSDIR | sed -e "s/$BASETIME/$prevtime/" )
+  prev_base=$( newdate $BASETIME -$back )
+  oldwdir=$( NEWWDIR  -$back )
+  oldfsdir=$( echo $FSDIR | sed -e "s/$BASETIME/$prev_base/" )
   if [[ -f $oldwdir/MB${EXPVER}${mmm} ]] ; then
     cp $oldwdir/MB${EXPVER}${mmm} $WDIR/vardir/ICMSH${EXPVER}ANIN
   else

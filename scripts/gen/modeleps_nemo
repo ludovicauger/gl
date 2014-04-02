@@ -1,0 +1,1362 @@
+:
+#modeleps_nemo                version:  20130722
+set  -uexv
+
+#=======================================================================
+#
+#     Script modeleps
+#     ---------------
+#
+#     Purpose     : Run eps forecast model
+#     -------
+#
+#     Usage       : modeleps_nemo
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#  Turn off FDB signal handling
+#=======================================================================
+
+export FDB_SIGNALS=no
+
+#=======================================================================
+#  Default values for the script
+#=======================================================================
+set -a
+EPSINISTEP=%EPSINISTEP:0%
+EPSMEMBER=%EPSMEMBER:0%
+EPSNLEGS=%EPSNLEGS:1%
+EPSLEG=%EPSLEG:1%
+EPSTYPE=%EPSTYPE:${EPSTYPE:-pf}%
+EPSCOUPLE=%EPSCOUPLE:0%
+EPSINISTEP_PREVIOUS=%EPSINISTEP_PREVIOUS:0%
+
+WAMRESOL=%EPSWAMRESOL:0%
+WAMNFRE=%EPSWAMNFRE:0%
+WAMNANG=%EPSWAMNANG:0%
+WAMNSTPW=%EPSWAMNSTPW:0%
+
+set +a
+
+resol=%EPSFCRES:0%
+wamresol=%EPSWAMRESOL:0%
+levels=%EPSFCLEV:0%
+gtype=%EPSFCGTYPE:0%
+
+lsmssig=true
+betavalue=""
+timestep=%TSTEP%
+fclength=%FCLENGTH%
+date=$(substring $BASETIME 1  8)
+hour=$(substring $BASETIME 9 10)
+restarts="-1,-9999"
+inidate=$date
+
+if [ $EPSCOUPLE = 0 ] ; then
+  stepvalue=""
+else
+  stepvalue="TSTEP=$timestep,"
+fi
+
+#-----------------------------------------------------------------------
+# Link reference field for relaxation
+#-----------------------------------------------------------------------
+WDIRLOCAL=`dirname $WDIR`
+
+if [[ ${RELAXATM:=0} != 0 ]] ; then
+LRELAX=true
+if [[ $LRELAX = true ]] ; then
+  ln -s $WDIR/rlxml* $TMPDIR/ |true
+fi
+fi
+#=======================================================================
+# NUNDEFLD for Array bounds checking
+#=======================================================================
+
+if [[ $F90_DEBUG -eq 2 || $F90_DEBUG -eq 3 ]] ; then
+  nundef="NUNDEFLD=1,"
+else
+  nundef=""
+fi
+
+#=======================================================================
+# GHG and volcanic ashes controls
+#=======================================================================
+
+leco2var=""
+lhghg=""
+nscen=""
+nhincsol=""
+lhvolca=""
+
+#=======================================================================
+# set up all necessary links to run the wave model  
+#=======================================================================
+
+export FCLENGTH=$fclength
+if [[ "$WAVE" = "yes" ]] ; then
+  if [ $EPSCOUPLE = 0 ] ; then
+    LWAMNEMOCOUP=no
+  fi
+  . wave_setup_an
+fi
+
+#=======================================================================
+# determine resolution for radiation grid
+#=======================================================================
+case $resol in
+  255)  radresopt='NRADRES=63,' ;;
+  399)  radresopt='NRADRES=95,' ;;
+  *)
+  echo "WARNING: using IFS default for radiation grid resolution, see suecrad.F90"
+  radresopt=''
+esac
+
+#=======================================================================
+# Generate namelist for perturbed parameter experiments
+#=======================================================================
+if [[ ${LPARPERT:-false} = true ]]; then
+  wdirp=$(dirname $WDIR)
+.  $wdirp/set_nam_pert_par_${EPSMEMBER}.h 
+else
+%include <set_nam_pert_par_defaults.h>
+fi
+
+#=======================================================================
+# Generate post-processing namelist
+#=======================================================================
+
+# NB: the list of SFC variable must be compatible with the list of SFC accumulated fields
+#     retrieved by scripts getgrb_vareps for VAREPS LEGS greater than 1. More precisely,
+#     MFPPHY and the list acc_fields_vareps in script gergrb_vareps MUST be the same, and changes
+#     in one list must be reflected in changes in the other
+
+rm -f namelistfc fort.4
+
+/bin/rm -rf postins
+mkdir postins
+chmod 775 postins
+
+if [[ $OD_MODE = true ]] ; then
+# in operations reduced data is used from day 7
+  reduced_from=168
+else
+  reduced_from=240
+fi
+
+nfpphy_red=79
+nfpphy_full=79
+
+#adding surface currents
+if [[ $EPSCOUPLE = 1 &&  "$OCCURR" = true ]] ; then
+  ncurr=2
+  ocurr="${ucurr},${vcurr},"
+else
+  ncurr=0
+  ocurr=""
+fi
+
+#adding surface and subsurface runoff
+nfssro=2
+mfssro="8,9,"
+#adding land carbon dioxide
+nfctessel=6
+mfctessel="228080,228081,228082,228083,228084,228085,"
+nconvind=3
+convind="228001,260121,260123,"
+
+
+
+nfpphy_red=$((nfpphy_red+ncurr+nfssro+nfctessel+nconvind))
+nfpphy_full=$((nfpphy_full+ncurr+nfssro+nfctessel+nconvind))
+
+nvxtr2=0
+sfcextrapp=""
+
+if [[ $EPSTYPE = cv ]] ; then
+  LEXTRAFIELDS=false
+fi
+
+# NB: the entries in SFCEXTRAPP must be compatible with the entries of SFCEXTRAPP in prepIFS
+#     and  nvxtr2 must equal the number of extrafields filled; currently only surface fields
+#     can be assigned. 
+if [[ ${LEXTRAFIELDS:-false} = "true" ]]; then
+  sfcextrapp=$( echo ${SFCEXTRAPP:-104/105/106/107/108/109/110/111} | tr '/' ','),
+  for sx in $( echo $sfcextrapp | tr ',' ' ' ); do
+    nvxtr2=$((nvxtr2+1))
+  done
+  nfpphy_red=$((nfpphy_red+nvxtr2))
+  nfpphy_full=$((nfpphy_full+nvxtr2))
+fi
+
+  if [[ $levels -eq 91 || $levels -eq 137 ]]; then
+    stratlev="700.,500.,300.,200.,100.,"
+  else
+    stratlev=""
+  fi
+
+  nqpl=1
+  qpl="133,"
+
+  if [[ $OD_MODE = true ]] ; then
+    pvpl="60,"
+    npvpl=1
+    
+    nfp3dfv=7
+    mfp3dfv="MFP3DFV=3,54,60,129,131,132,133,"
+    LISENTRPP=true
+  else
+    pvpl=""
+    npvpl=0
+    nfp3dfv=0
+    mfp3dfv=""
+  fi
+ 
+  LISENTRPP=${LISENTRPP:-false}
+  if [[ $LISENTRPP = true ]] ; then
+    nfp3dft=4
+    mfp3dft="MFP3DFT=54,60,138,155,"
+    rfp3th="RFP3TH=300,315,320,330,350,370,395,475,600,850,"
+    nfp3dft_red=1
+    mfp3dft_red="MFP3DFT=60,"
+    rfp3th_red="RFP3TH=320,"
+  else
+    nfp3dft=0
+    mfp3dft=""
+    rfp3th=""
+    nfp3dft_red=0
+    mfp3dft_red=""
+    rfp3th_red=""
+  fi
+  
+  wavegg=1
+  chnk="148,"
+
+  nfpphy_red=$(( nfpphy_red + wavegg ))
+  nfpphy_full=$(( nfpphy_full + wavegg + 3 ))
+  nfp3dfp=$(( 6 + nqpl + npvpl ))
+
+cat > full_data_eps << EOF
+    &NAMFPC
+      CFPFMT='MODEL',
+      NFP3DFS=10,
+      MFP3DFS=75,76,130,133,135,138,155,246,247,248,
+      NRFP3S=-99,
+      NFP2DF=2,
+      MFP2DF=129,152,
+      NFP3DFP=$nfp3dfp,
+      MFP3DFP=${pvpl}129,130,${qpl}135,138,155,157,
+      RFP3P=100000., 92500., 85000., 70000., 60000., 50000.,
+             40000., 30000., 25000., 20000., 15000.,
+             10000.,  7000.,  5000.,  3000.,  2000.,
+              1000.,${stratlev}
+      NFPPHY=${nfpphy_full},
+      MFPPHY=${ocurr}${mfssro}${mfctessel}31,32,33,34,35,36,37,38,39,40,
+           41,42,49,59,78,79,${sfcextrapp}
+           121,122,123,129,134,136,137,139,
+           141,142,143,144,145,146,147,${chnk}151,159,
+           164,165,166,167,168,169,170,172,173,174,
+           175,176,177,178,179,180,181,182,183,186,
+           187,188,189,195,196,197,198,201,202,205,228,
+           234,235,236,238,243,244,245,$fdir,$cdir,228023,228024,
+           ${convind}228026,228027,228028,228089,228090,228246,228247,
+      NFP3DFV=$nfp3dfv,
+      $mfp3dfv
+      RFP3PV=2E-6,
+      NFP3DFT=$nfp3dft,
+      $mfp3dft
+      $rfp3th
+  /
+EOF
+
+
+# full data without 6 hourly parameters mn2t6, mx2t6 and 10fg6 (121,122,123)
+# this is to be used for interim steps 3,9,15 etc., 
+# where we do not want the parameters
+
+sed -e "s:NFPPHY=${nfpphy_full}:NFPPHY=$((nfpphy_full - 3)):" \
+    -e "s: 121,122,123,: :" full_data_eps > full_data_eps_mod3
+
+sed -e "s:NFPPHY=$((nfpphy_full)):NFPPHY=$((nfpphy_full-3)):" \
+    -e "s:228026,228027,228028,::" full_data_eps > full_data_eps_post144
+
+if [[ $OD_MODE = true ]] ; then
+  if [[ $STREAM = ENFH ]] || [[ $EPSLEG = 3 ]] ; then
+    cat > 24h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        NRFP3S=-99,
+        NFP2DF=2,
+        MFP2DF=129,152,
+        NFP3DFS=4,
+        MFP3DFS=130,133,138,155,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000, 1000,
+        NFPPHY  = 68,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
+                  141,142,143,144,145,146,147,151,159,164,165,166,167,168,
+                  169,170,172,173,174,175,176,177,178,179,180,181,182,183,189,
+                  195,196,197,198,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 320,
+        NFP3DFV = 1,
+        MFP3DFV = 3,
+        RFP3PV  = 2E-6,
+      /
+EOF
+
+    cat > 12h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        NRFP3S=-99,
+        NFP2DF=2,
+        MFP2DF=129,152,
+        NFP3DFS=4,
+        MFP3DFS=130,133,138,155,
+        NFP3DFP = 5,
+        MFP3DFP = 129,130,133,138,155,
+        RFP3P   = 100000, 92500, 85000, 70000, 50000, 40000, 30000, 20000, 10000, 5000, 1000,
+        NFPPHY  = 60,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
+                  141,142,143,144,146,147,151,159,164,165,
+                  166,167,168,169,170,172,173,176,177,179,180,181,182,183,189,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
+        NFP3DFT = 1,
+        MFP3DFT = 60,
+        RFP3TH  = 320,
+        NFP3DFV = 1,
+        MFP3DFV = 3,
+        RFP3PV  = 2E-6,
+      /
+EOF
+
+    cat > 6h_data << EOF
+      &NAMFPC
+        CFPFMT ='MODEL',
+        NRFP3S=-99,
+        NFP2DF=2,
+        MFP2DF=129,152,
+        NFP3DFS=4,
+        MFP3DFS=130,133,138,155,
+        NFP3DFP = 2,
+        MFP3DFP = 129,130,
+        RFP3P   = 100000, 85000, 50000,
+        NFPPHY  = 60,
+        MFPPHY  = 8,9,31,32,33,34,39,40,41,42,49,59,78,79,121,122,123,129,134,136,137,139,
+                  141,142,143,144,146,147,151,159,164,165,166,167,168,169,
+                  170,172,173,176,177,179,180,181,182,183,189,
+                  201,202,205,228,236,$fdir,$cdir,228023,228024,
+                  228089,228090,228246,228247,
+      /
+EOF
+
+
+  fi
+fi
+
+
+cat > reduced_data_eps << EOF
+   &NAMFPC
+    CFPFMT='MODEL',
+    NFP3DFP=$(( npvpl + 7 )),
+    MFP3DFP=${pvpl}129,130,133,135,138,155,157,
+    RFP3P=100000., 92500., 85000., 70000., 60000., 50000.,
+           40000., 30000., 25000., 20000., 15000.,
+           10000.,  7000.,  5000.,  3000.,  2000.,
+            1000.,${stratlev}
+    NFP3DFS=1,
+    MFP3DFS=130,
+    NRFP3S=-99,
+    NFP2DF=2,
+    MFP2DF=129,152,
+    NFPPHY=${nfpphy_red},
+    MFPPHY=${ocurr}${mfssro}${mfctessel}31,32,33,34,35,36,37,38,39,40,
+           41,42,49,59,78,79,${sfcextrapp}
+           121,122,123,129,134,136,137,139,
+           141,142,143,144,145,146,147,${chnk}151,159,
+           164,165,166,167,168,169,170,172,173,174,
+           175,176,177,178,179,180,181,182,183,186,
+           187,188,189,195,196,197,198,201,202,205,228,234,235,
+           236,238,243,244,245,$fdir,$cdir,228023,228024,
+           ${convind}228089,228090,228246,228247,
+    NFP3DFV=$nfp3dfv,
+    $mfp3dfv
+    NFP3DFT=$nfp3dft_red,
+    $mfp3dft_red
+    $rfp3th_red
+    RFP3PV=2E-6,
+   /
+EOF
+
+#---------------------------------------------------------------------
+
+# Portuguese request to access ML for HINDCAST
+LPML=%PRODUCE_EPS_ML:${LPML:-0}%
+
+if [[ $STREAM = ENFH && $OD_MODE = true ]] ; then
+#    set -A dname reduced_data_eps reduced_data_eps
+    set -A dname 24h_data 12h_data 6h_data reduced_data_eps
+elif [[ $EPSLEG = 3 && $OD_MODE = true ]] ; then
+    set -A dname reduced_data_eps reduced_data_eps
+    set -A dname 24h_data 12h_data 6h_data
+elif [[ $EPSTYPE = cf ]] || [[ $EPSTYPE = cv ]] ; then
+  set -A dname full_data_eps full_data_eps
+else
+  if [[ $LPML = 0 ]] || [[ $EPSLEG != 1 ]] ; then
+    set -A dname reduced_data_eps reduced_data_eps
+  else
+    set -A dname full_data_eps reduced_data_eps
+  fi
+fi
+
+last_day=`(printf '%%03d' $((fclength/24)))`
+last_hour=`(printf '%%02d' $((fclength-last_day*24)))`
+ihour=`(printf '%%02d' ${hour})`
+
+list="0"
+set -A post "" ""
+if [[ $OD_MODE = true ]] ; then
+# CF and PF Leg 1
+  if [[ $EPSTYPE = @(cf|pf) ]] ; then
+    if [[ $EPSLEG = 1 ]] && [[ $STREAM != ENFH ]] ; then
+      set -A ppb 3 6
+      set -A ppe 144 $fclength
+      list="0 1"
+
+# CF and PF Leg 2    
+    else # if [[ $EPSLEG = 2 ]] || [[ $EPSLEG = 3 ]] ; then
+      set -A ppb 6
+      set -A ppe $fclength
+    fi
+
+# CV1
+  elif [[ $EPSTYPE = cv || $EPSMEMBER = 1 ]]; then
+      set -A ppb 3    6     
+      set -A ppe 144  $fclength
+      list="0 1"
+# CV2
+  elif [[ $EPSTYPE = cv || $EPSMEMBER = 2 ]]; then
+    set -A ppb 3 6
+    set -A ppe 144 $fclength
+    list="0 1"
+# refc etc
+  else
+    set -A ppb 6
+    set -A ppe $fclength
+  fi
+
+else
+  set -A ppb $PPFRQ
+  set -A ppe $fclength
+fi
+
+ln -f full_data_eps postins/ppt00000000
+post[0]="0,"
+icount=1
+
+prevb=0
+
+if [[ $EPSCOUPLE = 1 ]] ; then
+  nfrcoatmos=$(( OCOASISTSTEP / timestep ))
+  ocnstop=$(( (fclength)*3600 / timestep ))
+fi
+
+
+for i in $list ; do
+  ppfrq=${ppb[$i]}
+  ppend=${ppe[$i]}
+  begin=$((ppfrq+prevb))
+  end=$((ppend-ppfrq))
+  while [[ $begin -le $end ]] ; do
+    Day=`(printf '%%03d' $((begin/24)))`
+    Hour=`(printf '%%02d' $((begin-Day*24)))`
+
+    if [[ $OD_MODE = true ]] ; then
+       if [[ $STREAM = ENFH ]] || [[ $EPSLEG = 3 ]] ; then
+           if [[ $Hour = 00 ]] ; then
+              dname_step=0
+           elif [[ $Hour = 12 ]] ; then
+              dname_step=1
+           elif [[ $Hour = 06 ]] ; then
+              dname_step=2
+           elif [[ $Hour = 18 ]] ; then
+             dname_step=2
+           fi
+           if [[ $STREAM = ENFH ]] && [[ $EPSLEG = 2 ]] ; then
+             if [[ $Day = 000 ]] || [ $Day = 001 -a $Hour = 00 ] ; then
+                dname_step=3 # steps 216 228 240 overlap, enable restart
+             fi
+           fi
+       elif [[ $begin -gt $reduced_from ]] ; then
+         dname_step=1
+       else
+         dname_step=0
+       fi
+    else
+       if [[ $begin -gt $reduced_from ]] ; then
+          dname_step=1
+       else
+          dname_step=0
+       fi
+    fi
+
+    if [[ ${dname[$dname_step]} = full_data_eps ]] ; then
+# Now have three cases two for up to 144 either MOD 6 in which case use full 
+# or it is not and we use set without overlapping 6 hourly parameters 
+# then post 144 step without 3 hourly parameters mn2t3, mx2t3, 10fg3
+      if (( $begin <= 144 )) && [[ $EPSLEG = 1 ]] ; then
+        if [[ $(( $begin %% 6 )) -eq 0 ]]; then
+          dfrom=full_data_eps
+        else
+          dfrom=full_data_eps_mod3
+        fi
+      else # > 144
+        dfrom=full_data_eps_post144
+      fi
+    else
+      dfrom=${dname[$dname_step]}
+    fi
+
+    ln -f ${dfrom} postins/ppt0${Day}${Hour}00    
+    post[$i]="${post[$i]}-${begin},"
+    begin=$((begin+ppfrq))
+    icount=$((icount+1))
+  done
+  echo Testing if ppb +1 exists
+  if [[ $list != "0" ]] && [[ $i -eq 0 ]]; then ### TDB quick and dirty fix until I find a more elegenat solution
+    prevb=$((begin-${ppb[$i+1]}))
+  fi
+done
+
+# redefine postins for fcstepiniB to save all fields
+dayIniB=$((  EPSINISTEP/24))
+hourIniB=$(( EPSINISTEP - (dayIniB*24) ))
+Day=$( printf '%%03d' ${dayIniB})
+Hour=$(printf '%%02d' ${hourIniB})
+
+[[ -f postins/ppt0${Day}${Hour}00 ]] && /bin/rm postins/ppt0${Day}${Hour}00
+ln -f full_data_eps_post144 postins/ppt0${Day}${Hour}00
+
+# define postins for the last fcstep to save all fields
+
+icount=$((icount+1))
+post[0]="${post[0]}-${begin},"
+[[ -f postins/ppt0${last_day}${last_hour}00 ]] && /bin/rm postins/ppt0${last_day}${last_hour}00
+ln -f full_data_eps_post144 postins/ppt0${last_day}${last_hour}00
+
+post0="-${icount},"
+
+ls postins/* > dirlist
+cat dirlist
+
+if [ $EPSCOUPLE = 0 ] ; then
+    NSTOP=""
+    NFRCO=""
+else
+    NFRCO="NFRCO=$nfrcoatmos,"
+    NSTOP="NSTOP=$ocnstop,"
+fi
+
+# set logical for balanced perturbations for stochastic physics 
+  if [[ $EPSTYPE = pf ]] ; then  
+    lspbsbal=${LSPBSBAL:-false}
+  else 
+    lspbsbal=false 
+  fi
+
+cat >> namelistfc << EOF
+      &NAMCT0
+        NFPOS = 2,
+        NFRSDI = 1,
+        NFRPOS = 1,
+        NPOSTS =  $post0
+                  ${post[0]}
+                  ${post[1]}
+        NFRHIS = 1,
+        NHISTS =  $post0
+                  ${post[0]}
+                  ${post[1]}
+        $NFRCO
+        $NSTOP
+        CFCLASS = '$CLASS',
+        CTYPE="${EPSTYPE}",
+        CFDIRLST = 'dirlist',
+        CNPPATH  = 'postins',
+        LSMSSIG  = $lsmssig,
+	${CMETER:=}
+	${CEVENT:=}
+        LFDBOP=true,
+        LSLAG=true,
+        LSPBSBAL=$lspbsbal,
+      /
+EOF
+
+HC_REFDATE=${HC_REFDATE:-0}
+if [[ $STREAM = EFHC ]] ; then
+cat >> namelistfc << EOF
+    &NAMGRIB
+       NLOCGRB=26,
+       NLEG=${EPSLEG},
+       NENSFNB=${EPSMEMBER},
+       NTOTENS=${EPSMEMBERS},
+       NREFERENCE=${HC_REFDATE},
+    /
+EOF
+else
+cat >> namelistfc << EOF
+    &NAMGRIB
+       NLOCGRB=30,
+       NLEG=${EPSLEG},
+       NENSFNB=${EPSMEMBER},
+       NTOTENS=${EPSMEMBERS},
+       NREFERENCE=${HC_REFDATE},
+    /
+EOF
+fi
+
+if [[ ${RELAXATM:=0} != 0 ]] ; then
+#-----------------------------------------------------------------------
+# Introduce parameters for relaxation
+#-----------------------------------------------------------------------
+
+cat >> namelistfc << EOF
+    &NAMRLX
+      LRLXG=true,
+      LRLXVO=true,
+      LRLXDI=true,
+      LRLXTE=true,
+      LRLXQ=true,
+      LRLXQL=true,
+      LRLXQI=true,
+      LRLXQC=true,
+      LRLXLP=true,
+      XRLXVO=${XRLX_VO:=0.5},
+      XRLXDI=${XRLX_DI:=0.5},
+      XRLXTE=${XRLX_TE:=0.5},
+      XRLXQ=${XRLX_Q:=0.5},
+      XRLXLP=${XRLX_LP:=0.5},
+      ALATRLX1=${RLX_N:=90},
+      ALATRLX2=${RLX_S:=-90},
+      ALONRLX1=${RLX_W:=0},
+      ALONRLX2=${RLX_E:=360},
+      AXRLX=-0.5,
+      AYRLX=-0.5,
+      AZRLX=1.0,
+      NRLXLMIN=${RLX_LMIN:=1},
+      NRLXLMAX=${RLX_LMAX:=$LEVELS},
+    /
+EOF
+else
+cat >> namelistfc << EOF
+    &NAMRLX
+    /
+EOF
+fi
+#-----------------------------------------------------------------------
+# Introduce forcing of the atmosphere by persisted anomalies instead of
+# persisted SSTs
+#-----------------------------------------------------------------------
+
+if [[ $EPSCOUPLE = 0 ]] ; then
+  if [[ $PERSST = true || $CLMSST = true ]] ; then 
+    cat >> namelistfc << EOF
+      &NAMMCC
+          LMCCEC=true,
+          LMCCIEC=false,
+      /
+EOF
+  fi
+else
+  if [[ %LNEMOCOUP:0% = 1 && ${ICEMOD:-0} != 0 ]]; then
+    cat >> namelistfc << EOF
+    &NAMMCC
+      LMCCEC=true,
+      LMCCIEC=true,
+      LNEMOCOUP=true
+      LNEMO1WAY=false
+      LMCC04=true
+      LNEMOFLUXNC=.false.
+      LMCCICEIC=false
+      LMCCDYNSEAICE=true
+  /
+EOF
+  elif [[ %LNEMOCOUP:0% = 1 ]]; then
+    cat >> namelistfc << EOF
+    &NAMMCC
+      LMCCEC=true,
+      LMCCIEC=true,
+      LNEMOCOUP=true
+      LNEMO1WAY=false
+      LMCC04=true
+      LNEMOFLUXNC=.false.
+      LMCCICEIC=false
+  /
+EOF
+  elif [[ ${ICEMOD:-0} != 0 ]]  ; then
+    cat >> namelistfc << EOF
+      &NAMMCC
+          LMCCIEC=true
+          LMCCEC=true
+          LMCC04=true
+          NOACOMM=$OCOASISCOM
+          LMCCICEIC=false
+          LMCCDYNSEAICE=true
+    /
+EOF
+  else
+    cat >> namelistfc << EOF
+    &NAMMCC
+      LMCCIEC=true
+      LMCCEC=true
+      LMCC04=true
+      NOACOMM=$OCOASISCOM
+      LMCCICEIC=false
+    /
+EOF
+  fi
+fi
+
+
+#-----------------------------------------------------------------------
+# Introduce namelist NAMVAREPS
+#-----------------------------------------------------------------------
+
+trunc_ini=""
+fclen_ini=""
+if [[ ${EPSLEG} = 1 ]] && [[ ${EPSFCRES_B} != 0 ]] ; then
+  trunc_ini="NFCHO_TRUNC_INI=0,"
+  fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_A},"
+fi
+trunc_ini="NFCHO_TRUNC_INI=${EPSINISTEP_B},"
+fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_A},"
+if [[ ${EPSLEG} = 3 ]] ; then
+  trunc_ini="NFCHO_TRUNC_INI=${EPSINISTEP_C},"
+  fclen_ini="NFCLENGTH_INI=${EPSFCLENGTH_B},"
+fi
+
+#
+#   variable SPPT options for a VAREPS run (NAMSPSDT)
+#
+if [[ ${EPSLEG} -gt 1 ]]  && [[ ! $EPSTYPE = @(cv|cf) ]] ; then
+  sppt_ini_opts="LRDPATINIT_SDT=true, CIPATINIT_SDT='$WDIR/sppt_pattern_ini_leg${EPSLEG}',"
+else
+  sppt_ini_opts=''
+fi
+if [[ ${EPSLEG} -lt ${EPSNLEGS} ]] && [[ ! $EPSTYPE = @(cv|cf) ]]  ; then
+  #
+  # nhour: hour when SPPT pattern is written  since start of this leg
+  #
+  nhour=$((EPSINISTEP-EPSINISTEP_PREVIOUS))
+  patfn=$WDIR/sppt_pattern_trun_leg${EPSLEG}
+  sppt_trun_opts="LWRPATTRUN_SDT=true, COPATTRUN_SDT='$patfn',NHOUR_PATTRUN=$nhour,"
+else
+  sppt_trun_opts=''
+fi
+
+cat >> namelistfc << EOF
+    &NAMVAREPS
+      LVAREPS=true,
+      $trunc_ini
+      $fclen_ini
+      NFCHO_TRUNC=${fclength},
+    /
+EOF
+
+#=======================================================================
+# Check the initialisation
+#=======================================================================
+
+lgpqin=""
+
+lsplit=true
+
+lwrite_arp_opt1=''
+lwrite_arp_opt2=''
+lwrite_arp_opt3=''
+if [[ $EPSTYPE = @(cf|cv) ]]; then
+  lstoph=false
+  lspsdt=false
+  lstoph_spbs=false
+  lcuconv_ca=false
+else
+  lstoph=${LSTOPH:-false}
+  lspsdt=${LSPSDT:-true}
+  lstoph_spbs=${LSTOPH_SPBS:-true}
+  lcuconv_ca=${LCUCONV_CA:-false}
+  if [[ ${SDT_WRITE_ARP:-false} = true ]]; then
+    lwrite_arp_opt1="LWRITE_ARP=true,"
+    lwrite_arp_opt2="  COPATSP_SDT='$WDIR/sppt_pattern_sp_leg$EPSLEG',"
+    lwrite_arp_opt3="  COPATGP_SDT='$WDIR/sppt_pattern_gp_leg$EPSLEG',"
+  fi
+fi
+
+if [[   $resol -ge 639 ]]; then
+  RATIO_BACKSCAT=1.20
+elif [[ $resol -ge 511 ]]; then
+  RATIO_BACKSCAT=1.07
+elif [[ $resol -ge 399 ]]; then
+  RATIO_BACKSCAT=0.65
+elif [[ $resol -ge 319 ]]; then
+  RATIO_BACKSCAT=0.36
+elif [[ $resol -ge 255 ]]; then
+  RATIO_BACKSCAT=0.34
+elif [[ $resol -ge 159 ]]; then
+  RATIO_BACKSCAT=0.27
+else
+  echo "need to set RATIO_BACKSCAT for resolution $resol"
+  exit 1 
+fi
+#
+#optionally override defaults for backscatter ratio
+#
+case ${EPSLEG} in
+  1) RATIO_BACKSCAT=${RATIO_BACKSCAT_A:-$RATIO_BACKSCAT} ;;
+  2) RATIO_BACKSCAT=${RATIO_BACKSCAT_B:-$RATIO_BACKSCAT} ;;
+  3) RATIO_BACKSCAT=${RATIO_BACKSCAT_C:-$RATIO_BACKSCAT} ;;
+esac
+
+if [[ $EPSCOUPLE = 0 || %LNEMOCOUP:0% = 1 ]] ; then
+    NTASKS_IFS=$NPES
+fi
+# To check if we need this or is it OK to not set FDB_MPI_CACHE.
+if [[ %LNEMOCOUP:0% = 1 ]] ; then
+    export FDB_MPI_CACHE=no
+fi
+
+  cat >> namelistfc << EOF
+    &NAMSTOPH
+      LSTOPH_SPBS=${lstoph_spbs},
+      RATIO_BACKSCAT=${RATIO_BACKSCAT},
+      RATIO_BACKSCAT_CON2NUM=${RATIO_BACKSCAT_CON2NUM:-1.0},
+      REXPONENT=${REXPONENT:--1.27},
+      RSMOOTHSCALE=${RSMOOTHSCALE:-350000.},
+      RSPBS_TAU=${RSPBS_TAU:-2.5e04},
+      NSMAXSPBS=${NSMAXSPBS:-159},
+      LSPBSNORM=${LSPBSNORM:-true},
+    /
+    &NAMCA
+      LCUCONV_CA=${lcuconv_ca},
+      LCA_GLOBAL=${LCA_GLOBAL:-false},
+      LCA_ADVECT=${LCA_ADVECT:-true},
+    /
+    &NAMSPSDT
+      LSPSDT=$lspsdt,
+      NSCALES_SDT=${SDT_NSCALES:-3},
+      SDEV_SDT=${SDT_SDEV:-0.52,0.18,0.06},
+      XCLIP_RATIO_SDT=${SDT_CLIP:-1.8},
+      TAU_SDT=${SDT_TAU:-2.16e4,2.592e5,2.592e6},
+      XLCOR_SDT=${SDT_XLCOR:-500.e3,1000.e3,2000.e3},
+      NQSAT_SDT=${SDT_NQSAT:-3},
+      XMEANRED_THICKNESS_SDT=${SDT_XMEANRED_THICKNESS:-200.e2},
+      ${sppt_ini_opts}
+      ${sppt_trun_opts}
+      ${lwrite_arp_opt1}
+      ${lwrite_arp_opt2}
+      ${lwrite_arp_opt3}
+    /
+    &NAMDYN
+      $betavalue
+      $stepvalue
+    /
+    &NAMDYNA
+     LGRADSP=true,
+    /
+    &NAMIOS
+       cfrcf  ='$WDIR/rcf',
+       ciosprf='$WDIR/srf',
+    /
+    &NAMRES
+       NFRRES=1,
+       NRESTS=$restarts,
+    /
+    &NAMDIM
+    $nundef
+    /
+    &NAMGFL
+      $lgpqin
+      YO3_NL%%LGP=$LOZONE,
+      YO3_NL%%LSP=false,
+    /    
+    &NAERAD
+      LERAD1H=false,
+      NRADFR=-3,
+      ${radresopt}
+      ${lhghg}
+      ${leco2var}
+      ${nscen}
+      ${nhincsol}
+      ${lhvolca}
+      $PARPERT_RRe2De
+      $PARPERT_RMINICE
+      $PARPERT_RCCNLND
+      $PARPERT_RCCNSEA
+      $PARPERT_LCCNL
+      $PARPERT_LCCNO
+    /
+    &NAMPAR0
+      NPROC=$NTASKS_IFS,
+      NOUTPUT=1,
+      MP_TYPE=$MPP_TYPE,
+      MBX_SIZE=$MBX_SIZE,
+      LSTATS=true,
+      LSYNCSTATS=.false.,
+    /
+    &NAMPAR1
+      LSPLIT=$lsplit,
+      NFLDIN=0,
+    /
+    &NAMCUMF
+      $PARPERT_ENTRORG
+      $PARPERT_ENTSHALP
+      $PARPERT_DETRPEN
+      $PARPERT_RTAUA
+      $PARPERT_RMFDEPS
+      $PARPERT_RPRCON
+      $PARPERT_ENTRDD
+      $PARPERT_RDEPTHS
+    /
+    &NAMCLDP
+      $PARPERT_RVICE
+      $PARPERT_RCLDIFF
+      $PARPERT_RKCONV
+    /
+EOF
+
+if [[ ${LEXTRAFIELDS:-false} = "true" ]]; then
+  cat >> namelistfc <<EOFEXTRA
+    &NAMPHYDS
+       NVEXTR2GB=${sfcextrapp}
+    /
+   &NAMDPHY
+       NVXTR2=${nvxtr2},
+   /
+EOFEXTRA
+fi
+
+#-----------------------------------------------------------------------
+# Modify namelist NAEPHY if coupled wave model is run + for ozone chemistry
+#-----------------------------------------------------------------------
+
+
+  if [[ $EPSCOUPLE = 1 &&  "$OCCURR" = true ]] ; then
+     lecurr="LECURR=$OCCURR"
+  else
+     lecurr=""
+  fi
+
+  if [[ "$WAVE" = "yes" ]] ; then
+    lwcou="true"
+    if [[ "$WAM2WAY" = "no" ]] ; then
+      lwcou2w="false"
+    else
+      lwcou2w="true"
+    fi
+    nstpw=${WAMNSTPW}
+  else
+    lwcou="false"
+    lwcou2w="false"
+    nstpw=1
+  fi # wave
+
+
+  if [[ $EPSLEG -gt 1 || $EPSML = false ]] ; then
+    leocml="false"
+    leocwa="true"
+  else
+    leocml="true"
+    leocwa="false"
+  fi
+
+  if  [[ ${PERSLAKE:-false} = true && $EPSCOUPLE = 1 ]] ; then
+      leoclake=true
+  else
+      leoclake=false
+  fi
+
+ if [[ $EPSLEG -gt 1 ]] ; then
+     leobc=false
+     leobcice=false
+ else
+     leobc=${LBCSST:-false}
+     leobcice=${LBCICE:-false}
+ fi
+
+if   [[ ${leobc:-false} = true || ${leobcice:-false} = true ]] ; then
+   rm -f ICMBC
+   ln -s $WDIR/ICMBC.${EPSLEG} ICMBC
+fi
+
+  cat >> namelistfc << EOF
+    &NAEPHY
+      LEOBC=${leobc}
+      LEOBCICE=${leobcice}
+      LEOCLAKE=${leoclake},
+      LEOCML=${leocml},
+      LEOCWA=${leocwa},
+      INVML=${EPSMLINV}
+      RSOUTHML=${EPSML_SOUTH},
+      RNORTHML=${EPSML_NORTH},
+      RWESTML=${EPSML_WEST},
+      REASTML=${EPSML_EAST},
+      LWCOU=${lwcou},
+      LWCOU2W=${lwcou2w},
+      NSTPW=${nstpw},
+      LEO3CH=$LOZONECH,
+      $lecurr
+    /   
+EOF
+
+  if [[ $STREAM = ENFH && $OD_MODE = true ]] ; then
+    cat  24h_data >> namelistfc
+  elif [[ $EPSTYPE = cf ]] || [[ $EPSTYPE = cv ]] ; then
+    cat full_data_eps >> namelistfc
+  else
+    cat reduced_data_eps >> namelistfc
+  fi
+
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> namelistfc
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> full_data_eps
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> reduced_data_eps
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> full_data_eps_mod3
+  cat $DATA/ifs/namelist_$IFS_CYCLE >> full_data_eps_post144
+  
+  ln -s namelistfc fort.4
+  cat namelistfc
+
+
+#-----------------------------------------------------------------------
+#  Link the input data. Name of the file is fixed less the experiment
+#  id which is command line parameter (-e) to the IFS
+#  This works also for the splitgrib version
+#-----------------------------------------------------------------------
+
+if [[ $EPSML = false ]] ; then
+  ninifiles=3
+else
+  ninifiles=4
+fi
+set -A name ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA ICMGG${EXPVER}INIOC
+if [[ $STREAM = MAED ]]; then
+  set -A orig ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA #  Why not ICMGG${EXPVER}INIOC here?
+else
+  set -A orig pua${EXPVER}${resol}${levels}$EPSMEMBER psu${EXPVER}${resol}${levels}$EPSMEMBER ggml${resol} ICMGG${EXPVER}INIOC
+fi
+
+i=0
+while [[ $i -lt $ninifiles ]]; do
+  if [[ $EPSMEMBER = 0 ]] ; then
+    cp -f $WDIR/${orig[$i]} ${name[$i]}
+  else
+    ln -s $WDIR/${orig[$i]} ${name[$i]}
+  fi
+  i=$((i+1))
+done
+
+
+  if [[ $LOZONECH = true ]] ; then
+    rm -f O3CHEM* 
+    ln -s $XDATA/$IFS_CYCLE/$CLIMVERSION/$resol$gtype/O3CHEM* .
+  fi
+
+# If LEG gt 1 then link also the file with SFC accumulated fields
+
+  if [[ ${EPSLEG} -gt 1 ]] ; then
+    ln -s $WDIR/psuVE${EXPVER}${resol}$EPSMEMBER  ICVEP${EXPVER}INIT
+  fi
+
+rm -f rtable*
+ln -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
+ulimit -c 0
+
+/bin/rm -f ifs.err ifs.log ifs.stat ifs.disp NODE.001_01
+
+#-----------------------------------------------------------------------
+#  Create links for sst data (if needed)
+#-----------------------------------------------------------------------
+
+
+if [[ $EPSCOUPLE = 0 && $PERSST = true ]] || [[ $EPSCOUPLE = 0 && $CLMSST = true ]] ; then
+   ln -s $WDIR/ICMCL${EXPVER}INIT.${EPSLEG} ICMCL${EXPVER}INIT
+   cp $WDIR/ICMCL${EXPVER}INIT.${EPSLEG} ICMCL${EXPVER}INIT.${EPSLEG}
+fi
+if [[ $EPSCOUPLE = 1 ]] ; then
+   ln -s $WDIR/ICMCL${EXPVER}INIT.${EPSLEG} ICMCL${EXPVER}INIT
+   cp $WDIR/ICMCL${EXPVER}INIT.${EPSLEG} ICMCL${EXPVER}INIT.${EPSLEG}
+fi
+
+/bin/rm -f ifs.err ifs.log ifs.stat ifs.disp NODE.001_01
+#-----------------------------------------------------------------------
+#  Link the IFS output
+#-----------------------------------------------------------------------
+
+ln -s $LOGS/ifs.err.%TASK%.$SMSTRYNO     ifs.err
+ln -s $LOGS/ifs.log.%TASK%.$SMSTRYNO     ifs.log
+ln -s $LOGS/ifs.stat.%TASK%.$SMSTRYNO    ifs.stat
+ln -s $LOGS/ifs.disp.%TASK%.$SMSTRYNO    ifs.disp
+ln -s $LOGS/NODE.001_01.%TASK%.$SMSTRYNO NODE.001_01
+
+#-----------------------------------------------------------------------
+#  Remove existing references to fdb or touch them if still needed 
+#-----------------------------------------------------------------------
+
+if [[ $ARCH = ibm_power* ]] ; then
+  if [[ ! -f $WDIR/rcf ]] ; then
+    fdb_type=$EPSTYPE
+    if [[ $EPSTYPE = cf ]] ; then
+      fdb_number=off
+    else
+      fdb_number=$EPSMEMBER
+    fi
+
+
+    if [[ $HC_REFDATE  = 0 ]] ; then
+      dateOpts="-D $date"
+      overlapStreamAtmos=efov
+      overlapStreamWave=weov
+    else
+      dateOpts="-D $HC_REFDATE -hdate $date"
+      overlapStreamAtmos=efho
+      overlapStreamWave=ewho
+    fi
+    streamList="$FDB_STREAM"
+    if [[ $WAVE = yes ]] ; then
+      streamList="$streamList $FDB_WSTREAM"
+    fi
+    if [[ $EPSLEG -gt 1 ]]; then
+      streamList="$streamList $overlapStreamAtmos"
+      if [[ $WAVE = yes ]] ; then
+        streamList="$streamList $overlapStreamWave"
+      fi
+    fi
+    for theStream in $streamList; do
+
+      ## if more than 1 leg the data from the previous legs are not yet archived
+      ## so do not clean fdb of previous legs
+
+      rmfdb.sh  -f 0  -c $CLASS  -s $theStream  -v $EXPVER  \
+                $dateOpts  -T ${hour}00  -t $fdb_type    -N $fdb_number \
+                -leg $EPSLEG
+    done
+  fi
+fi
+
+#-----------------------------------------------------------------------
+# Enable/Disable heap allocation profiling
+#-----------------------------------------------------------------------
+export EC_PROFILE_HEAP=1  # Enabled
+#export EC_PROFILE_HEAP=0  # Disabled
+
+#-----------------------------------------------------------------------
+#  Run the model
+#-----------------------------------------------------------------------
+fu06bf=4;export fu06bf
+fu91bf=4;export fu91bf
+fu20bf=4;export fu20bf
+touch core
+chmod -w core
+
+export DR_HOOK_PROFILE=$WDIR/drhook.fc$fclength
+
+# For POWER7 we need to set MP_SHMCC_EXCLUDE_LIST to avoid 
+# "Not owner in MPI_Gatherv" errors.
+if [[ $ARCH = ibm_power7 ]]; then
+  export MP_SHMCC_EXCLUDE_LIST='Gatherv:Scatterv'
+fi
+
+get_exe -f ifsMASTER
+
+if [[ $EPSCOUPLE = '0' || %LNEMOCOUP:0% = 1 ]] ; then
+
+  run_parallel ifsMASTER -f h$fclength -t $timestep -v ecmwf -e $EXPVER \
+            2>ifs.err >ifs.log || {
+  xxx=$?
+  if [ $xxx = 30 ]; then
+    banner "FC checkpointed and suspended" || :
+  else 
+    banner "FC failed" || :
+  fi
+  ls -l
+  set +e
+  safecat NODE.*
+  safecat ifs.disp
+  safecat ifs.stat
+  safecat stdo.*
+  safecat stderr.*
+  safecat ifs.log
+  safecat ifs.err
+  if [[ %LNEMOCOUP:0% = 1 ]]; then
+    safecat ocean.output
+    safecat solver.stat
+  fi
+  set -e
+  if [ $xxx = 30 ]; then
+    SMSSTOP
+  else 
+    exit 1
+  fi
+}
+set +x
+echo '                *************************** '
+echo '                                            '
+echo '                 NORMAL END TO THE FORECAST '
+echo '                                            '
+echo '                *************************** '
+set -x
+
+else # EPSCOUPLE = 1 WITH OASIS3
+
+#oasis3 and nemo namelist have been prepared in prep_nemoIFS
+
+rm -f rtable*
+ln -s $DATA/ifs/rtable* .
+
+rm -f C11CLIM GCH4CLIM RADRRTM SO4_A1B2050 SO4_OBS1930
+rm -f C12CLIM GCO2CLIM RADSRTM SO4_A1B2060 SO4_OBS1940
+rm -f C22CLIM GOZOCLIM SO4_A1B2000 SO4_A1B2070 SO4_OBS1950
+rm -f CCL4CLIM MCICA SO4_A1B2010 SO4_A1B2080 SO4_OBS1960
+rm -f CH4CLIM  N2OCLIM SO4_A1B2020 SO4_A1B2090 SO4_OBS1970
+rm -f CO2CLIM  NO2CLIM SO4_A1B2030 SO4_A1B2100 SO4_OBS1980
+rm -f ECOZC OZOCLIM    SO4_A1B2040 SO4_OBS1920 SO4_OBS1990
+ln -s $DATA/ifsdata/* .
+
+# set up links to executables, needed for "launch" of coupled model.
+# Choose non-parallel IFS if available.
+
+#-----------------------------------------------------------------------
+#  Run the coupled model
+#-----------------------------------------------------------------------
+
+touch core
+chmod -w core
+failflag=false
+
+
+export OASIS3=yes
+export OASIS3DEBUGLEVEL=0
+
+export OMP_NUM_THREADS=1
+export FDB_MPI_CACHE=no
+OASIS3EXE=$BINS/oasis3
+IFSEXE=ifsMASTER
+NEMOEXE=$BINS/nemo
+
+
+get_exe -f ifsMASTER
+
+cat>configmpmd<<EOF
+$OASIS3EXE
+EOF
+i=0
+while((i<NTASKS_IFS))
+do
+  echo "$IFSEXE -v ecmwf -e $EXPVER" >>configmpmd
+  ((i=i+1))
+done
+i=0
+while((i<NEMO_NPROC))
+do
+  echo "$NEMOEXE" >>configmpmd
+  ((i=i+1))
+done
+/usr/bin/poe -pgmmodel mpmd -cmdfile configmpmd > ifs_mpmd.log 2> ifs_mpmd.err || failflag=true
+
+
+if [[ $failflag = true ]] ; then
+  banner "FC failed"
+  set +e
+    safecat NODE.*
+    safecat ifs.stat
+    safecat cplout
+    safecat ocean.output
+    [ -f outlst ] && tail -100 outlst
+    safecat ifs_mpmd.log
+    safecat ifs_mpmd.err
+    pwd ; ls -l
+  set -e
+  exit 1
+else
+  set +x
+  echo '                *************************** '
+  echo '                                            '
+  echo '                 NORMAL END TO THE FORECAST '
+  echo '                *************************** '
+  set -x
+fi
+
+fi
+
+#---------------------------------------------------------------------
+if [[ $PROFILE -gt 0 ]] ; then
+  ifsgmon model
+fi
+#---------------------------------------------------------------------
+
+files="`ls -1 NODE.* || true`"
+for name in $files ; do
+  [ -f $name ] && cat $name
+done
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+
+ls -la $WDIR $ADIR .
+
+set +e
+safecat ifs.stat
+safecat ifs.disp
+safecat stdo.lst
+safecat stderr.lst
+safecat ifs.log
+safecat ifs.err
+if [ $EPSCOUPLE = 1 ] ; then
+  safecat ocean.output
+  safecat solver.stat
+fi
+set -e
+
+xmeter step $fclength
+
+if [ $EPSCOUPLE = 1 ] ; then
+#
+# tidy nemoOASIS
+#
+   if [[ %EPSLEG:1% = 1 ]] ; then
+      nemostop=%EPSINISTEP:$FCLENGTH%
+      nemolaststep=%EPSINISTEP:$FCLENGTH%
+   else
+      nemostop=$FCLENGTH
+      (( nemolaststep=FCLENGTH+EPSINISTEP_PREVIOUS ))
+   fi
+
+   typeset -Z8 nemostop
+   typeset -Z8 nemolaststep
+
+   mv ${EXPVER}_${nemostop}_restart_????.nc $WDIR || mv ${EXPVER}_${nemostop}_restart.nc $WDIR/${EXPVER}_${nemolaststep}_restart.${EPSLEG}.nc
+   mv ${EXPVER}_*_grid_*.nc $WDIR || true
+
+fi
+
+exit

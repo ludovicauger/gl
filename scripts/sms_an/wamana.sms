@@ -38,6 +38,10 @@ cat  >$TMPDIR/wamana <<\_eof_wamana
 %include <wamana>
 _eof_wamana
 
+cat  >$TMPDIR/safecat <<\_eof_safecat
+%include <safecat>
+_eof_safecat
+
 cat  >$TMPDIR/wave_setup_3v <<\_eof_wave_setup_3v
 %include <wave_setup_3v>
 _eof_wave_setup_3v

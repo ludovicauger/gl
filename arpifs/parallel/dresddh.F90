@@ -41,13 +41,13 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 !      S. Serrar     07-Sep-2006   PRESULT and ZBUFFER extended to include intial
 !                                  values of Free Style variables
 !      G. Mozdzynski 11-May-2009 scalability optimisation for high task counts
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH4
 USE YOMMDDH  , ONLY : NDHCVSU, NDHCSSU, NDHVV, NDHVS, NDHVFS
 USE YOMPADDH , ONLY : NGLALIST, NGPUMASK
@@ -57,7 +57,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+NDHVFS+1)
+REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((YRDIMV%NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+NDHVFS+1)
 INTEGER(KIND=JPIM),INTENT(IN) :: KTID 
 INTEGER(KIND=JPIM),INTENT(IN) :: KMASK 
 
@@ -78,6 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('DRESDDH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -244,4 +245,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DRESDDH

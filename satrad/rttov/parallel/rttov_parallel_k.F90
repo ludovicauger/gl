@@ -32,23 +32,25 @@
   !
 
 
-Subroutine &
-rttov_parallel_k       &
+Subroutine rttov_parallel_k       &
       & ( errorstatus      &
       & , chanprof         &
       & , opts             &
       & , profiles         &
       & , profiles_k       &
       & , coefs            &
-      & , calcemis         &
-      & , emissivity       &
-      & , emissivity_k     &
-      & , emissivity_out   &
-      & , emissivity_out_k &
       & , transmission     &
       & , transmission_k   &
       & , radiancedata     &
       & , radiancedata_k   &
+      & , calcemis         &
+      & , emissivity       &
+      & , emissivity_k     &
+      & , calcrefl         &
+      & , reflectance      &
+      & , reflectance_k    &
+      & , aer_opt_param    &
+      & , cld_opt_param    &
       & , traj             &
       & , traj_k           &
       &,  pccomp           &
@@ -56,74 +58,76 @@ rttov_parallel_k       &
       &,  profiles_k_pc    &
       &,  profiles_k_rec   &
       &,  channels_rec     &
-      &,  nthreads         &    
-      &,  strategy         &    
-      &,  debug            &    
-& )   
+      &,  nthreads         &
+      &,  strategy         &
+      &,  debug            &
+& )
 
-
+!INTF_OFF
   Use rttov_const, Only :  &
        & errorstatus_success,&
-       & errorstatus_warning,&
        & errorstatus_fatal,  &  
-       & errorstatus_info,   &
        & sensor_id_po
-  
-! Imported Type Definitions:
+!INTF_ON
   Use rttov_types, Only :            &
         & rttov_options,             &
         & rttov_chanprof,            &
+        & rttov_emissivity,          &
+        & rttov_reflectance,         &
+        & rttov_opt_param,           &
         & rttov_pccomp,              &
         & rttov_coefs,               &
         & profile_Type,              &
         & transmission_type,         &
         & radiance_Type,             &
         & rttov_traj
-                      
-  
-  Use parkind1, Only : jpim,jprb,jplm
+
+  Use parkind1, Only : jpim, jplm
   Implicit None
 
 
 
 !subroutine arguments:
-  Integer(Kind=jpim),            Intent(out)   :: errorstatus ! return flag
-  Type(rttov_chanprof),          Intent(in)    :: chanprof(:)
-  Type(rttov_options),           Intent(in)    :: opts
-  Type(profile_Type),            Intent(in)    :: profiles( : ) ! Atmospheric profiles
-  Type(rttov_coefs),             Intent(in)    :: coefs
-  Logical(Kind=jplm),            Intent(in)    :: calcemis( : )   ! switch for emmissivity calc.
-  Real(Kind=jprb),               Intent(inout) :: emissivity( : ) ! surface emmissivity
-  Real(Kind=jprb),               Intent(inout) :: emissivity_out( : ) ! surface emmissivity
-  Type(transmission_type),       Intent(inout) :: transmission   ! transmittances and layer optical depths
-  Type(radiance_Type),           Intent(inout) :: radiancedata   ! radiances (mw/cm-1/ster/sq.m) and degK
+  Integer(Kind=jpim),             Intent(out)   :: errorstatus ! return flag
+  Type(rttov_chanprof),           Intent(in)    :: chanprof(:)
+  Type(rttov_options),            Intent(in)    :: opts
+  Type(profile_Type),             Intent(in)    :: profiles( : ) ! Atmospheric profiles
+  Type(rttov_coefs),              Intent(in)    :: coefs
+  Type(transmission_type),        Intent(inout) :: transmission     ! transmittances and layer optical depths
+  Type(radiance_Type),            Intent(inout) :: radiancedata     ! radiances (mw/cm-1/ster/sq.m) and degK
+  Type(profile_Type),             Intent(inout) :: profiles_k( : ) 
+  Type(transmission_type),        Intent(inout) :: transmission_k
+  Type(radiance_Type),            Intent(inout) :: radiancedata_k 
 
-
-
-  Type(profile_Type),            Intent(inout) :: profiles_k( : ) 
-  Real(Kind=jprb),               Intent(inout) :: emissivity_k( : ) 
-  Real(Kind=jprb),               Intent(inout) :: emissivity_out_k( : ) 
-  Type(transmission_type),       Intent(inout) :: transmission_k
-  Type(radiance_Type), Optional, Intent(inout) :: radiancedata_k 
+  Logical(Kind=jplm),      Optional, Target, Intent(in)    :: calcemis( : )    ! switch for emissivity calc.
+  Type(rttov_emissivity),  Optional, Target, Intent(inout) :: emissivity( : )  ! surface emissivity
+  Type(rttov_emissivity),  Optional, Target, Intent(inout) :: emissivity_k( : )
   
+  Logical(Kind=jplm),      Optional, Target, Intent(in)    :: calcrefl( : )    ! switch for reflectance calc.
+  Type(rttov_reflectance), Optional, Target, Intent(inout) :: reflectance( : ) ! surface reflectance
+  Type(rttov_reflectance), Optional, Target, Intent(inout) :: reflectance_k( : )
+
+  Type(rttov_opt_param), Optional, Intent(in)  :: aer_opt_param
+  Type(rttov_opt_param), Optional, Intent(in)  :: cld_opt_param
+
   Type(rttov_traj),    Optional, Intent(inout) :: traj
   Type(rttov_traj),    Optional, Intent(inout) :: traj_k
   Type(rttov_pccomp),  Optional, Intent(inout) :: pccomp
   Type(rttov_pccomp),  Optional, Intent(inout) :: pccomp_k
-  Type(profile_type),  Optional, Intent(inout) :: profiles_k_pc(:)
-  Type(profile_type),  Optional, Intent(inout) :: profiles_k_rec(:)
-  Integer(Kind=jpim),  Optional, Intent(in)    :: channels_rec(:)
+  Type(profile_type),  Optional, Intent(inout) :: profiles_k_pc( : )
+  Type(profile_type),  Optional, Intent(inout) :: profiles_k_rec( : )
+  Integer(Kind=jpim),  Optional, Intent(in)    :: channels_rec( : )
   
 
   Integer(Kind=jpim),  Optional, Intent(in)    :: nthreads
-  Integer(Kind=jpim),  Optional, Intent(in)    :: strategy ! 0 = no strategy (RTTOV computes band limits), 1 = profile-wise, 2 = channel-wise
+  ! Strategy: 0 = no strategy (RTTOV computes band limits), 1 = profile-wise, 2 = channel-wise
+  Integer(Kind=jpim),  Optional, Intent(in)    :: strategy
   Logical(Kind=jplm),  Optional, Intent(in)    :: debug
 
 !INTF_END
 
 #include "rttov_k.intfb.h"
 
-#include "rttov_alloc_rad.intfb.h"
 #include "rttov_errorreport.intfb.h"
 
 
@@ -134,31 +138,41 @@ rttov_parallel_k       &
 
 
 
-  Integer(Kind=jpim) :: iband, nbands, ibandk
-  Integer(Kind=jpim) :: ithread, mthreads
+  Integer(Kind=jpim) :: iband, nbands
+  Integer(Kind=jpim) :: mthreads
   Integer(Kind=jpim) :: nsplits
   Integer(Kind=jpim) :: ichannelk, iprofilek
   Integer(Kind=jpim) :: nlevels
-  Integer(Kind=jpim) :: nchannels_po
   Integer(Kind=jpim) :: nchannels
   Integer(Kind=jpim) :: nprofiles
   Integer(Kind=jpim) :: strategy1
   Logical(Kind=jplm) :: debug1
   Integer            :: mstat
+  Integer            :: npcscores, nchan_rec
   Integer(Kind=jpim),      Allocatable :: errorstatus_x( : )               ! errorstatus/bands
-  Integer(Kind=jpim),      Allocatable :: iband1( : ), iband2( : )         ! band limits
   Integer(Kind=jpim),      Allocatable :: ichannel1( : ), ichannel2( : )   ! channel limits
   Integer(Kind=jpim),      Allocatable :: iprofile1( : ), iprofile2( : )   ! profile limits
+  Integer(Kind=jpim),      Allocatable :: ipc1( : ), ipc2( : )             ! PCscores limits
+  Integer(Kind=jpim),      Allocatable :: ichannelrec1( : ), ichannelrec2( : ) ! PC reconstructed channel limits
   Type(rttov_chanprof),    Allocatable :: chanprof_x( :, : )               ! chanprof/bands
+  Type(rttov_opt_param),   Allocatable :: aer_opt_param_x( : )             ! user aerosol opt params
+  Type(rttov_opt_param),   Allocatable :: cld_opt_param_x( : )             ! user cloud opt params
+
+  Logical(Kind=jplm),      Pointer :: calcemis_x( : )             ! switch for emis/bands ( pointer assoc )
+  Type(rttov_emissivity),  Pointer :: emissivity_x( : )           ! surface emis/bands ( pointer assoc )
+  Type(rttov_emissivity),  Pointer :: emissivity_k_x( : )
+  
+  Logical(Kind=jplm),      Pointer :: calcrefl_x( : )             ! switch for refl/bands ( pointer assoc )
+  Type(rttov_reflectance), Pointer :: reflectance_x( : )          ! surface refl/bands ( pointer assoc )
+  Type(rttov_reflectance), Pointer :: reflectance_k_x( : )
 
   Type(transmission_type), Allocatable :: transmission_x( : )         ! transmission/bands ( pointer assoc )
   Type(radiance_Type),     Allocatable :: radiancedata_x( : )         ! radiancedata/bands ( pointer assoc )
+  Type(rttov_pccomp),      Allocatable :: pccomp_x( : )               ! pccomp/bands ( pointer assoc )
 
-
-  
-  Integer(Kind=jpim)                   :: errorstatus_k_x
   Type(transmission_type), Allocatable :: transmission_k_x( : )  
   Type(radiance_Type),     Allocatable :: radiancedata_k_x( : )  
+  Type(rttov_pccomp),      Allocatable :: pccomp_k_x( : )
 
 
 ! Activated if openmp
@@ -173,18 +187,13 @@ rttov_parallel_k       &
   debug1 = .FALSE.
   If( Present( debug ) ) debug1 = debug
 
-  If( opts%addpc ) Then
-    Call Rttov_ErrorReport( errorstatus_fatal, "PC not implemented yet in parallel routines !!", NameOfRoutine )
-    errorstatus = errorstatus_fatal
-    Return
+  If( Present( traj ) .AND. opts%config%verbose ) Then
+    Call rttov_errorreport( errorstatus_success, "traj argument will not be used !!", NameOfRoutine )
+  EndIf
+  If( Present( traj_k ) .AND. opts%config%verbose ) Then
+    Call rttov_errorreport( errorstatus_success, "traj_k argument will not be used !!", NameOfRoutine )
   EndIf
 
-  If( Present( traj ) ) Then
-    Call Rttov_ErrorReport( errorstatus_warning, "traj argument will not be used !!", NameOfRoutine )
-  EndIf
-  If( Present( traj_k ) ) Then
-    Call Rttov_ErrorReport( errorstatus_warning, "traj_k argument will not be used !!", NameOfRoutine )
-  EndIf
 
   nlevels = profiles( 1 ) % nlevels
 
@@ -192,7 +201,8 @@ rttov_parallel_k       &
   If( Present( strategy ) ) Then
     strategy1 = strategy
   EndIf
-
+  ! Must distribute work profile-wise among threads for PC-RTTOV and polarised sensors
+  If ( opts%rt_ir%pc%addpc .or. coefs%coef%id_sensor .eq. sensor_id_po ) strategy1 = 1
 
   If( Present( nthreads ) ) Then
     mthreads = nthreads
@@ -212,43 +222,17 @@ rttov_parallel_k       &
 
 
   If( strategy1 .eq. 0 ) Then
-    If( coefs%coef%id_sensor .eq. sensor_id_po ) Then
-      If( nbands .gt. nprofiles ) nbands = nprofiles
-    Else
-      If( nbands .gt. nchannels ) nbands = nchannels
-    EndIf
+    If( nbands .gt. nchannels ) nbands = nchannels
   Else If( strategy1 .eq. 1 ) Then
-      nbands = nprofiles
+    nbands = nprofiles
   Else If( strategy1 .eq. 2 ) Then
-      If( coefs%coef%id_sensor .eq. sensor_id_po ) Then
-        errorstatus = errorstatus_fatal
-        Call Rttov_ErrorReport( errorstatus_fatal, "Polarized sounders cannot be run channel by channel", NameOfRoutine )
-        Return
-      EndIf
-      nbands = nchannels
+    nbands = nchannels
   Else
     errorstatus = errorstatus_fatal
-    Call Rttov_ErrorReport( errorstatus_fatal, "Unknown strategy", NameOfRoutine )
+    Call rttov_errorreport( errorstatus_fatal, "Unknown strategy", NameOfRoutine )
     Return
   Endif
   
-  Allocate( iband1( mthreads ), stat = mstat )
-  If( mstat .ne. 0 ) Goto 100
-  Allocate( iband2( mthreads ), stat = mstat )
-  If( mstat .ne. 0 ) Goto 100
-  
-  !
-  ! we split the input array channels in bands
-  !
-  ibandk = 1_jpim
-  Do ithread = 1, mthreads
-    iband1( ithread ) = ibandk
-    ibandk = ibandk + nbands / mthreads - 1_jpim
-    If( ithread .eq. mthreads ) ibandk = nbands
-    iband2( ithread ) = ibandk
-    ibandk = ibandk + 1_jpim 
-  EndDo
-
 
   If( debug1 ) Then
   Write( *, '(A20," = ",I8)' ) "nprofiles", nprofiles
@@ -261,6 +245,19 @@ rttov_parallel_k       &
   Allocate( ichannel2( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
   
+  If( opts%rt_ir%pc%addpc ) Then
+    Allocate( ipc1( nbands ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    Allocate( ipc2( nbands ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    If( opts%rt_ir%pc%addradrec ) Then
+      Allocate( ichannelrec1( nbands ), stat = mstat )
+      If( mstat .ne. 0 ) Goto 100
+      Allocate( ichannelrec2( nbands ), stat = mstat )
+      If( mstat .ne. 0 ) Goto 100
+    EndIf
+  EndIf
+  
   Allocate( iprofile1( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
   Allocate( iprofile2( nbands ), stat = mstat )
@@ -270,23 +267,62 @@ rttov_parallel_k       &
   If( mstat .ne. 0 ) Goto 100
   Allocate( radiancedata_x( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
+  If( opts%rt_ir%pc%addpc ) Then
+    Allocate( pccomp_x( nbands ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+  EndIf
 
+  Allocate( aer_opt_param_x( nbands ), stat = mstat )
+  If( mstat .ne. 0 ) Goto 100
+  Allocate( cld_opt_param_x( nbands ), stat = mstat )
+  If( mstat .ne. 0 ) Goto 100
 
-  
   Allocate( transmission_k_x( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
   Allocate( radiancedata_k_x( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
+  If( opts%rt_ir%pc%addpc ) Then
+    Allocate( pccomp_k_x( nbands ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+  EndIf
   
-  Allocate( chanprof_x( nchannels / nbands + nbands, nbands ), stat = mstat )
+  If ( strategy1 .eq. 1 ) Then
+    If ( opts%rt_ir%pc%addpc ) Then
+      ! Always the same number of channels per profile for PCs (nbands == nprofiles)
+      Allocate( chanprof_x( nchannels / nbands, nbands ), stat = mstat )
+    Else If ( coefs%coef%id_sensor .eq. sensor_id_po ) Then
+      ! Account for extreme variations in channels per profile
+      Allocate( chanprof_x( coefs%coef%fmv_chn, nbands ), stat = mstat )
+    Else
+      ! In the general case ensure chanprof_x is large enough if one profile
+      ! is run for every channel and another is run for only one channel.
+      ! The only way to do this without explicitly finding the maximum number of
+      ! channels per profile is to size chanprof_x by chanprof. This shouldn't be a
+      ! problem since the prof-by-prof strategy is intended for debugging rather than
+      ! for general use.
+      Allocate( chanprof_x( nchannels, nbands ), stat = mstat )
+    EndIf
+  Else If ( strategy1 .eq. 2 ) Then
+    ! One channel per band (i.e. nbands == nchannels)
+    Allocate( chanprof_x( 1, nbands ), stat = mstat )
+  Else
+    Allocate( chanprof_x( nchannels / nbands + nbands, nbands ), stat = mstat )
+  EndIf
   If( mstat .ne. 0 ) Goto 100
   Allocate( errorstatus_x( nbands ), stat = mstat )
   If( mstat .ne. 0 ) Goto 100
-  
-  
+
   ichannel1( : ) = 0_jpim
   ichannel2( : ) = 0_jpim
   
+  If( opts%rt_ir%pc%addpc ) Then
+    ipc1( : ) = 0_jpim
+    ipc2( : ) = 0_jpim
+    If( opts%rt_ir%pc%addradrec ) Then
+      ichannelrec1( : ) = 0_jpim
+      ichannelrec2( : ) = 0_jpim
+    EndIf
+  EndIf
   
   iprofile1( : ) = 0_jpim
   iprofile2( : ) = 0_jpim
@@ -295,36 +331,11 @@ rttov_parallel_k       &
   ! Build the array of lower/upper bounds of bands
   !
 
-  If( ( strategy1 .eq. 0 ) .and. ( coefs%coef%id_sensor .eq. sensor_id_po ) ) Then
-    !
-    ! The approach is different for PO sensors
-    ! because some channels cannot be separated in the
-    ! computations; hence we must split the workload
-    ! profile-wise
-    !
-    ichannelk = 1_jpim
-    iprofilek = 1_jpim
-    Do iband = 1, nbands
-      nchannels_po = 0_jpim
-      ichannel1( iband ) = ichannelk
-      Do While( ( iprofilek .le. nprofiles ) &
-          .and. ( ichannelk .lt. nchannels ) )
-        Do While( ( iprofilek .le. nprofiles ) &
-            .and. ( ichannelk .lt. nchannels ) )
-          ichannelk = ichannelk + 1_jpim
-          nchannels_po = nchannels_po + 1_jpim
-          If( chanprof( ichannelk )%prof .ne. iprofilek ) Then
-            iprofilek = iprofilek + 1_jpim
-            Exit
-          End If
-        End Do
-        If( nchannels_po .ge. nchannels / nbands ) Exit
-      End Do
-      ichannel2( iband ) = ichannelk - 1_jpim
-    End Do
-    ! What remains is given to the last band
-    ichannel2( nbands ) = nchannels
-  Else If( strategy1 .eq. 1 ) Then
+  If( strategy1 .eq. 1 ) Then
+    If( opts%rt_ir%pc%addpc ) Then
+      npcscores = size(pccomp%pcscores) / size(profiles)
+      If( opts%rt_ir%pc%addradrec ) nchan_rec = size(channels_rec)
+    EndIf
     ichannelk = 1_jpim
     Do iband = 1, nbands
       ichannel1( iband ) = ichannelk
@@ -336,6 +347,16 @@ rttov_parallel_k       &
         ichannelk = ichannelk + 1_jpim
       EndDo
       ichannel2( iband ) = ichannelk-1_jpim
+      If( opts%rt_ir%pc%addpc ) Then
+        ! With one profile per band, splitting the pcscores and reconstructed channels
+        ! among bands is quite simple
+        ipc1( iband ) = (iband-1_jpim) * npcscores + 1_jpim
+        ipc2( iband ) = ipc1( iband ) + npcscores - 1_jpim
+        If( opts%rt_ir%pc%addradrec ) Then
+          ichannelrec1( iband ) = (iband-1_jpim) * nchan_rec + 1_jpim
+          ichannelrec2( iband ) = ichannelrec1( iband ) + nchan_rec - 1_jpim
+        EndIf
+      EndIf
     EndDo
   Else
     !
@@ -352,11 +373,9 @@ rttov_parallel_k       &
     End Do
   End If
 
-
- 
   chanprof_x( :, : )%chan = 0_jpim
   chanprof_x( :, : )%prof = 0_jpim
-  
+
   Do iband = 1, nbands
     iprofile1( iband ) = chanprof( ichannel1( iband ) )%prof
     iprofile2( iband ) = chanprof( ichannel2( iband ) )%prof
@@ -372,14 +391,6 @@ rttov_parallel_k       &
   
   If( debug1 ) Then
 
-  Do ithread = 1, mthreads
-    Write( *, * )
-    Write( *, '(A20," = ",I5)' ) "thread", ithread
-    Write( *, '(A20," = ",I5)' ) "iband1", iband1( ithread )
-    Write( *, '(A20," = ",I5)' ) "iband2", iband2( ithread )
-    Write( *, * )
-  EndDo
-
   Do iband = 1, nbands
     Write( *, * )
     Write( *, '(A20," = ",I5)' ) "band", iband
@@ -392,7 +403,55 @@ rttov_parallel_k       &
 
   Endif
   
+  If (Present(calcemis)) Then
+    calcemis_x => calcemis
+  Else
+    Allocate( calcemis_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    calcemis_x(:) = .true.
+  EndIf
   
+  If (Present(emissivity)) Then
+    emissivity_x => emissivity
+  Else
+    Allocate( emissivity_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+  EndIf
+  
+  If (Present(emissivity_k)) Then
+    emissivity_k_x => emissivity_k
+  Else
+    Allocate( emissivity_k_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    emissivity_k_x(:) % emis_in  = 0.
+    emissivity_k_x(:) % emis_out = 0.
+  EndIf
+
+  If (Present(calcrefl)) Then
+    calcrefl_x => calcrefl
+  Else
+    Allocate( calcrefl_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    calcrefl_x(:) = .true.
+  EndIf
+
+  If (Present(reflectance)) Then
+    reflectance_x => reflectance
+  Else
+    Allocate( reflectance_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100    
+  EndIf
+  
+  If (Present(reflectance_k)) Then
+    reflectance_k_x => reflectance_k
+  Else
+    Allocate( reflectance_k_x( nchannels ), stat = mstat )
+    If( mstat .ne. 0 ) Goto 100
+    reflectance_k_x(:) % refl_in  = 0.
+    reflectance_k_x(:) % refl_out = 0.
+  EndIf
+
+
   !
   ! we make the correct pointers associations between temporary transmissions
   ! and radiances and arrays passed as input
@@ -404,31 +463,38 @@ rttov_parallel_k       &
     Call AssociateRadiance( ichannel1( iband ), ichannel2( iband ), &
      & radiancedata_x( iband ), radiancedata )
 
-    
-    
+    If( opts%rt_ir%pc%addpc ) Then
+      If( opts%rt_ir%pc%addradrec ) Then
+        Call AssociatePCcomp( ipc1( iband ), ipc2( iband ), &
+        & pccomp_x( iband ), pccomp, ichannelrec1( iband ), ichannelrec2( iband ) )
+      Else
+        Call AssociatePCcomp( ipc1( iband ), ipc2( iband ), &
+        & pccomp_x( iband ), pccomp )
+      EndIf
+    EndIf
+
+    If( Present(aer_opt_param) .AND. opts%rt_ir%user_aer_opt_param ) Then
+      Call AssociateOptParam( ichannel1( iband ), ichannel2( iband ), &
+      & aer_opt_param_x( iband ), aer_opt_param )
+    EndIf
+    If( Present(cld_opt_param) .AND. opts%rt_ir%user_cld_opt_param ) Then
+      Call AssociateOptParam( ichannel1( iband ), ichannel2( iband ), &
+      & cld_opt_param_x( iband ), cld_opt_param )
+    EndIf
+
     Call AssociateTransmission( ichannel1( iband ), ichannel2( iband ), &
      & transmission_k_x( iband ), transmission_k )
-    If( Present( radiancedata_k ) ) Then
-      Call AssociateRadiance( ichannel1( iband ), ichannel2( iband ), &
-       & radiancedata_k_x( iband ), radiancedata_k )
-    Else
-      !
-      ! special case for the optional radiancedata_k of rttov_k
-      ! we chose to provide the default
-      !
-      Call rttov_alloc_rad( errorstatus_k_x, Int(ichannel2( iband ) - ichannel1( iband ) + 1,jpim), &
-      & radiancedata_k_x( iband ), nlevels-1_jpim, 1_jpim )
-      If( errorstatus_k_x .ne. 0 ) Goto 100
-
-      radiancedata_k_x( iband ) % clear( : )       = 0._jprb
-      radiancedata_k_x( iband ) % cloudy( : )      = 0._jprb
-      radiancedata_k_x( iband ) % bt_clear( : )    = 0._jprb
-      radiancedata_k_x( iband ) % upclear( : )     = 0._jprb
-      radiancedata_k_x( iband ) % reflclear( : )   = 0._jprb
-      radiancedata_k_x( iband ) % overcast( :, : ) = 0._jprb
-      radiancedata_k_x( iband ) % bt( : )          = 1._jprb
-      radiancedata_k_x( iband ) % total( : )       = 1._jprb
-      
+    Call AssociateRadiance( ichannel1( iband ), ichannel2( iband ), &
+      & radiancedata_k_x( iband ), radiancedata_k )
+    
+    If( opts%rt_ir%pc%addpc ) Then
+      If( opts%rt_ir%pc%addradrec ) Then
+        Call AssociatePCcomp( ipc1( iband ), ipc2( iband ), &
+        & pccomp_k_x( iband ), pccomp_k, ichannelrec1( iband ), ichannelrec2( iband ) )
+      Else
+        Call AssociatePCcomp( ipc1( iband ), ipc2( iband ), &
+        & pccomp_k_x( iband ), pccomp_k )
+      EndIf
     EndIf
     
     
@@ -438,7 +504,7 @@ rttov_parallel_k       &
   
   
 !$OMP PARALLEL DO PRIVATE( iband ) NUM_THREADS( mthreads ) SCHEDULE( DYNAMIC )
-  Do iband = 1, nbands
+Do iband = 1, nbands
 
   If( debug1 ) Then
 !    Print *, "================================================"
@@ -452,72 +518,135 @@ rttov_parallel_k       &
     Write( *, '(A20," = ",I5)' ) "nchannels", ichannel2( iband ) - ichannel1( iband ) + 1
     Write( *, '(A20," = ",100(I5))' ) "channels", chanprof_x( :, iband )%chan
     Write( *, '(A20," = ",100(I5))' ) "lprofiles", chanprof_x( :, iband )%prof
-    Write( *, '(A20," = ",L5)' ) "opts", opts
     Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "profiles",          &
     &"profiles", iprofile1( iband ), iprofile2( iband )
     Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "profiles_k",        &
     &"profiles_k", ichannel1( iband ), ichannel2( iband )
     Write( *, '(A20)' ) "coefs"
-    Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "calcemis",          &
-    &"calcemis", ichannel1( iband ), ichannel2( iband )
-    Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emissivity",        &
-    &"emissivity", ichannel1( iband ), ichannel2( iband )
-    Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emissivity_k",      &
-    &"emissivity_k", ichannel1( iband ), ichannel2( iband )
-    Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emissivity_out",    &
-    &"emissivity_out", ichannel1( iband ), ichannel2( iband )
-    Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emissivity_out_k",  &
-    &"emissivity_out_k", ichannel1( iband ), ichannel2( iband )
-    Write( *, '(A20)' ) "transmission"
-    Write( *, '(A20)' ) "transmission_k"
-    Write( *, '(A20)' ) "radiancedata"
-    Write( *, '(A20)' ) "radiancedata_k"
+
+#ifndef RTTOV_NAG53
+    If (Present(calcemis)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "calcemis",        &
+      &"calcemis", ichannel1( iband ), ichannel2( iband )
+    Endif
+    If (Present(emissivity)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emis%emis_in",    &
+      &"emis%emis_in", ichannel1( iband ), ichannel2( iband )
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emis%emis_out",   &
+      &"emis%emis_out", ichannel1( iband ), ichannel2( iband )
+    Endif
+    If (Present(emissivity_k)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emis_k%emis_in", &
+      &"emis_k%emis_in", ichannel1( iband ), ichannel2( iband )
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "emis_k%emis_out", &
+      &"emis_k%emis_out", ichannel1( iband ), ichannel2( iband )
+    Endif
+    If (Present(calcrefl)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "calcrefl",        &
+      &"calcrefl", ichannel1( iband ), ichannel2( iband )
+    Endif
+    If (Present(reflectance)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "refl%refl_in",    &
+      &"refl%refl_in", ichannel1( iband ), ichannel2( iband )
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "refl%refl_out",   &
+      &"refl%refl_out", ichannel1( iband ), ichannel2( iband )
+    Endif
+    If (Present(reflectance_k)) Then
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "refl_k%refl_in", &
+      &"refl_k%refl_in", ichannel1( iband ), ichannel2( iband )
+      Write( *, '(A20," = ",A20," ( ",I5," : ",I5," ) ")' ) "refl_k%refl_out", &
+      &"refl_k%refl_out", ichannel1( iband ), ichannel2( iband )
+    Endif
+
+#endif
+
     Write( *, * )
     
   Endif
 
 
+  If( opts%rt_ir%pc%addpc ) Then
+    If( opts%rt_ir%pc%addradrec ) Then
+      Call &
+        & rttov_k                                                                            &
+        & ( errorstatus_x( iband )                                                           &
+        & , chanprof_x( 1 : ichannel2( iband ) - ichannel1( iband ) + 1, iband )             &
+        & , opts                                                                             &
+        & , profiles( iprofile1( iband ) : iprofile2( iband ) )                              &
+        & , profiles_k( ichannel1( iband ) : ichannel2( iband ) )                            &
+        & , coefs                                                                            &
+        & , transmission_x( iband )                                                          &
+        & , transmission_k_x( iband )                                                        &
+        & , radiancedata_x( iband )                                                          &
+        & , radiancedata_k_x( iband )                                                        &
+        & , calcemis_x( ichannel1( iband ) : ichannel2( iband ) )                            &
+        & , emissivity_x( ichannel1( iband ) : ichannel2( iband ) )                          &
+        & , emissivity_k_x( ichannel1( iband ) : ichannel2( iband ) )                        &
+        & , calcrefl_x( ichannel1( iband ) : ichannel2( iband ) )                            &
+        & , reflectance_x( ichannel1( iband ) : ichannel2( iband ) )                         &
+        & , reflectance_k_x( ichannel1( iband ) : ichannel2( iband ) )                       &
+        & , aer_opt_param_x( iband )                                                         &
+        & , cld_opt_param_x( iband )                                                         &
+        & , pccomp         = pccomp_x( iband )                                               &
+        & , pccomp_k       = pccomp_k_x( iband )                                             &
+        & , profiles_k_rec = profiles_k_rec( ichannelrec1( iband ) : ichannelrec2( iband ) ) &
+        & , channels_rec   = channels_rec                                                    &
+        & )
+    Else
+      Call &
+        & rttov_k                                                                        &
+        & ( errorstatus_x( iband )                                                       &
+        & , chanprof_x( 1 : ichannel2( iband ) - ichannel1( iband ) + 1, iband )         &
+        & , opts                                                                         &
+        & , profiles( iprofile1( iband ) : iprofile2( iband ) )                          &
+        & , profiles_k( ichannel1( iband ) : ichannel2( iband ) )                        &
+        & , coefs                                                                        &
+        & , transmission_x( iband )                                                      &
+        & , transmission_k_x( iband )                                                    &
+        & , radiancedata_x( iband )                                                      &
+        & , radiancedata_k_x( iband )                                                    &
+        & , calcemis       = calcemis_x( ichannel1( iband ) : ichannel2( iband ) )       &
+        & , emissivity     = emissivity_x( ichannel1( iband ) : ichannel2( iband ) )     &
+        & , emissivity_k   = emissivity_k_x( ichannel1( iband ) : ichannel2( iband ) )   &
+        & , calcrefl       = calcrefl_x( ichannel1( iband ) : ichannel2( iband ) )       &
+        & , reflectance    = reflectance_x( ichannel1( iband ) : ichannel2( iband ) )    &
+        & , reflectance_k  = reflectance_k_x( ichannel1( iband ) : ichannel2( iband ) )  &
+        & , aer_opt_param  = aer_opt_param_x( iband )                                    &
+        & , cld_opt_param  = cld_opt_param_x( iband )                                    &
+        & , pccomp         = pccomp_x( iband )                                           &
+        & , pccomp_k       = pccomp_k_x( iband )                                         &
+        & , profiles_k_pc  = profiles_k_pc( ipc1( iband ) : ipc2( iband ) )              &
+        & , channels_rec   = channels_rec                                                &
+        & )
+    EndIf
+  Else
+      Call &
+        & rttov_k                                                                        &
+        & ( errorstatus_x( iband )                                                       &
+        & , chanprof_x( 1 : ichannel2( iband ) - ichannel1( iband ) + 1, iband )         &
+        & , opts                                                                         &
+        & , profiles( iprofile1( iband ) : iprofile2( iband ) )                          &
+        & , profiles_k( ichannel1( iband ) : ichannel2( iband ) )                        &
+        & , coefs                                                                        &
+        & , transmission_x( iband )                                                      &
+        & , transmission_k_x( iband )                                                    &
+        & , radiancedata_x( iband )                                                      &
+        & , radiancedata_k_x( iband )                                                    &
+        & , calcemis = calcemis_x( ichannel1( iband ) : ichannel2( iband ) )             &
+        & , emissivity = emissivity_x( ichannel1( iband ) : ichannel2( iband ) )         &
+        & , emissivity_k  = emissivity_k_x( ichannel1( iband ) : ichannel2( iband ) )    &
+        & , calcrefl = calcrefl_x( ichannel1( iband ) : ichannel2( iband ) )             &
+        & , reflectance = reflectance_x( ichannel1( iband ) : ichannel2( iband ) )       &
+        & , reflectance_k = reflectance_k_x( ichannel1( iband ) : ichannel2( iband ) )   &
+        & , aer_opt_param = aer_opt_param_x( iband )                                     &
+        & , cld_opt_param = cld_opt_param_x( iband )                                     &
+        & )
+  EndIf
 
-    Call &
-      & rttov_k                                                                &
-      & ( errorstatus_x( iband )                                               &
-      & , chanprof_x( 1 : ichannel2( iband ) - ichannel1( iband ) + 1, iband ) &
-      & , opts                                                                 &
-      & , profiles( iprofile1( iband ) : iprofile2( iband ) )                  &
-      & , profiles_k( ichannel1( iband ) : ichannel2( iband ) )                &
-      & , coefs                                                                &
-      & , calcemis( ichannel1( iband ) : ichannel2( iband ) )                  &
-      & , emissivity( ichannel1( iband ) : ichannel2( iband ) )                &
-      & , emissivity_k( ichannel1( iband ) : ichannel2( iband ) )              &
-      & , emissivity_out( ichannel1( iband ) : ichannel2( iband ) )            &
-      & , emissivity_out_k( ichannel1( iband ) : ichannel2( iband ) )          &
-      & , transmission_x( iband )                                              &
-      & , transmission_k_x( iband )                                            &
-      & , radiancedata_x( iband )                                              &
-      & , radiancedata_k_x( iband )                                            &
-      &,  pccomp                = pccomp                                       &
-      &,  pccomp_k              = pccomp_k                                     &
-      &,  profiles_k_pc         = profiles_k_pc                                &
-      &,  profiles_k_rec        = profiles_k_rec                               &
-      &,  channels_rec          = channels_rec                                 &
-      & ) 
-   
-!     Print *, iband, errorstatus_x(iband )
-   
-  End Do
+End Do
 !$OMP END PARALLEL DO
 
 
-
-
-  If( .not. Present( radiancedata_k ) ) Then
-    Do iband = 1, nbands
-
-      Call rttov_alloc_rad( errorstatus_k_x, Int(ichannel2( iband ) - ichannel1( iband ) + 1,jpim), &
-      & radiancedata_k_x( iband ), nlevels, 0_jpim )
-
-    EndDo
-  EndIf
 
 
 !  Do iband = 1, nbands
@@ -535,41 +664,80 @@ rttov_parallel_k       &
 !    Do iprofilek = iprofile1( iband ), iprofile2( iband )
 !      Print *, iprofilek, " <= ", iband, iprofilek - iprofile1( iband ) + 1, &
 !      & errorstatus_x( iprofilek - iprofile1( iband ) + 1, iband )
-!      Call SetMaxErrorStatus( &
-!       &  errorstatus( iprofilek ), &
-!       &  errorstatus_x( iprofilek - iprofile1( iband ) + 1, iband ) )
 !    EndDo
 !  EndDo
 
   
   DeAllocate( chanprof_x )
   DeAllocate( errorstatus_x )
+  
+  If (Present(calcemis)) Then
+    Nullify( calcemis_x )
+  Else
+    DeAllocate( calcemis_x )
+  EndIf
+  
+  If (Present(emissivity)) Then
+    Nullify( emissivity_x )
+  Else
+    DeAllocate( emissivity_x )
+  EndIf
+  
+  If (Present(emissivity_k)) Then
+    Nullify( emissivity_k_x )
+  Else
+    DeAllocate( emissivity_k_x )
+  EndIf
+
+  If (Present(calcrefl)) Then
+    Nullify( calcrefl_x )
+  Else
+    DeAllocate( calcrefl_x )
+  EndIf
+  
+  If (Present(reflectance)) Then
+    Nullify( reflectance_x )
+  Else
+    DeAllocate( reflectance_x )
+  EndIf
+  
+  If (Present(reflectance_k)) Then
+    Nullify( reflectance_k_x )
+  Else
+    DeAllocate( reflectance_k_x )
+  EndIf
 
   DeAllocate( transmission_x )
   DeAllocate( radiancedata_x )
 
-  
+  If( opts%rt_ir%pc%addpc ) DeAllocate( pccomp_x )
 
   DeAllocate( transmission_k_x )
   DeAllocate( radiancedata_k_x )
-
+  If( opts%rt_ir%pc%addpc ) DeAllocate( pccomp_k_x )
 
   
   DeAllocate( iprofile2 )
   DeAllocate( iprofile1 )
 
+  If( opts%rt_ir%pc%addpc ) Then
+    DeAllocate( ipc2 )
+    DeAllocate( ipc1 )
+    If( opts%rt_ir%pc%addradrec )Then
+      DeAllocate( ichannelrec2 )
+      DeAllocate( ichannelrec1 )
+    EndIf
+  EndIf
+
   DeAllocate( ichannel2 )
   DeAllocate( ichannel1 )
 
   
-  DeAllocate( iband2 )
-  DeAllocate( iband1 )
-
   Return
   
 100 Continue
     
-    Call Rttov_ErrorReport( errorstatus_fatal, "Memory allocation failed", NameOfRoutine )
+    Call rttov_errorreport( errorstatus_fatal, "Memory allocation failed", NameOfRoutine )
 
     Stop  
   
@@ -577,77 +745,113 @@ Contains
 
   ! ancillary routines
 
-!  Subroutine SetMaxErrorStatus( e1, e2 ) 
-!    Integer(Kind=jpim), Intent(inout) :: e1
-!    Integer(Kind=jpim), Intent(in) :: e2
-!    
-!    If( e1 .eq. errorstatus_fatal   ) Return
-!    If( e2 .eq. errorstatus_fatal   ) e1 = errorstatus_fatal
-!    If( e1 .eq. errorstatus_warning ) Return
-!    If( e2 .eq. errorstatus_warning ) e1 = errorstatus_warning
-!    If( e1 .eq. errorstatus_info    ) Return
-!    If( e2 .eq. errorstatus_info    ) e1 = errorstatus_info
-!    If( e1 .eq. errorstatus_success ) Return
-!    If( e2 .eq. errorstatus_success ) e1 = errorstatus_success
-!    
-!  End Subroutine
-  
   Subroutine AssociateRadiance( ichannel1, ichannel2, radiancedata_x, radiancedata )
     Integer(Kind=jpim), Intent(in) :: ichannel1, ichannel2
     Type(radiance_Type), Intent(in) :: radiancedata
     Type(radiance_Type), Intent(out) :: radiancedata_x
-    
+
     radiancedata_x % clear &
       => radiancedata % clear( ichannel1 : ichannel2 )
 
     radiancedata_x % cloudy &
       => radiancedata % cloudy( ichannel1 : ichannel2 )
-    
+
     radiancedata_x % total &
       => radiancedata % total( ichannel1 : ichannel2 )
-    
+
     radiancedata_x % bt &
       => radiancedata % bt( ichannel1 : ichannel2 )
-    
+
     radiancedata_x % bt_clear &
       => radiancedata % bt_clear( ichannel1 : ichannel2 )
-    
-    radiancedata_x % upclear &
-      => radiancedata % upclear( ichannel1 : ichannel2 )
-    
-    radiancedata_x % dnclear &
-      => radiancedata % dnclear( ichannel1 : ichannel2 )
-    
-    radiancedata_x % reflclear &
-      => radiancedata % reflclear( ichannel1 : ichannel2 )
-    
+
+    radiancedata_x % refl &
+      => radiancedata % refl( ichannel1 : ichannel2 )
+
+    radiancedata_x % refl_clear &
+      => radiancedata % refl_clear( ichannel1 : ichannel2 )
+
     radiancedata_x % overcast &
       => radiancedata % overcast( :, ichannel1 : ichannel2 )
-  
-    radiancedata_x % up &
-      => radiancedata % up( :, ichannel1 : ichannel2 )
-  
-    radiancedata_x % down &
-      => radiancedata % down( :, ichannel1 : ichannel2 )
-  
-    radiancedata_x % surf &
-      => radiancedata % surf( :, ichannel1 : ichannel2 )
-  
+
   End Subroutine
+
 
   Subroutine AssociateTransmission( ichannel1, ichannel2, transmission_x, transmission )
     Integer(Kind=jpim), Intent(in) :: ichannel1, ichannel2
     Type(transmission_type), Intent(in) :: transmission
     Type(transmission_type), Intent(out) :: transmission_x
-    
-    transmission_x % tau_levels & 
+
+    transmission_x % tau_levels &
       => transmission % tau_levels( :, ichannel1 : ichannel2 )
 
     transmission_x % tau_total &
       => transmission % tau_total( ichannel1 : ichannel2 )
-      
+
+    transmission_x % tausun_levels_path1 &
+      => transmission % tausun_levels_path1( :, ichannel1 : ichannel2 )
+
+    transmission_x % tausun_total_path1 &
+      => transmission % tausun_total_path1( ichannel1 : ichannel2 )
+
+    transmission_x % tausun_levels_path2 &
+      => transmission % tausun_levels_path2( :, ichannel1 : ichannel2 )
+
+    transmission_x % tausun_total_path2 &
+      => transmission % tausun_total_path2( ichannel1 : ichannel2 )
+
   End Subroutine
-  
+
+  Subroutine AssociatePCcomp( ipc1, ipc2, pccomp_x, pccomp, ichannelrec1, ichannelrec2 )
+    Integer(Kind=jpim), Intent(in) :: ipc1, ipc2
+    Type(rttov_pccomp), Intent(in) :: pccomp
+    Type(rttov_pccomp), Intent(out) :: pccomp_x
+    Integer(Kind=jpim), Intent(in), Optional :: ichannelrec1, ichannelrec2
+
+    pccomp_x % pcscores &
+      => pccomp % pcscores( ipc1 : ipc2 )
+
+    If( Present(ichannelrec1) ) Then
+      pccomp_x % bt_pccomp &
+        => pccomp % bt_pccomp( ichannelrec1 : ichannelrec2 )
+
+      pccomp_x % total_pccomp &
+        => pccomp % total_pccomp( ichannelrec1 : ichannelrec2 )
+    EndIf
+
+  End Subroutine
+
+  Subroutine AssociateOptParam( ichannel1, ichannel2, opt_param_x, opt_param )
+    Integer(Kind=jpim), Intent(in) :: ichannel1, ichannel2
+    Type(rttov_opt_param), Intent(in) :: opt_param
+    Type(rttov_opt_param), Intent(out) :: opt_param_x
+
+    opt_param_x % abs &
+      => opt_param % abs( ichannel1 : ichannel2, : )
+
+    opt_param_x % sca &
+      => opt_param % sca( ichannel1 : ichannel2, : )
+
+    opt_param_x % bpr &
+      => opt_param % bpr( ichannel1 : ichannel2, : )
+
+    opt_param_x % pha &
+      => opt_param % pha( ichannel1 : ichannel2, : , : )
+
+    opt_param_x % phangle &
+      => opt_param % phangle( : )
+
+    opt_param_x % cosphangle &
+      => opt_param % cosphangle( : )
+
+    opt_param_x % iphangle &
+      => opt_param % iphangle( : )
+
+    opt_param_x % minphadiff &
+      = opt_param % minphadiff
+
+  End Subroutine
+
 End Subroutine
 
 

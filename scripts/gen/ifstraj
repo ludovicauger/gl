@@ -1,5 +1,5 @@
 :
-#ifstraj              version:  20100518
+#ifstraj              version:  20111123
 set  -euxv
 
 #=======================================================================
@@ -10,31 +10,35 @@ set  -euxv
 #     Purpose     : Run trajectory
 #     -------
 #
-#     Usage       : ifstraj  -u uptraj [-s step] [-r rerun]
+#     Usage       : ifstraj  -u uptraj [-s step] [-r rerun] [-m sat_monitor]
 #     -----
 #
 #     Parameters  : -u uptraj  - trajectory update number
 #     ----------    -s step    - step (in hours - LATE4DSTART only)
 #                   -r rerun   - rerun screening for VarBC coldstart (option2)
+#                   -m sat_monitor - run only monitoring of passive satellites
 #
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
-USAGE="$0 -u uptraj [-s late4dstep]"
+USAGE="$0 -u uptraj [-s late4dstep] [-m sat_monitor]"
 
 errflg=0
 uptraj=
 late4dstep=999
 rerun=false
+sat_monitor=false
 
-while getopts u:s:r: option
+while getopts u:s:r:m: option
 do
   case $option in
     u) uptraj=$OPTARG;;
     s) late4dstep=$OPTARG;;
     r) rerun=$OPTARG;;
+    m) sat_monitor=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -60,15 +64,21 @@ if [[ $uptraj -eq 999 && $late4dstep -eq 999 ]] ; then
   exit 2
 fi
 
-#=======================================================================
-#   Settings for ADM-Aeolus (DWL HLoS) processing
-#=======================================================================
+if [[ "$sat_monitor" != @(true|false) ]] ; then
+  echo $USAGE >&2
+  echo "-m sat_monitor can only be true (yes) or false (no)"
+  exit 2
+fi
 
-laeolus_l2bp=".false."
-laeolus_amd=".false."
-if [[ $uptraj -eq 0 ]]; then
-  laeolus_l2bp=".$LAEOLUS."
-  laeolus_amd=".true."
+member=$MEMBER
+endamembers=$(( ENDANENS + 1 ))
+
+if [[ $LENKF = true ]] ; then
+  export NENSFNB=$member
+#AF not needed anymore  export ODB_MAXCTX=401
+  lhuberbgqcg="LHUBERBGQCG=false,"
+else
+  lhuberbgqcg=""
 fi
 
 #=======================================================================
@@ -111,10 +121,9 @@ date_ers2_cmod5=2003082118
 #   Model errors
 #=======================================================================
 
-if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true && \
-      $STREAM != SCDA     &&  $NSUBWIN4D -le 0 ]] ; then
+if [[ $LWEAK4DVAR = true ]] ; then
   if [[ $uptraj -eq 0 ]] ; then
-    if [[ $LFGMODERR = true ]] ; then
+    if [[ $LBGMODERR = true ]] ; then
       LMODERR=true
     else
       LMODERR=false
@@ -133,7 +142,6 @@ if [[ $NSUBWIN4D -gt 0 ]] ; then
 else
   bgdir=$WDIR
 fi
-
 #=======================================================================
 #   Except on first trajectory, go from low to high resolution.
 #   Interpolation is done by the IFS using spint method in suspecg.
@@ -184,8 +192,14 @@ if [[ $uptraj -eq ${MXUP_TRAJ} && $IFSMODE = 3d_fgat ]] ; then
   ln  -s $WDIR/reftrajshml_fgat   ICMSH${EXPVER}BGHR
   ln  -s $WDIR/reftrajggsfc_fgat  ICMGG${EXPVER}BGHR
   ln  -s $WDIR/reftrajggml_fgat   ICMGG${EXPVER}BGHRUA
-elif [[ $uptraj -le 1 ]] || \
-     [[ $uptraj -le $MXUP_TRAJ && $LMODERR = true && $NTYPE_MODERR = 4 ]] ; then
+elif [[ $LENKF = true && $uptraj = 999 ]] ; then
+  ln  -s $WDIR/analshml       ICMSH${EXPVER}INIT
+  ln  -s $WDIR/analggsfc      ICMGG${EXPVER}INIT
+  ln  -s $WDIR/analggml       ICMGG${EXPVER}INIUA
+  ln  -s $WDIR/analshml       ICMSH${EXPVER}BGHR
+  ln  -s $WDIR/analggsfc      ICMGG${EXPVER}BGHR
+  ln  -s $WDIR/analggml       ICMGG${EXPVER}BGHRUA
+elif [[ $uptraj -le 1 ]] ; then
   # fetch the initial (4v trajectory == background) and background
   ln  -s $WDIR/reftrajshml       ICMSH${EXPVER}INIT
   ln  -s $WDIR/reftrajggsfc      ICMGG${EXPVER}INIT
@@ -214,38 +228,36 @@ fi
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
-
-if [[ $LAERO = true ]] ; then
-  naerosfc=${naerosfc}
-  aerosfc=${aero_sfc_nam}
-  naerosfcextra=0
-  aerosfcextra=""
-  naeroml_extra=${naeroml_extra}
-  aeroml_extra=${aeroml_extra_nam}
-  nuvml_extra=${nuvml_extra}
-  uvml_extra=${uvml_extra_nam}
-else 
-  naerosfc=0
-  aerosfc=""
-  aero=""
-  naerosfcextra=0
-  aerosfcextra=""
-  naeroml_extra=0
-  aeroml_extra=""
-  nuvml_extra=0
-  uvml_extra=""
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi
 fi
 
-
-
 #=======================================================================
-#   Input CO2 Flux data
+#   Input CO2 Flux data, VARBC switches
 #=======================================================================
 
-if [[ $lco2diu = true ]] ; then
-  rm  -f  CO2CLIM${EXPVER}INIT
-  ln -s $WDIR/CO2CLIM${EXPVER}INIT_$RESOL CO2CLIM${EXPVER}INIT
+if [[ $LMACC = true ]] ; then
+  if [[ $lco2diu = true ]] ; then
+    rm  -f  CO2CLIM${EXPVER}INIT
+    ln -s $WDIR/CO2CLIM${EXPVER}INIT_$RESOL CO2CLIM${EXPVER}INIT
+  fi
+  bc_aod_modis="LBC_AOD_MODIS=.true.,"
+  bc_co_mopitt="LBC_CO_MOPITT=.true.,"
+  bc_no2_gome2="LBC_NO2_GOME2=.true.,"
+else
+  lco2diu=false
+  gems_co2_flux_setup=""
+   lfire=false
+   gems_ghg=""
+   gems_grg=""
+   gems_aero=""
+   gems_trac=""
+  bc_aod_modis=""
+  bc_co_mopitt=""
+  bc_no2_gome2=""
 fi
 
 #==================================================================
@@ -268,72 +280,81 @@ fi
 #=======================================================================
 
 # This is to allow cold start of VarBC but it is dangerous if a file is lost...
-if [[ $LVARBC = true ]] ; then
+if [[ $uptraj -eq 999 ]] ; then
+  lvarbc=false
+else
+  lvarbc=$LVARBC
+fi
+if [[ $lvarbc = true && $LOBSTATFC = false ]] ; then
   rm -f VARBC.cycle
-  if [[ $uptraj -eq 0 ]] ; then
-    [[ -f $bgdir/VARBC.cycle.prev ]] && cp $bgdir/VARBC.cycle.prev VARBC.cycle
+  if [[ $uptraj -eq 0 ]] || [[ $LENKF = true ]] ; then
+    if [[ -f $WDIR/VARBC.cycle.retr ]] ; then
+      cp $WDIR/VARBC.cycle.retr  VARBC.cycle
+    elif [[ -f $WDIR/../VARBC.cycle.retr ]] ; then
+      cp $WDIR/../VARBC.cycle.retr  VARBC.cycle
+    elif [[ -f $bgdir/VARBC.cycle.prev ]] ; then
+      cp $bgdir/VARBC.cycle.prev VARBC.cycle
+    fi
   elif [[ $uptraj -gt 0 && $uptraj -le $MXUP_TRAJ ]] ; then
     cp $bgdir/VARBC.cycle_min_$(( uptraj - 1 )) VARBC.cycle
   fi
 fi
 
 #=======================================================================
+#   Force VARBC cold-start for surface obs at the beginning of experiment
+#=======================================================================
+
+VARBC_PS=${VARBC_PS:=false}
+lcoldstart_sfcobs=${LCOLDSTART_SFCOBS:=false}
+
+#=======================================================================
 #   Unpack emissivity atlas from previous cycle into work directory
 #=======================================================================
 
 if [[ $LEMISKF = true && $uptraj -eq 0 ]] ; then
-  rm -f emiskf.cycle.tar
-  rm -rf emiskf.cycle
-  [[ -f $bgdir/emiskf.cycle.prev.tar ]] && tar -x -f $bgdir/emiskf.cycle.prev.tar
+  rm -rf emiskf.unformatted
+  if [[ -d $bgdir/emiskf.unformatted.prev ]] ; then
+    cp -R $bgdir/emiskf.unformatted.prev emiskf.unformatted
+  fi
 fi
 
 #=======================================================================
 #   Forecast errors
 #=======================================================================
 
-rm  -f errgrib
-ln  -s $WDIR/errgrib errgrib
+rm  -f errgrib eda_spread_grib
+if [[ $uptraj -gt 0 && $LENKF = true ]] ; then
+  ln  -s $WDIR/../errgrib errgrib
+  ln  -s $WDIR/../eda_spread_grib eda_spread_grib
+else
+  ln  -s $WDIR/errgrib errgrib
+  ln  -s $WDIR/eda_spread_grib eda_spread_grib
+fi
 
 #=======================================================================
 #   Model errors
 #=======================================================================
-nperiod_4dvar=""
-l_not_first=""
+
 if [[ $LMODERR = true ]] ; then
-  if [[ $NTYPE_MODERR = 5 ]] ; then
-    nperiod_4dvar="NPERIOD_4DVAR=$PERIOD_4D"
-    if [[ $BASETIME -eq $INITIME ]] ; then
-      l_not_first="L_WARM_START_MODERR=.FALSE.,"
-    fi
-  fi
   if [[ $uptraj -eq 0 ]] ; then
     if [[ $NTYPE_MODERR = @(2|3) ]] ; then
       typeset -RZ2 comp=1
       while [[ $comp -le $NDIM_MODERR ]] ; do
         rm -f spmoderrfg${cuptra}${comp}
-        ln -s $WDIR/spmoderr_bg_${comp} spmoderrfg${cuptra}${comp}
-        comp=$((comp + 1))
-      done
-    fi
-    if [[ $NTYPE_MODERR = 5 ]] ; then
-      typeset -RZ2 comp=1
-      while [[ $comp -le $NCOMP_MODERR ]] ; do
-        rm -f spmoderr_bg_ini_${comp} spmoderrfg99${comp}
-        ln -s $WDIR/spmoderr_bg_ini_${comp} spmoderr_bg_ini_${comp}
-        ln -s $WDIR/spmoderr_bg_${comp} spmoderrfg99${comp}
+        ln -s $bgdir/spmoderr_bg_${comp} spmoderrfg${cuptra}${comp}
         comp=$((comp + 1))
       done
     fi
   elif [[ $uptraj -le $MXUP_TRAJ ]] ; then
     typeset -RZ2 comp=1
     while [[ $comp -le $NDIM_MODERR ]] ; do
-      if [[ $NTYPE_MODERR = @(1|5) ]] ; then
+      if [[ $NTYPE_MODERR = 1 ]] ; then
         rm -f spmoderrfg${um1}${comp} spmoderrin${um1}${comp} spmoderrfg${cuptra}${comp}
         ln -s $WDIR/spmoderrfg${um1}${comp} spmoderrfg${um1}${comp}
         ln -s $WDIR/spmoderrin${um1}${comp} spmoderrin${um1}${comp}
       else
         rm -f spmoderrfg${cuptra}${comp}
-        ln -s $WDIR/spmoderrin${um1}${comp} spmoderrfg${cuptra}${comp}
+        ln -s $bgdir/spmoderrin${um1}${comp} spmoderrfg${cuptra}${comp}
       fi
       comp=$((comp + 1))
     done
@@ -343,25 +364,20 @@ fi
 #=======================================================================
 #   Define ODB DDR related parameters
 #=======================================================================
+
 l3dvarmkodb=.false.
-n4dminmkodb=0
-ntbmarmkodb=0
-ntfmarmkodb=0
-#-- Reset l3dvarmkodb and n4dminmkodb
-if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
-   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
-  l3dvarmkodb=.true.
-  mhalf_period=$(( PERIOD * 30 ))
-  ntbmarmkodb=$(( 1 - mhalf_period ))
-  ntfmarmkodb=${mhalf_period}
+n4dminmkodb=$(( WINDOW_LENGTH_4D * 60 ))
+[[ $NSUBWIN4D -gt 0 ]] && n4dminmkodb=$(( n4dminmkodb * NSUBWIN4D ))
+ntfmarmkodb=$(( WINDOW_CUTOFF_4D * 60 ))
+ntbmarmkodb=$(( ntfmarmkodb - n4dminmkodb ))
+if [[ $NSUBWIN4D -gt 0 ]] ; then
+    ntlen=$(( WINDOW_LENGTH_4D * 60 ))
+    ntoff=$(( (SUBTRAJ - 1) * ntlen ))
+    ntfmar=$(( ntfmarmkodb - ntoff ))
+    ntbmar=$(( ntfmar - ntlen ))
 else
-  if [[ $NSUBWIN4D -gt 0 ]] ; then
-    n4dminmkodb=$(( NSUBWIN4D * WINDOW_LENGTH_4D * 60 ))
-  else
-  n4dminmkodb=$(( WINDOW_LENGTH_4D * 60 ))
-  fi
-  ntfmarmkodb=$(( (WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)*60 ))
-  ntbmarmkodb=$(( ntfmarmkodb - n4dminmkodb ))
+    ntfmar=$ntfmarmkodb
+    ntbmar=$ntbmarmkodb
 fi
 
 #=======================================================================
@@ -379,8 +395,169 @@ if [[ $uptraj = 0 ]] || \
    [[ $uptraj = ${MXUP_TRAJ} && $LVERIFY_SCREEN = true ]] ; then
   dbname=ECMA
 fi
-dbdir=$WDIR/$dbname
 
+
+#Aeolus processing trick to retrieve AUX_MET data
+laeolus_amd=".false."  #default setting
+
+if [[ $TASK = Aeolus_AMD_ifstraj ]] ; then
+  laeolus_amd=".true." # make sure HRETR_AEOLUS is called
+  LVARBC=".false."     # VARBC not needed
+  echo "-------------------------------------------------------"
+  echo "ifstraj specifically for extraction of Aeolus AUX_MET data"
+  echo "-------------------------------------------------------"
+  #ensure it runs by deleting these
+  rm -f $WDIR/mergeodb_done_ECMA
+  rm -rf $WDIR/ECMA
+  rm -rf $WDIR/CCMA*
+  rm -f $WDIR/mergeodb_done_CCMA
+ 
+  #only proceed if the data is available 
+  if [[ -d $WDIR/ECMA.aeolus_auxmet ]] ; then
+    #copy ECMA.aeolus_auxmet to ECMA
+    cp -rf $WDIR/ECMA.aeolus_auxmet $WDIR/ECMA
+    dbname=ECMA
+  else
+
+    echo "No Aeolus ECMA.aeolus_auxmet available to process, exiting"
+    exit 0
+  fi
+
+fi
+
+# avoid mixing up with WDIR of active data
+if [[ $sat_monitor = true ]] ; then 
+  dbdir=$WDIR/monitor/$dbname
+  lmonitoring=${LMONITORING}
+else
+  dbdir=$WDIR/$dbname
+  lmonitoring=false
+fi
+
+if [[ $LENKF = true ]] && [[ $uptraj = 1 ]] ; then
+   typeset curdir=$(pwd)
+#=======================================================================
+#   Create local CCMA
+#=======================================================================
+# Create a new CCMA for each member (link to the main central CCMA)
+  rm -f $WDIR/CCMA || :
+  mkdir -p $WDIR/CCMA
+
+  typeset ddfile=CCMA.dd
+  typeset schema_file=CCMA.sch
+  typeset flags_file=CCMA.flags
+  typeset iomap_file=CCMA.iomap
+
+  cd $WDIR/CCMA
+#=======================================================================
+#   Create iomap file if ODB_IO_METHOD=4
+#=======================================================================
+  typeset eff_io_method=$(head -1 $WDIR/../CCMA/CCMA.dd | awk '{print $3}' | sed 's/ //g' )
+
+  if [[ "$eff_io_method" = 4 ]] ; then
+    typeset iomap_file_ccma=$WDIR/../CCMA/CCMA.iomap
+    if [[ ! -f $iomap_file_ccma ]] ; then
+      echo "***Error: Unable to locate I/O-map file ($iomap_file_ccma) for database 'CCMA'"
+      exit 1
+    fi
+    cp $WDIR/../CCMA.obs/CCMA.iomap $WDIR/CCMA/CCMA.obs.iomap
+    cp $WDIR/../CCMA.grid/CCMA.iomap $WDIR/CCMA/CCMA.grid.iomap
+
+    cat > $iomap_file <<EOF
+2
+\$WDIR/CCMA/CCMA.obs.iomap
+\$WDIR/CCMA/CCMA.grid.iomap
+EOF
+#    cp $iomap_file_ccma $iomap_file || {
+#      echo "***Error: Unable to copy IOMAP-file from '$iomap_file_ccma' to '$iomap_file'"
+#      exit 1
+#    }
+  fi
+  numstr=$member
+#=======================================================================
+#   Copy CCMA schema file in enkf$numstr/CCMA
+#=======================================================================
+  schema_file_ccma=$WDIR/../CCMA/$schema_file
+  if [[ ! -f $schema_file ]] ; then
+    cp $schema_file_ccma $schema_file || {
+        echo "***Error: Unable to copy SCHEMA-file from '$schema_file_ccma' to '$schema_file'"
+        exit 1
+      }
+  fi
+#=======================================================================
+#  Copy flags
+#=======================================================================
+  flags_file_ccma=$WDIR/../CCMA/$flags_file
+  if [[ ! -f $flags_file ]] ; then
+      cp $flags_file_ccma $flags_file || {
+        echo "***Error: Unable to copy FLAGS-file from '$flags_file_ccma' to '$flags_file'"
+        exit 1
+      }
+  fi
+
+#=======================================================================
+#  Copy ddfile
+#=======================================================================
+  ddfile_ccma=$WDIR/../CCMA/$ddfile
+  if [[ ! -f $ddfile ]] ; then
+      cp $ddfile_ccma $ddfile || {
+        echo "***Error: Unable to copy dd-file from '$ddfile_ccma' to '$ddfile'"
+        exit 1
+      }
+  fi
+#=======================================================================
+#   Create IOASSIGN
+#=======================================================================
+  typeset npools=$(head -5 $ddfile | tail -1)
+# option -e for ensemble data assimilation
+  create_ioassign -l CCMA -d $WDIR/CCMA -n $npools -x -s -t obs -t grid
+
+  cd $curdir
+
+  ls -lrt $WDIR/CCMA
+
+  export IOASSIGN=$WDIR/IOASSIGN.enkf$numstr
+  cat $WDIR/CCMA/CCMA.IOASSIGN > $IOASSIGN
+
+  export ODB_IO_GRPSIZE=$(grpsize CCMA)
+  export ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/scatt/scatt_body/conv/conv_body/gbrad/gbrad_body/modsurf/collocated_imager_information/allsky/allsky_body/gnssro/gnssro_body/sat/radiance/radiance_body/cloud_sink/resat/resat_averaging_kernel/satob/limb/body/errstat/update_1/update_2/update_3/ensemble/enkf_$numstr/"
+  export ODB_WRITE_TABLES="/enkf_$numstr/"
+fi
+
+if [[ $LOBSTATFC = true ]] ; then
+  if [[ -f $WDIR/ECMA/ECMA.iomap ]] ; then
+    typeset iomap_file_ecma=$WDIR/ECMA/ECMA.iomap
+    rm -f $iomap_file_ecma
+    cat > $iomap_file_ecma <<EOF
+2
+EOF
+    for d in $WDIR/../ECMA.*
+    do
+      if [[ -d $d ]] ; then
+        typeset task=`basename $d | cut -c6-` 
+        if [[ $task != surf_conv ]] ; then
+          cp $d/ECMA.iomap $WDIR/ECMA/ECMA.$task.iomap
+          cat >> $iomap_file_ecma <<EOF
+\$WDIR/ECMA/ECMA.$task.iomap
+EOF
+        fi
+      fi
+    done
+  fi
+  export ODB_WRITE_TABLES="/fcdiagnostic_body_${NUPTRA_RANGE}/"
+  export ODB_SAVELIST="fc_depar@fcdiagnostic_body_${NUPTRA_RANGE}" 
+  tables="* except /bufr/"
+  iuptraj=0
+  jpmxfcdiag=20 #from source code of IFS ; see ifs/module/parcma.F90
+  while [[ $iuptraj -lt $jpmxfcdiag  ]]
+  do
+    ((iuptraj += 1))
+    if [[ $iuptraj != $NUPTRA_RANGE ]] ; then
+      tables="${tables} except /fcdiagnostic_body_${iuptraj}/"
+    fi
+  done
+  export ODB_CONSIDER_TABLES="$tables"
+fi
 export ODB_CMA=$dbname
 export ODB_SRCPATH_$dbname=$dbdir
 if [[ $dbname = ECMA ]] ; then
@@ -420,7 +597,34 @@ if [[ $uptraj = 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
   cat $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
   cp $IOASSIGN $ccma_dbdir
   cd $ccma_dbdir
+  if [[ $LCOUPLO4 = true ]] ; then 
+#AF for a coupled application, we need to 
+    export ODB_PERMANENT_POOLMASK_CCMA="1-$NPES_AN"
+  fi
   run_parallel $BINS/create_odb.x CCMA $NPES_AN
+  if [[ $LCOUPLO4 = true ]] ; then 
+# reset poolmask
+    unset ODB_PERMANENT_POOLMASK_CCMA
+#update metadata...
+  # Records #1..4
+    head -4 CCMA.dd > CCMA.dd.new
+  # Record #5 : no. of pools in the merged case
+    echo $NPES_AN >> CCMA.dd.new
+  # Record #6 onwards : the rest of the metadata
+    awk '{if (NR > 5) print;}' CCMA.dd >> CCMA.dd.new
+    mv CCMA.dd.new CCMA.dd
+# if ODB_IO_METHOD=4 then we need to update iomap file too
+    if [[ -f CCMA.iomap ]]; then
+    # Records #1..2
+      head -2 CCMA.iomap > CCMA.iomap.new
+# Record #3
+      ntables=$(head -6 CCMA.dd | tail -1)
+      echo "$ntables $NPES_AN $NPES_AN" | awk '{printf("%%15d%%15d%%15d\n",$1,$2,$3);}' >> CCMA.iomap.new
+# Record #4 onwards : the rest of iomap file
+      awk '{if (NR > 3) print;}' CCMA.iomap >> CCMA.iomap.new
+      mv CCMA.iomap.new CCMA.iomap
+    fi
+  fi
   ls -lrt $ccma_dbdir
 
   cd $current_pwd
@@ -432,8 +636,35 @@ if [[ $uptraj = 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
   cat $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
   cp $IOASSIGN $ccma_dbdir
   cd $ccma_dbdir
+  if [[ $LCOUPLO4 = true ]] ; then 
+#AF for a coupled application, we need to 
+    export ODB_PERMANENT_POOLMASK_CCMA="1-$NPES_AN"
+  fi
   run_parallel $BINS/create_odb.x CCMA $NPES_AN
   ls -lrt $ccma_dbdir
+  if [[ $LCOUPLO4 = true ]] ; then 
+# reset poolmask
+    unset ODB_PERMANENT_POOLMASK_CCMA
+#update metadata...
+  # Records #1..4
+    head -4 CCMA.dd > CCMA.dd.new
+  # Record #5 : no. of pools in the merged case
+    echo $NPES_AN >> CCMA.dd.new
+  # Record #6 onwards : the rest of the metadata
+    awk '{if (NR > 5) print;}' CCMA.dd >> CCMA.dd.new
+    mv CCMA.dd.new CCMA.dd
+# if ODB_IO_METHOD=4 then we need to update iomap file too
+    if [[ -f CCMA.iomap ]]; then
+    # Records #1..2
+      head -2 CCMA.iomap > CCMA.iomap.new
+# Record #3
+      ntables=$(head -6 CCMA.dd | tail -1)
+      echo "$ntables $NPES_AN $NPES_AN" | awk '{printf("%%15d%%15d%%15d\n",$1,$2,$3);}' >> CCMA.iomap.new
+# Record #4 onwards : the rest of iomap file
+      awk '{if (NR > 3) print;}' CCMA.iomap >> CCMA.iomap.new
+      mv CCMA.iomap.new CCMA.iomap
+    fi
+  fi
 
   cd $current_pwd
   ccma_dbdir=$WDIR/CCMA
@@ -447,12 +678,14 @@ if [[ $uptraj = 0 && $ODB_CCMA_CREATE_DIRECT -eq 1 ]] ; then
 elif [[ $uptraj -eq ${MXUP_TRAJ} ]] ; then
 # last trajectory - perform matchup incore
   export ODB_MATCHUP_DIRECT=1
-  export ODB_REVMATCHUP_DIRECT=1
   ccma_dbdir=$WDIR/CCMA
   export ODB_SRCPATH_CCMA=$ccma_dbdir
   export ODB_DATAPATH_CCMA=$ccma_dbdir
   cat $dbdir/$dbname.IOASSIGN $ccma_dbdir/CCMA.IOASSIGN > $IOASSIGN
-else
+  if [[ $NSUBWIN4D -gt 0 ]] ; then
+    run_parallel $BINS/revert_seqnos.x CCMA
+  fi
+elif [[ $LENKF = false ]] ; then
   cp $dbdir/$dbname.IOASSIGN $IOASSIGN
 fi
 
@@ -511,7 +744,7 @@ fi
 
 echo "IOASSIGN to be used : $IOASSIGN"
 
-if [[ $ERA_MODE = true ]] ; then
+if [[ $LUSE_RSTBIAS = false  ||  $LUSE_RSTRHBIAS = false ]] ; then
   lrstbias_odb=false
 else
   lrstbias_odb=true
@@ -542,7 +775,7 @@ fi
 
 export DR_HOOK_PROFILE=$WDIR/drhook.${mode}_${uptraj}
 
-if [[ $EC_FILL_NANS = true ]] ; then
+if [[ $F90_DEBUG -eq 2 || $F90_DEBUG -eq 3 ]] ; then
   nundef="NUNDEFLD=1,"
 else
   nundef=""
@@ -552,7 +785,7 @@ fi
 #   Scatterometer table, bias correction files and namelist variables
 #=======================================================================
 
-if [[ $uptraj = 0 ]] ; then
+if [[ $uptraj = 0 ]] || [[ $LENKF = true ]] ; then
   rm  -f fort.36 ers_s0.cor ers_sp.cor  ascat_s0.cor ascat_sp.cor
   ln  -s $DATA/an/cmod.table.ieee  fort.36
   if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
@@ -578,16 +811,36 @@ loscatazi=.true.
 #   Link ASCAT soil moisture calibration files
 #=======================================================================
 
-if [[ $uptraj = 0 && $LASCATSM = true ]] ; then
+if [[ $LUSE_ASCAT = true && $LASCATSM = true ]] && [[ $uptraj = 0 || $LENKF = true ]] ; then
 
   rm -f ascatsm
 
   if [[ $LEVGEN = true ]] ; then
-     ln -s   $DATA/climate/${RESOL}${GTYPE}/ascatsm_htessel ascatsm
+     #Monthly ASCAT SM CDF parameters:
+     month_2_fetch_from=`substring $BASETIME 5 6`
+
+     [[ -d TMP_ASCATSM_CDF ]] && rm -rf TMP_ASCATSM_CDF
+     mkdir TMP_ASCATSM_CDF ; cd TMP_ASCATSM_CDF
+
+     ln -s   $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/month_ascat_sm_cdf month_ascat_sm_cdf
+
+     [[ -f wo_ascatcdf_month ]] && rm -f wo_ascatcdf_month
+     echo 'write "ascat_cdf_[date]";'  > wo_ascatcdf_month
+     chmod 755 wo_ascatcdf_month
+
+     grib_filter wo_ascatcdf_month month_ascat_sm_cdf
+
+     mv ascat_cdf_9999${month_2_fetch_from}* ../ascatsm
+     cd ..
+     [[ -d TMP_ASCATSM_CDF ]] && rm -rf TMP_ASCATSM_CDF
+
+     
   else
-     ln -s   $DATA/climate/${RESOL}${GTYPE}/ascatsm ascatsm
+     ln -s   $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESOL}${GTYPE}/ascatsm_tessel  ascatsm
   fi
 
+else
+  LASCATSM=false
 fi
 
 #=======================================================================
@@ -617,6 +870,7 @@ fi
 l_mkcmarpl=.true.
 
 if [[ $uptraj = 0 ]] ; then
+  hprior=.false.
   lscreen=.true.
   lscreen_openmp=.true.
 #-- Set the following to .false. if you don't want
@@ -673,35 +927,67 @@ fi
 #   Ensemble data assimilation parameters
 #=======================================================================
 
-member=%MEMBER:0%
-endamembers=$(( ENDANENS + 1 ))
-
 lspsdt=.false.
+lstoph_spbs=.false.
 lperturb=.false.
 lreabvec=""
+ratio_backscat=0.80
 if [[ $ENDANENS -gt 0  && $member -gt 0 ]] ; then
-  lspsdt=.true.
-  if [[ $uptraj = 0 ]] ; then
-    lperturb=.true.
-    if [[ $LBGPERT = true  &&  $BASETIME -gt $INITIME ]] ; then
-      lreabvec="LREABVEC=.true."
+  if [[ $LENKF = false ]] ; then
+    lspsdt=.true.
+    if [[ $uptraj = 0 ]] ; then
+      lperturb=.true.
+      if [[ $LBGPERT = true  &&  $BASETIME -gt $INITIME ]] ; then
+        lreabvec="LREABVEC=.true."
+      fi
+    fi
+  else
+    lspsdt=.true.
+    lstoph_spbs=.true.
+    resol=$RESOL
+    if [[   $resol -ge 639 ]]; then
+      ratio_backscat=2.39
+    elif [[ $resol -ge 511 ]]; then
+      ratio_backscat=2.14
+    elif [[ $resol -ge 399 ]]; then
+      ratio_backscat=1.61
+    elif [[ $resol -ge 319 ]]; then
+      ratio_backscat=1.08
+    elif [[ $resol -ge 255 ]]; then
+      ratio_backscat=1.01
+    elif [[ $resol -ge 159 ]]; then
+      ratio_backscat=0.80
+    else
+      echo "need to set RATIO_BACKSCAT for resolution $resol"
+      exit 1
     fi
   fi
 fi
 
 #=======================================================================
-#   Generate namelist
+#   Generate namtramelist
 #=======================================================================
 
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]]  && \
-   [[ $FSFAMILY != "/sv"  || $HESSTYPE = 4d ]]   || \
+noffset_obs=0
+anoffset=0
+anoffset_4v=$WINDOW_LENGTH_4D_TOT
+if [[ $IFSMODE = 4d_inc ]] || \
    [[ $IFSMODE = 3d_fgat && $uptraj = 0 ]] ; then
   if [[ $uptraj -eq 999 ]] ; then
     ctype=an
     nstop=1
+    antime=$(newdate $WINDOW_START  +$late4dstep)
+    anoffset=$( datediff -h  $WINDOW_END $antime )
   else
     ctype=4v
-    nstop=$(( WINDOW_LENGTH_4D * 3600 / $tstep ))
+    anoffset=$WINDOW_LENGTH_4D_TOT
+    if [[ $LENKF = true ]] ; then
+      extended=$(( WINDOW_LENGTH_4D + 3 ))
+      noffset_obs=$(( 3 * 3600 / $tstep ))
+      nstop=$(( extended * 3600 / $tstep ))
+    else
+      nstop=$(( WINDOW_LENGTH_4D * 3600 / $tstep ))
+    fi
   fi
   lscre4d=.true.
 else
@@ -713,8 +999,23 @@ else
   fi
   lscre4d=.false.
 fi
+if [[ $LEDA_ERRORS_OUT = true ]] ; then
+ lenda="LENDA=.true.,"
+else
+ lenda=""
+fi
+if [[ $LOBSTATFC = true ]] ; then
+ lmonitor_obstatfc="LMONITOR_OBSTATFC=.true.,"
+ l_screen_call=.false.
+ l_split_screen=.true.
+ l_mkcmarpl=.false.
+ lscatint="LSCATINT=.false.,"
+else
+ lmonitor_obstatfc=""
+ lscatint=""
+fi
 
-if [[ $uptraj = 0 || $uptraj -eq $MXUP_TRAJ ]] ; then
+if [[ $uptraj = 0 || $uptraj -eq $MXUP_TRAJ ]] && [[ $LENKF = false ]]; then
   ljcdfi="LJCDFI=.true.,"
 else
   ljcdfi="LJCDFI=.false.,"
@@ -727,6 +1028,9 @@ else
   lvarqcg=.false.
   lqvarqc=.false.
 fi
+
+nprtjo=$(( WINDOW_LENGTH_4D / PERIOD_4D ))
+[[ $nprtjo -lt 1 ]] && nprtjo=1
 
 # Special for 26r3. Should be implememted in IFS without date-dependency in
 # later cycles.
@@ -807,10 +1111,10 @@ fi
 #
 #     4DVAR model levels:
 #       step 0 for 0 < $uptraj < $MXUP_TRAJ
-#       every $PERIOD/2 hours for $uptraj = $MXUP_TRAJ
+#       every $PERIOD_AN/2 hours for $uptraj = $MXUP_TRAJ
 #
 #     4DVAR pressure levels:
-#       every $PERIOD/2 hours for $uptraj = $MXUP_TRAJ
+#       every $PERIOD_AN/2 hours for $uptraj = $MXUP_TRAJ
 #
 #   (NB In order to avoid doing post-processing, set
 #     nposts(0)=1
@@ -819,50 +1123,26 @@ fi
 #=======================================================================
 
 bigstep=100000
-if [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] ; then
+if [[ $IFSMODE = 4d_inc ]] ; then
 
-  penultimate_traj=$((MXUP_TRAJ -1))
-  [[ $penultimate_traj -ge 0 ]] || penultimate_traj=0
+  mxtrajm1=$((MXUP_TRAJ -1))
+  [[ $mxtrajm1 -ge 0 ]] || mxtrajm1=0
 
-  if [[ $uptraj -eq 0 || $uptraj -eq $penultimate_traj ]] ; then
+  if [[ $uptraj -eq 0 || $uptraj -eq $mxtrajm1 || $uptraj -eq $MXUP_TRAJ ]] ; then
 
     # === Postprocessing at step 0 and at restart times ===
 
     lfdbop=.true.
-    ppstep=0
     nbposts=1
     ppsteplist="0,"
-    while [[ $(( (WINDOW_OFFSET_4D-ppstep)%%(PERIOD/2) )) -ne 0 ]]; do
-      ppstep=$((ppstep+1))
-    done
+    ppstep=$(( (WINDOW_OFFSET_4D)%%(PPSTEP_INC) ))
     if [[ $ppstep -ne 0 ]]; then
       nbposts=$(( nbposts + 1 ))
       ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
     fi
     while [[ $ppstep -lt $WINDOW_LENGTH_4D ]] ; do
       nbposts=$(( nbposts + 1 ))
-      ppstep=$(( ppstep + ( PERIOD / 2 ) ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
-    done
-
-  elif [[ $uptraj -eq ${MXUP_TRAJ} ]] ; then
-
-    # === Maximum postprocessing in last trajectory ===
-
-    lfdbop=.true.
-    ppstep=0
-    nbposts=1
-    ppsteplist="0,"
-    while [[ $(( (WINDOW_OFFSET_4D-ppstep)%%(PERIOD/2) )) -ne 0 ]]; do
-      ppstep=$((ppstep+1))
-    done
-    if [[ $ppstep -ne 0 ]]; then
-      nbposts=$(( nbposts + 1 ))
-      ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
-    fi
-    while [[ $ppstep -lt $WINDOW_LENGTH_4D ]] ; do
-      nbposts=$(( nbposts + 1 ))
-      ppstep=$(( ppstep + ( PERIOD / 2 ) ))
+      ppstep=$(( ppstep + PPSTEP_INC ))
       ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
     done
 
@@ -892,6 +1172,11 @@ else
   fi
 fi
 
+if [[ $sat_monitor = true ]] ; then
+   lfdbop=.false.
+fi
+
+
 #=======================================================================
 #   3DVAR must have a timestep of less than 1 hour.
 #   For 3DVAR, set a wave coupling frequency so large that it won't
@@ -903,10 +1188,7 @@ wamnstpw=$WAMNSTPW
 nuptra=$(( uptraj - 1 ))
 lobs=""
 l3dfgat=""
-if [[ $IFSMODE = 3d_inc  ||  $IFSMODE = 3d_skf ]] ; then
-  tstep=1800.
-  wamnstpw=2
-elif [[ $IFSMODE = 3d_fgat && $uptraj -eq $MXUP_TRAJ ]] || \
+if [[ $IFSMODE = 3d_fgat && $uptraj -eq $MXUP_TRAJ ]] || \
      [[ $uptraj -eq 999 ]] ; then
   tstep=1800.
   wamnstpw=2
@@ -973,7 +1255,7 @@ if [[ $LTESTINC = true && $uptraj -le $MXUP_TRAJ ]] ; then
     mkdir TEST4DINC
     RESTEST=255
     [[ $RESTEST -le $RESOL ]] || RESTEST=$RESOL
-    ln -s $XDATA/$IFS_CYCLE/climate/${RESTEST}${GTYPE}/lsmoro test4dinc_gg
+    ln -s $XDATA/$IFS_CYCLE/$CLIMVERSION/${RESTEST}${GTYPE}/lsmoro test4dinc_gg
   fi
 else
   ltestinc=".false."
@@ -1012,40 +1294,6 @@ if [[ "$WAVE" = "yes" ]] ; then
   lwcou=".true."
   nstpw=$wamnstpw
 
-  if [[ $WAMRESOL = global25 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="0.25"
-  elif [[ $WAMRESOL = global36 ]] ; then
-     rsoutw="-78.12"
-     rnortw="81.00"
-     rdegrew="0.36"
-  elif [[ $WAMRESOL = global50 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="0.5"
-  elif [[ $WAMRESOL = global100 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="1.0"
-  elif [[ $WAMRESOL = global150 ]] ; then
-     rsoutw="-81.00"
-     rnortw="81.00"
-     rdegrew="1.5"
-  elif [[ $WAMRESOL = global300 ]] ; then
-     rsoutw="-78.00"
-     rnortw="81.00"
-     rdegrew="3.0"
-  elif [[ $WAMRESOL = global511 ]] ; then
-     rsoutw="-89.731"
-     rnortw="89.731"
-     rdegrew="0.3514"
-  else
-     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
-     print - "$0: ERROR -  EXIT"
-     exit 1
-  fi
-
   if [[ "$WAM2WAY" = "no" ]] ; then
     lwcou2w=".false."
   else
@@ -1055,28 +1303,7 @@ else
   lwcou=".false."
   lwcou2w=".false."
   nstpw="2"
-  rsoutw="-81.00"
-  rnortw="81.00"
-  rdegrew="0.5"
 fi
-
-#=======================================================================
-# Set NMI parameters for low resolutions
-#=======================================================================
-
-nxmax=26
-nlex=""
-nfiltm=""
-if [[ $nxmax -gt $RESOL ]] ; then
-  nxmax=$RESOL
-fi
-if [[ $((nxmax+5)) -gt $RESOL ]] ; then
-  nlex=$((RESOL-5))
-  nfiltm="NFILTM=$((nlex/2)),"
-  nlex="NLEX=$nlex,"
-fi
-
-nfldout=0
 
 ncombflen=$(echo "($MBX_SIZE * 0.9)/8" | bc)
 
@@ -1094,6 +1321,20 @@ else
 fi
 
 #=======================================================================
+# Set cloudy IR parameters
+#=======================================================================
+
+
+lusegoms=.false.
+
+if [[ $LIRCLD_SCREEN_HIRS == true ]] ||  \
+   [[ $LIRCLD_SCREEN_AIRS == true ]] ||  \
+   [[ $LIRCLD_SCREEN_IASI == true ]] ||  \
+   [[ $lscreen == .true. ]]               ; then
+   lusegoms=.true.
+fi
+
+#=======================================================================
 # Set parameters for Coupled GRG runs 
 #=======================================================================
 
@@ -1107,12 +1348,6 @@ if [[ $LCOUPLO4 = true ]] ; then
   if [[ $CTM_MODEL = "mozart" ]] ; then
     ctm="MOZ" 
   fi
-  if [[ $CTM_MODEL = "tm5" ]] ; then
-    ctm="TM5" 
-  fi
-  if [[ $CTM_MODEL = "mocage" ]] ; then
-    ctm="MOC" 
-  fi
 fi
 
 # set nspecresmin to $RESOL+1 (used for limiting maximum value of NPRTRW)
@@ -1125,22 +1360,27 @@ fi
 cat  >namlisttraj  <<EOF
  &NAEPHY
    LEMWAVE=$LRAIN4D,
+   LESOUNDER_MWAVE=$LAMSUA_ALLSKY,
    LERAIN=$LRAIN1D,
    LWCOU=${lwcou},
    LWCOU2W=${lwcou2w},
    LWCUR=${LECURR},
    NSTPW=${nstpw},
-   RSOUTW=${rsoutw},
-   RNORTW=${rnortw},
-   RDEGREW=${rdegrew},
    LEO3CH=$LOZONECH,
    LVDFTRAC=.true.,
    LMFTRAC=.true.,
    LECO2DIU=${lco2diu},
+   LNEEONLINE=${LNEE_ONLINE:=true},
    $(echo $gems_co2_flux_setup | perl -pe 's/!/\n/g')
    LECURR=${LECURR},
+   LESMOS=$LSMOS,
+   LEGBRAD=${LGBRAD},
+   NPRACCL=${NPRACCL},
+   LERAINGG=${LRAINGG},
  /
  &NAERAD
+ !   alter below to NAER=0 in case of operational failure of an ifstraj
+   NAER=%NAER:1%,
    NRADFR=-1,
    LSRTM=.true.,
    NMcICA=2,
@@ -1152,11 +1392,12 @@ cat  >namlisttraj  <<EOF
    NRADLP=2,
  /
  &NAMCT0
-   LFPOS=.true.,
+   NFPOS=2,
    LSCREEN=$lscreen,
    LSCREEN_OPENMP=$lscreen_openmp,
    L_SCREEN_CALL=$l_screen_call,
    L_SPLIT_SCREEN=$l_split_screen,
+   LMONITORING=${lmonitoring},
    NFRHIS=1,
    NFRPOS=1,
    NPOSTS(0)=$nbposts,
@@ -1173,7 +1414,6 @@ cat  >namlisttraj  <<EOF
  /
  &NAMDIM
    $nundef
-   NXMAX=$nxmax,
  /
  &NAMDIMO
    L_TASKOB_USE_SORTED_TIMES=.false.,
@@ -1188,14 +1428,10 @@ cat  >namlisttraj  <<EOF
    $(echo $gems_grg  | perl -pe 's/!/\n/g')
    $(echo $gems_aero | perl -pe 's/!/\n/g')
    $(echo $gems_trac | perl -pe 's/!/\n/g')
+   $(echo $chem_list | perl -pe 's/!/\n/g')
  /
- &NAMGOM
-   LGOMUA(7,5)=$LOZONE,
-   LGOMUA(7,6)=$lscreen,
-   LGOMUA(7,7)=$lscreen,
-   LGOMUA(7,8)=$lscreen,
- /
- &NAMJO
+ &NAMCOSJO
+   $lhuberbgqcg
    LVARQCG=$lvarqcg,
    LHUBERMINQCG=$lvarqcg,
    LQVARQC=$lqvarqc,
@@ -1224,8 +1460,8 @@ cat  >namlisttraj  <<EOF
    LODBDDRMODS=.true.,
    L3DVAR=$l3dvarmkodb,
    N4DMIN=$n4dminmkodb,
-   NTBMAR=$ntbmarmkodb,
-   NTFMAR=$ntfmarmkodb,
+   NTBMAR=$ntbmar,
+   NTFMAR=$ntfmar,
    LSTOBIAS=.true.,
    LBIASCV=$lbiascv,
    LTBIASC=$ltbiasc,
@@ -1237,24 +1473,7 @@ cat  >namlisttraj  <<EOF
    L_SHIP_PS_BIAS=${LUSE_PSBIAS},
    L_METAR_PS_BIAS=${LUSE_PSBIAS},
    L_DRIBU_PS_BIAS=${LUSE_PSBIAS},
- /
- &NAMNMI
-   LRSPSL=.false.,
-   NITNMI=0,
-   $nlex
-   $nfiltm
- /
- &NAMOBS
-   LMKCMARPL=$l_mkcmarpl,
-   LMKCMARPLO=$l_mkcmarpl_o,
-   LMKCMARPL_OPENMP=$lmkcmarpl_openmp,
-   LRPLSWAPOUT=$l_swap_out,
-   L_OBS_ERR_INCREASE_Hretr=.false.,
-   LTEMPPILOT_NO_SQ=.false.,
-   LAIREPS_DUP_NO_SQ=.false.,
-   LRSTBIAS_ODB=$lrstbias_odb,
-   LSCATT_NEUTRAL=$LSCATT_NEUTRAL,
-   LVDFTRAJ=$LSCATT_NEUTRAL,
+   $lscatint
  /
  &NAMPAR0
    NOUTPUT=$noutput,
@@ -1311,39 +1530,81 @@ cat  >namlisttraj  <<EOF
  /
  &NAMSPSDT
    LSPSDT=$lspsdt,
+   SDEV_SDT=0.52,
+   XCLIP_RATIO_SDT=1.8,
+   NQSAT_SDT=3,
+   XMEANRED_THICKNESS_SDT=200.e2,
  /
+ &NAMSTOPH
+   LSTOPH_SPBS=$lstoph_spbs,
+   RATIO_BACKSCAT=$ratio_backscat,
+ /
+
  &NAMVAR
    NUPTRA=$nuptra,
    MUPTRA=$MXUP_TRAJ,
    LREPRO4DVAR=.${LREPRO4DVAR}.,
    LBGOBS=.false.,
-   LAEOLUSL2BP=${laeolus_l2bp},
    LAEOLUSAMD=${laeolus_amd},
    LAMV_REASSIGN_PASSIVE=.${LAMV_REASSIGN}.,
-   LCO2=${LCO2},
-   LCO2ANER=${LCO2ANER},
    LREO3_BCOR=.${LREO3_BCOR}.,
    LCH4_BCOR=.true.,
    LREADGPTRAJ=$LGPINNER,
-   LVARBC=$LVARBC,
+   LVARBC=$lvarbc,
    LTRAJHR=$ltrajhr,
-   FILTERFACTOR=$FILTERFACTOR,
-   FILTEREXPO=$FILTEREXPONENT,
+   FILTERFACTOR=1,
+   FILTEREXPO=2,
    FILTERRESOL=$FILTERRESOL,
    LMODERR=.${LMODERR}.,
    LINITCV=.${LRDINC}.,
    LUSEJCDFI=.false.,
+   NUPTRA_RANGE=$NUPTRA_RANGE,
    $ljcdfi
    $l3dfgat
    $lreabvec
+   $lmonitor_obstatfc
+   $lenda
+   LSPINT=$lspint,
+   DATE_TIME_WINDOW_END=$WINDOW_END,
  /
- &NAMVARBC_RAD
-   LBC_RAD=.true.,
-   YCONFIG(3,14)%%nparam=0,
+ &NAMVARBC_AIREP
+   LBC_AIREP=.true.,
+   NCSTART_AIREP=${NCSTART_AIREP},
  /
  &NAMVARBC_ALLSKY
+   NCSTART_ALLSKY=${NCSTART_ALLSKY},
    LBC_ALLSKY=.${LRAIN4D}.,
    YCONFIG(3,14)%%nparam=0,
+ /
+ &NAMVARBC_RAD
+   NCSTART_RAD=${NCSTART_RAD},
+   LBC_RAD=.true.,
+   YCONFIG(3,14)%%nparam=0,
+   YCONFIG(11,1088)%%nparam=0,
+   YCONFIG(16,1585)%%nparam=0,
+ /
+ &NAMVARBC_GBRAD
+   NCSTART_GBRAD=${NCSTART_GBRAD},
+   LBC_GBRAD=.true.,
+   NHRESOL=$RESOL,
+ /
+ &NAMVARBC_SFCOBS
+   LCOLDSTART_SFCOBS=.${lcoldstart_sfcobs}.,
+   LBC_PS=.${VARBC_PS}.,
+ /
+ &NAMVARBC_TO3
+   NCSTART_TO3=${NCSTART_TO3},
+   $bc_aod_modis
+   $bc_co_mopitt
+   $bc_no2_gome2
+   LBC_SBUV=.false.,
+   LBC_MIPAS=.false.,
+ /
+ &NAMVARBC_TCWV
+   NCSTART_TCWV=${NCSTART_TCWV},
+ /
+ &NAMDYNA
+   LGRADSP=true,
  /
  &NAMDYN
    NSMAX_TRAJ=$res_inc,
@@ -1351,13 +1612,13 @@ cat  >namlisttraj  <<EOF
    NSMAX_BACKGR00=$RESOLINC_0,
    NSMAX_BACKGR01=$RESOLINC_1,
    NSMAX_BACKGR02=$RESOLINC_2,
+   LHDIFFM=false,
+   LGPSTRESS=false,
  /
  &NAMMODERR
    NTYPE_MODERR=${NTYPE_MODERR},
-   WEAK4D_INTERV=${WINDOW_MODERR},
    NORDER_MODERR=${NORDER_MODERR},
-   $nperiod_4dvar
-   $l_not_first
+   NPRTBINS=$nprtjo,
  /
  &NAMTESTVAR
    LTESTINC=$ltestinc,
@@ -1367,9 +1628,6 @@ cat  >namlisttraj  <<EOF
    LTWINTRUTH=$ltwintruth,
    LTWINEXP=.${LTWINEXP}.,
    $depart
- /
- &NAMVFP
-   LSPINT=$lspint,
  /
  &NAMDMSP
    ISATDM(1,1) = 240,241,242,243,244,245,246,247,248
@@ -1381,9 +1639,155 @@ cat  >namlisttraj  <<EOF
  &NAMRES
    NFRRES=1000000
  /
+ &NAMENKF
+   LENKF=$LENKF,
+   NOFFSET_OBS=$noffset_obs,
+ /
 EOF
 
-if [[ $OBPATH = era40 ]] ; then
+# setup chemistry
+if [ ${LMACC} = true ] ; then
+
+ if [ ${LCHEM} = true ] ; then
+  if [ ${CHEM_SCHEME} = "decay" ] ; then
+   cat >> namlisttraj << EOF
+   &NAMVOLCANO
+   LVOCENS=.false.,
+   SVOCLAT=64.41,
+   SVOCLON=-17.32,
+   NVOCDATES=1,
+   IVOCSTART(1)=$BASETIME,
+   SEMIVOC(1)=1000.0,
+   SLVOC1(1)=10.0
+   SLVOC2(1)=5.0,
+  /
+EOF
+  fi
+
+  cat >> namlisttraj << EOF
+    &NAMCHEM
+    CHEM_SCHEME="${CHEM_SCHEME}",
+    LCHEM_DIA=$LCHEM_DIA,
+    LCHEM_DIAC=$LCHEM_DIAC,
+    LCHEM_LIGHT=$LCHEM_LIGHT,
+    LCHEM_ACNOX=$LCHEM_ACNOX,
+    LCHEM_0NOX=$LCHEM_0NOX,
+    LCHEM_NOXADV=$LCHEM_NOXADV,
+    LCHEM_ANAO3=$LCHEM_ANAO3,
+    LCHEM_DDFLX=$LCHEM_DDFLX,
+    /
+EOF
+# export for namlist prep
+  export CHEM_LIST=$chem_list
+  export CHEM_SFC_NAM=$chem_sfc_nam
+  export CHEM_TC_NAM=$chem_tc_nam
+# NCHEMSFC should be number of post processed tc sfc extra fields for chemistry
+  export NCHEMSFC=0
+  export CHEM_NAM=${chem_nam}212255,212254
+  export NCHEM=$(( nchem + 2 ))
+
+  rm -f  namlisttraj.chem
+
+  perl $TMPDIR/chem_ifsnam.pl < namlisttraj > namlisttraj.chem
+
+  mv namlisttraj.chem namlisttraj
+
+ fi
+fi
+
+if [[ $LCOPE = true ]]; then
+  cat >> namlisttraj <<EOF
+    &NAMOBS
+      LMKCMARPL=$l_mkcmarpl,
+      LMKCMARPLO=$l_mkcmarpl_o,
+      LMKCMARPL_OPENMP=$lmkcmarpl_openmp,
+      LRPLSWAPOUT=$l_swap_out,
+      L_OBS_ERR_INCREASE_Hretr=.false.,
+      LTEMPPILOT_NO_SQ=.false.,
+      LAIREPS_DUP_NO_SQ=.false.,
+      LRSTBIAS_ODB=$lrstbias_odb,
+      LSCATT_NEUTRAL=$LSCATT_NEUTRAL,
+      LVDFTRAJ=$LSCATT_NEUTRAL,
+      
+      ! Skip AIREP preprocessing in IFS (done in COPE).
+      LMKCMARPL(1,2)=.false.,
+      LMKCMARPL(2,2)=.false.,
+      LMKCMARPL(3,2)=.false.,
+      LMKCMARPL(4,2)=.false.,
+      LMKCMARPL(5,2)=.false.,
+      LMKCMARPL(6,2)=.false.,
+      LMKCMARPL(7,2)=.false.,
+      LMKCMARPL(8,2)=.false.,
+      LMKCMARPL(9,2)=.false.,
+      LMKCMARPL(10,2)=.false.,
+      LMKCMARPL(11,2)=.false.,
+      LMKCMARPL(12,2)=.false.,
+      LMKCMARPL(13,2)=.false.,
+      
+      ! Skip DRIBU preprocessing in IFS (done in COPE).
+      LMKCMARPL(1,4)=.false.,
+      LMKCMARPL(2,4)=.false.,
+      LMKCMARPL(3,4)=.false.,
+      LMKCMARPL(4,4)=.false.,
+      LMKCMARPL(5,4)=.false.,
+      LMKCMARPL(6,4)=.false.,
+      LMKCMARPL(7,4)=.false.,
+      LMKCMARPL(8,4)=.false.,
+      LMKCMARPL(9,4)=.false.,
+      LMKCMARPL(10,4)=.false.,
+      LMKCMARPL(11,4)=.false.,
+      LMKCMARPL(12,4)=.false.,
+      LMKCMARPL(13,4)=.false.,
+
+      ! Skip PILOT preprocessing in IFS (done in COPE).
+      LMKCMARPL(1,6)=.false., ! LAND_PILOT
+      LMKCMARPL(2,6)=.false., ! SHIP_PILOT
+      LMKCMARPL(3,6)=.false., ! AMERICAN_WIND_PROFILER
+      LMKCMARPL(4,6)=.false., ! EUROPEAN_WIND_PROFILER
+      LMKCMARPL(5,6)=.true.,
+      LMKCMARPL(6,6)=.true.,
+      LMKCMARPL(7,6)=.true.,
+      LMKCMARPL(8,6)=.true.,
+      LMKCMARPL(9,6)=.true.,
+      LMKCMARPL(10,6)=.true.,
+      LMKCMARPL(11,6)=.true.,
+      LMKCMARPL(12,6)=.true.,
+      LMKCMARPL(13,6)=.true.,
+
+      ! Skip SYNOP preprocessing in IFS (done in COPE).
+      LMKCMARPL(1,1)=.false., ! MANUAL_LAND_SYNOP
+      LMKCMARPL(2,1)=.false., ! AUTOMATIC_LAND_SYNOP
+      LMKCMARPL(3,1)=.false., ! MANUAL_SHIP_SYNOP
+      LMKCMARPL(4,1)=.false., ! ABBREVIATED_SHIP_SYNOP
+      LMKCMARPL(5,1)=.false., ! REDUCED_SHIP_SYNOP
+      LMKCMARPL(6,1)=.false., ! AUTOMATIC_SHIP_SYNOP
+      LMKCMARPL(7,1)=.true.,
+      LMKCMARPL(8,1)=.true.,
+      LMKCMARPL(9,1)=.false., ! METAR
+      LMKCMARPL(10,1)=.true.,
+      LMKCMARPL(11,1)=.true.,
+      LMKCMARPL(12,1)=.true.,
+      LMKCMARPL(13,1)=.true.,
+ /
+EOF
+else
+  cat >> namlisttraj <<EOF
+    &NAMOBS
+      LMKCMARPL=$l_mkcmarpl,
+      LMKCMARPLO=$l_mkcmarpl_o,
+      LMKCMARPL_OPENMP=$lmkcmarpl_openmp,
+      LRPLSWAPOUT=$l_swap_out,
+      L_OBS_ERR_INCREASE_Hretr=.false.,
+      LTEMPPILOT_NO_SQ=.false.,
+      LAIREPS_DUP_NO_SQ=.false.,
+      LRSTBIAS_ODB=$lrstbias_odb,
+      LSCATT_NEUTRAL=$LSCATT_NEUTRAL,
+      LVDFTRAJ=$LSCATT_NEUTRAL,
+/
+EOF
+fi
+
+if [[ $OBPATH = era40 || $LOBS_SCREEN = true ]] ; then
   cat  >> namlisttraj  <<EOF
     &NAMSATS
       YLSATID_TABLE(:)%%ibufrid   = 702,703,704,705,708,706,707,
@@ -1403,6 +1807,9 @@ else
                                    1,  1 
       YLSATID_TABLE(:)%%irtid     =   6,  7,  8,  9, 10, 11, 12, 13, 14, 15,
                                   11, 12
+      LCLD_RTCALC_SCREEN(0)  = $LIRCLD_SCREEN_HIRS
+      LCLD_RTCALC_SCREEN(11) = $LIRCLD_SCREEN_AIRS
+      LCLD_RTCALC_SCREEN(16) = $LIRCLD_SCREEN_IASI
     /
 EOF
 fi
@@ -1410,15 +1817,20 @@ fi
 # Set switches for land emissivity estimation for AMSU-A, AMSU-B, and MHS.
 # IFS defaults are .False. for LATLAS_AMSU, LDYN_AMSU, and LSKIN_AMSU.
 case $AMSU_LAND in
-  Atlas) emis_conf="LATLAS_AMSU=.True.";;
-  Dynamic_emis) emis_conf="LDYN_AMSU=.True.";;
-  Dynamic_tskin) emis_conf="LSKIN_AMSU=.True.";;
-  *) emis_conf="";;
+  Atlas) emis_conf="LATLAS_AMSU=.True."
+         emis_conf_ice="LICE_AMSU=.False.";;
+  Dynamic_emis) emis_conf="LDYN_AMSU=.True."
+                emis_conf_ice="LICE_AMSU=.True.";;
+  Dynamic_tskin) emis_conf="LSKIN_AMSU=.True."
+                 emis_conf_ice="LICE_AMSU=.False.";;
+  *) emis_conf=""
+     emis_conf_ice="LICE_AMSU=.False.";;
 esac;
 
 cat  >> namlisttraj  <<EOF
 &NAMEMIS_CONF
 $emis_conf
+$emis_conf_ice
 /
 EOF
 
@@ -1440,6 +1852,27 @@ EOF
 # 206 NOAA15
 # 207 NOAA16
 
+# MACC Aerosol namelist
+if [[ $LMACC = true ]] ; then
+  if [[ $LAERO = true ]] ; then
+    cat >> namlisttraj << EOF
+      &NAEAER
+        LAERNGAT=true,
+        LAERSCAV=true,
+        LAERGTOP=true,
+        LAERHYGRO=true,
+        LAERSEDIM=true,
+        LAERDRYDP=true,
+        LAERSURF=true,
+        NDDUST=3,
+        NSSALT=1,
+        RDDUAER(34)=0.8,
+        RDDUAER(37)=0.6,
+      /
+EOF
+  fi
+fi
+
 #=======================================================================
 # Generate post-processing namelist, NAMPPC
 # For 3DVAR, do not post-process surface analysis variables.
@@ -1447,7 +1880,7 @@ EOF
 #=======================================================================
 
 if [[ $LECURR = true ]] ; then
-  ocurr="151131,151132,"
+  ocurr="${ucurr},${vcurr},"
 else
   ocurr=""
 fi
@@ -1460,10 +1893,9 @@ fi
 
 if [[ $uptraj -eq 999 ]] ; then
   ssalist=""
-elif [[ $IFSMODE = 4d_inc || $IFSMODE = 4d_skf ]] && \
-     [[ $FSFAMILY != "/sv"  || $HESSTYPE = 4d ]]  || \
+elif [[ $IFSMODE = 4d_inc ]] || \
      [[ $IFSMODE = 3d_fgat && $uptraj = 0 ]] ; then
-  ssalist="31,33,34,39,40,41,${iswvl4}${ocurr}139,141,167,168,170,183,238,"
+  ssalist="31,33,34,35,36,37,38,39,40,41,${iswvl4}${ocurr}139,141,167,168,170,183,238,"
 else
   ssalist=""
 fi
@@ -1488,7 +1920,7 @@ else
   stratlev="   700.,   500.,   300.,   200.,   100.,"
 fi
 
-if [[ $ERA_MODE = true ]] ; then
+if [[ $ERA_POSTPROC = true ]] ; then
   p76list="77500., 70000."
   nfp2df=4
   ps="134,"
@@ -1503,32 +1935,60 @@ nfp3dfs=8
 # Add prognostic rain and snow (RMF)
 nfp3dfs=$((nfp3dfs + 2)) 
 
-if [[ $LGRG = true ]] ; then
-  ngrgpl=${ngrg}
-  grgpl=${grg_nam}
+if [[ $LOZONE = true ]] ; then
+  no3pl=1
+  o3pl="203,"
+else
+  no3pl=0
+  o3pl=""
+fi
+
+if [[ $LMACC = true ]] ; then
+  if [[ $LGRG = true ]] ; then
+    ngrgpl=${ngrg}
+    grgpl=${grg_nam}
+  else
+    ngrgpl=0
+    grgpl=""
+  fi
+
+  if [[ $LGHG = true ]] ; then
+    nghgpl=${nghg}
+    ghgpl=${ghg_nam}
+  else
+    nghgpl=0
+    ghgpl=""
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    naeropl=${naero}
+    aeropl=${aero_nam}
+  else
+    naeropl=0
+    aeropl=""
+  fi
+
+  if [[ $LTRAC = true ]] ; then
+    ntracpl=$ntrac
+    tracpl=${trac_nam}
+  else
+    ntracpl=0
+    tracpl=""
+  fi
 else
   ngrgpl=0
   grgpl=""
-fi
-
-if [[ $LGHG = true ]] ; then
-  nghgpl=${nghg}
-  ghgpl=${ghg_nam}
-else
   nghgpl=0
   ghgpl=""
-fi
-
-if [[ $LTRAC = true ]] ; then
-  ntracpl=$ntrac
-  tracpl=${trac_nam}
-else
+  naeropl=0
+  aeropl=""
   ntracpl=0
   tracpl=""
 fi
 
-nfp3dfp=$(( 9 + ngrgpl + nghgpl ))
-mfp3dfp="060,129,130,133,135,138,155,157,203,$grgpl$ghgpl"
+
+nfp3dfp=$(( 8 + no3pl + ngrgpl + nghgpl + naeropl ))
+mfp3dfp="060,129,130,133,135,138,155,157,$o3pl$grgpl$ghgpl$aeropl"
 etadot="077,"
 nfp3dfs=$((nfp3dfs + 1))
 [[ $uptraj -lt $MXUP_TRAJ ]] && nfp3dfp=0
@@ -1544,42 +2004,82 @@ else
 fi
 nfp3dfs=$((nfp3dfs + nro3))
 
-if [[ $LGHG = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + nghg + nch4 ))
-  ghgsfc=${ghg_sfc_nam}
-  ghgtc=${ghg_tc_nam}
-  ghg=${ghg_nam}${lrch4_nam}
-  ghg_li=${ghg_nam}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    nfp3dfs=$(( nfp3dfs + nghg + nch4 ))
+    ghgsfc=${ghg_sfc_nam}
+    ghgtc=${ghg_tc_nam}
+    ghg=${ghg_nam}${lrch4_nam}
+    ghg_li=${ghg_nam}
+  else
+    nfp3dfs=$nfp3dfs
+    ghgsfc=""
+    ghgtc=""
+    ghg=""
+    ghg_li=""
+  fi
+  if [[ $LGRG = true ]] ; then
+    nfp3dfs=$(( nfp3dfs + ngrg ))
+    grgtc=${grg_tc_nam}
+    grg=${grg_nam}
+  else
+    nfp3dfs=$nfp3dfs
+    grgtc=""
+    grg=""
+  fi
+  if [[ $LCHEM = true ]] ; then
+    nfp3dfs=$(( nfp3dfs + nspecies ))
+    chemtc=${chem_tc_nam}
+    chem=${chem_nam}
+  else
+    nfp3dfs=$nfp3dfs
+    chemtc=""
+    chem=""
+  fi
+  if [[ $LTRAC = true ]] ; then
+    nfp3dfs=$(( nfp3dfs + ntrac ))
+    tractc=${trac_tc_nam}
+    trac=${trac_nam}
+  else
+    tractc=""
+    trac=""
+  fi
+  if [[ $LAERO = true ]] ; then
+    nfp3dfs=$(( nfp3dfs + naero + naeroml_extra + nuvml_extra ))
+    aerosfc=${aero_sfc_nam}
+    aerosfcextra=""
+    aero=${aero_nam}
+    aeroml_extra=${aeroml_extra_nam}
+  else
+    nfp3dfs=$nfp3dfs
+    aerosfc=""
+    aerosfcextra=""
+    aero=""
+    aeroml_extra=""
+  fi
 else
-  nfp3dfs=$nfp3dfs
   ghgsfc=""
   ghgtc=""
   ghg=""
   ghg_li=""
-fi
-if [[ $LGRG = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + ngrg ))
-  grgtc=${grg_tc_nam}
-  grg=${grg_nam}
-else
-  nfp3dfs=$nfp3dfs
+  nghg=0
   grgtc=""
   grg=""
-fi
-if [[ $LTRAC = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + ntrac ))
-  tractc=${trac_tc_nam}
-  trac=${trac_nam}
-else
+  ngrg=0
+  chemtc=""
+  chem=""
+  nchem=0
   tractc=""
   trac=""
-fi
-if [[ $LAERO = true ]] ; then
-  nfp3dfs=$(( nfp3dfs + naero + naeroml_extra + nuvml_extra ))
-  aero=${aero_nam}
-else
-  nfp3dfs=$nfp3dfs
+  ntrac=0
+  aerosfc=""
+  aerosfcextra=""
   aero=""
+  naero=0
+  aeroml_extra=""
+  naeroml_extra=0
+  uvml_extra=""
+  nuvml_extra=0
 fi
 
 if [[ $LISENTRPP = true  &&  \
@@ -1597,32 +2097,32 @@ else
   rfp3th=""
 fi
 
-lai=" 66,67,"
-wind100="228246,228247,"
+lai=" 66,67"
+wind100="228246,228247"
 if [[ $LSEKF = true ]] ; then
   iswlv4="42,"
 else
   iswlv4=""
 fi
 
-mfpphy="15, 16, 17, 18, 27, 28, 29, 30, 32, 35, 36, 37, 38,\
-        ${iswlv4}43,${acclist}${lai} 74,128,129,134,136,137,\
+mfpphy="15, 16, 17, 18, 27, 28, 29, 30, 32,\
+        ${iswlv4}43,${acclist}${lai},74,128,129,134,136,137,\
         ${ssalist}${charnock}${ifsf}151,\
         160,161,162,163,164,165,166,172,\
-        173,174,186,187,188,198,${wind100}\
-        ${o3sfc}234,235,236,${ghgsfc}${ghgtc}${grgtc}${aerosfc}${aerosfcextra}${tractc}"
+        173,174,186,187,188,198,${wind100},$fdir,$cdir,\
+        ${o3sfc}234,235,236,${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${aerosfcextra}${tractc}"
 
 nfpphy=`echo ${mfpphy}|sed -e s/,/' '/g|wc -w`
+
 
 cat  >>namlisttraj  <<EOF
   &NAMFPC
     CFPFMT='MODEL',
     NFP3DFS=${nfp3dfs},
-    MFP3DFS=75,76,130,133,135,138,155,${etadot}${o3}246,247,248,${ghg}${grg}${aero}${aeroml_extra}${uvml_extra}${trac}
+    MFP3DFS=75,76,130,133,135,138,155,${etadot}${o3}246,247,248,${ghg}${grg}${chem}${aero}${aeroml_extra}${uvml_extra}${trac}
     NRFP3S=-99,
     NFP2DF=$nfp2df,
     MFP2DF=129,${ps}151,152,
-    LFITP =true,
     NFP3DFP=$nfp3dfp,
     MFP3DFP=$mfp3dfp
     RFP3P=100000., 95000., 92500., 90000., 85000., 80000.,
@@ -1631,36 +2131,47 @@ cat  >>namlisttraj  <<EOF
             2000.,  1000.,${stratlev}
     NFPPHY=${nfpphy},
     MFPPHY=${mfpphy}
-    LFITV=false,
     NFP3DFV=$nfp3dfv,
     $mfp3dfv
     RFP3PV=2E-6,
-    LFITT=$LISENTRPP,
     NFP3DFT=$nfp3dft,
     $mfp3dft
     $rfp3th
   /
 EOF
-
-if [[ $STREAM = SCDA ]] ; then
+if [[ $LOBSTATFC = true ]] ; then
+  cat >> namelisttraj << EOF
+    &NAMGRIB
+      NLOCGRB=36,
+      NSTREAM=1249,
+      NENSFNB=$NUPTRA_RANGE,
+      NTOTENS=20,
+    /
+EOF
+elif [[ $STREAM = SCDA ]] ; then
   cat >> namlisttraj << EOF
   &NAMGRIB
     NSTREAM=1026,
   /
 EOF
-elif [[ $STREAM = DCDA ]] ; then
+elif [[ $STREAM = LWDA ]] ; then
   cat >> namlisttraj << EOF
   &NAMGRIB
-    NSTREAM=1028,
+     NLOCGRB=36,
+     NSTREAM=1247,
+     NWINOFF=$anoffset,
+     NWINOFF_4V=$anoffset_4v,
   /
 EOF
-elif [[ $STREAM = ENDA ]] ; then
+elif [[ $STREAM = ELDA ]] ; then
   cat >> namlisttraj << EOF
   &NAMGRIB
-    NSTREAM=1030,
-    NLOCGRB=1,
-    NENSFNB=$member,
-    NTOTENS=$endamembers,
+     NLOCGRB=36,
+     NSTREAM=1249,
+     NENSFNB=$member,
+     NTOTENS=$endamembers,
+     NWINOFF=$anoffset,
+     NWINOFF_4V=$anoffset_4v,
   /
 EOF
 fi
@@ -1701,11 +2212,9 @@ if [[ $LRAIN1D = true ]] ; then
       lerain_adjtest=false,
       lerain_lb=true,
       lerain_clearsky=false,
-      rlimit_rr=1.0E-04,
       rlimit_sf=0.3,
       rlimit_an_dep=1.0,
       rlimit_inc=0.3,
-      rlimit_ls=0.01,
       rlimit_lat_1dv=0.866,
       rlimit_sd_1dv=10000.0,
       n_satsens=6,
@@ -1729,18 +2238,48 @@ if [[ $LRAIN4D = true ]] ; then
     &NAMMWAVE
       rlimit_sd=1.0E12,
       rlimit_lat=0.866,
-      rlimit_ts=0.001,
-      rlimit_tp=0.001,
       rlimit_obs_err=50,
       rsplit_obs_err=1.0,
       ldmwave_test=.false., 
       ldmwave_sens=.false., 
-      ldmwave_land=.false.
+      ldmwave_land=.true.
     /	   
 EOF
 fi
 
+#=======================================================================
+# Define options and parameterisations included in CMEM obs op.
+# for land contributions to L-band emission.
+#=======================================================================
+if [[  $uptraj -eq 0 && $LSMOS = true ]] ; then
+  cat  >>namlisttraj  <<EOF
+    &NAMOPTCMEM
+      CIDIEL='Mironov',
+      CITEFF='Wigneron',
+      CISMR='Fresnel',
+      CIRGHR='Wsimple',
+      CIVEG='Jackson',
+      CIATM='Pellarin',
+      CITDIEL='Teff',
+      CIDVEG='Tessel',
+      CITVEG='Tsurf',
+    /
+    &NAMRADCMEM
+      fghz=1.41
+    /
+EOF
+fi
+
+#Relaxation
+cat  >>namlisttraj  <<EOF
+ &NAMRLX
+ /
+EOF
+
 cat $XDATA/ifs/namelist_$IFS_CYCLE >> namlisttraj
+
+######## adapt namelistfc to select the longrange forcing  ######################
+[[ $LONGRANGE_FORCING = true ]] && longrange_forcing -n namlisttraj
 
 cat namlisttraj
 
@@ -1751,41 +2290,47 @@ ln  -s namlisttraj  fort.4
 #=======================================================================
 # coupled run setup 
 #=======================================================================
-if [[ $LCOUPLO4 = true ]] ; then 
- rm -f  *.xml
- rm -f  *job
- rm -f  system.conf
- rm -f *.nml
- rm -f mz3.106.dat
- cp $WDIR/mz3.106.dat .
- cp $WDIR/*.xml .
- cp $WDIR/sim.params.nml .
- cp $WDIR/*job .
- cp $WDIR/system.conf .
+if [[ $LMACC = true ]] ; then
+ if [[ $LCHEM = true && $CHEM_SCHEME = 'tm5' ]] ; then
+  rm -f tm5_fintwb
+  ln -s $DATA/tm5_fintwb  . 
+  rm -f uars_ratio.txt
+  ln -s $DATA/uars_ratio.txt  . 
+  rm -f tropo_look_up_cbmhybrid.dat
+  ln -s $DATA/tropo_look_up_cbmhybrid.dat  . 
+  rm -f aerosol_reduce.dat
+  ln -s $DATA/aerosol_reduce.dat  . 
+  rm -f OMI.data.extraterrest
+  ln -s $DATA/OMI.data.extraterrest  . 
+ fi
 
- mkdir hist || true
- mkdir rest || true
+ if [[ $LCOUPLO4 = true ]] ; then 
+  rm -f  *.xml
+  rm -f  *job
+  rm -f  system.conf
+  rm -f *.nml
+  rm -f mz3.5.macc.dat
+  cp $WDIR/mz3.5.macc.dat .
+  cp $WDIR/*.xml .
+  cp $WDIR/sim.params.nml .
+  cp $WDIR/*job .
+  cp $WDIR/system.conf .
 
- get_exe -f ifsMASTER
- echo ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
+  CHECK_DIR hist
+  CHECK_DIR $WDIR/mozart_ic
+
+  get_exe -f ifsMASTER
+  echo ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
                  -e $EXPVER -c 2  -a sli >> ifsjob
 
 # differnt output option for last trajectory
- if [[ $uptraj = $MXUP_TRAJ ]] ; then
-  rm -f MOZ_INPUT.nml 
-  cp $WDIR/MOZ_INPUT_lstr.nml MOZ_INPUT.nml
- else
- cp $WDIR/MOZ_INPUT.nml .
- fi 
+  if [[ $uptraj = $MXUP_TRAJ ]] ; then
+   rm -f MOZ_INPUT.nml 
+   cp $WDIR/MOZ_INPUT_lstr.nml MOZ_INPUT.nml
+  else
+   cp $WDIR/MOZ_INPUT.nml .
+  fi 
 
- if [[ $nstop = 1 ]] ; then
-  if [[ $late4dstep = 3 ]] ; then
-    rm -f MOZ_INPUT.nml 
-    rm -f ctmjob
-    cp  $WDIR/ctmjob_uc ctmjob
-  elif [[ $late4dstep = 9 ]] ; then
-    cp  $WDIR/ctmjob_uc ctmjob
-  fi
  fi
 fi
 #=======================================================================
@@ -1806,13 +2351,17 @@ if [[ ${MRFSDIR:-no} != no ]] ; then
   ln -s ${MRFSDIR}/ifs.stat .
 fi
 
+if [[ $LOBSTATFC = true ]] ; then
+  ((number_of_ranges = (1+($LAST_RANGE - $FIRST_RANGE)/ $STEP_RANGE)))
+  export NFCDIAG=$number_of_ranges
+fi
 #=======================================================================
 #   Execute trajectory.
 #=======================================================================
 
 banner ${mode}_${uptraj} || :
 
-rm  -f  NODE* stdo.lst stderr.lst
+rm  -f  NODE* stdo.lst stderr.lst diagvar.txt
 
 get_exe -f ifsMASTER
 run_parallel ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
@@ -1820,22 +2369,22 @@ run_parallel ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
 
   set +e
   ls  -ltr
-  cat  NODE*
-  cat  stdo.lst
-  cat  stderr.lst
-  cat  ifs.stat
-  cat  $WDIR/${mode}_${uptraj}.*
+  safecat  NODE*
+  safecat  stdo.lst
+  safecat  stderr.lst
+  safecat  ifs.stat
+  safecat  $WDIR/${mode}_${uptraj}.*
   set -e
 
   exit  1
 }
 
 set +e
-cat  NODE*
-cat  stdo.lst
-cat  stderr.lst
-cat  ifs.stat
-cat  $WDIR/${mode}_${uptraj}.*
+safecat  NODE*
+safecat  stdo.lst
+safecat  stderr.lst
+safecat  ifs.stat
+safecat  $WDIR/${mode}_${uptraj}.*
 set -e
 
 #=======================================================================
@@ -1869,28 +2418,62 @@ fi
 #   Save variational bias parameter info
 #=======================================================================
 
-if [[ $LVARBC = true && $uptraj -lt $MXUP_TRAJ ]] ; then
-  mv VARBC.cycle $WDIR/VARBC.cycle_traj_${uptraj}
+if [[ $lvarbc = true && $uptraj -lt $MXUP_TRAJ && $LOBSTATFC = false ]] ; then
+  if [[ $LENKF = false ]] ; then
+    mv VARBC.cycle $WDIR/VARBC.cycle_traj_${uptraj}
+  else
+    mv VARBC.cycle $WDIR/VARBC.cycle
+  fi
 fi
 
-if [[ $LVARBC = true && $uptraj = $MXUP_TRAJ ]] ; then
+if [[ $lvarbc = true && $uptraj = $MXUP_TRAJ && $LOBSTATFC = false ]] ; then
   if [[ $member -gt 0 ]] ; then
     rm VARBC.cycle*
   else
     mv VARBC.cycle $WDIR
   fi
 fi
+#=======================================================================
+#   Save 4DVAR diagnostic file
+#=======================================================================
+  rm -f $WDIR/diagvar_traj_${uptraj}
+  [[ -f diagvar.txt ]] && mv diagvar.txt $WDIR/diagvar_traj_${uptraj}
 
 #=======================================================================
 #   Save compressed CMA
 #=======================================================================
 
-rm  errgrib  fort.4
+rm  errgrib  eda_spread_grib fort.4
 
 [[ -f $IOASSIGN ]] && mv $IOASSIGN $WDIR/.
 
 # For managing CCMAs in the case of re-running parts of the minimisation:
-touch ifstraj_updated_ccma
+touch $bgdir/ifstraj_updated_ccma
+
+#=======================================================================
+#   Keep slimmed-ODBs for EDA-spread calibration if required
+#   (only required if EDA does not have SES fields for radiances,
+#   or if we run a stand-alone EDA, for which calibration of the ES 
+#   fields is done with the control)
+#=======================================================================
+
+if [[ $uptraj -eq $MXUP_TRAJ ]] ; then
+  if [[     ( $ENDANENS -eq 0 && $LEDA_ERRORS_IN = true && $LSES_EDA = false && $LEDFAMILY = false ) \
+         || ( $ENDANENS -gt 0 && $MEMBER -eq 0 && $BASETIME > $INITIME )  ]] ; then
+    CHECK_DIR $WORK/eda_err
+    for sensor in hirs amsua amsub mhs ; do
+      if [[ -d $WDIR/ECMA.${sensor} ]] ; then
+        odbsql -i $WDIR/ECMA.${sensor} \
+           -q 'select satellite_identifier, sensor, vertco_reference_1, \
+                  degrees(lat) as lat@hdr, lsm, \
+                  eda_spread, fg_depar \
+               from hdr, body, sat, modsurf,errstat \
+               where datum_status = 1' \
+           -f newodb -o $WORK/eda_err/${sensor}.${BASETIME}.odb
+      fi
+    done
+  fi
+fi
 
 #=======================================================================
 #   Save SAR wave spectra
@@ -1911,33 +2494,23 @@ if [[ $WAMSAR = yes ]] ; then
     else
       fname=COS
     fi
-    if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
       suffix=4v
-    else
-      suffix=fg
     fi
-  fi
 
-  half_period=$((PERIOD/2))
-  start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
-  ini_dtg=$(newdate $start_dtg  +$half_period)
-  end_dtg=$(newdate $start_dtg  +$PERIOD_4D)
-  end_dtg=$(newdate $end_dtg  -$half_period)
-
-  current_dtg=$ini_dtg
-  while [ $current_dtg -le $end_dtg ] ; do
+  current_dtg=$FIRST_AN
+  while [ $current_dtg -le $LAST_AN ] ; do
 
     date=${current_dtg}00
 
     if [ -f ${fname}${date}${suffix} ] ; then
-      mv ${fname}${date}${suffix}   $WDIR/${fname}${date}${suffix}
+      mv ${fname}${date}${suffix}   $WDIR/wave/${fname}${date}${suffix}
     fi
 
     if [[ $WAMSARASS = false ]] ; then
-      [ -f COS${date}an ] &&  mv COS${date}an $WDIR/COS${date}AN
-      [ -f COA${date}an ] &&  mv COA${date}an $WDIR/COS${date}AN
+      [ -f COS${date}an ] &&  mv COS${date}an $WDIR/wave/COS${date}AN
+      [ -f COA${date}an ] &&  mv COA${date}an $WDIR/wave/COS${date}AN
     fi
-    current_dtg=$(newdate $current_dtg  +$PERIOD)
+    current_dtg=$(newdate $current_dtg  +$PERIOD_AN)
   done
 fi
 
@@ -1945,7 +2518,7 @@ fi
 # Save Model Error
 #=======================================================================
 
-if [[ $LMODERR = true && $NTYPE_MODERR = @(1|5) && LFSOBS = false ]] ; then
+if [[ $LMODERR = true && $NTYPE_MODERR = 1 && LFSOBS = false ]] ; then
   if [[ $uptraj -le $MXUP_TRAJ ]] ; then
     rm -f $WDIR/spmoderrfg${cuptra}*
     typeset -RZ2 comp=1
@@ -1956,25 +2529,52 @@ if [[ $LMODERR = true && $NTYPE_MODERR = @(1|5) && LFSOBS = false ]] ; then
       fi
       comp=$((comp + 1))
     done
-    if [[ $uptraj -eq $MXUP_TRAJ && $NTYPE_MODERR = 5 ]] ; then
-      typeset -RZ2 comp=1
-      while [[ $comp -le $NCOMP_MODERR ]] ; do
-        mv spmoderrfg_ininext_${cuptra}${comp} $WDIR/spmoderrfg_ininext_${cuptra}${comp}
-        grib2fdb  -f $WDIR/spmoderrfg_ininext_${cuptra}${comp}
-        comp=$((comp + 1))
-      done
-    fi
   fi
 fi
+#==========================================================================================
+#   Send an Email if the screening hit the pb of ngenada finding out of range status values
+#=========================================================================================
 
-# Put Mocage restart files to $DATA 
-if [[  $LCOUPLO4 = true && $CTM_MODEL = mocage ]] ; then  
-   start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
-   rm -f ./HMGLOB22+$start_dtg 
-   for icf in ./HMGLOB22*
-     do
-      mv  $icf $DATA
-     done
+set +e
+fgrep "WARNING from NGENADA" stderr.lst NODE*
+send_mail=$?
+set -e
+
+if [[ $send_mail -eq 0 ]] ; then
+  if [[ $CLASS = od ]] ; then
+    recipient="mal map das dag stf"
+  else
+    recipient=$OWNER
+  fi
+
+  mailx -s "screening warning" $recipient <<EOF
+    Warning: screening ran into NGENADA status out of range problem: $SMSNAME
+EOF
 fi
+
+#===================================================
+#   Send an Email if the screening hit the RTTOV pb 
+#===================================================
+
+set +e
+fgrep "Problems in RTTOV" stderr.lst NODE*
+send_mail=$?
+set -e
+
+if [[ $send_mail -eq 0 ]] ; then
+  if [[ $CLASS = od ]] ; then
+    recipient="mal map das dag stf"
+  else
+    recipient=$OWNER
+  fi
+
+  mailx -s "screening warning" $recipient <<EOF
+    Warning: Problems in RTTOV: $SMSNAME
+EOF
+fi
+
+
+
+
 
 exit

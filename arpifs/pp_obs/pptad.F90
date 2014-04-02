@@ -81,13 +81,13 @@ SUBROUTINE PPTAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !     --------------
 !        ORIGINAL : 91-01-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD
-USE YOMSTA   , ONLY : RDTDZ1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : LOLDPP
 
 IMPLICIT NONE
@@ -198,7 +198,7 @@ IF (LDEXTR) THEN
   ZFI2000 = 2000.0_JPRB * RG
   ZFI2500 = 2500.0_JPRB * RG
   ZUSDFI  = 1.0_JPRB / (ZFI2500 - ZFI2000)
-  ZALPC   = -RDTDZ1 * RD / RG
+  ZALPC   = -YRSTA%RDTDZ1 * RD / RG
 
   DO JL = KSTART, KPROF
     ZXXX = RD * MIN(1.0_JPRB, MAX(0.0_JPRB, (POROG(JL)-ZFI2000) * ZUSDFI))

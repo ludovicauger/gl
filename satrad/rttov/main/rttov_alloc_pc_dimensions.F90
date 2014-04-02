@@ -51,6 +51,7 @@ SUBROUTINE rttov_alloc_pc_dimensions( &
   INTEGER(KIND=jpim)  , INTENT(IN) , OPTIONAL :: channels_rec(:)
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
   INTEGER(KIND=jpim) :: ichan        , iprof, ichan1
   INTEGER(KIND=jpim) :: nchannels_rec
@@ -69,7 +70,7 @@ SUBROUTINE rttov_alloc_pc_dimensions( &
         ichan1                   = ichan1 + 1_jpim
       ENDDO
     ENDDO
-    IF ( opts%addradrec ) THEN
+    IF ( opts%rt_ir%pc%addradrec ) THEN
       IF (Present(channels_rec)) THEN
         nchannels_rec = size(channels_rec)
         ALLOCATE (chanprof_in(nprofiles * nchannels_rec), STAT = err)
@@ -83,10 +84,9 @@ SUBROUTINE rttov_alloc_pc_dimensions( &
           ENDDO
         ENDDO
       ELSE
-        NULLIFY (chanprof_in)
+        err = errorstatus_fatal
+        THROWM(err.ne.0,"channels_rec missing with opts%rt_ir%pc%addradrec true")
       ENDIF
-    ELSE
-      THROWM(err.ne.0,"channels_rec missing with opts%addradrec true")
     ENDIF
   ENDIF
   IF (asw .EQ. 0) THEN

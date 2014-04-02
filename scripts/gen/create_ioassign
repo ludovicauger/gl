@@ -1,5 +1,5 @@
 :
-#create_ioassign      version:  20100603
+#create_ioassign      version:  20130305
 
 set +xv
 set -eu
@@ -17,6 +17,7 @@ set -eu
 #                          [-x] ; expand ioassign_file to get rid of percent-d's
 #                          [-t task] ; component databases; use with -x
 #                          [-s]      ; use this if surface analysis
+#                          [-e]      ; use this if ensemble data assimilation
 #                          [-q]      ; be quiet (except for fatal errors)
 #                                            
 #     Parameters  : dbname    - database name, like ECMA or CCMA; must be supplied
@@ -38,11 +39,12 @@ npools=0
 expand=0
 alltasks=""
 surf=0
+ensemble=0
 silence=0
 
 errflg=0
 
-FLAGS="d:l:n:sqt:x"
+FLAGS="d:l:n:sqt:xe"
 
 while getopts $FLAGS option
 do
@@ -51,6 +53,7 @@ do
     d) dir="$OPTARG";;
     n) npools=$OPTARG;;
     s) surf=1;;
+    e) ensemble=1;;
     q) silence=1;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
@@ -104,8 +107,8 @@ if [[ $npools -le 0 ]] ; then # try to find out correct no. of pools
     npools=${ODB_IOASSIGN_MAXPROC:=0} # If == 0, can be usually a bad thing ;-(
   fi
   if  [[ $silence -eq 0 ]] ; then
-    echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
-    echo "    Using value for npools='$npools'" >&2
+  echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
+  echo "    Using value for npools='$npools'" >&2
   fi
 fi
 
@@ -129,16 +132,18 @@ if [[ -s $ddfile ]] ; then
 else
 #-- Known tables in alphabetical order
 
-  tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_cal"
-  tables="$tables atovs atovs_pred atovs_body body bufr bufr_tables bufr_tables_desc"
-  tables="$tables ddrs desc errstat hdr index poolmask reo3"
+  tables="aeolus_auxmet aeolus_hdr aeolus_l2c"
+  tables="$tables body bufr bufr_tables bufr_tables_desc"
+  tables="$tables ddrs desc errstat hdr index poolmask resat"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
-  tables="$tables sat satem satob scatt scatt_body smos"
+  tables="$tables sat satem satob scatt scatt_body smos ralt"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
-  tables="$tables timeslot_index update limb reo3_body"
+  tables="$tables timeslot_index update limb resat_averaging_kernel"
   tables="$tables radar radar_body radar_station"
-  tables="$tables modsurf radiance allsky co2_sink cloud_sink iasi surfemiss"
-  tables="$tables auxiliary auxiliary_body surfemiss_body allsky_body"
+  tables="$tables surfbody_feedback modsurf radiance allsky co2_sink cloud_sink collocated_imager_information"
+  tables="$tables auxiliary auxiliary_body radiance_body allsky_body fcdiagnostic"
+  tables="$tables gbrad gbrad_body gnssro gnssro_body"
+  tables="$tables ensemble conv conv_body raingg raingg_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -150,6 +155,36 @@ else
   do
     ((uptraj += 1))
     tables="$tables update_$uptraj"
+  done
+
+  jpmxenkf=120 # from source code of IFS ; see ifs/module/parcma.F90
+  enkf_count=0
+  while [[ $enkf_count -lt $jpmxenkf ]]
+  do
+    ((enkf_count += 1))
+    tables="$tables enkf_$enkf_count"
+  done
+
+  jpmxenda=100 # from source code of IFS ; see ifs/module/parcma.F90
+  enda_count=0
+  while [[ $enda_count -lt $jpmxenda ]]
+  do
+    ((enda_count += 1))
+    tables="$tables enda_$enda_count"
+  done
+  enda_count=0
+  while [[ $enda_count -lt $jpmxenda ]]
+  do
+    ((enda_count += 1))
+    tables="$tables surfbody_feedback_$enda_count"
+  done
+
+  jpmxfcdiag=20 #from source code of IFS ; see ifs/module/parcma.F90
+  fcdiag_count=0
+  while [[ $fcdiag_count -lt $jpmxfcdiag ]]
+  do
+    ((fcdiag_count += 1))
+    tables="$tables fcdiagnostic_body_$fcdiag_count"
   done
 fi
 
@@ -183,6 +218,13 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
   else
     cmd=""
   fi
+
+  if [[ $ensemble -eq 1 ]] ; then
+    for tbl in $tables
+    do
+      ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/../../$dbname/%%d/$tbl$cmd $dbname.$tbl.%%d >> $tmpfile
+    done
+  else
   #-- No gzipping of QTARFILE ($ODB_IO_METHOD = 3)
   ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%%d/QTARFILE $dbname.QTARFILE.%%d >> $tmpfile
 
@@ -190,6 +232,7 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
   do
     ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%%d/$tbl$cmd $dbname.$tbl.%%d >> $tmpfile
   done
+  fi
 
 else # Expand
 
@@ -208,7 +251,7 @@ else # Expand
     d=$dir/$dots/$dbname.$task
     ddfile=$d/$dbname.dd
     if [[ $silence -eq 0 ]] ; then
-      echo "$0: Processing $ddfile ; p=$p" >&2
+    echo "$0: Processing $ddfile ; p=$p" >&2
     fi
     if [[ -s $ddfile ]] ; then
       #-- Sense whether gzipped already ?
@@ -233,8 +276,8 @@ else # Expand
 
   if [[ $p -ne $npools ]] ; then
     if [[ $silence -eq 0 ]] ; then
-      echo "$0: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
-    fi
+    echo "$0: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+  fi
   fi
 
   #-- Now filter "_xxx_" across all tables using Perl to create final IOASSIGN-file

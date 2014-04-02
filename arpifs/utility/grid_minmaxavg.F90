@@ -19,15 +19,15 @@ SUBROUTINE GRID_MINMAXAVG(kfld,PGRID)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
-USE YOMMP0   , ONLY : MYPROC
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE MPL_MODULE
 
@@ -36,17 +36,19 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(NPROMA,KFLD,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(YRDIM%NPROMA,KFLD,YRDIM%NGPBLKS) 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc
-REAL(KIND=JPRB) :: zbuf(nproma*ngpblks)
-REAL(KIND=JPRB) :: zgrid(NGPTOTG)
+REAL(KIND=JPRB) :: zbuf(YRDIM%nproma*YRDIM%ngpblks)
+REAL(KIND=JPRB) :: zgrid(YRGEM%NGPTOTG)
 REAL(KIND=JPRB) :: zmin, zmax, zavg, zz
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -86,4 +88,5 @@ IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='GRID_MINMAXAVG:')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GRID_MINMAXAVG

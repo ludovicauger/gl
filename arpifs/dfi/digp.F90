@@ -41,9 +41,9 @@ SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ
 USE YOMGFL   , ONLY : GFL
 
@@ -53,7 +53,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(NGPTOT,KGPP)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(YRGEM%NGPTOT,KGPP)
 
 !------------------------------------------------------------------------------
 
@@ -66,6 +66,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 
@@ -121,4 +124,5 @@ ENDIF
 !------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DIGP

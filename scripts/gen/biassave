@@ -1,5 +1,5 @@
 :
-#biassave            version:  20100308
+#biassave            version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -7,7 +7,7 @@ set  -euxv
 #     Script biassave
 #     ---------------
 #
-#     Purpose     : Save bias files to ECFS as soon as possible
+#     Purpose     : Save bias and 4DVAR diagnostic files to ECFS as soon as possible
 #     -------
 #
 #     Usage       : biassave
@@ -19,20 +19,50 @@ set  -euxv
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
+#=======================================================================
+# Long-window 4D-Var
+#=======================================================================
+
+if [[ $NSPLIT4DWIN -gt 0 ]] ; then
+  wdir=$( dirname $WDIR )
+else
+  wdir=$WDIR
+fi
+cd $wdir
+
+#===================================================================
+# 4DVAR diagnostic files to ecfs
+#===================================================================
+
+if [[ -f diagvar_min_0 ]] ; then
+  rm -f diag_4dvar.tar diag_4dvar.tar.gz
+  tar -cvf diag_4dvar.tar diagvar_*
+  gzip diag_4dvar.tar
+  ecp -o diag_4dvar.tar.gz ec:$FSDIR/diag_4dvar.tar.gz
+fi
 #=======================================================================
 #  Binary file for cycling variational bias parameters
 #=======================================================================
 
 if [[ $LVARBC = true  &&  $LEDFAMILY = false ]] ; then
-
-  ecp -o $WDIR/VARBC.cycle ec:$FSBDIR/VARBC.cycle
-
+  rm -rf $wdir/tmp_VARBC.cycle
+  mkdir $wdir/tmp_VARBC.cycle
+  cp $wdir/VARBC.cycle $wdir/tmp_VARBC.cycle/VARBC.cycle
+  gzip $wdir/tmp_VARBC.cycle/VARBC.cycle
+  ecp -o $wdir/tmp_VARBC.cycle/VARBC.cycle.gz ec:$FSBDIR/VARBC.cycle.gz
+  rm -rf $wdir/tmp_VARBC.cycle
   if [[ $VARBC_ARCHIVE_EVOLVE = true ]] ; then
-    for varbcfile in $WDIR/VARBC.cycle_* ; do
-      ecp -o $varbcfile ec:$FSBDIR/
+    rm -rf $wdir/tmp_VARBC.cycle
+    mkdir $wdir/tmp_VARBC.cycle    
+    for varbcfile in $wdir/VARBC.cycle_* ; do
+      cp $varbcfile $wdir/tmp_VARBC.cycle/$varbcfile
+      gzip $wdir/tmp_VARBC.cycle/$varbcfile
+      ecp -o $wdir/tmp_VARBC.cycle/${varbcfile}.gz ec:$FSBDIR/
     done
+    rm -rf $wdir/tmp_VARBC.cycle
   fi
 fi
 
@@ -43,7 +73,7 @@ fi
 if [[ $LCALC_PSBIAS = true  &&  $LEDFAMILY = false  &&  \
       $STREAM != SCDA ]] ; then
 
-  ecp -o $WDIR/Ps_BIAS_db.tar ec:$FSBDIR/Ps_BIAS_db.tar
+  ecp -o $wdir/Ps_BIAS_db.tar ec:$FSBDIR/Ps_BIAS_db.tar
 
 fi
 
@@ -56,9 +86,19 @@ if [[ $LEMISKF = true  &&  $LEDFAMILY = false  &&  \
       $STREAM != SCDA ]] ; then
 
   if [[ $NSUBWIN4D -gt 0 ]] ; then
-    ecp -o $WDIR/subwindow_1/emiskf.cycle.tar ec:$FSBDIR/emiskf.cycle.tar
+    rm -rf $wdir/subwindow_1/tmp_emiskf
+    mkdir $wdir/subwindow_1/tmp_emiskf
+    cp $wdir/subwindow_1/emiskf.cycle.tar $wdir/subwindow_1/tmp_emiskf/
+    gzip $wdir/subwindow_1/tmp_emiskf/emiskf.cycle.tar
+    ecp -o $wdir/subwindow_1/tmp_emiskf/emiskf.cycle.tar.gz ec:$FSBDIR/emiskf.cycle.tar.gz
+    rm -rf $wdir/subwindow_1/tmp_emiskf
   else
-    ecp -o $WDIR/emiskf.cycle.tar ec:$FSBDIR/emiskf.cycle.tar
+    rm -rf $wdir/tmp_emiskf
+    mkdir $wdir/tmp_emiskf
+    cp $wdir/emiskf.cycle.tar $wdir/tmp_emiskf/
+    gzip $wdir/tmp_emiskf/emiskf.cycle.tar
+    ecp -o $wdir/tmp_emiskf/emiskf.cycle.tar.gz ec:$FSBDIR/emiskf.cycle.tar.gz
+    rm -rf $wdir/tmp_emiskf
   fi
 
 fi
@@ -122,6 +162,14 @@ if [[ $LCALC_RSTRHBIAS = true  &&  $LEDFAMILY = false  &&  \
     fi
     rm $tdir/*_CYCLE_* || :
   fi
+fi
+
+#=======================================================================
+#  EDA spread scaling files if present
+#=======================================================================
+
+if [[ $LEDA_ERRORS_IN = true && -f $WORK/eda_err/ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat ]] ; then
+  emv -o $WORK/eda_err/ENS_${EXPVER}_eda_rad_spread_coefs_${BASETIME}.dat ec:$FSBDIR/
 fi
 
 exit

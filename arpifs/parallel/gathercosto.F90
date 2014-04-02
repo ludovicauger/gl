@@ -39,14 +39,15 @@ SUBROUTINE GATHERCOSTO
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer          22-Nov-2010 Event summary table 
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR   
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RMDI
-USE YOMCT0   , ONLY : NPROC, LSCREEN
-USE YOMMP0   , ONLY : MYPROC
+USE YOMCT0   , ONLY : LSCREEN
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE MPL_MODULE
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NPRTBINS, JPST
 USE YOMCMA   , ONLY : NMXOTP

@@ -76,7 +76,6 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 !   Local variable
 
-REAL(KIND=JPRB)     , parameter    :: eps=1.0E-6_JPRB
 REAL(KIND=JPRB)     , parameter    :: g=9.80665_JPRB
 
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy
@@ -529,7 +528,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(i_001001 /= 0) then
 !        Check for missing block and station number
-    if(abs(vals(i_001001)-rvind) < eps .or. abs(vals(i_001002)-rvind) < eps) then
+    if(bufr_missing_data(vals(i_001001)) .or. bufr_missing_data(vals(i_001002))) then
       print*,'Missing block or station number found.'
       print*,'This observation is skipped.'
       deallocate(body)
@@ -601,7 +600,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(vals(br+klen) <= 23) ival= 3
   skip=27
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 !     qc longitude
 
@@ -622,7 +621,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   skip=21
   width=2
-  call sbyte(irval,ival,skip,width)
+  call b2o_sbyte(irval,ival,skip,width)
 
 
   if(ksec1(7) == 101) then
@@ -642,11 +641,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
   hdr(iobs,i_rdbflag) = irval                            ! reports flags
   hdr(iobs,i_statid)  = transfer(csgn(i),str_real8)      ! statid
   if(i_005001 /= 0 .and. i_006001 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005001)                ! latitude
-    hdr(iobs,i_lon)     = vals(i_006001)                ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005001))                ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006001))                ! longitude
   elseif(i_005002 /= 0 .and. i_006002 /= 0) then
-    hdr(iobs,i_lat)     = vals(i_005002)                ! latitude
-    hdr(iobs,i_lon)     = vals(i_006002)                ! longitude
+    hdr(iobs,i_lat)     = bufr_round(vals(i_005002))                ! latitude
+    hdr(iobs,i_lon)     = bufr_round(vals(i_006002))                ! longitude
   else
     print*,'Latitude/Longitude not found subtype=', ksec1(7)
     Lwrong_report=.true.
@@ -800,7 +799,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23) ival= 3
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
 
         br=i_011001
@@ -812,7 +811,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         skip=12
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -824,12 +823,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         ival=0
         irval=0
-        if(abs(vals(i_008001)-rvind) < eps) then
+        if(bufr_missing_data(vals(i_008001))) then
            conv_body(jobs,idx_conv_body%n_level)= 0
         else
            ival = vals(i_008001)
-           if(abs(vals(i_007004)- rvind) < eps) then
-             if(abs(vals(i_010003)-rvind)< eps) then
+           if(bufr_missing_data(vals(i_007004))) then
+             if(bufr_missing_data(vals(i_010003))) then
                 conv_body(jobs,idx_conv_body%n_level)=0
              else
                 conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -864,7 +863,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) <= 23) ival= 3
 
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
 
         br=i_011002
@@ -877,7 +876,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         skip=12
         width=2
         irval=0
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -889,12 +888,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
         irval=0
 
 
-        if(abs(vals(i_008001)-rvind) < eps) then
+        if(bufr_missing_data(vals(i_008001))) then
            conv_body(jobs,idx_conv_body%n_level)= 0
         else
            ival = vals(i_008001)
-           if(abs(vals(i_007004)- rvind) < eps) then
-             if(abs(vals(i_010003)-rvind)< eps) then
+           if(bufr_missing_data(vals(i_007004))) then
+             if(bufr_missing_data(vals(i_010003))) then
                 conv_body(jobs,idx_conv_body%n_level)=0
              else
                 conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -927,7 +926,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23) ival= 3
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -940,12 +939,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         irval=0
 
-        if(abs(vals(i_008001)-rvind) < eps) then
+        if(bufr_missing_data(vals(i_008001))) then
            conv_body(jobs,idx_conv_body%n_level)= 0
         else
            ival = vals(i_008001)
-           if(abs(vals(i_007004)- rvind) < eps) then
-             if(abs(vals(i_010003)-rvind)< eps) then
+           if(bufr_missing_data(vals(i_007004))) then
+             if(bufr_missing_data(vals(i_010003))) then
                 conv_body(jobs,idx_conv_body%n_level)= 0
              else
                 conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -980,7 +979,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23) ival= 3
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -991,12 +990,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_obsvalue)=-nvind
 
         irval=0
-        if(abs(vals(i_008001)-rvind) < eps) then
+        if(bufr_missing_data(vals(i_008001))) then
            conv_body(jobs,idx_conv_body%n_level)= 0
         else
            ival = vals(i_008001)
-           if(abs(vals(i_007004)- rvind) < eps) then
-             if(abs(vals(i_010003)-rvind)< eps) then
+           if(bufr_missing_data(vals(i_007004))) then
+             if(bufr_missing_data(vals(i_010003))) then
                 conv_body(jobs,idx_conv_body%n_level)=0
              else
                 conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1036,7 +1035,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
           if(vals(br+klen) <= 23) ival= 3
 
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
 
           br=i_012001
@@ -1048,7 +1047,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
           skip=12
           width=2
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
           body(jobs,j_rdbflag)=irval
           body(jobs,j_entryno)=entry_number
@@ -1062,12 +1061,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
           ival=0
           irval=0
 
-          if(abs(vals(i_008001)-rvind) < eps) then
+          if(bufr_missing_data(vals(i_008001))) then
              conv_body(jobs,idx_conv_body%n_level)= 0
           else
              ival = vals(i_008001)
-             if(abs(vals(i_007004)- rvind) < eps) then
-               if(abs(vals(i_010003)-rvind)< eps) then
+             if(bufr_missing_data(vals(i_007004))) then
+               if(bufr_missing_data(vals(i_010003))) then
                   conv_body(jobs,idx_conv_body%n_level)=0
                else
                   conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1110,7 +1109,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
           if(vals(br+klen) <= 23) ival= 3
 
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
 
           br=i_012003
@@ -1122,7 +1121,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
           skip=12
           width=2
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
           body(jobs,j_rdbflag)=irval
           body(jobs,j_entryno)=entry_number
@@ -1134,12 +1133,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
           body(jobs,j_obsvalue)=vals(i_012003)
 
           irval=0
-          if(abs(vals(i_008001)-rvind) < eps) then
+          if(bufr_missing_data(vals(i_008001))) then
              conv_body(jobs,idx_conv_body%n_level)= 0
           else
              ival = vals(i_008001)
-             if(abs(vals(i_007004)- rvind) < eps) then
-               if(abs(vals(i_010003)-rvind)< eps) then
+             if(bufr_missing_data(vals(i_007004))) then
+               if(bufr_missing_data(vals(i_010003))) then
                   conv_body(jobs,idx_conv_body%n_level)=0
                else
                   conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1179,7 +1178,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           if(vals(br+klen) <= 23) ival= 3
 
 
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
           body(jobs,j_rdbflag)=irval
           body(jobs,j_entryno)=entry_number
@@ -1192,12 +1191,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
           ival=0
           irval=0
 
-          if(abs(vals(i_008001)-rvind) < eps) then
+          if(bufr_missing_data(vals(i_008001))) then
              conv_body(jobs,idx_conv_body%n_level)= 0
           else
              ival = vals(i_008001)
-             if(abs(vals(i_007004)- rvind) < eps) then
-               if(abs(vals(i_010003)-rvind)< eps) then
+             if(bufr_missing_data(vals(i_007004))) then
+               if(bufr_missing_data(vals(i_010003))) then
                   conv_body(jobs,idx_conv_body%n_level)= 0
                else
                   conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1234,7 +1233,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           if(vals(br+klen) <= 23) ival= 3
 
 
-          call sbyte(irval,ival,skip,width)
+          call b2o_sbyte(irval,ival,skip,width)
 
           body(jobs,j_rdbflag)=irval
           body(jobs,j_entryno)=entry_number
@@ -1247,12 +1246,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
           ival=0
           irval=0
-          if(abs(vals(i_008001)-rvind) < eps) then
+          if(bufr_missing_data(vals(i_008001))) then
              conv_body(jobs,idx_conv_body%n_level)= 0
           else
              ival = vals(i_008001)
-             if(abs(vals(i_007004)- rvind) < eps) then
-               if(abs(vals(i_010003)-rvind)< eps) then
+             if(bufr_missing_data(vals(i_007004))) then
+               if(bufr_missing_data(vals(i_010003))) then
                   conv_body(jobs,idx_conv_body%n_level)= 0
                else
                   conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1290,7 +1289,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
         if(vals(br+klen) <= 23) ival= 3
 
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         br=i_010003
         ival=0
@@ -1301,7 +1300,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
         skip=12
         width=2
-        call sbyte(irval,ival,skip,width)
+        call b2o_sbyte(irval,ival,skip,width)
 
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
@@ -1310,12 +1309,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
 
         body(jobs,j_press_rl)=-nvind
-        if(abs(vals(1+2*klen)-rvind) < eps) then
+        if(bufr_missing_data(vals(1+2*klen))) then
           body(jobs,j_obsvalue)=vals(i_010003)
         else
           if(kapp == 3 .and. my_nint(vals(1+2*klen)) == 223000) then
 
-            if(abs(vals(br+2*klen) - rvind) > eps ) then
+            if(bufr_valid_data(vals(br+2*klen))) then
               body(jobs,j_obsvalue)=vals(i_010003+2*klen)
             else
               body(jobs,j_obsvalue)=vals(i_010003)
@@ -1326,12 +1325,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
         ival=0
         irval=0
-        if(abs(vals(i_008001)-rvind) < eps) then
+        if(bufr_missing_data(vals(i_008001))) then
            conv_body(jobs,idx_conv_body%n_level)= 0
         else
            ival = vals(i_008001)
-           if(abs(vals(i_007004)- rvind) < eps) then
-             if(abs(vals(i_010003)-rvind)< eps) then
+           if(bufr_missing_data(vals(i_007004))) then
+             if(bufr_missing_data(vals(i_010003))) then
                 conv_body(jobs,idx_conv_body%n_level)= 0
              else
                 conv_body(jobs,idx_conv_body%n_level)=b2o_f008001(100.0_JPRB*p(vals(i_010003)/g),ival )
@@ -1407,9 +1406,7 @@ ENDDO   ! 1 to number of subsets
 
 
 
-where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
-  hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
-ENDWHERE
+call b2o_missing_value( hdr(1:nrows_hdr,1:ncols_hdr) )
       
 do i=1, nrows_hdr
   if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
@@ -1433,30 +1430,22 @@ else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
 
-  where (body(1:nrows_body,1:ncols_body) == rvind)
-    body(1:nrows_body,1:ncols_body)=-nvind
-  ENDWHERE
+  call b2o_missing_value( body(1:nrows_body,1:ncols_body) )
 
   rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
   deallocate(body)
 
-  where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
-    errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
-  ENDWHERE
+  call b2o_missing_value( errstat(1:nrows_errstat,1:ncols_errstat) )
 
   rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
   deallocate(errstat)
 
-  where (conv(1:nrows_conv,1:ncols_conv) == rvind)
-    conv(1:nrows_conv,1:ncols_conv)=-nvind
-  ENDWHERE
+  call b2o_missing_value( conv(1:nrows_conv,1:ncols_conv) )
 
   rc = ODB_put(h, '@conv', conv, nrows_conv, poolno=pool_number)
   deallocate(conv)
 
-  where (conv_body(1:nrows_convbody,1:ncols_convbody) == rvind)
-    conv_body(1:nrows_convbody,1:ncols_convbody)=-nvind
-  ENDWHERE
+  call b2o_missing_value( conv_body(1:nrows_convbody,1:ncols_convbody) )
 
   rc = ODB_put(h, '@conv_body', conv_body, nrows_convbody, poolno=pool_number)
   deallocate(conv_body)

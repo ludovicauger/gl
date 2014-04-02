@@ -17,7 +17,16 @@
 %include <rcp.h>
 %include <trap.h>
 %include <setup.h>
-%include <tmpdir.h>
+
+export VERIFY_EXE="%VERIFY_EXE:Verify%"
+export VERIFY_VERSION="%VERIFY_VERSION:rd%"
+
+if [[ $LINUX64 == 64 ]]; then
+  verify_type="verify_2011"
+  use verify
+else
+  verify_type="old"
+fi
 
 #  *** Temporary fix ****
 if [[ $EMOS_CYCLE -eq 000351 ]] ; then
@@ -31,6 +40,18 @@ fclength=%FCLENGTH%
 
 #==========================================================================
 
+OverwriteArg=""
+if [[ $verify_type = "verify_2011" ]]; then
+
+cat > ./wave_verify << \++end++
+%include <wave_newverify>
+++end++
+
+OverwriteArg="-O"
+chmod u+x wave_verify
+
+else
+
 cat > ./wave_verify << \++end++
 %include <wave_verify>
 ++end++
@@ -41,6 +62,8 @@ cat > ./wave_scoplot << \++end++
 
 chmod u+x wave_verify wave_scoplot
 
+fi
+
 NOW_DATE=$( date "+%%Y%%m%%d" )
 datediff=$( datediff $NOW_DATE $inidate )
 (( days_required = (fclength/24) + 1 ))
@@ -50,10 +73,15 @@ if [[ $datediff -lt $days_required ]]; then
 elif [ $fclength -ge 360 ] ; then
   echo "Skipping scores plotting ....fclen >= 360 "
 else
+  if [[ $SCOR_BACKCOMPAT  = true ]]; then
+    BACKCOMPAT="-K"
+  else
+    BACKCOMPAT=""
+  fi
   if [ $SCOR = 'yes' ] ; then 
     wave_verify -x $EXPVER -d $inidate -t $inihour -h $fclength -f $VERFCTYPE \
                 -s $PPFRQ -V $VERFEXPVER -T $VERFTYPE -C $VERFCLASS -e $VERFEXP2 \
-                -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2
+                -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2 $BACKCOMPAT $OverwriteArg
   fi
 
 # Produce plots of scores:
@@ -63,10 +91,18 @@ else
     if [ $PPFRQ -lt 12 ] && [ $VERFCLASS = od ] && [ $VERFEXP2 = "1" -o $VERFEXP2 = "0001" ] ; then
       ppfrq=12
     fi
-    wave_scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
-                 -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE
+    if [[ $verify_type = "verify_2011" ]]; then
+      $VERIFY_EXE -x "errorplot:expver1=$EXPVER,expver2=$VERFEXP2,type1=$VERFCTYPE,classref2=$VERFCLASS2,expverref2=$VERFEXPVER2,dates=$inidate$inihour,steps=$ppfrq/to/$fclength/by/$ppfrq"
+    else
+      wave_scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
+                   -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE
+    fi
   fi
 fi
+
+# Clean tmpdir
+cd ..
+rm -r $TMPDIR
 
 %include <endt.h>
 

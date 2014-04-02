@@ -57,7 +57,7 @@ if [[ $allcomplete = true ]] ; then
   inidate=`echo $BASETIME | cut -c 1-8`
   inihour=`echo $BASETIME | cut -c 9-10`
 
-  mars << eom > mars.out
+  $MARS_CMD << eom 
     flush,
       class   = $CLASS,
       type    = FC,
@@ -70,9 +70,6 @@ if [[ $allcomplete = true ]] ; then
       time    = ${inihour},
       date    = ${inidate}
 eom
-  set -e
-  cat mars.out
-  /bin/rm -f mars.out
 
 else
 

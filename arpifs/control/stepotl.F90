@@ -51,6 +51,7 @@ SUBROUTINE STEPOTL(CDCONF)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
+!   F. Vana  28-Nov-2013: Redesigned trajectory handling
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -64,6 +65,7 @@ USE YOMLAP   , ONLY : YRLAP
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE ELBC0A_MOD,ONLY : NECRIPL, NECOTL
 USE ELBC0B_MOD,ONLY : LECOBI
+USE YOMTRAJ  , ONLY : TRAJEC
 
 !     ------------------------------------------------------------------
 
@@ -160,7 +162,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1))
+  CALL IOPACK(CDCONF(1:1),PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -182,7 +184,7 @@ ENDIF
 !             ------------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL,LL_DFISTEP)
+  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL,LL_DFISTEP,TRAJEC(NSTEP))
 ENDIF
 
 !     ------------------------------------------------------------------

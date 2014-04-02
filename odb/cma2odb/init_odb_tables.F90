@@ -5,7 +5,7 @@ USE YOMVAR   , ONLY : LCLDSINK, LMONITOR_OBSTATFC
 USE YOMCOCTP , ONLY : NSSMI, NGTHRB, NGBRAD, NDWLPCD, NLIDAR, NRAINGG
 USE YOEPHY   , ONLY : LEGBRAD, LERAINGG
 USE YOMVAR   , ONLY : LAEOLUSAMD
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE yomdb
 USE odb_module
 implicit none
@@ -35,6 +35,7 @@ integer                         :: nlev
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('INIT_ODB_TABLES',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 call util_cgetenv('ODB_AUXILIARY_TABLES',' ',CLAUX,ilen)
 LLauxiliary_present = (CLAUX == '1')
@@ -498,6 +499,7 @@ do jpool=1,nmypools  ! each MPI processor owns several pools in the merged ECMA 
 enddo
 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INIT_ODB_TABLES',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

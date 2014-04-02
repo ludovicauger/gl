@@ -6,6 +6,7 @@ DESCRIPTION
 
 %end
 %include <qsub.h>
+# @ ec_mars_read=yes
 # QSUB -lT 200
 # @ user_priority = %PRIORITY%
 
@@ -25,10 +26,18 @@ _eof_fetchmars
 
 chmod u+x $TMPDIR/*
 
+cat  >$TMPDIR/wave_getcurrent  <<\_eof_wave_getcurrent
+%include <wave_getcurrent>
+_eof_wave_getcurrent
+
+chmod u+x $TMPDIR/*
+
+
 set -a
 PERIOD_4D=%PERIOD_4D%
 WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
 WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MEMBER=%MEMBER:0%
 set +a
 
 fetchmars

@@ -1,5 +1,5 @@
 :
-#preobs         version:  20100430
+#preobs         version:  20120305
 set -euxv
 
 #=======================================================================
@@ -29,6 +29,8 @@ set -euxv
 #                                                                
 #=======================================================================
 set +v 
+
+%include <cycle_times>
 
 USAGE="$0  [-m mode]"
 
@@ -104,7 +106,7 @@ fi
 #=======================================================================
 
 if [[ $mode = not1crad ]] ; then
-  rm  -f  $WDIR/CONVIO*  $WDIR/TOVSIO* $WDIR/A1BUFIO* $WDIR/SIMUIO*
+  rm  -f  $WDIR/ISMIO* $WDIR/CONVIO*  $WDIR/TOVSIO* $WDIR/A1BUFIO* $WDIR/SIMUIO*
 fi
 
 #=======================================================================
@@ -119,37 +121,17 @@ simul_obs=.false.
 #   Loop over 6 hour time slots
 #=======================================================================
 
-obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
-obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
-
-half_period=$(( PERIOD / 2 ))
-slots_end=$half_period
-slots_start=$(( -half_period ))
-
-no6htsl=1
-while [[ $obs_end -gt $slots_end ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_end=$(( slots_end + PERIOD ))
-done
-
-while [[ $obs_start -lt $slots_start ]] ; do
-  no6htsl=$(( no6htsl + 1 ))
-  slots_start=$(( slots_start - PERIOD ))
-done
-
-if [[ $no6htsl = 1 ]] ; then
-  hinc=0
-  yyyymmddhh=$BASETIME
-else
-  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
-  hinc=$(datediff -h $yyyymmddhh $BASETIME)
-fi
-
+half_period=$(( PERIOD_OBS / 2 ))
+no6htsl=$NO6HTSL
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
+slots_done=""
 i=1
 while [[ $i -le $no6htsl ]] 
 do
   wdir=$( NEWWDIR  $hinc )
-
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
+  slots_done="$slots_done $yyyymmddhh"
 #=======================================================================
 #   Conventional BUFR data
 #
@@ -226,7 +208,7 @@ do
           else
             if [[ $OD_MODE = true ]] ; then
               oldwdcdir=$(echo $oldwdcdir | sed -e "s:${STHOST}:${STHOST_BKUP}:" )
-              ecrcp -r ${SCHOST_BKUP}:$oldwdcdir/PSBIAS  \
+              scp -r ${SCHOST_BKUP}:$oldwdcdir/PSBIAS  \
                        $psbias_root/ || : 
             fi
             if [[ ! -d $psbias_root ]] ; then
@@ -471,6 +453,20 @@ EOF
     fi
 
 #=======================================================================
+#   Fetch ISM (nesdis snow) observation files
+#=======================================================================
+  nesdis_time=00
+  antime=$FIRST_AN
+  anhour=$( echo $antime  |  cut  -c9-10)
+  if [[ $anhour -eq $nesdis_time ]] ; then
+      rm -f $WDIR/IMSIO0${i}
+      if [[ -s $wdir/imssnow ]] ; then
+        ln -s $wdir/imssnow     $WDIR/IMSIO0${i}
+      fi
+  fi
+
+
+#=======================================================================
 #   Fetch simulated observation files
 #=======================================================================
 
@@ -494,7 +490,51 @@ EOF
 
     if [[ $LGPSRO = true ]] ; then
       if [[ -s $wdir/gpsro ]] ; then
-        cp  $wdir/gpsro  $WDIR/GPSRIO0${i}
+      
+  # Preparation for grid thinning (used by rainy obs only)
+      obs_slot_start=`newdate $yyyymmddhh $(( -half_period ))`
+      
+
+# definitions of filenames
+
+      psc_out='gpsrobufr.psc'
+      psc_thin=${psc_out}.thinned
+      psin='pre_screen_input'
+
+# copy the GPSRO file to tmp directory 
+
+      cp  $wdir/gpsro $psc_out
+
+#
+# set inputs for bufr_grid_screen
+#
+      
+cat  > $psin  <<EOF
+399                # Resolution (in terms of spectral truncation number)
+$obs_slot_start    # Start date and hour of time window (YYYYMMDDHH)
+$PERIOD_OBS        # Hours in time window
+60                 # Timeslot length in minutes
+1                  # Maximum number of observations to keep per grid/time point
+1                  # Minimum number of observations to allow per point (superobbing only)
+1E20               # Maximum distance from grid point in km
+1                  # Number of BUFR files to be screened
+$psc_out           # Names of BUFR files to be screened
+2                  # Latitude thinning - keep only every Nth gaussian latitude
+2                  # Longitude thinning - keep only every Mth gaussian longitude
+.false.            # false = no superobbing; true = superob at grid/time point.
+-1                 # -1 allows all satellite IDs to be dealt wit
+EOF
+      
+        bufr_grid_screen  < $psin
+
+# Copy thinned data
+     
+ 
+        if [[ -s $psc_thin ]] ; then
+          cp $psc_thin $WDIR/GPSRIO0${i}
+        fi
+
+
       else
         set +x
         echo  '******************************************'
@@ -520,7 +560,7 @@ EOF
     fi
 
     if [[ "$WAMALT" = "yes" ]] ; then
-      llforce_alt_off=F
+      llforce_alt_off=T
 
       if [[ $OBPATH != era40 ]] ; then
         if [[ $yyyymmddhh -ge $date_envi_ralt ]] ; then
@@ -570,7 +610,16 @@ EOF
               cat > request <<-EOF
 		STYP    1            216
 		EOF
-              bufr_filter -r request -i $wdir/raltm -o $wdir/JA2 -t $wdir/raltd
+              bufr_filter -r request -i $wdir/raltm -o $wdir/JA2 -t $wdir/raltc
+
+              if [[ $yyyymmddhh -ge $date_cry2_ralt ]] ; then
+                cat > request <<-EOF
+			STYP    1            217
+			EOF
+                bufr_filter -r request -i $wdir/raltc -o $wdir/CSB -t $wdir/raltd
+              else
+                mv $wdir/raltc $wdir/raltd
+              fi
             else
               mv $wdir/raltm $wdir/raltd
             fi
@@ -588,7 +637,7 @@ EOF
 
       fi
 
-      for file in ralt1 ralt2 WWV JAS
+      for file in ralt1 ralt2 WWV JAS JA2 CSB
       do
         if [[ $area != G && -s $wdir/${file} ]] ; then
           cp  $wdir/${file}  ${file}_globe
@@ -597,6 +646,14 @@ EOF
         fi
       done
       wave_getalt -t $yyyymmddhh
+      seqno_offset=0
+      for d in $(\ls -C1d wam_ralt*.odb 2>/dev/null || :)
+      do
+        nobs=`odb_count $d`
+        seqno_offset=$(( seqno_offset + nobs ))
+        mv $d $WDIR/wave/.
+      done
+      export ODB_SEQNO_OFFSET=$seqno_offset
     fi
     
     if [[ "$WAMSAR" = "yes" ]] ; then
@@ -651,8 +708,34 @@ EOF
 #=======================================================================
 
   i=$(( i+1 ))
-  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
-  hinc=$(( hinc + PERIOD ))
+  hinc=$(( hinc + PERIOD_OBS ))
 done
 
+#=======================================================================
+#   Combine text files prepared for "simulobs2odb" for RALT (wave) ODB
+#=======================================================================
+if [[ "$WAVE" = "yes"  &&  $mode = wave ]] ; then
+  if [[ $no6htsl -eq 1 ]] ; then
+    anadate=${yyyymmddhh}00
+    for D in $slots_done ; do
+      cp $WDIR/wave/wam_ralt${D}00.odb $WDIR/ralt.1.odb
+    done
+  elif [[ $no6htsl -ge 2 ]] ; then
+    for F in wam_ralt; do
+      FILES_TO_COMBINE=""
+      for D in $slots_done ; do
+        if [[ -f $WDIR/wave/${F}${D}00.odb ]] ; then
+          FILES_TO_COMBINE="$FILES_TO_COMBINE $WDIR/wave/${F}${D}00.odb"
+        fi
+      done
+# For now we put all the observation in one pool; distribution is done afterward..
+# This is crap and really need to be cleaned!!!
+      if [[ "$FILES_TO_COMBINE" != "" ]] ; then
+        cat $FILES_TO_COMBINE > $WDIR/ralt.1.odb
+      fi
+    done
+  else
+    echo "There is no time slots. This should not happen!"
+  fi
+fi
 exit

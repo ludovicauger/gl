@@ -1,0 +1,255 @@
+SUBROUTINE SUINIF1S(LOPLEFT)
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+USE YOMCT01S , ONLY : NSTART
+USE YOMDPHY  , ONLY : NPOI     ,ISLAB    ,NTRAC
+USE YOMFORC1S, ONLY : GFOR     ,JPSTPFC  ,JPTYFC   ,UFI     ,&
+                      &VFI      ,TFI      ,QFI      ,PSFI    ,&
+                      &SRFFI    ,TRFFI    ,R30FI    ,S30FI   ,&
+                      &R30FI_C  ,S30FI_C
+USE YOMLUN1S , ONLY : NULOUT
+USE YOMLOG1S , ONLY : CFFORC   ,CFOUT,CFINIT,CFSURF
+USE YOMGF1S  , ONLY : UNLEV0   ,VNLEV0   ,TNLEV0   ,QNLEV0   ,CNLEV0 ,&
+                      &PNLP0    ,UNLEV1   ,VNLEV1   ,TNLEV1   ,&
+                      &QNLEV1   ,CNLEV1   ,FSSRD    ,FSTRD    ,FLSRF    ,&
+                      &FCRF     ,FLSSF    ,FCSF 
+
+!**** *SUINIF1S*  - Initialize the fields of the one column surface model.
+
+!     Purpose.
+!     --------
+!           Initialize the fields of the one column surface model.
+
+!***  Interface.
+!     ----------
+!        *CALL* *SUINIF1S*
+
+!        Explicit arguments :
+!        --------------------
+!         LOPLEFT: FLAG INDICATING WHETHER MORE POINTS NEED TO BE DONE
+
+!        Implicit arguments :
+!        --------------------
+!         NONE
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        Called by CNT31S
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the one column model
+
+
+!     Author.
+!     -------
+!        Jean-Francois Mahfouf and Pedro Viterbo   *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 95-03-21
+!        Bart vd HURK (KNMI) Multi-column use of netCDF and restart utility
+
+IMPLICIT NONE
+
+INTEGER :: NCID,IERR		! for netcdf interface
+
+INTEGER(KIND=JPIM) :: MUFI,MVFI,MTFI,MQFI,MPSFI,MSRFFI,MTRFFI,MR30FI,MS30FI, &
+   &   MR30CFI,MS30CFI
+
+LOGICAL LOPLEFT		! FLAG FOR RUNNING MORE GRID POINTS
+      
+#include "netcdf.inc"
+
+!*       SETUP OF TIME VARIABLES.
+
+CALL SUDYN1S (NULOUT)
+
+!*       RUN AND OUTPUT CONTROLS.
+
+CALL SUCT01S (NULOUT)
+
+!*       READ RESTART
+
+IF(NSTART /= 0)THEN
+
+  IF(CFOUT == 'netcdf')THEN
+    CALL RDRES(LOPLEFT)
+  ELSE
+    WRITE(NULOUT,*)'RESTART FILE REQUIRES NETCDF CONFIGURATION'
+    CALL ABORT
+  ENDIF
+
+ELSE
+
+!*       SETUP OF GEOGRAPHICAL CONSTANTS.
+
+!* Open surface climate field
+
+  IF (CFSURF == 'netcdf')THEN
+    NCID = NCOPN('surfclim', NCNOWRIT, IERR)
+    WRITE(NULOUT,*)'NETCDF-FILE surfclim OPENED ON UNIT ',NCID
+  ENDIF
+  CALL SUGC1S (NCID,LOPLEFT)
+
+!*       SETUP OF SOIL/VEGETATION CONSTANTS.
+
+  CALL SUGPD1S (NCID)
+  IF (CFSURF == 'netcdf')THEN
+    CALL NCCLOS(NCID,IERR)
+  ENDIF
+
+!*       INITIALISATION OF SOIL PROGNOSTIC VARIABLES.
+
+!* Open surface prognostics field
+
+  IF (CFINIT == 'netcdf')THEN
+    NCID = NCOPN('soilinit', NCNOWRIT, IERR)
+    WRITE(NULOUT,*)'NETCDF-FILE soilinit OPENED ON UNIT ',NCID
+  ENDIF
+  CALL SUGP1S (NCID)
+  IF (CFINIT == 'netcdf')THEN
+    CALL NCCLOS(NCID,IERR)
+  ENDIF
+
+ENDIF
+
+!*       INITIALISATION OF THE ATMOSPHERIC FORCING.
+
+!*       ALLOCATION OF INPUT FORCING
+IF(ISLAB > 1)THEN
+  DEALLOCATE (GFOR)
+ENDIF
+ALLOCATE (GFOR(NPOI,JPSTPFC,JPTYFC))
+
+MUFI=1
+MVFI=MUFI+1
+MTFI=MVFI+1
+MQFI=MTFI+1
+MPSFI=MQFI+1
+MSRFFI=MPSFI+1
+MTRFFI=MSRFFI+1
+MR30FI=MTRFFI+1
+MS30FI=MR30FI+1
+MR30CFI=MS30FI+1
+MS30CFI=MR30CFI+1
+
+IF(MS30CFI /= JPTYFC)THEN
+  WRITE(*,*)'NUMBER OF FORCING VARIABLES NOT COMPATIBLE: ',MS30CFI,JPTYFC
+  CALL ABORT
+ENDIF
+
+UFI => GFOR(:,:,MUFI)
+VFI => GFOR(:,:,MVFI)
+TFI => GFOR(:,:,MTFI)
+QFI => GFOR(:,:,MQFI)
+PSFI => GFOR(:,:,MPSFI)
+SRFFI => GFOR(:,:,MSRFFI)
+TRFFI => GFOR(:,:,MTRFFI)
+R30FI => GFOR(:,:,MR30FI)
+S30FI => GFOR(:,:,MS30FI)
+R30FI_C => GFOR(:,:,MR30CFI)
+S30FI_C => GFOR(:,:,MS30CFI)
+print *, 'Entring station forcing call'
+IF (CFFORC == 'netcdf')THEN
+  CALL SUFCDF
+ELSEIF (CFFORC == 'grib')THEN
+  CALL SUFGRB
+ELSEIF (CFFORC=='cabauw87') THEN
+  CALL SUFCABAUW87R23
+ELSEIF (CFFORC=='cabauw95') THEN
+  CALL SUFCABAUW9596
+ELSEIF (CFFORC=='smosrex') THEN
+  CALL SUFSMOSREX03
+ELSEIF (CFFORC=='boreas'.or.CFFORC(1:5)=='berms') THEN     !  work for SSA, NSA sites
+  CALL SUFBOREAS
+ELSEIF (CFFORC=='arme') THEN
+  CALL SUFARME
+ELSEIF (CFFORC=='fife') THEN
+  CALL SUFFIFE
+ELSEIF (CFFORC=='mobilhy') THEN
+  CALL SUFMOBI
+ELSEIF (CFFORC=='sebex') THEN
+  CALL SUFSEBE
+ELSEIF (CFFORC=='garderen') THEN
+  CALL SUFSPEULD
+ELSEIF (CFFORC=='alterra') THEN
+  CALL SUFLOOBOS
+ELSEIF (CFFORC=='litf') THEN
+  CALL SUFLITF
+ELSEIF (CFFORC=='sahel') THEN
+  CALL SUFSAHEL
+ELSEIF (CFFORC=='avign') THEN
+  CALL SUFAVIGN
+ELSEIF (CFFORC=='murex') THEN
+  CALL SUFMUREX
+ELSEIF (CFFORC(1:3)=='ddh') THEN     !  work for ddh ascii
+  CALL SUDDH
+ELSEIF (CFFORC(1:7)=='fluxnet') THEN !  work for fluxnet ascii
+  CALL SUFLAKE
+ELSEIF (CFFORC(1:4)=='lake') THEN    !  work for lakes ascii
+  CALL SUFLAKE
+ELSEIF (CFFORC(1:3) =='Alp' .OR.  &
+       CFFORC(1:3) =='Brm' .OR.  &
+       CFFORC(1:3) =='Hit' .OR.  &
+       CFFORC(1:3) =='Frs' .OR.  &
+       CFFORC(1:3) =='Hyy'        ) THEN
+  CALL SUFSNOWMIP2
+ELSEIF (CFFORC(1:3) =='CDP' ) THEN
+  CALL SUFCOLDEPORTE
+ELSEIF (CFFORC /= 'islscp') THEN
+  WRITE (NULOUT,"(' Forcing data set ',a,' not known ')")&
+   &CFFORC(1:len_trim(CFFORC))
+  CALL ABORT
+ENDIF
+print *, 'Station forcing call inished'
+!*       ALLOCATES FORCING VARIABLES
+
+IF(ISLAB > 1)THEN
+  DEALLOCATE (UNLEV0)
+  DEALLOCATE (VNLEV0)
+  DEALLOCATE (TNLEV0)
+  DEALLOCATE (QNLEV0)
+  DEALLOCATE (CNLEV0)
+  DEALLOCATE (PNLP0)
+  DEALLOCATE (UNLEV1)
+  DEALLOCATE (VNLEV1)
+  DEALLOCATE (TNLEV1)
+  DEALLOCATE (QNLEV1)
+  DEALLOCATE (CNLEV1)
+  DEALLOCATE (FSSRD)
+  DEALLOCATE (FSTRD)
+  DEALLOCATE (FLSRF)
+  DEALLOCATE (FCRF)
+  DEALLOCATE (FLSSF)
+  DEALLOCATE (FCSF)
+ENDIF
+ALLOCATE (UNLEV0(NPOI))
+ALLOCATE (VNLEV0(NPOI))
+ALLOCATE (TNLEV0(NPOI))
+ALLOCATE (QNLEV0(NPOI))
+ALLOCATE (CNLEV0(NPOI,NTRAC))	! check what happens if ntrac = 0
+ALLOCATE (PNLP0(NPOI))
+ALLOCATE (UNLEV1(NPOI))
+ALLOCATE (VNLEV1(NPOI))
+ALLOCATE (TNLEV1(NPOI))
+ALLOCATE (QNLEV1(NPOI))
+ALLOCATE (CNLEV1(NPOI,NTRAC))
+ALLOCATE (FSSRD(NPOI))
+ALLOCATE (FSTRD(NPOI))
+ALLOCATE (FLSRF(NPOI))
+ALLOCATE (FCRF(NPOI))
+ALLOCATE (FLSSF(NPOI))
+ALLOCATE (FCSF(NPOI))
+
+!*       ALLOCATES THE DIAGNOSTIC VARIABLES.
+
+CALL SUGDI1S
+CALL SUCDH1S
+
+RETURN
+END SUBROUTINE SUINIF1S

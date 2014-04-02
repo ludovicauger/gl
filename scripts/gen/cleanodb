@@ -1,5 +1,5 @@
 :
-#cleanodb       version:  20100112
+#cleanodb       version:  20110427
 set -euxv
 
 #=======================================================================
@@ -16,6 +16,8 @@ set -euxv
 #
 #=======================================================================
 
+%include <cycle_times>
+
 set -xv
 
 cd $WDIR || {
@@ -24,8 +26,8 @@ cd $WDIR || {
 }
 
 pwd
-ls -ltr
-
+ls -ltr || true
+LOBSTATFC=${LOBSTATFC:=false}
 #=======================================================================
 # Hessian SV computation : get the bufr files from the analysis part
 #=======================================================================
@@ -43,10 +45,10 @@ if [[ $FSFAMILY = "/sv" ]] ; then
     if [[ $LATOVS = true ]] ; then
       cp ${andir}/atov $WDIR/.  || :
       if [[ $LAIRS = true ]] ; then
-        sat_instrument="airs hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2"
+        sat_instrument="airs hirs msu ssu iras mwts mwhs amsua amsub mhs cris atms vtpr1 vtpr2"
         cp ${andir}/atovairs $WDIR/.  || :
       else
-        sat_instrument="hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2"
+        sat_instrument="hirs msu ssu iras mwts mwhs amsua amsub mhs atms cris vtpr1 vtpr2"
       fi
       for isat_sensor in ${sat_instrument} ; do
         cp ${andir}/pre_screen_input.${isat_sensor} $WDIR/.  || :
@@ -65,6 +67,9 @@ if [[ $FSFAMILY = "/sv" ]] ; then
     fi
     if [[ $LAMSRE = true ]] ; then
       cp ${andir}/AMSRIO${jop} $WDIR/.  || :
+    fi
+    if [[ $LAMSR2 = true ]] ; then
+      cp ${andir}/AMR2IO${jop} $WDIR/.  || :
     fi
     if [[ $LTMI = true ]] ; then
       cp ${andir}/TMIIIO${jop} $WDIR/.  || :
@@ -88,7 +93,7 @@ if [[ $FSFAMILY = "/sv" ]] ; then
 fi
 
 pwd
-ls -ltr
+ls -ltr || true
 
 #=======================================================================
 # Clean ODB directories
@@ -108,8 +113,25 @@ wait
 
 rm -rf *CMA*
 
+if [[ $LOBSTATFC = true ]] ; then
+# We clean all the range subdirectories
+  for rangedir in $WDIR/range_*
+  do
+   if [[ -d $rangedir ]] ; then
+      for d in ECMA CCMA ECMA.*
+      do
+        if [[ -d $rangedir/$d ]] ; then
+          eval "rm -rf $rangedir/$d $subproc"
+        fi
+      done
+      wait
+      rm -rf $rangedir/*CMA*
+   fi
+  done
+fi
+
 pwd
-ls -ltr
+ls -ltr || true
 
 #=======================================================================
 #-- Generate timeslot input file for use by bufr2odb timeslot balancing
@@ -128,12 +150,11 @@ else
 fi
 
 mhalf_period=$(( PERIOD * 30 ))
-if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
-   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+if [[ $IFSMODE = 3d_inc ]] ; then
   left_margin=$(( 0 - mhalf_period ))
   right_margin=${mhalf_period}
 else
-  right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
+  right_margin=$(( 60 * WINDOW_CUTOFF_4D ))
   left_margin=$(( right_margin - 60*WINDOW_LENGTH_4D ))
 fi
 

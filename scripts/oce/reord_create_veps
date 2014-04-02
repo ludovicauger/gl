@@ -1,5 +1,5 @@
 :
-#reord_create             version: 20100701
+#reord_create             version: 20120305
 set -euxv
 
 #=======================================================================
@@ -127,7 +127,6 @@ $mars << EOF
       NUMBER  = 1/to/$NTOTAL,
       $target
       $flip
-  END
 EOF
 
 [[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0

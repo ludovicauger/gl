@@ -35,24 +35,24 @@ SUBROUTINE DISGRID_SURF_EXT(KGPTOT,PREAL,PFIELD)
 !     --------------
 !        04-03-18 : Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
-USE YOMMP    , ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, NLSTLAT, NGPSET2PE, &
- & N_REGIONS, N_REGIONS_NS
-USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTMX
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP    , ONLY : YRMP
+USE YOMGEM   , ONLY : YRGEM
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(KGPTOT) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(NGPTOT) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(YRGEM%NGPTOT) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
+REAL(KIND=JPRB) :: ZFLD(YRGEM%NGPTOTMX)
 INTEGER(KIND=JPIM) :: IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
  & IOFF, IPROC, ISND,                  &
  & J, JA, JB, JGL, JI, JLON  
@@ -63,6 +63,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, NGPTOTMX=>YRGEM%NGPTOTMX, &
+ & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DISGRID_SURF_EXT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -114,4 +117,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DISGRID_SURF_EXT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DISGRID_SURF_EXT

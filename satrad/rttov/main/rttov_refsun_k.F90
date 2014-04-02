@@ -79,11 +79,10 @@ SUBROUTINE rttov_refsun_k( &
        & rttov_coef
 !INTF_OFF
   USE rttov_const, ONLY :  &
-       & deg2rad,      &
-       & pi,           &
-       & gravity,      &
-       & surftype_sea, &
-       & max_sol_zen
+       deg2rad, pi,           &
+       gravity,      &
+       surftype_sea, &
+       max_sol_zen, max_exp_exponent, min_exponent
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
@@ -209,12 +208,12 @@ SUBROUTINE rttov_refsun_k( &
 ! level index for the raytracing angles to be used for surface
         ilevsur = ilevwrt
         IF (sunglint%s(prof)%windsp == 0._jprb) THEN
-          IF (sunglint%s(prof)%zensat == sunglint%s(prof)%zensun .AND. sunglint%s(prof)%dazng == PI) THEN
+          IF (sunglint%s(prof)%zensat == sunglint%s(prof)%zensun .AND. sunglint%s(prof)%dazng == 180.0_jprb) THEN
             sunglint_k%s(j)%glint = 0._jprb
           ELSE
             sunglint_k%s(j)%glint = 0._jprb
           ENDIF
-        ELSE IF (sunglint%s(prof)%windsp /= 0._jprb) THEN
+        ELSE
           RQS_k         = RQS_k + sunglint_k%s(j)%glint
 !-----------Compute the probability density that the slope of the facet at ----
 !           a certain point is gammax when the incident ray and the ray from   |
@@ -233,37 +232,38 @@ SUBROUTINE rttov_refsun_k( &
           Pxy_gammaxy_k = Pxy_gammaxy_k +      &
             & RQS_k * sunglint%s(prof)%Q_shad * sunglint%s(prof)%g_shad * sunglint%s(prof)%p_prime / sunglint%s(prof)%fac1
           fac1_k        = fac1_k - RQS_k * sunglint%s(prof)%Q_shad * sunglint%s(prof)%g_shad * sunglint%s(prof)%p_prime     &
-            &  * sunglint%s(prof)%Pxy_gammaxy / sunglint%s(prof)%fac1 ** 2
+            &  * sunglint%s(prof)%Pxy_gammaxy / sunglint%s(prof)%fac1 ** 2_jpim
           RQS_k         = 0._jprb
           gamma_O_k     = gamma_O_k + Pxy_gammaxy_k * sunglint%s(prof)%Pxy_gammaxy *      &
-            & (sunglint%s(prof)%gammax ** 2 / sunglint%s(prof)%gamma_O ** 3 - 1._jprb / sunglint%s(prof)%gamma_O)
+            & (sunglint%s(prof)%gammax ** 2_jpim / sunglint%s(prof)%gamma_O ** 3_jpim - 1._jprb / sunglint%s(prof)%gamma_O)
           gammax_k      = gammax_k -      &
-            & Pxy_gammaxy_k * sunglint%s(prof)%Pxy_gammaxy * sunglint%s(prof)%gammax / sunglint%s(prof)%gamma_O ** 2
+            & Pxy_gammaxy_k * sunglint%s(prof)%Pxy_gammaxy * sunglint%s(prof)%gammax / sunglint%s(prof)%gamma_O ** 2_jpim
           Pxy_gammaxy_k = 0._jprb
-          alfa_k        = alfa_k - fac1_k * 4._jprb * sunglint%s(prof)%fac1 * tan(sunglint%s(prof)%alfa)
+          alfa_k        = alfa_k - fac1_k * 2._jprb * sunglint%s(prof)%fac1 * tan(sunglint%s(prof)%alfa)
           csi_k         = csi_k -      &
-            & fac1_k * 2._jprb * sunglint%s(prof)%fac1 * tan((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)
+            & fac1_k * sunglint%s(prof)%fac1 * tan((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)
           zensat_k      = zensat_k +      &
-            & fac1_k * 2 * sunglint%s(prof)%fac1 * tan((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)
+            & fac1_k * sunglint%s(prof)%fac1 * tan((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)
           fac1_k        = 0._jprb
           csi_k         = csi_k - g_shad_k * 0.5_jprb * tan(sunglint%s(prof)%zensat) /      &
-            & (cos((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)) ** 2
-          zensat_k      = zensat_k - g_shad_k * tan((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb) /      &
-            & (cos(sunglint%s(prof)%zensat)) ** 2
-          zensat_k      = zensat_k + g_shad_k * 0.5_jprb * tan(sunglint%s(prof)%zensat) /      &
-            & (COS((sunglint%s(prof)%csi - sunglint%s(prof)%zensat) / 2._jprb)) ** 2
+            & cos(0.5_jprb * (sunglint%s(prof)%csi - sunglint%s(prof)%zensat)) ** 2_jpim
+          zensat_k      = zensat_k + 0.5_jprb * g_shad_k * tan(sunglint%s(prof)%zensat) / &
+            & cos(0.5_jprb * (sunglint%s(prof)%csi - sunglint%s(prof)%zensat)) ** 2_jpim
+          zensat_k      = zensat_k - g_shad_k * tan(0.5_jprb * (sunglint%s(prof)%csi - sunglint%s(prof)%ZENSAT)) / &
+            & cos(sunglint%s(prof)%zensat) ** 2_jpim
           g_shad_k      = 0._jprb
           alfa_k        = alfa_k - p_prime_k * sunglint%s(prof)%p_prime * tan(sunglint%s(prof)%alfa) /      &
-            & (cos(sunglint%s(prof)%alfa) * sunglint%s(prof)%c_shad) ** 2
+            & (cos(sunglint%s(prof)%alfa) * sunglint%s(prof)%c_shad) ** 2_jpim
           c_shad_k      = c_shad_k + p_prime_k * sunglint%s(prof)%p_prime *      &
-            & ((tan(sunglint%s(prof)%alfa)) ** 2 / sunglint%s(prof)%c_shad ** 3 - 1._jprb / sunglint%s(prof)%c_shad)
+            & ((tan(sunglint%s(prof)%alfa)) ** 2_jpim / sunglint%s(prof)%c_shad ** 3_jpim - &
+            & 1._jprb / sunglint%s(prof)%c_shad)
           p_prime_k     = 0._jprb
           IF ((cos(sunglint%s(prof)%csi) + cos(sunglint%s(prof)%zensat)) >= 0._jprb) THEN
             zensat_k  = zensat_k - c_shad_k * sunglint%s(prof)%gamma_P * sin(sunglint%s(prof)%zensat)
             csi_k     = csi_k - c_shad_k * sunglint%s(prof)%gamma_P * sin(sunglint%s(prof)%csi)
             gamma_P_k = gamma_P_k + c_shad_k * abs(cos(sunglint%s(prof)%csi) + cos(sunglint%s(prof)%zensat))
             c_shad_k  = 0._jprb
-          ELSE IF ((cos(sunglint%s(prof)%csi) + cos(sunglint%s(prof)%zensat)) < 0._jprb) THEN
+          ELSE
             zensat_k  = zensat_k + c_shad_k * sunglint%s(prof)%gamma_P * sin(sunglint%s(prof)%zensat)
             csi_k     = csi_k + c_shad_k * sunglint%s(prof)%gamma_P * sin(sunglint%s(prof)%csi)
             gamma_P_k = gamma_P_k + c_shad_k * abs(cos(sunglint%s(prof)%csi) + cos(sunglint%s(prof)%zensat))
@@ -273,17 +273,25 @@ SUBROUTINE rttov_refsun_k( &
 !           of the incident and reflected ray                                  |
 !------------------------------------------------------------------------------
 !-----------First order shadowing (the slope of the facet is negative)---------
-          IF ((1 / tan(abs(sunglint%s(prof)%zensat)) -      &
-            & sunglint%s(prof)%gammax * sunglint%s(prof)%zensat / abs(sunglint%s(prof)%zensat)) >= 0._jprb) THEN
+          IF (abs(sunglint%s(prof)%zensat) > 0._jprb) THEN
+            IF ((1._jprb / tan(abs(sunglint%s(prof)%zensat)) - &
+                sunglint%s(prof)%gammax * sunglint%s(prof)%zensat / abs(sunglint%s(prof)%zensat)) >= 0._jprb) THEN
+              theta_fi = 1._jprb
+            ELSE
+              theta_fi = 0._jprb
+            ENDIF
+          ELSE
             theta_fi = 1._jprb
-          ELSE
-            theta_fi = 0._jprb
           ENDIF
-          IF ((1._jprb / tan(abs(sunglint%s(prof)%csi)) +      &
-            & sunglint%s(prof)%gammax * sunglint%s(prof)%csi / abs(sunglint%s(prof)%csi)) >= 0._jprb) THEN
-            theta_csi = 1._jprb
+          IF (abs(sunglint%s(prof)%csi) > 0._jprb) THEN
+            IF ((1._jprb / tan(abs(sunglint%s(prof)%csi)) + &
+              & sunglint%s(prof)%gammax * sunglint%s(prof)%csi / abs(sunglint%s(prof)%csi)) >= 0._jprb) THEN
+              theta_csi = 1._jprb
+            ELSE
+              theta_csi = 0._jprb
+            ENDIF
           ELSE
-            theta_csi = 0._jprb
+            theta_csi = 1._jprb
           ENDIF
           IF (abs(sunglint%s(prof)%csi) > PI / 2._jprb) theta_csi = 0._jprb
 !-----------Second order shadowing (the facet cannot be seen)-------------------
@@ -296,7 +304,7 @@ SUBROUTINE rttov_refsun_k( &
               lambda_a_k = lambda_a_k - Q_shad_A_k / (1._jprb + sunglint%s(prof)%lambda_a) ** 2
               Q_shad_A_k = 0._jprb
               a_shad_k   = a_shad_k - lambda_a_k * (exp( - sunglint%s(prof)%a_shad ** 2 / 2._jprb)) *      &
-                & (1._jprb / (fac * sunglint%s(prof)%a_shad ** 2))
+                & (1._jprb / (fac * sunglint%s(prof)%a_shad ** 2) + 1._jprb / fac + 1._jprb / SQRT(2._jprb * pi))
               lambda_a_k = 0._jprb
               zensat_k   = zensat_k -      &
                 & a_shad_k * (1._jprb / (sin(sunglint%s(prof)%zensat)) ** 2) * (1._jprb / sunglint%s(prof)%gamma_O)
@@ -309,7 +317,7 @@ SUBROUTINE rttov_refsun_k( &
               lambda_b_k = lambda_b_k - Q_shad_B_k / (1._jprb + sunglint%s(prof)%lambda_b) ** 2
               Q_shad_B_k = 0._jprb
               b_shad_k   = b_shad_k - lambda_b_k * (exp( - sunglint%s(prof)%b_shad ** 2 / 2._jprb)) *      &
-                & (1._jprb / (fac * sunglint%s(prof)%b_shad ** 2))
+                & (1._jprb / (fac * sunglint%s(prof)%b_shad ** 2) + 1._jprb / fac + 1._jprb / SQRT(2._jprb * pi))
               lambda_b_k = 0._jprb
               IF (sunglint%s(prof)%csi >= 0._jprb) THEN
                 csi_k     =      &
@@ -317,7 +325,7 @@ SUBROUTINE rttov_refsun_k( &
                 gamma_O_k =      &
                   & gamma_O_k - b_shad_k * ((1._jprb / tan(sunglint%s(prof)%csi)) / sunglint%s(prof)%gamma_O ** 2)
                 b_shad_k  = 0._jprb
-              ELSE IF (sunglint%s(prof)%csi < 0._jprb) THEN
+              ELSE
                 csi_k     = csi_k +      &
                   & b_shad_k * (1._jprb / (sin(abs(sunglint%s(prof)%csi))) ** 2 * 1._jprb / sunglint%s(prof)%gamma_O)
                 gamma_O_k =      &
@@ -325,16 +333,16 @@ SUBROUTINE rttov_refsun_k( &
                 b_shad_k  = 0._jprb
               ENDIF
             ENDIF
-          ELSE IF ((sunglint%s(prof)%zensat * sunglint%s(prof)%csi) > 0._jprb) THEN
+          ELSE
             Q_shad_k   = Q_shad_k * theta_fi * theta_csi
             lambda_a_k = lambda_a_k - Q_shad_k / (1._jprb + sunglint%s(prof)%lambda_a + sunglint%s(prof)%lambda_b) ** 2
             lambda_b_k = lambda_b_k - Q_shad_k / (1._jprb + sunglint%s(prof)%lambda_a + sunglint%s(prof)%lambda_b) ** 2
             Q_shad_k   = 0._jprb
             b_shad_k   = b_shad_k - lambda_b_k * (exp( - sunglint%s(prof)%b_shad ** 2 / 2._jprb)) *      &
-              & (1._jprb / (fac * sunglint%s(prof)%b_shad ** 2))
+              & (1._jprb / (fac * sunglint%s(prof)%b_shad ** 2) + 1._jprb / fac + 1._jprb / SQRT(2._jprb * pi))
             lambda_b_k = 0._jprb
             a_shad_k   = a_shad_k - lambda_a_k * (exp( - sunglint%s(prof)%a_shad ** 2 / 2._jprb)) *      &
-              & (1._jprb / (fac * sunglint%s(prof)%a_shad ** 2))
+              & (1._jprb / (fac * sunglint%s(prof)%a_shad ** 2) + 1._jprb / fac + 1._jprb / SQRT(2._jprb * pi))
             lambda_a_k = 0._jprb
             IF (sunglint%s(prof)%csi >= 0._jprb) THEN
               csi_k     =      &
@@ -364,7 +372,7 @@ SUBROUTINE rttov_refsun_k( &
           IF ((sunglint%s(prof)%csi + sunglint%s(prof)%zensat) >= 0._jprb) THEN
             csi_k    = csi_k + sunglint_k%s(j)%omega / 2._jprb
             zensat_k = zensat_k + sunglint_k%s(j)%omega / 2._jprb
-          ELSE IF ((sunglint%s(prof)%csi + sunglint%s(prof)%zensat) < 0._jprb) THEN
+          ELSE
             csi_k    = csi_k - sunglint_k%s(j)%omega / 2._jprb
             zensat_k = zensat_k - sunglint_k%s(j)%omega / 2._jprb
           ENDIF
@@ -373,7 +381,7 @@ SUBROUTINE rttov_refsun_k( &
               & (1._jprb / SQRT(1._jprb - (sin(sunglint%s(prof)%zensun) * sin(PI - sunglint%s(prof)%dazng * deg2rad)) ** 2)) &
               & )
             alfa_k   = 0._jprb
-          ELSE IF ((sin(sunglint%s(prof)%zensun) * sin(PI - sunglint%s(prof)%dazng * deg2rad)) ** 2 == 1._jprb) THEN
+          ELSE
             alfa_k = 0._jprb
           ENDIF
           ZENSUN_k   = ZENSUN_k +                                                                                            &
@@ -396,8 +404,8 @@ SUBROUTINE rttov_refsun_k( &
 !-----------Compute the Simpson's integral--------------------------------------
           BB = 301._jprb
           AA = 0._jprb
-          NP = 1501._jprb
-          HINC       = (BB - AA) / FLOAT(2 * NP)
+          NP = 1501_jpim
+          HINC       = (BB - AA) / REAL(2 * NP, jprb)
           SA_k       = SA_k + GAMMA_SQ_k * HINC / 3.0_jprb
           SB_k       = SB_k + GAMMA_SQ_k * HINC / 3.0_jprb
           S4_k       = S4_k + GAMMA_SQ_k * HINC / 3._jprb * 4._jprb
@@ -427,22 +435,30 @@ SUBROUTINE rttov_refsun_k( &
             IF (i == 1) THEN
               psi_k(i) = 0._jprb
             ELSE
-              omega_m_k =      &
-                & omega_m_k - psi_k(i) * sunglint%psi(i, prof) * 5._jprb * sunglint%s(prof)%omega_m ** 3 / (omega_1 ** 4)
-              beta_k    = beta_k + psi_k(i) * sunglint%psi(i, prof) * LOG(k)
-              alfa1_k   = alfa1_k + psi_k(i) * sunglint%psi(i, prof) / sunglint%s(prof)%alfa1
+               if(sunglint%s(prof)%omega_m ** 4_jpim < max_exp_exponent * omega_1 ** 4_jpim) then ! stop exp overflow
+                  omega_m_k = omega_m_k -      &
+                       psi_k(i) * sunglint%psi(i, prof) * 5._jprb * sunglint%s(prof)%omega_m ** 3_jpim / (omega_1 ** 4_jpim)
+                  alfa1_k   = alfa1_k + psi_k(i) * sunglint%psi(i, prof) / sunglint%s(prof)%alfa1
+
+                  if(sunglint%beta(i, prof) > min_exponent) beta_k = beta_k + psi_k(i) * sunglint%psi(i, prof) * LOG(k)
+               else
+                  psi_k(i) = 0._jprb
+               endif
+
             ENDIF
-            omega_m_k = omega_m_k + beta_k * sunglint%beta(i, prof) * omega_1 * (omega_1 - sunglint%s(prof)%omega_m) /      &
-              & (sigma ** 2 * sunglint%s(prof)%omega_m ** 3)
-            beta_k    = 0._jprb
+            if(sunglint%beta(i, prof) >= exp(-max_exp_exponent)) then
+               omega_m_k = omega_m_k + beta_k * sunglint%beta(i, prof) * omega_1 * &
+                           (omega_1 - sunglint%s(prof)%omega_m) / &
+                           (sigma ** 2_jpim * sunglint%s(prof)%omega_m ** 3_jpim)
+            endif
+            
+            beta_k = 0._jprb
           ENDDO
 !-----------Set up some parameters used to define the JONSWAP frequency -------
 !           spectrum of the surface wave                                       |
 !------------------------------------------------------------------------------
-          WINDSP_k                = WINDSP_k - omega_m_k * 2._jprb * PI *      &
-            & (3.5_jprb * (gravity / sunglint%s(prof)%windsp ** 2) * (1._jprb / sunglint%s(prof)%X_U ** 0.33_jprb))
-          X_U_k = X_U_k - omega_m_k * 0.33_jprb * 2._jprb * PI *      &
-            & (3.5_jprb * (gravity / sunglint%s(prof)%windsp) * (1._jprb / sunglint%s(prof)%X_U ** 1.33_jprb))
+          WINDSP_k                = WINDSP_k - omega_m_k * sunglint%s(prof)%omega_m / sunglint%s(prof)%windsp
+          x_u_k                   = x_u_k - omega_m_k * 0.33_jprb * sunglint%s(prof)%omega_m / sunglint%s(prof)%x_u
           omega_m_k               = 0._jprb
           X_U_k = X_U_k - alfa1_k * 0.22_jprb * 0.076_jprb * sunglint%s(prof)%X_U ** ( - 1.22_jprb)
           alfa1_k                 = 0._jprb

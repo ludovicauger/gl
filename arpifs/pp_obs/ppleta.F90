@@ -51,12 +51,13 @@ SUBROUTINE PPLETA(KPROMA,KST,KND,KLEV,KOPLEV,PXLEV,PS,PRESF,PRESHB,PRESHT,PVAH,P
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMVERT  , ONLY : TVAB, YRVAB, DEALLO_TVAB
+USE YOMVERT  , ONLY : TVAB, YRVAB
 
 !     ------------------------------------------------------------------
 
@@ -133,9 +134,6 @@ IF (PRESENT(PVAH).AND.PRESENT(PVBH)) THEN
     ENDDO
   ENDIF
   CALL GPHPRE(KPROMA,KLEV,KST,KND,YLVAB,ZPRESH,PRESF=ZPRESF)
-
-  ! deallocate YLVAB:
-  CALL DEALLO_TVAB(YLVAB)
 ELSE
   CALL GPHPRE(KPROMA,KLEV,KST,KND,YRVAB,ZPRESH,PRESF=ZPRESF)
 ENDIF

@@ -3,8 +3,11 @@ CCPATHIFSAUX  := $(CCRD)/ifsaux
 CCPATHODB     := $(CCRD)/odb
 
 CCEXCLUDE     := Matlab_Tools Scripts Test ee_cfi_wrapper_module input_rpt \
-                 schemas \
-                 BUFR_install BUFR_tables
+                 schemas groundtrack \
+                 BUFR_install BUFR_tables BUFR_file_handling
+
+#Take out BUFR_fiile_handling for Apr_11_2012 branch
+
 CCEXCLUDE_FILES := compiler_features_generic.F90  \
                    compiler_features_aix.F90      \
                    compiler_features_f95.F90      \
@@ -14,6 +17,7 @@ CCEXCLUDE_FILES := compiler_features_generic.F90  \
                    compiler_features_necsx.F90    \
                    compiler_features_sunforte.F90 \
                    dummy_odb_module.F90           \
+                   dummy_odb2_module.F90          \
                    ee_lib_wrapper.c               \
                    latlon_handling_eecfi.F90      \
                    latlon_handling_simple.F90     \
@@ -38,16 +42,21 @@ CCEXCLUDE_FILES := compiler_features_generic.F90  \
                    compiler_features_aix.F90 \
                    aeolus_mpi_ecmwf.F90 \
                    aeolus_mpi_mpi.F90 \
-                   aeolus_mpi_dummy.F90
+                   aeolus_mpi_dummy.F90 \
+                   append_l2c.F90
 
 VPATH         := $(CCPATHAEOLUS)/module $(CCPATHAEOLUS)/interface \
 $(CCPATHAEOLUS)/support                        \
+$(CCPATHAEOLUS)/external                       \
+$(CCPATHAEOLUS)/ODB2_file_handling             \
 $(CCPATHAEOLUS)/DataStructures                 \
 $(CCPATHAEOLUS)/simple_xml                     \
 $(CCPATHAEOLUS)/DirectBinaryIO                 \
 $(CCPATHAEOLUS)/KVT_module                     \
 $(CCPATHAEOLUS)/L1B_file_handling              \
+$(CCPATHAEOLUS)/L1B_BRC_Grouping               \
 $(CCPATHAEOLUS)/L2BC_file_handling             \
+$(CCPATHAEOLUS)/L2C_construction               \
 $(CCPATHAEOLUS)/Classification                 \
 $(CCPATHAEOLUS)/Meas_Selection_Weighting       \
 $(CCPATHAEOLUS)/HLOS_retrieval                 \
@@ -68,6 +77,9 @@ $(CCPATHAEOLUS)/ThinLayer                      \
 $(CCPATHAEOLUS)/InputScreening                 \
 $(CCPATHAEOLUS)/AuxClim_file_handling          \
 $(CCPATHAEOLUS)/Match_AMD                      \
+$(CCPATHAEOLUS)/L1B_geolocation_extraction     \
+$(CCPATHAEOLUS)/L1B_BRC_Grouping               \
+$(CCPATHAEOLUS)/L2B_WindResultExtraction       \
 $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
 $(CCPATHODB)/module \
 $(CCPATHODB)/extras/emos \
@@ -77,7 +89,8 @@ $(CCPATHODB)/include
 # Note that BUFR_file_handling is not in the VPATH (as at 24-Oct-2008)
 # $(CCPATHODB)/extras/emos provides fortint.h for verify_bufr_interface.c (25-Mar-2009)
 
-PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/odb $(FMODROOT)/$(CYCLE)/aeolus
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/odb \
+$(FMODROOT)/$(CYCLE)/aeolus $(subst -I, , $(ODB_FORTRAN_INCLUDE))
 
 # a little script to set the symlink in the support directory
 # to the correct Compiler_Features_*.F90 file:

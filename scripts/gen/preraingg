@@ -1,0 +1,158 @@
+:
+#preraingg       version:  20120823
+set -euxv
+
+#=======================================================================
+#
+#     Script preraingg
+#     ----------------  
+#                         
+#     Purpose     : Preprocess rain gauge observations
+#     -------              
+#                               
+#     Usage       : preraingg
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#     
+#     Modifications
+#     -------------
+#                                                           
+#=======================================================================
+set +v 
+
+%include <cycle_times>
+
+#=======================================================================
+#   Template high-resolution Gaussian grid file and template NEXRAD 
+#   BUFR file.
+#=======================================================================
+
+ln -s $XDATA/${IFS_CYCLE}/$CLIMVERSION/${RESOL}${GTYPE}/lsmoro template_gg.grb
+ecp -o ec:/emos/e/USRR/DCDA/201101/0100/USRR00012011010100.DAT  nexrad_rr || :
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+half_period=$(( PERIOD_OBS / 2 ))
+
+no6htsl=$(( WINDOW_LENGTH_4D / PERIOD_OBS ))
+no6hbgn=$(( WINDOW_OFFSET_4D / PERIOD_OBS ))
+hinc=$(( -no6hbgn * PERIOD_OBS ))
+
+# Compute date of beginning of first time slot
+hh_start_w4d=`echo $WINDOW_START | cut -c9-10`
+hh_beg_slot1=$(( ((hh_start_w4d + 3) / 6) * 6 - 3 ))
+hh_diff=$(( hh_beg_slot1 - hh_start_w4d ))
+START_FIRST_SLOT=`newdate $WINDOW_START ${hh_diff}`
+
+# Add one time slot when window start time does not coincide with
+# the beginning of a time slot.
+hh_test=$(( ( hh_start_w4d - half_period ) %% PERIOD_OBS ))
+if [[ $hh_test -ne 0 ]]; then
+  no6htsl=$(( no6htsl + 1 ))
+fi
+
+integer nInst=1
+set -A inst_name  SYNOP_RGG
+set -A inst_on    ${LSYNOP_RGG}  
+set -A bufr_file  synop_bufr     
+set -A final_file SYNRGIO0
+
+i=1
+j=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+  yyyymmddhh=`newdate  $BASETIME  $hinc`
+
+#=======================================================================
+#
+#   Rain gauge BUFR data.
+#   Version that can handle time accumulations.
+#
+#=======================================================================
+
+  # Loop through all rain gauge networks
+  integer iInst=0
+  while ((iInst < nInst)); do
+
+    if [[ ${inst_on[iInst]} = true ]] ; then
+
+      if [[ -s $wdir/${bufr_file[iInst]}${i}_1 && -s $wdir/${bufr_file[iInst]}${i}_2 ]] ; then
+
+        # Rain gauge BUFR file (time T-6h)
+        cp $wdir/${bufr_file[iInst]}${i}_1 ${bufr_file[iInst]}${i}_1
+        # Rain gauge BUFR file (time T) 
+        cp $wdir/${bufr_file[iInst]}${i}_2 ${bufr_file[iInst]}${i}_2
+
+        if [[ $i -eq $no6htsl ]]; then
+
+          if [[ $LRAIN4D = true ]] ; then
+
+            # Input ancillary file for pre-processing and superobbing
+            if [[ ${inst_name[iInst]} = SYNOP_RGG ]] ; then
+              cat <<EOF > bufr_synop_rain_gauge_inputs
+              2 $no6htsl $START_FIRST_SLOT $WINDOW_START $WINDOW_END $WINDOW_LENGTH_4D $RESOL
+EOF
+            fi
+
+            # Rain gauge pre-processing and superobbing
+            case ${inst_name[iInst]} in
+              SYNOP_RGG) bufr_screen_synop_rain_gauges < bufr_synop_rain_gauge_inputs ;;
+              *) echo Instrument ${inst_name[iInst]} not yet implemented ;;
+            esac
+
+            # Cleaning
+            rm -f ${bufr_file[iInst]}*_1 ${bufr_file[iInst]}*_2
+
+          fi
+
+        fi
+
+      else
+
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***' 
+        echo  '        ' NO INPUT ${inst_name[iInst]} DATA 
+        echo  '***                                    ***' 
+        echo  '******************************************' 
+        set -x
+
+      fi
+    fi
+    (( iInst = iInst + 1));
+  done
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  hinc=$(( hinc + PERIOD_OBS ))
+done
+
+# Store rain gauge BUFR files (one for each 6h time slot)
+i=1
+while [[ $i -le $no6htsl ]] 
+do
+  integer iInst=0
+  while ((iInst < nInst)); do
+    if [[ ${inst_on[iInst]} = true ]] ; then
+      psc_out=${bufr_file[iInst]}_${i}.psc
+      if [[ -s $psc_out ]] ; then
+        mv $psc_out $WDIR/${final_file}${i} 
+      fi
+    fi
+    (( iInst = iInst + 1));
+  done
+  i=$(( i+1 ))
+done
+
+exit

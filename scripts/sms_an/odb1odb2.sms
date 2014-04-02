@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  odb1odb2 - Create flat ODB2 file from ECMA. This is just temporary workaround
+             in order to test COPE library.
+
+DEPENDS ON
+
+  bufr2odb
+
+CONSOLE
+
+  Do not set this task to complete.
+     
+METAPS 
+
+  ?
+%end
+
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/odb1odb2  <<\_eof_odb1odb2
+%include <odb1odb2>
+_eof_odb1odb2
+
+#========================================================================
+#  Convert ECMA file(s) to ODB2 format pool by pool.
+#========================================================================
+
+chmod u+x $TMPDIR/odb1odb2
+saved_TMPDIR=$TMPDIR
+
+%include <tmpdir.h>
+
+export NPES=%NPES%
+export OMP_NUM_THREADS=1
+
+set -eu
+set +v
+
+cd $saved_TMPDIR
+
+obsgroup=$(echo %TASK% | perl -pe 's/^odb1odb2_//;')
+$saved_TMPDIR/odb1odb2 -i $WDIR/ECMA.$obsgroup -o $WDIR/$obsgroup
+
+if [[ -f $TMPDIR/odbdump.stderr ]] ; then
+  cat $TMPDIR/odbdump.stderr
+  rm -f $TMPDIR/odbdump.stderr
+fi
+
+%include <endt.h>
+%include <step2.h>

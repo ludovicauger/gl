@@ -39,7 +39,7 @@ if [[ $VARBC_PARAMS = true ]] ; then    # retrieve main log files
       tarfile=main.${actualdate}.tar
       /bin/rm -f $tarfile $tarfile.Z
       echo "Getting $EXPVER $tarfile from ECFS.."
-      if [[ $ERA_MODE = true ]] ; then
+      if [[ $LMON_ERA = true ]] ; then
         ecp -o ec:/ERAS/era40/$EXPVER/log/an/$tarfile.Z .
       else
         ecp -o ec:/RDX/prepIFS/$EXPVER/log/an/$tarfile.Z .
@@ -192,10 +192,10 @@ if [[ $OBSTATPLOT = yes || $TIMESERIES = true ]] ; then    #
       while [[ $actualdate -le $lastdate ]] ;
       do
 
-        if [[ $ERA_MODE = true ]] ; then
-          if [[ "$EXPVER" != 'BestERA' ]] ; then
-            ERA_EXPVER=$EXPVER
-          else
+        if [[ $LMON_ERA = true ]] ; then
+#          if [[ "$EXPVER" != 'BestERA' ]] ; then
+#            ERA_EXPVER=$EXPVER
+          if [[ $EXPVER = BestERAe4 ]] ; then
             if [[ $actualdate -lt 19570901 ]] ; then
               echo ERROR!! $actualdate before start of ERA-40
               exit 123
@@ -227,6 +227,23 @@ if [[ $OBSTATPLOT = yes || $TIMESERIES = true ]] ; then    #
               echo ERROR!! $actualdate after end of ERA-40
               exit 123
             fi
+          elif [[ $EXPVER = BestERAei ]] ; then
+            if [[ $actualdate -lt 19781001 ]] ; then
+              echo ERROR!! $actualdate before start of ERA-Interim
+              exit 123
+            elif [[ $actualdate -le 19881231 ]] ; then
+              ERA_EXPVER=1510
+            elif [[ $actualdate -lt 19930831 ]] ; then
+              ERA_EXPVER=1151
+            elif [[ $actualdate -lt 20090131 ]] ; then
+              ERA_EXPVER=1112
+            elif [[ $actualdate -lt 20100131 ]] ; then
+              ERA_EXPVER=1422
+            else
+              ERA_EXPVER=1473
+            fi
+          else
+            ERA_EXPVER=$EXPVER
           fi
           FSBASE=$FSBASE_ERA/$ERA_EXPVER
         fi
@@ -260,9 +277,13 @@ if [[ $OBSTATPLOT = yes || $TIMESERIES = true ]] ; then    #
       /bin/rm -f ${EXPVER}*.ps
     
     
-      if [[ $EXPVER = 'BestERA' ]] ; then
-        # Replace expver with "BestERA"
-        $DATADIR/rename_file.pl 's/^..../BestERA/' *txt
+      if [[ $EXPVER = 'BestERAe4' ]] ; then
+        # Replace expver with "BestERAe4"
+        $DATADIR/rename_file.pl 's/^..../BestERAe4/' *txt
+      fi
+      if [[ $EXPVER = 'BestERAei' ]] ; then
+        # Replace expver with "BestERAei"
+        $DATADIR/rename_file.pl 's/^..../BestERAei/' *txt
       fi
       $DATADIR/rename_file.pl 's/DCDAobstat\.txt//' *txt
       $DATADIR/rename_file.pl 's/DAobstat\.txt//' *txt

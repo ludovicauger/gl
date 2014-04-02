@@ -1,0 +1,62 @@
+%manual
+
+This tasks adjusts the model time-step.
+
+The default value (SMS variable TSTEP_DEFAULT) is applied, 
+unless the date/time is within a range that requires re-running,
+as indicated in file
+
+$ERAPRODUCTS/failed_traj/last_failure_ifstraj_999_<EXPVER>
+
+where <EXPVER> is the experiment version
+
+Caution:
+This task should only be activated if TSTEP_DEFAULT has been set in SMS.
+
+As a safety precaution the task will fail if TSTEP_DEFAULT has not been set.
+
+%end
+
+%include <trap.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+EXPVER=%EXPVER%
+YMD=%YMD%
+SMSINCLUDE=%SMSINCLUDE%
+TSTEP_DEFAULT=%TSTEP_DEFAULT%
+
+DESTFILE=$ERAPRODUCTS/failed_traj/last_failure_ifstraj_999_${EXPVER}
+
+linrange=0
+
+if [[ -f $DESTFILE ]] ; then
+
+  for EVENT in `cat $DESTFILE`
+  do
+    date1=$(echo $EVENT | cut -c1-8)
+    date2=$(echo $EVENT | cut -c10-17)
+    if [[ $YMD -ge $date1 && $YMD -le $date2 ]] ; then
+      linrange=1
+    fi
+  done
+
+fi
+
+if [[ $linrange == 0 ]] ; then
+  TSTEP=$TSTEP_DEFAULT
+else
+  TSTEP=$(($TSTEP_DEFAULT/2))
+fi
+echo TSTEP is set to $TSTEP
+
+CONFIGH=${SMSINCLUDE}/config.an.h
+cp ${CONFIGH} ${CONFIGH}.SAV
+sed -i "s/TSTEP=.*/TSTEP=${TSTEP}/" $CONFIGH
+sed -i "s/TSTEP_INC_0=.*/TSTEP_INC_0=${TSTEP}/" $CONFIGH
+sed -i "s/TSTEP_INC_1=.*/TSTEP_INC_1=${TSTEP}/" $CONFIGH
+
+%include <endt.h>
+

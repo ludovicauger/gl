@@ -37,6 +37,7 @@
 !                                 remove rain flag check
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 !     01-Feb-2013  F. Baordo     "I_ZSURF" introduced to discriminate surface type  
+!     11-Feb-2014  M. Kazumori    Azimuth angle computation
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
@@ -48,6 +49,13 @@
       INTEGER (KIND=JPIM) :: NCHAN, ISENS, IOFF,  IORB
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
     
+!     Satellite azimuth angle calc.
+      INTEGER (KIND=JPIM),PARAMETER :: SCANNUM=60  ! SSMIS from UK MetOffice
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
+      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
+      INTEGER (KIND=JPIM) :: IAZ
+
 !*   Allocate Bufr arrays
       CALL BUFR_ALLOC
 
@@ -70,7 +78,9 @@
      ELSE IF ( I_ZSURF == 5 ) THEN
          print *, ' I_ZSURF input: ', I_ZSURF
          print *, ' Considering ocean as surface type'
-
+     ELSE IF ( I_ZSURF == 3 ) THEN
+         print *, ' I_ZSURF input: ', I_ZSURF
+         print *, ' Considering ice or possible ice as surface type'
      ELSE
          print *, ' I_ZSURF input (!=0 AND !=5): ', I_ZSURF
          print *, ' Considering ocean as surface type (default)'
@@ -101,7 +111,7 @@
 
               I_MESSAGE = I_MESSAGE + 1
               
-              IF (JERR == 0) THEN
+              IF (JERR == 0 .and. KSUP(6) == SCANNUM) THEN
                  IF (KSUP(6) > 1) THEN
                      IEL = JWORK / KSUP (6)
                  ELSE 
@@ -116,10 +126,18 @@
                  IF (JERR /= 0) CALL EXIT (2)
 
                  I_SUBSET = 0
-!        print * ,'  message packing ',I_MESSAGE ,KSUP (6)
+
+                 ! Satellite azimuth calc.
                  DO IK = 1, KSUP (6)
-	        	    IOFF = (IK-1)*IEL
-		 	 
+                   IOFF = (IK-1)*IEL
+                   LAT_SCAN(IK)  = VALUES (IOFF+11)
+                   LON_SCAN(IK)  = VALUES (IOFF+12)
+                   IF(LON_SCAN(IK)<0.d0) LON_SCAN(IK)=LON_SCAN(IK)+360.d0
+                 END DO
+                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM)
+
+                 DO IK = 1, KSUP (6)
+                    IOFF = (IK-1)*IEL
                     ISAT  = VALUES (IOFF+ 1)
                     ISENS = 10
                     IY   = VALUES (IOFF+ 3)
@@ -132,10 +150,15 @@
                     IFOV  = VALUES (IOFF+10) 
                     ISCAN = VALUES (IOFF+ 9)
       
-                    ZLAT  = VALUES (IOFF+11)
-                    ZLON  = VALUES (IOFF+12)
+                    ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
+                    ZLON  = BUFR_ROUND(VALUES (IOFF+12))
                     ZSURF = VALUES (IOFF+13)
                     ZRAIN = VALUES (IOFF+14)
+
+                    ! Store the computed zenith angle
+                    DO IAZ=0,27   
+                      VALUES (IOFF+151+IAZ*4) = AZM_SCAN(IK)
+                    END DO
 
 ! ZRAIN : Combination Flag for Rain or Solar Intrusions
 !	ZRAIN = 1  :  either rain or solar intrusion or both
@@ -158,10 +181,7 @@
 		   ! 7 : Missing Value 
 		    
 
-                     IF ( ZSURF == I_ZSURF ) THEN  
-
-                        if(J_SUBSET .lt. 5 ) &
-                          & write( 6,'(5i10,62f12.2)')J_SUBSET, isat,iday,ih,itime,iscan,ifov,zlat,zlon,zsurf,zrain
+                     IF ( ZSURF == I_ZSURF .OR. ((I_ZSURF==3) .AND. (ZSURF==4)) ) THEN  
 
                         ! Copy this observation into the output message. Testing showed 
                         ! that the copying of the mostly empty and very large VALUES 
@@ -170,7 +190,7 @@
                         I_IN      = (IK-1)*IEL + 1
                         I_OUT     = I_SUBSET*KTDEXL + 1  
                         ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
-		          
+          
                         I_SUBSET = I_SUBSET + 1                    
                      ENDIF
 
@@ -184,8 +204,8 @@
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
                    IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
-		ELSE
-		   J_SUBSET = J_SUBSET + 1
+                ELSE
+                   J_SUBSET = J_SUBSET + 1
                 ENDIF
              ELSE
                 WRITE (*,*) 'Error in BUS012: ', JERR

@@ -124,6 +124,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: klen
 INTEGER(KIND=JPIM),INTENT(IN)  :: kpred 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppred(0:kpred,klen) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount) 
+REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
 
 INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip, ib
 INTEGER(KIND=JPIM) :: itid
@@ -137,6 +138,9 @@ IF (lhook) CALL dr_hook('VarBC_eval:eval_bias',0,zhook_handle)
 
 itid = OML_MY_THREAD()
 pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
+
+zpred=ppred
+WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
@@ -164,7 +168,7 @@ DO ibd = 1, kmxcount
 !                                     & YVARBC(ix)%NPREDCS(ip),ppred(YVARBC(ix)%NPREDCS(ip),ipf) 
 !       call flush(nulout)
         pbias(ipf,ibd) = pbias(ipf,ibd) &
-                     & + YVARBC(ix)%APARAMS(ip) * ppred(YVARBC(ix)%NPREDCS(ip),ipf)
+                     & + YVARBC(ix)%APARAMS(ip) * zpred(YVARBC(ix)%NPREDCS(ip),ipf)
       ENDDO
     ENDIF  
 
@@ -300,6 +304,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount) 
 REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL  :: pcld(kdlen,kmxcount) 
 INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL  :: kvisnir(kdlen)
+REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
 
 INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
 REAL(KIND=JPRB)    :: zhook_handle
@@ -310,6 +315,9 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biastl)'
 
 IF (lhook) CALL dr_hook('VarBC_eval:eval_biastl',0,zhook_handle)
 pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
+
+zpred=ppred
+WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
@@ -336,7 +344,7 @@ DO ibd = 1, kmxcount
     DO ip = 1, YVARBC(ix)%NPARAM
       IF (.NOT. YVARBC(ix)%LLCONST(ip)) &
                           & pbias(ipf,ibd) = pbias(ipf,ibd) &
-                          & + YVARBC(ix)%APARAMS(ip) * ppred(YVARBC(ix)%NPREDCS(ip),ipf)
+                          & + YVARBC(ix)%APARAMS(ip) * zpred(YVARBC(ix)%NPREDCS(ip),ipf)
     ENDDO
 
   ENDDO
@@ -402,6 +410,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN) :: pbias(kdlen,kmxcount) 
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: pcld(kdlen,kmxcount) 
 INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL  :: kvisnir(kdlen)
+REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
 
 INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
 REAL(KIND=JPRB)    :: zhook_handle
@@ -411,6 +420,9 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biasad)'
 !------------------------------------------------------------------------
 
 IF (lhook) CALL dr_hook('VarBC_eval:eval_biasad',0,zhook_handle)
+
+zpred=ppred
+WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
@@ -435,7 +447,7 @@ DO ibd = 1, kmxcount
       DO ip = 1, YVARBC(ix)%NPARAM
         IF (.NOT. YVARBC(ix)%LLCONST(ip)) THEN
           APARAMS_COMP(kset,ip,ix) = APARAMS_COMP(kset,ip,ix)   &
-            & + pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
+            & + pbias(ipf,ibd)*zpred(YVARBC(ix)%NPREDCS(ip),ipf)
         ENDIF
       ENDDO
     ELSE
@@ -449,7 +461,7 @@ DO ibd = 1, kmxcount
             CALL ABOR1(myname//': NPARAMS_COMP > MXPARAMS_COMP')
           ENDIF
           APARAMS_COMP(NPARAMS_COMP(ip,ix),ip,ix) = &
-            & pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
+            & pbias(ipf,ibd)*zpred(YVARBC(ix)%NPREDCS(ip),ipf)
         ENDIF
       ENDDO
 !$OMP END CRITICAL

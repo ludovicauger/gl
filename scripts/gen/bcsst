@@ -1,0 +1,142 @@
+:
+#getsst        version:  20110121
+#=============================================
+#
+#    Script bcsst                                                     
+#    -------------                                                     
+#                                                                      
+#    To prepare Bias Corrected SST fields for long runs                
+#                                                                      
+#    Usage  :   bcsst [-c class]  [-l fclen] [-i sstinterval] [-n]
+#    -----            [-s]
+#                                                                      
+#    Parameters: [-c class]                                                  
+#    ----------  [-l fclen]
+#                [-i sstinterval]
+#                [-n] if no interpolation required
+#                [-s] stage data onto MARS cache
+#                                                                      
+#     Externals:  mars
+#     ---------             
+#    
+#=============================================
+set -ex
+
+echo "startup $0"
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+
+if [[ $INICI = true ]] ; then
+  parsst="CI/SST"
+else
+  parsst="SST"
+fi
+
+set -v
+#=============================================
+#
+#  2.2  MARS retrievals for LSM and STL1, STREAM=DA
+#       (make sure end date is multiple of sstint)
+#
+#=============================================
+set +v
+
+#
+# Mars retrieval
+# 
+
+  if [[ %OCPERT% = 0 ]] ; then
+    number=""
+    type=cf
+  else
+    number=",number=%OCPERT%"
+    type=pf
+  fi
+
+  GTYPE=l_2
+  grid=$( gaussgr -r $EPSFCRES_A -g $GTYPE  )
+
+  typeset -l nemogridlower
+  nemogridlower=%NEMOCONFIG:ORCA1_Z42%
+
+
+cat << EOF > namremap.in
+ &namremap
+   cweightfile = '$DATA/remap/remap_${nemogridlower}_mask_T_L1_to_${EPSFCRES_A}${GTYPE}_mask.nc'
+   cmeshfile   = '$DATA/ninput/mesh_mask.nc'
+   clsmfile    = '$XDATA/$IFS_CYCLE/$CLIMVERSION/${EPSFCRES_A}${GTYPE}/lsmoro'
+   cgribfile   = 'zlsmsstgrib'
+   griblevtype = 1
+   gribtable   = 128
+   gribpar     = 34
+   griblevel   = 0
+   gribdate    = $inidate
+   gribtime    = 0
+   glsmval     = 0.5
+   netcdftim   = 1
+   netcdflev   = 1
+   cnetcdffile = '$WDIR/INITIALrestart_an%OCPERT%.nc'
+   cnetcdfvar  = 'tn'
+ /
+EOF
+
+  remaporcatogauss < namremap.in
+
+
+(( ndays=EPSFCLENGTH_A/24 + 1 ))
+echo $ndays
+
+
+cp $XDATA/$IFS_CYCLE/$CLIMVERSION/${EPSFCRES_A}${GTYPE}/clake clake
+
+
+    $MARS_CMD  << **EOF**
+      read,
+        source="$WDIR/an_centre/ICMGG${EXPVER}INIT",param=sst,fielset=sstgrib
+      read,
+        source="$WDIR/an_centre/ICMGG${EXPVER}INIT",date=$inidate,param=lsm,fielset=lsm
+      read,
+        source="clake",date=off,param=cl,fieldset=clake
+      compute,FIELDSET=LAKEbitmap,
+        formula="bitmap((clake>0.5),1)"
+      compute,fieldset=LSMbitmap,
+        formula="bitmap((lsm>0.5),1)"
+      read,
+        source="zlsmsstgrib",param=sst,fieldset=sstgrib1
+      compute,
+        fieldset=sstgrib1.modif,formula="max(-1.8,sstgrib1)"
+      compute,
+        fieldset=sstdiff,formula="sstgrib-sstgrib1.modif-273.15"
+       compute,FIELDSET=sstdiff1,
+         formula="bitmap(sstdiff,LAKEbitmap)"
+       compute,FIELDSET=sstdiff2,
+         formula="bitmap(sstdiff1,LSMbitmap)"
+      write,
+       fieldset=sstdiff2,target="out"
+      read,
+        source="$WDIR/an_centre/ICMGG${EXPVER}INIT",param=ci,fielset=ice
+      write,
+       fieldset=ice,target="out"
+**EOF**
+
+      i=1
+      rm -f $WDIR/ICMBC${EXPVER}INIT.an%OCPERT%.1 temp
+      touch $WDIR/ICMBC${EXPVER}INIT.an%OCPERT%.1
+      cp out out1
+      while [[ $i -le $ndays ]] ; do
+      if [[ $i -gt 5  ]] ; then
+          $MARS_CMD << EOF
+          read,source="out",param=sst,fieldset=t1
+          compute,fieldset=t2,formula="t1*max(0,(1.-($i-5)/4))"
+          write,fieldset=t2,target="out1"
+          read,source="out",param=ci,target="out1"
+EOF
+      fi
+          cat $WDIR/ICMBC${EXPVER}INIT.an%OCPERT%.1 out1 > temp
+          mv temp $WDIR/ICMBC${EXPVER}INIT.an%OCPERT%.1
+          (( i=i+1 ))
+      done 
+      
+echo "finished $0"

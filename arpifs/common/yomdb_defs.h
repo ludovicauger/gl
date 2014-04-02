@@ -735,6 +735,7 @@
 #define MDB_STATION_TYPE_AT_CONV        o_(it)%mdb_station_type_at_conv
 #define MLNK_HDR2CONV                   o_(it)%mlnk_hdr2conv
 #define MLNK_CONV2CONV_BODY             o_(it)%mlnk_conv2conv_body
+#define MDB_COUNTRY_AT_CONV             o_(it)%mdb_country_at_conv
 
 !*** New entry for re-analysis [21/06/2011] - asked by Hans Hersbach
 #define MDB_CID_AT_CONV                 o_(it)%mdb_cid_at_conv

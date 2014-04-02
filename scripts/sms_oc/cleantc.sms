@@ -16,16 +16,17 @@
 
 dirname=tcyc
 echo $dirname
-cd $OCODBROOT/$dirname/${EXPVER}/$BASETIME
-tar cvf $TMPDIR/tctrack.tar cf pf
+
+cd $ADIR/tcyc_%FCLENGTH%/${EXPVER}
+
+if [[ $FSFAMILY = '/longrange' ]] ; then
+  tar cvf $TMPDIR/tctrack.tar fc
+else
+  tar cvf $TMPDIR/tctrack.tar cf pf
+fi
+
 ecp -o $TMPDIR/tctrack.tar ec:$FSDIR/tctrack.tar || exit 1
+
 rm -f  $TMPDIR/tctrack.tar
-#
-# CLEAN DISK
-#
-
-cd $OCODBROOT/$dirname/
-\rm -r ${EXPVER}
-
 
 %include <endt.h>

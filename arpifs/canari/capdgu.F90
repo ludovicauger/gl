@@ -5,11 +5,10 @@ SUBROUTINE CAPDGU( KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF,&
 !****   ------   extrema d'un champ
 !****----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 
 !***
@@ -53,6 +52,7 @@ USE YOMANCS  , ONLY : RDEGREES
 !*** MODIFICATIONS.
 !*** --------------
 !       G.Mozdzynski   Feb 2011  OOPS cleaning, use of derived type TGSGEOM
+!       T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !****--------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -82,6 +82,7 @@ REAL(KIND=JPRB) :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------
+ASSOCIATE(NLOEN=>YRGEM%NLOEN, NSTAGP=>YRGEM%NSTAGP)
 IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
 !--------------------------------------------------------------------
 
@@ -190,4 +191,5 @@ ENDIF
 
 !**------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAPDGU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CAPDGU

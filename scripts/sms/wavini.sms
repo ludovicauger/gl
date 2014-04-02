@@ -45,7 +45,12 @@ cat  >run_parallel <<\_eof_run_parallel
 _eof_run_parallel
 
 chmod u+x wave_getrst prep_wave run_parallel
-
+INISTEP_OBSTATFC=%INISTEP_OBSTATFC:0%
+INISTEP_OBSTATFC_FIRST=%INISTEP_OBSTATFC_FIRST:0%
+INISTEP_OBSTATFC_LAST=%INISTEP_OBSTATFC_LAST:0%
+NUPTRA_RANGE=%nuptra_range:0%
+LSTAGE=%STAGE:=false%
+WAVEENDA=${WAVEENDA:=true}
 #========================================================================
 #  Initialisation for wave model run
 #========================================================================
@@ -55,7 +60,7 @@ if [[ $FSFAMILY = @("/mc"|"/refc") ]] ; then
   ext=""
 fi
 
-if [[ $INISTREAM != enda  ||  $WAVEENDA = true ]] ; then
+if [[ $INISTREAM != @(ENDA|ELDA)  ||  $WAVEENDA = true ]] ; then
   prep_wave $ext
 fi
 

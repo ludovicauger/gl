@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  get_external_l2b_odb - For testing purposes, copy
+  an aeolus_l2b.odb file from ECFS for use in the
+  assimilation
+
+DEPENDS ON
+
+  
+
+CONSOLE
+
+  On failure, set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/get_external_l2b_odb  <<\_eof_get_external_l2b_odb
+%include <get_external_l2b_odb>
+_eof_get_external_l2b_odb
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+#========================================================================
+#  Run script to get the external aeolus_l2b.odb file
+#========================================================================
+
+%include <tmpdir.h>
+
+get_external_l2b_odb
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

@@ -28,28 +28,20 @@ METAPS
 #========================================================================
 #  Define scripts
 #========================================================================
-cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
-%include <create_ioassign>
-_eof_create_ioassign
-
-cat >$TMPDIR/obstat_init <<\_eof_obstat_init
-%include <obstat_init>
-_eof_obstat_init
-
 cat  >$TMPDIR/gtt  <<\_eof_gtt
 %include <gtt>
 _eof_gtt
 
+%smsmicro ^
 cat  >$TMPDIR/gtt2simulobs_preproc  <<\_eof_gtt2simulobs_preproc
-%include <gtt2simulobs_preproc>
+^include <gtt2simulobs_preproc>
 _eof_gtt2simulobs_preproc
+^smsmicro %
 
 cat  >$TMPDIR/gtt2simulobs  <<\_eof_gtt2simulobs
 %include <gtt2simulobs>
 _eof_gtt2simulobs
 
-chmod u+x $TMPDIR/create_ioassign
-chmod u+x $TMPDIR/obstat_init
 chmod u+x $TMPDIR/gtt
 chmod u+x $TMPDIR/gtt2simulobs_preproc
 chmod u+x $TMPDIR/gtt2simulobs

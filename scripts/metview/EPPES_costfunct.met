@@ -1,0 +1,362 @@
+# Compute Cost function for EPPES and do retrievals
+
+# Usage: metview -b EPPES_costfunct.met $EXP $CLASS $DATABASE $DATEF $STEPSL $ENSNL $outfile1 $outfile2
+#    e.g metview -b EPPES_costfunct.met fkrn  RD  "c1b fdb" 2011060100  "36/48/108/120" 0  /scratch/rd/pae/costf.dat  /scratch/rd/pae/costfs.dat
+#
+# Output will be 2 costfunction files, 1 with values for all levels, steps and different scalings, and
+#                                      1 with Sum, i.e. one value for each Member using predifined scaling
+
+# Nota:  In order to represent diurnal cycle use STEPS representative for 00 and 12 UTC (e.g. 36/48)
+#                              
+# Options: LDETFC='T' (default ='F') together with ENSNL=0 allows to use deterministic forecast instead of control forecast CF
+#                                for Cost evaluation and/or testing
+#
+#
+# P. Bechtold 28 September 2011
+#      modified 20 January 2012
+
+
+args = arguments()
+EXP    = args[1]   # Exp identifier
+CLASS  = args[2]   # Class
+DATABASE=args[3]   # Database, either mars  or "c1a fdb" or "c1b fdb"
+DATEF  = args[4]   # Date YYYYMMDDHH
+STEPSL = args[5]   # Fc steps
+ENSNL  = args[6]   # Ensemble number of Member (s): 0 is control
+outputf1= args[7]  # outputfile with all Elements of Cost function (levels, params,steps)
+outputf2= args[8]  # Final Costfunction (5 proposed, last colum suggested) as Sums of above for each Member
+
+
+DATED=substring(""&DATEF,1,8)
+TIMEF=substring(""&DATEF,9,10)
+DATEF=DATED
+
+if DATABASE="mars" then
+  DATABASE=""
+end if
+
+# for test only
+ltest='F'
+if ltest='T' then
+ EXP='fkrn'
+ CLASS='RD'
+ DATEF=20110601
+ TIMEF='00'
+ STEPSL="48/60/120/132"
+ STEPSL="36/48/108/120" # 00/12 UTC per day to sample diurnal cycle
+ ENSNL="0/1/2/3"
+# ENSNL="0"
+ outputf1='/scratch/rd/pae/costf.dat'
+ outputf2='/scratch/rd/pae/costfs.dat'
+end if
+
+#Settings:
+
+#Compute correlations (not completely certain about wind vector correlations)
+# Wind correlations not averaged for 00 and 12 UTC just 
+LCORUV='T' # T or F
+
+LEVT='PL'
+LEVELS=[850,500,200]
+#LEVELS=[500]
+GRID=[1.5,1.5]
+RES=120
+PARAMS=[130,131,132]
+#PARAMS=[129]
+TIMEA=[00,12]
+LDETFC='F'
+
+COSTFS=nil
+#---------------------------------------------------------------------------------------
+# create ensemble list
+PFL   =(parse(string(ENSNL),"/"))
+STEPS =(parse(string(STEPSL),"/"))
+
+# some loop dimensions
+
+ns=count(STEPS)
+nl=count(LEVELS)
+np=count(PARAMS)
+npfl=count(PFL)
+norms=5
+
+# Analysis for verification
+# compute necessary ANA dates
+
+for s=1 to ns do
+  Andat=date(DATEF)+hour(STEPS[s])+hour(number(TIMEF))
+  Andat=number(Andat,'yyyymmdd')
+  if s=1 then
+    DATEA=[Andat]
+  else 
+    na=count(DATEA)
+    if Andat>DATEA[na] then
+      DATEA=DATEA&[Andat]
+    end if
+  end if
+end for
+print(DATEA)
+    
+#   ERA-Interim climatology for normalisation
+#
+
+eraex='0001'
+EICL =retranfc('0001','EM','DACL','EI',LEVT, LEVELS,PARAMS,DATEA,TIMEA,0,RES,GRID,'','')
+EICLS=retranfc('0001','ES','DACL','EI',LEVT, LEVELS,PARAMS,DATEA,TIMEA,0,RES,GRID,'','')
+EIAN =retranfc(eraex,'AN' ,'OPER','EI',LEVT, LEVELS,PARAMS,DATEA,TIMEA,0,RES,GRID,'','any')
+EIFC =retranfc(eraex,'FC' ,'OPER','EI',LEVT, LEVELS,PARAMS,DATEF,TIMEF,STEPS,RES,GRID,'','any')
+
+necl=count(EICLS)
+nean=count(EIAN)
+nefc=count(EIFC)
+
+if nean<necl or nefc<necl then
+# Use ERA Experiment 1473 for quasi real time
+  eraex=1473
+
+  EIAN =retranfc(eraex,'AN' ,'OPER','EI',LEVT, LEVELS,PARAMS,DATEA,TIMEA,0,RES,GRID,'','')
+  EIFC =retranfc(eraex,'FC' ,'OPER','EI',LEVT, LEVELS,PARAMS,DATEF,TIMEF,STEPS,RES,GRID,'','')
+end if
+
+ANA=retranfc('0001','AN' ,'OPER','OD',LEVT, LEVELS,PARAMS,DATEA,TIMEA,0,RES,GRID,'','')
+
+npfstart=1
+npflp=npfl
+
+if PFL[1]=0 then
+
+ if LDETFC='T' then
+    CF=retranfc(EXP,'FC' ,'OPER',CLASS,LEVT, LEVELS,PARAMS,DATEF,TIMEF,STEPS,RES,GRID,DATABASE,'')
+ else
+    CF=retranfc(EXP,'CF' ,'ENFO',CLASS,LEVT, LEVELS,PARAMS,DATEF,TIMEF,STEPS,RES,GRID,DATABASE,'')
+ end if
+
+ npfstart=2
+ npflp=npflp-1
+end if
+
+if PFL[npfl]>0 then
+ PF=retrpfc(EXP,'PF' ,'ENFO',CLASS,LEVT, LEVELS,PARAMS,DATEF,TIMEF,STEPS,RES,GRID,DATABASE,PFL[npfstart,npfl])
+end if
+
+
+Cost=matrix(npfl,norms) 
+vals=vector(norms)
+#COST=nil
+
+precision(7)
+# Compute cost function for different steps, levels and variables
+write(outputf1,'#Member    Parameter   Level     Step     [corr]    [var(FC-AN)]    [var(FC-AN)/var(AN-EIclim)]    [var(FC-AN)/StdEIclim]     [var(FC-AN)/var(FCEI-EI)] ',newline)
+
+p=1
+while p<=np do
+
+  pm=min(np,p+1)
+  if (PARAMS[p]=131 or PARAMS[p]='u' or PARAMS[p]='U') and (PARAMS[pm]=132 or PARAMS[pm]='v' or PARAMS[pm]='V') then
+     pars=[PARAMS[p],PARAMS[pm]]
+  else
+     pars=[PARAMS[p]]
+  end if
+  npc=count(pars)
+  for l=1 to nl do
+    for s=1 to ns by 1 do 
+
+      #Ana for verif
+
+        sp=min(ns,s+1)
+        Andats=date(DATEF)+hour(STEPS[s])+hour(number(TIMEF))
+        Andat=number(Andats,'yyyymmdd')
+        Antim=number(Andats,'HH')
+
+        an=read(data:ANA,param:pars,levelist:LEVELS[l],date:Andat,time:Antim)
+        eicl=read(data:EICL,param:pars,levelist:LEVELS[l],date:Andat,time:Antim)
+        eicls=read(data:EICLS,param:pars,levelist:LEVELS[l],date:Andat,time:Antim)
+        eian=read(data:EIAN,param:pars,levelist:LEVELS[l],date:Andat,time:Antim)
+        eifc=read(data:EIFC,step:STEPS[s],param:pars,levelist:LEVELS[l])
+        normeicla1=integrate(rms(an-eicl)**2)*npc
+        normeifca1=integrate(rms(eifc-eian)**2)*npc
+        eiclsv1=rms(eicls)**2
+        normeicsa1=integrate(eiclsv1)*npc
+   
+    if PFL[1]=0 then
+      #CF
+        fc=read(data:CF,step:STEPS[s],param:pars,levelist:LEVELS[l])
+        rmsfc1=integrate(rms(fc-an)**2)*npc
+        rmsfc1cs=integrate(rms(fc-an)**2/eiclsv1)
+
+        if npc=1 then  
+      # 1d correlation coefficient 
+          corrf =corr_a(fc,an)
+        else if npc=2 and LCORUV='T' then
+
+      # for wind use vector correlation coefficient 
+      # use simplified Durst 1957, not full as discussed in Crossby,Breaker,Gemmill (JAtmOcTech, 1993)
+
+         u2u2=(an[1]*an[1])
+         v2v2=(an[2]*an[2])
+         u1u1=(fc[1]*fc[1])
+         v1v1=(fc[2]*fc[2])
+         u1u2=(fc[1]*an[1]) 
+         v1v2=(fc[2]*an[2]) 
+         u1v2=(fc[1]*an[2]) 
+         v1u2=(fc[2]*an[1]) 
+
+       #  corrf=((u1u2+v1v2)**2+(u1v2-v1u2))/max(1.e-10,(u1u1+v1v1)*(u2u2+v2v2))
+         corrf=((u1u2+v1v2)**2)/max(1.e-10,(u1u1+v1v1)*(u2u2+v2v2))
+         corrf=integrate(corrf)
+ 
+        end if
+        n=0
+        vals=set_vals(rmsfc1,corrf,normeifca1,normeicla1,normeicsa1,rmsfc1cs,norms)
+        for i=1 to norms do   
+          Cost[1,i]=Cost[1,i]+vals[i]
+        end for
+        append(outputf1,tab,n,tab,PARAMS[p],tab,LEVELS[l],tab,STEPS[s],tab,vals[1],tab,vals[2],tab,vals[3],tab,vals[4],tab,vals[5],newline)   
+      
+     end if
+  
+      # repeat for PF
+     if npc=1 and PFL[npfl]>0 then
+          fc=read(data:PF,step:STEPS[s],param:pars,levelist:LEVELS[l])
+          for n=1 to npflp do
+            rmsfc1=integrate(rms(fc[n]-an)**2)
+            rmsfc1cs=integrate(rms(fc[n]-an)**2/eiclsv1)
+            corrf=corr_a(fc[n],an)
+            vals=set_vals(rmsfc1,corrf,normeifca1,normeicla1,normeicsa1,rmsfc1cs,norms)
+            nn=npfstart+n-1            
+            for j=1 to norms do
+               Cost[nn,j]=Cost[nn,j]+vals[j]
+            end for   
+            append(outputf1,tab,n,tab,PARAMS[p],tab,LEVELS[l],tab,STEPS[sp],tab,vals[1],tab,vals[2],tab,vals[3],tab,vals[4],tab,vals[5],newline)
+          end for
+      else if npc=2 and PFL[npfl]>0 then
+          corrf=0
+          fc=read(data:PF,step:STEPS[s],param:pars[1],levelist:LEVELS[l])
+          vc=read(data:PF,step:STEPS[s],param:pars[2],levelist:LEVELS[l])
+          for n=1 to npflp do
+            rmsfc1=integrate(rms(fc[n]&vc[n]-an)**2)*npc
+            rmsfc1cs=integrate(rms(fc[n]&vc[n]-an)**2/eiclsv1)
+
+            if LCORUV='T' then         
+              u2u2=(an[1]*an[1])
+              v2v2=(an[2]*an[2])
+              u1u1=(fc[n]*fc[n])
+              v1v1=(vc[n]*vc[n])
+              u1u2=(fc[n]*an[1]) 
+              v1v2=(vc[n]*an[2]) 
+              u1v2=(fc[n]*an[2]) 
+              v1u2=(vc[n]*an[1]) 
+
+          #   corrf=((u1u2+v1v2)**2+(u1v2-v1u2))/max(1.e-10,(u1u1+v1v1)*(u2u2+v2v2))
+              corrf=((u1u2+v1v2)**2)/max(1.e-10,(u1u1+v1v1)*(u2u2+v2v2))
+              corrf=integrate(corrf)
+            end if   
+            vals=set_vals(rmsfc1,corrf,normeifca1,normeicla1,normeicsa1,rmsfc1cs,norms)
+            nn=npfstart+n-1
+            for j=1 to norms do  
+                Cost[nn,j]=Cost[nn,j]+vals[j]
+            end for
+            append(outputf1,tab,n,tab,PARAMS[p],tab,LEVELS[l],tab,STEPS[s],tab,vals[1],tab,vals[2],tab,vals[3],tab,vals[4],tab,vals[5],newline)
+          end for
+        end if
+
+    end for
+  end for
+  if count(pars)=2 then
+    p=p+2
+  else if count(pars)=1 then
+    p=p+1
+  end if
+end while
+
+# write final Cost function
+
+scalvar=1
+geops = grib_to_geo(
+        geopoints_format	:	"x_y_v",
+        data	:	ANA[1]
+        )
+dim=(count(geops))
+lat=vector(dim)
+lat=cos(latitudes(geops)*3.141593/180)
+lat=max(1.e-2,lat)
+scalvar=sum(lat)*sum(1/lat)/dim
+#print(scalvar)
+
+write("lats.dat","#Lats")
+append("lats.dat",lat)
+
+write(outputf2,"#EnsMember    [corr]    [var(FC-AN)]    [var(FC-AN)/var(AN-EIclim)]    [var{(FC-AN)/StdEIclim}]     [var(FC-AN)/var(FCEI-EI)] scalvar",newline) 
+for i=1 to npfl do
+      append(outputf2,PFL[i],tab,Cost[i,1]/(ns*nl),tab,Cost[i,2],tab,Cost[i,3]*sum(lat)/15**2,tab,Cost[i,4]*sum(lat)/20**2,tab,Cost[i,5]*sum(lat)/20**2,tab,scalvar,newline)
+      #append(outputf2,PFL[i],tab,Cost[i,1]/(ns*nl),tab,Cost[i,2],tab,Cost[i,3],tab,Cost[i,4],tab,Cost[i,5],tab,scalvar,newline)
+end for
+print('finish EPPES_costfunct')
+
+function set_vals(rmsfc1,corrf,normeifc1,normeicl1,normeics1,rmsfc1cs,norms)
+  vals=vector(norms)
+  vals[1]=corrf
+  vals[2]=rmsfc1
+  vals[3]=rmsfc1/normeicl1
+#  vals[4]=rmsfc1/normeics1
+  vals[4]=rmsfc1cs
+  vals[5]=rmsfc1/normeifc1
+
+  # Fail-safe switches
+
+  if vals[3] <=0.01 or vals[3]>=100 then
+    fail('ABORT AS EI NORMALISATION WRONG, TRY TO RERUN AS PROB MARS SYNCHRO  ISSUE')
+  end if
+  if vals[4] <=0.01 or vals[4]>=100 then
+    fail('ABORT AS EI NORMALISATION WRONG, TRY TO RERUN AS PROB MARS SYNCHRO  ISSUE')
+  end if
+  if vals[5] <=0.1 or vals[5]>=100 then
+    fail('ABORT AS EI NORMALISATION WRONG, TRY TO RERUN AS PROB MARS SYNCHRO  ISSUE')
+  end if
+
+  return vals
+end set_vals
+function retranfc(exper,typ,stream,class,levt,levels,params,date,time,step,res,grid,database,expect)
+  anfc=retrieve(
+     CLASS      : class,
+     TYPE       : typ,
+     STREAM     : stream,
+     EXPVER     : exper,
+#     REPRES     : 'SH',
+     LEVTYPE    : levt,
+     LEVELIST   : levels,
+     PARAM      : params,
+     DATE       : date,
+     TIME       : time,
+     STEP       : step,
+   #  AREA       : [-90,0,90,360],
+     RESOL      : res,
+     expect     : expect,
+     GRID       : grid,
+     DATABASE   : database
+  )
+ return anfc
+end retranfc
+
+function retrpfc(exper,typ,stream,class,levt,levels,params,date,time,step,res,grid,database,number)
+  anfc=retrieve(
+     CLASS      : class,
+     TYPE       : typ,
+     STREAM     : stream,
+     EXPVER     : exper,
+#     REPRES     : 'SH',
+     LEVTYPE    : levt,
+     LEVELIST   : levels,
+     PARAM      : params,
+     DATE       : date,
+     TIME       : time,
+     STEP       : step,
+   #  AREA       : [-90,0,90,360],
+     RESOL      : res,
+     GRID       : grid,
+     NUMBER     : number,
+     DATABASE   : database
+  )
+ return anfc
+end retrpfc
+

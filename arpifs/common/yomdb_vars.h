@@ -106,7 +106,7 @@ INTEGER(KIND=JPIM) :: mdb_qc_pge_at_enda(jpmxenda)   ! 'qc_pge@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_final_obs_error_at_enda(jpmxenda)   ! 'final_obs_error@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_obs_error_at_enda(jpmxenda)   ! 'obs_error@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_fg_error_at_enda(jpmxenda)   ! 'fg_error@enda[$NENDA]'
-INTEGER(KIND=JPIM) :: mdb_skintemp_at_enda(3,jpmxenda)   ! 'skintemp[3]@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_skintemp_at_enda(jpmxup+1,jpmxenda)   ! 'skintemp[$NMXUPD]@enda[$NENDA]'
 
 ! enda columns for surface analysis feedback
 INTEGER(KIND=JPIM) :: mdb_fg_depar_at_sfc_fb(jpmxenda)   ! 'fg_depar@surfbody_feedback[$NENDA]'
@@ -731,7 +731,7 @@ INTEGER(KIND=JPIM) :: mdb_typesurf_at_radiance           ! typesurf@radiance
 INTEGER(KIND=JPIM) :: mdb_corr_version_at_radiance      ! corr_version@radiance
 INTEGER(KIND=JPIM) :: mdb_tbcorr_at_body                ! tbcorr@body
 INTEGER(KIND=JPIM) :: mdb_skintemper_at_radiance         ! skintemper@radiance
-INTEGER(KIND=JPIM) :: mdb_skintemp_at_radiance(jpmxup)  ! skintemp@radiance
+INTEGER(KIND=JPIM) :: mdb_skintemp_at_radiance(jpmxup+1)  ! skintemp@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_89_157           ! scatterindex_89_157@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_23_89            ! scatterindex_23_89@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_23_165           ! scatterindex_23_165@radiance
@@ -759,6 +759,7 @@ INTEGER(KIND=JPIM) :: mdb_sonde_type_at_conv                   ! 'sonde_type@con
 INTEGER(KIND=JPIM) :: mdb_flight_phase_at_conv                 ! 'flight_phase@conv'
 INTEGER(KIND=JPIM) :: mdb_flight_dp_o_dt_at_conv               ! flight_dp_o_dt@conv
 INTEGER(KIND=JPIM) :: mdb_station_type_at_conv                 ! 'station_type@conv'
+INTEGER(KIND=JPIM) :: mdb_country_at_conv                      ! 'country@conv'
 INTEGER(KIND=JPIM) :: mlnk_hdr2conv(2)                            
 INTEGER(KIND=JPIM) :: mlnk_conv2conv_body(2)
 

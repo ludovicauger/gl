@@ -48,14 +48,14 @@ SUBROUTINE FPTRDTOA(KFLDS,PFIELD_DEP,PFIELD_ARR)
 !        R. El Khatib 17-Sep-2012 rewrite
 !        R. El Khatib 12-Feb-2013 Size security check
 !        R. El Khatib 09-Aug-2013 rewrite again
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     End modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS
+USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS, NPROC
 USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPBLOCS_DEP,NFPROMA_DEP
 USE YOMFPGIND, ONLY : NFP2SEND ,NFP2RECV ,NFPSOURCE, NFPTARGET
@@ -105,11 +105,14 @@ DO JCH=1,(KFLDS-1)/IFLDSCH+1
 
 !      1.1 Post recv first
 
-  DO JROC = 1, NPROC
-    IF (JROC /= MYPROC) THEN
+!J----- Mod to avoid ICE on Cray----
+  DO JROC = 1, MYPROC-1
       IRECVS(JROC)=NFP2RECV(JROC)*IFIELDS
-    ENDIF
   ENDDO
+  DO JROC = MYPROC+1,NPROC
+      IRECVS(JROC)=NFP2RECV(JROC)*IFIELDS
+  ENDDO
+!J----- End of Mod ------------------
   IRECVS(MYPROC)=0
   ALLOCATE(ZBUFRECV(SUM(IRECVS(:))))
   IOFFPROC=0

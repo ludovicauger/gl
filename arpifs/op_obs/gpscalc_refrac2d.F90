@@ -3,6 +3,8 @@ SUBROUTINE gpscalc_refrac2d(KLEV,  &
  & pres, &
  & P_TEMP, &
  & P_Q,    &
+ & PZ_DRY,    &
+ & PZ_WET,   &  
  & P_REFRAC)  
 
 !**** *gpscalc_refrac* - part of the GPSRO observation operator.
@@ -55,15 +57,21 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_DRY(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_WET(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(KLEV,KHORIZ) 
+
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: aval = 0.776_JPRB
-REAL(KIND=JPRB), PARAMETER :: bval = 3.73E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
 
 INTEGER(KIND=JPIM) :: i,j              ! counters
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET    ! dry and wet refractivity
 REAL(KIND=JPRB)    :: Z_EPS            ! ratio of water vapour/ dry molecular weights   
+REAL(KIND=JPRB)    :: Z_PW             ! water vapour pressure 
+REAL(KIND=JPRB)    :: Z_PD 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! set the ratio of molecular weights (vapour/dry)
@@ -79,14 +87,16 @@ DO j = 1, KHORIZ
 
    DO i = 1, KLEV
 
-      Z_NDRY = aval*pres(i,j)/P_TEMP(i,j)
+      Z_PW = pres(i,j)*P_Q(i,j)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j))
+
+      Z_PD = pres(i,j) - Z_PW
+  
+      Z_NDRY = z_aval*Z_PD/P_TEMP(i,j)
    
-      Z_NWET = bval*pres(i,j)*P_Q(i,j)/ &
-   &  (P_TEMP(i,j)*P_TEMP(i,j)*(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j)))  
+      Z_NWET = Z_PW/P_TEMP(i,j)*(z_bval/P_TEMP(i,j)+ z_cval)  
    
-      P_REFRAC(i,j) = Z_NDRY + Z_NWET
-      
-            
+      P_REFRAC(i,j) = Z_NDRY*PZ_DRY(i,j) + Z_NWET*PZ_WET(i,j)
+           
    ENDDO
 
 ENDDO

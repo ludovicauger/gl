@@ -1,5 +1,5 @@
 :
-#mkabs_reanal       version:   20090415
+#mkabs_reanal       version:   20120305
 #=======================================================================
 #
 #    Script mkabs_reanal
@@ -14,27 +14,49 @@ set -eux
 # 
 
 if [[ $ARCH = linux ]] ; then
-  LDRFLG="-tp k8-32"
+  if [[ $LINUX64 = 64 ]]; then
+    LDRFLG="-tp nehalem-64"
+  else
+    LDRFLG="-tp k8-32"
+  fi
 else
   LDRFLG=""
   LD=xlC_r
 fi
 map=""
+
+LDIAGS_ERA=${LDIAGS_ERA:=false}
  
-if [[ $ERA_MODE = true ]] ; then
-  list="revise_groups fdb2sta biasfit vrtprfl fdb2imf seqgraf obstat_timeseries plot_an_incr monanin monthly_mean"
+if [[ $LDIAGS_ERA = true ]] ; then
+  list="fdb2sta fdb2imf seqgraf obstat_timeseries plot_an_incr monanin monthly_mean"
+  if [[ $LOBS_SCREEN = false ]] ; then
+    list="revise_groups biasfit vrtprfl $list"
+  fi
 else
   list="obstat_timeseries"
 fi
 
+use magics++
+# Due to a problem with the library stdc++ on the current linux cluster, MAGPLUSLIB_SHARED is redefined to avoid the program crash
+if [[ $LINUX64 -ne 64 ]]; then
+  MAGPLUSLIB_SHARED="-L/usr/local/apps/Magics/new++/lib -lMagPlusSingle -lMagPlus -L/usr/local/apps/gd/lib -lgd -L/usr/local/apps/netCDF/3.6.2/pgi/7.1-4/ILP32/R4D8I4/lib -lnetcdf_c++ -lnetcdf -ljpeg -lpng -lfreetype -lfontconfig -lz -L/usr/local/lib -L/usr/local/lib/metaps/lib/grib_api/1.9.5/lib -lgrib_api -L/usr/local/lib/metaps/lib/grib_api/jasper/lib -ljasper -L/usr/local/lib/metaps/lib/spot_database/new/lib -lspot_database -lemos.R64.D64.I32 -L/usr/local/apps/gcc/4.2.1/ILP32/lib/gcc/i686-pc-linux-gnu/4.2.1/ -Wl,-rpath,/usr/local/apps/gcc/4.2.1/ILP32/lib/gcc/i686-pc-linux-gnu/4.2.1/ -lstdc++ -lm" 
+fi
+
 for name in $list ; do
+
+  if [[ $name = "obstat_timeseries" ]];then
+    maglib=$MAGPLUSLIB_SHARED
+    ar xv $LIBS/libobstat.a 
+  else
+    maglib=$MAGLIB
+  fi
 
   ar xv $LIBS/libreanal.a ${name}.o
   if [[ $ARCH = ibm_power* ]] ; then
     map="-bloadmap:${LOGS}/load.map.$name"
   fi
-  $LD $LDRFLG ${name}.o -o $BINS/$name $map \
-      -L$LIBS -lreanal -lnag $MAGLIB $EMOSLIB $ECLIB || exit 1
+  $LD $LDRFLG ${name}.o countlist.o -o $BINS/$name $map \
+      -L$LIBS -lreanal -lnag $maglib $EMOSLIB $ECLIB || exit 1
   rm -f ${name}.o
 
 done

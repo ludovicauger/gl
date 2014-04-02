@@ -1,4 +1,7 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl -w
+
+use warnings;
 
  #
  # Ulf Andrae, ECMWF, 2003
@@ -109,10 +112,10 @@ if ( $PARM =~/any/ || $PARM =~/AIRS/ && $HOUR ne 'hov' ) {
   while ( <AIRSCHAN> ) {
     chomp ;
     @ITEMS = split(' ',$_) ;
-    $channel = $ITEMS[0] ;
-    $frequency = $ITEMS[1] ;
+    $channel = $ITEMS[1] ;
+    $frequency = $ITEMS[3] ;
     if ( $frequency < 10 ) {
-      $frequency = sprintf("%.3f",$ITEMS[1]);
+      $frequency = sprintf("%.3f",$ITEMS[3]);
     }
     $airsch{$frequency}=$channel;
   } ;
@@ -251,6 +254,9 @@ sub STATDEF() {
 
     if ( /comment/ ) {
        s/\//_/g ;
+       $comment=$_ ;
+       my $newstatb = index($comment, "NEWSTATB");
+       if ( $newstatb > 0 ) { next ITEM ;}  #Only for 37r3
 
        if ( $PARM =~/any/ ) {
 
@@ -475,7 +481,8 @@ sub statkind_1() {
              else {
                $output = "$TIME $TMP[0] $TMP[1] $TMP[4] \n";
              }
-             if ( $TMP[1] > 0 ) {&OUT()} ;
+             if ( index($TMP[0], "#") ge 0 ) {$TMP[1] = 0};
+             if ( $TMP[1] gt 0 ) {&OUT()} ;
           } ;
 
        } ;

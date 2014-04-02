@@ -29,15 +29,16 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  USE YOMVNMB   , ONLY : NVNUMB
  USE YOMCT3    , ONLY : NSTEP
  USE YOMNMEV   , ONLY : NR1EVENT
- USE YOMGEM    , ONLY : NGPTOT
+ USE YOMGEM    , ONLY : YRGEM
  USE YOMLUN    , ONLY : NULOUT
+ USE YOMANCS   , ONLY : RMDI
  USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS
  USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
 
  IMPLICIT NONE
 
- REAL(KIND=JPRB)   ,INTENT(IN)  :: PSMOS_TB_BUF (NGPTOT,0:NPOL_MAX-1,NANG_MAX)
- INTEGER(KIND=JPIM),INTENT(IN)  :: KSMOS_BUF    (NGPTOT,0:NPOL_MAX-1,NANG_MAX)
+ REAL(KIND=JPRB)   ,INTENT(IN)  :: PSMOS_TB_BUF (YRGEM%NGPTOT,0:NPOL_MAX-1,NANG_MAX)
+ INTEGER(KIND=JPIM),INTENT(IN)  :: KSMOS_BUF    (YRGEM%NGPTOT,0:NPOL_MAX-1,NANG_MAX)
 
  INTEGER(KIND=JPIM) :: JOBS
  INTEGER(KIND=JPIM)             :: IPOL, IANG, JROF
@@ -54,6 +55,7 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
 #include "fcobs.func.h"
 #include "openmp_obs.h"
 
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
  IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',0,ZHOOK_HANDLE)
 
 !Loop polaristions 
@@ -84,7 +86,13 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
      ! Grid point index
      JROF = ROBHDR(JOBS,MDB_GP_NUMBER)
 
-       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS ) THEN  ! Only active obs is mapped back to obs space
+       ! If a RMDI is found, but this observation was still selected in smos_process as  
+       ! being the closest to a grid point, then I still want to keep the flag as defined in yomsmos
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF (JROF,IPOL,IANG)
+
+       ! Only active obs is mapped back to obs space 
+       ! Protect also in case the observation is not active by the smos screening
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG) /= RMDI) THEN 
 
          ! Obs flag and first-guess
          ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF   (JROF,IPOL,IANG)    ! grid-point flag
@@ -122,6 +130,7 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
 
   IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE SMOS_UPDATE

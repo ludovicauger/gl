@@ -25,7 +25,16 @@ set  +v
 #   Copyodb copies makecma generated control CMA files to the ENDA members
 #=========================================================================
 
-set +x
+set -x
+
+if [[ $STREAM = ELDA ]] ; then
+  ENDA_MEMBER=%MEMBER:0%
+  if [[ $ENDA_MEMBER -eq 0 ]]; then
+    ENDA_SUFFIX=''
+  else
+    ENDA_SUFFIX=$( basename $WDIR )
+  fi
+fi
 
 rm -f $WDIR/mergeodb_done_ECMA
 
@@ -53,8 +62,17 @@ done
 #   Copy surface analysis and wave directories
 #=========================================================================
 
-cp -r $controldir/surf $WDIR
-cp -r $controldir/wave $WDIR
+echo "checking file $controldir/surf_2m"
+[[ -d $controldir/surf_2m ]] && cp -r $controldir/surf_2m $WDIR
+cp $WDIR/surf_2m/ECMA/ECMA.iomap $WDIR/surf_2m/ECMA/ECMA.iomap.ori
+sed "s/control/$ENDA_SUFFIX/" $WDIR/surf_2m/ECMA/ECMA.iomap.ori > $WDIR/surf_2m/ECMA/ECMA.iomap
+rm -rf $WDIR/surf_2m/ECMA/ECMA.iomap.ori
+[[ -d $controldir/surf_snow ]] && cp -r $controldir/surf_snow $WDIR
+cp $WDIR/surf_snow/ECMA/ECMA.iomap $WDIR/surf_snow/ECMA/ECMA.iomap.ori
+sed "s/control/$ENDA_SUFFIX/" $WDIR/surf_snow/ECMA/ECMA.iomap.ori > $WDIR/surf_snow/ECMA/ECMA.iomap
+rm -rf $WDIR/surf_snow/ECMA/ECMA.iomap.ori
+
+[[ -d $controldir/wave ]] && cp -r $controldir/wave $WDIR
 
 pwd
 ls -ltrd ECMA.*

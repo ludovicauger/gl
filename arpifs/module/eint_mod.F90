@@ -7,6 +7,7 @@ MODULE EINT_MOD
 !   Modifications.
 !   --------------
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -207,8 +208,10 @@ TYPE TVSLETA
   !            is used in the interpolation routine LAITVSPCQM to
   !            ensure monotonicity and conservation properties.
   REAL(KIND=JPRB),POINTER :: VRDETAR(:)    => NULL()
+  !   NRLEVX: used to dimension NVAUTF and NVAUTH.
+  INTEGER(KIND=JPIM)      :: NRLEVX = 1
   !   VRLEVX: REAL(NRLEVX)
-  REAL(KIND=JPRB)         :: VRLEVX = 0
+  REAL(KIND=JPRB)         :: VRLEVX = 1.0_JPRB
   !   NVAUTF: NVAUTF(VRLEVX*eta) is the number of the layer (full level)
   !           immediately above "eta", and is bounded by 1 and nflevg-1.
   INTEGER(KIND=JPIM),POINTER :: NVAUTF(:)  => NULL()
@@ -348,8 +351,10 @@ END SUBROUTINE UNUSED_HALO_STATS1
 SUBROUTINE DEALLO_TVSLETA(YDVSLETA)
 USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-TYPE(TVSLETA) :: YDVSLETA
+
+TYPE(TVSLETA), INTENT(INOUT) :: YDVSLETA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_TVSLETA',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VCUICO)
 CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VCUICOH)

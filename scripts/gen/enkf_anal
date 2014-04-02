@@ -1,0 +1,245 @@
+:
+#enkf_anal               version:  20110809
+set  -euxv
+
+#=======================================================================
+#
+#     Script enkf_anal
+#     -------------
+#
+#     Purpose     : Ensemble Kalman Filter anaysis step
+#     -------
+#
+#     Usage       : enkf_anal 
+#     -----
+#
+#
+#=======================================================================
+set  +v
+%include <enkf_ctl.h>
+
+#if [[ -f $OLDWDIR/load_balance ]] ; then
+#  cp $OLDWDIR/load_balance .
+#if
+
+iantime=`substring $BASETIME 3 10`
+endamembers=$(( ENDANENS + 1 ))
+
+
+if [[ $additive_inflation == true ]] ; then
+  \rm -f forecast_diff || true
+  ln -s forecast_diff.001 forecast_diff
+fi
+export ODB_SRCPATH_CCMA=$WDIR/CCMA
+export ODB_DATAPATH_CCMA=$WDIR/CCMA
+export IOASSIGN=IOASSIGN.create_enkf
+
+cat $ODB_SRCPATH_CCMA/CCMA.IOASSIGN > $IOASSIGN
+#AF we need to update the iomap files in CCMA.obs and CCMA.grid
+for dbtype in CCMA.obs CCMA.grid
+  do
+  if [[ -d $WDIR/$dbtype ]] ; then
+    if [[ ! -f  $WDIR/$dbtype/CCMA.iomap.backup ]] ; then
+      cp $WDIR/$dbtype/CCMA.iomap $WDIR/$dbtype/CCMA.iomap.backup
+    fi
+    enkf_count=0
+    ddfile=$WDIR/$dbtype/CCMA.dd
+#    jpmxenkf=$(egrep -i '^\$nmxenkf ' $ddfile | awk '{print $2}' | sort -nru | head -1)
+    npools=$(head -5 $ddfile | tail -1)
+    while [[ $enkf_count -lt $ENDANENS ]]
+      do
+        ((enkf_count +=1 ))
+        if [[ $enkf_count -lt 10 ]] ; then
+         subdir='/enda0'$enkf_count
+       else
+         subdir='/enda'$enkf_count
+       fi
+       suffix=$(echo "$dbtype" | perl -pe 's/^.*\.(\w+)$/$1/')
+       merge_iomap.pl $WDIR/$dbtype/CCMA.iomap $WDIR/$subdir/CCMA/CCMA.$suffix.iomap $WDIR/$dbtype/CCMA.iomap.new \
+                      $enkf_count enkf $npools
+       mv $WDIR/$dbtype/CCMA.iomap.new $WDIR/$dbtype/CCMA.iomap
+    done
+  fi
+done
+
+export ODB_IO_METHOD=4
+#export ODB_CONSIDER_TABLES="/hdr/body/errstat/enkf[1:$ENDANENS]/" 
+export ODB_WRITE_TABLES="/body/"
+export ODB_SAVELIST="an_depar@body"
+
+# Inflation cycling
+if [[ $CYCLE_INFLATION = true ]] ; then
+ if [[ $BASETIME -eq $INITIME ]] ; then
+   grib_copy -w 'paramId=130' XB tmp_T
+   grib_copy -w 'paramId=152' XB tmp_ps
+   cat tmp_T  tmp_ps > tmp_infl
+#   grib_set -s values=1.0 tmp_infl inflation.cycle
+   grib_set -d 1.0 tmp_infl inflation.cycle
+ else
+   cp $OLDWDIR/inflation.cycle .
+ fi
+ rm -f inflation.001
+ ln -s inflation.cycle inflation.001
+fi
+
+if [[ $lwavesplit = true ]] ; then
+#covlocalh=$COVLOCALH
+#covlocalv=$COVLOCALV
+for jb in 00 01 02 03 04 ; do
+  if [[  $jb = 00 ]] ; then
+    covlocalh=0.60
+    covlocalv=2.0
+  elif [[ $jb = 01 ]] ; then
+    covlocalh=0.30
+    covlocalv=1.5
+  elif [[ $jb = 02 ]] ; then
+    covlocalh=0.15
+    covlocalv=1.0
+  elif [[ $jb = 03 ]] ; then
+    covlocalh=0.08 
+    covlocalv=0.75
+  elif [[ $jb = 04 ]] ; then
+    covlocalh=0.04
+    covlocalv=0.50
+  fi
+    
+  xb_fn=XB_S${jb}
+  an_fn=analysis_S${jb}
+  ref_fn=sp_orog_S${jb}
+  \rm load_balance || true
+  rm -f $xb_fn
+  ln -s $xb_fn.001 $xb_fn
+  if [[  $jb = 08 ]] ; then
+    add_infl=$additive_inflation
+  else
+    add_infl=false
+  fi
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%nenssize=$ENDANENS,
+   ycontrol%%cxbfname='$xb_fn',
+   ycontrol%%cxafname='$an_fn',
+   ycontrol%%CREF_SP_FNAME='$ref_fn',
+   ycontrol%%lconvlnps2ps=false,
+   ycontrol%%nproc=$NPES,
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+   ycontrol%%canal_method='$ANAL_METHOD',
+   ycontrol%%infl_method='jeff',
+   ycontrol%%covlocalh=$covlocalh,
+   ycontrol%%covlocalv=$covlocalv,
+   ycontrol%%inflation=0.90,
+   ycontrol%%post_inflation=0.0,
+   ycontrol%%infl_fg_var=0.1,
+   ycontrol%%cobs_anal_method='none',
+   ycontrol%%zredlim=0.99,
+   ycontrol%%iantime=$iantime,
+   ycontrol%%lcycle_inflation=$CYCLE_INFLATION,
+   ycontrol%%ladditive_inflation=false,
+   ycontrol%%alpha_addinfl=$ALPHA_ADDINFL,
+   ycontrol%%cadd_infl_method='$add_infl_method',
+   ycontrol%%lvarqc=.false.,
+   ycontrol%%niter_obsan=1,
+   ycontrol%%cov_loc_method='standard',
+   ycontrol%%alpha_cov_loc=0.50,
+   ycontrol%%cbalance='none',
+ /
+EOF
+  \rm  -f fort.4 || true
+  ln -s namlistenkf fort.4
+  abort=no
+  rm -f gporog
+  ln -s $ref_fn  gporog
+  run_parallel ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+  cat  OUT.001
+  cat  stdo.lst
+  cat  stderr.lst
+  if [[ $abort = yes ]] ; then
+    exit 1
+  fi
+#  mv inflation.mean inflation.mean_${jb}
+#  covlocalh=$(( covlocalh / 2.0 ))
+#  covlocalv=$(( covlocalv / 2.0 ))
+
+done
+#rm gporog
+#mv gporog_hr gporog
+ 
+
+else
+# Temporary
+\rm -f XB || true
+ln -s XB.001 XB
+cat  >namlistenkf  <<EOF
+ &NAMCONTROL
+   ycontrol%%nenssize=$ENDANENS,
+   ycontrol%%cxbfname='XB',
+   ycontrol%%cxafname='analysis',
+   ycontrol%%CREF_SP_FNAME='XB',
+   ycontrol%%nproc=$NPES,
+   ycontrol%%n3dvars=$enkf_n3dvars,
+   ycontrol%%igrib3d=${enkf_igrib3d},
+   ycontrol%%n2dvars=$enkf_n2dvars,
+   ycontrol%%igrib2d=${enkf_igrib2d},
+   ycontrol%%nlevs=$LEVELS,
+   ycontrol%%canal_method='$ANAL_METHOD',
+   ycontrol%%infl_method='$INFL_METHOD',
+   ycontrol%%covlocalh=$COVLOCALH,
+   ycontrol%%covlocalv=$COVLOCALV,
+   ycontrol%%inflation=0.90,
+   ycontrol%%post_inflation=0.0,
+   ycontrol%%infl_fg_var=0.1,
+   ycontrol%%zredlim=0.99,
+   ycontrol%%iantime=$iantime,
+   ycontrol%%lcycle_inflation=$CYCLE_INFLATION,
+   ycontrol%%ladditive_inflation=$additive_inflation,
+   ycontrol%%alpha_addinfl=$ALPHA_ADDINFL,
+   ycontrol%%cadd_infl_method='$add_infl_method',
+   ycontrol%%lvarqc=.false.,
+   ycontrol%%niter_obsan=1,
+   ycontrol%%cov_loc_method='standard',
+   ycontrol%%alpha_cov_loc=0.50,
+   ycontrol%%cbalance='tendps',
+   ycontrol%%iskipreadgrib=101,158,
+   ycontrol%%cobs_anal_method='none',
+ /
+EOF
+\rm  -f fort.4 || true
+ln -s namlistenkf fort.4
+abort=no
+run_parallel ${BINS}/abs_enkf >stdo.lst 2>stderr.lst || abort=yes
+
+fi
+#if [[ ! -d $WDIR/CCMA.obs/dca ]] ; then
+  cd $WDIR/CCMA.obs
+  pwd
+  dcagen -N $NPES -z -F -n -q -i .
+  cd $WDIR
+#fi
+#if [[ ! -d $WDIR/CCMA.grid/dca ]] ; then
+  cd $WDIR/CCMA.grid
+  pwd
+  dcagen -N $NPES -z -F -n -q -i .
+  cd $WDIR
+#fi
+
+#set +e
+safecat  OUT.001
+safecat  stdo.lst
+safecat  stderr.lst
+#set -e
+if [[ $CYCLE_INFLATION = true ]] ; then
+  if [[ -f inflation.mean ]] ; then
+    cp inflation.mean inflation.cycle
+  fi
+fi
+
+
+if [[ $abort = yes ]] ; then
+  exit 1
+fi
+
+exit

@@ -28,7 +28,7 @@ METAPS
 %end
 %include <qsub.h>
 %include <qsub_parserial.h>
-# QSUB -lT 500
+# QSUB -lT 5000
 
 %include <step1.h>
 
@@ -40,7 +40,7 @@ cd $TMPDIR
 %include <setup.h>
 
 %include <grib_def.h>
-
+%include <cycle_times>
 #========================================================================
 #  Define scripts
 #========================================================================
@@ -61,41 +61,78 @@ cat  >$TMPDIR/wave_getrst <<\_eof_wave_getrst
 %include <wave_getrst>
 _eof_wave_getrst
 
-cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+
+if [[ $LMACC = true ]] ; then
+  cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
 %include <gems_setup>
 _eof_gems_setup
 
-cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
+ cat  >$TMPDIR/chem_setup  <<\_eof_chem_setup
+%include <chem_setup>
+_eof_chem_setup
+ 
+cat  >$TMPDIR/get_tablecol  <<\_eof_get_tablecol
+%include <get_tablecol>
+_eof_get_tablecol
+
+cat  >$TMPDIR/chem_ifsnam.pl  <<\_eof_chem_ifsnam.pl
+%include <chem_ifsnam.pl>
+_eof_chem_ifsnam.pl
+
+  cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
 %include <getghgsfc>
 _eof_getghgsfc
 
-cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
+  cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
 %include <get_fire_emis>
 _eof_get_fire_emis
 
-cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+  cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
 %include <get_gems_surface>
 _eof_get_gems_surface
+
+fi
 
 
 chmod u+x $TMPDIR/*
 
 #========================================================================
-#  Fetch the data to the memory-resident file-system
+#  Remove any restart files
 #========================================================================
 
+rm -f $WDIR/rcf $WDIR/waminfo || :
+
+#========================================================================
+#  Fetch the data to the memory-resident file-system
+#========================================================================
+INIWINOFFSET=${INIWINOFFSET:=0}
 opt_q=""
 INISPQ=${INISPQ:=no}
+LOBSTATFC=${LOBSTATFC:=false}
+LFSOBS=${LFSOBS:=false}
+export NUPTRA_RANGE=%nuptra_range:0%
 [[ "$INISPQ" = "yes" ]] && opt_q="-q both"
+if [[ $IFSMODE = @(4d_inc|3d_fgat|early_delivery) && $LOBSTATFC = false && $LFSOBS = false ]] ; then
+    anoffset=$( datediff -h  $WINDOW_END $BASETIME )
+else
+    anoffset=$INIWINOFFSET
+fi
 
-getgrb -t an -s anshml -g anggsfc -u anggml $opt_q -m %MEMBER:0%
+getgrb -t an -s anshml -g anggsfc -u anggml $opt_q -m %MEMBER:0% -w $anoffset
 
 #========================================================================
 #    Retrieve initial data for ocean waves and sea ice fraction or sst
 #========================================================================
 
 if [[ "$WAVE" = "yes" ]] ; then
-  wave_getgrb -m %MEMBER:0%
+  INIORIG=${INIORIG:-mars}
+  if [[ "$INIORIG" = "ecfs" && "$FAMILY" = "$EXPVER/an/make/fc" ]] ; then
+    echo "ini wave files have been directly copied from ecfs"
+  elif [[ $LOBSTATFC = true ]] ; then
+    wave_getgrb -m $NUPTRA_RANGE -w $anoffset
+  else
+    wave_getgrb -m %MEMBER:0% -w $anoffset
+  fi
 fi
 
 #========================================================================
@@ -115,13 +152,8 @@ done
 #========================================================================
 #  Model Error data
 #========================================================================
-if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true \
-                          && $STREAM != SCDA ]] ; then
-  if [[ $LMODERRFC = true || $FAMILY != */fclong ]] ; then
-    if [[ $NTYPE_MODERR = 2 ]] ; then
-      getgrbme
-    fi
-  fi
+if [[ $LWEAK4DVAR = true && $LMODERRFC = true ]] ; then
+  getgrbme
 fi
 
 ls -lR
@@ -139,6 +171,24 @@ if [[ $OD_MODE != true ]] ; then
     /bin/rm -f IFSINIT.tar
   fi
 fi
+
+#========================================================================
+#  Cat chemistry UA initial condition (prepared in prep_chem) file to IC.
+#  Cat aircraft NOx emissions (prepared in prep_chem) to IC
+#========================================================================
+
+if [[ $LMACC = true ]] ; then
+ if [[ $LCHEM = true ]] ; then
+  if [[ $FAMILY = *make* || $FAMILY = *inigroup* ]] ; then
+    cd $WDIR
+    cat chem_ic/grib_chem_UA  >> ICMGG${EXPVER}INIUA
+    if [[ $LCHEM_ACNOX = true ]] ; then
+      cat chem_ic/ac_emis.grib  >> ICMGG${EXPVER}INIUA
+    fi
+  fi
+ fi
+fi
+
 
 %include <endt.h>
 %include <step2.h>

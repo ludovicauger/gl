@@ -8,15 +8,16 @@ SUBROUTINE TRSTOM_SPEC(YDCOLS,YDSPEC)
 !     Author
 !     ------
 !       Y. Tremolet
+!        Original   : 04-Feb-04
 
 !     Modifications
 !     -------------
-!        Original   : 04-Feb-04
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMCT0  , ONLY: NPRTRV
+USE YOMMP0  , ONLY: NPRTRV
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE SPECTRAL_COLUMNS_MIX
 USE MPL_MODULE

@@ -42,9 +42,9 @@ SUBROUTINE OBSGEN
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NPROMA, NGPBLKS
+USE YOMDIM    ,ONLY : YRDIM
 USE YOMCT0    ,ONLY : NSTOP
-USE YOMGEM    ,ONLY : NGPTOT
+USE YOMGEM    ,ONLY : YRGEM
 USE YOMRIP    ,ONLY : NSSSSS, NINDAT
 USE YOMDYN    ,ONLY : TSTEP
 USE YOMLUN    ,ONLY : NULOUT
@@ -78,6 +78,8 @@ CHARACTER(LEN = 2)  :: CLOBS
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('OBSGEN',0,ZHOOK_HANDLE)
 
 !     1.0 Initialize fields      ---------------------------------------
@@ -271,4 +273,5 @@ DEALLOCATE(IGRIB2D)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OBSGEN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE OBSGEN

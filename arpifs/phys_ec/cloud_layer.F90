@@ -1,6 +1,6 @@
 SUBROUTINE CLOUD_LAYER( &
  ! Input quantities
- &  KDIM, LDSLPHY, LDMAINCALL, PAUX, state, tendency, tendency_dyn, tendency_vdf, PRAD, &
+ &  KDIM, LDSLPHY, LDMAINCALL, PAUX, state, tendency_cml, tendency_tmp, tendency_dyn, tendency_vdf, PRAD, &
  &  PSAVTENDSAT, PSURF, LLKEYS, &
  ! Input/Output quantities
  &  AUXL, FLUX, PDIAG, & 
@@ -23,7 +23,8 @@ SUBROUTINE CLOUD_LAYER( &
 ! LDMAINCALL:  key to distinguish between first simplified call or the full one
 ! PAUX     : Derived variables for general auxiliary quantities
 ! state    : Derived variable for model state
-! tendency : D. V. for model tendencies (entering cloud) from processes before 
+! tendency_cml : D. V. for model tendencies  from processes before 
+! tendency_tmp : D. V. for model tendencies (entering cloud) from processes before 
 ! tendency_dyn : D. V. for model tendencies from explicit dynamics
 ! tendency_vdf : D. V. for model tendencies from turbulence scheme
 ! PRAD     : D. V. for radiative quantities
@@ -81,7 +82,8 @@ LOGICAL                        , INTENT (IN)   :: LDSLPHY
 LOGICAL                        , INTENT (IN)   :: LDMAINCALL
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_tmp
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_vdf
 TYPE (AUX_RAD_TYPE)            , INTENT (IN)   :: PRAD
@@ -113,7 +115,7 @@ IF (LHOOK) CALL DR_HOOK('CLOUD_LAYER',0,ZHOOK_HANDLE)
 CALL CLOUDSC &
   & (KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
   & TSPHY,&
-  & state%T, state%q , tendency_loc%T, tendency%T, tendency_loc%q, tendency%q, &
+  & state%T, state%q , tendency_cml, tendency_tmp,tendency_loc, &
   & tendency_vdf%a, tendency_vdf%cld(:,:,NCLDQL),tendency_vdf%cld(:,:,NCLDQI), tendency_dyn%a, &
   &     tendency_dyn%cld(:,:,NCLDQL), tendency_dyn%cld(:,:,NCLDQI),&
   & PRAD%PHRSW,    PRAD%PHRLW,&
@@ -122,8 +124,7 @@ CALL CLOUDSC &
   & AUXL%ZLU,      AUXL%ZLUDE,    PDIAG%PMFU,     PDIAG%PMFD,&
   & LDSLPHY,  LDMAINCALL,&
   & state%a, &
-  & state%cld,    tendency_loc%cld, tendency%cld, &
-  & tendency_loc%a, tendency%a, &
+  & state%cld, &
   & PSAVTENDSAT,&
 !-- arrays for aerosol-cloud interactions
 !!-- aerosol climatology     & ZQAER, 6, &

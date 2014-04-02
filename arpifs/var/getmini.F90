@@ -46,14 +46,15 @@ SUBROUTINE GETMINI (YDVAZX, CDFILE)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, NSTART, NPROC
+USE YOMCT0   , ONLY : NCONF, NSTART
 USE YOMVAR   , ONLY : NUPTRA, LTRREF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMTAG   , ONLY : MTAGGETV
 USE YOMJG    , ONLY : JB_STRUCT
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, &

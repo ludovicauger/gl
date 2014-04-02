@@ -1,5 +1,5 @@
 :
-#wave_setup_3v    version:  20091007
+#wave_setup_3v    version:  20120305
 set -exuv
 ########################################################################
 #                                                                      #
@@ -176,16 +176,22 @@ param=${WAMANPARAM}
 typeset -i iflg
 iflg=0
 set +x
+rm -f wam_input_gflags
 for ldum in $(wave_setgflag $param)
 do
   ((iflg=iflg+1))
   gflag[iflg]=$ldum
+  echo "GFLAG("${iflg}")= "${gflag[iflg]}"," >> wam_input_gflags
 done
+echo "/" >> wam_input_gflags
 set -x
 
 nsysnb=-1
 nmetnb=-1
 iassi=1
+
+# Flag for use of ODB
+lodbralt=T
 
 # Flags for Gustiness and Air Density
 lgust=T
@@ -193,6 +199,7 @@ laden=T
 
 llwswave=F
 llwdwave=F
+liceth=F
 
 llsource=T
 
@@ -210,7 +217,7 @@ else
 fi
 
 # flag to use IFS grib header information (on in coupled runs)
-lgrhdifs=F
+lgrhdifs=T
 
 # new levtype flag
 if [[ $wamnewlvtp = true ]] ; then
@@ -267,6 +274,7 @@ irefra=$irefra
 
 cdatecura=$begindate
 idelcur=0
+lrelwind=T
 
 idelwi=$idelpro
 idelwo=$idelpro
@@ -291,6 +299,7 @@ lturn90=F
 cat > ${WDIR}/${namelist_file} <<EOF
 %include <wam_input>
 EOF
+cat wam_input_gflags >> ${WDIR}/${namelist_file}
 
 chmod g+w ${WDIR}/${namelist_file} || true
 

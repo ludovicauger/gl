@@ -40,9 +40,6 @@ SUBROUTINE rttov_alloc_auxrad_stream( &
   USE parkind1, ONLY : jpim, jplm
   USE rttov_types, ONLY : rttov_options, radiance_aux
 !INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
-!INTF_OFF
 #include "throw.h"
 !INTF_ON
   IMPLICIT NONE
@@ -55,62 +52,100 @@ SUBROUTINE rttov_alloc_auxrad_stream( &
   INTEGER(KIND=jpim) , INTENT(IN)              :: asw
   LOGICAL(KIND=jplm) , INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_auxrad_stream.intfb.h"
   LOGICAL(KIND=jplm) :: init1
   TRY
   init1 = .FALSE.
   IF (Present(init)) init1 = init
   IF (asw .EQ. 1) THEN
-    ALLOCATE (auxrad_stream%up(0:nstreams, nlayers, nchannels), auxrad_stream%down(0:nstreams, nlayers, nchannels),      &
-      & auxrad_stream%down_ref(0:nstreams, nlayers, nchannels), auxrad_stream%cloudy(0:nstreams, nchannels), STAT = ERR)
+    ALLOCATE (auxrad_stream%up(nlayers, 0:nstreams, nchannels),       &
+            & auxrad_stream%down(nlayers, 0:nstreams, nchannels),     &
+            & auxrad_stream%down_ref(nlayers, 0:nstreams, nchannels), &
+            & auxrad_stream%cloudy(0:nstreams, nchannels),            &
+            & auxrad_stream%meanrad_up(0:nstreams, nchannels),        &
+            & auxrad_stream%meanrad_down(0:nstreams, nchannels), STAT = ERR)
     THROWM( ERR .NE. 0 , "allocation of auxrad_stream")
-    IF (opts%addsolar .AND. (opts%addaerosl .OR. opts%addclouds)) THEN
-      ALLOCATE (auxrad_stream%FAC1_1(0:nstreams, nchannels), auxrad_stream%FAC2_1(0:nstreams, nchannels),              &
-        & auxrad_stream%FAC3_1(0:nstreams, nchannels), auxrad_stream%FAC4_1(0:nstreams, nchannels),                    &
-        & auxrad_stream%FAC5_1(0:nstreams, nchannels), auxrad_stream%FAC6_1(0:nstreams, nchannels),                    &
-        & auxrad_stream%FAC7_1(0:nstreams, nchannels), auxrad_stream%FAC1_2(nlayers, 0:nstreams, nchannels),           &
-        & auxrad_stream%FAC2_2(nlayers, 0:nstreams, nchannels), auxrad_stream%FAC3_2(nlayers, 0:nstreams, nchannels),  &
-        & auxrad_stream%FAC4_2(nlayers, 0:nstreams, nchannels), auxrad_stream%FAC5_2(nlayers, 0:nstreams, nchannels),  &
-        & auxrad_stream%FAC6_2(nlayers, 0:nstreams, nchannels), auxrad_stream%FAC7_2(nlayers, 0:nstreams, nchannels),  &
-        & auxrad_stream%FAC1_3(0:nstreams, nchannels), auxrad_stream%FAC2_3(0:nstreams, nchannels),                    &
-        & auxrad_stream%FAC3_3(0:nstreams, nchannels), auxrad_stream%FAC4_3(0:nstreams, nchannels),                    &
-        & auxrad_stream%FAC5_3(0:nstreams, nchannels), auxrad_stream%FAC6_3(0:nstreams, nchannels),                    &
-        & auxrad_stream%FAC7_3(0:nstreams, nchannels), STAT = ERR)
-    ELSE
-      NULLIFY (auxrad_stream%FAC1_1, auxrad_stream%FAC2_1, auxrad_stream%FAC3_1, auxrad_stream%FAC4_1,                   &
-        & auxrad_stream%FAC5_1, auxrad_stream%FAC6_1, auxrad_stream%FAC7_1, auxrad_stream%FAC1_2, auxrad_stream%FAC2_2,  &
-        & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, auxrad_stream%FAC6_2, auxrad_stream%FAC7_2,  &
-        & auxrad_stream%FAC1_3, auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, auxrad_stream%FAC5_3,  &
-        & auxrad_stream%FAC6_3, auxrad_stream%FAC7_3)
+
+    NULLIFY (auxrad_stream%up_solar,           &
+           & auxrad_stream%down_solar,         &
+           & auxrad_stream%meanrad_up_solar,   &
+           & auxrad_stream%meanrad_down_solar, &
+           & auxrad_stream%down_ref_solar)
+    NULLIFY (auxrad_stream%FAC1_2, auxrad_stream%FAC2_2, &
+           & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, &
+           & auxrad_stream%FAC6_2, auxrad_stream%FAC7_2, auxrad_stream%FAC1_3, &
+           & auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, &
+           & auxrad_stream%FAC5_3, auxrad_stream%FAC6_3, auxrad_stream%FAC7_3)
+
+    IF (opts%rt_ir%addsolar) THEN
+      ALLOCATE (auxrad_stream%up_solar(nlayers, 0:nstreams, nchannels),   &
+              & auxrad_stream%meanrad_up_solar(0:nstreams, nchannels), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of auxrad_stream up solar radiance arrays")
+      ALLOCATE (auxrad_stream%down_solar(nlayers, 0:nstreams, nchannels), &
+              & auxrad_stream%meanrad_down_solar(0:nstreams, nchannels),  &
+              & auxrad_stream%down_ref_solar(nlayers, 0:nstreams, nchannels), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of auxrad_stream down solar radiance arrays")
+      IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
+        ALLOCATE (auxrad_stream%FAC1_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC2_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC3_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC4_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC5_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC6_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC7_2(nlayers, 0:nstreams, nchannels), &
+                & auxrad_stream%FAC1_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC2_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC3_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC4_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC5_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC6_3(0:nstreams, nchannels),          &
+                & auxrad_stream%FAC7_3(0:nstreams, nchannels), STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of auxrad_stream%FAC")
+      ENDIF
     ENDIF
     IF (init1) THEN
       CALL rttov_init_auxrad_stream(auxrad_stream)
     ENDIF
-    THROWM( ERR .NE. 0 , "allocation of auxrad_stream%FAC")
   ENDIF
+
   IF (asw .EQ. 0) THEN
-    DEALLOCATE (auxrad_stream%up, auxrad_stream%down, auxrad_stream%down_ref, auxrad_stream%cloudy, STAT = ERR)
+    DEALLOCATE (auxrad_stream%up, auxrad_stream%down, auxrad_stream%down_ref, auxrad_stream%cloudy, &
+                auxrad_stream%meanrad_up, auxrad_stream%meanrad_down, STAT = ERR)
     THROWM( ERR .NE. 0 , "deallocation of auxrad_stream")
-    IF (opts%addsolar) THEN
-      IF (opts%addaerosl .OR. opts%addclouds) THEN
-        DEALLOCATE (auxrad_stream%FAC1_1, auxrad_stream%FAC2_1, auxrad_stream%FAC3_1, auxrad_stream%FAC4_1,                &
-          & auxrad_stream%FAC5_1, auxrad_stream%FAC6_1, auxrad_stream%FAC7_1, auxrad_stream%FAC1_2, auxrad_stream%FAC2_2,  &
-          & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, auxrad_stream%FAC6_2, auxrad_stream%FAC7_2,  &
-          & auxrad_stream%FAC1_3, auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, auxrad_stream%FAC5_3,  &
-          & auxrad_stream%FAC6_3, auxrad_stream%FAC7_3, STAT = ERR)
+
+    IF (opts%rt_ir%addsolar) THEN
+      DEALLOCATE (auxrad_stream%up_solar,           &
+                  auxrad_stream%meanrad_up_solar, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of auxrad_stream up solar radiance arrays")
+
+      DEALLOCATE (auxrad_stream%down_solar,         &
+                & auxrad_stream%meanrad_down_solar, &
+                & auxrad_stream%down_ref_solar, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of auxrad_stream down solar radiance arrays")
+      
+      IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
+        DEALLOCATE (auxrad_stream%FAC1_2, auxrad_stream%FAC2_2, &
+                  & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, &
+                  & auxrad_stream%FAC6_2, auxrad_stream%FAC7_2, auxrad_stream%FAC1_3, &
+                  & auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, &
+                  & auxrad_stream%FAC5_3, auxrad_stream%FAC6_3, auxrad_stream%FAC7_3, STAT = ERR)
         THROWM( ERR .NE. 0 , "deallocation of auxrad_stream%FAC")
       ENDIF
     ENDIF
+
     NULLIFY (auxrad_stream%up, auxrad_stream%down, auxrad_stream%down_ref, auxrad_stream%cloudy)
-    IF (opts%addsolar) THEN
-      IF (opts%addaerosl .OR. opts%addclouds) THEN
-        NULLIFY (auxrad_stream%FAC1_1, auxrad_stream%FAC2_1, auxrad_stream%FAC3_1, auxrad_stream%FAC4_1,                   &
-          & auxrad_stream%FAC5_1, auxrad_stream%FAC6_1, auxrad_stream%FAC7_1, auxrad_stream%FAC1_2, auxrad_stream%FAC2_2,  &
-          & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, auxrad_stream%FAC6_2, auxrad_stream%FAC7_2,  &
-          & auxrad_stream%FAC1_3, auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, auxrad_stream%FAC5_3,  &
-          & auxrad_stream%FAC6_3, auxrad_stream%FAC7_3)
-      ENDIF
-    ENDIF
+    NULLIFY (auxrad_stream%meanrad_up, auxrad_stream%meanrad_down)
+    NULLIFY (auxrad_stream%up_solar,           &
+           & auxrad_stream%down_solar,         &
+           & auxrad_stream%meanrad_up_solar,   &
+           & auxrad_stream%meanrad_down_solar, &
+           & auxrad_stream%down_ref_solar)
+    NULLIFY (auxrad_stream%FAC1_2, auxrad_stream%FAC2_2, &
+           & auxrad_stream%FAC3_2, auxrad_stream%FAC4_2, auxrad_stream%FAC5_2, &
+           & auxrad_stream%FAC6_2, auxrad_stream%FAC7_2, auxrad_stream%FAC1_3, &
+           & auxrad_stream%FAC2_3, auxrad_stream%FAC3_3, auxrad_stream%FAC4_3, &
+           & auxrad_stream%FAC5_3, auxrad_stream%FAC6_3, auxrad_stream%FAC7_3)
   ENDIF
   CATCH
 END SUBROUTINE 

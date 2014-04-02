@@ -1,5 +1,5 @@
 :
-#mkabs_black        version:  20091214
+#mkabs_black        version:  20111122
 set  -euxv
 
 #=======================================================================
@@ -19,14 +19,60 @@ set  -euxv
 #=======================================================================
 set  +v
 
-thisdir=$( pwd )
-if [[ $FAMILY = */make/* ]] ; then
-  echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' \
-       >main.c
+#=======================================================================
+#   If the blacklist has changed since the previous cycle, the IFS
+#   absolute binary must be remade
+#=======================================================================
 
-  $LDCC -o $BINS/an/bl95.x main.c -L$LIBS -lbl95 -ll -ly -lm
-  (cd $BINS; rm -f bl95.x; ln -s an/bl95.x . 2>/dev/null || :)
-  cd $thisdir
+XDATA_MACC=%XDATA_MACC:/home/rd/ecgems/data%
+
+bl_changed=%LFORCE_BL_COMPILE:false%
+back=24
+#back=$PERIOD_4D
+#if [[ $IFSMODE = early_delivery  &&  $STREAM = DA ]] ; then
+#  back=$ED_PERIOD
+#fi
+prevtime=$(newdate  $BASETIME  -$back)
+oldwdir=$(NEWWDIR -$back)
+date=$( echo $BASETIME | cut -c1-8 )
+hour=$( echo $BASETIME | cut -c9-10 )
+CHECK_DIR $oldwdir
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  [[ -f $oldwdir/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $oldwdir/bl_data_sel 
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+
+  diff  $WDIR/bl_data_sel  $oldwdir/bl_data_sel  ||  bl_changed=true
+
+elif [[ ${BLACK_DS} = macc ]] ; then
+  [[ -f $oldwdir/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $oldwdir/bl_data_sel -p $XDATA_MACC
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel -p $XDATA_MACC
+
+  diff  $WDIR/bl_data_sel  $oldwdir/bl_data_sel  ||  bl_changed=true
+fi
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  [[ -f $oldwdir/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $oldwdir/monthly_bl_mon_monit.b
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $oldwdir/monthly_bl_mon_monit.b  || \
+        bl_changed=true
+
+elif [[ ${BLACK_MM} = macc ]] ; then
+  [[ -f $oldwdir/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $oldwdir/monthly_bl_mon_monit.b -p $XDATA_MACC
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b -p $XDATA_MACC
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $oldwdir/monthly_bl_mon_monit.b  || \
+        bl_changed=true
+
 fi
 
 #=======================================================================
@@ -34,56 +80,69 @@ fi
 #   blacklist files
 #=======================================================================
 
-if [[ ${BLACK_DS} = ops ]] ; then
+if [[ $bl_changed = true || ! -f $oldwdir/Blacklist ]] ; then
+  if [[ ${BLACK_DS} = ops ]] ; then
   get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
-else
+  elif [[ ${BLACK_DS} = macc ]] ; then
+    get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel -p $XDATA_MACC
+  else
   rm   -f  $WDIR/bl_data_sel
   Ecp  -o  ec:${BLACK_DS}  $WDIR/bl_data_sel
-fi
-ln  -s $WDIR/bl_data_sel  bl_data_sel
+  fi
+  ln  -s $WDIR/bl_data_sel  bl_data_sel
 
-if [[ ${BLACK_MM} = ops ]] ; then
+  if [[ $LENKF = true ]] ; then
+    cat bl_data_sel | sed -e 's/EXPERIMENTAL/CONSTANT/' > bl_data_sel.mod
+    diff bl_data_sel bl_data_sel.mod || echo "Cleaned for ENKF"
+    cp bl_data_sel.mod bl_data_sel
+  fi
+
+  if [[ ${BLACK_MM} = ops ]] ; then
   get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
   ln  -s $WDIR/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
-else
+  elif [[ ${BLACK_MM} = macc ]] ; then
+    get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b -p $XDATA_MACC
+    ln  -s $WDIR/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
+  else
   rm   -f  $DATA/an/monthly_bl_mon_monit.b
   Ecp  -o  ec:${BLACK_MM}  $DATA/an/monthly_bl_mon_monit.b
   ln  -s $DATA/an/monthly_bl_mon_monit.b  monthly_bl_mon_monit.b
-fi
+  fi
  
-if [[ ${BLACK_EX} = ops ]] ; then
+  if [[ ${BLACK_EX} = ops ]] ; then
   cp  $XDATA/${IFS_CYCLE}/an/external_bl_mon_monit.b  \
                              external_bl_mon_monit.b
-else
+  elif [[ ${BLACK_EX} = macc ]] ; then
+    cp  $XDATA_MACC/${IFS_CYCLE}/an/external_bl_mon_monit.b  \
+                             external_bl_mon_monit.b
+  else
   rm   -f  $DATA/an/external_bl_mon_monit.b
   Ecp  -o  ec:${BLACK_EX}  $DATA/an/external_bl_mon_monit.b
   cp  $DATA/an/external_bl_mon_monit.b  external_bl_mon_monit.b
-fi
+  fi
 
 #=======================================================================
 #   Generate blacklist C code
 #=======================================================================
 
-cat  >BLACKLIST.B  <<EOF
-#include "external_bl_mon_monit.b"
-#include "bl_data_sel"
-#include "monthly_bl_mon_monit.b"
+  cat  >BLACKLIST.B  <<EOF
+  #include "external_bl_mon_monit.b"
+  #include "bl_data_sel"
+  #include "monthly_bl_mon_monit.b"
 EOF
-#
-#-- Salvage to $WDIR/Blacklist, too
-#
-cat /dev/null > $WDIR/Blacklist
-cat  external_bl_mon_monit.b | tee -a $WDIR/Blacklist
-cat  bl_data_sel             | tee -a $WDIR/Blacklist
-cat  monthly_bl_mon_monit.b  | tee -a $WDIR/Blacklist
-ls -l $WDIR/Blacklist
-#
-date=$( echo $BASETIME | cut -c1-8 )
-hour=$( echo $BASETIME | cut -c9-10 )
-#
-ccflags="-f-qarch=pwr3 -f-O -f-qmaxmem=-1 -f-g -f-DRS6K=$ARCH"
+  #
+  #-- Salvage to $WDIR/Blacklist, too
+  #
+  cat /dev/null > $WDIR/Blacklist
+  cat  external_bl_mon_monit.b | tee -a $WDIR/Blacklist
+  cat  bl_data_sel             | tee -a $WDIR/Blacklist
+  cat  monthly_bl_mon_monit.b  | tee -a $WDIR/Blacklist
+  ls -l $WDIR/Blacklist
+  #
+  #
+  ccflags="-f-qarch=pwr3 -f-O -f-qmaxmem=-1 -f-g -f-qrtti -f-qfuncsect -f-DRS6K=$ARCH"
 
-blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
+  blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
   set  +x
   echo "*************************************"
   echo "***                               ***"
@@ -93,19 +152,41 @@ blcomp -DANDATE=$date -DANTIME=${hour}0000 $ccflags -c BLACKLIST.B ||  {
   echo ">>> Please examine file $WDIR/Blacklist"
   set  -x
   exit 1
-}
+  }
 
-cp C_code.o $BINS/C_code.$BASETIME.o
-rm -f *.h *.c *.o *.b *.B bl_data_sel 
+#AF probably not necessary  cp C_code.o $BINS/C_code.$BASETIME.o
 
-bindir=$BINS
-if [[ $STREAM = DCDA ]] ; then
+#=======================================================================
+#  Generate dynamic library for the blacklist
+#=======================================================================
+#AF To be updated (should use $(LD) or whatever...
+  pmkdir $LIBS/$STREAM/$hour
+  $LDCC -qrtti -qfuncsect  -qmkshrobj= -o $LIBS/$STREAM/$hour/libblack_$BASETIME.a C_code.o \
+   -L$LIBS -lblackcompiler -lm
+  mv $LIBS/$STREAM/$hour/libblack_$BASETIME.a $LIBS/libblack_$BASETIME.a 
+  (cd $LIBS/$STREAM/$hour; rm -f libblack.a ; ln -s $LIBS/libblack_$BASETIME.a libblack.a 2>/dev/null || :)
+
+  rm -f *.h *.c *.o *.b *.B bl_data_sel 
+
+  bindir=$BINS
+  if [[ $STREAM = LWDA ]] ; then
   bindir=$BINS/$STREAM
   CHECK_DIR $bindir
+  fi
+  cd $bindir
+  \rm -f C_code.o
+#AF probably not necessary  ln -s $BINS/C_code.$BASETIME.o C_code.o
+else
+# with back=24 we dont need these....
+# pmkdir $LIBS/$STREAM/$hour
+# rm -f $LIBS/$STREAM/$hour/libblack.a
+# if [[ $STREAM = SCDA ]] ; then
+#     cp $LIBS/DA/$hour/libblack.a $LIBS/$STREAM/$hour/libblack.a
+# else
+#          
+# fi 
+ cp $oldwdir/Blacklist $WDIR/Blacklist
 fi
-cd $bindir
-\rm -f C_code.o
-ln -s $BINS/C_code.$BASETIME.o C_code.o
 
 exit
 

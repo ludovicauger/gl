@@ -48,15 +48,12 @@ SUBROUTINE rttov_init_coef_pccomp( &
 ! Declarations:
 ! Modules used:
 ! Imported Parameters:
-#include"throw.h"
+#include "throw.h"
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
        & rttov_coef,          &
        & rttov_coef_pccomp
-  USE parkind1, ONLY : jpim
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
+  USE parkind1, ONLY : jpim, jprb
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(in):
@@ -65,6 +62,10 @@ SUBROUTINE rttov_init_coef_pccomp( &
   TYPE(rttov_coef         ), INTENT(INOUT)             :: coef         ! coefficients
   TYPE(rttov_coef_pccomp  ), INTENT(INOUT)             :: coef_pccomp
 !INTF_END
+
+  INTEGER(KIND=jpim)  :: i,j
+
+#include "rttov_errorreport.intfb.h"
 
 !- End of header --------------------------------------------------------
   TRY
@@ -132,5 +133,31 @@ SUBROUTINE rttov_init_coef_pccomp( &
 
     ENDIF
 
-  CATCH
+! DAR: Added for RTTOV 11.2 - Allocate memory for transposed arrays for PC calcs
+! We're doing it this way in order to maintain compatibility with the current
+! coef files. The additional memory requirements for IASI are approx 40MB.
+    DO j = 1, SIZE(coef_pccomp%pcreg(:,:), dim=2)
+      DO i = 1, SIZE(coef_pccomp%pcreg(:,:), dim=1)
+        ALLOCATE(coef_pccomp%pcreg(i,j)%coefficients_t( &
+          SIZE(coef_pccomp%pcreg(i,j)%coefficients(1,:)), &
+          SIZE(coef_pccomp%pcreg(i,j)%coefficients(:,1))))
+
+        coef_pccomp%pcreg(i,j)%coefficients_t = &
+          TRANSPOSE(coef_pccomp%pcreg(i,j)%coefficients)
+      ENDDO
+    ENDDO
+        
+    DO i = 1, SIZE(coef_pccomp%eigen(:))
+      ALLOCATE(coef_pccomp%eigen(i)%eigenvectors_t( &
+        SIZE(coef_pccomp%eigen(i)%eigenvectors(1,:)), &
+        SIZE(coef_pccomp%eigen(i)%eigenvectors(:,1))))
+
+      coef_pccomp%eigen(i)%eigenvectors_t = &
+        TRANSPOSE(coef_pccomp%eigen(i)%eigenvectors)
+    ENDDO
+
+    ALLOCATE(coef_pccomp%noise_r(SIZE(coef_pccomp%noise)))
+    coef_pccomp%noise_r = 1._jprb / coef_pccomp%noise
+    
+    CATCH
 END SUBROUTINE 

@@ -3,13 +3,12 @@ SUBROUTINE SUJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,PCOVO3,&
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NDGNH, NSMAX
-USE YOMCT0   , ONLY : NPRTRW
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCST   , ONLY : RPI, RA
-USE YOMMP0   , ONLY : NPRCIDS, MYSETW, MYSETV  
-USE YOMMP    , ONLY : NPROCM
+USE YOMMP0   , ONLY : NPRTRW, NPRCIDS, MYSETW, MYSETV  
+USE YOMMP    , ONLY : YRMP
 USE YOMTAG   , ONLY : MTAGFCE
 USE MPL_MODULE
 USE YOMJG    , ONLY : JB_STRUCT
@@ -76,6 +75,7 @@ USE YOMGRIB  , ONLY : NGRBO3
 !      L.Berre       05-Jan-2007 LCORCOSU_VCOR option to apply compact support on
 !        vertical correlations (instead of covariances): this can avoid spurious
 !        negative eigenvalues in specific vertically extrapolated fc diffces
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -91,15 +91,15 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVO3(KLEV,KLEV,0:KNUMB-1)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPNM0(NDGNH,2*NSMAX),ZPNM0_TP(2*NSMAX,NDGNH)
-REAL(KIND=JPRB) :: ZCORSP(0:NSMAX),ZCORGP(NDGLG),ZDIF(0:NSMAX)
+REAL(KIND=JPRB) :: ZPNM0(YRDIM%NDGNH,2*YRDIM%NSMAX),ZPNM0_TP(2*YRDIM%NSMAX,YRDIM%NDGNH)
+REAL(KIND=JPRB) :: ZCORSP(0:YRDIM%NSMAX),ZCORGP(YRDIM%NDGLG),ZDIF(0:YRDIM%NSMAX)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOV(:,:,:), ZMAT(:,:), ZTVAR(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVEC(:,:),ZVEC_TP(:,:), ZVAL(:), ZVALSQRT(:)
   
 INTEGER(KIND=JPIM) :: IOF, JGL, JFIL, JLEV1, JLEV2, JJ, JK, JL, JN, IVARMAX, IDIM
 INTEGER(KIND=JPIM) :: JROC,ISENDSETA,IBFLEN,IMSGLEN,IRECV,ISEND,ITAG
-REAL(KIND=JPRB) :: ZASY, ZD1, ZD2, ZFACT(NDGLG), ZMU1, ZMU2, ZSYM
+REAL(KIND=JPRB) :: ZASY, ZD1, ZD2, ZFACT(YRDIM%NDGLG), ZMU1, ZMU2, ZSYM
 
 LOGICAL :: LLEVI,LLEVN,LLEVZ
 
@@ -116,6 +116,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDGNH=>YRDIM%NDGNH, &
+ & NPROCM=>YRMP%NPROCM)
 IF (LHOOK) CALL DR_HOOK('SUJBCOSU',0,ZHOOK_HANDLE)
 
 !     -----------------------------------------------------------------
@@ -412,5 +414,6 @@ CALL GSTATS(1991,1)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOSU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUJBCOSU
 

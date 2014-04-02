@@ -38,22 +38,23 @@ SUBROUTINE UPDO3CH
 !                         2ppbv/2.5ppbv=0.8 (recommended by D. Cariolle)
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      A. Untch (Oct 2008): Mods for version 2.9
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NSMAX, NDLON
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
-USE YOMGEM   , ONLY : NSTTYP, NLOENG
+USE YOMGEM   , ONLY : YRGEM
 USE YOMCST   , ONLY : RDAY
 USE YOMDPHY  , ONLY : NTOZ2D, NTOZ3D, NVCLIS
-USE YOMCT0   , ONLY : NPROC, LTWOTL, LNF 
+USE YOMCT0   , ONLY : LTWOTL, LNF 
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMRIP   , ONLY : NINDAT, NSTADD
 USE YOMOZO   , ONLY : TOZ2DG, TEECL2
-USE YOMMP0   , ONLY : MYPROC   
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE MPL_MODULE,ONLY :  MPL_BROADCAST
 USE YOMCOAPHY, ONLY : NPHYINT
 USE YOM_PHYS_GRID, ONLY : PHYS_GRID
@@ -122,6 +123,9 @@ DATA ZEECL / 681.60_JPRB, 690.98_JPRB, 700.36_JPRB, 709.74_JPRB, 719.12_JPRB,&
 
 ! ---------------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NDLON=>YRDIM%NDLON, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
+ & NSTTYP=>YRGEM%NSTTYP, NLOENG=>YRGEM%NLOENG)
 IF (LHOOK) CALL DR_HOOK('UPDO3CH',0,ZHOOK_HANDLE)
 
 ! ---------------------------------------------------------------------------
@@ -376,4 +380,5 @@ DEALLOCATE(ZFLD2)
 ! ---------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDO3CH',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE UPDO3CH

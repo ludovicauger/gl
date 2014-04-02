@@ -76,11 +76,13 @@ SUBROUTINE ACLSPSTL(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Author.
 !     -------
 ! jan 2009 O Riviere
+
 ! Modified:
 ! Avril 2011: Prognostic Qc and autoconversion added
 ! June 2011 O.Riviere Add advprcstl + corresponding modif. in dataflow
 ! 2011-10-04  F. Kocaman : CY38 cleaning
 ! R. El Khatib 28-Feb-2012 Prevention against uninitialized variables
+! T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,7 +97,7 @@ USE YOMCST   , ONLY : RG       ,RV           ,RCPV     ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT 
 USE YOMVERT , ONLY : YRVAB
-USE YOMSTA  , ONLY : STPRE
+USE YOMSTA  , ONLY : YRSTA
 
 IMPLICIT NONE
 
@@ -186,7 +188,7 @@ ZPFPEVPN5(:,:)=0.0
 !0/ COMPUTATION OF ZVETAF
 
 DO JLEV=KTDIA,KLEV
-  ZVETAF(JLEV)=STPRE(JLEV)/YRVAB%VP00
+  ZVETAF(JLEV)=YRSTA%STPRE(JLEV)/YRVAB%VP00
 ENDDO
 
 !0.5 INITIALIZATION OF VARIABLES WHOSE PERTURBATIONS ARE NEGLECTED

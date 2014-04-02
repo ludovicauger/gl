@@ -1,5 +1,5 @@
 :
-#ifsvar               version:  20100621
+#ifsvar               version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -10,31 +10,42 @@ set  -euxv
 #     Purpose     : Control incremental variational analysis
 #     -------
 #
-#     Usage       : ifsvar  -u uptraj  -m mode
+#     Usage       : ifsvar  -u uptraj  -m mode  -s sat_monitor
 #     -----
 #
 #     Parameters  : -u uptraj  - trajectory update number
 #     ----------    -m mode    - traj (trajectory) or min (minimization)
+#     ----------    -s sat_monitor   - satellite data monitoring only (0 yes, 1 no)
 #
 #=======================================================================
 set  +v
 
+%include <cycle_times>
 %include <var_include>
 
-USAGE="$0 -u uptraj -m mode"
+USAGE="$0 -u uptraj -m mode -s sat_monitor"
 
 uptraj=
 mode=
+sat_monitor=false
 errflg=0
 
-while getopts u:m:  option
+while getopts u:m:s:  option
 do
   case $option in
     u) uptraj=$OPTARG;;
     m) mode=$OPTARG;;
+    s) sat_monitor=$OPTARG;;
    \?) errflg=1;;
   esac
 done
+
+echo 'L_CALCULATE_JBW_STATS = ', $L_CALCULATE_JBW_STATS
+if [[ $L_CALCULATE_JBW_STATS = true ]] ; then
+  eval resjob='$'RESOLINC_$uptraj
+  JBWAV_DIR=$WDIR/vardir/T${resjob}
+  cd $JBWAV_DIR
+fi
 
 #=======================================================================
 #   Check parameters
@@ -58,12 +69,19 @@ if [[ "$mode" != @(traj|min) ]] ; then
   exit 3
 fi
 
+if [[ "$sat_monitor" != @(true|false) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid option for sat_monitor = $sat_monitor"
+  echo "Valid values are true (yes) or false (no)"
+  exit 4
+fi
+
 #=======================================================================
 # Need to run odbprune ?
 #=======================================================================
 
 odbprune_db=none
-if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0  &&  $uptraj -ne 999 ]] ; then
+if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0  &&  $uptraj -ne 999 && $LENKF = false && $L_CALCULATE_JBW_STATS = false ]] ; then
   if [[ $LVERIFY_SCREEN = true ]] ; then
     fintraj=ECMA
   else
@@ -90,70 +108,97 @@ export NPES_CCMA=%NPES_CCMA%
 #=======================================================================
 
 export FDB_SIGNALS=no
-SUBTRAJ=%subtraj:0%
+export SUBTRAJ=%subtraj:0%
 
-member=%MEMBER:0%
+member=$MEMBER
 if [[ $ENDANENS -gt 0 ]] ; then
   fdbnumber="-N $member"
 else
   fdbnumber=""
 fi
+fdb_stream=$FDB_STREAM
+fdb_wstream=$FDB_WSTREAM
+if [[ $LOBSTATFC = true ]] ; then
+  fdbnumber="-N $NUPTRA_RANGE"
+  fdb_stream=elda
+  fdb_wstream=ewla
+fi
+if [[ $uptraj -eq 0 || $uptraj -eq $MXUP_TRAJ ]] && [[ $mode = traj ]] ; then
 
-if [[ $uptraj -eq 0  || $uptraj -eq $MXUP_TRAJ ]]  &&  \
-   [[ $mode = traj ]] ; then
-    
-  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-  hour_inc=0
-  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
-    hour_inc=$((hour_inc-PERIOD))
-  done
-
-  if [[ $LFSOBS != true && $SUBTRAJ -le 1 ]] ; then
-    while [[ $hour_inc -lt $window_end_4d ]] ; do
-      an_cycle=$(newdate $BASETIME $hour_inc)
-      an_date=$(substring $an_cycle 1 8)
-      an_hour=$(substring $an_cycle 9 10)
-
-      if [[ $WAVE = yes ]] ; then
-        if [[ $uptraj -eq 0  ||  $IFSMODE = 4d_* ]] ; then
-          rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER  \
-                    -D $an_date  -T ${an_hour}00 $fdbnumber -t an
+  if [[ $WAVE = yes && $IFSMODE = 4d_* && $uptraj -eq 0 && $LFSOBS != true ]] ; then
+    ancycle=$FIRST_AN
+    while [[ $ancycle -le $LAST_AN ]] ; do
+      if [[ $LOBS_SCREEN = true ]] ; then
+        an_cycle=$(newdate $ancycle -$WINDOW_LENGTH_4D)
+      else
+        if [[ $SUBTRAJ -gt 1 ]] ; then
+          back=$(( PERIOD_4D * (SUBTRAJ-1) ))
+          an_cycle=$(newdate $ancycle -$back)
+        else
+          an_cycle=$ancycle
         fi
       fi
-      hour_inc=$(( hour_inc + PERIOD ))
+      an_date=$(substring $an_cycle 1 8)
+      an_hour=$(substring $an_cycle 9 10)
+      anoffset=$( datediff -h $WINDOW_END $an_cycle )
+      if [[ $fdb_wstream = @(lwwv|ewla) ]] ;then
+        anoffsetstr="-w $anoffset"
+      else
+        anoffsetstr=""
+      fi
+      rmfdb.sh -f 0  -c $CLASS  -s $fdb_wstream  -v $EXPVER  \
+               -D $an_date  -T ${an_hour}00 $fdbnumber -t an $anoffsetstr 
+
+      ancycle=$( newdate $ancycle $PERIOD_AN )
     done
   fi
 
-  if [[ $SUBTRAJ -gt 1 ]] ; then
-    isubwin=$(( SUBTRAJ - 1 ))
-    winoffset=$(( isubwin * WINDOW_LENGTH_4D ))
-    SUBTIME=$(newdate $BASETIME -$winoffset)
-  else
-    SUBTIME=$BASETIME
+  base_4v=$WINDOW_START
+  if [[ $LOBS_SCREEN = true ]] ; then
+    base_ef=$(newdate $base_4v -$WINDOW_LENGTH_4D)
+    date_ef=$(substring $base_ef 1 8)
+    hour_ef=$(substring $base_ef 9 10)
+    base_4v=$(newdate $base_4v -72)
   fi
-
-  base_4v=$(newdate $SUBTIME -$WINDOW_OFFSET_4D)
+  if [[ $SUBTRAJ -gt 1 ]] ; then
+    stepsub=$(( WINDOW_LENGTH_4D * (SUBTRAJ-1) ))
+    base_4v=$( newdate $base_4v -$stepsub )
+  fi
   date_4v=$(substring $base_4v 1 8)
   hour_4v=$(substring $base_4v 9 10)
 
-  if [[ $LFSOBS != true  &&  $uptraj -eq 0 ]] ; then
+  if [[ $uptraj -eq 0 && $LFSOBS != true && $sat_monitor != true ]] ; then
+      if [[ $fdb_stream = @(lwwv|ewla|lwda|elda) ]] ;then
+        anoffsetstr="-w $WINDOW_LENGTH_4D_TOT"
+      else
+        anoffsetstr=""
+      fi
     if [[ $SUBTRAJ -le 1 ]] ; then
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ea
+      rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ea $anoffsetstr 
 
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ef
+      if [[ $LOBS_SCREEN = true ]] ; then
+        rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+                  -D $date_ef  -T ${hour_ef}00  $fdbnumber -t ef $anoffsetstr 
+      else
+        rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t ef  $anoffsetstr 
+      fi
     fi
 
     if [[ $IFSMODE = 4d_* ]] ; then
-      rmfdb.sh  -f 0  -c $CLASS  -s $FDB_STREAM  -v $EXPVER \
-                -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+      rmfdb.sh  -f 0  -c $CLASS  -s $fdb_stream  -v $EXPVER \
+              -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v $anoffsetstr 
     fi
   fi 
-    
-  if [[ $WAVE = yes  &&  $IFSMODE = 4d_* ]] ; then
-    rmfdb.sh  -f 0  -c $CLASS  -s $FDB_WSTREAM  -v $EXPVER \
-              -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v
+  if [[ $fdb_wstream = @(lwwv|ewla) ]] ;then
+    anoffsetstr="-w $WINDOW_LENGTH_4D_TOT"
+  else
+    anoffsetstr=""
+  fi
+  if [[ $WAVE = yes && $IFSMODE = 4d_* ]] ; then
+    rmfdb.sh -f 0 -c $CLASS  -s $fdb_wstream  -v $EXPVER \
+             -D $date_4v  -T ${hour_4v}00 $fdbnumber -t 4v $anoffsetstr 
   fi
 fi
 
@@ -168,8 +213,12 @@ export EC_PROFILE_HEAP=1  # Enabled
 #   Link constant files
 #=======================================================================
 
-varconsts -m $mode -u $uptraj 
-
+if [[  $LENKF = true ]] && [[ $member -ne 0 ]] ; then
+  varconsts -m $mode -u 0
+  varconsts -m $mode -u 1
+else
+  varconsts -m $mode -u $uptraj 
+fi
 #=======================================================================
 # Calculate NPROCA and NPROCB from NPROC
 #=======================================================================
@@ -206,8 +255,52 @@ export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
 export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
 #=======================================================================
+# Remove mpi_profiles
+#=======================================================================
+
+echo "Remove mpi_profiles from $PWD"
+set +x
+rm -f mpi_profile.*
+set -x
+
+
+#=======================================================================
 #   Trajectory (but not final trajectory)
 #=======================================================================
+
+#Anne GRIB code to use in ODB instead of string
+# will be later done via ODB-2 interface
+  if [[ $STREAM = LWDA ]] ; then
+      export STREAMID=1247
+  elif [[ $STREAM = OPER ]] ; then
+      export STREAMID=1025
+  elif [[ $STREAM = DA ]] ; then
+      export STREAMID=1025
+  elif [[ $STREAM = SCDA ]] ; then
+      export STREAMID=1026
+  elif [[ $STREAM = ELDA ]] ; then
+      export STREAMID=1249
+  fi
+  if [[ $CLASS = od ]] ; then
+      export CLASSID=1
+  elif [[ $CLASS = rd ]] ; then
+      export CLASSID=2
+  elif [[ $CLASS = ei ]] ; then
+      export CLASSID=14
+elif [[ $CLASS = mc ]] ; then
+    export CLASSID=19
+  fi
+
+  if [[ $uptraj -ne 0 ]] ; then
+# To archive ODBs in MARS
+    export TYPE='MFB'
+    export TYPEID=262
+  fi
+  if [[ $uptraj -eq 0 ]] ; then
+# To archive ODBs in MARS
+    export TYPE='OFB'
+    export TYPEID=263
+  fi
 
 if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
   export ODB_MERGEODB_DIRECT=${ODB_MERGEODB_DIRECT:=1}
@@ -236,12 +329,34 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
   fi
 
   if [[ $uptraj -eq 0 ]] ; then
-    if [[ $LTWINEXP = false ]] ; then
+    if [[ $sat_monitor = true ]] ; then
+      tarfile=ECMA.smos.tar.do_not_use.just_for_restart
+      if [[ -f $WDIR/$tarfile ]] ; then
+        thisdir_monitor=$(pwd)
+        echo "Processing monitoring tarfile $tarfile"
+        cd $WDIR
+        tar xf $tarfile
+        cd $thisdir_monitor
+      fi
+
+      exclude_list=$(echo $OBS_MONITORING | awk '{print tolower($0)}' | sed -e "s/\// -t  /")
+      mergeodb -l ECMA -t $exclude_list -m 
+#      export WDIR=$WDIR/monitor
+    elif [[ $LOBSTATFC = true &&  $LTWINEXP = false ]] ; then
+      mergeodb -d
+    elif [[ $LTWINEXP = false ]] ; then
       mergeodb
     fi
 
-    if [[ -f $WDIR/mergeodb_done_ECMA ]] ; then
-      ODB_MERGEODB_DIRECT=0
+    if [[ $sat_monitor = true ]] ; then
+      if [[ -f $WDIR/monitor/mergeodb_done_ECMA ]] ; then
+        ODB_MERGEODB_DIRECT=0
+      fi
+      export ODB_CCMA_CREATE_DIRECT=0
+    else
+      if [[ -f $WDIR/mergeodb_done_ECMA ]] ; then
+        ODB_MERGEODB_DIRECT=0
+      fi
     fi
   fi
 
@@ -251,10 +366,11 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
     [[ ! -f $ODB_CCMA_POOLMASK_FILE ]] || rm -f $ODB_CCMA_POOLMASK_FILE
   fi
 
-  ifstraj  -u $uptraj
+  # changed for monitoring purposes only (XXXX)
+  ifstraj  -u $uptraj -m $sat_monitor
   
   ### Second screening for VarBC coldstart ###
-  if [[ $LVARBC = true && $VARBC_PATH = coldstart && $NCS_CONFIG -eq 2 && $uptraj -eq 0 && $BASETIME -eq $INITIME ]] ; then
+  if [[ $LVARBC = true && $VARBC_PATH = coldstart && $uptraj -eq 0 && $BASETIME -eq $INITIME ]] ; then
     if [[ $member -gt 0 ]] ; then
       copyodb
     else
@@ -298,7 +414,7 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
 #   Create CCMA-database from ECMA-database 
 #=======================================================================
 
-  if [[ $uptraj -eq 0 ]] ; then
+  if [[ $uptraj -eq 0 && $sat_monitor != true ]] ; then
     create_ccma $NPES_CCMA
 
     #-- Get latest Blacklist-file into CCMA-dir
@@ -318,7 +434,7 @@ if [[ $mode = traj  &&  $uptraj -lt $MXUP_TRAJ ]] ; then
 # Update observational audit information for ECMA & CCMA from poolmask
 #=======================================================================
 
-  if [[ $uptraj -eq 0 ]] ; then
+  if [[ $uptraj -eq 0 && $sat_monitor != true ]] ; then
     perlfile=perlaudit.$$
     cat > $perlfile <<'EOF'
 BEGIN { 
@@ -354,6 +470,9 @@ fi
 #=======================================================================
 
 if [[ $mode = min ]] ; then
+# To archive ODBs in MARS 
+  export TYPE='MFB'
+  export TYPEID=262
   export ODB_IO_LOCK=0 # ODB's I/O-locking turned *OFF* for r/w
   if [[ $uptraj -eq $UPTRAJ_FCE  &&  $LFSOBS = false ]] ; then
     mode="fce"
@@ -365,15 +484,19 @@ if [[ $mode = min ]] ; then
     rm -f ME${EXPVER}???$((uptraj+1))
   fi
 
-  ifsmin  -m $mode -u $uptraj
+  if [[ $OOPSRUN = true ]] ; then
+    ifsoops -u $uptraj
+  else
+    ifsmin  -m $mode -u $uptraj
 
-  if [[ $PROFILE -gt 0 ]] ; then
-    ifsgmon min.$uptraj
-  fi
+    if [[ $PROFILE -gt 0 ]] ; then
+      ifsgmon min.$uptraj
+    fi
 
-  if [[ $uptraj -eq 0  &&  $IFSMODE = 3d_fgat ]] ; then
-    ifsmin  -m min  -u $uptraj
-  fi
+    if [[ $uptraj -eq 0  &&  $IFSMODE = 3d_fgat ]] ; then
+      ifsmin  -m min  -u $uptraj
+    fi
+  fi 
 fi 
 
 #=======================================================================
@@ -381,20 +504,13 @@ fi
 #=======================================================================
 
 if [[ $mode = traj  &&  $uptraj -eq 999 ]] ; then
-  if [[ $IFSMODE = 4d_* ]] ; then
-    if [[ $SUBTRAJ -le 1 ]] ; then
-      hh=0
-      while [[ $hh -lt $((PERIOD_4D-WINDOW_LENGTH_4D+WINDOW_OFFSET_4D)) ]] ; do
-        ifstraj -u 999 -s $((WINDOW_OFFSET_4D-hh))
-        hh=$((hh+PERIOD))
-      done
-
-      hh=$PERIOD
-      while [[ $hh -lt $((WINDOW_LENGTH_4D-WINDOW_OFFSET_4D)) ]] ; do
-        ifstraj -u 999 -s $((WINDOW_OFFSET_4D+hh))
-        hh=$((hh+PERIOD))
-      done
-    fi
+  if [[ $IFSMODE = 4d_* && $SUBTRAJ -le 1 ]] ; then
+    antime=$FIRST_AN
+    while [[ $antime -le $LAST_AN ]] ; do
+      hh=$( datediff -h $antime $WINDOW_START )
+      ifstraj -u 999 -s $hh
+      antime=$( newdate $antime $PERIOD_AN )
+    done
   fi
 fi
 
@@ -403,12 +519,27 @@ fi
 #=======================================================================
 
 if [[ $mode = traj  &&  $uptraj -eq $MXUP_TRAJ ]] ; then
+# To archive ODBs in MARS 
+  export TYPE='OFB'
   ifstraj  -u ${MXUP_TRAJ}
-  [[ $SUBTRAJ -le 1 ]]  && smsevent finalwave
+  [[ $SUBTRAJ -le 1 ]]  && xevent finalwave 
 
   if [[ $PROFILE -gt 0 ]] ; then
     ifsgmon traj.$uptraj
   fi
+fi
+
+#=======================================================================
+#   Save mpi_profiless
+#=======================================================================
+
+if [ -f mpi_profile.0 ]; then
+  mkdir -p $WDIR/MPIPROF_${mode}_${uptraj}
+  echo "Save mpi_profiles in $WDIR/MPIPROF_${mode}_${uptraj}"
+  set +x
+  rm -f $WDIR/MPIPROF_${mode}_${uptraj}/mpi_profile.*
+  mv mpi_profile.* $WDIR/MPIPROF_${mode}_${uptraj}/.
+  set -x
 fi
 
 #=======================================================================
@@ -434,5 +565,13 @@ elif [[ "$odbprune_db" = "ECMA" ]] ; then
   fi
   cd $thisdir
 fi
+
+echo $?
+
+if [[ $LENKF = true && $uptraj -eq 0 ]] ; then
+  create_enkf -n $ENDANENS
+fi
+
+echo $?
 
 exit

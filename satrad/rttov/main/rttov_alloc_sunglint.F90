@@ -39,9 +39,6 @@ SUBROUTINE rttov_alloc_sunglint( &
 !INTF_ON
   USE parkind1, ONLY : jpim, jplm
   USE rttov_types, ONLY : sunglint_type
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   INTEGER(KIND=jpim) , INTENT(INOUT)             :: err
   TYPE(sunglint_type), INTENT(INOUT)             :: sunglint
   INTEGER(KIND=jpim) , INTENT(IN)                :: nprofiles
@@ -49,6 +46,7 @@ SUBROUTINE rttov_alloc_sunglint( &
   INTEGER(KIND=jpim) , INTENT(IN)                :: asw
   LOGICAL(KIND=jplm) , OPTIONAL     , INTENT(IN) :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_sunglint.intfb.h"
 
   LOGICAL(KIND=jplm) :: init1
@@ -67,7 +65,7 @@ SUBROUTINE rttov_alloc_sunglint( &
   ENDIF
   IF (asw .EQ. 0) THEN
     DEALLOCATE (sunglint%s, sunglint%beta, sunglint%psi, STAT = err)
-    THROWM(err.ne.0,"DeAllocation of sunglint failed")
+    THROWM(err.ne.0,"Deallocation of sunglint failed")
     NULLIFY (sunglint%s, sunglint%beta, sunglint%psi)
   ENDIF
 

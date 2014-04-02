@@ -1,5 +1,5 @@
 :
-#lowres_fp            version:  20091007
+#lowres_fp            version:  20111107
 set  -euxv
 
 #=======================================================================
@@ -17,6 +17,9 @@ set  -euxv
 #     ----------
 #
 #=======================================================================
+
+%include <cycle_times>
+
 set  +v
 
 #=======================================================================
@@ -29,15 +32,9 @@ if [[ $STREAM = DA ]] ; then
 else
   grib_stream=$STREAM
 fi
-
-if [[ $IFSMODE = 4d_inc  ||  $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
-  bgdate=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
-else
-  bgdate=$BASETIME
-fi
-
-date=$( echo $bgdate | cut  -c1-8)
-hour=$( echo $bgdate | cut  -c9-10)
+LEDA_ERRORS_OUT=${LEDA_ERRORS_OUT:=false}
+date=$( echo $WINDOW_START | cut  -c1-8)
+hour=$( echo $WINDOW_START | cut  -c9-10)
 
 #=======================================================================
 #   Prepare the low resolution background fields for the minimization
@@ -53,6 +50,7 @@ else
 fi
 
 cp ${XDATA}/ifs/rtable* .
+ln -f -s ${XDATA}/ifsdata .
 
 # the -v argument to inter_fp means that we require spectral q and o3
 # on input and output, for variational runs.
@@ -60,6 +58,11 @@ cp ${XDATA}/ifs/rtable* .
 if [[ $FSFAMILY = "/sv" ]] ; then
   list="$RESOLSV"
 else
+  # EDA has 1 less outer loop than HRES but we need
+  # initial files for JB computation at all HRES uptrajs
+  if [[ $LEDA_ERRORS_OUT = true ]] ; then
+    MXUP_TRAJ=$((MXUP_TRAJ + 1))
+  fi
   uptraj=0
   list=$(while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
            eval echo '$'RESOLINC_$uptraj
@@ -75,16 +78,16 @@ if [[ $FPOSINC = false ]] ; then
   dflag=
   [[ $GTYPE = @(l_2|_2) ]] && lingr="-l"
   [[ $GTYPE = "_full" ]]  && gflag="-t f"
-  [[ $RESOL -gt 799 ]]     && dflag="-D"
+  [[ $RESOL -gt 799 ]]    && dflag="-D"
 
   gptosp -g $WDIR/reftrajggsfc -S spsfc $lingr $dflag -f -1 $gpa 1>gptosp_out 2>&1 || \
     { cat gptosp_out ; exit 1 ; }
 
   # Do not go to spectral space for ocean currents 
   if [[ ${LECURR:=false} = true ]] ; then
-     [[ -f gpcur_in ]] && rm -f gpcurr_in
+     [[ -f gpcurr_in ]] && rm -f gpcurr_in
      for par in $ucurr $vcurr ; do
-         grib_copy -w param=$par $WDIR/reftrajggsfc gpcurr
+         grib_copy -w paramId=$par $WDIR/reftrajggsfc gpcurr
          cat gpcurr >> gpcurr_in
          rm -f gpcurr
      done
@@ -126,13 +129,14 @@ for resjob in $list ; do
          cp  $WDIR/reftrajshml_fgat  $WDIR/backgroundshml_fgat_$resjob
       fi
     else
-      if [[ $resjob -lt $FILTERRESOL ]] ; then
+# special switch off filter
+#      if [[ $resjob -lt $FILTERRESOL ]] ; then
         filterfactor=1
         filterexponent=2
-      else
-        filterfactor=$FILTERFACTOR
-        filterexponent=$FILTEREXPONENT
-      fi
+#      else
+#        filterfactor=$FILTERFACTOR
+#        filterexponent=$FILTEREXPONENT
+#      fi
       fast_sgint  -s $WDIR/reftrajshml  -g spsfc          \
                   -S $WDIR/backgroundshml_$resjob         \
                   -G $WDIR/backgroundggsfc_$resjob        \
@@ -165,7 +169,7 @@ for resjob in $list ; do
       if [[ $WAVE = yes ]] ; then
         export MARS_PACK_BITS=16
 
-        mars  <<EOFF
+        $MARS_CMD  <<EOFF
           read,
             source="$WDIR/backgroundggsfc_$resjob",
             param=stl1,
@@ -178,7 +182,7 @@ for resjob in $list ; do
             target="_charnock"
 EOFF
 
-        grib_set  -s short_name=chnk  _charnock  grib_out
+        grib_set  -s shortName=chnk  _charnock  grib_out
         cat grib_out $WDIR/backgroundggsfc_$resjob > tempfile
         mv tempfile $WDIR/backgroundggsfc_$resjob
         rm _charnock grib_out
@@ -189,10 +193,15 @@ EOFF
 #=======================================================================
 
       if [[ $FPOSCLD = false  &&  $LTRAJHR = true ]] ; then
-        grib_set  -s date=$date,hour=$hour,stepInHours=0,type=fc,\
+        if [[ $GRIB_API_SEED = grib1 ]] ; then
+          ggml_dir=$XDATA/an/main_gg
+        else
+          ggml_dir=$XDATA/an/main_gg_grib2
+        fi
+        grib_set  -s date=$date,hour=$hour,stepRange=0,type=fc,\
                      class=$CLASS,stream=$grib_stream,expver:s=$EXPVER \
-                  $XDATA/an/main_gg/ggml_T${resjob}${GTYPE}_L${LEVELS} \
-                  $WDIR/backgroundggml_$resjob
+                     $ggml_dir/ggml_T${resjob}${GTYPE}_L${LEVELS} \
+                     $WDIR/backgroundggml_$resjob
       fi
 
 #=======================================================================

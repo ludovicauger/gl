@@ -58,7 +58,7 @@ fi
 cleanodb
 
 cd $TMPDIR
-ls -l 
+ls -l || true 
 cd ..
 rm -r $TMPDIR
 

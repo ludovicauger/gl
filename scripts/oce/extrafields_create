@@ -1,5 +1,5 @@
 :
-#extrafields            version: 20091231
+#extrafields            version: 20110117
 set -euxv
 #=======================================================================
 #
@@ -95,7 +95,7 @@ then
     number  = $fcpertlist,
     PARAM   = $parlist_p/$parlist_t/$parlist_sst,
     DATE=${year}${month}${day}, TIME=00,
-    step=6/to/$FCLENGTH/by/6, GRID=AV
+    step=6/to/$FCSTOP/by/6, GRID=AV
 EOF
 fi
 
@@ -110,7 +110,8 @@ fcstart00=$((FCSTART+24))
 [[ $FCSTART -eq 0 ]] && fcstart00=0
 
 
-if [[ $OCEXTRAFIELDS = true ]] || [[ $REDUCED_MARS = true ]] ; then
+if [[ $OCEXTRAFIELDS = true ]] || [[ $REDUCED_MARS = true ]] \
+  || [[ $REDUCED_MARS_S4 = true && $OCMETHOD = 3 ]] ; then
 
 set -v
 #=======================================================================
@@ -155,7 +156,7 @@ $MARS_CMD << EOF
     TARGET="tp_input"
 EOF
 
-grib_set  -s short_name=tp  tp_input  total_precip
+grib_set  -s shortName=tp  tp_input  total_precip
 \rm tp_input
 cat total_precip >>griball
 fi
@@ -274,7 +275,7 @@ $MARS_CMD << EOF
     TARGET="temp_out"
 EOF
 
-grib_set  -s short_name=sstk,levtype=1,level=0  \
+grib_set  -s shortName=sst,levtype=1,level=0  \
           temp_out  sstfield
 \rm temp_out
 cat sstfield >>griball
@@ -306,6 +307,7 @@ $MARS_CMD << EOF
     target=t2mminmax_in
 EOF
 else
+fclength24=$((FCLENGTH+24))
 $MARS_CMD << EOF
   RETRIEVE,
     CLASS=$CLASS, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
@@ -317,7 +319,7 @@ $MARS_CMD << EOF
     number  = $fcpert,
     PARAM   = 201/202,
     DATE=${year}${month}${day}, TIME=00,
-    step=$FCLENGTHOLD/to/$FCSTOP/by/24, GRID=AV,
+    step=$fclength24/to/$FCSTOP/by/24, GRID=AV,
     target=t2mminmax_in
 EOF
 fi
@@ -413,7 +415,7 @@ EOF
       TARGET="tp_input"
 EOF
 
-grib_set  -s short_name=tp  tp_input  total_precip
+grib_set  -s shortName=tp  tp_input  total_precip
 \rm tp_input
 
 

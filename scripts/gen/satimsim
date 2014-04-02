@@ -1,5 +1,5 @@
 :
-#satimsim         version:  20100715
+#satimsim         version:  20111123
 set -euxv
 
 #=======================================================================
@@ -91,7 +91,7 @@ if [[ satim_mode -eq 1 ]] ; then
 
    o3par="/$o3"
    if [[ $ICLOUD -eq 1 ]] ; then
-     cloudpar="/$cc/$clwc/$ciwc"
+     cloudpar="/$cc/$clwc/$ciwc/$crwc/$cswc"
    else
      cloudpar=""
    fi
@@ -111,7 +111,7 @@ if [[ satim_mode -eq 1 ]] ; then
    cat > marsreq << EOF
     retrieve,
        date=$date_m,type=fc,step=$fcstep,time=$time_m,
-       class=$CLASS,expver=$EXPVER,
+       class=$CLASS,expver=$EXPVER,stream=$STREAM,
        repres=gg,grid=$grid_m,gaussian=$gtype_m,
        target="gribfld",
        levtype=ml,levelist=1/to/$LEVELS,
@@ -122,10 +122,10 @@ if [[ satim_mode -eq 1 ]] ; then
     retrieve,
        param=$lsm,levtype='sfc',levelist='off'
     retrieve,
-       param=$skt/$u10/$v10/$t2/$d2/$swvl1
+       param=$skt/$u10/$v10/$t2/$d2/$swvl1/$cape
 EOF
 
-   mars marsreq
+   $MARS_CMD marsreq
    /bin/rm -f marsreq
    [[ !  -d $SATIMDIR ]] && mkdir -p -m 755 $SATIMDIR  
    [[ !  -d $SATIMDIR/${fcstep} ]] && mkdir -p -m 755 $SATIMDIR/${fcstep}  
@@ -166,10 +166,10 @@ if [[ satim_mode -eq 2 ]] ; then
    # satellite information
    #=======================================================================
    # Satellite WMO ID: 54 => Met-7 
-   #                  255 => GOES-11
-   #                  256 => GOES-12
-   #                   56 => Met-9
-   #                  171 => MTSAT-1R
+   #                  259 => GOES-15
+   #                  257 => GOES-13
+   #                   57 => Met-10
+   #                  172 => MTSAT-2
    MSGMODE=0                #full or quarter of disk for MSG 
 
 
@@ -220,9 +220,35 @@ if [[ satim_mode -eq 2 ]] ; then
       XEDIA=1208
       SATLONG=-75.0
       SATMODE=0
+   elif [[ $WMOID -eq 257 ]] ; then
+      PLATID=4
+      SATID=13
+      INSTID=22
+      WMOINSTID=615
+      TOTCHAN=4
+      SIMCHAN=2
+      set -A CHAN      2  3
+      set -A GRIBCHAN  3  4
+      XPIX=1250
+      XEDIA=1208
+      SATLONG=-75.0
+      SATMODE=0
    elif [[ $WMOID -eq 255 ]] ; then
       PLATID=4
       SATID=11
+      INSTID=22
+      WMOINSTID=615
+      TOTCHAN=4
+      SIMCHAN=2
+      set -A CHAN      2  3  
+      set -A GRIBCHAN  3  4  
+      XPIX=1250
+      XEDIA=1208
+      SATLONG=-135.0
+      SATMODE=0
+   elif [[ $WMOID -eq 259 ]] ; then
+      PLATID=4
+      SATID=15
       INSTID=22
       WMOINSTID=615
       TOTCHAN=4
@@ -297,6 +323,27 @@ if [[ satim_mode -eq 2 ]] ; then
       else
         XEDIA=3612
       fi
+   elif [[ $WMOID -eq 57 ]] ; then
+      PLATID=3                      
+      SATID=10			  
+      INSTID=21			 
+      WMOINSTID=207
+      TOTCHAN=8
+      SIMCHAN=3
+      set -A CHAN      2  3  6
+      set -A GRIBCHAN  5  6  9
+      XPIX=1856
+      if [[ $BASETIME -ge 2013012400 ]] ; then
+        SATLONG=0  
+      else
+        SATLONG=-3.4               
+      fi     
+      SATMODE=$MSGMODE
+      if [[ SATMODE -eq 0 ]] ; then
+        XEDIA=1806
+      else
+        XEDIA=3612
+      fi
    elif [[ $WMOID -eq 171 ]] ; then
       PLATID=15
       SATID=1
@@ -309,6 +356,19 @@ if [[ satim_mode -eq 2 ]] ; then
       XPIX=1250
       XEDIA=1186
       SATLONG=140.2                    # the right value
+      SATMODE=0
+   elif [[ $WMOID -eq 172 ]] ; then
+      PLATID=15
+      SATID=2
+      INSTID=24
+      WMOINSTID=294
+      TOTCHAN=4
+      SIMCHAN=2
+      set -A CHAN      1  3  
+      set -A GRIBCHAN  2  4    
+      XPIX=1250
+      XEDIA=1186
+      SATLONG=145.                   
       SATMODE=0
    else
       echo 'Undefined satellite!'

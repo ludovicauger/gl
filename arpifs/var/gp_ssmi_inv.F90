@@ -30,20 +30,20 @@ SUBROUTINE GP_SSMI_INV
 !                                 onedvar_raintb now outputs sensible 
 !                                 values, or flags with RMDI, so no 
 !                                 precautions are needed here.
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA
 USE YOMDB
-USE YOMMP0   , ONLY : MYPROC
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMANCS  , ONLY : RMDI 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : NTSLTOB, YECVAR
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOM_SSMI , ONLY : RAIN_1D_GP, RAIN_1DDIAG_GP, RAIN_2DCHAN_GP,MID_GP, MIT_GP, &
   & MIS_GP, MEPSG_GP, MIM_GP, OB_COUNT, GP_COUNT, OB_JOBS, &
   & OB_FROM, OB_JROF_GP, MIFOV_GP, MISATID_GP, MIZEN_GP, MIAZI_GP

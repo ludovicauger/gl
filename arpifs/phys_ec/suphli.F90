@@ -40,6 +40,7 @@ SUBROUTINE SUPHLI
 !        M.Janiskova   18-Mar-2008 switch for optimized TL/AD of SW radiation
 !                      01-May-2008 frequency of calling linearized LW
 !        H.Hersbach    04-Dec-2009 trigger LEPPCFLS on LVDFTRAJ
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -51,8 +52,8 @@ USE YOEPHLI  , ONLY : LTLEVOL, LPHYLIN, LEPPCFLS, LRAISANEN,&
 USE YOERAD   , ONLY : LRRTM, NOVLP
 USE YOMLUN   , ONLY : NULNAM
 USE YOEPHY   , ONLY : LEMWAVE
-USE YOMSTA   , ONLY : STZ
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMSTA   , ONLY : YRSTA
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOPHNC   , ONLY : LERADLW2, LH2OCO2, LWLOPT, LWSOPT
 USE YOELWRAD , ONLY : NLEVLWC
 USE YOMOBS   , ONLY : LVDFTRAJ
@@ -72,6 +73,7 @@ LOGICAL :: LLEVLWC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUPHLI',0,ZHOOK_HANDLE)
 LPHYLIN = .FALSE.
 LTLEVOL = .FALSE.
@@ -162,7 +164,7 @@ LLEVLWC = .FALSE.
 IF (LERADLW2) THEN
   DO JLEV=1,NFLEVG 
     IF (.NOT. LLEVLWC) THEN
-      IF (STZ(JLEV) < 16600.0_JPRB) THEN
+      IF (YRSTA%STZ(JLEV) < 16600.0_JPRB) THEN
         NLEVLWC = JLEV
         LLEVLWC = .TRUE.
       ENDIF
@@ -173,4 +175,5 @@ ENDIF
 !     -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHLI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHLI

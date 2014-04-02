@@ -1,0 +1,52 @@
+:
+#fetchmarsodb         version:  20120303
+set -euxv
+
+#=======================================================================
+#
+#     Script fetchmarsodb     
+#     ---------------    
+#
+#     Purpose     : Fetch ODB observation files from mars
+#     -------              
+#
+#     Usage       : fetchmarsodb
+#     -----                    
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set +v 
+#========================================================================
+#  Retrieve ODB files from MARS
+#========================================================================
+
+OBSTATFC_TYPE=%OBSTATFC_TYPE:MFB%
+
+stream=""
+[[ $INIOBSSTREAM = DCDA ]] && stream="/$INIOBSSTREAM"
+
+date_an=$(echo $BASETIME | cut -c 1-8)
+time_an=00
+temp=$(echo $BASETIME | cut -c9-10)
+time_an=$temp$time_an
+
+#AF do not filter for now 
+cat > mars_request <<EOF
+                retrieve,
+    date       = $date_an,
+    time       = $time_an,
+    class      = $INIOBSCLASS,
+    expver     = $INIOBSEXPVER,
+    stream     = $INIOBSSTREAM,
+    type       = $OBSTATFC_TYPE,
+    target     = mars.odb
+EOF
+
+$MARS_CMD mars_request
+
+odb_split mars.odb $WDIR/{groupid}.odb
+
+%include <endt.h>
+%include <step2.h>

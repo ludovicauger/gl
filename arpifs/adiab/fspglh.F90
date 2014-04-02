@@ -58,7 +58,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LSLAG    ,LRFRIC
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMMP    , ONLY : MYLEVS
+USE YOMMP    , ONLY : YRMP
 USE YOMDYN   , ONLY : RKRF     ,TSTEP
 USE YOEPHY   , ONLY : LEGWWMS
 
@@ -92,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -118,4 +119,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FSPGLH',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FSPGLH

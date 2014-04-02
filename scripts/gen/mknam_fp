@@ -1,5 +1,5 @@
 :
-#mknam_fp          version:  20100630
+#mknam_fp          version:  20111107
 #=============================================
 #
 #    Script mknam_fp     
@@ -62,7 +62,9 @@ done
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+fi
 
 #=====================================================
 # Check parameters
@@ -124,10 +126,6 @@ do
   i=$((i + 1))
 done
 
-if [ $inidate -lt $date48 ] ; then 
- lasq='LASQ=true,'
-fi
-
 nfpcli=1
 if [ $no_clim_data = yes ] ; then 
  nfpcli=0
@@ -169,15 +167,17 @@ else
   mfpphy=15,16,17,18,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,${lai}74,${pcurr}139,141,160,161,162,163,170,172,173,174,183,198,234,235,236,238,
 fi
 
-if [[ $LGHG = true && \
-    ( $FAMILY != *make* && $FAMILY != *inigroup* ) ]] ; then
-  nfpphy=$(( nfpphy + nghgsfc ))
-  mfpphy=${mfpphy}${ghg_sfc_nam}
-fi
-if [[ $LAERO = true && \
-    ( $FAMILY != *make* && $FAMILY != *inigroup* ) ]] ; then
-  nfpphy=$(( nfpphy + naerosfc ))
-  mfpphy=${mfpphy}${aero_sfc_nam}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true && \
+      ( $FAMILY != *make* && $FAMILY != *inigroup* ) ]] ; then
+    nfpphy=$(( nfpphy + nghgsfc ))
+    mfpphy=${mfpphy}${ghg_sfc_nam}
+  fi
+  if [[ $LAERO = true && \
+      ( $FAMILY != *make* && $FAMILY != *inigroup* ) ]] ; then
+    nfpphy=$(( nfpphy + naerosfc ))
+    mfpphy=${mfpphy}${aero_sfc_nam}
+  fi
 fi
 
 #==============================================================
@@ -210,15 +210,15 @@ no2df=2
 nhdyn3=""
 nhdyn2=""
 lct0=""
-nfplnpr=0
+lnhdyna=""
 LNHDYN=${LNHDYN:-false}
 if [[ $LNHDYN = true ]] ; then
   no3df=$((no3df + 2))
   no2df=$((no2df + 1))
   nhdyn3="118,119,"
   nhdyn2="80,"
-  lct0="LVERTFE=false,LNHDYN=false, LAPRXPK=false,"
-  nfplnpr=1
+  lct0="LNHDYN=false,"
+  lnhdyna="LAPRXPK=false,"
 fi
 #==============================================================
 # settings for humidity
@@ -231,82 +231,84 @@ else
   gpq=true
 fi
 
-# settings for GHG
+#==============================================================
+# settings for MACC atmospheric constituents
 #==============================================================
 
 ghgml=""
 gpghg=false
 spghg=false
-if [[   $LGHG  = true    &&  \
-      ( $FAMILY != *make*  ||  $INIGHG = true ) ]] ; then
-  no3df=$(( no3df + nghg +nch4 ))
-  ghgml=${ghg_nam}${lrch4_nam}
-  if [[ $varmode = true ]] ; then
-    spghg=true    # adjoint models require spectral ghg
-  else
-    gpghg=true
-  fi
-fi
-
-if [[ $FAMILY = *inigroup* && $LGHG = true && $INIGHG = false ]] ; then
-  spghg=false
-  gpghg=false
-  no3df=${no3df}
-  ghgml=""
-fi
-
-#==============================================================
-# settings for reactive gases
-#==============================================================
 grgml=""
 gpgrg=false
 spgrg=false
-if [[   $LGRG = true && \
-      ( $FAMILY != *make*  ||  $INIGRG = true ) ]] ; then
-  no3df=$(( no3df + ngrg ))
-  grgml=${grg_nam},
-  if [[ $varmode = true ]] ; then
-    spgrg=true     # adjoint models require spectral grg
-  else
-    gpgrg=true
-  fi
-fi
-
-if [[ $FAMILY = *inigroup* && $LGRG = true && $INIGRG = false ]] ; then
-  spgrg=false
-  gpgrg=false
-  no3df=${no3df}
-  grgml=""
-fi
-
-if [[ $LCOUPLO4 = true && ( $FAMILY = */ifs_ctm/* || $FAMILY = */an/make ) ]] ; then
- echo "NO GRG IC from MARS in coupled runs FC"
- gpgrg=false
- grgml=""
- no3df=$(( no3df - ngrg ))
-fi 
-#==============================================================
-# settings for aerosol
-#==============================================================
 aeroml=""
 gpaero=false
 spaero=false
-if [[   $LAERO = true && \
-      ( $FAMILY != *make*  ||  $INIAERO = true ) ]] ; then
-  no3df=$(( no3df + naero ))
-  aeroml=${aero_nam},
-  if [[ $varmode = true ]] ; then
-    spaero=true     # adjoint models require spectral grg
-  else
-    gpaero=true
-  fi
-fi
 
-if [[ $FAMILY = *inigroup* && $LAERO = true && $INIAERO = false ]] ; then
-  spaero=false
-  gpaero=false
-  no3df=${no3df}
-  aeroml=""
+# Greenhouse Gases
+if [[ $LMACC = true ]] ; then
+  if [[   $LGHG  = true    &&  \
+        ( $FAMILY != *make*  ||  $INIGHG = true ) ]] ; then
+    no3df=$(( no3df + nghg +nch4 ))
+    ghgml=${ghg_nam}${lrch4_nam}
+    if [[ $varmode = true ]] ; then
+      spghg=true    # adjoint models require spectral ghg
+    else
+      gpghg=true
+    fi
+  fi
+
+  if [[ $FAMILY = *inigroup* && $LGHG = true && $INIGHG = false ]] ; then
+    spghg=false
+    gpghg=false
+    no3df=${no3df}
+    ghgml=""
+  fi
+
+# Reactive gases
+  if [[   $LGRG = true && \
+        ( $FAMILY != *make*  ||  $INIGRG = true ) ]] ; then
+    no3df=$(( no3df + ngrg ))
+    grgml=${grg_nam},
+    if [[ $varmode = true ]] ; then
+      spgrg=true     # adjoint models require spectral grg
+    else
+      gpgrg=true
+    fi
+  fi
+
+  if [[ $FAMILY = *inigroup* && $LGRG = true && $INIGRG = false ]] ; then
+    spgrg=false
+    gpgrg=false
+    no3df=${no3df}
+    grgml=""
+  fi
+
+  if [[ $LCOUPLO4 = true && ( $FAMILY = */ifs_ctm/* || $FAMILY = */an/make ) ]] ; then
+   echo "NO GRG IC from MARS in coupled runs FC"
+   gpgrg=false
+   grgml=""
+   no3df=$(( no3df - ngrg ))
+  fi 
+
+# Aerosol
+  if [[   $LAERO = true && \
+        ( $FAMILY != *make*  ||  $INIAERO = true ) ]] ; then
+    no3df=$(( no3df + naero ))
+    aeroml=${aero_nam},
+    if [[ $varmode = true ]] ; then
+      spaero=true     # adjoint models require spectral grg
+    else
+      gpaero=true
+    fi
+  fi
+
+  if [[ $FAMILY = *inigroup* && $LAERO = true && $INIAERO = false ]] ; then
+    spaero=false
+    gpaero=false
+    no3df=${no3df}
+    aeroml=""
+  fi
 fi
 
 #==============================================================
@@ -338,12 +340,17 @@ NDHFZTS=0,
 NDHFDTS=0,
 NFRDHFZ=1,
 LECMWF=true,
-LFPOS=true,
+NFPOS=927,
 LSLAG=false,
 LFDBOP=false,
 NFRDHFD=1,
 NFRSDI=1,
-LFPSPEC=true,
+/
+&NAMDYNA
+ $lnhdyna 
+/
+&NAMCVER
+  LVERTFE=false,
 /
 &NAMCUMFS
 LECUMFS=false,
@@ -383,12 +390,6 @@ NPPBUFLEN=${nppbuflen},
 NFLDIN=0,
 NSTRIN=1,
 /
-&NAMDYN
-NDLNPR=${nfplnpr},
-/
-&NAMINI
-NEINI=0,
-/
 &NAMFPF
 /
 &NAMFPSC2
@@ -424,10 +425,8 @@ MFPPHY=${mfpphy}
 NRFP3S=${lev},
 NFPCLI=${nfpcli},
 LFPQ=false,
-${lasq}
 LTRACEFP=false,
 RFPCORR=60000.,
-NFPLNPR=${nfplnpr},
 /
 &NAMVAR
 NBGVECS=0,
@@ -444,6 +443,10 @@ NRADINT=0,
     NRADIP=3,
     NRADLP=2,
 /
+
+&NAMRLX
+/
+
 ***EOF***
 
 if [ $lwcou = true ] ; then
@@ -452,14 +455,23 @@ cat >> ./ifsnam_fullpos << ***EOF***
 LWCOU=true,
 LWCOU2W=true,
 LEPCLD=true,
+LOCMLTKE=false,
+LEGWWMS=false,
 /
 ***EOF***
 else
 cat >> ./ifsnam_fullpos << ***EOF***
 &NAEPHY
 LEPCLD=true,
+LOCMLTKE=false,
+LEGWWMS=false,
 /
 ***EOF***
+fi
+
+####### adapt namelistfc to select the longrange forcing  ######################
+if [[ $LONGRANGE_FORCING = true ]] ; then
+  longrange_forcing -n ./ifsnam_fullpos
 fi
 
 cat ./ifsnam_fullpos $namgri $namvv1 > ./ifsnam_fpos  

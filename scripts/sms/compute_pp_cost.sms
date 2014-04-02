@@ -1,0 +1,97 @@
+%manual
+NAME
+
+  compute_pp_cost - Computes cost function value from model output
+
+DEPENDS ON
+
+  ../../../../ensemble/cf/control/legA/modeleps_nemo
+  ../../../../../ensemble/pf/$MEMB/legA/modeleps_nemo
+
+DESCRIPTION
+
+  Utilizes Metview4 script "EPPES_costfunct.met" for computing cost
+  function value from model output.
+  The resulting cost function value and log are transferred to the 
+  supercomputer environment.
+
+CONSOLE
+
+     
+METAPPS 
+
+  Family ma : 
+
+  Family mc :
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.sc.h>
+TROOTSC=$TROOT
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/coldstart_tiles  <<\_eof_coldstart_tiles
+%include <coldstart_tiles>
+_eof_coldstart_tiles
+
+chmod u+x $TMPDIR/*
+
+#VarEps
+MEMBER=%EPSMEMBER%
+
+#========================================================================
+#  Fetch the initial data for a data assimilation cycle
+#========================================================================
+
+set -a
+cd $TMPDIR
+
+cat > ./EPPES_costfunct.met << \++end++
+%include <EPPES_costfunct.met>
+++end++
+
+#
+#   compute cost function value for member
+#
+
+pproot=${BASE}${stream}
+
+outfile1=$pproot/$BASETIME/costlog_${MEMBER}.dat
+outfile2=$pproot/$BASETIME/cost_${MEMBER}.dat
+rm -f $outfile1
+rm -f $outfile2
+
+STEPSL="36/48/108/120"
+
+DATABASE="$SCHOST fdb"
+
+metview4 -b EPPES_costfunct.met $EXPVER $CLASS "$DATABASE" $BASETIME $STEPSL $MEMBER $outfile1 $outfile2
+
+#
+#   move cost values to supercomputer
+#
+
+WDIRSC=$TROOTSC/$EXPVER/${STREAM}/${BASETIME}/costs
+
+scp $pproot/$BASETIME/cost*_${MEMBER}.dat $SCHOST:$WDIRSC/.
+
+
+%include <endt.h>
+%include <step2.h>

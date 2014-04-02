@@ -47,7 +47,7 @@ SUBROUTINE OBSHOR(YDSL,LDMVO5,KPROMB,YDGOM,KTS)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMCT0   , ONLY : LELAM, LCANARI
 USE YOMCST   , ONLY : RPI
@@ -87,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slint.intfb.h"
 
 !    -------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('OBSHOR',0,ZHOOK_HANDLE)
 !    --------------------------------------------------------------------
 
@@ -169,4 +170,5 @@ CALL GOM_FINISH_POST_INTERP(YDGOM)
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSHOR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE OBSHOR

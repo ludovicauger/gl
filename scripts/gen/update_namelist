@@ -1,0 +1,133 @@
+:
+# update_namelist      version: 20110329
+#=============================================
+#
+#    append variables to a namelist
+#    --------------
+#    Usage  :  update_namelist [-i] [-o] [-n] [-a] [-m]
+#    -----
+#    Parameters:
+#    ----------
+#
+#    [-i] : input  namelist file
+#    [-o] : output namelist file                   (optional)
+#    [-n] : namelist in which update is to be made
+#    [-a] : text to be added                       (optional)
+#    [-m] : merge                                  (optional)
+#
+#    Author: Hans Hersbach
+#
+#    Merge only works for numerical lists, format:
+#    namevar=<list>  , --> append <list> to existing list
+#    namevar+=<value>, --> add numerical <value> to existing one and replace
+#
+#=============================================
+#set -ex
+
+function upcase { echo $1 | tr "[:lower:]" "[:upper:]" ;}
+
+USAGE="$0 -i namelist_file [ -o namelist_updated_file -n namelist -a string -m merge ]"
+
+namelist_in=""
+namelist_out=""
+namelist=""
+append=""
+merge=""
+
+while getopts i:o:n:a:m: option
+do
+   case $option in
+   i)  namelist_in=$OPTARG;;
+   o)  namelist_out=$OPTARG;;
+   n)  namelist=$(upcase $OPTARG);;
+   a)  append=$OPTARG;;
+   m)  merge=$OPTARG;;
+   esac
+done
+
+if [[ $namelist_in == "" ]] ; then
+  echo $USAGE >&2
+  exit
+fi
+
+# in case no output file is specified overwrite to input file
+[[ $namelist_out == "" ]] && namelist_out=$namelist_in
+
+ntmp=${namelist_in}.tmp
+cp $namelist_in $ntmp 
+
+# first merge
+if [[ $merge != "" ]] ; then
+  tlist=$(echo $merge | sed "s/=/ /")
+  mvap=$(echo $merge | awk -F= '{print $1}')
+  mvar=$(echo $mvap | awk -F+ '{print $1}')
+  mval=$(echo $merge | awk -F= '{print $2}')
+
+# take values from latest occurence in namelist
+  mold=$(grep -i $mvar $ntmp | sed "s/ //" | tail -1)
+
+  if [[ $mold != "" ]] ; then
+
+    if [[ $mvap == $mvar ]] ; then
+     mnew=$mold$mval
+    else
+       oldval=$(echo $mold | awk -F= '{print $2}' | awk -F, '{print $1}')
+       oldvar=$(echo $mold | awk -F= '{print $1}')
+       incval=$(echo $mval | awk -F, '{print $1}')
+       newval=$((oldval + incval))
+       mnew=${oldvar}"="${newval}","
+    fi
+    cat $ntmp | sed "s/$mold/$mnew/" > $namelist_out
+  else
+    cp $ntmp $namelist_out
+    append=$append${mvar}"="$mval
+  fi
+else
+  cp $ntmp $namelist_out
+fi
+
+# then append
+if [[ $append != "" ]] ; then
+
+  cp $namelist_out $ntmp 
+  echo "& END" >> $ntmp
+
+  # find namelists and line numbers: all start with "&"
+  # remove ":" from line number; put everything in one list
+
+  nlist=$(grep -n \& $ntmp | sed "s/\&//" | sed "s/:/ /")
+  [[ -f $namelist_out ]] && rm $namelist_out
+
+  i=1
+  n2=""
+  nam2=""
+  found="no"
+  for item in $nlist ; do
+   if [[ i -eq 1 ]] ; then
+     n1=$n2
+     n2=$item
+   else
+     nam1=$nam2
+     nam2=$(upcase $item)
+     if [[ $nam1 != "" ]] ; then
+        cat $ntmp | head -$((n2-2)) | tail -$((n2-n1-1)) >> $namelist_out
+        if [[ $append != "" ]] && [[ $nam1 == $namelist ]] ; then
+          echo "      "$append >> $namelist_out
+          found="yes"
+        fi
+        cat $ntmp | head -$((n2-1)) | tail -1 >> $namelist_out
+     fi
+   fi
+   let i=-i
+  done
+# In case the namelist does not exist, create it
+  if [[ $found == "no" ]] ; then
+     echo "    &$namelist" >> $namelist_out
+     echo "      $append " >> $namelist_out
+     echo "    /         " >> $namelist_out
+  fi
+
+fi
+
+# clean up
+[[ -f $ntmp ]] && rm $ntmp

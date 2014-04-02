@@ -13,8 +13,6 @@
  SB       =      9.000000E-02,
  THETA    =      0.0,
  FETCH    = ${fetch},
- LGRIBIN  = ${lgribin},
- LFDBIOOUT = ${lfdbioout},
  MARSTYPE  = 'an',
  YCLASS    = "${CLASS}",
  YEXPVER   = "${EXPVER}",

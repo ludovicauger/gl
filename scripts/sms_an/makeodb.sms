@@ -94,10 +94,12 @@ else
   [[ %LSSU%   -eq 1 ]] && tasklist="$tasklist ssu"
   [[ %LIRAS%  -eq 1 ]] && tasklist="$tasklist iras"
   [[ %LMWTS%  -eq 1 ]] && tasklist="$tasklist mwts"
-  [[ %LMWhS%  -eq 1 ]] && tasklist="$tasklist mwhs"
+  [[ %LMWHS%  -eq 1 ]] && tasklist="$tasklist mwhs"
   [[ %LAMSUA% -eq 1 ]] && tasklist="$tasklist amsua"
   [[ %LAMSUB% -eq 1 ]] && tasklist="$tasklist amsub"
   [[ %LMHS%   -eq 1 ]] && tasklist="$tasklist mhs"
+  [[ %LATMS%  -eq 1 ]] && tasklist="$tasklist atms"
+  [[ %LCRIS%  -eq 1 ]] && tasklist="$tasklist cris"
   [[ %LGEOS%  -eq 1 ]] && tasklist="$tasklist geos"
   [[ %LSCAT%  -eq 1 ]] && tasklist="$tasklist scatt"
   [[ %LAIRS%  -eq 1 ]] && tasklist="$tasklist airs"
@@ -138,6 +140,10 @@ else
       sensor=4 ; subtypes="$atovs"
     elif [[ $task = mhs   ]] ; then
       sensor=11 ; subtypes="$atovs"
+    elif [[ $task = atms  ]] ; then
+      sensor=19 ; subtypes="$atms"
+    elif [[ $task = cris  ]] ; then
+      sensor=27 ; subtypes="$cris"
     elif [[ $task = vtpr1 ]] ; then
       sensor=7 ; subtypes="$atovs"
     elif [[ $task = vtpr2 ]] ; then

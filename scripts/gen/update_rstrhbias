@@ -104,7 +104,7 @@ if [[ $Stats_calc = true ]] ; then
   export ODB_DATAPATH_ECMA=$WDIR/ECMA.conv
 
 #-- Tables to consider
-  export ODB_CONSIDER_TABLES="/desc/hdr/body/errstat/"
+  export ODB_CONSIDER_TABLES="/desc/hdr/body/errstat/conv/conv_body/"
 
 #-- ECMA+RSTBIAS+ERACOUNTRYTTABLE11+ERACOUNTRYTTABLE12+SONDETYPES
 

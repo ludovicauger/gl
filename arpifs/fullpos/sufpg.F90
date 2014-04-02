@@ -1,4 +1,4 @@
-SUBROUTINE SUFPG(KNUMRESOL)
+SUBROUTINE SUFPG()
 
 !**** *SUFPG*  - INITIALIZE OUTPUT GEOMETRY PARAMETRES (Full-POS)
 
@@ -11,7 +11,6 @@ SUBROUTINE SUFPG(KNUMRESOL)
 
 !        EXPLICIT ARGUMENTS :
 !        ------------------
-!        KNUMRESOL : number of spectral transforms resolutions needed by the post-processing
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -47,16 +46,18 @@ SUBROUTINE SUFPG(KNUMRESOL)
 !      R. El Khatib : 22-Aug-2012 LHPOS
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,LOUTPUT  ,NPROC    ,NFPOS, LFPART2
+USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,NFPOS, LFPART2
+USE YOMMP0   , ONLY : LOUTPUT  ,NPROC
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMDIM   , ONLY : NDGLG    ,NSMAX    ,NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,&
  & LTRACEFP ,NFPSURFEX, NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITT    ,NFITV ,&
  & NFPBOYD
@@ -69,7 +70,7 @@ USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,LFPNEWGRID,&
  & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
  & LFPMAP   ,LFPMRT   ,LFPOSVER ,NFPRGPG  ,LFPEZO   ,LFPOSBUF ,NFPTRANS, &
  & NFPGRID  ,NFPDISTRIB,LHPOS   ,NFPRGPG_DEP
-USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
+USE YOMGEM   , ONLY : YRGEM
 USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RPI
 USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
@@ -81,8 +82,6 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
-
-INTEGER(KIND=JPIM), INTENT(OUT) :: KNUMRESOL
 
 CHARACTER (LEN = 39) :: CL
 INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV, IEGP, ILON, ILAT
@@ -105,6 +104,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDLUXG=>YRDIM%NDLUXG, &
+ & NMSMAX=>YRDIM%NMSMAX, NDGUXG=>YRDIM%NDGUXG, NDLON=>YRDIM%NDLON, &
+ & RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, NLOENG=>YRGEM%NLOENG, &
+ & NSTTYP=>YRGEM%NSTTYP, RSTRET=>YRGEM%RSTRET, NHTYP=>YRGEM%NHTYP)
 IF (LHOOK) CALL DR_HOOK('SUFPG',0,ZHOOK_HANDLE)
 
 !*       1. SET DEFAULT VALUES
@@ -711,10 +715,7 @@ ELSE
   NFPGRID=0
 ENDIF
 
-! Total number of calls to the spectral transforms package :
-KNUMRESOL=MAX(NFPTRANS,NFPGRID)
 IF (ABS(RSTRET-1.0_JPRB) >= ZEPS) KNUMRESOL=KNUMRESOL+2
-
 !*       6. PRINT OUT FINAL VALUES
 !           ----------------------
 
@@ -763,4 +764,5 @@ CALL INI_IOSTREAM(KFPMAX=NFPMAX)
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPG

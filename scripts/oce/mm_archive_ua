@@ -28,32 +28,60 @@ set  +v
 #   ----------------------------------
 #
 
-[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+# Old (HOPE) style of grouping archive requests
 
-if [[ $OCEPS = "yes" ]] ; then
-  fccount=1
-else
-  fccount=0
-fi
-fcpertlist=""
-while (( fccount < FCTOTAL )) ; do
-  if [[ $OCNEWPERTORDER == 'yes' ]]; then
-    ((odd=fccount%%2))
-    echo "fcount=$fccount, odd=$odd"
-    if [[ $odd == 1 ]]; then
-      fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+if [[ ${OCARCHGRP:-"0"} = 0 ]] ; then
+
+  [[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+  if [[ $OCEPS = "yes" ]] ; then
+    fccount=1
+  else
+    fccount=0
+  fi
+  fcpertlist=""
+
+  while (( fccount < FCTOTAL )) ; do
+    if [[ $OCNEWPERTORDER == 'yes' ]]; then
+      ((odd=fccount%%2))
+      echo "fcount=$fccount, odd=$odd"
+      if [[ $odd == 1 ]]; then
+        fcpert=$(( fccount * OCTOTAL + OCTOTAL -ocnum -1))
+      else
+        fcpert=$(( fccount * OCTOTAL + ocnum ))
+      fi
     else
       fcpert=$(( fccount * OCTOTAL + ocnum ))
     fi
-  else 
-    fcpert=$(( fccount * OCTOTAL + ocnum )) 
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+
+else   # New simpler style of grouping archive requests
+
+  (( fccount = (OCARCHGRP-1)*OCARCHGRPSZ ))
+  (( fcend   = OCARCHGRP*OCARCHGRPSZ - 1 ))
+  (( fcend > FCTOTAL-1 )) && (( fcend = FCTOTAL-1 ))
+  fcpertlist=""
+
+  while (( fccount <= fcend )) ; do
+    fcpert=$fccount
+    if (( fcpert >= OCDONE)) ; then
+      fcpertlist="${fcpertlist}/$fcpert"
+    fi
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+  if [[ $fcpertlist = "" ]] ; then
+    echo "Nothing for this task to archive"
+    exit 0
   fi
-  if (( fcpert >= OCDONE)) ; then
-    fcpertlist="${fcpertlist} $fcpert"
-  fi
-  ((fccount = fccount+1))
-done
-echo $fcpertlist
+
+fi
 
 
 hour=$(substring $BASETIME 9 10)

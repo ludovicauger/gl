@@ -1,5 +1,5 @@
 :
-#ansfc                version:  20100630
+#ansfc                version:  20120305
 set  -euxv
 
 #=======================================================================
@@ -19,6 +19,8 @@ set  -euxv
 #=======================================================================
 set  +v
 
+LPERIOD_AN_SFC=true
+%include <cycle_times>
 %include <var_include>
 %include <grib_def.h>
 
@@ -26,7 +28,12 @@ set  +v
 #   Setup GEMS script and namelist variables
 #=======================================================================
 
-. gems_setup
+if [[ $LMACC = true ]] ; then
+  . gems_setup
+  if [[ $LCHEM = true ]] ; then
+    . chem_setup
+  fi
+fi
 
 #=======================================================================
 #   Ensemble data assimilation
@@ -44,19 +51,7 @@ fi
 LANONLY=${LANONLY:=false}
 LAR_4V_EF=${LAR_4V_EF:=true}
 ifstype=$( substring $IFSMODE 1 2 )
-
-[[ $NSUBWIN4D -gt 1 ]] && LAR_4V_EF=false
-
-archive_period=$(( PERIOD/2 ))
-base_date=$( substring $BASETIME 1 8 )
-base_time=$( substring $BASETIME 9 10 )
-
-analincr=0
-length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-while [[ $length2end -gt $PERIOD ]] ; do
-  analincr=$(( analincr + PERIOD ))
-  length2end=$(( length2end - PERIOD ))
-done
+ERA_POSTPROC=${ERA_POSTPROC:=false}
 
 if [[ $WAVE = yes ]] ; then
   charnock="148/"
@@ -69,10 +64,11 @@ lai="66.128/67.128/"
 
 # surface and subsurface runoff
 mfssro="8.128/9.128/"
+# land carbon dioxide
+mfctessel="80.228/81.228/82.228/83.228/84.228/85.228/"
 
 if [[ $LECURR = true ]] ; then
-# ocurr="${ucurr}/${vcurr}/"
-  ocurr="131.151/132.151/"
+ ocurr="${ucurr}/${vcurr}/"
 else
   ocurr=""
 fi
@@ -80,38 +76,60 @@ uneutral="3.228/131.228/132.228/"
 wind100="/246.228/247.228"
 
 if [[ $LOZONE = true ]] ; then
-  o3sfc="/206"
+  o3sfc="/206.128"
 else
   o3sfc=""
 fi
 
-if [[ $LGHG = true ]] ; then
-  ghgsfc=${ghg_sfc}
-  ghgtc=${ghg_tc}
+if [[ $LMACC = true ]] ; then
+  if [[ $LGHG = true ]] ; then
+    ghgsfc=${ghg_sfc}
+    ghgtc=${ghg_tc}
+  else
+    ghgsfc=""
+    ghgtc=""
+  fi
+
+  if [[ $LGRG = true ]] ; then
+    grgtc=${grg_tc}
+  else
+    grgtc=""
+  fi
+
+  if [[ $LCHEM = true ]] ; then
+    chemtc=${chem_tc_mars}
+  else
+    chemtc=""
+  fi
+
+  if [[ $LTRAC = true ]] ; then
+    tractc=${trac_tc}
+  else
+    tractc=""
+  fi
+
+  if [[ $LAERO = true ]] ; then
+    aerosfc=${aero_sfc}
+    aeroaod=${aero_aod}
+    aeropm=${aero_pm}
+  else
+    aerosfc=""
+    aeroaod=""
+    aeropm=""
+  fi
 else
   ghgsfc=""
   ghgtc=""
-fi
-
-if [[ $LGRG = true ]] ; then
-  grgtc=${grg_tc}
-else
   grgtc=""
-fi
-
-if [[ $LTRAC = true ]] ; then
-  tractc=${trac_tc}
-else
+  chemtc=""
   tractc=""
-fi
-
-if [[ $LAERO = true ]] ; then
-  aerosfc=${aero_sfc}
-else
   aerosfc=""
+  aeroaod=""
+  aeropm=""
 fi
 
 if [[ $FSFAMILY = /an ]] ; then
+  analincr=$( datediff -h $LAST_AN $BASETIME )
   adir=$( NEWWDIR $analincr )
   wdir=$( dirname $adir )
 else
@@ -133,10 +151,11 @@ cssnow=""
 ps=""
 bv=""
 
-if [[ $OD_MODE = true ]] ; then
+if [[ $OD_MODE = true && $STREAM = DA ]] ; then
   ps="134/"
-  bv="128/"
-elif [[ $ERA_MODE = true ]] ; then
+  [[ $ENDANENS = 0 ]] && bv="128/"
+elif [[ $ERA_POSTPROC = true ]] ; then
+  ps="134/"
   cssnow="239/240/"
 else
   instflx=""
@@ -146,50 +165,50 @@ fi
 # Forecast surface fields
 #=======================================================================
 
-fcdate=$(newdate $BASETIME $analincr)
-datefc=$( substring  $fcdate  1  8 )
-timefc=$( substring  $fcdate  9 10 )
-
-if [[ $STREAM = DCDA || $LVAR_ONE_OBS = true ]] ; then
-  range=$(( PERIOD_4D + archive_period ))
+datefc=$( substring  $NXBGTIME  1  8 )
+timefc=$( substring  $NXBGTIME  9 10 )
+if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+  anoffsetfc=$( datediff -h  $WINDOW_END $NXBGTIME )
+  anoffsetstr_fc="anoffset=$anoffsetfc,"
 else
-  range=$PERIOD_4D
+  anoffsetstr_fc=""
 fi
-
 if [[ $LANONLY != true ]] ; then
-  fstep=$archive_period
-  step=$archive_period
-  while [[ $step -lt $range ]] ; do
-    step=$(( step + archive_period ))
-    fstep=$fstep/$step
-  done
 
-  if [[ $STREAM = DCDA  &&  $FCDCDA -gt $range ]]  ; then
-    while [[ $step -lt $FCDCDA ]] ; do
-      step=$(( step + PERIOD ))
-      fstep=$fstep/$step
-    done
+  range=$WINDOW_LENGTH_4D
+  [[ $STREAM = LWDA || $LVAR_ONE_OBS = true ]] && range=$(( range + BKG_STEP ))
+
+  archive_period=$PERIOD_AN
+  if [[ $PPSTEP_INC -lt $archive_period ]] ; then
+    archive_period=$PPSTEP_INC
   fi
-  
+
+  fstep=0
+  step=$archive_period
+  while [[ $step -le $range ]] ; do
+    fstep=$fstep/$step
+    step=$(( step + archive_period ))
+  done
   cat  >gen_file  << EOF
     verb,
       $MARS_DIRECTIVES
       archive@disp=$MARS_DISP,
       class=$CLASS,
       stream=$STREAM,
-      type=fc,$numstr
+      type=fc,$numstr$anoffsetstr_fc
       repres=gg,
       levtype=surface,
       expver=$EXPVER,
       level=off,
-      param= ${mfssro} 31/ 32/ 33/ 34/ 35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/
+      param= ${mfssro} ${mfctessel} 31/ 32/ 33/ 34/ 35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/
              49/ 50/121/122/123/${lai}${bv}$z/${ps}${ocurr}${uneutral}136/
             137/139/141/142/143/144/145/
             146/147/${charnock}151/159/164/165/166/167/168/169/
             170/172/175/176/177/178/179/180/181/
             182/183/186/187/188/189/195/196/197/198/201/202/
-            205${o3sfc}${ghgsfc}${ghgtc}${grgtc}${aerosfc}${tractc}/
-            208/209/210/211/228/${instflx}235/236/238/${cssnow}243/244/245${wind100},
+            205${o3sfc}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${aeroaod}${aeropm}${tractc}/
+            208/209/210/211/228/${instflx}235/236/238/${cssnow}243/
+            244/245/228021/228022/228023/228024${wind100},
       pass="runda",
       date=$datefc,
       time=$timefc,
@@ -197,16 +216,17 @@ if [[ $LANONLY != true ]] ; then
 EOF
 fi
 
+
 #========================================================================
 # Type = analysis
 #========================================================================
 
 if [[ $FAMILY = */make/*  ||  $FAMILY = */inicond/* ]] ; then
 
- if [[ $INIECURR = true ]] ; then
+ if [[ $INIECURR = false ]] ; then
     an_ocurr=""
  else
-    an_ocurr=${ocurr}
+    an_ocurr="$(substring $ucurr 4 6).$(substring $ucurr 1 3)/$(substring $vcurr 4 6).$(substring $vcurr 1 3)/"
  fi
 
   cat  >>gen_file  << EOF
@@ -216,7 +236,7 @@ if [[ $FAMILY = */make/*  ||  $FAMILY = */inicond/* ]] ; then
     verb,
       date=$datefc,
       time=$timefc,
-      step=00,$numstr
+      step=00,$numstr$anoffsetstr_fc
       param= 15/ 16/ 17/ 18/ 27/ 28/ 29/ 30/ 31/ 32/ 33/ 34/
              35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 43/${lai}
             74/129/139/${an_ocurr}141/160/161/162/163/
@@ -226,30 +246,16 @@ if [[ $FAMILY = */make/*  ||  $FAMILY = */inicond/* ]] ; then
 EOF
 
 else
-  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
-  hour_inc=0
-  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
-      hour_inc=$((hour_inc-PERIOD))
-  done
-
-  while [[ $hour_inc -lt $window_end_4d ]] ; do
-    an_cycle=$( newdate $BASETIME $hour_inc )
+  an_cycle=$FIRST_AN
+  while [[ $an_cycle -le $LAST_AN ]] ; do
     an_date=$( substring $an_cycle 1 8 )
     an_time=$( substring $an_cycle 9 10 )
-    hour_list=$an_time
-
-    hour_inc=$(( hour_inc + PERIOD ))
-    while [[ $hour_inc -lt $window_end_4d ]] ; do
-      an_cycle2=$( newdate $BASETIME $hour_inc )
-      an_date2=$( substring $an_cycle2 1 8 )
-      if [[ $an_date2 -eq $an_date ]] ; then
-        an_time2=$( substring $an_cycle2 9 10 )
-        hour_list=${hour_list}/$an_time2
-        hour_inc=$(( hour_inc + PERIOD ))
-      else
-        break
-      fi
-    done
+    anoffsetan=$( datediff -h  $WINDOW_END $an_cycle )
+    if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+      anoffsetstr_an="anoffset=$anoffsetan,"
+    else
+      anoffsetstr_an=""
+    fi
 
     cat  >>gen_file  << EOF
 *
@@ -266,17 +272,17 @@ else
         level=off,
         pass="runda",
         date=$an_date,
-        time=$hour_list,
-        step=00,$numstr
+        time=$an_time,
+        step=00,$numstr$anoffsetstr_an
         param= 15/ 16/ 17/ 18/ 27/ 28/ 29/ 30/ 31/ 32/ 33/ 34/
                35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 43/${lai}
               74/${bv}$z/${ocurr}${ps}136/137/139/141/${charnock}151/160/161/162/
               163/164/165/166/167/168/170/172/173/174/183/
-              186/187/188/198${o3sfc}${ghgsfc}${ghgtc}${grgtc}${aerosfc}${tractc}/
+              186/187/188/198${o3sfc}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}/
               234/235/236/238${wind100},
         type=analysis
 EOF
-
+    an_cycle=$( newdate $an_cycle $PERIOD_AN )
   done
 fi
 
@@ -288,19 +294,26 @@ fi
 #========================================================================
 
 if [[ $LAR_4V_EF = true ]] ; then
+
+  base4v=$WINDOW_START
+  if [[ $NSUBWIN4D -gt 1 ]] ; then
+    hoff=$(( (NSUBWIN4D-1) * WINDOW_LENGTH_4D ))
+    base4v=$( newdate $base4v -$hoff )
+  fi
+  date_4v=$( substring $base4v 1 8 )
+  time_4v=$( substring $base4v 9 10 )
+  if [[ $STREAM = LWDA || $STREAM = ELDA ]] ; then
+    anoffsetstr_4v="anoffset=$WINDOW_LENGTH_4D_TOT,"
+  else
+    anoffsetstr_4v=""
+  fi
   if [[ $ifstype = @(4d|ea) ]] ; then
-    base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
-    date_4v=$( substring $base_4v 1 8 )
-    time_4v=$( substring $base_4v 9 10 )
-    if [[ $WINDOW_LENGTH_4D -gt $PERIOD_4D ]] ; then
-      step_4v="0/$WINDOW_LENGTH_4D"
-    else
-      step_4v=0
-    fi
+
+    step_4v=0
 
     if [[ $FAMILY != */make/*  &&  $FAMILY != */inicond/* ]] ; then
       if [[ $OD_MODE = true || $LVAR_ONE_OBS = true ]] ; then
-        half_period=$(( PERIOD /2 ))
+        half_period=$(( PERIOD_AN /2 ))
         step_slot=$half_period
         while [[ $step_slot -le $WINDOW_LENGTH_4D ]] ; do
           step_4v=${step_4v}/${step_slot}
@@ -313,12 +326,12 @@ if [[ $LAR_4V_EF = true ]] ; then
 *     4v
 *
         verb,
-          type=4v,$numstr
+          type=4v,$numstr$anoffsetstr_4v
           param= ${mfssro} 15/ 16/ 17/ 18/ 27/ 28/ 29/ 30/ 31/ 32/ 33/ 34/
                  35/ 36/ 37/ 38/ 39/ 40/ 41/ 42/ 44/ 45/${lai}
                 74/129/${ocurr}136/137/139/141/${charnock}151/160/161/162/
                 163/164/165/166/167/168/169/170/172/173/174/175/183/
-                186/187/188/195/196/197/198/205${o3sfc}${ghgsfc}${ghgtc}${grgtc}${aerosfc}${tractc}/234/235/236/238,
+                186/187/188/195/196/197/198/205${o3sfc}${ghgsfc}${ghgtc}${grgtc}${chemtc}${aerosfc}${tractc}/234/235/236/238,
           date=$date_4v,
           time=$time_4v, 
           step=$step_4v
@@ -336,14 +349,10 @@ EOF
     date_err=$( substring $base_fgat 1 8 )
     time_err=$( substring $base_fgat 9 10 )
     step_err=$PERIOD
-  elif [[ $ifstype = 3d ]] ; then
-    date_err=$base_date
-    time_err=$base_time
-    step_err=$PERIOD
   else
     date_err=$date_4v
     time_err=$time_4v
-    step_err=$WINDOW_LENGTH_4D
+    step_err=$PERIOD_4D
   fi
 
   if [[ $LATOVS = true ]] ; then
@@ -357,15 +366,15 @@ EOF
   if [[ $LSSMI = true ]] ; then
     channelssmi="48/49/50/51/52/53/54"
     
-    if [[ $FAMILY = */make/* || $FAMILY = */inicond/* ]] ; then
+    if [[ $FAMILY = */make/* && $FAMILY = */inicond/* ]] ; then
       cat >marsssmi <<EOF
         retrieve,
-          class=$CLASS,expver=$EXPVER,type=ef,repres=gg,
+          class=$CLASS,expver=$EXPVER,type=ef,repres=gg,$anoffsetstr_4v
           date=$date_err,time=$time_err,step=$step_err,
           param=194,target="_ssmi_ef",levtype=sfc,channel=$channelssmi.
 EOF
     
-      mars  marsssmi  ||  channelssmi=""
+      $MARS_CMD  marsssmi  ||  channelssmi=""
     fi
     [[ $channelssmi != ""  &&  $channelt != "" ]] && channelssmi='/'$channelssmi
   else
@@ -373,15 +382,14 @@ EOF
   fi
   channels=${channelt}${channelat}${channelssmi}
 
-  if [[ ($channels != "")  &&  \
-        ($FAMILY != */make/*  ||  -s $wdir/fc/ini_radiance_bgerr) ]] ; then
+  if [[ $FAMILY != */make/* &&  $FAMILY != */inicond/* &&  $channels != "" ]] ; then
 
     cat  >>gen_file  << EOF
       verb,
 *
 *     ef
 *
-        type=ef,$numstr0
+        type=ef,$numstr0$anoffsetstr_4v
         param=194,
         channel=$channels,
         date=$date_err,
@@ -403,7 +411,6 @@ fi
 # Generate MARS archive commands
 #========================================================================
 
-export MARS_TO_IBM='mars -n'
 marsgen  $MARS_CHECK  <gen_file  >marsshell
 . marsshell
 

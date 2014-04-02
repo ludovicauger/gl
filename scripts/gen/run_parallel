@@ -1,5 +1,5 @@
 :
-#run_parallel         version:  20100701
+#run_parallel         version:  20111113
 
 #=======================================================================
 #
@@ -44,6 +44,13 @@ COUPLED_RUN1 (){
   fi
   set -e; trap 0; return 0 ##### reset trap
 }
+
+if [[ $TASK = ifstraj ]] ; then
+# To get the right blacklist
+  hour=$( echo $BASETIME | cut -c9-10 )
+  LIBPATH=${LIBPATH:=""}
+  export LIBPATH=$LIBS/$STREAM/$hour:$LIBPATH
+fi
 
 force_ompthreads=false
 if [[ $# -lt 1 ]] ; then
@@ -97,48 +104,6 @@ view=rdx_BUILD_$EXPVER
 npes=${NPES:-1}
 [[ $npes -gt 1 ]] || npes=1
 
-#-- IFS
-searchpath="/ccvobs/ifs/adiab/,/ccvobs/ifs/c9xx/,/ccvobs/ifs/canari/,\
-/ccvobs/ifs/climate/,/ccvobs/ifs/control/,/ccvobs/ifs/dfi/,/ccvobs/ifs/dia/,\
-/ccvobs/ifs/function/,/ccvobs/ifs/kalman/,/ccvobs/ifs/module/,/ccvobs/ifs/nmi/,\
-/ccvobs/ifs/obs_preproc/,/ccvobs/ifs/ocean/,/ccvobs/ifs/parallel/,\
-/ccvobs/ifs/phys_dmn/,/ccvobs/ifs/phys_ec/,/ccvobs/ifs/pp_obs/,\
-/ccvobs/ifs/setup/,/ccvobs/ifs/sinvect/,/ccvobs/ifs/transform/,\
-/ccvobs/ifs/utility/,/ccvobs/ifs/var/"
-
-#-- IFSAUX
-searchpath="${searchpath},\
-/ccvobs/ifsaux/module/,/ccvobs/ifsaux/support/,/ccvobs/ifsaux/utilities/,\
-/ccvobs/ifsaux/include/,/ccvobs/ifsaux/minim/,/ccvobs/ifsaux/lanczos/"
-
-#-- ODB
-searchpath="${searchpath},\
-/ccvobs/odb/cma2odb/,/ccvobs/odb/module/,/ccvobs/odb/include/,\
-/ccvobs/odb/lib/,/ccvobs/odb/aux/,/ccvobs/odb/tools/,/ccvobs/odb/preodb/,\
-/ccvobs/odb/bufr2odb/"
-
-#-- SURF
-searchpath="${searchpath},\
-/cc/rd/surf/module/,/cc/rd/surf/external/"
-
-#-- TRANS
-searchpath="${searchpath},\
-/ccvobs/trans/module/,/ccvobs/trans/external/,/ccvobs/trans/programs/"
-
-#-- SATRAD
-searchpath="${searchpath},\
-/ccvobs/satrad/bias/,/ccvobs/satrad/emiss/,/ccvobs/satrad/module/,\
-/ccvobs/satrad/rttov/"
-
-#-- SSA
-searchpath="${searchpath},\
-/ccvobs/satrad/ssa/common/,/ccvobs/satrad/ssa/module/,/ccvobs/satrad/ssa/plot/,\
-/ccvobs/satrad/ssa/sub/,/ccvobs/satrad/ssa/util/"
-
-#-- PREPDATA
-searchpath="${searchpath},\
-/ccvobs/prepdata/programs/,/ccvobs/prepdata/mc_tools/,/ccvobs/prepdata/ma_tools/"
-
 echo "=== Starting $cmd on $npes PEs at `date` ==="
 start_date=$(date +%%Y%%m%%d%%H%%M%%S)
 echo "=== Command-line arguments are: \"$args\" ==="
@@ -146,14 +111,8 @@ echo "=== Execution commences from directory $(hostname):$(pwd) ==="
 
 export MPL_MBX_SIZE=$MBX_SIZE
 if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
-  if [[ $ARCH = sgimips ]] ; then
-    ulimit -m 1000000
-    ulimit -s 1000000
-    ulimit -d 1000000
-    ulimit -v 1000000
-  fi
+
   export MPI_BUFS_PER_PROC=256
-  [[ $ARCH = sgimips ]] && export MPL_MBX_SIZE=$(((MPI_BUFS_PER_PROC+16)*16*1024))
   export MPI_NAP=yes
   export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
   ulimit -a
@@ -161,6 +120,7 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
 
   if [[ $ARCH = @(ibm_power*|rs6000) ]];then
     [[ $npes -eq 1 ]] || export MP_LABELIO=${MP_LABELIO:=yes}
+    [[ $npes -eq 1 ]] || export MP_STDOUTMODE=${MP_STDOUTMODE:=unordered} # for PE 5.2
     export MP_PROCS=$npes
     export MP_SHARED_MEMORY=yes
     export MP_WAIT_MODE=poll
@@ -182,6 +142,18 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
   fi
 
   if [[ $DEBUG = ${cmd##*/} ]] ; then
+    export DISPLAY=%DISPLAY:0%
+
+    # Confirm that user is at display ready to debug  
+    timeout=%TIMEOUT:300%
+    [[ %QUIETWARNING:0% != 0 ]] && regularBell=0 || regularBell=10 # Ring the bell every 10s unless SMS QUIETWARNING is set
+    start=`checkUserReady --title "$EXPVER : Totalview session" --timeout $timeout --exitTimeout 0 --OKMessage "start" --regularBell $regularBell` # Pop up dialog on user's screen
+    if [[ $start != "start" ]]; then
+      echo $start
+      echo "Exiting as user has not responded to interactive prompt"
+      exit 1
+    fi
+          
     export ODB_ERRTRA=0
     export F90_CONFORM_CHECK_ABORT=YES
 
@@ -191,16 +163,18 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
 
 
     if [[ $ARCH = ibm_power* ]];then
+     
+      module load totalview
 
 #=== totalview will have problems if MP_TASK_AFFINITY is set, so
       unset MP_TASK_AFFINITY || true
 
-      project_list="ifsaux ifs wam satrad ssa scat surf trans bl95 obstat prepdata odb"
+      project_list="ifsaux ifs wam satrad ssa scat surf trans obstat prepdata odb"
       searchpath=
 
       for project in ${project_list} ; do
 
-        exptpath=$BASE/client_rdx_${EXPVER}_build/$project
+        exptpath=$BASE/client_${USER}_${EXPVER}_build/$project
 
         if [[ -d $exptpath ]]; then
           ls -1 $exptpath >dirfile
@@ -231,25 +205,21 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
         export MP_CMDFILE=system_d.conf
         export MP_PGMMODEL=mpmd
         export OASIS4RUN=yes
-        totalview poe -searchPath=$searchpath -a  
+        totalview poe -searchPath=$searchpath -tvhome .. -a  
       else
-        totalview poe -searchPath=$searchpath -a $(whence $cmd) $args
+        banner TV
+        #export LM_LICENSE_FILE=/usr/local/apps/toolworks/flexlm-10.8.0-3/licenseAIX.beta
+        #totalview poe -searchPath=$searchpath -tvhome .. -a $(whence $cmd) $args
+        #/usr/bin/X11/xterm -sb -sl 10000 -rightbar -e "/usr/local/apps/toolworks/totalview.8S.11.0-0A/bin/totalview poe  -searchPath=$searchpath -tvhome .. -a $(whence $cmd) $args 2>&1 | /bin/tee -a $LOADL_STEP_ERR.TV_sessionlog 2>&1"
+        /usr/bin/X11/xterm -sb -sl 10000 -rightbar -e "totalview poe  -searchPath=$searchpath -tvhome .. -a $(whence $cmd) $args 2>&1 | /bin/tee -a $LOADL_STEP_ERR.TV_sessionlog 2>&1"
+        
+        ls -l $LOADL_STEP_ERR.TV_sessionlog
+        banner cat totalview sessionlog
+        cat $LOADL_STEP_ERR.TV_sessionlog
+        rm  $LOADL_STEP_ERR.TV_sessionlog
+        
       fi 
 
-    elif [[ $ARCH = rs6000 ]];then
-      export PATH=$PATH:/usr/local/bin
-      set +u ; use totalview ; set -u        
-      eval cleartool setview \
-             -exec \"totalview poe -searchPath=$searchpath \
-             -a $(whence $cmd) $args\"  $view
-
-    elif [[ $ARCH = sgimips ]];then
-
-      set +u ; use totalview ; set -u
-      eval cleartool setview \
-             -exec \"totalview mpirun -searchPath=$searchpath \
-                         -signalHandlingMode="Resend=SIGFPE" \
-                         -a -np $npes $(whence $cmd) $args\"  $view
     fi
 
     exit 1
@@ -262,7 +232,7 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
       if [[ $EC_FILL_NANS = true ]] ; then
         export EC_FILL_NANS=1
       fi
-      if [[ $HOST = @(c1a*|c1b*) ]] ; then
+      if [[ $HOST = @(c1a*|c1b*|c2a*|c2b*) ]] ; then
         export MP_TASK_AFFINITY=MCM
 # export it first - just in case it's not set, otherwise it will fail
         unset MP_TASK_AFFINITY
@@ -270,28 +240,21 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
         export EC_VERBOSE=true
 
 # MP_ environment variables suggested by IBM for Power6/Infiniband
-        export MP_SYNC_QP=yes
-        export MP_RC_MAX_QP=2048
-        export MP_RFIFO_SIZE=16777216
-        export MP_SHM_ATTACH_THRESH=500000
-        export MP_EUIDEVELOP=min
 
-        export MP_POLLING_INTERVAL=800000    
-        export MP_RETRANSMIT_INTERVAL=800000 
-        export MP_BUFFER_MEM=128M 
-        export MP_BULK_XFER_CHUNK_SIZE=250K 
-        export MP_BULK_MIN_MSG_SIZE=128K 
+# This prevents MATMUL spawning more threads #
+        XLFRTEOPTS=err_recovery=no:buffering=disable_preconn:intrinthds=1
+# To get thread-number on errors
+#       XLFRTEOPTS=err_recovery=no:buffering=disable_preconn:intrinthds=1:errthrdnum=yes
 
-        export LAPI_DEBUG_ENABLE_AFFINITY=YES
-        export LAPI_DEBUG_QP_NOTIFICATION=no
-        export LAPI_DEBUG_MTU_4K=yes
-        export LAPI_DEBUG_RC_INIT_SETUP=yes
-        export LAPI_DEBUG_RC_DREG_THRESHOLD=800000
-        export LAPI_DEBUG_ACK_THRESH=16
+# Recommended tuning options
+%include <parenv_tuning.h>
 
-        export MP_PRIORITY=hipri2
-        export MP_PRIORITY_LOG=no
-        export MP_PRIORITY_NTP=yes
+# JIO_ENV can be JIO_TRACE, JIO_DETAILED, or JIO_SUMMARY
+        export JIO_ENV="JIO_TRACE" 
+        LJIO=${LJIO:-false}
+
+        # For mpi profiling
+        export TRACEBACK_LEVEL=2   
 
         npesxthreads=$(( %THREADS:1% * npes ))
         if [[ $LOADL_EC_SMT = yes ]] ; then
@@ -342,6 +305,10 @@ if [[ $RUN_PARALLEL = true || $cmd = mrfs2disk || $cmd = disk2mrfs ]] ; then
           export OASIS4RUN=yes
           poe
         else
+          if [[ $LJIO = true && -f /usr/local/lib/libjio.a ]] ; then
+             JJJ="/usr/local/lib/libjio.a(shr.o)"
+             export LDR_PRELOAD64="$JJJ"
+          fi
           eval poe $(whence $cmd) $args
         fi 
      fi
@@ -362,18 +329,10 @@ else
 
     set +u ; use totalview ; set -u
 
-    if [[ $ARCH = rs6000 ]];then
+    if [[ $ARCH = ibm_power* ]];then
       export MP_COREFILE_FORMAT=STDERR
-      eval cleartool setview -exec \"totalview $cmd -searchPath=$searchpath \
-                                         -a $args\" $view
-    elif [[ $ARCH = ibm_power* ]];then
-      export MP_COREFILE_FORMAT=STDERR
-      eval totalview $cmd -searchPath=$SCRATCH/$EXPVER -a $args
-    elif [[ $ARCH = sgimips ]];then
-      eval cleartool setview -exec \"totalview $cmd -searchPath=$searchpath \
-                                         -signalHandlingMode="Resend=SIGFPE" \
-                                         -a $args\" $view
-    fi # rs6000
+      eval totalview $cmd -searchPath=$SCRATCH/$EXPVER -tvhome .. -a $args
+    fi
 
     exit 1
 

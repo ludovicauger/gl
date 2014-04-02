@@ -39,6 +39,7 @@ SUBROUTINE LCNORAD
 !      G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      F. Vana        5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -77,7 +78,7 @@ IF (.NOT.LTRAJGP) THEN
     CALL STEPO('BK0000000')
   ELSE
     CALL GSTATS(15,0)
-    CALL get_traj_spec(SP5A3,SP5A2,SP5A1,KSTEP=nstep)
+    CALL get_traj_spec(SP5A3,SP5A2,SP5A1,nstep)
     CALL GSTATS(15,1)
     CALL STEPO('0K0000000')
   ENDIF

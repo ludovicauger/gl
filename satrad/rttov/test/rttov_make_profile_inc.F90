@@ -28,10 +28,9 @@ SUBROUTINE rttov_make_profile_inc(profiles_inc, profiles, opts)
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-  USE parkind1, ONLY : jpim
   USE rttov_types, ONLY : profile_Type, rttov_options
 !INTF_OFF
-  USE parkind1, ONLY : jprb
+  USE parkind1, ONLY : jprb,jpim
 !INTF_ON
   IMPLICIT NONE
   TYPE(profile_type),  INTENT(INOUT) :: profiles_inc(:)
@@ -39,12 +38,12 @@ SUBROUTINE rttov_make_profile_inc(profiles_inc, profiles, opts)
   TYPE(rttov_options), INTENT(IN)    :: opts
 !INTF_END
   INTEGER(KIND=jpim) :: j, nprofiles
-
+  
   nprofiles = size(profiles_inc)
   DO j = 1, nprofiles
 ! increments for atmospheric variables
-    If( opts%addinterp .And. opts%lgradp )Then
-      profiles_inc(j)%p   =  0.005_jprb * (Modulo(j,3_jpim)+1) * profiles(j)%p     ! tl on pressure levels
+    If( opts%interpolation%addinterp .And. opts%interpolation%lgradp )Then
+      profiles_inc(j)%p   =  0.00001_jprb * (Modulo(j,3_jpim)+1) * profiles(j)%p     ! tl on pressure levels
     Else
       profiles_inc(j)%p = 0._jprb
     End If
@@ -60,21 +59,26 @@ SUBROUTINE rttov_make_profile_inc(profiles_inc, profiles, opts)
       profiles_inc(j)%aerosols =  - 0.01_jprb * profiles(j)%aerosols
     ENDIF
 
+    IF (associated(profiles_inc(j)%cfrac)) THEN
+      ! The cfrac increments must not alter the relative magnitudes of cfrac on consecutive
+      ! layers (eg if cfrac(i) < cfrac(i+1) then this must hold for perturbed cfracs also).
+      ! It also means that identical cfracs on adjacent levels must have identical increments.
+      ! Increments must also not perturb cfrac beyond the range [0,1].
+      profiles_inc(j)%cfrac(:) = - 0.01_jprb * profiles(j)%cfrac(:)
+    ENDIF
 
-    IF (associated(profiles_inc(j)%cloud) .AND. associated(profiles_inc(j)%cfrac)) THEN
-      profiles_inc(j)%cloud =  - 0.01_jprb * profiles(j)%cloud
-      WHERE (profiles(j)%cfrac < 0.5)
-        profiles_inc(j)%cfrac =    0.01_jprb * profiles(j)%cfrac
-      ELSEWHERE
-        profiles_inc(j)%cfrac =  - 0.01_jprb * profiles(j)%cfrac
-      ENDWHERE
+    IF (associated(profiles_inc(j)%cloud)) THEN
+      profiles_inc(j)%cloud =  - 0.0001_jprb * profiles(j)%cloud
+      IF (associated(profiles_inc(j)%icede)) THEN
+        profiles_inc(j)%icede = 0.000001_jprb * profiles(j)%icede
+      ENDIF
     ENDIF
 
     IF (associated(profiles_inc(j)%clw)) profiles_inc(j)%clw = 0.001_jprb * profiles(j)%clw  ! 0.1%
 !
     profiles_inc(j)%s2m%t       =  - 0.005_jprb * profiles(j)%s2m%t       ! -0.5% on T
     profiles_inc(j)%s2m%q       =  - 0.01_jprb  * profiles(j)%s2m%q       ! -1% on 2m wv
-    profiles_inc(j)%s2m%p       =  - 0.001_jprb * profiles(j)%s2m%p       ! -0.1% on pressure
+    profiles_inc(j)%s2m%p       =  - 0.00001_jprb * profiles(j)%s2m%p     ! -0.001% on pressure
     profiles_inc(j)%s2m%u       =    0.01_jprb  * profiles(j)%s2m%u       ! 1% of wind components
     profiles_inc(j)%s2m%v       =    0.01_jprb  * profiles(j)%s2m%v       ! 1% of wind components
     profiles_inc(j)%s2m%o       =  - 0.01_jprb  * profiles(j)%s2m%o
@@ -84,11 +88,11 @@ SUBROUTINE rttov_make_profile_inc(profiles_inc, profiles, opts)
     profiles_inc(j)%skin%fastem =  - 0.001_jprb * profiles(j)%skin%fastem    
     profiles_inc(j)%skin%salinity =  0.005_jprb * profiles(j)%skin%salinity
 
-    profiles_inc(j)%ctp         =  - 0.001_jprb * profiles(j)%ctp
-    IF (profiles(j)%cfraction < 0.5) THEN   ! Ensure non-zero increment even when cfraction is zero
-      profiles_inc(j)%cfraction =    0.1_jprb * (profiles(j)%cfraction + 0.05_jprb)
+    profiles_inc(j)%ctp         =  - 0.00001_jprb * profiles(j)%ctp
+    IF (profiles(j)%cfraction < 0.5_jprb) THEN   ! Ensure non-zero increment even when cfraction is zero
+      profiles_inc(j)%cfraction =    0.005_jprb * (profiles(j)%cfraction + 0.005_jprb)
     ELSE
-      profiles_inc(j)%cfraction =  - 0.1_jprb * profiles(j)%cfraction
+      profiles_inc(j)%cfraction =  - 0.005_jprb * profiles(j)%cfraction
     ENDIF
     profiles_inc(j)%zenangle    = 0._jprb
     profiles_inc(j)%azangle     = 0._jprb

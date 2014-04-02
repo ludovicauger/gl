@@ -1,3 +1,4 @@
+#!/usr/bin/env perl
 #!/usr/bin/perl
 
 ($#ARGV==1) or die "Usage\nocean_marsrecode.pl inputfile outputfile";
