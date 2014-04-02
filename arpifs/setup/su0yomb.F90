@@ -760,7 +760,8 @@ IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN
 ENDIF
 
 !    If required allocate empty skeleton of trajectory structure
-IF (.not. ltrajalloc) THEN
+IF (.NOT. LTRAJALLOC .AND. ((NCONF /= 401).AND.(NCONF /= 501).AND. &
+ &                          (NCONF /= 601).AND.(NCONF /= 801) )) THEN
   CALL ALLOCATE_EMPTY_TRAJECTORY
   ! ltrajalloc=.true.
 ENDIF
