@@ -312,6 +312,24 @@ SUBROUTINE any2harm(infile,outfile)
 
     lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
 
+    IF ( .NOT. lfound                     .AND. &
+         readkey(j)%levtype   == 'hybrid' .AND. &
+         readkey(j)%level     == 1        .AND. &
+         readkey(j)%shortname == 'z'  ) THEN
+
+         ! Special trix to handle the options
+         ! in ECMWF orography naming
+
+         readkey(j)%levtype = 'surface'
+         readkey(j)%level   = 0
+   
+         CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j), &
+                    fullfld(1:filegeo%nlon,1:filegeo%nlat))
+ 
+         lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
+                                                        
+    ENDIF
+
     IF ( .NOT. lfound .AND. .NOT. readkey(j)%loptional ) THEN
       CALL print_grib_api_key('Missing:',readkey(j))
       CALL abort
