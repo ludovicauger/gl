@@ -715,7 +715,6 @@ ELSE
   NFPGRID=0
 ENDIF
 
-IF (ABS(RSTRET-1.0_JPRB) >= ZEPS) KNUMRESOL=KNUMRESOL+2
 !*       6. PRINT OUT FINAL VALUES
 !           ----------------------
 

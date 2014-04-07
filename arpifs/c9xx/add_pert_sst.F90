@@ -29,7 +29,7 @@ SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE YOMLUN   , ONLY : NULOUT
   USE YOMCLTC  , ONLY : ZSIGMA_A_SST, ZSIGMA_A_SST_TH, ZLENGTH_SCALE_SST, NSEEDSST, ZINFL_PERT_SST
-  USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+  USE YOMGEM   , ONLY : YRGEM
 
   USE RANDOM_NUMBERS_MIX
   
@@ -51,6 +51,7 @@ SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
 #include "gen_corr_pert.intfb.h"
 #include "setran.intfb.h"
 !-------------------------------------------------------------------------------
+  ASSOCIATE( NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG )
   IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',0,ZHOOK_HANDLE)
 
 !-------------------------------------------------------------------------------
@@ -91,5 +92,6 @@ SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
 !-------------------------------------------------------------------------------
 
   IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',1,ZHOOK_HANDLE)
+  END ASSOCIATE
 
 END SUBROUTINE ADD_PERT_SST

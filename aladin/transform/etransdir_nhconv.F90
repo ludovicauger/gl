@@ -38,9 +38,9 @@ SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : NFLSUR   ,NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LNHX
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : YRGEM
 USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
 
 !------------------------------------------------------------------------------
@@ -48,9 +48,9 @@ USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
 IMPLICIT NONE
 
 LOGICAL,INTENT(IN)         :: LDMODEL_TO_FILE
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSVD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSNHX(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(YRGEM%NGPTOT,YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSVD(YRGEM%NGPTOT,YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSNHX(YRGEM%NGPTOT,YRDIMV%NFLEVG)
 
 !------------------------------------------------------------------------------
 
@@ -61,7 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 !------------------------------------------------------------------------------
-
+ASSOCIATE( NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NGPTOT=>YRGEM%NGPTOT )
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
@@ -85,5 +85,5 @@ ENDIF
 !------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',1,ZHOOK_HANDLE)
-
+END ASSOCIATE
 END SUBROUTINE ETRANSDIR_NHCONV

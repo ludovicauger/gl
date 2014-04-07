@@ -46,10 +46,9 @@ SUBROUTINE EREESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP0   , ONLY : MYSETV
+USE YOMDIM   , ONLY : YRDIM 
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
@@ -57,8 +56,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,NSPEC2)
-REAL(KIND=JPRB),INTENT(IN)       :: PREEL(NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YRDIM%NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YRGEM%NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
@@ -72,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT )
 IF (LHOOK) CALL DR_HOOK('EREESPE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -108,4 +108,5 @@ CALL EDIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EREESPE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EREESPE

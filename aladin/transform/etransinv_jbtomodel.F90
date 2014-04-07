@@ -36,15 +36,15 @@ SUBROUTINE ETRANSINV_JBTOMODEL (PSPEC,PREEL)
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM     , ONLY : NPROMA, NSPEC2
-USE YOMDIMV    , ONLY : NFLSUR
-USE YOMMP      , ONLY : NBSETLEV
+USE YOMDIM     , ONLY : YRDIM
+USE YOMDIMV    , ONLY : YRDIMV
+USE YOMMP      , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(NFLSUR,NSPEC2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(YRDIMV%NFLSUR,YRDIM%NSPEC2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREEL(:,:,:) 
 
 !     ------------------------------------------------------------------
@@ -62,7 +62,7 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
 !     Transform to grid space
 
 CALL EINV_TRANS (PSPSCALAR=PSPEC(:,:), PGP=PREEL(:,:,:),  &
-                  & KVSETSC=NBSETLEV, KPROMA=NPROMA)
+                  & KVSETSC=YRMP%NBSETLEV, KPROMA=YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 

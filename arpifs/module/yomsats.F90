@@ -129,7 +129,8 @@ CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
  & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
  &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
  &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','JPSS    ','GIFTS   ',&
- &   'AURA    ','MEGHA-T ','        ','        ','FY-3    '/)
+ &   'AURA    ','MEGHA-T ','        ','        ','FY-3    ','        ',&
+ &   '        ','        ','        ','        ','GCOM-W  '/)
 ! Many of the series in string CHSERIES are not implemented; the values
 ! are set as a reminder that RTTOV uses these series numbers. 
 

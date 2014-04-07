@@ -171,7 +171,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "larcinatl.intfb.h"
-!#include "elarmestl.intfb.h"
+#include "elarmestl.intfb.h"
 #include "larmestl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -209,10 +209,10 @@ ENDDO
 
 IF (LRPLANE) THEN
   CALL ELARMESTL(KST,KPROF,YDSL,ISTALAT,ZGMDTX,ZGMDTY,PB1,PB15,PB2,&
-!  & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
-!  & PSCO,PLEV,PCCO,&
-!  & KL0,KLH0,ILEV,PLSCAW,PRSCAW,&
-!  & PSCO5,PLEV5,PCCO5,PLSCAW5,PRSCAW5,POUT5)
+   & ZLSDEPI,YDGSGEOM,YDCSGEOM,&
+   & PSCO,PLEV,PCCO,&
+   & KL0,KLH0,ILEV,PLSCAW,PRSCAW,&
+   & PSCO5,PLEV5,PCCO5,PLSCAW5,PRSCAW5,POUT5)
 ELSE
   CALL LARMESTL(KST,KPROF,YDSL,ISTALAT,PB1,PB15,PB2,&
    & ZLSDEPI,YDGSGEOM,YDCSGEOM,&

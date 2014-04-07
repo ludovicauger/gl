@@ -42,20 +42,20 @@ SUBROUTINE ESP2LNSP(PSPEC)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : NBSETSP
-USE YOMMP0   , ONLY : MYSETV  
+USE YOMDIM   , ONLY : YRDIM 
+USE YOMGEM   , ONLY : YRGEM
+USE YOMMP    , ONLY : YRMP
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(YRDIM%NSPEC2) 
 INTEGER(KIND=JPIM) :: ILF, J
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 
-REAL(KIND=JPRB) :: ZREEL(NGPTOT,1,1), ZSPEC(1,NSPEC2)
+REAL(KIND=JPRB) :: ZREEL(NGPTOT,1,1), ZSPEC(1,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -64,6 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NBSETSP=>YRMP%NBSETSP )
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -95,4 +96,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ESP2LNSP

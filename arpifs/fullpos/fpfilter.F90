@@ -73,7 +73,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updtrans.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NCMAX=>YRDIM%NCMAX)
 IF (LHOOK) CALL DR_HOOK('FPFILTER',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -132,6 +131,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILTER',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE FPFILTER
 

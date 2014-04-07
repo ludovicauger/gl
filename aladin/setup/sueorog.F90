@@ -48,17 +48,17 @@ SUBROUTINE SUEOROG(PSPOR)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NGPBLKS
-USE YOMCT0   , ONLY : LNHDYN   ,NPRTRV   
+USE YOMDIM   , ONLY : YRDIM
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YROROG
-USE YOMMP0   , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(YRDIM%NSPEC2) 
 
 !     ------------------------------------------------------------------
 
@@ -88,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=> YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -176,4 +177,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEOROG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEOROG

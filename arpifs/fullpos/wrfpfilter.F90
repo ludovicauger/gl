@@ -47,7 +47,7 @@ USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : NFMAX    ,NFPGLFI  ,LFPBED   ,LFPFIL  , &
  & RFPBED   ,RFPLTF   ,RFPMAT ,CFPMATWR
 USE YOMLFI   , ONLY : NIMES
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP0   , ONLY : NPRTRV
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 
 !     ------------------------------------------------------------------

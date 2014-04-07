@@ -42,7 +42,7 @@ SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YOMDIM   , ONLY : YRDIM
 
 !---------------------------------------------------------------------
 
@@ -53,7 +53,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM
 CHARACTER,INTENT(IN)             :: CDPREF*(*)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNIVAU
 CHARACTER,INTENT(IN)             :: CDSUFF*(*)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS((NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS((YRDIM%NDLUXG-YRDIM%NDLUNG+1)*(YRDIM%NDGUXG-YRDIM%NDGUNG+1)) 
 INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 
 !---------------------------------------------------------------------
@@ -65,6 +65,8 @@ INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
+ASSOCIATE( NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUNG=>YRDIM%NDGUNG, &
+  & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG )
 IF (LHOOK) CALL DR_HOOK('ELECI',0,ZHOOK_HANDLE)
 !---------------------------------------------------------------------
 
@@ -96,4 +98,5 @@ ENDIF
 
 !---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ELECI

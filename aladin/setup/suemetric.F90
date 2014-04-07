@@ -46,7 +46,7 @@ SUBROUTINE SUEMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NMSMAX   ,NSPECG
+USE YOMDIM   , ONLY : YRDIM
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NISNAX
 
@@ -54,9 +54,9 @@ USE YEMDIM   , ONLY : NISNAX
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(NSPECG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(NSPECG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(YRDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(YRDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(YRDIM%NSPECG) 
 
 !     ------------------------------------------------------------------
 
@@ -64,6 +64,7 @@ INTEGER(KIND=JPIM) :: ISPE, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NMSMAX=>YRDIM%NMSMAX, NSPECG=>YRDIM%NSPECG )
 IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -86,4 +87,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMETRIC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEMETRIC

@@ -810,7 +810,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdradcoef.intfb.h"
 #include "writephysio.intfb.h"
 #include "wrphtrajm.intfb.h"
-#include "wrphtrsf.intfb.h"
 #include "wrradcoef.intfb.h"
 #include "acajucv.intfb.h"
 

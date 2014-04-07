@@ -86,7 +86,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "su0phy.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"

@@ -52,7 +52,7 @@ SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NISNAX
@@ -63,11 +63,11 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,YRDIM%NSPEC2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-REAL(KIND=JPRB)                  :: PSN(KFLEV,NUMP) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,NUMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(NSPECG) 
+REAL(KIND=JPRB)                  :: PSN(KFLEV,YRDIM%NUMP) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,YRDIM%NUMP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(YRDIM%NSPECG) 
 LOGICAL           ,INTENT(IN)    :: LDNWAVE 
 
 !     ------------------------------------------------------------------
@@ -80,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NSPECG=>YRDIM%NSPECG, NSCEPC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP )
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -113,4 +114,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ESPNORMB

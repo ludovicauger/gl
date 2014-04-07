@@ -100,7 +100,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
 USE YEMGSL   , ONLY : REGPK    ,RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 USE YOMJFH   , ONLY : N_VMASS
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 USE EINT_MOD , ONLY : SL_STRUCT
 
 ! ----------------------------------------------------------------------
