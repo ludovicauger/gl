@@ -48,10 +48,10 @@ SUBROUTINE ESPECRT(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
 !    A. Bogatchev : 06-02-20 Phasing to CY30R2, revised GPRCP
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
-USE YOMSP    , ONLY : SPT      ,SPQ      ,SPL      ,SPI
+USE YOMSP    , ONLY : SPT, SPQ, SPL, SPI
 USE YOMSPJB  , ONLY : SP7T
 USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
@@ -60,9 +60,8 @@ USE YOMMP    , ONLY : YRMP
 USE YOMCST   , ONLY : RD
 USE YOMGFL   , ONLY : GFL
 USE YOMGFL5  , ONLY : GFL5
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG
 USE TRAJECTORY_MOD,ONLY : LTRAJGP
-USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTRAJ  , ONLY : TRAJ_TYPE, LPRTTRAJ
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
@@ -112,7 +111,7 @@ IF (LHOOK) CALL DR_HOOK('ESPECRT',0,ZHOOK_HANDLE)
 
 !*       1.    COMPUTES SPECTRAL COEFFS OF 'TV' OR T
 !              -------------------------------------
-! if the fields contain increments we use the trajectory q field to
+! If the fields contain increments we use the trajectory q field to
 !   calculate the convertion from Tv to T. The GFL field contains
 !   the humidity increment, so it cannot be used to do the convertion
 IF(PRESENT(LDINCR)) THEN
@@ -131,7 +130,7 @@ ENDIF
 IF (LLINCR) THEN
   IF( LTRAJGP )THEN
 
-    !   Retrieve grid-point trajectory. We only need humidity
+!       Retrieve grid-point trajectory. We only need humidity
 
     IF (.NOT.ASSOCIATED(GFL5))  ALLOCATE (GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL)
@@ -183,13 +182,13 @@ IF (.NOT. LLBCKGR) THEN
          & PGP=GFL(:,:,YI%MP,:))
       ENDIF
     ENDIF
-   ENDIF
+  ENDIF
 
   CALL GSTATS(1038,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) &
 !$OMP&PRIVATE(JKGLO,IST,IEND,JLEV,JL,IBL,ZR)
   DO JKGLO=1,NGPTOT,NPROMA
-    IST = 1
+    IST =1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IF (.NOT.LLINCR) THEN
