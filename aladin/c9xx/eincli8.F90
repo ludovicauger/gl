@@ -38,8 +38,7 @@ SUBROUTINE EINCLI8
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,&
- & NDLON    , NDGLG
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
@@ -58,7 +57,7 @@ PARAMETER (JPBX=2,JPBY=2)
 !  Initial and interpolated datasets
 REAL(KIND=JPRB),ALLOCATABLE :: ZA(:,:), ZB(:,:), ZC(:,:), ZRES(:)
 !  Final data
-REAL(KIND=JPRB) :: ZS(NDLON*NDGLG,3)
+REAL(KIND=JPRB) :: ZS(YRDIM%NDLON*YRDIM%NDGLG,3)
 REAL(KIND=JPRB) :: ZLAT, ZLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,6 +80,8 @@ LOGICAL :: LLIMST, LLOP, LLOZ
 #include "einter2.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('EINCLI8',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -246,4 +247,5 @@ CALL FAIRME(IREP,INUM,'KEEP')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EINCLI8',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EINCLI8

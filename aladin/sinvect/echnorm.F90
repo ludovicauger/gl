@@ -46,8 +46,8 @@ SUBROUTINE ECHNORM(YD_PVIN,YD_PVOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDIM   , ONLY : NUMP
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIM   , ONLY : YRDIM
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RCPD
@@ -81,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainin.intfb.h"
 
 !     ------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NUMP=>YRDIM%NUMP)
 IF (LHOOK) CALL DR_HOOK('ECHNORM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------
 
@@ -176,4 +177,5 @@ YD_PVOUT%data = SQRT(SCALP_STRUCT%YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
 CALL DEALLOCATE_CTLVEC(YL_ZNEWSCALP)
 !     ------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECHNORM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ECHNORM

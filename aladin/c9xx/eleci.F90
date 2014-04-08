@@ -58,7 +58,7 @@ INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 
 !---------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON)
+REAL(KIND=JPRB) :: ZEXT(YRDIM%NDGLG*YRDIM%NDLON)
 LOGICAL :: LLCOSP
 
 INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY, IREP

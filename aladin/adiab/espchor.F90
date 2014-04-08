@@ -67,7 +67,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMF  , ONLY : LSPT  
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TDT
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
@@ -120,6 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -340,4 +341,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCHOR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ESPCHOR

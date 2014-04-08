@@ -60,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
 USE YEMDYN   , ONLY : TCDIS    ,RTHRESIDG,LESIDG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY : YRGEM
 USE YEMGEO   , ONLY : LMRT
 
 !     ------------------------------------------------------------------
@@ -79,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -125,4 +126,5 @@ WRITE(NULOUT,FMT='('' RTHRESIDG = '',E14.8)') RTHRESIDG
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEDYN

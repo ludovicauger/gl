@@ -98,13 +98,12 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON  
+USE YOMDIM   , ONLY : YRDIM
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
-USE YOMSTA   , ONLY : RDTDZ1
+USE YOMSTA   , ONLY : YRSTA
 
 !------------------------------------------------------------------------
 
@@ -137,7 +136,7 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
  & ZGEO(:), ZLSM(:), ZITP(:)  
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
 ! Writing
-REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,0:YSP_SBD%NLEVS+JPNC)
+REAL(KIND=JPRB) :: ZEXT(YRDIM%NDLON*YRDIM%NDGLG,0:YSP_SBD%NLEVS+JPNC)
 REAL(KIND=JPRB) :: ZTSHT(YSP_SBD%NLEVS+1)
 
 REAL(KIND=JPRB) :: FOHU
@@ -185,6 +184,8 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 #include "inclag.intfb.h"
 
 !------------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------
 
@@ -229,7 +230,7 @@ ENDIF
 !     1.2 Miscellaneous
 
 !  Standard vertical gradient of temperature.
-ZGST=RDTDZ1/RG
+ZGST=YRSTA%RDTDZ1/RG
 !  1./ZNEI1 indicates the temperature deficit time soil relative wetness
 !  to saturate the quantity of non-permanent snow.
 ZNEI1=0.04_JPRB
@@ -648,4 +649,5 @@ DEALLOCATE ( ZRES )
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINCLI3',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EINCLI3

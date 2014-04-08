@@ -115,7 +115,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMRT
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
-USE YOMGC    , ONLY : TGSGEOM
+USE YOMGSGEOM    , ONLY : TGSGEOM
 USE EINT_MOD , ONLY : SL_STRUCT
 
 ! ----------------------------------------------------------------------

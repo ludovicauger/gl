@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSP    , ONLY : SPA1 
 USE YOMSPJB  , ONLY : SP7A1
 USE YOMSPT7  , ONLY : SPA1T7
@@ -72,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -122,4 +123,5 @@ ENDIF
 !    ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ECOPTRA
