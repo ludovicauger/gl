@@ -78,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
- & NSPEC2=>YRDIMV%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPTOT=>YRGEM%NGPTOT)
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 
