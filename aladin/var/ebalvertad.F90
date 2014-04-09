@@ -102,15 +102,15 @@ IF (LHOOK) CALL DR_HOOK('EBALVERTAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IRANKQ=1 !rand of q among gfl
-ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:) !pseudo gfl field
+ZGFL(:,:,IRANKQ)=YDSPEC%Q(:,:) !pseudo gfl field
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (NPSP==1) ZSP=YDSPEC%SPR
+IF (NPSP==1) ZSP=YDSPEC%SP
 
 CALL TRMTOS(&
- & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP,&
+ & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T,PSPGFL=ZGFL,PSPSP=ZSP,&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
 !  2.    Convert from P and unbalanced fields to full fields
@@ -169,10 +169,10 @@ CALL GSTATS(1092,1)
 
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
-YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
+ & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T,PSPGFL=ZGFL,PSPSP=ZSP)
+YDSPEC%Q(:,:)=ZGFL(:,:,IRANKQ)
 
-IF (NPSP==1) YDSPEC%SPR=ZSP
+IF (NPSP==1) YDSPEC%SP=ZSP
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERTAD',1,ZHOOK_HANDLE)

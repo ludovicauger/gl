@@ -76,6 +76,8 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "deello_geometry.intfb.h"
+
 !     ------------------------------------------------------------------
 ASSOCIATE(NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('DEELLO',0,ZHOOK_HANDLE)

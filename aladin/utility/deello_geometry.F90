@@ -38,7 +38,7 @@ SUBROUTINE DEELLO_GEOMETRY
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLEP   , ONLY : YRLEP
+USE YEMLAP   , ONLY : YRLEP
 
 !     ------------------------------------------------------------------
 
