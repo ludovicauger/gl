@@ -100,7 +100,7 @@ LOGICAL :: LLVCST ! if T, final profile for KNSHD and KNMSHD is vertically const
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NSMAX=>YRDIM%NSMAX, NSMAX=>YRDIM%NSMAX, STPRE=>YRSTA%STPRE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, STPRE=>YRSTA%STPRE)
 IF (LHOOK) CALL DR_HOOK('SUEHDVPN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
