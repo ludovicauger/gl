@@ -38,9 +38,9 @@ SUBROUTINE SUELLJK(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM    ,ONLY : NSPEC2   ,NMSMAX
+USE YOMDIM    ,ONLY : YRDIM
 USE YOMDIMF  , ONLY : NFD2D    ,NS3D
-USE YOMDIMV  , ONLY : NFLSUR
+USE YOMDIMV  , ONLY : YRDIMV
 USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
  &VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP  
 
@@ -57,6 +57,8 @@ LOGICAL :: LLALLOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NFLSUR=>YRDIMV%NFLSUR, &
+ & NSPEC2=>YRDIM%NSPEC2, NMSMAX=>YRDIM%NMSMAX)
 IF (LHOOK) CALL DR_HOOK('SUELLJK',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -125,4 +127,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELLJK',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUELLJK

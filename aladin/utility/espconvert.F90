@@ -49,8 +49,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPUB     ,SPVB
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMDIMV  , ONLY : NFLEVL   ,NFLSUR
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "euvgeovd.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -114,4 +116,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCONVERT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ESPCONVERT

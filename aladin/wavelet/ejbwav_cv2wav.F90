@@ -22,7 +22,7 @@ SUBROUTINE EJBWAV_CV2WAV(PCV,KDIM)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIMV   ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
@@ -40,6 +40,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 !#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_CV2WAV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -105,4 +106,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_CV2WAV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EJBWAV_CV2WAV

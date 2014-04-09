@@ -38,9 +38,9 @@ SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSPEC2 , NPROMA
+USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMF  , ONLY : NFTHER
-USE YOMMP    , ONLY : NBSETLEV,NBSETSP
+USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP,  SPGFL,SPA3,SPUB      ,SPVB
 USE YOMGFL   , ONLY : GFLT1
@@ -55,7 +55,7 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
+REAL(KIND=JPRB)    :: ZSP(1,YRDIM%NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
@@ -68,6 +68,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -137,4 +139,5 @@ CALL GSTATS(1867,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ETRANSDIR_MDLAD

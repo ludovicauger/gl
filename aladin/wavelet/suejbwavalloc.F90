@@ -33,9 +33,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMJG     ,ONLY : JB_STRUCT
-USE YOMDIMV   ,ONLY : NFLEVG 
-USE YOMCT0    ,ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMDIMV   ,ONLY : YRDIMV
+USE YOMMP0   , ONLY : NPROC    ,MYPROC
 
 !------------------------------------------------------------------
 
@@ -59,6 +58,7 @@ INTEGER(KIND=JPIM) :: JJ,JL,ICPULEFT,IPERCPU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVALLOC',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 
@@ -263,4 +263,5 @@ WRITE(NULOUT,*) 'Allocated WAV_B_SIGMAB: ',SHAPE(JB_STRUCT%LAMWAVELET_VCOR%WAV_B
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVALLOC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEJBWAVALLOC

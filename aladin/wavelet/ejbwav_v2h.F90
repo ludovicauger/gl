@@ -32,9 +32,8 @@ SUBROUTINE EJBWAV_V2H
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV   ,ONLY : NFLEVG
-USE YOMMP0    ,ONLY : MYPROC  
-USE YOMCT0    ,ONLY : NPROC
+USE YOMDIMV   ,ONLY : YRDIMV
+USE YOMMP0    ,ONLY : NPROC, MYPROC
 USE YOMLUN    ,ONLY : NULOUT
 USE MPL_MODULE,ONLY : MPL_SEND ,MPL_RECV
 USE YOMJG     ,ONLY : JB_STRUCT
@@ -56,6 +55,7 @@ INTEGER(KIND=JPIM) :: IFLEVW
 
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -184,4 +184,5 @@ DEALLOCATE(ZSENDBUFF,ZRECVBUFF)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EJBWAV_V2H

@@ -50,10 +50,10 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE,KMVALUE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX   ,NMSMAX
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMJG    , ONLY : JB_STRUCT  ! FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
-USE YOMMP    , ONLY : MYLEVS, NPSP
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +76,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -108,4 +111,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJGHCOR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EJGHCOR

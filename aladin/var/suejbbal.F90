@@ -40,14 +40,13 @@ SUBROUTINE SUEJBBAL(CDJBTYPE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   ,ONLY : NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
-USE YOMDIMV  ,ONLY : NFLEVG
-USE YOMCT0   ,ONLY : NPROC
+USE YOMDIM   ,ONLY : YRDIM
+USE YOMDIMV  ,ONLY : YRDIMV
 USE YOMJG    ,ONLY : JB_STRUCT ! STPS, SDIV, SHUM, BFACT
                                ! LJBBALBETA, NSMAX_JB, NMSMAX_JB
 USE YOMLUN   ,ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
 USE YOMLAP   ,ONLY : YRLAP 
-USE YOMMP0   ,ONLY : MYPROC
+USE YOMMP0   ,ONLY : NPROC    ,MYPROC
 USE YEMLAP   ,ONLY : YRLEP
 
 !     ------------------------------------------------------------------
@@ -83,6 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edog.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSPEC2G=>YRDIM%NSPEC2G)
 IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
@@ -366,4 +367,5 @@ IF (ALLOCATED(ZIBFACT)) DEALLOCATE(ZIBFACT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEJBBAL
