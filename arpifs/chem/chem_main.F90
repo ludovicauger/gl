@@ -367,9 +367,11 @@ SELECT CASE (TRIM(CHEM_SCHEME))
         ! accumulate tendencies due to reaction with OH
         CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP, ZBUDR,ZTENC0,PEXTRA(:,:,IEXTR_ROH))
         ! accumulate tendencies due to photolysis
-        CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NPHOTO, NPHOTO,  ZDELP, PTSTEP, ZBUDJ,ZTENC0(:,:,1:NPHOTO),PEXTRA(:,1:NPHOTO,IEXTR_PH))
+        CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NPHOTO, NPHOTO,  ZDELP, PTSTEP, ZBUDJ,ZTENC0(:,:,1:NPHOTO), &
+          & PEXTRA(:,1:NPHOTO,IEXTR_PH))
         ! accumulate tendencies due to more detailed O3 budgets
-        CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NBUD_EXTRA, NBUD_EXTRA,  ZDELP, PTSTEP, ZBUDX,ZTENC0(:,:,1:NBUD_EXTRA),PEXTRA(:,1:NBUD_EXTRA,IEXTR_CHEMX))
+        CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NBUD_EXTRA, NBUD_EXTRA,  ZDELP, PTSTEP, ZBUDX,ZTENC0(:,:,1:NBUD_EXTRA), &
+          &PEXTRA(:,1:NBUD_EXTRA,IEXTR_CHEMX))
 
         ! find approximate trop-strat interface, required for detailed budget information
         DO JL=KIDIA,KFDIA
@@ -500,7 +502,8 @@ IF (LCHEM_ACNOX .OR. LCHEM_LIGHT) THEN
     CALL  CHEM_EMI3D &
  &   ( KIDIA , KFDIA  , KLON , KLEV , NCHEM , ZDELP, ZTENCIN, ZTENC0(:,:,INO), ZTENC1(:,:,INO))
     IF (LCHEM_DIA) THEN
-      CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV, 1, 1,ZDELP, PTSTEP,ZTENC1(:,:,INO),ZTENC0(:,:,INO),PEXTRA(:,IEXTR_FREE(1,2),IEXTR_EM))
+      CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV, 1, 1,ZDELP, PTSTEP,ZTENC1(:,:,INO),ZTENC0(:,:,INO),PEXTRA(:,IEXTR_FREE(1,2), &
+        & IEXTR_EM))
     ENDIF
   ELSE
     CALL ABOR1(" 3d EMILI field not defined - check namelist ")

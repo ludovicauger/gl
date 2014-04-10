@@ -156,8 +156,12 @@ SUBROUTINE rttov_nlte_bias_correction_k(coef,     &
 ! Calc t1 and t2 avg per profile !
 !================================!
   DO i = 1, SIZE(chanprof)
-    profiles_k(i)%t(lb1:ub1) = profiles_k(i)%t(lb1:ub1) + t_k(1, i) / (ub1 - lb1 + 1)
-    profiles_k(i)%t(lb2:ub2) = profiles_k(i)%t(lb2:ub2) + t_k(2, i) / (ub2 - lb2 + 1)
+    profiles_k(i)%t(lb1:ub1) = &
+      & profiles_k(i)%t(lb1:ub1) + &
+      & t_k(1, i) / (ub1 - lb1 + 1)
+    profiles_k(i)%t(lb2:ub2) = &
+      & profiles_k(i)%t(lb2:ub2) + &
+      & t_k(2, i) / (ub2 - lb2 + 1)
   ENDDO
 
 END SUBROUTINE rttov_nlte_bias_correction_k

@@ -521,7 +521,8 @@
         IF(wind10>18.0_fp)THEN
           ipol=1
           A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * 18.0_fp + coef(3,ifreq,ipol) * 18.0_fp * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+                     & ( coef(2,ifreq,ipol) * 18.0_fp + coef(3,ifreq,ipol) * 18.0_fp * 18.0_fp + &
+                     & coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
           A1v_tl(ifreq) = ZERO
 
           A2v(ifreq) = coef(6,ifreq,ipol) * 18.0_fp
@@ -531,20 +532,22 @@
           A1h(ifreq) = coef(1,ifreq,ipol) * 18.0_fp
           A1h_tl(ifreq) = ZERO
           A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp + coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+                     & ( coef(3,ifreq,ipol) * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp + &
+                     & coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
           A2h_tl(ifreq) = ZERO
         ELSE
           ipol=1
           A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * wind10 + coef(3,ifreq,ipol) * wind10 * wind10 + coef(4,ifreq,ipol) * wind10 * wind10 * wind10 )
-          A1v_tl(ifreq) = coef(1,ifreq,ipol) *  &
-(&
-                     -TWO*wind10*coef(5,ifreq,ipol)*( exp(-coef(5,ifreq,ipol) * wind10 * wind10 ) )*wind10_tl * &
-                     ( coef(2,ifreq,ipol) * wind10 + coef(3,ifreq,ipol) * wind10 * wind10 + coef(4,ifreq,ipol) * wind10 * wind10 * wind10 ) &
-+ &
-                     ( exp(-coef(5,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * wind10_tl + TWO*coef(3,ifreq,ipol) * wind10 * wind10_tl + THREE*coef(4,ifreq,ipol) * wind10 * wind10 * wind10_tl ) &
-)
+                     & ( coef(2,ifreq,ipol) * wind10 + coef(3,ifreq,ipol) * wind10 * wind10 + &
+                     & coef(4,ifreq,ipol) * wind10 * wind10 * wind10 )
+          A1v_tl(ifreq) = coef(1,ifreq,ipol)*( -TWO*wind10*coef(5,ifreq,ipol)* &
+                        & ( exp(-coef(5,ifreq,ipol) * wind10 * wind10 ) )*wind10_tl * &
+                        & ( coef(2,ifreq,ipol) * wind10 + coef(3,ifreq,ipol) * wind10 * &
+                        & wind10 + coef(4,ifreq,ipol) * wind10 * wind10 * wind10 ) + &
+                        & ( exp(-coef(5,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                        & ( coef(2,ifreq,ipol) * wind10_tl + TWO*coef(3,ifreq,ipol) * &
+                        & wind10 * wind10_tl + THREE*coef(4,ifreq,ipol) * wind10 * &
+                        & wind10 * wind10_tl ) )
           A2v(ifreq) = coef(6,ifreq,ipol) * wind10
           A2v_tl(ifreq) = coef(6,ifreq,ipol) * wind10_tl
 
@@ -553,16 +556,17 @@
           A1h_tl(ifreq) = coef(1,ifreq,ipol) * wind10_tl
 
           A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * wind10 + coef(4,ifreq,ipol) * wind10 * wind10 + coef(5,ifreq,ipol) * wind10 * wind10 * wind10 )
+                     & ( coef(3,ifreq,ipol) * wind10 + coef(4,ifreq,ipol) * wind10 * wind10 + &
+                     & coef(5,ifreq,ipol) * wind10 * wind10 * wind10 )
 
-          A2h_tl(ifreq) = coef(2,ifreq,ipol) * &
-( &
-                     ( -TWO*coef(6,ifreq,ipol) * wind10*exp(-coef(6,ifreq,ipol) * wind10 * wind10 ) *wind10_tl ) * &
-                     ( coef(3,ifreq,ipol) * wind10 + coef(4,ifreq,ipol) * wind10 * wind10 + coef(5,ifreq,ipol) * wind10 * wind10 * wind10 ) &
-+ &
-                     ( exp(-coef(6,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * wind10_tl + TWO*coef(4,ifreq,ipol) * wind10 * wind10_tl + THREE*coef(5,ifreq,ipol) * wind10 * wind10 * wind10_tl ) &
-)
+          A2h_tl(ifreq) = coef(2,ifreq,ipol) * ( ( -TWO*coef(6,ifreq,ipol) * wind10* &
+                        & exp(-coef(6,ifreq,ipol) * wind10 * wind10 ) *wind10_tl ) * &
+                        & ( coef(3,ifreq,ipol) * wind10 + coef(4,ifreq,ipol) * wind10 * &
+                        & wind10 + coef(5,ifreq,ipol) * wind10 * wind10 * wind10 ) + &
+                        & ( exp(-coef(6,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                        & ( coef(3,ifreq,ipol) * wind10_tl + TWO*coef(4,ifreq,ipol) * &
+                        & wind10 * wind10_tl + THREE*coef(5,ifreq,ipol) * wind10 * wind10 * &
+                        & wind10_tl ) )
 
         END IF
         A1s1(ifreq) = (A1v(ifreq) + A1h(ifreq))/TWO
@@ -576,19 +580,25 @@
 
         IF(Frequency>37.0_fp)THEN
           IF(wind10>15.0_fp)THEN
-            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
             A2s2_theta0_tl(ifreq) = 0.0_fp
           ELSE
-            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
-            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/ &
+                                  & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
           END IF
         ELSE
           IF(wind10>15.0_fp)THEN
-            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/ &
+                               & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
             A2s2_theta0_tl(ifreq) = 0.0_fp
           ELSE
-            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
-            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/ &
+                               & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/ &
+                                  & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
           END IF
         END IF
 
@@ -611,12 +621,16 @@
         A2h_theta_tl(ifreq) = 0.5d0*(2.d0*A2s1_theta_tl(ifreq) - A2s2_theta_tl(ifreq))
 
         azimuth_component(1,ifreq) = A1v_theta(ifreq) * cos (real(1,8)*phi) + A2v_theta(ifreq) * cos(real(2,8)*phi)
-        azimuth_component_tl(1,ifreq) = A1v_theta_tl(ifreq) * cos (real(1,8)*phi) + A1v_theta(ifreq) * (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
-                                        A2v_theta_tl(ifreq) * cos (real(2,8)*phi) + A2v_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
+        azimuth_component_tl(1,ifreq) = A1v_theta_tl(ifreq) * cos (real(1,8)*phi) + A1v_theta(ifreq) * &
+                                      & (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
+                                      & A2v_theta_tl(ifreq) * cos (real(2,8)*phi) + &
+                                      & A2v_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
 
         azimuth_component(2,ifreq) = A1h_theta(ifreq) * cos (real(1,8)*phi) + A2h_theta(ifreq) * cos(real(2,8)*phi)
-        azimuth_component_tl(2,ifreq) = A1h_theta_tl(ifreq) * cos (real(1,8)*phi) + A1h_theta(ifreq) * (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
-                                        A2h_theta_tl(ifreq) * cos (real(2,8)*phi) + A2h_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
+        azimuth_component_tl(2,ifreq) = A1h_theta_tl(ifreq) * cos (real(1,8)*phi) + A1h_theta(ifreq) * &
+                                      & (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
+                                      & A2h_theta_tl(ifreq) * cos (real(2,8)*phi) + &
+                                      & A2h_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
       END DO
 
       IF( Frequency >= 1.4_fp .and. Frequency < 6.925_fp ) THEN

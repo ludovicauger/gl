@@ -382,23 +382,27 @@
         IF(wind_speed>18.0_fp) THEN
           ipol=1
           A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * 18.0_fp + coef(3,ifreq,ipol) * 18.0_fp * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+                     & ( coef(2,ifreq,ipol) * 18.0_fp + coef(3,ifreq,ipol) * 18.0_fp * 18.0_fp + &
+                     & coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
           A2v(ifreq) = coef(6,ifreq,ipol) * 18.0_fp
 
           ipol=2
           A1h(ifreq) = coef(1,ifreq,ipol) * 18.0_fp
           A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp + coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+                     & ( coef(3,ifreq,ipol) * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * 18.0_fp + coef(5,ifreq,ipol) * &
+                     & 18.0_fp * 18.0_fp * 18.0_fp )
         ELSE
           ipol=1
           A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) * wind_speed * wind_speed + coef(4,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
+                     & ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) * wind_speed * wind_speed + &
+                     & coef(4,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
           A2v(ifreq) = coef(6,ifreq,ipol) * wind_speed
 
           ipol=2
           A1h(ifreq) = coef(1,ifreq,ipol) * wind_speed
           A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * wind_speed + coef(4,ifreq,ipol) * wind_speed * wind_speed + coef(5,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
+                     & ( coef(3,ifreq,ipol) * wind_speed + coef(4,ifreq,ipol) * wind_speed * wind_speed + &
+                     & coef(5,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
         END IF
 
         A1s1(ifreq) = (A1v(ifreq) + A1h(ifreq))/TWO
@@ -408,15 +412,19 @@
 
         IF(frequency>37.0_fp)THEN
           IF(wind_speed>15.0_fp)THEN
-            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)* &
+                               & (1.0d0 - log10(30.0d0/37.0_fp) )
           ELSE
-            A2s2_theta0(ifreq) = (wind_speed*wind_speed - wind_speed*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0(ifreq) = (wind_speed*wind_speed - wind_speed*wind_speed*wind_speed/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
           END IF
         ELSE
           IF(wind_speed>15.0_fp)THEN
-            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * (2.d0/290.d0)* &
+                               & (1.0d0 - log10(30.0d0/Frequency) )
           ELSE
-            A2s2_theta0(ifreq) = (wind_speed*wind_speed - wind_speed*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0(ifreq) = (wind_speed*wind_speed - wind_speed*wind_speed*wind_speed/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
           END IF
         END IF
 
@@ -665,15 +673,19 @@
         IF(wind_speed>15.0_fp)THEN
           wind10_k = wind10_k
         ELSE
-          wind10_k = wind10_k + (TWO*wind_speed/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp))) * A2s2_theta0_k(ifreq)
-          wind10_k = wind10_k - ((THREE*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp))) * A2s2_theta0_k(ifreq)
+          wind10_k = wind10_k + (TWO*wind_speed/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp))) * &
+                   & A2s2_theta0_k(ifreq)
+          wind10_k = wind10_k - ((THREE*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - &
+                   & log10(30.0d0/37.0_fp))) * A2s2_theta0_k(ifreq)
         END IF
       ELSE
         IF(wind_speed>15.0_fp)THEN
           wind10_k = wind10_k
         ELSE
-          wind10_k = wind10_k + (TWO*wind_speed/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency))) * A2s2_theta0_k(ifreq)
-          wind10_k = wind10_k - ((THREE*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency))) * A2s2_theta0_k(ifreq)
+          wind10_k = wind10_k + (TWO*wind_speed/55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency))) * &
+                   & A2s2_theta0_k(ifreq)
+          wind10_k = wind10_k - ((THREE*wind_speed*wind_speed/22.5d0)/55.5556d0 * (2.d0/290.d0)*(1.0d0 - &
+                   & log10(30.0d0/Frequency))) * A2s2_theta0_k(ifreq)
         END IF
       END IF
 
@@ -695,31 +707,33 @@
         wind10_k = wind10_k
       ELSE
         ipol=2
-        wind10_k = wind10_k + coef(2,ifreq,ipol) *( -TWO*coef(6,ifreq,ipol) * wind_speed*exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) )* &
-                              ( coef(3,ifreq,ipol) * wind_speed + coef(4,ifreq,ipol) * wind_speed * wind_speed + coef(5,ifreq,ipol) * wind_speed * wind_speed * wind_speed ) * &
-                                 A2h_k(ifreq)
+        wind10_k = wind10_k + coef(2,ifreq,ipol) *( -TWO*coef(6,ifreq,ipol) * wind_speed*exp(-coef(6,ifreq,ipol) * &
+                 & wind_speed * wind_speed ) )*( coef(3,ifreq,ipol) * wind_speed + coef(4,ifreq,ipol) * wind_speed * &
+                 & wind_speed + coef(5,ifreq,ipol) * wind_speed * wind_speed * wind_speed ) * A2h_k(ifreq)
         wind10_k = wind10_k + coef(2,ifreq,ipol) *( exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                   coef(3,ifreq,ipol) * A2h_k(ifreq)
+                 & coef(3,ifreq,ipol) * A2h_k(ifreq)
         wind10_k = wind10_k + coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                 TWO*coef(4,ifreq,ipol) * wind_speed * A2h_k(ifreq)
+                 & TWO*coef(4,ifreq,ipol) * wind_speed * A2h_k(ifreq)
         wind10_k = wind10_k + coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                 THREE*coef(5,ifreq,ipol) * wind_speed * wind_speed * A2h_k(ifreq)
+                 & THREE*coef(5,ifreq,ipol) * wind_speed * wind_speed * A2h_k(ifreq)
 
         wind10_k = wind10_k + coef(1,ifreq,ipol) * A1h_k(ifreq)
 
         ipol=1
         wind10_k = wind10_k + coef(6,ifreq,ipol) * A2v_k(ifreq)
 
-        wind10_k = wind10_k + coef(1,ifreq,ipol) * ( -TWO*wind_speed*coef(5,ifreq,ipol)*( exp(-coef(5,ifreq,ipol) * wind_speed * wind_speed ) ) ) * A1v_k(ifreq)* &
-                                ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) * wind_speed * wind_speed + coef(4,ifreq,ipol) * wind_speed * wind_speed * wind_speed )
+        wind10_k = wind10_k + coef(1,ifreq,ipol) * ( -TWO*wind_speed*coef(5,ifreq,ipol)*( exp(-coef(5,ifreq,ipol) * &
+                 & wind_speed * wind_speed ) ) ) * A1v_k(ifreq)* &
+                 & ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) * wind_speed * wind_speed + coef(4,ifreq,ipol) * &
+                 & wind_speed * wind_speed * wind_speed )
 
         wind10_k = wind10_k + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                ( coef(2,ifreq,ipol) ) * A1v_k(ifreq)
+                 & ( coef(2,ifreq,ipol) ) * A1v_k(ifreq)
 
         wind10_k = wind10_k + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                TWO*coef(3,ifreq,ipol) * wind_speed *  A1v_k(ifreq)
+                 & TWO*coef(3,ifreq,ipol) * wind_speed *  A1v_k(ifreq)
         wind10_k = wind10_k + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * wind_speed * wind_speed ) - ONE ) * &
-                                THREE*coef(4,ifreq,ipol) * wind_speed * wind_speed * A1v_k(ifreq)
+                 & THREE*coef(4,ifreq,ipol) * wind_speed * wind_speed * A1v_k(ifreq)
       END IF
     END DO
 

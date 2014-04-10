@@ -249,8 +249,9 @@ Subroutine rttov_integratesource_tl (&
 
 
         if(lstable) then
-	
-          jd_tl =  ( (scatt_aux_tl % ext (ichan,ilayer) * (-1.0_JPRB) * scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen &
+
+          jd_tl =  ( (scatt_aux_tl % ext (ichan,ilayer) * (-1.0_JPRB) * scatt_aux % lambda (ichan,ilayer) * &
+                & angles (iprof) % coszen &
                 & + scatt_aux_tl % lambda (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) * angles (iprof) % coszen ) &
                 & * (1.0_JPRB/ztmp - scatt_aux % tau (ichan,ilayer) ) &
                 & / (scatt_aux % ext (ichan,ilayer) - scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen) &
@@ -260,16 +261,16 @@ Subroutine rttov_integratesource_tl (&
                 & * angles (iprof) % coszen) * (1.0_JPRB / ztmp  - scatt_aux % tau (ichan,ilayer)) 
 
         else
-	
+
           ! Numerically unstable case needs an alternative formulation, valid only for very small dz*(lambda-ext/coszen)
           jd_tl = ( scatt_aux % dz (iprof,ilayer) * scatt_aux_tl % ext (ichan,ilayer) &
                 & - scatt_aux % dz (iprof,ilayer) * scatt_aux % ext (ichan,ilayer) * ztmp_tl / ztmp &
                 & + scatt_aux % ext (ichan,ilayer) * scatt_aux_tl % dz (iprof,ilayer) ) &
                 & / (ztmp * angles (iprof) % coszen)
-	        jd    = scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) / (ztmp * angles (iprof) % coszen) 
-	  
+          jd    = scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) / (ztmp * angles (iprof) % coszen) 
+  
         endif
-	
+
         j_up_tl (ichan,ilayer) = ja_tl  * aa  + ja  * aa_tl  &
                         & + jb_tl  * bb  + jb  * bb_tl &
                         & + jc_tl  * cp  + jc  * cp_tl &

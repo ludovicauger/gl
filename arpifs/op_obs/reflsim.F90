@@ -32,7 +32,8 @@ REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),DIMENSION(KDLEN,0:YRDIMV%NFLEVG) :: ZREFL,ZLBDA,ZREFL_MELT_CONV
 REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
-REAL(KIND=JPRB) :: ZDTHETA,fcintgtrap ! beamwidth
+REAL(KIND=JPRB) :: ZDTHETA ! beamwidth
+REAL(KIND=JPRB), EXTERNAL :: fcintgtrap
 REAL(KIND=JPRB) :: ZINTEXP ! intermediate variable
 REAL(KIND=JPRB),DIMENSION(0:YRDIMV%NFLEVG) :: ZTHETA ! angle at each model level 
 !(could have more dimensions for parallelization purposes) can be suppressed 

@@ -155,8 +155,12 @@ SUBROUTINE rttov_nlte_bias_correction_ad(coef,     &
 ! Calc t1 and t2 avg per profile !
 !================================!
   DO iprof = 1, SIZE(profiles)
-    profiles_ad(iprof)%t(lb1:ub1) = profiles_ad(iprof)%t(lb1:ub1) + t_ad(1,iprof) / (ub1 - lb1 + 1)
-    profiles_ad(iprof)%t(lb2:ub2) = profiles_ad(iprof)%t(lb2:ub2) + t_ad(2,iprof) / (ub2 - lb2 + 1)
+    profiles_ad(iprof)%t(lb1:ub1) = &
+      & profiles_ad(iprof)%t(lb1:ub1) + &
+      & t_ad(1,iprof) / (ub1 - lb1 + 1)
+    profiles_ad(iprof)%t(lb2:ub2) = &
+      & profiles_ad(iprof)%t(lb2:ub2) + &
+      & t_ad(2,iprof) / (ub2 - lb2 + 1)
   ENDDO
 
 END SUBROUTINE rttov_nlte_bias_correction_ad

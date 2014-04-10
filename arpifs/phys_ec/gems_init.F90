@@ -84,7 +84,12 @@ REAL(KIND=JPRB), POINTER :: ZCO2O(:),ZCO2B(:),ZCO2A(:),ZCO2F(:),ZCH4(:),ZCH4F(:)
    &  ZCHEMDV(:),ZGFLFLX(:)
 !
 ! diurnal emission factors NO
-REAL(KIND=JPRB) , DIMENSION(24), PARAMETER :: ZNOEP = (/ 0.5,0.5,0.5,0.5,0.5,0.5,2.,2.,1.,1.,1.,1.,1.,1.,1.,1.,2.,2.,2.,1.,0.5,0.5,0.5,0.5/)
+REAL(KIND=JPRB) , DIMENSION(24), PARAMETER :: ZNOEP = (/ &
+                                                         & 0.5,0.5,0.5,0.5,0.5,0.5, &
+                                                         & 2. ,2. ,1. ,1. ,1. ,1. , &
+                                                         & 1. ,1. ,1. ,1. ,2. ,2. , &
+                                                         & 2. ,1. ,0.5,0.5,0.5,0.5  &
+                                                      & /)
 
 
 !-----------------------------------------------------------------------
