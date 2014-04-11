@@ -42,4 +42,13 @@ REAL(KIND=JPRB) :: VEXTRADF(JPVEXTR)
 REAL(KIND=JPRB) :: VEXRADDF(JPVEXTR)
 REAL(KIND=JPRB) :: VEXTR2DF(JPVXTR2)
 
+! Activates some surface fields which may be required in particuliar
+! with FULLPOS when NFPCLI/=0
+! This variable is used in SU_SURF_FLDS, at a place where NFPCLI is not yet known.
+! Value of LSURF_CLASSIC must be consistent with LECMWF, NFPOS and NFPCLI. For example:
+! * LECMWF=T: LSURF_CLASSIC should be F.
+! * NFPOS=0: LSURF_CLASSIC should be F.
+! * NFPOS/=0 and NFPCLI=3: LSURF_CLASSIC should be T.
+LOGICAL :: LSURF_CLASSIC
+
 END MODULE YOMPHYDS

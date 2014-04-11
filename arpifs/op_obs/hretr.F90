@@ -1855,7 +1855,8 @@ IF(LLRAD1C) THEN
 
 !*          7.2.3 AIRS cloud detection using band-ranked channels 
 
-    IF ((ISENSOR == MSENSOR_AIRS  .OR. ISENSOR == MSENSOR_IASI .OR. ISENSOR == MSENSOR_CRIS) .AND. .NOT. SATGRP_TABLE(IGRP)%cld_rtcalc_assim) THEN 
+    IF ((ISENSOR == MSENSOR_AIRS  .OR. ISENSOR == MSENSOR_IASI .OR. ISENSOR == MSENSOR_CRIS) &
+     & .AND. .NOT. SATGRP_TABLE(IGRP)%cld_rtcalc_assim) THEN 
       DO JOBS = 1,ILEN
         IF( LRTTOV_INTERPOL ) THEN
           IMINLEV(:) = MAXLOC( ZPRESF5(JOBS,:) , &
