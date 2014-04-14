@@ -900,7 +900,7 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
   GPVELPOT = 0._JPRB
 
   IF (LSTOPH_SPBS_T) THEN
-    ALLOCATE( GPTEMP(NPROMA,NFLEVG,NGPBLKS) ) ! ML: temporary fix to avoid segmentation fault in backscatter_layer when running on cray
+    ALLOCATE(GPTEMP(NPROMA,NFLEVG,NGPBLKS)) ! ML: tempor. fix to avoid segmentation fault in backscatter_layer when running on cray
     GPTEMP =  0._JPRB
   ENDIF
 

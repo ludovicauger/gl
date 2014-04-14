@@ -147,7 +147,6 @@ SAVE
 !     LFPMOIS: Month allowed for climatology usage :
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
-!     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
 !     NFPLAKE : To overwrite created lakes or islands by specific data :
 !               0 => do not overwrite
 !              -1 => overwrite with rhoughly interpolated data
@@ -282,7 +281,6 @@ INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
 INTEGER(KIND=JPIM) :: MFP3DYN
 INTEGER(KIND=JPIM) :: MFP2DYN
-INTEGER(KIND=JPIM) :: NFPINCR
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
 INTEGER(KIND=JPIM) :: NFPCAPE

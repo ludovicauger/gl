@@ -73,16 +73,16 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
- &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
- &                    NCONF    ,NSTOP    ,N2DINI   ,NSPPR    ,NFRPOS   , &
+ &                    CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
+ &                    N2DINI   ,NSPPR    ,NFRPOS   , &
  &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
  &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
  &                    NFRCO    ,NPRINTLEV,NFRMASSCON         ,LGRBOP   , &
- &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LTWOTL   , &
+ &                    LARPEGEF ,LSMSSIG  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
- &                    LELAM    ,LRPLANE  ,LFBDAP   ,LBACKG   , &
+ &                    LRPLANE  ,LFBDAP   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
  &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
@@ -100,7 +100,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, LMPOFF, NSPECRESMIN, NPRTRW, &
  & NPRTRNS, NPRTRV, NPRTRN, NOUTPUT, LOUTPUT, LMPDIAG, &
- & MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
+ & MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE , &
  & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
@@ -109,7 +109,7 @@ USE YOMOPH   , ONLY : CFPATH
 USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT ,MPL_MYRANK ,&
- &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
+ &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD, MPL_CART_COORDS
 USE DISTRIBUTED_VECTORS_MIX, ONLY : SETUP_DISTVEC
 USE OML_MOD, ONLY : OML_MAX_THREADS
 
@@ -121,6 +121,8 @@ INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, ISQR, JA, IB, JPRTRV, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IPRTRW,IPRTRV
 
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
@@ -137,7 +139,6 @@ LOGICAL :: LLINFO
 #include "abor1.intfb.h"
 #include "gstats_label_ifs.intfb.h"
 #include "posnam.intfb.h"
-#include "pe2set.intfb.h"
 
 #include "namct0.nam.h"
 #include "nampar0.nam.h"
@@ -203,9 +204,6 @@ NSPECRESMIN=0
 NOUTPUT=1
 LMPOFF=.FALSE.
 LMPDIAG=.FALSE.
-! Set leq_regions=f to prevent access to n_regions in pe2set
-! until nampar1 is read and setup_trans0 called
-LEQ_REGIONS=.FALSE.
 MP_TYPE=JP_BLOCKING_STANDARD
 MBX_SIZE=0
 IDV_CHUNK_SIZE=1023
@@ -358,8 +356,8 @@ ENDIF
 !     4.5: Define processor topology and environment:
 !          NPRCIDS, MYPROC, MYSETA, MYSETB, MYSETW, MYSETV, MYSETM, MYSETN.
 
+! compute MYPROC and NPRCIDS:
 ALLOCATE(NPRCIDS(NPROC))
-
 IF ( .NOT.LMPOFF ) THEN
   MYPROC=MPL_MYRANK()
   IF (MYPROC > NPROC) CALL ABOR1(' SUMPINI: inconsistency between MYPROC and NPROC')
@@ -369,7 +367,26 @@ ENDIF
 DO JJ=1,NPROC
   NPRCIDS(JJ)=JJ
 ENDDO
-CALL PE2SET(MYPROC,MYSETA,MYSETB,MYSETW,MYSETV)
+
+! compute MYSETA and MYSETB (must be consistent with the content of PE2SET case LEQ_REGIONS=F):
+MYSETB=MOD(MYPROC-1,NPRGPEW)+1
+MYSETA=(MYPROC-1)/NPRGPEW+1
+
+! compute MYSETW and MYSETV (must be consistent with the content of PE2SET):
+IF (LMPOFF) THEN
+  MYSETW=(MYPROC-1)/NPRTRV+1
+  MYSETV=MOD(MYPROC-1,NPRTRV)+1
+ELSE
+  CALL MPL_CART_COORDS(MYPROC,MYSETW,MYSETV)
+  ! Just checking for now...
+  IPRTRV=MOD(MYPROC-1,NPRTRV)+1
+  IPRTRW=(MYPROC-1)/NPRTRV+1
+  IF (IPRTRV/=MYSETV .OR. IPRTRW/=MYSETW) THEN
+    CALL ABOR1('SUMPINI: case LMPOFF=F: inconsistency when computing MYSETW and MYSETV')
+  ENDIF
+ENDIF
+
+! compute MYSETM and MYSETN:
 MYSETM=MYSETW
 MYSETN=MYSETV
 

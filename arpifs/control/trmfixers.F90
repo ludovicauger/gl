@@ -7,8 +7,7 @@ SUBROUTINE TRMFIXERS(LD_CALL_SL,KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,PGFL, &
 !*   Interface.
 !     ----------
 !
-!        *CALL* *TRMFIXERS(KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,
-!                          PGFL,PGFLT1,PEXTRADYN)
+!        *CALL* *TRMFIXERS(...)*
 !
 !     Explicit arguments :
 !     --------------------
@@ -47,6 +46,7 @@ SUBROUTINE TRMFIXERS(LD_CALL_SL,KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,PGFL, &
 
 ! Modifications
 ! -------------
+! ----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -57,11 +57,12 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSC2   , ONLY : NFLDSLB1
 USE EINT_MOD , ONLY : SL_STRUCT
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE INTDYN_MOD,ONLY : YYTLSCAW
+USE INTDYNSL_MOD,ONLY : YYTLSCAW
+
+! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! Arguments
 LOGICAL,           INTENT(IN) :: LD_CALL_SL
 INTEGER(KIND=JPIM),INTENT(IN) :: KL0(YRDIM%NPROMA,YRDIMV%NFLEVG,0:3,YRDIM%NGPBLKS)
 TYPE(SL_STRUCT)   ,INTENT(IN) :: YDSL
@@ -73,7 +74,11 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM,YRDIM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM1,YRDIM%NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PEXTRADYN(YRDIM%NPROMA,YRDIMV%NFLEVG,NVEXTRDYN,YRDIM%NGPBLKS)
 
+! ----------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "negfixer.intfb.h"
@@ -82,9 +87,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "jmgfixer.intfb.h"
 #include "tracmf.intfb.h"
 
+! ----------------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
  & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('TRMFIXERS',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------------------
 
 ! Apply simple negative fixer if required 
 IF (LADVNEGFIX) CALL NEGFIXER(KL0,PB1,YDSL,PGMVS,PGMVT1S,PGFL,PGFLT1)
@@ -116,6 +123,7 @@ ENDIF
 
 !* END PART FOR  TRMFIXERS
 
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRMFIXERS',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE TRMFIXERS

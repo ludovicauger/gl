@@ -7,8 +7,7 @@ SUBROUTINE QMFIXER2(KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,PGFL,PGFLT1,PEXTRADYN)
 !*   Interface.
 !     ----------
 !
-!        *CALL* *QMFIXER2(KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,
-!                         PGFL,PGFLT1,PEXTRADYN)
+!        *CALL* *QMFIXER2(...)*
 !
 !     Explicit arguments :
 !     --------------------
@@ -71,7 +70,7 @@ USE YOMMP0   , ONLY : MYPROC, NPROC
 USE EINT_MOD , ONLY : SL_STRUCT
 USE PTRSLB1  , ONLY : MSLB1GFL9 
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE INTDYN_MOD,ONLY : YYTLSCAW
+USE INTDYNSL_MOD,ONLY : YYTLSCAW
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CHEM_MIX , ONLY : SMASSCOR, LCHEM_DIA
 
@@ -126,6 +125,8 @@ REAL(KIND=JPRB)    :: ZSUMB0(3,1),ZSUMB1(3,1), ZDM(NFLDSFIX)
 REAL(KIND=JPRB)    :: ZPRE1DT(YRDIM%NPROMA,2,YRDIM%NGPBLKS), ZPRENORMS(3,2), ZPSCOR
 REAL(KIND=JPRB)    :: ZAVG, ZDIFF,  ZDMRatio, ZMAXDIF, ZQM, ZC, ZL, ZMIN, ZMAX
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+! ------------------------------------------------------------------------------
 
 #include "dist_grid.h"
 #include "gath_grid.h"

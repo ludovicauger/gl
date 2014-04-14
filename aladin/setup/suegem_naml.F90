@@ -124,6 +124,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB), POINTER :: RMUCEN,RLOCEN,RSTRET,RNLGINC
+INTEGER(KIND=JPIM), POINTER :: NSTTYP,NHTYP
+
 #include "namgem.nam.h"
 #include "nemgeo.nam.h"
 

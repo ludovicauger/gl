@@ -62,7 +62,7 @@ SUBROUTINE LAITRE_GMV_TL( &
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
-USE INTDYN_MOD, ONLY : YYTRSCAW ,YYTLSCAW
+USE INTDYNSL_MOD, ONLY : YYTRSCAW ,YYTLSCAW
 
 !    -----------------------------------------------------------------------
 

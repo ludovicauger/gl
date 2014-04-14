@@ -1,6 +1,6 @@
 SUBROUTINE SUINI
 
-!**** *SUINI*  - INITIALIZE COMMON YEMINI
+!**** *SUINI*  - INITIALIZE MODULE YOMINI
 
 !     PURPOSE
 !     -------
@@ -10,9 +10,8 @@ SUBROUTINE SUINI
 !     ---------
 !        *CALL* *SUINI*
 
-!     EXTERNALS:
+!     EXTERNALS: None
 !     ----------
-!                SUDFI - INITIALIZE DIGITAL FILTERING VARIABLES
 
 !     EXPLICIT ARGUMENTS : None
 !     ------------------
@@ -29,8 +28,7 @@ SUBROUTINE SUINI
 !     MODIFICATIONS
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
-!      before cy37
+!      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI) before cy37
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -38,25 +36,36 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LFPART2
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMINI   , ONLY : LDFI, LBIAS, LINCR, LINITER, LSCRINI
+USE YOMVAR   , ONLY : LJCDFI
+
+!     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#include "namini.nam.h"
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!*      1. SET UP DEFAULT VALUES FOR YEMINI
+!     -------------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "namini.nam.h"
+#include "posnam.intfb.h"
+
+!     -------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUINI',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------------------------
+
+!*      1. SET UP DEFAULT VALUES FOR YOMINI
 !          --------------------------------
 
 !        1.1 Set implicit default values
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "posnam.intfb.h"
-IF (LHOOK) CALL DR_HOOK('SUINI',0,ZHOOK_HANDLE)
 LDFI=.FALSE.
 LBIAS=.FALSE.
 LINCR=.FALSE.
 LINITER=.FALSE.
 LSCRINI=.FALSE.
+
+!     -------------------------------------------------------------------------
 
 !*      2. READ NAMINI
 !          -----------
@@ -73,11 +82,15 @@ IF (LBIAS) THEN
   LINCR= .FALSE.
 ENDIF
 
+!     -------------------------------------------------------------------------
+
 !*      3. PRINT FINAL VALUES AND WARNING
 !          -------------------------------
 
-WRITE(NULOUT,*) '****COMMON /YEMINI/****'
+WRITE(NULOUT,*) '****Module /YOMINI/****'
 WRITE(NULOUT,*) 'LDFI = ', LDFI
+
+IF (LJCDFI .AND. (.NOT.LDFI)) CALL ABOR1(' SUINI: LJCDFI=T requires LDFI=T')
 
 IF (LDFI) THEN
   WRITE(NULOUT,*) 'INITIAL FIELDS ARE INITIALIZED BY DFI IN ARPEGE/ALADIN'
@@ -89,5 +102,6 @@ IF (LBIAS) THEN
 ENDIF
 IF (LINCR) WRITE(NULOUT,*) 'INCREMENTAL INITIALIZATION'
 
+!     -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINI
