@@ -18,6 +18,7 @@ MODULE BATOR_RAD_POSTPROC_MOD
 ! NaturalMergeSort
 ! RadSortHdr
 ! RadAvgBodies
+! CalcSolarZenith
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
@@ -1003,6 +1004,99 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
     END SUBROUTINE AVERAGE_LONLAT
 
 END SUBROUTINE RadAvgBodies
+
+!=====================================================================
+
+SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
+!**************************************************************************************************
+! Subroutine/Function | CalcSolarZenith
+! Source Filename     | bator_rad_postproc_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 08/01/2014
+!--------------------------------------------------------------------------------------------------
+! Description : Calculate the solar zenith angle for each observation
+!   KOBS        : Number of observations
+!   KOUTIDX     : Index where the solar zenit angle is stored in ZENTSUP
+!
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+  INTEGER(KIND=JPIM), INTENT(INOUT)     :: KOBS 
+  INTEGER(KIND=JPIM), INTENT(IN)        :: KOUTIDX
+
+  REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+  INTEGER(KIND=JPIM)                    :: IDATE(6)
+  TYPE(TDate)                           :: YTDATE, TNEWYEAR, TNEWYEAREVE
+  INTEGER(KIND=JPIM)                    :: JHDR
+  INTEGER(KIND=JPIM)                    :: ICURYEAR, IYEARDURATION
+  REAL(KIND=JPRB)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
+  REAL(KIND=JPRB)                       :: ZTST(KOBS), ZDECLIN(KOBS)
+
+  IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',0,ZHOOK_HANDLE)
+
+  WRITE(batout,'("       Solar Zenith calculation is starting... ",I," headers.")') &
+    & KOBS
+
+  ! Just in case there is nothing to do...
+  IF (KOBS > 0) THEN
+
+    ! Compute the fractional year (probably not very efficient...)
+    ICURYEAR = HUGE(1_JPIM)
+    DO JHDR = 1, KOBS
+      ! Give a more usable date and time...
+      CALL BATOR_FORMDATE(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)), IDATE)
+      YTDATE = New_DateFromArray(IDATE)
+      ! If necessary calculate the year begin/end
+      IF (ICURYEAR /= IDATE(1)) THEN
+        ICURYEAR = IDATE(1)
+        TNEWYEAR = New_DateFromArray( (/ ICURYEAR, 1, 1, 0, 0, 0 /) )
+        TNEWYEAREVE = New_DateFromArray( (/ ICURYEAR, 12, 31, 23, 59, 59 /) )
+        IYEARDURATION = Diff_Date(TNEWYEAREVE, TNEWYEAR)
+      ENDIF
+      ! Fractional year ?
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(Diff_Date(YTDATE, TNEWYEAR), JPRB) & 
+                      & / REAL(IYEARDURATION, JPRB)
+      ! Number of minutes since the day started ?
+      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRB) * 60._JPRB + &
+                    & REAL(IDATE(5), JPRB) + &
+                    & REAL(IDATE(6), JPRB) / 60._JPRB
+    ENDDO
+
+    ! Compute the solar angle (probably more efficient)
+    DO JHDR = 1, KOBS
+      ! Equation of time (minutes)
+      ZTST(JHDR) = 229.18_JPRB * (0.0000075_JPRB + &
+                &                 0.001868_JPRB * COS(ZFRACYEAR(JHDR)) - &
+                &                 0.032077_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                &                 0.014615_JPRB * COS(2 * ZFRACYEAR(JHDR)) - &
+                &                 0.040849_JPRB * SIN(2 * ZFRACYEAR(JHDR)) &
+                &                )
+      ! True solar time (minutes) (Note: here longitude is in degrees)
+      ZTST(JHDR) = ZDAYMIN(JHDR) + ZTST(JHDR) + 4 * ZENT(JHDR, NCILON)
+      ! True solar time (radians)
+      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRB - RPI
+      ! Solar declination (radians)
+      ZDECLIN(JHDR) = 0.006918_JPRB - 0.399912_JPRB * COS(ZFRACYEAR(JHDR)) + &
+                    & 0.070257_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                    & 0.006758_JPRB * COS(2 * ZFRACYEAR(JHDR)) + &
+                    & 0.000907_JPRB * SIN(2 * ZFRACYEAR(JHDR)) - &
+                    & 0.002697_JPRB * COS(3 * ZFRACYEAR(JHDR)) + &
+                    & 0.001480_JPRB * SIN(3 * ZFRACYEAR(JHDR))
+      ! Solar zenith angle
+      ZENTSUP(JHDR, KOUTIDX) = ACOS( &
+        &   SIN(ZENT(JHDR, NCILAT) * RADIANS) * SIN(ZDECLIN(JHDR)) + &
+        &   COS(ZENT(JHDR, NCILAT) * RADIANS) * COS(ZDECLIN(JHDR)) * COS(ZTST(JHDR)) &
+        & ) / RADIANS
+    ENDDO
+    
+  ENDIF
+
+  WRITE(batout,'("       Solar Zenith calculation is done...     ",I," headers.")') &
+    & KOBS
+
+  IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CalcSolarZenith
 
 !=====================================================================
 
