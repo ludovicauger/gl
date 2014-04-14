@@ -59,6 +59,7 @@ SUBROUTINE HRADP_ML_TL(KDLEN,KLEN,KSET,&
 !     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     H.Lawrence   12-Feb-2014  Bugfix for skintemperature sink variable
+!     LF Meunier  14-Apr-2014 : Fix TL of O3 (no impact at ECMWF)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -204,7 +205,7 @@ IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
         ENDIF
       ENDDO
     ENDDO
-    PO3F = PO3F5
+    PO3F = 0.0_JPRB
   ENDIF
 ENDIF
 

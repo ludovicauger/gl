@@ -61,6 +61,7 @@ SUBROUTINE RADTRAD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Niels Bormann  : 08-03-2011: RTTOV-10
 !     Niels Bormann    20-Jul-2011 Update IFS/RTTOV interface
 !     Alan Geer        17-Feb-2014 IFS/RTTOV interface improved
+!     LF Meunier       14-Apr-2014 CO2 slicing: don't allow the cloud top to be below the surface
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -229,16 +230,14 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPSSAT5(JJPF)=PPSSAT5(JJPF+IDONE)/100._JPRB
     ZUSSAT5(JJPF)=PUSSAT5(JJPF+IDONE)
     ZVSSAT5(JJPF)=PVSSAT5(JJPF+IDONE)
-    ZCTOP5(JJPF)=500._JPRB     ! cloud top pressure
-    ZCAMT5(JJPF)=0.0_JPRB      ! cloud amount
 
     IF(LTOVSCV .AND. LCLDSINK) THEN
       ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)     ! cloud top pressure
       ZCAMT5(JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
     ELSEIF (((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
-&         ((KSENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI))  THEN
-      ZCTOP5(JJPF)=PCTOP5(JJPF+IDONE)
-      ZCAMT5(JJPF)=PCAMT5(JJPF+IDONE)
+        &  ((KSENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI))  THEN
+      ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)     ! cloud top pressure
+      ZCAMT5(JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
     ELSE
       ZCTOP5(JJPF)=500.0_JPRB                                                                          
       ZCAMT5(JJPF)=0.0_JPRB                                                                

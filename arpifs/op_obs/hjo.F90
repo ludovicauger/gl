@@ -66,6 +66,7 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     C.Payan MF      16/01/12 : Still some modifications in scatt winds flagging part (bf + extension 
 !                               LSCATT_UPWDFLAG), base 37t1_bf.04 and 38_main
 !      28-Aug-2012   C. Payan  : 38t1 and 38r2 merging
+!      4-Apr-2014    LF. Meunier     During the H op. adj. test, don't use time correlated obs errors
 !     End Modifications
 !  -----------------------------------------------------------------------------
 
@@ -168,7 +169,7 @@ ZSIGNVAL(:,:)=1.0_JPRB
 !                 deferred until all time slots are available.
 !      This is done by storing PHOFX for later use, then setting PHOFX=RMDI
 
-IF(LTC .AND. NTCOBS_L /= 0 .AND. &
+IF(LTC .AND. NTCOBS_L /= 0 .AND. (.NOT. LTESTADJH) .AND. &
    & (KOBSTYPE == NSYNOP .OR. KOBSTYPE == NDRIBU)) THEN  
 
 !*!OCL NOVREC
