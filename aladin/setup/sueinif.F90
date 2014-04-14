@@ -1,4 +1,4 @@
-SUBROUTINE SUEINIF(KFIC,LDFIRST)
+SUBROUTINE SUEINIF(KFIC,LDFIRST,YDSP)
 
 !**** *SUEINIF* - Read data. LAM version of SUINIF.
 !     Purpose : Read initial and lateral boundary data from compacted files.
@@ -46,6 +46,7 @@ SUBROUTINE SUEINIF(KFIC,LDFIRST)
 !    K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !    K. Yessad (Nov 2012): new name SUEINIF.
 !    R. El Khatib   21-Aug-2013 file inquiry by only 1 mpi task
+!    B. Bochenek    04-Apr-2014 Phasing to CY40R2, Add optional YDSP
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,6 +65,7 @@ USE YOM_YGFL , ONLY : YGFL
 USE ELBC0B_MOD,ONLY : TEFRCL
 USE YOMMP0   , ONLY : MYPROC
 USE MPL_MODULE, ONLY: MPL_BARRIER
+USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 
 !----------------------------------------------------------------------
 
@@ -71,6 +73,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KFIC
 LOGICAL,INTENT(IN)            :: LDFIRST
+TYPE(spectral_field), OPTIONAL, INTENT(INOUT)  :: YDSP
 
 !----------------------------------------------------------------------
 
@@ -136,7 +139,11 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
     RETURN
   ENDIF
   LLINOR=.TRUE.
-  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+  IF(PRESENT(YDSP)) THEN
+    CALL SUSPEC(YDSP%SP3D,YDSP%SP2D,YDSP%SP1D,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+  ELSE
+    CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+  ENDIF
   IF(NFRCORM /= 0) THEN
      CALL CORMASS3A
   ENDIF
@@ -146,7 +153,11 @@ ENDIF
 !        ---------------------
 
 IF (LREASUR.AND.LDFIRST.AND.NSURFL>0) THEN
-  CALL SUGRIDF(IFILE,SPOR,LL_LDSPOR)
+  IF(PRESENT(YDSP)) THEN
+    CALL SUGRIDF(IFILE,YDSP%OROG,LL_LDSPOR)
+  ELSE
+    CALL SUGRIDF(IFILE,SPOR,LL_LDSPOR)
+  ENDIF
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
   IF(LFBDAP) THEN
@@ -183,7 +194,11 @@ ENDIF
 !        -------------------------------------
 
 IF (LSPRT) THEN
-  CALL ESPECRT(0)
+  IF(PRESENT(YDSP)) THEN
+    CALL ESPECRT(0,YDSP=YDSP)
+  ELSE
+    CALL ESPECRT(0)
+  ENDIF
 ENDIF
 
 !----------------------------------------------------------------------

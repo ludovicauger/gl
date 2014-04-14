@@ -34,7 +34,7 @@ SUBROUTINE EVARJKAD
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPVOR   ,SPDIV   , SPT      ,SPQ      ,SPSP
-USE YOMMP    , ONLY : NPSP   
+USE YOMMP    , ONLY : YRMP   
 USE YEMJK    , ONLY : VAJKGRASP,VAJKGRAVOR,VAJKGRADIV,VAJKGRAT,VAJKGRAQ
 
 !     ------------------------------------------------------------------
@@ -44,6 +44,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('EVARJKAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -61,4 +62,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJKAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EVARJKAD

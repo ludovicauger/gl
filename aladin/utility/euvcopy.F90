@@ -43,7 +43,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMSP    , ONLY : SPA1     ,SPUB     ,SPVB
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIMV  , ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
 
@@ -56,6 +56,7 @@ REAL(KIND=JPRB), SAVE :: ZMEANU(JPMXLE), ZMEANV(JPMXLE)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -82,4 +83,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EUVCOPY',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EUVCOPY

@@ -48,14 +48,14 @@ SUBROUTINE ESCALJGS
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NMSMAX
-USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
 USE YOMLAP   , ONLY : YRLAP   
 USE YEMLAP   , ONLY : YRLEP
 USE YOMJG    , ONLY : JB_STRUCT  ! JB_DATA%SPJB, FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
-USE YOMMP    , ONLY : MYLEVS   ,NPSP
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +71,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -136,4 +139,5 @@ ENDIF
 !    -------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESCALJGS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ESCALJGS

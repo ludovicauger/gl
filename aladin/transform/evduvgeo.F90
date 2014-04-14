@@ -50,11 +50,11 @@ SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG 
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMMP    , ONLY : NBSETLEV
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +69,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPV(:,:)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZGP(NPROMA,2*NFLEVG,NGPBLKS)
+REAL(KIND=JPRB) :: ZGP(YRDIM%NPROMA,2*YRDIMV%NFLEVG,YRDIM%NGPBLKS)
 
 INTEGER(KIND=JPIM) :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -80,6 +80,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE( NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -121,4 +125,5 @@ CALL EDIR_TRANS(PSPSCALAR=PSPV,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EVDUVGEO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EVDUVGEO

@@ -27,8 +27,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMJG    , ONLY : JB_STRUCT  ! SHUM, BFACT, SCORI_R, SCORI_I, LJBBALBETA
 
 !     ------------------------------------------------------------------
@@ -37,6 +37,8 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -71,4 +73,5 @@ ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELGES',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUELGES

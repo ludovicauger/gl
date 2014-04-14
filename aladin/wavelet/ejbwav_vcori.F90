@@ -35,7 +35,7 @@ SUBROUTINE EJBWAV_VCORI
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIMV   ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
@@ -51,6 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -140,4 +141,5 @@ DEALLOCATE(ZCR,ZCI,ZMR,ZMI)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EJBWAV_VCORI

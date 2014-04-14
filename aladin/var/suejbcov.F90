@@ -39,8 +39,8 @@ SUBROUTINE SUEJBCOV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMJG    , ONLY : JB_STRUCT ! NJBVERB, LJBTEST
 USE YOMLUN   , ONLY : NULOUT
 
@@ -67,6 +67,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbtest.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -145,4 +147,5 @@ IF (JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(JB_STRUCT%CONFIG%NJBVERB)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEJBCOV
