@@ -19,17 +19,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMMP    , ONLY : NPROCM
+USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETW
-USE YOMDIM   , ONLY : NSMAX
+USE YOMDIM   , ONLY : YRDIM
 USE MPL_MODULE
 
 !    --------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_R(-NSMAX:NSMAX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_I(-NSMAX:NSMAX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_R(-YRDIM%NSMAX:YRDIM%NSMAX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_I(-YRDIM%NSMAX:YRDIM%NSMAX) 
 
 !    --------------------------------------------------------------
 
@@ -43,6 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "set2pe.intfb.h"
 
 !    --------------------------------------------------------------
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NPROCM=>YRMP%NPROCM)
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',0,ZHOOK_HANDLE)
 !    --------------------------------------------------------------
 
@@ -82,4 +83,5 @@ ENDIF
 
 !    --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ECOMMJBBALBETA

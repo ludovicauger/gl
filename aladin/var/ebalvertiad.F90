@@ -101,16 +101,16 @@ IF (LHOOK) CALL DR_HOOK('EBALVERTIAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IRANKQ=1 ! rank of q among gfl fields of jb
-ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:)
+ZGFL(:,:,IRANKQ)=YDSPEC%Q(:,:)
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ! bc: q only gfl field in jb, mofify if this were to change. 
-IF (NPSP==1) ZSP=YDSPEC%SPR
+IF (NPSP==1) ZSP=YDSPEC%SP
 
 CALL TRMTOS(&
- & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP,&
+ & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T,PSPGFL=ZGFL,PSPSP=ZSP,&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
 !  2.  Convert from P and unbalanced fields to full fields
@@ -158,10 +158,10 @@ ENDDO
 
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
-YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
+ & PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T,PSPGFL=ZGFL,PSPSP=ZSP)
+YDSPEC%Q(:,:)=ZGFL(:,:,IRANKQ)
 
-IF (NPSP==1) YDSPEC%SPR=ZSP
+IF (NPSP==1) YDSPEC%SP=ZSP
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERTIAD',1,ZHOOK_HANDLE)

@@ -55,9 +55,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NDLON   ,NDGUXG   ,NDLUXG   ,&
- & NSMAX   ,NMSMAX  
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YEMGEO   , ONLY : ELON0   ,ELAT0   ,ELON1   ,ELON2   ,ELAT1   ,ELAT2
 
 !     ------------------------------------------------------------------
@@ -92,6 +91,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUXG=>YRDIM%NDGUXG, &
+ & NDLUXG=>YRDIM%NDLUXG, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EDOG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -169,4 +171,5 @@ IF (.NOT. LLOK .AND. LLABORT) CALL ABOR1 ('ABORT CALLED BY EDOG')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EDOG',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EDOG

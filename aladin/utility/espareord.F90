@@ -75,7 +75,7 @@ INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !       -----------------------------------------------------------------------
-ASSOCIATE( NSMAX=>YRDIM%NSMAX, ,NMSMAX=>YRDIM%NMSMAX, NSEFRE=>YRDIM%NSEFRE, &
+ASSOCIATE( NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSEFRE=>YRDIM%NSEFRE, &
   & NSPEC2G=>YRDIM%NSPEC2G )
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
 !       -----------------------------------------------------------------------

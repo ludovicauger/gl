@@ -28,7 +28,7 @@ USE YOMCLI   , ONLY : LGLOBE   ,NDATX    ,NDATY    ,NGLOBX   ,&
  & EDLAT  
 USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
+USE YOMGEM   , ONLY : YRGEM
 
 !     ------------------------------------------------------------------
 
@@ -40,6 +40,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
+ASSOCIATE(NSTTYP=>YRGEM%NSTTYP, RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('EGEO923',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -93,4 +94,5 @@ NPOTYP= NSTTYP
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGEO923',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EGEO923

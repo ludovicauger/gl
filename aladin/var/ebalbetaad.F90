@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
 ASSOCIATE( NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
-  & NSPEC2=>YRDIM%NSPEC2, NFLSUR=>YRDIMV=>NFLSUR )
+  & NSPEC2=>YRDIM%NSPEC2, NFLSUR=>YRDIMV%NFLSUR )
 IF (LHOOK) CALL DR_HOOK('EBALBETAAD',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 

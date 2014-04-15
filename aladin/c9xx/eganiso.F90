@@ -46,9 +46,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
-USE YOMGEM   , ONLY : NTSTAGP
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : YRGEM
+USE YOMGSGEOM    , ONLY : YRGSGEOM_NB
 
 !     ------------------------------------------------------------------
 
@@ -63,7 +63,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KPDG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IADL(NDGLG)
+INTEGER(KIND=JPIM) :: IADL(YRDIM%NDGLG)
 
 INTEGER(KIND=JPIM) :: IADR, IPT, J, JI, JJ
 
@@ -71,6 +71,8 @@ REAL(KIND=JPRB) :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+ & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('EGANISO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -119,4 +121,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGANISO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EGANISO

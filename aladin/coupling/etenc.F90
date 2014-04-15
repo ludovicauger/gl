@@ -57,8 +57,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTOP
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
@@ -99,6 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('ETENC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -144,4 +145,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETENC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ETENC

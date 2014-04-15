@@ -50,8 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON
+USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
@@ -67,7 +66,7 @@ INTEGER(KIND=JPIM) :: JPBY
 INTEGER(KIND=JPIM) :: JPNCH
 PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
-REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
+REAL(KIND=JPRB) :: ZS(YRDIM%NDGLG*YRDIM%NDLON,JPNCH)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
 
 REAL(KIND=JPRB) :: ZSCALE
@@ -92,6 +91,8 @@ LOGICAL :: LLIMST, LLDATA, LLOPEN
 #include "einter2.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*
@@ -247,4 +248,5 @@ CALL FAIRME (IREP,INUM,'KEEP')
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EINCLI9',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EINCLI9

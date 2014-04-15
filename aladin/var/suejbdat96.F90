@@ -49,11 +49,10 @@ SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NPROC
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC    ,MYPROC
 USE YOMJG    , ONLY : JB_STRUCT  ! LCORCOSU ,NJBVERB, NSMAX_JB, NMSMAX_JB
 
 !    ------------------------------------------------------------------
@@ -72,10 +71,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVQ(KLEV,KLEV,0:KNUMB-1)
 !    ------------------------------------------------------------------
 
 !  file-specific data
-REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
+REAL(KIND=JPRB) :: ZPDAT(YRDIMV%NFLEVG+1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
      & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
-REAL(KIND=JPRB) :: ZDUM(NFLEVG,NFLEVG,0:NSMAX)
+REAL(KIND=JPRB) :: ZDUM(YRDIMV%NFLEVG,YRDIMV%NFLEVG,0:YRDIM%NSMAX)
 
 !  GSA file-specific data
 CHARACTER :: CLID*10,CLCOM*70
@@ -97,6 +96,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbcosu.intfb.h"
 
 !    ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
 !    ------------------------------------------------------------------
 
@@ -310,4 +311,5 @@ IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
 !    ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUEJBDAT96

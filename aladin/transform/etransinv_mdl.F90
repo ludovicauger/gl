@@ -57,10 +57,10 @@ SUBROUTINE ETRANSINV_MDL(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PSPSP,PSPHV,PSPGFL,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NSPEC2 , NPROMA 
+USE YOMDIM    ,ONLY : YRDIM 
 USE YOMDIMF   ,ONLY : NFTHER , LVOR   ,LUVDER 
-USE YOMDIMV   ,ONLY : NFLEVG 
-USE YOMMP     ,ONLY : NBSETLEV,NBSETSP
+USE YOMDIMV   ,ONLY : YRDIMV 
+USE YOMMP     ,ONLY : YRMP
 USE YOMMP0    ,ONLY : MYSETV
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMGMV    ,ONLY : YT0
@@ -104,7 +104,7 @@ LOGICAL  ,OPTIONAL  ,INTENT(IN)  :: LDHDDDH
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSP(1,NSPEC2)
+REAL(KIND=JPRB) :: ZSP(1,YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPTND_HV(:,:,:)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV,IFLDHV
 INTEGER(KIND=JPIM) :: IVSETSC(1)
@@ -114,8 +114,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "einv_trans.h"
-
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -271,4 +273,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ETRANSINV_MDL

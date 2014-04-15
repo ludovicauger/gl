@@ -52,7 +52,7 @@ USE YOMCST   , ONLY : RA
 
 IMPLICIT NONE
 
-CHARACTER(LEN=5)  , OPTIONAL, INTENT(IN)  :: CDMODE
+CHARACTER(LEN=5) ,OPTIONAL, INTENT(IN)    :: CDMODE
 
 !      -----------------------------------------------------------------
 

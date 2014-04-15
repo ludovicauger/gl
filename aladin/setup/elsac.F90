@@ -47,10 +47,10 @@ USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
 USE ELBC3_MOD, ONLY : NDD01
 USE YEMCT0   , ONLY : LSMIXBC, ERESBC, VEXPLSMIX
-USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NS3D, NS2D
-USE YOMMP    , ONLY : NPSP
+USE YOMMP    , ONLY : YRMP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMVERT  , ONLY : YRVETA
 USE YOMLAP   , ONLY : YRLAP
@@ -81,6 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "upspec.intfb.h"
 
 !     ----------------------------------------------------------------------
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, NSPEC2=>YRDIM%NSPEC2, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 !     ----------------------------------------------------------------------
 !*    1. Save coupling values needed for classical temporal loop
@@ -256,4 +258,5 @@ ENDIF
 
 !     ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ELSAC

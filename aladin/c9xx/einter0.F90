@@ -32,11 +32,11 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
+USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMGEM   , ONLY : NTSTAGP
+USE YOMGEM   , ONLY : YRGEM
 USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
-USE YOMGC    , ONLY : YRGSGEOM_NB
+USE YOMGSGEOM    , ONLY : YRGSGEOM_NB
 USE YOMCST   , ONLY : RPI      ,RA
 
 !    ---------------------------------------------------------------------
@@ -49,13 +49,15 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KPINT
 
 !    ---------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IADL(NDGLG)
+INTEGER(KIND=JPIM) :: IADL(YRDIM%NDGLG)
 INTEGER(KIND=JPIM) :: IP, JI, JJ
 
 REAL(KIND=JPRB) :: ZD, ZEPS, ZM, ZP, ZR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    ---------------------------------------------------------------------
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('EINTER0',0,ZHOOK_HANDLE)
 !    ---------------------------------------------------------------------
 
@@ -90,4 +92,5 @@ ENDIF
 
 !    ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTER0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EINTER0

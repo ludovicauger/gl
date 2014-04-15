@@ -103,14 +103,14 @@ IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
 
 IRANKQ=1 ! rank of Q among GFL
 
-ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:)
+ZGFL(:,:,IRANKQ)=YDSPEC%Q(:,:)
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ! bc! only q in gfl, to modify if it were not the case any more
-IF (NPSP==1) ZSP=YDSPEC%SPR
-CALL TRMTOS (PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM, &
+IF (NPSP==1) ZSP=YDSPEC%SP
+CALL TRMTOS (PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T, &
            & PSPGFL=ZGFL,PSPSP=ZSP,&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
@@ -162,9 +162,9 @@ ENDDO
 ! bc: only q in gfl, to modify if it were not the case any more
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM,PSPGFL=ZGFL,PSPSP=ZSP)
-YDSPEC%HUM(:,:)=ZGFL(:,:,IRANKQ)
-IF (NPSP==1) YDSPEC%SPR=ZSP
+ & PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%T,PSPGFL=ZGFL,PSPSP=ZSP)
+YDSPEC%Q(:,:)=ZGFL(:,:,IRANKQ)
+IF (NPSP==1) YDSPEC%SP=ZSP
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERTI',1,ZHOOK_HANDLE)
