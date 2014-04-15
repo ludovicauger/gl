@@ -299,7 +299,7 @@ PTHV_UP(:,KKB) = ZTH_UP(:,KKB)*((1+ZRVORD*PRV_UP(:,KKB))/(1+PRT_UP(:,KKB)))
 ! compute mean rsat in updraft
 PRSAT_UP(:,KKB) = ZRSATW(:)*(1-PFRAC_ICE_UP(:,KKB)) + ZRSATI(:)*PFRAC_ICE_UP(:,KKB)
 
-!Tout est commente pour tester dans un premier temps la séparation en deux de la 
+!Tout est commente pour tester dans un premier temps la sï¿½paration en deux de la 
 !  boucle verticale, une pour w et une pour PEMF                                                            
 
 ZG_O_THVREF=XG/ZTHVM_F

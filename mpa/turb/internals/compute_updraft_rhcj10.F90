@@ -43,7 +43,6 @@
 !!     ------
 !!     Y. Bouteloup (2012)
 !!     R. Honert Janv 2013 ==> corection of some coding bugs
-!!     Y. Bouteloup Janv 2014 ==> Allow the use of loops in the both direction
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -307,7 +306,7 @@ PTHV_UP(:,KKB) = ZTH_UP(:,KKB)*((1+ZRVORD*PRV_UP(:,KKB))/(1+PRT_UP(:,KKB)))
 ! compute mean rsat in updraft
 PRSAT_UP(:,KKB) = ZRSATW(:)*(1-PFRAC_ICE_UP(:,KKB)) + ZRSATI(:)*PFRAC_ICE_UP(:,KKB)
 
-!Tout est commente pour tester dans un premier temps la séparation en deux de la 
+!Tout est commente pour tester dans un premier temps la sï¿½paration en deux de la 
 !  boucle verticale, une pour w et une pour PEMF                                                            
 
 ZG_O_THVREF=XG/ZTHVM_F
@@ -324,7 +323,7 @@ GLMIX=.TRUE.
 ZTKEM_F(:,KKB)=0.
 
 
-CALL COMPUTE_BL89_ML(KKA,KKB,KKE,KKU,KKL,PDZZ,ZTKEM_F(:,KKB),ZG_O_THVREF(:,KKB),ZTHVM_F,KKB,GLMIX,.FALSE.,ZLUP)
+CALL COMPUTE_BL89_ML(KKA,KKB,KKE,KKU,KKL,PDZZ,ZTKEM_F,ZG_O_THVREF,ZTHVM_F,KKB,GLMIX,ZLUP)
 ZLUP(:)=MAX(ZLUP(:),1.E-10)
 
 ! Compute Buoyancy flux at the ground
