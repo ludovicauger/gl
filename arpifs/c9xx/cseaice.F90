@@ -79,8 +79,8 @@ LOGICAL :: LLF
 !  -------------------------------------------
 !    NDAYDAT   date of the analysis
 !    NMXOBSAT  max. number of satellite observations (for arrays size)
-!    QCSLIM    ] seuils de SST pour detecter les [ --> eau libre  (conc. = 0%)
-!    QCILIM    ]   valeurs aberrantes (en �C)    [ --> glace  (conc. = 100%)
+!    QCSLIM    ] seuils de SST pour detecter les       [ --> eau libre  (conc. = 0%)
+!    QCILIM    ]   valeurs aberrantes (en degres C)    [ --> glace  (conc. = 100%)
 !    QCSEU     max. variation of the concentration field from day to day
 !               (no control if negative)
 !    LHIST     if .TRUE. and no previous sea ice file --> ABORT
@@ -133,7 +133,7 @@ NMXOBSAT=500000
 NLIMDAT=30
 LHIST=.FALSE.
 QCSLIM=1.0_JPRB
-QCILIM=-12.0_JPRB
+QCILIM=-30.0_JPRB
 QCSEU=20.0_JPRB
 RIPORT=200000.0_JPRB
 RIALPHA=0.08_JPRB
