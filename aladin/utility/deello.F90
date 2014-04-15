@@ -62,6 +62,7 @@ USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIPDE   ,RDIVDE   ,RDIGFLE  ,RDISPE   ,RDSVORE  ,RDSDIVE ,RDSVDE
 USE YEMLAP   , ONLY : YRLEP
 USE YOMCVA   , ONLY : CVA_STRUCT
+USE YOMGEM   , ONLY : YRGEM
 USE YEMVARGP , ONLY : GVARGP
 USE CONTROL_VECTORS
 USE ELBC0B_MOD, ONLY : DEALLOCATE_ELBC0B
@@ -78,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "deello_geometry.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('DEELLO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -217,4 +219,5 @@ CALL DEALLOCATE_ELBC0B
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DEELLO',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DEELLO
