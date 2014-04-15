@@ -186,7 +186,7 @@ SUBROUTINE CPTEND_NEW ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
 !        Modified 11-03-31 by M. Deque : Relax. of Meso. Specific Humidity added (fix)
 !        2011-09-07 J.M. Piriou: PCMT convection scheme.
 !        2013-11, D. Degrauwe: Bugfix (use halflevel cp in case of NDPSFI=1).
-!        2014-02 JMP : Debug ZFHIMCC
+!        2014-02-20 J.M. Piriou: fix 2 bugs in ZFHIMCC computation.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
