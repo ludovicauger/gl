@@ -449,7 +449,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using MATMUL function
@@ -687,7 +687,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-       USE PARKIND1, ONLY : JPRB
+       USE PARKIND1, ONLY : JPIM, JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)

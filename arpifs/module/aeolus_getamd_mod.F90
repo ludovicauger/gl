@@ -74,8 +74,8 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KLEN
 ! Local variables
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: Z_LAT        ! latitude in degrees
-REAL(KIND=JPRB) :: fcseradi     ! function to calculate effective radius
-REAL(KIND=JPRB) :: fcsglat      ! fucntion to calculate g varying with latitude
+REAL(KIND=JPRB), EXTERNAL :: fcseradi     ! function to calculate effective radius
+REAL(KIND=JPRB), EXTERNAL :: fcsglat      ! fucntion to calculate g varying with latitude
 REAL(KIND=JPRB) :: Z_GRAV       ! gravitational acceleration [m/s^2]
 REAL(KIND=JPRB) :: Z_RADIUS     ! Effective Earth radius [m]
 REAL(KIND=JPRB) :: Z_ZTOP       ! Geometric height at top of level-layer [m] 

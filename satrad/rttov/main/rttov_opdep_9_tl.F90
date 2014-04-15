@@ -198,8 +198,9 @@ SUBROUTINE rttov_opdep_9_tl( &
             & fast_coef%watervapour(lay, chan, 12) * predictors_tl%watervapour(12, lay, prof) +     &
             & fast_coef%watervapour(lay, chan, 13) * predictors_tl%watervapour(13, lay, prof)
           IF (coef%nch4 > 0) THEN
-            t2 = t2 + fast_coef%watervapour(lay, chan, 14) * predictors_tl%ch4(1, lay, prof) + fast_coef%watervapour(lay, chan, 15)     &
-              &  * (predictors_tl%ch4(1, lay, prof) * predictors%ch4(3, lay, prof) +                                          &
+            t2 = t2 + fast_coef%watervapour(lay, chan, 14) * predictors_tl%ch4(1, lay, prof) +       &
+              & fast_coef%watervapour(lay, chan, 15)     &
+              &  * (predictors_tl%ch4(1, lay, prof) * predictors%ch4(3, lay, prof) +                 &
               & predictors%ch4(1, lay, prof) * predictors_tl%ch4(3, lay, prof))
           ENDIF
           opticaldepth_tl(lay, j) = opticaldepth_tl(lay, j) + t1 + t2

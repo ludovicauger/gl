@@ -88,7 +88,9 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 
        ! If a RMDI is found, but this observation was still selected in smos_process as  
        ! being the closest to a grid point, then I still want to keep the flag as defined in yomsmos
-       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF (JROF,IPOL,IANG)
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. &
+         & PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) &
+         &   ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF (JROF,IPOL,IANG)
 
        ! Only active obs is mapped back to obs space 
        ! Protect also in case the observation is not active by the smos screening

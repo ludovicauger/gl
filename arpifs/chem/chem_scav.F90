@@ -382,7 +382,8 @@ DO JK=1,KLEV
            ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
          ELSE
 !  dissolved fraction is flux from above (PWLOSS) + disolved rain water content ! eq 17  minus delta m_i_top      
-           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( PWLOSS(JL,IWETDEP) * PTSPHY) / (ZDP/RG) - ZLIQ2TOT * PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
+           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( PWLOSS(JL,IWETDEP) * PTSPHY) / (ZDP/RG) - ZLIQ2TOT * &
+             & PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
         ENDIF
         PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
         PWLOSS(JL,IWETDEP) = PWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
