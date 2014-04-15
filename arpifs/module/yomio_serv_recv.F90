@@ -1,3 +1,0 @@
-MODULE YOMIO_SERV_RECV
-! Obsolete; to be removed
-END MODULE YOMIO_SERV_RECV

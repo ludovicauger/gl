@@ -1,3 +1,0 @@
-SUBROUTINE PREPACKA1 
-! Obsolete; to be removed
-END SUBROUTINE PREPACKA1 
