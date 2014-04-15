@@ -97,7 +97,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
                          & VerifDate, UVCOM
 USE BATOR_RAD_POSTPROC_MOD, ONLY : AvgMaskDef, PrintAvgMask, ReadAvgMask, &
-                                 & FreeAvgMask, RadAvgBodies
+                                 & FreeAvgMask, RadAvgBodies, CalcSolarZenith
 
 USE BATOR_DATETIME_MOD
 
@@ -7115,7 +7115,7 @@ END SUBROUTINE Post_Amsub
 ! Author              | LF. Meunier (CNRM/GMAP/OBS)
 ! Creation Date       | 14/10/2013
 !--------------------------------------------------------------------------------------------------
-! Description : post-processing for SSMIS data : averaging
+! Description : post-processing for SSMIS data : averaging + solar zenith angle calculation
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
@@ -7142,6 +7142,10 @@ SUBROUTINE Post_Ssmis(kobs,kw,iterr)
   ENDIF
 
   CALL FreeAvgMask(AvgMask)
+
+  CALL CalcSolarZenith(kobs, 9)
+                           ! SolarZenith |
+                           ! - ZENTSUP - |
 
   WRITE(batout,'(">>>>>  INFO : End of SSMIS post-processing")')
 
