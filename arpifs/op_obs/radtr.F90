@@ -74,6 +74,7 @@ SUBROUTINE RADTR(KSAT,KSENSOR,KDPROF,KPROF,KDFS,KMXCH,KNCH,PRCH,&
 !     V.Guidard      31-Jul-2012 Merge co2cldairs and co2cldiasi into generic co2slicing
 !     P.Marguinaud   07-Nov-2012 Fix array bounds
 !     Alan Geer      17-Feb-2014 IFS/RTTOV interface improved
+!     LF Meunier     14-Apr-2014 CO2 slicing: don't allow the cloud top to be below the surface
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -263,8 +264,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ELSEIF ((((KSENSOR == MSENSOR_AIRS).AND.(LCO2_DIAG_AIRS)) .OR.&
      & ((KSENSOR == MSENSOR_IASI).AND.(LCO2_DIAG_IASI))).AND.&
      & (.NOT.(LL_RETR_EMIS_TSKIN))) THEN
-      ZCTOP(JJPF)=PCTOP(JJPF+IDONE)
-      ZCAMT(JJPF)=PCAMT(JJPF+IDONE)
+      ZCTOP(JJPF)=MIN(MAX(PCTOP(JJPF+IDONE),51.0_JPRB),ZPSSAT(JJPF)-CTOP_SFC_OFFSET)
+      ZCAMT(JJPF)=MIN(MAX(PCAMT(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
     ELSE
       ZCTOP(JJPF)= 500.0_JPRB     ! cloud top pressure
       ZCAMT(JJPF)= 0.0_JPRB       ! cloud amount

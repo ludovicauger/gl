@@ -61,7 +61,7 @@ SUBROUTINE RADTR_ML_AD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,KTOPLEVELS,&
 !     A. Geer      28-Feb-2012 Cloud sink CTOP protection improved
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     Alan Geer   27-Jun-2013 : Cloudy IR options and RTTOV/IFS interface improved 
-
+!     LF Meunier  14-Apr-2014 : Remove useless code
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -246,8 +246,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPSSAT5(JJPF)=PPSSAT5(JJPF+IDONE)/100._JPRB
     ZUSSAT5(JJPF)=PUSSAT5(JJPF+IDONE)
     ZVSSAT5(JJPF)=PVSSAT5(JJPF+IDONE)
-    ZCTOP5(JJPF)=500._JPRB     ! cloud top pressure
-    ZCAMT5(JJPF)=0.0_JPRB      ! cloud amount
 
     IF(LTOVSCV .AND. LCLDSINK) THEN
       ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)     ! cloud top pressure

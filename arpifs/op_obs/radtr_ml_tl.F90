@@ -62,7 +62,7 @@ SUBROUTINE RADTR_ML_TL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,KTOPLEVELS,&
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     Alan Geer   26-Jun-2013 : Per-observation adjoint test of RTTOV_EC_TL/AD
 !     Alan Geer   27-Jun-2013 : Cloudy IR options and RTTOV/IFS interface improved 
-
+!     LF Meunier  14-Apr-2014 : AD bf for cloud top pressure
 !*    ------------------------------------------------------------------
 
 
@@ -309,8 +309,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPSSAT5(JJPF)=PPSSAT5(JJPF+IDONE)/100._JPRB
     ZUSSAT5(JJPF)=PUSSAT5(JJPF+IDONE)
     ZVSSAT5(JJPF)=PVSSAT5(JJPF+IDONE)
-    ZCTOP5(JJPF)=500._JPRB     ! cloud top pressure
-    ZCAMT5(JJPF)=0.0_JPRB      ! cloud amount
 
     ZTSSAT(JJPF)=PTSSAT(JJPF+IDONE)
     ZT2SAT(JJPF)=PT2SAT(JJPF+IDONE)
@@ -318,8 +316,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPSSAT(JJPF)=PPSSAT(JJPF+IDONE)/100._JPRB
     ZUSSAT(JJPF)=PUSSAT(JJPF+IDONE)
     ZVSSAT(JJPF)=PVSSAT(JJPF+IDONE)
-    ZCTOP(JJPF)=0._JPRB       ! cloud top pressure
-    ZCAMT(JJPF)=0.0_JPRB      ! cloud amount
 
    IF(LTOVSCV .AND. LCLDSINK) THEN
     ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)      
@@ -333,7 +329,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZCAMT5(JJPF)=PCAMT5(JJPF+IDONE)      ! cloud amount
     ZCAMT(JJPF)=0.0_JPRB
    ELSE
-    ZCTOP5(JJPF)=555.0_JPRB      ! cloud top pressure
+    ZCTOP5(JJPF)=500.0_JPRB      ! cloud top pressure
     ZCTOP(JJPF)=0.0_JPRB
     ZCAMT5(JJPF)=0.0_JPRB        ! cloud amount
     ZCAMT(JJPF)=0.0_JPRB
