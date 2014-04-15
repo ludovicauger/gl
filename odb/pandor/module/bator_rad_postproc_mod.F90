@@ -1034,8 +1034,8 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
 
   IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',0,ZHOOK_HANDLE)
 
-  WRITE(batout,'("       Solar Zenith calculation is starting... ",I," headers.")') &
-    & KOBS
+  WRITE(batout,'(a40,i0,a9)') &
+    & 'Solar Zenith calculation is starting... ',KOBS,' headers.'
 
   ! Just in case there is nothing to do...
   IF (KOBS > 0) THEN
@@ -1091,8 +1091,8 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
     
   ENDIF
 
-  WRITE(batout,'("       Solar Zenith calculation is done...     ",I," headers.")') &
-    & KOBS
+  WRITE(batout,'(a36,i0,a9)') &
+    & 'Solar Zenith calculation is done... ',KOBS,' headers.'
 
   IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',1,ZHOOK_HANDLE)
 

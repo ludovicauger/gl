@@ -168,32 +168,32 @@ SELECT CASE (KSENSOR)
      & .OR. (PLS5 < RLSTH_EMIS .AND. PTS5 < RTSTH_ICE))THEN
       ! Over land or seaice
       ! Temperature-sounding channels
-      IF(ZFGDEP(5) /= RMDI)THEN
-        IF(ABS(ZFGDEP(5)) > 0.7_JPRB)THEN
-          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
+      IF(PFGDEP(5) /= RMDI)THEN
+        IF(ABS(PFGDEP(5)) > 0.7_JPRB)THEN
+          KREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
-        JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
+        KREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
       ENDIF
       ! Humidity-sounding channels
       IF(      (PLS5 < RLSTH_EMIS .OR. PCI5 >= PLS5) &
        & .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
         ! Use channel 16 for QC over sea-ice
-        IF(ZFGDEP(16) /= RMDI)THEN
-          IF(ABS(ZFGDEP(16)) > 5.0_JPRB)THEN
-            JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
+        IF(PFGDEP(16) /= RMDI)THEN
+          IF(ABS(PFGDEP(16)) > 5.0_JPRB)THEN
+            KREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
           ENDIF
         ELSE
-          JREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
+          KREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
         ENDIF
       ELSE
         ! Otherwise channel 17
-        IF(ZFGDEP(17) /= RMDI)THEN
-          IF(ABS(ZFGDEP(17)) > 5.0_JPRB)THEN
-            JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
+        IF(PFGDEP(17) /= RMDI)THEN
+          IF(ABS(PFGDEP(17)) > 5.0_JPRB)THEN
+            KREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
           ENDIF
         ELSE
-          JREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
+          KREJECT(16:22)   = ND1EVENT%BAD_PRACTICE
         ENDIF
       ENDIF
     ELSE
@@ -248,17 +248,17 @@ SELECT CASE (KSENSOR)
       ! The following lines are adapted from the old AMSU-A surface 
       ! classifications, and are intended to identify snow-free surfaces
       ! LFM: I still think there is a bug (see remarks for AMSU-A)
-      IF(ZOBS(1) /= RMDI .AND. ZOBS(2) /= RMDI .AND. ZOBS(3) /= RMDI &
+      IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(3) /= RMDI &
        &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) /= RMDI)THEN
-        IF(       ( ZOBS(1) - ZOBS(2) <= 1.0_JPRB .OR. ZOBS(16) >= 230.0_JPRB) &
-         &  .AND. ( ZOBS(1) >= 258.0_JPRB) &
+        IF(       ( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(16) >= 230.0_JPRB) &
+         &  .AND. ( POBS(1) >= 258.0_JPRB) &
          &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 3.0_JPRB)THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(16)  = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(16)  = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
-        JREJECT(1:7) = ND1EVENT%BAD_PRACTICE
-        JREJECT(16)  = ND1EVENT%BAD_PRACTICE
+        KREJECT(1:7) = ND1EVENT%BAD_PRACTICE
+        KREJECT(16)  = ND1EVENT%BAD_PRACTICE
       ENDIF
     ENDIF
 
