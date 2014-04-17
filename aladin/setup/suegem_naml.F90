@@ -7,7 +7,7 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        Initialize geometry and biperiodicisation keys in LAM models: namelist variables
 !        LAM version of SUGEM_NAML.
 
-!        Initialize some quantities of YOMGEM and YEMGEO:
+!        Initialize some quantities of YOMGEM, YEMGEO and YEMGSL:
 !        Reads NAMGEM and NEMGEO.
 
 !**   Interface.
@@ -17,11 +17,11 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        Explicit arguments :
 !        --------------------
 !        OUTPUT:
-!           PGM
-!           PGNORX
-!           PGNORY
-!           PGELAM
-!           PGELAT
+!           PGM       : mapping factor.
+!           PGNORX    : zonal component of compass (cf. GNORDL in YRGSGEOM).
+!           PGNORY    : meridian component of compass (cf. GNORDM in YRGSGEOM).
+!           PGELAM    : geographic longitude in radians (cf. GELAM in YRGSGEOM).
+!           PGELAT    : geographic latitude in radians (cf. GELAT in YRGSGEOM).
 
 !        Implicit arguments :
 !        --------------------
@@ -59,6 +59,7 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (April 2014) Fix bugs, improve comments and printings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -66,7 +67,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NSUPERSEDE, UGEMU, USTRET
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LRPLANE, LALLOPR
+USE YOMCT0   , ONLY : NPRINTLEV, LRPLANE, LALLOPR
 USE YOMMP0   , ONLY : LOUTPUT, MYPROC
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
 USE YOMCST   , ONLY : RPI, RA, ROMEGA
@@ -75,13 +76,12 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & ELAT2    ,ELON0    ,ELAT0    ,ELX      ,ELY      ,&
  & LMAP     ,LMRT     ,&
  & EXWN     ,EYWN     ,EDELX    ,EDELY              ,&
- & RCORI_ACAD, RLAT_ACAD, RLON_ACAD  
+ & RCORI_ACAD, RLAT_ACAD, RLON_ACAD, LREDEL_IN_METRES
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC  
 USE YEMDIM   , ONLY : NNOEXTZL, NNOEXTZG
 USE EGGPACK  , ONLY : LOLA     ,NBPTS    ,PGN      ,DELTA    ,ERROR    ,&
  & DOMI     ,XY       ,PARAM_PROJ,ANGLE_DOMAIN,LATLON_TO_XY,MAKDO
-!!broken USE YOMFPG   , ONLY : FPNLGINC
 
 !     ------------------------------------------------------------------
 
@@ -121,16 +121,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "posnam.intfb.h"
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB), POINTER :: RMUCEN,RLOCEN,RSTRET,RNLGINC
 INTEGER(KIND=JPIM), POINTER :: NSTTYP,NHTYP
 
 #include "namgem.nam.h"
 #include "nemgeo.nam.h"
+
+!     ------------------------------------------------------------------
+
+#include "posnam.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
@@ -152,7 +152,7 @@ IF (LHOOK) CALL DR_HOOK('SUEGEM_NAML',0,ZHOOK_HANDLE)
 !*       1.    SET THE DEFAULT VALUES AND MODIFY THEM
 !              ---------------------------------------
 
-!       Initialisation
+! * Default values (angles are given in degrees).
 
 PGELAT=0.0_JPRB
 PGELAM=0.0_JPRB
@@ -171,10 +171,10 @@ RLAT_ACAD=-999999._JPRB
 RLON_ACAD=-999999._JPRB
 Z2PI=2.0_JPRB*RPI
 
-IF (NSUPERSEDE == 1.OR.LFPART2) THEN
+IF (NSUPERSEDE == 1) THEN
   LMAP=(USTRET >= 0.0_JPRB)
 
-  IF(UGEMU(2) < 0.0_JPRB .AND. LMAP) THEN
+  IF(LMAP .AND. .NOT.LRPLANE) THEN
     ZIRDTODG=ZRDTODG
     LMRT = .FALSE.
   ELSE
@@ -213,12 +213,14 @@ ELSE
   LMRT  = .FALSE.
 ENDIF
 
+! * Read namelist NEMGEO (angles are given in degrees).
+
 CALL POSNAM(NULNAM,'NEMGEO')
 READ(NULNAM,NEMGEO)
 
-!       1.1 OVERWRITE DEFAULT/NAME LIST VALUES WITH COMMAND LINE ARGUMENTS
+! * Overwrite default/namelist values with former command line arguments for YEMGEO/NEMGEO variables).
 
-IF (NSUPERSEDE == 1.OR.LFPART2) THEN
+IF (NSUPERSEDE == 1) THEN
   LLMAP=USTRET >= 0.0_JPRB
   IF (ABS(ELON0-(ZRDTODG*UGEMU(3))) > ZEPS) THEN
     ELON0=ZRDTODG*UGEMU(3)
@@ -255,19 +257,21 @@ IF (NSUPERSEDE == 1.OR.LFPART2) THEN
   ENDIF
 ENDIF
 
+! * Read namelist NAMGEM.
+
 CALL POSNAM(NULNAM,'NAMGEM')
 READ(NULNAM,NAMGEM)
 
-!!broken IF (LFPART2) THEN
-!!broken   RNLGINC=FPNLGINC
-!!broken ENDIF
 YRGEM%RNLGINC=MIN(1.0_JPRB,MAX(0.0_JPRB,YRGEM%RNLGINC))
 
 IF (LOUTPUT) THEN
+  WRITE(NULOUT,*) ' '
+  WRITE(NULOUT,*) ' --- Printings in SUEGEM_NAML:'
   WRITE(NULOUT,FMT='('' RNLGINC  = '',E13.7)') YRGEM%RNLGINC
 ENDIF
 
 !     ------------------------------------------------------------------
+
 !*       2.    Allocations (moved from SUALLO)
 !              -------------------------------
 
@@ -296,16 +300,30 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.   Initialize part of YEMGEO for Arpege-Aladin
-!             -------------------------------------------
+!*       4.   Initialize part of YEMGEO for LAM models.
+!             -----------------------------------------
+
+! * In what unit are EDELX, EDELY, ELX, ELY?
+IF(LMAP .AND. .NOT.LRPLANE) THEN
+  ! Case where (EDELX,EDELY) are given in degrees in NEMGEO, then converted into radians.
+  !  ELX and ELY are in radians.
+  LREDEL_IN_METRES=.FALSE.
+ELSE
+  ! Case where EDELX, EDELY, ELX, ELY are in metres.
+  LREDEL_IN_METRES=.TRUE.
+ENDIF
 
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'('' GEOMETRICAL DIRECTIVES IN ALADIN: '')')
   WRITE(NULOUT,'('' LMAP   = '',L2)') LMAP
   WRITE(NULOUT,'('' LMRT   = '',L2)') LMRT
-  WRITE(NULOUT,'('' ELON0 = '',F15.8,'' ELAT0 = '',F15.8)') ELON0,ELAT0
-  WRITE(NULOUT,'('' ELONC = '',F15.8,'' ELATC = '',F15.8)') ELONC,ELATC
-  WRITE(NULOUT,'('' EDELX = '',F15.8,'' EDELY = '',F15.8)') EDELX,EDELY
+  WRITE(NULOUT,'('' ELON0 in degrees = '',F15.8,'' ELAT0 in degrees = '',F15.8)') ELON0,ELAT0
+  WRITE(NULOUT,'('' ELONC in degrees = '',F15.8,'' ELATC in degrees = '',F15.8)') ELONC,ELATC
+  IF (LREDEL_IN_METRES) THEN
+    WRITE(NULOUT,'('' EDELX in metres = '',F15.8,'' EDELY in metres = '',F15.8)') EDELX,EDELY
+  ELSE
+    WRITE(NULOUT,'('' EDELX in degrees = '',F15.8,'' EDELY in degrees = '',F15.8)') EDELX,EDELY
+  ENDIF
 ENDIF
 
 !     ---------------------------------------------------------------------
@@ -328,14 +346,17 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.   Call MAKDO (successor of EGGX)
-!             ----------
+!*       6.    Call MAKDO (successor of EGGX), complete calculations.
+!              ------------------------------------------------------
 
+! * Convert ELAT0, ELON0, ELATC, ELONC from degrees to radians:
 ELAT0=ELAT0/ZRDTODG
 ELON0=ELON0/ZRDTODG
 ELATC=ELATC/ZRDTODG
 ELONC=ELONC/ZRDTODG
 
+! * Compute YEMGEO variables which are not in NEMGEO, and (PGM,PGNORX,PGNORY,PGELAM,PGELAT) too.
+!   These calculations should provide ELON1, ELAT1, ELON2, ELAT2 in radians.
 IF (LMAP) THEN
 
   IF (LRPLANE) THEN
@@ -402,16 +423,17 @@ IF (LMAP) THEN
     WRITE(NULOUT,*) 'RHSUD  = ',RHSUD
     WRITE(NULOUT,*) 'RMERCAT= ',RMERCAT
     WRITE(NULOUT,*) 'RNOBILE= ',RNOBILE
-    WRITE(NULOUT,*) 'RLON0R = ',RLON0R
     WRITE(NULOUT,*) 'REGPK  = ',REGPK
-    WRITE(NULOUT,*) 'RELATC = ',RELATC   
-    WRITE(NULOUT,*) 'RELONC = ',RELONC    
+    WRITE(NULOUT,*) 'RLON0R in radians = ',RLON0R
+    WRITE(NULOUT,*) 'RELATC in radians = ',RELATC   
+    WRITE(NULOUT,*) 'RELONC in radians = ',RELONC    
     WRITE(NULOUT,*) 'PGNORX_SW(',NDLUNG,',',NDGUNG,') = ',PGNORX(NDLUNG,NDGUNG)
     WRITE(NULOUT,*) 'PGNORY_SW(',NDLUNG,',',NDGUNG,') = ',PGNORY(NDLUNG,NDGUNG)
     WRITE(NULOUT,*) 'PGNORX_NE(',NDLUXG,',',NDGUXG,') = ',PGNORX(NDLUXG,NDGUXG)
     WRITE(NULOUT,*) 'PGNORY_NE(',NDLUXG,',',NDGUXG,') = ',PGNORY(NDLUXG,NDGUXG)
 
   ELSE
+
     ELON0 = 0.0_JPRB
     ELAT0 = 0.0_JPRB
     EDELX=EDELX/ZRDTODG
@@ -449,7 +471,7 @@ ELSE
 
   ! check if academic latitude was supplied
   IF ( NINT(RLAT_ACAD) /= -999999 ) THEN
-    PGELAT(:,:)= RLAT_ACAD/180._JPRB*RPI
+    PGELAT(:,:)= RLAT_ACAD/ZRDTODG
   ELSE
     ! check if Coriolis parameter was supplied (and no academic latitude)
     IF ( NINT(RCORI_ACAD) == -999999 ) THEN
@@ -500,7 +522,7 @@ ELSE
 
   ! check if academic longitude was supplied (for radiation only)
   IF ( NINT(RLON_ACAD) /= -999999 ) THEN
-    PGELAM(:,:)= RLON_ACAD/180._JPRB*RPI
+    PGELAM(:,:)= RLON_ACAD/ZRDTODG
   ENDIF
 
 ENDIF
@@ -510,16 +532,35 @@ ELY=REAL(NDGLG+NNOEXTZG,JPRB)*EDELY
 EXWN=Z2PI/ELX
 EYWN=Z2PI/ELY
 
+! * Print YEMGEO variables which are not in NEMGEO.
 IF (LOUTPUT) THEN
-  WRITE(NULOUT,'(1X,A,E20.13)') 'RLON_ACAD=',RLON_ACAD
-  WRITE(NULOUT,'(1X,A,E20.13)') 'RLAT_ACAD=',RLAT_ACAD
-  WRITE(NULOUT,'('' ELX   = '',E14.7,'' ELY   = '',E14.7)') ELX,ELY
+  WRITE(NULOUT,'(1X,A,E20.13)') 'RLON_ACAD in degrees =',RLON_ACAD
+  WRITE(NULOUT,'(1X,A,E20.13)') 'RLAT_ACAD in degrees =',RLAT_ACAD
+  IF (LREDEL_IN_METRES) THEN
+    WRITE(NULOUT,'('' ELX in metres = '',E14.7,'' ELY in metres = '',E14.7)') ELX,ELY
+  ELSE
+    WRITE(NULOUT,'('' ELX in degrees = '',E14.7,'' ELY in degrees = '',E14.7)') ELX*ZRDTODG,ELY*ZRDTODG
+  ENDIF
   WRITE(NULOUT,'('' EXWN  = '',E14.7,'' EYWN  = '',E14.7)') EXWN,EYWN
-  WRITE(NULOUT,'('' ELON1 = '',F15.8,'' ELAT1 = '',F15.8)')&
-   & ELON1*ZRDTODG,ELAT1*ZRDTODG  
-  WRITE(NULOUT,'('' ELON2 = '',F15.8,'' ELAT2 = '',F15.8)')&
-   & ELON2*ZRDTODG,ELAT2*ZRDTODG  
+  WRITE(NULOUT,'('' ELON1 in degrees = '',F15.8,'' ELAT1 in degrees = '',F15.8)') ELON1*ZRDTODG,ELAT1*ZRDTODG
+  WRITE(NULOUT,'('' ELON2 in degrees = '',F15.8,'' ELAT2 in degrees = '',F15.8)') ELON2*ZRDTODG,ELAT2*ZRDTODG
 ENDIF
+
+! * Convert RLON_ACAD, RLAT_ACAD from degrees to radians:
+IF ( NINT(RLAT_ACAD) /= -999999 ) THEN
+  RLAT_ACAD=RLAT_ACAD/ZRDTODG
+ENDIF
+IF ( NINT(RLON_ACAD) /= -999999 ) THEN
+  RLON_ACAD=RLON_ACAD/ZRDTODG
+ENDIF
+
+!     ------------------------------------------------------------------
+
+! From now on:
+!  - Variables of YEMGEO should not be modified anymore.
+!  - Angles in YEMGEO should be in radians.
+!  - Variables of YEMGSL should not be modified anymore.
+!  - Angles in YEMGSL should be in radians.
 
 !     ------------------------------------------------------------------
 

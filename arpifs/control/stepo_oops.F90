@@ -116,7 +116,7 @@ REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 
 LOGICAL :: LJPRNT=.TRUE.
-LOGICAL :: LL_DFISTEP=.FALSE. ! defined and set to .FALSE. for calls to SCAN2M &
+LOGICAL :: LL_DFISTEP=.FALSE. ! defined and set to .FALSE. for calls to SCAN2M
                               ! GP_MODEL in pre-cycle CY41 (Stephane MARTINEZ)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

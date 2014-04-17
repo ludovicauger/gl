@@ -12,7 +12,6 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & PQCM    , PQIM    ,PQRM   , PQSM, PQGM, PQHM, &
  & PTKEM   , PEFB1   ,PEFB2  , PEFB3,&
  & PSIGM,PSVM,&
-
  & PUM    , PVM, PWM, &
  !---------------------------------------------------------------------
  !  - INOUT A S
@@ -33,7 +32,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & PCLCH,PCLCL,PCLCM,PCLCT,PFPLSL,PFPLSN,PFPLSG,PFPLSH,PSTRTU,PSTRTV,PFCS,PFCLL,&
  & PFCLN,PUCLS,PVCLS,PTCLS,PQCLS,PHUCLS,PUGST,PVGST,PFEVL,PFEVN, PPBLH,PSPSG,&
  & PDIAGH, PSFORC, &
-! daand: radflex
+ ! daand: radflex
  & YDPROCSET )
 
 !**** *APL_AROME * - CALL OF PHYSICAL PARAMETERISATIONS FOR ALARO/AROME
@@ -330,7 +329,7 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
 USE YOERDI   , ONLY : RCARDI
 USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LAEROSUL, LAEROVOL ,LRSTAER  , &
-   &        LEFB,     LRAY     ,NRAY
+   &        LRAY     ,NRAY
 USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5
 USE YOMPHY3  , ONLY : QCO2
 USE YOMLDDH  , ONLY : LFLEXDIA
@@ -352,8 +351,8 @@ USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
 USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA, REMIS_FORC, RALB_FORC
 ! daand: radflex
 USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,                           &
- &                      TYPE_INTFIELD, TYPE_INTPROC, TYPE_INTPROCSET, &
- &                      NEWINTFIELD, NEWINTPROC, NEWINTPROCSET
+ &                      TYPE_INTPROC, TYPE_INTPROCSET, &
+ &                      NEWINTFIELD, NEWINTPROC
 
 !     --------------------------------------------------------------------------
 
