@@ -102,6 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suinterpolator.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
+#include "sufp_ctl.intfb.h"
 #include "sufpd.intfb.h"
 #include "sugeometry.intfb.h"
 #include "sugfl.intfb.h"
@@ -263,6 +264,10 @@ CALL SUGEOMETRY
 !*       3. GEOMETRY DEPENDENT SET-UP.
 !           --------------------------
 
+!*    Initialize full post processing (scientif. and techn. options)
+WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
+CALL SUFPC(' ')
+
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
 CALL SUDIMF1
@@ -287,9 +292,9 @@ CALL SUINTERPOLATOR
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
 CALL SUAFN
 
-!*    Initialize full post processing (scientif. and techn. options)
-WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(' ')
+!*    Control full post processing request with respect to the model setup
+WRITE(NULOUT,*) '------ Control F-post processing options ',CLINE
+CALL SUFP_CTL
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 2  ------',CLINE

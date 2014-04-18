@@ -405,10 +405,10 @@ ELSE
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
         ! Find largest LALON domain included
-        ZLON0 = ELON0*ZDG2RD
-        ZLAT0 = ELAT0*ZDG2RD
-        ZLONC = ELONC*ZDG2RD
-        ZLATC = ELATC*ZDG2RD
+        ZLON0 = ELON0
+        ZLAT0 = ELAT0
+        ZLONC = ELONC
+        ZLATC = ELATC
         ZDELX = EDELX
         ZDELY = EDELY
         LLMRT = LMRT

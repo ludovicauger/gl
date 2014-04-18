@@ -59,6 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppreq.intfb.h"
 #include "subfpos.intfb.h"
 #include "sufpc.intfb.h"
+#include "sufp_ctl.intfb.h"
 #include "sufpd.intfb.h"
 #include "sufpg.intfb.h"
 
@@ -72,6 +73,7 @@ IF (LFPCNT) THEN
   CALL PPREQ(KTIME,LDNOPPFIL,CDYFILE)
   LDNOPPFIL=.TRUE.
   CALL SUFPC(CDYFILE)
+  CALL SUFP_CTL
   CALL SUFPD
   CALL SUFPG()
 ! will work miraculously until input and output geometries differ and
