@@ -60,7 +60,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPDOM   ,NFPDOM   ,&
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
  & RLONW    ,RLONE    ,NFPLUX   ,NFPGUX   ,RLATC    ,RLONC   ,&
  & RDELX    ,RDELY    ,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY  ,&
- & NFPBUX   ,NFPBUY   ,NFPBEX   ,NFPBEY
+ & NFPBUX   ,NFPBUY   ,NFPBEX   ,NFPBEY   ,NFPBZONL ,NFPBZONG
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
  & NFPLEV   ,FPNLGINC ,NFPHTYP ,&
  & NFPTTYP  ,NMFPMAX  ,&
@@ -176,8 +176,8 @@ IF (LARPEGEF) THEN
     ELSE
       IDOM = 0
     ENDIF
-    IBZONL=MIN(8,(NFPLUX-1)/2)
-    IBZONG=MIN(8,(NFPGUX-1)/2)
+    IBZONL=MIN(NFPBZONL,(NFPLUX-1)/2)
+    IBZONG=MIN(NFPBZONG,(NFPGUX-1)/2)
     IF (NFPBOYD == -1) THEN
 !     The center of domain should have been properly computed in sufpg2
       ILON=NFPBUX-NFPBLX+NFPBWX+1
@@ -222,8 +222,8 @@ IF (LARPEGEF) THEN
       ITRONC=11 ! arbitrary values since there are no spectral fields in
       ISTRON=10 ! such files
       IDOM = 0
-      IBZONL=MIN(8,(NLON(J)-1)/2)
-      IBZONG=MIN(8,(NLAT(J)-1)/2)
+      IBZONL=MIN(NFPBZONL,(NLON(J)-1)/2)
+      IBZONG=MIN(NFPBZONG,(NLAT(J)-1)/2)
       IBWX=NFPBWX
       IBWY=NFPBWY
       CALL SUEFRAME(CFPCA(J),LFPMAP,ITRONC,ITRONC,&
