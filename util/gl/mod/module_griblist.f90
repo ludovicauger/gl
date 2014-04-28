@@ -981,12 +981,11 @@ MODULE griblist
          CASE(0,1,13,14)
           ff = key%f0*unit_of_time(time_unit)
           fh = ff/60
-          fm = MOD(ff,60)
-          WRITE(f0,'(I3.3,A1,I2.2,A1,A1)')fh,'h',fm,'m','-'
+          WRITE(f0,'(I3.3,A1)')fh,'-'
          CASE(254)
-          WRITE(f0,'(I5.5,A1)')key%f0,'-'
+          WRITE(f0,'(I6.6,A1)')key%f0,'-'
          CASE DEFAULT
-          WRITE(f0,'(I3.3,A1)')key%f0,'-'
+          WRITE(f0,'(I4.4,A1)')key%f0,'-'
         END SELECT
       ELSE
          WRITE(f0,'(3X)')
