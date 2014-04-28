@@ -122,7 +122,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 !*    Set defaults
 
 NSTREFP=1
-RCO_EZO=5.0_JPRB
+RCO_EZO=80.0_JPRB
 
 !*    Read namelist
 
