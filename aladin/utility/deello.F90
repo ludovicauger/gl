@@ -54,20 +54,19 @@ SUBROUTINE DEELLO
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1,   ONLY : JPRB
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
-USE YEMDIM   , ONLY : NISNAX   ,NISMAX
-USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
- & RDIPDE   ,RDIVDE   ,RDIGFLE  ,RDISPE   ,RDSVORE  ,RDSDIVE ,RDSVDE
-USE YEMLAP   , ONLY : YRLEP
-USE YOMCVA   , ONLY : CVA_STRUCT
-USE YOMGEM   , ONLY : YRGEM
-USE YEMVARGP , ONLY : GVARGP
+USE YEMDIM,     ONLY : NISNAX, NISMAX
+USE YEMDYN,     ONLY : RDIVORE, RDIDIVE, RDITE, RDIPDE, RDIVDE, &
+    & RDIGFLE, RDISPE, RDSVORE, RDSDIVE, RDSVDE
+USE YEMLAP,     ONLY : YRLEP
+USE YOMCVA,     ONLY : CVA_STRUCT
+USE YEMVARGP,   ONLY : GVARGP
 USE CONTROL_VECTORS
 USE ELBC0B_MOD, ONLY : DEALLOCATE_ELBC0B
-USE YOMJG    , ONLY : JB_STRUCT
-USE YEMMP    , ONLY : NEPROCN  ,MYENS  ,NUEMPP ,NEALLNS,NEPTRNS  
+USE YOMJG,      ONLY : JB_STRUCT
+USE YEMMP,      ONLY : NEPROCN, MYENS, NUEMPP, NEALLNS, NEPTRNS  
 USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 
 !     ------------------------------------------------------------------
@@ -79,7 +78,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "deello_geometry.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('DEELLO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -219,5 +217,4 @@ CALL DEALLOCATE_ELBC0B
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DEELLO',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE DEELLO
