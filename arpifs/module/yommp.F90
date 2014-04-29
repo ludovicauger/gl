@@ -20,12 +20,6 @@ TYPE :: TMP
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
 !             transforms, and spectral space calculations for a
 !             certain wave number m
-!  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
-!             horizontal interpolation point. This is only used in
-!             FULL-POS (DM-ARR).
-!  numprocfp_dep(nfprgpg) : gives process which is responsible for FULL-POS
-!             horizontal interpolation point. This is only used in
-!             FULL-POS (DM-DEP).
 !  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
@@ -119,8 +113,6 @@ TYPE :: TMP
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NUMPP(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NPROCM(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NUMPROCFP(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NUMPROCFP_DEP(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRMS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NALLMS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRLS(:)

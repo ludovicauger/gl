@@ -1,4 +1,4 @@
-RECURSIVE SUBROUTINE CNT0
+SUBROUTINE CNT0
 
 !**** *CNT0*  - Routine which controls the job at level 0.
 
@@ -51,13 +51,12 @@ RECURSIVE SUBROUTINE CNT0
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPIB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, LFPART2, LOPDIS
+USE YOMCT0   , ONLY : NCONF, LOPDIS, LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NOUTTYPE, LSLDEBUG, NPROC, LOUTPUT, LMPOFF
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMLCZ   , ONLY : LJACDAV
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE,ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG   , ONLY : RESTART
@@ -76,15 +75,11 @@ INTEGER(KIND=JPIB), EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
 
 INTEGER(KIND=JPIM) ::  ICONFI
 
-LOGICAL :: LLEND
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTEGER(KIND=JPIM), SAVE :: IRECUR = 0 ! Current level of recursion in CNT0
-CHARACTER(LEN=7) :: CL_CNT0
 
 !     ------------------------------------------------------------------
 
@@ -102,7 +97,7 @@ CHARACTER(LEN=7) :: CL_CNT0
 #include "cun1.intfb.h"
 #include "cun3.intfb.h"
 #include "cva1.intfb.h"
-#include "freemem.intfb.h"
+!REK#include "freemem.intfb.h"
 #include "gstats_output_ifs.intfb.h"
 #include "incli0.intfb.h"
 #include "csstbld.intfb.h"
@@ -114,9 +109,7 @@ CHARACTER(LEN=7) :: CL_CNT0
 #include "su0yomb.intfb.h"
 
 !     ------------------------------------------------------------------
-IRECUR = IRECUR + 1
-WRITE(CL_CNT0,'("CNT0<",I1,">")') IRECUR
-IF (LHOOK) CALL DR_HOOK(CL_CNT0,0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
@@ -134,10 +127,6 @@ IF(LLFIRSTCALL) THEN
   CALL GSTATS(0,0)
   LLFIRSTCALL = .FALSE.
 ENDIF
-
-!*       1.1   Control post-processing
-
-LFPART2=NFPCT0 == 0
 
 !*       1.2   Setups up to and including main array allocations
 
@@ -272,17 +261,16 @@ ENDIF
 IF (LSLDEBUG) CALL UNUSED_HALO_STATS
 CALL IOSTREAM_STATS
 
-LLEND=.NOT.LFPART2
-IF (LLEND) THEN
-  CALL GSTATS(0,1)
-  CALL GSTATS_OUTPUT_IFS
-ENDIF
+CALL GSTATS(0,1)
+CALL GSTATS_OUTPUT_IFS
 
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
-IF(LLEND.AND..NOT.LMPOFF) THEN
+IF(.NOT.LMPOFF) THEN
 !           free all still allocated (fortran) memory ... including NPRCIDS(:)
-  CALL FREEMEM()
+! Useless now that the conf 927 is being removed. And difficult to maintain,
+! anyway. REK.
+!  IF (LECMWF) CALL FREEMEM()
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
@@ -302,6 +290,5 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK(CL_CNT0,1,ZHOOK_HANDLE)
-IRECUR = IRECUR - 1
+IF (LHOOK) CALL DR_HOOK('CNT0',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT0
