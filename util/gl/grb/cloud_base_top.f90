@@ -9,6 +9,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -125,6 +126,14 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
     enddo
 
  enddo
+
+ where ( base < 0._jprb )
+  base = rmisval
+ endwhere
+
+ where ( top < 0._jprb )
+  top = rmisval
+ endwhere
 
  if(readkey(par_ind)%ppp == 186)then
     

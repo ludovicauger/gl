@@ -13,6 +13,7 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -107,6 +108,10 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
     enddo
 
  enddo
+
+ where ( icingind < 0.5_jprb )
+  icingind = rmisval
+ endwhere
 
  allfld(:,:,par_ind) = icingind(:,:)
 
