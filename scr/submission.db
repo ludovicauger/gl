@@ -142,7 +142,6 @@ unless ( defined $jobout ) {
 # 
 ($submit_commands,$submit,$host,$SMSHOST,$kill_cmd) = &get_job($SMSNAME) ;
 
-
 # Some jobs MUST be run on the local host, in the background
 if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
    $SMSHOST = $SMSNODE;
@@ -207,6 +206,9 @@ EOH
       my $flagdir = $ENV{SMSFLAGDIR} || $SMSHOME;
       if ( $smshost eq $smsnode 	# runs on the local node
 	   or -w $flagdir ) {           # shared filesystem directory
+         if ( $smshost ne $smsnode ) { 	# runs on the HOST1
+            $flagdir = $ENV{SMSFLAGDIRH1} || $ENV{SMSFLAGDIR};
+         }
             $lines .= <<EOH;
 smsinit()
 { echo \$\* > $flagdir/$smsname.active; }

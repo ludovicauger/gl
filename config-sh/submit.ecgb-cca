@@ -1,0 +1,455 @@
+sub get_job
+{
+
+
+@tmp = split('/',shift) or die "No argument given to get_job \n" ;
+$job = pop @tmp ;
+
+# Define submission type and command for ecgb and cca
+
+# ecgb SLURM
+$submit_type_ecgb ='#SBATCH ' ;
+
+# cca PBS
+$submit_type ='#PBS ' ;
+
+#
+# Define the default background job with keywords
+# Background jobs will run on ecgate
+#
+
+%backg_ecgate_job= (
+'ZEMPTY'     => '',
+'SMSHOST'    => $ENV{HOST0},
+'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
+'KILL'       => 'KillPid $$',
+'HOST'       => '0',
+) ;
+
+#
+# Define the default background jobs on CCA
+#
+
+ $jobout_cca = $jobout ;
+ $jobout_cca =~ s/hpc\///;
+
+ $backg_host = $ENV{HOST1} ;
+ $backg_host =~ s/\-batch//;
+
+%backg_cca_job= (
+'ZEMPTY'     => '',
+'SMSHOST'    => $ENV{HOST1},
+'SUBMIT'     => "$RSH $backg_host \"exec sh -c '$jobfile-q > $jobout 2>&1 &'\"",
+'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
+'HOST'       => '1',
+) ;
+
+$backg_cca_job{'SUBMIT'} =~ s/hpc\///g ;
+$backg_cca_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
+
+
+#
+# Define the default serial cca batch job with keywords
+#
+
+
+%serial_cca_job = (
+
+'HOST'             => '1',
+'SMSHOST'          => $ENV{HOST1},
+'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
+'CLASS'            => $submit_type.'-q ns',
+'NODE'             => $submit_type.'-l EC_total_tasks=1',
+'RESOURCES'        => $submit_type.'-l EC_memory_per_task=12000MB',
+'TASK_PER_NODE'    => $submit_type.'-l EC_tasks_per_node=1',
+'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
+'NOTIFICATION'     => $submit_type.'-m n',
+'ENV'              => $submit_type.'-v OMP_NUM_THREADS=1',
+'OUTPUT'           => $submit_type.'-o /dev/null',
+'ERROR'            => $submit_type.'-j oe',
+'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
+'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
+'ZNPROC'           => 'export NPROC=1' ,
+'ZNPROCX'          => 'export NPROCX=1' ,
+'ZNPROCY'          => 'export NPROCY=1' ,
+'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
+'ZMPPGL'           => 'export MPPGL=""' ,
+'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
+'ZEMPTY'           => ''
+);
+
+#
+# Define the default serial batch job for ecgate
+#
+
+%serial_ecgate_job = (
+'SUBMIT'        => "sbatch $jobfile-q",
+'KILL'          => "scancel \$SLURM_JOB_ID",
+'HOST'          => '0',
+'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
+'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
+'NAME'          => $submit_type_ecgb.' --job-name='.$job,
+'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
+'ZMPPEXEC '     => 'export MPPEXEC=""' ,
+'ZMPPGL'        => 'export MPPGL=""' ,
+'SMSHOST'       => $ENV{HOST0},
+'ZEMPTY'        => ''
+);
+
+#
+# Define the default parallell batch job with keywords
+# Parallell jobs will run on CCA
+#
+
+# Number of processors, OpenMP threads and pools
+if ( $job eq 'Forecast' ) {
+ $nprocx=16;
+ $nprocy=16;
+} else {
+ $nprocx=8;
+ $nprocy=16;
+}
+
+if ( $ENV{IO_SERVER} eq "yes" ){
+  $nproc_io=2;
+}else{
+  $nproc_io=0;
+}
+$nproc = $nprocx * $nprocy ;
+$nproc_fc=$nproc+$nproc_io;
+$ompthr_fc = 1 ;
+$taskspn = 24 / $ompthr_fc;
+
+# Forecast and less memory consuming tasks
+$nodes_low = int(($nproc_fc-1) / $taskspn ) + 1 ;
+$tasks_low = $nproc_fc / $nodes_low ;
+$memory_low = int(64000/$tasks_low)-50 ;
+
+# Assimilation and more memory consuming tasks
+$nodes_high = int(($nproc_fc-1) / 18) + 1 ;
+$tasks_high = int( $nproc_fc / $nodes_high ) ;
+$nproc_high =  $nodes_high * $tasks_high ;
+$memory_high = int(64000/$tasks_high)-50 ;
+$npools= $nproc_high ;
+
+# Canari pools, could be different
+$npools_canari= 4;
+
+# OpenMP thread settings
+$ompthr_oim = 12;    # OI_main/SODA
+$ompthr_gl  = 8;     # gl_grib_api
+$ompthr_pis = 24;    # Prep_ini_surfex
+
+#4DVAR low resolution jobs
+$nprocx4 = $nprocx ;
+$nprocy4 = $nprocy / 2 ;
+$nproc4  = $nprocx4 * $nprocy4 ;
+
+$nodes_high4 = int(($nproc4-1) / 12) + 1 ;
+$tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
+$nproc4 = $nodes_high4 * $tasks_high4 ;
+$memory_high4 = int(64000/$tasks_high4)-50 ;
+
+# Copy the serial cca job
+%par_job = %serial_cca_job ;
+
+$par_job{'HOST'}          = 1 ;
+$par_job{'CLASS'}         = $submit_type.'-q np' ;
+$par_job{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
+$par_job{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
+$par_job{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_fc;
+$par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
+$par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
+$par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
+$par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
+$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc.'"' ;
+#
+# Build list of jobs 
+#
+# The default list should contain the word 'default'
+# Jobs deviating from default has to be defined as well
+#
+# Jobs on ecgate should be put in the batch list unless they
+# really need to be run in the background
+#
+
+# Batch jobs on ecgate
+@serial_ecgate_list= ('mSMS','Make_gl_ecgate','Make_monitor',
+                'Archive_log','Archive_ecgate',
+                'CollectLogs','Finalize_test_case',
+                'obs_usage_timeseries','sabimon',
+                'Verify_harmonie','Field_monitor',
+                'Plotlog','plotstat','Follow_exp');
+
+# Background jobs on ecgate
+@backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
+                       'Wrapup','SaniDisk');
+
+# Bacjground jobs on cca
+@backg_cca_list= ('Wait4file','Boundary_strategy','Prepare_cycle',
+                  'Fetch_assim_data','Archive_fc','Archive_c2a','Cleancycle', 
+                  'Makeup_sync','Makeup_configure',
+                  'ExtractBDclim','Finalize_test_case_host1',
+                  'SaniDisk_host1',
+                  'Build_gmkpack');
+
+# Serial batch jobs on cca
+@serial_cca_list = ('default','Listen',
+                'Soda_oi_main','Testbed_comp',
+                'Prepare_pgd_fa','Prepare_pgd_lfi');
+
+# Parallel batch jobs on cca
+@par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd','Screening','Minim','Build_rootpack','Prep_ini_surfex','gl_bd',
+	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup','Canari','Climate','Bator','Addsurf','odb2ascii');
+
+
+# First guess must be submitted if it is a single obs experiment
+if ( $ENV{SINGLEOBS} ) {
+  if ( $ENV{SINGLEOBS}  == "yes") {
+     @serial_cca_list = (@serial_cca_list,'FirstGuess') ;
+  } else {
+     @backg_cca_list = (@backg_cca_list,'FirstGuess') ;
+  } ;
+} else {
+  @backg_cca_list = (@backg_cca_list,'FirstGuess') ;
+};
+
+
+# Define and fill the job list.
+%job_list    = () ;
+&build_list(('backg_ecgate','backg_cca','serial_cca','par','serial_ecgate')) ;
+
+#
+# Make task specific changes
+#
+
+# mini-SMS itself
+$job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=minisms';
+$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
+$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
+$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
+$job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
+
+#Climate
+$job_list{'Climate'}{'ZNPROC'}        = 'export NPROC=1' ;
+$job_list{'Climate'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n 1"' ;
+$job_list{'Climate'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'Climate'}{'ZNPROCY'}       = 'export NPROCY=1' ;
+
+
+# Screening/Minim
+$job_list{'Screening'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
+$job_list{'Screening'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_high ;
+$job_list{'Screening'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
+$job_list{'Screening'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'Screening'}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
+$job_list{'Screening'}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
+$job_list{'Screening'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_high.'"' ;
+
+$job_list{'Minim'}{'TASK_PER_NODE'}     = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
+$job_list{'Minim'}{'NODE'}              = $submit_type.'-l EC_total_tasks='.$nproc_high ;
+$job_list{'Minim'}{'RESOURCES'}         = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
+$job_list{'Minim'}{'ZNPROCX'}           = 'export NPROCX=1';
+$job_list{'Minim'}{'ZNPROCY'}           = 'export NPROCY='.$nproc_high ;
+$job_list{'Minim'}{'ZNPROC'}            = 'export NPROC='.$nproc_high ;
+$job_list{'Minim'}{'ZMPPEXEC'}          = 'export MPPEXEC="aprun -n '.$nproc_high.'"' ;
+$job_list{'Minim'}{'ZMTM'}            	= 'export MPI_TYPE_MAX=250000' ;
+$job_list{'Minim'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=1' ;
+
+# 4D-Var
+$job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
+$job_list{'4DVtraj'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
+$job_list{'4DVtraj'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
+
+$job_list{'4DVminim'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high4 ;
+$job_list{'4DVminim'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc4 ;
+$job_list{'4DVminim'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high4.'MB' ;
+$job_list{'4DVminim'}{'ZNPROCX'}       = 'export NPROCX=1' ;
+$job_list{'4DVminim'}{'ZNPROCY'}       = 'export NPROCY='.$nproc4 ;
+$job_list{'4DVminim'}{'ZNPROC'}        = 'export NPROC='.$nproc4 ;
+
+$job_list{'4DVscreen'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
+$job_list{'4DVscreen'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
+$job_list{'4DVscreen'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
+
+# Forecast/Dfi
+$job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
+$job_list{'Dfi'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
+$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
+
+$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
+$job_list{'Forecast'}{'NODE'}          = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
+$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
+$job_list{'Forecast'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_fc ;
+
+$job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
+$job_list{'Forecast'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
+$job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
+$job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
+$job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
+
+# Soda_oi_main/SODA
+$job_list{'Soda_oi_main'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1' ;
+$job_list{'Soda_oi_main'}{'NODE'}          = $submit_type.'-l EC_total_tasks=1' ;
+$job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
+$job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
+$job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
+
+# Build_rootpack
+$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=16' ;
+$job_list{'Build_rootpack'}{'NODE'} = $submit_type.'-l EC_total_tasks=16' ;
+$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
+$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
+
+# Makeup
+$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
+$job_list{'Makeup'}{'NODE'}          = $submit_type.'-l EC_total_tasks=16' ;
+$job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
+$job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
+
+# Prep_ini_surfex
+$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_pis) .'MB' ;
+$job_list{'Prep_ini_surfex'}{'ENV'}       = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_pis;
+$job_list{'Prep_ini_surfex'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1' ;
+$job_list{'Prep_ini_surfex'}{'NODE'}          = $submit_type.'-l EC_total_tasks=1' ;
+$job_list{'Prep_ini_surfex'}{'THREADS_PER_TASK'}     = $submit_type.'-l EC_threads_per_task='.$ompthr_pis;
+$job_list{'Prep_ini_surfex'}{'ZNPROC'}    = 'export NPROC=1' ;
+$job_list{'Prep_ini_surfex'}{'ZMPPEXEC'}  = 'export MPPEXEC="aprun -n 1"' ;
+$job_list{'Prep_ini_surfex'}{'ZNPROCX'}   = 'export NPROCX=1';
+$job_list{'Prep_ini_surfex'}{'ZNPROCY'}   = 'export NPROCY=1' ;
+$job_list{'Prep_ini_surfex'}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_pis;
+$job_list{'Prep_ini_surfex'}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+
+# gl_bd
+$job_list{'gl_bd'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_gl) .'MB' ;
+$job_list{'gl_bd'}{'ENV'}       = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
+$job_list{'gl_bd'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1' ;
+$job_list{'gl_bd'}{'NODE'}          = $submit_type.'-l EC_total_tasks=1' ;
+$job_list{'gl_bd'}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_gl;
+$job_list{'gl_bd'}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_gl;
+$job_list{'gl_bd'}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+
+# PGD
+$job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
+$job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
+
+# Postpp etc.
+for $task ( 'Listen4Postpp','fph2l' ) {
+    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=4' ;
+    $job_list{$task}{'NODE'} = $submit_type.'-l EC_total_tasks=1' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=12000MB' ;
+    $job_list{$task}{'ZNPROC'}        = 'export NPROC=4' ;
+    $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
+    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=4' ;
+}
+
+for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
+    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=12' ;
+    $job_list{$task}{'NODE'} = $submit_type.'-l EC_total_tasks=1' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=4000MB' ;
+    $job_list{$task}{'ZNPROC'}        = 'export NPROC=12' ;
+    $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
+    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=12' ;
+}
+
+# Set NPOOLS correctly
+$job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+$job_list{'Bator'}{'ZNPROC'}        = 'export NPROC=1' ;
+$job_list{'Bator'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n 1"' ;
+$job_list{'Bator'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'Bator'}{'ZNPROCY'}       = 'export NPROCY=1' ;
+
+$job_list{'Addsurf'}{'ZNPROC'}        = 'export NPROC=1' ;
+$job_list{'Addsurf'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n 1"' ;
+$job_list{'Addsurf'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'Addsurf'}{'ZNPROCY'}       = 'export NPROCY=1' ;
+
+$job_list{'odb2ascii'}{'ZNPROC'}        = 'export NPROC=1' ;
+$job_list{'odb2ascii'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n 1"' ;
+$job_list{'odb2ascii'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'odb2ascii'}{'ZNPROCY'}       = 'export NPROCY=1' ;
+
+
+$task = 'Canari' ;
+$job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$npools_canari ;
+$job_list{$task}{'NODE'} = $submit_type.'-l EC_total_tasks='.$npools_canari ;
+$job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=8000MB' ;
+$job_list{$task}{'ZNPROC'}        = 'export NPROC='.$npools_canari ;
+$job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
+$job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;
+$job_list{$task}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$npools_canari.'"' ;
+$job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
+
+# Set Memory correctly
+$job_list{'Bator'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
+
+###########################
+# End of user definitions #
+###########################
+
+ return &return_job($job) ;
+
+ 1;
+
+} ;
+########################################
+########################################
+########################################
+sub print_job
+{
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         print "$job_list{$family}{$role} \n";
+    } ;
+};
+########################################
+########################################
+########################################
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+
+    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+
+    $submit  = $job_list{$family}{'SUBMIT'};
+    $host    = $job_list{$family}{'HOST'};
+    $smshost = $job_list{$family}{'SMSHOST'};
+    $kill    = $job_list{$family}{'KILL'};
+
+    for $role ( sort keys %{ $job_list{$family} } ) {
+       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
+		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
+          $tmp .= "$job_list{$family}{$role} \n";
+       }
+    }
+
+    return ($tmp,$submit,$host,$smshost,$kill);
+};
+########################################
+########################################
+########################################
+sub build_list
+{
+
+ foreach $f ( @_) {
+
+    $my_list = $f."_list";
+    $my_job  = $f."_job";
+
+    foreach $job ( @${my_list} ) {
+      for my $key ( keys %${my_job} ) {
+        $job_list{$job}{$key} = ${${my_job}}{$key} ;
+      } ;
+    } ;
+
+ } ;
+
+} ;
+
+1;
