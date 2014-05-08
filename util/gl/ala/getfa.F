@@ -35,8 +35,8 @@ C
      x  accprl(nx,ny),     accprc(nx,ny),
      x    tmin(nx,ny),     tmax(nx,ny),
      x  ntotal(nx,ny),     gus6(nx,ny),
-     x    work(nx,ny),     vis(nx,ny),
-     x      cw(nx,ny),
+     x  frland(nx,ny),     vis(nx,ny),
+     x      cw(nx,ny),     ci(nx,ny),
      x    rain(nx,ny),
      x    snow(nx,ny),
      x graupel(nx,ny),pf(nx,ny)
@@ -171,6 +171,12 @@ C
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) cw(:,:) = fldwrk(1:nx,1:ny)
 
+      ci = err_ind
+      key%name = '#'
+      key%ppp = 058
+      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
+      IF ( key%pos /= -1 ) ci(:,:) = fldwrk(1:nx,1:ny)
+
       rain = err_ind
       key%name = '#'
       key%ppp = 181
@@ -189,9 +195,10 @@ C
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) graupel(:,:) = fldwrk(1:nx,1:ny)
 
-      lvisibility = ( ALL(cw-err_ind>1.e-6)   .AND.
-     x                ALL(rain-err_ind>1.e-6) .AND.
-     x                ALL(snow-err_ind>1.e-6) .AND.
+      lvisibility = ( ALL(cw-err_ind>1.e-6)      .AND.
+     x                ALL(ci-err_ind>1.e-6)      .AND.
+     x                ALL(rain-err_ind>1.e-6)    .AND.
+     x                ALL(snow-err_ind>1.e-6)    .AND.
      x                ALL(graupel-err_ind>1.e-6) )
      x               
 
@@ -418,8 +425,8 @@ C
          CALL print_gribkey('Try',key)
          CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF (key%pos /= -1 ) THEN
-            work = fldwrk(1:nx,1:ny)
-            mask = ( work >= land_limit )
+            frland = fldwrk(1:nx,1:ny)
+            mask = ( frland >= land_limit )
             found_lsm = .TRUE.
          ENDIF
       ENDIF
@@ -552,8 +559,12 @@ c
 
       IF ( lvisibility ) THEN
         pf = afull(nlev) + bfull(nlev)*ps
-        CALL visibility(nx,ny,cw,rain,snow,
-     x       graupel,t(:,:,nlev),pf,vis)
+        CALL visibility(glist%geo%projection,nx,ny,glist%geo%west,
+     x       glist%geo%south,glist%geo%projlon,glist%geo%projlat,
+     x       glist%geo%projlat2,glist%geo%polon,glist%geo%polat,
+     x       glist%geo%dlon,glist%geo%dlat,
+     x       cw,ci,rain,snow,
+     x       graupel,t(:,:,nlev),t2m,rh2m,frland,pf,vis)
       ENDIF
 c
 C-----------------------------------------------------------------------
