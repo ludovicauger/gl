@@ -98,7 +98,7 @@ fi
 
 # Archive forecasts
 if [ "${ARSTRATEGY-medium}" != minimum ]; then
-   FCFILES=`ls -1 ICMSH${CNMEXP}+*`
+   FCFILES=`ls -1 ICMSH${CNMEXP}+* PF${CNMEXP}*+*`
    if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
    fi
