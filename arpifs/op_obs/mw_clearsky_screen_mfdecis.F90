@@ -30,6 +30,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
 !                               Meteo-France
 !     LF. Meunier   27-Nov-2013 New FALG_* routines
 !     LF. Meunier   27-Nov-2013 Add AMSU-A/AMSU-B/MHS/SSMIS/SAPHIR
+!     P. Chambon, LF. Meunier  04-Apr-2014 Add fixed bias corr. coef. for SAPHIR quality control  
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +41,7 @@ USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSATS  , ONLY : MSENSOR_ATMS, MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
                     & MSENSOR_SSMIS, MSENSOR_SAPHIR
-
+USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -139,7 +140,7 @@ SELECT CASE (KSENSOR)
     ZWIN1_T = 5.0_JPRB   ! Window channel first guess threshold
 
     ! Reject if window channel first guess dep is too big
-    CALL FLAG_WINCH_B(KREJECT, PFGDEP, PBIAS, IWIN1_CH, ZWIN1_T, &
+    CALL FLAG_WINCH_B(KREJECT, PFGDEP, PBIAS-BC_QCSAPHIR, IWIN1_CH, ZWIN1_T, &
                     & (/ 1, 2, 3, 4, 5, 6 /))
 
   ! ATMS--------------------------------------
