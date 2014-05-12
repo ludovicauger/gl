@@ -53,6 +53,7 @@ SUBROUTINE CNT3
 !      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      P. Brousseau (Apr 2014) IAU
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -64,6 +65,7 @@ USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, LECMWF, NSTART
 USE YOMMP0   , ONLY : NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMCT3   , ONLY : NSTEP
+USE YOMIAU   , ONLY : LIAU
 USE YOMINI   , ONLY : LDFI
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSF_RAW, LFEMARSD
@@ -108,6 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su4fpos.intfb.h"
 #include "sueqlimsat.intfb.h"
 #include "suforce.intfb.h"
+#include "suiauinif.intfb.h"
 #include "supong.intfb.h"
 #include "swap73.intfb.h"
 #include "updo3ch.intfb.h"
@@ -229,6 +232,11 @@ IF (.NOT.LELAM) THEN
 ELSE
 
   !*     3.2   LAM geometry
+
+  ! * LAM IAU initialization  
+  IF (LIAU) THEN
+    CALL SUIAUINIF
+  ENDIF
 
   ! * LAM initial state:
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&

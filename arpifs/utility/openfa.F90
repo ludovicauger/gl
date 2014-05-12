@@ -38,6 +38,8 @@ SUBROUTINE OPENFA (KFILE, KUNTIN, KDEB2, KFIN, KINDEX, &
 
 !                40 = instantaneous fluxes file
 !               -11 = Jk global analysis in lam geom. file
+!                15 = analysis for IAU
+!                16 = background for IAU 
 
 !        OUTPUT:
 !         KUNTIN  - file unit number
@@ -82,6 +84,8 @@ SUBROUTINE OPENFA (KFILE, KUNTIN, KDEB2, KFIN, KINDEX, &
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P.Marguinaud 11-Sep-2012 Refactor using OPENFAINFO
 !      B. Bochenek (Oct 2013): cubic LBC interpolation
+!      P. Brousseau (feb-2014) reading analysis (kfile=15) and background
+!      (kfile=16) for IAU 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -339,6 +343,18 @@ ELSE
           ELSE
             WRITE(NULOUT,*) ' *** LMAP=.FALSE. or LCCPL-.TRUE. => NO ABORT ***'
           ENDIF
+        ELSEIF (KFILE == 15) THEN
+          ! pb: no ABOR1 for the time being but some more severe ABOR1
+          !     can be coded in the future when optimising this case.
+          WRITE(NULOUT,*)'OPENFA : ANALYSIS FILE FOR IAU'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+        ELSEIF (KFILE == 16) THEN
+          ! pb: no ABOR1 for the time being but some more severe ABOR1
+          !     can be coded in the future when optimising this case.
+          WRITE(NULOUT,*)'OPENFA : BACKGROUND FILE FOR IAU'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
         ELSEIF (KFILE == 50) THEN
           ! ky: no ABOR1 for the time being but some more severe ABOR1
           !     can be coded in the future when optimising this case.

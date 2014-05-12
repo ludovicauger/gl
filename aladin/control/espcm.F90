@@ -1,4 +1,4 @@
-SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLEP,YDSP)
+SUBROUTINE ESPCM(CDCONF,LDESPCL,LDIAU,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLEP,YDSP)
 
 !**** *ESPCM* - Interface for spectral calculations in LAM model.
 
@@ -17,6 +17,7 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLEP,YDSP)
 !                        CDCONF='A': SI scheme and horizontal diffusion done.
 !                        CDCONF='I': SI scheme done; no horizontal diffusion.
 !       LDESPCL        - T if spectral nudging at this time step.
+!       LDIAU          - T if IAU at this time step.  
 !       KCPLSPEC2      - local spectral dimension for spectral nudging.
 !       KCPLSPEC2V     - full-columns local spectral dimension for spectral nudging.
 
@@ -64,6 +65,7 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V,YDLAP,YDLEP,YDSP)
 !                                and renamed namelists and functions
 !        B. Bochenek (Oct 2013): LESWLS,EWB1,EWB2 removed
 !        B. Bochenek (Apr 2014) Phasing to CY40R2, Add optional YDSP
+!        P. Brousseau (Apr 2014) : IAU
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,6 +104,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1),   INTENT(IN) :: CDCONF 
 LOGICAL,            INTENT(IN) :: LDESPCL
+LOGICAL,            INTENT(IN) :: LDIAU
 INTEGER(KIND=JPIM), INTENT(IN) :: KCPLSPEC2
 INTEGER(KIND=JPIM), INTENT(IN) :: KCPLSPEC2V
 TYPE(TLAP)    ,INTENT(IN)  :: YDLAP
@@ -134,7 +137,7 @@ REAL(KIND=JPRB) :: ZSPGFL3G(YRDIMV%NFLEVG,KCPLSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSP3(KCPLSPEC2), ZSPSP3G(KCPLSPEC2V)
 
 LOGICAL :: LLONEM
-LOGICAL :: LLESPCL, LLDOSI, LLDOHD
+LOGICAL :: LLESPCL, LLDOSI, LLDOHD, LLIAU
 
 INTEGER(KIND=JPIM) :: IOFF, IM, IEND, IMLOC, ISTA, JMLOCF, ISPEC
 INTEGER(KIND=JPIM) :: ITHRDS, IBLKS, JSTA
@@ -149,6 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "espchor.intfb.h"
 #include "espcsi.intfb.h"
+#include "espiau.intfb.h"
 #include "espnhsi.intfb.h"
 #include "espnhsi_geogw.intfb.h"
 #include "trmtos.intfb.h"
@@ -289,6 +293,13 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       ENDIF
     ENDIF ! LLONEM
   ENDIF ! LLDOSI
+
+  ! * IAU.
+  LLIAU=LDIAU.AND.(CDCONF == 'A'.OR.CDCONF == 'I')
+  IF (LLIAU) THEN
+    CALL ESPIAU
+  ENDIF
+
 
   ! * SPECTRAL NUDGING.
   LLESPCL=LDESPCL.AND.(CDCONF == 'A'.OR.CDCONF == 'I')
