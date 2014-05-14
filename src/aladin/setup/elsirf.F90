@@ -109,6 +109,8 @@ INTEGER(KIND=JPIM) :: J1,J2,J3
 #include "sugrxfu.intfb.h"
 #include "suspec.intfb.h"
 #include "suspeca.intfb.h"
+#include "set2pe.intfb.h"
+#include "spnorm.intfb.h"
 
 !----------------------------------------------------------------------
 
