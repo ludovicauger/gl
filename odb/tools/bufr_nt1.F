@@ -53,7 +53,7 @@
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
 !
       INTEGER(KIND=JPIM),PARAMETER :: JSUP  =9
       INTEGER(KIND=JPIM),PARAMETER :: JSEC0 =3
@@ -154,7 +154,7 @@
 !
 !     INPUT FILE NAMES
 !
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
       IF(NARG.LT.4) THEN
          PRINT*,'USAGE -- bufr_nt1 -i infiles -o outfile'
          STOP

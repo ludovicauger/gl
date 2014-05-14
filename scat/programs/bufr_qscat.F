@@ -109,7 +109,7 @@ C
 C
 C     INPUT FILE NAMES
 C
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
       IF(NARG.LT.4) THEN
          PRINT*,'USAGE -- bufr_nscat_fix -i infile -o outfile'
          STOP

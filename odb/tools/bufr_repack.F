@@ -52,7 +52,7 @@
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
 !
 #include "bpar.h"
 !
@@ -148,7 +148,7 @@
 !
 !     INPUT FILE NAMES
 !
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
       IF(NARG.LT.4) THEN
          WRITE(0,*)'USAGE -- bufr_repack -i infile -o outfile'
          CALL MY_EXIT2(1,'USAGE -- bufr_repack -i infile -o outfile')

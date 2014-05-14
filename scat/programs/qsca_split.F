@@ -60,7 +60,7 @@
       CNPE  ='1'
       CRESOL='50'
 
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
       IF(MOD(NARG,2).EQ.0) THEN
         DO JARG=1,NARG,2
            CALL GETARG(JARG,SWITCH)

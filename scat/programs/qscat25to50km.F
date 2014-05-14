@@ -121,7 +121,7 @@
       character *256 :: infile, outfile, crainflag, windproduct, 
      +                  spbiasfile
       character *80  :: clheader
-      integer :: j, iargc, narg, nmess, nskip
+      integer :: j, narg, nmess, nskip
       logical :: okargs
 
 !     Sampling interval for rebinning 25 km data
@@ -350,7 +350,7 @@
 !     -----------------------------------------------------------------
 !*    1.  Process command line args
 
-      narg = iargc()
+      narg = COMMAND_ARGUMENT_COUNT()
       okargs=narg.ge.4 .and. narg.le.12
       if (okargs) then
          j=1

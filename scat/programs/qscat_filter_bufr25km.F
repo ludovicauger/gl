@@ -100,7 +100,7 @@
       character *2 :: switch
       character *6 :: carg
       character *256 :: infile, outfile
-      integer :: j, iargc, narg, nmess, nskip, iretalloc
+      integer :: j, narg, nmess, nskip, iretalloc
       logical :: okargs, lfirst, lrainybufr, lrainybufr_first
 
 !     QSCAT MGDR Data Storage Arrays (25km)
@@ -218,7 +218,7 @@
 !     -----------------------------------------------------------------
 !**   1.  Process command line args
 
-      narg = iargc()
+      narg = COMMAND_ARGUMENT_COUNT()
       okargs=narg.ge.4 .and. narg.le.8
       if (okargs) then
          j=1
