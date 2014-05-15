@@ -207,6 +207,7 @@ SAVE
 !                  and for nconf /= 923.
 !                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
 !                  The use of this key is meaningless if LAGGED_BIPER=.TRUE.
+!     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
 
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
@@ -335,6 +336,7 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
+LOGICAL            :: LFPPACKING
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

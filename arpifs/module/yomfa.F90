@@ -22,6 +22,7 @@ SAVE
 !     NPULAP  :  Laplacian power
 !                Puissance de Laplacien
 !     NVERBOSE:  FA software verbosiry (0,1 or 2)
+!     LSUPPDATE: Read input file date each time suppdate is called
 
 INTEGER(KIND=JPIM) :: NVGRIB
 INTEGER(KIND=JPIM) :: NBITPG
@@ -29,6 +30,7 @@ INTEGER(KIND=JPIM) :: NBITCS
 INTEGER(KIND=JPIM) :: NSTRON
 INTEGER(KIND=JPIM) :: NPULAP
 INTEGER(KIND=JPIM) :: NVERBOSE
+LOGICAL            :: LSUPPDATE
 
 !     Fields descriptors
 

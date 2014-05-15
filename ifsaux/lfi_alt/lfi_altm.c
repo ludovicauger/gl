@@ -267,6 +267,13 @@ static void fh_write_hdr (lfi_altm_fh_t * fh, integer64 * KREP)
         if (fprintf (fp, "%s\n", cnomf) != strlen (cnomf) + 1)
           goto write_err;
       }
+    else
+    /* Unlink unreferenced files */
+      {
+        const char * cnomf = fh->fidx[ifh].cnomf;
+        if (unlink (cnomf) < 0)
+          lfi_abor ("Cannot unlink `%s'", cnomf);
+      }
   
   for (nart = 0, iart = 0; iart < fh->naidx; iart++)
     if (neqan (blank_index, fh->aidx[iart].name))
@@ -317,6 +324,7 @@ write_err:
 close_err:
 
   lfi_abor ("Cannot close `%s'", fh->cnomf);
+
 }
 
 /* Mark file as modified */
@@ -1768,17 +1776,28 @@ void lfi_altm_copy_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
       {
         const char * cnomf2 = lfi_fstrdup (CDNOMF2, CDNOMF2_len);
+        char cnomd2[CDNOMF2_len+10];
         int ifh;
         int j;
+
+        strcpy (cnomd2, cnomf2);
+        strcat (cnomd2, ".d");
+
+        errno = 0;
+        if (lfi_mkdir (cnomd2) < 0)
+          {
+            *KREP = errno;
+            goto end;
+          }
 
         /* Link sub-files */
 
         for (ifh = 0; ifh < fh->nfidx; ifh++)
           {
             const char * cnoml1 = resolve_filename (fh, fh->fidx[ifh].cnomf); /* Source file */
-            char cnoml2[CDNOMF2_len + 10];                                    /* Target file */
+            char cnoml2[CDNOMF2_len+20];                                      /* Target file */
 
-            sprintf (cnoml2, "%s.%6.6d", cnomf2, ifh);
+            sprintf (cnoml2, "%s/%6.6d", cnomd2, ifh);
 
             /* Link sub-file */
 
@@ -1841,6 +1860,124 @@ end:
     {
       lfi_verb (NULL, "lfi_altm_copy", "KREP", KREP, NULL);
       lfi_abor ("lfi_altm_copy");
+    }
+
+  return;
+}
+
+/*
+ * Remove a lfi_altm file 
+ */
+void lfi_altm_remv_ (integer64 * KREP, character * CDNOMF, character_len CDNOMF_len)
+{
+  lfi_grok_t islfi = lfi_grok (CDNOMF, CDNOMF_len);
+  lfi_hndl_t * lfi = lfi_get_altm_hndl (NULL);
+  lfi_altm_t * alm = lfi->data;
+
+  *KREP = 0;
+
+  if (islfi == LFI_PURE)
+    {
+      char * cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len);
+      errno = 0;
+      if (unlink (cnomf))
+        {
+          *KREP = errno;
+          goto end;
+        }
+      free ((void *)cnomf);
+    }
+  else if (islfi == LFI_ALTM)
+    {
+      integer64 INUMER = 0;
+      lfi_altm_fh_t * fh;
+
+      /* Open source file */
+      {
+        integer64 INIMES = 2, INBARP = 0, INBARI = 0;
+        logical LLNOMM = fort_TRUE, LLERFA = fort_TRUE, LLIMST = fort_TRUE;
+        character * CLSTTO = "OLD";
+        character_len CLSTTO_len = 3;
+
+        lfi->cb->lfiouv (alm, KREP, &INUMER, &LLNOMM, CDNOMF, CLSTTO, &LLERFA, &LLIMST, 
+                         &INIMES, &INBARP, &INBARI, CDNOMF_len, CLSTTO_len);
+
+        if (*KREP != 0)
+          goto end;
+
+      }
+
+      /* Get filehandle */
+      fh = alm->fh;
+
+      {
+        /* Unlink sub-files */
+        int ifh;
+
+        for (ifh = 0; ifh < fh->nfidx; ifh++)
+          {
+            const char * cnoml = resolve_filename (fh, fh->fidx[ifh].cnomf); /* Source file */
+
+            errno = 0;
+            if (unlink (cnoml) != 0)
+              {
+                *KREP = errno;
+                goto end;
+              }
+
+            free ((void *)cnoml);
+          }
+
+      }
+
+      /* Close */
+      {
+        character * CLSTTC = "KEEP";
+        character_len CLSTTC_len = 4;
+
+        lfi->cb->lfifer (alm, KREP, &INUMER, CLSTTC, CLSTTC_len);
+
+        if (*KREP != 0)
+          goto end;
+      }
+
+      /* Unlink main file */
+      {
+        char * cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len);
+        errno = 0;
+        if (unlink (cnomf))
+          {
+            *KREP = errno;
+            goto end;
+          }
+        free ((void *)cnomf);
+      }
+
+    }
+  else if (islfi == LFI_NONE)
+    {
+      errno = ENOENT;
+      *KREP = 1;
+      goto end;
+    }
+  else if (islfi == LFI_UNKN)
+    {
+      *KREP = -10;
+     goto end;
+    }
+  else
+    {
+      lfi_abor ("Unknown return code from lfi_grok");
+    }
+
+  lfi_del_altm_hndl (lfi);
+
+end:
+
+  if (*KREP != 0)
+    {
+      lfi_verb (NULL, "lfi_altm_remv", "KREP", KREP, NULL);
+      lfi_abor ("lfi_altm_remv");
     }
 
   return;

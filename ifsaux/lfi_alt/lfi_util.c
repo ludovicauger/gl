@@ -7,7 +7,11 @@
  *
  */
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include "lfi_util.h"
 
 /* Compute the length of a Fortran character string */
@@ -68,6 +72,64 @@ char * lfi_dirname (const character * fstr, const character_len len)
   dir[i] = '\0';
 
   return strdup (dir);
+}
+
+int lfi_copy (const character * cnomf1, const character * cnomf2, character_len cnomf1_len, character_len cnomf2_len)
+{
+  char * f1 = lfi_fstrdup (cnomf1, cnomf1_len);
+  char * f2 = lfi_fstrdup (cnomf2, cnomf2_len);
+#define SIZE 4096
+  char buf[SIZE];
+  FILE * fp1;
+  FILE * fp2; 
+  int nr;
+
+  errno = 0;
+
+  if ((fp1 = fopen (f1, "r")) == NULL)
+    goto error;
+
+  if ((fp2 = fopen (f2, "w")) == NULL)
+    goto error;
+
+  while ((nr = fread (buf, 1, SIZE, fp1)) > 0)
+    {
+      if (fwrite (buf, 1, SIZE, fp2) != nr)
+        goto error;
+
+      if (nr < SIZE)
+        break;
+    }
+
+  if (ferror (fp1))
+    goto error;
+
+
+#undef SIZE
+
+  if (fclose (fp1) != 0)
+    goto error;
+  if (fclose (fp2) != 0)
+    goto error;
+
+  free ((void *)f1);
+  free ((void *)f2);
+
+error:
+
+  return errno;
+}
+
+int lfi_mkdir (const char * path)
+{
+  struct stat st; 
+
+  if (stat (path, &st) == 0)
+    return 0;
+
+  errno = 0;
+
+  return mkdir (path, 0777);
 }
 
 
