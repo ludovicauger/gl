@@ -74,6 +74,7 @@ c
      $     gust(:,:),
      $     gus6(:,:),
      $     wmax(:,:),
+     $   frland(:,:),
 
      x        t(:,:,:),
      x       td(:,:,:),
@@ -444,6 +445,7 @@ c
      $     gust(modgeo%nlon,modgeo%nlat),
      $     gus6(modgeo%nlon,modgeo%nlat),
      $     wmax(modgeo%nlon,modgeo%nlat),
+     $   frland(modgeo%nlon,modgeo%nlat),
 
      x     ahalf(modgeo%nlev+1),
      x     bhalf(modgeo%nlev+1),
@@ -479,11 +481,12 @@ c
       accprc = err_ind
       ntotal = err_ind
 
-      tmin = err_ind
-      tmax = err_ind
-      gust = err_ind
-      gus6 = err_ind
-      wmax = err_ind
+      tmin   = err_ind
+      tmax   = err_ind
+      gust   = err_ind
+      gus6   = err_ind
+      wmax   = err_ind
+      frland = err_ind
 
       mask = .TRUE.
 
@@ -560,7 +563,7 @@ c
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,gus6,accprl,accprc,
      x            vis,tmin,tmax,
-     x            ntotal,mask,land_limit,
+     x            ntotal,frland,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
