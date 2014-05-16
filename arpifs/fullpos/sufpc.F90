@@ -68,6 +68,7 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
 !      R. El Khatib 17-Apr-2014 Split to sufpc + sufp_ctl
+!      R. El Khatib 16-May-2014 Fix the value of NFITI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -257,7 +258,7 @@ IF (NFPOS==1) THEN
   NFITP=1
   NFITT=1
   NFITV=1
-  NFITI=1
+  NFITI=0
   NFITS=1
   NFITH=0
   NFITF=0
@@ -423,6 +424,7 @@ IF (NFPOS==1) THEN
 ! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
   IF (NFITS==1) NFITS=0
   IF (NFITH==1) NFITH=0
+  IF (NFITI==1) NFITI=0
   IF (NFITF==1) NFITF=0
 ELSEIF (NFPOS==2) THEN
 ! Spectral fit on model geometry is excluded ; => change to 2 if not 0 :
