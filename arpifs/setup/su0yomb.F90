@@ -209,6 +209,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suevargp.intfb.h"
 #include "sugrib.intfb.h"
 #include "su_grib_api.intfb.h"
+#include "suiau.intfb.h"
 #include "suinfce.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
@@ -525,6 +526,10 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) '--- Set up forcing by coarser model part B ---------',CLINE
   CALL SUELBC0B
 ENDIF
+
+!*    Initialize IAU handling
+WRITE(NULOUT,*) '---- Set up IAU handling -',CLINE
+CALL SUIAU
 
 !*    Initialize domains and masks for DDH
 

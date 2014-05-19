@@ -1,0 +1,241 @@
+SUBROUTINE SUIAUINIF
+
+!**** *SUIAUINIF*  - reads in the inputs for IAU , computes the
+! increment to add at each timestep.
+
+!     Purpose.
+!     --------
+!     
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUIAUINIF
+
+!        Implicit arguments :      The state variables of the model
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        pierre BROUSSEAU  *CNRM/GMAP*
+
+!     Modifications.
+!     --------------
+!        Original :     mar-2014
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCT0   , ONLY : LELAM, LSPRT
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMSP    , ONLY : SPA3,SPA2,SPA1,SPVOR,SPDIV,SPT,SPQ,SPSP,SPUB,SPVB
+USE YOMMP    , ONLY : YRMP
+USE YOMMP0   , ONLY : MYSETB
+USE YOMSPIAU    , ONLY : SPIAUVOR,SPIAUDIV,SPIAUT,SPIAUQ,SPIAUSP,SPIAUU, &
+& SPIAUV
+USE YOMIAU   , ONLY : NSTARTIAU, NSTOPIAU, ALPHAIAU
+USE YOMGPIAU , ONLY : GPIAUGFL
+USE YOM_YGFL , ONLY : YGFL     ,YQ
+USE YOMGFL   , ONLY : GFL
+
+IMPLICIT NONE
+
+! arrays to read the increment analysis file in LAM geometry
+LOGICAL ::  LLINOR, LLSPOR, LLALLOC, LLALLOCSP, LLALLOCGP, LLDATA
+
+INTEGER(KIND=JPIM) ::    J, JK, ILEN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE,NSTEPIAU
+
+#include "especrt.intfb.h"
+#include "suspec.intfb.h"
+#include "sugridu.intfb.h"
+#include "gpnorm_gfl.intfb.h"
+
+!     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NPSP=>YRMP%NPSP, NBSETSP=>YRMP%NBSETSP, &
+ & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
+
+
+IF (LHOOK) CALL DR_HOOK('SUIAUINIF',0,ZHOOK_HANDLE)
+
+CALL FLUSH(NULOUT)
+
+!*       0.    ALLOCATE memory for the analysis increment
+!              -----------------------------------
+
+LLALLOC = ALLOCATED(SPIAUVOR )
+IF(.NOT.LLALLOC) THEN
+  ILEN = NFLSUR*NSPEC2
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUVOR. Length = ',ILEN
+  ALLOCATE(SPIAUVOR(NFLSUR,NSPEC2))
+ENDIF
+SPIAUVOR = 0.0_JPRB
+
+LLALLOC = ALLOCATED(SPIAUDIV )
+IF(.NOT.LLALLOC) THEN
+  ILEN = NFLSUR*NSPEC2
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUDIV. Length = ',ILEN
+  ALLOCATE(SPIAUDIV(NFLSUR,NSPEC2))
+ENDIF
+SPIAUDIV = 0.0_JPRB
+
+LLALLOC = ALLOCATED(SPIAUT )
+IF(.NOT.LLALLOC) THEN
+  ILEN = NFLSUR*NSPEC2
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUT. Length = ',ILEN
+  ALLOCATE(SPIAUT(NFLSUR,NSPEC2))
+ENDIF
+SPIAUT = 0.0_JPRB
+
+
+LLALLOCSP = ALLOCATED(SPIAUQ)
+LLALLOCGP = ALLOCATED(GPIAUGFL)
+IF(.NOT.LLALLOCSP.AND.YQ%LSP) THEN
+    ILEN = NFLSUR*NSPEC2
+    WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUQ. Length = ',ILEN
+    ALLOCATE(SPIAUQ(NFLSUR,NSPEC2))
+    SPIAUQ = 0.0_JPRB
+ENDIF
+
+IF (.NOT.LLALLOCGP.AND.YQ%LGP) THEN
+    WRITE(NULOUT,*)'  SUIAUINIF-  allocating GPIAUGFL.'
+    ALLOCATE(GPIAUGFL(NPROMA,NFLEVG,1,NGPBLKS))
+    GPIAUGFL = 0.0_JPRB
+ENDIF
+
+LLALLOC = ALLOCATED(SPIAUSP)
+IF(.NOT.LLALLOC) THEN
+  ILEN = NSPEC2
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUSP. Length = ',ILEN
+  ALLOCATE(SPIAUSP(NSPEC2))
+ENDIF
+SPIAUSP = 0.0_JPRB
+
+LLALLOC = ALLOCATED(SPIAUU)
+IF(.NOT.LLALLOC.AND.LELAM) THEN
+  ILEN = NFLSUR
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUU. Length = ',ILEN
+  ALLOCATE(SPIAUU(NFLSUR))
+ENDIF
+SPIAUU = 0.0_JPRB
+
+LLALLOC = ALLOCATED(SPIAUV )
+IF(.NOT.LLALLOC.AND.LELAM) THEN
+  ILEN = NFLSUR
+  WRITE(NULOUT,*)'  SUIAUINIF-  allocating SPIAUV. Length = ',ILEN
+  ALLOCATE(SPIAUV(NFLSUR))
+ENDIF
+SPIAUV = 0.0_JPRB
+
+
+CALL FLUSH(NULOUT)
+
+
+
+!     ------------------------------------------------------------------
+
+!*       1.    READ the analysis file
+!              ------------------------
+LLSPOR=.FALSE.
+LLINOR=.FALSE.
+
+CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=15,&
+  & LDRDGRIDSP=.FALSE.,LDINOR=LLINOR,LDSPOR=LLSPOR) 
+
+IF ( YGFL%NUMGPFLDS>0 ) THEN
+  CALL SUGRIDU(15)
+ENDIF
+
+WRITE(NULOUT,*)'  SUIAUINIF- ANALYSIS READ :'
+CALL GPNORM_GFL
+
+IF (LSPRT) THEN
+  IF (LELAM) THEN
+    CALL ESPECRT(0)
+  ENDIF
+ENDIF
+
+IF(NPSP == 1) THEN
+  IF (MYSETB  ==  NBSETSP) THEN
+      SPIAUSP(:)= SPSP(:)
+  ENDIF
+ENDIF
+
+SPIAUVOR(:,:) = SPVOR(:,:)
+SPIAUDIV(:,:) = SPDIV(:,:)
+SPIAUT(:,:) = SPT(:,:)
+
+IF (YQ%LSP) THEN
+      SPIAUQ(:,:) = SPQ(:,:)
+ENDIF
+IF (YQ%LGP) THEN
+      GPIAUGFL(:,:,1,:) = GFL(:,:,YQ%MP,:)
+ENDIF
+
+IF(LELAM) THEN
+  SPIAUU(:) = SPUB(:) 
+  SPIAUV(:) = SPVB(:)
+ENDIF
+
+!*       1.    READ the bakground file and compute the part of
+!              the analysis increment to add at each timestep.
+
+
+!              ------------------------
+NSTEPIAU=(NSTOPIAU-NSTARTIAU+1)/ALPHAIAU
+CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=16,&
+  & LDRDGRIDSP=.FALSE.,LDINOR=LLINOR,LDSPOR=LLSPOR)
+
+IF ( YGFL%NUMGPFLDS>0 ) THEN
+  CALL SUGRIDU(16)
+ENDIF
+
+WRITE(NULOUT,*)'  SUIAUINIF- BACKGROUND READ :'
+CALL GPNORM_GFL
+
+IF (LSPRT) THEN
+  IF (LELAM) THEN
+    CALL ESPECRT(0)
+  ENDIF
+ENDIF
+
+IF(NPSP == 1) THEN
+  IF (MYSETB  ==  NBSETSP) THEN
+      SPIAUSP(:)=(SPIAUSP(:) - SPSP(:))/NSTEPIAU
+  ENDIF
+ENDIF
+
+SPIAUVOR(:,:) =(SPIAUVOR(:,:)-SPVOR(:,:))/NSTEPIAU
+SPIAUDIV(:,:) = (SPIAUDIV(:,:)-SPDIV(:,:))/NSTEPIAU
+SPIAUT(:,:) = (SPIAUT(:,:)-SPT(:,:))/NSTEPIAU
+
+IF (YQ%LSP) THEN
+      SPIAUQ(:,:) =(SPIAUQ(:,:)-SPQ(:,:))/NSTEPIAU
+ENDIF
+IF (YQ%LGP) THEN
+      GPIAUGFL(:,:,1,:) =(GPIAUGFL(:,:,1,:)-GFL(:,:,YQ%MP,:))/NSTEPIAU
+ENDIF
+
+IF(LELAM) THEN
+  SPIAUU(:) = (SPIAUU(:)-SPUB(:))/NSTEPIAU
+  SPIAUV(:) = (SPIAUV(:)-SPVB(:))/NSTEPIAU
+ENDIF
+
+
+IF (LHOOK) CALL DR_HOOK('SUIAUINIF',1,ZHOOK_HANDLE)
+END ASSOCIATE
+END SUBROUTINE SUIAUINIF

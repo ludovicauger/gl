@@ -37,7 +37,8 @@ SUBROUTINE OPENFAINFO (KFILE, KUNTIN, CDFILE, CDLEC, KTEST, CDMESS, LDERR)
 
 !                40 = instantaneous fluxes file
 !               -11 = Jk global analysis in lam geom. file
-
+!                15 = analysis for IAU 
+!                16 = background for IAU 
 !     Method.
 !     -------
 !        See documentation
@@ -261,6 +262,20 @@ ELSEIF(KFILE == -11) THEN
   IUNTIN=NEGASH
   IF (LLMESS) WRITE(UNIT=CDMESS,FMT='(A)')&
    &  'GLOBAL ANALYSIS FOR LAM Jk TO BE READ FROM FILE'
+ELSEIF(KFILE == 15) THEN
+  CLFILE='ICIAU'//CNMEXP(1:4)//'INIT'
+  CLLEC='CADRE LECTURE   '
+  ITEST=0
+  IUNTIN=NEGASH
+  IF (LLMESS) WRITE(UNIT=CDMESS,FMT='(A)')&
+   & ' ANALYSIS FOR IAU TO BE READ FROM FILE '
+ELSEIF(KFILE == 16) THEN
+  CLFILE='ICIAU'//CNMEXP(1:4)//'BKGD'
+  CLLEC='CADRE LECTURE   '
+  ITEST=0
+  IUNTIN=NEGASH
+  IF (LLMESS) WRITE(UNIT=CDMESS,FMT='(A)')&
+   & ' BACKGROUND FOR IAU TO BE READ FROM FILE '
 ELSE
   IF (LLMESS) WRITE(CDMESS,'(''INVALID ARGUMENT : KFILE ='',I3)') KFILE
   LLERR = .TRUE.

@@ -1,0 +1,88 @@
+SUBROUTINE SUIAU
+
+!**** *SUIAU*  - Initialize IAU handling, plus basic tests
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUIAU
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See purpose above
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        Pierre BROUSSEAU *CNRM/GMAP*
+
+!     Modifications.
+!     --------------
+!        Original :    fev-2014
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMIAU   , ONLY : LIAU     ,ALPHAIAU,NSTARTIAU, NSTOPIAU,TSTARTIAU,TSTOPIAU
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+USE YOMDYN   , ONLY : TSTEP
+
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "namiau.h"
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUIAU',0,ZHOOK_HANDLE)
+WRITE(NULOUT,*) ' *** SUIAU : SETUP IAU Term LAM forecast'
+!     2. READ NAMELIST AND CHECK CONSISTENCY
+!     --------------------------------------
+LIAU=.FALSE.
+ALPHAIAU=1.0_JPRB
+TSTARTIAU = 0.0_JPRB
+TSTOPIAU = 1.0_JPRB
+NSTARTIAU = 0_JPIM
+NSTOPIAU = 1_JPIM
+
+CALL POSNAM(NULNAM,'NAMIAU')
+READ(NULNAM,NAMIAU)
+IF (LIAU) THEN
+  IF (.NOT.LELAM) THEN
+     CALL ABOR1('IAU not yet coded for global model ')
+  ENDIF
+  IF (NCONF /= 1) THEN
+     CALL ABOR1('LIAU=.TRUE. only with NCONF==1 ')
+  ENDIF
+  IF (TSTARTIAU > TSTOPIAU) THEN
+        CALL ABOR1('TSTARTIAU>TSTOPIAU, CHECK IAU NAMELIST')
+  ENDIF
+
+  NSTARTIAU=NINT(TSTARTIAU/TSTEP)
+  NSTOPIAU=NINT(TSTOPIAU/TSTEP)
+
+  WRITE(NULOUT,*) 'LIAU switched on'
+  WRITE(NULOUT,*) 'part of the increment read in file added during the run :',ALPHAIAU
+  WRITE(NULOUT,*) 'between time ',TSTARTIAU,' (sec.) corresponding to timestep ',NSTARTIAU
+  WRITE(NULOUT,*) 'and time ',TSTOPIAU,' (sec.) corresponding to timestep ',NSTOPIAU
+  WRITE(NULOUT,*) 'part of the increment at each time step :1/',(NSTOPIAU-NSTARTIAU+1)/ALPHAIAU
+ENDIF
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUIAU',1,ZHOOK_HANDLE)
+END SUBROUTINE SUIAU

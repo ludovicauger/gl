@@ -68,6 +68,8 @@ SUBROUTINE STEPO(CDCONF)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !   Y. Seity 13-02-2014 apply spectral relaxation only at corrector step
+!   P. Brousseau (Feb 2014) : IAU
+!
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -108,7 +110,8 @@ USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 USE YOMRLX   , ONLY : LRLXG
 USE YOMTRAJ  , ONLY : TRAJEC
-
+USE YOMIAU   , ONLY : LIAU     ,NSTARTIAU,NSTOPIAU
+USE YOMGPIAU , ONLY : GPIAUGFL
 !      -----------------------------------------------------------
 
 IMPLICIT NONE
@@ -127,6 +130,7 @@ LOGICAL :: LLFGAT, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
 LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
+LOGICAL :: LLIAU        ! do IAU
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 LOGICAL :: LL_DFISTEP
 LOGICAL :: LJPRNT=.false.
@@ -145,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espcm.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
+#include "gpiau.intfb.h"
 #include "gpnspng.intfb.h"
 #include "gridpoint_norm.intfb.h"
 #include "iopack.intfb.h"
@@ -391,7 +396,7 @@ ENDIF
 !              ----------------------
 
 IF (CDCONF(9:9) /= '0') THEN
-
+  LLIAU=LIAU.AND.(NSTEP>=NSTARTIAU).AND.(NSTEP<=NSTOPIAU).AND.(NCURRENT_ITER==NSITER)
   !*    standard spectral computations
   IF (LELAM) THEN
     IF (LR2D) THEN
@@ -405,7 +410,7 @@ IF (CDCONF(9:9) /= '0') THEN
         ISPEC2=0
         ISPEC2V=0
       ENDIF
-      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V,YRLAP,YRLEP)
+      CALL ESPCM(CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YRLAP,YRLEP)
     ENDIF
   ELSE
     IF (LR2D) THEN
@@ -415,6 +420,17 @@ IF (CDCONF(9:9) /= '0') THEN
       if(ljprnt) write(0,*) "JJJ STEPO Call SPCM"
       CALL SPCM(CDCONF(9:9),YRLAP)
     ENDIF
+  ENDIF
+
+ ! IAU only coded for LAM case 
+  IF (LLIAU) THEN
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL)
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL GPIAU(NPROMA,NFLEVG,1,ICEND,GFL(:,:,:,IBL),GPIAUGFL(:,:,1,IBL))
+    ENDDO
+!$OMP END PARALLEL DO
   ENDIF
 
   ! new sponge for 2D and 3D models (grid-point GFL only).

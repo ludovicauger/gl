@@ -83,6 +83,7 @@ LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 LOGICAL :: LL_DFISTEP
+LOGICAL :: LLIAU        ! do IAU in LAM models
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -221,9 +222,11 @@ IF(CDCONF(9:9) /= '0')THEN
     ELSE
       ! no spectral nudging in TL code for the time being
       LLESPCL=.FALSE.
+      ! no IAU in TL code 
+      LLIAU=.FALSE.
       ISPEC2=0
       ISPEC2V=0
-      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V,YRLAP,YRLEP)
+      CALL ESPCM(CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YRLAP,YRLEP)
     ENDIF
   ELSE
     IF (LR2D) THEN
