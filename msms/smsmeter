@@ -31,7 +31,7 @@ smsname=${SMSNAME?}
 smsnode=${SMSNODE?}
 smshost=${SMSHOST?}
 smshome=${SMSHOME?}
-smshome=${SMSFLAGDIR-$smshome}
+smshome=${SMSFLAGDIRH1:-${SMSFLAGDIR:-$smshome}}
 file=`echo $SMSNAME | sed 's/\//%/g'`
 
 # check command line arguments
@@ -48,7 +48,7 @@ trap 'echo could not create $file on $SMSNODE >&2; exit' 0
 # if on smsnode
 if [ "$SMSNODE" = "$SMSHOST" ]; then
    echo $value > $smshome/$file
-elif [ -w ${SMSFLAGDIR-/} ]; then
+elif [ -w ${smshome-/} ]; then
 # if using shared filesystem
   echo $value > $smshome/$file  
 # if on different host
