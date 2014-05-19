@@ -79,7 +79,9 @@ function convert2fa {
 
 if [ "$MONTHS" = "" ]
 then
- [ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
+ if [ "$SURFACE" == "surfex" ]; then
+   [ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
+ fi
  echo "Climate file(s) found... exit Climate"
  cd ..
  rm -fr $WDIR
@@ -523,13 +525,16 @@ do
 
 done
 
-#
-# Ensure consistency in orography between the atmosphere and surfex
-# Read gribpoint orography from the atmosphaeric file
-# and insert it in the PGD.lfi file.
-#
 
-ln -s $LCLIMDIR/PGD_prel.lfi .
+if [ $SURFACE == "surfex" ] ; then
+
+ #
+ # Ensure consistency in orography between the atmosphere and surfex
+ # Read gribpoint orography from the atmosphaeric file
+ # and insert it in the PGD.lfi file.
+ #
+
+ ln -s $LCLIMDIR/PGD_prel.lfi .
 
 cat > namgl << EOF
 &naminterp
@@ -552,14 +557,16 @@ cat > namgl << EOF
 /
 EOF
 
-$BINDIR/gl -n namgl || exit 1
+ $BINDIR/gl -n namgl || exit 1
 
-mv PGD.lfi $LCLIMDIR/PGD.lfi
+ mv PGD.lfi $LCLIMDIR/PGD.lfi
 
 
-# Recreate  Const.Clim.sfx to be used in the forecast model
-rm -f  $LCLIMDIR/Const.Clim.sfx
-convert2fa
+ # Recreate  Const.Clim.sfx to be used in the forecast model
+ rm -f  $LCLIMDIR/Const.Clim.sfx
+ convert2fa
+
+fi
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
@@ -567,7 +574,9 @@ if [ "$HM_EXP" ] ; then
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
-  Access_lpfs -to $LCLIMDIR/PGD.lfi $CLARCH/PGD.lfi || exit
+  if [ $SURFACE == "surfex" ] ; then
+    Access_lpfs -to $LCLIMDIR/PGD.lfi $CLARCH/PGD.lfi || exit
+  fi
 fi
 
 cd ..
