@@ -59,7 +59,7 @@ INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,NBCL,NBCL2,NPOINT ! 
                                                                               ! perturbations+1, grid values
 INTEGER(KIND=JPIM)                         :: JVAR,JRUN,IPERT1,IPERT2,IPER1,IPER2
 INTEGER(KIND=JPIM)                         :: NBLEVL(NVAR),NBLEV(NVAR),NLEVMAX(NVAR) ! for levels
-INTEGER(KIND=JPIM)                         :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                         :: NSIZEPACK=1_JPIM ! number of level packets and size of one for OpenMP
 REAL(KIND=JPRB)                            :: RCOEFFMAX,PCOEFF,COEFF_PTUV(NVARV) ! inflation coefficients
 REAL(KIND=JPRB)                            :: RC(NVARV) ! weight of SV zones, order P T U V
 REAL(KIND=JPRB)                            :: RCP,RCT,RCU,RCV
@@ -74,7 +74,7 @@ CHARACTER (LEN=20_JPIM), ALLOCATABLE       :: CNAME(:) ! for file's names
 ! --------------------------------------------------------------------
 #include "abor1.intfb.h"
 ! --------------------------------------------------------------------
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NBPACK
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NSIZEPACK
 NAMELIST/NAMSTAT/RCT,RCU,RCV,RCP,RCOEFFMAX
 !
 IF (LHOOK) CALL DR_HOOK('COMBI_STAT',0_JPIM,ZHOOK_HANDLE)

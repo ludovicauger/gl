@@ -96,7 +96,6 @@ USE YOMRIP,   ONLY : NINDAT, NSSSSS
 USE YOMLUN,   ONLY : NULOUT, NULERR
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE RANDOM_NUMBERS_MIX
-USE YOMCST   , ONLY : RDAY 
 !
 !  ------------------------------------------------------------------
 !
@@ -132,7 +131,7 @@ INTEGER(KIND=JPIM)                              :: ISEFRE ! number of spectral c
 INTEGER(KIND=JPIM)                              :: GRAINE ! gaussian sampling
 INTEGER(KIND=JPIM)                              :: NVSZONE(JPNZON),KZONSTART(JPNZON),KZONEND(JPNZON) ! zones
 INTEGER(KIND=JPIM)                              :: NULNAM,NULBAS,NUMFIC ! file numbers
-INTEGER(KIND=JPIM)                              :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                              :: NSIZEPACK=1_JPIM ! number of level packets and size of one for OpenMP
 ! ----------------------------
 REAL(KIND=JPRB)                                 :: RCOEFVS,RCOEFTMP
 REAL(KIND=JPRB)                                 :: RMULF(JPVECT,JPPERT)
@@ -169,7 +168,7 @@ LOGICAL                                         :: LLLGARD,LDFICP
 #include "setran.intfb.h"
 ! ----------------------------
 NAMELIST/NAMDIM/KSMAX,LSETDIM
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB,NBPACK
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB,NSIZEPACK
 NAMELIST/NAMOPTI/NECH,NBZONE,CNOMZONE,NVSZONE,RC,RL,LGSPERT,RMULF
 NAMELIST/NAMCOEFVS/RCOEFVS
 !
@@ -221,7 +220,7 @@ ELSE IF(NBVECT/=SUM(NVSZONE)) THEN ! ---------------------------- Test sur le nb
   WRITE(NULERR,'('' [COMBI_OPTI] NBVECT '',I3,'' | NVSZONE '',I2,'' | LA SOMME '',I3)') &
 &                NBVECT,NVSZONE,SUM(NVSZONE)
   CALL ABOR1(' [COMBI_OPTI] NUMBERS OF VS ZONES ARE DIFFERENT. ABORT.')
-ELSE IF(NBZONE<=0_JPIM) THEN
+ELSE IF(NBZONE<7_JPIM) THEN
   CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF ZONES. ABORT.')
 ELSE IF(NBVAR<NVAR) THEN
   CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF VARIABLES. ABORT.')
@@ -381,7 +380,7 @@ IF (LGSPERT) THEN
   WRITE(NULOUT,'('' [COMBI_OPTI] Set Gaussian perturbation coefficients.'')')
   NSSSSS=IDATEF(7_JPIM)*ISHOUR+IDATEF(4_JPIM)*ISHOUR+IDATEF(5_JPIM)*60_JPIM
   NINDAT=IDATEF(1_JPIM)*10000_JPIM+IDATEF(2_JPIM)*100_JPIM+IDATEF(3_JPIM)
-  RDAY=86400._JPRB
+
   GRAINE=0_JPIM
   CALL SETRAN(GRAINE,ESP)
   ALLOCATE(HAZ(NBVECT*NBPERT))
@@ -404,7 +403,6 @@ IF (LGSPERT) THEN
       END DO
     END DO
   ENDIF
-
   DEALLOCATE(HAZ)
   WRITE(NULOUT,'('' [COMBI_OPTI] ZMUL = '',4F6.2)')&
   & ZMUL(1_JPIM,1_JPIM),ZMUL(1_JPIM,NBVECT),ZMUL(NBPERT,1_JPIM),ZMUL(NBPERT,NBVECT)
@@ -550,8 +548,8 @@ CONTAINS
           CALL LFINFO_MT(YLFA%LFI,IERR,ITHREAD,CFI,IPER,IPOS)
           WRITE(NULOUT,'('' [COMBI_OPTI] Pert article size = '',I8)') IPER
           DO JPER=1_JPIM,NBPERT
-            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,'' modified with '',&
-              &   E21.14,'' * vector '',I3,''.'')') JPER,(RMULT(KVEC)*ZMUL(JPER,KVEC)),KVEC
+            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,&
+              &   '' * vector '',I3,''.'')') JPER,KVEC
           ENDDO
         ENDIF
         CALL FACILE_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC)
