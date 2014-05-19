@@ -77,6 +77,7 @@ SUBROUTINE bator_initloc
 !                              and NbMaxLevel (used to decode gpsro data)
 !  22/02/2012 : F.Guillaume  : adding NbTempMaxLevels and TempSondOrTraj
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
+!  07/05/2014 : C. Payan : adding Himawari-8/9 (HTG) GEOWIND + light cleaning
 !-------------------------------------------------------------
 
 
@@ -612,8 +613,10 @@ SUBROUTINE bator_initloc
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
 ! ----->> actual (36t1) default values for GEOWIND selection structure
-  TS_GEOWIND( 4)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND( 4)%t_select%LCanal(1) = .TRUE.
+  DO xx=3,4
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
+  ENDDO
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,57
@@ -621,10 +624,15 @@ SUBROUTINE bator_initloc
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   ENDDO
-  TS_GEOWIND(171)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(171)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
-  TS_GEOWIND(172)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(172)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  DO xx=171,172
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDDO
+  DO xx=173,174  ! Himawari 8 onwards (Himawari Third Generation), multispectral instrument AHI
+    TS_GEOWIND(xx)%t_select%CSeries = 'HTG'
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDDO
   DO xx=206,209
     TS_GEOWIND(xx)%t_select%DataStream(14:15,176) = 1   ! Barrow,Rothera/CIMSS
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
