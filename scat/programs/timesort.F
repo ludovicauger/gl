@@ -98,7 +98,7 @@ C
 C
 C     GET INPUT AND OUTPUT FILE NAMES
 C
-      narg=iargc()
+      narg=COMMAND_ARGUMENT_COUNT()
       IF (narg.lt.4) THEN
          print*,'Usage -- timesort -i infile -o outfile'
 	     stop

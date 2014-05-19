@@ -30,7 +30,6 @@ C         CALL     CMOD5
 C         CALL     PBOPEN
 C         CALL     PBWRITE
 C         CALL     PBCLOSE
-C         FUNCTION IARGC
 C
 C     REFERENCE.
 C     ----------
@@ -81,7 +80,7 @@ c
       real*8             :: rFn,    rFx,    rDf
       real*8             :: zteta, zphi, zf, cmod5
 
-      integer            :: iargc,narg,j
+      integer            :: narg,j
       integer            :: InTb,jT,jP,F,ibuflin,iunit,iret
       logical            :: li,lo
 
@@ -98,7 +97,7 @@ c
 C
 C     GET INPUT AND OUTPUT FILE NAMES
 C
-      narg=iargc()
+      narg=COMMAND_ARGUMENT_COUNT()
       IF (narg.lt.4) THEN
          print*,'Usage -- computab -i coefs.dat -o table.ieee'
          stop

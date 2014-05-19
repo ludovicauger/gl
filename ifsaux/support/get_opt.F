@@ -11,7 +11,7 @@
 !     Author : Vijay Saravane *METEO-FRANCE*
 !
       USE PARKIND1, ONLY : JPIM
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
       INTEGER(KIND=JPIM) :: GET_OPT
       CHARACTER(LEN=*) :: clopt,clarg
       CHARACTER(LEN=len(clarg)) :: copt
@@ -27,7 +27,7 @@
       nbargs=IPXFARGC()
 #else
       if (llmpoff) then
-        nbargs=iargc()
+        nbargs=COMMAND_ARGUMENT_COUNT()
       else
         nbargs=mpl_iargc()
       endif
@@ -87,12 +87,4 @@
       INTEGER(KIND=JPIM) :: ilen, ierr
       call PXFGETARG(iarg,clarg,ilen,ierr)
       endsubroutine getarg
-!
-!
-      function iargc()
-      USE PARKIND1, ONLY : JPIM
-      IMPLICIT NONE
-      INTEGER(KIND=JPIM) :: iargc
-      iargc = IPXFARGC()
-      endfunction iargc
 #endif
