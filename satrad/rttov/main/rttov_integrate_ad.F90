@@ -157,9 +157,9 @@ Subroutine rttov_integrate_ad( &
   TYPE(radiance_Type), INTENT(inout)               :: rad_ad
   
 !INTF_END
-
-#include "rttov_calcrad_ad.intfb.h"
   
+#include "rttov_calcrad_ad.intfb.h"
+
 !local variables:
   REAL(jprb)    :: cfraction(SIZE(chanprof))
   REAL(jprb)    :: cfraction_ad(SIZE(chanprof))
@@ -187,6 +187,8 @@ Subroutine rttov_integrate_ad( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE_AD',0_jpim,ZHOOK_HANDLE)
   !- End of header --------------------------------------------------------
   
+#define prof chanprof(i)%Prof
+#define chan chanprof(i)%Chan
 
 !X.  initialisation of local variables
 
@@ -221,8 +223,8 @@ narray(1) = nlevels; narray(2) = maxnstreams; narray(3) = nchannels
 keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
 
 do i = 1, nchannels
-  cfraction(i) = aux_prof%s(chanprof(i)%Prof)%cfraction
-  pfraction(i) = aux_prof%s(chanprof(i)%Prof)%pfraction_surf
+  cfraction(i) = aux_prof%s(prof)%cfraction
+  pfraction(i) = aux_prof%s(prof)%pfraction_surf
 enddo
 
 do iprof = 1, size(profiles)
@@ -237,18 +239,18 @@ enddo
 
 do i = 1, nchannels
 ! case-1: surf lies above lev=nlevels
-   iv3lev(i) = aux_prof%s(chanprof(i)%Prof)%nearestlev_surf - 1   ! lowest lev above surf
+   iv3lev(i) = aux_prof%s(prof)%nearestlev_surf - 1   ! lowest lev above surf
 ! case-2: surf lies below lev=nlevels
    if (pfraction(i) < 0.0_JPRB) iv3lev(i) = iv3lev(i) + 1  ! iv3lev=iv2lev=lowest lev above surf
 
-   iv2lev(i) = aux_prof%s(chanprof(i)%Prof)%nearestlev_surf       ! highest lev below surf
+   iv2lev(i) = aux_prof%s(prof)%nearestlev_surf       ! highest lev below surf
    iv2lay(i) = iv2lev(i) - 1                          ! same layer as that numbered by  iv2 in RTTOV-9
    iv3lay(i) = iv3lev(i) - 1                          ! same layer as that numbered by  iv3 in RTTOV-9
 enddo
 
 if(coef%id_sensor == sensor_id_po) then
   do i = 1, nchannels
-    pol_id(i) = coef%fastem_polar(chanprof(i)%Chan) + 1_jpim
+    pol_id(i) = coef%fastem_polar(chan) + 1_jpim
   enddo
 else
   pol_id(:) = 0_jpim
@@ -264,18 +266,17 @@ if (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) then
 ! Calculate complex cloudy radiances
 !----------------------------------------
    do i = 1, nchannels
-      rad_ad%clear(i)        = rad_ad%cloudy(i) * ircld%XSTRCLR(chanprof(i)%Prof)
-      ircld_ad%XSTRCLR(chanprof(i)%Prof) = ircld_ad%XSTRCLR(chanprof(i)%Prof) + rad_ad%cloudy(i) * rad%clear(i)
+      rad_ad%clear(i)        = rad_ad%cloudy(i) * ircld%XSTRCLR(prof)
+      ircld_ad%XSTRCLR(prof) = ircld_ad%XSTRCLR(prof) + rad_ad%cloudy(i) * rad%clear(i)
 
-      do ist = ircld%nstream(chanprof(i)%Prof), 1, -1 !reverse loop nec. due to data dependence
+      do ist = ircld%nstream(prof), 1, -1 !reverse loop nec. due to data dependence
          auxrad_stream_ad%cloudy(ist,i) = auxrad_stream_ad%cloudy(ist,i) + &
-                                          rad_ad%cloudy(i) * (ircld%xstr(ist+1,chanprof(i)%Prof) - &
-                                          ircld%xstr(ist,chanprof(i)%Prof))
+                                          rad_ad%cloudy(i) * (ircld%xstr(ist+1,prof) - ircld%xstr(ist,prof))
 
-         ircld_ad%xstr(ist+1,chanprof(i)%Prof)      = ircld_ad%xstr(ist+1,chanprof(i)%Prof) + &
+         ircld_ad%xstr(ist+1,prof)      = ircld_ad%xstr(ist+1,prof) + &
                                           rad_ad%cloudy(i) * auxrad_stream%cloudy(ist,i)
 
-         ircld_ad%xstr(ist,chanprof(i)%Prof)        = ircld_ad%xstr(ist,chanprof(i)%Prof) - &
+         ircld_ad%xstr(ist,prof)        = ircld_ad%xstr(ist,prof) - &
                                           rad_ad%cloudy(i) * auxrad_stream%cloudy(ist,i)
       enddo
    enddo
@@ -292,8 +293,8 @@ else
 
     ! Interpolate to given cloud-top pressures
     do i = 1, nchannels
-      lay = aux_prof%s(chanprof(i)%Prof)%nearestlev_ctp - 1
-      p   = aux_prof%s(chanprof(i)%Prof)%pfraction_ctp
+      lay = aux_prof%s(prof)%nearestlev_ctp - 1
+      p   = aux_prof%s(prof)%pfraction_ctp
 
       rad_ad%overcast(lay,i)            = & !rad_ad%overcast(lay,i) + & !first use of rad_ad%overcast
                                          (1_jprb - p) * rad_ad%cloudy(i)
@@ -301,7 +302,7 @@ else
       rad_ad%overcast(lay-1,i)          = & !rad_ad%overcast(lay-1,i) + & !first use of rad_ad%overcast
                                           p * rad_ad%cloudy(i)
 
-      aux_prof_ad%s(chanprof(i)%Prof)%pfraction_ctp = aux_prof_ad%s(chanprof(i)%Prof)%pfraction_ctp + &
+      aux_prof_ad%s(prof)%pfraction_ctp = aux_prof_ad%s(prof)%pfraction_ctp + &
                                          (rad%overcast(lay-1,i) - rad%overcast(lay,i)) * rad_ad%cloudy(i)
     enddo
 
@@ -344,7 +345,7 @@ if (.not. keyradonly) then
       if (reflectance(i)%refl_cloud_top > 0) then
         refl = reflectance(i)%refl_cloud_top
       else
-        if (coef%ff_cwn(chanprof(i)%Chan) > overcast_albedo_wvn) then
+        if (coef%ff_cwn(chan) > overcast_albedo_wvn) then
           refl = overcast_albedo1 * pi_r
         else
           refl = overcast_albedo2 * pi_r
@@ -355,27 +356,27 @@ if (.not. keyradonly) then
         ! overcast radiances at given cloud top
         transmission_aux_ad%solar_path2%Tau_level(lev,ist,i) = &
                 transmission_aux_ad%solar_path2%Tau_level(lev,ist,i) + &
-                solar_spectrum(i) * refl / raytracing%pathsun(lay, chanprof(i)%Prof) * &
+                solar_spectrum(i) * refl / raytracing%pathsun(lay, prof) * &
                 rad_ad%overcast(lay,i)
-        raytracing_ad%pathsun(lay, chanprof(i)%Prof) = raytracing_ad%pathsun(lay, chanprof(i)%Prof) - &
-                solar_spectrum(i) * refl / raytracing%pathsun(lay, chanprof(i)%Prof)**2_jpim * &
+        raytracing_ad%pathsun(lay, prof) = raytracing_ad%pathsun(lay, prof) - &
+                solar_spectrum(i) * refl / raytracing%pathsun(lay, prof)**2_jpim * &
                 transmission_aux%solar_path2%Tau_level(lev,ist,i) * rad_ad%overcast(lay,i)
 
         transmission_aux_ad%solar_path1%Tau_level(lev,ist,i) = &
                 transmission_aux_ad%solar_path1%Tau_level(lev,ist,i) + &
-                refl / raytracing%pathsat(lay, chanprof(i)%Prof) * &
+                refl / raytracing%pathsat(lay, prof) * &
                 auxrad_stream%down_solar(lay,ist,i) * &
                 transmission_aux%solar_path1%Tau_level(lev,ist,i) * &
                 2_jpim * rad_ad%overcast(lay,i)                
-        raytracing_ad%pathsat(lay, chanprof(i)%Prof) = &
-                raytracing_ad%pathsat(lay, chanprof(i)%Prof) - &
-                refl / raytracing%pathsat(lay, chanprof(i)%Prof) * &
+        raytracing_ad%pathsat(lay, prof) = &
+                raytracing_ad%pathsat(lay, prof) - &
+                refl / raytracing%pathsat(lay, prof) * &
                 transmission_aux%solar_path1%Tau_level(lev,ist,i)**2_jpim * &
-                auxrad_stream%down_solar(lay,ist,i) / raytracing%pathsat(lay, chanprof(i)%Prof) * &
+                auxrad_stream%down_solar(lay,ist,i) / raytracing%pathsat(lay, prof) * &
                 rad_ad%overcast(lay,i)
         auxrad_stream_ad%down_solar(lay,ist,i) = &
                 auxrad_stream_ad%down_solar(lay,ist,i) + &
-                refl / raytracing%pathsat(lay, chanprof(i)%Prof) * &
+                refl / raytracing%pathsat(lay, prof) * &
                 transmission_aux%solar_path1%Tau_level(lev,ist,i)**2_jpim * &
                 rad_ad%overcast(lay,i)
                 
@@ -397,7 +398,7 @@ if (.not. keyradonly) then
 
   ! aux_prof_ad%cfraction write out now
   do i = 1, nchannels
-    aux_prof_ad%s(chanprof(i)%Prof)%cfraction = aux_prof_ad%s(chanprof(i)%Prof)%cfraction + cfraction_ad(i)
+    aux_prof_ad%s(prof)%cfraction = aux_prof_ad%s(prof)%cfraction + cfraction_ad(i)
   enddo
 endif
 
@@ -467,7 +468,7 @@ if (dothermal) then
       rad_skin_ad(i) = rad_skin_ad(i) + &
                       rad_ad%clear(i) * emissivity(i)%emis_out * transmission_aux%thermal_path1%tau_surf(ist,i)
 
-      do ist = 1, ircld%nstream(chanprof(i)%Prof) !rev loop not necessary
+      do ist = 1, ircld%nstream(prof) !rev loop not necessary
         emissivity_ad(i)%emis_out = emissivity_ad(i)%emis_out + &
                             auxrad_stream_ad%cloudy(ist,i) * auxrad%skin(i) * &
                             transmission_aux%thermal_path1%tau_surf(ist,i)
@@ -531,7 +532,7 @@ do i = 1, nchannels
   if (solar(i)) then
     auxrad_stream_ad%meanrad_up_solar(ist,i) = auxrad_stream_ad%meanrad_up_solar(ist,i) + rad_ad%clear(i)
 
-    refl_norm_scat = COS(profiles(chanprof(i)%Prof)%zenangle * deg2rad)
+    refl_norm_scat = COS(profiles(prof)%zenangle * deg2rad)
 
     reflectance_ad(i)%refl_out = reflectance_ad(i)%refl_out + &
               transmission_aux%solar_path1%Tau_surf(ist,i)**2_jpim * refl_norm_scat * &
@@ -547,7 +548,7 @@ do i = 1, nchannels
               auxrad_stream%meanrad_down_solar(ist,i)
   endif
 
-  do ist = 1, ircld%nstream(chanprof(i)%Prof)
+  do ist = 1, ircld%nstream(prof)
 
     ! add upward and downward parts
     if (thermal(i)) then
@@ -667,11 +668,22 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
   nlayers = nlevels - 1_jpim
   nchannels = narray(3)
 
+#define tau_lev transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)
+#define tau_levm1 transmission_aux%thermal_path1%Tau_level(lay,ist,i)
+#define tau_lev_r transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i)
+#define tau_levm1_r transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)
+#define tausun_lev transmission_aux%solar_path2%Tau_level(lay+1,ist,i)
+#define tausun_levm1 transmission_aux%solar_path2%Tau_level(lay,ist,i)
 
+#define dtau_lay (tau_levm1 - tau_lev)
+#define daux_lay (auxrad%air(lev,i) - auxrad%air(levm1,i))
+#define B1_2 auxrad%air(levm1,i) * dtau_lay
+#define B2_2 daux_lay * tau_lev
+#define B3_2 daux_lay * dtau_lay * transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)
 
   DO i = 1, nchannels
     IF (thermal(i)) THEN
-      DO ist = 0, ircld%nstream(chanprof(i)%Prof)
+      DO ist = 0, ircld%nstream(prof)
 
         do lay = nlayers, 2, -1
           if(auxrad_stream%down_ref(lay,ist,i) < 0._jprb) &
@@ -691,41 +703,40 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
            lev = lay + 1
            IF(transmission_aux%anynegtau > 0_jprb) THEN
 
-              if(lay > 1 .and. transmission_aux%thermal_path1%Tau_level(lay,ist,i) >= 0.and. &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) < 0) then
+              if(lay > 1 .and. tau_levm1 >= 0.and. &
+                 tau_lev < 0) then
 
-                 If (transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) > min_tau) Then
-                    tau_prod = transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i) * &
-                         transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)
+                 If (tau_lev > min_tau) Then
+                    tau_prod = tau_lev_r * tau_levm1_r
                     auxrad_stream_ad%up(lay,ist,i) = auxrad_stream_ad%up(lay,ist,i) + &
                          auxrad_stream_ad%down(lay,ist,i) * tau_prod
 
                     transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) = &
                          transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) - &
                          auxrad_stream_ad%down(lay,ist,i) * &
-                         transmission_aux%thermal_path1%Tau_level(lay,ist,i) * (tau_prod*tau_prod) * &
+                         tau_levm1 * (tau_prod*tau_prod) * &
                          0.5_JPRB * (auxrad%air(lev,i) + auxrad%air(levm1,i)) * &
-                         (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                         transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) )
+                         (tau_levm1 - &
+                         tau_lev )
 
                     transmission_aux_ad%thermal_path1%tau_level(levm1,ist,i) = &
                          transmission_aux_ad%thermal_path1%tau_level(levm1,ist,i) - &
                          auxrad_stream_ad%down(lay,ist,i) * &
-                         transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) * (tau_prod*tau_prod) * &
+                         tau_lev * (tau_prod*tau_prod) * &
                          0.5_JPRB * (auxrad%air(lev,i) + auxrad%air(levm1,i)) * &
-                         (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                         transmission_aux%thermal_path1%Tau_level(lay+1,ist,i))
+                         (tau_levm1 - &
+                         tau_lev)
                  End If
 
                  rad_air_ad(lev,i) = rad_air_ad(lev,i) + &
                       auxrad_stream_ad%up(lay,ist,i) * 0.5_JPRB * &
-                      (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i))
+                      (tau_levm1 - &
+                      tau_lev)
 
                  rad_air_ad(levm1,i) = rad_air_ad(levm1,i) + &
                       auxrad_stream_ad%up(lay,ist,i) * 0.5_JPRB * &
-                      (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i))
+                      (tau_levm1 - &
+                      tau_lev)
 
                  transmission_aux_ad%thermal_path1%tau_level(levm1,ist,i) = &
                       transmission_aux_ad%thermal_path1%tau_level(levm1,ist,i) + &
@@ -738,11 +749,9 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
                  temp = transmission_aux%fac1(lay,ist,i) * &
                         transmission_aux%thermal_path1%fac2(lay+1,ist,i) * auxrad_stream_ad%down(lay,ist,i)
 
-                 B1_AD = temp * (transmission_aux%thermal_path1%Tau_level_r(lay,ist,i) * &
-                       & transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))
-                 B2_AD = temp * (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))**2
-                 B3_AD = -temp * (transmission_aux%thermal_path1%Tau_level_r(lay,ist,i) * &
-                       & transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))
+                 B1_AD = temp * (tau_levm1_r * tau_lev_r)
+                 B2_AD = temp * (tau_lev_r)**2
+                 B3_AD = -temp * (tau_levm1_r * tau_lev_r)
 
                  B1_AD = B1_AD + auxrad_stream_ad%up(lay,ist,i)
                  B2_AD = B2_AD - auxrad_stream_ad%up(lay,ist,i)
@@ -753,67 +762,55 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
                       transmission_aux%fac1(lay,ist,i) * (&
                       B1_AD * auxrad%air(levm1,i) - &
                       temp * &
-                      (auxrad%air(levm1,i) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                      transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)) * &
-                      (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i) * &
-                      transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)**2) + &
+                      (B1_2 - &
+                      B3_2) * &
+                      (tau_lev_r * &
+                      tau_levm1_r**2) + &
                       B3_AD * &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)) * &
+                      daux_lay * &
                       transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i))
 
                  transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) = &
                       transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) + &
                       transmission_aux%fac1(lay,ist,i) * (&
                       -temp * &
-                      (auxrad%air(levm1,i) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                      transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)) * &
-                      (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i)**2 * &
-                      transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)) - &
+                      (B1_2 - &
+                      B3_2) * &
+                      (tau_lev_r**2 * &
+                      tau_levm1_r) - &
                       B3_AD * &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)) * &
+                      daux_lay * &
                       transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) - &
                       temp * &
-                      2.0_jprb * (auxrad%air(lev,i) - auxrad%air(levm1,i)) * &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) * &
-                      (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i)**3) - &
+                      2.0_jprb * B2_2 * &
+                      (tau_lev_r**3) - &
                       B1_AD * &
                       auxrad%air(levm1,i) + &
                       B2_AD * &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)))
+                      daux_lay)
 
                  transmission_aux_ad%thermal_path1%od_singlelayer(lay,ist,i) = &
                       transmission_aux_ad%thermal_path1%od_singlelayer(lay,ist,i) - &
                       transmission_aux%fac1(lay,ist,i) * &
                       B3_AD * &
-                      (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                      transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) * &
+                      B3_2 * &
                       transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) 
 
                  rad_air_ad(levm1,i) = rad_air_ad(levm1,i) + transmission_aux%fac1(lay,ist,i) * (&
                       -B3_AD * &
-                      (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
+                      dtau_lay * &
                       transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
                       B1_AD * &
-                      (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
+                      dtau_lay - &
                       B2_AD * &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i))
+                      tau_lev)
 
                  rad_air_ad(lev,i) = rad_air_ad(lev,i) + transmission_aux%fac1(lay,ist,i) * (&
                       B3_AD * &
-                      (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
+                      dtau_lay * &
                       transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
                       B2_AD * &
-                      transmission_aux%thermal_path1%Tau_level(lay+1,ist,i))
+                      tau_lev)
              endif
            ELSE
              IF (transmission_aux%fac1(lay,ist,i) > 0._jprb) THEN           
@@ -860,11 +857,9 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
                ELSE
                  temp = transmission_aux%thermal_path1%fac2(lay+1,ist,i) * &
                         auxrad_stream_ad%down(lay,ist,i)
-                 B1_AD = temp  * (transmission_aux%thermal_path1%Tau_level_r(lay,ist,i) * &
-                       & transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))
-                 B2_AD = temp * (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))**2
-                 B3_AD = -temp * (transmission_aux%thermal_path1%Tau_level_r(lay,ist,i) * &
-                       & transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i))
+                 B1_AD = temp  * (tau_levm1_r * tau_lev_r)
+                 B2_AD = temp * (tau_lev_r)**2
+                 B3_AD = -temp * (tau_levm1_r * tau_lev_r)
                ENDIF
 
                B1_AD = B1_AD + auxrad_stream_ad%up(lay,ist,i)
@@ -875,54 +870,39 @@ SUBROUTINE calc_atmospheric_radiance_ad(thermal, transmission_aux, transmission_
                  transmission_aux_ad%thermal_path1%tau_level(levm1,ist,i) + &
                  B1_AD * auxrad%air(levm1,i) - &
                  temp * &
-                 (auxrad%air(levm1,i) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
-                 (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                 transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)) * &
-                 (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i) * &
-                 transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)**2) + &
-                 B3_AD * (auxrad%air(lev,i) - auxrad%air(levm1,i)) * transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)
+                 (B1_2 - &
+                 B3_2) * &
+                 (tau_lev_r * &
+                 tau_levm1_r**2) + &
+                 B3_AD * daux_lay * transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)
                
                transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) = &
                  transmission_aux_ad%thermal_path1%tau_level(lev,ist,i) - &
                  temp * &
-                 (auxrad%air(levm1,i) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
-                 (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                 transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)) * &
-                 (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i)**2 * &
-                 transmission_aux%thermal_path1%Tau_level_r(lay,ist,i)) - &
-                 B3_AD * (auxrad%air(lev,i) - auxrad%air(levm1,i)) * &
+                 (B1_2 - &
+                 B3_2) * &
+                 (tau_lev_r**2 * tau_levm1_r) - &
+                 B3_AD * daux_lay * &
                  transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) - &
-                 temp * 2.0_jprb * (auxrad%air(lev,i) - auxrad%air(levm1,i)) * &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) * &
-                 (transmission_aux%thermal_path1%Tau_level_r(lay+1,ist,i)**3) - &
+                 temp * 2.0_jprb * B2_2 * &
+                 (tau_lev_r**3) - &
                  B1_AD * auxrad%air(levm1,i) + &
-                 B2_AD * (auxrad%air(lev,i) - auxrad%air(levm1,i))
+                 B2_AD * daux_lay
                
                transmission_aux_ad%thermal_path1%od_singlelayer(lay,ist,i) = &
                  transmission_aux_ad%thermal_path1%od_singlelayer(lay,ist,i) - &
                  B3_AD * &
-                 (auxrad%air(lev,i) - auxrad%air(levm1,i)) * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                 transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) * &
+                 B3_2 * &
                  transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i)
                
                rad_air_ad(levm1,i) = rad_air_ad(levm1,i) - &
-                 B3_AD * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                 transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
-                 B1_AD * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) - &
-                 B2_AD * transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)
+                 B3_AD * dtau_lay * transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
+                 B1_AD * dtau_lay - &
+                 B2_AD * tau_lev
                
                rad_air_ad(lev,i) = rad_air_ad(lev,i) + &
-                 B3_AD * (transmission_aux%thermal_path1%Tau_level(lay,ist,i) - &
-                 transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)) * &
-                 transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
-                 B2_AD * transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)
+                 B3_AD * dtau_lay * transmission_aux%thermal_path1%od_singlelayer_r(lay,ist,i) + &
+                 B2_AD * tau_lev
              ENDIF
            ENDIF
          ENDDO
@@ -975,7 +955,7 @@ subroutine calc_near_surf_contribution_ad(thermal, transmission_aux, transmissio
       lay = iv3lay(i)
       lev = iv3lev(i)
 
-      do ist = 0, ircld%nstream(chanprof(i)%Prof) !rev loop not necessary
+      do ist = 0, ircld%nstream(prof) !rev loop not necessary
         ! assume there is no atmospheric source term for 3rd/4th stokes vector elements
         if (pol_id(i) >= 6_jpim) auxrad_stream_ad%meanrad_up(ist,i) = 0.0_jprb
 
@@ -1184,7 +1164,7 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
   do i = 1, nchannels
      if(solar(i)) then
 
-        do ist = 0, ircld%nstream(chanprof(i)%Prof) !rev loop not necessary
+        do ist = 0, ircld%nstream(prof) !rev loop not necessary
 
           if (refl(i) > 0._jprb) then
 
@@ -1219,14 +1199,14 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
 
                 if(lay == 1 .or. transmission_aux%solar_path1%Tau_level(lay+1,ist,i) > min_tau) then
                    !-------------------Downward single scattering of the solar beam--------------------------
-                   if(.not. sateqsun(lay,chanprof(i)%Prof)) then
+                   if(.not. sateqsun(lay,prof)) then
                       temp(3,lay) = (auxrad_stream%fac5_2(lay,ist,i) - auxrad_stream%fac4_2(lay,ist,i)) * &
                                      auxrad_stream%fac7_2(lay,ist,i)
 
                       if(lay > 1_jpim) then
                          transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) = &
                               transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) - &
-                              temp(1,lay) * temp(2,lay)**2 * temp(3,lay) * transmission_aux%solar_path2%Tau_level(lay,ist,i) * &
+                              temp(1,lay) * temp(2,lay)**2 * temp(3,lay) * tausun_levm1 * &
                               transmission_aux%solar_path1%Tau_level(lay+1,ist,i)
 
                          transmission_aux_ad%solar_path2%tau_level(levm1,ist,i) = &
@@ -1247,13 +1227,13 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
                                  (auxrad_stream%fac5_2(lay,ist,i) - auxrad_stream%fac4_2(lay,ist,i)) * &
                                   transmission_aux%solar_path2%tau_level(lay,ist,i)
 
-                      raytracing_ad%pathsat(lay,chanprof(i)%Prof) = raytracing_ad%pathsat(lay,chanprof(i)%Prof) + &
-                           fac_2_ad(7) * raytracing%pathsun(lay,chanprof(i)%Prof) / &
-                          (raytracing%pathsun(lay,chanprof(i)%Prof) - raytracing%pathsat(lay,chanprof(i)%Prof))**2
+                      raytracing_ad%pathsat(lay,prof) = raytracing_ad%pathsat(lay,prof) + &
+                           fac_2_ad(7) * raytracing%pathsun(lay,prof) / &
+                          (raytracing%pathsun(lay,prof) - raytracing%pathsat(lay,prof))**2
 
-                      raytracing_ad%pathsun(lay,chanprof(i)%Prof) = raytracing_ad%pathsun(lay,chanprof(i)%Prof) - &
-                           fac_2_ad(7) * raytracing%pathsat(lay,chanprof(i)%Prof) / &
-                          (raytracing%pathsun(lay,chanprof(i)%Prof) - raytracing%pathsat(lay,chanprof(i)%Prof))**2
+                      raytracing_ad%pathsun(lay,prof) = raytracing_ad%pathsun(lay,prof) - &
+                           fac_2_ad(7) * raytracing%pathsat(lay,prof) / &
+                          (raytracing%pathsun(lay,prof) - raytracing%pathsat(lay,prof))**2
                    else
                       temp(3,lay) = auxrad_stream%fac4_2(lay,ist,i) * &
                                     transmission_aux%solar_path2%od_singlelayer(lay,ist,i)
@@ -1262,7 +1242,7 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
   !                       transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) = &
   !                            transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) - &
   !                            temp(1,lay) * temp(2,lay) * temp(3,lay)
-  !DAR 3108 think this should be temp22 * temp3 * transmission_aux%thermal_path1%Tau_level(lay+1,ist,i) as above from integrate_tl
+  !DAR 3108 think this should be temp22 * temp3 * tau_lev as above from integrate_tl
 
                          transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) = &
                               transmission_aux_ad%solar_path1%tau_level(levm1,ist,i) - &
@@ -1276,8 +1256,7 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
 
                       transmission_aux_ad%solar_path2%od_singlelayer(lay,ist,i) = &
                            transmission_aux_ad%solar_path2%od_singlelayer(lay,ist,i) + &
-                           temp(1,lay) * temp(2,lay) * auxrad_stream%fac4_2(lay,ist,i) * &
-                           transmission_aux%solar_path2%Tau_level(lay,ist,i)
+                           temp(1,lay) * temp(2,lay) * auxrad_stream%fac4_2(lay,ist,i) * tausun_levm1
 
                       fac_2_ad(4) = &!fac4_2_ad + &
                                   temp(1,lay) * temp(2,lay) * &
@@ -1287,16 +1266,16 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
 
                    transmission_aux_ad%solar_path1%tau_level(lev,ist,i) = &
                         transmission_aux_ad%solar_path1%tau_level(lev,ist,i) - &
-                        temp(1,lay) * temp(3,lay) * temp(2,lay)**2_jpim * transmission_aux%solar_path2%Tau_level(lay,ist,i) * &
+                        temp(1,lay) * temp(3,lay) * temp(2,lay)**2_jpim * tausun_levm1 * &
                         transmission_aux%solar_path1%Tau_level(lay,ist,i)
 
                    fac_2_ad(2) = &!fac2_2_ad + &
                                auxrad_stream_ad%down_solar(lay,ist,i) * auxrad_stream%fac6_2(lay,ist,i) * &
-                               temp(2,lay) * temp(3,lay) * transmission_aux%solar_path2%Tau_level(lay,ist,i)
+                               temp(2,lay) * temp(3,lay) * tausun_levm1
 
                    fac_2_ad(6) = &!fac6_2_ad + &
                                auxrad_stream_ad%down_solar(lay,ist,i) * auxrad_stream%fac2_2(lay,ist,i) * &
-                               temp(2,lay) * temp(3,lay) * transmission_aux%solar_path2%Tau_level(lay,ist,i)
+                               temp(2,lay) * temp(3,lay) * tausun_levm1
                 else
                    auxrad_stream_ad%down_solar(lay,ist,i) = 0._JPRB
                 endif  ! min_tau
@@ -1307,17 +1286,17 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
               fac_2_ad(1) = &!fac1_2_ad + &
                           auxrad_stream_ad%up_solar(lay,ist,i) * &
                           auxrad_stream%fac2_2(lay,ist,i) * auxrad_stream%fac3_2(lay,ist,i) * &
-                         (transmission_aux%solar_path2%Tau_level(lay,ist,i) - transmission_aux%solar_path2%Tau_level(lay+1,ist,i))
+                         (tausun_levm1 - tausun_lev)
 
               fac_2_ad(2) = fac_2_ad(2) + &
                           auxrad_stream_ad%up_solar(lay,ist,i) * &
                           auxrad_stream%fac1_2(lay,ist,i) * auxrad_stream%fac3_2(lay,ist,i) * &
-                         (transmission_aux%solar_path2%Tau_level(lay,ist,i) - transmission_aux%solar_path2%Tau_level(lay+1,ist,i))
+                         (tausun_levm1 - tausun_lev)
 
               fac_2_ad(3) = &!fac3_2_ad + &
                           auxrad_stream_ad%up_solar(lay,ist,i) * &
                           auxrad_stream%fac1_2(lay,ist,i) * auxrad_stream%fac2_2(lay,ist,i) * &
-                         (transmission_aux%solar_path2%Tau_level(lay,ist,i) - transmission_aux%solar_path2%Tau_level(lay+1,ist,i))
+                         (tausun_levm1 - tausun_lev)
 
               if(lay > 1) then
                  transmission_aux_ad%solar_path2%tau_level(levm1,ist,i) = &
@@ -1340,13 +1319,13 @@ subroutine solar_scattering_air_ad(transmission_aux, transmission_aux_ad, ircld,
                    transmission_aux_ad%solar_path2%od_singlelayer(lay,ist,i) - &
                    fac_2_ad(4) * auxrad_stream%fac4_2(lay,ist,i) !exp(od_sunsinglelayer)
 
-             raytracing_ad%pathsat(lay,chanprof(i)%Prof) = raytracing_ad%pathsat(lay,chanprof(i)%Prof) + &
-                  fac_2_ad(3) * raytracing%pathsun(lay,chanprof(i)%Prof) / &
-                  (raytracing%pathsat(lay,chanprof(i)%Prof)+raytracing%pathsun(lay,chanprof(i)%Prof))**2
+             raytracing_ad%pathsat(lay,prof) = raytracing_ad%pathsat(lay,prof) + &
+                  fac_2_ad(3) * raytracing%pathsun(lay,prof) / &
+                  (raytracing%pathsat(lay,prof)+raytracing%pathsun(lay,prof))**2
 
-             raytracing_ad%pathsun(lay,chanprof(i)%Prof) = raytracing_ad%pathsun(lay,chanprof(i)%Prof) - &
-                  fac_2_ad(3) * raytracing%pathsat(lay,chanprof(i)%Prof) / &
-                  (raytracing%pathsat(lay,chanprof(i)%Prof)+raytracing%pathsun(lay,chanprof(i)%Prof))**2
+             raytracing_ad%pathsun(lay,prof) = raytracing_ad%pathsun(lay,prof) - &
+                  fac_2_ad(3) * raytracing%pathsat(lay,prof) / &
+                  (raytracing%pathsat(lay,prof)+raytracing%pathsun(lay,prof))**2
 
              transmission_scatt_ir_stream_ad%ssa(ist,i,lay) = &
                   transmission_scatt_ir_stream_ad%ssa(ist,i,lay) + fac_2_ad(2)
@@ -1417,7 +1396,7 @@ subroutine solar_scattering_near_surf_ad(transmission_aux, transmission_aux_ad, 
            lay1 = iv3lay(i) + 1
         endif
 
-       do ist = 0, ircld%nstream(chanprof(i)%Prof) !rev loop not necessary
+       do ist = 0, ircld%nstream(prof) !rev loop not necessary
 
          if (refl(i) > 0._jprb) then
 
@@ -1436,7 +1415,7 @@ subroutine solar_scattering_near_surf_ad(transmission_aux, transmission_aux_ad, 
             ! By doing the multiplication in the following way we avoid overflows
             temp(3,ist) = (transmission_aux%solar_path1%fac2(lev,ist,i) * temp(2,ist)) * temp(2,ist)
 
-            if(.not. sateqsun(lay,chanprof(i)%Prof)) then
+            if(.not. sateqsun(lay,prof)) then
                temp(4,ist) = (auxrad_stream%fac5_3(ist,i) - auxrad_stream%fac4_3(ist,i)) * auxrad_stream%fac7_3(ist,i)
 
                fac_3_ad(4) = &!fac4_3_ad &
@@ -1452,15 +1431,13 @@ subroutine solar_scattering_near_surf_ad(transmission_aux, transmission_aux_ad, 
                           (auxrad_stream%fac5_3(ist,i) - auxrad_stream%fac4_3(ist,i)) * &
                            transmission_aux%solar_path2%tau_level(lev,ist,i)
 
-               raytracing_ad%pathsat(lay1,chanprof(i)%Prof) = raytracing_ad%pathsat(lay1,chanprof(i)%Prof) + &
-                                                  fac_3_ad(7) * raytracing%pathsun(lay1,chanprof(i)%Prof) / &
-                                                  (raytracing%pathsun(lay1,chanprof(i)%Prof) - &
-                                                  raytracing%pathsat(lay1,chanprof(i)%Prof))**2
+               raytracing_ad%pathsat(lay1,prof) = raytracing_ad%pathsat(lay1,prof) + &
+                                                  fac_3_ad(7) * raytracing%pathsun(lay1,prof) / &
+                                                 (raytracing%pathsun(lay1,prof) - raytracing%pathsat(lay1,prof))**2
 
-               raytracing_ad%pathsun(lay1,chanprof(i)%Prof) = raytracing_ad%pathsun(lay1,chanprof(i)%Prof) - &
-                                                  fac_3_ad(7) * raytracing%pathsat(lay1,chanprof(i)%Prof) / &
-                                                  (raytracing%pathsun(lay1,chanprof(i)%Prof) - &
-                                                  raytracing%pathsat(lay1,chanprof(i)%Prof))**2
+               raytracing_ad%pathsun(lay1,prof) = raytracing_ad%pathsun(lay1,prof) - &
+                                                  fac_3_ad(7) * raytracing%pathsat(lay1,prof) / &
+                                                 (raytracing%pathsun(lay1,prof) - raytracing%pathsat(lay1,prof))**2
             else
                temp(4,ist) = auxrad_stream%fac4_3(ist,i) * transmission_aux%solar_path2%od_sfrac(ist,i)
 
@@ -1553,15 +1530,13 @@ subroutine solar_scattering_near_surf_ad(transmission_aux, transmission_aux_ad, 
           transmission_aux_ad%solar_path2%od_sfrac(ist,i) = transmission_aux_ad%solar_path2%od_sfrac(ist,i) - &
                fac_3_ad(4) * auxrad_stream%fac4_3(ist,i)
 
-          raytracing_ad%pathsat(lay,chanprof(i)%Prof) = raytracing_ad%pathsat(lay,chanprof(i)%Prof) + &
+          raytracing_ad%pathsat(lay,prof) = raytracing_ad%pathsat(lay,prof) + &
                fac_3_ad(3) * &
-               raytracing%pathsun(lay,chanprof(i)%Prof) / (raytracing%pathsat(lay,chanprof(i)%Prof) + &
-               raytracing%pathsun(lay,chanprof(i)%Prof))**2
+               raytracing%pathsun(lay,prof) / (raytracing%pathsat(lay,prof) + raytracing%pathsun(lay,prof))**2
 
-          raytracing_ad%pathsun(lay,chanprof(i)%Prof) = raytracing_ad%pathsun(lay,chanprof(i)%Prof) - &
+          raytracing_ad%pathsun(lay,prof) = raytracing_ad%pathsun(lay,prof) - &
                fac_3_ad(3) * &
-               raytracing%pathsat(lay,chanprof(i)%Prof) / (raytracing%pathsat(lay,chanprof(i)%Prof) + &
-               raytracing%pathsun(lay,chanprof(i)%Prof))**2
+               raytracing%pathsat(lay,prof) / (raytracing%pathsat(lay,prof) + raytracing%pathsun(lay,prof))**2
 
           transmission_scatt_ir_stream_ad%ssa(ist,i,lay) = transmission_scatt_ir_stream_ad%ssa(ist,i,lay) + &
                fac_3_ad(2)
@@ -1621,10 +1596,10 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
 
   do i = 1, nchannels
 
-    if(solar(i) .and. coef%ff_cwn(chanprof(i)%Chan) > ray_min_wvn) then
+    if(solar(i) .and. coef%ff_cwn(chan) > ray_min_wvn) then
 
       ! Calculate layer-independent scattering parameter
-      wlm = 10000.0_jprb / coef%ff_cwn(chanprof(i)%Chan)    ! Wavelength in microns
+      wlm = 10000.0_jprb / coef%ff_cwn(chan)    ! Wavelength in microns
 
       if (wlm < ray_scs_wlm) then
         ss_param = ray_scs_a1 * wlm ** (ray_scs_b1 + ray_scs_c1 * wlm + ray_scs_d1/wlm)
@@ -1638,21 +1613,21 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
 
       ! Add the contribution from the part-layer above the surface
       if (opts%rt_all%use_q2m) then
-        v_h2o = 0.5_jprb * (profiles(chanprof(i)%Prof)%q(iv3lev(i)) + profiles(chanprof(i)%Prof)%s2m%q) * 1.E-06_jprb
+        v_h2o = 0.5_jprb * (profiles(prof)%q(iv3lev(i)) + profiles(prof)%s2m%q) * 1.E-06_jprb
       else
-        v_h2o = profiles(chanprof(i)%Prof)%q(iv3lev(i)) * 1.E-06_jprb
+        v_h2o = profiles(prof)%q(iv3lev(i)) * 1.E-06_jprb
       endif
       Mwet = ((1._jprb  - v_h2o) * Mair + v_h2o * Mh2o) * 1.E-3_jprb
 
-      cossat = 1._jprb - raytracing%zasat(iv2lay(i), chanprof(i)%Prof) * raytracing%zasat(iv2lay(i), chanprof(i)%Prof)
-      cossol = 1._jprb - raytracing%zasun(iv2lay(i), chanprof(i)%Prof) * raytracing%zasun(iv2lay(i), chanprof(i)%Prof)
+      cossat = 1._jprb - raytracing%zasat(iv2lay(i), prof) * raytracing%zasat(iv2lay(i), prof)
+      cossol = 1._jprb - raytracing%zasun(iv2lay(i), prof) * raytracing%zasun(iv2lay(i), prof)
       cosscata_term1 = sqrt(cossat * cossol)
-      cosazi = cos((profiles(chanprof(i)%Prof)%azangle - profiles(chanprof(i)%Prof)%sunazangle)*deg2rad)
-      cosscata_term2 = raytracing%zasat(iv2lay(i), chanprof(i)%Prof) * raytracing%zasun(iv2lay(i), chanprof(i)%Prof) * cosazi
+      cosazi = cos((profiles(prof)%azangle - profiles(prof)%sunazangle)*deg2rad)
+      cosscata_term2 = raytracing%zasat(iv2lay(i), prof) * raytracing%zasun(iv2lay(i), prof) * cosazi
 
       solar_src = solar_spectrum(i) * & ! mW m^-2 (cm^-1)^-1
-            abs(profiles(chanprof(i)%Prof)%s2m%p - profiles(chanprof(i)%Prof)%p(iv3lev(i))) * 100.0_jprb * &  ! convert hPa to Pa
-            raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * ss_param / Mwet
+            abs(profiles(prof)%s2m%p - profiles(prof)%p(iv3lev(i))) * 100.0_jprb * &  ! convert hPa to Pa
+            raytracing%pathsat(iv2lay(i), prof) * ss_param / Mwet
       cosscata = - cosscata_term1 - cosscata_term2
       ray_phase = 0.75_jprb * (1.0_jprb + cosscata * cosscata)
       solar_src_updn = solar_src * ray_phase
@@ -1661,7 +1636,7 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
       cosscata_term2_ad = 0._jprb
       solar_src_updn_ad = 0._jprb
 
-      do ist = 0, ircld%nstream(chanprof(i)%Prof)
+      do ist = 0, ircld%nstream(prof)
         solar_src_updn_ad = solar_src_updn_ad + &
                           auxrad_stream_ad%meanrad_down_solar(ist,i) * &
                           transmission_aux%solar_path2%Tau_level(iv3lev(i),ist,i) / &
@@ -1694,62 +1669,62 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
 
       ! First use of Mwet_ad, no accumulation
       Mwet_ad = solar_src_ad * solar_spectrum(i) * ss_param * &
-                raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * &
-                abs(profiles(chanprof(i)%Prof)%s2m%p - profiles(chanprof(i)%Prof)%p(iv3lev(i))) * 100.0_jprb * &
+                raytracing%pathsat(iv2lay(i), prof) * &
+                abs(profiles(prof)%s2m%p - profiles(prof)%p(iv3lev(i))) * 100.0_jprb * &
                 (-1._jprb) / (Mwet * Mwet)
 
-      raytracing_ad%pathsat(iv2lay(i), chanprof(i)%Prof) = raytracing_ad%pathsat(iv2lay(i), chanprof(i)%Prof) + &
+      raytracing_ad%pathsat(iv2lay(i), prof) = raytracing_ad%pathsat(iv2lay(i), prof) + &
                 solar_src_ad * solar_spectrum(i) * ss_param / Mwet * &
-                abs(profiles(chanprof(i)%Prof)%s2m%p - profiles(chanprof(i)%Prof)%p(iv3lev(i))) * 100.0_jprb
+                abs(profiles(prof)%s2m%p - profiles(prof)%p(iv3lev(i))) * 100.0_jprb
 
       ! Note sign of accumulation in the two pressure terms
-      if (profiles(chanprof(i)%Prof)%s2m%p >= profiles(chanprof(i)%Prof)%p(iv3lev(i))) then
-        profiles_ad(chanprof(i)%Prof)%s2m%p = profiles_ad(chanprof(i)%Prof)%s2m%p + &
+      if (profiles(prof)%s2m%p >= profiles(prof)%p(iv3lev(i))) then
+        profiles_ad(prof)%s2m%p = profiles_ad(prof)%s2m%p + &
                   solar_src_ad * solar_spectrum(i) * ss_param * &
-                  raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * 100.0_jprb / Mwet
+                  raytracing%pathsat(iv2lay(i), prof) * 100.0_jprb / Mwet
 
         if (opts%interpolation%lgradp) then
-          profiles_ad(chanprof(i)%Prof)%p(iv3lev(i)) = profiles_ad(chanprof(i)%Prof)%p(iv3lev(i)) - &
+          profiles_ad(prof)%p(iv3lev(i)) = profiles_ad(prof)%p(iv3lev(i)) - &
                     solar_src_ad * solar_spectrum(i) * ss_param * &
-                    raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * 100.0_jprb / Mwet
+                    raytracing%pathsat(iv2lay(i), prof) * 100.0_jprb / Mwet
         endif
       else
-        profiles_ad(chanprof(i)%Prof)%s2m%p = profiles_ad(chanprof(i)%Prof)%s2m%p - &
+        profiles_ad(prof)%s2m%p = profiles_ad(prof)%s2m%p - &
                   solar_src_ad * solar_spectrum(i) * ss_param * &
-                  raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * 100.0_jprb / Mwet
+                  raytracing%pathsat(iv2lay(i), prof) * 100.0_jprb / Mwet
 
         if (opts%interpolation%lgradp) then
-          profiles_ad(chanprof(i)%Prof)%p(iv3lev(i)) = profiles_ad(chanprof(i)%Prof)%p(iv3lev(i)) + &
+          profiles_ad(prof)%p(iv3lev(i)) = profiles_ad(prof)%p(iv3lev(i)) + &
                     solar_src_ad * solar_spectrum(i) * ss_param * &
-                    raytracing%pathsat(iv2lay(i), chanprof(i)%Prof) * 100.0_jprb / Mwet
+                    raytracing%pathsat(iv2lay(i), prof) * 100.0_jprb / Mwet
         endif
       endif
 
-      raytracing_ad%zasat(iv2lay(i), chanprof(i)%Prof) = raytracing_ad%zasat(iv2lay(i), chanprof(i)%Prof) + &
-                      cosscata_term2_ad * raytracing%zasun(iv2lay(i), chanprof(i)%Prof) * cosazi
-      raytracing_ad%zasun(iv2lay(i), chanprof(i)%Prof) = raytracing_ad%zasun(iv2lay(i), chanprof(i)%Prof) + &
-                      cosscata_term2_ad * raytracing%zasat(iv2lay(i), chanprof(i)%Prof) * cosazi
+      raytracing_ad%zasat(iv2lay(i), prof) = raytracing_ad%zasat(iv2lay(i), prof) + &
+                      cosscata_term2_ad * raytracing%zasun(iv2lay(i), prof) * cosazi
+      raytracing_ad%zasun(iv2lay(i), prof) = raytracing_ad%zasun(iv2lay(i), prof) + &
+                      cosscata_term2_ad * raytracing%zasat(iv2lay(i), prof) * cosazi
 
-      raytracing_ad%zasat(iv2lay(i), chanprof(i)%Prof) = raytracing_ad%zasat(iv2lay(i), chanprof(i)%Prof) - &
-                      cosscata_term1_ad * raytracing%zasat(iv2lay(i), chanprof(i)%Prof) * cossol / cosscata_term1
-      raytracing_ad%zasun(iv2lay(i), chanprof(i)%Prof) = raytracing_ad%zasun(iv2lay(i), chanprof(i)%Prof) - &
-                      cosscata_term1_ad * raytracing%zasun(iv2lay(i), chanprof(i)%Prof) * cossat / cosscata_term1
+      raytracing_ad%zasat(iv2lay(i), prof) = raytracing_ad%zasat(iv2lay(i), prof) - &
+                      cosscata_term1_ad * raytracing%zasat(iv2lay(i), prof) * cossol / cosscata_term1
+      raytracing_ad%zasun(iv2lay(i), prof) = raytracing_ad%zasun(iv2lay(i), prof) - &
+                      cosscata_term1_ad * raytracing%zasun(iv2lay(i), prof) * cossat / cosscata_term1
 
       ! First use of v_h2o_ad, no accumulation
       v_h2o_ad = Mwet_ad * (Mh2o - Mair) * 1.E-3_jprb
 
       if (opts%rt_all%use_q2m) then
-        profiles_ad(chanprof(i)%Prof)%q(iv3lev(i)) = profiles_ad(chanprof(i)%Prof)%q(iv3lev(i)) + &
+        profiles_ad(prof)%q(iv3lev(i)) = profiles_ad(prof)%q(iv3lev(i)) + &
                           0.5_jprb * v_h2o_ad * 1.E-06_jprb
-        profiles_ad(chanprof(i)%Prof)%s2m%q = profiles_ad(chanprof(i)%Prof)%s2m%q + &
+        profiles_ad(prof)%s2m%q = profiles_ad(prof)%s2m%q + &
                           0.5_jprb * v_h2o_ad * 1.E-06_jprb
       else
-        profiles_ad(chanprof(i)%Prof)%q(iv3lev(i)) = profiles_ad(chanprof(i)%Prof)%q(iv3lev(i)) + &
+        profiles_ad(prof)%q(iv3lev(i)) = profiles_ad(prof)%q(iv3lev(i)) + &
                           v_h2o_ad * 1.E-06_jprb
       endif
 
       ! Atmospheric contribution
-      do ist = 0, ircld%nstream(chanprof(i)%Prof)
+      do ist = 0, ircld%nstream(prof)
         rayrad_dn_ad(iv3lay(i),ist) = rayrad_dn_ad(iv3lay(i),ist) + auxrad_stream_ad%meanrad_down_solar(ist,i)
 
         rayrad_dn_ad(1:nlayers,ist) = rayrad_dn_ad(1:nlayers,ist) + auxrad_stream_ad%down_solar(:,ist,i)
@@ -1762,18 +1737,18 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
       do lev = nlevels, 2, -1
         lay = lev - 1_jpim
 
-        v_h2o = 0.5_jprb * (profiles(chanprof(i)%Prof)%q(lev-1) + profiles(chanprof(i)%Prof)%q(lev)) * 1.E-06_jprb
+        v_h2o = 0.5_jprb * (profiles(prof)%q(lev-1) + profiles(prof)%q(lev)) * 1.E-06_jprb
         Mwet = ((1._jprb  - v_h2o) * Mair + v_h2o * Mh2o) * 1.E-3_jprb
 
-        cossat = 1._jprb - raytracing%zasat(lay, chanprof(i)%Prof) * raytracing%zasat(lay, chanprof(i)%Prof)
-        cossol = 1._jprb - raytracing%zasun(lay, chanprof(i)%Prof) * raytracing%zasun(lay, chanprof(i)%Prof)
+        cossat = 1._jprb - raytracing%zasat(lay, prof) * raytracing%zasat(lay, prof)
+        cossol = 1._jprb - raytracing%zasun(lay, prof) * raytracing%zasun(lay, prof)
         cosscata_term1 = sqrt(cossat * cossol)
-        cosazi = cos((profiles(chanprof(i)%Prof)%azangle - profiles(chanprof(i)%Prof)%sunazangle)*deg2rad)
-        cosscata_term2 = raytracing%zasat(lay, chanprof(i)%Prof) * raytracing%zasun(lay, chanprof(i)%Prof) * cosazi
+        cosazi = cos((profiles(prof)%azangle - profiles(prof)%sunazangle)*deg2rad)
+        cosscata_term2 = raytracing%zasat(lay, prof) * raytracing%zasun(lay, prof) * cosazi
 
         solar_src = solar_spectrum(i) * ss_param * &
-              (profiles(chanprof(i)%Prof)%p(lev) - profiles(chanprof(i)%Prof)%p(lev-1)) * 100.0_jprb * &
-              raytracing%pathsat(lay, chanprof(i)%Prof) / Mwet
+              (profiles(prof)%p(lev) - profiles(prof)%p(lev-1)) * 100.0_jprb * &
+              raytracing%pathsat(lay, prof) / Mwet
         cosscata = - cosscata_term1 - cosscata_term2
         ray_phase = 0.75_jprb * (1.0_jprb + cosscata * cosscata)
         solar_src_updn = solar_src * ray_phase
@@ -1782,7 +1757,7 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
         cosscata_term2_ad = 0._jprb
         solar_src_updn_ad = 0._jprb
 
-        do ist = 0, ircld%nstream(chanprof(i)%Prof)
+        do ist = 0, ircld%nstream(prof)
           solar_src_updn_ad = solar_src_updn_ad + rayrad_dn_ad(lay,ist) * &
                             transmission_aux%solar_path2%Tau_level(lev-1,ist,i) / &
                             transmission_aux%solar_path1%Tau_level(lev-1,ist,i) ** 3_jpim
@@ -1816,39 +1791,39 @@ subroutine solar_rayleigh_ad(narray, iv3lev, opts, coef, solar, solar_spectrum, 
         cosscata_term1_ad = cosscata_term1_ad - cosscata_ad
         cosscata_term2_ad = cosscata_term2_ad - cosscata_ad
 
-        raytracing_ad%pathsat(lay, chanprof(i)%Prof) = raytracing_ad%pathsat(lay, chanprof(i)%Prof) + &
+        raytracing_ad%pathsat(lay, prof) = raytracing_ad%pathsat(lay, prof) + &
                  solar_src_ad * solar_spectrum(i) * ss_param * &
-                 (profiles(chanprof(i)%Prof)%p(lev) - profiles(chanprof(i)%Prof)%p(lev-1)) * 100.0_jprb / Mwet
+                 (profiles(prof)%p(lev) - profiles(prof)%p(lev-1)) * 100.0_jprb / Mwet
 
         ! First use of Mwet_ad, no accumulation
         Mwet_ad = solar_src_ad * solar_spectrum(i) * ss_param * &
-                 (profiles(chanprof(i)%Prof)%p(lev) - profiles(chanprof(i)%Prof)%p(lev-1)) * 100.0_jprb * &
-                 raytracing%pathsat(lay, chanprof(i)%Prof) * (-1._jprb) / (Mwet * Mwet)
+                 (profiles(prof)%p(lev) - profiles(prof)%p(lev-1)) * 100.0_jprb * &
+                 raytracing%pathsat(lay, prof) * (-1._jprb) / (Mwet * Mwet)
 
         if (opts%interpolation%lgradp) then
-          profiles_ad(chanprof(i)%Prof)%p(lev) = profiles_ad(chanprof(i)%Prof)%p(lev) + &
+          profiles_ad(prof)%p(lev) = profiles_ad(prof)%p(lev) + &
                           solar_src_ad * solar_spectrum(i) * ss_param * &
-                          100.0_jprb * raytracing%pathsat(lay, chanprof(i)%Prof) / Mwet
-          profiles_ad(chanprof(i)%Prof)%p(lev-1) = profiles_ad(chanprof(i)%Prof)%p(lev-1) - &
+                          100.0_jprb * raytracing%pathsat(lay, prof) / Mwet
+          profiles_ad(prof)%p(lev-1) = profiles_ad(prof)%p(lev-1) - &
                           solar_src_ad * solar_spectrum(i) * ss_param * &
-                          100.0_jprb * raytracing%pathsat(lay, chanprof(i)%Prof) / Mwet
+                          100.0_jprb * raytracing%pathsat(lay, prof) / Mwet
         endif
 
-        raytracing_ad%zasat(lay, chanprof(i)%Prof) = raytracing_ad%zasat(lay, chanprof(i)%Prof) + &
-                            cosscata_term2_ad * raytracing%zasun(lay, chanprof(i)%Prof) * cosazi
-        raytracing_ad%zasun(lay, chanprof(i)%Prof) = raytracing_ad%zasun(lay, chanprof(i)%Prof) + &
-                            cosscata_term2_ad * raytracing%zasat(lay, chanprof(i)%Prof) * cosazi
+        raytracing_ad%zasat(lay, prof) = raytracing_ad%zasat(lay, prof) + &
+                            cosscata_term2_ad * raytracing%zasun(lay, prof) * cosazi
+        raytracing_ad%zasun(lay, prof) = raytracing_ad%zasun(lay, prof) + &
+                            cosscata_term2_ad * raytracing%zasat(lay, prof) * cosazi
 
-        raytracing_ad%zasat(lay, chanprof(i)%Prof) = raytracing_ad%zasat(lay, chanprof(i)%Prof) - &
-                            cosscata_term1_ad * raytracing%zasat(lay, chanprof(i)%Prof) * cossol / cosscata_term1
-        raytracing_ad%zasun(lay, chanprof(i)%Prof) = raytracing_ad%zasun(lay, chanprof(i)%Prof) - &
-                            cosscata_term1_ad * raytracing%zasun(lay, chanprof(i)%Prof) * cossat / cosscata_term1
+        raytracing_ad%zasat(lay, prof) = raytracing_ad%zasat(lay, prof) - &
+                            cosscata_term1_ad * raytracing%zasat(lay, prof) * cossol / cosscata_term1
+        raytracing_ad%zasun(lay, prof) = raytracing_ad%zasun(lay, prof) - &
+                            cosscata_term1_ad * raytracing%zasun(lay, prof) * cossat / cosscata_term1
 
         v_h2o_ad = Mwet_ad * (Mh2o - Mair) * 1.E-3_jprb
 
-        profiles_ad(chanprof(i)%Prof)%q(lev-1) = profiles_ad(chanprof(i)%Prof)%q(lev-1) + &
+        profiles_ad(prof)%q(lev-1) = profiles_ad(prof)%q(lev-1) + &
                           0.5_jprb * v_h2o_ad * 1.E-06_jprb
-        profiles_ad(chanprof(i)%Prof)%q(lev) = profiles_ad(chanprof(i)%Prof)%q(lev) + &
+        profiles_ad(prof)%q(lev) = profiles_ad(prof)%q(lev) + &
                           0.5_jprb * v_h2o_ad * 1.E-06_jprb
       enddo
 
@@ -1892,7 +1867,7 @@ subroutine solar_surface_contribution_ad(transmission_aux, transmission_aux_ad, 
 
   Do i = 1, nchannels
      if(solar(i)) then
-        nstreams = ircld%nstream(chanprof(i)%Prof)
+        nstreams = ircld%nstream(prof)
 
         temp_ad(0) = rad_ad%clear(i)
         temp_ad(1:nstreams) = auxrad_stream_ad%cloudy(1:nstreams,i)
