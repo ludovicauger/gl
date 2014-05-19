@@ -28,6 +28,8 @@
 !            36t2 NICE_SEAMASK no longer used
 !        C. PAYAN MF                     /10/2012
 !            LOSCAT_OUTERSWATH_REJ added
+!        P Chambon LF Meunier MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 
 
 NAMELIST/NAMSCC/&
@@ -43,7 +45,7 @@ NAMELIST/NAMSCC/&
 &LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR,&
 &RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES,NSATAM_THINPRODLST,NSATAM_CHOSENQIBYPROD,&
-&RGPSROTHIN
+&RGPSROTHIN,BC_QCSAPHIR
 
 !     ------------------------------------------------------------------
 

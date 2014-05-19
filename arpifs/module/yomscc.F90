@@ -31,6 +31,8 @@ SAVE
 !            36t2 ice-sea QC now handled in blacklist, NICE_SEAMASK no longer used
 !        CHRIS PAYAN       MF          /10/2012
 !            base 38t1_bf, LOSCAT_OUTERSWATH_REJ
+!        P CHAMBON LF MEUNIER MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 
 
 !     NAME      TYPE                  MEANING
@@ -85,6 +87,7 @@ SAVE
 !     LPERT_SATOB_CORR  L  SPATIAL CORRELATIONS IN SATOB PERTURBATIONS (DEFAULT=.T. IF.NOT.LELAM)
 
 !     RGPSROTHIN - Vertical thinning distance [m] used for GPSRO thinning
+!     BC_QCSAPHIR - fixed bias correction coefficient for SAPHIR/Megha-Tropiques MW sounder quality control    
 
 LOGICAL :: LSCDPR
 LOGICAL :: LSCRE4D
@@ -120,6 +123,7 @@ REAL(KIND=JPRB) :: RAIREPTHIN
 REAL(KIND=JPRB) :: RAIREPPCENTTHIN
 REAL(KIND=JPRB) :: RAIREPTOPPRES
 REAL(KIND=JPRB) :: RGPSROTHIN
+REAL(KIND=JPRB) :: BC_QCSAPHIR(1:6)
 
 INTEGER(KIND=JPIM) :: NTHINSCA
 INTEGER(KIND=JPIM) :: NSCAWSOLMAX(JPMXOCT)
