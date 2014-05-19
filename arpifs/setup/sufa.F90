@@ -60,7 +60,7 @@ USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF   ,CNMEXP
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
- & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
+ & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , LSUPPDATE, &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
  & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
@@ -236,6 +236,8 @@ ENDIF
 
 NVERBOSE=0
 
+LSUPPDATE=.TRUE.
+
 !     ------------------------------------------------------------------
 
 !*       2. READ NAMELIST
@@ -245,8 +247,8 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(NULOUT,'(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3, &
- & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2)') NVGRIB,&
- & NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE 
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2,'' LSUPPDATE = '',L2)') &
+ & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE
 
 !     ------------------------------------------------------------------
 

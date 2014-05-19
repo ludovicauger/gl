@@ -62,6 +62,8 @@ ELSE
       CALL LFI_ALT_COPY
     CASE ('lfi_alt_pack')
       CALL LFI_ALT_PACK
+    CASE ('lfi_alt_remv')
+      CALL LFI_ALT_REMV
     CASE ('lfi_alt_indx')
       CALL LFI_ALT_INDX
 !   CASE ('faidx')
@@ -146,3 +148,4 @@ END DO
 END SUBROUTINE LC
 
 END PROGRAM LFITOOLS
+
