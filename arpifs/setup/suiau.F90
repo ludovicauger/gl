@@ -46,7 +46,7 @@ USE YOMDYN   , ONLY : TSTEP
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "namiau.h"
+#include "namiau.nam.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 !     ------------------------------------------------------------------
