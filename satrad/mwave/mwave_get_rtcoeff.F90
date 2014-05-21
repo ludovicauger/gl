@@ -76,6 +76,8 @@ type(rttov_options) :: opts
 
 
 !* INTERFACES
+#include "rttov_errorreport.intfb.h"
+#include "rttov_init_coefs.intfb.h"
 #include "rttov_errorhandling.intfb.h"
 #include "rttov_nullify_coefs.intfb.h"
 #include "rttov_read_coefs.intfb.h"

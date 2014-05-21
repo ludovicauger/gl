@@ -31,6 +31,8 @@ MODULE mod_cnrm_mw_atlas
   ! -------   ----     -------
   !  1.0      27/05/2010  Created, based on IFS/Arpege code (J. Hocking P. Brunel)
   !           22/11/2010  Change 30deg zenith angle threshold to 40deg (P. Brunel)
+  !           21/05/2014  Rename subroutines LAND_SSMI(S) to ATLAS_LAND_SSMI(S)
+  !                       (norm checker problem)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -278,14 +280,14 @@ TRY
       emis_out(1:nchan) = emis_amsub(ori_chn(1:nchan))
 
     ELSE IF ( id_inst == inst_id_ssmi  ) THEN
-      CALL LAND_SSMI(latitude,longitude,ZSSMI_ERET,PBATS_VEG)
+      CALL ATLAS_LAND_SSMI(latitude,longitude,ZSSMI_ERET,PBATS_VEG)
 
       emis_ssmi(:)  = ZSSMI_ERET(:)
 
       emis_out(1:nchan) = emis_ssmi(ori_chn(1:nchan))
       
     ELSE IF ( id_inst == inst_id_ssmis  ) THEN
-      CALL LAND_SSMIS(latitude,longitude,ZSSMIS_ERET,PBATS_VEG)
+      CALL ATLAS_LAND_SSMIS(latitude,longitude,ZSSMIS_ERET,PBATS_VEG)
 
       emis_ssmis(1:7)   = ZSSMIS_ERET(6)
       emis_ssmis(8:11)  = ZSSMIS_ERET(8)
@@ -697,7 +699,7 @@ endif
 
 END SUBROUTINE LAND_AMSUB_AN2
 
-SUBROUTINE LAND_SSMI (PLAT,PLON,E_RET, PBATS_VEG)
+SUBROUTINE ATLAS_LAND_SSMI (PLAT,PLON,E_RET, PBATS_VEG)
  
 ! ROUTINE.
 ! --------
@@ -785,9 +787,9 @@ else
 endif
 
 
-END SUBROUTINE LAND_SSMI
+END SUBROUTINE ATLAS_LAND_SSMI
 
-SUBROUTINE LAND_SSMIS (PLAT,PLON,E_RET, PBATS_VEG)
+SUBROUTINE ATLAS_LAND_SSMIS (PLAT,PLON,E_RET, PBATS_VEG)
  
 ! ROUTINE.
 ! --------
@@ -879,7 +881,7 @@ else
 endif
 
 
-END SUBROUTINE LAND_SSMIS
+END SUBROUTINE ATLAS_LAND_SSMIS
 
   
 END MODULE mod_cnrm_mw_atlas

@@ -85,6 +85,8 @@ SUBROUTINE rttov_atlas_setup( &
 
   CHARACTER(LEN=300) :: fpath
   CHARACTER(LEN=300) :: msg
+
+#include "rttov_errorreport.intfb.h"
   
 !----------------------------------------------------------------------------
   TRY

@@ -44,6 +44,7 @@ SUBROUTINE rttov_init_opt_param(err, opts, opt_param)
   INTEGER(KIND=jpim)  :: nphangle, i, k, icount
 
 #include "rttov_errorreport.intfb.h"
+#include "rttov_alloc_opt_param.intfb.h"
 
   TRY
 

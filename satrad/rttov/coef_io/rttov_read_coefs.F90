@@ -82,7 +82,6 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 #include "rttov_errorreport.intfb.h"
 #include "rttov_cmpuc.intfb.h"
 
-
 #include "rttov_read_ascii_coef.intfb.h"
 #include "rttov_read_ascii_pccoef.intfb.h"
 #include "rttov_read_ascii_scaercoef.intfb.h"
@@ -94,6 +93,7 @@ Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
 #include "rttov_read_binary_sccldcoef.intfb.h"
 
 #include "rttov_init_coefs.intfb.h"
+#include "rttov_dealloc_coefs.intfb.h"
 
 #include "rttov_nullify_coef.intfb.h"
 #include "rttov_nullify_coef_pccomp.intfb.h"

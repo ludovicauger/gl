@@ -114,6 +114,7 @@ SUBROUTINE rttov_get_emis(  &
 
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
   REAL(KIND=jprb)    :: ZHOOK_HANDLE
   CHARACTER(LEN=100) :: errormsg

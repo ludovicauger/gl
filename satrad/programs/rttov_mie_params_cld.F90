@@ -72,7 +72,11 @@ use rttov_unix_env, only: rttov_iargc, rttov_exit
 
 use rttov_scattering_mod, only : &
   gammadist,  &
-  mie_sphere, &
+!SM: routine "mie_sphere" has to be aliased to "rttov_mie_sphere", in order to
+!    avoid any problems with the norm checker (NB: a routine called
+!    "mie_sphere.F90" exists in directory "satrad/rttov/mw_scatt_coef", and has
+!    also a mandatory interface)
+  rttov_mie_sphere => mie_sphere, &
   integrate,  &
   inter
 
@@ -555,7 +559,7 @@ TRY
         r_angle = 0._jprb
 
         !---The optical parameters are computed using the Mie theory-------------------
-        call mie_sphere(x, kl, r_angle, mchan(iwav), q_sct, q_ext, f, g, q_bsct, phasef)!, 0)
+        call rttov_mie_sphere(x, kl, r_angle, mchan(iwav), q_sct, q_ext, f, g, q_bsct, phasef)!, 0)
         !------------------------------------------------------------------------------
 
         ! Set up arrays to computed quantities for a sample of aerosols/cloud particles
@@ -585,7 +589,7 @@ TRY
           r  = rarr(i)
           x  = r * 2._jprb * pi / chnwavl(iwav)
           kl = 2._jprb * pi / chnwavl(iwav)
-          call mie_sphere(x, kl, r_angle, mchan(iwav), q_sct, q_ext, f, g, q_bsct, phasef)!, 1)
+          call rttov_mie_sphere(x, kl, r_angle, mchan(iwav), q_sct, q_ext, f, g, q_bsct, phasef)!, 1)
           parr(i) = phasef * n(i)
         enddo
 

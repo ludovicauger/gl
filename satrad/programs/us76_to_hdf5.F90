@@ -36,6 +36,8 @@ PROGRAM US76_TO_HDF5
 
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_print_profile.intfb.h"
+#include "rttov_errorreport.intfb.h"
+#include "rttov_us76_prof.intfb.h"
 !#ifdef _RTTOV_HDF
 !#include "rttov_hdf_save.intfb.h"
 !#endif

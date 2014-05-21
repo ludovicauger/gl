@@ -104,6 +104,7 @@ SUBROUTINE rttov_k_tl( &
   INTEGER(KIND=jpim)     , INTENT(IN)   , OPTIONAL         :: channels_rec(:)
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 #include "rttov_tl.intfb.h"
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_alloc_pccomp.intfb.h"
