@@ -80,9 +80,9 @@ INTEGER(KIND=JPIM)                 :: NBTHREAD
 !-----------------------------------------------------------------
 ! declarations pour relax BC et HC de l'amplification d'AEARP
 !-----------------------------------------------------------------
-INTEGER(KIND=JPIM) 	             :: ILEVB,ILEVH ! udes levels
+INTEGER(KIND=JPIM)                   :: ILEVB,ILEVH ! udes levels
 REAL(KIND=JPRB)                  :: RCOEFB,RCOEFH,RDIV ! to compute the following
-REAL(KIND=JPRB),ALLOCATABLE	     :: RRELAX(:,:) ! relaxation coefficients
+REAL(KIND=JPRB),ALLOCATABLE          :: RRELAX(:,:) ! relaxation coefficients
 ! --------------------------------------------------------------------
 ! declarations parametres FACIES et CHIEN
 !
@@ -90,6 +90,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE    :: IINLOPA(:),IINOZPA(:)
 INTEGER(KIND=JPIM)                :: KQUAD,KULOUT,KINF,KHTYP,KDGEN,KDGSA
 INTEGER(KIND=JPIM)                :: IINIVER,IINLATI,IINXLON,IITRONC,IITYPTR
 INTEGER(KIND=JPIM)                :: IIMAXLEV,IIMAXGL,IIMAXLON,IIMAXTRUNC 
+INTEGER(KIND=JPIM)                :: ILAP, ILVS, ILBM, ITRUE
 REAL(KIND=JPRB),ALLOCATABLE       :: ZZVALH(:),ZZVBH(:),ZZSINLA(:)
 REAL(KIND=JPRB)                   :: ZZCLOPO,ZZCODIL,ZEPS,ZZREF,ZZSLAPO,ZZSLOPO,PLOCEN
 LOGICAL                           :: LLLGARD,LDFICP,LVERB
@@ -214,7 +215,11 @@ NMAX=(IITRONC+1_JPIM)*(IITRONC+1_JPIM) ! number of spectral coefficients
 
 IF (NSIZEPACK==-1_JPIM)THEN
   ! WARNING : instructions computer-dependent (memory 30Go and 24 threads), developping option
-  NSIZEPACK=MIN((30000_JPIM/JPRB-(1_JPIM+(LAP+LVS+LBM)/(.TRUE.))*&
+  ILAP=LAP
+  ILVS=LVS
+  ILBM=LBM
+  ITRUE=.TRUE. 
+  NSIZEPACK=MIN((30000_JPIM/JPRB-(1_JPIM+(ILAP+ILVS+ILBM)/ITRUE)*&
     &(2_JPIM+NBLEV(2_JPIM)-NLEVMAX(2_JPIM))*4_JPIM*NMAX/1000000)/&
     &(8_JPIM*NMAX*24_JPIM/1000000),1_JPIM+NBLEV(2_JPIM)-NLEVMAX(2_JPIM))
   WRITE(NULOUT,'('' [COMBI_PERT] RAW NSIZEPACK = '',I3)') NSIZEPACK
