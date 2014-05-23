@@ -128,9 +128,9 @@ LNK_MAP = -bmap:./map.$$ -bloadmap:./loadmap.$$
 # ------------------------------------------------
 
 # "Read Grib from BDAP":
-LD_USR01 = /project/hirald/auxlibs/lib/librgb.a
+LD_USR01 = /project/hirlam/harmonie/auxlibs/38h1.1/librgb.a
 # "Bufr decoding":
-LD_USR02 = /project/hirald/auxlibs/lib/libbufr.a
+LD_USR02 = /project/hirlam/harmonie/auxlibs/38h1.1/libbufr.a
 # "ec":
 LD_USR03 =
 # "Gribex (or emos)":
@@ -187,7 +187,7 @@ LD_SYS09 = pmapi
 LD_MPI01 =
 LD_MPI02 =
 
-LD_MPI_DUMMY = /project/hirald/auxlibs/lib/libmpidummy.a
+LD_MPI_DUMMY = /project/hirlam/harmonie/auxlibs/38h1.1/libmpi_serial.a
 
 # Precompiler libraries
 # ----------------------
