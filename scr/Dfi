@@ -31,8 +31,26 @@ if [ $DFI == "none" ] ; then
  exit 1
 fi
 
+# Consistency check
+NPROC_IO=${NPROC_IO:-0}
+if [ $IO_SERVER = yes -a $NPROC_IO -eq 0 ] ; then
+ echo "IO server requestes, but without any IO procs. Set NPROC_IO in
+Env_submit"
+fi
+
+########################
+CFNHWF="hiwif"
+CFPATH="ICMSH"
+#######################
+
 # Environment
 export DR_HOOK=1
+
+# Clean cycle directory for old forecast files and listener file
+rm -f $WRK/fc_aborted
+rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
+rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
+rm -f $ARCHIVE/AROMOUT_.*.lfi
 
 #
 # Setup SURFEX files if applicable
@@ -41,9 +59,15 @@ if [ $SURFACE = "surfex" ] ; then
   # Copy namelist
   Get_namelist sfx_dfi $WRK/$WDIR/EXSEG1.nam
 
-  # Link surfex file
-  ln -sf $WRK/fc_start_sfx TEST.lfi
-  cp $CLIMDIR/PGD.lfi .
+  # Copy the surfex file
+  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+    cp $WRK/fc_start_sfx TEST.lfi
+    cp $CLIMDIR/PGD.lfi .
+  else
+    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+    ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+  fi
+
   ln -sf $HM_CLDATA/PGD/*.bin .
 fi
 
@@ -84,19 +108,22 @@ else
    ZNEN1=3
    ZNEN2=6
 fi
-
 # Surfex output format
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
   LFMWRIT=.TRUE.
   LFMREAD=.TRUE.
+  LFAPGD=.FALSE.
 else
   LFMWRIT=.FALSE.
   LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
-
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_dfi
 Get_namelist dfi $NAMELIST
+
+# Setup SURFEX files if applicable
+#
 
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
@@ -136,6 +163,7 @@ if [ $DFI == "idfi" ] ; then
        -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
        -e "s/=LFMWRIT/=$LFMWRIT/g" \
        -e "s/=LFMREAD/=$LFMREAD/g" \
+       -e "s/=LFAPGD/=$LFAPGD/g" \
        $NAMELIST > fort.4
 
    Cat_logs fort.4
@@ -147,6 +175,12 @@ if [ $DFI == "idfi" ] ; then
    ln -sf $WRK/first_guess_dfi ICMSH${CNMEXP}INIT
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC000
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC999
+
+if [ -n $LSPBDC ]; then
+  NNOEXTZX=0
+  NNOEXTZY=0
+fi
+
 
    #
    # Execute
@@ -205,6 +239,7 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

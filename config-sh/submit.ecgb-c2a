@@ -105,7 +105,7 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 #
 
 # Number of processors, OpenMP threads and pools
-if ( $job eq 'Forecast' ) {
+if ( $job eq 'Forecast'  or $job eq 'Dfi' ) {
  $nprocx=24;
  $nprocy=32;
 } else {
@@ -268,7 +268,12 @@ $job_list{'4DVscreen'}{'RESOURCES'}     = $submit_type.'resources      = Consuma
 # Forecast/Dfi
 $job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
-$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
+$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_fc.') ConsumableMemory('.$memory_low.' MB)' ;
+$job_list{'Dfi'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_fc";
+$job_list{'Dfi'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
+$job_list{'Dfi'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
+$job_list{'Dfi'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
+$job_list{'Dfi'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
 $job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_fc.') ConsumableMemory('.$memory_low.' MB)' ;
