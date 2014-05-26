@@ -1778,7 +1778,7 @@ sub PrepDef{
    local (@index,@frmt,@llnr);    # loop properties
    local (@ii,@ff);               # loop index properties
    local $pbuf = "";              # a print out buffer
-
+   local $contline = '';          # continuation line buffer for if/elsif-statements
 
 # find template in path
    $inp = findpath($ENV{PATH}, "$suite.tdf", 'rx' ) ||
@@ -1799,6 +1799,21 @@ sub PrepDef{
       $LNr = $LNu if $LNu;
       $LNr++;
       $LNu = 0;
+
+# treat continuation lines, but only in if/elsif
+      if ( $pre and /\\$/ ) {
+	 if ( /^\s*(if|elsif)/ or $contline ) {
+	    chomp; chop;  # remove terminating \
+	    s/^\s{2,}/ /;  # squash multiple leading spaces
+	    $contline .= $_;
+	    next LINE;
+	 }
+      }
+      if ($contline) {
+	 s/^\s{2,}/ /;  # squash multiple leading spaces
+	 $_ = $contline . $_;
+	 $contline = '';
+      }
 
 # flush print buffer from former scan
       if ($pbuf) {
@@ -2080,7 +2095,7 @@ sub PrepDef{
                print OUT "#line $LNr elsif '$1' ($iflevel)\n";
 	       my $test = $1;
 	       my $ret = eval $test;
-               print STDERR "elsif: '$test': $@" if($@);
+               die "line $LNr elsif: '$test': $@\n" if($@);
                $activeblock[$iflevel] = 1 if ($ret);
             } else {
                print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n";
@@ -2127,7 +2142,7 @@ sub PrepDef{
          print OUT "#line $LNr if '$1' ($iflevel)\n";
 	 my $test = $1;
 	 my $ret = eval $test ? 1 : 0;
-	 print STDERR "if: '$test': $@" if($@);
+	 die "line $LNr if: '$test': $@\n" if($@);
 	 $activeblock[$iflevel] = $ret;
          next LINE;
       }
