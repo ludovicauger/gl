@@ -332,6 +332,7 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
  vis(:,:) = -1000._jprb*log(0.02_jprb)/(ec(:,:)+ei(:,:)+er(:,:)+es(:,:)+eg(:,:)+0.013_jprb)
 
  q2m(:,:) = MIN(1._jprb,q2m(:,:))
+ q2m(:,:) = MAX(0.001_jprb,q2m(:,:))
 
  WHERE(ec < eps .AND. ei < eps .AND. er < eps .AND. es < eps .AND. eg < eps)
     zccn = zccn*0.2_jprb
