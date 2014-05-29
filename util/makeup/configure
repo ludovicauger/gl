@@ -843,7 +843,7 @@ do
   if [[ -d $d ]] ; then
     cd $d
     echo "Processing $d under $(pwd) ..."
-    export FDEFS=$(gmake DEFAULTS="${CMDROOT}/defaults.mk" CONFIG="$config" PROJ=$d fdefs -f ${CMDROOT}/subsub.mk)
+    export FDEFS=$($MAKE DEFAULTS="${CMDROOT}/defaults.mk" CONFIG="$config" PROJ=$d fdefs -f ${CMDROOT}/subsub.mk)
     echo FDEFS $d: $FDEFS 
     _Makefile=_Makefile.$d
 
@@ -1109,8 +1109,7 @@ ln -s $REL_CMDROOT/*.mk .
 
 #-- Local master makefile
 
-meik=$(basename $(ksh whence gmake 2>/dev/null || echo "make"))
-
+meik=$MAKE
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
 cat >> makefile <<'EOF'

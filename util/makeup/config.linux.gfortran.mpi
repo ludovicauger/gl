@@ -14,13 +14,13 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O3 -fbacktrace
+FOPT=-Ofast -fprotect-parens -fbacktrace -march=native -mtune=native # -flto=$(NPROC)
 
-COPT=-O3
+COPT=-Ofast -march=native -mtune=native # -flto=$(NPROC)
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5
 
 CC=gcc -g
 CCFLAGS=$(COPT) $(CDEFS)
@@ -39,9 +39,9 @@ LDFLAGS=$(FCFLAGS)
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) -L$(HOME)/netcdf/lib -lnetcdff -lnetcdf -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I$(HOME)/netcdf/include
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
 
 RANLIB=ranlib
 
