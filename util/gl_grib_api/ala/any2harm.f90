@@ -136,31 +136,32 @@ SUBROUTINE any2harm(infile,outfile)
 
     IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
-       !
-       ! Make sure ingeo%west < ingeo%east
-       !
+      WRITE(6,*)'This is a wrap around field'
+      WRITE(6,*)'Old geometry'
+      CALL print_geo(ingeo)
 
-       IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360._jprb
-          ingeo%east = ingeo%east - 360._jprb
-       ENDIF
+      !
+      ! Add one column at each end 
+      !
 
-       WRITE(6,*)'This is a wrap around field'
-       WRITE(6,*)'Old geometry'
-       CALL print_geo(ingeo)
+      lwrap      = .TRUE.
+      i = 4
+      ingeo%nlon = ingeo%nlon + i
+      ingeo%east = ingeo%east + (i/2)*ingeo%dlon
+      ingeo%west = ingeo%west - (i/2)*ingeo%dlon
 
-       !
-       ! Add one column at each end 
-       !
+      !
+      ! Make sure ingeo%west < ingeo%east
+      !
 
-       lwrap      = .TRUE.
-       ingeo%nlon = ingeo%nlon+2
-       ingeo%east = ingeo%east + ingeo%dlon
-       ingeo%west = ingeo%west - ingeo%dlon
+      IF ( ingeo%west > ingeo%east ) THEN
+        ingeo%west = ingeo%west - 360._jprb
+        ingeo%east = ingeo%east - 360._jprb
+      ENDIF
 
-       WRITE(6,*)'New geometry'
-       CALL print_geo(ingeo)
-       WRITE(6,*)
+      WRITE(6,*)'New geometry'
+      CALL print_geo(ingeo)
+      WRITE(6,*)
 
     ENDIF
 
@@ -340,11 +341,7 @@ SUBROUTINE any2harm(infile,outfile)
     !
     IF ( .NOT. lfound ) CYCLE 
 
-    IF ( lwrap ) THEN
-       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon,:)
-       fullfld(1,:)                = fullfld(filegeo%nlon,:)
-       fullfld(ingeo%nlon,:)       = fullfld(2,:)
-    ENDIF
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
 
     !
     ! Destag wind components if needed

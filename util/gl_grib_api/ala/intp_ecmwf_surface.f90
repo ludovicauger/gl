@@ -154,11 +154,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
      ENDIF
     
-     IF ( lwrap ) THEN
-        slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
-        slt(1               ,:) = slt(  filegeo%nlon+1,:)
-        slt(ingeo%nlon      ,:) = slt(2               ,:)
-     ENDIF
+     IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,slt)
 
    ELSE
      IF (printlev > 0) WRITE(6,*) 'Using LOLDTESSEL=.TRUE., skipping soil type'
@@ -200,11 +196,7 @@ ENDIF
     ! Store the data and use it for the sst interpolation
 
     fullfld(1:filegeo%nlon,1:filegeo%nlat) = lsm(1:filegeo%nlon,1:filegeo%nlat)
-    IF ( lwrap ) THEN
-       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
-       fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
-       fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
-    ENDIF
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
 
     SELECT CASE(input_source)
 
@@ -293,11 +285,7 @@ ENDIF
 
  ENDIF
 
- IF ( lwrap ) THEN
-    lsm(2:filegeo%nlon+1,:) = lsm(1:filegeo%nlon  ,:)
-    lsm(1               ,:) = lsm(  filegeo%nlon+1,:)
-    lsm(ingeo%nlon      ,:) = lsm(2               ,:)
- ENDIF
+ IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
 
  ! Make sure we only use the lsm if the input grid and the output grid
  ! agrees if this is any land or not.
@@ -373,11 +361,7 @@ ENDIF
       CALL abort
     ENDIF
 
-    IF ( lwrap ) THEN
-        fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
-        fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
-        fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
-    ENDIF
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
 
     SELECT CASE(readkey(j)%faname)
 

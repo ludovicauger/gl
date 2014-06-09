@@ -24,6 +24,8 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  CHARACTER :: arakawa 
  REAL(KIND=jprb) :: wx,wy,west,south
 
+ INTEGER :: i
+
  !-----------------------------------------------
 
  !
@@ -48,15 +50,6 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
        !
-       ! Make sure ingeo%west < ingeo%east
-       !
-
-       IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360._jprb
-          ingeo%east = ingeo%east - 360._jprb
-       ENDIF
-
-       !
        ! Add one column at each end 
        !
 
@@ -65,9 +58,19 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
        CALL print_geo(ingeo)
 
        lwrap      = .TRUE.
-       ingeo%nlon = ingeo%nlon+2
-       ingeo%east = ingeo%east + ingeo%dlon
-       ingeo%west = ingeo%west - ingeo%dlon
+       i = 4
+       ingeo%nlon = ingeo%nlon + i
+       ingeo%east = ingeo%east + (i/2)*ingeo%dlon
+       ingeo%west = ingeo%west - (i/2)*ingeo%dlon
+
+       !
+       ! Make sure ingeo%west < ingeo%east
+       !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
+       ENDIF
 
        WRITE(6,*)'New geometry'
        CALL print_geo(ingeo)

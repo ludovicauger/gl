@@ -32,7 +32,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,       &
+ INTEGER(KIND=jpim) :: i,j,iret,     &
             faunit,                  &
             nreadkey,                &
             knrec,                   &
@@ -99,31 +99,32 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
     IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
-       WRITE(6,*)'This is a wrap around field'
-       WRITE(6,*)'Old geometry'
-       CALL print_geo(ingeo)
+      WRITE(6,*)'This is a wrap around field'
+      WRITE(6,*)'Old geometry'
+      CALL print_geo(ingeo)
 
-       !
-       ! Make sure ingeo%west < ingeo%east
-       !
+      !
+      ! Add one column at each end 
+      !
 
-       IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360._jprb
-          ingeo%east = ingeo%east - 360._jprb
-       ENDIF
+      lwrap      = .TRUE.
+      i = 4
+      ingeo%nlon = ingeo%nlon + i
+      ingeo%east = ingeo%east + (i/2)*ingeo%dlon
+      ingeo%west = ingeo%west - (i/2)*ingeo%dlon
 
-       !
-       ! Add one column at each end 
-       !
+      !
+      ! Make sure ingeo%west < ingeo%east
+      !
 
-       lwrap      = .TRUE.
-       ingeo%nlon = ingeo%nlon + 2
-       ingeo%east = ingeo%east + ingeo%dlon
-       ingeo%west = ingeo%west - ingeo%dlon
+      IF ( ingeo%west > ingeo%east ) THEN
+        ingeo%west = ingeo%west - 360._jprb
+        ingeo%east = ingeo%east - 360._jprb
+      ENDIF
 
-       WRITE(6,*)'New geometry'
-       CALL print_geo(ingeo)
-       WRITE(6,*)
+      WRITE(6,*)'New geometry'
+      CALL print_geo(ingeo)
+      WRITE(6,*)
 
     ENDIF
 
@@ -190,11 +191,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
        CALL abort
     ENDIF
 
-    IF ( lwrap ) THEN
-        fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon  ,:,j)
-        fullfld(1               ,:,j) = fullfld(  filegeo%nlon+1,:,j)
-        fullfld(ingeo%nlon      ,:,j) = fullfld(2               ,:,j)
-    ENDIF
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,nreadkey,j,fullfld)
 
  ENDDO
 

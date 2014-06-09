@@ -309,11 +309,7 @@ SUBROUTINE any2any(infile,outfile)
     ! see adjust_geo.f90 for details
     !
 
-    IF ( lwrap ) THEN
-       infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon  ,:)
-       infld(1               ,:) = infld(  filegeo%nlon+1,:)
-       infld(ingeo%nlon      ,:) = infld(2               ,:)
-    ENDIF
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,infld)
     
        !
        ! Destag wind components if needed
