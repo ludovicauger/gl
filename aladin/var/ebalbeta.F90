@@ -16,7 +16,7 @@ SUBROUTINE EBALBETA(YDLAP,YDLEP,PVOR,PZZP)
 !        PVOR(:,:) total vorticity
 
 !      Output:
-!        PZZP(NFLSUR,NSPEC2)       horizontal linear balance results
+!        PZZP(YRDIMV%NFLSUR,YRDIM%NSPEC2)       horizontal linear balance results
 
 !      Author.     Rachida El Ouaraini & Loik Berre, November 2003
 !      ------
@@ -34,7 +34,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLAP   , ONLY : TLAP 
 USE YEMLAP   , ONLY : TLEP
 USE YOMJG    , ONLY : JB_STRUCT ! NPSMAX  ,SCORI_R ,SCORI_I
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 
 !    -------------------------------------------------------------------
 
@@ -65,10 +65,13 @@ REAL(KIND=JPRB) :: ZZZP(YRDIMV%NFLSUR,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
-ASSOCIATE ( NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
-  & NSPEC2=>YRDIM%NSPEC2, NFLSUR=>YRDIMV%NFLSUR )
-IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NFLSUR=>YRDIMV%NFLSUR, &
+ & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2)
 !    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
 
 !  INITIALISATION
 ZPVOR_R  =0.0_JPRB
@@ -181,6 +184,7 @@ ENDDO
 !CALL ESPEREE(NFLSUR,1,PZZP,PZR)
 
 !    -------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALBETA',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALBETA

@@ -70,7 +70,7 @@ USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMJBSIBI_MOD, ONLY : SIBI
 USE YOMCVER  , ONLY : LRNHC1
@@ -124,9 +124,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('SUNHSI',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
+IF (LHOOK) CALL DR_HOOK('SUNHSI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES
@@ -464,6 +466,7 @@ IF(SITIME /= TDT)THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUNHSI',1,ZHOOK_HANDLE)
 END ASSOCIATE

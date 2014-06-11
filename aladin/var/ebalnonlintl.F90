@@ -13,11 +13,11 @@ SUBROUTINE EBALNONLINTL (YDLAP,YDLEP,PVOR,PVOR7,PZZP)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        PVOR (NFLEVL,KSPEC2) vorticity perturbation
-!        PVOR7(NFLEVL,KSPEC2) background vorticity
+!        PVOR (YRDIMV%NFLEVL,KSPEC2) vorticity perturbation
+!        PVOR7(YRDIMV%NFLEVL,KSPEC2) background vorticity
 
 !      Output:
-!        PZZP (NFLEVL,KSPEC2) balanced geopotential perturbation
+!        PZZP (YRDIMV%NFLEVL,KSPEC2) balanced geopotential perturbation
 
 !     Method.
 !     -------
@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMLAP   , ONLY : TLEP
-USE YEMGEO   , ONLY : ELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMMP    , ONLY : YRMP
@@ -96,11 +96,15 @@ REAL(KIND=JPRB) :: ZRELAX
 #include "esperee.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
-  & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NFLEVL=>YRDIMV%NFLEVL, &
-  & NFLEVG=>YRDIMV%NFLEVG, NBSETLEV=>YRMP%NBSETLEV, NGPTOT=>YRGEM%NGPTOT )
-IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NBSETLEV=>YRMP%NBSETLEV, &
+ & ELY=>YREGEO%ELY)
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space
 
@@ -269,6 +273,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALNONLINTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALNONLINTL

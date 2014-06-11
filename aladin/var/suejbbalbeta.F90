@@ -11,7 +11,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMJG    , ONLY : JB_STRUCT ! SCORI_R, SCORI_I
 USE YOMMP0   , ONLY : NPROC
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 
 ! ----------------------------------------------------------------------------
 IMPLICIT NONE
@@ -36,9 +36,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 ! ----------------------------------------------------------------------------
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSPEC2=>YRDIM%NSPEC2)
-IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2)
 
+IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------------
 
 ALLOCATE(ZCORI_RR(0:NSMAX,0:NMSMAX),ZCORI_IR(0:NSMAX,0:NMSMAX),&
@@ -114,6 +117,7 @@ IF (ALLOCATED(ZSCORI_R)) DEALLOCATE(ZSCORI_R)
 IF (ALLOCATED(ZSCORI_I)) DEALLOCATE(ZSCORI_I)
 
 ! ----------------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',1,ZHOOK_HANDLE)
 END ASSOCIATE

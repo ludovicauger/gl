@@ -43,7 +43,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLAP   , ONLY : YRLAP
 USE YOMDFI   , ONLY : RDFIS
-USE YEMGEO   , ONLY : ELX, ELY
+USE YEMGEO   , ONLY : YREGEO
 
 !----------------------------------------------------------------------
 
@@ -69,9 +69,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP)
-IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY)
 
+IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 
 ! Main loop in for the weigths of the mmean fields: 
@@ -176,6 +178,7 @@ ELSE
 ENDIF
 
 !----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SMPFIL

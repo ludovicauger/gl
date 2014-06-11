@@ -12,7 +12,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : NFD2D, NS3D  
 USE YOMDYN   , ONLY : TSTEP, TDT, NSITER, LSTRHD, LSIDG, NCURRENT_ITER, &
  & LRHDI_LASTITERPC
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMGEM   , ONLY : YRGEM
 USE YOMINI   , ONLY : LSCRINI
 USE YOMLUN   , ONLY : NULOUT, NULERR
@@ -132,13 +132,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, &
- & NBSETSP=>YRMP%NBSETSP, &
- & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('DFI3',0,ZHOOK_HANDLE)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NBSETSP=>YRMP%NBSETSP)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('DFI3',0,ZHOOK_HANDLE)
 !* 0.  Allocate ZGFLGP array
 !      ---------------------------------
 
@@ -476,6 +478,7 @@ DEALLOCATE(ZGFLGP)
 NSTEP=0
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('DFI3',1,ZHOOK_HANDLE)
 END ASSOCIATE

@@ -114,7 +114,7 @@ USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LCOEFK_QNSE
 USE YOMPHY0  , ONLY : NUPTKE,C_EPSILON
 USE YOMPHY2  , ONLY : TSPHY
-USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMDYN   , ONLY : TDT
 USE YOMCT0   , ONLY : LRPLANE, LTWOTL, LNHDYN
 
@@ -177,8 +177,10 @@ REAL(KIND=JPRB) :: ZDZ,ZRTI,ZTRDXY2, ZTKE, ZCK, ZDXY,ZSQRTH,ZALTKE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',0,ZHOOK_HANDLE)
 
 ! * Initialization of constants
 ZCK = NUPTKE*4/C_EPSILON
@@ -329,5 +331,7 @@ ENDDO
 
 ENDIF
 !     -----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ACTKECOEFKH

@@ -60,7 +60,7 @@ USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LMPA
 USE YOMPHY, ONLY : LCVPPKF,LEDKF
 USE YOMLDDH   , ONLY : LSDDH
 USE YOMCT0 ,ONLY : LTWOTL
-USE YEMGEO, ONLY : LMAP
+USE YEMGEO, ONLY : YREGEO
 USE YOMDIM    ,ONLY : YRDIM
 USE YOMDIMV   ,ONLY : YRDIMV
 
@@ -104,11 +104,13 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 !#include "aroini_mfshal.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
-IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & LMAP=>YREGEO%LMAP)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
 !       1. Initialisation of MesoNH constantes
 
 CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
@@ -193,6 +195,7 @@ ENDIF
 CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUPHMPA

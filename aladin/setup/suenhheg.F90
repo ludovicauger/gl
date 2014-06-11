@@ -8,7 +8,7 @@ SUBROUTINE SUENHHEG
 !                 use of geographical divergence in Aladin (LESIDG=.T.).
 !                 For NH model.
 !                 This code is valid only for elliptic truncation.
-!                 (the condition "n is in [0,NSMAX/NMSMAX*sqrt(NMSMAX**2-m**2)]"
+!                 (the condition "n is in [0,YRDIM%NSMAX/NMSMAX*sqrt(NMSMAX**2-m**2)]"
 !                 is explicitly used).
 
 !**   Interface.
@@ -40,7 +40,7 @@ SUBROUTINE SUENHHEG
 !     Modifications.
 !     --------------
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
-!      A.Bogatchev 15-04-2013 NFLEVG => YODIMV, YRLAP at YOMLAP
+!      A.Bogatchev 15-04-2013 YRDIMV%NFLEVG => YODIMV, YRLAP at YOMLAP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,10 +48,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV 
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
  & SIHEGB   ,SIHEGB2  ,SITR     ,RBTS2    ,SITIME
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT
@@ -81,10 +81,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP)
-IF (LHOOK) CALL DR_HOOK('SUENHHEG',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP)
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUENHHEG',0,ZHOOK_HANDLE)
 
 ! Contrary to the hydrostatic case (SUEHEG), the test on SITIME
 ! and the resetting of SITIME is already done in SUNHSI, so it has not
@@ -250,6 +254,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUENHHEG',1,ZHOOK_HANDLE)
 END ASSOCIATE

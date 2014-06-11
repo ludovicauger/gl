@@ -179,7 +179,7 @@ USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH   ,LRSLDDH
 USE TESTVAR_MIX, ONLY : SETUP_TESTVAR
 USE INTDYNSL_MOD, ONLY : SUINTDYNSL
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -226,13 +226,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
  & NSMAX=>YRDIM%NSMAX, &
  & NSTTYP=>YRGEM%NSTTYP, SLHDP=>YRGEM%SLHDP, RNLGINC=>YRGEM%RNLGINC, &
  & NGPTOT=>YRGEM%NGPTOT, RSTRET=>YRGEM%RSTRET)
-IF (LHOOK) CALL DR_HOOK('SUDYN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUDYN',0,ZHOOK_HANDLE)
 
 !*       1.    Set default values.
 !              -------------------
@@ -1672,6 +1674,7 @@ CALL SURAYFRIC
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUDYN',1,ZHOOK_HANDLE)
 END ASSOCIATE

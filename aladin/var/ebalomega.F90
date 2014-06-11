@@ -12,8 +12,8 @@ SUBROUTINE EBALOMEGA (YDLAP,YDLEP,PVOR,PT,PDIV)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        PVOR (NFLEVL,KSPEC2) vorticity
-!        PT   (NFLEVL,KSPEC2) temperature
+!        PVOR (YRDIMV%NFLEVL,KSPEC2) vorticity
+!        PT   (YRDIMV%NFLEVL,KSPEC2) temperature
 
 !      Output:
 !        PDIV(KFLEV,KSPEC2) omega-eqn divergence
@@ -55,7 +55,7 @@ USE YOMLAP   , ONLY : TLAP
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
 USE YEMLAP   , ONLY : TLEP
-USE YEMGEO   , ONLY : ELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMJG    , ONLY : JB_STRUCT  ! ELC, LJB_OMEGA_BALANCE_RELAX
 
 !     ------------------------------------------------------------------
@@ -104,13 +104,16 @@ REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
+
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
+ & NSPEC2V=>YRMP%NSPEC2V, NBSETLEV=>YRMP%NBSETLEV, NPTRSV=>YRMP%NPTRSV, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & NSPEC2V=>YRMP%NSPEC2V, NBSETLEV=>YRMP%NBSETLEV, NPTRSV=>YRMP%NPTRSV)
+ & ELY=>YREGEO%ELY)
 
 IF (LHOOK) CALL DR_HOOK('EBALOMEGA',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !      1. Transform to grid space
@@ -298,6 +301,7 @@ ENDDO
 ENDIF 
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALOMEGA',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALOMEGA

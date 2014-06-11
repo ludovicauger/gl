@@ -45,8 +45,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : MYSETW    ,NPRTRW    ,LOUTPUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YEMMP    , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&
- & NEALLNS   ,NEPTRNS  
+USE YEMMP    , ONLY : YREMP
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
@@ -60,16 +59,19 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 
-IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NEPROCN=>YREMP%NEPROCN, NUEMP=>YREMP%NUEMP, MYENS=>YREMP%MYENS, &
+ & NUEMPP=>YREMP%NUEMPP, NEALLNS=>YREMP%NEALLNS, NEPTRNS=>YREMP%NEPTRNS, &
+ & NSMAX=>YRDIM%NSMAX)
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
 
 !  Allocate pointer arrays used in this routine
-ALLOCATE(NUEMPP(NPRTRW))
-ALLOCATE(NEPROCN(0:NSMAX))
-ALLOCATE(NEALLNS(NSMAX+1))
-ALLOCATE(NEPTRNS(NPRTRW))
+ALLOCATE(YREMP%NUEMPP(NPRTRW))
+ALLOCATE(YREMP%NEPROCN(0:NSMAX))
+ALLOCATE(YREMP%NEALLNS(NSMAX+1))
+ALLOCATE(YREMP%NEPTRNS(NPRTRW))
 
 !*       1.    Initialize partitioning of wave numbers to PEs
 !              ----------------------------------------------
@@ -107,7 +109,7 @@ DO JN=0,NSMAX
   IC(NEPROCN(JN))=IC(NEPROCN(JN))+1
 ENDDO
 
-ALLOCATE(MYENS(NUEMP))
+ALLOCATE(YREMP%MYENS(NUEMP))
 MYENS(:)=-999
 
 DO JNLOC=1,NUEMP
@@ -143,6 +145,7 @@ ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEMPVAR',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUEMPVAR

@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TEGSL
 !*    Defining specific geometry variables for semi-Lagrangian advection in the LAM model.
 !     These variables are set-up in SUEGEM_NAML and should not be modified elsewhere.
 !     They are used in the ELARCHE.. routines.
@@ -40,4 +41,7 @@ REAL(KIND=JPRB) :: RLON0R
 REAL(KIND=JPRB) :: RELONC    
 REAL(KIND=JPRB) :: RELATC 
 
+END TYPE TEGSL
+
+TYPE(TEGSL), POINTER :: YREGSL => NULL()
 END MODULE YEMGSL

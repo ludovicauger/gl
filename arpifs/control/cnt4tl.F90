@@ -74,7 +74,7 @@ USE YOMCT0   , ONLY : LFPART2, LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP, TDT, LSTRHD, LSIDG, NSITER, NCURRENT_ITER
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMECTAB , ONLY : NTSLVSTST
 USE YOMLDDH  , ONLY : LHDOUFG, LHDOUFZ, LHDOUFD, LHDOUP
 USE YOMCFU   , ONLY : NFRCFU
@@ -207,9 +207,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
-ASSOCIATE(NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NPSP=>YRMP%NPSP)
 
+IF (LHOOK) CALL DR_HOOK('CNT4TL',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize.
@@ -639,6 +641,7 @@ ENDIF
 
 CALL GSTATS(22,1)
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('CNT4TL',1,ZHOOK_HANDLE)
 END ASSOCIATE

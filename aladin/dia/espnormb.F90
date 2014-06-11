@@ -55,7 +55,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
-USE YEMDIM   , ONLY : NISNAX
+USE YEMMP    , ONLY : YREMP
+USE YEMDIM   , ONLY : YREDIM
 
 !     ------------------------------------------------------------------
 
@@ -80,7 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPECG=>YRDIM%NSPECG, NSCEPC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP )
+ASSOCIATE( NSPECG=>YRDIM%NSPECG, NSCEPC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+         & NISNAX=>YREDIM%NISNAX )
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

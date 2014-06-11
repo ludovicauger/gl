@@ -31,7 +31,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
 USE YOMCT0   , ONLY : LELAM
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_CID
-USE YEMGEO   , ONLY : ELON1    ,ELON2     ,ELAT1       ,ELAT2
+USE YEMGEO   , ONLY : YREGEO
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF   ,&
  & LMESCAN, LVARSIGO
@@ -74,8 +74,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nacobs.nam.h"
 #include "nactan.nam.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & ELON1=>YREGEO%ELON1, ELON2=>YREGEO%ELON2, ELAT1=>YREGEO%ELAT1, &
+ & ELAT2=>YREGEO%ELAT2)
 WRITE (NULOUT,801)
 
 !--------------------------------------------------------------------
@@ -652,6 +655,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  & ' QDELPI:',/,'   ',10F7.0,//)  
 
 !--------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CANALI',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE CANALI

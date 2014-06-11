@@ -63,7 +63,7 @@ USE YOMMP    , ONLY : YRMP
 USE YOMCT0   , ONLY : NPRINTLEV, LELAM
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMDIM   , ONLY : YRDIM
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 USE YEMLAP   , ONLY : YRLEP
 USE MPL_MODULE
 
@@ -108,10 +108,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE( &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
  & NDIM0G=>YRMP%NDIM0G)
-IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
 
+IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 LLC=.FALSE.
@@ -237,6 +239,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('DISSPEC0',1,ZHOOK_HANDLE)
 END ASSOCIATE

@@ -12,10 +12,10 @@ SUBROUTINE EBALNONLIN (YDLAP,YDLEP,PVOR,PZZP)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        PVOR (NFLEVL,KSPEC2) vorticity
+!        PVOR (YRDIMV%NFLEVL,KSPEC2) vorticity
 
 !      Output:
-!        PZZP (NFLEVL,KSPEC2) nonlinearly-balanced geopotential
+!        PZZP (YRDIMV%NFLEVL,KSPEC2) nonlinearly-balanced geopotential
 
 !     Method.
 !     -------
@@ -39,7 +39,7 @@ SUBROUTINE EBALNONLIN (YDLAP,YDLEP,PVOR,PZZP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YEMGEO   , ONLY : ELY
+USE YEMGEO   , ONLY : YREGEO
 USE YEMLAP   , ONLY : TLEP
 
 USE YOMDIM   , ONLY : YRDIM
@@ -86,13 +86,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h" 
 
 !------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
  & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NBSETLEV=>YRMP%NBSETLEV, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & NBSETLEV=>YRMP%NBSETLEV)
-IF (LHOOK) CALL DR_HOOK('EBALNONLIN',0,ZHOOK_HANDLE)
+ & ELY=>YREGEO%ELY)
 !------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALNONLIN',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space
 
@@ -195,6 +197,7 @@ ENDDO
 ENDIF 
 
 !------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALNONLIN',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALNONLIN

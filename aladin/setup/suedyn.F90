@@ -58,15 +58,16 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
-USE YEMDYN   , ONLY : TCDIS    ,RTHRESIDG,LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : YRGEM
-USE YEMGEO   , ONLY : LMRT
+USE YEMGEO   , ONLY : YREGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB), POINTER :: TCDIS,RTHRESIDG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -79,11 +80,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(RSTRET=>YRGEM%RSTRET)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & LMRT=>YREGEO%LMRT)
+
+! Associate variables read in namelist
+
+TCDIS=>YREDYN%TCDIS
+RTHRESIDG=>YREDYN%RTHRESIDG
+
 IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
 !*       1.    Set default values
 !        ------------------------
 
@@ -125,6 +132,7 @@ WRITE(NULOUT,FMT='('' LESIDG = '',L2)') LESIDG
 WRITE(NULOUT,FMT='('' RTHRESIDG = '',E14.8)') RTHRESIDG
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUEDYN

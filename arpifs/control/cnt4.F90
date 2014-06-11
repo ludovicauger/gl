@@ -109,7 +109,7 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LMODERR  ,LJCDFI
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
@@ -321,9 +321,11 @@ INTEGER(KIND=JPIM) :: IGRIB(NS3D+NS2D)
 
 !      ----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
+IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*    1.    Initialize
@@ -1427,6 +1429,7 @@ IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 #endif
 
 !      ----------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END ASSOCIATE

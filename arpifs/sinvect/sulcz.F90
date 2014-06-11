@@ -68,7 +68,7 @@ USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
  & LRENORMALIZE         , LSMSSIG_SVINI
 USE YOMDYN   , ONLY : TSTEP
-USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
+USE YEMGEO   , ONLY : YREGEO
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
@@ -98,11 +98,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namlcz.nam.h"
 
 !     -----------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & ELON1=>YREGEO%ELON1, ELAT1=>YREGEO%ELAT1, ELON2=>YREGEO%ELON2, &
+ & ELAT2=>YREGEO%ELAT2)
 !     -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
 !*    1. Set default values.
 !     ----------------------
 
@@ -485,6 +488,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
 IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SULCZ

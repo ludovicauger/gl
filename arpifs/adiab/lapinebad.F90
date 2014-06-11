@@ -26,7 +26,7 @@ SUBROUTINE LAPINEBAD(KST,KPROF,YDSL,KSTGLO,&
 !          KST      - first element of arrays where computations are performed.
 !          KPROF    - depth of work.
 !          YDSL     - SL_STRUCT definition.
-!          KSTGLO   - global offset into nproma buffer.
+!          KSTGLO   - global offset into YRDIM%NPROMA buffer.
 !          YDGSGEOM - grid point geometry.
 !          YDCSGEOM - computational sphere geometry.
 !          PB1      - "SLBUF1" buffer for interpolations.
@@ -117,7 +117,7 @@ USE YOMRIP   , ONLY : RTDT
 USE YOEPHY   , ONLY : LEPHYS, LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL, YGFLC
-USE YEMGEO   , ONLY : EDELX, EDELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB15, NFLDSLB2
 USE YOMGMV   , ONLY : YT1, MGPGMV_U, MGPGMV_V, MGPGMV_T, NGPGMV
 USE PTRSLB2  , ONLY : MSLB2U15, MSLB2V15
@@ -229,12 +229,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
+ASSOCIATE( &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
  & NPROMA=>YRDIM%NPROMA, &
  & RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, RC2M1=>YRGEM%RC2M1, &
- & NSTTYP=>YRGEM%NSTTYP, RC2P1=>YRGEM%RC2P1, RSTRET=>YRGEM%RSTRET)
-IF (LHOOK) CALL DR_HOOK('LAPINEBAD',0,ZHOOK_HANDLE)
+ & NSTTYP=>YRGEM%NSTTYP, RC2P1=>YRGEM%RC2P1, RSTRET=>YRGEM%RSTRET, &
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 
+IF (LHOOK) CALL DR_HOOK('LAPINEBAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS:
@@ -785,6 +787,7 @@ ENDIF
 IF (ALLOCATED (ZGMV9)) DEALLOCATE (ZGMV9)
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('LAPINEBAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
