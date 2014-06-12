@@ -37,7 +37,9 @@ PROGRAM xtool
  INTEGER(KIND=jpim) ::         &
             numarg,i,j,id,     &
             nreadkey,npppkey,  &
-            iret,              &
+            iret,llinc,        &
+            sll(mid),          &
+            ell(mid),          &
             sdtg(mid),         &
             edtg(mid),         &
             cdtg(mid),         &
@@ -96,6 +98,9 @@ PROGRAM xtool
  CALL init_naminterp
 
  print_first = .TRUE.
+ sll   = -1
+ ell   = -1
+ llinc = 1
  sdtg  = -1 
  edtg  = -1 
  fcint = 06
@@ -162,6 +167,47 @@ PROGRAM xtool
     CASE('-h','--help','-help')
       CALL xtool_help
       STOP
+
+    CASE('-sll')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')sll(1)
+       sll(2) = sll(1)
+    CASE('-sll1')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')sll(1)
+    CASE('-sll2')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')sll(2)
+    CASE('-sll3')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')sll(3)
+
+    CASE('-ell')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ell(1)
+       ell(2) = ell(1)
+    CASE('-ell1')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ell(1)
+    CASE('-ell2')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ell(2)
+    CASE('-ell3')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ell(3)
+
+    CASE('-llinc')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:2),'(I2)')llinc
 
     CASE('-sdtg')
        i = i+1
@@ -365,6 +411,7 @@ PROGRAM xtool
 
     IF ( nid == 1) THEN
        WRITE(6,*)'Period ',sdtg(1),edtg(1),ll(1)
+       WRITE(6,*)'Forecasts ',sll(1),ell(1),llinc
        WRITE(6,*)'Forecast interval is ',fcint
        WRITE(6,'(2A)')'Path :',TRIM(path(1))
     ELSE
@@ -393,8 +440,11 @@ PROGRAM xtool
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
  ENDIF
 
- ! Set current dtg
+ ! Set current dtg and forecast length
  cdtg = sdtg
+ IF ( sll(1) >  -1 )  ll = sll
+ IF ( ell(1) == -1 ) ell = sll
+ 
 
  IF ( TRIM(accu_input_file) /= '#' ) THEN
 
@@ -424,6 +474,8 @@ PROGRAM xtool
     ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
     accfld = 0._jprb
 
+    WRITE(6,*)'NREADKEY',nreadkey
+
     DO j=1,nreadkey
 
        key=readkey(j)
@@ -432,6 +484,10 @@ PROGRAM xtool
        CALL soft_check_key(key,glist%key,glist%nkey)
 
        key=glist%key(key%pos)
+
+       CALL print_gribkey('TEST',key)
+
+       WRITE(6,*)'CALL mgread',j
        CALL mgread(accu_input_unit,      &
                    outgeo%nlon,  &
                    outgeo%nlat,  &
@@ -456,7 +512,7 @@ PROGRAM xtool
         
           accfld = nacc * accfld 
 
-       CASE('SQR','PROD','SUM')
+       CASE('SQR','PROD','SUM','MIN','MAX')
         
           accfld = accfld 
 
@@ -509,12 +565,15 @@ PROGRAM xtool
 
        DO i=1,nid
 
+         ll(i) = ll(i) + llinc
+         IF ( ll(i) > ell(i) ) THEN
+          ll(i) = sll(i)
           tdate = cdtg(i)/100
           ttime = MOD(cdtg(i),100)*10000
           CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
           cdtg(i) = ndate*100 + ntime/10000
-   
           IF ( cdtg(i) > edtg(i) ) EXIT TIME_LOOP
+         ENDIF
 
        ENDDO
 
@@ -820,7 +879,7 @@ PROGRAM xtool
        ! Apply selected operation on the fields
        !
 
-       CASE('SUM','AVE')
+       CASE('SUM','AVE','MIN','MAX')
           allfld(:,:,j) = fld(:,:,1)
        CASE('SQR')
           allfld(:,:,j) = fld(:,:,1)*fld(:,:,1)
@@ -1038,6 +1097,19 @@ PROGRAM xtool
 
     SELECT CASE(TRIM(operator))
 
+    CASE('MIN')
+       IF ( nacc == 0 ) THEN
+         accfld  = allfld
+       ELSE
+         accfld  = MIN(accfld,allfld)
+       ENDIF
+    CASE('MAX')
+       IF ( nacc == 0 ) THEN
+         accfld  = allfld
+       ELSE
+         accfld  = MAX(accfld,allfld)
+       ENDIF
+
     CASE('STDV')
 
        IF (.NOT.ALLOCATED(accfld2)) THEN
@@ -1116,12 +1188,15 @@ PROGRAM xtool
 
     DO id=1,nid
 
+      ll(id) = ll(id) + llinc
+      IF ( ll(id) > ell(id) ) THEN
+       ll(id) = sll(id)
        tdate = cdtg(id)/100
        ttime = MOD(cdtg(id),100)*10000
        CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
        cdtg(id) = ndate*100 + ntime/10000
-   
        IF ( cdtg(id) > edtg(id) ) EXIT TIME_LOOP
+      ENDIF
 
     ENDDO
     
