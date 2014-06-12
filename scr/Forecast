@@ -146,6 +146,11 @@ if [ "$POSTP" = inline ]; then
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
 
+if [ -n $LSPBDC ]; then
+  NNOEXTZX=0
+  NNOEXTZY=0
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast $NAMELIST
@@ -224,10 +229,6 @@ while [ $FF -le $BDLL ] ; do
   FF=$(( $FF + $BDINT ))
   II=$(( $II + 1 ))
 done
-if [ -n $LSPBDC ]; then
-  NNOEXTZX=0
-  NNOEXTZY=0
-fi
 
 ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC000
 

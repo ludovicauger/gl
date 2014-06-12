@@ -58,13 +58,13 @@ echo $MONTHS
 function convert2fa {
   # Generate Const.Clim.sfx
   MM_MAIN=`mandtg -month $DTG`
-  ln -sf $CLIMDIR/m$MM_MAIN      .
-  ln -sf $CLIMDIR/PGD.lfi        .
+  ln -sf $LCLIMDIR/m$MM_MAIN      .
+  ln -sf $LCLIMDIR/PGD.lfi        .
   [ -f Const.Clim.sfx ] && rm Const.Clim.sfx
   $MPPEXEC $BINDIR/lfitools faempty m$MM_MAIN Const.Clim.sfx
   $MPPEXEC $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file Const.Clim.sfx --sfx-lfi-file PGD.lfi || rm Const.Clim.sfx
   if [ -f Const.Clim.sfx ]; then
-    mv Const.Clim.sfx $CLIMDIR/.
+    mv Const.Clim.sfx $LCLIMDIR/.
   else
     echo "Something went wrong when converting PGD.lfi to Const.Clim.sfx"
     exit
@@ -80,7 +80,7 @@ function convert2fa {
 if [ "$MONTHS" = "" ]
 then
  if [ "$SURFACE" == "surfex" ]; then
-   [ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
+   [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
  fi
  echo "Climate file(s) found... exit Climate"
  cd ..
@@ -526,7 +526,7 @@ do
 done
 
 
-if [ $SURFACE == "surfex" ] ; then
+if [ $SURFACE == "surfex" -a ! -s $LCLIMDIR/PGD.lfi ] ; then
 
  #
  # Ensure consistency in orography between the atmosphere and surfex
