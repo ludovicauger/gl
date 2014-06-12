@@ -198,6 +198,10 @@ ENDIF
 IF(SIFRC > 0.01) THEN
    SSIU = SIFRC + ZRHLIMICE*(1.-SIFRC)
    SSIO = (ZRHI - (1.- SIFRC)*SSIU)/SIFRC
+ELSE
+   SIFRC=0.! to aviod mismatch with output variables
+   ZA = MIN(0.,ZRHI-ZRHLIMICE)
+   SSIU = MAX(0.,SIFRC + ZRHLIMICE*(1.-SIFRC) + 2*ZA )
 ENDIF
 
 

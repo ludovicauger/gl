@@ -584,7 +584,8 @@ INTEGER(KIND=JPIM) :: ISURFEX
 REAL(KIND=JPRB) :: ZRHODREFM(KLON), ZTHETAS(KLON)
 LOGICAL         :: LLAROME
 
-
+! Testing snow and graupel affecting radiation : LOCND2=T only
+REAL(KIND=JPRB) :: ZSNOW,ZGRAU
 REAL(KIND=JPRB)   :: ZCD(KLON)
 
 !     --------------------------------------------------------------------------
@@ -684,6 +685,12 @@ LLMSE=LMSE.AND.(NSURFEXCTL >= 2)
 LLMSE_PARAM=LLMSE
 LLMSE_DIAG=LLMSE.AND.(NSURFEXCTL >= 3)
 
+ZSNOW=0._JPRB 
+ZGRAU=0._JPRB
+IF(LOCND2)THEN
+   ZSNOW=1.0_JPRB
+   ZGRAU=0.5_JPRB
+ENDIF
 !  SETUP OF TENDENCIES
 
 PTENDT=0.0_JPRB
@@ -1544,7 +1551,9 @@ IF (LRAYFM) THEN
   ! (qi/qa+qv pour ice par ex. C'est donc different de ri ) 
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA 
-       ZQICE(JLON,JLEV)=MAX(0.0_JPRB, ZQIM(JLON,JLEV)/ &
+       ZQICE(JLON,JLEV)=&
+        & MAX(0.0_JPRB, &
+        & (ZQIM(JLON,JLEV) + ZQSM(JLON,JLEV)*ZSNOW + ZQGM(JLON,JLEV)*ZGRAU)/ &
         & (1.0_JPRB-ZQIM(JLON,JLEV)-ZQCM(JLON,JLEV)-ZQRM(JLON,JLEV)&
         & -ZQGM(JLON,JLEV)-ZQSM(JLON,JLEV)-ZQHM(JLON,JLEV)))
        ZQLI(JLON,JLEV)=MAX(0.0_JPRB, ZQCM(JLON,JLEV)/&
