@@ -451,8 +451,8 @@
 !     &         I_CQ_BDM(ID+5,JO).NE.2       .AND.
 !     &         Z_DONNEES(ID+5,JO).LE.Z_DONNEES(ID+4,JO) ) THEN
 
-          IF( ITEMP(JO,JN).NE.999999.AND.
-     &             IDEW(JO,JN).NE.999999) THEN
+          IF( ITEMP(JO,JN).NE.999999 .AND. ITEMP(JO,JN).NE.0 .AND.
+     &         IDEW(JO,JN).NE.999999 .AND.  IDEW(JO,JN).NE.0 ) THEN
 
 
             ZT   = ITEMP(JO,JN)/100.       !Z_DONNEES(ID+4,JO)
