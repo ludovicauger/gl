@@ -94,6 +94,16 @@ REAL(KIND=JPRB),POINTER:: SPVB(:)         => NULL() ! mean value of V.
 REAL(KIND=JPRB),POINTER:: SP5UB(:)        => NULL() ! mean value of U.
 REAL(KIND=JPRB),POINTER:: SP5VB(:)        => NULL() ! mean value of V.
 
+!*    Spectral arrays spatially filtered
+!     SP(X) for (X)
+
+! -   STATE VARIABLES OF THE MODEL
+
+REAL(KIND=JPRB), POINTER :: SPVOR_FLT(:,:) => NULL()! Vorticity (rot)  related filtered.
+REAL(KIND=JPRB), POINTER :: SPDIV_FLT(:,:) => NULL()! Divergence (div) related filtered.
+REAL(KIND=JPRB),POINTER:: SPUB_FLT(:)      => NULL() ! mean value of gradpsl
+REAL(KIND=JPRB),POINTER:: SPVB_FLT(:)      => NULL() ! mean value of gradpsm
+
 !     ------------------------------------------------------------------
 
 TYPE :: TYPE_YOMSP
@@ -149,6 +159,10 @@ REAL(KIND=JPRB),POINTER:: SPUB(:)          => NULL()
 REAL(KIND=JPRB),POINTER:: SPVB(:)          => NULL()
 REAL(KIND=JPRB),POINTER:: SP5UB(:)         => NULL()
 REAL(KIND=JPRB),POINTER:: SP5VB(:)         => NULL()
+REAL(KIND=JPRB),POINTER:: SPVOR_FLT(:,:)   => NULL()
+REAL(KIND=JPRB),POINTER:: SPDIV_FLT(:,:)   => NULL()
+REAL(KIND=JPRB),POINTER:: SPUB_FLT(:)      => NULL()
+REAL(KIND=JPRB),POINTER:: SPVB_FLT(:)      => NULL()
 END TYPE TYPE_YOMSP
 
 !     ------------------------------------------------------------------
@@ -211,6 +225,10 @@ SUBROUTINE SET_YOMSP(T)
   SPVB     => T%SPVB
   SP5UB    => T%SP5UB
   SP5VB    => T%SP5VB
+  SPVOR_FLT  => T%SPVOR_FLT
+  SPDIV_FLT  => T%SPDIV_FLT
+  SPUB_FLT  => T%SPUB_FLT
+  SPVB_FLT  => T%SPVB_FLT
 
 END SUBROUTINE SET_YOMSP
 
@@ -271,6 +289,10 @@ SUBROUTINE SAVE_YOMSP(T)
   T%SPVB     => SPVB
   T%SP5UB    => SP5UB
   T%SP5VB    => SP5VB
+  T%SPVOR_FLT  => SPVOR_FLT
+  T%SPDIV_FLT  => SPDIV_FLT
+  T%SPUB_FLT  => SPUB_FLT
+  T%SPVB_FLT  => SPVB_FLT
 
 END SUBROUTINE SAVE_YOMSP
 

@@ -138,6 +138,19 @@ else
   ZNEN2=6
 fi
 
+# vorticity dealiasing
+if [ "${LGRADSP-no}" = yes ]; then
+  lgradsp=.TRUE.
+else
+  lgradsp=.FALSE.
+fi
+
+# upper boundary condition
+if [ "${LUNBC-no}" = yes ]; then
+  lunbc=.TRUE.
+else
+  lunbc=.FALSE.
+fi
 
 # selective namelists
 NFPOS=0
@@ -176,6 +189,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
     $NAMELIST > fort.4
 
 if [ $POSTP == "inline" ]; then       # selective namelists
@@ -223,7 +238,7 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf $FILE ELSCF${CNMEXP}ALBC$III
-  if [ $LSPBDC ]; then
+  if [ -n "$LSPBDC" ]; then
     ln -sf ${FILE}_2 ELSCF${CNMEXP}ALBC${III}_2
   fi
   FF=$(( $FF + $BDINT ))

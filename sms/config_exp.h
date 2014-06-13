@@ -80,6 +80,8 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # idfi : Incremental dfi
                                         # fdfi : Full dfi
                                         # none : No initialization (AROME case)
+LGRADSP=no                              # apply Wedi/Hortal vorticity dealiasing
+LUNBC=no                                # apply upper nested boundary condition
 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
@@ -304,7 +306,7 @@ export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF ANASURF_INLINE VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR OBSMONITOR
-export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN
+export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LUNBC
 export CNMEXP RUNNING_MODE
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST

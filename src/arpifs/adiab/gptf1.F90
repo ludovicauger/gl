@@ -73,6 +73,7 @@ USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
+USE YOMDYNDIFF,ONLY : LGRADSP
 USE YOMGMV   , ONLY : YT0, YT9, NDIMGMVS, NDIMGMV
 
 !     ------------------------------------------------------------------
@@ -214,6 +215,15 @@ ELSE
       ENDIF
     ENDDO
   ENDIF
+
+ENDIF
+IF(LGRADSP)THEN
+  DO JK=1,NFLEVG
+    DO JL=KST,KEN
+      PGMV(JL,JK,YT9%MSGRTL)=PGMV(JL,JK,YT0%MSGRTL)
+      PGMV(JL,JK,YT9%MSGRTM)=PGMV(JL,JK,YT0%MSGRTM)
+    ENDDO
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

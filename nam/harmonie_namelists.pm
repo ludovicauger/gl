@@ -287,6 +287,7 @@
  },
  NEMELBC0B=>{
   'TEFRCL' => 'BDINT,',
+  'LUNBC' => 'LUNBC,',
  },
  NEMDIM=>{
   'NNOEXTZX' => '0,',
@@ -308,6 +309,7 @@
   'LRDBBC' => '.TRUE.,',
   'NPDVAR' => '2,',
   'NVDVAR' => '4,',
+  'LGRADSP' => 'LGRADSP,',
  },
  NAMDYN=>{
   'XIDT' => '0.0,',
@@ -492,6 +494,7 @@
   'NPDVAR' => '2,',
   'NVDVAR' => '4,',
   'SLHDEPSH' => '0.0025,',
+  'LGRADSP' => 'LGRADSP,',
  },
  NAMGFL=>{
   'NGFL_EZDIAG' => '3,',
@@ -760,6 +763,7 @@
   'SLHDEPSV' => '0.016,',
   'SLHDKMAX' => '6.,',
   'SLHDKMIN' => '-0.6,',
+  'LGRADSP' => '.FALSE.,',
  },
  NAMGEM=>{
   'REFLKUO' => '5000.,',
