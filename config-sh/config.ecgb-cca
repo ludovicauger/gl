@@ -90,7 +90,7 @@ else
 
 fi
 
-export PRECOMPILED=/project/hirlam/harmonie/precompiled/38h1.1.$HM_CS
+export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled/$HM_CS
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
@@ -169,7 +169,7 @@ export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/gr
 # 6.8 GMKPACK
 
 export GMKROOT=$HM_LIB/util/gmkpack
-export ROOTPACK=/project/hirlam/harmonie/pack 
+export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
 export GMKFILE=IBMP7.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
