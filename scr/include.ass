@@ -363,6 +363,7 @@ export BUOY_OBS=1              # Buoy
 export AMV_OBS=0               # Satob geowind
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler
+export SEVIRI_OBS=0            # Seviri radiances
 export AMSUA_OBS=0             # AMSU-A
 export AMSUB_OBS=0             # AMSU-B, MHS
 export ATOVS_SOURCE=mars       # local: EUMETCast; 
@@ -384,6 +385,10 @@ types_BASE=conv
 if  [[  $IASI_OBS -eq 1  ]]; then
     # adding iasi
     types_BASE="$types_BASE iasi"
+fi
+if  [[  $SEVIRI_OBS -eq 1  ]]; then
+    # adding seviri
+    types_BASE="$types_BASE sevb"
 fi
 if [[  $AMSUA_OBS -eq 1 ]]; then
     # adding ATOVS amsua
@@ -411,7 +416,7 @@ export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
-[ $AMSUA_OBS -eq 1 -o  $AMSUA_OBS -eq 1 -o $IASI_OBS -eq 1 ] && LVARBC="T"
+[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $IASI_OBS -eq 1 ] && LVARBC="T"
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=yes # yes|no

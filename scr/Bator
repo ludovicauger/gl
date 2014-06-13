@@ -108,7 +108,7 @@ function lamflag_namelist {
 	LSATOB=T
  fi
 
- if [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 ] ; then
+ if [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $SEVIRI_OBS -eq 1 ] ; then
     if [ "$1" = VAR ]; then
     LSATEM=T
  fi
@@ -339,6 +339,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/ascat ./BUFR.ascat
           cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+        fi
+      elif [ $base = "sevb" ] ; then
+       # Seviri                                                                                                                     
+       if [ $SEVIRI_OBS -eq 1 ]; then
+          echo "Put your local data here"
+          exit 1
+          echo "sev      GRIB     sevb             ${YMD} ${HH}">>refdata
+          ln -sf SOME_PATH/SOME_FILE.grib ./GRIB.sevb
         fi
       # AMSU-A observations
       elif [ $base = "amsua" ] ; then
