@@ -1188,7 +1188,7 @@ echo "AUX_EXES=$AUX_EXES" >> $configmk
 echo ""                   >> $configmk
 }
 
-[[ $utilgl -eq 1 && musc -eq 1 ]] && {
+[[ $utilgl -eq 1 && $musc -eq 1 ]] && {
 echo "GL_EXES=$GL_EXES"  >> $configmk
 echo ""                  >> $configmk
 }
