@@ -98,6 +98,7 @@ PROGRAM xtool
  CALL init_naminterp
 
  print_first = .TRUE.
+  ll   = 0
  sll   = -1
  ell   = -1
  llinc = 1
@@ -442,9 +443,11 @@ PROGRAM xtool
 
  ! Set current dtg and forecast length
  cdtg = sdtg
- IF ( sll(1) >  -1 )  ll = sll
- IF ( ell(1) == -1 ) ell = sll
- 
+ DO i=1,nid
+   IF ( sll(i) == -1 ) sll(i) = ll(i)
+   IF ( sll(i) >  -1 )  ll(i) = sll(i)
+   IF ( ell(i) == -1 ) ell(i) = sll(i)
+ ENDDO
 
  IF ( TRIM(accu_input_file) /= '#' ) THEN
 
@@ -610,19 +613,26 @@ PROGRAM xtool
     !
     ! Store the header information
     !
+    WRITE(6,*)  fhead(id)%nkey , glist%nkey
+    IF ( fhead(id)%nkey /= glist%nkey) THEN 
+      IF (ASSOCIATED(fhead(id)%key)) DEALLOCATE(fhead(id)%key)
+      ALLOCATE(fhead(id)%key(glist%nkey))
+      fhead(id)%nkey = glist%nkey
+    ENDIF
 
-    fhead(id)%nkey = glist%nkey
-    IF (.NOT. ASSOCIATED(fhead(id)%key)) ALLOCATE(fhead(id)%key(fhead(id)%nkey))
-   
     DO j=1,glist%nkey
        fhead(id)%key(j) = glist%key(j)
     ENDDO
 
-    fhead(id)%geo = glist%geo
+    IF (  fhead(id)%geo%nlev /= glist%geo%nlev ) THEN
+      IF (ASSOCIATED(fhead(id)%ahalf)) &
+      DEALLOCATE(fhead(id)%ahalf,fhead(id)%bhalf)
 
-    ALLOCATE(fhead(id)%ahalf(fhead(id)%geo%nlev+1), &
-             fhead(id)%bhalf(fhead(id)%geo%nlev+1))
+      ALLOCATE(fhead(id)%ahalf(glist%geo%nlev+1), &
+               fhead(id)%bhalf(glist%geo%nlev+1))
 
+    ENDIF
+    fhead(id)%geo   = glist%geo
     fhead(id)%ahalf = glist%ahalf
     fhead(id)%bhalf = glist%bhalf
 
@@ -1387,7 +1397,7 @@ PROGRAM xtool
  IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
 
  DO id=1,nid
-    IF (ASSOCIATED(fhead(id)%key)) DEALLOCATE(fhead(id)%key)
+    CALL clear_gribhead(fhead(id))
  ENDDO
 
  CALL clear_interpol

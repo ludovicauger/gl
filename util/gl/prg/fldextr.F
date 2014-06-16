@@ -40,7 +40,7 @@ c
       integer(kind=jpim), parameter :: n_dim_s      = 20000
       integer(kind=jpim), parameter :: n_dim_t      = 2000
 
-      logical :: useless_s(n_dim_s) ,useful_sv(maxsvar)
+      logical :: useful_sv(maxsvar)
 
       real(kind=jprb), allocatable :: wvar(:)
 
@@ -98,7 +98,7 @@ c
      x          height_s(n_dim_s)
       logical   inside_s(n_dim_s)
 c
-      integer(kind=jpim) n_t,n_t_inside,n_t_useful
+      integer(kind=jpim) n_t,n_t_inside
       character*20 nam_t(n_dim_t)
       integer(kind=jpim)     stnr_t(n_dim_t)
       real(kind=jprb)         lat_t(n_dim_t),
@@ -1256,8 +1256,6 @@ c
   200 format(2i4)
   201 format(1x,i9.5,2F9.3,F8.1,9f6.1)
   998 format(1x,3i6)
-  999 format(1x,i9.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
-     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
  1000 format(1x,i9.5,2F9.3,F9.1)
  1001 format
      $     (1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1,5f8.1)

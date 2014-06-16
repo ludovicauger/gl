@@ -322,7 +322,7 @@ end subroutine set_surfex_const_forc
 ! Values are possibly scaled/modified
 subroutine make_surfex_compatible(i,nx,ny,field_in)
   use griblist, only : glist
-  use interpol, only : setup_interpol,lon,lat
+  use interpol, only : setup_interpol
   use namelist_control, only : printlev,outgeo,pppkey
 
   implicit none

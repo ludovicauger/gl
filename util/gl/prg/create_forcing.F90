@@ -23,7 +23,7 @@ PROGRAM create_forcing
  USE fa_and_grib, ONLY: print_trans_tab
  USE typez,       ONLY: gribkey
 #ifdef ALADIN
- USE cadre,       ONLY: clear_cadre,lfainfo
+ USE cadre,       ONLY: clear_cadre
  USE spectral,    ONLY: clear_spectral
 #endif
 

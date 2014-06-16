@@ -13,7 +13,7 @@ SUBROUTINE output_2_lfi(outkey,nreadkey,outfile,allfld)
  USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : outgeo,readkey,printlev,&
                               output_format,rmisval
- USE griblist,         ONLY : print_gribkey,glist,lmakemean
+ USE griblist,         ONLY : print_gribkey,glist
  USE fa_and_grib,      ONLY : find_grb,trans
  USE lfi_header,       ONLY : lfilog,lfih,clear_lfi_header
  USE cadre,            ONLY : xundef
