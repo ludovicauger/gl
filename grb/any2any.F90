@@ -22,7 +22,7 @@ SUBROUTINE any2any(infile,outfile)
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
- USE konstants, ONLY : refpres,degm,radi,gravit
+ USE konstants, ONLY : degm,gravit
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -33,7 +33,7 @@ SUBROUTINE any2any(infile,outfile)
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
-                       gp_lat,gp_lon,lat_ind,lon_ind,int_print,         &
+                       gp_lat,gp_lon,int_print,                         &
                        set_interpol_misval
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
@@ -46,8 +46,6 @@ SUBROUTINE any2any(infile,outfile)
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
                               rmisval,iforce,lcheck_misval
-
- USE konstants, ONLY : gconv,rd1
 
  USE output_control, ONLY : setup_output
 

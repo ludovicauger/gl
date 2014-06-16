@@ -9,7 +9,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  !
 
  USE typez,            ONLY: gribkey
- USE konstants,        ONLY: radi,gconv,rd1
+ USE konstants,        ONLY: radi,gconv
  USE glkind,           ONLY: jpim,jprb
  USE griblist,         ONLY: glist,soft_check_key,print_gribkey
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
@@ -403,7 +403,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
        ELSE
          ! Calculate CAPE
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CAPE computation' 
-         CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo,glist%ahalf,glist%bhalf,        &
+         CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist%afull,glist%bfull,allfld)
        ENDIF
 

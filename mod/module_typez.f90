@@ -8,7 +8,10 @@ MODULE typez
  !
 
  TYPE levels
-    REAL(KIND=jprb), POINTER ::  af(:),bf(:),ah(:),bh(:)
+    REAL(KIND=jprb), POINTER ::  af(:) => NULL(), &
+                                 bf(:) => NULL(), &
+                                 ah(:) => NULL(), &
+                                 bh(:) => NULL()
  END TYPE levels
 
  TYPE point
@@ -116,7 +119,7 @@ MODULE typez
 
  TYPE fldline
    INTEGER(KIND=jpim)      :: ks,ke       ! Start and end pointer in the full readkey book keeping
-   REAL(KIND=jprb), POINTER :: fld(:,:,:)  ! Data
+   REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL() ! Data
  END TYPE fldline
 
  TYPE gribhead
@@ -128,8 +131,8 @@ MODULE typez
     INTEGER(KIND=jpim) :: nkey = 0
     INTEGER(KIND=jpim) :: unit = 0
 
-    REAL(KIND=jprb), POINTER :: ahalf(:),bhalf(:),     &
-                                afull(:),bfull(:)
+    REAL(KIND=jprb), POINTER :: ahalf(:) => NULL(),bhalf(:) => NULL(),     &
+                                afull(:) => NULL(),bfull(:) => NULL()
 
     LOGICAL :: allocated    = .FALSE.
     LOGICAL :: key_filled   = .FALSE.
@@ -138,14 +141,14 @@ MODULE typez
     CHARACTER(LEN=200) :: file =' '
 
     TYPE(geometry)         :: geo
-    TYPE(gribkey), POINTER :: key(:)
+    TYPE(gribkey), POINTER :: key(:) => NULL()
 
-    REAL(KIND=jprb), POINTER :: fld(:,:,:)
+    REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL()
 
     INTEGER(KIND=jpim)          :: ml = 0       ! Max number of lines of fields
     INTEGER(KIND=jpim)          :: nl = 0       ! field line pointer
-    INTEGER(KIND=jpim), POINTER :: kl(:)        ! Pointer from key to fl
-    TYPE(fldline),      POINTER :: fl(:)
+    INTEGER(KIND=jpim), POINTER :: kl(:) => NULL()        ! Pointer from key to fl
+    TYPE(fldline),      POINTER :: fl(:) => NULL()
 
  END TYPE gribhead
 
@@ -182,12 +185,12 @@ MODULE typez
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt
    CHARACTER(LEN=100) :: com
-   INTEGER(KIND=jprb), POINTER :: val(:)
+   INTEGER(KIND=jprb), POINTER :: val(:) => NULL()
  END TYPE lfi_conf_type
 
  TYPE lfi_header_type
    INTEGER                      :: nc 
-   TYPE(lfi_conf_type), POINTER :: conf(:)
+   TYPE(lfi_conf_type), POINTER :: conf(:) => NULL()
  END TYPE lfi_header_type
 
 

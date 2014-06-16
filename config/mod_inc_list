@@ -7,7 +7,7 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/tfl/interface \
                                 -I$(FAINC_PATH)/arp/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb/arp \
+                                -I$(FAINC_PATH)/.intfb \
                                 -I$(FAINC_PATH)/surfex/SURFEX \
                                 -I$(FAINC_PATH)/surfex/OFFLIN \
                                 -I$(FAINC_PATH)/surfex/TRIP

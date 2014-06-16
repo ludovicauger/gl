@@ -1,4 +1,4 @@
-SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
+SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
 
  ! 
  ! Calculate CAPE
@@ -17,8 +17,6 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  INTEGER(KIND=JPIM),                                          INTENT(IN   ) :: nreadkey
  TYPE(gribkey),                                               INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),                                              INTENT(IN   ) :: geo
- REAL(KIND=JPRB),DIMENSION(geo%nlev+1),                       INTENT(IN   ) :: ah
- REAL(KIND=JPRB),DIMENSION(geo%nlev+1),                       INTENT(IN   ) :: bh
  REAL(KIND=JPRB),DIMENSION(geo%nlev),                         INTENT(IN   ) :: af
  REAL(KIND=JPRB),DIMENSION(geo%nlev),                         INTENT(IN   ) :: bf
  REAL(KIND=JPRB),TARGET,DIMENSION(geo%nlon,geo%nlat,nreadkey),INTENT(INOUT) :: allfld

@@ -108,7 +108,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
      key%ttt = 100
      DO ilev=1,nlev_t
 
-        key%lll = pres_t(ilev)
+        key%lll = NINT(pres_t(ilev))
 
         !
         ! Temperature

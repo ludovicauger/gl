@@ -52,7 +52,7 @@ MODULE griblist
     IF (g%allocated) CALL abort
     ALLOCATE(g%key(nkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
+    g%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
          0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
     g%nkey       = 0
