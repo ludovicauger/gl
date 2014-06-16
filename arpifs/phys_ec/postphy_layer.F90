@@ -51,7 +51,7 @@ SUBROUTINE POSTPHY_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
-
+!      R. El Khatib & D. Salmond : Fix uninitialized pointers
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB,   JPIM
@@ -118,6 +118,11 @@ IF (LHOOK) CALL DR_HOOK('POSTPHY_LAYER',0,ZHOOK_HANDLE)
 ZDHFSS(:,:)   = 0.0_JPRB
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL POSTPHY
+
+YSP_OM%YUO%MP1=1
+YSP_OM%YVO%MP1=1
+YSP_OM%YTO%MP1=1
+YSP_OM%YSO%MP1=1
 
 CALL POSTPHY(DIMS%KLON     ,DIMS%KIDIA    ,DIMS%KFDIA   ,LDFSTEP    ,LDMLPP, LDRS6,&
  & DIMS%KLEVS   ,YSP_EPD%NLEVS   ,YSP_EPD%NUMFLDS   ,DIMS%KSTGLO,&

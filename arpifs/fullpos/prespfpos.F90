@@ -55,6 +55,7 @@ SUBROUTINE PRESPFPOS
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 16-Jul-2012 Fullpos move away from STEPO.
 !      R. El Khatib 31-Jul-2012 Split into PREDYNFPOS + PRESPFPOS
+!      R. El Khatib 03-Jun-2014 Remve gstats
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,7 +95,6 @@ IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
 !*       1.    VARIOUS INITIALIZATION
 !              ----------------------
 
-CALL GSTATS(1776,0)
 
 !   Convert spectral field before packing
     CALL SPACONVERT(.TRUE.)
@@ -143,7 +143,6 @@ CALL GSTATS(1776,0)
       CALL PKSURFA(KN=YSP_RRD%NUMFLDS,P2=SP_RR)
     ENDIF
 
-CALL GSTATS(1776,1)
 
 IF (LHOOK) CALL DR_HOOK('PRESPFPOS',1,ZHOOK_HANDLE)
 

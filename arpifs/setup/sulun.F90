@@ -65,12 +65,15 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULRAD   ,NTCSR    ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
  & NUIO_SERV_LOG
+USE YOMCT0   , ONLY : LSCMEC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sumpout.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -85,6 +88,10 @@ NULOUT = 20 ! Note: NULOUT was set to 6 in YOMLUN_IFSAUX. Reset here.
 
 !     If DM version diagnostic output optionally only on subset of PEs
 ! KULOUT.XML => LUN=40, OPENS IN GSTAT !
+
+IF (.NOT. LSCMEC) THEN
+  CALL SUMPOUT
+ENDIF
 
 !     ------------------------------------------------------------------
 

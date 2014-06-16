@@ -43,7 +43,6 @@ SUBROUTINE SUMPINI_PRT
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LSCMEC
 USE YOMMP0   , ONLY : MYPROC, MYSETA, MYSETB, MYSETV, MYSETW, MYSETM, MYSETN, &
  & MP_TYPE, MBX_SIZE, NPROC, NPRGPNS, NPRGPEW, NPRTRW, NPRTRV, LMPDIAG, LMPOFF, &
  & NSPECRESMIN, NPRTRNS, NPRTRN, NOUTPUT, LOUTPUT
@@ -59,9 +58,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "sumpout.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMPINI_PRT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -89,10 +85,6 @@ WRITE(NULOUT,FMT='(''  NOUTPUT = '',I7)') NOUTPUT
 WRITE(NULOUT,FMT='(''  LOUTPUT = '',L2)') LOUTPUT
 WRITE(NULOUT,FMT='(''  LMPDIAG = '',L2)') LMPDIAG
 WRITE(NULOUT,FMT='(''  LMPOFF = '',L2)') LMPOFF
-
-IF (.NOT. LSCMEC) THEN
-  CALL SUMPOUT
-ENDIF
 
 ! * GSTATS printing (YOMGSTATS variables, some of them are in NAMPAR0):
 WRITE(NULOUT,FMT='(''  LSTATS = '',L2)') LSTATS
