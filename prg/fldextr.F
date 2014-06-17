@@ -787,12 +787,12 @@ c
 
       j=j+1
       gu_s => allvar(j,:)
-      desc(j) = 'GW'
+      desc(j) = 'GG'
       acct(j) = 0
 
       j=j+1
       g6_s => allvar(j,:)
-      desc(j) = 'GM'
+      desc(j) = 'GX'
       acct(j) = 0
 
       j=j+1

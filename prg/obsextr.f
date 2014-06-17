@@ -225,17 +225,17 @@ c
 
       j=j+1
       gw_s => allvar(j,:)
-      desc(j) = 'GW'
+      desc(j) = 'GG'
       acct(j) = 0
 
       j=j+1
       gm_s => allvar(j,:)
-      desc(j) = 'GM'
+      desc(j) = 'GX'
       acct(j) = 0
 
       j=j+1
       wx_s =>  allvar(j,:)
-      desc(j) = 'WX'
+      desc(j) = 'FX'
       acct(j) = 0
 
       j=j+1
