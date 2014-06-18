@@ -76,8 +76,6 @@ INTEGER(KIND=JPIM) :: JFLD, JLEV              ,JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESURLXT1',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
