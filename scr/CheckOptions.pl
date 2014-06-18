@@ -345,6 +345,9 @@ if ( not $dry and $ensmbr < 0 ) {
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }
 
+  # Check LSPBDC
+  unless ($ENV{"LSPBDC"} ) { print CU "export LSPBDC=.FALSE. \n" ; }
+
   # Model
   print CU "export MODEL=\${MODEL-MASTERODB}\n";
 
