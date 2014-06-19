@@ -49,6 +49,19 @@ else
   LFMREAD=.FALSE.
   LFAPGD=.TRUE.
 fi
+# vorticity dealiasing
+if [ "${LGRADSP-no}" = yes ]; then
+  lgradsp=.TRUE.
+else
+  lgradsp=.FALSE.
+fi
+
+# upper boundary condition
+if [ "${LUNBC-no}" = yes ]; then
+  lunbc=.TRUE.
+else
+  lunbc=.FALSE.
+fi
 
 #  Get namelist name
 POSTP="none"
@@ -72,9 +85,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCY/1/g" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=0/g" \
-    -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

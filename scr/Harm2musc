@@ -191,7 +191,7 @@ mv MUSC.fa $WRK/.
 if [ $SURFACE == "surfex" ] ; then
 
 if [ $SURFEX_INPUT_FORMAT = fa ] ; then
-  ! First convert the infile to lfi
+  # First convert the infile to lfi
   ln -sf $INDIR/ICMSHHARM+0006.sfx .
   LFI_INFILE=AROMOUT_.0006.lfi
   $MPPEXEC $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file ICMSHHARM+0006.sfx --sfx-lfi-file $LFI_INFILE || exit 
