@@ -457,10 +457,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task Listen4Postpp
     endif
     if($ENV{MAKEGRIB} eq 'yes')
+      loop(N,1,$ENV{MAKEGRIB_LISTENERS})
+               family Makegrib@N@
+	          edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
                task Listen4Makegrib
+                     edit SMSTRIES 2
       if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp
       endif
+               endfamily
+      endloop
     endif
             endfamily #Listen2Forecast
          endfamily # Forecasting
@@ -526,12 +532,21 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             family Extract4ver
                task FetchOBS
                   complete [ $ENV{OBSEXTR} eq 'none' ]
-               task Run_fldver_all
+               family Fldextr_all
                   complete [ $ENV{FLDEXTR} eq 'no' ]
+    loop(N,1,$ENV{FLDEXTR_TASKS})
+                  family worker@N@
+                     task Fldextr
+                        edit ME @N@
+                  endfamily
+    endloop
+               endfamily # Fldextr_all
+	       task Tar_vfld
+                  complete [ $ENV{FLDEXTR} eq 'no' ]
+		  trigger ( Fldextr_all == complete )
                task Verify_harmonie
                   complete [ $ENV{VERIFY} eq 'no' ]
-                  trigger (       FetchOBS == complete and \
-                            Run_fldver_all == complete )
+                  trigger ( FetchOBS == complete and Tar_vfld == complete )
             endfamily # Extract4ver
 
             family Fldver_family

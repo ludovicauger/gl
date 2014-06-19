@@ -207,7 +207,7 @@ else
   suffix="fa"
 fi
 
-regfile="$WRK/registry_makegrib"
+regfile=${REGFILE:-"$WRK/registry_makegrib"}
 # Analysis files
 if [ $GTYPE = "ana" ] ; then
   if [ $MG -eq 0 ] ; then

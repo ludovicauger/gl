@@ -246,6 +246,7 @@ FREQ_RESET=3                            # Reset frequency of max/min values in h
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
+MAKEGRIB_LISTENERS=1                    # Number of parallel listeners for Makegrib
                                         # Only applicable if MAKEGRIB=yes
 
 
@@ -256,6 +257,7 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
+FLDEXTR_TASKS=1                         # Number of parallel tasks for field extraction
 VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
@@ -293,10 +295,10 @@ MAIL_ON_ABORT=                          # you@work,you@home
 
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
-export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
-export HOST_MODEL TFLAG OUTINT POSTP RCR_POSTP MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
+export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX HOST_MODEL
+export TFLAG OUTINT POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
-export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
+export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS

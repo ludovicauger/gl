@@ -99,8 +99,8 @@ if ( $ENV{TFLAG} eq "min" ) {
   $fcll2=$ll ;
 }
 # Remove leading zeros
-$fcll =~ s/^0+$fcll//;
-$fcll2 =~ s/^0+$fcll2//;
+$fcll += 0;
+$fcll2 += 0;
 
 #
 # CREATE LISTS BASED INDIVIDUALLY FROM WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES and VERITIMES
@@ -124,7 +124,7 @@ if ( $type eq "NRAZTS" ) {
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
-        $ii =~ s/^0+$ii//;
+        $ii += 0;
         $nraztslist="$nraztslist $ii";
       }
     } else {
@@ -157,7 +157,7 @@ if ( $ENV{OUTINT} > 0 ) {
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
-        $ii =~ s/^0+$ii//;
+        $ii += 0;
         $histlist="$histlist $ii";
       }
     } else {
@@ -174,14 +174,14 @@ if ( $ENV{OUTINT} > 0 ) {
     $hh=$hhlist[$ii];
     if ( $hh <= $fcll2 ) {
       # remove leading zeros
-      $hh =~ s/^0+$hh//;
+      $hh += 0;
       # Can only write output for integers of time steps for minutely output. 
       if ( $ENV{TFLAG} eq "min" ) {
         # Only write output for whole minutes
         if ( ($hh*60) % $ENV{TSTEP} == 0 ) {
           $hh=$hh*60/$ENV{TSTEP};
           # remove leading zeros
-          $hh =~ s/^0+$hh//;
+          $hh += 0;
         } else {
           # Setting tmp_highest to last_value means it will not be written
           $hh=$last_written;
@@ -217,7 +217,7 @@ if ( $ENV{SFXOUTINT} > 0 ) {
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
-        $ii =~ s/^0+$ii//;
+        $ii += 0;
         $sfxlist="$sfxlist $ii";
       }
     } else {
@@ -236,7 +236,7 @@ if ( $ENV{SFXOUTINT} > 0 ) {
   for ( $ii=0; $ii<@sslist; $ii++ ) {
      $ss=$sslist[$ii];
      # remove leading zeros
-     $ss =~ s/^0+$ss//;
+     $ss += 0;
      if ( $ss >= 0 && $ss <= $fcll2 ) {
        # Can only write output for integers of time steps for minutely output. 
        if ( $ENV{TFLAG} eq "min" ) {
@@ -244,7 +244,7 @@ if ( $ENV{SFXOUTINT} > 0 ) {
          if ( ($ss*60) % $ENV{TSTEP} == 0 ) {
            $ss=$ss*60/$ENV{TSTEP};
            # remove leading zeros
-           $ss =~ s/^0+$ss//;
+           $ss += 0;
          } else {
            # Setting tmp_highest to last_value means it will not be written
            $ss=$last_written;
@@ -281,7 +281,7 @@ if ( $ENV{FPOUTINT} > 0 ) {
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
-        $ii =~ s/^0+$ii//;
+        $ii += 0;
         $postlist="$postlist $ii";
       }
     } else {
@@ -297,7 +297,7 @@ if ( $ENV{FPOUTINT} > 0 ) {
   for ( $ii=0; $ii<@pplist; $ii++ ) {
     $pp=$pplist[$ii];
     # remove leading zeros
-    $pp =~ s/^0+$pp//;
+    $pp += 0;
     if ( $pp >= 0 && $pp <= $fcll2 ) {
       # Can only write output for integers of time steps for minutely output.
       if ( $ENV{TFLAG} eq "min" ) {
@@ -305,7 +305,7 @@ if ( $ENV{FPOUTINT} > 0 ) {
         if ( ($pp*60) % $ENV{TSTEP} == 0 ) {
           $pp=$pp*60/$ENV{TSTEP};
           # remove leading zeros
-          $pp =~ s/^0+$pp//;
+          $pp += 0;
         } else {
           # Setting tmp_highest to last_value means it will not be written
           $pp=$last_written;
@@ -340,7 +340,7 @@ if ( $ENV{VVOUTINT} > 0 ) {
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
         # remove leading zeros
-        $ii =~ s/^0+$ii//;
+        $ii += 0;
         $verilist="$verilist $ii";
       }
     } else {
@@ -356,7 +356,7 @@ if ( $ENV{VVOUTINT} > 0 ) {
   for ( $ii=0; $ii<@vvlist; $ii++ ) {
     $vv=$vvlist[$ii];
     # remove leading zeros
-    $vv =~ s/^0+$vv//;
+    $vv += 0;
     if ( $vv <= $fcll2 ) {
       # Can only write output for integers of time steps for minutely output. 
       if ( $ENV{TFLAG} eq "min" ) {
@@ -364,7 +364,7 @@ if ( $ENV{VVOUTINT} > 0 ) {
         if ( ($vv*60) % $ENV{TSTEP} == 0 ) {
           $vv=$vv*60/$ENV{TSTEP};
           # remove leading zeros
-          $vv =~ s/^0+$vv//;
+          $vv += 0;
         } else {
           # Setting tmp_highest to last_value means it will not be written
           $vv=$last_written;
@@ -433,7 +433,7 @@ while ( $highest != -1 ) {
     $highest=-1;
   } else {
     # remove leading zeros.
-    $tmp_highest =~ s/^0+$tmp_highest//;
+    $tmp_highest += 0;
     $highest=$tmp_highest;
 
     # Only write steps that are not written to outlist previously. 

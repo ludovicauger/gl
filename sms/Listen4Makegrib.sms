@@ -6,7 +6,7 @@ Listen2file
 %end
 
 
- Listen2file Makegrib
+%ENVT% Listen2file Makegrib %ARGS%
 
 %include <end.h>
 

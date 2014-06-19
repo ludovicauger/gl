@@ -221,7 +221,11 @@ if ($play) {
 
   # Trap the most common signals, and rewrite checkpoint file before exit
   for my $signal ( 'TERM','QUIT','XCPU','INT','ILL','TRAP','BUS','SEGV' ) {
-     $SIG{$signal} = sub { &RewriteCKP; die "Got signal: $_[0], exiting!\n"; };
+     $SIG{$signal} = sub { 
+	 &RewriteCKP;
+	 print LOGFILE "ABORTED\n";
+	 die "Got signal: $_[0], exiting!\n";
+     };
   }
 
   my $envfile = "_mSMS_env";

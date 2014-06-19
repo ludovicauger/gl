@@ -30,32 +30,36 @@ sleeptime=2
 #########################################################
 #########################################################
 
-if [ "$#" -ne "1" ]; then
-  echo "Usage: $0 task"
+if [ $# -ne 1 -a $# -ne 3 ]; then
+  echo "Usage: $0 task [me num]"
   exit 1
 else
+  me=${2:-1}
+  num=${3:-1}
   case $1 in
     "Makegrib")
       signalfile="$WRK/listener.txt"
-      regfile="$WRK/registry_makegrib"
+      regfile="$WRK/registry_makegrib$me"
       cmd="Makegrib"
     ;;
     "Postpp")
       signalfile="$WRK/listener.txt"
-      regfile="$WRK/registry_postpp"
+      regfile="$WRK/registry_postpp$me"
       cmd="Postpp"
       [ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
     ;;
     "Makegrib_pp")
       signalfile="$WRK/listener_pp.txt"
-      regfile="$WRK/registry_postpp_makegrib"
+      regfile="$WRK/registry_postpp_makegrib$me"
       cmd="Makegrib"
     ;;
     *)
-      echo "Invalid argument $1 found"
+      echo "Invalid argument '$1' found"
       exit 1
     ;;
   esac
+  export REGFILE=$regfile
+  echo "INFO: I am number $me out of $num listener(s) for '$cmd'"
 fi
 
 # Starttime. Seconds since 1970
@@ -75,7 +79,9 @@ while [ $fc_complete -eq 0 ] ; do
   if [ -f $signalfile ]; then
     process=0
     any_processed=0
+    lineno=0
     while read line; do
+      lineno=$(( $lineno + 1 ))
       task=`echo $line | awk '{print $1}'`
       ll=`echo $line | awk '{print $2}'`
       filetype=`echo $line | awk '{print $3}'`
@@ -87,33 +93,38 @@ while [ $fc_complete -eq 0 ] ; do
           process=1
         fi
 
-        # Only process thisline if not done before
-        if [ "$process" -eq "1" ]; then
+        # Only process this line if not done before
+        if [ $process -eq 1 ]; then
           case $cmd in
             "Makegrib"|"Postpp")
               echo "$cmd $ll $filetype"
               # Check registry file
-              do_cmd=0
-              if [ -f $regfile ]; then
-                grep "#${cmd}#${ll}#${filetype}#" $regfile || do_cmd=1
-              else
                 do_cmd=1
+	      mine=0
+              if [ -f $regfile ]; then
+                grep "#${cmd}#${ll}#${filetype}#" $regfile && do_cmd=0
               fi
-              if [ "$do_cmd" -eq "1" ]; then
+              # Check whether my task
+	      [ $(( $lineno % $num )) -eq $(( $me - 1 )) ] && mine=1
+              if [ $do_cmd -eq 1 -a $mine -eq 1 ]; then
                 $cmd $ll $filetype > $WRK/${cmd}_${ll}_${filetype}.log 2>&1 &
                 pid="$!"
-                ln -sf $WRK/${cmd}_${ll}_${filetype}.log $WRK/$pid.log
-                echo "$cmd $ll $filetype" > $WRK/$pid.info
+                ln -sf $WRK/${cmd}_${ll}_${filetype}.log $WRK/L$me-$pid.log
+                echo "$cmd $ll $filetype" > $WRK/L$me-$pid.info
                 pids="$pids $pid"
                 numpids=$(( $numpids + 1 ))
                 echo "Sent to the background as process $pid"
                 any_processed=1
               else
-                echo "Command: $cmd $ll $filetype found in $regfile"
+		if [ $mine -eq 1 ]; then
+                  echo "Command: '$cmd $ll $filetype' found in $regfile"
+                else
+                  echo "Command: '$cmd $ll $filetype' is not my task"
+                fi
               fi
             ;;
             *)
-              echo "$cmd not implemented"
+              echo "Command '$cmd' not implemented"
               exit 1
             ;;
           esac
@@ -130,29 +141,29 @@ while [ $fc_complete -eq 0 ] ; do
             for pid in $waitpids; do
               ok=1
               wait $pid || ok=0
-              if [ "$ok" -ne "1" ]; then
-                cat $WRK/$pid.log
+              if [ $ok -ne 1 ]; then
+                cat $WRK/L$me-$pid.log
                 echo "$pid returned error!"
                 exit 1
               else
-                # We have successfully process one process.
+                # We have successfully completed one process.
                 # Let's wait until maxpids is reached again
                 numpids=$(( $numpids - 1 ))
                 pids=`echo $pids | perl -pe "s/\b${pid}\b//"`
-                cat $WRK/$pid.log
-                rm $WRK/$pid.log
+                cat $WRK/L$me-$pid.log || true
+                rm -f $WRK/L$me-$pid.log
 
                 # Check if we want to make grib from post-processed file
-                if [ -f $WRK/$pid.info ]; then
+                if [ -f $WRK/L$me-$pid.info ]; then
                   pp=1
-                  grep "^Postpp " $WRK/$pid.info || pp=0
-                  if [ "$pp" -eq "1" ]; then
-                    ppline=`cat $WRK/$pid.info | sed -e s/Postpp/Makegrib/g`
+                  grep "^Postpp " $WRK/L$me-$pid.info || pp=0
+                  if [ $pp -eq 1 ]; then
+                    ppline=`cat $WRK/L$me-$pid.info | sed -e s/Postpp/Makegrib/g`
                     if [ "$MAKEGRIB" == "yes" ]; then
                       echo "$ppline" >> $WRK/listener_pp.txt
                     fi
                   fi
-                  rm $WRK/$pid.info
+                  rm -f $WRK/L$me-$pid.info
                 fi
               fi
             done
@@ -169,31 +180,31 @@ while [ $fc_complete -eq 0 ] ; do
           process=1
         fi
 
-      elif [ "$task" == "COMPLETE" -a $any_processed -eq 0 ]; then
+      elif [ "$task" == COMPLETE -a $any_processed -eq 0 ]; then
         echo "$cmd complete"
         # Make sure all the active background pids have finished
         for pid in $pids; do
           ok=1
           wait $pid || ok=0
-          if [ "$ok" -ne "1" ]; then
-            cat $WRK/$pid.log
+          if [ $ok -ne 1 ]; then
+            cat $WRK/L$me-$pid.log
             echo "$pid returned error!"
             exit 1
           else
-             cat $WRK/$pid.log
-             rm $WRK/$pid.log
+             cat $WRK/L$me-$pid.log || true
+             rm -f $WRK/L$me-$pid.log
 
              # Check if we want to make grib from post-processed file
-             if [ -f $WRK/$pid.info ]; then
+             if [ -f $WRK/L$me-$pid.info ]; then
                pp=1
-               grep "^Postpp " $WRK/$pid.info || pp=0
-               if [ "$pp" -eq "1" ]; then
-                 ppline=`cat $WRK/$pid.info | sed -e s/Postpp/Makegrib/g`
-                 if [ "$MAKEGRIB" == "yes" ]; then
+               grep "^Postpp " $WRK/L$me-$pid.info || pp=0
+               if [ $pp -eq 1 ]; then
+                 ppline=`cat $WRK/L$me-$pid.info | sed -e s/Postpp/Makegrib/g`
+                 if [ "$MAKEGRIB" == yes ]; then
                    echo "$ppline" >> $WRK/listener_pp.txt
                  fi
                fi
-             rm $WRK/$pid.info
+             rm -f $WRK/L$me-$pid.info
            fi
           fi
         done
@@ -213,25 +224,25 @@ while [ $fc_complete -eq 0 ] ; do
         for pid in $pids; do
           ok=1
           wait $pid || ok=0
-          if [ "$ok" -ne "1" ]; then
-            cat $WRK/$pid.log
+          if [ $ok -ne 1 ]; then
+            cat $WRK/L$me-$pid.log
             echo "$pid returned error!"
             exit 1
           else
-             cat $WRK/$pid.log
-             rm $WRK/$pid.log
+             cat $WRK/L$me-$pid.log || true
+             rm -f $WRK/L$me-$pid.log
 
              # Check if we want to make grib from post-processed file
-             if [ -f $WRK/$pid.info ]; then
+             if [ -f $WRK/L$me-$pid.info ]; then
                pp=1
-               grep "^Postpp " $WRK/$pid.info || pp=0
-               if [ "$pp" -eq "1" ]; then
-                 ppline=`cat $WRK/$pid.info | sed -e s/Postpp/Makegrib/g`
+               grep "^Postpp " $WRK/L$me-$pid.info || pp=0
+               if [ $pp -eq 1 ]; then
+                 ppline=`cat $WRK/L$me-$pid.info | sed -e s/Postpp/Makegrib/g`
                  if [ "$MAKEGRIB" == "yes" ]; then
                    echo "$ppline" >> $WRK/listener_pp.txt
                  fi
                fi
-             rm $WRK/$pid.info
+             rm -f $WRK/L$me-$pid.info
            fi
           fi
         done

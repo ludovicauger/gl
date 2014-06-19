@@ -9,7 +9,7 @@ default.sms:  the default SMS container
    LL=$( Update_LL )
  fi
 
- export StartHour=%%StartHour%
+ export StartHour=%%StartHour%%
  Boundary_strategy.pl > $ARCHIVE/bdstrategy || exit
 
  ln -sf $ARCHIVE/bdstrategy $WRK/bdstrategy
