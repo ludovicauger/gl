@@ -231,7 +231,7 @@ USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,NUPTKE   ,&
  & VKARMN,VZIUSTAR0  ,RDTFAC
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,NCHSP  
 USE YOMPHY2  , ONLY : TSPHY    ,LMULAF
-USE YOM_YGFL , ONLY : YTKE
+USE YOM_YGFL , ONLY : YGFL
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 
@@ -359,6 +359,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YTKE=>YGFL%YTKE)
 IF (LHOOK) CALL DR_HOOK('ACDIFUS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -1311,4 +1312,5 @@ ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFUS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ACDIFUS

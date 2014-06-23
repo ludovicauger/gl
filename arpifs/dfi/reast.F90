@@ -48,7 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
 
 IMPLICIT NONE
@@ -71,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "fcttim.func.h"
 !     ------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('REAST',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -130,4 +131,5 @@ RTIMTR=ZTI
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REAST',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE REAST

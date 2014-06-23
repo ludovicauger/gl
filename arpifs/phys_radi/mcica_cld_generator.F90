@@ -22,7 +22,7 @@ USE YOE_McICA,ONLY : NMcI1, NMcI2, XCW
 
 !-- Mike's random number generator
 USE YOMCT3  , ONLY : NSTEP
-USE YOMDYN  , ONLY : TSTEP
+USE YOMDYN  , ONLY : YRDYN
 USE YOMRIP  , ONLY : NINDAT
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
@@ -139,6 +139,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 #include "setran.intfb.h"
 !---------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',0,ZHOOK_HANDLE)
 
 ! Create the relevant seed from date and time
@@ -355,4 +356,5 @@ ENDDO ! IL
 
 !---------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE MCICA_CLD_GENERATOR

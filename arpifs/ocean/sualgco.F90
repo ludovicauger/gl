@@ -51,7 +51,7 @@ USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
  & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
  & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
-USE YOMDPHY  , ONLY : NTSSG
+USE YOMDPHY  , ONLY : YRDPHY
 
 !     ------------------------------------------------------------------
 
@@ -63,7 +63,8 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
+ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUALGCO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

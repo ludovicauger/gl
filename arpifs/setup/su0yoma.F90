@@ -99,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
 #include "suini.intfb.h"
-#include "suinterpolator.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufp_ctl.intfb.h"
@@ -283,10 +282,6 @@ CALL SUGFL
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
 CALL SU_SURF_FLDS
-
-!*    Initialize vertical interpolator
-WRITE(NULOUT,*) '---- Set up vertical interpolator -------',CLINE
-CALL SUINTERPOLATOR
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

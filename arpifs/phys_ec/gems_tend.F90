@@ -25,11 +25,9 @@ SUBROUTINE GEMS_TEND( KIDIA, KFDIA, KLEV, KLON, PTENGFL, PTENC)
 !        A. Inness     28-Mar-2012  Changes for CHEM fields
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOM_YGFL , ONLY : NAERO, NGRG, NCHEM, &
- & YGHG, NGHG, YTRAC , NTRAC, YGFL, YGRG, YAERO, YCHEM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -51,6 +49,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YGRG=>YGFL%YGRG, YTRAC=>YGFL%YTRAC, YAERO=>YGFL%YAERO, &
+ & YGHG=>YGFL%YGHG, NGRG=>YGFL%NGRG, NTRAC=>YGFL%NTRAC, NGHG=>YGFL%NGHG, &
+ & NAERO=>YGFL%NAERO, YCHEM=>YGFL%YCHEM, NCHEM=>YGFL%NCHEM)
 IF (LHOOK) CALL DR_HOOK('GEMS_TEND',0,ZHOOK_HANDLE)
 
 ITRC=0
@@ -99,4 +100,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GEMS_TEND',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GEMS_TEND

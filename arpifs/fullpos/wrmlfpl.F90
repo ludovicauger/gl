@@ -90,7 +90,7 @@ USE PTRFP4   , ONLY : YRQGFP
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFPSC2 , ONLY : NFPROMA
 USE YOETHF   , ONLY : RHOH2O
-USE YOM_YGFL , ONLY : YCHEM
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -291,5 +292,6 @@ ENDIF
 
 !     ---------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRMLFPL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WRMLFPL
 

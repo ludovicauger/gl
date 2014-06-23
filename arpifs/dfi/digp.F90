@@ -44,8 +44,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
-USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ
-USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGFL   , ONLY : YRGFL
 
 !------------------------------------------------------------------------------
 
@@ -66,9 +66,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
  & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & YQ=>YGFL%YQ, YCOMP=>YGFL%YCOMP, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 
@@ -82,14 +84,14 @@ IF (KDIR == 1) THEN
      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
      IGFL=0
      DO JGFL=1,YGFL%NUMFLDS
-       SELECT CASE (YGFLC(JGFL)%LGP)
+       SELECT CASE (YCOMP(JGFL)%LGP)
        CASE(.TRUE.)
-         IF (YGFLC(JGFL)%MP /= YQ%MP) THEN
+         IF (YCOMP(JGFL)%MP /= YQ%MP) THEN
          IGFL=IGFL+1
          IOFF=(IGFL-1)*NFLEVG
          DO JLEV=1,NFLEVG
            DO JROF=IST,IEND
-             PGFLGP(JROF+JKGLO-1,IOFF+JLEV)=GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)
+             PGFLGP(JROF+JKGLO-1,IOFF+JLEV)=GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL)
            ENDDO
          ENDDO
         ENDIF
@@ -103,14 +105,14 @@ ELSEIF (KDIR == -1) THEN
      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
      IGFL=0
      DO JGFL=1,YGFL%NUMFLDS
-       SELECT CASE (YGFLC(JGFL)%LGP)
+       SELECT CASE (YCOMP(JGFL)%LGP)
        CASE(.TRUE.)
-        IF (YGFLC(JGFL)%MP /= YQ%MP) THEN
+        IF (YCOMP(JGFL)%MP /= YQ%MP) THEN
          IGFL=IGFL+1
          IOFF=(IGFL-1)*NFLEVG
          DO JLEV=1,NFLEVG
            DO JROF=IST,IEND
-             GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=PGFLGP(JROF+JKGLO-1,IOFF+JLEV)
+             GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL)=PGFLGP(JROF+JKGLO-1,IOFF+JLEV)
            ENDDO
          ENDDO
         ENDIF

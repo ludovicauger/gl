@@ -10,7 +10,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LNHDYN
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMDYN   , ONLY : YRDYN
 USE YOMSIMPHL, ONLY : LSIMPH
 
 !     ------------------------------------------------------------------
@@ -97,7 +97,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
 IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

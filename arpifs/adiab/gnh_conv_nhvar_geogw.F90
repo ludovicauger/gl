@@ -75,7 +75,7 @@ USE YOMVERT  , ONLY : YRVAB, YRVETA, YRVFE
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM, YRGSGEOM_NB
 USE YOMOROG  , ONLY : YROROG
-USE YOM_YGFL , ONLY : YQ
+USE YOM_YGFL , ONLY : YGFL
 USE INTDYN_MOD,ONLY : YYTXYB
 
 !------------------------------------------------------------------------------
@@ -149,7 +149,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & YQ=>YGFL%YQ)
 IF (LHOOK) CALL DR_HOOK('GNH_CONV_NHVAR_GEOGW',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------

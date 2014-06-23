@@ -54,7 +54,7 @@ SUBROUTINE COUPLO4_DEFINITIONS
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB 
+USE PARKIND1 , ONLY : JPIM, JPRB 
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE COUPLO4_MIX , ONLY : JP_NDIM, YIFS_GRID, & 
  & JP_FIELDS, NBR_FIELDS, YFIELD_CPL, &
@@ -73,17 +73,16 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULERR, NULNAM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
-USE YOMDYN   , ONLY : TSTEP
-USE YOMGMV   , ONLY : YT0
-USE YOM_YGFL , ONLY :  YQ,  NGRG, YGRG, YI, YL, YA , YEXT
+USE YOMDYN   , ONLY : YRDYN
+USE YOMGMV   , ONLY : YRGMV
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE,ONLY : MPL_BROADCAST, MPL_BARRIER
-USE SURFACE_FIELDS_MIX  , ONLY :YSD_VD , YSD_VF, YSP_RR, YSP_SG, YSP_SB
+USE SURFACE_FIELDS_MIX  , ONLY :YRSURF
 USE YOMLEG   , ONLY : YRCSGLEG
 !  USE YOM_GRGCTM, ONLY : QLOSSRGRG,  QPROGRG , QCONCTMGRG
 USE YOMCT0   , ONLY : LCOUPLO4, LCOUPLO4_ENV
 USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
 USE YOMTAG, ONLY : MTAGRAD
-
 USE PRISM_DUMMY_MOD
 
 IMPLICIT NONE
@@ -162,10 +161,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
  & NSPEC2MX=>YRDIM%NSPEC2MX, NSPEC2=>YRDIM%NSPEC2, NDGENL=>YRDIM%NDGENL, &
  & NDGLG=>YRDIM%NDGLG, NSPEC2G=>YRDIM%NSPEC2G, &
- & NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NPTRLL=>YRMP%NPTRLL, NPSP=>YRMP%NPSP)
+ & NPTRLL=>YRMP%NPTRLL, NPSP=>YRMP%NPSP, &
+ & YI=>YGFL%YI, YGRG=>YGFL%YGRG, YL=>YGFL%YL, YEXT=>YGFL%YEXT, YA=>YGFL%YA, &
+ & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------
@@ -844,14 +846,14 @@ IF ( .NOT. LOUT_SPC) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_u' ! u wind 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YT0%MU
+  YFIELD_CPL(I)%IPOINTER  =  YRGMV%YT0%MU
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GMV'  
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_v' ! v wind
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YT0%MV
+  YFIELD_CPL(I)%IPOINTER  =  YRGMV%YT0%MV
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GMV'  
 ENDIF
@@ -859,7 +861,7 @@ ENDIF
 I=I+1
 YFIELD_CPL(I)%CNAME = 'ifs_t' ! temperature
 YFIELD_CPL(I)%L_OUT     = .TRUE.
-YFIELD_CPL(I)%IPOINTER  =  YT0%MT
+YFIELD_CPL(I)%IPOINTER  =  YRGMV%YT0%MT
 YFIELD_CPL(I)%IGRID     =  1 ! Multi level
 YFIELD_CPL(I)%CMEM     =  'GMV'  
 IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=7
@@ -867,7 +869,7 @@ IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=7
 I=I+1
 YFIELD_CPL(I)%CNAME = 'ifs_sp' ! surface pressure 
 YFIELD_CPL(I)%L_OUT     = .TRUE.
-YFIELD_CPL(I)%IPOINTER  =  YT0%MSP
+YFIELD_CPL(I)%IPOINTER  =  YRGMV%YT0%MSP
 YFIELD_CPL(I)%IGRID     =  2 ! single level
 YFIELD_CPL(I)%CMEM     =   'GMS'  
 IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=8
@@ -895,7 +897,7 @@ IF (CTM /= 'MOC' ) THEN
   YFIELD_CPL(I)%L_OUT     = .TRUE.
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVF'
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YLSM%MP 
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VF%YLSM%MP 
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=18
 ENDIF
 
@@ -964,7 +966,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_u10m' ! 10m wind u  
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y10U%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%Y10U%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=22
@@ -972,7 +974,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_v10m' ! 10m wind v  
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y10V%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%Y10V%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=23
@@ -980,7 +982,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_d2m' ! 2m dew point   
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y2D%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%Y2D%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=25
@@ -988,7 +990,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_t2m' ! 2m temperature   
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y2T%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%Y2T%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=26
@@ -996,7 +998,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_ssr' ! surface solar radiation  
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSSR%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YSSR%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     YFIELD_CPL(I)%L_ACC     =  .TRUE. 
@@ -1005,7 +1007,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_skt' ! skin temperature on  
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSP_RR%YT%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSP_RR%YT%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SRR' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=34
@@ -1013,7 +1015,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_src' ! skin water content n  
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSP_RR%YW%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSP_RR%YW%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SRR' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=24
@@ -1021,7 +1023,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_cp' ! convecive precipitation   
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YCP%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YCP%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     YFIELD_CPL(I)%L_ACC     =  .TRUE. 
@@ -1030,7 +1032,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_lsp' ! large scale  precipitation   
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YLSP%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YLSP%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     YFIELD_CPL(I)%L_ACC     =  .TRUE. 
@@ -1039,7 +1041,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_alb' ! albedo   
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YALB%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YALB%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=17
@@ -1049,13 +1051,13 @@ IF (LOUT_FLUX) THEN
     YFIELD_CPL(I)%L_OUT     = .TRUE.
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVF'
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YCI%MP 
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VF%YCI%MP 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=20
 
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_sst' ! sea surface temperature    
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YSST%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VF%YSST%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVF' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=21
@@ -1064,7 +1066,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_fsr' ! forecast rougness length    
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YZ0F%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YZ0F%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SVD' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=19
@@ -1072,7 +1074,7 @@ IF (LOUT_FLUX) THEN
     I=I+1
     YFIELD_CPL(I)%CNAME = 'ifs_sw1' ! soil water layer 1    
     YFIELD_CPL(I)%L_OUT     = .TRUE.
-    YFIELD_CPL(I)%IPOINTER  =  YSP_SB%YQ%MP  ! does this work ??
+    YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSP_SB%YQ%MP  ! does this work ??
     YFIELD_CPL(I)%IGRID     =  2 ! single level
     YFIELD_CPL(I)%CMEM      =  'SSB' 
     IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=36
@@ -1081,7 +1083,7 @@ IF (LOUT_FLUX) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_sd' ! snow depth    
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YSP_SG%YF%MP  ! does this work ??
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSP_SG%YF%MP  ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SSG' 
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=35
@@ -1089,7 +1091,7 @@ IF (LOUT_FLUX) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_qflx' ! latent heat flux 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSLHF%MP ! does this work ??
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YSLHF%MP ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
   YFIELD_CPL(I)%L_ACC     =  .TRUE. 
@@ -1098,7 +1100,7 @@ IF (LOUT_FLUX) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_shflx' ! sensible  heat flux 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSSHF%MP ! does this work ??
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YSSHF%MP ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
   YFIELD_CPL(I)%L_ACC     =  .TRUE. 
@@ -1107,7 +1109,7 @@ IF (LOUT_FLUX) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_ewss' ! x component surface stress 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YIEWSS%MP  ! does this work ??
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YIEWSS%MP  ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=29
@@ -1115,7 +1117,7 @@ IF (LOUT_FLUX) THEN
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_nsss' ! y component surface stress 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YINSSS%MP  ! does this work ??
+  YFIELD_CPL(I)%IPOINTER  =  YRSURF%YSD_VD%YINSSS%MP  ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=30

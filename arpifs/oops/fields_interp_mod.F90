@@ -1,10 +1,9 @@
 MODULE FIELDS_INTERP_MOD
 
-USE PARKIND1
-use yomhook,    only : lhook, dr_hook
-use fields_mod, only : fields, fields_set, fields_save
-use locations_mod
-use variables_mod
+USE PARKIND1,      ONLY : JPIM, JPRB
+USE YOMHOOK,       ONLY : LHOOK, DR_HOOK
+USE FIELDS_MOD,    ONLY : FIELDS, FIELDS_SET, FIELDS_UNSET
+USE LOCATIONS_MOD, ONLY : LOCATIONS
 
 IMPLICIT NONE
 PRIVATE
@@ -17,25 +16,29 @@ CONTAINS
 SUBROUTINE FIELDS_INTERP(FLD, LOCS, GOM)
 
 USE YOMECTAB, ONLY : YECVAR
-USE GOM_MOD, ONLY : TYPE_GOM
+USE GOM_MOD,  ONLY : TYPE_GOM
 USE YOMVAR,   ONLY : NUPTRA, LMODERR
 USE YOMOBS,   ONLY : LSLREJ, NOBSHOR
 USE YOMCT0,   ONLY : LOBSC1, LOBSREF, NCONF
-USE YOMGFL,   ONLY : GFL
-USE YOMGMV,   ONLY : GMV, GMVS, NDIMGMV
-USE SURFACE_FIELDS_MIX, ONLY : &
-    & SP_SB, SP_SG, SP_RR, SP_X2, SP_CI, SP_CL, &
-    & SD_VX, SD_VV, SD_VF, SD_VD, SD_WS
+USE YOMGFL,   ONLY : YRGFL
+USE YOMGMV,   ONLY : YRGMV
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
-type(fields), intent(inout)      :: fld
-type(locations), intent(in)      :: locs
-TYPE(TYPE_GOM), INTENT(INOUT) :: GOM
+type(fields),   intent(inout) :: fld
+type(locations), intent(in)    :: locs
+TYPE(TYPE_GOM),  INTENT(INOUT) :: GOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: I 
 
 #include "cobsall.intfb.h"
 
+ASSOCIATE(GMV=>YRGMV%GMV, NDIMGMV=>YRGMV%NDIMGMV, GMVS=>YRGMV%GMVS, &
+ & SP_CI=>YRSURF%SP_CI, SD_VD=>YRSURF%SD_VD, SP_CL=>YRSURF%SP_CL, &
+ & SD_VF=>YRSURF%SD_VF, SP_X2=>YRSURF%SP_X2, SP_RR=>YRSURF%SP_RR, &
+ & SD_VX=>YRSURF%SD_VX, SD_VV=>YRSURF%SD_VV, SP_SB=>YRSURF%SP_SB, &
+ & SD_WS=>YRSURF%SD_WS, SP_SG=>YRSURF%SP_SG, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP',0,ZHOOK_HANDLE)
 
 call fields_set(fld)
@@ -61,9 +64,10 @@ ENDDO
 
 CALL GSTATS(8,1) ! Enables "CALL GSTATS(8,2) in COBSALL
 
-call fields_save(fld)
+call fields_unset(fld)
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FIELDS_INTERP
 
 !-----------------------------------------------------------------------
@@ -76,19 +80,22 @@ USE YOMVAR,   ONLY : NUPTRA, LMODERR
 USE YOMOBS,   ONLY : LSLREJ, NOBSHOR
 USE YOMCT0,   ONLY : LOBSC1, LOBSREF, NCONF
 USE YOMVRTL,  ONLY : LOBSTL
-USE YOMGFL,   ONLY : GFL
-USE YOMGMV,   ONLY : GMV,GMVS
-USE SURFACE_FIELDS_MIX, ONLY : SD_VD
+USE YOMGFL,   ONLY : YRGFL
+USE YOMGMV,   ONLY : YRGMV
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
-type(fields), intent(inout)      :: fld
-type(locations), intent(in)      :: locs
-TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
+type(fields),   intent(inout) :: fld
+type(locations), intent(in)    :: locs
+TYPE(TYPE_GOM),  INTENT(INOUT) :: YDGOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: I 
 
 #include "cobsalltl.intfb.h"
 
+ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & SD_VD=>YRSURF%SD_VD, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP_TL',0,ZHOOK_HANDLE)
 
 call fields_set(fld)
@@ -110,9 +117,10 @@ DO I=1,2
     & LDGP_DONE=(I==2),LDAFTER_GP_MODEL=(I==2)) 
 ENDDO
 
-call fields_save(fld)
+call fields_unset(fld)
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP_TL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FIELDS_INTERP_TL
 
 !---------------------------------------------------------------------
@@ -125,11 +133,11 @@ USE YOMVAR,   ONLY : NUPTRA, LMODERR
 USE YOMOBS,   ONLY : LSLREJ, NOBSHOR
 USE YOMCT0,   ONLY : LOBSC1, LOBSREF, NCONF
 USE YOMVRTL,  ONLY : LOBSTL
-USE YOMGFL,   ONLY : GFL
-USE YOMGMV,   ONLY : GMV, GMVS
-USE SURFACE_FIELDS_MIX, ONLY : SD_VD
+USE YOMGFL,   ONLY : YRGFL
+USE YOMGMV,   ONLY : YRGMV
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
-type(fields), intent(inout)      :: fld
+type(fields), intent(inout)     :: fld
 type(locations), intent(in)      :: locs
 TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -138,6 +146,9 @@ INTEGER(KIND=JPIM) :: I
 
 #include "cobsallad.intfb.h"
 
+ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & SD_VD=>YRSURF%SD_VD, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP_AD',0,ZHOOK_HANDLE)
 
 call fields_set(fld)
@@ -159,9 +170,10 @@ DO I=2,1,-1
     & LDAFTER_GP_MODEL=(I==2)) 
 ENDDO
 
-call fields_save(fld)
+call fields_unset(fld)
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_INTERP_MOD:FIELDS_INTERP_AD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FIELDS_INTERP_AD
 
 !-----------------------------------------------------------------------

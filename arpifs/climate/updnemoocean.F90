@@ -45,7 +45,7 @@ USE YOMMCC  , ONLY : LMCCIEC,LNEMO1WAY,LNEMOLIMGET, LNEMOLIMTEMP, &
   &                  NCLIMR, NP1, NP2, CLIMR, ZLAKE, &
   &                  ALBICE, THKICE, SNTICE, TEMPSEA, TEMPICE, FRACICE, &
   &                  OCEANBC
-USE SURFACE_FIELDS_MIX, ONLY : SP_SB, YSP_SB, SP_RR, YSP_RR , SD_VF, YSD_VF
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 !     ------------------------------------------------------------------
 
@@ -76,7 +76,9 @@ LOGICAL :: LLICEO(0:YRGEM%NGPTOT), LLICEN(0:YRGEM%NGPTOT)
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & YSP_SB=>YRSURF%YSP_SB, SD_VF=>YRSURF%SD_VF, SP_RR=>YRSURF%SP_RR, &
+ & YSP_RR=>YRSURF%YSP_RR, YSD_VF=>YRSURF%YSD_VF, SP_SB=>YRSURF%SP_SB)
 IF (LHOOK) CALL DR_HOOK('UPDNEMOOCEAN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

@@ -52,11 +52,12 @@ USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NPPPSH
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOPH   , ONLY : LINC     ,NFDBREF  ,CFNPL
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMMP0   , ONLY : MYPROC   ,NPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE FDBSUBS_MOD, ONLY : ICLOSEFDBSUBS
+USE YOMSP    , ONLY : SPA3
 
 !     ------------------------------------------------------------------
 
@@ -83,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gridfpos.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CPREP4',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -140,9 +142,9 @@ IF (NFPCT0 /= 0) THEN
 !              1.2  HORIZONTAL POST-PROCESSING
 
     CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
-    CALL PREDYNFPOS(.TRUE.)
+    CALL PREDYNFPOS(.TRUE.,SPA3)
     CALL DYNFPOS
-    CALL PREDYNFPOS(.FALSE.)
+    CALL PREDYNFPOS(.FALSE.,SPA3)
 
 !              1.3  GO TO OUTPUT GEOMETRY
 
@@ -171,9 +173,9 @@ ELSE
 !           2.2  VERTICAL POST-PROCESSING
 
   CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
-  CALL PREDYNFPOS(.TRUE.)
+  CALL PREDYNFPOS(.TRUE.,SPA3)
   CALL DYNFPOS
-  CALL PREDYNFPOS(.FALSE.)
+  CALL PREDYNFPOS(.FALSE.,SPA3)
 
 !           2.3  SIGNAL POST-PROCESSING IS OVER
 
@@ -194,4 +196,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPREP4

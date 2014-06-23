@@ -74,8 +74,10 @@ IF(KTYPE < 1.OR.KTYPE > 4) THEN
   CALL ABOR1('LCZTOALD: ABOR1 CALLED')
 ENDIF
 
-CALL allocate_spec(YL_ZSPECIN ,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
-CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
+CALL allocate_spec(YL_ZSPECIN ,YD_PVIN%nsmax,YD_PVIN%nmsmax, &
+                 & YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
+CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax, &
+                 & YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
 
 IF (.NOT.YD_PVIN%linitcv) CALL ABOR1('LCZTOALD: No initial condition')
 YL_ZSPECIN=YD_PVIN%initcv%data(:)

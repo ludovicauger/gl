@@ -37,19 +37,18 @@ SUBROUTINE SUHSLMER(KGLN,KGLX,LDEQMER)
 !     -------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMLUN_IFSAUX,ONLY: NULOUT
 
 ! arp/ifs dependencies to be solved later
-USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV
 USE YOMMP    , ONLY : YRMP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH ,L3DTURB
-
-USE EINT_MOD , ONLY : RIPI     ,RSLD     ,RSLDW    ,R3DTW
+USE YOMDYNA  , ONLY : SLHDEPSH
+USE YOMHSLMER, ONLY : YRHSLMER
 
 !     ------------------------------------------------------------------
 
@@ -57,7 +56,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KGLN
 INTEGER(KIND=JPIM),INTENT(IN) :: KGLX
-LOGICAL,INTENT(IN)            :: LDEQMER
+LOGICAL,           INTENT(IN) :: LDEQMER
 
 !     ------------------------------------------------------------------
 
@@ -68,23 +67,29 @@ REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
- & NFRSTLOFF=>YRMP%NFRSTLOFF)
 IF (LHOOK) CALL DR_HOOK('SUHSLMER',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
+
+! allocations:
+ALLOCATE(YRHSLMER%RIPI(KGLN:KGLX,3))
+ALLOCATE(YRHSLMER%RSLD(KGLN:KGLX,3))
+ALLOCATE(YRHSLMER%RSLDW(3,3,KGLN:KGLX))
+ALLOCATE(YRHSLMER%R3DTW(3,3,KGLN:KGLX))
+
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
+ & NFRSTLOFF=>YRMP%NFRSTLOFF, &
+ & RIPI=>YRHSLMER%RIPI, RSLD=>YRHSLMER%RSLD, RSLDW=>YRHSLMER%RSLDW, &
+ & R3DTW=>YRHSLMER%R3DTW)
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
-! allocations:
-ALLOCATE(RIPI(KGLN:KGLX,3))
-IF (LLP) WRITE(IU,9) 'RIPI     ',SIZE(RIPI),SHAPE(RIPI)
-ALLOCATE(RSLD(KGLN:KGLX,3))
-IF (LLP) WRITE(IU,9) 'RSLD     ',SIZE(RSLD),SHAPE(RSLD)
-ALLOCATE(RSLDW(3,3,KGLN:KGLX))
-IF (LLP) WRITE(IU,9) 'RSLDW    ',SIZE(RSLDW),SHAPE(RSLDW)
-ALLOCATE(R3DTW(3,3,KGLN:KGLX))
-IF (LLP) WRITE(IU,9) 'R3DTW    ',SIZE(R3DTW),SHAPE(R3DTW)
+IF (LLP) THEN
+  WRITE(IU,9) 'RIPI     ',SIZE(RIPI),SHAPE(RIPI)
+  WRITE(IU,9) 'RSLD     ',SIZE(RSLD),SHAPE(RSLD)
+  WRITE(IU,9) 'RSLDW    ',SIZE(RSLDW),SHAPE(RSLDW)
+  WRITE(IU,9) 'R3DTW    ',SIZE(R3DTW),SHAPE(R3DTW)
+ENDIF
 
 ! set-up:
 IF(LDEQMER) THEN
@@ -100,44 +105,29 @@ IF(LDEQMER) THEN
     RIPI(JGL,3)=-1.0_JPRB
 
     ! * RSLD arrays
-    IF (LSLHDQUAD) THEN
-      RSLD(JGL,1)=-1.0_JPRB
-      RSLD(JGL,2)=-1.0_JPRB
-      RSLD(JGL,3)=-0.25_JPRB
-    ELSE
-      ! put an absurd value in these arrays which should not be used in this case.
-      RSLD(JGL,1)=-9999._JPRB
-      RSLD(JGL,2)=-9999._JPRB
-      RSLD(JGL,3)=-9999._JPRB
-    ENDIF
-    IF (LSLHD) THEN
-      RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
-      RSLDW(1,2,JGL)=SLHDEPSH
-      RSLDW(1,3,JGL)=0.0_JPRB
-      RSLDW(2,1,JGL)=SLHDEPSH
-      RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
-      RSLDW(2,3,JGL)=0.0_JPRB
-      RSLDW(3,1,JGL)=0.0_JPRB
-      RSLDW(3,2,JGL)=SLHDEPSH
-      RSLDW(3,3,JGL)=1.0_JPRB
-    ELSE
-      ! put an absurd value in this array which should not be used in this case.
-      RSLDW(:,:,JGL)=-9999._JPRB
-    ENDIF
-    IF (L3DTURB) THEN
-      R3DTW(1,1,JGL)=0.0_JPRB
-      R3DTW(1,2,JGL)=0.5_JPRB
-      R3DTW(1,3,JGL)=0.0_JPRB
-      R3DTW(2,1,JGL)=0.5_JPRB
-      R3DTW(2,2,JGL)=0.0_JPRB
-      R3DTW(2,3,JGL)=0.0_JPRB
-      R3DTW(3,1,JGL)=0.0_JPRB
-      R3DTW(3,2,JGL)=0.5_JPRB
-      R3DTW(3,3,JGL)=1.0_JPRB
-    ELSE
-      ! put an absurd value in this array which should not be used in this case.
-      R3DTW(:,:,JGL)=-9999._JPRB
-    ENDIF
+    RSLD(JGL,1)=-1.0_JPRB
+    RSLD(JGL,2)=-1.0_JPRB
+    RSLD(JGL,3)=-0.25_JPRB
+
+    RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
+    RSLDW(1,2,JGL)=SLHDEPSH
+    RSLDW(1,3,JGL)=0.0_JPRB
+    RSLDW(2,1,JGL)=SLHDEPSH
+    RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH
+    RSLDW(2,3,JGL)=0.0_JPRB
+    RSLDW(3,1,JGL)=0.0_JPRB
+    RSLDW(3,2,JGL)=SLHDEPSH
+    RSLDW(3,3,JGL)=1.0_JPRB
+
+    R3DTW(1,1,JGL)=0.0_JPRB
+    R3DTW(1,2,JGL)=0.5_JPRB
+    R3DTW(1,3,JGL)=0.0_JPRB
+    R3DTW(2,1,JGL)=0.5_JPRB
+    R3DTW(2,2,JGL)=0.0_JPRB
+    R3DTW(2,3,JGL)=0.0_JPRB
+    R3DTW(3,1,JGL)=0.0_JPRB
+    R3DTW(3,2,JGL)=0.5_JPRB
+    R3DTW(3,3,JGL)=1.0_JPRB
   ENDDO ! JGL
 
 ELSE
@@ -162,53 +152,29 @@ ELSE
       RIPI(JGL,3)=-1.0_JPRB/(ZD3*ZD5*ZD6)
 
       ! * RSLD arrays
-      IF (LSLHDQUAD) THEN
-        RSLD(JGL,1)=(ZD6-ZD2)/ZD4
-        RSLD(JGL,2)=(ZD1-ZD5)/ZD4
-        RSLD(JGL,3)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
-      ELSE
-        ! put an absurd value in these arrays which should not be used in this case.
-        RSLD(JGL,1)=-9999._JPRB
-        RSLD(JGL,2)=-9999._JPRB
-        RSLD(JGL,3)=-9999._JPRB
-      ENDIF
-      IF (LSLHD) THEN
-        RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD1
-        RSLDW(1,2,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD5
-        RSLDW(1,3,JGL)=0.0_JPRB
-        RSLDW(2,1,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD2
-        RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD6
-        RSLDW(2,3,JGL)=0.0_JPRB
-        RSLDW(3,1,JGL)=0.0_JPRB
-        RSLDW(3,2,JGL)=2.0_JPRB*SLHDEPSH*(ZD4*ZD4)/(ZD5*ZD6)
-        RSLDW(3,3,JGL)=1.0_JPRB
-      ELSE
-        ! put an absurd value in this array which should not be used in this case.
-        RSLDW(:,:,JGL)=-9999._JPRB 
-      ENDIF
-      IF (L3DTURB) THEN
-        R3DTW(1,1,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD1
-        R3DTW(1,2,JGL)=1.0_JPRB*ZD4/ZD5
-        R3DTW(1,3,JGL)=0.0_JPRB
-        R3DTW(2,1,JGL)=1.0_JPRB*ZD4/ZD2
-        R3DTW(2,2,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD6
-        R3DTW(2,3,JGL)=0.0_JPRB
-        R3DTW(3,1,JGL)=0.0_JPRB
-        R3DTW(3,2,JGL)=1.0_JPRB*(ZD4*ZD4)/(ZD5*ZD6)
-        R3DTW(3,3,JGL)=1.0_JPRB
-      ELSE
-        ! put an absurd value in this array which should not be used in this case.
-        R3DTW(:,:,JGL)=-9999._JPRB 
-      ENDIF
+      RSLD(JGL,1)=(ZD6-ZD2)/ZD4
+      RSLD(JGL,2)=(ZD1-ZD5)/ZD4
+      RSLD(JGL,3)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
 
-    ELSE
+      RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD1
+      RSLDW(1,2,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD5
+      RSLDW(1,3,JGL)=0.0_JPRB
+      RSLDW(2,1,JGL)=2.0_JPRB*SLHDEPSH*ZD4/ZD2
+      RSLDW(2,2,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD6
+      RSLDW(2,3,JGL)=0.0_JPRB
+      RSLDW(3,1,JGL)=0.0_JPRB
+      RSLDW(3,2,JGL)=2.0_JPRB*SLHDEPSH*(ZD4*ZD4)/(ZD5*ZD6)
+      RSLDW(3,3,JGL)=1.0_JPRB
 
-      ! fill arrays with absurd values (these parts of arrays should not be used).
-      RIPI(JGL,:)=-9999._JPRB
-      RSLD(JGL,:)=-9999._JPRB
-      RSLDW(:,:,JGL)=-9999._JPRB 
-      R3DTW(:,:,JGL)=-9999._JPRB 
-
+      R3DTW(1,1,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD1
+      R3DTW(1,2,JGL)=1.0_JPRB*ZD4/ZD5
+      R3DTW(1,3,JGL)=0.0_JPRB
+      R3DTW(2,1,JGL)=1.0_JPRB*ZD4/ZD2
+      R3DTW(2,2,JGL)=1.0_JPRB-1.0_JPRB*ZD4/ZD6
+      R3DTW(2,3,JGL)=0.0_JPRB
+      R3DTW(3,1,JGL)=0.0_JPRB
+      R3DTW(3,2,JGL)=1.0_JPRB*(ZD4*ZD4)/(ZD5*ZD6)
+      R3DTW(3,3,JGL)=1.0_JPRB
     ENDIF ! IGLGLO
   ENDDO ! JGL
 

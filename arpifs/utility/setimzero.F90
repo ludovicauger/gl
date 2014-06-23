@@ -39,7 +39,7 @@ IF (LHOOK) CALL DR_HOOK('SETIMZERO',0,ZHOOK_HANDLE)
 
 IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
   IF (ydcv%linitcv .AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jn=0,ylsp%nsmax
@@ -61,7 +61,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     icomp=0
     DO jcomp=1,ydcv%nmoderr
       DO jf=1,ylsp%ns2d
@@ -88,7 +88,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
 
 ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
   IF (ydcv%linitcv.AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jn=0,ylsp%nsmax
@@ -113,7 +113,7 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jn=0,ylsp%nsmax
@@ -140,7 +140,7 @@ ENDIF
 
 IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
   IF (ydcv%linitcv.AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jm=1,ylsp%nump
@@ -168,7 +168,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jm=1,ylsp%nump

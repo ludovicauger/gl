@@ -33,12 +33,12 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCT0   , ONLY : LR2D, NCONF, LELAM
 USE YOMMP    , ONLY : YRMP
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
+USE YOMSP    , ONLY : SPA3
+USE YOMGFL   , ONLY : YRGFL
+USE YOM_YGFL , ONLY : YGFL
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
 USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
@@ -72,6 +72,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 #include "spec_split.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
+ & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG)
 IF (LHOOK) CALL DR_HOOK('CAIN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -93,23 +95,23 @@ IF (YDVAZX%linitcv) THEN
     DO jf=1,CVA_DATA%NVA2D
       DO js=1,YRDIM%NSPEC2
         ii=ii+1
-        SPA2(js,jf)=YDVAZX%initcv%data(ii)
+        SPA3%SP2D(js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDIF
-  IF (NS3D > CVA_DATA%NVA3D) THEN
+  IF (YRDIMF%NS3D > CVA_DATA%NVA3D) THEN
     CALL ABOR1('CAIN: UNEXPECTED INCONSITENCY NS3D > CVA_DATA%NVA3D ')
   ENDIF
-  DO jf=1,NS3D
+  DO jf=1,YRDIMF%NS3D
     DO js=1,YRDIM%NSPEC2
       DO jl=1,YRDIMV%NFLEVL
         ii=ii+1
-        SPA3(jl,js,jf)=YDVAZX%initcv%data(ii)
+        SPA3%SP3D(jl,js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDDO
 ! Transform spectral control vector fields to grid point model state fields where required
-  IF (NS3D < CVA_DATA%NVA3D) THEN
+  IF (YRDIMF%NS3D < CVA_DATA%NVA3D) THEN
     ALLOCATE(ZSP(YRDIMV%NFLEVL,YRDIM%NSPEC2))
     IF (YQ%LGP) THEN
       DO js=1,YRDIM%NSPEC2
@@ -119,7 +121,7 @@ IF (YDVAZX%linitcv) THEN
         ENDDO
       ENDDO
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-       & PGP=GFL(:,:,YQ%MP,:))
+       & PGP=YRGFL%GFL(:,:,YQ%MP,:))
     ENDIF
     IF (YO3%LGP) THEN
       DO js=1,YRDIM%NSPEC2
@@ -129,7 +131,7 @@ IF (YDVAZX%linitcv) THEN
         ENDDO
       ENDDO
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-       & PGP=GFL(:,:,YO3%MP,:))
+       & PGP=YRGFL%GFL(:,:,YO3%MP,:))
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
@@ -140,7 +142,7 @@ IF (YDVAZX%linitcv) THEN
           ENDDO
         ENDDO
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+         & PGP=YRGFL%GFL(:,:,YGHG(JGHG)%MP,:))
       ENDIF
     ENDDO
     DO JGRG=1,NGRG
@@ -152,15 +154,15 @@ IF (YDVAZX%linitcv) THEN
           ENDDO
         ENDDO
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
+         & PGP=YRGFL%GFL(:,:,YGRG(JGRG)%MP,:))
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)
   ENDIF
   IF (SIZE(YDVAZX%initcv%data)/=ii) CALL ABOR1('CAIN: initcv wrong length')
 ELSE
-  SPA2(:,:)  =0.0_JPRB
-  SPA3(:,:,:)=0.0_JPRB
+  SPA3%SP2D(:,:)  =0.0_JPRB
+  SPA3%SP3D(:,:,:)=0.0_JPRB
 ENDIF
 
 ! Model error
@@ -211,7 +213,7 @@ IF (YDVAZX%lam1d) THEN
   DO jf=1,CVA_DATA%NVA1D
     DO jl=1,YRDIMV%NFLEVL
       ii=ii+1
-      SPA1(jl,jf)=YDVAZX%lamcv(ii)
+      SPA3%SP1D(jl,jf)=YDVAZX%lamcv(ii)
     ENDDO
   ENDDO
   IF (ii/=SIZE(YDVAZX%lamcv)) &
@@ -238,15 +240,15 @@ CALL SPECIMZERO
 !           -----------------------------
 IF (LR2D) THEN
   IF (YRMP%NPSP==1) THEN
-    DO jf=CVA_DATA%NVA2D+1,NS2D
-      SPA2(:,jf)=0.0_JPRB
+    DO jf=CVA_DATA%NVA2D+1,YRDIMF%NS2D
+      SPA3%SP2D(:,jf)=0.0_JPRB
     ENDDO
   ENDIF
-  DO jf=CVA_DATA%NVA3D+1,NS3D
-    SPA3(:,:,jf)=0.0_JPRB
+  DO jf=CVA_DATA%NVA3D+1,YRDIMF%NS3D
+    SPA3%SP3D(:,:,jf)=0.0_JPRB
   ENDDO
   IF (LELAM) THEN
-    SPA1(:,:)=0.0_JPRB
+    SPA3%SP1D(:,:)=0.0_JPRB
   ENDIF
 ENDIF
 
@@ -254,4 +256,5 @@ CALL GSTATS(1838,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAIN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CAIN

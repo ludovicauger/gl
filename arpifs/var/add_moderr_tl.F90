@@ -15,9 +15,9 @@ SUBROUTINE ADD_MODERR_TL(YDSPERR,YDGPERR,KSTEP)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMGMV   , ONLY : GMV, GMVS
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPA3
+USE YOMGMV   , ONLY : YRGMV
+USE YOMGFL   , ONLY : YRGFL
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
@@ -45,9 +45,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('ADD_MODERR_TL',0,ZHOOK_HANDLE)
 
 IF (NTYPE_MODERR/=2) CALL ABOR1('ADD_MODERR_TL: Error NTYPE_MODERR')
@@ -61,7 +63,7 @@ IF (ii>0) THEN
   IF (llprt) THEN
     llevs=(NPRTMODERR>=2)
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of high res FG'
-    CALL SPNORM(0)
+    CALL SPNORM(SPA3)
     CALL GPNORM_GFL
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of low res INCR'
     CALL  SPECTRAL_NORM(YDSPERR(ii),'MODERR')
@@ -73,14 +75,14 @@ IF (ii>0) THEN
     jg=MERRSP3(jf)
     DO jj=1,NSPEC2
       DO jl=1,NFLEVL
-        SPA3(jl,jj,jg) = SPA3(jl,jj,jg) + YDSPERR(ii)%SP3D(jl,jj,jf)
+        SPA3%SP3D(jl,jj,jg) = SPA3%SP3D(jl,jj,jg) + YDSPERR(ii)%SP3D(jl,jj,jf)
       ENDDO
     ENDDO
   ENDDO
   DO jf=1,YDSPERR(ii)%NS2D
     jg=MERRSP2(jf)
     DO jj=1,NSPEC2
-      SPA2(jj,jg) = SPA2(jj,jg) + YDSPERR(ii)%SP2D(jj,jf)
+      SPA3%SP2D(jj,jg) = SPA3%SP2D(jj,jg) + YDSPERR(ii)%SP2D(jj,jf)
     ENDDO
   ENDDO
 
@@ -130,7 +132,7 @@ IF (ii>0) THEN
         jg=MERRSP3(jf)
         DO jj=1,NSPEC2
           DO jl=1,NFLEVL
-            SPA3(jl,jj,jg) = SPA3(jl,jj,jg) + zz * YDSPERR(ii)%SP3D(jl,jj,jf)
+            SPA3%SP3D(jl,jj,jg) = SPA3%SP3D(jl,jj,jg) + zz * YDSPERR(ii)%SP3D(jl,jj,jf)
           ENDDO
         ENDDO
       ENDDO
@@ -138,7 +140,7 @@ IF (ii>0) THEN
       DO jf=1,YDSPERR(ii)%NS2D
         jg=MERRSP2(jf)
         DO jj=1,NSPEC2
-          SPA2(jj,jg) = SPA2(jj,jg) + zz * YDSPERR(ii)%SP2D(jj,jf)
+          SPA3%SP2D(jj,jg) = SPA3%SP2D(jj,jg) + zz * YDSPERR(ii)%SP2D(jj,jf)
         ENDDO
       ENDDO
 
@@ -182,7 +184,7 @@ IF (ii>0) THEN
 ! Final prints
   IF (llprt) THEN
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of high res AN'
-    CALL SPNORM(0)
+    CALL SPNORM(SPA3)
     CALL GPNORM_GFL
   ENDIF
 ENDIF

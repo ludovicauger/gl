@@ -108,11 +108,10 @@ USE TM5_CHEM_MODULE    , ONLY : &
  &  ixo2, ixo2n,  inh2, ich3oh,ihcooh,imcooh,ic2h6, &
  &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2,ihypropo2,iic3h7o2
   
-USE YOMLUN             , ONLY : NULOUT
-USE PARKIND1           , ONLY : JPIM  , JPRB
-USE YOM_YGFL           , ONLY : NCHEM , YCHEM
-USE CHEM_MIX           , ONLY : LCHEM_NOXADV  
-USE YOMHOOK            ,ONLY  : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 ! Local parameters
@@ -122,6 +121,7 @@ INTEGER(KIND=JPIM) :: JL
 LOGICAL            :: LLFOUND
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
    DO JL = 1,NCHEM  
       LLFOUND = .FALSE.
@@ -198,6 +198,7 @@ IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
   ENDDO
 
 IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',1,ZHOOK_HANDLE )
+END ASSOCIATE
  END SUBROUTINE TRACER_IDX_CHECK
 
 
@@ -480,10 +481,10 @@ USE TM5_CHEM_MODULE    , ONLY : NRR, NREAC, IACID,IAIR,IH2O, &
  &  ixo2, ixo2n,  inh2, ich3oh,ihcooh,imcooh,ic2h6, &
  &  iethoh,ic3h8,ic3h6,iterp,iispd,iacet,iaco2,ihypropo2,iIc3h7o2
   
-USE YOMLUN             , ONLY : NULOUT
-USE YOM_YGFL           , ONLY : NCHEM
-USE PARKIND1           , ONLY : JPIM, JPRB
-USE YOMHOOK            ,ONLY  : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 ! * LOCAL 
@@ -491,6 +492,7 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
+ASSOCIATE(NCHEM=>YGFL%NCHEM)
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',0,ZHOOK_HANDLE )
 
 IACID = NCHEM+1_JPIM
@@ -527,6 +529,7 @@ NRR = RESHAPE((/ &
 
 
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',1,ZHOOK_HANDLE )
+END ASSOCIATE
 END SUBROUTINE IFS_INI_BUDGET
 
 
@@ -548,7 +551,7 @@ SUBROUTINE BOUNDARY_HNO3
 USE TM5_CHEM_MODULE    , ONLY : UARS_HNO3_O3
 USE YOMLUN             , ONLY : NULOUT
 USE PARKIND1           , ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
@@ -829,7 +832,7 @@ DO IK=1,ntemp
 
    !JEW: changed to JPL2006
    rates_lut(kdmsoha,IK)= 1.11e-11*exp(-253./ztemp)
-   rates_lut(kdmsohb,IK)=1.0e-39*exp(5820./ztemp)
+   rates_lut(kdmsohb,IK)=1.0e-39_jprb*exp(5820./ztemp)
    rates_lut(kdmsohc,IK)=5.0e-30*exp(6280./ztemp)
    rates_lut(kdmsno3,IK)=zfarr(1.9e-13,500.,ztrec)!at 298 1.01e-12
    !JEW: changed to JPL2006  

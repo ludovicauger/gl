@@ -64,7 +64,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, &
   &  KEYS_LOCAL_TYPE, FLUX_TYPE, GEMS_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VN
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMPHY2  , ONLY : TSPHY
 
 !-----------------------------------------------------------------------
@@ -95,6 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VN=>YRSURF%YSD_VN)
 IF (LHOOK) CALL DR_HOOK('CONVECTION_S_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -121,4 +122,5 @@ CALL CUCALLN2 &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CONVECTION_S_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CONVECTION_S_LAYER

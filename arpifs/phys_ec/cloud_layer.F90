@@ -71,7 +71,7 @@ USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE, AUX_DIAG_TYPE
 USE YOMPHY2  , ONLY : TSPHY
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VF
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -105,6 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('CLOUD_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -142,4 +143,5 @@ CALL CLOUDSC &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLOUD_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CLOUD_LAYER

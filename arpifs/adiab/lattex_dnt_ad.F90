@@ -75,7 +75,7 @@ USE YOMCT0   , ONLY : LPC_NESC, LPC_FULL, LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : XIDT, NCURRENT_ITER
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -118,7 +118,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, XIDT=>YRDYN%XIDT)
 IF (LHOOK) CALL DR_HOOK('LATTEX_DNT_AD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

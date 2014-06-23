@@ -37,17 +37,18 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NFD2D, NS3D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP    , ONLY : YRMP
-USE YOMSP    , ONLY : SPA1, SPA2, SPDIV, SPVOR, SPT, SPQ, SPO3
-USE YOMSP5   , ONLY : SP5A1, SP5A2, SP5VOR, SP5DIV, SP5T, SP5Q, SP5O3
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
 USE YOMCT0   , ONLY : LELAM
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL, YQ, YO3
-USE YOMGMV5  , ONLY : YT5
+USE YOMGFL   , ONLY : YRGFL
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV5  , ONLY : YRGMV5
 USE YOMCVA   , ONLY : CVA_DATA
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: ISTEP0
@@ -57,25 +58,29 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NFD2D=>YRDIMF%NFD2D, &
  & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NPSP=>YRMP%NPSP)
+ & NPSP=>YRMP%NPSP, &
+ & YQ=>YGFL%YQ, YO3=>YGFL%YO3, &
+ & GFL=>YRGFL%GFL, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & YT5=>YRGMV5%YT5)
 IF (LHOOK) CALL DR_HOOK('SBS5TO3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    SUB SP5Ax to SPAx.
 !           ------------------
 
-SPVOR(:,:) = SPVOR(:,:) - SP5VOR(:,:)
-SPDIV(:,:) = SPDIV(:,:) - SP5DIV(:,:)
-SPT(:,:)   = SPT(:,:)   - SP5T(:,:)
+SPA3%VOR(:,:) = SPA3%VOR(:,:) - SPA5%VOR(:,:)
+SPA3%DIV(:,:) = SPA3%DIV(:,:) - SPA5%DIV(:,:)
+SPA3%T(:,:)   = SPA3%T(:,:)   - SPA5%T(:,:)
 
 IF ( YQ%LSP) THEN
-  SPQ(:,:) = SPQ(:,:) - SP5Q(:,:)
+  SPA3%Q(:,:) = SPA3%Q(:,:) - SPA5%Q(:,:)
 ENDIF
 
 IF (YO3%LSP) THEN
-  SPO3(:,:)   = SPO3(:,:)   - SP5O3(:,:)
+  SPA3%O3(:,:)   = SPA3%O3(:,:)   - SPA5%O3(:,:)
 ENDIF
 
 ! If humidity Jb field is spectral but model state is in grid point space
@@ -96,14 +101,11 @@ IF ((NS3D<CVA_DATA%NVA3D) .AND. (YQ%LGP)) THEN
     DEALLOCATE(ZGFL5)
 ENDIF
 
-
-
-
 IF(NPSP == 1) THEN
-  SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP5A2(:,1:NFD2D)
+  SPA3%SP2D(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D) - SPA5%SP2D(:,1:NFD2D)
 ENDIF
 
-IF (LELAM) SPA1(:,:) = SPA1(:,:) - SP5A1(:,:)
+IF (LELAM) SPA3%SP1D(:,:) = SPA3%SP1D(:,:) - SPA5%SP1D(:,:)
 
 !     ------------------------------------------------------------------
 

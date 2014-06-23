@@ -86,7 +86,7 @@ ilevg=0
 inumlev(:)=0
 
 IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
-  CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+  CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d)
   ifldic=ylic%nflevl
   IF (ylic%ns2d>0) ifldic=ifldic+1
   ilic=ifldic*ylic%nump
@@ -100,7 +100,7 @@ IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
 ENDIF
 
 IF (ydcv1%nmoderr>0) THEN
-  CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%nve3d,ydcv1%nve2d,0)
+  CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%nve3d,ydcv1%nve2d)
   ifldme=ylme%nflevl
   IF (ylme%ns2d>0) ifldme=ifldme+1
   ilme=ifldme*ylme%nump
@@ -157,7 +157,7 @@ ENDIF
 IF (ydcv1%lam1d) THEN
 !ad: with wavelet Jb, ylic isn't allocated yet, so first call inq_spec
   IF  (ydcv1%lwaveletjb) THEN
-    CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+    CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d)
   ENDIF
   ilevl=ilevl+ylic%nflevl
   ilevg=ilevg+ylic%nflevg

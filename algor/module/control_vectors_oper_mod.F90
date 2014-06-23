@@ -108,9 +108,9 @@ ELSE
 
     ELSE
       CALL allocate_spec(ylsp1,ydcv1%nsmax,ydcv1%nmsmax, &
-                       & ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d,ydcv1%struct%ngrb)
+                       & ydcv1%ns3d,ydcv1%ns2d,ydcv1%struct%ngrb)
       CALL allocate_spec(ylsp2,ydcv2%nsmax,ydcv2%nmsmax, &
-                       & ydcv2%ns3d,ydcv2%ns2d,ydcv2%ns1d,ydcv1%struct%ngrb)
+                       & ydcv2%ns3d,ydcv2%ns2d,ydcv1%struct%ngrb)
       ylsp2=ydcv2%initcv%data(:)
       ylsp1=ylsp2        ! spectral_field type does change of resolution
       ydcv1%initcv%data(:)=ylsp1
@@ -123,9 +123,9 @@ ELSE
       ydcv1%moderr(:) = ydcv2%moderr(:)
     ELSE
       CALL allocate_spec(ylsp1,ydcv1%nserr,ydcv1%nserr, &
-                       & ydcv1%nve3d,ydcv1%nve2d,0,ydcv1%struct%ngrbe)
+                       & ydcv1%nve3d,ydcv1%nve2d,ydcv1%struct%ngrbe)
       CALL allocate_spec(ylsp2,ydcv2%nserr,ydcv2%nserr, &
-                       & ydcv2%nve3d,ydcv2%nve2d,0,ydcv1%struct%ngrbe)
+                       & ydcv2%nve3d,ydcv2%nve2d,ydcv1%struct%ngrbe)
       il1=ylsp1%nspsizel
       il2=ylsp2%nspsizel
       DO jj=1,ydcv1%nmoderr
@@ -189,7 +189,7 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
   IF (ydcv%linitcv) THEN
     IF (.not.ydcv%lwaveletjb) THEN
       CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax, &
-                       & ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,ydcv%struct%ngrb)
+                       & ydcv%ns3d,ydcv%ns2d,ydcv%struct%ngrb)
       ilen=ylsp%nspsizeg
       ylsp=pvec(1:ilen)
       ydcv%initcv%data(:)=ylsp
@@ -218,7 +218,7 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
   ENDIF
   IF (ydcv%nmoderr>0) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nserr, &
-                     & ydcv%nve3d,ydcv%nve2d,0,ydcv%struct%ngrbe)
+                     & ydcv%nve3d,ydcv%nve2d,ydcv%struct%ngrbe)
     ilen=ylsp%nspsizeg
     il=ylsp%nspsizel
     DO jj=1,ydcv%nmoderr

@@ -33,7 +33,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEWCOU  , ONLY : NLONW, NLATW, NDURAT, CBEGDAT, RMISSW, NGRIB_HANDLE_FOR_WAM
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMCT0   , ONLY : NSTOP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 
@@ -47,6 +47,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -----------------------------------------------------------------------
 #include "fcttim.func.h"
 ! -----------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUWCOU',0,ZHOOK_HANDLE)
 ! -----------------------------------------------------------------------
 
@@ -71,4 +72,5 @@ NDURAT=REAL(NSTOP,JPRB)*TSTEP/60._JPRB+0.01_JPRB
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUWCOU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUWCOU

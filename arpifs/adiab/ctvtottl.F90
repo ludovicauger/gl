@@ -47,7 +47,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RD, RV
-USE YOMDYN   , ONLY : LDRY_ECMWF
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +69,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 IF (LHOOK) CALL DR_HOOK('CTVTOTTL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

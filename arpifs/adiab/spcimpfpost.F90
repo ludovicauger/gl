@@ -41,7 +41,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : TDT, RBTS2
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -68,7 +68,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NSMAX=>YRDIM%NSMAX)
+ & NSMAX=>YRDIM%NSMAX, &
+ & RBTS2=>YRDYN%RBTS2, TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPCIMPFPOST',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

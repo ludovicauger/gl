@@ -57,7 +57,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : NSREFDH
+USE YOMDYN   , ONLY : YRDYN
 USE YOMSTA   , ONLY : YRSTA
 
 !     ------------------------------------------------------------------
@@ -83,7 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX)
+ & NSMAX=>YRDIM%NSMAX, &
+ & NSREFDH=>YRDYN%NSREFDH)
 IF (LHOOK) CALL DR_HOOK('SUHDVPN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

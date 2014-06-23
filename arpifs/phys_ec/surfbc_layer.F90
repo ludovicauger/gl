@@ -49,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_TYPE, KEYS_LOCAL_TYPE, &
   &  SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VF
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -71,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('SURFBC_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -91,4 +92,5 @@ CALL SURFBC (KIDIA=KDIM%KIDIA,KFDIA=KDIM%KFDIA,KLON=KDIM%KLON,KTILES=KDIM%KTILES
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURFBC_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SURFBC_LAYER

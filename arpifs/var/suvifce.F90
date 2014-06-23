@@ -54,7 +54,7 @@ SUBROUTINE SUVIFCE(PVALIN,PRSIN,KDIM1,KLONS,KLEVSIN,PVALOUT,PRSOUT,KLEVSOUT)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 
 !     ------------------------------------------------------------------
 
@@ -71,10 +71,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSOUT(KDIM1,KLEVSOUT)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPXP(KDIM1,0:KLEVSIN,NPPM), ZPXPD(KDIM1,0:KLEVSIN,NPPM)
+REAL(KIND=JPRB) :: ZPXP(KDIM1,0:KLEVSIN,YRDIMF%NPPM), ZPXPD(KDIM1,0:KLEVSIN,YRDIMF%NPPM)
 REAL(KIND=JPRB) :: ZPRSHI(KDIM1,0:KLEVSIN), ZPVALIN2(KDIM1,0:KLEVSIN)
 
-INTEGER(KIND=JPIM) :: ILEVB(KDIM1,KLEVSOUT,NPPM)
+INTEGER(KIND=JPIM) :: ILEVB(KDIM1,KLEVSOUT,YRDIMF%NPPM)
 
 LOGICAL :: LLBELO(KDIM1,KLEVSOUT),   LLBLOW(KLEVSOUT)
 LOGICAL :: LLBELS(KDIM1,KLEVSOUT),   LLBLES(KLEVSOUT)
@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppintp.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('SUVIFCE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -153,4 +154,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVIFCE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVIFCE

@@ -4,8 +4,8 @@ SUBROUTINE AERO_INIT( KDIM, GEMSL)
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : NACTAERO
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, GEMS_LOCAL_TYPE
+USE YOM_YGFL , ONLY : YGFL
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, GEMS_LOCAL_TYPE
 
 !-----------------------------------------------------------------------
 ! ****  AERO_INIT - Initialization for aerosols
@@ -29,6 +29,7 @@ TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('AERO_INIT',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -66,4 +67,5 @@ GEMSL%ZAERLISI(:,:,:)=0._JPRB
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERO_INIT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE AERO_INIT

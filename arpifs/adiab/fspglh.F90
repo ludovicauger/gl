@@ -59,7 +59,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LSLAG    ,LRFRIC
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMMP    , ONLY : YRMP
-USE YOMDYN   , ONLY : RKRF     ,TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOEPHY   , ONLY : LEGWWMS
 
 !     ------------------------------------------------------------------
@@ -92,7 +92,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(MYLEVS=>YRMP%MYLEVS)
+ASSOCIATE(MYLEVS=>YRMP%MYLEVS, &
+ & RKRF=>YRDYN%RKRF, TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

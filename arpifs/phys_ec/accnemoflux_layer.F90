@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE,  &
   &  SURF_AND_MORE_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMCST   , ONLY : RLVTT    ,RLSTT, RSIGMA, RCPD
 
 !-----------------------------------------------------------------------
@@ -80,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_ALYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -131,4 +132,5 @@ CALL ACCNEMOFLUX(KDIM%KSTGLO,KDIM%KIDIA,KDIM%KFDIA, &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_ALYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ACCNEMOFLUX_LAYER

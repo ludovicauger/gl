@@ -74,10 +74,9 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        F. Vana       17-Sep-2008 weights driven (horizontal) interpolation
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIA
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE EINT_MOD  ,ONLY : YRVSLETA
+USE PARKIND1  , ONLY : JPIM, JPRB, JPIA
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMVSLETA , ONLY : YRVSLETA
 
 !     ------------------------------------------------------------------
 

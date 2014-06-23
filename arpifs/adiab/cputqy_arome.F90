@@ -48,8 +48,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LSLAG
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOM_YGFL , ONLY : YGFL, YGFLC
-USE YOMGMV   , ONLY : YT1
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV   , ONLY : YRGMV
 USE YOMSC2   , ONLY : NFLDSLB1
 
 ! ----------------------------------------------------------------------------
@@ -75,7 +75,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDD(KPROMA,KFLEV) 
 
 REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PB1(KPROMA,NFLDSLB1) 
-REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGMVT1(KPROMA,KFLEV,YT1%NDIM) 
+REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGMVT1(KPROMA,KFLEV,YRGMV%YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1)
 
 ! ----------------------------------------------------------------------------
@@ -91,7 +91,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
-ASSOCIATE(NFLSA=>YRDIMV%NFLSA)
+ASSOCIATE(YT1=>YRGMV%YT1, &
+ & NFLSA=>YRDIMV%NFLSA, &
+ & YCOMP=>YGFL%YCOMP)
 IF (LHOOK) CALL DR_HOOK('CPUTQY_AROME',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------------
@@ -135,22 +137,22 @@ ENDDO
 IF (LSLAG) THEN
   ! Increment PGFLT1 for non-advected GFL, PB1 for advected GFL.
   DO JGFL=1,YGFL%NUMFLDS
-    IF (YGFLC(JGFL)%LT1) THEN
-      IF (YGFLC(JGFL)%LADV) THEN
-        IPGFL=KPGFL(YGFLC(JGFL)%MP1)
+    IF (YCOMP(JGFL)%LT1) THEN
+      IF (YCOMP(JGFL)%LADV) THEN
+        IPGFL=KPGFL(YCOMP(JGFL)%MP1)
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
             PB1(JROF,KSLB1GFL9+IPGFL+JLEV-NFLSA)= &
              & PB1(JROF,KSLB1GFL9+IPGFL+JLEV-NFLSA) &
-             & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
+             & + PDT*PTENDGFL(JROF,JLEV,YCOMP(JGFL)%MP1)
           ENDDO
         ENDDO
       ELSE
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
-            PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)= &
-             & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) &
-             & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
+            PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1)= &
+             & PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1) &
+             & + PDT*PTENDGFL(JROF,JLEV,YCOMP(JGFL)%MP1)
           ENDDO
         ENDDO
       ENDIF
@@ -159,12 +161,12 @@ IF (LSLAG) THEN
 ELSE
   ! Increment PGFLT1.
   DO JGFL=1,YGFL%NUMFLDS
-    IF (YGFLC(JGFL)%LT1) THEN
+    IF (YCOMP(JGFL)%LT1) THEN
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
-          PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)= &
-           & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) &
-           & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
+          PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1)= &
+           & PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1) &
+           & + PDT*PTENDGFL(JROF,JLEV,YCOMP(JGFL)%MP1)
         ENDDO
       ENDDO
     ENDIF  ! End of non-zero diabatic tendency for this GFL

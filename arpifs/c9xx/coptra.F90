@@ -41,11 +41,12 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMSPJB  , ONLY : SP7A3, SP7A2
+USE YOMSP    , ONLY : SPA3
+USE YOMSPJB  , ONLY : SPA7
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
@@ -57,14 +58,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COPTRA',0,ZHOOK_HANDLE)
+
 IF(LTRREF)THEN
 
 !*       3.    WRITE Reference IN CORE.
 !              ------------------------
 
   IF(CDCONF == 'T')THEN
-    SPA3T7(:,:,:,NSTEP) = SPA3(:,:,:)
-    SPA2T7(:,:,NSTEP) = SPA2(:,:)
+    CALL abor1('COPTRA: SPAnT7 never allocated')
+    SPA3T7(:,:,:,NSTEP) = SPA3%SP3D(:,:,:)
+    SPA2T7(:,:,NSTEP) = SPA3%SP2D(:,:)
 
     write(nulout,*)'COPTRA: conf=T, ltrref=T'
 
@@ -72,8 +75,9 @@ IF(LTRREF)THEN
 !              -----------------------
 
   ELSEIF(CDCONF == 'B')THEN
-    SP7A3(:,:,:) = SPA3T7(:,:,:,NSTEP)
-    SP7A2(:,:) = SPA2T7(:,:,NSTEP)
+    CALL abor1('COPTRA: SPAnT7 never allocated')
+    SPA7%SP3D(:,:,:) = SPA3T7(:,:,:,NSTEP)
+    SPA7%SP2D(:,:) = SPA2T7(:,:,NSTEP)
 
     write(nulout,*)'COPTRA: conf=B, ltrref=T'
   ENDIF

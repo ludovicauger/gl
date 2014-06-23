@@ -32,14 +32,14 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NS3D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP0   , ONLY : MYSETW
 USE YOMMP    , ONLY : YRMP
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : YRLAP
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
+USE YOMSP    , ONLY : SPA3
+USE YOMGFL   , ONLY : YRGFL
+USE YOM_YGFL , ONLY : YGFL
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
 USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
@@ -66,9 +66,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec2gridad.intfb.h"
 #include "spec_concat.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM)
+ & NPSP=>YRMP%NPSP, NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM, &
+ & YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
+ & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG, &
+ & GFL=>YRGFL%GFL, &
+ & NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('CAINAD',0,ZHOOK_HANDLE)
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAINAD CANNOT BE USED WITH WAVELET JB')
 IF (LELAM) THEN
@@ -93,7 +97,7 @@ IF (YDVAZG%linitcv) THEN
       DO js=1,NSPEC2
         ii=ii+1
         YDVAZG%initcv%data(ii) = YDVAZG%initcv%data(ii) &
-         & + SPA2(js,jf) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)  
+         & + SPA3%SP2D(js,jf) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDIF
@@ -105,7 +109,7 @@ IF (YDVAZG%linitcv) THEN
       DO jl=1,NFLEVL
         ii=ii+1
         YDVAZG%initcv%data(ii) = YDVAZG%initcv%data(ii) &
-         & + SPA3(jl,js,jf) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)  
+         & + SPA3%SP3D(jl,js,jf) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDDO
@@ -218,7 +222,7 @@ IF (YDVAZG%lam1d) THEN
   DO jf=1,CVA_DATA%NVA1D
     DO jl=1,NFLEVL
       ii=ii+1
-      YDVAZG%lamcv(ii) = YDVAZG%lamcv(ii) + SPA1(jl,jf) * SCALP_STRUCT%YRSCALP%lamcv(ii)
+      YDVAZG%lamcv(ii) = YDVAZG%lamcv(ii) + SPA3%SP1D(jl,jf) * SCALP_STRUCT%YRSCALP%lamcv(ii)
     ENDDO
   ENDDO
   IF (ii/=SIZE(YDVAZG%lamcv)) &

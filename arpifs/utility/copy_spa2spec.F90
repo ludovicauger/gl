@@ -142,9 +142,6 @@ ELSEIF (((YD_SPEC%nsmax/=NSMAX).OR.(YD_SPEC%nmsmax/=NMSMAX)).AND. &
    & (LELAM)) THEN  ! Unfeasible cases left in Aladin  
   CALL ABOR1('COPY_SPA_SPEC error: mismatch in Aladin spectral truncations')
 ELSE                                   ! Copy
-  ! write(0,*) "JJJ COPY_SPA2SPEC: NBSETSP,MYSETV=",NBSETSP,MYSETV
-  ! write(0,*) "JJJ COPY_SPA2SPEC: shape,size=",shape(YD_SPEC%sp3d),size(YD_SPEC%sp3d)
-  ! write(0,*) "JJJ COPY_SPA2SPEC: shape,size=",shape(YD_SPEC%sp2d),size(YD_SPEC%sp2d)
   YD_SPEC%sp3d(:,:,:)=PSP3D(:,:,:)
   IF(NBSETSP == MYSETV) THEN
     YD_SPEC%sp2d(:,:)  =PSP2D(:,:)

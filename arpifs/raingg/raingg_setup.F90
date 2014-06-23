@@ -19,9 +19,9 @@ use yomhook , only : lhook,   dr_hook
 use yomraingg, only : rlimit_sd, rr_min, repslog, &
                    & nacclx, kaccl, kacclt, naccp, naccst, naccend, nacctot, &
                    & kreptyp, raccpr3
-use yomdyn  , only : tstep
+use yomdyn  , only : yrdyn
 use yomlun  , only : nulout
-use yomdim  , only : YRDIM
+use yomdim  , only : yrdim
 use yomct0  , only : nstop
 
 implicit none      
@@ -32,7 +32,8 @@ real (kind=jprb) :: zhook_handle
 
 !===============================================================================
 
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
+associate(nproma=>yrdim%nproma, ngpblks=>yrdim%ngpblks, &
+& tstep=>yrdyn%tstep)
 if (lhook) call dr_hook ('RAINGG_SETUP',0,zhook_handle)
 
 !* Set default constants
@@ -96,6 +97,5 @@ if (.not.allocated(raccpr3)) then
 endif
 
 if (lhook) call dr_hook ('RAINGG_SETUP',1,zhook_handle)
-
-END ASSOCIATE
+end associate
 end subroutine raingg_setup

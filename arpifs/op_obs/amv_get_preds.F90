@@ -60,7 +60,7 @@ USE YOMDB
 USE YOMANCS  , ONLY : RMDI
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG, RPI
 
 !----------------------------------------------------------------------
@@ -73,8 +73,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE ! Observation type
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:YRDIMV%NFLEVG) ! Model half level pressure [Pa]
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG) ! Model full level pressure [Pa]
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP5(KDLEN,0:YRDIMV%NFLEVG,NPPM) ! Intermediate values
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD5(KDLEN,0:YRDIMV%NFLEVG,NPPM) ! Intermediate values
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP5(KDLEN,0:YRDIMV%NFLEVG,YRDIMF%NPPM) ! Intermediate values
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD5(KDLEN,0:YRDIMV%NFLEVG,YRDIMF%NPPM) ! Intermediate values
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KDLEN,0:YRDIMV%NFLEVG) ! Model U [m/s]
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KDLEN,0:YRDIMV%NFLEVG) ! Model V [m/s]
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTF5(KDLEN,0:YRDIMV%NFLEVG) ! Model temperature [K]
@@ -181,7 +181,7 @@ icount = 1
 ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = pdp(1:klen)
 ALLOCATE(zresult(kdlen,1,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,nppm,zpres,porog,&
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
  & 1,zresult)  
@@ -194,7 +194,7 @@ ENDIF
 
 !   2.2 Temperature at 200 hPa [K]          
 zpres(1:klen,1) = 20000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -203,7 +203,7 @@ SATHDR(1:klen,MDB_T200_AT_SATOB) = zresult(1:klen,1,1)
 
 !   2.3 Temperature at 500 hPa [K]                          
 zpres(1:klen,1) = 50000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -212,7 +212,7 @@ SATHDR(1:klen,MDB_T500_AT_SATOB) = zresult(1:klen,1,1)
 
 !   2.4 Integrated water vapour above p (currently not SI units)   
 zpres(1:klen,1) = pdp(1:klen)
-CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -242,7 +242,7 @@ ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = pdp(1:klen) 
 zpres(1:klen,2) = 8000._JPRB
 ALLOCATE(zresult(kdlen,imxcount,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -275,7 +275,7 @@ WHERE ( zpres(1:klen,1) > presf5(1:klen,yrdimv%nflevg) )
   zpres(1:klen,1) = presf5(1:klen,yrdimv%nflevg)
 ENDWHERE
 WHERE ( zpres(1:klen,2) < 5000.0_JPRB ) zpres(1:klen,2) = 5000.0_JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -288,7 +288,7 @@ DEALLOCATE(zresult)
 imxcount = 2
 icount = 2
 ALLOCATE(zresult(kdlen,imxcount,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -385,7 +385,7 @@ WHERE(     SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI &
   zpres(1:klen,1) = 50000.0_JPRB    ! Result ignored anyway
 ENDWHERE
 ALLOCATE(zresult(kdlen,1,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,nppm, &
+CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
@@ -402,7 +402,7 @@ ENDWHERE
 !   2.11 Store old values before reassignment
 !SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = pdp(1:klen)
 !zpres(1:klen,1) = pdp(1:klen)
-!CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,nppm, &
+!CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
 ! & zpres,porog,&
 ! & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
 ! & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&

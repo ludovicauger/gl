@@ -53,12 +53,12 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, &
- & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL, LFEMARSF_RAW
+ & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LWRIBVEC_FULL, LFEMARSF_RAW
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF
@@ -66,19 +66,17 @@ USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMMP    , ONLY : YRMP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL, LTLINT
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMSP5   , ONLY : SP5A3, SP5A2
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
+USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRIB  , ONLY : NGRBVO, NGRBQ
-USE YOMMODERR, ONLY : NTYPE_MODERR, MSTEPERR
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
-! USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !-----------------------------------------------------------------------
 
@@ -91,7 +89,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), zgfl(:,:,:,:)
 type(control_vector) :: YL_ZCHI_DV
 
 INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, istc, j, jk, jkglo, jlev, jn, &
-                    & ISEED, JFIELD, IOFF, iweak
+                    & ISEED, JFIELD, IOFF
 
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
@@ -118,14 +116,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualldfi.intfb.h"
 #include "dealldfi.intfb.h"
 #include "abor1.intfb.h"
-#include "weak_constraint_tl.intfb.h"
 #include "writetmp.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
  & NPSP=>YRMP%NPSP, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL, &
+ & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -162,9 +161,9 @@ IF (NBGVECS > 0) THEN
 !--- Take Bg to Fourier space.
   IF ((.NOT.(LBGM .OR. LTRAJGP)).OR.LWRIBVEC_FULL) THEN
     CALL GSTATS(15,0)
-    CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
+    CALL get_traj_spec(SPA5,0)
     CALL GSTATS(15,1)
-    call STEPO('0E0000000')
+    call STEPO('0E0000000', SPA3)
   ENDIF
 
   call allocate_ctlvec(YL_ZCHI_DV)
@@ -203,14 +202,6 @@ IF (NBGVECS > 0) THEN
     call CHAVARIN (YL_ZCHI_DV)
     JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
 
-    IF (LMODERR) THEN
-      iweak=MSTEPERR(0)
-      IF (NTYPE_MODERR==1.AND.iweak>0) THEN
-        CALL ABOR1('BGVECS: not ready for weak constraint')
-        CALL WEAK_CONSTRAINT_TL
-      ENDIF
-    ENDIF
-
 !--- Integrate TL model, and call obs. operators.
     IF(LBGM) THEN
       LTLINT=.TRUE.
@@ -224,11 +215,11 @@ IF (NBGVECS > 0) THEN
       CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
       DO j=1,NSPEC2
-        ZSPA3(:,j,:)=SPA3(:,j,:)
+        ZSPA3(:,j,:)=SPA3%SP3D(:,j,:)
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
-      IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+      IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
       call gstats(1244,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
       do j=1,NGPBLKS
@@ -243,11 +234,11 @@ IF (NBGVECS > 0) THEN
       CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
       DO j=1,NSPEC2
-        SPA3(:,j,:)=ZSPA3(:,j,:)
+        SPA3%SP3D(:,j,:)=ZSPA3(:,j,:)
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
-      IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+      IF(NPSP == 1) SPA3%SP2D(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
       call gstats(1244,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
       do j=1,NGPBLKS
@@ -267,15 +258,15 @@ IF (NBGVECS > 0) THEN
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
-    IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000')
+    IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000', SPA3)
 
 !--- compute random background vectors in gribfull format
 
     IF (LWRIBVEC_FULL) THEN
       DO j=1,NSPEC2
-        SPA3(:,j,:)=SP5A3(:,j,:)+SPA3(:,j,:)
+        SPA3%SP3D(:,j,:)=SPA5%SP3D(:,j,:)+SPA3%SP3D(:,j,:)
       ENDDO
-      IF(NPSP==1) SPA2(:,1:NFD2D)=SP5A2(:,1:NFD2D)+SPA2(:,1:NFD2D)
+      IF(NPSP==1) SPA3%SP2D(:,1:NFD2D)=SPA5%SP2D(:,1:NFD2D)+SPA3%SP2D(:,1:NFD2D)
     ENDIF
 
 !--- write out vector
@@ -283,12 +274,12 @@ IF (NBGVECS > 0) THEN
 !--- (see wrmlpp.F90 : CDCONF='A' preserves both options)
 
     if (LWRIBVEC) then
-      call wrmlpp ('A')
+      call wrmlpp ('A', SPA3)
       call PPFLUSH
       call PPCLOSE
     endif
 
-    IF (LFEMARSF_RAW) CALL WRITETMP(MBGVEC,SPA3(1:NFLEVG,:,:),SPA2(:,:))
+    IF (LFEMARSF_RAW) CALL WRITETMP(MBGVEC,SPA3)
 
   enddo
 

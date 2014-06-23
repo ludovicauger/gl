@@ -100,7 +100,7 @@ USE PARERR   , ONLY : JPMXESLV
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,NSTART   ,NSTOP    ,LELAM, LECMWF
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULERR, NULNAM   ,NULUSR3
 USE YOMANCS  , ONLY : RMDI, RSQRT2PI, RDEGREES, NMDI, Cruse_dpdt, Ascend_dpdt, Descend_dpdt
 USE YOMOBS   , ONLY : NOBSHOR  ,LCAPACH  ,LCACHMT ,LMFSCRE  ,LSLREJ   ,&
@@ -248,6 +248,7 @@ ROE_HUBER(ZHUBERLEFT,ZHUBERRIGHT)=min(1.0_JPRB,0.5_JPRB+ &
 #include "cmoctmap.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('DEFRUN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1.       DEFINE DEFAULT VALUES
@@ -2924,4 +2925,5 @@ WRITE(NULOUT,FMT=CLFMT)NSATAM_CHOSENQIBYPROD
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DEFRUN',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DEFRUN

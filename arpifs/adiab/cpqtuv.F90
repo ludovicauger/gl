@@ -31,11 +31,9 @@ SUBROUTINE CPQTUV ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !     -------
 !  ------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOM_YGFL , ONLY : YGFL   ,YGFLC, YL, YI, YR, YS, YA
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : RAMIN,RLMIN
 
 !  ------------------------------------------------------------
@@ -64,9 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  ------------------------------------------------------------
 
-
-!  ------------------------------------------------------------
-
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YA=>YGFL%YA, &
+ & YCOMP=>YGFL%YCOMP, YS=>YGFL%YS, YR=>YGFL%YR)
 IF (LHOOK) CALL DR_HOOK('CPQTUV',0,ZHOOK_HANDLE)
 
 !  ------------------------------------------------------------
@@ -84,11 +81,11 @@ DO JLEV = 1, KFLEV
 ENDDO
 
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LT1) THEN
+  IF(YCOMP(JGFL)%LT1) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
-        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) = PGFL(JROF,JLEV,YGFLC(JGFL)%MP9_PH) + &
-         & PDT * PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)  
+        PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1) = PGFL(JROF,JLEV,YCOMP(JGFL)%MP9_PH) + &
+         & PDT * PGFLT1(JROF,JLEV,YCOMP(JGFL)%MP1)  
       ENDDO
     ENDDO
   ENDIF
@@ -144,5 +141,6 @@ ENDDO
 !  ------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPQTUV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CPQTUV
 

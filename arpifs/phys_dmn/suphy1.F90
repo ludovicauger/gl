@@ -50,7 +50,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VVD, YSP_SBD
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMCT0   , ONLY : LECMWF
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
@@ -100,6 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namvdoz.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD, YSP_SBD=>YRSURF%YSP_SBD)
 IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -438,4 +439,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHY1',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPHY1

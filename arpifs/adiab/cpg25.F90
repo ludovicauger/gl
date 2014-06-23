@@ -74,7 +74,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,LELTRA
+USE YOMDYN   , ONLY : YRDYN
 USE YOMSC2   , ONLY : NFLDSLB15 ,NFLDSLB2
 USE YOMVWRK  , ONLY : NTRSLTYPE
 USE PTRSLB15 , ONLY : MSLB1U95, MSLB1V95, MSLB1SP95, &
@@ -134,7 +134,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdsltraj2.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & LELTRA=>YRDYN%LELTRA, TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('CPG25',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

@@ -87,7 +87,7 @@ SUBROUTINE GP_KAPPA( &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : SLHDB, SLHDDIV, SLHDRATDDIV, SLHDHOR
+USE YOMDYN   , ONLY : YRDYN
 USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
@@ -123,6 +123,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------
 
+ASSOCIATE(SLHDRATDDIV=>YRDYN%SLHDRATDDIV, SLHDB=>YRDYN%SLHDB, &
+ & SLHDDIV=>YRDYN%SLHDDIV, SLHDHOR=>YRDYN%SLHDHOR)
 IF (LHOOK) CALL DR_HOOK('GP_KAPPA',0,ZHOOK_HANDLE)
 
 !    --------------------------------------------------------
@@ -163,5 +165,6 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GP_KAPPA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GP_KAPPA
 

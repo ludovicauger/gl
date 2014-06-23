@@ -49,7 +49,7 @@ USE YOMDYNA  , ONLY : LVSPLIP, LGWADV
 
 IMPLICIT NONE
 
-LOGICAL :: LLVSPLIP,LLVCUICO,LLVCUICOH,LLNVAUTF,LLNVAUTH,LLVERBOSE,LLEQMER
+LOGICAL :: LLVERBOSE,LLEQMER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -67,23 +67,14 @@ IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',0,ZHOOK_HANDLE)
 !*            1. SET UP VERTICAL INTERPOLATOR.
 !             --------------------------------
 
-! values of these keys must be updated according to the current use of vertical interpolations.
-LLVSPLIP=LSLAG.AND.LVSPLIP            ! spline vertical interpolations
-LLVCUICO=LSLAG                        ! cubic interpolations for full level quantities
-LLVCUICOH=LSLAG.AND.LNHDYN.AND.LGWADV ! cubic interpolations for half level quantities
-LLNVAUTF=LSLAG                        ! any vertical interpolation for full level quantities
-LLNVAUTH=LSLAG.AND.LNHDYN.AND.LGWADV  ! any vertical interpolation for half level quantities
-
 IF (NFLEVG > 1) THEN
   ! * externalisable part of interpolator: computes RVSPTRI, RVSPC, RFVV.
-  IF (LLVSPLIP) THEN 
-    CALL SUVSPLIP
-  ENDIF
+  CALL SUVSPLIP
 
   ! * externalisable part of interpolator: attributes of YRVSLETA.
   LLVERBOSE=LOUTPUT.AND.NPRINTLEV >= 1
-  CALL SUVSLETA(LLVCUICO,LLVCUICOH,LLNVAUTF,LLNVAUTH,LLVSPLIP,LLVERBOSE)
-ENDIF ! NFLEVG
+  CALL SUVSLETA(LLVERBOSE)
+ENDIF
 
 ! * externalisable part of interpolator: intermediate quantities for meridian cubic interpolations.
 IF (LRPLANE .OR. (NDGSUR>=2 .AND. .NOT.LRPLANE)) THEN

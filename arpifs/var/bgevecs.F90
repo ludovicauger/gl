@@ -37,21 +37,22 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCT0   , ONLY : LOBS, NSPPR
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NBGVECS, NOANEF, LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS
 USE YOMGEM   , ONLY : YRGEM
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMVRTL  , ONLY : L131TL
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMSP5   , ONLY : SP5A3, SP5A2
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : JB_STRUCT
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 !USE YOMWAVELET, ONLY : N_BGMEMBERS
 
 !-----------------------------------------------------------------------
@@ -86,8 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
  & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
@@ -118,9 +120,9 @@ NBGVECS = 0
 !--- Take Bg to Fourier space.
 IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,0)
-  CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
+  CALL get_traj_spec(SPA5,0)
   CALL GSTATS(15,1)
-  call STEPO('0E0000000')
+  call STEPO('0E0000000', SPA3)
 ENDIF
 
 call allocate_ctlvec(YL_ZCHI_DV)
@@ -150,7 +152,7 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
 
     write (nulout,*) 'in bgvecs, before difference: SPA norms are:'
     NSPPR=1
-    CALL SPNORM(0)
+    CALL SPNORM(SPA3)
 
 !--- generate random vector in control space (and update ISEED)
 
@@ -161,8 +163,8 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
 
 !--- save current background state and update the ensemble mean calculation
 
-    ZSP3MEM(:,:,:,jmember)     = SPA3(:,:,:)
-    ZSP2MEM(:,1:NFD2D,jmember) = SPA2(:,1:NFD2D)
+    ZSP3MEM(:,:,:,jmember)     = SPA3%SP3D(:,:,:)
+    ZSP2MEM(:,1:NFD2D,jmember) = SPA3%SP2D(:,1:NFD2D)
 
     ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
 &                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
@@ -174,11 +176,11 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
 !--- calculate difference from mean state and accumulate variances
 
   DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-    SPA3(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
-    SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
+    SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
+    SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
     write (nulout,*) 'in bgvecs, after difference: SPA norms are:'
     NSPPR=1
-    CALL SPNORM(0)
+    CALL SPNORM(SPA3)
     NBGVECS = NBGVECS + 1
 
 !--- transform to grid space and accumulate variances
@@ -187,7 +189,7 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
 
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
-    call STEPOTL('0AA00A000')
+    call STEPOTL('0AA00A000', SPA3)
   ENDDO
 
 ENDDO

@@ -40,17 +40,15 @@ SUBROUTINE ENDPOS_PREPGFL(KPPGFL,YDIN_GFL,YDPPIC,LD1,LD2,LDPBL,LDICV,&
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_Q    ,TFP_L    ,TFP_I   ,TFP_CLF ,TFP_O3MX ,&
  & TFP_SN   ,TFP_RR   ,TFP_GR   ,TFP_HL   ,TFP_TKE  ,&
  & TFP_GHG  ,TFP_AERO ,TFP_GRG  ,TFP_CHEM, TFP_EXT  ,TFP_HTPW ,TFP_IRAD ,&
  & TFP_LRAD
-USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NCHEM
-
+USE YOM_YGFL , ONLY : YGFL
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD
 
 !     ------------------------------------------------------------------
@@ -77,7 +75,9 @@ INTEGER(KIND=JPIM) :: JVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG, &
+ & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ENDPOS_PREPGFL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

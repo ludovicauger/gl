@@ -118,7 +118,7 @@ ydcv%nsizel=0
 ydcv%nsizeg=0
 
 IF (.not.ydcv%lwaveletjb) THEN
-  CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+  CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
   ilen=ylsp%nspsizel
   iend_ic=ilen
   ydcv%nsizel=ilen

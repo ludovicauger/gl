@@ -58,7 +58,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : SIALPH, SILNPR, SIRPRG
+USE YOMDYN   , ONLY : YRDYN
 USE YOMVERT  , ONLY : YRVETA, YRVFE
 USE YOMCVER  , ONLY : LVERTFE, LRNHC1, LVFE_INTB
 
@@ -88,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 IF (LHOOK) CALL DR_HOOK('SIGAM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -158,4 +159,5 @@ ENDIF
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIGAM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SIGAM

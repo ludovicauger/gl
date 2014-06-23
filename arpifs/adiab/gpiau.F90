@@ -36,9 +36,7 @@ SUBROUTINE GPIAU(KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YL       ,YI       , &
- & YA       ,YO3
+USE YOM_YGFL , ONLY : YGFL
 USE SPNG_MOD , ONLY : RSPONGF
 
 ! -----------------------------------------------------------------------------
@@ -65,12 +63,12 @@ IF (LHOOK) CALL DR_HOOK('GPIAU',0,ZHOOK_HANDLE)
 
 ! perform sponge calculation for grid-point GFL variables (q,ql,qi,qa,O3 only)
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LGP) THEN
-    LLDO=(YGFLC(JGFL)%MP == YQ%MP)
+  IF(YGFL%YCOMP(JGFL)%LGP) THEN
+    LLDO=(YGFL%YCOMP(JGFL)%MP == YGFL%YQ%MP)
     IF (LLDO) THEN
       DO JLEV=1,KFLEVG
         DO JROF=KST,KND
-          PGFL(JROF,JLEV,YGFLC(JGFL)%MP)=PGFL(JROF,JLEV,YGFLC(JGFL)%MP) + PIAUGFL(JROF,JLEV,1)
+          PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP)=PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP) + PIAUGFL(JROF,JLEV,1)
         ENDDO
       ENDDO
     ENDIF

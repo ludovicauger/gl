@@ -44,7 +44,7 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMDYN  , ONLY: YRDYN
 
 !-------------------------------------------------------------------------
 
@@ -120,6 +120,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 #include "cloudstad.intfb.h"
 
 !-------------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('PHYS_AD',0,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------
 
@@ -380,4 +381,5 @@ ZGEOMH (:,KLEV+1) = 0.0_JPRB
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_AD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PHYS_AD      

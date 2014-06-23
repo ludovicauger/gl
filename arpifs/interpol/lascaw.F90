@@ -180,14 +180,14 @@ SUBROUTINE LASCAW(&
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
+USE YOMDYNA  , ONLY : LSLHD, LSLHDQUAD
 USE YOMMP0   , ONLY : NPROC
-
-USE EINT_MOD , ONLY : SL_STRUCT,JPDUP,RFVV
+USE YOMVSPLIP, ONLY : YRVSPLIP
+USE EINT_MOD , ONLY : SL_STRUCT, JPDUP
 
 !     ------------------------------------------------------------------
 
@@ -323,6 +323,7 @@ FHLO4(PD)=-PD*PD*(1.0_JPRB-PD)
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(RFVV=>YRVSPLIP%RFVV)
 IF (LHOOK) CALL DR_HOOK('LASCAW',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -1019,4 +1020,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LASCAW',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LASCAW

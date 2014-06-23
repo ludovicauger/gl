@@ -59,10 +59,9 @@ SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK
 ! End Modifications
 !   -----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOM_YGFL , ONLY : YGFLC, LTRCMFIX, LTRCMFBC, LTRCMFPR, NOPTMFIX
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 USE INTDYNSL_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !   -----------------------------------------------------------------------
@@ -98,6 +97,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   -----------------------------------------------------------------------
 
+ASSOCIATE(NOPTMFIX=>YGFL%NOPTMFIX, LTRCMFPR=>YGFL%LTRCMFPR, &
+ & LTRCMFIX=>YGFL%LTRCMFIX, YCOMP=>YGFL%YCOMP, LTRCMFBC=>YGFL%LTRCMFBC)
 IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',0,ZHOOK_HANDLE)
 
 !   -----------------------------------------------------------------------
@@ -210,7 +211,7 @@ ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
 ELSEIF (CDINT == 'LAITQM      ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic
-  IF (YGFLC(KGFL)%LMASSFIX.AND.LTRCMFIX.AND.(LTRCMFBC.OR.LTRCMFPR)) THEN
+  IF (YCOMP(KGFL)%LMASSFIX.AND.LTRCMFIX.AND.(LTRCMFBC.OR.LTRCMFPR)) THEN
     IF (LTRCMFBC) THEN
   ! Bermejo & Conde algorithm using ECMWF QMSL cubic interp
       CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
@@ -270,4 +271,5 @@ ENDIF
 !   -----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LAITRE_GFL

@@ -116,6 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+#include "sudfi.intfb.h"
 
 !     -------------------------------------------------------------------------
 
@@ -487,6 +488,8 @@ LTOVSREP = LTOVSREP .OR. LREPRO4DVAR
 
 ! additional set-up
 LFDBERR = LAVCGL.AND.LECMWF.AND.LFDBOP
+
+IF (LJCDFI) CALL SUDFI
 
 !        3.5 YOMDIAGVAR variables.
 

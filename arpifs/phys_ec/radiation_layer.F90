@@ -53,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
 USE YOECLDP  , ONLY : NCLDQR, NCLDQS
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VF, YSP_RR
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -78,6 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('RADIATION_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -101,4 +102,5 @@ CALL RADINA &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADIATION_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RADIATION_LAYER

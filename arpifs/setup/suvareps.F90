@@ -54,7 +54,7 @@ USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBSRC  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
                     & NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
                     & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
 USE CONTROL_VECTORS
 
@@ -75,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
 
 !     -----------------------------------------------------------------
@@ -198,4 +199,5 @@ ENDIF
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVAREPS

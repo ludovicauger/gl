@@ -70,7 +70,7 @@ USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & LHUBERBGQC, & 
  & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC
 USE YOMDB
-USE YOM_YGFL , ONLY : JPCHEM_ASSIM,NCHEM_ASSIM,JPGRG
+USE YOM_YGFL , ONLY : YGFL, JPCHEM_ASSIM, JPGRG
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
 USE YOMFGCHK, ONLY : ZFGERR
@@ -104,6 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
+ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
 IF (LHOOK) CALL DR_HOOK('FGCHK',0,ZHOOK_HANDLE)
 
 !     -------------------------------------------------------------------------
@@ -515,6 +516,7 @@ ENDIF
 !     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FGCHK',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

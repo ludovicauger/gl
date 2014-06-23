@@ -27,7 +27,7 @@ USE YOMMODERR, ONLY : NGRBMERRCTL, NVE3D
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
- & DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_MAX_LEVS
+ & DEallocate_SPEC, ALLOCATE_SPEC, SPECTRAL_MAX_LEVS
 
 IMPLICIT NONE
 
@@ -97,7 +97,7 @@ IF (YDCV%linitcv) THEN
     DEALLOCATE (ZBUF)
   ELSE
     CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
+                     & YDCV%ns3d,YDCV%ns2d,CVA_DATA%NGRBVAR)
     YLSP=YDCV%initcv%data
     ALLOCATE(zini2(ylsp%ns2g))
     ALLOCATE(zini3(ylsp%nflevg,ylsp%ns3d))
@@ -114,7 +114,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,0,NGRBMERRCTL)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,NGRBMERRCTL)
   ALLOCATE(zerr2(ylsp%ns2g,YDCV%nmoderr))
   ALLOCATE(zerr3(ylsp%nflevg,ylsp%ns3d,YDCV%nmoderr))
   ii=0

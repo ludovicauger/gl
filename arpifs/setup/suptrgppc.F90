@@ -49,9 +49,8 @@ SUBROUTINE SUPTRGPPC(KGPPC,&
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP, NUNDEFLD
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMDYN   , ONLY : LSLINLC1
+USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP, NUNDEFLD, LSLPHY
+USE YOMDYN   , ONLY : YRDYN
 USE YOMDYNA  , ONLY : LRDBBC, LNHX
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL
@@ -86,7 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & LSLINLC1=>YRDYN%LSLINLC1)
 IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------

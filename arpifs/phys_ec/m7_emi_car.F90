@@ -23,18 +23,16 @@ SUBROUTINE M7_EMI_CAR &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer, rcarbon_nh, rcarbon_sh, rom2oc &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7,ONLY : nm7aer, rcarbon_nh, rcarbon_sh, rom2oc &
   &                   , rm2n_bcki_ff, rm2n_bcki_bb, rm2n_ocki_ff, rm2n_ocki_bb &
   &                   , rm2n_ocks_bb, rm2n_ocki_bg, rm2n_ocks_bg               & 
   &                   , rbb_wsoc_perc, rbge_wsoc_perc 
-USE YO_AERO_TRAC,ONLY : idt_mbcki, idt_mocki, idt_mocks & 
-  &                   , idt_nki  , idt_nks
-USE YOMCST    ,ONLY : RPI, RDAY
-USE YOMRIP    ,ONLY : RHGMT
-USE YOM_YGFL  ,ONLY : LAERODIU
+USE YO_AERO_TRAC,ONLY: idt_mbcki, idt_mocki, idt_mocks, idt_nki, idt_nks
+USE YOMCST   , ONLY : RPI, RDAY
+USE YOMRIP   , ONLY : RHGMT
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -65,6 +63,7 @@ REAL(KIND=JPRB) :: ZCARBSEAS   , ZDEGRAD    , ZLOCALTIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU)
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',0,ZHOOK_HANDLE)
 
 ZDEGRAD=180._JPRB/RPI
@@ -154,4 +153,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE M7_EMI_CAR

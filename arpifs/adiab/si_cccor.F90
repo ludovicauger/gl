@@ -85,7 +85,7 @@ SUBROUTINE SI_CCCOR(KLEV,KLON,KNLON,PIN,POU,POU2)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RCVD, RCPD, RD
-USE YOMDYN   , ONLY : SITR
+USE YOMDYN   , ONLY : YRDYN
 USE YOMDIMV  , ONLY : YRDIMV
 
 !      ----------------------------------------------------------------
@@ -121,7 +121,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & SITR=>YRDYN%SITR)
 IF (LHOOK) CALL DR_HOOK('SI_CCCOR',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------

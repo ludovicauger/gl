@@ -45,7 +45,7 @@ SUBROUTINE PHYS_TL (KLEV, KLON, &
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMDYN  , ONLY: YRDYN
 
 ! -----------------------------------------------------------------------
 
@@ -115,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cloudsttl.intfb.h"
 
 ! -----------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
 ! -----------------------------------------------------------------------
 
@@ -264,4 +265,5 @@ ENDDO
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('PHYS_TL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PHYS_TL      

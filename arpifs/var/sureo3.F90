@@ -85,7 +85,7 @@ USE YOMANA   , ONLY : NANDAT
 USE YOMVAR   , ONLY : LREO3_BCOR, LCH4_BCOR
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
 USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
-USE YOM_YGFL , ONLY : NGRG, NGHG
+USE YOM_YGFL , ONLY : YGFL
 USE YOMDB
 
 IMPLICIT NONE
@@ -154,6 +154,7 @@ NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
 
 !       1.1 Open file and set up
    
+ASSOCIATE(NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('SUREO3',0,ZHOOK_HANDLE)
 
 ! ===========================
@@ -640,6 +641,7 @@ ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

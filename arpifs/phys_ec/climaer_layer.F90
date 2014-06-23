@@ -43,14 +43,13 @@ SUBROUTINE CLIMAER_LAYER( KDIM, PAUX, state, PSURF, GEMSL)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM , JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
+USE PARKIND1  , ONLY : JPIM , JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER , ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE, GEMS_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSP_RR, YSD_VD
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMPHY2  , ONLY : TSPHY
-USE YOERAD   , ONLY : LAERCLIM, LAERVISI, LECSRAD, NCSRADF
+USE YOERAD   , ONLY : LAERCLIM, LECSRAD, NCSRADF
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
 
 !-----------------------------------------------------------------------
@@ -78,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('CLIMAER_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -130,4 +130,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLIMAER_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CLIMAER_LAYER

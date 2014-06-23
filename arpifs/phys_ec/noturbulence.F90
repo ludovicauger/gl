@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, &
   &  FLUX_TYPE,SURF_AND_MORE_TYPE,SURF_AND_MORE_LOCAL_TYPE,DDH_SURF_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD, YSP_RR
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -72,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('NOTURBULENCE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -128,4 +129,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NOTURBULENCE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE NOTURBULENCE

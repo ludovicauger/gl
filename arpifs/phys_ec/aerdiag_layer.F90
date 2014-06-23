@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_LOCAL_TYPE, &
   &  SURF_AND_MORE_TYPE, AUX_DIAG_TYPE, STATE_TYPE, AUX_TYPE, GEMS_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VF
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOECLDP  , ONLY : NCLDQL, NCLDQI
 !-----------------------------------------------------------------------
 
@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -101,4 +102,5 @@ ENDWHERE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE AERDIAG_LAYER

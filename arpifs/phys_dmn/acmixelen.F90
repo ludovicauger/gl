@@ -136,7 +136,7 @@ USE YOMPHY   , ONLY : LRRGUST, LCOEFKTKE,LCOEFK_PL
 USE YOMCST   , ONLY : RG       ,RATM     ,RKAPPA  ,RETV
 USE YOMPHY0  , ONLY : VKARMN   ,NUPTKE   ,TKEMULT, &
  &  C_EPSILON, ALMAV, GCISMIN,C3TKEFREE
-USE YOM_YGFL , ONLY : YTKE_NL
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -211,6 +211,7 @@ BLACK(ZMXL1, ZMXL2, ZQEXP)=ZMXL2 &
 
 !---------------------------------------------------------------------
 
+ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 IF (LHOOK) CALL DR_HOOK('ACMIXELEN',0,ZHOOK_HANDLE)
 
 !---------------------------------------------------------------------
@@ -600,4 +601,5 @@ ENDIF
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMIXELEN',1,ZHOOK_HANDLE)
 
+END ASSOCIATE
 END SUBROUTINE ACMIXELEN

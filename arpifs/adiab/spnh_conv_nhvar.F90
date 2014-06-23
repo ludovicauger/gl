@@ -47,11 +47,11 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LELAM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : LSPT 
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD, LNH_GEOGW
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YQ, YL, YI
+USE YOM_YGFL , ONLY : YGFL
 
 !------------------------------------------------------------------------------
 
@@ -103,8 +103,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT)
+ASSOCIATE(LSPT=>YRDIMF%LSPT, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & YQ=>YGFL%YQ, YL=>YGFL%YL, YI=>YGFL%YI)
 IF (LHOOK) CALL DR_HOOK('SPNH_CONV_NHVAR',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------

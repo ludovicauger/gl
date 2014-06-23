@@ -93,7 +93,7 @@ USE YOMGRIB  , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
  & NGRBAEODVFA,NGRBAEODVSU,NGRBAEPM1 ,NGRBAEPM25,NGRBAEPM10,&
  & NGRBDNDZN, NGRBDNDZA, NGRBDCTB, NGRBTPLB, NGRBTPLT   
 USE MPL_MODULE
-USE YOM_YGFL , ONLY : YQ,YCHEM
+USE YOM_YGFL , ONLY : YGFL
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_GRIB_CODES , ONLY : NGRBCVL, NGRBCVH, NGRBTVL, NGRBTVH
 USE YOMPPC   , ONLY : JPO2DGG  ,JPO3DSPM ,JPO3DGG  ,M2DGGP   ,&
@@ -132,6 +132,7 @@ DATA LLFIRST/.TRUE./
 #include "namppc.nam.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YQ=>YGFL%YQ, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('SUPP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -557,4 +558,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPP

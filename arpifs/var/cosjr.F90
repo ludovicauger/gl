@@ -44,32 +44,32 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NF3D, NFD2D
-USE YOMDYN   , ONLY : SIDELP, SITR, SIRPRG, SIRPRN
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJR , ONLY : FALTSEL, FSURSEL, FSPALT, FSPSUR
 USE YOMCST   , ONLY : RCPD, RLVTT
-USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPQ, SPO3, SPSP
-USE YOMSP5   , ONLY : SP5VOR, SP5DIV, SP5T, SP5Q, SP5O3, SP5SP
-USE YOMSPJB  , ONLY : SP7VOR, SP7DIV, SP7T, SP7Q, SP7O3, SP7SP
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
+USE YOMSPJB  , ONLY : SPA7
 USE YOMLAP   , ONLY : YRLAP
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, LZOWA, LREFINC
 USE YOMLCZ   , ONLY : LOCNORM, COENEWQTERM
 USE YOMMP    , ONLY : YRMP
-USE YOM_YGFL , ONLY : YO3
+USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
 !      -----------------------------------------------------------
-REAL(KIND=JPRB) :: ZFSPALT(YRDIMV%NFLEVL,NF3D,YRDIM%NUMP), ZFSPSUR(NFD2D,YRDIM%NUMP)
+REAL(KIND=JPRB) :: ZFSPALT(YRDIMV%NFLEVL,YRDIMF%NF3D,YRDIM%NUMP), ZFSPSUR(YRDIMF%NFD2D,YRDIM%NUMP)
 REAL(KIND=JPRB) :: ZSPVOR(YRDIMV%NFLEVL,YRDIM%NSPEC2),ZSPDIV(YRDIMV%NFLEVL,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZSPT  (YRDIMV%NFLEVL,YRDIM%NSPEC2),ZSPQ  (YRDIMV%NFLEVL,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZSPO3 (YRDIMV%NFLEVL,YRDIM%NSPEC2),ZSPSP (       YRDIM%NSPEC2)
 
-INTEGER(KIND=JPIM) :: ILEV, IM, INM, IX,&
- & JIR, JLEV, JMLOC, JN, JVAR  
+INTEGER(KIND=JPIM) :: ILEV, IM, INM, IX, JIR, JLEV, JMLOC, JN, JVAR  
 
 REAL(KIND=JPRB) :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -88,9 +88,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1. Starts COSTRA.
 !           --------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
- & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
+ASSOCIATE(NF3D=>YRDIMF%NF3D, NFD2D=>YRDIMF%NFD2D, &
+ & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
+ & YO3=>YGFL%YO3, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & SIRPRN=>YRDYN%SIRPRN, SIRPRG=>YRDYN%SIRPRG, SITR=>YRDYN%SITR, &
+ & SIDELP=>YRDYN%SIDELP)
 IF (LHOOK) CALL DR_HOOK('COSJR',0,ZHOOK_HANDLE)
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
@@ -101,39 +105,39 @@ IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 !           -------------------------------------------------
 
 !                           save current model state
-ZSPVOR(:,:)=SPVOR(:,:)
-ZSPDIV(:,:)=SPDIV(:,:)
-ZSPT(:,:)  =SPT(:,:)
-ZSPQ(:,:)  =SPQ(:,:)
-IF (YO3%LSP)   ZSPO3(:,:)=SPO3(:,:)
-IF (NPSP==1) ZSPSP(:)=SPSP(:)
+ZSPVOR(:,:)=SPA3%VOR(:,:)
+ZSPDIV(:,:)=SPA3%DIV(:,:)
+ZSPT(:,:)  =SPA3%T(:,:)
+ZSPQ(:,:)  =SPA3%Q(:,:)
+IF (YO3%LSP) ZSPO3(:,:)=SPA3%O3(:,:)
+IF (NPSP==1) ZSPSP(:)=SPA3%SP(:)
 
 !                       compute Xfcast - Xref (works at any time)
 !                       SP5 contains Xfcast fieldset.
 !                       In case LREFINC = T, SP7 contains a delta fieldset (Xref1 - Xref2)
 !                       In case LREFINC = F, SP7 contains a full fielset Xref
 IF (LREFINC) THEN
-  SPVOR(:,:) = SP7VOR(:,:)
-  SPDIV(:,:) = SP7DIV(:,:)
-  SPT(:,:)   = SP7T(:,:)
-  SPQ(:,:)   = SP7Q(:,:)
-  IF (YO3%LSP) SPO3(:,:) = SP7O3(:,:)
-  IF (NPSP==1) SPSP(:)   = SP7SP(:)
+  SPA3%VOR(:,:) = SPA7%VOR(:,:)
+  SPA3%DIV(:,:) = SPA7%DIV(:,:)
+  SPA3%T(:,:)   = SPA7%T(:,:)
+  SPA3%Q(:,:)   = SPA7%Q(:,:)
+  IF (YO3%LSP) SPA3%O3(:,:) = SPA7%O3(:,:)
+  IF (NPSP==1) SPA3%SP(:)   = SPA7%SP(:)
   WRITE(NULOUT,*) '1---------spnorm  spa7 in spa3'
-  CALL SPNORM(0)
+  CALL SPNORM(SPA3)
 ELSE
-  SPVOR(:,:) = SP5VOR(:,:) - SP7VOR(:,:)
-  SPDIV(:,:) = SP5DIV(:,:) - SP7DIV(:,:)
-  SPT(:,:)   = SP5T(:,:)   - SP7T(:,:)
-  SPQ(:,:)   = SP5Q(:,:)   - SP7Q(:,:)
-  IF (YO3%LSP) SPO3(:,:) = SP5O3(:,:) - SP7O3(:,:)
-  IF (NPSP==1) SPSP(:)   = SP5SP(:)   - SP7SP(:)
+  SPA3%VOR(:,:) = SPA5%VOR(:,:) - SPA7%VOR(:,:)
+  SPA3%DIV(:,:) = SPA5%DIV(:,:) - SPA7%DIV(:,:)
+  SPA3%T(:,:)   = SPA5%T(:,:)   - SPA7%T(:,:)
+  SPA3%Q(:,:)   = SPA5%Q(:,:)   - SPA7%Q(:,:)
+  IF (YO3%LSP) SPA3%O3(:,:) = SPA5%O3(:,:) - SPA7%O3(:,:)
+  IF (NPSP==1) SPA3%SP(:)   = SPA5%SP(:)   - SPA7%SP(:)
 ENDIF
 
 !                  Mask Operator
 IF(LOCNORM) THEN
-  CALL STEPO  ('0K0000000')
-  CALL STEPOTL('0GB0L0AA0')
+  CALL STEPO  ('0K0000000', SPA3)
+  CALL STEPOTL('0GB0L0AA0', SPA3)
 ENDIF
 
 DO JMLOC=1,NUMP
@@ -150,8 +154,8 @@ DO JMLOC=1,NUMP
 !              Jr & gradJr, Surface Pressure
       IF (NPSP == 1) THEN
         ZSP=SIRPRG/SIRPRN/2.0_JPRB
-        Z=ZMET*ZSP*(SPSP(INM))**2
-        SPSP(INM)=FSURSEL(1)*ZSP*SPSP(INM)*2.0_JPRB
+        Z=ZMET*ZSP*(SPA3%SP(INM))**2
+        SPA3%SP(INM)=FSURSEL(1)*ZSP*SPA3%SP(INM)*2.0_JPRB
         FSPSUR(1,IX) = FSPSUR(1,IX) + Z
       ENDIF
 !              3D Weights
@@ -164,20 +168,20 @@ DO JMLOC=1,NUMP
         ZQ=COENEWQTERM*( (RLVTT**2)/(RCPD*SITR) )&
          & *SIDELP(ILEV)/2.0_JPRB  
 !               Jr & gradJr, Vorticity
-        Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2
-        SPVOR(JLEV,INM)=FALTSEL(ILEV,1)*ZVOR*SPVOR(JLEV,INM)*2.0_JPRB
+        Z=ZMET*ZVOR*(SPA3%VOR(JLEV,INM))**2
+        SPA3%VOR(JLEV,INM)=FALTSEL(ILEV,1)*ZVOR*SPA3%VOR(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,1,IX)=FSPALT (JLEV,1,IX)+Z
 !               Jr & gradJr, Divergence
-        Z=ZMET*ZDIV*(SPDIV(JLEV,INM))**2
-        SPDIV(JLEV,INM)=FALTSEL(ILEV,2)*ZDIV*SPDIV(JLEV,INM)*2.0_JPRB
+        Z=ZMET*ZDIV*(SPA3%DIV(JLEV,INM))**2
+        SPA3%DIV(JLEV,INM)=FALTSEL(ILEV,2)*ZDIV*SPA3%DIV(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,2,IX)=FSPALT (JLEV,2,IX)+Z
 !               Jr & gradJr, Temperature
-        Z=ZMET*ZT*(SPT(JLEV,INM))**2
-        SPT(JLEV,INM)=FALTSEL(ILEV,3)*ZT*SPT(JLEV,INM)*2.0_JPRB
+        Z=ZMET*ZT*(SPA3%T(JLEV,INM))**2
+        SPA3%T(JLEV,INM)=FALTSEL(ILEV,3)*ZT*SPA3%T(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,3,IX)=FSPALT (JLEV,3,IX)+Z
 !               Jr & gradJr, Humidity
-        Z=ZMET*ZQ*(SPQ(JLEV,INM))**2
-        SPQ(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPQ(JLEV,INM)*2.0_JPRB
+        Z=ZMET*ZQ*(SPA3%Q(JLEV,INM))**2
+        SPA3%Q(JLEV,INM)=FALTSEL(ILEV,4)*ZQ*SPA3%Q(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,4,IX)=FSPALT (JLEV,4,IX)+Z
       ENDDO
       IF (YO3%LSP) THEN
@@ -185,8 +189,8 @@ DO JMLOC=1,NUMP
           ILEV=MYLEVS(JLEV)
           ZO3=0.0_JPRB
 !                 Jr & gradJr, Ozone
-          Z=ZMET*ZO3*(SPO3(JLEV,INM))**2
-          SPO3(JLEV,INM)=FALTSEL(ILEV,5)*ZO3*SPO3(JLEV,INM)*2.0_JPRB
+          Z=ZMET*ZO3*(SPA3%O3(JLEV,INM))**2
+          SPA3%O3(JLEV,INM)=FALTSEL(ILEV,5)*ZO3*SPA3%O3(JLEV,INM)*2.0_JPRB
           FSPALT (JLEV,5,IX)=FSPALT (JLEV,5,IX)+Z
         ENDDO
       ENDIF
@@ -195,17 +199,17 @@ DO JMLOC=1,NUMP
 ENDDO
 !               Adjoint Mask operator
 IF(LOCNORM)  THEN
-  CALL STEPOAD('0GB0L0AA0')
+  CALL STEPOAD('0GB0L0AA0', SPA3)
 ENDIF
 !               gradJ = gradJ + gradJr
-SPVOR(:,:)=SPVOR(:,:)+ZSPVOR(:,:)
-SPDIV(:,:)=SPDIV(:,:)+ZSPDIV(:,:)
-SPT(:,:)=SPT(:,:)+ZSPT(:,:)
-SPQ(:,:)=SPQ(:,:)+ZSPQ(:,:)
-IF (YO3%LSP) SPO3(:,:)=SPO3(:,:)+ZSPO3(:,:)
+SPA3%VOR(:,:)=SPA3%VOR(:,:)+ZSPVOR(:,:)
+SPA3%DIV(:,:)=SPA3%DIV(:,:)+ZSPDIV(:,:)
+SPA3%T(:,:)=SPA3%T(:,:)+ZSPT(:,:)
+SPA3%Q(:,:)=SPA3%Q(:,:)+ZSPQ(:,:)
+IF (YO3%LSP) SPA3%O3(:,:)=SPA3%O3(:,:)+ZSPO3(:,:)
 
 IF (NPSP == 1) THEN
-  SPSP(:)=SPSP(:)+ZSPSP(:)
+  SPA3%SP(:)=SPA3%SP(:)+ZSPSP(:)
 ENDIF
 
 !     ------------------------------------------------------------------

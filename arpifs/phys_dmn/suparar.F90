@@ -55,7 +55,7 @@ SUBROUTINE SUPARAR(KULOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOM_YGFL  ,ONLY : YH 
+USE YOM_YGFL  ,ONLY : YGFL
 USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &
@@ -102,6 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YH=>YGFL%YH)
 IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -374,4 +375,5 @@ WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUPARAR

@@ -102,7 +102,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LSOLV    ,LSNV
 USE YOMPHY2  , ONLY : HVCLS    ,HTCLS    ,LRAFTUR
-USE SURFACE_FIELDS_MIX, ONLY : YSD_VVD
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -177,6 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('FPACHMT',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
@@ -228,4 +229,5 @@ PFGST(KSTART:KPROF)=SQRT((PUGST(KSTART:KPROF)**2)+(PVGST(KSTART:KPROF)**2))
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPACHMT',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE FPACHMT

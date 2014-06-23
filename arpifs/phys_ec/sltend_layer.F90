@@ -60,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  MODEL_STATE_TYPE
-USE YOMSLPHY , ONLY : NVTEND
+USE YOMSLPHY , ONLY : YRSLPHY
 USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
@@ -74,7 +74,7 @@ TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_vdf
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
 TYPE (MODEL_STATE_TYPE)        , INTENT (IN)   :: PSLPHY9
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,NVTEND) 
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,YRSLPHY%NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PGFLSLP(KDIM%KLON,KDIM%KLEV,YGFL%NDIMSLP)
 TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
 
@@ -88,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NVTEND=>YRSLPHY%NVTEND)
 IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -106,4 +107,5 @@ CALL SLTEND(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, NVTEND, &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SLTEND_LAYER

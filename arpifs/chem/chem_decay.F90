@@ -43,15 +43,9 @@
 !     --------------
 !        ORIGINAL : 2009-07-22
 
-
-
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-! NCHEM : number of chemical species
-! YCHEM : Data structure with Chemistry meta data 
-USE YOM_YGFL , ONLY : NCHEM , YCHEM 
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -61,8 +55,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON , KLEV
 REAL(KIND=JPRB),INTENT(IN)    :: PTSTEP
-REAL(KIND=JPRB),INTENT(INOUT)   :: PTENC(KLON,KLEV, NCHEM)
-REAL(KIND=JPRB),INTENT(IN)    :: PCEN(KLON,KLEV, NCHEM) 
+REAL(KIND=JPRB),INTENT(INOUT)   :: PTENC(KLON,KLEV, YGFL%NCHEM)
+REAL(KIND=JPRB),INTENT(IN)    :: PCEN(KLON,KLEV, YGFL%NCHEM) 
 REAL(KIND=JPRB),INTENT(IN)    :: PRSF1(KLON,KLEV) 
 REAL(KIND=JPRB),INTENT(IN)    :: PGELAT(KLON) 
 
@@ -78,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZTDECAY
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',0,ZHOOK_HANDLE)
 IO3ST = -1
 
@@ -101,5 +96,6 @@ ENDDO
 
 !
 IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',1,ZHOOK_HANDLE )
+END ASSOCIATE
 END SUBROUTINE CHEM_DECAY 
 

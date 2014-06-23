@@ -44,9 +44,9 @@ SUBROUTINE m7_interface &
   !     The above defines the order in which the YAERO fields are filled when M7 is used.
   !     At the end, vertically integrated quantities are computed (as in M7's "xt_burden")
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+ 
 !  USE mo_geoloc,         ONLY: gboxarea_2d
 !  USE mo_time_control,   ONLY: time_step_len
 !  USE mo_convect_tables, ONLY: tlucuaw, jptlucu1, jptlucu2
@@ -55,14 +55,11 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RD    , RG    , RLSTT , RLVTT , RTT
 !USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL  ,ONLY : NGHG, NGRG, NTRAC, NACTAERO
-
+USE YOM_YGFL , ONLY : YGFL
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2
-
-
 USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
   & ,         naermod, nmod   , nss   , nsol  ,                 nm7aer &
   & , iso4ns, iso4ks , iso4as , iso4cs, ibcks , ibcas , ibccs , ibcki  & 
@@ -70,8 +67,6 @@ USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
   & , iduas , iducs  , iduai  , iduci , inucs , iaits , iaccs , icoas  &
   & , iaiti , iacci  , icoai                                           &
   & , ctrac  
-
-
 USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mixing ratio dms, so2, so4
   &                    , idt_ms4ns, idt_ms4ks, idt_ms4as, idt_ms4cs & ! mass mixing ratio sulfate 
   &                    , idt_mbcki, idt_mbcks, idt_mbcas, idt_mbccs & ! mass mixing ratio black carbon
@@ -81,10 +76,8 @@ USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mix
   &                    , idt_mwans, idt_mwaks, idt_mwaas, idt_mwacs & ! mass mixing ratio aerosol water
   &                    , idt_nns  , idt_nki  , idt_nks  , idt_nai   & ! number mixing ratio      
   &                    , idt_nas  , idt_nci  , idt_ncs                ! number mixing ratio
-
-
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
-USE YOEAERSNK ,ONLY : RRHTAB
+USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
+USE YOEAERSNK, ONLY : RRHTAB
 
 
   IMPLICIT NONE 
@@ -112,7 +105,7 @@ REAL(KIND=JPRB),INTENT(IN) :: paphp1(klon ,klev+1)
 REAL(KIND=JPRB),INTENT(INOUT) :: PCEN (klon ,klev,ktracer)
 REAL(KIND=JPRB),INTENT(OUT)   :: PTENC(klon ,klev,ktracer)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PAERODDF(klon,NACTAERO,8)
+REAL(KIND=JPRB),INTENT(INOUT) :: PAERODDF(klon,YGFL%NACTAERO,8)
 REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU1(klon,klev), PAEROU2(klon,klev), PAEROU3(klon,klev), PAEROU4(klon,klev) 
 REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU5(klon,klev), PAEROU6(klon,klev), PAEROU7(klon,klev), PAEROU8(klon,klev)
 
@@ -183,6 +176,8 @@ LOGICAL :: loabort(5)=.FALSE.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NGRG=>YGFL%NGRG, NTRAC=>YGFL%NTRAC, &
+ & NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',0,ZHOOK_HANDLE)
 
 
@@ -792,4 +787,5 @@ PAEROU8(kidia:kfdia,ISTO1:ISTO2)=ZOPDEPTH(KIDIA:KFDIA,1:8)
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE m7_interface

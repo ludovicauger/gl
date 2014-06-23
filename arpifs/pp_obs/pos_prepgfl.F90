@@ -36,9 +36,8 @@ SUBROUTINE POS_PREPGFL(KPPGFL,YDIN,YDGFL,YDPPIC,&
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_THPW ,&
  & TFP_Q    ,TFP_L    ,TFP_I   ,TFP_CLF ,TFP_O3MX ,&
@@ -49,8 +48,7 @@ USE YOMAFN   , ONLY : TFP_THPW ,&
  & TFP_LRCH4,TFP_CH4S ,&
  & TFP_GHG  ,TFP_TRAC ,TFP_AERO ,TFP_GRG  ,TFP_CHEM, TFP_EXT  ,TFP_NOGW ,&
  & TFP_AEROUT,TFP_UVP ,TFP_ERA40
-USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NCHEM, NTRAC, NERA40,&
- &  YLRCH4, YCH4S, NNOGW, NAEROUT, NUVP
+USE YOM_YGFL , ONLY : YGFL
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD,TYPE_IGFLFLDD,TYPE_LGFLFLDD
 
 !     ------------------------------------------------------------------
@@ -73,6 +71,10 @@ INTEGER(KIND=JPIM) :: JVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGRG=>YGFL%NGRG, YLRCH4=>YGFL%YLRCH4, NTRAC=>YGFL%NTRAC, &
+ & NGHG=>YGFL%NGHG, NAEROUT=>YGFL%NAEROUT, NAERO=>YGFL%NAERO, NUVP=>YGFL%NUVP, &
+ & NERA40=>YGFL%NERA40, NNOGW=>YGFL%NNOGW, YCH4S=>YGFL%YCH4S, NCHEM=>YGFL%NCHEM, &
+ & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('POS_PREPGFL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -338,4 +340,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('POS_PREPGFL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE POS_PREPGFL

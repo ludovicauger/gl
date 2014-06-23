@@ -49,7 +49,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVERT  , ONLY : YRVETA, YRVAB, YRVFE
 USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -62,7 +62,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWCH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,YRDIMF%NPPM) 
 
 !     ------------------------------------------------------------------
 
@@ -77,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('GPPWCVFE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -117,4 +118,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPPWCVFE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPPWCVFE

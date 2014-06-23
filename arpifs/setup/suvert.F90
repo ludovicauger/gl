@@ -49,7 +49,6 @@ SUBROUTINE SUVERT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TVAB, TVETA, TVSLETA
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      K. Yessad (Mar 2012): code reorganisation
-!      K. Yessad (Jun 2012): externalisable SUVSLETA to compute YRVSLETA.
 !      R. El Khatib 26-Jul-2012 part 1 moved in SUVV1
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.

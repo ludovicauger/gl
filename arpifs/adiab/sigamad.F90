@@ -54,7 +54,7 @@ SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : SIALPH, SILNPR, SIRPRG
+USE YOMDYN   , ONLY : YRDYN
 USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
 
@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -146,4 +147,5 @@ ENDIF
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SIGAMAD

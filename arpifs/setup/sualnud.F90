@@ -44,7 +44,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSNU   , ONLY : XPNUDG, TNUDTE, TNUDSH, TNUDDI, TNUDVO, TNUDSV, TNUDLP  
 USE YOMNUD   , ONLY : NFNUDG, LNUDG, LNUDDI, LNUDLP, LNUDSH, LNUDSV, LNUDTE, LNUDVO  
-USE YOM_YGFL , ONLY : NGFL_EXT
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +58,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NSPEC2G=>YRDIM%NSPEC2G)
+ & NSPEC2G=>YRDIM%NSPEC2G, &
+ & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('SUALNUD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

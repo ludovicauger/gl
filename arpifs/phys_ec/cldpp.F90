@@ -99,7 +99,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMCT3    ,ONLY : NSTEP
-USE YOMDYN    ,ONLY : TSTEP
+USE YOMDYN    ,ONLY : YRDYN
 USE YOMRIP    ,ONLY : NINDAT
 USE YOMCST    ,ONLY : RPI, RG, RD
 USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
@@ -195,6 +195,7 @@ INTEGER(KIND=JPIM) :: JKM1
 #include "setran.intfb.h"
 ! ----------------------------------------------------------------------
 
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
 
 ! Cloud overlap algorithm options:
@@ -513,4 +514,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLDPP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CLDPP

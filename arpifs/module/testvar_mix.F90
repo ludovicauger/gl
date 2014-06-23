@@ -18,7 +18,7 @@ MODULE TESTVAR_MIX
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMDYN  , ONLY: YRDYN
 USE YOMCT0  , ONLY: NSTART, NSTOP
 USE YOMLUN  , ONLY: NULOUT, NULERR, NULNAM
 USE IOSTREAM_MIX, ONLY: SETUP_IOSTREAM,SETUP_IOREQUEST,IO_INQUIRE, &
@@ -137,15 +137,15 @@ IF (ltestinc) THEN
   ALLOCATE(lstep_testinc(nstart:nstop))
   lstep_testinc(:)=.false.
   IF (tstep_testinc==0.0_JPRB) lstep_testinc(nstart)=.true.
-  istep_testinc=NINT(tstep_testinc/TSTEP)
+  istep_testinc=NINT(tstep_testinc/YRDYN%TSTEP)
   IF (istep_testinc>0) THEN
     DO jj=nstart,nstop
       ii=jj-nstart
       lstep_testinc(jj)=(MOD(ii,istep_testinc)==0)
     ENDDO
   ENDIF
-  istep_testbgn=NINT(tstep_testbgn/TSTEP)
-  istop_testbgn=NINT(tstop_testbgn/TSTEP)
+  istep_testbgn=NINT(tstep_testbgn/YRDYN%TSTEP)
+  istop_testbgn=NINT(tstop_testbgn/YRDYN%TSTEP)
   IF (istep_testbgn>0 .AND. istop_testbgn>0) THEN
     DO jj=nstart,nstart+istop_testbgn
       ii=jj-nstart

@@ -1,7 +1,7 @@
 MODULE SOURCE_E_MOD
 
 CONTAINS
-SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
+SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&	
  &                  WSTAR,XKS,DUDZ,SDS,DTDZ,FST,STOT,DSDE,D_M,&
  &                  D_H,D_E,Q)
 !
@@ -11,8 +11,8 @@ SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
 !
 !
 !     TREATMENT OF BUOYANCY EFFECT BY FOLLOWING A
-!     FORMULATION  FROM NOH AND KIM (1999) AND SUKORIANSKY ET AL (2005).
-!     THIS IS BASED ON THE TURBULENT RICHARDSON NUMBER RIT=N^2/Q^2,
+!     FORMULATION  FROM NOH AND KIM (1999) AND SUKORIANSKY ET AL (2005). 
+!     THIS IS BASED ON THE TURBULENT RICHARDSON NUMBER RIT=N^2/Q^2, 
 !     WITH N THE BRUNT-VAISALA FREQUENCY AND Q THE TURBULENT VELOCITY
 !
 !
@@ -24,10 +24,10 @@ SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
 !     --------
 !
 !         THE TURBULENT KINETIC ENERGY EQUATION IS SOLVED WITH AN IMPLICIT
-!         INTEGRATION IN TIME IN SUB OC_MLM. HERE THE SOURCE FUNCTION
-!         IS DETERMINED, WHERE THE BALANCE INVOLVES TURBULENT DISSIPATION,
-!         SHEAR PRODUCTION, BUOYANCY, LANGMUIR TURBULENT PRODUCTION AND
-!         WAVE BREAKING.
+!         INTEGRATION IN TIME IN SUB OC_MLM. HERE THE SOURCE FUNCTION 
+!         IS DETERMINED, WHERE THE BALANCE INVOLVES TURBULENT DISSIPATION, 
+!         SHEAR PRODUCTION, BUOYANCY, LANGMUIR TURBULENT PRODUCTION AND 
+!         WAVE BREAKING.   
 !
 !**   INTERFACE.
 !     ----------
@@ -35,7 +35,7 @@ SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
 !         CALL SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,
 !    V                  WSTAR,XKS,DUDZ,SDS,DTDZ,FST,STOT,DSDE,D_M,
 !    V                  D_H,D_E,Q)
-!
+!         
 !         INPUT:
 !         -----
 !
@@ -43,20 +43,20 @@ SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
 !         *IJL*      REAL          LAST INDEX
 !         *Z*        REAL          DEPTH
 !         *T*        REAL          TEMPERATURE AT DEPTH Z
-!         *ALPHA*    REAL          DIMENSIONLESS ENERGY FLUX DUE TO OCEAN
+!         *ALPHA*    REAL          DIMENSIONLESS ENERGY FLUX DUE TO OCEAN 
 !                                  WAVE DISSIPATION
 !         *Z0*       REAL          ROUGHNESS LENGTH
 !         *USTAR*    REAL          AIR FRICTION VELOCITY
 !         *WSTAR*    REAL          WATER FRICTION VELOCITY
 !         *XKS*      REAL          PEAK WAVE NUMBER
 !         *DUDZ*     REAL          GRADIENT IN CURRENT
-!         *SDS*      REAL          DUDZ . U_STOKES
+!         *SDS*      REAL          DUDZ . U_STOKES  
 !         *DTDZ*     REAL          GRADIENT IN TEMPERATURE
-!
+!         
 !         OUTPUT:
 !         ------
 !
-!         *FST*      REAL          STOKES-DEPTH PROFILE
+!         *FST*      REAL          STOKES-DEPTH PROFILE  
 !         *STOT*     REAL          TOTAL SOURCE FUNCTION
 !         *DSDE*     REAL          DERIVATIVE OF SOURCE FUNCTION
 !         *D_M*      REAL          MOMENTUM DIFFUSION COEFFICIENT
@@ -75,15 +75,15 @@ SUBROUTINE SOURCE_E(IJS,IJL,Z,T,ALPHA,Z0,USTAR,&
 !
 !     REFERENCE.
 !     ----------
-!
-!         OCEAN WAVE EFFECTS ON THE DAILY CYCLE IN SST  BY P.A.E.M.
+!      
+!         OCEAN WAVE EFFECTS ON THE DAILY CYCLE IN SST  BY P.A.E.M. 
 !         JANSSEN, 12 OCTOBER 2010.
 !
 !
 !     HEALTH WARNING
 !     --------------
 !
-!         CODE IS WRITTEN ASSUMING DEPTH Z IS POSITIVE (Z => -Z)
+!         CODE IS WRITTEN ASSUMING DEPTH Z IS POSITIVE (Z => -Z)		
 !
 !----------------------------------------------------------------------
 !
@@ -103,7 +103,7 @@ REAL(KIND=JPRB), DIMENSION(IJS:IJL) :: T,ALPHA,Z0,USTAR,WSTAR,XKS,&
 
 REAL(KIND=JPRB) EPS,XNUW,A_M,A_H,B_M,B_H,A_U,TAU_L,WSTAR2,WSTAR3,ALPHA_W,&
  & XN2,XS,XL,RIG,XNSTAR2,DUSDZ,ZN,FB,DFBDZ,RI,XL_M,XL_H,&
- & XLM,XLH,BUOY,AA,BB,CC,ZFAC,Z,PR_1,ZERO,ONE,TWO,THREE,TEN
+ & XLM,XLH,BUOY,AA,BB,CC,ZFAC,Z,PR_1,ZERO,ONE,TWO,THREE,TEN 
 !
 !***  1. DETERMINE PARAMETERS.
 !     -----------------------
@@ -118,7 +118,7 @@ TEN    = 10._JPRB
 EPS  = 0.00001_JPRB
 XNUW = 0.8_JPRB*10.**(-6)
 A_M  = 100._JPRB
-A_H  = 80._JPRB
+A_H  = 80._JPRB 
 B_M  = 0.20_JPRB
 B_H  = 0.0_JPRB
 A_U  = 20._JPRB
@@ -130,19 +130,19 @@ DO IJ=IJS,IJL
   WSTAR2 = WSTAR(IJ)**2
   WSTAR3 = WSTAR(IJ)**3
 
-  ALPHA_W = (T(IJ)-273._JPRB)*TEN**(-5)
+  ALPHA_W = (T(IJ)-273._JPRB)*TEN**(-5) 
   XN2     = -G*ALPHA_W*DTDZ(IJ)
   XS      = MAX(ABS(DUDZ(IJ)),EPS)
 !
 !***  2. DETERMINE SOURCES.
 !     --------------------
-!
+! 
   IF (XN2.GE.ZERO) THEN
      XL = XKAPPA*MIN(TAU_L*WSTAR(IJ),(Z+EPS))
   ELSE
      XL = XKAPPA*(Z+EPS)
   ENDIF
-
+           
   FST(IJ) = EXP(-TWO*XKS(IJ)*Z)
   DUSDZ   = -TWO*XKS(IJ)*FST(IJ)
 
@@ -152,7 +152,7 @@ DO IJ=IJS,IJL
 !
 !*    2.1 DETERMINE BUOYANCY PART OF MIXING (NOH & KIM + SUKORIANSKY).
 !     ----------------------------------------------------------------
-!
+! 
   RI = XN2*XL**2/Q(IJ)**2
   IF (XN2.GE.0.) THEN
      XL_M = B_M+(ONE-B_M)/SQRT(ONE+A_M*RI)
@@ -164,9 +164,9 @@ DO IJ=IJS,IJL
 !
 !*    2.2 DETERMINE MIXING LENGTH FOR HEAT AND MOMENTUM.
 !     -------------------------------------------------
-!
-  XLM = XL*XL_M
-  XLH = XL*XL_H
+! 
+  XLM = XL*XL_M 
+  XLH = XL*XL_H 
 !
 !
 !***  2.3. DETERMINE DIFFUSION COEFFICIENTS.
@@ -184,12 +184,12 @@ DO IJ=IJS,IJL
 !
 !*    2.4 DETERMINE LANGMUIR PRODUCTION AND D<PW>/DZ TERM DUE TO BREAKING.
 !     -------------------------------------------------------------------
-!
+! 
   ZFAC    = SDS(IJ)*DUSDZ
   SLA(IJ) = D_M(IJ)*ZFAC
   CC      = XLM*ZFAC
   SBR(IJ) = -WSTAR3*ALPHA(IJ)*DFBDZ
-
+             
 !
 !*    2.5 DETERMINE SHEAR PRODUCTION AND BUOYANCY TERM.
 !     ------------------------------------------------

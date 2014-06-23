@@ -63,16 +63,17 @@ USE YOMCT0   , ONLY : LNHDYN, LTWOTL
 USE YOMMP0   , ONLY : NPROC
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : LSPT
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : NPDVAR
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
  & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG
-USE YOMSP    , ONLY : SPOR, SPSP, SPT, SPQ, SPL, SPI, SPSPD, SPUB, SPVB  
-USE YOM_YGFL , ONLY : YQ, YL, YI
+USE YOMSP    , ONLY : SPA3
+USE YOM_YGFL , ONLY : YGFL
 USE INTDYN_MOD,ONLY : YYTXYB
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 ! -----------------------------------------------------------------------------
 
@@ -114,8 +115,11 @@ CHARACTER(LEN = 80) :: CLFMT
 #include "posnam.intfb.h"
 
 !---------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA, NMSMAX=>YRDIM%NMSMAX)
+ASSOCIATE(LSPT=>YRDIMF%LSPT, &
+ & NMSMAX=>YRDIM%NMSMAX, NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & YQ=>YGFL%YQ, YI=>YGFL%YI, YL=>YGFL%YL, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
 ! -----------------------------------------------------------------------------
 
@@ -222,34 +226,34 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! -----
 
   ! surface pressure
-  ZPIS = EXP(SPSP(1))
+  ZPIS = EXP(SPA3%SP(1))
 
   DO JLEV = 1, NFLEVG
 
     ! temperature
-    RT_SPNG(JLEV) = SPT(JLEV, 1)
+    RT_SPNG(JLEV) = SPA3%T(JLEV, 1)
 
     ! U-wind and V-wind
-    RU_SPNG(JLEV) = SPUB(JLEV)
-    RV_SPNG(JLEV) = SPVB(JLEV)
+    RU_SPNG(JLEV) = SPA3%UB(JLEV)
+    RV_SPNG(JLEV) = SPA3%VB(JLEV)
 
     ! specific humidity
     IF ( YQ%LSP ) THEN
-      ZQ(JLEV) = SPQ(JLEV, 1)
+      ZQ(JLEV) = SPA3%Q(JLEV, 1)
     ELSE
       ZQ(JLEV) = 0.0_JPRB
     ENDIF
 
     ! liquid water
     IF ( YL%LSP ) THEN
-      ZL(JLEV) = SPL(JLEV, 1)
+      ZL(JLEV) = SPA3%L(JLEV, 1)
     ELSE
       ZL(JLEV) = 0.0_JPRB
     ENDIF
 
     ! ice
     IF ( YI%LSP ) THEN
-      ZI(JLEV) = SPI(JLEV, 1)
+      ZI(JLEV) = SPA3%I(JLEV, 1)
     ELSE
       ZI(JLEV) = 0.0_JPRB
     ENDIF
@@ -261,7 +265,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
     ! NH pressure departure
     IF ( LNHDYN ) THEN
-      ZPD(JLEV) = SPSPD(JLEV, 1)
+      ZPD(JLEV) = SPA3%SPD(JLEV, 1)
     ENDIF
 
   ENDDO
@@ -304,7 +308,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! ky: this is OK for NPDVAR=2, not for NPDVAR=3 or 4
   ! compute geopotential
   IF ( NPDVAR == 2 ) THEN
-    ZALTH(NFLEVG) = SPOR(1)
+    ZALTH(NFLEVG) = SPA3%OROG(1)
     CALL GPGEO(1,1,1,NFLEVG,ZALTH,ZALTF, &
      & RT_SPNG,ZR,ZXYB(1,YYTXYB%M_LNPR),ZXYB(1,YYTXYB%M_ALPH))
 

@@ -10,42 +10,49 @@
 ! on each copy made.
 !
 
-!> Handle model configuration for the IFS model
+!> Handle variables for the IFS model
 
-module mtraj_mod
+module variables_mod
 
+use parkind1, only : jpim
 implicit none
 private
 
-public :: mtraj, traj_create, traj_delete
+public :: variables, variables_create, variables_delete, variables_clone
 
 ! ------------------------------------------------------------------------------
 
-type :: mtraj
-  integer :: nnn
-end type mtraj
+type :: variables
+  integer(kind=jpim) :: nnn
+end type variables
 
 ! ------------------------------------------------------------------------------
 contains
 ! ------------------------------------------------------------------------------
 
-subroutine traj_create(self)
-use variables_mod
+subroutine variables_create(self)
 implicit none
-type(mtraj), intent(inout) :: self
+type(variables), intent(inout) :: self
 self%nnn = 1
-write(0,*)'mtraj_mod:traj_create not implemented'
-end subroutine traj_create
+end subroutine variables_create
 
 ! ------------------------------------------------------------------------------
 
-subroutine traj_delete(self)
+subroutine variables_clone(self, other)
 implicit none
-type(mtraj), intent(inout) :: self
-self%nnn = 0
-write(0,*)'mtraj_mod:traj_delete not implemented'
-end subroutine traj_delete
+type(variables), intent(in)    :: self
+type(variables), intent(inout) :: other
+other%nnn = self%nnn
+end subroutine variables_clone
 
 ! ------------------------------------------------------------------------------
 
-end module mtraj_mod
+subroutine variables_delete(self)
+implicit none
+type(variables), intent(inout) :: self
+self%nnn = 0
+end subroutine variables_delete
+
+! ------------------------------------------------------------------------------
+
+end module variables_mod

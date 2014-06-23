@@ -43,7 +43,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSP    , ONLY : SPSPD, SPSP
+USE YOMSP    , ONLY : SPA3
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !------------------------------------------------------------------------------
 
@@ -72,10 +73,10 @@ IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL REESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL REESPE(NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * surface pressure 
-CALL REESPE(1,1,SPSP,PSP)
+CALL REESPE(1,1,SPA3%SP,PSP)
 
 !------------------------------------------------------------------------------
 

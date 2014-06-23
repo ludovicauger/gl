@@ -165,6 +165,10 @@ SAVE
 ! ----- type of equations:
 ! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
 
+! ----- split ECMWF physics:
+! LSLPHY    : for split physics (one part at t-Dt, one part at t+Dt);
+!             can be used only at ECMWF with the ECMWF package.
+
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
 !           : 2 initialization for 2D with real fields
@@ -377,6 +381,7 @@ INTEGER(KIND=JPIM) :: NSTART
 INTEGER(KIND=JPIM) :: NSTOP
 INTEGER(KIND=JPIM) :: NQUAD
 LOGICAL :: LNHDYN
+LOGICAL :: LSLPHY
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
 LOGICAL :: LSPRT

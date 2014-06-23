@@ -74,7 +74,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : NSPLTHOI
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLDDH  , ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
@@ -107,7 +107,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & NSPLTHOI=>YRDYN%NSPLTHOI)
 IF (LHOOK) CALL DR_HOOK('LATTEX_TNT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

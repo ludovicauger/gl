@@ -12,6 +12,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE QALBAR   , ONLY : LRESCPL
+USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
@@ -43,7 +44,7 @@ ENDIF
 
 CLCONF(1:9)='0M100C000'
 
-CALL STEPO(CLCONF)
+CALL STEPO(CLCONF, SPA3)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Verification des residus et ecriture des flags

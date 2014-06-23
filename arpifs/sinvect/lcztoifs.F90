@@ -84,8 +84,10 @@ ELSEIF (KTYPE == 4) THEN
   ZFACTOR=ZZ
 ENDIF
 
-CALL allocate_spec(YL_ZSPECIN ,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
-CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
+CALL allocate_spec(YL_ZSPECIN ,YD_PVIN%nsmax,YD_PVIN%nmsmax, &
+                 & YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
+CALL allocate_spec(YL_ZSPECOUT,YD_PVIN%nsmax,YD_PVIN%nmsmax, &
+                 & YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
 
 ! This limitation could be removed to allow for model error SVs
 ! or combined SVs. YT.

@@ -1,6 +1,6 @@
 MODULE YOMGFL5
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 SAVE
@@ -16,39 +16,15 @@ SAVE
 
 !     -------------------------------------------------------------------------
 
-REAL(KIND=JPRB),POINTER :: GFL5       (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL_DEPART (:,:,:,:) => NULL()
+TYPE :: TGFL5
+
+REAL(KIND=JPRB), ALLOCATABLE :: GFL5       (:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: GFL_DEPART (:,:,:,:)
+
+END TYPE TGFL5
+
+TYPE(TGFL5), POINTER :: YRGFL5 => NULL()
 
 !     -------------------------------------------------------------------------
-
-TYPE :: TYPE_YOMGFL5
-PRIVATE
-REAL(KIND=JPRB),POINTER :: GFL5       (:,:,:,:) => NULL()
-REAL(KIND=JPRB),POINTER :: GFL_DEPART (:,:,:,:) => NULL()
-END TYPE TYPE_YOMGFL5
-
-!     -------------------------------------------------------------------------
-
-CONTAINS
-
-SUBROUTINE SET_YOMGFL5(T)
-
-IMPLICIT NONE
-TYPE(TYPE_YOMGFL5), INTENT(IN) :: T
-
-GFL5       => T%GFL5
-GFL_DEPART => T%GFL_DEPART
-
-END SUBROUTINE SET_YOMGFL5
-
-SUBROUTINE SAVE_YOMGFL5(T)
-
-IMPLICIT NONE
-TYPE(TYPE_YOMGFL5), INTENT(OUT) :: T
-
-T%GFL5       => GFL5
-T%GFL_DEPART => GFL_DEPART
-
-END SUBROUTINE SAVE_YOMGFL5
 
 END MODULE YOMGFL5

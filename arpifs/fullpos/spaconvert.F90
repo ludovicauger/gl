@@ -1,4 +1,4 @@
-SUBROUTINE SPACONVERT(LDMODEL_TO_FILE)
+SUBROUTINE SPACONVERT(LDMODEL_TO_FILE, YDSPEC)
 
 !**** *SPACONVERT*  - Spectral array conversion
 
@@ -52,9 +52,12 @@ USE PARKIND1  ,ONLY : JPRB     ,JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM    ,LNHDYN   ,LSPRT
 USE YOMDYNA  , ONLY : LRWSDLR
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
+
 LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -92,7 +95,7 @@ IF (LDMODEL_TO_FILE) THEN
   ELSE
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(1)
+      CALL SPECRT(1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -100,7 +103,7 @@ IF (LDMODEL_TO_FILE) THEN
       IF (LRWSDLR) CALL SPNH_CONV_PRHS(.TRUE.)
     ENDIF
 !   Convert (vor,div) to (psi,khi) at the end
-    CALL SPCONVERT(.TRUE.)
+    CALL SPCONVERT(.TRUE., YDSPEC)
   ENDIF
 
 ELSE
@@ -119,7 +122,7 @@ ELSE
     ENDIF
   ELSE
 !   Convert (psi,khi) to (vor,div) first
-    CALL SPCONVERT(.FALSE.)
+    CALL SPCONVERT(.FALSE., YDSPEC)
 !   Unscale NH variable BEFORE T->RT conversion because it uses T not RT
     IF (LNHDYN) THEN
       IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
@@ -127,7 +130,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(0)
+      CALL SPECRT(0,YDSPEC)
     ENDIF
   ENDIF
 ENDIF

@@ -19,19 +19,19 @@ SUBROUTINE SAVE_TEST4DINC(kstep)
 !       M.Fisher 15-Feb-2013 CVA_DATA
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMLUN  , ONLY: NULOUT
-USE YOMCT0  , ONLY: NCONF, LOBSC1
-USE YOMVAR  , ONLY: NUPTRA
-USE YOMDYN  , ONLY: TSTEP
-USE YOM_YGFL, ONLY: YGFLC, YGFL
-USE YOMCVA  , ONLY: CVA_DATA
-USE YOMGRIB , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
-USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ngrb_testinc, ltestsppa
-USE YOMGMV  , ONLY: GMV, GMVS, YT0
-USE YOMGMV5 , ONLY: GMV5S, YT5
-USE YOMGFL  , ONLY: GFL
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF, LOBSC1
+USE YOMVAR   , ONLY : NUPTRA
+USE YOMDYN   , ONLY : YRDYN
+USE YOM_YGFL , ONLY : YGFL
+USE YOMCVA   , ONLY : CVA_DATA
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
+USE TESTVAR_MIX,ONLY: lstep_testinc, interp_test, ngrb_testinc, ltestsppa
+USE YOMGMV   , ONLY : YRGMV
+USE YOMGMV5  , ONLY : YRGMV5
+USE YOMGFL   , ONLY : YRGFL
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, DEALLOCATE_GRID, ALLOCATE_GRID, HUGIFY_ENDGRID
 
 IMPLICIT NONE
@@ -51,6 +51,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
+ASSOCIATE(YCOMP=>YGFL%YCOMP, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SAVE_TEST4DINC',0,ZHOOK_HANDLE)
 
 IF (lstep_testinc(kstep)) THEN
@@ -90,11 +92,11 @@ IF (lstep_testinc(kstep)) THEN
     IF (YLGRID%NGRIB3(jf)==NGRBU.OR.YLGRID%NGRIB3(jf)==NGRBV.OR. &
       & YLGRID%NGRIB3(jf)==NGRBT) THEN
       IF (YLGRID%NGRIB3(jf)==NGRBU) THEN
-        jg=YT0%MU
+        jg=YRGMV%YT0%MU
       ELSEIF (YLGRID%NGRIB3(jf)==NGRBV) THEN
-        jg=YT0%MV
+        jg=YRGMV%YT0%MV
       ELSEIF (YLGRID%NGRIB3(jf)==NGRBT) THEN
-        jg=YT0%MT
+        jg=YRGMV%YT0%MT
       ELSE
         CALL ABOR1('SAVE_TEST4DINC: Error GMV')
       ENDIF
@@ -102,7 +104,7 @@ IF (lstep_testinc(kstep)) THEN
       DO jb=1,YLGRID%NGPBLKS
         ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
         DO jl=1,YLGRID%NFLEVG
-          YLGRID%GP3D(1:ilen,jl,jf,jb)=GMV(1:ilen,jl,jg,jb)
+          YLGRID%GP3D(1:ilen,jl,jf,jb)=YRGMV%GMV(1:ilen,jl,jg,jb)
         ENDDO
       ENDDO
     ELSE
@@ -110,25 +112,25 @@ IF (lstep_testinc(kstep)) THEN
       ii=0
       DO WHILE (ii<YGFL%NUMFLDS .AND. jg<0)
         ii=ii+1
-        IF (YLGRID%NGRIB3(jf)==YGFLC(ii)%IGRBCODE) jg=YGFLC(ii)%MP
+        IF (YLGRID%NGRIB3(jf)==YCOMP(ii)%IGRBCODE) jg=YCOMP(ii)%MP
       ENDDO
       write(nulout,*)'SAVE_TEST4DINC: GFL jf,jg=',jf,jg
       IF (jg<1.OR.jg>YGFL%NUMFLDS) CALL ABOR1('SAVE_TEST4DINC: Error GFL')
       DO jb=1,YLGRID%NGPBLKS
         ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
         DO jl=1,YLGRID%NFLEVG
-          YLGRID%GP3D(1:ilen,jl,jf,jb)=GFL(1:ilen,jl,jg,jb)
+          YLGRID%GP3D(1:ilen,jl,jf,jb)=YRGFL%GFL(1:ilen,jl,jg,jb)
         ENDDO
       ENDDO
     ENDIF
   ENDDO
   DO jf=1,YLGRID%NG2D
     IF (YLGRID%NGRIB2(jf)==NGRBSP.OR.YLGRID%NGRIB2(jf)==NGRBLNSP) THEN
-      jg=YT0%MSP
+      jg=YRGMV%YT0%MSP
       write(nulout,*)'SAVE_TEST4DINC: GMVS jf,jg=',jf,jg
       DO jb=1,YLGRID%NGPBLKS
         ilen=MIN(YLGRID%NPROMA, YLGRID%NGPTOT-(jb-1)*YLGRID%NPROMA)
-        YLGRID%GP2D(1:ilen,jf,jb)=GMVS(1:ilen,jg,jb)
+        YLGRID%GP2D(1:ilen,jf,jb)=YRGMV%GMVS(1:ilen,jg,jb)
       ENDDO
     ELSE
       CALL ABOR1('SAVE_TEST4DINC: 2D field not found.')
@@ -138,9 +140,9 @@ IF (lstep_testinc(kstep)) THEN
 
   ALLOCATE(ZLNSPREF(YLGRID%NPROMA,YLGRID%NGPBLKS))
   IF (NCONF==131) THEN
-    ZLNSPREF(:,:)=GMV5S(:,YT5%MSP,:)
+    ZLNSPREF(:,:)=YRGMV5%GMV5S(:,YRGMV5%YT5%MSP,:)
   ELSE
-    ZLNSPREF(:,:)=GMVS(:,YT0%MSP,:)
+    ZLNSPREF(:,:)=YRGMV%GMVS(:,YRGMV%YT0%MSP,:)
   ENDIF
 
   IF (LTESTSPPA) THEN
@@ -171,4 +173,5 @@ IF (lstep_testinc(kstep)) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SAVE_TEST4DINC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SAVE_TEST4DINC

@@ -61,9 +61,8 @@ SUBROUTINE SUMPFPOS_DEP(LDFPBUF,PLA,PLO,PGM,KNUMD,KNUMPROCFP_DEP)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMFPG   , ONLY : RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,&

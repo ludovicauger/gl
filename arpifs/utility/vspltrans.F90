@@ -51,10 +51,9 @@ SUBROUTINE VSPLTRANS(KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
 !        K.Yessad (Nov 2008): replace TRIDIAVSPL by TRIDIA + cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE EINT_MOD , ONLY : RVSPTRI   ,RVSPC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVSPLIP, ONLY : YRVSPLIP
 
 !     ------------------------------------------------------------------
 
@@ -83,6 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "tridia.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(RVSPTRI=>YRVSPLIP%RVSPTRI, RVSPC=>YRVSPLIP%RVSPC)
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -113,4 +113,5 @@ PX(KST:KPROF,KFLEV+1)=RVSPC(5)*ZDERI_B(KST:KPROF)&
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE VSPLTRANS

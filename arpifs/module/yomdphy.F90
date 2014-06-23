@@ -6,6 +6,8 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TDPHY
+
 !     ------------------------------------------------------------------
 
 !     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUE
@@ -57,5 +59,10 @@ INTEGER(KIND=JPIM) :: NTOZ3D
 INTEGER(KIND=JPIM) :: NTSSG
 LOGICAL            :: LTPROF
 LOGICAL            :: LDIRCLSMOD
+
+END TYPE TDPHY
+
+TYPE(TDPHY), POINTER :: YRDPHY => NULL()
+
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

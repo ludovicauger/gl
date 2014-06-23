@@ -53,7 +53,7 @@ SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : SILNPR, SIDELP
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & SIDELP=>YRDYN%SIDELP, SILNPR=>YRDYN%SILNPR)
 IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

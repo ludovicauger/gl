@@ -54,13 +54,10 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM, ONLY : YRGEM
-USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMGFL, ONLY : GFL 
-USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
-                       & IOGRIDUA_SELECTFD, &
-                       & IOGRIDUA_SELECTF,  &
-                       & NIOGRIDUACT_READ
+USE YOMGEM   , ONLY : YRGEM
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGFL   , ONLY : YRGFL
+USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT, IOGRIDUA_SELECTFD, IOGRIDUA_SELECTF, NIOGRIDUACT_READ
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 !------------------------------------------------------------------------------
@@ -88,7 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & YCOMP=>YGFL%YCOMP, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 
@@ -121,18 +120,18 @@ DO JKGLO = 1, NGPTOT, NPROMA
 
   DO JGFL=1,YGFL%NUMFLDS
 
-    LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
+    LLREAD = (YCOMP(JGFL)%NREQIN==1).AND.((YCOMP(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
 
-    IF (YGFLC(JGFL)%LGP) THEN
+    IF (YCOMP(JGFL)%LGP) THEN
 
-      SELECT CASE (YGFLC(JGFL)%NREQIN)
+      SELECT CASE (YCOMP(JGFL)%NREQIN)
 
         CASE (1)
 
           IF (.NOT. LLREAD) THEN
             DO JLEV = 1, NFLEVG
               DO JROF = IST, IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+                GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL)=0.0_JPRB
               ENDDO
             ENDDO
           ENDIF
@@ -141,7 +140,7 @@ DO JKGLO = 1, NGPTOT, NPROMA
 
           DO JLEV = 1, NFLEVG
             DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = YGFLC(JGFL)%REFVALI
+              GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL) = YCOMP(JGFL)%REFVALI
             ENDDO
           ENDDO
 
@@ -149,7 +148,7 @@ DO JKGLO = 1, NGPTOT, NPROMA
 
           DO JLEV = 1, NFLEVG
             DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+              GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL) = 0.0_JPRB
             ENDDO
           ENDDO
 

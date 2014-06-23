@@ -106,15 +106,13 @@ SUBROUTINE ACPTKE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 !      I. Bastak Duran 07-2012: pTKE solver moved to ACPTKES
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG      
 USE YOMPHY   , ONLY : LCOEFK_RIM, LCOEFK_THS1
-USE YOMPHY0  , ONLY : NUPTKE,VKARMN, &
- &           ETKE_BETA_EPS,ETKE_GAMMA_EPS
+USE YOMPHY0  , ONLY : NUPTKE, VKARMN, ETKE_BETA_EPS,ETKE_GAMMA_EPS
 USE YOMPHY2  , ONLY : TSPHY ,LMULAF
-USE YOM_YGFL , ONLY : YTKE_NL
+USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
 
@@ -176,6 +174,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 IF (LHOOK) CALL DR_HOOK('ACPTKE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -353,4 +352,5 @@ ENDDO
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACPTKE',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ACPTKE

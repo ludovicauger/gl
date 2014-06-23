@@ -53,8 +53,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
-USE YOMOZO   , ONLY : TOZ2DG   
+USE YOMDPHY  , ONLY : YRDPHY
+USE YOMOZO   , ONLY : YROZO
 
 ! -------------------------------------------------------------------------
 
@@ -64,7 +64,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPLAT(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,YRDIMV%NFLEVG,NVCLIS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,YRDIMV%NFLEVG,YRDPHY%NVCLIS) 
 
 ! -------------------------------------------------------------------------
 
@@ -77,7 +77,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(TOZ2DG=>YROZO%TOZ2DG, &
+ & NVCLIS=>YRDPHY%NVCLIS, NTOZ2D=>YRDPHY%NTOZ2D, NTOZ3D=>YRDPHY%NTOZ3D, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPINO3CH',0,ZHOOK_HANDLE)
 
 ! -------------------------------------------------------------------------

@@ -82,7 +82,7 @@ SUBROUTINE GP_KAPPAAD( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -116,6 +116,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------
 
+ASSOCIATE(SLHDRATDDIV=>YRDYN%SLHDRATDDIV, SLHDB=>YRDYN%SLHDB, &
+ & SLHDDIV=>YRDYN%SLHDDIV)
 IF (LHOOK) CALL DR_HOOK('GP_KAPPAAD',0,ZHOOK_HANDLE)
 
 !    --------------------------------------------------------
@@ -166,4 +168,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GP_KAPPAAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GP_KAPPAAD

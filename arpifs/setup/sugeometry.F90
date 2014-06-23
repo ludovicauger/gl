@@ -79,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugem3.intfb.h"
 #include "suemp.intfb.h"
 #include "suetrans.intfb.h"
+#include "suinterpolator.intfb.h"
 #include "sulap.intfb.h"
 #include "sulega.intfb.h"
 #include "suelega.intfb.h"
@@ -124,8 +125,8 @@ ELSE
   CALL SUGEM_NAML
 ENDIF
 
-!*    Initialize transform package
-WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
+!*    Setup transforms for this resolution
+WRITE(NULOUT,*) '------ Set up transforms for this resolution --',CLINE
 IF (LELAM) THEN
   CALL SUETRANS
 ELSE
@@ -230,6 +231,10 @@ ENDIF
 !     in particuliar, reallocate and fill NLOEN, NMEN, YRCSGLEG%RLATI
 WRITE(NULOUT,*) '---- Set up geometry, part 3 --------',CLINE
 CALL SUGEM3
+
+!*    Initialize vertical interpolator
+WRITE(NULOUT,*) '---- Set up vertical interpolator -------',CLINE
+CALL SUINTERPOLATOR
 
 !     ------------------------------------------------------------------
 

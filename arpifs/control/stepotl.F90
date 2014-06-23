@@ -1,4 +1,4 @@
-SUBROUTINE STEPOTL(CDCONF)
+SUBROUTINE STEPOTL(CDCONF, YDSPEC)
 
 !**** *STEPOTL*  - Controls tangent linear integration at lowest level
 
@@ -66,12 +66,14 @@ USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE ELBC0A_MOD,ONLY : NECRIPL, NECOTL
 USE ELBC0B_MOD,ONLY : LECOBI
 USE YOMTRAJ  , ONLY : TRAJEC
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)  ,INTENT(IN)       :: CDCONF 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +165,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1),PTRAJEC=TRAJEC(NSTEP))
+  CALL IOPACK(CDCONF(1:1), YDSPEC, PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -175,7 +177,7 @@ IF(CDCONF(2:2) /= '0')THEN
   IF (LELAM) THEN
     CALL ETRANSINVH(CDCONF)
   ELSE
-    CALL TRANSINVH(CDCONF)
+    CALL TRANSINVH(CDCONF, YDSPEC)
   ENDIF
 
 ENDIF
@@ -205,7 +207,7 @@ IF(CDCONF(7:8) /= '00')THEN
     IF (LLCPL) CALL ECOUPL1(LL_DFISTEP)
     CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE
-    CALL TRANSDIRH(CLCONF_TRANSDIR)
+    CALL TRANSDIRH(CLCONF_TRANSDIR, YDSPEC)
   ENDIF
 ENDIF
 
@@ -230,9 +232,9 @@ IF(CDCONF(9:9) /= '0')THEN
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2M(CDCONF(9:9),YRLAP)
+      CALL SPC2M(CDCONF(9:9),YRLAP,YDSPEC)
     ELSE
-      CALL SPCM(CDCONF(9:9),YRLAP)
+      CALL SPCM(CDCONF(9:9),YRLAP,YDSPEC)
     ENDIF
   ENDIF
 

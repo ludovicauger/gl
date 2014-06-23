@@ -52,30 +52,29 @@ SUBROUTINE LOCAL_STATE_INI(KDIM, keymask, state_t0, state_tmp,  &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM ,   JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, MASK_GFL_TYPE, STATE_TYPE
-USE YOMGMV   , ONLY : YT1
-USE YOM_YGFL , ONLY : YGFL, YQ, YA, YO3, YL, YI, YR, YS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, MASK_GFL_TYPE, STATE_TYPE
+USE YOMGMV   , ONLY : YRGMV
+USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : NCLV, NCLDQL, NCLDQR, NCLDQI, NCLDQS
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE (DIMENSION_TYPE)           , INTENT (IN)   :: KDIM
-TYPE (MASK_GFL_TYPE)            , INTENT (OUT)   :: keymask
-TYPE (STATE_TYPE) ,INTENT(OUT)  :: state_t0 , tendency_dyn, tendency_cml
-TYPE (STATE_TYPE) ,INTENT(OUT)  :: state_tmp, tendency_tmp, tendency_vdf, tendency_loc
-REAL(KIND=JPRB)   ,POINTER      :: PSTATE_ARRG(:,:,:)
-REAL(KIND=JPRB)   ,POINTER      :: PSTATE_ARRL(:,:,:)
-REAL(KIND=JPRB)   ,POINTER      :: PSTATE_CLD(:,:,:,:)
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PU(KDIM%KLON,KDIM%KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PV(KDIM%KLON,KDIM%KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PT(KDIM%KLON,KDIM%KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PTENGMV(KDIM%KLON,KDIM%KLEV,YT1%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PTENGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM1)
+TYPE (DIMENSION_TYPE),INTENT (IN)   :: KDIM
+TYPE (MASK_GFL_TYPE) ,INTENT (OUT)   :: keymask
+TYPE (STATE_TYPE)    ,INTENT(OUT)  :: state_t0 , tendency_dyn, tendency_cml
+TYPE (STATE_TYPE)    ,INTENT(OUT)  :: state_tmp, tendency_tmp, tendency_vdf, tendency_loc
+REAL(KIND=JPRB)      ,INTENT(INOUT), POINTER :: PSTATE_ARRG(:,:,:)
+REAL(KIND=JPRB)      ,INTENT(INOUT), POINTER :: PSTATE_ARRL(:,:,:)
+REAL(KIND=JPRB)      ,INTENT(INOUT), POINTER :: PSTATE_CLD(:,:,:,:)
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PU(KDIM%KLON,KDIM%KLEV) 
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PV(KDIM%KLON,KDIM%KLEV) 
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PT(KDIM%KLON,KDIM%KLEV) 
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM)
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PTENGMV(KDIM%KLON,KDIM%KLEV,YRGMV%YT1%NDIM)
+REAL(KIND=JPRB)      ,INTENT(IN),    TARGET  :: PTENGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM1)
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ICOUNT, IDIM0, IDIM1
@@ -88,6 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+ASSOCIATE(YT1=>YRGMV%YT1, &
+ & YI=>YGFL%YI, YL=>YGFL%YL, YA=>YGFL%YA, &
+ & YQ=>YGFL%YQ, YS=>YGFL%YS, YR=>YGFL%YR, YO3=>YGFL%YO3)
 IF (LHOOK) CALL DR_HOOK('LOCAL_STATE_INI',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
@@ -317,4 +319,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LOCAL_STATE_INI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE LOCAL_STATE_INI

@@ -43,16 +43,13 @@ SUBROUTINE PHYS_ARRAYS_INI(DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 !     JJMorcrette 20131001 additional volcanic aerosol diagnostics 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM ,   JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : AUX_RAD_TYPE, SURF_AND_MORE_TYPE, AUX_TYPE, &
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : AUX_RAD_TYPE, SURF_AND_MORE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, FLUX_TYPE, DDH_SURF_TYPE, DIMENSION_TYPE
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_OMD, YSD_VF, YSD_VD
-USE YOM_YGFL , ONLY : NACTAERO
+USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
+USE YOM_YGFL , ONLY : YGFL
 USE YOEPHY   , ONLY : LECURR
-
-
 
 !     -----------------------------------------------------------------------------
 
@@ -68,13 +65,13 @@ TYPE (FLUX_TYPE)         ,INTENT(INOUT) :: FLUX
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ICOUNT, IDIM1, INCR
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
 
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & YSP_OMD=>YRSURF%YSP_OMD, YSD_VF=>YRSURF%YSD_VF, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('PHYS_ARRAYS_INI',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
@@ -304,6 +301,7 @@ FLUX%PFCCQN(:,:) = 0.0_JPRB
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_ARRAYS_INI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE PHYS_ARRAYS_INI
 
 

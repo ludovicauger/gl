@@ -44,7 +44,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LR2D
 USE YOMVWRK  , ONLY : NTRSLTYPE
-USE YOMDYN   , ONLY : LELTRA
+USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namvwrk.nam.h"
 
 !      ----------------------------------------------------------------
+ASSOCIATE(LELTRA=>YRDYN%LELTRA)
 IF (LHOOK) CALL DR_HOOK('SUVWRK',0,ZHOOK_HANDLE)
 
 !*       1.    SET DEFAULT VALUES.
@@ -94,4 +95,5 @@ WRITE(UNIT=KULOUT,FMT='('' NTRSLTYPE ='',I2)') NTRSLTYPE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVWRK',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUVWRK

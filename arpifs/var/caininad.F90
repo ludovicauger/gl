@@ -33,14 +33,14 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCT0   , ONLY : LR2D, LELAM
 USE YOMMP0   , ONLY : MYSETW
 USE YOMMP    , ONLY : YRMP
 USE YOMLAP   , ONLY : YRLAP
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
+USE YOMSP    , ONLY : SPA3
+USE YOMGFL   , ONLY : YRGFL
+USE YOM_YGFL , ONLY : YGFL
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
 USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
@@ -51,6 +51,7 @@ USE YOMMODERR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
 USE VARBC_SETUP,ONLY: YVARBC, NOBGROUP, NOBPARAM
 USE CONTROL_VECTORS
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
@@ -75,9 +76,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec_split.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM, NBSETLEV=>YRMP%NBSETLEV)
+ & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM, NBSETLEV=>YRMP%NBSETLEV, &
+ & YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
+ & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG, &
+ & GFL=>YRGFL%GFL, &
+ & NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('CAININAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -107,7 +112,7 @@ IF (YDVAZG%linitcv) THEN
     DO jf=1,CVA_DATA%NVA2D
       DO js=1,NSPEC2
         ii=ii+1
-        SPA2(js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
+        SPA3%SP2D(js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDIF
@@ -118,7 +123,7 @@ IF (YDVAZG%linitcv) THEN
     DO js=1,NSPEC2
       DO jl=1,NFLEVL
         ii=ii+1
-        SPA3(jl,js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
+        SPA3%SP3D(jl,js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDDO
@@ -173,8 +178,8 @@ IF (YDVAZG%linitcv) THEN
   ENDIF
   IF (SIZE(YDVAZG%initcv%data)/=ii) CALL ABOR1('CAININAD: initcv wrong length')
 ELSE
-  SPA2(:,:)  =0.0_JPRB
-  SPA3(:,:,:)=0.0_JPRB
+  SPA3%SP2D(:,:)  =0.0_JPRB
+  SPA3%SP3D(:,:,:)=0.0_JPRB
 ENDIF
 
 ! Model error
@@ -226,7 +231,7 @@ IF (YDVAZG%lam1d) THEN
   DO jf=1,CVA_DATA%NVA1D
     DO jl=1,NFLEVL
       ii=ii+1
-      SPA1(jl,jf) = YDVAZG%lamcv(ii) * SCALP_STRUCT%YSCALP%lamcv(ii)
+      SPA3%SP1D(jl,jf) = YDVAZG%lamcv(ii) * SCALP_STRUCT%YSCALP%lamcv(ii)
     ENDDO
   ENDDO
   IF (ii/=SIZE(YDVAZG%lamcv)) &
@@ -254,14 +259,14 @@ CALL SPECIMZERO
 IF (LR2D) THEN
   IF (NPSP==1) THEN
     DO jf=CVA_DATA%NVA2D+1,NS2D
-      SPA2(:,jf) = 0.0_JPRB
+      SPA3%SP2D(:,jf) = 0.0_JPRB
     ENDDO
   ENDIF
   DO jf=CVA_DATA%NVA3D+1,NS3D
-    SPA3(:,:,jf) = 0.0_JPRB
+    SPA3%SP3D(:,:,jf) = 0.0_JPRB
   ENDDO
   IF (LELAM) THEN
-    SPA1(:,:) = 0.0_JPRB
+    SPA3%SP1D(:,:) = 0.0_JPRB
   ENDIF
 ENDIF
 

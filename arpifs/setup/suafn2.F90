@@ -94,16 +94,16 @@ SUBROUTINE SUAFN2
 !      R. El Khatib 09-Aug-2013 Bugfix
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,JPOSGHG, JPOSGRG, JPOSAERO, JPOSCHEM, &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, JPOSGHG, JPOSGRG, JPOSAERO, JPOSCHEM, &
  & JPOSTRAC, JPOSERA40, JPOSNOGW, JPOSAEROUT, JPOSUVP
-USE YOM_YGFL , ONLY : YLRCH4, YCH4S, NGHG
+USE YOM_YGFL , ONLY : YGFL
 USE YOMAFN
-USE YOMCT0   , ONLY : LNHDYN   ,LFPART2, NFPOS
-USE FULLPOS_MIX, ONLY : TFP_SU   ,CTRL_TFP
-USE TYPE_FPDSPHYS, ONLY : GFP_SU   ,CTRL_GFP
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LNHDYN, LFPART2, NFPOS
+USE FULLPOS_MIX, ONLY : TFP_SU, CTRL_TFP
+USE TYPE_FPDSPHYS, ONLY : GFP_SU, CTRL_GFP
 
 !     ------------------------------------------------------------------
 
@@ -122,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(YCH4S=>YGFL%YCH4S, YLRCH4=>YGFL%YLRCH4, NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -768,4 +769,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUAFN2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUAFN2

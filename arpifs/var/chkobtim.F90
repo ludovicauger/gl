@@ -47,7 +47,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCT0   , ONLY : LOBS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMECTAB , ONLY : YECVAR, NTSLVSTST
 USE YOMVAR   , ONLY : NITER4D
 USE YOMLUN   , ONLY : NULOUT
@@ -68,6 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       0.    Check if OBS run
 !              ----------------
 
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',0,ZHOOK_HANDLE)
 
 !*       1.    Check if timeslot(s) to be used with this timestep
@@ -101,4 +102,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CHKOBTIM

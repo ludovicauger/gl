@@ -1,4 +1,4 @@
-SUBROUTINE IOPACK(CDCONF,PTRAJEC)
+SUBROUTINE IOPACK(CDCONF, YDSPEC, PTRAJEC)
 
 !**** *IOPACK*  - input/output handling during integration
 
@@ -61,12 +61,14 @@ USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 TYPE(TRAJ_TYPE),OPTIONAL,INTENT(IN) :: PTRAJEC
 
 !     ------------------------------------------------------------------
@@ -85,8 +87,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "coptra.intfb.h"
 #include "ecoptra.intfb.h"
 #include "rd801.intfb.h"
-#include "rdrinc.intfb.h"
-#include "wrinc.intfb.h"
 #include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "wrmlppa.intfb.h"
@@ -132,6 +132,7 @@ ENDIF
 !             ----------------
 
 IF (LLT) THEN
+! COPTRA doing nothing
   CALL COPTRA(CDCONF)
   IF (LELAM) CALL ECOPTRA(CDCONF)
 ENDIF
@@ -139,12 +140,14 @@ ENDIF
 IF(LLB) THEN
   IF (LL801.AND. NJROPT == 1) THEN
     IF (.NOT.LTRREF) THEN
+!     COPTRA doing nothing
       CALL COPTRA(CDCONF)
       IF (LELAM) CALL ECOPTRA(CDCONF)
     ELSE
       CALL RD801
     ENDIF
   ELSE
+!   COPTRA doing nothing
     CALL COPTRA(CDCONF)
     IF (LELAM) CALL ECOPTRA(CDCONF)
   ENDIF
@@ -177,7 +180,7 @@ IF (LLA) THEN
   IF (LELAM) THEN
     CALL WRMLPPA(CDCONF)  ! Should be also extended by PTRAJEC requred by Tv->T conversion
   ELSE
-    CALL WRMLPP(CDCONF,PTRAJEC)
+    CALL WRMLPP(CDCONF, YDSPEC, PTRAJEC)
   ENDIF
 ENDIF
 
@@ -198,9 +201,9 @@ ENDIF
 !*       8.    WRITE INCREMENTS
 !              -------------------
 
-IF (LLI) THEN
-  CALL WRINC
-ENDIF
+!IF (LLI) THEN
+!  CALL ABOR1('IOPACK : CONFIGURATION ''I'' NOT EXPECTED')
+!ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -208,7 +211,7 @@ ENDIF
 !              ----------------
 
 IF (LLJ) THEN
-  CALL RDRINC
+  CALL ABOR1('IOPACK : CONFIGURATION ''J'' NOT EXPECTED')
 ENDIF
 
 !     ------------------------------------------------------------------

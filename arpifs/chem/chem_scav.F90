@@ -54,13 +54,12 @@ SUBROUTINE CHEM_SCAV &
 !        J. Flemming : use stratifrom rain and snow water content: 2013-6-13 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST    ,ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
-USE YOM_YGFL , ONLY : YCHEM
+USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
+USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : RCOVPMIN 
 USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -68,7 +67,6 @@ USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
  & RKOOP1   ,RKOOP2
-
 
 IMPLICIT NONE
 
@@ -123,6 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "fccld.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',0,ZHOOK_HANDLE)
 
 LLPRINT=.FALSE.
@@ -436,4 +435,5 @@ ENDDO
 ! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE CHEM_SCAV 

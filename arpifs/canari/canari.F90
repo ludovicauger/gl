@@ -52,7 +52,7 @@ USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
-USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
@@ -69,6 +69,7 @@ USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 USE YOMPHY   , ONLY : LSOLV
 USE GOM_MOD , ONLY : GOM, GOM_DESTROY
 USE QALORI   , ONLY : LMESCAN
+USE YOMSP    , ONLY : SPA3
 
 !---------------------------------------------------------------------------
 
@@ -121,7 +122,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI)
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
@@ -372,7 +374,7 @@ IF ( LLANA ) THEN
 
   CALL CANACO(1)
 
-  CALL STEPO('0M1101AA0')
+  CALL STEPO('0M1101AA0', SPA3)
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU
@@ -422,9 +424,9 @@ IF (L_SM_WP) CALL CASMSWI
 IF ( LAEWIO ) THEN
   IF (LSOLV) CALL CARCLI
   CLCONF(1:9) = 'A00000000'
-  CALL STEPO(CLCONF)
+  CALL STEPO(CLCONF, SPA3)
 ELSE
-  CALL SPNORM(0)
+  CALL SPNORM(SPA3)
 ENDIF
 
 !---------------------------------------------------------------------------

@@ -41,7 +41,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LNHX
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSP    , ONLY : SPSPD, SPSVD, SPNHX
+USE YOMSP    , ONLY : SPA3
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !------------------------------------------------------------------------------
 
@@ -72,16 +73,16 @@ IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONV',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL REESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL REESPE(NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * pseudo vertical divergence variable
-CALL REESPE(NFLSUR,NFLEVG,SPSVD,PSVD)
+CALL REESPE(NFLSUR,NFLEVG,SPA3%SVD,PSVD)
 
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
 IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
-  CALL REESPE(NFLSUR,NFLEVG,SPNHX,PSNHX)
+  CALL REESPE(NFLSUR,NFLEVG,SPA3%NHX,PSNHX)
 ENDIF
 
 !------------------------------------------------------------------------------

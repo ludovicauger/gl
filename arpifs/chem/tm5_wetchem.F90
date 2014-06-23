@@ -30,10 +30,10 @@ SUBROUTINE TM5_WETCHEM(KIDIA, KFDIA, KLON,PDT,PTEMP,PAP,PRS,PLP,PY0,PHPLUS,PY)
 !-
 !**********************************************************************
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RNAVO,RMD
-USE YOM_YGFL , ONLY : NCHEM 
+USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT, NULERR 
 USE TM5_CHEM_MODULE,only: nreacw,ntlow,ntemp,kso2hp,kso2o3, &
  &  henry,imsa,iso4,ihno3,inh4,ih2o2,io3,iso2,inh3,ino3_a
@@ -44,13 +44,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON
 REAL(KIND=JPRB),intent(in)         :: PDT 
-REAL(KIND=JPRB), intent(inout)     :: PY0(KLON,NCHEM)
+REAL(KIND=JPRB), intent(inout)     :: PY0(KLON,YGFL%NCHEM)
 REAL(KIND=JPRB), intent(in)        :: PTEMP(KLON)
 REAL(KIND=JPRB), INTENT(IN)        :: PRS(KLON)
 REAL(KIND=JPRB), INTENT(IN)        :: PLP(KLON)
 REAL(KIND=JPRB), intent(in)        :: PAP(KLON) ! cloud cover
 REAL(KIND=JPRB), intent(OUT)       :: PHPLUS(KLON) ! concentration H+
-REAL(KIND=JPRB), intent(inout)     :: PY(KLON,NCHEM+3) 
+REAL(KIND=JPRB), intent(inout)     :: PY(KLON,YGFL%NCHEM+3) 
 
 
 ! * LOCAL 

@@ -39,13 +39,12 @@ SUBROUTINE SULSFORC(KULOUT)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULNAM
-USE YOM_YGFL  ,ONLY : NGFL_FORC
-USE YOMCT0    ,ONLY : NSTOP   ,LSFORC
-USE YOMDYN    ,ONLY : TSTEP
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULNAM
+USE YOM_YGFL , ONLY : YGFL
+USE YOMCT0   , ONLY : NSTOP, LSFORC
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLSFORC
 
 !     ------------------------------------------------------------------
@@ -69,6 +68,8 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NGFL_FORC=>YGFL%NGFL_FORC, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SULSFORC',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -351,4 +352,5 @@ WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7, &
 ! -----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULSFORC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SULSFORC

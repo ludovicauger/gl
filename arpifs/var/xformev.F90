@@ -48,11 +48,11 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMSP5   , ONLY : SP5A3, SP5A2
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
+USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
@@ -73,6 +73,7 @@ USE YOMOPH   , ONLY : CFNCGL
 USE CONTROL_VECTORS
 USE YOMGETMINI,ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 USE OML_MOD  , ONLY : OML_MAX_THREADS, OML_MY_THREAD
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !-----------------------------------------------------------------------
 
@@ -123,10 +124,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
  & NPSP=>YRMP%NPSP, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL, &
+ & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -236,9 +239,9 @@ call allocate_ctlvec(YL_ZY)
 !--- Take bg to Fourier space, if necessary.
 IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,0)
-  CALL get_traj_spec(SP5A3,SP5A2,ZDUM,0)
+  CALL get_traj_spec(SPA5,0)
   CALL GSTATS(15,1)
-  call STEPO('0E0000000')
+  call STEPO('0E0000000', SPA3)
 ENDIF
 
 !--- Save background errors in memory.
@@ -314,7 +317,7 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
 
       IF (LWRIEVEC .AND. .NOT.LEVECCNTL) THEN
         IF (LEVECGRIB) THEN
-          CALL wrmlpp ('?')
+          CALL wrmlpp ('?', SPA3)
           CALL PPFLUSH
           CALL PPCLOSE
         ELSE
@@ -336,11 +339,11 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
         CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
         DO j=1,NSPEC2
-          ZSPA3(:,j,:)=SPA3(:,j,:)
+          ZSPA3(:,j,:)=SPA3%SP3D(:,j,:)
         ENDDO
 !$OMP END PARALLEL DO
         CALL gstats(1238,1)
-        IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+        IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
         call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
         do j=1,NGPBLKS
@@ -355,11 +358,11 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
         CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
         DO j=1,NSPEC2
-          SPA3(:,j,:)=ZSPA3(:,j,:)
+          SPA3%SP3D(:,j,:)=ZSPA3(:,j,:)
         ENDDO
 !$OMP END PARALLEL DO
         CALL gstats(1238,1)
-        IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+        IF(NPSP == 1) SPA3%SP2D(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
         DEALLOCATE(ZSPA3)
         DEALLOCATE(ZSPA2)
         call gstats(1238,0)
@@ -378,7 +381,7 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
       IF (LANOBS) NSTEP=0
       IF (ldanerr) THEN
         NSTEP=0
-        CALL STEPOTL('0AA00B000')
+        CALL STEPOTL('0AA00B000', SPA3)
       ENDIF
     ENDDO
 
@@ -423,7 +426,7 @@ DO jj=1,NHEVECS
 
   IF (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) THEN
     IF (LEVECGRIB) THEN
-      CALL wrmlpp ('?')
+      CALL wrmlpp ('?', SPA3)
       CALL PPFLUSH
       CALL PPCLOSE
     ELSE
@@ -448,11 +451,11 @@ DO jj=1,NHEVECS
     CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
     DO j=1,NSPEC2
-      ZSPA3(:,j,:)=SPA3(:,j,:)
+      ZSPA3(:,j,:)=SPA3%SP3D(:,j,:)
     ENDDO
 !$OMP END PARALLEL DO
     CALL gstats(1238,1)
-    IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+    IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
     call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
     do j=1,NGPBLKS
@@ -467,11 +470,11 @@ DO jj=1,NHEVECS
     CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
     DO j=1,NSPEC2
-      SPA3(:,j,:)=ZSPA3(:,j,:)
+      SPA3%SP3D(:,j,:)=ZSPA3(:,j,:)
     ENDDO
 !$OMP END PARALLEL DO
     CALL gstats(1238,1)
-    IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+    IF(NPSP == 1) SPA3%SP2D(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
     call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
     do j=1,NGPBLKS
@@ -490,7 +493,7 @@ DO jj=1,NHEVECS
   IF (LANOBS) NSTEP=0
   IF (ldanerr) THEN
     NSTEP=0
-    CALL STEPOTL('0AA00B000')
+    CALL STEPOTL('0AA00B000', SPA3)
   ENDIF
 
 ENDDO

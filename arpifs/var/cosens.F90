@@ -45,25 +45,23 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NF3D
-USE YOMDYN   , ONLY : SIDELP
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJR , ONLY : FSPALT
 USE YOMCST   , ONLY : RG
-USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPQ, SPSP
-USE YOMSP5   , ONLY : SP5VOR, SP5DIV, SP5T, SP5Q, SP5SP  
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
 USE YOMLAP   , ONLY : YRLAP
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : YRMP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 USE MPL_MODULE
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-! -------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZSDOM,ZSGLOB,ZVERT
-REAL(KIND=JPRB) :: ZFSPALT(YRDIMV%NFLEVL,NF3D)
+REAL(KIND=JPRB) :: ZFSPALT(YRDIMV%NFLEVL,YRDIMF%NF3D)
 
 INTEGER(KIND=JPIM) :: ILEV, IM, INM, IWAVE0, JIR, JLEV, JMLOC, JN
 
@@ -77,9 +75,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ASSOCIATE(NF3D=>YRDIMF%NF3D, &
  & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
+ & SIDELP=>YRDYN%SIDELP)
 IF (LHOOK) CALL DR_HOOK('COSENS',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'COSENS : ENTREE DANS COSENS'
 
@@ -113,19 +113,19 @@ ENDIF
 !         2.1 Initialisation des tableaux spectraux par le resultat de  
 !             l'integration directe (trajectoire)    
 
-SPVOR(:,:)=SP5VOR(:,:)
-SPDIV(:,:)=SP5DIV(:,:)
-SPT(:,:)=SP5T(:,:)
-SPQ(:,:)=SP5Q(:,:)
+SPA3%VOR(:,:)=SPA5%VOR(:,:)
+SPA3%DIV(:,:)=SPA5%DIV(:,:)
+SPA3%T(:,:)=SPA5%T(:,:)
+SPA3%Q(:,:)=SPA5%Q(:,:)
 IF (NPSP == 1) THEN
-  SPSP(:)=SP5SP(:)
+  SPA3%SP(:)=SPA5%SP(:)
 ENDIF
 
 !              2.2 Mask        
 
 IF(LOCNORM) THEN
-  CALL   STEPO('0K0000000')
-  CALL STEPOTL('0GB0L0AA0')
+  CALL   STEPO('0K0000000', SPA3)
+  CALL STEPOTL('0GB0L0AA0', SPA3)
 ENDIF
 
 !      2.3 calcul de la fonction cout par niveau 
@@ -144,25 +144,25 @@ DO JMLOC=1,NUMP
 ! traitement VOR
 
         ZVOR=0.5_JPRB*(ZSGLOB/ZSDOM)*(SIDELP(ILEV)/RG)
-        Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2
+        Z=ZMET*ZVOR*(SPA3%VOR(JLEV,INM))**2
         ZFSPALT(JLEV,1)=ZFSPALT(JLEV,1)+Z
 ! dJ/dVor       
-        SPVOR(JLEV,INM)=ZVOR*SPVOR(JLEV,INM)*2.0_JPRB
+        SPA3%VOR(JLEV,INM)=ZVOR*SPA3%VOR(JLEV,INM)*2.0_JPRB
 ! J(Vor)
         IWAVE0=1
         FSPALT(JLEV,1,IWAVE0)=ZFSPALT(JLEV,1)
 
 ! mise a zero des autres variables 3D (dJ/dX=0)
 
-        SPDIV(JLEV,INM)=0.0_JPRB
-        SPT(JLEV,INM)=0.0_JPRB
-        SPQ(JLEV,INM)=0
+        SPA3%DIV(JLEV,INM)=0.0_JPRB
+        SPA3%T(JLEV,INM)=0.0_JPRB
+        SPA3%Q(JLEV,INM)=0
       ENDDO
 
 ! mise a zero des autres variables 2D (dJ/dX=0)
 
       IF (NPSP == 1) THEN
-        SPSP(INM)=0.0_JPRB
+        SPA3%SP(INM)=0.0_JPRB
       ENDIF
 
     ENDDO
@@ -172,7 +172,7 @@ ENDDO
 !           2.5 Adjoint Mask 
 
 IF(LOCNORM) THEN
-  CALL STEPOAD('0GB0L0AA0')
+  CALL STEPOAD('0GB0L0AA0', SPA3)
 ENDIF
 
 !      --------------------------------------------------------------

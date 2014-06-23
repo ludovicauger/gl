@@ -10,7 +10,7 @@ SAVE
 !-------------------------------------------------------------------------
 ! Derived types for describing the list of variables in the GFL structure:
 ! The descriptors themselves
-! (YGFL and YGFLC) can be found in module yom_ygfl.F90.
+! (YGFL and YCOMP) can be found in module yom_ygfl.F90.
 !-------------------------------------------------------------------------
 ! Modifications:
 

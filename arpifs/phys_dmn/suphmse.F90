@@ -66,7 +66,7 @@ USE YOMARPHY  ,ONLY : LMPA,LUSECHEM, LRDUST, LORILAM, LRDEPOS,&
                     &  LINITCHEM, LINITDUST, LINITORILAM, LMDUST
 USE YOMRIP    ,ONLY : NINDAT
 USE YOMCT0    ,ONLY : LTWOTL
-USE YOM_YGFL  ,ONLY : NGFL_EXT
+USE YOM_YGFL  ,ONLY : YGFL
 USE YEMGEO    ,ONLY : LMAP
 USE YOMPHY    ,ONLY : LRAYFM15
 USE YOMNSV    ,ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
@@ -100,7 +100,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

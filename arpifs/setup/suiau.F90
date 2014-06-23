@@ -41,7 +41,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMIAU   , ONLY : LIAU     ,ALPHAIAU,NSTARTIAU, NSTOPIAU,TSTARTIAU,TSTOPIAU
 USE YOMCT0   , ONLY : NCONF    ,LELAM
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -50,6 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 !     ------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUIAU',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) ' *** SUIAU : SETUP IAU Term LAM forecast'
 !     2. READ NAMELIST AND CHECK CONSISTENCY
@@ -85,4 +86,5 @@ IF (LIAU) THEN
 ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUIAU',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUIAU

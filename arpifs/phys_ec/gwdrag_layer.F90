@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VF
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -72,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -89,4 +90,5 @@ CALL GWDRAG &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GWDRAG_LAYER

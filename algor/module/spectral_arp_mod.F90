@@ -115,10 +115,10 @@ YDARP%ISEED0T0=kseed ! first seed, not changed by set_seed_arp
 !   allocate the spectral field component and
 !        initialize AR(1) with 0.
 !
-CALL ALLOCATE_SPEC(ydarp%sf,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib)
+CALL ALLOCATE_SPEC(ydarp%sf,ksmax,kmsmax,ks3d,ks2d,kgrib)
 ydarp%sf = 0.0_JPRB
 IF (LLSUM) THEN
-  CALL ALLOCATE_SPEC(ydarp%sfsum,ksmax,kmsmax,min(1,ks3d),min(1,ks2d),min(1,ks1d),kgrib)
+  CALL ALLOCATE_SPEC(ydarp%sfsum,ksmax,kmsmax,min(1,ks3d),min(1,ks2d),kgrib)
   ydarp%sfsum = 0.0_JPRB
 ENDIF
 !

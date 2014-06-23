@@ -152,7 +152,7 @@ ELSE
 ENDIF
 
 IF (ydcv%nmoderr>0) THEN
-  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
   ilen = ydcv%nmoderr * ylsp%nspsizel
   ibgn_me = ydcv%nsizel + 1
   iend_me = ydcv%nsizel + ilen

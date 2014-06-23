@@ -77,7 +77,7 @@ USE YOMOBS   , ONLY : LSCATT_NEUTRAL
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
-USE SURFACE_FIELDS_MIX, ONLY : YSD_VVD
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
 
@@ -170,6 +170,7 @@ REAL(KIND=JPRB) :: ZHUGE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('PPOBSACAD',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
@@ -308,6 +309,7 @@ CALL ACHMTAD(1,ILEN,KDLEN,KFLEVG,&
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSACAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

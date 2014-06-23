@@ -51,7 +51,7 @@ USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : YRSTA
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
-USE YOM_YGFL , ONLY : YI, YL
+USE YOM_YGFL , ONLY : YGFL
 USE YOMVERT  , ONLY : YRVAB
 USE INTDYN_MOD,ONLY : YYTXYB
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD
@@ -126,6 +126,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !****-------------------------------------------------------------------
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL)
 IF (LHOOK) CALL DR_HOOK('PPOBSAP',0,ZHOOK_HANDLE)
 !****-------------------------------------------------------------------
 
@@ -317,6 +318,7 @@ IF (ALLOCATED(ZPPGFL)) DEALLOCATE(ZPPGFL)
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSAP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 #include "openmp_obs_undef.h"
 

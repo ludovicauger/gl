@@ -120,7 +120,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RA       ,RD       ,RCPD     ,RG
-USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
+USE YOMDYN   , ONLY : YRDYN
 USE INTDYN_MOD, ONLY : YYTVC
 
 !     ------------------------------------------------------------------
@@ -149,6 +149,7 @@ LOGICAL :: LLDER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(VCAK=>YRDYN%VCAK, VCTR=>YRDYN%VCTR, VCPR=>YRDYN%VCPR)
 IF (LHOOK) CALL DR_HOOK('GPVCRS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -243,4 +244,5 @@ ENDIF
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPVCRS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPVCRS

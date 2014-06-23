@@ -61,7 +61,7 @@ USE YOMCT0   , ONLY : LECMWF
 USE YOMVERT  , ONLY : YRVAB
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBQ
-USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 !     ------------------------------------------------------------------
 
@@ -103,7 +103,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

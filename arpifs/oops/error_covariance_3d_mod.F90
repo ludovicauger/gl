@@ -1,14 +1,11 @@
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
 !> Handle 3d error covariances for the IFS model
 
 module error_covariance_3d_mod
 use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
 use CONTROL_VECTORS_DATA_MIX, only : CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
-use YOMCVA, only : CVA_STRUCT_TYPE, CVA_STRUCT, &
-                 & SCALP_STRUCT_TYPE, SCALP_STRUCT, &
+use YOMCVA, only : CVA_STRUCT, SCALP_STRUCT_TYPE, SCALP_STRUCT, &
                  & CVA_DATA_TYPE, CVA_DATA
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
 
 implicit none
 private
@@ -187,7 +184,7 @@ use yomhook,    only : lhook, dr_hook
 
 implicit none
 type(error_covariance_3d), intent(inout) :: self
-type(fields), intent(in)   :: xb
+type(fields),   intent(in) :: xb
 type(geometry), intent(in) :: geom
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -207,8 +204,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
-use fields_mod, only : fields, fields_copy, fields_set, fields_save, &
-                     & fields_zeros
+use fields_mod, only : fields, fields_copy, fields_set, fields_unset, fields_zeros
 use yomhook,    only : lhook, dr_hook
 
 implicit none
@@ -216,6 +212,7 @@ type(error_covariance_3d), intent(in) :: self
 type(fields), intent(in)    :: dx1
 type(fields), intent(inout) :: dx2
 
+TYPE(SPECTRAL_FIELD) :: YLSPEC
 type(JB_CONTROL_VECTOR) :: YL_CONTROL_VECTOR
 INTEGER(KIND=JPIM) :: INGPBLKS, JJ, JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP2(:,:,:), ZGP3(:,:,:)
@@ -251,16 +248,16 @@ ALLOCATE (ZGP3(NPROMA,NFLEVG*CVA_DATA%NVA3D,INGPBLKS))
 ALLOCATE (ZGP2(NPROMA,CVA_DATA%NVA2D,INGPBLKS))
 
 call fields_copy(dx2,dx1)   ! dx2=dx1
-call fields_set(dx2) ! copy dx2 to IFS arrays
+call fields_set(dx2)
 
 !     Allocate spectral arrays, from suyomb:446
-CALL SUALSPA
-CALL SUALSPA1
+CALL SUALSPA(YLSPEC)
+CALL SUALSPA1(YLSPEC)
 
 ! Generate the spectral fields from gridpoint
 
 CLCONF(1:9)='0AAX00000'
-CALL TRANSINVHAD(CLCONF)
+CALL TRANSINVHAD(CLCONF, YLSPEC)
 
 CALL GSTATS(1448,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
@@ -286,16 +283,15 @@ CALL JBTOMODEL(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
 
 ! convert spectral back to gridpoint
 CLCONF(1:9)='0AAX00000'
-CALL TRANSINVH(CLCONF)
+CALL TRANSINVH(CLCONF, YLSPEC)
 
-call fields_save(dx2) ! copy IFS arrays to dx2
 
 DEALLOCATE (ZGP3)
 DEALLOCATE (ZGP2)
 CALL DEALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
+CALL DEALLLOCATE_SPEC(YLSPEC)
 
-!     Dellocate spectral arrays.
-CALL DEALSPA
+call fields_unset(dx2)
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',1,ZHOOK_HANDLE)
 END ASSOCIATE
@@ -304,7 +300,7 @@ end subroutine mult
 ! ------------------------------------------------------------------------------
 
 subroutine invmult(self,dx1,dx2)
-use parkind1, only : jprb
+use parkind1,   only : jprb
 use fields_mod, only : fields
 use yomhook,    only : lhook, dr_hook
 
@@ -334,7 +330,7 @@ end subroutine invmult
 
 subroutine randomize(self, xx)
 use fields_mod, only : fields
-use parkind1, only : jprb
+use parkind1,   only : jprb
 use yomhook,    only : lhook, dr_hook
 
 implicit none

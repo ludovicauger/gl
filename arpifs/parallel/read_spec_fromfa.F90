@@ -34,9 +34,9 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM, CNMEXP, NPRINTLEV, &
  & LARPEGEF_RDGP_TRAJHR, LARPEGEF_RDGP_TRAJBG
 USE YOMOPH   , ONLY : CFNTRAJHR, CFNTRAJBG
-USE YOMDIMF  , ONLY : NS3D, NS1D
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPSP
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMSP    , ONLY : SPA3
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 ! ------------------------------------------------------------------
 
@@ -59,11 +59,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "copy_spa2spec.intfb.h"
 #include "suspec.intfb.h"
 
 ! ------------------------------------------------------------------
 
+ASSOCIATE(NS3D=>YRDIMF%NS3D, NS1D=>YRDIMF%NS1D)
 IF (LHOOK) CALL DR_HOOK('READ_SPEC_FROMFA',0,ZHOOK_HANDLE)
 
 ! ------------------------------------------------------------------
@@ -98,7 +98,7 @@ IF (LLBACKGR) THEN
     WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file ',CFNTRAJBG
     WRITE(NULOUT,'(A)') ' and copy on SPA3,SPSP,SPA1.'
   ENDIF
-  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJBG)
+  CALL SUSPEC(SPA3,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJBG)
 
   ! * Restore the initial content of CFNTRAJBG
   CFNTRAJBG=CLFNTRAJBG_SAVE
@@ -128,7 +128,7 @@ ELSE
       CALL ABOR1(' READ_SPEC_FROMFA: ABOR1 called ')
     ENDIF
 
-    CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJHR)
+    CALL SUSPEC(SPA3,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJHR)
 
     ! * Restore the initial content of CFNTRAJHR
     CFNTRAJHR=CLFNTRAJHR_SAVE
@@ -138,9 +138,10 @@ ELSE
 ENDIF
 
 ! * Transfer the content of SPA3,SPSP,SPA1 into YD_SPEC:
-CALL COPY_SPA2SPEC(NS3D,1,NS1D,SPA3,SPSP,SPA1,YD_SPEC)
+YD_SPEC = SPA3
 
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READ_SPEC_FROMFA',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE READ_SPEC_FROMFA

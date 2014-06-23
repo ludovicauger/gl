@@ -1,12 +1,9 @@
-SUBROUTINE TRANSINVHAD(CDCONF)
+SUBROUTINE TRANSINVHAD(CDCONF, YDSP)
 
 !**** *TRANSINVHAD * - Inverse transforms - adjoint
 
 !     Purpose.  Perform inverse transform (spectral to gridpoint)
 !     --------
-
-!**   Interface.  CALL TRANSINVHAD(CDCONF)
-!     ---------- 
 
 !     Explicit arguments :
 !     --------------------
@@ -34,17 +31,19 @@ SUBROUTINE TRANSINVHAD(CDCONF)
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP    , ONLY : SPVOR, SPDIV, SPHV, SPSP, SPGFL, SPVOR_FLT, SPDIV_FLT  
-USE YOMDIMF  , ONLY : LADER, LVOR
-USE YOMGMV   , ONLY : GMV,GMVS
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPVOR_FLT, SPDIV_FLT  
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMGMV   , ONLY : YRGMV
+USE YOMGFL   , ONLY : YRGFL
 USE YOMDYNA   ,ONLY : LGRADSP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
 !     ------------------------------------------------------------------
 
@@ -57,6 +56,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "transinv_mdlad.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & LADER=>YRDIMF%LADER, LVOR=>YRDIMF%LVOR, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -67,10 +69,10 @@ LLVOR=LVOR.AND.LLDERR
 
 IF(LLMODE) THEN
   IF (LGRADSP) THEN
-    CALL TRANSINV_MDLAD(SPVOR,SPDIV,SPSP,SPHV,SPGFL,&
+    CALL TRANSINV_MDLAD(YDSP%VOR,YDSP%DIV,YDSP%SP,YDSP%HV,YDSP%GFL,&
      & GMV,GMVS,GFL,LLDERR,LLVOR,LLFSCOMP,PSPVOR_FLT=SPVOR_FLT,PSPDIV_FLT=SPDIV_FLT)  
   ELSE
-    CALL TRANSINV_MDLAD(SPVOR,SPDIV,SPSP,SPHV,SPGFL,&
+    CALL TRANSINV_MDLAD(YDSP%VOR,YDSP%DIV,YDSP%SP,YDSP%HV,YDSP%GFL,&
      & GMV,GMVS,GFL,LLDERR,LLVOR,LLFSCOMP)  
   ENDIF
 ELSE
@@ -79,4 +81,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE TRANSINVHAD

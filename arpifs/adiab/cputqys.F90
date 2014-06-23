@@ -53,9 +53,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RCPD, RCPV
-USE YOM_YGFL , ONLY : YGFL, YQ     
+USE YOM_YGFL , ONLY : YGFL
 USE YOMSC2   , ONLY : NFLDSLB1
-USE YOMGMV   , ONLY : YT1
+USE YOMGMV   , ONLY : YRGMV
  
 !  ----------------------------------------------------------------------
 
@@ -88,7 +88,7 @@ REAL(KIND=JPRB)   ,TARGET, INTENT(IN)    :: PVT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIS(KPROMA,0:KFLEV) 
 
 REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PB1(KPROMA,NFLDSLB1) 
-REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGMVT1(KPROMA,KFLEV,YT1%NDIM) 
+REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGMVT1(KPROMA,KFLEV,YRGMV%YT1%NDIM) 
 REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1)
 
 !  ----------------------------------------------------------------------
@@ -112,7 +112,9 @@ REAL(KIND=JPRB) :: ZDTT1(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  ----------------------------------------------------------------------
-ASSOCIATE(NFLSA=>YRDIMV%NFLSA)
+ASSOCIATE(YT1=>YRGMV%YT1, &
+ & NFLSA=>YRDIMV%NFLSA, &
+ & YQ=>YGFL%YQ)
 IF (LHOOK) CALL DR_HOOK('CPUTQYS',0,ZHOOK_HANDLE)
 !  ----------------------------------------------------------------------
 

@@ -26,11 +26,9 @@ SUBROUTINE GEMS_INIT_AD( KIDIA, KFDIA, KLEV, KLON, KTRAC, &
 !     A. Inness   30-Jan-2013   Add CHEM fields
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOM_YGFL , ONLY : NAERO, NGHG, NGRG, YGRG, &
- & YGHG, YAERO, YGFL, NCHEM, YCHEM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -53,6 +51,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YGRG=>YGFL%YGRG, YAERO=>YGFL%YAERO, YGHG=>YGFL%YGHG, NGRG=>YGFL%NGRG, &
+ & NCHEM=>YGFL%NCHEM, NGHG=>YGFL%NGHG, NAERO=>YGFL%NAERO, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('GEMS_INIT_AD',0,ZHOOK_HANDLE)
 
 ALLOCATE( PCEN(KLON,KLEV,KTRAC) )
@@ -90,4 +90,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GEMS_INIT_AD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GEMS_INIT_AD

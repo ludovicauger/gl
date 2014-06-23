@@ -49,7 +49,7 @@ USE YOMLAP   , ONLY : YRLAP
 USE YOMCST   , ONLY : ROMEGA, RA
 USE YOMSTA   , ONLY : YRSTA
 USE YOMMP    , ONLY : YRMP
-USE YOM_YGFL , ONLY : YQ, YGFL
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
  & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
+ & YQ=>YGFL%YQ, &
  & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------

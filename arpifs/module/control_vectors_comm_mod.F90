@@ -575,7 +575,7 @@ ELSE
   ENDIF
 
   IF (kend<=isplen) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
     jj=0
     DO iv=1,NPRTRV
       IF (ylsp%ns2l(iv)>0) THEN
@@ -735,7 +735,7 @@ ELSE
   ENDIF
 
   IF (kend<=isplen) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
     jj=0
     DO iv=1,NPRTRV
       IF (ylsp%ns2l(iv)>0) THEN
@@ -806,7 +806,7 @@ CALL PE2SET(MYPROC,ia,ib,ja,jb)
 ! initial condition
 ! -----------------
 IF (ydcv%linitcv) THEN
-  CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+  CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
   IF (.NOT.LELAM) THEN
     DO jf=1,ylsp%ns2d
       DO jm=1,ylsp%nump
@@ -876,7 +876,7 @@ ENDIF
 ! model error if needed
 ! ---------------------
 IF (ydcv%nmoderr>0) THEN
-  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+  CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
   DO jcomp=1,ydcv%nmoderr
     ifoff=jfoff
     IF (.NOT.LELAM) THEN
@@ -1049,7 +1049,7 @@ DO jp=1,NPROC
         ENDIF
       ENDIF
     ELSE
-      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
       ispec2=0
       IF (.NOT.LELAM) THEN
         DO jm=1,ylsp%numpp(ja)
@@ -1075,7 +1075,7 @@ DO jp=1,NPROC
 ! model error
 ! -----------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     ispec2=0
     IF (.NOT.LELAM) THEN
       DO jm=1,ylsp%numpp(ja)
@@ -1235,7 +1235,7 @@ DO jp=1,NPROC
       ENDDO
 
     ELSE
-      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
           DO jm=1,ylsp%numpp(ja)
@@ -1306,7 +1306,7 @@ DO jp=1,NPROC
 ! Pack model error if needed
 ! --------------------------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     DO jcomp=1,ydcv%nmoderr
       ifoff=jfoff
       IF (.NOT.LELAM) THEN
@@ -1544,7 +1544,7 @@ DO jp=1,NPROC
       ENDDO
 
     ELSE
-      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+      CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
           DO jm=1,ylsp%numpp(ja)
@@ -1615,7 +1615,7 @@ DO jp=1,NPROC
 ! Unpack model error if needed
 ! ----------------------------
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
     DO jcomp=1,ydcv%nmoderr
       ifoff=jfoff
       IF (.NOT.LELAM) THEN

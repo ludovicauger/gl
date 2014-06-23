@@ -37,7 +37,7 @@ SUBROUTINE SUMCUF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM    ,ONLY : YRDIM
-USE YOMDYN    ,ONLY : TSTEP
+USE YOMDYN    ,ONLY : YRDYN
 USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
  & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
@@ -66,7 +66,8 @@ LOGICAL                         :: LLCONT   ,LLJ
 #include "sufpcuf.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 

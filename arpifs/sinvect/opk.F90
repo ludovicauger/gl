@@ -66,9 +66,10 @@ USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMSP    , ONLY : SPQ
+USE YOMSP    , ONLY : SPA3
 USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,NECOAD
 USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
@@ -1206,7 +1207,7 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 !     - zero specific humidity
 
-  SPQ(:,:) = 0.0_JPRB
+  SPA3%Q(:,:) = 0.0_JPRB
 
 !     - spectral truncation
 
@@ -1258,10 +1259,10 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
   IF(NLANTYPE == 8.OR. NLANTYPE == 9) THEN
     JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    SPQ(:,:) = 0.0_JPRB
+    SPA3%Q(:,:) = 0.0_JPRB
     CALL CHAVAR   (YL_ZVAZH)
     CALL CHAVARAD (YL_ZVAZH)
-    SPQ(:,:) = 0.0_JPRB
+    SPA3%Q(:,:) = 0.0_JPRB
     JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
   ELSE
     CALL CAININ (YL_ZVAZX)
@@ -1305,7 +1306,7 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 !     - zero specific humidity
 
-  SPQ(:,:) = 0.0_JPRB
+  SPA3%Q(:,:) = 0.0_JPRB
 
   YL_ZVAZG=0.0_JPRB
   CALL CAINAD (YL_ZVAZG)

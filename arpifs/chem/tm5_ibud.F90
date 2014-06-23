@@ -46,9 +46,9 @@ SUBROUTINE TM5_IBUD(KIDIA, KFDIA, KLON, PRR, PRJ, PY, PCR2, PCR3)
 
 
 
-USE PARKIND1 , ONLY : JPIM,    JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : NCHEM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
 USE TM5_CHEM_MODULE , ONLY : NRJ, NRR, NREAC
 USE TM5_PHOTOLYSIS_NEW , ONLY : NPHOTO
 USE YOMLUN   , ONLY : NULOUT
@@ -60,7 +60,7 @@ IMPLICIT NONE
 !             ---------
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON
-REAL(KIND=JPRB),INTENT(IN)    :: PY(KLON,NCHEM+3)  ! concentrations
+REAL(KIND=JPRB),INTENT(IN)    :: PY(KLON,YGFL%NCHEM+3)  ! concentrations
 REAL(KIND=JPRB),INTENT(IN)    :: PRJ(KLON,NPHOTO)  ! photolysis reaction rates at specific level
 REAL(KIND=JPRB),INTENT(IN)    :: PRR(KLON,NREAC)   ! chemistry reaction rates at specific level
 REAL(KIND=JPRB),INTENT(INOUT) :: PCR2(KLON,NPHOTO) ! photolysis budget accumulators
@@ -77,7 +77,6 @@ INTEGER(KIND=JPIM) :: JL, JR, J1, J2
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TM5_IBUD',0,ZHOOK_HANDLE )
-
 
       DO JR=1_JPIM,NPHOTO !photolysis rates
          J1=nrj(JR)
@@ -104,5 +103,4 @@ IF (LHOOK) CALL DR_HOOK('TM5_IBUD',0,ZHOOK_HANDLE )
 
 
 IF (LHOOK) CALL DR_HOOK('TM5_IBUD',1,ZHOOK_HANDLE )
-
 END SUBROUTINE TM5_IBUD

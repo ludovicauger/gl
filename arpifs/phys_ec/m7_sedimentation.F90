@@ -53,8 +53,8 @@ SUBROUTINE m7_sedimentation &
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM  , JPRB
-USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !  USE mo_kind,         ONLY: dp
 !  USE mo_time_control, ONLY: time_step_len,        delta_time
@@ -65,14 +65,13 @@ USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
 !  USE mo_aero_mem,     ONLY: sed, vsediment, rwet, densaer
 
 !USE YOMCST    ,ONLY : RD, RG, RTT 
-USE YOMCST    ,ONLY : RG, RTT 
+USE YOMCST   , ONLY : RG, RTT 
 !USE YOETHF    ,ONLY : RVTMP2
 USE YO_AERO_M7,ONLY : ntrac, nmod, nmode, &
   &                   sigma, sigmaln,     &
   &                   cmedr2mmedr, cphas, &
   &                   lsedi
-
-USE YOM_YGFL  ,ONLY : NACTAERO 
+USE YOM_YGFL , ONLY : YGFL
  
   IMPLICIT NONE
 
@@ -87,7 +86,7 @@ REAL(KIND=JPRB),INTENT(IN) :: PTSPHY
 
 REAL(KIND=JPRB),INTENT(IN) :: pxtm1(klon ,klev,ntrac)
   
-REAL(KIND=JPRB),INTENT(INOUT) :: pxtte(klon ,klev,ntrac), PAERODDF(klon,NACTAERO,8)
+REAL(KIND=JPRB),INTENT(INOUT) :: pxtte(klon ,klev,ntrac), PAERODDF(klon,YGFL%NACTAERO,8)
 
 !--- Diagnostic stream:
 
@@ -114,6 +113,7 @@ REAL(KIND=JPRB) :: zxtp1(klon ,klev,ntrac)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
 
   !--- 0) Initialisations:
@@ -284,4 +284,5 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE m7_sedimentation

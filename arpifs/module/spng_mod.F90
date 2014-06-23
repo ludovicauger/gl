@@ -41,7 +41,7 @@ USE YOMCT0   , ONLY : LTWOTL
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSTA   , ONLY : YRSTA
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 SAVE
@@ -101,7 +101,8 @@ REAL(KIND=JPRB) :: ZALTF(YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',0,ZHOOK_HANDLE)
 !--------------------------------------------------------------------------
 

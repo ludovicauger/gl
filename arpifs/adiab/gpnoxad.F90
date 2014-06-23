@@ -57,7 +57,7 @@ SUBROUTINE GPNOXAD(KPROMA,KSTART,KPROF,KFLEV,PNO2,PO3,PNOX,PSOL,&
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG, RD, RNAVO,RPI
 USE YOMANCS  , ONLY : RMDI
 
@@ -77,7 +77,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOX5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJNO25(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,YRDIMF%NPPM) 
 
 !     ------------------------------------------------------------------
 
@@ -94,6 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('GPNOXAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -157,4 +158,5 @@ ENDDO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNOXAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPNOXAD

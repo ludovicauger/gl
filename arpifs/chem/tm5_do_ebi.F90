@@ -48,10 +48,10 @@ SUBROUTINE TM5_DO_EBI(KIDIA, KFDIA, KLON, KMAXIT, PDT, PRR, PRJ, PY0, PY, PVD,PR
 
 
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE YOM_YGFL , ONLY : NCHEM 
+USE YOM_YGFL , ONLY : YGFL
 USE TM5_CHEM_MODULE, ONLY :  io3 , ih2o2, ich4, ico, &
    &   ihno3,  ich3o2h,  ich2o,  ipar, ieth,  iole,  iald2  , ipan, &
    &   irooh,  iorgntr, iisop,   iso2,   idms,   inh3,   iso4,  inh4, &  
@@ -94,9 +94,9 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON , KMAXIT
 REAL(KIND=JPRB),INTENT(IN)    :: PDT
 REAL(KIND=JPRB),INTENT(IN)    :: PRR(KLON,NREAC)
 REAL(KIND=JPRB),INTENT(IN)    :: PRJ(KLON,NPHOTO)   
-REAL(KIND=JPRB),INTENT(IN)    :: PY0(KLON,NCHEM)   ! initial concentrations
-REAL(KIND=JPRB),INTENT(IN)    :: PVD(KLON,NCHEM)   ! deposition velocities ... in case we apply them here...
-REAL(KIND=JPRB),INTENT(INOUT) :: PY(KLON,NCHEM+3)  ! final concentrations
+REAL(KIND=JPRB),INTENT(IN)    :: PY0(KLON,YGFL%NCHEM)   ! initial concentrations
+REAL(KIND=JPRB),INTENT(IN)    :: PVD(KLON,YGFL%NCHEM)   ! deposition velocities ... in case we apply them here...
+REAL(KIND=JPRB),INTENT(INOUT) :: PY(KLON,YGFL%NCHEM+3)  ! final concentrations
 REAL(KIND=JPRB),INTENT(IN)    :: PRES(KLON)        ! full level pressure
 
 ! * LOCAL 

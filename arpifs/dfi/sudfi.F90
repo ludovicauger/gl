@@ -45,7 +45,7 @@ USE YOMDFI   , ONLY : NTPDFI, NEDFI, NSTDFI, NSTDFIA, TAUS, TAUC, &
  & RTDFI, RTDFIA, LADIFH, NOFFSETDFI, RDFIS
 USE YOMJCDFI , ONLY : NSUBDFI, QNORM_ADJUST_VOR, QNORM_ADJUST_DIV, &
                     & QNORM_ADJUST_T, QNORM_ADJUST_Q, QNORM_ADJUST_LNSP
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMPHY   , ONLY : LMPHYS 
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMVAR   , ONLY : LJCDFI
@@ -73,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUDFI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -318,4 +319,5 @@ WRITE(NULOUT,'(''QNORM_ADJUST_LNSP='',E14.6)') QNORM_ADJUST_LNSP
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUDFI',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUDFI

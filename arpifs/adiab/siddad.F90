@@ -58,7 +58,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RD
-USE YOMDYN   , ONLY : SITR
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -87,7 +87,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & SITR=>YRDYN%SITR)
 IF (LHOOK) CALL DR_HOOK('SIDDAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

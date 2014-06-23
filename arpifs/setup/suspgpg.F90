@@ -44,9 +44,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGFL   , ONLY : GFL
+USE YOMGFL   , ONLY : YRGFL
 USE YOMMP    , ONLY : YRMP
-USE YOM_YGFL , ONLY : YGFL, YGFLC
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -65,7 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
- & NBSETLEV=>YRMP%NBSETLEV)
+ & NBSETLEV=>YRMP%NBSETLEV, &
+ & YCOMP=>YGFL%YCOMP, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -73,8 +75,8 @@ IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 !            ---------------------------
 
 DO JGFL=1,YGFL%NUMFLDS
-  IF(KPARAM == YGFLC(JGFL)%IGRBCODE) THEN
-    IPT=YGFLC(JGFL)%MP
+  IF(KPARAM == YCOMP(JGFL)%IGRBCODE) THEN
+    IPT=YCOMP(JGFL)%MP
     EXIT
   ENDIF
 ENDDO

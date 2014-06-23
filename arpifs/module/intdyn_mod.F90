@@ -32,9 +32,8 @@ MODULE INTDYN_MOD
 !  K. YESSAD (Feb 2014): some structures have been moved in INTDYNSL_MOD.
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 
 IMPLICIT NONE

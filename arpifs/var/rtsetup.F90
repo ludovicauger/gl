@@ -52,7 +52,7 @@ USE YOMSATS  , ONLY : O3CLRT, NVALCHAN, RADPRE, SATGRP_TABLE, &
  & M__MaxIASIChans
 USE YOEPHY   , ONLY : LERAIN, LEMWAVE
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOM_YGFL , ONLY : JPGHG, NGHG
+USE YOM_YGFL , ONLY : YGFL, JPGHG
 USE YOMSTA   , ONLY : YRSTA
 
 !     ------------------------------------------------------------------
@@ -79,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! #include "sunne.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -233,4 +234,5 @@ O3CLRT(1:NLSAT)=(/&
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RTSETUP',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RTSETUP

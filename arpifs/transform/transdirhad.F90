@@ -1,12 +1,9 @@
-SUBROUTINE TRANSDIRHAD(CDCONF)
+SUBROUTINE TRANSDIRHAD(CDCONF, YDSP)
 
 !**** *TRANSDIRHAD * - Direct transforms adjoint
 
 !     Purpose.  Perform direct transform (gridpoint to spectral)
 !     --------
-
-!**   Interface.  CALL TRANSDIRHAD(CDCONF)
-!     ---------- 
 
 !     Explicit arguments :
 !     --------------------
@@ -34,9 +31,11 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 CHARACTER(LEN=1),INTENT(IN)  :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "transdir_mdlad.intfb.h"
@@ -44,7 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL TRANSDIR_MDLAD(CDCONF)
+CALL TRANSDIR_MDLAD(CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',1,ZHOOK_HANDLE)

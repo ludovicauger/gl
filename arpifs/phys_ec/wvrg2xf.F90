@@ -46,7 +46,7 @@ SUBROUTINE WVRG2XF(P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE SURFACE_FIELDS_MIX   ,ONLY : SD_WS, YSD_WS
+USE SURFACE_FIELDS_MIX   ,ONLY : YRSURF
 
 !     ------------------------------------------------------------------
 
@@ -65,6 +65,7 @@ INTEGER(KIND=JPIM) :: IEND, IBL, IST, JROF, JSTGLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(SD_WS=>YRSURF%SD_WS, YSD_WS=>YRSURF%YSD_WS)
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -87,4 +88,5 @@ CALL GSTATS(1426,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE WVRG2XF

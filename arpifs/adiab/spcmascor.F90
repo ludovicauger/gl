@@ -1,4 +1,4 @@
-SUBROUTINE SPCMASCOR( YDLAP )
+SUBROUTINE SPCMASCOR(YDLAP, YDSPEC)
 
 !**** *SPCMASCOR* - MASS CORRECTION IN SPECTRAL SPACE.
 !                   "MASCOR" cheap formulation of mass corrector.
@@ -41,15 +41,16 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
-USE YOMMASS  , ONLY : GMASSINC, GMASSI, GMASS0
-USE YOMSP    , ONLY : SPSP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TLAP)    ,INTENT(IN)    :: YDLAP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -63,21 +64,21 @@ IF (LHOOK) CALL DR_HOOK('SPCMASCOR',0,ZHOOK_HANDLE)
 IF (NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) ' '
   WRITE(NULERR,*) '*** SPCMASCOR at step ',NSTEP,' *** START ***'
-  WRITE(NULERR,*) '   Initial mass = ',GMASSI
-  WRITE(NULERR,*) '   Current mass = ',GMASS0
-  WRITE(NULERR,*) '   Increment    = ',GMASSINC
+  WRITE(NULERR,*) '   Initial mass = ',YRDYN%GMASSI
+  WRITE(NULERR,*) '   Current mass = ',YRDYN%GMASS0
+  WRITE(NULERR,*) '   Increment    = ',YRDYN%GMASSINC
   WRITE(NULERR,*) '   Uncorrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
 ENDIF
 
 ! * apply mass correction.
-SPSP(YDLAP%NASM0(0))=SPSP(YDLAP%NASM0(0))-GMASSINC
+YDSPEC%SP(YDLAP%NASM0(0))=YDSPEC%SP(YDLAP%NASM0(0))-YRDYN%GMASSINC
 
 IF ( NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Corrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
   WRITE(NULERR,*)'*** SPCMASCOR at step ',NSTEP,' ***  END  ***'
 ENDIF
 

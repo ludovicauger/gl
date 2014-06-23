@@ -1,23 +1,6 @@
-SUBROUTINE WRSPEC
+SUBROUTINE WRSPEC(YDSPEC)
 
 !**** *WRSPEC*  - write out spectral arrays
-
-!     Purpose.
-!     --------
-
-!**   Interface.
-!     ----------
-!        *CALL* *WRSPEC
-
-!        Explicit arguments :      None.
-!        --------------------
-
-!        Implicit arguments :      None.
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
 
 !     Externals.
 !     ----------
@@ -39,47 +22,27 @@ SUBROUTINE WRSPEC
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LALLOPR, LELAM
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NS3D, NS2D
-USE YOMSP    , ONLY : SPA3, SPA2, SPA3SAVE, SPA2SAVE
+USE YOMCT0   , ONLY : LELAM
+USE YOMSP    , ONLY : SPASAVE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
+                              & ALLOCATE_SPEC, ALLOCATED_SPEC
 IMPLICIT NONE
-
-
-LOGICAL :: LLFIRST
+TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "euvcopy.intfb.h"
 
-DATA LLFIRST /.TRUE./
-
 !     ------------------------------------------------------------------
+ 
+IF (LHOOK) CALL DR_HOOK('WRSPEC',0,ZHOOK_HANDLE)
 
 !*       3.    COPY SPECTRAL DATA
 !              ------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, &
- & NSPEC2=>YRDIM%NSPEC2)
-IF (LHOOK) CALL DR_HOOK('WRSPEC',0,ZHOOK_HANDLE)
-IF (.NOT.ASSOCIATED(SPA3SAVE)) THEN
-  ALLOCATE (SPA3SAVE(NFLSUR,NSPEC2,NS3D))
-  IF (LLFIRST.OR.LALLOPR) THEN
-    WRITE(NULOUT,9) 'SPA3SAVE ',SIZE(SPA3SAVE ),SHAPE(SPA3SAVE)
-  ENDIF
-ENDIF
-IF (.NOT.ASSOCIATED(SPA2SAVE)) THEN
-  ALLOCATE(SPA2SAVE(NSPEC2,NS2D))
-  IF (LLFIRST.OR.LALLOPR) THEN
-    WRITE(NULOUT,9) 'SPA2SAVE ',SIZE(SPA2SAVE ),SHAPE(SPA2SAVE)
-    LLFIRST=.FALSE.
-  ENDIF
-ENDIF
 
-SPA3SAVE(:,:,:)=SPA3(:,:,:)
-SPA2SAVE(:,:)=SPA2(:,:)
-
-!     ------------------------------------------------------------------
+IF (.NOT.ALLOCATED_SPEC(SPASAVE)) THEN
+  CALL ALLOCATE_SPEC(SPASAVE, YDSPEC)
+ENDIF
+SPASAVE = YDSPEC
 
 !*       4.    COPY ALADIN MEAN WIND
 !              ---------------------
@@ -89,8 +52,5 @@ IF (LELAM) THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
 IF (LHOOK) CALL DR_HOOK('WRSPEC',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE WRSPEC

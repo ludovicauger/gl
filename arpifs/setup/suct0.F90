@@ -118,14 +118,13 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
  &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN,&
- &                    NUNDEFLD, LCOUPLO4
-USE YOMDYN   , ONLY : TSTEP
+ &                    NUNDEFLD, LCOUPLO4, LSLPHY
+USE YOMDYN   , ONLY : YRDYN
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
 USE YOMMP0   , ONLY : NPROC, NPRGPEW
 USE YOMOPH   , ONLY : CFPATH
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
-USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 
 !      ----------------------------------------------------------------
@@ -150,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
@@ -211,6 +211,11 @@ NINTERPINCR =1
 IF (NUCONF > 0) THEN
   NCONF=NUCONF
 !     else NCONF is the namelist value (default is 1)
+ENDIF
+
+IF(NUCONF == 302) THEN
+  LIFSTRAJ=.TRUE.
+  LOBSC1=.TRUE.
 ENDIF
 
 !     time step
@@ -919,4 +924,5 @@ WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)')&
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCT0',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUCT0

@@ -29,6 +29,12 @@ SAVE
 
 !!! Additionally, TSTEP must go in YOMCT0.
 
+
+! JPSLDIMK  : maximum possible value for NSLDIMK
+INTEGER(KIND=JPIM),PARAMETER :: JPSLDIMK=4
+
+TYPE :: TDYN
+
 !     -------------------------------------------------------------------------
 
 !*    Control variables for the DYNAMICS
@@ -449,7 +455,6 @@ LOGICAL :: LSLINL
 !            * L3DTURB=.T. adds +2 (first for KM, second for KH)
 !            * NSPLITHOI=1 adds +1 (always the last one) for weights
 !                         applied to physical tendencies
-! JPSLDIMK  : maximum possible value for NSLDIMK
 
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
@@ -537,7 +542,6 @@ INTEGER(KIND=JPIM) :: NSVDLAG
 INTEGER(KIND=JPIM) :: NSPLTHOI
 LOGICAL :: LSPLTHOIGFL
 INTEGER(KIND=JPIM) :: NSLDIMK
-INTEGER(KIND=JPIM),PARAMETER :: JPSLDIMK=4
 INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX
@@ -588,6 +592,88 @@ LOGICAL :: LADVFW
 ! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
 
 LOGICAL :: LDRY_ECMWF
+
+!=========== VARIABLES FOR ECMWF DIFFUSION SETUP =========================!
+
+! horizontal diffusion serves 4 purposes, 
+! a) to compensate for actual viscosity (physics)
+! b) to stop the build-up of energy/enstrophy at the smallest scales
+! c) as a sponge at the top of the model
+! d) to keep the TL and NL evolution similar 
+! With LGRADSP=T (b) does not happen anymore, but there is still "physics" missing 
+! (i.e. averaged fluctuations on the resolved grid) due to the closure problem. 
+! We also still need the sponge layer to prevent unphysical reflections of vertically 
+! propagating gravity waves from the model top.
+! Given that (b) is solved by the LGRADSP=T filter, less strong (horizontal) diffusion may be applied 
+! in the model integration.
+! The switches LHDIFFM and NDIFFACT express the strength of horizontal diffusion as a multiple of the time-step.
+! The switch LGPSTRESS=T (+tuning parameters RCLSTRESS, RCLPOLE) provide
+! an alternative non-linear diffusion (together with spectral viscosity) to add physically based averaged
+! fluctuations. For simplicity the sponge is left as tuned in the standard diffusion case.
+
+! LGRADSP   : special switch for de-aliasing the pressure gradient term ( now in YOMDYNA)
+! LHDIFFM   : if true, apply horizontal diffusion as a multiple of the time-step (outside sponge)
+! NDIFFACT  : specifies the multiple of the time-step for horizontal diffusion (outside sponge)
+! LGPSTRESS : switch for computing 2D stress tensor with dynamic similarity model (default==FALSE),
+!             in this case spectral viscosity is used instead of horizontal diffusion (outside sponge)
+
+! 1) default for model run: LGRADSP=T, LGPSTRESS=F, LHDIFFM=T, NDIFFACT=6-8
+! 2) default for data assimilation: LGRADSP=T, LGPSTRESS=F, LHDIFFM=F
+
+LOGICAL :: LHDIFFM
+INTEGER(KIND=JPIM) :: NDIFFACT
+LOGICAL :: LGPSTRESS
+REAL(KIND=JPRB) :: RCLSTRESS
+REAL(KIND=JPRB) :: RCLPOLE
+
+!     ------------------------------------------------------------------
+
+!     USED TO IMPROVE VECTORIZATION OF SEMI-LAGRANGIAN ADJOINT
+
+!     (=> safe vertical separation for updates)
+
+! NVSEPC    : number of vertical blocks of layers for vertical loops
+!             in the cubic interpolation routines.
+! NVSEPL    : number of vertical blocks of layers for vertical loops
+!             in the linear interpolation routines.
+! LFINDVSEP : computation of NVSEPC and NVSEPL is done if .TRUE.
+INTEGER(KIND=JPIM) :: NVSEPC, NVSEPL
+LOGICAL ::      LFINDVSEP
+
+!-----------------------------------------------------------------------
+
+!*    Global mass variables required for mass correction,
+!     to prevent mass-drift in extended integrations.
+
+!     Global average values are calculated in spnorm
+!     Nils Wedi, 2008-02-08
+
+! GMASSI    : mass at start of integration.
+! GMASS0    : mass at current timestep.
+! GMASSINC  : mass increment to be applied at current time step
+
+! LMASCOR   : .T. apply mass correction
+! LMASDRY   : .F. by default, if .T. only correct the dry mass by subtracting
+!             the total mass of water vapour (see cormass2 used at Meteo-France)
+
+
+LOGICAL         :: LMASCOR
+LOGICAL         :: LMASDRY
+
+REAL(KIND=JPRB) :: GMASSI
+REAL(KIND=JPRB) :: GMASS0
+REAL(KIND=JPRB) :: GMASSINC
+
+!-------------------------------------------------------------------------------
+!     SIBI    : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
+!
+! It is in here, rather than in YOMJG, because it is set up in SUDYN!
+
+REAL(KIND=JPRB), ALLOCATABLE :: SIBI(:,:)
+
+END TYPE TDYN
+
+TYPE(TDYN), POINTER :: YRDYN => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

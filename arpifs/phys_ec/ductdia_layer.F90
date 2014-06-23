@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -73,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -87,4 +88,5 @@ CALL DUCTDIA &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE DUCTDIA_LAYER

@@ -69,7 +69,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : SILNPR
+USE YOMDYN   , ONLY : YRDYN
 USE YOMVERT  , ONLY : YRVETA, YRVFE
 USE YOMCVER  , ONLY : LVERTFE
 
@@ -105,7 +105,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & SILNPR=>YRDYN%SILNPR)
 IF (LHOOK) CALL DR_HOOK('SIVDERI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

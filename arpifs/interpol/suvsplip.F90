@@ -44,17 +44,16 @@ SUBROUTINE SUVSPLIP
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 
 ! arp/ifs dependencies to be solved later.
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVETA
+USE YOMVSPLIP, ONLY : YRVSPLIP
 USE YOMMP0   , ONLY : MYPROC
-
-USE EINT_MOD , ONLY : RVSPTRI  ,RVSPC  ,RFVV
 
 !     ------------------------------------------------------------------
 
@@ -74,15 +73,17 @@ LOGICAL :: LLPRINT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVSPLIP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 LLPRINT=.FALSE.
 
-ALLOCATE(RVSPTRI (NFLEVG,-1:1))
-ALLOCATE(RVSPC (10))
-ALLOCATE(RFVV (4,-1:NFLEVG+2,4))
+ALLOCATE(YRVSPLIP%RVSPTRI (YRDIMV%NFLEVG,-1:1))
+ALLOCATE(YRVSPLIP%RVSPC (10))
+ALLOCATE(YRVSPLIP%RFVV (4,-1:YRDIMV%NFLEVG+2,4))
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & RVSPTRI=>YRVSPLIP%RVSPTRI, RVSPC=>YRVSPLIP%RVSPC, RFVV=>YRVSPLIP%RFVV)
 
 IDIM=NFLEVG+2
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)

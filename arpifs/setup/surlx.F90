@@ -40,7 +40,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NSTOP
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMRLX   , ONLY : LRLXG   ,NRLXAN   ,&
  & NFRLXG   ,NFRLXU   ,NPRLX3D   ,NPRLX2D   ,&
  & LRLXVO   ,LRLXDI   ,LRLXTE,LRLXQ   ,LRLXLP   ,&
@@ -72,7 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SURLX',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------

@@ -60,8 +60,8 @@ USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS, LSTRASP, LSTRASPN, RHCRIT1S, RHCRIT2S
 USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NTSW, NSW
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
+USE YOMGFL   , ONLY : YRGFL
+USE YOM_YGFL , ONLY : YGFL
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 
@@ -77,14 +77,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su1yom.intfb.h"
 #include "suaersn.intfb.h"
 #include "suclopn.intfb.h"
-#include "spnorm.intfb.h"
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & YA=>YGFL%YA, YI=>YGFL%YI, YS=>YGFL%YS, YR=>YGFL%YR, YL=>YGFL%YL, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -235,11 +236,10 @@ ENDIF
 !      5.  Do the job
 !          ----------
 
-WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
-call spnorm(0)
 IF (LAVCGL) THEN
   CALL FORECAST_ERROR
 ELSEIF (LFCOBS) THEN
+  WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
   CALL CFCSENS2OBS
 ELSE
   CALL CVA2

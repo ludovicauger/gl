@@ -6,6 +6,8 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TDIMF
+
 ! === NUMBER OF FIELDS ========================================================
 
 ! NFTHER : number of spectral thermodynamic variables
@@ -37,6 +39,10 @@ LOGICAL :: LVOR
 LOGICAL :: LADER
 LOGICAL :: LUVDER
 LOGICAL :: LSPT
+
+END TYPE TDIMF
+
+TYPE(TDIMF), POINTER :: YRDIMF => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIMF

@@ -40,8 +40,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
-USE SURFACE_FIELDS_MIX, ONLY : &
- & SP_SB, YSP_SB, SD_VF, YSD_VF
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMMCC   , ONLY : TEMPICE
 
 !     ------------------------------------------------------------------
@@ -63,7 +62,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
+ & YSP_SB=>YRSURF%YSP_SB)
 IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

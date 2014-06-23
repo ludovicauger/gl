@@ -43,14 +43,13 @@ SUBROUTINE RADVIS_LAYER( KDIM, PAUX, state, GEMSL, PDIAG)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM , JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  GEMS_LOCAL_TYPE, AUX_DIAG_TYPE
 USE YOMPHY2  , ONLY : TSPHY
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
-USE YOM_YGFL , ONLY : NACTAERO
+USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
 
@@ -76,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('RADVIS_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -106,4 +106,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADVIS_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RADVIS_LAYER

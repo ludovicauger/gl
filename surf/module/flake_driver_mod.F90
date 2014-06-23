@@ -7,15 +7,15 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
                   & LDLAKEPOINT,                     &
                   & PSSRFLTI,PSLRFL,PAHFSTI,PEVAPTI, &
                   & PUSTRTI,PVSTRTI,PFRTI,      &
-                  & PLDEPT,PGEMU,PTSTP,              &
+                  & PLDEPT,PGEMU,PTSTP,              & 
 
-                  & PTLICEM1M,PTLMNWM1M,PTLWMLM1M,PTLBOTM1M,PTLSFM1M, &
+                  & PTLICEM1M,PTLMNWM1M,PTLWMLM1M,PTLBOTM1M,PTLSFM1M, & 
                   & PHLICEM1M,PHLMLM1M,                               &
 
                   & PTLICE,PTLMNW,PTLWML,                             &
                   & PTLBOT,PTLSF,PHLICE,PHLML )
-
-
+                  
+                  
 
 !------------------------------------------------------------------------------
 !
@@ -23,12 +23,12 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
 !
 !  The FLAKE_DRIVER is a communication routine between HTESSEL
 !  and a FLake routines.
-!  It assigns the FLake variables at the previous time step
+!  It assigns the FLake variables at the previous time step 
 !  to their input values given by the driving model,
 !  calls a routine FLAKE_RADFLUX to compute the radiation fluxes,
 !  calls FLAKE_ENE,
 !  and returns the updated FLake variables to the driving model.
-!  The FLAKE_DRIVER does not contain any Flake physics.
+!  The FLAKE_DRIVER does not contain any Flake physics. 
 !  It only serves as a convenient means to organize calls of Flake routines.
 
 ! Current Code Owner: DWD, Dmitrii Mironov
@@ -39,7 +39,7 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
 ! History:
 ! Version    Date       Name
 ! ---------- ---------- ----
-! 1.00       2005/11/17 Dmitrii Mironov
+! 1.00       2005/11/17 Dmitrii Mironov 
 !  Initial release
 ! 1.01T      2008/03/10 Victor Stepanenko
 !  The code is accomodated to be used in HTESSEL model
@@ -77,7 +77,7 @@ USE YOS_CST         , ONLY:      &
 
 USE FLAKERAD_MOD
 USE FLAKEENE_MOD
-
+ 
 !==============================================================================
 
 IMPLICIT NONE
@@ -88,8 +88,8 @@ IMPLICIT NONE
 
 !  Input (procedure arguments)
 
-INTEGER (KIND = JPIM), INTENT(IN):: KIDIA
-INTEGER (KIND = JPIM), INTENT(IN):: KFDIA
+INTEGER (KIND = JPIM), INTENT(IN):: KIDIA                            
+INTEGER (KIND = JPIM), INTENT(IN):: KFDIA                            
 INTEGER (KIND = JPIM), INTENT(IN):: KLON
 
 
@@ -103,11 +103,11 @@ REAL (KIND = JPRB), INTENT(IN) :: PUSTRTI  (:) ! X-component of momentum flux [N
 REAL (KIND = JPRB), INTENT(IN) :: PVSTRTI  (:) ! Y-component of momentum flux [N m^{-2}]
 REAL (KIND = JPRB), INTENT(IN) :: PLDEPT   (:) ! The lake depth [m]
 REAL (KIND = JPRB), INTENT(IN) :: PGEMU    (:) ! The SIN of latitude
-REAL (KIND = JPRB), INTENT(IN) :: PFRTI    (:,:)  ! TILE FRACTIONS
+REAL (KIND = JPRB), INTENT(IN) :: PFRTI    (:,:)  ! TILE FRACTIONS 
 
 REAL (KIND = JPRB), INTENT(IN) :: PTSTP        ! The model time step [s]
 
-! The prognostic variables at previous time step
+! The prognostic variables at previous time step  
 
 REAL (KIND = JPRB), INTENT(IN) :: PTLICEM1M (:) ! Temperature at the air-ice or snow-ice interface [K]
 REAL (KIND = JPRB), INTENT(IN) :: PTLMNWM1M (:) ! Mean temperature of the water column [K]
@@ -117,7 +117,7 @@ REAL (KIND = JPRB), INTENT(IN) :: PTLSFM1M  (:) ! Shape factor (thermocline)
 REAL (KIND = JPRB), INTENT(IN) :: PHLICEM1M (:) ! Ice thickness [m]
 REAL (KIND = JPRB), INTENT(IN) :: PHLMLM1M  (:) ! Thickness of the mixed-layer [m]
 
-! The prognostic variables at next time step
+! The prognostic variables at next time step  
 
 REAL (KIND = JPRB), INTENT(OUT) :: PTLICE   (:) ! Temperature at the air-ice or snow-ice  interface [K]
 REAL (KIND = JPRB), INTENT(OUT) :: PTLMNW   (:) ! Mean temperature of the water column [K]
@@ -127,7 +127,7 @@ REAL (KIND = JPRB), INTENT(OUT) :: PTLSF    (:) ! Shape factor (thermocline)
 REAL (KIND = JPRB), INTENT(OUT) :: PHLICE   (:) ! Ice thickness [m]
 REAL (KIND = JPRB), INTENT(OUT) :: PHLML    (:) ! Thickness of the mixed-layer [m]
 
-! Local variables
+! Local variables 
 
 TYPE (ROPTICPAR_MEDIUM):: ZOPTICPAR_WATER ! Optical characteristics of water
 TYPE (ROPTICPAR_MEDIUM):: ZOPTICPAR_ICE   ! Optical characteristics of ice
@@ -137,7 +137,7 @@ REAL (KIND = JPRB) :: ZPAR_CORIOLIS (KLON) ! Coriolis parameter [s^{-1}]
 REAL (KIND = JPRB) :: ZT_SFC_P      (KLON) ! Surface temperature [K] at the previous time step
 REAL (KIND = JPRB) :: ZT_SFC_N      (KLON) ! Surface temperature [K] at the next time step
 
-REAL (KIND = JPRB) :: ZH_ML_P_FLK   (KLON) ! Thickness of the mixed-layer [m] at the previous time step
+REAL (KIND = JPRB) :: ZH_ML_P_FLK   (KLON) ! Thickness of the mixed-layer [m] at the previous time step 
 REAL (KIND = JPRB) :: ZH_ML_N_FLK   (KLON) ! Thickness of the mixed-layer [m] at the next time step
 REAL (KIND = JPRB) :: ZH_ICE_P_FLK  (KLON) ! Ice thickness [m] at the previous time step
 REAL (KIND = JPRB) :: ZH_ICE_N_FLK  (KLON) ! Ice thickness [m] at the next time step
@@ -152,7 +152,7 @@ REAL (KIND = JPRB) :: ZT_BOT_P_FLK  (KLON) ! Temperature at the water-bottom sed
 REAL (KIND = JPRB) :: ZT_BOT_N_FLK  (KLON) ! Temperature at the water-bottom sediment interface [K] at the next time step
 REAL (KIND = JPRB) :: ZC_T_P_FLK    (KLON) ! Shape factor (thermocline) at the previous time step
 REAL (KIND = JPRB) :: ZC_T_N_FLK    (KLON) ! Shape factor (thermocline) at the next time step
-
+                    
 REAL (KIND = JPRB) :: ZQ_ICE_FLK    (KLON) ! Heat flux through the snow-ice or air-ice interface [W m^{-2}]
 REAL (KIND = JPRB) :: ZQ_W_FLK      (KLON) ! Heat flux through the ice-water or air-water interface [W m^{-2}]
 REAL (KIND = JPRB) :: ZQ_BOT_FLK    (KLON) ! Heat flux through the water-bottom sediment interface [W m^{-2}]
@@ -169,7 +169,7 @@ REAL (KIND = JPRB) :: ZQ_STAR_FLK     (KLON) ! A generalized heat flux scale [W 
 REAL (KIND = JPRB) :: ZU_STAR_W_FLK   (KLON) ! Friction velocity in the surface layer of lake water [m s^{-1}]
 REAL (KIND = JPRB) :: ZW_STAR_SFC_FLK (KLON) ! Convective velocity scale, using a generalized heat flux scale [m s^{-1}]
 
-INTEGER (KIND = JPIM) :: JL                  ! Loop index
+INTEGER (KIND = JPIM) :: JL                  ! Loop index 
 
 
 !==============================================================================
@@ -202,7 +202,7 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
 
       ZQ_MOMENTUM   (JL) = DSQRT(PUSTRTI(JL)**2+PVSTRTI(JL)**2)
       ZU_STAR_W_FLK (JL) = DSQRT(ZQ_MOMENTUM(JL)/RTPL_RHO_W_R)
-
+  
       ZPAR_CORIOLIS (JL) = 1.D-4 !2_JPRB*(2_JPRB*RPI/RDAY)*PGEMU(JL)
 
 !------------------------------------------------------------------------------
@@ -212,7 +212,7 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
       ZQ_W_FLK(JL) = ZQ_W_FLK(JL)  &
      & + PAHFSTI(JL) + RTPSF_L_EVAP*PEVAPTI(JL)    ! Add sensible and latent heat fluxes (notice the signs)
       IF(ZH_ICE_P_FLK(JL).GE.RH_ICE_MIN_FLK) THEN  ! Ice exists
-        ZQ_ICE_FLK (JL) = ZQ_W_FLK(JL) + RTPL_L_F*PEVAPTI(JL)
+        ZQ_ICE_FLK (JL) = ZQ_W_FLK(JL) + RTPL_L_F*PEVAPTI(JL)  
         ZQ_W_FLK   (JL) = 0._JPRB
         ZT_SFC_P   (JL) = PTLICEM1M (JL)
       ELSE                                         ! No ice cover
@@ -243,8 +243,8 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
 
     &  ZI_ICE_FLK   , ZI_BOT_FLK      , ZI_W_FLK        ,  &
     &  ZI_H_FLK     , ZI_INTM_0_H_FLK , ZI_INTM_H_D_FLK    )
-
-
+    
+    
 !------------------------------------------------------------------------------
 !  Advance FLake variables
 !------------------------------------------------------------------------------
@@ -253,13 +253,13 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
     &  (KIDIA              , KFDIA                  , KLON                    ,      &
     &   PLDEPT             , ZPAR_CORIOLIS          , LDLAKEPOINT             ,      &
     &   ZOPTICPAR_WATER%REXTINCOEF_OPTIC(1)         , PTSTP                   ,      &
-    &   ZT_SFC_P           , ZT_ICE_P_FLK           ,                                &
+	&   ZT_SFC_P           , ZT_ICE_P_FLK           ,                                &
     &   ZT_WML_P_FLK       , ZT_MNW_P_FLK           , ZT_BOT_P_FLK            ,      &
     &   ZH_ICE_P_FLK       , ZH_ML_P_FLK            , ZC_T_P_FLK              ,      &
     &   ZQ_W_FLK           , ZQ_ICE_FLK             , ZU_STAR_W_FLK           ,      &
     &   ZI_ICE_FLK         , ZI_BOT_FLK             , ZI_W_FLK                ,      &
     &   ZI_H_FLK           , ZI_INTM_0_H_FLK        , ZI_INTM_H_D_FLK         ,      &
-
+  
     &   ZT_ICE_N_FLK       , ZT_WML_N_FLK           , ZT_MNW_N_FLK            ,      &
     &   ZT_BOT_N_FLK       , ZH_ICE_N_FLK           , ZH_ML_N_FLK             ,      &
     &   ZC_T_N_FLK         , ZT_SFC_N                                                )
@@ -268,13 +268,13 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
 !  Set output values
 !------------------------------------------------------------------------------
 
-  PTLICE  = ZT_ICE_N_FLK
-  PTLMNW  = ZT_MNW_N_FLK
-  PTLWML  = ZT_WML_N_FLK
-  PTLBOT  = ZT_BOT_N_FLK
-  PTLSF   = ZC_T_N_FLK
-  PHLICE  = ZH_ICE_N_FLK
-  PHLML   = ZH_ML_N_FLK
+  PTLICE  = ZT_ICE_N_FLK 
+  PTLMNW  = ZT_MNW_N_FLK 
+  PTLWML  = ZT_WML_N_FLK 
+  PTLBOT  = ZT_BOT_N_FLK 
+  PTLSF   = ZC_T_N_FLK   
+  PHLICE  = ZH_ICE_N_FLK 
+  PHLML   = ZH_ML_N_FLK  
 
 
 !------------------------------------------------------------------------------

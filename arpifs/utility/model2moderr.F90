@@ -14,9 +14,9 @@ SUBROUTINE MODEL2MODERR(KDIR,YDSPEC,YDGRID)
 !     ------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMGMV   , ONLY : GMV, GMVS
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPA3
+USE YOMGMV   , ONLY : YRGMV
+USE YOMGFL   , ONLY : YRGFL
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
@@ -35,9 +35,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('MODEL2MODERR',0,ZHOOK_HANDLE)
 
 IF (KDIR == 1) THEN
@@ -45,7 +47,7 @@ IF (KDIR == 1) THEN
       jg=MERRSP3(jf)
       DO jj=1,NSPEC2
         DO jl=1,NFLEVL
-          YDSPEC%SP3D(jl,jj,jf) = SPA3(jl,jj,jg)
+          YDSPEC%SP3D(jl,jj,jf) = SPA3%SP3D(jl,jj,jg)
         ENDDO
       ENDDO
     ENDDO
@@ -53,7 +55,7 @@ IF (KDIR == 1) THEN
     DO jf=1,YDSPEC%NS2D
       jg=MERRSP2(jf)
       DO jj=1,NSPEC2
-        YDSPEC%SP2D(jj,jf) = SPA2(jj,jg)
+        YDSPEC%SP2D(jj,jf) = SPA3%SP2D(jj,jg)
       ENDDO
     ENDDO
 
@@ -96,7 +98,7 @@ ELSEIF (KDIR == -1) THEN
       jg=MERRSP3(jf)
       DO jj=1,NSPEC2
         DO jl=1,NFLEVL
-          SPA3(jl,jj,jg) = YDSPEC%SP3D(jl,jj,jf)
+          SPA3%SP3D(jl,jj,jg) = YDSPEC%SP3D(jl,jj,jf)
         ENDDO
       ENDDO
     ENDDO
@@ -104,7 +106,7 @@ ELSEIF (KDIR == -1) THEN
     DO jf=1,YDSPEC%NS2D
       jg=MERRSP2(jf)
       DO jj=1,NSPEC2
-        SPA2(jj,jg) = YDSPEC%SP2D(jj,jf)
+        SPA3%SP2D(jj,jg) = YDSPEC%SP2D(jj,jf)
       ENDDO
     ENDDO
 

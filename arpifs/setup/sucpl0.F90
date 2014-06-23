@@ -42,7 +42,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDPHY  , ONLY : NTSSG
+USE YOMDPHY  , ONLY : YRDPHY
 USE YOMCT0   , ONLY : NPRINTLEV    ,LALLOPR
 USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS       ,FCRUIS    ,FCCHSS    ,&
@@ -59,7 +59,8 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
  & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUCPL0',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------

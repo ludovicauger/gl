@@ -46,7 +46,7 @@ SUBROUTINE SUSPSDT
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDYN   , ONLY : TDT
+USE YOMDYN   , ONLY : YRDYN
 USE YOMGRIB  , ONLY : NENSFNB 
 USE YOMCST   , ONLY : RA
 USE YOMLUN   , ONLY : NULOUT, NULNAM
@@ -89,7 +89,8 @@ REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 #include "write_spec_grib.intfb.h"
 
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SUSPSDT',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 !*    1. Set default values for spectral stochastic diabatic tendencies

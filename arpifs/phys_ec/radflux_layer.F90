@@ -54,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
   &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE
-USE SURFACE_FIELDS_MIX , ONLY :  YSP_RR
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
@@ -81,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YSP_RR=>YRSURF%YSP_RR)
 IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -115,4 +116,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE RADFLUX_LAYER

@@ -93,7 +93,7 @@ IF (LHOOK) CALL DR_HOOK('RANDOM_CTLVEC',0,ZHOOK_HANDLE)
 IF (YDCV%nmoderr>0) THEN
   IF (LDMERR) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nmsmax, &
-                     & ydcv%nve3d,ydcv%nve2d,0,NGRBMERRCTL)
+                     & ydcv%nve3d,ydcv%nve2d,NGRBMERRCTL)
     ii=0
     il=ylsp%nspsizel
     DO jc=1,YDCV%nmoderr
@@ -186,7 +186,7 @@ KSEED=KSEED+1
 IF (YDCV%linitcv) THEN
   IF (LDINIT) THEN
     IF (.not.ydcv%lwaveletjb) THEN
-      CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,CVA_DATA%NGRBVAR)
+      CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,CVA_DATA%NGRBVAR)
       CALL random_spectral_field (ylsp,KSEED)
       CALL SPEC_IMZERO(ylsp)
       ydcv%initcv%data(:)=ylsp

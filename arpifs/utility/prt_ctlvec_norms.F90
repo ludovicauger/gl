@@ -46,7 +46,7 @@ IF (YDCV%linitcv) THEN
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for wavelet control vector'
   ELSE
     CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
+                     & YDCV%ns3d,YDCV%ns2d,CVA_DATA%NGRBVAR)
     YLSP=YDCV%initcv%data
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Initial Condition in Control Space'
     CALL SPECTRAL_NORM_LEVS(YLSP,'Init')
@@ -57,7 +57,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,0,NGRBMERRCTL)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,NGRBMERRCTL)
   ii=0
   il=YLSP%nspsizel
   DO jj=1,YDCV%nmoderr

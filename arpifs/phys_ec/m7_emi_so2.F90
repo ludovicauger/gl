@@ -23,14 +23,13 @@ SUBROUTINE M7_EMI_SO2 &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7,ONLY : nm7aer
 USE YO_AERO_TRAC,ONLY : idt_so2 
-USE YOMCST    ,ONLY : RPI, RDAY
-USE YOMRIP    ,ONLY : RHGMT
-USE YOM_YGFL  ,ONLY : LAERODIU
+USE YOMCST   , ONLY : RPI, RDAY
+USE YOMRIP   , ONLY : RHGMT
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -60,6 +59,7 @@ REAL(KIND=JPRB) :: ZDEGRAD     , ZLOCALTIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU)
 IF (LHOOK) CALL DR_HOOK('M7_EMI_SO2',0,ZHOOK_HANDLE)
 
 ZDEGRAD=180._JPRB/RPI
@@ -105,4 +105,5 @@ ENDDO
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_SO2',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE M7_EMI_SO2

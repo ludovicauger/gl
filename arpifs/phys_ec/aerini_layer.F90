@@ -47,14 +47,13 @@ SUBROUTINE AERINI_LAYER( &
 !     JJMorcrette 20131001 DMS-related variables and diagnostics
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM , JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, GEMS_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD, YSD_VF, YSP_SG, YSP_RR, YSP_SB
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMPHY2  , ONLY : TSPHY
-USE YOM_YGFL , ONLY : NACTAERO
+USE YOM_YGFL , ONLY : YGFL
 USE YOERAD   , ONLY : NSW, LECSRAD, NCSRADF 
 
 !-----------------------------------------------------------------------
@@ -81,6 +80,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & YSP_RR=>YRSURF%YSP_RR, YSP_SG=>YRSURF%YSP_SG, YSD_VF=>YRSURF%YSD_VF, &
+ & YSP_SB=>YRSURF%YSP_SB, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('AERINI_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -140,4 +142,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERINI_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE AERINI_LAYER

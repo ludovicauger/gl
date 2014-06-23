@@ -50,6 +50,8 @@ SAVE
 !             : = 2 : advanced transposition for compatibility with spectral transforms
 ! NFPTRANS    : Number of spectral transforms in output resolutions
 ! NFPGRID     : Number of grids without spectral transforms in output resolutions
+! NUMPROCFP    : gives process which is responsible for horizontal interpolation point. (DM-ARR).
+! NUMPROCFP_DEP: gives process which is responsible for horizontal interpolation point. (DM-DEP)
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -122,6 +124,8 @@ INTEGER(KIND=JPIM) :: NFPDISTRIB
 INTEGER(KIND=JPIM) :: NFPTRANS
 INTEGER(KIND=JPIM) :: NFPGRID
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD_DEP(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP_DEP(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPG

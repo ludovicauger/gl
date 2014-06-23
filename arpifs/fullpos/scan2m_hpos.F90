@@ -50,9 +50,7 @@ USE YOMFPG   , ONLY : LFPOSBUF
 USE YOMFPDIM , ONLY : NFPBFIN
 USE YOMDFPB  , ONLY : HFPBUF
 USE EINT_MOD , ONLY : YRFP
-USE SURFACE_FIELDS_MIX , ONLY : &
- & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
- & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2
+USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !     ------------------------------------------------------------------
 
@@ -85,7 +83,12 @@ LOGICAL :: LLCHECK_CLIM
 !     ------------------------------------------------------------------
 
 ASSOCIATE(NGPTOT_CAP=>YRGEM%NGPTOT_CAP, NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
+ & NPROMA=>YRDIM%NPROMA, &
+ & SD_VP=>YRSURF%SD_VP, SP_CI=>YRSURF%SP_CI, SD_VF=>YRSURF%SD_VF, &
+ & SD_VD=>YRSURF%SD_VD, SD_VC=>YRSURF%SD_VC, SP_RR=>YRSURF%SP_RR, &
+ & SD_VA=>YRSURF%SD_VA, SD_X2=>YRSURF%SD_X2, SD_VX=>YRSURF%SD_VX, &
+ & SD_VV=>YRSURF%SD_VV, SP_SB=>YRSURF%SP_SB, SD_WS=>YRSURF%SD_WS, &
+ & SP_SG=>YRSURF%SP_SG)
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

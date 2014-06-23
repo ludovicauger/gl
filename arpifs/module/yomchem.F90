@@ -1,4 +1,4 @@
-!****  ICHEM_MIOX
+!****  YOMCHEM
 !
 !     PURPOSE.
 !     --------
@@ -19,16 +19,22 @@
 !     --------------
 !     2012-12-01   M. Diamantakis  Move LTRCMFIX_PS to YOM_YGFL to allow use by other GFL fields 
 
-MODULE CHEM_MIX
+MODULE YOMCHEM
 
-  USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB
 
-  IMPLICIT NONE
-  SAVE
+IMPLICIT NONE
+SAVE
 
-     CHARACTER(LEN=10)    :: CHEM_SCHEME 
 ! minimum value for chemistry tracer  
      REAL(KIND=JPRB), PARAMETER :: REPSCHEM = 1.0e-25_JPRB 
+
+!   pointer to mass budget fields in extra array 
+    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_EM=1, IEXTR_DD=2, IEXTR_WD=3, IEXTR_CH=4, IEXTR_NG=5, IEXTR_FE=6
+    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=7,IEXTR_PH=8, IEXTR_ROH_TROP=9, IEXTR_CHEMX=10
+
+TYPE :: TCHEM
+     CHARACTER(LEN=10)    :: CHEM_SCHEME 
 !  mass diagnostics switch  
      LOGICAL    :: LCHEM_DIA
 !  mass diagnostics switch for specific chemistry budget  (OH PHOTO OH_TROP PHOTO_trop ) 
@@ -67,12 +73,10 @@ MODULE CHEM_MIX
     LOGICAL     :: LCHEM_HTAP 
 ! fixed CH4 value 
     REAL(KIND=JPRB) :: RCH4CONST  
-
-
-!   pointer to mass budget fields in extra array 
-    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_EM=1, IEXTR_DD=2, IEXTR_WD=3, IEXTR_CH=4, IEXTR_NG=5, IEXTR_FE=6
-    INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=7,IEXTR_PH=8, IEXTR_ROH_TROP=9, IEXTR_CHEMX=10
 !   arrays with of unused fields in extra arrays for IEXTR_EM, IEXTR_DD and IEXTR_WD 
     INTEGER(KIND=JPIM) :: IEXTR_FREE(3,160) 
+END TYPE TCHEM
 
-END MODULE CHEM_MIX 
+TYPE(TCHEM), POINTER :: YRCHEM => NULL()
+
+END MODULE YOMCHEM

@@ -45,7 +45,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC
 USE YOMCT0   , ONLY : NCONF   ,NSTOP
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMGSTATS, ONLY : LSTATS
 
 IMPLICIT NONE
@@ -54,6 +54,7 @@ REAL(KIND=JPRB) :: ZAVEAVE(0:100),ZMEAN,ZFDPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -70,4 +71,5 @@ IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END SUBROUTINE GSTATS_OUTPUT_IFS

@@ -1,4 +1,4 @@
-SUBROUTINE STEPOAD(CDCONF)
+SUBROUTINE STEPOAD(CDCONF, YDSPEC)
 
 !**** *STEPOAD*  - Controls adjoint integration at lowest level
 
@@ -60,7 +60,7 @@ USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMDYN   , ONLY : TDT
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
 USE ELBC0A_MOD,ONLY : NECRIPL, NECOAD
 USE ELBC0B_MOD,ONLY : LECOBI
@@ -72,12 +72,14 @@ USE YOEPHY   , ONLY : NPRACCL, LEGBRAD
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMPHY2  , ONLY : TSPHY
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=9)  ,INTENT(IN)       :: CDCONF 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -111,6 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -155,7 +158,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1),PTRAJEC=TRAJEC(NSTEP))
+  CALL IOPACK(CDCONF(1:1), YDSPEC, PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -172,9 +175,9 @@ IF(CDCONF(9:9) /= '0')THEN
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2MAD(CDCONF(9:9),YRLAP)
+      CALL SPC2MAD(CDCONF(9:9),YRLAP,YDSPEC)
     ELSE
-      CALL SPCMAD(CDCONF(9:9),YRLAP)
+      CALL SPCMAD(CDCONF(9:9),YRLAP,YDSPEC)
     ENDIF
     IF(LFORCE) THEN 
       IF(NSTEP==NSTOP2-1) YSPFORCE=0.0_JPRB
@@ -196,7 +199,7 @@ IF(CDCONF(7:8) /= '00')THEN
     CALL ETRANSDIRHAD(CLCONF_TRANSDIR)
     IF (LLCPL) CALL ECOUPL1AD
   ELSE
-    CALL TRANSDIRHAD(CLCONF_TRANSDIR)
+    CALL TRANSDIRHAD(CLCONF_TRANSDIR, YDSPEC)
   ENDIF
 ENDIF
 
@@ -249,11 +252,12 @@ IF(CDCONF(2:2) /= '0')THEN
   IF (LELAM) THEN
     CALL ETRANSINVHAD(CDCONF)
   ELSE
-    CALL TRANSINVHAD(CDCONF)
+    CALL TRANSINVHAD(CDCONF, YDSPEC)
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOAD',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE STEPOAD

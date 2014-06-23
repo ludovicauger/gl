@@ -50,7 +50,7 @@ SUBROUTINE GPRTTL(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYN    ,ONLY : LDRY_ECMWF
+USE YOMDYN    ,ONLY : YRDYN
 
 !----------------------------------------------------------
 
@@ -85,6 +85,7 @@ INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
+ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 IF (LHOOK) CALL DR_HOOK('GPRTTL',0,ZHOOK_HANDLE)
 !----------------------------------------------------------
 !---------------------------------------------------------------
@@ -112,4 +113,5 @@ ENDDO
 
 !----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRTTL',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPRTTL

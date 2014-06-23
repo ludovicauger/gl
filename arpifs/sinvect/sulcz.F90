@@ -67,7 +67,7 @@ USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & L_SUBSPACE_SVS,                                                &
  & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
  & LRENORMALIZE         , LSMSSIG_SVINI
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
@@ -99,7 +99,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX)
+ & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 

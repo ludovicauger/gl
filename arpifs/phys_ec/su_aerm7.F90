@@ -47,12 +47,11 @@ SUBROUTINE SU_AERM7
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM  , JPRB
-USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI
-USE YOM_YGFL , ONLY : NAERO
+USE YOM_YGFL , ONLY : YGFL
 
 USE YO_AERO_M7,ONLY : LEPAEM7,LSNUCL, LSCOAG, LSCOND, NNUCL, LMASS_DIAG, &
   & NAERMOD, NMOD  , NSS   , NSOL  , NGAS  , NSULF, NM7AER, NTRAC, &
@@ -122,6 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "naeaem7.nam.h"
 !      ----------------------------------------------------------------
+ASSOCIATE(NAERO=>YGFL%NAERO)
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',0,ZHOOK_HANDLE)
 
 
@@ -1173,4 +1173,5 @@ rfcon_ci= 3._JPRB/(4._JPRB*RPI*zdensdust*rmmr_ci**3)*exp(4.5_JPRB*LOG(zsig_ci)**
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SU_AERM7

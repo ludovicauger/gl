@@ -46,11 +46,10 @@ SUBROUTINE GWDRAGWMS_S_LAYER( &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM ,   JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, FLUX_TYPE
-USE YOM_YGFL , ONLY : YGFL, YNOGW
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, FLUX_TYPE
+USE YOM_YGFL , ONLY : YGFL
 USE YOEGWWMS , ONLY : GTPHYGWWMS
 
 !-----------------------------------------------------------------------
@@ -76,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE(YNOGW=>YGFL%YNOGW)
 IF (LHOOK) CALL DR_HOOK('GWDRAGWMS_S_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -98,4 +98,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GWDRAGWMS_S_LAYER',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GWDRAGWMS_S_LAYER
