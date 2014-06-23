@@ -180,7 +180,8 @@ USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
 USE YOMMP0   , ONLY : NPROC
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 
-USE EINT_MOD , ONLY : SL_STRUCT,JPDUP,RFVV
+USE EINT_MOD , ONLY : SL_STRUCT,JPDUP
+USE YOMVSPLIP , ONLY : YRVSPLIP
 
 !     ------------------------------------------------------------------
 
@@ -296,6 +297,7 @@ FHLO4(PD)=-PD*PD*(1.0_JPRB-PD)
 
 !     ------------------------------------------------------------------
 
+ASSOCIATE( RFVV=>YRVSPLIP%RFVV )
 IF (LHOOK) CALL DR_HOOK('ELASCAW',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -943,4 +945,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELASCAW',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE ELASCAW

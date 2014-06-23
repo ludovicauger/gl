@@ -46,7 +46,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujqdata.intfb.h"
 #include "sujqcor.intfb.h"
 #include "sujqstd.intfb.h"
-#include "rdmoderr.intfb.h"
 ! -----------------------------------------------------------------
 
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &

@@ -140,8 +140,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspqlim_part1.intfb.h"
 #include "suspqlim_part2.intfb.h"
 #include "symtransin.intfb.h"
-#include "model2moderr.intfb.h"
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 

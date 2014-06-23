@@ -19,12 +19,7 @@ USE YOMGEM,    ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMCST,    ONLY : RPI
 USE YOMMSE,    ONLY : LFMWRIT
-USE SURFACE_FIELDS_MIX, ONLY : &
-                             & SP_CI, YSP_CI, &
-                             & SP_RR, YSP_RR, &
-                             & SP_X2, YSP_X2, &
-                             & SD_VX, YSD_VX, &
-                             & SD_VF, YSD_VF
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE MODD_IO_SURF_ARO,   ONLY : SURFEX_FIELD_BUF_DEALLOC, &
                              & YSURFEX_CACHE_OUT,        &
                              & YSURFEX_CACHE_IN,         &
@@ -62,6 +57,11 @@ REAL(KIND=JPRB)                     :: Z180SPI
 LOGICAL,         DIMENSION (YRGEM%NGPTOT) :: LL_MASKEXT
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+ASSOCIATE( SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, SP_RR=>YRSURF%SP_RR, &
+         & YSP_RR=>YRSURF%YSP_RR, SP_X2=>YRSURF%SP_X2, YSP_X2=>YRSURF%YSP_X2, &
+         & SD_VX=>YRSURF%SD_VX, YSD_VX=>YRSURF%YSD_VX, SD_VF=>YRSURF%SD_VF, &
+         & YSD_VF=>YRSURF%YSD_VF )
 
 IF (LHOOK) CALL DR_HOOK ('CANARI_SX_ICS',0,ZHOOK_HANDLE)
 
@@ -158,6 +158,7 @@ IF (.NOT. LFMWRIT) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK ('CANARI_SX_ICS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 
 CONTAINS
 

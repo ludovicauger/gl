@@ -115,7 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "dealldfi.intfb.h"
-#include "abor1.intfb.h"
 #include "writetmp.intfb.h"
 
 !-----------------------------------------------------------------------

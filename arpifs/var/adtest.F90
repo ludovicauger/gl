@@ -55,10 +55,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "state2specad.intfb.h"
 #include "caininad.intfb.h"
 #include "cainin.intfb.h"
-#include "spec_split.intfb.h"
-#include "spec_concat.intfb.h"
-#include "spec2grid.intfb.h"
-#include "spec2gridad.intfb.h"
 ! ------------------------------------------------------------------
 
 ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)

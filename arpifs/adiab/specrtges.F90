@@ -68,7 +68,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inv_trans.h"
 #include "dir_trans.h"
 #include "gprcp.intfb.h"
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 

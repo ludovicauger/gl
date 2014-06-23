@@ -46,7 +46,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
+!#include "abor1.intfb.h"
 #include "namini.nam.h"
 #include "posnam.intfb.h"
 
