@@ -55,7 +55,7 @@ USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMVERT  , ONLY : YRVETA
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
-USE YEMGEO   , ONLY : EDELX, EDELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMSP_PTRS, ONLY : MSPTR_SP
 
 !     ----------------------------------------------------------------------
@@ -81,12 +81,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "upspec.intfb.h"
 
 !     ----------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, NSPEC2=>YRDIM%NSPEC2, &
- & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NPSP=>YRMP%NPSP, &
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ----------------------------------------------------------------------
 !*    1. Save coupling values needed for classical temporal loop
 !    -------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 
 IF (LECOBI) THEN
   IEFLS=NEFLSS
@@ -257,6 +260,7 @@ IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
 ENDIF
 
 !     ----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE ELSAC

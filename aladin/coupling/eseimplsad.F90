@@ -54,7 +54,7 @@ USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT     ,TDT
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG       ,RD
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMGEM   , ONLY : YRGEM
 USE ELBC0B_MOD,ONLY : NEDLST   ,YYTGMVCPL,YYTGMVSCPL
 
@@ -100,9 +100,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnuad.intfb.h"
 
 !---------------------------------------------------------------------- 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, RSTRET=>YRGEM%RSTRET)
-IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RSTRET=>YRGEM%RSTRET)
 !---------------------------------------------------------------------- 
+IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
  
 !*    0. INITIAL SETTING TO ZERO
 
@@ -240,6 +243,7 @@ DO JROF=ISTART,NEDLST
 ENDDO
 
 !---------------------------------------------------------------------- 
+
 IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE ESEIMPLSAD

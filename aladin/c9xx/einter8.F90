@@ -56,8 +56,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
 USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
 USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1   ,&
- & ELONC     ,ELATC   ,LMRT
+USE YEMGEO   , ONLY : YREGEO
 USE YOMCT0   , ONLY : LRPLANE
 USE EGGANGLES , ONLY : ANGLE_DOMAIN
 USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_TO_LATLON,REF_DATAS, &
@@ -103,8 +102,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !         ---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, ELAT1=>YREGEO%ELAT1, &
+ & ELON1=>YREGEO%ELON1, ELONC=>YREGEO%ELONC, ELATC=>YREGEO%ELATC, &
+ & LMRT=>YREGEO%LMRT )
 !         ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
 
 !     1. Setting initial values to zero and extending the initial grid
 
@@ -296,5 +299,7 @@ ENDDO
 WRITE(6,'(''----- fin de EINTER8  - OK!'')')
 
 !         ---------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EINTER8',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE EINTER8

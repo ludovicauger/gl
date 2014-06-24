@@ -12,11 +12,11 @@ SUBROUTINE EBALOMEGAAD (YDLAP,YDLEP,PVOR,PT,PVOR7,PT7,PDIV)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        PVOR (NFLEVL,KSPEC2) vorticity perturbation
-!        PT   (NFLEVL,KSPEC2) temperature perturbation
-!        PVOR7(NFLEVL,KSPEC2) background vorticity
-!        PT7  (NFLEVL,KSPEC2) background temperature
-!        PDIV (NFLEVL,KSPEC2) divergence perturbation
+!        PVOR (YRDIMV%NFLEVL,KSPEC2) vorticity perturbation
+!        PT   (YRDIMV%NFLEVL,KSPEC2) temperature perturbation
+!        PVOR7(YRDIMV%NFLEVL,KSPEC2) background vorticity
+!        PT7  (YRDIMV%NFLEVL,KSPEC2) background temperature
+!        PDIV (YRDIMV%NFLEVL,KSPEC2) divergence perturbation
 
 !      Output:
 !        PDIV(KFLEV,KSPEC2) input divergence plus omega-eqn divergence
@@ -63,7 +63,7 @@ USE YOMLAP   , ONLY : TLAP
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
 USE YEMLAP   , ONLY : TLEP
-USE YEMGEO   , ONLY : ELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMJG    , ONLY : JB_STRUCT  ! ELC, LJB_OMEGA_BALANCE_RELAX
 
 
@@ -120,14 +120,17 @@ REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
-  & NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, NBSETLEV=>YRMP%NBSETLEV, &
-  & NPTRSV=>YRMP%NPTRSV, NSPEC2V=>YRMP%NSPEC2V, NFLEVL=>YRDIMV%NFLEVL, &
-  & NFLEVG=>YRDIMV%NFLEVG, STPRE=>YRSTA%STPRE, STTEM=>YRSTA%STTEM, &
-  & NGPTOT=>YRGEM%NGPTOT )
-IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
+ & NBSETLEV=>YRMP%NBSETLEV, NPTRSV=>YRMP%NPTRSV, NSPEC2V=>YRMP%NSPEC2V, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & ELY=>YREGEO%ELY, &
+ & STPRE=>YRSTA%STPRE, STTEM=>YRSTA%STTEM, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space (background)
 
@@ -402,6 +405,7 @@ CALL EINV_TRANSAD (PSPVOR=PVOR, PSPDIV=PDIV, PSPSCALAR=PT, LDUVDER=.TRUE., &
 PDIV(:,:) = 0.0_JPRB
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALOMEGAAD

@@ -30,7 +30,7 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !         ** Associate to interpolation point a model grid point, the rule is
 !            the following:
 !            - if the Gaussian/Lobatto latitude of the north-western model
-!              grid-point is between 1 and NDGLG, THEN take it.
+!              grid-point is between 1 and YRDIM%NDGLG, THEN take it.
 !            - if the Gaussian/Lobatto latitude of the north-western model
 !              grid-point is zero (Northern pole or high resolution pole),
 !              add 1 to latitude (SW point instead of NW point).
@@ -83,7 +83,7 @@ USE YOMFPG   , ONLY : NFPRGPG_DEP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMCST   , ONLY : RPI
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMGEO   , ONLY : YREGEO
 
 !-----------------------------------------------------------------------
 
@@ -110,11 +110,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-ASSOCIATE(R4JP=>YRGEM%R4JP, NLOENG=>YRGEM%NLOENG, NGPTOTG=>YRGEM%NGPTOTG, &
+ASSOCIATE( &
+ & R4JP=>YRGEM%R4JP, NLOENG=>YRGEM%NLOENG, NGPTOTG=>YRGEM%NGPTOTG, &
  & NDLUNG=>YRDIM%NDLUNG, NDGUNG=>YRDIM%NDGUNG, NDGLG=>YRDIM%NDGLG, &
- & NDLUXG=>YRDIM%NDLUXG)
-IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
+ & NDLUXG=>YRDIM%NDLUXG, &
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 
+IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !*     1. PRELIMINARY COMPUTATIONS
@@ -191,6 +193,7 @@ ELSE
 ENDIF
 
 !-----------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',1,ZHOOK_HANDLE)
 END ASSOCIATE

@@ -6,6 +6,8 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TEGEO
+
 !     ------------------------------------------------------------------
 
 !*    Defining specific geometry variables for LAM model.
@@ -93,5 +95,8 @@ LOGICAL :: LMAP
 LOGICAL :: LMRT
 LOGICAL :: LREDEL_IN_METRES
 
+END TYPE TEGEO
+
+TYPE(TEGEO), POINTER :: YREGEO => NULL()
 !     ------------------------------------------------------------------
 END MODULE YEMGEO

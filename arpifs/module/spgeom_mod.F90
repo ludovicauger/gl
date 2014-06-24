@@ -8,7 +8,7 @@ USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMLUN   , ONLY : NULOUT
-USE YEMGEO   , ONLY : ELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMCST   , ONLY : RPI, RA
 USE YOMCT0   , ONLY : LELAM, NPRINTLEV, LALLOPR
 
@@ -41,11 +41,13 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET, NUMP=>YRDIM%NUMP, &
+ & NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX, &
+ & ELY=>YREGEO%ELY )
 ! ----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',0,ZHOOK_HANDLE)
 !*       1.    ALLOCATION OF ARRAYS.
 !              ---------------------
 
@@ -65,6 +67,7 @@ ELSE
   CALL SUESMAP(NULOUT,ESCGMAP(1),ESCGMAP(2),ESCGMAP(3))
 ENDIF
 
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUSPGEOM
@@ -74,11 +77,14 @@ SUBROUTINE DEALLO_SPGEOM
 ! Deallocates spectral geometry structures
 !--------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:DEALLO_SPGEOM',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX,  &
+ & ELY=>YREGEO%ELY)
 IF (ALLOCATED(GMR)) DEALLOCATE(GMR)
 IF (ALLOCATED(SCGMAP)) DEALLOCATE(SCGMAP)
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:DEALLO_SPGEOM',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE DEALLO_SPGEOM
@@ -129,11 +135,13 @@ REAL(KIND=JPRB) :: Z2AB, ZA, ZA2, ZB, ZB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET,  &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX, &
+ & ELY=>YREGEO%ELY)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
@@ -149,6 +157,7 @@ Z2AB=2.0_JPRB*ZA*ZB
 CALL SUGMRE(KULOUT,ZA2,Z2AB,ZB2,PD,PE,PF)
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUSMAP
@@ -201,11 +210,13 @@ REAL(KIND=JPRB) :: ZM2, ZN2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX,  &
+ & ELY=>YREGEO%ELY)
 !      ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
@@ -238,6 +249,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUGMRE
@@ -282,11 +294,13 @@ REAL(KIND=JPRB) :: ZGMRA1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX,  &
+ & ELY=>YREGEO%ELY)
 !      ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF PD,PE.
 !              ---------------------
 
@@ -317,6 +331,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUSPGM
@@ -366,11 +381,13 @@ REAL(KIND=JPRB) :: ZFACTOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUESMAP',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX,  &
+ & ELY=>YREGEO%ELY)
 !      ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUESMAP',0,ZHOOK_HANDLE)
 !*             COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
@@ -386,6 +403,7 @@ PE = PE/2.0_JPRB
 PF = PF/2.0_JPRB
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUESMAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUESMAP

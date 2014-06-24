@@ -141,7 +141,7 @@ SUBROUTINE GPVCMUS(KPROMA,KD,KF,KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMGEO   , ONLY : ERPK
+USE YEMGEO   , ONLY : YREGEO
 USE YOMCST   , ONLY : RA       ,RG       ,ROMEGA
 USE YOMCT0   , ONLY : LRPLANE
 
@@ -193,9 +193,11 @@ LOGICAL :: LLDER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & ERPK=>YREGEO%ERPK)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
 ! * Computation of "mu_s" at full levels:
 
 ZUSG=1.0_JPRB/RG
@@ -301,5 +303,7 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
+
 IF (LHOOK) CALL DR_HOOK('GPVCMUS',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE GPVCMUS

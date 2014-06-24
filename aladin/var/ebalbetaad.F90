@@ -14,7 +14,7 @@ SUBROUTINE EBALBETAAD(YDLAP,YDLEP,PVOR,PZZP)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        PZZP(NFLSUR,NSPEC2)       horizontal linear balance results
+!        PZZP(YRDIMV%NFLSUR,YRDIM%NSPEC2)       horizontal linear balance results
 !      Input/Output:
 !        PVOR
 
@@ -34,7 +34,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLAP   , ONLY : TLAP 
 USE YEMLAP   , ONLY : TLEP
 USE YOMJG    , ONLY : JB_STRUCT ! NPSMAX  ,SCORI_R ,SCORI_I
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 
 !------------------------------------------------------------------
 
@@ -65,11 +65,14 @@ REAL(KIND=JPRB) :: ZZZP(YRDIMV%NFLSUR,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
-ASSOCIATE( NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
-  & NSPEC2=>YRDIM%NSPEC2, NFLSUR=>YRDIMV%NFLSUR )
-IF (LHOOK) CALL DR_HOOK('EBALBETAAD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NFLSUR=>YRDIMV%NFLSUR, &
+ & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2)
 !------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EBALBETAAD',0,ZHOOK_HANDLE)
 !     INITIALISATION
 ZZZP     =0.0_JPRB
 ZPVOR_R  =0.0_JPRB
@@ -183,6 +186,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALBETAAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EBALBETAAD

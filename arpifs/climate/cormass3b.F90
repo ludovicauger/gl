@@ -54,7 +54,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYPROC
-USE YEMDYN   , ONLY : XMALD 
+USE YEMDYN   , ONLY : YREDYN
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -87,12 +87,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "esperee.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE( &
+ & XMALD=>YREDYN%XMALD, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, &
  & NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('CORMASS3B',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CORMASS3B',0,ZHOOK_HANDLE)
 !*       1.    START OF ROUTINE.
 !              -----------------
 
@@ -229,6 +231,7 @@ WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CORMASS3B',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE CORMASS3B

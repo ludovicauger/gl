@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE  :: TEDYN
 !     ------------------------------------------------------------------
 
 !===========   MAIN HORIZONTAL DIFFUSION SCHEME  ==============================
@@ -59,5 +60,8 @@ REAL(KIND=JPRB) :: XMALD
 
 REAL(KIND=JPRB) :: TCDIS
 
+END TYPE TEDYN
+
+TYPE(TEDYN), POINTER :: YREDYN =>NULL()
 !     ------------------------------------------------------------------
 END MODULE YEMDYN

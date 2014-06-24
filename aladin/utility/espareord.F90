@@ -56,7 +56,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
-USE YEMDIM   , ONLY : NISMAX
+USE YEMDIM   , ONLY : YREDIM
 USE YEMLAP   , ONLY : YRLEP
 
 !       -----------------------------------------------------------------------
@@ -75,9 +75,11 @@ INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !       -----------------------------------------------------------------------
-ASSOCIATE( NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSEFRE=>YRDIM%NSEFRE, &
-  & NSPEC2G=>YRDIM%NSPEC2G )
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NISMAX=>YREDIM%NISMAX, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSEFRE=>YRDIM%NSEFRE, &
+ & NSPEC2G=>YRDIM%NSPEC2G)
 !       -----------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure
@@ -113,6 +115,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE ESPAREORD

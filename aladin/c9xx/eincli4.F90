@@ -82,7 +82,7 @@ SUBROUTINE EINCLI4
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMGEO   , ONLY : YREGEO
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPLAC   ,&
  & SMASK    ,SMANQ    ,SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,&
@@ -145,11 +145,13 @@ LOGICAL :: LLIMST
 #include "eleci.intfb.h"
 
 !------------------------------------------------------------------------
-ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
-        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
-IF (LHOOK) CALL DR_HOOK('EINCLI4',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+ & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EINCLI4',0,ZHOOK_HANDLE)
 !     1. SET INITIAL VALUES.
 !        -------------------
 
@@ -771,6 +773,7 @@ CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('EINCLI4',1,ZHOOK_HANDLE)
 END ASSOCIATE

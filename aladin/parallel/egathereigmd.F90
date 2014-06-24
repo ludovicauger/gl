@@ -56,7 +56,7 @@ USE YOMMP0   , ONLY : NPRTRW, NPRCIDS  ,MYSETV  ,MYSETW
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : JB_STRUCT ! VCORS, SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,NEPTRNS  
+USE YEMMP    , ONLY : YREMP
 USE MPL_MODULE
 
 !     ----------------------------------------------------------------------
@@ -95,9 +95,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "set2pe.intfb.h"
 
 !     ----------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('EGATHEREIGMD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NUEMP=>YREMP%NUEMP, MYENS=>YREMP%MYENS, NUEMPP=>YREMP%NUEMPP, &
+ & NEALLNS=>YREMP%NEALLNS, NEPTRNS=>YREMP%NEPTRNS, &
+ & NSMAX=>YRDIM%NSMAX)
 !     ----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EGATHEREIGMD',0,ZHOOK_HANDLE)
 
 !     1.    Store local Eigenmodes in global arrays
 !           ----------------------------------------
@@ -278,6 +281,7 @@ ENDDO
 DEALLOCATE (ZSENDBUF, ZRECVBUF)
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('EGATHEREIGMD',1,ZHOOK_HANDLE)
 END ASSOCIATE

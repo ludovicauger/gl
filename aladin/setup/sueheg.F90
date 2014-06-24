@@ -38,7 +38,7 @@ SUBROUTINE SUEHEG
 !     Modifications.
 !     --------------
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
-!      A.Bogatchev 15-04-2013 NFLEVG => YOMDIMV, YRLAP in YOMLAP
+!      A.Bogatchev 15-04-2013 YRDIMV%NFLEVG => YOMDIMV, YRLAP in YOMLAP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,11 +46,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV  
-USE YEMDIM   , ONLY : NISNAX
+USE YEMDIM   , ONLY : YREDIM
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYNA  , ONLY : LNH_GEOGW
 USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,RBTS2    ,SITIME
-USE YEMDYN   , ONLY : LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT
@@ -78,10 +78,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhes.h"
 
 !      ----------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP)
+
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NISNAX=>YREDIM%NISNAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP)
 
 IF (LHOOK) CALL DR_HOOK('SUEHEG',0,ZHOOK_HANDLE)
-
 !      ----------------------------------------------------------------
 IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
   SITIME=TDT
@@ -167,6 +171,7 @@ IF(LLCOMPSIHEG)THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+
 
 IF (LHOOK) CALL DR_HOOK('SUEHEG',1,ZHOOK_HANDLE)
 END ASSOCIATE

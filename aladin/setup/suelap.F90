@@ -50,12 +50,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV
-USE YEMGEO   , ONLY : EXWN     ,EYWN
+USE YEMGEO   , ONLY : YREGEO
 USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
 USE YOMMP0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
-USE YEMDIM   , ONLY : NISNAX   ,NISMAX  ,NSECPLG
+USE YEMDIM   , ONLY : YREDIM
 
 !     ------------------------------------------------------------------
 
@@ -71,12 +71,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
- & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G)
 
-IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NISNAX=>YREDIM%NISNAX, NISMAX=>YREDIM%NISMAX, NSECPLG=>YREDIM%NSECPLG, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
+ & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, &
+ & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN)
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
 !*       0.    Allocate space for Laplace arrays.
 !              ----------------------------------
 
@@ -281,6 +284,7 @@ IF (LOUTPUT.AND.NPRINTLEV > 1) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUELAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUELAP
