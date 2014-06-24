@@ -100,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( 
+ASSOCIATE( &
  & NPROMA=>YRDIM%NPROMA, &
  & LMAP=>YREGEO%LMAP, &
  & NGFL_EXT=>YGFL%NGFL_EXT)

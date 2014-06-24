@@ -754,7 +754,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     IF (NSIM4D==0.AND.N_COUPLED_WINDOWS>0) THEN
       write(nulout,*)'CNT4AD: Calling DIGFILAD nstep,isub,istep=',nstep,isub,istep
     ENDIF
-    CALL DIGFILAD(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
+    CALL DIGFILAD(istep, IDIGLST, isub, SPA3%SP3D, SPA3%SP2D, SPA3%SP1D, .TRUE.)
   ENDIF
 
   !*     3.???  Write-up of the gradient (part not present in cnt4tl).

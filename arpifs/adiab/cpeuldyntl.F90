@@ -168,7 +168,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
- & YT1=>YRGMV%YT1, YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, 
+ & YT1=>YRGMV%YT1, YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
  & LESIDG=>YREDYN%LESIDG, &
  & RSTRET=>YRGEM%RSTRET, &
  & YQ=>YGFL%YQ, YCOMP=>YGFL%YCOMP, &
