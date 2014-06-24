@@ -68,7 +68,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       INTEGER :: YEAR,MONTH,DAY,HOUR
       CHARACTER(len=10) :: CLDATE
 
-      INTEGER :: STNR,NBSYNOP,N_MESS,NBSHIP,NSUBMESS(19),NOK(19)
+      INTEGER :: STNR,NBSYNOP,N_MESS,NBSHIP,NSUBMESS(250),NOK(250)
 
       CHARACTER(len=1) :: CMODE
 
@@ -295,7 +295,6 @@ END DO
             SKIPTHIS = .TRUE.
             NSKIPPED(1) = NSKIPPED(1) + 1
          ELSE IF( KSEC1(6).EQ.0 ) THEN
-           LSYNOP = .TRUE.
            IF( LNEWWMOBUFR ) THEN
              IF ( KSEC1(7) .NE. 170 .AND.& 
      &            KSEC1(7) .NE. 172 .AND.&
@@ -303,9 +302,17 @@ END DO
      &            KSEC1(7) .NE. 178 ) THEN
                LSYNOP=.FALSE.
              ELSE
+               LSYNOP = .TRUE.
                NBSYNOP = NBSYNOP + 1
              ENDIF
+             IF ( KSEC1(7) .EQ. 180) THEN 
+               LSHIP =.TRUE.
+               NBSHIP=NBSHIP+1
+             ELSE
+               LSHIP =.FALSE.
+             ENDIF
            ELSE
+            LSYNOP = .TRUE.
             IF ( KSEC1(7) .NE. 1 .AND. KSEC1(7) .NE. 3) THEN
                LSYNOP=.FALSE.
             ELSE
@@ -415,11 +422,11 @@ END DO
 ! CHECK HEIGHT VALUE
 
      IF (.NOT.SKIPTHIS .AND. NCONFIG .EQ. 1) THEN
-              IF( LNEWWMOBUFR ) THEN
-                ZHEIGHT=VALUES(13)
-              ELSE
-                ZHEIGHT=VALUES(11)
-              ENDIF
+         IF( LNEWWMOBUFR ) THEN
+           ZHEIGHT=VALUES(13)
+         ELSE
+           ZHEIGHT=VALUES(11)
+         ENDIF
          IF ( ZHEIGHT > ZALTLIMIT ) THEN
             SKIPTHIS = .TRUE.
             NSKIPPED(6) = NSKIPPED(6) + 1
@@ -427,7 +434,14 @@ END DO
      END IF
 
      IF (.NOT.SKIPTHIS .AND. NCONFIG .EQ. 2) THEN
-          ZHEIGHT=0.0E+00
+         IF( LNEWWMOBUFR ) THEN
+           ZHEIGHT=VALUES(13)
+           IF ( ZHEIGHT > ZALTLIMIT ) THEN
+             ZHEIGHT=0.0E+00
+           END IF
+         ELSE
+           ZHEIGHT=0.0E+00
+         ENDIF
      END IF
 
 !-------------------------------------------------------------------------
@@ -710,7 +724,7 @@ END IF
 ! REPORT NUMBER OF MESSAGES
 
            IMPLICIT NONE
-           INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10),NSTYPE(19),NYES(19)
+           INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10),NSTYPE(250),NYES(250)
            INTEGER :: NCONF,NSHIP
            CHARACTER(len=*) :: CSYNOP
 
@@ -727,25 +741,35 @@ END IF
            WRITE (NOUT,*) '--------------------------------------'
            WRITE (NOUT,*) 'BUFR FILE: ',csynop
            WRITE (NOUT,*) ' '
-           WRITE (NOUT,*)  'NUMBER OF TOTAL MESSAGES      : ', NTOT
+           WRITE (NOUT,*)  'NUMBER OF TOTAL MESSAGES               : ', NTOT
            IF (NCONF.EQ.1) THEN
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP         : ', NSYN
-            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP         : ', NVAL
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND    : ', NSTYPE(1)
-            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND    : ', NYES(1)
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP AUTO    : ', NSTYPE(3)
-            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP AUTO    : ', NYES(3)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP                  : ', NSYN
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP                  : ', NVAL
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND             : ', NSTYPE(1)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND             : ', NYES(1)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP AUTO             : ', NSTYPE(3)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP AUTO             : ', NYES(3)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND BUFR        : ', NSTYPE(170)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND BUFR        : ', NYES(170)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND BUFR 2      : ', NSTYPE(172)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND BUFR 2      : ', NYES(172)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND BUFR RA VI  : ', NSTYPE(176)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND BUFR RA VI  : ', NYES(176)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND BUFR HOURLY : ', NSTYPE(178)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND BUFR HOURLY : ', NYES(178)
            ELSE IF (NCONF.eq.2) THEN
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP          : ', NSHIP
-            WRITE (NOUT,*) 'NUMBER OF VALID SHIP          : ', NVAL
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP ABBR.    : ', NSTYPE(9)
-            WRITE (NOUT,*) 'NUMBER OF VALID SHIP ABBR.    : ', NYES(9)
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP SHIP    : ', NSTYPE(11)
-            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP SHIP    : ', NYES(11)
-            WRITE (NOUT,*) 'NUMBER OF TOTAL AUTO SHIP     : ', NSTYPE(13)
-            WRITE (NOUT,*) 'NUMBER OF VALID AUTO SHIP     : ', NYES(13)
-            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP REDUCED  : ', NSTYPE(19)
-            WRITE (NOUT,*) 'NUMBER OF VALID SHIP REDUCED  : ', NYES(19)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP                   : ', NSHIP
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP                   : ', NVAL
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP ABBR.             : ', NSTYPE(9)
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP ABBR.             : ', NYES(9)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP SHIP             : ', NSTYPE(11)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP SHIP             : ', NYES(11)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL AUTO SHIP              : ', NSTYPE(13)
+            WRITE (NOUT,*) 'NUMBER OF VALID AUTO SHIP              : ', NYES(13)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP REDUCED           : ', NSTYPE(19)
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP REDUCED           : ', NYES(19)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP BUFR              : ', NSTYPE(180)
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP BUFR              : ', NYES(180)
            END IF
            WRITE (NOUT,*) '--------------------------------------'
            WRITE (NOUT,*) ' '
