@@ -3,7 +3,8 @@
 	
 !
 	
-#include "hrs1c.h"  !/* AMSU-A level 1C header/data common blocks */
+!/* AMSU-A level 1C header/data common blocks */
+#include "hrs1c.h"  
 
        External ConvDay
 

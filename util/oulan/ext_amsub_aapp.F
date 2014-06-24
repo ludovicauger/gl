@@ -3,7 +3,8 @@
 
 
 	
-#include "amb1c.h"  !/* AMSU-B level 1C header/data common blocks */
+!/* AMSU-B level 1C header/data common blocks */
+#include "amb1c.h"  
 
        External ConvDay
 

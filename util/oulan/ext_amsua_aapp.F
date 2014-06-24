@@ -2,7 +2,8 @@
      &           ZVARA,ZLATA,ZLONA,tovs,errStatus)  !,MINLAT,MAXLAT,MINLON,MAXLON
 
 	
-#include "ama1c.h"  !/* AMSU-A level 1C header/data common blocks */
+!/* AMSU-A level 1C header/data common blocks */
+#include "ama1c.h"  
 
        External ConvDay
 
