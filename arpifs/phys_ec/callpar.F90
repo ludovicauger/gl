@@ -379,7 +379,6 @@ IF (LHOOK) CALL DR_HOOK('CALLPAR',0,ZHOOK_HANDLE)
 
 !*         0.     INITIALIZATION 
 !
-
 !          0.1    Initialization of constants
 
 ! this should be moved to setup with some LCLOUDITER key in physics...
@@ -406,6 +405,9 @@ CALL LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,  &
 
 
 ! Create and associate keymask and the state and tendency variables
+NULLIFY(ZSTATE_ARRG)
+NULLIFY(ZSTATE_ARRL)
+NULLIFY(ZSTATE_CLD)
 CALL LOCAL_STATE_INI(KDIM, keymask, state_t0, state_tmp,  &
   & tendency_dyn, tendency_cml, tendency_tmp, tendency_vdf, tendency_loc, &
   & ZSTATE_ARRG,ZSTATE_ARRL, ZSTATE_CLD, &
@@ -1546,8 +1548,18 @@ CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,              
 
 !  ---------------------------------
 !  Releasing the allocated space for local structures
-DEALLOCATE ( ZSTATE_ARRL,ZSTATE_CLD )
-IF (ASSOCIATED(ZSTATE_ARRG)) DEALLOCATE (ZSTATE_ARRG)
+IF (ASSOCIATED(ZSTATE_ARRL)) THEN 
+  DEALLOCATE (ZSTATE_ARRL)
+  NULLIFY(ZSTATE_ARRL)
+ENDIF
+IF (ASSOCIATED(ZSTATE_ARRL)) THEN
+  DEALLOCATE (ZSTATE_ARRL)
+  NULLIFY(ZSTATE_ARRL)
+ENDIF
+IF (ASSOCIATED(ZSTATE_CLD)) THEN
+  DEALLOCATE (ZSTATE_CLD)
+  NULLIFY(ZSTATE_CLD)
+ENDIF
 
 ! Deallocate local gems fields
 DEALLOCATE(GEMSL%ZCEN,GEMSL%ZTENC,GEMSL%ZTENC_SKF,GEMSL%ZCFLX,GEMSL%ZSCAV)

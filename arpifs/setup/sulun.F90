@@ -65,6 +65,7 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULRAD   ,NTCSR    ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
  & NUIO_SERV_LOG
+USE YOMCT0   , ONLY : LSCMEC
 
 USE YOMCT0   , ONLY : LSCMEC
 
@@ -73,6 +74,8 @@ USE YOMCT0   , ONLY : LSCMEC
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sumpout.intfb.h"
 
 !     ------------------------------------------------------------------
 

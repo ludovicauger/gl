@@ -35,6 +35,7 @@ SUBROUTINE SCAN2M_VPOS(CDCONF)
 !   original 18-Jul-2012 from SCAN2M
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      R. El Khatib & D. Salmond Remove extra GSTATS calls.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -95,9 +96,6 @@ IF (LHOOK) CALL DR_HOOK('SCAN2M_VPOS',0,ZHOOK_HANDLE)
 CALL VPOS_PREP(YLIN_GFL,YLGFL,YLIN_GMV)
 IPCT=1
 
-CALL GSTATS(8,0)
-
-CALL GSTATS(1435,0)
 IF (.NOT. LFPART2)   THEN
   IF (.NOT. ALLOCATED(RMCUFGP)) ALLOCATE(RMCUFGP(NGPTOT,MAX(1,NCUFNR)))
   RMCUFGP(:,:)=0._JPRB
@@ -123,12 +121,9 @@ ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
 IF (LFPART2 .AND. ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
-CALL GSTATS(1435,1)
 IF (LELAM) THEN
   CALL EBIPOS
 ENDIF
-
-CALL GSTATS(8,1)
 
 IF (.NOT.LFPART2 .AND. ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
 
