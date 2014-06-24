@@ -210,7 +210,7 @@ $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
                 'Soda_oi_main','Testbed_comp',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
-@serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_db',
+@serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','Bator','Climate',
                           'Build_rootpack','Makeup',
                           'Harm2musc','Forecast_musc') ;
