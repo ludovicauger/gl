@@ -121,7 +121,9 @@
 
           CALL EXT_SYNOP_BUFR(KNBMESS,ZLATA,ZLONA,CINDIC,ITYPSTAA,
      /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
-     /       ZPRE,ZSNOW,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT,CLDATE,
+     /       ZPRE,ZSNOW,I_NB_MESS,idate,
+     /       LNEWWMOBUFR,
+     /       input,I_CODE_RETOUR_EXT,CLDATE,
      /       PLATN,PLATS,PLONO,PLONE)
 
 !        if (input(1:4).eq.'ship')then

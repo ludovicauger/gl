@@ -1,6 +1,7 @@
-      SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
+SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
                  &       IGEO_S,HEIGHT_S,PP_S,PS_S,TT_S,TD_S,&
                  &       DD_S,FF_S,NN_S,RR_S,SN_S,ITOTNUM,IDATE,&
+                 &       LNEWWMOBUFR,&
                  &       CSYNOP_BUFR,IERROR,CLDATE,&
                  &       ZLATN,ZLATS,ZLONW,ZLONE)
 
@@ -13,19 +14,19 @@
 !
 !     Externals: 
 !
-!	PBOPEN
-!	PBBUFR
-!	PBCLOSE
-!	BUS012
-! 	BUFREX
-! 	BUSEL
-! 	BUPRS0
-! 	BUPRS1
-! 	BUPRS3
-! 	BUPRT
+!        PBOPEN
+!        PBBUFR
+!        PBCLOSE
+!        BUS012
+!         BUFREX
+!         BUSEL
+!         BUPRS0
+!         BUPRS1
+!         BUPRS3
+!         BUPRT
 !
 !      Environment:
-!	     
+!             
 !
 !      Author: Andrea Storto, Jan 2007
 !
@@ -53,6 +54,8 @@
       &       PS_S(N_DIM_S),RR_S(N_DIM_S),LAT_S(N_DIM_S),&
       &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S),SN_S(N_DIM_S)
       CHARACTER(len=5) :: CSTNR_S(N_DIM_S),CSTNR
+
+      LOGICAL :: LNEWWMOBUFR
 
       INTEGER :: IERROR, ITOTNUM
       CHARACTER(len=*) :: CSYNOP_BUFR
@@ -132,7 +135,7 @@
 
 ! INITIALIZE CONSTANTS
 
-     IDIMC = 8*IDIM
+      IDIMC = 8*IDIM
 
       NULOUT=6
 
@@ -145,7 +148,7 @@
       
       NSUBMESS = 0
       NOK=0
-      NSKIPPED=0
+      NSKIPPED(:)=0
      
       ZALTLIMIT=1.0E+06
     
@@ -292,13 +295,23 @@ END DO
             SKIPTHIS = .TRUE.
             NSKIPPED(1) = NSKIPPED(1) + 1
          ELSE IF( KSEC1(6).EQ.0 ) THEN
-            LSYNOP = .TRUE.
-
+           LSYNOP = .TRUE.
+           IF( LNEWWMOBUFR ) THEN
+             IF ( KSEC1(7) .NE. 170 .AND.& 
+     &            KSEC1(7) .NE. 172 .AND.&
+     &            KSEC1(7) .NE. 176 .AND.&
+     &            KSEC1(7) .NE. 178 ) THEN
+               LSYNOP=.FALSE.
+             ELSE
+               NBSYNOP = NBSYNOP + 1
+             ENDIF
+           ELSE
             IF ( KSEC1(7) .NE. 1 .AND. KSEC1(7) .NE. 3) THEN
                LSYNOP=.FALSE.
             ELSE
                NBSYNOP = NBSYNOP + 1
             ENDIF
+          ENDIF
 
          ELSE IF( KSEC1(6).EQ.1 ) THEN
             LSHIP=.TRUE.
@@ -402,7 +415,11 @@ END DO
 ! CHECK HEIGHT VALUE
 
      IF (.NOT.SKIPTHIS .AND. NCONFIG .EQ. 1) THEN
-            ZHEIGHT=VALUES(11)
+              IF( LNEWWMOBUFR ) THEN
+                ZHEIGHT=VALUES(13)
+              ELSE
+                ZHEIGHT=VALUES(11)
+              ENDIF
          IF ( ZHEIGHT > ZALTLIMIT ) THEN
             SKIPTHIS = .TRUE.
             NSKIPPED(6) = NSKIPPED(6) + 1
@@ -449,7 +466,6 @@ IF(LDOMAINCHECK) THEN
                           IF( NTDEXP(J).EQ.6001) ZALON=VALUES(J)
               END IF
           END DO
-
 IF ( (ZALAT .LT. ZLATS) .OR. (ZALAT .GT.ZLATN) .OR. &
   & (ZALON .LT. ZLONW) .OR. (ZALON .GT. ZLONE) ) THEN
       SKIPTHIS=.TRUE.
@@ -463,73 +479,131 @@ END IF
 
 ! EXTRACT REPORTED VALUES FROM SYNOP REPORT
 
-	 IF( .NOT.SKIPTHIS ) THEN
+         IF( .NOT.SKIPTHIS ) THEN
 
-		NTOTAL=ZVERR ! TOTAL CLOUD COVER
-		DD=ZVERR     ! WIND DIRECTION AT 10 m
-		FF=ZVERR     ! WIND SPEED AT 10 m
-		TT=ZVERR     ! TEMP AT 2 m
-		TD=ZVERR     ! DEWPOINT TEMP AT 2m
-		PP=ZVERR     ! PRESSURE REDUCED MSL
-		PS=ZVERR     ! PRESSURE
-		RR=ZVERR     ! TOTAL PRECIP PAST 12H
+                NTOTAL=ZVERR ! TOTAL CLOUD COVER
+                DD=ZVERR     ! WIND DIRECTION AT 10 m
+                FF=ZVERR     ! WIND SPEED AT 10 m
+                TT=ZVERR     ! TEMP AT 2 m
+                TD=ZVERR     ! DEWPOINT TEMP AT 2m
+                PP=ZVERR     ! PRESSURE REDUCED MSL
+                PS=ZVERR     ! PRESSURE
+                RR=ZVERR     ! TOTAL PRECIP PAST 12H
                 SN=ZVERR     ! TOTAL SNOW DEPTH
 
-		FOUND_ANY = .FALSE.
-		DO J=12,KSUP(5)
+                FOUND_ANY = .FALSE.
+              IF( LNEWWMOBUFR ) THEN
+                DO J=14,KSUP(5)
 
-		   IF( VALUES(J).LT.1.E+38 ) THEN
+                   IF( VALUES(J).LT.1.E+38 ) THEN
 
-			  IF( NTDEXP(J).EQ.11011 ) THEN
-				 FOUND_ANY = .TRUE.
-				 DD = VALUES(J)
-			  ENDIF
+                          IF( NTDEXP(J).EQ.11001 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 DD = VALUES(J)
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.11012 ) THEN
-				 FOUND_ANY = .TRUE.
-				 FF = VALUES(J)
-			  ENDIF
+                          IF( NTDEXP(J).EQ.11002 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 FF = VALUES(J)
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.12004.AND.VALUES(J).GT.0.1E+00)THEN
-				 FOUND_ANY = .TRUE.
-				 TT = VALUES(J)
-			  ENDIF
+                          IF( NTDEXP(J).EQ.12101.AND.VALUES(J).GT.0.1E+00)THEN
+                                 FOUND_ANY = .TRUE.
+                                 TT = VALUES(J)
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.12006.AND.VALUES(J).GT.0.1E+00) THEN
-				 FOUND_ANY = .TRUE.
-				 TD = VALUES(J)
-			  ENDIF
+                          IF( NTDEXP(J).EQ.12103.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 TD = VALUES(J)
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.10051.AND.VALUES(J).GT.0.1E+00) THEN
-				 FOUND_ANY = .TRUE.
-				 PP = VALUES(J)/100.
-			  ENDIF
+                          IF( NTDEXP(J).EQ.10051.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 PP = VALUES(J)/100.
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.10004.AND.VALUES(J).GT.0.1E+00) THEN
-				 FOUND_ANY = .TRUE.
-				 PS = VALUES(J)/100.
-			  ENDIF
+                          IF( NTDEXP(J).EQ.10004.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 PS = VALUES(J)/100.
+                          ENDIF
 
-			  IF( NTDEXP(J).EQ.20010 ) THEN
-				 FOUND_ANY = .TRUE.
-				 NTOTAL = VALUES(J)
-			  ENDIF
+                          IF( NTDEXP(J).EQ.20010 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 NTOTAL = VALUES(J)
+                          ENDIF
 
 ! For consistency, acc.rain past 12 hours is keeped...
 ! By the way standard BUFR-SYNOP contain acc.rain past 24 hours
 
-			  IF( NTDEXP(J).EQ.13022 ) THEN
-				 FOUND_ANY = .TRUE.
-				 RR = VALUES(J)
-			  END IF
+                          IF( NTDEXP(J).EQ.13022 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 RR = VALUES(J)
+                          END IF
                           IF( NTDEXP(J).EQ.13013 ) THEN
                                  FOUND_ANY = .TRUE.
                                  SN = VALUES(J)
                           END IF
 
-		   END IF
+                   END IF
 
-		END DO
+                END DO
+              ELSE
+                DO J=12,KSUP(5)
+
+                   IF( VALUES(J).LT.1.E+38 ) THEN
+
+                          IF( NTDEXP(J).EQ.11011 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 DD = VALUES(J)
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.11012 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 FF = VALUES(J)
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.12004.AND.VALUES(J).GT.0.1E+00)THEN
+                                 FOUND_ANY = .TRUE.
+                                 TT = VALUES(J)
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.12006.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 TD = VALUES(J)
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.10051.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 PP = VALUES(J)/100.
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.10004.AND.VALUES(J).GT.0.1E+00) THEN
+                                 FOUND_ANY = .TRUE.
+                                 PS = VALUES(J)/100.
+                          ENDIF
+
+                          IF( NTDEXP(J).EQ.20010 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 NTOTAL = VALUES(J)
+                          ENDIF
+
+! For consistency, acc.rain past 12 hours is keeped...
+! By the way standard BUFR-SYNOP contain acc.rain past 24 hours
+
+                          IF( NTDEXP(J).EQ.13022 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 RR = VALUES(J)
+                          END IF
+                          IF( NTDEXP(J).EQ.13013 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 SN = VALUES(J)
+                          END IF
+
+                   END IF
+                END DO
+
+              END IF
+
 
             IF ( FOUND_ANY ) THEN
                 
@@ -614,7 +688,7 @@ END IF
 
 ! END LOOP OVER BUFR RECORDS
 
-	IF (J_STN.EQ.N_DIM_S) THEN
+        IF (J_STN.EQ.N_DIM_S) THEN
             WRITE(NULOUT,*) 'MAXIMUM NUMBER OF STATIONS IS &
             &     TOO LITTLE'
             STOP 'ERROR IN MAX_NUMBER_STATIONS'

@@ -73,7 +73,8 @@
       INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
 !--- Counters
       INTEGER :: KSHIP,KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
-      INTEGER :: NSYN,NSYNLAND,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
+      INTEGER :: NSYN,NSYNLAND,NSYNLANDB,NSYNLANDB2,NSYNLANDBR6,&
+    & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
     & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
     & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
@@ -100,6 +101,10 @@
       NSYNAUTO=0 
       NSYNREC=0 
       NSYNAUREC=0 
+      NSYNLANDB=0 
+      NSYNLANDB2=0 
+      NSYNLANDBR6=0 
+      NSYNLANDB1H=0 
       NTEM=0 
       NTELAND=0 
       NTESHIP=0 
@@ -401,6 +406,31 @@
             SKIPTHISMES=.TRUE.
            END IF
 
+           CASE(170)   !--- BUFR LAND SYNOP (ECMWF)
+           
+            NSYNLANDB=NSYNLANDB+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(172)   !--- BUFR LAND SYNOP 2 (ECMWF)
+           
+            NSYNLANDB2=NSYNLANDB2+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(176)   !--- BUFR LAND SYNOP RA VI (ECMWF)
+           
+            NSYNLANDBR6=NSYNLANDBR6+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(178)   !--- BUFR LAND SYNOP 1 HOURLY (ECMWF)
+           
+            NSYNLANDB1H=NSYNLANDB1H+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+
            CASE(2091)   !--- PILOT LAND
            
             NPILAND=NPILAND+1
@@ -461,6 +491,18 @@
             NTEM=NTEM+1
             KTYPE=23
 
+            CASE(2109)   !--- LAND HI-RES TEMP (ECMWF)
+           
+            NTELAND=NTELAND+1
+            NTEM=NTEM+1
+            KTYPE=3
+
+            CASE(2111)   !--- SHIP HI-RES TEMP (ECMWF)
+           
+            NTESHIP=NTESHIP+1
+            NTEM=NTEM+1
+            KTYPE=9
+
             CASE(4142)   !--- AIREP
 
             NAIRCRAFT=NAIRCRAFT+1
@@ -493,6 +535,17 @@
 
 
             CASE(1011)    !--- SYNOP SHIP
+
+           IF (LSHIP) THEN
+            NSS=NSS+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(180)    !--- SYNOP SHIP
 
            IF (LSHIP) THEN
             NSS=NSS+1
@@ -790,6 +843,10 @@
       WRITE(*,*) '      SYNOP LAND RECORD       :',  NSYNREC
       WRITE(*,*) '      SYNOP AUTO LAND RECORD  :',  NSYNAUREC
   END IF
+      WRITE(*,*) '      SYNOP LAND BUFR         :',  NSYNLANDB
+      WRITE(*,*) '      SYNOP LAND BUFR 2       :',  NSYNLANDB2
+      WRITE(*,*) '      SYNOP LAND BUFR RA VI   :',  NSYNLANDBR6
+      WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
   IF (LSHIP.AND.NSOPT.EQ.1) THEN
       WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
       WRITE(*,*) '      SYNOP SHIP              :',  NSS

@@ -2720,6 +2720,7 @@ NADIRS=>{
    'ALASZA'      =>      '0.,',
    'ALOOZA'      =>   '-180.,',
    'ALOEZA'      =>    '180.,',
+   'LNEWWMOBUFR' =>  '.FALSE.,',
    'NDIFFM1'     =>      '30,',
    'NDIFFP1'     =>      '30,',
    'NDIFFM2'     =>     '300,',
