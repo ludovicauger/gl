@@ -53,10 +53,13 @@ $host=`hostname` or $host="default";
 chomp $host; 
 # Login nodes on njord are f02n07l & f05n07l
 if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
-# Login nodes on stokes are ....
-if ( $host =~ /stokes/ ) { $host="stokes"; }
-# Login nodes on stoney are ....
-if ( $host =~ /stoney/ ) { $host="stoney"; }
+# Login nodes on fionn are ....
+if ( $host =~ /fionn/ ) { $host="fionn"; }
+# Met Éireann PCs
+if ( $host =~ /realin/ ) { $host="realin"; }
+if ( $host =~ /eddy/ ) { $host="realin"; }
+if ( $host =~ /power/ ) { $host="realin"; }
+if ( $host =~ /rcampc/ ) { $host="realin"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force ecgbNN hostname to ecgb
@@ -133,6 +136,14 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
    'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
+  'realin' => {
+   'BDDIR'      => '/opt/metdata/harmonie_testbed/$BDLIB',
+   'OBDIR'      => '/opt/metdata/harmonie_testbed/observations',
+   'JBDIR'      => '/opt/metdata/harmonie_testbed/jb_data',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'OBSMONITOR' => 'no',
+  },
+
   'armoin' => {
    'BDDIR'      => '/users/library/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
@@ -141,7 +152,7 @@ my $DECOMPOSITION = '2D';
    'OBSMONITOR' => 'no',
   },
 
-  'stokes' => {
+  'fionn' => {
    'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
@@ -149,13 +160,6 @@ my $DECOMPOSITION = '2D';
    'OBSMONITOR' => 'no',
   },
 
-  'stoney' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
-   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
-  },
   'vilje' => {
    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
@@ -739,6 +743,31 @@ sub submission_host_defs{
          },
        },
     },
+    'realin' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+           'nproc_io' =>  '0',
+         },
+         '2D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+           'nproc_io' =>  '0',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+         },
+         '2D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '2',
+         },
+       },
+    },
     'armoin' => {
        # Set PEs depending on domain
        'SMALL' => {
@@ -764,30 +793,7 @@ sub submission_host_defs{
          },
        },
     },
-    'stoney' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },  
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },  
-       },  
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '96',
-         },  
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '12',
-         },  
-       },  
-    },
-    'stokes' => {
+    'fionn' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
