@@ -74,10 +74,12 @@
 !--- Counters
       INTEGER :: KSHIP,KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
       INTEGER :: NSYN,NSYNLAND,NSYNLANDB,NSYNLANDB2,NSYNLANDBR6,&
-    & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
-    & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
-    & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
-    & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
+    & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NMETAR,NTEM,NTELAND,&
+    & NTESHIP,NTEDROP,NTEMOBI,NTELANDB,NTESHIPB,NTEDROPB,NTEMOBIB,&
+    & NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
+    & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
+    & NOCEAN,NOTHER,NUOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
+    & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
 !--- Verbose ATOVS
@@ -105,11 +107,16 @@
       NSYNLANDB2=0 
       NSYNLANDBR6=0 
       NSYNLANDB1H=0 
+
       NTEM=0 
       NTELAND=0 
       NTESHIP=0 
       NTEDROP=0 
       NTEMOBI=0 
+      NTELANDB=0 
+      NTESHIPB=0 
+      NTEDROPB=0 
+      NTEMOBIB=0 
       NPIL=0 
       NPILAND=0 
       NPISHIP=0 
@@ -122,7 +129,13 @@
       NSSR=0 
       NSR=0 
       NSAR=0
+      NSB=0 
+
       NOTHER=0
+      NMETAR=0 
+      NOCEAN=0
+      NUSP=0
+      NUOTHER=0
 
       NAIRCRAFT=0
       NAIR=0
@@ -368,6 +381,7 @@
               NCRIS=NCRIS + 1
               KTYPE=26
             ELSE
+              NUOTHER = NUOTHER + 1
               NOTHER = NOTHER + 1
               SKIPTHISMES=.TRUE.
             ENDIF
@@ -385,6 +399,7 @@
             NSYN=NSYN+1
             KTYPE=1  
            ELSE 
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -402,6 +417,7 @@
             NSYN=NSYN+1
             KTYPE=1
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -469,19 +485,19 @@
 
             CASE(2004)   !--- TEMP LAND (BUFR)
            
-            NTELAND=NTELAND+1
+            NTELANDB=NTELANDB+1
             NTEM=NTEM+1
             KTYPE=3
 
             CASE(2005)   !--- TEMP SHIP (BUFR)
            
-            NTESHIP=NTESHIP+1
+            NTESHIPB=NTESHIPB+1
             NTEM=NTEM+1
             KTYPE=9
             
             CASE(2006)   !--- TEMP MOBILE (BUFR)
            
-            NTEMOBI=NTEMOBI+1
+            NTEMOBIB=NTEMOBIB+1
             NTEM=NTEM+1
             KTYPE=23
 
@@ -493,13 +509,13 @@
 
             CASE(2109)   !--- LAND HI-RES TEMP (ECMWF)
            
-            NTELAND=NTELAND+1
+            NTELANDB=NTELANDB+1
             NTEM=NTEM+1
             KTYPE=3
 
             CASE(2111)   !--- SHIP HI-RES TEMP (ECMWF)
            
-            NTESHIP=NTESHIP+1
+            NTESHIPB=NTESHIPB+1
             NTEM=NTEM+1
             KTYPE=9
 
@@ -529,6 +545,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -541,6 +558,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -548,10 +566,11 @@
             CASE(180)    !--- SYNOP SHIP
 
            IF (LSHIP) THEN
-            NSS=NSS+1
+            NSB=NSB+1
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -563,6 +582,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -574,6 +594,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -585,6 +606,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -596,6 +618,7 @@
             NSHIP=NSHIP+1
             KTYPE=KSHIP
            ELSE
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
@@ -667,6 +690,7 @@
             NATOVS=NATOVS+1
 
             IF (.NOT.LAMSU) THEN
+                NUOTHER = NUOTHER + 1
                 NOTHER = NOTHER + 1
                 SKIPTHISMES=.TRUE.
             ELSE
@@ -777,9 +801,28 @@
             NIASI=NIASI+1
             KTYPE=19
 
+           CASE(140)   !--- METAR
+           
+            NOTHER = NOTHER + 1
+            NMETAR=NMETAR+1
+            SKIPTHISMES=.TRUE.
+
+           CASE(2095)    !--- US profiler data
+
+            NOTHER = NOTHER + 1
+            NUSP = NUSP + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(31131)    !--- Oceanographic data
+
+            NOTHER = NOTHER + 1
+            NOCEAN = NOCEAN + 1
+            SKIPTHISMES=.TRUE.
+
  
            CASE DEFAULT !--- OTHER TYPES
- 
+
+            NUOTHER = NUOTHER + 1
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
 
@@ -856,6 +899,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
       WRITE(*,*) ' '
@@ -875,6 +919,10 @@
       WRITE(*,*) '      TEMP SHIP               :',  NTESHIP
       WRITE(*,*) '      TEMP DROP               :',  NTEDROP
       WRITE(*,*) '      TEMP MOBILE             :',  NTEMOBI
+      WRITE(*,*) '      TEMP LAND BUFR          :',  NTELANDB
+      WRITE(*,*) '      TEMP SHIP BUFR          :',  NTESHIPB
+      WRITE(*,*) '      TEMP DROP BUFR          :',  NTEDROPB
+      WRITE(*,*) '      TEMP MOBILE BUFR        :',  NTEMOBIB
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
@@ -942,6 +990,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
   IF (LSHIP.AND.NSOPT.EQ.3) THEN
@@ -957,6 +1006,7 @@
       WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
       WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
     END IF
+      WRITE(*,*) '      SYNOP SHIP BUFR         :',  NSB
   END IF
 
       WRITE(*,*) ' '
@@ -970,7 +1020,11 @@
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
-      WRITE(*,*) 'OTHERS TYPES, NOT EXTRACTED: ', NOTHER 
+      WRITE(*,*) 'OTHER TYPES:', NOTHER, 'reports not extracted:'
+      WRITE(*,*) '      METAR                   :',  NMETAR
+      WRITE(*,*) '      US PROFILER             :',  NUSP
+      WRITE(*,*) '      OCEAN                   :',  NOCEAN 
+      WRITE(*,*) '      UNKNOWN                 :',  NUOTHER
       WRITE(*,*) ' '
       WRITE(*,*) '=================================================='
       WRITE(*,*) ' '
