@@ -1109,7 +1109,7 @@ ln -s $REL_CMDROOT/*.mk .
 
 #-- Local master makefile
 
-meik=$MAKE
+meik=${MAKE:-make}
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
 cat >> makefile <<'EOF'
