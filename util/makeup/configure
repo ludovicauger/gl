@@ -54,6 +54,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 ODBS=${ODBS:="CCMA ECMA"}
+MAKE=${MAKE:-make}
 
 #-- Parse args
 FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:Y"
@@ -1109,7 +1110,7 @@ ln -s $REL_CMDROOT/*.mk .
 
 #-- Local master makefile
 
-meik=${MAKE:-make}
+meik=$MAKE
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
 cat >> makefile <<'EOF'
