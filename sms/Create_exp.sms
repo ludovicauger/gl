@@ -42,6 +42,21 @@ default.sms:  the default SMS container
 
     [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
     cp $HM_WD/sms/config_exp.h $FOLLOW_EXP/sms/.
+
+    [[ -s $FOLLOW_EXP/scr ]] || mkdir $FOLLOW_EXP/scr
+    if [ -s $HM_WD/scr/include.ass ] ; then 
+       cp $HM_WD/scr/include.ass $FOLLOW_EXP/scr/.
+    else
+       cp $HM_WD/scr/include.ass $FOLLOW_EXP/scr/.
+    fi
+
+    [[ -s $FOLLOW_EXP/msms ]] || mkdir $FOLLOW_EXP/msms
+    if [ -s $HM_WD/msms/harmonie.pm ] ; then 
+       cp $HM_WD/msms/harmonie.pm $FOLLOW_EXP/msms/.
+    else
+       cp $HM_WD/msms/harmonie.pm $FOLLOW_EXP/msms/.
+    fi
+
  
     # Change HM_REV for the new experiment to 
     # point to the parent experiment

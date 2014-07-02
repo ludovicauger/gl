@@ -20,7 +20,7 @@ case $MAKEUP in
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
       # Other things to compile with gmkpack
-      OTHER_PROGRAMS="convert_ecoclimap soda pgd blend \
+      OTHER_PROGRAMS="pertcma mten convert_ecoclimap soda pgd blend \
                       odbtools bator ioassign odbsql \
                       blendsur addsurf surfex mandalay \
                       prep lfitools sfxtools pregpssol" 
@@ -138,7 +138,7 @@ HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
 HOST_SURFEX="no"                        # yes if the host model is run with SURFEX
 SURFEX_INPUT_FORMAT=lfi                 # Input format for host model run with surfex (lfi|fa)
 
-NBDMAX=4                                # Number of parallel interpolation tasks
+NBDMAX=12                               # Number of parallel interpolation tasks
 BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
@@ -165,7 +165,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # enda                 : use ECMWF ENDA data for running ensemble data assimilation
                                 #                        or generation of background statistic.
                                 #                        Note that only LL up to 9h is supported
-                                #                        with this you should export ENS_MEMBER=some_number
+                                #                        with this you should set your ENSMSEL members
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
@@ -184,6 +184,17 @@ ENSBDMBR=                               # Which host member is used for my bound
 ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
 ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
 
+# *** This part is for EDA with observations perturbation
+PERTATMO=none   		    			# ECMAIN  : In-line observation perturbation using the default IFS way.
+										# CCMA    : Perturbation of the active observations only (CCMA content)
+										#           before the Minimization, using the PERTCMA executable.
+										# none    : no perturbation of upper-air observations
+
+PERTSURF="no"                           # yes     : perturb also the surface observation before Canari (recommended
+										#         : for EDA to have full perturbation of the initial state).
+										# no      : no perturbation for surface observations.
+
+FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
 # **** Climate files **** 
 CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
@@ -284,7 +295,7 @@ OBSMONITOR=plotlog:obstat               # Create Observation statistics plots
                                         # only active if ANAATMO != none
 
 #  *** Monitoring maps for hirlam.org. ***
-#      Note that at ECMWF this is run on ecgate (grdas is only there)
+#      Note that at ECMWF this is run on ecgb (grads is only there)
 #      In  this version You must check out manually contrib/mapbin to the 
 #      directory referred as MAPBIN 
 FIELDMONITOR=no
@@ -295,7 +306,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
-export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX HOST_MODEL
+export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export TFLAG OUTINT POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
@@ -318,7 +329,8 @@ export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 
-export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
+export PERTATMO PERTSURF
+export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
@@ -329,7 +341,7 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \
                      AROME_EPS \
-                     AROME_EPS_COMP \
+                     AROME_EPS_COMP ALARO_EPS_COMP \
                      AROME_3DVAR_FA_IO_SERVER"
 
 # Under investigation

@@ -220,6 +220,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+ elif [ "$DOMAIN" = HarmEPS_1 ]; then
+   f_JBCV=stabfiltn_HarmonEPS1_int_128.cv
+   f_JBBAL=stabfiltn_HarmonEPS1_int_128.bal
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
  elif [ "$DOMAIN" = TURKEY_2.5 ]; then
    JBDIR=${JBDIR-"ec:/tu1/jbdata"}
    f_JBCV=stabfiltn_TURKEY25L65_20060920_168.cv

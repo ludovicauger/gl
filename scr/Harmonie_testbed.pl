@@ -231,7 +231,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
- $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0,1,2,3' ;
+ $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0-3' ;
  $test_defs{'AROME_EPS'}{'ENSINIPERT'} = 'bnd' ;
  $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
  $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
@@ -257,12 +257,29 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS_COMP'}{'FCINT'}      = '06' ;
  $test_defs{'AROME_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
  $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
- $test_defs{'AROME_EPS_COMP'}{'SWRITUPTIMES'} = '"06"' ;
- $test_defs{'AROME_EPS_COMP'}{'WRITUPTIMES'} = '"06"' ;
+ $test_defs{'AROME_EPS_COMP'}{'SWRITUPTIMES'} = '"06 12"' ;
+ $test_defs{'AROME_EPS_COMP'}{'WRITUPTIMES'} = '"06 12"' ;
  $test_defs{'AROME_EPS_COMP'}{'DTG'}        = '2012061000' ;
- $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2012061012' ;
+ $test_defs{'AROME_EPS_COMP'}{'DTGEND'}     = '2012061006' ;
+ $test_defs{'AROME_EPS_COMP'}{'TSTEP'}     = '60' ;
  $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
  $test_defs{'AROME_EPS_COMP'}{'OBDIR'}      = $obdir ;
+
+ my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr001';
+ my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr001';
+ $test_defs{'ALARO_EPS_COMP'}{'config'}     = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_EPS_COMP'}{'description'}= 'ALARO EPS control comparison' ;
+ $test_defs{'ALARO_EPS_COMP'}{'DFI'}        = 'none' ;
+ $test_defs{'ALARO_EPS_COMP'}{'LL'}         = '06' ;
+ $test_defs{'ALARO_EPS_COMP'}{'FCINT'}      = '06' ;
+ $test_defs{'ALARO_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'ALARO_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
+ $test_defs{'ALARO_EPS_COMP'}{'SWRITUPTIMES'} = '"06 12"' ;
+ $test_defs{'ALARO_EPS_COMP'}{'WRITUPTIMES'} = '"06 12"' ;
+ $test_defs{'ALARO_EPS_COMP'}{'DTG'}        = '2012061000' ;
+ $test_defs{'ALARO_EPS_COMP'}{'DTGEND'}     = '2012061006' ;
+ $test_defs{'ALARO_EPS_COMP'}{'BDDIR'}      = $bddir ;
+ $test_defs{'ALARO_EPS_COMP'}{'OBDIR'}      = $obdir ;
 
  $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
@@ -574,6 +591,31 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
        print CO "export $role=$test_defs{$config}{$role}\n";
      } ;
    } ;
+ } ;
+
+ close CI ;
+ close CO ;
+
+ #
+ # Change the information in harmonie.pm
+ #
+ my $config_input=$HM_WD."/msms/harmonie.pm";
+ my $config_output="msms/harmonie.pm";
+ 
+ open CI, "< $config_input" or die "cannot open $config_input \n";
+ open CO, "> $config_output" or die "cannot open $config_output \n";
+
+ print "\n";
+ print " Input $config_input \n";
+ print " Output $config_output \n\n";
+
+ while ( <CI> ) {
+   chomp ;
+      if ( $_ =~ /TSTEP/ ) {
+         print CO "# $_\n";
+      } else {
+        print CO "$_\n";
+      }
  } ;
 
  close CI ;

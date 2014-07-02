@@ -22,6 +22,16 @@ sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'HarmEPS_1'=>{
+      'TSTEP'  => '60',                                # Time step
+      'NLON'   => '450',                               # Number of points (x)
+      'NLAT'   => '540',                               # Number of points (y)
+      'LONC'   => '8.0',                               # Longitude of domain centre (degrees)
+      'LATC'   => '51.7',                              # Latitude of domain center (degrees)
+      'LON0'   => '8.0',                               # Reference longitude of the projection (degrees)
+      'LAT0'   => '51.7',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
+   },
    'TURKEY_2.5'=>{
       'TSTEP'  => '60',
       'NLON'   => '1000',
@@ -76,7 +86,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',                              
    },
    'TEST_11'=>{
-      'TSTEP'  => '300',                               
+      'TSTEP'  => '300',
       'NLON'   => '50',                                
       'NLAT'   => '50',                                
       'LONC'   => '14.0',                              

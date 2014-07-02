@@ -203,6 +203,7 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
         WRITE(0,*) IRET,' bytes written on output file.'
         WRITE(0,*) ' INBYT = ',INBYT
 
+        IF ( .FALSE. ) THEN
 !       orography
 
         ZSEC4(:)=PSPOR(:)
@@ -223,6 +224,8 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
         IF(IRET==-1) CALL ABOR1(' Error in PBWRITE gribout')
         WRITE(0,*) IRET,' bytes written on output file.'
         WRITE(0,*) ' INBYT = ',INBYT
+
+        ENDIF
 
         CALL PBCLOSE(ILUN,IRET)
         WRITE(0,*) ' IRET za pbclose ',IRET

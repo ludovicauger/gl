@@ -108,13 +108,13 @@ ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 	export ODB_DATAPATH_CCMA=${d_DB_MINIM}/CCMA
 	export IOASSIGN=${d_DB_MINIM}/CCMA/IOASSIGN
 
-        #--- ODB Debug
-        if [ $ODB_VERBOSE_OUT -eq 1 ];then
-                export ODB_TRACE_PROC=-1
-                export ODB_TRACE_FILE=${d_MINIM}/trace.%d
-                export ODB_TRACE_FLUSH_FREQ=1
-                export DR_HOOK=1
-        fi
+    #--- ODB Debug
+    if [ $ODB_VERBOSE_OUT -eq 1 ];then
+         export ODB_TRACE_PROC=-1
+         export ODB_TRACE_FILE=${d_MINIM}/trace.%d
+         export ODB_TRACE_FLUSH_FREQ=1
+         export DR_HOOK=1
+    fi
 
 	#--- namelist
         NAMELIST=$WRK/$WDIR/namelist

@@ -66,20 +66,19 @@ $MKDIR $ARCHIVE
 #
 cd $HM_DATA/..
 EB=$( echo $EXP | perl -pe 's/(.*)_((\d){1,})\Z/$1/' )
-ls -1 | grep  $EB | grep -v child > $HM_DATA/foo$$
+ls -1 | grep  $EB | grep -v child > foo$$
+N=$( grep -n $EXP foo$$ | perl -pe 's/(.*):(.*)/$1/' )
+[[ $N -gt 1 ]] && N=$(( $N - 1 ))
 REFDIR=$( dirname $HM_DATA )
-DEFAULT_REFEXP=$REFDIR/$( tail -2 $HM_DATA/foo$$ | head -1 | sed 's/ //g' )
+DEFAULT_REFEXP=$REFDIR/$( head -$N foo$$ | tail -1 )
 
 REFEXP=${REFEXP-$DEFAULT_REFEXP}
 EXP2=$( basename $REFEXP )
 
-if [ "$REFEXP" = "$HM_DATA/$EXP" ]; then
-   EXP2=$( tail -1 $HM_DATA/foo$$ | sed 's/ //g' )
-   if [ "$EXP2" = "$EXP" ]; then
+if [ "$REFEXP" = "$HM_DATA" ]; then
       echo "Not comparing $EXP against itself!"
       rm -f foo$$
       exit 1
-   fi
 fi
 rm -f foo$$
 
@@ -165,18 +164,32 @@ done
  echo "Check the internal consistency" >> $LOGFILE
  echo "" >> $LOGFILE
 
- # Compare AROME_EPS and AROME_EPS_COMP
+ # Compare EPS and EPS_COMP
+
+ for I in  1 2 ; do
+  case $I in
+
+   1)
  EXP1=AROME_EPS_COMP
  EXP2=AROME_EPS
+    MBR=mbr000
+    ;;
+   2)
+    EXP1=ALARO_EPS_COMP
+    EXP2=AROME_EPS
+    MBR=mbr001
+    ;;
+  esac
 
- echo "Compare EPS member 0 with deterministic forecast" >> $LOGFILE
+ echo "Compare $EXP2 $MBR with deterministic forecast from $EXP1" >> $LOGFILE
  I=0
  for F1 in $( find archive_${EXP1} -name "ICMSHHARM*6" ) ; do
-   F2=$( echo $F1 | sed "s/$EXP1/$EXP2/" | sed "s/ICMSH/mbr000\/ICMSH/" )
+   F2=$( echo $F1 | sed "s/$EXP1/$EXP2/" | sed "s/ICMSH/$MBR\/ICMSH/" )
    I=$( expr $I + 1 )
    LOG=${EXP1}_vs_${EXP2}.$I
    check_internal $F1 $F2
    echo >> $LOGFILE
+  done
  done
 
 
@@ -212,7 +225,7 @@ done
  echo $STATUS >> $LOGFILE
 
  # Revision assumed to be *_rev-number of EXP name
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG (Rev. $REV built with $METHOD) $STATUS" testbed@hirlam.org < $LOGFILE
+ mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($EXP built with $METHOD) $STATUS" testbed@hirlam.org < $LOGFILE
 
  # Fail if any of the internal tests failed
  #[[ $FAIL_INTERNAL -eq 0 ]] || exit 1 

@@ -1,0 +1,102 @@
+#!/bin/bash
+### script to create (NMC) forecast differences ####
+### the model is called to do the job 
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+DTG_START=$DTG
+DTG_END=$DTG
+INT_HH=12
+FC_LEN=06
+NMEM=${ENSSIZE-4}
+
+ln -sf $HM_LIB/const/rrtm_const/* .
+
+NN=0
+FILES=""
+DATE=$DTG_START
+
+#  Get namelist name
+NAMELIST=$WRK/$WDIR/namelist_femars
+Get_namelist femars $NAMELIST
+
+sed -e "s/NBPROC/$NPROC/g" \
+    -e "s/NPROCX/$NPROCX/g" \
+    -e "s/NPROCY/$NPROCY/g" \
+    $NAMELIST > fort.4
+
+while [ $DATE -le $DTG_END ];do
+				
+ #--- some cleaning
+set +e
+if [ -f NODE.001_01 ];then
+ rm -f core
+ rm -f ICMSH${CNMEXP}* PF${CNMEXP}LALO*
+ rm -f NODE* SCR*
+ rm -f ncf927 ECHALAD
+ rm -f err.* out.* 
+ rm -f ICMSHSTAT* ELSCFSTAT*
+fi
+set -e
+
+
+ #--- get the input files
+ F4=`perl -e "printf('%4.4i', '$FC_LEN')"`
+ INFILE=ICMSH${CNMEXP}+$F4
+
+ I=1
+ while [ $I -le $NMEM ] ; do
+
+  I3=`perl -e "printf('%3.3i', '$I')"`
+  ln -s $ARCHIVE/mbr$I3/$INFILE ELSCFSTATALBC$I3
+  I=$(( $I + 1 ))
+
+ done
+
+ M=1
+ while [ $M -le $NMEM ] ; do
+
+   N=$(( $M + 1 ))
+   [[ $N -gt $NMEM ]] && N=1
+
+    ln -sf ELSCFSTATALBC00$M ICMSHSTATINIT
+    ln -sf ELSCFSTATALBC00$M ICMSHSTATFGIN
+    ln -sf ELSCFSTATALBC00$N ICMSHSTATANIN
+
+    NN=$(( $NN + 1 ))
+    NNN=`perl -e "printf('%3.3i', '$NN')"`
+
+   $BINDIR/MASTERODB -t1. -maladin -eSTAT -fh0 -asli -c001 -vmeteo || exit
+
+   mv gribdiff $ARCHIVE/ensdiff_${DATE}_${F4}_$NNN || exit
+   FILES="$FILES ensdiff_${DATE}_${F4}_$NNN"
+   [[ -s fort.95 ]] && { mv fort.95 $ARCHIVE/raw_ensdiff_${DATE}_${F4}_$NNN ; \
+      FILES="$FILES raw_ensdiff_${DATE}_${F4}_$NNN" ; }
+
+   M=$(( $M + 1 ))
+
+ done
+
+ DATE=`mandtg ${DATE} + ${INT_HH}`
+
+done
+
+
+# Archive data on ECFS ( or similar )
+if [ "$HM_EXP" ] ; then
+  Access_lpfs -mkdir $HM_EXP/femars
+  for F in $FILES ; do
+    Access_lpfs -to $ARCHIVE/$F $HM_EXP/femars/$F || exit
+  done
+fi
+
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

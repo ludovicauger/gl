@@ -30,7 +30,7 @@ foreach $var ( qw/ HM_LIB
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
-                   ENSMSEL
+                   ENSMSEL ENSINIPERT
                    TESTBED_LIST
                    / ) {
    if ( exists $ENV{$var} ) {
@@ -231,11 +231,15 @@ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
 
 
 #
-# Check assimilation combinations options
+# Check assimilation combinations options together with EPS options
 #
 
-if ( $ANAATMO eq 'none' and $ANASURF ne "none" ) {
-  $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
+if ( $ANAATMO eq 'none' and $ANASURF ne 'none' ) {
+  if ( $ENSMSEL eq '' ) {
+    $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
+  } elsif ( $ENSINIPERT  !~ /bnd/ ) {
+    $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination if ENSINIPERT=$ENSINIPERT\n";
+  }
 }
 
 

@@ -225,12 +225,14 @@ if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
   ln -sf $ARCHIVE/AROMOUT_.0000.lfi $ARCHIVE/PREP_init.lfi
 
 else
-  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
     
   # Convert lfi file to FA-file
   [ -f $ARCHIVE/SURFXINI.fa ] && rm $ARCHIVE/SURFXINI.fa
   MM_MAIN=`mandtg -month $DTG`
-  conv sfxlfi2fa $ARCHIVE/SURFXINI.fa $ARCHIVE/SURFXINI.lfi $CLIMDIR/m$MM_MAIN
+  ln -s $CLIMDIR/m$MM_MAIN m$MM_MAIN
+  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m$MM_MAIN
+  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
+  mv SURFXINI.fa  $ARCHIVE/SURFXINI.fa
   ln -sf $ARCHIVE/SURFXINI.fa $OUTFILE
 
   # Set the initial file for EKF to the initial SURFEX file

@@ -98,14 +98,18 @@ fi
 
 # Archive forecasts
 if [ "${ARSTRATEGY-medium}" != minimum ]; then
-   FCFILES=`ls -1 ICMSH${CNMEXP}+* PF${CNMEXP}*+*`
-   if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-      FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
-   fi
+ 
+   FCFILES=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
+   PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*`
+   SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
+   FCFILES="$FCFILES $PFFILES $SFXFILES"
+
 else
    FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
    if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
+   else
+      FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
    fi 
 fi
 
@@ -142,8 +146,8 @@ Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 PARCH=$PERM/HARMONIE/archive/$EXP/archive/extract
 $MKDIR $PARCH
 
-if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
-   cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PARCH/.
+if [ -s $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz ] ; then
+   cp $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz $PARCH/.
 fi
 
 CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
@@ -152,7 +156,7 @@ LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 while [ $CDTG -le $LDTG ]
 do
   DATE=`mandtg -date $CDTG`
-  [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] && cp $VOBSDIR/vobs${DATE}.tar.gz $PARCH/.
+  [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] && cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
   CDTG=`mandtg $CDTG + 24`
 done
 
@@ -172,7 +176,7 @@ if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
    YY=$( mandtg -year $DTG )
    
    if [ $FLDEXTR = yes ] ; then
-     FILE=vfld${EXP}${YY}${MM}
+     FILE=vfld${VFLDEXP}${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vfld/$FILE.tar

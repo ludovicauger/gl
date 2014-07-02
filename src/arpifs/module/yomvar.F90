@@ -208,6 +208,7 @@ SAVE
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
 ! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
 ! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
+! LFEMARSD_WRITERAW   : .T. = write differences in raw binary format
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
@@ -331,6 +332,7 @@ LOGICAL :: LBACKGECV
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSD
+LOGICAL :: LFEMARSD_WRITERAW
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LJBIMPACT = .false.

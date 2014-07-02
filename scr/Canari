@@ -43,7 +43,6 @@ d_CANARI=$WRK/$WDIR
 #   Globals: ...
 #-----------------------------------------------------------
 
-
 . include.ass
 
 #--- Get Local vars
@@ -58,13 +57,21 @@ else
   export d_DBCAN=$WRK/odb_can
 fi
 
-InitDir ${d_DB} ${d_DBMERGE}
+#
+# ** In case of observation perturbation, the initilation below
+# ** is done in Pertobs script. There is no need to do it again
+#
 
-#--- Merge the ODB sub-bases i.e. create an
-#    ECMA virtual base if no 3dvar
-Merge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
+if [ $PERTSURF = 'no' ]; then
 
-InitDir ${d_DBMERGE} ${d_DBCAN}
+ InitDir ${d_DB} ${d_DBMERGE}
+
+ #--- Merge the ODB sub-bases i.e. create an
+ #    ECMA virtual base if no 3dvar
+ Merge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
+
+ InitDir ${d_DBMERGE} ${d_DBCAN}
+fi
 
 #-- enter the working dir
 cd ${d_CANARI}

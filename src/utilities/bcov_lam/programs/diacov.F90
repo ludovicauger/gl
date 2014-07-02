@@ -1,0 +1,38 @@
+PROGRAM DIACOV
+
+!     Modifictions
+!     03-12-2007
+!     Read Variable from a file created by olive expirement
+!
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+IMPLICIT NONE
+!
+REAL(KIND=JPRB) :: PPDELTAX
+INTEGER(KIND=JPIM) :: NFLEV,NSMAX,NDGL
+CHARACTER(LEN=8) :: CJBTYPE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('DIACOV',0,ZHOOK_HANDLE)
+OPEN(1,FILE="nam_stat",FORM="FORMATTED")
+
+READ(1,*) NFLEV
+READ(1,*) NSMAX
+READ(1,*) NDGL
+READ(1,*) PPDELTAX
+READ(1,*) CJBTYPE
+CLOSE(1)
+
+PRINT*,'nflev ',nflev
+PRINT*,'nsmax ',nsmax
+PRINT*,'ndgl  ',ndgl
+PRINT*,'ppdeltax ',ppdeltax
+PRINT*,'cjbtype ',cjbtype
+!
+!
+CALL DIAGCOV(NFLEV,NSMAX,NDGL,PPDELTAX,CJBTYPE)
+!
+PRINT*, 'fin de traitement'
+STOP
+IF (LHOOK) CALL DR_HOOK('DIACOV',1,ZHOOK_HANDLE)
+END PROGRAM DIACOV

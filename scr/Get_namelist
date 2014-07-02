@@ -36,6 +36,7 @@ if [ $NAMELIST == ALL ] ; then
  minim4d \
  screen4d \
  climate \
+ femars \
  sfx_forecast sfx_dfi \
  sfx_pgd \
  sfx_prep \
@@ -134,7 +135,7 @@ for NAMELIST in $NAMELISTS ; do
 
  case $NAMELIST in
 
- forecast|dfi|traj4d)
+ forecast|dfi|traj4d|femars)
     NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS"
     if [ $POSTP == "inline" ]; then
       if [ $NAMELIST == "forecast" ] ; then
@@ -143,6 +144,7 @@ for NAMELIST in $NAMELISTS ; do
     fi
     [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
     [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"
+    [[ $NAMELIST == femars ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG femars femars_${PHYSICS}"
     ;;
 
  e927|e927_surfex)

@@ -19,20 +19,22 @@
 ##    value of this &Env call.
 
 %env = (
-   'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
-   'LSMIXBC' => { 0 => 'yes', 1 => 'yes' },
-   'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
-   'FCINT'   => { 0 => 6,       1 => 6 },
+   'ANAATMO'  => { 0 => '3DVAR', 1 => '3DVAR' },
+   'LSMIXBC'  => { 0 => 'yes', 1 => 'yes' },
+   'ANASURF'  => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
+   'FCINT'    => { 0 => 6,       1 => 6 },
    'ENSBDMBR' => [ 0, 0, 1..20 ],
-   'PHYSICS' => [ 'arome','alaro','alaro','arome' ],
-   'ENSCTL'  => [ '000',  '001',  '001',  '000' ],
+   'PHYSICS'  => [ 'arome','alaro','alaro','arome' ],
+   'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
+   'TSTEP'    => [ '60',  '90',  '90',  '60' ],
 
 ### Normally NO NEED to change the variables below
-   'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
+   'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',
+   'EXTRARCH' => '${EXTRARCH}/mbr@EEE@/',
    'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
-   'OBDIR' => '$OBDIR/mbr@EEE@',
+   'OBDIR'   => '$OBDIR/mbr@EEE@',
    'VFLDEXP' => '${EXP}mbr@EEE@',
-   'BDDIR' => sub { my $mbr = shift;
+   'BDDIR'   => sub { my $mbr = shift;
 		    if ($ENV{COMPCENTRE} eq 'ECMWF') {
 		       return '$BDDIR/mbr'.sprintf('%03d',$mbr);
 		    } else {

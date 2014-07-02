@@ -27,6 +27,59 @@
 #
 #-------------------------------
 
+function set_MARS_param {
+
+ REPRES=SH
+ SFCTYPE=AN
+
+ if [ $BDSTRATEGY == "enda" ] ; then
+   #
+   # Ensemble case
+   #
+   if [ "$DTG" -lt 2009010100 ]; then
+    if [ $1 == "upper_air" ] ; then
+      EXPVER=1
+      CLASS=OD
+      TYPE=FC
+    else
+      EXPVER=EX4L
+      CLASS=RD
+      TYPE=PF
+      STREAM=ENFO
+    fi
+   elif [ "$DTG" -le 2010062118 -a "$DTG" -gt 2009123000 ]; then
+      EXPVER=47
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=$TYPE
+   else
+      EXPVER=1
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=$TYPE
+   fi
+ elif [ $BDSTRATEGY == "eps_ec" ] ; then
+    # expver=frld, class="rd", STREAM=ENFO (Peride: 10.06.2012 - 28.06.2012)
+    EXPVER=${MARS_EXPVER-frld}
+    STREAM=ENFO
+    CLASS=RD
+    TYPE=CF
+    [ $ENSCTRL -gt 0 ] && TYPE=PF
+    SFCTYPE=$TYPE
+    REPRES=GG
+ elif [ $BDSTRATEGY == "era" ] ; then
+    CLASS=EI
+    EXPVER=1
+    TYPE=$TYPE
+    STREAM=OPER
+ else
+    CLASS=OD
+    EXPVER=1
+    TYPE=$TYPE
+ fi
+
+}
+
 export MARS_NLEV=0
 
 function get_nlev {
@@ -52,7 +105,9 @@ case $CLASS in
    ;;
    ENDA)
    # Ensemble data assimilation 
-    if [ $DTG -ge 2013111906 ] ; then
+    if [ $DTG -ge 2013062506 ] ; then
+     MARS_NLEV=137
+    elif [ $DTG -ge 2006020206 ] ; then
      MARS_NLEV=91
     else
      MARS_NLEV=62
@@ -63,24 +118,32 @@ case $CLASS in
     exit 1
     ;;
   esac
-  ;;
+ ;;
 
  RD)
-   # Selected RD experiments, for e.g. EPS runs
-  if [ $EXPVER=fsht -a $STREAM=ENFO -a $CLASS=RD  ] ; then
-   MARS_NLEV=62
+  # Selected RD experiments, for e.g. EPS runs
+  if [ $STREAM=ENFO -a $CLASS=RD  ] ; then
+   case $EXPVER in
+    fsht|frld)
+     MARS_NLEV=62
+    ;;
+    *)
+     MARS_NLEV=91
+    ;;
+   esac
   fi
-  ;;
+
+ ;;
 
  EI)
-   # ERA interim
+  # ERA interim
     MARS_NLEV=60
   ;;
 
  *)
   echo "Cannot handle NLEV settings for CLASS=$CLASS"
   exit 1
-  ;;
+ ;;
 
 esac
 
@@ -145,7 +208,7 @@ if [ ! -z "${ENSMBR##*[!0-9]*}" ] ;then
    ENSCTRL=1
  fi
 else
- ENSCTRL=0
+ ENSCTRL=1
 fi
 
 #
@@ -234,44 +297,7 @@ else
 
 fi
 
-if [ $BDSTRATEGY == "enda" ] ; then
-   #
-   # Ensemble case
-   # ENS_MEMBER=some_number has to be set and exported from config_exp.h
-   #
-   if [ "$DTG" -lt 2009010100 ]; then
-      EXPVER=1
-      CLASS=OD
-      TYPE=FC
-   elif [ "$DTG" -lt 2010062118 -a "$DTG" -gt 2009123000 ]; then
-      EXPVER=47
-      STREAM=ENDA
-      CLASS=OD
-      TYPE=$TYPE
-   else
-      EXPVER=1
-      STREAM=ENDA
-      CLASS=OD
-      TYPE=$TYPE
-   fi
-elif [ $BDSTRATEGY == "eps_ec" ] ; then
-    EXPVER=fsht
-    STREAM=ENFO
-    CLASS=RD
-    TYPE=CF
-    [ $ENSCTRL -gt 0 ] && TYPE=PF
-    SFCTYPE=$TYPE
-elif [ $BDSTRATEGY == "era" ] ; then
-    CLASS=EI
-    EXPVER=1
-    TYPE=$TYPE
-    STREAM=OPER
-else
-    CLASS=OD
-    EXPVER=1
-    TYPE=$TYPE
-fi
-
+set_MARS_param
 
 #
 # Determine if surface data should be extracted
@@ -296,11 +322,9 @@ if [ $MARS_GET_SURFACE == "yes" ] ; then
 if [ $BDSTRATEGY == "enda" ]; then
    if [ $DTG -gt 2006091412 ] ; then
 
-       ENS_MEMBER=${ENS_MEMBER-1}
-
    cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    NUMBER     = $ENS_MEMBER,
+    NUMBER     = $ENSMBR,
 EOF
    else
    cat >> $FILE <<EOF         
@@ -383,7 +407,7 @@ SURFPARAM="31/34/43"
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    TYPE       = ${SFCTYPE-AN},
+    TYPE       = $SFCTYPE,
     STEP       = 000,
 EOF
    if [ "$SOURCE" -a -s "$SOURCE" ] ; then
@@ -399,54 +423,14 @@ fi
 
 
 # Upper air parameters
-
-if [ $BDSTRATEGY == "enda" ] ; then
-   #
-   # Ensemble case
-   # ENS_MEMBER=some_number has to be set and exported in config_exp.h
-   #
-   if [ "$DTG" -lt 2009010100 ]; then
-      EXPVER=EX4L
-      STREAM=ENFO
-      CLASS=RD
-      TYPE=PF
-   elif [ "$DTG" -lt 2010062206 -a "$DTG" -gt 2009123000 ]; then
-      EXPVER=47
-      STREAM=ENDA
-      CLASS=OD
-      TYPE=$TYPE
-   else
-      EXPVER=1
-      STREAM=ENDA
-      CLASS=OD
-      TYPE=$TYPE
-   fi
-elif [ $BDSTRATEGY == "eps_ec" ] ; then
-    EXPVER=fsht
-    STREAM=ENFO
-    CLASS=RD
-    TYPE=CF
-    [ $ENSCTRL -gt 0 ] && TYPE=PF
-    REPRES=GG
-elif [ $BDSTRATEGY == "era" ] ; then
-      CLASS=EI
-      EXPVER=1
-      STREAM=OPER
-      TYPE=$TYPE
-else
-      CLASS=OD
-      EXPVER=1
-      TYPE=$TYPE
-fi
+set_MARS_param
 
 if [ $BDSTRATEGY == "enda" ] ; then
    if [ $DTG -gt 2006091412 ] ; then
 
-       ENS_MEMBER=${ENS_MEMBER-1}
-
    cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    NUMBER     = $ENS_MEMBER,
+    NUMBER     = $ENSMBR,
 EOF
    else
    cat >> $FILE <<EOF         
@@ -522,7 +506,7 @@ cat >> $FILE <<EOF
     STEP       = $LL,
     LEVTYPE    = ML,
     LEVELIST   = 1/to/$MARS_NLEV,
-    REPRES     = ${REPRES-SH},
+    REPRES     = $REPRES,
     PARAM      = $PARAM_UPPER_AIR
 EOF
 
@@ -548,7 +532,7 @@ fi
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
     $LEVCMD
-    REPRES     = ${REPRES-SH},
+    REPRES     = $REPRES,
     TYPE       = $TYPE,
     STEP       = 000,
 EOF

@@ -2021,6 +2021,9 @@
 'RMIND_RAD1C(16)' => '60000.,',
 'RMIND_SATAM' => '25000.,',
 'RMIND_SATOB' => '25000.,',
+'LPERTURB' => 'LPERTURB,',
+'NAENSEMBLE' => '1,',
+'NAEMEMBER' => 'NAEMEMBER,',
  },
  NAMVAR=>{
 'LJCNMTL' => '.FALSE.,',
@@ -2825,3 +2828,56 @@ NANBOB=>{
    'RLON_ACAD'=> $ENV{LON0},
  },
 ) ;
+
+# Femars
+
+%femars=(
+ NAMVAR=>{
+  'LFEMARSD' => '.TRUE.,',
+  'LFEMARSD_WRITERAW' => '.TRUE.,',
+ },
+ NEMCT0=>{
+  'L_GPQ_BDIFF'=> '.TRUE.,',
+ },
+ NAMCT0=>{
+  'LSPRT'     =>'.FALSE.',
+  'NFPOS' => '0,',
+  'NSFXHISTS' => '0,',
+  'NHISTS' => '0,',
+  'NPOSTS' => '0,',
+ },
+ NAMARPHY=>{
+  'LMSE' => '.FALSE.,',
+ },
+ NEMELBC0B=>{
+  'TEFRCL' => 0.,
+ },
+ NAMOPH=>{
+  'LINC' => '.FALSE.,',
+ },
+ NAMCT1=>{
+  'N1SFXHIS' => '0,',
+ },
+ NAMXFU=>{
+  'NRAZTS' => '-1,',
+ },
+ NEMELBC0A=>{
+  'NEK0' => '0,',
+  'NEK1' => '0,',
+  'NEN1' => '0,',
+  'NEN2' => '0,',
+ },
+ NAERAD=>{
+  'NRADFR' => '0,',
+ },
+ NEMDIM=>{
+  'NNOEXTZX' => '0,',
+  'NNOEXTZY' => '0,',
+ },
+ NAMPHMSE=>{
+  'LFMREAD' => '.FALSE.',
+  'LFMWRIT' => '.FALSE.',
+  'LFAPGD'  => '.FALSE.',
+ },
+) ;
+

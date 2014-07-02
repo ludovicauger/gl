@@ -54,6 +54,9 @@ suite $ENV{EXP}
         endif
       endfamily 
 
+      task CollectLogs 
+         trigger ( Test_case == aborted or Test_case == complete )
+         edit ENVT 'FROM=Test_case'
 
    endfamily # Testbed
 

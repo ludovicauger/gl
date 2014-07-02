@@ -113,11 +113,11 @@ $serial_cca_aprun_job{'CLASS'} = $submit_type.'-q np' ;
 
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
- $nprocx=16;
- $nprocy=16;
+ $nprocx=12;
+ $nprocy=24;
 } else {
- $nprocx=8;
- $nprocy=16;
+ $nprocx=6;
+ $nprocy=12;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
@@ -212,6 +212,7 @@ $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 
 @serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','Bator','Climate',
+                          'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Makeup',
                           'Harm2musc','Forecast_musc') ;
 

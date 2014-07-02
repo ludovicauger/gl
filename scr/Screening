@@ -108,7 +108,7 @@ ln -s ${HM_SAT_CONST}/* .
 ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
 
-# --- Prepare for the merge inline
+#--- Prepare for the merge inline
 InitDir $d_DB $d_DBVAR || exit 1
 
 #--- check odb
@@ -123,18 +123,27 @@ export ODB_ANALYSIS_TIME=${HH}0000
 export ODB_MERGEODB_DIRECT=1
 export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
-        
-#--- prepare db dir
-RecreateDir ${d_DBVAR}/ECMA
-#-- create merged ioassign file
-cd ${d_DBVAR}/ECMA
-liste=""
-for base in ${types_BASE}; do
+  
+#
+#--- For Off-line observation perturbation the step below is
+#--- already done in Pertobs script. No need to re-do it again.
+#
+      
+if [ "$PERTATMO" != "ECMAOFF" ]; then
+
+  #--- prepare db dir
+  RecreateDir ${d_DBVAR}/ECMA
+  #-- create merged ioassign file
+  cd ${d_DBVAR}/ECMA
+  liste=""
+  for base in ${types_BASE}; do
     liste=${liste}" -t "${base}
-done
-echo "liste is $liste"
-$HM_LIB/scr/merge_ioassign -d ${d_DBVAR} ${liste} || \
+  done
+  echo "liste is $liste"
+  $HM_LIB/scr/merge_ioassign -d ${d_DBVAR} ${liste} || \
     { echo "MERGE_IOASSIGN failed" ; exit 1 ; } 
+
+fi
 
 export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
 export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
@@ -169,12 +178,22 @@ fi
 NAMELIST=$WRK/$WDIR/namelist_screening
 Get_namelist screening $NAMELIST
 
+#
+# ** Note that for in-line perturbation using the ECMAIN technique,
+# ** LPERTURB should be .true., which is set in config_exp.h
+#
+
+LPERTURB=F
+[[ $PERTATMO == "ECMAIN" ]] && LPERTURB=T
+
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \
     -e "s/NPROCY/${NPROCY}/g"  \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
+    -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
+    -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
     $NAMELIST > fort.4 || { echo "Sorry, no namelist!" ; exit 1 ; }
 
 Cat_logs fort.4
@@ -195,4 +214,3 @@ cd $WRK
 rm -fr $WDIR
 trap - 0
 exit
-
