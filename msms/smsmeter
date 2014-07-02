@@ -50,7 +50,7 @@ if [ "$SMSNODE" = "$SMSHOST" ]; then
    echo $value > $smshome/$file
 elif [ -w ${smshome-/} ]; then
 # if using shared filesystem
-  [[ -s $smshome/$file]] && rm -f $smshome/$file
+  [ -s $smshome/$file ] && rm -f $smshome/$file
   echo $value > $smshome/$file  
 # if on different host
 else
