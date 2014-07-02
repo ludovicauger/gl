@@ -358,7 +358,7 @@ PROGRAM domain_prop
      IF (glist%geo%lonc >    180._jprb ) glist%geo%lonc    = glist%geo%lonc    - 360._jprb
 
     WRITE(6,*)'NDLON=' ,glist%geo%nlon
-    WRITE(6,*)'NDLAT=' ,glist%geo%nlat
+    WRITE(6,*)'NDGL=' ,glist%geo%nlat
     WRITE(6,*)'NDLUX=' ,glist%geo%nlon-glist%geo%nlon_e
     WRITE(6,*)'NDGUX=' ,glist%geo%nlat-glist%geo%nlat_e
     WRITE(6,*)'ELON1=' ,glist%geo%west
@@ -367,15 +367,11 @@ PROGRAM domain_prop
     WRITE(6,*)'ELAT2=' ,glist%geo%north
     WRITE(6,*)'ELON0=' ,glist%geo%projlon
     WRITE(6,*)'ELAT0=' ,glist%geo%projlat
-    WRITE(6,*)'ELONC=' ,glist%geo%lonc
-    WRITE(6,*)'ELATC=' ,glist%geo%latc
-    WRITE(6,*)'PPL='   ,glist%geo%nlat*glist%geo%dlat/1000._JPRB
-    WRITE(6,*)'PPDELTAX=' ,glist%geo%dlat/1000._JPRB
     WRITE(6,*)'NFLEV=' ,glist%geo%nlev
     WRITE(6,*)'NSMAX=' ,glist%geo%truncy
     WRITE(6,*)'NMSMAX=',glist%geo%truncx
-    WRITE(6,*)'AHALF=' ,glist%ahalf
-    WRITE(6,*)'BHALF=' ,glist%bhalf
+    WRITE(6,*)'EDELX=' ,glist%geo%dlon
+    WRITE(6,*)'EDELY=' ,glist%geo%dlat
 
     CALL clear_cadre 
 
