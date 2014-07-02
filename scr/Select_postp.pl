@@ -208,10 +208,10 @@ if ( $ENV{PHYSICS} eq 'alaro' ) {
 
  # Add arome specific variables
  $namfpc{CFPCFU}  = [@{ $namfpc{CFPCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
- $namfpc{CFPXFU}  = [@{ $namfpc{CFPXFU} },'SURFDIAGHAIL'];
+ $namfpc{CFPXFU}  = [@{ $namfpc{CFPXFU} },'SURFDIAGHAIL','SURFINSPLUIE','SURFINSNEIGE','SURFINSGRAUPEL'];
 
  $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
- $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL'];
+ $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL','SURFINSPLUIE','SURFINSNEIGE','SURFINSGRAUPEL'];
 
 } ;
 
@@ -229,6 +229,7 @@ if ( $ENV{FULLPOS_TYPE} eq 'offline' ) {
   delete $namfpphy{CLCFU} ;
   delete $namfpphy{CLXFU} ;
   delete $namfpdy2{CL2DF} ;
+  delete $namfpdy2{CL3DF} ;
  } ;
 
 } ;
@@ -245,7 +246,8 @@ close OUT ;
 
 
 #
-# Generate selection namelist for +0 (select_p0) and all other timesteps ( select_p1)
+# Generate selection namelist for +0 (select_p0) 
+# and all other hourly timesteps ( select_p1)
 #
 
 for $files ("select_p1","select_p0") {
@@ -254,6 +256,65 @@ for $files ("select_p1","select_p0") {
 
   for $namelist ( @slev ) { &write_slev($namelist) ; } ;
   for $namelist ( @mlev ) { &write_mlev($namelist) ; } ;
+  
+  close OUT ;
+
+} ;
+
+#
+# Generate selection namelist for sub-hourly timesteps ( select_p2)
+#
+
+#
+# First the selection of the parameters
+#
+
+for $files ("select_p2") {
+
+ # Model level fields
+
+ %namfpdys = (
+   
+    TEMPERATURE   => [65],
+    RAIN          => [65],
+    SNOW          => [65],
+    GRAUPEL       => [65],
+    SOLID_WATER   => [65],
+    LIQUID_WATER  => [65],
+    TKE           => [65],
+
+ ) ;
+
+ %namfpphy = (
+
+   CLPHY =>['SURFTEMPERATURE','SURFRESERV.NEIGE'],
+
+   CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
+            'SURFNEBUL.CONVEC', 'SURFNEBUL.HAUTE', 'SURFNEBUL.MOYENN', 'SURFNEBUL.BASSE', 'CLSU.RAF.MOD.XFU',
+            'CLSV.RAF.MOD.XFU', 'CLPMHAUT.MOD.XFU'],
+
+   CLCFU =>[ 'SURFTENS.TURB.ZO', 'SURFTENS.TURB.ME', 
+             'SOMMFLU.RAY.SOLA', 'SURFFLU.RAY.SOLA', 'SOMMFLU.RAY.THER', 'SURFFLU.RAY.THER', 'SURFFLU.LAT.MEVA',
+             'SURFFLU.CHA.SENS', 'SURFRAYT SOLA DE',
+             'SURFRAYT THER DE' ],
+ ) ;
+
+if  ( $ENV{PHYSICS} eq 'arome' ) {
+
+ $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
+ $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL','SURFINSPLUIE','SURFINSNEIGE','SURFINSGRAUPEL'];
+
+} ;
+
+#
+# Second the creation of the namelist. Note that for this a small subroutine write_few has been
+# added at the bottom of this script
+#
+
+  open OUT, "> $files" ;
+
+  for $namelist ( @slev ) { &write_few($namelist) ; } ;
+  for $namelist ( @mlev ) { &write_few($namelist) ; } ;
   
   close OUT ;
 
@@ -339,6 +400,46 @@ for $key ( sort keys %${nam} ) {
 } ;
 print OUT "\/\n";
 
+ 
+}
+############################################################
+############################################################
+############################################################
+sub write_few {
+
+$nam = shift ;
+
+$NAM= uc $nam;
+print OUT "\&$NAM\n";
+if ( $NAM eq 'NAMFPPHY' ) {
+     $i = 0;
+     for $key ( sort keys %${nam} ) {
+         for $role (  @{ ${$nam}{$key} } ) {
+            $i++ ;
+            print OUT " $key($i)=\'$role\',\n";
+            $dkey = $key ;
+            $dkey =~ s/CL/CLD/g;
+            print OUT " $dkey($i)=\'$DOMAIN\',\n";
+         }
+         $i = 0;
+     }
+} ;
+if ( $NAM eq 'NAMFPDYS' ) {
+     $i = 0;
+     for $key ( sort keys %${nam} ) {
+         $i++ ;
+         print OUT " CL3DF($i)=\'$key\',\n";
+         $list = sprintf "@{${$nam}{$key}}";
+         $list =~ s/ /,/g ;
+         print OUT " IL3DF(1,$i)=$list,\n";
+         $j = 0;
+         foreach (@{${$nam}{$key}}) {
+           $j++ ;
+           print OUT " CLD3DF($j,$i)=\'$DOMAIN\',\n";
+         }
+     }
+} ;
+print OUT "\/\n";
  
 }
 ############################################################
