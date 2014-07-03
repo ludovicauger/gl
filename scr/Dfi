@@ -176,7 +176,7 @@ if [ $DFI == "idfi" ] ; then
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC000
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC999
 
-if [ -n $LSPBDC ]; then
+if [ "$LSPBDC" = "yes" ]; then
   NNOEXTZX=0
   NNOEXTZY=0
 fi

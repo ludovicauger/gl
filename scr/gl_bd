@@ -59,8 +59,8 @@ FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN','TKE','GRAUPEL'"
 # NH switch
 # For diagnose of vertical divergence, i.e. do not procude
 # bogus NH fields with gl
-if [ $DYNAMICS = "nh" ] ; then
-  if [ $LSPBDC ]; then
+if [ "$DYNAMICS" = "nh" ] ; then
+  if [ "$LSPBDC" = "yes" ]; then
     ln -sf $BDCLIM/m$CM climate_aladin
   fi
   GLFLAG="-d"

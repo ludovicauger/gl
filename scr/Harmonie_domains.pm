@@ -508,7 +508,6 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',
       'NNOEXTZX' => '30',
       'NNOEXTZY' => '24',
-      'LSPBDC' => '.TRUE.',
    },
    'LACE'=>{
       'TSTEP'  => '400',
@@ -599,8 +598,6 @@ sub Harmonie_domains{
   unless ( $domains{$domain}{'NNOEXTZX'} ) { $domains{$domain}{'NNOEXTZX'}=0; }
   # NNOEXTZY if not given by user
   unless ( $domains{$domain}{'NNOEXTZY'} ) { $domains{$domain}{'NNOEXTZY'}=0; }
-  # LSPBDC if not given by user
-  # unless ( $domains{$domain}{'LSPBDC'} ) { $domains{$domain}{'LSPBDC'}=".FALSE."; }
 
   # Dimension of grid without extenzion zone
   my $NLON=$domains{$domain}{'NLON'};

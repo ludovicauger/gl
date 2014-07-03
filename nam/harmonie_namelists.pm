@@ -294,7 +294,7 @@
   'NNOEXTZY' => '0,',
  },
  NAMSPBD=>{
-  'LSPBDC' => ("$ENV{LSPBDC}" or '.FALSE.').',',
+  'LSPBDC' => '.FALSE.,',
  },
 );
 

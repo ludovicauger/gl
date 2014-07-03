@@ -76,6 +76,30 @@ else
    LNHDYN='.FALSE.'
 fi
 
+if [ "$LSPBDC" = yes ] ; then
+   lspbdc='.TRUE.'
+else
+   lspbdc='.FALSE.'
+fi
+
+# upper boundary condition
+if [ "${LUNBC-no}" = yes ]; then
+  lunbc=.TRUE.
+else
+  lunbc=.FALSE.
+fi
+
+
+# vorticity dealiasing
+if [ "${LGRADSP-no}" = yes ]; then
+  lgradsp=.TRUE.
+else
+  lgradsp=.FALSE.
+fi
+
+NRAZTSLIST="$NRAZTS"
+
+
 # NAMPAR
   NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
@@ -105,7 +129,7 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NEN2=ZNEN2/NEN2=6/g" \
     -e "s/LMPA=.TRUE./LMPA=.FALSE./g" \
     -e "s/LMSE=.TRUE./LMSE=.FALSE./g" \
-    -e "s/N1SFXHIS=1/N1SFXHIS=0/g" \
+    -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=0/g" \
     -e "s/NRADFR=ZNRADFR/NRADFR=15/g" \
     -e "s/TEFRCL=BDINT/TEFRCL=3600./g" \
     -e "s/LINC=LLINC/LINC=.TRUE./g" \
@@ -130,6 +154,10 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/LO3ABC=.TRUE./LO3ABC=.FALSE./g"   \
     -e "s/CFPPHY(1)='SURFTEMPERATURE'/NFPPHY=0/g"   \
     -e "s/N1HIS=0/N1HIS=1/g" \
+    -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
+    -e "s/LGRADSP=LGRADSP/LGRADSP=${lgradsp}/g" \
+    -e "s/NRAZTSLIST/$NRAZTSLIST/" \
+    -e "s/=LUNBC/=$lunbc/g" \
     $NAMELIST > namprov
 
 cat << EOF > namspbd

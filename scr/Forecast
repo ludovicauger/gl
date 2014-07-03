@@ -159,7 +159,7 @@ if [ "$POSTP" = inline ]; then
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
 
-if [ -n $LSPBDC ]; then
+if [ "$LSPBDC"  = "yes" ]; then
   NNOEXTZX=0
   NNOEXTZY=0
 fi
@@ -238,7 +238,7 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf $FILE ELSCF${CNMEXP}ALBC$III
-  if [ -n "$LSPBDC" ]; then
+  if [ "$LSPBDC" = "yes" ]; then
     ln -sf ${FILE}_2 ELSCF${CNMEXP}ALBC${III}_2
   fi
   FF=$(( $FF + $BDINT ))
@@ -257,7 +257,7 @@ rm -f $WRK/registry_*
 #
 
 Cat_logs fort.4
-if [ $SURFACE = "surfex" ] ; then
+if [ "$SURFACE" = "surfex" ] ; then
   Cat_logs EXSEG1.nam
 fi
 
@@ -271,7 +271,7 @@ Cat_logs NODE.* OUTPUT_LISTING
 # Store data in $ARCHIVE
 
 for F in $( ls -1 DHFDL${CNMEXP}+* ) ; do
-  mv $F $ARCHIVE/.
+  mv "$F" "$ARCHIVE"/.
 done
 
 # Normal exit, but keep the directory so that 
