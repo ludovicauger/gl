@@ -117,7 +117,7 @@ if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
  $nprocy=24;
 } else {
  $nprocx=6;
- $nprocy=12;
+ $nprocy=16;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
