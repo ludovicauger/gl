@@ -46,7 +46,7 @@ $submit_type ='#PBS ' ;
 
 $backg_cca_job{'SUBMIT'} =~ s/hpc\///g ;
 $backg_cca_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
-
+$backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 
 #
 # Define the default serial cca batch job with keywords

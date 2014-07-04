@@ -1,15 +1,13 @@
-# File: config.redhat63.gfortran446
+# File: config.ecgb
 #
-# Red Hat 6.3 Linux PC with GNU 4.4.6 compilers without mpi
+# GNU 4.4.7 compilers without mpi
 #
 #
-
-NPES=8
 
 BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
-NPES=4
+NPES=1
 
 FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false -fcheck-array-temporaries 
 
@@ -47,7 +45,7 @@ INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF_INCLUDE)
 # External modules ( grib_api,netcdf), here we use the internal grib_api
 EXTMODS=netcdf,hdf5
 
-SYSLIBS=-llapack -lblas $(NETCDF_LIB) $(HDF_LIB) -lmpi_serial
+SYSLIBS=-llapack -lblas $(NETCDF_LIB) $(HDF_LIB) -lmpi_serial -Wl,-rpath=$(ROOT)/grib_api/fortran/.libs:$(ROOT)/grib_api/src/.libs
 
 RANLIB=ranlib
 

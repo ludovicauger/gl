@@ -4,6 +4,8 @@
 . functions.ksh
 . include.ass
 
+LOCKFILE=$HM_DATA/fetch_assim_data.loc
+trap "rm -f $LOCKFILE" 0
 
 # Prepare assimilation constants and similar data
 
@@ -13,7 +15,6 @@
 # locking the process
 #
 
-LOCKFILE=$HM_DATA/fetch_assim_data.loc
 lockfile.sh $LOCKFILE
 
 JBFOUND=1

@@ -189,27 +189,27 @@ elif [ "$DOMAIN" = IRELAND25 ]; then
    f_JBBAL=stabfiltn_ireland25_20060920_168.bal
 elif [ "$DOMAIN" == "TEST_11" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
-     JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
      f_JBCV=stabfiltn_TEST_11.cv
      f_JBBAL=stabfiltn_TEST_11.bal
    fi
 elif [ "$DOMAIN" == "TEST_11_BIG" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
-     JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
      f_JBCV=stabfiltn_TEST_11_BIG.cv
      f_JBBAL=stabfiltn_TEST_11_BIG.bal
    fi
 elif [ "$DOMAIN" == "TEST_8" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
-     JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
      f_JBCV=stabfiltn_TEST_8.cv
      f_JBBAL=stabfiltn_TEST_8.bal
    fi
 elif [ "$DOMAIN" == "TEST_2.5" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
-   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
-   f_JBCV=stabfiltn_TEST_2.5.cv
-   f_JBBAL=stabfiltn_TEST_2.5.bal
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+     f_JBCV=stabfiltn_TEST_2.5.cv
+     f_JBBAL=stabfiltn_TEST_2.5.bal
    fi
  elif [ "$DOMAIN" == "METCOOP25" ]; then
 #   JBDIR=${JBDIR-"ec:/smz/jbdata"}
