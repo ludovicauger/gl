@@ -1,8 +1,8 @@
-SUBROUTINE SUALSPA(YDSP)
+SUBROUTINE SUALSPA(YDSP,LDALLOC_SPEC)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN, NPRINTLEV, LALLOPR , LELAM
+USE YOMCT0   , ONLY : LNHDYN, NPRINTLEV, LALLOPR , LELAM, NSTOP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
@@ -11,7 +11,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDYNA  , ONLY : LNHX, LGRADSP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
- & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, NGRBSP3
+ & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, NGRBSP3, NGRBSP2
 USE YOMSP_PTRS, ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD, &
  & MSPTR_SVD ,MSPTR_GFL, MSPTR_UB, MSPTR_VB
 !USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -56,14 +56,22 @@ USE SPECTRAL_FIELDS_MOD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      G.Radnoti  04-03-19 nflevg becomes nflevl for Aladin B-level
 !      R.Brozkova 05-07-17 "X" part of div.: SPNHX to NFTHER (prev. SPVDAUX)
+!      R. El Khatib  04-Jul-2014 LDALLOC_SPEC : temporary optional key to have the input
+!      structure allocated with alloc_spec, making the structure fully
+!      compatible with spectral_fields_mod tools. Default is .TRUE. if not present.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+LOGICAL, INTENT(IN), OPTIONAL :: LDALLOC_SPEC
 
 INTEGER(KIND=JPIM) :: IPT, JF,JN,JV,IOFF
+INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 LOGICAL :: LLP
+LOGICAL :: LLALLOC_SPEC
+TYPE(SPECTRAL_FIELD) :: YLSPEC
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -212,6 +220,32 @@ IF( LGRADSP ) THEN
     WRITE(NULOUT,9990) 'SPVOR_FLT     ',SIZE(SPVOR_FLT     ),SHAPE(SPVOR_FLT  )
     WRITE(NULOUT,9990) 'SPDIV_FLT     ',SIZE(SPDIV_FLT     ),SHAPE(SPDIV_FLT  )
   ENDIF
+ENDIF
+
+IF (PRESENT(LDALLOC_SPEC)) THEN
+  LLALLOC_SPEC=LDALLOC_SPEC
+ELSE
+  LLALLOC_SPEC=.TRUE.
+ENDIF
+IF (LLALLOC_SPEC .AND. NSTOP > 0) THEN
+! It is not safe to use the tools of spectral_fields_mod on a structure
+! which has not been allocated with alloc_spec of spectral_fields_mod ; in other
+! words, sualspa+sualspa1 should essentially call alloc_spec.
+! For now, this is a fix to replace the allocation of the structure in argument by a
+! call to alloc_spec. NOTICE : sualspa1 must have been called before sualspa.
+! Still there is a pending issue : why can't it work if nstop==0 ?
+! REK
+  IGRIB(1:YRDIMF%NS3D)=NGRBSP3(:)
+  IGRIB(YRDIMF%NS3D+1:YRDIMF%NS3D+YRDIMF%NS2D)=NGRBSP2(:)
+  CALL ALLOCATE_SPEC(YLSPEC,YRDIM%NSMAX, YRDIM%NMSMAX, YRDIMF%NS3D, YRDIMF%NS2D, IGRIB)
+  IF (YLSPEC%NS1D > 0) YLSPEC%SP1D(:,:)=YDSP%SP1D(:,:)
+  IF (YLSPEC%NS2D > 0) YLSPEC%SP2D(:,:)=YDSP%SP2D(:,:)
+  YLSPEC%SP3D(:,:,:)=YDSP%SP3D(:,:,:)
+  CALL DEALLOCATE_SPEC(YDSP)
+  CALL ALLOCATE_SPEC(YDSP,YRDIM%NSMAX, YRDIM%NMSMAX, YRDIMF%NS3D, YRDIMF%NS2D, IGRIB)
+  IF (YLSPEC%NS1D > 0) YDSP%SP1D(:,:)=YLSPEC%SP1D(:,:)
+  YDSP=YLSPEC
+  CALL DEALLOCATE_SPEC(YLSPEC)
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

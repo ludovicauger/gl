@@ -70,13 +70,14 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
+USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
  & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
  & TFP_SMC  ,TFP_ASMC
 USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
@@ -84,7 +85,7 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMCT0   , ONLY : NFPOS    ,LFPART2
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
-USE YOMFPF   , ONLY : LFPBED   ,LFPFIL
+USE YOMFPF   , ONLY : LFPFIL
 USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
@@ -277,16 +278,6 @@ ENDIF
 
 !*       3.    CONTROL REQUESTS
 !              ----------------
-
-!        3.0  For continuity with the previous libraries
-
-! U,V,Psi,Khi are not filtered if "THX" filter is selected for PV surfaces only
-IF (LFPBED .AND. CDCONF=='V') THEN
-  QFPTYPE%ISF(TFP_U%ICOD)=MIN(1,QFPTYPE%ISF(TFP_U%ICOD))
-  QFPTYPE%ISF(TFP_V%ICOD)=MIN(1,QFPTYPE%ISF(TFP_V%ICOD))
-  QFPTYPE%ISF(TFP_PSI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_PSI%ICOD))
-  QFPTYPE%ISF(TFP_KHI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_KHI%ICOD))
-ENDIF
 
 !        3.1 Tensor aspects
 

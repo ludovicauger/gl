@@ -1,4 +1,7 @@
 !> Handle 3d error covariances for the IFS model
+!     Modifications
+!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
+!      subsequent allocation of the spectral structure by alloc_spec
 
 module error_covariance_3d_mod
 use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
@@ -250,8 +253,8 @@ call fields_copy(dx2,dx1)   ! dx2=dx1
 call fields_set(dx2)
 
 !     Allocate spectral arrays, from suyomb:446
-CALL SUALSPA(YLSPEC)
 CALL SUALSPA1(YLSPEC)
+CALL SUALSPA(YLSPEC)
 
 ! Generate the spectral fields from gridpoint
 

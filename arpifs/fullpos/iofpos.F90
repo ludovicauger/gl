@@ -39,6 +39,10 @@ SUBROUTINE IOFPOS(CDW)
 !       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 preemptive mpi barrier
+!      R. El Khatib 26-Jun-2014 Bugfix since Fullpos-2 : ESPFP should be called only
+!      when the horizontal interpolations subroutines are not called, and not in
+!      the very specific case of the conf. 928 where a wind fields reduction is
+!      bypassed in the spectral transforms (second part).
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -47,6 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS, LFPART2
+USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : FPRPK
 USE MPL_MODULE, ONLY: MPL_BARRIER
 
@@ -83,7 +88,7 @@ IF (LHOOK) CALL DR_HOOK('IOFPOS',0,ZHOOK_HANDLE)
 
 IF (LARPEGEF) THEN
   IF (NFPOS==2.OR.LFPART2) THEN
-    IF (SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
+    IF (CFPFMT == 'MODEL' .AND. NFPOS /= 928 .AND. SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
       CALL ESPFP
     ENDIF
     CALL WRSFP(CDW)

@@ -113,6 +113,8 @@ SUBROUTINE SU0YOMB
 !        K. Yessad (july 2013): various modifications for geometry set-up.
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        D. Degrauwe, 2013-11 : Setup of flexible interface (INTFLEX).
+!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
+!      subsequent allocation of the spectral structure by alloc_spec
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -355,9 +357,11 @@ ENDIF
 !*     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
+  CALL SUALSPA1(SPA3)
   CALL SUALSPA(SPA3)
+ELSE
+  CALL SUALSPA1(SPA3)
 ENDIF
-CALL SUALSPA1(SPA3)
 
 !*    Allocate nudging arrays
 WRITE(NULOUT,*) '-- Set up nudging arrays allocation-',CLINE
