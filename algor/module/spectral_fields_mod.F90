@@ -171,7 +171,9 @@ ydsp%ns2g=ks2d
 !J--this is a hack to make work with two MYSETV values----
 !J  trstom copies into ydsp*SP (if ydsp present) for any MYSETV 
    ydsp%ns2l(:)=ks2d*NPSURF(:)
-!  ydsp%ns2l(:)=ks2d
+!REK Unfortunately ydsp*SP should be allocated
+!REK on all PEs - in trstom especially
+   ydsp%ns2l(:)=ks2d
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
 
