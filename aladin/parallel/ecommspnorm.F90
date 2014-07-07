@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMSP    , ONLY : SPUB     ,SPVB
+USE YOMSP    , ONLY : SPA3
 USE YOMMP0   , ONLY : MYPROC, NPRTRV, NPRTRW, NPROC
 USE YOMMP    , ONLY : YRMP
 USE MPL_MODULE
@@ -69,8 +69,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "pe2set.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, NUMLL=>YRMP%NUMLL )
 IF (LHOOK) CALL DR_HOOK('ECOMMSPNORM',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
+ & NUMLL=>YRMP%NUMLL)
 !     ------------------------------------------------------------------
 
 DO JPROC=1,NPROC
@@ -82,7 +84,7 @@ ENDDO
 !           ------------------------------
 
 DO JLEV=1,NFLEVL
-  ZMEAN(JLEV)=0.5_JPRB*(SPUB(JLEV)*SPUB(JLEV)+SPVB(JLEV)*SPVB(JLEV))
+  ZMEAN(JLEV)=0.5_JPRB*(SPA3%UB(JLEV)*SPA3%UB(JLEV)+SPA3%VB(JLEV)*SPA3%VB(JLEV))
 ENDDO
 
 !     2.    Communications
@@ -102,6 +104,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ECOMMSPNORM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ECOMMSPNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOMMSPNORM

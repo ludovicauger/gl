@@ -434,7 +434,7 @@ IF (LELAM) THEN
 ENDIF
 
 !*    Set up DFI (we need geometry for SSDFI)
-IF (LDFI) THEN
+IF (LDFI .OR. LJCDFI) THEN
   WRITE(NULOUT,*) '---- Set up DFI: SUDFI -----',CLINE
   CALL SUDFI
 ENDIF

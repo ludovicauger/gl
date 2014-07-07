@@ -42,7 +42,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
-USE YOMSP    , ONLY : SPA1     ,SPUB     ,SPVB
+USE YOMSP    , ONLY : SPA3
 USE YOMDIMV  , ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
@@ -56,32 +56,33 @@ REAL(KIND=JPRB), SAVE :: ZMEANU(JPMXLE), ZMEANV(JPMXLE)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL)
 !     ------------------------------------------------------------------
 
 !*       1.    COPY MEAN WIND
 !              --------------
 
 IF (LDREAD) THEN
-!ab IF (.NOT.ALLOCATED(SPA1)) THEN
-!ab   ALLOCATE(SPA1(NFLEVL,2))
+!ab IF (.NOT.ALLOCATED(SPA3%SP1D)) THEN
+!ab   ALLOCATE(SPA3%SP1D(NFLEVL,2))
 !ab   IF (LALLOPR) THEN
 !ab     WRITE(NULOUT,'('' ARRAY '',A10,'' ALLOCATED'',8I8)')&
-!ab      & 'SPA1     ',SIZE(SPA1),SHAPE(SPA1)  
+!ab      & 'SPA3%SP1D     ',SIZE(SPA3%SP1D),SHAPE(SPA3%SP1D)  
 !ab   ENDIF
-    SPUB => SPA1(1:NFLEVL,1)
-    SPVB => SPA1(1:NFLEVL,2)
+    SPA3%UB => SPA3%SP1D(1:NFLEVL,1)
+    SPA3%VB => SPA3%SP1D(1:NFLEVL,2)
 !ab ENDIF
-  SPUB(1:NFLEVL)  = ZMEANU(1:NFLEVL)
-  SPVB(1:NFLEVL)  = ZMEANV(1:NFLEVL)
+  SPA3%UB(1:NFLEVL)  = ZMEANU(1:NFLEVL)
+  SPA3%VB(1:NFLEVL)  = ZMEANV(1:NFLEVL)
 ELSE
-  ZMEANU(1:NFLEVL) = SPUB(1:NFLEVL)
-  ZMEANV(1:NFLEVL) = SPVB(1:NFLEVL)
+  ZMEANU(1:NFLEVL) = SPA3%UB(1:NFLEVL)
+  ZMEANV(1:NFLEVL) = SPA3%VB(1:NFLEVL)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EUVCOPY',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EUVCOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE EUVCOPY

@@ -49,11 +49,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY :  YRDIM 
-USE YOMDIMF  , ONLY :  LVOR   ,LUVDER
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETV
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YT0
+USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
 
@@ -84,9 +84,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "einv_transad.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
- & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & YT0=>YRGMV%YT0, &
+ & LVOR=>YRDIMF%LVOR, LUVDER=>YRDIMF%LUVDER, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 !     ------------------------------------------------------------------
 
 LLUVDER  = LUVDER .AND. LDERR
@@ -147,6 +150,6 @@ ENDIF
 CALL GSTATS(1901,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSINV_MDLAD

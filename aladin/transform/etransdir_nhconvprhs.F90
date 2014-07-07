@@ -43,7 +43,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSP    , ONLY : SPSPD    ,SPSP
+USE YOMSP    , ONLY : SPA3
 
 !------------------------------------------------------------------------------
 
@@ -61,8 +61,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE( NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NGPTOT=>YRGEM%NGPTOT )
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -70,13 +72,13 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL EREESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL EREESPE(NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * surface pressure
-CALL EREESPE(1,1,SPSP,PSP)
+CALL EREESPE(1,1,SPA3%SP,PSP)
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSDIR_NHCONVPRHS

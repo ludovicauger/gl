@@ -33,6 +33,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
 USE CONTROL_VECTORS
+USE YOMSP    , ONLY : SPA3
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +76,7 @@ LGRASCAL=.FALSE.
 NSTEP=0
 
 CALL CAIN(YL_ZX)
-CALL STEPO('A00000000')
+CALL STEPO('A00000000', SPA3)
 
 !        4. Deallocate
 

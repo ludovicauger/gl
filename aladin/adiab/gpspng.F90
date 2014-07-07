@@ -101,13 +101,13 @@ SUBROUTINE GPSPNG( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMF  , ONLY : NFTHER   ,LUVDER   ,LVOR
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER  ,LRWSDLR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
 USE YOMCVER  , ONLY : LVFE_GW  ,LVERTFE
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI       ,YO3      ,YA
+USE YOM_YGFL , ONLY : YGFL
 
 ! -----------------------------------------------------------------------------
 
@@ -181,8 +181,12 @@ REAL(KIND=JPRB) :: ZSPM(1, YRDIM%NSPEC2)
 #include "gnhx.intfb.h"
 
 ! -----------------------------------------------------------------------------
-ASSOCIATE( NPROMA=>YRDIM%NPROMA, NSPEC2=>YRDIM%NSPEC2, NFLEVG=>YRDIMV%NFLEVG )
 IF (LHOOK) CALL DR_HOOK('GPSPNG',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFTHER=>YRDIMF%NFTHER, LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
+ & NPROMA=>YRDIM%NPROMA, NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & YQ=>YGFL%YQ, YL=>YGFL%YL, YI=>YGFL%YI, YO3=>YGFL%YO3, YA=>YGFL%YA)
 
 ! -----------------------------------------------------------------------------
 
@@ -513,7 +517,7 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPSPNG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPSPNG',1,ZHOOK_HANDLE)
 END SUBROUTINE GPSPNG
 

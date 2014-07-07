@@ -47,7 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE ELBC0A_MOD,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
 !     ------------------------------------------------------------------------
@@ -64,6 +64,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MOEVAR',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & TSTEP=>YRDYN%TSTEP)
 !     ------------------------------------------------------------------------
 
 !*    4.6  BOUNDARY SCALE GRADIENT WRITE OUT EVENTS
@@ -104,5 +106,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MOEVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE MOEVAR

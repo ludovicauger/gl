@@ -40,7 +40,7 @@ SUBROUTINE SUEMODJK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : NS3D
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSTA   , ONLY : YRSTA
 USE YEMJK    , ONLY : ZALPHAK, &
@@ -56,9 +56,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZNIVINF, ZNIVSUP
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & STPRE=>YRSTA%STPRE)
 IF (LHOOK) CALL DR_HOOK('SUEMODJK',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & STPRE=>YRSTA%STPRE, &
+ & NS3D=>YRDIMF%NS3D, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) ' *** SUEMODJK : SETUP Jk modulation wrt level and parameter'
@@ -107,6 +109,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEMODJK',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEMODJK',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMODJK

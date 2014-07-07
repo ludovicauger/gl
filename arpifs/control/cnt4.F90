@@ -182,7 +182,7 @@ INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, IINC, ILAG,&
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, idiglst, ipersub, isub
 
 LOGICAL :: LLCFU, LLCOLA,&
- & LLECH, LLECRAD, LLFDBOP, LLKEEP, &
+ & LLECH, LLECRAD, LLFDBOP, &
  & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
@@ -275,7 +275,6 @@ TYPE(spectral_field) :: YLSPEC
 #include "obsv.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
-#include "rdspec.intfb.h"
 #include "reset_accfie_vareps.intfb.h"
 #include "sigcheck.intfb.h"
 #include "spnorm.intfb.h"
@@ -295,7 +294,6 @@ TYPE(spectral_field) :: YLSPEC
 #include "wrcom.intfb.h"
 #include "wrcpl.intfb.h"
 #include "writechet.intfb.h"
-#include "wrspec.intfb.h"
 #include "wvcouple.intfb.h"
 #include "spmcuf.intfb.h"
 #include "gridpoint_norm.intfb.h"
@@ -312,6 +310,7 @@ TYPE(spectral_field) :: YLSPEC
 #include "namoops.nam.h"
 
 !      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & GFL=>YRGFL%GFL, &
@@ -325,7 +324,6 @@ ASSOCIATE( &
  & LMASDRY=>YRDYN%LMASDRY, LRHDI_LASTITERPC=>YRDYN%LRHDI_LASTITERPC, &
  & LESIDG=>YREDYN%LESIDG)
 
-IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*    1.    Initialize
@@ -374,7 +372,6 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   ENDIF
   CLCONF(1:9)='0AAX00000'
   RESTART=CLCONF(1:1)
-  CALL WRSPEC(SPA3)
   XFUBUF%GPBUF(:)=0.0_JPRB ! at least to fill the extension zone (LAM models)
   XFUBUF%LFILLED=.TRUE.
   IF(L_OOPS) THEN
@@ -382,8 +379,6 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   ELSE
     CALL STEPO(CLCONF, SPA3)
   ENDIF
-  LLKEEP=(NFPOS /= 0)
-  CALL RDSPEC(LLKEEP, SPA3)
   ! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)
   LCALLSFX=.TRUE.  ! Return to normal step configuration
 ENDIF
@@ -1384,6 +1379,6 @@ IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 
 !      ----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT4

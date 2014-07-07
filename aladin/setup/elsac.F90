@@ -81,16 +81,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "upspec.intfb.h"
 
 !     ----------------------------------------------------------------------
+!*    1. Save coupling values needed for classical temporal loop
+!    -------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
+!     ----------------------------------------------------------------------
+
 ASSOCIATE( &
  & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
  & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
  & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NPSP=>YRMP%NPSP, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
-!     ----------------------------------------------------------------------
-!*    1. Save coupling values needed for classical temporal loop
-!    -------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 
 IF (LECOBI) THEN
   IEFLS=NEFLSS
@@ -134,7 +135,7 @@ NDD01=0
 
 DO JFIC=1,IFIC,ISTEP
 
-  CALL SUEINIF(JFIC,LLFIRST)
+  CALL SUEINIF(JFIC,LLFIRST,SPA3)
 
   IECLS=NEFLS+JFIC-1
 
@@ -168,7 +169,7 @@ LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
 ! * read initial conditions:
 IF (LLREAD_INITIAL_DATA) THEN
-  CALL SUEINIF(1,LLFIRST)
+  CALL SUEINIF(1,LLFIRST, SPA3)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
 IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
@@ -260,8 +261,8 @@ IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
   CALL SP7TO3
 ENDIF
 
+END ASSOCIATE
 !     ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE ELSAC

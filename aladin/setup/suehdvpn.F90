@@ -71,7 +71,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV 
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : NSREFDH
+USE YOMDYN   , ONLY : YRDYN
 USE YOMSTA   , ONLY : YRSTA
 
 !     ------------------------------------------------------------------
@@ -100,8 +100,12 @@ LOGICAL :: LLVCST ! if T, final profile for KNSHD and KNMSHD is vertically const
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, STPRE=>YRSTA%STPRE)
 IF (LHOOK) CALL DR_HOOK('SUEHDVPN',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & STPRE=>YRSTA%STPRE, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSREFDH=>YRDYN%NSREFDH)
 !     ------------------------------------------------------------------
 
 !*       1.    VERTICAL PROFILES.
@@ -301,6 +305,6 @@ WRITE(NULOUT,'(A)')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEHDVPN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEHDVPN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHDVPN

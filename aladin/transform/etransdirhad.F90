@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSDIRHAD(CDCONF)
+SUBROUTINE ETRANSDIRHAD(CDCONF, YDSP)
 
 !**** *ETRANSDIRHAD * - Direct transforms adjoint. LAM model
 
@@ -34,9 +34,11 @@ SUBROUTINE ETRANSDIRHAD(CDCONF)
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 CHARACTER(LEN=1),INTENT(IN)  :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 
 #include "etransdir_mdlad.intfb.h"
@@ -44,7 +46,7 @@ REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL ETRANSDIR_MDLAD(CDCONF)
+CALL ETRANSDIR_MDLAD(CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRHAD',1,ZHOOK_HANDLE)

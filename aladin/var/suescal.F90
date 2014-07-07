@@ -56,7 +56,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN 
+USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN   ,LBACKG
 USE YOMCST   , ONLY : RCPD     ,RLVTT
@@ -101,10 +101,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscalmerr.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NUMP=>YRDIM%NUMP, NSPEC2=>YRDIM%NSPEC2, &
- & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('SUESCAL',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & NUMP=>YRDIM%NUMP, NSPEC2=>YRDIM%NSPEC2, &
+ & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
+ & SIDELP=>YRDYN%SIDELP, SITR=>YRDYN%SITR, SIRPRG=>YRDYN%SIRPRG, &
+ & SIRPRN=>YRDYN%SIRPRN)
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize spectral array (used as work space).
@@ -413,6 +416,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUESCAL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUESCAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUESCAL

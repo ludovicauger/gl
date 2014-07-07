@@ -60,7 +60,7 @@ USE YOMCT0   , ONLY : NSTOP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP
+USE YOMDYN   , ONLY : YRDYN
 USE YOMINI   , ONLY : LBIAS
 USE YOMDFI   , ONLY : NSTDFI   ,NSTDFIA
 USE ELBC0A_MOD,ONLY : RTENC    ,LTENC    ,LALLTC   ,LQCPL    ,LCCPL    ,LRDLSG
@@ -99,8 +99,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('ETENC',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & TSTEP=>YRDYN%TSTEP)
 !     ------------------------------------------------------------------
 
 IF (LQCPL.AND.LALLTC) THEN
@@ -144,6 +147,6 @@ IF (.NOT.( (LQCPL.OR..NOT.LALLTC).AND.(NSTEP == NETLS1) )) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETENC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ETENC',1,ZHOOK_HANDLE)
 END SUBROUTINE ETENC

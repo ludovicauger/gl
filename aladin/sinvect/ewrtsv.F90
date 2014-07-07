@@ -45,6 +45,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
 USE CONTROL_VECTORS
+USE YOMSP    , ONLY : SPA3
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +82,7 @@ LTWLCZ=.TRUE.
 LLTWGRA=LTWGRA
 LTWGRA=.FALSE.
 NSIM4D=KEIG
-call STEPO("A00000000")
+call STEPO("A00000000",SPA3)
 LTWLCZ=.FALSE.
 
 !     -----------------------------------------------------------------

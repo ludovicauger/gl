@@ -41,7 +41,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LNHX
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
+USE YOMSP    , ONLY : SPA3
 
 !------------------------------------------------------------------------------
 
@@ -61,8 +61,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE( NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NGPTOT=>YRGEM%NGPTOT )
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -70,20 +72,20 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL EREESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL EREESPE(NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * pseudo vertical divergence variable
-CALL EREESPE(NFLSUR,NFLEVG,SPSVD,PSVD)
+CALL EREESPE(NFLSUR,NFLEVG,SPA3%SVD,PSVD)
  
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
 IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
-  CALL EREESPE(NFLSUR,NFLEVG,SPNHX,PSNHX)
+  CALL EREESPE(NFLSUR,NFLEVG,SPA3%NHX,PSNHX)
 ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSDIR_NHCONV

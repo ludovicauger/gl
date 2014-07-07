@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSDIRH(CDCONF)
+SUBROUTINE ETRANSDIRH(CDCONF, YDSP)
 
 !**** *ETRANSDIRH * - Direct transforms for LAM model
 
@@ -37,11 +37,13 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL ETRANSDIR_MDL(CDCONF=CDCONF)
+CALL ETRANSDIR_MDL(CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)

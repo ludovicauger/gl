@@ -41,9 +41,8 @@ USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : NPRINTLEV, LSLAG, LNHDYN, LRPLANE
+USE YOMCT0   , ONLY : NPRINTLEV, LRPLANE
 USE YOMMP0   , ONLY : LOUTPUT
-USE YOMDYNA  , ONLY : LVSPLIP, LGWADV
 
 !-------------------------------------------------------------------------------
 
@@ -59,9 +58,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhslmer.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NDGSAH=>YRDIM%NDGSAH, NDGENH=>YRDIM%NDGENH, NDGSUR=>YRDIM%NDGSUR)
-IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*            1. SET UP VERTICAL INTERPOLATOR.
@@ -82,8 +82,8 @@ IF (LRPLANE .OR. (NDGSUR>=2 .AND. .NOT.LRPLANE)) THEN
   CALL SUHSLMER(NDGSAH,NDGENH,LLEQMER)
 ENDIF
 
+END ASSOCIATE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUINTERPOLATOR
