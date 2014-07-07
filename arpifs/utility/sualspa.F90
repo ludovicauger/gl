@@ -233,7 +233,6 @@ IF (LLALLOC_SPEC) THEN
 ! words, sualspa+sualspa1 should essentially call alloc_spec.
 ! For now, this is a fix to replace the allocation of the structure in argument by a
 ! call to alloc_spec. NOTICE : sualspa1 must have been called before sualspa.
-! Still there is a pending issue : why can't it work if nstop==0 ?
 ! REK
   IGRIB(1:YRDIMF%NS3D)=NGRBSP3(:)
   IGRIB(YRDIMF%NS3D+1:YRDIMF%NS3D+YRDIMF%NS2D)=NGRBSP2(:)
