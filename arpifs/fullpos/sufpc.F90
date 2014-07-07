@@ -69,6 +69,7 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
 !      R. El Khatib 17-Apr-2014 Split to sufpc + sufp_ctl
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
+!      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -340,7 +341,7 @@ FPRHMIN=0.0_JPRB
 LCRITSNOWTEMP=.TRUE.
 
 LAGGED_BIPER=.FALSE.
-LRAW_BIPER=.TRUE.
+LRAW_BIPER=.FALSE.
 LFPPACKING=LARPEGEF
 
 !*       2. READ NAMELIST
@@ -439,6 +440,8 @@ ELSEIF (NFPOS==2) THEN
 ENDIF
 
 NFPBOYD=MAX(MIN(NFPBOYD,1),-1)
+
+IF (NFPBOYD==1) LRAW_BIPER=.TRUE.
 
 DO J=1, JPOSDOM
   IF (CFPDOM(J) == ' ') EXIT

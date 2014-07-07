@@ -1,5 +1,9 @@
 SUBROUTINE CNT3_WAIT (KCNT3)
 
+!     Modifications.
+!     --------------
+!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
+!      subsequent allocation of the spectral structure by alloc_spec
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMMP0, ONLY : MYPROC
@@ -74,8 +78,8 @@ IF (KCNT3 > 0) THEN
   NINDAT = NUDATE
   NSSSSS = NUSSSS
     
-  CALL SUALSPA(SPA3)
   CALL SUALSPA1(SPA3)
+  CALL SUALSPA(SPA3)
 
   IF (NFPCLI == 3) THEN
     CALL SUFPRFPBUF_CLIM
