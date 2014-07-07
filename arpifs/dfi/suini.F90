@@ -91,7 +91,6 @@ WRITE(NULOUT,*) '****Module /YOMINI/****'
 WRITE(NULOUT,*) 'LDFI = ', LDFI
 
 IF (LJCDFI .AND. (.NOT.LDFI)) THEN
-write(0,*)'SUINI: LJCDFI=T requires LDFI=T - need to check'
 !  CALL ABOR1(' SUINI: LJCDFI=T requires LDFI=T')
 ENDIF
 
