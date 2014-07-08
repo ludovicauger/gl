@@ -11,6 +11,7 @@ MODULE SPECTRAL_FIELDS_DATA
 !     Modifications.
 !     --------------
 !       Original    11-Mar-2004
+!       R. El Khatib 08-Jul-2014 add NPSURF in the definition of the derived type
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,6 +44,7 @@ TYPE SPECTRAL_FIELD
   INTEGER(KIND=JPIM), POINTER :: MS_PROC(:,:) => NULL() ! same as NALLMS, just easier to use
   INTEGER(KIND=JPIM), POINTER :: NUMLL(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: NPTRLL(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: NPSURF(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: NGRIB(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: NGRIB2(:) => NULL()
   INTEGER(KIND=JPIM), POINTER :: NGRIB3(:) => NULL()

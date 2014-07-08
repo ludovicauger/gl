@@ -20,6 +20,7 @@ MODULE SPECTRAL_FIELDS_MOD
 !     M.Fisher    23-Aug-2004 Added RANDOM_SPECTRAL_FIELD
 !     C. Fischer  20-May-2005 RANDOM_SPECTRAL_FIELD updated for Aladin
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
+!     R. El Khatib 08-Jul-2014 Optional argument kpsurf to create_spec, mandatory to copy_spec
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -125,10 +126,11 @@ END SUBROUTINE setup_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE create_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,kgrib)
+SUBROUTINE create_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,kgrib,kpsurf)
 
 TYPE (SPECTRAL_FIELD), INTENT(OUT) :: ydsp
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, kgrib(ks3d+ks2d)
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: kpsurf(NPRTRV)
 
 INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
@@ -163,17 +165,22 @@ ALLOCATE(ydsp%numpp(NPRTRW))
 ALLOCATE(ydsp%ms_proc(imaxms,NPRTRW))
 ALLOCATE(ydsp%numll(NPRTRV))
 ALLOCATE(ydsp%nptrll(NPRTRV))
+ALLOCATE(ydsp%npsurf(NPRTRV))
 ALLOCATE(ydsp%ns2l(NPRTRV))
 ALLOCATE(ydsp%ngrib(ks3d+ks2d))
+
+IF (PRESENT(kpsurf)) THEN
+  ydsp%npsurf(:)=kpsurf(:)
+ELSE
+  ydsp%npsurf(:)=NPSURF(:)
+ENDIF
 
 ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
 !J--this is a hack to make work with two MYSETV values----
 !J  trstom copies into ydsp*SP (if ydsp present) for any MYSETV 
-   ydsp%ns2l(:)=ks2d*NPSURF(:)
-!REK Unfortunately ydsp*SP should be allocated
-!REK on all PEs - in trstom especially
-   ydsp%ns2l(:)=ks2d
+   ydsp%ns2l(:)=ks2d*ydsp%npsurf(:)
+!  ydsp%ns2l(:)=ks2d
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
 
@@ -451,7 +458,7 @@ TYPE(SPECTRAL_FIELD), INTENT(OUT) :: ydself
 TYPE(SPECTRAL_FIELD), INTENT(IN)  :: ydother
 
 CALL create_spec(ydself, ydother%nsmax, ydother%nmsmax, &
-                 & ydother%ns3d, ydother%ns2g, ydother%ngrib)
+                 & ydother%ns3d, ydother%ns2g, ydother%ngrib, ydother%npsurf)
 
 END SUBROUTINE create_copy
 
@@ -505,6 +512,7 @@ CALL DEALLOCATE_IF_ASSOCIATED(ydsp%numpp  )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ms_proc)
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%numll  )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nptrll )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%npsurf )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ns2l   )
 CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ngrib  )
 
@@ -552,6 +560,7 @@ ALLOCATE(ydsp%numpp(NPRTRW))
 ALLOCATE(ydsp%ms_proc(imaxms,NPRTRW))
 ALLOCATE(ydsp%numll(NPRTRV))
 ALLOCATE(ydsp%nptrll(NPRTRV))
+ALLOCATE(ydsp%npsurf(NPRTRV))
 ALLOCATE(ydsp%ns2l(NPRTRV))
 
 ydsp%nsmax=ksmax
@@ -629,6 +638,7 @@ ENDDO
 
 ydsp%numll(:) =NUMLL(:)
 ydsp%nptrll(:)=NPTRLL(:)
+ydsp%npsurf(:)=NPTRLL(:)
 
 !cf nspsizeg and nspsizel contain only the horizontal spectral fields
 ! (eg. not the mean wind profiles for aladin case)
