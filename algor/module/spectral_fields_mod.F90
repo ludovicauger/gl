@@ -565,7 +565,8 @@ ALLOCATE(ydsp%ns2l(NPRTRV))
 
 ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
-ydsp%ns2l(:)=ks2d*NPSURF(:)
+ydsp%npsurf(:)=NPSURF(:)
+ydsp%ns2l(:)=ks2d*ydsp%npsurf(:)
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
 
@@ -638,7 +639,6 @@ ENDDO
 
 ydsp%numll(:) =NUMLL(:)
 ydsp%nptrll(:)=NPTRLL(:)
-ydsp%npsurf(:)=NPTRLL(:)
 
 !cf nspsizeg and nspsizel contain only the horizontal spectral fields
 ! (eg. not the mean wind profiles for aladin case)
