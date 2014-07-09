@@ -47,6 +47,7 @@ SUBROUTINE CNT0
 !      F. Taillefer : 10-04-01 change config 931 (main calling routine)
 !      K. Yessad    : 27-Apr-10 prune conf 903 and 940.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib : 08-Jul-2014 Model fields should not be deallocated before the IO server has completed its tasks.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPIB
@@ -66,6 +67,7 @@ USE FIELDS_MOD,ONLY : FIELDS, FIELDS_SET, FIELDS_DELETE
 USE MTRAJ_MOD, ONLY : MTRAJ, MTRAJ_SET, MTRAJ_DELETE
 USE GEOMETRY_MOD , ONLY : GEOMETRY, GEOMETRY_SET, GEOMETRY_DELETE
 USE IOSTREAM_MIX , ONLY : CLOSE_IOSTREAM, Y_IOSTREAM_FDB, IOSTREAM_STATS
+USE YOMIO_SERV ,ONLY : IO_SERV_C001
 ! ALADIN modules and structures 
 USE YEMDIM   , ONLY : YREDIM
 USE YEMDYN   , ONLY : YREDYN
@@ -106,7 +108,6 @@ TYPE(MTRAJ),    POINTER :: YRMTRAJ
 #include "cun1.intfb.h"
 #include "cun3.intfb.h"
 #include "cva1.intfb.h"
-!REK#include "freemem.intfb.h"
 #include "gstats_output_ifs.intfb.h"
 #include "incli0.intfb.h"
 #include "csstbld.intfb.h"
@@ -283,15 +284,14 @@ CALL GSTATS_OUTPUT_IFS
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
 IF(.NOT.LMPOFF) THEN
-!           free all still allocated (fortran) memory ... including NPRCIDS(:)
-! Useless now that the conf 927 is being removed. And difficult to maintain,
-! anyway. REK.
-!  IF (LECMWF) CALL FREEMEM()
 
   CALL MTRAJ_DELETE(YRMTRAJ)
   CALL FIELDS_DELETE(YRFIELDS)
-  CALL MODEL_DELETE(YRMODEL)
   CALL GEOMETRY_DELETE(YRGEOMETRY)
+  IF (IO_SERV_C001%NPROC_IO == 0) THEN
+!   Model fields should not be deallocated before the IO server has completed its tasks. REK
+    CALL MODEL_DELETE(YRMODEL)
+  ENDIF
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
