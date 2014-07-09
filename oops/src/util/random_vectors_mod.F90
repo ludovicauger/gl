@@ -13,7 +13,7 @@
 !> Fortran module for generating random vectors
 module random_vectors_mod
 
-use iso_c_binding
+use, intrinsic :: iso_c_binding
 use kinds
 
 implicit none

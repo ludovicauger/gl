@@ -14,9 +14,8 @@
 #define UTIL_DATETIME_F_H_
 
 #include "util/DateTime.h"
-#include "util/Duration.h"
 
-namespace oops {
+namespace util {
 
 // -----------------------------------------------------------------------------
 // These functions provide a Fortran-callable interface to DateTime
@@ -24,15 +23,12 @@ namespace oops {
 
 extern "C" {
   util::DateTime * datetime_construct_f(const char str[]);
-  util::DateTime * datetime_clone_f(const util::DateTime *);
-  void datetime_destruct_f(const util::DateTime *);
-  void datetime_string_f(const util::DateTime *, char str[]);
-  void datetime_diff_f(const util::DateTime *, const util::DateTime *,
-                       double &);
-  void datetime_diff_str_f(const util::DateTime *, const util::DateTime *,
-                           char str[]);
-  void datetime_update_f(util::DateTime *, const util::Duration *);
+  void datetime_set_f(const char str[], util::DateTime *);
+  void datetime_destruct_f(util::DateTime *);
+  void datetime_string_f(const util::DateTime *, char str[21]);
+  int64_t datetime_diff_f(const util::DateTime *, const util::DateTime *);
+  void datetime_update_f(util::DateTime *, const int64_t &);
 }
 
-}  // namespace oops
+}  // namespace util
 #endif  // UTIL_DATETIME_F_H_

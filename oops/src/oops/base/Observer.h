@@ -47,10 +47,9 @@ template <typename MODEL, typename STATE> class Observer : public PostBase<STATE
 
  private:
 // Methods
-  void doInitialize(const util::DateTime &, const util::DateTime &,
-                    const util::Duration &);
+  void doInitialize(const STATE &, const util::DateTime &, const util::Duration &);
   void doProcessing(const STATE &);
-  void doFinalize();
+  void doFinalize(const STATE &);
 
 // Data
   std::auto_ptr<Observations_> yobs_;
@@ -86,8 +85,9 @@ Observer<MODEL, STATE>::Observer(const Observations_ & yobs, const ObsAuxCtrl_ &
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename STATE>
-void Observer<MODEL, STATE>::doInitialize(const util::DateTime & bgn,
+void Observer<MODEL, STATE>::doInitialize(const STATE & xx,
               const util::DateTime & end, const util::Duration & tstep) {
+  const util::DateTime bgn(xx.validTime());
   if (hslot_ == util::Duration(0)) hslot_ = tstep/2;
   if (subwindows_) {
     if (bgn == end) {
@@ -118,7 +118,7 @@ void Observer<MODEL, STATE>::doProcessing(const STATE & xx) {
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename STATE>
-void Observer<MODEL, STATE>::doFinalize() {
+void Observer<MODEL, STATE>::doFinalize(const STATE &) {
   if (ltraj_) {
     yobs_->runObsOperator(*gom_, ybias_, *traj_);
   } else {
@@ -129,8 +129,7 @@ void Observer<MODEL, STATE>::doFinalize() {
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename STATE>
 typename MODEL::ObsOperatorLinearizationTrajectory *
-  Observer<MODEL, STATE>::releaseTrajectory()
-{
+Observer<MODEL, STATE>::releaseTrajectory() {
   ASSERT(ltraj_);
   ltraj_ = false;
   return traj_.release();

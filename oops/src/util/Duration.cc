@@ -140,11 +140,11 @@ void Duration::set(const string & str) {
 
 // -----------------------------------------------------------------------------
 
-  void Duration::failBadFormat(const std::string& str) const {
-    string message="Badly formed duration string: ";
-    message.append(str);
-    ABORT(message);
-  }
+void Duration::failBadFormat(const std::string& str) const {
+  string message="Badly formed duration string: ";
+  message.append(str);
+  ABORT(message);
+}
 
 // -----------------------------------------------------------------------------
 
@@ -208,109 +208,109 @@ string Duration::toString() const {
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator==(const Duration& other) const {
-      return this->seconds_ == other.seconds_;
-    }
+bool Duration::operator==(const Duration& other) const {
+  return this->seconds_ == other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator!=(const Duration& other) const {
-      return this->seconds_ != other.seconds_;
-    }
+bool Duration::operator!=(const Duration& other) const {
+  return this->seconds_ != other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator<(const Duration& other) const {
-      return this->seconds_ < other.seconds_;
-    }
+bool Duration::operator<(const Duration& other) const {
+  return this->seconds_ < other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator<=(const Duration& other) const {
-      return this->seconds_ <= other.seconds_;
-    }
+bool Duration::operator<=(const Duration& other) const {
+  return this->seconds_ <= other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator>(const Duration& other) const {
-      return this->seconds_ > other.seconds_;
-    }
+bool Duration::operator>(const Duration& other) const {
+  return this->seconds_ > other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    bool Duration::operator>=(const Duration& other) const {
-      return this->seconds_ >= other.seconds_;
-    }
+bool Duration::operator>=(const Duration& other) const {
+  return this->seconds_ >= other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    int Duration::operator%(const Duration& other) const {
-      return this->seconds_ % other.seconds_;
-    }
+int Duration::operator%(const Duration& other) const {
+  return this->seconds_ % other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    void Duration::operator+=(const Duration & other) {
-      seconds_ += other.seconds_;
-    }
+void Duration::operator+=(const Duration & other) {
+  seconds_ += other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    void Duration::operator-=(const Duration & other) {
-      seconds_ -= other.seconds_;
-    }
+void Duration::operator-=(const Duration & other) {
+  seconds_ -= other.seconds_;
+}
 
 // -----------------------------------------------------------------------------
 
-    void Duration::operator*=(const int kk) {
-      seconds_ *= kk;
-    }
+void Duration::operator*=(const int kk) {
+  seconds_ *= kk;
+}
 
 // -----------------------------------------------------------------------------
 
-    void Duration::operator/=(const int kk) {
-      seconds_ /= kk;
-    }
+void Duration::operator/=(const int kk) {
+  seconds_ /= kk;
+}
 
 // -----------------------------------------------------------------------------
 
-  Duration operator+ (const Duration & d1, const Duration & d2) {
-    Duration sum(d1);
-    sum += d2;
-    return sum;
-  }
+Duration operator+ (const Duration & d1, const Duration & d2) {
+  Duration sum(d1);
+  sum += d2;
+  return sum;
+}
 
 // -----------------------------------------------------------------------------
 
-  Duration operator- (const Duration & d1, const Duration & d2) {
-    Duration sum(d1);
-    sum -= d2;
-    return sum;
-  }
+Duration operator- (const Duration & d1, const Duration & d2) {
+  Duration sum(d1);
+  sum -= d2;
+  return sum;
+}
 
 // -----------------------------------------------------------------------------
 
-  Duration operator* (const int kk, const Duration & dd) {
-    Duration res(dd);
-    res *= kk;
-    return res;
-  }
+Duration operator* (const int kk, const Duration & dd) {
+  Duration res(dd);
+  res *= kk;
+  return res;
+}
 
 // -----------------------------------------------------------------------------
 
-  Duration operator* (const Duration & dd, const int kk) {
-    Duration res(dd);
-    res *= kk;
-    return res;
-  }
+Duration operator* (const Duration & dd, const int kk) {
+  Duration res(dd);
+  res *= kk;
+  return res;
+}
 
 // -----------------------------------------------------------------------------
 
-  Duration operator/ (const Duration & dd, const int kk) {
-    Duration res(dd);
-    res /= kk;
-    return res;
-  }
+Duration operator/ (const Duration & dd, const int kk) {
+  Duration res(dd);
+  res /= kk;
+  return res;
+}
 
 // -----------------------------------------------------------------------------
 

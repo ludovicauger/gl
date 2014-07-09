@@ -17,10 +17,10 @@
 #include <vector>
 
 #include <boost/scoped_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include "logger/Logger.h"
 #include "oops/base/Departures.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/ObsErrorCovariance.h"
 #include "oops/base/Observations.h"
 #include "oops/base/Observer.h"
@@ -35,6 +35,7 @@
 namespace oops {
 
 template <typename MODEL> class MakeObs {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::ModelAuxControl       ModelAuxCtrl_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::ObsAuxControl         ObsAuxCtrl_;
@@ -60,7 +61,7 @@ template <typename MODEL> class MakeObs {
 
 //  Setup resolution
     const util::Config resolConfig(fullConfig, "resolution");
-    const Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
 
 //  Setup ModelConfig_
     const util::Config modelConfig(fullConfig, "model");
@@ -73,13 +74,17 @@ template <typename MODEL> class MakeObs {
     LOGS(Info, Test) << "Initial state:" << xx;
 
 //  Setup augmented state
-    ModelAuxCtrl_ moderr(initialConfig);
+    ModelAuxCtrl_ moderr(initialConfig, resol);
 
 //  Setup forecast outputs
     PostProcessor<State_> post;
 
-    const util::Config prtConfig(fullConfig, "prints");
+    const util::Config prtConfig(fullConfig, "prints", true);
     post.enrollProcessor(new StateInfo<State_>("fc", prtConfig));
+
+//  Setup observations
+    const util::Config biasConfig(fullConfig, "ObsBias", true);
+    ObsAuxCtrl_ ybias(biasConfig);
 
 //  Setup observations
     unsigned nobs = fullConfig.getElementSize("Observation");
@@ -90,7 +95,6 @@ template <typename MODEL> class MakeObs {
       LOG(Configs) << "Observation configuration is:\n" << obsConfig;
       Observations_ yy(obsConfig, bgn, end);
       yy.generateDistribution(obsConfig);
-      ObsAuxCtrl_ ybias(obsConfig);
 
       boost::shared_ptr<Observer<MODEL, State_> >
         pp(new Observer<MODEL, State_>(yy, ybias));

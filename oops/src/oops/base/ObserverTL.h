@@ -45,10 +45,9 @@ template <typename MODEL, typename INCR> class ObserverTL : public PostBaseTL<IN
 
  private:
 // Methods
-  void doInitializeTL(const util::DateTime &, const util::DateTime &,
-                      const util::Duration &);
+  void doInitializeTL(const INCR &, const util::DateTime &, const util::Duration &);
   void doProcessingTL(const INCR &);
-  void doFinalizeTL();
+  void doFinalizeTL(const INCR &);
 
 // Data
   std::auto_ptr<Departures_> ydep_;
@@ -78,8 +77,9 @@ ObserverTL<MODEL, INCR>::ObserverTL(const Observations_ & yobs, const ObsAuxIncr
 {}
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>
-void ObserverTL<MODEL, INCR>::doInitializeTL(const util::DateTime & bgn,
+void ObserverTL<MODEL, INCR>::doInitializeTL(const INCR & dx,
                  const util::DateTime & end, const util::Duration & tstep) {
+  const util::DateTime bgn(dx.validTime());
   if (hslot_ == util::Duration(0)) hslot_ = tstep/2;
   if (subwindows_) {
     if (bgn == end) {
@@ -110,7 +110,7 @@ void ObserverTL<MODEL, INCR>::doProcessingTL(const INCR & dx) {
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>
-void ObserverTL<MODEL, INCR>::doFinalizeTL() {
+void ObserverTL<MODEL, INCR>::doFinalizeTL(const INCR &) {
   ydep_->runObsOperatorTL(*gom_, ybias_, traj_);
   gom_.reset();
 }

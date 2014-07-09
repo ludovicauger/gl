@@ -15,8 +15,11 @@
 #include<string>
 
 #include "util/ConfigImplBase.h"
+#include "util/XmlDom.h"
 
 namespace util {
+
+// -----------------------------------------------------------------------------
 
 std::ostream& operator<<(std::ostream& output, const Config& c) {
   c.print(output);
@@ -54,12 +57,6 @@ Config::Config(ConfigImplBase * const p)
   if (!pimpl_->empty()) {
     pimpl_.reset(pimpl_->makeEmpty());
   }
-}
-
-// -----------------------------------------------------------------------------
-
-Config::Config(const util::Config& d, const util::ConfigEmpty)
-    : pimpl_(d.pimpl_->makeEmpty()) {
 }
 
 // -----------------------------------------------------------------------------
@@ -135,5 +132,14 @@ unsigned Config::getElementSize(const std::string & path) const {
 void Config::print(std::ostream& output) const {  // NOLINT(runtime/references)
   pimpl_->print(output);
 }
+
+// -----------------------------------------------------------------------------
+
+const Config & emptyConfig() {
+  static const Config noConfig(new XmlDom());
+  return noConfig;
+}
+
+// -----------------------------------------------------------------------------
 
 }  // namespace util

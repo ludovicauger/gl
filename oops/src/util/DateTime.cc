@@ -67,7 +67,8 @@ void DateTime::set(const string & str) {
   int minute;
   int second;
   stringToYYYYMMDDhhmmss(str, year, month, day, hour, minute, second);
-  set(year, month, day, hour, minute, second);
+  date_ = df::dateToJulian(year, month, day);
+  time_ = df::hmsToSeconds(hour, minute, second);
 }
 
 // -----------------------------------------------------------------------------
@@ -139,14 +140,6 @@ void DateTime::failBadFormat(const string& str) const {
 
 // -----------------------------------------------------------------------------
 
-void DateTime::set(const int & year, const int & month, const int & day,
-               const int & hour, const int & minute, const int & second) {
-  date_ = df::dateToJulian(year, month, day);
-  time_ = df::hmsToSeconds(hour, minute, second);
-}
-
-// -----------------------------------------------------------------------------
-
 string DateTime::toString() const {
   failIfUnset();
 
@@ -175,15 +168,6 @@ string DateTime::toString() const {
   os << setw(2) << second;
   os.put('Z');
   return os.str();
-}
-
-// -----------------------------------------------------------------------------
-
-void DateTime::get(int & year, int & month, int & day,
-               int & hour, int & minute, int & second) const {
-  failIfUnset();
-  df::julianToDate(date_, year, month, day);
-  df::secondToHms(time_, hour, minute, second);
 }
 
 // -----------------------------------------------------------------------------

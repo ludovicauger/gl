@@ -14,12 +14,10 @@
 #define OOPS_ASSIMILATION_HBHTMATRIX_H_
 
 #include <boost/noncopyable.hpp>
-#include <boost/scoped_ptr.hpp>
 
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/DualVector.h"
-#include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 #include "oops/base/PostProcessorAD.h"
 
@@ -43,27 +41,25 @@ template<typename MODEL> class HBHtMatrix : private boost::noncopyable {
   explicit HBHtMatrix(const CostFct_ & j): j_(j) {}
 
   void multiply(const Dual_ & dy, Dual_ & dz) const {
-    PostProcessor<Increment_> post;
-
 //  Run ADJ
+    CtrlInc_ ww(j_.jb());
+    j_.zeroAD(ww);
     PostProcessorAD<Increment_> costad;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
-      costad.enrollProcessor(j_.jterm(jj).setupAD(dy.getv(jj)));
+      costad.enrollProcessor(j_.jterm(jj).setupAD(dy.getv(jj), ww));
     }
-    boost::scoped_ptr<CtrlInc_> ww(j_.jb().newIncrement());
-    ww->zeroAD();
-    j_.runADJ(*ww, post, costad);
+    j_.runADJ(ww, costad);
 
 //  Multiply by B
-    boost::scoped_ptr<CtrlInc_> zz(j_.jb().newIncrement());
-    j_.jb().Bmult(*ww, *zz);
+    CtrlInc_ zz(j_.jb());
+    j_.jb().multiplyB(ww, zz);
 
 //  Run TLM
     PostProcessorTL<Increment_> costtl;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
-      costtl.enrollProcessor(j_.jterm(jj).setupTL(*zz));
+      costtl.enrollProcessor(j_.jterm(jj).setupTL(zz));
     }
-    j_.runTLM(*zz, post, costtl);
+    j_.runTLM(zz, costtl);
 
 //  Get TLM outputs
     dz.clear();

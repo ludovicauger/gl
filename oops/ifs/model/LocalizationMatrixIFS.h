@@ -19,15 +19,12 @@
 #include "util/ObjectCounter.h"
 
 // Forward declarations
-namespace oops {
-  class Geometry;
-}
-
 namespace util {
   class Config;
 }
 
 namespace ifs {
+  class GeometryIFS;
   class IncrementIFS;
 
 /// Localization matrix for IFS model.
@@ -39,7 +36,7 @@ class LocalizationMatrixIFS : private boost::noncopyable,
  public:
   static const std::string classname() {return "ifs::LocalizationMatrixIFS";}
 
-  LocalizationMatrixIFS(const oops::Geometry &, const util::Config &);
+  LocalizationMatrixIFS(const GeometryIFS &, const util::Config &);
   ~LocalizationMatrixIFS();
   void multiply(IncrementIFS &) const;
 

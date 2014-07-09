@@ -1,7 +1,7 @@
 
 add_custom_command(
     OUTPUT _odb_glue.c
-    COMMAND  /usr/local/apps/odb/CY39R1.001/LP64/bin/create_odbglue CCMA ECMA
+    COMMAND  /usr/local/apps/odb/CY40R1.001/CRAY/82/bin/create_odbglue CCMA ECMA
     COMMENT "Generating odb glue..."
 )
 
@@ -27,8 +27,19 @@ list( APPEND ifs_model_files
     LocalizationMatrixIFS.h
     LocalizationMatrixIFS.cc
     LocationsIFS.h
+    ModelBias.cc
+    ModelBias.h
+    ModelBiasCovariance.h
+    ModelBiasIncrement.cc
+    ModelBiasIncrement.h
     ModelIFS.cc
     ModelIFS.h
+    ObsBias.cc
+    ObsBias.h
+    ObsBiasCovariance.cc
+    ObsBiasCovariance.h
+    ObsBiasIncrement.cc
+    ObsBiasIncrement.h
     ObsVector.cc
     ObsVector.h
     StateIFS.cc
@@ -55,7 +66,7 @@ list( APPEND ifs_model_files
     ${CMAKE_CURRENT_BINARY_DIR}/_odb_glue.c
 )
 
-link_libraries( mass massvp6 essl mpi )
+#link_libraries( mass massvp6 essl )
 
 ecbuild_add_library( TARGET   oopsifs
                      SOURCES  ${ifs_model_files} 

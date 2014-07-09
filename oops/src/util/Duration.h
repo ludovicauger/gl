@@ -18,9 +18,6 @@
 #include<iostream>
 #include<string>
 
-// Forward declarations
-    // ---- No forward declarations ---- //
-
 namespace util {
 
   /// This class represents time durations.
@@ -73,9 +70,6 @@ namespace util {
 
   // -- Methods
 
-    /// Set the duration from an ISO 8601 duration: [-]P[dD]T[hH][mM][sS]
-    void set(const std::string &);
-
     /// Convert a duration to an integer number of seconds.
     int64_t toSeconds() const;
 
@@ -106,6 +100,9 @@ namespace util {
   // -- Copy allowed
   //  Example(const Example&); -- default shallow copy is OK
   //  Example& operator=(const Example&); -- default shallow copy is OK
+
+    /// Set the duration from an ISO 8601 duration: [-]P[dD]T[hH][mM][sS]
+    void set(const std::string &);
 
     void failBadFormat(const std::string&) const;
     std::string eatDigits(std::istream &);

@@ -19,7 +19,8 @@ use iso_c_binding
 use model_mod
 use geometry_mod
 use duration_mod
-use c_config_mod
+use config_mod, only : config_get_string
+use logger_mod, only : logger, log_info
 use parkind1, only: jprb
 use ostats_mod, only : ostats
 implicit none
@@ -31,17 +32,23 @@ type(geometry), pointer :: geom
 character(len=20) :: ststep
 type(duration) :: dtstep
 real(kind=jprb) :: zdt
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: clnamelist, record
 
 call ostats(64,0,CC='ifs_setup_c')
 allocate(self)
 call c_f_pointer(c_geom, geom)
 
-ststep = c_config_get_data(c_conf, len(ststep), "tstep")
-call duration_create(trim(ststep), dtstep)
+ststep = config_get_string(c_conf, len(ststep), "tstep")
+dtstep = trim(ststep)
 zdt = duration_seconds(dtstep)
-call duration_delete(dtstep)
 
-call model_create(self, geom, zdt)
+clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+
+write(record,*)'ifs_setup: namelists will be read from ',trim(clnamelist)
+call logger(log_info, record)
+
+call model_create(self, geom, zdt, clnamelist)
 c_self = c_loc(self)
 call ostats(64,1)
 

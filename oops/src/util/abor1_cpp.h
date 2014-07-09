@@ -37,6 +37,6 @@ extern "C" {
   void abor1_cpp_(const char[]);
 }
 
-}  // namespace oops
+}  // namespace util
 
 #endif  // UTIL_ABOR1_CPP_H_

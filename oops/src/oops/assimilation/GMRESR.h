@@ -1,10 +1,10 @@
 /*
 * Copyright 2011 ECMWF
-* 
+*
 * This software was developed at ECMWF for evaluation
 * and may be used for academic and research purposes only.
 * The software is provided as is without any warranty.
-* 
+*
 * This software can be used, copied and modified but not
 * redistributed or sold. This notice must be reproduced
 * on each copy made.
@@ -61,64 +61,67 @@ namespace oops {
  */
 
 template <typename VECTOR, typename AMATRIX, typename PMATRIX>
-double GMRESR(VECTOR & x, const VECTOR & b,
+double GMRESR(VECTOR & xx, const VECTOR & bb,
               const AMATRIX & A, const PMATRIX & precond,
               const int maxiter, const double tolerance) {
-  std::vector<VECTOR> c;
-  std::vector<VECTOR> u;
-  VECTOR cc(x);
-  VECTOR z(x);
-  VECTOR r(x);
+  const double stagthresh = 1.0e-3;
+  const double smallres = 1.0e-6;
 
-  A.multiply(x, z);  // z=Ax
-  r = b;
-  r -= z;
+  std::vector<VECTOR> cvecs;
+  std::vector<VECTOR> zvecs;
+  VECTOR cc(xx);
+  VECTOR zz(xx);
 
-  double dotRr0  = dot_product(r, r);
+  VECTOR rr(bb);
+  A.multiply(xx, zz);  // zz=Axx
+  rr -= zz;
+
   double normReduction = 1.0;
-  double cdotr = sqrt(dotRr0);
+  double rrnorm = sqrt(dot_product(rr, rr));
+  double cdotr = rrnorm;
+  const double rrnorm0 = rrnorm;
 
-  for (int jiter = 0; jiter < maxiter; ++jiter) {
-    LOG(Trace) << " GMRESR Starting Iteration " << jiter+1;
+  if (rrnorm > smallres) {
+    for (int jiter = 0; jiter < maxiter; ++jiter) {
+      LOG(Info) << " GMRESR Starting Iteration " << jiter+1;
 
-    // test for stagnation
-    double stagthresh = 0.000001;
-    if (cdotr*cdotr < stagthresh*normReduction*normReduction*dotRr0) {
-      LOG(Info) << "GMRESR stagnated. Doing an LSQR step.";
-      A.multiply(r, z);  // should be A^T, but we assume A is symmetric.
-    } else {
-      precond.multiply(r, z);  // returns z as approxmate solve of Az=r
-    }
+      // test for stagnation
+      if (std::abs(cdotr) < stagthresh*rrnorm) {
+        LOG(Info) << "GMRESR stagnated. Doing an LSQR step.";
+        A.multiply(rr, zz);  // should be A^T, but we assume A is symmetric.
+      } else {
+        precond.multiply(rr, zz);  // returns zz as approximate solution of Azz=rr
+      }
 
-    A.multiply(z, cc);  // cc=Az
+      A.multiply(zz, cc);  // cc=Azz
 
-    for (int k = 0; k < jiter; ++k) {
-      double alpha = -dot_product(c[k], cc);
-      cc.axpy(alpha, c[k]);  // cc = cc - <c[k],cc>*alpha*c[k];
-      z.axpy(alpha, u[k]);   // z  = z  - <c[k],cc>*u[k];
-    }
+      for (int jj = 0; jj < jiter; ++jj) {
+        double alpha = -dot_product(cvecs[jj], cc);
+        cc.axpy(alpha, cvecs[jj]);  // cc = cc - <c[jj],cc>*c[jj];
+        zz.axpy(alpha, zvecs[jj]);  // zz = zz - <c[jj],cc>*z[jj];
+      }
 
-    double ccnorm = sqrt(dot_product(cc, cc));
-    c.push_back(cc);         // c[jiter]=cc
-    c[jiter] *= 1.0/ccnorm;
-    u.push_back(z);          // u[jiter]=z
-    u[jiter] *= 1.0/ccnorm;
+      double ccnorm = sqrt(dot_product(cc, cc));
+      cvecs.push_back(cc);         // c[jiter]=cc
+      cvecs[jiter] *= 1.0/ccnorm;
+      zvecs.push_back(zz);         // z[jiter]=zz
+      zvecs[jiter] *= 1.0/ccnorm;
 
-    cdotr = dot_product(c[jiter], r);
-    x.axpy(cdotr, u[jiter]);
-    r.axpy(-cdotr, c[jiter]);
+      cdotr = dot_product(cvecs[jiter], rr);
+      rr.axpy(-cdotr, cvecs[jiter]);
+      xx.axpy(cdotr, zvecs[jiter]);
 
-    normReduction = sqrt(dot_product(r, r)/dotRr0);
-    LOG(Info) << "GMRESR end of iteration " << jiter+1
-                      << ". Norm reduction= " << normReduction;
+      rrnorm = sqrt(dot_product(rr, rr));
+      normReduction = rrnorm/rrnorm0;
+      LOG(Info) << "GMRESR end of iteration " << jiter+1
+                << ". Norm reduction= " << normReduction;
 
-    if (normReduction < tolerance) {
-      LOG(Info) << "GMRESR: Achieved required reduction in residual norm.";
-      break;
+      if (normReduction < tolerance) {
+        LOG(Info) << "GMRESR: Achieved required reduction in residual norm.";
+        break;
+      }
     }
   }
-
-  LOG(Trace) << "GMRESR: end";
 
   return normReduction;
 }

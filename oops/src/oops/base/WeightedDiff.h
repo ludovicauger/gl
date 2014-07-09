@@ -17,12 +17,12 @@
 #include <cmath>
 #include <map>
 
-#include "oops/base/Geometry.h"
+#include "oops/base/Accumulator.h"
+#include "oops/base/DolphChebyshev.h"
 #include "oops/base/PostBase.h"
 #include "oops/base/Variables.h"
-#include "util/Accumulator.h"
+#include "oops/base/WeightingFct.h"
 #include "util/DateTime.h"
-#include "util/DolphChebyshev.h"
 #include "util/Duration.h"
 #include "util/asser1.h"
 
@@ -37,26 +37,25 @@ namespace oops {
  *  computation method.
  */
 
-template <typename INCR, typename FLDS>
+template <typename MODEL, typename INCR, typename FLDS>
 class WeightedDiff : public PostBase<FLDS> {
+  typedef typename MODEL::Geometry              Geometry_;
  public:
   WeightedDiff(const util::DateTime &, const util::Duration &,
-               const Geometry &, const util::Config &,
+               const Geometry_ &, const util::Config &,
                const util::Duration &, WeightingFct &);
   virtual ~WeightedDiff() {}
 
-  void setup();
   INCR * releaseDiff();
 
  private:
-  void doInitialize(const util::DateTime &, const util::DateTime &,
-                    const util::Duration &);
+  void doInitialize(const FLDS &, const util::DateTime &, const util::Duration &);
   void doProcessing(const FLDS &);
 
   WeightingFct & wfct_;
   std::map< util::DateTime, double > weights_;
-//  std::unique_ptr< Accumulator<INCR, FLDS> > avg_;
-  Accumulator<INCR, FLDS> * avg_;
+//  std::unique_ptr< Accumulator<MODEL, INCR, FLDS> > avg_;
+  Accumulator<MODEL, INCR, FLDS> * avg_;
   double sum_;
   bool linit_;
   const util::DateTime vtime_;
@@ -65,54 +64,45 @@ class WeightedDiff : public PostBase<FLDS> {
   util::Duration tstep_;
   util::DateTime bgnleg_;
   util::DateTime endleg_;
-  Variables vars_;
-  Geometry resol_;
-  bool lsetup_;
 };
 
 // =============================================================================
 
-template <typename INCR, typename FLDS>
-WeightedDiff<INCR, FLDS>::WeightedDiff(const util::DateTime & vt,
-                                       const util::Duration & span,
-                                       const Geometry & resol,
-                                       const util::Config & config,
-                                       const util::Duration & tstep,
-                                       WeightingFct & wfct)
+template <typename MODEL, typename INCR, typename FLDS>
+WeightedDiff<MODEL, INCR, FLDS>::WeightedDiff(const util::DateTime & vt,
+                                              const util::Duration & span,
+                                              const Geometry_ & resol,
+                                              const util::Config & config,
+                                              const util::Duration & tstep,
+                                              WeightingFct & wfct)
   : PostBase<FLDS>(vt-span/2, vt+span/2),
     wfct_(wfct), weights_(), avg_(0), sum_(0.0), linit_(false),
     vtime_(vt), bgn_(vt-span/2), end_(vt+span/2), tstep_(tstep),
-    bgnleg_(), endleg_(), vars_(config), resol_(resol), lsetup_(false)
-{}
-
-// -----------------------------------------------------------------------------
-
-template <typename INCR, typename FLDS>
-void WeightedDiff<INCR, FLDS>::setup() {
-  avg_ = new Accumulator<INCR, FLDS>(resol_, vars_, vtime_);
-  sum_ = 0.0;
-  lsetup_ = true;
+    bgnleg_(), endleg_()
+{
+  Variables vars(config);
+  avg_ = new Accumulator<MODEL, INCR, FLDS>(resol, vars, vtime_);
 }
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR, typename FLDS>
-INCR * WeightedDiff<INCR, FLDS>::releaseDiff() {
+template <typename MODEL, typename INCR, typename FLDS>
+INCR * WeightedDiff<MODEL, INCR, FLDS>::releaseDiff() {
   LOG(Debug) << "WeightedDiff: release sum = " << sum_
              << ", bgnleg_ = " << bgnleg_ << ", endleg_ = " << endleg_
              << ", bgn_ = " << bgn_ << ", end_ = " << end_;
   ASSERT(linit_);
   ASSERT(std::abs(sum_) < 1.0e-8);
-  lsetup_ = false;
   return avg_;
 }
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR, typename FLDS>
-void WeightedDiff<INCR, FLDS>::doInitialize(const util::DateTime & bgn,
-                                            const util::DateTime & end,
-                                            const util::Duration & tstep) {
+template <typename MODEL, typename INCR, typename FLDS>
+void WeightedDiff<MODEL, INCR, FLDS>::doInitialize(const FLDS & xx,
+                                                   const util::DateTime & end,
+                                                   const util::Duration & tstep) {
+  const util::DateTime bgn(xx.validTime());
   if (!linit_ && bgn <= end_ && end >= bgn_) {
     if (tstep_ == util::Duration(0)) tstep_ = tstep;
     ASSERT(tstep_ > util::Duration(0));
@@ -130,8 +120,8 @@ void WeightedDiff<INCR, FLDS>::doInitialize(const util::DateTime & bgn,
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR, typename FLDS>
-void WeightedDiff<INCR, FLDS>::doProcessing(const FLDS & xx) {
+template <typename MODEL, typename INCR, typename FLDS>
+void WeightedDiff<MODEL, INCR, FLDS>::doProcessing(const FLDS & xx) {
   const util::DateTime now(xx.validTime());
   if (((bgnleg_ < end_ && endleg_ > bgn_) || bgnleg_ == endleg_) &&
       (now != endleg_ || now == end_ || now == bgnleg_)) {

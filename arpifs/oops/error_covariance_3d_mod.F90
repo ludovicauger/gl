@@ -1,7 +1,4 @@
 !> Handle 3d error covariances for the IFS model
-!     Modifications
-!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
-!      subsequent allocation of the spectral structure by alloc_spec
 
 module error_covariance_3d_mod
 use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
@@ -28,7 +25,7 @@ end type error_covariance_3d
 contains
 ! ------------------------------------------------------------------------------
 
-subroutine create(self, geom)
+subroutine create(self, geom, cdnamelist)
 use parkind1, only : jprb
 use YOMCT0, only : LELAM
 use geometry_mod, only : geometry
@@ -37,6 +34,7 @@ use yomhook,    only : lhook, dr_hook
 implicit none
 type(error_covariance_3d), intent(inout) :: self
 type(geometry), intent(in) ::geom
+character(len=*), intent(in) :: cdnamelist
 
 LOGICAL, PARAMETER :: LPOOPS=.true.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -228,6 +226,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cvar3inad.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
+#include "dealspa.intfb.h"
 #include "transinvh.intfb.h"
 #include "transinvhad.intfb.h"
 
@@ -253,8 +252,8 @@ call fields_copy(dx2,dx1)   ! dx2=dx1
 call fields_set(dx2)
 
 !     Allocate spectral arrays, from suyomb:446
-CALL SUALSPA1(YLSPEC)
 CALL SUALSPA(YLSPEC)
+CALL SUALSPA1(YLSPEC)
 
 ! Generate the spectral fields from gridpoint
 

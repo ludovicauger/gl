@@ -17,8 +17,10 @@
 #include <boost/ptr_container/ptr_vector.hpp>
 
 #include "logger/Logger.h"
+#include "oops/assimilation/GMRESR.h"
 #include "oops/base/Ensemble.h"
 #include "oops/base/EnsemblesCollection.h"
+#include "oops/base/IdentityMatrix.h"
 #include "oops/base/ModelSpaceCovarianceBase.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
@@ -32,6 +34,7 @@ namespace oops {
 // -----------------------------------------------------------------------------
 template <typename MODEL>
 class EnsembleCovariance : public ModelSpaceCovarianceBase<MODEL> {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::LocalizationMatrix    Localization_;
   typedef typename MODEL::State                 State_;
@@ -40,13 +43,14 @@ class EnsembleCovariance : public ModelSpaceCovarianceBase<MODEL> {
   typedef EnsemblesCollection<MODEL>            EnsemblesCollection_;
 
  public:
-  EnsembleCovariance(const Geometry &, const util::Config &);
+  EnsembleCovariance(const Geometry_ &, const util::Config &);
   ~EnsembleCovariance();
 
-  void linearize(const State_ &, const Geometry &);
+  void linearize(const State_ &, const Geometry_ &);
 
   void mult(const Increment_ &, Increment_ &) const;
   void inv_mult(const Increment_ &, Increment_ &) const;
+  void multiply(const Increment_ & dxi, Increment_ & dxo) const {this->mult(dxi, dxo);}
 
   Increment_ * newIncrement() const;
   void randomize(Increment_ &) const;
@@ -62,7 +66,7 @@ class EnsembleCovariance : public ModelSpaceCovarianceBase<MODEL> {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-EnsembleCovariance<MODEL>::EnsembleCovariance(const Geometry &,
+EnsembleCovariance<MODEL>::EnsembleCovariance(const Geometry_ &,
                                               const util::Config & config)
   : config_(config), time_(config_.getData("date")), loc_()
 {
@@ -76,7 +80,7 @@ EnsembleCovariance<MODEL>::~EnsembleCovariance() {
 // -----------------------------------------------------------------------------
 template<typename MODEL>
 void EnsembleCovariance<MODEL>::linearize(const State_ & xb,
-                                          const Geometry & resol) {
+                                          const Geometry_ & resol) {
   // Compute the ensemble of perturbations at time of xb.
   ASSERT(xb.validTime() == time_);
   EnsemblePtr_ ens_k(new Ensemble_(xb.validTime(), config_));
@@ -109,8 +113,11 @@ void EnsembleCovariance<MODEL>::mult(const Increment_ & dxi,
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-void EnsembleCovariance<MODEL>::inv_mult(const Increment_ &, Increment_ &) const {
-  ABORT("EnsembleCovariance::inv_mult: not implemented.");
+void EnsembleCovariance<MODEL>::inv_mult(const Increment_ & dxi,
+                                         Increment_ & dxo) const {
+  IdentityMatrix<Increment_> Id;
+  dxo.zero();
+  GMRESR(dxo, dxi, *this, Id, 10, 1.0e-3);
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>

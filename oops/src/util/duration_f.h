@@ -15,18 +15,17 @@
 
 #include "util/Duration.h"
 
-namespace oops {
+namespace util {
 
 // -----------------------------------------------------------------------------
 // These functions provide a Fortran-callable interface to Duration
 // -----------------------------------------------------------------------------
 
 extern "C" {
-  util::Duration * duration_construct_f(const char str[]);
-  void duration_destruct_f(util::Duration *);
-  void duration_string_f(const util::Duration *, char str[]);
-  void duration_real_f(const util::Duration *, double &);
+  int64_t duration_int_f(const util::Duration *);
+  int64_t duration_str_int_f(const char str[]);
+  void duration_int_str_f(const int64_t &, char str[21]);
 }
 
-}  // namespace oops
+}  // namespace util
 #endif  // UTIL_DURATION_F_H_

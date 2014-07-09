@@ -16,8 +16,9 @@
 #include <boost/scoped_ptr.hpp>
 
 #include "logger/Logger.h"
+#include "oops/assimilation/GMRESR.h"
 #include "oops/base/EnsembleCovariance.h"
-#include "oops/base/Geometry.h"
+#include "oops/base/IdentityMatrix.h"
 #include "oops/base/ModelSpaceCovarianceBase.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
@@ -31,17 +32,19 @@ namespace oops {
 // -----------------------------------------------------------------------------
 template <typename MODEL>
 class HybridCovariance : public ModelSpaceCovarianceBase<MODEL> {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::State                 State_;
 
  public:
-  HybridCovariance(const Geometry &, const util::Config &);
+  HybridCovariance(const Geometry_ &, const util::Config &);
   ~HybridCovariance();
 
-  void linearize(const State_ &, const Geometry &);
+  void linearize(const State_ &, const Geometry_ &);
 
   void mult(const Increment_ &, Increment_ &) const;
   void inv_mult(const Increment_ &, Increment_ &) const;
+  void multiply(const Increment_ & dxi, Increment_ & dxo) const {this->mult(dxi, dxo);}
 
   Increment_ * newIncrement() const;
   void randomize(Increment_ &) const;
@@ -57,7 +60,7 @@ class HybridCovariance : public ModelSpaceCovarianceBase<MODEL> {
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-HybridCovariance<MODEL>::HybridCovariance(const Geometry & resol,
+HybridCovariance<MODEL>::HybridCovariance(const Geometry_ & resol,
                                           const util::Config & config)
   : static_(CovarianceFactory<MODEL>::create(util::Config(config, "static"), resol))
 {
@@ -76,7 +79,7 @@ HybridCovariance<MODEL>::~HybridCovariance() {
 // -----------------------------------------------------------------------------
 template<typename MODEL>
 void HybridCovariance<MODEL>::linearize(const State_ & xb,
-                                        const Geometry & resol) {
+                                        const Geometry_ & resol) {
   static_->linearize(xb, resol);
   ensemble_->linearize(xb, resol);
   LOG(Trace) << "HybridCovariance linearized.";
@@ -94,8 +97,10 @@ void HybridCovariance<MODEL>::mult(const Increment_ & dxi,
 // -----------------------------------------------------------------------------
 template<typename MODEL>
 void HybridCovariance<MODEL>::inv_mult(const Increment_ & dxi,
-                                       Increment_ &) const {
-  ABORT("HybridCovariance::inv_mult: not implemented");
+                                       Increment_ & dxo) const {
+  IdentityMatrix<Increment_> Id;
+  dxo.zero();
+  GMRESR(dxo, dxi, *this, Id, 10, 1.0e-3);
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>

@@ -13,22 +13,13 @@
 #ifndef OOPS_ASSIMILATION_CONTROLVARIABLE_H_
 #define OOPS_ASSIMILATION_CONTROLVARIABLE_H_
 
-#include <boost/foreach.hpp>
-#include <boost/ptr_container/ptr_deque.hpp>
 #include <string>
 
-#include "logger/Logger.h"
-#include "oops/base/Geometry.h"
 #include "util/Config.h"
 #include "util/ObjectCounter.h"
-
-// Forward declarations
-namespace util {
-  class Config;
-}
+#include "oops/assimilation/State4D.h"
 
 namespace oops {
-  class Geometry;
 
 /// Control variable
 /*!
@@ -49,13 +40,16 @@ std::ostream & operator<< (std::ostream &, const ControlVariable<MODEL> &);
 // -----------------------------------------------------------------------------
 template<typename MODEL> class ControlVariable
     : private util::ObjectCounter<ControlVariable<MODEL> > {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::ModelAuxControl       ModelAuxCtrl_;
   typedef typename MODEL::ObsAuxControl         ObsAuxCtrl_;
-  typedef typename MODEL::State                 State_;
+  typedef State4D<MODEL>             State4D_;
 
  public:
+  static const std::string classname() {return "ControlVariable";}
+
 /// The arguments define the number of sub-windows and the resolution
-  ControlVariable(const util::Config &, const Geometry &);
+  ControlVariable(const util::Config &, const Geometry_ &);
   explicit ControlVariable(const ControlVariable &);
   ~ControlVariable();
 
@@ -64,10 +58,9 @@ template<typename MODEL> class ControlVariable
   void write(const util::Config &) const;
   friend std::ostream & operator<< <> (std::ostream &, const ControlVariable &);
 
-/// Get model space control variable
-  unsigned nsubwin() const {return state4d_.size();}
-  State_ & operator[](const int ii) {return state4d_[ii];}
-  const State_ & operator[](const int ii) const {return state4d_[ii];}
+/// Get state control variable
+  State4D_ & state() {return state4d_;}
+  const State4D_ & state() const {return state4d_;}
 
 /// Get augmented model control variable
   ModelAuxCtrl_ & modVar() {return modbias_;}
@@ -77,11 +70,10 @@ template<typename MODEL> class ControlVariable
   ObsAuxCtrl_ & obsVar() {return obsbias_;}
   const ObsAuxCtrl_ & obsVar() const {return obsbias_;}
 
-  static const std::string classname() {return "ControlVariable";}
  private:
   ControlVariable & operator= (const ControlVariable &);  // No assignment
 
-  boost::ptr_deque<State_> state4d_;
+  State4D_ state4d_;
   ModelAuxCtrl_ modbias_;  // not only for bias, better name?
   ObsAuxCtrl_ obsbias_;    // not only for bias, better name?
 };
@@ -90,77 +82,48 @@ template<typename MODEL> class ControlVariable
 
 template<typename MODEL>
 ControlVariable<MODEL>::ControlVariable(const util::Config & conf,
-                                        const Geometry & resol)
-  : modbias_(conf), obsbias_(conf)
-{
-  unsigned nbg = conf.getElementSize("state");
-  LOG(Debug) << "ControlVariable: reading " << nbg << " states.";
-
-  for (unsigned jsub = 0; jsub < nbg; ++jsub) {
-    util::Config file(conf, "state", jsub);
-    LOG(Debug) << "ControlVariable:reading\n" << file;
-    State_ * js = new State_(resol, file);
-    LOG(Debug) << "ControlVariable:ControlVariable: read bg at " << js->validTime();
-    state4d_.push_back(js);
-  }
-  LOG(Trace) << "ControlVariable constructed.";
-}
+                                        const Geometry_ & resol)
+  : state4d_(conf, resol),
+    modbias_(util::Config(conf, "ModelBias", true), resol),
+    obsbias_(util::Config(conf, "ObsBias", true))
+{}
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
 ControlVariable<MODEL>::ControlVariable(const ControlVariable & other)
-  : modbias_(other.modbias_), obsbias_(other.obsbias_)
-{
-  BOOST_FOREACH(const State_ & js, other.state4d_)
-    state4d_.push_back(new State_(js));
-  LOG(Trace) << "ControlVariable copied.";
-}
+  : state4d_(other.state4d_), modbias_(other.modbias_), obsbias_(other.obsbias_) {}
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-ControlVariable<MODEL>::~ControlVariable() {
-  LOG(Trace) << "ControlVariable destructed.";
-}
+ControlVariable<MODEL>::~ControlVariable() {}
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
 void ControlVariable<MODEL>::read(const util::Config & config) {
-  unsigned nbs = config.getElementSize("state");
-  ASSERT(state4d_.size() == nbs);
-  unsigned jsub = 0;
-  BOOST_FOREACH(State_ & js, state4d_) {
-    util::Config stateConfig(config, "state", jsub);
-    LOG(Debug) << "ControlVariable:read\n" << stateConfig;
-    js.read(stateConfig);
-    ++jsub;
-  }
+  state4d_.read(config);
+  modbias_.read(config);
+  obsbias_.read(config);
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
 void ControlVariable<MODEL>::write(const util::Config & config) const {
-  unsigned nbs = config.getElementSize("state");
-  ASSERT(state4d_.size() == nbs);
-  unsigned int jsub = 0;
-  BOOST_FOREACH(const State_ & js, state4d_) {
-    util::Config stateConfig(config, "state", jsub);
-    LOG(Debug) << "ControlVariable:write\n" << stateConfig;
-    js.write(stateConfig);
-    ++jsub;
-  }
+  state4d_.write(config);
+  modbias_.write(config);
+  obsbias_.write(config);
 }
 
 // -----------------------------------------------------------------------------
 
 template <typename MODEL>
 std::ostream & operator<<(std::ostream & outs, const ControlVariable<MODEL> & xx) {
-  for (unsigned jsub = 0; jsub < xx.nsubwin(); ++jsub) {
-    outs << xx[jsub];
-  }
+  outs << xx.state4d_;
+  outs << xx.modbias_;
+  outs << xx.obsbias_;
   return outs;
 }
 

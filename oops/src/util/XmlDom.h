@@ -124,5 +124,5 @@ class XmlDom : public util::ConfigImplBase {
   xmlDocPtr doc_;
 };
 
-}  // namespace oops
+}  // namespace util
 #endif  // UTIL_XMLDOM_H_

@@ -25,10 +25,6 @@ namespace util {
 
 namespace util {
 
-  /// Helper class. Allows empty Config constructor to have a unique signature.
-  class ConfigEmpty {
-  };
-
   /// Configuration
   /*!
    *  A Config represents tree-structured configuration data
@@ -57,9 +53,6 @@ namespace util {
 
     /// Make an empty Config
     explicit Config(ConfigImplBase * const);
-
-    /// Make an empty Config
-    explicit Config(const util::Config& d, const util::ConfigEmpty);
 
   // Destructor
     virtual ~Config() {}
@@ -108,6 +101,9 @@ namespace util {
 
     boost::shared_ptr<ConfigImplBase> pimpl_;
   };
+
+  /// Helper function. Allows creation of empty Config from hardcoded XmlDom.
+  const Config & emptyConfig();
 
 }  // namespace util
 #endif  // UTIL_CONFIG_H_

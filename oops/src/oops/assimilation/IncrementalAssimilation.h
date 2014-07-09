@@ -13,15 +13,13 @@
 #ifndef OOPS_ASSIMILATION_INCREMENTALASSIMILATION_H_
 #define OOPS_ASSIMILATION_INCREMENTALASSIMILATION_H_
 
-#include <string>
-
 #include <boost/scoped_ptr.hpp>
 
 #include "logger/Logger.h"
-#include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/ControlIncrement.h"
-#include "oops/assimilation/Minimizer.h"
 #include "oops/assimilation/ControlVariable.h"
+#include "oops/assimilation/CostFunction.h"
+#include "oops/assimilation/Minimizer.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/StateInfo.h"
 #include "util/Config.h"
@@ -30,31 +28,40 @@ namespace oops {
 
 template<typename MODEL>
 void IncrementalAssimilation(ControlVariable<MODEL> & xx, CostFunction<MODEL> & J,
-                             Minimizer<MODEL> & minim, const util::Config & config) {
+                             const util::Config & config) {
   typedef typename MODEL::State                 State_;
+  typedef ControlIncrement<MODEL>    CtrlInc_;
+  typedef Minimizer<MODEL>           Minimizer_;
 
-  const util::Config outerConfig(config, "variational");
-  unsigned nouter = outerConfig.getElementSize("iteration");
+// Setup outer loop
+  const util::Config varConfig(config, "variational");
+  const int nouter = varConfig.getElementSize("iteration");
   LOG(Info) << "Running incremental assimilation with " << nouter << " outer iterations.";
 
+// Setup minimizer
+  util::Config minConf(config, "minimizer");
+  minConf.addElement(".", "nouter");
+  minConf.setElement("nouter", nouter);
+  boost::scoped_ptr<Minimizer_> minim(MinFactory<MODEL>::create(minConf, J));
+
   for (unsigned jouter = 0; jouter < nouter; ++jouter) {
-    LOG(Info) << "OUTER LOOP " << jouter;
+//  Get configuration for current outer iteration
+    const util::Config iterConfig(varConfig, "iteration", jouter);
+    LOG(Info) << "IncrementalAssimilation: Configuration for outer iteration "
+              << jouter << ":\n" << iterConfig;
 
-//  Get configuration for inner loop
-    const util::Config innerConfig(outerConfig, "iteration", jouter);
-    LOG(Info) << "IncrementalAssimilation: Inner loop configuration:\n" << innerConfig;
-
-//  Setup for the inner loop
+//  Setup for the trajectory run
     PostProcessor<State_> post;
-    if (innerConfig.elementExists("prints")) {
-      const util::Config prtConfig(innerConfig, "prints");
+    if (iterConfig.elementExists("prints")) {
+      const util::Config prtConfig(iterConfig, "prints");
       post.enrollProcessor(new StateInfo<State_>("traj", prtConfig));
     }
-    J.linearize(xx, innerConfig, post);
-    boost::scoped_ptr< ControlIncrement<MODEL> > dx(J.jb().newIncrement());
+
+//  Setup quadratic problem
+    J.linearize(xx, iterConfig, post);
 
 //  Minimization
-    minim.minimize(J, *dx, innerConfig);
+    boost::scoped_ptr<CtrlInc_> dx(minim->minimize(iterConfig));
 
 //  Compute analysis in physical space
     J.addIncrement(xx, *dx);

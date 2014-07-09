@@ -58,7 +58,6 @@ extern "C" {
 //  Geometry
 // ---------------------------------------------------------------------------
   void ifs_geo_setup_f90(F90geom **, const util::Config * const *);
-  void ifs_geo_clone_f90(const F90geom * const *, F90geom **);
   void ifs_geo_delete_f90(F90geom **);
 
 // ---------------------------------------------------------------------------

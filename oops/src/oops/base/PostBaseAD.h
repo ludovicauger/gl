@@ -15,11 +15,10 @@
 
 #include <boost/noncopyable.hpp>
 
-#include "oops/base/GeneralizedDepartures.h"
+#include "oops/base/PostTimer.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
-#include "util/PostTimer.h"
 
 namespace oops {
 
@@ -36,31 +35,32 @@ namespace oops {
 
 template <typename INCR> class PostBaseAD : private boost::noncopyable {
  public:
+  PostBaseAD() : timer_() {}
   PostBaseAD(const util::DateTime & start, const util::DateTime & finish,
            const util::Duration & freq = util::Duration(0))
     : timer_(start, finish, freq) {}
   virtual ~PostBaseAD() {}
 
-  void initializeAD(const util::DateTime & bgn, const util::DateTime & end,
+  void initializeAD(INCR & dx, const util::DateTime & bgn,
                     const util::Duration & step) {
-    timer_.initialize(bgn, end, step);
-    this->doFirstAD(bgn, end, step);
+    timer_.initialize(bgn, dx.validTime(), step);
+    this->doFirstAD(dx, bgn, step);
   }
 
   void processAD(INCR & dx) {
     if (timer_.itIsTime(dx.validTime())) this->doProcessingAD(dx);
   }
 
-  void finalizeAD() {
-    this->doLastAD();
+  void finalizeAD(INCR & dx) {
+    if (timer_.itIsTime(dx.validTime())) this->doProcessingAD(dx);
+    this->doLastAD(dx);
   }
 
  private:
   PostTimer timer_;
-  virtual void doFirstAD(const util::DateTime &, const util::DateTime &,
-                         const util::Duration &) =0;
+  virtual void doFirstAD(INCR &, const util::DateTime &, const util::Duration &) =0;
   virtual void doProcessingAD(INCR &) =0;
-  virtual void doLastAD() =0;
+  virtual void doLastAD(INCR &) =0;
 };
 
 // -----------------------------------------------------------------------------

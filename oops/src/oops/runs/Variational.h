@@ -21,10 +21,8 @@
 #include "oops/assimilation/ControlVariable.h"
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/IncrementalAssimilation.h"
-#include "oops/assimilation/Minimizer.h"
 #include "oops/assimilation/instantiateCostFactory.h"
 #include "oops/assimilation/instantiateMinFactory.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/Observations.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/StateInfo.h"
@@ -38,6 +36,7 @@
 namespace oops {
 
 template <typename MODEL> class Variational {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
 
@@ -53,40 +52,32 @@ template <typename MODEL> class Variational {
   ~Variational() {}
 // -----------------------------------------------------------------------------
   int execute(const util::Config & fullConfig) {
-//  Get assimilation window configuration
-    const util::Config cfConf(fullConfig, "cost_function");
-    const util::Duration winlen(cfConf.getData("window_length"));
-    const util::DateTime winbgn(cfConf.getData("window_begin"));
-    const util::DateTime winend(winbgn + winlen);
-
 //  Setup resolution
     const util::Config resolConfig(fullConfig, "resolution");
-    const Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
 
 //  Setup ModelConfig_
     const util::Config modelConfig(fullConfig, "model");
     const ModelConfig_ model(resol, modelConfig);
 
 //  Setup cost function
+    const util::Config cfConf(fullConfig, "cost_function");
     boost::scoped_ptr< CostFunction<MODEL> > J(CostFactory<MODEL>::create(cfConf, model));
-
-//  Setup minimizer
-    const util::Config minimConf(fullConfig, "minimizer");
-    boost::scoped_ptr< Minimizer<MODEL> > minim(MinFactory<MODEL>::create(minimConf));
 
 //  Initialize first guess from background
     ControlVariable<MODEL> xx(J->jb().getBackground());
 
 //  Perform Incremental Variational Assimilation
-    IncrementalAssimilation<MODEL>(xx, *J, *minim, fullConfig);
+    IncrementalAssimilation<MODEL>(xx, *J, fullConfig);
 
 //  Save analysis and final diagnostics
     PostProcessor<State_> post;
+    const util::DateTime winbgn(cfConf.getData("window_begin"));
     const util::Config outConfig(fullConfig, "output");
     post.enrollProcessor(new StateWriter<State_>(winbgn, outConfig));
 
     const util::Config finalConfig(fullConfig, "final");
-    const util::Config prtConfig(finalConfig, "prints");
+    const util::Config prtConfig(finalConfig, "prints", true);
     post.enrollProcessor(new StateInfo<State_>("final", prtConfig));
 
     J->evaluate(xx, finalConfig, post);

@@ -71,6 +71,6 @@ CountHelper ObjectCounter<T>::count_(T::classname());
 
 // -----------------------------------------------------------------------------
 
-}  // namespace oops
+}  // namespace util
 
 #endif  // UTIL_OBJECTCOUNTER_H_

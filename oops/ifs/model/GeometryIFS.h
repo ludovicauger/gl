@@ -10,40 +10,65 @@
 * on each copy made.
 */
 
-#ifndef IFS_MODEL_IFSGEOMETRY_H_
-#define IFS_MODEL_IFSGEOMETRY_H_
+#ifndef IFS_MODEL_GEOMETRYIFS_H_
+#define IFS_MODEL_GEOMETRYIFS_H_
 
 #include <string>
+#include <boost/noncopyable.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include "model/IfsFortran.h"
+#include "util/Config.h"
 #include "util/ObjectCounter.h"
-
-namespace oops {
-  class Geometry;
-}
-
-namespace util {
-  class Config;
-}
 
 namespace ifs {
 
+// -----------------------------------------------------------------------------
+
 /// GeometryIFS handles geometry for IFS model.
 
-class GeometryIFS : private util::ObjectCounter<GeometryIFS> {
+class GeometryF90 : private boost::noncopyable,
+                    private util::ObjectCounter<GeometryF90> {
  public:
-  static const std::string classname() {return "ifs::GeometryIFS";}
+  static const std::string classname() {return "ifs::GeometryF90";}
 
-  explicit GeometryIFS(const oops::Geometry &);
-  GeometryIFS(const GeometryIFS &);
-  ~GeometryIFS();
+  explicit GeometryF90(const util::Config & conf) {
+    const util::Config * configc = &conf;
+    ifs_geo_setup_f90(&f90geom_, &configc);
+  }
 
-  F90geom ** toFortran() {return &f90geom_;}
+  ~GeometryF90() {
+    ifs_geo_delete_f90(&f90geom_);
+  }
+
   const F90geom * const * toFortran() const {return &f90geom_;}
  private:
   F90geom * f90geom_;
 };
 
+// -----------------------------------------------------------------------------
+
+class GeometryIFS {
+ public:
+  explicit GeometryIFS(const util::Config & conf): geom_(new GeometryF90(conf)) {}
+  GeometryIFS(const GeometryIFS & other): geom_(other.geom_) {}
+  ~GeometryIFS() {}
+
+  const F90geom * const * toFortran() const {return geom_->toFortran();}
+
+  friend std::ostream & operator<< (std::ostream &, const GeometryIFS &);
+
+ private:
+  boost::shared_ptr<const GeometryF90> geom_;
+};
+
+inline std::ostream & operator<< (std::ostream & outs, const GeometryIFS &) {
+  outs << "GeometryF90 should print something here.";
+  return outs;
+}
+
+// -----------------------------------------------------------------------------
+
 }  // namespace ifs
 
-#endif  // IFS_MODEL_IFSGEOMETRY_H_
+#endif  // IFS_MODEL_GEOMETRYIFS_H_

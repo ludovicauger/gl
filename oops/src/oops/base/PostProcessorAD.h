@@ -40,18 +40,20 @@ class PostProcessorAD {
   ~PostProcessorAD() {}
 
   void enrollProcessor(PostBaseAD_ * pp) {
-    boost::shared_ptr<PostBaseAD_> sp(pp);
-    processors_.push_back(sp);
+    if (pp != 0) {
+      boost::shared_ptr<PostBaseAD_> sp(pp);
+      processors_.push_back(sp);
+    }
   }
 
   void enrollProcessor(boost::shared_ptr<PostBaseAD_> pp) {
     if (pp != 0) processors_.push_back(pp);
   }
 
-  void initializeAD(const util::DateTime & bgn, const util::DateTime & end,
+  void initializeAD(INCR & dx, const util::DateTime & bgn,
                     const util::Duration & step) {
     BOOST_FOREACH(boost::shared_ptr<PostBaseAD_> jp, processors_) {
-      jp->initializeAD(bgn, end, step);
+      jp->initializeAD(dx, bgn, step);
     }
   }
 
@@ -59,8 +61,8 @@ class PostProcessorAD {
     BOOST_FOREACH(boost::shared_ptr<PostBaseAD_> jp, processors_) jp->processAD(dx);
   }
 
-  void finalizeAD() {
-    BOOST_FOREACH(boost::shared_ptr<PostBaseAD_> jp, processors_) jp->finalizeAD();
+  void finalizeAD(INCR & dx) {
+    BOOST_FOREACH(boost::shared_ptr<PostBaseAD_> jp, processors_) jp->finalizeAD(dx);
   }
 
  private:

@@ -15,33 +15,43 @@
 
 #include "model/AllObs.h"
 #include "model/AllObsTraj.h"
+#include "model/GeometryIFS.h"
 #include "model/GomsIFS.h"
 #include "model/IncrementIFS.h"
-#include "model/LocationsIFS.h"
-#include "model/ModelIFS.h"
-#include "model/StateIFS.h"
 #include "model/LinearModelIFS.h"
 #include "model/LocalizationMatrixIFS.h"
+#include "model/LocationsIFS.h"
+#include "model/ModelBias.h"
+#include "model/ModelBiasIncrement.h"
+#include "model/ModelBiasCovariance.h"
+#include "model/ModelIFS.h"
+#include "model/ObsBias.h"
+#include "model/ObsBiasIncrement.h"
+#include "model/ObsBiasCovariance.h"
 #include "model/ObsVector.h"
-#include "oops/base/NullModelAux.h"
-#include "oops/base/NullObsAux.h"
+#include "model/StateIFS.h"
 
 namespace ifs {
 
 struct IfsTraits {
+  typedef ifs::GeometryIFS            Geometry;
+
   typedef ifs::StateIFS               State;
   typedef ifs::ModelIFS               ModelConfiguration;
   typedef ifs::IncrementIFS           Increment;
   typedef ifs::LinearModelIFS         LinearModel;
 
-  typedef oops::NullModelAux          ModelAuxControl;
-  typedef oops::NullModelAux          ModelAuxIncrement;
+  typedef ifs::ModelBias              ModelAuxControl;
+  typedef ifs::ModelBiasIncrement     ModelAuxIncrement;
+  typedef ifs::ModelBiasCovariance    ModelAuxCovariance;
 
   typedef ifs::AllObs                 ObsOperator;
   typedef ifs::AllObsTraj             ObsOperatorLinearizationTrajectory;
-  typedef oops::NullObsAux            ObsAuxControl;
-  typedef oops::NullObsAux            ObsAuxIncrement;
   typedef ifs::ObsVector              ObsVector;
+
+  typedef ifs::ObsBias                ObsAuxControl;
+  typedef ifs::ObsBiasIncrement       ObsAuxIncrement;
+  typedef ifs::ObsBiasCovariance      ObsAuxCovariance;
 
   typedef ifs::GomsIFS                ModelAtLocations;
   typedef ifs::LocationsIFS           Locations;

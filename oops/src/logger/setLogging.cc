@@ -20,7 +20,12 @@
 #include "util/Config.h"
 #include "util/abor1_cpp.h"
 
+extern "C" {
+  void ftn_logger_init();
+}
+
 namespace logger {
+
   void setLogging(const util::Config & config) {
     // Get a comma/whitespace delimited list of message categories.
     std::string cats = config.getData("categories");
@@ -43,6 +48,7 @@ namespace logger {
       Logger::setLogging(cat, true);  // Enable logging for this category.
       LOG(Info) << "Message logging enabled for category " << *it;
     }
-}
+    ftn_logger_init();  // initialise Fortran interface to Logger
+  }
 
 }  // namespace logger

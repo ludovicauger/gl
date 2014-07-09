@@ -13,21 +13,14 @@
 #ifndef OOPS_ASSIMILATION_IPCGMINIMIZER_H_
 #define OOPS_ASSIMILATION_IPCGMINIMIZER_H_
 
-#include <boost/scoped_ptr.hpp>
+#include <string>
 
-#include "logger/Logger.h"
 #include "oops/assimilation/BMatrix.h"
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/HessianMatrix.h"
 #include "oops/assimilation/IPCG.h"
-#include "oops/assimilation/Minimizer.h"
-#include "util/Config.h"
-#include "util/asser1.h"
-
-namespace util {
-  class Config;
-}
+#include "oops/assimilation/PrimalMinimizer.h"
 
 namespace oops {
 
@@ -38,48 +31,32 @@ namespace oops {
 
 // -----------------------------------------------------------------------------
 
-template<typename MODEL> class IPCGMinimizer : public Minimizer<MODEL> {
-  typedef ControlIncrement<MODEL>    CtrlInc_;
+template<typename MODEL> class IPCGMinimizer : public PrimalMinimizer<MODEL> {
+  typedef BMatrix<MODEL>             Bmat_;
   typedef CostFunction<MODEL>        CostFct_;
+  typedef ControlIncrement<MODEL>    CtrlInc_;
+  typedef HessianMatrix<MODEL>       Hessian_;
 
  public:
-  IPCGMinimizer() {}
+  const std::string classname() const {return "IPCGMinimizer";}
+  IPCGMinimizer(const util::Config &, const CostFct_ & J): PrimalMinimizer<MODEL>(J) {}
   ~IPCGMinimizer() {}
-  void minimize(const CostFct_ &, CtrlInc_ &, const util::Config &);
+
+ private:
+  virtual double solve(CtrlInc_ &, const CtrlInc_ &,
+                       const Hessian_ &, const Bmat_ &,
+                       const int, const double);
 };
 
 // =============================================================================
 
 template<typename MODEL>
-void IPCGMinimizer<MODEL>::minimize(const CostFct_ & J, CtrlInc_ & dx,
-                                    const util::Config & config) {
-  int ninner = config.getInt("ninner");
-  double gnreduc = config.getReal("gradient_norm_reduction");
-
-  LOG(Trace) << "IPCGMinimizer: max iter = " << ninner
-             << ", requested norm reduction = " << gnreduc;
-
-  dx.zero();
-  LOG(Info) << "IPCGMinimizer input" << dx;
-
-// Compute RHS
-  CtrlInc_ rhs = J.getGradientFG();
-  rhs *= -1.0;
-  LOG(Info) << "IPCGMinimizer rhs" << rhs;
-
-// Define the matrices
-  HessianMatrix<MODEL> hessian(J);
-  BMatrix<MODEL> B(J);
-
+double IPCGMinimizer<MODEL>::solve(CtrlInc_ & dx, const CtrlInc_ & rhs,
+                                   const Hessian_ & hessian, const Bmat_ & B,
+                                   const int ninner, const double gnreduc) {
 // Solve the linear system
   double reduc = IPCG(dx, rhs, hessian, B, ninner, gnreduc);
-
-  LOG(Info) << "IPCGMinimizer reduction in residual norm = " << reduc;
-
-  CtrlInc_ di(dx);
-  J.jb().Bminv(dx, di);
-  J.jb().updateGradient(di);
-  LOG(Info) << "IPCGMinimizer output" << dx;
+  return reduc;
 }
 
 // -----------------------------------------------------------------------------

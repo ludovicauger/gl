@@ -40,8 +40,10 @@ class PostProcessorTL {
   ~PostProcessorTL() {}
 
   void enrollProcessor(PostBaseTL_ * pp) {
-    boost::shared_ptr<PostBaseTL_> sp(pp);
-    processors_.push_back(sp);
+    if (pp != 0) {
+      boost::shared_ptr<PostBaseTL_> sp(pp);
+      processors_.push_back(sp);
+    }
   }
 
   void enrollProcessor(boost::shared_ptr<PostBaseTL_> pp) {
@@ -53,10 +55,10 @@ class PostProcessorTL {
     return lambda;
   }
 
-  void initializeTL(const util::DateTime & bgn, const util::DateTime & end,
+  void initializeTL(const INCR & dx, const util::DateTime & end,
                     const util::Duration & step) {
     BOOST_FOREACH(boost::shared_ptr<PostBaseTL_> jp, processors_) {
-      jp->initializeTL(bgn, end, step);
+      jp->initializeTL(dx, end, step);
     }
   }
 
@@ -64,8 +66,8 @@ class PostProcessorTL {
     BOOST_FOREACH(boost::shared_ptr<PostBaseTL_> jp, processors_) jp->processTL(dx);
   }
 
-  void finalizeTL() {
-    BOOST_FOREACH(boost::shared_ptr<PostBaseTL_> jp, processors_) jp->finalizeTL();
+  void finalizeTL(const INCR & dx) {
+    BOOST_FOREACH(boost::shared_ptr<PostBaseTL_> jp, processors_) jp->finalizeTL(dx);
   }
 
  private:

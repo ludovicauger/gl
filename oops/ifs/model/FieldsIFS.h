@@ -47,7 +47,8 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
   FieldsIFS & operator+=(const FieldsIFS &);
   FieldsIFS & operator-=(const FieldsIFS &);
   FieldsIFS & operator*=(const double &);
-  void zero(const util::Duration & shift = util::Duration(0) );
+  void zero();
+  void zero(const util::DateTime &);
   void axpy(const double &, const FieldsIFS &);
   double dot_product_with(const FieldsIFS &) const;
   void schur_product_with(const FieldsIFS &);

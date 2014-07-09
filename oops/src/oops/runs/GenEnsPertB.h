@@ -19,7 +19,6 @@
 #include <boost/scoped_ptr.hpp>
 
 #include "logger/Logger.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/ModelState.h"
 #include "oops/base/ModelSpaceCovarianceBase.h"
@@ -31,10 +30,11 @@
 namespace oops {
 
 template <typename MODEL> class GenEnsPertB {
+  typedef typename MODEL::Geometry              Geometry_;
+  typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::ModelAuxControl       ModelAuxCtrl_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
-  typedef typename MODEL::Increment             Increment_;
 
  public:
 // -----------------------------------------------------------------------------
@@ -45,7 +45,7 @@ template <typename MODEL> class GenEnsPertB {
   int execute(const util::Config & fullConfig) {
 //  Setup resolution
     const util::Config resolConfig(fullConfig, "resolution");
-    const Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
 
 //  Setup ModelConfig_
     const util::Config modelConfig(fullConfig, "model");
@@ -58,7 +58,7 @@ template <typename MODEL> class GenEnsPertB {
     LOGS(Info, Test) << "Initial state:" << xx;
 
 //  Setup augmented state
-    ModelAuxCtrl_ moderr(initialConfig);
+    ModelAuxCtrl_ moderr(initialConfig, resol);
 
 //  Setup times
     const util::Duration fclength(fullConfig.getData("forecast_length"));

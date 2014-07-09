@@ -38,7 +38,7 @@ template<typename MODEL> class RinvMatrix : private boost::noncopyable {
   void multiply(const Dual_ & dx, Dual_ & dy) const {
     dy.clear();
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
-      dy.append(j_.jterm(jj).CovarMinv(*dx.getv(jj)));
+      dy.append(j_.jterm(jj).multiplyCoInv(*dx.getv(jj)));
     }
   }
 

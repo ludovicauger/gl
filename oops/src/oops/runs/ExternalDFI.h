@@ -19,7 +19,6 @@
 #include <boost/shared_ptr.hpp>
 
 #include "logger/Logger.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/ModelState.h"
 #include "oops/base/StateInfo.h"
@@ -33,6 +32,7 @@
 namespace oops {
 
 template <typename MODEL> class ExternalDFI {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::ModelAuxControl       ModelAuxCtrl_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
@@ -46,7 +46,7 @@ template <typename MODEL> class ExternalDFI {
   int execute(const util::Config & fullConfig) {
 //  Setup resolution
     const util::Config resolConfig(fullConfig, "resolution");
-    const Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
 
 //  Setup ModelConfig_
     const util::Config modelConfig(fullConfig, "model");
@@ -59,7 +59,7 @@ template <typename MODEL> class ExternalDFI {
     LOGS(Info, Test) << "Initial state:" << xx;
 
 //  Setup augmented state
-    ModelAuxCtrl_ moderr(initialConfig);
+    ModelAuxCtrl_ moderr(initialConfig, resol);
 
 //  Setup times
     const util::Duration fclength(fullConfig.getData("forecast_length"));
@@ -79,8 +79,8 @@ template <typename MODEL> class ExternalDFI {
     const util::Config dfiConf(fullConfig, "dfi");
     const util::Duration dfispan(dfiConf.getData("filter_span"));
     const util::DateTime dfitime(bgndate+dfispan/2);
-    boost::shared_ptr< WeightedMean<State_> >
-      pdfi(new WeightedMean<State_>(dfitime, dfispan, resol, dfiConf));
+    boost::shared_ptr< WeightedMean<MODEL, State_> >
+      pdfi(new WeightedMean<MODEL, State_>(dfitime, dfispan, resol, dfiConf));
     pp.enrollProcessor(pdfi);
 
 //  Run DFI forecast

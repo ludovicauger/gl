@@ -70,9 +70,13 @@ FieldsIFS & FieldsIFS::operator*=(const double & zz) {
   return *this;
 }
 // -----------------------------------------------------------------------------
-void FieldsIFS::zero(const util::Duration & shift) {
+void FieldsIFS::zero() {
   ifs_field_zero_f90(&flds_);
-  time_ += shift;
+}
+// -----------------------------------------------------------------------------
+void FieldsIFS::zero(const util::DateTime & time) {
+  ifs_field_zero_f90(&flds_);
+  time_ = time;
 }
 // -----------------------------------------------------------------------------
 void FieldsIFS::axpy(const double & zz, const FieldsIFS & rhs) {
@@ -116,16 +120,13 @@ void FieldsIFS::diff(const FieldsIFS & x1, const FieldsIFS & x2) {
 // -----------------------------------------------------------------------------
 void FieldsIFS::read(const util::Config & config) {
   const util::Config * conf = &config;
-  util::DateTime * dtp;  // The DateTime is created in the Fortran
+  util::DateTime * dtp = &time_;
   ifs_field_read_file_f90(&flds_, &conf, &dtp);
-  time_ = *dtp;
-  delete dtp;
 }
 // -----------------------------------------------------------------------------
 void FieldsIFS::write(const util::Config & config) const {
   const util::Config * conf = &config;
-  const util::DateTime datetime = this->time();
-  const util::DateTime * dtp = &datetime;
+  const util::DateTime * dtp = &time_;
   ifs_field_write_file_f90(&flds_, &conf, &dtp);
 }
 // -----------------------------------------------------------------------------

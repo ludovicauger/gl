@@ -11,8 +11,8 @@
 */
 
 #include "model/ErrorCovariance3D.h"
+#include "model/GeometryIFS.h"
 #include "model/IfsTraits.h"
-#include "oops/base/Geometry.h"
 #include "test/TestEnvironment.h"
 #include "util/Config.h"
 
@@ -34,9 +34,9 @@ BOOST_FIXTURE_TEST_SUITE(ifs_3d_error_covariance_tests, ErrorCovariance3DFixture
     test::TestEnvironment<ifs::IfsTraits> &
       testEnv = test::TestEnvironment<ifs::IfsTraits>::getInstance();
     const util::Config globalConf(*testEnv.config());
-    util::Config emptyConf(globalConf, util::ConfigEmpty());
+    util::Config emptyConf(util::emptyConfig());
     util::Config resolConf(globalConf, "geometry");
-    const oops::Geometry resol(resolConf);
+    const ifs::GeometryIFS resol(resolConf);
 
     // create two instances
     ifs::ErrorCovariance3D * bp1 =

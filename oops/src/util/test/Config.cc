@@ -32,8 +32,6 @@ BOOST_AUTO_TEST_SUITE(test_Config)
   BOOST_AUTO_TEST_CASE_TEMPLATE(test_construct_empty, T, test_types) {
     util::Config x(new T());
     BOOST_CHECK(x.empty());
-    util::Config y(x, util::ConfigEmpty());
-    BOOST_CHECK(y.empty());
   }
 // -----------------------------------------------------------------------------
   BOOST_AUTO_TEST_CASE_TEMPLATE(test_addElement, T, test_types) {

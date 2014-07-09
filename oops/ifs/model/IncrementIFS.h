@@ -29,17 +29,14 @@
 
 namespace util {
   class Config;
-  class NullModelAux;
-}
-
-namespace oops {
-  class Geometry;
 }
 
 namespace ifs {
+  class ErrorCovariance3D;
+  class GeometryIFS;
   class GomsIFS;
   class LocationsIFS;
-  class ErrorCovariance3D;
+  class ModelBiasIncrement;
   class StateIFS;
 
 /// Increment Class: Difference between two states
@@ -58,21 +55,23 @@ class IncrementIFS : public oops::GeneralizedDepartures,
   static const std::string classname() {return "ifs::IncrementIFS";}
 
 /// Constructor, destructor
-  IncrementIFS(const oops::Geometry &, const oops::Variables &, const util::DateTime &);
-  IncrementIFS(const IncrementIFS &, const oops::Geometry &);
-  IncrementIFS(const IncrementIFS &);
+  IncrementIFS(const GeometryIFS &, const oops::Variables &, const util::DateTime &);
+  IncrementIFS(const IncrementIFS &, const GeometryIFS &);
+  IncrementIFS(const IncrementIFS &, const bool copy = true);
   virtual ~IncrementIFS();
 
 /// Basic operators
   void diff(const StateIFS &, const StateIFS &);
+  void zero();
+  void zero(const util::DateTime &);
   IncrementIFS & operator =(const IncrementIFS &);
   IncrementIFS & operator+=(const IncrementIFS &);
   IncrementIFS & operator-=(const IncrementIFS &);
   IncrementIFS & operator*=(const double &);
-  void zero(const util::Duration & shift = util::Duration(0) );
   void axpy(const double &, const IncrementIFS &, const bool check = true);
   double dot_product_with(const IncrementIFS &) const;
   void schur_product_with(const IncrementIFS &);
+  void timeUpdate(const util::Duration &);
 
 /// Interpolate to observation location
   void interpolateTL(const LocationsIFS &, GomsIFS &) const;
@@ -95,8 +94,8 @@ class IncrementIFS : public oops::GeneralizedDepartures,
  protected:
   void initTL(const LinearModelIFS &);
   void initAD(const LinearModelIFS &);
-  void stepTL(const LinearModelIFS &, const oops::NullModelAux &);
-  void stepAD(const LinearModelIFS &, oops::NullModelAux &);
+  void stepTL(const LinearModelIFS &, const ModelBiasIncrement &);
+  void stepAD(const LinearModelIFS &, ModelBiasIncrement &);
 
   void accumul(const double &, const StateIFS &);
 

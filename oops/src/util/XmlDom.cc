@@ -101,29 +101,29 @@ XmlDom * XmlDom::copySubTree(const std::string & path, const bool allowEmpty,
                              context_);
 
   if (xpathObj == NULL) {
-    LOG(Error) << "Error: unable to evaluate xpath expression " << path;
-    ABORT("unable to evaluate xpath expression");
-  }
-//  if (xpathObj->nodesetval->nodeNr > idx) {
-//    LOG(Error) << "Xpath \"" << path << "\" does not identify a unique node";
-//    ABORT("XPath does not identify a unique node");
-//  }
-
-  if (xmlXPathNodeSetIsEmpty(xpathObj->nodesetval)) {
     if (allowEmpty) {
       LOG(Trace) << "XmlDom::copySubTree returning empty XmlDom";
     } else {
-      LOG(Error) << "XPath \"" << path << "\" does not match any nodes";
-      ABORT("XPath does not match any nodes");
+      LOG(Error) << "Error: unable to evaluate xpath expression " << path;
+      ABORT("unable to evaluate xpath expression");
     }
   } else {
-    ++instances_;
-    cpy->doc_ = doc_;
-    docrefs_[doc_]=docrefs_[doc_]+1;
-    cpy->context_ = xmlXPathNewContext(doc_);
-    cpy->context_->node = xpathObj->nodesetval->nodeTab[idx];
+    if (xmlXPathNodeSetIsEmpty(xpathObj->nodesetval)) {
+      if (allowEmpty) {
+        LOG(Trace) << "XmlDom::copySubTree returning empty XmlDom";
+      } else {
+        LOG(Error) << "XPath \"" << path << "\" does not match any nodes";
+        ABORT("XPath does not match any nodes");
+      }
+    } else {
+      ++instances_;
+      cpy->doc_ = doc_;
+      docrefs_[doc_]=docrefs_[doc_]+1;
+      cpy->context_ = xmlXPathNewContext(doc_);
+      cpy->context_->node = xpathObj->nodesetval->nodeTab[idx];
+    }
+    xmlXPathFreeObject(xpathObj);
   }
-  xmlXPathFreeObject(xpathObj);
   return cpy;
 }
 

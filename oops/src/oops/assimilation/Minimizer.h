@@ -31,8 +31,8 @@ namespace oops {
 template<typename MODEL> class Minimizer : private boost::noncopyable {
  public:
   virtual ~Minimizer() {}
-  virtual void minimize(const CostFunction<MODEL> &, ControlIncrement<MODEL> &,
-                        const util::Config &) =0;
+  virtual ControlIncrement<MODEL> * minimize(const util::Config &) =0;
+  virtual const std::string classname() const =0;
 };
 
 // -----------------------------------------------------------------------------
@@ -40,22 +40,28 @@ template<typename MODEL> class Minimizer : private boost::noncopyable {
 /// Minimizer Factory
 template <typename MODEL>
 class MinFactory {
+  typedef CostFunction<MODEL>        CostFct_;
  public:
-  static Minimizer<MODEL> * create(const util::Config &);
+  static Minimizer<MODEL> * create(const util::Config &, const CostFct_ &);
   virtual ~MinFactory() { getMakers().clear(); }
  protected:
   explicit MinFactory(const std::string &);
  private:
-  virtual Minimizer<MODEL> * make() =0;
+  virtual Minimizer<MODEL> * make(const util::Config &, const CostFct_ &) =0;
   static std::map < std::string, MinFactory<MODEL> * > & getMakers() {
     static std::map < std::string, MinFactory<MODEL> * > makers_;
     return makers_;
   }
 };
 
+// -----------------------------------------------------------------------------
+
 template<class MODEL, class FCT>
 class MinMaker : public MinFactory<MODEL> {
-  virtual Minimizer<MODEL> * make() { return new FCT(); }
+  typedef CostFunction<MODEL>        CostFct_;
+  virtual Minimizer<MODEL> * make(const util::Config & conf, const CostFct_ & J) {
+    return new FCT(conf, J);
+  }
  public:
   explicit MinMaker(const std::string & name) : MinFactory<MODEL>(name) {}
 };
@@ -74,7 +80,8 @@ MinFactory<MODEL>::MinFactory(const std::string & name) {
 // -----------------------------------------------------------------------------
 
 template <typename MODEL>
-Minimizer<MODEL>* MinFactory<MODEL>::create(const util::Config & config) {
+Minimizer<MODEL>* MinFactory<MODEL>::create(const util::Config & config,
+                                            const CostFct_ & J) {
   std::string id = config.getData("algorithm");
   LOG(Trace) << "Minimizer algorithm=" << id;
   typename std::map<std::string, MinFactory<MODEL>*>::iterator j = getMakers().find(id);
@@ -82,7 +89,7 @@ Minimizer<MODEL>* MinFactory<MODEL>::create(const util::Config & config) {
     LOG(Error) << id << " does not exist in minimizer factory.";
     ABORT("Element does not exist in MinFactory.");
   }
-  return (*j).second->make();
+  return (*j).second->make(config, J);
 }
 
 // -----------------------------------------------------------------------------

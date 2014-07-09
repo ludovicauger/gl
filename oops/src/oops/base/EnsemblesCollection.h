@@ -18,7 +18,6 @@
 #include <boost/unordered_map.hpp>
 
 #include "oops/base/Ensemble.h"
-#include "oops/base/Geometry.h"
 #include "util/DateTime.h"
 
 namespace oops {

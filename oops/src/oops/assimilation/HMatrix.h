@@ -18,7 +18,6 @@
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/DualVector.h"
-#include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 
 namespace oops {
@@ -40,14 +39,13 @@ template<typename MODEL> class HMatrix : private boost::noncopyable {
   explicit HMatrix(const CostFct_ & j): j_(j) {}
 
   void multiply(const CtrlInc_ & dx, DualVector<MODEL> & dy) const {
-    PostProcessor<Increment_> post;
     PostProcessorTL<Increment_> cost;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
       cost.enrollProcessor(j_.jterm(jj).setupTL(dx));
     }
 
     CtrlInc_ ww(dx);
-    j_.runTLM(ww, post, cost);
+    j_.runTLM(ww, cost);
 
     dy.clear();
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {

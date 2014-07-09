@@ -39,9 +39,11 @@ namespace test {
 // A singleton - so we don't re-make States for every test
 
 template <typename MODEL> class TestModelIncrementMaker {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::LinearModel           LinearModel_;
   typedef typename MODEL::ModelAuxControl       ModelAuxCtrl_;
+  typedef typename MODEL::ModelAuxIncrement     ModelAuxIncr_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
 
@@ -56,6 +58,7 @@ template <typename MODEL> class TestModelIncrementMaker {
   const Increment_ * ibase() const {return dxb_;}
   const LinearModel_ * tlm() const {return tlm_;}
   const util::Duration testLength() const {return testLength_;}
+  const ModelAuxIncr_ & moderr() const {return *moderr_;}
 
  private:
   TestModelIncrementMaker<MODEL>() {
@@ -63,12 +66,12 @@ template <typename MODEL> class TestModelIncrementMaker {
 
 //  Setup a state
     const util::Config resolConfig(*config_, "resolution");
-    const oops::Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
     const util::Config modelConfig(*config_, "model");
     const ModelConfig_ model(resol, modelConfig);
     const util::Config bgConfig(*config_, "state");
     oops::ModelState<MODEL> * xx = new oops::ModelState<MODEL>(model, bgConfig);
-    ModelAuxCtrl_ moderr(modelConfig);
+    ModelAuxCtrl_ modbias(modelConfig, resol);
 
 //  Setup an Increment_
     const util::Config covar(*config_, "Covariance");
@@ -76,14 +79,17 @@ template <typename MODEL> class TestModelIncrementMaker {
     B_->linearize(*xx, resol);
     dxb_ = B_->newIncrement();
 
+//  Setup a model error increment
+    moderr_ = new ModelAuxIncr_(false);  // Temporary YT
+
 //  Setup a TLM
     testLength_ = util::Duration(config_->getData("window_length"));
     const util::Config tlConf(*config_, "tlmodel");
     oops::PostProcessor<State_> pp;
     oops::TrajSaver<MODEL> * modtraj = new oops::TrajSaver<MODEL>(tlConf, resol,
-                                                                  tlConf, modelConfig);
+                                                   tlConf, modelConfig, modbias);
     pp.enrollProcessor(modtraj);
-    xx->forecast(moderr, testLength_, pp);
+    xx->forecast(modbias, testLength_, pp);
     boost::ptr_vector<LinearModel_> tmp;
     tmp.transfer(tmp.end(), *modtraj->releaseTLM());
     tlm_ = tmp.release(tmp.begin()).release();
@@ -107,6 +113,7 @@ template <typename MODEL> class TestModelIncrementMaker {
   LinearModel_ * tlm_;
   oops::ModelIncrement<MODEL> * dx_;
   util::Duration testLength_;
+  ModelAuxIncr_ * moderr_;
 };
 
 // -----------------------------------------------------------------------------
@@ -248,18 +255,16 @@ template <typename MODEL> void testModelIncrementAxpy() {
 
 template <typename MODEL> void testModelIncrementTlmZero() {
   typedef typename MODEL::Increment             Increment_;
-  typedef typename MODEL::ModelAuxIncrement     ModelAuxIncr_;
   const TestModelIncrementMaker<MODEL>& theTest
     = TestModelIncrementMaker<MODEL>::getInstance();
   oops::ModelIncrement<MODEL> dx(*theTest.increment());
 
-  const ModelAuxIncr_ moderr;
   oops::PostProcessor<Increment_> pp;
   oops::PostProcessorTL<Increment_> cc;
 
 // test TL run from zero
   dx.zero();
-  dx.forecastTL(moderr, theTest.testLength(), pp, cc);
+  dx.forecastTL(theTest.moderr(), theTest.testLength(), pp, cc);
 
   BOOST_CHECK(dot_product(dx, dx) == 0.0);
 }
@@ -268,11 +273,9 @@ template <typename MODEL> void testModelIncrementTlmZero() {
 
 template <typename MODEL> void testModelIncrementTlmLinear() {
   typedef typename MODEL::Increment             Increment_;
-  typedef typename MODEL::ModelAuxIncrement     ModelAuxIncr_;
   const TestModelIncrementMaker<MODEL>& theTest
     = TestModelIncrementMaker<MODEL>::getInstance();
 
-  const ModelAuxIncr_ moderr;
   oops::PostProcessor<Increment_> pp;
   oops::PostProcessorTL<Increment_> cc;
   const double zz = 314.15;
@@ -281,10 +284,10 @@ template <typename MODEL> void testModelIncrementTlmLinear() {
   TestModelIncrementMaker<MODEL>::getInstance().covariance()->randomize(dx);
   oops::ModelIncrement<MODEL> dy(dx);
 
-  dx.forecastTL(moderr, theTest.testLength(), pp, cc);
+  dx.forecastTL(theTest.moderr(), theTest.testLength(), pp, cc);
 
   dy *= zz;
-  dy.forecastTL(moderr, theTest.testLength(), pp, cc);
+  dy.forecastTL(theTest.moderr(), theTest.testLength(), pp, cc);
 
   dy.axpy(-zz, dx);
   BOOST_CHECK_SMALL(dot_product(dy, dy), 1e-10);
@@ -298,7 +301,6 @@ template <typename MODEL> void testModelIncrementTlmAdj() {
   const TestModelIncrementMaker<MODEL>& theTest
     = TestModelIncrementMaker<MODEL>::getInstance();
 
-  ModelAuxIncr_ moderr;
   oops::PostProcessor<Increment_> pp;
   oops::PostProcessorTL<Increment_> pptl;
   oops::PostProcessorAD<Increment_> ppad;
@@ -307,13 +309,14 @@ template <typename MODEL> void testModelIncrementTlmAdj() {
   TestModelIncrementMaker<MODEL>::getInstance().covariance()->randomize(dx);
   oops::ModelIncrement<MODEL> dy(dx);
 
-  dx.forecastTL(moderr, theTest.testLength(), pp, pptl);
+  dx.forecastTL(theTest.moderr(), theTest.testLength(), pp, pptl);
 
   oops::ModelIncrement<MODEL> dz(dx);
   TestModelIncrementMaker<MODEL>::getInstance().covariance()->randomize(dx);
   const double zend = dot_product(dx, dz);
 
-  dx.forecastAD(moderr, theTest.testLength(), pp, ppad);
+  ModelAuxIncr_ zerr(theTest.moderr());
+  dx.forecastAD(zerr, theTest.testLength(), pp, ppad);
 
   const double zbgn = dot_product(dx, dy);
   BOOST_CHECK_SMALL(zbgn-zend, 1e-10);

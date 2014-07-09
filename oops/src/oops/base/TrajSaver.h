@@ -16,7 +16,6 @@
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <memory>
 
-#include "oops/base/Geometry.h"
 #include "oops/base/PostBase.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
@@ -29,65 +28,66 @@ namespace oops {
 
 template <typename MODEL>
 class TrajSaver : public PostBase< typename MODEL::State > {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::LinearModel           LinearModel_;
+  typedef typename MODEL::ModelAuxControl       ModelAux_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
 
  public:
 
-  TrajSaver(const util::Config &, const Geometry &,
-            const util::Config &, const util::Config &);
+  TrajSaver(const util::Config &, const Geometry_ &,
+            const util::Config &, const util::Config &, const ModelAux_ &);
   ~TrajSaver() {}
 
   std::auto_ptr< boost::ptr_vector<LinearModel_> > releaseTLM();
 
  private:
-  const Geometry resol_;
+  const Geometry_    resol_;
   const util::Config tlConf_;
+  const ModelConfig_ lrModel_;
+  const ModelAux_    lrBias_;
   boost::ptr_vector<LinearModel_> tlm_;
-  LinearModel_ * current_;
-  boost::shared_ptr<const ModelConfig_> model_;
+  LinearModel_ * subtlm_;
 
   void doProcessing(const State_ &);
-  void doInitialize(const util::DateTime &, const util::DateTime &,
-                    const util::Duration &);
-  void doFinalize();
+  void doInitialize(const State_ &, const util::DateTime &, const util::Duration &);
+  void doFinalize(const State_ &);
 };
 
 // ====================================================================================
 
 template <typename MODEL>
-TrajSaver<MODEL>::TrajSaver(const util::Config & conf, const Geometry & resol,
-                            const util::Config & tlConf, const util::Config & lrConf):
+TrajSaver<MODEL>::TrajSaver(const util::Config & conf, const Geometry_ & resol,
+                            const util::Config & tlConf, const util::Config & lrConf,
+                            const ModelAux_ & bias):
   PostBase<State_>(conf),
-  resol_(resol), tlConf_(tlConf), tlm_(), current_(0),
-  model_(new ModelConfig_(resol, lrConf))
+  resol_(resol), tlConf_(tlConf), lrModel_(resol, lrConf), lrBias_(bias, resol),
+  tlm_(), subtlm_(0)
 {}
 // -----------------------------------------------------------------------------
 template <typename MODEL>
-void TrajSaver<MODEL>::doInitialize(const util::DateTime &,
-                                    const util::DateTime &,
-                                    const util::Duration &) {
-  current_ = new LinearModel_(resol_, tlConf_, model_);
+void TrajSaver<MODEL>::doInitialize(const State_ &,
+                                    const util::DateTime &, const util::Duration &) {
+  subtlm_ = new LinearModel_(resol_, tlConf_, lrModel_);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL>
 void TrajSaver<MODEL>::doProcessing(const State_ & xx) {
-  ASSERT(current_ != 0);
-  current_->setTrajectory(xx);
+  ASSERT(subtlm_ != 0);
+  subtlm_->setTrajectory(xx, lrBias_);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL>
-void TrajSaver<MODEL>::doFinalize() {
-  tlm_.push_back(current_);
-  current_ = 0;
+void TrajSaver<MODEL>::doFinalize(const State_ &) {
+  tlm_.push_back(subtlm_);
+  subtlm_ = 0;
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL>
 std::auto_ptr< boost::ptr_vector<typename MODEL::LinearModel> >
-  TrajSaver<MODEL>::releaseTLM()
-{
-  ASSERT(current_ == 0);
+TrajSaver<MODEL>::releaseTLM() {
+  ASSERT(subtlm_ == 0);
   return tlm_.release();
 }
 // -----------------------------------------------------------------------------

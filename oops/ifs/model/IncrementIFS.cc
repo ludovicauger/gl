@@ -15,15 +15,14 @@
 #include <string>
 
 #include "logger/Logger.h"
-#include "oops/base/NullModelAux.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
 #include "model/FieldsIFS.h"
 #include "model/GeometryIFS.h"
 #include "model/GomsIFS.h"
-#include "model/LocationsIFS.h"
-#include "model/StateIFS.h"
 #include "model/LinearModelIFS.h"
+#include "model/LocationsIFS.h"
+#include "model/ModelBiasIncrement.h"
+#include "model/StateIFS.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
@@ -34,29 +33,28 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
-IncrementIFS::IncrementIFS(const oops::Geometry & resol, const oops::Variables & vars,
+IncrementIFS::IncrementIFS(const GeometryIFS & resol, const oops::Variables & vars,
                            const util::DateTime & vt)
   : fields_(), vars_(new oops::Variables(vars))
 {
-  GeometryIFS geom(resol);
   VariablesIFS variables(vars);
-  fields_.reset(new FieldsIFS(geom, variables, vt));
+  fields_.reset(new FieldsIFS(resol, variables, vt));
   fields_->zero();
   LOG(Trace) << "IncrementIFS constructed.";
 }
 // -----------------------------------------------------------------------------
-IncrementIFS::IncrementIFS(const IncrementIFS & other, const oops::Geometry & resol)
+IncrementIFS::IncrementIFS(const IncrementIFS & other, const GeometryIFS & resol)
   : fields_(), vars_(new oops::Variables(*other.vars_))
 {
-  GeometryIFS geom(resol);
   VariablesIFS variables(*vars_);
-  fields_.reset(new FieldsIFS(geom, variables, other.validTime()));
+  fields_.reset(new FieldsIFS(resol, variables, other.validTime()));
   fields_->changeResolution(*other.fields_);
   LOG(Trace) << "StateIFS::StateIFS created by interpolation.";
 }
 // -----------------------------------------------------------------------------
-IncrementIFS::IncrementIFS(const IncrementIFS & other)
-  : fields_(new FieldsIFS(*other.fields_)), vars_(new oops::Variables(*other.vars_))
+IncrementIFS::IncrementIFS(const IncrementIFS & other, const bool copy)
+  : fields_(new FieldsIFS(*other.fields_, copy)),
+    vars_(new oops::Variables(*other.vars_))
 {
   LOG(Trace) << "IncrementIFS copy-created.";
 }
@@ -95,8 +93,12 @@ IncrementIFS & IncrementIFS::operator*=(const double & zz) {
   return *this;
 }
 // -----------------------------------------------------------------------------
-void IncrementIFS::zero(const util::Duration & shift) {
-  fields_->zero(shift);
+void IncrementIFS::zero() {
+  fields_->zero();
+}
+// -----------------------------------------------------------------------------
+void IncrementIFS::zero(const util::DateTime & vt) {
+  fields_->zero(vt);
 }
 // -----------------------------------------------------------------------------
 void IncrementIFS::axpy(const double & zz, const IncrementIFS & dx,
@@ -117,6 +119,10 @@ void IncrementIFS::accumul(const double & zz, const StateIFS & xx) {
   xx.xpay(zz, *fields_);
 }
 // -----------------------------------------------------------------------------
+void IncrementIFS::timeUpdate(const util::Duration & dt) {
+  fields_->timeUpdate(dt);
+}
+// -----------------------------------------------------------------------------
 /// Interactions with State
 // -----------------------------------------------------------------------------
 void IncrementIFS::updateFields(FieldsIFS & fld) const {
@@ -133,12 +139,12 @@ void IncrementIFS::initAD(const LinearModelIFS & tlm) {
   tlm.initAD(*fields_);
 }
 // -----------------------------------------------------------------------------
-void IncrementIFS::stepTL(const LinearModelIFS & tlm, const oops::NullModelAux & merr) {
+void IncrementIFS::stepTL(const LinearModelIFS & tlm, const ModelBiasIncrement & merr) {
   tlm.stepTL(*fields_, merr);
   fields_->timeUpdate(tlm.timestep());
 }
 // -----------------------------------------------------------------------------
-void IncrementIFS::stepAD(const LinearModelIFS & tlm, oops::NullModelAux & merr) {
+void IncrementIFS::stepAD(const LinearModelIFS & tlm, ModelBiasIncrement & merr) {
   fields_->timeUpdate(-tlm.timestep());
   tlm.stepAD(*fields_, merr);
 }

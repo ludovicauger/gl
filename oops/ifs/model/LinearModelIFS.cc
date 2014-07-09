@@ -16,6 +16,7 @@
 
 #include "logger/Logger.h"
 #include "model/GeometryIFS.h"
+#include "model/ModelBias.h"
 #include "model/ModelIFS.h"
 #include "model/StateIFS.h"
 #include "util/abor1_cpp.h"
@@ -23,17 +24,16 @@
 // -----------------------------------------------------------------------------
 namespace ifs {
 // -----------------------------------------------------------------------------
-LinearModelIFS::LinearModelIFS(const oops::Geometry & resol, const util::Config & tlConf,
-               boost::shared_ptr<const ModelIFS> lrmodel)
+LinearModelIFS::LinearModelIFS(const GeometryIFS & resol, const util::Config & tlConf,
+                               const ModelIFS & lrmodel)
   : ifsConfig_(0), tstep_(), resol_(resol), vars_(), traj_(), lrmodel_(lrmodel)
 {
   tstep_ = util::Duration(tlConf.getData("tstep"));
 
-  GeometryIFS geom(resol);
   const util::Config * configc = &tlConf;
-  ifs_setup_f90(&configc, geom.toFortran(), &ifsConfig_);
+  ifs_setup_f90(&configc, resol.toFortran(), &ifsConfig_);
 
-  util::Config tlvars(tlConf, util::ConfigEmpty());
+  util::Config tlvars(util::emptyConfig());
   vars_.reset(new oops::Variables(tlvars));
 
   LOG(Trace) << "LinearModelIFS created";
@@ -46,9 +46,9 @@ LinearModelIFS::~LinearModelIFS() {
   }
 }
 // -----------------------------------------------------------------------------
-void LinearModelIFS::setTrajectory(const StateIFS & xx) {
+void LinearModelIFS::setTrajectory(const StateIFS & xx, const ModelBias &) {
   StateIFS xlr(xx, resol_);
-  F90traj * ftraj = xlr.saveTrajectory(*lrmodel_);
+  F90traj * ftraj = xlr.saveTrajectory(lrmodel_);
   traj_[xx.validTime()] = ftraj;
 }
 // -----------------------------------------------------------------------------
@@ -61,7 +61,7 @@ void LinearModelIFS::initTL(FieldsIFS & dx) const {
   ifs_prepare_integration_tl_f90(&ifsConfig_, dx.toFortran(), &itra->second);
 }
 // -----------------------------------------------------------------------------
-void LinearModelIFS::stepTL(FieldsIFS & dx, const oops::NullModelAux &) const {
+void LinearModelIFS::stepTL(FieldsIFS & dx, const ModelBiasIncrement &) const {
   trajICst itra = traj_.find(dx.time());
   if (itra == traj_.end()) {
     LOG(Error) << "IFS Model Trajectory not available at time " << dx.time();
@@ -79,7 +79,7 @@ void LinearModelIFS::initAD(FieldsIFS & dx) const {
   ifs_prepare_integration_ad_f90(&ifsConfig_, dx.toFortran(), &itra->second);
 }
 // -----------------------------------------------------------------------------
-void LinearModelIFS::stepAD(FieldsIFS & dx, oops::NullModelAux &) const {
+void LinearModelIFS::stepAD(FieldsIFS & dx, ModelBiasIncrement &) const {
   trajICst itra = traj_.find(dx.time());
   if (itra == traj_.end()) {
     LOG(Error) << "IFS Model Trajectory not available at time " << dx.time();

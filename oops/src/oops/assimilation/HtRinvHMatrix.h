@@ -19,7 +19,6 @@
 
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/ControlIncrement.h"
-#include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 #include "oops/base/PostProcessorAD.h"
 
@@ -42,8 +41,6 @@ template<typename MODEL> class HtRinvHMatrix : private boost::noncopyable {
   explicit HtRinvHMatrix(const CostFct_ & j): j_(j) {}
 
   void multiply(const CtrlInc_ & dx, CtrlInc_ & dz) const {
-    PostProcessor<Increment_> post;
-
 //  Setup TL terms of cost function
     PostProcessorTL<Increment_> costtl;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
@@ -51,20 +48,19 @@ template<typename MODEL> class HtRinvHMatrix : private boost::noncopyable {
     }
 
 //  Run TLM
-    dz = dx;
-    j_.runTLM(dz, post, costtl);
+    j_.runTLM(dx, costtl);
 
 //  Get TLM outputs, multiply by covariance inverses, and setup ADJ forcing terms
+    j_.zeroAD(dz);
     PostProcessorAD<Increment_> costad;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
       boost::scoped_ptr<GeneralizedDepartures> ww(costtl.releaseOutputFromTL(jj));
-      boost::shared_ptr<GeneralizedDepartures> zz(j_.jterm(jj).CovarMinv(*ww));
-      costad.enrollProcessor(j_.jterm(jj).setupAD(zz));
+      boost::shared_ptr<GeneralizedDepartures> zz(j_.jterm(jj).multiplyCoInv(*ww));
+      costad.enrollProcessor(j_.jterm(jj).setupAD(zz, dz));
     }
 
 //  Run ADJ
-    dz.zero();
-    j_.runADJ(dz, post, costad);
+    j_.runADJ(dz, costad);
   }
 
  private:

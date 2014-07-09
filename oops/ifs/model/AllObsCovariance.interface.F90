@@ -3,14 +3,14 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_r_setup_c(c_self, c_config) bind(c,name='ifs_r_setup_f90')
+subroutine ifs_r_setup_c(c_self, c_conf) bind(c,name='ifs_r_setup_f90')
 use iso_c_binding
 use allobs_error_mod
 use obsvec_mod 
 
 implicit none
 type(c_ptr), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_config  !< Configuration
+type(c_ptr), intent(in)    :: c_conf  !< Configuration
 
 type(allobs_error), pointer :: self
 

@@ -13,7 +13,7 @@
 !> Fortran module for generating normally-distributed random numbers using the Box-Muller method.
 module random_vectors_gauss_mod
 
-use iso_c_binding
+use, intrinsic :: iso_c_binding
 use kinds
 
 implicit none

@@ -31,7 +31,7 @@ namespace oops {
  * approximate solution of Ap=q. The preconditioner can be variable.
  *
  * On entry:
- * -    x       =  starting point, \f$ X_0 \f$.
+ * -    x       =  starting point, \f$ x_0 \f$.
  * -    b       = right hand side.
  * -    A       = \f$ A \f$.
  * -    precond = preconditioner \f$ F_k \approx (A)^{-1} \f$.
@@ -54,7 +54,7 @@ namespace oops {
  *  - void multiply(const VECTOR&, VECTOR&) const
  *
  *  which applies the matrix to the first argument, and returns the
- *  matrix-vector product in the second. (Note: the const is optonal, but
+ *  matrix-vector product in the second. (Note: the const is optional, but
  *  recommended.)
  */
 
@@ -69,16 +69,20 @@ double IPCG(VECTOR & x, const VECTOR & b,
   VECTOR oldr(x);
   VECTOR w(x);
 
-  A.multiply(x, s);
+  // Initial residual r = b - Ax
   r = b;
-  r -= s;
+  double xnrm2 = dot_product(x, x);
+  if (xnrm2 != 0) {
+    A.multiply(x, s);
+    r -= s;
+  }
 
   double dotRr0  = dot_product(r, r);
   double normReduction = 1.0;
   double rdots;
 
   for (int jiter = 0; jiter < maxiter; ++jiter) {
-    LOG(Trace) << " IPCG Starting Iteration " << jiter+1;
+    LOG(Info) << " IPCG Starting Iteration " << jiter+1;
 
     precond.multiply(r, s);  // returns s as approxmate solve of As=r
 
@@ -112,7 +116,7 @@ double IPCG(VECTOR & x, const VECTOR & b,
     }
   }
 
-  LOG(Trace) << "IPGC: end";
+  LOG(Trace) << "IPCG: end";
 
   return normReduction;
 }

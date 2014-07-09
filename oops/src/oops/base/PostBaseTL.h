@@ -16,10 +16,10 @@
 #include <boost/noncopyable.hpp>
 
 #include "oops/base/GeneralizedDepartures.h"
+#include "oops/base/PostTimer.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
-#include "util/PostTimer.h"
 
 namespace oops {
 
@@ -35,23 +35,25 @@ namespace oops {
 
 template <typename INCR> class PostBaseTL : private boost::noncopyable {
  public:
+  PostBaseTL() : timer_() {}
   PostBaseTL(const util::DateTime & start, const util::DateTime & finish,
              const util::Duration & freq = util::Duration(0))
     : timer_(start, finish, freq) {}
   virtual ~PostBaseTL() {}
 
-  void initializeTL(const util::DateTime & bgn, const util::DateTime & end,
+  void initializeTL(const INCR & dx, const util::DateTime & end,
                     const util::Duration & step) {
-    timer_.initialize(bgn, end, step);
-    this->doInitializeTL(bgn, end, step);
+    timer_.initialize(dx.validTime(), end, step);
+    this->doInitializeTL(dx, end, step);
+    if (timer_.itIsTime(dx.validTime())) this->doProcessingTL(dx);
   }
 
   void processTL(const INCR & dx) {
     if (timer_.itIsTime(dx.validTime())) this->doProcessingTL(dx);
   }
 
-  void finalizeTL() {
-    this->doFinalizeTL();
+  void finalizeTL(const INCR & dx) {
+    this->doFinalizeTL(dx);
   }
 
 /// Return TL dual space output
@@ -59,10 +61,10 @@ template <typename INCR> class PostBaseTL : private boost::noncopyable {
 
  private:
   PostTimer timer_;
-  virtual void doInitializeTL(const util::DateTime &, const util::DateTime &,
-                         const util::Duration &) =0;
+  virtual void doInitializeTL(const INCR &, const util::DateTime &,
+                              const util::Duration &) =0;
   virtual void doProcessingTL(const INCR &) =0;
-  virtual void doFinalizeTL() =0;
+  virtual void doFinalizeTL(const INCR &) =0;
 };
 
 // -----------------------------------------------------------------------------

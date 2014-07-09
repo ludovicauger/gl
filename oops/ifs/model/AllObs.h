@@ -22,10 +22,6 @@
 #include "util/ObjectCounter.h"
 
 // Forward declarations
-namespace oops {
-  class NullObsAux;
-}
-
 namespace util {
   class Config;
   class DateTime;
@@ -36,6 +32,8 @@ namespace ifs {
   class GomsIFS;
   class LocationsIFS;
   class ObsVector;
+  class ObsBias;
+  class ObsBiasIncrement;
 
 /// All observations for IFS
 /*!
@@ -50,13 +48,13 @@ class AllObs : private boost::noncopyable, private util::ObjectCounter<AllObs> {
   ~AllObs();
 
 // Obs Operators
-  void obsEquiv(const GomsIFS &, ObsVector &, const oops::NullObsAux &) const;
-  void obsEquiv(const GomsIFS &, ObsVector &, const oops::NullObsAux &, AllObsTraj &) const;
+  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &) const;
+  void obsEquiv(const GomsIFS &, ObsVector &, const ObsBias &, AllObsTraj &) const;
 
-  void obsEquivTL(const GomsIFS &, ObsVector &, const oops::NullObsAux &,
+  void obsEquivTL(const GomsIFS &, ObsVector &, const ObsBiasIncrement &,
                   const AllObsTraj &) const;
 
-  void obsEquivAD(GomsIFS &, const ObsVector &, oops::NullObsAux &,
+  void obsEquivAD(GomsIFS &, const ObsVector &, ObsBiasIncrement &,
                   const AllObsTraj &) const;
 
 // Other

@@ -48,18 +48,18 @@ class PostProcessor {
     if (pp != 0) processors_.push_back(pp);
   }
 
-  void initialize(const util::DateTime & bgn, const util::DateTime & end,
+  void initialize(const FLDS & xx, const util::DateTime & end,
                   const util::Duration & step) {
     BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_)
-      jp->initialize(bgn, end, step);
+      jp->initialize(xx, end, step);
   }
 
   void process(const FLDS & xx) {
     BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_) jp->process(xx);
   }
 
-  void finalize() {
-    BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_) jp->finalize();
+  void finalize(const FLDS & xx) {
+    BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_) jp->finalize(xx);
   }
 
  private:

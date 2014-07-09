@@ -18,9 +18,10 @@
 #include "model/GomsIFS.h"
 #include "model/LocationsIFS.h"
 #include "model/ObsVector.h"
+#include "model/ObsBias.h"
+#include "model/ObsBiasIncrement.h"
 #include "model/IfsFortran.h"
 #include "logger/Logger.h"
-#include "oops/base/NullObsAux.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/asser1.h"
@@ -46,7 +47,7 @@ AllObs::~AllObs() {
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
-                      const oops::NullObsAux & octl) const {
+                      const ObsBias & octl) const {
   ASSERT(f90obs_ != 0);
   obs_equiv_f90(&f90obs_, gom.toFortran(), ovec.toFortran());
 }
@@ -54,7 +55,7 @@ void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
-                      const oops::NullObsAux & octl, AllObsTraj & traj) const {
+                      const ObsBias & octl, AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
   obs_equivtra_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }
@@ -62,8 +63,7 @@ void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquivTL(const GomsIFS & gom, ObsVector & ovec,
-                        const oops::NullObsAux & octl,
-                        const AllObsTraj & traj) const {
+                        const ObsBiasIncrement & octl, const AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
   obs_equiv_tl_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }
@@ -71,7 +71,7 @@ void AllObs::obsEquivTL(const GomsIFS & gom, ObsVector & ovec,
 // -----------------------------------------------------------------------------
 
 void AllObs::obsEquivAD(GomsIFS & gom, const ObsVector & ovec,
-                        oops::NullObsAux & octl, const AllObsTraj & traj) const {
+                        ObsBiasIncrement & octl, const AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
   obs_equiv_ad_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }

@@ -15,10 +15,10 @@
 
 #include <boost/noncopyable.hpp>
 
+#include "oops/base/PostTimer.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
-#include "util/PostTimer.h"
 
 namespace oops {
 
@@ -47,10 +47,11 @@ template <typename FLDS> class PostBase : private boost::noncopyable {
   virtual ~PostBase() {}
 
 /// Setup
-  void initialize(const util::DateTime & bgn, const util::DateTime & end,
+  void initialize(const FLDS & xx, const util::DateTime & end,
                   const util::Duration & tstep) {
-    timer_.initialize(bgn, end, tstep);
-    this->doInitialize(bgn, end, tstep);
+    timer_.initialize(xx.validTime(), end, tstep);
+    this->doInitialize(xx, end, tstep);
+    if (timer_.itIsTime(xx.validTime())) this->doProcessing(xx);
   }
 
 /// Process state or increment
@@ -59,8 +60,8 @@ template <typename FLDS> class PostBase : private boost::noncopyable {
   }
 
 /// Final
-  void finalize() {
-    this->doFinalize();
+  void finalize(const FLDS & xx) {
+    this->doFinalize(xx);
   }
 
  private:
@@ -68,9 +69,9 @@ template <typename FLDS> class PostBase : private boost::noncopyable {
 
 /// Actual processing
   virtual void doProcessing(const FLDS &) =0;
-  virtual void doInitialize(const util::DateTime &, const util::DateTime &,
+  virtual void doInitialize(const FLDS &, const util::DateTime &,
                             const util::Duration &) {}
-  virtual void doFinalize() {}
+  virtual void doFinalize(const FLDS &) {}
 };
 
 // -----------------------------------------------------------------------------

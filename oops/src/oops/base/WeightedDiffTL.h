@@ -18,12 +18,12 @@
 #include <cmath>
 #include <map>
 
+#include "oops/base/Accumulator.h"
+#include "oops/base/DolphChebyshev.h"
 #include "oops/base/PostBaseTL.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
-#include "util/Accumulator.h"
+#include "oops/base/WeightingFct.h"
 #include "util/DateTime.h"
-#include "util/DolphChebyshev.h"
 #include "util/Duration.h"
 #include "util/asser1.h"
 
@@ -41,28 +41,27 @@ namespace oops {
  *  the design could be improved to reduce code duplication. YT
  */
 
-template <typename INCR>
+template <typename MODEL, typename INCR>
 class WeightedDiffTL : public PostBaseTL<INCR> {
+  typedef typename MODEL::Geometry              Geometry_;
  public:
   WeightedDiffTL(const util::DateTime &, const util::Duration &,
-                 const Geometry &, const util::Config &,
+                 const Geometry_ &, const util::Config &,
                  const util::Duration &, WeightingFct &);
 
   virtual ~WeightedDiffTL() {}
 
-  void setupTL();
   INCR * releaseOutputFromTL();
 
  private:
 
-  void doInitializeTL(const util::DateTime &, const util::DateTime &,
-                    const util::Duration &);
+  void doInitializeTL(const INCR &, const util::DateTime &, const util::Duration &);
   void doProcessingTL(const INCR &);
-  void doFinalizeTL() {}
+  void doFinalizeTL(const INCR &) {}
 
   WeightingFct & wfct_;
   std::map< util::DateTime, double > weights_;
-  Accumulator<INCR, INCR> * avg_;
+  Accumulator<MODEL, INCR, INCR> * avg_;  // Should be unique_ptr
   double sum_;
   bool linit_;
   const util::DateTime vtime_;
@@ -71,37 +70,30 @@ class WeightedDiffTL : public PostBaseTL<INCR> {
   util::Duration tstep_;
   util::DateTime bgnleg_;
   util::DateTime endleg_;
-  Variables vars_;
-  Geometry resol_;
 };
 
 // =============================================================================
 
-template <typename INCR>
-WeightedDiffTL<INCR>::WeightedDiffTL(const util::DateTime & vt,
-                                     const util::Duration & span,
-                                     const Geometry & resol,
-                                     const util::Config & config,
-                                     const util::Duration & tstep,
-                                     WeightingFct & wfct)
+template <typename MODEL, typename INCR>
+WeightedDiffTL<MODEL, INCR>::WeightedDiffTL(const util::DateTime & vt,
+                                            const util::Duration & span,
+                                            const Geometry_ & resol,
+                                            const util::Config & config,
+                                            const util::Duration & tstep,
+                                            WeightingFct & wfct)
   : PostBaseTL<INCR>(vt-span/2, vt+span/2),
     wfct_(wfct), weights_(), avg_(0), sum_(0.0), linit_(false),
     vtime_(vt), bgn_(vt-span/2), end_(vt+span/2), tstep_(tstep),
-    bgnleg_(), endleg_(), vars_(config), resol_(resol)
-{}
-
-// -----------------------------------------------------------------------------
-
-template <typename INCR>
-void WeightedDiffTL<INCR>::setupTL() {
-  avg_ = new Accumulator<INCR, INCR>(resol_, vars_, vtime_);
-  sum_ = 0.0;
+    bgnleg_(), endleg_()
+{
+  Variables vars(config);
+  avg_ = new Accumulator<MODEL, INCR, INCR>(resol, vars, vtime_);
 }
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR>
-INCR * WeightedDiffTL<INCR>::releaseOutputFromTL() {
+template <typename MODEL, typename INCR>
+INCR * WeightedDiffTL<MODEL, INCR>::releaseOutputFromTL() {
   ASSERT(linit_);
   ASSERT(std::abs(sum_) < 1.0e-8);
   return avg_;
@@ -109,10 +101,11 @@ INCR * WeightedDiffTL<INCR>::releaseOutputFromTL() {
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR>
-void WeightedDiffTL<INCR>::doInitializeTL(const util::DateTime & bgn,
-                                          const util::DateTime & end,
-                                          const util::Duration & tstep) {
+template <typename MODEL, typename INCR>
+void WeightedDiffTL<MODEL, INCR>::doInitializeTL(const INCR & dx,
+                                                 const util::DateTime & end,
+                                                 const util::Duration & tstep) {
+  const util::DateTime bgn(dx.validTime());
   ASSERT(bgn <= end);
   if (!linit_ && bgn <= end_ && end >= bgn_) {
     if (tstep_ == util::Duration(0)) tstep_ = tstep;
@@ -128,8 +121,8 @@ void WeightedDiffTL<INCR>::doInitializeTL(const util::DateTime & bgn,
 
 // -----------------------------------------------------------------------------
 
-template <typename INCR>
-void WeightedDiffTL<INCR>::doProcessingTL(const INCR & xx) {
+template <typename MODEL, typename INCR>
+void WeightedDiffTL<MODEL, INCR>::doProcessingTL(const INCR & xx) {
   const util::DateTime now(xx.validTime());
   if (((bgnleg_ < end_ && endleg_ > bgn_) || bgnleg_ == endleg_) &&
       (now != endleg_ || now == end_ || now == bgnleg_)) {

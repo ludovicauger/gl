@@ -15,51 +15,44 @@
 !-------------------------------------------------------------------------------
 interface
 !-------------------------------------------------------------------------------
-type(C_PTR) function datetime_construct_f(str) bind(C,name='datetime_construct_f')
-  use iso_c_binding
+type(c_ptr) function c_datetime_construct(str) bind(C,name='datetime_construct_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  character(kind=C_CHAR, len=1), intent(in) :: str(*)
-end function datetime_construct_f
+  character(kind=c_char, len=1), intent(in) :: str(21)
+end function c_datetime_construct
 !-------------------------------------------------------------------------------
-type(C_PTR) function datetime_clone_f(ptr) bind(C,name='datetime_clone_f')
-  use iso_c_binding
+subroutine c_datetime_set(str, ptr) bind(C,name='datetime_set_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  type(C_PTR), value :: ptr
-end function datetime_clone_f
+  character(kind=c_char, len=1), intent(in) :: str(21)
+  type(c_ptr), value :: ptr
+end subroutine c_datetime_set
 !-------------------------------------------------------------------------------
-subroutine datetime_destruct_f(ptr) bind(C,name='datetime_destruct_f')
-  use iso_c_binding
+subroutine c_datetime_destruct(ptr) bind(C,name='datetime_destruct_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  type(C_PTR), value :: ptr
-end subroutine datetime_destruct_f
+  type(c_ptr), value :: ptr
+end subroutine c_datetime_destruct
 !-------------------------------------------------------------------------------
-subroutine datetime_string_f(ptr,c_string) bind(C,name='datetime_string_f')
-  use iso_c_binding
+subroutine c_datetime_string(ptr, c_string) bind(C,name='datetime_string_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  type(C_PTR), value :: ptr
-  character(kind=C_CHAR,len=1), intent(inout) :: c_string(21)
-end subroutine datetime_string_f
+  type(c_ptr), value :: ptr
+  character(kind=c_char,len=1), intent(inout) :: c_string(21)
+end subroutine c_datetime_string
 !-------------------------------------------------------------------------------
-subroutine datetime_diff_f(ptr1,ptr2,zz) bind(C,name='datetime_diff_f')
-  use iso_c_binding
+integer(kind=c_int64_t) function c_datetime_diff(d1, d2) bind(C,name='datetime_diff_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  type(c_ptr), value :: ptr1, ptr2
-  real(c_double), intent(out) :: zz
-end subroutine datetime_diff_f
+  type(c_ptr), value :: d1, d2
+end function c_datetime_diff
 !-------------------------------------------------------------------------------
-subroutine datetime_diff_str_f(ptr1,ptr2,c_string) bind(C,name='datetime_diff_str_f')
-  use iso_c_binding
-  implicit none
-  type(c_ptr), value :: ptr1, ptr2
-  character(kind=C_CHAR,len=1), intent(inout) :: c_string(21)
-end subroutine datetime_diff_str_f
-!-------------------------------------------------------------------------------
-subroutine datetime_update_f(ptt,pdt) bind(C,name='datetime_update_f')
-  use iso_c_binding
+subroutine c_datetime_update(ptt,kdt) bind(C,name='datetime_update_f')
+  use, intrinsic :: iso_c_binding
   implicit none
   type(c_ptr), value :: ptt
-  type(c_ptr), value :: pdt
-end subroutine datetime_update_f
+  integer(c_int64_t), intent(in) :: kdt
+end subroutine c_datetime_update
 !-------------------------------------------------------------------------------
 end interface
 !-------------------------------------------------------------------------------

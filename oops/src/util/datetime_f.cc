@@ -12,13 +12,14 @@
 
 #include "util/datetime_f.h"
 
-#include <string.h>
-
+#include <cstring>
 #include <string>
 
+#include "util/DateTime.h"
 #include "util/Duration.h"
+#include "util/asser1.h"
 
-namespace oops {
+namespace util {
 
 // -----------------------------------------------------------------------------
 
@@ -29,50 +30,42 @@ util::DateTime * datetime_construct_f(const char str[]) {
 
 // -----------------------------------------------------------------------------
 
-util::DateTime * datetime_clone_f(const util::DateTime * d) {
-  return new util::DateTime(*d);
+void datetime_set_f(const char str[], util::DateTime * dd) {
+  std::string s(str);
+  const util::DateTime dtmp(s);
+  *dd = dtmp;
 }
 
 // -----------------------------------------------------------------------------
 
-void datetime_destruct_f(const util::DateTime * d) {
-  delete d;
+void datetime_destruct_f(util::DateTime * dd) {
+  delete dd;
 }
 
 // -----------------------------------------------------------------------------
 
-void datetime_string_f(const util::DateTime * d, char * cstr) {
-  const std::string ss(d->toString());
-// Can't think of any way to check cstr points to valid space in memory...
-  strcpy(cstr,  ss.c_str());
+void datetime_string_f(const util::DateTime * dd, char cstr[21]) {
+  const std::string ss(dd->toString());
+  ASSERT(ss.length() < 21);
+//  snprintf(cstr, sizeof(cstr), ss.c_str());
+  std::strcpy(cstr, ss.c_str());
 }
 
 // -----------------------------------------------------------------------------
 
-// Using double to avoid passing bool through C/Fortran interface
-void datetime_diff_f(const util::DateTime * dt1, const util::DateTime * dt2,
-                       double & zd) {
+int64_t datetime_diff_f(const util::DateTime * dt1,
+                        const util::DateTime * dt2) {
   const util::Duration dd = *dt1 - *dt2;
-  zd = dd.toSeconds();
+  return dd.toSeconds();
 }
 
 // -----------------------------------------------------------------------------
 
-// Using double to avoid passing bool through C/Fortran interface
-void datetime_diff_str_f(const util::DateTime * dt1, const util::DateTime * dt2,
-                         char * cstr) {
-  const util::Duration dd = *dt1 - *dt2;
-  const std::string ss(dd.toString());
-// Can't think of any way to check cstr points to valid space in memory...
-  strcpy(cstr,  ss.c_str());
+void datetime_update_f(util::DateTime * tt, const int64_t & dt) {
+  const util::Duration dd(dt);
+  *tt += dd;
 }
 
 // -----------------------------------------------------------------------------
 
-void datetime_update_f(util::DateTime * tt, const util::Duration * dt) {
-  *tt += *dt;
-}
-
-// -----------------------------------------------------------------------------
-
-}  // namespace oops
+}  // namespace util

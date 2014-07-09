@@ -14,15 +14,12 @@
 #define OOPS_ASSIMILATION_SADDLEPOINTPRECONDMATRIX_H_
 
 #include <boost/noncopyable.hpp>
-#include <boost/scoped_ptr.hpp>
 
 #include "oops/assimilation/ControlIncrement.h"
+#include "oops/assimilation/CostFctWeak.h"
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/DualVector.h"
 #include "oops/assimilation/SaddlePointVector.h"
-#include "oops/base/PostProcessor.h"
-#include "oops/base/PostProcessorTL.h"
-#include "oops/base/PostProcessorAD.h"
 
 namespace oops {
 
@@ -37,81 +34,83 @@ template<typename MODEL>
 class SaddlePointPrecondMatrix : private boost::noncopyable {
   typedef typename MODEL::Increment             Increment_;
   typedef ControlIncrement<MODEL>    CtrlInc_;
+  typedef CostFctWeak<MODEL>         CostFctWeak_;
   typedef CostFunction<MODEL>        CostFct_;
   typedef SaddlePointVector<MODEL>   SPVector_;
 
  public:
-  explicit SaddlePointPrecondMatrix(const CostFct_ & j): j_(j) {}
+  explicit SaddlePointPrecondMatrix(const CostFct_ & j);
   void multiply(const SPVector_ &, SPVector_ &) const;
 
  private:
-  CtrlInc_ * Lhatinv(const CtrlInc_ &, const int) const;
-  CtrlInc_ * Lhatinvt(const CtrlInc_ &, const int) const;
+  void Lhatinv(const CtrlInc_ &, CtrlInc_ &, const int) const;
+  void Lhatinvt(const CtrlInc_ &, CtrlInc_ &, const int) const;
 
-  CostFct_ const & j_;
+  const CostFctWeak_ & j_;
+  const bool idmodel_;
 };
 
 // =============================================================================
 
 template<typename MODEL>
+SaddlePointPrecondMatrix<MODEL>::SaddlePointPrecondMatrix(const CostFct_ & j)
+  : j_(dynamic_cast<const CostFctWeak_ &>(j)),
+    idmodel_(false)
+{}
+
+// -----------------------------------------------------------------------------
+
+template<typename MODEL>
 void SaddlePointPrecondMatrix<MODEL>::multiply(const SPVector_ & x,
                                                SPVector_ & z) const {
   z.lambda().clear();
-  int norder = 0;  // truncation order for Lhatinv and Lhatinvt
+  z.lambda().dx(new CtrlInc_(j_.jb()));
+  z.dx(new CtrlInc_(j_.jb()));
 
-  z.lambda().dx(Lhatinvt(x.dx(), norder));
+  int norder = 1;  // truncation order for Lhatinv and Lhatinvt
+
+  Lhatinvt(x.dx(), z.lambda().dx(), norder);
 
   CtrlInc_ l(z.lambda().dx());
-  j_.jb().Bmult(z.lambda().dx(), l);
+  j_.jb().multiplyB(z.lambda().dx(), l);
   l *= -1.0;
   l += x.lambda().dx();
-  z.dx(Lhatinv(l, norder));
+
+  Lhatinv(l, z.dx(), norder);
 
   for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
-    z.lambda().append(j_.jterm(jj).CovarMinv(*x.lambda().getv(jj)));
+    z.lambda().append(j_.jterm(jj).multiplyCoInv(*x.lambda().getv(jj)));
   }
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-ControlIncrement<MODEL> * SaddlePointPrecondMatrix<MODEL>::Lhatinv(
-                              const CtrlInc_ & xx, const int norder) const {
+void SaddlePointPrecondMatrix<MODEL>::Lhatinv(const CtrlInc_ & xx, CtrlInc_ & zz,
+                                              const int norder) const {
 // Approximate L=I + (I-L) + (I-L)^2 + ... + (I-L)^norder
-  PostProcessor<Increment_> post;
-  PostProcessorTL<Increment_> cost;
-
-  CtrlInc_ * zz = new CtrlInc_(xx);
   CtrlInc_ ww(xx);
 
+  zz = xx;
   for (int i = 0; i < norder; ++i) {
-    j_.runTLM(ww, post, cost);
-    ww.shift_front();
-    *zz += ww;
+    j_.runTLM(ww, idmodel_);
+    zz += ww;
   }
-
-  return zz;
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-ControlIncrement<MODEL> * SaddlePointPrecondMatrix<MODEL>::Lhatinvt(
-                               const CtrlInc_ & xx, const int norder) const {
+void SaddlePointPrecondMatrix<MODEL>::Lhatinvt(const CtrlInc_ & xx, CtrlInc_ & zz,
+                                               const int norder) const {
 // Approximate L'=I + (I-L') + (I-L')^2 + ... + (I-L')^norder
-  PostProcessor<Increment_> post;
-  PostProcessorAD<Increment_> cost;
-
-  CtrlInc_ * zz = new CtrlInc_(xx);
   CtrlInc_ ww(xx);
 
+  zz = xx;
   for (int i = 0; i < norder; ++i) {
-    ww.shift_back();
-    j_.runADJ(ww, post, cost);
-    *zz += ww;
+    j_.runADJ(ww, idmodel_);
+    zz += ww;
   }
-
-  return zz;
 }
 
 // -----------------------------------------------------------------------------

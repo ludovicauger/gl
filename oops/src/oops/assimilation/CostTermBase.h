@@ -35,6 +35,7 @@ namespace oops {
  */
 
 template<typename MODEL> class CostTermBase {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::State                 State_;
   typedef boost::shared_ptr<PostBase<State_> >        PostPtr_;
@@ -46,21 +47,24 @@ template<typename MODEL> class CostTermBase {
   virtual ~CostTermBase() {}
 
 /// Initialize before nonlinear model integration.
-  virtual PostPtr_ initialize(const ControlVariable<MODEL> &,
-                              const util::Config &, const bool ltraj = false) =0;
+  virtual PostPtr_ initialize(const ControlVariable<MODEL> &) const =0;
+  virtual PostPtr_ initializeTraj(const ControlVariable<MODEL> &,
+                                  const Geometry_ &, const util::Config &) =0;
 
 /// Finalize computation after nonlinear model integration.
-  virtual double finalize() =0;
+  virtual double finalize(const util::Config &) const =0;
+  virtual double finalizeTraj(const util::Config &) =0;
 
 /// Initialize before starting the TL run.
   virtual PostTLPtr_ setupTL(const ControlIncrement<MODEL> &) const =0;
 
 /// Initialize before starting the AD run.
-  virtual PostADPtr_ setupAD(boost::shared_ptr<const GeneralizedDepartures>) const =0;
+  virtual PostADPtr_ setupAD(boost::shared_ptr<const GeneralizedDepartures>,
+                             ControlIncrement<MODEL> &) const =0;
 
 /// Multiply by covariance (or weight) matrix and its inverse.
-  virtual GeneralizedDepartures * CovarMult(const GeneralizedDepartures &) const =0;
-  virtual GeneralizedDepartures * CovarMinv(const GeneralizedDepartures &) const =0;
+  virtual GeneralizedDepartures * multiplyCovar(const GeneralizedDepartures &) const =0;
+  virtual GeneralizedDepartures * multiplyCoInv(const GeneralizedDepartures &) const =0;
 
 /// Provide new dual space vector (for example a Departure for Jo).
   virtual GeneralizedDepartures * newDualVector() const =0;

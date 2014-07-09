@@ -15,31 +15,24 @@
 !-------------------------------------------------------------------------------
 interface
 !-------------------------------------------------------------------------------
-type(c_ptr) function duration_construct_f(str) bind(C,name='duration_construct_f')
-  use iso_c_binding
+integer(kind=c_int64_t) function c_duration_str_int(str) bind(C,name='duration_str_int_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  character(kind=C_CHAR, len=1), intent(in) :: str(*)
-end function duration_construct_f
+  character(kind=c_char, len=1), intent(in) :: str(*)
+end function c_duration_str_int
 !-------------------------------------------------------------------------------
-subroutine duration_destruct_f(ptr) bind(C,name='duration_destruct_f')
-  use iso_c_binding
+integer(kind=c_int64_t) function c_duration_int(ptr) bind(C,name='duration_int_f')
+  use, intrinsic :: iso_c_binding
   implicit none
   type(c_ptr), value :: ptr
-end subroutine duration_destruct_f
+end function c_duration_int
 !-------------------------------------------------------------------------------
-subroutine duration_string_f(ptr,c_string) bind(C,name='duration_string_f')
-  use iso_c_binding
+subroutine c_duration_int_str(ksecs, str) bind(C,name='duration_int_str_f')
+  use, intrinsic :: iso_c_binding
   implicit none
-  type(c_ptr), value :: ptr
-  character(kind=C_CHAR,len=1), intent(out), dimension(21) :: c_string
-end subroutine duration_string_f
-!-------------------------------------------------------------------------------
-subroutine duration_real_f(ptr,zz) bind(C,name='duration_real_f')
-  use iso_c_binding
-  implicit none
-  type(c_ptr), value :: ptr
-  real(c_double), intent(out) :: zz
-end subroutine duration_real_f
+  integer(kind=c_int64_t), intent(in) :: ksecs
+  character(kind=c_char, len=1), intent(out) :: str(21)
+end subroutine c_duration_int_str
 !-------------------------------------------------------------------------------
 end interface
 !-------------------------------------------------------------------------------

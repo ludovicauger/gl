@@ -18,19 +18,14 @@
 
 #include <boost/noncopyable.hpp>
 #include <boost/scoped_ptr.hpp>
-#include <boost/shared_ptr.hpp>
 
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
+#include "model/GeometryIFS.h"
 #include "model/IfsFortran.h"
 #include "util/Duration.h"
 #include "util/ObjectCounter.h"
 
 // Forward declarations
-namespace oops {
-  class NullModelAux;
-}
-
 namespace util {
   class Config;
 }
@@ -38,6 +33,8 @@ namespace util {
 namespace ifs {
   class FieldsIFS;
   class ModelIFS;
+  class ModelBias;
+  class ModelBiasIncrement;
   class StateIFS;
 
 // -----------------------------------------------------------------------------
@@ -51,24 +48,23 @@ class LinearModelIFS : private boost::noncopyable,
  public:
   static const std::string classname() {return "ifs::LinearModelIFS";}
 
-  LinearModelIFS(const oops::Geometry &, const util::Config &,
-                 boost::shared_ptr<const ModelIFS>);
+  LinearModelIFS(const GeometryIFS &, const util::Config &, const ModelIFS &);
   ~LinearModelIFS();
 
 /// Model trajectory computation
-  void setTrajectory(const StateIFS &);
+  void setTrajectory(const StateIFS &, const ModelBias &);
 
 /// Prepare model integration
   void initTL(FieldsIFS &) const;
   void initAD(FieldsIFS &) const;
 
 /// Model integration
-  void stepTL(FieldsIFS &, const oops::NullModelAux &) const;
-  void stepAD(FieldsIFS &, oops::NullModelAux &) const;
+  void stepTL(FieldsIFS &, const ModelBiasIncrement &) const;
+  void stepAD(FieldsIFS &, ModelBiasIncrement &) const;
 
 /// Other utilities
   const util::Duration & timestep() const {return tstep_;}
-  const oops::Geometry & resolution() const {return resol_;}
+  const GeometryIFS & resolution() const {return resol_;}
   const oops::Variables & variables() const {return *vars_;}
   friend std::ostream & operator<<(std::ostream &, const LinearModelIFS &);
 
@@ -79,10 +75,10 @@ class LinearModelIFS : private boost::noncopyable,
 // Data
   F90conf * ifsConfig_;
   util::Duration tstep_;
-  const oops::Geometry resol_;
+  const GeometryIFS resol_;
   boost::scoped_ptr<const oops::Variables> vars_;
   std::map< util::DateTime, F90traj * > traj_;
-  boost::shared_ptr<const ModelIFS> lrmodel_;
+  const ModelIFS & lrmodel_;
 };
 // -----------------------------------------------------------------------------
 

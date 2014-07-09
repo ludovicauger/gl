@@ -3,7 +3,7 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine localization_setup_c(c_self, c_config, c_geom) &
+subroutine localization_setup_c(c_self, c_conf, c_geom) &
          & bind(c,name='ifs_localization_setup_f90')
 use iso_c_binding
 use localization_mod
@@ -11,8 +11,8 @@ use geometry_mod
 
 implicit none
 type(c_ptr), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_config  !< Configuration
-type(c_ptr), intent(in)    :: c_geom    !< Geometry
+type(c_ptr), intent(in)    :: c_conf  !< Configuration
+type(c_ptr), intent(in)    :: c_geom  !< Geometry
 
 type(localization), pointer :: self
 type(geometry),  pointer :: geom
@@ -20,7 +20,7 @@ type(geometry),  pointer :: geom
 call c_f_pointer(c_geom,geom)
 allocate(self)
 
-!call create_localization(self, geom, c_config)
+!call create_localization(self, geom, c_conf)
 call create_localization(self, geom)
 
 c_self = c_loc(self)

@@ -43,7 +43,7 @@ namespace oops {
  *  public:
  * 
  * // Constructor, destructor
- *   IncrementBase(const oops::Geometry &, const oops::Variables &, const util::DateTime &);
+ *   IncrementBase(const Geometry_ &, const oops::Variables &, const util::DateTime &);
  *   IncrementBase(const IncrementBase &);
  *   virtual ~IncrementBase();
  * 
@@ -174,21 +174,19 @@ void ModelIncrement<MODEL>::forecastTL(const ModelAuxIncr_ & mctl,
   const util::DateTime end(this->validTime() + len);
   LOG(Trace) << "ModelIncrement:forecastTL: Starting TL, time is " << this->validTime();
   this->initTL(tlm_);
-  post.initialize(this->validTime(), end, tlm_.timestep());
-  cost.initializeTL(this->validTime(), end, tlm_.timestep());
-  LOG(Info) << "Start TL" << *this;
-  post.process(*this);
-  cost.processTL(*this);
+  cost.initializeTL(*this, end, tlm_.timestep());
+  post.initialize(*this, end, tlm_.timestep());
+  LOG(Info) << "Start TL" << *this << mctl;
   while (this->validTime() < end) {
     this->stepTL(tlm_, mctl);
-    post.process(*this);
     cost.processTL(*this);
+    post.process(*this);
   }
   ASSERT(this->validTime() == end);
-  post.finalize();
-  cost.finalizeTL();
+  cost.finalizeTL(*this);
+  post.finalize(*this);
   LOG(Trace) << "ModelIncrement:forecastTL: Finished TL, time is " << this->validTime();
-  LOG(Info) << "End TL" << *this;
+  LOG(Info) << "End TL" << *this << mctl;
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>
@@ -200,22 +198,20 @@ void ModelIncrement<MODEL>::forecastAD(ModelAuxIncr_ & mctl,
   LOG(Trace) << "ModelIncrement:forecastAD: Starting AD, time is " << this->validTime();
   LOG(Trace) << "ModelIncrement:forecastAD: will stop at " << bgn;
   LOG(Trace) << "ModelIncrement:forecastAD: time step " << tlm_.timestep();
-  LOG(Info) << "Start AD" << *this;
-  post.initialize(bgn, this->validTime(), tlm_.timestep());
-  cost.initializeAD(bgn, this->validTime(), tlm_.timestep());
+  LOG(Info) << "Start AD" << *this << mctl;
+  post.initialize(*this, bgn, tlm_.timestep());
+  cost.initializeAD(*this, bgn, tlm_.timestep());
   while (this->validTime() > bgn) {
-    post.process(*this);
     cost.processAD(*this);
     this->stepAD(tlm_, mctl);
+    post.process(*this);
   }
-  post.process(*this);
-  cost.processAD(*this);
+  cost.finalizeAD(*this);
   this->initAD(tlm_);
   ASSERT(this->validTime() == bgn);
-  post.finalize();
-  cost.finalizeAD();
+  post.finalize(*this);
   LOG(Trace) << "ModelIncrement:forecastAD: Finished AD, time is " << this->validTime();
-  LOG(Info) << "End AD" << *this;
+  LOG(Info) << "End AD" << *this << mctl;
 }
 // -----------------------------------------------------------------------------
 

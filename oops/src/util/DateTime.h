@@ -56,19 +56,8 @@ class DateTime {
 
 // -- Methods
 
-  /// Set the time from an ISO 8601 format string: ${date}T${time}Z
-  /// where date is YYYYMMDD or YYYY-MM-DD and time is hhmmss or hh:mm:ss
-  void set(const std::string &);
-
-  /// Set the date and time from integers YYYY,MM,DD,hh,mm,ss
-  void set(const int &, const int &, const int &,
-           const int &, const int &, const int &);
-
   /// Convert the time to ISO 8601 format: YYYY-MM-DDThh:mm:ssZ
   std::string toString() const;
-
-  /// Get the date and time as integers
-  void get(int &, int &, int &, int &, int &, int &) const;
 
   // Operators to add/subtract a Duration to/from a DateTime
   DateTime& operator+=(const Duration &);
@@ -93,6 +82,10 @@ class DateTime {
 // -- Copy allowed
 // DateTime(const DateTime&); -- default shallow copy is OK
 // DateTime& operator=(const DateTime&); -- default assignment is OK
+
+/// Set the time from an ISO 8601 format string: ${date}T${time}Z
+/// where date is YYYYMMDD or YYYY-MM-DD and time is hhmmss or hh:mm:ss
+  void set(const std::string &);
 
   void stringToYYYYMMDDhhmmss(const std::string & str,
                               int & year, int & month, int & day,
@@ -125,8 +118,12 @@ inline std::istream& operator>> (std::istream& input, DateTime& t ) {
     return input;
 }
 
+// -----------------------------------------------------------------------------
+
 /// To use a date as key in a boost::map
 std::size_t hash_value(const util::DateTime&);
+
+// -----------------------------------------------------------------------------
 
 }  // namespace util
 

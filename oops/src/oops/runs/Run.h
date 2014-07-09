@@ -25,7 +25,6 @@
 #include "util/abor1_cpp.h"
 
 extern "C" {
-  void c_logger_init_();
   void set_err_trap_();
 }
 
@@ -69,7 +68,6 @@ Run<TASK>::Run(int argc, char ** argv) {
 
   const util::Config logConfig(*config_, "logging");
   logger::setLogging(logConfig);
-  c_logger_init_();  // initialise Fortran interface to Logger
   LOG(Info) << "Configuration input file is: " << configfile;
   LOG(Trace) << "Run constructed";
 

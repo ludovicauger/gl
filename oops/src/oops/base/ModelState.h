@@ -16,7 +16,6 @@
 #include <string>
 
 #include "logger/Logger.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/PostProcessor.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
@@ -37,8 +36,8 @@ namespace oops {
  *  public:
  * 
  * // Constructor, destructor
- *   State_(const oops::Geometry &, const oops::Variables &, const util::DateTime &);
- *   State_(const oops::Geometry &, const util::Config &);
+ *   State_(const Geometry_ &, const oops::Variables &, const util::DateTime &);
+ *   State_(const Geometry_ &, const util::Config &);
  *   State_(const State_ &);
  *   virtual ~State_();
  *   State_ & operator=(const State_ &);
@@ -56,7 +55,7 @@ namespace oops {
  * 
  *  protected:
  *    void init(const ModelConfig_ &);
- *    void step(const ModelConfig_ &, const oops::NullModelAux &);
+ *    void step(const ModelConfig_ &, const ModelAuxCtrl_ &);
  * };
  * ~~~~~~~~~~~~~~~~~~~~
  *
@@ -64,7 +63,7 @@ namespace oops {
  * inherited methods, will be the following:
  * ~~~~~~~~~~~~~~~~~~~~{.cc}
  * // Constructor, destructor   
- *   ModelState(const Geometry &, const ModelConfig_ &, const util::Config &);
+ *   ModelState(const Geometry_ &, const ModelConfig_ &, const util::Config &);
  *   ModelState(const State_ &, const ModelConfig_ &);
  *   ~ModelState();
  * 
@@ -136,20 +135,15 @@ void ModelState<MODEL>::forecast(const ModelAuxCtrl_ & mctl, const util::Duratio
                                  PostProcessor<State_> & post) {
   const util::DateTime end(this->validTime() + len);
   LOG(Info) << "ModelState:forecast: Starting forecast, time is " << this->validTime();
-//  LOG(Info) << "Start NL" << *this;
-    LOG(Info) << "ModelState:forecast: timestep = " << model_.timestep();
-    LOG(Info) << "ModelState:forecast: start time = " << this->validTime();
-    LOG(Info) << "ModelState:forecast: end time = " << end;
-  post.initialize(this->validTime(), end, model_.timestep());
+  LOG(Info) << "Start NL" << *this;
   this->init(model_);
-  post.process(*this);
+  post.initialize(*this, end, model_.timestep());
   while (this->validTime() < end) {
     this->step(model_, mctl);
     post.process(*this);
-    LOG(Info) << "ModelState:forecast: current time = " << this->validTime();
   }
   ASSERT(this->validTime() == end);
-  post.finalize();
+  post.finalize(*this);
   LOG(Info) << "ModelState:forecast: Finished forecast, time is " << this->validTime();
   LOG(Info) << "End NL" << *this;
 }

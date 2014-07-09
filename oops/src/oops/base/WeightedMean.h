@@ -17,10 +17,11 @@
 #include <cmath>
 #include <map>
 
+#include "oops/base/Accumulator.h"
+#include "oops/base/DolphChebyshev.h"
 #include "oops/base/PostBase.h"
-#include "util/Accumulator.h"
+#include "oops/base/WeightingFct.h"
 #include "util/DateTime.h"
-#include "util/DolphChebyshev.h"
 #include "util/Duration.h"
 #include "util/asser1.h"
 
@@ -35,25 +36,25 @@ namespace oops {
  *  computation method.
  */
 
-template <typename FLDS>
+template <typename MODEL, typename FLDS>
 class WeightedMean : public PostBase<FLDS> {
+  typedef typename MODEL::Geometry              Geometry_;
  public:
   WeightedMean(const util::DateTime &, const util::Duration &,
-               const Geometry &, const util::Config &);
+               const Geometry_ &, const util::Config &);
   virtual ~WeightedMean() {}
 
   FLDS * releaseMean();
 
  private:
-  void doInitialize(const util::DateTime &, const util::DateTime &,
-                    const util::Duration &);
+  void doInitialize(const FLDS &, const util::DateTime &, const util::Duration &);
 
   void doProcessing(const FLDS &);
 
   boost::scoped_ptr<WeightingFct> wfct_;
   std::map< util::DateTime, double > weights_;
-//  std::unique_ptr< Accumulator<FLDS, FLDS> > avg_;
-  Accumulator<FLDS, FLDS> * avg_;
+//  std::unique_ptr< Accumulator<MODEL, FLDS, FLDS> > avg_;
+  Accumulator<MODEL, FLDS, FLDS> * avg_;
   double sum_;
   bool linit_;
   const util::DateTime bgn_;
@@ -63,23 +64,25 @@ class WeightedMean : public PostBase<FLDS> {
 
 // =============================================================================
 
-template <typename FLDS>
-WeightedMean<FLDS>::WeightedMean(const util::DateTime & vt, const util::Duration & span,
-                                 const Geometry & resol, const util::Config & config)
+template <typename MODEL, typename FLDS>
+WeightedMean<MODEL, FLDS>::WeightedMean(const util::DateTime & vt,
+                                        const util::Duration & span,
+                                        const Geometry_ & resol,
+                                        const util::Config & config)
     : PostBase<FLDS>(vt-span/2, vt+span/2),
       wfct_(), weights_(), avg_(0), sum_(0.0), linit_(false),
       bgn_(vt-span/2), end_(vt+span/2), endleg_()
 {
   const Variables vars(config);
-  avg_ = new Accumulator<FLDS, FLDS>(resol, vars, vt);
+  avg_ = new Accumulator<MODEL, FLDS, FLDS>(resol, vars, vt);
 //  wfct_.reset(WeightFactory::create(config)); YT
   wfct_.reset(new DolphChebyshev(config));
 }
 
 // -----------------------------------------------------------------------------
 
-template <typename FLDS>
-FLDS * WeightedMean<FLDS>::releaseMean() {
+template <typename MODEL, typename FLDS>
+FLDS * WeightedMean<MODEL, FLDS>::releaseMean() {
   ASSERT(linit_);
   ASSERT(std::abs(sum_ - 1.0) < 1.0e-8);
   return avg_;
@@ -87,10 +90,11 @@ FLDS * WeightedMean<FLDS>::releaseMean() {
 
 // -----------------------------------------------------------------------------
 
-template <typename FLDS>
-void WeightedMean<FLDS>::doInitialize(const util::DateTime & bgn,
-                                      const util::DateTime & end,
-                                      const util::Duration & tstep) {
+template <typename MODEL, typename FLDS>
+void WeightedMean<MODEL, FLDS>::doInitialize(const FLDS & xx,
+                                             const util::DateTime & end,
+                                             const util::Duration & tstep) {
+  const util::DateTime bgn(xx.validTime());
   if (!linit_ && bgn <= end_ && end >= bgn_) {
     weights_ = wfct_->setWeights(bgn_, end_, tstep);
     linit_ = true;
@@ -100,8 +104,8 @@ void WeightedMean<FLDS>::doInitialize(const util::DateTime & bgn,
 
 // -----------------------------------------------------------------------------
 
-template <typename FLDS>
-void WeightedMean<FLDS>::doProcessing(const FLDS & xx) {
+template <typename MODEL, typename FLDS>
+void WeightedMean<MODEL, FLDS>::doProcessing(const FLDS & xx) {
   const util::DateTime now(xx.validTime());
   if (now != endleg_ || now == end_) {
     ASSERT(weights_.find(now) != weights_.end());

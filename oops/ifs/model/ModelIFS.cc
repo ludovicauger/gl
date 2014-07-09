@@ -14,26 +14,26 @@
 
 #include "logger/Logger.h"
 #include "model/FieldsIFS.h"
+#include "model/GeometryIFS.h"
 #include "model/IfsFortran.h"
-#include "oops/base/NullModelAux.h"
+#include "model/ModelBias.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/asser1.h"
 
 namespace ifs {
 // -----------------------------------------------------------------------------
-ModelIFS::ModelIFS(const oops::Geometry & resol, const util::Config & config)
+ModelIFS::ModelIFS(const GeometryIFS & resol, const util::Config & config)
   : geom_(resol)
 {
   LOG(Trace) << "ModelIFS::ModelIFS";
   tstep_ = util::Duration(config.getData("tstep"));
   LOG(Trace) << "ModelIFS: tstep is " << tstep_;
 
-  GeometryIFS geom(geom_);
   const util::Config * configc = &config;
-  ifs_setup_f90(&configc, geom.toFortran(), &ifsConfig_);
+  ifs_setup_f90(&configc, geom_.toFortran(), &ifsConfig_);
 
-  util::Config modelvars(config, util::ConfigEmpty());
+  util::Config modelvars(util::emptyConfig());
   vars_.reset(new oops::Variables(modelvars));
 
   LOG(Trace) << "ModelIFS created";
@@ -47,7 +47,7 @@ void ModelIFS::init(FieldsIFS & xx) const {
   ifs_prepare_integration_f90(&ifsConfig_, xx.toFortran());
 }
 // -----------------------------------------------------------------------------
-void ModelIFS::step(FieldsIFS & xx, const oops::NullModelAux & mctl) const {
+void ModelIFS::step(FieldsIFS & xx, const ModelBias & mctl) const {
   ifs_propagate_f90(&ifsConfig_, xx.toFortran());
 }
 // -----------------------------------------------------------------------------

@@ -14,22 +14,23 @@
 
 module datetime_mod
 
-use iso_c_binding
+use, intrinsic :: iso_c_binding
 use string_f_c_mod
+use logger_mod, only : logger, log_error
 use duration_mod
 
 implicit none
 private
-public datetime, datetime_create, datetime_delete, assignment(=), &
-     & f_c_datetime, c_f_datetime, datetime_to_string, &
+public datetime, datetime_create, datetime_set, datetime_delete, &
+     & assignment(=), c_f_datetime, datetime_to_string, &
      & operator(<), operator(<=), operator(>=), operator(>), &
-     & datetime_update, datetime_diff_string
+     & datetime_update, datetime_diff
 
 !>  Derived type encapsulating a C++ DateTime pointer.
 
 type datetime
   private
-  type(C_PTR) ptr
+  type(c_ptr) :: ptr = c_null_ptr
 end type datetime
 
 interface assignment(=)
@@ -64,10 +65,17 @@ subroutine datetime_create(fstring, self)
 implicit none
 type(datetime), intent(out)  :: self
 character(len=*), intent(in) :: fstring
-character(kind=C_CHAR,len=1) :: cstring(21)
+character(kind=c_char,len=1), allocatable :: cstring(:)
+character(len=20) :: cltest
+
+if (c_associated(self%ptr)) then
+  call datetime_to_string(self, cltest)
+  call logger(log_error, 'datetime_create self already is: '//cltest)
+  call abor1_ftn('datetime_create: ptr already associated')
+endif
 
 call f_c_string(fstring, cstring)
-self%ptr = datetime_construct_f(cstring)
+self%ptr = c_datetime_construct(cstring)
 
 end subroutine datetime_create
 
@@ -79,34 +87,33 @@ subroutine datetime_delete(self)
 implicit none
 type(datetime), intent(inout) :: self
 
-call datetime_destruct_f(self%ptr)
+if (c_associated(self%ptr)) then
+  call c_datetime_destruct(self%ptr)
+else
+  call abor1_ftn('datetime_delete: nothing to destruct')
+endif
 
 end subroutine datetime_delete
 
 !-------------------------------------------------------------------------------
 
-!> Delete a DateTime
+!> Copy a DateTime
 
 subroutine datetime_assign(self, other)
 implicit none
 type(datetime), intent(out) :: self
 type(datetime), intent(in)  :: other
+character(kind=c_char,len=1) :: cstring(21)
 
-! Possible memory leak...
-self%ptr = datetime_clone_f(other%ptr)
+call c_datetime_string(other%ptr, cstring)
+
+if (c_associated(self%ptr)) then
+  call c_datetime_set(cstring, self%ptr)
+else
+  self%ptr = c_datetime_construct(cstring)
+endif
 
 end subroutine datetime_assign
-
-!-------------------------------------------------------------------------------
-
-!> Convert a Fortran datetime to a C++ DateTime
-
-subroutine f_c_datetime(fdt, cdt)
-implicit none
-type(datetime), intent(in) :: fdt
-type(C_PTR), intent(out)   :: cdt
-cdt = fdt%ptr
-end subroutine f_c_datetime
 
 !-------------------------------------------------------------------------------
 
@@ -121,81 +128,33 @@ end subroutine c_f_datetime
 
 !-------------------------------------------------------------------------------
 
+!>  Create a DateTime from an ISO8601 string.
+
+subroutine datetime_set(fstring, self)
+implicit none
+type(datetime), intent(inout) :: self
+character(len=*), intent(in)  :: fstring
+character(kind=c_char,len=1), allocatable :: cstring(:)
+
+call f_c_string(fstring, cstring)
+call c_datetime_set(cstring, self%ptr)
+
+end subroutine datetime_set
+
+!-------------------------------------------------------------------------------
+
 !> Get DateTime as string
 
 subroutine datetime_to_string(fdt, fstring)
 implicit none
 type(datetime), intent(in)      :: fdt
 character(len=*), intent(inout) :: fstring
-character(kind=C_CHAR,len=1) :: cstring(21)
+character(kind=c_char,len=1) :: cstring(21)
 
-if (len(fstring)<20) call abor1_ftn('datetime_to_string: fstring too short')
-call datetime_string_f(fdt%ptr,cstring)
-call c_f_string(cstring,fstring)
+call c_datetime_string(fdt%ptr, cstring)
+call c_f_string(cstring, fstring)
 
 end subroutine datetime_to_string
-
-!-------------------------------------------------------------------------------
-
-subroutine datetime_diff_string(dt1, dt2, fstring)
-implicit none
-type(datetime), intent(in)      :: dt1, dt2
-character(len=*), intent(inout) :: fstring
-character(kind=C_CHAR,len=1) :: cstring(21)
-
-if (len(fstring)<20) call abor1_ftn('datetime_to_string: fstring too short')
-call datetime_diff_str_f(dt1%ptr, dt2%ptr, cstring)
-call c_f_string(cstring,fstring)
-
-end subroutine datetime_diff_string
-
-!-------------------------------------------------------------------------------
-
-logical function datetime_lt(dt1, dt2)
-implicit none
-type(datetime), intent(in) :: dt1, dt2
-real(c_double) :: zdiff
-
-call datetime_diff_f(dt1%ptr, dt2%ptr, zdiff)
-datetime_lt = (zdiff.lt.0.0_c_double)
-
-end function datetime_lt
-
-!-------------------------------------------------------------------------------
-
-logical function datetime_le(dt1, dt2)
-implicit none
-type(datetime), intent(in) :: dt1, dt2
-real(c_double) :: zdiff
-
-call datetime_diff_f(dt1%ptr, dt2%ptr, zdiff)
-datetime_le = (zdiff.le.0.0_c_double)
-
-end function datetime_le
-
-!-------------------------------------------------------------------------------
-
-logical function datetime_ge(dt1, dt2)
-implicit none
-type(datetime), intent(in) :: dt1, dt2
-real(c_double) :: zdiff
-
-call datetime_diff_f(dt1%ptr, dt2%ptr, zdiff)
-datetime_ge = (zdiff.ge.0.0_c_double)
-
-end function datetime_ge
-
-!-------------------------------------------------------------------------------
-
-logical function datetime_gt(dt1, dt2)
-implicit none
-type(datetime), intent(in) :: dt1, dt2
-real(c_double) :: zdiff
-
-call datetime_diff_f(dt1%ptr, dt2%ptr, zdiff)
-datetime_gt = (zdiff.gt.0.0_c_double)
-
-end function datetime_gt
 
 !-------------------------------------------------------------------------------
 
@@ -205,10 +164,49 @@ subroutine datetime_update(self, dt)
 implicit none
 type(datetime), intent(inout) :: self
 type(duration), intent(in)    :: dt
-
-call datetime_update_f(self%ptr, dt%ptr)
-
+call c_datetime_update(self%ptr, duration_seconds(dt))
 end subroutine datetime_update
+
+!-------------------------------------------------------------------------------
+
+subroutine datetime_diff(t1, t2, dt)
+implicit none
+type(datetime), intent(in)  :: t1, t2
+type(duration), intent(out) :: dt
+dt = c_datetime_diff(t1%ptr, t2%ptr)
+end subroutine datetime_diff
+
+!-------------------------------------------------------------------------------
+
+logical function datetime_lt(dt1, dt2)
+implicit none
+type(datetime), intent(in) :: dt1, dt2
+datetime_lt = (c_datetime_diff(dt1%ptr, dt2%ptr) < 0)
+end function datetime_lt
+
+!-------------------------------------------------------------------------------
+
+logical function datetime_le(dt1, dt2)
+implicit none
+type(datetime), intent(in) :: dt1, dt2
+datetime_le = (c_datetime_diff(dt1%ptr, dt2%ptr) <= 0)
+end function datetime_le
+
+!-------------------------------------------------------------------------------
+
+logical function datetime_ge(dt1, dt2)
+implicit none
+type(datetime), intent(in) :: dt1, dt2
+datetime_ge = (c_datetime_diff(dt1%ptr, dt2%ptr) >= 0)
+end function datetime_ge
+
+!-------------------------------------------------------------------------------
+
+logical function datetime_gt(dt1, dt2)
+implicit none
+type(datetime), intent(in) :: dt1, dt2
+datetime_gt = (c_datetime_diff(dt1%ptr, dt2%ptr) > 0)
+end function datetime_gt
 
 !-------------------------------------------------------------------------------
 

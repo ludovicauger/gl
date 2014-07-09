@@ -1,31 +1,50 @@
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
+!
+! Copyright 2011 ECMWF
+! 
+! This software was developed at ECMWF for evaluation
+! and may be used for academic and research purposes only.
+! The software is provided as is without any warranty.
+! 
+! This software can be used, copied and modified but not
+! redistributed or sold. This notice must be reproduced
+! on each copy made.
+!
 
 !> Interfaces to be called from C++ for Fortran handling of model fields
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_error_covariance_3d_setup_c(c_self, c_config, c_geom) &
+subroutine ifs_error_covariance_3d_setup_c(c_self, c_conf, c_geom) &
          & bind(c,name='ifs_error_covariance_3d_setup_f90')
 use iso_c_binding
-use error_covariance_3d_mod
-use geometry_mod
+use config_mod, only : config_get_string
+use error_covariance_3d_mod, only : error_covariance_3d, create
+use geometry_mod, only : geometry
+use logger_mod, only : logger, log_info
 use ostats_mod, only : ostats
 
 implicit none
 type(c_ptr), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_config  !< Configuration
-type(c_ptr), intent(in)    :: c_geom    !< Geometry
+type(c_ptr), intent(in)    :: c_conf  !< Configuration
+type(c_ptr), intent(in)    :: c_geom  !< Geometry
 
 type(error_covariance_3d), pointer :: self
 type(geometry),  pointer :: geom
 
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: clnamelist, record
+
 call c_f_pointer(c_geom,geom)
 allocate(self)
 
+clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+
+write(record,*)'ifs_error_covariance_3d_setup: namelists will be read from ', &
+             & trim(clnamelist)
+call logger(log_info, record)
+
 call ostats(41,0,CC='ifs_error_covariance_3d_setup_c')
-call create(self, geom)
+call create(self, geom, clnamelist)
 call ostats(41,1)
 
 c_self = c_loc(self)

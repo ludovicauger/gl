@@ -13,101 +13,228 @@
 #ifndef OOPS_ASSIMILATION_RPCGMINIMIZER_H_
 #define OOPS_ASSIMILATION_RPCGMINIMIZER_H_
 
+#include <string>
+#include <vector>
+
 #include "logger/Logger.h"
-#include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/CostFunction.h"
+#include "oops/assimilation/DualMinimizer.h"
 #include "oops/assimilation/DualVector.h"
 #include "oops/assimilation/HBHtMatrix.h"
-#include "oops/assimilation/HMatrix.h"
-#include "oops/assimilation/HtMatrix.h"
-#include "oops/assimilation/Minimizer.h"
-#include "oops/assimilation/RPCG.h"
 #include "oops/assimilation/RinvMatrix.h"
-#include "util/Config.h"
-#include "util/IdentityMatrix.h"
+#include "oops/base/IdentityMatrix.h"
 #include "util/dot_product.h"
-
-namespace util {
-  class Config;
-}
 
 namespace oops {
 
 /// RPCG Minimizer
 /*!
- * Observation space minimisation algorithm from
- * Gratton and Tshimanga, QJRMS, 135: 1573-1585 (2009).
+ * \brief Augmented Restricted Preconditioned Conjugate Gradients.
+ *
+ * This solver is based on the algorithm proposed in Gratton and Tshimanga, 
+ * QJRMS, 135: 1573-1585 (2009). It performs minimization in observation space.
+ *
+ * It solves the linear system \f$ (I + R^{-1}HBH^T) lambda  = H^T R^{-1}d \f$
+ * with \f$ HBH^T \f$ inner-product in the augmented observation space. 
+ *
+ * Note that the traditional \f$ B\f$-preconditioning in model space 
+ * corresponds to \f$I\f$ for this algorithm.
+ *
+ * A second-level preconditioner, \f$ G \f$, must be symmetric and 
+ * positive definite with respect to \f$ HBH^T \f$ inner-product. 
+ * Possible preconditioning is detailed in S. Gurol, PhD Manuscript, 2013. 
+ *
+ * On entry:
+ * -    vv      =  starting point, \f$ v_0 \f$.
+ * -    vvp     =  starting point augmented part, \f$ vp_0 \f$
+ * -    rr      = right hand side.
+ * -    dy      = \f$ H (xb - xk) \f$
+ * -    sigma   = \f$ (xb - xk)^T B^{-1} (xb - xk)\f$.
+ * -    HBHt    = \f$ HBH^T \f$.
+ * -    Rinv    = \f$ R^{-1} \f$.
+ * -    G       = preconditioner \f$ G \f$.
+ * -    Gt      = preconditioner transpose \f$ G^T \f$.
+ *
+ * On exit, vv and vvp will contain the solution \f$ lambda = [vv; vp] \f$ 
+ *
+ *  The return value is the achieved reduction in preconditioned residual norm.
+ *
+ *  Iteration will stop if the maximum iteration limit "maxiter" is reached
+ *  or if the preconditioned residual norm reduces by a factor of "tolerance".
  */
 
 // -----------------------------------------------------------------------------
 
-template<typename MODEL> class RPCGMinimizer : public Minimizer<MODEL> {
-  typedef ControlIncrement<MODEL>    CtrlInc_;
+template<typename MODEL> class RPCGMinimizer : public DualMinimizer<MODEL> {
   typedef CostFunction<MODEL>        CostFct_;
   typedef DualVector<MODEL>          Dual_;
+  typedef HBHtMatrix<MODEL>          HBHt_;
+  typedef RinvMatrix<MODEL>          Rinv_;
 
  public:
-  RPCGMinimizer() {}
+  const std::string classname() const {return "RPCGMinimizer";}
+  RPCGMinimizer(const util::Config &, const CostFct_ & J): DualMinimizer<MODEL>(J) {}
   ~RPCGMinimizer() {}
-  void minimize(const CostFct_ &, CtrlInc_ &, const util::Config &);
+
+ private:
+  double solve(Dual_ &, double &, Dual_ &, const HBHt_ &, const Rinv_ &,
+               const int &, const double &, Dual_ &, const double &);
 };
 
 // =============================================================================
 
 template<typename MODEL>
-void RPCGMinimizer<MODEL>::minimize(const CostFct_ & J, CtrlInc_ & dx,
-                                    const util::Config & config) {
-  int ninner = config.getInt("ninner");
-  double gnreduc = config.getReal("gradient_norm_reduction");
+double RPCGMinimizer<MODEL>::solve(Dual_ & vv, double & vvp, Dual_ & rr,
+                                   const HBHt_ & HBHt, const Rinv_ & Rinv,
+                                   const int & maxiter, const double & tolerance,
+                                   Dual_ & dy, const double & sigma) {
+  IdentityMatrix<Dual_> precond;
+  IdentityMatrix<Dual_> precondt;
 
-  LOG(Info) << "RPCGMinimizer: max iter = " << ninner
-            << ", requested norm reduction = " << gnreduc;
+  Dual_ zz(vv);
+  Dual_ ww(vv);
+  Dual_ pp(vv);
+  Dual_ tt(vv);
+  Dual_ ll(vv);
+  Dual_ qq(vv);
+  Dual_ w(vv);
+  Dual_ v(vv);
 
-// Define the matrices
-  IdentityMatrix<Dual_> I;
-  const HBHtMatrix<MODEL> HBHt(J);
-  const HtMatrix<MODEL> Ht(J);
-  const RinvMatrix<MODEL> Rinv(J);
-  const HMatrix<MODEL> H(J);
+  // augmented part of the vectors
+  double rrp = 1.0;
+  double llp;
+  double wwp;
+  double zzp;
+  double ppp = 0.0;
+  double ttp = 0.0;
+  double qqp;
+  double vp = 1.0;
+  double wp;
 
-// Define minimisation starting point in dual space
-  Dual_ vv;
-  for (unsigned jj = 0; jj < J.nterms(); ++jj) {
-    vv.append(J.jterm(jj).newDualVector());
+  std::vector<Dual_> vVEC;  // required for re-orthogonalization
+  std::vector<Dual_> wVEC;  // required for re-orthogonalization
+  std::vector<double> vpVEC;
+  std::vector<double> wpVEC;
+
+  // llaug = HBHtaug rraug
+  HBHt.multiply(rr, ll);
+  ll.axpy(rrp, dy);
+  llp = dot_product(dy, rr) + sigma*rrp;
+
+  // wwaug = Gtaug llaug
+  precondt.multiply(ll, ww);  // UPDATE WHEN G IS NOT IDENTITY
+  wwp = llp;
+
+  // zzaug = Gaug  rraug
+  precond.multiply(rr, zz);   // UPDATE WHEN G IS NOT IDENTITY
+  zzp = rrp;
+
+  double dotwr = dot_product(rr, ww) + rrp*wwp;
+  double normReduction;
+  double dotw0r0 = dotwr;
+  double dotwr_old;
+
+  v = rr;
+  v *= 1/sqrt(dotwr);
+  vp = rrp;
+  vp *= 1/sqrt(dotwr);
+  w = ww;
+  w *= 1/sqrt(dotwr);
+  wp = wwp;
+  wp *= 1/sqrt(dotwr);
+
+  vVEC.clear();
+  vpVEC.clear();
+  wVEC.clear();
+  wpVEC.clear();
+
+  vVEC.push_back(v);
+  vpVEC.push_back(vp);
+  wVEC.push_back(w);
+  wpVEC.push_back(wp);
+
+  for (int jiter = 0; jiter < maxiter; ++jiter) {
+    LOG(Info) << "RPCG Starting Iteration " << jiter+1;
+
+    if (jiter > 0) {
+      double beta = dotwr/dotwr_old;
+      LOG(Debug) << "RPCG beta = " << beta;
+
+      pp *= beta;
+      ppp *= beta;
+
+      tt *= beta;
+      ttp *= beta;
+    }
+
+    pp += zz;
+    ppp += zzp;  // ppaug = zzaug + beta*ppaug
+
+    tt += ww;
+    ttp += wwp;  // ttaug = wwaug + beta*ttaug
+
+    // (RinvHBHt + I) pp
+    Rinv.multiply(tt, qq);
+    qq += pp;
+    qqp = ppp;  // qqaug = ppaug + Rinv_aug ttaug
+
+    double alpha = dotwr/(dot_product(qq, tt) + qqp * ttp);
+    LOG(Debug) << "RPCG alpha = " << alpha;
+
+    vv.axpy(alpha, pp);
+    vvp = vvp + alpha*ppp;  // vvaug = vvaug + alpha*ppaug
+
+    rr.axpy(-alpha, qq);
+    rrp = rrp - alpha*qqp;  // rraug = rraug - alpha*qqaug
+
+    // Re-orthogonalization
+    for (int iiter = 0; iiter < jiter; ++iiter) {
+      double proj = dot_product(rr, wVEC[iiter]) + rrp * wpVEC[iiter];
+      rr.axpy(-proj, vVEC[iiter]);
+      rrp -= proj*vpVEC[iiter];
+    }
+
+    // llaug = HBHt_aug rraug
+    HBHt.multiply(rr, ll);
+    ll.axpy(rrp, dy);
+    llp = dot_product(dy, rr) + sigma * rrp;
+
+    // wwaug = Gt_aug llaug
+    precondt.multiply(ll, ww);  // UPDATE WHEN G IS NOT IDENTITY
+    wwp = llp;
+
+    // zzaug = Gaug  rraug
+    precond.multiply(rr, zz);   // UPDATE WHEN G IS NOT IDENTITY
+    zzp = rrp;
+
+    dotwr_old = dotwr;
+    dotwr = dot_product(ww, rr) + rrp * wwp;
+
+    v = rr;
+    v *= 1/sqrt(dotwr);
+    vp = rrp;
+    vp *= 1/sqrt(dotwr);
+    w = ww;
+    w *= 1/sqrt(dotwr);
+    wp = wwp;
+    wp *= 1/sqrt(dotwr);
+
+    vVEC.push_back(v);
+    vpVEC.push_back(vp);
+    wVEC.push_back(w);
+    wpVEC.push_back(wp);
+
+    normReduction = sqrt(dotwr/dotw0r0);
+
+    LOG(Info) << "RPCG end of iteration " << jiter+1
+              << ". Norm reduction= " << normReduction;
+
+    if (normReduction < tolerance) {
+      LOG(Info) << "RPCG: Achieved required reduction in residual norm.";
+      break;
+    }
   }
-  double vvp;
-
-// Get R^{-1} d
-  Dual_ rr;
-  for (unsigned jj = 0; jj < J.nterms(); ++jj) {
-    rr.append(J.jterm(jj).newGradientFG());
-  }
-  rr *= -1.0;
-
-// Compute a = H (xb - xk)
-  Dual_ dy;
-  H.multiply(J.jb().getFirstGuess(), dy);
-  dy *= -1.0;
-
-// Compute sigma = (xb - xk)^T Binv (xb - xk)
-  double sigma = dot_product(J.jb().getFirstGuess(), J.jb().getGradientFG());
-
-// Solve the linear system
-  double reduc = RPCG(vv, vvp, rr, HBHt, Rinv, I, I, ninner, gnreduc, dy, sigma);
-
-  LOG(Info) << "RPCGMinimizer: reduction in residual norm = " << reduc;
-
-// Recover solution in primal space
-  CtrlInc_ dh(dx);
-  Ht.multiply(vv, dh);
-  dh.axpy(-vvp, J.jb().getGradientFG());
-  J.jb().Bmult(dh, dx);    // BHtaug vvaug
-
-  LOG(Info) << "RPCGMinimizer: Estimated Final Jb = " << 0.5 * dot_product(dh, dx);
-
-// Save gradient Jb
-  J.jb().updateGradient(dh);
-  LOG(Info) << "RPCGMinimizer output" << dx;
+  return normReduction;
 }
 
 // -----------------------------------------------------------------------------

@@ -18,7 +18,6 @@
 #include "model/IncrementIFS.h"
 #include "model/ModelIFS.h"
 #include "model/StateIFS.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
 #include "util/Config.h"
 #include "logger/Logger.h"
@@ -27,15 +26,14 @@
 namespace ifs {
 // -----------------------------------------------------------------------------
 
-ErrorCovariance3D::ErrorCovariance3D(const oops::Geometry & resol,
-                                           const util::Config & bkgErrCovarConfig) {
+ErrorCovariance3D::ErrorCovariance3D(const GeometryIFS & resol,
+                                     const util::Config & bkgErrCovarConfig) {
   time_ = util::DateTime(bkgErrCovarConfig.getData("date"));
   const util::Config * configc = &bkgErrCovarConfig;
-  GeometryIFS geom(resol);
 
-  ifs_error_covariance_3d_setup_f90(&ftnSelf_, &configc, geom.toFortran());
+  ifs_error_covariance_3d_setup_f90(&ftnSelf_, &configc, resol.toFortran());
 
-  util::Config ctrlvars(bkgErrCovarConfig, util::ConfigEmpty());
+  util::Config ctrlvars(util::emptyConfig());
   ctrlvars_.reset(new oops::Variables(ctrlvars));
 
   LOG(Trace) << "ErrorCovariance3D created";
@@ -49,17 +47,16 @@ ErrorCovariance3D::~ErrorCovariance3D() {
 
 // -----------------------------------------------------------------------------
 
-void ErrorCovariance3D::linearize(const StateIFS & xb, const oops::Geometry & resol) {
-  geom_.reset(new oops::Geometry(resol));
-  GeometryIFS geom(resol);
+void ErrorCovariance3D::linearize(const StateIFS & xb, const GeometryIFS & resol) {
+  geom_.reset(new GeometryIFS(resol));
   ifs_error_covariance_3d_linearize_f90(&ftnSelf_, xb.getFields().toFortran(),
-                                        geom.toFortran());
+                                        geom_->toFortran());
 }
 
 // -----------------------------------------------------------------------------
 
 void ErrorCovariance3D::mult(const IncrementIFS & dxin,
-                                IncrementIFS & dxout) const {
+                             IncrementIFS & dxout) const {
   dxout.zero();
   ifs_error_covariance_3d_mult_f90(&ftnSelf_,
       dxin.getFields().toFortran(), dxout.getFields().toFortran());
@@ -68,10 +65,11 @@ void ErrorCovariance3D::mult(const IncrementIFS & dxin,
 // -----------------------------------------------------------------------------
 
 void ErrorCovariance3D::inv_mult(const IncrementIFS & dxin,
-                                    IncrementIFS & dxout) const {
+                                 IncrementIFS & dxout) const {
   dxout.zero();
-  ifs_error_covariance_3d_invmult_f90(&ftnSelf_,
-      dxin.getFields().toFortran(), dxout.getFields().toFortran());
+//  ifs_error_covariance_3d_invmult_f90(&ftnSelf_,
+//      dxin.getFields().toFortran(), dxout.getFields().toFortran());
+  LOG(Warning) << "ErrorCovariance3D inverse not implemented";
 }
 
 // -----------------------------------------------------------------------------

@@ -14,7 +14,7 @@
 
 module string_f_c_mod
 
-use iso_c_binding, only : C_CHAR, C_NULL_CHAR
+use, intrinsic :: iso_c_binding, only : c_char, c_null_char
 
 implicit none
 private
@@ -23,19 +23,22 @@ public f_c_string, c_f_string
 contains
 
 ! ------------------------------------------------------------------------------
-!> Convert Fortran string to C++ string.
+!> Convert Fortran string to allocatable C++ string.
 
 subroutine f_c_string(fstring, cstring)
 character(len=*), intent(in)               :: fstring
-character(kind=C_CHAR, len=1), intent(out) :: cstring(:)
+character(kind=c_char, len=1), allocatable, intent(inout) :: cstring(:)
 integer :: jj
 
-if (size(cstring)<len(fstring)+1) call abor1_ftn('f_c_string: cstring too short')
+if (allocated(cstring)) then
+  if (size(cstring)<len(fstring)+1) deallocate(cstring)
+endif
+if (.not.allocated(cstring)) allocate(cstring(len(fstring)+1))
 
 do jj=1,len(fstring)
   cstring(jj) = fstring(jj:jj)
 enddo
-cstring(len(fstring)+1) = C_NULL_CHAR
+cstring(len(fstring)+1) = c_null_char
 
 end subroutine f_c_string
 
@@ -43,7 +46,7 @@ end subroutine f_c_string
 !> Convert C++ string to Fortran string.
 
 subroutine c_f_string(cstring, fstring)
-character(kind=C_CHAR, len=1), intent(in) :: cstring(:)
+character(kind=c_char, len=1), intent(in) :: cstring(:)
 character(len=*), intent(inout)           :: fstring
 integer :: jj
 

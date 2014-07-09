@@ -295,7 +295,7 @@ IMPLICIT NONE
 TYPE(C_PTR),INTENT(INOUT) :: C_SELF
 TYPE(TYPE_OBSVEC), POINTER :: SELF
 
-INTEGER(C_INT), INTENT(IN) :: C_LEN
+INTEGER(KIND=C_INT), INTENT(IN) :: C_LEN
 CHARACTER(KIND=C_CHAR, len=1), dimension(C_LEN), intent(in) :: C_NAME
 integer, parameter :: max_string_length=100
 CHARACTER(LEN=max_string_length)    :: F_NAME
@@ -321,7 +321,7 @@ IMPLICIT NONE
 TYPE(C_PTR),INTENT(IN) :: C_SELF
 TYPE(TYPE_OBSVEC), POINTER :: SELF
 
-INTEGER(C_INT), INTENT(IN) :: C_LEN
+INTEGER(KIND=C_INT), INTENT(IN) :: C_LEN
 CHARACTER(KIND=C_CHAR, len=1), dimension(C_LEN), intent(in) :: C_NAME
 integer, parameter :: max_string_length=100
 CHARACTER(LEN=max_string_length)    :: F_NAME

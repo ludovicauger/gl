@@ -17,23 +17,20 @@
 #include <boost/noncopyable.hpp>
 #include <boost/scoped_ptr.hpp>
 
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
+#include "model/GeometryIFS.h"
 #include "model/IfsFortran.h"
 #include "util/Duration.h"
 #include "util/ObjectCounter.h"
 
 // Forward declarations
-namespace oops {
-  class NullModelAux;
-}
-
 namespace util {
   class Config;
 }
 
 namespace ifs {
   class FieldsIFS;
+  class ModelBias;
 
 /*!
  *  IFS nonlinear model definition and configuration parameters.
@@ -44,25 +41,25 @@ class ModelIFS: private boost::noncopyable, private util::ObjectCounter<ModelIFS
  public:
   static const std::string classname() {return "ifs::ModelIFS";}
 
-  ModelIFS(const oops::Geometry &, const util::Config &);
+  ModelIFS(const GeometryIFS &, const util::Config &);
   ~ModelIFS();
 
 /// Prepare model integration
   void init(FieldsIFS &) const;
 
 /// Model integration
-  void step(FieldsIFS &, const oops::NullModelAux &) const;
+  void step(FieldsIFS &, const ModelBias &) const;
   F90traj * stepTraj(FieldsIFS &) const;
 
 /// Other utilities
   const util::Duration & timestep() const {return tstep_;}
-  const oops::Geometry & resolution() const {return geom_;}
+  const GeometryIFS & resolution() const {return geom_;}
   const oops::Variables & variables() const {return *vars_;}
 
  private:
   F90conf * ifsConfig_;
   util::Duration tstep_;
-  const oops::Geometry geom_;
+  const GeometryIFS geom_;
   boost::scoped_ptr<const oops::Variables> vars_;
 };
 

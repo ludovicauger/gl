@@ -12,21 +12,31 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_geo_setup_c(c_self,c_config) bind(c,name='ifs_geo_setup_f90')
+subroutine ifs_geo_setup_c(c_self, c_conf) bind(c,name='ifs_geo_setup_f90')
 use iso_c_binding
+use config_mod, only : config_get_string
 use geometry_mod
 use ostats_mod, only : ostats
+use logger_mod, only : logger, log_info
 implicit none
 type(c_ptr), intent(inout) :: c_self
-type(c_ptr), intent(in)    :: c_config !< XML configuration
+type(c_ptr), intent(in)    :: c_conf  !< XML configuration
 type(geometry), pointer :: self
 type(geometry), pointer, save :: TheGeometry => null()
+integer, parameter :: max_string_length=200 ! Yuk!
+character(len=max_string_length) :: clnamelist, clorofile, record
+
+clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
+clorofile = config_get_string(c_conf, len(clorofile), "orogfile");
+
+write(record,*)'ifs_geo_setup: namelists will be read from ',trim(clnamelist)
+call logger(log_info, record)
 
 if (.not.associated(TheGeometry)) then
   call ostats(21,0,CC='ifs_geo_setup_c')
   allocate(TheGeometry)
   call ostats(21,1)
-  call geo_setup(TheGeometry)
+  call geo_setup(TheGeometry, clnamelist, clorofile)
 endif
 self => TheGeometry ! Erm...
 c_self = c_loc(self)

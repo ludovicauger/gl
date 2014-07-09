@@ -21,7 +21,7 @@
 
 subroutine ifs_init_c(c_conf) bind(c,name='ifs_init_f90')
 use iso_c_binding
-use c_config_mod
+use config_mod
 use ostats_mod, only : ostats
 implicit none
 type(c_ptr), intent(in) :: c_conf
@@ -29,7 +29,7 @@ character(len=4) :: expv
 
 call ostats(61,0,CC='ifs_init_c')
 
-expv = c_config_get_data(c_conf, len(expv), "expver");
+expv = config_get_string(c_conf, len(expv), "expver");
 
 CALL IFS_INIT(expv)
 

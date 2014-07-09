@@ -18,12 +18,10 @@
 #include <cmath>
 #include <map>
 
+#include "oops/base/DolphChebyshev.h"
 #include "oops/base/PostBaseAD.h"
-#include "oops/base/Geometry.h"
-#include "oops/base/Variables.h"
-#include "util/Accumulator.h"
+#include "oops/base/WeightingFct.h"
 #include "util/DateTime.h"
-#include "util/DolphChebyshev.h"
 #include "util/Duration.h"
 #include "util/asser1.h"
 
@@ -45,23 +43,19 @@ template <typename INCR>
 class WeightedDiffAD : public PostBaseAD<INCR> {
  public:
   WeightedDiffAD(const util::DateTime &, const util::Duration &,
-                   const Geometry &, const util::Config &,
-                   const util::Duration &, WeightingFct &);
+                 const util::Duration &, WeightingFct &,
+                 boost::shared_ptr<const INCR>);
 
   virtual ~WeightedDiffAD() {}
 
-  void setupAD(boost::shared_ptr<const INCR>);
-
  private:
 
-  void doFirstAD(const util::DateTime &, const util::DateTime &,
-                 const util::Duration &);
+  void doFirstAD(INCR &, const util::DateTime &, const util::Duration &);
   void doProcessingAD(INCR &);
-  void doLastAD() {}
+  void doLastAD(INCR &) {}
 
   WeightingFct & wfct_;
   std::map< util::DateTime, double > weights_;
-  Accumulator<INCR, INCR> * avg_;
   boost::shared_ptr<const INCR> forcing_;
   double sum_;
   bool linit_;
@@ -71,8 +65,6 @@ class WeightedDiffAD : public PostBaseAD<INCR> {
   util::Duration tstep_;
   util::DateTime bgnleg_;
   util::DateTime endleg_;
-  Variables vars_;
-  Geometry resol_;
 };
 
 // =============================================================================
@@ -80,29 +72,22 @@ class WeightedDiffAD : public PostBaseAD<INCR> {
 template <typename INCR>
 WeightedDiffAD<INCR>::WeightedDiffAD(const util::DateTime & vt,
                                      const util::Duration & span,
-                                     const Geometry & resol,
-                                     const util::Config & config,
                                      const util::Duration & tstep,
-                                     WeightingFct & wfct)
+                                     WeightingFct & wfct,
+                                     boost::shared_ptr<const INCR> forcing)
   : PostBaseAD<INCR>(vt-span/2, vt+span/2),
-    wfct_(wfct), weights_(), avg_(0), forcing_(), sum_(0.0), linit_(false),
+    wfct_(wfct), weights_(), forcing_(forcing), sum_(0.0), linit_(false),
     vtime_(vt), bgn_(vt-span/2), end_(vt+span/2), tstep_(tstep),
-    bgnleg_(), endleg_(), vars_(config), resol_(resol)
+    bgnleg_(), endleg_()
 {}
 
 // -----------------------------------------------------------------------------
 
 template <typename INCR>
-void WeightedDiffAD<INCR>::setupAD(boost::shared_ptr<const INCR> forcing) {
-  forcing_ = forcing;
-}
-
-// -----------------------------------------------------------------------------
-
-template <typename INCR>
-void WeightedDiffAD<INCR>::doFirstAD(const util::DateTime & bgn,
-                                     const util::DateTime & end,
+void WeightedDiffAD<INCR>::doFirstAD(INCR & dx,
+                                     const util::DateTime & bgn,
                                      const util::Duration & tstep) {
+  const util::DateTime end(dx.validTime());
   ASSERT(bgn <= end);
   if (!linit_ && bgn <= end_ && end >= bgn_) {
     if (tstep_ == util::Duration(0)) tstep_ = tstep;
@@ -119,13 +104,13 @@ void WeightedDiffAD<INCR>::doFirstAD(const util::DateTime & bgn,
 // -----------------------------------------------------------------------------
 
 template <typename INCR>
-void WeightedDiffAD<INCR>::doProcessingAD(INCR & xx) {
-  const util::DateTime now(xx.validTime());
+void WeightedDiffAD<INCR>::doProcessingAD(INCR & dx) {
+  const util::DateTime now(dx.validTime());
   if (((bgnleg_ < end_ && endleg_ > bgn_) || bgnleg_ == endleg_) &&
       (now != endleg_ || now == end_ || now == bgnleg_)) {
     ASSERT(weights_.find(now) != weights_.end());
     const double zz = weights_[now];
-    xx.axpy(zz, *forcing_, false);
+    dx.axpy(zz, *forcing_, false);
     sum_ += zz;
   }
 }

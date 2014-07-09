@@ -13,7 +13,6 @@
 #ifndef OOPS_ASSIMILATION_COSTFCTWEAK_H_
 #define OOPS_ASSIMILATION_COSTFCTWEAK_H_
 
-#include <boost/ptr_container/ptr_vector.hpp>
 #include <map>
 
 #include "logger/Logger.h"
@@ -22,7 +21,6 @@
 #include "oops/assimilation/CostJcDFI.h"
 #include "oops/assimilation/CostJo.h"
 #include "oops/assimilation/CostTermBase.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/ModelIncrement.h"
 #include "oops/base/ModelState.h"
 #include "oops/base/PostProcessor.h"
@@ -32,12 +30,7 @@
 #include "util/Config.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
-#include "util/abor1_cpp.h"
 #include "util/asser1.h"
-
-namespace util {
-  class Config;
-}
 
 namespace oops {
 
@@ -49,6 +42,7 @@ namespace oops {
 // -----------------------------------------------------------------------------
 
 template<typename MODEL> class CostFctWeak : public CostFunction<MODEL> {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
@@ -60,18 +54,22 @@ template<typename MODEL> class CostFctWeak : public CostFunction<MODEL> {
   CostFctWeak(const util::Config &, const ModelConfig_ &);
   ~CostFctWeak() {}
 
-  void runTLM(CtrlInc_ &,
-              PostProcessor<Increment_> &, PostProcessorTL<Increment_> &) const;
-  void runADJ(CtrlInc_ &,
-              PostProcessor<Increment_> &, PostProcessorAD<Increment_> &) const;
+  void runTLM(const CtrlInc_ &, PostProcessorTL<Increment_> &,
+              PostProcessor<Increment_>) const;
+  void runADJ(CtrlInc_ &, PostProcessorAD<Increment_> &,
+              PostProcessor<Increment_>) const;
+  void zeroAD(CtrlInc_ &) const;
+
+  void runTLM(CtrlInc_ &, const bool idmodel = false) const;
+  void runADJ(CtrlInc_ &, const bool idmodel = false) const;
 
  private:
-  void runNL(CtrlVar_ &, PostProcessor<State_> &) const;
+  void runNL(const CtrlVar_ &, PostProcessor<State_> &) const;
   void addIncr(CtrlVar_ &, const CtrlInc_ &, PostProcessor<Increment_> &) const;
 
-  CostJbJq<MODEL>     * newJb(const util::Config &, const Geometry &) const;
+  CostJbJq<MODEL>     * newJb(const util::Config &, const Geometry_ &) const;
   CostJo<MODEL>       * newJo(const util::Config &) const;
-  CostTermBase<MODEL> * newJc(const util::Config &, const Geometry &) const;
+  CostTermBase<MODEL> * newJc(const util::Config &, const Geometry_ &) const;
 
   util::Duration windowLength_;
   util::DateTime windowBegin_;
@@ -108,8 +106,8 @@ CostFctWeak<MODEL>::CostFctWeak(const util::Config & config, const ModelConfig_ 
 
 template <typename MODEL>
 CostJbJq<MODEL> * CostFctWeak<MODEL>::newJb(const util::Config & jbConf,
-                                            const Geometry & resol) const {
-  return new CostJbJq<MODEL>(jbConf, resol, windowSub_);
+                                            const Geometry_ & resol) const {
+  return new CostJbJq<MODEL>(jbConf, resol, windowSub_, tlforcing_);
 }
 
 // -----------------------------------------------------------------------------
@@ -123,7 +121,7 @@ CostJo<MODEL> * CostFctWeak<MODEL>::newJo(const util::Config & joConf) const {
 
 template <typename MODEL>
 CostTermBase<MODEL> * CostFctWeak<MODEL>::newJc(const util::Config & jcConf,
-                                                const Geometry & resol) const {
+                                                const Geometry_ & resol) const {
   const util::Config jcdfi(jcConf, "jcdfi");
   const util::DateTime vt(windowBegin_ + windowLength_/2);
   return new CostJcDFI<MODEL>(jcdfi, resol, vt, windowLength_);
@@ -132,70 +130,137 @@ CostTermBase<MODEL> * CostFctWeak<MODEL>::newJc(const util::Config & jcConf,
 // -----------------------------------------------------------------------------
 
 template <typename MODEL>
-void CostFctWeak<MODEL>::runNL(CtrlVar_ & xx,
+void CostFctWeak<MODEL>::runNL(const CtrlVar_ & xx,
                                PostProcessor<State_> & post) const {
   for (int jsub = 0; jsub < nsubwin_; ++jsub) {
     util::DateTime bgn(windowBegin_ + jsub*windowSub_);
     util::DateTime end(bgn + windowSub_);
 
-    ModelState<MODEL> zz(xx[jsub], CostFct_::getModel());
+    ModelState<MODEL> zz(xx.state()[jsub], CostFct_::getModel());
 
     ASSERT(zz.validTime() == bgn);
     zz.forecast(xx.modVar(), windowSub_, post);
     ASSERT(zz.validTime() == end);
-
-    xx[jsub] = zz;
   }
 }
 
 // -----------------------------------------------------------------------------
 
 template <typename MODEL>
-void CostFctWeak<MODEL>::runTLM(CtrlInc_ & dx,
-                                PostProcessor<Increment_> & post,
-                                PostProcessorTL<Increment_> & cost) const {
-  for (int jsub = 0; jsub < nsubwin_; ++jsub) {
+void CostFctWeak<MODEL>::runTLM(const CtrlInc_ & dx,
+                                PostProcessorTL<Increment_> & cost,
+                                PostProcessor<Increment_> post) const {
+  Increment_ dw(dx.state()[0], false);
+  for (int jsub = dx.state().first(); jsub <= dx.state().last(); ++jsub) {
     util::DateTime bgn(windowBegin_ + jsub*windowSub_);
     util::DateTime end(bgn + windowSub_);
 
-    ASSERT(dx[jsub].validTime() == bgn);
-    if (tlforcing_ && jsub > 0) dx[jsub] += dx[jsub-1];
-    ModelIncrement<MODEL> dz(dx[jsub], CostFct_::getTLM(jsub));
+    ASSERT(dx.state()[jsub].validTime() == bgn);
+    ModelIncrement<MODEL> dz(dx.state()[jsub], CostFct_::getTLM(jsub));
+    if (tlforcing_ && jsub > 0) dz += dw;
     dz.forecastTL(dx.modVar(), windowSub_, post, cost);
-    dx[jsub] = dz;
-    ASSERT(dx[jsub].validTime() == end);
+    dw = dz;
+    ASSERT(dz.validTime() == end);
   }
+}
+
+// -----------------------------------------------------------------------------
+
+template <typename MODEL>
+void CostFctWeak<MODEL>::runTLM(CtrlInc_ & dx, const bool idmodel) const {
+  PostProcessor<Increment_> post;
+  PostProcessorTL<Increment_> cost;
+  ASSERT(!tlforcing_);
+
+  for (int jsub = dx.state().first(); jsub <= dx.state().last(); ++jsub) {
+    util::DateTime bgn(windowBegin_ + jsub*windowSub_);
+    util::DateTime end(bgn + windowSub_);
+    ASSERT(dx.state()[jsub].validTime() == bgn);
+
+    if (idmodel) {
+      dx.state()[jsub].timeUpdate(windowSub_);
+    } else {
+      ModelIncrement<MODEL> dz(dx.state()[jsub], CostFct_::getTLM(jsub));
+      dz.forecastTL(dx.modVar(), windowSub_, post, cost);
+      dx.state()[jsub] = dz;
+    }
+
+    ASSERT(dx.state()[jsub].validTime() == end);
+  }
+
+  dx.state().shift_forward();
+}
+
+// -----------------------------------------------------------------------------
+
+template <typename MODEL>
+void CostFctWeak<MODEL>::zeroAD(CtrlInc_ & dx) const {
+  util::DateTime end(windowBegin_);
+  for (int jsub = dx.state().first(); jsub <= dx.state().last(); ++jsub) {
+    util::DateTime end(windowBegin_ + (jsub+1)*windowSub_);
+    dx.state()[jsub].zero(end);
+  }
+  dx.modVar().zero();
+  dx.obsVar().zero();
 }
 
 // -----------------------------------------------------------------------------
 
 template <typename MODEL>
 void CostFctWeak<MODEL>::runADJ(CtrlInc_ & dx,
-                                PostProcessor<Increment_> & post,
-                                PostProcessorAD<Increment_> & cost) const {
-  for (int jsub = nsubwin_-1; jsub >= 0; --jsub) {
+                                PostProcessorAD<Increment_> & cost,
+                                PostProcessor<Increment_> post) const {
+  for (int jsub = dx.state().last(); jsub >= dx.state().first(); --jsub) {
     util::DateTime bgn(windowBegin_ + jsub*windowSub_);
     util::DateTime end(bgn + windowSub_);
 
-    ASSERT(dx[jsub].validTime() == end);
-    ModelIncrement<MODEL> dz(dx[jsub], CostFct_::getTLM(jsub));
+    ASSERT(dx.state()[jsub].validTime() == end);
+    ModelIncrement<MODEL> dz(dx.state()[jsub], CostFct_::getTLM(jsub));
     dz.forecastAD(dx.modVar(), windowSub_, post, cost);
-    dx[jsub] = dz;
-    if (tlforcing_ && jsub > 0) dx[jsub-1] += dx[jsub];
-    ASSERT(dx[jsub].validTime() == bgn);
+    dx.state()[jsub] = dz;
+    if (tlforcing_ && jsub > 0) dx.state()[jsub-1] += dx.state()[jsub];
+    ASSERT(dx.state()[jsub].validTime() == bgn);
   }
 }
 
 // -----------------------------------------------------------------------------
 
+template <typename MODEL>
+void CostFctWeak<MODEL>::runADJ(CtrlInc_ & dx, const bool idmodel) const {
+  PostProcessor<Increment_> post;
+  PostProcessorAD<Increment_> cost;
+  ASSERT(!tlforcing_);
+
+  dx.state().shift_backward();
+
+  for (int jsub = dx.state().last(); jsub >= dx.state().first(); --jsub) {
+    util::DateTime bgn(windowBegin_ + jsub*windowSub_);
+    util::DateTime end(bgn + windowSub_);
+    ASSERT(dx.state()[jsub].validTime() == end);
+
+    if (idmodel) {
+      dx.state()[jsub].timeUpdate(-windowSub_);
+    } else {
+      ModelIncrement<MODEL> dz(dx.state()[jsub], CostFct_::getTLM(jsub));
+      dz.forecastAD(dx.modVar(), windowSub_, post, cost);
+      dx.state()[jsub] = dz;
+    }
+
+    ASSERT(dx.state()[jsub].validTime() == bgn);
+  }
+}
+
+// -----------------------------------------------------------------------------
+
+
 template<typename MODEL>
 void CostFctWeak<MODEL>::addIncr(CtrlVar_ & xx, const CtrlInc_ & dx,
                                  PostProcessor<Increment_> & post) const {
   if (tlforcing_) {
-    Increment_ xi(dx[0]);
-    for (int jsub = 0; jsub < nsubwin_; ++jsub) {
-      if (jsub > 0) xi += dx[jsub];
-      xx[jsub] += xi;
+    Increment_ xi(dx.state()[0]);
+    for (unsigned jsub = 0; jsub < nsubwin_; ++jsub) {
+      if (jsub > 0) xi += dx.state()[jsub];
+      xx.state()[jsub] += xi;
       if (jsub < nsubwin_-1) {
         ModelIncrement<MODEL> dz(xi, CostFct_::getTLM(jsub));
         dz.forecastTL(dx.modVar(), windowSub_, post);
@@ -203,7 +268,9 @@ void CostFctWeak<MODEL>::addIncr(CtrlVar_ & xx, const CtrlInc_ & dx,
       }
     }
   } else {
-    dx.updateControlVariable(xx);
+    for (unsigned jsub = 0; jsub < nsubwin_; ++jsub) {
+      xx.state()[jsub] += dx.state()[jsub];
+    }
   }
 }
 

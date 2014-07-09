@@ -35,23 +35,20 @@ template <typename MODEL, typename INCR> class ObserverAD : public PostBaseAD<IN
   typedef Departures<MODEL>                     Departures_;
 
  public:
-  ObserverAD(boost::shared_ptr<const Departures_>, ObsAuxIncr_ *,
+  ObserverAD(boost::shared_ptr<const Departures_>, ObsAuxIncr_ &,
              const ObsOpTraj_ &, const util::Duration &, const bool subwin = false);
   ~ObserverAD() {}
 
-  ObsAuxIncr_ * releaseAD() {return ybias_.release();}
-
  private:
 // Methods
-  void doFirstAD(const util::DateTime &, const util::DateTime &,
-                 const util::Duration &);
+  void doFirstAD(INCR &, const util::DateTime &, const util::Duration &);
   void doProcessingAD(INCR &);
-  void doLastAD();
+  void doLastAD(INCR &);
 
 
 // Data
   boost::shared_ptr<const Departures_> ydep_;
-  std::auto_ptr<ObsAuxIncr_> ybias_;
+  ObsAuxIncr_ & ybias_;
   const ObsOpTraj_ & traj_;
 
   util::DateTime winbgn_;   //!< Begining of assimilation window
@@ -68,7 +65,7 @@ template <typename MODEL, typename INCR> class ObserverAD : public PostBaseAD<IN
 
 template <typename MODEL, typename INCR>
 ObserverAD<MODEL, INCR>::ObserverAD(boost::shared_ptr<const Departures_> ydep,
-                                    ObsAuxIncr_ * ybias,
+                                    ObsAuxIncr_ & ybias,
                                     const ObsOpTraj_ & traj, const util::Duration & tslot,
                                     const bool subwin)
   : PostBaseAD<INCR>(ydep->windowStart(), ydep->windowEnd()),
@@ -78,9 +75,10 @@ ObserverAD<MODEL, INCR>::ObserverAD(boost::shared_ptr<const Departures_> ydep,
 {}
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>
-void ObserverAD<MODEL, INCR>::doFirstAD(const util::DateTime & bgn,
-            const util::DateTime & end, const util::Duration & tstep) {
+void ObserverAD<MODEL, INCR>::doFirstAD(INCR & dx, const util::DateTime & bgn,
+                                        const util::Duration & tstep) {
   if (hslot_ == util::Duration(0)) hslot_ = tstep/2;
+  const util::DateTime end(dx.validTime());
   if (subwindows_) {
     if (bgn == end) {
       bgn_ = bgn - hslot_;
@@ -93,7 +91,7 @@ void ObserverAD<MODEL, INCR>::doFirstAD(const util::DateTime & bgn,
   if (bgn_ < winbgn_) bgn_ = winbgn_;
   if (end_ > winend_) end_ = winend_;
   gom_.reset(ydep_->newGOM(bgn_, end_));
-  ydep_->runObsOperatorAD(*gom_, *ybias_, traj_);
+  ydep_->runObsOperatorAD(*gom_, ybias_, traj_);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>
@@ -111,7 +109,7 @@ void ObserverAD<MODEL, INCR>::doProcessingAD(INCR & dx) {
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>
-void ObserverAD<MODEL, INCR>::doLastAD() {
+void ObserverAD<MODEL, INCR>::doLastAD(INCR &) {
   gom_.reset();
 }
 // -----------------------------------------------------------------------------

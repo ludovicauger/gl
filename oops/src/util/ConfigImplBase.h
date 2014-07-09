@@ -90,5 +90,5 @@ namespace util {
     ConfigImplBase & operator=(const ConfigImplBase &);  // no assignment
   };
 
-}  // namespace oops
+}  // namespace util
 #endif  // UTIL_CONFIGIMPLBASE_H_

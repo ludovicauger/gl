@@ -18,7 +18,6 @@
 #include <string>
 
 #include "logger/Logger.h"
-#include "oops/base/Geometry.h"
 #include "util/Config.h"
 #include "util/abor1_cpp.h"
 
@@ -34,13 +33,14 @@ namespace oops {
 /// Abstract base class for model space error covariances.
 template <typename MODEL>
 class ModelSpaceCovarianceBase {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::State                 State_;
 
  public:
   virtual ~ModelSpaceCovarianceBase() {}
 
-  virtual void linearize(const State_ &, const Geometry &) =0;
+  virtual void linearize(const State_ &, const Geometry_ &) =0;
 
   virtual void mult(const Increment_ &, Increment_ &) const =0;
   virtual void inv_mult(const Increment_ &, Increment_ &) const =0;
@@ -54,15 +54,16 @@ class ModelSpaceCovarianceBase {
 /// Covariance Factory
 template <typename MODEL>
 class CovarianceFactory {
+  typedef typename MODEL::Geometry              Geometry_;
  public:
   static ModelSpaceCovarianceBase<MODEL> * create(const util::Config &,
-                                                  const Geometry &);
+                                                  const Geometry_ &);
   virtual ~CovarianceFactory() { makers_.clear(); }
  protected:
   explicit CovarianceFactory(const std::string &);
  private:
   virtual ModelSpaceCovarianceBase<MODEL> * make(const util::Config &,
-                                                 const Geometry &) =0;
+                                                 const Geometry_ &) =0;
   static std::map < std::string, CovarianceFactory<MODEL> * > makers_;
 };
 
@@ -70,8 +71,9 @@ class CovarianceFactory {
 
 template<class MODEL, class COVAR>
 class CovarMaker : public CovarianceFactory<MODEL> {
+  typedef typename MODEL::Geometry              Geometry_;
   virtual ModelSpaceCovarianceBase<MODEL> * make(const util::Config & conf,
-                                                 const Geometry & resol) {
+                                                 const Geometry_ & resol) {
     return new COVAR(resol, conf);
   }
  public:
@@ -99,7 +101,7 @@ CovarianceFactory<MODEL>::CovarianceFactory(const std::string & name) {
 template <typename MODEL>
 ModelSpaceCovarianceBase<MODEL>* CovarianceFactory<MODEL>::create(
                                                          const util::Config & conf,
-                                                         const Geometry & resol) {
+                                                         const Geometry_ & resol) {
   const std::string id = conf.getData("covariance");
   LOG(Trace) << "ModelSpaceCovarianceBase type = " << id;
   typename std::map<std::string, CovarianceFactory<MODEL>*>::iterator

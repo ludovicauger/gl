@@ -31,6 +31,7 @@ namespace test {
 // A singleton - so we don't re-make States for every test
 
 template <typename MODEL> class TestIncrementMaker {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
 
  public:
@@ -47,7 +48,7 @@ template <typename MODEL> class TestIncrementMaker {
 
 // Setup a state
     const util::Config resolConfig(*config_, "resolution");
-    const oops::Geometry resol(resolConfig);
+    const Geometry_ resol(resolConfig);
     const util::Config modelConfig(*config_, "model");
     const typename MODEL::ModelConfiguration model(resol, modelConfig);
     const util::Config bgConfig(*config_, "state");

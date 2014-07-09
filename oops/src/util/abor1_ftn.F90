@@ -15,24 +15,23 @@
 !> Prints an error message and stops the execution.
 
 subroutine abor1_ftn(cderror)
-use ISO_C_BINDING
-use ftn_c_string_conversion
+use, intrinsic :: iso_c_binding
+use string_f_c_mod
 implicit none
 
 character(len=*), intent(in) :: cderror !< The error message
 
-character(kind=C_CHAR,len=1), allocatable :: c_string(:)
+character(kind=c_char,len=1), allocatable :: c_string(:)
 
 interface
   subroutine abor1_cpp(str) BIND(C,NAME='abor1_cpp_')
-    use ISO_C_BINDING
+    use, intrinsic :: iso_c_binding
     implicit none
-    character(kind=C_CHAR, len=1), intent(in) :: str(*)
+    character(kind=c_char, len=1), intent(in) :: str(*)
   end subroutine abor1_cpp
 end interface
 
-allocate(c_string(len(cderror)+1))
-c_string = ftn_to_c_string(cderror)
+call f_c_string(cderror, c_string)
 
 call abor1_cpp(c_string)
 call exit(1) ! just in case!!!

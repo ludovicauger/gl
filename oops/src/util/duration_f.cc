@@ -12,42 +12,38 @@
 
 #include "util/duration_f.h"
 
-#include <string.h>
-
+#include <cstring>
 #include <string>
 
 #include "util/Duration.h"
+#include "util/asser1.h"
 
-namespace oops {
+namespace util {
 
 // -----------------------------------------------------------------------------
 
-util::Duration * duration_construct_f(const char str[]) {
+int64_t duration_str_int_f(const char str[]) {
   std::string s(str);
-  return new util::Duration(s);
+  util::Duration d(s);
+  return d.toSeconds();
 }
 
 // -----------------------------------------------------------------------------
 
-void duration_destruct_f(util::Duration * dt) {
-  delete dt;
+int64_t duration_int_f(const util::Duration * dt) {
+  return dt->toSeconds();
 }
 
 // -----------------------------------------------------------------------------
 
-void duration_string_f(const util::Duration * dt, char str[]) {
-  const std::string ss(dt->toString());
-  size_t lenss = ss.size();
-  strncpy(str, ss.c_str(), lenss);
+void duration_int_str_f(const int64_t & dt, char str[21]) {
+  util::Duration d(dt);
+  std::string s(d.toString());
+  ASSERT(s.length() < 21);
+//  snprintf(str, sizeof(str), s.c_str());
+  std::strcpy(str, s.c_str());
 }
 
 // -----------------------------------------------------------------------------
 
-void duration_real_f(const util::Duration * dt, double & zd) {
-  int64_t idt = dt->toSeconds();
-  zd = idt;  // converts from int64_t to double
-}
-
-// -----------------------------------------------------------------------------
-
-}  // namespace oops
+}  // namespace util

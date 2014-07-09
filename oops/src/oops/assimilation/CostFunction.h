@@ -1,10 +1,10 @@
 /*
 * Copyright 2011 ECMWF
-* 
+*
 * This software was developed at ECMWF for evaluation
 * and may be used for academic and research purposes only.
 * The software is provided as is without any warranty.
-* 
+*
 * This software can be used, copied and modified but not
 * redistributed or sold. This notice must be reproduced
 * on each copy made.
@@ -23,11 +23,11 @@
 #include "logger/Logger.h"
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/ControlVariable.h"
-#include "oops/assimilation/CostJbBase.h"
+#include "oops/assimilation/CostJbState.h"
+#include "oops/assimilation/CostJbTotal.h"
 #include "oops/assimilation/CostTermBase.h"
 #include "oops/assimilation/CostJo.h"
 #include "oops/assimilation/DualVector.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 #include "oops/base/PostProcessorAD.h"
@@ -40,52 +40,57 @@
 #include "util/dot_product.h"
 
 namespace oops {
+  template<typename MODEL> class JqTerm;
 
 // -----------------------------------------------------------------------------
 
 /// Cost Function
 /*!
- * The Cost Function contains all the environment necessary to
- * define and compute the variational data assimilation cost function
- * in physical space.
- * It also contains associated operators such as \f$ H B H^T\f$ and
- * \f$ H^T R^{-1} H\f$ where \f$ B\f$ is meant as a generalized background term,
- * ie the background term for the complete control variable
- * including VarBc, etc...
+ * The CostFunction defines and manages the computation of all the terms
+ * of the variational data assimilation cost function.
  */
 
 template<typename MODEL> class CostFunction : private boost::noncopyable {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::ModelConfiguration    ModelConfig_;
   typedef typename MODEL::State                 State_;
   typedef typename MODEL::LinearModel           LinearModel_;
   typedef ControlIncrement<MODEL>    CtrlInc_;
   typedef ControlVariable<MODEL>     CtrlVar_;
+  typedef CostJbTotal<MODEL>         Jb_;
   typedef CostTermBase<MODEL>        CostBase_;
+  typedef JqTerm<MODEL>              JqTerm_;
 
  public:
   explicit CostFunction(const ModelConfig_ &);
   virtual ~CostFunction() {}
 
-  double evaluate(const CtrlVar_ &, const util::Config &, PostProcessor<State_> &);
-  double linearize(const CtrlVar_ &, const util::Config &, PostProcessor<State_> &);
+  double evaluate(const CtrlVar_ &, const util::Config & config = util::emptyConfig(),
+                  PostProcessor<State_> post = PostProcessor<State_>() ) const;
+  double linearize(const CtrlVar_ &, const util::Config &,
+                   PostProcessor<State_> post = PostProcessor<State_>() );
 
-  virtual void runTLM(CtrlInc_ &,
-                      PostProcessor<Increment_>&, PostProcessorTL<Increment_>&) const =0;
-  virtual void runADJ(CtrlInc_ &,
-                      PostProcessor<Increment_>&, PostProcessorAD<Increment_>&) const =0;
+  virtual void runTLM(const CtrlInc_ &, PostProcessorTL<Increment_> &,
+                      PostProcessor<Increment_> post = PostProcessor<Increment_>() )
+                      const =0;
+  virtual void runADJ(CtrlInc_ &, PostProcessorAD<Increment_> &,
+                      PostProcessor<Increment_> post = PostProcessor<Increment_>() )
+                      const =0;
+  virtual void zeroAD(CtrlInc_ &) const =0;
 
   void addIncrement(CtrlVar_ &, const CtrlInc_ &,
                     PostProcessor<Increment_> post = PostProcessor<Increment_>() ) const;
   void resetLinearization();
 
-  /// Access to Jb and other terms of the cost function
-  const CostJbBase<MODEL> & jb() const {return *jb_;}
-  unsigned nterms() const {return jterms_.size();}
-  const CostBase_ & jterm(const unsigned ii) const {return jterms_[ii];}
+/// Compute cost function gradient at first guess (without Jb).
+  void computeGradientFG(CtrlInc_ &) const;
 
-  /// Cost function gradient at first guess.
-  CtrlInc_ getGradientFG() const;
+/// Access \f$ J_b\f$
+  const Jb_ & jb() const {return *jb_;}
+/// Access terms of the cost function other than \f$ J_b\f$
+  const CostBase_ & jterm(const unsigned ii) const {return jterms_[ii];}
+  unsigned nterms() const {return jterms_.size();}
 
  protected:
   void setupTerms(const util::Config &);
@@ -93,17 +98,17 @@ template<typename MODEL> class CostFunction : private boost::noncopyable {
   const LinearModel_ & getTLM(const unsigned isub = 0) const {return tlm_[isub];}
 
  private:
-  virtual void runNL(CtrlVar_ &, PostProcessor<State_>&) const =0;
+  virtual void runNL(const CtrlVar_ &, PostProcessor<State_>&) const =0;
   virtual void addIncr(CtrlVar_ &, const CtrlInc_ &,
                        PostProcessor<Increment_>&) const =0;
 
-  virtual CostJbBase<MODEL>   * newJb(const util::Config &, const Geometry &) const =0;
+  virtual CostJbState<MODEL>  * newJb(const util::Config &, const Geometry_ &) const =0;
   virtual CostJo<MODEL>       * newJo(const util::Config &) const =0;
-  virtual CostTermBase<MODEL> * newJc(const util::Config &, const Geometry &) const =0;
+  virtual CostTermBase<MODEL> * newJc(const util::Config &, const Geometry_ &) const =0;
 
 // Data members
   const ModelConfig_ & model_;
-  boost::scoped_ptr<CostJbBase<MODEL> > jb_;
+  boost::scoped_ptr<Jb_> jb_;
   boost::ptr_vector<CostBase_> jterms_;
   boost::ptr_vector<LinearModel_> tlm_;
 };
@@ -185,7 +190,8 @@ template<typename MODEL>
 void CostFunction<MODEL>::setupTerms(const util::Config & config) {
 // Jb
   const util::Config jbConf(config, "Jb");
-  jb_.reset(this->newJb(jbConf, model_.resolution()));
+  jb_.reset(new Jb_(this->newJb(jbConf, model_.resolution()),
+                    jbConf, model_.resolution()));
 
 // Jo
   unsigned njo = config.getElementSize("Jo");
@@ -195,7 +201,7 @@ void CostFunction<MODEL>::setupTerms(const util::Config & config) {
     jterms_.push_back(jo);
   }
 
-// Other terms
+// Other constraints
   unsigned njc = config.getElementSize("Jc");
   for (unsigned jj = 0; jj < njc; ++jj) {
     const util::Config jcConf(config, "Jc", jj);
@@ -210,21 +216,23 @@ void CostFunction<MODEL>::setupTerms(const util::Config & config) {
 template<typename MODEL>
 double CostFunction<MODEL>::evaluate(const CtrlVar_ & fguess,
                                      const util::Config & config,
-                                     PostProcessor<State_> & post) {
+                                     PostProcessor<State_> post) const {
 // Setup terms of cost function
   PostProcessor<State_> pp(post);
+  JqTerm_ * jq = jb_->initialize(fguess);
+  pp.enrollProcessor(jq);
   for (unsigned jj = 0; jj < jterms_.size(); ++jj) {
-    pp.enrollProcessor(jterms_[jj].initialize(fguess, config));
+    pp.enrollProcessor(jterms_[jj].initialize(fguess));
   }
 
 // Run NL model
-  CtrlVar_ xx(fguess);
-  this->runNL(xx, pp);
+  this->runNL(fguess, pp);
 
 // Cost function value
-  double zzz = jb_->evaluate(fguess, xx);
+  const util::Config diagnostic(config, "diagnostics", true);
+  double zzz = jb_->finalize(jq);
   for (unsigned jj = 0; jj < jterms_.size(); ++jj) {
-    zzz += jterms_[jj].finalize();
+    zzz += jterms_[jj].finalize(diagnostic);
   }
   LOGS(Info, Test) << "CostFunction: Nonlinear J = " << zzz;
   return zzz;
@@ -235,36 +243,38 @@ double CostFunction<MODEL>::evaluate(const CtrlVar_ & fguess,
 template<typename MODEL>
 double CostFunction<MODEL>::linearize(const CtrlVar_ & fguess,
                                       const util::Config & innerConf,
-                                      PostProcessor<State_> & post) {
+                                      PostProcessor<State_> post) {
 // Read inner loop configuration
   const util::Config resConf(innerConf, "resolution");
   const util::Config lowConf(innerConf, "lrmodel");
   const util::Config tlmConf(innerConf, "tlmodel");
-  const Geometry lowres(resConf);
+  const util::Config diagnostic(innerConf, "diagnostics", true);
+  const Geometry_ lowres(resConf);
 
 // Setup terms of cost function
-  jb_->linearize(fguess, lowres);
   PostProcessor<State_> pp(post);
+  JqTerm_ * jq = jb_->initializeTraj(fguess, lowres);
+  pp.enrollProcessor(jq);
   for (unsigned jj = 0; jj < jterms_.size(); ++jj) {
-    pp.enrollProcessor(jterms_[jj].initialize(fguess, innerConf, true));
+    pp.enrollProcessor(jterms_[jj].initializeTraj(fguess, lowres, innerConf));
   }
 
 // Setup trajectory
-  TrajSaver<MODEL> * modtraj = new TrajSaver<MODEL>(innerConf, lowres, tlmConf, lowConf);
+  TrajSaver<MODEL> * modtraj =
+    new TrajSaver<MODEL>(innerConf, lowres, tlmConf, lowConf, fguess.modVar());
   pp.enrollProcessor(modtraj);
 
 // Run NL model
-  CtrlVar_ xx(fguess);
-  this->runNL(xx, pp);
+  this->runNL(fguess, pp);
 
 // Setup linear model
   ASSERT(tlm_.empty());
   tlm_.transfer(tlm_.end(), *modtraj->releaseTLM());
 
 // Cost function value
-  double zzz = jb_->evaluate(fguess, xx);
+  double zzz = jb_->finalizeTraj(jq);
   for (unsigned jj = 0; jj < jterms_.size(); ++jj) {
-    zzz += jterms_[jj].finalize();
+    zzz += jterms_[jj].finalizeTraj(diagnostic);
   }
   LOGS(Info, Test) << "CostFunction: Nonlinear J = " << zzz;
   return zzz;
@@ -273,21 +283,17 @@ double CostFunction<MODEL>::linearize(const CtrlVar_ & fguess,
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-ControlIncrement<MODEL> CostFunction<MODEL>::getGradientFG() const {
+void CostFunction<MODEL>::computeGradientFG(CtrlInc_ & grad) const {
   PostProcessor<Increment_> pp;
   PostProcessorAD<Increment_> costad;
+  this->zeroAD(grad);
 
   for (unsigned jj = 0; jj < jterms_.size(); ++jj) {
     boost::shared_ptr<const GeneralizedDepartures> tmp(jterms_[jj].newGradientFG());
-    costad.enrollProcessor(jterms_[jj].setupAD(tmp));
+    costad.enrollProcessor(jterms_[jj].setupAD(tmp, grad));
   }
 
-  CtrlInc_ * gg = jb_->newIncrement();
-  gg->zeroAD();
-  this->runADJ(*gg, pp, costad);
-
-  *gg += jb_->getGradientFG();
-  return *gg;
+  this->runADJ(grad, costad, pp);
 }
 
 // -----------------------------------------------------------------------------
@@ -296,8 +302,10 @@ template<typename MODEL>
 void CostFunction<MODEL>::addIncrement(CtrlVar_ & xx, const CtrlInc_ & dx,
                                        PostProcessor<Increment_> post) const {
   LOG(Info) << "CostFunction::addIncrement: First guess:" << xx;
-  LOGS(Info, Test) << "CostFunction::addIncrement: Increment:" << dx;
+  LOG(Info) << "CostFunction::addIncrement: Increment:" << dx;
 
+  xx.obsVar() += dx.obsVar();
+  xx.modVar() += dx.modVar();
   this->addIncr(xx, dx, post);
 
   LOGS(Info, Test) << "CostFunction::addIncrement: Analysis:" << xx;

@@ -305,9 +305,9 @@ use iso_c_binding
 use fields_mod
 use ostats_mod, only : ostats
 use fields_io_mod
-use c_config_mod
+use config_mod
 use datetime_mod
-use c_logger_mod, only : c_logger, logger_trace, logger_info, logger_error
+use logger_mod, only : logger, log_info
 
 implicit none
 type(c_ptr), intent(inout) :: c_fld  !< Fields
@@ -324,22 +324,23 @@ character(len=4) :: sexp
 call ostats(14,0,'ifs_field_read_file_c')
 
 call c_f_pointer(c_fld,fld)
+call c_f_datetime(c_dt, fdate)
 
-ifile = c_config_get_int(c_conf, "ifile")
+ifile = config_get_int(c_conf, "ifile")
 
-lexp = c_config_element_exists(c_conf, "expver")
+lexp = config_element_exists(c_conf, "expver")
 if (lexp) then
-  sexp = c_config_get_data(c_conf, len(sexp), "expver")
+  sexp = config_get_string(c_conf, len(sexp), "expver")
   call read_file(fld, ifile, sexp)
 else
   call read_file(fld, ifile)
 endif
 
-sdate = c_config_get_data(c_conf, len(sdate), "date")
-call datetime_create(sdate, fdate)
-call f_c_datetime(fdate, c_dt)
-call c_logger(logger_info,'validity date is; '''//sdate//'''')
-write(0,*)'ifs_field_read: validity date is ',sdate
+! Valid date should come from data inside file being read !
+sdate = config_get_string(c_conf, len(sdate), "date")
+! Valid date should come from data inside file being read !
+call logger(log_info,'validity date is; '''//sdate//'''')
+call datetime_set(sdate, fdate)
 
 call ostats(14,1)
 

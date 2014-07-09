@@ -48,6 +48,7 @@ namespace oops {
 
 template<typename MODEL> class CostJo : public CostTermBase<MODEL>,
                                         private boost::noncopyable {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::ObsAuxIncrement       ObsAuxIncr_;
   typedef typename MODEL::State                 State_;
@@ -66,21 +67,24 @@ template<typename MODEL> class CostJo : public CostTermBase<MODEL>,
   virtual ~CostJo() {}
 
   /// Initialize \f$ J_o\f$ before starting the integration of the model.
-  boost::shared_ptr<PostBase<State_> > initialize(const CtrlVar_ &,
-                                 const util::Config &, const bool ltraj = false);
+  boost::shared_ptr<PostBase<State_> > initialize(const CtrlVar_ &) const;
+  boost::shared_ptr<PostBase<State_> > initializeTraj(const CtrlVar_ &,
+                                                      const Geometry_ &,
+                                                      const util::Config &);
   /// Finalize \f$ J_o\f$ after the integration of the model.
-  double finalize();
+  double finalize(const util::Config &) const;
+  double finalizeTraj(const util::Config &);
 
   /// Initialize \f$ J_o\f$ before starting the TL run.
   boost::shared_ptr<PostBaseTL<Increment_> > setupTL(const CtrlInc_ &) const;
 
   /// Initialize \f$ J_o\f$ before starting the AD run.
   boost::shared_ptr<PostBaseAD<Increment_> > setupAD(
-                           boost::shared_ptr<const GeneralizedDepartures>) const;
+           boost::shared_ptr<const GeneralizedDepartures>, CtrlInc_ &) const;
 
   /// Multiply by \f$ R\f$ and \f$ R^{-1}\f$.
-  Departures_ * CovarMult(const GeneralizedDepartures &) const;
-  Departures_ * CovarMinv(const GeneralizedDepartures &) const;
+  Departures_ * multiplyCovar(const GeneralizedDepartures &) const;
+  Departures_ * multiplyCoInv(const GeneralizedDepartures &) const;
 
   /// Provide new departure.
   Departures_ * newDualVector() const;
@@ -104,8 +108,7 @@ template<typename MODEL> class CostJo : public CostTermBase<MODEL>,
   boost::scoped_ptr<ObsOpTraj_> traj_;
 
   /// Observer passed by \f$ J_o\f$ to the model during integration.
-  boost::shared_ptr<Observer<MODEL, State_> > pobs_;
-  std::string fname_;
+  mutable boost::shared_ptr<Observer<MODEL, State_> > pobs_;
 
   /// Time slot.
   const util::Duration tslot_;
@@ -120,7 +123,7 @@ CostJo<MODEL>::CostJo(const util::Config & joConf,
   : yobs_(util::Config(joConf, "Observation"), winbgn, winend),
     R_(yobs_, util::Config(joConf, "Covariance")),
     gradFG_(), subwindows_(subwindows),
-    ltraj_(false), traj_(0), fname_(), tslot_(ts)
+    ltraj_(false), traj_(0), tslot_(ts)
 {
   LOG(Debug) << "CostJo:setup tslot_ = " << tslot_;
 }
@@ -128,16 +131,9 @@ CostJo<MODEL>::CostJo(const util::Config & joConf,
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-boost::shared_ptr<PostBase<typename MODEL::State> > CostJo<MODEL>::initialize(
-  const CtrlVar_ & xx, const util::Config & conf, const bool ltraj)
-{
-  ltraj_ = ltraj;
-
-  fname_ = "";
-  if (conf.elementExists("diagnostics")) {
-    fname_ = conf.getData("diagnostics/departures");
-  }
-
+boost::shared_ptr<PostBase<typename MODEL::State> >
+CostJo<MODEL>::initialize(const CtrlVar_ & xx) const {
+  ASSERT(ltraj_ == false);
   pobs_.reset(new Observer<MODEL, State_>(yobs_, xx.obsVar(),
                                           tslot_, ltraj_, subwindows_));
   return pobs_;
@@ -146,12 +142,61 @@ boost::shared_ptr<PostBase<typename MODEL::State> > CostJo<MODEL>::initialize(
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-double CostJo<MODEL>::finalize() {
-  boost::scoped_ptr<Observations_> yeqv_(pobs_->release());
-  LOG(Info) << "Jo Observation Equivalent:" << *yeqv_;
-  R_.linearize(*yeqv_);
+double CostJo<MODEL>::finalize(const util::Config & conf) const {
+  ASSERT(ltraj_ == false);
 
-  Departures_ ydep = *yeqv_ - yobs_;
+  boost::scoped_ptr<Observations_> yeqv(pobs_->release());
+  LOG(Info) << "Jo Observation Equivalent:" << *yeqv;
+
+  Departures_ ydep = *yeqv - yobs_;
+  LOG(Info) << "Jo Departures:" << ydep;
+
+  boost::scoped_ptr<Departures_> grad(R_.inv_mult(ydep));
+
+  const double zjo = 0.5 * dot_product(ydep, *grad);
+
+  const unsigned nobs = ydep.nobs();
+  if (nobs > 0) {
+    LOGS(Info, Test) << "CostJo   : Nonlinear Jo = " << zjo
+                     << ", nobs = " << nobs << ", Jo/n = " << zjo/nobs
+                     << ", err = " << R_.getMeanError();
+  } else {
+    LOGS(Info, Test) << "CostJo   : Nonlinear Jo = " << zjo << " --- No Observations";
+    LOG(Warning) << "CostJo: No Observations!!!";
+  }
+
+  if (conf.elementExists("departures")) {
+    const std::string depname = conf.getData("departures");
+    ydep.save(depname);
+  }
+
+  pobs_.reset();
+  return zjo;
+}
+
+// -----------------------------------------------------------------------------
+
+template<typename MODEL>
+boost::shared_ptr<PostBase<typename MODEL::State> >
+CostJo<MODEL>::initializeTraj(const CtrlVar_ & xx, const Geometry_ &,
+                              const util::Config &) {
+  ltraj_ = true;
+  pobs_.reset(new Observer<MODEL, State_>(yobs_, xx.obsVar(),
+                                          tslot_, ltraj_, subwindows_));
+  return pobs_;
+}
+
+// -----------------------------------------------------------------------------
+
+template<typename MODEL>
+double CostJo<MODEL>::finalizeTraj(const util::Config & conf) {
+  ASSERT(ltraj_);
+
+  boost::scoped_ptr<Observations_> yeqv(pobs_->release());
+  LOG(Info) << "Jo Observation Equivalent:" << *yeqv;
+  R_.linearize(*yeqv);
+
+  Departures_ ydep = *yeqv - yobs_;
   LOG(Info) << "Jo Departures:" << ydep;
 
   gradFG_.reset(R_.inv_mult(ydep));
@@ -168,13 +213,14 @@ double CostJo<MODEL>::finalize() {
     LOG(Warning) << "CostJo: No Observations!!!";
   }
 
-  if (!fname_.empty()) ydep.save(fname_);
-  fname_ = "";
-
-  if (ltraj_) {
-    traj_.reset(pobs_->releaseTrajectory());
-    ltraj_ = false;
+  if (conf.elementExists("departures")) {
+    const std::string depname = conf.getData("departures");
+    ydep.save(depname);
   }
+
+  traj_.reset(pobs_->releaseTrajectory());
+  ltraj_ = false;
+
   pobs_.reset();
   return zjo;
 }
@@ -183,8 +229,7 @@ double CostJo<MODEL>::finalize() {
 
 template<typename MODEL>
 boost::shared_ptr<PostBaseTL<typename MODEL::Increment> > CostJo<MODEL>::setupTL(
-  const CtrlInc_ & dx) const
-{
+                               const CtrlInc_ & dx) const {
   boost::shared_ptr<PostBaseTL<Increment_> > spobs;
   spobs.reset(new ObserverTL<MODEL, Increment_>(yobs_, dx.obsVar(),
                                                 *traj_, tslot_, subwindows_));
@@ -195,21 +240,21 @@ boost::shared_ptr<PostBaseTL<typename MODEL::Increment> > CostJo<MODEL>::setupTL
 
 template<typename MODEL>
 boost::shared_ptr<PostBaseAD<typename MODEL::Increment> > CostJo<MODEL>::setupAD(
-                               boost::shared_ptr<const GeneralizedDepartures> pv) const
-{
+                               boost::shared_ptr<const GeneralizedDepartures> pv,
+                               CtrlInc_ & dx) const {
   boost::shared_ptr<const Departures_> dy =
     boost::dynamic_pointer_cast<const Departures_>(pv);
-  ObsAuxIncr_ * db = 0;
 
   boost::shared_ptr<PostBaseAD<Increment_> > spobs;
-  spobs.reset(new ObserverAD<MODEL, Increment_>(dy, db, *traj_, tslot_, subwindows_));
+  spobs.reset(new ObserverAD<MODEL, Increment_>(dy, dx.obsVar(),
+                                                *traj_, tslot_, subwindows_));
   return spobs;
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-Departures<MODEL> * CostJo<MODEL>::CovarMult(const GeneralizedDepartures & v1) const {
+Departures<MODEL> * CostJo<MODEL>::multiplyCovar(const GeneralizedDepartures & v1) const {
   const Departures_ & y1 = dynamic_cast<const Departures_ &>(v1);
   return R_.mult(y1);
 }
@@ -217,7 +262,7 @@ Departures<MODEL> * CostJo<MODEL>::CovarMult(const GeneralizedDepartures & v1) c
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-Departures<MODEL> * CostJo<MODEL>::CovarMinv(const GeneralizedDepartures & v1) const {
+Departures<MODEL> * CostJo<MODEL>::multiplyCoInv(const GeneralizedDepartures & v1) const {
   const Departures_ & y1 = dynamic_cast<const Departures_ &>(v1);
   return R_.inv_mult(y1);
 }

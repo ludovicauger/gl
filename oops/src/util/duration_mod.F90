@@ -14,23 +14,24 @@
 
 module duration_mod
 
-use iso_c_binding
+use, intrinsic :: iso_c_binding
 use string_f_c_mod
-use kinds
 
 implicit none
 private
-public duration, duration_create, duration_delete, assignment(=), &
-     & f_c_duration, c_f_duration, duration_seconds
+public duration, assignment(=), c_f_duration, &
+     & duration_to_string, duration_seconds
 
 !>  Derived type encapsulating a C++ Duration pointer.
 
 type duration
-  type(c_ptr) ptr
+  private
+  integer(kind=c_int64_t) :: seconds = 0
 end type duration
 
 interface assignment(=)
-  module procedure duration_assign
+  module procedure duration_assign, duration_from_string, &
+                 & duration_from_int, duration_from_int64
 end interface assignment(=)
 
 #include "duration.intfb.h"
@@ -41,56 +42,43 @@ contains
 
 !>  Create a Duration from an ISO8601 string.
 
-subroutine duration_create(fstring, self)
+subroutine duration_from_string(self, fstring)
 implicit none
 type(duration), intent(out)  :: self
 character(len=*), intent(in) :: fstring
-character(kind=C_CHAR,len=1) :: cstring(21)
+character(kind=c_char, len=1), allocatable :: cstring(:)
 
 call f_c_string(fstring, cstring)
-self%ptr = duration_construct_f(cstring)
+self%seconds = c_duration_str_int(cstring)
 
-end subroutine duration_create
+end subroutine duration_from_string
 
 !-------------------------------------------------------------------------------
 
-!> Delete a Duration
-
-subroutine duration_delete(self)
+subroutine duration_from_int(self, ksecs)
 implicit none
 type(duration), intent(inout) :: self
-
-call duration_destruct_f(self%ptr)
-
-end subroutine duration_delete
+integer, intent(in)           :: ksecs
+self%seconds = ksecs
+end subroutine duration_from_int
 
 !-------------------------------------------------------------------------------
 
-!> Assign a Duration
+subroutine duration_from_int64(self, ksecs)
+implicit none
+type(duration), intent(inout)       :: self
+integer(kind=c_int64_t), intent(in) :: ksecs
+self%seconds = ksecs
+end subroutine duration_from_int64
+
+!-------------------------------------------------------------------------------
 
 subroutine duration_assign(self, other)
 implicit none
-type(duration), intent(out) :: self
-type(duration), intent(in)  :: other
-character(kind=C_CHAR,len=1), dimension(21) :: cstring
-
-call duration_string_f(other%ptr,cstring)
-self%ptr = duration_construct_f(cstring)
-
-!call duration_copy_f(other%ptr, self%ptr)
-
+type(duration), intent(inout) :: self
+type(duration), intent(in)    :: other
+self%seconds = other%seconds
 end subroutine duration_assign
-
-!-------------------------------------------------------------------------------
-
-!> Convert a Fortran duration to a C++ Duration
-
-subroutine f_c_duration(fdt, cdt)
-implicit none
-type(duration), intent(in) :: fdt
-type(c_ptr), intent(out)   :: cdt
-cdt = fdt%ptr
-end subroutine f_c_duration
 
 !-------------------------------------------------------------------------------
 
@@ -100,35 +88,27 @@ subroutine c_f_duration(cdt, fdt)
 implicit none
 type(c_ptr), intent(in)     :: cdt
 type(duration), intent(out) :: fdt
-fdt%ptr = cdt
+fdt%seconds = c_duration_int(cdt)
 end subroutine c_f_duration
 
 !-------------------------------------------------------------------------------
 
-!> Get Duration in seconds as real
-
-real(kind=kind_real) function duration_seconds(fdt)
+integer(kind=c_int64_t) function duration_seconds(self)
 implicit none
-type(duration), intent(in) :: fdt
-real(c_double) :: zdt
-
-call duration_real_f(fdt%ptr, zdt)
-duration_seconds = zdt
-
+type(duration), intent(in) :: self
+duration_seconds = self%seconds
 end function duration_seconds
 
 !-------------------------------------------------------------------------------
 
-!> Get Duration as string
-
-subroutine duration_to_string(fdt, fstring)
+subroutine duration_to_string(self, fstring)
 implicit none
-type(duration), intent(in) :: fdt
-character(len=20), intent(out) :: fstring
-character(kind=C_CHAR,len=1), dimension(21) :: cstring
+type(duration), intent(in)      :: self
+character(len=*), intent(inout) :: fstring
+character(kind=c_char, len=1) :: cstring(21)
 
-call duration_string_f(fdt%ptr,cstring)
-call c_f_string(cstring,fstring)
+call c_duration_int_str(self%seconds, cstring)
+call c_f_string(cstring, fstring)
 
 end subroutine duration_to_string
 

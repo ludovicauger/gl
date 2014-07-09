@@ -18,12 +18,13 @@
 namespace oops {
 
 void TriDiagSolve(const std::vector<double> & diag, const std::vector<double> & sub,
-                  std::vector<double> & d, std::vector<double> & sol) {
-  const double n = d.size();
+                  const std::vector<double> & rhs, std::vector<double> & sol) {
+  const double n = rhs.size();
   ASSERT(sub.size() == n-1);
   ASSERT(diag.size() == n);
   sol.resize(n);
   std::vector<double> c(sub);
+  std::vector<double> d(rhs);
 
   // Forward substitution
   c[0] = c[0] / diag[0];
@@ -42,6 +43,7 @@ void TriDiagSolve(const std::vector<double> & diag, const std::vector<double> & 
     sol[iiter] = (d[iiter]-(c[iiter]*sol[iiter+1]));
   }
 }
+
 }  // namespace oops
 
 #endif  // OOPS_ASSIMILATION_TRIDIAGSOLVE_H_

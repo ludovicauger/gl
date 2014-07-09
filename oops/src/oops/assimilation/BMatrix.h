@@ -33,7 +33,7 @@ template<typename MODEL> class BMatrix : private boost::noncopyable {
  public:
   explicit BMatrix(const CostFct_ & j): j_(j) {}
   void multiply(const CtrlInc_ & x, CtrlInc_ & bx) const {
-    j_.jb().Bmult(x, bx);
+    j_.jb().multiplyB(x, bx);
   }
 
  private:

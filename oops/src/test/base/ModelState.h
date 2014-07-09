@@ -18,7 +18,6 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "oops/base/Geometry.h"
 #include "oops/base/ModelState.h"
 #include "test/TestEnvironment.h"
 #include "util/Config.h"
@@ -29,9 +28,10 @@ namespace test {
 // -----------------------------------------------------------------------------
 
 template <typename MODEL> void testStateConstructor() {
+  typedef typename MODEL::Geometry              Geometry_;
   const util::Config * config_ = TestEnvironment<MODEL>::getInstance().config();
   const util::Config resolConfig(*config_, "resolution");
-  const oops::Geometry resol(resolConfig);
+  const Geometry_ resol(resolConfig);
   const util::Config modelConfig(*config_, "model");
   const typename MODEL::ModelConfiguration model(resol, modelConfig);
   const util::Config bgConfig(*config_, "state");
@@ -43,11 +43,12 @@ template <typename MODEL> void testStateConstructor() {
 // -----------------------------------------------------------------------------
 
 template <typename MODEL> void testStateCopyConstructor() {
+  typedef typename MODEL::Geometry              Geometry_;
   const util::Config * config_ = TestEnvironment<MODEL>::getInstance().config();
 
 // Setup a state
   const util::Config resolConfig(*config_, "resolution");
-  const oops::Geometry resol(resolConfig);
+  const Geometry_ resol(resolConfig);
   const util::Config modelConfig(*config_, "model");
   const typename MODEL::ModelConfiguration model(resol, modelConfig);
   const util::Config bgConfig(*config_, "state");

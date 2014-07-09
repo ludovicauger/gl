@@ -21,7 +21,7 @@
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/ControlVariable.h"
 #include "oops/assimilation/CostTermBase.h"
-#include "oops/base/Geometry.h"
+#include "oops/base/DolphChebyshev.h"
 #include "oops/base/PostBase.h"
 #include "oops/base/PostBaseTL.h"
 #include "oops/base/PostBaseAD.h"
@@ -29,11 +29,10 @@
 #include "oops/base/WeightedDiff.h"
 #include "oops/base/WeightedDiffTL.h"
 #include "oops/base/WeightedDiffAD.h"
+#include "oops/base/WeightingFct.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
-#include "util/DolphChebyshev.h"
 #include "util/Duration.h"
-#include "util/WeightingFct.h"
 #include "util/asser1.h"
 
 namespace oops {
@@ -46,6 +45,7 @@ namespace oops {
  */
 
 template<typename MODEL> class CostJcDFI : public CostTermBase<MODEL> {
+  typedef typename MODEL::Geometry              Geometry_;
   typedef typename MODEL::Increment             Increment_;
   typedef typename MODEL::State                 State_;
   typedef ControlIncrement<MODEL>    CtrlInc_;
@@ -53,29 +53,32 @@ template<typename MODEL> class CostJcDFI : public CostTermBase<MODEL> {
 
  public:
 /// Construct \f$ J_c\f$.
-  CostJcDFI(const util::Config &, const Geometry &, const util::DateTime &,
+  CostJcDFI(const util::Config &, const Geometry_ &, const util::DateTime &,
             const util::Duration &, const util::Duration & tstep = util::Duration(0));
 
 /// Destructor
   virtual ~CostJcDFI() {}
 
 /// Initialize before nonlinear model integration.
-  boost::shared_ptr<PostBase<State_> > initialize(const CtrlVar_ &,
-                                 const util::Config &, const bool ltraj = false);
+  boost::shared_ptr<PostBase<State_> > initialize(const CtrlVar_ &) const;
+  boost::shared_ptr<PostBase<State_> > initializeTraj(const CtrlVar_ &,
+                                                      const Geometry_ &,
+                                                      const util::Config &);
 
 /// Finalize computation after nonlinear model integration.
-  double finalize();
+  double finalize(const util::Config &) const;
+  double finalizeTraj(const util::Config &);
 
 /// Initialize \f$ J_c\f$ before starting the TL run.
   boost::shared_ptr<PostBaseTL<Increment_> > setupTL(const CtrlInc_ &) const;
 
 /// Initialize \f$ J_c\f$ before starting the AD run.
   boost::shared_ptr<PostBaseAD<Increment_> > setupAD(
-                           boost::shared_ptr<const GeneralizedDepartures>) const;
+           boost::shared_ptr<const GeneralizedDepartures>, CtrlInc_ &) const;
 
 /// Multiply by \f$ C\f$ and \f$ C^{-1}\f$.
-  Increment_ * CovarMult(const GeneralizedDepartures &) const;
-  Increment_ * CovarMinv(const GeneralizedDepartures &) const;
+  Increment_ * multiplyCovar(const GeneralizedDepartures &) const;
+  Increment_ * multiplyCoInv(const GeneralizedDepartures &) const;
 
 /// Provide new increment.
   Increment_ * newDualVector() const;
@@ -93,18 +96,18 @@ template<typename MODEL> class CostJcDFI : public CostTermBase<MODEL> {
   double alpha_;
   boost::scoped_ptr<WeightingFct> wfct_;
   boost::scoped_ptr<Increment_> gradFG_;
-  const Geometry resol_;
+  const Geometry_ resol_;
   const util::Duration tstep_;
-  boost::scoped_ptr<Geometry> tlres_;
+  boost::scoped_ptr<Geometry_> tlres_;
   util::Duration tlstep_;
-  boost::shared_ptr<WeightedDiff<Increment_, State_> > filter_;
+  mutable boost::shared_ptr<WeightedDiff<MODEL, Increment_, State_> > filter_;
   bool ltraj_;
 };
 
 // =============================================================================
 
 template<typename MODEL>
-CostJcDFI<MODEL>::CostJcDFI(const util::Config & conf, const Geometry & resol,
+CostJcDFI<MODEL>::CostJcDFI(const util::Config & conf, const Geometry_ & resol,
                             const util::DateTime & vt, const util::Duration & span,
                             const util::Duration & tstep)
   : conf_(conf), vt_(vt), span_(span), alpha_(0), wfct_(), gradFG_(),
@@ -123,35 +126,49 @@ CostJcDFI<MODEL>::CostJcDFI(const util::Config & conf, const Geometry & resol,
 
 template<typename MODEL>
 boost::shared_ptr<PostBase< typename MODEL::State > >
-  CostJcDFI<MODEL>::initialize(const CtrlVar_ &,
-                               const util::Config & innerConf, const bool ltraj) {
-  ltraj_ = ltraj;
-  if (ltraj_) {
-    const util::Config resConf(innerConf, "resolution");
-    tlres_.reset(new Geometry(resConf));
-    tlstep_ = util::Duration(innerConf.getData("tlmodel/tstep"));
-  }
-
-  filter_.reset(new WeightedDiff<Increment_, State_>(vt_, span_, resol_,
-                                                     conf_, tstep_, *wfct_));
-  filter_->setup();
+CostJcDFI<MODEL>::initialize(const CtrlVar_ &) const {
+  ASSERT(ltraj_ == false);
+  filter_.reset(new WeightedDiff<MODEL, Increment_, State_>(vt_, span_, resol_,
+                                                            conf_, tstep_, *wfct_));
   return filter_;
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-double CostJcDFI<MODEL>::finalize() {
+double CostJcDFI<MODEL>::finalize(const util::Config &) const {
+  ASSERT(ltraj_ == false);
   double zz = 0.5 * alpha_;
-  if (ltraj_) {
-    gradFG_.reset(filter_->releaseDiff());
-    zz *= dot_product(*gradFG_, *gradFG_);
-    *gradFG_ *= alpha_;
-    ltraj_ = false;
-  } else {
-    boost::scoped_ptr<Increment_> dx(filter_->releaseDiff());
-    zz *= dot_product(*dx, *dx);
-  }
+  boost::scoped_ptr<Increment_> dx(filter_->releaseDiff());
+  zz *= dot_product(*dx, *dx);
+  LOGS(Info, Test) << "CostJcDFI: Nonlinear Jc = " << zz;
+  return zz;
+}
+
+// -----------------------------------------------------------------------------
+
+template<typename MODEL>
+boost::shared_ptr<PostBase< typename MODEL::State > >
+CostJcDFI<MODEL>::initializeTraj(const CtrlVar_ &, const Geometry_ & tlres,
+                                 const util::Config & innerConf) {
+  ltraj_ = true;
+  tlres_.reset(new Geometry_(tlres));
+  tlstep_ = util::Duration(innerConf.getData("tlmodel/tstep"));
+  filter_.reset(new WeightedDiff<MODEL, Increment_, State_>(vt_, span_, resol_,
+                                                            conf_, tstep_, *wfct_));
+  return filter_;
+}
+
+// -----------------------------------------------------------------------------
+
+template<typename MODEL>
+double CostJcDFI<MODEL>::finalizeTraj(const util::Config &) {
+  ASSERT(ltraj_ == true);
+  double zz = 0.5 * alpha_;
+  gradFG_.reset(filter_->releaseDiff());
+  zz *= dot_product(*gradFG_, *gradFG_);
+  *gradFG_ *= alpha_;
+  ltraj_ = false;
   LOGS(Info, Test) << "CostJcDFI: Nonlinear Jc = " << zz;
   return zz;
 }
@@ -169,11 +186,9 @@ typename MODEL::Increment * CostJcDFI<MODEL>::newDualVector() const {
 
 template<typename MODEL>
 boost::shared_ptr<PostBaseTL<typename MODEL::Increment> >
-  CostJcDFI<MODEL>::setupTL(const CtrlInc_ &) const
-{
-  boost::shared_ptr<WeightedDiffTL<typename MODEL::Increment> > filterTL(
-    new WeightedDiffTL<Increment_>(vt_, span_, *tlres_, conf_, tlstep_, *wfct_));
-  filterTL->setupTL();
+CostJcDFI<MODEL>::setupTL(const CtrlInc_ &) const {
+  boost::shared_ptr<WeightedDiffTL<MODEL, Increment_> > filterTL(
+    new WeightedDiffTL<MODEL, Increment_>(vt_, span_, *tlres_, conf_, tlstep_, *wfct_));
   return filterTL;
 }
 
@@ -181,13 +196,12 @@ boost::shared_ptr<PostBaseTL<typename MODEL::Increment> >
 
 template<typename MODEL>
 boost::shared_ptr<PostBaseAD<typename MODEL::Increment> >
-CostJcDFI<MODEL>::setupAD(boost::shared_ptr<const GeneralizedDepartures> pv) const
-{
+CostJcDFI<MODEL>::setupAD(boost::shared_ptr<const GeneralizedDepartures> pv,
+                          CtrlInc_ &) const {
   boost::shared_ptr<const Increment_>
     dx = boost::dynamic_pointer_cast<const Increment_>(pv);
-  boost::shared_ptr<WeightedDiffAD<typename MODEL::Increment> > filterAD(
-    new WeightedDiffAD<Increment_>(vt_, span_, *tlres_, conf_, tlstep_, *wfct_));
-  filterAD->setupAD(dx);
+  boost::shared_ptr<WeightedDiffAD<Increment_> > filterAD(
+    new WeightedDiffAD<Increment_>(vt_, span_, tlstep_, *wfct_, dx));
   return filterAD;
 }
 
@@ -195,7 +209,7 @@ CostJcDFI<MODEL>::setupAD(boost::shared_ptr<const GeneralizedDepartures> pv) con
 
 template<typename MODEL>
 typename MODEL::Increment *
-CostJcDFI<MODEL>::CovarMult(const GeneralizedDepartures & dv1) const {
+CostJcDFI<MODEL>::multiplyCovar(const GeneralizedDepartures & dv1) const {
   const Increment_ & dx1 = dynamic_cast<const Increment_ &>(dv1);
   Increment_ * dx2 = new Increment_(dx1);
   const double za = 1.0/alpha_;
@@ -207,7 +221,7 @@ CostJcDFI<MODEL>::CovarMult(const GeneralizedDepartures & dv1) const {
 
 template<typename MODEL>
 typename MODEL::Increment *
-CostJcDFI<MODEL>::CovarMinv(const GeneralizedDepartures & dv1) const {
+CostJcDFI<MODEL>::multiplyCoInv(const GeneralizedDepartures & dv1) const {
   const Increment_ & dx1 = dynamic_cast<const Increment_ &>(dv1);
   Increment_ * dx2 = new Increment_(dx1);
   *dx2 *= alpha_;

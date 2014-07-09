@@ -15,14 +15,14 @@
 #include <string>
 
 #include "logger/Logger.h"
-#include "oops/base/NullModelAux.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/Variables.h"
+#include "model/GeometryIFS.h"
 #include "model/GomsIFS.h"
 #include "model/IncrementIFS.h"
 #include "model/LocationsIFS.h"
 #include "model/FieldsIFS.h"
 #include "model/ModelIFS.h"
+#include "model/ModelBias.h"
 #include "model/VariablesIFS.h"
 #include "util/Config.h"
 #include "util/DateTime.h"
@@ -34,38 +34,35 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const oops::Geometry & resol, const oops::Variables & vars,
+StateIFS::StateIFS(const GeometryIFS & resol, const oops::Variables & vars,
                    const util::DateTime & vt)
   : fields_(), vars_(new oops::Variables(vars))
 {
-  GeometryIFS geom(resol);
   VariablesIFS variables(*vars_);
-  fields_.reset(new FieldsIFS(geom, variables, vt));
+  fields_.reset(new FieldsIFS(resol, variables, vt));
 
   LOG(Trace) << "StateIFS::StateIFS created.";
 }
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const oops::Geometry & resol, const util::Config & file)
+StateIFS::StateIFS(const GeometryIFS & resol, const util::Config & file)
   : fields_(), vars_()
 {
-  GeometryIFS geom(resol);
 // Should get variables from file. YT
-  util::Config modelvars(file, util::ConfigEmpty());
+  util::Config modelvars(util::emptyConfig());
   vars_.reset(new oops::Variables(modelvars));
   VariablesIFS variables(*vars_);
 // Should get variables from file. YT
-  fields_.reset(new FieldsIFS(geom, variables, util::DateTime()));
+  fields_.reset(new FieldsIFS(resol, variables, util::DateTime()));
   fields_->read(file);
 
   LOG(Trace) << "StateIFS::StateIFS created and read in.";
 }
 // -----------------------------------------------------------------------------
-StateIFS::StateIFS(const StateIFS & other, const oops::Geometry & resol)
+StateIFS::StateIFS(const StateIFS & other, const GeometryIFS & resol)
   : fields_(), vars_(new oops::Variables(*other.vars_))
 {
-  GeometryIFS geom(resol);
   VariablesIFS variables(*vars_);
-  fields_.reset(new FieldsIFS(geom, variables, other.validTime()));
+  fields_.reset(new FieldsIFS(resol, variables, other.validTime()));
   fields_->changeResolution(*other.fields_);
   LOG(Trace) << "StateIFS::StateIFS created by interpolation.";
 }
@@ -127,7 +124,7 @@ void StateIFS::init(const ModelIFS & model) {
   model.init(*fields_);
 }
 // -----------------------------------------------------------------------------
-void StateIFS::step(const ModelIFS & model, const oops::NullModelAux & merr) {
+void StateIFS::step(const ModelIFS & model, const ModelBias & merr) {
   model.step(*fields_, merr);
   fields_->timeUpdate(model.timestep());
 }

@@ -14,12 +14,12 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_variables_create_c(c_self, c_config) bind(c,name='ifs_variables_create_f90')
+subroutine ifs_variables_create_c(c_self, c_conf) bind(c,name='ifs_variables_create_f90')
 use iso_c_binding
 use variables_mod
 implicit none
 type(c_ptr), intent(inout) :: c_self
-type(c_ptr), intent(inout) :: c_config
+type(c_ptr), intent(inout) :: c_conf
 type(variables), pointer   :: self
 
 allocate(self)

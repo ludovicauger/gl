@@ -15,18 +15,16 @@
 #include "model/IfsFortran.h"
 #include "model/GeometryIFS.h"
 #include "model/IncrementIFS.h"
-#include "oops/base/Geometry.h"
 #include "util/Config.h"
 
 // -----------------------------------------------------------------------------
 namespace ifs {
 // -----------------------------------------------------------------------------
 
-LocalizationMatrixIFS::LocalizationMatrixIFS(const oops::Geometry & resol,
+LocalizationMatrixIFS::LocalizationMatrixIFS(const GeometryIFS & resol,
                                              const util::Config & conf) {
   const util::Config * configc = &conf;
-  GeometryIFS geom(resol);
-  ifs_localization_setup_f90(&ftnSelf_, &configc, geom.toFortran());
+  ifs_localization_setup_f90(&ftnSelf_, &configc, resol.toFortran());
 }
 
 // -----------------------------------------------------------------------------

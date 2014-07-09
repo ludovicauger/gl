@@ -13,7 +13,7 @@
 !> Fortran module defining the kind of reals for the l95 and qg model
 
 module kinds
-  use iso_c_binding
+  use, intrinsic :: iso_c_binding
   implicit none
 
   private

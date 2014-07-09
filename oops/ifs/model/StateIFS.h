@@ -22,20 +22,17 @@
 #include "util/DateTime.h"
 #include "util/ObjectCounter.h"
 
-namespace oops {
-  class Geometry;
-  class NullModelAux;
-}
-
 namespace util {
   class Config;
 }
 
 namespace ifs {
+  class GeometryIFS;
   class GomsIFS;
   class IncrementIFS;
   class LocationsIFS;
   class ModelIFS;
+  class ModelBias;
   class F90traj;
 
 /// IFS model state
@@ -50,9 +47,9 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
   static const std::string classname() {return "ifs::StateIFS";}
 
 /// Constructor, destructor
-  StateIFS(const oops::Geometry &, const oops::Variables &, const util::DateTime &);
-  StateIFS(const oops::Geometry &, const util::Config &);
-  StateIFS(const StateIFS &, const oops::Geometry &);
+  StateIFS(const GeometryIFS &, const oops::Variables &, const util::DateTime &);
+  StateIFS(const GeometryIFS &, const util::Config &);
+  StateIFS(const StateIFS &, const GeometryIFS &);
   StateIFS(const StateIFS &);
   virtual ~StateIFS();
   StateIFS & operator=(const StateIFS &);
@@ -82,7 +79,7 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
 
  protected:
   void init(const ModelIFS &);
-  void step(const ModelIFS &, const oops::NullModelAux &);
+  void step(const ModelIFS &, const ModelBias &);
 
   void zero();
   void accumul(const double &, const StateIFS &);

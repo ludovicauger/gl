@@ -17,9 +17,9 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/shared_ptr.hpp>
 
+#include "model/GeometryIFS.h"
 #include "model/IfsFortran.h"
 #include "model/IfsTraits.h"
-#include "oops/base/Geometry.h"
 #include "oops/base/ModelSpaceCovarianceBase.h"
 #include "oops/base/Variables.h"
 #include "util/Config.h"
@@ -40,10 +40,10 @@ class ErrorCovariance3D : public oops::ModelSpaceCovarianceBase<IfsTraits>,
  public:
   static const std::string classname() {return "ifs::ErrorCovariance3D";}
 
-  ErrorCovariance3D(const oops::Geometry &, const util::Config &);
+  ErrorCovariance3D(const GeometryIFS &, const util::Config &);
   ~ErrorCovariance3D();
 
-  void linearize(const StateIFS &, const oops::Geometry &);
+  void linearize(const StateIFS &, const GeometryIFS &);
 
   void mult(const IncrementIFS &, IncrementIFS &) const;
   void inv_mult(const IncrementIFS &, IncrementIFS &) const;
@@ -56,7 +56,7 @@ class ErrorCovariance3D : public oops::ModelSpaceCovarianceBase<IfsTraits>,
 
  private:
   F90bmat * ftnSelf_;
-  boost::scoped_ptr<const oops::Geometry> geom_;
+  boost::scoped_ptr<const GeometryIFS> geom_;
   boost::scoped_ptr<const oops::Variables> ctrlvars_;
   util::DateTime time_;
 };

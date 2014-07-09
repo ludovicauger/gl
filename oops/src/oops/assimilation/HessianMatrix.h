@@ -18,11 +18,12 @@
 #include "oops/assimilation/CostFunction.h"
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/base/GeneralizedDepartures.h"
-#include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 #include "oops/base/PostProcessorAD.h"
 
 namespace oops {
+  template<typename MODEL> class JqTermTL;
+  template<typename MODEL> class JqTermAD;
 
 /// The Hessian matrix: \f$ B^{-1} + H^T R^{-1} H \f$.
 /*!
@@ -35,40 +36,52 @@ template<typename MODEL> class HessianMatrix : private boost::noncopyable {
   typedef typename MODEL::Increment             Increment_;
   typedef ControlIncrement<MODEL>    CtrlInc_;
   typedef CostFunction<MODEL>        CostFct_;
+  typedef JqTermAD<MODEL>            JqTermAD_;
+  typedef JqTermTL<MODEL>            JqTermTL_;
 
  public:
   explicit HessianMatrix(const CostFct_ & j): j_(j) {}
 
   void multiply(const CtrlInc_ & dx, CtrlInc_ & dz) const {
-    PostProcessor<Increment_> post;
-
 //  Setup TL terms of cost function
     PostProcessorTL<Increment_> costtl;
+    JqTermTL_ * jqtl = j_.jb().initializeTL();
+    costtl.enrollProcessor(jqtl);
+    unsigned iq = 0;
+    if (jqtl) iq = 1;
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
       costtl.enrollProcessor(j_.jterm(jj).setupTL(dx));
     }
 
 //  Run TLM
-    dz = dx;
-    j_.runTLM(dz, post, costtl);
+    j_.runTLM(dx, costtl);
+
+//  Finalize Jb+Jq
 
 //  Get TLM outputs, multiply by covariance inverses and setup ADJ forcing terms
     PostProcessorAD<Increment_> costad;
+    dz.zero();
+    CtrlInc_ dw(j_.jb());
+
 //  Jb
-    boost::scoped_ptr<CtrlInc_> tmp1(j_.jb().evaluateTL(dz, dx));
-    boost::scoped_ptr<CtrlInc_> tmp2(j_.jb().newIncrement());
-    j_.jb().Bminv(*tmp1, *tmp2);
-    dz = *j_.jb().evaluateAD(*tmp2);
+    CtrlInc_ tmp(j_.jb());
+    j_.jb().finalizeTL(jqtl, dx, dw);
+    j_.jb().multiplyBinv(dw, tmp);
+    JqTermAD_ * jqad = j_.jb().initializeAD(dz, tmp);
+    costad.enrollProcessor(jqad);
+
+    j_.zeroAD(dw);
 //  Jo + Jc
     for (unsigned jj = 0; jj < j_.nterms(); ++jj) {
-      boost::scoped_ptr<GeneralizedDepartures> ww(costtl.releaseOutputFromTL(jj));
-      boost::shared_ptr<GeneralizedDepartures> zz(j_.jterm(jj).CovarMinv(*ww));
-      costad.enrollProcessor(j_.jterm(jj).setupAD(zz));
+      boost::scoped_ptr<GeneralizedDepartures> ww(costtl.releaseOutputFromTL(iq+jj));
+      boost::shared_ptr<GeneralizedDepartures> zz(j_.jterm(jj).multiplyCoInv(*ww));
+      costad.enrollProcessor(j_.jterm(jj).setupAD(zz, dw));
     }
 
 //  Run ADJ
-    j_.runADJ(dz, post, costad);
-    dz += dx;
+    j_.runADJ(dw, costad);
+    dz += dw;
+    j_.jb().finalizeAD(jqad);
   }
 
  private:
