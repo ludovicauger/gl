@@ -226,7 +226,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cvar3inad.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
-#include "dealspa.intfb.h"
 #include "transinvh.intfb.h"
 #include "transinvhad.intfb.h"
 
