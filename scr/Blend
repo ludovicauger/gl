@@ -3,9 +3,9 @@
 . header.sh
 . functions.ksh
 
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
+cd "$WRK"
+WDIR=$(hostname)$$
+Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
@@ -17,26 +17,26 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 
 # Get the input
-ln -s $1 FILE1
-ln -s $2 FILE2
-cp    $1 FILE3
+ln -s "$1" FILE1
+ln -s "$2" FILE2
+cp    "$1" FILE3
 
 # TKE settings
-if [ $PHYSICS = alaro ] ; then
+if [ "$PHYSICS" = alaro ] ; then
    L_TKE=F
 else
    L_TKE=T
 fi
 
 # Copy NH fields 
-if [ $DYNAMICS = nh ] ; then
+if [ "$DYNAMICS" = nh ] ; then
    L_SPEC_NH=T
 else
    L_SPEC_NH=F
 fi
 
 # AROME cloud variables
-if [ $PHYSICS = arome ] ; then
+if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
 else
@@ -65,12 +65,12 @@ EOF
 
 export DR_HOOK_NOT_MPI=1
 
-$MPPGL $BINDIR/BLEND 
+$MPPGL "$BINDIR"/BLEND 
 
-mv FILE3 $3
+mv FILE3 "$3"
 
 # Normal exit
 cd ..
-rm -fr $WDIR
+rm -fr "$WDIR"
 trap - 0
 exit
