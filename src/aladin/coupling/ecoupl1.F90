@@ -79,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eseimpls.intfb.h"
 #include "esc2r.intfb.h"
 #include "esrlxt1.intfb.h"
+#include "esurlxt1.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
