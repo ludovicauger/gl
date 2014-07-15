@@ -3,22 +3,22 @@
 . header.sh
 . functions.ksh
 
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
+cd "$WRK"
+WDIR=$(hostname)$$
+Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
 #Blendingfields ..
 
 loop=${1?"Loop number not given as input"}
-res=$( echo $ILRES | cut -d, -f$loop )
+res=$( echo "$ILRES" | cut -d, -f"$loop" )
 
-cp $WRK/ELSCFHARM_${res}x+0003 FILE1
-cp $WRK/MXMINI999_${res}x+0000 FILE2
-cp $WRK/MXMINI999_${res}x+0000 FILE3
+cp "$WRK"/ELSCFHARM_"${res}"x+0003 FILE1
+cp "$WRK"/MXMINI999_"${res}"x+0000 FILE2
+cp "$WRK"/MXMINI999_"${res}"x+0000 FILE3
 
-if [ $PHYSICS == "alaro" ]; then
+if [ "$PHYSICS" == "alaro" ]; then
   # Fields to blend for alaro physics
   cl_cvarb[1]='PROFTEMPERATURE '
   cl_cvarb[2]='PROFRESERV.EAU  '
@@ -92,7 +92,7 @@ EOF
 var=1
 while [ "$var" -le "$i_nvarb" ]; do
   echo "   CL_CVARB=${string[$var]}," >> fort.4
-  var=$(( $var + 1 ))
+  var=$(( var + 1 ))
 done
 
 # Close namelist
@@ -102,13 +102,13 @@ EOF
 
 export DR_HOOK_NOT_MPI=1
 
-$MPPGL $BINDIR/BLENDSUR
+$MPPGL "$BINDIR"/BLENDSUR
 
-mv FILE3 ../MXMINI999_${res}b+0000 
+mv FILE3 ../MXMINI999_"${res}"b+0000 
 
 # Normal exit
 cd ..
 
-rm -fr $WDIR
+rm -fr "$WDIR"
 trap - 0
 exit
