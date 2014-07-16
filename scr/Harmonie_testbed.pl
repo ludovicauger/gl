@@ -265,8 +265,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS_COMP'}{'BDDIR'}      = $bddir ;
  $test_defs{'AROME_EPS_COMP'}{'OBDIR'}      = $obdir ;
 
- my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr001';
- my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr001';
+ $bddir=$host_defs{$host}{'BDDIR'}.'/mbr001';
+ $obdir=$host_defs{$host}{'OBDIR'}.'/mbr001';
  $test_defs{'ALARO_EPS_COMP'}{'config'}     = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_EPS_COMP'}{'description'}= 'ALARO EPS control comparison' ;
  $test_defs{'ALARO_EPS_COMP'}{'DFI'}        = 'none' ;
@@ -599,8 +599,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  #
  # Change the information in harmonie.pm
  #
- my $config_input=$HM_WD."/msms/harmonie.pm";
- my $config_output="msms/harmonie.pm";
+ $config_input=$HM_WD."/msms/harmonie.pm";
+ $config_output="msms/harmonie.pm";
  
  open CI, "< $config_input" or die "cannot open $config_input \n";
  open CO, "> $config_output" or die "cannot open $config_output \n";
@@ -710,9 +710,9 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR ; ";
  if ( -s "config-sh/Harmonie" ){
-   $starter .= "config-sh/Harmonie start ";
+   $starter .= "config-sh/Harmonie start HM_REV=$HM_LIB ";
  }else{
-   $starter .= "$hm_rev/config-sh/Harmonie start ";
+   $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
