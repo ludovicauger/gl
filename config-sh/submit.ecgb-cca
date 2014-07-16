@@ -168,12 +168,14 @@ $par_job{'CLASS'}         = $submit_type.'-q np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
 $par_job{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
 $par_job{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_fc;
+$par_job{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task=1' ;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_fc.'"' ;
 $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
+$par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 #
 # Build list of jobs 
 #
@@ -269,7 +271,7 @@ $job_list{'Minim'}{'ZNPROCY'}           = 'export NPROCY='.$nproc_high ;
 $job_list{'Minim'}{'ZNPROC'}            = 'export NPROC='.$nproc_high ;
 $job_list{'Minim'}{'ZMPPEXEC'}          = 'export MPPEXEC="aprun -n '.$nproc_high.'"' ;
 $job_list{'Minim'}{'ZMTM'}            	= 'export MPI_TYPE_MAX=250000' ;
-$job_list{'Minim'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=1' ;
+$job_list{'Minim'}{'ZZOMP'}             = 'export OMP_NUM_THREADS=1' ;
 
 # 4D-Var
 $job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;

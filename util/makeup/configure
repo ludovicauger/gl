@@ -1230,7 +1230,7 @@ echo ""                  >> $configmk
 }
 
 FCLIBS=$($meik fclibs)
-[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
+#[[ X"$FCLIBS" != X ]] || FCLIBS=ERROR
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk
 

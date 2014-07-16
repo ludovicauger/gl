@@ -389,9 +389,10 @@ print OUT "\&$NAM\n";
 for $key ( sort keys %${nam} ) {
          $i++ ;
          print OUT " CL3DF($i)=\'$key\',\n";
+         $nlist = scalar(@{${$nam}{$key}}) ;
          $list = sprintf "@{${$nam}{$key}}";
          $list =~ s/ /,/g ;
-         print OUT " IL3DF(1,$i)=$list,\n";
+         print OUT " IL3DF(1:$nlist,$i)=$list,\n";
          $j = 0;
          foreach (@{${$nam}{$key}}) {
            $j++ ;
@@ -429,9 +430,10 @@ if ( $NAM eq 'NAMFPDYS' ) {
      for $key ( sort keys %${nam} ) {
          $i++ ;
          print OUT " CL3DF($i)=\'$key\',\n";
+         $nlist = scalar(@{${$nam}{$key}}) ;
          $list = sprintf "@{${$nam}{$key}}";
          $list =~ s/ /,/g ;
-         print OUT " IL3DF(1,$i)=$list,\n";
+         print OUT " IL3DF(1:$nlist,$i)=$list,\n";
          $j = 0;
          foreach (@{${$nam}{$key}}) {
            $j++ ;
