@@ -195,7 +195,7 @@ $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 
 # Background jobs on ecgate
 @backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
-                       'Wrapup','SaniDisk');
+                       'Wrapup','SaniDisk','obsmon_sync_stat');
 
 # Bacjground jobs on cca
 @backg_cca_list= ('Wait4file','Boundary_strategy','Prepare_cycle',

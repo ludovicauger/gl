@@ -24,7 +24,7 @@ FOPT=-O2 -fbacktrace -fno-second-underscore
 
 COPT=-O2 -rdynamic
 
-DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt     
+DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR    
 
 DEFS += -DUSE_SAMIO
 
@@ -60,7 +60,7 @@ RANLIB=ls -l
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE)
+INCLDIRS=$(GRIB_API_INCLUDE) -I$(HM_LIB)/util/sqlite3/flibs/
 
 MPIDIR=$(MPICH_DIR)
 
@@ -82,7 +82,7 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5
+EXTMODS=grib_api,netcdf,hdf5,sqlite
 
 NPES=12
 
