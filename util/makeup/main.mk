@@ -114,13 +114,13 @@ $(GL_EXES): $(EXE) $(LIBSFULL)
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
-$(MON_EXES): $(EXE) $(LIBSFULL)
+$(MON_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
 	set -ex; [[ $(BUILD_MONITOR) = no ]] || \
 	  for X in $(MON_EXES) ; do \
-	    x=`basename $$X | perl -pe 's/^(odbstat)/_\1/'` ; \
+	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilmonitor.a $$x.o ; \
-	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
-		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
+	    $(LDSERIAL) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
+		-L$(LIBDISK) -lmpi_serial -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
 $(OU_EXES): $(EXE) $(LIBSFULL)

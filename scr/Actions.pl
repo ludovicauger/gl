@@ -15,6 +15,8 @@
 # ----------------------------
 if ( $ARGV[0] =~ s/^\s*Prod\s*$/Prod/i ) {			# Prod
    $ARGV[0] = "Prod";
+} elsif ( $ARGV[0] =~ /obsmonprod/ ) {                          # obsmonprod
+   $ARGV[0] = "Prod";
 } elsif ( $ARGV[0] =~ s/^\s*CleanUp\s*$/CleanUp/i ) {		# CleanUp
    $ARGV[0] = "CleanUp";
    foreach ( @ARGV ) { s/REMOVE=/REMOVE:/ }

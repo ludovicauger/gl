@@ -85,7 +85,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'SMSHOST'   => $ENV{HOST0},
   'HOST'      => '0',
   'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus.':mem='.$mem_node,
-  'WALLTIME'  => $submit_type.' -l walltime=00:15:00',
+  'WALLTIME'  => $submit_type.' -l walltime=02:30:00',
   'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
   'OUTPUT'    => $submit_type.' -j oe',
   'NAME'      => $submit_type.' -N '.$job_name,
@@ -108,7 +108,8 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
 # Define the default parallell job
 #
 %par_job = %scalar_job ;
-$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:15:00';
+$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$par_job{'ACCOUNT'} = $submit_type.' -A mifa01nm';
 $par_job{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
 $par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$nproc.' "' ;
 $par_job{'ZNPROC'}   = 'export NPROC='.$nproc;

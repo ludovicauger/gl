@@ -9,8 +9,10 @@ if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_configure
          trigger ( Makeup_sync == complete ) 
       task Makeup
-         trigger ( Makeup_configure == complete )
+         trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities
+         task Make_sqlite3
+           complete [ $ENV{OBSMONITOR} eq 'no' ]
   if ( $ENV{HOST1} )
          task Make_monitor
   endif
@@ -50,7 +52,9 @@ else
          task Make_gl_ecgate
   endif
   if( $ENV{HOST1} =~ /^c2a/ )
+         task Make_sqlite3
          task Make_monitor_c2a
+           trigger ( ../Build_master == complete )
   endif
       endfamily # Utilities
 endif

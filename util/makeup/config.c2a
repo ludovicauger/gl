@@ -15,7 +15,7 @@ FOPT=-O3 -qstrict -qnosave -qsmp=omp -q64=largetype -qarch=pwr7 -qextname -qsave
 COPT=-O2 -qarch=pwr7 
 
 CDEFS=-DRS6K -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM
-FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5
+FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DODB_MONITOR,-DUSE_HDF5
 
 CC=mpcc_r -g -q64
 CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
@@ -45,7 +45,7 @@ RANLIB=ls -l
 #PRESEARCH=-Wl,--start-group
 POSTSEARCH=-lxrd -larp -lodb
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDFINCLUDES)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDFINCLUDES) -I$(HM_LIB)/util/sqlite3/flibs/
 
 #MPIDIR=/usr/lpp/ppe.poe/include/thread64
 
@@ -77,5 +77,5 @@ BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
 AUXSOURCES=sources.ibm_power6
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5
+EXTMODS=grib_api,netcdf,hdf5,sqlite
 

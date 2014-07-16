@@ -1,0 +1,110 @@
+#!/bin/bash
+
+. header.sh
+
+export OBSMON_SCR=$HM_LIB/util/monitor/scr/
+
+[ -d $WRK ] || mkdir $WRK
+cd $WRK || exit 1
+WDIR=$WRK/obsmon
+
+# Find the active observation types and bases
+conf="$OBSMON_SCR/monitor.inc"
+if [ -f $conf ]; then
+  . $conf || exit 1
+  set_bases
+  set_obtypes
+else
+  echo "Config file $conf not found."
+  exit 1
+fi
+
+# Extract observations
+[[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
+cd $EXTRARCH || exit
+
+for base in $bases; do
+  basedir=$base
+  [ "$base" == "ecma_sfc" ] && base="ecma"
+
+  if [ -d $EXTRARCH/$basedir ]; then
+
+    # Go to work dir
+    [ -d $WRK/obsmon/$basedir ] || mkdir -p $WRK/obsmon/$basedir 
+    cd $WRK/obsmon/$basedir || exit 1
+    [ -f ${base}.sql ] && rm ${base}.sql
+
+    for obtype in $obtypes; do
+      # Link extracted statistics
+      [ -d $WRK/obsmon/$basedir/$DTG ] || mkdir $WRK/obsmon/$basedir/$DTG
+      if [ -d $EXTRARCH/$basedir/$DTG ]; then
+        cd $EXTRARCH/$basedir/$DTG || exit 1
+        # Link database from archive
+        if [ -f ${base}_${obtype}_${DTG}.db ]; then
+          ln -sf $EXTRARCH/$basedir/$DTG/${base}_${obtype}_${DTG}.db $WRK/obsmon/$basedir/${base}_${obtype}_${DTG}.db
+        fi
+      fi
+      # Dump the individual databases so that we can make one big one for this base
+      cd $WRK/obsmon/$basedir || exit 1
+      if [ -f ${base}_${obtype}_${DTG}.db ]; then
+        $BINDIR/sqlite3 -vfs unix-none ${base}_${obtype}_${DTG}.db ".dump" |sed -e "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/" >> ${base}.sql
+      else
+        touch ${base}.sql
+      fi
+    done
+    [ -f ${base}.db ] && rm ${base}.db
+    $BINDIR/sqlite3 -vfs unix-none ${base}.db ".read ${base}.sql"
+    [ -f ${base}.sql ] && rm ${base}.sql
+
+    # Move the combined database to archive
+    [ -d $EXTRARCH/$basedir/$DTG ] || mkdir -p $EXTRARCH/$basedir/$DTG
+    mv ${base}.db $EXTRARCH/$basedir/$DTG/${base}.db
+  else
+    echo "No basedir exist for $basedir"
+    exit 1
+  fi
+done
+
+# Time period for accumulated statistics (if last cycle to be run)
+if [ "$DTG" == "$DTGEND" ]; then
+
+  # Remove old sqlite database for biases
+  for base in $bases; do
+    basedir=$base
+    [ "$base" == "ecma_sfc" ] && base="ecma"
+    [ -f $EXTRARCH/$basedir/ts/$base.db ] && rm $EXTRARCH/$basedir/ts/$base.db
+  done
+
+  TIME_PERIOD=720
+  FIRST_DTG=`mandtg $DTG + -$TIME_PERIOD`
+  dtg=$FIRST_DTG
+  [ "$dtg" -lt "$DTGBEG" ] && dtg=$DTGBEG
+  while [ "$dtg" -le "$DTG" ]; do
+    for base in $bases; do
+      basedir=$base
+      [ "$base" == "ecma_sfc" ] && base="ecma"
+      # Create and/or enter working directory
+      [ -d $EXTRARCH/$basedir/ts ] || mkdir $EXTRARCH/$basedir/ts
+      cd $EXTRARCH/$basedir/ts || exit 1
+      touch ${base}.db
+      if [ -f $EXTRARCH/$basedir/$dtg/$base.db ]; then
+        [ -f ${base}.sql ] && rm ${base}.sql
+        if [ -f $EXTRARCH/$basedir/$dtg/${base}.db ]; then
+          $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$basedir/$dtg/${base}.db ".dump" |sed -e "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/" > ${base}.sql
+        else
+          touch ${base}.sql
+        fi
+        $BINDIR/sqlite3 -vfs unix-none ${base}.db ".read ${base}.sql"
+        [ -f ${base}.sql ] && rm ${base}.sql
+      else
+        echo "No database exists for $basedir / $base for $dtg"
+      fi
+    done
+    dtg=`mandtg $dtg + $FCINT`
+  done
+fi
+
+# Normal exit
+trap - 0
+exit
+

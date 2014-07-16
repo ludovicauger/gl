@@ -36,7 +36,7 @@ fi
 export DTG DTGBEG DTGEND LL FGAT OBSCUT PLAYFILE
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue|install|Install|testbed|mitraillette)
+   start|Start|resume|continue|install|Install|testbed|obsmon|obsmonprod|mitraillette)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
@@ -71,6 +71,26 @@ case ${1?"no action specified"} in
             else
                # Install HARMONIE
                PLAYFILE=${PLAYFILE-Install_rootpack}
+            fi
+         elif [ $1 = obsmon -o $1 = obsmonprod ]; then
+            # Run HARMONIE testbed
+            PLAYFILE=${PLAYFILE-obsmon}
+
+            if [ $1 = obsmon ]; then
+              [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
+              DTG=${DTG?"Give date/time group DTG in environment before Harmonie obsmon"} # yymmddhh
+              [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
+              [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
+            else
+              [ -r $HM_WD/progress.log ] || abort '"continue"' needs but cannot read $HM_WD/progress.log.
+              . $HM_WD/progress.log
+              [ -r $HM_WD/progressPP.log ] || abort '"continue"' needs but cannot read $HM_WD/progressPP.log.
+              . $HM_WD/progressPP.log
+              CLEAN=false; export CLEAN
+              echo $*
+              set -f; perl -S Actions.pl $*
+              trap 0
+              exit
             fi
          else
             [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)

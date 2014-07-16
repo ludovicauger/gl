@@ -13,7 +13,7 @@ MYTASK=monitor
 
 cd $HM_LIB/util/$MYTASK/ || exit
 
-$MAKE ARCH=$HARMONIE_CONFIG jbconv || exit 1
+$MAKE ARCH=$HARMONIE_CONFIG jbconv obsmon || exit 1
 
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
 

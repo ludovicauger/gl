@@ -1,0 +1,1 @@
+../ddl/obsmon_sat.sql

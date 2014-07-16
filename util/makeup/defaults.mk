@@ -39,7 +39,7 @@ ODB_C_EXES=$(LIBDISK)/ioassign
 
 GL_EXES ?= $(LIBDISK)/domain_prop $(LIBDISK)/fldextr $(LIBDISK)/gl $(LIBDISK)/obsextr $(LIBDISK)/xtool $(LIBDISK)/create_forcing
 
-MON_EXES=$(LIBDISK)/verobs $(LIBDISK)/odbstat $(LIBDISK)/rejstat $(LIBDISK)/satbimon $(LIBDISK)/jbconv
+MON_EXES=$(LIBDISK)/obsmon $(LIBDISK)/verobs $(LIBDISK)/jbconv
 
 OU_EXES=$(LIBDISK)/oulan $(LIBDISK)/ShuffleBufr
 

@@ -289,7 +289,6 @@ OBSMONITOR=plotlog:obstat               # Create Observation statistics plots
                                         #  - Grid point and spectral norms evolution
                                         #  - Cost function evolution, if applicable
                                         #  - Observation usage from the minimization, if applicable
-                                        # sabimon: Satellite bias monitoring
                                         # no: Nothing at all
                                         #
                                         # The assimilation related monitoring is

@@ -1,0 +1,34 @@
+#!/bin/ksh
+
+#
+# Build utilities
+#
+
+
+. header.sh
+
+cd $HM_LIB/util/sqlite3 || exit
+
+SETCC=""
+if [ "$HARMONIE_CONFIG" == "vilje" ]; then
+  SETCC="CC=icc"
+elif [ "$HARMONIE_CONFIG" == "c2a" ]; then
+  SETCC="CC=xlc"
+fi
+
+# Make sqlite3
+cd $HM_LIB/util/sqlite3/src/sqlite-autoconf-3080002/ || exit
+./configure --prefix=$HM_LIB/util/sqlite3/sqlite-autoconf-3080002/ $SETCC
+$MAKE || exit
+$MAKE install || exit
+
+# Copy sqlite3 to BINDIR
+[ -d $BINDIR ] || mkdir $BINDIR
+cp $HM_LIB/util/sqlite3/sqlite-autoconf-3080002/bin/sqlite3 $BINDIR
+
+# Make flibs (fortran interface to sqlite3)
+cd $HM_LIB/util/sqlite3/flibs || exit
+$MAKE ARCH=$HARMONIE_CONFIG || exit 1
+
+trap - 0
+exit

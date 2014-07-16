@@ -991,18 +991,7 @@ do
 		uniq $_Makefile.4 > $_Makefile.5
               fi
 
-	      if [[ "$d" = "utilmonitor" ]] ; then
-		if [[ "$i" = "prg" ]] ; then
-		  perl -pe 's/\b(odbstat)/_\1/g' < $_Makefile.5 > $mkfile2.$d
-		  ff=odbstat.F
-		  /bin/rm -f _$ff
-		  ln -s $ff _$ff
-		else
-		  mv $_Makefile.5 $mkfile2.$d
-		fi
-	      else
 		mv $_Makefile.5 $mkfile2.$d
-	      fi
 
 	      if [[ -f $mkfile2.$d ]] ; then
                 # Preserve line uniqueness
