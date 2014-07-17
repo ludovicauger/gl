@@ -12,7 +12,7 @@ cd $EXTRARCH || exit
 DATADIR=$EXTRARCH
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from HOST1 to HOST0
-   ${RSH-rsh} $HOST1 ${RSYNC-rsync} -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive/
+   ${RSYNC-rsync} -vau $HOST1:$HM_DATA1/archive/extract $HM_DATA0/archive/
 fi
 
 %include <end.h>
