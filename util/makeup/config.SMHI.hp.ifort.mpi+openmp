@@ -11,7 +11,6 @@ FOPT= -openmp -openmp-threadprivate=compat -O2 \
 COPT=-O2 -Nmpi -Nmkl
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
-     -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
      -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DODB_MONITOR \
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -DNO_CURSES \
      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DINTEL_BUG_MPOBSEQ -DUSE_HDF5
@@ -52,7 +51,7 @@ SYSLIBS= $(LD_SYS01) \
          $(GRIB_API_LIB) \
          $(NETCDF_LIB) $(HDFLIBS)
 
-INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES)
+INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) -I$(HM_LIB)/util/sqlite3/flibs/
 
 RANLIB=ls -l
 
@@ -70,7 +69,7 @@ NPES=16
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5
+EXTMODS=netcdf,hdf5,ifcore,ifport,sqlite
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
