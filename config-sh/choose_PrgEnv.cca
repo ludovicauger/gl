@@ -39,6 +39,10 @@ if [[ $# -eq 1 ]] ; then
             eval $($module_cmd unload emos)
             eval $($module_cmd load emos)
 
+#-- Perl
+            eval $($module_cmd unload perl/5.18.1)
+            eval $($module_cmd load perl/5.18.1)
+
 #-- ECFS is not loaded properly for all shells ( aka all users )
             eval $($module_cmd unload ecfs)
             eval $($module_cmd load ecfs)

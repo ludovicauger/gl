@@ -81,7 +81,6 @@ else
   # Load appropriate modules for cca 
   printenv
   source $HM_DATA/lib/config-sh/choose_PrgEnv.cca ${HM_CS}
-  module load perl/5.18.1
 
   # recognize ECFS
   export ECFS_SYS_PATH=/usr/local/apps/ecfs/2.0.13rc2
