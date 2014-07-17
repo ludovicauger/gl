@@ -187,7 +187,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 #
 
 # Batch jobs on ecgate
-@serial_ecgate_list= ('mSMS','Make_gl_ecgate','Make_monitor',
+@serial_ecgate_list= ('mSMS','Make_gl_simple','Make_monitor_no_obsmon',
                 'Archive_log','Archive_ecgate',
                 'CollectLogs','Finalize_test_case',
                 'obs_usage_timeseries','sabimon',

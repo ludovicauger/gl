@@ -1,7 +1,7 @@
-#!/bin/ksh
+#!/bin/bash
 
 #
-# Build utilities
+# Build gl without support for FA or LFI files
 #
 
 
@@ -9,11 +9,11 @@
 
 # Sync possible changed sources
 
-MYTASK=monitor
+MYTASK=gl
 
 cd $HM_LIB/util/$MYTASK/ || exit
 
-$MAKE ARCH=$HARMONIE_CONFIG jbconv obsmon || exit 1
+$MAKE ARCH=$HARMONIE_CONFIG ALADINFLAG=-DNOALADIN || exit 1
 
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
 

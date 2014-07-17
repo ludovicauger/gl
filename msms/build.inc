@@ -14,7 +14,8 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Make_sqlite3
            complete [ $ENV{OBSMONITOR} eq 'no' ]
   if ( $ENV{HOST1} )
-         task Make_monitor
+         task Make_monitor_no_obsmon
+         task Make_gl_simple
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
@@ -46,15 +47,14 @@ else
             trigger ( ../Build_master == complete )
          task Make_conrad
            complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-         task Make_monitor
-         task Make_oulan
-  if( $ENV{HOST0} =~ /^ecga/ )
-         task Make_gl_ecgate
-  endif
-  if( $ENV{HOST1} =~ /^c2a/ )
          task Make_sqlite3
-         task Make_monitor_c2a
-           trigger ( ../Build_master == complete )
+           complete [ $ENV{OBSMONITOR} eq 'no' ]
+         task Make_monitor
+           trigger ( ../Build_master == complete and Make_sqlite3 == complete )
+         task Make_oulan
+  if( $ENV{HOST1} )
+         task Make_monitor_no_obsmon
+         task Make_gl_simple
   endif
       endfamily # Utilities
 endif
