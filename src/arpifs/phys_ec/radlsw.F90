@@ -1079,6 +1079,8 @@ DO JK = 1 , KLEV
          
             ! ice cloud spectral emissivity a la Ebert-Curry (1992)
             ZRSAID= REBCUH(JRTM)+REBCUG(JRTM)/ZRADIP(JL)
+
+            ZTAUCLD(JL,JK,JRTM) = ZRSALD*ZFLWP(JL)+ZRSAID*ZFIWP(JL)
             
           ENDIF
         ENDDO
