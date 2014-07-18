@@ -40,20 +40,20 @@ program conrad_testdatetime
 
   write(*,*) "1322819597 is",epochSecsToDatetime(1322819597)
   call print(1322819597)
-!$ date -d "2000-01-01 00:00:00 UTC" +%s -u
-!946684800
+!!$ date -d "2000-01-01 00:00:00 UTC" +%s -u
+!!k946684800
 
     call print(946684800-1)
     call print(946684800)
     call print(946684800+1)
 
-!$ date -d "2037-01-19 03:14:07 UTC" +%s -u
-!2115947647
+!!$ date -d "2037-01-19 03:14:07 UTC" +%s -u
+!!2115947647
     call print(2115947647)
 
-!$ date -d "2038-01-19 03:14:07 UTC" +%s -u
-!2147483647
-!    call print(2147483647)! Breakdown
+!!$ date -d "2038-01-19 03:14:07 UTC" +%s -u
+!!2147483647
+!!    call print(2147483647)! Breakdown
 
   do epoch=0,2115947647
      call print(epoch)

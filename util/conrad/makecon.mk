@@ -59,7 +59,7 @@ ifneq (,$(findstring conrad_rc,$(SRCDIR)))
 else
 %.o: %.c
 	$(CPP) $(CPPFLAGS)  $< $(*F)_pp.c
-	$(CC) $(CCFLAGS) $(FREE) -c $(*F)_pp.c
+	$(CC) $(CCFLAGS) -c $(*F)_pp.c
 	$(MV) $(*F)_pp.o $(*F).o
 endif
 
