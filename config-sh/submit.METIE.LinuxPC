@@ -12,8 +12,8 @@ sub get_job
    $TARGETNODE  = $SMSHOST;
    $host        = 0;
 
-   $nprocx=2;
-   $nprocy=3;
+   $nprocx=1;
+   $nprocy=2;
    if ( $ENV{IO_SERVER} eq "yes" ){
      $nproc_io=2;
    }else{

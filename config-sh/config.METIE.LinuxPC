@@ -50,6 +50,10 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${
 export HM_CLDATA=/home/ewhelan/harmonie_climate/38h1.1
 export HM_SAT_CONST=/home/ewhelan/harmonie_sat_const
 
+
+# Jb statistic files
+export JBDIR=/opt/metdata/harmonie_jbdata
+
 export DR_HOOK=1
 export DR_HOOK_OPT=prof
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
