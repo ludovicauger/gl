@@ -57,9 +57,10 @@ EndDoc
 
 # HH needs two characters. From that, define DTG etc
 HH=`echo 0%HH% | awk '{printf "%%2.2d",$1}'`
-DTG=%YMD%$HH		        export DTG
-DTGEND=%DTGEND%		        export DTGEND
-DTGBEG=%DTGBEG%		        export DTGBEG
+DTG=%YMD%$HH                export DTG
+DTGPP=%YMD%$HH              export DTGPP
+DTGEND=%DTGEND%             export DTGEND
+DTGBEG=%DTGBEG%             export DTGBEG
 
 YY=`echo %YMD% | awk '{print substr($1,1,4)}'`
 MM=`echo %YMD% | awk '{print substr($1,5,2)}'`

@@ -14,7 +14,22 @@ if [ "$OBSMON_EXP_ARCHIVE_ROOT" != "" ]; then
   OBMM=$( mandtg -month  $DTGPP )
   OBDD=$( mandtg -day    $DTGPP )
   OBHH=$( mandtg -hour   $DTGPP )
-  ARCHIVE_OBSMON=$OBSMON_EXP_ARCHIVE_ROOT/$OBYY/$OBMM/$OBDD/$OBHH
+  ecfs=0
+  # Check if user wants an experiement from ECFS
+  echo "$OBSMON_EXP_ARCHIVE_ROOT" | grep 'ectmp:' >/dev/null 2>&1 && ecfs=1
+  if [ "$ecfs" -eq "0" ]; then
+    echo "$OBSMON_EXP_ARCHIVE_ROOT" | grep 'ec:' >/dev/null 2>&1 && ecfs=1
+  fi
+  if [ "$ecfs" -eq "0" ]; then
+    ARCHIVE_OBSMON=$OBSMON_EXP_ARCHIVE_ROOT/$OBYY/$OBMM/$OBDD/$OBHH
+  else
+    [ -d $WRK ] || mkdir -p $WRK
+    cd $WRK || exit 1
+    echo "User is monitoring ODB stored in ECFS, Copying odb_stuff.tar to $WRK and untarring"
+    ecp $OBSMON_EXP_ARCHIVE_ROOT/$OBYY/$OBMM/$OBDD/$OBHH/odb_stuff.tar .
+    tar -xvf odb_stuff.tar
+    ARCHIVE_OBSMON=$WRK
+  fi
 fi
 
 all_bases="ecma ccma ecma_sfc"
