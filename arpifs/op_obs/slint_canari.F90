@@ -66,10 +66,7 @@ IF (LHOOK) CALL DR_HOOK('SLINT_CANARI',0,ZHOOK_HANDLE)
 
 CALL GOM_GET_PRE_BUFFER(YDGOM,GID%VF_LSM,ZLSM)
 
-IF(LSLREJ) THEN 
-
-  ! This would not be difficult to fix (A.Geer):
-  IF(LRLOI) CALL ABOR1('SLINT_CANARI: LRLOI AND LSLREJ ARE ASSUMED TO BE MUTUALLY EXCLUSIVE')
+IF (.NOT.LRLOI) THEN
 
   DO JROF = 1,KPROMB
 
@@ -87,28 +84,25 @@ IF(LSLREJ) THEN
 
   ENDDO
 
-  PDSLON1(:,:,:)=PDSLON(:,:,:)
-  PDSLAT1(:,:)=PDSLAT(:,:)
-
   DO JROF = 1,KPROMB
     IF ( KLSOBS(JROF) == 2 ) THEN
 
-      ! ----- for some special-case sea observations -----
+      ! ----- for some special-case sea/land observations -----
       CALL COMPUTE_WEIGHTS(ZLSM(:,1), KL0ULI(JROF,:,:), PDSLAT1(JROF,1), PDSLON1(JROF,1,:))
 
     ENDIF
   ENDDO
 
-ELSEIF(LRLOI) THEN
+ELSE
 
-  DO JROF=1,KPROMB
+  DO JROF = 1,KPROMB
 
     ZLSM11 = ZLSM(KL0ULI(JROF,1,1),1)
     ZLSM12 = ZLSM(KL0ULI(JROF,1,2),1)
     ZLSM21 = ZLSM(KL0ULI(JROF,2,1),1)
     ZLSM22 = ZLSM(KL0ULI(JROF,2,2),1)
 
-    LLOI_LOC=( KLSOBS(JROF) == 1 .OR. KLSOBS(JROF) == 2 ).AND. &
+    LLOI_LOC= KLSOBS(JROF) == 1 .AND. &
      & ((ZLSM11 < 0.8_JPRB).OR.(ZLSM12 < 0.8_JPRB).OR.(ZLSM21 < 0.8_JPRB).OR.(ZLSM22 < 0.8_JPRB))
     IF (LLOI_LOC) THEN
       IF ( (ZLSM11 >= ZLSM12).AND.(ZLSM11 >= ZLSM21).AND.(ZLSM11 >= ZLSM22)) THEN
@@ -152,9 +146,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLAT
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLON(0:3)
 
 REAL(KIND=JPRB) :: ZLSM11, ZLSM12, ZLSM21, ZLSM22
+REAL(KIND=JPRB) :: ZDSLAT,ZDSLON(0:3)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI:COMPUTE_WEIGHTS',0,ZHOOK_HANDLE)
+
+! save initial weights
+ZDSLAT=PDSLAT
+ZDSLON(:)=PDSLON(:)
 
 ZLSM11 = PZLSM(KL0ULI(1,1))
 ZLSM12 = PZLSM(KL0ULI(1,2))
@@ -202,15 +201,17 @@ IF (ZLSM21 > 0.5_JPRB .AND.&
 ENDIF
 
 !* if four points are land
-!IF (ZLSM11 > 0.5_JPRB .AND.&
-!& ZLSM12 > 0.5_JPRB .AND.&
-!& ZLSM21 > 0.5_JPRB .AND.&
-!& ZLSM22 > 0.5_JPRB ) THEN
-  ! Completely zero weights signify an invalid interpolation
+IF (ZLSM11 > 0.5_JPRB .AND.&
+ &  ZLSM12 > 0.5_JPRB .AND.&
+ &  ZLSM21 > 0.5_JPRB .AND.&
+ &  ZLSM22 > 0.5_JPRB ) THEN
+! Completely zero weights signify an invalid interpolation
 !  PDSLON(:) = 0._JPRB
 !  PDSLAT    = 0._JPRB
 ! FT : it is not possible to put RMDI in the departure due to the call to ACHMT in ppobsac
-!ENDIF
+  PDSLON(:)=ZDSLON(:)
+  PDSLAT=ZDSLAT
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI:COMPUTE_WEIGHTS',1,ZHOOK_HANDLE)
 

@@ -1,4 +1,4 @@
-SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
+SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP)
 
 !**** *SLINT* - Horizontal interpolation of the model variables
 !               from grid points to observation points by using
@@ -23,7 +23,6 @@ SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 !            PLAT      : Latitude of interpolation point.         (in)
 !            PLON      : Longitude of interpolation point.        (in)
 !            KOBSTYP   : Observation type                         (in)
-!            POBSST    : Second interpolated quantity.            (out)
 
 !     Externals. See includes below.
 !     ---------
@@ -87,7 +86,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLSOBS(KPROMB)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYP(KPROMB) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSST(KPROMB) 
 
 !    -------------------------------------------------------------------
 
