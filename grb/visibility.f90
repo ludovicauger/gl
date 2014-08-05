@@ -28,7 +28,7 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
    graup(geo%nlon,geo%nlat), &
        t(geo%nlon,geo%nlat), &
      t2m(geo%nlon,geo%nlat), &
-     q2m(geo%nlon,geo%nlat), &
+     rh2m(geo%nlon,geo%nlat), &
   frland(geo%nlon,geo%nlat), &
       pf(geo%nlon,geo%nlat), &
      vis(geo%nlon,geo%nlat)
@@ -79,7 +79,7 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  key%ttt = 105
  key%lll = 2
  CALL soft_check_key(key,readkey,nreadkey)
- q2m(:,:) = allfld(:,:,key%pos)
+ rh2m(:,:) = allfld(:,:,key%pos)
 
  key%ppp = 81
  key%ttt = 105
@@ -106,7 +106,7 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
  CALL visibility(geo%projection,geo%nlon,geo%nlat,geo%west,geo%south,    &
                  geo%projlon,geo%projlat,geo%projlat2,geo%polon,geo%polat, &
                  geo%dlon,geo%dlat, &
-                 cw,ci,rain,snow,graup,t,t2m,q2m,frland,pf,vis)
+                 cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
 
  IF(readkey(par_ind)%ppp == 20) allfld(:,:,par_ind) = vis(:,:)
 
@@ -115,7 +115,7 @@ SUBROUTINE prep_visibility(par_ind,nreadkey,readkey,geo,allfld)
 END SUBROUTINE prep_visibility
 
 SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,polon,polat, &
-                      dlon,dlat,cw,ci,rain,snow,graup,t,t2m,q2m,frland,pf,vis)
+                      dlon,dlat,cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
 
  ! Here the visibility is calculated from the cloud water (parameter 76),
  ! the concentration of rain water (62) and the concentration
@@ -147,6 +147,7 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
 
  USE glkind, ONLY: jpim,jprb
  USE konstants, ONLY : rair
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
@@ -162,7 +163,7 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
   graup(nlon,nlat),           &
       t(nlon,nlat),           &
     t2m(nlon,nlat),           &
-    q2m(nlon,nlat),           &
+   rh2m(nlon,nlat),           &
  frland(nlon,nlat),           &
      pf(nlon,nlat)
 
@@ -262,7 +263,7 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
           wccn = (zccn(jx,jy) - 100._jprb)/300._jprb
           cwccn = cwmin + wccn*dcw
 
-          rh = MIN(1._jprb,q2m(jx,jy))
+          rh = MIN(1._jprb,rh2m(jx,jy))
 
           IF (rh >= 0.94_jprb ) THEN
 
@@ -320,7 +321,7 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
  ! - "clean air" (0.013 1/km serve as safety)
  ! 
 
- vis(:,:) = -99._jprb
+ vis(:,:) = rmisval
 
  ec(:,:) = 144.7_jprb*cw(:,:)**0.88_jprb
  ei(:,:) = 163.9_jprb*ci(:,:)
@@ -331,12 +332,12 @@ SUBROUTINE visibility(projection,nlon,nlat,west,south,projlon,projlat,projlat2,p
 
  vis(:,:) = -1000._jprb*log(0.02_jprb)/(ec(:,:)+ei(:,:)+er(:,:)+es(:,:)+eg(:,:)+0.013_jprb)
 
- q2m(:,:) = MIN(1._jprb,q2m(:,:))
- q2m(:,:) = MAX(0.001_jprb,q2m(:,:))
+ rh2m(:,:) = MIN(1._jprb,rh2m(:,:))
+ rh2m(:,:) = MAX(0.001_jprb,rh2m(:,:))
 
  WHERE(ec < eps .AND. ei < eps .AND. er < eps .AND. es < eps .AND. eg < eps)
     zccn = zccn*0.2_jprb
-    cwm = -0.2618e-9_jprb*zccn/(DLOG(q2m)-0.00001_jprb)
+    cwm = -0.2618e-9_jprb*zccn/(DLOG(rh2m)-0.00001_jprb)
     vis = 0.000978_jprb/((LOG(zccn)+0.25_jprb)*cwm**0.6666667_jprb)
     vis = vis*1000._jprb
  END WHERE
