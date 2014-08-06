@@ -19,7 +19,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 F4=`perl -e "printf('%4.4i', '$FCINT')"`
 F=$( find $ARCHIVE_ROOT -name "ICMSH${CNMEXP}+$F4" | head -1 )
-$BINDIR/domain_prop -f -4JB $F > prop.dat
+$BINDIR/domain_prop -f -4JB $F | grep -E -v 'E(LAT|LON)C' > prop.dat
 
 # Link the input files
 N=0
