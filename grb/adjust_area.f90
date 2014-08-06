@@ -269,6 +269,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
          -1)
 
 
+    CASE(-1)
     CASE DEFAULT
 
        WRITE(6,*)' No such projection implemented in adjust_area ',newgeo%projection

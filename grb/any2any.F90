@@ -122,12 +122,14 @@ SUBROUTINE any2any(infile,outfile)
  CASE('GRIB','grib')
     CALL gropen(lunit,infile)
 #ifdef ALADIN
+ CASE('MUSC_ATM_ASCII')
+    CALL open_musc_atm_ascii(lunit,infile)
  CASE('FA','fa','LFI','lfi')
     CALL fa_or_lfi(infile,lunit)
     lcheck_misval = ( lcheck_misval .OR. lxundef_is_set )
 #endif
  CASE DEFAULT
-    WRITE(6,*)'This should not happen in any2any'
+    WRITE(6,*)'This should not happen in any2any', TRIM(INPUT_FORMAT)
     CALL abort
  END SELECT 
 
@@ -294,7 +296,7 @@ SUBROUTINE any2any(infile,outfile)
  !
 
  
- j=1
+  j=1
  READ_LOOP : DO 
 
     ! Copy key information
@@ -313,6 +315,8 @@ SUBROUTINE any2any(infile,outfile)
     CASE('GRIB')
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
 #ifdef ALADIN
+    CASE('MUSC_ATM_ASCII')
+       CALL read_musc_atm_ascii(filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('FA')
        CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
        IF (inkey%ppp == 001 .AND.      &
@@ -632,7 +636,9 @@ SUBROUTINE any2any(infile,outfile)
  !
 
 #ifdef ALADIN
- IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. ingeo%projection == 1) THEN
+ IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. &
+     ingeo%projection == 1 .AND. &
+     .NOT. TRIM(output_format) == 'MUSC_ATM_ASCII' ) THEN
 
     !
     ! This is a MUSC input
@@ -742,33 +748,42 @@ SUBROUTINE any2any(infile,outfile)
        CALL  output_2_surfex_forcing(nreadkey,      &
                                      allfld)
 
-    CASE('MUSC_FORCING_FA')
+    CASE('MUSC_FORCING_FA','MUSC_ATM_ASCII')
 
        !
        ! Set the geometry parameters for MUSC
        !
 
-       outgeo%projection = -1
-       outgeo%truncx     = 0
-       outgeo%truncy     = 1
-       outgeo%latc       = gplat(1)
-       outgeo%lonc       = gplon(1)
-       outgeo%south      = gplat(1)
-       outgeo%west       = gplon(1)
-       outgeo%north      = gplat(1)
-       outgeo%east       = gplon(1)
-       outgeo%projlat    = gplat(1)
-       outgeo%projlon    = gplon(1)
+       IF ( geo_diff .OR. rot_diff ) THEN
+         outgeo%projection = -1
+         outgeo%truncx     = 0
+         outgeo%truncy     = 1
+         outgeo%latc       = gplat(1)
+         outgeo%lonc       = gplon(1)
+         outgeo%south      = gplat(1)
+         outgeo%west       = gplon(1)
+         outgeo%north      = gplat(1)
+         outgeo%east       = gplon(1)
+         outgeo%projlat    = gplat(1)
+         outgeo%projlon    = gplon(1)
+       ENDIF
 
-       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
-       CALL  output_2_fa(inkey,         &
+       IF ( TRIM(output_format) == 'MUSC_FORCING_FA' ) THEN
+
+         IF (LEN(TRIM(outfile)) == 0 ) &
+         outfile = TRIM(infile)//'.fa'
+
+         CALL  output_2_fa(inkey,       &
                          nreadkey,      &
                          outfile,       &
                          allfld)
+       ELSE
 
-    CASE('MUSC_FORCING')
-        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc_forcing'
-        CALL output_2_musc_forcing(allfld,nreadkey,outfile)
+         IF (LEN(TRIM(outfile)) == 0 ) &
+         outfile = TRIM(infile)//'.musc_atm_ascii'
+         CALL output_2_musc_atm_ascii(allfld,nreadkey,outfile)
+
+       ENDIF
 
 #endif
 #ifdef USE_NETCDF
