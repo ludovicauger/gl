@@ -182,7 +182,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
              ! Diagnostics for air parcel calculations
              IF (( ii == 1 ) .AND. (jj == 1 )) THEN
                WRITE(*,*) ii,jj,tp,qp,qsat(tp,p1),p1,p2,deltap,lsat(ii,jj)
-               WRITE(*,'(A,F6.1,A,F6.1,A,F6.2,A,F6.2,A,L)') &
+               WRITE(*,'(A,F6.1,A,F6.1,A,F6.2,A,F6.2,A,L1)') &
                     'Air parcel: ',tp-273.16,' ',p1/100.,' ',qp*1000.,' ',qsat(tp,p1)*1000.,' ',lsat(ii,jj)
              ENDIF
            ENDIF

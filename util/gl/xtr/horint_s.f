@@ -145,7 +145,7 @@ c     Setup bi linear interpolation
 c     Setup MIN/MAX scanning 
       sr = search_radius 
       ltrunk_search = .false.
-      CALL setup_weights(2,obsgeo,modgeo,mask)
+      CALL setup_weights(-2,obsgeo,modgeo,mask)
 
 c     MostRepresentativeGridPoint interpolation
       IF ( lmrgp ) 
@@ -241,28 +241,28 @@ c     MostRepresentativeGridPoint interpolation
 c     MIN/MAX scanning
 
       search_type = 'MAX'
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,t2m,    
      +     nobs,1,t2m_up_max(1:nobs))
 
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,w10m,    
      +     nobs,1,w10m_up_max(1:nobs))
 
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,prec,    
      +     nobs,1,prec_up_max(1:nobs))
 
       search_type = 'MIN'
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,t2m,    
      +     nobs,1,t2m_up_min(1:nobs))
 
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,w10m,    
      +     nobs,1,w10m_up_min(1:nobs))
 
-      CALL interpolate(2,                   
+      CALL interpolate(-2,                   
      +     modgeo%nlon,modgeo%nlat,prec,    
      +     nobs,1,prec_up_min(1:nobs))
 

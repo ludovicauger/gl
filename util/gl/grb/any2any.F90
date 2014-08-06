@@ -45,7 +45,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample,       &
-                              rmisval,iforce,lcheck_misval
+                              rmisval,lcheck_misval
 
  USE output_control, ONLY : setup_output
 
@@ -80,7 +80,10 @@ SUBROUTINE any2any(infile,outfile)
  REAL(KIND=jprb), TARGET, ALLOCATABLE :: infld(:,:)
 
  REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
-                         allfld(:,:,:),tmpfld(:,:,:)
+                         allfld(:,:,:)
+#ifdef ALADIN
+ REAL(KIND=jprb), ALLOCATABLE :: tmpfld(:,:,:)
+#endif
 
  REAL(KIND=jprb), POINTER :: infldp(:,:)
 
@@ -93,7 +96,8 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: geo_diff,rot_diff,keep_rotate
  
- LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem,has_surfex_winds
+ LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
+            has_surfex_winds
 
  ! ----------------------------------------------------------------
  lunit = 30
@@ -276,7 +280,7 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  ! Allocate fields
- ALLOCATE(infld( ingeo%nlon, ingeo%nlat))
+ ALLOCATE(infld(ingeo%nlon,ingeo%nlat))
 
  IF ( low_mem ) THEN
     ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,1))
@@ -291,7 +295,7 @@ SUBROUTINE any2any(infile,outfile)
 
  
  j=1
-  READ_LOOP : DO 
+ READ_LOOP : DO 
 
     ! Copy key information
     inkey     = readkey(j)
@@ -414,6 +418,7 @@ SUBROUTINE any2any(infile,outfile)
          CALL general_output(ounit,readkey(j),allfld,output_format)
 
        ENDIF
+
        j = j + 1
        IF ( j > nreadkey ) EXIT READ_LOOP
 
@@ -613,13 +618,13 @@ SUBROUTINE any2any(infile,outfile)
  !        
  ! Calculate derived quantities
  !
- 
+
  IF ( npppkey /= 0 ) THEN
 
     nreadkey = nreadkey + npppkey
     CALL postprocess(nreadkey,npppkey,do_plev,allfld)
 
- ENDIF ! npppkey /= 0
+ ENDIF
 
 
  !        
@@ -727,10 +732,12 @@ SUBROUTINE any2any(infile,outfile)
                           allfld)
     CASE('FA')
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
+
        CALL  output_2_fa(inkey,         &
                          nreadkey,      &
                          outfile,       &
                          allfld)
+
     CASE('FORCING')
        CALL  output_2_surfex_forcing(nreadkey,      &
                                      allfld)
