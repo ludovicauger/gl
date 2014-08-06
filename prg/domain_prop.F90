@@ -372,6 +372,8 @@ PROGRAM domain_prop
     WRITE(6,*)'NMSMAX=',glist%geo%truncx
     WRITE(6,*)'EDELX=' ,glist%geo%dlon
     WRITE(6,*)'EDELY=' ,glist%geo%dlat
+    WRITE(6,*)'ELONC=' ,glist%geo%lonc
+    WRITE(6,*)'ELATC=' ,glist%geo%latc
 
     CALL clear_cadre 
 
