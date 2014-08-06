@@ -24,7 +24,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  USE spectral
  USE griblist
  USE fa_and_grib
- USE namelist_control, ONLY : printlev
+ USE namelist_control, ONLY : printlev,rmisval
 
  IMPLICIT NONE 
 
@@ -104,13 +104,9 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  ENDIF
 
- IF (lmakemean) THEN
-    inkey%fmin = MINVAL(fld)
-    inkey%fmax = MAXVAL(fld)
-    inkey%fmen = SUM(fld) / FLOAT(nlon*nlat)
-    inkey%fstd = sqrt( SUM(fld*fld) / FLOAT(nlon*nlat) - &
-                      (SUM(fld) / FLOAT(nlon*nlat))**2)
- ENDIF
+ IF (lmakemean) &
+ CALL calc_fld_stat(nlon,nlat,fld,rmisval, &
+      inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
 
  IF ( printlev > 0 ) THEN
     IF ( inkey%ppp == 0 ) THEN

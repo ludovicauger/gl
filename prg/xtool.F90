@@ -631,10 +631,11 @@ PROGRAM xtool
       ALLOCATE(fhead(id)%ahalf(glist%geo%nlev+1), &
                fhead(id)%bhalf(glist%geo%nlev+1))
 
-    ENDIF
-    fhead(id)%geo   = glist%geo
     fhead(id)%ahalf = glist%ahalf
     fhead(id)%bhalf = glist%bhalf
+
+   ENDIF
+   fhead(id)%geo   = glist%geo
 
     IF ( print_first .AND. id == 1 .AND. lsetup_readkey ) THEN
        CALL setup_readkey(nreadkey,npppkey,ldum)

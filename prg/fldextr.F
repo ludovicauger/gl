@@ -256,8 +256,8 @@ c
 c
       scan_radius   = 5
       search_radius = 0
-      lmaxmin = .false.
-      input_format = 'FA'
+      lmaxmin       = .false.
+      input_format  = 'FA'
 
       rmisval = err_ind
 c

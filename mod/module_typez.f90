@@ -28,7 +28,6 @@ MODULE typez
     TYPE (point), POINTER :: p(:)
  END TYPE points
 
-
  TYPE geometry
 
     !
@@ -51,7 +50,7 @@ MODULE typez
     CHARACTER(LEN=1) :: arakawa ='#'
 
     !
-    ! Aladin specific
+    ! HARMONIE specific
     !
 
     INTEGER(KIND=jpim) :: truncx,truncy   ! Spectral truncation
@@ -251,6 +250,5 @@ MODULE typez
  !
  !------------------------------------------------
  !
-
 
 END MODULE typez
