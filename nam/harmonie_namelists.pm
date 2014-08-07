@@ -1018,6 +1018,8 @@
   'WMXOV' => '0.81,',
   'XMAXLM' => '5000.,',
   'XMINLM' => '10.,',
+  'NCATAU' => '9000.,',
+  'NCAPEMAX' => '0.,',
  },
  NAMPHY2=>{
   'FACRAF' => '10.,',
@@ -1026,6 +1028,24 @@
   'XMULAF' => '-1.85,',
   'LRAFTKE' => '.TRUE.,',
   'LWMOCLOUD' => '.TRUE.,',
+ },
+ NAMGRIB=>{
+  'NENSFNB' => $ENV{ENSMBR},
+ },
+ NAMCA=>{
+  'LCUCONV_CA' => '.FALSE.,',
+  'LCA_ADVECT' => '.FALSE.,',
+  'LCA_GLOBAL' => '.FALSE.,',
+  'LCA_TEST'   => '.FALSE.,',
+  'LCA_RANTROP' => '.FALSE.',
+  'LCA_SMOOTH' => '.FALSE.,',
+  'CA_PROB' => '\'GOL\',',
+  'RCA_SEEDPROB' => '0.5,',
+  'NFRCASEED' => '1,',
+  'NLIVES' => '30,',
+  'NSPINUP' => '1000,',
+  'NFERTYRS' => '30,',
+  'LCA_EXTRACT' => '.FALSE.,',
  },
  NAMTOPH=>{
   'ETCVIM' => '0.,',

@@ -95,6 +95,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        JF. Gueremy : 2011-11 Dry Conv. Adj. (AJ1PEPS,AJ1MEPS,NAJITER)
 !        S.Martinez  : 2011-09 put writes related to "Alaro TOUCANS/pTKE scheme" under key LCOEFKTKE
 !        I. Bastak-Duran, F. Vana : 26-Jan-2012 Update of Toucans/pTKE setup
+!        L. Bengtsson: 2014-08 Update to CA setup
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -156,7 +157,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
  & ECTMAX   ,GCVOMGE  ,GCVOMGQ  ,GCVOMGP  ,GCVOMGS,RSMOOTHMELT, &
  & LGMT     ,LGDDD    ,LGCRUC   ,LGPSMI   ,NCVENTR   ,GCVENTRN , GCVENTR_MIN, &
- & GCVENTRX ,ADOE,RFRAC_ENTR_N,RFRAC_ENTR_X,THPCMT
+ & GCVENTRX ,ADOE,RFRAC_ENTR_N,RFRAC_ENTR_X,THPCMT, &
+ & NWEIGHT  ,NCATAU   ,NCAPEMAX ,NCVGMAX
 
 ! ------------------------------------------------------------------------
 
@@ -399,6 +401,14 @@ THPCMT=-1._JPRB
 ADOE=1.0_JPRB
 RFRAC_ENTR_N=1.E-4_JPRB
 RFRAC_ENTR_X=3.E-3_JPRB
+
+!--------------------
+! For CA-scheme
+!--------------------
+NWEIGHT=1.0_JPRB
+NCATAU=1000._JPRB
+NCAPEMAX=0._JPRB
+NCVGMAX=1.E-6_JPRB
 
 !     - - - - - - - -
 !     For TKE scheme :

@@ -166,6 +166,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       L. Bengtsson & F. Vana 18-Feb-2011 : CA scheme
 !       R. Brozkova (Oct 2012): correction of mass-flux and introduction of
 !                               organized detrainment.
+!       L. Bengtsson (Aug 2014): Updates to CA scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -182,7 +183,8 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
             &TUDGP    ,GCVADS  ,&
             &GCVALFA  ,GCVNU    ,RCIN    ,ETACUT   ,RDTFAC    ,&
             &TUDBU    ,TUDFR    ,GCVACHI ,GCVALMX  ,RMULACVG  ,&
-            &GCVBEE   ,GCVTAUDE ,GENVSRH ,ECMNPI 
+            &GCVBEE   ,GCVTAUDE ,GENVSRH ,ECMNPI, NWEIGHT     ,&
+            &NCATAU   ,NCAPEMAX ,NCVGMAX 
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCT3   , ONLY : NSTEP
 USE YOE_CUCONVCA, ONLY : LCUCONV_CA, NLIVES
@@ -340,10 +342,10 @@ LLNEBINS=.FALSE.
 ZEXPND=EXP(-TSPHY/GCVTAUDE)
 
 !**CA scheme parameters:
-ZWEIGHT=1_JPRB
-ZCATAU=1000._JPRB
-ZCAPEMAX=200._JPRB
-ZCVGMAX=1.E-6_JPRB
+ZWEIGHT=NWEIGHT 
+ZCATAU=NCATAU
+ZCAPEMAX=NCAPEMAX
+ZCVGMAX=NCVGMAX
 ZLIVES=REAL(NLIVES,JPRB)
 
 !--------------------------------------------------
@@ -1241,9 +1243,9 @@ IF (ITOP < KLEV+1) THEN
           ZSIGB(JLON)=ZZ*(ZS15(JLON)+ZCVG)/&
            & ( ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ))
         ELSE
-          ZSIGB(JLON)=(ZZ*(ZS15(JLON)+ZCVG)+(((PCUCONVCA(JLON)/ZLIVES)/ZCATAU)*&
-           & ZTPHY*ZS16(JLON)))/&
-           & (ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ)+(ZS16(JLON)*ZTPHY)/ZCATAU)
+          ZSIGB(JLON)=ZZ*(ZS15(JLON)+ZCVG+((PCUCONVCA(JLON)/ZLIVES)/ZCATAU)*&
+           & ZTPHY*ZS16(JLON))/(ZS16(JLON)+ZS17(JLON)+(1.0_JPRB-ZZ)+&
+           & (ZS16(JLON)*ZTPHY)/ZCATAU)
         ENDIF
 
         !Update CA field with information about CAPE+MOISTURE CONVERGENCE:
@@ -1254,9 +1256,9 @@ IF (ITOP < KLEV+1) THEN
         ZCAPECONV(JLON)=(ZWEIGHT *ZNORMCAPE(JLON) &
           &           +(1.0_JPRB-ZWEIGHT)*ZNORMCONV(JLON))
 
-        IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=ZLIVES
+	IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=MIN((PCAPE(JLON)/10.),ZLIVES)
 
-      ENDDO
+      ENDDO 
 
       PNLCONVCA(KIDIA:KFDIA)=ZCAPECONV(KIDIA:KFDIA)
       WHERE (PNLCONVCA(KIDIA:KFDIA) > 1._JPRB)
