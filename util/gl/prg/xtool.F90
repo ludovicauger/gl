@@ -477,8 +477,6 @@ PROGRAM xtool
     ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
     accfld = 0._jprb
 
-    WRITE(6,*)'NREADKEY',nreadkey
-
     DO j=1,nreadkey
 
        key=readkey(j)
@@ -487,10 +485,6 @@ PROGRAM xtool
        CALL soft_check_key(key,glist%key,glist%nkey)
 
        key=glist%key(key%pos)
-
-       CALL print_gribkey('TEST',key)
-
-       WRITE(6,*)'CALL mgread',j
        CALL mgread(accu_input_unit,      &
                    outgeo%nlon,  &
                    outgeo%nlat,  &

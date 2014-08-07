@@ -1,7 +1,6 @@
 SUBROUTINE open_musc_atm_ascii (lunit,file)
 
  USE glkind, ONLY: jpim,jprb
- USE sections
  USE griblist
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
                               qgropen,maxkey,time_unit
@@ -28,7 +27,7 @@ SUBROUTINE open_musc_atm_ascii (lunit,file)
 
  ! -----------------------------------------------------------------
 
- ! Open gribfile
+ ! Open file
  glist%file = file
  OPEN(UNIT=lunit,FILE=glist%file,IOSTAT=ierr)
      
