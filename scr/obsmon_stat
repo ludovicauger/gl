@@ -373,8 +373,8 @@ else
     [ -f ${base}_${obtype}_$DTG.sql ] && rm ${base}_${obtype}_$DTG.sql
 
     # Move the larger SQLITE database to the archive
-    [ -d $EXTRARCH/$basedir/$DTG ] || mkdir -p $EXTRARCH/$basedir/$DTG/
-    mv ${base}_${obtype}_$DTG.db $EXTRARCH/$basedir/$DTG/${base}_${obtype}_$DTG.db
+    [ -d $EXTRARCH/$OBSMON_EXP/$basedir/$DTG ] || mkdir -p $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/
+    mv ${base}_${obtype}_$DTG.db $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}_${obtype}_$DTG.db
   done
   echo "Obsmon_stat has finished successfully"
 fi

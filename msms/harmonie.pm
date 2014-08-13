@@ -30,7 +30,7 @@
 
 ### Normally NO NEED to change the variables below
    'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',
-   'EXTRARCH' => '${EXTRARCH}/mbr@EEE@/',
+   'EXTRARCH' => '${EXTRARCH}/${OBSMON_EXP}/mbr@EEE@/',
    'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
    'OBDIR'   => '$OBDIR/mbr@EEE@',
    'VFLDEXP' => '${EXP}mbr@EEE@',
