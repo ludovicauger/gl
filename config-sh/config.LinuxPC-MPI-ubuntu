@@ -82,4 +82,4 @@ export MAKE_OWN_PRECOMPILED=no
 export NETCDF_LIB="-L/usr/lib -lnetcdf -lnetcdff"
 export HDF5_LIB="-L/usr/lib -lhdf5hl_fortran -lhdf5_fortran -lhdf5"
 
-export HARMONIE_CONFIG=linux.gfortran.mpi
+export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu
