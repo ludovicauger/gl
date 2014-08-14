@@ -38,7 +38,7 @@ HARMONIE_CONFIG=METIE.armoin                         # GNU-make (FFLAGS, etc)
 HM_REF_FS=$SCRATCH                                   # location of climate files directories
 HL_SDOC=                                             # directory with (support) information
 HL_DOC=https://HARMONIE.org/UG/HM_Documentation      # HARMONIE documentation
-HM_CLDATA=/users/library/data/harmonie_climate       # climate data directory
+HM_CLDATA=/users/library/data/harmonie_climate/38h1  # climate data directory
 HM_CLDATA_MODE=a+rx                                  # mode of the that directory
 HM_SAT_CONST=/users/library/data/harmonie_sat_const  # Satellite const directory
 

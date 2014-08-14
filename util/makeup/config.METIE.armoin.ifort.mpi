@@ -10,16 +10,14 @@ FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -O2
 
 COPT=-O2 -pc 64
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
-     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
-     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR -DUSE_HDF5
 
 CC=icc -g -traceback
-CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64
+CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64
 
 FC=ifort -g -traceback -i_dynamic
-FCFLAGS=$(FOPT) $(DEFS)
+FCFLAGS=$(FOPT) $(FDEFS)
 
 FCFREE=-free
 FCFIXED=-nofree
@@ -32,7 +30,7 @@ LDFLAGS=-Wl,-M -v -fp-stack-check
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5
+EXTMODS=grib_api,netcdf,hdf5,sqlite
 
 LD_SYS01 = -L/opt/intel/Compiler/11.1/072/lib/intel64 -lguide
 
@@ -43,9 +41,9 @@ LD_LANG02 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_intel_lp64 -lmkl_
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(GRIB_API_LIB) -L/users/library/metlib/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/users/library/metlib/netcdf/4.0.1/intel/lib -lnetcdf -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5_fortran -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5 $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/metlib/netcdf/4.0.1/intel/include
+INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/metlib/netcdf/4.0.1/intel/include -I/users/library/metlib/hdf5/1.8.9/intel/include -I$(HM_LIB)/util/sqlite3/flibs/
 
 RANLIB=ls -l
 
