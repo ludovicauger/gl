@@ -192,11 +192,10 @@ ENDIF
 
     ! We have found the field
     sst_found = .TRUE.
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
 
     ! Store the data and use it for the sst interpolation
-
-    fullfld(1:filegeo%nlon,1:filegeo%nlat) = lsm(1:filegeo%nlon,1:filegeo%nlat)
-    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
+    fullfld = lsm
 
     SELECT CASE(input_source)
 
@@ -277,15 +276,16 @@ ENDIF
     CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
                lsm(1:filegeo%nlon,1:filegeo%nlat))
 
+
    IF (key%pos == -1 ) THEN
       lsm_available = .FALSE.
    ELSE
       WRITE(6,*)'Use LSM as lsm...'
+      IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
    ENDIF
 
  ENDIF
 
- IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,lsm)
 
  ! Make sure we only use the lsm if the input grid and the output grid
  ! agrees if this is any land or not.
