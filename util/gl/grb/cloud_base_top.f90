@@ -42,6 +42,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  key%ttt = 109
  key%tri = 000
+ key%name = '#'
 
  DO i=1,geo%nlev
 
