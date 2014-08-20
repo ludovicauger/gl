@@ -34,8 +34,8 @@ SUBROUTINE wrap_field(geo1,geo2,n,m,fld)
  !
 
  fld(i+1:geo1%nlon+i,:,m) = fld(1:geo1%nlon,:,m)
- fld(1:i,:,m)             = fld(geo1%nlon-i+1:geo1%nlon,:,m)
- fld(geo2%nlon-i+1:geo2%nlon,:,m) = fld(1:i,:,m)
+ fld(1:i,:,m)             = fld(geo1%nlon+1:geo1%nlon+i,:,m)
+ fld(geo2%nlon-i+1:geo2%nlon,:,m) = fld(i+1:2*i,:,m)
 
 END SUBROUTINE wrap_field
 
