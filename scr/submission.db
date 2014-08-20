@@ -118,7 +118,8 @@ if ( $SMSNAME =~ m|Boundaries/(.*)/?LBC(\d+)/| ) {
 
 if ( $complete ) {
    print STDERR "$SMSNAME was set complete by submission.db\n";
-   exit;
+##   exit;
+   goto THE_END;
 }
 
 # replace a directory structure by a long title, separated by % - signs:
@@ -143,7 +144,7 @@ unless ( defined $jobout ) {
 # 
 # Fetch the host dependent settings in Env_submit
 # 
-($submit_commands,$submit,$host,$SMSHOST,$kill_cmd) = &get_job($SMSNAME) ;
+($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client) = &get_job($SMSNAME) ;
 
 # Some jobs MUST be run on the local host, in the background
 if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
@@ -174,7 +175,7 @@ $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 # Create headers
 
-$headers	= &Headers ( $SMSNAME,$submit_commands,$kill_cmd );
+$headers	= &Headers ( $SMSNAME,$submit_commands,$kill_cmd,$client );
 
 # Handle different forecast lengths, $LL is computed above 
 $headers.= "LL=$LL\n" if ($LL ne '');
@@ -183,6 +184,7 @@ $headers.= "LL=$LL\n" if ($LL ne '');
 
 $trailers	= &Trailers( $SMSNAME );
 
+ THE_END:
 1;	# to succeed do file
 
 # ------------------------------------------------------------------------------
@@ -193,6 +195,7 @@ sub Headers{
    my $job = shift;
    my $submit_command = shift;
    my $kill_command = shift;
+   my $client = shift || 'msms_client';
    my $HH=sprintf "%2.2d", $HH;
    my $lines = "";
    $lines .= <<EOH;
@@ -207,18 +210,22 @@ EOH
       my $smshost = $SMSHOST; $smshost =~ s/(\d+)$//;
       my $smsnode = $SMSNODE; $smsnode =~ s/(\d+)$//;
       my $flagdir = $ENV{SMSFLAGDIR} || $SMSHOME;
+      $lines .= "export mSMS_URL='".$ENV{mSMS_URL}."'\n";
+      $lines .= "export mSMS_SIGNAL_TRANSPORT='".$ENV{mSMS_SIGNAL_TRANSPORT}."'\n";
       if ( $smshost eq $smsnode 	# runs on the local node
 	   or -w $flagdir ) {           # shared filesystem directory
          if ( $smshost ne $smsnode ) { 	# runs on the HOST1
-            $flagdir = $ENV{SMSFLAGDIRH1} || $ENV{SMSFLAGDIR};
-         }
-            $lines .= <<EOH;
+	    if ( exists $ENV{SMSFLAGDIRH1} ) {
+	       $lines .= "export SMSFLAGDIRH1='".$ENV{SMSFLAGDIRH1}."'\n";
+	    }
+	 }
+	 $lines .= <<EOH;
 smsinit()
-{ echo \$\* > $flagdir/$smsname.active; }
+{ $client -p $SMSNAME -s active -c \"\$killcmd\"; }
 smsabort()
-{ echo > $flagdir/$smsname.aborted;  echo 'SMS-> aborted';  }
+{ $client -p $SMSNAME -s aborted;  echo 'SMS-> aborted';  }
 smscomplete()
-{ echo > $flagdir/$smsname.complete; echo 'SMS-> complete'; }
+{ $client -p $SMSNAME -s complete; echo 'SMS-> complete'; }
 EOH
       } else {	# on a remote host: rcp to SMSNODE:flagdir
          $lines .= <<EOH;

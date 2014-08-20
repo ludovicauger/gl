@@ -153,11 +153,15 @@ PERLTKDIR=
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE
 
-# SMSFLAGDIR, as known on ecgate
+# How to send signals from tasks to scheduler
+export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
+mSMS_SIGNAL_TRANSPORT=http
+
+# SMSFLAGDIR, as known on ecgate (ignored if http transport)
 export SMSFLAGDIR		# directory of mSMS semaphore files
 SMSFLAGDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE/$EXP
 
-# SMSFLAGDIR, as known on cca
+# SMSFLAGDIR, as known on cca (ignored if http transport)
 export SMSFLAGDIRH1		# directory of mSMS semaphore files
 SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 

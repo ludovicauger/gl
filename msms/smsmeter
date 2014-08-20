@@ -32,7 +32,6 @@ smsnode=${SMSNODE?}
 smshost=${SMSHOST?}
 smshome=${SMSHOME?}
 smshome=${SMSFLAGDIRH1:-${SMSFLAGDIR:-$smshome}}
-file=`echo $SMSNAME | sed 's/\//%/g'`
 
 # check command line arguments
 trap 'echo illegal command line arguments, usage: $0 name integer_value >&2; exit' 0
@@ -41,7 +40,15 @@ meter=$1
 perl -e 'exit ("'$2'" !~ /^[+-]?[0-9]+$/)'
 value="$2 $3 $4"
 
+# http transport?
+if [ "$mSMS_SIGNAL_TRANSPORT" = "http" ]; then
+    msms_client -p $SMSNAME -m $meter -v "$value" || exit
+    trap - 0
+    exit
+fi
+
 # file name
+file=`echo $SMSNAME | sed 's/\//%/g'`
 file="$file=$meter"
 
 trap 'echo could not create $file on $SMSNODE >&2; exit' 0
@@ -51,7 +58,7 @@ if [ "$SMSNODE" = "$SMSHOST" ]; then
 elif [ -w ${smshome-/} ]; then
 # if using shared filesystem
   trap 'echo could not create $file >&2; exit' 0
-  set -x 
+  set -x
   rm -f $smshome/$file || true
   echo $value > $smshome/$file  
 # if on different host

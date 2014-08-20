@@ -280,15 +280,16 @@ EOD
       ;;
    m[Xx][Cc][Dd][Pp]|mon)
       shift
-      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       cd $HM_DATA
 
       mSMS_env=./.mSMS_env_sh
       if [ -s $mSMS_env ]; then
-         . $mSMS_env
+	 echo "Sourcing environment of mSMS"
+         . $mSMS_env  1>/dev/null 2>&1
       fi
 
       set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
+      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       ;;
    *)
       echo $*

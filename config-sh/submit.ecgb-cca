@@ -24,6 +24,7 @@ $submit_type ='#PBS ' ;
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
+'CLIENT'     => 'msms_client',
 ) ;
 
 #
@@ -42,6 +43,7 @@ $submit_type ='#PBS ' ;
 'SUBMIT'     => "$RSH $backg_host \"exec sh -c '$jobfile-q > $jobout 2>&1 &'\"",
 'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
+'CLIENT'     => "$HM_LIB1/msms/msms_client",
 ) ;
 
 $backg_cca_job{'SUBMIT'} =~ s/hpc\///g ;
@@ -55,8 +57,8 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 
 %serial_cca_job = (
 
-'HOST'             => '1',
-'SMSHOST'          => $ENV{HOST1},
+'HOST'          => '1',
+'SMSHOST'       => $ENV{HOST1},
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
@@ -69,13 +71,14 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
-'ZNPROC'           => 'export NPROC=1' ,
-'ZNPROCX'          => 'export NPROCX=1' ,
-'ZNPROCY'          => 'export NPROCY=1' ,
+'CLIENT'        => "$HM_LIB1/msms/msms_client",
+'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
-'ZMPPGL'           => 'export MPPGL=""' ,
+'ZMPPGL'        => 'export MPPGL=""' ,
 'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
-'ZEMPTY'           => ''
+'ZEMPTY'        => ''
 );
 
 
@@ -93,6 +96,7 @@ $serial_cca_aprun_job{'CLASS'} = $submit_type.'-q np' ;
 %serial_ecgate_job = (
 'SUBMIT'        => "sbatch $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
+'CLIENT'        => 'msms_client',
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
@@ -370,8 +374,8 @@ for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
 }
 
 # Set NPOOLS correctly
-$job_list{'FirstGuess'}{'ZNPOOLS'}     = 'export NPOOLS='.$npools ;
-$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
+$job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
 $job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
 
 $task = 'Canari' ;
@@ -420,15 +424,17 @@ sub return_job
     $host    = $job_list{$family}{'HOST'};
     $smshost = $job_list{$family}{'SMSHOST'};
     $kill    = $job_list{$family}{'KILL'};
+    $client  = $job_list{$family}{'CLIENT'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
        unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
+		|| $role eq 'SUBMIT' || $role eq 'KILL'
+		|| $role eq 'CLIENT' ) {
           $tmp .= "$job_list{$family}{$role} \n";
        }
     }
 
-    return ($tmp,$submit,$host,$smshost,$kill);
+    return ($tmp,$submit,$host,$smshost,$kill,$client);
 };
 ########################################
 ########################################

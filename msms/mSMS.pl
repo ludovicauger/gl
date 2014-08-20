@@ -200,6 +200,9 @@ if ( $webOK ) {
       print STDERR "Remote monitoring (over http) enabled.\n";
    }
 }
+if ( not $webOK and $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
+   die "mSMS_SIGNAL_TRANSPORT=http requires a working web server - ABORT!\n";
+}
 
 # useless to continue if this is an unmonitored `follow' run
 die  "a 'follow-run' is useless without monitoring; stopped" if ( !$xmon && $folo == 1 );
@@ -311,7 +314,7 @@ sub DefaultCLA{
 # author: Gerard Cats, 15 June 2000
    $DEBUG = 0;
    $Die   = 24 * 3600;
-   $SLEEP = 120;
+   $SLEEP = 10;
    $prep  = 0;
    $halted= 0;
    $help  = 0;
@@ -1144,7 +1147,28 @@ sub Jsubmit{
    $SKIP{$Task} = $ecm{'%_mSMS_skip%'} if (exists $ecm{'%_mSMS_skip%'});
    unless ( $DEBUG > 9 || $SKIP{$Task} ) {
      local $SIG{CHLD} = '';     # submitted jobs must not ignore their child signals
-     system "$smscmd{$Task}";
+###old:     system "$smscmd{$Task}";
+## NOTE: cannot use "system" in case $mSMS_SIGNAL_TRANSPORT=http, since "system" blocks
+##       until Submit.pl is complete. This would deadlock for tasks set immediately complete
+##       by submission.db, since these use msms_client to send signals over http, and will
+##       wait for a response from the mSMS server. Therefore the fork.
+     my $pid = fork();
+     if ( $pid == 0 ) {
+	## The child submits the job, and never returns
+	exec "$smscmd{$Task}";
+     } elsif ( defined($pid) ) {
+	## The parent serves http requests in the meantime
+	use POSIX ":sys_wait_h";
+	my $kid;
+	do {
+	   $kid = waitpid($pid,WNOHANG);    #check child non-blocking
+	   &Wserve() if $webOK;             #serve http requests
+	   select(undef,undef,undef,0.2);   #sleep 0.2 seconds
+	} while ($kid != $pid);
+     } else {
+	## fork failed, so submission failed
+	return -1;
+     }
    }
    if ($Taskmax > 0 && ! $SKIP{$Task}) {
      $taskcounter++;
@@ -1414,6 +1438,7 @@ sub MSMS{
    local (%VAR_T);              # types of the variables found in the definition file
    local (%SKIP);               # tasks to be skipped
    local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
+   local (%WSIGNAL)=();         # work array for job signals received via HTTP
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
    local $wsfile;               # File that indicates a running server
@@ -2309,15 +2334,23 @@ sub SCDPfile{
 # SCDPfile: read CDP commands from a CDP input file
 # synopsis: SCDPfile($CDPfile)
 # author: Gerard Cats, 26 March 2002
-   my $file = shift;
+# modified: Ole Vignes, 26 May 2014 for http signal transfer
+   my($file,$method) = @_;
 
-   open (CDPFIL, "<$file") || return;
-   while ( <CDPFIL> ) {
-      last unless chomp;        # half-hearted attempt to handle race conditions
-      SCDP( $_ );
+   if ( $method eq 'http' ) {
+      my $cmd = $WSIGNAL{$file};
+      SCDP( $cmd ) if $cmd;
+      delete $WSIGNAL{$file};
+      if ( $DEBUG > 5 ) { print DBFILE "deleting WSIGNAL $file\n"; }
+   } else {
+      open (CDPFIL, "<$file") || return;
+      while ( <CDPFIL> ) {
+	 last unless chomp;        # half-hearted attempt to handle race conditions
+	 SCDP( $_ );
+      }
+      close CDPFIL;
+      unlink $file;
    }
-   close CDPFIL;
-   unlink $file;
 }
 # ------------------------------------------------------------------------------
 sub SCDPcmd{
@@ -2778,26 +2811,28 @@ sub Stask{
       $p = "$fdir/$p" if $fdir;
       $SEMAPHORE_H{ $Path } = $p;
    }
-   local $wait    = $SEMAPHORE_H{ $Path };
+   my $method = $ENV{mSMS_SIGNAL_TRANSPORT} || 'file';
+   local $wait    = $method eq 'file' ? $SEMAPHORE_H{$Path} : $Path;
    local $status  = $VAR_V{$Path};
    local $waitfor;
    local $test;
 
 # interaction with activated tasks
-   foreach $test ( "aborted", "complete", "active"){
+   foreach $test ( "aborted", "complete", "active") {
 # remove the semaphore left over (can only happen after inconsistent user interference)
       unlink "$wait.$test" if ( $status == $STSGNF{$test} );
 # promote the status by one step when the semaphore is there
       if ( $status == $STSGNF{$SEQST{$test}} ) {
          $waitfor = "$wait.$test";
-         if ( -r $waitfor ) {
+         if ( -r $waitfor or exists $WSIGNAL{$waitfor} ) {
 
 # process the cdp file, if there, when complete or aborted
             if ( $test eq "aborted" || $test eq "complete" ) {
-               SCDPfile( "$wait.cdp" ) if -r "$wait.cdp";
+               SCDPfile( "$wait.cdp",$method ) if ( -r "$wait.cdp" or exists $WSIGNAL{"$wait.cdp"} );
 	       delete $KILL_CMD{$Path};
-            } elsif ( $test eq "active" and -s $waitfor > 5) {
-	       chomp( my $killcmd = qx(cat $waitfor) );
+            } elsif ( $test eq "active" ) {
+	       my $killcmd = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
+	       chomp($killcmd);
 	       if ( $killcmd !~ /^\s*$/ ) {
 		 $KILL_CMD{$Path} = $killcmd;
 		 print DBFILE "$Path kill_cmd: " . $KILL_CMD{$Path} . "\n" if ($DEBUG > 2);
@@ -2815,11 +2850,23 @@ sub Stask{
 # change the status
             SnodeStC($Path,$test);
             select(undef,undef,undef,0.2);    #sleep 0.2 seconds
-            unlink $waitfor;
+            if ($method eq 'file') {
+	       unlink $waitfor;
+	    } else {
+	       if ($DEBUG > 5) { print DBFILE "deleting WSIGNAL $waitfor\n"; }
+	       delete $WSIGNAL{$waitfor};
+	    }
          } elsif ( $SKIP{$Path} and $test ne 'aborted' ) {
             SnodeStC($Path,$test);
          } else {
             if ( $DEBUG > 5 ) { print DBFILE "waiting for $waitfor\n"; }
+	    if ( $DEBUG > 6 ) {
+	       print DBFILE "WSIGNALS:\n";
+	       for my $key (keys %WSIGNAL) {
+		  my $val = $WSIGNAL{$key};
+		  print DBFILE "$key => $val\n";
+	       }
+	    }
             if ( $DEBUG > 8 ) { print "waiting for $waitfor\n"; }
             if ( $DEBUG > 9 ) {
               SnodeStC($Path,$test);

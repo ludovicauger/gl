@@ -1,6 +1,33 @@
 #!/usr/bin/perl
 # $Id: Submit.pl 4885 2007-01-24 19:13:26Z xiaohua $
 
+$__mSMS__ = $ENV{__mSMS__};
+
+## Set up trap handler
+$SIG{__DIE__} = sub {
+   my($msg) = @_;
+   chomp($msg);
+   print STDERR "$msg\n" if ($msg); 
+   if ( $__mSMS__ ) {	# signal mini-SMS
+      my $signal = $complete ? 'complete' : 'aborted';
+      if ( $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
+	 system "msms_client -p $SMSNAME -s active";
+	 system "msms_client -p $SMSNAME -s $signal";
+      } else {
+	 my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
+	 open SGN, ">$SMSFLAGDIR/$smsname.active";
+	 close SGN;
+	 if ( open( JOBOUT, ">$jobout" ) ) {
+	    print JOBOUT "SMS-> $signal\n";
+	    close JOBOUT;
+	 }
+	 open SGN, ">$SMSFLAGDIR/$smsname.$signal";
+	 close SGN;
+      }
+   }
+   exit( $complete ? 0 : 1 );
+};
+
 # analyse the arguments
 $usage="usage: $0 -o outputfile jobfile\n";
 while ( $#ARGV >=0 )  {
@@ -16,7 +43,6 @@ while ( $#ARGV >=0 )  {
 die $usage unless ( $jobfile && -s $jobfile );
 
 # get the optional environment variables (possibly overridden by what is in the jobfile)
-
 $RCP = $ENV{ RCP } || "rcp";
 $RSH = $ENV{ RSH } || "rsh";
 
@@ -33,13 +59,11 @@ foreach ( @job ) {
       $$var = $val;
    }
 }
-# get the required environment variables
 
+# get the required environment variables
 foreach $var ( qw/ HM_LIB HM_DATA COMPCENTRE / ) {
    $$var=$ENV{$var} || die "$var not in the environment\n";
 }
-
-$__mSMS__ = $ENV{__mSMS__};
 
 use Cwd;
 
@@ -50,8 +74,8 @@ unless ( do $submission ) {
    die "could not load submission data: $!\n";
 }
 
-# skip completed job, note END section at bottom
-exit if $complete;
+# skip completed job, but activate trap handler
+die "\n" if ($complete);
 
 # substitutions
 
@@ -97,39 +121,4 @@ sub Edit{
       $string =~ s~%$key%~$val~g;
    }
    return $string;
-}
-# ------------------------------------------------------------------------------
-# Exit:
-# Upon exit, some information may have to be passed to (mini-)SMS:
-# 1. If aborted, signal that
-# 2. if OK, but $complete is set to non-zero, the job does not have to
-#	be executed at all. In that case, signal 'complete'
-# author: Gerard Cats, 18 April 2004
-
-END {
-   if ( $? ) {			# Error exit
-      if ( $__mSMS__ ) {	# tell mini-SMS about abort
-         my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
-         open SGN, ">$SMSFLAGDIR/$smsname.active";
-         close SGN;
-         if ( open( JOBOUT, ">$jobout" ) ) {
-            print JOBOUT "SMS-> aborted\n";
-            close JOBOUT;
-         }
-         open SGN, ">$SMSFLAGDIR/$smsname.aborted";
-         close SGN;
-      }
-   } elsif ( $complete ) {	# the job will be skipped
-      if ( $__mSMS__ ) {	# tell mini-SMS about complete
-         my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
-         open SGN, ">$SMSFLAGDIR/$smsname.active";
-         close SGN;
-         if ( open( JOBOUT, ">$jobout" ) ) {
-            print JOBOUT "SMS-> complete\n";
-            close JOBOUT;
-         }
-         open SGN, ">$SMSFLAGDIR/$smsname.complete";
-         close SGN;
-      }
-   }
 }
