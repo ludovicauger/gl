@@ -97,7 +97,7 @@ else
   lgradsp=.FALSE.
 fi
 
-NRAZTSLIST="$NRAZTS"
+NRAZTSLIST=0
 
 
 # NAMPAR
@@ -139,7 +139,7 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/LNOEXTZ=.TRUE./LNOEXTZ=.FALSE./g" \
     -e "s/NREQIN=NREQIN/NREQIN=${NREQIN}/g" \
     -e "s/NRFP3S=NRFP3S/NRFP3S=${NRFP3S}/g" \
-    -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \
+    -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DFS}/g" \
     -e "s/YG_NL%NREQIN=1/YG_NL%NREQIN=0/g"  \
     -e "s/YI_NL%NREQIN=1/YI_NL%NREQIN=0/g"  \
     -e "s/YL_NL%NREQIN=1/YL_NL%NREQIN=0/g"  \
@@ -162,7 +162,7 @@ sed -e "s/NBPROC/${NPROC}/g"  \
 
 cat << EOF > namspbd
  &NAMSPBD
-   LPREPSPBDC=.TRUE,
+   LPREPSPBDC=.TRUE.,
  /
 EOF
 # NAMFPD NAMFPG

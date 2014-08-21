@@ -154,6 +154,7 @@ fi
 
 # selective namelists
 NFPOS=0
+NPOSTS=0
 if [ "$POSTP" = inline ]; then
   NFPOS=1
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
@@ -162,6 +163,9 @@ fi
 if [ "$LSPBDC"  = yes ]; then
   NNOEXTZX=0
   NNOEXTZY=0
+  lspbdc=.TRUE.
+else
+  lspbdc=.FALSE.
 fi
 
 #  Get namelist name
@@ -191,6 +195,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     "$NAMELIST" > fort.4
 
 if [ "$POSTP" == inline ]; then       # selective namelists
