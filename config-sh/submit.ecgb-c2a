@@ -24,6 +24,7 @@ $submit_type ='# @ ' ;
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
+'CLIENT'     => 'msms_client',
 ) ;
 
 #
@@ -42,6 +43,7 @@ $submit_type ='# @ ' ;
 'SUBMIT'     => "$RSH $backg_host 'bash -s' < $jobfile-q > $jobout 2>&1 &",
 'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
+'CLIENT'     => "$HM_LIB1/msms/msms_client",
 ) ;
 
 $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
@@ -70,6 +72,7 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 'ACCOUNT'       => '',
 'SUBMIT'        => "$RSH $ENV{HOST1} '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
 'KILL'          => "$RSH $ENV{HOST1} /usr/lpp/LoadL/full/bin/llcancel \$LOADL_STEP_ID",
+'CLIENT'        => "$HM_LIB1/msms/msms_client",
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
@@ -86,6 +89,7 @@ $backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 %serial_ecgate_job = (
 'SUBMIT'        => "sbatch $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
+'CLIENT'        => 'msms_client',
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
@@ -381,15 +385,17 @@ sub return_job
     $host    = $job_list{$family}{'HOST'};
     $smshost = $job_list{$family}{'SMSHOST'};
     $kill    = $job_list{$family}{'KILL'};
+    $client  = $job_list{$family}{'CLIENT'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
        unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
+		|| $role eq 'SUBMIT' || $role eq 'KILL'
+		|| $role eq 'CLIENT' ) {
           $tmp .= "$job_list{$family}{$role} \n";
        }
     }
 
-    return ($tmp,$submit,$host,$smshost,$kill);
+    return ($tmp,$submit,$host,$smshost,$kill,$client);
 };
 ########################################
 ########################################
