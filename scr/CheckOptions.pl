@@ -32,6 +32,7 @@ foreach $var ( qw/ HM_LIB
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
+                   WRITUPTIMES SWRITUPTIMES
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -242,6 +243,32 @@ if ( $ANAATMO eq 'none' and $ANASURF ne 'none' ) {
   }
 }
 
+#
+# Check that necessary first guess files are produced for continued runs
+#
+my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
+my $dtgend = $ENV{DTGEND} || $ENV{DTG};
+chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
+if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
+  # Check WRITUPTIMES
+  my $found = 0;
+  for my $ll ( split(' ',$WRITUPTIMES) ) {
+    if ( $ll == $FCINT ) { $found = 1; last; }
+  }
+  if ( not $found ) {
+    $error .= " FCINT=$FCINT not found in WRITUPTIMES, first guess will be missing at $dtgcont !\n";
+  }
+  # Check SWRITUPTIMES if necessary
+  if ( $SURFACE eq 'surfex' ) {
+    my $found = 0;
+    for my $ll ( split(' ',$SWRITUPTIMES) ) {
+      if ( $ll == $FCINT ) { $found = 1; last; }
+    }
+    if ( not $found ) {
+      $error .= " FCINT=$FCINT not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+    }
+  }
+}
 
 #
 # Check verification options
