@@ -12,7 +12,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
- USE namelist_control, ONLY : outgeo,readkey,printlev
+ USE namelist_control, ONLY : outgeo,readkey,printlev,rmisval
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg
  USE grib_api_list,    ONLY : glist,lmakemean
@@ -125,8 +125,6 @@ END INTERFACE
        CYCLE
     ENDIF
 
-    !IF ( readkey(j)%shortname == '254' .AND. readkey(j)%level == 65535 ) CYCLE
-
     IF (readkey(j)%faname /= '#' ) THEN
        CALL split_faname(readkey(j)%faname,t)
     ELSE
@@ -137,17 +135,11 @@ END INTERFACE
        ENDIF 
     ENDIF
 
+
     IF ( n1 == nlon .AND. n2 == nlat ) THEN
        gpout(1:n1,1:n2) = allfld(:,:,j)
     ELSEIF ( outgeo%nlon == nlon .AND. outgeo%nlat == nlat ) THEN
        gpout = allfld(:,:,j)
-    ENDIF
-
-    IF ( lmakemean )  THEN
-       WRITE(6,*)'FIELD',readkey(j)%faname
-       WRITE(6,*)'MAX',MAXVAL(gpout(1:n1,1:n2))
-       WRITE(6,*)'MIN',MINVAL(gpout(1:n1,1:n2))
-       WRITE(6,*)'AVE',SUM(gpout(1:n1,1:n2))/FLOAT(n1*n2)
     ENDIF
  
     prefix = t%full_name//'< '
@@ -156,9 +148,6 @@ END INTERFACE
 
        ! This is a gridpoint field
 
-       !
-       ! Surface pressure is saved as ln(ps)
-       !
        IF ( lbiper ) THEN
 
          CALL FPBIPERE(outgeo%nlon-outgeo%nlon_e,&
@@ -179,9 +168,19 @@ END INTERFACE
          ENDIF
 
        ENDIF
-    
+
        ! Store logarithm of pressure
        IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION') gpout = LOG(gpout)
+
+       IF ( lmakemean )  THEN
+        CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
+              gpout,rmisval, &
+              key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+         WRITE(6,*)'FIELD:',readkey(j)%faname
+         WRITE(6,*)'MAX',key%fmax
+         WRITE(6,*)'MIN',key%fmin
+         WRITE(6,*)'AVE',key%fmen
+       ENDIF
 
        CALL faienc(iret,ounit,TRIM(t%cpar),t%flev,TRIM(t%ctyp),    &
                    gpout,.FALSE.)
@@ -191,7 +190,7 @@ END INTERFACE
        !
        ! This is a spectral field
        !
-       
+
        IF ( lbiper )                          &
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &
@@ -201,6 +200,16 @@ END INTERFACE
 
        ! Store logarithm of pressure
        IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION') gpout = LOG(gpout)
+
+       IF ( lmakemean )  THEN
+        CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
+              gpout,rmisval, &
+              key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+         WRITE(6,*)'FIELD:',readkey(j)%faname
+         WRITE(6,*)'MAX',key%fmax
+         WRITE(6,*)'MIN',key%fmin
+         WRITE(6,*)'AVE',key%fmen
+       ENDIF
 
        CALL gps(spfld,nspec,gpout,outgeo%nlon,outgeo%nlat)
        IF (printlev > 1 ) CALL print_grib_api_key('Transform:',readkey(j))
