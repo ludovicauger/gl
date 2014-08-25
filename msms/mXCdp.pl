@@ -46,7 +46,7 @@ while( $_ = $ARGV[0],/^-./ ) {
 ## Initialize
 $ppid = &mygetppid;       # my parent pid
 $mSpidf = 'mSMS.pid';     # mSMS pid-file
-$wsfile = '.webserver';   # file giving URL of server
+###$wsfile = '.webserver';   # file giving URL of server
 $msms = $ENV{PLAYFILE} if (exists $ENV{PLAYFILE});
 ## export mXCdp_fork=0 in Env_system if the child worker causes problems on some systems
 $Fork_child = ( exists $ENV{mXCdp_fork} ? $ENV{mXCdp_fork} : 1 );
@@ -57,12 +57,14 @@ $Parent_timeout = 600;    # how long the child waits for a parent request before
 my $maxtry = 15;
 for (my $ntry=0; $ntry<$maxtry; $ntry++) {
    if (-s $mSpidf) {    # the scheduler is running
+      sleep 1;  #in case http server initialization takes a while
       if ( not $msms and open(PID,$mSpidf) ) {
 	 chomp($mpID = <PID>);  # first line is mSMS pid
 	 chomp($msms = <PID>);  # second line is suite def name
+	 chomp($webhome = <PID>);  # third line is URL of server
 	 close(PID);
       }
-      last if (-s $wsfile);     # wait also for http server to start
+###      last if (-s $wsfile);     # wait also for http server to start
    }
    last if $ppid;       # started with "Harmonie mon"
    sleep 1;
@@ -268,9 +270,13 @@ if ( $SPID > 0 ) {
 
 sub WgetServerURL {
 # check if the mini-SMS server accepts HTTP connections
-   my $webhome;
-   if (-r $wsfile) {
-      chomp($webhome = qx(cat $wsfile));
+   my $webhome,$dum;
+   if (-s $mSpidf) {
+      if ( open(PID,$mSpidf) ) {
+	 $dum = <PID>; $dum = <PID>;  # skip first two lines
+	 chomp($webhome = <PID>);  # third line is URL of server
+	 close(PID);
+      }
    } else {
       $webhome = "$HX_DATA/";
    }
@@ -559,7 +565,7 @@ sub WgetState {
 sub WcheckServer {
 ## Check if the mSMS server is up and running
    return 0 unless ( -s $mSpidf );
-   return 0 unless ( -s $wsfile );
+###   return 0 unless ( -s $wsfile );
    $webhome = &WgetServerURL();
    if ($webhome =~ /^http/) {
       return &WsendRequest('',\&WevalPL);
@@ -3234,12 +3240,30 @@ sub XstartmSMS {
    for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }  # force repaint
    &WsendRequest('_state',\&WgetState);  # no delay here
    $XMW->Unbusy;
-   my $text = "mini-SMS is restarted in the halted state. You may need to sort out eventual inconsistencies before resuming. To do so, press 'OK' now and resume by choosing 'Control' -> 'Resume normal exectution' from the menu later. If happy with the current state press 'Resume now'.";
-   my $pressed = $XMW->Dialog(-title => "Server halted",
-			      -text  => $text,
-			      -bitmap => 'info',
-			      -buttons => [ 'OK', 'Resume now' ])->Show;
-   if ( $pressed eq 'Resume now' ) {
+## Warn about tasks with uncertain state
+   my $nwarn = 0;
+   for (my $i=1; $i<=$VarNumber; $i++) {
+      my $path = $VarNumber[$i];
+      next unless $VAR_T{$path} eq 'T';
+      my $state = $STSGNF[$VAR_V{$path}];
+      if ( $state eq 'unknown' ) {
+	 &XwarnUnknown($path); $nwarn++;
+      } elsif ($state eq 'submitted') {
+	 &XwarnSubmitted($path); $nwarn++;
+      } elsif( $state eq 'active' ) {
+	 &XwarnActive($path); $nwarn++;
+      }
+   }
+   if ( $nwarn > 0 ) {
+      my $text = "mini-SMS was restarted in the halted state (pink). Sort out the inconsistencies" .
+	  " before resuming. To do so, press 'OK' now and resume by choosing" .
+	  " 'Control' -> 'Resume normal execution' from the menu when finished cleaning up.";
+      my $pressed = $XMW->Dialog(-title => "Server halted",
+				 -text  => $text,
+				 -bitmap => 'info',
+				 -buttons => [ 'OK' ])->Show;
+   } else {
+      ## No need to start halted when no warnings (?)
       &XStC('/','queued');
    }
 }
@@ -3319,6 +3343,50 @@ sub XshowEmoticon {
 	delete $Xemoticon{$path};
     }
     &XfastUpdate();
+}
+# ------------------------------------------------------------------------------
+sub XwarnUnknown {
+#
+   my $task = shift;
+   my $text = "Task '$task' has status 'unknown'. This is likely caused by a" .
+       " lost signal between the task and mini-SMS. You must sort this out" .
+       " manually.";
+   my $pressed = $XMW->Dialog(-title => "Unknown task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'Requeue task','OK (resolve later)' ])->Show;
+   if ($pressed eq 'Requeue task') {
+      &XStC($task,'queued');
+   }
+}
+# ------------------------------------------------------------------------------
+sub XwarnSubmitted {
+#
+   my $task = shift;
+   my $text = "Task '$task' has status 'submitted'. You should check manually" .
+       " whether this is correct. If the task started execution after mini-SMS" .
+       " was last terminated, you must correct the status manually. If the task is" .
+       " still active you must wait until it finishes, and then set it to either " .
+       " 'complete' or 'aborted'." .
+       " If it is already finished, you can do the same right now. Check the log file!" .
+       " If there is no log file and the job is not submitted, set it to 'queued'.";
+   my $pressed = $XMW->Dialog(-title => "Uncertain task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'OK' ])->Show;
+}
+# ------------------------------------------------------------------------------
+sub XwarnActive {
+#
+   my $task = shift;
+   my $text = "Task '$task' had status 'active' when mini-SMS last terminated." .
+       " Please check whether this is correct. If the task finished in the mean time," .
+       " this signal is likely to be lost, and you must manually give the task the" .
+       " correct status to continue. Check the log file!";
+   my $pressed = $XMW->Dialog(-title => "Uncertain task status",
+			      -text => $text,
+			      -bitmap => 'question',
+			      -buttons => [ 'OK' ])->Show;
 }
 # ------------------------------------------------------------------------------
 sub JfindEdit{

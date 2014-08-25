@@ -51,11 +51,11 @@ sub Winit {
 
    ## This is to let the mXCdp client know how to contact us
    chomp($webHome = qx(pwd));
-   $wsfile = "$webHome/.webserver";
-   open(WS,">$wsfile");
+   $wsfile = "$webHome/mSMS.pid";
+   open(WS,">>$wsfile");
    print WS "$wURL\n";
    close(WS);
-   chmod(0600,$wsfile);   # Only readable by user
+###   chmod(0600,$wsfile);   # Only readable by user
    $weblog = "$webHome/http.log";
    open(WEBLOG,">$weblog");
    WEBLOG->autoflush(1);

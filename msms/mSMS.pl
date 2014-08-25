@@ -727,7 +727,7 @@ sub InitCKP{
 
 # consistency: if the previous run was interrupted somewhere
 # during the submission process of the task, let the user sort it
-#out!
+# out!
       while (($var,$val) = each %VAR_V ) {
          if ( $val == 990) {
 	    if ( $monitored ) {
@@ -1441,7 +1441,7 @@ sub MSMS{
    local (%WSIGNAL)=();         # work array for job signals received via HTTP
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
-   local $wsfile;               # File that indicates a running server
+##   local $wsfile;               # File that indicates a running server
    local $weblog;               # name of log file for web server
    local *WEBLOG;               # filehandle for web server log file
    local $wconntime=0;          # time of last web client connection
@@ -1526,7 +1526,7 @@ sub MSMS{
       exit if ($wchild);  # forked child
       close(WEBLOG);
       &WsaveData();
-      unlink $wsfile if ( -f $wsfile );
+##      unlink $wsfile if ( -f $wsfile );
    }
 
 # report error status
