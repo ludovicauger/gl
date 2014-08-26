@@ -1,57 +1,37 @@
 #
 # Harmonie config file for armoin at met.ie, Met Eireann
 #
-export HARMONIE_TOP=$HOME/harmonie
-export HARMONIE_ROOT=$HARMONIE_TOP/trunk
+
 # Define computer centre. 
 # COMPCENTRE=ECMWF is used in the scripts for special ECMWF solutions where required
 export COMPCENTRE=METIE.armoin		# computer centre
 export SCRATCH
-export WORK
-WORK=/scratch/harmonie/ewhelan
-SCRATCH=$WORK
+SCRATCH=/scratch/harmonie/ewhelan
 
 # lvfs: large volatile file system, should be fast
 HOST0=`hostname` export HOST0
 HOST_INSTALL=0		# : separated list of hosts where the system will be needed
-lvfshost0=$SCRATCH		# name of a large, possibly volatile, file system oh HOST 0
 export HOST_INSTALL
 
 SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
-
-export LSERIAL NHORPH NAMLIS_E MAXFACT235711
-
-LSERIAL=.false.		# .false. for non-vector machines, .true. for vector
-NHORPH=			# vectorlength, don't use on non-vector machines
-NAMLIS_E='/'			# string to end a namelist
-MAXFACT235711="99,99,99,0,0"	# maximum number of factors in FFT factorization
-
-export HM_ARC		# mass storage system. Access by script Access_lpfs
-HM_ARC=$SCRATCH/hm_arc	# Archive root, in LPFS
-home=$HOME		# home of experiments runs, in FPFS
 
 export HM_REF_FS HL_SDOC HL_DOC
 export HARMONIE_CONFIG
 export HM_SAT_CONST HM_CLDATA HM_CLDATA_MODE
 
 HARMONIE_CONFIG=METIE.armoin                         # GNU-make (FFLAGS, etc)
-HM_REF_FS=$SCRATCH                                   # location of climate files directories
-HL_SDOC=                                             # directory with (support) information
-HL_DOC=https://HARMONIE.org/UG/HM_Documentation      # HARMONIE documentation
 HM_CLDATA=/users/library/data/harmonie_climate/38h1  # climate data directory
 HM_CLDATA_MODE=a+rx                                  # mode of the that directory
 HM_SAT_CONST=/users/library/data/harmonie_sat_const  # Satellite const directory
 
-export HM_DATA HM_EXP HM_LIB WORK HM_HOME
+export HM_DATA HM_EXP HM_LIB HM_HOME
 # Location of working data, fast and large system
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-HM_DATA=$lvfshost0/hm_data/$EXP                      # HM_DATA on main HARMONIE host
+HM_DATA=$SCRATCH/hm_data/$EXP                        # HM_DATA on main HARMONIE host
 HM_LIB=$HM_DATA/lib                                  # directory for scripts, compiled objects, executables
-
-HM_EXP=$HM_ARC/$EXP                                  # experiment archive directory in LPFS
-hm_CMODS=$home/hm_common_mods                        # user modifications to all experiments, in FPFS
+HM_EXP=$HM_DATA/$EXP                                 # experiment archive directory in LPFS
 
 export PATH
 # add HARMONIE to the path
@@ -61,12 +41,12 @@ export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
 
-export FULLSMS
-FULLSMS=no
-
-export SMSMETER CDP
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
+# mini-SMS
+export SMSFLAGDIR=$HM_DATA
+export FULLSMS=no
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP=${CDP-$HM_LIB/msms/sms_cdp}
+export SMSTASKMAX=8
 
 export PERL_TK		# Perl with Tk
 PERL_TK=perl5.8.8
@@ -84,10 +64,6 @@ GMKROOT=$HM_LIB/util/gmkpack
 GMKFILE=INTEL.$HARMONIE_CONFIG
 GMKTMP=$HM_DATA/gmktmp
 LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
-
-export PATH
-# add HARMONIE to the path
-PATH=$PATH:$GMKROOT/util
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..

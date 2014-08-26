@@ -13,6 +13,7 @@ sub get_job
    $host        = 0;
    $kill        = 'KillPid $$';
 
+
    $nprocx=1;
    $nprocy=2;
    if ( $ENV{IO_SERVER} eq "yes" ){
@@ -56,37 +57,39 @@ sub get_job
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
-# Scalar jobs
-@scalar_list = ('Build_rootpack','Makeup',
+   # Scalar jobs
+   @scalar_list = ('Build_rootpack','Makeup',
                 'ClimateInter','Climate',
                 'Oulan','Bator','Forecast_musc',
                 'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
                 'Makegrib','Run_fldver');
 
-# Parallell jobs
-@par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
+   # Parallell jobs
+   @par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test',
                 'fph2l','fpl2h_fg','fpl2h_an');
 
-
    &build_list() ;
 
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
-$job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=6';
-# Canari runs only on 1D decomposition
-$job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
-$job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
-$job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
-$job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
-$job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpiexec -l -n '.$nproc_fc.'"',
-$job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
-$job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
+   $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
+   $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=6';
 
+   # Canari runs only on 1D decomposition
+   $job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
+   $job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
 
+   $job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
+   $job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
 
+   $job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
+   $job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+
+   $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpiexec -l -n '.$nproc_fc.'"',
+   $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+
+   $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
    return &return_job($job) or return "# This is a background job";
 };
+1;

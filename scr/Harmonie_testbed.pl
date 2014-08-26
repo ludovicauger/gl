@@ -149,7 +149,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
    'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
   },
 
   'fionn' => {

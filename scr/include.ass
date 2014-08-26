@@ -42,10 +42,6 @@
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
 # IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
-# IRELAND_2.5    : stabfiltn_ireland25_20060920_168.bal.gz
-#                : stabfiltn_ireland25_20060920_168.cv.gz
-# IRELAND_15.0   : stabfiltn_ireland150_20060920_168.bal.gz
-#                : stabfiltn_ireland150_20060920_168.cv.gz
 # FINLAND_2.5    : stabfiltn_FINLAND65_20060920_168.bal.gz
 #                : stabfiltn_FINLAND65_20060920_168.cv.gz
 # IRELAND_2.5    : stabfiltn_ireland25_20060920_168.bal.gz
@@ -167,26 +163,26 @@ elif [ "$DOMAIN" = IBERIA_2.5 ]; then
      f_JBCV=WGSACVUNB_2.5_65L_1.5kstar_N235
      f_JBBAL=WGSABalances_2.5_65L_1.5kstar_N235
    fi
-elif [ "$DOMAIN" = IRELAND150 ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_ireland150_20060920_168.cv
-   f_JBBAL=stabfiltn_ireland150_20060920_168.bal
-elif [ "$DOMAIN" = IRELAND25 ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_ireland25_20060920_168.cv
-   f_JBBAL=stabfiltn_ireland25_20060920_168.bal
 elif [ "$DOMAIN" = FINLAND ]; then
    f_JBCV=stabfiltn_FINLAND65_20060920_168.cv
    f_JBBAL=stabfiltn_FINLAND65_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
 elif [ "$DOMAIN" = IRELAND150 ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_ireland150_20060920_168.cv
-   f_JBBAL=stabfiltn_ireland150_20060920_168.bal
+   if [ "$VLEV" == "HIRLAM_60" ]; then
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+     f_JBCV=stabfiltn_ireland150_20060920_168.cv
+     f_JBBAL=stabfiltn_ireland150_20060920_168.bal
+   fi
 elif [ "$DOMAIN" = IRELAND25 ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_ireland25_20060920_168.cv
-   f_JBBAL=stabfiltn_ireland25_20060920_168.bal
+   if [ "$VLEV" == "HIRLAM_60" ]; then
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+     f_JBCV=stabfiltn_ireland25_20060920_168.cv
+     f_JBBAL=stabfiltn_ireland25_20060920_168.bal
+   elif [ "$VLEV" == "65" ]; then
+     JBDIR=${JBDIR-"ec:/dui/jbdata"}
+     f_JBCV=stabfiltn_IRELAND25L65_20060920_168.cv
+     f_JBBAL=stabfiltn_IRELAND25L65_20060920_168.bal
+   fi
 elif [ "$DOMAIN" == "TEST_11" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
      JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
