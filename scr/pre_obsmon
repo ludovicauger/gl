@@ -73,8 +73,8 @@ done
 
 # Copy logfile from date cycle if not existing
 if [ -f $OBSMON_EXP_ARCHIVE_ROOT/log/HM_Date_${DTGPP}.html ]; then
-  if [ ! -f $ARCHIVE_OBSMON/log/HM_Date_${DTGPP}.html ]; then
-    cp -p $OBSMON_EXP_ARCHIVE_ROOT/log/HM_Date_${DTGPP}.html $ARCHIVE_OBSMON/log/HM_Date_${DTGPP}.html
+  if [ ! -f $ARCHIVE_ROOT/log/HM_Date_${DTGPP}.html ]; then
+    cp -p $OBSMON_EXP_ARCHIVE_ROOT/log/HM_Date_${DTGPP}.html $ARCHIVE_ROOT/log/HM_Date_${DTGPP}.html
   fi
 fi
 
