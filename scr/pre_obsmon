@@ -32,8 +32,18 @@ if [ "$OBSMON_EXP_ARCHIVE_ROOT" != "" ]; then
   fi
 fi
 
-all_bases="ecma ccma ecma_sfc"
-for base in $all_bases; do
+# Find the active bases
+OBSMON_SCR=$HM_LIB/util/monitor/scr/
+conf="$OBSMON_SCR/monitor.inc"
+if [ -f $conf ]; then
+  . $conf || exit 1
+  set_bases
+else
+  echo "Config file $conf not found."
+  exit 1
+fi
+
+for base in $bases; do
 
   # Set baseroot  
   case $base in
