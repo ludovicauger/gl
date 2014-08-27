@@ -273,6 +273,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     export ODB_ANALYSIS_DATE=${YMD}
     export ODB_ANALYSIS_TIME=${HH}0000
     export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
+    export ODB_FEBINPATH=${BINDIR}
     export BATOR_NBPOOL=${NPOOLS}
 
     #--- prepare db dir
@@ -280,7 +281,12 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     #-- create IOASSIGN file for the given sub-base
     cd "${d_DB}"/ECMA."${base}"	
     export ODB_IOASSIGN_MAXPROC=${NPOOLS}
-    "$HM_LIB"/scr/create_ioassign -l "ECMA" -n "${BATOR_NBPOOL}" || \
+    if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
+      IOBUF=8m
+    else
+      IOBUF=1m
+    fi
+    "$HM_LIB"/src/odb/scripts/create_ioassign -l "ECMA" -b ${IOBUF} -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
     echo " "
@@ -545,6 +551,7 @@ if [ "$ANASURF" != "none" ] ; then
         export ODB_ANALYSIS_TIME=${HH}0000
       fi
       export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
+      export ODB_FEBINPATH=${BINDIR}
       export BATOR_NBPOOL=${NPOOLS_CANARI}
 
       #--- prepare db dir
@@ -552,7 +559,12 @@ if [ "$ANASURF" != "none" ] ; then
       #-- create IOASSIGN file for the given sub-base
       cd "${d_DB}"/ECMA."${base}"	
       export ODB_IOASSIGN_MAXPROC=${NPOOLS_CANARI}
-      "$HM_LIB"/scr/create_ioassign -l "ECMA" -n "${BATOR_NBPOOL}" || \
+      if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
+        IOBUF=8m
+      else
+        IOBUF=1m
+      fi
+      "$HM_LIB"/src/odb/scripts/create_ioassign -l "ECMA" -b 8m -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
       echo " "

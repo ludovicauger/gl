@@ -99,7 +99,7 @@ ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3;do
-	cp ${HM_LIB}/const/bias_corr/$tabfile .
+   cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
 #--- check odb
@@ -121,10 +121,16 @@ if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
    export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA
    export ODB_CCMA_POOLMASK_FILE=${d_DB_OUT}/CCMA/CCMA.poolmask
    export IOASSIGN=${d_DB_OUT}/CCMA/IOASSIGN
+   export ODB_FEBINPATH=${BINDIR}
    cd ${d_DB_OUT}/CCMA
    rm -f ${IOASSIGN}
-   $HM_LIB/scr/create_ioassign -l "CCMA" -n ${NPROC}
-	grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
+   if [[ ${NPROC} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
+     IOBUF=8m
+   else
+     IOBUF=1m
+   fi
+   $HM_LIB/src//odb/scripts/create_ioassign -l "CCMA" -b ${IOBUF} -n ${NPROC}
+   grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
 else
 
    export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
