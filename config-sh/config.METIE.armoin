@@ -78,7 +78,9 @@ export JBDIR=/users/library/data/harmonie_jbdata
 export GRIB_API=/users/library/metlib/grib_api/1.9.16/intel
 export GRIB_API_INCLUDE=-I${GRIB_API}/include
 export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
-export GRIB_SAMPLES_PATH=${GRIB_API}/share/samples/
+export GRIB_DEFINITION_PATH=${GRIB_API}/share/definitions
+export GRIB_TEMPLATES_PATH=${GRIB_API}/share/samples
+
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
